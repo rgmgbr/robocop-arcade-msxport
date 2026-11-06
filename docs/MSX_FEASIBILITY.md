@@ -21,6 +21,19 @@ go into [ARCADE_ANALYSIS.md](ARCADE_ANALYSIS.md).
      This comes from the V9938's data, not the handbook's text; not yet checked on openMSX.
    - Graphics at 8 bits a pixel double the ROM (about 1.1 MB instead of 554 KB).
 
+4. **No flicker, no sprite cut** (the user, 2026-11-06). Drawing only part of the objects each
+   frame, alternating them, makes the port look glitched, so it is out. Where the arcade's density
+   does not fit, the caps follow robocop2's recipe, which worked:
+   - never flicker, never a silhouette, never a sprite with a piece cut or rewritten; big objects
+     go into the play field;
+   - a cap on enemies at once, where spawns wait for their turn (robocop2's hostage does not count
+     as an enemy);
+   - balance compensations decided case by case. robocop2 doubles enemy bullets' damage and keeps
+     missiles and touches at the original's.
+
+   How much to cap in this game is still the user's open question: it changes the original's
+   mechanics.
+
    SCREEN 5 lost little on level 1's street (45 colours at 3 bits → 16). Its 16 colours are shared
    with RoboCop's hardware sprites (up to 7 in an OR-closed set, as in robocop2). The background
    therefore keeps about 9-12 of them. A joint palette per level is the next picture check.
