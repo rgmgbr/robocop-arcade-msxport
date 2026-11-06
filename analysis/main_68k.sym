@@ -79,3 +79,13 @@ c7e0 task_09 game task
 +entry 3bcc
 +entry 3ca2
 +entry 1a7e4
+# Level maps (M1, 2026-11-06): two-level maps, see docs/ARCADE_ANALYSIS.md "Level maps"
+443c map_put_front puts the front layer's (tiles1) tile at world pixel D0 = x, D1 = y into its BAC06 map ($24A000)
+45f0 map_put_back the same for the back layer (tiles2, $24D000)
+20000 lv_front_blockmaps 7 longs by stage: the front layer's block map (16 x 16 bytes; 0 = empty block)
+2001c lv_table_2001c 7 longs by stage: not identified yet
+20038 lv_front_blocks 7 longs by stage: the front layer's blocks (16 x 16 tile words each, 200h bytes)
+20054 lv_back_blockmaps 7 longs by stage: the back layer's block map
+20070 lv_back_blocks 7 longs by stage: the back layer's blocks
++entry 443c
++entry 45f0

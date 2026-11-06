@@ -15,7 +15,18 @@ MAXSECONDS ?= 120
 
 IMG := $(BUILD)/arcade
 
-.PHONY: set verify info snap map load scene profile frame proto play stages benchrects framesim dasm images seeds test clean
+.PHONY: set verify info snap map load scene profile frame proto play stages benchrects framesim who dasm images seeds test clean
+
+# Who writes a memory range, by 68000 PC, during the attract play (tools/mamewho.lua):
+# make who WHO=24a000-24a7ff [WHOFROM=2400 WHOTO=2700]
+WHO ?= 24a000-24a7ff
+WHOFROM ?= 2400
+WHOTO ?= 2700
+who:
+	@mkdir -p $(BUILD)/mame
+	cd $(BUILD)/mame && $(MAMEENV) MAMEWHO_START=$(word 1,$(subst -, ,$(WHO))) MAMEWHO_END=$(word 2,$(subst -, ,$(WHO))) \
+		MAMEWHO_FROM=$(WHOFROM) MAMEWHO_TO=$(WHOTO) $(MAME) $(MAMEHEADLESS) -rompath "$(CURDIR)/arcade" \
+		-nothrottle -seconds_to_run 120 -autoboot_script "$(CURDIR)/tools/mamewho.lua" robocop
 
 # The simulated game frame (msx/bench/framesim.asm + RoboCop's sprite attributes + the thugs'
 # rectangles) assembled with z80asm into build/proto/framesim.bin, to load at 0D000h in openMSX.

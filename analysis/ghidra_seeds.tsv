@@ -24,6 +24,8 @@
 0x3eee	function	prot_task_sequencer
 0x3f38	label	prot_task_table
 0x4170	function	task_06
+0x443c	function	map_put_front
+0x45f0	function	map_put_back
 0x473c	function	task_19
 0x59f8	function	task_08
 0x5a90	function	task_10
@@ -40,3 +42,8 @@
 0x19344	function	task_1b
 0x19e3e	function	task_18
 0x1a7e4	function	stage_text
+0x20000	label	lv_front_blockmaps
+0x2001c	label	lv_table_2001c
+0x20038	label	lv_front_blocks
+0x20054	label	lv_back_blockmaps
+0x20070	label	lv_back_blocks
