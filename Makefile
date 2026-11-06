@@ -15,7 +15,22 @@ MAXSECONDS ?= 120
 
 IMG := $(BUILD)/arcade
 
-.PHONY: set verify info snap map load scene profile dasm images seeds test clean
+.PHONY: set verify info snap map load scene profile frame proto dasm images seeds test clean
+
+# MSX picture prototypes of the captured frame (build/proto): SCREEN 5/8/12 VRAM images and previews,
+# the frame's sprites from the set, RoboCop's MSX2 hardware-sprite estimate. Needs numpy and Pillow.
+VPYTHON ?= $(HOME)/.venvs/msxports/bin/python
+proto: frame
+	$(VPYTHON) -I tools/msxproto.py "$(SET)" $(BUILD)/mame/frame $(BUILD)/proto
+
+# One game frame for the MSX prototypes (build/mame/frame): full and sprite-less snapshots, palette
+# and sprite RAM (tools/mameframe.lua).
+FRAMEAT ?= 3000
+frame:
+	@rm -rf $(BUILD)/mame/frame && mkdir -p $(BUILD)/mame/frame
+	cd $(BUILD)/mame/frame && $(MAMEENV) MAMEFRAME_AT=$(FRAMEAT) $(MAME) $(MAMEHEADLESS) \
+		-rompath "$(CURDIR)/arcade" -nothrottle -seconds_to_run 120 \
+		-autoboot_script "$(CURDIR)/tools/mameframe.lua" robocop
 
 # Where the 68000's busy time goes: MAME's trace over attract play, by routine (build/mame/profile.txt).
 TRACEFROM ?= 3000
