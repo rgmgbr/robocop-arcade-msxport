@@ -5,9 +5,15 @@ non-commercial, tools, target, conventions, working method. This file adds what 
 game.
 
 ## Phase
-- Feasibility study, opened 2026-11-06: it is not yet known whether the port is technically
-  feasible. Plan, measurements and verdict: `docs/MSX_FEASIBILITY.md`; findings about the original:
+- Feasibility study, opened and done 2026-11-06. Verdict: feasible as a capped port in robocop2's
+  manner (`docs/MSX_FEASIBILITY.md`, "Verdict"). Findings about the original:
   `docs/ARCADE_ANALYSIS.md`.
+- Port rules from the study's decisions:
+  - no coins;
+  - SCREEN 5;
+  - the number of thugs at once is one easily changed parameter (1 to start; 1-4 testable during
+    play);
+  - extra damage to RoboCop compensates it, also easy to change.
 - A local git repository only (the user's decision, 2026-11-06). Commit each finished step here.
   The GitHub repository (rgmgbr/robocop-arcade-msxport) is created only if the port is shown
   feasible and the user says so. This repository is separate from robocop2's: never mix them.

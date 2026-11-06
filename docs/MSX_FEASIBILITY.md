@@ -5,6 +5,10 @@ the mandatory baseline), and what do the MSX2+ (V9958) and the turbo R (R800) ad
 the plan, the measurements and, at the end, the verdict for each target. Findings about the original
 go into [ARCADE_ANALYSIS.md](ARCADE_ANALYSIS.md).
 
+**Status (2026-11-06): the study is done; the user considers it a sufficient basis.** Verdict:
+ROBOCOP arcade can be ported to the MSX2, MSX2+ and turbo R as a capped port in robocop2's manner.
+See "Verdict" at the end, and the decisions below.
+
 ## Decisions so far
 
 1. **No coins** (the user's decision, 2026-11-06). The arcade's coin and credit logic is not ported.
@@ -25,10 +29,22 @@ go into [ARCADE_ANALYSIS.md](ARCADE_ANALYSIS.md).
    with RoboCop's hardware sprites (up to 7 in an OR-closed set, as in robocop2). The background
    therefore keeps about 9-12 of them. A joint palette per level is the next picture check.
 
+4. **Thugs at once: a cap that is easy to change, 1 to start** (the user's decision, 2026-11-06).
+   - The port starts as robocop2 does: one thug at a time on screen. robocop2's ENEMY_CAP counts
+     enemies only.
+   - Testing 1, 2, 3 and 4 thugs at once must be easy in the port itself, to try the factor
+     during play.
+   - Proposed mechanism: one build constant for the default, plus a switch in test builds that
+     changes the cap while playing and shows the value on screen.
+5. **Extra damage compensates the cap, also easy to change** (the user's decision, 2026-11-06).
+   - Fewer enemies at once means less danger, so RoboCop takes extra damage from enemies, as in
+     robocop2 (its DAMAGE_X 2 on enemy bullets, with missiles and touches kept at the original's).
+   - One parameter, adjustable the same way as the cap. Which hits it applies to is tuned in play.
+
 ## Open questions (the user's)
 
-1. **How to fit the arcade's density** (raised 2026-11-06). The user is weighing what is
-   technically viable without harming the port or the game's experience; no option is decided.
+1. **How to fit the arcade's density** (raised 2026-11-06; settled by decisions 4 and 5: a cap
+   on thugs at once, 1 to start, easy to change, with extra damage). The options considered:
    - **Flicker / multiplexing:** drawing only part of the objects each frame keeps the mechanics,
      but risks looking like a glitched port. It could be limited to effects (explosions, debris),
      never RoboCop or the enemies.
@@ -359,7 +375,7 @@ STKTOP is 0E2C8h), so the MSX2+ and turbo R runs were redone with the queue at 0
     80-200 thousand Z80 T-states (2-4×), before any cap.
   - Fewer enemies at once also cut this, since most tasks walk the object table.
 
-### Verdict (provisional, for the user's review)
+### Verdict (provisional, before the frame simulation)
 
 | Target | Verdict |
 |---|---|
@@ -377,6 +393,41 @@ Caps that need the user's decision before any port work:
 
 Still open: the levels after the attract play's part of level 1, the sound content, and a
 per-task CPU breakdown.
+
+## Verdict (2026-11-06)
+
+ROBOCOP arcade can be ported as a capped port, the way robocop2 was. The basis:
+
+- **Picture.**
+  - SCREEN 5 holds level 1's street with RoboCop in hardware sprites, using a joint 16-colour
+    palette (orange instead of yellow is the kind of loss).
+  - SCREEN 8 costs too much (decision 3). The MSX2+'s SCREEN 12 shows the arcade's colours but
+    costs VDP time.
+- **RoboCop** fits in 24 hardware sprites (6 on each of his lines), as in robocop2.
+- **Enemies and objects.**
+  - Big props built from sprites (cars, barrels, a staircase, a crane hook, a pillar) go into the
+    play field without touching the mechanics.
+  - Thugs are BOBs drawn as silhouette rectangles, an identical picture at 63 % of the cost.
+  - Thugs at once are capped, 1 to start, easy to change, with extra damage (decisions 4, 5).
+- **The CPU.**
+  - Two thirds of the 68000's busy time is the protection's traffic, which the MSX does not need.
+  - The arcade's own logic, translated, would take most of a Z80 frame. The turbo R's R800 does it
+    with room to spare.
+- **Rates.** From the simulated frame (scroll, RoboCop, N thugs, logic), at the arcade's 28.7 Hz
+  pace:
+  - turbo R: full pace with up to 2 thugs, about 21 Hz with 3, 17 with 4;
+  - MSX2+: near full pace with 1-2 thugs if the logic is light, 13-17 Hz with 3-4;
+  - MSX2: 23 Hz with 1 thug and light logic, down to 11 with 4.
+
+  With the cap at 1, the MSX2+ and turbo R run at the arcade's pace and the MSX2 a little below.
+- **ROM.** About 554 KB of distinct graphics: the game fits a 2 MiB Konami SCC ROM.
+
+Still to come in the port itself:
+
+- bullets, explosions, props, the HUD and the sound will take speed on top of these figures;
+- the levels' bosses and the shooting bonus are unmeasured;
+- the logic's real Z80 cost decides where between the L = 80 and L = 160 columns the Z80 machines
+  land.
 
 ## Open risks (hypotheses to be measured, not facts)
 
