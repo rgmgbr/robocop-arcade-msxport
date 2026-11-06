@@ -39,6 +39,10 @@ and in every release's notes.
   needs `build/rea/procedures.tsv`, REA's procedure list).
 - `python3 tools/gfxcount.py arcade/robocop.zip`: graphics cells per region (all, non-empty,
   distinct).
+- `make frame` / `make proto`: one captured frame (with and without sprites, palette and sprite
+  RAM) and its MSX picture prototypes in `build/proto` (SCREEN 5, 8 and 12 VRAM images to load
+  into openMSX, previews, RoboCop's hardware-sprite estimate; needs the shared venv's numpy and
+  Pillow).
 - `make test`: the tools' unit tests.
 
 ## Documentation

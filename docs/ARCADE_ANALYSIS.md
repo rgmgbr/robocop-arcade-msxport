@@ -258,6 +258,17 @@ copies counted apart):
 | tiles2 (16×16) | 1024 | 924 | 474 | 61 KB |
 | sprites (16×16) | 4096 | 2625 | 2282 | 292 KB |
 
+**Sprite decoding checked against MAME** (stage 4, `make frame` + `tools/msxproto.py`, frame 3000).
+
+- The 16 sprite entries of the list on screen were rendered from the set's sprite graphics:
+  - MAME's layout: plane bits 3-0 from the quarters 1, 3, 0 and 2; left 8 pixels at byte 16 + row,
+    right 8 pixels at byte row;
+  - with the frame's palette RAM: word = G<<8 | R, ext low byte = B, entry 256 + 16·palette + pen.
+- They equal MAME's frame on 100 % of their 2,233 opaque pixels.
+- The list on screen is the copy taken at the last DMA ($30C012). The list in $FFC000 at the same
+  instant already belongs to the next frame: only 46.7 % matched.
+- RoboCop is palette 0: 2 columns of 2 entries of height 2, 32×53 pixels, 20 colours at 3 bits.
+
 ### Not measured yet
 
 - The levels after the attract play's part of level 1. They need a play-through method: inputs

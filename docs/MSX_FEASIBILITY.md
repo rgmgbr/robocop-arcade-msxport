@@ -25,7 +25,8 @@ The study stops after each stage for the user's review.
    (Done 2026-11-06 for level 1's attract play; the other levels remain.)
 4. **MSX prototypes** on headless openMSX: a level-1 scene in SCREEN 5, RoboCop in hardware sprites,
    the scroll cost (robocop2's measurements as the starting point), and a ROM budget. Then the
-   verdict for each target.
+   verdict for each target. (Done 2026-11-06: pictures in SCREEN 5/8/12, RoboCop's sprite budget,
+   the budget from robocop2's measured port, a provisional verdict.)
 
 ## Stage 1: setup (2026-11-06)
 
@@ -101,6 +102,79 @@ At 28.72 Hz, a game frame has two VBLs.
 limits sprites, parallax and colour. A reduced port in robocop2's manner looks possible, but only
 prototypes can say at what rate and with what cuts. That is stage 4. The other levels, the sound
 content and a per-task CPU breakdown are still open.
+
+## Stage 4: MSX prototypes and the budget (2026-11-06)
+
+The user's direction (2026-11-06): 19 sprite cells on a line against the MSX2's 8 cannot be
+reproduced. The port would have to cap resources as robocop2 does.
+
+### Pictures on openMSX (headless, MSX-AI)
+
+- The input is level 1's street at frame 3000 with the sprites hidden (`make frame`), center
+  212 lines (`tools/msxproto.py`).
+- Each version was loaded into VRAM under BASIC's SCREEN 5, 8 or 12 and captured with
+  `msx_local_screenshot`. The files are in `build/proto/openmsx_*.png`; `openmsx_sheet.png` puts
+  the arcade frame beside them.
+
+| Machine (openMSX) | Mode | Result |
+|---|---|---|
+| Gradiente Expert 2.0, V9938 | SCREEN 5, 16 of 512 colours, no dithering | Faithful in the main. The background has only 45 distinct colours at the MSX's 3 bits a channel (107-133 at 24 bits), and 16 hold it; the sky's gradient goes flat, small blues turn grey. |
+| Gradiente Expert 2.0, V9938 | SCREEN 8, fixed 256 | Close, with small hue shifts (2-bit blue). |
+| Sony HB-F1XDJ, V9958 | SCREEN 12, YJK | Nearly the arcade's colours, with slight colour bleeding on thin edges (4-pixel colour blocks). |
+
+The 16 SCREEN 5 colours are shared with the sprites. A level palette therefore has to hold
+RoboCop's colours too, as robocop2's joint palette does.
+
+### RoboCop in MSX2 hardware sprites
+
+- The frame's 16 sprite entries were rendered from the set's graphics. They match MAME's frame on
+  100 % of their 2,233 opaque pixels, which verifies the sprite format, the graphics layout and the
+  palette decoding.
+- RoboCop (palette 0's entries) is 32×53 pixels with 20 colours at 3 bits.
+- With an OR-closed palette (3 colours from 2 overlaid sprites, 7 from 3) he needs up to
+  **6 of the 8 sprites on a line**, and 39 of his 53 lines need 5 or more. His colours go down
+  from 20 to 7.
+- That is robocop2's arrangement. The other objects on his lines get at most 2 hardware sprites;
+  the enemies would be software sprites (BOBs).
+
+### The budget, from robocop2's measured port ([../../robocop2/docs/PERF2_PLAN.md](../../robocop2/docs/PERF2_PLAN.md))
+
+- **Rates in heavy scenes** (RoboCop with Cain): MSX2 6.1-10.2 logic ticks a second, MSX2+
+  8.1-10.3, turbo R 13.9-19.5.
+- **Where the Z80's time goes** (MSX2 / MSX2+):
+  - field composition 34 %;
+  - sprite engine 29-32 %;
+  - interrupts 12-13 %;
+  - game logic only 9.7-13.2 %.
+- **What limits each machine:**
+  - The MSX2+ is CPU-bound.
+  - The MSX2 adds the V9938 scroll's page builds (15-22 % of the time, with view lag).
+  - The turbo R is bound by the VDP (busy 51.7 %) and the picture pipeline.
+- **The arcade's logic is heavier.**
+  - robocop2's logic costs about 43,000 T-states a tick (9.7 % of 3.58 MHz at about 8 ticks a
+    second).
+  - The arcade's own work is about 40-50 thousand 68000 cycles a logic frame (stage 3), so about
+    80-200 thousand Z80 T-states (2-4×), before any cap.
+  - Fewer enemies at once also cut this, since most tasks walk the object table.
+
+### Verdict (provisional, for the user's review)
+
+| Target | Verdict |
+|---|---|
+| **MSX2 (V9938)** | **Possible only as a capped port**: RoboCop in hardware sprites, one or two enemies at a time, no parallax, 16 colours, the HUD rearranged in 212 lines. Expect robocop2's class of speed: the arcade's 28.72 Hz in light scenes, about 6-10 ticks a second in heavy ones, and somewhat lower than robocop2 where the arcade's logic is heavier. |
+| **MSX2+ (V9958)** | The same caps. Its horizontal scroll registers remove the MSX2's page-build penalty. SCREEN 12 shows the arcade's colours, but at 8 bits a pixel it doubles the VDP's work for sprites and scrolling, so SCREEN 5 stays the base. |
+| **turbo R (R800)** | The best target. The R800 runs the arcade's logic with room to spare, the VDP is the limit (robocop2: 14-20 ticks a second in heavy scenes), and it can afford more objects than the Z80 machines. |
+
+Caps that need the user's decision before any port work:
+
+1. how many enemies and bullets at once;
+2. parallax: drop it, or keep it where it forms horizontal bands;
+3. the colour approach (one 16-colour palette per level, joint with RoboCop's);
+4. the HUD in 212 lines;
+5. the logic rate in heavy scenes.
+
+Still open: the levels after the attract play's part of level 1, the sound content, and a
+per-task CPU breakdown.
 
 ## Open risks (hypotheses to be measured, not facts)
 
