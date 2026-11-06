@@ -282,6 +282,57 @@ Two more facts about the stage structure:
 - The 16-byte player record ($FFB214: score, stage, ...) is swapped with a second one at $FFB224
   by `player_swap`, for two players taking turns.
 
+### Scene density by stage (2026-11-06, `make stages`, `tools/palboxes.py`)
+
+**Method.**
+
+- A scripted player (`tools/mameplay.lua`) plays each stage, started directly: a write tap turns the
+  game start's stage byte write ($FFB218 = 1) into N.
+- DIPs: Player Energy Very High, Difficulty Easy, continues allowed.
+- Inputs: hold right, rapid fire, aim up now and then, jump now and then. A coin and a start every
+  ~10 s keep the game going.
+- Only frames with RoboCop on screen (sprite palette 0) count: about 107-119 s of play per stage.
+- The player never gets far: these are the stages' first stretches, not their bosses.
+- "Objects" is the collision list's count ($FF983B, sent to the HuC6280): the shootable enemies.
+
+| Stage | Objects max / mean | Sprite cells max / mean | Most cells on one line | Frames with a line > 8 |
+|---|---|---|---|---|
+| 1 | 6 / 2.0 | 83 / 48 | 20 | 96 % |
+| 2 | 2 / 0.0 | 105 / 43 | 36 | 94 % |
+| 3 | 10 / 4.0 | 125 / 97 | 23 | 100 % |
+| 4 | 7 / 4.3 | 105 / 85 | 21 | 100 % |
+| 5 | 18 / 5.8 | 141 / 93 | 27 | 99.7 % |
+| 6 | 9 / 2.0 | 94 / 53 | 25 | 53 % |
+
+**Who causes the overflow.**
+
+Sprite palettes were named from each stage's densest frame, with cells drawn by palette
+(`build/mame/stages_palettes.png`):
+
+- 0 is RoboCop;
+- 10 is the common thugs, who come in groups of 3-4 side by side, each 2 cells wide; 12 and 8 are
+  other enemies;
+- 5 is the police cars;
+- 14 is stage 3's staircase and stage 6's pillar;
+- 7 is stage 4's crane hook;
+- 4 is the barrels, and stage 5's fireball;
+- 6 is a device;
+- 13 in stage 2 is a person by an enemy (a hostage?).
+
+Share of the sprite cells on lines with more than 8:
+
+| Stage | RoboCop (0) | Enemies (10, 12, 8) | Props and effects (4, 5, 6, 7, 14) | Other |
+|---|---|---|---|---|
+| 1 | 4 % | 90 % | 5 % | 1 % |
+| 2 | 15 % | 28 % | 30 % | 27 % |
+| 3 | 8 % | 48 % | 44 % | 0 % |
+| 4 | 9 % | 48 % | 43 % | 0 % |
+| 5 | 12 % | 68 % | 19 % | 0 % |
+| 6 | 19 % | 38 % | 41 % | 2 % |
+
+The palette names come from one frame per stage, and a palette may serve other objects elsewhere
+(4 is barrels in stages 3-4 and a fireball in stage 5).
+
 ### Not measured yet
 
 - The levels after the attract play's part of level 1. They need a play-through method: inputs
