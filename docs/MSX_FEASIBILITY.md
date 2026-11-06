@@ -151,6 +151,33 @@ RoboCop's colours too, as robocop2's joint palette does.
 - That is robocop2's arrangement. The other objects on his lines get at most 2 hardware sprites;
   the enemies would be software sprites (BOBs).
 
+### A joint SCREEN 5 palette with RoboCop in hardware sprites (2026-11-06)
+
+- **The palette:** RoboCop's colours sit at the OR-closed indices 1-7. The background may use all
+  16 entries; entries 0 and 8-15 are chosen for it.
+- **RoboCop:** 13 colours at 3 bits, reduced to 7. He becomes 24 mode-2 sprites: 4 bands of 16
+  lines × 2 columns × 3 layers.
+  - Layer l draws the pixels whose index has bit l, in colour 1 << l.
+  - The upper layers have CC = 1. This follows the MSX2 Technical Handbook, figure 4.68: a CC sprite
+    ORs its colour with the nearest higher-priority CC = 0 sprite, and keeps its own colour outside
+    the overlap.
+  - That costs 6 sprites on each of his lines.
+- **Loaded on openMSX's Gradiente Expert 2.0** under BASIC's SCREEN 5,2: bitmap, palette, and
+  sprite tables at 7800h, 7400h and 7600h.
+  - The VRAM read back from openMSX was rendered with robocop2's `tools/msxscreen.py` (openMSX's
+    sprite logic). It equals the expected picture on every pixel.
+  - The MSX-AI capture showed RoboCop wrong: it does not model the CC colours.
+- **Choosing the colours:**
+  - RoboCop's own 7 colours alone (or plain k-means over pixel counts) leave too few entries for
+    small vivid details: the pizza sign's yellow and red went brown.
+  - Weighting each colour by the square root of its count, with RoboCop's colours shared with the
+    background, brings back the red letters and the blues (TV icon frame, POWER bar). The sign
+    stays orange instead of yellow.
+  - Pictures: `build/proto/joint_sheet3.png` (`make proto`). This last variant is the model's
+    picture, through the same data path as the openMSX check above.
+- **Result:** SCREEN 5 holds level 1's street with RoboCop in hardware sprites. Fine colour choices
+  per level (robocop2's "colour grade") are port work, not a feasibility risk.
+
 ### The budget, from robocop2's measured port ([../../robocop2/docs/PERF2_PLAN.md](../../robocop2/docs/PERF2_PLAN.md))
 
 - **Rates in heavy scenes** (RoboCop with Cain): MSX2 6.1-10.2 logic ticks a second, MSX2+

@@ -40,6 +40,12 @@ game.
   callback silently stops: the first capture never ended (100 % CPU until killed).
 - When `-seconds_to_run` expires, MAME saves a snapshot of its own.
 
+## MSX-side gotchas
+- `msx_local_screenshot` decodes VRAM itself and does not model sprite mode 2's CC (OR) colours.
+  To check sprite pictures, dump VRAM, the VDP registers and the palette from openMSX and render
+  them with robocop2's `tools/msxscreen.py`, which follows openMSX's sprite logic (stage 4,
+  docs/MSX_FEASIBILITY.md).
+
 ## Conventions
 - Names and comments: `analysis/*.sym` → `analysis/ghidra_seeds.tsv`. REA_GHIDRA_SEED_FILE points
   at it while this is the current game.

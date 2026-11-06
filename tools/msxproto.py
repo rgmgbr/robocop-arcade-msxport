@@ -28,6 +28,8 @@ import numpy as np
 from PIL import Image
 
 TOP, LINES = 14, 212
+COUNT_POWER = 0.5  # joint palette: colour counts are weighted by count ** COUNT_POWER
+ROBO_WEIGHT = 4  # joint palette: RoboCop's pixels count this many times his share of the screen / 16
 SPRITE_FILES = [("ep07", 0), ("ep06", 0x10000), ("ep11", 0x20000), ("ep10", 0x30000),
                 ("ep09", 0x40000), ("ep08", 0x50000), ("ep13", 0x60000), ("ep12", 0x70000)]
 
@@ -85,7 +87,7 @@ def sc12(img: np.ndarray, out: Path) -> None:
     Image.fromarray((np.stack([rr, gg, bb], -1) * 255 / 31).astype(np.uint8)).save(out / "sc12.png")
 
 
-def sprites(zip_path: Path, frame: Path, out: Path) -> None:
+def sprites(zip_path: Path, frame: Path, out: Path) -> tuple[np.ndarray, int, int] | None:
     with zipfile.ZipFile(zip_path) as z:
         region = bytearray(0x80000)
         for f, off in SPRITE_FILES:
@@ -110,6 +112,7 @@ def sprites(zip_path: Path, frame: Path, out: Path) -> None:
         return px
 
     canvas = np.zeros((256, 256, 4), np.uint8)
+    robo = np.zeros((256, 256, 4), np.uint8)  # palette 0's entries only: RoboCop
     offs, rows = 0, []
     while offs < 256:
         w0, w1, w2 = spr[offs * 4], spr[offs * 4 + 1], spr[offs * 4 + 2]
@@ -137,6 +140,8 @@ def sprites(zip_path: Path, frame: Path, out: Path) -> None:
                         p, X, Y = px[yy, xx], x0 + xx, y0 + yy
                         if p and 0 <= X < 256 and 0 <= Y < 256:
                             canvas[Y, X] = (*rgb[256 + colour * 16 + p], 255)
+                            if colour == 0:
+                                robo[Y, X] = canvas[Y, X]
         rows.append((offs, sx, sy - 8, wd, h, colour, w1 & 0x1FFF, fx, fy))
         offs += wd
     # MAME's snapshot shows raw lines 8..247
@@ -149,16 +154,16 @@ def sprites(zip_path: Path, frame: Path, out: Path) -> None:
     print("entry  x    y  w h pal code  flips")
     for o, x, y, wd, h, col, code, fx, fy in rows:
         print(f"{o:4}  {x:4} {y:4} {wd} {h}  {col:2}  {code:04x}  {'x' if fx else '-'}{'y' if fy else '-'}")
-    hardware_estimate(shown, rows, out)
+    return hardware_estimate(robo[8:248], rows, out)
 
 
-def hardware_estimate(shown: np.ndarray, rows: list, out: Path) -> None:
+def hardware_estimate(shown: np.ndarray, rows: list, out: Path) -> tuple[np.ndarray, int, int] | None:
     """RoboCop (palette 0's entries) in MSX2 sprite mode 2: 16-pixel columns, one colour per sprite
     and line; an OR-closed palette gives 3 colours with 2 overlaid sprites and 7 with 3."""
     xs = [x - 16 * c for o, x, y, wd, h, col, *_ in rows if col == 0 for c in range(wd)]
     ys = [y - 16 * r for o, x, y, wd, h, col, *_ in rows if col == 0 for r in range(h)]
     if not xs:
-        return
+        return None
     x0, x1, y0, y1 = min(xs), max(xs) + 16, min(ys), max(ys) + 16
     box = shown[y0:y1, x0:x1]
     rgb3 = to3(box[..., :3])
@@ -175,6 +180,91 @@ def hardware_estimate(shown: np.ndarray, rows: list, out: Path) -> None:
     Image.fromarray(box).resize((box.shape[1] * 4, box.shape[0] * 4), Image.NEAREST).save(out / "robocop.png")
     print(f"RoboCop: {x1 - x0}x{y1 - y0} pixels, {len(colours)} colours at 3 bits; MSX2 sprites per line "
           f"(OR-closed palette): most {max(need)}, lines needing 5+: {sum(n >= 5 for n in need)} of {len(need)}")
+    return box, x0, y0
+
+
+def joint(bg: np.ndarray, robo: np.ndarray, rx: int, ry: int, out: Path) -> None:
+    """A joint SCREEN 5 palette: RoboCop's 7 colours at the OR-closed indices 1-7, the background
+    free to use all 16 (entries 0 and 8-15 chosen for it). RoboCop (robo: RGBA, top-left at rx, ry on
+    the 212-line screen) becomes MSX2 mode-2 sprites: 16-line bands x 16-pixel columns x 3 layers;
+    layer l draws the pixels whose index has bit l, in colour 1 << l, the layers above the first with
+    CC = 1 (ORed with the first: MSX2 Technical Handbook, figure 4.68).
+    Outputs joint.vram (bitmap), joint.pal, the sprite tables for BASIC's SCREEN 5 addresses:
+    joint_spat.bin (patterns, VRAM 0x7800), joint_scol.bin (colours, 0x7400), joint_ssat.bin
+    (attributes, 0x7600); and joint.png, the expected picture."""
+    opaque = robo[..., 3] > 0
+    rq = to3(robo[..., :3])
+    rcol, rcnt = np.unique(rq[opaque], axis=0, return_counts=True)
+    k = min(7, len(rcol))
+    cen = rcol[np.argsort(-rcnt)[:k]].astype(np.float64)
+    for _ in range(30):
+        lab = ((rcol[:, None, :] - cen[None]) ** 2).sum(-1).argmin(1)
+        for j in range(k):
+            m = lab == j
+            if m.any():
+                cen[j] = (rcol[m] * rcnt[m, None]).sum(0) / rcnt[m].sum()
+    robo_pal = np.clip(np.rint(cen), 0, 7).astype(np.int64)
+    pal = np.zeros((16, 3), np.int64)
+    pal[1:1 + k] = robo_pal
+    ridx = np.zeros(robo.shape[:2], np.int64)
+    ridx[opaque] = ((rq[opaque][:, None, :] - robo_pal[None]) ** 2).sum(-1).argmin(1) + 1
+
+    # Shared optimisation (as robocop2's joint palette): RoboCop's colours may only use entries 1-7,
+    # the background's may use all 16; every entry moves to the weighted mean of the colours it
+    # serves, RoboCop's weighted ROBO_WEIGHT times (he is small but always on screen).
+    q = to3(bg).reshape(-1, 3)
+    col, cnt = np.unique(q, axis=0, return_counts=True)
+    cnt = cnt ** COUNT_POWER  # damp the big areas so small, distinct hues keep an entry
+    free = [0] + list(range(8, 16))
+    order = np.argsort(-cnt)
+    pal[free] = col[order[:len(free)]] if len(col) >= len(free) else pal[free]
+    weight = ROBO_WEIGHT * cnt.sum() / max(rcnt.sum(), 1) / 16
+    for _ in range(40):
+        lab_b = ((col[:, None, :] - pal[None]) ** 2).sum(-1).argmin(1)
+        lab_r = ((rcol[:, None, :] - pal[None, 1:1 + k]) ** 2).sum(-1).argmin(1) + 1
+        for j in range(16):
+            mb, mr = lab_b == j, lab_r == j
+            wsum = cnt[mb].sum() + weight * rcnt[mr].sum()
+            if wsum:
+                mean = ((col[mb] * cnt[mb, None]).sum(0) + weight * (rcol[mr] * rcnt[mr, None]).sum(0)) / wsum
+                pal[j] = np.clip(np.rint(mean), 0, 7)
+    robo_pal = pal[1:1 + k]
+    ridx[opaque] = ((rq[opaque][:, None, :] - robo_pal[None]) ** 2).sum(-1).argmin(1) + 1
+    idx = ((q[:, None, :] - pal[None]) ** 2).sum(-1).argmin(1).reshape(bg.shape[:2])
+    (out / "joint.vram").write_bytes(((idx[:, 0::2] << 4) | idx[:, 1::2]).astype(np.uint8).tobytes())
+    (out / "joint.pal").write_bytes(bytes(b for r, g, b_ in pal for b in ((r << 4) | b_, g)))
+
+    h, w = ridx.shape
+    bands, cols = (h + 15) // 16, (w + 15) // 16
+    pat, colr, sat = bytearray(), bytearray(), bytearray()
+    n = 0
+    for b in range(bands):
+        for c in range(cols):
+            block = np.zeros((16, 16), np.int64)
+            part = ridx[b * 16:b * 16 + 16, c * 16:c * 16 + 16]
+            block[:part.shape[0], :part.shape[1]] = part
+            for layer in range(3):
+                bits = (block >> layer) & 1
+                for half in (0, 8):  # 16x16 pattern: left 8 columns' 16 rows, then the right's
+                    for row in range(16):
+                        pat.append(int("".join(str(v) for v in bits[row, half:half + 8]), 2))
+                colr += bytes([(1 << layer) | (0x40 if layer else 0)] * 16)
+                sat += bytes([(ry + b * 16 - 1) & 0xFF, rx + c * 16, n * 4, 0])
+                n += 1
+    sat += bytes([216, 0, 0, 0])  # Y = 216 ends the list in sprite mode 2
+    (out / "joint_spat.bin").write_bytes(bytes(pat))
+    (out / "joint_scol.bin").write_bytes(bytes(colr))
+    (out / "joint_ssat.bin").write_bytes(bytes(sat))
+
+    shown = pal[idx].copy()
+    for y in range(h):
+        for x in range(w):
+            if ridx[y, x] and 0 <= ry + y < shown.shape[0] and 0 <= rx + x < 256:
+                shown[ry + y, rx + x] = pal[ridx[y, x]]
+    Image.fromarray((shown * 255 // 7).astype(np.uint8)).save(out / "joint.png")
+    used = len(np.unique(idx))
+    print(f"joint palette: RoboCop {k} colours at 1-{k}; the background uses {used} of the 16 entries; "
+          f"{n} sprites, {cols * 3} on each of RoboCop's lines")
 
 
 def main(argv: list[str]) -> int:
@@ -187,7 +277,10 @@ def main(argv: list[str]) -> int:
     sc5(bg, out)
     sc8(bg, out)
     sc12(bg, out)
-    sprites(Path(argv[1]), frame, out)
+    r = sprites(Path(argv[1]), frame, out)
+    if r:
+        box, x0, y0 = r
+        joint(bg, box, x0, y0 - TOP, out)
     return 0
 
 
