@@ -22,3 +22,47 @@
 +entry 17e8
 +entry 1816
 +entry 359a
+# Protection (stage 3): the HuC6280 decides the order of the frame's tasks and runs the hit tests.
+3eee prot_task_sequencer DPRAM[1] handshake, then runs the 68000 task whose index the HuC6280 sends in DPRAM[2] (table at $3F38, decoy odd entries never used), until index 2
+3f38 prot_task_table 28 long pointers; the HuC6280's sequence uses 06 03 0F 1B 09 1A 07 0D 08 10 19 17 13 18 05 14 01 02
+75ae prot_send_objects copies a header and the object table ($FF983C, 1200 bytes) to the dual-port RAM, one byte per word, then rings the HuC6280's mailbox
+7638 prot_recv_objects waits for the HuC6280 (DPRAM[4] = 0), copies the hit results and the 1200 bytes back
+4170 task_06 game task, first in the HuC6280's order
+2cb2 task_03 game task
+3262 task_0f game task
+19344 task_1b game task
+c7e0 task_09 game task
+17b50 task_1a game task
+27bc task_07 game task
+11120 task_0d game task
+59f8 task_08 game task
+5a90 task_10 game task
+473c task_19 game task
+7192 task_17 game task
+10e58 task_13 game task
+19e3e task_18 game task
+5fae task_05 game task
+73a2 task_14 game task
+2b88 task_01 game task
+93d6 task_02 game task, last (ends the sequence)
++entry 3eee
++entry 75ae
++entry 7638
++entry 4170
++entry 2cb2
++entry 3262
++entry 19344
++entry c7e0
++entry 17b50
++entry 27bc
++entry 11120
++entry 59f8
++entry 5a90
++entry 473c
++entry 7192
++entry 10e58
++entry 19e3e
++entry 5fae
++entry 73a2
++entry 2b88
++entry 93d6

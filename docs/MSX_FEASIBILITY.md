@@ -22,6 +22,7 @@ The study stops after each stage for the user's review.
 3. **The content**: the levels; tiles, sprites and palettes per level; the most objects on screen
    at once; colours per frame and sprites per line. Static analysis first, then MAME captures.
    Also a profile of the 68000's busy time by routine (MAME's trace over game-play frames).
+   (Done 2026-11-06 for level 1's attract play; the other levels remain.)
 4. **MSX prototypes** on headless openMSX: a level-1 scene in SCREEN 5, RoboCop in hardware sprites,
    the scroll cost (robocop2's measurements as the starting point), and a ROM budget. Then the
    verdict for each target.
@@ -53,6 +54,53 @@ Details in [ARCADE_ANALYSIS.md](ARCADE_ANALYSIS.md).
   text screens).
 - **Sound.** The driver runs on a ~1 kHz YM3812 timer tick (inferred) and takes commands from a
   queue the 68000 sends at VBL.
+
+## Stage 3: content and profile (2026-11-06)
+
+Details in [ARCADE_ANALYSIS.md](ARCADE_ANALYSIS.md). The MSX figures below come from robocop2's
+measurements ([../../robocop2/docs/MSX_FEASIBILITY.md](../../robocop2/docs/MSX_FEASIBILITY.md)):
+
+- HMMM moves about 17-20 tiles of 16×16 per VBL, about 5,000 pixels;
+- a transparent LMMM+TIMP copy moves about 2,300 pixels per VBL;
+- V9938 and V9958 are equally fast, with the same command engine.
+
+At 28.72 Hz, a game frame has two VBLs.
+
+- **CPU: better than stage 2 suggested.**
+  - About two thirds of the 68000's busy time is the protection: shuttling the object table to
+    the HuC6280 and handshaking for each task. On the MSX that disappears.
+  - The game's own work is about a quarter to a third of the busy time. That is about 1.2-1.5 M
+    68000 cycles per second, about 40-50 thousand per logic frame. The busy instructions average
+    about 11 cycles.
+  - A Z80 needs more cycles than a 68000 for the same 16-bit work (assumed 2-4×). So on a
+    3.58 MHz Z80 the logic alone would take most of the 125 thousand cycles of a 28.72 Hz frame,
+    or more, before any drawing.
+  - The MSX2 is therefore tight on the CPU side too, and needs prototypes to settle. The turbo R's
+    R800 would be comfortable.
+- **Sprites: the main VDP risk.**
+  - Level 1's attract play shows 22-49 sprite cells of 16×16 (4 bpp, transparent) per frame, and
+    up to 19 of them on one line. MSX2 hardware sprites allow 8 per line, one colour per line.
+  - As software sprites, 22-49 cells are 5,600-12,500 pixels to draw, plus the background to
+    restore. That is about 11,000-25,000 pixels per game frame, against about 4,600 (LMMM) to
+    10,000 (HMMM) the VDP can move in two VBLs.
+  - So the arcade's density does not fit, on any MSX. A port needs fewer objects at once, or most
+    of them in hardware sprites (as robocop2 does for RoboCop).
+- **Parallax: not affordable on one bitmap layer.** The back layer moves at half the front layer's
+  speed, so every visible pixel of it would be redrawn every frame. A port would scroll both
+  layers together, or keep parallax only where it forms horizontal bands.
+- **Colours: 107-133 on screen against 16 in SCREEN 5.** A strong colour reduction on MSX2.
+  MSX2+ YJK modes hold the colours, but at 8 bits per pixel and with 4-pixel colour blocks, which
+  makes software sprites and scrolling heavier.
+- **ROM: not a problem.**
+  - The whole game holds about 554 KB of distinct graphics at 4 bpp: 1301 + 474 tiles, 1096
+    chars, 2282 sprite cells. With code, maps and sound it fits a 2 MiB Konami SCC ROM.
+  - VRAM per level is the tighter budget: level 1's attract play alone used 297 tiles and 395
+    sprite cells.
+
+**Where the study stands:** the arcade game cannot be reproduced at its density on any MSX: the VDP
+limits sprites, parallax and colour. A reduced port in robocop2's manner looks possible, but only
+prototypes can say at what rate and with what cuts. That is stage 4. The other levels, the sound
+content and a per-task CPU breakdown are still open.
 
 ## Open risks (hypotheses to be measured, not facts)
 

@@ -15,7 +15,29 @@ MAXSECONDS ?= 120
 
 IMG := $(BUILD)/arcade
 
-.PHONY: set verify info snap map load dasm images seeds test clean
+.PHONY: set verify info snap map load scene profile dasm images seeds test clean
+
+# Where the 68000's busy time goes: MAME's trace over attract play, by routine (build/mame/profile.txt).
+TRACEFROM ?= 3000
+TRACEFRAMES ?= 57
+profile:
+	@mkdir -p $(BUILD)/mame
+	cd $(BUILD)/mame && rm -f trace68k.txt && $(MAMEENV) MAMETRACE_FROM=$(TRACEFROM) MAMETRACE_FRAMES=$(TRACEFRAMES) \
+		$(MAME) $(MAMEHEADLESS) -rompath "$(CURDIR)/arcade" -nothrottle -seconds_to_run 200 -debug -debugger none \
+		-autoboot_script "$(CURDIR)/tools/mametrace.lua" robocop
+	$(PYTHON) -I tools/traceprof.py $(BUILD)/mame/trace68k.txt $(BUILD)/rea/procedures.tsv analysis/main_68k.sym 25 \
+		> $(BUILD)/mame/profile.txt
+	rm -f $(BUILD)/mame/trace68k.txt
+
+# Scene measurements of the attract play (build/mame/scene.txt): colours, sprites per line,
+# scroll speeds, palettes, tile codes (tools/mamescene.lua).
+SCENEFROM ?= 2300
+SCENETO ?= 4300
+scene:
+	@mkdir -p $(BUILD)/mame
+	cd $(BUILD)/mame && $(MAMEENV) MAMESCENE_FROM=$(SCENEFROM) MAMESCENE_TO=$(SCENETO) $(MAME) $(MAMEHEADLESS) \
+		-rompath "$(CURDIR)/arcade" -nothrottle -seconds_to_run 280 \
+		-autoboot_script "$(CURDIR)/tools/mamescene.lua" robocop > scene.txt
 
 # MAME's listings of the HuC6280 PROM and the R65C02 program (build/mame/{sub,audio}.dasm).
 dasm:
