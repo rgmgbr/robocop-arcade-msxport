@@ -21,22 +21,34 @@ go into [ARCADE_ANALYSIS.md](ARCADE_ANALYSIS.md).
      This comes from the V9938's data, not the handbook's text; not yet checked on openMSX.
    - Graphics at 8 bits a pixel double the ROM (about 1.1 MB instead of 554 KB).
 
-4. **No flicker, no sprite cut** (the user, 2026-11-06). Drawing only part of the objects each
-   frame, alternating them, makes the port look glitched, so it is out. Where the arcade's density
-   does not fit, the caps follow robocop2's recipe, which worked:
-   - never flicker, never a silhouette, never a sprite with a piece cut or rewritten; big objects
-     go into the play field;
-   - a cap on enemies at once, where spawns wait for their turn (robocop2's hostage does not count
-     as an enemy);
-   - balance compensations decided case by case. robocop2 doubles enemy bullets' damage and keeps
-     missiles and touches at the original's.
-
-   How much to cap in this game is still the user's open question: it changes the original's
-   mechanics.
-
    SCREEN 5 lost little on level 1's street (45 colours at 3 bits → 16). Its 16 colours are shared
    with RoboCop's hardware sprites (up to 7 in an OR-closed set, as in robocop2). The background
    therefore keeps about 9-12 of them. A joint palette per level is the next picture check.
+
+## Open questions (the user's)
+
+1. **How to fit the arcade's density** (raised 2026-11-06). The user is weighing what is
+   technically viable without harming the port or the game's experience; no option is decided.
+   - **Flicker / multiplexing:** drawing only part of the objects each frame keeps the mechanics,
+     but risks looking like a glitched port. It could be limited to effects (explosions, debris),
+     never RoboCop or the enemies.
+   - **robocop2's recipe** (it worked there):
+     - never a silhouette or a cut sprite;
+     - a cap on enemies at once, with spawns waiting their turn;
+     - big objects into the play field;
+     - balance compensations case by case (enemy bullets' damage ×2, missiles and touches as the
+       original).
+
+     It keeps the picture clean, but changes the mechanics.
+   - **A cap that scales with the machine:** lower on MSX2, higher on the turbo R. This fits the
+     targets' rule: MSX2 is the baseline, the R800 is used when present.
+
+   The measurement that informs it:
+   - how many enemies and other objects each of the 6 stages shows at once;
+   - which objects cause the per-line overflow.
+
+   For example, if the overflow comes mostly from explosions and bullets, a cap there barely
+   touches the mechanics.
 
 ## Plan
 
