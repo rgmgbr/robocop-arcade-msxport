@@ -23,10 +23,10 @@ game.
 ## Mandatory tools
 - The arcade's code: REA MCP with the Ghidra provider, raw-binary mode.
   - Main CPU: MC68000 (`68000:BE:32:default`), the four program ROMs interleaved.
-  - Sound CPU: Rockwell R65C02 (Ghidra's `6502` processor has a 65C02 language; whether it decodes
-    the Rockwell bit instructions is still to be checked).
-  - Protection CPU: HuC6280, a 512-byte PROM. Ghidra 12.1.4 has no HuC6280 module (checked
-    2026-11-06). Decide how to read that code, and state it in the ledger, before doing it.
+  - Sound CPU (Rockwell R65C02) and protection CPU (HuC6280): REA cannot decode them. REA 6.7.0's
+    6502 is NMOS only, the program uses 65C02 and Rockwell instructions, and Ghidra has no HuC6280.
+    Their listings come from MAME's own disassemblers through its debugger (`make dasm`; decided
+    2026-11-06, docs/ARCADE_ANALYSIS.md "Tools for the code").
 - The original's run time (the picture, its RAM and video state, measurements): MAME from Homebrew
   core (`brew install homebrew/core/mame`, 0.289), headless through the Makefile and `tools/*.lua`.
   It never replaces REA on code questions.

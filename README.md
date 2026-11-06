@@ -27,6 +27,12 @@ and in every release's notes.
   0.289. Old dumps carry the two PROMs at double size; their first halves are the PROMs.
 - `make verify`: checks every ROM against MAME's database.
 - `make snap FRAMES=300,900`: headless snapshots of the original in `build/mame/snap/robocop/`.
+- `make images` / `make seeds`: the CPU images for REA in `build/arcade/` and the Ghidra seed
+  file (from `analysis/main_68k.sym`).
+- `make map`: MAME's address maps of the three CPUs (`build/mame/maps.txt`).
+- `make load`: the 68000's logic rate, idle share and sprite count through the attract sequence
+  (`build/mame/load.txt`).
+- `make dasm`: MAME's listings of the HuC6280 and R65C02 code, which REA cannot decode.
 - `make test`: the tools' unit tests.
 
 ## Documentation

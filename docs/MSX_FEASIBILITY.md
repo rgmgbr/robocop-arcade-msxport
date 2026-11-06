@@ -17,10 +17,11 @@ The study stops after each stage for the user's review.
 
 1. **Setup** (done 2026-11-06): the repository, MAME for the original's run time, REA's seed file
    pointed at this game.
-2. **The board**: the 68000 program in REA (vectors, main loop, video, sound and protection I/O,
-   the object table); what the HuC6280 protection computes; the sound driver on the R65C02.
+2. **The board** (done 2026-11-06): the 68000 program in REA (vectors, main loop, video, sound
+   and protection I/O); what the HuC6280 protection computes; the sound driver on the R65C02.
 3. **The content**: the levels; tiles, sprites and palettes per level; the most objects on screen
    at once; colours per frame and sprites per line. Static analysis first, then MAME captures.
+   Also a profile of the 68000's busy time by routine (MAME's trace over game-play frames).
 4. **MSX prototypes** on headless openMSX: a level-1 scene in SCREEN 5, RoboCop in hardware sprites,
    the scroll cost (robocop2's measurements as the starting point), and a ROM budget. Then the
    verdict for each target.
@@ -33,6 +34,26 @@ The study stops after each stage for the user's review.
   ([ARCADE_ANALYSIS.md](ARCADE_ANALYSIS.md)).
 - Ghidra 12.1.4 offers the 68000 and the 6502/65C02, but no HuC6280.
 
+## Stage 2: the board (2026-11-06)
+
+Details in [ARCADE_ANALYSIS.md](ARCADE_ANALYSIS.md).
+
+- **Logic rate.** Game play runs at 28.72 Hz (one logic frame every two VBLs), close to
+  robocop2's 25/30 Hz on the MSX.
+- **CPU load.** In the attract play, the 68000 is busy about half its time, about 5 million
+  68000 cycles per second. That is more than a Z80 at 3.58 MHz delivers in total, and a Z80 needs
+  more cycles than a 68000 for the same 16-bit work. A one-to-one translation of everything the
+  68000 does would not fit an MSX2 at 28.7 Hz. How much of that time is board bookkeeping that the
+  MSX would do differently, and how much is game logic, is stage 3's profile. The turbo R's R800
+  changes this picture.
+- **Protection.** The HuC6280 PROM only loads a program that the 68000 sends. That program is a
+  collision test of the player's shot against the enemy list. On the MSX it is ordinary logic,
+  with nothing to emulate.
+- **Sprites.** In attract play the game sends 15-30 sprite entries a frame (up to 44 on the
+  text screens).
+- **Sound.** The driver runs on a ~1 kHz YM3812 timer tick (inferred) and takes commands from a
+  queue the 68000 sends at VBL.
+
 ## Open risks (hypotheses to be measured, not facts)
 
 - **Video.** By MAME's driver, the board composes three tile layers and 16-colour sprites at
@@ -40,8 +61,9 @@ The study stops after each stage for the user's review.
   and sprites with one colour per line. Horizontal hardware scroll exists only on the V9958;
   robocop2 scrolls on the V9938 with R#18 and page copies. The parallax layers and the many palettes
   are the main fidelity risk. The first attract frame already shows a skyline behind the street.
-- **CPU.** A 10 MHz 68000 against a 3.58 MHz Z80. The turbo R's R800 is faster, but it drives the
-  same V9958, so it does not lift a video limit.
+- **CPU.** A 10 MHz 68000 against a 3.58 MHz Z80. Stage 2 measured the 68000 at about half busy
+  in play, so this is now the measured risk. The turbo R's R800 is faster, but it drives the same
+  V9958, so it does not lift a video limit.
 - **Sound.** The YM2203's SSG is AY-3-8910 compatible, like the MSX PSG. Its FM part and the YM3812
   need an approximation on MSX-MUSIC/FM-PAC or the SCC. The OKI samples would be PCM on the PSG (as
   in robocop2) or on the turbo R's PCM.
