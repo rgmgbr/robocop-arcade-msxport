@@ -24,3 +24,5 @@
 0xff8928	0x490	layer2	the same for the second layer (inferred)
 0xff8db8	0x490	layer3	the same for the third layer (inferred)
 0xffc000	0x800	spriteram	sprite RAM, 2 KiB = 256 entries of 8 bytes (also at 0x31C000); the stack starts below it (SSP = $FFC000)
+0xffb214	0x10	player	the current player record: score (long) at +0, stage at +4 ($FFB218); the other player at $FFB224 (player_swap)
+0xffb218	1	stage	1-6 (player_init sets 1; main_loop goes to the ending when it reaches 7)
