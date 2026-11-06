@@ -10,6 +10,20 @@ go into [ARCADE_ANALYSIS.md](ARCADE_ANALYSIS.md).
 1. **No coins** (the user's decision, 2026-11-06). The arcade's coin and credit logic is not ported.
    How a game starts and continues on the MSX is decided later.
 2. **Repository**: local only until the verdict (the user's decision, 2026-11-06).
+3. **SCREEN 5 is the base mode, not SCREEN 8** (the user, 2026-11-06, after the stage 4 pictures).
+   SCREEN 8 looks best, but it costs too much:
+   - The fast VDP commands (HMMC, HMMM, HMMV, YMMM) move bytes (MSX2 Technical Handbook, 6.5.1).
+     A byte is 2 dots in SCREEN 5 and 1 in SCREEN 8, so tile copies and the V9938 scroll's page
+     builds cost twice as much.
+   - A SCREEN 8 page takes 53 KB (D400h), so 128 KB of VRAM hold only 2 pages. That leaves no room
+     for the tile and BOB caches robocop2 keeps in VRAM; SCREEN 5 has 4 pages of 27 KB.
+   - Hardware sprites in SCREEN 8 take 16 fixed colours instead of the palette, which hurts RoboCop.
+     This comes from the V9938's data, not the handbook's text; not yet checked on openMSX.
+   - Graphics at 8 bits a pixel double the ROM (about 1.1 MB instead of 554 KB).
+
+   SCREEN 5 lost little on level 1's street (45 colours at 3 bits → 16). Its 16 colours are shared
+   with RoboCop's hardware sprites (up to 7 in an OR-closed set, as in robocop2). The background
+   therefore keeps about 9-12 of them. A joint palette per level is the next picture check.
 
 ## Plan
 
