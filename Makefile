@@ -15,7 +15,14 @@ MAXSECONDS ?= 120
 
 IMG := $(BUILD)/arcade
 
-.PHONY: set verify info snap map load scene profile frame proto play stages benchrects dasm images seeds test clean
+.PHONY: set verify info snap map load scene profile frame proto play stages benchrects framesim dasm images seeds test clean
+
+# The simulated game frame (msx/bench/framesim.asm + RoboCop's sprite attributes + the thugs'
+# rectangles) assembled with z80asm into build/proto/framesim.bin, to load at 0D000h in openMSX.
+framesim: benchrects
+	$(PYTHON) -I -c 'sat=[];n=0\nfor b in range(4):\n for c in range(2):\n  for l in range(3):\n   sat+=[(119+16*b)&255,120+16*c,n*4,0];n+=1\nsat+=[216,0,0,0]\nprint("satdata:");[print("        db "+",".join(map(str,sat[i:i+16]))) for i in range(0,len(sat),16)]' > $(BUILD)/proto/framesim_sat.inc
+	{ cat msx/bench/framesim.asm; cat $(BUILD)/proto/framesim_sat.inc; cat $(BUILD)/proto/bobrects.inc; } > $(BUILD)/proto/framesim_full.asm
+	z80asm -o $(BUILD)/proto/framesim.bin $(BUILD)/proto/framesim_full.asm
 
 # Silhouette rectangles of the thugs' real frames (from make stages' dumps) and the benchmark source
 # with them, ready for msx_local_asm_load (build/proto/bobrects_full.asm).
