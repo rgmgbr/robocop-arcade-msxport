@@ -15,7 +15,13 @@ MAXSECONDS ?= 120
 
 IMG := $(BUILD)/arcade
 
-.PHONY: set verify info snap map load scene profile frame proto play stages dasm images seeds test clean
+.PHONY: set verify info snap map load scene profile frame proto play stages benchrects dasm images seeds test clean
+
+# Silhouette rectangles of the thugs' real frames (from make stages' dumps) and the benchmark source
+# with them, ready for msx_local_asm_load (build/proto/bobrects_full.asm).
+benchrects:
+	$(PYTHON) -I tools/bobrects.py "$(SET)" $(BUILD)/mame $(BUILD)/proto 10 24
+	{ grep -v '^;' msx/bench/bobrects.asm; cat $(BUILD)/proto/bobrects.inc; } > $(BUILD)/proto/bobrects_full.asm
 
 # Each stage started directly (stage select by a write tap), about 100 s of scripted play each
 # (build/mame/stage<N>/summary.txt).

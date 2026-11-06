@@ -249,6 +249,47 @@ RoboCop's colours too, as robocop2's joint palette does.
     animation updated at half rate;
   - a mix of these.
 
+### Silhouette rectangles: the same picture with less VDP work (2026-11-06)
+
+**The idea.** A transparent LMMM spends its time on every pixel of its rectangle, including the
+transparent ones it does not write. Drawing a thug as a few rectangles that cover all its opaque
+pixels gives exactly the same picture, pixel for pixel, with fewer pixels to go through. The
+background restore copies back only the area those rectangles covered.
+
+**The thugs' real frames** (`tools/bobrects.py` over the stage dumps; every opaque pixel is checked
+to be covered):
+
+- 71 distinct palette-10 frames. Their opaque pixels are 29 % of their boxes on average, and the
+  rectangles cover 41 %, 2.4 rectangles each.
+- The 6 whole 32×64 thug frames need 2-8 rectangles (5 on average) covering 686-1,584 of their
+  2,048 pixels, 54 % on average.
+- The per-row bands are chosen by dynamic programming, counting a command's setup as 24 pixels.
+
+**Benchmark** (`msx/bench/bobrects.asm` + the generated `build/proto/bobrects.inc`).
+
+- The setup is the earlier benchmark's: 200 thugs, cycling through the 6 real frames, under BASIC
+  with 24 hardware sprites shown.
+- Per rectangle, an HMMM restore (rounded out to whole bytes) and an LMMM TIMP draw.
+
+| Machine (openMSX) | Whole 32×64 box (earlier) | Silhouette rectangles |
+|---|---|---|
+| Gradiente Expert 2.0 (MSX2) | 1.25 VBL a thug | 157 VBLs: **0.785** |
+| Sony HB-F1XDJ (MSX2+) | 1.27 | 160: **0.80** |
+| Panasonic FS-A1GT (turbo R, R800) | 1.24 | 157: **0.785** |
+
+**Reading.**
+
+- Silhouette rectangles cut the cost of a thug by 37 % on every machine, with the identical picture.
+  The extra commands' setup does not show, not even on the Z80.
+- At 30 Hz (2 VBLs a game frame) that is about **2.5 thugs** a frame instead of 1.6, with the VDP
+  doing nothing else.
+- A group of 3 thugs needs 2.4 VBLs: about 25 Hz. A group of 4 needs 3.2 VBLs: about 19 Hz. Both
+  are before the scroll and any other object.
+- Thugs that stand still need no redraw unless something crosses them. Thugs whose animation and
+  movement update at half rate would halve their cost, at a visible loss of smoothness.
+- On a 50 Hz machine a VBL lasts 20 ms instead of 16.7, so a 25 Hz game frame holds 2.4 of the
+  60 Hz VBLs measured here: 3 thugs.
+
 ### The budget, from robocop2's measured port ([../../robocop2/docs/PERF2_PLAN.md](../../robocop2/docs/PERF2_PLAN.md))
 
 - **Rates in heavy scenes** (RoboCop with Cain): MSX2 6.1-10.2 logic ticks a second, MSX2+
