@@ -1,0 +1,26 @@
+# MC68000 RAM and I/O names (MAME 0.289's address map, `make map`; the code in REA). address	size	name	comment
+0x180000	0x1000	dpram	MB8421 dual-port RAM, left side: byte n at 0x180000 + 2n + 1 (the HuC6280 sees it at logical $4000 + n)
+0x180007	1	dpram_hs	DPRAM[3]: main_loop writes $80 and waits for $81 from the HuC6280
+0x240000	0x8	bac06_1_ctrl	tile generator 1: control registers (write only)
+0x240010	0x8	bac06_1_scroll	tile generator 1: scroll registers
+0x244000	0x2000	bac06_1_vram	tile generator 1: tile map (8 KiB)
+0x246000	0x8	bac06_2_ctrl	tile generator 2: control registers
+0x246010	0x8	bac06_2_scroll	tile generator 2: scroll registers
+0x24a000	0x800	bac06_2_vram	tile generator 2: tile map (2 KiB)
+0x24c000	0x8	bac06_3_ctrl	tile generator 3: control registers
+0x24c010	0x8	bac06_3_scroll	tile generator 3: scroll registers
+0x24d000	0x800	bac06_3_vram	tile generator 3: tile map (2 KiB)
+0x30c000	0xc	controls	inputs and DIP switches (dec0_controls_r)
+0x30c010	0x10	control	writes (dec0_control_w): $30C012 starts the sprite DMA and $30C018 acknowledges IRQ6 (both seen in irq6_vbl); $30C014 sound latch (inferred)
+0x310000	0x800	palette	1024 colours (first half of each entry)
+0x314000	0x800	palette_ext	1024 colours (second half)
+0xff8000	0x4000	ram	main RAM, 16 KiB (also at 0x318000)
+0xff8002	2	sprite_count	hardware sprite entries sent by sprites_build last frame
+0xff8004	2	vbl_count	VBLs since the last wait (irq6_vbl adds 1, wait_vbl1/2 clear it)
+0xff8006	2	frame_ready	set by sprites_build, cleared by irq6_vbl after the DMA and layer updates
+0xff8008	2	idle_turns	turns of the frame wait (the game's own idle meter)
+0xff800a	2	logic_frames	+1 per frame wait: one game logic frame
+0xff8498	0x490	layer1	layer state; flags at +0 (registers) and +2 (scroll tables) read by irq6_vbl (inferred)
+0xff8928	0x490	layer2	the same for the second layer (inferred)
+0xff8db8	0x490	layer3	the same for the third layer (inferred)
+0xffc000	0x800	spriteram	sprite RAM, 2 KiB = 256 entries of 8 bytes (also at 0x31C000); the stack starts below it (SSP = $FFC000)

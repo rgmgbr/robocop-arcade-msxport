@@ -1,0 +1,24 @@
+# Symbols of the MC68000 program (build/arcade/maincpu.bin, at 0x0). Format: ADDRESS NAME [comment]
+# +entry ADDRESS: code reached only through tables (a function seed for Ghidra).
+# RAM and I/O names: analysis/ram_68k.tsv. Comments say "(inferred)" until a capture or REA confirms.
+0100 exc_default every exception vector but reset and IRQ6: an endless loop
+0122 reset clears RAM $FF8000-$FFBFFF, initialises the hardware, ends in main_loop
+1002 irq6_vbl VBL: when a frame is ready ($FF8006) starts the sprite DMA ($30C012) and updates the three layers, then the per-frame tasks; $FF8004++
+1344 vbl_task_sound writes $30C014, the sound latch (inferred: the sound command queue)
+1410 vbl_task_sound2 writes $30C014 three times (inferred)
+1778 layer_regs copies a layer's control and scroll words to its BAC06 (inferred)
+178e layer_scroll copies a layer's four scroll words (inferred)
+17a0 layer_scroll_tables copies 32 + 256 longs: a layer's column and row scroll (inferred)
+17ba wait_vbl1 spins (50 cycles a turn, $FF8008++) until $FF8004 >= 1, clears it, $FF800A++
+17e8 wait_vbl2 the same until $FF8004 >= 2: game play runs at 57.44 / 2 = 28.72 Hz
+1816 sprites_build copies the sprite lists (pointers at $187A..$18A1) into the sprite RAM $FFC000, at most 252 entries; count in $FF8002; then $FF8006 = 1
+359a main_loop handshake with the HuC6280 (DPRAM[3]: $80, wait for $81), then the attract and game frame loops
++entry 1344
++entry 1410
++entry 1778
++entry 178e
++entry 17a0
++entry 17ba
++entry 17e8
++entry 1816
++entry 359a

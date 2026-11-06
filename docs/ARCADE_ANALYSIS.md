@@ -73,11 +73,127 @@ The title screen's text, which is the credit line the port must keep:
 > THE FUTURE OF LAW ENFORCEMENT — ROBOCOP — DATA EAST — © 1988 DATA EAST CORP. — LICENSED FROM
 > OCEAN SOFTWARE LTD. — T.M. & © 1987 ORION PICTURES CORPORATION ALL RIGHTS RESERVED.
 
+## Tools for the code (decided 2026-11-06)
+
+- **MC68000:** REA (Ghidra 12.1.4, `68000:BE:32:default`) on `build/arcade/maincpu.bin` at 0x0
+  (`make seeds`; names in `analysis/main_68k.sym`, RAM and I/O in `analysis/ram_68k.tsv`).
+- **HuC6280 and R65C02:** MAME's own disassemblers, through its debugger (`make dasm`,
+  `tools/mamedasm.lua`). REA cannot decode either CPU:
+  - Ghidra has no HuC6280;
+  - REA 6.7.0's 6502 is NMOS only ("65C02 ... unsupported in this increment").
+
+  The R65C02 program does use the CMOS and Rockwell instructions. In MAME's listing of
+  $8000-$FFFF, which includes data decoded as code, there are 780 BRA, 523 SMB0, 260 SMB1, 137 TSB,
+  106 RMB0, 71 TRB and 38 STZ, plus 284 unindexed (zp) loads and stores.
+
+## Stage 2: the board (2026-11-06)
+
+### Verified
+
+**Address maps.** From MAME 0.289's own maps (`make map`). The 68000 side is in
+`analysis/ram_68k.tsv`.
+
+- **MC68000:**
+  - program ROM;
+  - three BAC06 at 0x240000, 0x246000 and 0x24C000 (control and scroll registers, column and row
+    scroll RAM, tile maps of 8, 2 and 2 KiB);
+  - controls at 0x30C000 and control writes at 0x30C010;
+  - palette at 0x310000 and 0x314000 (1024 entries);
+  - 16 KiB of RAM at 0xFF8000;
+  - 2 KiB of sprite RAM at 0xFFC000 (both also at 0x318000 and 0x31C000);
+  - the dual-port RAM at 0x180000, on odd bytes.
+- **R65C02:**
+  - 2 KiB of RAM at $0000;
+  - YM2203 at $0800, YM3812 at $1000;
+  - sound latch at $3000, OKI MSM6295 at $3800;
+  - ROM at $8000.
+- **HuC6280 (physical addresses):**
+  - its ROM at 0x000000;
+  - 8 KiB of RAM at 0x1F0000;
+  - the dual-port RAM at 0x1F2000;
+  - its own I/O (PSG, timer, port, IRQ) at 0x1FE800-0x1FF403.
+
+**Vectors.**
+
+- **MC68000:**
+  - initial stack pointer $FFC000, reset $122;
+  - IRQ6 at $1002, the only interrupt in use (VBL: `irq6_vbl`);
+  - every other vector goes to $100, an endless loop.
+- **R65C02:** reset $8000, IRQ $8094, NMI $80C9.
+- **HuC6280:** reset $FE00, IRQ1 $FE58, timer $FE54, IRQ2 and NMI $FE57.
+
+**The frame (REA).**
+
+- `irq6_vbl` counts VBLs in $FF8004. When the main loop has a frame ready ($FF8006), it:
+  - starts the sprite DMA by writing $30C012;
+  - updates the three layers from the structures at $FF8498, $FF8928 and $FF8DB8 (0x490 bytes
+    apart);
+  - then acknowledges by writing $30C018.
+
+  Seven per-frame tasks run on every VBL.
+- The main loop ends each frame with `sprites_build` ($1816). It copies up to 252 sprite entries
+  from ten lists into the sprite RAM, then sets $FF8006.
+- The loop waits with `wait_vbl1` ($17BA, until 1 VBL) or `wait_vbl2` ($17E8, until 2 VBLs). Both
+  spin on `addq.w #1,$FF8008; cmpi.w #n,$FF8004; bcs`, 50 cycles a turn.
+- The game frame loop waits with `wait_vbl2`, so game logic runs at **57.44 / 2 = 28.72 Hz**.
+
+**Load measured in MAME** (`make load`, attract sequence, two cycles, 2 s windows).
+
+| Phase | Logic frames per VBL | 68000 idle | Most sprite entries in a frame |
+|---|---|---|---|
+| Text and title screens (mode byte $FF8000 = $08) | 1.00 | 77-99 % | up to 44 |
+| Attract play (mode $00) | 0.50 | 48-55 % | 15-30 |
+
+- In attract play, the 68000 is busy about half its time: about 4.5-5.2 million cycles per second.
+- Idle is counted as the wait turns (reads of $FF8004, minus one per VBL and one per wait) times
+  50 cycles.
+
+**The HuC6280 PROM is a boot loader** (`build/mame/sub.dasm`).
+
+- It switches to high speed (`csh`) and maps:
+  - its I/O at logical $0000;
+  - its RAM at $2000;
+  - the dual-port RAM at $4000.
+- It handshakes with the 68000 through DPRAM[0], then copies 0x3F0 bytes from DPRAM[3] to RAM
+  $2202 (`tii`).
+- If they start with `AD 00` it jumps to $2202; otherwise it halts.
+- Its IRQ1 is the MB8421 mailbox, read at DPRAM[$7FF]:
+  - below $80, it calls $2261 in the uploaded program;
+  - $80 is answered with $7F;
+  - $81 runs a RAM test.
+
+**The uploaded program** (`build/mame/subram.dasm`, listed at frame 300).
+
+- A service loop handles DPRAM[0] ($02 restarts the loader) and DPRAM[3] (the $80/$81 handshake).
+  It also sends an 18-byte sequence from its table at $224F through DPRAM[2].
+- Its mailbox routine at $2261 walks a list of DPRAM[$11] objects of 40 bytes from DPRAM[$12].
+  - It skips objects with type 0, flag +$27 bit 0, or a non-zero +$1F.
+  - It looks up hit boxes by type ($24DA) and by DPRAM[6] ($248A).
+  - It tests each object (X at +2/+3, Y at +6/+7) against the box at DPRAM[7..10] (`jsr $233E`).
+  - On a hit it sets +$1F = 4 (type 6: +$27 bit 0) and calls $2465.
+
+**Sound.**
+
+- The R65C02's IRQ handler re-arms YM3812 timer 1 (register 4 = $80, register 2 = $F4,
+  register 4 = $01), then calls $8EEB and $82CC.
+- Commands from the 68000 come in on the NMI, through the latch at $3000.
+- The 68000 writes the latch ($30C014) only from:
+  - $1362 (in `vbl_task_sound`, a per-VBL task);
+  - $1498, $14B8 and $14D8 (in `vbl_task_sound2`);
+  - $19C6.
+- The reset sends command 1 ($30C015).
+
 ## Inferred (to be verified)
 
 - **Video:** the three BAC06 layers serve as one 8×8 text layer and two 16×16 layers, with a
   12-bit palette. This comes from MAME's dec0 video code, not from `-listxml`. To be confirmed by
-  the 68000's video writes in REA, and by captures with layers switched off.
-- **Sound:** the R65C02 program and the 6295 samples carry the music, the effects and the speech.
-- **Protection:** the HuC6280 runs logic that the 68000 depends on, through the MB8421 dual-port
-  RAM. The bootleg does without it, so its work can be done by the 68000 (by extension, the Z80).
+  the layer structures in REA, and by captures with layers switched off.
+- **Protection = collision.** The HuC6280's uploaded program is the hit test of one box (the
+  player's shot, by its shape index DPRAM[6]) against the enemy list. The 68000 fills that list
+  and reads the hits back. The bootleg `robocopb` runs without the HuC6280, so that work fits on
+  the main CPU. On the MSX it is ordinary game logic.
+- **Sound tick:** timer 1 at $F4 is 12 × 80 µs, about 1 kHz. Whether the music sequencer advances
+  on every tick is to be measured.
+- **Sound queue:** the game queues sound commands and sends them from the VBL tasks.
+- **Sprite entries:** an MXC06 entry is one column of 1, 2, 4 or 8 cells of 16×16 (MAME's video
+  code), so 30 entries can cover more than 30 cells.

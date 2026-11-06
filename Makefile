@@ -13,7 +13,37 @@ MAMEHEADLESS := -noreadconfig -video none -sound none -keyboardprovider none -mo
 	-joystickprovider none -uifontprovider none -skip_gameinfo
 MAXSECONDS ?= 120
 
-.PHONY: set verify info snap test clean
+IMG := $(BUILD)/arcade
+
+.PHONY: set verify info snap map load dasm images seeds test clean
+
+# MAME's listings of the HuC6280 PROM and the R65C02 program (build/mame/{sub,audio}.dasm).
+dasm:
+	@mkdir -p $(BUILD)/mame
+	cd $(BUILD)/mame && $(MAMEENV) $(MAME) $(MAMEHEADLESS) -rompath "$(CURDIR)/arcade" -seconds_to_run 20 \
+		-debug -debugger none -autoboot_script "$(CURDIR)/tools/mamedasm.lua" robocop
+
+# The 68000's logic rate, idle share and sprite count through the attract sequence
+# (build/mame/load.txt; MAMELOAD_FRAMES frames, one line every MAMELOAD_STEP).
+LOADFRAMES ?= 6900
+load:
+	@mkdir -p $(BUILD)/mame
+	cd $(BUILD)/mame && $(MAMEENV) MAMELOAD_FRAMES=$(LOADFRAMES) $(MAME) $(MAMEHEADLESS) \
+		-rompath "$(CURDIR)/arcade" -nothrottle -seconds_to_run 200 \
+		-autoboot_script "$(CURDIR)/tools/mameload.lua" robocop > load.txt
+
+# MAME's address maps of the three CPUs (build/mame/maps.txt).
+map:
+	@mkdir -p $(BUILD)/mame
+	cd $(BUILD)/mame && $(MAMEENV) $(MAME) $(MAMEHEADLESS) -rompath "$(CURDIR)/arcade" -seconds_to_run 20 \
+		-autoboot_script "$(CURDIR)/tools/mamemap.lua" robocop > maps.txt
+
+# The CPU images for REA (maincpu.bin at 0x0, audiocpu.bin at 0x8000, sub.bin = the HuC6280 PROM).
+images:
+	$(PYTHON) -I tools/arcadeimg.py "$(SET)" $(IMG)
+
+seeds: images
+	$(PYTHON) -I tools/ghidra_seeds.py $(IMG)/maincpu.bin analysis/main_68k.sym analysis/ghidra_seeds.tsv
 
 # Rebuilds the set in MAME 0.289's layout (old dumps carry the two PROMs at double size).
 set:
