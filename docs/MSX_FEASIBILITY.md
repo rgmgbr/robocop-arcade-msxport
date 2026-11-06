@@ -210,6 +210,45 @@ RoboCop's colours too, as robocop2's joint palette does.
 - **Result:** SCREEN 5 holds level 1's street with RoboCop in hardware sprites. Fine colour choices
   per level (robocop2's "colour grade") are port work, not a feasibility risk.
 
+### How many thugs a frame can draw: BOB benchmark on openMSX (2026-11-06)
+
+**Setup.**
+
+- An arcade thug is 32×64 pixels: 2 cells wide, 4 tall.
+- `msx/bench/bobbench.asm` draws 200 of them in SCREEN 5 under BASIC (`SCREEN 5,2`, 24 hardware
+  sprites shown like RoboCop) and counts the VBLs (JIFFY, 60 Hz). The VDP command wait keeps
+  interrupts on between polls, so no VBL is lost.
+- Three ways, each per thug:
+  - **A:** restore the background (HMMM 32×64 from a clean page) + draw with transparency (LMMM
+    TIMP 32×64): a complete BOB with VDP commands;
+  - **B:** the transparent draw only;
+  - **C:** sending a 32×64 rectangle composed in RAM through port 98h (VRAM address per row,
+    OTIR of 16 bytes). This is the upload alone, without the composing.
+
+| Machine (openMSX) | A: restore + draw | B: draw only | C: CPU upload |
+|---|---|---|---|
+| Gradiente Expert 2.0 (MSX2: V9938, Z80) | 250 VBLs: 1.25 a thug | 175: 0.875 | 130: 0.65 |
+| Sony HB-F1XDJ (MSX2+: V9958, Z80) | 254: 1.27 | 175: 0.875 | 132: 0.66 |
+| Panasonic FS-A1GT (turbo R: V9958, R800) | 248: 1.24 | 174: 0.87 | 137: 0.685 |
+
+**Reading.**
+
+- The three machines draw at the same speed. The limit is the VRAM's bandwidth with the display and
+  sprites on, not the CPU, so the R800 does not help drawing.
+- Composing in RAM (C) saves little over LMMM, and on the Z80 it adds the composing itself.
+- At 30 Hz a game frame has 2 VBLs. Complete thug BOBs (A) then fit about **1.6 a frame**, with
+  the VDP doing nothing else.
+  - A group of 3-4 walking thugs needs 4-5 VBLs a frame: about 12-15 Hz.
+  - On the MSX2 the scroll's page builds take their share too. The MSX2+ scroll registers free that
+    time, but the BOB rate itself is the same.
+- **Keeping the arcade's thug groups whole at 30 Hz is not technically viable on any MSX.** What
+  remains is a choice among:
+  - fewer thugs at once;
+  - a lower rate in the dense scenes (robocop2 runs 6-10 ticks a second in its heaviest scenes);
+  - smaller drawing work per thug: rectangles that follow the silhouette instead of 32×64, or
+    animation updated at half rate;
+  - a mix of these.
+
 ### The budget, from robocop2's measured port ([../../robocop2/docs/PERF2_PLAN.md](../../robocop2/docs/PERF2_PLAN.md))
 
 - **Rates in heavy scenes** (RoboCop with Cain): MSX2 6.1-10.2 logic ticks a second, MSX2+
