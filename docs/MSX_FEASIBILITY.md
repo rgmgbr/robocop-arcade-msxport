@@ -290,6 +290,55 @@ to be covered):
 - On a 50 Hz machine a VBL lasts 20 ms instead of 16.7, so a 25 Hz game frame holds 2.4 of the
   60 Hz VBLs measured here: 3 thugs.
 
+### A simulated game frame: the rate by thugs and logic load (2026-11-06)
+
+**What one frame does** (`msx/bench/framesim.asm`, built by `make framesim` with z80asm and loaded
+into openMSX by Tcl). Each game frame, capped at 30 Hz (2 VBLs at 60 Hz):
+
+- **Thugs:** N thugs as silhouette-rectangle BOBs (restore + transparent draw, cycling through
+  the real frames).
+- **RoboCop:** 24 hardware sprites; attributes uploaded every frame, colours and patterns every 4th.
+- **Scroll at 2 px a frame:** each 16-pixel step's work spread over its 8 frames:
+  - a new tile column (11 HMMM 16×16);
+  - on the V9938 also the page build (11 HMMM 256×16 bands, about 22 KB);
+  - on the V9958 only the scroll registers.
+- **Logic:** a calibrated CPU load of L units of about 1,000 Z80 T-states. Between units, the CPU
+  feeds the VDP the next queued command whenever it is idle, as an engine that overlaps them
+  would.
+
+Game rate in Hz (60 frames each; Gradiente Expert 2.0 in V9938 mode, the HB-F1XDJ and FS-A1GT in
+V9958 mode):
+
+| Thugs | MSX2, L = 0 / 80 / 160 thousand T | MSX2+, L = 0 / 80 / 160 | turbo R (R800), L = 0 / 80 / 160 |
+|---|---|---|---|
+| 1 | 25.9 / 23.4 / 14.3 | 30.0 / 25.7 / 14.6 | 30 / 30 / 30 |
+| 2 | 18.3 / 17.2 / 13.3 | 26.1 / 22.1 / 13.5 | 30 / 30 / 30 |
+| 3 | 14.1 / 13.5 / 12.1 | 18.4 / 17.1 / 12.4 | 21.8 / 21.4 / 21.4 |
+| 4 | 11.6 / 11.0 / 10.6 | 14.1 / 13.4 / 11.6 | 16.7 / 16.7 / 16.6 |
+
+**Reading.**
+
+- The arcade's own logic is about 40-50 thousand 68000 cycles a logic frame. On a Z80 that is
+  likely 80-200 thousand T-states (2-4×), the L = 80-160 columns.
+- **MSX2.** The scroll's page builds cost it 4-8 Hz against the MSX2+ at light loads. With the
+  logic at L = 80 it runs about 23 Hz with one thug, 17 with two, 13.5 with three, 11 with four.
+- **MSX2+.** It reaches the arcade's pace (28.7 Hz) only with one thug and light logic. At L = 80:
+  about 26, 22, 17 and 13 Hz for 1-4 thugs.
+- **Both Z80 machines** fall to 12-15 Hz at L = 160, whatever the thugs: the CPU sets the pace.
+- **turbo R.** The logic load does not matter: the R800 does 160 units within the frame. It is
+  bound by the VDP: 30 Hz with up to two thugs, about 21.5 Hz with three, 16.7 with four.
+
+**Not in the model:**
+
+- the real logic, still to be ported (the load here is a synthetic loop);
+- the other objects: bullets, explosions, props left as BOBs;
+- the HUD and the sound driver;
+- 50 Hz machines.
+
+Every thug is assumed to move every frame. The MSX2 run kept the command queue at 0E000h, which is
+safe on that disk-less machine. On Disk BASIC machines the stack lives near there (the FS-A1GT's
+STKTOP is 0E2C8h), so the MSX2+ and turbo R runs were redone with the queue at 0A000h.
+
 ### The budget, from robocop2's measured port ([../../robocop2/docs/PERF2_PLAN.md](../../robocop2/docs/PERF2_PLAN.md))
 
 - **Rates in heavy scenes** (RoboCop with Cain): MSX2 6.1-10.2 logic ticks a second, MSX2+
