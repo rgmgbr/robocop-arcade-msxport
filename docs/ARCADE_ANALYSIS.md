@@ -333,6 +333,48 @@ Share of the sprite cells on lines with more than 8:
 The palette names come from one frame per stage, and a palette may serve other objects elsewhere
 (4 is barrels in stages 3-4 and a fireball in stage 5).
 
+### Level maps (M1, 2026-11-06)
+
+**Who writes the tile maps.** `make who` (tools/mamewho.lua) charges each write to the 68000's PC,
+over frames 2400-2700 of the attract play:
+
+- the front layer's map ($24A000) is written only by `map_put_front` ($443C), 384 times;
+- the back layer's map ($24D000) is written only by `map_put_back` ($45F0), 96 times.
+
+They write column by column as the screen scrolls. The front layer is tiles1 and the back layer
+tiles2, as the attract frames show: buildings and street in front, the skyline behind.
+
+**The format** (REA, both routines alike). For a world pixel (x = D0, y = D1), with
+s = (stage − 1) × 4:
+
+- **Block:** b = blockmap[(y / 256) × 16 + x / 256], a byte, where the block map is the long at
+  $20000 + s (front) or $20054 + s (back).
+  - A block is 256 × 256 pixels: 16 × 16 tiles of 16 × 16.
+  - Block 0 is empty (tile word 0).
+  - The block map is 16 blocks wide and 16 high: 256 bytes a stage, up to a 4096 × 4096-pixel
+    world.
+- **Tile word:** blocks[(b − 1) × 200h + ((y / 16 mod 16) × 16 + x / 16 mod 16) × 2], where blocks
+  is the long at $20038 + s (front) or $20070 + s (back). The word holds the BAC06's tile (bits
+  11-0) and palette (bits 15-12).
+- **Destination:** the BAC06 map in its 32 × 32-tile shape, as two halves of 16 columns: x mod 512
+  below 256 goes to the left half, the rest to the right half (+400h).
+
+| Stage | Front block map | Front blocks | Back block map | Back blocks |
+|---|---|---|---|---|
+| 1 | $2FBA8 | $283A8 (C00h: 6 blocks) | $302A8 | $2EDA8 (600h: 3 blocks) |
+| 2 | $2FCA8 | $28FA8 (C00h: 6) | $303A8 | $2F3A8 (shared by stages 2-4) |
+| 3 | $2FDA8 | $29BA8 (1200h: 9) | $304A8 | $2F3A8 |
+| 4 | $2FEA8 | $2ADA8 (1400h: 10) | $305A8 | $2F3A8 |
+| 5 | $2FFA8 | $2C1A8 (C00h: 6) | $306A8 | $2F9A8 (200h: 1) |
+| 6 | $300A8 | $2CDA8 (1000h: 8) | $307A8 | $2FBA8 (to be checked: the front block maps' start) |
+
+- Block counts are the gaps between consecutive pointers.
+- Each table has a 7th entry ($301A8, $2DDA8, $308A8, $2EDA8).
+- The table at $2001C ($309A8, $310A8, $317A8, $323A8, $32AB8, $32FB8, $337B8) is not identified
+  yet.
+- For the port: a stage is a handful of 256-pixel blocks laid on a grid. The converter reads the
+  block maps and blocks straight from the program ROM.
+
 ### Not measured yet
 
 - The levels after the attract play's part of level 1. They need a play-through method: inputs
