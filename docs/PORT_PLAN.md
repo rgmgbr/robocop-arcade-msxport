@@ -9,7 +9,8 @@ as a capped port in robocop2's manner). The study's decisions hold for the port:
 - big sprite-built props in the play field;
 - thugs as silhouette-rectangle BOBs;
 - thugs at once as one easily changed parameter (1 to start, 1-4 testable during play);
-- extra damage to RoboCop, also easy to change.
+- extra damage to RoboCop, also easy to change;
+- no parallax: the two tile layers are joined into one (decided 2026-11-06).
 
 ## Approach
 
@@ -37,7 +38,8 @@ and a run on a freshly powered machine. Release candidates go to the user for th
      joint palette.
    - Scroll through it with robocop2's engines on the MSX2 (V9938) and MSX2+/turbo R (V9958), in a
      ROM built from robocop2's skeleton.
-   - Open decision for the user: parallax. The study's default is to scroll both layers together.
+   - Parallax: none (the user's decision, 2026-11-06). The two tile layers are joined into one
+     picture that scrolls as a whole; the skyline moves with the buildings.
 2. **M2: RoboCop.**
    - His sprite frames converted into OR layers with 7 colours.
    - His control and animation, ported from the 68000 (movement, jumping, shooting directions).

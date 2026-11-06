@@ -13,7 +13,8 @@ game.
   - SCREEN 5;
   - the number of thugs at once is one easily changed parameter (1 to start; 1-4 testable during
     play);
-  - extra damage to RoboCop compensates it, also easy to change.
+  - extra damage to RoboCop compensates it, also easy to change;
+  - no parallax: the two tile layers are joined into one picture (2026-11-06).
 - The port started 2026-11-06: plan and milestones in `docs/PORT_PLAN.md`. Its base is robocop2's
   MSX engine (MIT, same author).
 - GitHub: rgmgbr/robocop-arcade-msxport, private (the user's decision, 2026-11-06). Making it

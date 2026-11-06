@@ -41,6 +41,9 @@ See "Verdict" at the end, and the decisions below.
      robocop2 (its DAMAGE_X 2 on enemy bullets, with missiles and touches kept at the original's).
    - One parameter, adjustable the same way as the cap. Which hits it applies to is tuned in play.
 
+6. **No parallax** (the user's decision, 2026-11-06, at the port's start). The arcade's two tile
+   layers are joined into one picture that scrolls as a whole, the cheap option of "Parallax" above.
+
 ## Open questions (the user's)
 
 1. **How to fit the arcade's density** (raised 2026-11-06; settled by decisions 4 and 5: a cap
