@@ -66,3 +66,16 @@ c7e0 task_09 game task
 +entry 73a2
 +entry 2b88
 +entry 93d6
+# Stages (2026-11-06)
+29a0 player_swap swaps the 16-byte player records $FFB214 and $FFB224 (two players taking turns)
+29cc player_init score $FFB214 = 0, stage $FFB218 = 1, then the rest of the record
+3bcc stage_music plays the stage's tune: $FFB520 = stage_music_table[stage] | $80, then $1D40
+3bf0 stage_music_table bytes by stage: 00, 30, 31, 32, 33, 34, 35 (stages 1-6), then 00
+3ca2 stage_intro calls $1DBF6 with the stage mapped through stage_intro_table
+3ce2 stage_intro_table bytes by stage: 00 01 02 04 03 05 06 07 08 08 (stages 3 and 4 swapped)
+1a7e4 stage_text writes a stage's text into the text layer letter by letter (pointers at $1B7D8 by stage; 7-9 by $FFB4EA's score when $FF8000 bit 4 is set: inferred, the shooting bonus)
++entry 29a0
++entry 29cc
++entry 3bcc
++entry 3ca2
++entry 1a7e4

@@ -269,6 +269,19 @@ copies counted apart):
   instant already belongs to the next frame: only 46.7 % matched.
 - RoboCop is palette 0: 2 columns of 2 entries of height 2, 32×53 pixels, 20 colours at 3 bits.
 
+**The game has 6 stages** (REA, 2026-11-06). Three findings agree:
+
+- `player_init` ($29CC) starts the stage byte $FFB218 at 1.
+- `stage_music_table` ($3BF0), indexed by the stage, holds the tunes 30-35 for stages 1-6, then 00.
+- `main_loop` sends the game to the ending once $FFB218 reaches 7 (`cmpi.b #7` at $36F4).
+
+Two more facts about the stage structure:
+
+- `stage_intro_table` ($3CE2: 00 01 02 04 03 05 06 07 08 08) maps the stage to its intro, with
+  stages 3 and 4 swapped.
+- The 16-byte player record ($FFB214: score, stage, ...) is swapped with a second one at $FFB224
+  by `player_swap`, for two players taking turns.
+
 ### Not measured yet
 
 - The levels after the attract play's part of level 1. They need a play-through method: inputs
@@ -288,5 +301,9 @@ copies counted apart):
 - **Sound tick:** timer 1 at $F4 is 12 × 80 µs, about 1 kHz. Whether the music sequencer advances
   on every tick is to be measured.
 - **Sound queue:** the game queues sound commands and sends them from the VBL tasks.
+- **A shooting bonus.** `stage_text` ($1A7E4) has texts 7-9, chosen by a score ($FFB4EA ≥ $100,
+  ≥ $50, else) when $FF8000 bit 4 is set. In `main_loop`, that bit selects the frame loop that
+  waits one VBL instead of two. This looks like a bonus stage with a rating; how many there are
+  and where they come is still to be read.
 - **Sprite entries:** an MXC06 entry is one column of 1, 2, 4 or 8 cells of 16×16 (MAME's video
   code), so 30 entries can cover more than 30 cells.

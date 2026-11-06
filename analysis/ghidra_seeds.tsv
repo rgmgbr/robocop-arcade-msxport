@@ -11,10 +11,16 @@
 0x17e8	function	wait_vbl2
 0x1816	function	sprites_build
 0x27bc	function	task_07
+0x29a0	function	player_swap
+0x29cc	function	player_init
 0x2b88	function	task_01
 0x2cb2	function	task_03
 0x3262	function	task_0f
 0x359a	function	main_loop
+0x3bcc	function	stage_music
+0x3bf0	label	stage_music_table
+0x3ca2	function	stage_intro
+0x3ce2	label	stage_intro_table
 0x3eee	function	prot_task_sequencer
 0x3f38	label	prot_task_table
 0x4170	function	task_06
@@ -33,3 +39,4 @@
 0x17b50	function	task_1a
 0x19344	function	task_1b
 0x19e3e	function	task_18
+0x1a7e4	function	stage_text
