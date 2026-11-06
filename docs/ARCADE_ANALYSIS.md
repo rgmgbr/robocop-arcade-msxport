@@ -183,6 +183,88 @@ The title screen's text, which is the credit line the port must keep:
   - $19C6.
 - The reset sends command 1 ($30C015).
 
+## Stage 3: content and profile (2026-11-06)
+
+### Video formats (MAME 0.289's sources, `build/ref/mame0289/`, not committed)
+
+- **Sprites** (`decmxc06.cpp`): 256 entries of 4 words at $FFC000.
+  - word 0: bit 15 on, bit 14 flip Y, bit 13 flip X, bits 12-11 height (1, 2, 4 or 8 cells),
+    bits 10-9 width (1, 2, 4 or 8 entries), bits 8-0 Y;
+  - word 1: cell code;
+  - word 2: bits 15-12 palette, bit 11 flash, bits 8-0 X.
+
+  A cell sits at x = 240 − X − 16·column, y = 240 − Y − 16·row.
+- **Tile maps** (`decbac06.cpp`): one word per tile, with bits 15-12 the palette and bits 11-0 the
+  tile.
+  - Control register 0 bit 0 selects 8×8 tiles; register 3 is the shape (0 = 4×1, 1 = 2×2,
+    2 = 1×4 screens).
+  - The game writes text = 8×8, tiles1 and tiles2 = 16×16, all of shape 1. That gives maps of
+    64×64 chars and 32×32 tiles (512×512 pixels each).
+- **Drawing order** (`dec0_v.cpp`, `screen_update_robocop`): the back tile layer (opaque), then
+  the front tile layer, then the sprites, then the text layer. Bit 0 of the priority register
+  swaps tiles1 and tiles2.
+- **Graphics layouts and palette** (`dec0.cpp`):
+  - 4 bit planes, one per quarter of each region;
+  - 1024 colours of 24 bits (xBGR_888) in 64 palettes of 16: text 0-255, sprites 256-511, tiles1
+    512-767, tiles2 768-1023.
+- **Control writes** (`dec0_control_w`): offset 0 priority, 2 sprite DMA, 4 sound latch,
+  8 IRQ6 acknowledge, A "mix Psel", C coin lockout.
+
+### Verified
+
+**The protection costs about two thirds of the 68000's busy time.** Measured with MAME's trace,
+without loop condensing, over 1 s of attract play (`make profile`):
+
+- 737,385 instructions in all; 329,369 of them are frame waits (about 5.5 M of the 10 M cycles).
+- Of the 408,016 busy instructions:
+
+| Routine | Share | What it does |
+|---|---|---|
+| `prot_send_objects` ($75AE) | 24.8 % | copies a header and the 1200-byte object table to the dual-port RAM, one byte per word, then rings the HuC6280 |
+| `prot_recv_objects` ($7638) | 24.8 % | waits for the HuC6280, then copies the hits and the table back |
+| `prot_task_sequencer` ($3EEE) | 17.5 % | handshakes for each step of the task order |
+| `irq6_vbl` | 9.1 % | mostly its spin until the VBLANK bit clears |
+| everything else | 1.3 % or less per routine | the game's own work |
+
+**The HuC6280 orders the game's tasks.**
+
+- `prot_task_sequencer` takes indices from the HuC6280's 18-byte table and calls the 68000 routine
+  at that index in `prot_task_table` ($3F38).
+- That table has 28 long pointers. Its odd ones are decoys and are never used; the 18 used
+  entries are the frame's game tasks (`analysis/main_68k.sym`).
+- Together with the hit test (stage 2), this is the whole protection. The 68000's own work is
+  what remains: the 18 tasks, the VBL tasks, the sprite list and the layer updates.
+
+**Scene measurements** (`make scene`, attract play in level 1's street, frames 2300-4300,
+2 s windows):
+
+| Measure | Range |
+|---|---|
+| Distinct colours on screen | 107-133 |
+| Sprite entries / cells in a frame | 15-30 / 22-49 |
+| Most sprite cells (16 px wide) on one line | 7-19 |
+| Lines with more than 8 sprite cells | 0-53 per frame |
+| Scroll per logic frame | tiles1 2 px, tiles2 1 px (horizontal parallax); text layer fixed |
+| Palettes in use | sprites 3-6, tiles1 10-15, tiles2 5 |
+| Distinct codes seen over the 2000 frames | text 50, tiles1 238, tiles2 59, sprite cells 395 |
+
+**Graphics in the set** (`tools/gfxcount.py`; distinct means distinct non-empty cells, with flipped
+copies counted apart):
+
+| Region | Cells | Non-empty | Distinct | At 4 bpp |
+|---|---|---|---|---|
+| char (8×8) | 4096 | 3720 | 1096 | 35 KB |
+| tiles1 (16×16) | 2048 | 1946 | 1301 | 166 KB |
+| tiles2 (16×16) | 1024 | 924 | 474 | 61 KB |
+| sprites (16×16) | 4096 | 2625 | 2282 | 292 KB |
+
+### Not measured yet
+
+- The levels after the attract play's part of level 1. They need a play-through method: inputs
+  from Lua plus a found "power" variable.
+- The sound content: the number of tunes and effects, and the sequencer's tick.
+- A breakdown of the game's own work by task.
+
 ## Inferred (to be verified)
 
 - **Video:** the three BAC06 layers serve as one 8×8 text layer and two 16×16 layers, with a

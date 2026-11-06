@@ -33,6 +33,12 @@ and in every release's notes.
 - `make load`: the 68000's logic rate, idle share and sprite count through the attract sequence
   (`build/mame/load.txt`).
 - `make dasm`: MAME's listings of the HuC6280 and R65C02 code, which REA cannot decode.
+- `make scene`: colours, sprites per line, scroll, palettes and tile codes of the attract play
+  (`build/mame/scene.txt`).
+- `make profile`: where the 68000's busy time goes, by routine (MAME trace; `build/mame/profile.txt`;
+  needs `build/rea/procedures.tsv`, REA's procedure list).
+- `python3 tools/gfxcount.py arcade/robocop.zip`: graphics cells per region (all, non-empty,
+  distinct).
 - `make test`: the tools' unit tests.
 
 ## Documentation
