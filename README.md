@@ -1,7 +1,8 @@
 # ROBOCOP (Data East, 1988 arcade) — MSX2/MSX2+/turbo R port
 
-**Status: feasibility study done (2026-11-06).** The port is feasible as a capped port
-([docs/MSX_FEASIBILITY.md](docs/MSX_FEASIBILITY.md)). There is nothing to play yet.
+**Status: the port has started (2026-11-06).** The feasibility study found it feasible as a
+capped port ([docs/MSX_FEASIBILITY.md](docs/MSX_FEASIBILITY.md)); the milestones are in
+[docs/PORT_PLAN.md](docs/PORT_PLAN.md). There is nothing to play yet.
 
 Goal: port Data East's 1988 arcade game ROBOCOP to the MSX2, MSX2+ and MSX turbo R. The port would
 keep the original's logic and graphics as far as the MSX allows, and document every difference. The
@@ -51,6 +52,7 @@ and in every release's notes.
 
 ## Documentation
 
+- [docs/PORT_PLAN.md](docs/PORT_PLAN.md): the port's approach and milestones.
 - [docs/MSX_FEASIBILITY.md](docs/MSX_FEASIBILITY.md): the study's plan, measurements and verdict.
 - [docs/ARCADE_ANALYSIS.md](docs/ARCADE_ANALYSIS.md): findings about the arcade game, with verified
   facts kept apart from inferences.
