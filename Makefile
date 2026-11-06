@@ -15,7 +15,26 @@ MAXSECONDS ?= 120
 
 IMG := $(BUILD)/arcade
 
-.PHONY: set verify info snap map load scene profile frame proto dasm images seeds test clean
+.PHONY: set verify info snap map load scene profile frame proto play stages dasm images seeds test clean
+
+# Each stage started directly (stage select by a write tap), about 100 s of scripted play each
+# (build/mame/stage<N>/summary.txt).
+STAGEFRAMES ?= 7000
+stages:
+	for s in 1 2 3 4 5 6; do \
+		rm -rf $(BUILD)/mame/stage$$s && mkdir -p $(BUILD)/mame/stage$$s && \
+		(cd $(BUILD)/mame/stage$$s && $(MAMEENV) MAMEPLAY_STAGE=$$s MAMEPLAY_FRAMES=$(STAGEFRAMES) $(MAME) $(MAMEHEADLESS) \
+			-rompath "$(CURDIR)/arcade" -nothrottle -seconds_to_run 200 \
+			-autoboot_script "$(CURDIR)/tools/mameplay.lua" robocop > run.log 2>&1); \
+	done
+
+# A scripted play-through measuring the scene density by stage (build/mame/play; tools/mameplay.lua).
+PLAYFRAMES ?= 138000
+play:
+	@rm -rf $(BUILD)/mame/play && mkdir -p $(BUILD)/mame/play
+	cd $(BUILD)/mame/play && $(MAMEENV) MAMEPLAY_FRAMES=$(PLAYFRAMES) $(MAME) $(MAMEHEADLESS) \
+		-rompath "$(CURDIR)/arcade" -nothrottle -seconds_to_run 2500 \
+		-autoboot_script "$(CURDIR)/tools/mameplay.lua" robocop
 
 # MSX picture prototypes of the captured frame (build/proto): SCREEN 5/8/12 VRAM images and previews,
 # the frame's sprites from the set, RoboCop's MSX2 hardware-sprite estimate. Needs numpy and Pillow.

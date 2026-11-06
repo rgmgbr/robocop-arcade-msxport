@@ -43,6 +43,10 @@ and in every release's notes.
   RAM) and its MSX picture prototypes in `build/proto` (SCREEN 5, 8 and 12 VRAM images to load
   into openMSX, previews, RoboCop's hardware-sprite estimate; needs the shared venv's numpy and
   Pillow).
+- `make play` / `make stages`: a scripted player (`tools/mameplay.lua`) measuring the scene density,
+  through the game or each stage started directly (`build/mame/stage<N>/summary.txt`);
+  `tools/palboxes.py build/mame OUT.png` draws each stage's densest frame with its sprite cells by
+  palette.
 - `make test`: the tools' unit tests.
 
 ## Documentation

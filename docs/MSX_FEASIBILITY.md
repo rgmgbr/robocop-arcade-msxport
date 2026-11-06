@@ -43,12 +43,19 @@ go into [ARCADE_ANALYSIS.md](ARCADE_ANALYSIS.md).
    - **A cap that scales with the machine:** lower on MSX2, higher on the turbo R. This fits the
      targets' rule: MSX2 is the baseline, the R800 is used when present.
 
-   The measurement that informs it:
-   - how many enemies and other objects each of the 6 stages shows at once;
-   - which objects cause the per-line overflow.
-
-   For example, if the overflow comes mostly from explosions and bullets, a cap there barely
-   touches the mechanics.
+   **Measured** (2026-11-06; each stage's first stretch, [ARCADE_ANALYSIS.md](ARCADE_ANALYSIS.md)
+   "Scene density by stage"):
+   - **Enemies at once:** the most shootable enemies are 6, 2, 10, 7, 18 and 9 in stages 1-6, with
+     means of 0.0-5.8.
+   - **The arcade's own crowding:** sprite cells on screen peak at 83-141 (means 43-97). A line
+     carries up to 20-36 cells of 16 pixels, against the MSX2's 8 sprites.
+   - **Props cause much of the overflow:** in stages 3, 4 and 6, 41-44 % of the cells on overfull
+     lines are big objects built from sprites (police cars, barrels, a staircase, a crane hook, a
+     pillar).
+     - These can go into the play field, as robocop2 does with big objects, without touching the
+       mechanics. Barrels that explode or a hook that moves need a closer look.
+   - **Enemies cause the rest:** in stages 1 and 5, 90 % and 68 % of the overflow is enemies, mostly
+     groups of 3-4 thugs side by side. That is where a cap would change the mechanics.
 
 ## Plan
 
