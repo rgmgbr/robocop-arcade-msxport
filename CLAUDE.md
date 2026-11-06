@@ -14,9 +14,13 @@ game.
   - the number of thugs at once is one easily changed parameter (1 to start; 1-4 testable during
     play);
   - extra damage to RoboCop compensates it, also easy to change.
-- A local git repository only (the user's decision, 2026-11-06). Commit each finished step here.
-  The GitHub repository (rgmgbr/robocop-arcade-msxport) is created only if the port is shown
-  feasible and the user says so. This repository is separate from robocop2's: never mix them.
+- The port started 2026-11-06: plan and milestones in `docs/PORT_PLAN.md`. Its base is robocop2's
+  MSX engine (MIT, same author).
+- GitHub: rgmgbr/robocop-arcade-msxport, private (the user's decision, 2026-11-06). Making it
+  public is the user's call.
+  - Commit and push each finished step.
+  - The remote is HTTPS: SSH is not set up for rgmgbr here.
+  - This repository is separate from robocop2's: never mix them.
 
 ## The original
 - ROBOCOP, © 1988 Data East Corporation, licensed from Ocean Software Ltd.; RoboCop TM & © 1987
