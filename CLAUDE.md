@@ -1,0 +1,46 @@
+# Project rules (ROBOCOP arcade → MSX2/MSX2+/turbo R port)
+
+The shared rules are in the workspace's CLAUDE.md (`msxports/CLAUDE.md`): preservation, credit,
+non-commercial, tools, target, conventions, working method. This file adds what is specific to this
+game.
+
+## Phase
+- Feasibility study, opened 2026-11-06: it is not yet known whether the port is technically
+  feasible. Plan, measurements and verdict: `docs/MSX_FEASIBILITY.md`; findings about the original:
+  `docs/ARCADE_ANALYSIS.md`.
+- A local git repository only (the user's decision, 2026-11-06). Commit each finished step here.
+  The GitHub repository (rgmgbr/robocop-arcade-msxport) is created only if the port is shown
+  feasible and the user says so. This repository is separate from robocop2's: never mix them.
+
+## The original
+- ROBOCOP, © 1988 Data East Corporation, licensed from Ocean Software Ltd.; RoboCop TM & © 1987
+  Orion Pictures Corporation (its title screen). MAME 0.289 driver `dataeast/dec0.cpp`, set
+  `robocop`, "Robocop (World, revision 4)".
+- The user's set lives in `arcade/robocop.zip` (git-ignored). `make set SRC=<zip>` rebuilds an old
+  (1996) dump in MAME 0.289's layout, and `make verify` checks it. Never commit the set or anything
+  extracted from it.
+
+## Mandatory tools
+- The arcade's code: REA MCP with the Ghidra provider, raw-binary mode.
+  - Main CPU: MC68000 (`68000:BE:32:default`), the four program ROMs interleaved.
+  - Sound CPU: Rockwell R65C02 (Ghidra's `6502` processor has a 65C02 language; whether it decodes
+    the Rockwell bit instructions is still to be checked).
+  - Protection CPU: HuC6280, a 512-byte PROM. Ghidra 12.1.4 has no HuC6280 module (checked
+    2026-11-06). Decide how to read that code, and state it in the ledger, before doing it.
+- The original's run time (the picture, its RAM and video state, measurements): MAME from Homebrew
+  core (`brew install homebrew/core/mame`, 0.289), headless through the Makefile and `tools/*.lua`.
+  It never replaces REA on code questions.
+- The MSX side: MSX-AI MCP with headless openMSX (`msx_local_*`).
+
+## MAME gotchas
+- Headless on macOS needs `SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy` and the input providers
+  set to `none` (Makefile `MAMEENV`, `MAMEHEADLESS`). Without them MAME showed up on the user's
+  desktop. Every run carries `-seconds_to_run` as a cap.
+- Keep a Lua notifier subscription in a global. Held by a local, it is garbage-collected and the
+  callback silently stops: the first capture never ended (100 % CPU until killed).
+- When `-seconds_to_run` expires, MAME saves a snapshot of its own.
+
+## Conventions
+- Names and comments: `analysis/*.sym` → `analysis/ghidra_seeds.tsv`. REA_GHIDRA_SEED_FILE points
+  at it while this is the current game.
+- Findings ledger: `docs/ARCADE_ANALYSIS.md` (verified facts apart from inferences).

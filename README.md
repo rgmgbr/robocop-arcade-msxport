@@ -1,0 +1,51 @@
+# ROBOCOP (Data East, 1988 arcade) — MSX2/MSX2+/turbo R port
+
+**Status: feasibility study.** It is not yet known whether this port is technically feasible, and
+there is nothing to play.
+
+Goal: port Data East's 1988 arcade game ROBOCOP to the MSX2, MSX2+ and MSX turbo R. The port would
+keep the original's logic and graphics as far as the MSX allows, and document every difference. The
+MSX2 (V9938) is the mandatory baseline; the MSX2+ (V9958) and the turbo R's R800 are used when
+present.
+
+- Arcade reverse engineering: REA (Ghidra) for the code, MAME for the original's picture and run
+  time.
+- MSX development and testing: headless openMSX through the MSX-AI MCP.
+
+The arcade ROM set lives in `arcade/` and **must not be committed or distributed**, and neither
+must anything generated in `build/`.
+
+## Requirements
+
+To be set by the feasibility study ([docs/MSX_FEASIBILITY.md](docs/MSX_FEASIBILITY.md)). The
+baseline is an MSX2 with 128 KiB of VRAM. The medium and any further requirement will be listed here
+and in every release's notes.
+
+## Working with the original
+
+- `make set SRC=<your robocop.zip>`: copies your set into `arcade/robocop.zip` in the layout of MAME
+  0.289. Old dumps carry the two PROMs at double size; their first halves are the PROMs.
+- `make verify`: checks every ROM against MAME's database.
+- `make snap FRAMES=300,900`: headless snapshots of the original in `build/mame/snap/robocop/`.
+- `make test`: the tools' unit tests.
+
+## Documentation
+
+- [docs/MSX_FEASIBILITY.md](docs/MSX_FEASIBILITY.md): the study's plan, measurements and verdict.
+- [docs/ARCADE_ANALYSIS.md](docs/ARCADE_ANALYSIS.md): findings about the arcade game, with verified
+  facts kept apart from inferences.
+
+## License and legal
+
+- The port's own source code, tools and documentation in this repository are released under the
+  MIT License ([LICENSE](LICENSE)).
+- ROBOCOP is a 1988 arcade game, © Data East Corporation, licensed from Ocean Software Ltd.;
+  RoboCop is TM & © 1987 Orion Pictures Corporation (as the game's title screen states). The
+  original game's code, graphics, music, sounds and texts belong to their respective rights holders,
+  and RoboCop is a trademark of its owners. This project is an unofficial, non-commercial fan port,
+  not affiliated with or endorsed by them.
+- The repository holds none of the original game's files: the tools read its data from the user's
+  own copy of the arcade ROM set. Anything released from this project will be free of charge, for
+  non-commercial use only.
+- Rights holders who want something removed can open an issue on the project's repository: it will
+  be taken down.

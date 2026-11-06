@@ -1,0 +1,1 @@
+# REA/Ghidra seeds for the 68000 program (built from the set in stage 2 of docs/MSX_FEASIBILITY.md). Format: 0x<address>	<function|code|label>[	<name>]
