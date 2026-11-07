@@ -90,10 +90,11 @@ play:
 		-autoboot_script "$(CURDIR)/tools/mameplay.lua" robocop
 
 # RoboCop's record under scripted inputs (tools/mameplayer.lua): build/mame/player/player.txt;
-# LONG=1 walks right for a minute instead, firing and jumping; GUN=1 walks to the gun and shoots each way.
+# LONG=1 walks right for a minute instead, firing and jumping; GUN=1 gives the gun and shoots each way;
+# OBJS=1 walks the stage firing, logging the object table (build/mame/player/objects.txt).
 playerlog:
 	@rm -rf $(BUILD)/mame/player && mkdir -p $(BUILD)/mame/player
-	cd $(BUILD)/mame/player && $(MAMEENV) MAMEPLAYER_LONG=$(LONG) MAMEPLAYER_GUN=$(GUN) $(MAME) $(MAMEHEADLESS) -rompath "$(CURDIR)/arcade" -nothrottle \
+	cd $(BUILD)/mame/player && $(MAMEENV) MAMEPLAYER_LONG=$(LONG) MAMEPLAYER_GUN=$(GUN) MAMEPLAYER_OBJS=$(OBJS) $(MAME) $(MAMEHEADLESS) -rompath "$(CURDIR)/arcade" -nothrottle \
 		-seconds_to_run 600 -autoboot_script "$(CURDIR)/tools/mameplayer.lua" robocop > run.log 2>&1
 
 # MSX picture prototypes of the captured frame (build/proto): SCREEN 5/8/12 VRAM images and previews,
