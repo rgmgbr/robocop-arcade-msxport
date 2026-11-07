@@ -255,6 +255,14 @@ and a run on a freshly powered machine. Release candidates go to the user for th
         (`tools/msxenemies.py`: BOB_CAP 3, bands on the feet, both facings, OR pairs over the
         frozen palette, matched to the colours as shown; type $01 10.8 sprites a picture on
         average, 14 at most; type $2B 11.3, 12; a preview for the user in build/msx).
+        Their colours (2026-11-07): the frozen palette has none of their olive or orange tones
+        (half their pixels are olive, the nearest entries 19-28 away; drawn pixel by pixel they
+        would still be 21 away on average, 25 in sprites: the palette, not the sprites, is the
+        loss). The user kept the palette (no stage change) and pointed out that the thugs' skin
+        had gone dark brown, unlike the arcade's: the hue weighting sent the tanned orange to the
+        darker 310 of a like hue. A lightness guard (LIGHT_TOL 10, LIGHT_W 3) and a hand map
+        (MATCH_AS: the skin as 310 outlines, 431 skin, 540 highlights; the cloth's middle tone as
+        the grey 333, apart from the skin) keep it light; previews in build/msx (m3_thugs_skin).
         The engine's part, in order:
         a. Done 2026-11-07: RoboCop's records keep, for each paired box, its one-layer version
            (a tail entry: pool entry, band, rank by gain); the engine emits A + B, or the A1 when
