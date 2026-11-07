@@ -8,8 +8,17 @@ as obj_draw draws them) cut like RoboCop's (tools/msxsprites.py's Converter, rob
   budget") and at most MAX_SPR in a picture (the 32-entry sprite table);
 - both facings of each frame.
 
-Writes <out>/enemies_<type>.npz (each picture's MSX look and anchor) and <out>/enemies.png (arcade |
+Writes <out>/enemies_spr.bin (the ROM data, FORMAT below) and .inc, <out>/enemies_spr.npz (each
+picture's MSX look, anchor and one-layer versions, for the checks) and <out>/enemies.png (arcade |
 MSX with the default colour grade, every picture), and prints the sprite counts.
+
+FORMAT (little-endian; banks counted from the data's first bank):
+- bank 0, offset 0: per type given, 4 bytes: its type, its frame count, its first picture's id
+  (word); a picture's id = first + 2 (frame - 1) + facing (+$14 bit 0);
+- then the picture index, 3 bytes an id: bank, offset (word) of its record;
+- records as tools/msxsprites.py's FORMAT (n, m, the main entries with their links, the tail of
+  the pairs' one-layer versions), dy and dx from the object's position (its feet);
+- the sprite pool: 48-byte entries, 170 a bank.
 
 usage: msxenemies.py <set .zip> <maincpu.bin> <pal.bin> <palx.bin> <stage .pal> <out dir> <type hex>...
 """
@@ -26,7 +35,8 @@ from enemy_frames import entries, frame_set, pieces, render  # noqa: E402
 from levelmap import palette  # noqa: E402
 from msxgrade import DEFAULT as GRADE_DEFAULT, grade_pal  # noqa: E402
 from msxlevel import LAB_W, lab  # noqa: E402
-from msxsprites import Converter  # noqa: E402
+from msxsprites import BANK, POOL_PER_BANK, Converter, pattern_bytes  # noqa: E402
+import struct  # noqa: E402
 from robocop_frames import sprite_cells  # noqa: E402
 
 BOB_CAP = 3      # an enemy's sprites on a line, at most
@@ -60,14 +70,39 @@ def main(argv: list[str]) -> int:
     conv = Converter(dpen, BOB_CAP)
     conv.wide = True
     sheet_items = []
+    pool: dict[bytes, int] = {}
+    entries: list[bytes] = []
+    def pool_of(blob: bytes) -> int:
+        if blob not in pool:
+            pool[blob] = len(entries)
+            entries.append(blob)
+        return pool[blob]
+    records = []        # per picture: (main entries, tail)
+    types = []          # (type, frames, first id)
+    npz = {}
     for t in argv[7:]:
         typ = int(t, 16)
+        types.append((typ, len(frame_set(prog, typ)), len(records)))
         looks, anchors, counts, per_line = {}, [], [], []
         for k, at in enumerate(frame_set(prog, typ)):
             for facing in (False, True):
                 img, ax, ay = picture(prog, at, facing, cells)
                 lay = conv.layout(img, ay)
                 n = sum(len(b) + sum(1 for x in b if x["has_b"]) for _, b in lay)
+                main, tail, a1, a1pos = [], [], [], []
+                for y, boxes in lay:
+                    ranks = {id(b): r for r, b in enumerate(sorted((b for b in boxes if b["has_b"]), key=lambda b: b["gain"]))}
+                    for b in boxes:
+                        info = 0
+                        if b["has_b"]:
+                            info = 0x80 | len(tail)
+                            tail.append((pool_of(pattern_bytes(b["A1"]) + bytes(int(v) for v in b["cA1"])), y - ay, ranks[id(b)]))
+                            a1.append(b["look1"])
+                            a1pos.append((b["x"], y))
+                        main.append((y - ay, b["x"] - ax, pool_of(pattern_bytes(b["A"]) + bytes(int(v) for v in b["cA"])), info))
+                        if b["has_b"]:
+                            main.append((y - ay, b["x"] - ax, pool_of(pattern_bytes(b["B"]) + bytes(int(v) | 0x40 for v in b["cB"])), 0x40))
+                records.append((main, tail))
                 look = np.zeros_like(img)
                 for y, boxes in lay:
                     for b in boxes:
@@ -78,14 +113,58 @@ def main(argv: list[str]) -> int:
                                     look[yy, xx] = b["look"][r, c]
                 name = f"f{k + 1}{'F' if facing else ''}"
                 looks[name] = look
+                pid = len(records) - 1
+                npz[f"look{pid}"] = look
+                npz[f"dys{pid}"] = np.array(sorted({e[0] for e in main}))
+                npz[f"a1{pid}"] = np.array(a1, np.uint8).reshape(-1, 16, 16)
+                npz[f"a1pos{pid}"] = np.array(a1pos, np.int32).reshape(-1, 2)
+                npz[f"anchor{pid}"] = np.array((ax, ay))
                 anchors.append((ax, ay))
                 counts.append(n)
                 per_line.append(max(len(b) + sum(1 for x in b if x["has_b"]) for _, b in lay))
                 sheet_items.append((f"{typ:02x}.{name[1:]}", img, look, ax, ay, n))
-        np.savez_compressed(out / f"enemies_{typ:02x}.npz", **looks, anchors=np.array(anchors))
         over = sum(1 for n in counts if n > MAX_SPR)
         print(f"type {typ:02x}: {len(counts)} pictures; sprites a picture: max {max(counts)}, mean {np.mean(counts):.1f}"
               f" ({over} over {MAX_SPR}); most on a line {max(per_line)}")
+    np.savez_compressed(out / "enemies_spr.npz", **npz)
+    # the ROM data: the type table, the index, the records (none crossing a bank), the pool
+    head_len = 4 * len(types) + 3 * len(records)
+    pos, rec_pos = head_len, []
+    for main, tail in records:
+        size = 2 + 6 * len(main) + 5 * len(tail)
+        if pos // BANK != (pos + size - 1) // BANK:
+            pos = (pos // BANK + 1) * BANK
+        rec_pos.append(pos)
+        pos += size
+    pool_bank0 = -(-pos // BANK)
+    data = bytearray(pool_bank0 * BANK)
+    for k, (typ, nf, first) in enumerate(types):
+        data[4 * k:4 * k + 4] = struct.pack("<BBH", typ, nf, first)
+    for i, ((main, tail), at) in enumerate(zip(records, rec_pos)):
+        r = bytearray([len(main), len(tail)])
+        for dy, dx, e, info in main:
+            r += struct.pack("<bbBHB", dy, dx, pool_bank0 + e // POOL_PER_BANK, (e % POOL_PER_BANK) * 48, info)
+        for e, band, rank in tail:
+            r += struct.pack("<BHbB", pool_bank0 + e // POOL_PER_BANK, (e % POOL_PER_BANK) * 48, band, rank)
+        data[at:at + len(r)] = r
+        h = 4 * len(types) + 3 * i
+        data[h:h + 3] = struct.pack("<BH", at // BANK, at % BANK)
+    for e, blob in enumerate(entries):
+        if e % POOL_PER_BANK == 0:
+            data += bytes(BANK)
+        at = (pool_bank0 + e // POOL_PER_BANK) * BANK + (e % POOL_PER_BANK) * 48
+        data[at:at + 48] = blob
+    banks = -(-len(data) // BANK)
+    (out / "enemies_spr.bin").write_bytes(bytes(data.ljust(banks * BANK, b"\0")))
+    (out / "enemies_spr.inc").write_text("\n".join([
+        "; generated by tools/msxenemies.py: the enemies' pictures (see its FORMAT)",
+        f"ENE_BANKS:  equ {banks}",
+        f"ENE_TYPES:  equ {len(types)}",
+        f"ENE_INDEX:  equ {4 * len(types)}",
+        f"ENE_PICS:   equ {len(records)}",
+        f"ENE_POOL:   equ {len(entries)}",
+    ]) + "\n")
+    print(f"{len(records)} pictures, {len(entries)} distinct sprites in the pool; data {banks} banks")
     cw, ch, per = 150, 110, 8
     rows = -(-len(sheet_items) // per)
     sheet = Image.new("RGB", (cw * per, ch * rows), (40, 40, 60))
