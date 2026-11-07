@@ -5,7 +5,7 @@ and joint palette, in robocop2's formats (its tools/msxconv.py), for its tile an
 Input: the joined picture of tools/levelmap.py (the front over the back, no parallax) and the
 stage's palette RAM dump.
 
-- The joint palette (as stage 4's prototype, docs/MSX_FEASIBILITY.md):
+- The joint palette, fitted in CIELAB (the user's rule, 2026-11-06: no grotesque hue swaps):
   - RoboCop's colours sit at the OR-closed indices 1-7, the background may use all 16. The
     entries are optimised together: every entry moves to the weighted mean of the colours it
     serves, RoboCop's 15 sprite-palette pens (palette 0, 3 bits a channel) restricted to 1-7.
@@ -40,87 +40,95 @@ def to3(c: np.ndarray) -> np.ndarray:
     return np.rint(c.astype(np.float64) * 7 / 255).astype(np.int64)
 
 
-def kmeans(colours: np.ndarray, weights: np.ndarray, centres: np.ndarray, fixed: int = 0,
-           rounds: int = 40) -> np.ndarray:
-    """Weighted k-means over 3-bit colours; the first `fixed` centres do not move."""
-    centres = centres.astype(np.float64).copy()
-    for _ in range(rounds):
-        lab = ((colours[:, None, :] - centres[None]) ** 2).sum(-1).argmin(1)
-        for j in range(fixed, len(centres)):
-            m = lab == j
-            if m.any():
-                centres[j] = (colours[m] * weights[m, None]).sum(0) / weights[m].sum()
-    return np.clip(np.rint(centres), 0, 7).astype(np.int64)
+def lab(rgb8: np.ndarray) -> np.ndarray:
+    """sRGB (0-255) to CIELAB (D65)."""
+    c = np.asarray(rgb8, np.float64) / 255.0
+    c = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    m = np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]])
+    xyz = c @ m.T / np.array([0.95047, 1.0, 1.08883])
+    f = np.where(xyz > 0.008856, np.cbrt(xyz), 7.787 * xyz + 16 / 116)
+    return np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], -1)
 
 
-def robocop_colours(pal: bytes, palx: bytes) -> np.ndarray:
-    """Sprite palette 0 (RoboCop's), pens 1-15, at 3 bits."""
-    main = struct.unpack(">1024H", pal)
-    ext = struct.unpack(">1024H", palx)
-    rgb = np.array([(main[i] & 0xFF, main[i] >> 8, ext[i] & 0xFF) for i in range(257, 272)])
-    return to3(rgb)
-
-
+# Distances in CIELAB with hue and chroma (a, b) weighing more than lightness: a colour may come out a
+# little lighter or darker, but its hue must hold (beige must not turn pink, green not black).
+LAB_W = np.array([1.0, 1.6, 1.6])
+GRID = np.array([(r, g, b) for r in range(8) for g in range(8) for b in range(8)], np.int64)
+GRID_LAB = lab(GRID * 255.0 / 7)
 ROBO_WEIGHT = 4  # RoboCop's colours count this many times his share of the screen (about 1/16)
-COUNT_POWER = 0.5  # the picture's colours weigh count ** COUNT_POWER (1 = area, 0.5 = sqrt)
-CHANNEL = np.array([1.0, 1.0, 1.0])  # distance weights R, G, B
+COUNT_POWER = 0.5  # the picture's colours weigh count ** COUNT_POWER (0.5: small vivid details count)
 
 
 def dist(a: np.ndarray, b: np.ndarray) -> np.ndarray:
-    """Weighted squared distances between colour sets a (n, 3) and b (m, 3)."""
-    return (((a[:, None, :] - b[None]) ** 2) * CHANNEL).sum(-1)
+    """Weighted squared CIELAB distances between colour sets a (n, 3) and b (m, 3), both in Lab."""
+    return (((a[:, None, :] - b[None]) ** 2) * LAB_W).sum(-1)
 
 
-def joint_palette(picture: np.ndarray, robo: np.ndarray) -> np.ndarray:
-    """Shared optimisation (stage 4's prototype): RoboCop's colours may only use entries 1-7, the
-    picture's all 16; every entry moves to the weighted mean of the colours it serves. The
-    picture's colours weigh their counts to COUNT_POWER, RoboCop's 15 pens equally; distances weigh
-    the channels by CHANNEL."""
-    q = to3(picture).reshape(-1, 3)
-    cols, counts = np.unique(q, axis=0, return_counts=True)
+def snap(lab_c: np.ndarray) -> np.ndarray:
+    """The nearest MSX colours (3-bit grid indices into GRID) to Lab colours."""
+    return dist(lab_c, GRID_LAB).argmin(1)
+
+
+def robocop_colours(pal: bytes, palx: bytes) -> np.ndarray:
+    """Sprite palette 0 (RoboCop's), pens 1-15, as 8-bit RGB."""
+    main = struct.unpack(">1024H", pal)
+    ext = struct.unpack(">1024H", palx)
+    return np.array([(main[i] & 0xFF, main[i] >> 8, ext[i] & 0xFF) for i in range(257, 272)], np.float64)
+
+
+def error(pal_g: np.ndarray, src: np.ndarray, w: np.ndarray, robo: np.ndarray, rw: np.ndarray) -> float:
+    pl = GRID_LAB[pal_g]
+    return float((dist(src, pl).min(1) * w).sum() + (dist(robo, pl[1:8]).min(1) * rw).sum())
+
+
+def joint_palette(picture: np.ndarray, robo_rgb: np.ndarray) -> np.ndarray:
+    """16 MSX colours (indices into GRID): RoboCop's 15 pens may only use entries 1-7, the
+    picture's colours all 16. Weighted k-means in CIELAB (centres snapped to the MSX grid), then
+    single-entry swaps over all 512 MSX colours while they lower the total error."""
+    cols, counts = np.unique(picture.reshape(-1, 3), axis=0, return_counts=True)
+    src = lab(cols.astype(np.float64))
     w = counts ** COUNT_POWER
-    rcols, rcnt = np.unique(robo, axis=0, return_counts=True)
-    rw = rcnt * ROBO_WEIGHT * w.sum() / (16 * rcnt.sum())
-    pal = np.zeros((16, 3), np.float64)
-    pal[1:8] = rcols[np.argsort(-rcnt)[:7]] if len(rcols) >= 7 else np.resize(rcols, (7, 3))
-    others = [c for c in cols[np.argsort(-w)] if not any((c == r).all() for r in pal[1:8])]
-    pal[[0] + list(range(8, 16))] = others[:9]
-    for _ in range(60):
-        lab_b = dist(cols, pal).argmin(1)
-        lab_r = dist(rcols, pal[1:8]).argmin(1) + 1
+    robo = lab(robo_rgb)
+    rw = np.full(len(robo), ROBO_WEIGHT * w.sum() / (16 * len(robo)))
+    # start: RoboCop's entries from his colours, the others by farthest points over the picture
+    pal_g = np.zeros(16, np.int64)
+    rg = np.unique(snap(robo))
+    pal_g[1:8] = np.resize(rg, 7)
+    chosen = [int(np.argmax(w))]
+    while len(chosen) < 9:
+        d = dist(src, src[chosen]).min(1) * w
+        chosen.append(int(np.argmax(d)))
+    pal_g[[0] + list(range(8, 16))] = snap(src[chosen])
+    for _ in range(40):
+        pl = GRID_LAB[pal_g]
+        lab_b = dist(src, pl).argmin(1)
+        lab_r = dist(robo, pl[1:8]).argmin(1) + 1
+        new = pal_g.copy()
         for j in range(16):
             mb, mr = lab_b == j, lab_r == j
-            wsum = w[mb].sum() + rw[mr].sum()
-            if wsum:
-                pal[j] = ((cols[mb] * w[mb, None]).sum(0) + (rcols[mr] * rw[mr, None]).sum(0)) / wsum
-    pal = np.clip(np.rint(pal), 0, 7).astype(np.int64)
-    return refine(pal, cols, w, rcols, rw)
-
-
-def error(pal: np.ndarray, cols: np.ndarray, w: np.ndarray, rcols: np.ndarray, rw: np.ndarray) -> float:
-    return float((dist(cols, pal).min(1) * w).sum() + (dist(rcols, pal[1:8]).min(1) * rw).sum())
-
-
-def refine(pal, cols, w, rcols, rw, rounds: int = 30):
-    """Swaps: replace one of the free entries (0, 8-15) by one of the worst-served colours whenever
-    that lowers the total weighted error; repeat until no swap helps."""
-    free = [0] + list(range(8, 16))
-    best = error(pal, cols, w, rcols, rw)
-    for _ in range(rounds):
-        served = dist(cols, pal).min(1) * w
-        worst = cols[np.argsort(-served)[:12]]
+            ws = w[mb].sum() + rw[mr].sum()
+            if ws:
+                mean = ((src[mb] * w[mb, None]).sum(0) + (robo[mr] * rw[mr, None]).sum(0)) / ws
+                new[j] = snap(mean[None])[0]
+        if (new == pal_g).all():
+            break
+        pal_g = new
+    best = error(pal_g, src, w, robo, rw)
+    for _ in range(40):  # swaps: the single best change of one entry to any MSX colour
         trial = None
-        for j in free:
-            for c in worst:
-                cand = pal.copy()
-                cand[j] = c
-                e = error(cand, cols, w, rcols, rw)
-                if e < best - 1e-9 and (trial is None or e < trial[0]):
+        for j in range(16):
+            for g in range(len(GRID)):
+                if g == pal_g[j]:
+                    continue
+                cand = pal_g.copy()
+                cand[j] = g
+                e = error(cand, src, w, robo, rw)
+                if e < best - 1e-6 and (trial is None or e < trial[0]):
                     trial = (e, cand)
         if trial is None:
             break
-        best, pal = trial
-    return pal
+        best, pal_g = trial
+    return pal_g
 
 
 def main(argv: list[str]) -> int:
@@ -129,19 +137,19 @@ def main(argv: list[str]) -> int:
         return 2
     picture = np.asarray(Image.open(argv[1]).convert("RGB"))
     robo = robocop_colours(Path(argv[2]).read_bytes(), Path(argv[3]).read_bytes())
-    pal = joint_palette(picture, robo)
-    q = to3(picture)
-    h, w = q.shape[:2]
-    idx = np.zeros((h, w), np.int64)
-    for y in range(0, h, 32):  # in strips, to keep the distance arrays small
-        part = q[y:y + 32].reshape(-1, 3)
-        idx[y:y + 32] = dist(part, pal).argmin(1).reshape(-1, w)
-    rows, cols = h // 16, w // 16
+    pal_g = joint_palette(picture, robo)
+    pal = GRID[pal_g]
+    cols, inv, counts = np.unique(picture.reshape(-1, 3), axis=0, return_inverse=True, return_counts=True)
+    d = dist(lab(cols.astype(np.float64)), GRID_LAB[pal_g])
+    nearest = d.argmin(1)
+    h, w = picture.shape[:2]
+    idx = nearest[inv.ravel()].reshape(h, w)
+    rows, ncols = h // 16, w // 16
     tiles: dict[bytes, int] = {}
     order: list[bytes] = []
-    tmap = np.zeros((rows, cols), np.int64)
+    tmap = np.zeros((rows, ncols), np.int64)
     for r in range(rows):
-        for c in range(cols):
+        for c in range(ncols):
             cell = idx[r * 16:(r + 1) * 16, c * 16:(c + 1) * 16]
             packed = ((cell[:, 0::2] << 4) | cell[:, 1::2]).astype(np.uint8).tobytes()
             if packed not in tiles:
@@ -153,12 +161,18 @@ def main(argv: list[str]) -> int:
     name = argv[5]
     (out / f"{name}.til").write_bytes(b"".join(order))
     (out / f"{name}.map").write_bytes(b"".join(struct.pack("<H", int(v)) for v in tmap.flat))
-    (out / f"{name}.pal").write_bytes(bytes(b for r, g, b_ in pal for b in ((r << 4) | b_, g)))
+    (out / f"{name}.pal").write_bytes(bytes(int(b) for r, g, b_ in pal for b in ((r << 4) | b_, g)))
     Image.fromarray((pal[idx] * 255 // 7).astype(np.uint8)).save(out / f"{name}.png")
-    used = len(np.unique(idx))
-    print(f"{name}: {cols} x {rows} cells, {len(order)} distinct tiles ({len(order) * 128} bytes); "
-          f"the stage uses {used} of the 16 entries (RoboCop's at 1-7)")
+    print(f"{name}: {ncols} x {rows} cells, {len(order)} distinct tiles ({len(order) * 128} bytes); "
+          f"the stage uses {len(np.unique(idx))} of the 16 entries (RoboCop's at 1-7)")
     print("palette (3-bit R G B): " + " ".join(f"{i}:{r}{g}{b}" for i, (r, g, b) in enumerate(pal)))
+    de = np.sqrt(((lab(cols.astype(np.float64)) - lab(pal[nearest] * 255.0 / 7)) ** 2).sum(-1))
+    share = counts / counts.sum()
+    print(f"perceptual error (CIELAB dE76), weighted by area: mean {float((de * share).sum()):.1f}; "
+          f"area with dE over 15: {100 * float(share[de > 15].sum()):.1f} %, over 25: {100 * float(share[de > 25].sum()):.1f} %")
+    for i in np.argsort(-counts)[:14]:
+        print(f"  {100 * share[i]:5.1f}%  {tuple(int(v) for v in cols[i])!s:16} -> {int(nearest[i]):2} "
+              f"{''.join(map(str, pal[nearest[i]]))}  dE {de[i]:5.1f}")
     return 0
 
 
