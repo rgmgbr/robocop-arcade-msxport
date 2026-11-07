@@ -458,6 +458,23 @@ record whenever the inputs, state or frames shown change).
     at once, then $FFB24A counts 3 ticks before another press is taken; three shots at most.
 - **The gun draw's trigger** is not RoboCop's x: in one run it came at x 985, in another while he
   stood at x 956. It is an event of the stage (to be read with the objects).
+- **Spawns** (`task_07` $27BC, `obj_spawn` $2822; `tools/spawnlist.py`): a list of 24-byte
+  records in trigger order from the pointer $FF8DCC. A record is taken when its trigger point is
+  within the camera's view (x in [camera, camera + 256], y likewise and above camera - 48); it
+  gives the type and variant, the spawn point (trigger + offset), the first action and some
+  parameters. Stage 1's list: $DB28-$DFC0, 40 records, the end mark a trigger x of $FFFF. It
+  matches the objects logged in MAME (`make playerlog OBJS=1`) record for record:
+  - street thugs ($2B) in twos and threes from both edges, walking 4 px a tick;
+  - thugs ($01, variants 1 and 3; variant 4 on ledges at y 319-383);
+  - gunmen up high ($02, at y 327-359);
+  - a window gunman ($07) and a runner ($05, 8 px a tick);
+  - events: $19 at the start, $1D twice; $14 (logged) locked the camera at x 1066 until its wave
+    was cleared (the logged run did not clear it).
+- **The objects' AI** (`obj_2b` $6A66 as the pattern): a script of (action, ticks) pairs per
+  variant (PC-relative tables: actions at $6B40, scripts at $6B44 for type $2B), each action a
+  handler; `obj_after` ($76AE) moves the object (16.16 speeds at +$A, +$E), applies gravity and
+  removes it off the camera's range (margins by type at $78EA); `obj_step3` ($4A40) tests
+  RoboCop's shots against it.
 - **Objects** (`task_19`, $473C): a table at $FF8FC8 of $48-byte entries, the count in $FF8FC6,
   each run by its type (byte 0) through the table at $480A. While the gun is drawn they wait.
 

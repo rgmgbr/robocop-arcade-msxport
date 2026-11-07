@@ -33,7 +33,6 @@
 19344 task_1b game task
 c7e0 task_09 a stage's special (table at $C806 by stage: stage 4 and the ending only, the others rts); clears the inputs while $FFB235 is set
 17b50 task_1a the player task (RoboCop): player_hit_check, player_state_apply, the state handler by $FFB240 (player_state_table), then player_spark
-27bc task_07 game task
 11120 task_0d game task
 59f8 task_08 game task
 5a90 task_10 game task
@@ -162,3 +161,45 @@ c7e0 task_09 a stage's special (table at $C806 by stage: stage 4 and the ending 
 +entry 19060
 +entry 191c0
 +entry 196c
+# Objects (M3, 2026-11-06): task_19 runs each object by type through $480A (long by type - 1)
+480a obj_type_table longs by type - 1: the objects' handlers
+60b2 obj_01 type $01: a thug walking in slowly (stage 1)
+6770 obj_02 type $02: a gunman up high (stage 1: fire escapes, roofs)
+85c6 obj_05 type $05: a fast runner (stage 1, inferred)
+8baa obj_06 type $06: thrown debris (inferred)
+8c0a obj_07 type $07: a gunman in a window (inferred)
+546c obj_0e type $0E: an explosion or hit flash, 20 frames (inferred)
+a048 obj_14 type $14: (stage 1, slot 33; inferred: a stage event)
+9004 obj_19 type $19: (stage 1's start, at x 295; inferred)
+6a66 obj_2b type $2B: the street thug, in twos and threes from both sides
+49b0 obj_run_b runs an object whose byte $23 bit 2 is set (task_19)
+59ca obj_run_c runs an object whose long at $32 is set (task_19)
+76ae obj_after after each object (task_19)
+5b2a obj_step2 (task_19, inferred)
+4a40 obj_step3 (task_19, inferred)
+54f2 obj_step4 (task_19, inferred)
+560e obj_step5 writes $FFB3CA (task_19, inferred)
+4daa obj_step6 (task_19, inferred)
++entry 60b2
++entry 6770
++entry 85c6
++entry 8baa
++entry 8c0a
++entry 546c
++entry a048
++entry 9004
++entry 6a66
++entry 49b0
++entry 59ca
++entry 76ae
++entry 5b2a
++entry 4a40
++entry 54f2
++entry 560e
++entry 4daa
+27bc task_07 the spawner: takes the records of the spawn list ($FF8DCC) whose trigger point is in view (see tools/spawnlist.py)
+2822 obj_spawn copies a 24-byte spawn record into a free object of $FF8FC8
+db28 spawns_stage1 stage 1's spawn list (40 records, end mark at $DFC0)
+6ad6 obj_2b_walk type $2B's only action (variant 1 runs it for 255 ticks)
++entry 2822
++entry 6ad6
