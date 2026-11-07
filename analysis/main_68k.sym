@@ -232,5 +232,5 @@ db28 spawns_stage1 stage 1's spawn list (40 records, end mark at $DFC0)
 +entry 13c54
 +entry 13e70
 +entry 14000
-7aba obj_draw an object's frame (A1: count, then 6-byte pieces: Y word = flags | dy, code, X word = palette | colour | dx) into the list obj+$28 picks (table $7C2E, limits $7C42); mirrored by obj+$14 bit 3; palette from the piece or obj+$13, 15 while obj+$2B; found by a MAME watchpoint on the list (2026-11-07)
+7aba obj_draw an object's frame (A1: count, then 6-byte pieces: Y word = flags | dy, code, X word = palette | colour | dx) into the list obj+$28 picks (table $7C2E, limits $7C42); mirrored by obj+$14 bit 0; palette from the piece or obj+$13, 15 while obj+$2B; found by a MAME watchpoint on the list (2026-11-07)
 +entry 7aba
