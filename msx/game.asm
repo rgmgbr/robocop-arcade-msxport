@@ -140,6 +140,7 @@ anchor16:  equ VARS+238        ; word: his anchor's x on the sprite plane, 16 bi
 MAXSPR:    equ 20              ; his sprites a composition, at most (tools/msxsprites.py asserts it)
 ec_buf:    equ VARS+256        ; MAXSPR bytes: each sprite's EC bit this tick (80h: x -32..-1)
 set_ec:    equ ec_buf+MAXSPR   ; 2 x MAXSPR: the EC bits each set's colour rows hold
+flip_wait: equ VARS+240        ; V9938: 1 from a page flip until the VBL hook shows it
 HIDE_Y:    equ VIEW_Y+216      ; a sprite wholly off the screen: display line y + 1 - R#23 = 217, under
                                ; the 212 lines (and 216 after the y 216 rule's move, still under them)
 
@@ -168,6 +169,7 @@ init:
         ld (cam_x),hl
         xor a
         ld (show_pending),a
+        ld (flip_wait),a
         ld (cam_rem),a
         ld (cam_step),a
         ld (pal_pending),a
@@ -211,14 +213,62 @@ wait_tick:                      ; feed the VDP until two VBLs have passed since 
         ret
 
 tick:
+        ld a,(is9958)
+        or a
+        jr nz,tk_go
+        call cam_ready38        ; V9938: while the page the camera needs is still being built, the
+        jr nz,tk_held           ; game holds its tick (robocop2's cam_lock): RoboCop never runs ahead
+tk_go:                          ; of the picture to be thrown back when the camera catches up
         call camera_apply
         call read_input
         call robocop
+        call feed38
         call shots_move
         call robo_frames_comp
         call robo_sprites
+        call feed38
         call camera_decide
         jp show_set
+tk_held:
+        ret
+
+feed38:                         ; V9938: the page build is fed between the tick's stages too
+        ld a,(is9958)
+        or a
+        ret nz
+        jp feed_step
+
+cam_ready38:                    ; V9938: Z when this tick's camera step can be shown: within the page
+        ld a,(cam_step)         ; shown, or the next page built, or none to come (the stage's end:
+        or a                    ; camera_apply waits at the edge); NZ while it is being built
+        ret z
+        ld e,a
+        ld d,0
+        ld hl,(cam_x)
+        add hl,de
+        push hl
+        ld de,CAM_MAX+1
+        or a
+        sbc hl,de
+        pop hl
+        jr c,cr1
+        ld hl,CAM_MAX
+cr1:
+        ld de,(d_base)
+        or a
+        sbc hl,de
+        ld a,l
+        add a,8
+        cp 16
+        jr nc,cr2
+        xor a
+        ret
+cr2:
+        ld a,(b_state)
+        cp 3
+        ret z
+        or a
+        ret
 
 hook_install:
         di
@@ -285,6 +335,7 @@ vh_scroll:
 vh_applied:                     ; (the checks' breakpoint: a tick's display is now set, RAM matches it)
         xor a
         ld (show_pending),a
+        ld (flip_wait),a
 vh_done:
         pop af
         jp old_timi
@@ -617,7 +668,7 @@ fs38:
         ld (b_state),a
         ret
 fs38_copy:                      ; the flip that freed the other page must be on screen first
-        ld a,(show_pending)
+        ld a,(flip_wait)
         or a
         ret nz
         call vdp_busy
@@ -860,8 +911,8 @@ vw_go:
         ld a,2
         ld (b_state),a
         ret
-cmd_page:                       ; HMMM 240 x 256 (SX, SY, DX, DY filled in)
-        db 0,0,0,0, 0,0,0,0, 240,0, 0,1, 0, 0, 0D0h
+cmd_page:                       ; HMMM 240 x 224, lines 16-239 (SX, the pages, DX filled in): the lines
+        db 0,0,16,0, 0,0,16,0, 240,0, 224,0, 0, 0, 0D0h   ; R#23 shows (22-233), not the page's 256
 
 ; --- the camera (player_camera, $18772): it keeps RoboCop's anchor within 136 px of the left edge,
 ; moving at most 6 px a tick; in stage 1 it never moves back.
@@ -936,6 +987,8 @@ ca38_flip:
         cp 3
         jr nz,ca38_wait
         ld (cam_x),hl
+        ld a,1
+        ld (flip_wait),a
         ld a,(d_page)
         xor 1
         ld (d_page),a
