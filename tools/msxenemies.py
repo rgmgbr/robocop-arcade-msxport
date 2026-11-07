@@ -34,7 +34,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from enemy_frames import entries, frame_set, pieces, render  # noqa: E402
+from enemy_frames import OBJ_PALETTE, entries, frame_set, pieces, render  # noqa: E402
 from levelmap import palette  # noqa: E402
 from msxgrade import DEFAULT as GRADE_DEFAULT, grade_pal  # noqa: E402
 from msxlevel import LAB_W, lab  # noqa: E402
@@ -46,6 +46,18 @@ BOB_CAP = 3      # an enemy's sprites on a line, at most
 MAX_SPR = 10     # an enemy's sprites in one picture, at most
 MATCH_SHOWN = True   # the arcade's colours matched to the entries as the screen shows them (the
                      # default colour grade), not to the plain ones: new content, made to look right
+LIGHT_TOL = 10.0     # CIELAB lightness a colour may gain or lose at no extra cost; beyond it each
+LIGHT_W = 3.0        # unit, squared, costs LIGHT_W more. The hue weighting alone (LAB_W) sent the
+                     # thugs' tanned skin (176, 90, 17) to the dark brown 310 (hue held, lightness
+                     # -22): their skin came out dark, unlike the arcade's (the user, 2026-11-07)
+MATCH_AS = {         # pens of the thugs' palette (OBJ_PALETTE) matched as these entries, by hand:
+    1: 12,           # the skin (pens 1-4, darkest first), a ramp kept light: the arcade's tanned orange
+    2: 2,            # has no match in the frozen palette, and its main tone (142, 56, 1) went to the
+    3: 2,            # dark brown 310 with the arms; 310 keeps the outlines, the ochre 431 the skin, the
+    4: 13,           # golden 540 the highlights;
+    7: 6,            # the olive cloth's middle tone (90, 90, 34), whose nearest is that ochre too (the
+}                    # whole man went ochre), as the grey 333: cloth and skin apart (the olive 440,
+                     # the only olive hue, made the fatigues a loud yellow)
 
 
 def picture(prog: bytes, at: int, facing: bool, cells: np.ndarray):
@@ -69,7 +81,11 @@ def main(argv: list[str]) -> int:
     out = Path(argv[6])
     out.mkdir(parents=True, exist_ok=True)
     target = shown.astype(np.float64) if MATCH_SHOWN else msx * 255.0 / 7
-    dpen = (((lab(arc[256:512].astype(np.float64))[:, None, :] - lab(target)[None]) ** 2) * LAB_W).sum(-1)
+    la, lt = lab(arc[256:512].astype(np.float64)), lab(target)
+    dpen = (((la[:, None, :] - lt[None]) ** 2) * LAB_W).sum(-1)
+    dpen += LIGHT_W * np.maximum(0.0, np.abs(la[:, None, 0] - lt[None, :, 0]) - LIGHT_TOL) ** 2
+    for pen, e in MATCH_AS.items():
+        dpen[16 * OBJ_PALETTE + pen] = (((lt[e][None] - lt) ** 2) * LAB_W).sum(-1)
     conv = Converter(dpen, BOB_CAP)
     conv.wide = True
     sheet_items = []
