@@ -510,6 +510,12 @@ record whenever the inputs, state or frames shown change).
   to y), RoboCop's emitter on y - 1 ($FFB260 = camera + 256 - y); on the street the thugs have y
   479 (MAME log: every type $2B and most type $01 samples), RoboCop 480: their soles share a
   line. Their facing: +$14 bit 0 set, they move left (x falling), clear, right (MAME log).
+- **Sprite priority** (2026-11-07): `sprites_build` ($1816) copies the lists into the sprite RAM in
+  the order of its table at $187A: $FFAF16, $FF9D0C, $FFA30E, $FFA730, $FFB78C, $FFB61E, $FFB080
+  (RoboCop's, `player_put_frame`), $FFAB52, $FFB14A, $FFAC6C. MAME 0.289's `robocop` sets
+  MXC06's priority callback, and with it `deco_mxc06::draw_sprites` draws the list backwards:
+  the first entries end on top. The thugs (types $01, $2B) all have +$28 = 1 (MAME log), a list
+  of $7C2E's copied before his: they are drawn in front of RoboCop.
 - **Objects** (`task_19`, $473C): a table at $FF8FC8 of $48-byte entries, the count in $FF8FC6,
   each run by its type (byte 0) through the table at $480A. While the gun is drawn they wait.
 

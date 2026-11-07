@@ -282,11 +282,26 @@ and a run on a freshly powered machine. Release candidates go to the user for th
         b. The enemies' data as a blob (records and pool like RoboCop's, an index by type,
            frame and facing); pattern slots: RoboCop 0-25 (his A1 versions too), the enemy
            26-39, the shots 55-59, the tag 60-62 (its 3 text sprites only).
-        c. The table's order: the tag, the shots, the enemy, RoboCop. His colour rows follow his
-           place: rewritten when it moves (the enemy's count changes) or his picture changes.
-        d. The budget each tick: per band, the shots on its lines + the enemy's sprites on them +
-           RoboCop's; over 8, his pairs in that band go to A1 (first those that gain least); the
-           whole table over 32, more of his pairs go. Never a hole, never the enemy cut.
+        c. The table's order: the tag, the shots, the enemy, RoboCop (done with d, 2026-11-07: the
+           arcade draws the thugs in front of him, docs/ARCADE_ANALYSIS.md "Sprite priority"). His
+           colour rows follow his place: rewritten when it moves (the enemy's count changes) or
+           his picture changes (each set's copy keeps their place, count and rows).
+        d. Done 2026-11-07: the budget each tick (msx/game.asm budget). On the enemy's lines every
+           line's sprites are counted (the shots, the tag, the enemy's bands, his); where a line
+           passes 8, the enemy's pair in that band that gains least goes to its one-layer
+           version; when the enemy has none left there, a shot on that line is left out for the
+           tick. RoboCop never loses anything (robocop2's rule): cutting his pairs had been the
+           plan, but the pair it cut was the gun's box and its shading flickered blue for a tick
+           every 16 while firing at a thug, on the look the user approved. The table's 32: the
+           enemy's pairs, then its last rows. The enemy's rows can be cut like his (its records'
+           tails; en_cut; at most 8 pairs, 27 pattern slots, 8 bands, asserted by
+           tools/msxenemies.py). A test build's thug now comes once RoboCop has the gun (x 1000
+           on), 200 px ahead; RoboCop firing at it while it comes: on the Expert 150 ticks, 42
+           with a pair of the thug's cut, 7 with a shot left out too, his pairs never; the most
+           sprites on a visible line 8 (counted on the attribute table in VRAM); 225 dumps exact
+           on each of the Expert, the HB-F1XDJ and the FS-A1GT, walking past it included (the
+           thug in front). The Expert keeps 28.6-29 ticks a second while firing at the thug, 30
+           walking alone.
         e. Done 2026-11-07: one thug slot (the cap's 1) drawn from its type, frame (+$12) and
            facing (+$14 bit 0) at its world position. Its rows follow RoboCop's in the table (he
            is in front; the arcade's order between his list and the thugs' is still to be

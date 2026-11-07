@@ -145,9 +145,9 @@ anchor16:  equ VARS+238        ; word: his anchor's x on the sprite plane, 16 bi
 MAXSPR:    equ 20              ; his sprites a composition, at most (tools/msxsprites.py asserts it)
 row_src:   equ VARS+256        ; MAXSPR x 4: each of his rows this tick: the pool entry (bank, offset
                                ; word) its colours come from, its EC bit (80h: x -32..-1)
-set_rows:  equ row_src+4*MAXSPR ; 2 x (1 + 4 MAXSPR): the rows each set's colour table holds (count,
-                               ; then as row_src)
-SET_ROWS:  equ 1+4*MAXSPR
+set_rows:  equ row_src+4*MAXSPR ; 2 x (2 + 4 MAXSPR): the rows each set's colour table holds (their
+                               ; place after the enemy's rows, their count, then as row_src)
+SET_ROWS:  equ 2+4*MAXSPR
 MAXEN:     equ 14              ; an enemy's rows, at most (tools/msxenemies.py: 14)
 ENE_SLOT:  equ 28              ; the enemy's first pattern slot (RoboCop's take 0-27)
 sat_buf:   equ set_rows+2*SET_ROWS ; 4 (NSHOTS + MAXSPR + MAXEN) + 1 bytes: the shots', RoboCop's and
@@ -171,6 +171,36 @@ en_ay:     equ n_en+1          ; its anchor's page line (low byte)
 en_ax:     equ en_ay+1         ; word: its anchor's x on the sprite plane
 en_setpic: equ en_ax+2         ; 2 bytes: the picture whose patterns each set holds (FFh: none)
 en_rsrc:   equ en_setpic+2     ; MAXEN x 4: its rows' pool entries (bank, offset word) and EC bits
+BUD:       equ VARS+768        ; the sprite budget's work area (E300h-E3FFh; the dumps take E000h-E3FFh)
+bcnt:      equ BUD             ; 128 bytes: the sprites on each line of the enemy's window
+b_w0:      equ BUD+128         ; the window's first page line
+b_wn:      equ BUD+129         ; its lines
+b_line:    equ BUD+130         ; the band being checked: its first line
+b_at:      equ BUD+131         ; word: its fullest line's count
+r_up:      equ BUD+133         ; 1: his rows move up a line (one would have y 216)
+e_up:      equ BUD+134         ; the same for the enemy's
+r_nb:      equ BUD+135         ; his bands: their count, then 8 x (dy, rows)
+r_bands:   equ r_nb+1
+e_nb:      equ BUD+152         ; the enemy's bands, the same
+e_bands:   equ e_nb+1
+r_tl:      equ BUD+169         ; his pairs: 16 x (band dy, rank by gain)
+e_tl:      equ BUD+201         ; the enemy's: 8 x (band dy, rank)
+e_n:       equ BUD+217         ; the enemy's record: its main entries
+e_m:       equ BUD+218         ;   its pairs' one-layer versions
+en_cut:    equ BUD+219         ; bit t: the enemy's pair t cut to its one-layer version this tick
+en_main:   equ BUD+220         ; word: its main entries (8000h window, bank en_bank)
+en_tail:   equ BUD+222         ; word: its tail
+en_bank:   equ BUD+224         ; its record's bank
+en_last:   equ BUD+225         ; nonzero: the enemy's A just read is cut (its B is left out)
+pp_t:      equ BUD+226         ; pick_pair's work
+pp_rank:   equ BUD+227
+pp_i:      equ BUD+228
+b_rrows:   equ BUD+229         ; his rows once the budget has cut
+b_room:    equ BUD+230         ; the enemy's rows that fit in the table
+cut_base:  equ BUD+231         ; word: his pairs cut whatever (a test build's key 4)
+shot_hid:  equ BUD+233         ; bit k: shot k left out this tick (its line would pass 8)
+E_SET_ROWS: equ 1+4*MAXEN
+e_set_rows: equ VARS+1024      ; 2 x E_SET_ROWS: the enemy's rows each set's colour table holds
 flip_wait: equ VARS+240        ; V9938: 1 from a page flip until the VBL hook shows it
 HIDE_Y:    equ VIEW_Y+216      ; a sprite wholly off the screen: display line y + 1 - R#23 = 217, under
                                ; the 212 lines (and 216 after the y 216 rule's move, still under them)
@@ -1058,7 +1088,7 @@ cut_keys:                       ; a test build: key 4 held cuts all his pairs to
         jr nz,ck1
         dec hl
 ck1:
-        ld (cut_mask),hl
+        ld (cut_base),hl
         ret
 
 grade_keys:                     ; a test build: keys 1-3 (keyboard row 0 bits 1-3, 0 = pressed) choose
@@ -2089,30 +2119,94 @@ rs_s9:
         add ix,bc
         pop bc
         djnz rs_s1
-        ld a,(r_comp)
-        call rec_of             ; B = n
-        ld a,b
-        ld (rec_n),a
+        call bud_scan           ; his record and the enemy's: their bands and their pairs
+        call budget             ; the pairs cut this tick (cut_mask his, en_cut the enemy's)
+        ld de,sat_buf+4*NSHOTS
+        call en_rows            ; the enemy's rows first, in front of him as the arcade draws them:
+                                ; MXC06 draws the list's first entries on top (MAME's robocop draws
+                                ; it backwards) and sprites_build copies the thugs' lists before his
+        call robo_rows          ; his rows after them
+        ld a,216
+        ld (de),a
+        call rs_upload          ; his patterns and colour rows into the set being written: E = the set
+        push de
+        call en_upload          ; the enemy's
+        pop de
+        push de
+        ld a,e
+        or a
+        ld hl,03A00h+4*SPR0     ; 1FA00h
+        jr z,rs4
+        ld hl,02A00h+4*SPR0     ; 1EA00h
+rs4:
+        ld a,(n_en)
+        ld b,a
+        ld a,(n_robo)
+        add a,b
+        add a,NSHOTS
+        add a,a
+        add a,a
+        inc a
+        ld b,a                  ; 4 (the shots + the enemy's + his) + 1 bytes
+        di
+        ld a,7
+        call vram_at
+        ei
+        ld hl,sat_buf
+        ld c,VDP_DATA
+        otir
+        pop de
+        ld a,e                  ; the shots' colours: their rows, before RoboCop's
+        or a
+        ld hl,03800h+16*SPR0    ; 1F800h
+        jr z,rs5
+        ld hl,02800h+16*SPR0    ; 1E800h
+rs5:
+        di
+        ld a,7
+        call vram_at
+        ei
+        ld a,SPR_BANK
+        ld (BANK_8000),a
+        ld a,(n_shotspr)
+        ld b,a
+        ld hl,shot_kinds
+rs_sc:
+        push bc
         ld a,(hl)
-        ld (rec_m),a
         inc hl
         push hl
-        pop ix                  ; IX -> the first main entry (6 bytes each)
-        ld e,b
-        ld d,0
-        push hl
-        ld h,d
-        ld l,e
+        ld l,a
+        ld h,0
+        ld e,l
+        ld d,h
         add hl,hl
         add hl,de
-        add hl,hl               ; 6 n
-        pop de
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl               ; 48 kind
+        ld de,08000h+SPR_SHOTS+32
         add hl,de
-        ld (rec_tail),hl        ; the tail (5 bytes an entry)
+        ld bc,01000h+VDP_DATA
+        otir
+        pop hl
+        pop bc
+        djnz rs_sc
+        ret
+
+robo_rows:                      ; DE -> his first row: his rows (n_robo), the pairs cut_mask has as their
+        push de                 ; one-layer versions, the 216 rule; DE -> after them
+        ld a,(r_comp)
+        call rec_of             ; B = n (his record at 8000h again: the enemy's took the window)
+        inc hl                  ; -> the first main entry (6 bytes each)
+        push hl
+        pop ix
+        pop de
         xor a
         ld (last_cut),a
         ld (n_robo),a
-        ld de,sat_buf+4*NSHOTS
+        push de                 ; his first row, for the 216 rule
         ld iy,row_src
         ld c,0                  ; the entry's index: its pattern slot
 rs_y:
@@ -2218,107 +2312,39 @@ rs_skip:
         inc c
         dec b
         jp nz,rs_y
-        ld a,(n_robo)
-        ld c,a
-        ; no attribute may hold y 216 (it ends the table): then the whole of him moves up a line
-        push de
-        ld b,c
-        ld hl,sat_buf+4*NSHOTS
-rs_216:
+        pop hl                  ; no row of his may hold y 216 (it ends the table): then the whole
+        ld a,(n_robo)           ; of him moves up a line
+        or a
+        ret z
+        ld b,a
+        push hl
+rr1:
         ld a,(hl)
         cp 216
-        jr z,rs_up
+        jr z,rr2
         inc hl
         inc hl
         inc hl
         inc hl
-        djnz rs_216
-        jr rs_216x
-rs_up:
+        djnz rr1
+        pop hl
+        ret
+rr2:
+        pop hl
         ld a,(n_robo)
         ld b,a
-        ld hl,sat_buf+4*NSHOTS
-rs_up1:
+rr3:
         dec (hl)
         inc hl
         inc hl
         inc hl
         inc hl
-        djnz rs_up1
-rs_216x:
-        pop de
-        call en_rows            ; the enemy's rows after his (n_en)
-        ld a,216
-        ld (de),a
-        call rs_upload          ; his patterns and colours into the set being written: E = the set
-        push de
-        call en_upload          ; the enemy's
-        pop de
-        push de
-        ld a,e
-        or a
-        ld hl,03A00h+4*SPR0     ; 1FA00h
-        jr z,rs4
-        ld hl,02A00h+4*SPR0     ; 1EA00h
-rs4:
-        ld a,(n_en)
-        ld b,a
-        ld a,(n_robo)
-        add a,b
-        add a,NSHOTS
-        add a,a
-        add a,a
-        inc a
-        ld b,a                  ; 4 (shots + his + the enemy's) + 1 bytes
-        di
-        ld a,7
-        call vram_at
-        ei
-        ld hl,sat_buf
-        ld c,VDP_DATA
-        otir
-        pop de
-        ld a,e                  ; the shots' colours: their rows, before RoboCop's
-        or a
-        ld hl,03800h+16*SPR0    ; 1F800h
-        jr z,rs5
-        ld hl,02800h+16*SPR0    ; 1E800h
-rs5:
-        di
-        ld a,7
-        call vram_at
-        ei
-        ld a,SPR_BANK
-        ld (BANK_8000),a
-        ld a,(n_shotspr)
-        ld b,a
-        ld hl,shot_kinds
-rs_sc:
-        push bc
-        ld a,(hl)
-        inc hl
-        push hl
-        ld l,a
-        ld h,0
-        ld e,l
-        ld d,h
-        add hl,hl
-        add hl,de
-        add hl,hl
-        add hl,hl
-        add hl,hl
-        add hl,hl               ; 48 kind
-        ld de,08000h+SPR_SHOTS+32
-        add hl,de
-        ld bc,01000h+VDP_DATA
-        otir
-        pop hl
-        pop bc
-        djnz rs_sc
+        djnz rr3
         ret
-; --- the enemy (M3): one slot, drawn after RoboCop from tools/msxenemies.py's records
-en_rec:                         ; HL = the enemy's record (its bank at 8000h), B = its main entries
-        ld a,ENE_BANK
+
+; --- the enemy (M3): one slot, drawn in front of RoboCop from tools/msxenemies.py's records
+en_rec:                         ; HL -> the enemy's record's m (its bank at 8000h, in en_bank), B = its
+        ld a,ENE_BANK           ; main entries (0: a type without pictures); en_pic its picture
         ld (BANK_8000),a
         ld hl,08000h            ; the type table: type, frames, first id (word)
         ld a,(en_type)
@@ -2331,7 +2357,7 @@ er1:
         inc hl
         inc hl
         djnz er1
-        ld b,0                  ; (a type without pictures: nothing drawn)
+        ld b,0
         ret
 er2:
         inc hl
@@ -2364,103 +2390,685 @@ er2:
         ld d,(hl)
         add a,ENE_BANK
         ld (BANK_8000),a
+        ld (en_bank),a
         ld hl,08000h
         add hl,de
         ld b,(hl)
         inc hl                  ; -> m
         ret
 
-en_rows:                        ; DE -> sat_buf after RoboCop's rows: the enemy's rows (all its
-        xor a                   ; layers: its pairs are never cut), n_en
-        ld (n_en),a
+; --- the sprite budget (M3 step d). The VDP shows 8 sprites on a line and drops the later ones in
+; the table: the tag, the shots, the enemy, then RoboCop. Each tick, on the enemy's lines, every
+; line's sprites are counted (the shots, the tag, the enemy's bands, his) and where a line passes
+; 8 a pair of the enemy's in that band goes to its one-layer version (the pair that gains least);
+; when the enemy has none left there, a shot on that line is left out for the tick. RoboCop never
+; loses anything (robocop2's rule; cutting his pairs flickered his gun's shading, the look the
+; user approved). Then the table's 32: the enemy's pairs, then its last rows.
+bud_scan:                       ; his record (rec_n, rec_m, rec_tail) and the enemy's (e_n, e_m, en_main,
+        ld a,(r_comp)           ; en_tail): their bands (dy, rows) and their pairs (band dy, rank)
+        call rec_of             ; B = n, HL -> m
+        ld a,b
+        ld (rec_n),a
+        ld a,(hl)
+        ld (rec_m),a
+        inc hl
+        push hl
+        call tail_of
+        ld (rec_tail),hl
+        pop hl
+        ld ix,r_nb
+        call scan_bands
+        ld hl,(rec_tail)
+        ld a,(rec_m)
+        ld de,r_tl
+        call scan_tail
+        xor a
+        ld (e_nb),a
+        ld (e_n),a
+        ld (e_m),a
         ld a,(en_on)
         or a
         ret z
-        push de
-        call en_rec             ; B = n
-        pop de
+        call en_rec             ; B = n, HL -> m
         ld a,b
         or a
         ret z
-        ld a,(n_robo)           ; the table's 32: what is left after the tag, the shots and him
-        add a,SPR0+NSHOTS
-        neg
-        add a,32
-        cp b
-        jr nc,enr0
-        ld b,a                  ; (the budget keeps this from happening; never more than fits)
-        or a
-        ret z
-        ld a,0FFh               ; (part of the picture: neither set holds the whole of it)
-        ld (en_setpic),a
-        ld (en_setpic+1),a
-enr0:
-        inc hl                  ; -> the first main entry
+        ld (e_n),a
+        ld a,(hl)
+        ld (e_m),a
+        inc hl
+        ld (en_main),hl
         push hl
-        pop ix
-        ld hl,(en_y)
+        call tail_of
+        ld (en_tail),hl
+        pop hl
+        ld ix,e_nb
+        call scan_bands
+        ld hl,(en_tail)
+        ld a,(e_m)
+        ld de,e_tl
+        call scan_tail
+        ld hl,(en_y)            ; its anchor: the page line (low byte), x on the sprite plane
         ld a,l
         ld (en_ay),a
         ld hl,(en_x)
-        push de
         ld de,WORLD_X0
         or a
         sbc hl,de
         ld de,(spr_base)
         or a
         sbc hl,de
-        pop de
         ld (en_ax),hl
+        ret
+
+tail_of:                        ; HL -> main entries, B = n: HL -> after them (6 n bytes on)
+        ld e,b
+        ld d,0
+        push hl
+        ld h,d
+        ld l,e
+        add hl,hl
+        add hl,de
+        add hl,hl
+        pop de
+        add hl,de
+        ret
+
+scan_bands:                     ; HL -> main entries (6 bytes), B = n: (IX+0) the bands, (IX+1+2k) band
+        ld (ix+0),0             ; k's dy, (IX+2+2k) its rows (the entries come band by band, 8 bands
+        ld a,b                  ; at most)
+        or a
+        ret z
+        push ix
+        pop iy
+        dec iy
+        ld e,080h               ; (no band yet: no dy is -128)
+sb1:
+        ld a,(hl)
+        cp e
+        jr z,sb2
+        ld e,a
+        inc iy
+        inc iy
+        ld (iy+0),a
+        ld (iy+1),0
+        inc (ix+0)
+sb2:
+        inc (iy+1)
+        ld a,l
+        add a,6
+        ld l,a
+        jr nc,sb3
+        inc h
+sb3:
+        djnz sb1
+        ret
+
+scan_tail:                      ; HL -> tail entries (5 bytes: bank, offset, band dy, rank), A = m: DE ->
+        or a                    ; (band dy, rank) each
+        ret z
+        ld b,a
+st1:
+        inc hl
+        inc hl
+        inc hl
+        ld a,(hl)
+        ld (de),a
+        inc hl
+        inc de
+        ld a,(hl)
+        ld (de),a
+        inc hl
+        inc de
+        djnz st1
+        ret
+
+budget:
+        ld hl,(cut_base)        ; his pairs cut whatever (a test build's key 4), the enemy's none
+        ld (cut_mask),hl
+        xor a
+        ld (en_cut),a
+        ld (shot_hid),a
+        ld a,(e_nb)
+        or a
+        ret z                   ; no enemy: he fits beside the shots (CAP 5 + 3)
+        ld a,(anchor_y)         ; the 216 rules: an object moves up a line when a row of it would
+        ld c,a                  ; have y 216
+        ld ix,r_nb
+        call up_rule
+        ld (r_up),a
+        ld a,(en_ay)
+        ld c,a
+        ld ix,e_nb
+        call up_rule
+        ld (e_up),a
+        ld ix,r_nb              ; his rows less the B rows of the pairs already cut
+        ld iy,r_tl
+        ld a,(rec_m)
+        ld de,(cut_mask)
+        call less_cut
+        ld a,(e_bands)          ; the window: the enemy's lines, from its first band to its last
+        ld b,a
+        ld a,(en_ay)
+        add a,b
+        ld hl,e_up
+        sub (hl)
+        ld (b_w0),a
+        ld a,(e_nb)
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,e_bands-2
+        add hl,de
+        ld a,(hl)
+        sub b
+        add a,16
+        ld (b_wn),a
+        ld b,a
+        ld hl,bcnt
+        xor a
+bu1:
+        ld (hl),a
+        inc hl
+        djnz bu1
+        ld hl,sat_buf           ; the shots on screen
+        ld b,NSHOTS
+bu2:
+        ld a,(hl)
+        cp HIDE_Y
+        jr z,bu3
+        inc a
+        push hl
+        push bc
+        ld c,1
+        call add_iv
+        pop bc
+        pop hl
+bu3:
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        djnz bu2
+        if TAG
+        ld a,4+VIEW_Y           ; the tag's 3 sprites (tag_sat)
+        ld c,3
+        call add_iv
+        endif
+        ld ix,r_nb              ; his bands and the enemy's
+        ld a,(anchor_y)
+        ld hl,r_up
+        sub (hl)
+        call add_bands
+        ld ix,e_nb
+        ld a,(en_ay)
+        ld hl,e_up
+        sub (hl)
+        call add_bands
+        ld a,(e_nb)             ; each of the enemy's bands: over 8 on a line, a pair goes
+        ld b,a
+        ld ix,e_bands
+bu4:
+        push bc
+bu5:
+        ld a,(en_ay)
+        ld hl,e_up
+        sub (hl)
+        add a,(ix+0)            ; the band's first line
+        ld (b_line),a
+        call band_max           ; A = its most on a line, HL -> that line's count
+        cp 9
+        jr c,bu9
+        ld (b_at),hl
+        ld c,(ix+0)             ; the enemy's pair in this band that gains least
+        ld hl,e_tl
+        ld a,(e_m)
+        ld b,a
+        ld a,(en_cut)
+        ld e,a
+        ld d,0
+        call pick_pair
+        cp 0FFh
+        jr z,bu6
+        call bit_of
+        ld a,(en_cut)
+        or l
+        ld (en_cut),a
+        dec (ix+1)
+        ld a,(b_line)
+        ld c,0FFh               ; one less on its lines
+        call add_iv
+        jr bu5
+bu6:                            ; none left there: a shot on the fullest line is left out this tick
+        ld hl,(b_at)            ; (RoboCop never loses anything: his pairs keep their look, as approved)
+        ld de,bcnt
+        or a
+        sbc hl,de
+        ld a,(b_w0)
+        add a,l
+        ld e,a                  ; that line
+        ld hl,sat_buf
+        ld bc,NSHOTS*256        ; C = the shot's bit
+        inc c
+bu7:
+        ld a,(hl)
+        cp HIDE_Y
+        jr z,bu8
+        ld d,a
+        ld a,e
+        sub d
+        dec a                   ; the line - (y + 1)
+        cp 16
+        jr c,bu8a
+bu8:
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        sla c
+        djnz bu7
+        jr bu9                  ; (no shot there either: the line keeps its ninth)
+bu8a:
+        ld (hl),HIDE_Y          ; under the display this tick
+        ld a,(shot_hid)
+        or c
+        ld (shot_hid),a
+        ld a,d
+        inc a
+        ld c,0FFh
+        call add_iv
+        jp bu5
+bu9:
+        inc ix
+        inc ix
+        pop bc
+        dec b
+        jp nz,bu4
+bu_t:                           ; the table's 32: the tag, the shots, the enemy's rows and his; over,
+        ld ix,r_nb              ; the enemy's pairs go (any band, least gain first), then en_rows keeps
+        call rows_sum           ; its rows within what is left (never his)
+        ld (b_rrows),a
+        ld b,a
+        ld ix,e_nb
+        call rows_sum
+        add a,b
+        add a,SPR0+NSHOTS
+        cp 33
+        ret c
+        ld c,080h
+        ld hl,e_tl
+        ld a,(e_m)
+        ld b,a
+        ld a,(en_cut)
+        ld e,a
+        ld d,0
+        call pick_pair
+        cp 0FFh
+        ret z
+        ld c,a
+        call bit_of
+        ld a,(en_cut)
+        or l
+        ld (en_cut),a
+        ld hl,e_tl
+        ld b,0
+        add hl,bc
+        add hl,bc
+        ld a,(hl)
+        ld ix,e_nb
+        call band_dec
+        jr bu_t
+
+up_rule:                        ; C = the anchor's line, IX -> bands: A = 1 when a band's rows would
+        ld a,(ix+0)             ; have y 216, else 0
+        or a
+        ret z
+        ld b,a
+        push ix
+ur1:
+        ld a,c
+        add a,(ix+1)
+        dec a
+        cp 216
+        jr z,ur2
+        inc ix
+        inc ix
+        djnz ur1
+        pop ix
+        xor a
+        ret
+ur2:
+        pop ix
+        ld a,1
+        ret
+
+less_cut:                       ; IX -> bands, IY -> (band dy, rank) pairs, A = their count, DE = the cut
+        or a                    ; mask: each cut pair's band has a row less (its B)
+        ret z
+        ld b,a
+        ld c,0
+lc1:
+        push bc
+        push de
+        ld a,c
+        call bit_of
+        ld a,l
+        and e
+        jr nz,lc2
+        ld a,h
+        and d
+lc2:
+        pop de
+        jr z,lc3
+        ld a,(iy+0)
+        call band_dec
+lc3:
+        inc iy
+        inc iy
+        pop bc
+        inc c
+        djnz lc1
+        ret
+
+band_dec:                       ; IX -> bands, A = a band's dy: that band has a row less
+        push bc
+        push ix
+        ld b,(ix+0)
+bd1:
+        cp (ix+1)
+        jr z,bd2
+        inc ix
+        inc ix
+        djnz bd1
+        jr bd3
+bd2:
+        dec (ix+2)
+bd3:
+        pop ix
+        pop bc
+        ret
+
+rows_sum:                       ; IX -> bands: A = their rows
+        ld a,(ix+0)
+        or a
+        ret z
+        push bc
+        ld b,a
+        xor a
+        push ix
+rsu1:
+        add a,(ix+2)
+        inc ix
+        inc ix
+        djnz rsu1
+        pop ix
+        pop bc
+        ret
+
+add_bands:                      ; IX -> bands, A = their base line (the anchor's, less the 216 rule's):
+        ld d,a                  ; each band's rows on its 16 lines
+        ld a,(ix+0)
+        or a
+        ret z
+        ld b,a
+        push ix
+ab1:
+        push bc
+        push de
+        ld a,d
+        add a,(ix+1)
+        ld c,(ix+2)
+        call add_iv
+        pop de
+        pop bc
+        inc ix
+        inc ix
+        djnz ab1
+        pop ix
+        ret
+
+add_iv:                         ; A = a first line, C = sprites (FFh: one less): on its 16 lines within
+        ld hl,b_w0              ; the window
+        sub (hl)                ; d = the line - the window's first (mod 256)
+        ld hl,b_wn
+        ld b,(hl)
+        cp b
+        jr c,aiv1
+        add a,16                ; d + 16 over 256: it starts above the window, d + 16 - 256 lines in
+        ret nc
+        ret z
+        cp b
+        jr c,aiv0
+        ld a,b
+aiv0:
+        ld b,a
+        ld hl,bcnt
+        jr aiv3
+aiv1:
+        ld e,a
+        ld a,b
+        sub e                   ; the window's lines from d on
+        cp 16
+        jr c,aiv2
+        ld a,16
+aiv2:
+        ld b,a
+        ld d,0
+        ld hl,bcnt
+        add hl,de
+aiv3:
+        ld a,(hl)
+        add a,c
+        ld (hl),a
+        inc hl
+        djnz aiv3
+        ret
+
+band_max:                       ; A = a band's first line (in the window): A = the most sprites on its
+        ld hl,b_w0              ; 16 lines, HL -> that line's count
+        sub (hl)
+        ld e,a
+        ld d,0
+        ld hl,bcnt
+        add hl,de
+        ld b,16
+        ld c,0
+        ld d,h
+        ld e,l
+bm1:
+        ld a,(hl)
+        cp c
+        jr c,bm2
+        jr z,bm2
+        ld c,a
+        ld d,h
+        ld e,l
+bm2:
+        inc hl
+        djnz bm1
+        ex de,hl
+        ld a,c
+        ret
+
+pick_pair:                      ; HL -> (band dy, rank) pairs, B = their count, C = a band's dy (80h:
+        ld a,0FFh               ; any), DE = the cut mask: A = the uncut pair there whose rank (gain)
+        ld (pp_t),a             ; is least, FFh none
+        ld (pp_rank),a
+        ld a,b
+        or a
+        jr z,pp9
+        xor a
+        ld (pp_i),a
+pp1:
+        ld a,c
+        cp 080h
+        jr z,pp2
+        cp (hl)
+        jr nz,pp4
+pp2:
+        push hl
+        push de
+        ld a,(pp_i)
+        call bit_of
+        ld a,l
+        and e
+        jr nz,pp3
+        ld a,h
+        and d
+pp3:
+        pop de
+        pop hl
+        jr nz,pp4               ; cut already
+        inc hl
+        ld a,(hl)
+        dec hl
+        push hl
+        ld hl,pp_rank
+        cp (hl)
+        jr nc,pp35
+        ld (hl),a
+        ld a,(pp_i)
+        ld (pp_t),a
+pp35:
+        pop hl
+pp4:
+        inc hl
+        inc hl
+        ld a,(pp_i)
+        inc a
+        ld (pp_i),a
+        djnz pp1
+pp9:
+        ld a,(pp_t)
+        ret
+
+bit_of:                         ; A = t (0-15): HL = 1 << t (A kept)
+        ld hl,1
+        or a
+        ret z
+        push bc
+        ld b,a
+bo1:
+        add hl,hl
+        djnz bo1
+        pop bc
+        ret
+
+en_rows:                        ; DE -> its first row: the enemy's rows (n_en), en_cut's pairs as their
+        xor a                   ; one-layer versions, its 216 rule; DE -> after them
+        ld (n_en),a
+        ld a,(e_n)
+        or a
+        ret z
+        ld b,a
+        ld a,(b_rrows)          ; room: the table's 32 less the tag, the shots and his rows (the
+        add a,SPR0+NSHOTS       ; budget keeps within it; never more than fits)
+        neg
+        add a,32
+        ld (b_room),a
+        ld a,(en_bank)
+        ld (BANK_8000),a
+        ld ix,(en_main)
+        xor a
+        ld (en_last),a
+        push de                 ; its first row, for the 216 rule
         ld iy,en_rsrc
         ld c,0
 enr1:
         push bc
+        ld a,(ix+5)             ; its link
+        cp 040h
+        jr nz,enr2
+        ld a,(en_last)          ; a pair's B: left out with its pair cut
+        or a
+        jp nz,enr_skip
+        jr enr_own
+enr2:
+        bit 7,a
+        jr z,enr_own            ; a box of one layer
+        and 07Fh
+        ld b,a                  ; t
+        call bit_of
+        ld a,(en_cut)
+        and l
+        ld (en_last),a          ; (nonzero: cut)
+        jr z,enr_own
+        push de                 ; its one-layer version: the tail's t, slot n + t
+        ld l,b
+        ld h,0
+        ld e,l
+        ld d,h
+        add hl,hl
+        add hl,hl
+        add hl,de               ; 5 t
+        ld de,(en_tail)
+        add hl,de
+        pop de
+        ld a,(hl)
+        ld (iy+0),a
+        inc hl
+        ld a,(hl)
+        ld (iy+1),a
+        inc hl
+        ld a,(hl)
+        ld (iy+2),a
+        ld a,(e_n)
+        add a,b
+        jr enr_emit
+enr_own:
         ld a,(ix+2)
         ld (iy+0),a
         ld a,(ix+3)
         ld (iy+1),a
         ld a,(ix+4)
         ld (iy+2),a
+        pop bc
+        push bc
+        ld a,c                  ; slot i
+enr_emit:
+        add a,ENE_SLOT
+        add a,a
+        add a,a
+        ld (rs_pat),a
+        ld a,(n_en)
+        ld hl,b_room
+        cp (hl)
+        jr nc,enr_skip
         ld a,(en_ay)
         add a,(ix+0)
         dec a
         ld (de),a               ; y
-        ld a,(ix+1)
+        ld a,(ix+1)             ; dx
         ld l,a
         rla
         sbc a,a
         ld h,a
         ld bc,(en_ax)
-        add hl,bc
+        add hl,bc               ; x, 16 bits
         ld b,0
         ld a,h
         or a
-        jr z,enr3
+        jr z,enr_x
         inc a
-        jr nz,enr2
+        jr nz,enr_hide
         ld a,l
         cp 0E0h
-        jr c,enr2
+        jr c,enr_hide
         add a,32
         ld l,a
-        ld b,080h
-        jr enr3
-enr2:
+        ld b,080h               ; -32..-1: EC
+        jr enr_x
+enr_hide:
         ld a,HIDE_Y
         ld (de),a
         ld l,0
-enr3:
+enr_x:
         ld (iy+3),b
         inc de
         ld a,l
         ld (de),a               ; x
         inc de
-        pop bc
-        push bc
-        ld a,c
-        add a,ENE_SLOT
-        add a,a
-        add a,a
+        ld a,(rs_pat)
         ld (de),a               ; pattern
         inc de
         xor a
@@ -2468,64 +3076,48 @@ enr3:
         inc de
         ld bc,4
         add iy,bc
-        ld bc,6
-        add ix,bc
         ld hl,n_en
         inc (hl)
+enr_skip:
+        ld bc,6
+        add ix,bc
         pop bc
         inc c
-        djnz enr1
-        ld a,(n_en)             ; no row may hold y 216: then the whole of it moves up a line
-        ld b,a
-        ld l,a
-        ld h,0
-        add hl,hl
-        add hl,hl
-        ex de,hl
+        dec b
+        jp nz,enr1
+        pop hl                  ; no row of its may hold y 216: then the whole of it moves up a line
+        ld a,(n_en)
         or a
-        sbc hl,de
-        ex de,hl                ; DE -> its first row
-        push de
-        push bc
+        ret z
+        ld b,a
+        push hl
 enr4:
-        ld a,(de)
+        ld a,(hl)
         cp 216
         jr z,enr5
-        inc de
-        inc de
-        inc de
-        inc de
+        inc hl
+        inc hl
+        inc hl
+        inc hl
         djnz enr4
-        pop bc
-        jr enr7
+        pop hl
+        ret
 enr5:
-        pop bc
-        pop de
-        push de
-enr6:
-        ld a,(de)
-        dec a
-        ld (de),a
-        inc de
-        inc de
-        inc de
-        inc de
-        djnz enr6
-enr7:
-        pop de                  ; DE -> after its rows
+        pop hl
         ld a,(n_en)
-        add a,a
-        add a,a
-        add a,e
-        ld e,a
-        ld a,d
-        adc a,0
-        ld d,a
+        ld b,a
+enr6:
+        dec (hl)
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        djnz enr6
         ret
 
-en_upload:                      ; E = the set: the enemy's patterns (a new picture) and its colour rows
-        ld a,(n_en)
-        or a
+en_upload:                      ; E = the set: the enemy's patterns when its picture is new to the set
+        ld a,(n_en)             ; (its n main entries, then its m one-layer versions, from ENE_SLOT)
+        or a                    ; and its colour rows (attribute RSPR0 on) when they differ
         ret z
         ld d,0
         ld hl,en_setpic
@@ -2545,10 +3137,30 @@ enu1:
         ld a,7
         call vram_at
         ei
-        ld a,(n_en)
+        ld a,(en_bank)
+        ld (BANK_8000),a
+        ld hl,(en_main)
+        ld a,(e_n)
         ld b,a
-        ld hl,en_rsrc
 enu2:
+        push bc
+        push hl
+        inc hl
+        inc hl
+        call pool_src_e
+        ex de,hl
+        ld bc,02000h+VDP_DATA
+        otir
+        pop hl
+        ld bc,6
+        add hl,bc
+        pop bc
+        djnz enu2
+        ld a,(e_m)              ; HL -> the tail
+        or a
+        jr z,enu4
+        ld b,a
+enu3:
         push bc
         push hl
         call pool_src_e
@@ -2556,27 +3168,61 @@ enu2:
         ld bc,02000h+VDP_DATA
         otir
         pop hl
-        ld bc,4
+        ld bc,5
         add hl,bc
         pop bc
-        djnz enu2
+        djnz enu3
+enu4:
         pop de
-enu_col:                        ; its colour rows after RoboCop's: each tick (its place moves with his)
-        ld a,(n_robo)
-        add a,RSPR0
-        ld l,a
-        ld h,0
-        add hl,hl
-        add hl,hl
-        add hl,hl
-        add hl,hl
+enu_col:
+        ld hl,e_set_rows
         ld a,e
         or a
-        ld bc,03800h
-        jr z,enu3
-        ld bc,02800h
-enu3:
-        add hl,bc
+        jr z,enc0
+        ld hl,e_set_rows+E_SET_ROWS
+enc0:
+        push hl
+        ld a,(n_en)
+        cp (hl)
+        jr nz,enc_new
+        add a,a
+        add a,a
+        ld b,a
+        inc hl
+        push de
+        ld de,en_rsrc
+enc1:
+        ld a,(de)
+        cp (hl)
+        jr nz,enc2
+        inc de
+        inc hl
+        djnz enc1
+        pop de
+        pop hl
+        ret
+enc2:
+        pop de
+enc_new:
+        pop hl                  ; the set's copy of the rows, then the colours
+        push de
+        ex de,hl
+        ld a,(n_en)
+        ld (de),a
+        inc de
+        add a,a
+        add a,a
+        ld c,a
+        ld b,0
+        ld hl,en_rsrc
+        ldir
+        pop de
+        ld a,e
+        or a
+        ld hl,03800h+16*RSPR0   ; 1F800h on
+        jr z,enc3
+        ld hl,02800h+16*RSPR0
+enc3:
         di
         ld a,7
         call vram_at
@@ -2584,7 +3230,7 @@ enu3:
         ld a,(n_en)
         ld b,a
         ld hl,en_rsrc
-enu4:
+enc4:
         push bc
         push hl
         call pool_src_e
@@ -2593,25 +3239,25 @@ enu4:
         ld bc,32
         add hl,bc
         or a
-        jr nz,enu5
+        jr nz,enc5
         ld bc,01000h+VDP_DATA
         otir
-        jr enu7
-enu5:
+        jr enc7
+enc5:
         ld c,a
         ld b,16
-enu6:
+enc6:
         ld a,(hl)
         or c
         out (VDP_DATA),a
         inc hl
-        djnz enu6
-enu7:
+        djnz enc6
+enc7:
         pop hl
         ld bc,4
         add hl,bc
         pop bc
-        djnz enu4
+        djnz enc4
         ret
 
 pool_src_e:                     ; as pool_src, for the enemies' pool (blob ENE)
@@ -2628,12 +3274,12 @@ pool_src_e:                     ; as pool_src, for the enemies' pool (blob ENE)
         ret
 
         if TAG
-en_test:                        ; a test build's thug: comes from x 760 when RoboCop passes x 560,
-        ld a,(en_on)            ; walks to 48 px from him (frames 1-4, 4 ticks each), then stands
-        or a                    ; (frame 7); key 5 held: it stays where it is
-        jr nz,et2
+en_test:                        ; a test build's thug: once RoboCop has the gun (x 1000 on), one comes
+        ld a,(en_on)            ; from 200 px ahead of him and walks to 48 px from him (frames 1-4,
+        or a                    ; 4 ticks each), then stands (frame 7), facing him; 300 px away it
+        jr nz,et2               ; goes (a new one comes); key 5 held: it stays where it is
         ld hl,(rx)
-        ld de,560
+        ld de,1000
         or a
         sbc hl,de
         ret c
@@ -2644,28 +3290,40 @@ en_test:                        ; a test build's thug: comes from x 760 when Rob
         ld (en_face),a
         xor a
         ld (en_tick),a
-        ld hl,760
+        ld hl,(rx)
+        ld de,200
+        add hl,de
         ld (en_x),hl
         ld hl,FLOOR_Y-1         ; (the thugs walk the street at y 479: their soles on his line)
         ld (en_y),hl
         ret
 et2:
-        ld a,(NEWKEY)
-        bit 5,a
-        ret z
         ld hl,(en_x)
         ld de,(rx)
         or a
         sbc hl,de               ; en_x - rx
         ld a,1
         jr nc,et3
-        xor a                   ; it is left of him: it faces right
+        xor a                   ; left of him: it faces right
         ex de,hl
         ld hl,0
         or a
         sbc hl,de
 et3:
         ld (en_face),a
+        push hl
+        ld de,300
+        or a
+        sbc hl,de
+        pop hl
+        jr c,et3b
+        xor a                   ; too far: gone
+        ld (en_on),a
+        ret
+et3b:
+        ld a,(NEWKEY)
+        bit 5,a
+        ret z
         ld de,48
         or a
         sbc hl,de
@@ -2779,6 +3437,10 @@ ru_rows:                        ; his colour rows again only when they differ fr
         ld hl,set_rows+SET_ROWS
 ru_r0:
         push hl
+        ld a,(n_en)             ; their place: after the enemy's rows
+        cp (hl)
+        jr nz,ru_col
+        inc hl
         ld a,(n_robo)
         cp (hl)
         jr nz,ru_col
@@ -2807,6 +3469,9 @@ ru_col:                         ; colours (attribute RSPR0 on): each row's pool 
         pop hl                  ; the set's copy of the rows, then the colours
         push de
         ex de,hl
+        ld a,(n_en)
+        ld (de),a
+        inc de
         ld a,(n_robo)
         ld (de),a
         inc de
@@ -2823,11 +3488,21 @@ ru_c00:
         ld a,(n_robo)
         or a
         ret z
+        ld a,(n_en)             ; his first colour row: RSPR0 + the enemy's rows
+        add a,RSPR0
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
         ld a,e
         or a
-        ld hl,03800h+16*RSPR0   ; 1F800h
-        jr z,ru2
-        ld hl,02800h+16*RSPR0   ; 1E800h
+        ld bc,03800h            ; 1F800h
+        jr z,ru2a
+        ld bc,02800h            ; 1E800h
+ru2a:
+        add hl,bc
 ru2:
         push de
         di
@@ -2893,11 +3568,17 @@ sprites_init:
         ld (set_rows+SET_ROWS),a
         ld (en_setpic),a
         ld (en_setpic+1),a
+        ld (e_set_rows),a
+        ld (e_set_rows+E_SET_ROWS),a
         xor a
         ld (en_on),a
         ld (n_en),a
+        ld (e_n),a
+        ld (e_nb),a
+        ld (en_cut),a
         ld hl,0
         ld (cut_mask),hl
+        ld (cut_base),hl
         xor a
         ld (spr_set),a
         ld hl,03000h+SHOT_SLOT*32   ; the shots' patterns, set 0
