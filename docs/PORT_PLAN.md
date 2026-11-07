@@ -263,6 +263,13 @@ and a run on a freshly powered machine. Release candidates go to the user for th
         darker 310 of a like hue. A lightness guard (LIGHT_TOL 10, LIGHT_W 3) and a hand map
         (MATCH_AS: the skin as 310 outlines, 431 skin, 540 highlights; the cloth's middle tone as
         the grey 333, apart from the skin) keep it light; previews in build/msx (m3_thugs_skin).
+        Then the stripes (the user: "melhorou muito", the stripes still bothered): each box line
+        had picked its colour or OR pair alone, flipping between far colours as the mix of shades
+        changed. Converter.smooth (the enemies only; RoboCop's data byte for byte the same) picks
+        a box's lines together, a step between lines costing where the original has none (one
+        colour per line, and colours or pairs per line for the full version); the light olive
+        goes to the grey 444 of its own lightness (the beige 554 drew the folds as bold stripes).
+        200 dumps exact on the Expert; previews in build/msx (m3_thugs_stripes).
         The engine's part, in order:
         a. Done 2026-11-07: RoboCop's records keep, for each paired box, its one-layer version
            (a tail entry: pool entry, band, rank by gain); the engine emits A + B, or the A1 when
