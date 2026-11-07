@@ -15,7 +15,15 @@ MAXSECONDS ?= 120
 
 IMG := $(BUILD)/arcade
 
-.PHONY: set verify info snap map load scene profile frame proto play stages benchrects framesim who dasm images seeds test clean
+.PHONY: set verify info snap map load scene profile frame proto play stages benchrects framesim who level dasm images seeds test clean
+
+# A stage's play field rebuilt from the program ROM's maps (tools/levelmap.py; build/level): the
+# front, the back and the two joined (no parallax). The palette comes from make frame's dump, which is
+# stage 1's (attract play); stage 1 is also checked against that frame's sprite-less snapshot.
+STAGE ?= 1
+level: images
+	$(VPYTHON) -I tools/levelmap.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/frame/frame_pal.bin \
+		$(BUILD)/mame/frame/frame_palx.bin $(STAGE) $(BUILD)/level --check $(BUILD)/mame/frame/snap/robocop/0001.png
 
 # Who writes a memory range, by 68000 PC, during the attract play (tools/mamewho.lua):
 # make who WHO=24a000-24a7ff [WHOFROM=2400 WHOTO=2700]

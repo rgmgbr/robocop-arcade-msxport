@@ -375,6 +375,18 @@ s = (stage − 1) × 4:
 - For the port: a stage is a handful of 256-pixel blocks laid on a grid. The converter reads the
   block maps and blocks straight from the program ROM.
 
+**Stage 1 rebuilt from the ROM** (`make level`, `tools/levelmap.py`, 2026-11-06).
+
+- **Front:** 6 blocks in one row (block map row 1, columns 1-6), 1536 × 256 pixels, 248 distinct
+  tiles.
+- **Back:** 3 blocks (row 1, columns 1-3), 768 × 256 pixels, 58 distinct tiles. That is half the
+  front's width, since it was drawn to scroll at half speed.
+- **Check:** the rebuilt front matches 98.1 % of its opaque pixels in MAME's sprite-less frame 3000,
+  at world x 608, y 264. The rest is the HUD's text over it ("INSERT COINS!", the TV icon).
+- **No parallax** (the user's decision): the back is laid at 1:1 under the front and repeated
+  every 768 px. The phase is the smallest that puts every seam behind fully opaque front columns:
+  385 for stage 1, which hides both seams behind buildings.
+
 ### Not measured yet
 
 - The levels after the attract play's part of level 1. They need a play-through method: inputs
