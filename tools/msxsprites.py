@@ -131,8 +131,9 @@ def compose(parts: list[tuple], cells: np.ndarray):
 class Converter:
     """Bands, boxes and per-line OR pairs (robocop2's Converter, with pen-to-entry distances)."""
 
-    def __init__(self, dpen: np.ndarray):
+    def __init__(self, dpen: np.ndarray, cap: int = CAP):
         self.dpen = dpen       # (256 pens, 16 entries): weighted CIELAB distance
+        self.cap = cap         # sprites on a line, at most (RoboCop CAP; an enemy tools/msxenemies.py's)
         self.wide = False      # True: colours and pairs over the whole palette (the flash)
         self.dropped = 0       # flash boxes left out of a firing composition over the line budget
         self.pairs_dropped = 0  # OR pairs the line budget turned into one colour
@@ -235,12 +236,12 @@ class Converter:
             boxes.sort(key=lambda b: b["x"])
             n = len(boxes) + sum(1 for b in boxes if b["has_b"])
             for b in sorted((b for b in boxes if b["has_b"] and b["kind"] == 2), key=lambda b: b["gain"]):
-                if n <= CAP:
+                if n <= self.cap:
                     break
                 b.update({"A": b["A1"], "cA": b["cA1"], "B": np.zeros_like(b["B"]),
                           "cB": np.zeros_like(b["cB"]), "look": b["look1"], "has_b": False, "gain": 0.0})
                 n -= 1
-            while n > CAP:                      # the flash's smallest boxes go (the pose's count fits)
+            while n > self.cap:                 # the flash's smallest boxes go (the pose's count fits)
                 b = min((b for b in boxes if b["kind"] == 2), key=lambda b: int(b["A"].sum()))
                 boxes.remove(b)
                 n -= 1
@@ -299,9 +300,10 @@ class Converter:
             out.append(sorted({x - ((x - o) % 16) for x in xs}))
         return out
 
-    def budget(self, boxes: list[dict], cap: int = CAP) -> float:
-        """Keeps the pairs that gain most within cap sprites; returns the band's error."""
-        keep = cap - len(boxes)
+    def budget(self, boxes: list[dict], cap: int | None = None) -> float:
+        """Keeps the pairs that gain most within cap sprites (default self.cap); returns the band's
+        error."""
+        keep = (self.cap if cap is None else cap) - len(boxes)
         drop = sorted((b for b in boxes if b["has_b"]), key=lambda b: -b["gain"])[max(0, keep):]
         for b in drop:
             b.update({"A": b["A1"], "cA": b["cA1"], "B": np.zeros_like(b["B"]),
@@ -332,7 +334,7 @@ class Converter:
                 if tuple(xs) in seen:
                     continue
                 seen.add(tuple(xs))
-                if len(xs) > CAP:
+                if len(xs) > self.cap:
                     continue
                 dropped = self.pairs_dropped
                 boxes = [b for b in (self.box(img, x0, y) for x0 in xs) if b]
