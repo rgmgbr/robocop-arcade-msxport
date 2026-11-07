@@ -76,8 +76,26 @@ and a run on a freshly powered machine. Release candidates go to the user for th
    - Parallax: none (the user's decision, 2026-11-06). The two tile layers are joined into one
      picture that scrolls as a whole; the skyline moves with the buildings.
 2. **M2: RoboCop.**
-   - His sprite frames converted into OR layers with 7 colours.
+   - His sprite frames converted into OR layers with 7 colours. Done 2026-11-06 (`make sprites`,
+     `tools/msxsprites.py`), robocop2's technique:
+     - a composition is the legs with the torso over them (lifted as the arcade's $FFB252), or a
+       whole-body frame; 199 of them (127 poses, 72 whole-body frames), mirrored ones apart;
+     - bands of 16 lines ending on his feet, 16x16 boxes, one colour or an OR pair per box line,
+       at most 5 sprites on a line; 790 distinct sprites in a pool, 7 banks;
+     - his pens map to the approved palette's entries 1-7. Weighing his pens by their pixel counts
+       in the palette's fit was tried: it turned the FOXY LADY facade olive (the brown 321 went), so
+       the approved palette stays.
    - His control and animation, ported from the 68000 (movement, jumping, shooting directions).
+     Under way 2026-11-06 (`msx/game.asm`, the M1 viewer's engines carried over):
+     - states 0 (ground: walk 2 px a tick, crouch, punch) and 1 (the jump: lift $580, gravity 100,
+       push and steering $180, falls capped at 4 px), the camera as player_camera (RoboCop at 138 px
+       while walking right, 6 px a tick at most, never back in stage 1);
+     - the gun draw (frames $2F-$37) at x 985, provisional until the stage's events are read;
+     - the logic runs every second VBL; the VBL hook (H.TIMI) sets scroll and sprite tables in one
+       VBL from double-buffered sprite sets; the main loop feeds the VDP without waiting on it.
+     - Checked: `tools/checkframe.py` finds 33 dumps exact (11 moments on the Gradiente Expert 2.0,
+       Sony HB-F1XDJ and Panasonic FS-A1GT, freshly powered).
+     - To come: shooting (the shots, the muzzle flash), states 2-6 with the enemies.
 3. **M3: the enemies.**
    - Thug BOBs from silhouette rectangles; enemy logic ported.
    - The cap parameter with its test-build switch shown on screen, and the damage parameter.

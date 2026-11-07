@@ -113,6 +113,13 @@ c7e0 task_09 a stage's special (table at $C806 by stage: stage 4 and the ending 
 18c66 player_jump_start the jump's start: $FFB258 = D2 (the lift), $FFB256 = D1 (the push, negated facing left)
 18db6 player_jump_move x += $FFB25A (steering, +-$180) + $FFB256; vy = $FFB254 - $FFB258, $FFB254 += 100; fall capped at 4 px
 18e8c player_frames the frames by state (jump table $18EC4)
+18ee0 player_frames_st0 the frames on the ground
+190c8 player_frames_st1 the frames in the air: legs $14, then player_torso
+19102 player_frames_st2 the frames of state 2
+1911a player_frames_st3 the frames of state 3 (struggle)
+1914a player_frames_st4 the frames of state 4 (knocked back)
+19174 player_frames_st6 the frames of state 6 (dying): $22 + $FFB24A
+18eec player_torso the torso: the punch's frames while punching, else the torso by aim, plus the muzzle flash while shooting
 18ff4 player_walk_anim $FFB24C += 1 every second frame while moving
 19060 player_bob $FFB252: -11 crouched, else -1 on walk phases with bit 1
 191c0 player_put_frame adds frame D0 (table $196EA) to the list at $FFB080; D6 = the entry's flags (mirror $2000)
@@ -138,6 +145,13 @@ c7e0 task_09 a stage's special (table at $C806 by stage: stage 4 and the ending 
 +entry 18c66
 +entry 18db6
 +entry 18e8c
++entry 18ee0
++entry 190c8
++entry 19102
++entry 1911a
++entry 1914a
++entry 19174
++entry 18eec
 +entry 18ff4
 +entry 19060
 +entry 191c0

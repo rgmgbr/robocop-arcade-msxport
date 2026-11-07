@@ -15,7 +15,7 @@ MAXSECONDS ?= 120
 
 IMG := $(BUILD)/arcade
 
-.PHONY: set verify info snap map load scene profile frame proto play playerlog stages benchrects framesim who level msxlevel rom dasm images seeds test clean
+.PHONY: set verify info snap map load scene profile frame proto play playerlog stages benchrects framesim who level msxlevel sprites rom dasm images seeds test clean
 
 # A stage's joined play field for the MSX (tools/msxlevel.py; build/conv/stage<N>.til/.map/.pal/.png):
 # SCREEN 5 tiles, map and the joint palette (RoboCop at 1-7), in robocop2's formats.
@@ -24,14 +24,19 @@ msxlevel: level
 	$(VPYTHON) -I tools/msxlevel.py $(BUILD)/level/stage$(STAGE)_joined.png $(BUILD)/mame/frame/frame_pal.bin \
 		$(BUILD)/mame/frame/frame_palx.bin $(BUILD)/conv stage$(STAGE)
 
-# M1: stage 1's scrolling viewer (msx/m1view.asm) as a Konami SCC MegaROM: build/rom/m1view.rom,
-# or with TAG=n a test build showing "TEST n": build/rom/m1view_test<n>.rom. A test build sent to the
-# user is copied by hand into build/msx (iCloud), with its notes and SHA-256.
+# The game (msx/game.asm) as a Konami SCC MegaROM: build/rom/game.rom, or with TAG=n a test build
+# showing "TEST n": build/rom/game_test<n>.rom. A test build sent to the user is copied by hand into
+# build/msx (iCloud), with its notes and SHA-256.
 TAG ?=
-rom: msxlevel
+rom: msxlevel sprites
 	@mkdir -p $(BUILD)/rom
-	$(PYTHON) -I tools/mkrom.py $(BUILD)/conv/stage1 96 msx/m1view.asm \
-		$(BUILD)/rom/m1view$(if $(TAG),_test$(TAG)).rom $(if $(TAG),--tag $(TAG))
+	$(PYTHON) -I tools/mkrom.py $(BUILD)/conv/stage1 96 msx/game.asm \
+		$(BUILD)/rom/game$(if $(TAG),_test$(TAG)).rom $(if $(TAG),--tag $(TAG)) --blob SPR=$(BUILD)/conv/robocop_spr.bin
+
+# M2: RoboCop's sprites (tools/msxsprites.py): build/conv/robocop_spr.bin, .inc and .png (a preview)
+sprites: images
+	$(VPYTHON) -I tools/msxsprites.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/frame/frame_pal.bin \
+		$(BUILD)/mame/frame/frame_palx.bin $(BUILD)/conv/stage1.pal $(BUILD)/conv
 
 # A stage's play field rebuilt from the program ROM's maps (tools/levelmap.py; build/level): the
 # front, the back and the two joined (no parallax). The palette comes from make frame's dump, which is

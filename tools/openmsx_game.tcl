@@ -1,0 +1,106 @@
+# openMSX helpers for the port's checks (source it in a session run through MSX-AI msx_local_cmd).
+#
+#   rg_fresh MACHINE ROM [SCRIPT]  a freshly powered MACHINE (power-on RAM) with ROM in slot 1 as a
+#                             Konami SCC MegaROM; runs unthrottled from there; SCRIPT runs right after
+#                             the switch (schedule rg_keys and rg_dump_at there: timers set before it
+#                             belong to the old machine)
+#   rg_keys {T KEYS ...}      from now, at emulated second T hold KEYS (letters: L R U D left, right,
+#                             up, down; A attack = SPACE; J jump = M; "-" none) until the next entry
+#   rg_dump PREFIX            writes PREFIX.vram (128 KiB), PREFIX.regs and PREFIX.pal (numbers, as
+#                             robocop2's tools/msxscreen.py takes them) and PREFIX.ram (E000h-E0FFh)
+#   rg_dump_at T PREFIX       rg_dump at emulated second T from now
+#   rg_labels FILE            reads the ROM's labels (tools/mkrom.py's .labels)
+#   rg_dump_shown T PREFIX    at emulated second T from now, the next time the VBL hook has set a
+#                             tick's display (label vh_applied): rg_dump there, where VRAM, the
+#                             registers and RAM agree (tools/checkframe.py compares that picture)
+#
+# Machines: only the configurations installed here; in MSX-AI's isolated home Gradiente_Expert20
+# (MSX2), Sony_HB-F1XDJ_128K_Lite (MSX2+) and Panasonic_FS-A1GT (turbo R) start (the full
+# Sony_HB-F1XDJ lacks its Kanji ROM there). Never download or clone others.
+
+proc rg_fresh {machine rom {script ""}} {
+    set ::pause on
+    after realtime 0.1 [list rg_fresh_go $machine $rom $script]
+}
+proc rg_fresh_go {machine rom script} {
+    if {[catch {machine $machine} err]} {
+        set ::rg_error $err
+        return
+    }
+    carta insert $rom -romtype KonamiSCC
+    set ::throttle off
+    uplevel #0 $script
+    set ::pause off
+}
+
+# keyboard matrix: row 8 = right 7, down 6, up 5, left 4, space 0; row 4 = M bit 2
+proc rg_press {keys} {
+    set r8 0
+    set r4 0
+    foreach k [split $keys ""] {
+        switch -- $k {
+            R { set r8 [expr {$r8 | 0x80}] }
+            D { set r8 [expr {$r8 | 0x40}] }
+            U { set r8 [expr {$r8 | 0x20}] }
+            L { set r8 [expr {$r8 | 0x10}] }
+            A { set r8 [expr {$r8 | 0x01}] }
+            J { set r4 [expr {$r4 | 0x04}] }
+        }
+    }
+    keymatrixup 8 0xFF
+    keymatrixup 4 0x04
+    if {$r8} { keymatrixdown 8 $r8 }
+    if {$r4} { keymatrixdown 4 $r4 }
+}
+proc rg_keys {timeline} {
+    foreach {t keys} $timeline {
+        after time $t [list rg_press $keys]
+    }
+}
+
+proc rg_write {path data} {
+    set f [open $path wb]
+    fconfigure $f -translation binary
+    puts -nonewline $f $data
+    close $f
+}
+proc rg_bytes {debuggable start n} {
+    set out {}
+    binary scan [debug read_block $debuggable $start $n] cu* out
+    return $out
+}
+proc rg_dump {prefix} {
+    rg_write $prefix.vram [debug read_block VRAM 0 0x20000]
+    set f [open $prefix.regs w]
+    puts $f [rg_bytes {VDP regs} 0 64]
+    close $f
+    set f [open $prefix.pal w]
+    puts $f [rg_bytes {VDP palette} 0 32]
+    close $f
+    rg_write $prefix.ram [debug read_block memory 0xE000 0x100]
+    return $prefix
+}
+proc rg_dump_at {t prefix} {
+    after time $t [list rg_dump $prefix]
+}
+
+proc rg_labels {path} {
+    set f [open $path r]
+    foreach line [split [read $f] "\n"] {
+        if {[regexp {^(\w+):\s+equ\s+\$([0-9a-fA-F]+)} $line -> name hex]} {
+            set ::rg_label($name) [expr {"0x$hex"}]
+        }
+    }
+    close $f
+}
+proc rg_dump_shown {t prefix} {
+    after time $t [list rg_arm $prefix]
+}
+proc rg_arm {prefix} {
+    # our ROM in page 1 ("ROM_KON5" at 4010h): the address fires in any slot
+    set ::rg_bp [debug set_bp $::rg_label(vh_applied) {[peek 0x4010] == 82} [list rg_shown $prefix]]
+}
+proc rg_shown {prefix} {
+    debug remove_bp $::rg_bp
+    rg_dump $prefix
+}
