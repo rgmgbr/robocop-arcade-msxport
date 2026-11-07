@@ -387,6 +387,65 @@ s = (stage − 1) × 4:
   every 768 px. The phase is the smallest that puts every seam behind fully opaque front columns:
   385 for stage 1, which hides both seams behind buildings.
 
+### RoboCop (M2, 2026-11-06)
+
+Read through REA (task_1a and its callers, `analysis/main_68k.sym`, "Player") and checked on a
+scripted MAME run (`make playerlog`, `tools/mameplayer.lua`; `tools/playerlog.py` prints the
+record whenever the inputs, state or frames shown change).
+
+- **Inputs** (`read_inputs`, $18A2): $FF8DD0 = the joystick, active high: bit 0 up, 1 down,
+  2 left, 3 right, 4 attack, 5 jump. $FF8DD1 = newly pressed. Attack held for 48 logic frames
+  counts as a new press.
+- **The record** at $FFB234 (logged values in brackets):
+  - $FFB236 flags: bit 0 a shot in progress, 1 a punch in progress, 4 on a ledge, 6 a state
+    change pending (`player_state_apply`), 7 dead.
+  - $FFB238 x and $FFB23C y: 16.16 fixed point, world pixels, y growing downwards (the street
+    is y 480 in stage 1). $FFB24E/$FFB250: last frame's.
+  - $FFB240 the state (table `player_state_table`): 0 on the ground, 1 in the air, 2 a
+    48-frame pause, 3 a struggle (attack presses counted), 4 knocked back (by $FFB3C7), 5 the
+    stage's end, 6 dying. $FFB241: the next state.
+  - $FFB242 the energy (56 at the start with the "very high" setting; 0 → state 6).
+  - $FFB244 the move direction, from the joystick through $180E4: 2 right, 6 left, 4 crouch
+    (down, with or without a side), 8 none, 0 up (no move); 1, 3, 5, 7 the diagonals of stairs.
+  - $FFB245 the aim, through $18164 and $18174: 0 up, 1 up-right, 2 right, 6 left, 7 up-left.
+    From 4 up the frames are mirrored.
+  - $FFB246 the speed: 8. A move is (dx, dy) of $18350 by direction × speed × 256 in 16.16:
+    **2 px a logic frame** walking, as logged.
+  - $FFB247 the weapon, $FFB248 its ammunition (BCD, $80 = unlimited), $FFB249 shots on screen.
+  - $FFB24C the walk counter: +1 every second logic frame while moving, 0-7.
+  - $FFB252 the torso's lift: -11 crouched, else -1 on walk phases 2, 3, 6, 7 (a bob).
+  - $FFB253/$FFB25D the punch: four phases of four logic frames.
+  - $FFB25E/$FFB260 the screen anchor in MXC06 coordinates: (camera + 256) - position.
+- **Camera** ($FF8F7C x, $FF8F7E y; $FF8FA9 lock bits): it keeps $FFB25E within $78..$88, so
+  RoboCop's anchor stays 120-136 px from the left edge. In stage 1 it never moves left: walking
+  back leaves it where it was. Vertical moves are capped at 6 px a frame.
+- **Jump** (state 1, `player_st1`): vertical speed $FFB254 - $FFB258 in 1/256 px.
+  - Start: $FFB258 = $580, so -5.5 px a frame.
+  - Gravity: +100 a frame, and a fall is capped at 4 px a frame.
+  - A jump from the street lasts 28 logic frames and rises 36 px.
+  - Sideways: $FFB25A = ±$180 (1.5 px, steered by the joystick in the air) plus $FFB256 (the
+    jump's own push, ±$180 when a side was held).
+- **No gun at the start.** $FFB3C6 bit 7 means no gun.
+  - Attack punches: frames $15, $16, $17, $16, while $FFB236 bit 1 is set.
+  - Aiming up is ignored while the bit is set.
+  - $FFB3CA bit 0 starts the gun-draw sequence: frames $2F + $FFB24C, four logic frames each,
+    sound $4A at its second step. Its end clears bit 7, and from then on attack shoots.
+  - Logged at x 985 in stage 1. What sets $FFB3CA is still to be read: task_19 ($473C, the
+    object list) and $560E write it.
+- **Frames** (`player_put_frame`, $191C0; table of 73 records at $196EA; `tools/robocop_frames.py`
+  renders them). A record is one bit per piece (two cells tall), the bits for each entry's
+  word 2, then per piece: the cell code, dx and dy (signed bytes), until $FFFF.
+  - Pieces are 16×16 or 16×32. A piece's left edge is (the anchor) - 16 - dx, and its lower
+    cell's top is (the anchor) - 16 - dy. Mirrored, dx becomes -16 - dx.
+  - On the ground the legs are $0A + $FFB24C (an 8-frame cycle that stays put when he stops),
+    $13 crouched, $14 in the air.
+  - The torso: $48 without the gun; $00-$04 with it ($00 forward, $01 up-forward, $04 up; the
+    others while turning); $15-$17 punching. It is lowered by $FFB252.
+  - $05-$09 are the muzzle flashes (palette 4) and $29-$2E fire. $1E-$28 are crouched and
+    knocked poses; $2F-$47 the gun draw and the stage's start and end poses.
+- **Objects** (`task_19`, $473C): a table at $FF8FC8 of $48-byte entries, the count in $FF8FC6,
+  each run by its type (byte 0) through the table at $480A. While the gun is drawn they wait.
+
 ### Not measured yet
 
 - The levels after the attract play's part of level 1. They need a play-through method: inputs

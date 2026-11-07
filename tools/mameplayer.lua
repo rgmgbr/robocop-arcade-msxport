@@ -1,0 +1,87 @@
+-- RoboCop's record under scripted inputs (run through `make playerlog`; output build/mame/player).
+-- Starts a game (DIPs as tools/mameplay.lua: energy very high, difficulty easy), then plays the
+-- timeline below from the first frame the player's state machine runs (state $FFB240 = 0 with his
+-- sprite list filled after the stage's intro walk). Every machine frame it writes one line to
+-- player.txt: the frame, the inputs held, the record $FFB234-$FFB27F (hex), the camera
+-- $FF8F78-$FF8F7F and the player's sprite list ($FFB080: count, then 8-byte entries).
+local mem = manager.machine.devices[":maincpu"].spaces["program"]
+local ports = manager.machine.ioport.ports
+local function dip(name, value)
+  local f = ports[":DSW"].fields[name]
+  if f then f.user_value = value end
+end
+dip("Player Energy", 0x0000)
+dip("Difficulty", 0x0800)
+
+local function field(name)
+  for _, port in pairs(ports) do
+    if port.fields[name] then return port.fields[name] end
+  end
+end
+local inputs = {U = field("P1 Up"), D = field("P1 Down"), L = field("P1 Left"), R = field("P1 Right"),
+                A = field("P1 Attack"), J = field("P1 Jump")}
+local coin, start = field("Coin 1"), field("1 Player Start")
+
+-- The timeline, in machine frames from the moment control begins: {length, inputs}.
+local long = os.getenv("MAMEPLAYER_LONG") == "1"
+local timeline = long and {} or {
+  {60, ""}, {120, "R"}, {30, ""}, {60, "L"}, {30, ""}, {40, "D"}, {30, "DA"}, {20, ""},
+  {4, "J"}, {60, ""}, {4, "RJ"}, {50, "R"}, {30, ""}, {4, "LJ"}, {50, "L"}, {30, ""},
+  {30, "A"}, {30, "UA"}, {30, "URA"}, {30, "RA"}, {30, ""}, {30, "ULA"}, {30, "LA"}, {30, "DLA"},
+  {30, "DRA"}, {20, ""}, {200, "RA"}, {60, ""},
+}
+if long then  -- walk right for a minute, firing every 20 frames and jumping now and then
+  for i = 1, 180 do
+    timeline[#timeline + 1] = {16, (i % 9 == 0) and "RJ" or "R"}
+    timeline[#timeline + 1] = {4, "RA"}
+  end
+end
+local frames, t0, step, left = 0, nil, 1, nil
+local shown = {}
+mameplayer_tap = mem:install_write_tap(0x30c012, 0x30c013, "sprite_dma", function(offset, data, mask)
+  for i = 0, 0x3ff do shown[i] = mem:read_u16(0xffc000 + 2 * i) end
+end)
+local out = assert(io.open("player.txt", "w"))
+out:write("# frame inputs | $FFB234-$FFB27F | camera $FF8F78-7F | player list $FFB080\n")
+
+mameplayer_sub = emu.add_machine_frame_notifier(function()
+  frames = frames + 1
+  if coin then coin:set_value((frames >= 10 and frames < 16) and 1 or 0) end
+  if start then start:set_value((frames >= 60 and frames < 66) and 1 or 0) end
+  local held = ""
+  if not t0 and frames > 100 and mem:read_u8(0xffb240) == 0 and mem:read_u16(0xffb080) > 0
+     and mem:read_u8(0xffb218) == 1 and (mem:read_u8(0xffb236) & 0x80) == 0 then
+    t0 = frames
+    left = timeline[1][1]
+  end
+  if t0 and step <= #timeline then
+    held = timeline[step][2]
+    left = left - 1
+    if left == 0 then
+      step = step + 1
+      if step <= #timeline then left = timeline[step][1] end
+    end
+  end
+  for k, f in pairs(inputs) do f:set_value(held:find(k, 1, true) and 1 or 0) end
+  if t0 then
+    local rec = {}
+    for a = 0xffb234, 0xffb27f do rec[#rec + 1] = string.format("%02x", mem:read_u8(a)) end
+    local cam = {}
+    for a = 0xffb3c6, 0xffb3cb do cam[#cam + 1] = string.format("%02x", mem:read_u8(a)) end
+    for a = 0xff8f78, 0xff8f7f do cam[#cam + 1] = string.format("%02x", mem:read_u8(a)) end
+    local list = {}
+    for i = 0, 255 do
+      local w0, w1, w2 = shown[4 * i] or 0, shown[4 * i + 1] or 0, shown[4 * i + 2] or 0
+      if w0 & 0x8000 ~= 0 and (w2 >> 12 == 0 or w2 >> 12 == 4) then
+        list[#list + 1] = string.format("%04x:%04x:%04x", w0, w1, w2)
+      end
+    end
+    local n = #list
+    out:write(string.format("%d %s | %s | %s | %d %s\n", frames - t0, held == "" and "-" or held,
+      table.concat(rec), table.concat(cam), n, table.concat(list, " ")))
+  end
+  if (t0 and step > #timeline) or frames > 20000 then
+    out:close()
+    manager.machine:exit()
+  end
+end)
