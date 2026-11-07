@@ -54,7 +54,7 @@ WHOTO ?= 2700
 who:
 	@mkdir -p $(BUILD)/mame
 	cd $(BUILD)/mame && $(MAMEENV) MAMEWHO_START=$(word 1,$(subst -, ,$(WHO))) MAMEWHO_END=$(word 2,$(subst -, ,$(WHO))) \
-		MAMEWHO_FROM=$(WHOFROM) MAMEWHO_TO=$(WHOTO) MAMEWHO_STRIDE=$(WHOSTRIDE) $(MAME) $(MAMEHEADLESS) -rompath "$(CURDIR)/arcade" \
+		MAMEWHO_FROM=$(WHOFROM) MAMEWHO_TO=$(WHOTO) MAMEWHO_STRIDE=$(WHOSTRIDE) MAMEWHO_PLAY=$(WHOPLAY) $(MAME) $(MAMEHEADLESS) -rompath "$(CURDIR)/arcade" \
 		-nothrottle -seconds_to_run 120 -autoboot_script "$(CURDIR)/tools/mamewho.lua" robocop
 
 # The simulated game frame (msx/bench/framesim.asm + RoboCop's sprite attributes + the thugs'
