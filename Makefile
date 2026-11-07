@@ -24,10 +24,14 @@ msxlevel: level
 	$(VPYTHON) -I tools/msxlevel.py $(BUILD)/level/stage$(STAGE)_joined.png $(BUILD)/mame/frame/frame_pal.bin \
 		$(BUILD)/mame/frame/frame_palx.bin $(BUILD)/conv stage$(STAGE)
 
-# M1: stage 1's scrolling viewer (msx/m1view.asm) as a Konami SCC MegaROM: build/rom/m1view.rom
+# M1: stage 1's scrolling viewer (msx/m1view.asm) as a Konami SCC MegaROM: build/rom/m1view.rom,
+# or with TAG=n a test build showing "TEST n": build/rom/m1view_test<n>.rom. A test build sent to the
+# user is copied by hand into build/msx (iCloud), with its notes and SHA-256.
+TAG ?=
 rom: msxlevel
 	@mkdir -p $(BUILD)/rom
-	$(PYTHON) -I tools/mkrom.py $(BUILD)/conv/stage1 96 msx/m1view.asm $(BUILD)/rom/m1view.rom
+	$(PYTHON) -I tools/mkrom.py $(BUILD)/conv/stage1 96 msx/m1view.asm \
+		$(BUILD)/rom/m1view$(if $(TAG),_test$(TAG)).rom $(if $(TAG),--tag $(TAG))
 
 # A stage's play field rebuilt from the program ROM's maps (tools/levelmap.py; build/level): the
 # front, the back and the two joined (no parallax). The palette comes from make frame's dump, which is
