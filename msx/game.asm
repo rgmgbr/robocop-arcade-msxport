@@ -140,10 +140,19 @@ grade:     equ VARS+236        ; the colour grade shown (pal.inc, tools/msxgrade
 pal_pending: equ VARS+237      ; 1: the VBL hook writes that grade's palette with the next display
 anchor16:  equ VARS+238        ; word: his anchor's x on the sprite plane, 16 bits (it may leave 0-255)
 MAXSPR:    equ 20              ; his sprites a composition, at most (tools/msxsprites.py asserts it)
-ec_buf:    equ VARS+256        ; MAXSPR bytes: each sprite's EC bit this tick (80h: x -32..-1)
-set_ec:    equ ec_buf+MAXSPR   ; 2 x MAXSPR: the EC bits each set's colour rows hold
-sat_buf:   equ set_ec+2*MAXSPR ; 4 (MAXSPR + NSHOTS) + 1 bytes: RoboCop's and the shots' attributes,
-                               ; 4 bytes each, then 216 (E13Ch-E198h; the stack starts at F380h)
+row_src:   equ VARS+256        ; MAXSPR x 4: each of his rows this tick: the pool entry (bank, offset
+                               ; word) its colours come from, its EC bit (80h: x -32..-1)
+set_rows:  equ row_src+4*MAXSPR ; 2 x (1 + 4 MAXSPR): the rows each set's colour table holds (count,
+                               ; then as row_src)
+SET_ROWS:  equ 1+4*MAXSPR
+sat_buf:   equ set_rows+2*SET_ROWS ; 4 (MAXSPR + NSHOTS) + 1 bytes: RoboCop's and the shots'
+                               ; attributes, 4 bytes each, then 216
+rec_n:     equ sat_buf+4*(MAXSPR+NSHOTS)+1 ; his record's main entries
+rec_m:     equ rec_n+1         ; its tail: the pairs' one-layer versions
+rec_tail:  equ rec_m+1         ; word: the tail's address (8000h window)
+cut_mask:  equ rec_tail+2      ; word: bit t, the pair whose one-layer version is the tail's t, cut
+last_cut:  equ cut_mask+2      ; FFh: the pair of the A just read is cut (its B is left out)
+rs_pat:    equ last_cut+1      ; the pattern number of the row being built
 flip_wait: equ VARS+240        ; V9938: 1 from a page flip until the VBL hook shows it
 HIDE_Y:    equ VIEW_Y+216      ; a sprite wholly off the screen: display line y + 1 - R#23 = 217, under
                                ; the 212 lines (and 216 after the y 216 rule's move, still under them)
@@ -1021,6 +1030,16 @@ ca38_wait:                      ; not built yet: the camera waits at the page's 
 ; --- inputs: joystick 1 or the keyboard (cursor keys, SPACE attacks, M jumps); joystick button A
 ; attacks, B jumps. As read_inputs ($18A2): joy_new = newly pressed, attack held 48 ticks repeats.
         if TAG
+cut_keys:                       ; a test build: key 4 held cuts all his pairs to their one-layer
+        ld hl,0                 ; versions (to check them on the screen)
+        ld a,(NEWKEY)
+        bit 4,a
+        jr nz,ck1
+        dec hl
+ck1:
+        ld (cut_mask),hl
+        ret
+
 grade_keys:                     ; a test build: keys 1-3 (keyboard row 0 bits 1-3, 0 = pressed) choose
         ld a,(NEWKEY)           ; the colour grade, to compare them on a real display
         ld c,0
@@ -1046,6 +1065,7 @@ gk_set:
 read_input:
         if TAG
         call grade_keys
+        call cut_keys
         endif
         ld a,1
         call GTSTCK
@@ -1911,7 +1931,8 @@ torso_slots:                    ; tools/msxsprites.py TORSOS
         db 048h, 000h, 001h, 002h, 003h, 004h, 015h, 016h, 017h
 
 ; --- RoboCop's sprites: the composition into the back set, his attributes every tick
-rec_of:                         ; A = composition: HL = its record (mapped at 8000h), B = sprites
+rec_of:                         ; A = composition: HL = its record (mapped at 8000h), B = its main
+                                ; entries (n); HL -> m, then the entries (tools/msxsprites.py FORMAT)
         ld l,a
         ld h,0
         ld e,l
@@ -1960,23 +1981,88 @@ rs3:
         ld a,l
         ld (anchor_x),a
         ld a,(r_comp)
-        call rec_of
+        call rec_of             ; B = n
+        ld a,b
+        ld (rec_n),a
+        ld a,(hl)
+        ld (rec_m),a
+        inc hl
+        push hl
+        pop ix                  ; IX -> the first main entry (6 bytes each)
+        ld e,b
+        ld d,0
+        push hl
+        ld h,d
+        ld l,e
+        add hl,hl
+        add hl,de
+        add hl,hl               ; 6 n
+        pop de
+        add hl,de
+        ld (rec_tail),hl        ; the tail (5 bytes an entry)
+        xor a
+        ld (last_cut),a
+        ld (n_robo),a
         ld de,sat_buf
-        ld ix,ec_buf
-        ld c,0                  ; pattern slot
+        ld iy,row_src
+        ld c,0                  ; the entry's index: its pattern slot
 rs_y:
         push bc
+        ld a,(ix+5)             ; its link
+        cp 040h
+        jr nz,rs_y1
+        ld a,(last_cut)         ; the B of a pair: left out with its pair cut
+        or a
+        jp nz,rs_skip
+        jr rs_own
+rs_y1:
+        bit 7,a
+        jr z,rs_own             ; a box of one layer
+        and 07Fh
+        call cut_test           ; NZ: the pair t is cut
+        jr z,rs_own
+        ld l,a                  ; its one-layer version: the tail's t, slot n + t
+        ld h,0
+        push de
+        ld e,l
+        ld d,h
+        add hl,hl
+        add hl,hl
+        add hl,de               ; 5 t
+        ld de,(rec_tail)
+        add hl,de
+        pop de
+        ld b,a
+        ld a,(hl)
+        ld (iy+0),a
+        inc hl
+        ld a,(hl)
+        ld (iy+1),a
+        inc hl
+        ld a,(hl)
+        ld (iy+2),a
+        ld a,(rec_n)
+        add a,b                 ; slot n + t
+        jr rs_emit
+rs_own:
+        ld a,(ix+2)
+        ld (iy+0),a
+        ld a,(ix+3)
+        ld (iy+1),a
+        ld a,(ix+4)
+        ld (iy+2),a
+        pop bc
+        push bc
+        ld a,c                  ; slot i
+rs_emit:
+        add a,a
+        add a,a
+        ld (rs_pat),a           ; its pattern: slot x 4
         ld a,(anchor_y)
-        add a,(hl)
+        add a,(ix+0)
         dec a
         ld (de),a               ; y
-        inc hl
-        ld a,(hl)               ; dx
-        inc hl
-        inc hl
-        inc hl
-        inc hl                  ; the next sprite (5 bytes each)
-        push hl
+        ld a,(ix+1)             ; dx
         ld l,a
         rla
         sbc a,a
@@ -2001,26 +2087,30 @@ rs_hide:
         ld (de),a
         ld l,0
 rs_x:
-        ld (ix+0),b
-        inc ix
+        ld (iy+3),b
         inc de
         ld a,l
         ld (de),a               ; x
         inc de
-        pop hl
-        pop bc
-        ld a,c
-        add a,a
-        add a,a
-        ld (de),a               ; pattern: slot x 4
+        ld a,(rs_pat)
+        ld (de),a
         inc de
         xor a
         ld (de),a
         inc de
+        ld bc,4
+        add iy,bc
+        ld hl,n_robo
+        inc (hl)
+rs_skip:
+        ld bc,6
+        add ix,bc
+        pop bc
         inc c
-        djnz rs_y
-        ld a,c
-        ld (n_robo),a
+        dec b
+        jp nz,rs_y
+        ld a,(n_robo)
+        ld c,a
         ; no attribute may hold y 216 (it ends the table): then the whole of him moves up a line
         push de
         ld b,c
@@ -2186,6 +2276,25 @@ rs_sc:
         pop bc
         djnz rs_sc
         ret
+cut_test:                       ; A = t: NZ (and last_cut FFh) when the pair t is cut; A kept
+        push hl
+        push bc
+        ld c,a
+        ld hl,(cut_mask)
+        ld b,a
+        inc b
+ct1:
+        srl h
+        rr l
+        djnz ct1
+        sbc a,a
+        ld (last_cut),a
+        or a
+        ld a,c
+        pop bc
+        pop hl
+        ret
+
 rs_upload:                      ; his patterns and colours into the set not shown; E = that set
         ld a,(spr_set)
         xor 1
@@ -2195,10 +2304,10 @@ rs_upload:                      ; his patterns and colours into the set not show
         add hl,de
         ld a,(r_comp)
         cp (hl)
-        jr z,ru_ec
+        jr z,ru_rows
         ld (hl),a
-        ld a,e                  ; a new composition: its patterns, slot 0 on
-        or a
+        ld a,e                  ; a new composition: its patterns, slot 0 on: the n main entries,
+        or a                    ; then the m one-layer versions
         ld hl,03000h            ; 1F000h
         jr z,ru1
         ld hl,02000h            ; 1E000h
@@ -2209,54 +2318,92 @@ ru1:
         call vram_at
         ei
         ld a,(r_comp)
-        call rec_of
+        call rec_of             ; B = n
+        inc hl                  ; -> the first main entry
 ru_pat:
         push bc
-        inc hl
-        inc hl
-        call pool_src
         push hl
+        inc hl
+        inc hl
+        call pool_src           ; DE = its 48 bytes
         ex de,hl
         ld bc,02000h+VDP_DATA
         otir
         pop hl
+        ld bc,6
+        add hl,bc
         pop bc
         djnz ru_pat
+        ld a,(rec_m)
+        or a
+        jr z,ru_pat9
+        ld b,a
+ru_pat2:                        ; HL -> the tail
+        push bc
+        push hl
+        call pool_src
+        ex de,hl
+        ld bc,02000h+VDP_DATA
+        otir
+        pop hl
+        ld bc,5
+        add hl,bc
+        pop bc
+        djnz ru_pat2
+ru_pat9:
         pop de
-        jr ru_col
-ru_ec:                          ; the same composition: its colours again only if an EC bit changed
-        ld hl,set_ec
+ru_rows:                        ; his colour rows again only when they differ from the set's
+        ld hl,set_rows
         ld a,e
         or a
-        jr z,ru_ec1
-        ld hl,set_ec+MAXSPR
-ru_ec1:
+        jr z,ru_r0
+        ld hl,set_rows+SET_ROWS
+ru_r0:
+        push hl
         ld a,(n_robo)
-        ld b,a
-        ld ix,ec_buf
-ru_ec2:
-        ld a,(ix+0)
         cp (hl)
         jr nz,ru_col
-        inc ix
-        inc hl
-        djnz ru_ec2
-        ret
-ru_col:                         ; colours (attribute SPR0 on), each sprite's EC bit ORed in
-        push de
-        ld hl,set_ec            ; the set now holds this tick's EC bits
-        ld a,e
         or a
-        jr z,ru_c0
-        ld hl,set_ec+MAXSPR
-ru_c0:
+        jr z,ru_same
+        add a,a
+        add a,a
+        ld b,a                  ; 4 bytes a row
+        inc hl
+        push de
+        ld de,row_src
+ru_r1:
+        ld a,(de)
+        cp (hl)
+        jr nz,ru_r2
+        inc de
+        inc hl
+        djnz ru_r1
+        pop de
+ru_same:
+        pop hl
+        ret
+ru_r2:
+        pop de
+ru_col:                         ; colours (attribute SPR0 on): each row's pool entry, its EC bit ORed in
+        pop hl                  ; the set's copy of the rows, then the colours
+        push de
         ex de,hl
-        ld hl,ec_buf
         ld a,(n_robo)
+        ld (de),a
+        inc de
+        add a,a
+        add a,a
         ld c,a
         ld b,0
+        ld hl,row_src
+        or a
+        jr z,ru_c00
         ldir
+ru_c00:
         pop de
+        ld a,(n_robo)
+        or a
+        ret z
         ld a,e
         or a
         ld hl,03800h+16*SPR0    ; 1F800h
@@ -2268,20 +2415,17 @@ ru2:
         ld a,7
         call vram_at
         ei
-        ld ix,ec_buf
-        ld a,(r_comp)
-        call rec_of
+        ld a,(n_robo)
+        ld b,a
+        ld hl,row_src
 ru_c1:
         push bc
-        inc hl
-        inc hl
-        call pool_src
         push hl
+        call pool_src           ; DE = the entry; HL -> its EC byte
+        ld a,(hl)
         ex de,hl
         ld bc,32
         add hl,bc               ; its 16 colour bytes
-        ld a,(ix+0)
-        inc ix
         or a
         jr nz,ru_c2
         ld bc,01000h+VDP_DATA
@@ -2298,6 +2442,8 @@ ru_c3:
         djnz ru_c3
 ru_c4:
         pop hl
+        ld bc,4
+        add hl,bc
         pop bc
         djnz ru_c1
         pop de
@@ -2324,6 +2470,10 @@ sprites_init:
         ld a,0FFh
         ld (set_comp),a
         ld (set_comp+1),a
+        ld (set_rows),a         ; (no rows held yet: a count no picture has)
+        ld (set_rows+SET_ROWS),a
+        ld hl,0
+        ld (cut_mask),hl
         xor a
         ld (spr_set),a
         ld hl,03000h+SHOT_SLOT*32   ; the shots' patterns, set 0

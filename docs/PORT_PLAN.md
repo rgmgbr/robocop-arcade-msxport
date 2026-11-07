@@ -256,9 +256,14 @@ and a run on a freshly powered machine. Release candidates go to the user for th
         frozen palette, matched to the colours as shown; type $01 10.8 sprites a picture on
         average, 14 at most; type $2B 11.3, 12; a preview for the user in build/msx).
         The engine's part, in order:
-        a. RoboCop's records keep, for each paired box, its one-layer version (A1, cA1) as a
-           third pool entry; a box is emitted as A + B, or as A1 when its band is cut back.
-           checkframe learns which of his bands were cut (a RAM byte a band).
+        a. Done 2026-11-07: RoboCop's records keep, for each paired box, its one-layer version
+           (a tail entry: pool entry, band, rank by gain); the engine emits A + B, or the A1 when
+           cut_mask has the pair's bit; each row remembers its pool entry and EC bit, and a set's
+           colour rows are rewritten only when they differ (the cache by composition and EC goes).
+           Pattern slots: his n main entries, then the m A1s (28 at most). checkframe patches the
+           cut boxes from robocop_spr.npz (a1, a1pos); dumps take E000h-E2FFh. A test build's
+           key 4 held cuts all his pairs: 135 dumps exact on the HB-F1XDJ (132 with cuts), his
+           look as approved without cuts. The data: 12 banks (9 before).
         b. The enemies' data as a blob (records and pool like RoboCop's, an index by type,
            frame and facing); pattern slots: RoboCop 0-25 (his A1 versions too), the enemy
            26-39, the shots 55-59, the tag 60-62 (its 3 text sprites only).
