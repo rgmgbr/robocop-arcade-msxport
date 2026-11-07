@@ -25,7 +25,8 @@ local coin, start = field("Coin 1"), field("1 Player Start")
 -- The timeline, in machine frames from the moment control begins: {length, inputs}.
 local long = os.getenv("MAMEPLAYER_LONG") == "1"
 local gun = os.getenv("MAMEPLAYER_GUN") == "1"
-local timeline = (long or gun) and {} or {
+local objs = os.getenv("MAMEPLAYER_OBJS") == "1"   -- walk the stage, log the object table
+local timeline = (long or gun or objs) and {} or {
   {60, ""}, {120, "R"}, {30, ""}, {60, "L"}, {30, ""}, {40, "D"}, {30, "DA"}, {20, ""},
   {4, "J"}, {60, ""}, {4, "RJ"}, {50, "R"}, {30, ""}, {4, "LJ"}, {50, "L"}, {30, ""},
   {30, "A"}, {30, "UA"}, {30, "URA"}, {30, "RA"}, {30, ""}, {30, "ULA"}, {30, "LA"}, {30, "DLA"},
@@ -37,6 +38,13 @@ if gun then  -- the gun given at once (a measurement): shoot in each direction
     {6, "ULA"}, {30, "UL"}, {30, "R"}, {6, "DA"}, {30, "D"}, {6, "DLA"}, {30, "DL"}, {20, "R"},
     {4, "J"}, {8, ""}, {6, "A"}, {40, ""}, {4, "J"}, {8, "U"}, {6, "UA"}, {40, ""}, {60, ""}}
 end
+if objs then  -- through the stage: right, firing every 12 frames, energy kept full
+  for i = 1, 400 do
+    timeline[#timeline + 1] = {8, "R"}
+    timeline[#timeline + 1] = {4, "RA"}
+  end
+end
+local objlog = objs and assert(io.open("objects.txt", "w"))
 if long then  -- walk right for a minute, firing every 20 frames and jumping now and then
   for i = 1, 180 do
     timeline[#timeline + 1] = {16, (i % 9 == 0) and "RJ" or "R"}
@@ -70,6 +78,24 @@ mameplayer_sub = emu.add_machine_frame_notifier(function()
     end
   end
   for k, f in pairs(inputs) do f:set_value(held:find(k, 1, true) and 1 or 0) end
+  if objs and t0 then
+    mem:write_u8(0xffb242, 0x38)  -- (measurement only: his energy kept full)
+    if frames % 4 == 0 then
+      local n = mem:read_u16(0xff8fc6)
+      local parts = {}
+      for k = 0, 39 do
+        local b = 0xff8fc8 + 0x48 * k
+        if mem:read_u8(b) ~= 0 then
+          local w = {}
+          for a = b, b + 0x2f do w[#w + 1] = string.format("%02x", mem:read_u8(a)) end
+          parts[#parts + 1] = k .. ":" .. table.concat(w)
+        end
+      end
+      objlog:write(string.format("%d cam %d %d robo %d %d b3ca %02x b3c6 %02x n %d | %s\n", frames - t0,
+        mem:read_u16(0xff8f7c), mem:read_u16(0xff8f7e), mem:read_u16(0xffb238), mem:read_u16(0xffb23c),
+        mem:read_u8(0xffb3ca), mem:read_u8(0xffb3c6), n, table.concat(parts, " ")))
+    end
+  end
   if gun and t0 then  -- (measurement only: his energy kept full, the gun given at once)
     mem:write_u8(0xffb242, 0x38)
     mem:write_u8(0xffb3c6, mem:read_u8(0xffb3c6) & 0x7f)
@@ -102,6 +128,7 @@ mameplayer_sub = emu.add_machine_frame_notifier(function()
   end
   if (t0 and step > #timeline) or frames > 20000 then
     out:close()
+    if objlog then objlog:close() end
     manager.machine:exit()
   end
 end)

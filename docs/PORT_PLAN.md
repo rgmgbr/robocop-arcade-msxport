@@ -105,7 +105,24 @@ and a run on a freshly powered machine. Release candidates go to the user for th
      - To come: states 2-6 with the enemies; the gun draw's real trigger (an event of the stage: it
        came at x 985 in one run and later at x 956 in another).
 3. **M3: the enemies.**
-   - Thug BOBs from silhouette rectangles; enemy logic ported.
+   - **Changed 2026-11-06 (night, decided alone under the user's order to follow robocop2's
+     experience; for the user's review): enemies in hardware sprites, not BOBs.**
+     - Why: a BOB on the picture shown must be restored and redrawn while the beam is away from
+       its lines, or it vanishes for a frame (a glitch). A street thug (32x64 at screen lines
+       138-202) leaves the beam a window of about 197 lines (12.4 ms) a frame, and its restore +
+       draw measured 13.1 ms (0.785 VBL, the feasibility study's benchmark), before any scroll
+       work. Double buffering the play field does not fit the VRAM next to the tile cache, and
+       the V9938's page build copies whatever is drawn on the page shown. The study's frame
+       simulation drew BOBs without looking at the beam.
+     - robocop2 reached the same end ("software enemies are not viable on MSX2: the scroll uses
+       ~60 % of the VDP") and shipped enemies as hardware sprites: RoboCop at most 5 a line
+       (RC_CAP), an enemy at most 3 (BOB_CAP), and an adaptive budget where lines shared with
+       enemies and shots overflow: RoboCop's extra OR layers drop for that picture (single-layer
+       versions, no holes), never his sprites; big objects that stay put go into the play field.
+     - Stage 1 (`make playerlog OBJS=1`, docs/ARCADE_ANALYSIS.md): thugs (type $2B in twos and
+       threes from both sides, $01), gunmen up high ($02, $07), a fast runner ($05), debris
+       ($06), explosions ($0E), up to 13 objects at once; the cap keeps one thug at a time.
+   - Enemy logic ported.
    - The cap parameter with its test-build switch shown on screen, and the damage parameter.
    - The hit test, from the HuC6280's uploaded routine.
 4. **M4: level 1 complete.**
