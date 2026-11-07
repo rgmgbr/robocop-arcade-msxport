@@ -143,11 +143,18 @@ and a run on a freshly powered machine. Release candidates go to the user for th
          alone are the pose's very sprites; the flash gets boxes of its own on their grid and
          loses its pairs first over the budget (`tools/msxsprites.py`, `layout_like`). Left:
          27 pixels change (the gun's box under the flash); right: 34 for the arcade's 27.
-       - The converter prints the pose pixels a flash changes beyond the arcade's (mean 6, most
-         9). `tools/checkframe.py` could not see this: it checks the display against the
-         conversion.
-       - Checked: 105 dumps of standing shots to the left exact, the torso unchanged from tick
-         to tick (83 pixels change per shot, all on the arm's lines); 423 more again exact on the
+       - test5 still re-fitted the gun's box under the flash with the flash's colours: 19 pixels
+         of his chest and arm (5 to 15 px before his feet' x, lines 40 to 45 up) turned cyan-grey
+         or beige on each shot to the left (the user on test5: "pixels distort his chest"). My
+         check then counted changes "right of the hand", which left the chest out.
+       - test6: that box keeps the pose's sprites for his body; the flash's pixels in it take the
+         line's own colours (p, q, p|q). Over the line budget only the flash's own boxes lose
+         pairs, then their smallest ones go (none had to).
+       - The converter now fails when any firing composition changes a pixel of his that the
+         arcade's flash leaves alone: 0 in all 50. `tools/checkframe.py` cannot see this kind of
+         fault: it checks the display against the conversion.
+       - Checked: 105 dumps of standing shots to the left exact; per shot only the flash and the
+         shot change (x 10 to 30 px before his feet, on the muzzle's lines); 423 more exact on the
          three machines (jumps shooting left, the edges).
      - To come: states 2-6 with the enemies; the gun draw's real trigger (an event of the stage: it
        came at x 985 in one run and later at x 956 in another).
