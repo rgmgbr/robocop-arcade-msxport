@@ -31,6 +31,8 @@ from robocop_frames import sprite_cells  # noqa: E402
 
 BOB_CAP = 3      # an enemy's sprites on a line, at most
 MAX_SPR = 10     # an enemy's sprites in one picture, at most
+MATCH_SHOWN = True   # the arcade's colours matched to the entries as the screen shows them (the
+                     # default colour grade), not to the plain ones: new content, made to look right
 
 
 def picture(prog: bytes, at: int, facing: bool, cells: np.ndarray):
@@ -53,7 +55,8 @@ def main(argv: list[str]) -> int:
     shown = (np.array([((g[2 * i] >> 4) & 7, g[2 * i + 1] & 7, g[2 * i] & 7) for i in range(16)]) * 255 // 7).astype(np.uint8)
     out = Path(argv[6])
     out.mkdir(parents=True, exist_ok=True)
-    dpen = (((lab(arc[256:512].astype(np.float64))[:, None, :] - lab(msx * 255.0 / 7)[None]) ** 2) * LAB_W).sum(-1)
+    target = shown.astype(np.float64) if MATCH_SHOWN else msx * 255.0 / 7
+    dpen = (((lab(arc[256:512].astype(np.float64))[:, None, :] - lab(target)[None]) ** 2) * LAB_W).sum(-1)
     conv = Converter(dpen, BOB_CAP)
     conv.wide = True
     sheet_items = []
