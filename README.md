@@ -56,7 +56,10 @@ and in every release's notes.
   (`build/mame/player/player.txt`; `tools/playerlog.py` prints it).
 - Picture checks: `tools/openmsx_game.tcl` (a freshly powered machine, scripted keys, dumps where a
   tick's display has just been set) and `tools/checkframe.py`, which compares a dump with the
-  conversions pixel by pixel (`tools/msxscreen.py` models the VDP, from robocop2).
+  conversions pixel by pixel and the VDP's palette with the colour grade in RAM (`tools/msxscreen.py`
+  models the VDP, from robocop2).
+- `tools/msxgrade.py`: the colour grades (robocop2's method) and a preview of them on a dump, next to
+  an arcade frame.
 - `make test`: the tools' unit tests.
 
 ## Documentation

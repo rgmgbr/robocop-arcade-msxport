@@ -12,7 +12,9 @@ and builds the expected picture:
 - RoboCop: his composition's MSX look (tools/msxsprites.py, robocop_spr.npz) with its anchor at his
   position in RAM, one line higher when a sprite would have had y 216;
 - the shots: each one's sprite (SHOTS kind by aim) centred on it, behind RoboCop;
-- a test build's tag (top left) is left out.
+- a test build's tag (top left) is left out;
+- the palette: the VDP's must be the stage's (build/conv/stage<N>.pal) under the colour grade in RAM
+  (tools/msxgrade.py; a test build's keys 1-3 switch it).
 
 Prints the pixels that differ (none: "exact") and writes PREFIX_diff.png (differences in magenta
 over a darkened picture) when there are some.
@@ -31,6 +33,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from msxgrade import GRADES, grade_pal  # noqa: E402
 from msxscreen import render  # noqa: E402
 
 VIEW_Y = 22
@@ -158,8 +161,14 @@ def main(argv: list[str]) -> int:
     expected = rgb[exp_idx]
     bad = valid & (expected != shown).any(-1)
     n = int(bad.sum())
+    pal_note, pal_bad = "", False
+    if "grade" in lab:
+        g = ram_b("grade")
+        plain = Path(argv[3]).with_suffix(".pal").read_bytes()
+        pal_bad = g >= len(GRADES) or bytes(pal) != grade_pal(plain, g)
+        pal_note = f", palette {'NOT ' if pal_bad else ''}grade {g + 1}"
     print(f"{prefix}: {'V9958' if v9958 else 'V9938'}, camera {cam}, RoboCop at {rx},{ry} "
-          f"(composition {comp}{', moved up a line (y 216)' if up else ''}): "
+          f"(composition {comp}{', moved up a line (y 216)' if up else ''}{pal_note}): "
           + ("exact" if n == 0 else f"{n} pixels differ"))
     if n:
         ys, xs = np.nonzero(bad)
@@ -167,7 +176,7 @@ def main(argv: list[str]) -> int:
         img = (shown // 3).copy()
         img[bad] = (255, 0, 255)
         Image.fromarray(img).save(prefix + "_diff.png")
-    return 1 if n else 0
+    return 1 if n or pal_bad else 0
 
 
 if __name__ == "__main__":

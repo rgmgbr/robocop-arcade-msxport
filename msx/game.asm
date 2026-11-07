@@ -134,6 +134,8 @@ SHOT_SLOT: equ 55              ; the shots' patterns (5, tools/msxsprites.py SHO
 spr_base:  equ VARS+229        ; word: the sprite plane's left edge (cam_x; V9938: d_base)
 n_shotspr: equ VARS+231        ; the shots drawn this tick
 shot_kinds: equ VARS+232       ; 3 bytes: their kinds (SHOTS order)
+grade:     equ VARS+236        ; the colour grade shown (pal.inc, tools/msxgrade.py)
+pal_pending: equ VARS+237      ; 1: the VBL hook writes that grade's palette with the next display
 
         org 04000h
         db "AB"
@@ -162,6 +164,9 @@ init:
         ld (show_pending),a
         ld (cam_rem),a
         ld (cam_step),a
+        ld (pal_pending),a
+        ld a,GRADE0             ; the palette screen_init wrote
+        ld (grade),a
         ld a,16
         ld (cj_row),a
         call robo_init
@@ -253,6 +258,24 @@ vh_scroll:
         out (VDP_CTRL),a
         ld a,080h+6
         out (VDP_CTRL),a
+        ld a,(pal_pending)      ; a new colour grade (a test build's keys 1-3) shows with this display
+        or a
+        jr z,vh_applied
+        xor a
+        ld (pal_pending),a
+        out (VDP_CTRL),a        ; R#16 = 0: the palette from colour 0
+        ld a,080h+16
+        out (VDP_CTRL),a
+        ld a,(grade)
+        rrca
+        rrca
+        rrca                    ; x 32 (the grade < 8)
+        ld c,a
+        ld b,0
+        ld hl,pal_grades
+        add hl,bc
+        ld bc,02000h+VDP_PAL
+        otir
 vh_applied:                     ; (the checks' breakpoint: a tick's display is now set, RAM matches it)
         xor a
         ld (show_pending),a
@@ -934,7 +957,33 @@ ca38_wait:                      ; not built yet: the camera waits at the page's 
 
 ; --- inputs: joystick 1 or the keyboard (cursor keys, SPACE attacks, M jumps); joystick button A
 ; attacks, B jumps. As read_inputs ($18A2): joy_new = newly pressed, attack held 48 ticks repeats.
+        if TAG
+grade_keys:                     ; a test build: keys 1-3 (keyboard row 0 bits 1-3, 0 = pressed) choose
+        ld a,(NEWKEY)           ; the colour grade, to compare them on a real display
+        ld c,0
+        bit 1,a
+        jr z,gk_set
+        inc c
+        bit 2,a
+        jr z,gk_set
+        inc c
+        bit 3,a
+        ret nz
+gk_set:
+        ld a,(grade)
+        cp c
+        ret z
+        ld a,c
+        ld (grade),a
+        ld a,1
+        ld (pal_pending),a
+        ret
+        endif
+
 read_input:
+        if TAG
+        call grade_keys
+        endif
         ld a,1
         call GTSTCK
         or a

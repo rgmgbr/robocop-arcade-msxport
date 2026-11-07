@@ -5,7 +5,8 @@
 #                             the switch (schedule rg_keys and rg_dump_at there: timers set before it
 #                             belong to the old machine)
 #   rg_keys {T KEYS ...}      from now, at emulated second T hold KEYS (letters: L R U D left, right,
-#                             up, down; A attack = SPACE; J jump = M; "-" none) until the next entry
+#                             up, down; A attack = SPACE; J jump = M; digits 1-3 the keys 1-3, a
+#                             test build's colour grades; "-" none) until the next entry
 #   rg_dump PREFIX            writes PREFIX.vram (128 KiB), PREFIX.regs and PREFIX.pal (numbers, as
 #                             robocop2's tools/msxscreen.py takes them) and PREFIX.ram (E000h-E0FFh)
 #   rg_dump_at T PREFIX       rg_dump at emulated second T from now
@@ -33,10 +34,12 @@ proc rg_fresh_go {machine rom script} {
     set ::pause off
 }
 
-# keyboard matrix: row 8 = right 7, down 6, up 5, left 4, space 0; row 4 = M bit 2
+# keyboard matrix: row 8 = right 7, down 6, up 5, left 4, space 0; row 4 = M bit 2; row 0 = keys
+# 1-3 bits 1-3
 proc rg_press {keys} {
     set r8 0
     set r4 0
+    set r0 0
     foreach k [split $keys ""] {
         switch -- $k {
             R { set r8 [expr {$r8 | 0x80}] }
@@ -45,12 +48,17 @@ proc rg_press {keys} {
             L { set r8 [expr {$r8 | 0x10}] }
             A { set r8 [expr {$r8 | 0x01}] }
             J { set r4 [expr {$r4 | 0x04}] }
+            1 { set r0 [expr {$r0 | 0x02}] }
+            2 { set r0 [expr {$r0 | 0x04}] }
+            3 { set r0 [expr {$r0 | 0x08}] }
         }
     }
     keymatrixup 8 0xFF
     keymatrixup 4 0x04
+    keymatrixup 0 0x0E
     if {$r8} { keymatrixdown 8 $r8 }
     if {$r4} { keymatrixdown 4 $r4 }
+    if {$r0} { keymatrixdown 0 $r0 }
 }
 proc rg_keys {timeline} {
     foreach {t keys} $timeline {
