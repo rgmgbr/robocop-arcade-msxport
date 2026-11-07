@@ -237,9 +237,22 @@ and a run on a freshly powered machine. Release candidates go to the user for th
    - Read so far (2026-11-06 night; docs/ARCADE_ANALYSIS.md): stage 1's spawn list (49 records,
      `tools/spawnlist.py`), the objects' scripted AI (action/ticks pairs), their death scripts,
      the projectiles' table, the 12-byte pose format.
+   - The sprite budget (2026-11-07, written down before the enemies' conversion):
+     - The sprite table has 32 entries: RoboCop up to 19 (one picture, 13 on average), the shots 3,
+       a test build's tag 6 (to shrink to its 3 text sprites when the enemies come), the enemy the
+       rest (one thug at a time by the user's cap). An enemy's picture: at most 3 sprites a line
+       (BOB_CAP) and at most 10 in all.
+     - A line shows 8 sprites. RoboCop and a thug stand on the same street, so their bands meet
+       line for line: RoboCop 5 + the thug 3 = 8 leaves no room for a shot at the gun's height,
+       which would vanish right by the enemy. So the shots go first in the table, then the enemy,
+       then RoboCop; on a band where the count would pass 8, RoboCop's boxes take their
+       one-colour-a-line versions for that picture (robocop2's adaptive budget: fewer colours on
+       those lines, never a hole). The converter keeps each box's one-layer version for it.
+     - RoboCop's approved look stays whenever no enemy shares his lines.
    - Next steps, in order:
-     1. the thugs' pose table (the writer of the list at $FF9D0C for types $2B and $01), then
-        their frames converted like RoboCop's (BOB_CAP 3, bands ending on the feet);
+     1. done 2026-11-07: the thugs' frames (obj_draw $7ABA; sets by type at $38194;
+        `tools/enemy_frames.py`, checked against MAME). Next: their conversion (BOB_CAP 3, bands
+        ending on the feet, both facings, the frozen palette with OR pairs over all 16 entries);
      2. the object engine: the spawner (task_07) on the stage's list with the cap, the slots,
         `obj_after`'s moves and removal, type $2B's walk;
      3. the sprite budget: RoboCop 5, an enemy 3, the shots in the rest; RoboCop's OR layers
