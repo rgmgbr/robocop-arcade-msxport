@@ -209,3 +209,28 @@ db28 spawns_stage1 stage 1's spawn list (40 records, end mark at $DFC0)
 +entry 1300c
 +entry 127d4
 +entry 15052
+1381c spr_build_more five sprite routines, then three single objects ($FF9246, $FF9254, $FFB4EE) with the pose tree at $173C6 into the list at $FFAC6C (called from $12F42)
+13964 pose_emit2 A1 object, A3 pose tree, D6/D5 indexes: its 12-byte pieces into the list at A6 (count) +2 (the entries)
+1388c spr_part_a a sprite routine called first by spr_build_more (inferred)
+139d0 spr_part_b called by spr_build_more (inferred)
+13a88 spr_part_c called by spr_build_more (inferred)
+13afc spr_part_d called by spr_build_more (inferred)
+13b94 spr_part_e called by spr_build_more (inferred)
++entry 1381c
++entry 13964
++entry 1388c
++entry 139d0
++entry 13a88
++entry 13afc
++entry 13b94
+12eb4 spr_task the frame's sprite building: calls $12C84, $1381C (the shooting bonus), $1413C, $13C3A, $1300C, $12D22, $130C8 (inferred)
+130c8 spr_main_a a routine of spr_task with PC-relative tables at $1310E and $13724 (inferred)
+13c3a spr_main_b a routine of spr_task calling $13C54, $13E70, $14000 (inferred)
++entry 12eb4
++entry 130c8
++entry 13c3a
++entry 13c54
++entry 13e70
++entry 14000
+7aba obj_draw an object's frame (A1: count, then 6-byte pieces: Y word = flags | dy, code, X word = palette | colour | dx) into the list obj+$28 picks (table $7C2E, limits $7C42); mirrored by obj+$14 bit 3; palette from the piece or obj+$13, 15 while obj+$2B; found by a MAME watchpoint on the list (2026-11-07)
++entry 7aba

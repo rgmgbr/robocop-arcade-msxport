@@ -51,6 +51,7 @@
 0x75ae	function	prot_send_objects
 0x7638	function	prot_recv_objects
 0x76ae	function	obj_after
+0x7aba	function	obj_draw
 0x85c6	function	obj_05
 0x8baa	function	obj_06
 0x8c0a	function	obj_07
@@ -62,7 +63,20 @@
 0x10e58	function	task_13
 0x11120	function	task_0d
 0x127d4	function	obj_sprite_one
+0x12eb4	function	spr_task
 0x1300c	function	obj_sprites
+0x130c8	function	spr_main_a
+0x1381c	function	spr_build_more
+0x1388c	function	spr_part_a
+0x13964	function	pose_emit2
+0x139d0	function	spr_part_b
+0x13a88	function	spr_part_c
+0x13afc	function	spr_part_d
+0x13b94	function	spr_part_e
+0x13c3a	function	spr_main_b
+0x13c54	function
+0x13e70	function
+0x14000	function
 0x15052	function	obj_sprites_b
 0x17b50	function	task_1a
 0x17b7c	label	player_state_table
