@@ -133,6 +133,22 @@ and a run on a freshly powered machine. Release candidates go to the user for th
        - Checked: 423 dumps exact, every tick of jumps shooting left and up-left mid-screen and
          of standing, walking, crouching and jumping while shooting at the left edge, on the three
          machines freshly powered; 70 more at the right edge at the stage's end.
+     - Firing to the left (2026-11-07, the user's report on test4: "RoboCop breaks into pixels
+       when shooting left, also jumping, always to the left"). The converter cut each band into
+       boxes from its leftmost pixel, so a flash on the left moved every box of the band: his
+       torso's sprites, colours and OR pairs were chosen again, and the line budget took pairs
+       from them. On each shot to the left 67 of his pixels changed where the arcade changes 19
+       (to the right the flash comes after the body and the boxes stayed).
+       - Now a firing composition keeps the pose's boxes from the anchor: those the flash leaves
+         alone are the pose's very sprites; the flash gets boxes of its own on their grid and
+         loses its pairs first over the budget (`tools/msxsprites.py`, `layout_like`). Left:
+         27 pixels change (the gun's box under the flash); right: 34 for the arcade's 27.
+       - The converter prints the pose pixels a flash changes beyond the arcade's (mean 6, most
+         9). `tools/checkframe.py` could not see this: it checks the display against the
+         conversion.
+       - Checked: 105 dumps of standing shots to the left exact, the torso unchanged from tick
+         to tick (83 pixels change per shot, all on the arm's lines); 423 more again exact on the
+         three machines (jumps shooting left, the edges).
      - To come: states 2-6 with the enemies; the gun draw's real trigger (an event of the stage: it
        came at x 985 in one run and later at x 956 in another).
 3. **M3: the enemies.**
