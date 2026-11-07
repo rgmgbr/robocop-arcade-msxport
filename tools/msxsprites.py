@@ -21,6 +21,13 @@ frames (tools/robocop_frames.py):
 - The muzzle flash (frames $05-$09, sprite palette 4, drawn over the torso: frame = gun torso + 5)
   is part of his composition on the tick he fires, so it never adds sprites to a line; its lines
   take OR pairs over the whole palette (his own keep entries 1-7).
+  - A firing composition keeps the pose's boxes where they are (from the anchor): the boxes the
+    flash leaves alone are the pose's very sprites, so his body does not change while he fires.
+    The flash's other pixels get boxes of their own on the grid of the nearest pose box. Over the
+    line budget, the flash's own boxes lose their pairs first, then the boxes it shares with the
+    pose (the gun's), and the pose's own boxes never (2026-11-07: before, a flash on the left
+    moved every box of the band, and his torso's colours changed on each shot to the left:
+    "RoboCop breaks into pixels").
 - The shots ($15E across, $15F up, $160 diagonal; mirrored for the left) are one sprite each, one
   colour a line from the whole palette.
 
@@ -161,6 +168,64 @@ class Converter:
         return {"x": x0, "A": A, "B": B, "cA": cA, "cB": cB, "A1": A1, "cA1": cA1, "look": look,
                 "look1": look1, "has_b": pairs > 0, "gain": e_one - e_full}
 
+    def layout_like(self, img: np.ndarray, ax: int, ay: int, ref: dict) -> list[tuple[int, list[dict]]]:
+        """A firing composition's bands (the pose ref with the flash over it): the pose's boxes
+        kept at their places from the anchor, those without flash pixels copied as they are (the
+        same sprites); the flash's other pixels in boxes of their own on the nearest pose box's
+        grid. Over CAP, pairs go from the flash's own boxes first, then from the shared ones."""
+        m = img > 0
+        flash_px = img >= 64                # the flash's pens (sprite palette 4) in this image
+        rows = np.nonzero(m.any(1))[0]
+        top, bottom = int(rows[0]), int(rows[-1])
+        first = ay - 16 * (-(-(ay - top) // 16))
+        ref_bands = {y - ref["ay"]: boxes for y, boxes in ref["lay"]}
+        out = []
+        for y in range(first, bottom + 1, 16):
+            lo, hi = max(0, y), max(0, y + 16)
+            fixed = [(b["x"] - ref["ax"] + ax, b) for b in ref_bands.get(y - ay, [])]
+            owned = np.zeros(img.shape[1], bool)
+            for x, _ in fixed:
+                owned[max(0, x):max(0, x + 16)] = True
+            boxes = []
+            for x, b in fixed:
+                if flash_px[lo:hi, max(0, x):max(0, x + 16)].any():
+                    nb = self.box(img, x, y)        # the gun's box under the flash: fitted again
+                    nb["kind"] = 1
+                else:
+                    nb = dict(b, x=x, kind=0)        # the pose's own sprites
+                boxes.append(nb)
+            extra = {}
+            for x in np.nonzero(m[lo:hi].any(0) & ~owned)[0]:
+                x = int(x)
+                if any(x0 <= x < x0 + 16 for x0 in extra):
+                    continue
+                if fixed:
+                    rx = min((fx for fx, _ in fixed), key=lambda fx: abs(fx - x))
+                    x0 = rx + 16 * ((x - rx) // 16)
+                else:
+                    x0 = x
+                extra[x0] = True
+            for x0 in sorted(extra):            # each column drawn by one box only
+                a, z = max(0, x0), max(0, x0 + 16)
+                part = img.copy()
+                part[:, a:z][:, owned[a:z]] = 0
+                nb = self.box(part, x0, y)
+                owned[a:z] = True
+                if nb:
+                    nb["kind"] = 2
+                    boxes.append(nb)
+            boxes.sort(key=lambda b: b["x"])
+            n = len(boxes) + sum(1 for b in boxes if b["has_b"])
+            for b in sorted((b for b in boxes if b["has_b"] and b["kind"]), key=lambda b: (-b["kind"], b["gain"])):
+                if n <= CAP:
+                    break
+                b.update({"A": b["A1"], "cA": b["cA1"], "B": np.zeros_like(b["B"]),
+                          "cB": np.zeros_like(b["cB"]), "look": b["look1"], "has_b": False, "gain": 0.0})
+                n -= 1
+            assert n <= CAP, f"a firing composition's band needs {n} sprites: the pose's own boxes would change"
+            out.append((y, boxes))
+        return out
+
     def layout(self, img: np.ndarray, ay: int) -> list[tuple[int, list[dict]]]:
         """Bands ending on the anchor line ay (the last band covers lines ay-16..ay-1), upwards;
         pixels below the anchor get bands too."""
@@ -217,10 +282,11 @@ def main(argv: list[str]) -> int:
     conv = Converter(dpen)
 
     comps: list[dict] = []
-    def add(key, parts, wide=False):
+    def add(key, parts, wide=False, like=None):
         img, ax, ay = compose(parts, cells)
         conv.wide = wide
-        comps.append({"key": key, "img": img, "ax": ax, "ay": ay, "lay": conv.layout(img, ay)})
+        lay = conv.layout(img, ay) if like is None else conv.layout_like(img, ax, ay, comps[like])
+        comps.append({"key": key, "img": img, "ax": ax, "ay": ay, "lay": lay})
         conv.wide = False
         return len(comps) - 1
     look = {}
@@ -235,7 +301,8 @@ def main(argv: list[str]) -> int:
                 if t in GUN_TORSOS:     # firing: the flash over the torso, never mirrored
                     flash[(legs, t, left)] = add(("flash", legs, t, left),
                                                  [(frs[legs], 0, left), (frs[t], lift(legs), left),
-                                                  (frs[t + 5], lift(legs), False)], wide=True)
+                                                  (frs[t + 5], lift(legs), False)], wide=True,
+                                                 like=look[(legs, t, left)])
     body = {}
     for b in BODIES:
         for left in (False, True):
@@ -378,6 +445,19 @@ def main(argv: list[str]) -> int:
           f"most on a line {max(per_line)}; data {len(data)} bytes = {banks} banks")
     print(f"mean CIELAB error of his pixels (weighted, sqrt): {np.mean(err):.2f}; worst composition "
           f"{max(err):.2f} ({comps[int(np.argmax(err))]['key']})")
+
+    def on_canvas(img, ax, ay):         # a look on a 200 x 200 canvas, its anchor at (100, 100)
+        cv = np.zeros((200, 200), np.int16)
+        cv[100 - ay:100 - ay + img.shape[0], 100 - ax:100 - ax + img.shape[1]] = img
+        return cv
+    moved = []
+    for key, fi in flash.items():       # a pose's pixels the flash changes: the arcade's, the MSX's
+        pc, fc = comps[look[key]], comps[fi]
+        arc_p, arc_f = on_canvas(pc["img"], pc["ax"], pc["ay"]), on_canvas(fc["img"], fc["ax"], fc["ay"])
+        msx_p, msx_f = on_canvas(pc["msx"], pc["ax"], pc["ay"]), on_canvas(fc["msx"], fc["ax"], fc["ay"])
+        moved.append((int(((msx_p > 0) & (msx_f != msx_p)).sum()) - int(((arc_p > 0) & (arc_f != arc_p)).sum()), key))
+    print(f"firing: pose pixels the flash changes beyond the arcade's: mean {np.mean([m for m, _ in moved]):.1f}, "
+          f"most {max(moved)[0]} ({max(moved)[1]})")
     return 0
 
 
