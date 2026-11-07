@@ -203,3 +203,9 @@ db28 spawns_stage1 stage 1's spawn list (40 records, end mark at $DFC0)
 6ad6 obj_2b_walk type $2B's only action (variant 1 runs it for 255 ticks)
 +entry 2822
 +entry 6ad6
+1300c obj_sprites the objects' sprite list (from $FF8FC8 into the list at $FF9D0C, inferred)
+127d4 obj_sprite_one an object's frame into a sprite list (inferred)
+15052 obj_sprites_b another loop over the objects writing $FF9D0C (inferred)
++entry 1300c
++entry 127d4
++entry 15052

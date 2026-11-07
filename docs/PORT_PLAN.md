@@ -122,6 +122,21 @@ and a run on a freshly powered machine. Release candidates go to the user for th
      - Stage 1 (`make playerlog OBJS=1`, docs/ARCADE_ANALYSIS.md): thugs (type $2B in twos and
        threes from both sides, $01), gunmen up high ($02, $07), a fast runner ($05), debris
        ($06), explosions ($0E), up to 13 objects at once; the cap keeps one thug at a time.
+   - Read so far (2026-11-06 night; docs/ARCADE_ANALYSIS.md): stage 1's spawn list (49 records,
+     `tools/spawnlist.py`), the objects' scripted AI (action/ticks pairs), their death scripts,
+     the projectiles' table, the 12-byte pose format.
+   - Next steps, in order:
+     1. the thugs' pose table (the writer of the list at $FF9D0C for types $2B and $01), then
+        their frames converted like RoboCop's (BOB_CAP 3, bands ending on the feet);
+     2. the object engine: the spawner (task_07) on the stage's list with the cap, the slots,
+        `obj_after`'s moves and removal, type $2B's walk;
+     3. the sprite budget: RoboCop 5, an enemy 3, the shots in the rest; RoboCop's OR layers
+        drop on a line that would pass 8 (robocop2's adaptive budget);
+     4. hits: RoboCop's shots and punches against enemies (`obj_step3`, the death scripts), the
+        enemies' bullets and contact against RoboCop (his states 2, 4, 6 and the energy), the
+        damage parameter;
+     5. types $01 (thugs who stop and shoot), $02 and $07 (gunmen), $05 (the runner), the events
+        ($19, $1D, $14's camera lock), then the end of the stage.
    - Enemy logic ported.
    - The cap parameter with its test-build switch shown on screen, and the damage parameter.
    - The hit test, from the HuC6280's uploaded routine.

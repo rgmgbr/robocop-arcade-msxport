@@ -61,6 +61,9 @@
 0xdb28	label	spawns_stage1
 0x10e58	function	task_13
 0x11120	function	task_0d
+0x127d4	function	obj_sprite_one
+0x1300c	function	obj_sprites
+0x15052	function	obj_sprites_b
 0x17b50	function	task_1a
 0x17b7c	label	player_state_table
 0x17b98	label	player_state_apply

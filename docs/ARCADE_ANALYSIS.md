@@ -475,6 +475,20 @@ record whenever the inputs, state or frames shown change).
   handler; `obj_after` ($76AE) moves the object (16.16 speeds at +$A, +$E), applies gravity and
   removes it off the camera's range (margins by type at $78EA); `obj_step3` ($4A40) tests
   RoboCop's shots against it.
+- **Death scripts** (`obj_step6` $4DAA): a killed object (+$16 set) follows pairs (pose +$12,
+  ticks) from its type's table at $4FB8; $FF removes it, a pose $Fx spawns an explosion
+  ($53D2). Types $01 and $02 cry out (sounds $48, $49); a type $01 killed on a ledge becomes a
+  falling type $02.
+- **Projectiles** (`task_17` $7192): a second table at $FF983C ($28-byte entries, count
+  $FF983A): enemy bullets, grenades (type 7 explodes on the ground), short effects (type 6, 15
+  ticks); moved by their speeds, removed off the camera's range +-8 px.
+- **The objects' sprites** (partly read): pieces of 12 bytes (the entry's first word, dy, dx, the
+  third word's bits, the code, a fourth word; $FFFF ends), written by `$1282C` into the list at
+  $FF9D0C; while an object flashes (+$13) its palette becomes 15. `obj_sprite_one` ($127D4) uses
+  the pose table at $16B0C (13 poses: a domed object and its explosion, codes $60A-$62A). The
+  thugs' poses go through another table, still to be found (`tools/obj_frames.py` renders a pose
+  table). The `who` tap sees no writes to the sprite lists in MAME 0.289 (it does see the object
+  table's): the lists' writers are found through REA instead.
 - **Objects** (`task_19`, $473C): a table at $FF8FC8 of $48-byte entries, the count in $FF8FC6,
   each run by its type (byte 0) through the table at $480A. While the gun is drawn they wait.
 
