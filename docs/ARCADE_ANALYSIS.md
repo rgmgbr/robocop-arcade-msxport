@@ -506,6 +506,10 @@ record whenever the inputs, state or frames shown change).
   screen show those very entries, shifted alike by at most 16 px (the log reads the objects a tick
   after the list shown was built; the rest changed frame in between). The routines found before
   ($1300C, $15052, $1381C's group) draw the shooting bonus and props.
+  Their height: obj_draw draws an object's lowest row on its y (a piece with dy 0 covers y - 15
+  to y), RoboCop's emitter on y - 1 ($FFB260 = camera + 256 - y); on the street the thugs have y
+  479 (MAME log: every type $2B and most type $01 samples), RoboCop 480: their soles share a
+  line. Their facing: +$14 bit 0 set, they move left (x falling), clear, right (MAME log).
 - **Objects** (`task_19`, $473C): a table at $FF8FC8 of $48-byte entries, the count in $FF8FC6,
   each run by its type (byte 0) through the table at $480A. While the gun is drawn they wait.
 

@@ -2,8 +2,10 @@
 """The enemies in MSX hardware sprites (M3 of docs/PORT_PLAN.md): their frames (tools/enemy_frames.py,
 as obj_draw draws them) cut like RoboCop's (tools/msxsprites.py's Converter, robocop2's method):
 
-- bands of 16 lines ending on the object's position line (their feet), 16x16 boxes, one colour or
-  an OR pair a box line, over the stage's whole frozen palette (pairs p, q with p|q any entry);
+- bands of 16 lines ending on the object's position line (their feet), that line included: obj_draw
+  draws an object's lowest row on its y (RoboCop's emitter one line higher, on y - 1; the thugs walk
+  the street at y 479, RoboCop at 480: their soles share a line), 16x16 boxes, one colour or an OR
+  pair a box line, over the stage's whole frozen palette (pairs p, q with p|q any entry);
 - at most BOB_CAP sprites on a line (RoboCop has 5 of the 8; docs/PORT_PLAN.md, "The sprite
   budget") and at most MAX_SPR in a picture (the 32-entry sprite table);
 - both facings of each frame.
@@ -17,7 +19,8 @@ FORMAT (little-endian; banks counted from the data's first bank):
   (word); a picture's id = first + 2 (frame - 1) + facing (+$14 bit 0);
 - then the picture index, 3 bytes an id: bank, offset (word) of its record;
 - records as tools/msxsprites.py's FORMAT (n, m, the main entries with their links, the tail of
-  the pairs' one-layer versions), dy and dx from the object's position (its feet);
+  the pairs' one-layer versions), dy and dx from the object's position (its lowest row: a box's top
+  is on the line y + dy, its attribute's y being that less 1, as RoboCop's from his anchor);
 - the sprite pool: 48-byte entries, 170 a bank.
 
 usage: msxenemies.py <set .zip> <maincpu.bin> <pal.bin> <palx.bin> <stage .pal> <out dir> <type hex>...
@@ -87,7 +90,7 @@ def main(argv: list[str]) -> int:
         for k, at in enumerate(frame_set(prog, typ)):
             for facing in (False, True):
                 img, ax, ay = picture(prog, at, facing, cells)
-                lay = conv.layout(img, ay)
+                lay = conv.layout(img, ay + 1)      # the bands end on the object's own line
                 n = sum(len(b) + sum(1 for x in b if x["has_b"]) for _, b in lay)
                 main, tail, a1, a1pos = [], [], [], []
                 for y, boxes in lay:

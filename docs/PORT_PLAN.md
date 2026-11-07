@@ -272,9 +272,20 @@ and a run on a freshly powered machine. Release candidates go to the user for th
         d. The budget each tick: per band, the shots on its lines + the enemy's sprites on them +
            RoboCop's; over 8, his pairs in that band go to A1 (first those that gain least); the
            whole table over 32, more of his pairs go. Never a hole, never the enemy cut.
-        e. One thug slot (the cap's 1) drawn from its type, frame (+$12) and facing (+$14 bit 0)
-           at its world position; a test build spawns one to check the drawing on the three
-           machines before the spawner, the AI and the hits;
+        e. Done 2026-11-07: one thug slot (the cap's 1) drawn from its type, frame (+$12) and
+           facing (+$14 bit 0) at its world position. Its rows follow RoboCop's in the table (he
+           is in front; the arcade's order between his list and the thugs' is still to be
+           checked), pattern slots 28-41 (uploaded when its picture changes, per set), colour
+           rows after his (RSPR0 + his count, each tick), its own 216 rule, EC at the left edge.
+           Its bands end on its own line: obj_draw draws an object's lowest row on its y,
+           RoboCop's emitter on y - 1, and the thugs walk the street at y 479 (MAME), RoboCop at
+           480: their soles share a line (with the bands ending a line early, a fifth band held
+           the soles alone; type $01 now 8.4 sprites a picture on average, 11 at most). A test
+           build's thug comes from x 760 when RoboCop passes 560, walks to 48 px from him,
+           stands and turns: 200 dumps exact on each of the Expert, the HB-F1XDJ and the FS-A1GT
+           (entering at the right edge, standing, RoboCop passing in front, leaving at the left
+           edge). With the tag's 3 sprites the table can pass 32 (it did before the band fix):
+           the budget (d) handles it; until then the enemy's rows are capped to what fits;
      2. the object engine: the spawner (task_07) on the stage's list with the cap, the slots,
         `obj_after`'s moves and removal, type $2B's walk;
      3. the sprite budget: RoboCop 5, an enemy 3, the shots in the rest; RoboCop's OR layers

@@ -13,7 +13,10 @@ and builds the expected picture:
   position in RAM, one line higher when a sprite would have had y 216, cut at the edges of the
   display (V9958: the 8 masked pixels; V9938: the border R#18 uncovers), as the arcade's screen
   cuts him: nothing may come round to the other side;
-- the shots: each one's sprite (SHOTS kind by aim) centred on it, behind RoboCop;
+- the shots: each one's sprite (SHOTS kind by aim) centred on it, in front of RoboCop;
+- the enemy (M3, given the enemies' .npz): its picture's MSX look (tools/msxenemies.py, picture
+  en_pic) with its anchor at its position in RAM, behind RoboCop and the shots (its rows come after
+  theirs in the attribute table), with its own 216 rule and the same cuts at the edges;
 - a test build's tag (top left) is left out;
 - the palette: the VDP's must be the stage's (build/conv/stage<N>.pal) under the colour grade in RAM
   (tools/msxgrade.py; a test build's keys 1-3 switch it).
@@ -21,7 +24,7 @@ and builds the expected picture:
 Prints the pixels that differ (none: "exact") and writes PREFIX_diff.png (differences in magenta
 over a darkened picture) when there are some.
 
-usage: checkframe.py <dump prefix> <ROM .labels> <stage prefix (build/conv/stage1)> <robocop_spr.npz>
+usage: checkframe.py <dump prefix> <ROM .labels> <stage prefix (build/conv/stage1)> <robocop_spr.npz> [enemies_spr.npz]
 (needs numpy and Pillow)
 """
 from __future__ import annotations
@@ -67,7 +70,7 @@ def stage_indices(prefix: Path) -> np.ndarray:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 5:
+    if len(argv) not in (5, 6):
         print(__doc__.strip().splitlines()[-2], file=sys.stderr)
         return 2
     prefix = argv[1]
@@ -105,6 +108,23 @@ def main(argv: list[str]) -> int:
             if cam + x < stage.shape[1]:
                 exp_idx[y, x] = stage[line, cam + x]
                 valid[y, x] = True
+
+    enemy_note = ""
+    if len(argv) == 6 and "en_on" in lab and ram_b("en_on"):
+        ene = np.load(argv[5])
+        pid = ram_b("en_pic")
+        elook = ene[f"look{pid}"]
+        eax, eay = (int(v) for v in ene[f"anchor{pid}"])
+        ex, ey = ram_w("en_x"), ram_w("en_y")
+        line_e = ey - 256
+        eup = 1 if any(((line_e + int(dy) - 1) & 255) == 216 for dy in ene[f"dys{pid}"]) else 0
+        xe, ye = ex - WORLD_X0 - cam, line_e - VIEW_Y - eup
+        for v, u in np.argwhere(elook):
+            x, y = xe - eax + int(u), ye - eay + int(v)
+            if x_lo <= x < x_hi and 0 <= y < h:
+                exp_idx[y, x] = elook[v, u]
+                valid[y, x] = True
+        enemy_note = f", enemy picture {pid} at {ex},{ey}{' (up a line)' if eup else ''}"
 
     comp = ram_b("r_comp")
     look = spr[f"look{comp}"].copy()
@@ -177,7 +197,7 @@ def main(argv: list[str]) -> int:
         pal_bad = g >= len(GRADES) or bytes(pal) != grade_pal(plain, g)
         pal_note = f", palette {'NOT ' if pal_bad else ''}grade {g + 1}"
     print(f"{prefix}: {'V9958' if v9958 else 'V9938'}, camera {cam}, RoboCop at {rx},{ry} "
-          f"(composition {comp}{', moved up a line (y 216)' if up else ''}{pal_note}): "
+          f"(composition {comp}{', moved up a line (y 216)' if up else ''}{pal_note}{enemy_note}): "
           + ("exact" if n == 0 else f"{n} pixels differ"))
     if n:
         ys, xs = np.nonzero(bad)
