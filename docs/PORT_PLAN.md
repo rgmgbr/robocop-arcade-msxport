@@ -38,12 +38,15 @@ and a run on a freshly powered machine. Release candidates go to the user for th
      `make level`.)
    - Convert level 1 into SCREEN 5 tiles and a map: the two tile layers composited into one, and the
      joint palette.
-     - Done 2026-11-06 (`make msxlevel`): 96 × 16 cells, 371 distinct tiles (47 KB), 16 colours with
-       RoboCop's at 1-7.
-     - The palette is fitted jointly, then refined by swaps. That keeps the sky's blue, the
-       pizza sign's yellow and red, and the beige signs.
-     - Still off: the beige facades lean pink and the green Foxy Lady sign goes dark. A colour-grade
-       pass per stage, with the user's review, comes later, as in robocop2.
+     - Done 2026-11-06 (`make msxlevel`): 96 × 16 cells, 365 distinct tiles (47 KB), 16 colours
+       with RoboCop's at 1-7.
+     - The user's rule: no grotesque colour swaps. The first fits, with RGB distances, turned the
+       beige facades pink and the green sign black, which was unacceptable.
+     - The palette is now fitted in CIELAB, from the arcade's 24-bit colours. Hue and chroma weigh
+       1.6 times lightness. Centres snap to the 512 MSX colours, then swaps are tried over all 512.
+     - Stage 1: mean dE76 6.8 (by area); dE over 15 on 1.2 % of the area, none over 25.
+     - The worst cases keep their hue within about 20° or lose a little saturation; no colour
+       changes family.
    - Scroll through it with robocop2's engines on the MSX2 (V9938) and MSX2+/turbo R (V9958), in a
      ROM built from robocop2's skeleton.
    - Parallax: none (the user's decision, 2026-11-06). The two tile layers are joined into one
