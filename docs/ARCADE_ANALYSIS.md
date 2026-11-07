@@ -489,6 +489,17 @@ record whenever the inputs, state or frames shown change).
   thugs' poses go through another table, still to be found (`tools/obj_frames.py` renders a pose
   table). The `who` tap sees no writes to the sprite lists in MAME 0.289 (it does see the object
   table's): the lists' writers are found through REA instead.
+- **The enemies' sprites** (found 2026-11-07 with a MAME debugger watchpoint on the objects' list
+  that fires on the thugs' cell codes: `wpset ff9d0e,200,w,(wpdata >= 1c0 && wpdata < 290)`; the
+  write taps never see these writes). `obj_draw` ($7ABA): A2 the object, A1 a frame record: a count
+  word, then 6-byte pieces (a Y word: flags in bits 15-9, dy in the low byte; the cell code; an X
+  word: the palette in bits 15-12 (15: the object's, +$13), colour bits 11-8, dx in the low byte).
+  Y = camera y + $FF - y + dy, X = camera x + $FF - x + dx (mirrored, by +$14 bit 3 against the
+  piece's: -16 - dx); the palette is 15 while +$2B is set (hit). The list is picked by +$28 (table
+  $7C2E: $FF9D0C, $FFA30E, $FFA730, $FFAC6C, $FFB78C; limits at $7C42). Twenty callers, one or more
+  per type, load a frame table and index it by +$12 - 1 (a second part by +$1E): the thugs ($2B, the
+  handlers around $BEC6, $C41C) use the table at $38194. The routines found before ($1300C,
+  $15052, $1381C's group) draw the shooting bonus and props.
 - **Objects** (`task_19`, $473C): a table at $FF8FC8 of $48-byte entries, the count in $FF8FC6,
   each run by its type (byte 0) through the table at $480A. While the gun is drawn they wait.
 

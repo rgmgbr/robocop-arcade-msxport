@@ -25,7 +25,8 @@ local coin, start = field("Coin 1"), field("1 Player Start")
 -- The timeline, in machine frames from the moment control begins: {length, inputs}.
 local long = os.getenv("MAMEPLAYER_LONG") == "1"
 local gun = os.getenv("MAMEPLAYER_GUN") == "1"
-local objs = os.getenv("MAMEPLAYER_OBJS") == "1"   -- walk the stage, log the object table
+local objs = os.getenv("MAMEPLAYER_OBJS") == "1"   -- walk the stage, log the object table ($48 bytes
+                                                     -- each) and the shown sprite list's other entries
 local timeline = (long or gun or objs) and {} or {
   {60, ""}, {120, "R"}, {30, ""}, {60, "L"}, {30, ""}, {40, "D"}, {30, "DA"}, {20, ""},
   {4, "J"}, {60, ""}, {4, "RJ"}, {50, "R"}, {30, ""}, {4, "LJ"}, {50, "L"}, {30, ""},
@@ -87,13 +88,20 @@ mameplayer_sub = emu.add_machine_frame_notifier(function()
         local b = 0xff8fc8 + 0x48 * k
         if mem:read_u8(b) ~= 0 then
           local w = {}
-          for a = b, b + 0x2f do w[#w + 1] = string.format("%02x", mem:read_u8(a)) end
+          for a = b, b + 0x47 do w[#w + 1] = string.format("%02x", mem:read_u8(a)) end
           parts[#parts + 1] = k .. ":" .. table.concat(w)
         end
       end
-      objlog:write(string.format("%d cam %d %d robo %d %d b3ca %02x b3c6 %02x n %d | %s\n", frames - t0,
+      local others = {}   -- the shown sprite list's entries other than RoboCop's and his flash's
+      for i = 0, 255 do
+        local w0, w1, w2 = shown[4 * i] or 0, shown[4 * i + 1] or 0, shown[4 * i + 2] or 0
+        if w0 & 0x8000 ~= 0 and w2 >> 12 ~= 0 and w2 >> 12 ~= 4 then
+          others[#others + 1] = string.format("%04x:%04x:%04x", w0, w1, w2)
+        end
+      end
+      objlog:write(string.format("%d cam %d %d robo %d %d b3ca %02x b3c6 %02x n %d | %s | spr %s\n", frames - t0,
         mem:read_u16(0xff8f7c), mem:read_u16(0xff8f7e), mem:read_u16(0xffb238), mem:read_u16(0xffb23c),
-        mem:read_u8(0xffb3ca), mem:read_u8(0xffb3c6), n, table.concat(parts, " ")))
+        mem:read_u8(0xffb3ca), mem:read_u8(0xffb3c6), n, table.concat(parts, " "), table.concat(others, " ")))
     end
   end
   if gun and t0 then  -- (measurement only: his energy kept full, the gun given at once)
