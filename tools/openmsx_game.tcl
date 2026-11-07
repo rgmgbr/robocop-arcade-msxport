@@ -97,10 +97,12 @@ proc rg_dump_shown {t prefix} {
     after time $t [list rg_arm $prefix]
 }
 proc rg_arm {prefix} {
-    # our ROM in page 1 ("ROM_KON5" at 4010h): the address fires in any slot
-    set ::rg_bp [debug set_bp $::rg_label(vh_applied) {[peek 0x4010] == 82} [list rg_shown $prefix]]
+    # our ROM in page 1 ("ROM_KON5" at 4010h): the address fires in any slot. One breakpoint per
+    # dump: two armed less than a tick apart are both pending at once.
+    set ::rg_bps($prefix) [debug set_bp $::rg_label(vh_applied) {[peek 0x4010] == 82} [list rg_shown $prefix]]
 }
 proc rg_shown {prefix} {
-    debug remove_bp $::rg_bp
+    debug remove_bp $::rg_bps($prefix)
+    unset ::rg_bps($prefix)
     rg_dump $prefix
 }

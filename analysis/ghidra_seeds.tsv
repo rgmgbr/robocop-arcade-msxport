@@ -57,6 +57,9 @@
 0x18290	function	player_move
 0x18450	function	player_clamp
 0x184d6	function	player_attack
+0x185ee	label	player_shot_table
+0x185fe	function	player_shot_0
+0x18636	function	player_shot_1
 0x18734	function	player_anchor
 0x18772	function	player_camera
 0x18c66	function	player_jump_start
@@ -64,6 +67,7 @@
 0x18e8c	function	player_frames
 0x18ee0	function	player_frames_st0
 0x18eec	function	player_torso
+0x18f98	label	player_flash
 0x18ff4	function	player_walk_anim
 0x19060	function	player_bob
 0x190c8	function	player_frames_st1

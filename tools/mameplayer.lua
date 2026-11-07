@@ -24,12 +24,19 @@ local coin, start = field("Coin 1"), field("1 Player Start")
 
 -- The timeline, in machine frames from the moment control begins: {length, inputs}.
 local long = os.getenv("MAMEPLAYER_LONG") == "1"
-local timeline = long and {} or {
+local gun = os.getenv("MAMEPLAYER_GUN") == "1"
+local timeline = (long or gun) and {} or {
   {60, ""}, {120, "R"}, {30, ""}, {60, "L"}, {30, ""}, {40, "D"}, {30, "DA"}, {20, ""},
   {4, "J"}, {60, ""}, {4, "RJ"}, {50, "R"}, {30, ""}, {4, "LJ"}, {50, "L"}, {30, ""},
   {30, "A"}, {30, "UA"}, {30, "URA"}, {30, "RA"}, {30, ""}, {30, "ULA"}, {30, "LA"}, {30, "DLA"},
   {30, "DRA"}, {20, ""}, {200, "RA"}, {60, ""},
 }
+if gun then  -- the gun given at once (a measurement): shoot in each direction
+  timeline = {{60, ""},
+    {6, "A"}, {30, ""}, {6, "UA"}, {30, "U"}, {6, "URA"}, {30, "UR"}, {6, "LA"}, {30, "L"},
+    {6, "ULA"}, {30, "UL"}, {30, "R"}, {6, "DA"}, {30, "D"}, {6, "DLA"}, {30, "DL"}, {20, "R"},
+    {4, "J"}, {8, ""}, {6, "A"}, {40, ""}, {4, "J"}, {8, "U"}, {6, "UA"}, {40, ""}, {60, ""}}
+end
 if long then  -- walk right for a minute, firing every 20 frames and jumping now and then
   for i = 1, 180 do
     timeline[#timeline + 1] = {16, (i % 9 == 0) and "RJ" or "R"}
@@ -63,11 +70,24 @@ mameplayer_sub = emu.add_machine_frame_notifier(function()
     end
   end
   for k, f in pairs(inputs) do f:set_value(held:find(k, 1, true) and 1 or 0) end
+  if gun and t0 then  -- (measurement only: his energy kept full, the gun given at once)
+    mem:write_u8(0xffb242, 0x38)
+    mem:write_u8(0xffb3c6, mem:read_u8(0xffb3c6) & 0x7f)
+  end
   if t0 then
     local rec = {}
     for a = 0xffb234, 0xffb27f do rec[#rec + 1] = string.format("%02x", mem:read_u8(a)) end
     local cam = {}
     for a = 0xffb3c6, 0xffb3cb do cam[#cam + 1] = string.format("%02x", mem:read_u8(a)) end
+    local shots = {}
+    for k = 0, 9 do
+      local b = 0xffb286 + 16 * k
+      if mem:read_u8(b) & 0x80 ~= 0 then
+        local w = {}
+        for a = b, b + 15 do w[#w + 1] = string.format("%02x", mem:read_u8(a)) end
+        shots[#shots + 1] = k .. ":" .. table.concat(w)
+      end
+    end
     for a = 0xff8f78, 0xff8f7f do cam[#cam + 1] = string.format("%02x", mem:read_u8(a)) end
     local list = {}
     for i = 0, 255 do
@@ -77,8 +97,8 @@ mameplayer_sub = emu.add_machine_frame_notifier(function()
       end
     end
     local n = #list
-    out:write(string.format("%d %s | %s | %s | %d %s\n", frames - t0, held == "" and "-" or held,
-      table.concat(rec), table.concat(cam), n, table.concat(list, " ")))
+    out:write(string.format("%d %s | %s | %s | %d %s | %s\n", frames - t0, held == "" and "-" or held,
+      table.concat(rec), table.concat(cam), n, table.concat(list, " "), table.concat(shots, " ")))
   end
   if (t0 and step > #timeline) or frames > 20000 then
     out:close()

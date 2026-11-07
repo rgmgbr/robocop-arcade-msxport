@@ -17,7 +17,12 @@ frames (tools/robocop_frames.py):
   yet covered. Per box and line: one colour (layer A), or an OR pair, A colour p and B colour q
   (CC = 1, right after its A in the SAT): pixels in A only show p, in B only q, in both p|q.
 - At most CAP sprites on a line: where a band would need more, the boxes whose pair gains least
-  keep one layer. The rest of a line's 8 is left to shots and effects.
+  keep one layer. The rest of a line's 8 is left to the shots (three at most, one sprite each).
+- The muzzle flash (frames $05-$09, sprite palette 4, drawn over the torso: frame = gun torso + 5)
+  is part of his composition on the tick he fires, so it never adds sprites to a line; its lines
+  take OR pairs over the whole palette (his own keep entries 1-7).
+- The shots ($15E across, $15F up, $160 diagonal; mirrored for the left) are one sprite each, one
+  colour a line from the whole palette.
 
 Outputs, in <out dir>:
 - robocop_spr.bin: the ROM data, 8 KiB banks (FORMAT below);
@@ -30,8 +35,11 @@ Outputs, in <out dir>:
 FORMAT (little-endian; banks counted from the data's first bank):
 - bank 0, offset 0: the composition index, 3 bytes an id: bank, offset (word) of its record;
 - then the lookup (SPR_LOOK): for legs frame L ($0A-$14, 11 rows) and torso slot T (TORSOS order,
-  16 columns): 2 bytes, the right-facing and the left-facing composition's id (FFh: none);
+  16 columns): 4 bytes, the right-facing and the left-facing composition's id, then the same with
+  the muzzle flash (FFh: none);
 - then the whole-body lookup (SPR_BODY): per frame number $00-$48, the two ids;
+- then the shots (SPR_SHOTS): 5 sprites of 48 bytes (pattern 32, colours 16): across, across
+  mirrored, up, diagonal, diagonal mirrored;
 - records, none crossing a bank: db n; then n times: db dy, dx (signed, from the anchor to the
   sprite's top left), db bank, dw offset of its 48 bytes (pattern 32, colours 16; the B sprites'
   colour bytes carry CC = 40h), in SAT order;
@@ -56,6 +64,9 @@ from robocop_frames import frames, render, sprite_cells  # noqa: E402
 
 CAP = 5                                   # RoboCop's sprites on a line, at most
 PAIRS = [(p, q) for p in range(1, 8) for q in range(p + 1, 8)]
+WIDE_PAIRS = [(p, q) for p in range(1, 16) for q in range(p + 1, 16)]
+GUN_TORSOS = (0x00, 0x01, 0x02, 0x03, 0x04)     # their flash: frame + 5
+SHOTS = [(0x15E, False), (0x15E, True), (0x15F, False), (0x160, False), (0x160, True)]
 LEGS = list(range(0x0A, 0x12)) + [0x13, 0x14]   # walk cycle, crouched, in the air
 TORSOS = [0x48, 0x00, 0x01, 0x02, 0x03, 0x04, 0x15, 0x16, 0x17]
 BODIES = list(range(0x1E, 0x29)) + list(range(0x2F, 0x48))
@@ -74,10 +85,12 @@ def lift(legs: int) -> int:
 
 def compose(parts: list[tuple[dict, int, bool]], cells: np.ndarray):
     """Pens of a composition: (frame, lift, mirror) drawn in order, later on top. Returns the
-    pen array and the anchor's position in it (x, y)."""
+    pens (16 x the sprite palette + the pen: RoboCop's palette 0 gives 1-15, the flash's palette 4
+    65-79) and the anchor's position in it (x, y)."""
     drawn = []
     for fr, lf, mirror in parts:
-        pens, _, left, top = render(fr, cells, mirror and not fr["flags"] & 0x8000)
+        pens, pals, left, top = render(fr, cells, mirror and not fr["flags"] & 0x8000)
+        pens = np.where(pens > 0, pals * 16 + pens, 0).astype(np.uint8)
         drawn.append((pens, left, top - lf))     # a lift of -1 moves the frame 1 line down
     x0 = min(d[1] for d in drawn)
     y0 = min(d[2] for d in drawn)
@@ -94,16 +107,18 @@ class Converter:
     """Bands, boxes and per-line OR pairs (robocop2's Converter, with pen-to-entry distances)."""
 
     def __init__(self, dpen: np.ndarray):
-        self.dpen = dpen       # (16 pens, 16 entries): weighted CIELAB distance
+        self.dpen = dpen       # (256 pens, 16 entries): weighted CIELAB distance
+        self.wide = False      # True: colours and pairs over the whole palette (the flash)
 
     def line_choice(self, pens: np.ndarray):
-        one = self.dpen[pens][:, 1:8].sum(0)
+        last = 16 if self.wide else 8
+        one = self.dpen[pens][:, 1:last].sum(0)
         c = int(one.argmin()) + 1
         e1 = float(one[c - 1])
         best = None
         if len(set(pens.tolist())) > 1:
             d = self.dpen[pens]
-            for p, q in PAIRS:
+            for p, q in (WIDE_PAIRS if self.wide else PAIRS):
                 e = float(np.minimum(np.minimum(d[:, p], d[:, q]), d[:, p | q]).sum())
                 if best is None or e < best[0]:
                     best = (e, (p, q))
@@ -196,26 +211,31 @@ def main(argv: list[str]) -> int:
     msx = np.array([((raw[2 * i] >> 4) & 7, raw[2 * i + 1] & 7, raw[2 * i] & 7) for i in range(16)])
     out = Path(argv[6])
     out.mkdir(parents=True, exist_ok=True)
-    pen_lab = lab(arc[256:272].astype(np.float64))
+    pen_lab = lab(arc[256:512].astype(np.float64))
     ent_lab = lab(msx * 255.0 / 7)
     dpen = (((pen_lab[:, None, :] - ent_lab[None]) ** 2) * LAB_W).sum(-1)
     conv = Converter(dpen)
 
     comps: list[dict] = []
-    def add(key, parts):
+    def add(key, parts, wide=False):
         img, ax, ay = compose(parts, cells)
+        conv.wide = wide
         comps.append({"key": key, "img": img, "ax": ax, "ay": ay, "lay": conv.layout(img, ay)})
+        conv.wide = False
         return len(comps) - 1
     look = {}
+    flash = {}
     for legs in LEGS:
         for t in TORSOS:
             for left in (False, True):
                 if left and t in (0x00, 0x01, 0x04) or not left and t in (0x02, 0x03):
                     continue    # the gun's torsos: $00, $01, $04 face right, $02, $03 left
-                if legs == 0x13 and t in (0x01, 0x03, 0x04):
-                    continue    # crouched he cannot aim up
                 look[(legs, t, left)] = add(("pose", legs, t, left),
                                             [(frs[legs], 0, left), (frs[t], lift(legs), left)])
+                if t in GUN_TORSOS:     # firing: the flash over the torso, never mirrored
+                    flash[(legs, t, left)] = add(("flash", legs, t, left),
+                                                 [(frs[legs], 0, left), (frs[t], lift(legs), left),
+                                                  (frs[t + 5], lift(legs), False)], wide=True)
     body = {}
     for b in BODIES:
         for left in (False, True):
@@ -262,19 +282,33 @@ def main(argv: list[str]) -> int:
 
     # layout of the data
     nids = len(comps)
+    assert nids < 255
     look_at = 3 * nids
-    body_at = look_at + 11 * 16 * 2
-    head = bytearray(body_at + 0x49 * 2)
+    body_at = look_at + 11 * 16 * 4
+    shots_at = body_at + 0x49 * 2
+    head = bytearray(shots_at + 48 * len(SHOTS))
+    head[look_at:shots_at] = b"\xff" * (shots_at - look_at)
     for (legs, t, left), i in look.items():
-        head[look_at + ((legs - 0x0A) * 16 + TORSOS.index(t)) * 2 + left] = i
+        head[look_at + ((legs - 0x0A) * 16 + TORSOS.index(t)) * 4 + left] = i
+    for (legs, t, left), i in flash.items():
+        head[look_at + ((legs - 0x0A) * 16 + TORSOS.index(t)) * 4 + 2 + left] = i
     for (b, left), i in body.items():
         head[body_at + b * 2 + left] = i
-    # unused lookup slots: FFh
-    used_look = {look_at + ((l - 0x0A) * 16 + TORSOS.index(t)) * 2 + lf for (l, t, lf) in look}
-    used_body = {body_at + b * 2 + lf for (b, lf) in body}
-    for k in range(look_at, len(head)):
-        if k not in used_look and k not in used_body:
-            head[k] = 0xFF
+    # the shots: one layer, one colour a line from the whole palette
+    shot_looks = []
+    for k, (code, mirror) in enumerate(SHOTS):
+        cell = cells[code][:, ::-1] if mirror else cells[code]
+        vp = np.where(cell > 0, 4 * 16 + cell, 0)
+        bits = (cell > 0).astype(np.uint8)
+        cols = bytearray(16)
+        shot_look = np.zeros((16, 16), np.uint8)
+        for y in range(16):
+            m = vp[y] > 0
+            if m.any():
+                cols[y] = int(dpen[vp[y][m]][:, 1:16].sum(0).argmin()) + 1
+                shot_look[y, m] = cols[y]
+        head[shots_at + 48 * k:shots_at + 48 * k + 48] = pattern_bytes(bits) + bytes(cols)
+        shot_looks.append(shot_look)
     data = bytearray(head)
     rec_pos = []
     pool_bank0 = None
@@ -314,14 +348,16 @@ def main(argv: list[str]) -> int:
         f"SPR_COMPS:  equ {nids}",
         f"SPR_LOOK:   equ {look_at}",
         f"SPR_BODY:   equ {body_at}",
+        f"SPR_SHOTS:  equ {shots_at}",
         f"SPR_POOL:   equ {len(entries)}",
     ]) + "\n")
 
     np.savez_compressed(out / "robocop_spr.npz", **{f"look{i}": c["msx"] for i, c in enumerate(comps)},
                         **{f"dys{i}": np.array(c["dys"]) for i, c in enumerate(comps)},
+                        **{f"shot{k}": v for k, v in enumerate(shot_looks)},
                         anchors=np.array([(c["ax"], c["ay"]) for c in comps]))
     # preview: arcade | MSX, per composition
-    rgb_arc = arc[256:272]
+    rgb_arc = arc[256:512]
     rgb_msx = (msx * 255 // 7).astype(np.uint8)
     cw, ch, per_row = 2 * 80 + 8, 104, 8
     rows = -(-nids // per_row)
@@ -336,7 +372,7 @@ def main(argv: list[str]) -> int:
                     if src[y, x] and 0 <= oy + y < sheet.shape[0] and 0 <= ox + dx + x < sheet.shape[1]:
                         sheet[oy + y, ox + dx + x] = pal[src[y, x]]
     Image.fromarray(sheet).save(out / "robocop_spr.png")
-    print(f"{nids} compositions ({len(look)} poses, {len(body)} whole-body), {len(entries)} distinct "
+    print(f"{nids} compositions ({len(look)} poses, {len(flash)} firing, {len(body)} whole-body), {len(entries)} distinct "
           f"sprites in the pool; sprites a composition: max {max(nspr)}, mean {np.mean(nspr):.1f}; "
           f"most on a line {max(per_line)}; data {len(data)} bytes = {banks} banks")
     print(f"mean CIELAB error of his pixels (weighted, sqrt): {np.mean(err):.2f}; worst composition "
