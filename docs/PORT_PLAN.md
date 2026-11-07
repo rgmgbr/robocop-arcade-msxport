@@ -33,7 +33,9 @@ Each one ends with real-picture checks (headless openMSX captures) on the MSX2, 
 and a run on a freshly powered machine. Release candidates go to the user for their machines.
 
 1. **M1: level 1's play field.**
-   - Read the arcade's level map format: the 68000 data behind the BAC06 column writes.
+   - Read the arcade's level map format: the 68000 data behind the BAC06 column writes. (Done
+     2026-11-06: block maps and blocks by stage; stage 1 rebuilt from the ROM matches MAME's frame,
+     `make level`.)
    - Convert level 1 into SCREEN 5 tiles and a map: the two tile layers composited into one, and the
      joint palette.
    - Scroll through it with robocop2's engines on the MSX2 (V9938) and MSX2+/turbo R (V9958), in a
