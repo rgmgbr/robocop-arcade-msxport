@@ -96,6 +96,10 @@ c7e0 task_09 a stage's special (table at $C806 by stage: stage 4 and the ending 
 17b98 player_state_apply when $FFB236 bit 6 is set: state $FFB240 = $FFB241, sub-step $FFB237 = 0
 18184 player_hit_check when $FFB236 bits 7-6 are clear and a hit flag of $FFB3C6/$FFB3C7 is set, runs a reaction (player_hit_table) that sets the next state
 181de player_hit_table 5 longs: the hit reactions
+185ee player_shot_table 4 longs: the shot routine by weapon ($FFB247)
+185fe player_shot_0 fires weapon 0's shot (also weapons 2 and 3)
+18636 player_shot_1 fires weapon 1's shot
+18f98 player_flash the muzzle flash's frame: 5 + $18FE4[aim] (weapon 3: other frames)
 19260 player_spark while $FFB26D bit 7 is set, adds one 16x16 sprite (code $167) to the list at $FFB080 for 4 frames (inferred: a muzzle flash or spark)
 17bbc player_st0 state 0: on the ground (walk, crouch, punch or shoot, the jump's start); with $FFB3CA bits 0-1 a scripted sequence (gun draw)
 17d6c player_st1 state 1: in the air (jump physics player_jump_move)
@@ -136,6 +140,8 @@ c7e0 task_09 a stage's special (table at $C806 by stage: stage 4 and the ending 
 +entry 18268
 +entry 18280
 +entry 18a2
++entry 185fe
++entry 18636
 +entry 18036
 +entry 18290
 +entry 18450

@@ -443,6 +443,21 @@ record whenever the inputs, state or frames shown change).
     others while turning); $15-$17 punching. It is lowered by $FFB252.
   - $05-$09 are the muzzle flashes (palette 4) and $29-$2E fire. $1E-$28 are crouched and
     knocked poses; $2F-$47 the gun draw and the stage's start and end poses.
+- **Shots** (weapon 0; `player_shot_0` $185FE, `task_0d` $11120; measured with
+  `make playerlog GUN=1`, which gives the gun at once):
+  - 10 slots of 16 bytes at $FFB286: +0 flags (bit 7 in use, bit 5 leftwards), +1 the weapon,
+    +2 x and +6 y in 16.16, +$A the aim x 2, +$C the age.
+  - Start: the muzzle, (dx, dy) by aim at $186F4: up (4, -64), up-right (28, -60), right
+    (20, -44), left (-20, -44), up-left (-16, -60); 11 lower crouched. The shot moves once in the
+    tick it is fired.
+  - Speed by aim: up (0, -16), up-right (+8.5, -11.25), right (+12, 0), left (-12, 0), up-left
+    (-8.5, -11.25). A shot goes when it leaves the screen.
+  - Sprites (palette 4): $15E across, $15F up, $160 diagonal (mirrored for the left), centred on
+    the shot. The muzzle flash: frame 5 + $18FE4[aim] (= the gun torso + 5), on the tick it fires.
+  - Timing (`player_attack`): a press sets $FFB24A = 0, $FFB24B = 1 (weapon 0); the shot is fired
+    at once, then $FFB24A counts 3 ticks before another press is taken; three shots at most.
+- **The gun draw's trigger** is not RoboCop's x: in one run it came at x 985, in another while he
+  stood at x 956. It is an event of the stage (to be read with the objects).
 - **Objects** (`task_19`, $473C): a table at $FF8FC8 of $48-byte entries, the count in $FF8FC6,
   each run by its type (byte 0) through the table at $480A. While the gun is drawn they wait.
 

@@ -121,7 +121,19 @@ anchor_y:  equ VARS+77         ;   and page line
 seq_last:  equ VARS+78         ; the sequence's last step ($FFB257)
 cmd_t:     equ VARS+80         ; 15 bytes: the tile HMMM block
 cmd_p:     equ VARS+96         ; 15 bytes: the page-build HMMM block
-sat_buf:   equ VARS+112        ; RoboCop's attributes, 4 bytes each, then 216
+sat_buf:   equ VARS+112        ; RoboCop's and the shots' attributes, 4 bytes each, then 216
+shots:     equ VARS+200        ; 3 shots ($FFB286): aim (FFh: free), x (fraction, word), y (the same), age
+SHOT_LEN:  equ 8
+NSHOTS:    equ 3               ; weapon 0: three on screen at most ($185E2)
+r_24a:     equ VARS+224        ; $FFB24A: ticks to the next shot
+r_24b:     equ VARS+225        ; $FFB24B: shots still to fire
+r_nshots:  equ VARS+226        ; $FFB249: shots on screen
+r_flash:   equ VARS+227        ; 1: the muzzle flash shows this tick
+n_robo:    equ VARS+228        ; RoboCop's sprites this tick
+SHOT_SLOT: equ 55              ; the shots' patterns (5, tools/msxsprites.py SHOTS) in both sets
+spr_base:  equ VARS+229        ; word: the sprite plane's left edge (cam_x; V9938: d_base)
+n_shotspr: equ VARS+231        ; the shots drawn this tick
+shot_kinds: equ VARS+232       ; 3 bytes: their kinds (SHOTS order)
 
         org 04000h
         db "AB"
@@ -191,6 +203,7 @@ tick:
         call camera_apply
         call read_input
         call robocop
+        call shots_move
         call robo_frames_comp
         call robo_sprites
         call camera_decide
@@ -1007,6 +1020,14 @@ robo_init:
         ld (r_seq),a
         ld (joy_old),a
         ld (fire_held),a
+        ld (r_24a),a
+        ld (r_24b),a
+        ld (r_nshots),a
+        ld (r_flash),a
+        ld a,0FFh
+        ld (shots),a
+        ld (shots+SHOT_LEN),a
+        ld (shots+2*SHOT_LEN),a
         ld a,2
         ld (r_aim),a
         ld a,8
@@ -1178,21 +1199,201 @@ rcl_right:
         ld (rx_f),a
         ret
 
-r_attack:                       ; player_attack ($184D6): without the gun a punch
+r_attack:                       ; player_attack ($184D6): a punch without the gun, else weapon 0
         ld a,(r_f236)
-        and 3
-        ret nz                  ; punching or shooting
+        bit 1,a
+        ret nz                  ; punching
+        bit 0,a
+        jr nz,rat_go            ; a shot under way
         ld a,(joy_new)
         bit 4,a
         ret z
         ld a,(r_gun)
         or a
-        ret nz                  ; (the shots come next)
+        jr z,rat_punch          ; ($FFB3C6 & $84: no gun; an enemy close comes with M3)
+        ld a,(r_nshots)
+        cp NSHOTS
+        ret nc
+        xor a
+        ld (r_24a),a
+        inc a
+        ld (r_24b),a            ; one shot a press ($185E6; sound 7 with M4)
+        ld hl,r_f236
+        set 0,(hl)
+rat_go:
+        ld a,(r_24a)
+        or a
+        jr nz,rat_dec
+        ld a,(r_24b)
+        or a
+        jr nz,rat_fire
+        ld hl,r_f236
+        res 0,(hl)
+        ret
+rat_fire:
+        dec a
+        ld (r_24b),a
+        call shot_new
+        ld a,3
+        ld (r_24a),a
+rat_dec:
+        ld hl,r_24a
+        dec (hl)
+        ret
+rat_punch:
         ld hl,r_f236
         set 1,(hl)
         xor a
         ld (r_pphase),a
         ld (r_ptime),a
+        ret
+
+; --- the shots (weapon 0: player_shot_0 $185FE, task_0d $11120)
+shot_new:                       ; a shot from the gun's muzzle ($186B2: table $186F4, 11 lower crouched)
+        ld hl,shots
+        ld b,NSHOTS
+        ld de,SHOT_LEN
+sn1:
+        ld a,(hl)
+        cp 0FFh
+        jr z,sn2
+        add hl,de
+        djnz sn1
+        ret
+sn2:
+        push hl
+        pop ix
+        ld a,(r_aim)
+        ld (ix+0),a
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,muzzle
+        add hl,de
+        ld e,(hl)               ; dx (signed)
+        inc hl
+        ld a,(hl)               ; dy (signed)
+        ld b,a
+        ld a,(r_dir)
+        cp 4
+        ld a,b
+        jr nz,sn3
+        add a,11
+sn3:
+        ld c,a                  ; C = dy
+        ld a,e
+        ld hl,(rx)
+        call add_signed
+        ld (ix+2),l
+        ld (ix+3),h
+        ld a,c
+        ld hl,(ry)
+        call add_signed
+        ld (ix+5),l
+        ld (ix+6),h
+        xor a
+        ld (ix+1),a
+        ld (ix+4),a
+        ld (ix+7),a
+        ld hl,r_nshots
+        inc (hl)
+        ret
+add_signed:                     ; HL += A (signed)
+        ld e,a
+        rla
+        sbc a,a
+        ld d,a
+        add hl,de
+        ret
+muzzle:                         ; $186F4 by aim: dx, dy
+        db 4,-64, 28,-60, 20,-44, 0,0, 0,0, 0,0, -20,-44, -16,-60
+shot_vel:                       ; weapon 0's speed by aim (measured: docs/ARCADE_ANALYSIS.md), 8.8
+        dw 0, -01000h, 00880h, -00B40h, 00C00h, 0, 0, 0
+        dw 0, 0, 0, 0, -00C00h, 0, -00880h, -00B40h
+
+shots_move:                     ; each shot moves, then goes once off the screen
+        ld ix,shots
+        ld b,NSHOTS
+sm1:
+        push bc
+        ld a,(ix+0)
+        cp 0FFh
+        jr z,sm_next
+        add a,a
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,shot_vel
+        add hl,de
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        inc hl
+        push hl
+        push ix
+        pop hl
+        inc hl                  ; x
+        call add_88
+        pop hl
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        push ix
+        pop hl
+        inc hl
+        inc hl
+        inc hl
+        inc hl                  ; y
+        call add_88
+        inc (ix+7)
+        ; off the screen: the centre left of the camera + 8 or past it + 263, or above line 8
+        ld l,(ix+2)
+        ld h,(ix+3)
+        ld de,(cam_x)
+        or a
+        sbc hl,de
+        ld de,WORLD_X0+8
+        or a
+        sbc hl,de
+        jr c,sm_kill
+        ld a,h
+        or a
+        jr nz,sm_kill
+        ld l,(ix+5)
+        ld h,(ix+6)
+        ld de,WORLD_Y0+8
+        or a
+        sbc hl,de
+        jr c,sm_kill
+        ld a,h
+        or a
+        jr z,sm_next
+sm_kill:
+        ld (ix+0),0FFh
+        ld hl,r_nshots
+        dec (hl)
+sm_next:
+        ld de,SHOT_LEN
+        add ix,de
+        pop bc
+        djnz sm1
+        ret
+add_88:                         ; (HL: fraction, word) += DE (signed 8.8)
+        ld a,d
+        rla
+        sbc a,a
+        ld c,a
+        ld a,(hl)
+        add a,e
+        ld (hl),a
+        inc hl
+        ld a,(hl)
+        adc a,d
+        ld (hl),a
+        inc hl
+        ld a,(hl)
+        adc a,c
+        ld (hl),a
         ret
 
 r_jumpcheck:                    ; $181F2: jump pressed, not crouched -> state 1
@@ -1495,6 +1696,8 @@ fr_torso:                       ; player_torso ($18EEC)
         ld a,016h               ; ($18 is $16's twin)
 ft1:
         ld (r_torso),a
+        xor a
+        ld (r_flash),a
         ld hl,r_ptime
         ld a,(hl)
         inc a
@@ -1512,10 +1715,21 @@ ft1:
         res 1,(hl)
         ret
 ft_arms:
+        xor a
+        ld (r_flash),a
         ld a,(r_gun)
         or a
         ld a,048h               ; no gun
         jr z,ft2
+        ld a,(r_f236)           ; firing: the flash while $FFB24A >= 2 ($18F2E)
+        bit 0,a
+        jr z,ft_aim
+        ld a,(r_24a)
+        cp 2
+        jr c,ft_aim
+        ld a,1
+        ld (r_flash),a
+ft_aim:
         ld a,(r_aim)            ; the gun's torso by aim ($18FE4), never mirrored
         ld e,a
         ld d,0
@@ -1557,7 +1771,11 @@ rfc_pose:
         ld a,8
         sub c                   ; the torso's slot
         add a,a
-        add a,e                 ; + mirrored
+        ld b,a
+        ld a,(r_flash)
+        add a,b
+        add a,a
+        add a,e                 ; 4 slot + 2 flash + mirrored
         ld e,a
         ld a,(r_legs)
         sub 0Ah
@@ -1567,7 +1785,8 @@ rfc_pose:
         add hl,hl
         add hl,hl
         add hl,hl
-        add hl,hl               ; 32 bytes a legs frame
+        add hl,hl
+        add hl,hl               ; 64 bytes a legs frame
         add hl,de
         ld de,08000h+SPR_LOOK
         add hl,de
@@ -1686,6 +1905,7 @@ rs_sat:                         ; the attributes: y = line + dy - 1, x = anchor 
         jr nz,rs3
         ld de,(d_base)          ; V9938: R#18 moves the sprites with the picture
 rs3:
+        ld (spr_base),de
         or a
         sbc hl,de
         ld a,l
@@ -1721,11 +1941,11 @@ rs_y:
         pop bc
         inc c
         djnz rs_y
-        ld a,216
-        ld (de),a
-        ; no attribute may hold y 216 (it ends the table): then the whole of him moves up a line
         ld a,c
-        ld b,a
+        ld (n_robo),a
+        ; no attribute may hold y 216 (it ends the table): then the whole of him moves up a line
+        push de
+        ld b,c
         ld hl,sat_buf
 rs_216:
         ld a,(hl)
@@ -1736,9 +1956,10 @@ rs_216:
         inc hl
         inc hl
         djnz rs_216
-        jr rs_out
+        jr rs_shots
 rs_up:
-        ld b,c
+        ld a,(n_robo)
+        ld b,a
         ld hl,sat_buf
 rs_up1:
         dec (hl)
@@ -1747,19 +1968,88 @@ rs_up1:
         inc hl
         inc hl
         djnz rs_up1
-rs_out:
+rs_shots:                       ; the shots: one sprite each, centred on them
         pop de
+        xor a
+        ld (n_shotspr),a
+        ld ix,shots
+        ld b,NSHOTS
+rs_s1:
+        push bc
+        ld a,(ix+0)
+        cp 0FFh
+        jr z,rs_s9
+        ld l,(ix+2)
+        ld h,(ix+3)
+        ld bc,WORLD_X0+8
+        or a
+        sbc hl,bc
+        ld bc,(spr_base)
+        or a
+        sbc hl,bc               ; x on the sprite plane
+        jr c,rs_s9
+        ld a,h
+        or a
+        jr nz,rs_s9
+        ld a,(ix+5)             ; the page line (y - 256), less 8, less 1
+        sub 9
+        cp 216
+        jr nz,rs_s2
+        dec a                   ; (a lone shot moves a line rather than end the table)
+rs_s2:
+        ld (de),a
+        inc de
+        ld a,l
+        ld (de),a
+        inc de
+        ld a,(ix+0)
+        ld c,a
+        ld b,0
+        ld hl,shot_kind
+        add hl,bc
+        ld c,(hl)               ; the kind
+        ld hl,shot_kinds
+        ld a,(n_shotspr)
+        add a,l
+        ld l,a
+        ld a,h
+        adc a,0
+        ld h,a
+        ld (hl),c
+        ld a,c
+        add a,SHOT_SLOT
+        add a,a
+        add a,a
+        ld (de),a
+        inc de
+        xor a
+        ld (de),a
+        inc de
+        ld hl,n_shotspr
+        inc (hl)
+rs_s9:
+        ld bc,SHOT_LEN
+        add ix,bc
+        pop bc
+        djnz rs_s1
+        ld a,216
+        ld (de),a
+        pop de                  ; E = the set
+        push de
         ld a,e
         or a
         ld hl,03A00h+4*SPR0     ; 1FA00h
         jr z,rs4
         ld hl,02A00h+4*SPR0     ; 1EA00h
 rs4:
-        ld a,c
+        ld a,(n_shotspr)
+        ld b,a
+        ld a,(n_robo)
+        add a,b
         add a,a
         add a,a
         inc a
-        ld b,a                  ; 4 n + 1 bytes
+        ld b,a                  ; 4 (n + shots) + 1 bytes
         di
         ld a,7
         call vram_at
@@ -1767,7 +2057,59 @@ rs4:
         ld hl,sat_buf
         ld c,VDP_DATA
         otir
+        pop de
+        ld a,(n_shotspr)        ; the shots' colours, after RoboCop's
+        or a
+        ret z
+        ld a,e
+        or a
+        ld hl,03800h+16*SPR0    ; 1F800h
+        jr z,rs5
+        ld hl,02800h+16*SPR0    ; 1E800h
+rs5:
+        ld a,(n_robo)
+        ld e,a
+        ld d,0
+        ex de,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,de
+        di
+        ld a,7
+        call vram_at
+        ei
+        ld a,SPR_BANK
+        ld (BANK_8000),a
+        ld a,(n_shotspr)
+        ld b,a
+        ld hl,shot_kinds
+rs_sc:
+        push bc
+        ld a,(hl)
+        inc hl
+        push hl
+        ld l,a
+        ld h,0
+        ld e,l
+        ld d,h
+        add hl,hl
+        add hl,de
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl               ; 48 kind
+        ld de,08000h+SPR_SHOTS+32
+        add hl,de
+        ld bc,01000h+VDP_DATA
+        otir
+        pop hl
+        pop bc
+        djnz rs_sc
         ret
+shot_kind:                      ; the shot's sprite by aim: up 2, up-right 3, right 0, left 1, up-left 4
+        db 2, 3, 0, 0, 0, 1, 1, 4
 
 pool_src:                       ; HL -> (bank, offset) of a pool entry: maps it, DE = its address
         ld a,(hl)
@@ -1789,6 +2131,10 @@ sprites_init:
         ld (set_comp+1),a
         xor a
         ld (spr_set),a
+        ld hl,03000h+SHOT_SLOT*32   ; the shots' patterns, set 0
+        call si_shots
+        ld hl,02000h+SHOT_SLOT*32   ; set 1
+        call si_shots
         ld hl,03A00h            ; set 0 attributes
         call si_sat
         ld hl,02A00h            ; set 1
@@ -1828,6 +2174,24 @@ si_tag:                         ; the tag ("TEST n", tools/mkrom.py --tag n): te
         ld a,216
         out (VDP_DATA),a
         ei
+        ret
+si_shots:                       ; the 5 shot patterns from SPR_SHOTS (48-byte records) to HL on
+        di
+        ld a,7
+        call vram_at
+        ei
+        ld a,SPR_BANK
+        ld (BANK_8000),a
+        ld hl,08000h+SPR_SHOTS
+        ld b,5
+sis1:
+        push bc
+        ld bc,02000h+VDP_DATA
+        otir
+        ld bc,16
+        add hl,bc
+        pop bc
+        djnz sis1
         ret
 si_sat:
         ld de,4*SPR0

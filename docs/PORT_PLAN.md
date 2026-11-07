@@ -95,7 +95,15 @@ and a run on a freshly powered machine. Release candidates go to the user for th
        VBL from double-buffered sprite sets; the main loop feeds the VDP without waiting on it.
      - Checked: `tools/checkframe.py` finds 33 dumps exact (11 moments on the Gradiente Expert 2.0,
        Sony HB-F1XDJ and Panasonic FS-A1GT, freshly powered).
-     - To come: shooting (the shots, the muzzle flash), states 2-6 with the enemies.
+     - Shooting (weapon 0, the Auto-9): player_attack's timing (a shot every 4 ticks at most,
+       three on screen), the muzzle from $186F4 (11 lower crouched), the speeds measured in MAME
+       (12 px across, 16 up, 8.5/11.25 diagonal), gone off the screen. The muzzle flash is part of
+       his composition on the tick he fires (50 more compositions), so his line budget stays 5; a
+       shot is one sprite of one layer (3 a line at most).
+     - Checked: 81 more dumps exact (27 moments of shooting each way, crouched and jumping, and the
+       gun draw, on the three machines).
+     - To come: states 2-6 with the enemies; the gun draw's real trigger (an event of the stage: it
+       came at x 985 in one run and later at x 956 in another).
 3. **M3: the enemies.**
    - Thug BOBs from silhouette rectangles; enemy logic ported.
    - The cap parameter with its test-build switch shown on screen, and the damage parameter.

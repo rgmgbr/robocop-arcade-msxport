@@ -11,6 +11,7 @@ and builds the expected picture:
   within the page as R#18 shifts it);
 - RoboCop: his composition's MSX look (tools/msxsprites.py, robocop_spr.npz) with its anchor at his
   position in RAM, one line higher when a sprite would have had y 216;
+- the shots: each one's sprite (SHOTS kind by aim) centred on it, behind RoboCop;
 - a test build's tag (top left) is left out.
 
 Prints the pixels that differ (none: "exact") and writes PREFIX_diff.png (differences in magenta
@@ -119,6 +120,38 @@ def main(argv: list[str]) -> int:
                     continue
                 exp_idx[y, x] = c
                 valid[y, x] = True
+
+    # the shots: behind RoboCop (after him in the attribute table), drawn where the engine draws them
+    base = ram_w("cam_x") if v9958 else ram_w("d_base")
+    sh = lab["shots"] - 0xE000
+    kinds = [2, 3, 0, 0, 0, 1, 1, 4]
+    robo = np.zeros((h, w), bool)
+    for v in range(hh):
+        for u in range(ww):
+            x, y = xa - ax + u, ya - ay + v
+            if look[v, u] and 0 <= x < w and 0 <= y < h:
+                robo[y, x] = True
+    adj = 0 if v9958 else ((regs[18] & 15) ^ 7) - 7
+    for k in range(3):
+        aim = ram[sh + 8 * k]
+        if aim == 0xFF:
+            continue
+        x = struct.unpack_from("<H", ram, sh + 8 * k + 2)[0] - WORLD_X0 - 8 - base
+        if not 0 <= x < 256:
+            continue
+        ys = (ram[sh + 8 * k + 5] - 9) & 255
+        if ys == 216:
+            ys = 215
+        shot = spr[f"shot{kinds[aim]}"]
+        for v in range(16):
+            for u in range(16):
+                c = shot[v, u]
+                sx, sy = x + adj + u, ys + 1 - VIEW_Y + v
+                if c and 0 <= sx < w and 0 <= sy < h and not robo[sy, sx]:
+                    if v9958 and sx < 8:
+                        continue
+                    exp_idx[sy, sx] = c
+                    valid[sy, sx] = True
 
     x0, y0, x1, y1 = TAG_BOX
     valid[y0:y1, x0:x1] = False
