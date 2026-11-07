@@ -148,14 +148,29 @@ row_src:   equ VARS+256        ; MAXSPR x 4: each of his rows this tick: the poo
 set_rows:  equ row_src+4*MAXSPR ; 2 x (1 + 4 MAXSPR): the rows each set's colour table holds (count,
                                ; then as row_src)
 SET_ROWS:  equ 1+4*MAXSPR
-sat_buf:   equ set_rows+2*SET_ROWS ; 4 (MAXSPR + NSHOTS) + 1 bytes: RoboCop's and the shots'
-                               ; attributes, 4 bytes each, then 216
-rec_n:     equ sat_buf+4*(MAXSPR+NSHOTS)+1 ; his record's main entries
+MAXEN:     equ 14              ; an enemy's rows, at most (tools/msxenemies.py: 14)
+ENE_SLOT:  equ 28              ; the enemy's first pattern slot (RoboCop's take 0-27)
+sat_buf:   equ set_rows+2*SET_ROWS ; 4 (NSHOTS + MAXSPR + MAXEN) + 1 bytes: the shots', RoboCop's and
+                               ; the enemy's attributes, 4 bytes each, then 216
+rec_n:     equ sat_buf+4*(MAXSPR+NSHOTS+MAXEN)+1 ; his record's main entries
 rec_m:     equ rec_n+1         ; its tail: the pairs' one-layer versions
 rec_tail:  equ rec_m+1         ; word: the tail's address (8000h window)
 cut_mask:  equ rec_tail+2      ; word: bit t, the pair whose one-layer version is the tail's t, cut
 last_cut:  equ cut_mask+2      ; FFh: the pair of the A just read is cut (its B is left out)
 rs_pat:    equ last_cut+1      ; the pattern number of the row being built
+en_on:     equ rs_pat+1        ; the enemy slot (the cap's one): 0 free
+en_type:   equ en_on+1         ; its type ($01, $2B)
+en_x:      equ en_type+1       ; word: world x (as rx)
+en_y:      equ en_x+2          ; word: world y (as ry)
+en_frame:  equ en_y+2          ; its frame (+$12, from 1)
+en_face:   equ en_frame+1      ; its facing (+$14 bit 0)
+en_pic:    equ en_face+1       ; its picture (tools/msxenemies.py's id)
+en_tick:   equ en_pic+1        ; (the test enemy's animation counter)
+n_en:      equ en_tick+1       ; its rows this tick
+en_ay:     equ n_en+1          ; its anchor's page line (low byte)
+en_ax:     equ en_ay+1         ; word: its anchor's x on the sprite plane
+en_setpic: equ en_ax+2         ; 2 bytes: the picture whose patterns each set holds (FFh: none)
+en_rsrc:   equ en_setpic+2     ; MAXEN x 4: its rows' pool entries (bank, offset word) and EC bits
 flip_wait: equ VARS+240        ; V9938: 1 from a page flip until the VBL hook shows it
 HIDE_Y:    equ VIEW_Y+216      ; a sprite wholly off the screen: display line y + 1 - R#23 = 217, under
                                ; the 212 lines (and 216 after the y 216 rule's move, still under them)
@@ -239,6 +254,9 @@ tk_go:                          ; of the picture to be thrown back when the came
         call read_input
         call robocop
         call feed38
+        if TAG
+        call en_test
+        endif
         call shots_move
         call robo_frames_comp
         call robo_sprites
@@ -2229,9 +2247,13 @@ rs_up1:
         djnz rs_up1
 rs_216x:
         pop de
+        call en_rows            ; the enemy's rows after his (n_en)
         ld a,216
         ld (de),a
         call rs_upload          ; his patterns and colours into the set being written: E = the set
+        push de
+        call en_upload          ; the enemy's
+        pop de
         push de
         ld a,e
         or a
@@ -2239,12 +2261,15 @@ rs_216x:
         jr z,rs4
         ld hl,02A00h+4*SPR0     ; 1EA00h
 rs4:
+        ld a,(n_en)
+        ld b,a
         ld a,(n_robo)
+        add a,b
         add a,NSHOTS
         add a,a
         add a,a
         inc a
-        ld b,a                  ; 4 (shots + n) + 1 bytes
+        ld b,a                  ; 4 (shots + his + the enemy's) + 1 bytes
         di
         ld a,7
         call vram_at
@@ -2291,6 +2316,385 @@ rs_sc:
         pop bc
         djnz rs_sc
         ret
+; --- the enemy (M3): one slot, drawn after RoboCop from tools/msxenemies.py's records
+en_rec:                         ; HL = the enemy's record (its bank at 8000h), B = its main entries
+        ld a,ENE_BANK
+        ld (BANK_8000),a
+        ld hl,08000h            ; the type table: type, frames, first id (word)
+        ld a,(en_type)
+        ld b,ENE_TYPES
+er1:
+        cp (hl)
+        jr z,er2
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        djnz er1
+        ld b,0                  ; (a type without pictures: nothing drawn)
+        ret
+er2:
+        inc hl
+        inc hl
+        ld e,(hl)
+        inc hl
+        ld d,(hl)               ; its first picture
+        ld a,(en_frame)
+        dec a
+        add a,a
+        ld l,a
+        ld h,0
+        ld a,(en_face)
+        and 1
+        add a,l
+        ld l,a
+        add hl,de               ; the picture: first + 2 (frame - 1) + facing
+        ld a,l
+        ld (en_pic),a
+        ld e,l
+        ld d,h
+        add hl,hl
+        add hl,de               ; 3 id
+        ld de,08000h+ENE_INDEX
+        add hl,de
+        ld a,(hl)
+        inc hl
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        add a,ENE_BANK
+        ld (BANK_8000),a
+        ld hl,08000h
+        add hl,de
+        ld b,(hl)
+        inc hl                  ; -> m
+        ret
+
+en_rows:                        ; DE -> sat_buf after RoboCop's rows: the enemy's rows (all its
+        xor a                   ; layers: its pairs are never cut), n_en
+        ld (n_en),a
+        ld a,(en_on)
+        or a
+        ret z
+        push de
+        call en_rec             ; B = n
+        pop de
+        ld a,b
+        or a
+        ret z
+        ld a,(n_robo)           ; the table's 32: what is left after the tag, the shots and him
+        add a,SPR0+NSHOTS
+        neg
+        add a,32
+        cp b
+        jr nc,enr0
+        ld b,a                  ; (the budget keeps this from happening; never more than fits)
+        or a
+        ret z
+        ld a,0FFh               ; (part of the picture: neither set holds the whole of it)
+        ld (en_setpic),a
+        ld (en_setpic+1),a
+enr0:
+        inc hl                  ; -> the first main entry
+        push hl
+        pop ix
+        ld hl,(en_y)
+        ld a,l
+        ld (en_ay),a
+        ld hl,(en_x)
+        push de
+        ld de,WORLD_X0
+        or a
+        sbc hl,de
+        ld de,(spr_base)
+        or a
+        sbc hl,de
+        pop de
+        ld (en_ax),hl
+        ld iy,en_rsrc
+        ld c,0
+enr1:
+        push bc
+        ld a,(ix+2)
+        ld (iy+0),a
+        ld a,(ix+3)
+        ld (iy+1),a
+        ld a,(ix+4)
+        ld (iy+2),a
+        ld a,(en_ay)
+        add a,(ix+0)
+        dec a
+        ld (de),a               ; y
+        ld a,(ix+1)
+        ld l,a
+        rla
+        sbc a,a
+        ld h,a
+        ld bc,(en_ax)
+        add hl,bc
+        ld b,0
+        ld a,h
+        or a
+        jr z,enr3
+        inc a
+        jr nz,enr2
+        ld a,l
+        cp 0E0h
+        jr c,enr2
+        add a,32
+        ld l,a
+        ld b,080h
+        jr enr3
+enr2:
+        ld a,HIDE_Y
+        ld (de),a
+        ld l,0
+enr3:
+        ld (iy+3),b
+        inc de
+        ld a,l
+        ld (de),a               ; x
+        inc de
+        pop bc
+        push bc
+        ld a,c
+        add a,ENE_SLOT
+        add a,a
+        add a,a
+        ld (de),a               ; pattern
+        inc de
+        xor a
+        ld (de),a
+        inc de
+        ld bc,4
+        add iy,bc
+        ld bc,6
+        add ix,bc
+        ld hl,n_en
+        inc (hl)
+        pop bc
+        inc c
+        djnz enr1
+        ld a,(n_en)             ; no row may hold y 216: then the whole of it moves up a line
+        ld b,a
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        ex de,hl
+        or a
+        sbc hl,de
+        ex de,hl                ; DE -> its first row
+        push de
+        push bc
+enr4:
+        ld a,(de)
+        cp 216
+        jr z,enr5
+        inc de
+        inc de
+        inc de
+        inc de
+        djnz enr4
+        pop bc
+        jr enr7
+enr5:
+        pop bc
+        pop de
+        push de
+enr6:
+        ld a,(de)
+        dec a
+        ld (de),a
+        inc de
+        inc de
+        inc de
+        inc de
+        djnz enr6
+enr7:
+        pop de                  ; DE -> after its rows
+        ld a,(n_en)
+        add a,a
+        add a,a
+        add a,e
+        ld e,a
+        ld a,d
+        adc a,0
+        ld d,a
+        ret
+
+en_upload:                      ; E = the set: the enemy's patterns (a new picture) and its colour rows
+        ld a,(n_en)
+        or a
+        ret z
+        ld d,0
+        ld hl,en_setpic
+        add hl,de
+        ld a,(en_pic)
+        cp (hl)
+        jr z,enu_col
+        ld (hl),a
+        ld a,e
+        or a
+        ld hl,03000h+ENE_SLOT*32
+        jr z,enu1
+        ld hl,02000h+ENE_SLOT*32
+enu1:
+        push de
+        di
+        ld a,7
+        call vram_at
+        ei
+        ld a,(n_en)
+        ld b,a
+        ld hl,en_rsrc
+enu2:
+        push bc
+        push hl
+        call pool_src_e
+        ex de,hl
+        ld bc,02000h+VDP_DATA
+        otir
+        pop hl
+        ld bc,4
+        add hl,bc
+        pop bc
+        djnz enu2
+        pop de
+enu_col:                        ; its colour rows after RoboCop's: each tick (its place moves with his)
+        ld a,(n_robo)
+        add a,RSPR0
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld a,e
+        or a
+        ld bc,03800h
+        jr z,enu3
+        ld bc,02800h
+enu3:
+        add hl,bc
+        di
+        ld a,7
+        call vram_at
+        ei
+        ld a,(n_en)
+        ld b,a
+        ld hl,en_rsrc
+enu4:
+        push bc
+        push hl
+        call pool_src_e
+        ld a,(hl)               ; its EC bit
+        ex de,hl
+        ld bc,32
+        add hl,bc
+        or a
+        jr nz,enu5
+        ld bc,01000h+VDP_DATA
+        otir
+        jr enu7
+enu5:
+        ld c,a
+        ld b,16
+enu6:
+        ld a,(hl)
+        or c
+        out (VDP_DATA),a
+        inc hl
+        djnz enu6
+enu7:
+        pop hl
+        ld bc,4
+        add hl,bc
+        pop bc
+        djnz enu4
+        ret
+
+pool_src_e:                     ; as pool_src, for the enemies' pool (blob ENE)
+        ld a,(hl)
+        add a,ENE_BANK
+        ld (BANK_A000),a
+        inc hl
+        ld e,(hl)
+        inc hl
+        ld a,(hl)
+        add a,0A0h
+        ld d,a
+        inc hl
+        ret
+
+        if TAG
+en_test:                        ; a test build's thug: comes from x 760 when RoboCop passes x 560,
+        ld a,(en_on)            ; walks to 48 px from him (frames 1-4, 4 ticks each), then stands
+        or a                    ; (frame 7); key 5 held: it stays where it is
+        jr nz,et2
+        ld hl,(rx)
+        ld de,560
+        or a
+        sbc hl,de
+        ret c
+        ld a,1
+        ld (en_on),a
+        ld (en_type),a
+        ld (en_frame),a
+        ld (en_face),a
+        xor a
+        ld (en_tick),a
+        ld hl,760
+        ld (en_x),hl
+        ld hl,FLOOR_Y-1         ; (the thugs walk the street at y 479: their soles on his line)
+        ld (en_y),hl
+        ret
+et2:
+        ld a,(NEWKEY)
+        bit 5,a
+        ret z
+        ld hl,(en_x)
+        ld de,(rx)
+        or a
+        sbc hl,de               ; en_x - rx
+        ld a,1
+        jr nc,et3
+        xor a                   ; it is left of him: it faces right
+        ex de,hl
+        ld hl,0
+        or a
+        sbc hl,de
+et3:
+        ld (en_face),a
+        ld de,48
+        or a
+        sbc hl,de
+        jr c,et6                ; within 48 px: it stands
+        ld hl,(en_x)            ; a pixel towards him
+        ld a,(en_face)
+        or a
+        jr z,et4
+        dec hl
+        jr et5
+et4:
+        inc hl
+et5:
+        ld (en_x),hl
+        ld hl,en_tick
+        inc (hl)
+        ld a,(hl)
+        rrca
+        rrca
+        and 3
+        inc a
+        ld (en_frame),a
+        ret
+et6:
+        ld a,7
+        ld (en_frame),a
+        ret
+        endif
+
 cut_test:                       ; A = t: NZ (and last_cut FFh) when the pair t is cut; A kept
         push hl
         push bc
@@ -2487,6 +2891,11 @@ sprites_init:
         ld (set_comp+1),a
         ld (set_rows),a         ; (no rows held yet: a count no picture has)
         ld (set_rows+SET_ROWS),a
+        ld (en_setpic),a
+        ld (en_setpic+1),a
+        xor a
+        ld (en_on),a
+        ld (n_en),a
         ld hl,0
         ld (cut_mask),hl
         xor a
