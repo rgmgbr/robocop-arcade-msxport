@@ -10,7 +10,9 @@ and builds the expected picture:
   (cam_x; lines from R#23), where the display shows it (V9958: right of the 8 masked pixels; V9938:
   within the page as R#18 shifts it);
 - RoboCop: his composition's MSX look (tools/msxsprites.py, robocop_spr.npz) with its anchor at his
-  position in RAM, one line higher when a sprite would have had y 216;
+  position in RAM, one line higher when a sprite would have had y 216, cut at the edges of the
+  display (V9958: the 8 masked pixels; V9938: the border R#18 uncovers), as the arcade's screen
+  cuts him: nothing may come round to the other side;
 - the shots: each one's sprite (SHOTS kind by aim) centred on it, behind RoboCop;
 - a test build's tag (top left) is left out;
 - the palette: the VDP's must be the stage's (build/conv/stage<N>.pal) under the colour grade in RAM
@@ -118,9 +120,7 @@ def main(argv: list[str]) -> int:
         for u in range(ww):
             c = look[v, u]
             x, y = xa - ax + u, ya - ay + v
-            if c and 0 <= x < w and 0 <= y < h:
-                if v9958 and x < 8:
-                    continue
+            if c and x_lo <= x < x_hi and 0 <= y < h:
                 exp_idx[y, x] = c
                 valid[y, x] = True
 
@@ -150,9 +150,7 @@ def main(argv: list[str]) -> int:
             for u in range(16):
                 c = shot[v, u]
                 sx, sy = x + adj + u, ys + 1 - VIEW_Y + v
-                if c and 0 <= sx < w and 0 <= sy < h and not robo[sy, sx]:
-                    if v9958 and sx < 8:
-                        continue
+                if c and x_lo <= sx < x_hi and 0 <= sy < h and not robo[sy, sx]:
                     exp_idx[sy, sx] = c
                     valid[sy, sx] = True
 

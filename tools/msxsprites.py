@@ -281,6 +281,7 @@ def main(argv: list[str]) -> int:
         err.append(float(np.sqrt(dpen[c["img"][m], msx_look[m]]).mean()) if m.any() else 0.0)
 
     # layout of the data
+    assert max(nspr) <= 20, "a composition over msx/game.asm's MAXSPR sprites"
     nids = len(comps)
     assert nids < 255
     look_at = 3 * nids

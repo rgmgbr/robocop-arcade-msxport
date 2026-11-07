@@ -68,6 +68,8 @@ and a run on a freshly powered machine. Release candidates go to the user for th
          middle tones two levels up), switched with the next display by the VBL hook, so that the
          user can compare them on a real screen (test3). On the previews, 2 is the closest to the
          arcade's look; 3 washes the sky out.
+       - The user's choice (2026-11-07, test3 on the SX-2): 2, "practically identical to the
+         arcade". The keys stay in test builds.
    - Scroll through it on the MSX2 (V9938) and MSX2+/turbo R (V9958). Done 2026-11-06:
      `msx/m1view.asm` and `make rom` give `build/rom/m1view.rom`, a 128 KB Konami SCC MegaROM.
      - The engine: SCREEN 5; 365 tiles in a VRAM cache on pages 2-3; the map in RAM.
@@ -114,6 +116,23 @@ and a run on a freshly powered machine. Release candidates go to the user for th
        shot is one sprite of one layer (3 a line at most).
      - Checked: 81 more dumps exact (27 moments of shooting each way, crouched and jumping, and the
        gun draw, on the three machines).
+     - The screen's edges (2026-11-07, the user's report on test3: near an edge, shooting, pieces of
+       him came round to the other side; jumping and shooting left, "broken pixels"). His sprites'
+       x was 8-bit: the anchor plus a negative dx wrapped. The arcade lets him stand 16 px from the
+       left edge (player_clamp) with the gun and its flash reaching 48 px further, and at the
+       stage's end (camera 1280) 16 px from the right one.
+       - Now x is 16 bits. A sprite at -32..-1 takes the early clock (EC, bit 7 of its colour
+         rows) and x + 32; one wholly off the screen goes under the display (y = R#23 + 216),
+         keeping its attribute, since the colour rows go with it. The VDP cuts the right edge
+         itself. Each set remembers its EC bits; its colour rows are rewritten when they change.
+       - Shots need none: they go when their centre leaves the screen, as their sprite would
+         cross 0.
+       - `tools/checkframe.py` cuts the expected picture at the display's edges (the V9958's 8
+         masked pixels, the V9938's R#18 border), so any piece coming round shows as a
+         difference.
+       - Checked: 423 dumps exact, every tick of jumps shooting left and up-left mid-screen and
+         of standing, walking, crouching and jumping while shooting at the left edge, on the three
+         machines freshly powered; 70 more at the right edge at the stage's end.
      - To come: states 2-6 with the enemies; the gun draw's real trigger (an event of the stage: it
        came at x 985 in one run and later at x 956 in another).
 3. **M3: the enemies.**

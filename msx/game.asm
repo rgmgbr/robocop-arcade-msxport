@@ -136,6 +136,12 @@ n_shotspr: equ VARS+231        ; the shots drawn this tick
 shot_kinds: equ VARS+232       ; 3 bytes: their kinds (SHOTS order)
 grade:     equ VARS+236        ; the colour grade shown (pal.inc, tools/msxgrade.py)
 pal_pending: equ VARS+237      ; 1: the VBL hook writes that grade's palette with the next display
+anchor16:  equ VARS+238        ; word: his anchor's x on the sprite plane, 16 bits (it may leave 0-255)
+MAXSPR:    equ 20              ; his sprites a composition, at most (tools/msxsprites.py asserts it)
+ec_buf:    equ VARS+256        ; MAXSPR bytes: each sprite's EC bit this tick (80h: x -32..-1)
+set_ec:    equ ec_buf+MAXSPR   ; 2 x MAXSPR: the EC bits each set's colour rows hold
+HIDE_Y:    equ VIEW_Y+216      ; a sprite wholly off the screen: display line y + 1 - R#23 = 217, under
+                               ; the 212 lines (and 216 after the y 216 rule's move, still under them)
 
         org 04000h
         db "AB"
@@ -1873,74 +1879,10 @@ rec_of:                         ; A = composition: HL = its record (mapped at 80
         ret
 
 robo_sprites:
-        ld a,(spr_set)
-        xor 1                   ; the set to write: the one not shown
-        ld e,a
-        ld d,0
-        ld hl,set_comp
-        add hl,de
-        ld a,(r_comp)
-        cp (hl)
-        jr z,rs_sat
-        ld (hl),a
-        ; patterns, slot 0 on
-        ld a,e
-        or a
-        ld hl,03000h            ; 1F000h
-        jr z,rs1
-        ld hl,02000h            ; 1E000h
-rs1:
-        push de
-        di
-        ld a,7
-        call vram_at
-        ei
-        ld a,(r_comp)
-        call rec_of
-rs_pat:
-        push bc
-        inc hl
-        inc hl
-        call pool_src
-        push hl
-        ex de,hl
-        ld bc,02000h+VDP_DATA
-        otir
-        pop hl
-        pop bc
-        djnz rs_pat
-        pop de
-        ; colours, attribute SPR0 on
-        ld a,e
-        or a
-        ld hl,03800h+16*SPR0    ; 1F800h
-        jr z,rs2
-        ld hl,02800h+16*SPR0    ; 1E800h
-rs2:
-        push de
-        di
-        ld a,7
-        call vram_at
-        ei
-        ld a,(r_comp)
-        call rec_of
-rs_col:
-        push bc
-        inc hl
-        inc hl
-        call pool_src
-        push hl
-        ex de,hl
-        ld bc,32
-        add hl,bc
-        ld bc,01000h+VDP_DATA
-        otir
-        pop hl
-        pop bc
-        djnz rs_col
-        pop de
-rs_sat:                         ; the attributes: y = line + dy - 1, x = anchor + dx
-        push de
+        ; his attributes: y = line + dy - 1, x = anchor + dx on the sprite plane, in 16 bits. A
+        ; sprite partly off the left edge (x -32..-1) takes the early clock (EC: bit 7 of its colour
+        ; rows) and x + 32; one wholly off the screen goes under the display, keeping its attribute
+        ; (the colour rows go with the attribute). The VDP itself cuts one at the right edge.
         ld hl,(ry)
         ld a,l
         ld (anchor_y),a         ; world y - 256: the page line (low byte)
@@ -1957,11 +1899,13 @@ rs3:
         ld (spr_base),de
         or a
         sbc hl,de
+        ld (anchor16),hl
         ld a,l
         ld (anchor_x),a
         ld a,(r_comp)
         call rec_of
         ld de,sat_buf
+        ld ix,ec_buf
         ld c,0                  ; pattern slot
 rs_y:
         push bc
@@ -1969,13 +1913,45 @@ rs_y:
         add a,(hl)
         dec a
         ld (de),a               ; y
-        inc de
         inc hl
-        ld a,(anchor_x)
-        add a,(hl)
+        ld a,(hl)               ; dx
+        inc hl
+        inc hl
+        inc hl
+        inc hl                  ; the next sprite (5 bytes each)
+        push hl
+        ld l,a
+        rla
+        sbc a,a
+        ld h,a
+        ld bc,(anchor16)
+        add hl,bc               ; x, 16 bits
+        ld b,0                  ; its EC bit
+        ld a,h
+        or a
+        jr z,rs_x               ; 0-255
+        inc a
+        jr nz,rs_hide           ; 256 on, or far left
+        ld a,l
+        cp 0E0h
+        jr c,rs_hide            ; left of -32
+        add a,32
+        ld l,a
+        ld b,080h               ; -32..-1: EC draws it 32 px to the left
+        jr rs_x
+rs_hide:
+        ld a,HIDE_Y
+        ld (de),a
+        ld l,0
+rs_x:
+        ld (ix+0),b
+        inc ix
+        inc de
+        ld a,l
         ld (de),a               ; x
         inc de
-        inc hl
+        pop hl
+        pop bc
         ld a,c
         add a,a
         add a,a
@@ -1984,10 +1960,6 @@ rs_y:
         xor a
         ld (de),a
         inc de
-        inc hl
-        inc hl
-        inc hl
-        pop bc
         inc c
         djnz rs_y
         ld a,c
@@ -2083,7 +2055,7 @@ rs_s9:
         djnz rs_s1
         ld a,216
         ld (de),a
-        pop de                  ; E = the set
+        call rs_upload          ; his patterns and colours into the set being written: E = the set
         push de
         ld a,e
         or a
@@ -2157,6 +2129,123 @@ rs_sc:
         pop bc
         djnz rs_sc
         ret
+rs_upload:                      ; his patterns and colours into the set not shown; E = that set
+        ld a,(spr_set)
+        xor 1
+        ld e,a
+        ld d,0
+        ld hl,set_comp
+        add hl,de
+        ld a,(r_comp)
+        cp (hl)
+        jr z,ru_ec
+        ld (hl),a
+        ld a,e                  ; a new composition: its patterns, slot 0 on
+        or a
+        ld hl,03000h            ; 1F000h
+        jr z,ru1
+        ld hl,02000h            ; 1E000h
+ru1:
+        push de
+        di
+        ld a,7
+        call vram_at
+        ei
+        ld a,(r_comp)
+        call rec_of
+ru_pat:
+        push bc
+        inc hl
+        inc hl
+        call pool_src
+        push hl
+        ex de,hl
+        ld bc,02000h+VDP_DATA
+        otir
+        pop hl
+        pop bc
+        djnz ru_pat
+        pop de
+        jr ru_col
+ru_ec:                          ; the same composition: its colours again only if an EC bit changed
+        ld hl,set_ec
+        ld a,e
+        or a
+        jr z,ru_ec1
+        ld hl,set_ec+MAXSPR
+ru_ec1:
+        ld a,(n_robo)
+        ld b,a
+        ld ix,ec_buf
+ru_ec2:
+        ld a,(ix+0)
+        cp (hl)
+        jr nz,ru_col
+        inc ix
+        inc hl
+        djnz ru_ec2
+        ret
+ru_col:                         ; colours (attribute SPR0 on), each sprite's EC bit ORed in
+        push de
+        ld hl,set_ec            ; the set now holds this tick's EC bits
+        ld a,e
+        or a
+        jr z,ru_c0
+        ld hl,set_ec+MAXSPR
+ru_c0:
+        ex de,hl
+        ld hl,ec_buf
+        ld a,(n_robo)
+        ld c,a
+        ld b,0
+        ldir
+        pop de
+        ld a,e
+        or a
+        ld hl,03800h+16*SPR0    ; 1F800h
+        jr z,ru2
+        ld hl,02800h+16*SPR0    ; 1E800h
+ru2:
+        push de
+        di
+        ld a,7
+        call vram_at
+        ei
+        ld ix,ec_buf
+        ld a,(r_comp)
+        call rec_of
+ru_c1:
+        push bc
+        inc hl
+        inc hl
+        call pool_src
+        push hl
+        ex de,hl
+        ld bc,32
+        add hl,bc               ; its 16 colour bytes
+        ld a,(ix+0)
+        inc ix
+        or a
+        jr nz,ru_c2
+        ld bc,01000h+VDP_DATA
+        otir
+        jr ru_c4
+ru_c2:
+        ld c,a
+        ld b,16
+ru_c3:
+        ld a,(hl)
+        or c
+        out (VDP_DATA),a
+        inc hl
+        djnz ru_c3
+ru_c4:
+        pop hl
+        pop bc
+        djnz ru_c1
+        pop de
+        ret
+
 shot_kind:                      ; the shot's sprite by aim: up 2, up-right 3, right 0, left 1, up-left 4
         db 2, 3, 0, 0, 0, 1, 1, 4
 
