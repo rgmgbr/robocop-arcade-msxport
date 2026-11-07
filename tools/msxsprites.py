@@ -48,9 +48,12 @@ FORMAT (little-endian; banks counted from the data's first bank):
 - then the whole-body lookup (SPR_BODY): per frame number $00-$48, the two ids;
 - then the shots (SPR_SHOTS): 5 sprites of 48 bytes (pattern 32, colours 16): across, across
   mirrored, up, diagonal, diagonal mirrored;
-- records, none crossing a bank: db n; then n times: db dy, dx (signed, from the anchor to the
-  sprite's top left), db bank, dw offset of its 48 bytes (pattern 32, colours 16; the B sprites'
-  colour bytes carry CC = 40h), in SAT order;
+- records, none crossing a bank: db n, m; then n times (in SAT order): db dy, dx (signed, from the
+  anchor to the sprite's top left), db bank, dw offset of its 48 bytes (pattern 32, colours 16;
+  the B sprites' colour bytes carry CC = 40h), db link (0: a box of one layer; 80h + t: the A of
+  a pair, its one-layer version the tail's entry t; 40h: the B of the pair before); then m times,
+  a pair's one-layer version: db bank, dw offset, db its band (the dy of its band, signed), db its
+  rank in the band (0: the pair that gains least, cut first);
 - the sprite pool: 48-byte entries, 170 a bank.
 
 usage: msxsprites.py <set .zip> <maincpu.bin> <pal.bin> <palx.bin> <stage .pal> <out dir>
@@ -257,6 +260,7 @@ class Converter:
         nb = dict(b)
         A, B, look = b["A"].copy(), b["B"].copy(), b["look"].copy()
         cA = b["cA"].copy()
+        A1, look1, cA1 = b["A1"].copy(), b["look1"].copy(), b["cA1"].copy()
         for k in range(16):
             yy = y + k
             if not 0 <= yy < h:
@@ -276,7 +280,12 @@ class Converter:
                 look[k, i] = kk
                 A[k, i] = kk in (p, p | q) if q else 1
                 B[k, i] = bool(q) and kk in (q, p | q)
-        nb.update({"A": A, "B": B, "cA": cA, "look": look, "kind": 1})
+            if cA1[k] == 0:                     # its one-layer version: the line's one colour
+                cA1[k] = p
+            for i in cols:
+                A1[k, i] = 1
+                look1[k, i] = cA1[k]
+        nb.update({"A": A, "B": B, "cA": cA, "look": look, "A1": A1, "cA1": cA1, "look1": look1, "kind": 1})
         return nb
 
     def placements(self, cols: np.ndarray) -> list[list[int]]:
@@ -420,24 +429,38 @@ def main(argv: list[str]) -> int:
     per_line = []
     nspr = []
     err = []
+    def pool_of(blob: bytes) -> int:
+        if blob not in pool:
+            pool[blob] = len(entries)
+            entries.append(blob)
+        return pool[blob]
     for c in comps:
-        sprites = []
+        sprites, tail = [], []
+        a1_looks, a1_pos = [], []
         ax, ay = c["ax"], c["ay"]
         for y, boxes in c["lay"]:
             n_line = 0
+            ranks = {id(b): r for r, b in enumerate(sorted((b for b in boxes if b["has_b"]), key=lambda b: b["gain"]))}
             for b in boxes:
+                info = 0
+                if b["has_b"]:                  # its one-layer version, for a band cut back
+                    info = 0x80 | len(tail)
+                    tail.append((pool_of(pattern_bytes(b["A1"]) + bytes(int(v) for v in b["cA1"])), y - ay, ranks[id(b)]))
+                    a1_looks.append(b["look1"])
+                    a1_pos.append((b["x"], y))
                 for layer, col, cc in (("A", "cA", 0), ("B", "cB", 0x40)):
                     if layer == "B" and not b["has_b"]:
                         continue
-                    blob = pattern_bytes(b[layer]) + bytes(int(v) | cc for v in b[col])
-                    if blob not in pool:
-                        pool[blob] = len(entries)
-                        entries.append(blob)
-                    sprites.append((y - ay, b["x"] - ax, pool[blob]))
+                    e = pool_of(pattern_bytes(b[layer]) + bytes(int(v) | cc for v in b[col]))
+                    sprites.append((y - ay, b["x"] - ax, e, info if layer == "A" else 0x40))
                     n_line += 1
             per_line.append(n_line)
-        records.append(sprites)
-        c["dys"] = sorted({dy for dy, _, _ in sprites})
+        records.append((sprites, tail))
+        c["a1"] = np.array(a1_looks, np.uint8).reshape(-1, 16, 16)
+        c["a1pos"] = np.array(a1_pos, np.int32).reshape(-1, 2)
+        c["a1band"] = np.array([t[1] for t in tail], np.int32)
+        c["a1rank"] = np.array([t[2] for t in tail], np.int32)
+        c["dys"] = sorted({dy for dy, _, _, _ in sprites})
         nspr.append(len(sprites))
         # the picture as the MSX shows it, for the preview and the error
         msx_look = np.zeros_like(c["img"])
@@ -487,9 +510,8 @@ def main(argv: list[str]) -> int:
     pool_bank0 = None
     # records after the head, none crossing a bank
     recs_bin = []
-    for sprites in records:
-        recs_bin.append(bytes([len(sprites)]) + b"".join(
-            struct.pack("<bbBH", dy, dx, 0, 0) for dy, dx, _ in sprites))
+    for sprites, tail in records:
+        recs_bin.append(bytes(2 + 6 * len(sprites) + 5 * len(tail)))
     # the pool's first bank comes after the records
     pos = len(data)
     for r in recs_bin:
@@ -500,11 +522,14 @@ def main(argv: list[str]) -> int:
     pool_bank0 = -(-pos // BANK)
     data = bytearray(pool_bank0 * BANK)
     data[:len(head)] = head
-    for i, (sprites, p) in enumerate(zip(records, rec_pos)):
-        r = bytearray([len(sprites)])
-        for dy, dx, e in sprites:
+    for i, ((sprites, tail), p) in enumerate(zip(records, rec_pos)):
+        r = bytearray([len(sprites), len(tail)])
+        for dy, dx, e, info in sprites:
             bank, off = pool_bank0 + e // POOL_PER_BANK, (e % POOL_PER_BANK) * 48
-            r += struct.pack("<bbBH", dy, dx, bank, off)
+            r += struct.pack("<bbBHB", dy, dx, bank, off, info)
+        for e, band, rank in tail:
+            bank, off = pool_bank0 + e // POOL_PER_BANK, (e % POOL_PER_BANK) * 48
+            r += struct.pack("<BHbB", bank, off, band, rank)
         data[p:p + len(r)] = r
         data[3 * i:3 * i + 3] = struct.pack("<BH", p // BANK, p % BANK)
     for e, blob in enumerate(entries):
@@ -527,6 +552,10 @@ def main(argv: list[str]) -> int:
 
     np.savez_compressed(out / "robocop_spr.npz", **{f"look{i}": c["msx"] for i, c in enumerate(comps)},
                         **{f"dys{i}": np.array(c["dys"]) for i, c in enumerate(comps)},
+                        **{f"a1{i}": c["a1"] for i, c in enumerate(comps)},
+                        **{f"a1pos{i}": c["a1pos"] for i, c in enumerate(comps)},
+                        **{f"a1band{i}": c["a1band"] for i, c in enumerate(comps)},
+                        **{f"a1rank{i}": c["a1rank"] for i, c in enumerate(comps)},
                         **{f"shot{k}": v for k, v in enumerate(shot_looks)},
                         anchors=np.array([(c["ax"], c["ay"]) for c in comps]))
     # preview: arcade | MSX, per composition

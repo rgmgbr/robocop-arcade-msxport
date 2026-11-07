@@ -107,7 +107,18 @@ def main(argv: list[str]) -> int:
                 valid[y, x] = True
 
     comp = ram_b("r_comp")
-    look = spr[f"look{comp}"]
+    look = spr[f"look{comp}"].copy()
+    if "cut_mask" in lab:                # his pairs cut to their one-layer versions this picture
+        cut = ram_w("cut_mask")
+        a1, a1pos = spr[f"a1{comp}"], spr[f"a1pos{comp}"]
+        for t in range(len(a1)):
+            if cut >> t & 1:
+                x0, y0 = (int(v) for v in a1pos[t])
+                for r in range(16):
+                    for q in range(16):
+                        y, x = y0 + r, x0 + q
+                        if a1[t][r, q] and 0 <= y < look.shape[0] and 0 <= x < look.shape[1]:
+                            look[y, x] = a1[t][r, q]
     ax, ay = (int(v) for v in spr["anchors"][comp])
     dys = spr[f"dys{comp}"]
     rx, ry = ram_w("rx"), ram_w("ry")
