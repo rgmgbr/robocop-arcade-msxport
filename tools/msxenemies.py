@@ -131,6 +131,9 @@ def main(argv: list[str]) -> int:
                         main.append((y - ay, b["x"] - ax, pool_of(pattern_bytes(b["A"]) + bytes(int(v) for v in b["cA"])), info))
                         if b["has_b"]:
                             main.append((y - ay, b["x"] - ax, pool_of(pattern_bytes(b["B"]) + bytes(int(v) | 0x40 for v in b["cB"])), 0x40))
+                assert len(tail) <= 8, "the engine's en_cut has 8 bits"
+                assert len(main) + len(tail) <= 27, "pattern slots 28-54 (msx/game.asm ENE_SLOT)"
+                assert len({e[0] for e in main}) <= 8, "8 bands at most (the budget's tables)"
                 records.append((main, tail))
                 look = np.zeros_like(img)
                 for y, boxes in lay:

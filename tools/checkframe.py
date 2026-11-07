@@ -13,10 +13,12 @@ and builds the expected picture:
   position in RAM, one line higher when a sprite would have had y 216, cut at the edges of the
   display (V9958: the 8 masked pixels; V9938: the border R#18 uncovers), as the arcade's screen
   cuts him: nothing may come round to the other side;
-- the shots: each one's sprite (SHOTS kind by aim) centred on it, in front of RoboCop;
+- the shots: each one's sprite (SHOTS kind by aim) centred on it, in front of RoboCop (one the
+  sprite budget left out this tick, shot_hid, is not drawn);
 - the enemy (M3, given the enemies' .npz): its picture's MSX look (tools/msxenemies.py, picture
-  en_pic) with its anchor at its position in RAM, behind RoboCop and the shots (its rows come after
-  theirs in the attribute table), with its own 216 rule and the same cuts at the edges;
+  en_pic) with its anchor at its position in RAM, in front of RoboCop and behind the shots (the
+  attribute table: the shots, the enemy, RoboCop), its pairs the budget cut (en_cut) in their
+  one-layer versions, with its own 216 rule and the same cuts at the edges;
 - a test build's tag (top left) is left out;
 - the palette: the VDP's must be the stage's (build/conv/stage<N>.pal) under the colour grade in RAM
   (tools/msxgrade.py; a test build's keys 1-3 switch it).
@@ -109,23 +111,6 @@ def main(argv: list[str]) -> int:
                 exp_idx[y, x] = stage[line, cam + x]
                 valid[y, x] = True
 
-    enemy_note = ""
-    if len(argv) == 6 and "en_on" in lab and ram_b("en_on"):
-        ene = np.load(argv[5])
-        pid = ram_b("en_pic")
-        elook = ene[f"look{pid}"]
-        eax, eay = (int(v) for v in ene[f"anchor{pid}"])
-        ex, ey = ram_w("en_x"), ram_w("en_y")
-        line_e = ey - 256
-        eup = 1 if any(((line_e + int(dy) - 1) & 255) == 216 for dy in ene[f"dys{pid}"]) else 0
-        xe, ye = ex - WORLD_X0 - cam, line_e - VIEW_Y - eup
-        for v, u in np.argwhere(elook):
-            x, y = xe - eax + int(u), ye - eay + int(v)
-            if x_lo <= x < x_hi and 0 <= y < h:
-                exp_idx[y, x] = elook[v, u]
-                valid[y, x] = True
-        enemy_note = f", enemy picture {pid} at {ex},{ey}{' (up a line)' if eup else ''}"
-
     comp = ram_b("r_comp")
     look = spr[f"look{comp}"].copy()
     if "cut_mask" in lab:                # his pairs cut to their one-layer versions this picture
@@ -155,7 +140,37 @@ def main(argv: list[str]) -> int:
                 exp_idx[y, x] = c
                 valid[y, x] = True
 
-    # the shots: in front of RoboCop (before him in the attribute table), drawn where the engine draws them
+    # the enemy: in front of RoboCop (before him in the attribute table, as the arcade draws them),
+    # behind the shots; its pairs the budget cut (en_cut) show their one-layer versions
+    enemy_note = ""
+    if len(argv) == 6 and "en_on" in lab and ram_b("en_on"):
+        ene = np.load(argv[5])
+        pid = ram_b("en_pic")
+        elook = ene[f"look{pid}"].copy()
+        ecut = ram_b("en_cut") if "en_cut" in lab else 0
+        a1, a1pos = ene[f"a1{pid}"], ene[f"a1pos{pid}"]
+        for t in range(len(a1)):
+            if ecut >> t & 1:
+                x0, y0 = (int(v) for v in a1pos[t])
+                for r in range(16):
+                    for q in range(16):
+                        y, x = y0 + r, x0 + q
+                        if a1[t][r, q] and 0 <= y < elook.shape[0] and 0 <= x < elook.shape[1]:
+                            elook[y, x] = a1[t][r, q]
+        eax, eay = (int(v) for v in ene[f"anchor{pid}"])
+        ex, ey = ram_w("en_x"), ram_w("en_y")
+        line_e = ey - 256
+        eup = 1 if any(((line_e + int(dy) - 1) & 255) == 216 for dy in ene[f"dys{pid}"]) else 0
+        xe, ye = ex - WORLD_X0 - cam, line_e - VIEW_Y - eup
+        for v, u in np.argwhere(elook):
+            x, y = xe - eax + int(u), ye - eay + int(v)
+            if x_lo <= x < x_hi and 0 <= y < h:
+                exp_idx[y, x] = elook[v, u]
+                valid[y, x] = True
+        enemy_note = (f", enemy picture {pid} at {ex},{ey}{' (up a line)' if eup else ''}"
+                      f"{f', its pairs cut {ecut:02x}' if ecut else ''}")
+
+    # the shots: in front of RoboCop and the enemy (first in the attribute table), where the engine draws them
     base = ram_w("cam_x") if v9958 else ram_w("d_base")
     sh = lab["shots"] - 0xE000
     kinds = [2, 3, 0, 0, 0, 1, 1, 4]
@@ -168,8 +183,8 @@ def main(argv: list[str]) -> int:
     adj = 0 if v9958 else ((regs[18] & 15) ^ 7) - 7
     for k in (2, 1, 0):                 # the first shot's row is in front
         aim = ram[sh + 8 * k]
-        if aim == 0xFF:
-            continue
+        if aim == 0xFF or ("shot_hid" in lab and ram_b("shot_hid") >> k & 1):
+            continue                    # (free, or left out this tick by the sprite budget)
         x = struct.unpack_from("<H", ram, sh + 8 * k + 2)[0] - WORLD_X0 - 8 - base
         if not 0 <= x < 256:
             continue

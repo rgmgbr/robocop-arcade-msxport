@@ -8,7 +8,7 @@
 #                             up, down; A attack = SPACE; J jump = M; digits 1-3 the keys 1-3, a
 #                             test build's colour grades; "-" none) until the next entry
 #   rg_dump PREFIX            writes PREFIX.vram (128 KiB), PREFIX.regs and PREFIX.pal (numbers, as
-#                             robocop2's tools/msxscreen.py takes them) and PREFIX.ram (E000h-E2FFh)
+#                             robocop2's tools/msxscreen.py takes them) and PREFIX.ram (E000h-E3FFh)
 #   rg_dump_at T PREFIX       rg_dump at emulated second T from now
 #   rg_labels FILE            reads the ROM's labels (tools/mkrom.py's .labels)
 #   rg_dump_shown T PREFIX    at emulated second T from now, the next time the VBL hook has set a
@@ -86,7 +86,7 @@ proc rg_dump {prefix} {
     set f [open $prefix.pal w]
     puts $f [rg_bytes {VDP palette} 0 32]
     close $f
-    rg_write $prefix.ram [debug read_block memory 0xE000 0x300]
+    rg_write $prefix.ram [debug read_block memory 0xE000 0x400]
     return $prefix
 }
 proc rg_dump_at {t prefix} {
