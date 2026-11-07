@@ -494,12 +494,18 @@ record whenever the inputs, state or frames shown change).
   write taps never see these writes). `obj_draw` ($7ABA): A2 the object, A1 a frame record: a count
   word, then 6-byte pieces (a Y word: flags in bits 15-9, dy in the low byte; the cell code; an X
   word: the palette in bits 15-12 (15: the object's, +$13), colour bits 11-8, dx in the low byte).
-  Y = camera y + $FF - y + dy, X = camera x + $FF - x + dx (mirrored, by +$14 bit 3 against the
+  Y = camera y + $FF - y + dy, X = camera x + $FF - x + dx (mirrored, by +$14 bit 0 against the
   piece's: -16 - dx); the palette is 15 while +$2B is set (hit). The list is picked by +$28 (table
   $7C2E: $FF9D0C, $FFA30E, $FFA730, $FFAC6C, $FFB78C; limits at $7C42). Twenty callers, one or more
-  per type, load a frame table and index it by +$12 - 1 (a second part by +$1E): the thugs ($2B, the
-  handlers around $BEC6, $C41C) use the table at $38194. The routines found before ($1300C,
-  $15052, $1381C's group) draw the shooting bonus and props.
+  per type, load a frame table and index it by +$12 - 1 (a second part by +$1E). The thugs' callers
+  take the frame set of their type, sets[type - 1] in the table at $38194, then its frame +$12:
+  type $01 has 16 frames (set 0, $38248: walking, crouched firing, throwing, standing, hit,
+  falling, dead, facing the camera), type $2B 6 (set 42, $3B706: running, jumping, hit).
+  `tools/enemy_frames.py` renders them. Checked against MAME (`make playerlog OBJS=1`): predicted
+  from +$12, +$14 bit 0 and the position, 145 of 151 type $01 objects and 420 of 517 type $2B on
+  screen show those very entries, shifted alike by at most 16 px (the log reads the objects a tick
+  after the list shown was built; the rest changed frame in between). The routines found before
+  ($1300C, $15052, $1381C's group) draw the shooting bonus and props.
 - **Objects** (`task_19`, $473C): a table at $FF8FC8 of $48-byte entries, the count in $FF8FC6,
   each run by its type (byte 0) through the table at $480A. While the gun is drawn they wait.
 
