@@ -1,0 +1,348 @@
+#!/usr/bin/env python3
+"""RoboCop in MSX hardware sprites (sprite mode 2, OR pairs): M2 of docs/PORT_PLAN.md.
+
+robocop2's technique (its tools/msxsprites.py, proven on real machines), applied to the arcade's
+frames (tools/robocop_frames.py):
+
+- A composition is what the arcade shows of him in one frame: the legs frame with the torso frame
+  over it (drawn after the legs, so on top; lifted by $FFB252: -1 on walk phases 2, 3, 6, 7, -11
+  crouched), or one whole-body frame. Facing left the arcade mirrors a frame unless its record
+  forbids it (bit 15 of its first word: the torsos $02 and $03, drawn for the left side).
+- His pens (sprite palette 0) map to the stage's joint palette (tools/msxlevel.py), whose
+  entries 1-7 are OR-closed and fitted to him, by weighted CIELAB distance.
+- A composition is cut into bands of 16 lines that end on his anchor line (the feet): a band
+  holding the same pixels in two compositions gives the same sprites, so the walk keeps his
+  look from frame to frame and the pool shares them.
+- Each band takes the fewest 16x16 boxes that cover its pixels, each at the leftmost pixel not
+  yet covered. Per box and line: one colour (layer A), or an OR pair, A colour p and B colour q
+  (CC = 1, right after its A in the SAT): pixels in A only show p, in B only q, in both p|q.
+- At most CAP sprites on a line: where a band would need more, the boxes whose pair gains least
+  keep one layer. The rest of a line's 8 is left to shots and effects.
+
+Outputs, in <out dir>:
+- robocop_spr.bin: the ROM data, 8 KiB banks (FORMAT below);
+- robocop_spr.inc: equates for msx/ (bank count, table offsets);
+- robocop_spr.png: every composition, arcade | MSX;
+- robocop_spr.npz: every composition's MSX look (palette indices) and anchor, for the checks
+  (tools/checkframe.py);
+- statistics on stdout.
+
+FORMAT (little-endian; banks counted from the data's first bank):
+- bank 0, offset 0: the composition index, 3 bytes an id: bank, offset (word) of its record;
+- then the lookup (SPR_LOOK): for legs frame L ($0A-$14, 11 rows) and torso slot T (TORSOS order,
+  16 columns): 2 bytes, the right-facing and the left-facing composition's id (FFh: none);
+- then the whole-body lookup (SPR_BODY): per frame number $00-$48, the two ids;
+- records, none crossing a bank: db n; then n times: db dy, dx (signed, from the anchor to the
+  sprite's top left), db bank, dw offset of its 48 bytes (pattern 32, colours 16; the B sprites'
+  colour bytes carry CC = 40h), in SAT order;
+- the sprite pool: 48-byte entries, 170 a bank.
+
+usage: msxsprites.py <set .zip> <maincpu.bin> <pal.bin> <palx.bin> <stage .pal> <out dir>
+(needs numpy and Pillow)
+"""
+from __future__ import annotations
+
+import struct
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from levelmap import palette  # noqa: E402
+from msxlevel import LAB_W, lab  # noqa: E402
+from robocop_frames import frames, render, sprite_cells  # noqa: E402
+
+CAP = 5                                   # RoboCop's sprites on a line, at most
+PAIRS = [(p, q) for p in range(1, 8) for q in range(p + 1, 8)]
+LEGS = list(range(0x0A, 0x12)) + [0x13, 0x14]   # walk cycle, crouched, in the air
+TORSOS = [0x48, 0x00, 0x01, 0x02, 0x03, 0x04, 0x15, 0x16, 0x17]
+BODIES = list(range(0x1E, 0x29)) + list(range(0x2F, 0x48))
+BANK = 0x2000
+POOL_PER_BANK = BANK // 48
+
+
+def lift(legs: int) -> int:
+    """$FFB252 for a legs frame: -11 crouched, -1 on walk phases with bit 1, 0 in the air."""
+    if legs == 0x13:
+        return -11
+    if legs == 0x14:
+        return 0
+    return -1 if (legs - 0x0A) & 2 else 0
+
+
+def compose(parts: list[tuple[dict, int, bool]], cells: np.ndarray):
+    """Pens of a composition: (frame, lift, mirror) drawn in order, later on top. Returns the
+    pen array and the anchor's position in it (x, y)."""
+    drawn = []
+    for fr, lf, mirror in parts:
+        pens, _, left, top = render(fr, cells, mirror and not fr["flags"] & 0x8000)
+        drawn.append((pens, left, top - lf))     # a lift of -1 moves the frame 1 line down
+    x0 = min(d[1] for d in drawn)
+    y0 = min(d[2] for d in drawn)
+    x1 = max(d[1] + d[0].shape[1] for d in drawn)
+    y1 = max(max(d[2] + d[0].shape[0] for d in drawn), 0)
+    out = np.zeros((y1 - y0, x1 - x0), np.uint8)
+    for pens, left, top in drawn:
+        m = pens > 0
+        out[top - y0:top - y0 + pens.shape[0], left - x0:left - x0 + pens.shape[1]][m] = pens[m]
+    return out, -x0, -y0
+
+
+class Converter:
+    """Bands, boxes and per-line OR pairs (robocop2's Converter, with pen-to-entry distances)."""
+
+    def __init__(self, dpen: np.ndarray):
+        self.dpen = dpen       # (16 pens, 16 entries): weighted CIELAB distance
+
+    def line_choice(self, pens: np.ndarray):
+        one = self.dpen[pens][:, 1:8].sum(0)
+        c = int(one.argmin()) + 1
+        e1 = float(one[c - 1])
+        best = None
+        if len(set(pens.tolist())) > 1:
+            d = self.dpen[pens]
+            for p, q in PAIRS:
+                e = float(np.minimum(np.minimum(d[:, p], d[:, q]), d[:, p | q]).sum())
+                if best is None or e < best[0]:
+                    best = (e, (p, q))
+        return c, e1, (best[1] if best else None), (best[0] if best else e1)
+
+    def box(self, img: np.ndarray, x0: int, y0: int) -> dict | None:
+        h, w = img.shape
+        A, A1, B = (np.zeros((16, 16), np.uint8) for _ in range(3))
+        cA, cA1, cB = (np.zeros(16, np.uint8) for _ in range(3))
+        look = np.zeros((16, 16), np.uint8)
+        look1 = np.zeros((16, 16), np.uint8)
+        e_full = e_one = 0.0
+        pairs = 0
+        for k in range(16):
+            y = y0 + k
+            if not 0 <= y < h:
+                continue
+            row = np.array([img[y, x] if 0 <= x < w else 0 for x in range(x0, x0 + 16)])
+            m = row > 0
+            if not m.any():
+                continue
+            c, e1, pair, e2 = self.line_choice(row[m])
+            A1[k, m], cA1[k], look1[k, m] = 1, c, c
+            e_one += e1
+            if pair is None or e1 <= e2:
+                A[k, m], cA[k], look[k, m] = 1, c, c
+                e_full += e1
+                continue
+            p, q = pair
+            pairs += 1
+            cA[k], cB[k] = p, q
+            e_full += e2
+            for i in np.nonzero(m)[0]:
+                kk = min((p, q, p | q), key=lambda t: self.dpen[row[i], t])
+                look[k, i] = kk
+                A[k, i] = kk in (p, p | q)
+                B[k, i] = kk in (q, p | q)
+        if not A1.any():
+            return None
+        return {"x": x0, "A": A, "B": B, "cA": cA, "cB": cB, "A1": A1, "cA1": cA1, "look": look,
+                "look1": look1, "has_b": pairs > 0, "gain": e_one - e_full}
+
+    def layout(self, img: np.ndarray, ay: int) -> list[tuple[int, list[dict]]]:
+        """Bands ending on the anchor line ay (the last band covers lines ay-16..ay-1), upwards;
+        pixels below the anchor get bands too."""
+        m = img > 0
+        rows = np.nonzero(m.any(1))[0]
+        top, bottom = int(rows[0]), int(rows[-1])
+        first = ay - 16 * (-(-(ay - top) // 16))
+        out = []
+        for y in range(first, bottom + 1, 16):
+            xs = np.nonzero(m[max(0, y):max(0, y + 16)].any(0))[0]
+            boxes, i = [], 0
+            while i < len(xs):
+                x0 = int(xs[i])
+                b = self.box(img, x0, y)
+                if b:
+                    boxes.append(b)
+                while i < len(xs) and xs[i] < x0 + 16:
+                    i += 1
+            if boxes:
+                keep = CAP - len(boxes)
+                for b in sorted((b for b in boxes if b["has_b"]), key=lambda b: -b["gain"])[max(0, keep):]:
+                    b.update({"A": b["A1"], "cA": b["cA1"], "B": np.zeros_like(b["B"]),
+                              "cB": np.zeros_like(b["cB"]), "look": b["look1"], "has_b": False, "gain": 0.0})
+                out.append((y, boxes))
+        return out
+
+
+def pattern_bytes(bits: np.ndarray) -> bytes:
+    """A 16x16 sprite pattern: the left half's 16 lines, then the right half's."""
+    out = bytearray()
+    for half in (0, 8):
+        for r in bits:
+            v = 0
+            for x in range(8):
+                v = (v << 1) | int(r[half + x])
+            out.append(v)
+    return bytes(out)
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 7:
+        print(__doc__.strip().splitlines()[-2], file=sys.stderr)
+        return 2
+    cells = sprite_cells(Path(argv[1]))
+    frs = frames(Path(argv[2]).read_bytes())
+    arc = palette(Path(argv[3]).read_bytes(), Path(argv[4]).read_bytes())
+    raw = Path(argv[5]).read_bytes()
+    msx = np.array([((raw[2 * i] >> 4) & 7, raw[2 * i + 1] & 7, raw[2 * i] & 7) for i in range(16)])
+    out = Path(argv[6])
+    out.mkdir(parents=True, exist_ok=True)
+    pen_lab = lab(arc[256:272].astype(np.float64))
+    ent_lab = lab(msx * 255.0 / 7)
+    dpen = (((pen_lab[:, None, :] - ent_lab[None]) ** 2) * LAB_W).sum(-1)
+    conv = Converter(dpen)
+
+    comps: list[dict] = []
+    def add(key, parts):
+        img, ax, ay = compose(parts, cells)
+        comps.append({"key": key, "img": img, "ax": ax, "ay": ay, "lay": conv.layout(img, ay)})
+        return len(comps) - 1
+    look = {}
+    for legs in LEGS:
+        for t in TORSOS:
+            for left in (False, True):
+                if left and t in (0x00, 0x01, 0x04) or not left and t in (0x02, 0x03):
+                    continue    # the gun's torsos: $00, $01, $04 face right, $02, $03 left
+                if legs == 0x13 and t in (0x01, 0x03, 0x04):
+                    continue    # crouched he cannot aim up
+                look[(legs, t, left)] = add(("pose", legs, t, left),
+                                            [(frs[legs], 0, left), (frs[t], lift(legs), left)])
+    body = {}
+    for b in BODIES:
+        for left in (False, True):
+            body[(b, left)] = add(("body", b, left), [(frs[b], 0, left)])
+
+    # the pool and the records
+    pool: dict[bytes, int] = {}
+    entries: list[bytes] = []
+    records = []
+    per_line = []
+    nspr = []
+    err = []
+    for c in comps:
+        sprites = []
+        ax, ay = c["ax"], c["ay"]
+        for y, boxes in c["lay"]:
+            n_line = 0
+            for b in boxes:
+                for layer, col, cc in (("A", "cA", 0), ("B", "cB", 0x40)):
+                    if layer == "B" and not b["has_b"]:
+                        continue
+                    blob = pattern_bytes(b[layer]) + bytes(int(v) | cc for v in b[col])
+                    if blob not in pool:
+                        pool[blob] = len(entries)
+                        entries.append(blob)
+                    sprites.append((y - ay, b["x"] - ax, pool[blob]))
+                    n_line += 1
+            per_line.append(n_line)
+        records.append(sprites)
+        c["dys"] = sorted({dy for dy, _, _ in sprites})
+        nspr.append(len(sprites))
+        # the picture as the MSX shows it, for the preview and the error
+        msx_look = np.zeros_like(c["img"])
+        for y, boxes in c["lay"]:
+            for b in boxes:
+                for k in range(16):
+                    for i in range(16):
+                        yy, xx = y + k, b["x"] + i
+                        if 0 <= yy < msx_look.shape[0] and 0 <= xx < msx_look.shape[1] and b["look"][k, i]:
+                            msx_look[yy, xx] = b["look"][k, i]
+        c["msx"] = msx_look
+        m = c["img"] > 0
+        err.append(float(np.sqrt(dpen[c["img"][m], msx_look[m]]).mean()) if m.any() else 0.0)
+
+    # layout of the data
+    nids = len(comps)
+    look_at = 3 * nids
+    body_at = look_at + 11 * 16 * 2
+    head = bytearray(body_at + 0x49 * 2)
+    for (legs, t, left), i in look.items():
+        head[look_at + ((legs - 0x0A) * 16 + TORSOS.index(t)) * 2 + left] = i
+    for (b, left), i in body.items():
+        head[body_at + b * 2 + left] = i
+    # unused lookup slots: FFh
+    used_look = {look_at + ((l - 0x0A) * 16 + TORSOS.index(t)) * 2 + lf for (l, t, lf) in look}
+    used_body = {body_at + b * 2 + lf for (b, lf) in body}
+    for k in range(look_at, len(head)):
+        if k not in used_look and k not in used_body:
+            head[k] = 0xFF
+    data = bytearray(head)
+    rec_pos = []
+    pool_bank0 = None
+    # records after the head, none crossing a bank
+    recs_bin = []
+    for sprites in records:
+        recs_bin.append(bytes([len(sprites)]) + b"".join(
+            struct.pack("<bbBH", dy, dx, 0, 0) for dy, dx, _ in sprites))
+    # the pool's first bank comes after the records
+    pos = len(data)
+    for r in recs_bin:
+        if pos // BANK != (pos + len(r) - 1) // BANK:
+            pos = (pos // BANK + 1) * BANK
+        rec_pos.append(pos)
+        pos += len(r)
+    pool_bank0 = -(-pos // BANK)
+    data = bytearray(pool_bank0 * BANK)
+    data[:len(head)] = head
+    for i, (sprites, p) in enumerate(zip(records, rec_pos)):
+        r = bytearray([len(sprites)])
+        for dy, dx, e in sprites:
+            bank, off = pool_bank0 + e // POOL_PER_BANK, (e % POOL_PER_BANK) * 48
+            r += struct.pack("<bbBH", dy, dx, bank, off)
+        data[p:p + len(r)] = r
+        data[3 * i:3 * i + 3] = struct.pack("<BH", p // BANK, p % BANK)
+    for e, blob in enumerate(entries):
+        if e % POOL_PER_BANK == 0:
+            data += bytes(BANK)
+        at = (pool_bank0 + e // POOL_PER_BANK) * BANK + (e % POOL_PER_BANK) * 48
+        data[at:at + 48] = blob
+    banks = -(-len(data) // BANK)
+    data = bytes(data.ljust(banks * BANK, b"\0"))
+    (out / "robocop_spr.bin").write_bytes(data)
+    (out / "robocop_spr.inc").write_text("\n".join([
+        "; generated by tools/msxsprites.py: RoboCop's compositions (see its FORMAT)",
+        f"SPR_BANKS:  equ {banks}",
+        f"SPR_COMPS:  equ {nids}",
+        f"SPR_LOOK:   equ {look_at}",
+        f"SPR_BODY:   equ {body_at}",
+        f"SPR_POOL:   equ {len(entries)}",
+    ]) + "\n")
+
+    np.savez_compressed(out / "robocop_spr.npz", **{f"look{i}": c["msx"] for i, c in enumerate(comps)},
+                        **{f"dys{i}": np.array(c["dys"]) for i, c in enumerate(comps)},
+                        anchors=np.array([(c["ax"], c["ay"]) for c in comps]))
+    # preview: arcade | MSX, per composition
+    rgb_arc = arc[256:272]
+    rgb_msx = (msx * 255 // 7).astype(np.uint8)
+    cw, ch, per_row = 2 * 80 + 8, 104, 8
+    rows = -(-nids // per_row)
+    sheet = np.full((rows * ch, per_row * cw, 3), 48, np.uint8)
+    for i, c in enumerate(comps):
+        img, ml = c["img"], c["msx"]
+        h, w = img.shape
+        oy, ox = (i // per_row) * ch + 100 - c["ay"], (i % per_row) * cw + 40 - c["ax"]
+        for src, pal, dx in ((img, rgb_arc, 0), (ml, rgb_msx, 84)):
+            for y in range(h):
+                for x in range(w):
+                    if src[y, x] and 0 <= oy + y < sheet.shape[0] and 0 <= ox + dx + x < sheet.shape[1]:
+                        sheet[oy + y, ox + dx + x] = pal[src[y, x]]
+    Image.fromarray(sheet).save(out / "robocop_spr.png")
+    print(f"{nids} compositions ({len(look)} poses, {len(body)} whole-body), {len(entries)} distinct "
+          f"sprites in the pool; sprites a composition: max {max(nspr)}, mean {np.mean(nspr):.1f}; "
+          f"most on a line {max(per_line)}; data {len(data)} bytes = {banks} banks")
+    print(f"mean CIELAB error of his pixels (weighted, sqrt): {np.mean(err):.2f}; worst composition "
+          f"{max(err):.2f} ({comps[int(np.argmax(err))]['key']})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

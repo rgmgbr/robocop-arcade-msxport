@@ -2,7 +2,8 @@
 
 **Status: the port has started (2026-11-06).** The feasibility study found it feasible as a
 capped port ([docs/MSX_FEASIBILITY.md](docs/MSX_FEASIBILITY.md)); the milestones are in
-[docs/PORT_PLAN.md](docs/PORT_PLAN.md). There is nothing to play yet.
+[docs/PORT_PLAN.md](docs/PORT_PLAN.md). Stage 1 scrolls and RoboCop walks, jumps, crouches,
+punches and draws his gun in it; there are no enemies yet.
 
 Goal: port Data East's 1988 arcade game ROBOCOP to the MSX2, MSX2+ and MSX turbo R. The port would
 keep the original's logic and graphics as far as the MSX allows, and document every difference. The
@@ -48,8 +49,14 @@ and in every release's notes.
   through the game or each stage started directly (`build/mame/stage<N>/summary.txt`);
   `tools/palboxes.py build/mame OUT.png` draws each stage's densest frame with its sprite cells by
   palette.
-- `make level` / `make msxlevel STAGE=1` / `make rom`: a stage rebuilt from the program ROM, converted
-  for the MSX (`build/conv`), and M1's scrolling viewer ROM (`build/rom/m1view.rom`, Konami SCC).
+- `make level` / `make msxlevel STAGE=1` / `make sprites` / `make rom`: a stage rebuilt from the
+  program ROM and converted for the MSX, RoboCop's sprites (`build/conv`), and the game's ROM
+  (`build/rom/game.rom`, Konami SCC; `TAG=n` for a test build showing "TEST n").
+- `make playerlog [LONG=1]`: RoboCop's record under scripted inputs in MAME
+  (`build/mame/player/player.txt`; `tools/playerlog.py` prints it).
+- Picture checks: `tools/openmsx_game.tcl` (a freshly powered machine, scripted keys, dumps where a
+  tick's display has just been set) and `tools/checkframe.py`, which compares a dump with the
+  conversions pixel by pixel (`tools/msxscreen.py` models the VDP, from robocop2).
 - `make test`: the tools' unit tests.
 
 ## Documentation

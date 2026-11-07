@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Checks a dumped MSX picture against what the conversions say it must show (zero glitches).
+
+Takes a dump made where the VBL hook has just set a tick's display (tools/openmsx_game.tcl,
+rg_dump_shown: VRAM, VDP registers, palette and RAM agree there), renders it with the VDP model
+(tools/msxscreen.py, openMSX's logic: SP2, R#26/R#27, R#18, R#23, sprite mode 2 with the CC bit),
+and builds the expected picture:
+
+- the play field: the converted stage (build/conv/stage<N>.til and .map) at the camera in RAM
+  (cam_x; lines from R#23), where the display shows it (V9958: right of the 8 masked pixels; V9938:
+  within the page as R#18 shifts it);
+- RoboCop: his composition's MSX look (tools/msxsprites.py, robocop_spr.npz) with its anchor at his
+  position in RAM, one line higher when a sprite would have had y 216;
+- a test build's tag (top left) is left out.
+
+Prints the pixels that differ (none: "exact") and writes PREFIX_diff.png (differences in magenta
+over a darkened picture) when there are some.
+
+usage: checkframe.py <dump prefix> <ROM .labels> <stage prefix (build/conv/stage1)> <robocop_spr.npz>
+(needs numpy and Pillow)
+"""
+from __future__ import annotations
+
+import re
+import struct
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from msxscreen import render  # noqa: E402
+
+VIEW_Y = 22
+WORLD_X0 = 256
+TAG_BOX = (0, 0, 72, 18)        # x0, y0, x1, y1 of a test build's tag
+
+
+def labels(path: Path) -> dict[str, int]:
+    out = {}
+    for line in path.read_text().splitlines():
+        m = re.match(r"(\w+):\s+equ\s+\$([0-9a-fA-F]+)", line)
+        if m:
+            out[m.group(1)] = int(m.group(2), 16)
+    return out
+
+
+def stage_indices(prefix: Path) -> np.ndarray:
+    til = prefix.with_suffix(".til").read_bytes()
+    tmap = prefix.with_suffix(".map").read_bytes()
+    n = len(til) // 128
+    tiles = np.frombuffer(til, np.uint8).reshape(n, 16, 8)
+    pix = np.zeros((n, 16, 16), np.uint8)
+    pix[:, :, 0::2] = tiles >> 4
+    pix[:, :, 1::2] = tiles & 15
+    cells = np.array(struct.unpack(f"<{len(tmap) // 2}H", tmap))
+    cols = len(cells) // 16
+    cells = cells.reshape(16, cols)
+    return pix[cells].transpose(0, 2, 1, 3).reshape(256, cols * 16)
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 5:
+        print(__doc__.strip().splitlines()[-2], file=sys.stderr)
+        return 2
+    prefix = argv[1]
+    vram = Path(prefix + ".vram").read_bytes()
+    regs = [int(v) for v in Path(prefix + ".regs").read_text().split()]
+    pal = [int(v) for v in Path(prefix + ".pal").read_text().split()]
+    ram = Path(prefix + ".ram").read_bytes()
+    lab = labels(Path(argv[2]))
+    stage = stage_indices(Path(argv[3]))
+    spr = np.load(argv[4])
+
+    def ram_b(name: str) -> int:
+        return ram[lab[name] - 0xE000]
+
+    def ram_w(name: str) -> int:
+        return struct.unpack_from("<H", ram, lab[name] - 0xE000)[0]
+
+    w, h, rows = render(vram, regs, pal)
+    shown = np.frombuffer(b"".join(rows), np.uint8).reshape(h, w, 3)
+    rgb = np.array([((pal[2 * i] >> 4) * 255 // 7, (pal[2 * i + 1] & 7) * 255 // 7, (pal[2 * i] & 7) * 255 // 7)
+                    for i in range(16)], np.uint8)
+
+    v9958 = ram_b("is9958") != 0
+    cam = ram_w("cam_x")
+    exp_idx = np.zeros((h, w), np.int16)
+    valid = np.zeros((h, w), bool)
+    if v9958:
+        x_lo, x_hi = 8, 256
+    else:
+        adj = ((regs[18] & 15) ^ 7) - 7
+        x_lo, x_hi = max(0, adj), min(256, 256 + adj)
+    for y in range(h):
+        line = (VIEW_Y + y) & 255
+        for x in range(x_lo, x_hi):
+            if cam + x < stage.shape[1]:
+                exp_idx[y, x] = stage[line, cam + x]
+                valid[y, x] = True
+
+    comp = ram_b("r_comp")
+    look = spr[f"look{comp}"]
+    ax, ay = (int(v) for v in spr["anchors"][comp])
+    dys = spr[f"dys{comp}"]
+    rx, ry = ram_w("rx"), ram_w("ry")
+    line_a = ry - 256
+    up = 1 if any(((line_a + int(dy) - 1) & 255) == 216 for dy in dys) else 0
+    xa = rx - WORLD_X0 - cam
+    ya = line_a - VIEW_Y - up
+    hh, ww = look.shape
+    for v in range(hh):
+        for u in range(ww):
+            c = look[v, u]
+            x, y = xa - ax + u, ya - ay + v
+            if c and 0 <= x < w and 0 <= y < h:
+                if v9958 and x < 8:
+                    continue
+                exp_idx[y, x] = c
+                valid[y, x] = True
+
+    x0, y0, x1, y1 = TAG_BOX
+    valid[y0:y1, x0:x1] = False
+    expected = rgb[exp_idx]
+    bad = valid & (expected != shown).any(-1)
+    n = int(bad.sum())
+    print(f"{prefix}: {'V9958' if v9958 else 'V9938'}, camera {cam}, RoboCop at {rx},{ry} "
+          f"(composition {comp}{', moved up a line (y 216)' if up else ''}): "
+          + ("exact" if n == 0 else f"{n} pixels differ"))
+    if n:
+        ys, xs = np.nonzero(bad)
+        print(f"  differences within x {xs.min()}-{xs.max()}, y {ys.min()}-{ys.max()}")
+        img = (shown // 3).copy()
+        img[bad] = (255, 0, 255)
+        Image.fromarray(img).save(prefix + "_diff.png")
+    return 1 if n else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

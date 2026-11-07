@@ -62,9 +62,16 @@
 0x18c66	function	player_jump_start
 0x18db6	function	player_jump_move
 0x18e8c	function	player_frames
+0x18ee0	function	player_frames_st0
+0x18eec	function	player_torso
 0x18ff4	function	player_walk_anim
 0x19060	function	player_bob
+0x190c8	function	player_frames_st1
 0x190ea	function	player_st5
+0x19102	function	player_frames_st2
+0x1911a	function	player_frames_st3
+0x1914a	function	player_frames_st4
+0x19174	function	player_frames_st6
 0x191c0	function	player_put_frame
 0x19260	label	player_spark
 0x19344	function	task_1b
