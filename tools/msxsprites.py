@@ -118,6 +118,7 @@ class Converter:
         self.dpen = dpen       # (256 pens, 16 entries): weighted CIELAB distance
         self.wide = False      # True: colours and pairs over the whole palette (the flash)
         self.dropped = 0       # flash boxes left out of a firing composition over the line budget
+        self.pairs_dropped = 0  # OR pairs the line budget turned into one colour
 
     def line_choice(self, pens: np.ndarray):
         last = 16 if self.wide else 8
@@ -168,7 +169,7 @@ class Converter:
         if not A1.any():
             return None
         return {"x": x0, "A": A, "B": B, "cA": cA, "cB": cB, "A1": A1, "cA1": cA1, "look": look,
-                "look1": look1, "has_b": pairs > 0, "gain": e_one - e_full}
+                "look1": look1, "has_b": pairs > 0, "gain": e_one - e_full, "e_one": e_one}
 
     def layout_like(self, img: np.ndarray, ax: int, ay: int, ref: dict) -> list[tuple[int, list[dict]]]:
         """A firing composition's bands (the pose ref with the flash over it): the pose's boxes
@@ -260,30 +261,80 @@ class Converter:
         nb.update({"A": A, "B": B, "cA": cA, "look": look, "kind": 1})
         return nb
 
+    def placements(self, cols: np.ndarray) -> list[list[int]]:
+        """Ways to cover a band's pixel columns with 16-px boxes: from the leftmost pixel, from the
+        rightmost one, and on each of the 16 grids."""
+        out = []
+        xs = cols.tolist()
+        lft, i = [], 0
+        while i < len(xs):
+            lft.append(xs[i])
+            while i < len(xs) and xs[i] < lft[-1] + 16:
+                i += 1
+        out.append(lft)
+        rgt, i = [], len(xs) - 1
+        while i >= 0:
+            rgt.append(xs[i] - 15)
+            while i >= 0 and xs[i] > rgt[-1]:
+                i -= 1
+        out.append(sorted(rgt))
+        for o in range(16):
+            out.append(sorted({x - ((x - o) % 16) for x in xs}))
+        return out
+
+    def budget(self, boxes: list[dict], cap: int = CAP) -> float:
+        """Keeps the pairs that gain most within cap sprites; returns the band's error."""
+        keep = cap - len(boxes)
+        drop = sorted((b for b in boxes if b["has_b"]), key=lambda b: -b["gain"])[max(0, keep):]
+        for b in drop:
+            b.update({"A": b["A1"], "cA": b["cA1"], "B": np.zeros_like(b["B"]),
+                      "cB": np.zeros_like(b["cB"]), "look": b["look1"], "has_b": False, "gain": 0.0})
+        self.pairs_dropped += len(drop)
+        return sum(b["e_one"] - b["gain"] for b in boxes)
+
     def layout(self, img: np.ndarray, ay: int) -> list[tuple[int, list[dict]]]:
         """Bands ending on the anchor line ay (the last band covers lines ay-16..ay-1), upwards;
-        pixels below the anchor get bands too."""
+        pixels below the anchor get bands too. Each band takes, of the box placements tried
+        (placements), the one with the least error once the line budget has taken its pairs, with
+        no more sprites than the placement from the leftmost pixel needs (the sprite table's 32
+        entries are shared with the shots and the enemies); at equal error the fewest boxes, then
+        the first tried (the leftmost pixel's)."""
         m = img > 0
         rows = np.nonzero(m.any(1))[0]
         top, bottom = int(rows[0]), int(rows[-1])
         first = ay - 16 * (-(-(ay - top) // 16))
         out = []
         for y in range(first, bottom + 1, 16):
-            xs = np.nonzero(m[max(0, y):max(0, y + 16)].any(0))[0]
-            boxes, i = [], 0
-            while i < len(xs):
-                x0 = int(xs[i])
-                b = self.box(img, x0, y)
-                if b:
-                    boxes.append(b)
-                while i < len(xs) and xs[i] < x0 + 16:
-                    i += 1
-            if boxes:
-                keep = CAP - len(boxes)
-                for b in sorted((b for b in boxes if b["has_b"]), key=lambda b: -b["gain"])[max(0, keep):]:
-                    b.update({"A": b["A1"], "cA": b["cA1"], "B": np.zeros_like(b["B"]),
-                              "cB": np.zeros_like(b["cB"]), "look": b["look1"], "has_b": False, "gain": 0.0})
-                out.append((y, boxes))
+            cols = np.nonzero(m[max(0, y):max(0, y + 16)].any(0))[0]
+            if not len(cols):
+                continue
+            best = None
+            seen = set()
+            cap = None
+            for xs in self.placements(cols):
+                if tuple(xs) in seen:
+                    continue
+                seen.add(tuple(xs))
+                if len(xs) > CAP:
+                    continue
+                dropped = self.pairs_dropped
+                boxes = [b for b in (self.box(img, x0, y) for x0 in xs) if b]
+                if cap is None:         # the leftmost pixel's placement sets the band's sprites
+                    self.budget(boxes)
+                    cap = len(boxes) + sum(1 for b in boxes if b["has_b"])
+                    boxes = [b for b in (self.box(img, x0, y) for x0 in xs) if b]
+                if len(boxes) > cap:
+                    self.pairs_dropped = dropped
+                    continue
+                e = self.budget(boxes, cap)
+                self.pairs_dropped = dropped
+                cand = (round(e, 6), len(boxes), boxes)
+                if best is None or cand[:2] < best[:2]:
+                    best = cand
+            if best is None:            # more boxes than CAP whatever the placement: the leftmost
+                best = (0, 0, [b for b in (self.box(img, x0, y) for x0 in self.placements(cols)[0]) if b])
+            self.budget(best[2])        # (counts its dropped pairs; the boxes are already budgeted)
+            out.append((y, best[2]))
         return out
 
 
@@ -490,6 +541,7 @@ def main(argv: list[str]) -> int:
         arc_p, arc_f = on_canvas(pc["img"], pc["ax"], pc["ay"]), on_canvas(fc["img"], fc["ax"], fc["ay"])
         msx_p, msx_f = on_canvas(pc["msx"], pc["ax"], pc["ay"]), on_canvas(fc["msx"], fc["ax"], fc["ay"])
         moved.append((int(((msx_p > 0) & (msx_f != msx_p) & ~((arc_p > 0) & (arc_f != arc_p))).sum()), key))
+    print(f"OR pairs given up to the line budget: {conv.pairs_dropped}")
     print(f"firing: his pixels that change on the MSX where the arcade's flash leaves them: "
           f"most {max(moved)[0]} ({max(moved)[1]}); flash boxes left out over the line budget: {conv.dropped}")
     assert max(moved)[0] == 0, "a firing composition changes his body"

@@ -15,6 +15,19 @@ stage's palette RAM dump.
     lowers the total weighted error. This frees near-duplicate dark entries for hues such as the
     sky's. RoboCop's colours weigh ROBO_WEIGHT times his share of the screen; this will be refined
     with his frames in M2.
+- RoboCop's entries 1-7, set by hand per stage after a search (ROBO_SET, 2026-11-07): the joint
+  fit's 1-7 served the street as much as him (a near-black red, 100, only the street's darkest
+  shadows). His colours on the MSX are limited by colour, not by sprites: converted with no line
+  budget at all, his error barely moves (11.5 to 11.4). What counts is which colours he has and
+  their order: a box line shows p, q and p|q only. The search (an estimator over his 2882
+  distinct box lines, every order of 7 colours) found: 100 -> 111 (a very dark grey, the step
+  his metal's shading lacked between black and 222), in the order below. His error 11.5 -> 9.75
+  (tools/msxsprites.py). The near-black red then moves to entry 10 (STAGE_SET), in place of a
+  red-brown (310) the street uses on 0.8 % of its area, which goes to the browns 210 and 321
+  (hue 50 -> 62 or 67): the bricks' dark red shadows stay; the street's mean dE76 6.83 -> 6.9,
+  over 25 on 0.1 % (one red-brown, now dark brown); no colour changes family. (At entry 15, in
+  place of an olive, the FOXY LADY sign's yellow-green went orange-brown, 34 degrees: refused.)
+  The other entries stay the joint fit's.
 - The picture is mapped to the palette (nearest colour, no dithering) and cut into 16x16 tiles;
   identical tiles are stored once.
 
@@ -56,6 +69,12 @@ LAB_W = np.array([1.0, 1.6, 1.6])
 GRID = np.array([(r, g, b) for r in range(8) for g in range(8) for b in range(8)], np.int64)
 GRID_LAB = lab(GRID * 255.0 / 7)
 ROBO_WEIGHT = 4  # RoboCop's colours count this many times his share of the screen (about 1/16)
+ROBO_SET = {     # entries 1-7 in order (3-bit R, G, B): his OR colours, see the docstring
+    "stage1": [(0, 0, 0), (3, 2, 1), (5, 5, 5), (0, 1, 2), (1, 1, 1), (2, 2, 2), (3, 3, 3)],
+}
+STAGE_SET = {    # street-only entries set by hand after ROBO_SET (index: colour), see the docstring
+    "stage1": {10: (1, 0, 0)},
+}
 COUNT_POWER = 0.5  # the picture's colours weigh count ** COUNT_POWER (0.5: small vivid details count)
 
 
@@ -138,6 +157,11 @@ def main(argv: list[str]) -> int:
     picture = np.asarray(Image.open(argv[1]).convert("RGB"))
     robo = robocop_colours(Path(argv[2]).read_bytes(), Path(argv[3]).read_bytes())
     pal_g = joint_palette(picture, robo)
+    if argv[5] in ROBO_SET:
+        gid = {tuple(g): i for i, g in enumerate(GRID.tolist())}
+        pal_g[1:8] = [gid[c] for c in ROBO_SET[argv[5]]]
+        for j, c in STAGE_SET.get(argv[5], {}).items():
+            pal_g[j] = gid[c]
     pal = GRID[pal_g]
     cols, inv, counts = np.unique(picture.reshape(-1, 3), axis=0, return_inverse=True, return_counts=True)
     d = dist(lab(cols.astype(np.float64)), GRID_LAB[pal_g])

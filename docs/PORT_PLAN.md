@@ -156,6 +156,25 @@ and a run on a freshly powered machine. Release candidates go to the user for th
        - Checked: 105 dumps of standing shots to the left exact; per shot only the flash and the
          shot change (x 10 to 30 px before his feet, on the muzzle's lines); 423 more exact on the
          three machines (jumps shooting left, the edges).
+     - His conversion's quality (2026-11-07, the user on test6: "the sprites' conversion is weak,
+       raw; can we improve, or are we at the palette's limit?"). Measured with the converter:
+       - The line budget is not what limits him: converted with no budget at all (any number of
+         sprites on a line) his mean error moves 11.5 -> 11.4. Placing each band's boxes on the
+         best of 18 placements, with no more sprites than before (the 32-entry sprite table is
+         shared with the shots and the enemies), gives 2 %.
+       - His colours are: 7 entries, 3 a box line (p, q, p|q). The joint fit had given his 1-7 a
+         near-black red (100) only the street's darkest shadows used. An estimator over his 2882
+         distinct box lines and every order of 7 colours found 100 -> 111 (a very dark grey: the
+         step between black and 222 his metal's shading lacked) and a better order: error
+         11.5 -> 9.75 (-15 %); the shading of his chest and back leg comes back (test7).
+       - The near-black red moved to a street-only entry in place of a red-brown (310): the
+         street's mean dE 6.83 -> 6.9, 0.8 % of it a little browner, no family changes (in place
+         of the olive, the FOXY LADY sign's yellow-green went orange-brown: refused).
+       - A set of 7 fitted to him alone (white highlight, no navy) gave 8.6 on the estimator but
+         turned him whiter and lost the navy shading: not taken.
+       - Still open: the muzzle flash is peach, cream and orange on the arcade; the palette has no
+         warm light colour (nearest: beige 443, grey 555). It needs an entry the street gives up:
+         to be shown to the user with previews.
      - To come: states 2-6 with the enemies; the gun draw's real trigger (an event of the stage: it
        came at x 985 in one run and later at x 956 in another).
 3. **M3: the enemies.**
