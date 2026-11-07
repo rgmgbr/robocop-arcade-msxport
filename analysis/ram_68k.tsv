@@ -26,3 +26,15 @@
 0xffc000	0x800	spriteram	sprite RAM, 2 KiB = 256 entries of 8 bytes (also at 0x31C000); the stack starts below it (SSP = $FFC000)
 0xffb214	0x10	player	the current player record: score (long) at +0, stage at +4 ($FFB218); the other player at $FFB224 (player_swap)
 0xffb218	1	stage	1-6 (player_init sets 1; main_loop goes to the ending when it reaches 7)
+0xff8dd0	1	joy	the joystick in play, active high: bit 0 up, 1 down, 2 left, 3 right, 4 attack, 5 jump (read_inputs)
+0xff8dd1	1	joy_new	newly pressed bits
+0xff8f7c	2	cam_x	the camera's x (world pixels)
+0xff8f7e	2	cam_y	the camera's y
+0xff8fa9	1	cam_lock	camera lock bits: 0 right, 1 down, 2 left, 3 up (inferred from player_camera and player_clamp)
+0xff8fc6	2	obj_count	objects in the table at $FF8FC8
+0xff8fc8	0x48	objects	the object table: $48 bytes an entry, type at +0 (task_19)
+0xffb080	2	plist_count	entries in the player's sprite list (8 bytes each from $FFB082)
+0xffb234	0x4c	robocop	RoboCop's record, see docs/ARCADE_ANALYSIS.md "RoboCop": flags $FFB236, x $FFB238, y $FFB23C, state $FFB240, energy $FFB242, direction $FFB244, aim $FFB245
+0xffb3c6	1	robo_hits	bit 7 no gun; bit 2 close to an enemy (punch); bits 3-4 thrown; from the hit test (inferred)
+0xffb3c7	1	robo_push	a knock-back's strength, signed (state 4)
+0xffb3ca	1	robo_script	bits 0-1: a scripted sequence (1 = the gun draw)

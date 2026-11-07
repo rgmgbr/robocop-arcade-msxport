@@ -15,7 +15,7 @@ MAXSECONDS ?= 120
 
 IMG := $(BUILD)/arcade
 
-.PHONY: set verify info snap map load scene profile frame proto play stages benchrects framesim who level msxlevel rom dasm images seeds test clean
+.PHONY: set verify info snap map load scene profile frame proto play playerlog stages benchrects framesim who level msxlevel rom dasm images seeds test clean
 
 # A stage's joined play field for the MSX (tools/msxlevel.py; build/conv/stage<N>.til/.map/.pal/.png):
 # SCREEN 5 tiles, map and the joint palette (RoboCop at 1-7), in robocop2's formats.
@@ -83,6 +83,13 @@ play:
 	cd $(BUILD)/mame/play && $(MAMEENV) MAMEPLAY_FRAMES=$(PLAYFRAMES) $(MAME) $(MAMEHEADLESS) \
 		-rompath "$(CURDIR)/arcade" -nothrottle -seconds_to_run 2500 \
 		-autoboot_script "$(CURDIR)/tools/mameplay.lua" robocop
+
+# RoboCop's record under scripted inputs (tools/mameplayer.lua): build/mame/player/player.txt;
+# LONG=1 walks right for a minute instead, firing and jumping.
+playerlog:
+	@rm -rf $(BUILD)/mame/player && mkdir -p $(BUILD)/mame/player
+	cd $(BUILD)/mame/player && $(MAMEENV) MAMEPLAYER_LONG=$(LONG) $(MAME) $(MAMEHEADLESS) -rompath "$(CURDIR)/arcade" -nothrottle \
+		-seconds_to_run 600 -autoboot_script "$(CURDIR)/tools/mameplayer.lua" robocop > run.log 2>&1
 
 # MSX picture prototypes of the captured frame (build/proto): SCREEN 5/8/12 VRAM images and previews,
 # the frame's sprites from the set, RoboCop's MSX2 hardware-sprite estimate. Needs numpy and Pillow.
