@@ -48,6 +48,8 @@ and in every release's notes.
   through the game or each stage started directly (`build/mame/stage<N>/summary.txt`);
   `tools/palboxes.py build/mame OUT.png` draws each stage's densest frame with its sprite cells by
   palette.
+- `make level` / `make msxlevel STAGE=1` / `make rom`: a stage rebuilt from the program ROM, converted
+  for the MSX (`build/conv`), and M1's scrolling viewer ROM (`build/rom/m1view.rom`, Konami SCC).
 - `make test`: the tools' unit tests.
 
 ## Documentation

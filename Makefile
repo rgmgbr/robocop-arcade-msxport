@@ -15,13 +15,19 @@ MAXSECONDS ?= 120
 
 IMG := $(BUILD)/arcade
 
-.PHONY: set verify info snap map load scene profile frame proto play stages benchrects framesim who level msxlevel dasm images seeds test clean
+.PHONY: set verify info snap map load scene profile frame proto play stages benchrects framesim who level msxlevel rom dasm images seeds test clean
 
-# A stage's joined play field for the MSX (tools/msxlevel.py; build/msx/stage<N>.til/.map/.pal/.png):
+# A stage's joined play field for the MSX (tools/msxlevel.py; build/conv/stage<N>.til/.map/.pal/.png):
 # SCREEN 5 tiles, map and the joint palette (RoboCop at 1-7), in robocop2's formats.
+# (build/msx is the iCloud-synced folder for the files sent to the user: candidates only.)
 msxlevel: level
 	$(VPYTHON) -I tools/msxlevel.py $(BUILD)/level/stage$(STAGE)_joined.png $(BUILD)/mame/frame/frame_pal.bin \
-		$(BUILD)/mame/frame/frame_palx.bin $(BUILD)/msx stage$(STAGE)
+		$(BUILD)/mame/frame/frame_palx.bin $(BUILD)/conv stage$(STAGE)
+
+# M1: stage 1's scrolling viewer (msx/m1view.asm) as a Konami SCC MegaROM: build/rom/m1view.rom
+rom: msxlevel
+	@mkdir -p $(BUILD)/rom
+	$(PYTHON) -I tools/mkrom.py $(BUILD)/conv/stage1 96 msx/m1view.asm $(BUILD)/rom/m1view.rom
 
 # A stage's play field rebuilt from the program ROM's maps (tools/levelmap.py; build/level): the
 # front, the back and the two joined (no parallax). The palette comes from make frame's dump, which is

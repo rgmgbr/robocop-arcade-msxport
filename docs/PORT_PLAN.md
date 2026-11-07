@@ -14,18 +14,27 @@ as a capped port in robocop2's manner). The study's decisions hold for the port:
 
 ## Approach
 
-robocop2's MSX engine is the port's base: the same author, the MIT License, and tested on real
-machines. Its generic modules come over and are adapted to the arcade's data and logic:
+The plan was to start from robocop2's MSX engine (same author, MIT, tested on real machines).
 
-- the cold start and banks (`cold.asm`, `bank.asm`);
-- VDP and interrupts (`vdp.asm`, `isr.asm`, `split.asm`);
-- the scroll engines (`scroll9938.asm`, `scroll9958.asm`);
-- hardware sprites (`sprites.asm`), BOBs and the play field (`bob.asm`, `field.asm`);
-- the HUD (`hud.asm`), the sound drivers (`sound.asm`, `music.asm`) and the R800 support;
-- the Konami SCC ROM builder (`tools/mkrom.py`) and the test harness (`tools/msxmatrix.py`).
+**Changed 2026-11-06, at M1.** robocop2's modules cannot be lifted one by one:
 
-The arcade's game logic is ported from the 68000 program, read through REA (`analysis/main_68k.sym`).
-The order of its 18 tasks no longer comes from the HuC6280, and the hit test becomes ordinary logic.
+- its V9958 scroll engine uses 46 symbols defined elsewhere, its V9938 one 71;
+- its tile engine uses 87 more, its interrupt handler 93;
+- those symbols are spread over its frame buffer, play-field BOBs, vats, split, sprites and even
+  its ending.
+
+Taking one means taking robocop2's whole engine with its game. So the arcade port gets a lean engine
+of its own, with clear module interfaces. It uses robocop2's techniques and hardware lessons:
+
+- the V9958's R#26/R#27 ring;
+- the V9938's R#18 with page builds;
+- VDP command waits with interrupts kept short;
+- a split HUD, OR-layer sprites, the Konami SCC mapper, the R800 through CHGCPU.
+
+Self-contained robocop2 parts are brought over when their turn comes: the sprite engine's OR
+layers, the sound drivers (PSG/SCC/OPLL), the boot guard. The arcade's game logic is ported from the
+68000 program, read through REA (`analysis/main_68k.sym`). The order of its 18 tasks no longer comes
+from the HuC6280, and the hit test becomes ordinary logic.
 
 ## Milestones
 
@@ -47,8 +56,23 @@ and a run on a freshly powered machine. Release candidates go to the user for th
      - Stage 1: mean dE76 6.8 (by area); dE over 15 on 1.2 % of the area, none over 25.
      - The worst cases keep their hue within about 20° or lose a little saturation; no colour
        changes family.
-   - Scroll through it with robocop2's engines on the MSX2 (V9938) and MSX2+/turbo R (V9958), in a
-     ROM built from robocop2's skeleton.
+   - Scroll through it on the MSX2 (V9938) and MSX2+/turbo R (V9958). Done 2026-11-06:
+     `msx/m1view.asm` and `make rom` give `build/rom/m1view.rom`, a 128 KB Konami SCC MegaROM.
+     - The engine: SCREEN 5; 365 tiles in a VRAM cache on pages 2-3; the map in RAM.
+     - The camera follows the cursor keys or joystick 1, or runs to and fro by itself at 1 px a
+       frame.
+     - V9958: a 512-px ring with SP2, MSK and R#26/R#27.
+     - V9938: two pages, R#18 within a page, and the next page built by one HMMM shifted 16 px plus
+       the new column.
+     - Checked on freshly started openMSX machines (Gradiente Expert 2.0, Sony HB-F1XDJ, Panasonic
+       FS-A1GT). VRAM was rendered with robocop2's VDP model at the camera the registers show: the
+       screen equals the converted stage on every pixel on all three. The V9958's left 8 px are
+       masked, and on the V9938 the R#18 shift leaves up to 8 px of border at one side.
+     - Rate: 1 px a frame, no waits.
+     - A first try issued one column tile a frame. On the V9938 that made each 16-px step take
+       about 24 frames, so the camera waited (0.64 px a frame); a column now goes out within one
+       frame.
+     - The turbo R still runs it on the Z80: the R800 comes with CHGCPU when the engine needs it.
    - Parallax: none (the user's decision, 2026-11-06). The two tile layers are joined into one
      picture that scrolls as a whole; the skyline moves with the buildings.
 2. **M2: RoboCop.**

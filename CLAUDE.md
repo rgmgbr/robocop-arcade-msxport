@@ -15,8 +15,11 @@ game.
     play);
   - extra damage to RoboCop compensates it, also easy to change;
   - no parallax: the two tile layers are joined into one picture (2026-11-06).
-- The port started 2026-11-06: plan and milestones in `docs/PORT_PLAN.md`. Its base is robocop2's
-  MSX engine (MIT, same author).
+- The port started 2026-11-06: plan and milestones in `docs/PORT_PLAN.md`.
+  - A lean engine of its own with robocop2's techniques and lessons. robocop2's modules are too
+    entangled to lift; self-contained parts come over when needed.
+  - Work files go to build/conv and build/rom. build/msx (iCloud-synced) holds only the files sent
+    to the user.
 - GitHub: rgmgbr/robocop-arcade-msxport, private (the user's decision, 2026-11-06). Making it
   public is the user's call.
   - Commit and push each finished step.
