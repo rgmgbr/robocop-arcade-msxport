@@ -54,7 +54,9 @@ cmd_p:     equ VARS+48         ; 15 bytes: the page-build HMMM block
         org 04000h
         db "AB"
         dw init
-        dw 0,0,0,0,0,0
+        ds 12, 0
+        db "ROM_KON5"               ; (4010h: the mapper's tag, Konami SCC: the MSX Pico+ firmware
+                                    ;  starts the ROM with it as a sure detection, as in robocop2)
 
 init:
         di
@@ -65,6 +67,7 @@ init:
         call screen_init
         call tiles_upload
         call map_load
+        call tag_show
         ld hl,cmd_tile0
         ld de,cmd_t
         ld bc,15
@@ -223,9 +226,10 @@ regtab:
         db 1,022h               ; display off, VBL interrupt, 16x16 sprites
         db 0,006h               ; G4 = SCREEN 5
         db 2,01Fh               ; page 0
-        db 5,0EFh,11,000h,6,00Fh
+        db 5,0F7h,11,003h       ; sprite colours at 1F800h, attributes at 1FA00h (mode 2),
+        db 6,03Eh               ;  patterns at 1F000h: past the tile cache, off the stage's pages
         db 7,000h               ; border colour 0
-        db 8,00Ah               ; 64K-chip VRAM, sprites off
+        db 8,00Ah               ; 64K-chip VRAM, sprites off (on for a test build's tag)
         db 18,000h
         db 23,VIEW_Y
         db 0FFh
@@ -233,6 +237,57 @@ cmd_clear:                      ; HMMV of pages 0-1 with colour 0
         db 0,0,0,0, 0,0,0,0, 0,1, 0,2, 0, 0, 0C0h
 cmd_tile0:                      ; HMMM 16x16 (SX, SY, DX, DY filled in)
         db 0,0,0,0, 0,0,0,0, 16,0, 16,0, 0, 0, 0D0h
+
+; --- a test build's tag ("TEST n", tools/mkrom.py --tag n): three hardware sprites with the text in
+; the palette's lightest entry over three with a bar in its darkest, at the top left, so that it
+; reads over any part of the stage. None in a product build (TAG = 0). Y = the line + R#23 - 1.
+tag_show:
+        ld a,TAG
+        or a
+        ret z
+        di
+        ld hl,01F000h & 03FFFh      ; patterns: 3 text + 1 bar (4 x 32 bytes) at 1F000h
+        ld a,07h
+        call vram_at
+        ld hl,tag_pat
+        ld bc,08000h+VDP_DATA
+        otir
+        ld hl,01F800h & 03FFFh      ; colours: the text's 3 sprites, then the bars' 3
+        ld a,07h
+        call vram_at
+        ld bc,03000h+TAG_FG
+        call tg_fill
+        ld bc,03000h+TAG_BG
+        call tg_fill
+        ld hl,01FA00h & 03FFFh      ; attributes: text over bars, then the end mark
+        ld a,07h
+        call vram_at
+        ld hl,tag_sat
+        ld bc,01900h+VDP_DATA
+        otir
+        ei
+        ld bc,00808h                ; R#8: sprites on
+        jp wrreg
+tg_fill:                        ; B bytes of colour C to VRAM
+        ld a,c
+        out (VDP_DATA),a
+        djnz tg_fill
+        ret
+tag_sat:
+        db 4+VIEW_Y-1,16,0,0, 4+VIEW_Y-1,32,4,0, 4+VIEW_Y-1,48,8,0
+        db 4+VIEW_Y-1,16,12,0, 4+VIEW_Y-1,32,12,0, 4+VIEW_Y-1,48,12,0, 216
+
+vram_at:                        ; A = A16-A14, HL = A13-A0: VRAM writes from there (interrupts off)
+        out (VDP_CTRL),a
+        ld a,08Eh
+        out (VDP_CTRL),a
+        ld a,l
+        out (VDP_CTRL),a
+        ld a,h
+        and 03Fh
+        or 040h
+        out (VDP_CTRL),a
+        ret
 
 ; --- the tile cache: TILE_BYTES from bank TILE_BANK on, into VRAM 10000h (page 2) on
 tiles_upload:
@@ -771,3 +826,4 @@ c38_none:
         ret
 
         include "pal.inc"
+        include "tag.inc"
