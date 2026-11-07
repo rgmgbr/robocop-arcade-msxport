@@ -191,6 +191,14 @@ and a run on a freshly powered machine. Release candidates go to the user for th
          (`tools/msxsprites.py` GUN_GREY); his hand keeps its navy, the other torsos as before.
          Approved by the user on test9 (2026-11-07: "gostei muito, vamos deixar assim"): frozen,
          RoboCop's look as of test9 is not to be changed unasked.
+     - Shots changing their way (2026-11-07, the user on test9: "firing constantly, the shot
+       changes direction at random, mostly diagonally"). The attribute buffer sat_buf (VARS+112)
+       had 88 bytes before the shots' table: test7's box placement made one composition 19
+       sprites (firing up-right while walking), and with 3 shots on screen its closing 216 fell on
+       the first shot's aim, which then indexed the speed table out of range. sat_buf now has its
+       own room, 4 (MAXSPR + NSHOTS) + 1 bytes (E13Ch). Reproduced on test9 (5 corrupt aims in 1099
+       ticks of firing up-right while walking) and gone in test10 (none, the 19-sprite picture
+       shown 3 times with 3 shots); 141 dumps exact on each of the three machines.
      - The MSX2's camera (2026-11-07, the user on test7: on the MSX2 only, RoboCop moved in jolts,
        "soquinhos", while the picture was being built; robocop2 had the same, "socos", fixed by
        its CAM38). The V9938 shows a page shifted by R#18 within [d_base - 8, d_base + 7] and

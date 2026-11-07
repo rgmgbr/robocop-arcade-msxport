@@ -121,7 +121,9 @@ anchor_y:  equ VARS+77         ;   and page line
 seq_last:  equ VARS+78         ; the sequence's last step ($FFB257)
 cmd_t:     equ VARS+80         ; 15 bytes: the tile HMMM block
 cmd_p:     equ VARS+96         ; 15 bytes: the page-build HMMM block
-sat_buf:   equ VARS+112        ; RoboCop's and the shots' attributes, 4 bytes each, then 216
+                               ; (VARS+112 to +199: free since sat_buf moved; it was 88 bytes, and 19
+                               ; sprites of his and 3 shots wrote its 216 over the first shot's aim:
+                               ; the shot went any way, the user on test9)
 shots:     equ VARS+200        ; 3 shots ($FFB286): aim (FFh: free), x (fraction, word), y (the same), age
 SHOT_LEN:  equ 8
 NSHOTS:    equ 3               ; weapon 0: three on screen at most ($185E2)
@@ -140,6 +142,8 @@ anchor16:  equ VARS+238        ; word: his anchor's x on the sprite plane, 16 bi
 MAXSPR:    equ 20              ; his sprites a composition, at most (tools/msxsprites.py asserts it)
 ec_buf:    equ VARS+256        ; MAXSPR bytes: each sprite's EC bit this tick (80h: x -32..-1)
 set_ec:    equ ec_buf+MAXSPR   ; 2 x MAXSPR: the EC bits each set's colour rows hold
+sat_buf:   equ set_ec+2*MAXSPR ; 4 (MAXSPR + NSHOTS) + 1 bytes: RoboCop's and the shots' attributes,
+                               ; 4 bytes each, then 216 (E13Ch-E198h; the stack starts at F380h)
 flip_wait: equ VARS+240        ; V9938: 1 from a page flip until the VBL hook shows it
 HIDE_Y:    equ VIEW_Y+216      ; a sprite wholly off the screen: display line y + 1 - R#23 = 217, under
                                ; the 212 lines (and 216 after the y 216 rule's move, still under them)
