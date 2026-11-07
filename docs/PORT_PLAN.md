@@ -181,6 +181,11 @@ and a run on a freshly powered machine. Release candidates go to the user for th
          chroma (`tools/msxgrade.py` CHROMA_CAP): only 012 in stage 1. His gun is dark navy again
          (dE 10 to the arcade's navy, 35 before); the stage's blue signs a little darker, their
          letters nearer the arcade's navy.
+       - The gun facing right in grey (the user's choice on test8: "the gun's pixels more to the
+         grey, only the gun, not his hand just below, only facing right"): in torso $00 the gun's
+         area (lines -44..-42 from x +8, -41..-39 from x +11, from his anchor) takes the greys
+         of his navy pens' lightness (4 -> 10, 5 -> 12, 6 -> 13) before the conversion
+         (`tools/msxsprites.py` GUN_GREY); his hand keeps its navy, the other torsos as before.
      - The MSX2's camera (2026-11-07, the user on test7: on the MSX2 only, RoboCop moved in jolts,
        "soquinhos", while the picture was being built; robocop2 had the same, "socos", fixed by
        its CAM38). The V9938 shows a page shifted by R#18 within [d_base - 8, d_base + 7] and
