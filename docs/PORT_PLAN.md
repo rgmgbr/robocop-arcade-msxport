@@ -175,6 +175,27 @@ and a run on a freshly powered machine. Release candidates go to the user for th
        - Still open: the muzzle flash is peach, cream and orange on the arcade; the palette has no
          warm light colour (nearest: beige 443, grey 555). It needs an entry the street gives up:
          to be shown to the user with previews.
+       - His gun facing right went vivid blue (the user on test7): his navy (17,34,56) is entry
+         012, which the grade made 013, chroma x1.88 (the stage's other entries gain 1.54 at most).
+         The grade now leaves an entry its own colour when it would gain more than 1.6 times its
+         chroma (`tools/msxgrade.py` CHROMA_CAP): only 012 in stage 1. His gun is dark navy again
+         (dE 10 to the arcade's navy, 35 before); the stage's blue signs a little darker, their
+         letters nearer the arcade's navy.
+     - The MSX2's camera (2026-11-07, the user on test7: on the MSX2 only, RoboCop moved in jolts,
+       "soquinhos", while the picture was being built; robocop2 had the same, "socos", fixed by
+       its CAM38). The V9938 shows a page shifted by R#18 within [d_base - 8, d_base + 7] and
+       builds the next one 16 px over (a 240 x 256 HMMM copy and the new column, about 6 ticks).
+       Walking, the build keeps up (a flip every 8 ticks; measured: no waits in a whole stage).
+       Jumping forward the arcade's camera moves up to 6 px a tick: it waited at the page's edge
+       (664 waits in a run of jumps), RoboCop ran up to 10 px ahead on the screen (x 157), and
+       the camera's catching up threw him back.
+       - Now the game holds its tick while the page the camera needs is being built (robocop2's
+         cam_lock): RoboCop never runs ahead. The build is fed between the tick's stages too, and
+         copies the 224 lines R#23 shows (16-239), not 256. A copy waits for the flip before it to
+         be on screen (flip_wait, cleared by the VBL hook).
+       - Measured on the Expert, the same run of jumps: no waits, 18 held ticks in 27 s, RoboCop
+         at x 128-139 on the screen, no throw-back. The V9958 (MSX2+, turbo R) as before.
+       - Checked: 141 dumps exact on each of the three machines.
      - To come: states 2-6 with the enemies; the gun draw's real trigger (an event of the stage: it
        came at x 985 in one run and later at x 956 in another).
 3. **M3: the enemies.**
