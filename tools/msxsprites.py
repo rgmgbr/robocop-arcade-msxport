@@ -77,6 +77,14 @@ GUN_TORSOS = (0x00, 0x01, 0x02, 0x03, 0x04)     # their flash: frame + 5
 SHOTS = [(0x15E, False), (0x15E, True), (0x15F, False), (0x160, False), (0x160, True)]
 LEGS = list(range(0x0A, 0x12)) + [0x13, 0x14]   # walk cycle, crouched, in the air
 TORSOS = [0x48, 0x00, 0x01, 0x02, 0x03, 0x04, 0x15, 0x16, 0x17]
+# The gun facing right in grey (the user's choice on test8, 2026-11-07: "the gun's pixels more to
+# the grey, only the gun's, not his hand's just below, and only facing right"). The arcade shades
+# the Auto-9 in his navy; on the MSX that navy is entry 012, a blue. In torso $00's own
+# coordinates (from his anchor, before the lift), the gun's area: lines -44..-42 from x +8,
+# lines -41..-39 from x +11 (his hand, x +4..+10 down to line -36, keeps its navy). There his navy
+# pens become the greys of the same lightness: 4 (17,34,56) -> 10 (34,34,34), 5 (56,71,104) -> 12
+# (71,71,71), 6 (90,104,123) -> 13 (123,123,123).
+GUN_GREY = {0x00: ([(-44, -42, 8), (-41, -39, 11)], {4: 10, 5: 12, 6: 13})}
 BODIES = list(range(0x1E, 0x29)) + list(range(0x2F, 0x48))
 BANK = 0x2000
 POOL_PER_BANK = BANK // 48
@@ -91,14 +99,23 @@ def lift(legs: int) -> int:
     return -1 if (legs - 0x0A) & 2 else 0
 
 
-def compose(parts: list[tuple[dict, int, bool]], cells: np.ndarray):
-    """Pens of a composition: (frame, lift, mirror) drawn in order, later on top. Returns the
-    pens (16 x the sprite palette + the pen: RoboCop's palette 0 gives 1-15, the flash's palette 4
-    65-79) and the anchor's position in it (x, y)."""
+def compose(parts: list[tuple], cells: np.ndarray):
+    """Pens of a composition: (frame, lift, mirror[, grey]) drawn in order, later on top; grey is a
+    GUN_GREY entry (its area's pens remapped). Returns the pens (16 x the sprite palette + the pen:
+    RoboCop's palette 0 gives 1-15, the flash's palette 4 65-79) and the anchor's position in it
+    (x, y)."""
     drawn = []
-    for fr, lf, mirror in parts:
+    for fr, lf, mirror, *grey in parts:
         pens, pals, left, top = render(fr, cells, mirror and not fr["flags"] & 0x8000)
         pens = np.where(pens > 0, pals * 16 + pens, 0).astype(np.uint8)
+        if grey and grey[0]:
+            area, remap = grey[0]
+            for y_from, y_to, x_from in area:
+                for y in range(y_from, y_to + 1):
+                    for x in range(x_from, left + pens.shape[1]):
+                        r, c = y - top, x - left
+                        if 0 <= r < pens.shape[0] and 0 <= c < pens.shape[1] and pens[r, c] in remap:
+                            pens[r, c] = remap[pens[r, c]]
         drawn.append((pens, left, top - lf))     # a lift of -1 moves the frame 1 line down
     x0 = min(d[1] for d in drawn)
     y0 = min(d[2] for d in drawn)
@@ -381,11 +398,12 @@ def main(argv: list[str]) -> int:
             for left in (False, True):
                 if left and t in (0x00, 0x01, 0x04) or not left and t in (0x02, 0x03):
                     continue    # the gun's torsos: $00, $01, $04 face right, $02, $03 left
+                grey = GUN_GREY.get(t) if not left else None
                 look[(legs, t, left)] = add(("pose", legs, t, left),
-                                            [(frs[legs], 0, left), (frs[t], lift(legs), left)])
+                                            [(frs[legs], 0, left), (frs[t], lift(legs), left, grey)])
                 if t in GUN_TORSOS:     # firing: the flash over the torso, never mirrored
                     flash[(legs, t, left)] = add(("flash", legs, t, left),
-                                                 [(frs[legs], 0, left), (frs[t], lift(legs), left),
+                                                 [(frs[legs], 0, left), (frs[t], lift(legs), left, grey),
                                                   (frs[t + 5], lift(legs), False)], wide=True,
                                                  like=look[(legs, t, left)])
     body = {}
