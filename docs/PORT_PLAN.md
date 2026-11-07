@@ -186,6 +186,8 @@ and a run on a freshly powered machine. Release candidates go to the user for th
          area (lines -44..-42 from x +8, -41..-39 from x +11, from his anchor) takes the greys
          of his navy pens' lightness (4 -> 10, 5 -> 12, 6 -> 13) before the conversion
          (`tools/msxsprites.py` GUN_GREY); his hand keeps its navy, the other torsos as before.
+         Approved by the user on test9 (2026-11-07: "gostei muito, vamos deixar assim"): frozen,
+         RoboCop's look as of test9 is not to be changed unasked.
      - The MSX2's camera (2026-11-07, the user on test7: on the MSX2 only, RoboCop moved in jolts,
        "soquinhos", while the picture was being built; robocop2 had the same, "socos", fixed by
        its CAM38). The V9938 shows a page shifted by R#18 within [d_base - 8, d_base + 7] and
