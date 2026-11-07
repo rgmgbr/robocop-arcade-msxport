@@ -172,9 +172,12 @@ and a run on a freshly powered machine. Release candidates go to the user for th
          of the olive, the FOXY LADY sign's yellow-green went orange-brown: refused).
        - A set of 7 fitted to him alone (white highlight, no navy) gave 8.6 on the estimator but
          turned him whiter and lost the navy shading: not taken.
-       - Still open: the muzzle flash is peach, cream and orange on the arcade; the palette has no
-         warm light colour (nearest: beige 443, grey 555). It needs an entry the street gives up:
-         to be shown to the user with previews.
+       - The muzzle flash (decided 2026-11-07): the arcade's is peach, cream and orange; the
+         palette has no warm light colour. Previews showed a peach entry in place of the street's
+         orange-brown 430 (the flash much nearer the arcade's, but the PIZZA TO GO awning and the
+         traffic lights' gold went peach or olive) and conversion-only changes (one colour a line;
+         matching its pens to the colours as shown; a sprite of its own over the gun). The user:
+         the stage's palettes must not change, and the flash stays as in test9.
        - His gun facing right went vivid blue (the user on test7): his navy (17,34,56) is entry
          012, which the grade made 013, chroma x1.88 (the stage's other entries gain 1.54 at most).
          The grade now leaves an entry its own colour when it would gain more than 1.6 times its
