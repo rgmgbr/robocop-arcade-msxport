@@ -56,6 +56,18 @@ and a run on a freshly powered machine. Release candidates go to the user for th
      - Stage 1: mean dE76 6.8 (by area); dE over 15 on 1.2 % of the area, none over 25.
      - The worst cases keep their hue within about 20° or lose a little saturation; no colour
        changes family.
+     - Colour grade (2026-11-07, after test2 on the user's SX-2: "brightness and contrast bad,
+       dark; RoboCop practically dark grey"): robocop2's grade, which the user chose there, maps
+       every 3-bit component of the 16 colours through (0, 1, 3, 4, 5, 6, 7, 7): shadows kept, the
+       tones above a level up (`tools/msxgrade.py`, written into the ROM by `tools/mkrom.py`).
+       - Why: the arcade's own colours are dark (stage 1: mean CIELAB lightness 25; RoboCop's
+         pixels 37, his metal's highlights 87-91), and the fit lost a little more (the stage 23,
+         RoboCop 33, nothing over 74).
+       - Only colours change, never an index: tiles, sprites and the checks stay as converted.
+       - A test build carries three grades on keys 1-3 (1 plain, 2 robocop2's, the default, 3 the
+         middle tones two levels up), switched with the next display by the VBL hook, so that the
+         user can compare them on a real screen (test3). On the previews, 2 is the closest to the
+         arcade's look; 3 washes the sky out.
    - Scroll through it on the MSX2 (V9938) and MSX2+/turbo R (V9958). Done 2026-11-06:
      `msx/m1view.asm` and `make rom` give `build/rom/m1view.rom`, a 128 KB Konami SCC MegaROM.
      - The engine: SCREEN 5; 365 tiles in a VRAM cache on pages 2-3; the map in RAM.
