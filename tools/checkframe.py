@@ -135,7 +135,7 @@ def main(argv: list[str]) -> int:
                 exp_idx[y, x] = c
                 valid[y, x] = True
 
-    # the shots: behind RoboCop (after him in the attribute table), drawn where the engine draws them
+    # the shots: in front of RoboCop (before him in the attribute table), drawn where the engine draws them
     base = ram_w("cam_x") if v9958 else ram_w("d_base")
     sh = lab["shots"] - 0xE000
     kinds = [2, 3, 0, 0, 0, 1, 1, 4]
@@ -146,7 +146,7 @@ def main(argv: list[str]) -> int:
             if look[v, u] and 0 <= x < w and 0 <= y < h:
                 robo[y, x] = True
     adj = 0 if v9958 else ((regs[18] & 15) ^ 7) - 7
-    for k in range(3):
+    for k in (2, 1, 0):                 # the first shot's row is in front
         aim = ram[sh + 8 * k]
         if aim == 0xFF:
             continue
@@ -161,7 +161,7 @@ def main(argv: list[str]) -> int:
             for u in range(16):
                 c = shot[v, u]
                 sx, sy = x + adj + u, ys + 1 - VIEW_Y + v
-                if c and x_lo <= sx < x_hi and 0 <= sy < h and not robo[sy, sx]:
+                if c and x_lo <= sx < x_hi and 0 <= sy < h:
                     exp_idx[sy, sx] = c
                     valid[sy, sx] = True
 

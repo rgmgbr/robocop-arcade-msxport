@@ -19,7 +19,8 @@
 ;
 ; Sprites (sprite mode 2): two sets of tables, swapped by the VBL hook (R#5, R#6):
 ;   set 0: patterns 1F000h, colours 1F800h, attributes 1FA00h; set 1: 1E000h, 1E800h, 1EA00h.
-; A test build's tag takes attributes 0-5 and pattern slots 60-63 in both; RoboCop follows (SPR0):
+; A test build's tag takes attributes 0-2 and pattern slots 60-62 in both; the shots follow (SPR0,
+; three rows), then RoboCop (RSPR0):
 ; his composition (tools/msxsprites.py) in OR pairs, his patterns and colours uploaded when it
 ; changes, his attributes every tick.
 ;
@@ -53,7 +54,7 @@ WORLD_Y0:  equ 256             ; the arcade's world y of the page's line 0
 FLOOR_Y:   equ 480             ; stage 1's street (world y of RoboCop's feet)
 GUN_X:     equ 985             ; provisional: the gun is drawn here (logged, docs/ARCADE_ANALYSIS.md)
         if TAG
-SPR0:      equ 6               ; RoboCop's first attribute (the tag has 0-5)
+SPR0:      equ 3               ; the shots' first attribute (the tag has 0-2: its text)
         else
 SPR0:      equ 0
         endif
@@ -127,6 +128,8 @@ cmd_p:     equ VARS+96         ; 15 bytes: the page-build HMMM block
 shots:     equ VARS+200        ; 3 shots ($FFB286): aim (FFh: free), x (fraction, word), y (the same), age
 SHOT_LEN:  equ 8
 NSHOTS:    equ 3               ; weapon 0: three on screen at most ($185E2)
+RSPR0:     equ SPR0+NSHOTS     ; RoboCop's first attribute (the shots have 3, in front of him; defined
+                               ; after NSHOTS: z80asm takes an equ's forward reference as 0)
 r_24a:     equ VARS+224        ; $FFB24A: ticks to the next shot
 r_24b:     equ VARS+225        ; $FFB24B: shots still to fire
 r_nshots:  equ VARS+226        ; $FFB249: shots on screen
@@ -1980,6 +1983,94 @@ rs3:
         ld (anchor16),hl
         ld a,l
         ld (anchor_x),a
+rs_shots:                       ; the shots: one row each, centred on them (a free one under the display)
+        ld de,sat_buf
+        xor a
+        ld (n_shotspr),a
+        ld ix,shots
+        ld b,NSHOTS
+rs_s1:
+        push bc
+        ld a,(ix+0)
+        cp 0FFh
+        jr z,rs_s8
+        ld l,(ix+2)
+        ld h,(ix+3)
+        ld bc,WORLD_X0+8
+        or a
+        sbc hl,bc
+        ld bc,(spr_base)
+        or a
+        sbc hl,bc               ; x on the sprite plane
+        jr c,rs_s8
+        ld a,h
+        or a
+        jr nz,rs_s8
+        ld a,(ix+5)             ; the page line (y - 256), less 8, less 1
+        sub 9
+        cp 216
+        jr nz,rs_s2
+        dec a                   ; (a lone shot moves a line rather than end the table)
+rs_s2:
+        ld (de),a
+        inc de
+        ld a,l
+        ld (de),a
+        inc de
+        ld a,(ix+0)
+        ld c,a
+        ld b,0
+        ld hl,shot_kind
+        add hl,bc
+        ld c,(hl)               ; the kind
+        ld hl,shot_kinds
+        ld a,(n_shotspr)
+        add a,l
+        ld l,a
+        ld a,h
+        adc a,0
+        ld h,a
+        ld (hl),c
+        ld a,c
+        add a,SHOT_SLOT
+        add a,a
+        add a,a
+        ld (de),a
+        inc de
+        xor a
+        ld (de),a
+        inc de
+        ld hl,n_shotspr
+        inc (hl)
+        jr rs_s9
+rs_s8:                          ; a free shot (or off the screen): its row under the display
+        ld a,HIDE_Y
+        ld (de),a
+        inc de
+        xor a
+        ld (de),a
+        inc de
+        ld a,SHOT_SLOT*4
+        ld (de),a
+        inc de
+        xor a
+        ld (de),a
+        inc de
+        ld hl,shot_kinds        ; (its colours: any kind's)
+        ld a,(n_shotspr)
+        add a,l
+        ld l,a
+        ld a,h
+        adc a,0
+        ld h,a
+        ld (hl),0
+        ld hl,n_shotspr
+        inc (hl)
+rs_s9:
+        ld bc,SHOT_LEN
+        add ix,bc
+        pop bc
+        djnz rs_s1
         ld a,(r_comp)
         call rec_of             ; B = n
         ld a,b
@@ -2003,7 +2094,7 @@ rs3:
         xor a
         ld (last_cut),a
         ld (n_robo),a
-        ld de,sat_buf
+        ld de,sat_buf+4*NSHOTS
         ld iy,row_src
         ld c,0                  ; the entry's index: its pattern slot
 rs_y:
@@ -2114,7 +2205,7 @@ rs_skip:
         ; no attribute may hold y 216 (it ends the table): then the whole of him moves up a line
         push de
         ld b,c
-        ld hl,sat_buf
+        ld hl,sat_buf+4*NSHOTS
 rs_216:
         ld a,(hl)
         cp 216
@@ -2124,11 +2215,11 @@ rs_216:
         inc hl
         inc hl
         djnz rs_216
-        jr rs_shots
+        jr rs_216x
 rs_up:
         ld a,(n_robo)
         ld b,a
-        ld hl,sat_buf
+        ld hl,sat_buf+4*NSHOTS
 rs_up1:
         dec (hl)
         inc hl
@@ -2136,70 +2227,8 @@ rs_up1:
         inc hl
         inc hl
         djnz rs_up1
-rs_shots:                       ; the shots: one sprite each, centred on them
+rs_216x:
         pop de
-        xor a
-        ld (n_shotspr),a
-        ld ix,shots
-        ld b,NSHOTS
-rs_s1:
-        push bc
-        ld a,(ix+0)
-        cp 0FFh
-        jr z,rs_s9
-        ld l,(ix+2)
-        ld h,(ix+3)
-        ld bc,WORLD_X0+8
-        or a
-        sbc hl,bc
-        ld bc,(spr_base)
-        or a
-        sbc hl,bc               ; x on the sprite plane
-        jr c,rs_s9
-        ld a,h
-        or a
-        jr nz,rs_s9
-        ld a,(ix+5)             ; the page line (y - 256), less 8, less 1
-        sub 9
-        cp 216
-        jr nz,rs_s2
-        dec a                   ; (a lone shot moves a line rather than end the table)
-rs_s2:
-        ld (de),a
-        inc de
-        ld a,l
-        ld (de),a
-        inc de
-        ld a,(ix+0)
-        ld c,a
-        ld b,0
-        ld hl,shot_kind
-        add hl,bc
-        ld c,(hl)               ; the kind
-        ld hl,shot_kinds
-        ld a,(n_shotspr)
-        add a,l
-        ld l,a
-        ld a,h
-        adc a,0
-        ld h,a
-        ld (hl),c
-        ld a,c
-        add a,SHOT_SLOT
-        add a,a
-        add a,a
-        ld (de),a
-        inc de
-        xor a
-        ld (de),a
-        inc de
-        ld hl,n_shotspr
-        inc (hl)
-rs_s9:
-        ld bc,SHOT_LEN
-        add ix,bc
-        pop bc
-        djnz rs_s1
         ld a,216
         ld (de),a
         call rs_upload          ; his patterns and colours into the set being written: E = the set
@@ -2210,14 +2239,12 @@ rs_s9:
         jr z,rs4
         ld hl,02A00h+4*SPR0     ; 1EA00h
 rs4:
-        ld a,(n_shotspr)
-        ld b,a
         ld a,(n_robo)
-        add a,b
+        add a,NSHOTS
         add a,a
         add a,a
         inc a
-        ld b,a                  ; 4 (n + shots) + 1 bytes
+        ld b,a                  ; 4 (shots + n) + 1 bytes
         di
         ld a,7
         call vram_at
@@ -2226,24 +2253,12 @@ rs4:
         ld c,VDP_DATA
         otir
         pop de
-        ld a,(n_shotspr)        ; the shots' colours, after RoboCop's
-        or a
-        ret z
-        ld a,e
+        ld a,e                  ; the shots' colours: their rows, before RoboCop's
         or a
         ld hl,03800h+16*SPR0    ; 1F800h
         jr z,rs5
         ld hl,02800h+16*SPR0    ; 1E800h
 rs5:
-        ld a,(n_robo)
-        ld e,a
-        ld d,0
-        ex de,hl
-        add hl,hl
-        add hl,hl
-        add hl,hl
-        add hl,hl
-        add hl,de
         di
         ld a,7
         call vram_at
@@ -2384,7 +2399,7 @@ ru_same:
         ret
 ru_r2:
         pop de
-ru_col:                         ; colours (attribute SPR0 on): each row's pool entry, its EC bit ORed in
+ru_col:                         ; colours (attribute RSPR0 on): each row's pool entry, its EC bit ORed in
         pop hl                  ; the set's copy of the rows, then the colours
         push de
         ex de,hl
@@ -2406,9 +2421,9 @@ ru_c00:
         ret z
         ld a,e
         or a
-        ld hl,03800h+16*SPR0    ; 1F800h
+        ld hl,03800h+16*RSPR0   ; 1F800h
         jr z,ru2
-        ld hl,02800h+16*SPR0    ; 1E800h
+        ld hl,02800h+16*RSPR0   ; 1E800h
 ru2:
         push de
         di
@@ -2506,15 +2521,13 @@ si_tag:                         ; the tag ("TEST n", tools/mkrom.py --tag n): te
         pop hl
         ld a,7
         call vram_at
-        ld bc,03000h+TAG_FG
-        call tg_fill
-        ld bc,03000h+TAG_BG
+        ld bc,03000h+TAG_BG     ; (the darkest entry: the text without its bars, 3 sprites)
         call tg_fill
         pop hl
         ld a,7
         call vram_at
         ld hl,tag_sat
-        ld bc,01800h+VDP_DATA
+        ld bc,00C00h+VDP_DATA
         otir
         ld a,216
         out (VDP_DATA),a
@@ -2553,9 +2566,8 @@ tg_fill:                        ; B bytes of colour C to VRAM
         out (VDP_DATA),a
         djnz tg_fill
         ret
-tag_sat:                        ; y = the line + R#23 - 1; patterns 240-252 (slots 60-63)
+tag_sat:                        ; y = the line + R#23 - 1; patterns 240-248 (slots 60-62): the text
         db 4+VIEW_Y-1,16,240,0, 4+VIEW_Y-1,32,244,0, 4+VIEW_Y-1,48,248,0
-        db 4+VIEW_Y-1,16,252,0, 4+VIEW_Y-1,32,252,0, 4+VIEW_Y-1,48,252,0
 
         include "pal.inc"
         include "tag.inc"
