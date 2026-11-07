@@ -140,6 +140,87 @@ class Converter:
         self.wide = False      # True: colours and pairs over the whole palette (the flash)
         self.dropped = 0       # flash boxes left out of a firing composition over the line budget
         self.pairs_dropped = 0  # OR pairs the line budget turned into one colour
+        self.smooth = 0.0      # > 0 (the enemies): a box's one-colour lines chosen together, see line_colours
+        self.pen_lab = None    # with smooth: (256, 3) each pen's colour as wanted, CIELAB
+        self.ent_lab = None    # with smooth: (16, 3) the entries' colours as shown, CIELAB
+        self.lab_w = None      # with smooth: the CIELAB weights of dpen
+
+    def line_colours(self, rows: list, masks: list) -> dict[int, int]:
+        """One colour per line of a box, chosen down the box at once: each line's pixel error plus
+        self.smooth times the error of the step to the line above against the original's, column by
+        column (the colours' vertical differences in weighted CIELAB). Lines picked one by one
+        flipped between far colours as the mix of the original's shades changed (the thugs' olive
+        trousers in beige and dark green stripes); now a line changes colour where the original
+        does."""
+        last = 16 if self.wide else 8
+        ent, w = self.ent_lab[1:last], self.lab_w
+        dc = ent[None, :, :] - ent[:, None, :]          # [previous, this]: this - previous
+        ndc = (dc ** 2 * w).sum(-1)
+        ks = [k for k in range(16) if masks[k].any()]
+        err = [self.dpen[rows[k][masks[k]]][:, 1:last].sum(0) for k in ks]
+        cost, back = err[0].astype(np.float64), []
+        for j in range(1, len(ks)):
+            k0, k1 = ks[j - 1], ks[j]
+            both = masks[k0] & masks[k1]
+            step = np.zeros_like(ndc)
+            if k1 == k0 + 1 and both.any():
+                do = self.pen_lab[rows[k1][both]] - self.pen_lab[rows[k0][both]]
+                step = self.smooth * (int(both.sum()) * ndc - 2 * (dc * (w * do.sum(0))).sum(-1) + (do ** 2 * w).sum())
+            tot = cost[:, None] + step
+            back.append(tot.argmin(0))
+            cost = tot.min(0) + err[j]
+        c = int(cost.argmin())
+        out = [c]
+        for b in reversed(back):
+            c = int(b[c])
+            out.append(c)
+        return {k: c + 1 for k, c in zip(ks, reversed(out))}
+
+    def line_states(self, rows: list, masks: list, keep: int = 40) -> dict[int, tuple[int, int]]:
+        """The full version's lines, chosen down the box at once as line_colours does: each line one
+        colour (p, 0) or an OR pair (p, q) whose pixels take p, q or p|q, whichever is nearest; the
+        step to the line above is costed on each pixel's own colour. A line keeps its keep best
+        states (lines picked one by one striped the thugs' trousers through their pairs too)."""
+        last = 16 if self.wide else 8
+        pairs = np.array(WIDE_PAIRS if self.wide else PAIRS)
+        opts = np.concatenate([pairs, (pairs[:, 0] | pairs[:, 1])[:, None]], 1)       # (P, 3)
+        singles = np.arange(1, last)
+        states = [(int(c), 0) for c in singles] + [(int(a), int(b)) for a, b in pairs]
+        sw = np.sqrt(self.lab_w)
+        ks = [k for k in range(16) if masks[k].any()]
+        lines = []
+        for k in ks:
+            pens = rows[k][masks[k]]
+            d = self.dpen[pens]                                    # (n, 16)
+            dd = d[:, opts]                                        # (n, P, 3)
+            am = dd.argmin(2)
+            colp = opts[np.arange(len(opts))[None, :], am]         # (n, P)
+            cols = np.concatenate([np.repeat(singles[None, :], len(pens), 0), colp], 1).T   # (S, n)
+            errs = np.concatenate([d[:, 1:last].sum(0), dd.min(2).sum(0)])
+            best = np.argsort(errs, kind="stable")[:keep]
+            c16 = np.zeros((len(best), 16), np.int64)
+            c16[:, masks[k]] = cols[best]
+            lines.append((best, c16, errs[best]))
+        cost, back = lines[0][2].astype(np.float64), []
+        for j in range(1, len(ks)):
+            k0, k1 = ks[j - 1], ks[j]
+            both = masks[k0] & masks[k1]
+            if k1 == k0 + 1 and both.any():
+                do = self.pen_lab[rows[k1][both]] - self.pen_lab[rows[k0][both]]          # (n, 3)
+                x = ((self.ent_lab[lines[j][1][:, both]] - do[None]) * sw).reshape(len(lines[j][0]), -1)
+                y = (self.ent_lab[lines[j - 1][1][:, both]] * sw).reshape(len(lines[j - 1][0]), -1)
+                step = self.smooth * ((x ** 2).sum(1)[None, :] + (y ** 2).sum(1)[:, None] - 2 * y @ x.T)
+            else:
+                step = np.zeros((len(lines[j - 1][0]), len(lines[j][0])))
+            tot = cost[:, None] + step
+            back.append(tot.argmin(0))
+            cost = tot.min(0) + lines[j][2]
+        i = int(cost.argmin())
+        out = [i]
+        for b in reversed(back):
+            i = int(b[i])
+            out.append(i)
+        return {k: states[int(lines[j][0][i])] for j, (k, i) in enumerate(zip(ks, reversed(out)))}
 
     def line_choice(self, pens: np.ndarray):
         last = 16 if self.wide else 8
@@ -163,18 +244,33 @@ class Converter:
         look1 = np.zeros((16, 16), np.uint8)
         e_full = e_one = 0.0
         pairs = 0
+        rows = [np.array([img[y0 + k, x] if 0 <= y0 + k < h and 0 <= x < w else 0 for x in range(x0, x0 + 16)])
+                for k in range(16)]
+        masks = [r > 0 for r in rows]
+        chosen = full = None
+        if self.smooth and any(m.any() for m in masks):
+            chosen, full = self.line_colours(rows, masks), self.line_states(rows, masks)
         for k in range(16):
-            y = y0 + k
-            if not 0 <= y < h:
-                continue
-            row = np.array([img[y, x] if 0 <= x < w else 0 for x in range(x0, x0 + 16)])
-            m = row > 0
+            row, m = rows[k], masks[k]
             if not m.any():
                 continue
             c, e1, pair, e2 = self.line_choice(row[m])
+            if chosen:
+                c = chosen[k]
+                e1 = float(self.dpen[row[m], c].sum())
+                p, q = full[k]
+                pair = (p, q) if q else None
+                e2 = float(np.minimum(np.minimum(self.dpen[row[m], p], self.dpen[row[m], q]),
+                                      self.dpen[row[m], p | q]).sum()) if q else e1
+                if q == 0:              # the full version's own colour on this line
+                    A1[k, m], cA1[k], look1[k, m] = 1, c, c
+                    e_one += e1
+                    A[k, m], cA[k], look[k, m] = 1, p, p
+                    e_full += float(self.dpen[row[m], p].sum())
+                    continue
             A1[k, m], cA1[k], look1[k, m] = 1, c, c
             e_one += e1
-            if pair is None or e1 <= e2:
+            if pair is None or (e1 <= e2 and not chosen):     # (smooth: the pair chosen down the box)
                 A[k, m], cA[k], look[k, m] = 1, c, c
                 e_full += e1
                 continue

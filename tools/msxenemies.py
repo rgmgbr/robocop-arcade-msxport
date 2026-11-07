@@ -56,8 +56,13 @@ MATCH_AS = {         # pens of the thugs' palette (OBJ_PALETTE) matched as these
     3: 2,            # dark brown 310 with the arms; 310 keeps the outlines, the ochre 431 the skin, the
     4: 13,           # golden 540 the highlights;
     7: 6,            # the olive cloth's middle tone (90, 90, 34), whose nearest is that ochre too (the
-}                    # whole man went ochre), as the grey 333: cloth and skin apart (the olive 440,
-                     # the only olive hue, made the fatigues a loud yellow)
+    8: 7,            # whole man went ochre), as the grey 333: cloth and skin apart (the olive 440,
+}                    # the only olive hue, made the fatigues a loud yellow); its light tone (142, 142,
+                     # 90) as the grey 444 of its own lightness, not the beige 554 (+15): the folds
+                     # drew bold beige stripes on the dark green
+SMOOTH = 1.0         # a box's one-colour lines chosen together (Converter.line_colours): a step between
+                     # lines that the original does not have costs this much (lines picked one by one
+                     # striped the olive trousers beige and dark green; the user, 2026-11-07)
 
 
 def picture(prog: bytes, at: int, facing: bool, cells: np.ndarray):
@@ -88,6 +93,11 @@ def main(argv: list[str]) -> int:
         dpen[16 * OBJ_PALETTE + pen] = (((lt[e][None] - lt) ** 2) * LAB_W).sum(-1)
     conv = Converter(dpen, BOB_CAP)
     conv.wide = True
+    conv.smooth = SMOOTH
+    conv.pen_lab = la.copy()
+    for pen, e in MATCH_AS.items():
+        conv.pen_lab[16 * OBJ_PALETTE + pen] = lt[e]
+    conv.ent_lab, conv.lab_w = lt, LAB_W
     sheet_items = []
     pool: dict[bytes, int] = {}
     entries: list[bytes] = []
