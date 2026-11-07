@@ -15,7 +15,13 @@ MAXSECONDS ?= 120
 
 IMG := $(BUILD)/arcade
 
-.PHONY: set verify info snap map load scene profile frame proto play stages benchrects framesim who level dasm images seeds test clean
+.PHONY: set verify info snap map load scene profile frame proto play stages benchrects framesim who level msxlevel dasm images seeds test clean
+
+# A stage's joined play field for the MSX (tools/msxlevel.py; build/msx/stage<N>.til/.map/.pal/.png):
+# SCREEN 5 tiles, map and the joint palette (RoboCop at 1-7), in robocop2's formats.
+msxlevel: level
+	$(VPYTHON) -I tools/msxlevel.py $(BUILD)/level/stage$(STAGE)_joined.png $(BUILD)/mame/frame/frame_pal.bin \
+		$(BUILD)/mame/frame/frame_palx.bin $(BUILD)/msx stage$(STAGE)
 
 # A stage's play field rebuilt from the program ROM's maps (tools/levelmap.py; build/level): the
 # front, the back and the two joined (no parallax). The palette comes from make frame's dump, which is
