@@ -251,8 +251,25 @@ and a run on a freshly powered machine. Release candidates go to the user for th
      - RoboCop's approved look stays whenever no enemy shares his lines.
    - Next steps, in order:
      1. done 2026-11-07: the thugs' frames (obj_draw $7ABA; sets by type at $38194;
-        `tools/enemy_frames.py`, checked against MAME). Next: their conversion (BOB_CAP 3, bands
-        ending on the feet, both facings, the frozen palette with OR pairs over all 16 entries);
+        `tools/enemy_frames.py`, checked against MAME) and their conversion
+        (`tools/msxenemies.py`: BOB_CAP 3, bands on the feet, both facings, OR pairs over the
+        frozen palette, matched to the colours as shown; type $01 10.8 sprites a picture on
+        average, 14 at most; type $2B 11.3, 12; a preview for the user in build/msx).
+        The engine's part, in order:
+        a. RoboCop's records keep, for each paired box, its one-layer version (A1, cA1) as a
+           third pool entry; a box is emitted as A + B, or as A1 when its band is cut back.
+           checkframe learns which of his bands were cut (a RAM byte a band).
+        b. The enemies' data as a blob (records and pool like RoboCop's, an index by type,
+           frame and facing); pattern slots: RoboCop 0-25 (his A1 versions too), the enemy
+           26-39, the shots 55-59, the tag 60-62 (its 3 text sprites only).
+        c. The table's order: the tag, the shots, the enemy, RoboCop. His colour rows follow his
+           place: rewritten when it moves (the enemy's count changes) or his picture changes.
+        d. The budget each tick: per band, the shots on its lines + the enemy's sprites on them +
+           RoboCop's; over 8, his pairs in that band go to A1 (first those that gain least); the
+           whole table over 32, more of his pairs go. Never a hole, never the enemy cut.
+        e. One thug slot (the cap's 1) drawn from its type, frame (+$12) and facing (+$14 bit 0)
+           at its world position; a test build spawns one to check the drawing on the three
+           machines before the spawner, the AI and the hits;
      2. the object engine: the spawner (task_07) on the stage's list with the cap, the slots,
         `obj_after`'s moves and removal, type $2B's walk;
      3. the sprite budget: RoboCop 5, an enemy 3, the shots in the rest; RoboCop's OR layers
