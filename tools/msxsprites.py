@@ -23,11 +23,12 @@ frames (tools/robocop_frames.py):
   take OR pairs over the whole palette (his own keep entries 1-7).
   - A firing composition keeps the pose's boxes where they are (from the anchor): the boxes the
     flash leaves alone are the pose's very sprites, so his body does not change while he fires.
-    The flash's other pixels get boxes of their own on the grid of the nearest pose box. Over the
-    line budget, the flash's own boxes lose their pairs first, then the boxes it shares with the
-    pose (the gun's), and the pose's own boxes never (2026-11-07: before, a flash on the left
-    moved every box of the band, and his torso's colours changed on each shot to the left:
-    "RoboCop breaks into pixels").
+    The flash's other pixels get boxes of their own on the grid of the nearest pose box. Where the
+    flash reaches into a pose box (the gun's), that box keeps the pose's sprites for his body and
+    the flash's pixels take the line's own colours. Over the line budget only the flash's own
+    boxes lose their pairs, then their smallest ones go; the pose's sprites never change
+    (2026-11-07: a flash on the left first moved every box of the band, then re-fitted the gun's
+    box: his chest's pixels changed colour on each shot to the left).
 - The shots ($15E across, $15F up, $160 diagonal; mirrored for the left) are one sprite each, one
   colour a line from the whole palette.
 
@@ -116,6 +117,7 @@ class Converter:
     def __init__(self, dpen: np.ndarray):
         self.dpen = dpen       # (256 pens, 16 entries): weighted CIELAB distance
         self.wide = False      # True: colours and pairs over the whole palette (the flash)
+        self.dropped = 0       # flash boxes left out of a firing composition over the line budget
 
     def line_choice(self, pens: np.ndarray):
         last = 16 if self.wide else 8
@@ -188,11 +190,9 @@ class Converter:
                 owned[max(0, x):max(0, x + 16)] = True
             boxes = []
             for x, b in fixed:
+                nb = dict(b, x=x, kind=0)            # the pose's own sprites
                 if flash_px[lo:hi, max(0, x):max(0, x + 16)].any():
-                    nb = self.box(img, x, y)        # the gun's box under the flash: fitted again
-                    nb["kind"] = 1
-                else:
-                    nb = dict(b, x=x, kind=0)        # the pose's own sprites
+                    nb = self.paint_flash(nb, img, flash_px, y)
                 boxes.append(nb)
             extra = {}
             for x in np.nonzero(m[lo:hi].any(0) & ~owned)[0]:
@@ -216,15 +216,49 @@ class Converter:
                     boxes.append(nb)
             boxes.sort(key=lambda b: b["x"])
             n = len(boxes) + sum(1 for b in boxes if b["has_b"])
-            for b in sorted((b for b in boxes if b["has_b"] and b["kind"]), key=lambda b: (-b["kind"], b["gain"])):
+            for b in sorted((b for b in boxes if b["has_b"] and b["kind"] == 2), key=lambda b: b["gain"]):
                 if n <= CAP:
                     break
                 b.update({"A": b["A1"], "cA": b["cA1"], "B": np.zeros_like(b["B"]),
                           "cB": np.zeros_like(b["cB"]), "look": b["look1"], "has_b": False, "gain": 0.0})
                 n -= 1
-            assert n <= CAP, f"a firing composition's band needs {n} sprites: the pose's own boxes would change"
+            while n > CAP:                      # the flash's smallest boxes go (the pose's count fits)
+                b = min((b for b in boxes if b["kind"] == 2), key=lambda b: int(b["A"].sum()))
+                boxes.remove(b)
+                n -= 1
+                self.dropped += 1
             out.append((y, boxes))
         return out
+
+    def paint_flash(self, b: dict, img: np.ndarray, flash_px: np.ndarray, y: int) -> dict:
+        """A pose box the flash reaches into: the pose's sprites as they are for his body, the
+        flash's pixels drawn in each line's own colours (p, q or p|q); a line the pose leaves empty
+        in this box takes the flash's best colour."""
+        h, w = img.shape
+        nb = dict(b)
+        A, B, look = b["A"].copy(), b["B"].copy(), b["look"].copy()
+        cA = b["cA"].copy()
+        for k in range(16):
+            yy = y + k
+            if not 0 <= yy < h:
+                continue
+            cols = [i for i in range(16) if 0 <= b["x"] + i < w and flash_px[yy, b["x"] + i]]
+            if not cols:
+                continue
+            pens = np.array([img[yy, b["x"] + i] for i in cols])
+            p, q = int(cA[k]), int(b["cB"][k])
+            if p == 0:                          # an empty line of the pose's box: one colour for the flash
+                last = 16 if self.wide else 8
+                p = int(self.dpen[pens][:, 1:last].sum(0).argmin()) + 1
+                cA[k] = p
+            opts = [p] if q == 0 else [p, q, p | q]
+            for i, pen in zip(cols, pens):
+                kk = min(opts, key=lambda c: self.dpen[pen, c])
+                look[k, i] = kk
+                A[k, i] = kk in (p, p | q) if q else 1
+                B[k, i] = bool(q) and kk in (q, p | q)
+        nb.update({"A": A, "B": B, "cA": cA, "look": look, "kind": 1})
+        return nb
 
     def layout(self, img: np.ndarray, ay: int) -> list[tuple[int, list[dict]]]:
         """Bands ending on the anchor line ay (the last band covers lines ay-16..ay-1), upwards;
@@ -455,9 +489,10 @@ def main(argv: list[str]) -> int:
         pc, fc = comps[look[key]], comps[fi]
         arc_p, arc_f = on_canvas(pc["img"], pc["ax"], pc["ay"]), on_canvas(fc["img"], fc["ax"], fc["ay"])
         msx_p, msx_f = on_canvas(pc["msx"], pc["ax"], pc["ay"]), on_canvas(fc["msx"], fc["ax"], fc["ay"])
-        moved.append((int(((msx_p > 0) & (msx_f != msx_p)).sum()) - int(((arc_p > 0) & (arc_f != arc_p)).sum()), key))
-    print(f"firing: pose pixels the flash changes beyond the arcade's: mean {np.mean([m for m, _ in moved]):.1f}, "
-          f"most {max(moved)[0]} ({max(moved)[1]})")
+        moved.append((int(((msx_p > 0) & (msx_f != msx_p) & ~((arc_p > 0) & (arc_f != arc_p))).sum()), key))
+    print(f"firing: his pixels that change on the MSX where the arcade's flash leaves them: "
+          f"most {max(moved)[0]} ({max(moved)[1]}); flash boxes left out over the line budget: {conv.dropped}")
+    assert max(moved)[0] == 0, "a firing composition changes his body"
     return 0
 
 
