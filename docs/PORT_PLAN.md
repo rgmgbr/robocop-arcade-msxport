@@ -439,6 +439,38 @@ and a run on a freshly powered machine. Release candidates go to the user for th
      - The window gunman ($07) stands at y 304: with the play field from world y 290, most of him
        will be above the screen. To be weighed when he is ported (VIEW_Y could come down a few
        lines at the street's cost).
+   - The turbo R's R800 (the user, 2026-11-08: "precisamos ter suporte"). Done 2026-11-08 (test17,
+     msx/turbor.asm; robocop2's docs/TURBO_R.md gives the hardware facts):
+     - `cpu_detect` runs at the start, with the BIOS in page 0.
+       - It checks for a turbo R: 002Dh = 3 and CHGCPU at 0180h.
+       - It copies banks 0-1 (the code, 4000h-7FFFh) into the internal RAM's segment 4 and shows
+         that copy in page 1 (`code_to_ram`, through page 2, whose cartridge comes back). The R800
+         fetches the cartridge at 4-5 cycles a byte and its RAM at about 1.
+       - It switches with CHGCPU(81h): the R800, ROM mode, the turbo LED on.
+       - The R800 must prove itself against the turbo R's timer: 256 `djnz` turns under 64 E6h
+         counts. Some Z80 turbo kits answer CHGCPU too. Otherwise CHGCPU(80h) returns to the Z80.
+       - `isr_install` sets IM 2 on the CPU that runs the game: CHGCPU carries I, not the mode.
+     - The split on the R800 (`isr8_rom`, at D000h, ISR_RAM a jump to it). The S1990 holds any two
+       accesses to ports 98h-9Bh 62 cycles (186 VDP ticks) apart, so the writes take most of the
+       three black lines. The split is therefore timed from its match:
+       - FH comes first at the end of line 195. The routine sets R#19 for line 198 and waits for
+         that match with the interrupts on and ISR_RAM's first bytes "pop hl / ret" (robocop2's
+         sp_irq), so the main program's interrupts-off spells cannot delay it.
+       - Then its own delays (DLY8A, DLY8B): R#8, then R#26, R#27 and R#25, then the 16 colour
+         bytes. On the R800 the VBL leaves the palette's pointer at 8 by writing colours 0-7 again
+         after 8-15, which saves the burst its R#16 write.
+       - Measured in openMSX (FS-A1GT), in T-states from the match: R#8 at 115-128 (limits
+         57-259), R#26 at 263-277 with DLY8B 63 (limit 228), the last colour at 883-897 (limit
+         969). With DLY8B 75 (test17) R#26 is at 281-294 and the last colour at 901-914: 53-68
+         T-states of margin on each side.
+     - Checked: 390 dumps exact, play field and HUD, on the Expert and the HB-F1XDJ (Z80) and the
+       FS-A1GT (R800), freshly powered.
+     - Speed (FS-A1GT, the same run's 5-second windows): the Z80 (test16) 28.8, 25.2, 25.0, 22.0,
+       20.2, 25.8 ticks a second; the R800 (test17) 30.0 in all of them but one 29.8: the game's
+       cap (a tick every second VBL). The heaviest windows gain about half.
+     - Validation in openMSX only: the user has no turbo R (robocop2's decision 4 there).
+     - Not yet: PAUSE on the R800 (its flip-flop holds only the Z80); the OPLL's write timing,
+       for the music to come.
      Next (read 2026-11-08, docs/ARCADE_ANALYSIS.md): the thugs who stop and shoot (type $01:
      v1 and v3 on the street in slot 0, v4 on the ledge in slot 1), with the ground probe
      (tools/ground.py: stage 1 has the street, $81 from y 480, and one ledge, $82, at y 384 from x

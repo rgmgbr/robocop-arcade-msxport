@@ -29,6 +29,7 @@ cam_rem:   equ VARS+29         ; the camera's distance still to go (player_camer
 cam_step:  equ VARS+30         ; the camera's step for the next tick
 cur_a:     equ VARS+32         ; the play field's scroll shown (nx_a, nx_b once applied): the VBL puts them
 cur_b:     equ VARS+33         ;   back every frame, after the split has set the strip's
+cpu_r8:    equ VARS+34         ; 1: a turbo R's R800 runs the game (cpu_detect)
 joy:       equ VARS+40         ; the arcade's $FF8DD0: bit 0 up, 1 down, 2 left, 3 right, 4 attack, 5 jump
 joy_new:   equ VARS+41         ; $FF8DD1
 joy_old:   equ VARS+42         ; $FF8DD2

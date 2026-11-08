@@ -11,6 +11,9 @@ GTTRIG:    equ 00D8h
 RSLREG:    equ 0138h
 EXPTBL:    equ 0FCC1h
 RG9SAV:    equ 0FFE8h
+MSXVER:    equ 002Dh           ; 3: a turbo R
+CHGCPU:    equ 0180h           ; the turbo R's CPU switch (A = 81h: the R800, ROM mode, the LED on)
+SLTTBL:    equ 0FCC5h          ; the BIOS's copies of the secondary slot registers
 BANK_8000: equ 09000h
 BANK_A000: equ 0B000h
 MAPRAM:    equ 0C000h          ; MAP_COLS x 16 words
@@ -26,6 +29,11 @@ CJ_END:    equ (VIEW_Y+PLAY_H+15)/16   ; CJ_LASTNY lines only: the strip is unde
 CJ_LASTNY: equ VIEW_Y+PLAY_H-16*(CJ_END-1)
 IM2_TAB:   equ 0CD00h          ; 257 bytes of IM2_VEC (I = CDh): any data-bus value leads to ISR_RAM
 IM2_VEC:   equ 0CFh
+SPLIT_R19E: equ SPLIT_R19-3   ; the R800's first FH, the end of display line 195 (isr8_rom)
+ISR8_AT:   equ 0D000h          ; the R800's interrupt routine (isr8_rom; ISR_RAM jumps to it): its timed
+                               ; loops inside one 256-byte page
+DLY8A:     equ 40              ; the R800's split: turns before R#8 (sprites off),
+DLY8B:     equ 75              ;   then before the strip's scroll and colours
 ISR_RAM:   equ 0CFCFh          ; the interrupt routine, copied there from isr_rom: no cartridge read
                                ; between the split's line match and its timed writes
 CAM_MAX:   equ MAP_COLS*16-256
