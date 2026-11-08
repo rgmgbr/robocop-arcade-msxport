@@ -535,8 +535,8 @@ shc2:
         add hl,hl               ; 48 kind
         ld de,08000h+SPR_SHOTS+32
         add hl,de
-        ld bc,01000h+VDP_DATA
-        otir
+        ld c,VDP_DATA
+        call outi16
 shc3:
         inc ix
         inc ix
@@ -609,8 +609,8 @@ ru_pat:
         inc hl
         call pool_src           ; DE = its 48 bytes
         ex de,hl
-        ld bc,02000h+VDP_DATA
-        otir
+        ld c,VDP_DATA
+        call outi32
         pop hl
         ld bc,6
         add hl,bc
@@ -728,8 +728,8 @@ ru_c1b:
         ld a,c
         or a
         jr nz,ru_c2
-        ld bc,01000h+VDP_DATA
-        otir
+        ld c,VDP_DATA
+        call outi16
         jr ru_c4
 ru_c2:
         ld b,16

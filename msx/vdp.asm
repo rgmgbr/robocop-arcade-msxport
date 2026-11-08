@@ -116,6 +116,163 @@ vdp_cmd_go:                     ; the same, the caller having seen the VDP idle 
         otir
         ret
 
+; Unrolled OUTIs (robocop2's outi32): 18 T-states a byte with the M1 wait, against OTIR's 23, still
+; within the V9938's VRAM slot (robocop2 measured it with openMSX's too_fast_vram_access, none lost on
+; the Expert; tools/openmsx_game.tcl rg_too_fast counts them here). C = the port, HL -> the bytes.
+; outi_b: B bytes (1-132) through a jump into the chain's tail.
+outi_b:                         ; (DE kept)
+        push de
+        push hl
+        ld a,132
+        sub b
+        ld l,a
+        ld h,0
+        add hl,hl               ; 2 bytes an OUTI
+        ld de,outi132
+        add hl,de               ; HL = the entry
+        pop de                  ; DE = the bytes
+        ex de,hl
+        ex (sp),hl              ; (sp) = the bytes, HL = the caller's DE
+        ex de,hl                ; DE = the caller's DE, HL = the entry
+        ex (sp),hl              ; HL = the bytes, (sp) = the entry
+        ret                     ; into the chain; its RET goes back to the caller
+outi132:
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+outi32:
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+outi16:
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        ret
+
 vram_at:                        ; A = A16-A14, HL = A13-A0: VRAM writes from there (interrupts off)
         out (VDP_CTRL),a
         ld a,08Eh

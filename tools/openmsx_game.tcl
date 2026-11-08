@@ -136,3 +136,17 @@ proc rg_sample_tick {dt} {
         rg_write $::rg_smp_f [join $::rg_smp "\n"]
     }
 }
+
+# rg_too_fast: counts the VRAM accesses the VDP loses because the CPU made them too fast (robocop2's
+# rc2_count_too_fast; openMSX's too_fast_vram_access set to real): ::rg_tf the count, ::rg_tf_pc
+# the first PCs. Call it after rg_fresh's machine switch.
+proc rg_too_fast {} {
+    set ::rg_tf 0
+    set ::rg_tf_pc {}
+    catch {set too_fast_vram_access real}
+    set {::VDP.too_fast_vram_access_callback} rg_tf_cb
+}
+proc rg_tf_cb {args} {
+    incr ::rg_tf
+    if {[llength $::rg_tf_pc] < 16} { lappend ::rg_tf_pc [format %04x [reg pc]] }
+}

@@ -85,3 +85,21 @@ VDP more room, a question for later (an MSX2+ extra must never cost the MSX2 any
 
 Each step: the profile before and after (tools/msxprof.py), checkframe exact on the Expert, the
 HB-F1XDJ and the FS-A1GT, a test ROM for the user's machines.
+
+## 4. Progress
+
+- **Step 1, done**: the HUD's row was rebuilt every tick by a z80asm misparse (`ld b,h_bstep+1-h_e`
+  assembled as `ld b,h`: an operand starting with a register's letter and `_`); written `0+...`, it
+  is rebuilt once a second. `cut_hold`: the street slot keeps its cut pairs for CUT_HOLD (8) ticks
+  after it last needed them (the least gain first): consecutive pictures show runs of 4-8 the same
+  instead of a cut every other picture.
+- **Step 4, first part, done**: the sprite uploads of 32 and 16 bytes and the attribute table go
+  through unrolled OUTIs (robocop2's outi32: 18 T a byte against OTIR's 23); openMSX's
+  too_fast_vram_access (tools/openmsx_game.tcl rg_too_fast) counts no lost write on the Expert.
+  Tried and dropped: skipping a pattern slot that already holds the entry (rp_key, ek_key): his
+  compositions and the thug's frames share almost no entry at the same slot, and the comparisons
+  cost more (rs_upload 12.3 -> 12.6 %).
+- Measured on the Expert (ticks in 5-second windows of the usual walk, test22 -> now): 145 -> 146,
+  112 -> 118, 104 -> 109, 97 -> 117. A busy tick that passes 33 ms waits for a third VBL (20 ticks
+  a second); about a sixth of the busy windows' time is that wait (feed_step, vdp_busy,
+  wait_tick).
