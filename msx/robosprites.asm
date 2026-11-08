@@ -350,7 +350,7 @@ rs4:
         ei
         ld hl,sat_buf
         ld c,VDP_DATA
-        otir
+        call outi_b
         pop de
         push de
         call eb_colours         ; the bullets' colour rows, after his

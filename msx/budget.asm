@@ -1166,8 +1166,8 @@ enu2:
         inc hl
         call pool_src_e
         ex de,hl
-        ld bc,02000h+VDP_DATA
-        otir
+        ld c,VDP_DATA
+        call outi32
         pop hl
         ld bc,6
         add hl,bc
@@ -1235,8 +1235,8 @@ enuc4:
 enuc4a:
         call pool_src_e
         ex de,hl
-        ld bc,02000h+VDP_DATA
-        otir
+        ld c,VDP_DATA
+        call outi32
         ld a,(iy+DR_BANK)        ; (pool_src_e maps the pool at A000h; the record stays at 8000h)
         ld (BANK_8000),a
 enuc5:
@@ -1349,8 +1349,8 @@ enc4b:
         ld a,c
         or a
         jr nz,enc5
-        ld bc,01000h+VDP_DATA
-        otir
+        ld c,VDP_DATA
+        call outi16
         jr enc7
 enc5:
         ld b,16
