@@ -19,9 +19,10 @@ and builds the expected picture:
 - the enemies' bullets (eb_tab): each one the engine keeps this tick (on the sprite plane, not left
   out by the budget), its sprite (EBULLETS kind by direction, the spark while it shows) where the
   engine placed it, behind RoboCop and the enemy;
-- the enemy (M3, given the enemies' .npz): its picture's MSX look (tools/msxenemies.py, picture
-  en_pic) with its anchor at its position in RAM, in front of RoboCop (the attribute table: the
-  enemy, RoboCop, the bullets, the shots), its pairs the budget cut (en_cut) in their
+- the enemies (M3, given the enemies' .npz), two slots: each one's picture's MSX look
+  (tools/msxenemies.py, its draw block's DR_PIC) with its anchor at its position in RAM (its slot's
+  block), in front of RoboCop (the attribute table: the slot up high, the street's, RoboCop,
+  the bullets, the shots), its pairs the budget cut (en_cut from its DR_PB) in their
   one-layer versions, with its own 216 rule and the same cuts at the edges (not drawn on a tick its
   death's blink hides it, en_hid);
 - a test build's tag (top left) is left out;
@@ -202,37 +203,48 @@ def main(argv: list[str]) -> int:
                 exp_idx[y, x] = c
                 valid[y, x] = True
 
-    # the enemy: in front of RoboCop (before him in the attribute table, as the arcade draws them);
-    # its pairs the budget cut (en_cut) show their one-layer versions
+    # the enemies: in front of RoboCop (before him in the attribute table, as the arcade draws them),
+    # the slot up high (1) in front of the street's (0); each slot's pairs the budget cut (en_cut,
+    # from its first pair DR_PB) show their one-layer versions
     enemy_note = ""
-    if len(argv) == 6 and "en_on" in lab and ram_b("en_on") and not ("en_hid" in lab and ram_b("en_hid")):
+    if len(argv) == 6 and "sl_blk" in lab:
         ene = np.load(argv[5])
-        pid = ram_b("en_pic")
-        elook = ene[f"look{pid}"].copy()
-        ecut = ram_b("en_cut") if "en_cut" in lab else 0
-        a1, a1pos = ene[f"a1{pid}"], ene[f"a1pos{pid}"]
-        for t in range(len(a1)):
-            if ecut >> t & 1:
-                x0, y0 = (int(v) for v in a1pos[t])
-                for r in range(16):
-                    for q in range(16):
-                        y, x = y0 + r, x0 + q
-                        if a1[t][r, q] and 0 <= y < elook.shape[0] and 0 <= x < elook.shape[1]:
-                            elook[y, x] = a1[t][r, q]
-        if "en_flash" in lab and ram_b("en_flash"):     # a hit's flash: its silhouette in FLASH_COL
-            elook = np.where(elook > 0, lab["FLASH_COL"], 0).astype(elook.dtype)
-        eax, eay = (int(v) for v in ene[f"anchor{pid}"])
-        ex, ey = ram_w("en_x"), ram_w("en_y")
-        line_e = ey - 256
-        eup = 1 if any(((line_e + int(dy) - 1) & 255) == 216 for dy in ene[f"dys{pid}"]) else 0
-        xe, ye = ex - WORLD_X0 - cam, line_e - VIEW_Y - eup
-        for v, u in np.argwhere(elook):
-            x, y = xe - eax + int(u), ye - eay + int(v)
-            if x_lo <= x < x_hi and 0 <= y < h:
-                exp_idx[y, x] = elook[v, u]
-                valid[y, x] = True
-        enemy_note = (f", enemy picture {pid} at {ex},{ey}{' (up a line)' if eup else ''}"
-                      f"{f', its pairs cut {ecut:02x}' if ecut else ''}")
+        cut = ram_w("en_cut")
+        notes = []
+        for s in (0, 1):
+            lo = lab["sl_blk"] - 0xE000 + s * lab["SL_LEN"]
+            do = lab["db_blk"] - 0xE000 + s * lab["DB_LEN"]
+            if not ram[do + lab["DR_ON"]]:
+                continue                # (free, blinking this tick, or no picture)
+            pid = ram[do + lab["DR_PIC"]]
+            elook = ene[f"look{pid}"].copy()
+            ecut = cut >> ram[do + lab["DR_PB"]] & 0xFF
+            a1, a1pos = ene[f"a1{pid}"], ene[f"a1pos{pid}"]
+            for k in range(len(a1)):
+                if ecut >> k & 1:
+                    x0, y0 = (int(v) for v in a1pos[k])
+                    for r in range(16):
+                        for q in range(16):
+                            y, x = y0 + r, x0 + q
+                            if a1[k][r, q] and 0 <= y < elook.shape[0] and 0 <= x < elook.shape[1]:
+                                elook[y, x] = a1[k][r, q]
+            if ram[do + lab["DR_FLASH"]]:    # a hit's flash: its silhouette in FLASH_COL
+                elook = np.where(elook > 0, lab["FLASH_COL"], 0).astype(elook.dtype)
+            eax, eay = (int(v) for v in ene[f"anchor{pid}"])
+            ex = struct.unpack_from("<H", ram, lo + lab["SL_X"])[0]
+            ey = struct.unpack_from("<H", ram, lo + lab["SL_Y"])[0]
+            line_e = ey - 256
+            eup = 1 if any(((line_e + int(dy) - 1) & 255) == 216 for dy in ene[f"dys{pid}"]) else 0
+            xe, ye = ex - WORLD_X0 - cam, line_e - VIEW_Y - eup
+            for v, u in np.argwhere(elook):
+                x, y = xe - eax + int(u), ye - eay + int(v)
+                if x_lo <= x < x_hi and 0 <= y < h:
+                    exp_idx[y, x] = elook[v, u]
+                    valid[y, x] = True
+            notes.append(f"slot {s}: picture {pid} at {ex},{ey}{' (up a line)' if eup else ''}"
+                         f"{f', its pairs cut {ecut:02x}' if ecut else ''}")
+        if notes:
+            enemy_note = ", " + "; ".join(reversed(notes))
 
     x0, y0, x1, y1 = TAG_BOX
     valid[y0:y1, x0:x1] = False

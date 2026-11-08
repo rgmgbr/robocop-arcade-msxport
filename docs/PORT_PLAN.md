@@ -359,10 +359,29 @@ and a run on a freshly powered machine. Release candidates go to the user for th
      - Checks: 330 dumps exact on each of the Expert, the HB-F1XDJ and the FS-A1GT (95-142 with
        bullets; the gunman killed and falling across him on two of them); the Expert keeps
        29-30 ticks a second.
-     Still open for (iii): the second slot's pattern slots (RoboCop 20 + the enemy 19 + the
-     bullets 9 + the shots 5 + the tag 4 leave 7) and the table's 32 with two enemies (RoboCop's
-     larger compositions, 17-19, with two enemies, bullets and shots pass it even with every
-     enemy pair cut).
+     (iii) done 2026-11-08 (test15): two slots, the cap's 2: slot 0 for an enemy on the street
+     ($2B), slot 1 for one up high ($02); each has its own queue of waiting enemies.
+     - The logic is untouched: en_update copies a slot's block (SL_LEN bytes) in at en_on, runs
+       it there, copies it back. The sprites read each slot through its draw block (IY, DR_):
+       its picture, record, anchor, 216 rule, pattern slots, set caches and row sources.
+     - Pattern slots: RoboCop 0-19, slot 0 20-31 (12: the street thugs' main entries), slot 1
+       32-45 (14: the gunman's), the bullets 46-54, the shots 55-59, the tag 60-63. A cut pair's
+       one-layer version goes into its A's own slot (each set's slots hold the cuts they were
+       last given, DR_SETCUT): no slots for the tails.
+     - The budget works on absolute lines: both slots' bands (16) and pairs (16, en_cut a word)
+       in one table; the window spans them and the bullets.
+     - The table's order: the slot up high (mostly still: its place and colour rows stay), the
+       street's, RoboCop, the bullets, the shots.
+     - Speed (the Expert, the slowest): 29.3 ticks a second walking with the thugs, 26.6 with a
+       thug and a gunman at once, 30 with one; the HB-F1XDJ 28.5 and the FS-A1GT 29.9 with two.
+       The budget's quick look for a full line, the rows' base and a pick of the pair without a
+       shift loop gained about a tick a second there.
+     - Checks: 330 dumps exact on each machine (111-145 with both enemies on the Expert and the
+       HB-F1XDJ); no shot or bullet left out; the table's 32 kept by cutting enemy pairs (86 of
+       344 dumps), up to 32 sprites.
+     - A z80asm trap found on the way: an equate named with a register's letter and "_"
+       (L_LEN) as an 8-bit operand assembles as that register (`ld b,l`), without an error. The
+       offsets are SL_ and DR_ now.
      2. the object engine: the spawner (task_07) on the stage's list with the cap, the slots,
         `obj_after`'s moves and removal, type $2B's walk. Done 2026-11-07 for the street thug:
         stage 1's list as data (tools/spawnlist.py --inc), the walk in order with the cap 1 (a
