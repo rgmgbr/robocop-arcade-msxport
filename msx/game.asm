@@ -53,8 +53,12 @@ WORLD_X0:  equ 256             ; the arcade's world x of the map's column 0
 WORLD_Y0:  equ 256             ; the arcade's world y of the page's line 0
 FLOOR_Y:   equ 480             ; stage 1's street (world y of RoboCop's feet)
 GUN_X:     equ 985             ; provisional: the gun is drawn here (logged, docs/ARCADE_ANALYSIS.md)
+; ENERGY (RoboCop's energy at a life's start; the arcade's default is Medium, 40: its DIP "Player
+; Energy" gives Low 32, Medium 40, High 48, Very High 56, $2A08) and DAMAGE_X (his losses times it;
+; 1 the arcade's own, the user's choice 2026-11-07) come from the build: rom.inc, make ENERGY=, DAMAGE=
+INVUL:     equ 128             ; a new life's ticks without losses, blinking ($FFB54F = $80, "Brink Time")
         if TAG
-SPR0:      equ 3               ; the shots' first attribute (the tag has 0-2: its text)
+SPR0:      equ 4               ; the shots' first attribute (the tag has 0-3: its text, his energy)
         else
 SPR0:      equ 0
         endif
@@ -122,7 +126,15 @@ anchor_y:  equ VARS+77         ;   and page line
 seq_last:  equ VARS+78         ; the sequence's last step ($FFB257)
 cmd_t:     equ VARS+80         ; 15 bytes: the tile HMMM block
 cmd_p:     equ VARS+96         ; 15 bytes: the page-build HMMM block
-                               ; (VARS+112 to +199: free since sat_buf moved; it was 88 bytes, and 19
+r_energy:  equ VARS+112        ; $FFB242: his energy (0: he dies, state 6)
+r_hurt:    equ VARS+113        ; $FFB25C: ticks of a hit's flash (the flash itself: to come)
+r_invul:   equ VARS+114        ; $FFB54F: a new life's ticks without losses (he blinks)
+r_dphase:  equ VARS+115        ; $FFB24A: the death's frame ($22 + it)
+r_dtick:   equ VARS+116        ; $FFB24B: its ticks
+r_hid:     equ VARS+117        ; 1: not drawn this tick (the blink of a new life)
+tag_e:     equ VARS+118        ; the energy the tag shows (a test build)
+tag_buf:   equ VARS+119        ; 32 bytes: its pattern being made
+                               ; (VARS+151 to +199: free since sat_buf moved; it was 88 bytes, and 19
                                ; sprites of his and 3 shots wrote its 216 over the first shot's aim:
                                ; the shot went any way, the user on test9)
 shots:     equ VARS+200        ; 3 shots ($FFB286): aim (FFh: free), x (fraction, word), y (the same), age
@@ -312,6 +324,9 @@ tk_go:                          ; of the picture to be thrown back when the came
         call robocop
         call feed38
         call en_update          ; the spawn list and the enemy's tick (task_07, task_19)
+        if TAG
+        call tag_energy
+        endif
         call shots_move
         call robo_frames_comp
         call robo_sprites
@@ -1230,6 +1245,14 @@ robo_init:
         ld (fire_held),a
         ld (r_24a),a
         ld (r_24b),a
+        ld (r_invul),a
+        ld (r_hurt),a
+        ld (r_hid),a
+        ld a,ENERGY
+        ld (r_energy),a
+        ld a,0FFh
+        ld (tag_e),a            ; (a test build's tag shows it at the first tick)
+        xor a
         ld (r_nshots),a
         ld (r_flash),a
         ld a,0FFh
@@ -1253,11 +1276,79 @@ robocop:
         xor a
         ld (r_f237),a
 rc1:
+        ld a,(r_invul)          ; a new life: ticks without losses, blinking ($FFB54F)
+        or a
+        jr z,rc2
+        dec a
+        ld (r_invul),a
+rc2:
+        ld a,(r_hurt)           ; (a hit's flash ticks: player_put_frame counts them down)
+        or a
+        jr z,rc3
+        dec a
+        ld (r_hurt),a
+rc3:
         ld a,(r_state)
         or a
         jp z,st_ground
         dec a
         jp z,st_air
+        cp 5
+        jp z,st_dying
+        ret
+
+st_dying:                       ; state 6 (player_st6 $17E80): no control; the whole-body frames $22 and
+        ld a,(r_f237)           ; $23, 8 ticks each (player_frames' $19174), then a new life at his
+        bit 7,a                 ; place (player_restart $3D78)
+        jr nz,sd1
+        or 080h
+        ld (r_f237),a
+        xor a
+        ld (r_dphase),a
+        ld (r_dtick),a
+        ld (r_hurt),a           ; (sound $3E with M4)
+sd1:
+        ld a,(r_dphase)
+        add a,022h
+        ld (r_body),a
+        ld a,(r_dtick)
+        inc a
+        and 7
+        ld (r_dtick),a
+        ret nz
+        ld a,(r_dphase)
+        inc a
+        and 1
+        ld (r_dphase),a
+        ret nz
+        ld a,ENERGY             ; a new life: full energy, INVUL ticks without losses; his place, his gun
+        ld (r_energy),a         ; and the stage as they were (player_vars $3A74: state 0, aim right)
+        ld a,INVUL
+        ld (r_invul),a
+        xor a
+        ld (r_state),a
+        ld (r_f236),a
+        ld (r_f237),a
+        ld (r_hurt),a
+        ld a,2
+        ld (r_aim),a
+        ld a,8
+        ld (r_dir),a
+        ret
+
+robo_loss:                      ; A = his loss (FUN_735E): none while a new life's; energy less it, 0 at
+        ld c,a                  ; least; the hit's flash ticks
+        ld a,(r_invul)
+        or a
+        ret nz
+        ld a,(r_energy)
+        sub c
+        jr nc,rl1
+        xor a
+rl1:
+        ld (r_energy),a
+        ld a,8
+        ld (r_hurt),a
         ret
 
 ; state 0, on the ground (player_st0, $17BBC)
@@ -1607,10 +1698,19 @@ add_88:                         ; (HL: fraction, word) += DE (signed 8.8)
         ld (hl),a
         ret
 
-r_jumpcheck:                    ; $181F2: jump pressed, not crouched -> state 1
+r_jumpcheck:                    ; $181F2: no energy -> state 6; jump pressed, not crouched -> state 1
         ld a,(r_f236)
         bit 6,a
         ret nz
+        ld a,(r_energy)
+        or a
+        jr nz,rj1
+        ld hl,r_f236
+        set 6,(hl)
+        ld a,6
+        ld (r_next),a
+        ret
+rj1:
         ld a,(joy_new)
         bit 5,a
         ret z
@@ -2147,6 +2247,9 @@ rs_s9:
         add ix,bc
         pop bc
         djnz rs_s1
+        ld a,(r_invul)          ; a new life blinks: not drawn on its odd ticks
+        and 1
+        ld (r_hid),a
         call bud_scan           ; his record and the enemy's: their bands and their pairs
         call budget             ; the pairs cut this tick (cut_mask his, en_cut the enemy's)
         ld de,sat_buf+4*NSHOTS
@@ -2224,7 +2327,14 @@ rs_sc:
         ret
 
 robo_rows:                      ; DE -> his first row: his rows (n_robo), the pairs cut_mask has as their
-        push de                 ; one-layer versions, the 216 rule; DE -> after them
+        ld a,(r_hid)            ; one-layer versions, the 216 rule; DE -> after them (a new life's blink:
+        or a                    ; none on its odd ticks, the arcade's MXC06 flash bit)
+        jr z,rr0
+        xor a
+        ld (n_robo),a
+        ret
+rr0:
+        push de
         ld a,(r_comp)
         call rec_of             ; B = n (his record at 8000h again: the enemy's took the window)
         inc hl                  ; -> the first main entry (6 bytes each)
@@ -2446,6 +2556,13 @@ bud_scan:                       ; his record (rec_n, rec_m, rec_tail) and the en
         pop hl
         ld ix,r_nb
         call scan_bands
+        ld a,(r_hid)            ; (not drawn this tick: no bands of his)
+        or a
+        jr z,bsc1
+        ld (r_nb),a
+        xor a
+        ld (r_nb),a
+bsc1:
         ld hl,(rec_tail)
         ld a,(rec_m)
         ld de,r_tl
@@ -2622,8 +2739,8 @@ bu3:
         inc hl
         djnz bu2
         if TAG
-        ld a,4+VIEW_Y           ; the tag's 3 sprites (tag_sat)
-        ld c,3
+        ld a,4+VIEW_Y           ; the tag's sprites (tag_sat)
+        ld c,SPR0
         call add_iv
         endif
         ld ix,r_nb              ; his bands and the enemy's
@@ -3627,6 +3744,8 @@ eh_touch:                       ; 3. its touch (obj_step5): not during the gun's
         ld a,(r_state)
         cp 4
         ret z
+        cp 6
+        ret z
         ld hl,(en_bounce)
         ld a,h
         or l
@@ -3664,8 +3783,10 @@ et_t2:
         ret z
         ld a,24
         ld (en_cool),a
-        ld a,1                  ; the thugs die of their touch ($4D24); his own loss (3, $599C) comes
-        call en_damage          ; with his energy
+        ld a,3*DAMAGE_X         ; his loss: the thugs' 3 ($599C) x DAMAGE_X
+        call robo_loss
+        ld a,1                  ; the thugs die of their touch ($4D24)
+        call en_damage
         ld hl,(en_x)            ; and it bounces off him at 12 px a tick ($585A < 0: $58B6)
         ld de,(rx)
         or a
@@ -4185,13 +4306,13 @@ si_tag:                         ; the tag ("TEST n", tools/mkrom.py --tag n): te
         pop hl
         ld a,7
         call vram_at
-        ld bc,03000h+TAG_BG     ; (the darkest entry: the text without its bars, 3 sprites)
+        ld bc,04000h+TAG_BG     ; (the darkest entry: the text without bars, 4 sprites)
         call tg_fill
         pop hl
         ld a,7
         call vram_at
         ld hl,tag_sat
-        ld bc,00C00h+VDP_DATA
+        ld bc,01000h+VDP_DATA
         otir
         ld a,216
         out (VDP_DATA),a
@@ -4225,13 +4346,80 @@ si_sat:
         out (VDP_DATA),a
         ei
         ret
+tag_energy:                     ; a test build: his energy in the tag's fourth sprite (pattern slot 63, both
+        ld a,(r_energy)         ; sets) when it changes
+        ld hl,tag_e
+        cp (hl)
+        ret z
+        ld (hl),a
+        ld c,0                  ; tens
+te1:
+        cp 10
+        jr c,te2
+        sub 10
+        inc c
+        jr te1
+te2:
+        ld b,a                  ; units
+        ld a,c
+        ld hl,tag_buf
+        call te_glyph
+        ld a,b
+        call te_glyph
+        ld hl,03000h+63*32      ; 1F7E0h
+        call te_put
+        ld hl,02000h+63*32      ; 1E7E0h
+te_put:
+        di
+        ld a,7
+        call vram_at
+        ei
+        ld hl,tag_buf
+        ld bc,02000h+VDP_DATA
+        otir
+        ret
+te_glyph:                       ; A = a digit: its 16 rows at HL (4 blank, 7 of the glyph, 5 blank)
+        push bc
+        ld e,a
+        add a,a
+        add a,a
+        add a,a
+        sub e                   ; 7 digit
+        ld e,a
+        ld d,0
+        ex de,hl
+        ld bc,tag_digits
+        add hl,bc
+        ex de,hl
+        xor a
+        ld b,4
+tg1:
+        ld (hl),a
+        inc hl
+        djnz tg1
+        ld b,7
+tg2:
+        ld a,(de)
+        ld (hl),a
+        inc hl
+        inc de
+        djnz tg2
+        xor a
+        ld b,5
+tg3:
+        ld (hl),a
+        inc hl
+        djnz tg3
+        pop bc
+        ret
+
 tg_fill:                        ; B bytes of colour C to VRAM
         ld a,c
         out (VDP_DATA),a
         djnz tg_fill
         ret
-tag_sat:                        ; y = the line + R#23 - 1; patterns 240-248 (slots 60-62): the text
-        db 4+VIEW_Y-1,16,240,0, 4+VIEW_Y-1,32,244,0, 4+VIEW_Y-1,48,248,0
+tag_sat:                        ; y = the line + R#23 - 1; patterns 240-252 (slots 60-63): the text, his
+        db 4+VIEW_Y-1,16,240,0, 4+VIEW_Y-1,32,244,0, 4+VIEW_Y-1,48,248,0, 4+VIEW_Y-1,72,252,0  ; energy
 
         include "pal.inc"
         include "tag.inc"

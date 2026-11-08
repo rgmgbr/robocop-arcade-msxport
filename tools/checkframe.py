@@ -9,7 +9,7 @@ and builds the expected picture:
 - the play field: the converted stage (build/conv/stage<N>.til and .map) at the camera in RAM
   (cam_x; lines from R#23), where the display shows it (V9958: right of the 8 masked pixels; V9938:
   within the page as R#18 shifts it);
-- RoboCop: his composition's MSX look (tools/msxsprites.py, robocop_spr.npz) with its anchor at his
+- RoboCop (not on a tick a new life's blink hides him, r_hid): his composition's MSX look (tools/msxsprites.py, robocop_spr.npz) with its anchor at his
   position in RAM, one line higher when a sprite would have had y 216, cut at the edges of the
   display (V9958: the 8 masked pixels; V9938: the border R#18 uncovers), as the arcade's screen
   cuts him: nothing may come round to the other side;
@@ -46,7 +46,7 @@ from msxscreen import render  # noqa: E402
 
 VIEW_Y = 22
 WORLD_X0 = 256
-TAG_BOX = (0, 0, 72, 18)        # x0, y0, x1, y1 of a test build's tag
+TAG_BOX = (0, 0, 88, 18)        # x0, y0, x1, y1 of a test build's tag (its text and his energy)
 
 
 def labels(path: Path) -> dict[str, int]:
@@ -125,6 +125,8 @@ def main(argv: list[str]) -> int:
                         y, x = y0 + r, x0 + q
                         if a1[t][r, q] and 0 <= y < look.shape[0] and 0 <= x < look.shape[1]:
                             look[y, x] = a1[t][r, q]
+    if "r_hid" in lab and ram_b("r_hid"):   # a new life's blink: he is not drawn this tick
+        look = np.zeros_like(look)
     ax, ay = (int(v) for v in spr["anchors"][comp])
     dys = spr[f"dys{comp}"]
     rx, ry = ram_w("rx"), ram_w("ry")

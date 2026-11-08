@@ -16,6 +16,7 @@
 0x2822	function	obj_spawn
 0x29a0	function	player_swap
 0x29cc	function	player_init
+0x29ee	function	energy_by_dip
 0x2b88	function	task_01
 0x2cb2	function	task_03
 0x3262	function	task_0f
@@ -53,6 +54,7 @@
 0x6ad6	function	obj_2b_walk
 0x6b0e	function	obj_2b_frames
 0x7192	function	task_17
+0x735e	function	player_loss
 0x73a2	function	task_14
 0x75ae	function	prot_send_objects
 0x7638	function	prot_recv_objects
@@ -97,6 +99,7 @@
 0x18036	function	player_aim
 0x18184	label	player_hit_check
 0x181de	label	player_hit_table
+0x181f2	function	player_state_check
 0x18268	function	player_hit_a
 0x18280	function	player_hit_b
 0x18290	function	player_move

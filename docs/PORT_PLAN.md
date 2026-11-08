@@ -320,6 +320,12 @@ and a run on a freshly powered machine. Release candidates go to the user for th
      flicker, no software enemies; the original's damage by default; the cap and the damage
      multiplier build constants with test-build keys. Order: RoboCop's damage (his energy and hurt
      states), the enemies above the street, then the second slot.
+     RoboCop's damage, done 2026-11-07: his energy (40, the arcade's default; make ENERGY=), his
+     losses times DAMAGE_X (1, the arcade's own; make DAMAGE=), a thug's touch 3; energy 0: state
+     6, frames $22 and $23 for 8 ticks each, then a new life at his place with full energy and 128
+     ticks without losses, blinking as the arcade's does; a test build shows his energy after
+     its tag. Still to come: the hit's flash (8 ticks of palette 15's greens: no bright green in
+     the frozen palette, a choice for the user), lives, the timer, game over (M4).
      2. the object engine: the spawner (task_07) on the stage's list with the cap, the slots,
         `obj_after`'s moves and removal, type $2B's walk. Done 2026-11-07 for the street thug:
         stage 1's list as data (tools/spawnlist.py --inc), the walk in order with the cap 1 (a

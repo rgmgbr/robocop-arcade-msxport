@@ -19,7 +19,7 @@ A test build (--tag N) shows "TEST N" in hardware sprites (tag.inc: the text in 
 lightest entry over a bar in its darkest), so that a photo of a real machine tells which build it runs. The image must not hold "OPLL": the MSX Pico+ firmware
 then takes a Konami SCC ROM for an FM-PAC game (robocop2, 2026-10-22).
 
-usage: mkrom.py <level prefix, e.g. build/conv/stage1> <cols> <asm> <out.rom> [--tag N] [--blob NAME=file ...]
+usage: mkrom.py <level prefix, e.g. build/conv/stage1> <cols> <asm> <out.rom> [--tag N] [--damage N] [--energy N] [--blob NAME=file ...]
 (the prefix's .til, .map and .pal come from tools/msxlevel.py; z80asm assembles the code)
 """
 from __future__ import annotations
@@ -44,18 +44,17 @@ FONT = {  # 5x7 glyphs, one byte a line, bit 4 = the left column
 
 
 def tag_patterns(text: str) -> bytes:
-    """Six characters in three 16x16 sprite patterns, two 8-pixel cells each (5x7 glyphs at the
-    cells' top left, rows 4-10), then a bar pattern (rows 3-11 full) to lay under them. A 16x16
-    pattern is the left half's 16 rows, then the right's."""
-    text = text.ljust(6)[:6]
+    """Eight characters in four 16x16 sprite patterns, two 8-pixel cells each (5x7 glyphs at the
+    cells' top left, rows 4-10): "TEST n" and, in the fourth, RoboCop's energy (msx/game.asm
+    rewrites it as it changes). A 16x16 pattern is the left half's 16 rows, then the right's."""
+    text = text.ljust(8)[:8]
     out = bytearray()
-    for k in range(3):
+    for k in range(4):
         for half in (0, 1):
             glyph = FONT[text[2 * k + half]]
             rows = [0] * 4 + [g << 3 for g in glyph] + [0] * 5
             out += bytes(rows)
-    bar = [0] * 3 + [0xFF] * 9 + [0] * 4
-    return bytes(out) + bytes(bar + bar)
+    return bytes(out)
 
 
 def lightest_darkest(pal: bytes) -> tuple[int, int]:
@@ -88,6 +87,12 @@ def main(argv: list[str]) -> int:
         i = argv.index("--tag")
         tag = int(argv[i + 1])
         argv = argv[:i] + argv[i + 2:]
+    tuning = {"DAMAGE_X": 1, "ENERGY": 40}      # RoboCop's losses x DAMAGE_X; his energy a life (the
+    for opt, name in (("--damage", "DAMAGE_X"), ("--energy", "ENERGY")):    # arcade's own: 1, 40)
+        if opt in argv:
+            i = argv.index(opt)
+            tuning[name] = int(argv[i + 1])
+            argv = argv[:i] + argv[i + 2:]
     blobs = []
     while "--blob" in argv:
         i = argv.index("--blob")
@@ -126,14 +131,19 @@ def main(argv: list[str]) -> int:
         f"MAP_COLS:   equ {cols}",
         f"MAP_ROWS:   equ {rows}",
         f"TAG:        equ {tag}",
+        f"DAMAGE_X:   equ {tuning['DAMAGE_X']}",
+        f"ENERGY:     equ {tuning['ENERGY']}",
         f"TAG_FG:     equ {lightest_darkest(pal)[0]}",
         f"TAG_BG:     equ {lightest_darkest(pal)[1]}",
     ] + [f"{name}_BANK: equ {b}" for name, _, b in blob_at]) + "\n" + "".join(
         path.with_suffix(".inc").read_text() for _, path, _ in blob_at if path.with_suffix(".inc").exists()))
-    pat = tag_patterns(f"TEST{tag}") if tag else bytes(128)
+    pat = tag_patterns(f"TEST{tag}".ljust(6) + f"{tuning['ENERGY']:02d}") if tag else bytes(128)
+    digits = b"".join(bytes(g << 3 for g in FONT[str(d)]) for d in range(10))
     (out.parent / "tag.inc").write_text(
-        "tag_pat:  ; a test build's tag in three 16x16 sprites (TAG = 0: unused), tools/mkrom.py\n"
-        + "".join("        db " + ",".join(str(b) for b in pat[i:i + 16]) + "\n" for i in range(0, 128, 16)))
+        "tag_pat:  ; a test build's tag in four 16x16 sprites (TAG = 0: unused), tools/mkrom.py\n"
+        + "".join("        db " + ",".join(str(b) for b in pat[i:i + 16]) + "\n" for i in range(0, 128, 16))
+        + "tag_digits:  ; 0-9, 5x7, a byte a line (the energy's)\n"
+        + "".join("        db " + ",".join(str(b) for b in digits[i:i + 7]) + "\n" for i in range(0, 70, 7)))
     (out.parent / "pal.inc").write_text(
         "; the stage's 16 colours (V9938 format) under each colour grade (tools/msxgrade.py), from\n"
         "; tools/mkrom.py: the game starts in GRADE0, a test build's keys 1-3 switch them\n"

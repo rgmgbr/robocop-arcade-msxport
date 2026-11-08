@@ -13,15 +13,6 @@
 17e8 wait_vbl2 the same until $FF8004 >= 2: game play runs at 57.44 / 2 = 28.72 Hz
 1816 sprites_build copies the sprite lists (pointers at $187A..$18A1) into the sprite RAM $FFC000, at most 252 entries; count in $FF8002; then $FF8006 = 1
 359a main_loop handshake with the HuC6280 (DPRAM[3]: $80, wait for $81), then the attract and game frame loops
-+entry 1344
-+entry 1410
-+entry 1778
-+entry 178e
-+entry 17a0
-+entry 17ba
-+entry 17e8
-+entry 1816
-+entry 359a
 # Protection (stage 3): the HuC6280 decides the order of the frame's tasks and runs the hit tests.
 3eee prot_task_sequencer DPRAM[1] handshake, then runs the 68000 task whose index the HuC6280 sends in DPRAM[2] (table at $3F38, decoy odd entries never used), until index 2
 3f38 prot_task_table 28 long pointers; the HuC6280's sequence uses 06 03 0F 1B 09 1A 07 0D 08 10 19 17 13 18 05 14 01 02
@@ -44,25 +35,6 @@ c7e0 task_09 a stage's special (table at $C806 by stage: stage 4 and the ending 
 73a2 task_14 game task
 2b88 task_01 game task
 93d6 task_02 game task, last (ends the sequence)
-+entry 3eee
-+entry 75ae
-+entry 7638
-+entry 4170
-+entry 2cb2
-+entry 3262
-+entry 19344
-+entry c7e0
-+entry 17b50
-+entry 27bc
-+entry 11120
-+entry 473c
-+entry 7192
-+entry 10e58
-+entry 19e3e
-+entry 5fae
-+entry 73a2
-+entry 2b88
-+entry 93d6
 # Stages (2026-11-06)
 29a0 player_swap swaps the 16-byte player records $FFB214 and $FFB224 (two players taking turns)
 29cc player_init score $FFB214 = 0, stage $FFB218 = 1, then the rest of the record
@@ -71,11 +43,6 @@ c7e0 task_09 a stage's special (table at $C806 by stage: stage 4 and the ending 
 3ca2 stage_intro calls $1DBF6 with the stage mapped through stage_intro_table
 3ce2 stage_intro_table bytes by stage: 00 01 02 04 03 05 06 07 08 08 (stages 3 and 4 swapped)
 1a7e4 stage_text writes a stage's text into the text layer letter by letter (pointers at $1B7D8 by stage; 7-9 by $FFB4EA's score when $FF8000 bit 4 is set: inferred, the shooting bonus)
-+entry 29a0
-+entry 29cc
-+entry 3bcc
-+entry 3ca2
-+entry 1a7e4
 # Level maps (M1, 2026-11-06): two-level maps, see docs/ARCADE_ANALYSIS.md "Level maps"
 443c map_put_front puts the front layer's (tiles1) tile at world pixel D0 = x, D1 = y into its BAC06 map ($24A000)
 45f0 map_put_back the same for the back layer (tiles2, $24D000)
@@ -84,8 +51,6 @@ c7e0 task_09 a stage's special (table at $C806 by stage: stage 4 and the ending 
 20038 lv_front_blocks 7 longs by stage: the front layer's blocks (16 x 16 tile words each, 200h bytes)
 20054 lv_back_blockmaps 7 longs by stage: the back layer's block map
 20070 lv_back_blocks 7 longs by stage: the back layer's blocks
-+entry 443c
-+entry 45f0
 # Player (M2, 2026-11-06)
 18a2 read_inputs in play: $FF8DD0 = the joystick (6 bits, active high), $FF8DD1 = newly pressed, $FF8DD2 = last frame's; fire held 48 frames counts as a new press ($FF8DD4)
 196c read_inputs_demo the attract mode's recorded inputs (inferred)
@@ -127,6 +92,89 @@ c7e0 task_09 a stage's special (table at $C806 by stage: stage 4 and the ending 
 196ea player_frame_table 73 longs: RoboCop's frame records
 18268 player_hit_a hit reaction (flags $FFB3C6 bits 0, 1, 6 and $FFB3C7)
 18280 player_hit_b hit reaction (flags $FFB3C6 bits 3-4)
+# Objects (M3, 2026-11-06): task_19 runs each object by type through $480A (long by type - 1)
+480a obj_type_table longs by type - 1: the objects' handlers
+60b2 obj_01 type $01: a thug walking in slowly (stage 1)
+6770 obj_02 type $02: a gunman up high (stage 1: fire escapes, roofs)
+85c6 obj_05 type $05: a fast runner (stage 1, inferred)
+8baa obj_06 type $06: thrown debris (inferred)
+8c0a obj_07 type $07: a gunman in a window (inferred)
+546c obj_0e type $0E: an explosion or hit flash, 20 frames (inferred)
+a048 obj_14 type $14: (stage 1, slot 33; inferred: a stage event)
+9004 obj_19 type $19: (stage 1's start, at x 295; inferred)
+6a66 obj_2b type $2B: the street thug, in twos and threes from both sides
+49b0 obj_run_b runs an object whose byte $23 bit 2 is set (task_19)
+59ca obj_run_c an object bouncing off RoboCop: +$32 slows 2 px a tick to 0
+76ae obj_after after each object (task_19)
+5b2a obj_step2 (task_19, inferred)
+4a40 obj_step3 (task_19, inferred)
+54f2 obj_step4 (task_19, inferred)
+560e obj_step5 writes $FFB3CA (task_19, inferred)
+4daa obj_step6 (task_19, inferred)
+27bc task_07 the spawner: takes the records of the spawn list ($FF8DCC) whose trigger point is in view (see tools/spawnlist.py)
+2822 obj_spawn copies a 24-byte spawn record into a free object of $FF8FC8
+db28 spawns_stage1 stage 1's spawn list (40 records, end mark at $DFC0)
+6ad6 obj_2b_walk type $2B's only action (variant 1 runs it for 255 ticks)
+1300c obj_sprites the objects' sprite list (from $FF8FC8 into the list at $FF9D0C, inferred)
+127d4 obj_sprite_one an object's frame into a sprite list (inferred)
+15052 obj_sprites_b another loop over the objects writing $FF9D0C (inferred)
+1381c spr_build_more five sprite routines, then three single objects ($FF9246, $FF9254, $FFB4EE) with the pose tree at $173C6 into the list at $FFAC6C (called from $12F42)
+13964 pose_emit2 A1 object, A3 pose tree, D6/D5 indexes: its 12-byte pieces into the list at A6 (count) +2 (the entries)
+1388c spr_part_a a sprite routine called first by spr_build_more (inferred)
+139d0 spr_part_b called by spr_build_more (inferred)
+13a88 spr_part_c called by spr_build_more (inferred)
+13afc spr_part_d called by spr_build_more (inferred)
+13b94 spr_part_e called by spr_build_more (inferred)
+12eb4 spr_task the frame's sprite building: calls $12C84, $1381C (the shooting bonus), $1413C, $13C3A, $1300C, $12D22, $130C8 (inferred)
+130c8 spr_main_a a routine of spr_task with PC-relative tables at $1310E and $13724 (inferred)
+13c3a spr_main_b a routine of spr_task calling $13C54, $13E70, $14000 (inferred)
+7aba obj_draw an object's frame (A1: count, then 6-byte pieces: Y word = flags | dy, code, X word = palette | colour | dx) into the list obj+$28 picks (table $7C2E, limits $7C42); mirrored by obj+$14 bit 0; palette from the piece or obj+$13, 15 while obj+$2B; found by a MAME watchpoint on the list (2026-11-07)
+
+65a6 obj_face an object turns to RoboCop's side at its speed (+$A negated, +$14 = 1, when his x is below its x)
+65cc obj_ground_walk an object on the ground: back at a ground's end, or a jump (-10 px a tick) when +$2D asks
+6b0e obj_2b_frames the street thug's frames: 1-4, 3 ticks each; frame 5 in the air
+7dc2 box_hit two box lists (count - 1, then dx, dy, half w, half h; dx mirrored by bit 31 of the x register) overlap: D7 nonzero
+4ba2 obj_damage D7 = damage: the object's energy +$17 less it; at 0 it dies (+$16), +$2B = 2 (a flash) but for type $01
+3a74 player_vars RoboCop's variables from zero ($FFB236 on; stage 1: $FFB3C6 = $80, no gun)
+3d78 player_restart a restart keeping his place, his gun and the sequence flags
+735e player_loss D7 = his loss: none while $FFB54F; $FFB25C = 8 (palette 15's flash), energy $FFB242 less D7, 0 at least
+181f2 player_state_check the end of state 0: energy 0 or the timer at 0 -> state 6; jump pressed -> state 1
+29ee energy_by_dip the energy a life by the DIP Player Energy ($2A08: 40, 48, 32, 56 by bits 0-1 xor 3)
++entry 1344
++entry 1410
++entry 1778
++entry 178e
++entry 17a0
++entry 17ba
++entry 17e8
++entry 1816
++entry 359a
++entry 3eee
++entry 75ae
++entry 7638
++entry 4170
++entry 2cb2
++entry 3262
++entry 19344
++entry c7e0
++entry 17b50
++entry 27bc
++entry 11120
++entry 473c
++entry 7192
++entry 10e58
++entry 19e3e
++entry 5fae
++entry 73a2
++entry 2b88
++entry 93d6
++entry 29a0
++entry 29cc
++entry 3bcc
++entry 3ca2
++entry 1a7e4
++entry 443c
++entry 45f0
 +entry 17bbc
 +entry 17d6c
 +entry 17d9e
@@ -159,25 +207,6 @@ c7e0 task_09 a stage's special (table at $C806 by stage: stage 4 and the ending 
 +entry 19060
 +entry 191c0
 +entry 196c
-# Objects (M3, 2026-11-06): task_19 runs each object by type through $480A (long by type - 1)
-480a obj_type_table longs by type - 1: the objects' handlers
-60b2 obj_01 type $01: a thug walking in slowly (stage 1)
-6770 obj_02 type $02: a gunman up high (stage 1: fire escapes, roofs)
-85c6 obj_05 type $05: a fast runner (stage 1, inferred)
-8baa obj_06 type $06: thrown debris (inferred)
-8c0a obj_07 type $07: a gunman in a window (inferred)
-546c obj_0e type $0E: an explosion or hit flash, 20 frames (inferred)
-a048 obj_14 type $14: (stage 1, slot 33; inferred: a stage event)
-9004 obj_19 type $19: (stage 1's start, at x 295; inferred)
-6a66 obj_2b type $2B: the street thug, in twos and threes from both sides
-49b0 obj_run_b runs an object whose byte $23 bit 2 is set (task_19)
-59ca obj_run_c an object bouncing off RoboCop: +$32 slows 2 px a tick to 0
-76ae obj_after after each object (task_19)
-5b2a obj_step2 (task_19, inferred)
-4a40 obj_step3 (task_19, inferred)
-54f2 obj_step4 (task_19, inferred)
-560e obj_step5 writes $FFB3CA (task_19, inferred)
-4daa obj_step6 (task_19, inferred)
 +entry 60b2
 +entry 6770
 +entry 85c6
@@ -194,25 +223,11 @@ a048 obj_14 type $14: (stage 1, slot 33; inferred: a stage event)
 +entry 54f2
 +entry 560e
 +entry 4daa
-27bc task_07 the spawner: takes the records of the spawn list ($FF8DCC) whose trigger point is in view (see tools/spawnlist.py)
-2822 obj_spawn copies a 24-byte spawn record into a free object of $FF8FC8
-db28 spawns_stage1 stage 1's spawn list (40 records, end mark at $DFC0)
-6ad6 obj_2b_walk type $2B's only action (variant 1 runs it for 255 ticks)
 +entry 2822
 +entry 6ad6
-1300c obj_sprites the objects' sprite list (from $FF8FC8 into the list at $FF9D0C, inferred)
-127d4 obj_sprite_one an object's frame into a sprite list (inferred)
-15052 obj_sprites_b another loop over the objects writing $FF9D0C (inferred)
 +entry 1300c
 +entry 127d4
 +entry 15052
-1381c spr_build_more five sprite routines, then three single objects ($FF9246, $FF9254, $FFB4EE) with the pose tree at $173C6 into the list at $FFAC6C (called from $12F42)
-13964 pose_emit2 A1 object, A3 pose tree, D6/D5 indexes: its 12-byte pieces into the list at A6 (count) +2 (the entries)
-1388c spr_part_a a sprite routine called first by spr_build_more (inferred)
-139d0 spr_part_b called by spr_build_more (inferred)
-13a88 spr_part_c called by spr_build_more (inferred)
-13afc spr_part_d called by spr_build_more (inferred)
-13b94 spr_part_e called by spr_build_more (inferred)
 +entry 1381c
 +entry 13964
 +entry 1388c
@@ -220,25 +235,13 @@ db28 spawns_stage1 stage 1's spawn list (40 records, end mark at $DFC0)
 +entry 13a88
 +entry 13afc
 +entry 13b94
-12eb4 spr_task the frame's sprite building: calls $12C84, $1381C (the shooting bonus), $1413C, $13C3A, $1300C, $12D22, $130C8 (inferred)
-130c8 spr_main_a a routine of spr_task with PC-relative tables at $1310E and $13724 (inferred)
-13c3a spr_main_b a routine of spr_task calling $13C54, $13E70, $14000 (inferred)
 +entry 12eb4
 +entry 130c8
 +entry 13c3a
 +entry 13c54
 +entry 13e70
 +entry 14000
-7aba obj_draw an object's frame (A1: count, then 6-byte pieces: Y word = flags | dy, code, X word = palette | colour | dx) into the list obj+$28 picks (table $7C2E, limits $7C42); mirrored by obj+$14 bit 0; palette from the piece or obj+$13, 15 while obj+$2B; found by a MAME watchpoint on the list (2026-11-07)
 +entry 7aba
-
-65a6 obj_face an object turns to RoboCop's side at its speed (+$A negated, +$14 = 1, when his x is below its x)
-65cc obj_ground_walk an object on the ground: back at a ground's end, or a jump (-10 px a tick) when +$2D asks
-6b0e obj_2b_frames the street thug's frames: 1-4, 3 ticks each; frame 5 in the air
-7dc2 box_hit two box lists (count - 1, then dx, dy, half w, half h; dx mirrored by bit 31 of the x register) overlap: D7 nonzero
-4ba2 obj_damage D7 = damage: the object's energy +$17 less it; at 0 it dies (+$16), +$2B = 2 (a flash) but for type $01
-3a74 player_vars RoboCop's variables from zero ($FFB236 on; stage 1: $FFB3C6 = $80, no gun)
-3d78 player_restart a restart keeping his place, his gun and the sequence flags
 +entry 65a6
 +entry 65cc
 +entry 6b0e
@@ -246,3 +249,6 @@ db28 spawns_stage1 stage 1's spawn list (40 records, end mark at $DFC0)
 +entry 4ba2
 +entry 3a74
 +entry 3d78
++entry 735e
++entry 181f2
++entry 29ee

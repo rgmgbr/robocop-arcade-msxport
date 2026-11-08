@@ -28,11 +28,15 @@ msxlevel: level
 # showing "TEST n": build/rom/game_test<n>.rom. A test build sent to the user is copied by hand into
 # build/msx (iCloud), with its notes and SHA-256.
 TAG ?=
+# RoboCop's losses x DAMAGE (the arcade's own: 1); his energy a life (the arcade's default, Medium: 40)
+DAMAGE ?= 1
+ENERGY ?= 40
 rom: msxlevel sprites enemies
 	@mkdir -p $(BUILD)/rom
 	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin DB28 --inc $(BUILD)/rom/spawn1.inc
 	$(PYTHON) -I tools/mkrom.py $(BUILD)/conv/stage1 96 msx/game.asm \
-		$(BUILD)/rom/game$(if $(TAG),_test$(TAG)).rom $(if $(TAG),--tag $(TAG)) --blob SPR=$(BUILD)/conv/robocop_spr.bin \
+		$(BUILD)/rom/game$(if $(TAG),_test$(TAG)).rom $(if $(TAG),--tag $(TAG)) --damage $(DAMAGE) --energy $(ENERGY) \
+		--blob SPR=$(BUILD)/conv/robocop_spr.bin \
 		--blob ENE=$(BUILD)/conv/enemies_spr.bin
 
 # M3: the enemies' sprites (tools/msxenemies.py): build/conv/enemies_spr.bin, .inc, .npz and a preview
