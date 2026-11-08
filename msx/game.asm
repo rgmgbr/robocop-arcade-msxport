@@ -57,6 +57,9 @@ GUN_X:     equ 985             ; provisional: the gun is drawn here (logged, doc
 ; Energy" gives Low 32, Medium 40, High 48, Very High 56, $2A08) and DAMAGE_X (his losses times it;
 ; 1 the arcade's own, the user's choice 2026-11-07) come from the build: rom.inc, make ENERGY=, DAMAGE=
 INVUL:     equ 128             ; a new life's ticks without losses, blinking ($FFB54F = $80, "Brink Time")
+FLASH_COL: equ 15              ; a hit's flash: the arcade draws him (8 ticks) and a hit enemy (2) in sprite
+                               ; palette 15, greens (0, 142-230, 0); the frozen palette's nearest is entry 15
+                               ; (440 shown, an olive green; the user asked for a green flash, 2026-11-07)
         if TAG
 SPR0:      equ 4               ; the shots' first attribute (the tag has 0-3: its text, his energy)
         else
@@ -208,6 +211,7 @@ sp_cnt:    equ sp_idx+1        ; enemies waiting their turn (the cap)
 sp_head:   equ sp_cnt+1        ; the oldest of them
 sp_fifo:   equ sp_head+1       ; SP_WAIT record numbers
 SP_WAIT:   equ 8
+en_flash:  equ sp_fifo+SP_WAIT ; a hit's flash ticks (+$2B)
 BUD:       equ VARS+768        ; the sprite budget's work area (E300h-E3FFh; the dumps take E000h-E3FFh)
 bcnt:      equ BUD             ; 128 bytes: the sprites on each line of the enemy's window
 b_w0:      equ BUD+128         ; the window's first page line
@@ -3330,9 +3334,10 @@ enu_col:
         ld hl,e_set_rows+E_SET_ROWS
 enc0:
         push hl
-        ld a,(n_en)
+        call en_place           ; its rows' count | 80h during a hit's flash
         cp (hl)
         jr nz,enc_new
+        and 07Fh
         add a,a
         add a,a
         ld b,a
@@ -3355,9 +3360,10 @@ enc_new:
         pop hl                  ; the set's copy of the rows, then the colours
         push de
         ex de,hl
-        ld a,(n_en)
+        call en_place
         ld (de),a
         inc de
+        and 07Fh
         add a,a
         add a,a
         ld c,a
@@ -3386,13 +3392,30 @@ enc4:
         ex de,hl
         ld bc,32
         add hl,bc
+        ld c,a
+        ld a,(en_flash)         ; a hit's flash: every line FLASH_COL (CC kept)
+        or a
+        jr z,enc4b
+        ld a,c
+        or FLASH_COL
+        ld c,a
+        ld b,16
+enc4a:
+        ld a,(hl)
+        and 040h
+        or c
+        out (VDP_DATA),a
+        inc hl
+        djnz enc4a
+        jr enc7
+enc4b:
+        ld a,c
         or a
         jr nz,enc5
         ld bc,01000h+VDP_DATA
         otir
         jr enc7
 enc5:
-        ld c,a
         ld b,16
 enc6:
         ld a,(hl)
@@ -3406,6 +3429,14 @@ enc7:
         add hl,bc
         pop bc
         djnz enc4
+        ret
+
+en_place:                       ; A = its rows' count | 80h during a hit's flash
+        ld a,(en_flash)
+        or a
+        ld a,(n_en)
+        ret z
+        or 080h
         ret
 
 pool_src_e:                     ; as pool_src, for the enemies' pool (blob ENE)
@@ -3426,6 +3457,12 @@ pool_src_e:                     ; as pool_src, for the enemies' pool (blob ENE)
 ; its move and removal (obj_after); his shots, his punch and its touch (obj_step3-5); its death
 ; (obj_step6). docs/ARCADE_ANALYSIS.md, "The objects' AI".
 en_update:
+        ld a,(en_flash)         ; a hit's flash ticks
+        or a
+        jr z,eu0
+        dec a
+        ld (en_flash),a
+eu0:
         xor a
         ld (en_close),a         ; (task_19 clears $FFB3C6's bits 0-4 each tick)
         ld (en_hid),a
@@ -3847,7 +3884,13 @@ abs_hl:
         ret
 
 en_damage:                      ; A = the damage (FUN_4BA2): its energy less it; at 0 it dies (+$16):
-        ld c,a                  ; it stops, its death script from its first step
+        ld c,a                  ; it stops, its death script from its first step; a flash of 2 ticks
+        ld a,(en_type)          ; (+$2B, palette 15) but for type $01
+        dec a
+        jr z,edm0
+        ld a,2
+        ld (en_flash),a
+edm0:
         ld a,(en_hp)
         sub c
         jr nc,edm1
@@ -4015,6 +4058,8 @@ sp_rec:                         ; A = a record: IX -> it
 
 en_spawn:                       ; A = a record: the enemy from it (obj_spawn $2822: the object from zero,
         call sp_rec             ; then the record's fields, frame 1)
+        xor a
+        ld (en_flash),a
         ld hl,en_xf
         ld b,en_close-en_xf
 esp1:
@@ -4127,7 +4172,7 @@ ru_rows:                        ; his colour rows again only when they differ fr
         ld hl,set_rows+SET_ROWS
 ru_r0:
         push hl
-        ld a,(n_en)             ; their place: after the enemy's rows
+        call ru_place           ; their place (after the enemy's rows) and the flash (bit 7)
         cp (hl)
         jr nz,ru_col
         inc hl
@@ -4159,7 +4204,7 @@ ru_col:                         ; colours (attribute RSPR0 on): each row's pool 
         pop hl                  ; the set's copy of the rows, then the colours
         push de
         ex de,hl
-        ld a,(n_en)
+        call ru_place
         ld (de),a
         inc de
         ld a,(n_robo)
@@ -4210,13 +4255,30 @@ ru_c1:
         ex de,hl
         ld bc,32
         add hl,bc               ; its 16 colour bytes
+        ld c,a
+        ld a,(r_hurt)           ; a hit's flash: every line FLASH_COL (CC kept: A|B is FLASH_COL too)
+        or a
+        jr z,ru_c1b
+        ld a,c
+        or FLASH_COL
+        ld c,a
+        ld b,16
+ru_c1a:
+        ld a,(hl)
+        and 040h
+        or c
+        out (VDP_DATA),a
+        inc hl
+        djnz ru_c1a
+        jr ru_c4
+ru_c1b:
+        ld a,c
         or a
         jr nz,ru_c2
         ld bc,01000h+VDP_DATA
         otir
         jr ru_c4
 ru_c2:
-        ld c,a
         ld b,16
 ru_c3:
         ld a,(hl)
@@ -4231,6 +4293,14 @@ ru_c4:
         pop bc
         djnz ru_c1
         pop de
+        ret
+
+ru_place:                       ; A = his rows' place (the enemy's rows) | 80h during a hit's flash
+        ld a,(r_hurt)
+        or a
+        ld a,(n_en)
+        ret z
+        or 080h
         ret
 
 shot_kind:                      ; the shot's sprite by aim: up 2, up-right 3, right 0, left 1, up-left 4

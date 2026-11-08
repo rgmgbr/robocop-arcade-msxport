@@ -13,6 +13,7 @@ and builds the expected picture:
   position in RAM, one line higher when a sprite would have had y 216, cut at the edges of the
   display (V9958: the 8 masked pixels; V9938: the border R#18 uncovers), as the arcade's screen
   cuts him: nothing may come round to the other side;
+- a hit's flash (r_hurt for him, en_flash for the enemy): the silhouette in FLASH_COL;
 - the shots: each one's sprite (SHOTS kind by aim) centred on it, in front of RoboCop (one the
   sprite budget left out this tick, shot_hid, is not drawn);
 - the enemy (M3, given the enemies' .npz): its picture's MSX look (tools/msxenemies.py, picture
@@ -127,6 +128,8 @@ def main(argv: list[str]) -> int:
                             look[y, x] = a1[t][r, q]
     if "r_hid" in lab and ram_b("r_hid"):   # a new life's blink: he is not drawn this tick
         look = np.zeros_like(look)
+    if "r_hurt" in lab and ram_b("r_hurt"):  # a hit's flash: his silhouette in FLASH_COL
+        look = np.where(look > 0, lab["FLASH_COL"], 0).astype(look.dtype)
     ax, ay = (int(v) for v in spr["anchors"][comp])
     dys = spr[f"dys{comp}"]
     rx, ry = ram_w("rx"), ram_w("ry")
@@ -160,6 +163,8 @@ def main(argv: list[str]) -> int:
                         y, x = y0 + r, x0 + q
                         if a1[t][r, q] and 0 <= y < elook.shape[0] and 0 <= x < elook.shape[1]:
                             elook[y, x] = a1[t][r, q]
+        if "en_flash" in lab and ram_b("en_flash"):     # a hit's flash: its silhouette in FLASH_COL
+            elook = np.where(elook > 0, lab["FLASH_COL"], 0).astype(elook.dtype)
         eax, eay = (int(v) for v in ene[f"anchor{pid}"])
         ex, ey = ram_w("en_x"), ram_w("en_y")
         line_e = ey - 256
