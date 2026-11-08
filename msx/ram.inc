@@ -1,4 +1,4 @@
-; msx/ram.inc (included by msx/game.asm): the RAM map (VARS at E000h; the checks dump E000h-E8FFh).
+; msx/ram.inc (included by msx/game.asm): the RAM map (VARS at E000h; the checks dump E000h-E9FFh).
 
 ; --- RAM
 is9958:    equ VARS            ; 0 = V9938, else V9958
@@ -166,11 +166,11 @@ sl_blk:    equ en_land+1       ; 2 x SL_LEN: the slots' logic
 sp_idx:    equ sl_blk+2*SL_LEN  ; the spawn list's next record (task_07's pointer $FF8DCC)
 SP_WAIT:   equ 8
 SPQ_LEN:   equ 2+SP_WAIT
-sp_q:      equ sp_idx+1        ; 2 x (count, head, SP_WAIT records): each slot's enemies waiting their
-                               ; turn (the cap)
-sp_qc:     equ sp_q+2*SPQ_LEN  ; 2 x SP_WAIT words: each waiting enemy's camera (cam_x) when its record
+sp_q:      equ sp_idx+1        ; 3 x (count, head, SP_WAIT records): the enemies waiting their turn: on
+                               ; the street, up high (sprite slot 1), for the field slots
+sp_qc:     equ sp_q+3*SPQ_LEN  ; 3 x SP_WAIT words: each waiting enemy's camera (cam_x) when its record
                                ; came into view (a street enemy comes from its edge: sp_turn)
-n_eb:      equ sp_qc+4*SP_WAIT ; the bullets drawn this tick
+n_eb:      equ sp_qc+6*SP_WAIT ; the bullets drawn this tick
 eb_cnt:    equ n_eb+1          ; the bullets on the sprite plane the budget keeps
 n_en:      equ eb_cnt+1        ; the enemies' rows this tick (both slots: before his in the table)
 close_any: equ n_en+1          ; an enemy within his fist (either slot): his attack punches
@@ -237,7 +237,7 @@ split_list: equ HUD+88         ; 24: the split's writes (8 register bytes, then 
 hc_hi:     equ HUD+112         ; hud_cell's A16-A14
 hn_blk:    equ HUD+113         ; 10: the values read this tick, in h_e's order (unchanged: no new row)
 HUD_VA:    equ (HUD_Y+HUD_GLYPHY)*128  ; the glyphs' first line in VRAM, page 0 (page 1: + 8000h)
-BUD:       equ VARS+768        ; the sprite budget's work area (E300h-E3FFh; the dumps take E000h-E8FFh)
+BUD:       equ VARS+768        ; the sprite budget's work area (E300h-E3FFh; the dumps take E000h-E9FFh)
 e_nb:      equ BUD             ; the enemies' bands (both slots): count, then 16 x (first line, rows)
 e_bands:   equ e_nb+1
 e_tl:      equ BUD+33          ; their pairs: 16 x (their band's first line, rank by gain)
@@ -265,11 +265,34 @@ flip_wait: equ VARS+240        ; V9938: 1 from a page flip until the VBL shows i
 ; engine 2's work tables (docs/ENGINE2_PLAN.md), D100h-DFFFh: above ISR8_AT's routine, under VARS
 ERAM:      equ 0D100h
 TC_TILES:  equ 512             ; a stage's tiles at most (tools/mkrom.py checks)
+TC_SLOTS:  equ 255             ; the tile cache's slots (tiles.asm; here: an equ's forward reference is 0)
 tc_slot:   equ ERAM            ; TC_TILES: the slot holding each tile (FFh: none)
 tc_tile:   equ tc_slot+TC_TILES ; 2 x TC_SLOTS: each slot's tile (FFFFh: none)
 tc_ref:    equ tc_tile+2*TC_SLOTS ; TC_SLOTS: the clock's reference bits
 tc_hand:   equ tc_ref+TC_SLOTS ; the clock's hand
-ERAM_END:  equ tc_hand+1
+fo_cur:    equ tc_hand+1       ; field.asm: the object whose job runs,
+fo_jpic:   equ fo_cur+1        ;   the picture it draws,
+fo_jdy:    equ fo_jpic+1       ;   its dy,
+fo_sn:     equ fo_jdy+1        ;   its strips: their count,
+fo_s0:     equ fo_sn+1         ;   3 x (x word, width, map column),
+fo_x0:     equ fo_s0+12        ;   word: its rectangle's map x,
+fo_pg:     equ fo_x0+2         ;   a strip's page (fo_where),
+fo_pgv:    equ fo_pg+1
+fo_side:   equ fo_pgv+1        ;   the page fo_copy draws on,
+fo_cb:     equ fo_side+1       ;   15: the VDP command
+ERAM_END:  equ fo_cb+15
+
+; the field slots and the objects' state the checks read (E900h-E9FFh, in the dumps)
+fo_blk:    equ VARS+2304       ; E900h: 5 x SL_LEN: the field slots' logic (en_on's layout)
+fo_mx:     equ fo_blk+5*SL_LEN ; 5 words: each object's rectangle's map x
+fo_py:     equ fo_mx+10        ; 5: its page line
+fo_pic:    equ fo_py+5         ; 5: the picture drawn (0 none; frame | facing << 3 | silhouette << 4)
+fo_dy:     equ fo_pic+5        ; 5: its dy
+fo_cap:    equ fo_dy+5         ; 5: its strips captured (bit k)
+fo_wpic:   equ fo_cap+5        ; 5: the picture wanted
+fo_wdy:    equ fo_wpic+5       ; 5: its dy
+fo_busy:   equ fo_wdy+5        ; the object + 1 while its job runs (0: none)
+fo_dirty:  equ fo_busy+1       ; bit k: object k to be drawn
 HIDE_Y:    equ VIEW_Y+216      ; a sprite wholly off the screen: display line y + 1 - R#23 = 217, under
                                ; the 212 lines (and 216 after the y 216 rule's move, still under them)
 

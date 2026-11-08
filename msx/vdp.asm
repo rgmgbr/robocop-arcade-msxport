@@ -119,16 +119,26 @@ vdp_cmd_go:                     ; the same, the caller having seen the VDP idle 
 ; Unrolled OUTIs (robocop2's outi32): 18 T-states a byte with the M1 wait, against OTIR's 23, still
 ; within the V9938's VRAM slot (robocop2 measured it with openMSX's too_fast_vram_access, none lost on
 ; the Expert; tools/openmsx_game.tcl rg_too_fast counts them here). C = the port, HL -> the bytes.
-; outi_b: B bytes (1-132) through a jump into the chain's tail.
-outi_b:                         ; (DE kept)
+; outi_b: B bytes (1-255) through a jump into the chain's tail.
+outi_b:                         ; (DE kept; over 64 bytes, 64 at a time through outi64 first: the
+        ld a,b                  ; attribute table's 4 x 32 + 1 = 129 takes two)
+        cp 65
+        jr c,oib0
+        sub 64
+        ld b,a
+        push bc
+        call outi64
+        pop bc
+        jr outi_b
+oib0:
         push de
         push hl
-        ld a,132
+        ld a,64
         sub b
         ld l,a
         ld h,0
         add hl,hl               ; 2 bytes an OUTI
-        ld de,outi132
+        ld de,outi64
         add hl,de               ; HL = the entry
         pop de                  ; DE = the bytes
         ex de,hl
@@ -136,75 +146,7 @@ outi_b:                         ; (DE kept)
         ex de,hl                ; DE = the caller's DE, HL = the entry
         ex (sp),hl              ; HL = the bytes, (sp) = the entry
         ret                     ; into the chain; its RET goes back to the caller
-outi132:
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
+outi64:
         outi
         outi
         outi

@@ -44,6 +44,7 @@ usage: checkframe.py <dump prefix> <ROM .labels> <stage prefix (build/conv/stage
 """
 from __future__ import annotations
 
+import os
 import re
 import struct
 import sys
@@ -126,6 +127,39 @@ def main(argv: list[str]) -> int:
     else:
         adj = ((regs[18] & 15) ^ 7) - 7
         x_lo, x_hi = max(0, adj), min(256, 256 + adj)
+    fo_busy_rect = None
+    fld = Path(argv[3]).parent / "field.npz"
+    if fld.exists() and "fo_pic" in lab:
+        # the play-field objects (msx/field.asm): each one's picture drawn (fo_pic, fo_dy) in its
+        # rectangle (fo_mx, fo_py) over the stage, in its captured strips (fo_cap); the object whose job
+        # runs at the dump (fo_busy = its index + 1) is left out of the comparison
+        f = np.load(fld)
+        atlas, tab = f["atlas"], f["tab"]
+        rw, rh_, _, _ = (int(v) for v in f["rect"])
+        stage = stage.copy()
+        for k in range(5):
+            pic = ram[lab["fo_pic"] - 0xE000 + k]
+            mx = struct.unpack_from("<H", ram, lab["fo_mx"] - 0xE000 + 2 * k)[0]
+            py = ram[lab["fo_py"] - 0xE000 + k]
+            if ram_b("fo_busy") == k + 1:
+                fo_busy_rect = (mx, py, rw, rh_)
+            if not pic & 7:
+                continue
+            dy = ram[lab["fo_dy"] - 0xE000 + k]
+            dy = dy - 256 if dy >= 128 else dy
+            cap = ram[lab["fo_cap"] - 0xE000 + k]
+            ax, ay, w, h, ox, oy = (int(v) for v in tab[((pic & 7) - 1) * 4 + ((pic >> 3) & 1) * 2 + ((pic >> 4) & 1)])
+            ay -= int(f["y0"])
+            c0 = mx >> 4
+            for v in range(h):
+                ry = oy + dy + v
+                if not 0 <= ry < rh_:
+                    continue
+                for u in range(w):
+                    c = atlas[ay + v, ax + u]
+                    rx = ox + u
+                    if c and 0 <= rx < rw and cap >> (((mx + rx) >> 4) - c0) & 1:
+                        stage[py + ry, mx + rx] = c
     anim = Path(argv[3]).with_suffix(".anim58" if v9958 and Path(argv[3]).with_suffix(".anim58").exists()
                                       else ".anim")
     if anim.exists() and "an_phase" in lab:
@@ -142,6 +176,11 @@ def main(argv: list[str]) -> int:
             if cam + x < stage.shape[1]:
                 exp_idx[y, x] = stage[line, cam + x]
                 valid[y, x] = True
+    if fo_busy_rect:                    # (an object's job half done at the dump: its rectangle unchecked)
+        bmx, bpy, bw, bh = fo_busy_rect
+        for y in range(max(0, bpy - VIEW_Y), min(PLAY_H, bpy - VIEW_Y + bh)):
+            for x in range(max(x_lo, bmx - cam), min(x_hi, bmx - cam + bw)):
+                valid[y, x] = False
 
     comp = ram_b("r_comp")
     look = spr[f"look{comp}"].copy()
@@ -277,6 +316,8 @@ def main(argv: list[str]) -> int:
     valid[PLAY_H:, :] = False            # (the strip: checked on its own below)
     expected = rgb[exp_idx]
     bad = valid & (expected != shown).any(-1)
+    if os.environ.get("CHECKFRAME_DUMP"):      # (debugging: the expected indices and the picture shown)
+        np.savez(prefix + "_cmp.npz", exp_idx=exp_idx, shown=shown, valid=valid)
     hud_note = ""
     if "h_row" in lab:
         hb, note = check_hud(vram, regs, pal, ram, lab, v9958, Path(argv[3]).parent / "hud.bin")

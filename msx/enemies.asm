@@ -46,10 +46,50 @@ eu2:
         ld a,(hl)
         cp 2
         jr c,eu_slot
+eu_fo:                          ; the field slots (field.asm): the gunmen up high, drawn into the play
+        call sl_in              ; field; a killed one's fall goes to sprite slot 1
+        ld a,(en_on)
+        or a
+        call z,sp_turn
+        ld a,(en_flash)
+        or a
+        jr z,euf0
+        dec a
+        ld (en_flash),a
+euf0:
+        xor a
+        ld (en_close),a
+        ld (en_hid),a
+        ld a,(r_seq)
+        and 3
+        call z,en_step
+        call fo_handover
+        ld a,(en_close)
+        ld hl,close_any
+        or (hl)
+        ld (hl),a
+        call sl_out
+        ld hl,cur_slot
+        inc (hl)
+        ld a,(hl)
+        cp 2+FO_N
+        jr c,eu_fo
         ret
 
-sl_ptr:                         ; HL -> the current slot's block
+sl_ptr:                         ; HL -> the current slot's block (2 on: the field slots' fo_blk)
         ld a,(cur_slot)
+        cp 2
+        jr c,slp1
+        sub 2
+        push de
+        ld l,a
+        ld de,SL_LEN
+        call fo_mul
+        ld de,fo_blk
+        add hl,de
+        pop de
+        ret
+slp1:
         or a
         ld hl,sl_blk
         ret z
@@ -719,7 +759,7 @@ sp_slot:                        ; A = a type, IX -> its record: C = its slot (0 
         ret z
         cp 001h
         jr z,sps1
-        inc c
+        ld c,2                  ; the gunman up high: the field slots' queue
         cp 002h
         ret z
         scf
@@ -734,16 +774,23 @@ sps2:
         inc c
         ret
 
-spq_of:                         ; C = a slot: HL -> its queue (count, head, records)
-        ld hl,sp_q
+spq_of:                         ; C = a slot: HL -> its queue (count, head, records): 0 the street's, 1
+        ld hl,sp_q              ; up high (sprites), 2 on the field slots'
         ld a,c
         or a
         ret z
         ld hl,sp_q+SPQ_LEN
+        dec a
+        ret z
+        ld hl,sp_q+2*SPQ_LEN
         ret
 
 spc_of:                         ; C = a slot, A = an entry: HL -> its camera word in sp_qc (DE spoilt)
-        bit 0,c
+        inc c                   ; (the queue: 0, 1, then 2 for the field slots)
+        dec c
+        jr z,spc1
+        add a,SP_WAIT
+        bit 1,c
         jr z,spc1
         add a,SP_WAIT
 spc1:
@@ -834,7 +881,10 @@ spt_up:
         ld a,1                  ; in the view: the gunman rises
         ld (en_var),a
 sp_came:                        ; (an enemy has come: the checks' label)
-        ret
+        ld a,(cur_slot)         ; a field slot's: its rectangle
+        cp 2
+        ret c
+        jp fo_arrive
 spt_walk:                       ; a walker up high in the view (type $01 on the ledge): from just off the
         ld hl,(cam_x)           ; view's right edge (its record's +24), else its left one, where its
         ld de,256+256+24        ; ground is there; else gone
@@ -862,7 +912,11 @@ spt_gone:
         ld (en_on),a
         jp sp_turn
 
-sp_rec:                         ; A = a record: IX -> it
+sp_rec:                         ; A = a record: IX -> it (the blob SPN mapped at A000h)
+        push af
+        ld a,SPN_BANK
+        ld (BANK_A000),a
+        pop af
         ld l,a
         ld h,0
         ld e,l
@@ -872,7 +926,7 @@ sp_rec:                         ; A = a record: IX -> it
         add hl,hl
         add hl,de
         add hl,hl               ; 14 a record
-        ld de,spawn_list
+        ld de,0A000h
         add hl,de
         push hl
         pop ix

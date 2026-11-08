@@ -582,6 +582,9 @@ and a run on a freshly powered machine. Release candidates go to the user for th
      show; docs/ENGINE2_PLAN.md): the measured state (the caps, the colour cuts, the MSX2's speed
      and where its time goes) and the order: steadier cuts and the HUD, a tile cache, play-field
      objects for the enemies that stay put, the sprite traffic.
+     Done 2026-11-08 (docs/ENGINE2_PLAN.md, "Progress"): steadier cuts and the HUD's redraw, the
+     sprite uploads through OUTIs, the tile cache, and the play-field objects: the gunmen up high are
+     no longer one at a time but as many as the arcade shows, in all 16 colours.
      2. the object engine: the spawner (task_07) on the stage's list with the cap, the slots,
         `obj_after`'s moves and removal, type $2B's walk. Done 2026-11-07 for the street thug:
         stage 1's list as data (tools/spawnlist.py --inc), the walk in order with the cap 1 (a
