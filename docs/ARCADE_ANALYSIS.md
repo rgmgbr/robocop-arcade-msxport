@@ -557,6 +557,41 @@ record whenever the inputs, state or frames shown change).
     ($24DA: across (0, 0, 8, 2), down (0, 0, 2, 8), diagonals (+-4, +-4, 4, 4)); a hit sets +$1F
     = 4 and takes the type's damage from his energy ($2335: types 1, 2, 4: 2; 3: 30; 5: 4; 6: 10;
     7: 6; 8: 10) with the 8 ticks of flash, as `FUN_735E`.
+- **The thugs who stop and shoot, type $01** (`obj_01` $60B2; REA, 2026-11-08):
+  - A script by variant at $656A (pointers for variants 1-5) of (action +$18, ticks +$1B) pairs,
+    read at +$2E; ticks $FF: until the action ends itself (it clears the word +$1A); the ticks
+    count down only on the ground (+$2C clear). Each new step: +$19 = +$1D = 0, +$27 = 7. The
+    actions ($653E, 11 of them; the table right after is $656A):
+    1 walk to him at 3 px a tick until within $6242[variant] (96 px) of his x; 2 crouch (frame 6,
+    still); 3 run off at 5 px a tick (away from him) until out of the camera's range (-32 to
+    +288); 4 fire (+$1E 2: bursts as the gunman's, 4 shots 3 ticks apart every 90 ticks; else one
+    shot at its first tick); 5 aim, still, facing him: frame 6 (across) when he is above it or dy
+    <= dx / 2, else 7 (diagonal) when dx > dy / 2, else 8 (down); 6 jump (y speed -12, in the air,
+    frame 9) until it lands; 7 stand (frame 5, facing him); 8 the script again from its start;
+    9 walk at 4 px a tick (turned to him at its start); 10 walk at 3 px a tick until it is in the
+    camera's view; 11 walk at 3 px a tick, turned back at the camera's range (-32, +288).
+  - The walks: `obj_ground_walk` (turned back at a ground's end, by the probe below) and
+    `FUN_66C6` (frames 1-4, 4 ticks each; frame 9 in the air).
+  - Stage 1's scripts: v1 (1 to 96 px, 5 for 2, 4 for 12, 9 on), v3 (10 into view, 6 a jump,
+    5, 4, 9), v4 on the ledge (11 for 29 ticks, 5 for 2, 4 for 12, 8: again). v2: 1, 7 for 8, 4,
+    9; v5: 5 for 16, 4, 8.
+  - Its muzzles ($6BB6 -> $6C72 for +$1E 1, $6CF6 for 2; by frame: dx, dy, speed, direction):
+    +$1E 1 frame 6 (27, -48, 22, 0), 7 (15, -25, 22, 2), 8 (1, -10, 22, 4); +$1E 2 frame 6 (30,
+    -48, 22, 0), 7 (18, -22, 22, 2), 8 (1, -13, 22, 4).
+  - Its box (the thugs' table $D3E8): frames 1-4, 6-8, 10-16 (0, -30, 8, 30); 5 (0, -17, 8,
+    17); 9 (0, -24, 8, 24).
+  - Killed off the street (the probe below not $81: the ledge), it becomes a falling type $02
+    (y - 32, variant 1) with the gunman's death (obj_step6).
+  - +$18 $FE plays $61E2 (frames 13-16, 4 ticks each); $E0/$E1 (`FUN_696E`) a walk out at 3 px a
+    tick for 12 ticks into list 4: neither is set in stage 1's records.
+- **The ground probe** (`ground_probe` $1C32, D5 x, D6 y -> D7): the stage's block map at
+  $2008C (16 x 16 bytes, a 256-px block each, 0 none) and its cells' bytes at $2001C (256 a
+  block: 16 x 16 cells of 16 px). Bit 7: solid; $81 the street (task_17's bullets spark on it,
+  `obj_step6` tells the street from a ledge by it). A 0 cell is also checked against the moving
+  platforms ($FFB3D6, count $FFB3D5: $181 inside one), then `FUN_2070`. Stage 1
+  (`tools/ground.py`, build/conv/stage1_ground.png): the street, $81 from y 480 down, and one
+  ledge, $82, at y 384-399 from x 1408 to 1535 (where the type $01 v4 records stand, y 383); no
+  gunman stands over it, so all of them fall to the street, and the bullets pass the ledge.
 - **Death scripts** (`obj_step6` $4DAA): a killed object (+$16 set) follows pairs (pose +$12,
   ticks) from its type's table at $4FB8; $FF removes it, a pose $Fx spawns an explosion
   ($53D2). Types $01 and $02 cry out (sounds $48, $49); a type $01 killed on a ledge becomes a

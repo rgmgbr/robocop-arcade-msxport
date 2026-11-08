@@ -47,7 +47,7 @@ c7e0 task_09 a stage's special (table at $C806 by stage: stage 4 and the ending 
 443c map_put_front puts the front layer's (tiles1) tile at world pixel D0 = x, D1 = y into its BAC06 map ($24A000)
 45f0 map_put_back the same for the back layer (tiles2, $24D000)
 20000 lv_front_blockmaps 7 longs by stage: the front layer's block map (16 x 16 bytes; 0 = empty block)
-2001c lv_table_2001c 7 longs by stage: not identified yet
+2001c lv_ground_cells 7 longs by stage: the ground cells (256 bytes a block: 16 x 16 cells of 16 px; bit 7 solid, $81 the street)
 20038 lv_front_blocks 7 longs by stage: the front layer's blocks (16 x 16 tile words each, 200h bytes)
 20054 lv_back_blockmaps 7 longs by stage: the back layer's block map
 20070 lv_back_blocks 7 longs by stage: the back layer's blocks
@@ -143,6 +143,22 @@ db28 spawns_stage1 stage 1's spawn list (40 records, end mark at $DFC0)
 6fb2 proj_spawn D4/D5 = x/y, D6 = type << 8 | speed, D7 = direction: a projectile in $FF983C when < 20, $FF8FB9 bit 0 and the muzzle in view
 6b4a obj_muzzle an object's muzzle (table $6BB6 by +$1E, type, frame: dx, dy, speed, direction; dx and direction mirrored by +$14) into D4-D7 for proj_spawn
 7e2a obj_dir16 D7 = RoboCop's direction from the object in 16 steps (thresholds $7EC2, quadrants $7ECC)
+60b2 obj_01 type $01: the thugs who walk, stop and shoot: a script by variant ($656A) of (action, ticks), the actions at $653E (11)
+61ec obj_01_walkto walk to him at 3 px a tick until within $6242[variant] (96 px)
+6350 obj_01_crouch frame 6, still
+6456 obj_01_runoff 5 px a tick away from him until out of range
+63ce obj_01_fire one shot (+$1E 2: bursts of 4)
+636c obj_01_aim frame 6, 7 or 8 by his direction
+64d2 obj_01_jump y speed -12 until it lands
+6500 obj_01_stand frame 5 facing him
+652c obj_01_again the script from its start
+624c obj_01_walk4 4 px a tick, turned to him
+627a obj_01_walkin 3 px a tick until in view
+62c4 obj_01_walkrange 3 px a tick, back at the camera range
+696e obj_01_special +$18 $E0/$E1: a walk out at 3 px a tick for 12 ticks (unused in stage 1)
+1c32 ground_probe D5 x, D6 y: D7 = the stage's cell byte ($2008C block map, $2001C cells; bit 7 solid, $81 the street), moving platforms ($FFB3D6) for a 0 cell
+656a obj_01_scripts pointers by variant (1-5) to (action, ticks) scripts
+2008c lv_ground_blockmaps 7 longs by stage: the block map the ground probe reads (16 x 16 bytes)
 +entry 1344
 +entry 1410
 +entry 1778
@@ -258,3 +274,16 @@ db28 spawns_stage1 stage 1's spawn list (40 records, end mark at $DFC0)
 +entry 6fb2
 +entry 6b4a
 +entry 7e2a
++entry 61ec
++entry 6350
++entry 6456
++entry 63ce
++entry 636c
++entry 64d2
++entry 6500
++entry 652c
++entry 624c
++entry 627a
++entry 62c4
++entry 696e
++entry 1c32
