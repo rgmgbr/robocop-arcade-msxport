@@ -147,7 +147,8 @@ def main(argv: list[str]) -> int:
     prefix, cols, asm, out = Path(argv[1]), int(argv[2]), Path(argv[3]), Path(argv[4])
     til = prefix.with_suffix(".til").read_bytes()
     tmap = prefix.with_suffix(".map").read_bytes()
-    pal = prefix.with_suffix(".pal").read_bytes()
+    show = prefix.with_suffix(".show.pal")     # the palette as shown (tools/msxlevel.py's SHOW_SET)
+    pal = (show if show.exists() else prefix.with_suffix(".pal")).read_bytes()
     an_eq, an_db = anim_inc(prefix, cols)
     rows = len(tmap) // 2 // cols
     tiles = strips(til)

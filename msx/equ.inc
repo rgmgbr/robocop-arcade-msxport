@@ -46,8 +46,9 @@ GUN_X:     equ 985             ; provisional: the gun is drawn here (logged, doc
 ; 1 the arcade's own, the user's choice 2026-11-07) come from the build: rom.inc, make ENERGY=, DAMAGE=
 INVUL:     equ 128             ; a new life's ticks without losses, blinking ($FFB54F = $80, "Brink Time")
 FLASH_COL: equ 15              ; a hit's flash: the arcade draws him (8 ticks) and a hit enemy (2) in sprite
-                               ; palette 15, greens (0, 142-230, 0); the frozen palette's nearest is entry 15
-                               ; (440 shown, an olive green; the user asked for a green flash, 2026-11-07)
+                               ; palette 15, greens (0, 142-230, 0); entry 15 shows 151 (the user's choice,
+                               ; 2026-11-08: tools/msxlevel.py's SHOW_SET; 440, an olive, before); OR-ed into
+                               ; each colour row, so 15 keeps every pair's A|B at it
         if TAG
 SPR0:      equ 4               ; the shots' first attribute (the tag has 0-3: its text, his energy)
         else

@@ -38,11 +38,14 @@ stage's palette RAM dump.
   <name>.v58 ("col row tile" lines), their tiles added to the set: the engine patches its map in RAM.
 - The picture is mapped to the palette (nearest colour, no dithering) and cut into 16x16 tiles;
   identical tiles are stored once.
+- SHOW_SET: entries the MSX shows in another colour than the fit's (<name>.show.pal), every
+  picture keeping its pixels on them (stage 1's 15, the hit flash's green).
 
 Outputs in <out>:
 - <name>.til: N x 128 bytes, 2 pixels a byte, high nibble = left pixel;
 - <name>.map: rows x columns little-endian words, the tile index of each cell, row by row;
-- <name>.pal: 16 colours in V9938 palette format (2 bytes: R<<4 | B, G; 3 bits each);
+- <name>.pal: 16 colours in V9938 palette format (2 bytes: R<<4 | B, G; 3 bits each), the fit's;
+- <name>.show.pal: the same as the MSX shows them (SHOW_SET), when the stage has any;
 - <name>.png: the converted stage as the MSX would show it.
 
 usage: msxlevel.py <joined.png> <pal.bin> <palx.bin> <out dir> <name> [props.png props58.png]    (needs numpy and Pillow)
@@ -82,6 +85,15 @@ ROBO_SET = {     # entries 1-7 in order (3-bit R, G, B): his OR colours, see the
 }
 STAGE_SET = {    # street-only entries set by hand after ROBO_SET (index: colour), see the docstring
     "stage1": {10: (1, 0, 0)},
+}
+SHOW_SET = {     # entries shown in another colour than the fit's, the pictures' pixels kept on them
+    # (<name>.show.pal; tools/mkrom.py and tools/checkframe.py take it, the sprite converters match
+    # against the fit's .pal): stage 1's 15, the hit flash's entry (msx/equ.inc FLASH_COL), from the
+    # olive 330 to the arcade's flash green, 141 (shown 151 under the default grade): the user's choice
+    # on build/msx/ROBOCOP_ARCADE_flash_options.png, 2026-11-08; the scenery's olive details on it
+    # (0.37 % of stage 1: the FOXY LADY sign's letters, the beads of MADE THE AMERICAN WAY) and a few
+    # pixels of some enemies' pictures show it too
+    "stage1": {15: (1, 4, 1)},
 }
 COUNT_POWER = 0.5  # the picture's colours weigh count ** COUNT_POWER (0.5: small vivid details count)
 
@@ -253,6 +265,12 @@ def main(argv: list[str]) -> int:
     (out / f"{name}.til").write_bytes(b"".join(order))
     (out / f"{name}.map").write_bytes(b"".join(struct.pack("<H", int(v)) for v in tmap.flat))
     (out / f"{name}.pal").write_bytes(bytes(int(b) for r, g, b_ in pal for b in ((r << 4) | b_, g)))
+    (out / f"{name}.show.pal").unlink(missing_ok=True)
+    if name in SHOW_SET:
+        show = pal.copy()
+        for j, c in SHOW_SET[name].items():
+            show[j] = c
+        (out / f"{name}.show.pal").write_bytes(bytes(int(b) for r, g, b_ in show for b in ((r << 4) | b_, g)))
     Image.fromarray((pal[idx] * 255 // 7).astype(np.uint8)).save(out / f"{name}.png")
     (out / f"{name}.v58").unlink(missing_ok=True)
     if patch:

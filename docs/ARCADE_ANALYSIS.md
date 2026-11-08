@@ -619,7 +619,9 @@ record whenever the inputs, state or frames shown change).
   gunman stands over it, so all of them fall to the street, and the bullets pass the ledge.
 - **Death scripts** (`obj_step6` $4DAA): a killed object (+$16 set) follows pairs (pose +$12,
   ticks) from its type's table at $4FB8; $FF removes it, a pose $Fx spawns an explosion
-  ($53D2). Types $01 and $02 cry out (sounds $48, $49); a type $01 killed on a ledge becomes a
+  ($53D2). On the last pose's last ticks +$30 is set (2, then 3) and obj_draw sets MXC06's
+  flash bit (the X word's bit 11) in its entries (MAME's object log, 2026-11-08): the chip draws
+  them every other video frame, a 28.7 Hz shimmer, not a visible blink. Types $01 and $02 cry out (sounds $48, $49); a type $01 killed on a ledge becomes a
   falling type $02.
 - **Projectiles** (`task_17` $7192): a second table at $FF983C ($28-byte entries, count
   $FF983A): enemy bullets, grenades (type 7 explodes on the ground), short effects (type 6, 15

@@ -29,16 +29,6 @@ eu0:
         ld a,(r_seq)            ; task_19 waits while he draws his gun ($FFB3CA bits 0-1)
         and 3
         call z,en_step
-        ld a,(en_on)            ; blinking (its death's last 8 ticks): drawn every other tick
-        or a
-        jr z,eu1
-        ld a,(en_blink)
-        and 1
-        jr z,eu1
-        ld a,(en_dtick)
-        and 1
-        ld (en_hid),a
-eu1:
         ld a,(en_close)
         ld hl,close_any
         or (hl)
@@ -583,9 +573,12 @@ ef1:
         ld (en_vy),hl
         ret
 
+; The arcade sets MXC06's flash bit on the last pose's last ticks (+$30; MAME's object log: the dead
+; thug's entries carry it): the chip then draws it every other video frame, a shimmer, not a blink.
+; The port draws it steadily, as it is seen (the user, 2026-11-08: the arcade's enemies do not blink).
 en_death:                       ; obj_step6: it stands where it fell (a bounce still slides it); each pose
-        ld hl,0                 ; of its death script ($4FB8) for its ticks; the last blinks its last 8
-        ld (en_vx),hl           ; ticks (+$30); then it goes
+        ld hl,0                 ; of its death script ($4FB8) for its ticks; then it goes
+        ld (en_vx),hl
         ld a,(en_dtick)
         or a
         jr nz,ed_dec
@@ -609,25 +602,12 @@ ed0:
         inc hl
         ld a,(hl)
         ld (en_dtick),a
-        inc hl
-        ld a,(hl)
-        cp 0FFh
-        jr nz,ed1
-        ld a,2
-        ld (en_blink),a
-ed1:
         ld hl,en_dstep
         inc (hl)
         ret
 ed_dec:
         dec a
         ld (en_dtick),a
-        cp 8
-        ret nz
-        ld hl,en_blink
-        bit 1,(hl)
-        ret z
-        set 0,(hl)
         ret
 ed_gone:
         xor a

@@ -142,8 +142,7 @@ en_hp:     equ en_anim+1       ; its energy (+$17)
 en_dead:   equ en_hp+1         ; 1: dying (+$16)
 en_dstep:  equ en_dead+1       ; its death script's step
 en_dtick:  equ en_dstep+1      ; that step's ticks left (+$1A)
-en_blink:  equ en_dtick+1      ; bit 1: it blinks from 8 ticks, bit 0: blinking (+$30)
-en_hid:    equ en_blink+1      ; 1: not drawn this tick (a blink)
+en_hid:    equ en_dtick+1      ; 1: not drawn this tick
 en_bounce: equ en_hid+1        ; word: its bounce off RoboCop, 8.8 signed (+$32)
 en_cool:   equ en_bounce+2     ; ticks before it can touch him again (+$36)
 en_hitp:   equ en_cool+1       ; 1: this punch has hit it (+$31 bit 0)
