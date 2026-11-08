@@ -34,6 +34,12 @@ eu0:
         or (hl)
         ld (hl),a
         call en_prep
+        ld a,(cur_slot)         ; (the street slot's pairs come first in e_tl: cut_hold's)
+        or a
+        jr nz,eu2
+        ld a,(e_m)
+        ld (e_m0),a
+eu2:
         call sl_out
         ld hl,cur_slot
         inc (hl)
