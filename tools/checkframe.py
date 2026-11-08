@@ -8,7 +8,8 @@ and builds the expected picture:
 
 - the play field: the converted stage (build/conv/stage<N>.til and .map) at the camera in RAM
   (cam_x; lines from R#23), where the display shows it (V9958: right of the 8 masked pixels; V9938:
-  within the page as R#18 shifts it);
+  within the page as R#18 shifts it); on the V9938 a prop's animated cell (stage<N>.anim, stage 1's
+  police car's light) in its phase in RAM (an_phase), the V9958's ring keeping the first;
 - RoboCop (not on a tick a new life's blink hides him, r_hid): his composition's MSX look (tools/msxsprites.py, robocop_spr.npz) with its anchor at his
   position in RAM, one line higher when a sprite would have had y 216, cut at the edges of the
   display (V9958: the 8 masked pixels; V9938: the border R#18 uncovers), as the arcade's screen
@@ -117,6 +118,15 @@ def main(argv: list[str]) -> int:
     else:
         adj = ((regs[18] & 15) ^ 7) - 7
         x_lo, x_hi = max(0, adj), min(256, 256 + adj)
+    anim = Path(argv[3]).with_suffix(".anim")
+    if not v9958 and anim.exists() and "an_phase" in lab:
+        # a prop's animated cell (msx/props.asm): the V9938's shown page shows its phase in RAM
+        a = anim.read_text().split()
+        ac, ar, nph = int(a[0]), int(a[1]), int(a[5])
+        t = np.frombuffer(bytes.fromhex(a[6 + ram_b("an_phase") % nph]), np.uint8).reshape(16, 8)
+        stage = stage.copy()
+        stage[16 * ar:16 * ar + 16, 16 * ac:16 * ac + 16:2] = t >> 4
+        stage[16 * ar:16 * ar + 16, 16 * ac + 1:16 * ac + 16:2] = t & 15
     for y in range(min(h, PLAY_H)):
         line = (VIEW_Y + y) & 255
         for x in range(x_lo, x_hi):

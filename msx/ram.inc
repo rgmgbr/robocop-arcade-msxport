@@ -177,6 +177,9 @@ up_set:    equ rs_ptr+2        ; en_upload's set
 enu_chg:   equ up_set+1        ; en_upload's pairs whose A slot changes
 enu_cutv:  equ enu_chg+1       ; its pairs cut this tick
 ey_base:   equ enu_cutv+1      ; en_rows' y base
+an_tick:   equ ey_base+1       ; a prop's animated cell (props.asm): ticks left in its phase,
+an_phase:  equ an_tick+1       ;   its phase,
+an_hi:     equ an_phase+1      ;   its VRAM write's A16-A14
 ENE_SLOT0: equ 20              ; slot 0's pattern slots, 20-31 (12: the street thugs' main entries)
 ENE_SLOT1: equ 32              ; slot 1's, 32-45 (14: the gunman's); a cut pair's one-layer version
                                ; goes into its A's slot
