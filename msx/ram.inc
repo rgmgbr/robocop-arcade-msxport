@@ -154,11 +154,15 @@ en_f1e:    equ en_flash+1      ; the record's +$1E: the gunman's fire (1 single 
 en_fire:   equ en_f1e+1        ; +$38: ticks since his last shot or burst
 en_burst:  equ en_fire+1       ; +$39: a burst's ticks between shots
 en_nshot:  equ en_burst+1      ; +$21: the burst's shots so far
-en_air:    equ en_nshot+1      ; 1: falling (+$2C: a killed gunman's fall)
-SL_LEN:     equ en_air+1-en_on
+en_air:    equ en_nshot+1      ; 1: in the air (+$2C: a killed gunman's fall, type $01's jump)
+en_scr:    equ en_air+1        ; type $01: its script's next pair (+$2E)
+en_svx:    equ en_scr+1        ; word: its saved speed (+$42)
+en_svf:    equ en_svx+2        ; its saved facing (+$46)
+en_land:   equ en_svf+1        ; in the air at the last tick's end (+$47)
+SL_LEN:     equ en_land+1-en_on
 SL_X:       equ en_x-en_on
 SL_Y:       equ en_y-en_on
-sl_blk:    equ en_air+1        ; 2 x SL_LEN: the slots' logic
+sl_blk:    equ en_land+1       ; 2 x SL_LEN: the slots' logic
 sp_idx:    equ sl_blk+2*SL_LEN  ; the spawn list's next record (task_07's pointer $FF8DCC)
 SP_WAIT:   equ 8
 SPQ_LEN:   equ 2+SP_WAIT

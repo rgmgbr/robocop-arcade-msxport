@@ -188,6 +188,15 @@ def main(argv: list[str]) -> int:
         + "".join("        db " + ",".join(str(b) for b in pat[i:i + 16]) + "\n" for i in range(0, 128, 16))
         + "tag_digits:  ; 0-9, 5x7, a byte a line (the energy's)\n"
         + "".join("        db " + ",".join(str(b) for b in digits[i:i + 7]) + "\n" for i in range(0, 70, 7)))
+    gnd = prefix.with_suffix(".gnd")            # the ground (tools/ground.py): per map column, masks
+    cells = gnd.read_bytes() if gnd.exists() else bytes(16 * cols)     # of its solid and street rows
+    solid = [sum(1 << r for r in range(16) if cells[r * cols + c] & 0x80) for c in range(cols)]
+    street = [sum(1 << r for r in range(16) if cells[r * cols + c] == 0x81) for c in range(cols)]
+    (out.parent / "ground.inc").write_text(
+        "; the stage's ground (tools/ground.py's cells, tools/mkrom.py): per map column, a bit a 16-px row\n"
+        f"GND_COLS:  equ {cols}\n"
+        "gnd_solid:\n" + "".join("        dw " + ",".join(str(v) for v in solid[i:i + 12]) + "\n" for i in range(0, cols, 12))
+        + "gnd_street:\n" + "".join("        dw " + ",".join(str(v) for v in street[i:i + 12]) + "\n" for i in range(0, cols, 12)))
     (out.parent / "anim.inc").write_text(
         "; a prop's animated cell, each VDP's phases' changed rows and bytes, and the V9958's map patch\n"
         "; (tools/mkrom.py)\n" + an_db)

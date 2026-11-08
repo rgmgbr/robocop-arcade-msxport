@@ -71,6 +71,8 @@
 0x656a	label	obj_01_scripts
 0x65a6	function	obj_face
 0x65cc	function	obj_ground_walk
+0x6686	function	obj_range_back
+0x66c6	function	obj_walk_frames
 0x6770	function	obj_02
 0x696e	function	obj_01_special
 0x6a66	function	obj_2b
@@ -84,6 +86,7 @@
 0x75ae	function	prot_send_objects
 0x7638	function	prot_recv_objects
 0x76ae	function	obj_after
+0x7a5c	label	obj_probes_01
 0x7aba	function	obj_draw
 0x7dc2	function	box_hit
 0x7e2a	function	obj_dir16

@@ -538,12 +538,46 @@ and a run on a freshly powered machine. Release candidates go to the user for th
        changes; tools/mkrom.py and tools/checkframe.py take the .show.pal.
      - Checked: 80 dumps exact on each of the Expert, the HB-F1XDJ and the FS-A1GT (39 with his
        flash, 11 with an enemy's, 84 with a dead enemy drawn).
-     Next (read 2026-11-08, docs/ARCADE_ANALYSIS.md): the thugs who stop and shoot (type $01:
-     v1 and v3 on the street in slot 0, v4 on the ledge in slot 1), with the ground probe
-     (tools/ground.py: stage 1 has the street, $81 from y 480, and one ledge, $82, at y 384 from x
-     1408 to 1535) for the ledge's ends and the jump's landing, their muzzles, boxes and their
-     death (off the street: a falling type $02); then the window gunman ($07), the runner ($05)
-     and the events.
+     Type $01, the thugs who stop and shoot, done 2026-11-08 (test22; the user: "continue the
+     port, following the original's logic"), msx/obj01.asm, from obj_01 read in full
+     (docs/ARCADE_ANALYSIS.md):
+     - The script by variant and the actions stage 1 uses: walk to him (1), aim (5: frame 6, 7 or 8
+       by his direction), fire (4: one shot, or a burst of 4 for +$1E 2), jump (6), again (8),
+       walk on (9), walk into view (10), walk to and fro (11); their frames, obj_face,
+       obj_ground_walk (turning back where the ground ends), obj_range_back. Actions 2, 3 and 7
+       are in no stage 1 script: not ported yet.
+     - obj_after's gravity and ground for it: the three landing probes, the snap to the ground,
+       gravity 1 px a tick up to 7, leaving the ground at a quarter of its speed, gone 128 px under
+       the view. The ground: tools/ground.py's cells, per map column a mask of the solid rows and
+       one of the street's (tools/mkrom.py's ground.inc), `gnd_probe`.
+     - Its muzzles (dx, dy, direction by +$1E and the aim's frame) through the gunman's code
+       (`en_muzzle`); its boxes by frame (9 in the air: y - 24, 8 x 24); his shots, punch and its
+       touch as the street thug's (it dies of the touch, his loss 3, the bounce); no hit flash
+       (FUN_4BA2 skips type $01); 200 points.
+     - Its death: (10, 1), (11, 5), (12, 16). On the ledge (slot 1), killed off the street it
+       becomes a falling type $02 (y - 32), as the arcade's: the gunman's death, falling through
+       the ledge to the street. In slot 0 a thug killed in a jump's air keeps its own death and
+       falls to the street: the gunman's falling picture has 14 sprite rows, the street slot 12
+       pattern slots (a difference).
+     - Slots: variants 1 and 3 on the street (slot 0), 4 on the ledge (slot 1). A ledge thug
+       whose place is in the view when its turn comes comes from just off the view's right edge
+       (its record's +24), else its left one, where the ledge is there; else it is skipped.
+     - Variant 3 wears the object palette 12 (blue clothes, a lighter skin): converted as
+       "01:12" (tools/msxenemies.py; the type byte with bit 7 in the ENE table, en_rec picks it
+       by +$13), its skin pens matched by hand as the thugs' (MATCH_AS_PAL), never on the flash's
+       entry 15. New content: for the user's review.
+     - The street queue: with type $01 on the street too it filled up and the type $01 thugs
+       came half a minute late. Now a full queue drops its oldest enemy, and a waiting street
+       enemy expires once the camera has moved a screen (256 px) since its record came into view;
+       a street enemy's place stays on the map's street (a right one past the map's end comes at
+       its last pixel).
+     - Checks (openMSX): a walk on the Expert (80 dumps exact: the variant 1 thugs walking,
+       aiming, firing, dying, bounced); with test-only injections (a slot freed and a record queued
+       in Tcl) variant 3 on the HB-F1XDJ and the FS-A1GT (walking in, its jump, killed in the air
+       and falling) and variant 4 on the ledge (from the right edge, to and fro, aiming down and
+       firing): 100 + 80 + 50 dumps exact.
+     Next: the window gunman ($07, y 304: mostly above the play field), the runner ($05), the
+     events ($19 is the police car; $1D, $14's camera lock), then the stage's end.
      2. the object engine: the spawner (task_07) on the stage's list with the cap, the slots,
         `obj_after`'s moves and removal, type $2B's walk. Done 2026-11-07 for the street thug:
         stage 1's list as data (tools/spawnlist.py --inc), the walk in order with the cap 1 (a
