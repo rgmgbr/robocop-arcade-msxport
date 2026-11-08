@@ -26,29 +26,26 @@ tk_go:                          ; of the picture to be thrown back when the came
         call camera_apply
         call read_input
         call robocop
-        call feed38
-        call eb_update          ; the enemies' bullets (task_17; the HuC6280's hits on him)
+        call feed_step          ; (the VDP fed between the tick's stages too: the V9938's page builds,
+        call eb_update          ; the play-field objects' jobs, a command at a time)
+        call feed_step
         call en_update          ; the spawn list and the enemy's tick (task_07, task_19)
+        call fo_tick            ; the play-field objects whose picture changed (field.asm)
+        call feed_step
         if TAG
         call tag_energy
         endif
         call shots_move
         call robo_frames_comp
-        call robo_sprites
+        call feed_step
+        call robo_sprites       ; (it feeds the VDP after the budget and after his upload too)
         call an_update          ; the props' animated cell (stage 1's police car's light)
-        call fo_tick            ; the play-field objects whose picture changed (field.asm)
         call hud_update
-        call feed38
+        call feed_step
         call camera_decide
         jp show_set
 tk_held:
         ret
-
-feed38:                         ; V9938: the page build is fed between the tick's stages too
-        ld a,(is9958)
-        or a
-        ret nz
-        jp feed_step
 
 cam_ready38:                    ; V9938: Z when this tick's camera step can be shown: within the page
         ld a,(cam_step)         ; shown, or the next page built, or none to come (the stage's end:

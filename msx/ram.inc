@@ -279,8 +279,9 @@ fo_x0:     equ fo_s0+12        ;   word: its rectangle's map x,
 fo_pg:     equ fo_x0+2         ;   a strip's page (fo_where),
 fo_pgv:    equ fo_pg+1
 fo_side:   equ fo_pgv+1        ;   the page fo_copy draws on,
-fo_cb:     equ fo_side+1       ;   15: the VDP command
-ERAM_END:  equ fo_cb+15
+fo_cb:     equ fo_side+1       ;   15: the VDP command,
+fo_jcap:   equ fo_cb+15        ;   its strips captured (fo_cap once the job is done)
+ERAM_END:  equ fo_jcap+1
 
 ; the field slots and the objects' state the checks read (E900h-E9FFh, in the dumps)
 fo_blk:    equ VARS+2304       ; E900h: 5 x SL_LEN: the field slots' logic (en_on's layout)
@@ -293,6 +294,9 @@ fo_wpic:   equ fo_cap+5        ; 5: the picture wanted
 fo_wdy:    equ fo_wpic+5       ; 5: its dy
 fo_busy:   equ fo_wdy+5        ; the object + 1 while its job runs (0: none)
 fo_dirty:  equ fo_busy+1       ; bit k: object k to be drawn
+fo_st:     equ fo_dirty+1      ; the job's step (fo_feed: 1-3 off the screen, 4-5 the copies)
+fo_si:     equ fo_st+1         ; the step's strip
+fo_lim:    equ fo_si+1         ; the gunmen up high at once (FO_N; a test build's keys 6-8)
 HIDE_Y:    equ VIEW_Y+216      ; a sprite wholly off the screen: display line y + 1 - R#23 = 217, under
                                ; the 212 lines (and 216 after the y 216 rule's move, still under them)
 

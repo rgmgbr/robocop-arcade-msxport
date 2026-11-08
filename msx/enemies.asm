@@ -47,7 +47,21 @@ eu2:
         cp 2
         jr c,eu_slot
 eu_fo:                          ; the field slots (field.asm): the gunmen up high, drawn into the play
-        call sl_in              ; field; a killed one's fall goes to sprite slot 1
+        call sl_ptr             ; field; a killed one's fall goes to sprite slot 1 (a free slot with
+        ld a,(hl)               ; none waiting: passed over, its block left as it is)
+        or a
+        jr nz,euf1
+        ld a,(sp_q+2*SPQ_LEN)
+        or a
+        jr z,euf2
+        call fo_free            ; (its last gunman's picture still to be erased: the slot waits;
+        jr nz,euf2              ; fo_lim gunmen up high already: the next one waits)
+        call fo_count
+        ld hl,fo_lim
+        cp (hl)
+        jr nc,euf2
+euf1:
+        call sl_in
         ld a,(en_on)
         or a
         call z,sp_turn
@@ -69,6 +83,7 @@ euf0:
         or (hl)
         ld (hl),a
         call sl_out
+euf2:
         ld hl,cur_slot
         inc (hl)
         ld a,(hl)
@@ -76,38 +91,53 @@ euf0:
         jr c,eu_fo
         ret
 
-sl_ptr:                         ; HL -> the current slot's block (2 on: the field slots' fo_blk)
+sl_ptr:                         ; HL -> the current slot's block (sl_tab; DE kept)
         ld a,(cur_slot)
-        cp 2
-        jr c,slp1
-        sub 2
+sl_ptr_a:                       ; (A = a slot)
         push de
-        ld l,a
-        ld de,SL_LEN
-        call fo_mul
-        ld de,fo_blk
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,sl_tab
         add hl,de
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
         pop de
         ret
-slp1:
-        or a
-        ld hl,sl_blk
-        ret z
-        ld hl,sl_blk+SL_LEN
+sl_tab:                         ; the slots' blocks: the sprites' two, the field slots' FO_N
+        dw sl_blk,sl_blk+SL_LEN
+        dw fo_blk,fo_blk+SL_LEN,fo_blk+2*SL_LEN,fo_blk+3*SL_LEN,fo_blk+4*SL_LEN
+SL_TABN:   equ ($-sl_tab)/2    ; (2 + FO_N: tools/mkrom.py checks it)
+ldi8:   macro                   ; (eight LDIs)
+        ldi
+        ldi
+        ldi
+        ldi
+        ldi
+        ldi
+        ldi
+        ldi
+        endm
+sl_copy:                        ; 48 LDIs: HL -> DE, entered SL_LEN from the end (16 T a byte against
+        ldi8                    ; LDIR's 21; SL_LEN <= 48: tools/mkrom.py checks it)
+        ldi8
+        ldi8
+        ldi8
+        ldi8
+        ldi8
+slc_end:
         ret
 sl_in:
         call sl_ptr
         ld de,en_on
-        ld bc,SL_LEN
-        ldir
-        ret
+        jp slc_end-2*SL_LEN
 sl_out:
         call sl_ptr
         ex de,hl
         ld hl,en_on
-        ld bc,SL_LEN
-        ldir
-        ret
+        jp slc_end-2*SL_LEN
 db_ptr:                         ; IY -> the current slot's draw block
         ld a,(cur_slot)
         or a
@@ -786,14 +816,18 @@ spq_of:                         ; C = a slot: HL -> its queue (count, head, reco
         ret
 
 spc_of:                         ; C = a slot, A = an entry: HL -> its camera word in sp_qc (DE spoilt)
-        inc c                   ; (the queue: 0, 1, then 2 for the field slots)
+        ld e,a                  ; (the queue: 0, 1, then 2 for the field slots 2 on)
+        ld a,c
+        or a
+        jr z,spc1
+        ld a,SP_WAIT
         dec c
-        jr z,spc1
-        add a,SP_WAIT
-        bit 1,c
-        jr z,spc1
-        add a,SP_WAIT
+        jr z,spc0
+        add a,a
+spc0:
+        inc c
 spc1:
+        add a,e
         add a,a
         ld l,a
         ld h,0
