@@ -132,7 +132,9 @@ def main(argv: list[str]) -> int:
                         if b["has_b"]:
                             main.append((y - ay, b["x"] - ax, pool_of(pattern_bytes(b["B"]) + bytes(int(v) | 0x40 for v in b["cB"])), 0x40))
                 assert len(tail) <= 8, "the engine's en_cut has 8 bits"
-                assert len(main) + len(tail) <= 19, "pattern slots 20-38 (msx/game.asm ENE_SLOT; the bullets from 39)"
+                assert len(main) <= (14 if typ == 0x02 else 12), \
+                    "pattern slots: 12 an enemy on the street (20-31), 14 one up high (32-45); msx/game.asm"
+                assert len(tail) <= 8, "a slot's pairs: 8 at most (en_upload's local cut bits)"
                 assert len({e[0] for e in main}) <= 8, "8 bands at most (the budget's tables)"
                 records.append((main, tail))
                 look = np.zeros_like(img)
