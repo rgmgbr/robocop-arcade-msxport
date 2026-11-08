@@ -124,7 +124,7 @@ hud_update:                     ; this tick's strip: the values read; when one c
         ldir
         ld hl,hn_blk
         ld de,h_e
-        ld b,h_bstep+1-h_e
+        ld b,0+h_bstep+1-h_e     ; (0+: z80asm reads "h_..." as the register H)
 hu1:
         ld a,(de)
         cp (hl)

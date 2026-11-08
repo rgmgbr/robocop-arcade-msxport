@@ -170,7 +170,87 @@ st1:
         djnz st1
         ret
 
-budget:
+budget:                         ; the sprite budget, then its steadier cuts (cut_hold)
+        call bud_core
+        jp cut_hold
+
+; Steadier cuts (docs/ENGINE2_PLAN.md 2.4): the street slot keeps as many of its pairs cut as it last
+; needed for CUT_HOLD ticks (the least gain first, pick_pair), so that its colours do not flick from
+; one picture to the next while his frames and the bullets move across its lines.
+cut_hold:
+        ld a,(e_m0)
+        or a
+        jr z,ch_none
+        call ch_count
+        ld hl,cut_hn
+        cp (hl)
+        jr c,ch_less
+        ld (hl),a               ; as many as held, or more: held from now
+        ld a,CUT_HOLD
+        ld (cut_ht),a
+        ret
+ch_less:
+        ld a,(cut_ht)
+        or a
+        jr z,ch_drop
+        dec a
+        ld (cut_ht),a
+ch_more:
+        call ch_count
+        ld hl,cut_hn
+        cp (hl)
+        ret nc
+        ld hl,e_tl
+        ld a,(e_m0)
+        ld b,a
+        ld c,0FFh
+        ld de,(en_cut)
+        call pick_pair
+        cp 0FFh
+        ret z
+        ld c,a
+        call bit_of
+        ld de,(en_cut)
+        ld a,e
+        or l
+        ld e,a
+        ld a,d
+        or h
+        ld d,a
+        ld (en_cut),de
+        ld hl,e_tl
+        ld b,0
+        add hl,bc
+        add hl,bc
+        ld a,(hl)
+        ld ix,e_nb
+        call band_dec
+        jr ch_more
+ch_drop:
+        call ch_count
+        ld (cut_hn),a
+        ret
+ch_none:
+        xor a
+        ld (cut_hn),a
+        ld (cut_ht),a
+        ret
+ch_count:                       ; A = the cut pairs among the street slot's (en_cut's e_m0 low bits)
+        ld hl,(en_cut)
+        ld a,(e_m0)
+        ld b,a
+        ld c,0
+chc1:
+        srl h
+        rr l
+        jr nc,chc2
+        inc c
+chc2:
+        djnz chc1
+        ld a,c
+        ret
+
+bud_core:
         xor a
         ld (shot_hid),a
         ld h,a

@@ -45,6 +45,7 @@ GUN_X:     equ 985             ; provisional: the gun is drawn here (logged, doc
 ; Energy" gives Low 32, Medium 40, High 48, Very High 56, $2A08) and DAMAGE_X (his losses times it;
 ; 1 the arcade's own, the user's choice 2026-11-07) come from the build: rom.inc, make ENERGY=, DAMAGE=
 INVUL:     equ 128             ; a new life's ticks without losses, blinking ($FFB54F = $80, "Brink Time")
+CUT_HOLD:  equ 8               ; ticks the street slot keeps its pairs cut after it last needed them
 FLASH_COL: equ 15              ; a hit's flash: the arcade draws him (8 ticks) and a hit enemy (2) in sprite
                                ; palette 15, greens (0, 142-230, 0); entry 15 shows 151 (the user's choice,
                                ; 2026-11-08: tools/msxlevel.py's SHOW_SET; 440, an olive, before); OR-ed into
