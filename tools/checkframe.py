@@ -26,13 +26,14 @@ and builds the expected picture:
   block), in front of RoboCop (the attribute table: the slot up high, the street's, RoboCop,
   the bullets, the shots), its pairs the budget cut (en_cut from its DR_PB) in their
   one-layer versions, with its own 216 rule and the same cuts at the edges (not drawn on a tick its
-  death's blink hides it, en_hid);
+  engine hides it, en_hid);
 - a test build's tag (top left) is left out;
 - the play field is display lines 0-PLAY_H-1; under it the HUD's strip (layout C, tools/msxhud.py),
   rendered with the registers and colours the split sets (the strip's scroll, no border mask, no
   sprites, split_list's colours 8-15), must show the cells of h_row (the tick's row), and h_row must be
   what the latched values (h_e, the time, the score, the boss) make;
-- the palette: the VDP's must be the stage's (build/conv/stage<N>.pal) under the colour grade in RAM
+- the palette: the VDP's must be the stage's as shown (build/conv/stage<N>.show.pal, else .pal) under
+  the colour grade in RAM
   (tools/msxgrade.py; a test build's keys 1-3 switch it).
 
 Prints the pixels that differ (none: "exact") and writes PREFIX_diff.png (differences in magenta
@@ -285,7 +286,8 @@ def main(argv: list[str]) -> int:
     pal_note, pal_bad = "", False
     if "grade" in lab:
         g = ram_b("grade")
-        plain = Path(argv[3]).with_suffix(".pal").read_bytes()
+        show = Path(argv[3]).with_suffix(".show.pal")      # as shown (tools/msxlevel.py's SHOW_SET)
+        plain = (show if show.exists() else Path(argv[3]).with_suffix(".pal")).read_bytes()
         pal_bad = g >= len(GRADES) or bytes(pal) != grade_pal(plain, g)
         pal_note = f", palette {'NOT ' if pal_bad else ''}grade {g + 1}"
     print(f"{prefix}: {'V9958' if v9958 else 'V9938'}, camera {cam}, RoboCop at {rx},{ry} "

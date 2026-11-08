@@ -522,6 +522,22 @@ and a run on a freshly powered machine. Release candidates go to the user for th
      - checkframe takes the V9958's cells and the light's phase in RAM (an_phase). Checked: 90 dumps
        exact on each of the Expert, the HB-F1XDJ and the FS-A1GT (the start, walking back over the
        car, walking on), the light's VRAM bytes following the phases on both VDPs.
+     The hit flash's green and no blinking deaths, done 2026-11-08 (test21; the user: the arcade's
+     enemies do not blink when they die; the flash should be a lighter green, for RoboCop too):
+     - The arcade sets MXC06's flash bit on a dead enemy's last ticks (+$30; MAME's object log): the
+       chip draws it every other video frame, a shimmer at 28.7 Hz, which reads as no blinking. The
+       port hid it every other tick (15 Hz, a plain blink): it now draws it steadily until it goes.
+       RoboCop's new life still blinks (the user's choice, 2026-11-07).
+     - The flash's entry 15 now shows the arcade's flash green, 151 (raw 141), instead of the olive
+       440: the frozen palette has no light green, and entry 15 is the least used (0.37 % of stage
+       1: the FOXY LADY sign's letters and the beads of MADE THE AMERICAN WAY, which turn green; a
+       few pixels of some enemies' pictures; none of RoboCop's). The user chose it on
+       build/msx/ROBOCOP_ARCADE_flash_options.png (options: 440, 451, 151) and confirmed the
+       scenery's change. tools/msxlevel.py's SHOW_SET writes stage1.show.pal: every picture keeps
+       its pixels on its entries (the converters match the fit's .pal), only the shown colour
+       changes; tools/mkrom.py and tools/checkframe.py take the .show.pal.
+     - Checked: 80 dumps exact on each of the Expert, the HB-F1XDJ and the FS-A1GT (39 with his
+       flash, 11 with an enemy's, 84 with a dead enemy drawn).
      Next (read 2026-11-08, docs/ARCADE_ANALYSIS.md): the thugs who stop and shoot (type $01:
      v1 and v3 on the street in slot 0, v4 on the ledge in slot 1), with the ground probe
      (tools/ground.py: stage 1 has the street, $81 from y 480, and one ledge, $82, at y 384 from x

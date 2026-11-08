@@ -802,7 +802,7 @@ en_prep:                        ; the working slot's sprites this tick, in its d
         ret z
         ld a,(en_flash)
         ld (iy+DR_FLASH),a
-        ld a,(en_hid)           ; (blinking: not drawn this tick)
+        ld a,(en_hid)           ; (hidden: not drawn this tick)
         or a
         ret nz
         call en_rec             ; B = n, HL -> m
