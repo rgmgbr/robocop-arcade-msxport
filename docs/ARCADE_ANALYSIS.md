@@ -504,6 +504,19 @@ record whenever the inputs, state or frames shown change).
   - The gun's draw: `player_st0` runs it while $FFB3CA bits 0-1 are set and then gives him the gun
     ($FFB3C6 bit 7 cleared); no direct writer of $FFB3CA sets them: an object writes it through a
     register (still to be read; the port draws at x 985).
+- **RoboCop's losses and death** (REA, 2026-11-07):
+  - His energy $FFB242 starts a life at $FFB219, set by `player_init` from the DIP "Player
+    Energy" through the table at $2A08: Low 32, Medium 40 (MAME's default), High 48, Very High 56.
+  - `FUN_735E` (D7 = the loss): nothing while $FFB54F (a new life's ticks); else $FFB25C = 8 and
+    the energy less D7, 0 at least. A street thug's touch costs 3 ($599C).
+  - `player_state_check` ($181F2, the end of state 0): energy 0 or the timer $FF8FB6 at 0 ->
+    state 6; else the jump's start.
+  - `player_st6`: sound $3E, the whole-body frames $22 and $23 (mirrored from aim 4), 8 frames
+    each, then $FFB234 bit 0 (the life's end); `player_restart` ($3D78) gives a new life at his
+    place, his gun kept, $FFB54F = $80 ($60 with the DIP "Brink Time" short).
+  - `player_put_frame`: while $FFB54F he is drawn with MXC06's flash bit (seen every other
+    frame); while $FFB25C he is drawn in palette 15, greens (0, 142-230, 0), its count going down
+    a frame. $FFB54F goes down once a logic frame ($93FA).
 - **Death scripts** (`obj_step6` $4DAA): a killed object (+$16 set) follows pairs (pose +$12,
   ticks) from its type's table at $4FB8; $FF removes it, a pose $Fx spawns an explosion
   ($53D2). Types $01 and $02 cry out (sounds $48, $49); a type $01 killed on a ledge becomes a
