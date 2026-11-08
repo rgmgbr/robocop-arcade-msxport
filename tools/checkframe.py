@@ -177,13 +177,14 @@ def main(argv: list[str]) -> int:
 
     # the enemies' bullets: behind RoboCop and the enemy, in front of his shots (the attribute table:
     # the enemy, RoboCop, the bullets, the shots), the ones the engine keeps this tick (eb_tab +13:
-    # bit 0 on the sprite plane, bit 1 left out, bit 7 EC)
+    # bit 0 on the sprite plane, bit 1 left out, bit 7 EC); their rows go in eb_tab's order, so of two
+    # that overlap (a burst's bullet over its forerunner's spark) the first is in front: drawn last
     eb_note = ""
     if "eb_tab" in lab:
         eb = lab["eb_tab"] - 0xE000
         eb_kinds = [5, 7, 7, 7, 11, 8, 8, 8, 6, 9, 9, 9, 12, 10, 10, 10]
         drawn = 0
-        for k in range(lab["EB_N"]):
+        for k in reversed(range(lab["EB_N"])):
             e = ram[eb + k * lab["EB_LEN"]:eb + (k + 1) * lab["EB_LEN"]]
             if not e[0] or e[13] & 3 != 1:
                 continue

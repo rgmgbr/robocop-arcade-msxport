@@ -471,6 +471,25 @@ and a run on a freshly powered machine. Release candidates go to the user for th
      - Validation in openMSX only: the user has no turbo R (robocop2's decision 4 there).
      - Not yet: PAUSE on the R800 (its flip-flop holds only the Z80); the OPLL's write timing,
        for the music to come.
+     The waiting enemies' arrival, done 2026-11-08 (test18; the user: the enemies came at fixed
+     points, not as the original's). The arcade spawns each record as it comes into view, and its
+     point is then just off the view's left or right edge for the walkers, or a place of the
+     scenery for those up high (docs/ARCADE_ANALYSIS.md, "Spawns"). With the cap an enemy may wait
+     for its slot, and test17 brought it at its own place: in a logged walk (the Expert, the
+     same keys) 11 street thugs came inside the view, 11 were removed at once (behind the margin),
+     and 5 gunmen came out of view on the left, holding the slot up high. Now (`sp_turn`):
+     - each waiting enemy keeps the camera of the moment its record came into view (`sp_qc`);
+     - on the street it comes from the edge it was to come from: its place moved by the camera's
+       move since then (the arcade's own place when the slot was free);
+     - up high (the scenery's place kept): right of the view, as recorded; in the view, it rises
+       into it (variant 1's entrance: the arcade's own in-view gunmen rise); left of the view it is
+       gone (stage 1's camera never goes back) and the next waiting one has its turn.
+     - Logged (the same walk): every street thug at 255-287 px (the right edge) or -17/-33 (the
+       left); the late gunmen rose at x 61 and 157 of the view.
+     - Checked: 120 dumps exact on each of the Expert, the HB-F1XDJ and the FS-A1GT (the gunmen
+       rising among them). checkframe now draws the bullets in the attribute table's order (the
+       first in front): a burst's bullet over its forerunner's spark differed by 4 pixels in the
+       check's model only.
      Next (read 2026-11-08, docs/ARCADE_ANALYSIS.md): the thugs who stop and shoot (type $01:
      v1 and v3 on the street in slot 0, v4 on the ledge in slot 1), with the ground probe
      (tools/ground.py: stage 1 has the street, $81 from y 480, and one ledge, $82, at y 384 from x
@@ -480,9 +499,8 @@ and a run on a freshly powered machine. Release candidates go to the user for th
      2. the object engine: the spawner (task_07) on the stage's list with the cap, the slots,
         `obj_after`'s moves and removal, type $2B's walk. Done 2026-11-07 for the street thug:
         stage 1's list as data (tools/spawnlist.py --inc), the walk in order with the cap 1 (a
-        street thug that comes while the slot is taken waits its turn and comes at its own place,
-        robocop2's rule; one whose place has gone behind the camera's margin is removed at once,
-        as obj_after would); the walk, frames and removal as the arcade's; the types not ported yet
+        street thug that comes while the slot is taken waits its turn; since test18 it then comes
+        from its edge, see "The waiting enemies' arrival"); the walk, frames and removal as the arcade's; the types not ported yet
         (the thugs who shoot, the gunmen, the runner) and the events are passed over;
      3. the sprite budget: RoboCop 5, an enemy 3, the shots in the rest; RoboCop's OR layers
         drop on a line that would pass 8 (robocop2's adaptive budget);

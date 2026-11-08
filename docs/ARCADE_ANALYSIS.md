@@ -470,6 +470,14 @@ record whenever the inputs, state or frames shown change).
   - a window gunman ($07) and a runner ($05, 8 px a tick);
   - events: $19 at the start, $1D twice; $14 (logged) locked the camera at x 1066 until its wave
     was cleared (the logged run did not clear it).
+  - Where they come, relative to the view (the list and the trigger rule; stage 1's camera only
+    goes right, so a record is taken when the view's right edge reaches its trigger x, the view's
+    left edge then at trigger x - 256): the street thugs' offsets are 0, +16 or +32 (just off the
+    right edge, 256-288 px from the left one) or -272 and -288 (16 and 32 px left of the view);
+    the type $01 thugs the same (+16, +32, -272, -288; v4 +24 on the ledge); the runner +32; the
+    gunmen up high are places of the scenery: variant 2 at +16 (just off the right edge, already
+    up when it scrolls in), variant 1 at -32 (32 px inside the view, rising); the window gunman
+    +9.
 - **The objects' AI** (`obj_2b` $6A66 as the pattern): a script of (action, ticks) pairs per
   variant (PC-relative tables: actions at $6B40, scripts at $6B44 for type $2B), each action a
   handler; `obj_after` ($76AE) moves the object (16.16 speeds at +$A, +$E), applies gravity and
