@@ -1,0 +1,253 @@
+; msx/ram.inc (included by msx/game.asm): the RAM map (VARS at E000h; the checks dump E000h-E8FFh).
+
+; --- RAM
+is9958:    equ VARS            ; 0 = V9938, else V9958
+cam_x:     equ VARS+1          ; word: the map's x at the screen's left edge (world x - 256)
+col_lo:    equ VARS+3          ; V9958: the drawn columns [col_lo, col_hi]
+col_hi:    equ VARS+4
+cj_col:    equ VARS+5          ; the column job: map column,
+cj_x:      equ VARS+6          ;   destination x and page,
+cj_page:   equ VARS+7
+cj_row:    equ VARS+8          ;   next row (CJ_END = no job)
+d_page:    equ VARS+9          ; V9938: the shown page,
+d_base:    equ VARS+10         ;   its base (word),
+b_state:   equ VARS+12         ;   the build: 0 none, 1 copy to issue, 2 column, 3 ready
+b_dir:     equ VARS+13         ;   its direction (+1 / -1)
+b_base:    equ VARS+14         ;   its base (word)
+tu_bank:   equ VARS+16
+tu_left:   equ VARS+17         ; word
+vbl_count: equ VARS+19         ; +1 every VBL (the hook)
+last_tick: equ VARS+20
+show_pending: equ VARS+21      ; 1: nx_* wait for the next VBL
+nx_a:      equ VARS+22         ; V9958 R#26 / V9938 R#2
+nx_b:      equ VARS+23         ; V9958 R#27 / V9938 R#18
+nx_r5:     equ VARS+24
+nx_r6:     equ VARS+25
+spr_set:   equ VARS+26         ; the sprite set shown (or about to be)
+set_comp:  equ VARS+27         ; 2 bytes: the composition each set holds (FFh: none)
+cam_rem:   equ VARS+29         ; the camera's distance still to go (player_camera's $FFB266)
+cam_step:  equ VARS+30         ; the camera's step for the next tick
+cur_a:     equ VARS+32         ; the play field's scroll shown (nx_a, nx_b once applied): the VBL puts them
+cur_b:     equ VARS+33         ;   back every frame, after the split has set the strip's
+joy:       equ VARS+40         ; the arcade's $FF8DD0: bit 0 up, 1 down, 2 left, 3 right, 4 attack, 5 jump
+joy_new:   equ VARS+41         ; $FF8DD1
+joy_old:   equ VARS+42         ; $FF8DD2
+fire_held: equ VARS+43         ; $FF8DD4
+rx_f:      equ VARS+44         ; RoboCop's x: fraction,
+rx:        equ VARS+45         ;   world pixels (word)
+ry_f:      equ VARS+47         ; his y
+ry:        equ VARS+48
+r_state:   equ VARS+50         ; $FFB240
+r_next:    equ VARS+51         ; $FFB241
+r_f236:    equ VARS+52         ; $FFB236: 0 shot, 1 punch, 4 ledge, 5 jump from the ground, 6 change pending
+r_f237:    equ VARS+53         ; $FFB237: 7 state set up, 1 falling, 0 facing left in the air
+r_dir:     equ VARS+54         ; $FFB244
+r_aim:     equ VARS+55         ; $FFB245
+r_walk:    equ VARS+56         ; $FFB24C
+r_walk2:   equ VARS+57         ; $FFB24D
+r_pphase:  equ VARS+58         ; $FFB253: the punch's phase
+r_ptime:   equ VARS+59         ; $FFB25D
+r_v254:    equ VARS+60         ; word: the jump's fall speed
+r_v258:    equ VARS+62         ; word: the jump's lift
+r_push:    equ VARS+64         ; word, 8.8: the jump's push ($FFB256)
+r_steer:   equ VARS+66         ; word, 8.8: steering in the air ($FFB25A)
+r_gun:     equ VARS+68         ; 0: no gun ($FFB3C6 bit 7 set)
+r_seq:     equ VARS+69         ; $FFB3CA bits 0-1: 1 = the gun draw
+r_lift:    equ VARS+70         ; $FFB252
+r_legs:    equ VARS+71         ; the frames to show: legs, torso, mirrored,
+r_torso:   equ VARS+72
+r_left:    equ VARS+73
+r_body:    equ VARS+74         ;   or a whole-body frame (FFh: none)
+r_comp:    equ VARS+75         ; the composition
+anchor_x:  equ VARS+76         ; his anchor on the sprite plane: x,
+anchor_y:  equ VARS+77         ;   and page line
+seq_last:  equ VARS+78         ; the sequence's last step ($FFB257)
+cmd_t:     equ VARS+80         ; 15 bytes: the tile HMMM block
+cmd_p:     equ VARS+96         ; 15 bytes: the page-build HMMM block
+r_energy:  equ VARS+112        ; $FFB242: his energy (0: he dies, state 6)
+r_hurt:    equ VARS+113        ; $FFB25C: ticks of a hit's flash (the flash itself: to come)
+r_invul:   equ VARS+114        ; $FFB54F: a new life's ticks without losses (he blinks)
+r_dphase:  equ VARS+115        ; $FFB24A: the death's frame ($22 + it)
+r_dtick:   equ VARS+116        ; $FFB24B: its ticks
+r_hid:     equ VARS+117        ; 1: not drawn this tick (the blink of a new life)
+tag_e:     equ VARS+118        ; the energy the tag shows (a test build)
+tag_buf:   equ VARS+119        ; 32 bytes: its pattern being made
+                               ; (VARS+151 to +199 were freed when sat_buf moved; it was 88 bytes, and 19
+                               ; sprites of his and 3 shots wrote its 216 over the first shot's aim:
+                               ; the shot went any way, the user on test9)
+sh_tab:    equ VARS+152        ; NSHOTS x 4: the shots' rows (y, x, pattern, kind; y HIDE_Y: none)
+shots:     equ VARS+200        ; 3 shots ($FFB286): aim (FFh: free), x (fraction, word), y (the same), age
+SHOT_LEN:  equ 8
+NSHOTS:    equ 3               ; weapon 0: three on screen at most ($185E2)
+RSPR0:     equ SPR0            ; the enemy's first attribute, his after it (the shots come after him and
+                               ; the bullets, behind them: MAME's shown list holds his shot after him)
+r_24a:     equ VARS+224        ; $FFB24A: ticks to the next shot
+r_24b:     equ VARS+225        ; $FFB24B: shots still to fire
+r_nshots:  equ VARS+226        ; $FFB249: shots on screen
+r_flash:   equ VARS+227        ; 1: the muzzle flash shows this tick
+n_robo:    equ VARS+228        ; RoboCop's sprites this tick
+SHOT_SLOT: equ 55              ; the shots' patterns (5, tools/msxsprites.py SHOTS) in both sets
+spr_base:  equ VARS+229        ; word: the sprite plane's left edge (cam_x; V9938: d_base)
+n_sh:      equ VARS+231        ; the shots drawn this tick
+grade:     equ VARS+236        ; the colour grade shown (pal.inc, tools/msxgrade.py)
+pal_pending: equ VARS+237      ; 1: the VBL writes that grade's palette with the next display
+anchor16:  equ VARS+238        ; word: his anchor's x on the sprite plane, 16 bits (it may leave 0-255)
+MAXSPR:    equ 20              ; his sprites a composition, at most (tools/msxsprites.py asserts it)
+row_src:   equ VARS+256        ; MAXSPR x 4: each of his rows this tick: the pool entry (bank, offset
+                               ; word) its colours come from, its EC bit (80h: x -32..-1)
+set_rows:  equ row_src+4*MAXSPR ; 2 x (2 + 4 MAXSPR): the rows each set's colour table holds (their
+                               ; place after the enemy's rows, their count, then as row_src)
+SET_ROWS:  equ 2+4*MAXSPR
+MAXEN:     equ 14              ; an enemy's rows, at most (tools/msxenemies.py: 14)
+EB_SLOT:   equ 46              ; the bullets' patterns (tools/msxsprites.py EBULLETS, kinds 5-13); the
+                               ; enemies' are 20-45 (ENE_SLOT0, ENE_SLOT1), RoboCop's main entries 0-19
+                               ; (he is never cut: his one-layer versions are not uploaded)
+EB_N:      equ 6               ; the enemies' bullets at once (the arcade's projectile table has 20)
+EB_LEN:    equ 16
+eb_tab:    equ VARS+1152       ; E480h: EB_N x EB_LEN: the bullets ($FF983C's entries): type (0 free;
+                               ; +0), direction (+1), x (fraction, word: +2), y (the same: +5), vx and vy
+                               ; (8.8: +8, +10), the spark's ticks (+$1F: +12), drawn (+13: bit 0 on the
+                               ; sprite plane, bit 1 left out by the budget, bit 7 EC), sprite y, x (+14)
+bcnt:      equ VARS+1280       ; E500h (page-aligned): the sprites on each line of the budget's window
+sat_buf:   equ VARS+1536       ; E600h: 4 (MAXEN + MAXSPR + EB_N + NSHOTS) + 1 bytes: the enemy's,
+                               ; RoboCop's, the bullets' and the shots' attributes, 4 bytes each, then 216
+rec_n:     equ set_rows+2*SET_ROWS ; his record's main entries
+rec_m:     equ rec_n+1         ; its tail: the pairs' one-layer versions
+rec_tail:  equ rec_m+1         ; word: the tail's address (8000h window)
+cut_mask:  equ rec_tail+2      ; word: bit t, the pair whose one-layer version is the tail's t, cut
+last_cut:  equ cut_mask+2      ; FFh: the pair of the A just read is cut (its B is left out)
+rs_pat:    equ last_cut+1      ; the pattern number of the row being built
+; --- the enemy slots (the cap: 2, one on the street, slot 0, and one up high, slot 1). Each slot's
+; logic is a block of SL_LEN bytes in sl_blk; en_update copies one in at en_on, runs it there and
+; copies it back. The sprites read the blocks through IX (SL_ offsets) and each slot's draw block
+; through IY (DR_ offsets; a symbol of a register's letter and "_" as an 8-bit operand is that
+; register for z80asm: `ld b,L_LEN` assembled as `ld b,l`).
+en_on:     equ rs_pat+1        ; 0 free
+en_type:   equ en_on+1         ; its type ($2B, $02)
+en_x:      equ en_type+1       ; word: world x (as rx)
+en_y:      equ en_x+2          ; word: world y (as ry)
+en_frame:  equ en_y+2          ; its frame (+$12, from 1)
+en_face:   equ en_frame+1      ; its facing (+$14 bit 0)
+en_var:    equ en_face+1       ; its variant
+en_xf:     equ en_var+1        ; x's fraction (moves in 8.8)
+en_yf:     equ en_xf+1         ; y's
+en_vx:     equ en_yf+1         ; word: x speed, 8.8 signed (+$A)
+en_vy:     equ en_vx+2         ; word: y speed (+$E)
+en_act:    equ en_vy+2         ; its action (+$18)
+en_ticks:  equ en_act+1        ; the action's ticks left (+$1B)
+en_ph:     equ en_ticks+1      ; the action's phase (+$19)
+en_anim:   equ en_ph+1         ; the frames' counter (+$1D)
+en_hp:     equ en_anim+1       ; its energy (+$17)
+en_dead:   equ en_hp+1         ; 1: dying (+$16)
+en_dstep:  equ en_dead+1       ; its death script's step
+en_dtick:  equ en_dstep+1      ; that step's ticks left (+$1A)
+en_blink:  equ en_dtick+1      ; bit 1: it blinks from 8 ticks, bit 0: blinking (+$30)
+en_hid:    equ en_blink+1      ; 1: not drawn this tick (a blink)
+en_bounce: equ en_hid+1        ; word: its bounce off RoboCop, 8.8 signed (+$32)
+en_cool:   equ en_bounce+2     ; ticks before it can touch him again (+$36)
+en_hitp:   equ en_cool+1       ; 1: this punch has hit it (+$31 bit 0)
+en_close:  equ en_hitp+1       ; 1: it is within his fist ($FFB3C6 bit 2): his attack punches
+en_pal:    equ en_close+1      ; its palette (+$13)
+en_flash:  equ en_pal+1        ; a hit's flash ticks (+$2B)
+en_f1e:    equ en_flash+1      ; the record's +$1E: the gunman's fire (1 single shots, 2 bursts) and his
+                               ; bullets' type
+en_fire:   equ en_f1e+1        ; +$38: ticks since his last shot or burst
+en_burst:  equ en_fire+1       ; +$39: a burst's ticks between shots
+en_nshot:  equ en_burst+1      ; +$21: the burst's shots so far
+en_air:    equ en_nshot+1      ; 1: falling (+$2C: a killed gunman's fall)
+SL_LEN:     equ en_air+1-en_on
+SL_X:       equ en_x-en_on
+SL_Y:       equ en_y-en_on
+sl_blk:    equ en_air+1        ; 2 x SL_LEN: the slots' logic
+sp_idx:    equ sl_blk+2*SL_LEN  ; the spawn list's next record (task_07's pointer $FF8DCC)
+SP_WAIT:   equ 8
+SPQ_LEN:   equ 2+SP_WAIT
+sp_q:      equ sp_idx+1        ; 2 x (count, head, SP_WAIT records): each slot's enemies waiting their
+                               ; turn (the cap)
+n_eb:      equ sp_q+2*SPQ_LEN  ; the bullets drawn this tick
+eb_cnt:    equ n_eb+1          ; the bullets on the sprite plane the budget keeps
+n_en:      equ eb_cnt+1        ; the enemies' rows this tick (both slots: before his in the table)
+close_any: equ n_en+1          ; an enemy within his fist (either slot): his attack punches
+cur_slot:  equ close_any+1     ; the slot en_update runs
+rs_ptr:    equ cur_slot+1      ; word: en_rows' next row source
+up_set:    equ rs_ptr+2        ; en_upload's set
+enu_chg:   equ up_set+1        ; en_upload's pairs whose A slot changes
+enu_cutv:  equ enu_chg+1       ; its pairs cut this tick
+ey_base:   equ enu_cutv+1      ; en_rows' y base
+ENE_SLOT0: equ 20              ; slot 0's pattern slots, 20-31 (12: the street thugs' main entries)
+ENE_SLOT1: equ 32              ; slot 1's, 32-45 (14: the gunman's); a cut pair's one-layer version
+                               ; goes into its A's slot
+E_SET_ROWS: equ 2+4*MAXEN      ; a set's copy of a slot's colour rows: place, count | flash, rows
+DR_ON:      equ 0               ; a slot's draw block: drawn this tick (its rows' sources ready)
+DR_PIC:     equ 1               ; its picture (tools/msxenemies.py's id)
+DR_BANK:    equ 2               ; its record's bank
+DR_N:       equ 3               ; its main entries
+DR_M:       equ 4               ; its pairs' one-layer versions
+DR_MAIN:    equ 5               ; word: its main entries (8000h window)
+DR_TAIL:    equ 7               ; word: its tail
+DR_AY:      equ 9               ; its anchor's page line (low byte)
+DR_AX:      equ 10              ; word: its anchor's x on the sprite plane
+DR_UP:      equ 12              ; 1: its rows move up a line (one would have y 216)
+DR_PB:      equ 13              ; its first pair in the merged tables (en_cut's bit)
+DR_NROWS:   equ 14              ; its rows this tick
+DR_SLOT:    equ 15              ; its first pattern slot
+DR_SETPIC:  equ 16              ; 2: the picture each set's slots hold (FFh: none)
+DR_SETCUT:  equ 18              ; 2: the cuts each set's slots hold (its pairs' bits)
+DR_FLASH:   equ 20              ; a hit's flash this tick
+DR_PLACE:   equ 21              ; its first row's attribute
+DR_ROWS:    equ 22              ; 2 x E_SET_ROWS: the rows each set's colour table holds
+DR_RSRC:    equ DR_ROWS+2*E_SET_ROWS ; MAXEN x 4: its rows' pool entries (bank, offset word) and EC bits
+DB_LEN:    equ DR_RSRC+4*MAXEN
+db_blk:    equ VARS+1792       ; E700h: 2 x DB_LEN
+HUD:       equ VARS+1024       ; E400h-E47Fh: the HUD (tools/msxhud.py's cells, HUD_* places)
+h_row:     equ HUD             ; 32: the strip's cells this tick
+h_shown:   equ HUD+32          ; 32: the cells VRAM holds (FFh: to be drawn)
+t_min:     equ HUD+64          ; the time, BCD ($FF8FB6): minutes,
+t_sec:     equ HUD+65          ;   seconds
+t_sub:     equ HUD+66          ; VBLs to its next second ($FF8FB8)
+t_run:     equ HUD+67          ; 1: it runs ($FF8FB9 bit 0)
+score:     equ HUD+68          ; 4: the score, BCD, its highest digits first ($FFB214)
+b_on:      equ HUD+72          ; 1: a boss fight: ENEMY and its bar in the score's place
+b_hp:      equ HUD+73          ; the boss's energy (its +$17)
+b_step:    equ HUD+74          ; a cell's worth: its energy at the start / 8, 1 at least ($FFB578)
+b_demo:    equ HUD+75          ; a test build: key 4 shows ENEMY, a boss losing a point a second
+k4_old:    equ HUD+76          ; key 4 at the last tick (0: pressed)
+h_e:       equ HUD+77          ; the values this tick's row shows (latched; the checks read them): his
+h_tmin:    equ HUD+78          ;   energy, the time,
+h_tsec:    equ HUD+79
+h_score:   equ HUD+80          ;   4: the score,
+h_bon:     equ HUD+84          ;   the boss
+h_bhp:     equ HUD+85
+h_bstep:   equ HUD+86
+split_list: equ HUD+88         ; 24: the split's writes (8 register bytes, then the colours 8-15)
+hc_hi:     equ HUD+112         ; hud_cell's A16-A14
+hn_blk:    equ HUD+113         ; 10: the values read this tick, in h_e's order (unchanged: no new row)
+HUD_VA:    equ (HUD_Y+HUD_GLYPHY)*128  ; the glyphs' first line in VRAM, page 0 (page 1: + 8000h)
+BUD:       equ VARS+768        ; the sprite budget's work area (E300h-E3FFh; the dumps take E000h-E8FFh)
+e_nb:      equ BUD             ; the enemies' bands (both slots): count, then 16 x (first line, rows)
+e_bands:   equ e_nb+1
+e_tl:      equ BUD+33          ; their pairs: 16 x (their band's first line, rank by gain)
+e_m:       equ BUD+65          ; the pairs in e_tl
+en_cut:    equ BUD+66          ; word: bit t, the pair t cut to its one-layer version this tick
+tb_nb:     equ BUD+68          ; a slot's bands (dy, rows) while en_prep reads them
+b_w0:      equ BUD+128         ; the window's first page line
+b_wn:      equ BUD+129         ; its lines
+b_line:    equ BUD+130         ; the band being checked: its first line
+b_at:      equ BUD+131         ; word: its fullest line's count
+r_up:      equ BUD+133         ; 1: his rows move up a line (one would have y 216)
+r_nb:      equ BUD+135         ; his bands: their count, then 8 x (dy, rows)
+r_bands:   equ r_nb+1
+r_tl:      equ BUD+169         ; his pairs: 16 x (band dy, rank by gain)
+en_last:   equ BUD+225         ; nonzero: the enemy's A just read is cut (its B is left out)
+pp_t:      equ BUD+226         ; pick_pair's work
+pp_rank:   equ BUD+227
+pp_i:      equ BUD+228
+b_rrows:   equ BUD+229         ; his rows once the budget has cut
+b_room:    equ BUD+230         ; the enemies' rows that fit in the table
+shot_hid:  equ BUD+233         ; bit k: shot k left out this tick (its line would pass 8)
+bx_a:      equ BUD+234         ; box_hit's boxes: centre x, y (words), half w, h
+bx_b:      equ BUD+240
+flip_wait: equ VARS+240        ; V9938: 1 from a page flip until the VBL shows it
+HIDE_Y:    equ VIEW_Y+216      ; a sprite wholly off the screen: display line y + 1 - R#23 = 217, under
+                               ; the 212 lines (and 216 after the y 216 rule's move, still under them)
+

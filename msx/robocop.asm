@@ -1,0 +1,332 @@
+; msx/robocop.asm (included by msx/game.asm): RoboCop's logic (task_1a): his states, energy, death
+; and new life.
+
+; --- RoboCop (task_1a, $17B50)
+robo_init:
+        ld hl,384               ; logged at control (docs/ARCADE_ANALYSIS.md)
+        ld (rx),hl
+        ld hl,FLOOR_Y
+        ld (ry),hl
+        xor a
+        ld (rx_f),a
+        ld (ry_f),a
+        ld (r_state),a
+        ld (r_f236),a
+        ld (r_f237),a
+        ld (r_walk),a
+        ld (r_walk2),a
+        ld (r_gun),a
+        ld (r_seq),a
+        ld (joy_old),a
+        ld (fire_held),a
+        ld (r_24a),a
+        ld (r_24b),a
+        ld (r_invul),a
+        ld (r_hurt),a
+        ld (r_hid),a
+        ld a,ENERGY
+        ld (r_energy),a
+        ld a,0FFh
+        ld (tag_e),a            ; (a test build's tag shows it at the first tick)
+        xor a
+        ld (r_nshots),a
+        ld (r_flash),a
+        ld a,0FFh
+        ld (shots),a
+        ld (shots+SHOT_LEN),a
+        ld (shots+2*SHOT_LEN),a
+        ld a,2
+        ld (r_aim),a
+        ld a,8
+        ld (r_dir),a
+        ret
+
+robocop:
+        ld a,(r_f236)           ; player_state_apply: a change asked last tick
+        bit 6,a
+        jr z,rc1
+        res 6,a
+        ld (r_f236),a
+        ld a,(r_next)
+        ld (r_state),a
+        xor a
+        ld (r_f237),a
+rc1:
+        ld a,(r_invul)          ; a new life: ticks without losses, blinking ($FFB54F)
+        or a
+        jr z,rc2
+        dec a
+        ld (r_invul),a
+rc2:
+        ld a,(r_hurt)           ; (a hit's flash ticks: player_put_frame counts them down)
+        or a
+        jr z,rc3
+        dec a
+        ld (r_hurt),a
+rc3:
+        ld a,(r_state)
+        or a
+        jp z,st_ground
+        dec a
+        jp z,st_air
+        cp 5
+        jp z,st_dying
+        ret
+
+st_dying:                       ; state 6 (player_st6 $17E80): no control; the whole-body frames $22 and
+        ld a,(r_f237)           ; $23, 8 ticks each (player_frames' $19174), then a new life at his
+        bit 7,a                 ; place (player_restart $3D78)
+        jr nz,sd1
+        or 080h
+        ld (r_f237),a
+        xor a
+        ld (r_dphase),a
+        ld (r_dtick),a
+        ld (r_hurt),a           ; (sound $3E with M4)
+sd1:
+        ld a,(r_dphase)
+        add a,022h
+        ld (r_body),a
+        ld a,(r_dtick)
+        inc a
+        and 7
+        ld (r_dtick),a
+        ret nz
+        ld a,(r_dphase)
+        inc a
+        and 1
+        ld (r_dphase),a
+        ret nz
+        call time_init          ; a new life: the stage's time again (player_restart $3D78), full energy,
+        ld a,ENERGY             ; INVUL ticks without losses; his place, his gun and the stage as they
+        ld (r_energy),a         ; were (player_vars $3A74: state 0, aim right)
+        ld a,INVUL
+        ld (r_invul),a
+        xor a
+        ld (r_state),a
+        ld (r_f236),a
+        ld (r_f237),a
+        ld (r_hurt),a
+        ld a,2
+        ld (r_aim),a
+        ld a,8
+        ld (r_dir),a
+        ret
+
+robo_loss:                      ; A = his loss (FUN_735E): none while a new life's, nor while he dies
+        ld c,a                  ; ($FF8FB9 bit 0 clear, inferred); energy less it, 0 at least; the hit's
+        ld a,(r_state)          ; flash ticks
+        cp 6
+        ret z
+        ld a,(r_invul)
+        or a
+        ret nz
+        ld a,(r_energy)
+        sub c
+        jr nc,rl1
+        xor a
+rl1:
+        ld (r_energy),a
+        ld a,8
+        ld (r_hurt),a
+        ret
+
+; state 0, on the ground (player_st0, $17BBC)
+st_ground:
+        ld a,(r_f237)
+        bit 7,a
+        jr nz,sg1
+        or 080h                 ; set up ($17EC0): no punch, no jump flag
+        ld (r_f237),a
+        ld a,(r_f236)
+        and 0D9h
+        ld (r_f236),a
+        xor a
+        ld (r_walk2),a
+sg1:
+        ld a,(r_seq)
+        or a
+        jp nz,sg_seq
+        ld a,(r_gun)            ; provisional trigger of the gun draw (to be the stage's event)
+        or a
+        jr nz,sg2
+        ld hl,(rx)
+        ld de,GUN_X
+        or a
+        sbc hl,de
+        jr c,sg2
+        ld a,1
+        ld (r_seq),a
+        jp sg_seq
+sg2:
+        call do_aim
+        call r_move
+        call r_clamp
+        call r_attack
+        call fr_ground
+        jp r_jumpcheck
+
+do_aim:                         ; player_aim ($18036)
+        ld a,(joy)
+        and 0Fh
+        ld c,a
+        ld a,(r_gun)
+        or a
+        jr nz,ra1
+        res 0,c                 ; no gun: up is ignored
+ra1:
+        ld b,0
+        ld hl,dir_tab
+        add hl,bc
+        ld a,(hl)
+        ld (r_dir),a
+        cp 4
+        jr nz,ra2
+        ld a,(r_aim)
+        or a
+        jr nz,ra2
+        ld a,2
+        ld (r_aim),a
+ra2:
+        ld hl,aim_tab
+        add hl,bc
+        ld a,(hl)
+        cp 0FFh
+        ret z
+        ld hl,r_aim
+        cp (hl)
+        ret z
+        ld (hl),a
+        ld hl,r_f236
+        res 0,(hl)              ; a turn cancels the shot
+        ret
+dir_tab:                        ; $180E4: the direction by joystick (ground)
+        db 8, 0, 4, 8, 6, 6, 4, 8, 2, 2, 4, 8, 8, 8, 8, 8
+aim_tab:                        ; $18164: the aim by joystick (FFh: keep)
+        db 0FFh, 0, 0FFh, 0FFh, 6, 7, 6, 0FFh, 2, 1, 2, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh
+
+r_move:                         ; player_move ($18290): 2 px a tick right (direction 2) or left (6)
+        ld a,(r_dir)
+        cp 2
+        ld de,0200h
+        jr z,add_rx
+        cp 6
+        ret nz
+        ld de,0FE00h
+add_rx:                         ; rx += DE (signed 8.8)
+        ld a,d
+        rla
+        sbc a,a
+        ld c,a
+        ld hl,rx_f
+        ld a,(hl)
+        add a,e
+        ld (hl),a
+        inc hl
+        ld a,(hl)
+        adc a,d
+        ld (hl),a
+        inc hl
+        ld a,(hl)
+        adc a,c
+        ld (hl),a
+        ret
+
+add_ry:                         ; ry += DE (signed 8.8)
+        ld a,d
+        rla
+        sbc a,a
+        ld c,a
+        ld hl,ry_f
+        ld a,(hl)
+        add a,e
+        ld (hl),a
+        inc hl
+        ld a,(hl)
+        adc a,d
+        ld (hl),a
+        inc hl
+        ld a,(hl)
+        adc a,c
+        ld (hl),a
+        ret
+
+r_clamp:                        ; player_clamp ($18450): x within (camera + 16, camera + 240]
+        ld hl,(cam_x)
+        ld de,WORLD_X0+16
+        add hl,de               ; the left edge (world)
+        ld de,(rx)
+        or a
+        sbc hl,de
+        jr c,rcl_right          ; edge < x
+        add hl,de
+        ld (rx),hl
+        xor a
+        ld (rx_f),a
+        ret
+rcl_right:
+        ld hl,(cam_x)
+        ld de,WORLD_X0+240
+        add hl,de
+        ld de,(rx)
+        or a
+        sbc hl,de
+        ret nc                  ; x <= edge
+        add hl,de
+        ld (rx),hl
+        xor a
+        ld (rx_f),a
+        ret
+
+r_attack:                       ; player_attack ($184D6): a punch without the gun, else weapon 0
+        ld a,(r_f236)
+        bit 1,a
+        ret nz                  ; punching
+        bit 0,a
+        jr nz,rat_go            ; a shot under way
+        ld a,(joy_new)
+        bit 4,a
+        ret z
+        ld a,(r_gun)
+        or a
+        jr z,rat_punch          ; ($FFB3C6 & $84: no gun, or an enemy within his fist)
+        ld a,(close_any)
+        or a
+        jr nz,rat_punch
+        ld a,(r_nshots)
+        cp NSHOTS
+        ret nc
+        xor a
+        ld (r_24a),a
+        inc a
+        ld (r_24b),a            ; one shot a press ($185E6; sound 7 with M4)
+        ld hl,r_f236
+        set 0,(hl)
+rat_go:
+        ld a,(r_24a)
+        or a
+        jr nz,rat_dec
+        ld a,(r_24b)
+        or a
+        jr nz,rat_fire
+        ld hl,r_f236
+        res 0,(hl)
+        ret
+rat_fire:
+        dec a
+        ld (r_24b),a
+        call shot_new
+        ld a,3
+        ld (r_24a),a
+rat_dec:
+        ld hl,r_24a
+        dec (hl)
+        ret
+rat_punch:
+        ld hl,r_f236
+        set 1,(hl)
+        xor a
+        ld (r_pphase),a
+        ld (r_ptime),a
+        ret
+

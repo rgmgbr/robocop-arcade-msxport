@@ -1,0 +1,477 @@
+; msx/robosprites.asm (included by msx/game.asm): RoboCop's frames and sprites.
+
+; --- RoboCop's frames (player_frames, $18E8C)
+fr_left:                        ; mirrored when the aim is 4 or more
+        ld a,0FFh
+        ld (r_body),a
+        ld a,(r_seq)
+        or a
+        jr z,fl1
+        ld a,(r_walk)
+        add a,02Fh
+        ld (r_body),a
+fl1:
+        ld a,(r_aim)
+        cp 4
+        ld a,0
+        jr c,fl2
+        inc a
+fl2:
+        ld (r_left),a
+        ret
+
+fr_ground:                      ; legs ($18FF4), lift ($19060), torso
+        ld a,(r_aim)
+        or a
+        jr z,fg2
+        ld a,(r_dir)
+        cp 8
+        jr z,fg2
+        cp 4
+        jr z,fg2
+        ld hl,r_walk2
+        ld a,(hl)
+        inc a
+        and 1
+        ld (hl),a
+        jr nz,fg2
+        ld hl,r_walk
+        ld a,(hl)
+        inc a
+        and 7
+        ld (hl),a
+fg2:
+        ld a,(r_dir)
+        cp 4
+        jr nz,fg3
+        ld a,013h               ; crouched
+        ld (r_legs),a
+        ld a,0F5h
+        ld (r_lift),a
+        jr fg4
+fg3:
+        ld a,(r_walk)
+        ld b,a
+        add a,0Ah
+        ld (r_legs),a
+        ld a,b
+        and 2
+        jr z,fg3b
+        ld a,0FFh
+fg3b:
+        ld (r_lift),a
+fg4:
+        call fr_left
+fr_torso:                       ; player_torso ($18EEC)
+        ld a,(r_f236)
+        bit 1,a
+        jr z,ft_arms
+        ld a,(r_pphase)         ; punching: $15 + phase, 4 ticks a phase
+        add a,015h
+        cp 018h
+        jr nz,ft1
+        ld a,016h               ; ($18 is $16's twin)
+ft1:
+        ld (r_torso),a
+        xor a
+        ld (r_flash),a
+        ld hl,r_ptime
+        ld a,(hl)
+        inc a
+        ld (hl),a
+        cp 4
+        ret c
+        ld (hl),0
+        ld hl,r_pphase
+        ld a,(hl)
+        inc a
+        and 3
+        ld (hl),a
+        ret nz
+        ld hl,r_f236
+        res 1,(hl)
+        ret
+ft_arms:
+        xor a
+        ld (r_flash),a
+        ld a,(r_gun)
+        or a
+        ld a,048h               ; no gun
+        jr z,ft2
+        ld a,(r_f236)           ; firing: the flash while $FFB24A >= 2 ($18F2E)
+        bit 0,a
+        jr z,ft_aim
+        ld a,(r_24a)
+        cp 2
+        jr c,ft_aim
+        ld a,1
+        ld (r_flash),a
+ft_aim:
+        ld a,(r_aim)            ; the gun's torso by aim ($18FE4), never mirrored
+        ld e,a
+        ld d,0
+        ld hl,gun_torso
+        add hl,de
+        ld a,(hl)
+ft2:
+        ld (r_torso),a
+        ret
+gun_torso:
+        db 4, 1, 0, 0, 0, 2, 2, 3
+
+; the composition of the frames
+robo_frames_comp:
+        ld a,SPR_BANK
+        ld (BANK_8000),a
+        ld a,(r_left)
+        ld e,a
+        ld d,0
+        ld a,(r_body)
+        cp 0FFh
+        jr z,rfc_pose
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,de
+        ld de,08000h+SPR_BODY
+        add hl,de
+        ld a,(hl)
+        cp 0FFh                 ; (not converted: keep the last)
+        ret z
+        ld (r_comp),a
+        ret
+rfc_pose:
+        ld a,(r_torso)
+        ld hl,torso_slots
+        ld bc,9
+        cpir
+        ld a,8
+        sub c                   ; the torso's slot
+        add a,a
+        ld b,a
+        ld a,(r_flash)
+        add a,b
+        add a,a
+        add a,e                 ; 4 slot + 2 flash + mirrored
+        ld e,a
+        ld a,(r_legs)
+        sub 0Ah
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl               ; 64 bytes a legs frame
+        add hl,de
+        ld de,08000h+SPR_LOOK
+        add hl,de
+        ld a,(hl)
+        cp 0FFh
+        ret z
+        ld (r_comp),a
+        ret
+torso_slots:                    ; tools/msxsprites.py TORSOS
+        db 048h, 000h, 001h, 002h, 003h, 004h, 015h, 016h, 017h
+
+; --- RoboCop's sprites: the composition into the back set, his attributes every tick
+rec_of:                         ; A = composition: HL = its record (mapped at 8000h), B = its main
+                                ; entries (n); HL -> m, then the entries (tools/msxsprites.py FORMAT)
+        ld l,a
+        ld h,0
+        ld e,l
+        ld d,h
+        add hl,hl
+        add hl,de
+        ld a,SPR_BANK
+        ld (BANK_8000),a
+        ld de,08000h
+        add hl,de
+        ld a,(hl)
+        inc hl
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        add a,SPR_BANK
+        ld (BANK_8000),a
+        ld hl,08000h
+        add hl,de
+        ld b,(hl)
+        inc hl
+        ret
+
+robo_sprites:
+        ; his attributes: y = line + dy - 1, x = anchor + dx on the sprite plane, in 16 bits. A
+        ; sprite partly off the left edge (x -32..-1) takes the early clock (EC: bit 7 of its colour
+        ; rows) and x + 32; one wholly off the screen goes under the display, keeping its attribute
+        ; (the colour rows go with the attribute). The VDP itself cuts one at the right edge.
+        ld hl,(ry)
+        ld a,l
+        ld (anchor_y),a         ; world y - 256: the page line (low byte)
+        ld hl,(rx)
+        ld de,WORLD_X0
+        or a
+        sbc hl,de
+        ld a,(is9958)
+        or a
+        ld de,(cam_x)
+        jr nz,rs3
+        ld de,(d_base)          ; V9938: R#18 moves the sprites with the picture
+rs3:
+        ld (spr_base),de
+        or a
+        sbc hl,de
+        ld (anchor16),hl
+        ld a,l
+        ld (anchor_x),a
+rs_shots:                       ; the shots: a row each in sh_tab, centred on them, the kind in its fourth
+        ld de,sh_tab            ; byte (free, or off the plane: y HIDE_Y)
+        ld ix,shots
+        ld b,NSHOTS
+rs_s1:
+        push bc
+        ld a,(ix+0)
+        cp 0FFh
+        jr z,rs_s8
+        ld l,(ix+2)
+        ld h,(ix+3)
+        ld bc,WORLD_X0+8
+        or a
+        sbc hl,bc
+        ld bc,(spr_base)
+        or a
+        sbc hl,bc               ; x on the sprite plane
+        jr c,rs_s8
+        ld a,h
+        or a
+        jr nz,rs_s8
+        ld a,(ix+5)             ; the page line (y - 256), less 8, less 1
+        sub 9
+        cp 216
+        jr nz,rs_s2
+        dec a                   ; (a lone shot moves a line rather than end the table)
+rs_s2:
+        ld (de),a
+        inc de
+        ld a,l
+        ld (de),a
+        inc de
+        ld a,(ix+0)
+        ld c,a
+        ld b,0
+        ld hl,shot_kind
+        add hl,bc
+        ld a,(hl)               ; the kind
+        ld c,a
+        add a,SHOT_SLOT
+        add a,a
+        add a,a
+        ld (de),a
+        inc de
+        ld a,c
+        ld (de),a
+        inc de
+        jr rs_s9
+rs_s8:
+        ld a,HIDE_Y
+        ld (de),a
+        inc de
+        xor a
+        ld (de),a
+        inc de
+        ld (de),a
+        inc de
+        ld (de),a
+        inc de
+rs_s9:
+        ld bc,SHOT_LEN
+        add ix,bc
+        pop bc
+        djnz rs_s1
+        ld a,(r_invul)          ; a new life blinks: not drawn on its odd ticks
+        and 1
+        ld (r_hid),a
+        call eb_place           ; the bullets on the sprite plane
+        call bud_scan           ; his record and the enemy's: their bands and their pairs
+        call budget             ; the pairs cut this tick (en_cut), the shots and bullets left out
+        ld ix,r_nb              ; the room for the enemies' rows: the table's 32 less the tag and his
+        call rows_sum           ; rows (the budget keeps within it; never more than fits)
+        add a,SPR0
+        neg
+        add a,32
+        ld (b_room),a
+        xor a
+        ld (n_en),a
+        ld de,sat_buf
+        ld iy,db_blk+DB_LEN     ; the enemies' rows first, in front of him as the arcade draws them:
+        call en_rows            ; MXC06 draws the list's first entries on top (MAME's robocop draws it
+        ld iy,db_blk            ; backwards) and sprites_build copies the thugs' lists before his; the
+        call en_rows            ; slot up high first (its picture mostly still: its place and colour
+                                ; rows stay put), then the street's
+        call robo_rows          ; his rows after them
+        call eb_rows            ; the bullets behind him ($FFAB52 is copied after his list)
+        call sh_rows            ; his shots behind them (MAME: after his entries; after $FFAB52 assumed)
+        ld a,216
+        ld (de),a
+        call rs_upload          ; his patterns and colour rows into the set being written: E = the set
+        push de
+        ld iy,db_blk
+        call en_upload          ; the enemies'
+        pop de
+        push de
+        ld iy,db_blk+DB_LEN
+        call en_upload
+        pop de
+        push de
+        ld a,e
+        or a
+        ld hl,03A00h+4*SPR0     ; 1FA00h
+        jr z,rs4
+        ld hl,02A00h+4*SPR0     ; 1EA00h
+rs4:
+        ld a,(n_en)
+        ld b,a
+        ld a,(n_robo)
+        add a,b
+        ld b,a
+        ld a,(n_eb)
+        add a,b
+        ld b,a
+        ld a,(n_sh)
+        add a,b
+        add a,a
+        add a,a
+        inc a
+        ld b,a                  ; 4 (the enemy's + his + the bullets + the shots) + 1 bytes
+        di
+        ld a,7
+        call vram_at
+        ei
+        ld hl,sat_buf
+        ld c,VDP_DATA
+        otir
+        pop de
+        push de
+        call eb_colours         ; the bullets' colour rows, after his
+        pop de
+        jp sh_colours           ; the shots', after the bullets'
+
+robo_rows:                      ; DE -> his first row: his rows (n_robo), the 216 rule; DE -> after them
+        ld a,(r_hid)            ; (a new life's blink: none on its odd ticks, the arcade's MXC06 flash
+        or a                    ; bit)
+        jr z,rr0
+        xor a
+        ld (n_robo),a
+        ret
+rr0:
+        push de
+        ld a,(r_comp)
+        call rec_of             ; B = n (his record at 8000h again: the enemy's took the window)
+        inc hl                  ; -> the first main entry (6 bytes each)
+        push hl
+        pop ix
+        pop de
+        xor a
+        ld (last_cut),a
+        ld (n_robo),a
+        push de                 ; his first row, for the 216 rule
+        ld iy,row_src
+        ld c,0                  ; the entry's index: its pattern slot
+rs_y:                           ; (his pairs are never cut: every entry is a row of its own)
+        push bc
+rs_own:
+        ld a,(ix+2)
+        ld (iy+0),a
+        ld a,(ix+3)
+        ld (iy+1),a
+        ld a,(ix+4)
+        ld (iy+2),a
+        pop bc
+        push bc
+        ld a,c                  ; slot i
+rs_emit:
+        add a,a
+        add a,a
+        ld (rs_pat),a           ; its pattern: slot x 4
+        ld a,(anchor_y)
+        add a,(ix+0)
+        dec a
+        ld (de),a               ; y
+        ld a,(ix+1)             ; dx
+        ld l,a
+        rla
+        sbc a,a
+        ld h,a
+        ld bc,(anchor16)
+        add hl,bc               ; x, 16 bits
+        ld b,0                  ; its EC bit
+        ld a,h
+        or a
+        jr z,rs_x               ; 0-255
+        inc a
+        jr nz,rs_hide           ; 256 on, or far left
+        ld a,l
+        cp 0E0h
+        jr c,rs_hide            ; left of -32
+        add a,32
+        ld l,a
+        ld b,080h               ; -32..-1: EC draws it 32 px to the left
+        jr rs_x
+rs_hide:
+        ld a,HIDE_Y
+        ld (de),a
+        ld l,0
+rs_x:
+        ld (iy+3),b
+        inc de
+        ld a,l
+        ld (de),a               ; x
+        inc de
+        ld a,(rs_pat)
+        ld (de),a
+        inc de
+        xor a
+        ld (de),a
+        inc de
+        ld bc,4
+        add iy,bc
+        ld hl,n_robo
+        inc (hl)
+rs_skip:
+        ld bc,6
+        add ix,bc
+        pop bc
+        inc c
+        dec b
+        jp nz,rs_y
+        pop hl                  ; no row of his may hold y 216 (it ends the table): then the whole
+        ld a,(n_robo)           ; of him moves up a line
+        or a
+        ret z
+        ld b,a
+        push hl
+rr1:
+        ld a,(hl)
+        cp 216
+        jr z,rr2
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        djnz rr1
+        pop hl
+        ret
+rr2:
+        pop hl
+        ld a,(n_robo)
+        ld b,a
+rr3:
+        dec (hl)
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        djnz rr3
+        ret
+

@@ -1,0 +1,48 @@
+; msx/equ.inc (included by msx/game.asm): the constants: BIOS and VDP ports, the view, the split,
+; the build's tuning.
+
+VDP_DATA:  equ 098h
+VDP_CTRL:  equ 099h
+VDP_PAL:   equ 09Ah
+VDP_IND:   equ 09Bh
+ENASLT:    equ 0024h
+GTSTCK:    equ 00D5h
+GTTRIG:    equ 00D8h
+RSLREG:    equ 0138h
+EXPTBL:    equ 0FCC1h
+RG9SAV:    equ 0FFE8h
+BANK_8000: equ 09000h
+BANK_A000: equ 0B000h
+MAPRAM:    equ 0C000h          ; MAP_COLS x 16 words
+VARS:      equ 0E000h
+VIEW_Y:    equ 34              ; R#23: the play field shows page lines 34-233 on display lines 0-199;
+PLAY_H:    equ 200             ; the HUD's strip under it (layout C, the user's choice 2026-11-08)
+HUD_Y:     equ VIEW_Y+PLAY_H   ; the strip's page lines (234-245, in pages 0 and 1): 3 black lines (the
+                               ; split's writes), the glyphs on 3-10 (tools/msxhud.py), a black line
+SPLIT_R19: equ VIEW_Y+PLAY_H-2 ; R#19: FH at the end of display line 198, the split (isr_rom)
+SPLIT_DLY: equ 5               ; the split's turns from the sprites' write to well past line 199's last pixel
+CJ_ROW0:   equ VIEW_Y/16       ; the tile rows a column job draws: 2-14 (the shown lines; row 14's first
+CJ_END:    equ (VIEW_Y+PLAY_H+15)/16   ; CJ_LASTNY lines only: the strip is under it)
+CJ_LASTNY: equ VIEW_Y+PLAY_H-16*(CJ_END-1)
+IM2_TAB:   equ 0CD00h          ; 257 bytes of IM2_VEC (I = CDh): any data-bus value leads to ISR_RAM
+IM2_VEC:   equ 0CFh
+ISR_RAM:   equ 0CFCFh          ; the interrupt routine, copied there from isr_rom: no cartridge read
+                               ; between the split's line match and its timed writes
+CAM_MAX:   equ MAP_COLS*16-256
+WORLD_X0:  equ 256             ; the arcade's world x of the map's column 0
+WORLD_Y0:  equ 256             ; the arcade's world y of the page's line 0
+FLOOR_Y:   equ 480             ; stage 1's street (world y of RoboCop's feet)
+GUN_X:     equ 985             ; provisional: the gun is drawn here (logged, docs/ARCADE_ANALYSIS.md)
+; ENERGY (RoboCop's energy at a life's start; the arcade's default is Medium, 40: its DIP "Player
+; Energy" gives Low 32, Medium 40, High 48, Very High 56, $2A08) and DAMAGE_X (his losses times it;
+; 1 the arcade's own, the user's choice 2026-11-07) come from the build: rom.inc, make ENERGY=, DAMAGE=
+INVUL:     equ 128             ; a new life's ticks without losses, blinking ($FFB54F = $80, "Brink Time")
+FLASH_COL: equ 15              ; a hit's flash: the arcade draws him (8 ticks) and a hit enemy (2) in sprite
+                               ; palette 15, greens (0, 142-230, 0); the frozen palette's nearest is entry 15
+                               ; (440 shown, an olive green; the user asked for a green flash, 2026-11-07)
+        if TAG
+SPR0:      equ 4               ; the shots' first attribute (the tag has 0-3: its text, his energy)
+        else
+SPR0:      equ 0
+        endif
+

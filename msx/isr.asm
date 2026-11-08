@@ -1,0 +1,214 @@
+; msx/isr.asm (included by msx/game.asm): the interrupts (IM 2 from RAM): the HUD's split and the
+; VBL.
+
+isr_install:                    ; IM 2: the split's line interrupt and the VBL, both ours (the BIOS's
+        ld hl,IM2_TAB           ; interrupt routine no longer runs: no H.TIMI, NEWKEY, JIFFY)
+        ld de,IM2_TAB+1
+        ld bc,256
+        ld (hl),IM2_VEC
+        ldir
+        ld hl,isr_rom
+        ld de,ISR_RAM
+        ld bc,ISR_LEN
+        ldir
+        ld a,(is9958)           ; the split's writes: the strip's scroll and mask, R#16 = 8, then the
+        or a                    ; HUD's colours 8-15 (tools/msxhud.py)
+        ld hl,split_38
+        jr z,isi1
+        ld hl,split_58
+isi1:
+        ld de,split_list
+        ld bc,8
+        ldir
+        ld hl,hud_pal
+        ld bc,16
+        ldir
+        di
+        ld a,IM2_TAB/256
+        ld i,a
+        im 2
+        ld a,SPLIT_R19
+        out (VDP_CTRL),a
+        ld a,080h+19
+        out (VDP_CTRL),a        ; R#19: FH at the end of display line 198
+        ld a,016h
+        out (VDP_CTRL),a
+        ld a,080h+0
+        out (VDP_CTRL),a        ; R#0: G4, IE1 (the line interrupt)
+        ei
+        ret
+split_38:                       ; V9938: R#18 0 (three times, the V9958's list being longer), R#16 = 8
+        db 0,080h+18, 0,080h+18, 0,080h+18, 8,080h+16
+split_58:                       ; V9958: R#26 0, R#27 0 (page 0 from x 0), R#25 SP2 without MSK, R#16 = 8
+        db 0,080h+26, 0,080h+27, 1,080h+25, 8,080h+16
+
+; The interrupt routine, run from ISR_RAM (relative jumps only; calls into the fixed code banks).
+; FH, the end of display line 198 (R#19 against the line + R#23, the same on the V9938, the V9958 and
+; the One Chip MSX's VDP, robocop2's docs/MSX_ARCHITECTURE.md): the sprites off (R#8 is taken at a
+; line's start: from line 200 on, the strip's first black line), then, past the last pixel of line
+; 199, the strip's scroll (V9938 R#18; V9958 R#26, R#27 and no border mask) and its colours 8-15,
+; all during the strip's three black lines (200-202: black on every page and scroll, so that when
+; within them each write lands does not show). From the match: the sprites' write 150-210 T-states
+; (IM 2's response, the instruction under way, the main program's short DI spells), line 200's latch
+; of R#8 at 259 (robocop2's measures: 1554-1712 VDP ticks); the first scroll write 240-300 (line
+; 199's last pixel at 228); the last colour 690-750; the glyphs' first line (203) at 969. The main
+; program keeps interrupts off only around port 99h sequences (vdp_cmd_go's 15 indirect writes run
+; with them on). The interrupt is taken, never polled: a real V9938 loses FH to some polls of S#1
+; (robocop2, 2026-10-24).
+isr_rom:
+        push af
+        ld a,1
+        out (VDP_CTRL),a
+        ld a,08Fh
+        out (VDP_CTRL),a        ; R#15 = 1
+        in a,(VDP_CTRL)         ; S#1 (the read acknowledges FH)
+        rrca
+        jr nc,is_nofh
+        ld a,00Ah
+        out (VDP_CTRL),a
+        ld a,080h+8
+        out (VDP_CTRL),a        ; R#8: sprites off
+        push bc
+        push hl
+        ld b,SPLIT_DLY
+is_dly:
+        djnz is_dly
+        ld hl,split_list
+        ld c,VDP_CTRL
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        ld c,VDP_PAL
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        jr is_s0
+is_nofh:
+        push bc
+        push hl
+is_s0:
+        xor a
+        out (VDP_CTRL),a
+        ld a,08Fh
+        out (VDP_CTRL),a        ; R#15 = 0
+        in a,(VDP_CTRL)         ; S#0 (acknowledges VBLANK)
+        rlca
+        call c,isr_vbl
+        pop hl
+        pop bc
+        pop af
+        ei
+        reti
+ISR_LEN:   equ $-isr_rom
+
+isr_vbl:                        ; the VBL (interrupts off): the play field's registers and colours back
+        push de                 ; for the next frame (the split set the strip's), a tick's display
+        ld hl,vbl_count         ; when one waits, the HUD's clock
+        inc (hl)
+        ld a,(show_pending)
+        or a
+        jr z,iv_regs
+        ld a,(nx_a)
+        ld (cur_a),a
+        ld a,(nx_b)
+        ld (cur_b),a
+        ld a,(nx_r5)
+        out (VDP_CTRL),a
+        ld a,080h+5
+        out (VDP_CTRL),a
+        ld a,(nx_r6)
+        out (VDP_CTRL),a
+        ld a,080h+6
+        out (VDP_CTRL),a
+        ld a,(pal_pending)      ; a new colour grade (a test build's keys 1-3) shows with this display
+        or a
+        jr z,iv_regs
+        xor a
+        ld (pal_pending),a
+        out (VDP_CTRL),a        ; R#16 = 0: the palette from colour 0
+        ld a,080h+16
+        out (VDP_CTRL),a
+        call pal_of
+        ld bc,02000h+VDP_PAL
+        otir
+iv_regs:
+        ld a,(is9958)
+        or a
+        jr z,iv38
+        ld a,(cur_a)
+        out (VDP_CTRL),a
+        ld a,080h+26
+        out (VDP_CTRL),a
+        ld a,(cur_b)
+        out (VDP_CTRL),a
+        ld a,080h+27
+        out (VDP_CTRL),a
+        ld a,3
+        out (VDP_CTRL),a
+        ld a,080h+25
+        out (VDP_CTRL),a        ; SP2 + MSK
+        jr iv_spr
+iv38:
+        ld a,(cur_a)
+        out (VDP_CTRL),a
+        ld a,080h+2
+        out (VDP_CTRL),a        ; R#2: the page
+        ld a,(cur_b)
+        out (VDP_CTRL),a
+        ld a,080h+18
+        out (VDP_CTRL),a
+iv_spr:
+        ld a,008h
+        out (VDP_CTRL),a
+        ld a,080h+8
+        out (VDP_CTRL),a        ; sprites on
+        ld a,8
+        out (VDP_CTRL),a
+        ld a,080h+16
+        out (VDP_CTRL),a        ; R#16 = 8: the stage's colours 8-15 back
+        call pal_of
+        ld de,16
+        add hl,de
+        ld bc,01000h+VDP_PAL
+        otir
+        ld a,(show_pending)
+        or a
+        jr z,iv_clock
+vh_applied:                     ; (the checks' breakpoint: a tick's display is now set, RAM matches it)
+        xor a
+        ld (show_pending),a
+        ld (flip_wait),a
+iv_clock:
+        call hud_clock
+        pop de
+        ret
+
+pal_of:                         ; HL -> the shown grade's 32 palette bytes
+        ld a,(grade)
+        rrca
+        rrca
+        rrca                    ; x 32 (the grade < 8)
+        ld l,a
+        ld h,0
+        ld de,pal_grades
+        add hl,de
+        ret
+
