@@ -28,6 +28,7 @@ msxlevel: level
 	$(VPYTHON) -I tools/msxlevel.py $(BUILD)/level/stage$(STAGE)_joined.png $(BUILD)/mame/frame/frame_pal.bin \
 		$(BUILD)/mame/frame/frame_palx.bin $(BUILD)/conv stage$(STAGE) $(BUILD)/level/stage$(STAGE)_props.png \
 		$(BUILD)/level/stage$(STAGE)_props58.png
+	$(VPYTHON) -I tools/ground.py $(IMG)/maincpu.bin $(STAGE) $(BUILD)/conv/stage$(STAGE).png $(BUILD)/conv/stage$(STAGE)
 
 # The game (msx/game.asm) as a Konami SCC MegaROM: build/rom/game.rom, or with TAG=n a test build
 # showing "TEST n": build/rom/game_test<n>.rom. A test build sent to the user is copied by hand into
@@ -54,7 +55,7 @@ hud: images
 # (enemies.png), for the stage's thug types $01 and $2B
 enemies: images
 	$(VPYTHON) -I tools/msxenemies.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/frame/frame_pal.bin \
-		$(BUILD)/mame/frame/frame_palx.bin $(BUILD)/conv/stage1.pal $(BUILD)/conv 01 2b 02
+		$(BUILD)/mame/frame/frame_palx.bin $(BUILD)/conv/stage1.pal $(BUILD)/conv 01 2b 02 01:12
 
 # M2: RoboCop's sprites (tools/msxsprites.py): build/conv/robocop_spr.bin, .inc and .png (a preview)
 sprites: images

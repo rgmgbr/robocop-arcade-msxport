@@ -609,6 +609,31 @@ record whenever the inputs, state or frames shown change).
     (y - 32, variant 1) with the gunman's death (obj_step6).
   - +$18 $FE plays $61E2 (frames 13-16, 4 ticks each); $E0/$E1 (`FUN_696E`) a walk out at 3 px a
     tick for 12 ticks into list 4: neither is set in stage 1's records.
+  - Read in full (REA, 2026-11-08: obj_01 and its actions, `obj_face` $65A6, `obj_ground_walk`
+    $65CC, `obj_walk_frames` $66C6, `obj_range_back` $6686, `obj_after` $76AE):
+    - A new pair loads when +$1B is 0 (its handler runs on the same tick), so (action, n) lasts
+      n + 1 ticks; $FF never counts. The handlers' first tick is +$19 (the walks) or +$1D (aim,
+      fire, jump) at 0. Walk 1 ends within 96 px of his x ($6242 by variant, word: 96 for 1-4);
+      walk 10 ends with camera < x <= camera + 256; jump 6 (y speed -12, frame 9) ends the tick
+      after it lands; again 8 clears +$1B, +$1D, +$2E, +$2F.
+    - `obj_face`: his x below its x (unsigned): speed negated, +$14 = 1; +$42/+$46 = the speed and
+      facing. `obj_ground_walk`: nothing in the air; +$47 (in the air at the last tick's end) gives
+      back +$42/+$46 and frame 1; a non-solid cell 4 px ahead (y + 1) turns it back (saved again).
+      `obj_walk_frames`: +$1D 0: +$1D = 4 and the frame + 1 (past 4: 1), then +$1D - 1; frame 9
+      in the air. `obj_range_back`: x <= camera - 32 moving left, or x > camera + 288 moving
+      right: +$A and +$14 from +$42/+$46 (the neg/eori before them are overwritten).
+    - Fire 4 with +$1E 2: on its first tick +$38 = 90 and +$1B = 16; each tick +$38 < 90 counts,
+      else +$38 = 0, +$39 = 16, +$3A = 0; then +$39 < 2 counts, else +$39 = 0 and while +$3A < 4
+      a shot: 4 shots 3 ticks apart at once. +$1E 1: one shot on its first tick.
+    - `obj_after` (when +$27 bit 2): x and y by their speeds (+$32, the bounce, before +$A); the
+      wall probe ($7A5C's first word) keeps x and sets +$2D where solid; in the air and rising:
+      y moves, speed + 1.0; else the landing probes (x + 9, x, x - 9; the new y + 1; a dead type
+      $02 lands only on $81): ground -> y = ((new y + 1) & ~7) - 1 (the fraction kept), +$2C = 0,
+      speed 0; none -> +$2C = 1 (leaving the ground: x speed / 4), speed + 1.0, at most 7.0.
+    - The touch ($560E, `obj_step5`): the table $CCD0 by type - 1 (types $01 and $2B share
+      $CD84), the boxes by frame; type $01 dies of it ($4D24[1] = 1), his loss 3 ($599C[1]), the
+      bounce 12 px a tick ($585A[1] < 0, $58B6[1] = 12.0), as the street thug.
+    - Its death script ($4FB8 + 4 x type): (10, 1), (11, 5), (12, 16).
 - **The ground probe** (`ground_probe` $1C32, D5 x, D6 y -> D7): the stage's block map at
   $2008C (16 x 16 bytes, a 256-px block each, 0 none) and its cells' bytes at $2001C (256 a
   block: 16 x 16 cells of 16 px). Bit 7: solid; $81 the street (task_17's bullets spark on it,

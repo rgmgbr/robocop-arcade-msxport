@@ -122,10 +122,12 @@ esl2:
         ld (en_bounce),hl
         ret
 
-en_ai:                          ; its type's action (the types ported so far: $2B, $02)
+en_ai:                          ; its type's action (the types ported so far: $2B, $02, $01)
         ld a,(en_type)
         cp 002h
         jp z,gm_ai
+        cp 001h
+        jp z,o1_ai
         cp 02Bh
         ret nz
         ld a,(en_dead)
@@ -179,9 +181,13 @@ ea4:
         ret
 
 en_move:                        ; obj_after: x by the bounce while there is one, else by its speed (8.8);
-        ld a,(en_air)           ; gone at or left of the camera - 128, or right of its right + 128
-        or a                    ; (the margins at $78EA; the street thugs keep to the street: the
-        call nz,en_fall         ; ground probes come with the ledges); a killed gunman falls
+        ld a,(en_type)          ; gone at or left of the camera - 128, or right of its right + 128
+        cp 001h                 ; (the margins at $78EA; the street thugs keep to the street); a killed
+        jr z,em0                ; gunman falls; type $01 has gravity and the ground probes (o1_phys)
+        ld a,(en_air)
+        or a
+        call nz,en_fall
+em0:
         ld de,(en_bounce)
         ld a,d
         or e
@@ -210,7 +216,11 @@ em1:
         ld de,512
         or a
         sbc hl,de
-        ret c                   ; x <= the camera + 384: it stays
+        jr nc,em_gone           ; x > the camera + 384
+        ld a,(en_type)
+        cp 001h
+        ret nz
+        jp o1_phys
 em_gone:
         xor a
         ld (en_on),a
@@ -226,14 +236,20 @@ en_hits:                        ; its box ($D334 by type, then by frame): the th
         ld de,-12
         ld bc,10*256+12
         jr eh0
-eh_thug:
+eh_thug:                        ; ($D3E8 by frame: 1-4, 6-8, 10-16; 5 crouched; 9 in the air: y - 24, 8 x 24)
         ld de,-30
         ld bc,8*256+30
         ld a,(en_frame)
         cp 5
-        jr nz,eh0
+        jr nz,eh_t9
         ld de,-17
         ld c,17
+        jr eh0
+eh_t9:
+        cp 9
+        jr nz,eh0
+        ld de,-24
+        ld c,24
 eh0:
         ld hl,(en_y)
         add hl,de
@@ -582,15 +598,19 @@ en_death:                       ; obj_step6: it stands where it fell (a bounce s
         ld a,(en_dtick)
         or a
         jr nz,ed_dec
+        call o1_dies            ; (type $01 off the street: a falling type $02)
         ld a,(en_dstep)
         add a,a
         ld e,a
         ld d,0
-        ld hl,death_2b
         ld a,(en_type)
-        cp 002h
-        jr nz,ed0
         ld hl,death_02
+        cp 002h
+        jr z,ed0
+        ld hl,death_01
+        cp 001h
+        jr z,ed0
+        ld hl,death_2b
 ed0:
         add hl,de
         ld a,(hl)
@@ -616,6 +636,8 @@ ed_gone:
 
 death_2b:                       ; the street thug's death script ($512E): pose, ticks (type $01's hit,
         db 6,1, 7,5, 8,16, 0FFh,0FFh    ; falling and dead frames)
+death_01:                       ; type $01's ($4FB8 + 4): hit, falling, dead
+        db 10,1, 11,5, 12,16, 0FFh,0FFh
 death_02:                       ; the gunman's ($4FB8): hit, falling (held while he falls: obj_02), dead
         db 3,10, 4,16, 5,16, 0FFh,0FFh
 
@@ -653,10 +675,19 @@ spawner:                        ; task_07: the records whose trigger x has come 
         ld a,(ix+0)             ; the types ported so far: the street thug and the gunman up high (the
         call sp_slot            ; others, events too, are passed over for now)
         jr c,spawner
-        call spq_of             ; into its slot's queue (more than SP_WAIT waiting: lost)
-        ld a,(hl)
+        call spq_of             ; into its slot's queue (full: its oldest is dropped, the stage's newer
+        ld a,(hl)               ; enemies come first)
         cp SP_WAIT
-        jr nc,spawner
+        jr c,spw1
+        inc hl
+        ld a,(hl)
+        inc a
+        and SP_WAIT-1
+        ld (hl),a
+        dec hl
+        dec (hl)
+        ld a,(hl)
+spw1:
         inc (hl)
         inc hl
         add a,(hl)
@@ -676,14 +707,25 @@ spawner:                        ; task_07: the records whose trigger x has come 
         ld (hl),d
         jr spawner
 
-sp_slot:                        ; A = a type: C = its slot (0 on the street, 1 up high); carry: not
-        ld c,0                  ; ported yet
-        cp 02Bh
+sp_slot:                        ; A = a type, IX -> its record: C = its slot (0 on the street, 1 up
+        ld c,0                  ; high: the gunmen, type $01 variant 4 on the ledge); carry: not ported
+        cp 02Bh                 ; yet
         ret z
+        cp 001h
+        jr z,sps1
         inc c
         cp 002h
         ret z
         scf
+        ret
+sps1:
+        ld a,(ix+1)
+        cp 4
+        jr z,sps2
+        or a                    ; (no carry: ported)
+        ret
+sps2:
+        inc c
         ret
 
 spq_of:                         ; C = a slot: HL -> its queue (count, head, records)
@@ -714,6 +756,8 @@ spc1:
 ; - up high (the scenery's place kept): right of the view, as recorded; in the view, it rises into
 ;   it (variant 1's entrance, as the arcade's in-view gunmen come); left of the view it is gone (the
 ;   camera never goes back in stage 1) and the next waiting enemy has its turn.
+; (Each waiting street enemy also expires once the camera has moved a screen, 256 px, since its
+; record came into view: the arcade's would long have come and gone by then.)
 sp_turn:                        ; the current slot free: the oldest enemy waiting for it comes
         ld a,(cur_slot)
         ld c,a
@@ -749,7 +793,18 @@ sp_turn:                        ; the current slot free: the oldest enemy waitin
         ld a,c
         or a
         jr nz,spt_up
-        ld hl,(en_x)            ; on the street: from its edge
+        ld hl,256               ; on the street: dropped when the camera has moved a screen since its
+        or a                    ; record came into view (its screen is gone)
+        sbc hl,de
+        jp c,spt_gone
+        ld hl,(en_x)            ; else from its edge, on the map's street
+        add hl,de
+        ld de,256+16*MAP_COLS
+        or a
+        sbc hl,de
+        jr c,spt_s1
+        ld hl,-1                ; (right of the map's end: its last pixel)
+spt_s1:
         add hl,de
         ld (en_x),hl
         jr sp_came
@@ -766,16 +821,40 @@ spt_up:
         sbc hl,de
         jr nc,sp_came           ; right of the view (its sprite out of it): as recorded
         ld a,(en_type)
+        cp 001h
+        jr z,spt_walk
         cp 002h
         jr nz,sp_came
         ld a,1                  ; in the view: the gunman rises
         ld (en_var),a
 sp_came:                        ; (an enemy has come: the checks' label)
         ret
+spt_walk:                       ; a walker up high in the view (type $01 on the ledge): from just off the
+        ld hl,(cam_x)           ; view's right edge (its record's +24), else its left one, where its
+        ld de,256+256+24        ; ground is there; else gone
+        add hl,de
+        call spt_ground
+        jr nz,spt_put
+        ld hl,(cam_x)
+        ld de,256-24
+        add hl,de
+        call spt_ground
+        jr z,spt_gone
+spt_put:
+        ld (en_x),hl
+        jr sp_came
+spt_ground:                     ; HL = an x: NZ when the ground under its y is there (HL kept)
+        push hl
+        ld de,(en_y)
+        inc de
+        call gnd_probe
+        pop hl
+        or a
+        ret
 spt_gone:
         xor a
         ld (en_on),a
-        jr sp_turn
+        jp sp_turn
 
 sp_rec:                         ; A = a record: IX -> it
         ld l,a
@@ -984,6 +1063,7 @@ gm_shoot:                       ; FUN_6B4A + FUN_6FB2: a bullet from his muzzle 
         ld d,0
         ld hl,gm_muzzle
         add hl,de
+en_muzzle:                      ; HL -> a muzzle's dx, dy, direction: a bullet of type +$1E from there
         ld c,(hl)               ; dx
         inc hl
         ld b,(hl)               ; dy

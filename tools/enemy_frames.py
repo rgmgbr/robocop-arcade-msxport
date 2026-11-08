@@ -67,14 +67,14 @@ def pieces(prog: bytes, at: int) -> list[tuple[int, int, int, int, int]]:
     return out
 
 
-def entries(pcs: list, facing: bool) -> list[tuple[int, int, int, int, int]]:
+def entries(pcs: list, facing: bool, obj_pal: int = OBJ_PALETTE) -> list[tuple[int, int, int, int, int]]:
     """obj_draw's entries from the object (x = y = 0, camera at 0): (flags, dy, dx', code, palette),
-    flags with the final flip X."""
+    flags with the final flip X; a piece of palette 15 takes the object's (+$13, obj_pal)."""
     out = []
     for flags, dy, code, colour, dx, pal in pcs:
         flip = bool(flags & 0x2000) ^ facing
         f = (flags & ~0x2000) | (0x2000 if flip else 0)
-        out.append((f, dy, (-dx - 16) if flip else dx, code, OBJ_PALETTE if pal == 15 else pal))
+        out.append((f, dy, (-dx - 16) if flip else dx, code, obj_pal if pal == 15 else pal))
     return out
 
 

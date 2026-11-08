@@ -5,8 +5,13 @@
 en_rec:                         ; IY -> the current slot's draw block: HL -> the working slot's record's m
         ld a,ENE_BANK           ; (its bank at 8000h, in DR_BANK), B = its main entries (0: a type
         ld (BANK_8000),a        ; without pictures); DR_PIC its picture
-        ld hl,08000h            ; the type table: type, frames, first id (word)
+        ld hl,08000h            ; the type table: type, frames, first id (word); bit 7 set: drawn in
+        ld a,(en_pal)           ; the object palette 12 (+$13 = 12: type $01 v3)
+        cp 0Ch
         ld a,(en_type)
+        jr nz,er0
+        or 080h
+er0:
         ld b,ENE_TYPES
 er1:
         cp (hl)

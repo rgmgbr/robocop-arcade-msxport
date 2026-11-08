@@ -38,9 +38,9 @@
 ; isr.asm (the interrupts and the HUD's split), turbor.asm (the turbo R's R800), vdp.asm, scroll.asm (the play field and the camera),
 ; input.asm, robocop.asm, shots.asm, robosprites.asm (his frames and sprites), budget.asm (the
 ; enemies' sprites and the sprite budget), enemies.asm (the spawn list, the slots, the thugs and
-; gunmen), bullets.asm, sprinit.asm (the sprite tables, a test build's tag), hud.asm, props.asm
+; gunmen), obj01.asm (type $01, the thugs who stop and shoot; the ground), bullets.asm, sprinit.asm (the sprite tables, a test build's tag), hud.asm, props.asm
 ; (the stage's props drawn into the play field: stage 1's police car's light); the data
-; tools/mkrom.py writes (pal.inc, tag.inc, spawn1.inc, anim.inc) at the end.
+; tools/mkrom.py writes (pal.inc, tag.inc, spawn1.inc, anim.inc, ground.inc) at the end.
         include "rom.inc"
         include "equ.inc"
         include "ram.inc"
@@ -111,6 +111,7 @@ main:
         include "robosprites.asm"
         include "budget.asm"
         include "enemies.asm"
+        include "obj01.asm"
         include "bullets.asm"
         include "sprinit.asm"
         include "hud.asm"
@@ -120,3 +121,4 @@ main:
         include "tag.inc"
         include "spawn1.inc"
         include "anim.inc"
+        include "ground.inc"

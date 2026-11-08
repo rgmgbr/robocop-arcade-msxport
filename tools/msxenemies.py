@@ -15,15 +15,16 @@ picture's MSX look, anchor and one-layer versions, for the checks) and <out>/ene
 MSX with the default colour grade, every picture), and prints the sprite counts.
 
 FORMAT (little-endian; banks counted from the data's first bank):
-- bank 0, offset 0: per type given, 4 bytes: its type, its frame count, its first picture's id
-  (word); a picture's id = first + 2 (frame - 1) + facing (+$14 bit 0);
+- bank 0, offset 0: per type given, 4 bytes: its type (bit 7 set: drawn in another object palette
+  than OBJ_PALETTE, "01:12" on the command line: type $01 v3's +$13 = 12), its frame count, its first
+  picture's id (word); a picture's id = first + 2 (frame - 1) + facing (+$14 bit 0);
 - then the picture index, 3 bytes an id: bank, offset (word) of its record;
 - records as tools/msxsprites.py's FORMAT (n, m, the main entries with their links, the tail of
   the pairs' one-layer versions), dy and dx from the object's position (its lowest row: a box's top
   is on the line y + dy, its attribute's y being that less 1, as RoboCop's from his anchor);
 - the sprite pool: 48-byte entries, 170 a bank.
 
-usage: msxenemies.py <set .zip> <maincpu.bin> <pal.bin> <palx.bin> <stage .pal> <out dir> <type hex>...
+usage: msxenemies.py <set .zip> <maincpu.bin> <pal.bin> <palx.bin> <stage .pal> <out dir> <type hex[:object palette]>...
 """
 from __future__ import annotations
 
@@ -60,14 +61,22 @@ MATCH_AS = {         # pens of the thugs' palette (OBJ_PALETTE) matched as these
 }                    # the only olive hue, made the fatigues a loud yellow); its light tone (142, 142,
                      # 90) as the grey 444 of its own lightness, not the beige 554 (+15): the folds
                      # drew bold beige stripes on the dark green
+MATCH_AS_PAL = {     # the same for other object palettes: 12 (type $01 v3, blue clothes) has the skin
+    12: {1: 12,      # ramp a step lighter, (123, 34, 0), (176, 71, 0), (221, 142, 71), (230, 195, 123):
+         2: 2,       # matched freely it went dark olive; the thugs' entries in the same order, its
+         3: 13,      # lightest as the beige 554
+         4: 14},
+}
+NEW_PALETTES = (12,)  # object palettes converted after the hit flash's entry turned green (2026-11-08):
+FLASH_ENTRY = 15     # they never take it (the stage's .pal, matched here, still holds its old olive)
 SMOOTH = 1.0         # a box's one-colour lines chosen together (Converter.line_colours): a step between
                      # lines that the original does not have costs this much (lines picked one by one
                      # striped the olive trousers beige and dark green; the user, 2026-11-07)
 
 
-def picture(prog: bytes, at: int, facing: bool, cells: np.ndarray):
+def picture(prog: bytes, at: int, facing: bool, cells: np.ndarray, obj_pal: int = OBJ_PALETTE):
     """A frame's virtual pens (16 x the sprite palette + the pen) and its anchor (x, y) in them."""
-    pens, pals, left, top = render(entries(pieces(prog, at), facing), cells)
+    pens, pals, left, top = render(entries(pieces(prog, at), facing, obj_pal), cells)
     img = np.where(pens > 0, pals.astype(np.int32) * 16 + pens, 0).astype(np.uint8)
     return img, -left, -top
 
@@ -89,14 +98,18 @@ def main(argv: list[str]) -> int:
     la, lt = lab(arc[256:512].astype(np.float64)), lab(target)
     dpen = (((la[:, None, :] - lt[None]) ** 2) * LAB_W).sum(-1)
     dpen += LIGHT_W * np.maximum(0.0, np.abs(la[:, None, 0] - lt[None, :, 0]) - LIGHT_TOL) ** 2
-    for pen, e in MATCH_AS.items():
-        dpen[16 * OBJ_PALETTE + pen] = (((lt[e][None] - lt) ** 2) * LAB_W).sum(-1)
+    hand = [(OBJ_PALETTE, pen, e) for pen, e in MATCH_AS.items()]
+    hand += [(p, pen, e) for p, m in MATCH_AS_PAL.items() for pen, e in m.items()]
+    for p, pen, e in hand:
+        dpen[16 * p + pen] = (((lt[e][None] - lt) ** 2) * LAB_W).sum(-1)
+    for p in NEW_PALETTES:          # new content never on the hit flash's entry (shown green)
+        dpen[16 * p:16 * p + 16, FLASH_ENTRY] = 1e9
     conv = Converter(dpen, BOB_CAP)
     conv.wide = True
     conv.smooth = SMOOTH
     conv.pen_lab = la.copy()
-    for pen, e in MATCH_AS.items():
-        conv.pen_lab[16 * OBJ_PALETTE + pen] = lt[e]
+    for p, pen, e in hand:
+        conv.pen_lab[16 * p + pen] = lt[e]
     conv.ent_lab, conv.lab_w = lt, LAB_W
     sheet_items = []
     pool: dict[bytes, int] = {}
@@ -110,12 +123,14 @@ def main(argv: list[str]) -> int:
     types = []          # (type, frames, first id)
     npz = {}
     for t in argv[7:]:
-        typ = int(t, 16)
-        types.append((typ, len(frame_set(prog, typ)), len(records)))
+        typ, _, opal = t.partition(":")         # "01:12": type $01 in the object palette 12
+        typ, opal = int(typ, 16), int(opal) if opal else OBJ_PALETTE
+        assert typ < 0x80
+        types.append((typ | (0x80 if opal != OBJ_PALETTE else 0), len(frame_set(prog, typ)), len(records)))
         looks, anchors, counts, per_line = {}, [], [], []
         for k, at in enumerate(frame_set(prog, typ)):
             for facing in (False, True):
-                img, ax, ay = picture(prog, at, facing, cells)
+                img, ax, ay = picture(prog, at, facing, cells, opal)
                 lay = conv.layout(img, ay + 1)      # the bands end on the object's own line
                 n = sum(len(b) + sum(1 for x in b if x["has_b"]) for _, b in lay)
                 main, tail, a1, a1pos = [], [], [], []

@@ -1,0 +1,628 @@
+; msx/obj01.asm (included by msx/game.asm): type $01, the thugs who walk, stop and shoot; the ground.
+
+; --- type $01 (obj_01 $60B2; docs/ARCADE_ANALYSIS.md, "The thugs who stop and shoot, type $01").
+; A script by variant (obj_01_scripts $656A) of (action, ticks) pairs: a new pair when its ticks have
+; run out (255: until the action ends itself, clearing them), the ticks counted only on the ground;
+; each new pair clears the action's phase (+$19) and counter (+$1D). The actions ($653E): 1 walk to
+; him, 4 fire, 5 aim, 6 jump, 8 the script again, 9 walk on, 10 walk into view, 11 walk to and fro;
+; 2 (crouch), 3 (run off) and 7 (stand) are in no stage 1 script: not ported yet.
+o1_ai:
+        ld a,(en_dead)
+        or a
+        ret nz
+        ld a,(en_ticks)
+        or a
+        jr nz,o1a1
+        ld a,(en_var)           ; the next pair of its variant's script (+$2E)
+        dec a
+        and 7
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,o1_scripts
+        add hl,de
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        ld a,(en_scr)
+        ld e,a
+        add hl,de
+        ld a,(hl)
+        ld (en_act),a
+        inc hl
+        ld a,(hl)
+        ld (en_ticks),a
+        ld a,e
+        add a,2
+        ld (en_scr),a
+        xor a
+        ld (en_ph),a
+        ld (en_anim),a
+        jr o1a2
+o1a1:
+        inc a                   ; 255: until the action ends
+        jr z,o1a2
+        ld a,(en_air)           ; counted on the ground only
+        or a
+        jr nz,o1a2
+        ld hl,en_ticks
+        dec (hl)
+o1a2:
+        ld a,(en_act)
+        dec a
+        cp 11
+        jr nc,o1a3
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,o1_acts
+        add hl,de
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        call o1_jphl
+o1a3:
+        ld a,(en_air)           ; +$47: in the air at the tick's end (obj_ground_walk's landing)
+        ld (en_land),a
+        ret
+o1_jphl:
+        jp (hl)
+
+o1_acts:
+        dw o1_walkto, o1_none, o1_none, o1_fire, o1_aim, o1_jump, o1_none, o1_again, o1_walk4
+        dw o1_walkin, o1_walkrange
+o1_scripts:                     ; $656A: variants 1-5 (stage 1: 1 and 3 on the street, 4 on the ledge)
+        dw o1s_v1, o1s_v2, o1s_v3, o1s_v4, o1s_v5
+o1s_v1: db 1,255, 5,2, 4,12, 9,255
+o1s_v2: db 1,255, 7,8, 4,12, 9,255
+o1s_v3: db 10,255, 6,255, 5,2, 4,12, 9,255
+o1s_v4: db 11,29, 5,2, 4,12, 8,0
+o1s_v5: db 5,16, 4,12, 8,0
+
+o1_none:
+        ret
+
+o1_walkto:                      ; 1 ($61EC): to him at 3 px a tick until within $6242[variant] (96 px)
+        ld hl,0300h             ; of his x (then it ends: +$1A = 0)
+        call o1_start
+        ld hl,(rx)
+        ld de,(en_x)
+        or a
+        sbc hl,de
+        call abs_hl
+        ld de,96
+        or a
+        sbc hl,de
+        jr nc,o1_walk
+o1_end:
+        xor a
+        ld (en_ticks),a
+        ret
+
+o1_walk4:                       ; 9 ($624C): on at 4 px a tick, turned to him at its start
+        ld hl,0400h
+        call o1_start
+o1_walk:
+        call o_gwalk
+        jp o_frames
+
+o1_walkin:                      ; 10 ($627A): 3 px a tick until it is in the camera's view (camera < x
+        ld hl,0300h             ; <= camera + 256)
+        call o1_start
+        ld hl,(en_x)
+        ld de,(cam_x)
+        or a
+        sbc hl,de               ; x - cam_x = x - the camera + 256
+        ld de,257
+        or a
+        sbc hl,de
+        jp m,o1_walk            ; x <= the camera
+        ld de,256
+        or a
+        sbc hl,de
+        jp m,o1_end             ; x <= the camera + 256: in view
+        jr o1_walk
+
+o1_walkrange:                   ; 11 ($62C4): 3 px a tick, back at the camera's range (FUN_6686)
+        ld hl,0300h
+        call o1_start
+        call o_gwalk
+        call o_range
+        jp o_frames
+
+o1_start:                       ; HL = a walk's speed: on its first tick (+$19), frame 1, the speed, turned
+        ld a,(en_ph)            ; to him (obj_face)
+        or a
+        ret nz
+        inc a
+        ld (en_ph),a
+        ld (en_frame),a
+        ld (en_vx),hl
+        jp o_face
+
+o1_aim:                         ; 5 ($636C): on its first tick, still, facing him: frame 6 (across) when
+        ld a,(en_anim)          ; he is above it or dy <= dx / 2, else 7 (diagonal) when dx > dy / 2,
+        or a                    ; else 8 (down)
+        ret nz
+        inc a
+        ld (en_anim),a
+        ld hl,0
+        ld (en_vx),hl
+        ld (en_vy),hl
+        ld hl,(rx)
+        ld de,(en_x)
+        or a
+        sbc hl,de
+        ld a,0
+        jr nc,oai1
+        call o_neg_hl
+        ld a,1
+oai1:
+        ld (en_face),a
+        ld b,h
+        ld c,l                  ; BC = dx
+        ld hl,(ry)
+        ld de,(en_y)
+        or a
+        sbc hl,de               ; dy (carry: he is above it)
+        ld a,6
+        jr c,oai2
+        ex de,hl                ; DE = dy
+        ld h,b
+        ld l,c
+        srl h
+        rr l                    ; dx / 2
+        or a
+        sbc hl,de
+        ld a,6
+        jr nc,oai2              ; dy <= dx / 2
+        ex de,hl
+        srl h
+        rr l                    ; dy / 2
+        or a
+        sbc hl,bc
+        ld a,7
+        jr c,oai2               ; dy / 2 < dx
+        ld a,8
+oai2:
+        ld (en_frame),a
+        ret
+
+o1_fire:                        ; 4 ($63CE): +$1E 1, one shot on its first tick; 2, a burst of 4 shots 3
+        ld a,(en_f1e)           ; ticks apart (+$38 from 90: at once; its ticks set to 16)
+        cp 2
+        jr z,ofi1
+        ld a,(en_anim)
+        or a
+        ret nz
+        inc a
+        ld (en_anim),a
+        xor a
+        ld (en_fire),a
+        jr o1_shoot
+ofi1:
+        ld a,(en_anim)
+        or a
+        jr nz,ofi2
+        inc a
+        ld (en_anim),a
+        ld a,90
+        ld (en_fire),a
+        ld a,16
+        ld (en_ticks),a
+ofi2:
+        ld a,(en_fire)
+        cp 90
+        jr nc,ofi3
+        inc a
+        ld (en_fire),a
+        jr ofi4
+ofi3:
+        xor a
+        ld (en_fire),a
+        ld (en_nshot),a
+        ld a,16
+        ld (en_burst),a
+ofi4:
+        ld a,(en_burst)
+        cp 2
+        jr nc,ofi5
+        inc a
+        ld (en_burst),a
+        ret
+ofi5:
+        xor a
+        ld (en_burst),a
+        ld a,(en_nshot)
+        cp 4
+        ret nc
+        inc a
+        ld (en_nshot),a
+o1_shoot:                       ; its muzzle (obj_muzzle $6BB6: by +$1E and the aim's frame 6-8)
+        ld a,(en_frame)
+        sub 6
+        cp 3
+        ret nc
+        ld e,a
+        add a,a
+        add a,e
+        ld e,a
+        ld a,(en_f1e)
+        cp 2
+        ld a,e
+        jr nz,osh1
+        add a,9
+osh1:
+        ld e,a
+        ld d,0
+        ld hl,o1_muzzle
+        add hl,de
+        jp en_muzzle
+o1_muzzle:                      ; dx, dy, direction (speed 22): +$1E 1 frames 6, 7, 8; +$1E 2 the same
+        db 27,256-48,0, 15,256-25,2, 1,256-10,4
+        db 30,256-48,0, 18,256-22,2, 1,256-13,4
+
+o1_jump:                        ; 6 ($64D2): y speed -12, in the air, frame 9; landed, it ends
+        ld a,(en_anim)
+        or a
+        jr nz,oj1
+        inc a
+        ld (en_anim),a
+        ld (en_air),a
+        ld hl,0F400h
+        ld (en_vy),hl
+        ld a,9
+        ld (en_frame),a
+oj1:
+        ld a,(en_air)
+        or a
+        ret nz
+        ld (en_ticks),a
+        ret
+
+o1_again:                       ; 8 ($652C): the script from its start
+        xor a
+        ld (en_ticks),a
+        ld (en_anim),a
+        ld (en_scr),a
+        ret
+
+; --- the walkers' helpers
+o_face:                         ; obj_face ($65A6): his x below its x: it faces left, its speed negated;
+        ld hl,(rx)              ; both saved (+$42, +$46)
+        ld de,(en_x)
+        or a
+        sbc hl,de
+        ld a,0
+        jr nc,ofc1
+        ld hl,(en_vx)
+        call o_neg_hl
+        ld (en_vx),hl
+        ld a,1
+ofc1:
+        ld (en_face),a
+        ld (en_svf),a
+        ld hl,(en_vx)
+        ld (en_svx),hl
+        ret
+
+o_gwalk:                        ; obj_ground_walk ($65CC), on the ground: a tick after landing its saved
+        ld a,(en_air)           ; speed and facing back, frame 1; where the ground 4 px ahead (y + 1)
+        or a                    ; is not solid it turns back (and saves it). (Its jump at a wall, +$2D,
+        ret nz                  ; and the platforms' +$37: none in stage 1.)
+        ld a,(en_land)
+        or a
+        jr z,ogw1
+        ld hl,(en_svx)
+        ld (en_vx),hl
+        ld a,(en_svf)
+        ld (en_face),a
+        ld a,1
+        ld (en_frame),a
+ogw1:
+        ld de,4
+        ld a,(en_vx+1)
+        bit 7,a
+        jr z,ogw2
+        ld de,-4
+ogw2:
+        ld hl,(en_x)
+        add hl,de
+        ld de,(en_y)
+        inc de
+        call gnd_probe
+        or a
+        ret nz
+        ld hl,(en_vx)
+        call o_neg_hl
+        ld (en_vx),hl
+        ld (en_svx),hl
+        ld a,(en_face)
+        xor 1
+        ld (en_face),a
+        ld (en_svf),a
+        ret
+
+o_frames:                       ; FUN_66C6: frames 1-4, 4 ticks each (+$1D) on the ground; 9 in the air
+        ld a,(en_air)
+        or a
+        jr z,ofr1
+        ld a,9
+        ld (en_frame),a
+        ret
+ofr1:
+        ld a,(en_anim)
+        or a
+        jr nz,ofr2
+        ld a,4
+        ld (en_anim),a
+        ld a,(en_frame)
+        inc a
+        cp 5
+        jr c,ofr3
+        ld a,1
+ofr3:
+        ld (en_frame),a
+ofr2:
+        ld hl,en_anim
+        dec (hl)
+        ret
+
+o_range:                        ; FUN_6686: past the camera's range (-32, +288) and moving out, its
+        ld hl,(en_x)            ; saved speed and facing back
+        ld de,(cam_x)
+        or a
+        sbc hl,de
+        ld de,225
+        or a
+        sbc hl,de               ; x - (the camera - 31)
+        jp m,org1               ; x <= the camera - 32
+        ld de,320
+        or a
+        sbc hl,de
+        ret c                   ; x <= the camera + 288
+        ld a,(en_vx+1)
+        bit 7,a
+        ret nz
+        jr org2
+org1:
+        ld a,(en_vx+1)
+        bit 7,a
+        ret z
+org2:
+        ld hl,(en_svx)
+        ld (en_vx),hl
+        ld a,(en_svf)
+        ld (en_face),a
+        ret
+
+o_neg_hl:
+        xor a
+        sub l
+        ld l,a
+        sbc a,a
+        sub h
+        ld h,a
+        ret
+
+; obj_after's gravity and ground for type $01 (+$27 = 7; its probes $79A2 -> $7A5C: landing at x + 9,
+; x and x - 9, a line under the new y): rising in the air, y by its speed and the speed + 1; else the
+; probes: ground there, it stands on it (y = ((new y + 1) & ~7) - 1, speed 0); none, in the air (its
+; x speed a quarter on leaving the ground), y by its speed and the speed + 1, at most 7. (Its wall
+; probe, $7A5C's first word: no walls in stage 1.)
+o1_phys:
+        ld de,(en_vy)
+        ld a,d
+        rla
+        sbc a,a
+        ld b,a
+        ld a,(en_yf)
+        add a,e
+        ld c,a                  ; C = the new y's fraction
+        ld e,d
+        ld d,b
+        ld hl,(en_y)
+        adc hl,de               ; HL = the new y
+        ld a,(en_air)
+        or a
+        jr z,oph1
+        ld a,(en_vy+1)
+        bit 7,a
+        jr z,oph1
+        ld (en_y),hl            ; rising
+        ld a,c
+        ld (en_yf),a
+        ld hl,(en_vy)
+        inc h
+        ld (en_vy),hl
+        ret
+oph1:
+        push hl
+        push bc
+        inc hl
+        ex de,hl                ; DE = the new y + 1
+        ld c,0
+        ld a,9
+        call oph_at
+        xor a
+        call oph_at
+        ld a,256-9
+        call oph_at
+        ld a,c
+        pop bc
+        pop hl
+        or a
+        jr z,oph2
+        inc hl                  ; it stands
+        ld a,l
+        and 0F8h
+        ld l,a
+        dec hl
+        ld (en_y),hl
+        ld a,c
+        ld (en_yf),a
+        xor a
+        ld (en_air),a
+        ld h,a
+        ld l,a
+        ld (en_vy),hl
+        ret
+oph2:
+        ld a,(en_air)
+        or a
+        jr nz,oph3
+        inc a
+        ld (en_air),a
+        push hl
+        ld hl,(en_vx)
+        sra h
+        rr l
+        sra h
+        rr l
+        ld (en_vx),hl
+        pop hl
+oph3:
+        ld (en_y),hl
+        ld a,c
+        ld (en_yf),a
+        ld de,256+256+128       ; (gone 128 px under the camera's view: obj_after's y margin)
+        or a
+        sbc hl,de
+        jr c,oph5
+        xor a
+        ld (en_on),a
+        ret
+oph5:
+        ld hl,(en_vy)
+        inc h
+        bit 7,h
+        jr nz,oph4
+        ld a,h
+        cp 7
+        jr c,oph4
+        ld hl,0700h
+oph4:
+        ld (en_vy),hl
+        ret
+oph_at:                         ; A = dx (signed), DE = y: the ground at (x + dx, y) ORed into C
+        ld l,a
+        rla
+        sbc a,a
+        ld h,a
+        push de
+        ld de,(en_x)
+        add hl,de
+        pop de
+        call gnd_probe
+        or c
+        ld c,a
+        ret
+
+; type $01's death's first step (obj_step6): killed off the street (the ground under it not $81: the
+; ledge) it becomes a falling type $02 (y - 32, variant 1) with the gunman's death. In slot 1 only:
+; the gunman's falling frame has 14 sprite rows, the street slot 12 pattern slots (a street thug
+; killed in a jump's air keeps its own death and falls to the street: docs/PORT_PLAN.md).
+o1_dies:
+        ld a,(en_type)
+        cp 001h
+        ret nz
+        ld a,(en_dstep)
+        or a
+        ret nz
+        ld a,(cur_slot)
+        or a
+        ret z
+        ld hl,(en_x)
+        ld de,(en_y)
+        inc de
+        call gnd_probe
+        cp 3
+        ret z
+        ld a,002h
+        ld (en_type),a
+        ld a,1
+        ld (en_var),a
+        ld (en_air),a
+        ld hl,(en_y)
+        ld de,-32
+        add hl,de
+        ld (en_y),hl
+        ld hl,0
+        ld (en_vy),hl
+        ret
+
+; --- the ground (ground_probe $1C32 over the stage's cells: tools/ground.py, tools/mkrom.py's
+; ground.inc: per map column a mask of its solid 16-px rows and one of its street rows, $81)
+gnd_probe:                      ; HL = world x, DE = world y: A = 0 none, 1 solid, 3 the street; BC, DE kept
+        push bc
+        push de
+        ld bc,-256
+        add hl,bc
+        jr nc,gpb_no            ; x < 256
+        ld a,h
+        cp GND_COLS/16
+        jr nc,gpb_no
+        ld a,l                  ; the column, x / 16
+        rrca
+        rrca
+        rrca
+        rrca
+        and 0Fh
+        ld c,a
+        ld a,h
+        rlca
+        rlca
+        rlca
+        rlca
+        or c
+        add a,a
+        ld c,a
+        ld b,0                  ; BC = the column's word offset
+        ex de,hl
+        ld de,-256
+        add hl,de
+        jr nc,gpb_no            ; y < 256
+        ld a,h
+        or a
+        jr nz,gpb_no
+        ld a,l                  ; the row, (y - 256) / 16
+        rrca
+        rrca
+        rrca
+        rrca
+        and 0Fh
+        ld d,a
+        ld hl,gnd_solid
+        add hl,bc
+        call gpb_bit
+        jr z,gpb_no
+        ld hl,gnd_street
+        add hl,bc
+        call gpb_bit
+        ld a,1
+        jr z,gpb_out
+        ld a,3
+        jr gpb_out
+gpb_no:
+        xor a
+gpb_out:
+        pop de
+        pop bc
+        ret
+gpb_bit:                        ; HL -> a column's mask, D = the row: NZ when its bit is set
+        ld a,d
+        cp 8
+        jr c,gbb1
+        inc hl
+        sub 8
+gbb1:
+        ld e,(hl)
+        inc a
+gbb2:
+        rrc e
+        dec a
+        jr nz,gbb2
+        bit 7,e
+        ret

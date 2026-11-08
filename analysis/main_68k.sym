@@ -156,6 +156,9 @@ db28 spawns_stage1 stage 1's spawn list (40 records, end mark at $DFC0)
 627a obj_01_walkin 3 px a tick until in view
 62c4 obj_01_walkrange 3 px a tick, back at the camera range
 696e obj_01_special +$18 $E0/$E1: a walk out at 3 px a tick for 12 ticks (unused in stage 1)
+66c6 obj_walk_frames a walker's frames: 1-4 (+$12), 4 ticks each (+$1D) on the ground; 9 in the air (+$2C)
+6686 obj_range_back past the camera's range (-32, +288) and moving out: the saved speed and facing (+$42, +$46) back
+7a5c obj_probes_01 obj_after's probes for types $01, $02, $2B ($79A2 by type): the wall probe's word (10), then 3 landing probes at x + 9, x, x - 9
 1c32 ground_probe D5 x, D6 y: D7 = the stage's cell byte ($2008C block map, $2001C cells; bit 7 solid, $81 the street), moving platforms ($FFB3D6) for a 0 cell
 656a obj_01_scripts pointers by variant (1-5) to (action, ticks) scripts
 2008c lv_ground_blockmaps 7 longs by stage: the block map the ground probe reads (16 x 16 bytes)
@@ -303,3 +306,5 @@ db28 spawns_stage1 stage 1's spawn list (40 records, end mark at $DFC0)
 +entry 2292
 +entry 231e
 +entry 3420
++entry 66c6
++entry 6686
