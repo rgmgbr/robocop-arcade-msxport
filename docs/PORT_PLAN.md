@@ -324,8 +324,12 @@ and a run on a freshly powered machine. Release candidates go to the user for th
      losses times DAMAGE_X (1, the arcade's own; make DAMAGE=), a thug's touch 3; energy 0: state
      6, frames $22 and $23 for 8 ticks each, then a new life at his place with full energy and 128
      ticks without losses, blinking as the arcade's does; a test build shows his energy after
-     its tag. Still to come: the hit's flash (8 ticks of palette 15's greens: no bright green in
-     the frozen palette, a choice for the user), lives, the timer, game over (M4).
+     its tag. The new life's blink stays (the user, 2026-11-07). The hit's flash, done the same
+     day (the user: it must exist, green, without lag): his silhouette for 8 ticks and a hit
+     enemy's for 2 in FLASH_COL, entry 15 (440 shown, an olive green: the frozen palette's nearest
+     to palette 15's greens; build/msx/ROBOCOP_ARCADE_test14_flash.png compares them); only his
+     and its colour rows change, once a set at the flash's start and end (the rows' cache keys
+     carry it). Still to come: lives, the timer, game over (M4).
      2. the object engine: the spawner (task_07) on the stage's list with the cap, the slots,
         `obj_after`'s moves and removal, type $2B's walk. Done 2026-11-07 for the street thug:
         stage 1's list as data (tools/spawnlist.py --inc), the walk in order with the cap 1 (a
