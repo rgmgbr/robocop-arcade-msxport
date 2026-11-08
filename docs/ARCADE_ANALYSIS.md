@@ -646,6 +646,42 @@ record whenever the inputs, state or frames shown change).
 - **Objects** (`task_19`, $473C): a table at $FF8FC8 of $48-byte entries, the count in $FF8FC6,
   each run by its type (byte 0) through the table at $480A. While the gun is drawn they wait.
 
+### The HUD (2026-11-08, REA on the routines below; the colours from `make play`'s game snapshots)
+
+- **The text layer** at $244000 is 32 columns by 32 rows of words (64 bytes a row): the colour
+  palette in bits 12-15, the char in bits 0-11. The screen shows rows 1-30 (row r on display
+  lines 8r - 8 to 8r - 1).
+- **Texts** (`print_text`, $1B98: D7 = the index into the pointer table at $3BC46). A record is the
+  layer address (a long word), then words until $FFFF, with $FFFE going on at the next address. The
+  game's texts are ASCII in chars $20-$5F. Text 8 is 1UP (chars $82, $80) at row 3 col 1, text 9 is
+  2UP at col 21, text 10 is POWER in a small font (chars $84-$87, palette 5) at row 29 col 9, and
+  text 17 is ENEMY (palette 2) at row 30 col 8. Both bars start at col 13 (x 104).
+- **POWER** (`hud_power`, $1FF2): one pixel a point of $FFB242. Its cells number $FFB243 / 8 (the
+  energy a life by the DIP: 40 makes 5 cells). Char $64 is a full cell, $64 + 8 - r a cell with
+  r < 8 points, and $8F an empty one (grey ticks). The bar uses palette 4 (blues), or palette 2
+  under 8 points. A full cell's lines are pens 2, 3, 6, 7, 6, 3, 2, 5, which the game shows as
+  (1,34,176), (0,71,221), (0,123,230), (90,230,208), the same back up, then grey (90,90,90).
+- **ENEMY** (`hud_enemy`, $343A, from the bosses' code at $95B0-$9C46): 8 cells of $64 in palette 2.
+  The first shows while the boss (A0) has energy (+$17). Each next one shows while what is left is
+  at least $FFB578, which `hud_enemy_init` ($3420) sets to the boss's energy / 8, 1 at least.
+- **TIME** (`hud_time`, $2292): chars $100-$102 at row 4 col 15. Under them, at row 5 col 13,
+  $FF8FB6 shows as M:SS, its first digit blank when 0. Palette 6 is yellow ((230,230,0) and a
+  darker (208,208,0)); under 0:30 it is palette 2.
+  - `time_init` ($231E) takes the stage's time from $2348 (3:00, 3:00, 4:00, 4:00, 4:00, 5:00). It
+    runs at a stage's start ($3960) and in `player_restart` ($3E1A): each life starts with the
+    full time.
+  - `timer_tick` ($14FA, from `irq6_vbl` at $112C) runs every 57.44 Hz frame while $FF8FB9 bit 0
+    is set ($3A3E sets it; the bosses' code clears it). $FF8FB8 counts 57 down, so a second is 58
+    frames (1.01 s). The time then drops by a BCD second; at 0:00 bit 1 is set, and
+    `player_state_check` ($181F2) sends RoboCop to state 6.
+- **The score**: $FFB214 holds 8 BCD digits. `print_bcd8` ($1FBE) prints them at row 3 col 3 in
+  palette 0, green (34,195,90), with leading zeros blank except the last two ("00").
+  - `score_add` ($1D5C) adds the 4-byte BCD entry of $1DBA indexed by $FFB520, then updates the HI
+    score ($FFB522); the score stops at 99999999.
+  - `obj_damage` ($4C6A) sets $FFB520 to the dead object's type, plus $30 for types $20 and up.
+    That gives the street thug ($2B, entry $5B) 100 points, the thugs who shoot ($01) and the
+    gunmen ($02) 200, and types $03 and $05 800.
+
 ### Not measured yet
 
 - The levels after the attract play's part of level 1. They need a play-through method: inputs

@@ -3,10 +3,12 @@
 ; as the arcade's does.
 ;
 ; Frame: the game logic runs every second VBL (30 Hz at 60 Hz, 25 Hz at 50 Hz; the arcade's runs at
-; 28.72 Hz). A tick moves the camera by the step the last tick decided, runs RoboCop, writes his
-; sprites into the sprite tables' back buffer and leaves the display registers in nx_*: the VBL hook
-; (H.TIMI) sets them all in the same VBL, scroll and sprite tables together. Between ticks the main
-; loop feeds the VDP (one tile command at a time, never waiting on it).
+; 28.72 Hz). A tick moves the camera by the step the last tick decided, runs RoboCop and the enemies,
+; writes the sprites into the sprite tables' back buffer, updates the HUD and leaves the display
+; registers in nx_*: the VBL sets them all at once, scroll and sprite tables together. Between ticks
+; the main loop feeds the VDP (one tile command at a time, never waiting on it). The interrupts are
+; ours, IM 2 (isr_rom, run from RAM): the line interrupt splits the screen for the HUD's strip under
+; the play field (display lines 200-211), the VBL puts the play field's registers back.
 ;
 ; Play field (M1's engines):
 ; - V9958 (MSX2+, turbo R): a 512-pixel ring on pages 0+1 (R#25 SP2 + MSK); R#26/R#27 show the
@@ -17,7 +19,7 @@
 ;   it; if the build is not done the camera waits at the edge.
 ; - The tile cache is VRAM pages 2-3 from 10000h (tile n at x = 16 (n mod 16), y = 512 + 16 (n/16)).
 ;
-; Sprites (sprite mode 2): two sets of tables, swapped by the VBL hook (R#5, R#6):
+; Sprites (sprite mode 2): two sets of tables, swapped by the VBL (R#5, R#6):
 ;   set 0: patterns 1F000h, colours 1F800h, attributes 1FA00h; set 1: 1E000h, 1E800h, 1EA00h.
 ; A test build's tag takes attributes 0-3 and pattern slots 60-63 in both; the enemy follows (SPR0),
 ; then RoboCop, the enemies' bullets and his shots (behind him, as the arcade draws them; a shot or
@@ -40,15 +42,25 @@ ENASLT:    equ 0024h
 GTSTCK:    equ 00D5h
 GTTRIG:    equ 00D8h
 RSLREG:    equ 0138h
-NEWKEY:    equ 0FBE5h
 EXPTBL:    equ 0FCC1h
-H_TIMI:    equ 0FD9Fh
 RG9SAV:    equ 0FFE8h
 BANK_8000: equ 09000h
 BANK_A000: equ 0B000h
 MAPRAM:    equ 0C000h          ; MAP_COLS x 16 words
 VARS:      equ 0E000h
-VIEW_Y:    equ 22              ; R#23: the stage's first displayed line (212 of its 256 shown)
+VIEW_Y:    equ 34              ; R#23: the play field shows page lines 34-233 on display lines 0-199;
+PLAY_H:    equ 200             ; the HUD's strip under it (layout C, the user's choice 2026-11-08)
+HUD_Y:     equ VIEW_Y+PLAY_H   ; the strip's page lines (234-245, in pages 0 and 1): 3 black lines (the
+                               ; split's writes), the glyphs on 3-10 (tools/msxhud.py), a black line
+SPLIT_R19: equ VIEW_Y+PLAY_H-2 ; R#19: FH at the end of display line 198, the split (isr_rom)
+SPLIT_DLY: equ 5               ; the split's turns from the sprites' write to well past line 199's last pixel
+CJ_ROW0:   equ VIEW_Y/16       ; the tile rows a column job draws: 2-14 (the shown lines; row 14's first
+CJ_END:    equ (VIEW_Y+PLAY_H+15)/16   ; CJ_LASTNY lines only: the strip is under it)
+CJ_LASTNY: equ VIEW_Y+PLAY_H-16*(CJ_END-1)
+IM2_TAB:   equ 0CD00h          ; 257 bytes of IM2_VEC (I = CDh): any data-bus value leads to ISR_RAM
+IM2_VEC:   equ 0CFh
+ISR_RAM:   equ 0CFCFh          ; the interrupt routine, copied there from isr_rom: no cartridge read
+                               ; between the split's line match and its timed writes
 CAM_MAX:   equ MAP_COLS*16-256
 WORLD_X0:  equ 256             ; the arcade's world x of the map's column 0
 WORLD_Y0:  equ 256             ; the arcade's world y of the page's line 0
@@ -75,7 +87,7 @@ col_hi:    equ VARS+4
 cj_col:    equ VARS+5          ; the column job: map column,
 cj_x:      equ VARS+6          ;   destination x and page,
 cj_page:   equ VARS+7
-cj_row:    equ VARS+8          ;   next row (16 = no job)
+cj_row:    equ VARS+8          ;   next row (CJ_END = no job)
 d_page:    equ VARS+9          ; V9938: the shown page,
 d_base:    equ VARS+10         ;   its base (word),
 b_state:   equ VARS+12         ;   the build: 0 none, 1 copy to issue, 2 column, 3 ready
@@ -94,7 +106,8 @@ spr_set:   equ VARS+26         ; the sprite set shown (or about to be)
 set_comp:  equ VARS+27         ; 2 bytes: the composition each set holds (FFh: none)
 cam_rem:   equ VARS+29         ; the camera's distance still to go (player_camera's $FFB266)
 cam_step:  equ VARS+30         ; the camera's step for the next tick
-old_timi:  equ VARS+32         ; 5 bytes: H.TIMI before us (chained)
+cur_a:     equ VARS+32         ; the play field's scroll shown (nx_a, nx_b once applied): the VBL puts them
+cur_b:     equ VARS+33         ;   back every frame, after the split has set the strip's
 joy:       equ VARS+40         ; the arcade's $FF8DD0: bit 0 up, 1 down, 2 left, 3 right, 4 attack, 5 jump
 joy_new:   equ VARS+41         ; $FF8DD1
 joy_old:   equ VARS+42         ; $FF8DD2
@@ -156,7 +169,7 @@ SHOT_SLOT: equ 55              ; the shots' patterns (5, tools/msxsprites.py SHO
 spr_base:  equ VARS+229        ; word: the sprite plane's left edge (cam_x; V9938: d_base)
 n_sh:      equ VARS+231        ; the shots drawn this tick
 grade:     equ VARS+236        ; the colour grade shown (pal.inc, tools/msxgrade.py)
-pal_pending: equ VARS+237      ; 1: the VBL hook writes that grade's palette with the next display
+pal_pending: equ VARS+237      ; 1: the VBL writes that grade's palette with the next display
 anchor16:  equ VARS+238        ; word: his anchor's x on the sprite plane, 16 bits (it may leave 0-255)
 MAXSPR:    equ 20              ; his sprites a composition, at most (tools/msxsprites.py asserts it)
 row_src:   equ VARS+256        ; MAXSPR x 4: each of his rows this tick: the pool entry (bank, offset
@@ -265,6 +278,30 @@ DR_ROWS:    equ 22              ; 2 x E_SET_ROWS: the rows each set's colour tab
 DR_RSRC:    equ DR_ROWS+2*E_SET_ROWS ; MAXEN x 4: its rows' pool entries (bank, offset word) and EC bits
 DB_LEN:    equ DR_RSRC+4*MAXEN
 db_blk:    equ VARS+1792       ; E700h: 2 x DB_LEN
+HUD:       equ VARS+1024       ; E400h-E47Fh: the HUD (tools/msxhud.py's cells, HUD_* places)
+h_row:     equ HUD             ; 32: the strip's cells this tick
+h_shown:   equ HUD+32          ; 32: the cells VRAM holds (FFh: to be drawn)
+t_min:     equ HUD+64          ; the time, BCD ($FF8FB6): minutes,
+t_sec:     equ HUD+65          ;   seconds
+t_sub:     equ HUD+66          ; VBLs to its next second ($FF8FB8)
+t_run:     equ HUD+67          ; 1: it runs ($FF8FB9 bit 0)
+score:     equ HUD+68          ; 4: the score, BCD, its highest digits first ($FFB214)
+b_on:      equ HUD+72          ; 1: a boss fight: ENEMY and its bar in the score's place
+b_hp:      equ HUD+73          ; the boss's energy (its +$17)
+b_step:    equ HUD+74          ; a cell's worth: its energy at the start / 8, 1 at least ($FFB578)
+b_demo:    equ HUD+75          ; a test build: key 4 shows ENEMY, a boss losing a point a second
+k4_old:    equ HUD+76          ; key 4 at the last tick (0: pressed)
+h_e:       equ HUD+77          ; the values this tick's row shows (latched; the checks read them): his
+h_tmin:    equ HUD+78          ;   energy, the time,
+h_tsec:    equ HUD+79
+h_score:   equ HUD+80          ;   4: the score,
+h_bon:     equ HUD+84          ;   the boss
+h_bhp:     equ HUD+85
+h_bstep:   equ HUD+86
+split_list: equ HUD+88         ; 24: the split's writes (8 register bytes, then the colours 8-15)
+hc_hi:     equ HUD+112         ; hud_cell's A16-A14
+hn_blk:    equ HUD+113         ; 10: the values read this tick, in h_e's order (unchanged: no new row)
+HUD_VA:    equ (HUD_Y+HUD_GLYPHY)*128  ; the glyphs' first line in VRAM, page 0 (page 1: + 8000h)
 BUD:       equ VARS+768        ; the sprite budget's work area (E300h-E3FFh; the dumps take E000h-E8FFh)
 e_nb:      equ BUD             ; the enemies' bands (both slots): count, then 16 x (first line, rows)
 e_bands:   equ e_nb+1
@@ -289,7 +326,7 @@ b_room:    equ BUD+230         ; the enemies' rows that fit in the table
 shot_hid:  equ BUD+233         ; bit k: shot k left out this tick (its line would pass 8)
 bx_a:      equ BUD+234         ; box_hit's boxes: centre x, y (words), half w, h
 bx_b:      equ BUD+240
-flip_wait: equ VARS+240        ; V9938: 1 from a page flip until the VBL hook shows it
+flip_wait: equ VARS+240        ; V9938: 1 from a page flip until the VBL shows it
 HIDE_Y:    equ VIEW_Y+216      ; a sprite wholly off the screen: display line y + 1 - R#23 = 217, under
                                ; the 212 lines (and 216 after the y 216 rule's move, still under them)
 
@@ -324,7 +361,7 @@ init:
         ld (pal_pending),a
         ld a,GRADE0             ; the palette screen_init wrote
         ld (grade),a
-        ld a,16
+        ld a,CJ_END
         ld (cj_row),a
         call robo_init
         ld a,(is9958)
@@ -335,7 +372,8 @@ init:
 init38:
         call v38_start
 init_go:
-        call hook_install
+        call hud_init
+        call isr_install
         ld bc,06201h        ; R#1: display on, VBL interrupt, 16x16 sprites
         call wrreg
         ld a,(vbl_count)
@@ -380,6 +418,7 @@ tk_go:                          ; of the picture to be thrown back when the came
         call shots_move
         call robo_frames_comp
         call robo_sprites
+        call hud_update
         call feed38
         call camera_decide
         jp show_set
@@ -424,42 +463,135 @@ cr2:
         or a
         ret
 
-hook_install:
-        di
-        ld hl,H_TIMI
-        ld de,old_timi
-        ld bc,5
+isr_install:                    ; IM 2: the split's line interrupt and the VBL, both ours (the BIOS's
+        ld hl,IM2_TAB           ; interrupt routine no longer runs: no H.TIMI, NEWKEY, JIFFY)
+        ld de,IM2_TAB+1
+        ld bc,256
+        ld (hl),IM2_VEC
         ldir
-        ld a,0C3h
-        ld (H_TIMI),a
-        ld hl,vbl_hook
-        ld (H_TIMI+1),hl
+        ld hl,isr_rom
+        ld de,ISR_RAM
+        ld bc,ISR_LEN
+        ldir
+        ld a,(is9958)           ; the split's writes: the strip's scroll and mask, R#16 = 8, then the
+        or a                    ; HUD's colours 8-15 (tools/msxhud.py)
+        ld hl,split_38
+        jr z,isi1
+        ld hl,split_58
+isi1:
+        ld de,split_list
+        ld bc,8
+        ldir
+        ld hl,hud_pal
+        ld bc,16
+        ldir
+        di
+        ld a,IM2_TAB/256
+        ld i,a
+        im 2
+        ld a,SPLIT_R19
+        out (VDP_CTRL),a
+        ld a,080h+19
+        out (VDP_CTRL),a        ; R#19: FH at the end of display line 198
+        ld a,016h
+        out (VDP_CTRL),a
+        ld a,080h+0
+        out (VDP_CTRL),a        ; R#0: G4, IE1 (the line interrupt)
         ei
         ret
+split_38:                       ; V9938: R#18 0 (three times, the V9958's list being longer), R#16 = 8
+        db 0,080h+18, 0,080h+18, 0,080h+18, 8,080h+16
+split_58:                       ; V9958: R#26 0, R#27 0 (page 0 from x 0), R#25 SP2 without MSK, R#16 = 8
+        db 0,080h+26, 0,080h+27, 1,080h+25, 8,080h+16
 
-vbl_hook:                       ; H.TIMI (the BIOS's interrupt routine has saved the registers)
+; The interrupt routine, run from ISR_RAM (relative jumps only; calls into the fixed code banks).
+; FH, the end of display line 198 (R#19 against the line + R#23, the same on the V9938, the V9958 and
+; the One Chip MSX's VDP, robocop2's docs/MSX_ARCHITECTURE.md): the sprites off (R#8 is taken at a
+; line's start: from line 200 on, the strip's first black line), then, past the last pixel of line
+; 199, the strip's scroll (V9938 R#18; V9958 R#26, R#27 and no border mask) and its colours 8-15,
+; all during the strip's three black lines (200-202: black on every page and scroll, so that when
+; within them each write lands does not show). From the match: the sprites' write 150-210 T-states
+; (IM 2's response, the instruction under way, the main program's short DI spells), line 200's latch
+; of R#8 at 259 (robocop2's measures: 1554-1712 VDP ticks); the first scroll write 240-300 (line
+; 199's last pixel at 228); the last colour 690-750; the glyphs' first line (203) at 969. The main
+; program keeps interrupts off only around port 99h sequences (vdp_cmd_go's 15 indirect writes run
+; with them on). The interrupt is taken, never polled: a real V9938 loses FH to some polls of S#1
+; (robocop2, 2026-10-24).
+isr_rom:
         push af
-        ld hl,vbl_count
+        ld a,1
+        out (VDP_CTRL),a
+        ld a,08Fh
+        out (VDP_CTRL),a        ; R#15 = 1
+        in a,(VDP_CTRL)         ; S#1 (the read acknowledges FH)
+        rrca
+        jr nc,is_nofh
+        ld a,00Ah
+        out (VDP_CTRL),a
+        ld a,080h+8
+        out (VDP_CTRL),a        ; R#8: sprites off
+        push bc
+        push hl
+        ld b,SPLIT_DLY
+is_dly:
+        djnz is_dly
+        ld hl,split_list
+        ld c,VDP_CTRL
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        ld c,VDP_PAL
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        jr is_s0
+is_nofh:
+        push bc
+        push hl
+is_s0:
+        xor a
+        out (VDP_CTRL),a
+        ld a,08Fh
+        out (VDP_CTRL),a        ; R#15 = 0
+        in a,(VDP_CTRL)         ; S#0 (acknowledges VBLANK)
+        rlca
+        call c,isr_vbl
+        pop hl
+        pop bc
+        pop af
+        ei
+        reti
+ISR_LEN:   equ $-isr_rom
+
+isr_vbl:                        ; the VBL (interrupts off): the play field's registers and colours back
+        push de                 ; for the next frame (the split set the strip's), a tick's display
+        ld hl,vbl_count         ; when one waits, the HUD's clock
         inc (hl)
         ld a,(show_pending)
         or a
-        jr z,vh_done
-        ld a,(is9958)
-        or a
-        ld bc,26*256+27         ; V9958: R#26, R#27
-        jr nz,vh_scroll
-        ld bc,2*256+18          ; V9938: R#2, R#18
-vh_scroll:
+        jr z,iv_regs
         ld a,(nx_a)
-        out (VDP_CTRL),a
-        ld a,b
-        or 080h
-        out (VDP_CTRL),a
+        ld (cur_a),a
         ld a,(nx_b)
-        out (VDP_CTRL),a
-        ld a,c
-        or 080h
-        out (VDP_CTRL),a
+        ld (cur_b),a
         ld a,(nx_r5)
         out (VDP_CTRL),a
         ld a,080h+5
@@ -470,29 +602,77 @@ vh_scroll:
         out (VDP_CTRL),a
         ld a,(pal_pending)      ; a new colour grade (a test build's keys 1-3) shows with this display
         or a
-        jr z,vh_applied
+        jr z,iv_regs
         xor a
         ld (pal_pending),a
         out (VDP_CTRL),a        ; R#16 = 0: the palette from colour 0
         ld a,080h+16
         out (VDP_CTRL),a
-        ld a,(grade)
-        rrca
-        rrca
-        rrca                    ; x 32 (the grade < 8)
-        ld c,a
-        ld b,0
-        ld hl,pal_grades
-        add hl,bc
+        call pal_of
         ld bc,02000h+VDP_PAL
         otir
+iv_regs:
+        ld a,(is9958)
+        or a
+        jr z,iv38
+        ld a,(cur_a)
+        out (VDP_CTRL),a
+        ld a,080h+26
+        out (VDP_CTRL),a
+        ld a,(cur_b)
+        out (VDP_CTRL),a
+        ld a,080h+27
+        out (VDP_CTRL),a
+        ld a,3
+        out (VDP_CTRL),a
+        ld a,080h+25
+        out (VDP_CTRL),a        ; SP2 + MSK
+        jr iv_spr
+iv38:
+        ld a,(cur_a)
+        out (VDP_CTRL),a
+        ld a,080h+2
+        out (VDP_CTRL),a        ; R#2: the page
+        ld a,(cur_b)
+        out (VDP_CTRL),a
+        ld a,080h+18
+        out (VDP_CTRL),a
+iv_spr:
+        ld a,008h
+        out (VDP_CTRL),a
+        ld a,080h+8
+        out (VDP_CTRL),a        ; sprites on
+        ld a,8
+        out (VDP_CTRL),a
+        ld a,080h+16
+        out (VDP_CTRL),a        ; R#16 = 8: the stage's colours 8-15 back
+        call pal_of
+        ld de,16
+        add hl,de
+        ld bc,01000h+VDP_PAL
+        otir
+        ld a,(show_pending)
+        or a
+        jr z,iv_clock
 vh_applied:                     ; (the checks' breakpoint: a tick's display is now set, RAM matches it)
         xor a
         ld (show_pending),a
         ld (flip_wait),a
-vh_done:
-        pop af
-        jp old_timi
+iv_clock:
+        call hud_clock
+        pop de
+        ret
+
+pal_of:                         ; HL -> the shown grade's 32 palette bytes
+        ld a,(grade)
+        rrca
+        rrca
+        rrca                    ; x 32 (the grade < 8)
+        ld l,a
+        ld h,0
+        ld de,pal_grades
+        add hl,de
+        ret
 
 show_set:                       ; the tick's display: scroll registers and the sprite set just written
         ld a,(spr_set)
@@ -598,15 +778,15 @@ vdp_cmd:                        ; HL -> 15 bytes for R#32-R#46, after the VDP is
         push hl
         call vdp_wait
         pop hl
-vdp_cmd_go:                     ; the same, the caller having seen the VDP idle
-        di
+vdp_cmd_go:                     ; the same, the caller having seen the VDP idle (interrupts off only for
+        di                      ; R#17: the split's interrupt must not wait for the 15 writes)
         ld a,32
         out (VDP_CTRL),a
         ld a,080h+17
         out (VDP_CTRL),a
+        ei
         ld bc,0F00h+VDP_IND
         otir
-        ei
         ret
 
 vram_at:                        ; A = A16-A14, HL = A13-A0: VRAM writes from there (interrupts off)
@@ -734,7 +914,7 @@ map_load:
 ; --- the column job: the 16 tiles of map column cj_col to (cj_x, cj_page)
 col_start:                      ; A = map column; cj_x, cj_page set
         ld (cj_col),a
-        xor a
+        ld a,CJ_ROW0
         ld (cj_row),a
         ret
 
@@ -752,7 +932,7 @@ col_now:                        ; A = map column: draw it and wait (start-up onl
 cn1:
         call feed_one
         ld a,(cj_row)
-        cp 16
+        cp CJ_END
         jr c,cn1
         jp vdp_wait
 
@@ -791,11 +971,18 @@ it2:
         ld a,(cj_x)
         ld (cmd_t+4),a          ; DX
         ld a,(cj_row)
+        cp CJ_END-1
+        ld c,16
+        jr nz,it3
+        ld c,CJ_LASTNY          ; (the last row: the lines above the strip only)
+it3:
         rlca
         rlca
         rlca
         rlca
         ld (cmd_t+6),a          ; DY = 16 row, on page cj_page
+        ld a,c
+        ld (cmd_t+10),a         ; NY
         ld a,(cj_page)
         ld (cmd_t+7),a
         ld hl,cmd_t
@@ -806,7 +993,7 @@ feed_step:                      ; the VDP's next bit of play-field work, never w
         or a
         jr z,fs38
         ld a,(cj_row)
-        cp 16
+        cp CJ_END
         jp c,feed_one
         jp v58_columns
 fs38:
@@ -816,7 +1003,7 @@ fs38:
         cp 2
         ret nz
         ld a,(cj_row)
-        cp 16
+        cp CJ_END
         jp c,feed_one
         ld a,3
         ld (b_state),a
@@ -915,7 +1102,7 @@ v58_regs:                       ; B = R#26 = (ring + 7) / 8, C = R#27 = 8 R#26 -
 
 v58_columns:                    ; keep [cx - 1, cx + 17] drawn, one new column at a time
         ld a,(cj_row)
-        cp 16
+        cp CJ_END
         ret c                   ; a column is still being drawn
         call cx_of
         ld l,a                  ; L = cx
@@ -1065,8 +1252,8 @@ vw_go:
         ld a,2
         ld (b_state),a
         ret
-cmd_page:                       ; HMMM 240 x 224, lines 16-239 (SX, the pages, DX filled in): the lines
-        db 0,0,16,0, 0,0,16,0, 240,0, 224,0, 0, 0, 0D0h   ; R#23 shows (22-233), not the page's 256
+cmd_page:                       ; HMMM 240 x PLAY_H, the play field's lines (SX, the pages, DX filled in):
+        db 0,0,VIEW_Y,0, 0,0,VIEW_Y,0, 240,0, PLAY_H,0, 0, 0, 0D0h  ; never the strip under them
 
 ; --- the camera (player_camera, $18772): it keeps RoboCop's anchor within 136 px of the left edge,
 ; moving at most 6 px a tick; in stage 1 it never moves back.
@@ -1172,7 +1359,8 @@ ca38_wait:                      ; not built yet: the camera waits at the page's 
 ; attacks, B jumps. As read_inputs ($18A2): joy_new = newly pressed, attack held 48 ticks repeats.
         if TAG
 grade_keys:                     ; a test build: keys 1-3 (keyboard row 0 bits 1-3, 0 = pressed) choose
-        ld a,(NEWKEY)           ; the colour grade, to compare them on a real display
+        xor a                   ; the colour grade, to compare them on a real display
+        call kb_row
         ld c,0
         bit 1,a
         jr z,gk_set
@@ -1230,7 +1418,8 @@ ri2:
         pop bc
         or a
         jr nz,ri_jmp
-        ld a,(NEWKEY+4)
+        ld a,4
+        call kb_row
         bit 2,a                 ; M
         jr nz,ri3
 ri_jmp:
@@ -1360,8 +1549,9 @@ sd1:
         and 1
         ld (r_dphase),a
         ret nz
-        ld a,ENERGY             ; a new life: full energy, INVUL ticks without losses; his place, his gun
-        ld (r_energy),a         ; and the stage as they were (player_vars $3A74: state 0, aim right)
+        call time_init          ; a new life: the stage's time again (player_restart $3D78), full energy,
+        ld a,ENERGY             ; INVUL ticks without losses; his place, his gun and the stage as they
+        ld (r_energy),a         ; were (player_vars $3A74: state 0, aim right)
         ld a,INVUL
         ld (r_invul),a
         xor a
@@ -1740,13 +1930,18 @@ add_88:                         ; (HL: fraction, word) += DE (signed 8.8)
         ld (hl),a
         ret
 
-r_jumpcheck:                    ; $181F2: no energy -> state 6; jump pressed, not crouched -> state 1
-        ld a,(r_f236)
+r_jumpcheck:                    ; $181F2: no energy or no time -> state 6; jump pressed, not crouched ->
+        ld a,(r_f236)           ; state 1
         bit 6,a
         ret nz
         ld a,(r_energy)
         or a
+        jr z,rj0
+        ld a,(t_min)
+        ld hl,t_sec
+        or (hl)
         jr nz,rj1
+rj0:
         ld hl,r_f236
         set 6,(hl)
         ld a,6
@@ -3902,7 +4097,8 @@ en_step:
         or a
         ret z
         if TAG
-        ld a,(NEWKEY)           ; a test build: key 5 held keeps it where it is
+        xor a                   ; a test build: key 5 held keeps it where it is
+        call kb_row
         bit 5,a
         ret z
         endif
@@ -4342,6 +4538,8 @@ edm1:
         ret nz
         inc a
         ld (en_dead),a
+        ld a,(en_type)          ; its points ($FFB520 = its type, $1D5C)
+        call score_add
         ld hl,0
         ld (en_vx),hl
         ld (en_vy),hl
@@ -5138,7 +5336,7 @@ epl1:
         ld a,(ix+0)
         or a
         jr z,epl9
-        ld l,(ix+6)             ; its top line: y - 264, from VIEW_Y - 15 to VIEW_Y + 211
+        ld l,(ix+6)             ; its top line: y - 264, from VIEW_Y - 15 to VIEW_Y + PLAY_H - 1
         ld h,(ix+7)
         ld de,-264
         add hl,de
@@ -5148,7 +5346,7 @@ epl1:
         ld a,l
         cp VIEW_Y-15
         jr c,epl9
-        cp VIEW_Y+212
+        cp VIEW_Y+PLAY_H
         jr nc,epl9
         dec a
         cp 216
@@ -5913,6 +6111,491 @@ tg_fill:                        ; B bytes of colour C to VRAM
         ret
 tag_sat:                        ; y = the line + R#23 - 1; patterns 240-252 (slots 60-63): the text, his
         db 4+VIEW_Y-1,16,240,0, 4+VIEW_Y-1,32,244,0, 4+VIEW_Y-1,48,248,0, 4+VIEW_Y-1,72,252,0  ; energy
+
+; --- the HUD: layout C (the user's choice, 2026-11-08), a strip of 12 lines under the play field,
+; one row of the arcade's text-layer characters (tools/msxhud.py: its cells in HUD_BANK, their
+; places HUD_*): POWER and its bar, TIME, then 1UP and the score, or ENEMY and the boss's bar in a
+; boss fight. The strip lives in page lines HUD_Y-HUD_Y+11 of pages 0 and 1 (the play field's
+; columns and page builds stop above it); the split (isr_rom) shows it with its own scroll and
+; colours. Each tick the row is made from the values (latched in h_*) and the cells that changed are
+; written into VRAM by the CPU (both pages on the V9938, whose display flips between them).
+hud_init:                       ; the strip black (colour 1) in pages 0 and 1, the time, the score,
+        ld hl,cmd_hudv          ; then every cell drawn
+        call vdp_cmd
+        ld hl,cmd_hudv+15
+        call vdp_cmd
+        call vdp_wait
+        call time_init
+        xor a
+        ld hl,score
+        ld (hl),a
+        inc hl
+        ld (hl),a
+        inc hl
+        ld (hl),a
+        inc hl
+        ld (hl),a
+        ld (b_on),a
+        ld (b_demo),a
+        ld a,64
+        ld (b_hp),a
+        ld a,8
+        ld (b_step),a
+        ld a,010h
+        ld (k4_old),a
+        ld hl,h_shown
+        ld b,32
+hi1:
+        ld (hl),0FFh
+        inc hl
+        djnz hi1
+        ld a,0FFh
+        ld (h_e),a              ; (a value no tick reads: the first row is made)
+        jp hud_update
+cmd_hudv:                       ; HMMV 256 x HUD_STRIP of colour 1 at the strip, page 0 then page 1
+        db 0,0,0,0, 0,0,HUD_Y,0, 0,1, HUD_STRIP,0, 011h, 0, 0C0h
+        db 0,0,0,0, 0,0,HUD_Y,1, 0,1, HUD_STRIP,0, 011h, 0, 0C0h
+
+time_init:                      ; the stage's time ($231E: stage 1's 3:00), running: at the game's start
+        call t_second           ; and each new life (player_restart $3D78)
+        di
+        ld (t_sub),a
+        ld a,3
+        ld (t_min),a
+        xor a
+        ld (t_sec),a
+        inc a
+        ld (t_run),a
+        ei
+        ret
+t_second:                       ; A = the VBLs of a second: the arcade's is 58 frames at 57.44 Hz (1.01 s),
+        ld a,(RG9SAV)           ; here 61 at 60 Hz, 50 at 50 Hz
+        and 2
+        ld a,61
+        ret z
+        ld a,50
+        ret
+
+hud_clock:                      ; the VBL's (the arcade's $14FA, its VBL's): a second off the time each
+        ld a,(t_run)            ; t_second VBLs, down to 0:00 (RoboCop's state 0 then dies, r_jumpcheck)
+        or a
+        ret z
+        ld hl,t_sub
+        dec (hl)
+        ret nz
+        call t_second
+        ld (hl),a
+        ld hl,t_sec
+        ld a,(hl)
+        or a
+        jr nz,hcl1
+        ld a,(t_min)
+        or a
+        ret z                   ; (0:00 stays)
+        dec a                   ; (the minutes: one BCD digit)
+        ld (t_min),a
+        ld (hl),059h
+        jr hcl2
+hcl1:
+        sub 1
+        daa
+        ld (hl),a
+hcl2:
+        if TAG
+        ld a,(b_demo)           ; a test build's ENEMY (key 4): its boss loses a point a second
+        or a
+        ret z
+        ld hl,b_hp
+        dec (hl)
+        ret nz
+        ld (hl),64
+        endif
+        ret
+
+hud_update:                     ; this tick's strip: the values read; when one changed, latched (h_*),
+        if TAG                  ; the row made and the cells that changed drawn
+        call boss_key
+        endif
+        ld a,(r_energy)
+        ld (hn_blk),a
+        di
+        ld a,(t_min)
+        ld (hn_blk+h_tmin-h_e),a
+        ld a,(t_sec)
+        ld (hn_blk+h_tsec-h_e),a
+        ld a,(b_hp)
+        ld (hn_blk+h_bhp-h_e),a
+        ei
+        ld a,(b_on)
+        ld (hn_blk+h_bon-h_e),a
+        ld a,(b_step)
+        ld (hn_blk+h_bstep-h_e),a
+        ld hl,score
+        ld de,hn_blk+h_score-h_e
+        ld bc,4
+        ldir
+        ld hl,hn_blk
+        ld de,h_e
+        ld b,h_bstep+1-h_e
+hu1:
+        ld a,(de)
+        cp (hl)
+        jr nz,hu2
+        inc hl
+        inc de
+        djnz hu1
+        ret                     ; (the same values: the same row)
+hu2:
+        ld hl,hn_blk
+        ld de,h_e
+        ld bc,h_bstep+1-h_e
+        ldir
+        call hud_row
+        jp hud_draw
+
+        if TAG
+boss_key:                       ; a test build: key 4 shows ENEMY (a boss of 64 points, 8 a cell, losing
+        xor a                   ; one a second) or takes it away
+        call kb_row
+        and 010h                ; (0: pressed)
+        ld hl,k4_old
+        ld c,(hl)
+        ld (hl),a
+        ret nz
+        ld a,c
+        or a
+        ret z                   ; (held)
+        di
+        ld a,(b_demo)
+        xor 1
+        ld (b_demo),a
+        ld (b_on),a
+        ld a,64
+        ld (b_hp),a
+        ld a,8
+        ld (b_step),a
+        ei
+        ret
+        endif
+
+hud_row:                        ; h_row from the latched values, as the arcade prints them
+        ld hl,h_row
+        ld b,32
+hr0:
+        ld (hl),HC_BLANK
+        inc hl
+        djnz hr0
+        ld hl,h_row+HUD_POW_X   ; POWER (text 10)
+        ld a,HC_POW_0
+        ld b,4
+hr1:
+        ld (hl),a
+        inc a
+        inc hl
+        djnz hr1
+        ld hl,h_row+HUD_BAR_X   ; its bar (hud_power $1FF2): a pixel a point, the full cells, one
+        ld a,(h_e)              ; partial, then the empty ones; red under 8 points
+        ld d,a
+        ld c,HC_BB_0
+        cp 8
+        jr nc,hr2
+        ld c,HC_BR_0
+hr2:
+        ld b,HUD_BAR_N
+hr3:
+        ld a,d
+        cp 8
+        jr c,hr4
+        sub 8
+        ld d,a
+        ld a,c                  ; full
+        jr hr6
+hr4:
+        or a
+        ld a,c
+        jr nz,hr5
+        add a,8                 ; empty
+        jr hr6
+hr5:
+        add a,8                 ; a partial cell: $64 + 8 - the points
+        sub d
+        ld d,0
+hr6:
+        ld (hl),a
+        inc hl
+        djnz hr3
+        ld a,(h_tmin)           ; TIME (hud_time $2292): red under 0:30
+        or a
+        jr nz,hr7               ; (carry clear)
+        ld a,(h_tsec)
+        cp 030h
+hr7:
+        ld bc,HC_TYL_0*256+HC_TY_0
+        ld e,HC_TY_COL
+        jr nc,hr8
+        ld bc,HC_TRL_0*256+HC_TR_0
+        ld e,HC_TR_COL
+hr8:
+        ld hl,h_row+HUD_TIME_X
+        ld a,b
+        ld (hl),a
+        inc hl
+        inc a
+        ld (hl),a
+        inc hl
+        inc a
+        ld (hl),a
+        ld hl,h_row+HUD_TDIG_X  ; M:SS
+        ld a,(h_tmin)
+        and 0Fh
+        add a,c
+        ld (hl),a
+        inc hl
+        ld (hl),e
+        inc hl
+        ld a,(h_tsec)
+        rrca
+        rrca
+        rrca
+        rrca
+        and 0Fh
+        add a,c
+        ld (hl),a
+        inc hl
+        ld a,(h_tsec)
+        and 0Fh
+        add a,c
+        ld (hl),a
+        ld a,(h_bon)
+        or a
+        jr z,hr_score
+        ld hl,h_row+HUD_EN_X    ; ENEMY (text 17) and its 8 cells (hud_enemy $343A): the first while the
+        ld (hl),HC_EN_E         ; boss has energy, each next one while what is left is a cell's worth
+        inc hl
+        ld (hl),HC_EN_N
+        inc hl
+        ld (hl),HC_EN_E
+        inc hl
+        ld (hl),HC_EN_M
+        inc hl
+        ld (hl),HC_EN_Y
+        ld hl,h_row+HUD_EBAR_X
+        ld a,(h_bstep)
+        ld e,a
+        ld a,(h_bhp)
+        or a
+        ret z
+        ld (hl),HC_BR_0
+        inc hl
+        sub e
+        jr nc,hr9
+        xor a
+hr9:
+        ld d,a
+        ld b,7
+hr10:
+        ld a,d
+        cp e
+        ret c
+        sub e
+        ld d,a
+        ld (hl),HC_BR_0
+        inc hl
+        djnz hr10
+        ret
+hr_score:                       ; 1UP and the score's 8 digits, no leading zeros but the last two ($1FBE)
+        ld hl,h_row+HUD_UP_X
+        ld (hl),HC_UP_1
+        inc hl
+        ld (hl),HC_UP_2
+        ld hl,h_row+HUD_SC_X
+        ld de,h_score
+        ld bc,0400h             ; B: the bytes, C: 1 once a digit shows
+hsc1:
+        ld a,b
+        dec a
+        jr nz,hsc2
+        ld c,1                  ; (the last byte: both its digits)
+hsc2:
+        ld a,(de)
+        rrca
+        rrca
+        rrca
+        rrca
+        call hs_dig
+        ld a,(de)
+        call hs_dig
+        inc de
+        djnz hsc1
+        ret
+hs_dig:                         ; A's low digit into (HL), unless a leading zero; HL + 1
+        and 0Fh
+        jr nz,hsd1
+        bit 0,c
+        jr z,hsd2
+hsd1:
+        ld c,1
+        add a,HC_SC_0
+        ld (hl),a
+hsd2:
+        inc hl
+        ret
+
+hud_draw:                       ; the cells whose number changed, into the strip
+        ld a,HUD_BANK
+        ld (BANK_8000),a
+        ld hl,h_row
+        ld de,h_shown
+        ld b,0
+hd1:
+        ld a,(de)
+        cp (hl)
+        jr z,hd2
+        ld a,(hl)
+        ld (de),a
+        push hl
+        push de
+        push bc
+        ld e,b
+        call hud_cell
+        pop bc
+        pop de
+        pop hl
+hd2:
+        inc hl
+        inc de
+        inc b
+        ld a,b
+        cp 32
+        jr c,hd1
+        ret
+
+hud_cell:                       ; A = a cell, E = its column: its 8 lines of 4 bytes into the strip,
+        ld l,a                  ; page 0, and page 1 on the V9938
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld bc,08000h
+        add hl,bc               ; HL -> its 32 bytes
+        ld a,e
+        add a,a
+        add a,a
+        ld e,a
+        ld d,0
+        push hl
+        ld hl,HUD_VA&03FFFh
+        add hl,de
+        ex de,hl                ; DE = A13-A0 of its first line
+        pop hl
+        ld a,HUD_VA/04000h
+        call hc_page
+        ld a,(is9958)
+        or a
+        ret nz
+        ld bc,-32
+        add hl,bc
+        ld a,HUD_VA/04000h+2
+hc_page:                        ; A = A16-A14, DE = A13-A0, HL -> 32 bytes: 8 lines of 4
+        ld (hc_hi),a
+        push de
+        ld b,8
+hcp1:
+        push bc
+        di
+        ld a,(hc_hi)
+        out (VDP_CTRL),a
+        ld a,08Eh
+        out (VDP_CTRL),a        ; R#14 = A16-A14
+        ld a,e
+        out (VDP_CTRL),a
+        ld a,d
+        or 040h
+        out (VDP_CTRL),a        ; write from A13-A0
+        ei
+        ld c,VDP_DATA
+        outi
+        outi
+        outi
+        outi
+        ex de,hl
+        ld bc,128
+        add hl,bc
+        ex de,hl
+        pop bc
+        djnz hcp1
+        pop de
+        ret
+
+score_add:                      ; A = a killed enemy's type: its points ($1D5C, the table at $1DBA by type,
+        ld hl,pts_tab           ; $20 and up at type + $30), BCD, to the score (99999999 at most)
+        ld b,PTS_N
+sca1:
+        cp (hl)
+        inc hl
+        jr z,sca2
+        inc hl
+        inc hl
+        djnz sca1
+        ret
+sca2:
+        ld d,(hl)
+        inc hl
+        ld e,(hl)
+        ld hl,score+3
+        ld a,(hl)
+        add a,e
+        daa
+        ld (hl),a
+        dec hl
+        ld a,(hl)
+        adc a,d
+        daa
+        ld (hl),a
+        dec hl
+        ld a,(hl)
+        adc a,0
+        daa
+        ld (hl),a
+        dec hl
+        ld a,(hl)
+        adc a,0
+        daa
+        ld (hl),a
+        ret nc
+        ld a,099h
+        ld (hl),a
+        inc hl
+        ld (hl),a
+        inc hl
+        ld (hl),a
+        inc hl
+        ld (hl),a
+        ret
+pts_tab:                        ; type, points (BCD, high byte first): the street thug 100, the gunman and
+        db 02Bh, 001h, 000h     ; the thug who shoots 200
+        db 002h, 002h, 000h
+        db 001h, 002h, 000h
+PTS_N:     equ 3
+
+kb_row:                         ; A = a keyboard row -> A = its keys (0: pressed, as NEWKEY), read from the
+        push bc                 ; PPI (the BIOS's interrupt no longer fills NEWKEY)
+        ld b,a
+        di
+        in a,(0AAh)
+        and 0F0h
+        or b
+        out (0AAh),a
+        in a,(0A9h)
+        ei
+        pop bc
+        ret
+
+hud_pal:                        ; the HUD's colours 8-15 (tools/msxhud.py), V9938 pairs
+        db HUD_P0,HUD_P1,HUD_P2,HUD_P3,HUD_P4,HUD_P5,HUD_P6,HUD_P7
+        db HUD_P8,HUD_P9,HUD_P10,HUD_P11,HUD_P12,HUD_P13,HUD_P14,HUD_P15
 
         include "pal.inc"
         include "tag.inc"

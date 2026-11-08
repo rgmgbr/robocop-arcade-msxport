@@ -382,14 +382,69 @@ and a run on a freshly powered machine. Release candidates go to the user for th
      - A z80asm trap found on the way: an equate named with a register's letter and "_"
        (L_LEN) as an 8-bit operand assembles as that register (`ld b,l`), without an error. The
        offsets are SL_ and DR_ now.
+     - The user's answers on test14/test15 (2026-11-08): the flash's olive green stays, the
+       MSX2's ~27 ticks a second with two enemies is acceptable, and the HUD takes layout C, a
+       12-line strip under the play field, with room for ENEMY (a boss's strength).
+   - The HUD, layout C. Done 2026-11-08 (test16; the arcade's HUD is in docs/ARCADE_ANALYSIS.md,
+     "The HUD"):
+     - The play field shows page lines 34-233 on display lines 0-199 (VIEW_Y 34). The strip is
+       page lines 234-245 of pages 0 and 1: 3 black lines, one row of 32 cells of the arcade's own
+       text-layer characters on lines 3-10, then a black line (tools/msxhud.py, build/conv/hud.png).
+       The row holds POWER and its bar (one pixel a point, 5 cells at the default energy 40), TIME
+       M:SS, and 1UP with the score's 8 digits. In a boss fight ENEMY and its 8 cells take the
+       score's place: the arcade shows both, in two rows the strip has no room for.
+     - The values follow the arcade:
+       - the bar turns red under 8 points, TIME under 0:30;
+       - the clock counts a second each 61 VBLs at 60 Hz or 50 at 50 Hz (the arcade's: 58 frames
+         of 57.44 Hz), from the stage's 3:00, again at each new life;
+       - at 0:00 RoboCop dies (state 6);
+       - the points come at a kill: 100 for the street thug, 200 for the gunman and the thug who
+         shoots.
+       - No boss is ported yet. A test build's key 4 shows ENEMY with a boss of 64 points that
+         loses one a second.
+     - Colours: entries 1-7 are RoboCop's, the same in every stage. The HUD writes its own 8-15:
+       the score's green, TIME's yellow, the red, the bar's three blues and its cyan, and a pink,
+       graded like the play field.
+     - The split. robocop2's method (5 blank lines, calibrated delays) would have taken half the
+       strip. This one keeps every write within lines that look the same whatever their timing:
+       - The interrupt routine runs in IM 2 from RAM (CFCFh; the table at CD00h). The BIOS's
+         interrupt routine no longer runs, so the keys come from the PPI (kb_row).
+       - FH comes at the end of display line 198 and is taken by interrupt, never polled.
+       - The routine turns the sprites off with R#8, which takes effect at line 200. Past line
+         199's last pixel it writes the strip's scroll (V9938 R#18 0; V9958 R#26 and R#27 0, R#25
+         without MSK) and its colours 8-15, all during the three black lines 200-202. Those lines
+         are black on every page and at every scroll.
+       - The VBL puts back the play field's registers, colours and sprites.
+       - vdp_cmd_go now keeps interrupts off only for R#17, not for its 15 indirect writes.
+       - Measured in openMSX, in T-states from the FH rise: the sprites' write at 124-129, the first
+         scroll write at 270-277 (line 199's last pixel is at 228), the last colour at 674-703.
+         The glyphs' first line starts at 969. The FS-A1GT's port writes take 19 T-states, the
+         others' 18.
+     - The column jobs draw tile rows 2-14 only, row 14's first 10 lines. The V9938's page build
+       copies only the play field's 200 lines, so nothing overwrites the strip.
+     - Checked:
+       - tools/checkframe.py now also renders the strip with the split's registers and colours.
+         The cells must be h_row's, and h_row must be what the latched values make.
+       - Three runs of 130 dumps were exact, on the Expert, the HB-F1XDJ and the FS-A1GT, freshly
+         powered. They covered POWER 40 down to 5 (red), TIME 3:00 down to 2:23, the score up to
+         1200, and ENEMY.
+       - The clock poked to 0:03 ran out at 0:00: RoboCop died and came back with 3:00 and full
+         energy.
+       - Speed: on the Expert the split and the VBL's restore cost about 0.4 ticks a second
+         (test15 29.6, 25.6, 25.2, 22.0, 20.4, 26.6 against test16 29.2, 24.8, 25.2, 21.6, 20.0,
+         26.2, over the same run's 5-second windows).
+     - The split needs a test on the user's machines: real VDPs' timing.
+     - Still to come: the HI score (the title, game over), the TV icon with ":Full" (the weapon's
+       ammunition, not read yet), and the stage-clear bonuses.
+     - The window gunman ($07) stands at y 304: with the play field from world y 290, most of him
+       will be above the screen. To be weighed when he is ported (VIEW_Y could come down a few
+       lines at the street's cost).
      Next (read 2026-11-08, docs/ARCADE_ANALYSIS.md): the thugs who stop and shoot (type $01:
      v1 and v3 on the street in slot 0, v4 on the ledge in slot 1), with the ground probe
      (tools/ground.py: stage 1 has the street, $81 from y 480, and one ledge, $82, at y 384 from x
      1408 to 1535) for the ledge's ends and the jump's landing, their muzzles, boxes and their
      death (off the street: a falling type $02); then the window gunman ($07), the runner ($05)
-     and the events. The HUD waits for the user's choice of layout (build/msx/
-     ROBOCOP_ARCADE_hud_options.png, a rough sketch): it needs robocop2's split (a line interrupt,
-     its own palette, sprites off on its lines) and a test on the user's machines.
+     and the events.
      2. the object engine: the spawner (task_07) on the stage's list with the cap, the slots,
         `obj_after`'s moves and removal, type $2B's walk. Done 2026-11-07 for the street thug:
         stage 1's list as data (tools/spawnlist.py --inc), the walk in order with the cap 1 (a
