@@ -180,6 +180,8 @@ ey_base:   equ enu_cutv+1      ; en_rows' y base
 an_tick:   equ ey_base+1       ; a prop's animated cell (props.asm): ticks left in its phase,
 an_phase:  equ an_tick+1       ;   its phase,
 an_hi:     equ an_phase+1      ;   its VRAM write's A16-A14
+an_b0:     equ an_hi+1         ;   the first byte its phases change in a row (by VDP),
+an_dat:    equ an_b0+1         ;   word: its phases' bytes (by VDP)
 ENE_SLOT0: equ 20              ; slot 0's pattern slots, 20-31 (12: the street thugs' main entries)
 ENE_SLOT1: equ 32              ; slot 1's, 32-45 (14: the gunman's); a cut pair's one-layer version
                                ; goes into its A's slot

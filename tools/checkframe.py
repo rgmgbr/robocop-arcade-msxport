@@ -8,8 +8,9 @@ and builds the expected picture:
 
 - the play field: the converted stage (build/conv/stage<N>.til and .map) at the camera in RAM
   (cam_x; lines from R#23), where the display shows it (V9958: right of the 8 masked pixels; V9938:
-  within the page as R#18 shifts it); on the V9938 a prop's animated cell (stage<N>.anim, stage 1's
-  police car's light) in its phase in RAM (an_phase), the V9958's ring keeping the first;
+  within the page as R#18 shifts it); on the V9958 with its own cells (stage<N>.v58: stage 1's
+  police car 8 pixels on); a prop's animated cell (stage<N>.anim, .anim58 on the V9958: the car's
+  light) in its phase in RAM (an_phase);
 - RoboCop (not on a tick a new life's blink hides him, r_hid): his composition's MSX look (tools/msxsprites.py, robocop_spr.npz) with its anchor at his
   position in RAM, one line higher when a sprite would have had y 216, cut at the edges of the
   display (V9958: the 8 masked pixels; V9938: the border R#18 uncovers), as the arcade's screen
@@ -71,7 +72,7 @@ def labels(path: Path) -> dict[str, int]:
     return out
 
 
-def stage_indices(prefix: Path) -> np.ndarray:
+def stage_indices(prefix: Path, v58: bool = False) -> np.ndarray:
     til = prefix.with_suffix(".til").read_bytes()
     tmap = prefix.with_suffix(".map").read_bytes()
     n = len(til) // 128
@@ -82,6 +83,11 @@ def stage_indices(prefix: Path) -> np.ndarray:
     cells = np.array(struct.unpack(f"<{len(tmap) // 2}H", tmap))
     cols = len(cells) // 16
     cells = cells.reshape(16, cols)
+    patch = prefix.with_suffix(".v58")
+    if v58 and patch.exists():          # the V9958's own cells (msx/vdp.asm's map_load)
+        for line in patch.read_text().splitlines():
+            c, r, t = (int(v) for v in line.split())
+            cells[r, c] = t
     return pix[cells].transpose(0, 2, 1, 3).reshape(256, cols * 16)
 
 
@@ -110,6 +116,7 @@ def main(argv: list[str]) -> int:
                     for i in range(16)], np.uint8)
 
     v9958 = ram_b("is9958") != 0
+    stage = stage_indices(Path(argv[3]), v9958)
     cam = ram_w("cam_x")
     exp_idx = np.zeros((h, w), np.int16)
     valid = np.zeros((h, w), bool)
@@ -118,9 +125,10 @@ def main(argv: list[str]) -> int:
     else:
         adj = ((regs[18] & 15) ^ 7) - 7
         x_lo, x_hi = max(0, adj), min(256, 256 + adj)
-    anim = Path(argv[3]).with_suffix(".anim")
-    if not v9958 and anim.exists() and "an_phase" in lab:
-        # a prop's animated cell (msx/props.asm): the V9938's shown page shows its phase in RAM
+    anim = Path(argv[3]).with_suffix(".anim58" if v9958 and Path(argv[3]).with_suffix(".anim58").exists()
+                                      else ".anim")
+    if anim.exists() and "an_phase" in lab:
+        # a prop's animated cell (msx/props.asm): shown in its phase in RAM
         a = anim.read_text().split()
         ac, ar, nph = int(a[0]), int(a[1]), int(a[5])
         t = np.frombuffer(bytes.fromhex(a[6 + ram_b("an_phase") % nph]), np.uint8).reshape(16, 8)

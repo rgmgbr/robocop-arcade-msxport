@@ -20,13 +20,14 @@ IMG := $(BUILD)/arcade
 # A stage's joined play field for the MSX (tools/msxlevel.py; build/conv/stage<N>.til/.map/.pal/.png):
 # SCREEN 5 tiles, map and the joint palette (RoboCop at 1-7), in robocop2's formats.
 # (build/msx is the iCloud-synced folder for the files sent to the user: candidates only.)
-# The stage's still objects (tools/levelprops.py: stage 1's police car) go into its tiles.
+# The stage's still objects (tools/levelprops.py: stage 1's police car; a layer for each VDP) go into its tiles.
 msxlevel: level
 	$(VPYTHON) -I tools/levelprops.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/frame/frame_pal.bin \
 		$(BUILD)/mame/frame/frame_palx.bin $(STAGE) $(BUILD)/level/stage$(STAGE)_joined.png \
 		$(BUILD)/level/stage$(STAGE)_props.png
 	$(VPYTHON) -I tools/msxlevel.py $(BUILD)/level/stage$(STAGE)_joined.png $(BUILD)/mame/frame/frame_pal.bin \
-		$(BUILD)/mame/frame/frame_palx.bin $(BUILD)/conv stage$(STAGE) $(BUILD)/level/stage$(STAGE)_props.png
+		$(BUILD)/mame/frame/frame_palx.bin $(BUILD)/conv stage$(STAGE) $(BUILD)/level/stage$(STAGE)_props.png \
+		$(BUILD)/level/stage$(STAGE)_props58.png
 
 # The game (msx/game.asm) as a Konami SCC MegaROM: build/rom/game.rom, or with TAG=n a test build
 # showing "TEST n": build/rom/game_test<n>.rom. A test build sent to the user is copied by hand into

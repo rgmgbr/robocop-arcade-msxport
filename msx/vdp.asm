@@ -236,5 +236,32 @@ map_load:
         ld de,MAPRAM
         ld bc,MAP_COLS*32
         ldir
+        ld a,(is9958)           ; the V9958's own cells (tools/msxlevel.py's .v58: stage 1's police car 8
+        or a                    ; pixels on, its light clear of the 8 masked pixels)
+        ret z
+        ld hl,map58
+        ld b,(hl)
+        inc hl
+        ld a,b
+        or a
+        ret z
+ml1:
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        inc hl
+        push hl
+        ld hl,MAPRAM
+        add hl,de
+        ex de,hl                ; DE -> the cell in MAPRAM
+        pop hl
+        ld a,(hl)
+        ld (de),a
+        inc hl
+        inc de
+        ld a,(hl)
+        ld (de),a
+        inc hl
+        djnz ml1
         ret
 
