@@ -69,6 +69,27 @@ ROM_MIN = 128 * 1024
 TILE_END = 0xE000      # the tile cache (VRAM 10000h on) must end below the sprite tables at 1E000h
 
 
+def anim_inc(path: Path) -> tuple[list[str], str]:
+    """The equates and data of a prop's animated cell (tools/msxlevel.py's .anim; msx/props.asm):
+    the rows and bytes that differ between its phases, each phase's bytes there."""
+    if not path.exists():
+        return ["AN_ON:      equ 0"], ""
+    lines = path.read_text().split()
+    col, row, nc, nr, ticks, nph = (int(v) for v in lines[:6])
+    if (nc, nr) != (1, 1):
+        raise SystemExit(f"{path}: one cell only for now ({nc} x {nr})")
+    ph = [bytes.fromhex(h) for h in lines[6:6 + nph]]
+    diff = [(r, b) for r in range(16) for b in range(8) if len({p[r * 8 + b] for p in ph}) > 1]
+    r0, r1 = min(r for r, _ in diff), max(r for r, _ in diff)
+    b0, b1 = min(b for _, b in diff), max(b for _, b in diff)
+    eq = ["AN_ON:      equ 1", f"AN_COL:     equ {col}", f"AN_ROW:     equ {row}", f"AN_TICKS:   equ {ticks}",
+          f"AN_PH:      equ {nph}", f"AN_R0:      equ {r0}", f"AN_NR:      equ {r1 - r0 + 1}", f"AN_B0:      equ {b0}",
+          f"AN_NB:      equ {b1 - b0 + 1}"]
+    db = "".join("        db " + ",".join(str(p[r * 8 + b]) for b in range(b0, b1 + 1)) + "\n"
+                 for p in ph for r in range(r0, r1 + 1))
+    return eq, db
+
+
 def strips(til: bytes) -> bytes:
     """Tiles (128 bytes each, 8 bytes a line) reordered into VRAM strips of 16 tiles."""
     n = len(til) // 128
@@ -106,6 +127,7 @@ def main(argv: list[str]) -> int:
     til = prefix.with_suffix(".til").read_bytes()
     tmap = prefix.with_suffix(".map").read_bytes()
     pal = prefix.with_suffix(".pal").read_bytes()
+    an_eq, an_db = anim_inc(prefix.with_suffix(".anim"))
     rows = len(tmap) // 2 // cols
     tiles = strips(til)
     tile_bank = CODE_BANKS
@@ -135,7 +157,7 @@ def main(argv: list[str]) -> int:
         f"ENERGY:     equ {tuning['ENERGY']}",
         f"TAG_FG:     equ {lightest_darkest(pal)[0]}",
         f"TAG_BG:     equ {lightest_darkest(pal)[1]}",
-    ] + [f"{name}_BANK: equ {b}" for name, _, b in blob_at]) + "\n" + "".join(
+    ] + an_eq + [f"{name}_BANK: equ {b}" for name, _, b in blob_at]) + "\n" + "".join(
         path.with_suffix(".inc").read_text() for _, path, _ in blob_at if path.with_suffix(".inc").exists()))
     pat = tag_patterns(f"TEST{tag}".ljust(6) + f"{tuning['ENERGY']:02d}") if tag else bytes(128)
     digits = b"".join(bytes(g << 3 for g in FONT[str(d)]) for d in range(10))
@@ -144,6 +166,8 @@ def main(argv: list[str]) -> int:
         + "".join("        db " + ",".join(str(b) for b in pat[i:i + 16]) + "\n" for i in range(0, 128, 16))
         + "tag_digits:  ; 0-9, 5x7, a byte a line (the energy's)\n"
         + "".join("        db " + ",".join(str(b) for b in digits[i:i + 7]) + "\n" for i in range(0, 70, 7)))
+    (out.parent / "anim.inc").write_text(
+        "an_data:   ; a prop's animated cell, each phase's changed rows and bytes (tools/mkrom.py)\n" + an_db)
     (out.parent / "pal.inc").write_text(
         "; the stage's 16 colours (V9938 format) under each colour grade (tools/msxgrade.py), from\n"
         "; tools/mkrom.py: the game starts in GRADE0, a test build's keys 1-3 switch them\n"

@@ -35,6 +35,7 @@ tk_go:                          ; of the picture to be thrown back when the came
         call shots_move
         call robo_frames_comp
         call robo_sprites
+        call an_update          ; the props' animated cell (stage 1's police car's light)
         call hud_update
         call feed38
         call camera_decide

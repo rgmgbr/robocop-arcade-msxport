@@ -101,7 +101,7 @@ c7e0 task_09 a stage's special (table at $C806 by stage: stage 4 and the ending 
 8c0a obj_07 type $07: a gunman in a window (inferred)
 546c obj_0e type $0E: an explosion or hit flash, 20 frames (inferred)
 a048 obj_14 type $14: (stage 1, slot 33; inferred: a stage event)
-9004 obj_19 type $19: (stage 1's start, at x 295; inferred)
+9004 obj_19 type $19: RoboCop's police car (stage 1's start, x 295 y 479; frames 1-4 cycle its roof light, 4 logic ticks each)
 6a66 obj_2b type $2B: the street thug, in twos and threes from both sides
 49b0 obj_run_b runs an object whose byte $23 bit 2 is set (task_19)
 59ca obj_run_c an object bouncing off RoboCop: +$32 slows 2 px a tick to 0

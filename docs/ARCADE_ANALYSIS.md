@@ -478,6 +478,17 @@ record whenever the inputs, state or frames shown change).
     gunmen up high are places of the scenery: variant 2 at +16 (just off the right edge, already
     up when it scrolls in), variant 1 at -32 (32 px inside the view, rising); the window gunman
     +9.
+- **The police car** (the spawn list's first record, type $19 at x 295, y 479; MAME's object log
+  and its frame records, 2026-11-08): RoboCop's car, parked at stage 1's left end. Verified:
+  - its frame set (`tools/enemy_frames.py`, sets[$19 - 1]): 4 frames of 8 pieces; pieces 1-7
+    (cells $4CE-$4D8, palette 5) the same in all, the 8th the roof light, palette 4: $4DA,
+    $4DB, $4DC, $4DB (bright red and orange; middle red; near black; middle red);
+  - +$12 steps 1, 2, 3, 4 every 8 video frames (4 logic ticks); x and y never change; the
+    object is removed once the camera is 128 px past it (obj_after's margin);
+  - drawn from x 295, y 479 its pieces cover world x 256-335, y 432-479: map columns 0-4, rows
+    11-13 (the light: column 0, row 11, its pixels at x 256-262, y 432-435).
+  - Inferred: its +$28 is 1, as the thugs', whose list goes before RoboCop's: the car is drawn in
+    front of him.
 - **The objects' AI** (`obj_2b` $6A66 as the pattern): a script of (action, ticks) pairs per
   variant (PC-relative tables: actions at $6B40, scripts at $6B44 for type $2B), each action a
   handler; `obj_after` ($76AE) moves the object (16.16 speeds at +$A, +$E), applies gravity and
