@@ -41,10 +41,15 @@ def s8(v: int) -> int:
 
 
 def frame_set(prog: bytes, typ: int) -> list[int]:
-    """The frame records' addresses of a type (its pointer table runs up to its first record)."""
+    """The frame records' addresses of a type: its pointer table runs up to its first record placed
+    after it (a set may point back at another type's records: type $2B's frames 6-8, hit, falling
+    and dead, are type $01's 10-12)."""
     t = struct.unpack_from(">I", prog, SETS + 4 * (typ - 1))[0]
     out: list[int] = []
-    while not out or t + 4 * len(out) < min(out):
+    while True:
+        after = [v for v in out if v > t]
+        if after and t + 4 * len(out) >= min(after):
+            break
         v = struct.unpack_from(">I", prog, t + 4 * len(out))[0]
         if not 0x10000 <= v < 0x40000 or len(out) > 200:
             break

@@ -317,12 +317,23 @@ and a run on a freshly powered machine. Release candidates go to the user for th
            edge). With the tag's 3 sprites the table can pass 32 (it did before the band fix):
            the budget (d) handles it; until then the enemy's rows are capped to what fits;
      2. the object engine: the spawner (task_07) on the stage's list with the cap, the slots,
-        `obj_after`'s moves and removal, type $2B's walk;
+        `obj_after`'s moves and removal, type $2B's walk. Done 2026-11-07 for the street thug:
+        stage 1's list as data (tools/spawnlist.py --inc), the walk in order with the cap 1 (a
+        street thug that comes while the slot is taken waits its turn and comes at its own place,
+        robocop2's rule; one whose place has gone behind the camera's margin is removed at once,
+        as obj_after would); the walk, frames and removal as the arcade's; the types not ported yet
+        (the thugs who shoot, the gunmen, the runner) and the events are passed over;
      3. the sprite budget: RoboCop 5, an enemy 3, the shots in the rest; RoboCop's OR layers
         drop on a line that would pass 8 (robocop2's adaptive budget);
      4. hits: RoboCop's shots and punches against enemies (`obj_step3`, the death scripts), the
         enemies' bullets and contact against RoboCop (his states 2, 4, 6 and the energy), the
-        damage parameter;
+        damage parameter. Done 2026-11-07 on his side: his shots, his punch and the touch kill a
+        street thug (the arcade's boxes and damages), its death script ($512E: frames 6, 7, 8,
+        the last blinking its last 8 ticks), the bounce off him; an enemy within his fist makes
+        his attack a punch. Still to come: his own loss (3 a touch, the enemies' bullets), his
+        hurt states, the 2-tick flash of a hit. test12: the Expert, the HB-F1XDJ and the FS-A1GT,
+        punches at the start and shots later, 355, 195 and 195 dumps exact, 8 sprites a line at
+        most;
      5. types $01 (thugs who stop and shoot), $02 and $07 (gunmen), $05 (the runner), the events
         ($19, $1D, $14's camera lock), then the end of the stage.
    - Enemy logic ported.
