@@ -30,6 +30,7 @@ msxlevel: level
 TAG ?=
 rom: msxlevel sprites enemies
 	@mkdir -p $(BUILD)/rom
+	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin DB28 --inc $(BUILD)/rom/spawn1.inc
 	$(PYTHON) -I tools/mkrom.py $(BUILD)/conv/stage1 96 msx/game.asm \
 		$(BUILD)/rom/game$(if $(TAG),_test$(TAG)).rom $(if $(TAG),--tag $(TAG)) --blob SPR=$(BUILD)/conv/robocop_spr.bin \
 		--blob ENE=$(BUILD)/conv/enemies_spr.bin

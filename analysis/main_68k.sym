@@ -34,8 +34,8 @@
 c7e0 task_09 a stage's special (table at $C806 by stage: stage 4 and the ending only, the others rts); clears the inputs while $FFB235 is set
 17b50 task_1a the player task (RoboCop): player_hit_check, player_state_apply, the state handler by $FFB240 (player_state_table), then player_spark
 11120 task_0d game task
-59f8 task_08 game task
-5a90 task_10 game task
+59f8 task_08 RoboCop's body box into $FFB57A (21 poses at $C92E)
+5a90 task_10 RoboCop's fist box into $FFB586 ($C910 crouched, $C91A standing, $C924 none)
 473c task_19 the objects (enemies): runs each entry of the table at $FF8FC8 ($48 bytes, count $FF8FC6) by its type through $480A; waits while the gun is drawn ($FFB3CA bit 0)
 7192 task_17 game task
 10e58 task_13 game task
@@ -55,8 +55,6 @@ c7e0 task_09 a stage's special (table at $C806 by stage: stage 4 and the ending 
 +entry 17b50
 +entry 27bc
 +entry 11120
-+entry 59f8
-+entry 5a90
 +entry 473c
 +entry 7192
 +entry 10e58
@@ -173,7 +171,7 @@ a048 obj_14 type $14: (stage 1, slot 33; inferred: a stage event)
 9004 obj_19 type $19: (stage 1's start, at x 295; inferred)
 6a66 obj_2b type $2B: the street thug, in twos and threes from both sides
 49b0 obj_run_b runs an object whose byte $23 bit 2 is set (task_19)
-59ca obj_run_c runs an object whose long at $32 is set (task_19)
+59ca obj_run_c an object bouncing off RoboCop: +$32 slows 2 px a tick to 0
 76ae obj_after after each object (task_19)
 5b2a obj_step2 (task_19, inferred)
 4a40 obj_step3 (task_19, inferred)
@@ -190,7 +188,6 @@ a048 obj_14 type $14: (stage 1, slot 33; inferred: a stage event)
 +entry 9004
 +entry 6a66
 +entry 49b0
-+entry 59ca
 +entry 76ae
 +entry 5b2a
 +entry 4a40
@@ -234,3 +231,18 @@ db28 spawns_stage1 stage 1's spawn list (40 records, end mark at $DFC0)
 +entry 14000
 7aba obj_draw an object's frame (A1: count, then 6-byte pieces: Y word = flags | dy, code, X word = palette | colour | dx) into the list obj+$28 picks (table $7C2E, limits $7C42); mirrored by obj+$14 bit 0; palette from the piece or obj+$13, 15 while obj+$2B; found by a MAME watchpoint on the list (2026-11-07)
 +entry 7aba
+
+65a6 obj_face an object turns to RoboCop's side at its speed (+$A negated, +$14 = 1, when his x is below its x)
+65cc obj_ground_walk an object on the ground: back at a ground's end, or a jump (-10 px a tick) when +$2D asks
+6b0e obj_2b_frames the street thug's frames: 1-4, 3 ticks each; frame 5 in the air
+7dc2 box_hit two box lists (count - 1, then dx, dy, half w, half h; dx mirrored by bit 31 of the x register) overlap: D7 nonzero
+4ba2 obj_damage D7 = damage: the object's energy +$17 less it; at 0 it dies (+$16), +$2B = 2 (a flash) but for type $01
+3a74 player_vars RoboCop's variables from zero ($FFB236 on; stage 1: $FFB3C6 = $80, no gun)
+3d78 player_restart a restart keeping his place, his gun and the sequence flags
++entry 65a6
++entry 65cc
++entry 6b0e
++entry 7dc2
++entry 4ba2
++entry 3a74
++entry 3d78

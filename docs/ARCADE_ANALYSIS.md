@@ -475,6 +475,35 @@ record whenever the inputs, state or frames shown change).
   handler; `obj_after` ($76AE) moves the object (16.16 speeds at +$A, +$E), applies gravity and
   removes it off the camera's range (margins by type at $78EA); `obj_step3` ($4A40) tests
   RoboCop's shots against it.
+- **Spawns, objects, hits: read for M3** (REA, 2026-11-07; the street thug's part checked in the
+  port against openMSX runs, the rest read only):
+  - `task_07` takes the records in view one after another; `obj_spawn` puts one in the first free
+    object of 30 ($FF8FC8-$FF9837); with none free the record is dropped (the walk goes on).
+  - The street thug (`obj_2b`): variant 1's script is one pair, the walk for 255 ticks; on its
+    first tick (`FUN_65A6`) it turns to RoboCop's side (his x below its x: left) and keeps
+    4 px a tick; frames 1-4, 3 ticks each (`FUN_6B0E`; in the air frame 5); at a ground's end
+    `FUN_65CC` turns it back (or jumps, -10 px a tick, when +$2D asks).
+  - `obj_after`: x += +$A (or +$32 while bouncing), y += +$E; gone at x <= camera - mx or x >
+    camera + 256 + mx (y the same with my), mx = my = 128 for types $01, $02, $2B ($78EA);
+    gravity 1 px a tick, at most 7, with the ground probes ($79A2) when +$27 bit 2.
+  - Boxes (`FUN_7DC2`): lists of (dx, dy, half w, half h) round a centre, dx mirrored by the
+    facing; two overlap when |dx| < w1 + w2 and |dy| < h1 + h2. The thugs' ($D334 -> $D3E8): (0,
+    -30, 8, 30), frame 5 (0, -17, 8, 17). RoboCop's shots ($CB0E by weapon and direction): across
+    (0, 0, 6, 2), up (0, 0, 2, 8), diagonals two boxes (+-2, -+2, 2, 2). His fist (`task_10`
+    $5A90 -> $FFB586): (19, -45, 11, 12), crouched (19, -34, 11, 12), none aiming up. His body
+    (`task_08` $59F8 -> $FFB57A, 21 poses at $C92E): standing (0, -26, 4, 26), crouched (0, -20,
+    4, 20), in the air (0, -32, 4, 24).
+  - Hits: `obj_step3` (his shots: a weapon 0/1 shot is spent, damage by weapon at $4B70: 1, 1,
+    4, 12); `obj_step4` (his punch, while punching and in states 0-1: damage 4 once a punch; not
+    punching, an enemy within the fist sets $FFB3C6 bit 2 and his attack then punches);
+    `obj_step5` (its touch, from its attack box $CCD0, the thugs' as their body, against his
+    body: 24 ticks between touches; the thugs die of it ($4D24) and bounce off at 12 px a tick
+    ($585A < 0, $58B6), slowing 2 px a tick (`obj_run_c`); his loss $599C: 3).
+  - `FUN_4BA2` (damage): +$17 (the energy: 1 for the thugs) less the damage; at 0 +$16 = 1, the
+    speeds and the action cleared; +$2B = 2 (a 2-tick flash) for every type but $01.
+  - The gun's draw: `player_st0` runs it while $FFB3CA bits 0-1 are set and then gives him the gun
+    ($FFB3C6 bit 7 cleared); no direct writer of $FFB3CA sets them: an object writes it through a
+    register (still to be read; the port draws at x 985).
 - **Death scripts** (`obj_step6` $4DAA): a killed object (+$16 set) follows pairs (pose +$12,
   ticks) from its type's table at $4FB8; $FF removes it, a pose $Fx spawns an explosion
   ($53D2). Types $01 and $02 cry out (sounds $48, $49); a type $01 killed on a ledge becomes a

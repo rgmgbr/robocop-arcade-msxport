@@ -171,6 +171,31 @@ en_ay:     equ n_en+1          ; its anchor's page line (low byte)
 en_ax:     equ en_ay+1         ; word: its anchor's x on the sprite plane
 en_setpic: equ en_ax+2         ; 2 bytes: the picture whose patterns each set holds (FFh: none)
 en_rsrc:   equ en_setpic+2     ; MAXEN x 4: its rows' pool entries (bank, offset word) and EC bits
+en_var:    equ en_rsrc+4*MAXEN ; its variant
+en_xf:     equ en_var+1        ; x's fraction (moves in 8.8)
+en_yf:     equ en_xf+1         ; y's
+en_vx:     equ en_yf+1         ; word: x speed, 8.8 signed (+$A)
+en_vy:     equ en_vx+2         ; word: y speed (+$E)
+en_act:    equ en_vy+2         ; its action (+$18)
+en_ticks:  equ en_act+1        ; the action's ticks left (+$1B)
+en_ph:     equ en_ticks+1      ; the action's phase (+$19)
+en_anim:   equ en_ph+1         ; the frames' counter (+$1D)
+en_hp:     equ en_anim+1       ; its energy (+$17)
+en_dead:   equ en_hp+1         ; 1: dying (+$16)
+en_dstep:  equ en_dead+1       ; its death script's step
+en_dtick:  equ en_dstep+1      ; that step's ticks left (+$1A)
+en_blink:  equ en_dtick+1      ; bit 1: it blinks from 8 ticks, bit 0: blinking (+$30)
+en_hid:    equ en_blink+1      ; 1: not drawn this tick (a blink)
+en_bounce: equ en_hid+1        ; word: its bounce off RoboCop, 8.8 signed (+$32)
+en_cool:   equ en_bounce+2     ; ticks before it can touch him again (+$36)
+en_hitp:   equ en_cool+1       ; 1: this punch has hit it (+$31 bit 0)
+en_close:  equ en_hitp+1       ; 1: it is within his fist ($FFB3C6 bit 2): his attack punches
+en_pal:    equ en_close+1      ; its palette (+$13)
+sp_idx:    equ en_pal+1        ; the spawn list's next record (task_07's pointer $FF8DCC)
+sp_cnt:    equ sp_idx+1        ; enemies waiting their turn (the cap)
+sp_head:   equ sp_cnt+1        ; the oldest of them
+sp_fifo:   equ sp_head+1       ; SP_WAIT record numbers
+SP_WAIT:   equ 8
 BUD:       equ VARS+768        ; the sprite budget's work area (E300h-E3FFh; the dumps take E000h-E3FFh)
 bcnt:      equ BUD             ; 128 bytes: the sprites on each line of the enemy's window
 b_w0:      equ BUD+128         ; the window's first page line
@@ -199,6 +224,8 @@ b_rrows:   equ BUD+229         ; his rows once the budget has cut
 b_room:    equ BUD+230         ; the enemy's rows that fit in the table
 cut_base:  equ BUD+231         ; word: his pairs cut whatever (a test build's key 4)
 shot_hid:  equ BUD+233         ; bit k: shot k left out this tick (its line would pass 8)
+bx_a:      equ BUD+234         ; box_hit's boxes: centre x, y (words), half w, h
+bx_b:      equ BUD+240
 E_SET_ROWS: equ 1+4*MAXEN
 e_set_rows: equ VARS+1024      ; 2 x E_SET_ROWS: the enemy's rows each set's colour table holds
 flip_wait: equ VARS+240        ; V9938: 1 from a page flip until the VBL hook shows it
@@ -284,9 +311,7 @@ tk_go:                          ; of the picture to be thrown back when the came
         call read_input
         call robocop
         call feed38
-        if TAG
-        call en_test
-        endif
+        call en_update          ; the spawn list and the enemy's tick (task_07, task_19)
         call shots_move
         call robo_frames_comp
         call robo_sprites
@@ -1393,7 +1418,10 @@ r_attack:                       ; player_attack ($184D6): a punch without the gu
         ret z
         ld a,(r_gun)
         or a
-        jr z,rat_punch          ; ($FFB3C6 & $84: no gun; an enemy close comes with M3)
+        jr z,rat_punch          ; ($FFB3C6 & $84: no gun, or an enemy within his fist)
+        ld a,(en_close)
+        or a
+        jr nz,rat_punch
         ld a,(r_nshots)
         cp NSHOTS
         ret nc
@@ -2429,6 +2457,9 @@ bud_scan:                       ; his record (rec_n, rec_m, rec_tail) and the en
         ld a,(en_on)
         or a
         ret z
+        ld a,(en_hid)           ; (blinking: not drawn this tick)
+        or a
+        ret nz
         call en_rec             ; B = n, HL -> m
         ld a,b
         or a
@@ -3273,85 +3304,623 @@ pool_src_e:                     ; as pool_src, for the enemies' pool (blob ENE)
         inc hl
         ret
 
-        if TAG
-en_test:                        ; a test build's thug: once RoboCop has the gun (x 1000 on), one comes
-        ld a,(en_on)            ; from 200 px ahead of him and walks to 48 px from him (frames 1-4,
-        or a                    ; 4 ticks each), then stands (frame 7), facing him; 300 px away it
-        jr nz,et2               ; goes (a new one comes); key 5 held: it stays where it is
-        ld hl,(rx)
-        ld de,1000
-        or a
-        sbc hl,de
-        ret c
-        ld a,1
-        ld (en_on),a
-        ld (en_type),a
-        ld (en_frame),a
-        ld (en_face),a
+; --- the enemies' lives (M3): the spawn list (task_07), then the slot's tick as task_19 runs an
+; object: its type's action (the street thug's walk, obj_2b), or the bounce off RoboCop (obj_run_c);
+; its move and removal (obj_after); his shots, his punch and its touch (obj_step3-5); its death
+; (obj_step6). docs/ARCADE_ANALYSIS.md, "The objects' AI".
+en_update:
         xor a
-        ld (en_tick),a
-        ld hl,(rx)
-        ld de,200
-        add hl,de
-        ld (en_x),hl
-        ld hl,FLOOR_Y-1         ; (the thugs walk the street at y 479: their soles on his line)
-        ld (en_y),hl
+        ld (en_close),a         ; (task_19 clears $FFB3C6's bits 0-4 each tick)
+        ld (en_hid),a
+        call spawner
+        call en_step
+        ld a,(en_on)            ; blinking (its death's last 8 ticks): drawn every other tick
+        or a
+        ret z
+        ld a,(en_blink)
+        and 1
+        ret z
+        ld a,(en_dtick)
+        and 1
+        ld (en_hid),a
         ret
-et2:
-        ld hl,(en_x)
-        ld de,(rx)
+
+en_step:
+        ld a,(en_on)
         or a
-        sbc hl,de               ; en_x - rx
-        ld a,1
-        jr nc,et3
-        xor a                   ; left of him: it faces right
-        ex de,hl
-        ld hl,0
-        or a
-        sbc hl,de
-et3:
-        ld (en_face),a
-        push hl
-        ld de,300
-        or a
-        sbc hl,de
-        pop hl
-        jr c,et3b
-        xor a                   ; too far: gone
-        ld (en_on),a
-        ret
-et3b:
-        ld a,(NEWKEY)
+        ret z
+        if TAG
+        ld a,(NEWKEY)           ; a test build: key 5 held keeps it where it is
         bit 5,a
         ret z
-        ld de,48
+        endif
+        ld hl,(en_bounce)       ; bounced off him: it only slows down (obj_run_c)
+        ld a,h
+        or l
+        jr z,et1
+        call en_slow
+        jr et2
+et1:
+        ld a,(en_dead)
+        or a
+        call z,en_ai
+et2:
+        call en_move            ; obj_after
+        ld a,(en_on)
+        or a
+        ret z
+        ld a,(en_dead)
+        or a
+        jp nz,en_death
+        call en_hits            ; obj_step3-5
+        ld a,(en_dead)
+        or a
+        ret z
+        jp en_death             ; (killed this tick: its death starts at once)
+
+en_slow:                        ; obj_run_c: the bounce loses 2 px a tick; through 0 it stops
+        ld hl,(en_bounce)
+        ld de,0200h
+        bit 7,h
+        jr nz,esl1
         or a
         sbc hl,de
-        jr c,et6                ; within 48 px: it stands
-        ld hl,(en_x)            ; a pixel towards him
-        ld a,(en_face)
+        jr nc,esl2
+        jr esl0
+esl1:
+        add hl,de
+        bit 7,h
+        jr nz,esl2
+esl0:
+        ld hl,0
+        ld (en_vx),hl
+esl2:
+        ld (en_bounce),hl
+        ret
+
+en_ai:                          ; its type's action (the types ported so far: $2B)
+        ld a,(en_type)
+        cp 02Bh
+        ret nz
+        ld a,(en_ticks)         ; obj_2b: the next (action, ticks) of its variant's script when the
+        or a                    ; ticks run out (variant 1: only the walk, 255 ticks; it is off the
+        jr nz,ea1               ; screen long before)
+        ld a,1
+        ld (en_act),a
+        ld a,255
+        ld (en_ticks),a
+        xor a
+        ld (en_ph),a
+        ld (en_anim),a
+ea1:
+        ld a,(en_ph)            ; the walk (obj_2b_walk $6AD6): on its first tick it turns to his side
+        or a                    ; and keeps 4 px a tick (FUN_65A6: x left of him or on it, right)
+        jr nz,ea3
+        inc a
+        ld (en_ph),a
+        ld (en_frame),a
+        ld hl,(rx)
+        ld de,(en_x)
         or a
-        jr z,et4
-        dec hl
-        jr et5
-et4:
-        inc hl
-et5:
+        sbc hl,de
+        ld hl,0400h
+        ld a,0
+        jr nc,ea2
+        ld hl,-0400h
+        inc a
+ea2:
+        ld (en_vx),hl
+        ld (en_face),a
+ea3:
+        ld a,(en_anim)          ; its frames 1-4, 3 ticks each (FUN_6B0E, on the ground)
+        or a
+        jr nz,ea4
+        ld a,3
+        ld (en_anim),a
+        ld a,(en_frame)
+        inc a
+        cp 5
+        jr c,ea5
+        ld a,1
+ea5:
+        ld (en_frame),a
+ea4:
+        ld hl,en_anim
+        dec (hl)
+        ret
+
+en_move:                        ; obj_after: x by the bounce while there is one, else by its speed (8.8);
+        ld de,(en_bounce)       ; gone at or left of the camera - 128, or right of its right + 128
+        ld a,d                  ; (the margins at $78EA; the street thugs keep to the street: the
+        or e                    ; ground probes come with the ledges)
+        jr nz,em1
+        ld de,(en_vx)
+em1:
+        ld a,d
+        rla
+        sbc a,a
+        ld b,a
+        ld c,d
+        ld a,(en_xf)
+        add a,e
+        ld (en_xf),a
+        ld hl,(en_x)
+        adc hl,bc
         ld (en_x),hl
-        ld hl,en_tick
-        inc (hl)
+        ld de,(cam_x)
+        or a
+        sbc hl,de               ; x - the camera + 256
+        jr c,em_gone
+        ld de,129
+        or a
+        sbc hl,de
+        jr c,em_gone            ; x <= the camera - 128
+        ld de,512
+        or a
+        sbc hl,de
+        ret c                   ; x <= the camera + 384: it stays
+em_gone:
+        xor a
+        ld (en_on),a
+        ret
+
+en_hits:                        ; its box: x, y - 30, half 8 x 30 (frame 5: y - 17, 8 x 17; $D428, $D432)
+        ld hl,(en_x)
+        ld (bx_b),hl
+        ld hl,(en_y)
+        ld de,-30
+        ld c,30
+        ld a,(en_frame)
+        cp 5
+        jr nz,eh0
+        ld de,-17
+        ld c,17
+eh0:
+        add hl,de
+        ld (bx_b+2),hl
+        ld a,8
+        ld (bx_b+4),a
+        ld a,c
+        ld (bx_b+5),a
+        ld ix,shots             ; 1. his shots (obj_step3): each by its kind's boxes ($CB0E, weapon 0)
+        ld b,NSHOTS
+eh1:
+        push bc
+        ld a,(ix+0)
+        cp 0FFh
+        jr z,eh5
+        ld e,a
+        ld d,0
+        ld hl,shot_kind
+        add hl,de
         ld a,(hl)
-        rrca
-        rrca
+        add a,a
+        ld e,a
+        ld hl,shot_boxes
+        add hl,de
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        ld b,(hl)
+        inc hl
+eh2:
+        push bc
+        push hl
+        ld a,(hl)               ; dx
+        ld e,a
+        rla
+        sbc a,a
+        ld d,a
+        ld l,(ix+2)
+        ld h,(ix+3)
+        add hl,de
+        ld (bx_a),hl
+        pop hl
+        push hl
+        inc hl
+        ld a,(hl)               ; dy
+        ld e,a
+        rla
+        sbc a,a
+        ld d,a
+        ld l,(ix+5)
+        ld h,(ix+6)
+        add hl,de
+        ld (bx_a+2),hl
+        pop hl
+        push hl
+        inc hl
+        inc hl
+        ld a,(hl)
+        ld (bx_a+4),a
+        inc hl
+        ld a,(hl)
+        ld (bx_a+5),a
+        call box_hit
+        pop hl
+        pop bc
+        jr nz,eh3
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        djnz eh2
+        jr eh5
+eh3:
+        ld (ix+0),0FFh          ; the shot is spent (weapon 0), one shot less on the screen
+        ld hl,r_nshots
+        ld a,(hl)
+        or a
+        jr z,eh4
+        dec (hl)
+eh4:
+        ld a,1                  ; weapon 0's damage ($4B70)
+        call en_damage
+        ld a,(en_dead)
+        or a
+        jr z,eh5
+        pop bc
+        ret                     ; (dead: obj_step3 stops there)
+eh5:
+        ld de,SHOT_LEN
+        add ix,de
+        pop bc
+        djnz eh1
+        ld a,(r_aim)            ; 2. his punch (obj_step4): his fist 19 px ahead (mirrored by r_aim bit 2),
+        or a                    ; at y - 45 (crouched y - 34), half 11 x 12 ($C91A, $C910; aiming up:
+        jr z,eh_touch           ; none, $C924)
+        ld hl,(rx)
+        ld de,19
+        bit 2,a
+        jr z,ep1
+        ld de,-19
+ep1:
+        add hl,de
+        ld (bx_a),hl
+        ld hl,(ry)
+        ld de,-45
+        ld a,(r_dir)
+        cp 4
+        jr nz,ep2
+        ld de,-34
+ep2:
+        add hl,de
+        ld (bx_a+2),hl
+        ld a,11
+        ld (bx_a+4),a
+        ld a,12
+        ld (bx_a+5),a
+        call box_hit
+        push af
+        ld a,(r_f236)
+        bit 1,a
+        jr z,ep3                ; not punching
+        ld a,(r_state)
+        cp 2
+        jr c,ep4
+ep3:
+        xor a
+        ld (en_hitp),a
+        pop af
+        jr z,eh_touch
+        ld a,1                  ; within his fist ($FFB3C6 |= 4): his attack punches
+        ld (en_close),a
+        jr eh_touch
+ep4:
+        pop af
+        jr z,eh_touch
+        ld a,(en_hitp)
+        or a
+        jr nz,eh_touch          ; (this punch has hit it already)
+        inc a
+        ld (en_hitp),a
+        ld a,4                  ; a punch's damage
+        call en_damage
+        ld a,(en_dead)
+        or a
+        ret nz
+eh_touch:                       ; 3. its touch (obj_step5): not during the gun's draw, nor his state 4,
+        ld a,(r_seq)            ; nor while it bounces; 24 ticks between touches
         and 3
+        ret nz
+        ld a,(r_state)
+        cp 4
+        ret z
+        ld hl,(en_bounce)
+        ld a,h
+        or l
+        ret nz
+        ld a,(en_cool)
+        or a
+        jr z,et_t1
+        dec a
+        ld (en_cool),a
+        ret
+et_t1:
+        ld hl,(rx)              ; his body ($C92E, task_08): in the air y - 32, 4 x 24; crouched
+        ld (bx_a),hl            ; y - 20, 4 x 20; else y - 26, 4 x 26
+        ld de,-32
+        ld bc,4*256+24
+        ld a,(r_state)
+        cp 1
+        jr z,et_t2
+        ld de,-20
+        ld bc,4*256+20
+        ld a,(r_dir)
+        cp 4
+        jr z,et_t2
+        ld de,-26
+        ld bc,4*256+26
+et_t2:
+        ld hl,(ry)
+        add hl,de
+        ld (bx_a+2),hl
+        ld a,b
+        ld (bx_a+4),a
+        ld a,c
+        ld (bx_a+5),a
+        call box_hit
+        ret z
+        ld a,24
+        ld (en_cool),a
+        ld a,1                  ; the thugs die of their touch ($4D24); his own loss (3, $599C) comes
+        call en_damage          ; with his energy
+        ld hl,(en_x)            ; and it bounces off him at 12 px a tick ($585A < 0: $58B6)
+        ld de,(rx)
+        or a
+        sbc hl,de
+        ld hl,0C00h
+        jp p,et_t3
+        ld hl,-0C00h
+et_t3:
+        ld (en_bounce),hl
+        ret
+
+box_hit:                        ; boxes A and B (centre x, y; half w, h): NZ when they overlap
+        ld hl,(bx_a)            ; (FUN_7DC2: |dx| < wa + wb and |dy| < ha + hb)
+        ld de,(bx_b)
+        or a
+        sbc hl,de
+        call abs_hl
+        ld a,(bx_a+4)
+        ld e,a
+        ld a,(bx_b+4)
+        add a,e
+        ld e,a
+        ld d,0
+        or a
+        sbc hl,de
+        jr nc,bh0
+        ld hl,(bx_a+2)
+        ld de,(bx_b+2)
+        or a
+        sbc hl,de
+        call abs_hl
+        ld a,(bx_a+5)
+        ld e,a
+        ld a,(bx_b+5)
+        add a,e
+        ld e,a
+        ld d,0
+        or a
+        sbc hl,de
+        jr nc,bh0
+        ld a,1
+        or a
+        ret
+bh0:
+        xor a
+        ret
+
+abs_hl:
+        bit 7,h
+        ret z
+        ld a,h
+        cpl
+        ld h,a
+        ld a,l
+        cpl
+        ld l,a
+        inc hl
+        ret
+
+en_damage:                      ; A = the damage (FUN_4BA2): its energy less it; at 0 it dies (+$16):
+        ld c,a                  ; it stops, its death script from its first step
+        ld a,(en_hp)
+        sub c
+        jr nc,edm1
+        xor a
+edm1:
+        ld (en_hp),a
+        or a
+        ret nz
+        inc a
+        ld (en_dead),a
+        ld hl,0
+        ld (en_vx),hl
+        ld (en_vy),hl
+        xor a
+        ld (en_dstep),a
+        ld (en_dtick),a
+        ld (en_ticks),a
+        ret
+
+en_death:                       ; obj_step6: it stands where it fell (a bounce still slides it); each pose
+        ld hl,0                 ; of its death script ($4FB8) for its ticks; the last blinks its last 8
+        ld (en_vx),hl           ; ticks (+$30); then it goes
+        ld a,(en_dtick)
+        or a
+        jr nz,ed_dec
+        ld a,(en_dstep)
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,death_2b
+        add hl,de
+        ld a,(hl)
+        or a
+        ret z
+        cp 0FFh
+        jr z,ed_gone
+        ld (en_frame),a
+        inc hl
+        ld a,(hl)
+        ld (en_dtick),a
+        inc hl
+        ld a,(hl)
+        cp 0FFh
+        jr nz,ed1
+        ld a,2
+        ld (en_blink),a
+ed1:
+        ld hl,en_dstep
+        inc (hl)
+        ret
+ed_dec:
+        dec a
+        ld (en_dtick),a
+        cp 8
+        ret nz
+        ld hl,en_blink
+        bit 1,(hl)
+        ret z
+        set 0,(hl)
+        ret
+ed_gone:
+        xor a
+        ld (en_on),a
+        ret
+
+death_2b:                       ; the street thug's death script ($512E): pose, ticks (type $01's hit,
+        db 6,1, 7,5, 8,16, 0FFh,0FFh    ; falling and dead frames)
+
+shot_boxes:                     ; his shots' boxes by kind ($CB0E, weapon 0): count, then dx, dy, half w, h
+        dw sb_across, sb_across, sb_up, sb_upr, sb_upl
+sb_across:
+        db 1, 0,0,6,2
+sb_up:
+        db 1, 0,0,2,8
+sb_upr:
+        db 2, 2,-2,2,2, -2,2,2,2
+sb_upl:
+        db 2, 2,2,2,2, -2,-2,2,2
+
+spawner:                        ; task_07: the records whose trigger x has come into view (x in [the
+        ld a,(sp_idx)           ; camera, the camera + 256]; stage 1's trigger y are all in the fixed
+        cp SPAWN_N              ; view), in order; a record left of the view holds the walk (as task_07)
+        jr nc,sp_turn
+        call sp_rec
+        ld l,(ix+2)
+        ld h,(ix+3)
+        ld de,(cam_x)
+        or a
+        sbc hl,de
+        ld de,256
+        or a
+        sbc hl,de
+        jr c,sp_turn
+        ld de,257
+        or a
+        sbc hl,de
+        jr nc,sp_turn
+        ld hl,sp_idx
+        inc (hl)
+        ld a,(ix+0)
+        cp 02Bh                 ; the types ported so far: the street thug (the others, events too, are
+        jr nz,spawner           ; passed over for now)
+        ld a,(sp_cnt)           ; the cap (1): with the slot taken or others waiting, it waits its turn
+        ld b,a
+        ld a,(en_on)
+        or b
+        jr nz,sp_wait
+        ld a,(sp_idx)
+        dec a
+        call en_spawn
+        jr spawner
+sp_wait:
+        ld a,(sp_cnt)
+        cp SP_WAIT
+        jr nc,spawner           ; (more than SP_WAIT waiting: lost)
+        ld hl,sp_head
+        add a,(hl)
+        and SP_WAIT-1
+        ld e,a
+        ld d,0
+        ld hl,sp_fifo
+        add hl,de
+        ld a,(sp_idx)
+        dec a
+        ld (hl),a
+        ld hl,sp_cnt
+        inc (hl)
+        jr spawner
+sp_turn:                        ; the slot free: the oldest waiting one comes, at its own place, on the
+        ld a,(en_on)            ; screen if that is in view (robocop2's rule, the user's choice there)
+        or a
+        ret nz
+        ld a,(sp_cnt)
+        or a
+        ret z
+        dec a
+        ld (sp_cnt),a
+        ld hl,sp_head
+        ld e,(hl)
+        ld a,e
+        inc a
+        and SP_WAIT-1
+        ld (hl),a
+        ld d,0
+        ld hl,sp_fifo
+        add hl,de
+        ld a,(hl)
+        jp en_spawn
+
+sp_rec:                         ; A = a record: IX -> it
+        ld l,a
+        ld h,0
+        ld e,l
+        ld d,h
+        add hl,hl
+        add hl,de
+        add hl,hl
+        add hl,de
+        add hl,hl               ; 14 a record
+        ld de,spawn_list
+        add hl,de
+        push hl
+        pop ix
+        ret
+
+en_spawn:                       ; A = a record: the enemy from it (obj_spawn $2822: the object from zero,
+        call sp_rec             ; then the record's fields, frame 1)
+        ld hl,en_xf
+        ld b,en_close-en_xf
+esp1:
+        ld (hl),0
+        inc hl
+        djnz esp1
+        ld a,(ix+0)
+        ld (en_type),a
+        ld a,(ix+1)
+        ld (en_var),a
+        ld l,(ix+6)
+        ld h,(ix+7)
+        ld (en_x),hl
+        ld l,(ix+8)
+        ld h,(ix+9)
+        ld (en_y),hl
+        ld a,(ix+10)
+        ld (en_pal),a
+        ld a,(ix+11)
+        ld (en_hp),a
+        xor a
+        ld (en_face),a
         inc a
         ld (en_frame),a
+        ld (en_on),a
         ret
-et6:
-        ld a,7
-        ld (en_frame),a
-        ret
-        endif
+
 
 cut_test:                       ; A = t: NZ (and last_cut FFh) when the pair t is cut; A kept
         push hl
@@ -3573,6 +4142,11 @@ sprites_init:
         xor a
         ld (en_on),a
         ld (n_en),a
+        ld (sp_idx),a
+        ld (sp_cnt),a
+        ld (sp_head),a
+        ld (en_hid),a
+        ld (en_close),a
         ld (e_n),a
         ld (e_nb),a
         ld (en_cut),a
@@ -3661,3 +4235,4 @@ tag_sat:                        ; y = the line + R#23 - 1; patterns 240-248 (slo
 
         include "pal.inc"
         include "tag.inc"
+        include "spawn1.inc"

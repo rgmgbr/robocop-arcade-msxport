@@ -18,7 +18,8 @@ and builds the expected picture:
 - the enemy (M3, given the enemies' .npz): its picture's MSX look (tools/msxenemies.py, picture
   en_pic) with its anchor at its position in RAM, in front of RoboCop and behind the shots (the
   attribute table: the shots, the enemy, RoboCop), its pairs the budget cut (en_cut) in their
-  one-layer versions, with its own 216 rule and the same cuts at the edges;
+  one-layer versions, with its own 216 rule and the same cuts at the edges (not drawn on a tick its
+  death's blink hides it, en_hid);
 - a test build's tag (top left) is left out;
 - the palette: the VDP's must be the stage's (build/conv/stage<N>.pal) under the colour grade in RAM
   (tools/msxgrade.py; a test build's keys 1-3 switch it).
@@ -143,7 +144,7 @@ def main(argv: list[str]) -> int:
     # the enemy: in front of RoboCop (before him in the attribute table, as the arcade draws them),
     # behind the shots; its pairs the budget cut (en_cut) show their one-layer versions
     enemy_note = ""
-    if len(argv) == 6 and "en_on" in lab and ram_b("en_on"):
+    if len(argv) == 6 and "en_on" in lab and ram_b("en_on") and not ("en_hid" in lab and ram_b("en_hid")):
         ene = np.load(argv[5])
         pid = ram_b("en_pic")
         elook = ene[f"look{pid}"].copy()
