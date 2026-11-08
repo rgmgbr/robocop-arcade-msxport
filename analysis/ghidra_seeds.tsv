@@ -4,6 +4,7 @@
 0x1002	function	irq6_vbl
 0x1344	function	vbl_task_sound
 0x1410	function	vbl_task_sound2
+0x14fa	function	timer_tick
 0x1778	function	layer_regs
 0x178e	function	layer_scroll
 0x17a0	function	layer_scroll_tables
@@ -12,7 +13,13 @@
 0x1816	function	sprites_build
 0x18a2	function	read_inputs
 0x196c	function	read_inputs_demo
+0x1b98	label	print_text
 0x1c32	function	ground_probe
+0x1d5c	label	score_add
+0x1fbe	function	print_bcd8
+0x1ff2	function	hud_power
+0x2292	function	hud_time
+0x231e	function	time_init
 0x27bc	function	task_07
 0x2822	function	obj_spawn
 0x29a0	function	player_swap
@@ -21,6 +28,8 @@
 0x2b88	function	task_01
 0x2cb2	function	task_03
 0x3262	function	task_0f
+0x3420	function	hud_enemy_init
+0x343a	function	hud_enemy
 0x359a	function	main_loop
 0x3a74	function	player_vars
 0x3bcc	function	stage_music

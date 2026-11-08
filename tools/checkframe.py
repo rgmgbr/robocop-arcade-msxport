@@ -26,6 +26,10 @@ and builds the expected picture:
   one-layer versions, with its own 216 rule and the same cuts at the edges (not drawn on a tick its
   death's blink hides it, en_hid);
 - a test build's tag (top left) is left out;
+- the play field is display lines 0-PLAY_H-1; under it the HUD's strip (layout C, tools/msxhud.py),
+  rendered with the registers and colours the split sets (the strip's scroll, no border mask, no
+  sprites, split_list's colours 8-15), must show the cells of h_row (the tick's row), and h_row must be
+  what the latched values (h_e, the time, the score, the boss) make;
 - the palette: the VDP's must be the stage's (build/conv/stage<N>.pal) under the colour grade in RAM
   (tools/msxgrade.py; a test build's keys 1-3 switch it).
 
@@ -48,8 +52,10 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from msxgrade import GRADES, grade_pal  # noqa: E402
 from msxscreen import render  # noqa: E402
+import msxhud  # noqa: E402
 
-VIEW_Y = 22
+VIEW_Y = 34
+PLAY_H = 200
 WORLD_X0 = 256
 TAG_BOX = (0, 0, 96, 20)        # x0, y0, x1, y1 of a test build's tag (its text and his energy; up to 8 px
                                 # further right on the V9938, R#18 moving the sprites)
@@ -111,7 +117,7 @@ def main(argv: list[str]) -> int:
     else:
         adj = ((regs[18] & 15) ^ 7) - 7
         x_lo, x_hi = max(0, adj), min(256, 256 + adj)
-    for y in range(h):
+    for y in range(min(h, PLAY_H)):
         line = (VIEW_Y + y) & 255
         for x in range(x_lo, x_hi):
             if cam + x < stage.shape[1]:
@@ -248,8 +254,14 @@ def main(argv: list[str]) -> int:
 
     x0, y0, x1, y1 = TAG_BOX
     valid[y0:y1, x0:x1] = False
+    valid[PLAY_H:, :] = False            # (the strip: checked on its own below)
     expected = rgb[exp_idx]
     bad = valid & (expected != shown).any(-1)
+    hud_note = ""
+    if "h_row" in lab:
+        hb, note = check_hud(vram, regs, pal, ram, lab, v9958, Path(argv[3]).parent / "hud.bin")
+        bad[PLAY_H:PLAY_H + hb.shape[0]] |= hb
+        hud_note = ", " + note
     n = int(bad.sum())
     pal_note, pal_bad = "", False
     if "grade" in lab:
@@ -258,7 +270,8 @@ def main(argv: list[str]) -> int:
         pal_bad = g >= len(GRADES) or bytes(pal) != grade_pal(plain, g)
         pal_note = f", palette {'NOT ' if pal_bad else ''}grade {g + 1}"
     print(f"{prefix}: {'V9958' if v9958 else 'V9938'}, camera {cam}, RoboCop at {rx},{ry} "
-          f"(composition {comp}{', moved up a line (y 216)' if up else ''}{pal_note}{enemy_note}{eb_note}): "
+          f"(composition {comp}{', moved up a line (y 216)' if up else ''}{pal_note}{enemy_note}{eb_note}"
+          f"{hud_note}): "
           + ("exact" if n == 0 else f"{n} pixels differ"))
     if n:
         ys, xs = np.nonzero(bad)
@@ -267,6 +280,51 @@ def main(argv: list[str]) -> int:
         img[bad] = (255, 0, 255)
         Image.fromarray(img).save(prefix + "_diff.png")
     return 1 if n or pal_bad else 0
+
+
+def check_hud(vram: bytes, regs: list[int], pal: list[int], ram: bytes, lab: dict[str, int], v9958: bool,
+              cells_path: Path) -> tuple[np.ndarray, str]:
+    """The strip: VRAM under the split's registers and colours against h_row's cells; h_row against
+    what the latched values make. Returns the strip's bad pixels and a note."""
+    def ram_at(name: str, n: int = 1) -> bytes:
+        return ram[lab[name] - 0xE000:lab[name] - 0xE000 + n]
+    split = ram_at("split_list", 24)
+    want = bytes([0, 0x9A, 0, 0x9B, 1, 0x99, 8, 0x90]) if v9958 else bytes([0, 0x92] * 3 + [8, 0x90])
+    rh = list(regs)
+    rh[8] |= 2
+    if v9958:
+        rh[26], rh[27], rh[25] = 0, 0, 1
+    else:
+        rh[18] = 0
+    ph = list(pal[:16]) + list(split[8:24])
+    w, h, rows = render(vram, rh, ph)
+    shown = np.frombuffer(b"".join(rows), np.uint8).reshape(h, w, 3)[PLAY_H:PLAY_H + msxhud.STRIP]
+    raw = cells_path.read_bytes()
+    cells = []
+    for c in range(len(raw) // 32):
+        b = np.frombuffer(raw[32 * c:32 * c + 32], np.uint8).reshape(8, 4)
+        px = np.zeros((8, 8), np.uint8)
+        px[:, 0::2], px[:, 1::2] = b >> 4, b & 15
+        cells.append(px.tolist())
+    row = list(ram_at("h_row", 32))
+    exp = np.array(msxhud.strip(cells, row), np.uint8)
+    rgb = np.array([((ph[2 * i] >> 4) * 255 // 7, (ph[2 * i + 1] & 7) * 255 // 7, (ph[2 * i] & 7) * 255 // 7)
+                    for i in range(16)], np.uint8)
+    bad = (rgb[exp] != shown).any(-1)
+    lay = {k: lab["HUD_" + k] for k in ("POW_X", "BAR_X", "BAR_N", "EN_X", "EBAR_X", "UP_X", "SC_X", "TIME_X",
+                                       "TDIG_X")}
+    v = {k: ram_at(k)[0] for k in ("h_e", "h_tmin", "h_tsec", "h_bon", "h_bhp", "h_bstep")}
+    names = msxhud.hud_row(lay, v["h_e"], v["h_tmin"], v["h_tsec"], ram_at("h_score", 4), bool(v["h_bon"]),
+                           v["h_bhp"], v["h_bstep"])
+    row_ok = [lab["HC_" + nm] for nm in names] == row
+    split_ok = split[:8] == want
+    time = f"{v['h_tmin']:x}:{v['h_tsec']:02x}"
+    note = (f"HUD {'exact' if not bad.any() else f'{int(bad.sum())} pixels differ'} (POWER {v['h_e']}, TIME "
+            f"{time}, score {ram_at('h_score', 4).hex()}{', ENEMY %d' % v['h_bhp'] if v['h_bon'] else ''}"
+            f"{'' if row_ok else ', ROW NOT AS THE VALUES MAKE IT'}{'' if split_ok else ', SPLIT LIST WRONG'})")
+    if not row_ok or not split_ok:
+        bad[:] = True
+    return bad, note
 
 
 if __name__ == "__main__":

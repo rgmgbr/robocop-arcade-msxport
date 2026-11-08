@@ -159,6 +159,15 @@ db28 spawns_stage1 stage 1's spawn list (40 records, end mark at $DFC0)
 1c32 ground_probe D5 x, D6 y: D7 = the stage's cell byte ($2008C block map, $2001C cells; bit 7 solid, $81 the street), moving platforms ($FFB3D6) for a 0 cell
 656a obj_01_scripts pointers by variant (1-5) to (action, ticks) scripts
 2008c lv_ground_blockmaps 7 longs by stage: the block map the ground probe reads (16 x 16 bytes)
+1b98 print_text D7 = a text's index: its record (the table at $3BC46: the layer's address, then words colour << 12 | char until $FFFF; $FFFE goes on at the next address) into the text layer ($FF8ED6 set: blanks instead)
+1ff2 hud_power prints POWER (text 10, row 29 col 9) and its bar from row 29 col 13 ($24475A)
+343a hud_enemy prints ENEMY (text 17, row 30 col 8) and its bar from row 30 col 13 ($24479A)
+14fa timer_tick the HUD's clock, from irq6_vbl ($112C), every 57.44 Hz frame while $FF8FB9 bit 0: $FF8FB8 counts 57 down, then a BCD second off $FF8FB6 (M:SS); at 0:00 it sets $FF8FB9 bit 1
+1d5c score_add the points of $FFB520's index ($1DBA: 4 BCD bytes each) to the score $FFB214 (99999999 at most), then the HI score $FFB522
+1fbe print_bcd8 D0 = 8 BCD digits to the text layer at A0, palette 0: leading zeros blank but the last two (the score: row 3 col 3 for 1P, col 23 for 2P)
+2292 hud_time TIME (chars $100-$102, row 4 col 15) and $FF8FB6 as M:SS (row 5 col 13, the first digit blank when 0): palette 6, palette 2 under 0:30
+231e time_init the stage's time from $2348 (3:00, 3:00, 4:00, 4:00, 4:00, 5:00) into $FF8FB6, $FF8FB8 = 57, $FF8FB9 = 0: at a stage's start ($3960) and in player_restart ($3E1A)
+3420 hud_enemy_init $FFB578 = the boss's energy / 8 (1 at least), then hud_enemy
 +entry 1344
 +entry 1410
 +entry 1778
@@ -287,3 +296,10 @@ db28 spawns_stage1 stage 1's spawn list (40 records, end mark at $DFC0)
 +entry 62c4
 +entry 696e
 +entry 1c32
++entry 1ff2
++entry 343a
++entry 14fa
++entry 1fbe
++entry 2292
++entry 231e
++entry 3420

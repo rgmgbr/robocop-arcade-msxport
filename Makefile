@@ -31,13 +31,19 @@ TAG ?=
 # RoboCop's losses x DAMAGE (the arcade's own: 1); his energy a life (the arcade's default, Medium: 40)
 DAMAGE ?= 1
 ENERGY ?= 40
-rom: msxlevel sprites enemies
+rom: msxlevel sprites enemies hud
 	@mkdir -p $(BUILD)/rom
 	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin DB28 --inc $(BUILD)/rom/spawn1.inc
 	$(PYTHON) -I tools/mkrom.py $(BUILD)/conv/stage1 96 msx/game.asm \
 		$(BUILD)/rom/game$(if $(TAG),_test$(TAG)).rom $(if $(TAG),--tag $(TAG)) --damage $(DAMAGE) --energy $(ENERGY) \
 		--blob SPR=$(BUILD)/conv/robocop_spr.bin \
-		--blob ENE=$(BUILD)/conv/enemies_spr.bin
+		--blob ENE=$(BUILD)/conv/enemies_spr.bin \
+		--blob HUD=$(BUILD)/conv/hud.bin
+
+# The HUD (tools/msxhud.py, layout C): the arcade's text-layer characters it prints, as SCREEN 5 cells
+# in the HUD's colours: build/conv/hud.bin, .inc and a preview (hud.png); its bar's length from ENERGY
+hud: images
+	$(VPYTHON) -I tools/msxhud.py "$(SET)" $(BUILD)/conv $(ENERGY)
 
 # M3: the enemies' sprites (tools/msxenemies.py): build/conv/enemies_spr.bin, .inc, .npz and a preview
 # (enemies.png), for the stage's thug types $01 and $2B
