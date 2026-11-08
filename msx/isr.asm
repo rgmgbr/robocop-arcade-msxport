@@ -7,10 +7,24 @@ isr_install:                    ; IM 2: the split's line interrupt and the VBL, 
         ld bc,256
         ld (hl),IM2_VEC
         ldir
-        ld hl,isr_rom
+        ld a,(cpu_r8)
+        or a
+        jr nz,isi_r8
+        ld hl,isr_rom           ; the Z80's routine at ISR_RAM
         ld de,ISR_RAM
         ld bc,ISR_LEN
         ldir
+        jr isi_list
+isi_r8:
+        ld hl,isr8_rom          ; the R800's at ISR8_AT, ISR_RAM a jump to it
+        ld de,ISR8_AT
+        ld bc,ISR8_LEN
+        ldir
+        ld a,0C3h
+        ld (ISR_RAM),a
+        ld hl,ISR8_AT
+        ld (ISR_RAM+1),hl
+isi_list:
         ld a,(is9958)           ; the split's writes: the strip's scroll and mask, R#16 = 8, then the
         or a                    ; HUD's colours 8-15 (tools/msxhud.py)
         ld hl,split_38
@@ -27,10 +41,15 @@ isi1:
         ld a,IM2_TAB/256
         ld i,a
         im 2
+        ld a,(cpu_r8)
+        or a
         ld a,SPLIT_R19
+        jr z,isi2
+        ld a,SPLIT_R19E
+isi2:
         out (VDP_CTRL),a
         ld a,080h+19
-        out (VDP_CTRL),a        ; R#19: FH at the end of display line 198
+        out (VDP_CTRL),a        ; R#19: FH at the end of display line 198 (the R800's: 195)
         ld a,016h
         out (VDP_CTRL),a
         ld a,080h+0
@@ -185,10 +204,18 @@ iv_spr:
         ld a,080h+16
         out (VDP_CTRL),a        ; R#16 = 8: the stage's colours 8-15 back
         call pal_of
+        push hl
         ld de,16
         add hl,de
         ld bc,01000h+VDP_PAL
         otir
+        pop hl
+        ld a,(cpu_r8)           ; the R800: colours 0-7 again too, the palette's pointer left at 8 for
+        or a                    ; the split (isr8_rom, which then writes no R#16)
+        jr z,iv_shpal
+        ld b,16
+        otir
+iv_shpal:
         ld a,(show_pending)
         or a
         jr z,iv_clock

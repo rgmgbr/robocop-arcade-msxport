@@ -35,7 +35,7 @@
 ;
 ; Modules (one assembly, included in this order; robocop2's layout): equ.inc and ram.inc (the
 ; constants and the RAM map), then this file's start-up and main loop, frame.asm (the tick),
-; isr.asm (the interrupts and the HUD's split), vdp.asm, scroll.asm (the play field and the camera),
+; isr.asm (the interrupts and the HUD's split), turbor.asm (the turbo R's R800), vdp.asm, scroll.asm (the play field and the camera),
 ; input.asm, robocop.asm, shots.asm, robosprites.asm (his frames and sprites), budget.asm (the
 ; enemies' sprites and the sprite budget), enemies.asm (the spawn list, the slots, the thugs and
 ; gunmen), bullets.asm, sprinit.asm (the sprite tables, a test build's tag), hud.asm; the data
@@ -55,6 +55,7 @@ init:
         di
         ld sp,0F380h
         call page2_rom
+        call cpu_detect         ; (a turbo R: this code into its RAM, the game on the R800)
         di
         call vdp_detect
         call screen_init
@@ -99,6 +100,7 @@ main:
 
         include "frame.asm"
         include "isr.asm"
+        include "turbor.asm"
         include "vdp.asm"
         include "scroll.asm"
         include "input.asm"
