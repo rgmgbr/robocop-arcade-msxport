@@ -517,6 +517,28 @@ record whenever the inputs, state or frames shown change).
   - `player_put_frame`: while $FFB54F he is drawn with MXC06's flash bit (seen every other
     frame); while $FFB25C he is drawn in palette 15, greens (0, 142-230, 0), its count going down
     a frame. $FFB54F goes down once a logic frame ($93FA).
+- **The gunman up high and the enemies' bullets** (REA and the HuC6280 listing, 2026-11-07):
+  - `obj_02` ($6770): variant != 2 rises (frames 6, 7, 3 ticks each); then aims: `FUN_7E2A`
+    gives RoboCop's direction in 16 steps (0 right, 4 down, 8 left, 12 up; ratio thresholds
+    $7EC2, quadrants $7ECC); direction / 2 = 2 (down): frame 2, facing right; else frame 1,
+    facing left when it is 3-5. +$1D counts to 60 and re-aims; +$1E (the record's) 1: a shot
+    every 41 ticks once +$1D passes 29; 2: bursts at +$1D = 30, 4 shots 3 ticks apart.
+  - The muzzle (`FUN_6B4A`, table $6BB6 by +$1E, type, frame): (dx, dy, speed, direction), dx
+    and the direction mirrored by the facing ((8 - d) & 15). The gunman: +$1E 1 frame 1 (15, 7,
+    22, 2), frame 2 (1, 22, 22, 4); +$1E 2 frame 1 (18, 10, 22, 2), frame 2 (0, 19, 22, 4).
+  - `FUN_6FB2` makes a projectile in $FF983C (20 of 40 bytes) when its muzzle is in the
+    camera's view: type +$1E, speed x the direction's unit at $70D2 (12 bytes a direction: the
+    low words of two longs, x and y in 16.16 per unit of speed, then frame, palette 14 and the
+    flips): speed 22 gives 4.1 px a tick across, 5.5 down, (2.9, 3.9) at 45 degrees.
+  - `task_17`: moves them; gone 8 px out of the camera's view; on the ground or a wall +$1F = 3
+    (the grenade, type 7, explodes); `task_14` draws them ($3893E by type and frame: cells $169
+    across, $168 diagonal, $16A down, palette 4, centred; with +$1F the spark $167; a muzzle
+    flash at the origin while +$1E counts).
+  - Their hits on RoboCop are the HuC6280's (`prot_send_objects` / `prot_recv_objects`): his body
+    box by his pose (the same as `task_08`'s) against each projectile's box by type and direction
+    ($24DA: across (0, 0, 8, 2), down (0, 0, 2, 8), diagonals (+-4, +-4, 4, 4)); a hit sets +$1F
+    = 4 and takes the type's damage from his energy ($2335: types 1, 2, 4: 2; 3: 30; 5: 4; 6: 10;
+    7: 6; 8: 10) with the 8 ticks of flash, as `FUN_735E`.
 - **Death scripts** (`obj_step6` $4DAA): a killed object (+$16 set) follows pairs (pose +$12,
   ticks) from its type's table at $4FB8; $FF removes it, a pose $Fx spawns an explosion
   ($53D2). Types $01 and $02 cry out (sounds $48, $49); a type $01 killed on a ledge becomes a

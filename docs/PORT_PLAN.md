@@ -330,6 +330,12 @@ and a run on a freshly powered machine. Release candidates go to the user for th
      to palette 15's greens; build/msx/ROBOCOP_ARCADE_test14_flash.png compares them); only his
      and its colour rows change, once a set at the flash's start and end (the rows' cache keys
      carry it). Still to come: lives, the timer, game over (M4).
+     The night of 2026-11-07 (the user asleep, "continue with the next steps"): (i) the enemies'
+     bullets (their table, moves, the ground, hits on RoboCop with the arcade's boxes and
+     damage x DAMAGE_X, their sprites: cells $168-$16A and the spark $167 converted like his
+     shots); (ii) the gunman up high ($02) in the one slot; (iii) the second slot (1 street + 1
+     above); then the HUD. RoboCop's pattern slots shrink to his main entries (his pairs are
+     never cut now: the key-4 test goes), freeing slots for the bullets.
      2. the object engine: the spawner (task_07) on the stage's list with the cap, the slots,
         `obj_after`'s moves and removal, type $2B's walk. Done 2026-11-07 for the street thug:
         stage 1's list as data (tools/spawnlist.py --inc), the walk in order with the cap 1 (a
