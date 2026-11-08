@@ -41,6 +41,15 @@ See "Verdict" at the end, and the decisions below.
      robocop2 (its DAMAGE_X 2 on enemy bullets, with missiles and touches kept at the original's).
    - One parameter, adjustable the same way as the cap. Which hits it applies to is tuned in play.
 
+   - **Revised 2026-11-07 (the user):** the original's damage (x1) by default, the multiplier
+     easy to change (a build constant and a test-build key); no flicker ever and no enemies drawn
+     by software; up to 2 enemies at once, at most one of them on the street. On the street
+     RoboCop's 5 sprites and one thug's 3 fill a line's 8; an enemy above the street (the gunmen
+     up high, the window gunman, the thugs on ledges) shares no line with a street one. Software
+     enemies were weighed and refused: about 12-20 ms of VDP time a thug a tick, double-buffered
+     against tearing, on an MSX2 whose VDP the scroll already keeps busy (robocop2 dropped them
+     for the same reason).
+
 6. **No parallax** (the user's decision, 2026-11-06, at the port's start). The arcade's two tile
    layers are joined into one picture that scrolls as a whole, the cheap option of "Parallax" above.
 

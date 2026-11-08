@@ -316,6 +316,10 @@ and a run on a freshly powered machine. Release candidates go to the user for th
            (entering at the right edge, standing, RoboCop passing in front, leaving at the left
            edge). With the tag's 3 sprites the table can pass 32 (it did before the band fix):
            the budget (d) handles it; until then the enemy's rows are capped to what fits;
+     The cap (2026-11-07, the user): up to 2 enemies at once, at most one on the street, never
+     flicker, no software enemies; the original's damage by default; the cap and the damage
+     multiplier build constants with test-build keys. Order: RoboCop's damage (his energy and hurt
+     states), the enemies above the street, then the second slot.
      2. the object engine: the spawner (task_07) on the stage's list with the cap, the slots,
         `obj_after`'s moves and removal, type $2B's walk. Done 2026-11-07 for the street thug:
         stage 1's list as data (tools/spawnlist.py --inc), the walk in order with the cap 1 (a
