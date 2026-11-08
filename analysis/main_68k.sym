@@ -131,7 +131,7 @@ db28 spawns_stage1 stage 1's spawn list (40 records, end mark at $DFC0)
 7aba obj_draw an object's frame (A1: count, then 6-byte pieces: Y word = flags | dy, code, X word = palette | colour | dx) into the list obj+$28 picks (table $7C2E, limits $7C42); mirrored by obj+$14 bit 0; palette from the piece or obj+$13, 15 while obj+$2B; found by a MAME watchpoint on the list (2026-11-07)
 
 65a6 obj_face an object turns to RoboCop's side at its speed (+$A negated, +$14 = 1, when his x is below its x)
-65cc obj_ground_walk an object on the ground: back at a ground's end, or a jump (-10 px a tick) when +$2D asks
+65cc obj_ground_walk an object on the ground: probes (x +- 4, y + 1) and turns back where not solid (unless +$37 bit 0); asked to jump (+$2D): a wall at (x +- 14, y - 50) turns it back, else half x speed, y speed -10, in the air
 6b0e obj_2b_frames the street thug's frames: 1-4, 3 ticks each; frame 5 in the air
 7dc2 box_hit two box lists (count - 1, then dx, dy, half w, half h; dx mirrored by bit 31 of the x register) overlap: D7 nonzero
 4ba2 obj_damage D7 = damage: the object's energy +$17 less it; at 0 it dies (+$16), +$2B = 2 (a flash) but for type $01

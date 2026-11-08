@@ -570,8 +570,14 @@ record whenever the inputs, state or frames shown change).
     frame 9) until it lands; 7 stand (frame 5, facing him); 8 the script again from its start;
     9 walk at 4 px a tick (turned to him at its start); 10 walk at 3 px a tick until it is in the
     camera's view; 11 walk at 3 px a tick, turned back at the camera's range (-32, +288).
-  - The walks: `obj_ground_walk` (turned back at a ground's end, by the probe below) and
-    `FUN_66C6` (frames 1-4, 4 ticks each; frame 9 in the air).
+  - The walks: `obj_ground_walk` ($65CC) and `FUN_66C6` (frames 1-4, 4 ticks each; frame 9 in
+    the air). `obj_ground_walk` does nothing in the air (+$2C); a tick after landing (+$47) it
+    takes back its saved speed and facing (+$42, +$46), frame 1; walking, it probes the ground
+    at (x +- 4 by its speed's sign, y + 1) and turns back where that is not solid (unless +$37
+    bit 0): this keeps the ledge thugs on their ledge; asked to jump (+$2D), it probes (x +- 14,
+    y - 50) for a wall (turned back there) and else jumps: half its x speed, y speed -10, in the
+    air. The gravity and the landing are `obj_after`'s, with its ground probes at $79A2 (still to
+    read: seed $79A2 first; it is not a Ghidra function).
   - Stage 1's scripts: v1 (1 to 96 px, 5 for 2, 4 for 12, 9 on), v3 (10 into view, 6 a jump,
     5, 4, 9), v4 on the ledge (11 for 29 ticks, 5 for 2, 4 for 12, 8: again). v2: 1, 7 for 8, 4,
     9; v5: 5 for 16, 4, 8.
