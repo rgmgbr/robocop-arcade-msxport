@@ -14,11 +14,14 @@ and builds the expected picture:
   display (V9958: the 8 masked pixels; V9938: the border R#18 uncovers), as the arcade's screen
   cuts him: nothing may come round to the other side;
 - a hit's flash (r_hurt for him, en_flash for the enemy): the silhouette in FLASH_COL;
-- the shots: each one's sprite (SHOTS kind by aim) centred on it, in front of RoboCop (one the
+- the shots: each one's sprite (SHOTS kind by aim) centred on it, behind everything else (one the
   sprite budget left out this tick, shot_hid, is not drawn);
+- the enemies' bullets (eb_tab): each one the engine keeps this tick (on the sprite plane, not left
+  out by the budget), its sprite (EBULLETS kind by direction, the spark while it shows) where the
+  engine placed it, behind RoboCop and the enemy;
 - the enemy (M3, given the enemies' .npz): its picture's MSX look (tools/msxenemies.py, picture
-  en_pic) with its anchor at its position in RAM, in front of RoboCop and behind the shots (the
-  attribute table: the shots, the enemy, RoboCop), its pairs the budget cut (en_cut) in their
+  en_pic) with its anchor at its position in RAM, in front of RoboCop (the attribute table: the
+  enemy, RoboCop, the bullets, the shots), its pairs the budget cut (en_cut) in their
   one-layer versions, with its own 216 rule and the same cuts at the edges (not drawn on a tick its
   death's blink hides it, en_hid);
 - a test build's tag (top left) is left out;
@@ -47,7 +50,8 @@ from msxscreen import render  # noqa: E402
 
 VIEW_Y = 22
 WORLD_X0 = 256
-TAG_BOX = (0, 0, 88, 18)        # x0, y0, x1, y1 of a test build's tag (its text and his energy)
+TAG_BOX = (0, 0, 96, 20)        # x0, y0, x1, y1 of a test build's tag (its text and his energy; up to 8 px
+                                # further right on the V9938, R#18 moving the sprites)
 
 
 def labels(path: Path) -> dict[str, int]:
@@ -138,6 +142,58 @@ def main(argv: list[str]) -> int:
     xa = rx - WORLD_X0 - cam
     ya = line_a - VIEW_Y - up
     hh, ww = look.shape
+
+    # his shots: behind everything else (last in the attribute table, after the bullets: MAME's shown list
+    # holds his shot after his entries), where the engine draws them
+    base = ram_w("cam_x") if v9958 else ram_w("d_base")
+    sh = lab["shots"] - 0xE000
+    kinds = [2, 3, 0, 0, 0, 1, 1, 4]
+    adj = 0 if v9958 else ((regs[18] & 15) ^ 7) - 7
+    for k in (2, 1, 0):                 # the first shot's row is in front
+        aim = ram[sh + 8 * k]
+        if aim == 0xFF or ("shot_hid" in lab and ram_b("shot_hid") >> k & 1):
+            continue                    # (free, or left out this tick by the sprite budget)
+        x = struct.unpack_from("<H", ram, sh + 8 * k + 2)[0] - WORLD_X0 - 8 - base
+        if not 0 <= x < 256:
+            continue
+        ys = (ram[sh + 8 * k + 5] - 9) & 255
+        if ys == 216:
+            ys = 215
+        shot = spr[f"shot{kinds[aim]}"]
+        for v in range(16):
+            for u in range(16):
+                c = shot[v, u]
+                sx, sy = x + adj + u, ys + 1 - VIEW_Y + v
+                if c and x_lo <= sx < x_hi and 0 <= sy < h:
+                    exp_idx[sy, sx] = c
+                    valid[sy, sx] = True
+
+    # the enemies' bullets: behind RoboCop and the enemy, in front of his shots (the attribute table:
+    # the enemy, RoboCop, the bullets, the shots), the ones the engine keeps this tick (eb_tab +13:
+    # bit 0 on the sprite plane, bit 1 left out, bit 7 EC)
+    eb_note = ""
+    if "eb_tab" in lab:
+        eb = lab["eb_tab"] - 0xE000
+        eb_kinds = [5, 7, 7, 7, 11, 8, 8, 8, 6, 9, 9, 9, 12, 10, 10, 10]
+        drawn = 0
+        for k in range(lab["EB_N"]):
+            e = ram[eb + k * lab["EB_LEN"]:eb + (k + 1) * lab["EB_LEN"]]
+            if not e[0] or e[13] & 3 != 1:
+                continue
+            kind = 13 if e[12] else eb_kinds[e[1] & 15]
+            bul = spr[f"shot{kind}"]
+            bx = e[15] - (32 if e[13] & 0x80 else 0)
+            for v in range(16):
+                for u in range(16):
+                    c = bul[v, u]
+                    sx, sy = bx + adj + u, e[14] + 1 - VIEW_Y + v
+                    if c and x_lo <= sx < x_hi and 0 <= sy < h:
+                        exp_idx[sy, sx] = c
+                        valid[sy, sx] = True
+            drawn += 1
+        if drawn:
+            eb_note = f", {drawn} bullet{'s' if drawn > 1 else ''}"
+
     for v in range(hh):
         for u in range(ww):
             c = look[v, u]
@@ -146,8 +202,8 @@ def main(argv: list[str]) -> int:
                 exp_idx[y, x] = c
                 valid[y, x] = True
 
-    # the enemy: in front of RoboCop (before him in the attribute table, as the arcade draws them),
-    # behind the shots; its pairs the budget cut (en_cut) show their one-layer versions
+    # the enemy: in front of RoboCop (before him in the attribute table, as the arcade draws them);
+    # its pairs the budget cut (en_cut) show their one-layer versions
     enemy_note = ""
     if len(argv) == 6 and "en_on" in lab and ram_b("en_on") and not ("en_hid" in lab and ram_b("en_hid")):
         ene = np.load(argv[5])
@@ -178,36 +234,6 @@ def main(argv: list[str]) -> int:
         enemy_note = (f", enemy picture {pid} at {ex},{ey}{' (up a line)' if eup else ''}"
                       f"{f', its pairs cut {ecut:02x}' if ecut else ''}")
 
-    # the shots: in front of RoboCop and the enemy (first in the attribute table), where the engine draws them
-    base = ram_w("cam_x") if v9958 else ram_w("d_base")
-    sh = lab["shots"] - 0xE000
-    kinds = [2, 3, 0, 0, 0, 1, 1, 4]
-    robo = np.zeros((h, w), bool)
-    for v in range(hh):
-        for u in range(ww):
-            x, y = xa - ax + u, ya - ay + v
-            if look[v, u] and 0 <= x < w and 0 <= y < h:
-                robo[y, x] = True
-    adj = 0 if v9958 else ((regs[18] & 15) ^ 7) - 7
-    for k in (2, 1, 0):                 # the first shot's row is in front
-        aim = ram[sh + 8 * k]
-        if aim == 0xFF or ("shot_hid" in lab and ram_b("shot_hid") >> k & 1):
-            continue                    # (free, or left out this tick by the sprite budget)
-        x = struct.unpack_from("<H", ram, sh + 8 * k + 2)[0] - WORLD_X0 - 8 - base
-        if not 0 <= x < 256:
-            continue
-        ys = (ram[sh + 8 * k + 5] - 9) & 255
-        if ys == 216:
-            ys = 215
-        shot = spr[f"shot{kinds[aim]}"]
-        for v in range(16):
-            for u in range(16):
-                c = shot[v, u]
-                sx, sy = x + adj + u, ys + 1 - VIEW_Y + v
-                if c and x_lo <= sx < x_hi and 0 <= sy < h:
-                    exp_idx[sy, sx] = c
-                    valid[sy, sx] = True
-
     x0, y0, x1, y1 = TAG_BOX
     valid[y0:y1, x0:x1] = False
     expected = rgb[exp_idx]
@@ -220,7 +246,7 @@ def main(argv: list[str]) -> int:
         pal_bad = g >= len(GRADES) or bytes(pal) != grade_pal(plain, g)
         pal_note = f", palette {'NOT ' if pal_bad else ''}grade {g + 1}"
     print(f"{prefix}: {'V9958' if v9958 else 'V9938'}, camera {cam}, RoboCop at {rx},{ry} "
-          f"(composition {comp}{', moved up a line (y 216)' if up else ''}{pal_note}{enemy_note}): "
+          f"(composition {comp}{', moved up a line (y 216)' if up else ''}{pal_note}{enemy_note}{eb_note}): "
           + ("exact" if n == 0 else f"{n} pixels differ"))
     if n:
         ys, xs = np.nonzero(bad)

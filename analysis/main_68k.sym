@@ -24,11 +24,11 @@
 19344 task_1b game task
 c7e0 task_09 a stage's special (table at $C806 by stage: stage 4 and the ending only, the others rts); clears the inputs while $FFB235 is set
 17b50 task_1a the player task (RoboCop): player_hit_check, player_state_apply, the state handler by $FFB240 (player_state_table), then player_spark
-11120 task_0d game task
+11120 task_0d his shots ($FFB286, 10 of 16 bytes): each live one (bit 7) runs its weapon's handler ($11156: weapon 0, 1 -> $11242)
 59f8 task_08 RoboCop's body box into $FFB57A (21 poses at $C92E)
 5a90 task_10 RoboCop's fist box into $FFB586 ($C910 crouched, $C91A standing, $C924 none)
 473c task_19 the objects (enemies): runs each entry of the table at $FF8FC8 ($48 bytes, count $FF8FC6) by its type through $480A; waits while the gun is drawn ($FFB3CA bit 0)
-7192 task_17 game task
+7192 task_17 the projectiles ($FF983C): wait while the gun is drawn; +$1F counts down (spark) or they move; gone 8 px out of view; the ground probe sets +$1F = 3
 10e58 task_13 game task
 19e3e task_18 game task
 5fae task_05 game task
@@ -140,6 +140,9 @@ db28 spawns_stage1 stage 1's spawn list (40 records, end mark at $DFC0)
 735e player_loss D7 = his loss: none while $FFB54F; $FFB25C = 8 (palette 15's flash), energy $FFB242 less D7, 0 at least
 181f2 player_state_check the end of state 0: energy 0 or the timer at 0 -> state 6; jump pressed -> state 1
 29ee energy_by_dip the energy a life by the DIP Player Energy ($2A08: 40, 48, 32, 56 by bits 0-1 xor 3)
+6fb2 proj_spawn D4/D5 = x/y, D6 = type << 8 | speed, D7 = direction: a projectile in $FF983C when < 20, $FF8FB9 bit 0 and the muzzle in view
+6b4a obj_muzzle an object's muzzle (table $6BB6 by +$1E, type, frame: dx, dy, speed, direction; dx and direction mirrored by +$14) into D4-D7 for proj_spawn
+7e2a obj_dir16 D7 = RoboCop's direction from the object in 16 steps (thresholds $7EC2, quadrants $7ECC)
 +entry 1344
 +entry 1410
 +entry 1778
@@ -252,3 +255,6 @@ db28 spawns_stage1 stage 1's spawn list (40 records, end mark at $DFC0)
 +entry 735e
 +entry 181f2
 +entry 29ee
++entry 6fb2
++entry 6b4a
++entry 7e2a

@@ -53,6 +53,8 @@
 0x6a66	function	obj_2b
 0x6ad6	function	obj_2b_walk
 0x6b0e	function	obj_2b_frames
+0x6b4a	function	obj_muzzle
+0x6fb2	function	proj_spawn
 0x7192	function	task_17
 0x735e	function	player_loss
 0x73a2	function	task_14
@@ -61,6 +63,7 @@
 0x76ae	function	obj_after
 0x7aba	function	obj_draw
 0x7dc2	function	box_hit
+0x7e2a	function	obj_dir16
 0x85c6	function	obj_05
 0x8baa	function	obj_06
 0x8c0a	function	obj_07

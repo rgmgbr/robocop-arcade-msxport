@@ -518,22 +518,40 @@ record whenever the inputs, state or frames shown change).
     frame); while $FFB25C he is drawn in palette 15, greens (0, 142-230, 0), its count going down
     a frame. $FFB54F goes down once a logic frame ($93FA).
 - **The gunman up high and the enemies' bullets** (REA and the HuC6280 listing, 2026-11-07):
-  - `obj_02` ($6770): variant != 2 rises (frames 6, 7, 3 ticks each); then aims: `FUN_7E2A`
-    gives RoboCop's direction in 16 steps (0 right, 4 down, 8 left, 12 up; ratio thresholds
-    $7EC2, quadrants $7ECC); direction / 2 = 2 (down): frame 2, facing right; else frame 1,
-    facing left when it is 3-5. +$1D counts to 60 and re-aims; +$1E (the record's) 1: a shot
-    every 41 ticks once +$1D passes 29; 2: bursts at +$1D = 30, 4 shots 3 ticks apart.
+  - `obj_02` ($6770): variant != 2 rises (frames 6, 7, 3 ticks each; +$18 = $FF); then aims
+    (+$18 = 1, +$27 = 3, +$1D = +$38 = 16): `obj_dir16` ($7E2A) gives RoboCop's direction in 16
+    steps from the two anchors (0 right, 4 down, 8 left, 12 up: k = the thresholds at $7EC2,
+    50, 171, 383, 1287, that |dy| x 256 / |dx| passes; by the quadrant $7ECC right-down k,
+    right-up 16 - k, left-down 8 - k, left-up 8 + k; dx 0: 4 or 12); direction / 2 = 2 (down):
+    frame 2, facing right; else frame 1, facing left when it is 3-5. +$1D counts to 60 and
+    re-aims there once +$38 is past 7; +$1E (the record's) 1: a shot when +$38 reaches 40 and
+    +$1D is past 29 (+$38 waits at 40 meanwhile); 2: a burst at +$1D = 30 (or +$38 at 90), 4
+    shots 3 ticks apart (+$39, +$21). The bullets go only at the muzzle's direction (2, 4, or 6
+    mirrored), whatever the aim. A killed gunman (+$16): +$27 = 4 (gravity and the ground
+    probes in `obj_after`); while its frame is 4 (falling) +$1B = $FF while +$2C (in the air),
+    0 once landed, which holds the death script's word +$1A until it lands. MAME log: a hop of
+    about -5 px a tick, then gravity 1 (at most 7); the port lands him on the street (FLOOR_Y -
+    1), an approximation until the ground probes are ported.
+  - Its box ($D334 by type -> $D446 by frame): frames 1, 2 (0, -12, 10, 12) ($D44E); the
+    thugs' table $D3E8: frames 1-4, 6-8, 10-16 (0, -30, 8, 30), 5 (0, -17, 8, 17), 9 (0, -24,
+    8, 24). `obj_step3` tests his shots only while +$27 has bits 0, 1 or 3 (rising, the gunman
+    has none: no hits) and the object's y is at least the camera's.
   - The muzzle (`FUN_6B4A`, table $6BB6 by +$1E, type, frame): (dx, dy, speed, direction), dx
     and the direction mirrored by the facing ((8 - d) & 15). The gunman: +$1E 1 frame 1 (15, 7,
     22, 2), frame 2 (1, 22, 22, 4); +$1E 2 frame 1 (18, 10, 22, 2), frame 2 (0, 19, 22, 4).
-  - `FUN_6FB2` makes a projectile in $FF983C (20 of 40 bytes) when its muzzle is in the
-    camera's view: type +$1E, speed x the direction's unit at $70D2 (12 bytes a direction: the
-    low words of two longs, x and y in 16.16 per unit of speed, then frame, palette 14 and the
-    flips): speed 22 gives 4.1 px a tick across, 5.5 down, (2.9, 3.9) at 45 degrees.
-  - `task_17`: moves them; gone 8 px out of the camera's view; on the ground or a wall +$1F = 3
-    (the grenade, type 7, explodes); `task_14` draws them ($3893E by type and frame: cells $169
-    across, $168 diagonal, $16A down, palette 4, centred; with +$1F the spark $167; a muzzle
-    flash at the origin while +$1E counts).
+  - `proj_spawn` ($6FB2) makes a projectile in $FF983C (20 of 40 bytes) when fewer than 20 are
+    out, $FF8FB9 bit 0 is set (cleared, `player_loss` takes nothing either: inferred, while he
+    is out of play) and its muzzle is in the camera's view (x and y within 256 of $FF8F7C,
+    $FF8F7E): type +$1E, speed x the direction's unit at $70D2 (12 bytes a direction: the low
+    words of two longs, x and y in 16.16 per unit of speed, then frame, palette 14 and the
+    flips): speed 22 gives 4.1 px a tick across, 5.5 down, (2.9, 3.9) at 45 degrees. Its +$1E
+    = 4 (a muzzle flash) ends on `task_17`'s first tick for types 1 and 2 ($734A: 0 frames).
+  - `task_17`: waits while the gun is drawn ($FFB3CA bits 0-1); with +$1F set it counts it down
+    (removed at 0, no move); else it moves them and removes them at x <= camera - 8 or past
+    camera + 264, the same for y; then the ground probe (`FUN_1C32`, $81): +$1F = 3 (the
+    grenade, type 7, explodes): the spark shows 3 ticks. `task_14` draws them ($3893E by type
+    and frame: cells $169 across, $168 diagonal, $16A down, palette 4, centred; with +$1F the
+    spark $167).
   - Their hits on RoboCop are the HuC6280's (`prot_send_objects` / `prot_recv_objects`): his body
     box by his pose (the same as `task_08`'s) against each projectile's box by type and direction
     ($24DA: across (0, 0, 8, 2), down (0, 0, 2, 8), diagonals (+-4, +-4, 4, 4)); a hit sets +$1F
@@ -579,7 +597,11 @@ record whenever the inputs, state or frames shown change).
   (RoboCop's, `player_put_frame`), $FFAB52, $FFB14A, $FFAC6C. MAME 0.289's `robocop` sets
   MXC06's priority callback, and with it `deco_mxc06::draw_sprites` draws the list backwards:
   the first entries end on top. The thugs (types $01, $2B) all have +$28 = 1 (MAME log), a list
-  of $7C2E's copied before his: they are drawn in front of RoboCop.
+  of $7C2E's copied before his: they are drawn in front of RoboCop. His shots come after his
+  entries in the shown list (MAME, `make order`, 2026-11-07: every frame with a shot, cells
+  $15E-$160, holds it after his and the thugs' entries): they are drawn behind him and the
+  thugs. Their list is not named yet ($FFB14A, after the projectiles' $FFAB52, is the likely
+  one: the port puts them after the bullets).
 - **Objects** (`task_19`, $473C): a table at $FF8FC8 of $48-byte entries, the count in $FF8FC6,
   each run by its type (byte 0) through the table at $480A. While the gun is drawn they wait.
 
