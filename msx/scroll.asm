@@ -15,7 +15,11 @@ feed_one:                       ; one tile of the column job, if the VDP is idle
         call issue_tile
         ld hl,cj_row
         inc (hl)
-        ret
+        ld a,(hl)
+        cp CJ_END
+        ret c
+        ld a,(cj_col)           ; the column done: the play-field objects on it to be drawn
+        jp fo_col_done
 
 col_now:                        ; A = map column: draw it and wait (start-up only)
         call col_start
@@ -78,7 +82,25 @@ it3:
         ld hl,cmd_t
         jp vdp_cmd_go
 
-feed_step:                      ; the VDP's next bit of play-field work, never waiting on it
+feed_step:                      ; the VDP's next bit of play-field work, never waiting on it: a column
+        ld a,(cj_row)           ; being drawn first (the screen's edge never waits for the column it
+        cp CJ_END               ; shows next), then a play-field object's job (a few short commands,
+        jr nc,fs0               ; field.asm), then the scroll's next work
+        ld a,(is9958)
+        or a
+        jp nz,feed_one
+        ld a,(b_state)
+        cp 2
+        jp z,feed_one
+fs0:
+        ld a,(fo_dirty)
+        or a
+        jr z,fs_scroll
+        call vdp_busy
+        rrca
+        ret c
+        jp fo_feed
+fs_scroll:
         ld a,(is9958)
         or a
         jr z,fs38

@@ -109,3 +109,25 @@ HB-F1XDJ and the FS-A1GT, a test ROM for the user's machines.
   3,600 T-states each); its tables at D100h (ERAM). VRAM lines 768-959 are free. Checked: 80 dumps
   exact on each of the Expert, the HB-F1XDJ and the FS-A1GT (the start, cameras to 1186), no
   VRAM write lost (rg_too_fast); the Expert's windows 143, 114, 109, 107 ticks.
+- **Fixes found on the way**: z80asm gives an `equ` that refers to a symbol defined later the value
+  0, silently: the tile cache's `tc_ref`/`tc_hand` (after `TC_SLOTS`, then defined in tiles.asm) sat
+  at address 0 (the BIOS ROM: its writes lost; the cache's clock read ROM bytes), and step 2's
+  checks passed by luck. TC_SLOTS now comes first; after a build no RAM-map equate is 0 but those
+  meant so. A blob's .inc is appended to rom.inc before `org 4000h`: data there (the field's first
+  table) took the ROM's header. The attribute table's 129 bytes (32 rows) through outi_b passed the
+  shortened chain's end; it now goes 64 at a time.
+- **Step 3, done**: the play-field objects (msx/field.asm, tools/msxfield.py): the gunmen up high are
+  drawn into the play field by the VDP, in all 16 colours, as many at once as the arcade shows (five
+  field slots running the same logic: obj_02). Each has a still rectangle, 32 x 64; its strips (one
+  a map column) are captured once into its cache from a page where the column was drawn and the
+  object never was, then the object is composed in a scratch (its cache, then its frame with LMMM,
+  TIMP) and copied onto the pages that show its strips (the V9958's ring; the V9938's shown page and
+  the page being built once copied). The tick marks the objects whose picture changed, a column the
+  scroll has drawn marks those it holds, and the feeder runs one object's whole job when the VDP is
+  idle, after any column being drawn (a column at the screen's edge must not wait: found when the
+  HB-F1XDJ showed a stale right edge for two pictures). The hit flash shows frame 3's silhouette in
+  FLASH_COL; the hop stays in the rectangle; the fall (frame 4) goes to sprite slot 1 when it is
+  free, else the gunman is gone. VRAM: the atlas at lines 768-863, the caches and the scratch at
+  864-927. The spawn list moved to a ROM bank (SPN) to give the code room; the ROM is 512 KiB.
+  Checked: 170 dumps exact on each of the Expert, the HB-F1XDJ and the FS-A1GT (up to five gunmen at
+  once, gunmen hit, flashing, handed over and falling), no VRAM write lost.

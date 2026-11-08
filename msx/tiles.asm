@@ -7,7 +7,7 @@
 ; holds it: the slot the clock's hand reaches with its reference bit clear (each one passed loses
 ; its bit), its 16 lines written by the CPU while the VDP is idle (issue_tile's callers only issue
 ; with it idle). Lines 768-959 are free for engine 2.
-TC_SLOTS:  equ 255              ; (slot 255 would be tc_slot's "none")
+; (TC_SLOTS, 255: slot 255 would be tc_slot's "none"; defined in ram.inc, before its tables)
 
 tc_init:                        ; no tile in any slot
         ld hl,tc_slot
