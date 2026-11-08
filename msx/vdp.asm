@@ -332,58 +332,6 @@ cmd_tile0:                      ; HMMM 16x16 (SX, SY, DX, DY filled in)
         db 0,0,0,0, 0,0,0,0, 16,0, 16,0, 0, 0, 0D0h
 
 ; --- the tile cache: TILE_BYTES from bank TILE_BANK on, into VRAM 10000h (page 2) on
-tiles_upload:
-        di
-        ld a,4
-        out (VDP_CTRL),a
-        ld a,08Eh               ; R#14 = 4: A16-A14 of 10000h
-        out (VDP_CTRL),a
-        xor a
-        out (VDP_CTRL),a
-        ld a,040h               ; write from 10000h
-        out (VDP_CTRL),a
-        ld a,TILE_BANK
-        ld (tu_bank),a
-        ld hl,TILE_BYTES
-        ld (tu_left),hl
-tu_loop:
-        ld a,(tu_bank)
-        ld (BANK_8000),a
-        inc a
-        ld (BANK_A000),a
-        inc a
-        ld (tu_bank),a
-        ld hl,(tu_left)
-        ld de,16384
-        or a
-        sbc hl,de
-        jr c,tu_last
-        ld (tu_left),hl
-        ld de,16384
-        call tu_send
-        ld hl,(tu_left)
-        ld a,h
-        or l
-        jr nz,tu_loop
-        jr tu_done
-tu_last:
-        ld de,(tu_left)
-        call tu_send
-tu_done:
-        ei
-        ret
-tu_send:                        ; DE bytes from 8000h to VRAM
-        ld hl,08000h
-tus1:
-        ld a,(hl)
-        out (VDP_DATA),a
-        inc hl
-        dec de
-        ld a,d
-        or e
-        jr nz,tus1
-        ret
-
 map_load:
         ld a,MAP_BANK
         ld (BANK_8000),a

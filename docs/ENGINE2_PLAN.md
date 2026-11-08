@@ -103,3 +103,9 @@ HB-F1XDJ and the FS-A1GT, a test ROM for the user's machines.
   112 -> 118, 104 -> 109, 97 -> 117. A busy tick that passes 33 ms waits for a third VBL (20 ticks
   a second); about a sixth of the busy windows' time is that wait (feed_step, vdp_busy,
   wait_tick).
+- **Step 2, done**: the tile cache (msx/tiles.asm, robocop2's clock replacement): 255 slots in VRAM
+  lines 512-767, the stage's tiles loaded from the ROM's strips as the column jobs want them (16
+  lines of 8 bytes by the CPU while the VDP is idle; a new column brings about 4 new tiles, about
+  3,600 T-states each); its tables at D100h (ERAM). VRAM lines 768-959 are free. Checked: 80 dumps
+  exact on each of the Expert, the HB-F1XDJ and the FS-A1GT (the start, cameras to 1186), no
+  VRAM write lost (rg_too_fast); the Expert's windows 143, 114, 109, 107 ticks.
