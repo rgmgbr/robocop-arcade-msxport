@@ -11,6 +11,7 @@
 #                             robocop2's tools/msxscreen.py takes them) and PREFIX.ram (E000h-E8FFh)
 #   rg_dump_at T PREFIX       rg_dump at emulated second T from now
 #   rg_labels FILE            reads the ROM's labels (tools/mkrom.py's .labels)
+#   rg_sample T N DT FILE     a sampling profile of the PC (tools/msxprof.py)
 #   rg_dump_shown T PREFIX    at emulated second T from now, the next time the VBL hook has set a
 #                             tick's display (label vh_applied): rg_dump there, where VRAM, the
 #                             registers and RAM agree (tools/checkframe.py compares that picture)
@@ -114,4 +115,24 @@ proc rg_shown {prefix} {
     debug remove_bp $::rg_bps($prefix)
     unset ::rg_bps($prefix)
     rg_dump $prefix
+}
+
+# rg_sample T N DT FILE: a sampling profile (robocop2's rc2_sample): from emulated second T, N
+# samples of the PC every DT seconds of emulated time (between two instructions) into FILE, a PC
+# in hex a line; tools/msxprof.py gives them to the routines
+proc rg_sample {t n dt file} { after time $t [list rg_sample_go $n $dt $file] }
+proc rg_sample_go {n dt file} {
+    set ::rg_smp {}
+    set ::rg_smp_n $n
+    set ::rg_smp_f $file
+    rg_sample_tick $dt
+}
+proc rg_sample_tick {dt} {
+    lappend ::rg_smp [format %04x [reg pc]]
+    incr ::rg_smp_n -1
+    if {$::rg_smp_n > 0} {
+        after time $dt [list rg_sample_tick $dt]
+    } else {
+        rg_write $::rg_smp_f [join $::rg_smp "\n"]
+    }
 }

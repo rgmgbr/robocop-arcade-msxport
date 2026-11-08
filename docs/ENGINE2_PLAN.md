@@ -1,0 +1,87 @@
+# Engine 2: the hardware's limits out of the player's sight (plan, 2026-11-08)
+
+The user (2026-11-08): players blame the port for the hardware's limits they see in play; robocop2
+dealt with them well; bring its best, what worked, here ("motor novo mais eficiente"). This plan
+measures where this port stands, lists robocop2's techniques that fit (its
+docs/MSX_ARCHITECTURE.md and docs/PERF2_PLAN.md) and orders the work. Each step is measured before
+and after, checked exact on the three machines, and ends in a test ROM.
+
+## 1. Where the port stands (test22, measured in openMSX)
+
+- **Enemies at once**: one on the street and one up high (the user's cap: 8 sprites a line, no
+  flicker, no holes). The arcade shows thugs in twos and threes and up to five gunmen up high at
+  once. The rest wait their turn and come one after another: the most visible limit.
+- **Colours cut**: a street thug that shares its lines with RoboCop and the bullets loses OR layers
+  (its pairs' one-layer versions): 52 of the last 610 checked pictures (8.5 %), all in the street
+  slot; the gunmen up high were never cut. Seen as the thug's colours changing for a moment.
+- **Speed (Gradiente Expert, MSX2)**: 28.8-29 ticks a second walking, 19.4-22.4 in the busy
+  windows (a thug, a gunman, bullets; the arcade runs 28.7). test21 had the same; type $01 costs
+  up to 8 % in the busiest window. The MSX2+ is faster, the turbo R's R800 holds 30.
+- **Where the MSX2's time goes** (tools/msxprof.py on rg_sample: 15,000 samples, 1 ms apart, the
+  busy windows 20-35 s of the usual walk):
+
+  | Block | Share |
+  |---|---|
+  | The enemies' sprites and the budget (budget.asm) | 39.1 % |
+  | His patterns and colour rows into VRAM, the bullets' (bullets.asm: rs_upload 11.4) | 16.8 % |
+  | The VDP feeder, the scroll (scroll.asm: feed_step 9.1) | 10.8 % |
+  | His rows (robosprites.asm) | 7.9 % |
+  | The enemies' logic (enemies.asm, obj01.asm) | 7.2 % |
+  | The HUD's row and cells (hud.asm) | 4.5 % |
+  | Waiting for the next tick (frame.asm wait_tick) | 4.1 % |
+  | The interrupts | 3.4 % |
+
+  Top routines: rs_upload 11.4, feed_step 9.1, en_upload 8.1, en_rows 7.6, robo_rows 4.5,
+  add_iv 4.3, budget 3.4, vdp_busy 2.8, band_max 2.6. The game's own logic is under a tenth: the
+  time goes into sprites, and most of it into the CPU's writes to VRAM (a composition's patterns
+  are up to 19 x 32 bytes, sent with OTIR whenever it changes, that is nearly every tick).
+- **VRAM**: pages 0-1 the display (the V9958's ring, the V9938's two pages); from 10000h the
+  stage's whole tile set (392 tiles, lines 512-911); lines 912-959 free (6 KiB); 960-1023 the two
+  sprite sets. No room for anything new.
+- **The view**: 200 play-field lines against the arcade's 240 (the HUD strip took 12): the window
+  gunman ($07, y 304) would show only his lowest ~14 px.
+
+## 2. robocop2's techniques and their fit here
+
+1. **Play-field objects** (robocop2's decision 13, `field.asm`): objects that stay put are drawn
+   into the play field by the VDP, in all 16 colours, composed off the screen (the background's
+   tiles, then the objects with LMMM/TIMP) and copied onto the page in one HMMM; the scroll's new
+   cells where one stands are composed instead of drawn. Here: the gunmen up high ($02: they rise,
+   aim and fire where they stand) and the window gunman ($07). Gains: several of them at once, as
+   many as the arcade shows; their exact colours; their sprites and pattern slots freed. Their
+   fall when killed is the one movement: drawn there too (a moving rectangle) or handed to a
+   sprite slot. robocop2's engine is 4,700 lines with two scroll engines and big items; here a
+   lean one for still objects, with its lessons (compose off the screen, one copy, never half
+   old and half new; the V9938's builds carry the objects).
+2. **A tile cache with replacement** (robocop2: 256 tile slots, clock replacement, tiles from
+   ROM): the stage's 392 tiles need not all sit in VRAM. 256 slots (lines 512-767) free lines
+   768-959 (24 KiB) for the play-field objects' frames and composing, and for sprite patterns.
+3. **The sprite pipeline's VRAM traffic** (robocop2's performance campaign 2: decision-identical
+   items, each measured): the patterns of his walk's compositions and the street thug's frames
+   kept in VRAM (in the freed lines) and copied into the sprite tables by the VDP (HMMM) instead of
+   the CPU's OTIR; colour rows and attributes written only where they change; the budget's
+   per-tick passes trimmed (its band and pair tables kept from tick to tick when nothing moved
+   between bands).
+4. **A steadier budget**: when the street thug must lose OR layers, keep the same pairs cut for a
+   while and choose the least visible ones (robocop2 cuts by the pairs' visual gain), so its
+   colours do not flick from one picture to the next.
+5. **Smaller wins**: the HUD's row rebuilt only when a value changes (4.5 % now); the feeder's
+   polls (vdp_busy 2.8 %).
+
+Not possible without flicker or holes: more than one street thug beside RoboCop on the same lines
+(RoboCop up to 5 sprites a line, a thug 2-4, the line's 8). robocop2 found moving software
+enemies too slow on the MSX2 (its scroll took ~60 % of the VDP); here the V9958's ring leaves the
+VDP more room, a question for later (an MSX2+ extra must never cost the MSX2 anything).
+
+## 3. Order (proposal)
+
+1. **Small, visible**: the budget's steadier cuts (2.4) and the HUD's redraw (2.5); measured.
+2. **The tile cache** (2.2): the VRAM room everything else needs; decision-identical (the same
+   picture), checked exact.
+3. **The play-field objects** (2.1): the gunmen up high several at once, as the arcade's; then the
+   window gunman (with a choice on the view for him).
+4. **The sprite traffic** (2.3): his and the thug's patterns by VDP copies; target the MSX2 at
+   the arcade's 28.7 ticks a second in the busy windows.
+
+Each step: the profile before and after (tools/msxprof.py), checkframe exact on the Expert, the
+HB-F1XDJ and the FS-A1GT, a test ROM for the user's machines.
