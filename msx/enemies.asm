@@ -1,0 +1,1105 @@
+; msx/enemies.asm (included by msx/game.asm): the enemies' lives: the spawn list, the slots, the
+; street thug, the gunman up high.
+
+; --- the enemies' lives (M3): the spawn list (task_07), then each slot's tick as task_19 runs an
+; object: its type's action (the street thug's walk, obj_2b; the gunman, obj_02), or the bounce off
+; RoboCop (obj_run_c); its move and removal (obj_after); his shots, his punch and its touch
+; (obj_step3-5); its death (obj_step6). docs/ARCADE_ANALYSIS.md, "The objects' AI".
+en_update:                      ; the spawner's queues, then each slot: its block in at en_on, a free one
+        call spawner            ; takes its oldest waiting enemy, its tick, its sprites' bands and pairs
+        xor a                   ; (en_prep), its block back
+        ld (e_nb),a
+        ld (e_m),a
+        ld (close_any),a
+        ld (cur_slot),a
+eu_slot:
+        call sl_in
+        ld a,(en_on)
+        or a
+        call z,sp_turn
+        ld a,(en_flash)         ; a hit's flash ticks
+        or a
+        jr z,eu0
+        dec a
+        ld (en_flash),a
+eu0:
+        xor a
+        ld (en_close),a         ; (task_19 clears $FFB3C6's bits 0-4 each tick)
+        ld (en_hid),a
+        ld a,(r_seq)            ; task_19 waits while he draws his gun ($FFB3CA bits 0-1)
+        and 3
+        call z,en_step
+        ld a,(en_on)            ; blinking (its death's last 8 ticks): drawn every other tick
+        or a
+        jr z,eu1
+        ld a,(en_blink)
+        and 1
+        jr z,eu1
+        ld a,(en_dtick)
+        and 1
+        ld (en_hid),a
+eu1:
+        ld a,(en_close)
+        ld hl,close_any
+        or (hl)
+        ld (hl),a
+        call en_prep
+        call sl_out
+        ld hl,cur_slot
+        inc (hl)
+        ld a,(hl)
+        cp 2
+        jr c,eu_slot
+        ret
+
+sl_ptr:                         ; HL -> the current slot's block
+        ld a,(cur_slot)
+        or a
+        ld hl,sl_blk
+        ret z
+        ld hl,sl_blk+SL_LEN
+        ret
+sl_in:
+        call sl_ptr
+        ld de,en_on
+        ld bc,SL_LEN
+        ldir
+        ret
+sl_out:
+        call sl_ptr
+        ex de,hl
+        ld hl,en_on
+        ld bc,SL_LEN
+        ldir
+        ret
+db_ptr:                         ; IY -> the current slot's draw block
+        ld a,(cur_slot)
+        or a
+        ld iy,db_blk
+        ret z
+        ld iy,db_blk+DB_LEN
+        ret
+
+en_step:
+        ld a,(en_on)
+        or a
+        ret z
+        if TAG
+        xor a                   ; a test build: key 5 held keeps it where it is
+        call kb_row
+        bit 5,a
+        ret z
+        endif
+        ld hl,(en_bounce)       ; bounced off him: it only slows down (obj_run_c)
+        ld a,h
+        or l
+        jr z,et1
+        call en_slow
+        jr et2
+et1:
+        call en_ai              ; (its type's handler: obj_02 runs for a killed gunman too)
+et2:
+        call en_move            ; obj_after
+        ld a,(en_on)
+        or a
+        ret z
+        ld a,(en_dead)
+        or a
+        jp nz,en_death
+        call en_hits            ; obj_step3-5
+        ld a,(en_dead)
+        or a
+        ret z
+        jp en_death             ; (killed this tick: its death starts at once)
+
+en_slow:                        ; obj_run_c: the bounce loses 2 px a tick; through 0 it stops
+        ld hl,(en_bounce)
+        ld de,0200h
+        bit 7,h
+        jr nz,esl1
+        or a
+        sbc hl,de
+        jr nc,esl2
+        jr esl0
+esl1:
+        add hl,de
+        bit 7,h
+        jr nz,esl2
+esl0:
+        ld hl,0
+        ld (en_vx),hl
+esl2:
+        ld (en_bounce),hl
+        ret
+
+en_ai:                          ; its type's action (the types ported so far: $2B, $02)
+        ld a,(en_type)
+        cp 002h
+        jp z,gm_ai
+        cp 02Bh
+        ret nz
+        ld a,(en_dead)
+        or a
+        ret nz
+        ld a,(en_ticks)         ; obj_2b: the next (action, ticks) of its variant's script when the
+        or a                    ; ticks run out (variant 1: only the walk, 255 ticks; it is off the
+        jr nz,ea1               ; screen long before)
+        ld a,1
+        ld (en_act),a
+        ld a,255
+        ld (en_ticks),a
+        xor a
+        ld (en_ph),a
+        ld (en_anim),a
+ea1:
+        ld a,(en_ph)            ; the walk (obj_2b_walk $6AD6): on its first tick it turns to his side
+        or a                    ; and keeps 4 px a tick (FUN_65A6: x left of him or on it, right)
+        jr nz,ea3
+        inc a
+        ld (en_ph),a
+        ld (en_frame),a
+        ld hl,(rx)
+        ld de,(en_x)
+        or a
+        sbc hl,de
+        ld hl,0400h
+        ld a,0
+        jr nc,ea2
+        ld hl,-0400h
+        inc a
+ea2:
+        ld (en_vx),hl
+        ld (en_face),a
+ea3:
+        ld a,(en_anim)          ; its frames 1-4, 3 ticks each (FUN_6B0E, on the ground)
+        or a
+        jr nz,ea4
+        ld a,3
+        ld (en_anim),a
+        ld a,(en_frame)
+        inc a
+        cp 5
+        jr c,ea5
+        ld a,1
+ea5:
+        ld (en_frame),a
+ea4:
+        ld hl,en_anim
+        dec (hl)
+        ret
+
+en_move:                        ; obj_after: x by the bounce while there is one, else by its speed (8.8);
+        ld a,(en_air)           ; gone at or left of the camera - 128, or right of its right + 128
+        or a                    ; (the margins at $78EA; the street thugs keep to the street: the
+        call nz,en_fall         ; ground probes come with the ledges); a killed gunman falls
+        ld de,(en_bounce)
+        ld a,d
+        or e
+        jr nz,em1
+        ld de,(en_vx)
+em1:
+        ld a,d
+        rla
+        sbc a,a
+        ld b,a
+        ld c,d
+        ld a,(en_xf)
+        add a,e
+        ld (en_xf),a
+        ld hl,(en_x)
+        adc hl,bc
+        ld (en_x),hl
+        ld de,(cam_x)
+        or a
+        sbc hl,de               ; x - the camera + 256
+        jr c,em_gone
+        ld de,129
+        or a
+        sbc hl,de
+        jr c,em_gone            ; x <= the camera - 128
+        ld de,512
+        or a
+        sbc hl,de
+        ret c                   ; x <= the camera + 384: it stays
+em_gone:
+        xor a
+        ld (en_on),a
+        ret
+
+en_hits:                        ; its box ($D334 by type, then by frame): the thugs x, y - 30, half 8 x 30
+        ld a,(en_type)          ; (frame 5: y - 17, 8 x 17; $D428, $D432); the gunman y - 12, 10 x 12
+        cp 002h                 ; ($D44E), and only once up and aiming (obj_step3 wants +$27 bits 0, 1,
+        jr nz,eh_thug           ; 3: obj_02 sets 3 there; rising, none)
+        ld a,(en_act)
+        cp 1
+        ret nz
+        ld de,-12
+        ld bc,10*256+12
+        jr eh0
+eh_thug:
+        ld de,-30
+        ld bc,8*256+30
+        ld a,(en_frame)
+        cp 5
+        jr nz,eh0
+        ld de,-17
+        ld c,17
+eh0:
+        ld hl,(en_y)
+        add hl,de
+        ld (bx_b+2),hl
+        ld hl,(en_x)
+        ld (bx_b),hl
+        ld a,b
+        ld (bx_b+4),a
+        ld a,c
+        ld (bx_b+5),a
+        ld ix,shots             ; 1. his shots (obj_step3): each by its kind's boxes ($CB0E, weapon 0)
+        ld b,NSHOTS
+eh1:
+        push bc
+        ld a,(ix+0)
+        cp 0FFh
+        jr z,eh5
+        ld e,a
+        ld d,0
+        ld hl,shot_kind
+        add hl,de
+        ld a,(hl)
+        add a,a
+        ld e,a
+        ld hl,shot_boxes
+        add hl,de
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        ld b,(hl)
+        inc hl
+eh2:
+        push bc
+        push hl
+        ld a,(hl)               ; dx
+        ld e,a
+        rla
+        sbc a,a
+        ld d,a
+        ld l,(ix+2)
+        ld h,(ix+3)
+        add hl,de
+        ld (bx_a),hl
+        pop hl
+        push hl
+        inc hl
+        ld a,(hl)               ; dy
+        ld e,a
+        rla
+        sbc a,a
+        ld d,a
+        ld l,(ix+5)
+        ld h,(ix+6)
+        add hl,de
+        ld (bx_a+2),hl
+        pop hl
+        push hl
+        inc hl
+        inc hl
+        ld a,(hl)
+        ld (bx_a+4),a
+        inc hl
+        ld a,(hl)
+        ld (bx_a+5),a
+        call box_hit
+        pop hl
+        pop bc
+        jr nz,eh3
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        djnz eh2
+        jr eh5
+eh3:
+        ld (ix+0),0FFh          ; the shot is spent (weapon 0), one shot less on the screen
+        ld hl,r_nshots
+        ld a,(hl)
+        or a
+        jr z,eh4
+        dec (hl)
+eh4:
+        ld a,1                  ; weapon 0's damage ($4B70)
+        call en_damage
+        ld a,(en_dead)
+        or a
+        jr z,eh5
+        pop bc
+        ret                     ; (dead: obj_step3 stops there)
+eh5:
+        ld de,SHOT_LEN
+        add ix,de
+        pop bc
+        djnz eh1
+        ld a,(en_type)          ; (the gunman up high: neither his fist nor his body reach it)
+        cp 002h
+        ret z
+        ld a,(r_aim)            ; 2. his punch (obj_step4): his fist 19 px ahead (mirrored by r_aim bit 2),
+        or a                    ; at y - 45 (crouched y - 34), half 11 x 12 ($C91A, $C910; aiming up:
+        jr z,eh_touch           ; none, $C924)
+        ld hl,(rx)
+        ld de,19
+        bit 2,a
+        jr z,ep1
+        ld de,-19
+ep1:
+        add hl,de
+        ld (bx_a),hl
+        ld hl,(ry)
+        ld de,-45
+        ld a,(r_dir)
+        cp 4
+        jr nz,ep2
+        ld de,-34
+ep2:
+        add hl,de
+        ld (bx_a+2),hl
+        ld a,11
+        ld (bx_a+4),a
+        ld a,12
+        ld (bx_a+5),a
+        call box_hit
+        push af
+        ld a,(r_f236)
+        bit 1,a
+        jr z,ep3                ; not punching
+        ld a,(r_state)
+        cp 2
+        jr c,ep4
+ep3:
+        xor a
+        ld (en_hitp),a
+        pop af
+        jr z,eh_touch
+        ld a,1                  ; within his fist ($FFB3C6 |= 4): his attack punches
+        ld (en_close),a
+        jr eh_touch
+ep4:
+        pop af
+        jr z,eh_touch
+        ld a,(en_hitp)
+        or a
+        jr nz,eh_touch          ; (this punch has hit it already)
+        inc a
+        ld (en_hitp),a
+        ld a,4                  ; a punch's damage
+        call en_damage
+        ld a,(en_dead)
+        or a
+        ret nz
+eh_touch:                       ; 3. its touch (obj_step5): not during the gun's draw, nor his state 4,
+        ld a,(r_seq)            ; nor while it bounces; 24 ticks between touches
+        and 3
+        ret nz
+        ld a,(r_state)
+        cp 4
+        ret z
+        cp 6
+        ret z
+        ld hl,(en_bounce)
+        ld a,h
+        or l
+        ret nz
+        ld a,(en_cool)
+        or a
+        jr z,et_t1
+        dec a
+        ld (en_cool),a
+        ret
+et_t1:
+        call robo_body
+        call box_hit
+        ret z
+        ld a,24
+        ld (en_cool),a
+        ld a,3*DAMAGE_X         ; his loss: the thugs' 3 ($599C) x DAMAGE_X
+        call robo_loss
+        ld a,1                  ; the thugs die of their touch ($4D24)
+        call en_damage
+        ld hl,(en_x)            ; and it bounces off him at 12 px a tick ($585A < 0: $58B6)
+        ld de,(rx)
+        or a
+        sbc hl,de
+        ld hl,0C00h
+        jp p,et_t3
+        ld hl,-0C00h
+et_t3:
+        ld (en_bounce),hl
+        ret
+
+robo_body:                      ; bx_a: his body ($C92E, task_08): in the air y - 32, 4 x 24; crouched
+        ld hl,(rx)              ; y - 20, 4 x 20; else y - 26, 4 x 26
+        ld (bx_a),hl
+        ld de,-32
+        ld bc,4*256+24
+        ld a,(r_state)
+        cp 1
+        jr z,rb1
+        ld de,-20
+        ld bc,4*256+20
+        ld a,(r_dir)
+        cp 4
+        jr z,rb1
+        ld de,-26
+        ld bc,4*256+26
+rb1:
+        ld hl,(ry)
+        add hl,de
+        ld (bx_a+2),hl
+        ld a,b
+        ld (bx_a+4),a
+        ld a,c
+        ld (bx_a+5),a
+        ret
+
+box_hit:                        ; boxes A and B (centre x, y; half w, h): NZ when they overlap
+        ld hl,(bx_a)            ; (FUN_7DC2: |dx| < wa + wb and |dy| < ha + hb)
+        ld de,(bx_b)
+        or a
+        sbc hl,de
+        call abs_hl
+        ld a,(bx_a+4)
+        ld e,a
+        ld a,(bx_b+4)
+        add a,e
+        ld e,a
+        ld d,0
+        or a
+        sbc hl,de
+        jr nc,bh0
+        ld hl,(bx_a+2)
+        ld de,(bx_b+2)
+        or a
+        sbc hl,de
+        call abs_hl
+        ld a,(bx_a+5)
+        ld e,a
+        ld a,(bx_b+5)
+        add a,e
+        ld e,a
+        ld d,0
+        or a
+        sbc hl,de
+        jr nc,bh0
+        ld a,1
+        or a
+        ret
+bh0:
+        xor a
+        ret
+
+abs_hl:
+        bit 7,h
+        ret z
+        ld a,h
+        cpl
+        ld h,a
+        ld a,l
+        cpl
+        ld l,a
+        inc hl
+        ret
+
+en_damage:                      ; A = the damage (FUN_4BA2): its energy less it; at 0 it dies (+$16):
+        ld c,a                  ; it stops, its death script from its first step; a flash of 2 ticks
+        ld a,(en_type)          ; (+$2B, palette 15) but for type $01
+        dec a
+        jr z,edm0
+        ld a,2
+        ld (en_flash),a
+edm0:
+        ld a,(en_hp)
+        sub c
+        jr nc,edm1
+        xor a
+edm1:
+        ld (en_hp),a
+        or a
+        ret nz
+        inc a
+        ld (en_dead),a
+        ld a,(en_type)          ; its points ($FFB520 = its type, $1D5C)
+        call score_add
+        ld hl,0
+        ld (en_vx),hl
+        ld (en_vy),hl
+        xor a
+        ld (en_dstep),a
+        ld (en_dtick),a
+        ld (en_ticks),a
+        ld a,(en_type)          ; the gunman: a hop of 5 px a tick, then he falls to the street (obj_02
+        cp 002h                 ; sets +$27 = 4: gravity with the ground probes; the hop and the fall
+        ret nz                  ; from a MAME log, the street as his ground an approximation)
+        ld hl,0FB00h
+        ld (en_vy),hl
+        ld a,1
+        ld (en_air),a
+        ret
+
+en_fall:                        ; a killed gunman's fall: y by its speed, gravity 1 px a tick (at most 7)
+        ld de,(en_vy)           ; until the street (FLOOR_Y - 1, the thugs' line)
+        ld a,d
+        rla
+        sbc a,a
+        ld b,a
+        ld c,d
+        ld a,(en_yf)
+        add a,e
+        ld (en_yf),a
+        ld hl,(en_y)
+        adc hl,bc
+        ld (en_y),hl
+        ld hl,(en_vy)
+        ld de,0100h
+        add hl,de
+        ld a,h
+        cp 8
+        jr c,ef1
+        bit 7,a
+        jr nz,ef1
+        ld hl,0700h
+ef1:
+        ld (en_vy),hl
+        ld hl,(en_y)
+        ld de,FLOOR_Y-1
+        or a
+        sbc hl,de
+        ret c
+        ld hl,FLOOR_Y-1
+        ld (en_y),hl
+        xor a
+        ld (en_yf),a
+        ld (en_air),a
+        ld h,a
+        ld l,a
+        ld (en_vy),hl
+        ret
+
+en_death:                       ; obj_step6: it stands where it fell (a bounce still slides it); each pose
+        ld hl,0                 ; of its death script ($4FB8) for its ticks; the last blinks its last 8
+        ld (en_vx),hl           ; ticks (+$30); then it goes
+        ld a,(en_dtick)
+        or a
+        jr nz,ed_dec
+        ld a,(en_dstep)
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,death_2b
+        ld a,(en_type)
+        cp 002h
+        jr nz,ed0
+        ld hl,death_02
+ed0:
+        add hl,de
+        ld a,(hl)
+        or a
+        ret z
+        cp 0FFh
+        jr z,ed_gone
+        ld (en_frame),a
+        inc hl
+        ld a,(hl)
+        ld (en_dtick),a
+        inc hl
+        ld a,(hl)
+        cp 0FFh
+        jr nz,ed1
+        ld a,2
+        ld (en_blink),a
+ed1:
+        ld hl,en_dstep
+        inc (hl)
+        ret
+ed_dec:
+        dec a
+        ld (en_dtick),a
+        cp 8
+        ret nz
+        ld hl,en_blink
+        bit 1,(hl)
+        ret z
+        set 0,(hl)
+        ret
+ed_gone:
+        xor a
+        ld (en_on),a
+        ret
+
+death_2b:                       ; the street thug's death script ($512E): pose, ticks (type $01's hit,
+        db 6,1, 7,5, 8,16, 0FFh,0FFh    ; falling and dead frames)
+death_02:                       ; the gunman's ($4FB8): hit, falling (held while he falls: obj_02), dead
+        db 3,10, 4,16, 5,16, 0FFh,0FFh
+
+shot_boxes:                     ; his shots' boxes by kind ($CB0E, weapon 0): count, then dx, dy, half w, h
+        dw sb_across, sb_across, sb_up, sb_upr, sb_upl
+sb_across:
+        db 1, 0,0,6,2
+sb_up:
+        db 1, 0,0,2,8
+sb_upr:
+        db 2, 2,-2,2,2, -2,2,2,2
+sb_upl:
+        db 2, 2,2,2,2, -2,-2,2,2
+
+spawner:                        ; task_07: the records whose trigger x has come into view (x in [the
+        ld a,(sp_idx)           ; camera, the camera + 256]; stage 1's trigger y are all in the fixed
+        cp SPAWN_N              ; view), in order, each into its slot's queue: the street enemies to slot
+        ret nc                  ; 0, those up high to slot 1 (the cap, one a slot); a record left of
+        call sp_rec             ; the view holds the walk (as task_07)
+        ld l,(ix+2)
+        ld h,(ix+3)
+        ld de,(cam_x)
+        or a
+        sbc hl,de
+        ld de,256
+        or a
+        sbc hl,de
+        ret c
+        ld de,257
+        or a
+        sbc hl,de
+        ret nc
+        ld hl,sp_idx
+        inc (hl)
+        ld a,(ix+0)             ; the types ported so far: the street thug and the gunman up high (the
+        call sp_slot            ; others, events too, are passed over for now)
+        jr c,spawner
+        call spq_of             ; into its slot's queue (more than SP_WAIT waiting: lost)
+        ld a,(hl)
+        cp SP_WAIT
+        jr nc,spawner
+        inc (hl)
+        inc hl
+        add a,(hl)
+        and SP_WAIT-1
+        inc hl
+        ld e,a
+        ld d,0
+        add hl,de
+        ld a,(sp_idx)
+        dec a
+        ld (hl),a
+        jr spawner
+
+sp_slot:                        ; A = a type: C = its slot (0 on the street, 1 up high); carry: not
+        ld c,0                  ; ported yet
+        cp 02Bh
+        ret z
+        inc c
+        cp 002h
+        ret z
+        scf
+        ret
+
+spq_of:                         ; C = a slot: HL -> its queue (count, head, records)
+        ld hl,sp_q
+        ld a,c
+        or a
+        ret z
+        ld hl,sp_q+SPQ_LEN
+        ret
+
+sp_turn:                        ; the current slot free: the oldest enemy waiting for it comes, at its own
+        ld a,(cur_slot)         ; place, on the screen if that is in view (robocop2's rule, the user's
+        ld c,a                  ; choice there)
+        call spq_of
+        ld a,(hl)
+        or a
+        ret z
+        dec (hl)
+        inc hl
+        ld e,(hl)
+        ld a,e
+        inc a
+        and SP_WAIT-1
+        ld (hl),a
+        inc hl
+        ld d,0
+        add hl,de
+        ld a,(hl)
+        jp en_spawn
+
+sp_rec:                         ; A = a record: IX -> it
+        ld l,a
+        ld h,0
+        ld e,l
+        ld d,h
+        add hl,hl
+        add hl,de
+        add hl,hl
+        add hl,de
+        add hl,hl               ; 14 a record
+        ld de,spawn_list
+        add hl,de
+        push hl
+        pop ix
+        ret
+
+en_spawn:                       ; A = a record: the enemy from it in the working slot (obj_spawn $2822: the
+        call sp_rec             ; object from zero, then the record's fields, frame 1)
+        ld hl,en_on
+        ld b,SL_LEN
+esp1:
+        ld (hl),0
+        inc hl
+        djnz esp1
+        ld a,(ix+0)
+        ld (en_type),a
+        ld a,(ix+1)
+        ld (en_var),a
+        ld l,(ix+6)
+        ld h,(ix+7)
+        ld (en_x),hl
+        ld l,(ix+8)
+        ld h,(ix+9)
+        ld (en_y),hl
+        ld a,(ix+10)
+        ld (en_pal),a
+        ld a,(ix+11)
+        ld (en_hp),a
+        ld a,(ix+12)
+        ld (en_f1e),a
+        ld a,1
+        ld (en_frame),a
+        ld (en_on),a
+        ret
+
+; --- the gunman up high (obj_02 $6770, docs/ARCADE_ANALYSIS.md "The gunman up high and the enemies'
+; bullets"): variant 2 aims at once, the others rise first (frames 6, 7); then his aim every 60
+; ticks (+$1D) and his fire by the record's +$1E: 1 a shot every 41 ticks, 2 bursts of 4
+gm_ai:
+        ld a,(en_dead)
+        or a
+        jr z,gm_alive
+        ld a,(en_frame)         ; killed: his fall's frame (4) holds while he falls (+$1B = FFh) and
+        cp 4                    ; ends once he has landed (0)
+        ret nz
+        ld a,(en_air)
+        or a
+        ld a,0FFh
+        jr nz,gmd1
+        xor a
+gmd1:
+        ld (en_dtick),a
+        ret
+gm_alive:
+        ld a,(en_act)
+        or a
+        jr nz,gm1
+        ld a,(en_var)           ; the first tick: variant 2 is up at once, the others rise (frames 6, 7,
+        cp 2                    ; 3 ticks each)
+        jr z,gm_aimstart
+        ld a,6
+        ld (en_frame),a
+        ld a,3
+        ld (en_ticks),a
+        ld a,0FFh
+        ld (en_act),a
+        ret
+gm1:
+        cp 0FFh
+        jr nz,gm_aiming
+        ld a,(en_ticks)         ; rising
+        or a
+        jr z,gm2
+        dec a
+        ld (en_ticks),a
+        ret
+gm2:
+        ld a,3
+        ld (en_ticks),a
+        ld hl,en_frame
+        inc (hl)
+        ld a,(hl)
+        cp 8
+        ret c
+gm_aimstart:                    ; up: +$1D and +$38 from 16, his aim (and his fire's first tick)
+        ld a,16
+        ld (en_anim),a
+        ld (en_fire),a
+        ld a,1
+        ld (en_act),a
+        call gm_aim
+        jr gm_firing
+gm_aiming:
+        ld a,(en_anim)          ; +$1D counts to 60; there a new aim once +$38 is past 7
+        cp 60
+        jr c,gm3
+        ld a,(en_fire)
+        cp 8
+        jr c,gm_firing
+        xor a
+        ld (en_anim),a
+        call gm_aim
+gm3:
+        ld hl,en_anim
+        inc (hl)
+gm_firing:
+        ld a,(en_f1e)           ; +$1E not 2: a shot every 41 ticks while +$1D is past 29
+        cp 2
+        jr z,gm_burst
+        ld a,(en_fire)
+        cp 40
+        jr c,gm4
+        ld a,(en_anim)
+        cp 30
+        ret c                   ; (+$38 waits at 40)
+        xor a
+        ld (en_fire),a
+        call gm_shoot
+gm4:
+        ld hl,en_fire
+        inc (hl)
+        ret
+gm_burst:                       ; +$1E 2: at +$1D 30 (or +$38 at 90) a burst, 4 shots 3 ticks apart
+        ld a,(en_anim)
+        cp 30
+        jr z,gm5
+        ret c
+        ld a,(en_fire)
+        cp 90
+        jr nc,gm5
+        inc a
+        ld (en_fire),a
+        jr gm6
+gm5:
+        xor a
+        ld (en_fire),a
+        ld (en_nshot),a
+        ld a,8
+        ld (en_burst),a
+gm6:
+        ld a,(en_burst)
+        cp 2
+        jr nc,gm7
+        inc a
+        ld (en_burst),a
+        ret
+gm7:
+        xor a
+        ld (en_burst),a
+        ld a,(en_nshot)
+        cp 4
+        ret nc
+        inc a
+        ld (en_nshot),a
+        jp gm_shoot
+
+gm_aim:                         ; his aim (FUN_7E2A's direction / 2): 2 (down) frame 2 facing right, else
+        call en_dir16           ; frame 1, facing left for 3-5
+        srl a
+        cp 2
+        jr nz,gma1
+        ld a,2
+        ld (en_frame),a
+        xor a
+        ld (en_face),a
+        ret
+gma1:
+        sub 2
+        and 7
+        cp 4
+        ld a,0
+        jr nc,gma2
+        inc a
+gma2:
+        ld (en_face),a
+        ld a,1
+        ld (en_frame),a
+        ret
+
+gm_shoot:                       ; FUN_6B4A + FUN_6FB2: a bullet from his muzzle ($6BB6 by +$1E and
+        ld a,(en_f1e)           ; frame: dx and the direction mirrored when he faces left), of type
+        dec a                   ; +$1E, speed 22
+        and 1
+        add a,a
+        add a,a
+        add a,a                 ; 8 bytes a +$1E: frames 1 and 2 (dx, dy, direction, -)
+        ld e,a
+        ld a,(en_frame)
+        dec a
+        and 1
+        add a,a
+        add a,a
+        add a,e
+        ld e,a
+        ld d,0
+        ld hl,gm_muzzle
+        add hl,de
+        ld c,(hl)               ; dx
+        inc hl
+        ld b,(hl)               ; dy
+        inc hl
+        ld a,(hl)               ; the direction
+        push af
+        ld a,(en_face)
+        or a
+        jr z,gs1
+        ld a,c
+        neg
+        ld c,a
+        pop af
+        neg
+        add a,8
+        and 0Fh
+        push af
+gs1:
+        ld a,c                  ; HL = x + dx
+        ld e,a
+        rla
+        sbc a,a
+        ld d,a
+        ld hl,(en_x)
+        add hl,de
+        push hl
+        ld a,b                  ; DE = y + dy
+        ld e,a
+        rla
+        sbc a,a
+        ld d,a
+        ld hl,(en_y)
+        add hl,de
+        ex de,hl
+        pop hl
+        ld a,(en_f1e)
+        ld c,a
+        pop af
+        jp eb_fire
+
+gm_muzzle:                      ; $6BB6 for type 2: +$1E 1 frame 1, frame 2; +$1E 2 frame 1, frame 2
+        db 15,7,2,0, 1,22,4,0, 18,10,2,0, 0,19,4,0
+
+en_dir16:                       ; A = his direction from it in 16 steps (FUN_7E2A: 0 right, 4 down, 8 left,
+        ld hl,(rx)              ; 12 up): k = the thresholds at $7EC2 that |dy| x 256 / |dx| passes, then
+        ld de,(en_x)            ; the quadrant ($7ECC): right-down k, right-up 16 - k, left-down 8 - k,
+        or a                    ; left-up 8 + k; dx 0: down 4, up 12 (anchors: their feet)
+        sbc hl,de
+        ld c,0                  ; bit 1: he is left of it, bit 0: above it
+        jr nc,ed16a
+        set 1,c
+        call neg_hl
+ed16a:
+        push hl                 ; |dx|
+        ld hl,(ry)
+        ld de,(en_y)
+        or a
+        sbc hl,de
+        jr nc,ed16b
+        set 0,c
+        call neg_hl
+ed16b:
+        pop de                  ; DE = |dx|, HL = |dy|
+        ld a,d
+        or e
+        jr nz,ed16c
+        ld a,4
+        bit 0,c
+        ret z
+        ld a,12
+        ret
+ed16c:
+        push bc
+        ld a,h                  ; |dy| x 256 / |dx| (|dy| past 255: past every threshold; none on the
+        or a                    ; screen)
+        ld bc,0FFFFh
+        jr nz,ed16d
+        ld b,l
+        ld c,0
+        call div16
+ed16d:
+        ld hl,dir_thr
+        ld e,0                  ; k
+ed16e:
+        ld a,(hl)
+        inc hl
+        push hl
+        ld h,(hl)
+        ld l,a
+        or a
+        sbc hl,bc               ; the threshold - the ratio: carry when the ratio is past it
+        pop hl
+        inc hl
+        jr nc,ed16f
+        inc e
+        ld a,e
+        cp 4
+        jr c,ed16e
+ed16f:
+        pop bc
+        ld a,c                  ; left xor above: 4 - k
+        srl a
+        xor c
+        and 1
+        ld a,e
+        jr z,ed16g
+        neg
+        add a,4
+ed16g:
+        ld e,a
+        ld a,c
+        and 3
+        ld c,a
+        ld b,0
+        ld hl,dir_quad
+        add hl,bc
+        ld a,(hl)
+        add a,e
+        and 0Fh
+        ret
+
+dir_thr:                        ; $7EC2: tan 11.25, 33.75, 56.25 and 78.75 degrees in 1/256
+        dw 50, 171, 383, 1287
+dir_quad:                       ; $7ECC by (left, above): right-down, right-up, left-down, left-up
+        db 0, 12, 4, 8
+
+neg_hl:
+        ld a,h
+        cpl
+        ld h,a
+        ld a,l
+        cpl
+        ld l,a
+        inc hl
+        ret
+
+div16:                          ; BC = BC / DE (unsigned; HL = the remainder)
+        ld hl,0
+        ld a,b
+        ld b,8
+dv1:
+        rla
+        adc hl,hl
+        sbc hl,de
+        jr nc,dv2
+        add hl,de
+dv2:
+        djnz dv1
+        rla
+        cpl
+        ld b,a
+        ld a,c
+        ld c,b
+        ld b,8
+dv3:
+        rla
+        adc hl,hl
+        sbc hl,de
+        jr nc,dv4
+        add hl,de
+dv4:
+        djnz dv3
+        rla
+        cpl
+        ld b,c
+        ld c,a
+        ret
+

@@ -1,0 +1,391 @@
+; msx/shots.asm (included by msx/game.asm): RoboCop's shots (weapon 0).
+
+; --- the shots (weapon 0: player_shot_0 $185FE, task_0d $11120)
+shot_new:                       ; a shot from the gun's muzzle ($186B2: table $186F4, 11 lower crouched)
+        ld hl,shots
+        ld b,NSHOTS
+        ld de,SHOT_LEN
+sn1:
+        ld a,(hl)
+        cp 0FFh
+        jr z,sn2
+        add hl,de
+        djnz sn1
+        ret
+sn2:
+        push hl
+        pop ix
+        ld a,(r_aim)
+        ld (ix+0),a
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,muzzle
+        add hl,de
+        ld e,(hl)               ; dx (signed)
+        inc hl
+        ld a,(hl)               ; dy (signed)
+        ld b,a
+        ld a,(r_dir)
+        cp 4
+        ld a,b
+        jr nz,sn3
+        add a,11
+sn3:
+        ld c,a                  ; C = dy
+        ld a,e
+        ld hl,(rx)
+        call add_signed
+        ld (ix+2),l
+        ld (ix+3),h
+        ld a,c
+        ld hl,(ry)
+        call add_signed
+        ld (ix+5),l
+        ld (ix+6),h
+        xor a
+        ld (ix+1),a
+        ld (ix+4),a
+        ld (ix+7),a
+        ld hl,r_nshots
+        inc (hl)
+        ret
+add_signed:                     ; HL += A (signed)
+        ld e,a
+        rla
+        sbc a,a
+        ld d,a
+        add hl,de
+        ret
+muzzle:                         ; $186F4 by aim: dx, dy
+        db 4,-64, 28,-60, 20,-44, 0,0, 0,0, 0,0, -20,-44, -16,-60
+shot_vel:                       ; weapon 0's speed by aim (measured: docs/ARCADE_ANALYSIS.md), 8.8
+        dw 0, -01000h, 00880h, -00B40h, 00C00h, 0, 0, 0
+        dw 0, 0, 0, 0, -00C00h, 0, -00880h, -00B40h
+
+shots_move:                     ; each shot moves, then goes once off the screen
+        ld ix,shots
+        ld b,NSHOTS
+sm1:
+        push bc
+        ld a,(ix+0)
+        cp 0FFh
+        jr z,sm_next
+        add a,a
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,shot_vel
+        add hl,de
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        inc hl
+        push hl
+        push ix
+        pop hl
+        inc hl                  ; x
+        call add_88
+        pop hl
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        push ix
+        pop hl
+        inc hl
+        inc hl
+        inc hl
+        inc hl                  ; y
+        call add_88
+        inc (ix+7)
+        ; off the screen: the centre left of the camera + 8 or past it + 263, or above line 8
+        ld l,(ix+2)
+        ld h,(ix+3)
+        ld de,(cam_x)
+        or a
+        sbc hl,de
+        ld de,WORLD_X0+8
+        or a
+        sbc hl,de
+        jr c,sm_kill
+        ld a,h
+        or a
+        jr nz,sm_kill
+        ld l,(ix+5)
+        ld h,(ix+6)
+        ld de,WORLD_Y0+8
+        or a
+        sbc hl,de
+        jr c,sm_kill
+        ld a,h
+        or a
+        jr z,sm_next
+sm_kill:
+        ld (ix+0),0FFh
+        ld hl,r_nshots
+        dec (hl)
+sm_next:
+        ld de,SHOT_LEN
+        add ix,de
+        pop bc
+        djnz sm1
+        ret
+add_88:                         ; (HL: fraction, word) += DE (signed 8.8)
+        ld a,d
+        rla
+        sbc a,a
+        ld c,a
+        ld a,(hl)
+        add a,e
+        ld (hl),a
+        inc hl
+        ld a,(hl)
+        adc a,d
+        ld (hl),a
+        inc hl
+        ld a,(hl)
+        adc a,c
+        ld (hl),a
+        ret
+
+r_jumpcheck:                    ; $181F2: no energy or no time -> state 6; jump pressed, not crouched ->
+        ld a,(r_f236)           ; state 1
+        bit 6,a
+        ret nz
+        ld a,(r_energy)
+        or a
+        jr z,rj0
+        ld a,(t_min)
+        ld hl,t_sec
+        or (hl)
+        jr nz,rj1
+rj0:
+        ld hl,r_f236
+        set 6,(hl)
+        ld a,6
+        ld (r_next),a
+        ret
+rj1:
+        ld a,(joy_new)
+        bit 5,a
+        ret z
+        ld a,(r_dir)
+        cp 4
+        ret z
+        ld hl,r_f236
+        ld a,(hl)
+        or 060h
+        ld (hl),a
+        ld a,1
+        ld (r_next),a
+        ret
+
+sg_seq:                         ; the gun draw: frames $2F + step, 4 ticks a step ($17BBC, $19086)
+        ld a,(r_f237)
+        bit 6,a
+        jr nz,sq1
+        or 040h
+        ld (r_f237),a
+        xor a
+        ld (r_walk),a
+        ld (r_walk2),a
+        ld a,8
+        ld (seq_last),a
+sq1:
+        ld a,(r_walk)
+        add a,02Fh
+        ld (r_body),a
+        call fr_left
+        ld hl,r_walk2
+        ld a,(hl)
+        inc a
+        and 3
+        ld (hl),a
+        jr nz,sq2
+        ld hl,r_walk
+        inc (hl)
+sq2:
+        ld a,(seq_last)
+        ld b,a
+        ld a,(r_walk)
+        cp b
+        ret c
+        ret z
+        ld a,1                  ; done: the gun is out
+        ld (r_gun),a
+        xor a
+        ld (r_seq),a
+        ld (r_walk2),a
+        ld a,4
+        ld (r_walk),a
+        ld a,(r_f237)
+        and 0AFh
+        ld (r_f237),a
+        ret
+
+; state 1, in the air (player_st1, $17D6C)
+st_air:
+        ld a,(r_f237)
+        bit 7,a
+        jr nz,sa1
+        ; player_jump_start ($18C66) with the lift $580 and the push $180
+        xor a
+        ld (rx_f),a
+        ld (ry_f),a
+        ld h,a
+        ld l,a
+        ld (r_v254),hl
+        ld (r_push),hl
+        ld (r_steer),hl
+        ld de,0580h
+        ld (r_v258),de
+        ld bc,0180h             ; BC = the push
+        ld a,(r_f236)
+        bit 5,a
+        jr nz,sj1
+        ld (r_v254),de          ; not from the ground (a fall): no lift, half the push
+        ld a,(r_f237)
+        or 2
+        ld (r_f237),a
+        ld bc,00C0h
+sj1:
+        ld a,(r_aim)
+        or a
+        jr nz,sj2
+        ld a,2
+        ld (r_aim),a
+sj2:
+        cp 4
+        jr c,sj3
+        ld a,(r_f237)
+        or 1
+        ld (r_f237),a
+        xor a
+        sub c
+        ld c,a
+        ld a,0
+        sbc a,b
+        ld b,a                  ; BC = -BC
+sj3:
+        ld a,(r_dir)
+        and 7
+        jr z,sj4
+        ld a,(r_f236)
+        bit 4,a
+        jr nz,sj4
+        ld (r_push),bc
+sj4:
+        ld a,(r_f237)
+        or 080h
+        ld (r_f237),a
+        ld a,(r_f236)
+        and 0CFh                ; jump-from-ground and ledge flags off
+        ld (r_f236),a
+        xor a
+        ld (r_walk),a
+sa1:
+        ; $18D6C: the aim and the steering from the joystick
+        ld a,(joy)
+        and 0Fh
+        ld c,a
+        ld b,0
+        ld a,(r_gun)
+        or a
+        jr nz,sa2
+        ld a,c                  ; no gun: up, up-left and up-right keep the aim ($222)
+        cp 1
+        jr z,sa3
+        cp 5
+        jr z,sa3
+        cp 9
+        jr z,sa3
+sa2:
+        ld hl,aim_tab
+        add hl,bc
+        ld a,(hl)
+        cp 0FFh
+        jr z,sa3
+        ld (r_aim),a
+sa3:
+        ld a,c
+        and 0Ch
+        ld hl,0
+        cp 4
+        jr nz,sa4
+        ld hl,0FE80h            ; left: -1.5 px
+sa4:
+        cp 8
+        jr nz,sa5
+        ld hl,0180h             ; right: +1.5 px
+sa5:
+        ld (r_steer),hl
+        ; $18DB6: x += steering + push; the fall speed grows by 100 a tick
+        ex de,hl
+        call add_rx
+        ld de,(r_push)
+        call add_rx
+        ld hl,(r_v254)
+        ld de,100
+        add hl,de
+        ld (r_v254),hl
+        ld de,(r_v258)
+        or a
+        sbc hl,de               ; HL = v254 - v258 = the speed (8.8)
+        jp m,sa6
+        ld a,(r_f237)
+        or 2                    ; falling now
+        ld (r_f237),a
+sa6:
+        ld de,(ry)
+        push de
+        ex de,hl
+        call add_ry
+        pop de                  ; DE = the old y
+        ld hl,(ry)
+        or a
+        sbc hl,de               ; HL = new - old
+        jr c,sa7
+        jp m,sa7
+        ld a,h
+        or a
+        jr nz,sa_cap
+        ld a,l
+        cp 5
+        jr c,sa7
+sa_cap:                         ; a fall of more than 4 px: 4
+        ld hl,4
+        add hl,de
+        ld (ry),hl
+        xor a
+        ld (ry_f),a
+sa7:
+        call r_clamp
+        call r_attack
+        ; $18B1E: landing on the street (stage 1: flat at FLOOR_Y)
+        ld a,(r_f237)
+        bit 1,a
+        jr z,sa8
+        ld hl,(ry)
+        ld de,FLOOR_Y
+        or a
+        sbc hl,de
+        jr c,sa8
+        ld hl,(ry)
+        ld a,l
+        and 0F8h
+        ld l,a
+        ld (ry),hl
+        xor a
+        ld (ry_f),a
+        ld hl,r_f236
+        set 6,(hl)
+        xor a
+        ld (r_next),a
+sa8:
+        ld a,014h               ; legs in the air
+        ld (r_legs),a
+        xor a
+        ld (r_lift),a
+        call fr_left
+        jp fr_torso
+

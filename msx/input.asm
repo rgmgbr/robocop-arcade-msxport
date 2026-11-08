@@ -1,0 +1,100 @@
+; msx/input.asm (included by msx/game.asm): the inputs: joystick 1 or the keyboard.
+
+; --- inputs: joystick 1 or the keyboard (cursor keys, SPACE attacks, M jumps); joystick button A
+; attacks, B jumps. As read_inputs ($18A2): joy_new = newly pressed, attack held 48 ticks repeats.
+        if TAG
+grade_keys:                     ; a test build: keys 1-3 (keyboard row 0 bits 1-3, 0 = pressed) choose
+        xor a                   ; the colour grade, to compare them on a real display
+        call kb_row
+        ld c,0
+        bit 1,a
+        jr z,gk_set
+        inc c
+        bit 2,a
+        jr z,gk_set
+        inc c
+        bit 3,a
+        ret nz
+gk_set:
+        ld a,(grade)
+        cp c
+        ret z
+        ld a,c
+        ld (grade),a
+        ld a,1
+        ld (pal_pending),a
+        ret
+        endif
+
+read_input:
+        if TAG
+        call grade_keys
+        endif
+        ld a,1
+        call GTSTCK
+        or a
+        jr nz,ri1
+        xor a
+        call GTSTCK
+ri1:
+        ld e,a
+        ld d,0
+        ld hl,stick_bits
+        add hl,de
+        ld c,(hl)
+        push bc
+        ld a,1
+        call GTTRIG
+        pop bc
+        or a
+        jr nz,ri_att
+        push bc
+        xor a
+        call GTTRIG
+        pop bc
+        or a
+        jr z,ri2
+ri_att:
+        set 4,c
+ri2:
+        push bc
+        ld a,3
+        call GTTRIG
+        pop bc
+        or a
+        jr nz,ri_jmp
+        ld a,4
+        call kb_row
+        bit 2,a                 ; M
+        jr nz,ri3
+ri_jmp:
+        set 5,c
+ri3:
+        ld a,c
+        ld (joy),a
+        ld hl,joy_old
+        ld b,(hl)               ; B = last tick's
+        ld (hl),c
+        ld a,b
+        cpl
+        and c
+        ld (joy_new),a
+        ld hl,fire_held         ; attack held over 48 ticks counts as a new press
+        ld a,b
+        and c
+        and 010h
+        jr z,ri_rel
+        inc (hl)
+        ld a,(hl)
+        cp 48
+        ret c
+        ld (hl),0
+        ld hl,joy_new
+        set 4,(hl)
+        ret
+ri_rel:
+        ld (hl),0
+        ret
+stick_bits:                     ; GTSTCK 0-8 -> up 1, down 2, left 4, right 8
+        db 0, 1, 1+8, 8, 2+8, 2, 2+4, 4, 1+4
+

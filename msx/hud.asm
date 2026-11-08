@@ -1,0 +1,487 @@
+; msx/hud.asm (included by msx/game.asm): the HUD (layout C): the strip, its clock, the score.
+
+; --- the HUD: layout C (the user's choice, 2026-11-08), a strip of 12 lines under the play field,
+; one row of the arcade's text-layer characters (tools/msxhud.py: its cells in HUD_BANK, their
+; places HUD_*): POWER and its bar, TIME, then 1UP and the score, or ENEMY and the boss's bar in a
+; boss fight. The strip lives in page lines HUD_Y-HUD_Y+11 of pages 0 and 1 (the play field's
+; columns and page builds stop above it); the split (isr_rom) shows it with its own scroll and
+; colours. Each tick the row is made from the values (latched in h_*) and the cells that changed are
+; written into VRAM by the CPU (both pages on the V9938, whose display flips between them).
+hud_init:                       ; the strip black (colour 1) in pages 0 and 1, the time, the score,
+        ld hl,cmd_hudv          ; then every cell drawn
+        call vdp_cmd
+        ld hl,cmd_hudv+15
+        call vdp_cmd
+        call vdp_wait
+        call time_init
+        xor a
+        ld hl,score
+        ld (hl),a
+        inc hl
+        ld (hl),a
+        inc hl
+        ld (hl),a
+        inc hl
+        ld (hl),a
+        ld (b_on),a
+        ld (b_demo),a
+        ld a,64
+        ld (b_hp),a
+        ld a,8
+        ld (b_step),a
+        ld a,010h
+        ld (k4_old),a
+        ld hl,h_shown
+        ld b,32
+hi1:
+        ld (hl),0FFh
+        inc hl
+        djnz hi1
+        ld a,0FFh
+        ld (h_e),a              ; (a value no tick reads: the first row is made)
+        jp hud_update
+cmd_hudv:                       ; HMMV 256 x HUD_STRIP of colour 1 at the strip, page 0 then page 1
+        db 0,0,0,0, 0,0,HUD_Y,0, 0,1, HUD_STRIP,0, 011h, 0, 0C0h
+        db 0,0,0,0, 0,0,HUD_Y,1, 0,1, HUD_STRIP,0, 011h, 0, 0C0h
+
+time_init:                      ; the stage's time ($231E: stage 1's 3:00), running: at the game's start
+        call t_second           ; and each new life (player_restart $3D78)
+        di
+        ld (t_sub),a
+        ld a,3
+        ld (t_min),a
+        xor a
+        ld (t_sec),a
+        inc a
+        ld (t_run),a
+        ei
+        ret
+t_second:                       ; A = the VBLs of a second: the arcade's is 58 frames at 57.44 Hz (1.01 s),
+        ld a,(RG9SAV)           ; here 61 at 60 Hz, 50 at 50 Hz
+        and 2
+        ld a,61
+        ret z
+        ld a,50
+        ret
+
+hud_clock:                      ; the VBL's (the arcade's $14FA, its VBL's): a second off the time each
+        ld a,(t_run)            ; t_second VBLs, down to 0:00 (RoboCop's state 0 then dies, r_jumpcheck)
+        or a
+        ret z
+        ld hl,t_sub
+        dec (hl)
+        ret nz
+        call t_second
+        ld (hl),a
+        ld hl,t_sec
+        ld a,(hl)
+        or a
+        jr nz,hcl1
+        ld a,(t_min)
+        or a
+        ret z                   ; (0:00 stays)
+        dec a                   ; (the minutes: one BCD digit)
+        ld (t_min),a
+        ld (hl),059h
+        jr hcl2
+hcl1:
+        sub 1
+        daa
+        ld (hl),a
+hcl2:
+        if TAG
+        ld a,(b_demo)           ; a test build's ENEMY (key 4): its boss loses a point a second
+        or a
+        ret z
+        ld hl,b_hp
+        dec (hl)
+        ret nz
+        ld (hl),64
+        endif
+        ret
+
+hud_update:                     ; this tick's strip: the values read; when one changed, latched (h_*),
+        if TAG                  ; the row made and the cells that changed drawn
+        call boss_key
+        endif
+        ld a,(r_energy)
+        ld (hn_blk),a
+        di
+        ld a,(t_min)
+        ld (hn_blk+h_tmin-h_e),a
+        ld a,(t_sec)
+        ld (hn_blk+h_tsec-h_e),a
+        ld a,(b_hp)
+        ld (hn_blk+h_bhp-h_e),a
+        ei
+        ld a,(b_on)
+        ld (hn_blk+h_bon-h_e),a
+        ld a,(b_step)
+        ld (hn_blk+h_bstep-h_e),a
+        ld hl,score
+        ld de,hn_blk+h_score-h_e
+        ld bc,4
+        ldir
+        ld hl,hn_blk
+        ld de,h_e
+        ld b,h_bstep+1-h_e
+hu1:
+        ld a,(de)
+        cp (hl)
+        jr nz,hu2
+        inc hl
+        inc de
+        djnz hu1
+        ret                     ; (the same values: the same row)
+hu2:
+        ld hl,hn_blk
+        ld de,h_e
+        ld bc,h_bstep+1-h_e
+        ldir
+        call hud_row
+        jp hud_draw
+
+        if TAG
+boss_key:                       ; a test build: key 4 shows ENEMY (a boss of 64 points, 8 a cell, losing
+        xor a                   ; one a second) or takes it away
+        call kb_row
+        and 010h                ; (0: pressed)
+        ld hl,k4_old
+        ld c,(hl)
+        ld (hl),a
+        ret nz
+        ld a,c
+        or a
+        ret z                   ; (held)
+        di
+        ld a,(b_demo)
+        xor 1
+        ld (b_demo),a
+        ld (b_on),a
+        ld a,64
+        ld (b_hp),a
+        ld a,8
+        ld (b_step),a
+        ei
+        ret
+        endif
+
+hud_row:                        ; h_row from the latched values, as the arcade prints them
+        ld hl,h_row
+        ld b,32
+hr0:
+        ld (hl),HC_BLANK
+        inc hl
+        djnz hr0
+        ld hl,h_row+HUD_POW_X   ; POWER (text 10)
+        ld a,HC_POW_0
+        ld b,4
+hr1:
+        ld (hl),a
+        inc a
+        inc hl
+        djnz hr1
+        ld hl,h_row+HUD_BAR_X   ; its bar (hud_power $1FF2): a pixel a point, the full cells, one
+        ld a,(h_e)              ; partial, then the empty ones; red under 8 points
+        ld d,a
+        ld c,HC_BB_0
+        cp 8
+        jr nc,hr2
+        ld c,HC_BR_0
+hr2:
+        ld b,HUD_BAR_N
+hr3:
+        ld a,d
+        cp 8
+        jr c,hr4
+        sub 8
+        ld d,a
+        ld a,c                  ; full
+        jr hr6
+hr4:
+        or a
+        ld a,c
+        jr nz,hr5
+        add a,8                 ; empty
+        jr hr6
+hr5:
+        add a,8                 ; a partial cell: $64 + 8 - the points
+        sub d
+        ld d,0
+hr6:
+        ld (hl),a
+        inc hl
+        djnz hr3
+        ld a,(h_tmin)           ; TIME (hud_time $2292): red under 0:30
+        or a
+        jr nz,hr7               ; (carry clear)
+        ld a,(h_tsec)
+        cp 030h
+hr7:
+        ld bc,HC_TYL_0*256+HC_TY_0
+        ld e,HC_TY_COL
+        jr nc,hr8
+        ld bc,HC_TRL_0*256+HC_TR_0
+        ld e,HC_TR_COL
+hr8:
+        ld hl,h_row+HUD_TIME_X
+        ld a,b
+        ld (hl),a
+        inc hl
+        inc a
+        ld (hl),a
+        inc hl
+        inc a
+        ld (hl),a
+        ld hl,h_row+HUD_TDIG_X  ; M:SS
+        ld a,(h_tmin)
+        and 0Fh
+        add a,c
+        ld (hl),a
+        inc hl
+        ld (hl),e
+        inc hl
+        ld a,(h_tsec)
+        rrca
+        rrca
+        rrca
+        rrca
+        and 0Fh
+        add a,c
+        ld (hl),a
+        inc hl
+        ld a,(h_tsec)
+        and 0Fh
+        add a,c
+        ld (hl),a
+        ld a,(h_bon)
+        or a
+        jr z,hr_score
+        ld hl,h_row+HUD_EN_X    ; ENEMY (text 17) and its 8 cells (hud_enemy $343A): the first while the
+        ld (hl),HC_EN_E         ; boss has energy, each next one while what is left is a cell's worth
+        inc hl
+        ld (hl),HC_EN_N
+        inc hl
+        ld (hl),HC_EN_E
+        inc hl
+        ld (hl),HC_EN_M
+        inc hl
+        ld (hl),HC_EN_Y
+        ld hl,h_row+HUD_EBAR_X
+        ld a,(h_bstep)
+        ld e,a
+        ld a,(h_bhp)
+        or a
+        ret z
+        ld (hl),HC_BR_0
+        inc hl
+        sub e
+        jr nc,hr9
+        xor a
+hr9:
+        ld d,a
+        ld b,7
+hr10:
+        ld a,d
+        cp e
+        ret c
+        sub e
+        ld d,a
+        ld (hl),HC_BR_0
+        inc hl
+        djnz hr10
+        ret
+hr_score:                       ; 1UP and the score's 8 digits, no leading zeros but the last two ($1FBE)
+        ld hl,h_row+HUD_UP_X
+        ld (hl),HC_UP_1
+        inc hl
+        ld (hl),HC_UP_2
+        ld hl,h_row+HUD_SC_X
+        ld de,h_score
+        ld bc,0400h             ; B: the bytes, C: 1 once a digit shows
+hsc1:
+        ld a,b
+        dec a
+        jr nz,hsc2
+        ld c,1                  ; (the last byte: both its digits)
+hsc2:
+        ld a,(de)
+        rrca
+        rrca
+        rrca
+        rrca
+        call hs_dig
+        ld a,(de)
+        call hs_dig
+        inc de
+        djnz hsc1
+        ret
+hs_dig:                         ; A's low digit into (HL), unless a leading zero; HL + 1
+        and 0Fh
+        jr nz,hsd1
+        bit 0,c
+        jr z,hsd2
+hsd1:
+        ld c,1
+        add a,HC_SC_0
+        ld (hl),a
+hsd2:
+        inc hl
+        ret
+
+hud_draw:                       ; the cells whose number changed, into the strip
+        ld a,HUD_BANK
+        ld (BANK_8000),a
+        ld hl,h_row
+        ld de,h_shown
+        ld b,0
+hd1:
+        ld a,(de)
+        cp (hl)
+        jr z,hd2
+        ld a,(hl)
+        ld (de),a
+        push hl
+        push de
+        push bc
+        ld e,b
+        call hud_cell
+        pop bc
+        pop de
+        pop hl
+hd2:
+        inc hl
+        inc de
+        inc b
+        ld a,b
+        cp 32
+        jr c,hd1
+        ret
+
+hud_cell:                       ; A = a cell, E = its column: its 8 lines of 4 bytes into the strip,
+        ld l,a                  ; page 0, and page 1 on the V9938
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld bc,08000h
+        add hl,bc               ; HL -> its 32 bytes
+        ld a,e
+        add a,a
+        add a,a
+        ld e,a
+        ld d,0
+        push hl
+        ld hl,HUD_VA&03FFFh
+        add hl,de
+        ex de,hl                ; DE = A13-A0 of its first line
+        pop hl
+        ld a,HUD_VA/04000h
+        call hc_page
+        ld a,(is9958)
+        or a
+        ret nz
+        ld bc,-32
+        add hl,bc
+        ld a,HUD_VA/04000h+2
+hc_page:                        ; A = A16-A14, DE = A13-A0, HL -> 32 bytes: 8 lines of 4
+        ld (hc_hi),a
+        push de
+        ld b,8
+hcp1:
+        push bc
+        di
+        ld a,(hc_hi)
+        out (VDP_CTRL),a
+        ld a,08Eh
+        out (VDP_CTRL),a        ; R#14 = A16-A14
+        ld a,e
+        out (VDP_CTRL),a
+        ld a,d
+        or 040h
+        out (VDP_CTRL),a        ; write from A13-A0
+        ei
+        ld c,VDP_DATA
+        outi
+        outi
+        outi
+        outi
+        ex de,hl
+        ld bc,128
+        add hl,bc
+        ex de,hl
+        pop bc
+        djnz hcp1
+        pop de
+        ret
+
+score_add:                      ; A = a killed enemy's type: its points ($1D5C, the table at $1DBA by type,
+        ld hl,pts_tab           ; $20 and up at type + $30), BCD, to the score (99999999 at most)
+        ld b,PTS_N
+sca1:
+        cp (hl)
+        inc hl
+        jr z,sca2
+        inc hl
+        inc hl
+        djnz sca1
+        ret
+sca2:
+        ld d,(hl)
+        inc hl
+        ld e,(hl)
+        ld hl,score+3
+        ld a,(hl)
+        add a,e
+        daa
+        ld (hl),a
+        dec hl
+        ld a,(hl)
+        adc a,d
+        daa
+        ld (hl),a
+        dec hl
+        ld a,(hl)
+        adc a,0
+        daa
+        ld (hl),a
+        dec hl
+        ld a,(hl)
+        adc a,0
+        daa
+        ld (hl),a
+        ret nc
+        ld a,099h
+        ld (hl),a
+        inc hl
+        ld (hl),a
+        inc hl
+        ld (hl),a
+        inc hl
+        ld (hl),a
+        ret
+pts_tab:                        ; type, points (BCD, high byte first): the street thug 100, the gunman and
+        db 02Bh, 001h, 000h     ; the thug who shoots 200
+        db 002h, 002h, 000h
+        db 001h, 002h, 000h
+PTS_N:     equ 3
+
+kb_row:                         ; A = a keyboard row -> A = its keys (0: pressed, as NEWKEY), read from the
+        push bc                 ; PPI (the BIOS's interrupt no longer fills NEWKEY)
+        ld b,a
+        di
+        in a,(0AAh)
+        and 0F0h
+        or b
+        out (0AAh),a
+        in a,(0A9h)
+        ei
+        pop bc
+        ret
+
+hud_pal:                        ; the HUD's colours 8-15 (tools/msxhud.py), V9938 pairs
+        db HUD_P0,HUD_P1,HUD_P2,HUD_P3,HUD_P4,HUD_P5,HUD_P6,HUD_P7
+        db HUD_P8,HUD_P9,HUD_P10,HUD_P11,HUD_P12,HUD_P13,HUD_P14,HUD_P15
+

@@ -153,7 +153,7 @@ def main(argv: list[str]) -> int:
         + "".join("        db " + ",".join(str(b) for b in grade_pal(pal, g)) + "\n" for g in range(len(GRADES)))
         + "palette:   equ pal_grades+32*GRADE0\n")
     code = out.with_suffix(".code.bin")
-    r = subprocess.run(["z80asm", "-I", str(inc.parent), "-o", str(code), "--label=" + str(out.with_suffix(".labels")), str(asm)],
+    r = subprocess.run(["z80asm", "-I", str(inc.parent), "-I", str(Path(asm).parent), "-o", str(code), "--label=" + str(out.with_suffix(".labels")), str(asm)],
                        capture_output=True, text=True)
     if r.returncode or not code.exists():
         print(r.stdout + r.stderr, file=sys.stderr)
