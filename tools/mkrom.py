@@ -69,24 +69,45 @@ ROM_MIN = 128 * 1024
 TILE_END = 0xE000      # the tile cache (VRAM 10000h on) must end below the sprite tables at 1E000h
 
 
-def anim_inc(path: Path) -> tuple[list[str], str]:
-    """The equates and data of a prop's animated cell (tools/msxlevel.py's .anim; msx/props.asm):
-    the rows and bytes that differ between its phases, each phase's bytes there."""
-    if not path.exists():
-        return ["AN_ON:      equ 0"], ""
+def anim_part(path: Path):
+    """An .anim file: its box (col, row, cols, rows, ticks, phases), its phases' bytes, and the rows
+    and bytes that differ between them (r0, r1, b0, b1)."""
     lines = path.read_text().split()
-    col, row, nc, nr, ticks, nph = (int(v) for v in lines[:6])
-    if (nc, nr) != (1, 1):
-        raise SystemExit(f"{path}: one cell only for now ({nc} x {nr})")
-    ph = [bytes.fromhex(h) for h in lines[6:6 + nph]]
+    box = tuple(int(v) for v in lines[:6])
+    if box[2:4] != (1, 1):
+        raise SystemExit(f"{path}: one cell only for now ({box[2]} x {box[3]})")
+    ph = [bytes.fromhex(h) for h in lines[6:6 + box[5]]]
     diff = [(r, b) for r in range(16) for b in range(8) if len({p[r * 8 + b] for p in ph}) > 1]
-    r0, r1 = min(r for r, _ in diff), max(r for r, _ in diff)
-    b0, b1 = min(b for _, b in diff), max(b for _, b in diff)
-    eq = ["AN_ON:      equ 1", f"AN_COL:     equ {col}", f"AN_ROW:     equ {row}", f"AN_TICKS:   equ {ticks}",
-          f"AN_PH:      equ {nph}", f"AN_R0:      equ {r0}", f"AN_NR:      equ {r1 - r0 + 1}", f"AN_B0:      equ {b0}",
-          f"AN_NB:      equ {b1 - b0 + 1}"]
-    db = "".join("        db " + ",".join(str(p[r * 8 + b]) for b in range(b0, b1 + 1)) + "\n"
-                 for p in ph for r in range(r0, r1 + 1))
+    return box, ph, (min(r for r, _ in diff), max(r for r, _ in diff),
+                     min(b for _, b in diff), max(b for _, b in diff))
+
+
+def anim_inc(prefix: Path, cols: int) -> tuple[list[str], str]:
+    """The equates and data of a prop's animated cell (tools/msxlevel.py's .anim and .anim58;
+    msx/props.asm): the rows and bytes its phases change, each VDP's phases' bytes there; and the
+    V9958's map patch (.v58: its own cells, msx/scroll.asm's map_load)."""
+    patch = prefix.with_suffix(".v58")
+    cells = [tuple(int(v) for v in l.split()) for l in patch.read_text().splitlines()] if patch.exists() else []
+    if len(cells) > 255:
+        raise SystemExit(f"{patch}: {len(cells)} cells, 255 at most")
+    db = "map58:     ; the V9958's own map cells: their count, then each one's offset in MAPRAM and tile\n"
+    db += f"        db {len(cells)}\n" + "".join(f"        dw {2 * (r * cols + c)},{t}\n" for c, r, t in cells)
+    a38, a58 = prefix.with_suffix(".anim"), prefix.with_suffix(".anim58")
+    if not a38.exists():
+        return ["AN_ON:      equ 0"], db + "an_data38:\nan_data58:\n"
+    box, ph38, d38 = anim_part(a38)
+    box58, ph58, d58 = anim_part(a58) if a58.exists() else (box, ph38, d38)
+    if box58 != box:
+        raise SystemExit(f"{a58}: another cell or timing than {a38}")
+    r0, r1 = min(d38[0], d58[0]), max(d38[1], d58[1])
+    nb = max(d38[3] - d38[2], d58[3] - d58[2]) + 1
+    b38, b58 = min(d38[2], 8 - nb), min(d58[2], 8 - nb)
+    eq = ["AN_ON:      equ 1", f"AN_COL:     equ {box[0]}", f"AN_ROW:     equ {box[1]}", f"AN_TICKS:   equ {box[4]}",
+          f"AN_PH:      equ {box[5]}", f"AN_R0:      equ {r0}", f"AN_NR:      equ {r1 - r0 + 1}", f"AN_NB:      equ {nb}",
+          f"AN_B0_38:   equ {b38}", f"AN_B0_58:   equ {b58}"]
+    for lbl, ph, b0 in (("an_data38", ph38, b38), ("an_data58", ph58, b58)):
+        db += f"{lbl}:\n" + "".join("        db " + ",".join(str(p[r * 8 + b]) for b in range(b0, b0 + nb)) + "\n"
+                                    for p in ph for r in range(r0, r1 + 1))
     return eq, db
 
 
@@ -127,7 +148,7 @@ def main(argv: list[str]) -> int:
     til = prefix.with_suffix(".til").read_bytes()
     tmap = prefix.with_suffix(".map").read_bytes()
     pal = prefix.with_suffix(".pal").read_bytes()
-    an_eq, an_db = anim_inc(prefix.with_suffix(".anim"))
+    an_eq, an_db = anim_inc(prefix, cols)
     rows = len(tmap) // 2 // cols
     tiles = strips(til)
     tile_bank = CODE_BANKS
@@ -167,7 +188,8 @@ def main(argv: list[str]) -> int:
         + "tag_digits:  ; 0-9, 5x7, a byte a line (the energy's)\n"
         + "".join("        db " + ",".join(str(b) for b in digits[i:i + 7]) + "\n" for i in range(0, 70, 7)))
     (out.parent / "anim.inc").write_text(
-        "an_data:   ; a prop's animated cell, each phase's changed rows and bytes (tools/mkrom.py)\n" + an_db)
+        "; a prop's animated cell, each VDP's phases' changed rows and bytes, and the V9958's map patch\n"
+        "; (tools/mkrom.py)\n" + an_db)
     (out.parent / "pal.inc").write_text(
         "; the stage's 16 colours (V9938 format) under each colour grade (tools/msxgrade.py), from\n"
         "; tools/mkrom.py: the game starts in GRADE0, a test build's keys 1-3 switch them\n"

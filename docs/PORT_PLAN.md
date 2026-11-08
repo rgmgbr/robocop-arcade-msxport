@@ -490,32 +490,38 @@ and a run on a freshly powered machine. Release candidates go to the user for th
        rising among them). checkframe now draws the bullets in the attribute table's order (the
        first in front): a burst's bullet over its forerunner's spark differed by 4 pixels in the
        check's model only.
-     The police car, done 2026-11-08 (test19; the user: the car was missing, it should be drawn
-     with the map so as not to cost resources, and its siren must flash). Stage 1 opens with
-     RoboCop's car, the spawn list's first record (type $19, docs/ARCADE_ANALYSIS.md "The police
-     car"), which the spawner passed over. It never moves, so it is drawn into the play field:
+     The police car, done 2026-11-08 (test19, test20; the user: the car was missing, it should be
+     drawn with the map so as not to cost resources, its siren must flash, and on the MSX2+ it may
+     stand a little further on while the MSX2 keeps it in place). Stage 1 opens with RoboCop's car,
+     the spawn list's first record (type $19, docs/ARCADE_ANALYSIS.md "The police car"), which the
+     spawner passed over. It never moves, so it is drawn into the play field:
      - `tools/levelprops.py` draws it as obj_draw does, from its frame record, in the arcade's
-       colours, into a layer over the joined picture; `tools/msxlevel.py` puts the layer on after
-       fitting the palette, so the stage's palette stays frozen (identical, checked) and the car
-       takes its nearest colours. Its 7 pieces fall on the map's grid: columns 0-4, rows 11-13,
-       12 new tiles (365 -> 377 of the 384 that banks 2-7 hold).
+       colours, into a layer for each VDP; `tools/msxlevel.py` puts the layers on after fitting the
+       palette, so the stage's palette stays frozen (identical, checked) and the car takes its
+       nearest colours.
+     - The V9938 shows it at the arcade's place: 7 pieces on the map's grid, columns 0-4, rows
+       11-13 (12 new tiles). Its light, a 7 x 4-pixel spot at the stage's left edge, shows until
+       the camera has moved 7 pixels, as in the arcade.
+     - On the V9958 the light would lie under the 8 masked pixels: the car stands 8 pixels further
+       on (test20), so that the MSX2+ shows it as the arcade shows it at its screen's left edge (the
+       arcade has only the car's front, cut at the stage's left end: the cut lies under the mask).
+       Its cells (15, columns 0-5) are the V9958's own: the map is the V9938's, `map_load` patches
+       the V9958's cells in RAM (stage1.v58 -> anim.inc's map58). 27 new tiles in all (365 -> 392:
+       the tiles take banks 2-8, the map moves to bank 9).
      - The roof light (its last piece; cells $4DA, $4DB, $4DC, $4DB, 4 logic ticks each) is one
-       map cell (column 0, row 11). Its phases go to stage1.anim; tools/mkrom.py keeps the rows and
-       bytes they change (3 x 3) as anim.inc; msx/props.asm (`an_update`, each tick) writes them by
-       the CPU into the V9938's shown page while it holds the cell, as the HUD's cells are
-       written. The frozen palette has one bright red (500) and a near-black one (100): the
-       arcade's bright and middle reds both take 500, so the light shows red for 12 ticks and dark
-       for 4 (the arcade: a pulse of four steps).
-     - The light is a 7 x 4-pixel spot at the stage's left edge (screen x 0-6 at the start): the
-       MSX2 shows it until the camera has moved 7 pixels; on the V9958 it lies under the 8 masked
-       pixels (the ring keeps its first phase, unseen). Showing it there would mean showing the
-       arcade's left 248 columns instead of its right ones on the V9958 (not done).
+       map cell (column 0, row 11) on both. Its phases go to stage1.anim and .anim58;
+       tools/mkrom.py keeps the rows and bytes they change (3 x 3, at byte 0 on the V9938, 4 on the
+       V9958) as anim.inc; msx/props.asm (`an_update`, each tick) writes them by the CPU, as the
+       HUD's cells are written, into the V9958's ring while it holds the column or the V9938's
+       shown page while it holds it. The frozen palette has one bright red (500) and a near-black
+       one (100): the arcade's bright and middle reds both take 500, so the light shows red for 12
+       ticks and dark for 4 (the arcade: a pulse of four steps).
      - The arcade draws the car in front of RoboCop (its list, +$28 = 1, goes before his, as the
        thugs' does: inferred from the thugs'); in the play field he passes in front of it when he
        walks back to the stage's left end (x 272).
-     - checkframe draws the light's phase in RAM (an_phase) on the V9938. Checked: 90 dumps exact
-       on each of the Expert, the HB-F1XDJ and the FS-A1GT (the start, walking back over the car,
-       walking on), the light's VRAM bytes following the phases.
+     - checkframe takes the V9958's cells and the light's phase in RAM (an_phase). Checked: 90 dumps
+       exact on each of the Expert, the HB-F1XDJ and the FS-A1GT (the start, walking back over the
+       car, walking on), the light's VRAM bytes following the phases on both VDPs.
      Next (read 2026-11-08, docs/ARCADE_ANALYSIS.md): the thugs who stop and shoot (type $01:
      v1 and v3 on the street in slot 0, v4 on the ledge in slot 1), with the ground probe
      (tools/ground.py: stage 1 has the street, $81 from y 480, and one ledge, $82, at y 384 from x

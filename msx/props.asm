@@ -1,16 +1,30 @@
 ; msx/props.asm (included by msx/game.asm): the stage's props drawn into its play field.
 
 ; --- a prop's animated cell (tools/levelprops.py, tools/msxlevel.py's .anim; tools/mkrom.py's AN_*
-; and an_data): stage 1's police car is drawn into the tiles, its roof light (the arcade's frames
-; 1-4, cells $4DA, $4DB, $4DC, $4DB, 4 ticks each) changed in VRAM by the CPU as the HUD's cells
-; are: only the rows and bytes the phases change, in the tick (done when the VBL shows it). The
-; V9938's shown page gets it while it holds the cell; the V9958's ring keeps the first phase (the
-; light lies under its 8 masked pixels).
+; and data): stage 1's police car is drawn into the tiles (on the V9958 8 pixels right of the
+; arcade's place, its light clear of the 8 masked pixels: map_load's patch), its light (frames 1-4,
+; cells $4DA, $4DB, $4DC, $4DB, 4 ticks each) changed in VRAM by the CPU as the HUD's cells are:
+; only the rows and bytes the phases change, in the tick (done when the VBL shows it), into the
+; V9958's ring while it holds the cell's column, or the V9938's shown page while it holds it.
 an_init:
         ld a,AN_TICKS
         ld (an_tick),a
         xor a
         ld (an_phase),a
+        if AN_ON
+        ld hl,an_data38         ; each VDP's bytes (the V9958's car 8 pixels on)
+        ld a,AN_B0_38
+        ld c,a
+        ld a,(is9958)
+        or a
+        jr z,ani1
+        ld hl,an_data58
+        ld c,AN_B0_58
+ani1:
+        ld (an_dat),hl
+        ld a,c
+        ld (an_b0),a
+        endif
         ret
 
 an_update:
@@ -26,12 +40,23 @@ an_update:
         xor a
 anu1:
         ld (an_phase),a
-        ld c,a
+        ld c,a                  ; C = the phase
         ld a,(is9958)
         or a
-        ret nz
-        ld hl,AN_COL*16         ; the cell's x in the shown page: its map x less the page's base,
-        ld de,(d_base)          ; 0-240
+        jr z,anu38
+        ld a,(col_lo)           ; V9958: while the ring holds the cell's column, at its ring place
+        cp AN_COL+1
+        ret nc
+        ld a,(col_hi)
+        cp AN_COL
+        ret c
+        ld a,1&(AN_COL/16)
+        ld (an_hi),a            ; (its page, for now)
+        ld a,255&(AN_COL*16)
+        jr anu2
+anu38:
+        ld hl,AN_COL*16         ; V9938: while the shown page holds it: its map x less the page's
+        ld de,(d_base)          ; base, 0-240
         or a
         sbc hl,de
         ret c
@@ -41,8 +66,13 @@ anu1:
         ld a,l
         cp 241
         ret nc
+        ld a,(d_page)
+        ld (an_hi),a
+        ld a,l
+anu2:                           ; A = the cell's x in its page, an_hi the page
         srl a                   ; x / 2: the byte
-        add a,AN_B0
+        ld hl,an_b0
+        add a,(hl)
         ld e,a
         ld d,0
         ld hl,(AN_ROW*16+AN_R0)*128
@@ -52,7 +82,7 @@ anu1:
         rlca
         and 3
         ld b,a
-        ld a,(d_page)
+        ld a,(an_hi)
         add a,a
         add a,b
         ld (an_hi),a            ; A16-A14
@@ -61,17 +91,17 @@ anu1:
         ld d,a
         ld e,l                  ; DE = A13-A0
         ld a,c
-        ld hl,an_data
+        ld hl,(an_dat)
         ld bc,AN_NR*AN_NB
         or a
-        jr z,anu3
-anu2:
+        jr z,anu4
+anu3:
         add hl,bc
         dec a
-        jr nz,anu2
-anu3:
+        jr nz,anu3
+anu4:
         ld b,AN_NR
-anu4:                           ; a row's AN_NB bytes
+anu5:                           ; a row's AN_NB bytes
         push bc
         di
         ld a,(an_hi)
@@ -90,14 +120,14 @@ anu4:                           ; a row's AN_NB bytes
         ld bc,128
         add hl,bc
         bit 6,h
-        jr z,anu5
+        jr z,anu6
         res 6,h
         ld a,(an_hi)
         inc a
         ld (an_hi),a
-anu5:
+anu6:
         ex de,hl
         pop bc
-        djnz anu4
+        djnz anu5
         endif
         ret

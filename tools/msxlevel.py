@@ -28,12 +28,14 @@ stage's palette RAM dump.
   over 25 on 0.1 % (one red-brown, now dark brown); no colour changes family. (At entry 15, in
   place of an olive, the FOXY LADY sign's yellow-green went orange-brown, 34 degrees: refused.)
   The other entries stay the joint fit's.
-- The props layer, when given (tools/levelprops.py: the stage's still objects, such as stage 1's
-  police car), goes over the picture after the palette is fitted: the palette is the scenery's
-  alone (frozen), the props take its nearest colours. A prop's animated part (<props>_anim.png and
-  .txt: stage 1's roof light) goes in its first phase; each phase's cells, converted the same way,
-  go to <name>.anim (a line "col row cols rows ticks phases", then a line a phase: its cells' 128
-  bytes in hex, row by row), for the engine (tools/mkrom.py's anim.inc) and the checks.
+- The props layers, when given (tools/levelprops.py: the stage's still objects, such as stage 1's
+  police car; one for the V9938, one for the V9958), go over the picture after the palette is
+  fitted: the palette is the scenery's alone (frozen), the props take its nearest colours. A
+  prop's animated part (<props>_anim.png and .txt: stage 1's roof light) goes in its first phase;
+  each phase's cells, converted the same way, go to <name>.anim (V9938) and <name>.anim58 (V9958): a
+  line "col row cols rows ticks phases", then a line a phase, its cells' 128 bytes in hex.
+- The map is the V9938's picture; the V9958's cells that differ (its props elsewhere) are listed in
+  <name>.v58 ("col row tile" lines), their tiles added to the set: the engine patches its map in RAM.
 - The picture is mapped to the palette (nearest colour, no dithering) and cut into 16x16 tiles;
   identical tiles are stored once.
 
@@ -43,7 +45,7 @@ Outputs in <out>:
 - <name>.pal: 16 colours in V9938 palette format (2 bytes: R<<4 | B, G; 3 bits each);
 - <name>.png: the converted stage as the MSX would show it.
 
-usage: msxlevel.py <joined.png> <pal.bin> <palx.bin> <out dir> <name> [props.png]    (needs numpy and Pillow)
+usage: msxlevel.py <joined.png> <pal.bin> <palx.bin> <out dir> <name> [props.png props58.png]    (needs numpy and Pillow)
 """
 from __future__ import annotations
 
@@ -156,39 +158,68 @@ def joint_palette(picture: np.ndarray, robo_rgb: np.ndarray) -> np.ndarray:
     return pal_g
 
 
+def with_props(picture: np.ndarray, props_path: Path):
+    """The picture under a props layer, its animated part in its first phase: (picture, anim)."""
+    props = np.asarray(Image.open(props_path).convert("RGBA"))
+    picture = np.where(props[..., 3:] > 0, props[..., :3], picture)
+    a_png = props_path.with_name(props_path.stem + "_anim.png")
+    if not a_png.exists():
+        return picture, None
+    box = [int(v) for v in props_path.with_name(props_path.stem + "_anim.txt").read_text().split()]
+    c0, r0, nc, nr, ticks, nph = box
+    strip = np.asarray(Image.open(a_png).convert("RGBA"))
+    ph_h = strip.shape[0] // nph
+    ys, xs = slice(16 * r0, 16 * (r0 + nr)), slice(16 * c0, 16 * (c0 + nc))
+    base = picture[ys, xs].copy()
+    phase_pics = [np.where(strip[k * ph_h:(k + 1) * ph_h, :, 3:] > 0, strip[k * ph_h:(k + 1) * ph_h, :, :3], base)
+                  for k in range(nph)]
+    picture = picture.copy()
+    picture[ys, xs] = phase_pics[0]
+    return picture, (box, phase_pics)
+
+
+def to_idx(pic: np.ndarray, pal_g: np.ndarray) -> np.ndarray:
+    pc, pinv = np.unique(pic.reshape(-1, 3), axis=0, return_inverse=True)
+    return dist(lab(pc.astype(np.float64)), GRID_LAB[pal_g]).argmin(1)[pinv.ravel()].reshape(pic.shape[:2])
+
+
+def packed(idx: np.ndarray, r: int, c: int) -> bytes:
+    cell = idx[r * 16:(r + 1) * 16, c * 16:(c + 1) * 16]
+    return ((cell[:, 0::2] << 4) | cell[:, 1::2]).astype(np.uint8).tobytes()
+
+
+def write_anim(path: Path, anim, pal_g: np.ndarray) -> None:
+    path.unlink(missing_ok=True)
+    if not anim:
+        return
+    box, phase_pics = anim
+    c0, r0, nc, nr, ticks, nph = box
+    lines = [" ".join(str(v) for v in box)]
+    for pic in phase_pics:
+        pidx = to_idx(pic, pal_g)
+        lines.append(" ".join(packed(pidx, r, c).hex() for r in range(nr) for c in range(nc)))
+    path.write_text("\n".join(lines) + "\n")
+    print(f"{path.name}: map cells {c0}-{c0 + nc - 1}, {r0}-{r0 + nr - 1}, {nph} phases of {ticks} ticks")
+
+
 def main(argv: list[str]) -> int:
-    if len(argv) not in (6, 7):
+    if len(argv) not in (6, 8):
         print(__doc__.strip().splitlines()[-1], file=sys.stderr)
         return 2
-    picture = np.asarray(Image.open(argv[1]).convert("RGB"))
+    scenery = np.asarray(Image.open(argv[1]).convert("RGB"))
     robo = robocop_colours(Path(argv[2]).read_bytes(), Path(argv[3]).read_bytes())
-    pal_g = joint_palette(picture, robo)
+    pal_g = joint_palette(scenery, robo)
     if argv[5] in ROBO_SET:
         gid = {tuple(g): i for i, g in enumerate(GRID.tolist())}
         pal_g[1:8] = [gid[c] for c in ROBO_SET[argv[5]]]
         for j, c in STAGE_SET.get(argv[5], {}).items():
             pal_g[j] = gid[c]
     pal = GRID[pal_g]
-    anim = None
-    if len(argv) == 7:              # the props over the scenery, after the palette's fit
-        props_path = Path(argv[6])
-        props = np.asarray(Image.open(props_path).convert("RGBA"))
-        picture = np.where(props[..., 3:] > 0, props[..., :3], picture)
-        a_png = props_path.with_name(props_path.stem + "_anim.png")
-        if a_png.exists():
-            box = [int(v) for v in props_path.with_name(props_path.stem + "_anim.txt").read_text().split()]
-            c0, r0, nc, nr, ticks, nph = box
-            strip = np.asarray(Image.open(a_png).convert("RGBA"))
-            ph_h = strip.shape[0] // nph
-            ys, xs = slice(16 * r0, 16 * (r0 + nr)), slice(16 * c0, 16 * (c0 + nc))
-            base = picture[ys, xs].copy()
-            phase_pics = []
-            for k in range(nph):
-                a = strip[k * ph_h:(k + 1) * ph_h]
-                phase_pics.append(np.where(a[..., 3:] > 0, a[..., :3], base))
-            picture = picture.copy()
-            picture[ys, xs] = phase_pics[0]
-            anim = (box, phase_pics)
+    picture, anim = scenery, None
+    picture58, anim58 = scenery, None
+    if len(argv) == 8:              # the props over the scenery, after the palette's fit
+        picture, anim = with_props(scenery, Path(argv[6]))
+        picture58, anim58 = with_props(scenery, Path(argv[7]))
     cols, inv, counts = np.unique(picture.reshape(-1, 3), axis=0, return_inverse=True, return_counts=True)
     d = dist(lab(cols.astype(np.float64)), GRID_LAB[pal_g])
     nearest = d.argmin(1)
@@ -200,12 +231,22 @@ def main(argv: list[str]) -> int:
     tmap = np.zeros((rows, ncols), np.int64)
     for r in range(rows):
         for c in range(ncols):
-            cell = idx[r * 16:(r + 1) * 16, c * 16:(c + 1) * 16]
-            packed = ((cell[:, 0::2] << 4) | cell[:, 1::2]).astype(np.uint8).tobytes()
-            if packed not in tiles:
-                tiles[packed] = len(order)
-                order.append(packed)
-            tmap[r, c] = tiles[packed]
+            t = packed(idx, r, c)
+            if t not in tiles:
+                tiles[t] = len(order)
+                order.append(t)
+            tmap[r, c] = tiles[t]
+    n38 = len(order)
+    idx58 = to_idx(picture58, pal_g)
+    patch = []
+    for r in range(rows):
+        for c in range(ncols):
+            t = packed(idx58, r, c)
+            if t not in tiles:
+                tiles[t] = len(order)
+                order.append(t)
+            if tiles[t] != tmap[r, c]:
+                patch.append((c, r, tiles[t]))
     out = Path(argv[4])
     out.mkdir(parents=True, exist_ok=True)
     name = argv[5]
@@ -213,22 +254,13 @@ def main(argv: list[str]) -> int:
     (out / f"{name}.map").write_bytes(b"".join(struct.pack("<H", int(v)) for v in tmap.flat))
     (out / f"{name}.pal").write_bytes(bytes(int(b) for r, g, b_ in pal for b in ((r << 4) | b_, g)))
     Image.fromarray((pal[idx] * 255 // 7).astype(np.uint8)).save(out / f"{name}.png")
-    (out / f"{name}.anim").unlink(missing_ok=True)
-    if anim:
-        box, phase_pics = anim
-        c0, r0, nc, nr, ticks, nph = box
-        lines = [" ".join(str(v) for v in box)]
-        for pic in phase_pics:
-            pc, pinv = np.unique(pic.reshape(-1, 3), axis=0, return_inverse=True)
-            pidx = dist(lab(pc.astype(np.float64)), GRID_LAB[pal_g]).argmin(1)[pinv.ravel()].reshape(pic.shape[:2])
-            cells = []
-            for r in range(nr):
-                for c in range(nc):
-                    cell = pidx[r * 16:(r + 1) * 16, c * 16:(c + 1) * 16]
-                    cells.append(((cell[:, 0::2] << 4) | cell[:, 1::2]).astype(np.uint8).tobytes().hex())
-            lines.append(" ".join(cells))
-        (out / f"{name}.anim").write_text("\n".join(lines) + "\n")
-        print(f"{name}.anim: map cells {c0}-{c0 + nc - 1}, {r0}-{r0 + nr - 1}, {nph} phases of {ticks} ticks")
+    (out / f"{name}.v58").unlink(missing_ok=True)
+    if patch:
+        (out / f"{name}.v58").write_text("".join(f"{c} {r} {t}\n" for c, r, t in patch))
+        Image.fromarray((pal[idx58] * 255 // 7).astype(np.uint8)).save(out / f"{name}_58.png")
+        print(f"{name}.v58: the V9958's map differs in {len(patch)} cells ({len(order) - n38} more tiles)")
+    write_anim(out / f"{name}.anim", anim, pal_g)
+    write_anim(out / f"{name}.anim58", anim58, pal_g)
     print(f"{name}: {ncols} x {rows} cells, {len(order)} distinct tiles ({len(order) * 128} bytes); "
           f"the stage uses {len(np.unique(idx))} of the 16 entries (RoboCop's at 1-7)")
     print("palette (3-bit R G B): " + " ".join(f"{i}:{r}{g}{b}" for i, (r, g, b) in enumerate(pal)))
