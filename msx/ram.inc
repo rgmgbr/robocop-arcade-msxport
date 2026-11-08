@@ -165,7 +165,9 @@ SP_WAIT:   equ 8
 SPQ_LEN:   equ 2+SP_WAIT
 sp_q:      equ sp_idx+1        ; 2 x (count, head, SP_WAIT records): each slot's enemies waiting their
                                ; turn (the cap)
-n_eb:      equ sp_q+2*SPQ_LEN  ; the bullets drawn this tick
+sp_qc:     equ sp_q+2*SPQ_LEN  ; 2 x SP_WAIT words: each waiting enemy's camera (cam_x) when its record
+                               ; came into view (a street enemy comes from its edge: sp_turn)
+n_eb:      equ sp_qc+4*SP_WAIT ; the bullets drawn this tick
 eb_cnt:    equ n_eb+1          ; the bullets on the sprite plane the budget keeps
 n_en:      equ eb_cnt+1        ; the enemies' rows this tick (both slots: before his in the table)
 close_any: equ n_en+1          ; an enemy within his fist (either slot): his attack punches

@@ -653,8 +653,8 @@ sb_upl:
 spawner:                        ; task_07: the records whose trigger x has come into view (x in [the
         ld a,(sp_idx)           ; camera, the camera + 256]; stage 1's trigger y are all in the fixed
         cp SPAWN_N              ; view), in order, each into its slot's queue: the street enemies to slot
-        ret nc                  ; 0, those up high to slot 1 (the cap, one a slot); a record left of
-        call sp_rec             ; the view holds the walk (as task_07)
+        ret nc                  ; 0, those up high to slot 1 (the cap, one a slot), with the camera of
+        call sp_rec             ; the moment; a record left of the view holds the walk (as task_07)
         ld l,(ix+2)
         ld h,(ix+3)
         ld de,(cam_x)
@@ -680,7 +680,7 @@ spawner:                        ; task_07: the records whose trigger x has come 
         inc (hl)
         inc hl
         add a,(hl)
-        and SP_WAIT-1
+        and SP_WAIT-1           ; (the entry: head + count)
         inc hl
         ld e,a
         ld d,0
@@ -688,6 +688,12 @@ spawner:                        ; task_07: the records whose trigger x has come 
         ld a,(sp_idx)
         dec a
         ld (hl),a
+        ld a,e
+        call spc_of
+        ld de,(cam_x)
+        ld (hl),e
+        inc hl
+        ld (hl),d
         jr spawner
 
 sp_slot:                        ; A = a type: C = its slot (0 on the street, 1 up high); carry: not
@@ -708,16 +714,36 @@ spq_of:                         ; C = a slot: HL -> its queue (count, head, reco
         ld hl,sp_q+SPQ_LEN
         ret
 
-sp_turn:                        ; the current slot free: the oldest enemy waiting for it comes, at its own
-        ld a,(cur_slot)         ; place, on the screen if that is in view (robocop2's rule, the user's
-        ld c,a                  ; choice there)
+spc_of:                         ; C = a slot, A = an entry: HL -> its camera word in sp_qc (DE spoilt)
+        bit 0,c
+        jr z,spc1
+        add a,SP_WAIT
+spc1:
+        add a,a
+        ld l,a
+        ld h,0
+        ld de,sp_qc
+        add hl,de
+        ret
+
+; The arcade spawns every record as it comes into view: its point (trigger + offset) is then just
+; off the view's left or right edge for the walkers, or a place of the scenery for those up high.
+; With the cap an enemy may wait for its slot; when it comes:
+; - on the street it comes from the edge it was to come from: its place moved by the camera's move
+;   since its record came into view (none when the slot was free: the arcade's own place);
+; - up high (the scenery's place kept): right of the view, as recorded; in the view, it rises into
+;   it (variant 1's entrance, as the arcade's in-view gunmen come); left of the view it is gone (the
+;   camera never goes back in stage 1) and the next waiting enemy has its turn.
+sp_turn:                        ; the current slot free: the oldest enemy waiting for it comes
+        ld a,(cur_slot)
+        ld c,a
         call spq_of
         ld a,(hl)
         or a
         ret z
         dec (hl)
         inc hl
-        ld e,(hl)
+        ld e,(hl)               ; E = the entry (the head)
         ld a,e
         inc a
         and SP_WAIT-1
@@ -725,8 +751,51 @@ sp_turn:                        ; the current slot free: the oldest enemy waitin
         inc hl
         ld d,0
         add hl,de
-        ld a,(hl)
-        jp en_spawn
+        ld b,(hl)               ; B = its record
+        ld a,e
+        call spc_of
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ld hl,(cam_x)
+        or a
+        sbc hl,de               ; the camera's move since its record came into view
+        push hl
+        push bc
+        ld a,b
+        call en_spawn
+        pop bc
+        pop de
+        ld a,c
+        or a
+        jr nz,spt_up
+        ld hl,(en_x)            ; on the street: from its edge
+        add hl,de
+        ld (en_x),hl
+        jr sp_came
+spt_up:
+        ld hl,(en_x)
+        ld de,(cam_x)
+        or a
+        sbc hl,de
+        ld de,256
+        or a
+        sbc hl,de               ; its x - the view's left edge
+        jr c,spt_gone
+        ld de,256+16
+        sbc hl,de
+        jr nc,sp_came           ; right of the view (its sprite out of it): as recorded
+        ld a,(en_type)
+        cp 002h
+        jr nz,sp_came
+        ld a,1                  ; in the view: the gunman rises
+        ld (en_var),a
+sp_came:                        ; (an enemy has come: the checks' label)
+        ret
+spt_gone:
+        xor a
+        ld (en_on),a
+        jr sp_turn
 
 sp_rec:                         ; A = a record: IX -> it
         ld l,a
