@@ -78,6 +78,11 @@ PAIRS = [(p, q) for p in range(1, 8) for q in range(p + 1, 8)]
 WIDE_PAIRS = [(p, q) for p in range(1, 16) for q in range(p + 1, 16)]
 GUN_TORSOS = (0x00, 0x01, 0x02, 0x03, 0x04)     # their flash: frame + 5
 SHOTS = [(0x15E, False), (0x15E, True), (0x15F, False), (0x160, False), (0x160, True)]
+# the enemies' bullets after his shots, kinds 5-13 (task_14: $3893E's cells, palette 4, centred): across
+# right, left; diagonal down-right, down-left, up-left, up-right; down, up; then the hit's spark $167
+EBULLETS = [(0x169, False, False), (0x169, True, False), (0x168, False, False), (0x168, True, False),
+            (0x168, True, True), (0x168, False, True), (0x16A, False, False), (0x16A, False, True),
+            (0x167, False, False)]
 LEGS = list(range(0x0A, 0x12)) + [0x13, 0x14]   # walk cycle, crouched, in the air
 TORSOS = [0x48, 0x00, 0x01, 0x02, 0x03, 0x04, 0x15, 0x16, 0x17]
 # The gun facing right in grey (the user's choice on test8, 2026-11-07: "the gun's pixels more to
@@ -578,7 +583,7 @@ def main(argv: list[str]) -> int:
     look_at = 3 * nids
     body_at = look_at + 11 * 16 * 4
     shots_at = body_at + 0x49 * 2
-    head = bytearray(shots_at + 48 * len(SHOTS))
+    head = bytearray(shots_at + 48 * (len(SHOTS) + len(EBULLETS)))
     head[look_at:shots_at] = b"\xff" * (shots_at - look_at)
     for (legs, t, left), i in look.items():
         head[look_at + ((legs - 0x0A) * 16 + TORSOS.index(t)) * 4 + left] = i
@@ -588,8 +593,10 @@ def main(argv: list[str]) -> int:
         head[body_at + b * 2 + left] = i
     # the shots: one layer, one colour a line from the whole palette
     shot_looks = []
-    for k, (code, mirror) in enumerate(SHOTS):
+    for k, (code, mirror, flipy) in enumerate([(c, m, False) for c, m in SHOTS] + EBULLETS):
         cell = cells[code][:, ::-1] if mirror else cells[code]
+        if flipy:
+            cell = cell[::-1]
         vp = np.where(cell > 0, 4 * 16 + cell, 0)
         bits = (cell > 0).astype(np.uint8)
         cols = bytearray(16)

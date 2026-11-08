@@ -19,10 +19,11 @@
 ;
 ; Sprites (sprite mode 2): two sets of tables, swapped by the VBL hook (R#5, R#6):
 ;   set 0: patterns 1F000h, colours 1F800h, attributes 1FA00h; set 1: 1E000h, 1E800h, 1EA00h.
-; A test build's tag takes attributes 0-2 and pattern slots 60-62 in both; the shots follow (SPR0,
-; three rows), then RoboCop (RSPR0):
-; his composition (tools/msxsprites.py) in OR pairs, his patterns and colours uploaded when it
-; changes, his attributes every tick.
+; A test build's tag takes attributes 0-3 and pattern slots 60-63 in both; the enemy follows (SPR0),
+; then RoboCop, the enemies' bullets and his shots (behind him, as the arcade draws them; a shot or
+; bullet takes a row only while it is on the plane). RoboCop's composition (tools/msxsprites.py) in
+; OR pairs, his patterns and colours uploaded when it changes, his attributes every tick. Pattern
+; slots: RoboCop 0-19, the enemy 20-38, the bullets 39-47, the shots 55-59, the tag 60-63.
 ;
 ; RoboCop's logic is ported from the 68000 (docs/ARCADE_ANALYSIS.md, "RoboCop"; names from
 ; analysis/main_68k.sym). Positions are the arcade's world pixels in 16.8 fixed point; the map's
@@ -137,14 +138,15 @@ r_dtick:   equ VARS+116        ; $FFB24B: its ticks
 r_hid:     equ VARS+117        ; 1: not drawn this tick (the blink of a new life)
 tag_e:     equ VARS+118        ; the energy the tag shows (a test build)
 tag_buf:   equ VARS+119        ; 32 bytes: its pattern being made
-                               ; (VARS+151 to +199: free since sat_buf moved; it was 88 bytes, and 19
+                               ; (VARS+151 to +199 were freed when sat_buf moved; it was 88 bytes, and 19
                                ; sprites of his and 3 shots wrote its 216 over the first shot's aim:
                                ; the shot went any way, the user on test9)
+sh_tab:    equ VARS+152        ; NSHOTS x 4: the shots' rows (y, x, pattern, kind; y HIDE_Y: none)
 shots:     equ VARS+200        ; 3 shots ($FFB286): aim (FFh: free), x (fraction, word), y (the same), age
 SHOT_LEN:  equ 8
 NSHOTS:    equ 3               ; weapon 0: three on screen at most ($185E2)
-RSPR0:     equ SPR0+NSHOTS     ; RoboCop's first attribute (the shots have 3, in front of him; defined
-                               ; after NSHOTS: z80asm takes an equ's forward reference as 0)
+RSPR0:     equ SPR0            ; the enemy's first attribute, his after it (the shots come after him and
+                               ; the bullets, behind them: MAME's shown list holds his shot after him)
 r_24a:     equ VARS+224        ; $FFB24A: ticks to the next shot
 r_24b:     equ VARS+225        ; $FFB24B: shots still to fire
 r_nshots:  equ VARS+226        ; $FFB249: shots on screen
@@ -152,8 +154,7 @@ r_flash:   equ VARS+227        ; 1: the muzzle flash shows this tick
 n_robo:    equ VARS+228        ; RoboCop's sprites this tick
 SHOT_SLOT: equ 55              ; the shots' patterns (5, tools/msxsprites.py SHOTS) in both sets
 spr_base:  equ VARS+229        ; word: the sprite plane's left edge (cam_x; V9938: d_base)
-n_shotspr: equ VARS+231        ; the shots drawn this tick
-shot_kinds: equ VARS+232       ; 3 bytes: their kinds (SHOTS order)
+n_sh:      equ VARS+231        ; the shots drawn this tick
 grade:     equ VARS+236        ; the colour grade shown (pal.inc, tools/msxgrade.py)
 pal_pending: equ VARS+237      ; 1: the VBL hook writes that grade's palette with the next display
 anchor16:  equ VARS+238        ; word: his anchor's x on the sprite plane, 16 bits (it may leave 0-255)
@@ -164,10 +165,19 @@ set_rows:  equ row_src+4*MAXSPR ; 2 x (2 + 4 MAXSPR): the rows each set's colour
                                ; place after the enemy's rows, their count, then as row_src)
 SET_ROWS:  equ 2+4*MAXSPR
 MAXEN:     equ 14              ; an enemy's rows, at most (tools/msxenemies.py: 14)
-ENE_SLOT:  equ 28              ; the enemy's first pattern slot (RoboCop's take 0-27)
-sat_buf:   equ set_rows+2*SET_ROWS ; 4 (NSHOTS + MAXSPR + MAXEN) + 1 bytes: the shots', RoboCop's and
-                               ; the enemy's attributes, 4 bytes each, then 216
-rec_n:     equ sat_buf+4*(MAXSPR+NSHOTS+MAXEN)+1 ; his record's main entries
+ENE_SLOT:  equ 20              ; the enemy's first pattern slot (RoboCop's main entries take 0-19: he is
+                               ; never cut, so his one-layer versions are not uploaded)
+EB_SLOT:   equ 39              ; the bullets' patterns (tools/msxsprites.py EBULLETS, kinds 5-13)
+EB_N:      equ 6               ; the enemies' bullets at once (the arcade's projectile table has 20)
+EB_LEN:    equ 16
+eb_tab:    equ VARS+1152       ; E480h: EB_N x EB_LEN: the bullets ($FF983C's entries): type (0 free;
+                               ; +0), direction (+1), x (fraction, word: +2), y (the same: +5), vx and vy
+                               ; (8.8: +8, +10), the spark's ticks (+$1F: +12), drawn (+13: bit 0 on the
+                               ; sprite plane, bit 1 left out by the budget, bit 7 EC), sprite y, x (+14)
+bcnt:      equ VARS+1280       ; E500h (page-aligned): the sprites on each line of the budget's window
+sat_buf:   equ VARS+1536       ; E600h: 4 (MAXEN + MAXSPR + EB_N + NSHOTS) + 1 bytes: the enemy's,
+                               ; RoboCop's, the bullets' and the shots' attributes, 4 bytes each, then 216
+rec_n:     equ set_rows+2*SET_ROWS ; his record's main entries
 rec_m:     equ rec_n+1         ; its tail: the pairs' one-layer versions
 rec_tail:  equ rec_m+1         ; word: the tail's address (8000h window)
 cut_mask:  equ rec_tail+2      ; word: bit t, the pair whose one-layer version is the tail's t, cut
@@ -212,8 +222,16 @@ sp_head:   equ sp_cnt+1        ; the oldest of them
 sp_fifo:   equ sp_head+1       ; SP_WAIT record numbers
 SP_WAIT:   equ 8
 en_flash:  equ sp_fifo+SP_WAIT ; a hit's flash ticks (+$2B)
-BUD:       equ VARS+768        ; the sprite budget's work area (E300h-E3FFh; the dumps take E000h-E3FFh)
-bcnt:      equ BUD             ; 128 bytes: the sprites on each line of the enemy's window
+en_f1e:    equ en_flash+1      ; the record's +$1E: the gunman's fire (1 single shots, 2 bursts) and his
+                               ; bullets' type
+en_fire:   equ en_f1e+1        ; +$38: ticks since his last shot or burst
+en_burst:  equ en_fire+1       ; +$39: a burst's ticks between shots
+en_nshot:  equ en_burst+1      ; +$21: the burst's shots so far
+en_air:    equ en_nshot+1      ; 1: falling (+$2C: a killed gunman's fall)
+n_eb:      equ en_air+1        ; the bullets drawn this tick
+eb_cnt:    equ n_eb+1          ; the bullets on the sprite plane the budget keeps
+BUD:       equ VARS+768        ; the sprite budget's work area (E300h-E3FFh; the dumps take E000h-E6FFh;
+                               ; BUD to BUD+127 free since bcnt moved to E500h)
 b_w0:      equ BUD+128         ; the window's first page line
 b_wn:      equ BUD+129         ; its lines
 b_line:    equ BUD+130         ; the band being checked: its first line
@@ -238,7 +256,6 @@ pp_rank:   equ BUD+227
 pp_i:      equ BUD+228
 b_rrows:   equ BUD+229         ; his rows once the budget has cut
 b_room:    equ BUD+230         ; the enemy's rows that fit in the table
-cut_base:  equ BUD+231         ; word: his pairs cut whatever (a test build's key 4)
 shot_hid:  equ BUD+233         ; bit k: shot k left out this tick (its line would pass 8)
 bx_a:      equ BUD+234         ; box_hit's boxes: centre x, y (words), half w, h
 bx_b:      equ BUD+240
@@ -327,6 +344,7 @@ tk_go:                          ; of the picture to be thrown back when the came
         call read_input
         call robocop
         call feed38
+        call eb_update          ; the enemies' bullets (task_17; the HuC6280's hits on him)
         call en_update          ; the spawn list and the enemy's tick (task_07, task_19)
         if TAG
         call tag_energy
@@ -1125,16 +1143,6 @@ ca38_wait:                      ; not built yet: the camera waits at the page's 
 ; --- inputs: joystick 1 or the keyboard (cursor keys, SPACE attacks, M jumps); joystick button A
 ; attacks, B jumps. As read_inputs ($18A2): joy_new = newly pressed, attack held 48 ticks repeats.
         if TAG
-cut_keys:                       ; a test build: key 4 held cuts all his pairs to their one-layer
-        ld hl,0                 ; versions (to check them on the screen)
-        ld a,(NEWKEY)
-        bit 4,a
-        jr nz,ck1
-        dec hl
-ck1:
-        ld (cut_base),hl
-        ret
-
 grade_keys:                     ; a test build: keys 1-3 (keyboard row 0 bits 1-3, 0 = pressed) choose
         ld a,(NEWKEY)           ; the colour grade, to compare them on a real display
         ld c,0
@@ -1160,7 +1168,6 @@ gk_set:
 read_input:
         if TAG
         call grade_keys
-        call cut_keys
         endif
         ld a,1
         call GTSTCK
@@ -1340,8 +1347,11 @@ sd1:
         ld (r_dir),a
         ret
 
-robo_loss:                      ; A = his loss (FUN_735E): none while a new life's; energy less it, 0 at
-        ld c,a                  ; least; the hit's flash ticks
+robo_loss:                      ; A = his loss (FUN_735E): none while a new life's, nor while he dies
+        ld c,a                  ; ($FF8FB9 bit 0 clear, inferred); energy less it, 0 at least; the hit's
+        ld a,(r_state)          ; flash ticks
+        cp 6
+        ret z
         ld a,(r_invul)
         or a
         ret nz
@@ -2163,10 +2173,8 @@ rs3:
         ld (anchor16),hl
         ld a,l
         ld (anchor_x),a
-rs_shots:                       ; the shots: one row each, centred on them (a free one under the display)
-        ld de,sat_buf
-        xor a
-        ld (n_shotspr),a
+rs_shots:                       ; the shots: a row each in sh_tab, centred on them, the kind in its fourth
+        ld de,sh_tab            ; byte (free, or off the plane: y HIDE_Y)
         ld ix,shots
         ld b,NSHOTS
 rs_s1:
@@ -2202,50 +2210,28 @@ rs_s2:
         ld b,0
         ld hl,shot_kind
         add hl,bc
-        ld c,(hl)               ; the kind
-        ld hl,shot_kinds
-        ld a,(n_shotspr)
-        add a,l
-        ld l,a
-        ld a,h
-        adc a,0
-        ld h,a
-        ld (hl),c
-        ld a,c
+        ld a,(hl)               ; the kind
+        ld c,a
         add a,SHOT_SLOT
         add a,a
         add a,a
         ld (de),a
         inc de
-        xor a
+        ld a,c
         ld (de),a
         inc de
-        ld hl,n_shotspr
-        inc (hl)
         jr rs_s9
-rs_s8:                          ; a free shot (or off the screen): its row under the display
+rs_s8:
         ld a,HIDE_Y
         ld (de),a
         inc de
         xor a
         ld (de),a
         inc de
-        ld a,SHOT_SLOT*4
         ld (de),a
         inc de
-        xor a
         ld (de),a
         inc de
-        ld hl,shot_kinds        ; (its colours: any kind's)
-        ld a,(n_shotspr)
-        add a,l
-        ld l,a
-        ld a,h
-        adc a,0
-        ld h,a
-        ld (hl),0
-        ld hl,n_shotspr
-        inc (hl)
 rs_s9:
         ld bc,SHOT_LEN
         add ix,bc
@@ -2254,13 +2240,16 @@ rs_s9:
         ld a,(r_invul)          ; a new life blinks: not drawn on its odd ticks
         and 1
         ld (r_hid),a
+        call eb_place           ; the bullets on the sprite plane
         call bud_scan           ; his record and the enemy's: their bands and their pairs
-        call budget             ; the pairs cut this tick (cut_mask his, en_cut the enemy's)
-        ld de,sat_buf+4*NSHOTS
+        call budget             ; the pairs cut this tick (en_cut), the shots and bullets left out
+        ld de,sat_buf
         call en_rows            ; the enemy's rows first, in front of him as the arcade draws them:
                                 ; MXC06 draws the list's first entries on top (MAME's robocop draws
                                 ; it backwards) and sprites_build copies the thugs' lists before his
         call robo_rows          ; his rows after them
+        call eb_rows            ; the bullets behind him ($FFAB52 is copied after his list)
+        call sh_rows            ; his shots behind them (MAME: after his entries; after $FFAB52 assumed)
         ld a,216
         ld (de),a
         call rs_upload          ; his patterns and colour rows into the set being written: E = the set
@@ -2278,11 +2267,16 @@ rs4:
         ld b,a
         ld a,(n_robo)
         add a,b
-        add a,NSHOTS
+        ld b,a
+        ld a,(n_eb)
+        add a,b
+        ld b,a
+        ld a,(n_sh)
+        add a,b
         add a,a
         add a,a
         inc a
-        ld b,a                  ; 4 (the shots + the enemy's + his) + 1 bytes
+        ld b,a                  ; 4 (the enemy's + his + the bullets + the shots) + 1 bytes
         di
         ld a,7
         call vram_at
@@ -2291,44 +2285,10 @@ rs4:
         ld c,VDP_DATA
         otir
         pop de
-        ld a,e                  ; the shots' colours: their rows, before RoboCop's
-        or a
-        ld hl,03800h+16*SPR0    ; 1F800h
-        jr z,rs5
-        ld hl,02800h+16*SPR0    ; 1E800h
-rs5:
-        di
-        ld a,7
-        call vram_at
-        ei
-        ld a,SPR_BANK
-        ld (BANK_8000),a
-        ld a,(n_shotspr)
-        ld b,a
-        ld hl,shot_kinds
-rs_sc:
-        push bc
-        ld a,(hl)
-        inc hl
-        push hl
-        ld l,a
-        ld h,0
-        ld e,l
-        ld d,h
-        add hl,hl
-        add hl,de
-        add hl,hl
-        add hl,hl
-        add hl,hl
-        add hl,hl               ; 48 kind
-        ld de,08000h+SPR_SHOTS+32
-        add hl,de
-        ld bc,01000h+VDP_DATA
-        otir
-        pop hl
-        pop bc
-        djnz rs_sc
-        ret
+        push de
+        call eb_colours         ; the bullets' colour rows, after his
+        pop de
+        jp sh_colours           ; the shots', after the bullets'
 
 robo_rows:                      ; DE -> his first row: his rows (n_robo), the pairs cut_mask has as their
         ld a,(r_hid)            ; one-layer versions, the 216 rule; DE -> after them (a new life's blink:
@@ -2540,12 +2500,15 @@ er2:
         ret
 
 ; --- the sprite budget (M3 step d). The VDP shows 8 sprites on a line and drops the later ones in
-; the table: the tag, the shots, the enemy, then RoboCop. Each tick, on the enemy's lines, every
-; line's sprites are counted (the shots, the tag, the enemy's bands, his) and where a line passes
-; 8 a pair of the enemy's in that band goes to its one-layer version (the pair that gains least);
-; when the enemy has none left there, a shot on that line is left out for the tick. RoboCop never
-; loses anything (robocop2's rule; cutting his pairs flickered his gun's shading, the look the
-; user approved). Then the table's 32: the enemy's pairs, then its last rows.
+; the table: the tag, the enemy, RoboCop, the bullets, then his shots. Each tick, on the window of
+; the enemy's lines and the bullets', every line's sprites are counted (the shots, the tag, the
+; enemy's bands, his, the bullets). Where a line of the enemy's passes 8, a pair of the enemy's in
+; that band goes to its one-layer version (the pair that gains least); when the enemy has none
+; left there, a shot on that line is left out for the tick. Then each bullet: over 8 on one of its
+; lines, an enemy pair there goes, else a shot there, else the bullet itself for the tick. RoboCop
+; never loses anything (robocop2's rule; cutting his pairs flickered his gun's shading, the look
+; the user approved). Then the table's 32: the enemy's pairs, then its last rows, then the
+; bullets.
 bud_scan:                       ; his record (rec_n, rec_m, rec_tail) and the enemy's (e_n, e_m, en_main,
         ld a,(r_comp)           ; en_tail): their bands (dy, rows) and their pairs (band dy, rank)
         call rec_of             ; B = n, HL -> m
@@ -2676,14 +2639,17 @@ st1:
         ret
 
 budget:
-        ld hl,(cut_base)        ; his pairs cut whatever (a test build's key 4), the enemy's none
-        ld (cut_mask),hl
         xor a
         ld (en_cut),a
         ld (shot_hid),a
+        ld h,a
+        ld l,a
+        ld (cut_mask),hl        ; (his pairs are never cut)
+        ld a,(eb_cnt)
+        ld b,a
         ld a,(e_nb)
-        or a
-        ret z                   ; no enemy: he fits beside the shots (CAP 5 + 3)
+        or b
+        ret z                   ; no enemy, no bullet: he fits beside the shots (CAP 5 + 3)
         ld a,(anchor_y)         ; the 216 rules: an object moves up a line when a row of it would
         ld c,a                  ; have y 216
         ld ix,r_nb
@@ -2694,36 +2660,38 @@ budget:
         ld ix,e_nb
         call up_rule
         ld (e_up),a
-        ld ix,r_nb              ; his rows less the B rows of the pairs already cut
-        ld iy,r_tl
-        ld a,(rec_m)
-        ld de,(cut_mask)
-        call less_cut
-        ld a,(e_bands)          ; the window: the enemy's lines, from its first band to its last
+        call bud_window
+        ld a,(b_wn)             ; its counts cleared, 8 at a time (bcnt is a page of its own)
+        add a,7
+        ld b,32
+        jr c,bu0
+        rrca
+        rrca
+        rrca
+        and 31
         ld b,a
-        ld a,(en_ay)
-        add a,b
-        ld hl,e_up
-        sub (hl)
-        ld (b_w0),a
-        ld a,(e_nb)
-        add a,a
-        ld e,a
-        ld d,0
-        ld hl,e_bands-2
-        add hl,de
-        ld a,(hl)
-        sub b
-        add a,16
-        ld (b_wn),a
-        ld b,a
+bu0:
         ld hl,bcnt
         xor a
 bu1:
         ld (hl),a
-        inc hl
+        inc l
+        ld (hl),a
+        inc l
+        ld (hl),a
+        inc l
+        ld (hl),a
+        inc l
+        ld (hl),a
+        inc l
+        ld (hl),a
+        inc l
+        ld (hl),a
+        inc l
+        ld (hl),a
+        inc l
         djnz bu1
-        ld hl,sat_buf           ; the shots on screen
+        ld hl,sh_tab            ; the shots on screen
         ld b,NSHOTS
 bu2:
         ld a,(hl)
@@ -2757,7 +2725,24 @@ bu3:
         ld hl,e_up
         sub (hl)
         call add_bands
-        ld a,(e_nb)             ; each of the enemy's bands: over 8 on a line, a pair goes
+        ld ix,eb_tab            ; the bullets on the plane
+        ld b,EB_N
+bu_b1:
+        push bc
+        bit 0,(ix+13)
+        jr z,bu_b2
+        ld a,(ix+14)
+        inc a
+        ld c,1
+        call add_iv
+bu_b2:
+        ld de,EB_LEN
+        add ix,de
+        pop bc
+        djnz bu_b1
+        ld a,(e_nb)             ; each of the enemy's bands: over 8 on a line, a pair goes, else a shot
+        or a
+        jr z,bu_f0
         ld b,a
         ld ix,e_bands
 bu4:
@@ -2767,84 +2752,68 @@ bu5:
         ld hl,e_up
         sub (hl)
         add a,(ix+0)            ; the band's first line
-        ld (b_line),a
         call band_max           ; A = its most on a line, HL -> that line's count
         cp 9
         jr c,bu9
         ld (b_at),hl
-        ld c,(ix+0)             ; the enemy's pair in this band that gains least
-        ld hl,e_tl
-        ld a,(e_m)
-        ld b,a
-        ld a,(en_cut)
-        ld e,a
-        ld d,0
-        call pick_pair
-        cp 0FFh
-        jr z,bu6
-        call bit_of
-        ld a,(en_cut)
-        or l
-        ld (en_cut),a
-        dec (ix+1)
-        ld a,(b_line)
-        ld c,0FFh               ; one less on its lines
-        call add_iv
-        jr bu5
-bu6:                            ; none left there: a shot on the fullest line is left out this tick
-        ld hl,(b_at)            ; (RoboCop never loses anything: his pairs keep their look, as approved)
-        ld de,bcnt
-        or a
-        sbc hl,de
-        ld a,(b_w0)
-        add a,l
-        ld e,a                  ; that line
-        ld hl,sat_buf
-        ld bc,NSHOTS*256        ; C = the shot's bit
-        inc c
-bu7:
-        ld a,(hl)
-        cp HIDE_Y
-        jr z,bu8
-        ld d,a
-        ld a,e
-        sub d
-        dec a                   ; the line - (y + 1)
-        cp 16
-        jr c,bu8a
-bu8:
-        inc hl
-        inc hl
-        inc hl
-        inc hl
-        sla c
-        djnz bu7
-        jr bu9                  ; (no shot there either: the line keeps its ninth)
-bu8a:
-        ld (hl),HIDE_Y          ; under the display this tick
-        ld a,(shot_hid)
-        or c
-        ld (shot_hid),a
-        ld a,d
-        inc a
-        ld c,0FFh
-        call add_iv
-        jp bu5
-bu9:
+        ld c,(ix+0)
+        call cut_pair_c         ; the enemy's pair in this band that gains least
+        jr nz,bu5
+        call hide_shot          ; none left there: a shot on the fullest line is left out this tick
+        jr nz,bu5               ; (RoboCop never loses anything: his pairs keep their look, as approved;
+bu9:                            ; no shot there either: the line keeps its ninth, a bullet's, below)
         inc ix
         inc ix
         pop bc
-        dec b
-        jp nz,bu4
-bu_t:                           ; the table's 32: the tag, the shots, the enemy's rows and his; over,
-        ld ix,r_nb              ; the enemy's pairs go (any band, least gain first), then en_rows keeps
-        call rows_sum           ; its rows within what is left (never his)
-        ld (b_rrows),a
+        djnz bu4
+bu_f0:
+        ld ix,eb_tab            ; each bullet on the plane: over 8 on one of its lines, an enemy pair
+        ld b,EB_N               ; there goes, else a shot there, else the bullet itself this tick
+bu_f1:
+        push bc
+        bit 0,(ix+13)
+        jr z,bu_f9
+bu_f2:
+        ld a,(ix+14)
+        inc a
+        call band_max
+        cp 9
+        jr c,bu_f9
+        ld (b_at),hl
+        call band_at            ; C = the enemy's band on that line (Z: none)
+        jr z,bu_f3
+        call cut_pair_c
+        jr nz,bu_f2
+bu_f3:
+        call hide_shot
+        jr nz,bu_f2
+        set 1,(ix+13)           ; the bullet left out this tick
+        ld hl,eb_cnt
+        dec (hl)
+        ld a,(ix+14)
+        inc a
+        ld c,0FFh
+        call add_iv
+bu_f9:
+        ld de,EB_LEN
+        add ix,de
+        pop bc
+        djnz bu_f1
+bu_t:                           ; the table's 32: the tag, the shots, the enemy's rows, his and the
+        ld ix,r_nb              ; bullets kept; over, the enemy's pairs go (any band, least gain first),
+        call rows_sum           ; then en_rows keeps its rows within what is left (never his), and
+        ld (b_rrows),a          ; eb_rows the bullets within what is left after them
         ld b,a
         ld ix,e_nb
         call rows_sum
         add a,b
-        add a,SPR0+NSHOTS
+        ld b,a
+        ld a,(eb_cnt)
+        add a,b
+        ld b,a
+        call sh_count
+        add a,b
+        add a,SPR0
         cp 33
         ret c
         ld c,080h
@@ -2871,6 +2840,162 @@ bu_t:                           ; the table's 32: the tag, the shots, the enemy'
         call band_dec
         jr bu_t
 
+bud_window:                     ; b_w0, b_wn: from the enemy's first band to its last + 16 lines, and
+        ld a,0FFh               ; each bullet's 16 lines (239 lines at most: further lines are not
+        ld (b_w0),a             ; counted; none can be in stage 1)
+        xor a
+        ld (b_wn),a             ; (its end, until the count)
+        ld a,(e_nb)
+        or a
+        jr z,bw1
+        ld a,(en_ay)
+        ld hl,e_up
+        sub (hl)
+        ld c,a
+        ld a,(e_bands)
+        add a,c
+        ld (b_w0),a
+        ld a,(e_nb)
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,e_bands-2
+        add hl,de
+        ld a,(hl)
+        add a,c
+        add a,16
+        ld (b_wn),a
+bw1:
+        ld ix,eb_tab
+        ld b,EB_N
+        ld de,EB_LEN
+bw2:
+        bit 0,(ix+13)
+        jr z,bw4
+        ld a,(ix+14)
+        inc a
+        ld hl,b_w0
+        cp (hl)
+        jr nc,bw3
+        ld (hl),a
+bw3:
+        add a,16
+        ld hl,b_wn
+        cp (hl)
+        jr c,bw4
+        ld (hl),a
+bw4:
+        add ix,de
+        djnz bw2
+        ld a,(b_w0)
+        ld b,a
+        ld a,(b_wn)
+        sub b
+        cp 240
+        jr c,bw5
+        ld a,239
+bw5:
+        ld (b_wn),a
+        ret
+
+cut_pair_c:                     ; C = an enemy band's dy: its uncut pair that gains least goes to its
+        ld hl,e_tl              ; one-layer version (en_cut; the band a row less, on its lines too):
+        ld a,(e_m)              ; NZ when there was one
+        ld b,a
+        ld a,(en_cut)
+        ld e,a
+        ld d,0
+        call pick_pair
+        cp 0FFh
+        ret z
+        call bit_of
+        ld a,(en_cut)
+        or l
+        ld (en_cut),a
+        push ix
+        ld ix,e_nb
+        ld a,c
+        call band_dec
+        pop ix
+        ld a,(en_ay)
+        ld hl,e_up
+        sub (hl)
+        add a,c
+        ld c,0FFh
+        call add_iv
+        or 1
+        ret
+
+hide_shot:                      ; b_at -> the fullest line's count: a shot on that line is left out this
+        ld a,(b_at)             ; tick (its row under the display, shot_hid; one less on its lines): NZ
+        ld hl,b_w0              ; when there was one (bcnt is a page: b_at's low byte is the index)
+        add a,(hl)
+        ld e,a                  ; that line
+        ld hl,sh_tab
+        ld bc,NSHOTS*256+1      ; C = the shot's bit
+hs1:
+        ld a,(hl)
+        cp HIDE_Y
+        jr z,hs2
+        ld d,a
+        ld a,e
+        sub d
+        dec a                   ; the line - (y + 1)
+        cp 16
+        jr c,hs3
+hs2:
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        sla c
+        djnz hs1
+        xor a
+        ret
+hs3:
+        ld (hl),HIDE_Y          ; under the display this tick
+        ld a,(shot_hid)
+        or c
+        ld (shot_hid),a
+        ld a,d
+        inc a
+        ld c,0FFh
+        call add_iv
+        or 1
+        ret
+
+band_at:                        ; b_at -> a line's count: C = the dy of the enemy's band that holds the
+        ld a,(e_nb)             ; line, NZ; Z when none does
+        or a
+        ret z
+        ld b,a
+        ld a,(b_at)
+        ld hl,b_w0
+        add a,(hl)
+        ld d,a                  ; the line
+        ld a,(en_ay)
+        ld hl,e_up
+        sub (hl)
+        ld e,a                  ; the bands' base line
+        ld hl,e_bands
+ba1:
+        ld a,e
+        add a,(hl)
+        ld c,a                  ; the band's first line
+        ld a,d
+        sub c
+        cp 16
+        jr c,ba2
+        inc hl
+        inc hl
+        djnz ba1
+        xor a
+        ret
+ba2:
+        ld c,(hl)
+        or 1
+        ret
+
 up_rule:                        ; C = the anchor's line, IX -> bands: A = 1 when a band's rows would
         ld a,(ix+0)             ; have y 216, else 0
         or a
@@ -2892,34 +3017,6 @@ ur1:
 ur2:
         pop ix
         ld a,1
-        ret
-
-less_cut:                       ; IX -> bands, IY -> (band dy, rank) pairs, A = their count, DE = the cut
-        or a                    ; mask: each cut pair's band has a row less (its B)
-        ret z
-        ld b,a
-        ld c,0
-lc1:
-        push bc
-        push de
-        ld a,c
-        call bit_of
-        ld a,l
-        and e
-        jr nz,lc2
-        ld a,h
-        and d
-lc2:
-        pop de
-        jr z,lc3
-        ld a,(iy+0)
-        call band_dec
-lc3:
-        inc iy
-        inc iy
-        pop bc
-        inc c
-        djnz lc1
         ret
 
 band_dec:                       ; IX -> bands, A = a band's dy: that band has a row less
@@ -2979,6 +3076,13 @@ ab1:
         pop ix
         ret
 
+addl:   macro                   ; one line's count + C (add_iv's unrolled block)
+        ld a,(hl)
+        add a,c
+        ld (hl),a
+        inc l
+        endm
+
 add_iv:                         ; A = a first line, C = sprites (FFh: one less): on its 16 lines within
         ld hl,b_w0              ; the window
         sub (hl)                ; d = the line - the window's first (mod 256)
@@ -2997,49 +3101,79 @@ aiv0:
         ld hl,bcnt
         jr aiv3
 aiv1:
-        ld e,a
+        ld l,a                  ; HL -> bcnt + d (bcnt is page-aligned)
+        ld h,bcnt>>8
         ld a,b
-        sub e                   ; the window's lines from d on
+        sub l                   ; the window's lines from d on
         cp 16
         jr c,aiv2
         ld a,16
 aiv2:
         ld b,a
-        ld d,0
-        ld hl,bcnt
-        add hl,de
-aiv3:
-        ld a,(hl)
-        add a,c
-        ld (hl),a
-        inc hl
-        djnz aiv3
-        ret
-
-band_max:                       ; A = a band's first line (in the window): A = the most sprites on its
-        ld hl,b_w0              ; 16 lines, HL -> that line's count
-        sub (hl)
+aiv3:                           ; B lines (1-16) from HL: + C each, into the unrolled block B steps
+        ld a,b                  ; before its end
+        add a,a
+        add a,a
         ld e,a
         ld d,0
-        ld hl,bcnt
-        add hl,de
-        ld b,16
+        push hl
+        ld hl,aiv_end
+        or a
+        sbc hl,de
+        ex (sp),hl
+        ret
+aiv_blk:
+        addl
+        addl
+        addl
+        addl
+        addl
+        addl
+        addl
+        addl
+        addl
+        addl
+        addl
+        addl
+        addl
+        addl
+        addl
+        addl
+aiv_end:
+        ret
+
+band_max:                       ; A = a first line: A = the most sprites on its 16 lines (within the
+        ld hl,b_w0              ; window), HL -> that line's count
+        sub (hl)
+        ld l,a
+        ld h,bcnt>>8
+        ld a,(b_wn)
+        sub l
+        jr c,bm9
+        jr z,bm9
+        cp 16
+        jr c,bm0
+        ld a,16
+bm0:
+        ld b,a
         ld c,0
-        ld d,h
         ld e,l
 bm1:
         ld a,(hl)
         cp c
-        jr c,bm2
-        jr z,bm2
-        ld c,a
-        ld d,h
-        ld e,l
+        jr nc,bm3
 bm2:
-        inc hl
+        inc l
         djnz bm1
-        ex de,hl
+        ld l,e
         ld a,c
+        ret
+bm3:
+        ld c,a
+        ld e,l
+        jr bm2
+bm9:
+        xor a                   ; (outside the window: none)
         ret
 
 pick_pair:                      ; HL -> (band dy, rank) pairs, B = their count, C = a band's dy (80h:
@@ -3113,8 +3247,8 @@ en_rows:                        ; DE -> its first row: the enemy's rows (n_en), 
         or a
         ret z
         ld b,a
-        ld a,(b_rrows)          ; room: the table's 32 less the tag, the shots and his rows (the
-        add a,SPR0+NSHOTS       ; budget keeps within it; never more than fits)
+        ld a,(b_rrows)          ; room: the table's 32 less the tag and his rows (the budget keeps
+        add a,SPR0              ; within it; never more than fits)
         neg
         add a,32
         ld (b_room),a
@@ -3268,10 +3402,19 @@ enr6:
         ret
 
 en_upload:                      ; E = the set: the enemy's patterns when its picture is new to the set
-        ld a,(n_en)             ; (its n main entries, then its m one-layer versions, from ENE_SLOT)
-        or a                    ; and its colour rows (attribute RSPR0 on) when they differ
-        ret z
-        ld d,0
+        ld d,0                  ; (its n main entries, then its m one-layer versions, from ENE_SLOT)
+        ld a,(n_en)             ; and its colour rows (attribute RSPR0 on) when they differ; with no
+        or a                    ; rows of its, his rows (or the bullets') take its place in the colour
+        jr nz,enu0              ; table: the set's copy of its rows is no longer there
+        ld hl,e_set_rows
+        ld a,e
+        or a
+        jr z,enu_x
+        ld hl,e_set_rows+E_SET_ROWS
+enu_x:
+        ld (hl),0FFh
+        ret
+enu0:
         ld hl,en_setpic
         add hl,de
         ld a,(en_pic)
@@ -3467,7 +3610,9 @@ eu0:
         ld (en_close),a         ; (task_19 clears $FFB3C6's bits 0-4 each tick)
         ld (en_hid),a
         call spawner
-        call en_step
+        ld a,(r_seq)            ; task_19 waits while he draws his gun ($FFB3CA bits 0-1)
+        and 3
+        call z,en_step
         ld a,(en_on)            ; blinking (its death's last 8 ticks): drawn every other tick
         or a
         ret z
@@ -3495,9 +3640,7 @@ en_step:
         call en_slow
         jr et2
 et1:
-        ld a,(en_dead)
-        or a
-        call z,en_ai
+        call en_ai              ; (its type's handler: obj_02 runs for a killed gunman too)
 et2:
         call en_move            ; obj_after
         ld a,(en_on)
@@ -3532,9 +3675,14 @@ esl2:
         ld (en_bounce),hl
         ret
 
-en_ai:                          ; its type's action (the types ported so far: $2B)
+en_ai:                          ; its type's action (the types ported so far: $2B, $02)
         ld a,(en_type)
+        cp 002h
+        jp z,gm_ai
         cp 02Bh
+        ret nz
+        ld a,(en_dead)
+        or a
         ret nz
         ld a,(en_ticks)         ; obj_2b: the next (action, ticks) of its variant's script when the
         or a                    ; ticks run out (variant 1: only the walk, 255 ticks; it is off the
@@ -3584,9 +3732,12 @@ ea4:
         ret
 
 en_move:                        ; obj_after: x by the bounce while there is one, else by its speed (8.8);
-        ld de,(en_bounce)       ; gone at or left of the camera - 128, or right of its right + 128
-        ld a,d                  ; (the margins at $78EA; the street thugs keep to the street: the
-        or e                    ; ground probes come with the ledges)
+        ld a,(en_air)           ; gone at or left of the camera - 128, or right of its right + 128
+        or a                    ; (the margins at $78EA; the street thugs keep to the street: the
+        call nz,en_fall         ; ground probes come with the ledges); a killed gunman falls
+        ld de,(en_bounce)
+        ld a,d
+        or e
         jr nz,em1
         ld de,(en_vx)
 em1:
@@ -3618,21 +3769,31 @@ em_gone:
         ld (en_on),a
         ret
 
-en_hits:                        ; its box: x, y - 30, half 8 x 30 (frame 5: y - 17, 8 x 17; $D428, $D432)
-        ld hl,(en_x)
-        ld (bx_b),hl
-        ld hl,(en_y)
+en_hits:                        ; its box ($D334 by type, then by frame): the thugs x, y - 30, half 8 x 30
+        ld a,(en_type)          ; (frame 5: y - 17, 8 x 17; $D428, $D432); the gunman y - 12, 10 x 12
+        cp 002h                 ; ($D44E), and only once up and aiming (obj_step3 wants +$27 bits 0, 1,
+        jr nz,eh_thug           ; 3: obj_02 sets 3 there; rising, none)
+        ld a,(en_act)
+        cp 1
+        ret nz
+        ld de,-12
+        ld bc,10*256+12
+        jr eh0
+eh_thug:
         ld de,-30
-        ld c,30
+        ld bc,8*256+30
         ld a,(en_frame)
         cp 5
         jr nz,eh0
         ld de,-17
         ld c,17
 eh0:
+        ld hl,(en_y)
         add hl,de
         ld (bx_b+2),hl
-        ld a,8
+        ld hl,(en_x)
+        ld (bx_b),hl
+        ld a,b
         ld (bx_b+4),a
         ld a,c
         ld (bx_b+5),a
@@ -3721,6 +3882,9 @@ eh5:
         add ix,de
         pop bc
         djnz eh1
+        ld a,(en_type)          ; (the gunman up high: neither his fist nor his body reach it)
+        cp 002h
+        ret z
         ld a,(r_aim)            ; 2. his punch (obj_step4): his fist 19 px ahead (mirrored by r_aim bit 2),
         or a                    ; at y - 45 (crouched y - 34), half 11 x 12 ($C91A, $C910; aiming up:
         jr z,eh_touch           ; none, $C924)
@@ -3794,28 +3958,7 @@ eh_touch:                       ; 3. its touch (obj_step5): not during the gun's
         ld (en_cool),a
         ret
 et_t1:
-        ld hl,(rx)              ; his body ($C92E, task_08): in the air y - 32, 4 x 24; crouched
-        ld (bx_a),hl            ; y - 20, 4 x 20; else y - 26, 4 x 26
-        ld de,-32
-        ld bc,4*256+24
-        ld a,(r_state)
-        cp 1
-        jr z,et_t2
-        ld de,-20
-        ld bc,4*256+20
-        ld a,(r_dir)
-        cp 4
-        jr z,et_t2
-        ld de,-26
-        ld bc,4*256+26
-et_t2:
-        ld hl,(ry)
-        add hl,de
-        ld (bx_a+2),hl
-        ld a,b
-        ld (bx_a+4),a
-        ld a,c
-        ld (bx_a+5),a
+        call robo_body
         call box_hit
         ret z
         ld a,24
@@ -3833,6 +3976,31 @@ et_t2:
         ld hl,-0C00h
 et_t3:
         ld (en_bounce),hl
+        ret
+
+robo_body:                      ; bx_a: his body ($C92E, task_08): in the air y - 32, 4 x 24; crouched
+        ld hl,(rx)              ; y - 20, 4 x 20; else y - 26, 4 x 26
+        ld (bx_a),hl
+        ld de,-32
+        ld bc,4*256+24
+        ld a,(r_state)
+        cp 1
+        jr z,rb1
+        ld de,-20
+        ld bc,4*256+20
+        ld a,(r_dir)
+        cp 4
+        jr z,rb1
+        ld de,-26
+        ld bc,4*256+26
+rb1:
+        ld hl,(ry)
+        add hl,de
+        ld (bx_a+2),hl
+        ld a,b
+        ld (bx_a+4),a
+        ld a,c
+        ld (bx_a+5),a
         ret
 
 box_hit:                        ; boxes A and B (centre x, y; half w, h): NZ when they overlap
@@ -3908,6 +4076,52 @@ edm1:
         ld (en_dstep),a
         ld (en_dtick),a
         ld (en_ticks),a
+        ld a,(en_type)          ; the gunman: a hop of 5 px a tick, then he falls to the street (obj_02
+        cp 002h                 ; sets +$27 = 4: gravity with the ground probes; the hop and the fall
+        ret nz                  ; from a MAME log, the street as his ground an approximation)
+        ld hl,0FB00h
+        ld (en_vy),hl
+        ld a,1
+        ld (en_air),a
+        ret
+
+en_fall:                        ; a killed gunman's fall: y by its speed, gravity 1 px a tick (at most 7)
+        ld de,(en_vy)           ; until the street (FLOOR_Y - 1, the thugs' line)
+        ld a,d
+        rla
+        sbc a,a
+        ld b,a
+        ld c,d
+        ld a,(en_yf)
+        add a,e
+        ld (en_yf),a
+        ld hl,(en_y)
+        adc hl,bc
+        ld (en_y),hl
+        ld hl,(en_vy)
+        ld de,0100h
+        add hl,de
+        ld a,h
+        cp 8
+        jr c,ef1
+        bit 7,a
+        jr nz,ef1
+        ld hl,0700h
+ef1:
+        ld (en_vy),hl
+        ld hl,(en_y)
+        ld de,FLOOR_Y-1
+        or a
+        sbc hl,de
+        ret c
+        ld hl,FLOOR_Y-1
+        ld (en_y),hl
+        xor a
+        ld (en_yf),a
+        ld (en_air),a
+        ld h,a
+        ld l,a
+        ld (en_vy),hl
         ret
 
 en_death:                       ; obj_step6: it stands where it fell (a bounce still slides it); each pose
@@ -3921,6 +4135,11 @@ en_death:                       ; obj_step6: it stands where it fell (a bounce s
         ld e,a
         ld d,0
         ld hl,death_2b
+        ld a,(en_type)
+        cp 002h
+        jr nz,ed0
+        ld hl,death_02
+ed0:
         add hl,de
         ld a,(hl)
         or a
@@ -3958,6 +4177,8 @@ ed_gone:
 
 death_2b:                       ; the street thug's death script ($512E): pose, ticks (type $01's hit,
         db 6,1, 7,5, 8,16, 0FFh,0FFh    ; falling and dead frames)
+death_02:                       ; the gunman's ($4FB8): hit, falling (held while he falls: obj_02), dead
+        db 3,10, 4,16, 5,16, 0FFh,0FFh
 
 shot_boxes:                     ; his shots' boxes by kind ($CB0E, weapon 0): count, then dx, dy, half w, h
         dw sb_across, sb_across, sb_up, sb_upr, sb_upl
@@ -3991,8 +4212,11 @@ spawner:                        ; task_07: the records whose trigger x has come 
         ld hl,sp_idx
         inc (hl)
         ld a,(ix+0)
-        cp 02Bh                 ; the types ported so far: the street thug (the others, events too, are
-        jr nz,spawner           ; passed over for now)
+        cp 02Bh                 ; the types ported so far: the street thug and the gunman up high (the
+        jr z,sp_ok              ; others, events too, are passed over for now)
+        cp 002h
+        jr nz,spawner
+sp_ok:
         ld a,(sp_cnt)           ; the cap (1): with the slot taken or others waiting, it waits its turn
         ld b,a
         ld a,(en_on)
@@ -4080,13 +4304,907 @@ esp1:
         ld (en_pal),a
         ld a,(ix+11)
         ld (en_hp),a
+        ld a,(ix+12)
+        ld (en_f1e),a
         xor a
+        ld (en_fire),a
+        ld (en_burst),a
+        ld (en_nshot),a
+        ld (en_air),a
         ld (en_face),a
         inc a
         ld (en_frame),a
         ld (en_on),a
         ret
 
+
+; --- the gunman up high (obj_02 $6770, docs/ARCADE_ANALYSIS.md "The gunman up high and the enemies'
+; bullets"): variant 2 aims at once, the others rise first (frames 6, 7); then his aim every 60
+; ticks (+$1D) and his fire by the record's +$1E: 1 a shot every 41 ticks, 2 bursts of 4
+gm_ai:
+        ld a,(en_dead)
+        or a
+        jr z,gm_alive
+        ld a,(en_frame)         ; killed: his fall's frame (4) holds while he falls (+$1B = FFh) and
+        cp 4                    ; ends once he has landed (0)
+        ret nz
+        ld a,(en_air)
+        or a
+        ld a,0FFh
+        jr nz,gmd1
+        xor a
+gmd1:
+        ld (en_dtick),a
+        ret
+gm_alive:
+        ld a,(en_act)
+        or a
+        jr nz,gm1
+        ld a,(en_var)           ; the first tick: variant 2 is up at once, the others rise (frames 6, 7,
+        cp 2                    ; 3 ticks each)
+        jr z,gm_aimstart
+        ld a,6
+        ld (en_frame),a
+        ld a,3
+        ld (en_ticks),a
+        ld a,0FFh
+        ld (en_act),a
+        ret
+gm1:
+        cp 0FFh
+        jr nz,gm_aiming
+        ld a,(en_ticks)         ; rising
+        or a
+        jr z,gm2
+        dec a
+        ld (en_ticks),a
+        ret
+gm2:
+        ld a,3
+        ld (en_ticks),a
+        ld hl,en_frame
+        inc (hl)
+        ld a,(hl)
+        cp 8
+        ret c
+gm_aimstart:                    ; up: +$1D and +$38 from 16, his aim (and his fire's first tick)
+        ld a,16
+        ld (en_anim),a
+        ld (en_fire),a
+        ld a,1
+        ld (en_act),a
+        call gm_aim
+        jr gm_firing
+gm_aiming:
+        ld a,(en_anim)          ; +$1D counts to 60; there a new aim once +$38 is past 7
+        cp 60
+        jr c,gm3
+        ld a,(en_fire)
+        cp 8
+        jr c,gm_firing
+        xor a
+        ld (en_anim),a
+        call gm_aim
+gm3:
+        ld hl,en_anim
+        inc (hl)
+gm_firing:
+        ld a,(en_f1e)           ; +$1E not 2: a shot every 41 ticks while +$1D is past 29
+        cp 2
+        jr z,gm_burst
+        ld a,(en_fire)
+        cp 40
+        jr c,gm4
+        ld a,(en_anim)
+        cp 30
+        ret c                   ; (+$38 waits at 40)
+        xor a
+        ld (en_fire),a
+        call gm_shoot
+gm4:
+        ld hl,en_fire
+        inc (hl)
+        ret
+gm_burst:                       ; +$1E 2: at +$1D 30 (or +$38 at 90) a burst, 4 shots 3 ticks apart
+        ld a,(en_anim)
+        cp 30
+        jr z,gm5
+        ret c
+        ld a,(en_fire)
+        cp 90
+        jr nc,gm5
+        inc a
+        ld (en_fire),a
+        jr gm6
+gm5:
+        xor a
+        ld (en_fire),a
+        ld (en_nshot),a
+        ld a,8
+        ld (en_burst),a
+gm6:
+        ld a,(en_burst)
+        cp 2
+        jr nc,gm7
+        inc a
+        ld (en_burst),a
+        ret
+gm7:
+        xor a
+        ld (en_burst),a
+        ld a,(en_nshot)
+        cp 4
+        ret nc
+        inc a
+        ld (en_nshot),a
+        jp gm_shoot
+
+gm_aim:                         ; his aim (FUN_7E2A's direction / 2): 2 (down) frame 2 facing right, else
+        call en_dir16           ; frame 1, facing left for 3-5
+        srl a
+        cp 2
+        jr nz,gma1
+        ld a,2
+        ld (en_frame),a
+        xor a
+        ld (en_face),a
+        ret
+gma1:
+        sub 2
+        and 7
+        cp 4
+        ld a,0
+        jr nc,gma2
+        inc a
+gma2:
+        ld (en_face),a
+        ld a,1
+        ld (en_frame),a
+        ret
+
+gm_shoot:                       ; FUN_6B4A + FUN_6FB2: a bullet from his muzzle ($6BB6 by +$1E and
+        ld a,(en_f1e)           ; frame: dx and the direction mirrored when he faces left), of type
+        dec a                   ; +$1E, speed 22
+        and 1
+        add a,a
+        add a,a
+        add a,a                 ; 8 bytes a +$1E: frames 1 and 2 (dx, dy, direction, -)
+        ld e,a
+        ld a,(en_frame)
+        dec a
+        and 1
+        add a,a
+        add a,a
+        add a,e
+        ld e,a
+        ld d,0
+        ld hl,gm_muzzle
+        add hl,de
+        ld c,(hl)               ; dx
+        inc hl
+        ld b,(hl)               ; dy
+        inc hl
+        ld a,(hl)               ; the direction
+        push af
+        ld a,(en_face)
+        or a
+        jr z,gs1
+        ld a,c
+        neg
+        ld c,a
+        pop af
+        neg
+        add a,8
+        and 0Fh
+        push af
+gs1:
+        ld a,c                  ; HL = x + dx
+        ld e,a
+        rla
+        sbc a,a
+        ld d,a
+        ld hl,(en_x)
+        add hl,de
+        push hl
+        ld a,b                  ; DE = y + dy
+        ld e,a
+        rla
+        sbc a,a
+        ld d,a
+        ld hl,(en_y)
+        add hl,de
+        ex de,hl
+        pop hl
+        ld a,(en_f1e)
+        ld c,a
+        pop af
+        jp eb_fire
+
+gm_muzzle:                      ; $6BB6 for type 2: +$1E 1 frame 1, frame 2; +$1E 2 frame 1, frame 2
+        db 15,7,2,0, 1,22,4,0, 18,10,2,0, 0,19,4,0
+
+en_dir16:                       ; A = his direction from it in 16 steps (FUN_7E2A: 0 right, 4 down, 8 left,
+        ld hl,(rx)              ; 12 up): k = the thresholds at $7EC2 that |dy| x 256 / |dx| passes, then
+        ld de,(en_x)            ; the quadrant ($7ECC): right-down k, right-up 16 - k, left-down 8 - k,
+        or a                    ; left-up 8 + k; dx 0: down 4, up 12 (anchors: their feet)
+        sbc hl,de
+        ld c,0                  ; bit 1: he is left of it, bit 0: above it
+        jr nc,ed16a
+        set 1,c
+        call neg_hl
+ed16a:
+        push hl                 ; |dx|
+        ld hl,(ry)
+        ld de,(en_y)
+        or a
+        sbc hl,de
+        jr nc,ed16b
+        set 0,c
+        call neg_hl
+ed16b:
+        pop de                  ; DE = |dx|, HL = |dy|
+        ld a,d
+        or e
+        jr nz,ed16c
+        ld a,4
+        bit 0,c
+        ret z
+        ld a,12
+        ret
+ed16c:
+        push bc
+        ld a,h                  ; |dy| x 256 / |dx| (|dy| past 255: past every threshold; none on the
+        or a                    ; screen)
+        ld bc,0FFFFh
+        jr nz,ed16d
+        ld b,l
+        ld c,0
+        call div16
+ed16d:
+        ld hl,dir_thr
+        ld e,0                  ; k
+ed16e:
+        ld a,(hl)
+        inc hl
+        push hl
+        ld h,(hl)
+        ld l,a
+        or a
+        sbc hl,bc               ; the threshold - the ratio: carry when the ratio is past it
+        pop hl
+        inc hl
+        jr nc,ed16f
+        inc e
+        ld a,e
+        cp 4
+        jr c,ed16e
+ed16f:
+        pop bc
+        ld a,c                  ; left xor above: 4 - k
+        srl a
+        xor c
+        and 1
+        ld a,e
+        jr z,ed16g
+        neg
+        add a,4
+ed16g:
+        ld e,a
+        ld a,c
+        and 3
+        ld c,a
+        ld b,0
+        ld hl,dir_quad
+        add hl,bc
+        ld a,(hl)
+        add a,e
+        and 0Fh
+        ret
+
+dir_thr:                        ; $7EC2: tan 11.25, 33.75, 56.25 and 78.75 degrees in 1/256
+        dw 50, 171, 383, 1287
+dir_quad:                       ; $7ECC by (left, above): right-down, right-up, left-down, left-up
+        db 0, 12, 4, 8
+
+neg_hl:
+        ld a,h
+        cpl
+        ld h,a
+        ld a,l
+        cpl
+        ld l,a
+        inc hl
+        ret
+
+div16:                          ; BC = BC / DE (unsigned; HL = the remainder)
+        ld hl,0
+        ld a,b
+        ld b,8
+dv1:
+        rla
+        adc hl,hl
+        sbc hl,de
+        jr nc,dv2
+        add hl,de
+dv2:
+        djnz dv1
+        rla
+        cpl
+        ld b,a
+        ld a,c
+        ld c,b
+        ld b,8
+dv3:
+        rla
+        adc hl,hl
+        sbc hl,de
+        jr nc,dv4
+        add hl,de
+dv4:
+        djnz dv3
+        rla
+        cpl
+        ld b,c
+        ld c,a
+        ret
+
+; --- the enemies' bullets ($FF983C's projectiles): made by FUN_6FB2, moved by task_17, drawn by
+; task_14 behind RoboCop; their hits on him are the HuC6280's (docs/ARCADE_ANALYSIS.md)
+eb_fire:                        ; A = the direction (0-15), C = the type, HL = x, DE = y: a bullet when
+        push af                 ; its muzzle is in the camera's view (x and y within 256 of it), he is
+        ld a,(r_state)          ; in play ($FF8FB9 bit 0: not while he dies, inferred) and one is free
+        cp 6
+        jr z,ebf_no0
+        push hl
+        push de
+        ld de,(cam_x)           ; x - the camera (cam_x + 256) in 0-255
+        or a
+        sbc hl,de
+        ld de,256
+        or a
+        sbc hl,de
+        jr c,ebf_no
+        ld a,h
+        or a
+        jr nz,ebf_no
+        pop de
+        push de
+        ld hl,-256              ; y - the camera's (256) in 0-255
+        add hl,de
+        ld a,h
+        or a
+        jr nz,ebf_no
+        ld ix,eb_tab
+        ld b,EB_N
+ebf1:
+        ld a,(ix+0)
+        or a
+        jr z,ebf2
+        ld de,EB_LEN
+        add ix,de
+        djnz ebf1
+ebf_no:
+        pop de
+        pop hl
+ebf_no0:
+        pop af
+        ret
+ebf2:
+        pop de
+        pop hl
+        pop af
+        ld (ix+0),c
+        ld (ix+1),a
+        ld (ix+2),0
+        ld (ix+3),l
+        ld (ix+4),h
+        ld (ix+5),0
+        ld (ix+6),e
+        ld (ix+7),d
+        ld (ix+12),0
+        ld (ix+13),0
+        add a,a                 ; its speed: 22 x the direction's unit ($70D2), 8.8
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,eb_vel
+        add hl,de
+        ld a,(hl)
+        ld (ix+8),a
+        inc hl
+        ld a,(hl)
+        ld (ix+9),a
+        inc hl
+        ld a,(hl)
+        ld (ix+10),a
+        inc hl
+        ld a,(hl)
+        ld (ix+11),a
+        ret
+
+eb_update:                      ; task_17, each bullet: its spark's ticks (+$1F), else its move; gone 8 px
+        ld a,(r_seq)            ; out of the camera's view; on the street's ground the spark (3 ticks);
+        and 3                   ; against his body (the HuC6280's test) the spark (4 ticks) and his loss
+        ret nz                  ; ($2335 by type, x DAMAGE_X); all wait while he draws his gun
+        ld ix,eb_tab
+        ld b,EB_N
+ebu1:
+        push bc
+        ld a,(ix+0)
+        or a
+        jp z,ebu9
+        ld a,(ix+12)
+        or a
+        jr z,ebu2
+        dec a
+        ld (ix+12),a
+        jp nz,ebu9
+        ld (ix+0),0             ; the spark is over
+        jp ebu9
+ebu2:
+        ld e,(ix+8)             ; x += vx
+        ld d,(ix+9)
+        ld a,d
+        rla
+        sbc a,a
+        ld b,a
+        ld c,d
+        ld a,(ix+2)
+        add a,e
+        ld (ix+2),a
+        ld l,(ix+3)
+        ld h,(ix+4)
+        adc hl,bc
+        ld (ix+3),l
+        ld (ix+4),h
+        ld e,(ix+10)            ; y += vy
+        ld d,(ix+11)
+        ld a,d
+        rla
+        sbc a,a
+        ld b,a
+        ld c,d
+        ld a,(ix+5)
+        add a,e
+        ld (ix+5),a
+        ld l,(ix+6)
+        ld h,(ix+7)
+        adc hl,bc
+        ld (ix+6),l
+        ld (ix+7),h
+        ld l,(ix+3)             ; gone at or left of the camera - 8, or right of it + 264
+        ld h,(ix+4)
+        ld de,(cam_x)
+        or a
+        sbc hl,de               ; x - the camera + 256
+        jp c,ebu_gone
+        ld de,249
+        or a
+        sbc hl,de
+        jp c,ebu_gone
+        ld de,272
+        or a
+        sbc hl,de
+        jp nc,ebu_gone
+        ld l,(ix+6)             ; y at or above the camera's (256) - 8: gone
+        ld h,(ix+7)
+        ld de,249
+        or a
+        sbc hl,de
+        jp c,ebu_gone
+        ld de,FLOOR_Y-249       ; the street's ground (FUN_1C32; the ledges' walls come with the ground
+        or a                    ; probes): the spark, 3 ticks
+        sbc hl,de
+        jr c,ebu3
+        ld (ix+12),3
+        jr ebu9
+ebu3:
+        ld a,(r_state)          ; (not while he dies)
+        cp 6
+        jr z,ebu9
+        call robo_body          ; his body against the bullet's box by direction ($24DA)
+        ld a,(ix+1)
+        add a,a
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,eb_box
+        add hl,de
+        ld a,(hl)               ; dx
+        ld e,a
+        rla
+        sbc a,a
+        ld d,a
+        push hl
+        ld l,(ix+3)
+        ld h,(ix+4)
+        add hl,de
+        ld (bx_b),hl
+        pop hl
+        inc hl
+        ld a,(hl)               ; dy
+        ld e,a
+        rla
+        sbc a,a
+        ld d,a
+        push hl
+        ld l,(ix+6)
+        ld h,(ix+7)
+        add hl,de
+        ld (bx_b+2),hl
+        pop hl
+        inc hl
+        ld a,(hl)
+        ld (bx_b+4),a
+        inc hl
+        ld a,(hl)
+        ld (bx_b+5),a
+        call box_hit
+        jr z,ebu9
+        ld (ix+12),4            ; a hit: the spark, his loss
+        ld e,(ix+0)
+        ld d,0
+        ld hl,eb_damage
+        add hl,de
+        ld a,(hl)
+        call robo_loss
+        jr ebu9
+ebu_gone:
+        ld (ix+0),0
+ebu9:
+        ld de,EB_LEN
+        add ix,de
+        pop bc
+        dec b
+        jp nz,ebu1
+        ret
+
+eb_place:                       ; each bullet's sprite: y = its page line - 9 (centred; 216 moves up a
+        xor a                   ; line), x = its x - 8 on the plane (-32..-1: EC and x + 32); on the
+        ld (eb_cnt),a           ; plane when its lines reach the display's (+13 bit 0)
+        ld ix,eb_tab
+        ld b,EB_N
+epl1:
+        ld (ix+13),0
+        ld a,(ix+0)
+        or a
+        jr z,epl9
+        ld l,(ix+6)             ; its top line: y - 264, from VIEW_Y - 15 to VIEW_Y + 211
+        ld h,(ix+7)
+        ld de,-264
+        add hl,de
+        ld a,h
+        or a
+        jr nz,epl9
+        ld a,l
+        cp VIEW_Y-15
+        jr c,epl9
+        cp VIEW_Y+212
+        jr nc,epl9
+        dec a
+        cp 216
+        jr nz,epl2
+        dec a
+epl2:
+        ld (ix+14),a
+        ld l,(ix+3)             ; x - 8 - WORLD_X0 - the plane's left
+        ld h,(ix+4)
+        ld de,-WORLD_X0-8
+        add hl,de
+        ld de,(spr_base)
+        or a
+        sbc hl,de
+        ld c,1
+        ld a,h
+        or a
+        jr z,epl3
+        inc a
+        jr nz,epl9
+        ld a,l
+        cp 0E0h
+        jr c,epl9
+        add a,32
+        ld l,a
+        ld c,081h
+epl3:
+        ld (ix+15),l
+        ld (ix+13),c
+        ld hl,eb_cnt
+        inc (hl)
+epl9:
+        ld de,EB_LEN
+        add ix,de
+        djnz epl1
+        ret
+
+eb_rows:                        ; DE -> after his rows: a row for each bullet kept, within the table's 32
+        xor a                   ; (one past it is left out); DE -> after them
+        ld (n_eb),a
+        ld a,(n_en)
+        ld b,a
+        ld a,(n_robo)
+        add a,b
+        add a,SPR0
+        ld b,a
+        ld a,32
+        sub b
+        ld c,a                  ; the room
+        jr nc,ebr0
+        ld c,0
+ebr0:
+        ld ix,eb_tab
+        ld b,EB_N
+ebr1:
+        ld a,(ix+13)
+        and 3
+        cp 1
+        jr nz,ebr9
+        ld a,c
+        or a
+        jr nz,ebr2
+        set 1,(ix+13)           ; no room left: left out
+        jr ebr9
+ebr2:
+        dec c
+        ld a,(ix+14)
+        ld (de),a
+        inc de
+        ld a,(ix+15)
+        ld (de),a
+        inc de
+        call eb_kind
+        add a,EB_SLOT-5
+        add a,a
+        add a,a
+        ld (de),a
+        inc de
+        xor a
+        ld (de),a
+        inc de
+        ld hl,n_eb
+        inc (hl)
+ebr9:
+        push de
+        ld de,EB_LEN
+        add ix,de
+        pop de
+        djnz ebr1
+        ret
+
+eb_kind:                        ; IX -> a bullet: A = its sprite kind (tools/msxsprites.py: 5-12 by its
+        ld a,(ix+12)            ; direction, 13 the spark)
+        or a
+        ld a,13
+        ret nz
+        push hl
+        push de
+        ld e,(ix+1)
+        ld d,0
+        ld hl,eb_kinds
+        add hl,de
+        ld a,(hl)
+        pop de
+        pop hl
+        ret
+
+eb_colours:                     ; E = the set: the bullets' colour rows (SPR_SHOTS' records), after his;
+        ld a,(n_eb)             ; EC: bit 7 on every line
+        or a
+        ret z
+        ld a,(n_en)
+        ld b,a
+        ld a,(n_robo)
+        add a,b
+        add a,RSPR0
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld a,e
+        or a
+        ld bc,03800h            ; 1F800h
+        jr z,ebc1
+        ld bc,02800h            ; 1E800h
+ebc1:
+        add hl,bc
+        di
+        ld a,7
+        call vram_at
+        ei
+        ld a,SPR_BANK
+        ld (BANK_8000),a
+        ld ix,eb_tab
+        ld b,EB_N
+ebc2:
+        push bc
+        ld a,(ix+13)
+        and 3
+        cp 1
+        jr nz,ebc4
+        call eb_kind
+        ld l,a
+        ld h,0
+        ld e,l
+        ld d,h
+        add hl,hl
+        add hl,de
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl               ; 48 kind
+        ld de,08000h+SPR_SHOTS+32
+        add hl,de
+        ld a,(ix+13)
+        and 080h
+        ld c,a
+        ld b,16
+ebc3:
+        ld a,(hl)
+        or c
+        out (VDP_DATA),a
+        inc hl
+        djnz ebc3
+ebc4:
+        ld de,EB_LEN
+        add ix,de
+        pop bc
+        djnz ebc2
+        ret
+
+sh_rows:                        ; DE -> after the bullets: a row for each shot on the plane the budget
+        xor a                   ; keeps, within the table's 32 (one past it is left out: shot_hid); DE ->
+        ld (n_sh),a             ; after them
+        ld a,(n_en)
+        ld b,a
+        ld a,(n_robo)
+        add a,b
+        ld b,a
+        ld a,(n_eb)
+        add a,b
+        add a,SPR0
+        ld b,a
+        ld a,32
+        sub b
+        ld c,a                  ; the room
+        jr nc,shr0
+        ld c,0
+shr0:
+        ld ix,sh_tab
+        ld b,NSHOTS
+        ld h,1                  ; the shot's bit
+shr1:
+        ld a,(ix+0)
+        cp HIDE_Y
+        jr z,shr9
+        ld a,c
+        or a
+        jr nz,shr2
+        ld (ix+0),HIDE_Y        ; no room left: left out this tick
+        ld a,(shot_hid)
+        or h
+        ld (shot_hid),a
+        jr shr9
+shr2:
+        dec c
+        ld a,(ix+0)
+        ld (de),a
+        inc de
+        ld a,(ix+1)
+        ld (de),a
+        inc de
+        ld a,(ix+2)
+        ld (de),a
+        inc de
+        xor a
+        ld (de),a
+        inc de
+        ld a,(n_sh)
+        inc a
+        ld (n_sh),a
+shr9:
+        inc ix
+        inc ix
+        inc ix
+        inc ix
+        sla h
+        djnz shr1
+        ret
+
+sh_count:                       ; A = the shots on the plane not left out (sh_tab's rows; B kept)
+        push hl
+        push bc
+        ld hl,sh_tab
+        ld bc,NSHOTS*256
+shn1:
+        ld a,(hl)
+        cp HIDE_Y
+        jr z,shn2
+        inc c
+shn2:
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        djnz shn1
+        ld a,c
+        pop bc
+        pop hl
+        ret
+
+sh_colours:                     ; E = the set: the shots' colour rows (SPR_SHOTS by kind), after the
+        ld a,(n_sh)             ; bullets'
+        or a
+        ret z
+        ld a,(n_en)
+        ld b,a
+        ld a,(n_robo)
+        add a,b
+        ld b,a
+        ld a,(n_eb)
+        add a,b
+        add a,SPR0
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld a,e
+        or a
+        ld bc,03800h            ; 1F800h
+        jr z,shc1
+        ld bc,02800h            ; 1E800h
+shc1:
+        add hl,bc
+        di
+        ld a,7
+        call vram_at
+        ei
+        ld a,SPR_BANK
+        ld (BANK_8000),a
+        ld ix,sh_tab
+        ld b,NSHOTS
+shc2:
+        push bc
+        ld a,(ix+0)
+        cp HIDE_Y
+        jr z,shc3
+        ld l,(ix+3)             ; the kind
+        ld h,0
+        ld e,l
+        ld d,h
+        add hl,hl
+        add hl,de
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl               ; 48 kind
+        ld de,08000h+SPR_SHOTS+32
+        add hl,de
+        ld bc,01000h+VDP_DATA
+        otir
+shc3:
+        inc ix
+        inc ix
+        inc ix
+        inc ix
+        pop bc
+        djnz shc2
+        ret
+
+eb_vel:                         ; by direction: vx, vy in 8.8 (speed 22 x $70D2's units; its quirk kept:
+        dw 1056,0, 990,528, 748,990, 528,1298, 0,1408, -418,1298, -748,990, -990,528 ; direction 5's
+        dw -1056,0, -990,-528, -748,-990, -418,-1298, 0,-1408, 418,-1298, 748,-990, 990,-528 ; x)
+eb_box:                         ; by direction: dx, dy, half w, half h ($24DA's boxes for types 1, 2)
+        db 0,0,8,2, 4,4,4,4, 4,4,4,4, 4,4,4,4, 0,0,2,8, -4,4,4,4, -4,4,4,4, -4,4,4,4
+        db 0,0,8,2, -4,-4,4,4, -4,-4,4,4, -4,-4,4,4, 0,0,2,8, 4,-4,4,4, 4,-4,4,4, 4,-4,4,4
+eb_kinds:                       ; by direction: the sprite kind ($3893E's cells, $70DA's flips)
+        db 5, 7, 7, 7, 11, 8, 8, 8, 6, 9, 9, 9, 12, 10, 10, 10
+eb_damage:                      ; his loss by the bullet's type ($2335), x DAMAGE_X
+        db 0, 2*DAMAGE_X, 2*DAMAGE_X, 30*DAMAGE_X, 2*DAMAGE_X, 4*DAMAGE_X, 10*DAMAGE_X, 6*DAMAGE_X
+        db 10*DAMAGE_X
 
 cut_test:                       ; A = t: NZ (and last_cut FFh) when the pair t is cut; A kept
         push hl
@@ -4118,8 +5236,8 @@ rs_upload:                      ; his patterns and colours into the set not show
         cp (hl)
         jr z,ru_rows
         ld (hl),a
-        ld a,e                  ; a new composition: its patterns, slot 0 on: the n main entries,
-        or a                    ; then the m one-layer versions
+        ld a,e                  ; a new composition: its patterns, slot 0 on: the n main entries (his
+        or a                    ; pairs are never cut: no one-layer versions)
         ld hl,03000h            ; 1F000h
         jr z,ru1
         ld hl,02000h            ; 1E000h
@@ -4146,23 +5264,6 @@ ru_pat:
         add hl,bc
         pop bc
         djnz ru_pat
-        ld a,(rec_m)
-        or a
-        jr z,ru_pat9
-        ld b,a
-ru_pat2:                        ; HL -> the tail
-        push bc
-        push hl
-        call pool_src
-        ex de,hl
-        ld bc,02000h+VDP_DATA
-        otir
-        pop hl
-        ld bc,5
-        add hl,bc
-        pop bc
-        djnz ru_pat2
-ru_pat9:
         pop de
 ru_rows:                        ; his colour rows again only when they differ from the set's
         ld hl,set_rows
@@ -4341,14 +5442,33 @@ sprites_init:
         ld (e_n),a
         ld (e_nb),a
         ld (en_cut),a
+        ld (n_eb),a
+        ld (eb_cnt),a
+        ld hl,eb_tab            ; no bullets
+        ld b,EB_N*EB_LEN
+si_eb:
+        ld (hl),a
+        inc hl
+        djnz si_eb
         ld hl,0
         ld (cut_mask),hl
-        ld (cut_base),hl
         xor a
         ld (spr_set),a
         ld hl,03000h+SHOT_SLOT*32   ; the shots' patterns, set 0
+        ld de,SPR_SHOTS
+        ld b,5
         call si_shots
         ld hl,02000h+SHOT_SLOT*32   ; set 1
+        ld de,SPR_SHOTS
+        ld b,5
+        call si_shots
+        ld hl,03000h+EB_SLOT*32 ; the bullets' (kinds 5-13), set 0
+        ld de,SPR_SHOTS+5*48
+        ld b,9
+        call si_shots
+        ld hl,02000h+EB_SLOT*32 ; set 1
+        ld de,SPR_SHOTS+5*48
+        ld b,9
         call si_shots
         ld hl,03A00h            ; set 0 attributes
         call si_sat
@@ -4388,15 +5508,19 @@ si_tag:                         ; the tag ("TEST n", tools/mkrom.py --tag n): te
         out (VDP_DATA),a
         ei
         ret
-si_shots:                       ; the 5 shot patterns from SPR_SHOTS (48-byte records) to HL on
+si_shots:                       ; B patterns from SPR_SHOTS' 48-byte records at DE (offset in its bank)
+        push bc                 ; to HL on
+        push de
         di
         ld a,7
         call vram_at
         ei
         ld a,SPR_BANK
         ld (BANK_8000),a
-        ld hl,08000h+SPR_SHOTS
-        ld b,5
+        pop hl
+        ld de,08000h
+        add hl,de
+        pop bc
 sis1:
         push bc
         ld bc,02000h+VDP_DATA

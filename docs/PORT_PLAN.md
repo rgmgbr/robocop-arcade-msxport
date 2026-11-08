@@ -336,6 +336,33 @@ and a run on a freshly powered machine. Release candidates go to the user for th
      shots); (ii) the gunman up high ($02) in the one slot; (iii) the second slot (1 street + 1
      above); then the HUD. RoboCop's pattern slots shrink to his main entries (his pairs are
      never cut now: the key-4 test goes), freeing slots for the bullets.
+     (i) and (ii) done 2026-11-07 (test14):
+     - The bullets: 6 at once (eb_tab), made by the gunman's muzzle while it is in view and he
+       is in play, moved in 8.8 at speed 22 by direction (the arcade's table, its direction-5
+       quirk kept), gone 8 px out of view, a 3-tick spark on the street's ground, a 4-tick spark
+       on his body (task_08's box by pose against $24DA's box by direction) with his loss 2 x
+       DAMAGE_X. They wait while he draws the gun, as the arcade's objects do (the thugs too).
+       Pattern slots 39-47 (EBULLETS), drawn behind him.
+     - The gunman ($02, obj_02): rises (variant 1) or is up at once (2), aims every 60 ticks
+       (frame 1 or 2, his facing), fires single shots (+$1E 1) or bursts of 4 (+$1E 2); hit by
+       his shots only once up (box (0, -12, 10, 12)); killed: frame 3, a hop, the fall (frame 4
+       held while he falls) to the street, frame 5 blinking, gone. The spawner takes him in the
+       one slot for now (the others wait their turn).
+     - The sprite order follows the arcade (MAME, `make order`): the enemy, RoboCop, the
+       bullets, his shots last (they were first, in front); a shot or a bullet takes a row only
+       while it is on the plane, so the table's 32 has 3 more rows when he is not firing. The
+       budget counts the window of the enemy's lines and the bullets' (bcnt, a page, unrolled
+       counts) and leaves out, in order, an enemy's pair, a shot, then the bullet.
+     - A fix: the enemy's colour rows were kept per set across a tick without it (his rows took
+       their place), so a still enemy showed his colours in one set (the gunman, every other
+       frame).
+     - Checks: 330 dumps exact on each of the Expert, the HB-F1XDJ and the FS-A1GT (95-142 with
+       bullets; the gunman killed and falling across him on two of them); the Expert keeps
+       29-30 ticks a second.
+     Still open for (iii): the second slot's pattern slots (RoboCop 20 + the enemy 19 + the
+     bullets 9 + the shots 5 + the tag 4 leave 7) and the table's 32 with two enemies (RoboCop's
+     larger compositions, 17-19, with two enemies, bullets and shots pass it even with every
+     enemy pair cut).
      2. the object engine: the spawner (task_07) on the stage's list with the cap, the slots,
         `obj_after`'s moves and removal, type $2B's walk. Done 2026-11-07 for the street thug:
         stage 1's list as data (tools/spawnlist.py --inc), the walk in order with the cap 1 (a
