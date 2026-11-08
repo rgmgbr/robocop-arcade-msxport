@@ -17,7 +17,8 @@
 ;   16) and R#18 shifts it by B - X (-7..+8 px); the other is built with base B +- 16 (one HMMM of
 ;   the shown page shifted by 16 px, then the new column). Past [B - 8, B + 7] the display flips to
 ;   it; if the build is not done the camera waits at the edge.
-; - The tile cache is VRAM pages 2-3 from 10000h (tile n at x = 16 (n mod 16), y = 512 + 16 (n/16)).
+; - The tile cache is VRAM lines 512-767 (slot s at x = 16 (s mod 16), y = 512 + 16 (s/16)), its tiles
+;   loaded from the ROM as the scroll wants them (tiles.asm; engine 2).
 ;
 ; Sprites (sprite mode 2): two sets of tables, swapped by the VBL (R#5, R#6):
 ;   set 0: patterns 1F000h, colours 1F800h, attributes 1FA00h; set 1: 1E000h, 1E800h, 1EA00h.
@@ -35,7 +36,7 @@
 ;
 ; Modules (one assembly, included in this order; robocop2's layout): equ.inc and ram.inc (the
 ; constants and the RAM map), then this file's start-up and main loop, frame.asm (the tick),
-; isr.asm (the interrupts and the HUD's split), turbor.asm (the turbo R's R800), vdp.asm, scroll.asm (the play field and the camera),
+; isr.asm (the interrupts and the HUD's split), turbor.asm (the turbo R's R800), vdp.asm, tiles.asm (the tile cache), scroll.asm (the play field and the camera),
 ; input.asm, robocop.asm, shots.asm, robosprites.asm (his frames and sprites), budget.asm (the
 ; enemies' sprites and the sprite budget), enemies.asm (the spawn list, the slots, the thugs and
 ; gunmen), obj01.asm (type $01, the thugs who stop and shoot; the ground), bullets.asm, sprinit.asm (the sprite tables, a test build's tag), hud.asm, props.asm
@@ -60,7 +61,7 @@ init:
         di
         call vdp_detect
         call screen_init
-        call tiles_upload
+        call tc_init            ; (the tile cache: tiles come in as the scroll wants them)
         call map_load
         call sprites_init
         ld hl,cmd_tile0
@@ -104,6 +105,7 @@ main:
         include "isr.asm"
         include "turbor.asm"
         include "vdp.asm"
+        include "tiles.asm"
         include "scroll.asm"
         include "input.asm"
         include "robocop.asm"

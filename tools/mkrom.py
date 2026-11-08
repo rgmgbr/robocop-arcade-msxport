@@ -157,8 +157,8 @@ def main(argv: list[str]) -> int:
     if rows != 16:
         print(f"the map has {rows} rows: msx/game.asm draws 16 (one 256-line page)", file=sys.stderr)
         return 1
-    if len(tiles) > TILE_END:
-        print(f"the tile cache needs {len(tiles)} bytes, over {TILE_END:#x}", file=sys.stderr)
+    if len(til) // 128 > 512:
+        print(f"{len(til) // 128} tiles, over the tile cache's TC_TILES (512)", file=sys.stderr)
         return 1
     blob_at = []
     bank = map_bank + (len(tmap) + BANK - 1) // BANK

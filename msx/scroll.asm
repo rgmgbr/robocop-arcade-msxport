@@ -45,18 +45,18 @@ it2:
         ld e,(hl)
         inc hl
         ld d,(hl)               ; DE = the tile
-        ld a,e
+        call tc_get             ; A = its slot in the tile cache (tiles.asm)
+        ld e,a
         and 15
         rlca
         rlca
         rlca
         rlca
-        ld (cmd_t),a            ; SX = 16 (n mod 16)
+        ld (cmd_t),a            ; SX = 16 (slot mod 16)
         ld a,e
         and 0F0h
-        ld (cmd_t+2),a          ; SY = 512 + 16 (n / 16)
-        ld a,d
-        add a,2
+        ld (cmd_t+2),a          ; SY = 512 + 16 (slot / 16)
+        ld a,2
         ld (cmd_t+3),a
         ld a,(cj_x)
         ld (cmd_t+4),a          ; DX

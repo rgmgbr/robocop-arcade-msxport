@@ -262,6 +262,14 @@ shot_hid:  equ BUD+233         ; bit k: shot k left out this tick (its line woul
 bx_a:      equ BUD+234         ; box_hit's boxes: centre x, y (words), half w, h
 bx_b:      equ BUD+240
 flip_wait: equ VARS+240        ; V9938: 1 from a page flip until the VBL shows it
+; engine 2's work tables (docs/ENGINE2_PLAN.md), D100h-DFFFh: above ISR8_AT's routine, under VARS
+ERAM:      equ 0D100h
+TC_TILES:  equ 512             ; a stage's tiles at most (tools/mkrom.py checks)
+tc_slot:   equ ERAM            ; TC_TILES: the slot holding each tile (FFh: none)
+tc_tile:   equ tc_slot+TC_TILES ; 2 x TC_SLOTS: each slot's tile (FFFFh: none)
+tc_ref:    equ tc_tile+2*TC_SLOTS ; TC_SLOTS: the clock's reference bits
+tc_hand:   equ tc_ref+TC_SLOTS ; the clock's hand
+ERAM_END:  equ tc_hand+1
 HIDE_Y:    equ VIEW_Y+216      ; a sprite wholly off the screen: display line y + 1 - R#23 = 217, under
                                ; the 212 lines (and 216 after the y 216 rule's move, still under them)
 
