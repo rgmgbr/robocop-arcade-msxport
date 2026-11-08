@@ -578,6 +578,10 @@ and a run on a freshly powered machine. Release candidates go to the user for th
        firing): 100 + 80 + 50 dumps exact.
      Next: the window gunman ($07, y 304: mostly above the play field), the runner ($05), the
      events ($19 is the police car; $1D, $14's camera lock), then the stage's end.
+     Engine 2 (2026-11-08, the user: bring robocop2's best so that the hardware's limits do not
+     show; docs/ENGINE2_PLAN.md): the measured state (the caps, the colour cuts, the MSX2's speed
+     and where its time goes) and the order: steadier cuts and the HUD, a tile cache, play-field
+     objects for the enemies that stay put, the sprite traffic.
      2. the object engine: the spawner (task_07) on the stage's list with the cap, the slots,
         `obj_after`'s moves and removal, type $2B's walk. Done 2026-11-07 for the street thug:
         stage 1's list as data (tools/spawnlist.py --inc), the walk in order with the cap 1 (a
