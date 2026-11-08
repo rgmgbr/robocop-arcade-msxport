@@ -382,6 +382,14 @@ and a run on a freshly powered machine. Release candidates go to the user for th
      - A z80asm trap found on the way: an equate named with a register's letter and "_"
        (L_LEN) as an 8-bit operand assembles as that register (`ld b,l`), without an error. The
        offsets are SL_ and DR_ now.
+     Next (read 2026-11-08, docs/ARCADE_ANALYSIS.md): the thugs who stop and shoot (type $01:
+     v1 and v3 on the street in slot 0, v4 on the ledge in slot 1), with the ground probe
+     (tools/ground.py: stage 1 has the street, $81 from y 480, and one ledge, $82, at y 384 from x
+     1408 to 1535) for the ledge's ends and the jump's landing, their muzzles, boxes and their
+     death (off the street: a falling type $02); then the window gunman ($07), the runner ($05)
+     and the events. The HUD waits for the user's choice of layout (build/msx/
+     ROBOCOP_ARCADE_hud_options.png, a rough sketch): it needs robocop2's split (a line interrupt,
+     its own palette, sprites off on its lines) and a test on the user's machines.
      2. the object engine: the spawner (task_07) on the stage's list with the cap, the slots,
         `obj_after`'s moves and removal, type $2B's walk. Done 2026-11-07 for the street thug:
         stage 1's list as data (tools/spawnlist.py --inc), the walk in order with the cap 1 (a
