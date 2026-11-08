@@ -295,6 +295,7 @@ rs_s9:
         call eb_place           ; the bullets on the sprite plane
         call bud_scan           ; his record and the enemy's: their bands and their pairs
         call budget             ; the pairs cut this tick (en_cut), the shots and bullets left out
+        call feed_step
         ld ix,r_nb              ; the room for the enemies' rows: the table's 32 less the tag and his
         call rows_sum           ; rows (the budget keeps within it; never more than fits)
         add a,SPR0
@@ -315,6 +316,9 @@ rs_s9:
         ld a,216
         ld (de),a
         call rs_upload          ; his patterns and colour rows into the set being written: E = the set
+        push de
+        call feed_step
+        pop de
         push de
         ld iy,db_blk
         call en_upload          ; the enemies'

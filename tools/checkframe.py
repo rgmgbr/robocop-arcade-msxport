@@ -132,7 +132,8 @@ def main(argv: list[str]) -> int:
     if fld.exists() and "fo_pic" in lab:
         # the play-field objects (msx/field.asm): each one's picture drawn (fo_pic, fo_dy) in its
         # rectangle (fo_mx, fo_py) over the stage, in its captured strips (fo_cap); the object whose job
-        # runs at the dump (fo_busy = its index + 1) is left out of the comparison
+        # copies its new picture onto the pages at the dump (fo_busy = its index + 1, fo_st 4-5) is left
+        # out of the comparison (its job's earlier steps never touch the pages shown)
         f = np.load(fld)
         atlas, tab = f["atlas"], f["tab"]
         rw, rh_, _, _ = (int(v) for v in f["rect"])
@@ -141,7 +142,7 @@ def main(argv: list[str]) -> int:
             pic = ram[lab["fo_pic"] - 0xE000 + k]
             mx = struct.unpack_from("<H", ram, lab["fo_mx"] - 0xE000 + 2 * k)[0]
             py = ram[lab["fo_py"] - 0xE000 + k]
-            if ram_b("fo_busy") == k + 1:
+            if ram_b("fo_busy") == k + 1 and ("fo_st" not in lab or ram_b("fo_st") >= 4):
                 fo_busy_rect = (mx, py, rw, rh_)
             if not pic & 7:
                 continue

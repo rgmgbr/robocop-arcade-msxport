@@ -131,3 +131,42 @@ HB-F1XDJ and the FS-A1GT, a test ROM for the user's machines.
   864-927. The spawn list moved to a ROM bank (SPN) to give the code room; the ROM is 512 KiB.
   Checked: 170 dumps exact on each of the Expert, the HB-F1XDJ and the FS-A1GT (up to five gunmen at
   once, gunmen hit, flashing, handed over and falling), no VRAM write lost.
+- **Step 4, second part, done**: the field objects first cost the MSX2 speed in the busy windows
+  (the Expert's windows 129, 110, 92, 77 ticks: up to five gunmen running their logic, firing, their
+  pictures redrawn). Measured and cut:
+  - Each object's job waited on the VDP between its commands: 32 jobs in 15 s of the busy windows,
+    19 ms of waiting each on average (30 at most: an HMMM of 32 x 64 takes about 6 ms on the VDP,
+    the LMMM of a 32 x 48 frame about 10 ms). The job is now a state machine (fo_feed, fo_st):
+    one command each time the feeder finds the VDP idle, the CPU never waits; its captures go to
+    fo_jcap until the job is done (the checks read fo_cap and fo_pic as the strips that show the
+    picture drawn); its copies go onto the page being built before the shown one, so that a flip
+    in between shows the new picture; no new scroll work starts while a job runs. The feeder is
+    called between the tick's stages on both VDPs now (six places, the budget's end and his upload
+    among them), so that a job ends within about a tick.
+  - A field slot is taken by a waiting gunman only once its last gunman's picture is erased
+    (fo_free): a gunman coming at once would have left the old picture on the screen.
+  - The slots' blocks: a pointer table (sl_tab) instead of a multiplication, 48 LDIs instead of
+    LDIR (16 T a byte against 21), and a free field slot with none waiting passed over (the copies
+    were 4.3 ms a tick with five gunmen: now 3.4).
+  - tools/mkrom.py stops the build on a label at 0 that is not meant so (an equ's forward
+    reference), on SL_LEN over the LDIs and on sl_tab not matching FO_N.
+  - checkframe leaves out only an object whose job is copying at the dump (fo_st 4-5): 25 of the
+    Expert's 170 dumps; before, every running job's rectangle (39).
+- Measured on the Expert with test23 (the four windows, ticks in 5 s): 142, 100, 86, 73 with up to
+  five gunmen at once (the arcade's number); with at most three, 142, 113, 88, 75; with one, 142,
+  129, 84, 83 (test22, the gunmen as sprites one at a time: 145, 112, 104, 97). The HB-F1XDJ:
+  141, 103, 82, 76; the FS-A1GT (R800): 150, 150, 148, 150 (30 a second, the most). The work of
+  a tick in the busy windows (20-35 s, up to five gunmen): median 45 ms, a tenth over 57 ms; a
+  tick over 50 ms waits for a fourth VBL (15 a second). In those windows 4.2 gunmen are up on
+  average (five in 45 % of the ticks), 3.2 enemy bullets, 12 sprite rows of RoboCop's and 12 of the
+  enemies'. Where the time goes (ms a tick): the sprite uploads 10.9 (outi_b 5.2), the budget 8.5,
+  the rows 5.5, the slots' copies 3.4, the enemies' logic and hits about 4, the bullets about 4.
+  The number of gunmen is not the main cost: the sprites are.
+- **Test builds** take keys 6, 7 and 8 for at most 1, 3 or 5 gunmen up high at once (fo_lim), to
+  weigh the arcade's number against the Z80's speed on a real machine. The product keeps all five.
+- **Left for later** (the sprite traffic, 2.3): his and the thug's patterns copied by the VDP need
+  VRAM the field objects now take (lines 928-959 are free: 4 KiB); the budget's band tables kept
+  from tick to tick while no sprite moves vertically; colour rows written only where they change.
+  Overlapping a tick's logic with the VBL wait of the one before was looked at and dropped: the
+  V9938's flip (flip_wait) and the checks (RAM matching the picture shown) both rely on the display
+  being set before the next tick starts.

@@ -84,7 +84,7 @@ it3:
 
 feed_step:                      ; the VDP's next bit of play-field work, never waiting on it: a column
         ld a,(cj_row)           ; being drawn first (the screen's edge never waits for the column it
-        cp CJ_END               ; shows next), then a play-field object's job (a few short commands,
+        cp CJ_END               ; shows next), then a play-field object's job (its next command,
         jr nc,fs0               ; field.asm), then the scroll's next work
         ld a,(is9958)
         or a
@@ -93,13 +93,18 @@ feed_step:                      ; the VDP's next bit of play-field work, never w
         cp 2
         jp z,feed_one
 fs0:
-        ld a,(fo_dirty)
-        or a
+        ld a,(fo_busy)          ; a play-field object's job (its next command), or a new one
+        ld hl,fo_dirty
+        or (hl)
         jr z,fs_scroll
         call vdp_busy
         rrca
         ret c
-        jp fo_feed
+        call fo_feed
+        ret nz
+        ld a,(fo_busy)          ; (none issued: the jobs done; the scroll's next work may start)
+        or a
+        ret nz
 fs_scroll:
         ld a,(is9958)
         or a

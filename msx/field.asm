@@ -10,8 +10,10 @@
 ; and the scratch's strips are copied onto every page that shows them: the V9958's ring, or the
 ; V9938's shown page and the page being built once its copy has been made. The tick only marks the
 ; objects whose picture changed (fo_tick: fo_dirty); a column the scroll has drawn marks those it
-; holds (fo_col_done); the feeder runs one object's whole job when the VDP is idle (fo_feed), short
-; commands back to back, so that the job never meets the scroll's long ones.
+; holds (fo_col_done); the feeder runs a dirty object's job, one VDP command each time it finds the
+; VDP idle (fo_feed: the CPU never waits on the VDP; the job's copies go onto the page being built
+; before the shown one, so that a flip in between shows the new picture), and no new scroll work
+; starts while a job runs.
 FO_N:      equ 5               ; the field slots, the logic's slots 2 to 2 + FO_N - 1
 FC_Y:      equ FIELD_Y0+FIELD_LINES ; the caches' line (VRAM page 3)
 FS_X:      equ FO_W*FO_N       ; the scratch's x
@@ -54,6 +56,9 @@ foi2:
         xor a
         ld (fo_dirty),a
         ld (fo_busy),a
+        ld (fo_st),a
+        ld a,FO_N               ; (all the arcade shows; a test build's keys 6-8 change it)
+        ld (fo_lim),a
         ret
 
 fo_arrive:                      ; a gunman has come in field slot cur_slot (the working block): its
@@ -83,6 +88,38 @@ fo_arrive:                      ; a gunman has come in field slot cur_slot (the 
         ld (hl),0
         ret
 
+fo_free:                        ; Z when field slot cur_slot's object is off the screen: nothing drawn,
+        call fo_k               ; no job on it (a gunman waiting may take the slot)
+        ld hl,fo_pic
+        add hl,bc
+        ld a,(hl)
+        or a
+        ret nz
+        ld a,(fo_busy)
+        dec a
+        cp c
+        jr z,ffr1
+        xor a
+        ret
+ffr1:
+        or 1
+        ret
+
+fo_count:                       ; A = the field slots taken
+        ld hl,fo_blk
+        ld de,SL_LEN
+        ld bc,FO_N*256
+fcn1:
+        ld a,(hl)
+        or a
+        jr z,fcn2
+        inc c
+fcn2:
+        add hl,de
+        djnz fcn1
+        ld a,c
+        ret
+
 fo_k:                           ; BC = cur_slot - 2 (the object's index)
         ld a,(cur_slot)
         sub 2
@@ -94,7 +131,7 @@ fo_k:                           ; BC = cur_slot - 2 (the object's index)
 ; a change marks it dirty. The picture: its frame (1-3, 6, 7; 4 and 5 go to a sprite slot) | facing
 ; << 3 | silhouette (the hit flash on frame 3) << 4, and its frame's lines below its arrival (dy).
 fo_tick:
-        ld c,0
+        ld bc,0                 ; (B 0: fo_want's tables are indexed by BC)
 fot1:
         push bc
         call fo_want            ; A = the picture (0 none), E = dy
@@ -128,14 +165,11 @@ fot3:
         jr c,fot1
         ret
 
-fo_want:                        ; C = an object: A = its wanted picture, E = its dy (BC kept)
+fo_want:                        ; C = an object: A = its wanted picture, E = its dy (BC kept; B 0)
         push bc
-        ld l,c
-        ld h,0
-        ld de,SL_LEN
-        call fo_mul             ; HL = C x SL_LEN
-        ld de,fo_blk
-        add hl,de
+        ld a,c
+        add a,2
+        call sl_ptr_a           ; HL -> its block
         push hl
         pop ix                  ; IX -> its block (en_on's offsets: SL_*)
         xor a
@@ -183,17 +217,6 @@ fow0:
         xor a
 fow9:
         pop bc
-        ret
-
-fo_mul:                         ; HL = L x DE (L < 8)
-        ld a,l
-        ld hl,0
-        or a
-        ret z
-fml1:
-        add hl,de
-        dec a
-        jr nz,fml1
         ret
 
 fo_bit:                         ; A = an object: A = its bit
@@ -271,9 +294,13 @@ fcd2:
         jr c,fcd1
         ret
 
-; fo_feed (the feeder, the VDP idle): the first dirty object's whole job, its commands back to back.
-; Z: nothing to do.
+; fo_feed (the feeder, the VDP idle): the object job's next command, one a call: its strips' captures
+; (fo_st 1), the scratch's background (2) and frame (3), the copies onto the page being built (4),
+; then onto the shown page or the ring (5); then the next dirty object's job. NZ: a command issued.
 fo_feed:
+        ld a,(fo_busy)
+        or a
+        jr nz,ff_step
         ld a,(fo_dirty)
         or a
         ret z
@@ -305,10 +332,186 @@ fof2:
         add hl,bc
         ld a,(hl)
         ld (fo_jdy),a
+        ld hl,fo_cap            ; (its captures go to fo_jcap until the job is done: the checks read
+        add hl,bc               ; fo_cap and fo_pic as the strips that show its picture drawn)
+        ld a,(hl)
+        ld (fo_jcap),a
         call fo_strips          ; its strips (fo_sn, fo_s0/fo_sw/fo_sc)
-        call fo_capture         ; the strips shown but not captured: their background in
-        call fo_compose         ; the scratch: background and frame
-        call fo_copy            ; onto every page that shows its captured strips
+        ld a,1
+        ld (fo_st),a
+        xor a
+        ld (fo_si),a
+ff_step:
+        ld a,(fo_st)
+        cp 2
+        jp c,ff_cap
+        jp z,ff_bg
+        cp 3
+        jp z,ff_fr
+        jp ff_cp
+
+ff_strip:                       ; IX -> strip fo_si, C = fo_si; carry while fo_si < fo_sn
+        ld a,(fo_si)
+        ld c,a
+        add a,a
+        add a,a
+        ld e,a
+        ld d,0
+        ld ix,fo_s0
+        add ix,de
+        ld a,(fo_sn)
+        dec a
+        cp c
+        ccf
+        ret
+
+fo_capbit:                      ; A = a strip: A = its bit, HL -> fo_jcap (B spoilt)
+        call fo_bit
+        ld hl,fo_jcap
+        ret
+
+ff_cap:                         ; 1: the next strip shown somewhere and not captured: captured from there
+        call ff_strip
+        jr nc,ffa9
+        ld a,c
+        call fo_capbit
+        and (hl)
+        jr nz,ffa8              ; captured already
+        xor a                   ; the ring or the shown page first
+        call fo_where
+        jr z,ffa2
+        ld a,1                  ; else the page being built
+        call fo_where
+        jr nz,ffa8
+ffa2:
+        ld hl,fo_cb             ; HMMM: the page -> the cache
+        ld (hl),e               ; SX
+        inc hl
+        ld (hl),d
+        inc hl
+        call fo_line            ; SY = the rectangle's page line + 256 page
+        ld a,(fo_cur)           ; DX = 32 k + the strip's offset
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        add a,(ix+0)
+        ld hl,(fo_x0)
+        sub l
+        ld (fo_cb+4),a
+        xor a
+        ld (fo_cb+5),a
+        ld hl,FC_Y
+        ld (fo_cb+6),hl
+        call fo_nxny            ; NX, NY
+        ld a,0D0h
+        call fo_go
+        ld a,(fo_si)            ; (captured)
+        call fo_capbit
+        or (hl)
+        ld (hl),a
+        ld hl,fo_si
+        inc (hl)
+        or 1
+        ret
+ffa8:
+        ld hl,fo_si
+        inc (hl)
+        jr ff_cap
+ffa9:
+        ld a,(fo_jcap)          ; none captured: none can be drawn (the job done)
+        or a
+        jp z,ff_done
+        ld a,2
+        ld (fo_st),a
+ff_bg:                          ; 2: the scratch: the cache (all of it)
+        ld a,(fo_cur)
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld l,a
+        ld h,0
+        ld (fo_cb),hl           ; SX = 32 k
+        ld hl,FC_Y
+        ld (fo_cb+2),hl
+        ld hl,FS_X
+        ld (fo_cb+4),hl
+        ld hl,FC_Y
+        ld (fo_cb+6),hl
+        ld hl,FO_W
+        ld (fo_cb+8),hl
+        ld hl,FO_H
+        ld (fo_cb+10),hl
+        xor a
+        ld (fo_cb+12),a
+        ld (fo_cb+13),a
+        ld a,3
+        ld (fo_st),a
+        ld a,0D0h
+        call fo_go
+        or 1
+        ret
+ff_fr:                          ; 3: the frame over it (LMMM, TIMP), if any is left after the clipping
+        ld a,4
+        ld (fo_st),a
+        xor a
+        ld (fo_si),a
+        call fo_frame
+        jr nc,ff_cp
+        ld a,098h
+        call fo_go
+        or 1
+        ret
+ff_cp:                          ; 4: the captured strips onto the page being built, 5: onto the shown
+        ld a,(fo_st)            ; page or the ring
+        sub 4
+        xor 1
+        ld (fo_side),a
+ffc1:
+        call ff_strip
+        jr nc,ffc9
+        ld a,c
+        call fo_capbit
+        and (hl)
+        jr z,ffc8               ; not captured: not drawn
+        ld a,(fo_side)
+        call fo_where
+        jr nz,ffc8
+        ld (fo_cb+4),de         ; DX
+        ld hl,fo_cb+6
+        call fo_line            ; DY
+        ld a,(ix+0)             ; SX = FS_X + the strip's offset
+        ld hl,(fo_x0)
+        sub l
+        add a,FS_X
+        ld (fo_cb),a
+        xor a
+        ld (fo_cb+1),a
+        ld hl,FC_Y
+        ld (fo_cb+2),hl
+        call fo_nxny
+        ld a,0D0h
+        call fo_go
+        ld hl,fo_si
+        inc (hl)
+        or 1
+        ret
+ffc8:
+        ld hl,fo_si
+        inc (hl)
+        jr ffc1
+ffc9:
+        xor a
+        ld (fo_si),a
+        ld hl,fo_st
+        inc (hl)
+        ld a,(hl)
+        cp 6
+        jr c,ff_cp
+ff_done:                        ; (the VDP idle: the job's last command done) its picture drawn
         ld a,(fo_cur)
         ld c,a
         ld b,0
@@ -320,10 +523,14 @@ fof2:
         ld hl,fo_dy
         add hl,bc
         ld (hl),a
+        ld a,(fo_jcap)
+        ld hl,fo_cap
+        add hl,bc
+        ld (hl),a
         xor a
         ld (fo_busy),a
-        or 1
-        ret
+        ld (fo_st),a
+        jp fo_feed              ; (the next dirty object's job)
 
 fo_strips:                      ; fo_cur's strips: fo_sn (2-3), each its map x (fo_s0, word), width
         ld a,(fo_cur)           ; (fo_sw), column (fo_sc)
@@ -495,71 +702,6 @@ fwh_no:
         or 1
         ret
 
-fo_capture:                     ; the strips shown somewhere and not captured: captured from there
-        ld a,(fo_sn)
-        ld b,a
-        ld ix,fo_s0
-        ld c,0                  ; the strip's index
-fcp1:
-        push bc
-        ld a,(fo_cur)
-        ld e,a
-        ld d,0
-        ld hl,fo_cap
-        add hl,de
-        ld a,c
-        call fo_bit
-        and (hl)
-        jr nz,fcp9              ; captured already
-        xor a                   ; the ring or the shown page first
-        call fo_where
-        jr z,fcp2
-        ld a,1                  ; else the page being built
-        call fo_where
-        jr nz,fcp9
-fcp2:
-        ld hl,fo_cb             ; HMMM: the page -> the cache
-        ld (hl),e               ; SX
-        inc hl
-        ld (hl),d
-        inc hl
-        call fo_line            ; SY = the rectangle's page line + 256 page
-        ld a,(fo_cur)           ; DX = 32 k + the strip's offset
-        add a,a
-        add a,a
-        add a,a
-        add a,a
-        add a,a
-        add a,(ix+0)
-        ld hl,(fo_x0)
-        sub l
-        ld (fo_cb+4),a
-        xor a
-        ld (fo_cb+5),a
-        ld hl,FC_Y
-        ld (fo_cb+6),hl
-        call fo_nxny            ; NX, NY
-        ld a,0D0h
-        call fo_go
-        pop bc                  ; (captured)
-        push bc
-        ld a,(fo_cur)
-        ld e,a
-        ld d,0
-        ld hl,fo_cap
-        add hl,de
-        ld a,c
-        call fo_bit
-        or (hl)
-        ld (hl),a
-fcp9:
-        ld bc,4
-        add ix,bc
-        pop bc
-        inc c
-        djnz fcp1
-        ret
-
 fo_line:                        ; HL -> two bytes: the rectangle's page line + 256 fo_pg (HL += 2)
         push de
         ld a,(fo_cur)
@@ -590,34 +732,10 @@ fo_nxny:                        ; NX = the strip's width, NY = FO_H; CLR, ARG 0
         ld (fo_cb+10),a
         ret
 
-fo_compose:                     ; the scratch: the cache (all of it), then the frame (TIMP)
-        ld a,(fo_cur)
-        add a,a
-        add a,a
-        add a,a
-        add a,a
-        add a,a
-        ld l,a
-        ld h,0
-        ld (fo_cb),hl           ; SX = 32 k
-        ld hl,FC_Y
-        ld (fo_cb+2),hl
-        ld hl,FS_X
-        ld (fo_cb+4),hl
-        ld hl,FC_Y
-        ld (fo_cb+6),hl
-        ld hl,FO_W
-        ld (fo_cb+8),hl
-        ld hl,FO_H
-        ld (fo_cb+10),hl
-        xor a
-        ld (fo_cb+12),a
-        ld (fo_cb+13),a
-        ld a,0D0h
-        call fo_go
+fo_frame:                       ; the frame's LMMM into fo_cb: carry when there is one (some line left)
         ld a,(fo_jpic)          ; the frame: fld_tab's entry (frame - 1) x 4 + facing x 2 + silhouette
         and 7
-        ret z
+        ret z                   ; (no carry after AND)
         dec a
         add a,a
         add a,a
@@ -646,7 +764,7 @@ fo_compose:                     ; the scratch: the cache (all of it), then the f
         pop iy
         ld a,(iy+3)             ; w 0: none
         or a
-        ret z
+        jr z,fr_none
         ld a,(iy+0)             ; SX, SY
         ld (fo_cb),a
         xor a
@@ -668,8 +786,8 @@ fo_compose:                     ; the scratch: the cache (all of it), then the f
         bit 7,a
         jr z,fcm1
         add a,c                 ; above the rectangle: its lines from -top
-        ret m
-        ret z
+        jp m,fr_none
+        jr z,fr_none
         ld c,a
         ld a,(iy+4)
         sub c                   ; the lines left out
@@ -689,8 +807,8 @@ fcm1:
         ld d,a                  ; past the bottom
         ld a,c
         sub d
-        ret z
-        ret c
+        jr z,fr_none
+        jr c,fr_none
         ld c,a
 fcm2:
         ld a,c
@@ -706,57 +824,13 @@ fcm2:
         inc h
 fcm3:
         ld (fo_cb+6),hl
-        ld a,098h               ; LMMM, TIMP
-        jp fo_go
-
-fo_copy:                        ; the scratch's captured strips onto every page that shows them
-        xor a
-        call fo_copy_on
-        ld a,1
-fo_copy_on:                     ; A = 0 the ring or the shown page, 1 the page being built
-        ld (fo_side),a
-        ld a,(fo_sn)
-        ld b,a
-        ld ix,fo_s0
-        ld c,0
-fco1:
-        push bc
-        ld a,(fo_cur)
-        ld e,a
-        ld d,0
-        ld hl,fo_cap
-        add hl,de
-        ld a,c
-        call fo_bit
-        and (hl)
-        jr z,fco9               ; not captured: not drawn
-        ld a,(fo_side)
-        call fo_where
-        jr nz,fco9
-        ld (fo_cb+4),de         ; DX
-        ld hl,fo_cb+6
-        call fo_line            ; DY
-        ld a,(ix+0)             ; SX = FS_X + the strip's offset
-        ld hl,(fo_x0)
-        sub l
-        add a,FS_X
-        ld (fo_cb),a
-        xor a
-        ld (fo_cb+1),a
-        ld hl,FC_Y
-        ld (fo_cb+2),hl
-        call fo_nxny
-        ld a,0D0h
-        call fo_go
-fco9:
-        ld bc,4
-        add ix,bc
-        pop bc
-        inc c
-        djnz fco1
+        scf
+        ret
+fr_none:
+        or a
         ret
 
-fo_go:                          ; A = the command: fo_cb issued once the VDP is idle (then left running)
+fo_go:                          ; A = the command: fo_cb issued (the VDP idle: fo_feed's caller saw it)
         ld (fo_cb+14),a
 fgo1:
         call vdp_busy

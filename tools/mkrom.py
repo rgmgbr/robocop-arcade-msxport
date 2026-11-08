@@ -43,6 +43,10 @@ FONT = {  # 5x7 glyphs, one byte a line, bit 4 = the left column
 }
 
 
+ZERO_OK = {         # the labels whose value 0 is meant (the check after the assembly)
+    "AN_B0_38", "AN_COL", "AN_R0", "DR_ON", "FV_LO", "HC_BLANK", "HUD_P5", "HUD_POW_X", "RSPR0", "SPR0", "TAG",
+}
+
 def tag_patterns(text: str) -> bytes:
     """Eight characters in four 16x16 sprite patterns, two 8-pixel cells each (5x7 glyphs at the
     cells' top left, rows 4-10): "TEST n" and, in the fourth, RoboCop's energy (msx/game.asm
@@ -218,6 +222,18 @@ def main(argv: list[str]) -> int:
                        capture_output=True, text=True)
     if r.returncode or not code.exists():
         print(r.stdout + r.stderr, file=sys.stderr)
+        return 1
+    labels = {}
+    for line in out.with_suffix(".labels").read_text().splitlines():
+        name, _, val = line.partition(":")
+        if val.strip().startswith("equ $"):
+            labels[name] = int(val.strip()[5:], 16)
+    zero = sorted(n for n, v in labels.items() if v == 0 and n not in ZERO_OK)
+    if zero:            # (z80asm gives an equ that refers to a symbol defined later the value 0, silently)
+        print(f"labels at 0 (a forward reference in an equ?): {' '.join(zero)}", file=sys.stderr)
+        return 1
+    if labels["SL_LEN"] > 48 or labels["SL_TABN"] != 2 + labels["FO_N"]:
+        print("msx/enemies.asm: sl_copy holds 48 LDIs and sl_tab 2 + FO_N blocks", file=sys.stderr)
         return 1
     body = code.read_bytes()
     if len(body) > CODE_BANKS * BANK:
