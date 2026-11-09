@@ -499,3 +499,8 @@ further from the original than robocop2's enemies did?
 - The levers, each against a frozen look, for the user to decide on mock-ups: entries of the
   stage's palette for the thugs' khaki and olive (rare scenery colours merged; the scenery
   changes a little), and RoboCop re-cut to 4 sprites a line (his look changes where a pair goes).
+- The 4-a-line mock-up (build/msx/ROBOCOP_ARCADE_4a_line_mockup.png, the real converters with
+  RoboCop's CAP 4 and the thugs' BOB_CAP 4): the thugs gain little (a boot no longer blue, more
+  green in the trousers; the vest stays grey: the palette has no khaki), RoboCop loses colour in
+  70 of his 252 compositions (his arm and gun flat grey). The user's decision (2026-11-09): keep
+  the sprites as they are; next, the music and the sound effects.
