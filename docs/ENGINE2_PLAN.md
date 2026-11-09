@@ -382,3 +382,59 @@ performance e a jogabilidade".
   - checked on the three machines: 990 + 210 + the walk to ED-209 (150 each), 1650 exact, no lost
     VRAM write (keys ke: scratch cc.tcl).
   - Not yet: its smoke, its fireballs' look, its hit flash, RoboCop's knock-back by its touch.
+- **ED-209 at 80 % (test31, 2026-11-09)**: the user found it too small at 2/3, missing the arcade's green
+  flash and its flames, and its energy too weak (2/3 boxes sat low: his shots across hit its body).
+  Their choice: 80 % (build/msx/ROBOCOP_ARCADE_ed209_sizes2.png).
+  - Its pictures (tools/msxed209.py, v2): 15 cells per facing (body frames 1-8, gun frames 1-3,
+    smoke frames 1-4 of palette 4), about 30 KiB a facing, never on colour 0 (TIMP leaves it out)
+    nor 15 (the flash's green). Its box (body, gun and smoke at their places) is 92 x 89, the cache
+    and the scratch 108 x 89 (a box and a stride) at page 2's top.
+  - Its cells take page 2 under the cache and the scratch and a part of the display page not shown
+    (x 32-239, lines 0-233: the V9958's ring half off screen, page 0 once the camera stays at the
+    map's end; the V9938's page not shown, no page being built there any more), placed by a
+    depth-first shelf packer (a greedy pass found no room). At its arrival (count 16) the V9958's
+    drawn columns start at the view's (col_lo = CAM_MAX/16 - 1): no play-field object's or crate's
+    strip goes into that half.
+  - Loading: a cell at a time, a line at a time, about 1 KiB a tick; when it turns, the other
+    facing's cells, those of its picture first (its frame, its gun's, its smoke's, then the frames
+    next to its own): its picture holds still for a few ticks instead of the whole set's second.
+  - The flash (FUN_4BA2's +$2B = 2: two ticks after each hit, its touch included): its body and gun
+    drawn with LMMM TNOT, then TOR, over the scratch: every pixel of theirs becomes 15 (src | ~src),
+    the transparent ones untouched. The arcade's palette 15 for a flashing object, here the stage's
+    entry 15 (green).
+  - The smoke (+$43, its energy 0): frames 1-4, a step every 2 ticks, at (x, y + $BF40[frame]), drawn
+    over its gun; a new picture each step.
+  - Its boxes at 80 % of the arcade's: his shots across now pass under its body (16 px apart against
+    15 of half heights), as in the arcade, where RoboCop shoots up or jumps. His punch is left out:
+    in the arcade his fist's box ends a pixel under its body's; at 80 % it would reach.
+  - Power-on RAM left FFh in ed_job: the feeder ran a job step with garbage, a 16 x 16 block of the
+    tile cache onto a window (found by the checks); init clears it, and a step out of range ends the
+    job.
+  - Checked: the walk to ED-209 through its smoke, retreat and STAGE CLEAR (the bursts g, h, i
+    triggered by its energy 0, its retreat and the clear).
+
+## The arcade's crowd, and the turbo R (the user's question, 2026-11-09)
+
+The user: on the turbo R the port runs almost as the arcade; could it spawn the arcade's numbers
+exactly there, and then take the arcade's damage too?
+
+- The arcade's numbers (MAME's object log of stage 1's scripted play, build/mame/player/objects.txt,
+  every 4th frame; street thugs: types $01 and $2B at y 470 and down, in the camera's view): none in
+  60 % of the frames, 1 in 8 %, 2 in 15 %, 3 in 7 %, 4 in 7 %, 5 to 7 in 3 %. Up high, the gunmen in
+  the windows: the port already shows the arcade's (FO_N = 5, drawn by the VDP).
+- The port: one street enemy (sprite slot 0), one more in slot 1 (the ledge's thug, a falling
+  gunman, the bike, the thrower, an explosion), the gunmen up high in the play field.
+- The limit is the VDP's, not the CPU's: 8 sprites on a line. RoboCop takes up to 5 on a line
+  (tools/msxsprites.py), an enemy up to 3 (tools/msxenemies.py BOB_CAP), and the street's enemies
+  share his lines: a second street thug beside him makes 11. The R800 speeds up the Z80's work only;
+  the turbo R's VDP is the V9958, with the same 8 a line, 32 a screen and the same command engine.
+- What the arcade's numbers would take: flicker (the user's decision: none), colour layers cut while
+  they share his lines (the thugs' look is frozen), or the extra thugs drawn into the play field by
+  the VDP as the gunmen up high and ED-209 are (a background cache, a scratch and transparent copies
+  for each change of picture, most ticks for a walking thug), in VRAM's few free lines and the
+  command engine's time the scroll's columns share: not measured, a new engine.
+- The same limit hides the crates' explosion (test31's finding): an effect gives way when the
+  sprites cannot all be drawn (msx/ram2.asm x_en_room), and beside a punching RoboCop and a thug it
+  always must (5 + 3 + 3 on a line). Drawing it into the play field needs a small compositor of its
+  own (page 3's free lines 928-959 for its frames).
+- The damage: DAMAGE=1, the arcade's, on every machine since test28 (the user's decision).

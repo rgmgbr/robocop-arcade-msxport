@@ -213,9 +213,10 @@ def main(argv: list[str]) -> int:
             for x in range(max(x_lo, bmx - cam), min(x_hi, bmx - cam + bw)):
                 valid[y, x] = False
 
-    # ED-209 (msx/ed209.asm): its body and gun drawn into the play field at its drawn state (its state
-    # from PREFIX.ramd, D000h-D6FFh); none out of its fight or out of view; its union unchecked while its
-    # picture's job runs (the page gets the new picture with the job's last command)
+    # ED-209 (msx/ed209.asm): its body, gun and smoke drawn into the play field at its drawn state (its
+    # state from PREFIX.ramd, D000h-D6FFh: the object at tc_slot, ed209.asm's ex_* offsets); a flashing
+    # picture is its body's and gun's silhouette in 15; none out of its fight or out of view; its union
+    # unchecked while its picture's job runs (the page gets the new picture with the job's last command)
     ed_clear = False
     ed_open = None                      # (its union while a job runs: unchecked, after the sprites' marks)
     rdp = Path(prefix + ".ramd")
@@ -225,17 +226,22 @@ def main(argv: list[str]) -> int:
         rw = lambda a: struct.unpack_from("<H", rdb, a - 0xD000)[0]
         ph, job, o = rb(lab["ED_PH"]), rb(lab["ED_PH"] + 6), lab["tc_slot"]
         ed_clear = ph >= 3
-        top = rw(o + 2) - 256 + lab["ED_BOX0_DY"] - VIEW_Y if ph in (2, 3) else 0
+        top = rw(o + 2) - 256 + lab["ED_BOX_DY"] - VIEW_Y if ph in (2, 3) else 0
         if ph in (2, 3) and job:
-            ux, uw = rw(o + 28), rb(o + 30)
+            ux, uw = rw(o + 30), rb(o + 32)
             ed_open = (max(0, top), min(PLAY_H, top + lab["ED_BOX_H"]),
                        max(x_lo, ux - WORLD_X0 - cam), min(x_hi, ux - WORLD_X0 - cam + uw))
-        elif ph == 2 and rb(o + 27):
+        elif ph == 2 and rb(o + 29):
             ed = np.load(Path(argv[3]).parent / "ed209.npz")
             ex, ey = rw(o + 20), rw(o + 2)
-            df, dface, dgf = rb(o + 22), rb(o + 23), rb(o + 24)
+            df, dface, dgf, dfl, dsm = (rb(o + 22 + i) for i in range(5))
             bx0, _, bw, _ = (int(v) for v in ed["boxes"][dface])
-            def ed_put(pix, wx, wy):
+            anc = ed["anchors"][dface]
+            def ed_put(k, px, py):
+                pix = ed[f"c{dface}_{k}"]
+                if dfl and k < 11:
+                    pix = np.where(pix > 0, 15, 0)
+                wx, wy = px - int(anc[k][0]), py - int(anc[k][1])
                 for yy in range(pix.shape[0]):
                     sy = wy + yy - 256 - VIEW_Y
                     if not 0 <= sy < PLAY_H:
@@ -246,15 +252,11 @@ def main(argv: list[str]) -> int:
                         if c and ex + bx0 <= wxx < ex + bx0 + bw and x_lo <= sx < x_hi:
                             exp_idx[sy, sx] = c
                             valid[sy, sx] = True
-            ax_, ay_, aw, ah, adx, ady = (int(v) for v in ed["tab"][dface * 8 + df - 1])
-            atl = ed["atlas1" if dface else "atlas0"]
-            ed_put(atl[ay_ - 512:ay_ - 512 + ah, ax_:ax_ + aw], ex + adx, ey + ady)
+            ed_put(df - 1, ex, ey)
             gx, gy = (int(v) for v in ed["gun_at"][df - 1])
-            gk = dface * 3 + dgf - 1
-            cx_, cy_, cw_, ch_ = (int(v) for v in ed["gun_cells"][gk])
-            gox, goy = (int(v) for v in ed["gun_off"][gk])
-            gpix = ed["guns"][cy_ - int(ed["cache_y"]):cy_ - int(ed["cache_y"]) + ch_, cx_ - int(ed["gun_x0"]):cx_ - int(ed["gun_x0"]) + cw_]
-            ed_put(gpix, ex + (-gx if dface else gx) + gox, ey + gy + goy)
+            ed_put(8 + dgf - 1, ex + (-gx if dface else gx), ey + gy)
+            if dsm:
+                ed_put(11 + dsm - 1, ex, ey + int(ed["smoke_dy"][df - 1]))
 
     comp = ram_b("r_comp")
     look = spr[f"look{comp}"].copy()

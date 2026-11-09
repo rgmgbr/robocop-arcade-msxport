@@ -99,8 +99,9 @@ init_go:
         call hud_init
         call an_init
         call fo_init            ; (the play-field objects: their atlas into VRAM)
-        xor a                   ; (ED-209 not yet: msx/ed209.asm)
-        ld (ED_PH),a
+        xor a                   ; (ED-209 not yet, nor its picture's job: msx/ed209.asm; power-on RAM
+        ld (ED_PH),a            ; held FFh there)
+        ld (ED_PH+6),a
         call isr_install
         ld bc,06201h        ; R#1: display on, VBL interrupt, 16x16 sprites
         call wrreg
