@@ -8,7 +8,8 @@
 #                             up, down; A attack = SPACE; J jump = M; digits 1-3 the keys 1-3, a
 #                             test build's colour grades; "-" none) until the next entry
 #   rg_dump PREFIX            writes PREFIX.vram (128 KiB), PREFIX.regs and PREFIX.pal (numbers, as
-#                             robocop2's tools/msxscreen.py takes them) and PREFIX.ram (E000h-E9FFh)
+#                             robocop2's tools/msxscreen.py takes them), PREFIX.ram (E000h-E9FFh) and
+#                             PREFIX.ramd (D000h-D6FFh: ED-209's state, msx/ed209.asm)
 #   rg_dump_at T PREFIX       rg_dump at emulated second T from now
 #   rg_labels FILE            reads the ROM's labels (tools/mkrom.py's .labels)
 #   rg_sample T N DT FILE     a sampling profile of the PC (tools/msxprof.py)
@@ -88,6 +89,7 @@ proc rg_dump {prefix} {
     puts $f [rg_bytes {VDP palette} 0 32]
     close $f
     rg_write $prefix.ram [debug read_block memory 0xE000 0xA00]
+    rg_write $prefix.ramd [debug read_block memory 0xD000 0x700]
     return $prefix
 }
 proc rg_dump_at {t prefix} {

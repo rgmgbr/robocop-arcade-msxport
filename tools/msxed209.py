@@ -190,7 +190,8 @@ def main(argv: list[str]) -> int:
     rows += [f"        dw {gx},{gy}" for gx, gy in gun_at]
     (out / "ed209_tab.inc").write_text("\n".join(rows) + "\n")
     np.savez_compressed(out / "ed209.npz", atlas0=atlases[0], atlas1=atlases[1], tab=np.array(tab),
-                        guns=gun_img, gun_cells=np.array(gun_cells), gun_at=np.array(gun_at), boxes=np.array(boxes))
+                        guns=gun_img, gun_cells=np.array(gun_cells), gun_at=np.array(gun_at), boxes=np.array(boxes),
+                        gun_off=np.array([(-g[1], -g[2]) for fl in guns for g in fl]), gun_x0=gx0, cache_y=cache_y)
     rgb = shown.astype(np.uint8)
     both = np.vstack([atlases[0], np.full((4, 256), 0, np.uint8), atlases[1]])
     im = Image.fromarray(rgb[both])

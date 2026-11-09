@@ -856,6 +856,19 @@ ew_l1:
         cp (hl)
         ret z
 ew_go:
+        ld a,(ex_cw)            ; more than a stride from the picture drawn (strides piled up while its
+        or a                    ; atlas loaded): the old picture off first (job 10), then a new one (a
+        jr z,ew_g1              ; union stays within a box and a stride: ED_BOX_W; none in view: a new one)
+        ld hl,(ex_nx)
+        ld de,(ex_dx)
+        or a
+        sbc hl,de
+        call abs_hl
+        ld de,17
+        or a
+        sbc hl,de
+        jp nc,ed_unpaint
+ew_g0:
         ld a,(ex_dface)         ; a turn and a stride together: the turn first (the box and a stride
         ld hl,ex_nface          ; only fit ED_BOX_W)
         cp (hl)
@@ -1023,9 +1036,12 @@ x_ed_feed:
         jp z,ej5
         dec a
         jp z,ej6
-        sub 4
+        dec a
+        jr z,ej7
+        sub 3
         jp z,ej10
-        xor a
+ej7:                            ; (7: the last command done, the VDP idle again: the job is over; the
+        xor a                   ; checks take a picture with ed_job 0 as the one drawn)
         ld (ed_job),a
         ret
 ej1:                            ; the cache's part: [cx, cx + cw) to scratch x (cx - ux), when any
@@ -1199,7 +1215,7 @@ ej5a:
         pop de
         jp ed_lmmm_cell
 ej6:                            ; the scratch onto the shown page at the union
-        ld a,0
+        ld a,7
         ld (ed_job),a
         ld hl,(ex_nx)           ; (drawn)
         ld (ex_dx),hl
@@ -1221,8 +1237,9 @@ ej6go:
         ld a,b
         jp ed_to_page
 ej10:                           ; (gone) the cache onto the page
-        xor a
+        ld a,7
         ld (ed_job),a
+        xor a
         ld (ex_cw),a
         ld a,(ex_uw)
         or a
