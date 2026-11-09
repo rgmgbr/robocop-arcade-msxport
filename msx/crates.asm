@@ -387,9 +387,7 @@ xcf3:
         add hl,hl
         add hl,hl
         add hl,hl
-        ld de,WORLD_X0
-        add hl,de
-        ld (cr_strip),hl        ; (as a play-field object's strip for fo_where: x, width, column)
+        ld (cr_strip),hl        ; (as a play-field object's strip for fo_where: its map x, width, column)
         ld a,16
         ld (cr_strip+2),a
         ld a,b

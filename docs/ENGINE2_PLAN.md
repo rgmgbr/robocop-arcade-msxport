@@ -171,3 +171,15 @@ HB-F1XDJ and the FS-A1GT, a test ROM for the user's machines.
   Overlapping a tick's logic with the VBL wait of the one before was looked at and dropped: the
   V9938's flip (flip_wait) and the checks (RAM matching the picture shown) both rely on the display
   being set before the next tick starts.
+- **A hole in the checks, found 2026-11-08 night** (fixed in tools/checkframe.py): step 3's model of
+  the play-field objects reused the names w and h for a frame's size, and the comparison's loop
+  over the picture's lines then ran to that frame's height: in a dump with a gunman drawn, only the
+  play field's top 16-48 lines were compared. Every "exact" since step 3 (e9 to test23) checked
+  only those lines. Rechecked with the fix (test23's own dumps against the stage without the
+  crates): the Expert 168 of 170, the HB-F1XDJ 161 of 170, the FS-A1GT 170 of 170. The
+  differences: a street thug's legs missing for a few pictures while a gunman killed up high
+  falls or lies in slot 1 beside him and RoboCop shoots (a big composition): the enemies' rows
+  pass the attribute table's room even with all their pairs cut, and en_rows drops slot 0's last
+  rows. Fixed (en_room, msx/ram2.asm): then a dying enemy gives way, gone at once (slot 1's
+  first). Also found by the fixed check: the crates' cells were never redrawn (their strip's x
+  given in world, not map, coordinates); fixed before any ROM was sent with them.

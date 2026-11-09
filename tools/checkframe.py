@@ -173,14 +173,14 @@ def main(argv: list[str]) -> int:
             dy = ram[lab["fo_dy"] - 0xE000 + k]
             dy = dy - 256 if dy >= 128 else dy
             cap = ram[lab["fo_cap"] - 0xE000 + k]
-            ax, ay, w, h, ox, oy = (int(v) for v in tab[((pic & 7) - 1) * 4 + ((pic >> 3) & 1) * 2 + ((pic >> 4) & 1)])
+            ax, ay, fw, fh, ox, oy = (int(v) for v in tab[((pic & 7) - 1) * 4 + ((pic >> 3) & 1) * 2 + ((pic >> 4) & 1)])
             ay -= int(f["y0"])
             c0 = mx >> 4
-            for v in range(h):
+            for v in range(fh):
                 ry = oy + dy + v
                 if not 0 <= ry < rh_:
                     continue
-                for u in range(w):
+                for u in range(fw):
                     c = atlas[ay + v, ax + u]
                     rx = ox + u
                     if c and 0 <= rx < rw and cap >> (((mx + rx) >> 4) - c0) & 1:

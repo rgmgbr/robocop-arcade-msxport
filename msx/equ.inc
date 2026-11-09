@@ -46,6 +46,7 @@ cr_feed:   equ RAM2_AT+6
 cr_move:   equ RAM2_AT+9
 cr_airx:   equ RAM2_AT+12
 cr_land:   equ RAM2_AT+15
+en_room:   equ RAM2_AT+18
 WORLD_Y0:  equ 256             ; the arcade's world y of the page's line 0
 FLOOR_Y:   equ 480             ; stage 1's street (world y of RoboCop's feet)
 GUN_X:     equ 985             ; provisional: the gun is drawn here (logged, docs/ARCADE_ANALYSIS.md)

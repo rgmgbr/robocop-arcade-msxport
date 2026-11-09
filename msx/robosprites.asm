@@ -302,6 +302,7 @@ rs_s9:
         neg
         add a,32
         ld (b_room),a
+        call en_room            ; (a dying enemy gives way when the rows cannot all be drawn: ram2.asm)
         xor a
         ld (n_en),a
         ld de,sat_buf
