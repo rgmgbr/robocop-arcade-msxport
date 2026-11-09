@@ -343,11 +343,19 @@ performance e a jogabilidade".
 - Its body is 96-112 x 106-112 px of 20-23 cells: in sprites even at half size it would take half
   the attribute table beside RoboCop's 12-19. It is drawn in the play field instead, as the
   gunmen up high (msx/field.asm's technique: the background kept, the frame drawn over it with a
-  transparent copy): the camera stops at 1536 for the whole fight, so the play field does not
-  scroll and the tile cache's VRAM (lines 512-767) can hold its frames. Smaller, as decided:
-  2/3 (about 75 x 75 px, the explosions' scale) fits 8 frames in 225 lines; 3/4 (84 px) would just
-  fit (252 lines); the full size does not. Default 2/3; the picture is the stage palette's (16
-  colours), not the sprites' one colour a line.
+  transparent copy, composed in a scratch and copied onto the page(s) in one go). The camera stops
+  at the map's end (1536) for the whole fight and the stage ends with it, so the tile cache's VRAM
+  (page 2, lines 512-767) is free then. Its 8 frames all differ (5-8 the other leg forward). At
+  2/3 (frames 55-69 x 70-74 px) they pack in two rows of four (148 lines); beside them a cache of
+  the background under it (its rectangle and a stride, 85 x 74) and the scratch (85 x 74): page 2
+  holds it all. At 3/4 the frames alone take 249 lines (three rows of three): no room for the
+  rest. So 2/3, as the explosions (the user asked for it smaller; build/msx/
+  ROBOCOP_ARCADE_ed209_sizes.png shows 2/3, 3/4 and the arcade's size).
+- A stride: the cache shifted 16 px, the strip it walks onto captured from the shown page (the
+  street's background there: sprites are not in it, the gunmen's rectangles and the HUD are out of
+  its band), the cache into the scratch, the frame over it (LMMM, TIMP), the scratch onto the shown
+  page (the V9958's ring; the V9938's both pages): about 6 VDP commands, 20 ms of VDP work, 3 times
+  a second. No hit flash on its body (no room for silhouettes; known limit).
 - It walks in strides (one every 9 ticks): a redraw 3 times a second, about 20 ms of VDP work each.
 - Its gun (3 frames) and its smoke (4) are sprites in slot 1, at 2/3; its shells (fireballs that
   grow) enemy bullets.
@@ -355,5 +363,5 @@ performance e a jogabilidade".
   boxes and its gun's offsets are 2/3 of the arcade's about its feet.
 - Its code goes into a banked code page (a ROM bank mapped at A000h while it runs: nothing keeps
   data mapped there across the enemies' tick), as RAM3 is full.
-- Steps: the converter and a preview (2/3 and 3/4); the banked code page; the camera's stop and the
+- Steps: the converter (tools/msxed209.py) and a preview; the banked code page; the camera's stop and the
   ENEMY bar; its logic and drawing; its gun, shells and smoke; the stage's end; checkframe's model.
