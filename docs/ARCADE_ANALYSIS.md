@@ -576,6 +576,42 @@ record whenever the inputs, state or frames shown change).
     (0, 0, half 4 x 4); its touch costs RoboCop 10 ($599C[$1E]) and kills it (an explosion). No points
     when it explodes by itself. MAME: thrown from 92 px it lands about 31 px short of RoboCop and
     rolls the rest of the way to him.
+- **ED-209, stage 1's boss, type $2C** (REA 2026-11-09; the MAME object log of `make playerlog OBJS=1
+  LOW=1`, frames 1989-2777, and its snapshots at 1995-2770):
+  - The camera stops at 1536 (the map's end). The record: variant 1 at x 1856, y 479, energy +$17 =
+    11, palette 1; points 1000 ($1DBA + 4 x $2C). The ENEMY bar (`FUN_3418`): $FFB578 = energy / 8 (at
+    least 1), then `hud_enemy`.
+  - `obj_2c` ($B606): while its energy is 0 (variant 1): +$27 = 0 (no more hits), +$43 (the smoke's
+    frame) 1-4, a step every 2 ticks (+$40), and once x <= camera + 192 (+$44 bit 0) action 3;
+    the actions ($B946 by +$18, from 0):
+    0 ($B688) its first 48 ticks: frame 1, facing by the variant, +$38 = 1 (the gun drawn), the gun at
+      (x + 35, y - 74), +$27 = 3, the ENEMY bar; then action +$18 = the variant (1);
+    1 ($B6FC) walk left, 2 ($B888) walk right: a stride every 9 ticks (`FUN_B956`: +$1C = 8, x speed
+      -/+16.0 for one tick, the frame + 1 when it walks its facing's way, else - 1, 1-8 round; a stomp
+      sound when $BDBC[frame] is 0); at |x - its start| >= $B76C[variant] (208, variant 2 144) the
+      other way;
+    3 ($B8F6) the retreat (its energy 0): strides right every 4 ticks; gone past camera + 336.
+    MAME: shot 6 times in its first 48 ticks (11 -> 5), down to 1 by its fifth stride, 0 at frame
+    2433; it keeps walking, smoking and silent, then retreats at x 1728 and leaves at 1872: stage 1
+    ends without its explosion (the death script $4FB8 + 4 x $2C, F2,2 F2,2 ..., is the other
+    variants').
+  - Its gun (`FUN_B772`, every tick unless +$42; not while it smokes): +$46 counts 64 down; at 32 it
+    aims (`obj_dir16` from (x, y - 80) to RoboCop, $BDC6 by direction: its facing, the shell's
+    direction +$45 (1-3 right and down, 5-7 left and down) and the gun's frame +$38 (1 across, 2
+    diagonal, 3 down)); at 32, 28 and 24 a shell (`proj_spawn`: type 5, speed 22, direction +$45,
+    from x + vx +- ($BE06[frame].dx + $BE26[gun].dx), y + $BE08[frame].dy + $BE28[gun].dy; variant 2
+    not while walking left). The gun's place each tick: x + vx +- $BE06[frame].dx (35), y +
+    $BE08[frame].dy (-74 to -80). $BE26 by gun frame: (18, 5), (9, 22), (-6, 38).
+  - Its shells (projectile type 5: his loss 4, $2335): `task_14`'s frames $3897A -> $38BCE / $38BE6 by
+    their age: fireballs palette 4 that grow from a 12 px comet to a 48 x 48 ball.
+  - Drawn by `draw_2c` ($BEA0): the body from the $38194 frame set (frames 1-8, 96-112 x 106-112 px,
+    20-23 cells of palette 1); the gun ($3AC0E by +$38: 64 x 32, 48 x 48, 32 x 64) at (+$3C, +$3E)
+    while +$42 is 0; the smoke ($3BB9E by +$43: four 63 x 48 frames of palette 4) at (x, y +
+    $BF40[frame]) while +$43 is set (`obj_draw_at` $7C4E draws a record at ($FF9CEC, $FF9CF0)).
+  - Boxes ($D334 -> $D71A by frame): the head (3, -86 to -92, half 16 x 12) and the body (7, -74 to
+    -80, half 20 x 16): RoboCop must shoot up. Its touch ($CCD0 -> $D176): the feet (8, -12, 36, 12),
+    the legs (-16, -48, 12, 48), the head (0, -84, 24, 12); it costs him 10 ($599C), it loses 1
+    ($4D24), and he is knocked back ($585A = 10: no bounce; $596E = 32).
 - **The solids: crates and pickups** (`task_18` $19E3E; REA and MAME write watches, 2026-11-08):
   a second object system of 10 entries of $16 bytes at $FFB3D6 (count $FFB3D5, the next record
   $FFB3D4, bit 7 when the list is done), drawn as sprites of their own.

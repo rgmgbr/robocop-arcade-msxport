@@ -333,3 +333,27 @@ HB-F1XDJ and the FS-A1GT, a test ROM for the user's machines.
     and the kill walk (170 each), 990 exact, no lost VRAM write; the thrower's walk (keys kt, scratch
     cc.tcl: facing the thugs from behind at the second stack until he comes, then shooting him).
 
+
+## ED-209 (stage 1's boss): the plan (2026-11-09, decisions taken while the user was away)
+
+The arcade's facts: docs/ARCADE_ANALYSIS.md, "ED-209, stage 1's boss, type $2C". The user's
+decision (2026-11-09): "teremos que diminuir o tamanho dele para os sprites não acabarem com a
+performance e a jogabilidade".
+
+- Its body is 96-112 x 106-112 px of 20-23 cells: in sprites even at half size it would take half
+  the attribute table beside RoboCop's 12-19. It is drawn in the play field instead, as the
+  gunmen up high (msx/field.asm's technique: the background kept, the frame drawn over it with a
+  transparent copy): the camera stops at 1536 for the whole fight, so the play field does not
+  scroll and the tile cache's VRAM (lines 512-767) can hold its frames. Smaller, as decided:
+  2/3 (about 75 x 75 px, the explosions' scale) fits 8 frames in 225 lines; 3/4 (84 px) would just
+  fit (252 lines); the full size does not. Default 2/3; the picture is the stage palette's (16
+  colours), not the sprites' one colour a line.
+- It walks in strides (one every 9 ticks): a redraw 3 times a second, about 20 ms of VDP work each.
+- Its gun (3 frames) and its smoke (4) are sprites in slot 1, at 2/3; its shells (fireballs that
+  grow) enemy bullets.
+- The world keeps the arcade's places (its x, its strides and walk distances); the picture, its
+  boxes and its gun's offsets are 2/3 of the arcade's about its feet.
+- Its code goes into a banked code page (a ROM bank mapped at A000h while it runs: nothing keeps
+  data mapped there across the enemies' tick), as RAM3 is full.
+- Steps: the converter and a preview (2/3 and 3/4); the banked code page; the camera's stop and the
+  ENEMY bar; its logic and drawing; its gun, shells and smoke; the stage's end; checkframe's model.
