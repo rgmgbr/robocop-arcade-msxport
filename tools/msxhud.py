@@ -155,7 +155,7 @@ def hud_palette() -> bytes:
 
 
 def hud_row(lay: dict[str, int], points: int, tmin: int, tsec: int, score: bytes, boss: bool,
-            bhp: int, bstep: int, weapon: int = 0, ammo: int = 0, tag: int = 0) -> list[str]:
+            bhp: int, bstep: int, weapon: int = 0, ammo: int = 0, tag: int = 0, clear: bool = False) -> list[str]:
     """The strip's 32 cells, as msx/game.asm's hud_row makes them: tmin and tsec in BCD, score 4 BCD
     bytes (the highest digits first)."""
     row = ["BLANK"] * COLS
@@ -200,6 +200,9 @@ def hud_row(lay: dict[str, int], points: int, tmin: int, tsec: int, score: bytes
             row[lay["UP_X"]], row[lay["UP_X"] + 1] = "BLANK", "BLANK"
             row[lay["TAG_X"]:lay["TAG_X"] + 6] = ["TG_T", "TG_E", "TG_S", "TG_T", f"TY_{tag // 10}",
                                                   f"TY_{tag % 10}"]
+        if clear:                               # the stage cleared (msx/weapons.asm x_w_hud, ED_PH >= 3)
+            row[20:31] = ["TG_S", "TG_T", "TG_A", "TG_G", "TG_E", "BLANK", "TG_C", "TG_L", "TG_E", "TG_A", "TG_R"]
+            return row
         if weapon and "WP_X" in lay:            # (msx/weapons.asm x_w_hud)
             x = lay["WP_X"]
             cells = ["WP_ICON"] + (["TR_COL"] if lay.get("WP_N", 4) == 4 else []) + \

@@ -70,7 +70,8 @@ def labels(path: Path) -> dict[str, int]:
     for line in path.read_text().splitlines():
         m = re.match(r"(\w+):\s+equ\s+\$([0-9a-fA-F]+)", line)
         if m:
-            out[m.group(1)] = int(m.group(2), 16)
+            v = int(m.group(2), 16)
+            out[m.group(1)] = v - (1 << 32) if v >= 1 << 31 else v     # (z80asm writes negatives in 32 bits)
     return out
 
 
@@ -212,6 +213,49 @@ def main(argv: list[str]) -> int:
             for x in range(max(x_lo, bmx - cam), min(x_hi, bmx - cam + bw)):
                 valid[y, x] = False
 
+    # ED-209 (msx/ed209.asm): its body and gun drawn into the play field at its drawn state (its state
+    # from PREFIX.ramd, D000h-D6FFh); none out of its fight or out of view; its union unchecked while its
+    # picture's job runs (the page gets the new picture with the job's last command)
+    ed_clear = False
+    ed_open = None                      # (its union while a job runs: unchecked, after the sprites' marks)
+    rdp = Path(prefix + ".ramd")
+    if rdp.exists() and "ED_PH" in lab and "tc_slot" in lab:
+        rdb = rdp.read_bytes()
+        rb = lambda a: rdb[a - 0xD000]
+        rw = lambda a: struct.unpack_from("<H", rdb, a - 0xD000)[0]
+        ph, job, o = rb(lab["ED_PH"]), rb(lab["ED_PH"] + 6), lab["tc_slot"]
+        ed_clear = ph >= 3
+        top = rw(o + 2) - 256 + lab["ED_BOX0_DY"] - VIEW_Y if ph in (2, 3) else 0
+        if ph in (2, 3) and job:
+            ux, uw = rw(o + 28), rb(o + 30)
+            ed_open = (max(0, top), min(PLAY_H, top + lab["ED_BOX_H"]),
+                       max(x_lo, ux - WORLD_X0 - cam), min(x_hi, ux - WORLD_X0 - cam + uw))
+        elif ph == 2 and rb(o + 27):
+            ed = np.load(Path(argv[3]).parent / "ed209.npz")
+            ex, ey = rw(o + 20), rw(o + 2)
+            df, dface, dgf = rb(o + 22), rb(o + 23), rb(o + 24)
+            bx0, _, bw, _ = (int(v) for v in ed["boxes"][dface])
+            def ed_put(pix, wx, wy):
+                for yy in range(pix.shape[0]):
+                    sy = wy + yy - 256 - VIEW_Y
+                    if not 0 <= sy < PLAY_H:
+                        continue
+                    for xx in range(pix.shape[1]):
+                        c, wxx = int(pix[yy, xx]), wx + xx
+                        sx = wxx - WORLD_X0 - cam
+                        if c and ex + bx0 <= wxx < ex + bx0 + bw and x_lo <= sx < x_hi:
+                            exp_idx[sy, sx] = c
+                            valid[sy, sx] = True
+            ax_, ay_, aw, ah, adx, ady = (int(v) for v in ed["tab"][dface * 8 + df - 1])
+            atl = ed["atlas1" if dface else "atlas0"]
+            ed_put(atl[ay_ - 512:ay_ - 512 + ah, ax_:ax_ + aw], ex + adx, ey + ady)
+            gx, gy = (int(v) for v in ed["gun_at"][df - 1])
+            gk = dface * 3 + dgf - 1
+            cx_, cy_, cw_, ch_ = (int(v) for v in ed["gun_cells"][gk])
+            gox, goy = (int(v) for v in ed["gun_off"][gk])
+            gpix = ed["guns"][cy_ - int(ed["cache_y"]):cy_ - int(ed["cache_y"]) + ch_, cx_ - int(ed["gun_x0"]):cx_ - int(ed["gun_x0"]) + cw_]
+            ed_put(gpix, ex + (-gx if dface else gx) + gox, ey + gy + goy)
+
     comp = ram_b("r_comp")
     look = spr[f"look{comp}"].copy()
     if "cut_mask" in lab:                # his pairs cut to their one-layer versions this picture
@@ -346,13 +390,15 @@ def main(argv: list[str]) -> int:
     x0, y0, x1, y1 = TAG_BOX
     valid[y0:y1, x0:x1] = False
     valid[PLAY_H:, :] = False            # (the strip: checked on its own below)
+    if ed_open:
+        valid[ed_open[0]:ed_open[1], ed_open[2]:ed_open[3]] = False
     expected = rgb[exp_idx]
     bad = valid & (expected != shown).any(-1)
     if os.environ.get("CHECKFRAME_DUMP"):      # (debugging: the expected indices and the picture shown)
         np.savez(prefix + "_cmp.npz", exp_idx=exp_idx, shown=shown, valid=valid)
     hud_note = ""
     if "h_row" in lab:
-        hb, note = check_hud(vram, regs, pal, ram, lab, v9958, Path(argv[3]).parent / "hud.bin")
+        hb, note = check_hud(vram, regs, pal, ram, lab, v9958, Path(argv[3]).parent / "hud.bin", ed_clear)
         bad[PLAY_H:PLAY_H + hb.shape[0]] |= hb
         hud_note = ", " + note
     n = int(bad.sum())
@@ -379,7 +425,7 @@ def main(argv: list[str]) -> int:
 
 
 def check_hud(vram: bytes, regs: list[int], pal: list[int], ram: bytes, lab: dict[str, int], v9958: bool,
-              cells_path: Path) -> tuple[np.ndarray, str]:
+              cells_path: Path, clear: bool = False) -> tuple[np.ndarray, str]:
     """The strip: VRAM under the split's registers and colours against h_row's cells; h_row against
     what the latched values make. Returns the strip's bad pixels and a note."""
     def ram_at(name: str, n: int = 1) -> bytes:
@@ -413,7 +459,7 @@ def check_hud(vram: bytes, regs: list[int], pal: list[int], ram: bytes, lab: dic
     wp = (ram_at("h_wp")[0], ram_at("h_wa")[0]) if "h_wp" in lab else (0, 0)
     tag = lab.get("TAG", 0) if lab.get("TAGSPR", 1) == 0 else 0     # (test28 on: the tag in the HUD)
     names = msxhud.hud_row(lay, v["h_e"], v["h_tmin"], v["h_tsec"], ram_at("h_score", 4), bool(v["h_bon"]),
-                           v["h_bhp"], v["h_bstep"], *wp, tag)
+                           v["h_bhp"], v["h_bstep"], *wp, tag, clear and not v["h_bon"])
     row_ok = [lab["HC_" + nm] for nm in names] == row
     split_ok = split[:8] == want
     time = f"{v['h_tmin']:x}:{v['h_tsec']:02x}"
