@@ -538,6 +538,44 @@ record whenever the inputs, state or frames shown change).
   - The stage ends at camera x 1536 (the TV store): a boss ($2C, a big thug, with the ENEMY bar),
     then ED-209 (ENEMY bar again). Stage 2 began at log frame 3509 (camera back to 256, new types
     $03, $04, $09, $0A, $0B, $11).
+- **The bald thrower and his grenade, types $1D and $1E** (REA 2026-11-09; checked against the MAME
+  object log of `make playerlog OBJS=1 LOW=1`, build/mame/player/objects.txt, frames 1453-1849 and
+  3937-4045):
+  - Stage 1 has two, variant 1, at the stage's end: triggers 1487 and 1663 (spawn x 1503 and 1695,
+    y 479), energy +$17 = 1, palette +$13 = 8 (his pieces carry palette 12 themselves: the blue-clothed
+    thugs' palette, type $01 v3). Drawn by `draw_big` ($84FA) from the $38194 frame sets: frames 1-4
+    walking, 5-8 the throw (7 lets go), 9-12 hit, falling, down, dead (12: 64 x 16). Points 300 ($1DBA
+    + 4 x $1D). Box: the thugs' ($D334 -> $D3E8), touch box the thugs' ($CCD0 -> $CD84); his touch:
+    RoboCop loses 3 ($599C[$1D]), he loses 1 ($4D24) and bounces off at 12 px a tick ($585A[$1D] = -1,
+    $58B6[$1D] = 12.0), as the street thug.
+  - `obj_1d` ($A772): the first tick +$29 = 1, +$27 = 7 (3 for variant 2); a script of (action, ticks)
+    pairs by variant at `thrower_scripts` ($A866): variant 1 $A86E = (1, 224), (2, 48), (4, 1); variant
+    2 $A874 = (2, 48), (3, 1); the actions at `thrower_actions` ($A878):
+    1 ($A888) walk: on its first tick vx = 3.5 to RoboCop's side (+$14 = 1 when he is left of it);
+      it ends (+$1A = 0) once 48 < x - camera <= 208, or when the walk's ground probe (`FUN_6306`: no
+      ground ahead turns it back) finds +$2D set (obj_after's wall probe, x -+ 10: MAME, the first
+      thrower stops at x 1482 against the second crate stack at 1456, +$37 = 2), or in the air; frames
+      1-4, one every 4 ticks;
+    2 ($A912) throw: its first tick frame 4, vx 0, turned to RoboCop; then the frame + 1 every 3 ticks
+      (5, 6, 7, 8, then held at 8); at frame 7 +$38 = 1 and `FUN_A5CE` (the grenade) with D0 = x,
+      D1 = y - 48, D2 = (|x - his x| - 32, at least 0) / 64 px a tick his way, D3 = -5.0;
+    3 ($A9D2): the script again from its start; 4 ($A9E4): +$2E - 4, back to the pair (2, 48): after
+      the walk he throws every 49 ticks.
+  - Killed (+$16) before his first throw (+$38 clear): `FUN_A5CE` with (x, y - 32), vx +-2.0 by his
+    facing, vy 0: he drops it. Every kill's hop is `FUN_5C64` (called by the damage routine `$4D52`
+    at the death): vx = $5CA8[type] away from RoboCop, vy = $5D60[type], in the air (+$2C) with
+    gravity (+$27 bit 2) when vy is not 0: types $01, $2B and $1D 3.0 and -10.0 (MAME: about 55 px up
+    and 60 back; the death script's first pose held until they land), $02, $05, $1E none. His death
+    script ($4FB8 + 4 x $1D -> $5110): (9, 5), (10, 5), (11, 5), (12, 16).
+  - `FUN_A5CE` (the grenade's spawn): with $FF8FB9 bit 0 set and a free object (`FUN_896E`): type $1E
+    variant 1, x, y, its speeds in +$38 and +$3C (16.16), +$17 = 1, +$28 = 3; +$27 0: shots pass it.
+  - `obj_1e` ($A626): frames 1-4, one every 2 ticks; in flight its own speeds, gravity +$3000 a tick
+    (0.1875 px), at most 7.0; it lands on the ground probe's $81, $8C or $8D (the street, y 479: it
+    passes the ledge, $82), then rolls 2 px a tick its flight's way for 18 ticks and dies by `$4D52`:
+    its death script ($5098): F2,1, the explosion $0E at x, y + 8 (MAME). Its box ($D0CE -> $D0DE):
+    (0, 0, half 4 x 4); its touch costs RoboCop 10 ($599C[$1E]) and kills it (an explosion). No points
+    when it explodes by itself. MAME: thrown from 92 px it lands about 31 px short of RoboCop and
+    rolls the rest of the way to him.
 - **The solids: crates and pickups** (`task_18` $19E3E; REA and MAME write watches, 2026-11-08):
   a second object system of 10 entries of $16 bytes at $FFB3D6 (count $FFB3D5, the next record
   $FFB3D4, bit 7 when the list is done), drawn as sprites of their own.

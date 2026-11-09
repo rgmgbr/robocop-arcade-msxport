@@ -309,4 +309,27 @@ HB-F1XDJ and the FS-A1GT, a test ROM for the user's machines.
     game's strip.
   - Checked (Expert, freshly powered): the crates' walk (160 pictures) and its start (10), exact;
     TEST29 up to the first points, the count 48 down to 44 beside the time's gap.
+- **The bald thrower, his grenade and the killed enemies' hop (test29, 2026-11-09).** The user's list:
+  "o careca que arremessa coisas" (then ED-209 and the sounds); decisions left to me while away.
+  - The thrower ($1D, msx/thrower.asm in RAM3): his script and actions as the arcade's (docs/
+    ARCADE_ANALYSIS.md, "The bald thrower and his grenade"): he walks to the view's middle or a crate,
+    then throws every 49 ticks; killed before his first throw he drops it. The street slot's, palette
+    12 (his pieces' own: the blue thugs' approved matching), 24 pictures (tools/msxenemies.py), 300
+    points. Stage 1's first waits in the street queue behind the four thugs that come from behind.
+  - His grenade is one of the enemies' bullets on the MSX (eb_tab types GR_FLY/GR_ROLL, msx/bullets.asm
+    hands it to x_gr_tick after the bullets' move): both sprite slots are taken where he throws (his,
+    and the ledge's thug), the bullets' table holds several at once as the arcade's objects do. One
+    sprite, one colour a line (tools/msxsprites.py GRENADE, kinds 14-17, patterns 55-58: the shots'
+    moved to 59-63, the test tag's old place), never entry 15. Its explosion is the 2/3 one in a free
+    sprite slot; with none free, the bullets' spark (known limit: with the thrower and the ledge's thug
+    on screen the spark is what shows).
+  - The hop of a killed street thug ($2B, $01 on the street) and thrower (FUN_5C64: 3 px a tick away
+    from RoboCop, -10 up, the first pose held until they land): not ported before (the thugs fell where
+    they stood). x_hop at the death, x_dh each tick in the air (the x speed back, the pose held).
+  - Code: RAM3 is nearly full (67 bytes left); en_ai's RAM3 types go through one dispatcher (x_ai3),
+    which gave the fixed code 15 bytes (53 left). The bosses' code needs another place (a banked code
+    page, to come).
+  - Checked (test29's ROM, freshly powered, Expert, HB-F1XDJ, FS-A1GT): the crates' walk (160 each)
+    and the kill walk (170 each), 990 exact, no lost VRAM write; the thrower's walk (keys kt, scratch
+    cc.tcl: facing the thugs from behind at the second stack until he comes, then shooting him).
 

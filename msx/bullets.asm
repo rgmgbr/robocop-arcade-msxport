@@ -144,6 +144,9 @@ ebu2:
         or a
         sbc hl,de
         jp c,ebu_gone
+        ld a,(ix+0)             ; the thrower's grenade: its own fall, roll and touch (msx/thrower.asm)
+        cp GR_FLY
+        jp nc,gr_tick
         ld de,FLOOR_Y-249       ; the street's ground (FUN_1C32; the ledges' walls come with the ground
         or a                    ; probes): the spark, 3 ticks
         sbc hl,de
@@ -554,6 +557,7 @@ eb_box:                         ; by direction: dx, dy, half w, half h ($24DA's 
         db 0,0,8,2, -4,-4,4,4, -4,-4,4,4, -4,-4,4,4, 0,0,2,8, 4,-4,4,4, 4,-4,4,4, 4,-4,4,4
 eb_kinds:                       ; by direction: the sprite kind ($3893E's cells, $70DA's flips)
         db 5, 7, 7, 7, 11, 8, 8, 8, 6, 9, 9, 9, 12, 10, 10, 10
+        db 14, 15, 16, 17       ; (16-19: the grenade's frames 1-4)
 eb_damage:                      ; his loss by the bullet's type ($2335), x DAMAGE_X
         db 0, 2*DAMAGE_X, 2*DAMAGE_X, 30*DAMAGE_X, 2*DAMAGE_X, 4*DAMAGE_X, 10*DAMAGE_X, 6*DAMAGE_X
         db 10*DAMAGE_X

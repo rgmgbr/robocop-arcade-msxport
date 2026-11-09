@@ -55,10 +55,11 @@ hud: images
 	$(VPYTHON) -I tools/msxhud.py "$(SET)" $(BUILD)/conv $(ENERGY)
 
 # M3: the enemies' sprites (tools/msxenemies.py): build/conv/enemies_spr.bin, .inc, .npz and a preview
-# (enemies.png), for the stage's thug types $01 and $2B
+# (enemies.png), for stage 1's types: the thugs $01 and $2B, the gunman $02, the motorcycle $05, its
+# explosions $0E and wheels $06, the bald thrower $1D (his grenade is a bullet: tools/msxsprites.py)
 enemies: images
 	$(VPYTHON) -I tools/msxenemies.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/frame/frame_pal.bin \
-		$(BUILD)/mame/frame/frame_palx.bin $(BUILD)/conv/stage1.pal $(BUILD)/conv 01 2b 02 01:12 05 0e 06
+		$(BUILD)/mame/frame/frame_palx.bin $(BUILD)/conv/stage1.pal $(BUILD)/conv 01 2b 02 01:12 05 0e 06 1d
 
 # Engine 2: the play-field objects' frames (tools/msxfield.py: the gunman up high's atlas)
 field: images

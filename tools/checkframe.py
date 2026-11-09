@@ -272,13 +272,13 @@ def main(argv: list[str]) -> int:
     eb_note = ""
     if "eb_tab" in lab:
         eb = lab["eb_tab"] - 0xE000
-        eb_kinds = [5, 7, 7, 7, 11, 8, 8, 8, 6, 9, 9, 9, 12, 10, 10, 10]
+        eb_kinds = [5, 7, 7, 7, 11, 8, 8, 8, 6, 9, 9, 9, 12, 10, 10, 10, 14, 15, 16, 17]   # (16-19: the grenade)
         drawn = 0
         for k in reversed(range(lab["EB_N"])):
             e = ram[eb + k * lab["EB_LEN"]:eb + (k + 1) * lab["EB_LEN"]]
             if not e[0] or e[13] & 3 != 1:
                 continue
-            kind = 13 if e[12] else eb_kinds[e[1] & 15]
+            kind = 13 if e[12] else eb_kinds[e[1] if e[1] < 20 else e[1] & 15]
             bul = spr[f"shot{kind}"]
             bx = e[15] - (32 if e[13] & 0x80 else 0)
             for v in range(16):

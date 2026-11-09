@@ -72,13 +72,13 @@ si_eb:
         ld de,SPR_SHOTS
         ld b,5
         call si_shots
-        ld hl,03000h+EB_SLOT*32 ; the bullets' (kinds 5-13), set 0
+        ld hl,03000h+EB_SLOT*32 ; the bullets' (kinds 5-13) and the grenade's (14-17), set 0
         ld de,SPR_SHOTS+5*48
-        ld b,9
+        ld b,13
         call si_shots
         ld hl,02000h+EB_SLOT*32 ; set 1
         ld de,SPR_SHOTS+5*48
-        ld b,9
+        ld b,13
         call si_shots
         ld hl,03A00h            ; set 0 attributes
         call si_sat
