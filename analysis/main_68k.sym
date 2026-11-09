@@ -408,7 +408,7 @@ b6fc ed209_act1 ED-209's action 1 (to be read)
 b888 ed209_act2 ED-209's action 2 (to be read)
 b8f6 ed209_act3 ED-209's action 3: when its energy is 0 and x <= camera + 192 (to be read)
 7c4e obj_draw_at draws a piece at ($FF9CEC, $FF9CF0) (draw_2c's extras; to be read)
-bf40 ed209_smoke_dy words by frame: draw_2c's second extra at y + this (inferred: smoke or sparks)
+bf40 ed209_smoke_dy words by frame (the walk's bob: 0, -3, -6, -6, ...): draw_2c's smoke ($3BB9E by +$43) at (x, y + this); its pieces lie 72-88 above (verified, REA 2026-11-09)
 +entry b688
 +entry b6fc
 +entry b888

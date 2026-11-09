@@ -608,6 +608,9 @@ record whenever the inputs, state or frames shown change).
     20-23 cells of palette 1); the gun ($3AC0E by +$38: 64 x 32, 48 x 48, 32 x 64) at (+$3C, +$3E)
     while +$42 is 0; the smoke ($3BB9E by +$43: four 63 x 48 frames of palette 4) at (x, y +
     $BF40[frame]) while +$43 is set (`obj_draw_at` $7C4E draws a record at ($FF9CEC, $FF9CF0)).
+    The smoke's pieces sit at dy 72-88 (each two cells high): the cloud covers its head and torso,
+    from 119 to 72 px above its feet (REA and MAME's snapshots, 2026-11-09); $BF40[frame] is the walk's
+    bob (0, -3, -6, -6, ...). After its energy's end the gun stays drawn (+$38 the last aim, +$42 0).
   - Its arrival (MAME write watch of $FFB3CD and $FFB3D1, `make playerlog OBJS=1 LOW=1 WATCH=...`): it
     is in no spawn record. The camera stops at the map's end (frame 1860: $FFB3D1 = 1, pc $9578);
     `task_01` ($2B88) then fades the stage's music (sound codes rising by 2 every few ticks up to
