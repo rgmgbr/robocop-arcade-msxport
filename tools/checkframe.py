@@ -202,7 +202,7 @@ def main(argv: list[str]) -> int:
             if cam + x < stage.shape[1]:
                 exp_idx[y, x] = stage[line, cam + x]
                 valid[y, x] = True
-    if "cr_jk" in lab and ram_b("cr_jk"):   # (a stack's cells being redrawn at the dump: unchecked)
+    if "cr_jk" in lab and 0 < ram_b("cr_jk") <= len(boxes):   # (a stack's cells being redrawn: unchecked)
         c0, r0, nc, nr = boxes[ram_b("cr_jk") - 1]
         for y in range(max(0, 16 * r0 - VIEW_Y), min(PLAY_H, 16 * (r0 + nr) - VIEW_Y)):
             for x in range(max(x_lo, 16 * c0 - cam), min(x_hi, 16 * (c0 + nc) - cam)):
