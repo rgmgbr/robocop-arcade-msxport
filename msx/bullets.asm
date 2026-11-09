@@ -224,6 +224,12 @@ epl1:
         ld a,(ix+0)
         or a
         jr z,epl9
+        cp GR_FLY               ; (a grenade: drawn into the play field, msx/gren.asm; the spark it
+        jr c,epl1a              ; becomes without an explosion stays a sprite)
+        ld a,(ix+12)
+        or a
+        jr z,epl9
+epl1a:
         ld l,(ix+6)             ; its top line: y - 264, from VIEW_Y - 15 to VIEW_Y + PLAY_H - 1
         ld h,(ix+7)
         ld de,-264

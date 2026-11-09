@@ -463,7 +463,7 @@ grt_boom:
         ld l,(ix+3)
         ld h,(ix+4)
         push ix
-        call x_ex_spawn
+        call bm_reqc            ; (the play field's explosion, msx/boom.asm)
         pop ix
         ld (ix+0),0             ; (the explosion shows it: the bullet is free)
         jr c,grt9

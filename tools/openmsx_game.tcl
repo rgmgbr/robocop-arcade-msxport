@@ -90,6 +90,7 @@ proc rg_dump {prefix} {
     close $f
     rg_write $prefix.ram [debug read_block memory 0xE000 0xA00]
     rg_write $prefix.ramd [debug read_block memory 0xD000 0x700]
+    rg_write $prefix.ramf [debug read_block memory 0xF200 0x40]
     return $prefix
 }
 proc rg_dump_at {t prefix} {

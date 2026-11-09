@@ -85,6 +85,14 @@ xer_no:
         or 1
         ret
 
+bm_reqc:                        ; (the grenade's explosion, msx/thrower.asm) as bm_req while ED-209 has not
+        ld a,(ED_PH)            ; come (they share its bytes; C: made, no spark); after: the sprite one
+        or a
+        jp nz,x_ex_spawn
+        call bm_req
+        scf
+        ret
+
 bm_req:                         ; (a broken crate, msx/crates.asm) HL = x, DE = y: the arcade's place of
         push hl                 ; its explosion, asked of msx/boom.asm (the far bank) in the first of
         ld hl,(BM_Q0)           ; BM_Q0 and BM_Q1 free; none free: none

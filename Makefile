@@ -37,7 +37,7 @@ TAG ?=
 # RoboCop's losses x DAMAGE (the arcade's own: 1); his energy a life (the arcade's default, Medium: 40)
 DAMAGE ?= 1
 ENERGY ?= 40
-rom: msxlevel sprites enemies hud field ed209 boom
+rom: msxlevel sprites enemies hud field ed209 boom gren
 	@mkdir -p $(BUILD)/rom
 	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin DB28 --inc $(BUILD)/rom/spawn1.inc
 	$(PYTHON) -I tools/mkrom.py $(BUILD)/conv/stage1 96 msx/game.asm \
@@ -48,6 +48,7 @@ rom: msxlevel sprites enemies hud field ed209 boom
 		--blob FLD=$(BUILD)/conv/field.bin \
 		--blob ED=$(BUILD)/conv/ed209.bin \
 		--blob BM=$(BUILD)/conv/boom.bin \
+		--blob GN=$(BUILD)/conv/gren.bin \
 		--blob SPN=$(BUILD)/rom/spawn1.bin \
 		--ram2 msx/ram2.asm --far msx/far.asm
 
@@ -72,6 +73,10 @@ field: images
 ed209: images
 	$(VPYTHON) -I tools/msxed209.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/frame/frame_pal.bin \
 		$(BUILD)/mame/frame/frame_palx.bin $(BUILD)/conv/stage1.pal $(BUILD)/conv
+
+# The thrower's grenade for the play field (tools/msxgren.py): build/conv/gren.bin, .inc, .npz
+gren: images
+	$(VPYTHON) -I tools/msxgren.py "$(SET)" $(BUILD)/conv
 
 # The crates' explosion for the play field (tools/msxboom.py): build/conv/boom.bin, .inc, .npz and a preview
 boom: images

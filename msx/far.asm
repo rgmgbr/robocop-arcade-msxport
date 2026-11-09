@@ -12,4 +12,5 @@ j_ed_tick:   jp x_ed_tick
 j_ed_feed:   jp x_ed_feed
         include "ed209.asm"
         include "boom.asm"
+        include "gren.asm"
         include "ed209_tab.inc"

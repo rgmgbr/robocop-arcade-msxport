@@ -76,7 +76,15 @@ ED_Y:      equ 479
 ED_HP:     equ 11
 ED_TOP:    equ ED_Y-256+ED_BOX_DY  ; its box's top line on a page
 ED_SX:     equ ED_BOX_W        ; the scratch's x in page 2 (the cache's 0), both at line ED_CY
-x_ed_tick:                      ; (the tick, after the enemies) its phase
+x_ed_tick:                      ; (the tick, after the enemies) the stage's first tick: the crates'
+        ld a,(ED_PH)            ; explosion's pictures and the grenades' (msx/boom.asm, msx/gren.asm);
+        or a                    ; the grenades every tick; then its phase
+        jr nz,zxt1
+        ld a,(bm_ld)
+        or a
+        call z,bm_load
+zxt1:
+        call gn_tick
         ld a,(ED_PH)
         or a
         jr z,et_w0
@@ -88,8 +96,11 @@ x_ed_tick:                      ; (the tick, after the enemies) its phase
         jp z,ed_clear
         ret
 et_w0:                          ; (before it: the crates' explosion, msx/boom.asm, whose state shares its
-        call bm_tick            ; bytes: its arrival waits for the explosion's end)
-        ld a,(bm_on)
+        call bm_tick            ; bytes: its arrival waits for the explosion's end, and for no job left
+        ld a,(bm_on)            ; half done: et_wait clears it)
+        or a
+        ret nz
+        ld a,(ed_job)
         or a
         ret nz
 et_wait:                        ; the camera at the map's end: its arrival counted (task_01: the
@@ -1167,6 +1178,11 @@ x_ed_feed:
         ld a,(ed_job)
         cp 12
         jr c,zxf0
+        cp 32
+        jr c,zxf1
+        sub 32
+        jp x_gn_feed            ; (32 on: a grenade's, msx/gren.asm)
+zxf1:
         sub 16
         jp nc,x_bm_feed         ; (16 on: the crates' explosion's, msx/boom.asm)
         xor a                   ; (none of the steps: no job)
