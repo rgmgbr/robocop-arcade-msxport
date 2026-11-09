@@ -293,14 +293,15 @@ hr10:
         inc hl
         djnz hr10
         ret
-hr_score:                       ; 1UP and the score's 8 digits, no leading zeros but the last two ($1FBE)
-        ld hl,h_row+HUD_UP_X
-        ld (hl),HC_UP_1
+hr_score:                       ; 1UP and the score's digits, no leading zeros but the last two ($1FBE):
+        ld hl,h_row+HUD_UP_X    ; 7 of its 8 (the 8th, 10 000 000 points, gave its cell to his weapon's
+        ld (hl),HC_UP_1         ; count: msx/weapons.asm)
         inc hl
         ld (hl),HC_UP_2
         ld hl,h_row+HUD_SC_X
         ld de,h_score
         ld bc,0400h             ; B: the bytes, C: 1 once a digit shows
+        jr hsc3                 ; (the first byte: its low digit only)
 hsc1:
         ld a,b
         dec a
@@ -313,6 +314,7 @@ hsc2:
         rrca
         rrca
         call hs_dig
+hsc3:
         ld a,(de)
         call hs_dig
         inc de

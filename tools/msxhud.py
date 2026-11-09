@@ -9,11 +9,14 @@ charlayout), printed as the arcade prints them (docs/ARCADE_ANALYSIS.md, "The HU
 - ENEMY: text 17 in palette 2 and eight cells of $64, each the boss's energy / 8 (hud_enemy, $343A);
 - TIME: chars $100-$102 and the time in M:SS (hud_time, $2292); palette 6, palette 2 under 0:30;
 - the score: 1UP (chars $82, $80) and eight BCD digits, no leading zeros but the last two ($1FBE).
+- his weapon: its icon and its shots left at the top right (":48", or "Full" for weapon 0).
 
 On the MSX the strip is one row of 32 cells: the three lines above it stay black (the split's
 register and colour writes, msx/game.asm), the glyphs take lines 3-10, line 11 is black. In a boss
 fight ENEMY and its bar take the score's place (the arcade shows both, in two rows the strip has no
-room for).
+room for). The score shows 7 digits: the 8th (10 000 000 points, out of reach) gave its cell to the
+weapon's count, which shows only while weapon 1 is his, between TIME and 1UP (the user's choice,
+2026-11-09). A test build shows TEST and its number in the score's place while the score is 0.
 
 Colours: SCREEN 5 entries 1-7 are RoboCop's, the same in every stage (black, light grey and grey
 serve the HUD); the split writes the HUD's own 8-15 and the VBL puts the stage's back. The HUD's
@@ -71,6 +74,7 @@ CELLS = (
     + [(f"BB_{k}", c, BAR) for k, c in enumerate(BAR_CHARS)]
     + [(f"BR_{k}", c, BAR_LOW) for k, c in enumerate(BAR_CHARS)]
     + [("WP_ICON", "icon", None)]
+    + [(f"TG_{c}", ord(c), TIME) for c in "TES"]   # a test build's TEST
 )
 # His weapon's icon (the arcade draws sprite cell $164 at the top right, by its shots left): an 8 x 8
 # magazine in the HUD's green, its cartridges in black (hand-drawn; the sprite is 16 x 16)
@@ -90,19 +94,20 @@ COLS = 32
 
 def layout(energy: int) -> dict[str, int]:
     """Cell columns: POWER 0-3, its bar from 4 (energy / 8 cells), TIME and its digits, then the
-    right part (13 cells to the edge): ENEMY and its 8 cells, or 1UP and the 8 score digits."""
+    right part (13 cells to the edge): ENEMY and its 8 cells, or 1UP and the score's 7 digits."""
     n = (energy + 7) // 8
-    lay = {"POW_X": 0, "BAR_X": 4, "BAR_N": n, "EN_X": 19, "EBAR_X": 24, "UP_X": 22, "SC_X": 24}
+    lay = {"POW_X": 0, "BAR_X": 4, "BAR_N": n, "EN_X": 19, "EBAR_X": 24, "UP_X": 23, "SC_X": 25,
+           "TAG_X": COLS - 6}
     time_x = min(4 + n + 1, 11)
     gap = 1 if time_x + 3 + 1 + 4 <= 18 else 0
     lay["TIME_X"], lay["TDIG_X"] = time_x, time_x + 3 + gap
     assert lay["BAR_X"] + n <= time_x and lay["TDIG_X"] + 4 <= lay["EN_X"], f"energy {energy}: no room"
-    # his weapon's count while weapon 1 is his: the icon and two digits (the arcade's ":" left out: with
-    # it the count touched 1UP, or a test build's number, and read as one number with it), between
-    # TIME and 1UP (a boss's ENEMY takes the place first)
-    lay["WP_X"] = lay["TDIG_X"] + 4
+    # his weapon's count while weapon 1 is his: the icon and two digits (the arcade's ":" left out),
+    # between TIME and 1UP with a blank cell either side (the user's choice, 2026-11-09: test28 had it
+    # against the time); a boss's ENEMY takes the place first
+    lay["WP_X"] = lay["TDIG_X"] + 5
     lay["WP_N"] = 3
-    assert lay["WP_X"] + lay["WP_N"] <= lay["UP_X"], f"energy {energy}: no room for the weapon's count"
+    assert lay["WP_X"] + lay["WP_N"] < lay["UP_X"], f"energy {energy}: no room for the weapon's count"
     return lay
 
 
@@ -182,14 +187,19 @@ def hud_row(lay: dict[str, int], points: int, tmin: int, tsec: int, score: bytes
                 row[lay["EBAR_X"] + k], left = "BR_0", left - bstep
     else:
         row[lay["UP_X"]], row[lay["UP_X"] + 1] = "UP_1", "UP_2"
-        digits = "".join(f"{v:02x}" for v in score)
+        n = COLS - lay["SC_X"]                  # (7 digits; 8 up to test28)
+        digits = "".join(f"{v:02x}" for v in score)[8 - n:]
         shown = False
         for k, ch in enumerate(digits):
-            shown = shown or ch != "0" or k >= 6
+            shown = shown or ch != "0" or k >= n - 2
             if shown:
                 row[lay["SC_X"] + k] = "SC_" + ch
-        if tag:                                 # a test build's number in 1UP's place (TAGSPR 0)
+        if tag and "TAG_X" not in lay:          # (test28: a test build's number in 1UP's place)
             row[lay["UP_X"]], row[lay["UP_X"] + 1] = f"TY_{tag // 10}", f"TY_{tag % 10}"
+        elif tag and not any(score):            # a test build: TEST and its number while the score is 0
+            row[lay["UP_X"]], row[lay["UP_X"] + 1] = "BLANK", "BLANK"
+            row[lay["TAG_X"]:lay["TAG_X"] + 6] = ["TG_T", "TG_E", "TG_S", "TG_T", f"TY_{tag // 10}",
+                                                  f"TY_{tag % 10}"]
         if weapon and "WP_X" in lay:            # (msx/weapons.asm x_w_hud)
             x = lay["WP_X"]
             cells = ["WP_ICON"] + (["TR_COL"] if lay.get("WP_N", 4) == 4 else []) + \
