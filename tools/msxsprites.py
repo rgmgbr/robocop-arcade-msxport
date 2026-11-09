@@ -83,6 +83,10 @@ SHOTS = [(0x15E, False), (0x15E, True), (0x15F, False), (0x160, False), (0x160, 
 EBULLETS = [(0x169, False, False), (0x169, True, False), (0x168, False, False), (0x168, True, False),
             (0x168, True, True), (0x168, False, True), (0x16A, False, False), (0x16A, False, True),
             (0x167, False, False)]
+# the thrower's grenade after them, kinds 14-17 (type $1E's frames, $3A39A's records: one cell each, $81A-$81D,
+# palette 10, the cell's lowest row on the object's y): an enemies' bullet on the MSX (msx/thrower.asm)
+GRENADE = [(0x81A + k, False, False) for k in range(4)]
+GRENADE_PAL = 10
 LEGS = list(range(0x0A, 0x12)) + [0x13, 0x14]   # walk cycle, crouched, in the air
 TORSOS = [0x48, 0x00, 0x01, 0x02, 0x03, 0x04, 0x15, 0x16, 0x17]
 # The gun facing right in grey (the user's choice on test8, 2026-11-07: "the gun's pixels more to
@@ -587,7 +591,7 @@ def main(argv: list[str]) -> int:
     look_at = 3 * nids
     body_at = look_at + 11 * 16 * 4
     shots_at = body_at + 0x49 * 2
-    head = bytearray(shots_at + 48 * (len(SHOTS) + len(EBULLETS)))
+    head = bytearray(shots_at + 48 * (len(SHOTS) + len(EBULLETS) + len(GRENADE)))
     head[look_at:shots_at] = b"\xff" * (shots_at - look_at)
     for (legs, t, left), i in look.items():
         head[look_at + ((legs - 0x0A) * 16 + TORSOS.index(t)) * 4 + left] = i
@@ -597,18 +601,20 @@ def main(argv: list[str]) -> int:
         head[body_at + b * 2 + left] = i
     # the shots: one layer, one colour a line from the whole palette
     shot_looks = []
-    for k, (code, mirror, flipy) in enumerate([(c, m, False) for c, m in SHOTS] + EBULLETS):
+    for k, (code, mirror, flipy) in enumerate([(c, m, False) for c, m in SHOTS] + EBULLETS + GRENADE):
         cell = cells[code][:, ::-1] if mirror else cells[code]
         if flipy:
             cell = cell[::-1]
-        vp = np.where(cell > 0, 4 * 16 + cell, 0)
+        grenade = k >= len(SHOTS) + len(EBULLETS)
+        vp = np.where(cell > 0, (GRENADE_PAL if grenade else 4) * 16 + cell, 0)
+        last = 15 if grenade else 16    # (the grenade, olive, never on entry 15: the hit flash's, shown green)
         bits = (cell > 0).astype(np.uint8)
         cols = bytearray(16)
         shot_look = np.zeros((16, 16), np.uint8)
         for y in range(16):
             m = vp[y] > 0
             if m.any():
-                cols[y] = int(dpen[vp[y][m]][:, 1:16].sum(0).argmin()) + 1
+                cols[y] = int(dpen[vp[y][m]][:, 1:last].sum(0).argmin()) + 1
                 shot_look[y, m] = cols[y]
         head[shots_at + 48 * k:shots_at + 48 * k + 48] = pattern_bytes(bits) + bytes(cols)
         shot_looks.append(shot_look)

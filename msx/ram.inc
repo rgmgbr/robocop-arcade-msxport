@@ -87,7 +87,7 @@ r_24b:     equ VARS+225        ; $FFB24B: shots still to fire
 r_nshots:  equ VARS+226        ; $FFB249: shots on screen
 r_flash:   equ VARS+227        ; 1: the muzzle flash shows this tick
 n_robo:    equ VARS+228        ; RoboCop's sprites this tick
-SHOT_SLOT: equ 55              ; the shots' patterns (5, tools/msxsprites.py SHOTS) in both sets
+SHOT_SLOT: equ 59              ; the shots' patterns (5, tools/msxsprites.py SHOTS) in both sets
 spr_base:  equ VARS+229        ; word: the sprite plane's left edge (cam_x; V9938: d_base)
 n_sh:      equ VARS+231        ; the shots drawn this tick
 grade:     equ VARS+236        ; the colour grade shown (pal.inc, tools/msxgrade.py)
@@ -100,7 +100,8 @@ set_rows:  equ row_src+4*MAXSPR ; 2 x (2 + 4 MAXSPR): the rows each set's colour
                                ; place after the enemy's rows, their count, then as row_src)
 SET_ROWS:  equ 2+4*MAXSPR
 MAXEN:     equ 14              ; an enemy's rows, at most (tools/msxenemies.py: 14)
-EB_SLOT:   equ 46              ; the bullets' patterns (tools/msxsprites.py EBULLETS, kinds 5-13); the
+EB_SLOT:   equ 46              ; the bullets' patterns (tools/msxsprites.py EBULLETS, kinds 5-13, and the
+                               ; thrower's grenade, GRENADE, kinds 14-17: patterns 46-58); the
                                ; enemies' are 20-45 (ENE_SLOT0, ENE_SLOT1), RoboCop's main entries 0-19
                                ; (he is never cut: his one-layer versions are not uploaded)
 EB_N:      equ 6               ; the enemies' bullets at once (the arcade's projectile table has 20)

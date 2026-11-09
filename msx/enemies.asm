@@ -198,23 +198,17 @@ esl2:
         ld (en_bounce),hl
         ret
 
-en_ai:                          ; its type's action (the types ported so far: $2B, $02, $01)
-        ld a,(en_type)
-        cp 002h
+en_ai:                          ; its type's action: the thugs $2B and $01 and the gunman $02 here, the
+        ld a,(en_type)          ; others from RAM3 (msx/thrower.asm x_ai3: the motorcycle, its explosions
+        cp 002h                 ; and wheels, the thrower and his grenade)
         jp z,gm_ai
         cp 001h
         jp z,o1_ai
-        cp 005h                 ; the motorcycle and its explosions (msx/bike.asm, run from RAM3)
-        jp z,bk_ai
-        cp 00Eh
-        jp z,ex_ai
-        cp 006h
-        jp z,wh_ai
         cp 02Bh
-        ret nz
-        ld a,(en_dead)
+        jp nz,ai3
+        ld a,(en_dead)          ; (killed: its hop, msx/thrower.asm x_dh)
         or a
-        ret nz
+        jp nz,dh
         ld a,(en_ticks)         ; obj_2b: the next (action, ticks) of its variant's script when the
         or a                    ; ticks run out (variant 1: only the walk, 255 ticks; it is off the
         jr nz,ea1               ; screen long before)
@@ -636,14 +630,7 @@ edm1:
         ld (en_dstep),a
         ld (en_dtick),a
         ld (en_ticks),a
-        ld a,(en_type)          ; the gunman: a hop of 5 px a tick, then he falls to the street (obj_02
-        cp 002h                 ; sets +$27 = 4: gravity with the ground probes; the hop and the fall
-        ret nz                  ; from a MAME log, the street as his ground an approximation)
-        ld hl,0FB00h
-        ld (en_vy),hl
-        ld a,1
-        ld (en_air),a
-        ret
+        jp hop                  ; its hop (FUN_5C64: msx/thrower.asm x_hop)
 
 en_fall:                        ; a killed gunman's fall: y by its speed, gravity 1 px a tick (at most 7)
         ld de,(en_vy)           ; until the street (FLOOR_Y - 1, the thugs' line)
@@ -708,7 +695,7 @@ en_death:                       ; obj_step6: it stands where it fell (a bounce s
         ld hl,death_01
         cp 001h
         jr z,ed0
-        ld hl,death_2b
+        call dscr3              ; (the street thug's, or the thrower's: msx/thrower.asm)
 ed0:
         add hl,de
         ld a,(hl)
@@ -813,6 +800,8 @@ sp_slot:                        ; A = a type, IX -> its record: C = its slot (0 
         cp 02Bh                 ; yet
         ret z
         cp 005h                 ; the motorcycle: the street's
+        ret z
+        cp 01Dh                 ; the bald thrower: the street's
         ret z
         cp 001h
         jr z,sps1

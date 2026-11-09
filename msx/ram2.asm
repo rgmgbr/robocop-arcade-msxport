@@ -100,9 +100,15 @@ j_w_room:    jp x_w_room
 j_w1_new:    jp x_w1_new
 j_w_chk:     jp x_w_chk
 j_w_hud:     jp x_w_hud
+j_ai3:       jp x_ai3
+j_hop:       jp x_hop
+j_dh:        jp x_dh
+j_dscr3:     jp x_dscr3
+j_gr_tick:   jp x_gr_tick
 
         include "bike.asm"
         include "weapons.asm"
+        include "thrower.asm"
 
         ds RAM3_END-160-$       ; the tables at RAM3's end (msx/equ.inc)
 j_shot_kind3:                   ; a shot's sprite by its code: weapon 0 by aim (up 2, up-right 3, right 0,

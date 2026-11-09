@@ -104,7 +104,7 @@ c7e0 task_09 a stage's special (table at $C806 by stage: stage 4 and the ending 
 8c0a obj_07 type $07: a gunman in a window (inferred)
 546c obj_0e type $0E: an explosion or hit flash, 20 frames (inferred)
 a048 obj_14 type $14: a pendulum: swings on an arc of radius 88 around (x, y - 136)
-a772 obj_1d type $1D: (stage 1, twice: triggers 1487 and 1663, y 479; to be read)
+a772 obj_1d type $1D, the bald thrower: (stage 1, twice: triggers 1487 and 1663, y 479); script by variant ($A866), actions $A878; killed before his throw: drops his grenade
 9004 obj_19 type $19: RoboCop's police car (stage 1's start, x 295 y 479; frames 1-4 cycle its roof light, 4 logic ticks each)
 6a66 obj_2b type $2B: the street thug, in twos and threes from both sides
 49b0 obj_run_b runs an object whose byte $23 bit 2 is set (task_19)
@@ -336,7 +336,7 @@ db28 spawns_stage1 stage 1's spawn list (40 records, end mark at $DFC0)
 8be8 draw_06 the wheels' draw routine (type $06)
 54ba draw_0e the explosions' draw routine (type $0E)
 53d2 explosion_spawn spawns an explosion by kind (the crates' debris use kind 24)
-a626 obj_1e type $1E: what the bald thrower $1D throws (inferred)
+a626 obj_1e type $1E, the bald thrower's grenade: gravity 0.1875 px a tick (at most 7), lands on $81/$8C/$8D, rolls 2 px a tick 18 ticks, then $4D52 (its death: an explosion)
 b606 obj_2c type $2C: stage 1's boss (inferred from MAME snapshots)
 bea0 draw_2c the boss's draw routine (type $2C)
 84fa draw_big the draw routine of types 3, 9, $1D, $1E
@@ -378,3 +378,27 @@ aeee obj_24 type $24: the crates' debris (explosion kind $18 from solid_draw's l
 1146a shot_spark a shot's state 1 (the handler table $1126C by +$E)
 +entry 11274
 +entry 1146a
+a866 thrower_scripts the bald thrower's scripts, longs by variant - 1: (action, ticks) pairs (1: $A86E = 1,224 2,48 4,1; 2: $A874 = 2,48 3,1)
+a878 thrower_actions the bald thrower's actions, longs by action - 1: $A888, $A912, $A9D2, $A9E4
+a888 thrower_act1 the bald thrower's walk: 3.5 px a tick to RoboCop until 48 < x - camera <= 208 or a wall (+$2D)
+a912 thrower_act2 the bald thrower's throw: frames 4-8 every 3 ticks, the grenade at frame 7 (FUN_A5CE: x, y - 48, (|dx| - 32) / 64, -5)
+a9d2 thrower_act3 the bald thrower's script from its start
+a9e4 thrower_act4 the bald thrower's script two pairs back (+$2E - 4)
+a5ce grenade_spawn a type $1E object: D0 x, D1 y, D2 x speed, D3 y speed (16.16, into +$38, +$3C), +$17 1, +$28 3
+4d52 obj_damage_d7 +$2B = 2, energy +$17 less D7; at 0 dying (+$16), speeds and action cleared, $4C90[type] = 1: sound $48; then FUN_5C64 (the hop)
++entry a888
++entry a912
++entry a9d2
++entry a9e4
++entry a5ce
++entry 4d52
++entry a772
+5c64 obj_death_hop a killed object's hop: vx $5CA8[type] away from RoboCop, vy $5D60[type], in the air with gravity when vy is not 0
+5ca8 death_hop_vx longs by type (16.16): $01, $2B, $1D 3.0
+5d60 death_hop_vy longs by type (16.16): $01, $2B, $1D -10.0
+6306 obj_1d_ground the thrower's walk probe: no ground ahead turns it back; with +$2D (a wall) action 10, ticks 0
+5098 death_1e the grenade's death script: F2,1 (an explosion), FF
+5110 death_1d the thrower's death script: 9,5 10,5 11,5 12,16 FF
+d0ce boxes_1e the grenade's boxes by frame: all $D0DE (0, 0, half 4 x 4)
++entry 5c64
++entry 6306

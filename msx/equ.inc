@@ -53,6 +53,13 @@ w_room:    equ RAM3_AT+18
 w1_new:    equ RAM3_AT+21
 w_chk:     equ RAM3_AT+24
 w_hud:     equ RAM3_AT+27
+ai3:       equ RAM3_AT+30
+hop:       equ RAM3_AT+33
+dh:        equ RAM3_AT+36
+dscr3:     equ RAM3_AT+39
+gr_tick:   equ RAM3_AT+42
+GR_FLY:    equ 64              ; the grenade's bullet types (msx/thrower.asm): in flight 64-71,
+GR_ROLL:   equ 80              ; rolling 81-98
 shot_kind3: equ RAM3_END-160   ; RAM3's tables, at its end: a shot's sprite and speed by its code
 shot_vel3: equ RAM3_END-128    ; (msx/weapons.asm)
 cr_init:   equ RAM2_AT         ; its entry points (ram2.asm's jump table, in this order: mkrom checks)

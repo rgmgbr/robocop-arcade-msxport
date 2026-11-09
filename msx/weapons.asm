@@ -160,6 +160,7 @@ x_ex_spawn:                     ; HL = x, DE = y
         or a
         jr z,exs1
         pop hl
+        or a                    ; (NC: none)
         ret
 exs1:
         push ix
@@ -183,4 +184,5 @@ exs2:
         ld (ix+en_frame-en_on),1
         ld (ix+en_anim-en_on),1
         ld (ix+en_act-en_on),3  ; (one: ex_at's fourth place, 0, 0; x_ex_ai ends it after it)
+        scf                     ; (carry: made)
         ret

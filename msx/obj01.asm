@@ -9,7 +9,7 @@
 o1_ai:
         ld a,(en_dead)
         or a
-        ret nz
+        jp nz,dh                ; (killed: its hop on the street, msx/thrower.asm x_dh)
         ld a,(en_ticks)
         or a
         jr nz,o1a1
