@@ -354,7 +354,8 @@ def main(argv: list[str]) -> int:
         bad[PLAY_H:PLAY_H + hb.shape[0]] |= hb
         hud_note = ", " + note
     n = int(bad.sum())
-    pal_note, pal_bad = "", False
+    cover = float(valid[:PLAY_H].mean())    # (a picture checked over less than 60 % of the play field is
+    pal_note, pal_bad = "", False           # not called exact: a guard against the model's own holes)
     if "grade" in lab:
         g = ram_b("grade")
         show = Path(argv[3]).with_suffix(".show.pal")      # as shown (tools/msxlevel.py's SHOW_SET)
@@ -364,7 +365,8 @@ def main(argv: list[str]) -> int:
     print(f"{prefix}: {'V9958' if v9958 else 'V9938'}, camera {cam}, RoboCop at {rx},{ry} "
           f"(composition {comp}{', moved up a line (y 216)' if up else ''}{pal_note}{enemy_note}{eb_note}"
           f"{hud_note}): "
-          + ("exact" if n == 0 else f"{n} pixels differ"))
+          + ("exact" if n == 0 and cover >= 0.6 else
+             f"exact, but only {100 * cover:.0f} % of the play field checked" if n == 0 else f"{n} pixels differ"))
     if n:
         ys, xs = np.nonzero(bad)
         print(f"  differences within x {xs.min()}-{xs.max()}, y {ys.min()}-{ys.max()}")
