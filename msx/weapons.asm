@@ -119,6 +119,15 @@ x_w_hud:                        ; (hud_row's end) its latched values, then its c
         ld (hl),HC_TY_0+TAG-10*(TAG/10)
 wh_tag:
         endif
+        ld a,(ED_PH)            ; the stage cleared (ED-209 gone): STAGE CLEAR in the score's place
+        cp 3
+        jr c,wh_nc
+        ld hl,wh_clear
+        ld de,h_row+20
+        ld bc,11
+        ldir
+        ret
+wh_nc:
         ld a,b
         or a
         ret z
@@ -143,6 +152,9 @@ wh_tag:
         add a,HC_TR_0
         ld (hl),a
         ret
+
+wh_clear:
+        db HC_TG_S,HC_TG_T,HC_TG_A,HC_TG_G,HC_TG_E,HC_BLANK,HC_TG_C,HC_TG_L,HC_TG_E,HC_TG_A,HC_TG_R
 
 ; A broken crate (solid_draw $19FAE): the explosion of the bike's, kind 2, one, at the crate's x and its
 ; y + 24 ($1B410 by type - 6: the word $0018 is that offset; MAME: $0E at y 455 for the crate at 431;

@@ -74,7 +74,7 @@ CELLS = (
     + [(f"BB_{k}", c, BAR) for k, c in enumerate(BAR_CHARS)]
     + [(f"BR_{k}", c, BAR_LOW) for k, c in enumerate(BAR_CHARS)]
     + [("WP_ICON", "icon", None)]
-    + [(f"TG_{c}", ord(c), TIME) for c in "TES"]   # a test build's TEST
+    + [(f"TG_{c}", ord(c), TIME) for c in "TESAGCLR"]   # TEST (a test build), STAGE CLEAR
 )
 # His weapon's icon (the arcade draws sprite cell $164 at the top right, by its shots left): an 8 x 8
 # magazine in the HUD's green, its cartridges in black (hand-drawn; the sprite is 16 x 16)

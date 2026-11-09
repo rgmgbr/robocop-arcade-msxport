@@ -58,6 +58,12 @@ hop:       equ RAM3_AT+33
 dh:        equ RAM3_AT+36
 dscr3:     equ RAM3_AT+39
 gr_tick:   equ RAM3_AT+42
+edt:       equ RAM3_AT+45
+edf:       equ RAM3_AT+48
+FAR_AT:    equ 0A000h          ; code in a ROM bank (FAR_BANK: tools/mkrom.py) mapped at A000h while it
+                               ; runs (msx/far.asm; its callers map it: ld a,FAR_BANK / ld (BANK_A000),a)
+ed_tick:   equ FAR_AT          ; its entry points (far.asm's jump table, in this order)
+ed_feed:   equ FAR_AT+3
 GR_FLY:    equ 64              ; the grenade's bullet types (msx/thrower.asm): in flight 64-71,
 GR_ROLL:   equ 80              ; rolling 81-98
 shot_kind3: equ RAM3_END-160   ; RAM3's tables, at its end: a shot's sprite and speed by its code
