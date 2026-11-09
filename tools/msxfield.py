@@ -4,17 +4,19 @@ drawn into the play field by the VDP in all 16 colours (robocop2's decision 13).
 
 The gunman up high (type $02) has the still frames 1-2 (up, aiming), 3 (hit), 6-7 (rising), and 3's
 silhouette in the hit flash's entry 15 (FLASH_COL); his fall (4) and the dead frame (5) go to a
-sprite slot (msx/field.asm). Each frame is drawn as obj_draw draws it (tools/msxenemies.py's
-picture: the object palette 10, as the sprites'), its pixels matched to the stage's frozen palette
-as the sprites' are (the same distance, lightness guard and hand-matched skin), never on entry 0 (the
-VDP's TIMP copies leave 0 out) nor on 15 (the flash's green).
+sprite slot (msx/field.asm). Frames 1-2 hold a gun, a record $66F8 draws over the frame by +$1E
+(tools/enemy_frames.py gun): the single shots' pistol (+$1E 1), and in the slots of their unused
+silhouettes the bursts' gun (+$1E 2; msx/field.asm fo_want's bit 4). Each frame is drawn as
+obj_draw draws it (tools/msxenemies.py's picture: the object palette 10, as the sprites'), its
+pixels matched to the stage's frozen palette as the sprites' are (the same distance, lightness
+guard and hand-matched skin), never on entry 0 (the VDP's TIMP copies leave 0 out) nor on 15 (the
+flash's green).
 
-An object's rectangle: 32 x 64 from (x - 15, y - 31) of its anchor (the frames' union). The atlas:
-VRAM lines FIELD_Y0 on, 256 x 96: row 0 (48 lines) frames 1, 2, 3, 7 in both facings, 32 px each;
-row 1: 3's silhouettes, then 6 (16 lines). Writes <out>/field.bin (the atlas, 128 bytes a line, the
-ROM's blob FLD), field.inc (FIELD_* equates), field_tab.inc (fld_tab: per frame 1-7, facing and
-silhouette, its atlas x, y, w, h and its place in the rectangle; w 0: not a field frame), field.npz (the atlas's indices and the table,
-for tools/checkframe.py) and field.png.
+An object's rectangle: 36 x 64 from (x - 17, y - 31) of its anchor (the pictures' union). The
+atlas: VRAM lines FIELD_Y0 on, 256 x FIELD_LINES, each picture cropped to its pixels, packed in
+shelves. Writes <out>/field.bin (the atlas, 128 bytes a line, the ROM's blob FLD), field.inc
+(FIELD_* equates), field_tab.inc (fld_tab: per frame 1-7, facing and alt, its atlas x, y, w, h and
+its place in the rectangle; w 0: not a field frame), field.npz (the atlas's indices and the table, for tools/checkframe.py) and field.png.
 
 usage: msxfield.py <set .zip> <maincpu.bin> <pal.bin> <palx.bin> <stage .pal> <out dir>
 """
@@ -27,7 +29,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from enemy_frames import frame_set  # noqa: E402
+from enemy_frames import frame_set, gun  # noqa: E402
 from levelmap import palette  # noqa: E402
 from msxenemies import LIGHT_TOL, LIGHT_W, MATCH_AS, MATCH_SHOWN, picture  # noqa: E402
 from enemy_frames import OBJ_PALETTE  # noqa: E402
@@ -36,17 +38,16 @@ from msxlevel import LAB_W, lab  # noqa: E402
 from robocop_frames import sprite_cells  # noqa: E402
 
 FIELD_Y0 = 768
-RECT_W, RECT_H, RECT_DX, RECT_DY = 32, 64, 15, 31
+FIELD_LINES = 96
+# the rectangle: the union of the pictures' pixels, -17..18 across (frame 1's guns: the bursts' 26 px
+# wide, out to 18 px on its side), -21..27 down; FO_DX odd as before (the gunmen's x are odd: their
+# rectangles start on even pixels, the HMMM copies' bytes)
+RECT_W, RECT_H, RECT_DX, RECT_DY = 36, 64, 17, 31
 FLASH = 15
-# (frame, facing, silhouette) -> atlas (x, y)
-PLACES = {}
-for i, f in enumerate((1, 2, 3, 7)):
-    for fc in (0, 1):
-        PLACES[(f, fc, 0)] = (64 * i + 32 * fc, 0)
-PLACES[(3, 0, 1)] = (0, 48)
-PLACES[(3, 1, 1)] = (32, 48)
-PLACES[(6, 0, 0)] = (64, 48)
-PLACES[(6, 1, 0)] = (96, 48)
+# (frame, facing, alt: 3's silhouette, 1-2's bursts' gun), each cropped to its pixels and packed into
+# the atlas in shelves (tallest first)
+PICTURES = [(f, fc, alt) for f in (1, 2, 3, 6, 7) for fc in (0, 1) for alt in (0, 1)
+            if alt == 0 or f in (1, 2, 3)]
 
 
 def main(argv: list[str]) -> int:
@@ -69,17 +70,30 @@ def main(argv: list[str]) -> int:
     dpen[:, 0] = 1e9                    # never 0 (TIMP) nor the flash's 15
     dpen[:, FLASH] = 1e9
     best = dpen.argmin(1)
-    atlas = np.zeros((96, 256), np.uint8)
+    atlas = np.zeros((FIELD_LINES, 256), np.uint8)
     tab = {}
     fs = frame_set(prog, 0x02)
-    for (f, fc, sil), (x, y) in PLACES.items():
-        img, ax, ay = picture(prog, fs[f - 1], bool(fc), cells)
+    pics = []
+    for f, fc, alt in PICTURES:
+        sil = alt and f == 3            # alt: frame 3's silhouette, frames 1-2's bursts' gun
+        img, ax, ay = picture(prog, fs[f - 1], bool(fc), cells, gun_at=gun(prog, 0x02, f, 2 if alt else 1))
+        ys, xs = np.nonzero(img)
+        img = img[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        ax, ay = ax - xs.min(), ay - ys.min()
         h, w = img.shape
         ox, oy = RECT_DX - ax, RECT_DY - ay
-        assert 0 <= ox and ox + w <= RECT_W and 0 <= oy and oy + h <= RECT_H, (f, fc, ox, oy, w, h)
-        pix = np.where(img > 0, FLASH if sil else best[img], 0).astype(np.uint8)
+        assert 0 <= ox and ox + w <= RECT_W and 0 <= oy and oy + h <= RECT_H, (f, fc, alt, ox, oy, w, h)
+        pics.append(((f, fc, alt), np.where(img > 0, FLASH if sil else best[img], 0).astype(np.uint8), ox, oy))
+    x = y = row_h = 0
+    for key, pix, ox, oy in sorted(pics, key=lambda p: -p[1].shape[0]):
+        h, w = pix.shape
+        if x + w > 256:
+            x, y, row_h = 0, y + row_h, 0
+        row_h = max(row_h, h)
+        assert y + h <= FIELD_LINES, ("the atlas is full", key)
         atlas[y:y + h, x:x + w] = pix
-        tab[(f, fc, sil)] = (x, FIELD_Y0 + y, w, h, ox, oy)
+        tab[key] = (x, FIELD_Y0 + y, w, h, ox, oy)
+        x += w
     out = Path(argv[6])
     packed = ((atlas[:, 0::2] << 4) | atlas[:, 1::2]).astype(np.uint8)
     (out / "field.bin").write_bytes(packed.tobytes())
@@ -91,13 +105,13 @@ def main(argv: list[str]) -> int:
     (out / "field.inc").write_text(       # (a blob's .inc: equates only, tools/mkrom.py puts it in rom.inc)
         "; generated by tools/msxfield.py: the play-field objects' frames (the gunman, type $02)\n"
         f"FIELD_Y0:   equ {FIELD_Y0}\n"
-        f"FIELD_LINES: equ {atlas.shape[0]}\n"
+        f"FIELD_LINES: equ {FIELD_LINES}\n"
         f"FO_W:       equ {RECT_W}\n"
         f"FO_H:       equ {RECT_H}\n"
         f"FO_DX:      equ {RECT_DX}\n"
         f"FO_DY:      equ {RECT_DY}\n")
     (out / "field_tab.inc").write_text(   # (data: msx/game.asm includes it at the code's end)
-        "fld_tab:    ; frames 1-7 x facing x silhouette: atlas x, y (word), w, h, rect x, rect y (8 bytes)\n"
+        "fld_tab:    ; frames 1-7 x facing x alt (3: silhouette; 1-2: the bursts' gun): atlas x, y (word), w, h, rect x, rect y (8 bytes)\n"
         + "".join(f"        db {x}\n        dw {y}\n        db {w},{h},{ox},{oy},0\n" for x, y, w, h, ox, oy in rows))
     np.savez_compressed(out / "field.npz", atlas=atlas, tab=np.array(rows, np.int32),
                         rect=np.array((RECT_W, RECT_H, RECT_DX, RECT_DY)), y0=np.array(FIELD_Y0))

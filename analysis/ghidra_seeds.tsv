@@ -58,6 +58,7 @@
 0x5b1a	label	punch_test
 0x5b2a	function	obj_step2
 0x5fae	function	task_05
+0x5ffc	label	obj_draw_table
 0x60b2	function	obj_01
 0x61ec	function	obj_01_walkto
 0x624c	function	obj_01_walk4
@@ -75,6 +76,7 @@
 0x65cc	function	obj_ground_walk
 0x6686	function	obj_range_back
 0x66c6	function	obj_walk_frames
+0x66f8	function	obj_draw_armed
 0x6770	function	obj_02
 0x696e	function	obj_01_special
 0x6a66	function	obj_2b
@@ -176,3 +178,4 @@
 0x20054	label	lv_back_blockmaps
 0x20070	label	lv_back_blocks
 0x2008c	label	lv_ground_blockmaps
+0x3848e	label	gun_frames

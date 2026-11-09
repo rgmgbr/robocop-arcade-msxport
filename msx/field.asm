@@ -3,8 +3,8 @@
 ; colours, as many at once as the arcade shows (FO_N field slots).
 
 ; Each field object (FO) has a still rectangle, FO_W x FO_H from its anchor less (FO_DX, FO_DY), set
-; when it comes (fo_arrive). Its strips are the parts of the rectangle in each 16-px map column (2 or
-; 3). A strip's background is captured once into the object's cache (32 k, FC_Y) from a page where
+; when it comes (fo_arrive). Its strips are the parts of the rectangle in each 16-px map column (3 or
+; 4). A strip's background is captured once into the object's cache (FO_W k, FC_Y) from a page where
 ; its column has been drawn and the object never was (fo_cap); then the object is composed in the
 ; scratch (FS_X, FC_Y): its background, its frame over it (LMMM, TIMP: tools/msxfield.py's atlas),
 ; and the scratch's strips are copied onto every page that shows them: the V9958's ring, or the
@@ -194,13 +194,20 @@ fo_want:                        ; C = an object: A = its wanted picture, E = its
         add a,a
         add a,a
         or d
-        ld d,a
+        ld d,a                  ; bit 4: frame 3's hit flash (its silhouette); frames 1-2's gun of the
+        ld a,(ix+en_frame-en_on) ; bursts (+$1E 2: the arcade draws a gun piece by +$1E, $66F8), 0 the
+        cp 3                    ; single shots' (+$1E 1)
+        jr z,fow_h
+        jr nc,fow1
+        ld a,(ix+en_f1e-en_on)
+        cp 2
+        jr nz,fow1
+        set 4,d
+        jr fow1
+fow_h:
         ld a,(ix+en_flash-en_on)
         or a
         jr z,fow1
-        ld a,(ix+en_frame-en_on)
-        cp 3
-        jr nz,fow1
         set 4,d
 fow1:
         pop bc                  ; (C = the object)
@@ -304,12 +311,25 @@ fo_feed:
         ld a,(fo_dirty)
         or a
         ret z
-        ld c,0
+        ld a,(fo_cur)           ; the next dirty object after the last one (in turn: the lowest first
+        ld c,a                  ; starved the others while one hopped)
+        ld b,FO_N
 fof1:
-        rrca
-        jr c,fof2
         inc c
-        jr fof1
+        ld a,c
+        cp FO_N
+        jr c,fof1a
+        ld c,0
+fof1a:
+        ld a,c
+        push bc
+        call fo_bit
+        pop bc
+        ld hl,fo_dirty
+        and (hl)
+        jr nz,fof2
+        djnz fof1
+        ret
 fof2:
         ld a,c
         ld (fo_cur),a
@@ -341,6 +361,7 @@ fof2:
         ld (fo_st),a
         xor a
         ld (fo_si),a
+        ld (fo_pj),a
 ff_step:
         ld a,(fo_st)
         cp 2
@@ -365,12 +386,29 @@ ff_strip:                       ; IX -> strip fo_si, C = fo_si; carry while fo_s
         ccf
         ret
 
+fo_cx:                          ; A = the job's object's cache x, FO_W k (B spoilt)
+        ld a,(fo_cur)
+        ld b,a
+        xor a
+        inc b
+fcx1:
+        dec b
+        ret z
+        add a,FO_W
+        jr fcx1
+
 fo_capbit:                      ; A = a strip: A = its bit, HL -> fo_jcap (B spoilt)
         call fo_bit
         ld hl,fo_jcap
         ret
 
-ff_cap:                         ; 1: the next strip shown somewhere and not captured: captured from there
+ff_cap:                         ; 1: the next strip shown somewhere and not captured: captured from there,
+        ld a,(fo_pj)            ; then its parts in other objects' rectangles that they have captured
+        or a                    ; patched from their caches (fo_patch, RAM code: their background
+        jr z,ffa0               ; there is clean, the page may show their pictures)
+        call fo_patch
+        ret nz
+ffa0:
         call ff_strip
         jr nc,ffa9
         ld a,c
@@ -390,12 +428,7 @@ ffa2:
         ld (hl),d
         inc hl
         call fo_line            ; SY = the rectangle's page line + 256 page
-        ld a,(fo_cur)           ; DX = 32 k + the strip's offset
-        add a,a
-        add a,a
-        add a,a
-        add a,a
-        add a,a
+        call fo_cx              ; DX = FO_W k + the strip's offset
         add a,(ix+0)
         ld hl,(fo_x0)
         sub l
@@ -411,9 +444,9 @@ ffa2:
         call fo_capbit
         or (hl)
         ld (hl),a
-        ld hl,fo_si
-        inc (hl)
-        or 1
+        ld a,1                  ; (its patches next; fo_patch moves fo_si on)
+        ld (fo_pj),a
+        or a
         ret
 ffa8:
         ld hl,fo_si
@@ -426,15 +459,10 @@ ffa9:
         ld a,2
         ld (fo_st),a
 ff_bg:                          ; 2: the scratch: the cache (all of it)
-        ld a,(fo_cur)
-        add a,a
-        add a,a
-        add a,a
-        add a,a
-        add a,a
+        call fo_cx
         ld l,a
         ld h,0
-        ld (fo_cb),hl           ; SX = 32 k
+        ld (fo_cb),hl           ; SX = FO_W k
         ld hl,FC_Y
         ld (fo_cb+2),hl
         ld hl,FS_X
@@ -448,23 +476,21 @@ ff_bg:                          ; 2: the scratch: the cache (all of it)
         xor a
         ld (fo_cb+12),a
         ld (fo_cb+13),a
+        ld (fo_nj),a
+        ld (fo_si),a
         ld a,3
         ld (fo_st),a
         ld a,0D0h
         call fo_go
         or 1
         ret
-ff_fr:                          ; 3: the frame over it (LMMM, TIMP), if any is left after the clipping
-        ld a,4
+ff_fr:                          ; 3: the frames over it (LMMM, TIMP), one a call (fo_nbr, RAM code): in the
+        call fo_nbr             ; objects' order (the checks' order: a later one on top), ours whole, the
+        ret nz                  ; others' in our strips where they have captured them (rectangles 36 px
+        ld a,4                  ; wide, 32 px apart in stage 1's restaurant: they share a few columns)
         ld (fo_st),a
         xor a
         ld (fo_si),a
-        call fo_frame
-        jr nc,ff_cp
-        ld a,098h
-        call fo_go
-        or 1
-        ret
 ff_cp:                          ; 4: the captured strips onto the page being built, 5: onto the shown
         ld a,(fo_st)            ; page or the ring
         sub 4
@@ -530,9 +556,10 @@ ff_done:                        ; (the VDP idle: the job's last command done) it
         xor a
         ld (fo_busy),a
         ld (fo_st),a
-        jp fo_feed              ; (the next dirty object's job)
+        ret                     ; Z (the scroll's turn before the next job: jobs on every tick, a
+                                ; killed gunman's hop, kept the V9958's ring from its next column)
 
-fo_strips:                      ; fo_cur's strips: fo_sn (2-3), each its map x (fo_s0, word), width
+fo_strips:                      ; fo_cur's strips: fo_sn (3-4), each its map x (fo_s0, word), width
         ld a,(fo_cur)           ; (fo_sw), column (fo_sc)
         ld c,a
         ld b,0
@@ -675,7 +702,10 @@ fwh_b:
 fwh_b1:
         pop hl
         cp (ix+3)
-        jr z,fwh_no
+        jr nz,fwh_in
+        ld a,(cj_row)           ; the new column: drawn once its job is done (b_state is still 2 when
+        cp CJ_END               ; fo_col_done marks its objects: refusing it then left a strip of a
+        jr c,fwh_no             ; gunman at the right edge undrawn until his picture changed, test24)
 fwh_in:                         ; HL = the page's base: base <= x, x + w <= base + 256
         ld e,(ix+0)
         ld d,(ix+1)
@@ -732,21 +762,21 @@ fo_nxny:                        ; NX = the strip's width, NY = FO_H; CLR, ARG 0
         ld (fo_cb+10),a
         ret
 
-fo_frame:                       ; the frame's LMMM into fo_cb: carry when there is one (some line left)
-        ld a,(fo_jpic)          ; the frame: fld_tab's entry (frame - 1) x 4 + facing x 2 + silhouette
+fo_ent:                         ; A = a picture: IY -> its fld_tab entry, (frame - 1) x 4 + facing x 2 +
+        ld c,a                  ; alt; NZ when it has a frame (w not 0)
         and 7
-        ret z                   ; (no carry after AND)
+        ret z
         dec a
         add a,a
         add a,a
         ld b,a
-        ld a,(fo_jpic)
+        ld a,c
         rrca
         rrca
         and 2
         add a,b
         ld b,a
-        ld a,(fo_jpic)
+        ld a,c
         rrca
         rrca
         rrca
@@ -764,6 +794,11 @@ fo_frame:                       ; the frame's LMMM into fo_cb: carry when there 
         pop iy
         ld a,(iy+3)             ; w 0: none
         or a
+        ret
+
+fo_frame:                       ; the frame's LMMM into fo_cb: carry when there is one (some line left)
+        ld a,(fo_jpic)
+        call fo_ent
         jr z,fr_none
         ld a,(iy+0)             ; SX, SY
         ld (fo_cb),a

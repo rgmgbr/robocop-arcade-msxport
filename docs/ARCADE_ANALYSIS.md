@@ -714,6 +714,18 @@ record whenever the inputs, state or frames shown change).
   screen show those very entries, shifted alike by at most 16 px (the log reads the objects a tick
   after the list shown was built; the rest changed frame in between). The routines found before
   ($1300C, $15052, $1381C's group) draw the shooting bonus and props.
+- **The guns** (REA, 2026-11-09, after the user asked where the gunmen's guns were): the objects'
+  draw routines are in the table at $5FFC (longs by type - 1). Types $01, $02 and $08 use
+  `obj_draw_armed` ($66F8): their frame (sets[type - 1], frame +$12), then, when +$1E is set, a
+  second record over it from `gun_frames` ($3848E: longs by type - 1, then frame - 1, then
+  +$1E - 1). The same bodies carry several guns: +$1E 1 a pistol (one cell, palette 10), 2 to 5
+  one other gun (one cell: a submachine gun), 6 a tank on the back with a hose (two or three
+  cells, palette 12; inferred: a flamethrower). Frames without a gun point at an empty record
+  ($385E6, no pieces): type $01's frames 1-8 hold one (walking, crouched, aiming), 9-16 none;
+  type $02's frames 1-2 (aiming), 3-7 none. Stage 1's spawn list has type $01 with +$1E 1 eight
+  times and 2 three times, type $02 with 1 seven times and 2 three times. Verified: the frames
+  composed with their gun drawn after (over) the body match a MAME snapshot of stage 1 pixel for
+  pixel (frames 1-2, +$1E 1 and 2, both facings; drawn the other way they differ).
   Their height: obj_draw draws an object's lowest row on its y (a piece with dy 0 covers y - 15
   to y), RoboCop's emitter on y - 1 ($FFB260 = camera + 256 - y); on the street the thugs have y
   479 (MAME log: every type $2B and most type $01 samples), RoboCop 480: their soles share a

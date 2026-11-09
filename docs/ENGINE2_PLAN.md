@@ -183,3 +183,52 @@ HB-F1XDJ and the FS-A1GT, a test ROM for the user's machines.
   rows. Fixed (en_room, msx/ram2.asm): then a dying enemy gives way, gone at once (slot 1's
   first). Also found by the fixed check: the crates' cells were never redrawn (their strip's x
   given in world, not map, coordinates); fixed before any ROM was sent with them.
+- **The gunmen's guns and a strip left undrawn (test25, 2026-11-09).** The user, from test24's
+  pictures: the window gunman facing left looked cut, and the gunmen had no guns.
+  - The cut: on the V9938 a play-field object's strip in the column the scroll had just drawn was
+    never captured. fo_col_done marks the objects there when the column's job ends, but b_state is
+    still 2 then (the scroll's next step sets 3), and fo_where refused the build page's new column
+    in state 2: the job ran, captured nothing there and was done; nothing marked the object again
+    until its picture changed. test24's crate run: the brick building's gunman showed one of his
+    two strips for 22 dumps in a row. Fixed: in state 2 the new column counts as drawn once its
+    job is done (cj_row at CJ_END). The V9958's ring was not affected (its column range is set
+    before the column's job).
+  - The guns: the arcade draws them as a second record over the frame (`obj_draw_armed`, the
+    ledger's "The guns"); the port's pictures held the bodies only. tools/msxfield.py now composes
+    the gunman's frames 1-2 with the single shots' pistol (+$1E 1) and, in their unused
+    silhouette slots, the bursts' gun (+$1E 2; fo_want's bit 4), each picture cropped to its
+    pixels and packed in shelves. The bursts' gun reaches 18 px from the anchor: the rectangle
+    grew from 32 x 64 at (x - 15, y - 31) to 36 x 64 at (x - 17, y - 31) (3 or 4 strips, caches
+    at 36 k, the scratch at 180).
+  - Shared columns: stage 1's restaurant has its gunmen 32 px apart, so neighbours' rectangles
+    now share 4 px, and a job copying its whole strips wiped a neighbour's gun tip there (seen by
+    the checks at once: 2 pixels a picture). msx/fieldnb.asm (run from RAM): a strip captured
+    from a page takes its part inside another object's rectangle from that object's cache when
+    it has captured that column (the caches stay clean: the first to capture a column found it
+    clean), and the job draws the others' frames over the scratch in their order, in each of its
+    strips where they have captured that column, clipped to its rectangle; its own frame whole.
+    Any job then leaves the shared columns as tools/checkframe.py draws them (a later object on
+    top), whichever object ran last.
+  - The street thugs (type $01, sprites): their frames 1-8 hold the gun too. tools/msxenemies.py
+    can draw it (the pistol's pictures, then the bursts' gun as the type with bit 6 set; en_rec
+    picks them by +$1E), but on the lines the gun shares with the body their clothes lose colour
+    (each enemy has 3 sprites a line) and the pictures take more sprite rows: in test25's first
+    checks a thug lost his legs for a tick beside another (the rows past the table's room). The
+    thugs' look is frozen: test25 keeps test24's thug pictures (SPRITE_GUNS: the gunman only) and
+    the user decides on build/msx/ROBOCOP_ARCADE_test25_thug_guns.png.
+  - The jobs' turns: a job's end now returns to feed_step (the scroll's turn before the next job:
+    jobs back to back, a hop's on every tick and another object waiting, kept the V9958's ring
+    from its next column, found by the HB-F1XDJ's kill walk), and the next job is the next dirty
+    object after the last one (the lowest first starved the others while one hopped).
+  - The V9958's ring and the jobs: test25's first build lost a column at the screen's right edge
+    on the HB-F1XDJ for 12 ticks (the kill walk: two gunmen killed up high hop, a job on every
+    tick, and the longer jobs, 3-4 strips and the neighbours' frames, took every feed): the scroll
+    only starts new work when no job is running or waiting, and the camera never waits for the
+    ring. Now on the V9958 a column the ring lacks (v58_need: [cx - 1, cx + 17]) starts before a
+    new job. The V9938 is unchanged: its camera waits at the page's edge.
+  - Speed (ticks in 5 s, the kill walk's keys, emulated 20-25, 25-30, 30-35, 35-40 s): the Expert
+    test24 100, 99, 123, 135, test25 98, 99, 120, 134; the HB-F1XDJ test24 108, 107, 125, 137,
+    test25 107, 104, 124, 137.
+  - Checked with test25's ROM on freshly powered machines (the Expert, the HB-F1XDJ, the
+    FS-A1GT): the crates' walk (160 pictures each) and the kill walk (170 each), 990 exact, no
+    lost VRAM write.
