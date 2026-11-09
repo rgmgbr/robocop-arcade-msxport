@@ -614,8 +614,9 @@ and a run on a freshly powered machine. Release candidates go to the user for th
         192 blinking). A state change patches the map in RAM and copies the cells that change from
         the tile cache (one VDP command a feed, the page being built first). Not yet: the debris
         (explosion kind 24), the pickup's weapon 1 (a three-way shot, player_shot_1: kept in
-        wp_kind), the enemies and the bullets against the crates. Checked: 160 dumps exact on each
-        of the Expert, the HB-F1XDJ and the FS-A1GT (every state, 40 with him on a crate).
+        wp_kind), the enemies and the bullets against the crates. Checked with test24 (after the
+        checker's fix: docs/ENGINE2_PLAN.md): 160 dumps exact on each of the Expert, the HB-F1XDJ
+        and the FS-A1GT (every state, him on a crate), and the usual walk's 170 on each.
    - **The code run from RAM** (msx/ram2.asm, 2026-11-08): the fixed code banks (16 KiB) were full;
      tools/mkrom.py assembles msx/ram2.asm after msx/game.asm with its labels into a ROM bank,
      init copies it to D680h-DFFFh, and its entry points are a jump table msx/equ.inc names (mkrom
