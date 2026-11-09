@@ -85,6 +85,28 @@ for addr in pairs(watched) do
       end
     end)
 end
+-- MAMEPLAYER_SOUND=1: every write of the sound CPU to its chips (YM2203 at $0800-$0801, YM3812 at
+-- $1000-$1001, the OKI MSM6295 at $3800) and every sound command the 68000 sends (the latch at
+-- $30C014), to sound.txt: the emulated time in seconds, the machine frame, the chip, the offset, the
+-- byte (docs/SOUND_PLAN.md)
+local soundlog = (os.getenv("MAMEPLAYER_SOUND") == "1") and assert(io.open("sound.txt", "w"))
+mameplayer_sound = {}
+if soundlog then
+  soundlog:write("# time frame chip offset data (opn = YM2203, opl = YM3812, oki = MSM6295, cmd = the 68000's)\n")
+  local amem = manager.machine.devices[":audiocpu"].spaces["program"]
+  local function tap(space, from, to, name)
+    mameplayer_sound[#mameplayer_sound + 1] = space:install_write_tap(from, to, "snd_" .. name,
+      function(offset, data, mask)
+        if name == "cmd" and (mask & 0x00ff) == 0 then return end
+        soundlog:write(string.format("%.6f %d %s %x %02x\n", manager.machine.time:as_double(), frames, name,
+          offset - from, data & 0xff))
+      end)
+  end
+  tap(amem, 0x0800, 0x0801, "opn")
+  tap(amem, 0x1000, 0x1001, "opl")
+  tap(amem, 0x3800, 0x3800, "oki")
+  tap(mem, 0x30c014, 0x30c015, "cmd")
+end
 local shown = {}
 mameplayer_tap = mem:install_write_tap(0x30c012, 0x30c013, "sprite_dma", function(offset, data, mask)
   for i = 0, 0x3ff do shown[i] = mem:read_u16(0xffc000 + 2 * i) end
@@ -181,6 +203,7 @@ mameplayer_sub = emu.add_machine_frame_notifier(function()
     out:close()
     if objlog then objlog:close() end
     if watchlog then watchlog:close() end
+    if soundlog then soundlog:close() end
     manager.machine:exit()
   end
 end)

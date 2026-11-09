@@ -142,7 +142,7 @@ play:
 # WATCH=ffb540,ff8fa9 logs those bytes' changes with the writer's PC (build/mame/player/watch.txt).
 playerlog:
 	@rm -rf $(BUILD)/mame/player && mkdir -p $(BUILD)/mame/player
-	cd $(BUILD)/mame/player && $(MAMEENV) MAMEPLAYER_LONG=$(LONG) MAMEPLAYER_GUN=$(GUN) MAMEPLAYER_OBJS=$(OBJS) MAMEPLAYER_LOW=$(LOW) MAMEPLAYER_WEAPON=$(WEAPON) MAMEPLAYER_WATCH=$(WATCH) MAMEPLAYER_CLEAR02=$(CLEAR02) MAMEPLAYER_SNAP=$(SNAP) $(MAME) $(MAMEHEADLESS) -rompath "$(CURDIR)/arcade" -nothrottle \
+	cd $(BUILD)/mame/player && $(MAMEENV) MAMEPLAYER_LONG=$(LONG) MAMEPLAYER_GUN=$(GUN) MAMEPLAYER_OBJS=$(OBJS) MAMEPLAYER_LOW=$(LOW) MAMEPLAYER_WEAPON=$(WEAPON) MAMEPLAYER_WATCH=$(WATCH) MAMEPLAYER_CLEAR02=$(CLEAR02) MAMEPLAYER_SNAP=$(SNAP) MAMEPLAYER_SOUND=$(SOUND) $(MAME) $(MAMEHEADLESS) -rompath "$(CURDIR)/arcade" -nothrottle \
 		-seconds_to_run 600 -autoboot_script "$(CURDIR)/tools/mameplayer.lua" robocop > run.log 2>&1
 
 # The shown sprite list's order around his shots (tools/mameorder.lua): build/mame/order/order.txt
