@@ -37,7 +37,7 @@ TAG ?=
 # RoboCop's losses x DAMAGE (the arcade's own: 1); his energy a life (the arcade's default, Medium: 40)
 DAMAGE ?= 1
 ENERGY ?= 40
-rom: msxlevel sprites enemies hud field ed209
+rom: msxlevel sprites enemies hud field ed209 boom
 	@mkdir -p $(BUILD)/rom
 	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin DB28 --inc $(BUILD)/rom/spawn1.inc
 	$(PYTHON) -I tools/mkrom.py $(BUILD)/conv/stage1 96 msx/game.asm \
@@ -47,6 +47,7 @@ rom: msxlevel sprites enemies hud field ed209
 		--blob HUD=$(BUILD)/conv/hud.bin \
 		--blob FLD=$(BUILD)/conv/field.bin \
 		--blob ED=$(BUILD)/conv/ed209.bin \
+		--blob BM=$(BUILD)/conv/boom.bin \
 		--blob SPN=$(BUILD)/rom/spawn1.bin \
 		--ram2 msx/ram2.asm --far msx/far.asm
 
@@ -70,6 +71,11 @@ field: images
 # ED-209's body for the play field (tools/msxed209.py): build/conv/ed209.bin, .inc, _tab.inc and a preview
 ed209: images
 	$(VPYTHON) -I tools/msxed209.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/frame/frame_pal.bin \
+		$(BUILD)/mame/frame/frame_palx.bin $(BUILD)/conv/stage1.pal $(BUILD)/conv
+
+# The crates' explosion for the play field (tools/msxboom.py): build/conv/boom.bin, .inc, .npz and a preview
+boom: images
+	$(VPYTHON) -I tools/msxboom.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/frame/frame_pal.bin \
 		$(BUILD)/mame/frame/frame_palx.bin $(BUILD)/conv/stage1.pal $(BUILD)/conv
 
 # M2: RoboCop's sprites (tools/msxsprites.py): build/conv/robocop_spr.bin, .inc and .png (a preview)

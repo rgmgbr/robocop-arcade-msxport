@@ -166,7 +166,7 @@ ctp3:
         ld (close_any),a
         ret
 ctp4:
-        push bc                 ; its explosion (msx/weapons.asm), at its x and y + 24
+        push bc                 ; its explosion (msx/boom.asm), at its x and y + 24
         ld a,b
         cp 1
         ld l,(ix+CR_TX)
@@ -180,12 +180,10 @@ ctp4:
         ld d,(ix+CR_BY+1)
 ctp4b:
         ex de,hl
-        ld bc,24-8              ; (the 2/3 explosion's middle 16 above its position: the arcade's
-        add hl,bc               ; middle kept, the crate's own)
+        ld bc,24
+        add hl,bc
         ex de,hl
-        push ix
-        call x_ex_spawn
-        pop ix
+        call bm_req
         pop bc
         ld hl,cr_st
         call cr_hl_c

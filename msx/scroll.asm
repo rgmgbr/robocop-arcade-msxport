@@ -93,9 +93,12 @@ feed_step:                      ; the VDP's next bit of play-field work, never w
         cp 2
         jp z,feed_one
 fs0:
-        ld a,(cr_jk)            ; a stack of crates' cells to redraw (a broken crate goes at once)
+        ld a,(cr_jk)            ; a stack of crates' cells to redraw (a broken crate goes at once), not
+        or a                    ; under the crates' explosion (msx/boom.asm: its end restores what it
+        jr z,fs1                ; captured; then the cells)
+        ld a,(BM_ON)
         or a
-        jr z,fs1
+        jr nz,fs1
         call vdp_busy
         rrca
         ret c

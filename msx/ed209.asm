@@ -79,7 +79,7 @@ ED_SX:     equ ED_BOX_W        ; the scratch's x in page 2 (the cache's 0), both
 x_ed_tick:                      ; (the tick, after the enemies) its phase
         ld a,(ED_PH)
         or a
-        jr z,et_wait
+        jr z,et_w0
         dec a
         jr z,et_come
         dec a
@@ -87,6 +87,11 @@ x_ed_tick:                      ; (the tick, after the enemies) its phase
         dec a
         jp z,ed_clear
         ret
+et_w0:                          ; (before it: the crates' explosion, msx/boom.asm, whose state shares its
+        call bm_tick            ; bytes: its arrival waits for the explosion's end)
+        ld a,(bm_on)
+        or a
+        ret nz
 et_wait:                        ; the camera at the map's end: its arrival counted (task_01: the
         ld hl,(cam_x)           ; music's fade and the pause, about 64 ticks)
         ld de,CAM_MAX
@@ -1162,7 +1167,9 @@ x_ed_feed:
         ld a,(ed_job)
         cp 12
         jr c,zxf0
-        xor a                   ; (none of its steps: no job)
+        sub 16
+        jp nc,x_bm_feed         ; (16 on: the crates' explosion's, msx/boom.asm)
+        xor a                   ; (none of the steps: no job)
         ld (ed_job),a
         ret
 zxf0:
