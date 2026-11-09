@@ -142,6 +142,7 @@
 0xb888	function	ed209_act2
 0xb8f6	function	ed209_act3
 0xb946	label	ed209_actions
+0xb99a	function	ed209_spawn
 0xbea0	function	draw_2c
 0xbf40	label	ed209_smoke_dy
 0xc7e0	function	task_09

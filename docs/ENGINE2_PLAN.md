@@ -363,5 +363,10 @@ performance e a jogabilidade".
   boxes and its gun's offsets are 2/3 of the arcade's about its feet.
 - Its code goes into a banked code page (a ROM bank mapped at A000h while it runs: nothing keeps
   data mapped there across the enemies' tick), as RAM3 is full.
+- Its arrival as the arcade's: 64 ticks after the camera stops at the map's end (no sound yet: the
+  fade and the boss's music come with the sound work). Its slot: sprite slot 1 (its gun and smoke),
+  taken from whatever is there (the ledge's thug, a falling gunman: the arcade has room for all).
+- The stage's end: "STAGE CLEAR" in the HUD's strip a few seconds after it leaves, then the title
+  (stage 2 is not ported).
 - Steps: the converter (tools/msxed209.py) and a preview; the banked code page; the camera's stop and the
   ENEMY bar; its logic and drawing; its gun, shells and smoke; the stage's end; checkframe's model.
