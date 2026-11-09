@@ -438,3 +438,20 @@ exactly there, and then take the arcade's damage too?
   always must (5 + 3 + 3 on a line). Drawing it into the play field needs a small compositor of its
   own (page 3's free lines 928-959 for its frames).
 - The damage: DAMAGE=1, the arcade's, on every machine since test28 (the user's decision).
+- The user's decisions (2026-11-09, on test31): the crates' explosion drawn into the play field by
+  the VDP (a small compositor of its own); for the crowd, a study first of thugs drawn by the VDP
+  (measure what the command engine can draw, on the V9958 and the V9938), no promise.
+- **The study (2026-11-09): thugs drawn by the VDP do not fit.** Measured in openMSX on the Gradiente
+  Expert (V9938) and the Sony HB-F1XDJ (V9958), SCREEN 5, sprites on, the commands back to back (a Z80
+  loop polling S#2, the BIOS's 60 Hz count): HMMM 256 x 212 x 10 in 95 jiffies (about 170 KB/s),
+  LMMM (TIMP) 256 x 212 x 10 in 223 (about 146 000 pixels/s); 40 x 64 boxes, 400 of each: HMMM 8.3 ms
+  a copy, LMMM 17.9 ms. The same on both chips (the V9958 keeps the V9938's command engine; the turbo
+  R's R800 does not touch it). A walking thug drawn into the play field without a visible gap needs,
+  each tick its picture moves: its cache into the scratch, the strip it walks onto, the scratch into
+  the cache, its frame (LMMM, TIMP) and the scratch onto the page (and onto the V9938's other page):
+  about 43 ms on the V9958, 52 on the V9938, more than a tick (33 ms at 30 ticks a second) for one
+  thug alone, before the scroll's columns (16 tiles, about 13 ms a column) and the V9938's page
+  copies (240 x 200, about 150 ms each 16 px of scroll). ED-209 (a redraw every 9 ticks, about 145 ms
+  of commands) and the crates' explosion (28 x 31, about 17 ms a picture, a picture every 2 ticks)
+  fit because they redraw seldom or small. So the arcade's crowd cannot come from the VDP either:
+  sprites are the only way, and they give 8 a line.

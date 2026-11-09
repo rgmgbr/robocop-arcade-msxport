@@ -85,6 +85,29 @@ xer_no:
         or 1
         ret
 
+bm_req:                         ; (a broken crate, msx/crates.asm) HL = x, DE = y: the arcade's place of
+        push hl                 ; its explosion, asked of msx/boom.asm (the far bank) in the first of
+        ld hl,(BM_Q0)           ; BM_Q0 and BM_Q1 free; none free: none
+        ld a,h
+        or l
+        ld hl,BM_Q0
+        jr z,bmr1
+        ld hl,(BM_Q1)
+        ld a,h
+        or l
+        ld hl,BM_Q1
+        jr z,bmr1
+        pop hl
+        ret
+bmr1:
+        pop bc
+        ld (hl),c
+        inc hl
+        ld (hl),b
+        inc hl
+        ld (hl),e
+        ret
+
 x_end:
 
         ds RAM2_END-$           ; RAM2's room filled: RAM3's code follows it in the bank (cr_init)

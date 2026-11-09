@@ -186,6 +186,24 @@ def main(argv: list[str]) -> int:
                     rx = ox + u
                     if c and 0 <= rx < rw and cap >> (((mx + rx) >> 4) - c0) & 1:
                         stage[py + ry, mx + rx] = c
+    bm_busy_rect = None
+    bmz, rdq = Path(argv[3]).parent / "boom.npz", Path(prefix + ".ramd")
+    if bmz.exists() and rdq.exists() and "ED_PH" in lab:
+        # the crates' explosion (msx/boom.asm): its picture drawn (bm_df) in its box (bm_x, bm_y) over the
+        # stage while ED-209 has not come (they share its state's bytes); its box unchecked while its job
+        # runs (ed_job, the page gets its picture with the job's last copies)
+        rq = rdq.read_bytes()
+        e0 = lab["ED_PH"] - 0xD000
+        if rq[e0] == 0 and rq[e0 + 2] in (2, 3):
+            bfr = np.load(bmz)["frames"]
+            bbh, bbw = bfr.shape[1:]
+            bbx, bby, bjob, bdf = struct.unpack_from("<H", rq, e0 + 3)[0], rq[e0 + 5], rq[e0 + 6], rq[e0 + 9]
+            if bjob:
+                bm_busy_rect = (bbx, bby, bbw, bbh)
+            elif bdf:
+                stage = stage.copy()
+                bm = bfr[bdf - 1] > 0
+                stage[bby:bby + bbh, bbx:bbx + bbw][bm] = bfr[bdf - 1][bm]
     anim = Path(argv[3]).with_suffix(".anim58" if v9958 and Path(argv[3]).with_suffix(".anim58").exists()
                                       else ".anim")
     if anim.exists() and "an_phase" in lab:
@@ -207,8 +225,10 @@ def main(argv: list[str]) -> int:
         for y in range(max(0, 16 * r0 - VIEW_Y), min(PLAY_H, 16 * (r0 + nr) - VIEW_Y)):
             for x in range(max(x_lo, 16 * c0 - cam), min(x_hi, 16 * (c0 + nc) - cam)):
                 valid[y, x] = False
-    if fo_busy_rect:                    # (an object's job half done at the dump: its rectangle unchecked)
-        bmx, bpy, bw, bh = fo_busy_rect
+    for busy in (fo_busy_rect, bm_busy_rect):   # (an object's or the explosion's job half done at the
+        if not busy:                            # dump: its rectangle unchecked)
+            continue
+        bmx, bpy, bw, bh = busy
         for y in range(max(0, bpy - VIEW_Y), min(PLAY_H, bpy - VIEW_Y + bh)):
             for x in range(max(x_lo, bmx - cam), min(x_hi, bmx - cam + bw)):
                 valid[y, x] = False

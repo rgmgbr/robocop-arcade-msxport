@@ -313,6 +313,9 @@ xf_r0:     equ xf_a2+2         ;   its frame's top in its rectangle (signed),
 xf_v0:     equ xf_r0+1         ;   the frame's first line drawn
 ERAM_END:  equ xf_v0+1
 ED_PH:     equ ERAM_END        ; ED-209's phase (msx/ed209.asm: its state from here to RAM2_AT)
+BM_ON:     equ ED_PH+2         ; (bm_on: 0 in ED-209's phases, its count's high byte)
+BM_Q0:     equ ED_PH+11        ; the crates' explosion's requests (msx/boom.asm; they share ED-209's
+BM_Q1:     equ ED_PH+14        ; bytes before it comes): x word (0: none), then y's low byte
 
 ; the field slots and the objects' state the checks read (E900h-E9FFh, in the dumps)
 fo_blk:    equ VARS+2304       ; E900h: 5 x SL_LEN: the field slots' logic (en_on's layout)
