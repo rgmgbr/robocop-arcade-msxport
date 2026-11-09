@@ -298,4 +298,15 @@ HB-F1XDJ and the FS-A1GT, a test ROM for the user's machines.
     explosion gave way at once beside a thug (the attribute table full).
   - checkframe: weapon 1's shot codes, the HUD's count and the tag in the strip. The crates' check walk
     (chain) now breaks both crates, takes the pickup and fires the fan each way (keys kw).
+- **The HUD after test28 (2026-11-09).** The user on test28's strip: "o que é esse número 28? o hud
+  com o número de tiros ficou péssimo, colado do tempo". Mock-ups of two places for the count
+  (build/msx/ROBOCOP_ARCADE_hud_options.png); the user's choices:
+  - the weapon's count between TIME and 1UP with a blank cell either side (HUD_WP_X = TDIG_X + 5);
+    1UP one cell right (23-24) and the score's 7 digits from cell 25 (the 8th, 10 000 000 points,
+    out of reach, gave its cell; hud.asm hr_score skips it);
+  - a test build's tag: TEST and its number in the score's place while the score is 0, 1UP left out
+    (three new cells, T, E and S from the arcade's characters in TIME's yellow); then the final
+    game's strip.
+  - Checked (Expert, freshly powered): the crates' walk (160 pictures) and its start (10), exact;
+    TEST29 up to the first points, the count 48 down to 44 beside the time's gap.
 

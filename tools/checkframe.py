@@ -408,7 +408,7 @@ def check_hud(vram: bytes, regs: list[int], pal: list[int], ram: bytes, lab: dic
                     for i in range(16)], np.uint8)
     bad = (rgb[exp] != shown).any(-1)
     lay = {k: lab["HUD_" + k] for k in ("POW_X", "BAR_X", "BAR_N", "EN_X", "EBAR_X", "UP_X", "SC_X", "TIME_X",
-                                       "TDIG_X", "WP_X", "WP_N") if "HUD_" + k in lab}
+                                       "TDIG_X", "WP_X", "WP_N", "TAG_X") if "HUD_" + k in lab}
     v = {k: ram_at(k)[0] for k in ("h_e", "h_tmin", "h_tsec", "h_bon", "h_bhp", "h_bstep")}
     wp = (ram_at("h_wp")[0], ram_at("h_wa")[0]) if "h_wp" in lab else (0, 0)
     tag = lab.get("TAG", 0) if lab.get("TAGSPR", 1) == 0 else 0     # (test28 on: the tag in the HUD)

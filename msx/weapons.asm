@@ -64,8 +64,9 @@ w1_one:                         ; C = the direction's offset: a shot, its code 1
         ret
 
 ; His weapon in the HUD: the arcade prints its icon and its shots left at the top right (":48", or
-; "Full" for weapon 0). Here the icon and the count go beside TIME (HUD_WP_X), and only while weapon 1
-; is his: weapon 0's strip stays as approved; a boss's ENEMY takes the place first.
+; "Full" for weapon 0). Here the icon and the count go between TIME and 1UP (HUD_WP_X, a blank cell
+; either side: the user's choice, 2026-11-09), and only while weapon 1 is his; a boss's ENEMY takes the
+; place first.
 x_w_chk:                        ; (hud_tick, before its comparison) a new count: a new row
         ld a,(wp_cur)
         ld hl,h_wp
@@ -90,11 +91,33 @@ x_w_hud:                        ; (hud_row's end) its latched values, then its c
         ld a,(h_bon)
         or a
         ret nz
-        if TAG                  ; a test build: its number in 1UP's place (TAGSPR 0)
+        if TAG                  ; a test build: TEST and its number in the score's place while the
+        ld hl,h_score           ; score is 0, 1UP left out (the user's choice, 2026-11-09); then the
+        ld a,(hl)               ; final game's strip (TAGSPR 0: no sprite)
+        inc hl
+        or (hl)
+        inc hl
+        or (hl)
+        inc hl
+        or (hl)
+        jr nz,wh_tag
         ld hl,h_row+HUD_UP_X
+        ld (hl),HC_BLANK
+        inc hl
+        ld (hl),HC_BLANK
+        ld hl,h_row+HUD_TAG_X
+        ld (hl),HC_TG_T
+        inc hl
+        ld (hl),HC_TG_E
+        inc hl
+        ld (hl),HC_TG_S
+        inc hl
+        ld (hl),HC_TG_T
+        inc hl
         ld (hl),HC_TY_0+TAG/10
         inc hl
         ld (hl),HC_TY_0+TAG-10*(TAG/10)
+wh_tag:
         endif
         ld a,b
         or a

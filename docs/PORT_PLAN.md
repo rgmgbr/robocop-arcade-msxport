@@ -391,8 +391,10 @@ and a run on a freshly powered machine. Release candidates go to the user for th
        page lines 234-245 of pages 0 and 1: 3 black lines, one row of 32 cells of the arcade's own
        text-layer characters on lines 3-10, then a black line (tools/msxhud.py, build/conv/hud.png).
        The row holds POWER and its bar (one pixel a point, 5 cells at the default energy 40), TIME
-       M:SS, and 1UP with the score's 8 digits. In a boss fight ENEMY and its 8 cells take the
-       score's place: the arcade shows both, in two rows the strip has no room for.
+       M:SS, and 1UP with the score's 8 digits (7 since 2026-11-09: the 8th's cell went to the
+       weapon's count, shown between TIME and 1UP while weapon 1 is his). In a boss fight ENEMY and
+       its 8 cells take the score's place: the arcade shows both, in two rows the strip has no room
+       for.
      - The values follow the arcade:
        - the bar turns red under 8 points, TIME under 0:30;
        - the clock counts a second each 61 VBLs at 60 Hz or 50 at 50 Hz (the arcade's: 58 frames
