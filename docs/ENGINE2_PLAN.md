@@ -232,3 +232,13 @@ HB-F1XDJ and the FS-A1GT, a test ROM for the user's machines.
   - Checked with test25's ROM on freshly powered machines (the Expert, the HB-F1XDJ, the
     FS-A1GT): the crates' walk (160 pictures each) and the kill walk (170 each), 990 exact, no
     lost VRAM write.
+- **No green dots on the thugs (test26, 2026-11-09).** The user saw fluorescent green dots on the
+  thugs who come running at the start. Since test21 the hit flash's entry 15 shows the arcade's
+  flash green (tools/msxlevel.py SHOW_SET), while the sprite converters match against the fit's
+  olive: 100 pixels of the enemy pictures (types $01 and $2B, the gunman's sprite pictures; none of
+  RoboCop's) were OR pixels of two layers whose colours make 15. tools/msxsprites.py's
+  `Converter.never` gives such a pixel the nearer of its pair's two colours; every other pixel, the
+  pairs, the sprites and their number stay as approved (42 bytes of patterns changed). Banning 15
+  from the thugs' colours instead re-chose lines: 590 other pixels changed, so it was not used.
+  The scenery keeps its few pixels on 15 (approved 2026-11-08); the crates' lower stack shows
+  some too (64 of them are the arcade's own green sign).

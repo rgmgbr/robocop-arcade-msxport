@@ -629,6 +629,11 @@ and a run on a freshly powered machine. Release candidates go to the user for th
    - Sound: the R65C02 driver's music and effects onto PSG/SCC/FM.
    - The title with the credits (Data East; licensed from Ocean Software; Orion Pictures), the
      intro, game over; no coins.
+   - Stage 1's other objects (docs/ARCADE_ANALYSIS.md, "Past the crates"): the motorcycle ($05)
+     with its explosions and flying wheels, the crates' debris, the bald thrower ($1D, $1E), the
+     end boss ($2C) and ED-209.
+   - ED-209, the user's decision (2026-11-09): too big as the arcade draws it for the MSX2, the
+     MSX2+ and even the turbo R; the port draws it smaller, so that it costs neither speed nor play.
 5. **M5 and on: the rest of the game.** Stages 2-6, the bosses, the shooting bonus, the ending; speed
    passes; release candidates.
 

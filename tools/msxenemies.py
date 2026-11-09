@@ -75,7 +75,13 @@ MATCH_AS_PAL = {     # the same for other object palettes: 12 (type $01 v3, blue
          4: 14},
 }
 NEW_PALETTES = (12,)  # object palettes converted after the hit flash's entry turned green (2026-11-08):
-FLASH_ENTRY = 15     # they never take it (the stage's .pal, matched here, still holds its old olive)
+                     # their colours never take it (the stage's .pal, matched here, still holds its
+                     # old olive)
+FLASH_ENTRY = 15     # and no enemy pixel shows it (Converter.never): the olive pixels that the frozen
+                     # thugs' OR pairs (palette 10) left on it showed as fluorescent green dots (the
+                     # user, 2026-11-09). Each takes the nearer of its pair's two colours; the pairs and
+                     # every other pixel stay as approved (banning the entry from their colours too
+                     # re-chose lines: 590 other pixels changed)
 SMOOTH = 1.0         # a box's one-colour lines chosen together (Converter.line_colours): a step between
                      # lines that the original does not have costs this much (lines picked one by one
                      # striped the olive trousers beige and dark green; the user, 2026-11-07)
@@ -115,6 +121,7 @@ def main(argv: list[str]) -> int:
     for p in NEW_PALETTES:          # new content never on the hit flash's entry (shown green)
         dpen[16 * p:16 * p + 16, FLASH_ENTRY] = 1e9
     conv = Converter(dpen, BOB_CAP)
+    conv.never = FLASH_ENTRY
     conv.wide = True
     conv.smooth = SMOOTH
     conv.pen_lab = la.copy()
