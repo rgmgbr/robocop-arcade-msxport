@@ -66,6 +66,11 @@ field: images
 	$(VPYTHON) -I tools/msxfield.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/frame/frame_pal.bin \
 		$(BUILD)/mame/frame/frame_palx.bin $(BUILD)/conv/stage1.pal $(BUILD)/conv
 
+# ED-209's body for the play field (tools/msxed209.py): build/conv/ed209.bin, .inc, _tab.inc and a preview
+ed209: images
+	$(VPYTHON) -I tools/msxed209.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/frame/frame_pal.bin \
+		$(BUILD)/mame/frame/frame_palx.bin $(BUILD)/conv/stage1.pal $(BUILD)/conv
+
 # M2: RoboCop's sprites (tools/msxsprites.py): build/conv/robocop_spr.bin, .inc and .png (a preview)
 sprites: images
 	$(VPYTHON) -I tools/msxsprites.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/frame/frame_pal.bin \
