@@ -103,6 +103,7 @@
 0x76ae	function	obj_after
 0x7a5c	label	obj_probes_01
 0x7aba	function	obj_draw
+0x7c4e	function	obj_draw_at
 0x7dc2	function	box_hit
 0x7e2a	function	obj_dir16
 0x84fa	function	draw_big
@@ -136,7 +137,13 @@
 0xa9e4	function	thrower_act4
 0xaeee	function	obj_24
 0xb606	function	obj_2c
+0xb688	function	ed209_act0
+0xb6fc	function	ed209_act1
+0xb888	function	ed209_act2
+0xb8f6	function	ed209_act3
+0xb946	label	ed209_actions
 0xbea0	function	draw_2c
+0xbf40	label	ed209_smoke_dy
 0xc7e0	function	task_09
 0xd0ce	label	boxes_1e
 0xdb28	label	spawns_stage1

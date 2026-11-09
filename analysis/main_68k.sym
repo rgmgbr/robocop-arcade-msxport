@@ -402,3 +402,15 @@ a5ce grenade_spawn a type $1E object: D0 x, D1 y, D2 x speed, D3 y speed (16.16,
 d0ce boxes_1e the grenade's boxes by frame: all $D0DE (0, 0, half 4 x 4)
 +entry 5c64
 +entry 6306
+b946 ed209_actions ED-209's ($2C) actions, longs by +$18 (from 0): $B688, $B6FC, $B888, $B8F6
+b688 ed209_act0 ED-209's action 0 (to be read)
+b6fc ed209_act1 ED-209's action 1 (to be read)
+b888 ed209_act2 ED-209's action 2 (to be read)
+b8f6 ed209_act3 ED-209's action 3: when its energy is 0 and x <= camera + 192 (to be read)
+7c4e obj_draw_at draws a piece at ($FF9CEC, $FF9CF0) (draw_2c's extras; to be read)
+bf40 ed209_smoke_dy words by frame: draw_2c's second extra at y + this (inferred: smoke or sparks)
++entry b688
++entry b6fc
++entry b888
++entry b8f6
++entry 7c4e
