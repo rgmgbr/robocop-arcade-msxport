@@ -124,7 +124,11 @@ def main(argv: list[str]) -> int:
 
     def pic(at: int, facing: bool, pal: int):
         img, ax, ay = picture(prog, at, facing, cells, pal)
-        img, ax, ay = scaled(img, ax, ay, ED_SCALE, arc)
+        h0 = img.shape[0]
+        img, sax, say = scaled(img, ax, ay, ED_SCALE, arc)
+        # (scaled() keeps the anchor inside the picture; the smoke's lies 72 px under it, its pieces
+        # being drawn at dy 72-88 above ED-209's feet: that clamp put the smoke at its legs, test31)
+        ax, ay = int(ax * ED_SCALE), (say if ay == h0 - 1 else int(ay * ED_SCALE))
         ys, xs = np.nonzero(img)
         img = img[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
         pix = np.where(img > 0, best[img], 0).astype(np.uint8)
