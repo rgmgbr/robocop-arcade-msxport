@@ -2,6 +2,9 @@
 
 ; --- the shots (weapon 0: player_shot_0 $185FE, task_0d $11120)
 shot_new:                       ; a shot from the gun's muzzle ($186B2: table $186F4, 11 lower crouched)
+        ld a,(wp_cur)           ; (weapon 1: its fan, msx/weapons.asm)
+        or a
+        jp nz,w1_new
         ld hl,shots
         ld b,NSHOTS
         ld de,SHOT_LEN
@@ -59,9 +62,7 @@ add_signed:                     ; HL += A (signed)
         ret
 muzzle:                         ; $186F4 by aim: dx, dy
         db 4,-64, 28,-60, 20,-44, 0,0, 0,0, 0,0, -20,-44, -16,-60
-shot_vel:                       ; weapon 0's speed by aim (measured: docs/ARCADE_ANALYSIS.md), 8.8
-        dw 0, -01000h, 00880h, -00B40h, 00C00h, 0, 0, 0
-        dw 0, 0, 0, 0, -00C00h, 0, -00880h, -00B40h
+                                ; (the speeds by the shot's code: shot_vel3, msx/ram2.asm)
 
 shots_move:                     ; each shot moves, then goes once off the screen
         ld ix,shots
@@ -75,7 +76,7 @@ sm1:
         add a,a
         ld e,a
         ld d,0
-        ld hl,shot_vel
+        ld hl,shot_vel3         ; (RAM3: weapon 1's directions too)
         add hl,de
         ld e,(hl)
         inc hl

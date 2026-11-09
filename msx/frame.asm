@@ -33,7 +33,7 @@ tk_go:                          ; of the picture to be thrown back when the came
         call fo_tick            ; the play-field objects whose picture changed (field.asm)
         call cr_tick            ; the crates (crates.asm, run from RAM)
         call feed_step
-        if TAG
+        if TAGSPR
         call tag_energy
         endif
         call shots_move

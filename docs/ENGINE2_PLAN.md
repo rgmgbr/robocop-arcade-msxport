@@ -278,4 +278,24 @@ HB-F1XDJ and the FS-A1GT, a test ROM for the user's machines.
     25-30, 30-35 s): test26 133, 133, 98, 99, 120; test27 129, 115, 107, 101, 115.
   - Not yet: RoboCop's knock-back by its touch (his state 4), the sounds, the 4 blocked ticks (no
     wall where it rides), the crates' debris.
+- **The crates' explosions, the pickup's weapon and its counter (test28, 2026-11-09).** The user:
+  "explosão das caixas; também falta o item que passa a funcionar ao pegar da caixa"; "a arma do item
+  da caixa modifica a arma principal do robocop, além de ter um contador daquela arma".
+  - A broken crate: the bike's 2/3 explosion, one, in a free sprite slot (slot 1 first;
+    msx/weapons.asm x_ex_spawn), its middle where the arcade's is (its position 8 above the arcade's:
+    the bike's three moved alike). Its 4-tick flash is not drawn. Known limit: the lower crate's
+    explosion gives way when the street's lines are full (a thug and RoboCop crouched).
+  - Weapon 1 (msx/weapons.asm): the fan of three, 7/8 of weapon 0's speed, only with no shot of
+    his on screen, 48 fans, then weapon 0. A shot's code is its aim (weapon 0) or 16 + its direction
+    (weapon 1); its speed and sprite come from shot_vel3 and shot_kind3, moved to RAM3's end (the
+    fixed code had 13 bytes left: the old tables' 72 bytes came back). Its in-between directions use
+    weapon 0's sprites (across, up, diagonal).
+  - The HUD: while weapon 1 is his, its icon (an 8 x 8 magazine in the HUD's green) and its count
+    in red between TIME and 1UP (with ":" where there is room); weapon 0's strip unchanged; a boss's
+    ENEMY takes the place first. hud_tick makes the row again when the count changes (w_chk).
+  - A test build's tag left the sprites (TAGSPR 0): its number in 1UP's place, his energy only in
+    the POWER bar. A test build now has the product's 32 sprites: with the tag's 4 the crate's
+    explosion gave way at once beside a thug (the attribute table full).
+  - checkframe: weapon 1's shot codes, the HUD's count and the tag in the strip. The crates' check walk
+    (chain) now breaks both crates, takes the pickup and fires the fan each way (keys kw).
 

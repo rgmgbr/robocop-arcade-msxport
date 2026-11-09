@@ -96,5 +96,44 @@ j_bk_death:  jp x_bk_death
 j_bk_loss:   jp x_bk_loss
 j_sq_head:   jp x_sq_head
 j_wh_ai:     jp x_wh_ai
+j_w_room:    jp x_w_room
+j_w1_new:    jp x_w1_new
+j_w_chk:     jp x_w_chk
+j_w_hud:     jp x_w_hud
 
         include "bike.asm"
+        include "weapons.asm"
+
+        ds RAM3_END-160-$       ; the tables at RAM3's end (msx/equ.inc)
+j_shot_kind3:                   ; a shot's sprite by its code: weapon 0 by aim (up 2, up-right 3, right 0,
+        db 2, 3, 0, 0, 0, 1, 1, 4       ; left 1, up-left 4), then weapon 1 by direction (16 + 0-15):
+        db 0, 0, 0, 0, 0, 0, 0, 0       ; the nearest of those
+        db 2, 2, 3, 0, 0, 0, 0, 0
+        db 2, 1, 1, 1, 1, 1, 4, 2
+j_shot_vel3:                    ; a shot's speed (x, y; 8.8) by its code: weapon 0's measured (= $11322 x
+        dw 0, -01000h           ; $11362[8]), weapon 1's from $11322 x $11362[7]
+        dw 00880h, -00B40h
+        dw 00C00h, 0
+        dw 0, 0
+        dw 0, 0
+        dw 0, 0
+        dw -00C00h, 0
+        dw -00880h, -00B40h
+        dw 0, 0, 0, 0, 0, 0, 0, 0
+        dw 0, 0, 0, 0, 0, 0, 0, 0
+        dw 00000h, -00E00h      ; direction 0 (up)
+        dw 00428h, -00CE8h
+        dw 00770h, -009D8h      ; 2 (up-right)
+        dw 009D8h, -00540h
+        dw 00A80h, 00000h       ; 4 (right)
+        dw 009D8h, 00540h
+        dw 00770h, 009D8h
+        dw 00540h, 00CE8h
+        dw 00000h, 00E00h       ; 8 (down)
+        dw -00428h, 00CE8h
+        dw -00770h, 009D8h
+        dw -009D8h, 00540h
+        dw -00A80h, 00000h      ; 12 (left)
+        dw -009D8h, -00540h
+        dw -00770h, -009D8h     ; 14 (up-left)
+        dw -00428h, -00CE8h

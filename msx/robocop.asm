@@ -294,7 +294,7 @@ r_attack:                       ; player_attack ($184D6): a punch without the gu
         or a
         jr nz,rat_punch
         ld a,(r_nshots)
-        cp NSHOTS
+        call w_room             ; (by weapon: 3 shots, or weapon 1's fan with none on screen)
         ret nc
         xor a
         ld (r_24a),a

@@ -259,10 +259,11 @@ ex_first:                       ; an explosion's first picture, for a tick
         ld (en_xf),a
         ld (en_yf),a
         ret
-ex_at:
-        dw 16, -8
-        dw -16, -12
-        dw 8, -4
+ex_at:                          ; (the arcade's places less 8: the 2/3 explosion's middle 16 above its
+        dw 16, -16              ; position, the arcade's 24: their middles stay the arcade's)
+        dw -16, -20
+        dw 8, -12
+        dw 0, 0                 ; (a crate's: msx/weapons.asm x_ex_spawn)
 
 x_ex_ai:                        ; an explosion's tick (obj_0e $546C: its pictures 2-6 two ticks each,
         ld hl,en_anim           ; durations at $54B2; the first only on its first tick)

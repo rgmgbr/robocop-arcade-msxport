@@ -242,7 +242,9 @@ def main(argv: list[str]) -> int:
     # holds his shot after his entries), where the engine draws them
     base = ram_w("cam_x") if v9958 else ram_w("d_base")
     sh = lab["shots"] - 0xE000
-    kinds = [2, 3, 0, 0, 0, 1, 1, 4]
+    kinds = [2, 3, 0, 0, 0, 1, 1, 4] + [0] * 8 + \
+        [2, 2, 3, 0, 0, 0, 0, 0, 2, 1, 1, 1, 1, 1, 4, 2]   # by the shot's code: weapon 0's aims, then
+                                    # weapon 1's directions (16 + 0-15; msx/ram2.asm shot_kind3)
     adj = 0 if v9958 else ((regs[18] & 15) ^ 7) - 7
     for k in (2, 1, 0):                 # the first shot's row is in front
         aim = ram[sh + 8 * k]
@@ -406,10 +408,12 @@ def check_hud(vram: bytes, regs: list[int], pal: list[int], ram: bytes, lab: dic
                     for i in range(16)], np.uint8)
     bad = (rgb[exp] != shown).any(-1)
     lay = {k: lab["HUD_" + k] for k in ("POW_X", "BAR_X", "BAR_N", "EN_X", "EBAR_X", "UP_X", "SC_X", "TIME_X",
-                                       "TDIG_X")}
+                                       "TDIG_X", "WP_X", "WP_N") if "HUD_" + k in lab}
     v = {k: ram_at(k)[0] for k in ("h_e", "h_tmin", "h_tsec", "h_bon", "h_bhp", "h_bstep")}
+    wp = (ram_at("h_wp")[0], ram_at("h_wa")[0]) if "h_wp" in lab else (0, 0)
+    tag = lab.get("TAG", 0) if lab.get("TAGSPR", 1) == 0 else 0     # (test28 on: the tag in the HUD)
     names = msxhud.hud_row(lay, v["h_e"], v["h_tmin"], v["h_tsec"], ram_at("h_score", 4), bool(v["h_bon"]),
-                           v["h_bhp"], v["h_bstep"])
+                           v["h_bhp"], v["h_bstep"], *wp, tag)
     row_ok = [lab["HC_" + nm] for nm in names] == row
     split_ok = split[:8] == want
     time = f"{v['h_tmin']:x}:{v['h_tsec']:02x}"

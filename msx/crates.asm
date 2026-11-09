@@ -43,6 +43,12 @@ x_cr_init:                      ; the stage's start: each stack as the map has i
         ld de,RAM3_AT           ; room in the bank)
         ld bc,RAM3_END-RAM3_AT
         ldir
+        xor a                   ; his weapon: 0, unlimited (msx/weapons.asm)
+        ld (wp_cur),a
+        ld (h_wp),a
+        ld a,080h
+        ld (wp_ammo),a
+        ld (h_wa),a
         ld c,0
 xci1:
         ld a,c
@@ -160,6 +166,27 @@ ctp3:
         ld (close_any),a
         ret
 ctp4:
+        push bc                 ; its explosion (msx/weapons.asm), at its x and y + 24
+        ld a,b
+        cp 1
+        ld l,(ix+CR_TX)
+        ld h,(ix+CR_TX+1)
+        ld e,(ix+CR_TY)
+        ld d,(ix+CR_TY+1)
+        jr z,ctp4b
+        ld l,(ix+CR_BX)
+        ld h,(ix+CR_BX+1)
+        ld e,(ix+CR_BY)
+        ld d,(ix+CR_BY+1)
+ctp4b:
+        ex de,hl
+        ld bc,24-8              ; (the 2/3 explosion's middle 16 above its position: the arcade's
+        add hl,bc               ; middle kept, the crate's own)
+        ex de,hl
+        push ix
+        call x_ex_spawn
+        pop ix
+        pop bc
         ld hl,cr_st
         call cr_hl_c
         ld a,b
@@ -214,9 +241,16 @@ ct_pick:                        ; C = the stack, IX -> its record: its pickup
         pop hl
         jr z,ctk1
         res 2,(hl)
-        ld a,(ix+CR_PTYPE)      ; (kept for the weapons, to come: type + 1)
+        ld a,(ix+CR_PTYPE)      ; (type + 1)
         inc a
         ld (wp_kind),a
+        dec a                   ; type 0: weapon 1, 48 shots ($1A450)
+        jr nz,ctk0
+        inc a
+        ld (wp_cur),a
+        ld a,048h
+        ld (wp_ammo),a
+ctk0:
         ld e,(ix+CR_PP)
         ld d,(ix+CR_PP+1)
         jp score_de

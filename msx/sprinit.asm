@@ -84,7 +84,7 @@ si_eb:
         call si_sat
         ld hl,02A00h            ; set 1
         call si_sat
-        ld a,TAG
+        ld a,TAGSPR
         or a
         ret z
         ld hl,03000h+60*32      ; set 0 patterns, slots 60-63

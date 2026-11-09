@@ -236,6 +236,10 @@ h_bstep:   equ HUD+86
 split_list: equ HUD+88         ; 24: the split's writes (8 register bytes, then the colours 8-15)
 hc_hi:     equ HUD+112         ; hud_cell's A16-A14
 hn_blk:    equ HUD+113         ; 10: the values read this tick, in h_e's order (unchanged: no new row)
+wp_cur:    equ HUD+123         ; his weapon ($FFB247: 0, or 1 the crates' three-way shot)
+wp_ammo:   equ HUD+124         ; its shots left ($FFB248, BCD; 80h: unlimited)
+h_wp:      equ HUD+125         ; the weapon and its shots this tick's row shows (latched: the checks)
+h_wa:      equ HUD+126
 HUD_VA:    equ (HUD_Y+HUD_GLYPHY)*128  ; the glyphs' first line in VRAM, page 0 (page 1: + 8000h)
 BUD:       equ VARS+768        ; the sprite budget's work area (E300h-E3FFh; the dumps take E000h-E9FFh)
 e_nb:      equ BUD             ; the enemies' bands (both slots): count, then 16 x (first line, rows)
