@@ -93,6 +93,15 @@ feed_step:                      ; the VDP's next bit of play-field work, never w
         cp 2
         jp z,feed_one
 fs0:
+        ld a,(cr_jk)            ; a stack of crates' cells to redraw (a broken crate goes at once)
+        or a
+        jr z,fs1
+        call vdp_busy
+        rrca
+        ret c
+        call cr_feed
+        ret nz
+fs1:
         ld a,(fo_busy)          ; a play-field object's job (its next command), or a new one
         ld hl,fo_dirty
         or (hl)

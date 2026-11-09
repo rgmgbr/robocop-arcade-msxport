@@ -46,7 +46,8 @@ rom: msxlevel sprites enemies hud field
 		--blob ENE=$(BUILD)/conv/enemies_spr.bin \
 		--blob HUD=$(BUILD)/conv/hud.bin \
 		--blob FLD=$(BUILD)/conv/field.bin \
-		--blob SPN=$(BUILD)/rom/spawn1.bin
+		--blob SPN=$(BUILD)/rom/spawn1.bin \
+		--ram2 msx/ram2.asm
 
 # The HUD (tools/msxhud.py, layout C): the arcade's text-layer characters it prints, as SCREEN 5 cells
 # in the HUD's colours: build/conv/hud.bin, .inc and a preview (hud.png); its bar's length from ENERGY

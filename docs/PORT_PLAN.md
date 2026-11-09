@@ -603,7 +603,23 @@ and a run on a freshly powered machine. Release candidates go to the user for th
         punches at the start and shots later, 355, 195 and 195 dumps exact, 8 sprites a line at
         most;
      5. types $01 (thugs who stop and shoot), $02 and $07 (gunmen), $05 (the runner), the events
-        ($19, $1D, $14's camera lock), then the end of the stage.
+        ($19, $1D), then the end of the stage. (There is no camera lock: RoboCop stops at the
+        restaurant at a stack of crates, task_18's solids; $07 is an animated prop, $14 a pendulum
+        not in stage 1: docs/ARCADE_ANALYSIS.md, "The solids".)
+     6. The crates, done 2026-11-08 (msx/crates.asm, run from RAM): stage 1's two stacks drawn into
+        the map's tiles (tools/levelprops.py, tools/msxlevel.py: each stack's cells in each state,
+        20 more tiles), solid for RoboCop (he stops at x 1202 as in the arcade, stands and lands on
+        them, falls off), broken by his punch (standing the crate on top, crouched the one below;
+        200 points), the first stack's lower crate leaving its pickup (500 points; 320 ticks, then
+        192 blinking). A state change patches the map in RAM and copies the cells that change from
+        the tile cache (one VDP command a feed, the page being built first). Not yet: the debris
+        (explosion kind 24), the pickup's weapon 1 (a three-way shot, player_shot_1: kept in
+        wp_kind), the enemies and the bullets against the crates. Checked: 160 dumps exact on each
+        of the Expert, the HB-F1XDJ and the FS-A1GT (every state, 40 with him on a crate).
+   - **The code run from RAM** (msx/ram2.asm, 2026-11-08): the fixed code banks (16 KiB) were full;
+     tools/mkrom.py assembles msx/ram2.asm after msx/game.asm with its labels into a ROM bank,
+     init copies it to D680h-DFFFh, and its entry points are a jump table msx/equ.inc names (mkrom
+     checks them).
    - Enemy logic ported.
    - The cap parameter with its test-build switch shown on screen, and the damage parameter.
    - The hit test, from the HuC6280's uploaded routine.

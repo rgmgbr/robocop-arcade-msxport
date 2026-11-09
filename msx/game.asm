@@ -63,6 +63,13 @@ init:
         call screen_init
         call tc_init            ; (the tile cache: tiles come in as the scroll wants them)
         call map_load
+        ld a,RAM2_BANK          ; the code run from RAM (msx/ram2.asm)
+        ld (BANK_8000),a
+        ld hl,08000h
+        ld de,RAM2_AT
+        ld bc,RAM2_END-RAM2_AT
+        ldir
+        call cr_init
         call sprites_init
         ld hl,cmd_tile0
         ld de,cmd_t

@@ -38,6 +38,14 @@ ISR_RAM:   equ 0CFCFh          ; the interrupt routine, copied there from isr_ro
                                ; between the split's line match and its timed writes
 CAM_MAX:   equ MAP_COLS*16-256
 WORLD_X0:  equ 256             ; the arcade's world x of the map's column 0
+RAM2_AT:   equ 0D680h          ; the code run from RAM (msx/ram2.asm; init copies it from bank RAM2_BANK)
+RAM2_END:  equ 0E000h
+cr_init:   equ RAM2_AT         ; its entry points (ram2.asm's jump table, in this order: mkrom checks)
+cr_tick:   equ RAM2_AT+3
+cr_feed:   equ RAM2_AT+6
+cr_move:   equ RAM2_AT+9
+cr_airx:   equ RAM2_AT+12
+cr_land:   equ RAM2_AT+15
 WORLD_Y0:  equ 256             ; the arcade's world y of the page's line 0
 FLOOR_Y:   equ 480             ; stage 1's street (world y of RoboCop's feet)
 GUN_X:     equ 985             ; provisional: the gun is drawn here (logged, docs/ARCADE_ANALYSIS.md)

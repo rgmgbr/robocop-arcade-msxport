@@ -36,6 +36,9 @@ stage's palette RAM dump.
   line "col row cols rows ticks phases", then a line a phase, its cells' 128 bytes in hex.
 - The map is the V9938's picture; the V9958's cells that differ (its props elsewhere) are listed in
   <name>.v58 ("col row tile" lines), their tiles added to the set: the engine patches its map in RAM.
+  The stage's stacks of crates (<props>_crates.txt and .png, tools/levelprops.py): each state's cells,
+  over the scenery and converted the same way, their tiles added to the set: <name>.crates ("stack c0
+  r0 cols rows", "crate x y type becomes" lines, then "state s tiles..." in the cells' order).
 - The picture is mapped to the palette (nearest colour, no dithering) and cut into 16x16 tiles;
   identical tiles are stored once.
 - SHOW_SET: entries the MSX shows in another colour than the fit's (<name>.show.pal), every
@@ -262,6 +265,37 @@ def main(argv: list[str]) -> int:
     out = Path(argv[4])
     out.mkdir(parents=True, exist_ok=True)
     name = argv[5]
+    crate_lines = []
+    ctxt = Path(argv[6]).with_name(Path(argv[6]).stem + "_crates.txt") if len(argv) == 8 else None
+    if ctxt and ctxt.exists():      # the crates' states: their cells over the scenery, converted alike
+        strip = np.asarray(Image.open(ctxt.with_suffix(".png")).convert("RGBA"))
+        at, n0 = 0, len(order)
+        for line in ctxt.read_text().splitlines():
+            f = line.split()
+            if f[0] == "crate":
+                crate_lines.append(line)
+                continue
+            c0, r0, nc, nr = (int(v) for v in f[1:5])
+            crate_lines.append(" ".join(f[:5]))
+            for st in f[5:]:
+                lay = strip[at:at + 16 * nr, :16 * nc]
+                at += 16 * nr
+                base = scenery[16 * r0:16 * (r0 + nr), 16 * c0:16 * (c0 + nc)]
+                sidx = to_idx(np.where(lay[..., 3:] > 0, lay[..., :3], base), pal_g)
+                ts = []
+                for r in range(nr):
+                    for c in range(nc):
+                        t = packed(sidx, r, c)
+                        if t not in tiles:
+                            tiles[t] = len(order)
+                            order.append(t)
+                        ts.append(tiles[t])
+                crate_lines.append(f"state {st} " + " ".join(str(t) for t in ts))
+        print(f"{name}.crates: {sum(1 for l in crate_lines if l.startswith('stack'))} stacks of crates, "
+              f"{len(order) - n0} more tiles")
+    (out / f"{name}.crates").unlink(missing_ok=True)
+    if crate_lines:
+        (out / f"{name}.crates").write_text("\n".join(crate_lines) + "\n")
     (out / f"{name}.til").write_bytes(b"".join(order))
     (out / f"{name}.map").write_bytes(b"".join(struct.pack("<H", int(v)) for v in tmap.flat))
     (out / f"{name}.pal").write_bytes(bytes(int(b) for r, g, b_ in pal for b in ((r << 4) | b_, g)))

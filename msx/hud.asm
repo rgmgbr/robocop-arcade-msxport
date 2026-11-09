@@ -432,6 +432,7 @@ sca2:
         ld d,(hl)
         inc hl
         ld e,(hl)
+score_de:                       ; DE = points (BCD) to the score
         ld hl,score+3
         ld a,(hl)
         add a,e
