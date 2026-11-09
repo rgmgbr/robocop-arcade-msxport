@@ -370,3 +370,15 @@ performance e a jogabilidade".
   (stage 2 is not ported).
 - Steps: the converter (tools/msxed209.py) and a preview; the banked code page; the camera's stop and the
   ENEMY bar; its logic and drawing; its gun, shells and smoke; the stage's end; checkframe's model.
+- **ED-209 done (test30, 2026-11-09)**, as planned above, with these findings:
+  - its arrival waits for the play field's work to be over (a column being drawn, a V9938 page
+    being built, the crates' cells: their tiles come into page 2), then 64 ticks;
+  - the job's last command is waited for (ed_job 7) before a picture counts as drawn; the cache
+    holds the new box alone; strides piled up during an atlas reload take the old picture off first
+    (a union stays within ED_BOX_W);
+  - after STAGE CLEAR the game stays there (init again hung on the turbo R, its game running from
+    its RAM; stage 2 is not ported);
+  - checkframe models it from PREFIX.ramd (D000h-D6FFh, tools/openmsx_game.tcl's rg_dump);
+  - checked on the three machines: 990 + 210 + the walk to ED-209 (150 each), 1650 exact, no lost
+    VRAM write (keys ke: scratch cc.tcl).
+  - Not yet: its smoke, its fireballs' look, its hit flash, RoboCop's knock-back by its touch.

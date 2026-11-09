@@ -796,14 +796,17 @@ ed_touch_boxes:
         db -11, -32, 8, 32
         db 0, -56, 16, 8
 
-; --- the stage's clear: STAGE CLEAR in the HUD (msx/weapons.asm) for 4 s, then the game again
+; --- the stage's clear: STAGE CLEAR in the HUD (msx/weapons.asm), the clock stopped; stage 2 is not
+; ported: it stays there (phase 4; init again hung on the turbo R, whose game runs from its RAM)
 ed_clear:
         ld hl,ex_cl
         inc (hl)
         ld a,(hl)
         cp 100
         ret c
-        jp init
+        ld a,4
+        ld (ED_PH),a
+        ret
 
 ; --- its picture: the job (ed_feed, a VDP command at a time) when its x, frame, facing (its atlas's)
 ; or gun frame differ from those drawn
