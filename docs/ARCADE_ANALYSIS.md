@@ -608,6 +608,15 @@ record whenever the inputs, state or frames shown change).
     20-23 cells of palette 1); the gun ($3AC0E by +$38: 64 x 32, 48 x 48, 32 x 64) at (+$3C, +$3E)
     while +$42 is 0; the smoke ($3BB9E by +$43: four 63 x 48 frames of palette 4) at (x, y +
     $BF40[frame]) while +$43 is set (`obj_draw_at` $7C4E draws a record at ($FF9CEC, $FF9CF0)).
+  - Its arrival (MAME write watch of $FFB3CD and $FFB3D1, `make playerlog OBJS=1 LOW=1 WATCH=...`): it
+    is in no spawn record. The camera stops at the map's end (frame 1860: $FFB3D1 = 1, pc $9578);
+    `task_01` ($2B88) then fades the stage's music (sound codes rising by 2 every few ticks up to
+    $E0, then 3: $FFB3CD = 1 at frame 1922), waits 30 ticks (sound $C0 at 8 left; $FFB3CD = 2 at
+    1986), starts the boss's music ($38; $FFB3CD = 3), and the task at $958C spawns it
+    (`ed209_spawn` $B99A: $2C01 at x 1856, y 479; $FFB3CD = 4) about 64 ticks after the stop.
+  - After it leaves (frame 2777): the clock stops, "STAGE CLEAR" in the middle of the play field,
+    then a black screen with a rating ("Good"), $FFB3CD and $FFB3D1 back to 0 at frame 3410, stage
+    2 at 3509.
   - Boxes ($D334 -> $D71A by frame): the head (3, -86 to -92, half 16 x 12) and the body (7, -74 to
     -80, half 20 x 16): RoboCop must shoot up. Its touch ($CCD0 -> $D176): the feet (8, -12, 36, 12),
     the legs (-16, -48, 12, 48), the head (0, -84, 24, 12); it costs him 10 ($599C), it loses 1

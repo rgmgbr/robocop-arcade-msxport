@@ -414,3 +414,5 @@ bf40 ed209_smoke_dy words by frame: draw_2c's second extra at y + this (inferred
 +entry b888
 +entry b8f6
 +entry 7c4e
+b99a ed209_spawn ED-209 (type $2C, variant 1) at x 1856, y 479 (D0 $2C01, D1 $540, D2 $116, D3 0, D4 1, D5 1856, D6 479) through $5C00
++entry b99a
