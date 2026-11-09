@@ -58,7 +58,7 @@ hud: images
 # (enemies.png), for the stage's thug types $01 and $2B
 enemies: images
 	$(VPYTHON) -I tools/msxenemies.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/frame/frame_pal.bin \
-		$(BUILD)/mame/frame/frame_palx.bin $(BUILD)/conv/stage1.pal $(BUILD)/conv 01 2b 02 01:12
+		$(BUILD)/mame/frame/frame_palx.bin $(BUILD)/conv/stage1.pal $(BUILD)/conv 01 2b 02 01:12 05 0e 06
 
 # Engine 2: the play-field objects' frames (tools/msxfield.py: the gunman up high's atlas)
 field: images

@@ -285,7 +285,12 @@ def main(argv: list[str]) -> int:
             return 1
         r2 = r2bin.read_bytes()
         room = labels["RAM2_END"] - labels["RAM2_AT"]
-        if len(r2) > room or labels["ERAM_END"] > labels["RAM2_AT"]:
+        if "RAM3_AT" in labels:                 # (its second part, RAM3, after RAM2's room)
+            room += labels["RAM3_END"] - labels["RAM3_AT"]
+            if labels["fo_blk"] + 5 * labels["SL_LEN"] > labels["RAM3_AT"]:
+                print("the variables reach RAM3_AT", file=sys.stderr)
+                return 1
+        if len(r2) > room or len(r2) > BANK or labels["ERAM_END"] > labels["RAM2_AT"]:
             print(f"msx/ram2.asm: {len(r2)} bytes for {room}, or ERAM_END over RAM2_AT", file=sys.stderr)
             return 1
         l2 = {}

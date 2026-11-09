@@ -21,15 +21,36 @@ j_fo_nbr:    jp x_fo_nbr
 
 ; The enemies' rows that cannot all be drawn (the attribute table's 32 less the tag's and his: a big
 ; composition of his, a street thug and a gunman falling or lying in slot 1 can pass it even with all
-; their pairs cut): a dying enemy gives way, gone at once (slot 1's first, then slot 0's), rather than
-; the live one losing its last rows (a thug's legs) or a body drawn in part.
+; their pairs cut), or a line still over 8 after the budget's cuts (two enemies' boxes beside his on the
+; same lines: a gunman fallen to the street by a street thug, test27's checks): a dying enemy gives way,
+; gone at once (slot 1's first, then slot 0's), rather than the live one losing its last rows (a thug's
+; legs), RoboCop losing his (his sprites follow the enemies' in the table) or a body drawn in part. The
+; bike's explosions and wheels give way too: effects only.
 x_en_room:                      ; (robo_sprites, b_room set)
         ld ix,e_nb
         call rows_sum           ; A = the enemies' rows after the budget's cuts
         ld hl,b_room
         cp (hl)
-        ret c
+        jr z,xer_lines
+        jr nc,xer_go
+xer_lines:
+        ld a,(e_nb)             ; each enemy band: its fullest line after the cuts
+        or a
         ret z
+        ld b,a
+        ld ix,e_bands
+xer1:
+        push bc
+        ld a,(ix+0)
+        call band_max
+        pop bc
+        cp 9
+        jr nc,xer_go
+        inc ix
+        inc ix
+        djnz xer1
+        ret
+xer_go:
         ld hl,sl_blk+SL_LEN     ; slot 1 dying?
         ld de,db_blk+DB_LEN
         call xer_one
@@ -41,18 +62,39 @@ xer_one:                        ; HL -> a slot's block, DE -> its draw block: Z 
         or a
         jr z,xer_no
         push hl
-        ld bc,en_dead-en_on
+        inc hl                  ; (en_type)
+        ld a,(hl)
+        cp 006h                 ; the wheels, an explosion: effects
+        jr z,xer_yes
+        cp 00Eh
+        jr z,xer_yes
+        ld bc,en_dead-en_type
         add hl,bc
         ld a,(hl)
-        pop hl
         or a
-        jr z,xer_no
+        jr z,xer_no0
+xer_yes:
+        pop hl
         xor a
         ld (hl),a               ; gone
         ld (de),a               ; (DR_ON: not drawn this tick)
         ret
+xer_no0:
+        pop hl
 xer_no:
         or 1
         ret
 
 x_end:
+
+        ds RAM2_END-$           ; RAM2's room filled: RAM3's code follows it in the bank (cr_init)
+
+        org RAM3_AT
+j_bk_ai:     jp x_bk_ai
+j_ex_ai:     jp x_ex_ai
+j_bk_death:  jp x_bk_death
+j_bk_loss:   jp x_bk_loss
+j_sq_head:   jp x_sq_head
+j_wh_ai:     jp x_wh_ai
+
+        include "bike.asm"

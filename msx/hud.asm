@@ -467,7 +467,8 @@ pts_tab:                        ; type, points (BCD, high byte first): the stree
         db 02Bh, 001h, 000h     ; the thug who shoots 200
         db 002h, 002h, 000h
         db 001h, 002h, 000h
-PTS_N:     equ 3
+        db 005h, 008h, 000h     ; the motorcycle 800
+PTS_N:     equ 4
 
 kb_row:                         ; A = a keyboard row -> A = its keys (0: pressed, as NEWKEY), read from the
         push bc                 ; PPI (the BIOS's interrupt no longer fills NEWKEY)

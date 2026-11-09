@@ -149,6 +149,8 @@ class Converter:
         self.pen_lab = None    # with smooth: (256, 3) each pen's colour as wanted, CIELAB
         self.ent_lab = None    # with smooth: (16, 3) the entries' colours as shown, CIELAB
         self.lab_w = None      # with smooth: the CIELAB weights of dpen
+        self.box_cap = 0       # boxes in a band, at most (0: cap); with cap above it, pairs on top of
+                               # them (the motorcycle: 4 boxes, the engine cutting its pairs on full lines)
         self.never = 0         # an entry no pair's pixel shows (0: none): it takes the nearer of p, q
                                # (the enemies: the hit flash's entry, tools/msxenemies.py)
 
@@ -446,7 +448,7 @@ class Converter:
                 if tuple(xs) in seen:
                     continue
                 seen.add(tuple(xs))
-                if len(xs) > self.cap:
+                if len(xs) > (self.box_cap or self.cap):
                     continue
                 dropped = self.pairs_dropped
                 boxes = [b for b in (self.box(img, x0, y) for x0 in xs) if b]
