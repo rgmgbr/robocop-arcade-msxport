@@ -49,6 +49,12 @@ bk_death:  equ RAM3_AT+6
 bk_loss:   equ RAM3_AT+9
 sq_head:   equ RAM3_AT+12
 wh_ai:     equ RAM3_AT+15
+w_room:    equ RAM3_AT+18
+w1_new:    equ RAM3_AT+21
+w_chk:     equ RAM3_AT+24
+w_hud:     equ RAM3_AT+27
+shot_kind3: equ RAM3_END-160   ; RAM3's tables, at its end: a shot's sprite and speed by its code
+shot_vel3: equ RAM3_END-128    ; (msx/weapons.asm)
 cr_init:   equ RAM2_AT         ; its entry points (ram2.asm's jump table, in this order: mkrom checks)
 cr_tick:   equ RAM2_AT+3
 cr_feed:   equ RAM2_AT+6
@@ -70,7 +76,11 @@ FLASH_COL: equ 15              ; a hit's flash: the arcade draws him (8 ticks) a
                                ; palette 15, greens (0, 142-230, 0); entry 15 shows 151 (the user's choice,
                                ; 2026-11-08: tools/msxlevel.py's SHOW_SET; 440, an olive, before); OR-ed into
                                ; each colour row, so 15 keeps every pair's A|B at it
-        if TAG
+TAGSPR:    equ 0               ; a test build's tag in sprites 0-3 (its text, his energy): 0 since test28,
+                               ; the build's number in the HUD's place of 1UP instead (msx/weapons.asm):
+                               ; a test build has the product's 32 sprites (the tag's 4 made the enemies'
+                               ; rows give way more often than in the product)
+        if TAGSPR
 SPR0:      equ 4               ; the shots' first attribute (the tag has 0-3: its text, his energy)
         else
 SPR0:      equ 0

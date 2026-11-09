@@ -756,8 +756,6 @@ ru_place:                       ; A = his rows' place (the enemy's rows) | 80h d
         or 080h
         ret
 
-shot_kind:                      ; the shot's sprite by aim: up 2, up-right 3, right 0, left 1, up-left 4
-        db 2, 3, 0, 0, 0, 1, 1, 4
 
 pool_src:                       ; HL -> (bank, offset) of a pool entry: maps it, DE = its address
         ld a,(hl)

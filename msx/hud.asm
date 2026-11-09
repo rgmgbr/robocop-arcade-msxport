@@ -124,6 +124,7 @@ hud_update:                     ; this tick's strip: the values read; when one c
         ldir
         ld hl,hn_blk
         ld de,h_e
+        call w_chk              ; (a new count of his weapon: a new row)
         ld b,0+h_bstep+1-h_e     ; (0+: z80asm reads "h_..." as the register H)
 hu1:
         ld a,(de)
@@ -139,6 +140,7 @@ hu2:
         ld bc,h_bstep+1-h_e
         ldir
         call hud_row
+        call w_hud              ; (his weapon's count: msx/weapons.asm)
         jp hud_draw
 
         if TAG

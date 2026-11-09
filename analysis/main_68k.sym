@@ -368,3 +368,13 @@ bea0 draw_2c the boss's draw routine (type $2C)
 5090 death_05 the motorcycle's death script ($4FB8 + 4 x 5): F2,1 F2,8 F2,1 FF (three explosions, kind 2)
 +entry 8948
 +entry 885a
+aeee obj_24 type $24: the crates' debris (explosion kind $18 from solid_draw's list $1B410)
+11242 shot_w1 his shots of weapon 1 (task_0d's handler table $11156)
++entry aeee
++entry 11242
+18636 player_shot_1 fires weapon 1's shots (the table at $185F6 by weapon: 0, 2, 3 -> $185FE)
++entry 18636
+11274 shot_fly a shot's state 0 (the handler table $1126C by +$E): its flight
+1146a shot_spark a shot's state 1 (the handler table $1126C by +$E)
++entry 11274
++entry 1146a

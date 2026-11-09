@@ -25,6 +25,7 @@ local coin, start = field("Coin 1"), field("1 Player Start")
 -- The timeline, in machine frames from the moment control begins: {length, inputs}.
 local long = os.getenv("MAMEPLAYER_LONG") == "1"
 local gun = os.getenv("MAMEPLAYER_GUN") == "1"
+local weapon = tonumber(os.getenv("MAMEPLAYER_WEAPON") or "")   -- GUN: this weapon instead (1-3)
 local clear02 = tonumber(os.getenv("MAMEPLAYER_CLEAR02") or "")  -- OBJS: the frame the type $02 objects go
 local snaps = {}    -- MAMEPLAYER_SNAP: frames (from control, comma-separated) to snapshot (snap/robocop/)
 for f in (os.getenv("MAMEPLAYER_SNAP") or ""):gmatch("%d+") do snaps[tonumber(f)] = true end
@@ -145,6 +146,10 @@ mameplayer_sub = emu.add_machine_frame_notifier(function()
   if gun and t0 then  -- (measurement only: his energy kept full, the gun given at once)
     mem:write_u8(0xffb242, 0x38)
     mem:write_u8(0xffb3c6, mem:read_u8(0xffb3c6) & 0x7f)
+    if weapon and mem:read_u8(0xffb247) ~= weapon then   -- MAMEPLAYER_WEAPON: that weapon, 48 shots
+      mem:write_u8(0xffb247, weapon)
+      mem:write_u8(0xffb248, 0x48)
+    end
   end
   if t0 then
     local rec = {}

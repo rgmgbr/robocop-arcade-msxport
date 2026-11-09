@@ -120,12 +120,16 @@
 0xa048	function	obj_14
 0xa626	function	obj_1e
 0xa772	function	obj_1d
+0xaeee	function	obj_24
 0xb606	function	obj_2c
 0xbea0	function	draw_2c
 0xc7e0	function	task_09
 0xdb28	label	spawns_stage1
 0x10e58	function	task_13
 0x11120	function	task_0d
+0x11242	function	shot_w1
+0x11274	function	shot_fly
+0x1146a	function	shot_spark
 0x127d4	function	obj_sprite_one
 0x12eb4	function	spr_task
 0x1300c	function	obj_sprites

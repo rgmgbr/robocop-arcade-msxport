@@ -70,7 +70,18 @@ CELLS = (
     + [(f"EN_{c}", ord(c), RED_TEXT) for c in "ENMY"]
     + [(f"BB_{k}", c, BAR) for k, c in enumerate(BAR_CHARS)]
     + [(f"BR_{k}", c, BAR_LOW) for k, c in enumerate(BAR_CHARS)]
+    + [("WP_ICON", "icon", None)]
 )
+# His weapon's icon (the arcade draws sprite cell $164 at the top right, by its shots left): an 8 x 8
+# magazine in the HUD's green, its cartridges in black (hand-drawn; the sprite is 16 x 16)
+WP_ICON = ["11111111",
+           "10000001",
+           "10111101",
+           "10000001",
+           "10111101",
+           "10000001",
+           "10111101",
+           "11111111"]
 
 STRIP = 12          # lines
 GLYPH_Y = 3         # the glyphs' first line in the strip (the three above: the split's)
@@ -86,6 +97,11 @@ def layout(energy: int) -> dict[str, int]:
     gap = 1 if time_x + 3 + 1 + 4 <= 18 else 0
     lay["TIME_X"], lay["TDIG_X"] = time_x, time_x + 3 + gap
     assert lay["BAR_X"] + n <= time_x and lay["TDIG_X"] + 4 <= lay["EN_X"], f"energy {energy}: no room"
+    # his weapon's count while weapon 1 is his: the icon, ":" when there is room, two digits, between
+    # TIME and 1UP (a boss's ENEMY takes the place first)
+    lay["WP_X"] = lay["TDIG_X"] + 4
+    lay["WP_N"] = 4 if lay["WP_X"] + 4 <= lay["UP_X"] else 3
+    assert lay["WP_X"] + lay["WP_N"] <= lay["UP_X"], f"energy {energy}: no room for the weapon's count"
     return lay
 
 
@@ -105,9 +121,11 @@ def char_pens(rom: bytes, n: int) -> list[list[int]]:
     return rows
 
 
-def cell(rom: bytes, char: int | None, pens: dict[int, int] | None) -> list[list[int]]:
+def cell(rom: bytes, char: int | str | None, pens: dict[int, int] | None) -> list[list[int]]:
     if char is None:
         return [[BLACK] * 8 for _ in range(8)]
+    if char == "icon":
+        return [[8 if c == "1" else BLACK for c in line] for line in WP_ICON]
     out = []
     for row in char_pens(rom, char):
         line = []
@@ -131,7 +149,7 @@ def hud_palette() -> bytes:
 
 
 def hud_row(lay: dict[str, int], points: int, tmin: int, tsec: int, score: bytes, boss: bool,
-            bhp: int, bstep: int) -> list[str]:
+            bhp: int, bstep: int, weapon: int = 0, ammo: int = 0, tag: int = 0) -> list[str]:
     """The strip's 32 cells, as msx/game.asm's hud_row makes them: tmin and tsec in BCD, score 4 BCD
     bytes (the highest digits first)."""
     row = ["BLANK"] * COLS
@@ -169,6 +187,13 @@ def hud_row(lay: dict[str, int], points: int, tmin: int, tsec: int, score: bytes
             shown = shown or ch != "0" or k >= 6
             if shown:
                 row[lay["SC_X"] + k] = "SC_" + ch
+        if tag:                                 # a test build's number in 1UP's place (TAGSPR 0)
+            row[lay["UP_X"]], row[lay["UP_X"] + 1] = f"TY_{tag // 10}", f"TY_{tag % 10}"
+        if weapon and "WP_X" in lay:            # (msx/weapons.asm x_w_hud)
+            x = lay["WP_X"]
+            cells = ["WP_ICON"] + (["TR_COL"] if lay.get("WP_N", 4) == 4 else []) + \
+                [f"TR_{ammo >> 4}", f"TR_{ammo & 15}"]
+            row[x:x + len(cells)] = cells
     return row
 
 

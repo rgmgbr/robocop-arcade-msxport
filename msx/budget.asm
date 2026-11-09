@@ -337,7 +337,7 @@ bu3:
         inc hl
         inc hl
         djnz bu2
-        if TAG
+        if TAGSPR
         ld a,4+VIEW_Y           ; the tag's sprites (tag_sat)
         ld c,SPR0
         call add_iv

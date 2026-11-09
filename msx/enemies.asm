@@ -361,7 +361,7 @@ eh1:
         jr z,eh5
         ld e,a
         ld d,0
-        ld hl,shot_kind
+        ld hl,shot_kind3
         add hl,de
         ld a,(hl)
         add a,a

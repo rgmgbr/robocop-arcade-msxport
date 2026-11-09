@@ -260,7 +260,7 @@ rs_s2:
         ld a,(ix+0)
         ld c,a
         ld b,0
-        ld hl,shot_kind
+        ld hl,shot_kind3
         add hl,bc
         ld a,(hl)               ; the kind
         ld c,a

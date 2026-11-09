@@ -515,9 +515,24 @@ record whenever the inputs, state or frames shown change).
   - The explosion ($0E, `obj_0e` $546C, `draw_0e` $54BA from $39716[type - $0D] by +$12): frame
     1 on its first tick, then 2-6 two ticks each (durations $54B2), then gone; palette 4; +$27 0
     (it hurts nothing).
-- **The crates' debris**: the list at $1B410 by type - 6 holds, for every crate type, explosion
-  kind $18, so type $24 (`obj_24` $AEEE, drawn by $84FA, the routine of types 3, 9, $1D, $1E);
-  not read yet.
+- **The crates' debris** (corrected 2026-11-09 with MAME snapshots, `make playerlog OBJS=1 LOW=1
+  SNAP=1225,...`): a broken crate leaves the explosion of kind 2 ($0E, as the motorcycle's) at its
+  x and its y + 24; the word $0018 in the list at $1B410 (by type - 6) is that offset, not a kind
+  (MAME: $0E at y 455 for the crate at y 431, at y 487 for the one at 463). The punched crate shows
+  its 4-tick flash (+$11) as the explosion begins. (Type $24, `obj_24` $AEEE, is something else.)
+- **Weapon 1, the crates' pickup** (REA 2026-11-09; MAME `make playerlog GUN=1 WEAPON=1`):
+  - `player_attack` ($184D6): a press with no punch due, the ammunition $FFB248 not 0 and fewer
+    of his shots on screen ($FFB249) than $185E2[weapon] (3, 1, 1, 1): $FFB24B = $185E6[2w] (1 for
+    each weapon) and sound $185E7[2w] ($07, $18, $09, $0A); then the shot routine by weapon
+    ($185EE: 0, 2, 3 -> $185FE; 1 -> `player_shot_1` $18636), and for weapons 1-3 the
+    ammunition less 1 (BCD); at 0, weapon 0 again with $80 (unlimited).
+  - `player_shot_1`: three shots from the muzzle ($186B2), directions aim x 2 + $18684 (0, +1,
+    -1) of 16. The shots' flight (`shot_fly` $11274 via $11242 for weapons 0-2): x and y plus
+    $11322[direction] (x, y units) x $11362[+$B] ($1123A by weapon: 8 for weapons 0 and 2, 7 for 1
+    and 3: 16384 and 14336): weapon 0 right 12 px a tick, up 16 (as measured before), weapon 1 7/8.
+  - The pickup ($1A450, type 0): weapon 1 with $48 (48 BCD). The HUD's top right shows the weapon's
+    icon (sprite $164) with ":48" in red, "Full" for weapon 0. Weapon 1's shots look thinner (cells
+    $168, $169 are likely its in-between directions; not read).
   - $1D (twice, x 1503 and 1695) is a big bald thug in a black vest who throws something ($1E,
     first seen 28 frames after him; not read yet).
   - The stage ends at camera x 1536 (the TV store): a boss ($2C, a big thug, with the ENEMY bar),
