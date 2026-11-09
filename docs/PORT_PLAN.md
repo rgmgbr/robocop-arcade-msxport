@@ -634,6 +634,15 @@ and a run on a freshly powered machine. Release candidates go to the user for th
      end boss ($2C) and ED-209.
    - ED-209, the user's decision (2026-11-09): too big as the arcade draws it for the MSX2, the
      MSX2+ and even the turbo R; the port draws it smaller, so that it costs neither speed nor play.
+   - The motorcycle and the explosions, the user's decisions (2026-11-09, on
+     build/msx/ROBOCOP_ARCADE_bike_sizes.png): in software the bike would cost about 50 ms of VDP
+     time a frame on the MSX2 (an LMMM of 32 x 48 takes about 10 ms), so it is made of sprites,
+     and the MSX shows 8 sprites a line for RoboCop, the enemy and the shots together.
+     - The bike at 80 % (64 px wide, 4 sprites a line). Its wide part (wheels and body) stays below
+       the height of RoboCop's shots, standing or crouched. While it is on screen it holds the
+       street's enemy slot alone. When a line is full, the bike loses colour first.
+     - The explosions at 2/3 (32 x 32), one at a time: each starts when the one before it ends
+       (the arcade starts the bike's three 8 ticks and 1 tick apart).
 5. **M5 and on: the rest of the game.** Stages 2-6, the bosses, the shooting bonus, the ending; speed
    passes; release candidates.
 

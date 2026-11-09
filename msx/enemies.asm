@@ -204,6 +204,12 @@ en_ai:                          ; its type's action (the types ported so far: $2
         jp z,gm_ai
         cp 001h
         jp z,o1_ai
+        cp 005h                 ; the motorcycle and its explosions (msx/bike.asm, run from RAM3)
+        jp z,bk_ai
+        cp 00Eh
+        jp z,ex_ai
+        cp 006h
+        jp z,wh_ai
         cp 02Bh
         ret nz
         ld a,(en_dead)
@@ -313,6 +319,12 @@ en_hits:                        ; its box ($D334 by type, then by frame): the th
         ld bc,10*256+12
         jr eh0
 eh_thug:                        ; ($D3E8 by frame: 1-4, 6-8, 10-16; 5 crouched; 9 in the air: y - 24, 8 x 24)
+        cp 00Eh                 ; an explosion, the bike's wheels: nothing (+$27 0)
+        ret z
+        cp 006h
+        ret z
+        cp 005h                 ; the motorcycle: x, y - 26, half 8 x 26 ($D4CC, every frame)
+        jr z,eh_bike
         ld de,-30
         ld bc,8*256+30
         ld a,(en_frame)
@@ -326,6 +338,10 @@ eh_t9:
         jr nz,eh0
         ld de,-24
         ld c,24
+        jr eh0
+eh_bike:
+        ld de,-26
+        ld bc,8*256+26
 eh0:
         ld hl,(en_y)
         add hl,de
@@ -502,10 +518,13 @@ et_t1:
         ret z
         ld a,24
         ld (en_cool),a
-        ld a,3*DAMAGE_X         ; his loss: the thugs' 3 ($599C) x DAMAGE_X
+        call bk_loss            ; his loss ($599C by type: the thugs 3, the bike 6) x DAMAGE_X
         call robo_loss
-        ld a,1                  ; the thugs die of their touch ($4D24)
+        ld a,1                  ; the thugs die of their touch, the bike loses 1 ($4D24)
         call en_damage
+        ld a,(en_type)          ; the bike does not bounce off him ($585A: 4, his knock-back instead,
+        cp 005h                 ; not ported yet)
+        ret z
         ld hl,(en_x)            ; and it bounces off him at 12 px a tick ($585A < 0: $58B6)
         ld de,(rx)
         or a
@@ -669,7 +688,10 @@ ef1:
 ; thug's entries carry it): the chip then draws it every other video frame, a shimmer, not a blink.
 ; The port draws it steadily, as it is seen (the user, 2026-11-08: the arcade's enemies do not blink).
 en_death:                       ; obj_step6: it stands where it fell (a bounce still slides it); each pose
-        ld hl,0                 ; of its death script ($4FB8) for its ticks; then it goes
+        ld a,(en_type)          ; of its death script ($4FB8) for its ticks; then it goes (the bike: its
+        cp 005h                 ; explosions, msx/bike.asm)
+        jp z,bk_death
+        ld hl,0
         ld (en_vx),hl
         ld a,(en_dtick)
         or a
@@ -752,7 +774,10 @@ spawner:                        ; task_07: the records whose trigger x has come 
         call sp_slot            ; others, events too, are passed over for now)
         jr c,spawner
         call spq_of             ; into its slot's queue (full: its oldest is dropped, the stage's newer
-        ld a,(hl)               ; enemies come first)
+        ld a,(ix+0)             ; enemies come first); the motorcycle at its head (msx/bike.asm)
+        cp 005h
+        jp z,sq_head
+        ld a,(hl)
         cp SP_WAIT
         jr c,spw1
         inc hl
@@ -786,6 +811,8 @@ spw1:
 sp_slot:                        ; A = a type, IX -> its record: C = its slot (0 on the street, 1 up
         ld c,0                  ; high: the gunmen, type $01 variant 4 on the ledge); carry: not ported
         cp 02Bh                 ; yet
+        ret z
+        cp 005h                 ; the motorcycle: the street's
         ret z
         cp 001h
         jr z,sps1

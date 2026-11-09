@@ -40,6 +40,15 @@ CAM_MAX:   equ MAP_COLS*16-256
 WORLD_X0:  equ 256             ; the arcade's world x of the map's column 0
 RAM2_AT:   equ 0D680h          ; the code run from RAM (msx/ram2.asm; init copies it from bank RAM2_BANK)
 RAM2_END:  equ 0E000h
+RAM3_AT:   equ 0EA00h          ; more code run from RAM (msx/ram2.asm's second part, after RAM2's room in
+RAM3_END:  equ 0F200h          ; its bank; cr_init copies it at boot): above the variables (E000h-E9CDh),
+                               ; below the stack (F380h down)
+bk_ai:     equ RAM3_AT         ; its entry points (ram2.asm's second jump table, in this order)
+ex_ai:     equ RAM3_AT+3
+bk_death:  equ RAM3_AT+6
+bk_loss:   equ RAM3_AT+9
+sq_head:   equ RAM3_AT+12
+wh_ai:     equ RAM3_AT+15
 cr_init:   equ RAM2_AT         ; its entry points (ram2.asm's jump table, in this order: mkrom checks)
 cr_tick:   equ RAM2_AT+3
 cr_feed:   equ RAM2_AT+6

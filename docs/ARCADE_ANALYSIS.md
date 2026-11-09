@@ -483,7 +483,41 @@ record whenever the inputs, state or frames shown change).
   - $05 is the motorcycle: a punk riding in from the right on a wheelie at the PIZZA TO GO corner
     (log frames 469-597). Shot, it is replaced by explosions ($0E, frames 577-597: big fireballs)
     and two flying wheels ($06, frames 597-641). Its frame set at $38194 + 4 x 4 holds a woman's
-    frames, not the motorcycle's: its draw routine is another one (not read yet).
+    frames, not the motorcycle's: it has a draw routine of its own (below).
+- **The motorcycle** (`obj_05` $85C6, REA 2026-11-09; checked against the MAME log above):
+  - Its script ($8B50): action 5, then action 6, each with ticks $FF (until an action ends it);
+    the actions at $8B38 by +$18 - 1. Action 3 restarts the script; 1 and 4 are not in it.
+  - Action 5 ($8A20): 8 px a tick towards RoboCop, frame 2 (the back wheel). In the air it does
+    nothing more. On the ground at the view's edge in its way (left: x <= camera + 48; right: x >
+    camera + 208) it turns: action 2. Not jumped yet: off the street ($1C32 not $81), or within
+    72 px of him ahead, it jumps: +$2C set, vy -9, sound $16. Then the wheels ($8948: every 3 ticks
+    +$39/+$3A toggle). Blocked (+$2D) 4 ticks in a row: action 3.
+  - Action 2 ($8706): frame 3 (facing the camera), sound $40, still 8 px a tick its way; blocked:
+    it turns round. After 4 ticks the script goes on.
+  - Action 6 ($8988): frame 1, 6 px a tick towards him; it jumps only where the probe gives $181
+    (a moving platform; none in stage 1).
+  - MAME (log above): in at x 863 at 8 px a tick, the jump over RoboCop 55 px from him (y 479 to
+    434 and back: -9, then 1 px a tick more, 7 at most, as the gunmen's fall), landed at x 647, the
+    turn for 4 ticks, then right at 6 px a tick.
+  - Drawn by `draw_05` ($8B54) in three parts: +$39 from $3900A, +$12 from $39086, +$3A from
+    $390E6 (later parts on top). +$39 = +$3A always: 1-2 riding (frame 1), 3-4 the wheelie (2),
+    5 turning (3; part A the empty record).
+  - Its box ($D334: $D4CC, every frame): x, y - 26, half 8 x 26; its touch box the same ($CCD0).
+    Energy +$17 = 6 (the spawn record). Points 800 ($1DBA). Its touch ($560E, `obj_step5`): RoboCop
+    loses 6 ($599C[5]), it loses 1 ($4D24[5]); $585A[5] = 4 (not negative): it does not bounce,
+    RoboCop is knocked back instead ($FFB3C7 = $596E[5] = 32, his state 4).
+  - Its death script is at $4FB8 + 4 x type (not type - 1): F2,1 F2,8 F2,1 FF: three explosions
+    of kind 2 (type $0C + 2 = $0E, `explosion_spawn` $53D2, sound $25) at x + 16, y - 8; x - 16,
+    y - 12; x + 8, y - 4 (MAME), 2 and 9 ticks apart. With +$16 set, `obj_05_hit` ($86F0) throws
+    the wheels ($885A) when the script's step 2 begins: two type $06 from x - 16, y - 16, vx +8
+    and -8, vy -12, no gravity, for 48 ticks; obj_06 ($8BAA) turns their frame (1-2) every 5
+    ticks; draw_06 ($8BE8) from $39182.
+  - The explosion ($0E, `obj_0e` $546C, `draw_0e` $54BA from $39716[type - $0D] by +$12): frame
+    1 on its first tick, then 2-6 two ticks each (durations $54B2), then gone; palette 4; +$27 0
+    (it hurts nothing).
+- **The crates' debris**: the list at $1B410 by type - 6 holds, for every crate type, explosion
+  kind $18, so type $24 (`obj_24` $AEEE, drawn by $84FA, the routine of types 3, 9, $1D, $1E);
+  not read yet.
   - $1D (twice, x 1503 and 1695) is a big bald thug in a black vest who throws something ($1E,
     first seen 28 frames after him; not read yet).
   - The stage ends at camera x 1536 (the TV store): a boss ($2C, a big thug, with the ENEMY bar),

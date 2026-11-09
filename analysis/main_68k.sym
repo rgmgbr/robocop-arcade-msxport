@@ -324,3 +324,47 @@ db28 spawns_stage1 stage 1's spawn list (40 records, end mark at $DFC0)
 1d40 score_add adds the BCD points of code $FFB520 (table $1DBA, 4 bytes a code) to the score $FFB214
 5b1a punch_test box_hit with RoboCop's fist (D2, D3, A1 saved at $FFB586)
 188ba player_ground the ground under and before him (FUN_18be4's four probes): back to his last x ($FFB24E) when one is solid
+# Stage 1 past the crates (2026-11-09): the motorcycle $05, its explosions $0E and wheels $06
+8b54 draw_05 the motorcycle's draw routine (obj_draw_table, type $05)
+8656 obj_05_act1 the motorcycle's action 1 (actions at $8B38 by +$18 - 1; its script at $8B50: 5, then 6)
+8706 obj_05_act2 the motorcycle's action 2
+86de obj_05_act3 the motorcycle's action 3
+877a obj_05_act4 the motorcycle's action 4
+8a20 obj_05_act5 the motorcycle's action 5 (the script's first)
+8988 obj_05_act6 the motorcycle's action 6 (the script's second)
+86f0 obj_05_hit the motorcycle once hit (+$16 set)
+8be8 draw_06 the wheels' draw routine (type $06)
+54ba draw_0e the explosions' draw routine (type $0E)
+53d2 explosion_spawn spawns an explosion by kind (the crates' debris use kind 24)
+a626 obj_1e type $1E: what the bald thrower $1D throws (inferred)
+b606 obj_2c type $2C: stage 1's boss (inferred from MAME snapshots)
+bea0 draw_2c the boss's draw routine (type $2C)
+84fa draw_big the draw routine of types 3, 9, $1D, $1E
++entry 8b54
++entry 8656
++entry 8706
++entry 86de
++entry 877a
++entry 8a20
++entry 8988
++entry 86f0
++entry 8be8
++entry 54ba
++entry 53d2
++entry a626
++entry b606
++entry bea0
++entry 84fa
+8948 bike_wheels_anim the motorcycle's wheels: every 3 ticks (+$38) +$39 and +$3A toggle 1<->2, 3<->4, 5<->6
+885a bike_throw_wheels two type $06 objects (the wheels) from x - 16, y - 16: vx +8 / -8, vy -12, 48 ticks (+$38), +$28 3
+8b38 bike_actions the motorcycle's actions, longs by +$18 - 1 (6)
+8b50 bike_script the motorcycle's script: (action, ticks) pairs: 5,FF then 6,FF
+54b2 expl_durations obj_0e's step durations by +$18: 1,1,1,1,1,1, FF (gone)
+3900a bike_frames_a the motorcycle's first part by +$39 (wheels/front), longs
+39086 bike_frames_b the motorcycle's second part by +$12 (rider and frame), longs
+390e6 bike_frames_c the motorcycle's third part by +$3A, longs
+39182 wheel_frames the thrown wheel's frames by +$12 (1-2)
+39716 expl_frames the explosions' frame tables by type - $0D, then +$12
+5090 death_05 the motorcycle's death script ($4FB8 + 4 x 5): F2,1 F2,8 F2,1 FF (three explosions, kind 2)
++entry 8948
++entry 885a

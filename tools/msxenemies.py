@@ -87,6 +87,91 @@ SMOOTH = 1.0         # a box's one-colour lines chosen together (Converter.line_
                      # striped the olive trousers beige and dark green; the user, 2026-11-07)
 
 
+WHEEL_T = 15         # the wheels' pictures: ticks 0-14 of their flight (y 463 - 12t: then above the
+                     # view's top, y 290); their anchor midway between them (dx within a byte)
+WHEEL = {}           # the wheels' anchor from their object's x ($885A's x - 16): WHEEL_DX
+COMPOSITES = {       # types drawn by a routine of their own from several frame tables (one record a
+    # table, drawn in order: later on top), at a scale with their own line cap (the user's decisions,
+    # 2026-11-09, docs/PORT_PLAN.md: the motorcycle at 80 %, 4 sprites a line; the explosions at 2/3);
+    # a picture's frame number in the engine = its place here
+    0x05: dict(tables=(0x3900A, 0x39086, 0x390E6),      # draw_05 $8B54: by +$39, +$12, +$3A; the
+               pictures=((1, 1, 1), (2, 1, 2), (3, 2, 3), (4, 2, 4), (5, 3, 5)),  # frame = +$39
+               scale=0.8, cap=8, boxes=4, total=12, pairs=8, palette=0,  # (riding 1-2, wheelie
+               median=True),                                              # 3-4, turning 5)
+    0x0E: dict(tables=("expl",), pictures=tuple((k,) for k in range(1, 7)),  # draw_0e $54BA: $39716
+               scale=2 / 3, cap=3, total=12, palette=4),  # by type - $0D, then +$12 (6 steps)
+    # the bike's two wheels ($885A: type $06 twice from x - 16, y - 16, 8 px a tick left and right and
+    # 12 up; draw_06 $8BE8: $39182 by +$12, 1-2, five ticks each, the two in step): one object at
+    # their middle, a picture for each tick t of their flight (8t px either side) and each frame
+    0x06: dict(tables=(0x39182,), pictures=tuple((rot, t) for rot in (1, 2) for t in range(WHEEL_T)),
+               scale=0.8, cap=4, total=4, palette=0, wheels=True),
+}
+EXPLOSIONS = 0x39716
+
+
+def scaled(img: np.ndarray, ax: int, ay: int, s: float, arc: np.ndarray):
+    """A picture of virtual pens at the scale s about its anchor (the object's position): each new
+    pixel the area average of the old ones (PIL's BOX), matched in CIELAB to the nearest of the pens
+    the picture uses, kept where at least half of it was covered."""
+    if s == 1:
+        return img, ax, ay
+    h, w = img.shape
+    W, H = max(1, round(w * s)), max(1, round(h * s))
+    if ay == h - 1:                 # the object's line its lowest row: it stays the lowest (a row
+        H = max(1, round(h * s))    # rounded below it took a band of its own)
+    def box(ch):
+        return np.asarray(Image.fromarray(ch.astype(np.float32), "F").resize((W, H), Image.BOX)).astype(np.float64)
+    cover = box((img > 0).astype(np.float64))
+    rgb = arc[256 + img.astype(np.int32)].astype(np.float64) * (img > 0)[..., None]
+    mean = np.stack([box(rgb[..., k]) for k in range(3)], -1) / np.maximum(cover, 1e-6)[..., None]
+    used = np.array(sorted(set(img[img > 0].tolist())))
+    d = ((lab(mean.reshape(-1, 3)).reshape(H, W, 1, 3) - lab(arc[256 + used].astype(np.float64))[None, None]) ** 2).sum(-1)
+    out = np.where(cover >= 0.5, used[d.argmin(-1)], 0).astype(np.uint8)
+    return out, min(W - 1, int(ax * s)), (H - 1) if ay == h - 1 else min(H - 1, int(ay * s))
+
+
+def composite(prog: bytes, cells: np.ndarray, typ: int, combo: tuple, facing: bool, arc: np.ndarray):
+    """A COMPOSITES picture: its records drawn in order, then scaled: (pens, ax, ay)."""
+    spec = COMPOSITES[typ]
+    if spec.get("wheels"):          # the wheels: one wheel scaled, twice, 8t px either side of the middle
+        rot, t = combo
+        at = struct.unpack_from(">I", prog, spec["tables"][0] + 4 * (rot - 1))[0]
+        pens, pals, left, top = render(entries(pieces(prog, at), False, spec["palette"]), cells)
+        one = np.where(pens > 0, pals.astype(np.int32) * 16 + pens, 0).astype(np.uint8)
+        one, ax, ay = scaled(one, -left, -top, spec["scale"], arc)
+        h, w = one.shape
+        img = np.zeros((h, w + 16 * t), np.uint8)
+        for x0 in (0, 16 * t):
+            m = one > 0
+            img[:, x0:x0 + w][m] = one[m]
+        WHEEL["dx"] = w // 2 - ax        # (the middle's x from the object's: the same every t)
+        return img, (w + 16 * t) // 2, ay
+    ents = []
+    for table, i in zip(spec["tables"], combo):
+        if table == "expl":
+            table = struct.unpack_from(">I", prog, EXPLOSIONS + 4 * (typ - 0x0D))[0]
+        at = struct.unpack_from(">I", prog, table + 4 * (i - 1))[0]
+        ents += entries(pieces(prog, at), facing, spec["palette"])
+    pens, pals, left, top = render(ents, cells)
+    img = np.where(pens > 0, pals.astype(np.int32) * 16 + pens, 0).astype(np.uint8)
+    return scaled(img, -left, -top, spec["scale"], arc)
+
+
+def cap_total(conv, lay: list, n: int, npairs: int = 8) -> None:
+    """At most n sprites and npairs pairs in a picture: the pairs that gain least go back to one
+    layer first."""
+    boxes = [b for _, bs in lay for b in bs]
+    pairs = sum(1 for b in boxes if b["has_b"])
+    assert len(boxes) <= n, f"{len(boxes)} boxes without pairs: more than {n} sprites"
+    drop = max(len(boxes) + pairs - n, pairs - npairs, 0)
+    top = id(lay[0][1])             # the top band's (the rider's head) count three times their gain:
+    rank = {id(b): b["gain"] * (3 if id(bs) == top else 1) for _, bs in lay for b in bs}
+    for b in sorted((b for b in boxes if b["has_b"]), key=lambda b: rank[id(b)])[:drop]:
+        b.update({"A": b["A1"], "cA": b["cA1"], "B": np.zeros_like(b["B"]),
+                  "cB": np.zeros_like(b["cB"]), "look": b["look1"], "has_b": False, "gain": 0.0})
+        conv.pairs_dropped += 1
+
+
 def picture(prog: bytes, at: int, facing: bool, cells: np.ndarray, obj_pal: int = OBJ_PALETTE,
             gun_at: int | None = None):
     """A frame's virtual pens (16 x the sprite palette + the pen) and its anchor (x, y) in them; with
@@ -144,7 +229,15 @@ def main(argv: list[str]) -> int:
         typ, opal = int(typ, 16), int(opal) if opal else OBJ_PALETTE
         assert typ < 0x40
         key = typ | (0x80 if opal != OBJ_PALETTE else 0)
-        fs = frame_set(prog, typ)
+        spec = COMPOSITES.get(typ)
+        fs = list(spec["pictures"]) if spec else frame_set(prog, typ)
+        conv.cap = spec["cap"] if spec else BOB_CAP
+        conv.box_cap = spec.get("boxes", 0) if spec else 0
+        # a box line of one colour takes its pixels' mean colour under squared distances; with 4 boxes
+        # abreast the motorcycle has no room for pairs, and the mean of its black frame and tyres and
+        # its chrome made it a light grey block: its lines take the colour most of their pixels are
+        # near instead (distances, not squared: a median), dark as the arcade's bike
+        conv.dpen = np.sqrt(dpen) if spec and spec.get("median") else dpen
         # an armed type's pictures (ARMED: $66F8 draws a gun's record over the frame, by +$1E): every
         # frame with the single shots' pistol (+$1E 1; stage 1's armed records have 1 or 2), then, as
         # the type with bit 6 set, its first frames that hold a gun with the bursts' (+$1E 2)
@@ -161,8 +254,20 @@ def main(argv: list[str]) -> int:
         for tkey, fr, at, kind in jobs:
             k = fr - 1
             for facing in (False, True):
-                img, ax, ay = picture(prog, at, facing, cells, opal, gun(prog, typ, fr, kind) if kind else None)
+                if spec:
+                    img, ax, ay = composite(prog, cells, typ, at, facing, arc)
+                else:
+                    img, ax, ay = picture(prog, at, facing, cells, opal, gun(prog, typ, fr, kind) if kind else None)
                 lay = conv.layout(img, ay + 1)      # the bands end on the object's own line
+                if spec:
+                    cap_total(conv, lay, spec["total"], spec.get("pairs", 8))
+                    # the line budget (msx/budget.asm, bud_core) cuts the enemy's pairs and hides
+                    # shots, never RoboCop's sprites: his own take at most 4 a line on his lowest 16
+                    # lines (2 boxes and their pairs) and 5 above them, so only the band ending on
+                    # the object's own line (the street's, beside his lowest) may hold 4 boxes
+                    for y, bs in lay:
+                        assert len(bs) <= (4 if y == ay + 1 - 16 else 3), \
+                            f"type {typ:02x} picture {fr}: {len(bs)} boxes in its band at {y - ay - 1}"
                 n = sum(len(b) + sum(1 for x in b if x["has_b"]) for _, b in lay)
                 main, tail, a1, a1pos = [], [], [], []
                 for y, boxes in lay:
@@ -178,7 +283,7 @@ def main(argv: list[str]) -> int:
                         if b["has_b"]:
                             main.append((y - ay, b["x"] - ax, pool_of(pattern_bytes(b["B"]) + bytes(int(v) | 0x40 for v in b["cB"])), 0x40))
                 assert len(tail) <= 8, "the engine's en_cut has 8 bits"
-                assert len(main) <= (14 if typ == 0x02 else 12), \
+                assert len(main) <= (spec["total"] if spec else 14 if typ == 0x02 else 12), \
                     "pattern slots: 12 an enemy on the street (20-31), 14 one up high (32-45); msx/game.asm"
                 assert len(tail) <= 8, "a slot's pairs: 8 at most (en_upload's local cut bits)"
                 assert len({e[0] for e in main}) <= 8, "8 bands at most (the budget's tables)"
@@ -243,6 +348,8 @@ def main(argv: list[str]) -> int:
         f"ENE_INDEX:  equ {4 * len(types)}",
         f"ENE_PICS:   equ {len(records)}",
         f"ENE_POOL:   equ {len(entries)}",
+        f"WHEEL_T:    equ {WHEEL_T}",
+        f"WHEEL_DX:   equ {WHEEL.get('dx', 0)}",
     ]) + "\n")
     print(f"{len(records)} pictures, {len(entries)} distinct sprites in the pool; data {banks} banks")
     cw, ch, per = 150, 110, 8

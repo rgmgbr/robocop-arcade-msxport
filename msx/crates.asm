@@ -39,6 +39,10 @@ PICK_BLINK: equ 192
         include "crates.inc"
 
 x_cr_init:                      ; the stage's start: each stack as the map has it, all its crates
+        ld hl,08000h+RAM2_END-RAM2_AT   ; (at boot, RAM2_BANK still at 8000h: RAM3's code, after RAM2's
+        ld de,RAM3_AT           ; room in the bank)
+        ld bc,RAM3_END-RAM3_AT
+        ldir
         ld c,0
 xci1:
         ld a,c

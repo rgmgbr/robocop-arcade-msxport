@@ -242,3 +242,40 @@ HB-F1XDJ and the FS-A1GT, a test ROM for the user's machines.
   from the thugs' colours instead re-chose lines: 590 other pixels changed, so it was not used.
   The scenery keeps its few pixels on 15 (approved 2026-11-08); the crates' lower stack shows
   some too (64 of them are the arcade's own green sign).
+- **The motorcycle and its explosions (test27, 2026-11-09).** The user: the crates' explosion and
+  the motorcycle with its explosion were missing; "continue o port". Read with REA
+  (docs/ARCADE_ANALYSIS.md, "The motorcycle"); sizes chosen by the user on
+  build/msx/ROBOCOP_ARCADE_bike_sizes.png (docs/PORT_PLAN.md, M4).
+  - Software drawing was out (the bike's restore, capture and LMMM about 50 ms of VDP time a frame
+    on the MSX2). In sprites the attribute table's 32 decide: RoboCop takes 12-14 most of the time,
+    up to 19, and a test build's tag 4. The bike has 12 at most, like a street thug, in slot 0.
+  - tools/msxenemies.py COMPOSITES: types drawn from several tables, scaled (PIL's BOX, then each
+    pixel matched back to the picture's own arcade pens), with their own caps. The bike at 80 %
+    (4 boxes a band and pairs on top, 12 sprites; the line colours by distance, a median, so its
+    black frame and chrome are not averaged into a light grey block; the top band's pairs, the
+    rider's face, first); an assert keeps 4 boxes only in the band on its own line (RoboCop has
+    at most 4 a line on his lowest 16 lines and 5 above: the budget never needs his sprites). The
+    explosion at 2/3 (32 x 32). The wheels at 80 %, both in one picture a tick of their flight.
+  - msx/bike.asm, run from RAM: the fixed code banks had 75 bytes left, RAM2 234. RAM3 (EA00h-
+    F1FFh, above the variables, below the stack) is ram2.asm's second part, after RAM2's room in
+    its bank; cr_init copies it at boot. The fixed code holds only the hooks (13 bytes left).
+  - The bike: actions 5, 2, 6 as the arcade's, the jump by en_fall (the gunmen's gravity: the
+    arcade's own curve), its box, energy 6, 800 points, its touch (6 off his energy, 1 off its own,
+    no bounce). Its record goes to the head of the street's queue and the thugs waiting there go
+    (a full queue drops its head; a thug's wait would let the bike's expire).
+  - Its death: the slot becomes each explosion in turn at the arcade's places (11 ticks each, one at
+    a time: the user's choice); when the second begins the wheels fly as one object in sprite slot 1
+    (when free), gone above the view.
+  - The give-way rule (ram2.asm x_en_room) now also takes a line still over 8 after the budget's
+    cuts: test27's first checks had a gunman fallen to the street beside a street thug and RoboCop
+    (6 and 12 of 170 pictures with his legs in part: his sprites follow the enemies' in the table);
+    a dying enemy, the explosions and the wheels give way, slot 1's first.
+  - Checked with test27's ROM on freshly powered machines (the Expert, the HB-F1XDJ, the FS-A1GT):
+    the crates' walk (160 pictures each) and the kill walk (170 each), 990 exact, no lost VRAM
+    write; the bike's own run on the Expert (in, the jump, riding, the three explosions, the
+    wheels), 22 exact.
+  - Speed (Expert, ticks in 5 s, the kill walk's keys, emulated 10-15, 15-20 (the bike), 20-25,
+    25-30, 30-35 s): test26 133, 133, 98, 99, 120; test27 129, 115, 107, 101, 115.
+  - Not yet: RoboCop's knock-back by its touch (his state 4), the sounds, the 4 blocked ticks (no
+    wall where it rides), the crates' debris.
+
