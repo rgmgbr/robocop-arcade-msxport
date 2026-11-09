@@ -468,13 +468,47 @@ record whenever the inputs, state or frames shown change).
   - thugs ($01, variants 1 and 3; variant 4 on ledges at y 319-383);
   - gunmen up high ($02, at y 327-359);
   - a window gunman ($07) and a runner ($05, 8 px a tick);
-  - events: $19 at the start, $1D twice; $14 (logged) locked the camera at x 1066 until its wave
-    was cleared (the logged run did not clear it).
+  - events: $19 at the start (the police car), $1D twice (to be read). (A "$14" seen in the
+    object log was not an object: the logger read 40 slots of a 30-entry table; obj_14 is a
+    pendulum, an object swinging on an arc of radius 88.)
   - The restaurant's five gunmen up high (variant 2 at x 1087, 1119, 1167 and 1199, y 359, and
     1279, y 327) are up at once: in that logged run (one sample every 4 frames) five were drawn
-    in the view (frames 1-2) in 974 of the 1200 samples, from frame 905 to the end, RoboCop held
-    at x 1202 by the lock (the run fired straight ahead and never hit them). Counted from
-    build/mame/player/objects.txt, 2026-11-08.
+    in the view (frames 1-2) in 974 of the 1200 samples, from frame 905 to the end, RoboCop
+    stopped at x 1202 by the crates (below; the run fired straight ahead, never crouched or
+    jumped). Counted from build/mame/player/objects.txt, 2026-11-08.
+- **The solids: crates and pickups** (`task_18` $19E3E; REA and MAME write watches, 2026-11-08):
+  a second object system of 10 entries of $16 bytes at $FFB3D6 (count $FFB3D5, the next record
+  $FFB3D4, bit 7 when the list is done), drawn as sprites of their own.
+  - Spawn (`FUN_19ede`): a stage's list at the long $1B01A + (stage - 1) x 4 of 6-byte records
+    (x, y, type, the type it becomes when broken, $80+ none), in order, each taken when x and y
+    are within 159 px of the view's centre (camera + 128). Stage 1's ($1B036): a stack at x
+    1232 (type $0B at y 431 over type $06 at y 463, which becomes type $00) and one at x 1456
+    (type $0B at y 431 and y 463). x, y are a crate's centre; a crate is 32 x 32 (box (0, 0,
+    16, 16) by type at $1B336; the ground box half 16 x 16 at $1D08 + 4 x type).
+  - Solid: `ground_probe`, on a 0 cell, looks inside each active solid's box ($1D08) and returns
+    $181 (street-like ground) there. RoboCop's move (`FUN_188ba`, four body probes,
+    `FUN_18be4`) puts him back at his last x when a probe is solid: he cannot walk through a
+    crate (MAME: player_move at $18302 moved him to x 1204 every frame, $18932 put him back at
+    1202), and he can stand on one.
+  - Broken by his punch only (`FUN_1a59c`, types 6 and up but $E/$F): his fist's box ($FFB586,
+    the one obj_step4 tests) against the crate's box. When it overlaps and he is not punching,
+    $FFB3C6 bit 2 is set (his attack button punches, as near a thug); when he punches: sound
+    $0B, a 4-tick flash (+$11), hits + 1 (+$C); at the type's count ($1B408 + type - 6: 1 for
+    types 6-$C, 10 for $D) it is broken: +$20 set, the score code $1B3FA[type] (`FUN_1d40`,
+    BCD points at $1DBA + 4 x code: type $0B 200, type $06 0), and `FUN_19fae` spawns its
+    debris (the list at $1B410: explosion kind 24, `FUN_53d2`), then either becomes its next
+    type (y + 8, the entry reset) or is gone. The standing punch (y - 45) reaches the crate on
+    top (y 415-446), the crouched one (y - 34) the crate below (y 447-478). Crates do not
+    fall.
+  - Pickups (types 0-5, `FUN_1a450`): taken when RoboCop's box touches theirs (type 0: half 8 x
+    8), each with its score code and sound $0D: type 0 weapon 1 ($FFB247 = 1, $FFB248 = 48),
+    1 weapon 2 (48), 5 weapon 3 (21), 2 energy + 10 (to the maximum), 3 energy full, 4 the
+    maximum + 8. Type 0 is one 16 x 16 cell ($164, palette 7) at (-8, -8). A pickup near
+    RoboCop starts a 320-tick wait (`FUN_1a694`), then blinks (not drawn on frames with bit 2)
+    and goes (`FUN_1a33a`). Codes: type 0 $2B, 500 points.
+  - Frames ($1B16A + 4 x type): type $06 cells $472/$474, type $0B $4A4/$4A6 (two columns of
+    two cells, palette 6); MAME snapshots of the stack: build/mame/player/snap (make playerlog
+    OBJS=1 SNAP=900,944,1100).
   - Where they come, relative to the view (the list and the trigger rule; stage 1's camera only
     goes right, so a record is taken when the view's right edge reaches its trigger x, the view's
     left edge then at trigger x - 256): the street thugs' offsets are 0, +16 or +32 (just off the
