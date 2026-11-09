@@ -123,7 +123,7 @@ wh_tag:
         cp 3
         jr c,wh_nc
         ld hl,wh_clear
-        ld de,h_row+20
+        ld de,h_row+21          ; (to the strip's end: the score's last digit too)
         ld bc,11
         ldir
         ret
