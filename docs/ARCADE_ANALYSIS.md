@@ -467,7 +467,8 @@ record whenever the inputs, state or frames shown change).
   - street thugs ($2B) in twos and threes from both edges, walking 4 px a tick;
   - thugs ($01, variants 1 and 3; variant 4 on ledges at y 319-383);
   - gunmen up high ($02, at y 327-359);
-  - a window gunman ($07) and a runner ($05, 8 px a tick);
+  - a window gunman ($07) and the motorcycle ($05, 8 px a tick; called "the runner" until
+    2026-11-09, below);
   - events: $19 at the start (the police car), $1D twice (to be read). (A "$14" seen in the
     object log was not an object: the logger read 40 slots of a 30-entry table; obj_14 is a
     pendulum, an object swinging on an arc of radius 88.)
@@ -476,6 +477,18 @@ record whenever the inputs, state or frames shown change).
     in the view (frames 1-2) in 974 of the 1200 samples, from frame 905 to the end, RoboCop
     stopped at x 1202 by the crates (below; the run fired straight ahead, never crouched or
     jumped). Counted from build/mame/player/objects.txt, 2026-11-08.
+- **Past the crates** (MAME `make playerlog OBJS=1 LOW=1`: a crouched shot after each one, so his
+  punches break the lower crate too; snapshots `SNAP=`, 2026-11-09). Verified in the snapshots and
+  the object log:
+  - $05 is the motorcycle: a punk riding in from the right on a wheelie at the PIZZA TO GO corner
+    (log frames 469-597). Shot, it is replaced by explosions ($0E, frames 577-597: big fireballs)
+    and two flying wheels ($06, frames 597-641). Its frame set at $38194 + 4 x 4 holds a woman's
+    frames, not the motorcycle's: its draw routine is another one (not read yet).
+  - $1D (twice, x 1503 and 1695) is a big bald thug in a black vest who throws something ($1E,
+    first seen 28 frames after him; not read yet).
+  - The stage ends at camera x 1536 (the TV store): a boss ($2C, a big thug, with the ENEMY bar),
+    then ED-209 (ENEMY bar again). Stage 2 began at log frame 3509 (camera back to 256, new types
+    $03, $04, $09, $0A, $0B, $11).
 - **The solids: crates and pickups** (`task_18` $19E3E; REA and MAME write watches, 2026-11-08):
   a second object system of 10 entries of $16 bytes at $FFB3D6 (count $FFB3D5, the next record
   $FFB3D4, bit 7 when the list is done), drawn as sprites of their own.

@@ -149,6 +149,8 @@ class Converter:
         self.pen_lab = None    # with smooth: (256, 3) each pen's colour as wanted, CIELAB
         self.ent_lab = None    # with smooth: (16, 3) the entries' colours as shown, CIELAB
         self.lab_w = None      # with smooth: the CIELAB weights of dpen
+        self.never = 0         # an entry no pair's pixel shows (0: none): it takes the nearer of p, q
+                               # (the enemies: the hit flash's entry, tools/msxenemies.py)
 
     def line_colours(self, rows: list, masks: list) -> dict[int, int]:
         """One colour per line of a box, chosen down the box at once: each line's pixel error plus
@@ -284,7 +286,7 @@ class Converter:
             cA[k], cB[k] = p, q
             e_full += e2
             for i in np.nonzero(m)[0]:
-                kk = min((p, q, p | q), key=lambda t: self.dpen[row[i], t])
+                kk = min((t for t in (p, q, p | q) if t != self.never), key=lambda t: self.dpen[row[i], t])
                 look[k, i] = kk
                 A[k, i] = kk in (p, p | q)
                 B[k, i] = kk in (q, p | q)

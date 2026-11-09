@@ -42,10 +42,13 @@ if gun then  -- the gun given at once (a measurement): shoot in each direction
     {6, "ULA"}, {30, "UL"}, {30, "R"}, {6, "DA"}, {30, "D"}, {6, "DLA"}, {30, "DL"}, {20, "R"},
     {4, "J"}, {8, ""}, {6, "A"}, {40, ""}, {4, "J"}, {8, "U"}, {6, "UA"}, {40, ""}, {60, ""}}
 end
+local low = os.getenv("MAMEPLAYER_LOW") == "1"     -- OBJS: a crouched shot after each one (it
+                                                     -- punches the lower crate: past the crates)
 if objs then  -- through the stage: right, firing every 12 frames, energy kept full
   for i = 1, 400 do
     timeline[#timeline + 1] = {8, "R"}
     timeline[#timeline + 1] = {4, "RA"}
+    if low then timeline[#timeline + 1] = {4, "DA"} end
   end
 end
 local objlog = objs and assert(io.open("objects.txt", "w"))
