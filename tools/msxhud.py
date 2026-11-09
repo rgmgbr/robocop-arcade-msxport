@@ -97,10 +97,11 @@ def layout(energy: int) -> dict[str, int]:
     gap = 1 if time_x + 3 + 1 + 4 <= 18 else 0
     lay["TIME_X"], lay["TDIG_X"] = time_x, time_x + 3 + gap
     assert lay["BAR_X"] + n <= time_x and lay["TDIG_X"] + 4 <= lay["EN_X"], f"energy {energy}: no room"
-    # his weapon's count while weapon 1 is his: the icon, ":" when there is room, two digits, between
+    # his weapon's count while weapon 1 is his: the icon and two digits (the arcade's ":" left out: with
+    # it the count touched 1UP, or a test build's number, and read as one number with it), between
     # TIME and 1UP (a boss's ENEMY takes the place first)
     lay["WP_X"] = lay["TDIG_X"] + 4
-    lay["WP_N"] = 4 if lay["WP_X"] + 4 <= lay["UP_X"] else 3
+    lay["WP_N"] = 3
     assert lay["WP_X"] + lay["WP_N"] <= lay["UP_X"], f"energy {energy}: no room for the weapon's count"
     return lay
 
