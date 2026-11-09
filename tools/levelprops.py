@@ -15,6 +15,13 @@ pieces that overlap, the first is in front (MXC06 draws its list backwards).
   $4DB in frames 1-4, 4 logic ticks each: MAME's object log shows +$12 stepping every 8 frames) are
   left out of the layer: <out>_anim.png holds them, one phase under another, within the map cells
   they cover, and <out>_anim.txt their box and timing (col, row, cols, rows, ticks, phases).
+- The stage's solids (`task_18`, docs/ARCADE_ANALYSIS.md "The solids"): its crates, drawn by the
+  arcade with sprites of their own, are drawn here too (in both layers, all present: the map's
+  first state). A stack of crates at one x (with the pickup its lower crate becomes) changes by
+  cells when one is broken: <out>_crates.png holds each stack's cells in each state (one under
+  another), <out>_crates.txt their box and the stack's data (col row cols rows, then per object
+  its bit, x, y, type and points, BCD); a state is a bit set: 1 the crate on top, 2 the one below,
+  4 the pickup.
 - Two layers: <out>.png for the V9938, <out>58.png for the V9958 (each with its _anim files). On
   the V9958 a prop may be drawn further right (the user's choice, 2026-11-08: stage 1's car 8
   pixels on). At its place the car's light, a 7 x 4-pixel spot at its left end (world x 256-262,
@@ -27,6 +34,7 @@ usage: levelprops.py <set .zip> <maincpu.bin> <pal.bin> <palx.bin> <stage> <join
 """
 from __future__ import annotations
 
+import struct
 import sys
 from pathlib import Path
 
@@ -68,6 +76,100 @@ def draw(layer: np.ndarray, prog: bytes, cells: np.ndarray, arc: np.ndarray, typ
                 layer[py, px, 3] = 255
 
 
+SOLIDS_PTR = 0x1B01A        # the solids' lists by stage (FUN_19ede): 6-byte records x, y, type, becomes
+SOLID_FRAMES = 0x1B16A      # their frames by type: a mask (bit i: entry i two cells high), the palette
+                            # word, then (code, dy, dx) until $FFFF (FUN_19fae)
+
+
+def solids(prog: bytes, stage: int) -> list:
+    """The stage's solids list: [(x, y, type, becomes)]."""
+    at = struct.unpack_from(">I", prog, SOLIDS_PTR + 4 * (stage - 1))[0]
+    out = []
+    while True:
+        x, y, t, b = struct.unpack_from(">HHBB", prog, at)
+        if x == 0xFFFF:
+            return out
+        out.append((x, y, t, b))
+        at += 6
+
+
+def draw_solid(layer: np.ndarray, prog: bytes, cells: np.ndarray, arc: np.ndarray, typ: int, x: int, y: int,
+               x0: int = WORLD_X0, y0: int = WORLD_Y0) -> None:
+    """A solid of a type at (x, y) into an RGBA layer whose top left corner is world (x0, y0)."""
+    at = struct.unpack_from(">I", prog, SOLID_FRAMES + 4 * typ)[0]
+    mask, palw = struct.unpack_from(">HH", prog, at)
+    ents, i = [], 0
+    while True:
+        code = struct.unpack_from(">H", prog, at + 4 + 4 * i)[0]
+        if code == 0xFFFF:
+            break
+        dy, dx = struct.unpack_from(">bb", prog, at + 6 + 4 * i)
+        flags = 0x8000 | (0x0800 if mask >> i & 1 else 0) | (0x2000 if typ == 0x0F else 0)
+        ents.append((flags, dy, dx, code, palw >> 12))
+        i += 1
+    r = render(ents, cells)
+    if r is None:
+        return
+    pens, pals, left, top = r
+    h, w = layer.shape[:2]
+    for v, u in zip(*np.nonzero(pens)):
+        px, py = x + left + u - x0, y + top + v - y0
+        if 0 <= px < w and 0 <= py < h:
+            layer[py, px, :3] = arc[256 + 16 * int(pals[v, u]) + int(pens[v, u])]
+            layer[py, px, 3] = 255
+
+
+def points(prog: bytes, typ: int) -> int:
+    """A solid's points when broken or taken: its score code ($1B3FA) in score_add's BCD table ($1DBA),
+    as a BCD word (the score's low four digits)."""
+    code = prog[0x1B3FA + typ] & 0x7F
+    return int.from_bytes(prog[0x1DBA + 4 * code + 2:0x1DBA + 4 * code + 4], "big")
+
+
+def stacks(prog: bytes, stage: int) -> list:
+    """The solids by x: [(x, [(y, type, becomes) from the top])], crates only (type 6 and up)."""
+    by_x = {}
+    for x, y, t, b in solids(prog, stage):
+        if t >= 6:
+            by_x.setdefault(x, []).append((y, t, b))
+    return [(x, sorted(v)) for x, v in sorted(by_x.items())]
+
+
+def crate_states(prog, cells, arc, stage):
+    """Each stack's cell box and its states' pictures: [((c0, r0, nc, nr), data, {state: RGBA})]."""
+    out = []
+    for x, crates in stacks(prog, stage):
+        if len(crates) > 2:
+            raise SystemExit(f"stage {stage}: a stack of {len(crates)} crates at x {x} (two at most here)")
+        objs = []                                   # (bit, type, x, y)
+        for k, (y, t, b) in enumerate(crates):
+            objs.append((1 << (k if len(crates) == 2 else 1), t, x, y))
+            if k == len(crates) - 1 and b < 6:      # the lower crate becomes a pickup (y + 8)
+                objs.append((4, b, x, y + 8))
+        probe = np.zeros((1024, 2048, 4), np.uint8)
+        for _, t, ox, oy in objs:
+            draw_solid(probe, prog, cells, arc, t, ox, oy, 0, 0)
+        ys, xs = np.nonzero(probe[..., 3])
+        c0, r0 = (xs.min() - WORLD_X0) // 16, (ys.min() - WORLD_Y0) // 16
+        c1, r1 = (xs.max() - WORLD_X0) // 16, (ys.max() - WORLD_Y0) // 16
+        box = (c0, r0, c1 - c0 + 1, r1 - r0 + 1)
+        states = {}
+        bits = sum(b for b, *_ in objs)
+        for st in range(8):
+            if st & ~bits or (st & 4 and st & 2):   # (the pickup only once the lower crate is gone)
+                continue
+            lay = np.zeros((16 * box[3], 16 * box[2], 4), np.uint8)
+            for b, t, ox, oy in objs:
+                if st & b:
+                    draw_solid(lay, prog, cells, arc, t, ox, oy, WORLD_X0 + 16 * c0, WORLD_Y0 + 16 * r0)
+            states[st] = lay
+        data = [(b, ox, oy, t, points(prog, t)) for b, t, ox, oy in objs]
+        out.append((box, data, states))
+        print(f"stage {stage}: a stack of {len(crates)} crates at x {x}: map cells {c0}-{c0 + box[2] - 1}, "
+              f"{r0}-{r0 + box[3] - 1}, states {sorted(states)}")
+    return out
+
+
 def layer_for(prog, cells, arc, stage, width, height, v58):
     """A VDP's props layer and its animated part: (layer, [(box, phases)])."""
     layer = np.zeros((height, width, 4), np.uint8)
@@ -91,6 +193,9 @@ def layer_for(prog, cells, arc, stage, width, height, v58):
               f"animated in map cells {c0}-{c1}, {r0}-{r1}: frames {frames}, {ticks} ticks each")
     if len(anims) > 1:
         raise SystemExit("one animated prop a stage for now")
+    for x, crates in stacks(prog, stage):       # the crates, all present (the map's first state)
+        for y, t, _ in crates:
+            draw_solid(layer, prog, cells, arc, t, x, y)
     return layer, anims
 
 
@@ -112,6 +217,19 @@ def main(argv: list[str]) -> int:
         for box, phases in anims:
             Image.fromarray(np.concatenate(phases, axis=0), "RGBA").save(out.with_name(out.stem + "_anim.png"))
             out.with_name(out.stem + "_anim.txt").write_text(" ".join(str(v) for v in box) + "\n")
+    cs = crate_states(prog, cells, arc, stage)
+    for p in (base.with_name(base.stem + "_crates.png"), base.with_name(base.stem + "_crates.txt")):
+        p.unlink(missing_ok=True)
+    if cs:
+        lines, pics = [], []
+        for box, data, states in cs:
+            lines.append("stack " + " ".join(str(v) for v in box) + " " + " ".join(str(st) for st in sorted(states)))
+            lines += ["crate " + " ".join(str(v) for v in d) for d in data]
+            pics += [states[st] for st in sorted(states)]
+        w = max(p.shape[1] for p in pics)
+        Image.fromarray(np.concatenate([np.pad(p, ((0, 0), (0, w - p.shape[1]), (0, 0))) for p in pics]),
+                        "RGBA").save(base.with_name(base.stem + "_crates.png"))
+        base.with_name(base.stem + "_crates.txt").write_text("\n".join(lines) + "\n")
     return 0
 
 

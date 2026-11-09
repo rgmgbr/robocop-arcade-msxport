@@ -74,7 +74,9 @@ def labels(path: Path) -> dict[str, int]:
     return out
 
 
-def stage_indices(prefix: Path, v58: bool = False) -> np.ndarray:
+def stage_indices(prefix: Path, v58: bool = False, crates=None) -> np.ndarray:
+    """The stage's picture as indices (256 lines, a map column 16 px); crates: each stack's state on the
+    pages (msx/crates.asm's cr_sh), its cells' tiles from tools/msxlevel.py's .crates."""
     til = prefix.with_suffix(".til").read_bytes()
     tmap = prefix.with_suffix(".map").read_bytes()
     n = len(til) // 128
@@ -90,7 +92,27 @@ def stage_indices(prefix: Path, v58: bool = False) -> np.ndarray:
         for line in patch.read_text().splitlines():
             c, r, t = (int(v) for v in line.split())
             cells[r, c] = t
+    cfile = prefix.with_suffix(".crates")
+    if crates is not None and cfile.exists():
+        k = -1
+        for line in cfile.read_text().splitlines():
+            f = line.split()
+            if f[0] == "stack":
+                k += 1
+                c0, r0, nc, nr = (int(v) for v in f[1:5])
+            elif f[0] == "state" and k < len(crates) and int(f[1]) == crates[k]:
+                ts = [int(v) for v in f[2:]]
+                for i, t in enumerate(ts):
+                    cells[r0 + i // nc, c0 + i % nc] = t
     return pix[cells].transpose(0, 2, 1, 3).reshape(256, cols * 16)
+
+
+def crate_boxes(prefix: Path) -> list:
+    """Each stack's cells' box (c0, r0, nc, nr) from the .crates file."""
+    cfile = prefix.with_suffix(".crates")
+    if not cfile.exists():
+        return []
+    return [tuple(int(v) for v in l.split()[1:5]) for l in cfile.read_text().splitlines() if l.startswith("stack")]
 
 
 def main(argv: list[str]) -> int:
@@ -118,7 +140,9 @@ def main(argv: list[str]) -> int:
                     for i in range(16)], np.uint8)
 
     v9958 = ram_b("is9958") != 0
-    stage = stage_indices(Path(argv[3]), v9958)
+    boxes = crate_boxes(Path(argv[3]))
+    cr_drawn = [ram[lab["cr_sh"] - 0xE000 + k] for k in range(len(boxes))] if "cr_sh" in lab else None
+    stage = stage_indices(Path(argv[3]), v9958, cr_drawn)
     cam = ram_w("cam_x")
     exp_idx = np.zeros((h, w), np.int16)
     valid = np.zeros((h, w), bool)
@@ -177,6 +201,11 @@ def main(argv: list[str]) -> int:
             if cam + x < stage.shape[1]:
                 exp_idx[y, x] = stage[line, cam + x]
                 valid[y, x] = True
+    if "cr_jk" in lab and ram_b("cr_jk"):   # (a stack's cells being redrawn at the dump: unchecked)
+        c0, r0, nc, nr = boxes[ram_b("cr_jk") - 1]
+        for y in range(max(0, 16 * r0 - VIEW_Y), min(PLAY_H, 16 * (r0 + nr) - VIEW_Y)):
+            for x in range(max(x_lo, 16 * c0 - cam), min(x_hi, 16 * (c0 + nc) - cam)):
+                valid[y, x] = False
     if fo_busy_rect:                    # (an object's job half done at the dump: its rectangle unchecked)
         bmx, bpy, bw, bh = fo_busy_rect
         for y in range(max(0, bpy - VIEW_Y), min(PLAY_H, bpy - VIEW_Y + bh)):

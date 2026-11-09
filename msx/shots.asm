@@ -319,11 +319,8 @@ sa4:
         ld hl,0180h             ; right: +1.5 px
 sa5:
         ld (r_steer),hl
-        ; $18DB6: x += steering + push; the fall speed grows by 100 a tick
-        ex de,hl
-        call add_rx
-        ld de,(r_push)
-        call add_rx
+        ; $18DB6: x += steering + push (and the crates' wall: crates.asm); the fall speed grows by 100
+        call cr_airx
         ld hl,(r_v254)
         ld de,100
         add hl,de
@@ -369,6 +366,7 @@ sa7:
         ld de,FLOOR_Y
         or a
         sbc hl,de
+        call c,cr_land          ; (above the street: a crate's top, crates.asm)
         jr c,sa8
         ld hl,(ry)
         ld a,l

@@ -281,7 +281,21 @@ fo_pgv:    equ fo_pg+1
 fo_side:   equ fo_pgv+1        ;   the page fo_copy draws on,
 fo_cb:     equ fo_side+1       ;   15: the VDP command,
 fo_jcap:   equ fo_cb+15        ;   its strips captured (fo_cap once the job is done)
-ERAM_END:  equ fo_jcap+1
+cr_st:     equ fo_jcap+1       ; crates.asm: 4: each stack's state (1 the crate on top, 2 below, 4 the pickup),
+cr_ptm:    equ cr_st+4         ;   4 words: its pickup's ticks (0 not started; 8000h on: blinking),
+cr_jc:     equ cr_ptm+8        ;   the redraw job's cell,
+cr_js:     equ cr_jc+1         ;   its side (1 the page being built, 0 the shown one or the ring),
+cr_jst:    equ cr_js+1         ;   the state it draws,
+cr_cb:     equ cr_jst+1        ;   15: its VDP command,
+cr_strip:  equ cr_cb+15        ;   4: its cell as fo_where's strip (x word, width, column),
+cr_row:    equ cr_strip+4      ;   its cell's map row,
+cr_tile:   equ cr_row+1        ;   word: its cell's tile,
+cr_tk:     equ cr_tile+2       ;   the ticks (the pickup's blink),
+cr_prx:    equ cr_tk+1         ;   word: his x before this tick's move (a crate puts him back there),
+cr_qx:     equ cr_prx+2        ;   words: a probe's point
+cr_qy:     equ cr_qx+2
+wp_kind:   equ cr_qy+2         ; a pickup's weapon or energy taken (its type + 1: the weapons are to come)
+ERAM_END:  equ wp_kind+1
 
 ; the field slots and the objects' state the checks read (E900h-E9FFh, in the dumps)
 fo_blk:    equ VARS+2304       ; E900h: 5 x SL_LEN: the field slots' logic (en_on's layout)
@@ -297,6 +311,8 @@ fo_dirty:  equ fo_busy+1       ; bit k: object k to be drawn
 fo_st:     equ fo_dirty+1      ; the job's step (fo_feed: 1-3 off the screen, 4-5 the copies)
 fo_si:     equ fo_st+1         ; the step's strip
 fo_lim:    equ fo_si+1         ; the gunmen up high at once (FO_N; a test build's keys 6-8)
+cr_sh:     equ fo_lim+1        ; 4: each stack of crates' state on the pages (crates.asm; the checks draw it)
+cr_jk:     equ cr_sh+4         ; the stack whose cells are being redrawn + 1 (0: none)
 HIDE_Y:    equ VIEW_Y+216      ; a sprite wholly off the screen: display line y + 1 - R#23 = 217, under
                                ; the 212 lines (and 216 after the y 216 rule's move, still under them)
 

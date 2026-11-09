@@ -160,7 +160,7 @@ sg1:
         jp sg_seq
 sg2:
         call do_aim
-        call r_move
+        call cr_move            ; (r_move, then the crates: crates.asm)
         call r_clamp
         call r_attack
         call fr_ground
