@@ -455,3 +455,5 @@ exactly there, and then take the arcade's damage too?
   of commands) and the crates' explosion (28 x 31, about 17 ms a picture, a picture every 2 ticks)
   fit because they redraw seldom or small. So the arcade's crowd cannot come from the VDP either:
   sprites are the only way, and they give 8 a line.
+- The user's decision on the study (2026-11-09): one street enemy at a time stays (no flicker, no
+  colour cuts); next, the music and the sound effects.
