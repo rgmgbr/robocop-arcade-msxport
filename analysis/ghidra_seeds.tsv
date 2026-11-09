@@ -15,6 +15,7 @@
 0x196c	function	read_inputs_demo
 0x1b98	label	print_text
 0x1c32	function	ground_probe
+0x1d40	label	score_add
 0x1d5c	label	score_add
 0x1fbe	function	print_bcd8
 0x1ff2	function	hud_power
@@ -54,6 +55,7 @@
 0x59ca	label	obj_run_c
 0x59f8	label	task_08
 0x5a90	label	task_10
+0x5b1a	label	punch_test
 0x5b2a	function	obj_step2
 0x5fae	function	task_05
 0x60b2	function	obj_01
@@ -96,6 +98,7 @@
 0x9004	function	obj_19
 0x93d6	function	task_02
 0xa048	function	obj_14
+0xa772	function	obj_1d
 0xc7e0	function	task_09
 0xdb28	label	spawns_stage1
 0x10e58	function	task_13
@@ -139,6 +142,7 @@
 0x18636	function	player_shot_1
 0x18734	function	player_anchor
 0x18772	function	player_camera
+0x188ba	label	player_ground
 0x18c66	function	player_jump_start
 0x18db6	function	player_jump_move
 0x18e8c	function	player_frames
@@ -158,6 +162,13 @@
 0x19344	function	task_1b
 0x196ea	label	player_frame_table
 0x19e3e	function	task_18
+0x19ede	label	solid_spawn
+0x19fae	label	solid_draw
+0x1a1ec	label	solid_near
+0x1a33a	label	solid_gone
+0x1a450	label	solid_pickup
+0x1a59c	label	solid_punch
+0x1a694	label	solid_timer
 0x1a7e4	function	stage_text
 0x20000	label	lv_front_blockmaps
 0x2001c	label	lv_ground_cells

@@ -123,9 +123,10 @@ play:
 # RoboCop's record under scripted inputs (tools/mameplayer.lua): build/mame/player/player.txt;
 # LONG=1 walks right for a minute instead, firing and jumping; GUN=1 gives the gun and shoots each way;
 # OBJS=1 walks the stage firing, logging the object table (build/mame/player/objects.txt).
+# WATCH=ffb540,ff8fa9 logs those bytes' changes with the writer's PC (build/mame/player/watch.txt).
 playerlog:
 	@rm -rf $(BUILD)/mame/player && mkdir -p $(BUILD)/mame/player
-	cd $(BUILD)/mame/player && $(MAMEENV) MAMEPLAYER_LONG=$(LONG) MAMEPLAYER_GUN=$(GUN) MAMEPLAYER_OBJS=$(OBJS) $(MAME) $(MAMEHEADLESS) -rompath "$(CURDIR)/arcade" -nothrottle \
+	cd $(BUILD)/mame/player && $(MAMEENV) MAMEPLAYER_LONG=$(LONG) MAMEPLAYER_GUN=$(GUN) MAMEPLAYER_OBJS=$(OBJS) MAMEPLAYER_WATCH=$(WATCH) MAMEPLAYER_CLEAR02=$(CLEAR02) MAMEPLAYER_SNAP=$(SNAP) $(MAME) $(MAMEHEADLESS) -rompath "$(CURDIR)/arcade" -nothrottle \
 		-seconds_to_run 600 -autoboot_script "$(CURDIR)/tools/mameplayer.lua" robocop > run.log 2>&1
 
 # The shown sprite list's order around his shots (tools/mameorder.lua): build/mame/order/order.txt

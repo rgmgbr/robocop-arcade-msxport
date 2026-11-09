@@ -25,6 +25,9 @@ local coin, start = field("Coin 1"), field("1 Player Start")
 -- The timeline, in machine frames from the moment control begins: {length, inputs}.
 local long = os.getenv("MAMEPLAYER_LONG") == "1"
 local gun = os.getenv("MAMEPLAYER_GUN") == "1"
+local clear02 = tonumber(os.getenv("MAMEPLAYER_CLEAR02") or "")  -- OBJS: the frame the type $02 objects go
+local snaps = {}    -- MAMEPLAYER_SNAP: frames (from control, comma-separated) to snapshot (snap/robocop/)
+for f in (os.getenv("MAMEPLAYER_SNAP") or ""):gmatch("%d+") do snaps[tonumber(f)] = true end
 local objs = os.getenv("MAMEPLAYER_OBJS") == "1"   -- walk the stage, log the object table ($48 bytes
                                                      -- each) and the shown sprite list's other entries
 local timeline = (long or gun or objs) and {} or {
@@ -53,6 +56,31 @@ if long then  -- walk right for a minute, firing every 20 frames and jumping now
   end
 end
 local frames, t0, step, left = 0, nil, 1, nil
+-- MAMEPLAYER_WATCH: byte addresses (hex, comma-separated) whose writes are logged to watch.txt when
+-- the value changes: the frame (from control), the address, the new value and the writer's PC
+local watch = os.getenv("MAMEPLAYER_WATCH") or ""
+local cpu = manager.machine.devices[":maincpu"]
+local watchlog = (watch ~= "") and assert(io.open("watch.txt", "w"))
+local watched, last = {}, {}
+mameplayer_watch = {}   -- (globals: a tap held by a local is garbage-collected)
+for a in watch:gmatch("%x+") do watched[tonumber(a, 16)] = true end
+for addr in pairs(watched) do
+  local w = addr & ~1
+  mameplayer_watch[#mameplayer_watch + 1] = mem:install_write_tap(w, w + 1, string.format("watch%06x", addr),
+    function(offset, data, mask)
+      for _, b in ipairs({offset, offset + 1}) do
+        local lane = (b == offset) and 0xff00 or 0x00ff
+        if watched[b] and (mask & lane) ~= 0 then
+          local v = (b == offset) and ((data >> 8) & 0xff) or (data & 0xff)
+          if last[b] ~= v then
+            last[b] = v
+            watchlog:write(string.format("%d %06x %02x pc %06x\n", frames - (t0 or frames), b, v,
+              cpu.state["PC"].value))
+          end
+        end
+      end
+    end)
+end
 local shown = {}
 mameplayer_tap = mem:install_write_tap(0x30c012, 0x30c013, "sprite_dma", function(offset, data, mask)
   for i = 0, 0x3ff do shown[i] = mem:read_u16(0xffc000 + 2 * i) end
@@ -79,8 +107,15 @@ mameplayer_sub = emu.add_machine_frame_notifier(function()
     end
   end
   for k, f in pairs(inputs) do f:set_value(held:find(k, 1, true) and 1 or 0) end
+  if t0 and snaps[frames - t0] then manager.machine.video:snapshot() end
   if objs and t0 then
     mem:write_u8(0xffb242, 0x38)  -- (measurement only: his energy kept full)
+    if clear02 and frames - t0 == clear02 then  -- (measurement only: the gunmen up high moved far left
+      for k = 0, 29 do                          -- of the camera: obj_after removes them as its own)
+        local b = 0xff8fc8 + 0x48 * k
+        if mem:read_u8(b) == 0x02 then mem:write_u16(b + 2, 0x0040) end
+      end
+    end
     if frames % 4 == 0 then
       local n = mem:read_u16(0xff8fc6)
       local parts = {}
@@ -137,6 +172,7 @@ mameplayer_sub = emu.add_machine_frame_notifier(function()
   if (t0 and step > #timeline) or frames > 20000 then
     out:close()
     if objlog then objlog:close() end
+    if watchlog then watchlog:close() end
     manager.machine:exit()
   end
 end)

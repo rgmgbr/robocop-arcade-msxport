@@ -30,7 +30,7 @@ c7e0 task_09 a stage's special (table at $C806 by stage: stage 4 and the ending 
 473c task_19 the objects (enemies): runs each entry of the table at $FF8FC8 ($48 bytes, count $FF8FC6) by its type through $480A; waits while the gun is drawn ($FFB3CA bit 0)
 7192 task_17 the projectiles ($FF983C): wait while the gun is drawn; +$1F counts down (spark) or they move; gone 8 px out of view; the ground probe sets +$1F = 3
 10e58 task_13 game task
-19e3e task_18 game task
+19e3e task_18 the solids (crates, pickups): 10 entries of $16 bytes at $FFB3D6, count $FFB3D5
 5fae task_05 game task
 73a2 task_14 game task
 2b88 task_01 game task
@@ -100,7 +100,8 @@ c7e0 task_09 a stage's special (table at $C806 by stage: stage 4 and the ending 
 8baa obj_06 type $06: thrown debris (inferred)
 8c0a obj_07 type $07: a gunman in a window (inferred)
 546c obj_0e type $0E: an explosion or hit flash, 20 frames (inferred)
-a048 obj_14 type $14: (stage 1, slot 33; inferred: a stage event)
+a048 obj_14 type $14: a pendulum: swings on an arc of radius 88 around (x, y - 136)
+a772 obj_1d type $1D: (stage 1, twice: triggers 1487 and 1663, y 479; to be read)
 9004 obj_19 type $19: RoboCop's police car (stage 1's start, x 295 y 479; frames 1-4 cycle its roof light, 4 logic ticks each)
 6a66 obj_2b type $2B: the street thug, in twos and threes from both sides
 49b0 obj_run_b runs an object whose byte $23 bit 2 is set (task_19)
@@ -245,6 +246,7 @@ db28 spawns_stage1 stage 1's spawn list (40 records, end mark at $DFC0)
 +entry 8c0a
 +entry 546c
 +entry a048
++entry a772
 +entry 9004
 +entry 6a66
 +entry 49b0
@@ -308,3 +310,13 @@ db28 spawns_stage1 stage 1's spawn list (40 records, end mark at $DFC0)
 +entry 3420
 +entry 66c6
 +entry 6686
+19ede solid_spawn takes the stage's solids list (long $1B01A by stage; 6-byte records x, y, type, becomes) as the view comes within 159 px
+19fae solid_draw draws a solid (frames $1B16A by type) and, once broken (bit 5), spawns its debris ($1B410) and becomes its next type or goes
+1a1ec solid_near types up to 10: RoboCop within 64 x 112 px: bit 1 and a 4-step countdown, then bit 0
+1a59c solid_punch types 6 and up: his fist's box ($FFB586) against the crate's ($1B336): bit 2 of $FFB3C6, or a hit (sound $0B, flash 4); broken at the type's count ($1B408)
+1a450 solid_pickup types 0-5: touched by RoboCop: weapon 1, 2 or 3, energy + 10, full or maximum + 8; score code $1B3FA
+1a694 solid_timer a pickup near RoboCop waits 320 ticks, then blinks, then goes
+1a33a solid_gone a solid 256 px off the view's centre (or bit 4) goes
+1d40 score_add adds the BCD points of code $FFB520 (table $1DBA, 4 bytes a code) to the score $FFB214
+5b1a punch_test box_hit with RoboCop's fist (D2, D3, A1 saved at $FFB586)
+188ba player_ground the ground under and before him (FUN_18be4's four probes): back to his last x ($FFB24E) when one is solid
