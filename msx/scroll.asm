@@ -96,8 +96,9 @@ fs0:
         ld a,(cr_jk)            ; a stack of crates' cells to redraw (a broken crate goes at once), not
         or a                    ; under the crates' explosion (msx/boom.asm: its end restores what it
         jr z,fs1                ; captured; then the cells)
-        ld a,(BM_ON)
-        or a
+        ld a,(BM_ON)            ; (or a grenade's, msx/gren.asm)
+        ld hl,GN_ANY
+        or (hl)
         jr nz,fs1
         call vdp_busy
         rrca

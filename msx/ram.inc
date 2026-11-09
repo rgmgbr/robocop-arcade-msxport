@@ -313,6 +313,8 @@ xf_r0:     equ xf_a2+2         ;   its frame's top in its rectangle (signed),
 xf_v0:     equ xf_r0+1         ;   the frame's first line drawn
 ERAM_END:  equ xf_v0+1
 ED_PH:     equ ERAM_END        ; ED-209's phase (msx/ed209.asm: its state from here to RAM2_AT)
+GNR:       equ 0F200h          ; the grenades' state (msx/gren.asm: under the stack's lowest, F35Ch)
+GN_ANY:    equ GNR+24          ; a grenade's picture on the pages: the crates' redraw waits (feed_step)
 BM_ON:     equ ED_PH+2         ; (bm_on: 0 in ED-209's phases, its count's high byte)
 BM_Q0:     equ ED_PH+11        ; the crates' explosion's requests (msx/boom.asm; they share ED-209's
 BM_Q1:     equ ED_PH+14        ; bytes before it comes): x word (0: none), then y's low byte

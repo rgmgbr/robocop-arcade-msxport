@@ -204,6 +204,28 @@ def main(argv: list[str]) -> int:
                 stage = stage.copy()
                 bm = bfr[bdf - 1] > 0
                 stage[bby:bby + bbh, bbx:bbx + bbw][bm] = bfr[bdf - 1][bm]
+    gn_busy = []
+    gnz, rfq, rdq2 = Path(argv[3]).parent / "gren.npz", Path(prefix + ".ramf"), Path(prefix + ".ramd")
+    if gnz.exists() and rfq.exists() and rdq2.exists() and "GNR" in lab and "ED_PH" in lab:
+        # the thrower's grenades (msx/gren.asm): each slot's picture where it was drawn (its box's map x,
+        # page line, picture, offset) over the stage; while a grenade's job runs (ed_job 32-42) its union,
+        # and its old box, unchecked
+        gq = rfq.read_bytes()
+        gjob = rdq2.read_bytes()[lab["ED_PH"] - 0xD000 + 6]
+        gpics = np.load(gnz)["pics"]
+        for sl in range(2):
+            gx = gq[6 * sl + 1] | gq[6 * sl + 2] << 8
+            if gx == 0xFFFF:
+                continue
+            gy, gf, go = gq[6 * sl + 3], gq[6 * sl + 4], gq[6 * sl + 5]
+            if 32 <= gjob <= 42 and gq[12] == sl:
+                gn_busy.append((gx, gy, 18, 16))
+            pic = gpics[gf & 3]
+            m = pic != 255
+            stage = stage.copy()
+            stage[gy:gy + 16, gx + go:gx + go + 16][m] = pic[m]
+        if 32 <= gjob <= 39:
+            gn_busy.append((gq[18] | gq[19] << 8, gq[20], gq[21], gq[22]))
     anim = Path(argv[3]).with_suffix(".anim58" if v9958 and Path(argv[3]).with_suffix(".anim58").exists()
                                       else ".anim")
     if anim.exists() and "an_phase" in lab:
@@ -225,7 +247,7 @@ def main(argv: list[str]) -> int:
         for y in range(max(0, 16 * r0 - VIEW_Y), min(PLAY_H, 16 * (r0 + nr) - VIEW_Y)):
             for x in range(max(x_lo, 16 * c0 - cam), min(x_hi, 16 * (c0 + nc) - cam)):
                 valid[y, x] = False
-    for busy in (fo_busy_rect, bm_busy_rect):   # (an object's or the explosion's job half done at the
+    for busy in [fo_busy_rect, bm_busy_rect] + gn_busy:   # (an object's, the explosion's or a grenade's job half done at the
         if not busy:                            # dump: its rectangle unchecked)
             continue
         bmx, bpy, bw, bh = busy

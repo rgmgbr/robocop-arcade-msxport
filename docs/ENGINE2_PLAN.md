@@ -465,9 +465,24 @@ further from the original than robocop2's enemies did?
 
 - The grenade: one sprite, one colour a line, each line's colour the best over all its pixels
   (the olive body, its black outline, its white highlight and the blue-grey pin): stripes of tan,
-  grey and white. Now its body is solid (entry 2, the warm tone nearest the olive that the dark
-  street does not swallow; the olive 15 is the hits' green) and the pin grey on its own lines
-  (tools/msxsprites.py GRENADE_BODY, GRENADE_RING; test34).
+  grey and white. test34 made its body solid in the tan (entry 2) with the pin grey on its own
+  lines; the user: brown, a blob ("MARROM! inaceitável", "é um borrão"). One sprite cannot do
+  better, and the sprite table has no room for a pair (RoboCop 0-19, the enemies 20-45, the bullets
+  46-58, the shots 59-63).
+- **The grenade drawn into the play field (test35, the user's choice on
+  build/msx/ROBOCOP_ARCADE_grenade_mockup.png)**: tools/msxgren.py, msx/gren.asm. Its 4 pictures at
+  1:1 in all their colours: the olive body in entry 0, the scenery's dark olive (sprites cannot show
+  0; LMMM TIMP leaves 0 out, so each picture has a mask: LMMM AND puts the 0s, then TIMP the other
+  colours), its light olive in the beige 14, its outline black, its highlight white, its pin dark
+  blue and grey. Two can fly at once: two slots, each with its own cache (one shared cache left
+  trails: each update took the other's background). Each update composes the union of its old box
+  and its new one (18 x 16 each, 32 x 32 at most) in a scratch (the page under it, the old box's
+  clean background over it, the new box's background into the cache, the picture) and copies it
+  onto the V9938's page being built, then onto the page shown (the V9958's ring: two copies across
+  a page's edge): the grenade never goes missing in between. VRAM: page 3's free lines 840-855 (the
+  pictures, the caches), the scratch at (224, 928). RAM: F200h on (under the stack's lowest:
+  F35Eh on the Expert, F35Ch on the turbo R). Its explosion is the crates' (msx/boom.asm) while
+  ED-209 has not come. Its job shares ed_job (32-42) with ED-209's and the explosion's.
 - Colours: the Amiga's RoboCop 2 drew scenery and characters in one small palette, so robocop2's
   16 MSX entries held the enemies' colours too (RoboCop's 7 at 1-7, OR-closed). The arcade gives
   every sprite type its own 16-colour palette (the thugs: khaki, olive camouflage, tanned skin)
