@@ -37,7 +37,7 @@ TAG ?=
 # RoboCop's losses x DAMAGE (the arcade's own: 1); his energy a life (the arcade's default, Medium: 40)
 DAMAGE ?= 1
 ENERGY ?= 40
-rom: msxlevel sprites enemies hud field
+rom: msxlevel sprites enemies hud field ed209
 	@mkdir -p $(BUILD)/rom
 	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin DB28 --inc $(BUILD)/rom/spawn1.inc
 	$(PYTHON) -I tools/mkrom.py $(BUILD)/conv/stage1 96 msx/game.asm \
@@ -46,8 +46,9 @@ rom: msxlevel sprites enemies hud field
 		--blob ENE=$(BUILD)/conv/enemies_spr.bin \
 		--blob HUD=$(BUILD)/conv/hud.bin \
 		--blob FLD=$(BUILD)/conv/field.bin \
+		--blob ED=$(BUILD)/conv/ed209.bin \
 		--blob SPN=$(BUILD)/rom/spawn1.bin \
-		--ram2 msx/ram2.asm
+		--ram2 msx/ram2.asm --far msx/far.asm
 
 # The HUD (tools/msxhud.py, layout C): the arcade's text-layer characters it prints, as SCREEN 5 cells
 # in the HUD's colours: build/conv/hud.bin, .inc and a preview (hud.png); its bar's length from ENERGY

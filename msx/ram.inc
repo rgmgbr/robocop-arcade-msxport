@@ -312,6 +312,7 @@ xf_a2:     equ xf_f0+2         ;   word: the frame's part's map x,
 xf_r0:     equ xf_a2+2         ;   its frame's top in its rectangle (signed),
 xf_v0:     equ xf_r0+1         ;   the frame's first line drawn
 ERAM_END:  equ xf_v0+1
+ED_PH:     equ ERAM_END        ; ED-209's phase (msx/ed209.asm: its state from here to RAM2_AT)
 
 ; the field slots and the objects' state the checks read (E900h-E9FFh, in the dumps)
 fo_blk:    equ VARS+2304       ; E900h: 5 x SL_LEN: the field slots' logic (en_on's layout)

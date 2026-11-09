@@ -123,6 +123,8 @@ fs1j:
         or a
         ret nz
 fs_scroll:
+        call edf                ; ED-209's picture (its job, a command at a time: msx/ed209.asm)
+        ret nz
         ld a,(is9958)
         or a
         jr z,fs38

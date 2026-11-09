@@ -105,6 +105,8 @@ j_hop:       jp x_hop
 j_dh:        jp x_dh
 j_dscr3:     jp x_dscr3
 j_gr_tick:   jp x_gr_tick
+j_edt:       jp x_edt
+j_edf:       jp x_edf
 
         include "bike.asm"
         include "weapons.asm"

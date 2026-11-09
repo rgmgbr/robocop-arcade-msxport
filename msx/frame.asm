@@ -32,6 +32,7 @@ tk_go:                          ; of the picture to be thrown back when the came
         call en_update          ; the spawn list and the enemy's tick (task_07, task_19)
         call fo_tick            ; the play-field objects whose picture changed (field.asm)
         call cr_tick            ; the crates (crates.asm, run from RAM)
+        call edt                ; ED-209 (msx/ed209.asm, the far bank)
         call feed_step
         if TAGSPR
         call tag_energy
