@@ -457,3 +457,30 @@ exactly there, and then take the arcade's damage too?
   sprites are the only way, and they give 8 a line.
 - The user's decision on the study (2026-11-09): one street enemy at a time stays (no flicker, no
   colour cuts); next, the music and the sound effects.
+
+## The thugs' colours, against robocop2's (the user's question, 2026-11-09)
+
+The user: the bald thrower's grenade was unrecognizable, and why do the thugs here look so much
+further from the original than robocop2's enemies did?
+
+- The grenade: one sprite, one colour a line, each line's colour the best over all its pixels
+  (the olive body, its black outline, its white highlight and the blue-grey pin): stripes of tan,
+  grey and white. Now its body is solid (entry 2, the warm tone nearest the olive that the dark
+  street does not swallow; the olive 15 is the hits' green) and the pin grey on its own lines
+  (tools/msxsprites.py GRENADE_BODY, GRENADE_RING; test34).
+- Colours: the Amiga's RoboCop 2 drew scenery and characters in one small palette, so robocop2's
+  16 MSX entries held the enemies' colours too (RoboCop's 7 at 1-7, OR-closed). The arcade gives
+  every sprite type its own 16-colour palette (the thugs: khaki, olive camouflage, tanned skin)
+  over hundreds of scenery colours; here all of it shares stage 1's 16 entries, chosen for the
+  scenery (frozen by the user) and RoboCop: black, white, three greys, dark blue, light cyan-grey,
+  red, dark red, dark green, brown, tan, gold, beige, and the olive 15 that shows the hits' green
+  since test21. The thugs' khaki and olive have no entry: they fall to grey. Their shapes are the
+  arcade's (1:1); their colours are not.
+- Sprites a line: RoboCop takes up to 5 of the 8, so a thug gets 3 (BOB_CAP) and only one 16-px
+  column a line has its 3-colour OR pair. robocop2 re-cut RoboCop into 16-line bands so most of
+  his poses took 4 a line, which left the enemies more.
+- The big ones into the play field (robocop2's decision 13) does not carry over to walking thugs:
+  the VDP's time (the study above).
+- The levers, each against a frozen look, for the user to decide on mock-ups: entries of the
+  stage's palette for the thugs' khaki and olive (rare scenery colours merged; the scenery
+  changes a little), and RoboCop re-cut to 4 sprites a line (his look changes where a pair goes).

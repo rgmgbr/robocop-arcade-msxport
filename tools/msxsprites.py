@@ -87,6 +87,10 @@ EBULLETS = [(0x169, False, False), (0x169, True, False), (0x168, False, False), 
 # palette 10, the cell's lowest row on the object's y): an enemies' bullet on the MSX (msx/thrower.asm)
 GRENADE = [(0x81A + k, False, False) for k in range(4)]
 GRENADE_PAL = 10
+GRENADE_BODY = [5, 6, 7, 8, 14, 15]    # its pens: the olive body, its outline and its highlight; the pin
+GRENADE_RING = [9, 10, 11, 12]         # (blue-grey): one colour a line, the body's or the pin's
+GRENADE_BODY_C = 2                     # (stage 1's entries: the tan, the nearest warm one the street does not
+GRENADE_RING_C = 6                     # swallow, the olive 15 being the hits' green; the pin grey)
 LEGS = list(range(0x0A, 0x12)) + [0x13, 0x14]   # walk cycle, crouched, in the air
 TORSOS = [0x48, 0x00, 0x01, 0x02, 0x03, 0x04, 0x15, 0x16, 0x17]
 # The gun facing right in grey (the user's choice on test8, 2026-11-07: "the gun's pixels more to
@@ -613,6 +617,15 @@ def main(argv: list[str]) -> int:
         shot_look = np.zeros((16, 16), np.uint8)
         for y in range(16):
             m = vp[y] > 0
+            if grenade:                 # its body solid on its lines, its pin on the others (one colour a
+                body = np.isin(cell[y], GRENADE_BODY)   # line: the line's best colour over all of
+                ring = np.isin(cell[y], GRENADE_RING)   # them made it stripes, the user: "mal dá
+                m = body if body.any() else ring        # para identificar")
+                bits[y] = m
+                if m.any():
+                    cols[y] = GRENADE_BODY_C if body.any() else GRENADE_RING_C
+                    shot_look[y, m] = cols[y]
+                continue
             if m.any():
                 cols[y] = int(dpen[vp[y][m]][:, 1:last].sum(0).argmin()) + 1
                 shot_look[y, m] = cols[y]
