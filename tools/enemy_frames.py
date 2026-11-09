@@ -33,6 +33,9 @@ from levelmap import palette  # noqa: E402
 from robocop_frames import sprite_cells  # noqa: E402
 
 SETS = 0x38194          # frame sets by type - 1
+GUNS = 0x3848E          # the guns' records: by type - 1, frame - 1, then +$1E - 1 (longs)
+ARMED = (0x01, 0x02, 0x08)  # the types drawn by $66F8 (the draw table at $5FFC by type - 1), which
+                        # draws the frame, then, when +$1E is set, the gun's record over it
 OBJ_PALETTE = 10        # the palette a piece of palette 15 takes (stage 1's thugs: +$13 = 10)
 
 
@@ -55,6 +58,23 @@ def frame_set(prog: bytes, typ: int) -> list[int]:
             break
         out.append(v)
     return out
+
+
+def gun(prog: bytes, typ: int, frame: int, kind: int) -> int | None:
+    """The gun's frame record that $66F8 draws after an armed type's frame (obj_draw's second call),
+    by the record's +$1E (kind): 1 a pistol, 2-5 one gun (a submachine gun), 6 a tank on the back
+    with a hose; frames without a gun point at an empty record (no pieces). None: no gun drawn."""
+    if typ not in ARMED or not kind:
+        return None
+    t = struct.unpack_from(">I", prog, GUNS + 4 * (typ - 1))[0]
+    t = struct.unpack_from(">I", prog, t + 4 * (frame - 1))[0]
+    return struct.unpack_from(">I", prog, t + 4 * (kind - 1))[0]
+
+
+def armed_pieces(prog: bytes, at: int, typ: int, frame: int, kind: int) -> list:
+    """A frame's pieces as $66F8 draws them: the frame's, then its gun's (drawn after it, over it)."""
+    g = gun(prog, typ, frame, kind)
+    return pieces(prog, at) + (pieces(prog, g) if g is not None else [])
 
 
 def pieces(prog: bytes, at: int) -> list[tuple[int, int, int, int, int]]:

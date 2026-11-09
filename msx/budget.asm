@@ -5,23 +5,43 @@
 en_rec:                         ; IY -> the current slot's draw block: HL -> the working slot's record's m
         ld a,ENE_BANK           ; (its bank at 8000h, in DR_BANK), B = its main entries (0: a type
         ld (BANK_8000),a        ; without pictures); DR_PIC its picture
-        ld hl,08000h            ; the type table: type, frames, first id (word); bit 7 set: drawn in
-        ld a,(en_pal)           ; the object palette 12 (+$13 = 12: type $01 v3)
-        cp 0Ch
-        ld a,(en_type)
-        jr nz,er0
+        ld a,(en_pal)           ; the type table: type, frames, first id (word); bit 7 set: drawn in
+        cp 0Ch                  ; the object palette 12 (+$13 = 12: type $01 v3); bit 6 set: the
+        ld a,(en_type)          ; frames that hold a gun with the bursts' gun (+$1E 2; the others
+        jr nz,er0               ; hold the single shots' pistol, +$1E 1)
         or 080h
 er0:
+        ld c,a
+        ld a,(en_f1e)
+        cp 2
+        jr nz,er_plain
+        ld a,c
+        or 040h
+        call er_find
+        jr nz,er_plain
+        inc hl
+        ld a,(en_frame)
+        dec a
+        cp (hl)                 ; frame - 1 < the frames with a gun
+        dec hl
+        jr c,er2
+er_plain:
+        ld a,c
+        call er_find
+        jr z,er2
+        ld b,0
+        ret
+er_find:                        ; A = a key: Z, HL -> its type record (NZ: none)
+        ld hl,08000h
         ld b,ENE_TYPES
 er1:
         cp (hl)
-        jr z,er2
+        ret z
         inc hl
         inc hl
         inc hl
         inc hl
         djnz er1
-        ld b,0
         ret
 er2:
         inc hl

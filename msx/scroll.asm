@@ -103,9 +103,17 @@ fs0:
         ret nz
 fs1:
         ld a,(fo_busy)          ; a play-field object's job (its next command), or a new one
-        ld hl,fo_dirty
-        or (hl)
+        or a
+        jr nz,fs1j
+        ld a,(fo_dirty)
+        or a
         jr z,fs_scroll
+        ld a,(is9958)           ; V9958: a column the ring lacks starts before a new job (the camera
+        or a                    ; never waits for the ring: a killed gunman's hop, a job on every
+        jr z,fs1j               ; tick, kept the edge's column from starting, test25's first build)
+        call v58_need
+        jr nz,fs_scroll
+fs1j:
         call vdp_busy
         rrca
         ret c
@@ -224,6 +232,35 @@ v58_regs:                       ; B = R#26 = (ring + 7) / 8, C = R#27 = 8 R#26 -
         sub d
         and 7
         ld c,a
+        ret
+
+v58_need:                       ; NZ when the ring lacks a column of [cx - 1, cx + 17] (v58_columns' range)
+        call cx_of
+        ld l,a
+        add a,17
+        cp MAP_COLS
+        jr c,vnd1
+        ld a,MAP_COLS-1
+vnd1:
+        ld b,a
+        ld a,(col_hi)
+        cp b
+        jr c,vnd_yes
+        ld a,l
+        or a
+        jr z,vnd2
+        dec a
+vnd2:
+        ld b,a
+        ld a,(col_lo)
+        cp b
+        jr z,vnd_no
+        jr c,vnd_no
+vnd_yes:
+        or 1
+        ret
+vnd_no:
+        xor a
         ret
 
 v58_columns:                    ; keep [cx - 1, cx + 17] drawn, one new column at a time

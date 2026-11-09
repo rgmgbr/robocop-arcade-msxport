@@ -94,6 +94,9 @@ c7e0 task_09 a stage's special (table at $C806 by stage: stage 4 and the ending 
 18280 player_hit_b hit reaction (flags $FFB3C6 bits 3-4)
 # Objects (M3, 2026-11-06): task_19 runs each object by type through $480A (long by type - 1)
 480a obj_type_table longs by type - 1: the objects' handlers
+5ffc obj_draw_table longs by type - 1: the objects' draw routines (types $01, $02, $08: obj_draw_armed; 3, 9: $84FA; 10, 11: $8C90)
+66f8 obj_draw_armed an armed object's draw (types $01, $02, $08): its frame (sets $38194 by type, +$12), then, when +$1E is set, its gun's record over it (gun_frames by type - 1, +$12 - 1, +$1E - 1); found 2026-11-09
+3848e gun_frames longs by type - 1 -> by frame - 1 -> by +$1E - 1: the guns' frame records (+$1E 1 a pistol, 2-5 one gun, 6 a tank on the back with a hose); frames without a gun point at an empty record ($385E6)
 60b2 obj_01 type $01: a thug walking in slowly (stage 1)
 6770 obj_02 type $02: a gunman up high (stage 1: fire escapes, roofs)
 85c6 obj_05 type $05: a fast runner (stage 1, inferred)
@@ -173,6 +176,7 @@ db28 spawns_stage1 stage 1's spawn list (40 records, end mark at $DFC0)
 231e time_init the stage's time from $2348 (3:00, 3:00, 4:00, 4:00, 4:00, 5:00) into $FF8FB6, $FF8FB8 = 57, $FF8FB9 = 0: at a stage's start ($3960) and in player_restart ($3E1A)
 3420 hud_enemy_init $FFB578 = the boss's energy / 8 (1 at least), then hud_enemy
 +entry 1344
++entry 66f8
 +entry 1410
 +entry 1778
 +entry 178e

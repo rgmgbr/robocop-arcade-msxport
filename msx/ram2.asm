@@ -13,8 +13,11 @@ j_cr_move:   jp x_cr_move
 j_cr_airx:   jp x_cr_airx
 j_cr_land:   jp x_cr_land
 j_en_room:   jp x_en_room
+j_fo_patch:  jp x_fo_patch
+j_fo_nbr:    jp x_fo_nbr
 
         include "crates.asm"
+        include "fieldnb.asm"
 
 ; The enemies' rows that cannot all be drawn (the attribute table's 32 less the tag's and his: a big
 ; composition of his, a street thug and a gunman falling or lying in slot 1 can pass it even with all

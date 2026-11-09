@@ -17,7 +17,9 @@ MSX with the default colour grade, every picture), and prints the sprite counts.
 FORMAT (little-endian; banks counted from the data's first bank):
 - bank 0, offset 0: per type given, 4 bytes: its type (bit 7 set: drawn in another object palette
   than OBJ_PALETTE, "01:12" on the command line: type $01 v3's +$13 = 12), its frame count, its first
-  picture's id (word); a picture's id = first + 2 (frame - 1) + facing (+$14 bit 0);
+  picture's id (word); a picture's id = first + 2 (frame - 1) + facing (+$14 bit 0); an armed type
+  (tools/enemy_frames.py ARMED) has its frames with the single shots' pistol (+$1E 1), then a second
+  entry, bit 6 set, for its first frames that hold a gun, with the bursts' gun (+$1E 2);
 - then the picture index, 3 bytes an id: bank, offset (word) of its record;
 - records as tools/msxsprites.py's FORMAT (n, m, the main entries with their links, the tail of
   the pairs' one-layer versions), dy and dx from the object's position (its lowest row: a box's top
@@ -35,7 +37,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from enemy_frames import OBJ_PALETTE, entries, frame_set, pieces, render  # noqa: E402
+from enemy_frames import ARMED, OBJ_PALETTE, entries, frame_set, gun, pieces, render  # noqa: E402
 from levelmap import palette  # noqa: E402
 from msxgrade import DEFAULT as GRADE_DEFAULT, grade_pal  # noqa: E402
 from msxlevel import LAB_W, lab  # noqa: E402
@@ -43,6 +45,11 @@ from msxsprites import BANK, POOL_PER_BANK, Converter, pattern_bytes  # noqa: E4
 import struct  # noqa: E402
 from robocop_frames import sprite_cells  # noqa: E402
 
+SPRITE_GUNS = {0x02}  # the armed types whose sprite pictures hold their guns: the gunman up high
+                     # (as his play-field pictures, tools/msxfield.py). The street thugs' (type $01)
+                     # cost colours on the lines the gun shares and sprite rows (a thug's legs went
+                     # for a tick in test25's first checks): they wait for the user's decision
+                     # (build/msx/ROBOCOP_ARCADE_test25_thug_guns.png, 2026-11-09)
 BOB_CAP = 3      # an enemy's sprites on a line, at most
 MAX_SPR = 10     # an enemy's sprites in one picture, at most
 MATCH_SHOWN = True   # the arcade's colours matched to the entries as the screen shows them (the
@@ -74,9 +81,12 @@ SMOOTH = 1.0         # a box's one-colour lines chosen together (Converter.line_
                      # striped the olive trousers beige and dark green; the user, 2026-11-07)
 
 
-def picture(prog: bytes, at: int, facing: bool, cells: np.ndarray, obj_pal: int = OBJ_PALETTE):
-    """A frame's virtual pens (16 x the sprite palette + the pen) and its anchor (x, y) in them."""
-    pens, pals, left, top = render(entries(pieces(prog, at), facing, obj_pal), cells)
+def picture(prog: bytes, at: int, facing: bool, cells: np.ndarray, obj_pal: int = OBJ_PALETTE,
+            gun_at: int | None = None):
+    """A frame's virtual pens (16 x the sprite palette + the pen) and its anchor (x, y) in them; with
+    gun_at, a gun's record drawn over it as $66F8 draws an armed type's (tools/enemy_frames.py gun)."""
+    pcs = pieces(prog, at) + (pieces(prog, gun_at) if gun_at is not None else [])
+    pens, pals, left, top = render(entries(pcs, facing, obj_pal), cells)
     img = np.where(pens > 0, pals.astype(np.int32) * 16 + pens, 0).astype(np.uint8)
     return img, -left, -top
 
@@ -125,12 +135,26 @@ def main(argv: list[str]) -> int:
     for t in argv[7:]:
         typ, _, opal = t.partition(":")         # "01:12": type $01 in the object palette 12
         typ, opal = int(typ, 16), int(opal) if opal else OBJ_PALETTE
-        assert typ < 0x80
-        types.append((typ | (0x80 if opal != OBJ_PALETTE else 0), len(frame_set(prog, typ)), len(records)))
+        assert typ < 0x40
+        key = typ | (0x80 if opal != OBJ_PALETTE else 0)
+        fs = frame_set(prog, typ)
+        # an armed type's pictures (ARMED: $66F8 draws a gun's record over the frame, by +$1E): every
+        # frame with the single shots' pistol (+$1E 1; stage 1's armed records have 1 or 2), then, as
+        # the type with bit 6 set, its first frames that hold a gun with the bursts' (+$1E 2)
+        armed = typ in ARMED and typ in SPRITE_GUNS
+        jobs = [(key, k + 1, at, 1 if armed else 0) for k, at in enumerate(fs)]
+        types.append((key, len(fs), len(records)))
+        if armed:
+            n2 = 0
+            while n2 < len(fs) and pieces(prog, gun(prog, typ, n2 + 1, 2)):
+                n2 += 1
+            types.append((key | 0x40, n2, len(records) + 2 * len(fs)))
+            jobs += [(key | 0x40, k + 1, fs[k], 2) for k in range(n2)]
         looks, anchors, counts, per_line = {}, [], [], []
-        for k, at in enumerate(frame_set(prog, typ)):
+        for tkey, fr, at, kind in jobs:
+            k = fr - 1
             for facing in (False, True):
-                img, ax, ay = picture(prog, at, facing, cells, opal)
+                img, ax, ay = picture(prog, at, facing, cells, opal, gun(prog, typ, fr, kind) if kind else None)
                 lay = conv.layout(img, ay + 1)      # the bands end on the object's own line
                 n = sum(len(b) + sum(1 for x in b if x["has_b"]) for _, b in lay)
                 main, tail, a1, a1pos = [], [], [], []
@@ -160,7 +184,7 @@ def main(argv: list[str]) -> int:
                                 yy, xx = y + r, b["x"] + c
                                 if 0 <= yy < look.shape[0] and 0 <= xx < look.shape[1] and b["look"][r, c] and not look[yy, xx]:
                                     look[yy, xx] = b["look"][r, c]
-                name = f"f{k + 1}{'F' if facing else ''}"
+                name = f"f{k + 1}{'F' if facing else ''}{'g2' if tkey & 0x40 else ''}"
                 looks[name] = look
                 pid = len(records) - 1
                 npz[f"look{pid}"] = look

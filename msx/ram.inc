@@ -274,8 +274,8 @@ fo_cur:    equ tc_hand+1       ; field.asm: the object whose job runs,
 fo_jpic:   equ fo_cur+1        ;   the picture it draws,
 fo_jdy:    equ fo_jpic+1       ;   its dy,
 fo_sn:     equ fo_jdy+1        ;   its strips: their count,
-fo_s0:     equ fo_sn+1         ;   3 x (x word, width, map column),
-fo_x0:     equ fo_s0+12        ;   word: its rectangle's map x,
+fo_s0:     equ fo_sn+1         ;   4 x (x word, width, map column),
+fo_x0:     equ fo_s0+16        ;   word: its rectangle's map x,
 fo_pg:     equ fo_x0+2         ;   a strip's page (fo_where),
 fo_pgv:    equ fo_pg+1
 fo_side:   equ fo_pgv+1        ;   the page fo_copy draws on,
@@ -295,7 +295,18 @@ cr_prx:    equ cr_tk+1         ;   word: his x before this tick's move (a crate 
 cr_qx:     equ cr_prx+2        ;   words: a probe's point
 cr_qy:     equ cr_qx+2
 wp_kind:   equ cr_qy+2         ; a pickup's weapon or energy taken (its type + 1: the weapons are to come)
-ERAM_END:  equ wp_kind+1
+fo_pj:     equ wp_kind+1       ; fieldnb.asm: the patches' next object + 1 (0: none to do),
+fo_nj:     equ fo_pj+1         ;   the frames' object,
+xf_j:      equ fo_nj+1         ;   the other object,
+xf_d:      equ xf_j+1          ;   our rectangle's line less its (signed, within FO_H),
+xf_mx:     equ xf_d+1          ;   word: its rectangle's map x,
+xf_a:      equ xf_mx+2         ;   word: the part of our strip in its rectangle: map x,
+xf_w:      equ xf_a+2          ;   its width,
+xf_f0:     equ xf_w+1          ;   word: its frame's map x,
+xf_a2:     equ xf_f0+2         ;   word: the frame's part's map x,
+xf_r0:     equ xf_a2+2         ;   its frame's top in its rectangle (signed),
+xf_v0:     equ xf_r0+1         ;   the frame's first line drawn
+ERAM_END:  equ xf_v0+1
 
 ; the field slots and the objects' state the checks read (E900h-E9FFh, in the dumps)
 fo_blk:    equ VARS+2304       ; E900h: 5 x SL_LEN: the field slots' logic (en_on's layout)
