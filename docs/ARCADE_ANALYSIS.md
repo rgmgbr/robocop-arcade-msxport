@@ -470,6 +470,11 @@ record whenever the inputs, state or frames shown change).
   - a window gunman ($07) and a runner ($05, 8 px a tick);
   - events: $19 at the start, $1D twice; $14 (logged) locked the camera at x 1066 until its wave
     was cleared (the logged run did not clear it).
+  - The restaurant's five gunmen up high (variant 2 at x 1087, 1119, 1167 and 1199, y 359, and
+    1279, y 327) are up at once: in that logged run (one sample every 4 frames) five were drawn
+    in the view (frames 1-2) in 974 of the 1200 samples, from frame 905 to the end, RoboCop held
+    at x 1202 by the lock (the run fired straight ahead and never hit them). Counted from
+    build/mame/player/objects.txt, 2026-11-08.
   - Where they come, relative to the view (the list and the trigger rule; stage 1's camera only
     goes right, so a record is taken when the view's right edge reaches its trigger x, the view's
     left edge then at trigger x - 256): the street thugs' offsets are 0, +16 or +32 (just off the

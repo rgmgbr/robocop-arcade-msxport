@@ -10,7 +10,8 @@ and after, checked exact on the three machines, and ends in a test ROM.
 
 - **Enemies at once**: one on the street and one up high (the user's cap: 8 sprites a line, no
   flicker, no holes). The arcade shows thugs in twos and threes and up to five gunmen up high at
-  once. The rest wait their turn and come one after another: the most visible limit.
+  once (the restaurant's five, held there by the camera lock until they are shot:
+  docs/ARCADE_ANALYSIS.md, "Spawns"). The rest wait their turn and come one after another: the most visible limit.
 - **Colours cut**: a street thug that shares its lines with RoboCop and the bullets loses OR layers
   (its pairs' one-layer versions): 52 of the last 610 checked pictures (8.5 %), all in the street
   slot; the gunmen up high were never cut. Seen as the thug's colours changing for a moment.
