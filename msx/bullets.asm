@@ -72,7 +72,11 @@ ebf2:
         inc hl
         ld a,(hl)
         ld (ix+11),a
-        ret
+        ld a,c                  ; its sound by type (proj_spawn's $70C8: msx/sound.asm turns 50h + the
+        cp 16                   ; type into it)
+        ret nc
+        add a,050h
+        jp sfx
 
 eb_update:                      ; task_17, each bullet: its spark's ticks (+$1F), else its move; gone 8 px
         ld a,(r_seq)            ; out of the camera's view; on the street's ground the spark (3 ticks);

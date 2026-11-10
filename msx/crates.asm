@@ -166,6 +166,10 @@ ctp3:
         ld (close_any),a
         ret
 ctp4:
+        ld a,00Bh               ; (solid_punch: sound $0B; its explosion's $25 replaces it on FM 2)
+        call sfx
+        ld a,025h
+        call sfx
         push bc                 ; its explosion (msx/boom.asm), at its x and y + 24
         ld a,b
         cp 1
@@ -239,6 +243,8 @@ ct_pick:                        ; C = the stack, IX -> its record: its pickup
         pop hl
         jr z,ctk1
         res 2,(hl)
+        ld a,00Dh               ; (solid_pickup: sound $0D)
+        call sfx
         ld a,(ix+CR_PTYPE)      ; (type + 1)
         inc a
         ld (wp_kind),a

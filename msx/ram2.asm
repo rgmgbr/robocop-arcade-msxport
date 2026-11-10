@@ -116,6 +116,35 @@ bmr1:
         ld (hl),e
         ret
 
+x_wh_ai:                        ; the bike's wheels' tick (msx/bike.asm; en_ai, type $06, slot 1): here for
+                                ; RAM3's room
+        ld hl,(en_y)
+        ld de,-12
+        add hl,de
+        ld (en_y),hl
+        ld hl,en_ticks
+        inc (hl)
+        ld a,(hl)
+        cp WHEEL_T
+        jp nc,ex_end            ; (msx/bike.asm)
+        ld hl,en_anim           ; their frame
+        dec (hl)
+        jr nz,wh1
+        ld (hl),5
+        ld a,(en_act)
+        xor 1
+        ld (en_act),a
+wh1:
+        ld a,(en_act)
+        or a
+        ld a,(en_ticks)
+        jr z,wh2
+        add a,WHEEL_T
+wh2:
+        inc a
+        ld (en_frame),a
+        ret
+
 x_end:
 
         ds RAM2_END-$           ; RAM2's room filled: RAM3's code follows it in the bank (cr_init)

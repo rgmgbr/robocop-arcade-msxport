@@ -205,6 +205,10 @@ sq1:
         jr nz,sq2
         ld hl,r_walk
         inc (hl)
+        ld a,(hl)               ; (its second step: sound $4A)
+        dec a
+        ld a,04Ah
+        call z,sfx
 sq2:
         ld a,(seq_last)
         ld b,a
@@ -380,6 +384,8 @@ sa7:
         set 6,(hl)
         xor a
         ld (r_next),a
+        ld a,006h               ; (landed: player_ground's FUN_18B8A, sound $06)
+        call sfx
 sa8:
         ld a,014h               ; legs in the air
         ld (r_legs),a

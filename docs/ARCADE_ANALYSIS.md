@@ -964,6 +964,38 @@ record whenever the inputs, state or frames shown change).
   live driver gave voice 6 a level that never decayed; the same writes replayed gave the model's
   decay, and the whole tune matched its replay: the masking's artefact, not the arcade's sound.)
 
+### The sound requests (2026-11-10; REA, MAME `make playerlog OBJS=1 LOW=1 SOUND=1` with each
+request's writer, tools/mameplayer.lua "req")
+
+- The game asks for a sound with `move.b #cmd,$FF8DD5` and `jsr $199A` (the queue the VBL tasks
+  send): 102 sites. Stage 1's walk (124 s), by site:
+  - `player_attack` ($18548): his shot at each press, $185E7 by weapon: $07, $18, $09, $0A.
+  - `proj_spawn` ($70B4): a projectile's sound by type, the table at $70C8: 0 $0A, 1 $0F, 2 $10,
+    3 $0A, 4 $14, 5 $28 (ED-209's shells), 6 $11, 7 $14, 8 $0A, 9 $14, 12 $30.
+  - `obj_damage` ($4C66): at its death type 4 $47, the types of $4C90 = 1 ($03, $08, $09, $0F,
+    $1D, $27, $28, $2B) $48. `obj_step6` ($4DE8, $4DF6), its death's first step: type $01 on the
+    street ($81) $48, off it (it becomes a falling type $02) $49; type $02 $49.
+  - `obj_step4` ($5592, $55A0): his punch lands: $3F on the types of $55D6 = 1 (the thugs: $01,
+    $02, $03, $08, $09, $0F, $1D, $27, $28, $2B), else $0B.
+  - `obj_step3` ($4B2C): his shot on a type of $4C90 = 2 (the bike $05, $0C, $10-$14, $16,
+    $21-$24, ED-209 $2C): $1D, which only keys off the YM2203's FM voice 2 (it cuts what plays
+    there).
+  - `obj_spawn` ($289A, FUN_5F7A): every tenth spawn of a $55D6 type ($FFB552 counts): $45.
+  - `explosion_spawn` ($5466): $25. `solid_pickup` ($1A4CE): $0D. `solid_punch` ($1A626): $0B.
+  - FUN_18B8A ($18BA0, from `player_ground`): his landing, $06. `player_st0` ($17CF0): the gun
+    draw's second step, $4A. `player_st6`: $3E.
+  - The bike: action 2 ($873A) $40; its jump (actions 4, 5, 6) $16. `obj_1e` ($A64E): the
+    thrower's grenade, its first tick, $08. `obj_07` ($8D6A): $2A (keys off FM voice 0).
+  - ED-209 ($B9BC): a stomp when its frame becomes one of $BDBC's zeros (frames 1 and 5): $20.
+    $B9DE, each tick of its fight: every 16 ticks ($FFB554 from its arrival) the step (count / 16)
+    of a table chosen by the ENEMY bar's full cells ($FFB550, counted by `hud_enemy` $343A, the
+    first cell full while any energy is left): 4-8 cells $BA4C (its words: $44 at step 1, $42 at
+    4, $4E at 10), 3 none, 2 $BA5C, 1 $BA6C, 0 $BA8C ($43 at every step: the weaker, the more).
+  - `time_init` ($26E6): $30 at the stage's start and each life. `task_02`: after ED-209 leaves
+    ($C0, $01) the voice $4C (131 frames later) and the jingle $3B (92 more).
+- Played alone, $15, $17, $1D-$1F, $22, $2A and $2C only key an FM voice off (stops), and $02-$04
+  nothing.
+
 ### Not measured yet
 
 - The levels after the attract play's part of level 1. They need a play-through method: inputs

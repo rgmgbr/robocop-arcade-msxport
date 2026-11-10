@@ -419,6 +419,8 @@ eh3:
         jr z,eh4
         dec (hl)
 eh4:
+        ld a,4                  ; (obj_step3: the armoured, $1D)
+        call en_sfx
         ld a,1                  ; weapon 0's damage ($4B70)
         call en_damage
         ld a,(en_dead)
@@ -430,7 +432,8 @@ eh5:
         ld de,SHOT_LEN
         add ix,de
         pop bc
-        djnz eh1
+        dec b
+        jp nz,eh1
         ld a,(en_type)          ; (the gunman up high: neither his fist nor his body reach it)
         cp 002h
         ret z
@@ -482,6 +485,8 @@ ep4:
         jr nz,eh_touch          ; (this punch has hit it already)
         inc a
         ld (en_hitp),a
+        ld a,3                  ; (obj_step4: $3F on the thugs, else $0B)
+        call en_sfx
         ld a,4                  ; a punch's damage
         call en_damage
         ld a,(en_dead)
@@ -621,6 +626,8 @@ edm1:
         ret nz
         inc a
         ld (en_dead),a
+        xor a                   ; (obj_damage's cry: msx/sound.asm x_en_snd)
+        call en_sfx
         ld a,(en_type)          ; its points ($FFB520 = its type, $1D5C)
         call score_add
         ld hl,0
@@ -683,6 +690,9 @@ en_death:                       ; obj_step6: it stands where it fell (a bounce s
         ld a,(en_dtick)
         or a
         jr nz,ed_dec
+        ld a,(en_dstep)         ; (obj_step6's first: type $01 on the street $48, else $49; $02 $49)
+        or a
+        call z,ed_cry
         call o1_dies            ; (type $01 off the street: a falling type $02)
         ld a,(en_dstep)
         add a,a
@@ -1009,7 +1019,23 @@ esp1:
         ld a,1
         ld (en_frame),a
         ld (en_on),a
-        ret
+        ld a,5                  ; (obj_spawn's FUN_5F7A: every tenth of the thugs, a voice: $45)
+        jp en_sfx
+
+ed_cry:                         ; (obj_step6's first step) its cry: for type $01 the street under it or
+        ld a,(en_type)          ; not (msx/sound.asm x_en_snd: events 1, 2)
+        cp 001h
+        ld a,1
+        jp nz,en_sfx
+        ld hl,(en_x)
+        ld de,(en_y)
+        inc de
+        call gnd_probe
+        cp 3
+        ld a,1
+        jp z,en_sfx
+        inc a
+        jp en_sfx
 
 ; --- the gunman up high (obj_02 $6770, docs/ARCADE_ANALYSIS.md "The gunman up high and the enemies'
 ; bullets"): variant 2 aims at once, the others rise first (frames 6, 7); then his aim every 60

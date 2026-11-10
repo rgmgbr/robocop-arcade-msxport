@@ -104,6 +104,8 @@ b5r:                            ; going right: no jump while x < his x - 72
         sbc hl,de
         jr c,bk_anim
 b5_jump:
+        ld a,016h               ; (its jump: sound $16)
+        call sfx
         ld a,1
         ld (en_air),a
         ld (en_burst),a
@@ -129,7 +131,9 @@ bk_a2:                          ; action 2: the turn, facing the camera; 4 ticks
         ld a,(en_ph)
         or a
         jr nz,b2a
-        inc a
+        ld a,040h               ; (the turn: sound $40)
+        call sfx
+        ld a,1
         ld (en_ph),a
         xor a
         ld (en_nshot),a         ; (+$3C)
@@ -229,7 +233,9 @@ x_bk_death:                     ; (en_death, type $05: killed this tick)
         ld (en_vx),hl
         ld (en_vy),hl
         ld (en_bounce),hl
-ex_first:                       ; an explosion's first picture, for a tick
+ex_first:                       ; an explosion's first picture, for a tick (explosion_spawn: sound $25)
+        ld a,025h
+        call sfx
         ld a,1
         ld (en_frame),a
         ld (en_anim),a
@@ -318,34 +324,6 @@ whs1:
         ld (ix+en_y+1-en_on),h
         ld (ix+en_frame-en_on),1
         ld (ix+en_anim-en_on),1
-        ret
-
-x_wh_ai:                        ; the wheels' tick (en_ai, type $06, slot 1)
-        ld hl,(en_y)
-        ld de,-12
-        add hl,de
-        ld (en_y),hl
-        ld hl,en_ticks
-        inc (hl)
-        ld a,(hl)
-        cp WHEEL_T
-        jr nc,ex_end
-        ld hl,en_anim           ; their frame
-        dec (hl)
-        jr nz,wh1
-        ld (hl),5
-        ld a,(en_act)
-        xor 1
-        ld (en_act),a
-wh1:
-        ld a,(en_act)
-        or a
-        ld a,(en_ticks)
-        jr z,wh2
-        add a,WHEEL_T
-wh2:
-        inc a
-        ld (en_frame),a
         ret
 
 x_bk_loss:                      ; A = his loss by its touch ($599C by type): the bike 6, the thugs 3

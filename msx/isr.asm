@@ -25,6 +25,10 @@ isi_r8:
         ld hl,ISR8_AT
         ld (ISR_RAM+1),hl
 isi_list:
+        ld hl,ISR_RAM           ; (the split's routine's first bytes: msx/sound.asm puts them back when
+        ld de,isr_head          ; the line interrupt is the split's again)
+        ld bc,3
+        ldir
         ld a,(is9958)           ; the split's writes: the strip's scroll and mask, R#16 = 8, then the
         or a                    ; HUD's colours 8-15 (tools/msxhud.py)
         ld hl,split_38
@@ -119,6 +123,7 @@ is_dly:
         outi
         outi
         outi
+        call pcm_split_go       ; (the effects' refill, R#19 for their next line)
         jr is_s0
 is_nofh:
         push bc
@@ -138,8 +143,9 @@ is_s0:
         reti
 ISR_LEN:   equ $-isr_rom
 
-isr_vbl:                        ; the VBL (interrupts off): the play field's registers and colours back
-        push de                 ; for the next frame (the split set the strip's), a tick's display
+isr_vbl:                        ; the VBL (interrupts off): the effects' refill first, then the play
+        call pcm_vbl_go         ; field's registers and colours back for the next frame (the split
+        push de                 ; set the strip's), a tick's display
         ld hl,vbl_count         ; when one waits, the HUD's clock
         inc (hl)
         ld a,(show_pending)
@@ -227,13 +233,79 @@ iv_clock:
         call hud_clock
         pop de
 snd_isr:                        ; the music (msx/sound.asm in bank SND_BANK at 8000h, the SCC's
-        ld a,SND_BANK           ; registers at 9800h with it), then the main program's banks back
-        ld (BANK_8000),a
+        ld hl,(sh_8)            ; registers at 9800h with it), then the main program's banks back.
+        push hl                 ; It runs with interrupts on (up to 90 lines at a tune's notes): the
+        ld a,SND_BANK           ; effects' line interrupts come through, and map back the shadows,
+        ld (sh_8),a             ; the music's own meanwhile (msx/sound.asm map_sa); the main
+        ld (BANK_8000),a        ; program's on the stack
+        ei
         call snd_tick
+        di
+        pop hl
+        ld (sh_8),hl
+        ld a,h
+        ld (BANK_A000),a
+        ld a,l
+        ld (BANK_8000),a
+        ret
+
+pcm_vbl_go:                     ; (isr_vbl) the effects' requests and the VBL's refill (msx/sound.asm)
+        ld a,SND_BANK
+        ld (BANK_8000),a
+        call pcm_vbl
+        jr pcm_back
+pcm_split_go:                   ; (after the split's writes, both CPUs) their refill, R#19 for the next
+        ld a,SND_BANK
+        ld (BANK_8000),a
+        call pcm_split
+pcm_back:
         ld a,(sh_a)
         ld (BANK_A000),a
         ld a,(sh_8)
         ld (BANK_8000),a
+        ret
+
+
+en_sfx:                         ; A = an event of the working slot's enemy: its sound (msx/sound.asm)
+        ld hl,en_snd
+snd_far:                        ; HL = an entry of msx/sound.asm, A its argument: run with bank 3Fh at
+        ex af,af'               ; 8000h (map8), the main program's bank back after (AF' not kept)
+        ld a,(sh_8)
+        push af
+        ld a,SND_BANK
+        call map8
+        ex af,af'
+        call jp_hl
+        pop af
+        jp map8
+jp_hl:
+        jp (hl)
+
+sfx:                            ; A = an arcade sound command (msx/sound.asm's sfx_tab): queued for the
+        push af                 ; VBL (a full ring drops it); all registers kept
+        push bc
+        push hl
+        ld c,a
+        ld a,(sfx_qt)
+        ld l,a
+        inc a
+        and 7
+        ld b,a
+        ld a,(sfx_qh)
+        cp b
+        jr z,sfx_x
+        ld h,0
+        push de
+        ld de,sfx_qb
+        add hl,de
+        pop de
+        ld (hl),c
+        ld a,b
+        ld (sfx_qt),a           ; (after its byte: the VBL reads only what is written)
+sfx_x:
+        pop hl
+        pop bc
+        pop af
         ret
 
 map8:                           ; A at 8000h-9FFFh, A000h-BFFFh: every bank switch of the main program

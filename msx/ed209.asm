@@ -154,6 +154,8 @@ etc0:
         ld a,2                  ; ed209_spawn: its fight; the ENEMY bar; its tune ($38, the MSX's 2)
         ld (ED_PH),a
         ld (mus_q),a
+        xor a                   ; (its voice's count, $FFB554, from its arrival)
+        ld (ed_vc),a
         ld a,1
         ld (b_on),a
         ld (b_step),a           ; (11 / 8: $FFB578)
@@ -451,6 +453,7 @@ ed_fpage:                       ; A = the free page: the V9958's 0 (its ring's h
 
 ; --- its fight (obj_2c and its actions)
 ed_fight:
+        call ed_voice
         ld hl,ex_fl             ; its flash's ticks
         ld a,(hl)
         or a
@@ -583,6 +586,8 @@ ed_retreat:                     ; x past camera + 336: gone (the stage's clear);
         ld (ED_PH),a
         ld a,MQ_STOP            ; (the arcade's $C0 and $01: silence)
         ld (mus_q),a
+        ld a,1
+        call sfx
         xor a
         ld (b_on),a
         ld (t_run),a            ; (the clock stops)
@@ -616,14 +621,83 @@ ed_stride:                      ; FUN_B956: its frame + 1 walking its facing's w
         inc (hl)
         ld a,(hl)
         cp 9
-        ret c
+        jr c,est_st
         ld (hl),1
-        ret
+        jr est_st
 est1:
         dec (hl)
-        ret nz
+        jr nz,est_st
         ld (hl),8
-        ret
+est_st:                         ; its stomp ($B9BC: $BDBC[frame] 0, frames 1 and 5): sound $20
+        ld a,(hl)
+        cp 1
+        jr z,est_s
+        cp 5
+        ret nz
+est_s:
+        ld a,020h
+        jp sfx
+
+; --- its voice ($B9DE, each tick of its fight): every 16 ticks the sound at the step (its count / 16,
+; 16 steps) of the table the ENEMY bar's full cells choose ($FFB550, $343A): 4-8 its words ($44, $42,
+; $4E), 3 none, 2 to 0 its growl ($43), the more often the weaker it is
+ed_voice:
+        ld hl,ed_vc
+        inc (hl)
+        ld a,(hl)
+        and 15
+        ret nz
+        ld a,(hl)
+        rrca
+        rrca
+        rrca
+        rrca
+        and 15
+        ld l,a                  ; L = the step
+        ld a,(b_step)           ; the full cells: the first while any energy is left, the next ones
+        ld c,a                  ; while a cell's worth is (B)
+        ld b,0
+        ld a,(ex_hp)
+        or a
+        jr z,zev3
+        inc b
+        sub c
+        jr nc,zev1
+        xor a
+zev1:
+        ld d,7
+zev2:
+        cp c
+        jr c,zev3
+        sub c
+        inc b
+        dec d
+        jr nz,zev2
+zev3:
+        ld a,b
+        cp 4
+        jr c,zev4
+        ld a,4
+zev4:
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        add a,l
+        ld e,a
+        ld d,0
+        ld hl,ed_vtab
+        add hl,de
+        ld a,(hl)
+        or a
+        ret z
+        jp sfx
+ed_vtab:                        ; ($BA28's tables: 0, 1, 2, 3 full cells, then 4-8)
+        db 043h,043h,043h,043h,043h,043h,043h,043h,043h,043h,043h,043h,043h,043h,043h,043h
+        db 043h,0,0,043h,0,0,043h,0,0,043h,0,0,043h,0,0,0
+        db 0,043h,0,0,0,0,043h,0,0,0,0,043h,0,0,0,0
+        db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+        db 0,044h,0,0,042h,0,0,0,0,0,04Eh,0,0,0,0,0
 
 ; FUN_B772: its gun (not while it smokes): every 64 ticks it aims at RoboCop from (x, y - 80) and fires
 ; three shells 4 ticks apart (proj_spawn: type 5, speed 22, its aim's direction), from the gun's
@@ -754,6 +828,8 @@ ehs1:
         call ed_shot_a          ; bx_a: the shot's first box
         call box_hit
         jr z,ehs4
+        ld a,01Dh               ; (obj_step3 on the armoured: sound $1D)
+        call sfx
         ld (ix+0),0FFh          ; the shot spent
         ld hl,r_nshots
         ld a,(hl)
@@ -934,7 +1010,15 @@ ed_clear:
         ld hl,ex_cl
         inc (hl)
         ld a,(hl)
-        cp 100
+        cp 66                   ; (task_02: 131 frames after the silence its voice $4C, 92 more the
+        ld a,04Ch               ; stage's jingle $3B)
+        call z,sfx
+        ld a,(hl)
+        cp 112
+        ld a,03Bh
+        call z,sfx
+        ld a,(hl)
+        cp 113
         ret c
         ld a,4
         ld (ED_PH),a
