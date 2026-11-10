@@ -16,7 +16,8 @@ The table (sfx_tab.inc, in msx/sound.asm's bank): per command 0-4Fh 8 bytes: the
 SFX_BANK), the address (A000h + offset), the length in samples (with the padding; 0: no sound), the
 arcade channels it uses (bits 0-2 the YM2203's FM voices, 3-5 its SSG voices, 6 the OKI; bit 7 a stop
 command: the channels it silences), the priority (0 his shots and the bullets, 1 the other effects,
-2 the voices), 0.
+2 the voices, 3 the jingle; his shots 1: GUN_PRI), the SCC volume (the arcade's level; his shots 15: GUN; the jingle the
+music's: MUSIC_CMDS).
 
   python tools/msxsfx.py build <capture dir> <out dir>       sfx.bin, sfx_tab.inc, sfx.txt
   python tools/msxsfx.py preview <capture dir> arcade|msx <out.wav> CMD...  the commands one after
@@ -42,6 +43,24 @@ GAIN = 127.0 / 24250.0           # MAME's 16-bit output to the SCC's at volume 1
                                  # full); each sound uses all 8 bits, its level the SCC's volume
 CMDS = list(range(0x05, 0x31)) + [0x3B] + list(range(0x3E, 0x50))
 SHOTS = {0x07, 0x18, 0x09, 0x0A, 0x0F, 0x10, 0x0A, 0x14, 0x28, 0x11}   # his shots, the enemies' bullets
+# His shots by weapon (player_attack's $185E7: $07, $18, $09, $0A) at the SCC's full volume: against the
+# music every effect here is some 18 dB under the arcade's balance (2026-11-10, openMSX against MAME:
+# one SCC voice at full is the ceiling), and the user asked for his gun louder. At 15 weapons 1-3 come
+# within 1 dB of the arcade's balance; weapon 0's shot (17.5 dB over the music in the arcade) stays
+# short, so it is soft-clipped too (tanh, CLIP: +2.3 dB, its error 15 dB under it).
+GUN = (0x07, 0x18, 0x09, 0x0A)
+GUN_ROW = {0x0A: 0x04}           # weapon 3's own row: $0A is also the enemies' projectiles 0, 3 and 8 (at
+                                 # their level); $04 plays nothing in the arcade (msx/sound.asm pq_pseudo)
+CLIP = {0x07: 2.0}
+GUN_PRI = 1                      # his shots' priority: the other effects' (one slot: the newer plays),
+                                 # over the enemies' bullets (0), under the voices (2)
+# The stage-clear jingle ($3B, the YM3812's: music) at the MSX music's level, not the effects': the
+# effects' scale (GAIN) is BALANCE_DB under the music the MSX plays (2026-11-10, openMSX against MAME,
+# stage 1's tune: 690 against the arcade's 671 there, every effect 17.7 dB under its arcade balance),
+# whole (7 s; the other commands' 4 s cut it) and above every effect (priority 3)
+MUSIC_CMDS = {0x3B}
+BALANCE_DB = 17.7
+SPAN = {0x3B: 7.0}               # seconds of a command (else 4)
 
 
 def capture(cap: Path):
@@ -73,7 +92,7 @@ def capture(cap: Path):
             elif 8 <= addr <= 10 and d & 0x1F:
                 cur[2] |= 8 << (addr - 8)
     if cur is not None:
-        spans[cur[0]] = (cur[1], cur[1] + 4.0, cur[2], cur[3])
+        spans[cur[0]] = (cur[1], cur[1] + SPAN.get(cur[0], 4.0), cur[2], cur[3])
     return spans
 
 
@@ -104,8 +123,9 @@ def resample(x, fs_in, fs_out=RATE):
     return y[mo:mo + int(round(len(x) * fs_out / fs_in))]
 
 
-def sound_of(x, fs, t0, t1):
-    """The command's sound from its command on: trimmed at its start and end, at RATE, 8 bits."""
+def sound_of(x, fs, t0, t1, drive=0.0):
+    """The command's sound from its command on: trimmed at its start and end, at RATE, 8 bits (with
+    `drive`, soft-clipped: 127 tanh(drive y / 127) / tanh(drive))."""
     seg = x[int(t0 * fs):int(t1 * fs)]
     if len(seg) == 0 or np.abs(seg).max() < 64:
         return None
@@ -116,11 +136,15 @@ def sound_of(x, fs, t0, t1):
     y = resample(seg[a:b], fs) * GAIN
     vol = int(min(15, max(1, np.ceil(15 * np.abs(y).max() / 127.0))))
     y = y * 15 / vol
+    if drive:
+        y = 127 * np.tanh(drive * y / 127) / np.tanh(drive)
     clipped = int(np.sum(np.abs(y) > 127.5))
     return np.clip(np.round(y), -127, 127).astype(np.int8), clipped, peak, vol
 
 
 def priority(cmd, used):
+    if cmd in MUSIC_CMDS:
+        return 3
     if cmd in SHOTS:
         return 0
     return 2 if used & 0x40 else 1
@@ -136,18 +160,26 @@ def build(cap: Path, out: Path):
         if cmd not in spans:
             continue
         t0, t1, used, off = spans[cmd]
-        got = sound_of(x, fs, t0, min(t1, t0 + 4.0))
+        got = sound_of(x, fs, t0, min(t1, t0 + SPAN.get(cmd, 4.0)), CLIP.get(cmd, 0.0))
         if got is None:
             if off and not used:          # a stop: its key offs silence those FM voices' effects
                 table[cmd] = (0, 0, 0x80 | off, 0, 0)
                 report.append(f"${cmd:02X}: stop, FM voices {off:03b}")
             continue
         pcm, clipped, peak, vol = got
+        if cmd in MUSIC_CMDS:
+            vol = min(15, round(vol * 10 ** (BALANCE_DB / 20)))
         o = len(stream)
         stream += pcm.tobytes() + bytes(PAD)
         table[cmd] = (o, len(pcm) + PAD, used, priority(cmd, used), vol)
+        gun = ""
+        if cmd in GUN:
+            row = GUN_ROW.get(cmd, cmd)
+            table[row] = (o, len(pcm) + PAD, used, GUN_PRI, 15)
+            gun = (f"; his shot (row ${row:02X}): priority {GUN_PRI}, volume 15"
+                   + (f", soft-clipped x{CLIP[cmd]}" if cmd in CLIP else ""))
         report.append(f"${cmd:02X}: {len(pcm) / RATE:5.2f} s, channels {used:07b}, priority "
-                      f"{priority(cmd, used)}, peak {peak:6.0f}, volume {vol}, clipped {clipped}")
+                      f"{priority(cmd, used)}, peak {peak:6.0f}, volume {vol}, clipped {clipped}{gun}")
     table[0x01] = (0, 0, 0xFF, 0, 0)    # $01: every sound off
     nb = (len(stream) + BANK_NEW - 1) // BANK_NEW
     blob = bytearray()
@@ -186,17 +218,21 @@ def preview(cap: Path, wav_out: Path, cmds, side="msx"):
     parts = []
     for c in cmds:
         t0, t1, used, off = spans[c]
-        got = sound_of(x, fs, t0, min(t1, t0 + 4.0))
+        t1 = min(t1, t0 + SPAN.get(c, 4.0))
+        got = sound_of(x, fs, t0, t1, CLIP.get(c, 0.0) if side == "msx" else 0.0)
         if not got:
             continue
         if side == "arcade":
-            seg = x[int(t0 * fs):int(min(t1, t0 + 4.0) * fs)]
+            seg = x[int(t0 * fs):int(t1 * fs)]
             loud = np.nonzero(np.abs(seg) > np.abs(seg).max() * 10 ** (FLOOR_DB / 20))[0]
             seg = seg[max(0, loud[0] - int(0.001 * fs)):loud[-1] + int(0.010 * fs)]
             y = np.interp(np.arange(int(len(seg) * 44100 / fs)) * fs / 44100, np.arange(len(seg)), seg)
             parts += [y / 32768.0]
         else:
-            parts += [scc_out(got[0], got[3]) * (16 / 15) / GAIN / 32768.0]   # (MAME's scale)
+            vol = 15 if c in GUN and c not in GUN_ROW else got[3]          # (as the ROM plays it)
+            if c in MUSIC_CMDS:
+                vol = min(15, round(vol * 10 ** (BALANCE_DB / 20)))
+            parts += [scc_out(got[0], vol) * (16 / 15) / GAIN / 32768.0]   # (MAME's scale)
         parts += [np.zeros(int(44100 * 0.4))]
     y = np.concatenate(parts)
     w = wave.open(str(wav_out), "w")

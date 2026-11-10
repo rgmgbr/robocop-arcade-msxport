@@ -39,17 +39,27 @@ The user's order (2026-11-09, after test32): the music and the sound effects nex
 
 ## The music on the MSX (2026-11-09)
 
-- **The voices.** Of the arcade's 9, the SCC's 5 and the PSG's 3 (tools/msxmusic.py `TUNES`):
-  - stage 1 ($33): the melody, the bass, the counter-line and the two chord voices on the SCC; the
-    drums (a feedback-7 noise) as the PSG's noise on A, the bass's attack double on B, the melody's
-    echo on C; its counter-line's echo left out;
-  - ED-209 ($38): the bass ostinato and the four-part brass chord on the SCC (the chord's two lower
-    parts share the SCC's fourth waveform, as the original SCC's channels 4 and 5 must); the snare
-    as noise on A, the kick on B, the bass's echo on C; the bass's held twin left out.
+- **The voices.** Of the arcade's 9, four of the SCC's 5 and the PSG's 3 (tools/msxmusic.py
+  `TUNES`); the SCC's channel 2 (0-4) is the sound effects' own since test38:
+  - stage 1 ($33): the melody, the bass and the two chord voices on the SCC; the drums (a
+    feedback-7 noise) as the PSG's noise on A, the bass's attack double on B, the counter-line on C;
+    the melody's and the counter-line's echoes left out;
+  - ED-209 ($38): the bass ostinato and three parts of the four-part brass chord on the SCC (two of
+    them share the SCC's fourth waveform, as the original SCC's channels 4 and 5 must), its fourth
+    part on the PSG's C; the snare as noise on A, the kick on B; the bass's held twin and its echo
+    left out.
+  - test37 lent the effects SCC channels 3-4 and 2 while they played: the chords and the
+    counter-line came and went with every shot (the user: "o volume de alguns instrumentos ...
+    ficou fora do original").
+
 - **Pitch and level** from the registers: the F-number and block; the carrier's total level and its
   envelope (the YM3812's rates at 3 MHz, simulated a tick at a time; checked against patches written
   straight to MAME's chip) as the SCC's 16 linear volumes or the PSG's 3-dB steps; a gain a voice
-  (`calibrate`: each arcade voice alone against the MSX's, toward their median).
+  (`calibrate`: each arcade voice alone against the MSX's, toward their median). The PSG's voices
+  then 4 steps down (`PSG_SHIFT`, -12 dB, a sound never below volume 1): the music's 9 dB under the
+  effects (below) and 3.67 dB that `render()` had wrong: openMSX's PSG square at volume 15 is
+  1.93 dB over an SCC square (+-127) at 15 (measured 2026-11-10, Gradiente Expert), `render()` had
+  it 1.74 dB under, so test36-37 played the PSG's voices 3.67 dB louder than calibrated.
 - **Timbre:** an SCC waveform a patch, its 2-operator output simulated at the chip's own sample rate
   (the feedback acts per sample) at its notes' median pitch and the modulator's level 3 ticks into a
   note, kept to harmonics 1-15 (32 samples). Feedback-7 patches lose their buzz above harmonic 15.
@@ -66,6 +76,12 @@ The user's order (2026-11-09, after test32): the music and the sound effects nex
 - **Checked:** the 8 channels recorded per channel in openMSX against the streams (92-100 % of the
   ticks agree over 45 s, the rest the threshold's); the mix (openMSX, null sound driver) against
   MAME's by octave bands: within 2 dB up to 1-2 kHz, the MSX 3-5 dB brighter above 4 kHz.
+- **test38** (2026-11-10): a tune's start wrote the PSG's mixer (R7) from C after `snd_quiet`, which
+  uses BC since test37: R7 got 20h (tone A on under the drums' noise, noise B on over the kick, and
+  port B an input; openMSX and most MSX engines ignore the port bits) instead of the tune's B1h; it
+  is written from `psg_mix` now. Recorded per channel (stage 1, 6-48 s) against test36: the SCC's
+  voices -9.0 dB, the PSG's -12.0 dB, the same with the effects playing; the octave bands against
+  MAME's music (62 Hz-16 kHz, each mix to its median) 1.68 dB RMS apart (test36 2.56, test37 3.41).
 - Not yet: the stage clear's jingle ($3B), other stages' tunes, MSX-MUSIC for the voices left out.
 
 ## The sound effects and voices (2026-11-10, test37)
@@ -78,12 +94,13 @@ The user's order (2026-11-09, after test32): the music and the sound effects nex
   peak, resampled to 7849.9 Hz and stored with all 8 bits (tools/msxsfx.py: blob from bank 64, 51
   banks; the ROM is 1 MiB). Its level is the SCC volume (sfx_tab), from MAME's: the loudest voice at
   15.
-- **The player** (msx/sound.asm, bank 3Fh). Two slots on SCC channels taken from the music while
-  they play: slot 0 channel 3 (with 4, whose waveform is 3's), slot 1 channel 2. A channel's
+- **The player** (msx/sound.asm, bank 3Fh). One slot, on SCC channel 2 (0-4), the effects' own:
+  the music never plays there (test37 had two slots on channels taken from the music while they
+  played; test38 gave them up for the music's sake). The channel's
   32-byte waveform is a ring played at period 455 (a sample every 456 clocks: two display lines):
   the effect's start restarts it at position 0 (bit 5 of the deformation register: a frequency
   write restarts the channel; the real SCC's, openMSX's), and refills at fixed lines write the
-  samples due by the next one, 5 (slot 1: 6) ahead of the read point: the VBL, line interrupts at
+  samples due by the next one, 5 ahead of the read point: the VBL, line interrupts at
   0, 50, 100, 150 (the R#19 of PCM_ISR, a routine of its own in RAM), and the split's (its refill
   near line 202). The music runs with interrupts on, so the line interrupts come through it (its
   banks in the shadows meanwhile). At 50 Hz (313 lines; no line can be aimed at between 254 and
@@ -91,22 +108,29 @@ The user's order (2026-11-09, after test32): the music and the sound effects nex
   split.
 - **The requests.** The game calls `sfx` (msx/isr.asm: a ring of 8 commands) where the arcade
   sends each command (docs/ARCADE_ANALYSIS.md, "The sound requests"); the VBL reads them after its
-  refill, and an effect starts at the next line interrupt. A command on one of the YM2203 voices a
-  playing effect uses replaces it (the arcade's driver does); else a free slot; else the one of
-  lower priority, the older of equals (voices 2, effects 1, his shots and the bullets 0). On the Z80
-  the YM2203's effects keep to slot 0 and the voices take slot 1 first (two at once cost about a
-  fifth of the Z80); on the R800 both slots take anything. The stop commands ($1D, $2A...) silence
-  the slots on their FM voice; $01 all.
+  refill, and an effect starts at the next line interrupt. A command on one of the YM2203 voices the
+  playing effect uses replaces it (the arcade's driver does); else it takes the slot when free or
+  when its priority is not under the playing one's (the stage-clear jingle 3, voices 2, effects 1,
+  his shots 1 since test38, the enemies' bullets 0). The stop commands ($1D, $2A...) silence the slot on their FM voice;
+  $01 all.
 - **The balance.** MAME's arcade mix has the effects some 15 dB over the music (stage 1's walk:
-  music RMS 760, effects 4300). The music is now 9 dB lower (tools/msxmusic.py MUSIC_DB: the SCC's
-  waveforms at 45 instead of 127, the PSG 3 steps lower), the effects at the SCC's full.
-- **Checked** (openMSX, the shooting walk, the two channels recorded alone, every effect's start
-  logged): the SCC's output equals the PCM sample for sample (its 8 bits x volume >> 4) on the
-  Expert (MSX2), at 50 Hz (the Expert's VDP set to PAL) and on the FS-A1GT's R800, but for the
-  first samples of a voice (silent until its volume) and the samples where one effect replaces
-  another; the pictures unchanged (43 dumps each on the Expert, the HB-F1XDJ and the FS-A1GT: 129
-  exact, the HUD with them).
-- **The cost**: on the Z80 the effects take some 15-18 % of the CPU while they play (the
-  shooting walk's ticks from 10 to 90 s: 1014 against test36's 1217); the R800 keeps 30 ticks a
-  second.
+  music RMS 760, effects 4300). The music is 9 dB lower than test36's (tools/msxmusic.py MUSIC_DB:
+  the SCC's waveforms at 45 instead of 127), the effects' loudest at the SCC's full. Measured
+  2026-11-10 (openMSX's mix against MAME's: each effect's loudest 50 ms over the music's RMS): every
+  effect is still 17.7 dB under its arcade balance (his shot $07: -1 dB against +17.5): one SCC
+  channel at full is an effect's ceiling, and the music cannot go 18 dB lower without losing its
+  resolution (the SCC's waveforms at +-16, the PSG's envelopes on their floor). test38, at the
+  user's word: his shots by weapon ($07, $18, $09, $0A; weapon 3's in row $04, since $0A is also
+  the enemies' projectiles') at volume 15, weapon 0's also soft-clipped (tanh, drive 2: +2.3 dB):
+  $07 +10 dB over the music, weapons 1-3 within 1 dB of the arcade's balance; the stage-clear
+  jingle $3B, the YM3812's music, at the music's level (17.7 dB up: volume 15; -2.3 dB against the
+  stage's music, the arcade's -1.6), whole (5.7 s: test37 cut it at 4 s) and above every effect.
+- **Checked** (openMSX, the shooting walk to the stage's clear, channel 2 recorded alone, every
+  effect's start logged): the SCC's output equals the PCM sample for sample (its 8 bits x volume >> 4)
+  but for the first 6 samples of each effect: test38 on the Expert (MSX2) 245 effects of 21 commands,
+  554975 samples, the jingle with them; at 50 Hz (the Expert's VDP set to PAL) 239, 360835; on the
+  FS-A1GT's R800 370, 616491: none differs. The pictures: see the test notes.
+- **The cost**: on the Z80 the effects take some 13 % of the CPU while they play (the shooting
+  walk's ticks from 10 to 90 s: test38 1063, test37 with two slots 1014, test36 1217); the R800
+  keeps 29-30 ticks a second.
 - Not yet: the other stages' calls; the bike's engine and other sounds of objects not ported.

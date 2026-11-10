@@ -20,8 +20,9 @@
 ;
 ; The effects (docs/SOUND_PLAN.md, "The sound effects"): the arcade's own sounds, each command's
 ; recorded alone in MAME, as 8-bit PCM (tools/msxsfx.py: blob SFX from bank SFX_BANK, sfx_tab.inc).
-; Two at once, each on an SCC channel taken from the music while it plays (slot 0 channel 3, and 4
-; whose waveform is 3's; slot 1 channel 2). The channel's 32-byte waveform is a ring: its period
+; One at a time on SCC channel 2, theirs alone (tools/msxmusic.py leaves it silent: the music never
+; loses a voice to them; test37 lent channels 3-4 and 2, and the chords came and went with every
+; shot). The channel's 32-byte waveform is a ring: its period
 ; 455 plays a sample every 456 clocks (two display lines, 7849.9 Hz), from position 0 when the effect
 ; starts (the deformation register's bit 5: a frequency write restarts the waveform; real SCCs and
 ; openMSX do it), and the refills write the samples due by the next one, PS_M ahead of the read
@@ -99,22 +100,14 @@ si_clr2:
         ld (hl),0
         inc hl
         djnz si_clr2
-        ld hl,ps_init           ; the slots' channels: slot 0 channel 3 (and 4, whose waveform is 3's),
-        ld de,pcm_s+PS_CH       ; slot 1 channel 2
+        ld hl,ps_init           ; the effects' slot: SCC channel 2
+        ld de,pcm_s+PS_CH
         ld bc,4
         ldir
         ld a,5
         ld (pcm_s+PS_M),a
-        ld hl,ps_init+4
-        ld de,pcm_s+PS_SIZE+PS_CH
-        ld bc,4
-        ldir
-        ld a,6
-        ld (pcm_s+PS_SIZE+PS_M),a
-        ld a,060h
-        ld (pcm_s+PS_BASE),a
         ld a,040h
-        ld (pcm_s+PS_SIZE+PS_BASE),a
+        ld (pcm_s+PS_BASE),a
         ld hl,pcm_sch
         ld a,(RG9SAV)           ; (bit 1: a PAL VDP)
         and 2
@@ -279,8 +272,9 @@ mc_s:
         djnz mc_v
         ld a,c
         ld (psg_mix),a
-        call snd_quiet
-        ld e,c
+        call snd_quiet          ; (uses BC: the mixer back from psg_mix)
+        ld a,(psg_mix)
+        ld e,a
         ld a,7
         call psg_w
         xor a
@@ -487,9 +481,12 @@ mo_vol:                         ; A = the voice's volume less the fade's steps (
         ret p
         xor a
         ret
-mo_wave:                        ; its waveform into SCC channel E's (channel 4 plays 3's: none)
-        ld a,e
+mo_wave:                        ; its waveform into SCC channel E's (channel 4 plays 3's: none; a voice
+        ld a,e                  ; without one, FFh, none either)
         cp 4
+        ret z
+        ld a,(ix+MV_WAVE)
+        inc a
         ret z
         push bc
         push de
@@ -570,7 +567,7 @@ cb1:
         ret
 
 ; --- the effects -------------------------------------------------------------------------------
-ps_init:    db 3,0,0,018h, 2,0,0,004h   ; (PS_CH, PS_VOL, PS_PH, PS_OWN of slots 0 and 1)
+ps_init:    db 2,0,0,004h           ; (PS_CH, PS_VOL, PS_PH, PS_OWN of the slot)
 
 x_pcm_vbl:                      ; (the VBL, interrupts off) the VBL's refill first (the waveforms run
         push de                 ; on it), then the requests: a new effect starts at the next line
@@ -670,16 +667,8 @@ ps0:
         or a
         call nz,ps_slot
         pop bc
-        push bc
-        ld ix,pcm_s+PS_SIZE
-        ld a,(ix+PS_ON)
-        or a
-        call nz,ps_slot
-        pop bc
         pop de
         ld a,(pcm_s+PS_ON)
-        ld hl,pcm_s+PS_SIZE+PS_ON
-        or (hl)
         ld (pcm_on),a
         jr z,arm_split          ; (none plays)
         ld a,c
@@ -732,8 +721,6 @@ ps_starts:                      ; the slots to start: their channels taken and s
         ld (SCC_DEF),a
         ld (SCC_DEF2),a
         ld ix,pcm_s
-        call pst
-        ld ix,pcm_s+PS_SIZE
         call pst
         xor a
         ld (SCC_DEF),a
@@ -1053,11 +1040,10 @@ div3:                           ; (50 Hz) n / 3, n 0-255
         db 64,64,64,65,65,65,66,66,66,67,67,67,68,68,68,69,69,69,70,70,70,71,71,71,72,72,72,73,73,73,74,74
         db 74,75,75,75,76,76,76,77,77,77,78,78,78,79,79,79,80,80,80,81,81,81,82,82,82,83,83,83,84,84,84,85
 
-; A = a command (at the VBL): sfx_tab's entry; a stop silences the slots on its channels; a sound takes
-; the slot playing on one of its YM2203 voices (the arcade's: a new effect there replaces the old),
-; else a free one, else the one of lower priority (the older of equals) if not above its own. On the
-; Z80 the YM2203's effects keep to slot 0 (two at once cost a fifth of the Z80), the OKI's voices take
-; slot 1 first; the R800 has both for any.
+; A = a command (at the VBL): sfx_tab's entry; a stop silences the slot if on its channels; a sound
+; takes the slot when it plays on one of its YM2203 voices (the arcade's: a new effect there replaces
+; the old), when free, or when its priority is not above the new one's (the stage-clear jingle 3,
+; voices 2, effects and his shots 1, the enemies' bullets 0).
 pcm_req:
         cp 050h                 ; (50h-5Fh a projectile's type, 60h-63h his weapon: their commands)
         jr c,pq_cmd
@@ -1098,48 +1084,10 @@ pq_cmd:
         or (hl)
         pop hl
         ret z                   ; (no sound)
-        ld ix,pcm_s
-        call pq_share
-        jr z,pq_take
-        ld ix,pcm_s+PS_SIZE
-        call pq_share
-        jr z,pq_take
-        bit 6,b                 ; (the OKI's: slot 1 first)
-        jr nz,pq_oki
-        ld a,(cpu_r8)
-        or a
-        jr nz,pq_any
-        ld ix,pcm_s             ; (Z80: slot 0 only)
-        jr pq_one
-pq_oki:
-        ld ix,pcm_s+PS_SIZE
+        ld ix,pcm_s             ; (the one slot: playing on one of its YM2203 voices, the arcade's
+        call pq_share           ; replaces it; else free, or not of higher priority: the newer of
+        jr z,pq_take            ; equals)
         ld a,(ix+PS_ON)
-        or a
-        jr z,pq_take
-pq_any:
-        ld ix,pcm_s
-        ld a,(ix+PS_ON)
-        or a
-        jr z,pq_take
-        ld ix,pcm_s+PS_SIZE
-        ld a,(ix+PS_ON)
-        or a
-        jr z,pq_take
-        ld a,(pcm_s+PS_PRI)     ; both playing: the one of lower priority, the older of equals
-        ld e,a
-        ld a,(pcm_s+PS_SIZE+PS_PRI)
-        cp e
-        jr c,pq_one             ; (IX: slot 1)
-        jr nz,pq_v0
-        ld a,(pcm_s+PS_SIZE+PS_AGE)
-        ld e,a
-        ld a,(pcm_s+PS_AGE)
-        sub e
-        jp p,pq_one             ; (slot 1 the older)
-pq_v0:
-        ld ix,pcm_s
-pq_one:
-        ld a,(ix+PS_ON)         ; a free slot, else one not of higher priority
         or a
         jr z,pq_take
         ld a,d
@@ -1190,16 +1138,14 @@ pq_share:                       ; Z: the slot plays on one of B's YM2203 voices
 pqs_no:
         or 1
         ret
-pq_pseudo:                      ; proj_spawn's $70C8 by type; player_attack's $185E7 by weapon
+pq_pseudo:                      ; proj_spawn's $70C8 by type; player_attack's $185E7 by weapon (his
         db 00Ah,00Fh,010h,00Ah,014h,028h,011h,014h,00Ah,014h,0,0,030h,0,0,0
-        db 007h,018h,009h,00Ah
-pq_stop:                        ; B = 80h + the channels: the slots on them silent
+        db 007h,018h,009h,004h  ; shots louder, tools/msxsfx.py GUN: weapon 3's $0A in row $04)
+pq_stop:                        ; B = 80h + the channels: the slot silent if on them
         ld a,b
         and 07Fh
         ld b,a
         ld ix,pcm_s
-        call pqk
-        ld ix,pcm_s+PS_SIZE
 pqk:
         ld a,(ix+PS_ON)
         or a
