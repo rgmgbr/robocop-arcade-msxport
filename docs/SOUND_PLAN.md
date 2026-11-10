@@ -151,4 +151,24 @@ The user's order (2026-11-09, after test32): the music and the sound effects nex
 - **The cost**: on the Z80 the effects take some 13 % of the CPU while they play (the shooting
   walk's ticks from 10 to 90 s: test38 1068, test37 with two slots 1014, test36 1217); the R800
   keeps 29-30 ticks a second.
+- **test40** (2026-11-10):
+  - the MSX Pico+ (the user's SX-2: the game does not start; the Hotbit: sound and picture
+    glitches). While 3Fh is at 9000h (the SCC on) the Pico+ answers B800h-BFFFh with the SCC's
+    registers too (robocop2's docs/PICO_CACHE.md 3.5, its rule: data read then stays below
+    B800h). The tunes (test36 on) and the effects (test37 on) read their data up to BFFFh with the
+    SCC on: on the Pico+ the music player read the SCC's bytes as its streams from the stage's
+    tune on. Both now use only A000h-B7FFh of each bank (tools/msxmusic.py PAGE, tools/msxsfx.py
+    PAGE: BANK_NEW 6080, the players' bank steps at B7C0h and B800h). An openMSX watch on such
+    reads (read_mem B800h-BFFFh while romblocks shows 3Fh at 9000h): test39 22347 in 30 s,
+    test40 none in its whole walk. To keep 1 MiB the blob holds the 31 sounds stage 1 asks for
+    (tools/msxsfx.py STAGE_CMDS, 30 s in 40 banks); the other stages' come back with them;
+  - the ED-209 fight's glitch (RoboCop and the enemies gone, the scenery broken, a frame or many):
+    test38's single slot left pcm_sync testing ps_slot's flags after `ld a,(pcm_s+PS_ON)` (test37's
+    `or (hl)` had set them): an effect ending at the split's refill left R#19 on line 0 with the
+    split's routine in ISR_RAM, so the split's writes came at the top of every frame till the next
+    effect. An `or a` fixes it; a log of the interrupts (isr_vbl, the split's FH path, PCM_ISR's)
+    found 83 such frames in 50 s of test39's fight, none in 5907 frames of test40;
+  - the Pico+'s page cache (robocop2's model, a replay of the walk's bank selects): 75 banks in
+    play, 59 pages loaded in 94 s (test36: 45 banks, 28), one within the 4 lines before the
+    split.
 - Not yet: the other stages' calls; the bike's engine and other sounds of objects not ported.
