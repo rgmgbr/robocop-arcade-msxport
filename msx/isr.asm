@@ -308,6 +308,39 @@ sfx_x:
         pop af
         ret
 
+pump:                           ; (in the tick's long loops) the motorcycle's job (msx/bikevdp.asm): its
+        push af                 ; next command when the VDP is idle and no column is being drawn, every
+        push bc                 ; register but IX and the caller's banks kept. The feeder runs between the
+        ld a,(ED_PH+6)          ; tick's stages only: the VDP waited for it up to 17 ms at a time (test42).
+        cp 48                   ; Its steps issue VDP commands only (no VRAM address changed): safe within
+        jr c,pmp_x              ; a stream of VRAM writes
+        ld a,(cj_row)
+        cp CJ_END
+        jr c,pmp_x
+        call vdp_busy
+        rrca
+        jr c,pmp_x
+        push de
+        push hl
+        push iy
+        ld hl,(sh_8)            ; (sh_8, sh_a)
+        push hl
+        ld a,FAR_BANK
+        call mapa
+        call ed_feed
+        pop hl
+        ld a,l
+        call map8
+        ld a,h
+        call mapa
+        pop iy
+        pop hl
+        pop de
+pmp_x:
+        pop bc
+        pop af
+        ret
+
 map8:                           ; A at 8000h-9FFFh, A000h-BFFFh: every bank switch of the main program
         ld (sh_8),a             ; goes through these (the VBL's sound maps its own banks, then these
         ld (BANK_8000),a        ; back; the shadow first: an interrupt in between finds it right)

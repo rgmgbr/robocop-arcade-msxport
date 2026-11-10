@@ -352,6 +352,7 @@ hd1:
         push bc
         ld e,b
         call hud_cell
+        call pump
         pop bc
         pop de
         pop hl

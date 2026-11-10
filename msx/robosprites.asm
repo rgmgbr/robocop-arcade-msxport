@@ -382,6 +382,7 @@ rr0:
         ld (n_robo),a
         push de                 ; his first row, for the 216 rule
         ld iy,row_src
+        call pump
         ld c,0                  ; the entry's index: its pattern slot
 rs_y:                           ; (his pairs are never cut: every entry is a row of its own)
         push bc

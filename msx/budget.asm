@@ -1180,6 +1180,7 @@ enu0:
         ld a,(iy+DR_N)
         ld b,a
 enu2:
+        call pump
         push bc
         push hl
         inc hl

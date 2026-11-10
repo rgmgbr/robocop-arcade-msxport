@@ -60,7 +60,9 @@ init:
         call cpu_detect         ; (a turbo R: this code into its RAM, the game on the R800)
         di
         call vdp_detect
-        call screen_init
+        ld a,FAR_BANK           ; (the screen's set-up: msx/scrinit_far.asm)
+        call mapa
+        call scr_init
         call tc_init            ; (the tile cache: tiles come in as the scroll wants them)
         call map_load
         ld a,RAM2_BANK          ; the code run from RAM (msx/ram2.asm)

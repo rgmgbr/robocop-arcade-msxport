@@ -61,6 +61,12 @@ bk_vw:     equ BKT+2
 bk_ptr:    equ BKT+3           ; word: bk_load's next byte
 bk_v:      equ BKT+5           ; word: its next row's VRAM address
 bk_rr:     equ BKT+7           ; word: (bk_box) the range's right
+bk_part:   equ BKT+10          ; step 48's strip (0-3: left, right, above, below the old box)
+bk_jt:     equ BKT+11          ; the ticks the job under way has taken so far,
+bk_k:      equ BKT+12          ;   and the last one's (0-3): the picture is drawn that far ahead
+SL_VX:     equ en_vx-en_on
+SL_VY:     equ en_vy-en_on
+SL_AIR:    equ en_air-en_on
 bk_feed:   equ BKT+9           ; 1: bk_tick called from the job's end (the feeder: no set loaded, its
                                ; callers keep their banks at 8000h)
 SL_TYPE:   equ en_type-en_on
@@ -88,14 +94,18 @@ bkc1:
 bk_tick:
         ld a,(ed_job)
         cp 48
-        ret nc
+        jr c,bkt0
+        ld hl,bk_jt             ; (a job of its under way: one tick more)
+        inc (hl)
+        ret
+bkt0:
         ld ix,sl_blk            ; the street's slot: the bike, alive?
         ld a,(ix+0)
         or a
-        jr z,bkt_none
+        jp z,bkt_none
         ld a,(ix+SL_TYPE)
         cp 005h
-        jr nz,bkt_none
+        jp nz,bkt_none
         ld a,(ix+SL_DEAD)
         or a
         jr nz,bkt_none
@@ -152,8 +162,16 @@ bkt_job:
         ret nz
         call bk_union           ; NZ: too far from the old one: that one off first
         jr nz,bkt_off
+        ld a,(bk_jt)            ; (the job's ticks: the next picture as far ahead)
+        cp 4
+        jr c,bkj1
+        ld a,3
+bkj1:
+        ld (bk_k),a
         xor a
+        ld (bk_jt),a
         ld (bk_sl),a
+        ld (bk_part),a
         ld (gn_part),a
         ld a,48
         ld (ed_job),a
@@ -190,10 +208,16 @@ bkt_free:
 bk_scroll:                      ; NZ when the scroll has work to start first: the V9958's ring lacks a column
         ld a,(is9958)           ; (the camera never waits for the ring: the bike's jobs one after another
         or a                    ; kept its columns from starting, test41's first build), the V9938's page
-        jp nz,v58_need          ; copy waits to be issued (the camera waits for it)
-        ld a,(b_state)
-        cp 1
+        jp nz,v58_need          ; copy waits to be issued (the camera waits for it) or is under way: its
+        ld a,(b_state)          ; 25.6 KB take the VDP 150 ms, and a job started then drew where the bike
+        cp 1                    ; had been 4-5 ticks before (test43's first build)
         jr z,bksc1
+        cp 2
+        jr nz,bksc0
+        call vdp_busy
+        rrca
+        jr c,bksc1
+bksc0:
         xor a
         ret
 bksc1:
@@ -228,8 +252,12 @@ bk_box:                         ; HL -> the picture's entry: the new box from th
         ld c,(hl)               ; anchor x,
         inc hl
         ld b,(hl)               ; anchor y
-        ld l,(ix+SL_Y)          ; its line: y - WORLD_Y0 - ay, within the play field's lines
-        ld h,(ix+SL_Y+1)
+        ld l,(ix+SL_Y)          ; its line: y - WORLD_Y0 - ay, within the play field's lines (in the air,
+        ld h,(ix+SL_Y+1)        ; bk_k ticks of its speed ahead, as x)
+        ld a,(ix+SL_AIR)
+        or a
+        ld a,(ix+SL_VY+1)
+        call nz,bk_ahead
         ld de,-WORLD_Y0
         add hl,de
         ld a,l
@@ -248,8 +276,10 @@ bk_box:                         ; HL -> the picture's entry: the new box from th
         jr c,bkb_no
         cp VIEW_Y+PLAY_H+1
         jr nc,bkb_no
-        ld l,(ix+SL_X)          ; its map x: x - WORLD_X0 - ax
-        ld h,(ix+SL_X+1)
+        ld l,(ix+SL_X)          ; its map x: x - WORLD_X0 - ax, where it will be when the picture shows:
+        ld h,(ix+SL_X+1)        ; bk_k ticks (the last job's) of its speed ahead (test42 drew it where it
+        ld a,(ix+SL_VX+1)       ; had been: 18-30 px behind)
+        call bk_ahead
         ld de,-WORLD_X0
         add hl,de
         ld b,0
@@ -297,6 +327,19 @@ bk_box:                         ; HL -> the picture's entry: the new box from th
         ret
 bkb_no:
         or 1
+        ret
+bk_ahead:                       ; HL += A (signed px a tick) x bk_k; BC kept
+        ld e,a
+        rla
+        sbc a,a
+        ld d,a
+        ld a,(bk_k)
+        or a
+        ret z
+bka1:
+        add hl,de
+        dec a
+        jr nz,bka1
         ret
 bk_max:                         ; HL = max(HL, DE), unsigned
         or a
@@ -485,30 +528,14 @@ bks3:
         ret
 
 ; --- a set's slabs into the bands (A = 2 x set + facing; the CPU, the VDP's job free; IX kept)
-bk_seta:                        ; A = 2 x set + facing: IY -> its bk_sets entry (6 bytes, 7 a slab)
-        ld iy,bk_sets
-        or a
-        ret z
-        ld b,a
-bksa1:
-        ld a,(iy+5)
-        ld e,a
-        add a,a
-        add a,a
-        add a,a
-        sub e
-        add a,6
-        ld e,a
-        ld d,0
-        add iy,de
-        djnz bksa1
+bk_seta:                        ; A = 2 x set + facing: its bank at 8000h, IY -> its table there (6 bytes,
+        add a,BIKE_BANK         ; then BK_SLAB a slab: tools/msxbike.py)
+        call map8
+        ld iy,08000h
         ret
 bk_load:
         ld (bk_set),a
-        call bk_seta
-        ld a,(iy+0)             ; its bank at 8000h, its bytes from its offset
-        add a,BIKE_BANK
-        call map8
+        call bk_seta            ; (its bytes from its offset)
         ld l,(iy+1)
         ld h,(iy+2)
         ld de,08000h
@@ -516,7 +543,7 @@ bk_load:
         ld (bk_ptr),hl
         ld b,(iy+5)
         ld de,6
-        add iy,de               ; IY -> its first slab: x, y (word), width, height, first row, picture
+        add iy,de               ; IY -> its first slab: x, y (word), width, height, first row, picture, column
 bkl1:
         push bc
         ld a,(iy+1)             ; its VRAM address: y x 128 + x / 2 (y < 512)
@@ -558,17 +585,30 @@ bkl2:
         ld (bk_ptr),hl
         pop bc
         djnz bkl2
-        ld de,7
+        ld de,BK_SLAB
         add iy,de
         pop bc
         djnz bkl1
         ret
 
-; --- its job (A = ed_job - 48): 48 the page shown under the union into the scratch; 49 the old box's
-; clean background from the cache over it; 50 the new box's into the cache; 51 the picture's slabs
-; (LMMM, TIMP; one a call); 52 onto the V9938's page being built; 53 onto the page shown; 54 drawn.
-; 60-61 its end: the cache onto the pages; 62 none drawn.
+; --- its job (A = ed_job - 48): 48 the page shown into the scratch where the union is not the old box
+; (up to four strips; all of it when none was drawn); 49 the old box's clean background from the cache;
+; 50 the new box's into the cache; 51 the picture's slabs (LMMM, TIMP; one a call); 52 onto the V9938's
+; page being built; 53 onto the page shown; 54 drawn. 60-61 its end: the cache onto the pages; 62 none
+; drawn. A call goes on with the next steps at once while they issue no command (another picture's
+; slab, an empty strip, the V9958's page being built): the VDP waits for the feeder less.
 x_bk_feed:
+        call bk_step
+bkf1:
+        call vdp_busy           ; (a command issued: the next step at the next call)
+        rrca
+        ret c
+        ld a,(ed_job)
+        sub 48
+        ret c
+        call bk_step
+        jr bkf1
+bk_step:
         or a
         jp z,bj48
         dec a
@@ -629,14 +669,126 @@ bk_dcopy:                       ; gc_* for the box drawn and the cache, onto pag
         ld (gc_oy),hl
         ret
 
-bj48:                           ; the page shown under the union into the scratch
+bj48:                           ; the union's background from the page shown into the scratch, but the
+        ld a,(bk_dx+1)          ; old box's (from the cache: 49): the strips left, right, above and below
+        inc a                   ; it; all of the union when none was drawn
+        jr nz,bj48s
         ld a,1
         ld c,0
         call bk_ucopy
         call gn_copy
         ret nc                  ; (its second part next: this step again)
+        jr bj48e
+bj48s:
+        ld a,(bk_part)
+        cp 4
+        jr nc,bj48e
+        call bk_strip
+        jr z,bj48n              ; (empty)
+        call gn_copy
+        ret nc
+bj48n:
+        ld hl,bk_part
+        inc (hl)
+        ret
+bj48e:
+        xor a
+        ld (bk_part),a
         ld a,49
         ld (ed_job),a
+        ret
+bk_strip:                       ; strip bk_part of the union less the old box: gc_* (from the page shown
+        ld a,1                  ; into the scratch) and NZ, or Z when empty
+        ld (gc_dir),a
+        xor a
+        ld (gc_pg),a
+        ld a,(bk_part)
+        or a
+        jr z,bks_l
+        dec a
+        jr z,bks_r
+        dec a
+        jr z,bks_t
+        ld a,(bk_dy)            ; below: x dx, width dw, line dy + dh, height uy + uh - (dy + dh)
+        ld b,a
+        ld a,(bk_dh)
+        add a,b
+        ld b,a
+        ld a,(bk_uy)
+        ld c,a
+        ld a,(bk_uh)
+        add a,c
+        sub b
+        ret z
+        ld c,a
+        jr bks_m
+bks_t:                          ; above: x dx, width dw, line uy, height dy - uy
+        ld a,(bk_uy)
+        ld b,a
+        ld a,(bk_dy)
+        sub b
+        ret z
+        ld c,a
+bks_m:
+        ld hl,(bk_dx)
+        ld a,(bk_dw)
+        jr bks_s
+bks_l:                          ; left: x ux, width dx - ux, line uy, height uh
+        ld hl,(bk_dx)
+        ld de,(bk_ux)
+        or a
+        sbc hl,de
+        ret z
+        ld a,l
+        ex de,hl
+        jr bks_f
+bks_r:                          ; right: x dx + dw, width ux + uw - (dx + dw), line uy, height uh
+        ld hl,(bk_dx)
+        ld a,(bk_dw)
+        ld e,a
+        ld d,0
+        add hl,de
+        push hl
+        ld hl,(bk_ux)
+        ld a,(bk_uw)
+        ld e,a
+        add hl,de
+        pop de
+        or a
+        sbc hl,de
+        ret z
+        ld a,l
+        ex de,hl
+bks_f:
+        push af
+        ld a,(bk_uy)
+        ld b,a
+        ld a,(bk_uh)
+        ld c,a
+        pop af
+bks_s:                          ; HL = its map x, A its width, B its line, C its height
+        ld (gc_x),hl
+        ld (gc_w),a
+        ld a,b
+        ld (gc_y),a
+        ld a,c
+        ld (gc_h),a
+        ld de,(bk_ux)           ; the scratch's place: BK_SX + x - ux, BK_SY + line - uy
+        or a
+        sbc hl,de
+        ld a,l
+        add a,BK_SX
+        ld (gc_ox),a
+        ld a,(bk_uy)
+        ld c,a
+        ld a,b
+        sub c
+        ld l,a
+        ld h,0
+        ld de,BK_SY
+        add hl,de
+        ld (gc_oy),hl
+        or 1
         ret
 bj49:                           ; the old box's clean background from the cache over the scratch
         ld a,50
@@ -720,7 +872,7 @@ bk_hmmm:                        ; HMMM: SX H, SY on the stack, DX A, DY DE, NX C
         ld hl,cmd_p
         jp vdp_cmd_go
 
-bj51:                           ; the next slab of the new picture (LMMM, TIMP), clipped to the new box
+bj51:                           ; the next slab of the new picture (LMMM, TIMP), clipped to the part shown
         ld a,(bk_set)
         call bk_seta
         ld a,(bk_sl)
@@ -729,11 +881,9 @@ bj51:                           ; the next slab of the new picture (LMMM, TIMP),
         inc a
         ld (bk_sl),a
         dec a
-        ld e,a                  ; IY -> slab A: 6 + 7 A
+        add a,a                 ; IY -> slab A: 6 + BK_SLAB A
         add a,a
         add a,a
-        add a,a
-        sub e
         add a,6
         ld e,a
         ld d,0
@@ -741,17 +891,40 @@ bj51:                           ; the next slab of the new picture (LMMM, TIMP),
         ld a,(bk_np)            ; (another picture's slab: none to draw)
         cp (iy+6)
         ret nz
-        ld hl,(bk_vl)           ; SX = the slab's x + the picture's columns left of the part shown
-        ld de,(bk_px)
+        ld hl,(bk_vl)           ; its columns c0 to c0 + w against the part shown, v0 = vl - px to v0 + vw:
+        ld de,(bk_px)           ; from s = max(c0, v0) to min(c0 + w, v0 + vw)
         or a
         sbc hl,de
-        ld a,(iy+0)
+        ld a,(iy+7)
+        cp l
+        jr nc,bj51a
+        ld a,l
+bj51a:
+        ld c,a                  ; C = s
+        ld a,(bk_vw)
         add a,l
+        ld b,a
+        ld a,(iy+7)
+        add a,(iy+3)
+        cp b
+        jr c,bj51b
+        ld a,b
+bj51b:
+        sub c
+        ret c                   ; (none of it shown)
+        ret z
+        ld (cmd_p+8),a          ; NX
+        ld a,c                  ; SX = the slab's x + s - c0
+        sub (iy+7)
+        add a,(iy+0)
         ld (cmd_p),a
         ld l,(iy+1)             ; SY = the slab's y
         ld h,(iy+2)
         ld (cmd_p+2),hl
-        ld hl,(bk_vl)           ; DX = BK_SX + the part's left - the union's
+        ld l,c                  ; DX = BK_SX + px + s - ux
+        ld h,0
+        ld de,(bk_px)
+        add hl,de
         ld de,(bk_ux)
         or a
         sbc hl,de
@@ -768,9 +941,7 @@ bj51:                           ; the next slab of the new picture (LMMM, TIMP),
         ld de,BK_SY
         add hl,de
         ld (cmd_p+6),hl
-        ld a,(bk_vw)            ; NX = the part's width
-        ld (cmd_p+8),a
-        ld a,(iy+4)
+        ld a,(iy+4)             ; NY = its height
         ld (cmd_p+10),a
         xor a
         ld (cmd_p+1),a

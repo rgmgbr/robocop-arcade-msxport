@@ -227,49 +227,7 @@ vram_at:                        ; A = A16-A14, HL = A13-A0: VRAM writes from the
         out (VDP_CTRL),a
         ret
 
-screen_init:
-        ld hl,regtab
-si_loop:
-        ld a,(hl)
-        cp 0FFh
-        jr z,si_r9
-        ld c,a
-        inc hl
-        ld b,(hl)
-        inc hl
-        push hl
-        call wrreg
-        pop hl
-        jr si_loop
-si_r9:
-        ld a,(RG9SAV)
-        or 080h                 ; 212 lines, the machine's own 50/60 Hz
-        ld b,a
-        ld c,9
-        call wrreg
-        ld bc,00010h            ; R#16 = 0: the palette from colour 0
-        call wrreg
-        di
-        ld hl,palette
-        ld bc,02000h+VDP_PAL
-        otir
-        ei
-        ld hl,cmd_clear
-        call vdp_cmd
-        jp vdp_wait
-regtab:
-        db 1,022h               ; display off, VBL interrupt, 16x16 sprites
-        db 0,006h               ; G4 = SCREEN 5
-        db 2,01Fh               ; page 0
-        db 5,0F7h,11,003h       ; sprite set 0: colours 1F800h, attributes 1FA00h (mode 2),
-        db 6,03Eh               ;  patterns 1F000h
-        db 7,000h               ; border colour 0
-        db 8,008h               ; 64K-chip VRAM, sprites on
-        db 18,000h
-        db 23,VIEW_Y
-        db 0FFh
-cmd_clear:                      ; HMMV of pages 0-1 with colour 0
-        db 0,0,0,0, 0,0,0,0, 0,1, 0,2, 0, 0, 0C0h
+; (screen_init: msx/scrinit_far.asm, in the far bank: the fixed code's room)
 cmd_tile0:                      ; HMMM 16x16 (SX, SY, DX, DY filled in)
         db 0,0,0,0, 0,0,0,0, 16,0, 16,0, 0, 0, 0D0h
 
