@@ -336,6 +336,40 @@ HB-F1XDJ and the FS-A1GT, a test ROM for the user's machines.
     strips the old box does not cover.
   - Its death: the slot becomes the explosion at once; the picture goes when the job under way and
     the restore end (a few ticks under the first explosion).
+- **The motorcycle's motion (test43, 2026-11-10).** The user on test41: "o movimento não é fluido,
+  ele salta em pulos na tela e mal dá para ver a moto se aproximando. isso é um problema".
+  - Measured on the HB-F1XDJ (openMSX: each VDP command's issue, the tick's stages, the feeder's
+    calls, S#2's CE every 0.25 ms): a job took 80-185 ms (2-4 ticks), the VDP busy in it only 50-75 %
+    of that time. Two causes: the work (the union copied from the page whole, the picture's slabs as
+    wide as its box though 31-42 % of it is opaque; the lag made the union grow, the job longer) and
+    the feeder (called between the tick's stages only: the VDP waited 5-17 ms at a time while the
+    tick uploaded sprites or ran the enemies).
+  - Done: (1) the slabs cut 16 lines tall and only as wide as their lines' opaque pixels
+    (tools/msxbike.py; riding 2264 px to draw instead of 3168, the wheelie 2278 instead of 4140; 8
+    lines cut more but doubled the commands, each waiting for the feeder); each set's slab table moved
+    into its own data bank (the far bank was full); (2) step 48 copies from the page only the strips
+    of the union the old box does not cover (its own part comes from the cache anyway); (3) steps
+    that issue no command go on at once in the same call; (4) `pump` (msx/isr.asm): the bike's next
+    command from inside the tick's long loops (his and the enemies' pattern uploads, the bullets, the
+    enemy slots, his rows, the HUD's cells), when the VDP is idle and no scroll column is being drawn,
+    every register but IX and both banks kept; its steps issue VDP commands only, so it is safe
+    within a stream of VRAM writes; (5) the picture drawn where the bike will be when it shows: its
+    speed (en_vx, in the air en_vy) times the last job's ticks (0-3) ahead. Room: the screen's set-up
+    moved to the far bank (msx/scrinit_far.asm).
+  - (6) The V9938: no job starts while the page's copy for the scroll runs (25.6 KB, 150 ms of the
+    VDP): one started then waited for it and drew where the bike had been 4-5 ticks before.
+  - Result (the shooting walk, 12-19 s; the picture's distance from the bike's place each tick, the
+    steps between its pictures): the HB-F1XDJ a job 58 ms (median; was 92-98), a new picture every
+    2 ticks in steps of 12 px (was 3-4 ticks, 24-32 px), 6 px from its place (median, p90 16; was
+    30); the FS-A1GT every 1.9 ticks, 12 px, 8 px (p90 18; was 18, 32); the Expert 12 px steps,
+    12 px from its place (p90 32; was 18, 64), but no new picture while the scroll's page copies run
+    (every 3.2 ticks on average): the V9938's scroll itself. The game's speed unchanged (the
+    walk's ticks 10-90 s: Expert 1083, HB 1122, FS-A1GT 2304; in the ride the HB 24.0 a second, was
+    22.3). 150 frames exact; no read of B800h-BFFFh with the SCC on; no VRAM access too fast.
+    The rest is the VDP's own work: riding about 45 ms a job (the cache's two copies 19 ms, the
+    slabs 15, the union onto the page 10), the wheelie about 65.
+  - Next, if it is still not enough: a ring of the street's clean background in world x (instead of
+    the cache's two copies, one copy of the union from it) would save about 8-12 ms a job.
 - **RoboCop knocked back (test41, 2026-11-10).** The user: "o robocop deveria gesticular diferente
   quando sofrer dano da moto, nao? ao menos no arcade isso ocorre". His state 4 (docs/
   ARCADE_ANALYSIS.md, "Knocked back"), msx/knock.asm in the far bank: the bike's and ED-209's touch

@@ -13,6 +13,7 @@ j_ed_feed:   jp x_ed_feed
 j_spr_init:  jp sprites_init
 j_kb_hit:    jp x_kb_hit
 j_kb_tick:   jp x_kb_tick
+j_scr_init:  jp screen_init
         include "ed209.asm"
         include "boom.asm"
         include "gren.asm"
@@ -21,3 +22,4 @@ j_kb_tick:   jp x_kb_tick
         include "bike_tab.inc"
         include "ed209_tab.inc"
         include "sprinit_far.asm"
+        include "scrinit_far.asm"

@@ -211,6 +211,7 @@ ebu3:
 ebu_gone:
         ld (ix+0),0
 ebu9:
+        call pump
         ld de,EB_LEN
         add ix,de
         pop bc
@@ -617,6 +618,7 @@ ru1:
         call rec_of             ; B = n
         inc hl                  ; -> the first main entry
 ru_pat:
+        call pump
         push bc
         push hl
         inc hl

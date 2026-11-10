@@ -13,6 +13,7 @@ en_update:                      ; the spawner's queues, then each slot: its bloc
         ld (close_any),a
         ld (cur_slot),a
 eu_slot:
+        call pump
         call sl_in
         ld a,(en_on)
         or a
@@ -40,6 +41,7 @@ eu0:
         ld a,(e_m)
         ld (e_m0),a
 eu2:
+        call pump
         call sl_out
         ld hl,cur_slot
         inc (hl)
