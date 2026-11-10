@@ -1042,8 +1042,8 @@ div3:                           ; (50 Hz) n / 3, n 0-255
 
 ; A = a command (at the VBL): sfx_tab's entry; a stop silences the slot if on its channels; a sound
 ; takes the slot when it plays on one of its YM2203 voices (the arcade's: a new effect there replaces
-; the old), when free, or when its priority is not above the new one's (the stage-clear jingle 3,
-; voices 2, effects and his shots 1, the enemies' bullets 0).
+; the old), when free, or when its priority is not above the new one's (the stage clear's voice and
+; jingle 3, voices 2, effects and his shots 1, the enemies' bullets 0).
 pcm_req:
         cp 050h                 ; (50h-5Fh a projectile's type, 60h-63h his weapon: their commands)
         jr c,pq_cmd
