@@ -293,6 +293,27 @@ HB-F1XDJ and the FS-A1GT, a test ROM for the user's machines.
   The turbo R's 33 ms a tick: at 100 % about 20-25 ticks a second while it rides, at 80 % about
   its 30; the Z80's ticks (~70 ms, the CPU's) overlap the VDP's. It would pass behind the
   sprites (RoboCop, the shots). The user to choose the size.
+- **The motorcycle drawn by the VDP at 90 %: plan (the user's choice, 2026-11-10).**
+  - Measured on test40 while it rides (the walk's 11-21 s): the FS-A1GT 29.9 ticks a second with
+    the VDP's command engine busy 7.8 % of the time (about 31 ms free a tick), the HB-F1XDJ 20.1
+    and 2.8 %. Its job at 90 % (riding 72 x 44, the wheelie 59 x 69): the V9938 about 35-50 ms a
+    tick, the V9958 45-65 ms (below): the turbo R about 15-21 ticks a second while it rides, the
+    MSX2+ 15-20, the MSX2 about as now. Told to the user before the work.
+  - VRAM: outside ED-209's fight lines 0-31 and 246-255 of pages 0-1 are free (lines 32-33 are the
+    column jobs' tile row 2; ED-209 uses the pages' unseen part; a dump of the walk at 8, 16, 40,
+    75 and 90 s). The current action's two pictures (its wheels' frames) live there, cut into
+    slabs of at most 32 lines, loaded from the ROM when its action changes (the wheelie, the turn,
+    riding); one LMMM (TIMP) a slab.
+  - The V9938 (two pages): the bike drawn straight into the page being built: the box it left in
+    that page back from that page's cache, the new box's background into the cache, the picture.
+  - The V9958 (the ring, shown): composed off the screen and copied in one HMMM: the scratch (the
+    union of the old and new boxes) and the background's cache need 69 lines together, so a block
+    of the tile cache (about 20 of its 255 slots) is reserved while the bike is on the screen.
+  - Colours: the field objects' matching (never 0 nor 15); the rider's olive trousers, a hue the
+    frozen palette lacks, on one family of greys instead of grey and dark green speckles.
+  - It passes behind the sprites; its explosions and wheels stay sprites.
+  - Steps: tools/msxbike.py (the pictures, slabs, table, preview); the VRAM loads; the V9938 job;
+    the V9958 job; tools/checkframe.py's model of it; checks on the three machines and the speed.
 - **The crates' explosions, the pickup's weapon and its counter (test28, 2026-11-09).** The user:
   "explosão das caixas; também falta o item que passa a funcionar ao pegar da caixa"; "a arma do item
   da caixa modifica a arma principal do robocop, além de ter um contador daquela arma".
