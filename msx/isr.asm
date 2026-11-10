@@ -47,13 +47,13 @@ isi1:
         im 2
         ld a,(cpu_r8)
         or a
-        ld a,SPLIT_R19
+        ld a,SPLIT_R19Z
         jr z,isi2
         ld a,SPLIT_R19E
 isi2:
         out (VDP_CTRL),a
         ld a,080h+19
-        out (VDP_CTRL),a        ; R#19: FH at the end of display line 198 (the R800's: 195)
+        out (VDP_CTRL),a        ; R#19: FH at the end of display line 197 (the R800's: 195)
         ld a,016h
         out (VDP_CTRL),a
         ld a,080h+0
@@ -66,17 +66,19 @@ split_58:                       ; V9958: R#26 0, R#27 0 (page 0 from x 0), R#25 
         db 0,080h+26, 0,080h+27, 1,080h+25, 8,080h+16
 
 ; The interrupt routine, run from ISR_RAM (relative jumps only; calls into the fixed code banks).
-; FH, the end of display line 198 (R#19 against the line + R#23, the same on the V9938, the V9958 and
-; the One Chip MSX's VDP, robocop2's docs/MSX_ARCHITECTURE.md): the sprites off (R#8 is taken at a
-; line's start: from line 200 on, the strip's first black line), then, past the last pixel of line
-; 199, the strip's scroll (V9938 R#18; V9958 R#26, R#27 and no border mask) and its colours 8-15,
-; all during the strip's three black lines (200-202: black on every page and scroll, so that when
-; within them each write lands does not show). From the match: the sprites' write 150-210 T-states
-; (IM 2's response, the instruction under way, the main program's short DI spells), line 200's latch
-; of R#8 at 259 (robocop2's measures: 1554-1712 VDP ticks); the first scroll write 240-300 (line
-; 199's last pixel at 228); the last colour 690-750; the glyphs' first line (203) at 969. The main
-; program keeps interrupts off only around port 99h sequences (vdp_cmd_go's 15 indirect writes run
-; with them on). The interrupt is taken, never polled: a real V9938 loses FH to some polls of S#1
+; The split, robocop2's way on the user's MSX2 Hotbit (a real V9938 with the MSX Pico+; test44 showed
+; a line flashing above the HUD while the scenery scrolled, and strokes in the scenery): FH at the
+; end of display line 197 (R#19 SPLIT_R19Z against the line + R#23); SPLIT_GAP turns before any VDP
+; write (that Hotbit lost writes made right after the read of S#1 that acknowledged FH, robocop2's
+; SP_GAP); then the display off, written mid-line 199 (R#1 is taken near a line's start: blueMSX
+; 186, openMSX 230, the ESE-VDP 344 VDP cycles after the line before's match), so that lines 200 on
+; are blank; the sprites off, the strip's scroll (V9938 R#18; V9958 R#26, R#27 and no border mask)
+; and its colours 8-15, all inside the blank; the display on again for line 202 or 203 (the strip's
+; black lines 200-202, the glyphs from 203). Measured in openMSX (the Expert, VDP cycles after FH:
+; line 199's R#1 latch at 1598, line 200's 2966, line 202's 5702, line 203's 7070): the display off
+; 2238-2760, the sprites off 2478-3000, the colours done 5232-5754, the display on 5472-5994. The
+; main program keeps interrupts off only around port 99h sequences (vdp_cmd_go's 15 indirect writes
+; run with them on). The interrupt is taken, never polled: a real V9938 loses FH to some polls of S#1
 ; (robocop2, 2026-10-24).
 isr_rom:
         push af
@@ -87,15 +89,19 @@ isr_rom:
         in a,(VDP_CTRL)         ; S#1 (the read acknowledges FH)
         rrca
         jr nc,is_nofh
+        push bc
+        push hl
+        ld b,SPLIT_GAP          ; (no VDP write right after the read that acknowledged FH)
+is_gap:
+        djnz is_gap
+        ld a,022h
+        out (VDP_CTRL),a
+        ld a,080h+1
+        out (VDP_CTRL),a        ; R#1: display off from line 200 (written mid-line 199)
         ld a,00Ah
         out (VDP_CTRL),a
         ld a,080h+8
         out (VDP_CTRL),a        ; R#8: sprites off
-        push bc
-        push hl
-        ld b,SPLIT_DLY
-is_dly:
-        djnz is_dly
         ld hl,split_list
         ld c,VDP_CTRL
         outi
@@ -123,6 +129,10 @@ is_dly:
         outi
         outi
         outi
+        ld a,062h
+        out (VDP_CTRL),a
+        ld a,080h+1
+        out (VDP_CTRL),a        ; R#1: display on (the blank lines 200-201 or 202, the strip's black)
         call pcm_split_go       ; (the effects' refill, R#19 for their next line)
         jr is_s0
 is_nofh:
