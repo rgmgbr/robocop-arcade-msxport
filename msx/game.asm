@@ -109,7 +109,9 @@ init_go:
         ld a,SND_BANK           ; the sound: the chips silent (msx/sound.asm), stage 1's tune ($33)
         call map8
         call snd_init
-        ld a,1
+        ld a,SPR_BANK           ; (the SCC off again: with 3Fh at 9000h the MSX Pico+ answers B800h-BFFFh
+        call map8               ; with the SCC's registers, and the far bank's code runs up to BDFFh;
+        ld a,1                  ; test41 did not start on the SX-2)
         ld (mus_q),a
         call isr_install
         ld bc,06201h        ; R#1: display on, VBL interrupt, 16x16 sprites
