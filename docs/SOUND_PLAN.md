@@ -54,7 +54,8 @@ The user's order (2026-11-09, after test32): the music and the sound effects nex
 
 - **Pitch and level** from the registers: the F-number and block; the carrier's total level and its
   envelope (the YM3812's rates at 3 MHz, simulated a tick at a time; checked against patches written
-  straight to MAME's chip) as the SCC's 16 linear volumes or the PSG's 3-dB steps; a gain a voice
+  straight to MAME's chip) as the SCC's 16 linear volumes or the PSG's 3-dB steps, silent under
+  20 Hz (a key-off's release: see test39), a PSG tone at the note's octave nearest its carrier; a gain a voice
   (`calibrate`: each arcade voice alone against the MSX's, toward their median). The PSG's voices
   then 4 steps down (`PSG_SHIFT`, -12 dB, a sound never below volume 1): the music's 9 dB under the
   effects (below) and 3.67 dB that `render()` had wrong: openMSX's PSG square at volume 15 is
@@ -82,6 +83,21 @@ The user's order (2026-11-09, after test32): the music and the sound effects nex
   is written from `psg_mix` now. Recorded per channel (stage 1, 6-48 s) against test36: the SCC's
   voices -9.0 dB, the PSG's -12.0 dB, the same with the effects playing; the octave bands against
   MAME's music (62 Hz-16 kHz, each mix to its median) 1.68 dB RMS apart (test36 2.56, test37 3.41).
+- **test39** (2026-11-10; the user: an instrument in stage 1's theme distorts it, out of tune, louder
+  in test38):
+  - the arcade's driver keys a note off by writing 0 to its B0 register, the block and the
+    F-number's top with it, so the release sounds at 0.2-18 Hz (none heard). test36-38 played those
+    releases at the SCC's and the PSG's lowest, 27.3 Hz: a buzz after the notes (stage 1's PSG B
+    518 ticks, its melody 214; ED-209's bass 312 of its 573). A voice under 20 Hz is silent now
+    (tools/msxmusic.py SUB_HZ);
+  - a PSG tone played its carrier's multiple: stage 1's bass attack (opl8: carrier x5 over a
+    modulator x0.5, the note's pitch the bass's) sounded a major third over each bass note. The
+    PSG now plays the note's octave nearest its carrier (x4). test38's mixer fix had uncovered it
+    (test37's noise on B masked it);
+  - every voice of both tunes within 16 cents of its arcade pitch (the SCC's step at the melody's
+    top); recorded in openMSX: PSG B's strongest 523, 699 and 932 Hz (test38: 29-35 Hz), the
+    melody's energy under 35 Hz 0 % (1.35 %); the bands 1.62 dB RMS from MAME's (without the bass
+    attack 1.64).
 - Not yet: the stage clear's jingle ($3B), other stages' tunes, MSX-MUSIC for the voices left out.
 
 ## The sound effects and voices (2026-11-10, test37)
