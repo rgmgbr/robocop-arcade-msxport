@@ -56,6 +56,11 @@
 init:
         di
         ld sp,0F380h
+        ld hl,0C000h            ; the game's RAM (C000h-F37Fh) zeroed first: a real machine powers on
+        ld de,0C001h            ; with anything there (the Hotbit's HUD showed STAGE CLEAR from a stray
+        ld bc,0F37Fh-0C000h     ; ED_PH, hud_init running before its clear; on C-BIOS test43's pump ran
+        ld (hl),0               ; a stray motorcycle job): no state is ever read unset
+        ldir
         call page2_rom
         call cpu_detect         ; (a turbo R: this code into its RAM, the game on the R800)
         di

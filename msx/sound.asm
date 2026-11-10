@@ -128,15 +128,13 @@ si_tab:
         ld a,01Fh
         ld (SCC_ON),a
 snd_quiet:                      ; the SCC's and the PSG's volumes 0 (but the effects' channels), the
-        ld hl,SCC_VOL           ; PSG's tones and noise off
-        ld bc,0501h
+        ld bc,0501h             ; PSG's tones and noise off
+        ld e,0
 sqv1:
         ld a,(pcm_own)
         and c
-        jr nz,sqv2
-        ld (hl),a
-sqv2:
-        inc hl
+        call z,scc_vol          ; (A = 0)
+        inc e
         sla c
         djnz sqv1
         ld e,0
@@ -157,6 +155,8 @@ psg_w:                          ; PSG register A = E
 x_snd_tick:                       ; (snd_isr, every VBL, interrupts off; bank 3Fh at 8000h) uses all
         push ix                 ; but the alternate registers; A000h left on a music bank
         push de
+        ld a,01Fh               ; (the channels on again every VBL: a store the MSX Pico+'s SCC missed
+        ld (SCC_ON),a           ; must not keep them silent, robocop2's rule)
         ld a,(mus_q)
         or a
         call nz,mus_cmd
@@ -460,21 +460,16 @@ mo_voice:                       ; A = its changes (B kept)
         call nz,mo_wave
         bit 1,c
         jr z,mos1
-        ld hl,SCC_FREQ
-        add hl,de
-        add hl,de
-        ld a,(ix+MV_PER)
-        ld (hl),a
-        inc hl
-        ld a,(ix+MV_PER+1)
-        ld (hl),a
+        push bc
+        ld c,(ix+MV_PER)
+        ld b,(ix+MV_PER+1)
+        call scc_per
+        pop bc
 mos1:
         bit 0,c
         jr z,mo_x
-        ld hl,SCC_VOL
-        add hl,de
         call mo_vol
-        ld (hl),a
+        call scc_vol
 mo_x:
         pop bc
         ret
@@ -756,15 +751,10 @@ pst:
         ld de,PER_50
 pst1:
         ld (ix+PS_REM),a
-        ld a,(ix+PS_CH)
-        add a,a
-        add a,080h
-        ld l,a
-        ld h,098h
-        ld (hl),e
-        inc hl
-        ld (hl),d               ; (position 0 from here)
-        ret
+        ld c,e
+        ld b,d
+        ld e,(ix+PS_CH)
+        jp scc_per              ; (position 0 from here)
 
 ps_slot:                        ; IX = a slot (A its state), B = the lines to the next event
         cp 3
@@ -772,16 +762,12 @@ ps_slot:                        ; IX = a slot (A its state), B = the lines to th
         cp 2
         jr z,ps_free
         cp 4
-        jr nz,ps_refill
+        jp nz,ps_refill
         ld (ix+PS_ON),1         ; (restarted: its first refill, then its volume)
         call ps_refill
-        ld a,(ix+PS_CH)
-        add a,08Ah
-        ld l,a
-        ld h,098h
+        ld e,(ix+PS_CH)
         ld a,(ix+PS_VOL)
-        ld (hl),a
-        ret
+        jp scc_vol
 
 ps_free:                        ; silent; its channels the music's again (their voices written anew)
         call ps_quiet
@@ -812,16 +798,72 @@ pf2:
         ret
 
 ps_quiet:                       ; its channels' volumes 0 (slot 0: channel 4 too, its waveform being 3's)
-        ld a,(ix+PS_CH)
-        add a,08Ah
-        ld l,a
-        ld h,098h
-        ld (hl),0
+        ld e,(ix+PS_CH)
+        xor a
+        call scc_vol
         ld a,(ix+PS_OWN)
         and 010h
         ret z
-        ld l,08Eh
-        ld (hl),0
+        ld e,4
+        xor a
+        jp scc_vol
+
+; The SCC's registers stored as Konami's games store them, each to a fixed address (ld (nn),a): the
+; MSX Pico+ (the user's SX-2) misses one store in four through (hl) or (de) right after the
+; instruction's own fetch, never one through (nn) (robocop2's docs/MSX_ARCHITECTURE.md, measured on
+; that machine 2026-10-22); the waveforms go with ldir or ldi (each store right after a load).
+scc_vol:                        ; A = a volume, E = the channel (0-4); BC, DE kept
+        ld hl,scv_t
+        jr scc_jp
+scc_per:                        ; BC = a period, E = the channel (0-4); BC, DE kept
+        ld hl,scp_t
+scc_jp:
+        push de
+        ld d,0
+        add hl,de
+        add hl,de
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ex de,hl
+        pop de
+        jp (hl)
+scv_t:  dw scv0, scv1, scv2, scv3, scv4
+scp_t:  dw scp0, scp1, scp2, scp3, scp4
+scv0:   ld (SCC_VOL),a
+        ret
+scv1:   ld (SCC_VOL+1),a
+        ret
+scv2:   ld (SCC_VOL+2),a
+        ret
+scv3:   ld (SCC_VOL+3),a
+        ret
+scv4:   ld (SCC_VOL+4),a
+        ret
+scp0:   ld a,c
+        ld (SCC_FREQ),a
+        ld a,b
+        ld (SCC_FREQ+1),a
+        ret
+scp1:   ld a,c
+        ld (SCC_FREQ+2),a
+        ld a,b
+        ld (SCC_FREQ+3),a
+        ret
+scp2:   ld a,c
+        ld (SCC_FREQ+4),a
+        ld a,b
+        ld (SCC_FREQ+5),a
+        ret
+scp3:   ld a,c
+        ld (SCC_FREQ+6),a
+        ld a,b
+        ld (SCC_FREQ+7),a
+        ret
+scp4:   ld a,c
+        ld (SCC_FREQ+8),a
+        ld a,b
+        ld (SCC_FREQ+9),a
         ret
 
 ; B = the lines to the next event: the samples due by then (PS_M ahead of the read point) from the
