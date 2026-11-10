@@ -927,11 +927,47 @@ record whenever the inputs, state or frames shown change).
     That gives the street thug ($2B, entry $5B) 100 points, the thugs who shoot ($01) and the
     gunmen ($02) 200, and types $03 and $05 800.
 
+### The sound driver (2026-11-09; MAME's listing build/mame/audio.dasm, `make sound` captures)
+
+- **Clock and tempo.** The 6502 idles in a loop at $8091; all its work runs in the IRQ (YM3812
+  timer 1, re-armed by every IRQ: 12 counts of 96 µs plus the handler's latency, measured 1.18 ms,
+  846 Hz) and the NMI (the 68000's command). Each IRQ, $8342 adds the tempo $04:$03 to the 16-bit
+  accumulator $02:$01; its carry ($14 = $FF) is a sequencer tick: the 15 channels' durations
+  ($0318,x) count those. The tempo is the tune's: $10FF for $33 and $38 (17.5-17.8 ms a tick: the
+  IRQ's period moves with the CPU's load), $11FF for $35, $07FF for $32 (fitted: every key on falls
+  on a carry). Some effects' channels (bit 7 of $0368,x) count IRQs instead ($0308,x).
+- **Commands** (the NMI at $80C9): below $50 queued (16 deep, $45); $50-$7F ignored; $80-$BF the
+  tempo's offset ($20 = cmd - $A0, $04 = $25 + $20, $8114); $C0-$DF the music's volume ($21; the
+  fade before ED-209 steps it); $E0-$FF $23 = (cmd - $E0) x 2. Played alone (`make sound`,
+  tools/mamesound.lua, the 68000's own commands blocked): $01 all off; $02-$04 nothing heard;
+  $05-$2F effects on the YM2203 (FM voices 0-2, SSG voices 0-2; $07 his shot: SSG A sweeping down
+  plus FM 0); $30 a 0.1 s FM effect (sent before each stage's tune); $31-$3D tunes ($33 stage 1,
+  $35 stage 2, $38 ED-209, $3B 5 s and $3C 3 s jingles; $31, $32, $36, $3C and $3D use the YM2203's
+  FM voices too); $3E-$4F the OKI's samples.
+- **The chips' setup.** The reset writes YM2203 addresses $2D then $2E: prescaler 1/3 (FM), 1/2
+  (SSG). The SSG's tone is then 1.5 MHz / (16 TP) (the shot's square wave measured on MAME's
+  output: TP $301 gives 4 ms half periods), so the MSX's PSG period is TP x 1.193; an FM voice's
+  pitch is fnum x 2^(block-1) x 1.5 MHz / (72 x 2^20). The YM3812: register 1 = 0 (no waveform
+  select: sine operators only), no rhythm mode (register $BD carries only the AM and vibrato
+  depths, $8C7A-$8C9F), no CSM.
+- **Stage 1's tune ($33):** 1402 ticks of intro, then a loop of 2496 ticks (44 s), every voice. Its
+  voices: 0 the melody, 2 its echo (+9 ticks, quieter), 3 a counter-line, 1 its echo (+9 ticks),
+  4 and 5 chords, 6 the bass, 7 the drums (a feedback-7 noise and a metallic hat), 8 the bass's
+  notes again with a kick's attack.
+- **ED-209's tune ($38):** 6 ticks, then a loop of 624 ticks (11 s). Voices 0-3 a four-part brass
+  chord (one patch), 4 a bass ostinato on B2, 5 its held twin, 8 its echo (+6 ticks, quieter),
+  6 a snare, 7 a kick.
+- **The YM3812's envelopes** (patches written straight to the chip in MAME, the driver idle): the
+  attack, decay and release times of the YM3812 tables (at 3.58 MHz, x 1.19 at 3 MHz), the
+  percussive mode (register $20 bit 5 clear) decaying at the release rate from the sustain level:
+  tools/msxmusic.py's model. (One voice of a tune heard alone by masking the others' key on in the
+  live driver gave voice 6 a level that never decayed; the same writes replayed gave the model's
+  decay, and the whole tune matched its replay: the masking's artefact, not the arcade's sound.)
+
 ### Not measured yet
 
 - The levels after the attract play's part of level 1. They need a play-through method: inputs
   from Lua plus a found "power" variable.
-- The sound content: the number of tunes and effects, and the sequencer's tick.
 - A breakdown of the game's own work by task.
 
 ## Inferred (to be verified)

@@ -15,7 +15,7 @@ MAXSECONDS ?= 120
 
 IMG := $(BUILD)/arcade
 
-.PHONY: set verify info snap map load scene profile frame proto play playerlog order stages benchrects framesim who level msxlevel sprites enemies field rom dasm images seeds test clean
+.PHONY: set verify info snap map load scene profile frame proto play playerlog audio sound order stages benchrects framesim who level msxlevel sprites enemies field rom dasm images seeds test clean
 
 # A stage's joined play field for the MSX (tools/msxlevel.py; build/conv/stage<N>.til/.map/.pal/.png):
 # SCREEN 5 tiles, map and the joint palette (RoboCop at 1-7), in robocop2's formats.
@@ -149,6 +149,22 @@ playerlog:
 	@rm -rf $(BUILD)/mame/player && mkdir -p $(BUILD)/mame/player
 	cd $(BUILD)/mame/player && $(MAMEENV) MAMEPLAYER_LONG=$(LONG) MAMEPLAYER_GUN=$(GUN) MAMEPLAYER_OBJS=$(OBJS) MAMEPLAYER_LOW=$(LOW) MAMEPLAYER_WEAPON=$(WEAPON) MAMEPLAYER_WATCH=$(WATCH) MAMEPLAYER_CLEAR02=$(CLEAR02) MAMEPLAYER_SNAP=$(SNAP) MAMEPLAYER_SOUND=$(SOUND) $(MAME) $(MAMEHEADLESS) -rompath "$(CURDIR)/arcade" -nothrottle \
 		-seconds_to_run 600 -autoboot_script "$(CURDIR)/tools/mameplayer.lua" robocop > run.log 2>&1
+
+# The arcade's sound as heard (MAME's -wavwrite) on playerlog's walk with OBJS=1 LOW=1, the one
+# SOUND=1 captures: build/mame/audio/stage1.wav; MUTE=fx keeps the music alone (stage1_nofx.wav: the
+# YM2203 and the OKI silenced), MUTE=music the effects alone (stage1_nomusic.wav; tools/mameplayer.lua).
+audio:
+	@mkdir -p $(BUILD)/mame/audio && rm -rf $(BUILD)/mame/audio/cfg
+	cd $(BUILD)/mame/audio && $(MAMEENV) MAMEPLAYER_OBJS=1 MAMEPLAYER_LOW=1 MAMEPLAYER_MUTE=$(MUTE) $(MAME) $(MAMEHEADLESS) -rompath "$(CURDIR)/arcade" -nothrottle \
+		-wavwrite stage1$(if $(MUTE),_no$(MUTE)).wav -seconds_to_run 600 -autoboot_script "$(CURDIR)/tools/mameplayer.lua" robocop > run.log 2>&1
+
+# Every sound command alone (tools/mamesound.lua): build/mame/sound/sound.txt (the chips' writes
+# with the sequencer's tick) and sound.wav; SNDLIST="33:240,38:120" (hex command:seconds).
+SNDLIST ?= 33:10
+sound:
+	@rm -rf $(BUILD)/mame/sound && mkdir -p $(BUILD)/mame/sound
+	cd $(BUILD)/mame/sound && $(MAMEENV) MAMESOUND_LIST="$(SNDLIST)" $(MAME) $(MAMEHEADLESS) -rompath "$(CURDIR)/arcade" -nothrottle \
+		-wavwrite sound.wav -seconds_to_run 3600 -autoboot_script "$(CURDIR)/tools/mamesound.lua" robocop > run.log 2>&1
 
 # The shown sprite list's order around his shots (tools/mameorder.lua): build/mame/order/order.txt
 order:
