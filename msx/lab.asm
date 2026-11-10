@@ -1,12 +1,16 @@
-; msx/lab.asm: VRAM LAB 1 (tools/mklab.py, make lab), a test ROM for the user's MSX2 Hotbit (a real
+; msx/lab.asm: VRAM LAB 2 (tools/mklab.py, make lab), a test ROM for the user's MSX2 Hotbit (a real
 ; V9938, Ademir Carchano's kit, with the MSX Pico+), where test44 drew strokes and test45 dots in the
-; scenery that openMSX never shows (docs/PORT_PLAN.md, "Real machines"). openMSX also showed that the
-; game never leaves a port 99h pair, a status read or a palette write that its interrupt could split
+; scenery that openMSX never shows (docs/PORT_PLAN.md, "Real machines"). openMSX showed that the game
+; never leaves a port 99h pair, a status read or a palette write that its interrupt could split
 ; (2026-11-10, a watch on the ports through the whole check walk). So the lab measures what only the
-; machine can tell: it makes the game's kinds of VRAM traffic under the game's conditions (SCREEN 5,
-; 8 sprites shown, its interrupts: the split with the display off and on, the effects' line
-; interrupts, the VBL's registers), reads everything back and counts the bytes that came out wrong.
-; Then it shows the counts in SCREEN 0 for about 8 s (a photo) and starts again; the counts add up.
+; machine can tell: it makes the game's kinds of VRAM traffic under the game's conditions (SCREEN 5
+; set by the game's registers, 8 sprites shown from the game's tables, its interrupts: the split
+; with the display off and on, the effects' line interrupts, the VBL's registers), reads everything
+; back and counts the bytes that came out wrong. The counts show in page 1 for about 8 s (a photo),
+; then it starts again; they add up. A line at the top of the screen names the run and the test
+; under way, so that a photo of a stuck lab tells where.
+; Like the game, it calls the BIOS only for ENASLT at the start. LAB 1 set SCREEN 5 with CHGMOD and
+; wrote with CHPUT: the user's SX-2 with the Pico+ showed a blue screen and nothing else.
 ;   V  all 128 KiB of VRAM, a pattern and its complement (a cell or chip fault), by 16 KiB block,
 ;      with the bits seen wrong in each
 ;   A  the CPU: 2 KiB from the cartridge to VRAM by unrolled OUTIs (the game's sprite uploads)
@@ -22,24 +26,21 @@
 ;   h  H without the blank
 ;   K  H with the copies made of 16 x 16 tiles (the game's tiles), the CPU's blocks between them
 ;   L  H with LMMM TIMP (the motorcycle's transparent copies) over a filled area
-;   S  the chains' source at the end of the run; P the display page's bands (a stray write)
+;   S  the chains' source at the end of the run; P the shown page's bands (a stray write)
 ; Two counts for a test: the CPU's area / the VDP's. The first three wrong bytes: the test, the
 ; VRAM address, the byte expected > the byte read. openMSX: all 0.
 ;
-; VRAM: page 0 shown (bands of colours 1-13; the BIOS's sprite tables 7400h-7FFFh); D2 page 1 lines
-; 300-363; the CPU's area 10000h-107FFh; D1 page 2 lines 600-663; the source page 3 lines 768-831.
-; RAM: the pattern's copy C000h-C7FFh, the variables from C800h, IM 2's table CD00h-CE00h (I = CDh,
-; every vector CFCFh), the interrupt's routine at CFCFh, the stack under D800h.
+; VRAM: page 0 shown (bands of colours 1-13, the status line over lines 0-7); D2 page 1 lines 300-363
+; (the results' page between runs); the CPU's area 10000h-107FFh; D1 page 2 lines 600-663; the source
+; page 3 lines 768-831; the sprites' tables the game's set 0 (1F000h, 1F800h, 1FA00h). RAM: the
+; pattern's copy C000h-C7FFh, the variables from C800h, IM 2's table CD00h-CE00h (I = CDh, every
+; vector CFCFh), the interrupt's routine at CFCFh, the stack under D800h.
 
-CHGMOD:     equ 005Fh
-CHPUT:      equ 00A2h
 ENASLT:     equ 0024h
 RSLREG:     equ 0138h
+CGTABL:     equ 0004h           ; (the main ROM, page 0: the font's address)
 EXPTBL:     equ 0FCC1h
-LINL40:     equ 0F3AEh
-RG2SAV:     equ 0F3E1h
-RG5SAV:     equ 0F3E4h
-RG6SAV:     equ 0F3E5h
+RG9SAV:     equ 0FFE8h
 VDP_DATA:   equ 098h
 VDP_CTRL:   equ 099h
 VDP_PAL:    equ 09Ah
@@ -48,6 +49,9 @@ BANK_8000:  equ 09000h
 DATA_BANK:  equ 2               ; f(i) = (i_lo + 3 i_hi) xor 55h, 8 KiB (tools/mklab.py)
 SPLIT_LINE: equ 197             ; the game's FH line (msx/isr.asm) and its gap
 SPLIT_GAP:  equ 15
+R2_P0:      equ 01Fh            ; page 0 shown
+R5_SPR:     equ 0F7h            ; the game's sprite set 0 (with R#11 = 3): attributes 1FA00h,
+R6_SPR:     equ 03Eh            ; colours 1F800h, patterns 1F000h
 CPU_N:      equ 2048            ; the CPU's area: 2 KiB at VRAM 10000h
 CHAIN_N:    equ 16              ; HMMMs a chain (even: the last into D2)
 TILE_STEPS: equ 4               ; the tiles' chain: 4 copies of 60 tiles (the last into D2)
@@ -77,9 +81,9 @@ irq_en:     equ V+103
 bl_mode:    equ V+104
 i_next:     equ V+105
 vdp_id:     equ V+106
-v_r2:       equ V+107
-v_r5:       equ V+108
-v_r6:       equ V+109
+v_r9:       equ V+107
+tx_col:     equ V+108
+tx_row:     equ V+109
 bad_exp:    equ V+110
 bad_got:    equ V+111
 vt_pass:    equ V+112
@@ -90,6 +94,7 @@ cb_src:     equ V+116           ; word
 cb_off:     equ V+118           ; word
 dk_line:    equ V+120           ; word
 dk_base:    equ V+122           ; word
+tx_base:    equ V+124           ; word: the text's first line (0 the status, 256 the results)
 cmd_h:      equ V+128           ; 15 bytes
 spl_ram:    equ V+144           ; the split's list (8) and the strip's colours 8-15 (16)
 pal8:       equ V+168           ; 16 bytes: the bands' colours 8-15
@@ -122,7 +127,7 @@ lab:
         ld bc,VLEN-1
         ld (hl),0
         ldir
-        call page2_rom          ; the cartridge at 8000h-BFFFh too
+        call page2_rom          ; the cartridge at 8000h-BFFFh too (the BIOS's only call)
         di
         ld a,DATA_BANK
         ld (BANK_8000),a
@@ -143,11 +148,26 @@ lab:
         ld de,spl_ram
         ld bc,40
         ldir
+        ld a,IM2_TAB/256        ; IM 2 for good (the interrupts on only in the tests that have them)
+        ld i,a
+        im 2
+        ld a,(RG9SAV)           ; 212 lines, the machine's own 50/60 Hz (the game's R#9)
+        or 080h
+        ld (v_r9),a
+        ld a,1                  ; the VDP's id: S#1 bits 1-5 (0 V9938, 2 V9958)
+        call rd_status
+        rrca
+        and 01Fh
+        ld (vdp_id),a
 lab_run:
-        call scr5               ; (SCREEN 5 for the VRAM test, the game's mode)
+        call scr_setup          ; (SCREEN 5 for the VRAM test, the game's mode)
+        ld a,'V'
+        call status
         call vram_test
-        call scr5
+        call scr_setup
         call run_tests
+        ld a,'S'
+        call status
         ld a,'S'
         ld (cur_t),a
         ld a,25
@@ -316,30 +336,38 @@ vt_bad:                         ; A = read, C = expected; E:H = the block, j = -
         pop hl
         ret
 
-; --- the screen the tests run on: SCREEN 5 (the BIOS), page 0 in bands, 8 sprites, the source page
-scr5:
+; --- the screen the tests run on: SCREEN 5 by the game's registers (msx/scrinit_far.asm's regtab),
+; the palette, pages 0-1 cleared, page 0 in bands, 8 sprites, the source page, the display on
+scr_setup:
         di
-        im 1
-        ld a,5
-        call CHGMOD
-        di
-        ld a,(RG2SAV)
-        ld (v_r2),a
-        ld a,(RG5SAV)
-        ld (v_r5),a
-        ld a,(RG6SAV)
-        ld (v_r6),a
-        ld bc,00808h            ; R#8: sprites on (the game's 08h)
+        ld hl,regtab
+ss1:    ld a,(hl)
+        cp 0FFh
+        jr z,ss2
+        ld c,a
+        inc hl
+        ld b,(hl)
+        inc hl
         call wrreg
-        ld bc,00012h            ; R#18 0
+        jr ss1
+ss2:    ld a,(v_r9)
+        ld b,a
+        ld c,9
         call wrreg
-        ld bc,00017h            ; R#23 0
+        ld a,(vdp_id)
+        or a
+        jr z,ss3
+        ld bc,00019h            ; the V9958: R#25-27 0 (no YJK, no mask, no scroll)
         call wrreg
-        ld a,1                  ; the VDP's id: S#1 bits 1-5 (0 V9938, 2 V9958)
-        call rd_status
-        rrca
-        and 01Fh
-        ld (vdp_id),a
+        ld bc,0001Ah
+        call wrreg
+        ld bc,0001Bh
+        call wrreg
+ss3:    ld hl,pal_all
+        call set_pal
+        call vdp_wait
+        ld hl,clr_t             ; pages 0-1 cleared (HMMV, colour 0)
+        call cmd_go
         ld c,0                  ; page 0: 14 bands of 16 lines, colours 1-13 (HMMV)
 sb1:    push bc
         ld hl,hmmv_t
@@ -373,21 +401,21 @@ sb1:    push bc
         cp 14
         jr c,sb1
         call vdp_wait
-        ld e,0                  ; 8 sprites: pattern 0 a block, their colour rows 15, a row at y 100
-        ld hl,07800h
+        ld e,1                  ; 8 sprites (the game's tables): pattern 0 a block, their colour
+        ld hl,0F000h            ; rows 15, a row at y 100
         ld c,040h
         call vaddr
         ld b,32
         ld a,0FFh
 sp1:    out (VDP_DATA),a
         djnz sp1
-        ld hl,07400h
+        ld hl,0F800h
         call vaddr
         ld b,128
         ld a,15
 sp2:    out (VDP_DATA),a
         djnz sp2
-        ld hl,07600h
+        ld hl,0FA00h
         call vaddr
         ld b,8
         ld d,24
@@ -408,11 +436,6 @@ sp3:    ld a,100                ; (VRAM writes 27 T-states apart at least: the C
         djnz sp3
         ld a,216
         out (VDP_DATA),a
-        ld bc,00810h            ; colours 8-15 the bands' (pal8)
-        call wrreg
-        ld hl,pal8
-        ld bc,01000h+VDP_PAL
-        otir
         ld c,0                  ; the source: page 3 lines 768-831, g(xb, y) = (13 xb + 7 y) xor 3Ch
 srl:    push bc
         ld hl,SRC_LINE
@@ -433,7 +456,32 @@ srx:    call g_val
         ld a,c
         cp 64
         jr c,srl
+        ld bc,06201h            ; R#1: the display on (the VBL interrupt, 16 x 16 sprites)
+        jp wrreg
+regtab:
+        db 1,022h               ; the display off, the VBL interrupt, 16 x 16 sprites
+        db 0,006h               ; G4 (SCREEN 5)
+        db 2,R2_P0              ; page 0
+        db 5,R5_SPR, 11,003h    ; the game's sprite set 0
+        db 6,R6_SPR
+        db 7,000h               ; the border colour 0
+        db 8,008h               ; 64K-chip VRAM, the sprites on
+        db 12,000h, 13,000h     ; no blinking (no page flipping)
+        db 15,000h
+        db 18,000h
+        db 19,000h
+        db 23,000h
+        db 0FFh
+clr_t:  db 0,0, 0,0, 0,0, 0,0, 0,1, 0,2, 0, 0, 0C0h
+set_pal:                        ; HL -> 32 bytes: colours 0-15
+        ld bc,00010h
+        call wrreg
+        ld bc,02000h+VDP_PAL
+        otir
         ret
+pal_all:                        ; the MSX2's colours (1 dark grey: its band shows)
+        db 000h,0, 022h,2, 011h,6, 033h,7, 017h,1, 027h,3, 051h,1, 027h,6
+        db 071h,1, 073h,3, 061h,6, 064h,6, 011h,4, 065h,2, 055h,5, 077h,7
 band_byte:                      ; A = the band (0-13): its colour byte, both pixels (B lost)
         or a
         jr nz,bb1
@@ -520,6 +568,8 @@ rt1:    ld a,(ix+0)
         jr rt1
 run_one:
         ld a,(ix+0)
+        call status
+        ld a,(ix+0)
         ld (cur_t),a
         ld a,(ix+1)
         ld (e_cpu),a
@@ -559,7 +609,7 @@ ro4:    pop bc
         jp irq_off
 
 ; the CPU: 2 KiB to 10000h by 32-byte blocks, each address set with the interrupts off, its OUTIs
-; with them as the test has them (the game's way); then read back with them off
+; with them as the test has them (the game's way); then read back
 cpu_round:
         call cpu_src
         call cpu_fill2
@@ -880,13 +930,13 @@ dk_bad:                         ; B = xb, C = y, E = expected
         pop bc
         ret
 
-pg_check:                       ; page 0's bands, lines 0-211 (interrupts off)
-        di
+pg_check:                       ; page 0's bands, lines 8-211 (0-7 hold the status line; interrupts
+        di                      ; off)
         ld e,0
-        ld hl,0
+        ld hl,8*128
         ld c,0
         call vaddr
-        ld c,0
+        ld c,8
 pk1:    ld a,c
         rrca
         rrca
@@ -989,16 +1039,13 @@ irq_on:
         ld (irq_en),a
         xor a
         ld (i_next),a
-        ld a,IM2_TAB/256
-        ld i,a
-        im 2
         ld bc,00013h            ; R#19 = 0: line 0 first
         call wrreg
         ld bc,01600h            ; R#0: G4 + IE1
         call wrreg
         ei
         ret
-irq_off:
+irq_off:                        ; (and the VBL's registers back: the next test's sprites on)
         di
         xor a
         ld (irq_en),a
@@ -1006,8 +1053,8 @@ irq_off:
         call wrreg
         ld a,1
         call rd_status          ; (FH acknowledged)
-        im 1
-        ret
+        xor a
+        jp vbl_regs
 ei_if:                          ; the interrupts on again in the tests that have them
         ld a,(irq_en)
         or a
@@ -1128,23 +1175,26 @@ isr_vbl:
         ld hl,(n_vbl)
         inc hl
         ld (n_vbl),hl
-        ld a,(v_r5)
+        ld a,l
+        and 00Fh                ; (R#18: the fine scroll's, cycling)
+vbl_regs:                       ; A = R#18: the VBL's registers (interrupts off)
+        push af
+        ld a,R5_SPR
         out (VDP_CTRL),a
         ld a,080h+5
         out (VDP_CTRL),a
-        ld a,(v_r6)
+        ld a,R6_SPR
         out (VDP_CTRL),a
         ld a,080h+6
         out (VDP_CTRL),a
-        ld a,(v_r2)
+        ld a,R2_P0
         out (VDP_CTRL),a
         ld a,080h+2
         out (VDP_CTRL),a
-        ld a,l
-        and 00Fh
+        pop af
         out (VDP_CTRL),a
         ld a,080h+18
-        out (VDP_CTRL),a        ; R#18: the fine scroll's
+        out (VDP_CTRL),a
         ld a,008h
         out (VDP_CTRL),a
         ld a,080h+8
@@ -1160,7 +1210,7 @@ isr_vbl:
 split_rom:                      ; (to spl_ram) the game's split_38, the strip's colours 8-15, the bands'
         db 0,080h+18, 0,080h+18, 0,080h+18, 8,080h+16
         db 007h,000h, 070h,000h, 000h,007h, 077h,000h, 007h,007h, 070h,007h, 044h,004h, 077h,007h
-        db 033h,003h, 044h,004h, 055h,005h, 066h,006h, 077h,007h, 012h,003h, 034h,005h, 056h,007h
+        db 071h,1, 073h,3, 061h,6, 064h,6, 011h,4, 065h,2, 055h,5, 077h,7
 
 ; --- the VDP
 wrreg:                          ; B = value, C = register (interrupts off, the caller's)
@@ -1236,15 +1286,161 @@ vaddr:                          ; E bit 0 = A16, HL = A15-A0, C = 40h write / 0 
         pop bc
         ret
 
-; --- the results in SCREEN 0 (40 columns), about 8 s
+; --- text, without the BIOS: its font (CGTABL, in the main ROM at page 0), the left six pixels of a
+; glyph, colour 15 on 0, 42 columns; tx_base the first line (0: the status line in page 0, 256: the
+; results in page 1)
+status:                         ; A = the test's letter: the status line (interrupts off)
+        push af
+        di
+        ld hl,0
+        ld (tx_base),hl
+        xor a
+        ld (tx_col),a
+        ld (tx_row),a
+        ld hl,s_stat
+        call puts
+        ld hl,(runs)
+        call hex4
+        ld hl,s_test
+        call puts
+        pop af
+        jp putc
+puts:                           ; HL -> a string ending in 0 (BC, DE kept)
+        ld a,(hl)
+        inc hl
+        or a
+        ret z
+        call putc
+        jr puts
+putc:                           ; A = a character (13 the line's start, 10 the next line); every
+        push af                 ; register kept (interrupts off)
+        push bc
+        push de
+        push hl
+        cp 13
+        jr nz,pc1
+        xor a
+        ld (tx_col),a
+        jr pc_x
+pc1:    cp 10
+        jr nz,pc2
+        ld hl,tx_row
+        inc (hl)
+        jr pc_x
+pc2:    call draw_char
+        ld hl,tx_col
+        inc (hl)
+        ld a,(hl)
+        cp 42
+        jr c,pc_x
+        ld (hl),0
+        ld hl,tx_row
+        inc (hl)
+pc_x:   pop hl
+        pop de
+        pop bc
+        pop af
+        ret
+draw_char:                      ; A = a character at (tx_col, tx_row)
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld de,(CGTABL)
+        add hl,de
+        ex de,hl                ; DE -> the glyph's 8 rows
+        ld a,(tx_row)
+        add a,a
+        add a,a
+        add a,a
+        ld c,a                  ; C = its first line in the text's area
+        ld b,8
+dc1:    push bc
+        push de
+        ld hl,(tx_base)
+        ld b,0
+        add hl,bc
+        call line_addr
+        ld a,(tx_col)
+        ld b,a
+        add a,a
+        add a,b
+        add a,l                 ; + 3 x the column (the line's address ends in 00h or 80h)
+        ld l,a
+        ld c,040h
+        call vaddr
+        pop de
+        ld a,(de)
+        inc de
+        push de
+        ld c,a
+        ld b,3
+dc2:    ld a,c                  ; two pixels a byte
+        rlca
+        rlca
+        and 3
+        ld e,a
+        ld d,0
+        ld hl,pair_t
+        add hl,de
+        ld a,(hl)
+        out (VDP_DATA),a
+        sla c
+        sla c
+        djnz dc2
+        pop de
+        pop bc
+        inc c
+        djnz dc1
+        ret
+pair_t: db 000h,00Fh,0F0h,0FFh
+hex4:   ld a,h
+        call hex2
+        ld a,l
+hex2:   push af
+        rrca
+        rrca
+        rrca
+        rrca
+        call hex1
+        pop af
+hex1:   push af
+        and 15
+        add a,'0'
+        cp '9'+1
+        jr c,hx1
+        add a,7
+hx1:    call putc
+        pop af
+        ret
+crlf:   ld a,13
+        call putc
+        ld a,10
+        jp putc
+
+; --- the results in page 1, about 8 s (VBLs counted by polling S#0's F, the interrupts off)
 show:
         di
-        im 1
-        ld a,40
-        ld (LINL40),a
+        call vdp_wait
+        ld hl,clr1_t
+        call cmd_go
+        call vdp_wait
+        ld hl,pal_all
+        call set_pal
+        ld bc,00A08h            ; the sprites off
+        call wrreg
+        ld bc,00012h            ; R#18 0
+        call wrreg
+        ld bc,03F02h            ; page 1 shown
+        call wrreg
+        ld bc,06201h            ; the display on
+        call wrreg
+        ld hl,256
+        ld (tx_base),hl
         xor a
-        call CHGMOD
-        ei
+        ld (tx_col),a
+        ld (tx_row),a
         ld hl,s_title
         call puts
         ld a,(vdp_id)
@@ -1345,14 +1541,16 @@ shr1:   ld a,' '
         call hex2
         inc hl
         djnz shr1
-sh_w:   ld b,8                  ; about 8 s (60 Hz)
-shw1:   push bc
-        ld b,60
-shw2:   halt
-        djnz shw2
-        pop bc
-        djnz shw1
+sh_w:   ld b,240                ; 480 VBLs: 8 s at 60 Hz
+        call wait_vbl
+        ld b,240
+wait_vbl:                       ; B = VBLs: S#0's F polled (R#15 = 0)
+        in a,(VDP_CTRL)
+        rlca
+        jr nc,wait_vbl
+        djnz wait_vbl
         ret
+clr1_t: db 0,0, 0,0, 0,0, 0,1, 0,1, 212,0, 0, 0, 0C0h
 sh_vrow:                        ; C = the first of 4 blocks: their counts
         ld b,4
 svr1:   ld a,' '
@@ -1385,50 +1583,9 @@ shc_n:  ld a,' '
         call putc
         call putc
         jp putc
-puts:                           ; HL -> a string ending in 0 (BC, DE kept)
-        ld a,(hl)
-        inc hl
-        or a
-        ret z
-        call putc
-        jr puts
-putc:                           ; (every register kept)
-        push af
-        push bc
-        push de
-        push hl
-        push ix
-        call CHPUT
-        pop ix
-        pop hl
-        pop de
-        pop bc
-        pop af
-        ret
-crlf:   ld a,13
-        call putc
-        ld a,10
-        jp putc
-hex4:   ld a,h
-        call hex2
-        ld a,l
-hex2:   push af
-        rrca
-        rrca
-        rrca
-        rrca
-        call hex1
-        pop af
-hex1:   push af
-        and 15
-        add a,'0'
-        cp '9'+1
-        jr c,hx1
-        add a,7
-hx1:    call putc
-        pop af
-        ret
-s_title:    db "VRAM LAB 1 (ROBOCOP ARCADE)  VDP ",0
+s_stat:     db "VRAM LAB 2  RUN ",0
+s_test:     db "  TEST ",0
+s_title:    db "VRAM LAB 2 (ROBOCOP ARCADE)  VDP ",0
 s_runs:     db 13,10,"RUNS ",0
 s_irq:      db "  LINE IRQ ",0
 s_vbl:      db "  VBL ",0

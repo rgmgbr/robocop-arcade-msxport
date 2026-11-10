@@ -688,7 +688,8 @@ MSX Pico+ the SCC did not work; the C-BIOS MSX2 and MSX2+ did not behave normall
   the Expert, looking for port 99h pairs, status reads and palette writes made with the interrupts
   on (the interrupt routine could split them). It found none in the game's code, only the BIOS's
   at power-on. So the cause lies in something a real V9938 does that openMSX does not model.
-  **VRAM LAB 1** (`make lab`, msx/lab.asm, tools/mklab.py) is for the user's Hotbit. It makes the
+  **VRAM LAB 1** (`make lab`, msx/lab.asm, tools/mklab.py; LAB 2 now, below) is for the user's
+  Hotbit. It makes the
   game's kinds of VRAM traffic under the game's conditions, reads everything back and counts the
   wrong bytes:
   - the whole VRAM (a cell or chip fault);
@@ -703,6 +704,21 @@ MSX Pico+ the SCC did not work; the C-BIOS MSX2 and MSX2+ did not behave normall
   as the game does. In openMSX every count is 0 on the Expert, the HB-F1XDJ and the C-BIOS MSX2,
   and no access is too fast. Bytes put wrong in VRAM by the debugger during a run were counted,
   with their addresses, values and bits.
+
+  On the user's SX-2 with the Pico+, LAB 1 showed a blue screen and nothing else. It set SCREEN 5
+  with the BIOS's CHGMOD from the cartridge's INIT and printed its results with CHPUT; the game
+  calls nothing of the BIOS after ENASLT, and it runs there. openMSX has no MSX2+ like the SX-2's
+  BIOS here to try. **LAB 2** calls the BIOS only for ENASLT, as the game does:
+  - SCREEN 5 by the game's registers (scrinit_far.asm's regtab) and its sprite set 0;
+  - its own text, drawn with the font the main ROM's CGTABL points to;
+  - VBLs counted by polling S#0;
+  - IM 2 from the start.
+
+  A status line at the top names the run and the test under way, so a photo of a stuck lab tells
+  where it stopped; P skips that line. After an interrupt test, the VBL's registers come back, so
+  the next test has the sprites on again (in LAB 1, the last split could leave them off). In
+  openMSX: all 0 on the Expert, the HB-F1XDJ, the FS-A1GT and both C-BIOS machines, nothing too
+  fast; a byte put wrong in the shown page during a run was found by P.
 
 - github.com/rgmgbr/robocop-arcade-msxport, private since 2026-11-06 (the user's decision). Making
   it public is the user's call.
