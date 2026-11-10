@@ -122,7 +122,7 @@ gun_torso:
 ; the composition of the frames
 robo_frames_comp:
         ld a,SPR_BANK
-        ld (BANK_8000),a
+        call map8
         ld a,(r_left)
         ld e,a
         ld d,0
@@ -185,7 +185,7 @@ rec_of:                         ; A = composition: HL = its record (mapped at 80
         add hl,hl
         add hl,de
         ld a,SPR_BANK
-        ld (BANK_8000),a
+        call map8
         ld de,08000h
         add hl,de
         ld a,(hl)
@@ -194,7 +194,7 @@ rec_of:                         ; A = composition: HL = its record (mapped at 80
         inc hl
         ld d,(hl)
         add a,SPR_BANK
-        ld (BANK_8000),a
+        call map8
         ld hl,08000h
         add hl,de
         ld b,(hl)

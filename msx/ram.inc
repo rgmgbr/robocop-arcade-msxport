@@ -315,6 +315,20 @@ ERAM_END:  equ xf_v0+1
 ED_PH:     equ ERAM_END        ; ED-209's phase (msx/ed209.asm: its state from here to RAM2_AT)
 GNR:       equ 0F200h          ; the grenades' state (msx/gren.asm: under the stack's lowest, F35Ch)
 GN_ANY:    equ GNR+24          ; a grenade's picture on the pages: the crates' redraw waits (feed_step)
+SNDR:      equ 0F240h          ; the sound's (msx/sound.asm; F240h-F2CFh, under the stack's lowest F35Ch)
+sh_8:      equ SNDR            ; the main program's banks at 8000h and A000h (map8, mapa: the VBL's
+sh_a:      equ SNDR+1          ;   sound maps its own, then these back)
+mus_q:     equ SNDR+2          ; a request: 1-MUS_TUNES a tune, MQ_FADE, MQ_STOP (0: none)
+mus_on:    equ SNDR+3          ; a tune playing
+mus_pal:   equ SNDR+4          ; its 50 Hz step (0 at 60 Hz)
+mus_acc:   equ SNDR+5
+mus_fade:  equ SNDR+6          ; the fade's steps so far (0: none)
+mus_fdt:   equ SNDR+7          ; VBLs to its next step (0: no fade)
+mus_wb:    equ SNDR+8          ; the tune's header's bank (its waveforms)
+mus_wp:    equ SNDR+9          ; word: its waveforms' address
+psg_mix:   equ SNDR+11         ; the PSG's mixer (register 7) the tune set
+mus_v:     equ SNDR+16         ; 8 voices x 16 bytes (msx/sound.asm MV_...)
+SNDR_END:  equ mus_v+8*16
 BM_ON:     equ ED_PH+2         ; (bm_on: 0 in ED-209's phases, its count's high byte)
 BM_Q0:     equ ED_PH+11        ; the crates' explosion's requests (msx/boom.asm; they share ED-209's
 BM_Q1:     equ ED_PH+14        ; bytes before it comes): x word (0: none), then y's low byte

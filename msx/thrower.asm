@@ -475,7 +475,7 @@ grt9:
 ; --- ED-209 (msx/ed209.asm, in the far bank): its tick and its picture's VDP commands
 x_edt:                          ; (the tick) its tick
         ld a,FAR_BANK
-        ld (BANK_A000),a
+        call mapa
         jp ed_tick
 x_edf:                          ; (feed_step, before the scroll's work) NZ while its picture has a job:
         ld a,(ED_PH+6)          ; its next command when the VDP is idle (ed_job)
@@ -485,7 +485,7 @@ x_edf:                          ; (feed_step, before the scroll's work) NZ while
         rrca
         jr c,xef1
         ld a,FAR_BANK
-        ld (BANK_A000),a
+        call mapa
         call ed_feed
 xef1:
         or 1

@@ -15,7 +15,7 @@ MAXSECONDS ?= 120
 
 IMG := $(BUILD)/arcade
 
-.PHONY: set verify info snap map load scene profile frame proto play playerlog audio sound order stages benchrects framesim who level msxlevel sprites enemies field rom dasm images seeds test clean
+.PHONY: set verify info snap map load scene profile frame proto play playerlog audio sound music order stages benchrects framesim who level msxlevel sprites enemies field rom dasm images seeds test clean
 
 # A stage's joined play field for the MSX (tools/msxlevel.py; build/conv/stage<N>.til/.map/.pal/.png):
 # SCREEN 5 tiles, map and the joint palette (RoboCop at 1-7), in robocop2's formats.
@@ -37,7 +37,7 @@ TAG ?=
 # RoboCop's losses x DAMAGE (the arcade's own: 1); his energy a life (the arcade's default, Medium: 40)
 DAMAGE ?= 1
 ENERGY ?= 40
-rom: msxlevel sprites enemies hud field ed209 boom gren
+rom: msxlevel sprites enemies hud field ed209 boom gren music
 	@mkdir -p $(BUILD)/rom
 	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin DB28 --inc $(BUILD)/rom/spawn1.inc
 	$(PYTHON) -I tools/mkrom.py $(BUILD)/conv/stage1 96 msx/game.asm \
@@ -50,7 +50,18 @@ rom: msxlevel sprites enemies hud field ed209 boom gren
 		--blob BM=$(BUILD)/conv/boom.bin \
 		--blob GN=$(BUILD)/conv/gren.bin \
 		--blob SPN=$(BUILD)/rom/spawn1.bin \
-		--ram2 msx/ram2.asm --far msx/far.asm
+		--blob MUS=$(BUILD)/conv/music.bin \
+		--ram2 msx/ram2.asm --far msx/far.asm --snd msx/sound.asm
+
+# The tunes (tools/msxmusic.py): the arcade's, each alone in MAME (tools/mamesound.lua: stage 1's $33
+# for 300 s, ED-209's $38 for 150 s), onto the SCC and the PSG: build/conv/music.bin, music_tab.inc
+TUNELIST := 33:300,38:150,3b:8,3c:6
+$(BUILD)/mame/tunes/sound.txt: tools/mamesound.lua
+	@rm -rf $(BUILD)/mame/tunes && mkdir -p $(BUILD)/mame/tunes
+	cd $(BUILD)/mame/tunes && $(MAMEENV) MAMESOUND_LIST="$(TUNELIST)" $(MAME) $(MAMEHEADLESS) -rompath "$(CURDIR)/arcade" -nothrottle \
+		-wavwrite sound.wav -seconds_to_run 3600 -autoboot_script "$(CURDIR)/tools/mamesound.lua" robocop > run.log 2>&1
+music: $(BUILD)/mame/tunes/sound.txt
+	$(VPYTHON) -I tools/msxmusic.py build $(BUILD)/mame/tunes/sound.txt $(BUILD)/conv
 
 # The HUD (tools/msxhud.py, layout C): the arcade's text-layer characters it prints, as SCREEN 5 cells
 # in the HUD's colours: build/conv/hud.bin, .inc and a preview (hud.png); its bar's length from ENERGY

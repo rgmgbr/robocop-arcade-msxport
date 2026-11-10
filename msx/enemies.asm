@@ -965,7 +965,7 @@ spt_gone:
 sp_rec:                         ; A = a record: IX -> it (the blob SPN mapped at A000h)
         push af
         ld a,SPN_BANK
-        ld (BANK_A000),a
+        call mapa
         pop af
         ld l,a
         ld h,0

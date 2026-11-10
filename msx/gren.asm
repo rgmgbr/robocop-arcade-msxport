@@ -58,7 +58,7 @@ gcl1:
         ld (gn_s+GS_LEN+1),a
         ld (gn_s+GS_LEN+2),a
         ld a,GN_BANK
-        ld (BANK_8000),a
+        call map8
         ld hl,08000h
         ld de,(GN_Y-GN_Y/128*128)*128
         ld b,16

@@ -335,7 +335,7 @@ hsd2:
 
 hud_draw:                       ; the cells whose number changed, into the strip
         ld a,HUD_BANK
-        ld (BANK_8000),a
+        call map8
         ld hl,h_row
         ld de,h_shown
         ld b,0

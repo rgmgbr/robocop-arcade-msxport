@@ -276,9 +276,9 @@ cmd_tile0:                      ; HMMM 16x16 (SX, SY, DX, DY filled in)
 ; --- the tile cache: TILE_BYTES from bank TILE_BANK on, into VRAM 10000h (page 2) on
 map_load:
         ld a,MAP_BANK
-        ld (BANK_8000),a
+        call map8
         inc a
-        ld (BANK_A000),a
+        call mapa
         ld hl,08000h
         ld de,MAPRAM
         ld bc,MAP_COLS*32

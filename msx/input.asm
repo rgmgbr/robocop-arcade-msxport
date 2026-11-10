@@ -50,38 +50,43 @@ read_input:
         if TAG
         call grade_keys
         endif
-        ld a,1
-        call GTSTCK
-        or a
+        di                      ; joystick 1 straight from the PSG (the VBL's music writes the PSG: the
+        ld a,15                 ; BIOS's GTSTCK and GTTRIG select a register with interrupts on)
+        out (0A0h),a
+        in a,(0A2h)
+        and 0BFh                ; (port 1)
+        out (0A1h),a
+        ld a,14
+        out (0A0h),a
+        in a,(0A2h)             ; its pins, 0 pressed: bits 0-3 up, down, left, right; 4 A; 5 B
+        ei
+        cpl
+        ld b,a
+        and 00Fh                ; (up 1, down 2, left 4, right 8)
         jr nz,ri1
+        push bc
         xor a
-        call GTSTCK
-ri1:
+        call GTSTCK             ; the cursor keys
+        pop bc
         ld e,a
         ld d,0
         ld hl,stick_bits
         add hl,de
-        ld c,(hl)
-        push bc
-        ld a,1
-        call GTTRIG
-        pop bc
-        or a
+        ld a,(hl)
+ri1:
+        ld c,a
+        bit 4,b
         jr nz,ri_att
         push bc
         xor a
-        call GTTRIG
+        call GTTRIG             ; SPACE
         pop bc
         or a
         jr z,ri2
 ri_att:
         set 4,c
 ri2:
-        push bc
-        ld a,3
-        call GTTRIG
-        pop bc
-        or a
+        bit 5,b
         jr nz,ri_jmp
         ld a,4
         call kb_row

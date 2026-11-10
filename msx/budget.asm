@@ -4,7 +4,7 @@
 ; --- the enemies (M3): two slots, each drawn in front of RoboCop from tools/msxenemies.py's records
 en_rec:                         ; IY -> the current slot's draw block: HL -> the working slot's record's m
         ld a,ENE_BANK           ; (its bank at 8000h, in DR_BANK), B = its main entries (0: a type
-        ld (BANK_8000),a        ; without pictures); DR_PIC its picture
+        call map8        ; without pictures); DR_PIC its picture
         ld a,(en_pal)           ; the type table: type, frames, first id (word); bit 7 set: drawn in
         cp 0Ch                  ; the object palette 12 (+$13 = 12: type $01 v3); bit 6 set: the
         ld a,(en_type)          ; frames that hold a gun with the bursts' gun (+$1E 2; the others
@@ -73,7 +73,7 @@ er2:
         inc hl
         ld d,(hl)
         add a,ENE_BANK
-        ld (BANK_8000),a
+        call map8
         ld (iy+DR_BANK),a
         ld hl,08000h
         add hl,de
@@ -1008,7 +1008,7 @@ en_rows:                        ; IY -> a slot's draw block, DE -> its first row
         or a
         ret z
         ld a,(iy+DR_BANK)
-        ld (BANK_8000),a
+        call map8
         ld l,(iy+DR_MAIN)
         ld h,(iy+DR_MAIN+1)
         push hl
@@ -1174,7 +1174,7 @@ enu0:
         ld a,(iy+DR_SLOT)
         call enu_vram
         ld a,(iy+DR_BANK)
-        ld (BANK_8000),a
+        call map8
         ld l,(iy+DR_MAIN)
         ld h,(iy+DR_MAIN+1)
         ld a,(iy+DR_N)
@@ -1211,7 +1211,7 @@ enu_cut:                        ; its pairs whose cut differs from what the set'
         ld (hl),c
         ld (enu_chg),a
         ld a,(iy+DR_BANK)
-        ld (BANK_8000),a
+        call map8
         ld l,(iy+DR_MAIN)
         ld h,(iy+DR_MAIN+1)
         push hl
@@ -1258,7 +1258,7 @@ enuc4a:
         ld c,VDP_DATA
         call outi32
         ld a,(iy+DR_BANK)        ; (pool_src_e maps the pool at A000h; the record stays at 8000h)
-        ld (BANK_8000),a
+        call map8
 enuc5:
         ld bc,6
         add ix,bc
@@ -1463,7 +1463,7 @@ en_place:                       ; IY -> a slot's draw block: A = its rows' count
 pool_src_e:                     ; as pool_src, for the enemies' pool (blob ENE)
         ld a,(hl)
         add a,ENE_BANK
-        ld (BANK_A000),a
+        call mapa
         inc hl
         ld e,(hl)
         inc hl

@@ -111,6 +111,8 @@ et_wait:                        ; the camera at the map's end: its arrival count
         ret c
         ld a,1
         ld (ED_PH),a
+        ld a,MQ_FADE            ; (task_01's fade of the stage's tune, $C2-$DE)
+        ld (mus_q),a
         ld hl,0
         ld (ed_cnt),hl
         xor a
@@ -149,8 +151,9 @@ etc0:
         or a
         sbc hl,de
         ret nz                  ; (still loading)
-        ld a,2                  ; ed209_spawn: its fight; the ENEMY bar
+        ld a,2                  ; ed209_spawn: its fight; the ENEMY bar; its tune ($38, the MSX's 2)
         ld (ED_PH),a
+        ld (mus_q),a
         ld a,1
         ld (b_on),a
         ld (b_step),a           ; (11 / 8: $FFB578)
@@ -206,7 +209,7 @@ el_next:
         call el_start
 el_line:
         ld a,(ed_sbk)
-        ld (BANK_8000),a
+        call map8
         ld hl,(ed_vl)           ; the VRAM pointer: A16-A14 = its line / 128, A13-A0 = (its line mod
         ld a,l                  ; 128) x 128 + x / 2
         rla
@@ -249,7 +252,7 @@ el_line:
         ld hl,ed_sbk
         inc (hl)
         ld a,(hl)
-        ld (BANK_8000),a
+        call map8
         ld hl,08000h
         pop af
         jr z,el_lend
@@ -578,6 +581,8 @@ ed_retreat:                     ; x past camera + 336: gone (the stage's clear);
         jr nc,zer1
         ld a,3
         ld (ED_PH),a
+        ld a,MQ_STOP            ; (the arcade's $C0 and $01: silence)
+        ld (mus_q),a
         xor a
         ld (b_on),a
         ld (t_run),a            ; (the clock stops)
