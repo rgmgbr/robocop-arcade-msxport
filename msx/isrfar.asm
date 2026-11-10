@@ -13,14 +13,14 @@ x_isr_copy:                     ; (init, this bank at A000h) the Z80's routine a
         ld a,(is9958)
         or a
         ret nz
-        ld hl,ISR_RAM+is_gapx-isr_rom   ; V9938: the gap is cmd_stop
+        ld hl,ISR_RAM+is_gapx-isr_rom   ; V9938: the gap is cmd_stopg's
         ld (hl),a
         inc hl
         ld (hl),0CDh
         inc hl
-        ld (hl),cmd_stop&255
+        ld (hl),cmd_stopg&255
         inc hl
-        ld (hl),cmd_stop/256
+        ld (hl),cmd_stopg/256
         ret
 xic_r8:
         ld hl,isr8_rom
@@ -60,10 +60,10 @@ isr_rom:
         push bc
         push hl
 is_gapx:                        ; (4 bytes, the gap after that read: no VDP write right after it. On
-        ld b,SPLIT_GAP          ; the V9938 x_isr_copy puts "nop / call cmd_stop" here: a running
-is_gap:                         ; command stopped before the strip's R#18 0, msx/vdp.asm, in a constant
-        djnz is_gap             ; time; its first VDP write 28 us after the read, its register byte 33)
-        ld a,022h
+        ld b,SPLIT_GAP          ; the V9938 x_isr_copy puts "nop / call cmd_stopg" here: a running
+is_gap:                         ; command stopped before the strip's R#18 0 (msx/vdp.asm) in a constant
+        djnz is_gap             ; time, its first VDP write 32 us after the read and its register byte
+        ld a,022h               ; 37; robocop2 saw this Hotbit lose writes closer than 21/29)
         out (VDP_CTRL),a
         ld a,080h+1
         out (VDP_CTRL),a        ; R#1: display off from line 200 (written mid-line 199)

@@ -137,6 +137,7 @@ iv_spr:
         ld b,16
         otir
 iv_shpal:
+        call cmd_kick           ; (the VDP at work again before the music: msx/vdp.asm)
         ld a,(show_pending)
         or a
         jr z,iv_clock
@@ -226,7 +227,15 @@ sfx_x:
 pump:                           ; (in the tick's long loops) the motorcycle's job (msx/bikevdp.asm): its
         push af                 ; next command when the VDP is idle and no column is being drawn, every
         push bc                 ; register but IX and the caller's banks kept. The feeder runs between the
-        ld a,(ED_PH+6)          ; tick's stages only: the VDP waited for it up to 17 ms at a time (test42).
+        ld a,(cmd_redo)         ; tick's stages only: the VDP waited for it up to 17 ms at a time (test42).
+        ld b,a                  ; First a stopped command or a cut one's next band (msx/vdp.asm vdp_busy
+        ld a,(cmd_left)         ; issues them), from here too since test46
+        or b
+        ld b,a
+        ld a,(cmd_left+1)
+        or b
+        call nz,vdp_busy
+        ld a,(ED_PH+6)
         cp 48                   ; Its steps issue VDP commands only (no VRAM address changed): safe within
         jr c,pmp_x              ; a stream of VRAM writes
         ld a,(cj_row)

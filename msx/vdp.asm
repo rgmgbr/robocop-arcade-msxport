@@ -92,11 +92,13 @@ wrreg:                          ; B = value, C = register
 ; and the next split: one over that would be stopped every frame and never end (LAB 5's first build
 ; on an LMMM of 240 x 16).
 vdp_busy:                       ; A bit 0 = busy (B lost; C, DE, HL kept): the gate shut, a command
-        ld a,(cmd_gate)         ; running, or the next band or a stopped command just issued. The
-        or a                    ; interrupts off only for the read of S#2, as before test46 (the split's
-        ret nz                  ; must not wait: longer, it came up to 160 us late). Once CE reads 0
-        di                      ; the interrupt has nothing to stop: only the main program starts
-        ld a,2                  ; commands
+        ld a,(cmd_gate)         ; running, or the next band or a stopped command just issued (cmd_lock
+        or a                    ; meanwhile: the VBL's cmd_kick keeps off). The interrupts off only for
+        ret nz                  ; the read of S#2, as before test46 (longer, the split came up to 160 us
+        inc a                   ; late). Once CE reads 0 the interrupt has nothing to stop
+        ld (cmd_lock),a
+        di
+        ld a,2
         out (VDP_CTRL),a
         ld a,08Fh
         out (VDP_CTRL),a
@@ -116,21 +118,25 @@ vdp_busy:                       ; A bit 0 = busy (B lost; C, DE, HL kept): the g
         ld b,a
         ld a,(cmd_left)
         or b
-        ret z                   ; (A = 0: idle)
-        call band_next
+        jr z,vb_x               ; (A = 0: idle)
+        scf                     ; (the next band: band_next first; from cmd_redo's "or a" no carry)
 vb_again:
+        push hl                 ; (band_next uses DE and HL: test46's first builds lost them here, with
+        push de                 ; the sprites' upload and the motorcycle's feed loop calling this)
+        push bc
+        call c,band_next
         xor a
         ld (cmd_redo),a
-        push hl
-        push de
-        push bc
         call vdp_issue
         pop bc
         pop de
         pop hl
-        ld a,1
+        ld b,1
+vb_run: xor a
+        ld (cmd_lock),a
+        ld a,b
         ret
-vb_run: ld a,b
+vb_x:   ld (cmd_lock),a
         ret
 
 vdp_wait:
@@ -144,10 +150,16 @@ vdp_cmd:                        ; HL -> 15 bytes for R#32-R#46, after the VDP is
         call vdp_wait
         pop hl
 vdp_cmd_go:                     ; the same, the caller having seen the VDP idle: kept (last_cmd), cut
-        ld de,last_cmd          ; into bands when large, issued
+        ld a,1                  ; into bands when large, issued (cmd_lock meanwhile)
+        ld (cmd_lock),a
+        ld de,last_cmd
         ld bc,15
         ldir
         call band_cut
+        call vdp_issue
+        xor a
+        ld (cmd_lock),a
+        ret
 vdp_issue:                      ; last_cmd issued: R#17 with the interrupts off, R#32-R#45 with them on
         ld hl,last_cmd          ; (the split's interrupt must not wait for them), R#46 only with the gate
         di                      ; open (else vdp_busy issues it again)
@@ -182,12 +194,12 @@ band_cut:                       ; V9938: last_cmd, a block command (HMMV, HMMM: 
         ret nz                  ; and a VBL showed it half done: test46's first build)
         ld a,(last_cmd+14)
         and 0F0h
-        ld hl,band_fast
+        ld c,0
         cp 0C0h
         jr z,bc_nx
         cp 0D0h
         jr z,bc_nx
-        ld hl,band_slow
+        inc c                   ; (LMMV, LMMM: half as many lines)
         cp 080h
         jr z,bc_nx
         cp 090h
@@ -204,9 +216,13 @@ bc1:    rrca
         and 00Fh
         ld e,a
         ld d,0
+        ld hl,band_fast
         add hl,de
         ld e,(hl)
-        ld a,e
+        dec c
+        jr nz,bc2
+        srl e
+bc2:    ld a,e
         ld (cmd_bh),a
         ld hl,(last_cmd+10)     ; NY
         or a
@@ -246,9 +262,35 @@ bn1:    ld hl,(last_cmd+2)
 bn2:    ld (cmd_left),hl
         ld (last_cmd+10),de
         ret
-band_fast:  db 100,50,33,25,20,16,14,12,11,10,9,8,7,7,6,6   ; (by NX / 16: 800 bytes or less)
-band_slow:  db 40,20,13,10,8,6,5,5,4,4,3,3,3,3,2,2          ; (640 pixels or less)
+band_fast:  db 100,50,33,25,20,16,14,12,11,10,9,8,7,7,6,6   ; (by NX / 16: 800 bytes or less, 800
+                                ; pixels for LMMV, LMMM; 400 and 1,600 held the tick more often: test46)
 
+cmd_kick:                       ; (the VBL, its writes done: msx/isr.asm) a stopped command or the next
+        ld a,(cmd_lock)         ; band issued from the interrupt, so that the VDP works through the
+        or a                    ; music's time (test46's first build left it idle till the main program
+        ret nz                  ; came back: on the Hotbit a page build took a second); not while the
+        ld a,(cmd_redo)         ; main program is at the queue (A, BC, HL lost; R#15 left 2)
+        or a
+        jr nz,ck_go
+        ld hl,(cmd_left)
+        ld a,h
+        or l
+        ret z
+        ld a,2                  ; (the next band only with the VDP idle)
+        out (VDP_CTRL),a
+        ld a,08Fh
+        out (VDP_CTRL),a
+        in a,(VDP_CTRL)
+        rrca
+        ret c
+        call band_next
+ck_go:  xor a
+        ld (cmd_redo),a
+        jp vdp_issue
+
+cmd_stopg:                      ; (the V9938 split's gap, msx/isrfar.asm) a turn more, then cmd_stop
+        ld b,1
+csg1:   djnz csg1
 cmd_stop:                       ; (the interrupt routine, V9938: R#18 about to change) the gate shut till
         ld a,1                  ; the VBL's writes are done; a running command stopped (R#46 = 0: none
         ld (cmd_gate),a         ; runs, nothing happens) for vdp_busy to issue again. The same time
