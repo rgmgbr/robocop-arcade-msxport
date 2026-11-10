@@ -153,3 +153,16 @@ proc rg_tf_cb {args} {
     incr ::rg_tf
     if {[llength $::rg_tf_pc] < 16} { lappend ::rg_tf_pc [format %04x [reg pc]] }
 }
+
+# rg_ram_random SEED: the machine's main RAM filled with random bytes (call it in rg_fresh's script,
+# before the BIOS has run far): a real MSX powers on with anything in its RAM, openMSX with a fixed
+# pattern, and the BIOS leaves C000h-F37Fh as it was. test43 read state there before setting it (the
+# Hotbit's STAGE CLEAR, a stray VDP job on the C-BIOS MSX2+); every check runs with this since test44.
+proc rg_ram_random {seed} {
+    expr {srand($seed)}
+    set l {}
+    for {set i 0} {$i < 65536} {incr i} { lappend l [expr {int(rand() * 256)}] }
+    set block [binary format c* $l]
+    set size [debug size {Main RAM}]
+    for {set a 0} {$a < $size} {incr a 65536} { debug write_block {Main RAM} $a $block }
+}
