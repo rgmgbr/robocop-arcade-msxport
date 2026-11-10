@@ -53,6 +53,7 @@ class Tune:
     scc: list            # 5 OPL voices for SCC voices 0-4 (3 and 4: one waveform, 3's)
     psg: list            # 3 for PSG voices A-C: "oplN" a tone, "oplN:noise" the noise
     loop: int            # the loop's length in ticks (found in the capture: tools/arcsound.py)
+    gain: dict = field(default_factory=dict)    # dB a voice (its OPL name) against the arcade's balance
 
 
 # Stage 1 ($33): opl0 the melody, opl2 its echo (+9 ticks, quieter), opl3 a counter-line, opl1 its
@@ -61,9 +62,14 @@ class Tune:
 # ED-209 ($38): opl0-opl3 a 4-voice brass chord (one patch: 2 and 3 share the waveform), opl4 the
 # bass ostinato (B2), opl5 its held twin, opl8 its echo (+6 ticks, quieter), opl6 the snare, opl7
 # the kick. Left out: opl5 and opl8.
+# The gains: each voice's level against the arcade's, measured with `calibrate` (the arcade's voices
+# alone, make sound with masks; 2026-11-09), toward their median. (Voices 6-8 alone gave levels that
+# never decayed, the masking's artefact: theirs stay 0.)
 TUNES = {
-    0x33: Tune("stage1", ["opl0", "opl6", "opl3", "opl4", "opl5"], ["opl7:noise", "opl8", "opl2"], 2496),
-    0x38: Tune("ed209", ["opl4", "opl0", "opl1", "opl2", "opl3"], ["opl6:noise", "opl7", "opl8"], 624),
+    0x33: Tune("stage1", ["opl0", "opl6", "opl3", "opl4", "opl5"], ["opl7:noise", "opl8", "opl2"], 2496,
+               {"opl0": 1.5, "opl6": 2.2, "opl3": 3.4, "opl4": -1.4, "opl5": -2.5, "opl2": -2.2}),
+    0x38: Tune("ed209", ["opl4", "opl0", "opl1", "opl2", "opl3"], ["opl6:noise", "opl7", "opl8"], 624,
+               {"opl4": -0.7, "opl0": 1.2, "opl1": 0.6, "opl3": -0.5}),
 }
 
 
@@ -243,33 +249,40 @@ def sine(phase):
     return np.sin(2 * np.pi * phase)
 
 
-def wave_of(patch, mod_db):
+OPL_RATE = OPL_CLOCK / 72         # the YM3812's sample rate (its feedback acts per sample)
+
+
+def wave_of(patch, mod_db, freq):
     """32 signed samples: one period of the patch's output at the gcd of its operators' frequencies
-    (returned: that frequency over the note's), the modulator `mod_db` below full."""
+    (returned: that frequency over the note's), simulated at the chip's own sample rate at the note's
+    frequency `freq` (a feedback's effect depends on it), the modulator `mod_db` below full; kept
+    to harmonics 1-15 (the SCC's 32 samples) by a DFT of the last period."""
     mo, co, fb, conn = ops(patch)
     a, b = int(mo.mult * 2), int(co.mult * 2)
     base = math.gcd(a, b) / 2
-    n = 2048
-    t = np.arange(n * 6) / n
+    P = OPL_RATE / (freq * base)                # chip samples a period of the base
+    n = int(P * 24) + 2
     am = 10 ** (-(mo.tl * 0.75 + mod_db) / 20)
-    m = np.zeros(len(t))
+    ac = 10 ** (-(co.tl * 0.75) / 20)
+    pm = pc = 0.0
     f0 = f1 = 0.0
-    fm = mo.mult / base
-    for i in range(len(t)):
+    out = np.zeros(n)
+    dm, dc = freq * mo.mult / OPL_RATE, freq * co.mult / OPL_RATE
+    for i in range(n):
         off = ((f0 + f1) / 2 ** (10 - fb)) / 1024 if fb else 0.0
-        v = 8191 * am * math.sin(2 * math.pi * (fm * t[i] + off))
+        v = 8191 * am * math.sin(2 * math.pi * (pm + off))
         f1, f0 = f0, v
-        m[i] = v
-    fc = co.mult / base
-    if conn == 0:
-        out = sine(fc * t + (m / 2) / 1024)
-    else:
-        ac = 10 ** (-(co.tl * 0.75) / 20)
-        out = ac * sine(fc * t) + m / 8191
-    last = out[-n:]
-    w = last.reshape(32, n // 32).mean(1)
+        out[i] = math.sin(2 * math.pi * (pc + v / 2048)) if conn == 0 else ac * math.sin(2 * math.pi * pc) + v / 8191
+        pm += dm
+        pc += dc
+    t = np.linspace(n - 1 - P, n - 1, 512, endpoint=False)
+    x = np.interp(t, np.arange(n), out)
+    X = np.fft.rfft(x)
+    X[16:] = 0
+    X[0] = 0
+    w = np.fft.irfft(X, 512)[::16]
     peak = np.abs(w).max() or 1
-    return tuple(int(x) for x in np.clip(np.round(w / peak * 127), -128, 127)), base
+    return tuple(int(v) for v in np.clip(np.round(w / peak * 127), -128, 127)), base
 
 
 def wave_key(patch):
@@ -290,8 +303,8 @@ def psg_vol(db):
     return max(0, min(15, 15 - round(db / 3.0)))
 
 
-def voice_states(tr, kind, waves):
-    """A voice's (ctl volume, period, wave) per tick from its OPL channel's ticks."""
+def voice_states(tr, kind, waves, gain=0.0):
+    """A voice's (ctl volume, period, wave) per tick from its OPL channel's ticks, `gain` dB louder."""
     out = []
     for s in tr:
         mo, co, fb, conn = ops(s["patch"])
@@ -299,12 +312,13 @@ def voice_states(tr, kind, waves):
             db = co.tl * 0.75 + s["cdb"]
         else:
             db = min(co.tl * 0.75 + s["cdb"], mo.tl * 0.75 + s["mdb"])
+        db -= gain
         if s["freq"] <= 0:
             db = 96
         if kind == "scc":
             key = wave_key(s["patch"])
             if key not in waves:
-                waves[key] = wave_of(s["patch"], 0.0 if not s["trig"] else 0.0)
+                waves[key] = wave_of(s["patch"], 0.0, s["freq"] if s["freq"] > 0 else 262.0)
             w, base = waves[key]
             f = s["freq"] * base
             per = max(0, min(4095, round(SCC_CLOCK / (32 * f)) - 1)) if f > 0 else 0
@@ -325,14 +339,19 @@ def voice_states(tr, kind, waves):
 
 
 def mod_level_waves(tracks, voices, waves):
-    """The SCC voices' waveforms with each patch's modulator at its level 3 ticks into a note."""
+    """The SCC voices' waveforms: each patch's at its notes' median frequency, with the modulator at
+    its median level 3 ticks into a note."""
+    notes = {}
     for v in voices:
         tr = tracks[v]
         for i, s in enumerate(tr):
-            if s["trig"] and i + 3 < len(tr):
-                key = wave_key(s["patch"])
-                if key not in waves:
-                    waves[key] = wave_of(s["patch"], tr[i + 3]["mdb"])
+            if s["trig"] and i + 3 < len(tr) and s["freq"] > 0:
+                notes.setdefault(wave_key(s["patch"]), (s["patch"], []))[1].append((s["freq"], tr[i + 3]["mdb"]))
+    for key, (patch, ns) in notes.items():
+        if key not in waves:
+            f = float(np.median([x[0] for x in ns]))
+            m = float(np.median([x[1] for x in ns]))
+            waves[key] = wave_of(patch, m, f)
 
 
 # ----- the streams -----
@@ -397,12 +416,12 @@ def convert(path, code):
     states = []
     kinds = []
     for v in tune.scc:
-        states.append(voice_states(tracks[v], "scc", waves))
+        states.append(voice_states(tracks[v], "scc", waves, tune.gain.get(v, 0.0)))
         kinds.append("scc")
     for v in tune.psg:
         name, _, noise = v.partition(":")
         kinds.append("noise" if noise else "tone")
-        states.append(voice_states(tracks[name], kinds[-1], waves))
+        states.append(voice_states(tracks[name], kinds[-1], waves, tune.gain.get(name, 0.0)))
     # SCC voice 4 plays voice 3's waveform: the latest one voice 3 set
     shared = []
     last = None
@@ -537,6 +556,9 @@ def main(argv):
         print(f"{conv['tune'].name}: tick {conv['period'] * 1000:.2f} ms, intro {conv['intro']} + loop "
               f"{conv['tune'].loop} ticks, {len(conv['waves'])} waveforms, streams {sizes} = {sum(sizes)} bytes")
         return 0
+    if len(argv) == 4 and argv[1] == "build":
+        build(argv[2], argv[3])
+        return 0
     if len(argv) == 6 and argv[1] == "calibrate":
         rows = calibrate(argv[2], argv[3], int(argv[4], 16), float(argv[5]))
         off = max(r[2] - r[3] for r in rows)
@@ -578,9 +600,13 @@ def calibrate(tune_capture, voices_capture, code, seconds):
     writes, cmds = load(voices_capture)
     wav = Path(voices_capture).with_name("sound.wav")
     sends = [c for c in cmds if c[2] == code]
-    # the runs in order: all voices, then voice 0..8 alone (tools/mamesound.lua's list)
+    # the runs: voice 0..8 alone, in order, and one with all voices before or after them (the
+    # loudest of the ten is that one)
+    if len(sends) > 9:
+        lv = [np.sqrt(np.mean(wav_span(wav, t0, seconds)[0] ** 2)) for t0, _k, _c in sends[:10]]
+        sends = sends[1:10] if int(np.argmax(lv)) == 0 else sends[:9]
     arcade = {}
-    for c, (t0, _k, _code) in enumerate(sends[1:10] if len(sends) > 9 else sends[:9]):
+    for c, (t0, _k, _code) in enumerate(sends[:9]):
         x, rate = wav_span(wav, t0, seconds)
         arcade[f"opl{c}"] = (np.sqrt(np.mean(x ** 2)), centroid(x, rate))
     names = tune.scc + [v.split(":")[0] for v in tune.psg]
@@ -594,6 +620,59 @@ def calibrate(tune_capture, voices_capture, code, seconds):
         a_rms, a_c = arcade[name]
         rows.append((i, name, 20 * math.log10(max(1e-9, rms)), 20 * math.log10(max(1e-9, a_rms)), centroid(x, RATE), a_c))
     return rows
+
+
+# ----- the ROM's blob (msx/sound.asm reads it) -----
+
+BANK = 8192
+MUSIC = [0x33, 0x38]          # the MSX's tunes 1, 2, ... (msx/sound.asm: mus_q)
+
+
+def build(capture, out_dir):
+    """build/conv/music.bin and music_tab.inc (msx/sound.asm's; not music.inc, which tools/mkrom.py
+    would add to the main code's rom.inc): each tune a header (its voices' kinds, channels, streams'
+    and loops' offsets from the blob's start: bank MUS_BANK + offset / 8192, address A000h +
+    offset % 8192), its waveforms (32 bytes each, inside one bank) and its streams."""
+    blob = bytearray()
+    table = []
+    notes = []
+    for code in MUSIC:
+        conv = convert(capture, code)
+        nv = len(conv["streams"])
+        hdr_len = 4 + nv * 8
+        waves = b"".join(bytes(x & 0xFF for x in w) for w in conv["waves"])
+        need = hdr_len + len(waves)
+        if len(blob) // BANK != (len(blob) + need - 1) // BANK:     # (header and waves in one bank)
+            blob += bytes(BANK - len(blob) % BANK)
+        start = len(blob)
+        at = start + need
+        voices = []
+        for i, (stream, loop_off) in enumerate(conv["streams"]):
+            kind = conv["kinds"][i]
+            kc = {"scc": 0, "tone": 1, "noise": 2}[kind]
+            ch = i if kind == "scc" else i - 5
+            voices.append((kc, ch, at, at + loop_off))
+            at += len(stream)
+        # the 50 Hz step: ticks a PAL VBL above one, x 256 (the arcade's tempo; 60 Hz: one a VBL)
+        pal = max(0, min(255, round((VBL_PAL / conv["period"] - 1) * 256)))
+        hdr = bytes([nv, pal, len(conv["waves"]), 0])
+        for kc, ch, so, lo in voices:
+            hdr += bytes([kc, ch]) + so.to_bytes(3, "little") + lo.to_bytes(3, "little")
+        blob += hdr + waves
+        for stream, _ in conv["streams"]:
+            blob += stream
+        table.append(start)
+        notes.append(f"; tune {len(table)}: ${code:02X} {conv['tune'].name}, {at - start} bytes, tick "
+                     f"{conv['period'] * 1000:.2f} ms, intro {conv['intro']} + loop {conv['tune'].loop} ticks")
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "music.bin").write_bytes(bytes(blob))
+    lines = ["; generated by tools/msxmusic.py: the tunes in blob MUS (msx/sound.asm)"] + notes + [
+        f"MUS_TUNES:  equ {len(table)}",
+        "mus_tab:                ; each tune's header: its offset in the blob (3 bytes)"]
+    lines += [f"        db {t & 255}, {(t >> 8) & 255}, {t >> 16}" for t in table]
+    (out / "music_tab.inc").write_text("\n".join(lines) + "\n")
+    print(f"{out / 'music.bin'}: {len(table)} tunes, {len(blob)} bytes")
 
 
 if __name__ == "__main__":

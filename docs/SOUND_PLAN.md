@@ -31,13 +31,45 @@ The user's order (2026-11-09, after test32): the music and the sound effects nex
 
 ## Steps
 
-1. The capture: done (above).
-2. tools/sndsplit.py: the stream split by command; per voice, its notes (OPL2 F-number and block to
-   Hz, key on and off, total level; OPN likewise; SSG tone, noise, volume); a report of each tune's
-   and effect's voices, ranges and lengths.
-3. The voice choice per tune (by activity and register) and the SCC waveforms from the OPL2 patches;
-   WAV previews of the MSX rendering beside the arcade's (MAME's -wavwrite) for the user.
-4. The MSX player: driven by the interrupt (the arcade's timing scaled to 60/50 Hz), SCC and PSG
-   writes, effects taking a voice from the music for their length; in the far bank or RAM.
-5. The commands hooked where the arcade sends them (the port's existing sound points: tunes at the
-   stage's start and ED-209's arrival, the fade, the effects).
+1. The capture: done (above). Each command alone: `make sound` (tools/mamesound.lua; the driver's
+   findings in docs/ARCADE_ANALYSIS.md, "The sound driver").
+2. The music (done 2026-11-09, test36): tools/msxmusic.py converts each tune's YM3812 voices, tick
+   for tick (the capture's own ticks), into 8 streams; msx/sound.asm plays them at the VBL.
+3. The sound effects: next (below).
+
+## The music on the MSX (2026-11-09)
+
+- **The voices.** Of the arcade's 9, the SCC's 5 and the PSG's 3 (tools/msxmusic.py `TUNES`):
+  - stage 1 ($33): the melody, the bass, the counter-line and the two chord voices on the SCC; the
+    drums (a feedback-7 noise) as the PSG's noise on A, the bass's attack double on B, the melody's
+    echo on C; its counter-line's echo left out;
+  - ED-209 ($38): the bass ostinato and the four-part brass chord on the SCC (the chord's two lower
+    parts share the SCC's fourth waveform, as the original SCC's channels 4 and 5 must); the snare
+    as noise on A, the kick on B, the bass's echo on C; the bass's held twin left out.
+- **Pitch and level** from the registers: the F-number and block; the carrier's total level and its
+  envelope (the YM3812's rates at 3 MHz, simulated a tick at a time; checked against patches written
+  straight to MAME's chip) as the SCC's 16 linear volumes or the PSG's 3-dB steps; a gain a voice
+  (`calibrate`: each arcade voice alone against the MSX's, toward their median).
+- **Timbre:** an SCC waveform a patch, its 2-operator output simulated at the chip's own sample rate
+  (the feedback acts per sample) at its notes' median pitch and the modulator's level 3 ticks into a
+  note, kept to harmonics 1-15 (32 samples). Feedback-7 patches lose their buzz above harmonic 15.
+- **Tempo:** a tick a VBL at 60 Hz: the arcade's tick is 17.5 ms (its tempo $10FF on the timer IRQ),
+  so the rhythm is exact and the tunes 5 % quicker; at 50 Hz the header's step adds ticks (the
+  arcade's tempo). Stage 1 loops after its 1402-tick intro (2496 ticks), ED-209's after 6 (624).
+- **The player:** msx/sound.asm in ROM bank 3Fh at 8000h (the Konami SCC mapper shows the SCC's
+  registers at 9800h with it), called from the VBL (msx/isr.asm snd_isr, both CPUs); the tunes in
+  blob MUS (3 banks). Every bank switch of the main program goes through map8/mapa (shadows sh_8,
+  sh_a), so the VBL maps its own banks and restores them. The joystick is read from the PSG with
+  interrupts off (msx/input.asm), since the VBL now writes the PSG.
+- **Requests** (mus_q): stage 1's tune at the start; the fade when the camera reaches ED-209
+  (task_01's $C2-$DE); ED-209's tune at its fight; silence at the clear ($C0 and $01).
+- **Checked:** the 8 channels recorded per channel in openMSX against the streams (92-100 % of the
+  ticks agree over 45 s, the rest the threshold's); the mix (openMSX, null sound driver) against
+  MAME's by octave bands: within 2 dB up to 1-2 kHz, the MSX 3-5 dB brighter above 4 kHz.
+- Not yet: the stage clear's jingle ($3B), other stages' tunes, MSX-MUSIC for the voices left out.
+
+## The sound effects (next)
+
+- The YM2203's SSG: its writes to the PSG directly, the period x 1.193 (its prescaler 1/2 at 1.5
+  MHz); its FM voices: an SCC voice or the PSG; the OKI's samples ($3E-$4F): to be decided (the PSG
+  as PCM like robocop2's speech, or the turbo R's PCM).

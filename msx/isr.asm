@@ -226,6 +226,23 @@ vh_applied:                     ; (the checks' breakpoint: a tick's display is n
 iv_clock:
         call hud_clock
         pop de
+snd_isr:                        ; the music (msx/sound.asm in bank SND_BANK at 8000h, the SCC's
+        ld a,SND_BANK           ; registers at 9800h with it), then the main program's banks back
+        ld (BANK_8000),a
+        call snd_tick
+        ld a,(sh_a)
+        ld (BANK_A000),a
+        ld a,(sh_8)
+        ld (BANK_8000),a
+        ret
+
+map8:                           ; A at 8000h-9FFFh, A000h-BFFFh: every bank switch of the main program
+        ld (sh_8),a             ; goes through these (the VBL's sound maps its own banks, then these
+        ld (BANK_8000),a        ; back; the shadow first: an interrupt in between finds it right)
+        ret
+mapa:
+        ld (sh_a),a
+        ld (BANK_A000),a
         ret
 
 pal_of:                         ; HL -> the shown grade's 32 palette bytes

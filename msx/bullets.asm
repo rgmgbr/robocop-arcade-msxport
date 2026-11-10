@@ -375,7 +375,7 @@ ebc1:
         call vram_at
         ei
         ld a,SPR_BANK
-        ld (BANK_8000),a
+        call map8
         ld ix,eb_tab
         ld b,EB_N
 ebc2:
@@ -524,7 +524,7 @@ shc1:
         call vram_at
         ei
         ld a,SPR_BANK
-        ld (BANK_8000),a
+        call map8
         ld ix,sh_tab
         ld b,NSHOTS
 shc2:
@@ -770,7 +770,7 @@ ru_place:                       ; A = his rows' place (the enemy's rows) | 80h d
 pool_src:                       ; HL -> (bank, offset) of a pool entry: maps it, DE = its address
         ld a,(hl)
         add a,SPR_BANK
-        ld (BANK_A000),a
+        call mapa
         inc hl
         ld e,(hl)
         inc hl

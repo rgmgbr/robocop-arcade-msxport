@@ -64,6 +64,13 @@ FAR_AT:    equ 0A000h          ; code in a ROM bank (FAR_BANK: tools/mkrom.py) m
                                ; runs (msx/far.asm; its callers map it: ld a,FAR_BANK / ld (BANK_A000),a)
 ed_tick:   equ FAR_AT          ; its entry points (far.asm's jump table, in this order)
 ed_feed:   equ FAR_AT+3
+spr_init:  equ FAR_AT+6        ; (init) the sprite tables (msx/sprinit.asm's first part)
+SND_BANK:  equ 03Fh            ; msx/sound.asm (tools/mkrom.py --snd): bank 3Fh at 8000h, the SCC's
+SND_AT:    equ 08000h          ; registers at 9800h with it; its entry points:
+snd_tick:  equ SND_AT          ;   the VBL's
+snd_init:  equ SND_AT+3        ;   init's (the chips silent)
+MQ_FADE:   equ 0FEh            ; mus_q: the fade,
+MQ_STOP:   equ 0FFh            ;   silence
 GR_FLY:    equ 64              ; the grenade's bullet types (msx/thrower.asm): in flight 64-71,
 GR_ROLL:   equ 80              ; rolling 81-98
 shot_kind3: equ RAM3_END-160   ; RAM3's tables, at its end: a shot's sprite and speed by its code

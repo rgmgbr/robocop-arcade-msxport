@@ -22,9 +22,9 @@ FV_LO:     equ FIELD_Y0*128-FV_HI*16384
 
 fo_init:                        ; the atlas into VRAM (from the blob FLD, 128 bytes a line), no object
         ld a,FLD_BANK
-        ld (BANK_8000),a
+        call map8
         inc a
-        ld (BANK_A000),a
+        call mapa
         di
         ld a,FV_HI
         ld hl,FV_LO

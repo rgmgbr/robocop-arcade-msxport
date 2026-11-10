@@ -64,13 +64,15 @@ init:
         call tc_init            ; (the tile cache: tiles come in as the scroll wants them)
         call map_load
         ld a,RAM2_BANK          ; the code run from RAM (msx/ram2.asm)
-        ld (BANK_8000),a
+        call map8
         ld hl,08000h
         ld de,RAM2_AT
         ld bc,RAM2_END-RAM2_AT
         ldir
         call cr_init
-        call sprites_init
+        ld a,FAR_BANK           ; (the sprite tables: msx/sprinit_far.asm)
+        call mapa
+        call spr_init
         ld hl,cmd_tile0
         ld de,cmd_t
         ld bc,15
@@ -104,6 +106,11 @@ init_go:
         ld bc,RAM2_AT-ERAM_END-1
         ld (hl),0
         ldir
+        ld a,SND_BANK           ; the sound: the chips silent (msx/sound.asm), stage 1's tune ($33)
+        call map8
+        call snd_init
+        ld a,1
+        ld (mus_q),a
         call isr_install
         ld bc,06201h        ; R#1: display on, VBL interrupt, 16x16 sprites
         call wrreg

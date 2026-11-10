@@ -19,7 +19,7 @@ A test build (--tag N) shows "TEST N" in hardware sprites (tag.inc: the text in 
 lightest entry over a bar in its darkest), so that a photo of a real machine tells which build it runs. The image must not hold "OPLL": the MSX Pico+ firmware
 then takes a Konami SCC ROM for an FM-PAC game (robocop2, 2026-10-22).
 
-usage: mkrom.py <level prefix, e.g. build/conv/stage1> <cols> <asm> <out.rom> [--tag N] [--damage N] [--energy N] [--blob NAME=file ...] [--ram2 asm] [--far asm]
+usage: mkrom.py <level prefix, e.g. build/conv/stage1> <cols> <asm> <out.rom> [--tag N] [--damage N] [--energy N] [--blob NAME=file ...] [--ram2 asm] [--far asm] [--snd asm]
 (the prefix's .til, .map and .pal come from tools/msxlevel.py; z80asm assembles the code)
 """
 from __future__ import annotations
@@ -183,6 +183,11 @@ def main(argv: list[str]) -> int:
         i = argv.index("--far")                 # after the main code, with its labels
         far = Path(argv[i + 1])
         argv = argv[:i] + argv[i + 2:]
+    snd = None
+    if "--snd" in argv:                         # the sound (msx/sound.asm): ROM bank 3Fh at 8000h, where the
+        i = argv.index("--snd")                 # Konami SCC mapper shows the SCC's registers (9800h) with it
+        snd = Path(argv[i + 1])
+        argv = argv[:i] + argv[i + 2:]
     blobs = []
     while "--blob" in argv:
         i = argv.index("--blob")
@@ -331,6 +336,34 @@ def main(argv: list[str]) -> int:
         if bad:                                 # (its jump table against msx/equ.inc's entry points)
             print(f"{far}'s jump table: {' '.join(bad)} not at msx/equ.inc's address", file=sys.stderr)
             return 1
+    sb = b""
+    if snd:
+        (out.parent / "main_labels.inc").write_text(out.with_suffix(".labels").read_text())
+        sbin = out.with_suffix(".snd.bin")
+        r = subprocess.run(["z80asm", "-I", str(out.parent), "-I", str(snd.parent)] + [a for d in incs for a in ("-I", d)] + ["-o", str(sbin),
+                            "--label=" + str(out.with_suffix(".snd.labels")), str(snd)], capture_output=True, text=True)
+        if r.returncode or not sbin.exists():
+            print(r.stdout + r.stderr, file=sys.stderr)
+            return 1
+        sb = sbin.read_bytes()
+        if sb[:1] != b"\xc3":                   # (its jump table first: nothing assembled before its org)
+            print(f"{snd}: the bank does not start with its jump table", file=sys.stderr)
+            return 1
+        if len(sb) > 0x1800:                    # (9800h on: the SCC's registers)
+            print(f"{snd}: {len(sb)} bytes, over 6 KB", file=sys.stderr)
+            return 1
+        ls = {}
+        for line in out.with_suffix(".snd.labels").read_text().splitlines():
+            name, _, val = line.partition(":")
+            if val.strip().startswith("equ $"):
+                ls[name] = int(val.strip()[5:], 16)
+        bad = [n for n in ls if n.startswith("j_") and n not in labels and labels.get(n[2:]) != ls[n]]
+        if bad:
+            print(f"{snd}'s jump table: {' '.join(bad)} not at msx/equ.inc's address", file=sys.stderr)
+            return 1
+        if far_bank >= labels["SND_BANK"]:
+            print(f"the banks reach SND_BANK ({labels['SND_BANK']})", file=sys.stderr)
+            return 1
     if labels["SL_LEN"] > 48 or labels["SL_TABN"] != 2 + labels["FO_N"]:
         print("msx/enemies.asm: sl_copy holds 48 LDIs and sl_tab 2 + FO_N blocks", file=sys.stderr)
         return 1
@@ -347,6 +380,8 @@ def main(argv: list[str]) -> int:
         image = image.ljust(ram2_bank * BANK, b"\0") + r2
     if fb:
         image = image.ljust(far_bank * BANK, b"\0") + fb
+    if sb:
+        image = image.ljust(labels["SND_BANK"] * BANK, b"\0") + sb
     size = ROM_MIN
     while size < len(image):
         size *= 2
@@ -359,7 +394,8 @@ def main(argv: list[str]) -> int:
           f"{tile_bank}-{map_bank - 1}, map {cols}x{rows} in bank {map_bank}"
           + "".join(f", {name} from bank {b}" for name, _, b in blob_at)
           + (f", RAM code {len(r2)} bytes in bank {ram2_bank}" if r2 else "")
-          + (f", far code {len(fb)} bytes in bank {far_bank}" if fb else ""))
+          + (f", far code {len(fb)} bytes in bank {far_bank}" if fb else "")
+          + (f", sound {len(sb)} bytes in bank {labels['SND_BANK']}" if sb else ""))
     return 0
 
 
