@@ -875,6 +875,46 @@ MSX Pico+ the SCC did not work; the C-BIOS MSX2 and MSX2+ did not behave normall
   One check of the first V9938 build caught the motorcycle's restore of its old place a tick
   late, at a VBL that had just stopped a command. It was not seen in the final build's checks.
 
+  **test46 on the Hotbit: unplayable** (the user, 2026-11-10). The game stopped for about a
+  second at every step of RoboCop's, and the motorcycle was practically invisible. Two faults of
+  test46's, neither caught by its checks (pictures, displays a second, the split):
+  - **The page copy's bands were issued only when the main program polled the VDP**: between the
+    tick's stages and in the motorcycle's pump, never during the VBL's interrupt (the music). The
+    V9938's page build went much slower, and the game holds its tick while the page the camera
+    needs is being built (cam_ready38). openMSX, from 10 to 50 s on the Expert: test45 held the
+    tick 33 times, test46 225. The checks counted displays, not holds.
+  - **vdp_busy lost DE and HL when it issued the next band** (band_next ran before the pushes).
+    The sprites' upload and the motorcycle's feed loop call it: the bike's state lost. [inference:
+    the Hotbit's invisible bike, with the starved jobs below]
+  - While the page copy runs, the V9938's motorcycle gets no job (bk_scroll), so the slower copy
+    starved it too.
+
+  **test47:**
+  - cmd_kick, in the VBL's interrupt after its writes, issues a stopped command or the next band,
+    so the VDP works through the music.
+  - The pump issues them too, from the tick's long loops.
+  - cmd_lock keeps the two apart.
+  - vdp_busy keeps DE and HL.
+  - The V9938 split's gap is cmd_stopg: one more turn, then cmd_stop. Its first VDP write comes 32
+    us after the S#1 read, its register byte 37 (robocop2 saw this Hotbit lose writes closer than
+    21 and 29).
+  - The bands' tables are merged into one: logical commands take half the lines.
+
+  Bands of 400 and 1,600 bytes held the tick more often than 800 (135 and 103 against 75, test46
+  with the kick).
+
+  Measured in openMSX:
+  - **Pictures:** 235 exact on the five machines.
+  - **The split:** V9938 off 2070-2940, on 5304-6174; V9958 2166-2946, 5400-6180.
+  - **The Pico+ rule** kept, nothing too fast.
+  - **The tick held, Expert, 10-94 s:** test45 33, test47 89.
+  - **At 2.5 MHz** (the Hotbit's slower CPU), 10-50 s: test45 31, test47 50, test46 225.
+  - **Displays a second:** Expert 12.78 (test45 13.35), HB-F1XDJ 13.61 (13.65).
+  - **The motorcycle** shows whole at 2.5 MHz.
+
+  Lesson: a change to the VDP's work is checked by the scroll's holds and the camera too, not only
+  by pictures and displays a second.
+
 - github.com/rgmgbr/robocop-arcade-msxport, private since 2026-11-06 (the user's decision). Making
   it public is the user's call.
 - Commit and push each finished step. The remote is HTTPS: SSH is not set up for this account here.
