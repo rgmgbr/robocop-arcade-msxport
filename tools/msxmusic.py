@@ -60,6 +60,11 @@ PSG_TRIM_DB = 3.67                 # the PSG's voices this much down: render() h
                                    # arcade, so test36-37 played them 3.67 dB louder than meant
 PSG_SHIFT = round((MUSIC_DB - PSG_TRIM_DB) / 3)    # both in whole steps after test36's rounding: -4
                                    # (-12 dB; per state after it, the voices' balance moved by 2 dB)
+SUB_HZ = 20.0                      # a voice silent while its pitch is under this: the arcade's driver keys a
+                                   # note off by writing 0 to its B0 register, block and F-number's top
+                                   # with it, so its release sounds at 0.2-18 Hz (none heard); test36-38
+                                   # played those releases at the SCC's and PSG's lowest, 27.3 Hz: a buzz
+                                   # after the notes (stage 1's PSG B 518 ticks, its melody 214)
 
 
 @dataclass
@@ -333,12 +338,13 @@ def voice_states(tr, kind, waves, gain=0.0):
     out = []
     for s in tr:
         mo, co, fb, conn = ops(s["patch"])
+        base = math.gcd(int(mo.mult * 2), int(co.mult * 2)) / 2      # its pitch: freq x base
         if conn == 0:
             db = co.tl * 0.75 + s["cdb"]
         else:
             db = min(co.tl * 0.75 + s["cdb"], mo.tl * 0.75 + s["mdb"])
         db -= gain
-        if s["freq"] <= 0:
+        if s["freq"] * base < SUB_HZ:
             db = 96
         if kind == "scc":
             key = wave_key(s["patch"])
@@ -349,8 +355,10 @@ def voice_states(tr, kind, waves, gain=0.0):
             per = max(0, min(4095, round(SCC_CLOCK / (32 * f)) - 1)) if f > 0 else 0
             vol = scc_vol(db)
             out.append((vol, per, key) if vol else (0, None, None))
-        elif kind == "tone":
-            f = s["freq"] * co.mult
+        elif kind == "tone":                    # the pitch's octave nearest the carrier's: stage 1's
+            f = s["freq"] * base * 2 ** round(math.log2(co.mult / base))   # opl8 (carrier x5 over a
+                                                # modulator x0.5) played x5 till test38, a major third
+                                                # over each bass note
             per = max(1, min(4095, round(PSG_CLOCK / (16 * f)))) if f > 0 else 0
             vol = psg_music_vol(db)
             out.append((vol, per, None) if vol else (0, None, None))
@@ -449,6 +457,10 @@ def convert(path, code):
             states.append(voice_states(tracks[v], "scc", waves, tune.gain.get(v, 0.0)))
         kinds.append("scc")
     for v in tune.psg:
+        if v is None:                           # (a PSG voice left silent)
+            kinds.append("tone")
+            states.append([(0, None, None)] * len(tracks["opl0"]))
+            continue
         name, _, noise = v.partition(":")
         kinds.append("noise" if noise else "tone")
         states.append(voice_states(tracks[name], kinds[-1], waves, tune.gain.get(name, 0.0)))
@@ -639,7 +651,7 @@ def calibrate(tune_capture, voices_capture, code, seconds):
     for c, (t0, _k, _code) in enumerate(sends[:9]):
         x, rate = wav_span(wav, t0, seconds)
         arcade[f"opl{c}"] = (np.sqrt(np.mean(x ** 2)), centroid(x, rate))
-    names = tune.scc + [v.split(":")[0] for v in tune.psg]
+    names = tune.scc + [v.split(":")[0] if v else None for v in tune.psg]
     ticks = int(seconds / conv["period"])
     rows = []
     for i, name in enumerate(names):
