@@ -735,6 +735,48 @@ MSX Pico+ the SCC did not work; the C-BIOS MSX2 and MSX2+ did not behave normall
   the space bar going on to 20; the stop after a test; one run each on the HB-F1XDJ and the
   C-BIOS MSX2+, all 0.
 
+  **LAB 3 on the Hotbit** (the user's photo, 2026-11-10, 10 runs; the Pico+ in the game's mode;
+  measured):
+  - **No errors:** the whole VRAM (both 64 KiB halves, no bit), the CPU's OUTIs from the cartridge
+    and from RAM with and without the game's interrupts (A, C, c), and the HMMM chains alone, with
+    the CPU's writes or with S#2 polls (D, E, F).
+  - **Errors in the chains, with the game's interrupt routine running:**
+    - G 2230 wrong bytes (with the blank), g 2398 (without it);
+    - H 1305 (CPU area 55), h 1198 (49);
+    - K 256 (CPU area 6), L 240 (37).
+  - **Stray bytes:** 2792 in the shown page (P). The chains' source page had none (S 0).
+  - **The first wrong bytes** were in D2: 098CFh 1Ah>11h, 099B0h 9Dh>22h, 099B5h DEh>22h,
+    09D0Eh 24h>33h. The bytes read are the shown page's band colours of lines 8-63.
+  - The last run took 15,323 line interrupts and 3,076 VBLs: it ran about 20 % longer than in
+    openMSX, since the Pico+'s waits slow the CPU.
+
+  So on that V9938, something the interrupt routine does while an HMMM runs sends some of the
+  command's reads and writes to other addresses, the shown page among them. That is the game's
+  dots: the game's interrupts come while its scroll, tiles and motorcycle copies run. The CPU's
+  own transfers are not hit, and the blank is not the cause (g = G). [inference: which register
+  write or read it is]
+
+  **LAB 4** runs the same chains (S#2 polled) under interrupt routines that each do one more thing
+  than acknowledging:
+  - F: no interrupts (control).
+  - I0: one line interrupt a frame (S#1, S#0, R#15 only).
+  - IS: the game's five line interrupts (R#19 rewritten).
+  - IS plus one of:
+    - 18: R#18 changed;
+    - 18S: R#18 written with the same value;
+    - SP: the sprites toggled (R#8);
+    - SPS: R#8 written with the same value;
+    - PAL: colours 8-15;
+    - TAB: R#2, R#5, R#6 written with the same values;
+    - BL: the blank.
+  - ALL: all of them (LAB 3's G).
+  - NP: ALL with no polls.
+
+  Each test reports the wrong bytes of the last copy, the stray bytes in the shown page (the bands
+  drawn again after a hit) and its first wrong byte. A run takes 51 s on the Expert. In openMSX:
+  all 0. Bytes put wrong with the debugger were counted on the right rows: a shown-page byte in
+  test 18 (PAGE0 1 there only); a source byte in SP (copy errors from SP on, S 1).
+
 - github.com/rgmgbr/robocop-arcade-msxport, private since 2026-11-06 (the user's decision). Making
   it public is the user's call.
 - Commit and push each finished step. The remote is HTTPS: SSH is not set up for this account here.
