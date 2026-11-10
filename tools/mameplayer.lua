@@ -88,18 +88,41 @@ end
 -- MAMEPLAYER_SOUND=1: every write of the sound CPU to its chips (YM2203 at $0800-$0801, YM3812 at
 -- $1000-$1001, the OKI MSM6295 at $3800) and every sound command the 68000 sends (the latch at
 -- $30C014), to sound.txt: the emulated time in seconds, the machine frame, the chip, the offset, the
--- byte (docs/SOUND_PLAN.md)
+-- byte (docs/SOUND_PLAN.md).
+-- MAMEPLAYER_MUTE=fx silences the effects' chips (the YM2203: no FM key on, SSG volumes 0; the OKI:
+-- every write a stop), MAMEPLAYER_MUTE=music the music's (the YM3812: no key on), for references of
+-- each part alone (make audio MUTE=...); the capture keeps the bytes the CPU wrote.
 local soundlog = (os.getenv("MAMEPLAYER_SOUND") == "1") and assert(io.open("sound.txt", "w"))
+local mute = os.getenv("MAMEPLAYER_MUTE") or ""
+local mute_fx, mute_music = mute == "fx", mute == "music"
 mameplayer_sound = {}
-if soundlog then
-  soundlog:write("# time frame chip offset data (opn = YM2203, opl = YM3812, oki = MSM6295, cmd = the 68000's)\n")
+if soundlog or mute_fx or mute_music then
+  if soundlog then
+    soundlog:write("# time frame chip offset data (opn = YM2203, opl = YM3812, oki = MSM6295, cmd = the 68000's)\n")
+  end
   local amem = manager.machine.devices[":audiocpu"].spaces["program"]
+  local reg = {opn = 0, opl = 0}
   local function tap(space, from, to, name)
     mameplayer_sound[#mameplayer_sound + 1] = space:install_write_tap(from, to, "snd_" .. name,
       function(offset, data, mask)
         if name == "cmd" and (mask & 0x00ff) == 0 then return end
-        soundlog:write(string.format("%.6f %d %s %x %02x\n", manager.machine.time:as_double(), frames, name,
-          offset - from, data & 0xff))
+        local off = offset - from
+        if soundlog then
+          soundlog:write(string.format("%.6f %d %s %x %02x\n", manager.machine.time:as_double(), frames, name,
+            off, data & 0xff))
+        end
+        if name == "oki" then
+          if mute_fx then return 0x78 end
+        elseif name ~= "cmd" then
+          if off == 0 then reg[name] = data & 0xff return end
+          local r = reg[name]
+          if name == "opn" and mute_fx then
+            if r == 0x28 then return data & 0x0f end
+            if r >= 8 and r <= 10 then return 0 end
+          elseif name == "opl" and mute_music and r >= 0xb0 and r <= 0xb8 then
+            return data & 0xdf
+          end
+        end
       end)
   end
   tap(amem, 0x0800, 0x0801, "opn")

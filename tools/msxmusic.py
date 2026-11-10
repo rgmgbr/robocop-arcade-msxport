@@ -1,0 +1,600 @@
+#!/usr/bin/env python3
+"""The arcade's tunes for the MSX (docs/SOUND_PLAN.md): MAME's capture of each tune alone
+(tools/mamesound.lua: the YM3812's writes with the sequencer's tick) onto the SCC's 5 voices and
+the PSG's 3, tick for tick.
+
+- The tick: the sound driver's sequencer steps when its tempo accumulator carries (the YM3812
+  timer's IRQ, ~846 Hz, adds the tune's tempo: $10FF for stage 1 and ED-209, 17.8 ms a tick). The
+  MSX plays one tick a VBL at 60 Hz (the rhythm exact, those tunes 6.7 % quicker), and at 50 Hz
+  the tune's own tempo through an accumulator (the header's PAL step).
+- A voice's pitch from the F-number and block, its level from the carrier's total level and its
+  envelope (the YM3812's attack, decay, sustain and release rates at 3 MHz, simulated a tick at a
+  time), as the SCC's 16 linear volumes or the PSG's 16 3-dB steps.
+- An SCC voice's waveform from the voice's FM patch: one period of the 2-operator output (sine
+  operators: the driver clears register 1, no waveform select) with the modulator at its level 3
+  ticks after the key on, 32 samples. The SCC's voices 3 and 4 share one waveform: the tables put
+  two voices of one patch family there and voice 4 takes voice 3's.
+- The PSG: the drums as noise (its period from the note), the others as square waves at the
+  carrier's frequency.
+
+The streams (one a voice; the MSX player msx/sound.asm reads them): records of a duration in ticks
+(1-255; 0 ends the stream: the voice goes on from its loop offset) and a ctl byte, then the fields
+its bits give: bits 0-3 the volume; bit 4 the period (a word: the SCC's 12 bits, the PSG's tone 12
+bits or noise 5 bits); bit 5 (SCC) the waveform's number (a byte).
+
+usage: msxmusic.py preview <capture> <tune hex> <seconds> <out prefix>
+       msxmusic.py build <capture> <out dir>
+"""
+from __future__ import annotations
+
+import math
+import struct
+import sys
+import wave
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+SCC_CLOCK = 3579545
+PSG_CLOCK = 1789772.5
+OPL_CLOCK = 3_000_000
+OPL_SLOT = [0, 1, 2, 8, 9, 10, 16, 17, 18]
+MULT = [0.5, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 12, 12, 15, 15]
+EG_SCALE = 3579545 / OPL_CLOCK     # the YM3812's envelope times at 3.58 MHz, slower at 3 MHz
+VBL_NTSC = 228 * 262 / SCC_CLOCK   # 16.69 ms
+VBL_PAL = 228 * 313 / SCC_CLOCK    # 19.94 ms
+RATE = 44100
+
+
+@dataclass
+class Tune:
+    name: str
+    scc: list            # 5 OPL voices for SCC voices 0-4 (3 and 4: one waveform, 3's)
+    psg: list            # 3 for PSG voices A-C: "oplN" a tone, "oplN:noise" the noise
+    loop: int            # the loop's length in ticks (found in the capture: tools/arcsound.py)
+
+
+# Stage 1 ($33): opl0 the melody, opl2 its echo (+9 ticks, quieter), opl3 a counter-line, opl1 its
+# echo, opl4 and opl5 the chords (patches 10 and 11 in common), opl6 the bass, opl7 the drums (FB 7
+# noise and a metallic hat), opl8 the bass's attack (a kick on its notes). Left out: opl1 (an echo).
+# ED-209 ($38): opl0-opl3 a 4-voice brass chord (one patch: 2 and 3 share the waveform), opl4 the
+# bass ostinato (B2), opl5 its held twin, opl8 its echo (+6 ticks, quieter), opl6 the snare, opl7
+# the kick. Left out: opl5 and opl8.
+TUNES = {
+    0x33: Tune("stage1", ["opl0", "opl6", "opl3", "opl4", "opl5"], ["opl7:noise", "opl8", "opl2"], 2496),
+    0x38: Tune("ed209", ["opl4", "opl0", "opl1", "opl2", "opl3"], ["opl6:noise", "opl7", "opl8"], 624),
+}
+
+
+# ----- the capture -----
+
+def load(path: str):
+    """[(t, tick, chip, reg, value)] for the chips' data writes; commands [(t, tick, code)]."""
+    writes, cmds = [], []
+    addr = {"opn": 0, "opl": 0}
+    for line in open(path):
+        if line[0] == "#":
+            continue
+        t, k, chip, off, d = line.split()
+        t, k, d = float(t), int(k), int(d, 16)
+        if chip == "cmd":
+            cmds.append((t, k, d))
+        elif chip == "oki":
+            writes.append((t, k, "oki", 0, d))
+        elif off == "0":
+            addr[chip] = d
+        else:
+            writes.append((t, k, chip, addr[chip], d))
+    return writes, cmds
+
+
+def segment(writes, cmds, code):
+    """The writes after `code` was sent, up to the next command; the tick period (s)."""
+    i = next(i for i, c in enumerate(cmds) if c[2] == code)
+    t0, t1 = cmds[i][0], cmds[i + 1][0] if i + 1 < len(cmds) else 1e9
+    seg = [w for w in writes if t0 <= w[0] < t1]
+    ts = np.array([w[0] for w in seg if w[2] == "opl"])
+    ks = np.array([w[1] for w in seg if w[2] == "opl"])
+    period = np.polyfit(ks, ts, 1)[0]
+    return seg, period
+
+
+# ----- the YM3812 -----
+
+@dataclass
+class Op:
+    mult: float
+    egt: int
+    ksr: int
+    tl: int
+    ar: int
+    dr: int
+    sl: int
+    rr: int
+
+
+def ops(patch):
+    """The modulator and carrier of a patch (registers 20h, 40h, 60h, 80h, E0h of each, then C0h)."""
+    def op(r20, r40, r60, r80, _re0):
+        return Op(MULT[r20 & 15], (r20 >> 5) & 1, (r20 >> 4) & 1, r40 & 63, r60 >> 4, r60 & 15, r80 >> 4,
+                  r80 & 15)
+    return op(*patch[0:5]), op(*patch[5:10]), (patch[10] >> 1) & 7, patch[10] & 1
+
+
+def eg_rate(r, o: Op, block, fnum):
+    """The effective rate (0-63) of a 4-bit rate with the key scaling."""
+    if r == 0:
+        return 0
+    rof = (block * 2 + ((fnum >> 9) & 1)) >> (0 if o.ksr else 2)
+    return min(63, 4 * r + rof)
+
+
+def attack_s(rate):
+    return 0.0 if rate >= 60 else (math.inf if rate < 4 else 2.826 * EG_SCALE / 2 ** ((rate - 4) / 4))
+
+
+def decay_s(rate):
+    """Seconds for 96 dB."""
+    return math.inf if rate < 4 else 39.28 * EG_SCALE / 2 ** ((rate - 4) / 4)
+
+
+class Env:
+    """One operator's envelope (dB of attenuation), stepped a tick at a time."""
+
+    def __init__(self):
+        self.db = 96.0
+        self.stage = "off"
+
+    def key_on(self):
+        self.stage = "attack"
+
+    def key_off(self):
+        if self.stage != "off":
+            self.stage = "release"
+
+    def step(self, dt, o: Op, block, fnum):
+        sl = 93.0 if o.sl == 15 else o.sl * 3.0
+        t = dt
+        while t > 1e-9:
+            if self.stage == "attack":
+                a = attack_s(eg_rate(o.ar, o, block, fnum))
+                if a == 0:
+                    self.db, self.stage = 0.0, "decay"
+                    continue
+                if a == math.inf:
+                    return
+                # the attack is exponential: about 96 dB to 0 in `a` seconds, faster at first
+                need = a * (1 - math.exp(-(self.db / 96.0) * 3)) / (1 - math.exp(-3))
+                if need <= t:
+                    t -= need
+                    self.db, self.stage = 0.0, "decay"
+                else:
+                    frac = 1 - t / need
+                    self.db *= frac
+                    t = 0
+            elif self.stage == "decay":
+                d = decay_s(eg_rate(o.dr, o, block, fnum))
+                to = sl - self.db
+                need = d * to / 96.0 if d != math.inf else math.inf
+                if need <= t:
+                    t -= need
+                    self.db = sl
+                    self.stage = "sustain" if o.egt else "perc"
+                else:
+                    self.db += 96.0 * t / d if d != math.inf else 0
+                    t = 0
+            elif self.stage in ("perc", "release"):
+                d = decay_s(eg_rate(o.rr, o, block, fnum))
+                self.db = min(96.0, self.db + (96.0 * t / d if d != math.inf else 0))
+                if self.db >= 96.0 and self.stage == "release":
+                    self.stage = "off"
+                t = 0
+            else:
+                t = 0
+
+
+def opl_ticks(seg, k0, k1, period):
+    """Each OPL channel's state at the end of each tick k0..k1-1: (key, fnum, block, patch, retrig)
+    and its carrier's and modulator's envelope levels (dB) for that tick."""
+    regs = [0] * 256
+    by_tick = {}
+    for t, k, chip, r, v in seg:
+        if chip == "opl":
+            by_tick.setdefault(k, []).append((r, v))
+    out = {c: [] for c in range(9)}
+    env = {c: (Env(), Env()) for c in range(9)}
+    keyed = [False] * 9
+    for k in range(k0, k1):
+        trig = [False] * 9
+        for r, v in by_tick.get(k, []):
+            prev = regs[r]
+            regs[r] = v
+            if 0xB0 <= r <= 0xB8:
+                c = r - 0xB0
+                if v & 0x20 and not prev & 0x20:
+                    trig[c] = True
+                elif not v & 0x20 and prev & 0x20:
+                    keyed[c] = False
+                    env[c][0].key_off()
+                    env[c][1].key_off()
+        for c in range(9):
+            m, kk = OPL_SLOT[c], OPL_SLOT[c] + 3
+            patch = tuple(regs[b + s] for s in (m, kk) for b in (0x20, 0x40, 0x60, 0x80, 0xE0)) + (regs[0xC0 + c],)
+            fnum = regs[0xA0 + c] | (regs[0xB0 + c] & 3) << 8
+            block = (regs[0xB0 + c] >> 2) & 7
+            key = bool(regs[0xB0 + c] & 0x20)
+            mo, co, fb, conn = ops(patch)
+            if trig[c]:
+                keyed[c] = True
+                env[c][0].key_on()
+                env[c][1].key_on()
+            env[c][0].step(period, mo, block, fnum)
+            env[c][1].step(period, co, block, fnum)
+            freq = fnum * 2.0 ** (block - 20) * OPL_CLOCK / 72.0
+            out[c].append(dict(key=key, freq=freq, patch=patch, trig=trig[c], fnum=fnum, block=block,
+                               mdb=env[c][0].db, cdb=env[c][1].db))
+    return out
+
+
+# ----- the SCC's waveforms -----
+
+def sine(phase):
+    return np.sin(2 * np.pi * phase)
+
+
+def wave_of(patch, mod_db):
+    """32 signed samples: one period of the patch's output at the gcd of its operators' frequencies
+    (returned: that frequency over the note's), the modulator `mod_db` below full."""
+    mo, co, fb, conn = ops(patch)
+    a, b = int(mo.mult * 2), int(co.mult * 2)
+    base = math.gcd(a, b) / 2
+    n = 2048
+    t = np.arange(n * 6) / n
+    am = 10 ** (-(mo.tl * 0.75 + mod_db) / 20)
+    m = np.zeros(len(t))
+    f0 = f1 = 0.0
+    fm = mo.mult / base
+    for i in range(len(t)):
+        off = ((f0 + f1) / 2 ** (10 - fb)) / 1024 if fb else 0.0
+        v = 8191 * am * math.sin(2 * math.pi * (fm * t[i] + off))
+        f1, f0 = f0, v
+        m[i] = v
+    fc = co.mult / base
+    if conn == 0:
+        out = sine(fc * t + (m / 2) / 1024)
+    else:
+        ac = 10 ** (-(co.tl * 0.75) / 20)
+        out = ac * sine(fc * t) + m / 8191
+    last = out[-n:]
+    w = last.reshape(32, n // 32).mean(1)
+    peak = np.abs(w).max() or 1
+    return tuple(int(x) for x in np.clip(np.round(w / peak * 127), -128, 127)), base
+
+
+def wave_key(patch):
+    """A patch without its carrier's total level when the carrier only sets the volume (conn 0)."""
+    p = list(patch)
+    if patch[10] & 1 == 0:
+        p[6] &= 0xC0
+    return tuple(p)
+
+
+# ----- the MSX voices -----
+
+def scc_vol(db):
+    return max(0, min(15, round(15 * 10 ** (-db / 20))))
+
+
+def psg_vol(db):
+    return max(0, min(15, 15 - round(db / 3.0)))
+
+
+def voice_states(tr, kind, waves):
+    """A voice's (ctl volume, period, wave) per tick from its OPL channel's ticks."""
+    out = []
+    for s in tr:
+        mo, co, fb, conn = ops(s["patch"])
+        if conn == 0:
+            db = co.tl * 0.75 + s["cdb"]
+        else:
+            db = min(co.tl * 0.75 + s["cdb"], mo.tl * 0.75 + s["mdb"])
+        if s["freq"] <= 0:
+            db = 96
+        if kind == "scc":
+            key = wave_key(s["patch"])
+            if key not in waves:
+                waves[key] = wave_of(s["patch"], 0.0 if not s["trig"] else 0.0)
+            w, base = waves[key]
+            f = s["freq"] * base
+            per = max(0, min(4095, round(SCC_CLOCK / (32 * f)) - 1)) if f > 0 else 0
+            vol = scc_vol(db)
+            out.append((vol, per, key) if vol else (0, None, None))
+        elif kind == "tone":
+            f = s["freq"] * co.mult
+            per = max(1, min(4095, round(PSG_CLOCK / (16 * f)))) if f > 0 else 0
+            vol = psg_vol(db)
+            out.append((vol, per, None) if vol else (0, None, None))
+        else:                                   # noise: its period from the note (MIDI 60: 8)
+            midi = 69 + 12 * math.log2(s["freq"] / 440) if s["freq"] > 0 else 60
+            bright = co.mult >= 4                  # the metallic hat (carrier at 7x): the shortest
+            per = 1 if bright else max(1, min(31, round(8 * 2 ** ((60 - midi) / 12))))
+            vol = psg_vol(db)
+            out.append((vol, per, None) if vol else (0, None, None))
+    return out
+
+
+def mod_level_waves(tracks, voices, waves):
+    """The SCC voices' waveforms with each patch's modulator at its level 3 ticks into a note."""
+    for v in voices:
+        tr = tracks[v]
+        for i, s in enumerate(tr):
+            if s["trig"] and i + 3 < len(tr):
+                key = wave_key(s["patch"])
+                if key not in waves:
+                    waves[key] = wave_of(s["patch"], tr[i + 3]["mdb"])
+
+
+# ----- the streams -----
+
+def encode(states, loop_at, kind, wave_ids, shared_from=None):
+    """A voice's stream (bytes) and the offset of its loop's first record."""
+    out = bytearray()
+    loop_off = None
+    cur = (None, None, None)
+    i = 0
+    n = len(states)
+    while i < n:
+        if i == loop_at:
+            loop_off = len(out)
+            cur = (None, None, None)            # (the loop's first record gives everything)
+        vol, per, w = states[i]
+        if shared_from is not None:
+            w = shared_from[i]
+        j = i + 1
+        while j < n and j != loop_at and states[j][:2] == states[i][:2] and \
+                (shared_from is None or shared_from[j] == shared_from[i]) and j - i < 255:
+            j += 1
+        ctl = vol & 15
+        fields = b""
+        if vol and per is not None and per != cur[1]:
+            ctl |= 0x10
+            fields += struct.pack("<H", per)
+        if kind == "scc" and vol and w is not None and w != cur[2]:
+            ctl |= 0x20
+            fields += bytes([wave_ids[w]])
+        out += bytes([j - i, ctl]) + fields
+        cur = (vol, per if vol else cur[1], w if vol and w is not None else cur[2])
+        i = j
+    out += b"\x00"
+    return bytes(out), loop_off
+
+
+def find_intro(states_all, loop_len):
+    """The first tick from which every voice's state repeats `loop_len` ticks later (the last
+    mismatch's tick + 1)."""
+    n = len(states_all[0])
+    last = -1
+    for k in range(n - loop_len):
+        if any(st[k] != st[k + loop_len] for st in states_all):
+            last = k
+    if last + 1 > n - 2 * loop_len:
+        bad = [i for i, st in enumerate(states_all) if st[last] != st[last + loop_len]]
+        raise SystemExit(f"no loop of {loop_len} ticks: voices {bad} differ at tick {last} of {n}")
+    return last + 1
+
+
+def convert(path, code):
+    tune = TUNES[code]
+    writes, cmds = load(path)
+    seg, period = segment(writes, cmds, code)
+    ks = [w[1] for w in seg if w[2] == "opl"]
+    k0, k1 = min(ks), max(ks) + 1
+    tracks_raw = opl_ticks(seg, k0, k1, period)
+    tracks = {f"opl{c}": tracks_raw[c] for c in range(9)}
+    waves = {}
+    mod_level_waves(tracks, tune.scc, waves)
+    states = []
+    kinds = []
+    for v in tune.scc:
+        states.append(voice_states(tracks[v], "scc", waves))
+        kinds.append("scc")
+    for v in tune.psg:
+        name, _, noise = v.partition(":")
+        kinds.append("noise" if noise else "tone")
+        states.append(voice_states(tracks[name], kinds[-1], waves))
+    # SCC voice 4 plays voice 3's waveform: the latest one voice 3 set
+    shared = []
+    last = None
+    for k in range(len(states[3])):
+        if states[3][k][2] is not None:
+            last = states[3][k][2]
+        shared.append(last if last is not None else states[4][k][2])
+    # a voice 4 note before voice 3 ever played: its own until then
+    intro = find_intro([[s[:2] for s in st] for st in states], tune.loop)
+    end = intro + tune.loop
+    states = [st[:end] for st in states]
+    shared = shared[:end]
+    used = []
+    for st in states[:4]:
+        for vol, per, w in st:
+            if w is not None and w not in used:
+                used.append(w)
+    for w in shared:
+        if w is not None and w not in used:
+            used.append(w)
+    wave_ids = {w: i for i, w in enumerate(used)}
+    streams = []
+    for i, st in enumerate(states):
+        streams.append(encode(st, intro, kinds[i], wave_ids, shared if i == 4 else None))
+    return dict(tune=tune, period=period, intro=intro, end=end, streams=streams, kinds=kinds,
+                waves=[waves[w][0] for w in used], wave_ids=wave_ids, states=states, shared=shared)
+
+
+# ----- the MSX's rendering (what msx/sound.asm plays) -----
+
+PSG_LEVEL = [0.0] + [10 ** (-(15 - v) * 3 / 20) for v in range(1, 16)]
+
+
+def decode(stream, loop_off, ticks):
+    """A stream's (vol, period, wave number) per tick, looping."""
+    out = []
+    p = 0
+    vol, per, w = 0, 0, 0
+    while len(out) < ticks:
+        d = stream[p]
+        if d == 0:
+            if stream[loop_off] == 0:           # (an empty stream: silent)
+                return out + [(0, 0, 0)] * (ticks - len(out))
+            p = loop_off
+            continue
+        ctl = stream[p + 1]
+        p += 2
+        vol = ctl & 15
+        if ctl & 0x10:
+            per = stream[p] | stream[p + 1] << 8
+            p += 2
+        if ctl & 0x20:
+            w = stream[p]
+            p += 1
+        out += [(vol, per, w)] * d
+    return out[:ticks]
+
+
+def render(conv, seconds, tick_s):
+    """The MSX's output: the SCC's 5 voices (voice 4 on voice 3's waveform) and the PSG's 3."""
+    ticks = int(seconds / tick_s)
+    spt = RATE * tick_s
+    n = int(ticks * spt)
+    mix = np.zeros(n)
+    waves = [np.array(w, float) / 128 for w in conv["waves"]]
+    for i, (stream, loop_off) in enumerate(conv["streams"]):
+        st = decode(stream, loop_off, ticks)
+        kind = conv["kinds"][i]
+        out = np.zeros(n)
+        ph = 0.0
+        rng = np.random.default_rng(i)
+        lfsr_state = 1
+        for k, (vol, per, w) in enumerate(st):
+            a, b = int(k * spt), int((k + 1) * spt)
+            if not vol:
+                continue
+            m = b - a
+            if kind == "scc":
+                f = SCC_CLOCK / (32 * (per + 1))
+                idx = (ph + np.arange(m) * f * 32 / RATE).astype(np.int64) % 32
+                ph = (ph + m * f * 32 / RATE) % 32
+                wv = waves[w if i != 4 else w]
+                out[a:b] = wv[idx] * vol / 15
+            elif kind == "tone":
+                f = PSG_CLOCK / (16 * per)
+                x = (ph + np.arange(m) * f / RATE) % 1.0
+                ph = (ph + m * f / RATE) % 1.0
+                out[a:b] = np.where(x < 0.5, 1.0, -1.0) * PSG_LEVEL[vol]
+            else:
+                f = PSG_CLOCK / (16 * per)          # noise clock: a new random bit at f
+                hold = max(1, int(RATE / f))
+                bits = rng.choice([-1.0, 1.0], m // hold + 2)
+                out[a:b] = np.repeat(bits, hold)[:m] * PSG_LEVEL[vol]
+        mix += out * (0.55 if kind == "scc" else 0.45)
+    return mix
+
+
+def write_wav(path, x, rate=RATE):
+    x = np.clip(x / max(1e-9, np.abs(x).max()) * 0.9, -1, 1)
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes((x * 32000).astype("<i2").tobytes())
+
+
+def arcade_cut(capture, code, seconds, out):
+    """The arcade's own recording of the tune (the capture's sound.wav) from its command on."""
+    writes, cmds = load(capture)
+    t0 = next(c[0] for c in cmds if c[2] == code)
+    wav = Path(capture).with_name("sound.wav")
+    with wave.open(str(wav), "rb") as w:
+        rate, ch = w.getframerate(), w.getnchannels()
+        w.setpos(int(t0 * rate))
+        x = np.frombuffer(w.readframes(int(seconds * rate)), "<i2").astype(float)
+    if ch == 2:
+        x = x.reshape(-1, 2).mean(1)
+    write_wav(out, x, rate)
+
+
+def main(argv):
+    if len(argv) == 6 and argv[1] == "preview":
+        code = int(argv[3], 16)
+        conv = convert(argv[2], code)
+        secs = float(argv[4])
+        out = Path(argv[5])
+        out.parent.mkdir(parents=True, exist_ok=True)
+        write_wav(f"{out}_msx_ntsc.wav", render(conv, secs, VBL_NTSC))
+        write_wav(f"{out}_msx_arcade_tempo.wav", render(conv, secs, conv["period"]))
+        arcade_cut(argv[2], code, secs, f"{out}_arcade.wav")
+        sizes = [len(s) for s, _ in conv["streams"]]
+        print(f"{conv['tune'].name}: tick {conv['period'] * 1000:.2f} ms, intro {conv['intro']} + loop "
+              f"{conv['tune'].loop} ticks, {len(conv['waves'])} waveforms, streams {sizes} = {sum(sizes)} bytes")
+        return 0
+    if len(argv) == 6 and argv[1] == "calibrate":
+        rows = calibrate(argv[2], argv[3], int(argv[4], 16), float(argv[5]))
+        off = max(r[2] - r[3] for r in rows)
+        print("voice      MSX dB  arcade dB  MSX-arcade(rel)  centroid MSX / arcade Hz")
+        for i, name, m, a, cm, ca in rows:
+            print(f"{i} {name:6s} {m:7.1f} {a:9.1f} {m - a - off:10.1f}      {cm:7.0f} / {ca:7.0f}")
+        return 0
+    print(__doc__.strip().splitlines()[-2], file=sys.stderr)
+    return 2
+
+
+
+# ----- calibration against the arcade's voices alone (make sound with masks: tools/mamesound.lua) -----
+
+def wav_span(wav, t0, seconds):
+    with wave.open(str(wav), "rb") as w:
+        rate, ch = w.getframerate(), w.getnchannels()
+        w.setpos(int(t0 * rate))
+        x = np.frombuffer(w.readframes(int(seconds * rate)), "<i2").astype(float) / 32768
+    if ch == 2:
+        x = x.reshape(-1, 2).mean(1)
+    return x, rate
+
+
+def centroid(x, rate):
+    n = 4096
+    S = np.zeros(n // 2 + 1)
+    for s in range(0, len(x) - n, n):
+        S += np.abs(np.fft.rfft(x[s:s + n] * np.hanning(n)))
+    f = np.fft.rfftfreq(n, 1 / rate)
+    return float((S * f).sum() / max(1e-12, S.sum()))
+
+
+def calibrate(tune_capture, voices_capture, code, seconds):
+    """Each MSX voice's level and brightness against its arcade voice alone (the masks' runs in
+    `voices_capture`, `seconds` from each send)."""
+    conv = convert(tune_capture, code)
+    tune = conv["tune"]
+    writes, cmds = load(voices_capture)
+    wav = Path(voices_capture).with_name("sound.wav")
+    sends = [c for c in cmds if c[2] == code]
+    # the runs in order: all voices, then voice 0..8 alone (tools/mamesound.lua's list)
+    arcade = {}
+    for c, (t0, _k, _code) in enumerate(sends[1:10] if len(sends) > 9 else sends[:9]):
+        x, rate = wav_span(wav, t0, seconds)
+        arcade[f"opl{c}"] = (np.sqrt(np.mean(x ** 2)), centroid(x, rate))
+    names = tune.scc + [v.split(":")[0] for v in tune.psg]
+    ticks = int(seconds / conv["period"])
+    rows = []
+    for i, name in enumerate(names):
+        one = dict(conv)
+        one["streams"] = [s if j == i else (b"\x00", 0) for j, s in enumerate(conv["streams"])]
+        x = render(one, seconds, conv["period"])
+        rms = np.sqrt(np.mean(x ** 2))
+        a_rms, a_c = arcade[name]
+        rows.append((i, name, 20 * math.log10(max(1e-9, rms)), 20 * math.log10(max(1e-9, a_rms)), centroid(x, RATE), a_c))
+    return rows
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
