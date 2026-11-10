@@ -48,7 +48,18 @@ RATE = 44100
 MUSIC_DB = -9.0                    # the music under the effects (tools/msxsfx.py: the loudest at the SCC's
                                    # full): MAME's arcade mix has the effects some 15 dB over the music;
                                    # the SCC voices by their waveforms' amplitude (their 16 volumes kept
-                                   # for the envelopes), the PSG's 3 steps lower
+                                   # for the envelopes), the PSG's in their volumes, a sound never below 1
+                                   # (test37 put it to 0: the drums lost their soft hits, the kick's
+                                   # double its body)
+SCC_W = 0.55                       # render(): an SCC voice (its waveform / 128 x volume / 15) in the mix
+PSG_OVER_SCC_DB = 1.93             # openMSX (2026-11-10, Gradiente Expert, the cartridge's SCC): the PSG's
+                                   # square at volume 15 is 1.93 dB over the SCC's (+-127 at volume 15)
+PSG_W = SCC_W * 10 ** (PSG_OVER_SCC_DB / 20)    # a PSG voice (+-1 at volume 15) in render()'s mix
+PSG_TRIM_DB = 3.67                 # the PSG's voices this much down: render() had the PSG at 0.45 / 0.55
+                                   # (1.74 dB under the SCC) when the gains were measured against the
+                                   # arcade, so test36-37 played them 3.67 dB louder than meant
+PSG_SHIFT = round((MUSIC_DB - PSG_TRIM_DB) / 3)    # both in whole steps after test36's rounding: -4
+                                   # (-12 dB; per state after it, the voices' balance moved by 2 dB)
 
 
 @dataclass
@@ -62,18 +73,22 @@ class Tune:
 
 # Stage 1 ($33): opl0 the melody, opl2 its echo (+9 ticks, quieter), opl3 a counter-line, opl1 its
 # echo, opl4 and opl5 the chords (patches 10 and 11 in common), opl6 the bass, opl7 the drums (FB 7
-# noise and a metallic hat), opl8 the bass's attack (a kick on its notes). Left out: opl1 (an echo).
+# noise and a metallic hat), opl8 the bass's attack (a kick on its notes). Left out: the echoes opl1
+# and opl2.
 # ED-209 ($38): opl0-opl3 a 4-voice brass chord (one patch: 2 and 3 share the waveform), opl4 the
 # bass ostinato (B2), opl5 its held twin, opl8 its echo (+6 ticks, quieter), opl6 the snare, opl7
 # the kick. Left out: opl5 and opl8.
+# SCC channel 2 (None) is the sound effects' (msx/sound.asm): the music never gives a voice up to
+# them; the voice it would have had plays on the PSG's C (2026-11-10: test37 lent channels 3-4 and 2
+# to the effects, and the chords came and went with every shot).
 # The gains: each voice's level against the arcade's, measured with `calibrate` (the arcade's voices
-# alone, make sound with masks; 2026-11-09), toward their median. (Voices 6-8 alone gave levels that
-# never decayed, the masking's artefact: theirs stay 0.)
+# alone, make sound with masks; 2026-11-09; the voices moved to the PSG's C 2026-11-10), toward their
+# median. (Voices 6-8 alone gave levels that never decayed, the masking's artefact: theirs stay 0.)
 TUNES = {
-    0x33: Tune("stage1", ["opl0", "opl6", "opl3", "opl4", "opl5"], ["opl7:noise", "opl8", "opl2"], 2496,
-               {"opl0": 1.5, "opl6": 2.2, "opl3": 3.4, "opl4": -1.4, "opl5": -2.5, "opl2": -2.2}),
-    0x38: Tune("ed209", ["opl4", "opl0", "opl1", "opl2", "opl3"], ["opl6:noise", "opl7", "opl8"], 624,
-               {"opl4": -0.7, "opl0": 1.2, "opl1": 0.6, "opl3": -0.5}),
+    0x33: Tune("stage1", ["opl0", "opl6", None, "opl4", "opl5"], ["opl7:noise", "opl8", "opl3"], 2496,
+               {"opl0": 1.5, "opl6": 2.2, "opl3": -6.5, "opl4": -1.4, "opl5": -2.5}),
+    0x38: Tune("ed209", ["opl4", "opl0", None, "opl1", "opl2"], ["opl6:noise", "opl7", "opl3"], 624,
+               {"opl4": -0.7, "opl0": 1.2, "opl1": 0.6, "opl3": -9.4}),
 }
 
 
@@ -307,6 +322,12 @@ def psg_vol(db):
     return max(0, min(15, 15 - round(db / 3.0)))
 
 
+def psg_music_vol(db):
+    """A PSG voice's volume in the game: PSG_SHIFT steps down, never below 1 while psg_vol(db) (the full
+    level) is audible."""
+    return max(1, psg_vol(db) + PSG_SHIFT) if psg_vol(db) else 0
+
+
 def voice_states(tr, kind, waves, gain=0.0):
     """A voice's (ctl volume, period, wave) per tick from its OPL channel's ticks, `gain` dB louder."""
     out = []
@@ -331,13 +352,13 @@ def voice_states(tr, kind, waves, gain=0.0):
         elif kind == "tone":
             f = s["freq"] * co.mult
             per = max(1, min(4095, round(PSG_CLOCK / (16 * f)))) if f > 0 else 0
-            vol = psg_vol(db - MUSIC_DB)
+            vol = psg_music_vol(db)
             out.append((vol, per, None) if vol else (0, None, None))
         else:                                   # noise: its period from the note (MIDI 60: 8)
             midi = 69 + 12 * math.log2(s["freq"] / 440) if s["freq"] > 0 else 60
             bright = co.mult >= 4                  # the metallic hat (carrier at 7x): the shortest
             per = 1 if bright else max(1, min(31, round(8 * 2 ** ((60 - midi) / 12))))
-            vol = psg_vol(db - MUSIC_DB)
+            vol = psg_music_vol(db)
             out.append((vol, per, None) if vol else (0, None, None))
     return out
 
@@ -347,6 +368,8 @@ def mod_level_waves(tracks, voices, waves):
     its median level 3 ticks into a note."""
     notes = {}
     for v in voices:
+        if v is None:
+            continue
         tr = tracks[v]
         for i, s in enumerate(tr):
             if s["trig"] and i + 3 < len(tr) and s["freq"] > 0:
@@ -420,7 +443,10 @@ def convert(path, code):
     states = []
     kinds = []
     for v in tune.scc:
-        states.append(voice_states(tracks[v], "scc", waves, tune.gain.get(v, 0.0)))
+        if v is None:                           # (the effects' channel: silent)
+            states.append([(0, None, None)] * len(tracks["opl0"]))
+        else:
+            states.append(voice_states(tracks[v], "scc", waves, tune.gain.get(v, 0.0)))
         kinds.append("scc")
     for v in tune.psg:
         name, _, noise = v.partition(":")
@@ -519,7 +545,7 @@ def render(conv, seconds, tick_s):
                 hold = max(1, int(RATE / f))
                 bits = rng.choice([-1.0, 1.0], m // hold + 2)
                 out[a:b] = np.repeat(bits, hold)[:m] * PSG_LEVEL[vol]
-        mix += out * (0.55 if kind == "scc" else 0.45)
+        mix += out * (SCC_W if kind == "scc" else PSG_W)
     return mix
 
 
@@ -617,6 +643,8 @@ def calibrate(tune_capture, voices_capture, code, seconds):
     ticks = int(seconds / conv["period"])
     rows = []
     for i, name in enumerate(names):
+        if name is None:
+            continue
         one = dict(conv)
         one["streams"] = [s if j == i else (b"\x00", 0) for j, s in enumerate(conv["streams"])]
         x = render(one, seconds, conv["period"])
