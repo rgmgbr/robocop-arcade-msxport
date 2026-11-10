@@ -15,7 +15,7 @@ MAXSECONDS ?= 120
 
 IMG := $(BUILD)/arcade
 
-.PHONY: set verify info snap map load scene profile frame proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field rom dasm images seeds test clean
+.PHONY: set verify info snap map load scene profile frame proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike rom dasm images seeds test clean
 
 # A stage's joined play field for the MSX (tools/msxlevel.py; build/conv/stage<N>.til/.map/.pal/.png):
 # SCREEN 5 tiles, map and the joint palette (RoboCop at 1-7), in robocop2's formats.
@@ -85,6 +85,11 @@ hud: images
 enemies: images
 	$(VPYTHON) -I tools/msxenemies.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/frame/frame_pal.bin \
 		$(BUILD)/mame/frame/frame_palx.bin $(BUILD)/conv/stage1.pal $(BUILD)/conv 01 2b 02 01:12 05 0e 06 1d
+
+# The motorcycle drawn by the VDP at 90 % (tools/msxbike.py): build/conv/bike.bin, bike_tab.inc, bike.png
+bike: images
+	$(VPYTHON) -I tools/msxbike.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/frame/frame_pal.bin \
+		$(BUILD)/mame/frame/frame_palx.bin $(BUILD)/conv/stage1.pal $(BUILD)/conv
 
 # Engine 2: the play-field objects' frames (tools/msxfield.py: the gunman up high's atlas)
 field: images

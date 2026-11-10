@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""The motorcycle drawn into the play field by the VDP (docs/ENGINE2_PLAN.md, "The motorcycle drawn by
+the VDP at 90 %"): its pictures at 90 % of the arcade's, in the stage's colours, cut into slabs for
+the VRAM the display pages leave unseen.
+
+The pictures: draw_05's three records by picture (tools/msxenemies.py COMPOSITES: 1-2 riding, 3-4 the
+wheelie, 5 the turn; the even/odd pairs differ in the wheels' spokes), both facings, scaled to SCALE
+by msxenemies' scaled() (each pixel the area's mean, matched back to the picture's own pens), then
+matched to the stage's palette as the play-field objects' are (tools/msxfield.py: the distance with
+its lightness guard, never entry 0, which TIMP leaves out, nor 15, the hit flash's green), but the
+rider's olive trousers (pens 165-168, a hue the frozen palette lacks) on the greys 5, 6 and 7 by
+their lightness: matched as the rest, their dark shades went to the dark green 11 and their light ones
+to the greys, a speckle once scaled (the user's mock-up, 2026-11-10).
+
+The engine shows one action's pictures at a time: the wheelie (3-4), the turn (5) or riding (1-2),
+each in one facing. A set's pictures are cut into slabs of at most SLAB_H lines and packed into the
+bands the display never shows: lines 0-31 of pages 0 and 1 (lines 32-33 are the column jobs' tile row
+2; the play field shows 34-233, the strip 234-245). A slab is drawn with one LMMM (TIMP).
+
+Writes <out>/bike.bin (per set, its slabs' bytes, 2 pixels a byte, a slab's rows one after another,
+each set from a bank's start), bike_tab.inc (BK_* equates; bk_sets: per set its bank (from BIKE's
+first), address and byte count; bk_pics: per picture and facing its set, width, height, anchor and
+slabs: per slab its band x and line, height and first row) and bike.png (the pictures as the VDP will
+draw them, and the bands' packing).
+
+usage: msxbike.py <set .zip> <maincpu.bin> <pal.bin> <palx.bin> <stage .pal> <out dir>
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import msxenemies as me  # noqa: E402
+from enemy_frames import OBJ_PALETTE  # noqa: E402
+from levelmap import palette  # noqa: E402
+from msxgrade import DEFAULT as GRADE_DEFAULT, grade_pal  # noqa: E402
+from msxlevel import LAB_W, lab  # noqa: E402
+from robocop_frames import sprite_cells  # noqa: E402
+
+SCALE = 0.9                     # the user's choice (2026-11-10)
+SLAB_H = 32                     # a band's lines: 0-31 of a display page
+BANDS = ((0, 0), (256, 0))      # the bands' x in the 512-px view of pages 0-1 (page 0, page 1), line 0
+BAND_W = 256
+FLASH = 15
+TROUSERS = {165: 5, 166: 5, 167: 6, 168: 7}     # the rider's olive (pens of object palette 0) on greys
+SETS = (("riding", (1, 2)), ("wheelie", (3, 4)), ("turn", (5,)))
+BANK = 8192
+
+
+def colours(arc, raw):
+    """Each arcade pen's stage entry, and the entries' RGB as shown (the default colour grade)."""
+    g = grade_pal(raw, GRADE_DEFAULT)
+    shown = (np.array([((g[2 * i] >> 4) & 7, g[2 * i + 1] & 7, g[2 * i] & 7) for i in range(16)]) * 255 // 7)
+    la, lt = lab(arc[256:512].astype(np.float64)), lab(shown.astype(np.float64))
+    d = (((la[:, None, :] - lt[None]) ** 2) * LAB_W).sum(-1)
+    d += me.LIGHT_W * np.maximum(0.0, np.abs(la[:, None, 0] - lt[None, :, 0]) - me.LIGHT_TOL) ** 2
+    for pen, e in me.MATCH_AS.items():
+        d[16 * OBJ_PALETTE + pen] = (((lt[e][None] - lt) ** 2) * LAB_W).sum(-1)
+    d[:, 0] = 1e9
+    d[:, FLASH] = 1e9
+    best = d.argmin(1)
+    for pen, e in TROUSERS.items():
+        best[pen] = e
+    return best, shown
+
+
+def pictures(prog, cells, arc, best):
+    """{(picture, facing): (entries image (0 transparent), anchor x, anchor y)}, widths made even."""
+    spec = me.COMPOSITES[0x05]
+    spec["scale"] = SCALE
+    out = {}
+    for k, combo in enumerate(spec["pictures"], 1):
+        for fc in (0, 1):
+            img, ax, ay = me.composite(prog, cells, 0x05, combo, bool(fc), arc)
+            ent = np.where(img > 0, best[img.astype(np.int32)], 0).astype(np.uint8)
+            if ent.shape[1] % 2:                    # (even widths: the slabs' bytes)
+                ent = np.pad(ent, ((0, 0), (0, 1)))
+            out[(k, fc)] = (ent, ax, ay)
+    return out
+
+
+def pack(sizes):
+    """Shelves of slabs (w, h) across the bands, tallest first: [(band x, line)] in the given order."""
+    order = sorted(range(len(sizes)), key=lambda i: -sizes[i][1])
+    place = [None] * len(sizes)
+    band, x = 0, 0
+    for i in order:
+        w, h = sizes[i]
+        if x + w > BAND_W:
+            band, x = band + 1, 0
+        assert band < len(BANDS), f"the slabs do not fit the bands: {sizes}"
+        place[i] = (BANDS[band][0] + x, BANDS[band][1])
+        x += w
+    return place
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 7:
+        print(__doc__.strip().splitlines()[-1], file=sys.stderr)
+        return 2
+    cells = sprite_cells(Path(argv[1]))
+    prog = Path(argv[2]).read_bytes()
+    arc = palette(Path(argv[3]).read_bytes(), Path(argv[4]).read_bytes())
+    raw = Path(argv[5]).read_bytes()
+    out = Path(argv[6])
+    best, shown = colours(arc, raw)
+    pics = pictures(prog, cells, arc, best)
+    blob = bytearray()
+    sets_tab, pics_tab, previews = [], {}, []
+    for s, (name, members) in enumerate(SETS):
+        for fc in (0, 1):
+            slabs = []                              # (picture, first row, height)
+            for k in members:
+                ent = pics[(k, fc)][0]
+                for r0 in range(0, ent.shape[0], SLAB_H):
+                    slabs.append((k, r0, min(SLAB_H, ent.shape[0] - r0)))
+            place = pack([(pics[(k, fc)][0].shape[1], h) for k, _, h in slabs])
+            if len(blob) % BANK:
+                blob += bytes(BANK - len(blob) % BANK)
+            start = len(blob)
+            for (k, r0, h), (bx, by) in zip(slabs, place):
+                ent = pics[(k, fc)][0]
+                rows = ent[r0:r0 + h]
+                blob += bytes(((rows[:, 0::2] << 4) | rows[:, 1::2]).astype(np.uint8).ravel())
+                pics_tab.setdefault((k, fc), []).append((bx, by, h, r0))
+            n = len(blob) - start
+            assert n <= BANK, f"set {name} facing {fc}: {n} bytes"
+            sets_tab.append((name, fc, start // BANK, 0xA000 + start % BANK, n, [(k, r0, h, p) for (k, r0, h), p in zip(slabs, place)]))
+            previews.append((name, fc, slabs, place))
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "bike.bin").write_bytes(bytes(blob))
+    lines = ["; generated by tools/msxbike.py: the motorcycle's VDP pictures (msx/bikevdp.asm)",
+             f"BK_SCALE:   equ {round(SCALE * 100)}",
+             f"BK_SETS:    equ {len(sets_tab)}",
+             "bk_sets:                ; per set (riding, wheelie, turn) and facing: bank (from BIKE_BANK),",
+             "                        ; address, bytes, slabs: then per slab x (word), line, width, height"]
+    for name, fc, bank, addr, n, slabs in sets_tab:
+        lines.append(f"        db {bank}, {addr & 255}, {addr >> 8}, {n & 255}, {n >> 8}, {len(slabs)}"
+                     f"   ; {name} facing {fc}")
+        for k, r0, h, (bx, by) in slabs:
+            w = pics[(k, fc)][0].shape[1]
+            lines.append(f"        db {bx & 255}, {bx >> 8}, {by}, {w}, {h}")
+    lines.append("bk_pics:                ; per picture 1-5 and facing 0-1: its set, width, height, anchor x and y")
+    for k in range(1, 6):
+        for fc in (0, 1):
+            ent, ax, ay = pics[(k, fc)]
+            s = next(i for i, (name, f2, *_r) in enumerate(sets_tab) if f2 == fc and k in dict(SETS)[name])
+            lines.append(f"        db {s}, {ent.shape[1]}, {ent.shape[0]}, {ax}, {ay}   ; picture {k} facing {fc}")
+    (out / "bike_tab.inc").write_text("\n".join(lines) + "\n")
+    # the preview: each picture as drawn (3x), then the bands of each set
+    Z = 3
+    W = max(sum(pics[(k, fc)][0].shape[1] for k in range(1, 6)) for fc in (0, 1)) * Z + 6 * 12
+    H = 2 * max(e.shape[0] for e, _a, _b in pics.values()) * Z + 60 + len(previews) * (SLAB_H * 2 + 14)
+    im = Image.new("RGB", (max(W, 512 * 2 + 20), H), (40, 40, 48))
+    d = ImageDraw.Draw(im)
+    y = 10
+    for fc in (0, 1):
+        x = 10
+        hmax = max(pics[(k, fc)][0].shape[0] for k in range(1, 6))
+        for k in range(1, 6):
+            ent = pics[(k, fc)][0]
+            rgb = np.where(ent[..., None] > 0, shown[ent], (142, 180, 180)).astype(np.uint8)
+            p = Image.fromarray(rgb).resize((ent.shape[1] * Z, ent.shape[0] * Z), Image.NEAREST)
+            im.paste(p, (x, y + (hmax - ent.shape[0]) * Z))
+            x += p.width + 12
+        y += hmax * Z + 20
+    for name, fc, slabs, place in previews:
+        band = np.zeros((SLAB_H, 512), np.uint8)
+        for (k, r0, h), (bx, by) in zip(slabs, place):
+            ent = pics[(k, fc)][0]
+            band[by:by + h, bx:bx + ent.shape[1]] = ent[r0:r0 + h]
+        rgb = np.where(band[..., None] > 0, shown[band], (60, 60, 70)).astype(np.uint8)
+        p = Image.fromarray(rgb).resize((1024, SLAB_H * 2), Image.NEAREST)
+        d.text((10, y), f"{name} facing {fc}: pages 0 | 1, lines 0-31", fill=(255, 220, 0))
+        im.paste(p, (10, y + 12))
+        y += SLAB_H * 2 + 16
+    im.save(out / "bike.png")
+    print(f"{out / 'bike.bin'}: {len(blob)} bytes; sets: "
+          + ", ".join(f"{n}/{f} {b}b {len(sl)} slabs" for n, f, _bk, _a, b, sl in sets_tab))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
