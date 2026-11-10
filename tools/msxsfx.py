@@ -16,7 +16,7 @@ The table (sfx_tab.inc, in msx/sound.asm's bank): per command 0-4Fh 8 bytes: the
 SFX_BANK), the address (A000h + offset), the length in samples (with the padding; 0: no sound), the
 arcade channels it uses (bits 0-2 the YM2203's FM voices, 3-5 its SSG voices, 6 the OKI; bit 7 a stop
 command: the channels it silences), the priority (0 his shots and the bullets, 1 the other effects,
-2 the voices, 3 the jingle; his shots 1: GUN_PRI), the SCC volume (the arcade's level; his shots 15: GUN; the jingle the
+2 the voices, 3 the stage clear's voice and jingle; his shots 1: GUN_PRI), the SCC volume (the arcade's level; his shots 15: GUN; the jingle the
 music's: MUSIC_CMDS).
 
   python tools/msxsfx.py build <capture dir> <out dir>       sfx.bin, sfx_tab.inc, sfx.txt
@@ -57,8 +57,10 @@ GUN_PRI = 1                      # his shots' priority: the other effects' (one 
 # The stage-clear jingle ($3B, the YM3812's: music) at the MSX music's level, not the effects': the
 # effects' scale (GAIN) is BALANCE_DB under the music the MSX plays (2026-11-10, openMSX against MAME,
 # stage 1's tune: 690 against the arcade's 671 there, every effect 17.7 dB under its arcade balance),
-# whole (7 s; the other commands' 4 s cut it) and above every effect (priority 3)
+# whole (7 s; the other commands' 4 s cut it) and above every effect (TOP)
 MUSIC_CMDS = {0x3B}
+TOP = {0x4C, 0x3B}               # the stage's clear, its voice and its jingle: priority 3 (a thug's cry
+                                 # cut the voice in test38's first build: the port's thugs still come)
 BALANCE_DB = 17.7
 SPAN = {0x3B: 7.0}               # seconds of a command (else 4)
 
@@ -143,7 +145,7 @@ def sound_of(x, fs, t0, t1, drive=0.0):
 
 
 def priority(cmd, used):
-    if cmd in MUSIC_CMDS:
+    if cmd in TOP:
         return 3
     if cmd in SHOTS:
         return 0

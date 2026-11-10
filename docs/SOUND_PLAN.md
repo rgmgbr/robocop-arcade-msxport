@@ -110,7 +110,7 @@ The user's order (2026-11-09, after test32): the music and the sound effects nex
   sends each command (docs/ARCADE_ANALYSIS.md, "The sound requests"); the VBL reads them after its
   refill, and an effect starts at the next line interrupt. A command on one of the YM2203 voices the
   playing effect uses replaces it (the arcade's driver does); else it takes the slot when free or
-  when its priority is not under the playing one's (the stage-clear jingle 3, voices 2, effects 1,
+  when its priority is not under the playing one's (the stage clear's voice $4C and jingle 3, voices 2, effects 1,
   his shots 1 since test38, the enemies' bullets 0). The stop commands ($1D, $2A...) silence the slot on their FM voice;
   $01 all.
 - **The balance.** MAME's arcade mix has the effects some 15 dB over the music (stage 1's walk:
@@ -124,7 +124,8 @@ The user's order (2026-11-09, after test32): the music and the sound effects nex
   the enemies' projectiles') at volume 15, weapon 0's also soft-clipped (tanh, drive 2: +2.3 dB):
   $07 +10 dB over the music, weapons 1-3 within 1 dB of the arcade's balance; the stage-clear
   jingle $3B, the YM3812's music, at the music's level (17.7 dB up: volume 15; -2.3 dB against the
-  stage's music, the arcade's -1.6), whole (5.7 s: test37 cut it at 4 s) and above every effect.
+  stage's music, the arcade's -1.6), whole (5.7 s: test37 cut it at 4 s) and above every effect, as the clear's voice $4C (a thug's
+  cry cut it: the port's thugs still come after ED-209 leaves).
 - **Checked** (openMSX, the shooting walk to the stage's clear, channel 2 recorded alone, every
   effect's start logged): the SCC's output equals the PCM sample for sample (its 8 bits x volume >> 4)
   but for the first 6 samples of each effect: test38 on the Expert (MSX2) 245 effects of 21 commands,
