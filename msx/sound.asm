@@ -52,7 +52,9 @@ SCC_DEF:    equ 098E0h          ; the deformation register (the SCC's; the SCC-I
 SCC_DEF2:   equ 098C0h
 PER_60:     equ 455             ; the effects' period: a sample every 456 clocks (two lines)
 PER_50:     equ 683             ;   at 50 Hz every 684 (three lines)
-BANK_NEW:   equ 8128            ; the blob's new bytes a bank (64 more: the next bank's first ones)
+BANK_NEW:   equ 6080            ; the blob's new bytes a bank (64 more: the next bank's first ones),
+                                ; all below B800h: the MSX Pico+ shows the SCC there too while 3Fh is at
+                                ; 9000h (tools/msxsfx.py PAGE; the tunes alike: rd)
 
 PS_ON:      equ 0               ; an effect's slot (PS_SIZE bytes from pcm_s): 0 free, 1 playing, 2 its
                                 ;   last samples written (silent at the next refill), 3 to start at
@@ -389,10 +391,12 @@ mr4:
         ld (ix+MV_PTR+1),h
         pop bc
         ret
-rd:                             ; A = (HL), HL on (past BFFFh: A000h of the next bank)
-        ld a,(hl)
+rd:                             ; A = (HL), HL on (past B7FFh: A000h of the next bank; tools/msxmusic.py
+        ld a,(hl)               ; PAGE: the MSX Pico+ shows the SCC at B800h-BFFFh too, 3Fh at 9000h)
         inc hl
-        bit 6,h
+        bit 3,h                 ; (HL A000h-BFFFh: B8h-BFh have bits 3 and 4 set)
+        ret z
+        bit 4,h
         ret z
         ld h,0A0h
         push af
@@ -670,7 +674,9 @@ ps0:
         pop de
         ld a,(pcm_s+PS_ON)
         ld (pcm_on),a
-        jr z,arm_split          ; (none plays)
+        or a                    ; (test38-39 tested ps_slot's flags here: an effect ending at the split's
+        jr z,arm_split          ; refill left R#19 on line 0 with the split's routine in ISR_RAM, and
+                                ; every frame till the next effect showed the strip's registers)
         ld a,c
         or a
         jr z,arm_split          ; (the split's next)
@@ -900,13 +906,15 @@ pr_2:
         ex (sp),hl              ; HL -> PS_K, the samples' address on the stack
         ld (hl),e
         pop de
-pr_bank:                        ; DE = the samples' address: past the bank's new bytes (BFC0h on), the
+pr_bank:                        ; DE = the samples' address: past the bank's new bytes (B7C0h on), the
         ld a,d                  ; next bank
-        cp 0BFh
+        cp 0B7h
         jr c,pr_st
+        jr nz,pr_nx
         ld a,e
         cp 0C0h
         jr c,pr_st
+pr_nx:
         ld hl,-BANK_NEW
         add hl,de
         ex de,hl
