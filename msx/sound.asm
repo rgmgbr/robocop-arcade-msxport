@@ -17,12 +17,28 @@
 ;
 ; The main program asks through mus_q (msx/ram.inc): 1-MUS_TUNES a tune from its start, MQ_FADE
 ; the arcade's fade (its 15 volume steps, FADE_T VBLs each, then silence), MQ_STOP silence.
+;
+; The effects (docs/SOUND_PLAN.md, "The sound effects"): the arcade's own sounds, each command's
+; recorded alone in MAME, as 8-bit PCM (tools/msxsfx.py: blob SFX from bank SFX_BANK, sfx_tab.inc).
+; Two at once, each on an SCC channel taken from the music while it plays (slot 0 channel 3, and 4
+; whose waveform is 3's; slot 1 channel 2). The channel's 32-byte waveform is a ring: its period
+; 455 plays a sample every 456 clocks (two display lines, 7849.9 Hz), from position 0 when the effect
+; starts (the deformation register's bit 5: a frequency write restarts the waveform; real SCCs and
+; openMSX do it), and the refills write the samples due by the next one, PS_M ahead of the read
+; point, at fixed lines: the VBL (212), line interrupts at 0, 50, 100 and 150, and the split's (its
+; writes end near line 202). At 50 Hz (313 lines, none to aim at between 254 and the next frame's 0)
+; a sample every 3 lines, two of every three: the VBL, 250, 0, 66, 132 and the split.
+; The main program asks with sfx (msx/isr.asm: a ring of 8 commands, read at the VBL).
 
         include "main_labels.inc"
 
         org SND_AT
 j_snd_tick:  jp x_snd_tick
 j_snd_init:  jp x_snd_init
+j_pcm_vbl:   jp x_pcm_vbl
+j_pcm_line:  jp x_pcm_line
+j_pcm_split: jp x_pcm_split
+j_en_snd:    jp x_en_snd
 
 SCC_WAVE:   equ 09800h          ; 32 bytes a channel (channels 0-3; 4 plays 3's)
 SCC_FREQ:   equ 09880h          ; 2 bytes a channel: the period's low 8 bits, its high 4
@@ -31,6 +47,31 @@ SCC_ON:     equ 0988Fh          ; bits 0-4: the channels on
 PSG_A:      equ 0A0h
 PSG_W:      equ 0A1h
 FADE_T:     equ 3               ; VBLs a fade step (the arcade's $C2-$DE: 15 steps in 0.7 s)
+SCC_DEF:    equ 098E0h          ; the deformation register (the SCC's; the SCC-I's in SCC mode at 98C0h)
+SCC_DEF2:   equ 098C0h
+PER_60:     equ 455             ; the effects' period: a sample every 456 clocks (two lines)
+PER_50:     equ 683             ;   at 50 Hz every 684 (three lines)
+BANK_NEW:   equ 8128            ; the blob's new bytes a bank (64 more: the next bank's first ones)
+
+PS_ON:      equ 0               ; an effect's slot (PS_SIZE bytes from pcm_s): 0 free, 1 playing, 2 its
+                                ;   last samples written (silent at the next refill), 3 to start at
+                                ;   the next event, 4 restarted (its first refill and volume due)
+PS_REM:     equ 1               ;   60 Hz: samples due more (the write-ahead, at a start); 50 Hz: lines
+PS_BANK:    equ 2               ;   the next sample's bank (PS_REM to PS_BASE in the 60 Hz refill's order)
+PS_PTR:     equ 3               ;   word: its address (A000h-BFBFh)
+PS_LEFT:    equ 5               ;   word: samples left in the blob
+PS_K:       equ 7               ;   the next write's address in the SCC (low byte: PS_BASE + 0-31)
+PS_BASE:    equ 8               ;   its waveform's (low byte: 60h channel 3, 40h channel 2)
+PS_CH:      equ 9               ;   its SCC channel
+PS_VOL:     equ 10              ;   its volume (sfx_tab)
+PS_PH:      equ 11              ;   at 50 Hz: 1 when the next sample is a pair's second
+PS_OWN:     equ 12              ;   its channels' bits (pcm_own)
+PS_USE:     equ 13              ;   the arcade's channels it uses (sfx_tab)
+PS_PRI:     equ 14              ;   its priority
+PS_AGE:     equ 15              ;   its start's number (pcm_age)
+PS_CMD:     equ 16              ;   the command
+PS_M:       equ 17              ;   samples written ahead of the read point (slot 1's refill comes
+PS_SIZE:    equ 20              ;   after slot 0's: 6 against 5)
 
 MV_PTR:     equ 0               ; a voice (MV_SIZE bytes from mus_v): word, its next record
 MV_BANK:    equ 2               ;   its bank
@@ -52,15 +93,56 @@ si_clr:
         ld (hl),0
         inc hl
         djnz si_clr
+        ld hl,SFXR              ; (isr_install saves isr_head afterwards)
+        ld b,SFXR_END-SFXR
+si_clr2:
+        ld (hl),0
+        inc hl
+        djnz si_clr2
+        ld hl,ps_init           ; the slots' channels: slot 0 channel 3 (and 4, whose waveform is 3's),
+        ld de,pcm_s+PS_CH       ; slot 1 channel 2
+        ld bc,4
+        ldir
+        ld a,5
+        ld (pcm_s+PS_M),a
+        ld hl,ps_init+4
+        ld de,pcm_s+PS_SIZE+PS_CH
+        ld bc,4
+        ldir
+        ld a,6
+        ld (pcm_s+PS_SIZE+PS_M),a
+        ld a,060h
+        ld (pcm_s+PS_BASE),a
+        ld a,040h
+        ld (pcm_s+PS_SIZE+PS_BASE),a
+        ld hl,pcm_sch
+        ld a,(RG9SAV)           ; (bit 1: a PAL VDP)
+        and 2
+        ld (pcm_pal),a
+        jr z,si_tab
+        ld hl,pcm_schp
+si_tab:
+        ld (pcm_tab),hl
+        ld hl,pcm_isr_rom       ; the effects' line interrupt routine into RAM
+        ld de,PCM_ISR
+        ld bc,PCM_ISR_LEN
+        ldir
+        xor a
+        ld (SCC_DEF),a
+        ld (SCC_DEF2),a
         ld a,01Fh
         ld (SCC_ON),a
-snd_quiet:                      ; the SCC's and the PSG's volumes 0, the PSG's tones and noise off
-        xor a
-        ld hl,SCC_VOL
-        ld b,5
+snd_quiet:                      ; the SCC's and the PSG's volumes 0 (but the effects' channels), the
+        ld hl,SCC_VOL           ; PSG's tones and noise off
+        ld bc,0501h
 sqv1:
+        ld a,(pcm_own)
+        and c
+        jr nz,sqv2
         ld (hl),a
+sqv2:
         inc hl
+        sla c
         djnz sqv1
         ld e,0
         ld a,8
@@ -128,7 +210,7 @@ mus_cmd:
         ld c,(hl)
         call mus_at
         ld (mus_wb),a
-        ld (BANK_A000),a
+        call map_sa
         inc hl                  ; (the voices' number: 8)
         ld a,(RG9SAV)           ; the 50 Hz step (bit 1: a PAL VDP; 0 at 60 Hz)
         and 2
@@ -271,7 +353,7 @@ ma2:
 mv_rec:                         ; (B kept)
         push bc
         ld a,(ix+MV_BANK)
-        ld (BANK_A000),a
+        call map_sa
         ld l,(ix+MV_PTR)
         ld h,(ix+MV_PTR+1)
         call rd
@@ -279,7 +361,7 @@ mv_rec:                         ; (B kept)
         jr nz,mr1
         ld a,(ix+MV_LBANK)      ; the stream's end: on from its loop
         ld (ix+MV_BANK),a
-        ld (BANK_A000),a
+        call map_sa
         ld l,(ix+MV_LPTR)
         ld h,(ix+MV_LPTR+1)
         call rd
@@ -322,7 +404,7 @@ rd:                             ; A = (HL), HL on (past BFFFh: A000h of the next
         push af
         inc (ix+MV_BANK)
         ld a,(ix+MV_BANK)
-        ld (BANK_A000),a
+        call map_sa
         pop af
         ret
 
@@ -371,7 +453,12 @@ mo_voice:                       ; A = its changes (B kept)
         ld a,(ix+MV_KIND)
         or a
         jr nz,mo_psg
-        bit 2,c                 ; the SCC
+        ld a,e                  ; the SCC: a channel the effects hold is left to them (they give its
+        call ch_bit             ; voice everything again when they let it go)
+        ld hl,pcm_own
+        and (hl)
+        jr nz,mo_x
+        bit 2,c
         call nz,mo_wave
         bit 1,c
         jr z,mos1
@@ -407,7 +494,7 @@ mo_wave:                        ; its waveform into SCC channel E's (channel 4 p
         push bc
         push de
         ld a,(mus_wb)
-        ld (BANK_A000),a
+        call map_sa
         ld l,(ix+MV_WAVE)
         ld h,0
         add hl,hl
@@ -466,7 +553,806 @@ mop_v:
         out (PSG_W),a
         jr mo_x
 
+map_sa:                         ; (the music) A at A000h, sh_a too: the music runs with interrupts on and
+        ld (sh_a),a             ; the effects' line interrupt maps the shadows back
+        ld (BANK_A000),a
+        ret
+
+ch_bit:                         ; A = 1 << A (an SCC channel's bit)
+        push bc
+        ld b,a
+        inc b
+        ld a,080h
+cb1:
+        rlca
+        djnz cb1
+        pop bc
+        ret
+
+; --- the effects -------------------------------------------------------------------------------
+ps_init:    db 3,0,0,018h, 2,0,0,004h   ; (PS_CH, PS_VOL, PS_PH, PS_OWN of slots 0 and 1)
+
+x_pcm_vbl:                      ; (the VBL, interrupts off) the VBL's refill first (the waveforms run
+        push de                 ; on it), then the requests: a new effect starts at the next line
+        push ix                 ; interrupt of theirs
+        ld a,(pcm_on)
+        or a
+        ld a,0
+        call nz,pcm_sync        ; event 0
+pv_q:
+        ld a,(sfx_qh)
+        ld hl,sfx_qt
+        cp (hl)
+        jr z,pv_s
+        ld e,a
+        ld d,0
+        ld hl,sfx_qb
+        add hl,de
+        inc a
+        and 7
+        ld (sfx_qh),a
+        ld a,(hl)
+        call pcm_req
+        jr pv_q
+pv_s:
+        ld a,(pcm_new)          ; one to start with none playing: their line interrupts from the next
+        or a
+        jr z,pv_x
+        ld a,(pcm_on)
+        or a
+        jr nz,pv_x
+        inc a
+        ld (pcm_on),a
+        ld (pcm_ev),a
+        ld hl,(pcm_tab)         ; (the VBL's entry: its next line interrupt's R#19)
+        inc hl
+        ld a,(hl)
+        call arm_r19
+        call head_pcm
+pv_x:
+        pop ix
+        pop de
+        ret
+
+x_pcm_line:                     ; (a line interrupt of the effects', interrupts off: PCM_ISR has kept
+        push ix                 ; AF, BC, DE, HL) its refill
+        ld a,(pcm_ev)
+        call pcm_sync
+        pop ix
+        ret
+
+x_pcm_split:                    ; (after the split's writes) their refill; without effects the R800's
+        push de                 ; R#19 back on its split's first line (the Z80's stays the split's)
+        push ix
+        ld a,(pcm_on)
+        or a
+        jr z,xpp1
+        ld a,5
+        call pcm_sync
+        jr xpp2
+xpp1:
+        ld a,(cpu_r8)
+        or a
+        ld a,SPLIT_R19E
+        call nz,arm_r19
+xpp2:
+        pop ix
+        pop de
+        ret
+
+; A = the event (0 the VBL, 1-4 the line interrupts, 5 the split): the starting slots restarted, each
+; slot's samples due by the next event, then R#19 and ISR_RAM's head for the next line interrupt (the
+; split's when none plays; after the split the VBL comes first, through the split's routine)
+pcm_sync:
+        ld e,a
+        inc a
+        cp 6
+        jr c,ps0
+        xor a
+ps0:
+        ld (pcm_ev),a
+        ld d,0
+        ld hl,(pcm_tab)
+        add hl,de
+        add hl,de
+        ld b,(hl)               ; B = the lines to the next event
+        inc hl
+        ld c,(hl)               ; C = the next line interrupt's R#19 (0: the split's)
+        push de                 ; (E: the event)
+        push bc
+        ld a,(pcm_new)
+        or a
+        call nz,ps_starts
+        pop bc
+        push bc
+        ld ix,pcm_s
+        ld a,(ix+PS_ON)
+        or a
+        call nz,ps_slot
+        pop bc
+        push bc
+        ld ix,pcm_s+PS_SIZE
+        ld a,(ix+PS_ON)
+        or a
+        call nz,ps_slot
+        pop bc
+        pop de
+        ld a,(pcm_s+PS_ON)
+        ld hl,pcm_s+PS_SIZE+PS_ON
+        or (hl)
+        ld (pcm_on),a
+        jr z,arm_split          ; (none plays)
+        ld a,c
+        or a
+        jr z,arm_split          ; (the split's next)
+        call arm_r19
+        ld a,e
+        cp 5
+        ret z                   ; (after the split: the VBL first, through the split's routine)
+head_pcm:                       ; ISR_RAM: jp PCM_ISR
+        ld a,(pcm_head)
+        or a
+        ret nz
+        inc a
+        ld (pcm_head),a
+        ld a,0C3h
+        ld (ISR_RAM),a
+        ld hl,PCM_ISR
+        ld (ISR_RAM+1),hl
+        ret
+arm_split:                      ; the split's line interrupt next, its routine's first bytes back
+        ld a,(cpu_r8)
+        or a
+        ld a,SPLIT_R19
+        jr z,asp1
+        ld a,SPLIT_R19E
+asp1:
+        call arm_r19
+        ld a,(pcm_head)
+        or a
+        ret z
+        xor a
+        ld (pcm_head),a
+        ld hl,isr_head
+        ld de,ISR_RAM
+        ldi
+        ldi
+        ldi
+        ret
+arm_r19:                        ; R#19 = A
+        out (VDP_CTRL),a
+        ld a,080h+19
+        out (VDP_CTRL),a
+        ret
+
+ps_starts:                      ; the slots to start: their channels taken and silent, their waveforms
+        xor a                   ; restarted from position 0 (bit 5 of the deformation register: a
+        ld (pcm_new),a          ; frequency write restarts the channel's)
+        ld a,020h
+        ld (SCC_DEF),a
+        ld (SCC_DEF2),a
+        ld ix,pcm_s
+        call pst
+        ld ix,pcm_s+PS_SIZE
+        call pst
+        xor a
+        ld (SCC_DEF),a
+        ld (SCC_DEF2),a
+        ret
+pst:
+        ld a,(ix+PS_ON)
+        cp 3
+        ret nz
+        ld (ix+PS_ON),4
+        ld a,(ix+PS_OWN)
+        ld hl,pcm_own
+        or (hl)
+        ld (hl),a
+        call ps_quiet
+        ld a,(ix+PS_BASE)
+        ld (ix+PS_K),a
+        ld (ix+PS_PH),0
+        ld a,(pcm_pal)
+        or a
+        ld a,(ix+PS_M)          ; (60 Hz: PS_M samples more at its first refill)
+        ld de,PER_60
+        jr z,pst1
+        ld c,a                  ; (50 Hz: PS_M x 3 lines)
+        add a,a
+        add a,c
+        ld de,PER_50
+pst1:
+        ld (ix+PS_REM),a
+        ld a,(ix+PS_CH)
+        add a,a
+        add a,080h
+        ld l,a
+        ld h,098h
+        ld (hl),e
+        inc hl
+        ld (hl),d               ; (position 0 from here)
+        ret
+
+ps_slot:                        ; IX = a slot (A its state), B = the lines to the next event
+        cp 3
+        ret z                   ; (asked after this event's restarts)
+        cp 2
+        jr z,ps_free
+        cp 4
+        jr nz,ps_refill
+        ld (ix+PS_ON),1         ; (restarted: its first refill, then its volume)
+        call ps_refill
+        ld a,(ix+PS_CH)
+        add a,08Ah
+        ld l,a
+        ld h,098h
+        ld a,(ix+PS_VOL)
+        ld (hl),a
+        ret
+
+ps_free:                        ; silent; its channels the music's again (their voices written anew)
+        call ps_quiet
+        ld (ix+PS_ON),0
+        ld a,(ix+PS_OWN)
+        ld c,a
+        cpl
+        ld hl,pcm_own
+        and (hl)
+        ld (hl),a
+        push ix
+        ld ix,mus_v
+        ld b,8
+pf1:
+        ld a,(ix+MV_KIND)
+        or a
+        jr nz,pf2
+        ld a,(ix+MV_CH)
+        call ch_bit
+        and c
+        jr z,pf2
+        ld (ix+MV_CHG),7
+pf2:
+        ld de,MV_SIZE
+        add ix,de
+        djnz pf1
+        pop ix
+        ret
+
+ps_quiet:                       ; its channels' volumes 0 (slot 0: channel 4 too, its waveform being 3's)
+        ld a,(ix+PS_CH)
+        add a,08Ah
+        ld l,a
+        ld h,098h
+        ld (hl),0
+        ld a,(ix+PS_OWN)
+        and 010h
+        ret z
+        ld l,08Eh
+        ld (hl),0
+        ret
+
+; B = the lines to the next event: the samples due by then (PS_M ahead of the read point) from the
+; blob into the waveform, at most those left (the blob's zeros after each sound play on until the
+; next refill silences it)
+ps_refill:
+        ld a,(pcm_pal)
+        or a
+        jp nz,pr_pal
+        push ix
+        pop hl
+        inc hl                  ; (PS_REM)
+        ld a,b                  ; 60 Hz: a sample every two lines (the lines even), and the write-ahead
+        rrca                    ; at a start
+        add a,(hl)
+        ld (hl),0
+        ld c,a                  ; C = the samples due
+        inc hl                  ; (PS_BANK)
+        ld a,(hl)
+        ld (BANK_A000),a
+        inc hl
+        ld e,(hl)
+        inc hl
+        ld d,(hl)               ; DE = their address
+        inc hl                  ; (PS_LEFT) less those, at most those left
+        ld a,(hl)
+        sub c
+        ld b,a
+        inc hl
+        ld a,(hl)
+        sbc a,0
+        jr nc,pr_n
+        dec hl                  ; (fewer left: those, then none)
+        ld c,(hl)
+        inc hl
+        xor a
+        ld b,a
+pr_n:
+        ld (hl),a
+        dec hl
+        ld (hl),b
+        or b
+        jr nz,pr_go
+        ld (ix+PS_ON),2         ; (all written: silent at the next refill)
+        ld a,c
+        or a
+        ret z
+pr_go:
+        inc hl
+        inc hl                  ; (PS_K)
+        push hl
+        ld a,(hl)
+        inc hl
+        ld b,(hl)               ; B = the waveform's base
+        ex de,hl                ; HL = the samples
+        ld e,a
+        ld d,098h               ; DE = the waveform's place
+        ld a,b
+        add a,32
+        sub e                   ; the room to the waveform's end
+        cp c
+        jr nc,pr_1
+        push bc
+        ld c,a
+        ld b,0
+        ldir
+        pop bc
+        sub c
+        neg
+        ld e,b                  ; (the rest from its start)
+        ld c,a
+pr_1:
+        ld a,b
+        ld b,0
+        ldir
+        add a,32                ; (at the waveform's end: its start)
+        cp e
+        jr nz,pr_2
+        sub 32
+        ld e,a
+pr_2:
+        ex (sp),hl              ; HL -> PS_K, the samples' address on the stack
+        ld (hl),e
+        pop de
+pr_bank:                        ; DE = the samples' address: past the bank's new bytes (BFC0h on), the
+        ld a,d                  ; next bank
+        cp 0BFh
+        jr c,pr_st
+        ld a,e
+        cp 0C0h
+        jr c,pr_st
+        ld hl,-BANK_NEW
+        add hl,de
+        ex de,hl
+        inc (ix+PS_BANK)
+pr_st:
+        ld (ix+PS_PTR),e
+        ld (ix+PS_PTR+1),d
+        ret
+
+pr_pal:                         ; 50 Hz: a sample every 3 lines, two of every three from the blob
+        ld a,(ix+PS_REM)
+        add a,b
+        ld e,a
+        ld d,0
+        ld hl,div3
+        add hl,de
+        ld c,(hl)               ; C = the samples due (the lines / 3)
+        ld a,c
+        add a,a
+        add a,c
+        neg
+        add a,e
+        ld (ix+PS_REM),a        ; (the lines left over)
+        ld a,(ix+PS_LEFT+1)     ; at most two thirds of those left (the reads within the blob's zeros)
+        or a
+        jr nz,pr_p5
+        ld e,(ix+PS_LEFT)
+        ld hl,div3
+        add hl,de
+        ld a,(hl)
+        add a,a
+        cp c
+        jr nc,pr_p5
+        ld c,a
+pr_p5:
+        ld a,c
+        or a
+        jp z,pr_pend
+        ld a,(ix+PS_BANK)
+        ld (BANK_A000),a
+        ld l,(ix+PS_PTR)
+        ld h,(ix+PS_PTR+1)
+        push hl
+        ld e,(ix+PS_K)
+        ld d,098h
+        ld a,(ix+PS_BASE)
+        add a,32
+        sub e                   ; the room to the waveform's end
+        ld b,0
+        cp c
+        jr nc,pp_1
+        push bc
+        ld c,a
+        call dcopy
+        pop bc
+        ld a,(ix+PS_BASE)
+        add a,32
+        sub (ix+PS_K)           ; (the room again)
+        neg
+        add a,c
+        ld c,a                  ; (the rest from the waveform's start)
+        ld e,(ix+PS_BASE)
+        ld b,0
+pp_1:
+        call dcopy
+        ld a,(ix+PS_BASE)
+        add a,32
+        cp e
+        jr nz,pp_2
+        ld e,(ix+PS_BASE)
+pp_2:
+        ld (ix+PS_K),e
+        pop de                  ; the left less those read
+        push hl
+        or a
+        sbc hl,de
+        ex de,hl
+        ld l,(ix+PS_LEFT)
+        ld h,(ix+PS_LEFT+1)
+        or a
+        sbc hl,de
+        jr c,pr_pz
+        jr nz,pr_pl
+pr_pz:
+        ld hl,0
+        ld (ix+PS_ON),2
+pr_pl:
+        ld (ix+PS_LEFT),l
+        ld (ix+PS_LEFT+1),h
+        pop de
+        jp pr_bank
+pr_pend:
+        ld (ix+PS_ON),2
+        ret
+
+dcopy:                          ; (50 Hz) BC = C samples (1-32): two of every three from HL into DE;
+        ld a,(ix+PS_PH)         ; PS_PH 1 when the next is a pair's second
+        or a
+        jr z,dc_p0
+        ldi                     ; (a pair's second, its third left out)
+        inc hl
+        xor a
+        ld (ix+PS_PH),a
+        or c
+        ret z
+dc_p0:
+        ld a,c
+        srl a                   ; the pairs
+        jr z,dc_1
+dc_p:
+        ldi
+        ldi
+        inc hl
+        dec a
+        jr nz,dc_p
+dc_1:
+        ld a,c                  ; (the LDIs counted C down: 1 if one is left)
+        or a
+        ret z
+        ldi                     ; (a pair's first)
+        ld (ix+PS_PH),1
+        ret
+
+div3:                           ; (50 Hz) n / 3, n 0-255
+        db 0,0,0,1,1,1,2,2,2,3,3,3,4,4,4,5,5,5,6,6,6,7,7,7,8,8,8,9,9,9,10,10
+        db 10,11,11,11,12,12,12,13,13,13,14,14,14,15,15,15,16,16,16,17,17,17,18,18,18,19,19,19,20,20,20,21
+        db 21,21,22,22,22,23,23,23,24,24,24,25,25,25,26,26,26,27,27,27,28,28,28,29,29,29,30,30,30,31,31,31
+        db 32,32,32,33,33,33,34,34,34,35,35,35,36,36,36,37,37,37,38,38,38,39,39,39,40,40,40,41,41,41,42,42
+        db 42,43,43,43,44,44,44,45,45,45,46,46,46,47,47,47,48,48,48,49,49,49,50,50,50,51,51,51,52,52,52,53
+        db 53,53,54,54,54,55,55,55,56,56,56,57,57,57,58,58,58,59,59,59,60,60,60,61,61,61,62,62,62,63,63,63
+        db 64,64,64,65,65,65,66,66,66,67,67,67,68,68,68,69,69,69,70,70,70,71,71,71,72,72,72,73,73,73,74,74
+        db 74,75,75,75,76,76,76,77,77,77,78,78,78,79,79,79,80,80,80,81,81,81,82,82,82,83,83,83,84,84,84,85
+
+; A = a command (at the VBL): sfx_tab's entry; a stop silences the slots on its channels; a sound takes
+; the slot playing on one of its YM2203 voices (the arcade's: a new effect there replaces the old),
+; else a free one, else the one of lower priority (the older of equals) if not above its own. On the
+; Z80 the YM2203's effects keep to slot 0 (two at once cost a fifth of the Z80), the OKI's voices take
+; slot 1 first; the R800 has both for any.
+pcm_req:
+        cp 050h                 ; (50h-5Fh a projectile's type, 60h-63h his weapon: their commands)
+        jr c,pq_cmd
+        sub 050h
+        cp 014h
+        ret nc
+        ld e,a
+        ld d,0
+        ld hl,pq_pseudo
+        add hl,de
+        ld a,(hl)
+        or a
+        ret z
+pq_cmd:
+        ld c,a
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld de,sfx_tab
+        add hl,de
+        push hl
+        ld de,5
+        add hl,de
+        ld b,(hl)               ; B = its channels
+        inc hl
+        ld d,(hl)               ; D = its priority
+        pop hl
+        bit 7,b
+        jp nz,pq_stop
+        push hl
+        inc hl
+        inc hl
+        inc hl
+        ld a,(hl)
+        inc hl
+        or (hl)
+        pop hl
+        ret z                   ; (no sound)
+        ld ix,pcm_s
+        call pq_share
+        jr z,pq_take
+        ld ix,pcm_s+PS_SIZE
+        call pq_share
+        jr z,pq_take
+        bit 6,b                 ; (the OKI's: slot 1 first)
+        jr nz,pq_oki
+        ld a,(cpu_r8)
+        or a
+        jr nz,pq_any
+        ld ix,pcm_s             ; (Z80: slot 0 only)
+        jr pq_one
+pq_oki:
+        ld ix,pcm_s+PS_SIZE
+        ld a,(ix+PS_ON)
+        or a
+        jr z,pq_take
+pq_any:
+        ld ix,pcm_s
+        ld a,(ix+PS_ON)
+        or a
+        jr z,pq_take
+        ld ix,pcm_s+PS_SIZE
+        ld a,(ix+PS_ON)
+        or a
+        jr z,pq_take
+        ld a,(pcm_s+PS_PRI)     ; both playing: the one of lower priority, the older of equals
+        ld e,a
+        ld a,(pcm_s+PS_SIZE+PS_PRI)
+        cp e
+        jr c,pq_one             ; (IX: slot 1)
+        jr nz,pq_v0
+        ld a,(pcm_s+PS_SIZE+PS_AGE)
+        ld e,a
+        ld a,(pcm_s+PS_AGE)
+        sub e
+        jp p,pq_one             ; (slot 1 the older)
+pq_v0:
+        ld ix,pcm_s
+pq_one:
+        ld a,(ix+PS_ON)         ; a free slot, else one not of higher priority
+        or a
+        jr z,pq_take
+        ld a,d
+        cp (ix+PS_PRI)
+        ret c
+pq_take:                        ; HL = the entry, C = the command, B = its channels, D = its priority
+        ld (ix+PS_CMD),c
+        ld (ix+PS_USE),b
+        ld (ix+PS_PRI),d
+        ld a,(pcm_age)
+        inc a
+        ld (pcm_age),a
+        ld (ix+PS_AGE),a
+        ld a,(hl)
+        add a,SFX_BANK
+        ld (ix+PS_BANK),a
+        inc hl
+        ld a,(hl)
+        ld (ix+PS_PTR),a
+        inc hl
+        ld a,(hl)
+        ld (ix+PS_PTR+1),a
+        inc hl
+        ld a,(hl)
+        ld (ix+PS_LEFT),a
+        inc hl
+        ld a,(hl)
+        ld (ix+PS_LEFT+1),a
+        inc hl
+        inc hl
+        inc hl
+        ld a,(hl)
+        ld (ix+PS_VOL),a
+        ld (ix+PS_ON),3
+        ld a,1
+        ld (pcm_new),a
+        ret
+pq_share:                       ; Z: the slot plays on one of B's YM2203 voices
+        ld a,(ix+PS_ON)
+        or a
+        jr z,pqs_no
+        ld a,(ix+PS_USE)
+        and b
+        and 03Fh
+        jr z,pqs_no
+        xor a
+        ret
+pqs_no:
+        or 1
+        ret
+pq_pseudo:                      ; proj_spawn's $70C8 by type; player_attack's $185E7 by weapon
+        db 00Ah,00Fh,010h,00Ah,014h,028h,011h,014h,00Ah,014h,0,0,030h,0,0,0
+        db 007h,018h,009h,00Ah
+pq_stop:                        ; B = 80h + the channels: the slots on them silent
+        ld a,b
+        and 07Fh
+        ld b,a
+        ld ix,pcm_s
+        call pqk
+        ld ix,pcm_s+PS_SIZE
+pqk:
+        ld a,(ix+PS_ON)
+        or a
+        ret z
+        ld a,(ix+PS_USE)
+        and b
+        ret z
+        push bc
+        call ps_free
+        pop bc
+        ret
+
+; The effects' line interrupt routine, copied to PCM_ISR by x_snd_init (relative jumps only): ISR_RAM
+; jumps there while the next line interrupt is theirs (pcm_sync); without FH (a VBL, not expected
+; there) it reads S#0 as the split's routine does.
+pcm_isr_rom:
+        push af
+        push bc
+        push de
+        push hl
+        ld a,1
+        out (VDP_CTRL),a
+        ld a,08Fh
+        out (VDP_CTRL),a        ; R#15 = 1
+        in a,(VDP_CTRL)         ; S#1 (the read acknowledges FH)
+        rrca
+        jr nc,pis_s0
+        ld a,SND_BANK
+        ld (BANK_8000),a
+        call pcm_line
+        ld a,(sh_a)
+        ld (BANK_A000),a
+        ld a,(sh_8)
+        ld (BANK_8000),a
+        xor a
+        out (VDP_CTRL),a
+        ld a,08Fh
+        out (VDP_CTRL),a        ; R#15 = 0 (the VBL never comes here with FH: from line 150's refill
+        jr pis_x                ; to the VBL's, ISR_RAM holds the split's routine)
+pis_s0:
+        xor a
+        out (VDP_CTRL),a
+        ld a,08Fh
+        out (VDP_CTRL),a        ; R#15 = 0
+        in a,(VDP_CTRL)         ; S#0 (acknowledges VBLANK)
+        rlca
+        call c,isr_vbl
+pis_x:
+        pop hl
+        pop de
+        pop bc
+        pop af
+        ei
+        reti
+PCM_ISR_LEN: equ $-pcm_isr_rom
+
+; A = an event of the working slot's enemy (msx/enemies.asm, through snd_far with this bank at 8000h):
+; the arcade's sound for it, queued (sfx). 0 its death (obj_damage): type 4 $47, the $4C90 = 1 types
+; $48 (the thugs but $01 and $02, who cry at their death's first step); 1 its death's first step
+; (obj_step6): type $01 on the street $48, type $02 $49; 2 a type $01 off the street (it falls) $49;
+; 3 his punch lands (obj_step4): $3F on the thugs, else $0B; 4 his shot hits (obj_step3): the
+; armoured ($4C90 = 2) $1D; 5 it comes (obj_spawn's FUN_5F7A): every tenth of the thugs $45
+x_en_snd:
+        ld c,a
+        ld a,(en_type)
+        ld b,a
+        ld a,c
+        or a
+        jr nz,es1
+        ld a,b
+        cp 004h
+        ld a,047h
+        jp z,sfx
+        ld a,b
+        cp 003h
+        ret c
+        call es_thug
+        ret nz
+        ld a,048h
+        jp sfx
+es1:
+        dec a
+        jr nz,es2
+        ld a,b
+        cp 001h
+        ld a,048h
+        jp z,sfx
+        ld a,b
+        cp 002h
+        ret nz
+es_49:
+        ld a,049h
+        jp sfx
+es2:
+        dec a
+        jr z,es_49
+        dec a
+        jr nz,es3
+        ld a,b
+        call es_thug
+        ld a,03Fh
+        jp z,sfx
+        ld a,00Bh
+        jp sfx
+es3:
+        dec a
+        jr nz,es4
+        ld a,b
+        ld hl,arm_types
+        ld bc,13
+        cpir
+        ret nz
+        ld a,01Dh
+        jp sfx
+es4:
+        ld a,b
+        call es_thug
+        ret nz
+        ld hl,snd_spn
+        inc (hl)
+        ld a,(hl)
+        cp 10
+        ret c
+        ld (hl),0
+        ld a,045h
+        jp sfx
+es_thug:                        ; A = a type: Z for the thugs ($55D6 = 1)
+        ld hl,thug_types
+        ld bc,10
+        cpir
+        ret
+thug_types: db 001h,002h,003h,008h,009h,00Fh,01Dh,027h,028h,02Bh
+arm_types:  db 005h,00Ch,010h,011h,012h,013h,014h,016h,021h,022h,023h,024h,02Ch
+
+; the refills' schedule (per event: the lines to the next one, the next line interrupt's R#19 = its
+; line + R#23's 34, 0 the split's); the split's refill comes near line 200 (its writes end at 202)
+pcm_sch:                        ; 60 Hz (262 lines, every entry even): the VBL at 212, lines 0, 50,
+        db 50,34                ; 100, 150, the split (its refill near line 202)
+        db 50,84
+        db 50,134
+        db 50,184
+        db 52,0
+        db 10,34
+pcm_schp:                       ; 50 Hz (313 lines): the VBL, lines 250 (past the VBL's work with the
+        db 38,28                ; interrupts off), 0, 66, 132, the split
+        db 63,34
+        db 66,100
+        db 66,166
+        db 70,0
+        db 10,28
+
         include "music_tab.inc"  ; (mus_tab: here, after the code; before the org it came first)
+        include "sfx_tab.inc"    ; (sfx_tab, tools/msxsfx.py)
 
 SND_END:
         if SND_END > 09800h

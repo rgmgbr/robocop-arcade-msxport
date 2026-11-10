@@ -372,6 +372,8 @@ grs2:
         ld (ix+11),a
         ld (ix+12),0
         ld (ix+13),0
+        ld a,008h               ; (obj_1e's first tick: sound $08)
+        call sfx
         scf
         ret
 
@@ -455,6 +457,8 @@ grt_touch:
         ld a,10*DAMAGE_X
         call robo_loss
 grt_boom:
+        ld a,025h               ; (its death's explosion, explosion_spawn: sound $25)
+        call sfx
         ld l,(ix+6)
         ld h,(ix+7)
         ld de,7

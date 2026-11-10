@@ -173,10 +173,8 @@ i8d2:
         outi
         ld c,VDP_CTRL
         in a,(c)                ; S#1: the split's match acknowledged (R#15 still 1)
-        ld a,SPLIT_R19E
-        out (c),a
-        ld a,080h+19
-        out (c),a               ; R#19: the next frame's first match
+        call pcm_split_go       ; R#19: the effects' next line, else the next frame's first match
+        ld c,VDP_CTRL
 i8_s0:
         xor a
         out (c),a

@@ -82,7 +82,9 @@ st_dying:                       ; state 6 (player_st6 $17E80): no control; the w
         xor a
         ld (r_dphase),a
         ld (r_dtick),a
-        ld (r_hurt),a           ; (sound $3E with M4)
+        ld (r_hurt),a
+        ld a,03Eh               ; (player_st6: sound $3E)
+        call sfx
 sd1:
         ld a,(r_dphase)
         add a,022h
@@ -299,7 +301,10 @@ r_attack:                       ; player_attack ($184D6): a punch without the gu
         xor a
         ld (r_24a),a
         inc a
-        ld (r_24b),a            ; one shot a press ($185E6; sound 7 with M4)
+        ld (r_24b),a            ; one shot a press ($185E6), its sound ($185E7 by weapon: msx/sound.asm
+        ld a,(wp_cur)           ; turns 60h + the weapon into $07, $18, $09 or $0A)
+        add a,060h
+        call sfx
         ld hl,r_f236
         set 0,(hl)
 rat_go:

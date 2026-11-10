@@ -129,6 +129,15 @@ if soundlog or mute_fx or mute_music then
   tap(amem, 0x1000, 0x1001, "opl")
   tap(amem, 0x3800, 0x3800, "oki")
   tap(mem, 0x30c014, 0x30c015, "cmd")
+  if soundlog then              -- each request ($FF8DD5, then $199A queues it) with the writer's PC: "req"
+    local cpu = manager.machine.devices[":maincpu"]
+    mameplayer_sound[#mameplayer_sound + 1] = mem:install_write_tap(0xff8dd4, 0xff8dd5, "snd_req",
+      function(offset, data, mask)
+        if (mask & 0x00ff) == 0 then return end
+        soundlog:write(string.format("%.6f %d req %x %02x\n", manager.machine.time:as_double(), frames,
+          cpu.state["PC"].value, data & 0xff))
+      end)
+  end
 end
 local shown = {}
 mameplayer_tap = mem:install_write_tap(0x30c012, 0x30c013, "sprite_dma", function(offset, data, mask)

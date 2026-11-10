@@ -7,7 +7,9 @@ Layout (8 KB banks):
   its 16 lines, the 16 tiles' 8 bytes. Strips follow one another, so the data streams straight into
   VRAM from page 2;
 - then the map: MAP_COLS x MAP_ROWS little-endian words, the tile index of each cell, row by row;
-- then each --blob NAME=file, from a bank boundary (e.g. RoboCop's sprites, tools/msxsprites.py).
+- then each --blob NAME=file, from a bank boundary (e.g. RoboCop's sprites, tools/msxsprites.py);
+- bank 3Fh: the sound (--snd; the Konami SCC mapper shows the SCC's registers with that bank only);
+- from bank SFX_BANK (64: the image is then 1 MB): the effects' PCM (--sfx, tools/msxsfx.py).
 
 The image is padded to a power of two, 128 KB at least. rom.inc (next to the ROM) gives the code
 the banks and sizes (NAME_BANK for a blob, plus the blob's own .inc when there is one), and
@@ -19,7 +21,7 @@ A test build (--tag N) shows "TEST N" in hardware sprites (tag.inc: the text in 
 lightest entry over a bar in its darkest), so that a photo of a real machine tells which build it runs. The image must not hold "OPLL": the MSX Pico+ firmware
 then takes a Konami SCC ROM for an FM-PAC game (robocop2, 2026-10-22).
 
-usage: mkrom.py <level prefix, e.g. build/conv/stage1> <cols> <asm> <out.rom> [--tag N] [--damage N] [--energy N] [--blob NAME=file ...] [--ram2 asm] [--far asm] [--snd asm]
+usage: mkrom.py <level prefix, e.g. build/conv/stage1> <cols> <asm> <out.rom> [--tag N] [--damage N] [--energy N] [--blob NAME=file ...] [--ram2 asm] [--far asm] [--snd asm] [--sfx blob]
 (the prefix's .til, .map and .pal come from tools/msxlevel.py; z80asm assembles the code)
 """
 from __future__ import annotations
@@ -104,6 +106,7 @@ def lightest_darkest(pal: bytes) -> tuple[int, int]:
     return max(range(16), key=luma.__getitem__), min(range(16), key=luma.__getitem__)
 CODE_BANKS = 2
 ROM_MIN = 128 * 1024
+SFX_BANK = 64                   # the effects' PCM, past the sound's bank 3Fh
 TILE_END = 0xE000      # the tile cache (VRAM 10000h on) must end below the sprite tables at 1E000h
 
 
@@ -188,6 +191,11 @@ def main(argv: list[str]) -> int:
         i = argv.index("--snd")                 # Konami SCC mapper shows the SCC's registers (9800h) with it
         snd = Path(argv[i + 1])
         argv = argv[:i] + argv[i + 2:]
+    sfx = None
+    if "--sfx" in argv:                         # the effects' PCM (tools/msxsfx.py), from bank SFX_BANK
+        i = argv.index("--sfx")
+        sfx = Path(argv[i + 1])
+        argv = argv[:i] + argv[i + 2:]
     blobs = []
     while "--blob" in argv:
         i = argv.index("--blob")
@@ -237,6 +245,7 @@ def main(argv: list[str]) -> int:
         f"TAG_BG:     equ {lightest_darkest(pal)[1]}",
         f"RAM2_BANK:  equ {ram2_bank}",
         f"FAR_BANK:   equ {far_bank}",
+        f"SFX_BANK:   equ {SFX_BANK}",
     ] + an_eq + [f"{name}_BANK: equ {b}" for name, _, b in blob_at]) + "\n" + "".join(
         path.with_suffix(".inc").read_text() for _, path, _ in blob_at if path.with_suffix(".inc").exists()))
     pat = tag_patterns(f"TEST{tag}".ljust(6) + f"{tuning['ENERGY']:02d}") if tag else bytes(128)
@@ -382,6 +391,11 @@ def main(argv: list[str]) -> int:
         image = image.ljust(far_bank * BANK, b"\0") + fb
     if sb:
         image = image.ljust(labels["SND_BANK"] * BANK, b"\0") + sb
+    if sfx:
+        image = image.ljust(SFX_BANK * BANK, b"\0") + sfx.read_bytes()
+        if len(image) > 256 * BANK:
+            print(f"{sfx}: the image passes 2 MB", file=sys.stderr)
+            return 1
     size = ROM_MIN
     while size < len(image):
         size *= 2
@@ -395,7 +409,8 @@ def main(argv: list[str]) -> int:
           + "".join(f", {name} from bank {b}" for name, _, b in blob_at)
           + (f", RAM code {len(r2)} bytes in bank {ram2_bank}" if r2 else "")
           + (f", far code {len(fb)} bytes in bank {far_bank}" if fb else "")
-          + (f", sound {len(sb)} bytes in bank {labels['SND_BANK']}" if sb else ""))
+          + (f", sound {len(sb)} bytes in bank {labels['SND_BANK']}" if sb else "")
+          + (f", effects in banks {SFX_BANK}-{SFX_BANK + (sfx.stat().st_size - 1) // BANK}" if sfx else ""))
     return 0
 
 

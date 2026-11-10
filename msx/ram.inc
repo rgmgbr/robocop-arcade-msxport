@@ -329,6 +329,24 @@ mus_wp:    equ SNDR+9          ; word: its waveforms' address
 psg_mix:   equ SNDR+11         ; the PSG's mixer (register 7) the tune set
 mus_v:     equ SNDR+16         ; 8 voices x 16 bytes (msx/sound.asm MV_...)
 SNDR_END:  equ mus_v+8*16
+; the effects (msx/sound.asm's PCM: F2D0h-F30Fh, under the stack's lowest F35Ch)
+SFXR:      equ 0F2D0h
+sfx_qh:    equ SFXR            ; the requests' ring (sfx): its head, read by the VBL,
+sfx_qt:    equ SFXR+1          ;   its tail, written by sfx,
+sfx_qb:    equ SFXR+2          ;   its 8 commands
+pcm_own:   equ SFXR+10         ; the SCC channels the effects hold (bit n: channel n; the music skips them)
+pcm_on:    equ SFXR+11         ; nonzero: an effect playing (the line interrupts run)
+pcm_ev:    equ SFXR+12         ; the next line interrupt's event (msx/sound.asm's schedule, 1-4)
+pcm_age:   equ SFXR+13         ; the effects' starts so far (the older one gives way)
+pcm_pal:   equ SFXR+14         ; nonzero: a 50 Hz VDP (3 lines a sample, every third sample left out)
+isr_head:  equ SFXR+15         ; 3 bytes: ISR_RAM's first bytes (the split's interrupt routine's)
+pcm_new:   equ SFXR+18         ; nonzero: a slot to start at the next event
+pcm_head:  equ SFXR+19         ; nonzero: ISR_RAM jumps to PCM_ISR (else it holds isr_head)
+pcm_tab:   equ SFXR+20         ; word: the refills' schedule (60 or 50 Hz)
+pcm_s:     equ SFXR+22         ; 2 slots x 20 bytes (msx/sound.asm PS_...)
+SFXR_END:  equ pcm_s+40
+snd_spn:   equ SFXR_END        ; the thugs come so far, to ten (obj_spawn's FUN_5F7A: $FFB552's voice)
+ed_vc:     equ SFXR_END+1      ; ED-209's ticks since its fight began ($FFB554: its voice every 16)
 BM_ON:     equ ED_PH+2         ; (bm_on: 0 in ED-209's phases, its count's high byte)
 BM_Q0:     equ ED_PH+11        ; the crates' explosion's requests (msx/boom.asm; they share ED-209's
 BM_Q1:     equ ED_PH+14        ; bytes before it comes): x word (0: none), then y's low byte

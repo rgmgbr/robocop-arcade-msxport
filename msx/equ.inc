@@ -69,6 +69,12 @@ SND_BANK:  equ 03Fh            ; msx/sound.asm (tools/mkrom.py --snd): bank 3Fh 
 SND_AT:    equ 08000h          ; registers at 9800h with it; its entry points:
 snd_tick:  equ SND_AT          ;   the VBL's
 snd_init:  equ SND_AT+3        ;   init's (the chips silent)
+pcm_vbl:   equ SND_AT+6        ;   the effects at the VBL (requests, the VBL's refill),
+pcm_line:  equ SND_AT+9        ;   at a line interrupt of theirs,
+pcm_split: equ SND_AT+12       ;   after the split's writes,
+en_snd:    equ SND_AT+15       ;   an enemy's sound (A = the event: msx/sound.asm x_en_snd)
+PCM_ISR:   equ 0CE10h          ; the effects' line interrupt routine (pcm_isr_rom; ISR_RAM jumps to it
+                               ; when the next line interrupt is theirs)
 MQ_FADE:   equ 0FEh            ; mus_q: the fade,
 MQ_STOP:   equ 0FFh            ;   silence
 GR_FLY:    equ 64              ; the grenade's bullet types (msx/thrower.asm): in flight 64-71,

@@ -68,8 +68,45 @@ The user's order (2026-11-09, after test32): the music and the sound effects nex
   MAME's by octave bands: within 2 dB up to 1-2 kHz, the MSX 3-5 dB brighter above 4 kHz.
 - Not yet: the stage clear's jingle ($3B), other stages' tunes, MSX-MUSIC for the voices left out.
 
-## The sound effects (next)
+## The sound effects and voices (2026-11-10, test37)
 
-- The YM2203's SSG: its writes to the PSG directly, the period x 1.193 (its prescaler 1/2 at 1.5
-  MHz); its FM voices: an SCC voice or the PSG; the OKI's samples ($3E-$4F): to be decided (the PSG
-  as PCM like robocop2's speech, or the turbo R's PCM).
+- **The choice.** The arcade's effects come from the YM2203 (FM voices, often in its 3-slot mode:
+  metallic hits and explosions no SCC waveform can make, and the SSG) and its voices from the OKI
+  (cries, ED-209's words). The user (2026-11-10): voices "nítidas", decided by me. Every command is
+  played as 8-bit PCM of the arcade's own sound: each recorded alone by MAME (`make sfx`:
+  tools/mamesound.lua, $05-$30, $3B and $3E-$4F, 4 s each), cut at its start and at 40 dB under its
+  peak, resampled to 7849.9 Hz and stored with all 8 bits (tools/msxsfx.py: blob from bank 64, 51
+  banks; the ROM is 1 MiB). Its level is the SCC volume (sfx_tab), from MAME's: the loudest voice at
+  15.
+- **The player** (msx/sound.asm, bank 3Fh). Two slots on SCC channels taken from the music while
+  they play: slot 0 channel 3 (with 4, whose waveform is 3's), slot 1 channel 2. A channel's
+  32-byte waveform is a ring played at period 455 (a sample every 456 clocks: two display lines):
+  the effect's start restarts it at position 0 (bit 5 of the deformation register: a frequency
+  write restarts the channel; the real SCC's, openMSX's), and refills at fixed lines write the
+  samples due by the next one, 5 (slot 1: 6) ahead of the read point: the VBL, line interrupts at
+  0, 50, 100, 150 (the R#19 of PCM_ISR, a routine of its own in RAM), and the split's (its refill
+  near line 202). The music runs with interrupts on, so the line interrupts come through it (its
+  banks in the shadows meanwhile). At 50 Hz (313 lines; no line can be aimed at between 254 and
+  the next frame's 0) a sample every 3 lines, two of every three: the VBL, 250, 0, 66, 132, the
+  split.
+- **The requests.** The game calls `sfx` (msx/isr.asm: a ring of 8 commands) where the arcade
+  sends each command (docs/ARCADE_ANALYSIS.md, "The sound requests"); the VBL reads them after its
+  refill, and an effect starts at the next line interrupt. A command on one of the YM2203 voices a
+  playing effect uses replaces it (the arcade's driver does); else a free slot; else the one of
+  lower priority, the older of equals (voices 2, effects 1, his shots and the bullets 0). On the Z80
+  the YM2203's effects keep to slot 0 and the voices take slot 1 first (two at once cost about a
+  fifth of the Z80); on the R800 both slots take anything. The stop commands ($1D, $2A...) silence
+  the slots on their FM voice; $01 all.
+- **The balance.** MAME's arcade mix has the effects some 15 dB over the music (stage 1's walk:
+  music RMS 760, effects 4300). The music is now 9 dB lower (tools/msxmusic.py MUSIC_DB: the SCC's
+  waveforms at 45 instead of 127, the PSG 3 steps lower), the effects at the SCC's full.
+- **Checked** (openMSX, the shooting walk, the two channels recorded alone, every effect's start
+  logged): the SCC's output equals the PCM sample for sample (its 8 bits x volume >> 4) on the
+  Expert (MSX2), at 50 Hz (the Expert's VDP set to PAL) and on the FS-A1GT's R800, but for the
+  first samples of a voice (silent until its volume) and the samples where one effect replaces
+  another; the pictures unchanged (43 dumps each on the Expert, the HB-F1XDJ and the FS-A1GT: 129
+  exact, the HUD with them).
+- **The cost**: on the Z80 the effects take some 15-18 % of the CPU while they play (the
+  shooting walk's ticks from 10 to 90 s: 1014 against test36's 1217); the R800 keeps 30 ticks a
+  second.
+- Not yet: the other stages' calls; the bike's engine and other sounds of objects not ported.

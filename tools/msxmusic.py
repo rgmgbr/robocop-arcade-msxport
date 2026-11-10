@@ -45,6 +45,10 @@ EG_SCALE = 3579545 / OPL_CLOCK     # the YM3812's envelope times at 3.58 MHz, sl
 VBL_NTSC = 228 * 262 / SCC_CLOCK   # 16.69 ms
 VBL_PAL = 228 * 313 / SCC_CLOCK    # 19.94 ms
 RATE = 44100
+MUSIC_DB = -9.0                    # the music under the effects (tools/msxsfx.py: the loudest at the SCC's
+                                   # full): MAME's arcade mix has the effects some 15 dB over the music;
+                                   # the SCC voices by their waveforms' amplitude (their 16 volumes kept
+                                   # for the envelopes), the PSG's 3 steps lower
 
 
 @dataclass
@@ -282,7 +286,7 @@ def wave_of(patch, mod_db, freq):
     X[0] = 0
     w = np.fft.irfft(X, 512)[::16]
     peak = np.abs(w).max() or 1
-    return tuple(int(v) for v in np.clip(np.round(w / peak * 127), -128, 127)), base
+    return tuple(int(v) for v in np.clip(np.round(w / peak * 127 * 10 ** (MUSIC_DB / 20)), -128, 127)), base
 
 
 def wave_key(patch):
@@ -327,13 +331,13 @@ def voice_states(tr, kind, waves, gain=0.0):
         elif kind == "tone":
             f = s["freq"] * co.mult
             per = max(1, min(4095, round(PSG_CLOCK / (16 * f)))) if f > 0 else 0
-            vol = psg_vol(db)
+            vol = psg_vol(db - MUSIC_DB)
             out.append((vol, per, None) if vol else (0, None, None))
         else:                                   # noise: its period from the note (MIDI 60: 8)
             midi = 69 + 12 * math.log2(s["freq"] / 440) if s["freq"] > 0 else 60
             bright = co.mult >= 4                  # the metallic hat (carrier at 7x): the shortest
             per = 1 if bright else max(1, min(31, round(8 * 2 ** ((60 - midi) / 12))))
-            vol = psg_vol(db)
+            vol = psg_vol(db - MUSIC_DB)
             out.append((vol, per, None) if vol else (0, None, None))
     return out
 

@@ -39,6 +39,8 @@ def read(path: str):
             continue
         t, _fr, chip, off, d = line.split()
         t, off, d = float(t), int(off, 16), int(d, 16)
+        if chip == "req":
+            continue
         if chip == "cmd":
             cmds.append((t, d))
         elif chip == "oki":
