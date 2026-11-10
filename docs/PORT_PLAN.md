@@ -720,6 +720,21 @@ MSX Pico+ the SCC did not work; the C-BIOS MSX2 and MSX2+ did not behave normall
   openMSX: all 0 on the Expert, the HB-F1XDJ, the FS-A1GT and both C-BIOS machines, nothing too
   fast; a byte put wrong in the shown page during a run was found by P.
 
+  LAB 2 showed its counts for 8 s after every run and went on; the user wants the results to stay.
+  **LAB 3** behaves as follows:
+  - It runs 10 times (about 11 minutes on the Expert), then shows the counts and stays there.
+    The space bar starts 10 runs more, and the counts add up.
+  - A short press of the space bar during a test is latched in the VDP waits. The lab stops after
+    that test and shows the counts.
+  - The status line reads "LAB 3  RUN 003/010  TEST x  ERRORS 00000" (the wrong bytes so far).
+  - Counts are printed in decimal. The interrupt counters are the last run's: about 12,650 line
+    interrupts and 2,540 VBLs at 60 Hz.
+  - The first four wrong bytes get a line each.
+
+  In openMSX: 10 runs on the Expert with all counts 0, nothing too fast, the results kept, and
+  the space bar going on to 20; the stop after a test; one run each on the HB-F1XDJ and the
+  C-BIOS MSX2+, all 0.
+
 - github.com/rgmgbr/robocop-arcade-msxport, private since 2026-11-06 (the user's decision). Making
   it public is the user's call.
 - Commit and push each finished step. The remote is HTTPS: SSH is not set up for this account here.

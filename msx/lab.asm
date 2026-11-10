@@ -1,4 +1,4 @@
-; msx/lab.asm: VRAM LAB 2 (tools/mklab.py, make lab), a test ROM for the user's MSX2 Hotbit (a real
+; msx/lab.asm: VRAM LAB 3 (tools/mklab.py, make lab), a test ROM for the user's MSX2 Hotbit (a real
 ; V9938, Ademir Carchano's kit, with the MSX Pico+), where test44 drew strokes and test45 dots in the
 ; scenery that openMSX never shows (docs/PORT_PLAN.md, "Real machines"). openMSX showed that the game
 ; never leaves a port 99h pair, a status read or a palette write that its interrupt could split
@@ -6,11 +6,13 @@
 ; machine can tell: it makes the game's kinds of VRAM traffic under the game's conditions (SCREEN 5
 ; set by the game's registers, 8 sprites shown from the game's tables, its interrupts: the split
 ; with the display off and on, the effects' line interrupts, the VBL's registers), reads everything
-; back and counts the bytes that came out wrong. The counts show in page 1 for about 8 s (a photo),
-; then it starts again; they add up. A line at the top of the screen names the run and the test
-; under way, so that a photo of a stuck lab tells where.
+; back and counts the bytes that came out wrong. It runs RUNS_N times (or until the space bar is
+; down between two tests), then shows the counts in page 1 and stays there; the space bar then
+; runs RUNS_N more, the counts adding up. A line at the top of the screen names the run, the test
+; under way and the wrong bytes so far, so that a photo of a stuck lab tells where.
 ; Like the game, it calls the BIOS only for ENASLT at the start. LAB 1 set SCREEN 5 with CHGMOD and
-; wrote with CHPUT: the user's SX-2 with the Pico+ showed a blue screen and nothing else.
+; wrote with CHPUT: the user's SX-2 with the Pico+ showed a blue screen and nothing else. LAB 2
+; showed its counts for 8 s after every run and went on: the user wants them to stay.
 ;   V  all 128 KiB of VRAM, a pattern and its complement (a cell or chip fault), by 16 KiB block,
 ;      with the bits seen wrong in each
 ;   A  the CPU: 2 KiB from the cartridge to VRAM by unrolled OUTIs (the game's sprite uploads)
@@ -27,8 +29,8 @@
 ;   K  H with the copies made of 16 x 16 tiles (the game's tiles), the CPU's blocks between them
 ;   L  H with LMMM TIMP (the motorcycle's transparent copies) over a filled area
 ;   S  the chains' source at the end of the run; P the shown page's bands (a stray write)
-; Two counts for a test: the CPU's area / the VDP's. The first three wrong bytes: the test, the
-; VRAM address, the byte expected > the byte read. openMSX: all 0.
+; Two counts for a test: the CPU's area / the VDP's (decimal). The first four wrong bytes: the test,
+; the VRAM address, the byte expected > the byte read (hex). openMSX: all 0.
 ;
 ; VRAM: page 0 shown (bands of colours 1-13, the status line over lines 0-7); D2 page 1 lines 300-363
 ; (the results' page between runs); the CPU's area 10000h-107FFh; D1 page 2 lines 600-663; the source
@@ -60,45 +62,49 @@ WAIT_N:     equ 14300           ; D's wait before a command: ~120 ms of 30 T-sta
 D1_LINE:    equ 600
 D2_LINE:    equ 300
 SRC_LINE:   equ 768
-NREC:       equ 3
+NREC:       equ 4
 NOE:        equ 31              ; (no count)
+NCOUNT:     equ 27              ; the counts: 0-7 V's blocks, 8-24 the tests', 25 S, 26 P
+RUNS_N:     equ 10              ; runs before the results stay (~12 min on the Expert)
 
 RAMPAT:     equ 0C000h
 V:          equ 0C800h
 errs:       equ V               ; 32 words by index: 0-7 V's blocks, then the tests' (the table)
 vt_bits:    equ V+64            ; 8 bytes
 recs:       equ V+72            ; NREC x 6: test, A16, address lo, hi, expected, read
-n_rec:      equ V+90
-runs:       equ V+92            ; word
-n_fh:       equ V+94            ; word: line interrupts taken
-n_vbl:      equ V+96            ; word: VBLs taken
-seed:       equ V+98
-cur_t:      equ V+99
-e_cpu:      equ V+100
-e_cmd:      equ V+101
-t_flags:    equ V+102
-irq_en:     equ V+103
-bl_mode:    equ V+104
-i_next:     equ V+105
-vdp_id:     equ V+106
-v_r9:       equ V+107
-tx_col:     equ V+108
-tx_row:     equ V+109
-bad_exp:    equ V+110
-bad_got:    equ V+111
-vt_pass:    equ V+112
-dk_mode:    equ V+113
-dk_a16:     equ V+114
-chain_k:    equ V+115
-cb_src:     equ V+116           ; word
-cb_off:     equ V+118           ; word
-dk_line:    equ V+120           ; word
-dk_base:    equ V+122           ; word
-tx_base:    equ V+124           ; word: the text's first line (0 the status, 256 the results)
-cmd_h:      equ V+128           ; 15 bytes
-spl_ram:    equ V+144           ; the split's list (8) and the strip's colours 8-15 (16)
-pal8:       equ V+168           ; 16 bytes: the bands' colours 8-15
-VLEN:       equ 184
+n_rec:      equ V+96
+runs:       equ V+98            ; word: the runs done
+n_fh:       equ V+100           ; word: line interrupts taken (this run)
+n_vbl:      equ V+102           ; word: VBLs taken (this run)
+goal:       equ V+104           ; word: the runs to reach before the results
+seed:       equ V+106
+cur_t:      equ V+107
+e_cpu:      equ V+108
+e_cmd:      equ V+109
+t_flags:    equ V+110
+irq_en:     equ V+111
+bl_mode:    equ V+112
+i_next:     equ V+113
+vdp_id:     equ V+114
+v_r9:       equ V+115
+tx_col:     equ V+116
+tx_row:     equ V+117
+bad_exp:    equ V+118
+bad_got:    equ V+119
+vt_pass:    equ V+120
+dk_mode:    equ V+121
+dk_a16:     equ V+122
+chain_k:    equ V+123
+cb_src:     equ V+124           ; word
+cb_off:     equ V+126           ; word
+dk_line:    equ V+128           ; word
+dk_base:    equ V+130           ; word
+tx_base:    equ V+132           ; word: the text's first line (0 the status, 256 the results)
+stop_req:   equ V+134           ; 1: the space bar seen down in a test's waits (vdp_busy)
+cmd_h:      equ V+136           ; 15 bytes
+spl_ram:    equ V+152           ; the split's list (8) and the strip's colours 8-15 (16)
+pal8:       equ V+176           ; 16 bytes: the bands' colours 8-15
+VLEN:       equ 192
 IM2_TAB:    equ 0CD00h
 ISR_AT:     equ 0CFCFh
 STACK:      equ 0D800h
@@ -159,13 +165,21 @@ lab:
         rrca
         and 01Fh
         ld (vdp_id),a
+        ld hl,RUNS_N
+        ld (goal),hl
 lab_run:
+        ld hl,0
+        ld (n_fh),hl
+        ld (n_vbl),hl
         call scr_setup          ; (SCREEN 5 for the VRAM test, the game's mode)
         ld a,'V'
         call status
         call vram_test
+        call stop_chk
+        jr z,lab_stop
         call scr_setup
         call run_tests
+        jr z,lab_stop           ; (the space bar)
         ld a,'S'
         call status
         ld a,'S'
@@ -180,7 +194,18 @@ lab_run:
         ld hl,(runs)
         inc hl
         ld (runs),hl
-        call show
+        ld de,(goal)
+        or a
+        sbc hl,de
+        jr c,lab_run
+lab_stop:
+        call show               ; the results, until the space bar: then RUNS_N runs more
+        xor a
+        ld (stop_req),a
+        ld hl,(runs)
+        ld de,RUNS_N
+        add hl,de
+        ld (goal),hl
         jr lab_run
 
 page2_rom:                      ; (msx/vdp.asm's)
@@ -555,17 +580,35 @@ tests:
         dw l_l
         db 0
 
-run_tests:
+run_tests:                      ; Z: stopped by the space bar (looked at between two tests)
         ld ix,tests
 rt1:    ld a,(ix+0)
         or a
-        ret z
+        jr z,rt_end
         push ix
         call run_one
         pop ix
+        call stop_chk
+        ret z
         ld de,7
         add ix,de
         jr rt1
+rt_end: or 1
+        ret
+stop_chk:                       ; Z: stop (the space bar down now, or seen down in the waits)
+        call space_down
+        ret z
+        ld a,(stop_req)
+        xor 1
+        ret
+space_down:                     ; Z: the space bar is down (the keyboard's row 8 through the PPI)
+        in a,(0AAh)
+        and 0F0h
+        or 8
+        out (0AAh),a
+        in a,(0A9h)
+        and 1
+        ret
 run_one:
         ld a,(ix+0)
         call status
@@ -1245,7 +1288,11 @@ vdp_busy:                       ; A bit 0 = CE (S#2), the interrupts off only ar
         ld a,08Fh
         out (VDP_CTRL),a
         call ei_if
-        ld a,b
+        call space_down         ; (the space bar latched: a short press stops after the test)
+        jr nz,vb_k
+        ld a,1
+        ld (stop_req),a
+vb_k:   ld a,b
         ret
 vdp_wait:
         call vdp_busy
@@ -1289,8 +1336,8 @@ vaddr:                          ; E bit 0 = A16, HL = A15-A0, C = 40h write / 0 
 ; --- text, without the BIOS: its font (CGTABL, in the main ROM at page 0), the left six pixels of a
 ; glyph, colour 15 on 0, 42 columns; tx_base the first line (0: the status line in page 0, 256: the
 ; results in page 1)
-status:                         ; A = the test's letter: the status line (interrupts off)
-        push af
+status:                         ; A = the test's letter: "LAB 3  RUN 003/010  TEST x  ERRORS 00000"
+        push af                 ; (interrupts off)
         di
         ld hl,0
         ld (tx_base),hl
@@ -1300,10 +1347,57 @@ status:                         ; A = the test's letter: the status line (interr
         ld hl,s_stat
         call puts
         ld hl,(runs)
-        call hex4
+        inc hl
+        call dec3
+        ld a,'/'
+        call putc
+        ld hl,(goal)
+        call dec3
         ld hl,s_test
         call puts
         pop af
+        call putc
+        ld hl,s_err
+        call puts
+        call err_sum
+        jp dec5
+err_sum:                        ; HL = all the counts added (FFFFh at most)
+        ld hl,0
+        ld de,errs
+        ld b,NCOUNT
+es1:    ld a,(de)
+        inc de
+        add a,l
+        ld l,a
+        ld a,(de)
+        inc de
+        adc a,h
+        ld h,a
+        jr c,es_max
+        djnz es1
+        ret
+es_max: ld hl,0FFFFh
+        ret
+dec5:                           ; HL = a number: 5 decimal digits (BC kept)
+        ld de,10000
+        call dec_d
+        ld de,1000
+        call dec_d
+dec3:                           ; HL < 1000: 3 decimal digits (BC kept)
+        ld de,100
+        call dec_d
+        ld de,10
+        call dec_d
+        ld a,l
+        add a,'0'
+        jp putc
+dec_d:                          ; HL = a number, DE = a power of ten: its digit, HL = the rest
+        ld a,'0'-1
+dd1:    inc a
+        or a
+        sbc hl,de
+        jr nc,dd1
+        add hl,de
         jp putc
 puts:                           ; HL -> a string ending in 0 (BC, DE kept)
         ld a,(hl)
@@ -1419,7 +1513,7 @@ crlf:   ld a,13
         ld a,10
         jp putc
 
-; --- the results in page 1, about 8 s (VBLs counted by polling S#0's F, the interrupts off)
+; --- the results in page 1, until the space bar (the interrupts off)
 show:
         di
         call vdp_wait
@@ -1448,17 +1542,20 @@ show:
         ld hl,s_runs
         call puts
         ld hl,(runs)
-        call hex4
+        call dec3
         ld hl,s_irq
         call puts
         ld hl,(n_fh)
-        call hex4
+        call dec5
         ld hl,s_vbl
         call puts
         ld hl,(n_vbl)
-        call hex4
+        call dec5
         ld hl,s_head
         call puts
+        call err_sum
+        call dec5
+        call crlf
         ld hl,s_v0
         call puts
         ld c,0
@@ -1512,13 +1609,20 @@ sh_s:   ld hl,s_s
         ld hl,s_none
         call puts
         jr sh_w
-sh_r:   ld b,a
+sh_r:   ld hl,s_rech
+        call puts
+        ld a,(n_rec)
+        ld b,a
         ld hl,recs
-shr1:   ld a,' '
+shr1:   call crlf
+        ld a,' '
+        call putc
         call putc
         ld a,(hl)
         call putc
         inc hl
+        ld a,' '
+        call putc
         ld a,(hl)
         call hex1
         inc hl
@@ -1541,14 +1645,18 @@ shr1:   ld a,' '
         call hex2
         inc hl
         djnz shr1
-sh_w:   ld b,240                ; 480 VBLs: 8 s at 60 Hz
-        call wait_vbl
-        ld b,240
-wait_vbl:                       ; B = VBLs: S#0's F polled (R#15 = 0)
-        in a,(VDP_CTRL)
-        rlca
-        jr nc,wait_vbl
-        djnz wait_vbl
+sh_w:   ld a,25                 ; the last line
+        ld (tx_row),a
+        xor a
+        ld (tx_col),a
+        ld hl,s_done
+        call puts
+sw1:    call space_down         ; the results stay: the space bar up, down, up again
+        jr z,sw1
+sw2:    call space_down
+        jr nz,sw2
+sw3:    call space_down
+        jr z,sw3
         ret
 clr1_t: db 0,0, 0,0, 0,0, 0,1, 0,1, 212,0, 0, 0, 0C0h
 sh_vrow:                        ; C = the first of 4 blocks: their counts
@@ -1560,7 +1668,7 @@ svr1:   ld a,' '
         inc c
         djnz svr1
         jp crlf
-sh_cnt:                         ; A = an index: its count, or 4 spaces (NOE)
+sh_cnt:                         ; A = an index: its count (5 decimal digits), or 5 spaces (NOE)
         cp NOE
         jr z,shc_n
         push hl
@@ -1574,7 +1682,7 @@ sh_cnt:                         ; A = an index: its count, or 4 spaces (NOE)
         inc hl
         ld d,(hl)
         ex de,hl
-        call hex4
+        call dec5
         pop de
         pop hl
         ret
@@ -1582,21 +1690,25 @@ shc_n:  ld a,' '
         call putc
         call putc
         call putc
+        call putc
         jp putc
-s_stat:     db "VRAM LAB 2  RUN ",0
+s_stat:     db "LAB 3  RUN ",0
 s_test:     db "  TEST ",0
-s_title:    db "VRAM LAB 2 (ROBOCOP ARCADE)  VDP ",0
+s_err:      db "  ERRORS ",0
+s_title:    db "VRAM LAB 3 (ROBOCOP ARCADE)  VDP ",0
 s_runs:     db 13,10,"RUNS ",0
-s_irq:      db "  LINE IRQ ",0
-s_vbl:      db "  VBL ",0
-s_head:     db 13,10,"WRONG BYTES (HEX, ADDED OVER RUNS)",13,10,0
+s_irq:      db "  LAST RUN IRQ ",0
+s_vbl:      db " VBL ",0
+s_head:     db 13,10,"WRONG BYTES, ALL RUNS: TOTAL ",0
 s_v0:       db "VRAM 00000-0FFFF",0
 s_v1:       db "VRAM 10000-1FFFF",0
 s_bits:     db "VRAM BITS",0
 s_s:        db "S SOURCE PAGE ",0
 s_p:        db "  P SHOWN PAGE ",0
-s_first:    db "FIRST:",0
+s_first:    db "FIRST WRONG:",0
 s_none:     db " NONE",0
+s_rech:     db " TEST ADDRESS EXPECTED>READ",0
+s_done:     db "DONE. SPACE BAR: 10 MORE RUNS",0
 l_a:        db "A CPU ROM>VRAM        ",0
 l_c:        db "C CPU +IRQ            ",0
 l_c2:       db "c CPU +IRQ NO BLANK   ",0
