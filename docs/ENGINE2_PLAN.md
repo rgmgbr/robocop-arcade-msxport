@@ -278,6 +278,21 @@ HB-F1XDJ and the FS-A1GT, a test ROM for the user's machines.
     25-30, 30-35 s): test26 133, 133, 98, 99, 120; test27 129, 115, 107, 101, 115.
   - Not yet: RoboCop's knock-back by its touch (his state 4), the sounds, the 4 blocked ticks (no
     wall where it rides), the crates' debris.
+- **The motorcycle's look, a study (2026-11-10).** The user: its size and drawing bother him, it is
+  distorted when it comes in; "o mais próximo do arcade". Cause: in sprites each 16-pixel line of a
+  sprite has one colour (three with an OR pair), and the bike's lines hold chrome, black tyres, the
+  grey engine and the rider's skin, green trousers and orange vest: its 12 sprites at 80 % show
+  grey and black bands, the wheels as striped blocks, and the wheelie (taller: 4 bands) a black
+  block at its foot. Drawn in the play field by the VDP (as ED-209, the grenade and the crates'
+  explosion), every pixel takes its own entry of the stage's palette: the arcade's shapes, the
+  trousers grey with dark green (no khaki or olive in the frozen palette). Mock-up:
+  build/msx/ROBOCOP_ARCADE_bike_vdp_mockup.png (arcade, sprites 80 % now, VDP 100 % and 80 %).
+  Its cost, from the measured speeds (HMMM ~170 KB/s, LMMM ~146 kpx/s): a tick restores the box
+  it left (the bike moves 8 px a tick, 16 between the two pages) and draws the new picture with
+  LMMM TIMP: riding 100 % (80 x 49) ~41 ms, the wheelie (66 x 77) ~53 ms; at 80 % 26 and 35 ms.
+  The turbo R's 33 ms a tick: at 100 % about 20-25 ticks a second while it rides, at 80 % about
+  its 30; the Z80's ticks (~70 ms, the CPU's) overlap the VDP's. It would pass behind the
+  sprites (RoboCop, the shots). The user to choose the size.
 - **The crates' explosions, the pickup's weapon and its counter (test28, 2026-11-09).** The user:
   "explosão das caixas; também falta o item que passa a funcionar ao pegar da caixa"; "a arma do item
   da caixa modifica a arma principal do robocop, além de ter um contador daquela arma".
