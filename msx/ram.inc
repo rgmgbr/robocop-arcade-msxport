@@ -84,6 +84,13 @@ tag_buf:   equ VARS+119        ; 32 bytes: its pattern being made
                                ; the shot went any way, the user on test9)
 sh_tab:    equ VARS+152        ; NSHOTS x 4: the shots' rows (y, x, pattern, kind; y HIDE_Y: none)
                                ; (VARS+164 to +167: r_kfrom, r_kv above)
+last_cmd:  equ VARS+168        ; 15 bytes: the VDP command issued last, its band (msx/vdp.asm)
+cmd_left:  equ VARS+184        ; word: the lines of a cut command after the band under way
+cmd_bh:    equ VARS+186        ; its bands' lines
+cmd_gate:  equ VARS+187        ; 1: no command may start (from the split's R#18 to the VBL's writes)
+cmd_redo:  equ VARS+188        ; 1: last_cmd to be issued again (the interrupt stopped it, or the gate)
+r18_now:   equ VARS+189        ; V9938: R#18 as the interrupt wrote it last (0 on the V9958)
+                               ; (VARS+190 to +199 free)
 shots:     equ VARS+200        ; 3 shots ($FFB286): aim (FFh: free), x (fraction, word), y (the same), age
 SHOT_LEN:  equ 8
 NSHOTS:    equ 3               ; weapon 0: three on screen at most ($185E2)

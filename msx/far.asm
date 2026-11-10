@@ -14,6 +14,7 @@ j_spr_init:  jp sprites_init
 j_kb_hit:    jp x_kb_hit
 j_kb_tick:   jp x_kb_tick
 j_scr_init:  jp screen_init
+j_isr_copy:  jp x_isr_copy
         include "ed209.asm"
         include "boom.asm"
         include "gren.asm"
@@ -23,3 +24,4 @@ j_scr_init:  jp screen_init
         include "ed209_tab.inc"
         include "sprinit_far.asm"
         include "scrinit_far.asm"
+        include "isrfar.asm"
