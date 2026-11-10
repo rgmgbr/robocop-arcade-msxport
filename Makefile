@@ -288,10 +288,10 @@ snap:
 test:
 	$(PYTHON) -I -m unittest discover -s tests -v
 
-# VRAM LAB 2 for real machines (msx/lab.asm, tools/mklab.py; docs/PORT_PLAN.md "Real machines")
+# VRAM LAB 3 for real machines (msx/lab.asm, tools/mklab.py; docs/PORT_PLAN.md "Real machines")
 lab:
 	@mkdir -p $(BUILD)/rom
-	$(PYTHON) -I tools/mklab.py $(BUILD)/rom/vramlab2.rom
+	$(PYTHON) -I tools/mklab.py $(BUILD)/rom/vramlab3.rom
 
 clean:
 	rm -rf $(BUILD)
