@@ -693,7 +693,7 @@ head_pcm:                       ; ISR_RAM: jp PCM_ISR
 arm_split:                      ; the split's line interrupt next, its routine's first bytes back
         ld a,(cpu_r8)
         or a
-        ld a,SPLIT_R19
+        ld a,SPLIT_R19Z
         jr z,asp1
         ld a,SPLIT_R19E
 asp1:

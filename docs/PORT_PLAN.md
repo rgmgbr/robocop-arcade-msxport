@@ -666,7 +666,17 @@ MSX Pico+ the SCC did not work; the C-BIOS MSX2 and MSX2+ did not behave normall
 - **The split's timing**, measured (openMSX, the Expert: the FH probe and the writes): R#18 for the
   strip 1728 VDP cycles after FH (median; at most 2382), inside the strip's first black line, 360
   cycles after line 199's last pixel; the HUD's colours done 4044-4698 cycles after FH, inside the
-  black lines. Left as it is.
+  black lines. Left as it was in test44.
+- **test45: the split as robocop2 made it for the same Hotbit** (the user's video of test44: the
+  strokes and the line above the HUD unchanged; frame by frame the strokes scroll with the scenery,
+  so they are in VRAM, and the line is a full-width light line in some frames only). Two of
+  robocop2's Hotbit findings the split did not follow: no VDP write right after the read of S#1
+  that acknowledged FH (the Hotbit lost such writes; a lost first byte of a port 99h pair pairs the
+  next bytes wrongly: registers and the VRAM address pointer of a main program's transfer under way
+  go astray), and the HUD's registers changed inside display-off lines. Now FH comes at the end of
+  line 197 (SPLIT_R19Z, the Z80 only), SPLIT_GAP turns (195 T-states) before the first write, the
+  display off from line 200, the sprites off, the strip's scroll and colours, the display on for
+  line 202 or 203 (msx/isr.asm, the measures there). The turbo R's split (isr8_rom) is unchanged.
 - **The SCC on the MSX Pico+** (robocop2's docs/MSX_ARCHITECTURE.md, "Stores to the SCC"): its SCC
   misses one store in four through (hl) or (de); the music's periods and volumes and the effects'
   start and volume went through (hl). Now every register store is to a fixed address (sound.asm

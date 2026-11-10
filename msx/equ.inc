@@ -23,7 +23,11 @@ PLAY_H:    equ 200             ; the HUD's strip under it (layout C, the user's 
 HUD_Y:     equ VIEW_Y+PLAY_H   ; the strip's page lines (234-245, in pages 0 and 1): 3 black lines (the
                                ; split's writes), the glyphs on 3-10 (tools/msxhud.py), a black line
 SPLIT_R19: equ VIEW_Y+PLAY_H-2 ; R#19: FH at the end of display line 198, the split (isr_rom)
-SPLIT_DLY: equ 5               ; the split's turns from the sprites' write to well past line 199's last pixel
+SPLIT_R19Z: equ SPLIT_R19-1   ; the Z80's: FH at the end of display line 197 (isr_rom: room for the gap)
+SPLIT_GAP: equ 15              ; the Z80 split's turns (13 T-states) from its read of S#1 to its first
+                               ; VDP write: none right after the read that acknowledged FH (the user's
+                               ; Hotbit lost such writes, robocop2's SP_GAP), and the display off
+                               ; written mid-line 199 (robocop2: R#1 taken near a line's start)
 CJ_ROW0:   equ VIEW_Y/16       ; the tile rows a column job draws: 2-14 (the shown lines; row 14's first
 CJ_END:    equ (VIEW_Y+PLAY_H+15)/16   ; CJ_LASTNY lines only: the strip is under it)
 CJ_LASTNY: equ VIEW_Y+PLAY_H-16*(CJ_END-1)
