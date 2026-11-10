@@ -648,7 +648,30 @@ and a run on a freshly powered machine. Release candidates go to the user for th
 5. **M5 and on: the rest of the game.** Stages 2-6, the bosses, the shooting bonus, the ending; speed
    passes; release candidates.
 
-## Repository
+## Real machines (test44, 2026-11-10)
+
+The user's reports on test43: the MSX2 Hotbit keeps its strokes and a line flashing right above the
+HUD while the scenery scrolls, its HUD showed STAGE CLEAR at 2:54 (a photo); on the SX-2 with the
+MSX Pico+ the SCC did not work; the C-BIOS MSX2 and MSX2+ did not behave normally.
+- **Power-on RAM.** openMSX powers its machines on with a fixed pattern; a real machine with
+  anything. Filled with random bytes at power-on (openMSX `debug write_block {Main RAM}`), the RAM
+  reaches the game's start as it was (the BIOS leaves C000h-F37Fh alone): ED_PH 67, ed_job 242 in
+  one try. hud_init ran before init cleared ED-209's bytes, so the HUD built its row with ED_PH >= 3:
+  STAGE CLEAR in the score's place (the Hotbit's photo); test43's `pump`, called in hud_init's
+  cells, ran a motorcycle job of garbage (an HMMM of 254 x 255 over pages 0-1, found on the C-BIOS
+  MSX2+, whose BIOS left such values: the ring's columns 16-17 gone). Now init zeroes the game's
+  RAM (C000h-F37Fh) before anything else, and every check runs with random power-on RAM, a seed
+  a machine. A stray job like these writes over the strip's black lines too, in both pages: the
+  likeliest cause of the Hotbit's flashing line (the pages alternate while the camera moves).
+- **The split's timing**, measured (openMSX, the Expert: the FH probe and the writes): R#18 for the
+  strip 1728 VDP cycles after FH (median; at most 2382), inside the strip's first black line, 360
+  cycles after line 199's last pixel; the HUD's colours done 4044-4698 cycles after FH, inside the
+  black lines. Left as it is.
+- **The SCC on the MSX Pico+** (robocop2's docs/MSX_ARCHITECTURE.md, "Stores to the SCC"): its SCC
+  misses one store in four through (hl) or (de); the music's periods and volumes and the effects'
+  start and volume went through (hl). Now every register store is to a fixed address (sound.asm
+  scc_vol, scc_per), the channels' enable is written again every VBL, the waveforms keep ldir and
+  ldi. In openMSX the music's SCC writes are the same as test43's, write for write.
 
 - github.com/rgmgbr/robocop-arcade-msxport, private since 2026-11-06 (the user's decision). Making
   it public is the user's call.
