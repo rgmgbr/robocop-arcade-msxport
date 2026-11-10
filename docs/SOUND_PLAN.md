@@ -128,10 +128,11 @@ The user's order (2026-11-09, after test32): the music and the sound effects nex
   cry cut it: the port's thugs still come after ED-209 leaves).
 - **Checked** (openMSX, the shooting walk to the stage's clear, channel 2 recorded alone, every
   effect's start logged): the SCC's output equals the PCM sample for sample (its 8 bits x volume >> 4)
-  but for the first 6 samples of each effect: test38 on the Expert (MSX2) 245 effects of 21 commands,
-  554975 samples, the jingle with them; at 50 Hz (the Expert's VDP set to PAL) 239, 360835; on the
-  FS-A1GT's R800 370, 616491: none differs. The pictures: see the test notes.
+  but for the first 6 samples of each effect: test38 (its ROM, 822d8144) on the Expert (MSX2) 210
+  effects of 21 commands, 521661 samples, the stage clear's voice and jingle whole among them; at
+  50 Hz (the Expert's VDP set to PAL) 213, 335554; on the FS-A1GT's R800 268, 544059: none differs.
+  The pictures: 43 dumps each on the Expert, the HB-F1XDJ and the FS-A1GT, 129 exact.
 - **The cost**: on the Z80 the effects take some 13 % of the CPU while they play (the shooting
-  walk's ticks from 10 to 90 s: test38 1063, test37 with two slots 1014, test36 1217); the R800
+  walk's ticks from 10 to 90 s: test38 1068, test37 with two slots 1014, test36 1217); the R800
   keeps 29-30 ticks a second.
 - Not yet: the other stages' calls; the bike's engine and other sounds of objects not ported.
