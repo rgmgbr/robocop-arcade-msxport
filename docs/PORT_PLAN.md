@@ -777,6 +777,45 @@ MSX Pico+ the SCC did not work; the C-BIOS MSX2 and MSX2+ did not behave normall
   all 0. Bytes put wrong with the debugger were counted on the right rows: a shown-page byte in
   test 18 (PAGE0 1 there only); a source byte in SP (copy errors from SP on, S 1).
 
+  **LAB 4 on the Hotbit** (the user's photo, 2026-11-10, 10 runs; measured; copy errors, then
+  stray bytes in the shown page):
+  - **18, R#18 changed:** 572 and 212.
+  - **ALL:** 1051 and 478.
+  - **NP:** 839 and 320.
+  - **Every other test 0:** F, I0, IS, R#18 written with its value (18S), the sprites toggled and
+    R#8 rewritten, the palette, R#2/R#5/R#6, the blank.
+  - S 0.
+  - First wrong bytes: 09631h 41h>11h (18), 09626h D2h>16h (ALL), 09693h C2h>CDh (NP).
+
+  **Found:** on that V9938, changing R#18 (the display adjust) while a command runs sends some of
+  the command's accesses to other addresses. The game changes R#18 at the split (the strip's 0)
+  and at the VBL (the fine scroll on the V9938) while its page copy, tiles and motorcycle run:
+  the dots. openMSX does not model it, and the MSX2 Technical Handbook does not mention it.
+  robocop2 uses the same R#18 scroll and strip on the V9938.
+
+  **The fix to check (LAB 5):** R#18 changes only with no command running.
+  - Before changing R#18 (at the split or the VBL), the interrupt routine stops a running command
+    (R#46 = 0).
+  - The split shuts a gate that the VBL opens after its R#18, so no command starts between them.
+  - Every command goes through cmd_go, which keeps its 15 bytes. vdp_busy issues a stopped
+    command again (it is idempotent: copies and fills from areas it does not write).
+  - Every command must fit between a VBL and the next split, or it is stopped every frame and
+    never ends. LAB 5's first build hung on LMMM bands of 240 x 16 (30,000 stops in openMSX): its
+    copies are bands of 240 x 16 for HMMM and 240 x 2 for LMMM. The game's 150-ms page copy will
+    be cut into bands.
+
+  LAB 5's tests:
+  - F: control;
+  - 18: unprotected (LAB 4's errors);
+  - 18I: R#18 changed only when idle, else put off;
+  - 18P: stopped and reissued;
+  - ALP: the whole interrupt routine, protected;
+  - KP: 16 x 16 tiles, protected;
+  - LP: LMMM TIMP, protected.
+
+  A run takes 35 s on the Expert. In openMSX: all 0. Stops per run: 18I 332 (put off), 18P 255,
+  ALP 253, KP 62, LP 150.
+
 - github.com/rgmgbr/robocop-arcade-msxport, private since 2026-11-06 (the user's decision). Making
   it public is the user's call.
 - Commit and push each finished step. The remote is HTTPS: SSH is not set up for this account here.
