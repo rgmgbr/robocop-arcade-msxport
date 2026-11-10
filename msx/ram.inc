@@ -30,6 +30,12 @@ cam_step:  equ VARS+30         ; the camera's step for the next tick
 cur_a:     equ VARS+32         ; the play field's scroll shown (nx_a, nx_b once applied): the VBL puts them
 cur_b:     equ VARS+33         ;   back every frame, after the split has set the strip's
 cpu_r8:    equ VARS+34         ; 1: a turbo R's R800 runs the game (cpu_detect)
+r_knock:   equ VARS+35         ; $FFB3C7: a knock-back a touch asked (its distance, 0 none), away from
+r_kfrom:   equ VARS+164        ;   word: the toucher's x (msx/knock.asm)
+r_kdir:    equ VARS+36         ; state 4 ($FFB254): 2 pushed right, 6 left
+r_kdist:   equ VARS+37         ;   ($FFB257) the distance,
+r_kx0:     equ VARS+38         ;   word ($FFB25A): his x when it began,
+r_kv:      equ VARS+166        ;   word ($FFB258): its slowing (1/256 px a tick, +10 a tick)
 joy:       equ VARS+40         ; the arcade's $FF8DD0: bit 0 up, 1 down, 2 left, 3 right, 4 attack, 5 jump
 joy_new:   equ VARS+41         ; $FF8DD1
 joy_old:   equ VARS+42         ; $FF8DD2
@@ -77,6 +83,7 @@ tag_buf:   equ VARS+119        ; 32 bytes: its pattern being made
                                ; sprites of his and 3 shots wrote its 216 over the first shot's aim:
                                ; the shot went any way, the user on test9)
 sh_tab:    equ VARS+152        ; NSHOTS x 4: the shots' rows (y, x, pattern, kind; y HIDE_Y: none)
+                               ; (VARS+164 to +167: r_kfrom, r_kv above)
 shots:     equ VARS+200        ; 3 shots ($FFB286): aim (FFh: free), x (fraction, word), y (the same), age
 SHOT_LEN:  equ 8
 NSHOTS:    equ 3               ; weapon 0: three on screen at most ($185E2)

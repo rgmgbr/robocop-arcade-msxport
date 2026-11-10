@@ -178,6 +178,7 @@
 0x17df4	function	player_st3
 0x17e2a	function	player_st4
 0x17e80	function	player_st6
+0x17f06	label	player_knock_setup
 0x18036	function	player_aim
 0x18184	label	player_hit_check
 0x181de	label	player_hit_table
@@ -185,6 +186,8 @@
 0x18268	function	player_hit_a
 0x18280	function	player_hit_b
 0x18290	function	player_move
+0x182ba	label	player_move_by
+0x183de	label	player_knock_move
 0x18450	function	player_clamp
 0x184d6	function	player_attack
 0x185ee	label	player_shot_table
@@ -193,6 +196,7 @@
 0x18734	function	player_anchor
 0x18772	function	player_camera
 0x188ba	label	player_ground
+0x18bb2	label	player_knock_wall
 0x18c66	function	player_jump_start
 0x18db6	function	player_jump_move
 0x18e8c	function	player_frames

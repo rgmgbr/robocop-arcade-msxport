@@ -149,10 +149,12 @@ gtk3:
         ld a,b
         cp EB_N
         jr c,gtk1
-        ld a,(gn_s+2)           ; GN_ANY: a picture drawn (box x not FFFFh)
+        ld a,(gn_s+2)           ; GN_ANY: a picture drawn (box x not FFFFh), or the motorcycle's
         ld hl,gn_s+GS_LEN+2
         and (hl)
         inc a
+        ld hl,BK_ANY            ; (msx/bikevdp.asm)
+        or (hl)
         ld (GN_ANY),a           ; (0 none: both FFh)
         ld a,(ed_job)
         or a

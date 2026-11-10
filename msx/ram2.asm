@@ -15,6 +15,7 @@ j_cr_land:   jp x_cr_land
 j_en_room:   jp x_en_room
 j_fo_patch:  jp x_fo_patch
 j_fo_nbr:    jp x_fo_nbr
+j_cr_wallj:  jp cr_wall
 
         include "crates.asm"
         include "fieldnb.asm"

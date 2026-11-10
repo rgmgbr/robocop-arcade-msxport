@@ -96,7 +96,8 @@ zxt1:
         jp z,ed_clear
         ret
 et_w0:                          ; (before it: the crates' explosion, msx/boom.asm, whose state shares its
-        call bm_tick            ; bytes: its arrival waits for the explosion's end, and for no job left
+        call bk_tick            ; bytes: its arrival waits for the explosion's end, and for no job left;
+        call bm_tick            ; the motorcycle's picture, msx/bikevdp.asm, in its bytes 24 on)
         ld a,(bm_on)            ; half done: et_wait clears it)
         or a
         ret nz
@@ -964,9 +965,17 @@ zedm1:
         jp score_de
 
 ; its touch ($CCD0 -> $D176, at 80 %: ed209_tab.inc's ed_touch_boxes, the feet, the legs and the head,
-; not by frame): RoboCop loses 10 x DAMAGE_X, it loses 1; 24 ticks between touches (his knock-back,
-; $596E = 32, is not ported)
+; not by frame): RoboCop loses 10 x DAMAGE_X, it loses 1 and knocks him back 32 px away from it ($596E:
+; msx/knock.asm); 24 ticks between touches, which wait while he is knocked back (obj_step5 $560E)
 ed_touch:
+        ld a,(r_seq)
+        and 3
+        ret nz
+        ld a,(r_state)
+        cp 4
+        ret z
+        cp 6
+        ret z
         ld a,(ex_cool)
         or a
         jr z,zet1
@@ -974,12 +983,6 @@ ed_touch:
         ld (ex_cool),a
         ret
 zet1:
-        ld a,(r_seq)
-        and 3
-        ret nz
-        ld a,(r_state)
-        cp 6
-        ret z
         call robo_body
         ld hl,ed_touch_boxes
         ld b,3
@@ -1001,6 +1004,10 @@ et3:
         ld (ex_cool),a
         ld a,10*DAMAGE_X
         call robo_loss
+        ld hl,(ex_x)
+        ld (r_kfrom),hl
+        ld a,32
+        ld (r_knock),a
         ld a,1
         jr ed_damage
 
@@ -1269,6 +1276,11 @@ x_ed_feed:
         jr c,zxf0
         cp 32
         jr c,zxf1
+        cp 48
+        jr c,zxf2
+        sub 48
+        jp x_bk_feed            ; (48 on: the motorcycle's, msx/bikevdp.asm)
+zxf2:
         sub 32
         jp x_gn_feed            ; (32 on: a grenade's, msx/gren.asm)
 zxf1:

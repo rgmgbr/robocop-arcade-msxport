@@ -24,6 +24,7 @@ robo_init:
         ld (r_invul),a
         ld (r_hurt),a
         ld (r_hid),a
+        ld (r_knock),a
         ld a,ENERGY
         ld (r_energy),a
         ld a,0FFh
@@ -42,6 +43,7 @@ robo_init:
         ret
 
 robocop:
+        call robo_hit           ; player_hit_check ($18184): a touch's knock-back asks for state 4
         ld a,(r_f236)           ; player_state_apply: a change asked last tick
         bit 6,a
         jr z,rc1
@@ -69,9 +71,21 @@ rc3:
         jp z,st_ground
         dec a
         jp z,st_air
+        cp 3
+        jr z,st_knock
         cp 5
         jp z,st_dying
         ret
+
+st_knock:                       ; state 4 (player_st4 $17E2A), knocked back: msx/knock.asm, in the far bank
+        ld hl,kb_tick
+        jr kb_far
+robo_hit:
+        ld hl,kb_hit
+kb_far:
+        ld a,FAR_BANK
+        call mapa
+        jp (hl)
 
 st_dying:                       ; state 6 (player_st6 $17E80): no control; the whole-body frames $22 and
         ld a,(r_f237)           ; $23, 8 ticks each (player_frames' $19174), then a new life at his

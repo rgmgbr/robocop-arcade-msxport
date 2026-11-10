@@ -314,6 +314,41 @@ HB-F1XDJ and the FS-A1GT, a test ROM for the user's machines.
   - It passes behind the sprites; its explosions and wheels stay sprites.
   - Steps: tools/msxbike.py (the pictures, slabs, table, preview); the VRAM loads; the V9938 job;
     the V9958 job; tools/checkframe.py's model of it; checks on the three machines and the speed.
+  - Done (test41, 2026-11-10): msx/bikevdp.asm in the far bank (its state BKR at F224h, its
+    temporaries BKT at F2FAh, the effects' unused second slot), its job ed_job 48-62, the tile
+    cache's slots held while it rides (msx/tiles.asm: tc_ref 2 passed by the clock),
+    tools/checkframe.py's model (the box drawn and its picture; unchecked while a job runs). Found on
+    the way: a state that overwrote RAM2's code (moved to F224h), a set loaded by the feeder while
+    bank 8000h held another's (bk_feed), the jobs back to back starving the V9958 ring's columns
+    (bk_scroll), an odd box start (the part shown kept apart from the even box).
+  - Checked: the shooting walk's 43 frames on each of the Expert, the HB-F1XDJ and the FS-A1GT, plus
+    6 in the bike's touch, 147 exact; denser frames of its ride (every 0.2-0.4 s) exact before.
+  - Speed: the game's ticks are as before: the Expert's walk 1071 ticks from 10 to 90 s with the
+    bike alone, 1086 with the knock-back below (the walk then differs; test40 1070); in its ride
+    (11-21 s) the FS-A1GT 29.7 a second (the cap 30), the HB-F1XDJ 22.3 (test40 20.1 with the same
+    keys: its bike in sprites cost the CPU more; 10-90 s 1107 ticks on both).
+  - Its picture lags: a job (the union page -> scratch, the cache, the slabs, the copies back) takes
+    the VDP 2-4 ticks, so the picture is redrawn every 2-4 ticks, in steps of 16-32 px, and shows
+    where it was then. Measured per tick of its ride as the distance between its place and its last
+    picture drawn: the Expert median 18 px (p90 32), the HB-F1XDJ 30 (p90 40), the FS-A1GT 18 (p90
+    32); it rides 6-8 px a tick. Its hits and touch count where it is. To do next: draw it where it
+    will be when the job lands (its speed times the job's ticks) and copy from the page only the
+    strips the old box does not cover.
+  - Its death: the slot becomes the explosion at once; the picture goes when the job under way and
+    the restore end (a few ticks under the first explosion).
+- **RoboCop knocked back (test41, 2026-11-10).** The user: "o robocop deveria gesticular diferente
+  quando sofrer dano da moto, nao? ao menos no arcade isso ocorre". His state 4 (docs/
+  ARCADE_ANALYSIS.md, "Knocked back"), msx/knock.asm in the far bank: the bike's and ED-209's touch
+  push him 32 px away from them in 17 ticks (2.25 px a tick less a slowing of 10/256 px more each
+  tick), with no control, in the frame $1E ($1F crouched); an edge of the view or a crate ends it.
+  - robocop.asm's hit check (kb_hit) and state 4 (kb_tick) call the far bank; the touch writes
+    r_knock and r_kfrom (msx/bike.asm x_bk_loss, msx/ed209.asm ed_touch, which now also waits in
+    his state 4 as obj_step5 does); the crates' wall through RAM2's jump table (cr_wallj). Fixed
+    code 35 bytes left, RAM2 2, RAM3 9.
+  - Checked with per-tick logs on the three machines: 17 ticks and 32.8 px; knocked in the air he
+    keeps his height, then falls (state 0's fall, as the arcade's player_ground); at the view's
+    edge (ED-209's fight) it ends in its first tick; a touch that empties his energy knocks him back
+    before he dies (state 0's check, as the arcade). Frames in the knock-back exact.
 - **The crates' explosions, the pickup's weapon and its counter (test28, 2026-11-09).** The user:
   "explosão das caixas; também falta o item que passa a funcionar ao pegar da caixa"; "a arma do item
   da caixa modifica a arma principal do robocop, além de ter um contador daquela arma".

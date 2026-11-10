@@ -65,6 +65,8 @@ FAR_AT:    equ 0A000h          ; code in a ROM bank (FAR_BANK: tools/mkrom.py) m
 ed_tick:   equ FAR_AT          ; its entry points (far.asm's jump table, in this order)
 ed_feed:   equ FAR_AT+3
 spr_init:  equ FAR_AT+6        ; (init) the sprite tables (msx/sprinit.asm's first part)
+kb_hit:    equ FAR_AT+9        ; RoboCop knocked back (msx/knock.asm): player_hit_check's part,
+kb_tick:   equ FAR_AT+12       ;   his state 4
 SND_BANK:  equ 03Fh            ; msx/sound.asm (tools/mkrom.py --snd): bank 3Fh at 8000h, the SCC's
 SND_AT:    equ 08000h          ; registers at 9800h with it; its entry points:
 snd_tick:  equ SND_AT          ;   the VBL's
@@ -90,6 +92,7 @@ cr_land:   equ RAM2_AT+15
 en_room:   equ RAM2_AT+18
 fo_patch:  equ RAM2_AT+21
 fo_nbr:    equ RAM2_AT+24
+cr_wallj:  equ RAM2_AT+27       ; (the crates' wall for msx/knock.asm: Z when it put him back)
 WORLD_Y0:  equ 256             ; the arcade's world y of the page's line 0
 FLOOR_Y:   equ 480             ; stage 1's street (world y of RoboCop's feet)
 GUN_X:     equ 985             ; provisional: the gun is drawn here (logged, docs/ARCADE_ANALYSIS.md)
