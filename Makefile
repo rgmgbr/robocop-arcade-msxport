@@ -15,7 +15,7 @@ MAXSECONDS ?= 120
 
 IMG := $(BUILD)/arcade
 
-.PHONY: set verify info snap map load scene profile frame proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike rom dasm images seeds test clean
+.PHONY: set verify info snap map load scene profile frame proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike rom lab dasm images seeds test clean
 
 # A stage's joined play field for the MSX (tools/msxlevel.py; build/conv/stage<N>.til/.map/.pal/.png):
 # SCREEN 5 tiles, map and the joint palette (RoboCop at 1-7), in robocop2's formats.
@@ -287,6 +287,11 @@ snap:
 
 test:
 	$(PYTHON) -I -m unittest discover -s tests -v
+
+# VRAM LAB 1 for real machines (msx/lab.asm, tools/mklab.py; docs/PORT_PLAN.md "Real machines")
+lab:
+	@mkdir -p $(BUILD)/rom
+	$(PYTHON) -I tools/mklab.py $(BUILD)/rom/vramlab1.rom
 
 clean:
 	rm -rf $(BUILD)

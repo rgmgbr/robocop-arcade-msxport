@@ -682,6 +682,27 @@ MSX Pico+ the SCC did not work; the C-BIOS MSX2 and MSX2+ did not behave normall
   start and volume went through (hl). Now every register store is to a fixed address (sound.asm
   scc_vol, scc_per), the channels' enable is written again every VBL, the waveforms keep ldir and
   ldi. In openMSX the music's SCC writes are the same as test43's, write for write.
+- **test45 on the Hotbit: dots** (the user's video, 2026-11-10). The long strokes are gone. Dots of
+  one or two bytes now appear in the scenery at random and scroll with it, so they are written in
+  VRAM; openMSX never shows them. openMSX watched the VDP's ports through the whole check walk on
+  the Expert, looking for port 99h pairs, status reads and palette writes made with the interrupts
+  on (the interrupt routine could split them). It found none in the game's code, only the BIOS's
+  at power-on. So the cause lies in something a real V9938 does that openMSX does not model.
+  **VRAM LAB 1** (`make lab`, msx/lab.asm, tools/mklab.py) is for the user's Hotbit. It makes the
+  game's kinds of VRAM traffic under the game's conditions, reads everything back and counts the
+  wrong bytes:
+  - the whole VRAM (a cell or chip fault);
+  - the CPU's OUTIs from the cartridge and from RAM, with and without the game's interrupts;
+  - chains of HMMMs (an error made by any copy is carried to the last), alone, with S#2 polls,
+    with the CPU's writes, and with the interrupts with and without the split's blank (test45's
+    display-off band, the change that came before the dots);
+  - 16 x 16 tiles and LMMM TIMP (the motorcycle);
+  - stray writes into the shown page or into the chains' source.
+
+  A run takes 72 s on the Expert; the interrupt tests have 5 line interrupts and the VBL a frame,
+  as the game does. In openMSX every count is 0 on the Expert, the HB-F1XDJ and the C-BIOS MSX2,
+  and no access is too fast. Bytes put wrong in VRAM by the debugger during a run were counted,
+  with their addresses, values and bits.
 
 - github.com/rgmgbr/robocop-arcade-msxport, private since 2026-11-06 (the user's decision). Making
   it public is the user's call.

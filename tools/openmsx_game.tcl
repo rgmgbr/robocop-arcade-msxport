@@ -166,3 +166,40 @@ proc rg_ram_random {seed} {
     set size [debug size {Main RAM}]
     for {set a 0} {$a < $size} {incr a 65536} { debug write_block {Main RAM} $a $block }
 }
+
+# rg_vdp_audit: watches the VDP's ports for the main program's accesses that the interrupt routine
+# (which writes port 99h pairs, R#15 and the palette) could split: a port 99h pair begun with the
+# interrupts on or with them on between its two bytes (pair,FIRST_PC/SECOND_PC), a status read with
+# them on (read,PC), a status read between a pair's two bytes (halfread,PC), a palette write with them
+# on (pal,PC). ::rg_va(KIND,PC) counts them, ::rg_va_n the pairs seen. Call it in rg_fresh's script;
+# the BIOS's own show up at power-on (PCs below 4000h). 2026-11-10: none in test45's code.
+proc rg_vdp_audit {} {
+    array unset ::rg_va
+    set ::rg_va_latch 0
+    set ::rg_va_f1 0
+    set ::rg_va_pc1 0
+    set ::rg_va_n 0
+    debug set_watchpoint write_io 0x99 {} rg_va_w99
+    debug set_watchpoint read_io 0x99 {} rg_va_r99
+    debug set_watchpoint write_io 0x9A {} rg_va_w9a
+}
+proc rg_va_w99 {} {
+    set f [expr {[reg iff] & 1}]
+    if {$::rg_va_latch == 0} {
+        set ::rg_va_latch 1
+        set ::rg_va_f1 $f
+        set ::rg_va_pc1 [reg pc]
+    } else {
+        set ::rg_va_latch 0
+        incr ::rg_va_n
+        if {$::rg_va_f1 || $f} { incr ::rg_va(pair,[format %04x/%04x $::rg_va_pc1 [reg pc]]) }
+    }
+}
+proc rg_va_r99 {} {
+    if {$::rg_va_latch} { incr ::rg_va(halfread,[format %04x [reg pc]]) }
+    set ::rg_va_latch 0
+    if {[reg iff] & 1} { incr ::rg_va(read,[format %04x [reg pc]]) }
+}
+proc rg_va_w9a {} {
+    if {[reg iff] & 1} { incr ::rg_va(pal,[format %04x [reg pc]]) }
+}
