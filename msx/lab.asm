@@ -1,34 +1,33 @@
-; msx/lab.asm: VRAM LAB 4 (tools/mklab.py, make lab), a test ROM for the user's MSX2 Hotbit (a real
+; msx/lab.asm: VRAM LAB 5 (tools/mklab.py, make lab), a test ROM for the user's MSX2 Hotbit (a real
 ; V9938, Ademir Carchano's kit, with the MSX Pico+), where test45 draws dots in the scenery that
 ; openMSX never shows (docs/PORT_PLAN.md, "Real machines").
 ;
-; LAB 3 on the Hotbit (the user's photo, 2026-11-10, 10 runs): the whole VRAM, the CPU's writes (from
-; the cartridge, from RAM, with the game's interrupts) and the HMMM chains alone, with the CPU's
-; writes or with S#2 polls all came out right. With the game's interrupt routine running, the
-; chains came out wrong (G 2230 bytes, g 2398, H 1305, h 1198, K 256, L 240), the shown page got
-; 2792 stray bytes and the first wrong bytes in the copies were the shown page's band colours (11h,
-; 22h, 33h): some of a running HMMM's reads and writes go to another page. The split's blank is not
-; it (g = G). LAB 4 finds which part of the interrupt routine does it: the same chains (16 HMMMs of
-; 240 x 64, the source to D1, then D1 and D2 in turn, the last checked; S#2 polled between them),
-; each test with a routine that does one thing more than acknowledging its interrupts:
-;   F    no interrupts (the control: LAB 3's F, 0 on the Hotbit)
-;   I0   one line interrupt a frame and the VBL: S#1 and S#0 read, R#15 written, nothing else
-;   IS   the game's five line interrupts a frame (0, 50, 100, 150, the split's 197): R#19 rewritten
-;   18   IS + R#18 changed at the split (0) and the VBL (cycling, as the fine scroll)
-;   18S  IS + R#18 written with the same value (0) at both
-;   SP   IS + the sprites off at the split and on at the VBL (R#8)
-;   SPS  IS + R#8 written with the same value (the sprites on) at both
-;   PAL  IS + the palette's colours 8-15 at the split and the VBL (R#16 and port 9Ah)
-;   TAB  IS + R#2, R#5 and R#6 at the VBL (the same values: the page and the sprites' tables)
-;   BL   IS + the display off and on at the split (R#1)
-;   ALL  all of them: LAB 3's g with the blank
-;   NP   ALL with the chains waited for by time, not by polls
+; LAB 4 on the Hotbit (the user's photo, 2026-11-10, 10 runs): of everything the game's interrupt
+; routine does, only one thing corrupts a running HMMM: R#18 changed (572 wrong bytes in the copies,
+; 212 stray in the shown page). R#18 written with its value, the sprites toggled, the palette, R#2,
+; R#5, R#6, the blank, the line interrupts themselves: 0. The game changes R#18 at the split (the
+; strip's 0) and at the VBL (the fine scroll) while its copies run.
+; LAB 5 checks the fix before the game gets it: R#18 changed only with no command running. With
+; PROT the interrupt routine stops the running command (R#46 = 0) before it changes R#18, the split
+; closes a gate that the VBL opens after its R#18 (no command starts between them), and the main
+; program issues the stopped command again (every command goes through cmd_go, which keeps its 15
+; bytes; vdp_busy issues them again). With IDLE R#18 changes only when no command runs, else it is
+; left as it is. The copies are made of bands of 240 x 16 (the game's page copy will be: a whole
+; 150-ms one would be stopped every frame):
+;   F    no interrupts (the control)
+;   18   R#18 changed at the split (0) and the VBL (cycling), unprotected (LAB 4's 18: errors)
+;   18I  R#18 changed only when no command runs
+;   18P  R#18 changed after the running command is stopped (PROT)
+;   ALP  the game's whole routine (the five line interrupts, R#18, the sprites, the palette, R#2,
+;        R#5, R#6, the blank) with PROT
+;   KP   ALP with the copies made of 16 x 16 tiles (the game's tiles)
+;   LP   ALP with LMMM TIMP over a filled area (the motorcycle), in bands
 ; For each test: the wrong bytes in the last copy (COPY), the stray bytes in the shown page after it
-; (PAGE0; the bands drawn again then), the first wrong byte (its VRAM address, the byte expected >
-; the byte read). The chains' source page is checked at the end of each run (S). It runs RUNS_N
-; times (or until the space bar), then shows the counts and stays; the space bar runs RUNS_N more.
-; Like the game it calls the BIOS only for ENASLT at the start (LAB 1's BIOS calls gave the SX-2 a
-; blue screen). openMSX: all 0.
+; (PAGE0; the bands drawn again then), the commands stopped (PROT) or the R#18 changes put off
+; (IDLE), the first wrong byte (its VRAM address, the byte expected > the byte read). The chains'
+; source page is checked at the end of each run (S). It runs RUNS_N times (or until the space bar),
+; then shows the counts and stays; the space bar runs RUNS_N more. Like the game it calls the BIOS
+; only for ENASLT at the start. openMSX: all 0.
 ;
 ; VRAM: page 0 shown (bands of colours 1-13, the status line over lines 0-7); D2 page 1 lines 300-363
 ; (the results' page between runs); D1 page 2 lines 600-663; the source page 3 lines 768-831; the
@@ -47,62 +46,75 @@ VDP_PAL:    equ 09Ah
 VDP_IND:    equ 09Bh
 SPLIT_LINE: equ 197             ; the game's FH line (msx/isr.asm) and its gap
 SPLIT_GAP:  equ 15
-FIX_LINE:   equ 100             ; I0's one line interrupt a frame
 R2_P0:      equ 01Fh            ; page 0 shown
 R5_SPR:     equ 0F7h            ; the game's sprite set 0 (with R#11 = 3): attributes 1FA00h,
 R6_SPR:     equ 03Eh            ; colours 1F800h, patterns 1F000h
-CHAIN_N:    equ 16              ; HMMMs a chain (even: the last into D2)
-WAIT_N:     equ 14300           ; NP's wait before a command: ~120 ms of 30 T-state turns
+CHAIN_N:    equ 16              ; copies a chain (even: the last into D2), each of 4 bands of 16 lines
+TILE_STEPS: equ 4               ; the tiles' chain: 4 copies of 60 tiles (the last into D2)
+LMMM_N:     equ 6               ; LMMM TIMP copies over the filled D1, each of 4 bands
 D1_LINE:    equ 600
 D2_LINE:    equ 300
 SRC_LINE:   equ 768
-NTEST:      equ 12
+NTEST:      equ 7
 RUNS_N:     equ 10              ; runs before the results stay
 
 M_SCH:      equ 1               ; the interrupt routine's parts (isr_mask): the five line interrupts
-M_R18:      equ 2               ; R#18 changed
+M_R18:      equ 2               ; R#18 changed (the split 0, the VBL cycling)
 M_SPD:      equ 4               ; the sprites toggled
 M_PAL:      equ 8               ; the palette
 M_TAB:      equ 16              ; R#2, R#5, R#6
 M_BL:       equ 32              ; the display off and on
-M_R18S:     equ 64              ; R#18 written, unchanged
-M_SPDS:     equ 128             ; R#8 written, unchanged
+M_PROT:     equ 64              ; the running command stopped before R#18 changes, the gate
+M_IDLE:     equ 128             ; R#18 changed only when no command runs
 M_ALL:      equ M_SCH+M_R18+M_SPD+M_PAL+M_TAB+M_BL
-F_IRQ:      equ 1               ; the test's flags
+F_IRQ:      equ 1               ; the test's flags: interrupts, S#2 polled, the copies' kind
 F_POLL:     equ 16
+T_HMMM:     equ 32
+T_TILE:     equ 64
+T_LMMM:     equ 96
+T_MASK:     equ 96
 
 V:          equ 0C800h
 d_err:      equ V               ; NTEST words: the wrong bytes in the last copy
-p_err:      equ V+32            ; NTEST words: the stray bytes in the shown page
-firsts:     equ V+64            ; (NTEST + 1) x 5, the last the source page's: A16 (0FFh: none
-                                ; yet), address lo, hi, expected, read
-s_err:      equ V+130           ; word: the source page's wrong bytes
-runs:       equ V+132           ; word: the runs done
-n_fh:       equ V+134           ; word: line interrupts taken (this run)
-n_vbl:      equ V+136           ; word: VBLs taken (this run)
-goal:       equ V+138           ; word: the runs to reach before the results
-t_idx:      equ V+140           ; the test under way (NTEST: the source page's check)
-t_flags:    equ V+141
-isr_mask:   equ V+142
-irq_en:     equ V+143
-i_next:     equ V+144
-vdp_id:     equ V+145
-v_r9:       equ V+146
-tx_col:     equ V+147
-tx_row:     equ V+148
-bad_exp:    equ V+149
-bad_got:    equ V+150
-chain_k:    equ V+151
-pg_bad:     equ V+152
-stop_req:   equ V+153
-dk_a16:     equ V+154
-dk_line:    equ V+156           ; word
-dk_base:    equ V+158           ; word
-tx_base:    equ V+160           ; word: the text's first line (0 the status, 256 the results)
-e_where:    equ V+162           ; word: the count a wrong byte goes to
-cmd_h:      equ V+176           ; 15 bytes
-pal8:       equ V+192           ; 16 bytes: the bands' colours 8-15
-VLEN:       equ 208
+p_err:      equ V+16            ; NTEST words: the stray bytes in the shown page
+a_cnt:      equ V+32            ; NTEST words: the commands stopped (PROT), the changes put off (IDLE)
+firsts:     equ V+48            ; (NTEST + 1) x 5, the last the source page's: A16 (0FFh: none yet),
+                                ; address lo, hi, expected, read
+s_err:      equ V+88            ; word: the source page's wrong bytes
+runs:       equ V+90            ; word: the runs done
+n_fh:       equ V+92            ; word: line interrupts taken (this run)
+n_vbl:      equ V+94            ; word: VBLs taken (this run)
+goal:       equ V+96            ; word: the runs to reach before the results
+t_idx:      equ V+98            ; the test under way (NTEST: the source page's check)
+t_flags:    equ V+99
+isr_mask:   equ V+100
+irq_en:     equ V+101
+i_next:     equ V+102
+vdp_id:     equ V+103
+v_r9:       equ V+104
+tx_col:     equ V+105
+tx_row:     equ V+106
+bad_exp:    equ V+107
+bad_got:    equ V+108
+chain_k:    equ V+109
+pg_bad:     equ V+110
+stop_req:   equ V+111
+dk_a16:     equ V+112
+dk_mode:    equ V+113
+gate:       equ V+114           ; 1: no command may start (from the split to the VBL's R#18)
+redo:       equ V+115           ; 1: the interrupt stopped the running command (last_cmd)
+r18_now:    equ V+116           ; R#18 as written last
+band_y:     equ V+117           ; the band's first line in the 64
+band_h:     equ V+126           ; the bands' height: 16 (HMMM), 2 (LMMM: slower, a band must fit
+                                ; between a VBL and the next split)
+dk_line:    equ V+118           ; word
+dk_base:    equ V+120           ; word
+tx_base:    equ V+122           ; word: the text's first line (0 the status, 256 the results)
+e_where:    equ V+124           ; word: the count a wrong byte goes to
+cmd_h:      equ V+128           ; 15 bytes: a command being made
+last_cmd:   equ V+144           ; 15 bytes: the command issued last (cmd_go)
+pal8:       equ V+160           ; 16 bytes: the bands' colours 8-15
+VLEN:       equ 176
 IM2_TAB:    equ 0CD00h
 ISR_AT:     equ 0CFCFh
 STACK:      equ 0D800h
@@ -167,6 +179,8 @@ lab_run:
         ld (e_where),hl
         ld a,NTEST
         ld (t_idx),a
+        xor a
+        ld (dk_mode),a
         ld hl,SRC_LINE
         call dst_check
         ld hl,(runs)
@@ -213,6 +227,10 @@ page2_rom:                      ; (msx/vdp.asm's)
 ; the palette, pages 0-1 cleared, page 0 in bands, 8 sprites, the source page, the display on
 scr_setup:
         di
+        xor a
+        ld (gate),a
+        ld (redo),a
+        ld (r18_now),a
         ld hl,regtab
 ss1:    ld a,(hl)
         cp 0FFh
@@ -302,7 +320,7 @@ srx:    call g_val
 draw_bands:                     ; page 0: 14 bands of 16 lines, colours 1-13 (HMMV; interrupts off)
         ld c,0
 db1:    push bc
-        ld hl,hmmv_t
+        ld hl,hmmv_b
         ld de,cmd_h
         ld bc,15
         ldir
@@ -326,7 +344,7 @@ db1:    push bc
         cp 14
         jr c,db1
         jp vdp_wait
-hmmv_t: db 0,0, 0,0, 0,0, 0,0, 0,1, 16,0, 0, 0, 0C0h
+hmmv_b: db 0,0, 0,0, 0,0, 0,0, 0,1, 16,0, 0, 0, 0C0h
 regtab:
         db 1,022h               ; the display off, the VBL interrupt, 16 x 16 sprites
         db 0,006h               ; G4 (SCREEN 5)
@@ -400,30 +418,20 @@ line_addr:                      ; HL = a line (0-1023): E:HL = its VRAM address 
 
 ; --- the tests (the table: rounds, isr_mask, flags, the code, the description; 0 ends it)
 tests:
-        db 3, 0, F_POLL
+        db 2, 0, F_POLL+T_HMMM
         dw c_f, l_f
-        db 3, 0, F_POLL+F_IRQ
-        dw c_i0, l_i0
-        db 3, M_SCH, F_POLL+F_IRQ
-        dw c_is, l_is
-        db 3, M_SCH+M_R18, F_POLL+F_IRQ
+        db 2, M_SCH+M_R18, F_POLL+F_IRQ+T_HMMM
         dw c_18, l_18
-        db 3, M_SCH+M_R18S, F_POLL+F_IRQ
-        dw c_18s, l_18s
-        db 3, M_SCH+M_SPD, F_POLL+F_IRQ
-        dw c_sp, l_sp
-        db 3, M_SCH+M_SPDS, F_POLL+F_IRQ
-        dw c_sps, l_sps
-        db 3, M_SCH+M_PAL, F_POLL+F_IRQ
-        dw c_pal, l_pal
-        db 3, M_SCH+M_TAB, F_POLL+F_IRQ
-        dw c_tab, l_tab
-        db 3, M_SCH+M_BL, F_POLL+F_IRQ
-        dw c_bl, l_bl
-        db 3, M_ALL, F_POLL+F_IRQ
-        dw c_all, l_all
-        db 2, M_ALL, F_IRQ
-        dw c_np, l_np
+        db 4, M_SCH+M_R18+M_IDLE, F_POLL+F_IRQ+T_HMMM
+        dw c_18i, l_18i
+        db 4, M_SCH+M_R18+M_PROT, F_POLL+F_IRQ+T_HMMM
+        dw c_18p, l_18p
+        db 4, M_ALL+M_PROT, F_POLL+F_IRQ+T_HMMM
+        dw c_alp, l_alp
+        db 4, M_ALL+M_PROT, F_POLL+F_IRQ+T_TILE
+        dw c_kp, l_kp
+        db 3, M_ALL+M_PROT, F_POLL+F_IRQ+T_LMMM
+        dw c_lp, l_lp
         db 0
 
 run_tests:                      ; Z: stopped by the space bar (looked at between two tests)
@@ -459,6 +467,13 @@ space_down:                     ; Z: the space bar is down (the keyboard's row 8
         in a,(0A9h)
         and 1
         ret
+cnt_ptr:                        ; HL = the word for t_idx in the array at DE (A lost)
+        ld a,(t_idx)
+        add a,a
+        ld l,a
+        ld h,0
+        add hl,de
+        ret
 run_one:                        ; IX -> the test's entry
         ld l,(ix+3)
         ld h,(ix+4)
@@ -467,31 +482,33 @@ run_one:                        ; IX -> the test's entry
         ld (isr_mask),a
         ld a,(ix+2)
         ld (t_flags),a
-        ld a,(t_idx)            ; its wrong bytes in the copies: d_err[t_idx]
-        add a,a
-        ld e,a
-        ld d,0
-        ld hl,d_err
-        add hl,de
+        ld de,d_err             ; its wrong bytes in the copies: d_err[t_idx]
+        call cnt_ptr
         ld (e_where),hl
         ld a,(t_flags)
         and F_IRQ
         call nz,irq_on
         ld b,(ix+0)
 ro1:    push bc
+        ld a,(t_flags)
+        and T_MASK
+        cp T_TILE
+        jr z,ro_t
+        cp T_LMMM
+        jr z,ro_l
         call chain_round
-        pop bc
+        jr ro2
+ro_t:   call tile_round
+        jr ro2
+ro_l:   call lmmm_round
+ro2:    pop bc
         djnz ro1
         call vdp_wait
         ld a,(t_flags)
         and F_IRQ
         call nz,irq_off
-        ld a,(t_idx)            ; the shown page's stray bytes: p_err[t_idx]
-        add a,a
-        ld e,a
-        ld d,0
-        ld hl,p_err
-        add hl,de
+        ld de,p_err             ; the shown page's stray bytes: p_err[t_idx]
+        call cnt_ptr
         ld (e_where),hl
         call pg_check
         ld a,(pg_bad)
@@ -499,15 +516,23 @@ ro1:    push bc
         ret z
         jp draw_bands           ; (hit: the bands again for the next test)
 
-; the HMMM chains: CHAIN_N copies of 240 x 64, the source to D1, then D1 to D2, D2 to D1, ...; the
-; last (in D2) checked with the interrupts off
+; the HMMM chains: CHAIN_N copies of 240 x 64 (each 4 bands of 16 lines), the source to D1, then D1
+; to D2, D2 to D1, ...; the last (in D2) checked with the interrupts off
 chain_round:
         xor a
+        ld (dk_mode),a
         ld (chain_k),a
-chr1:   call chain_cmd
-        call cmd_wait
+        ld a,16
+        ld (band_h),a
+chr1:   xor a
+        ld (band_y),a
+chr2:   call chain_cmd          ; the step's whole copy
+        call band_cmd           ; its band
+        call vdp_wait
         ld hl,cmd_h
         call cmd_go
+        call band_next
+        jr c,chr2
         ld hl,chain_k
         inc (hl)
         ld a,(hl)
@@ -517,7 +542,7 @@ chr1:   call chain_cmd
         ld hl,D2_LINE
         call dst_check
         jp ei_if
-chain_cmd:                      ; cmd_h: the HMMM of step chain_k
+chain_cmd:                      ; cmd_h: the HMMM of step chain_k (the whole 240 x 64)
         ld hl,hmmm_t
         ld de,cmd_h
         ld bc,15
@@ -535,20 +560,136 @@ chc_e:  ld hl,D2_LINE
 chc_s:  ld (cmd_h+2),hl
         ld (cmd_h+6),de
         ret
+band_cmd:                       ; cmd_h cut to the band: band_h lines from band_y
+        ld a,(band_y)
+        ld e,a
+        ld d,0
+        ld hl,(cmd_h+2)
+        add hl,de
+        ld (cmd_h+2),hl
+        ld hl,(cmd_h+6)
+        add hl,de
+        ld (cmd_h+6),hl
+        ld a,(band_h)
+        ld (cmd_h+10),a
+        ret
+band_next:                      ; band_y += band_h: C while within the 64 lines
+        ld a,(band_h)
+        ld hl,band_y
+        add a,(hl)
+        ld (hl),a
+        cp 64
+        ret
 hmmm_t: db 0,0, SRC_LINE&255,SRC_LINE/256, 0,0, D1_LINE&255,D1_LINE/256, 240,0, 64,0, 0, 0, 0D0h
-cmd_wait:                       ; the VDP idle: polled (F_POLL), or first ~120 ms, then polled
-        ld a,(t_flags)
-        and F_POLL
-        jp nz,vdp_wait
-        ld bc,WAIT_N
-cw1:    dec bc
-        ld a,b
-        or c
-        jr nz,cw1
-        jp vdp_wait
+hmmv_t: db 0,0, 0,0, 0,0, D1_LINE&255,D1_LINE/256, 240,0, 64,0, 099h, 0, 0C0h
+lmmm_t: db 0,0, SRC_LINE&255,SRC_LINE/256, 0,0, D1_LINE&255,D1_LINE/256, 240,0, 64,0, 0, 0, 098h
 
-; HL = the first line of a 240 x 64 area: against g, the wrong bytes counted at (e_where) (the
-; interrupts off)
+; the tiles' chains: TILE_STEPS copies of the area in 60 HMMMs of 16 x 16
+tile_round:
+        xor a
+        ld (dk_mode),a
+        ld (chain_k),a
+tr1:    ld c,0
+tr2:    ld b,0
+tr3:    push bc
+        call chain_cmd
+        pop bc
+        push bc
+        call tile_cut
+        call vdp_wait
+        ld hl,cmd_h
+        call cmd_go
+        pop bc
+        inc b
+        ld a,b
+        cp 15
+        jr c,tr3
+        inc c
+        ld a,c
+        cp 4
+        jr c,tr2
+        ld hl,chain_k
+        inc (hl)
+        ld a,(hl)
+        cp TILE_STEPS
+        jr c,tr1
+        call vdp_wait
+        ld hl,D2_LINE
+        call dst_check
+        jp ei_if
+tile_cut:                       ; B = tx, C = ty: cmd_h cut to that 16 x 16 tile
+        ld a,b
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld (cmd_h+0),a
+        ld (cmd_h+4),a
+        ld a,c
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,(cmd_h+2)
+        add hl,de
+        ld (cmd_h+2),hl
+        ld hl,(cmd_h+6)
+        add hl,de
+        ld (cmd_h+6),hl
+        ld a,16
+        ld (cmd_h+8),a
+        ld (cmd_h+10),a
+        ret
+
+; LMMM TIMP: D1 filled with 99h (in bands of 16 lines), then LMMM_N transparent copies of the source
+; over it, in bands of 2 lines
+lmmm_round:
+        ld a,1
+        ld (dk_mode),a
+        ld a,16
+        ld (band_h),a
+        xor a
+        ld (band_y),a
+lr0:    ld hl,hmmv_t
+        ld de,cmd_h
+        ld bc,15
+        ldir
+        call band_cmd
+        call vdp_wait
+        ld hl,cmd_h
+        call cmd_go
+        call band_next
+        jr c,lr0
+        ld a,2
+        ld (band_h),a
+        xor a
+        ld (chain_k),a
+lr1:    xor a
+        ld (band_y),a
+lr2:    ld hl,lmmm_t
+        ld de,cmd_h
+        ld bc,15
+        ldir
+        call band_cmd
+        call vdp_wait
+        ld hl,cmd_h
+        call cmd_go
+        call band_next
+        jr c,lr2
+        ld hl,chain_k
+        inc (hl)
+        ld a,(hl)
+        cp LMMM_N
+        jr c,lr1
+        call vdp_wait
+        ld hl,D1_LINE
+        call dst_check
+        jp ei_if
+
+; HL = the first line of a 240 x 64 area: against g (dk_mode 0) or the LMMM's result over 99h (1),
+; the wrong bytes counted at (e_where) (the interrupts off)
 dst_check:
         ld (dk_base),hl
         di
@@ -569,6 +710,9 @@ dk2:    in a,(VDP_DATA)
         ld (bad_got),a
         call g_val
         ld e,a
+        ld a,(dk_mode)
+        or a
+        call nz,timp
         ld a,(bad_got)
         cp e
         call nz,dk_bad
@@ -580,6 +724,19 @@ dk2:    in a,(VDP_DATA)
         ld a,c
         cp 64
         jr c,dk1
+        ret
+timp:                           ; E = g: each nibble 0 (transparent) -> 9 (the fill)
+        ld a,e
+        and 0F0h
+        jr nz,tp1
+        ld a,090h
+tp1:    ld d,a
+        ld a,e
+        and 00Fh
+        jr nz,tp2
+        ld a,009h
+tp2:    or d
+        ld e,a
         ret
 dk_bad:                         ; B = xb, C = y, E = expected
         push bc
@@ -652,6 +809,7 @@ pk_bad:                         ; A = read, C = the line, D = expected, the byte
 
 err_add:                        ; the count at (e_where) + 1 (kept at FFFFh); DE, HL lost
         ld hl,(e_where)
+inc_w:                          ; (HL) word + 1, kept at FFFFh; DE lost
         ld e,(hl)
         inc hl
         ld d,(hl)
@@ -700,27 +858,28 @@ irq_on:
         ld (irq_en),a
         xor a
         ld (i_next),a
-        ld a,(isr_mask)
-        rrca
-        ld b,0                  ; R#19 = 0: line 0 first (the five a frame)
-        jr c,io1
-        ld b,FIX_LINE           ; one a frame
-io1:    ld c,013h
+        ld (gate),a
+        ld (redo),a
+        ld bc,00013h            ; R#19 = 0: line 0 first (the five a frame)
         call wrreg
         ld bc,01600h            ; R#0: G4 + IE1
         call wrreg
         ei
         ret
 irq_off:                        ; (and the VBL's state back: the sprites on, R#18 0, the display
-        di                      ; on, colours 8-15 the bands')
+        di                      ; on, colours 8-15 the bands'; a stopped command issued again)
         xor a
         ld (irq_en),a
+        ld (gate),a
         ld bc,00600h
         call wrreg
         ld a,1
         call rd_status          ; (FH acknowledged)
         ld bc,00808h
         call wrreg
+        call vdp_wait           ; (a stopped command done first, then R#18 0)
+        xor a
+        ld (r18_now),a
         ld bc,00012h
         call wrreg
         ld bc,06201h
@@ -750,9 +909,6 @@ isr_rom:                        ; (copied to ISR_AT: relative jumps inside it on
         in a,(VDP_CTRL)         ; S#1 (acknowledges FH)
         rrca
         jr nc,ir_s0
-        ld a,(isr_mask)
-        rrca
-        jr nc,ir_fix
         ld a,(i_next)
         cp 4
         jr nz,ir_pcm
@@ -761,8 +917,6 @@ ir_gap: djnz ir_gap
         call isr_split
         jr ir_s0
 ir_pcm: call isr_pcm
-        jr ir_s0
-ir_fix: call isr_cnt
 ir_s0:  xor a
         out (VDP_CTRL),a
         ld a,08Fh
@@ -778,7 +932,7 @@ ir_s0:  xor a
         reti
 ISR_LEN:    equ $-isr_rom
 
-isr_cnt:                        ; I0's line interrupt: counted only
+isr_cnt:
         ld hl,(n_fh)
         inc hl
         ld (n_fh),hl
@@ -803,6 +957,11 @@ line_tab:   db 50,100,150,SPLIT_LINE
 isr_split:                      ; the split's writes isr_mask asks for (the game's order), then line 0
         call isr_cnt            ; next
         ld a,(isr_mask)
+        bit 6,a                 ; M_PROT: no command starts till the VBL's R#18
+        jr z,isp0
+        ld a,1
+        ld (gate),a
+isp0:   ld a,(isr_mask)
         ld c,a
         bit 5,c                 ; M_BL: the display off
         jr z,isp1
@@ -811,26 +970,17 @@ isr_split:                      ; the split's writes isr_mask asks for (the game
         ld a,080h+1
         out (VDP_CTRL),a
 isp1:   bit 2,c                 ; M_SPD: the sprites off
-        jr z,isp2
+        jr z,isp3
         ld a,00Ah
         out (VDP_CTRL),a
         ld a,080h+8
         out (VDP_CTRL),a
-isp2:   bit 7,c                 ; M_SPDS: R#8 written, the sprites kept on
-        jr z,isp3
-        ld a,008h
-        out (VDP_CTRL),a
-        ld a,080h+8
-        out (VDP_CTRL),a
-isp3:   ld a,c                  ; M_R18 or M_R18S: R#18 = 0 three times (the game's split_38)
-        and M_R18+M_R18S
+isp3:   bit 1,c                 ; M_R18: the strip's R#18 0
         jr z,isp4
-        ld b,3
-isp3a:  xor a
-        out (VDP_CTRL),a
-        ld a,080h+18
-        out (VDP_CTRL),a
-        djnz isp3a
+        xor a
+        call set_r18
+        ld a,(isr_mask)
+        ld c,a
 isp4:   bit 3,c                 ; M_PAL: R#16 8, the strip's colours 8-15
         jr z,isp5
         ld a,8
@@ -875,20 +1025,15 @@ isr_vbl:                        ; the VBL's writes isr_mask asks for
         ld a,080h+2
         out (VDP_CTRL),a
 ivb1:   bit 1,c                 ; M_R18: R#18 the fine scroll's (cycling)
-        jr z,ivb2
+        jr z,ivb3
         ld a,l
         and 00Fh
-        out (VDP_CTRL),a
-        ld a,080h+18
-        out (VDP_CTRL),a
-ivb2:   bit 6,c                 ; M_R18S: R#18 written, 0 kept
-        jr z,ivb3
-        xor a
-        out (VDP_CTRL),a
-        ld a,080h+18
-        out (VDP_CTRL),a
-ivb3:   ld a,c                  ; M_SPD or M_SPDS: R#8, the sprites on
-        and M_SPD+M_SPDS
+        call set_r18
+        ld a,(isr_mask)
+        ld c,a
+ivb3:   xor a                   ; (the gate open: commands may start again)
+        ld (gate),a
+        bit 2,c                 ; M_SPD: R#8, the sprites on
         jr z,ivb4
         ld a,008h
         out (VDP_CTRL),a
@@ -903,6 +1048,58 @@ ivb4:   bit 3,c                 ; M_PAL: colours 8-15 the bands'
         ld hl,pal8
         ld bc,01000h+VDP_PAL
         otir
+        ret
+set_r18:                        ; A = R#18's new value: a change waits for no command running
+        ld e,a                  ; (M_PROT: the running one stopped; M_IDLE: else put off)
+        ld a,(r18_now)
+        cp e
+        ret z                   ; (no change: nothing to write)
+        ld a,(isr_mask)
+        and M_PROT+M_IDLE
+        jr z,sr_w
+        call ce_read
+        jr nc,sr_w              ; (no command running)
+        ld a,(isr_mask)
+        and M_IDLE
+        jr nz,sr_off
+        xor a                   ; M_PROT: R#46 = 0, the command stops; the main program issues it
+        out (VDP_CTRL),a        ; again (vdp_busy)
+        ld a,080h+46
+        out (VDP_CTRL),a
+        ld a,1
+        ld (redo),a
+        push de
+        ld de,a_cnt
+        call cnt_ptr
+        call inc_w
+        pop de
+        call ce_read            ; (stopped: CE down before R#18 is written)
+        jr sr_w
+sr_off: push de                 ; M_IDLE: put off
+        ld de,a_cnt
+        call cnt_ptr
+        call inc_w
+        pop de
+        ret
+sr_w:   ld a,e
+        ld (r18_now),a
+        out (VDP_CTRL),a
+        ld a,080h+18
+        out (VDP_CTRL),a
+        ret
+ce_read:                        ; CF = CE (S#2 bit 0), R#15 back to 0 (E kept, D lost)
+        ld a,2
+        out (VDP_CTRL),a
+        ld a,08Fh
+        out (VDP_CTRL),a
+        in a,(VDP_CTRL)
+        ld d,a
+        xor a
+        out (VDP_CTRL),a
+        ld a,08Fh
+        out (VDP_CTRL),a
+        ld a,d
+        rrca
         ret
 
 ; --- the VDP
@@ -925,8 +1122,14 @@ rd_status:                      ; A = the status register: its value (R#15 back 
         out (VDP_CTRL),a
         pop af
         ret
-vdp_busy:                       ; A bit 0 = CE (S#2), the interrupts off only around it (msx/vdp.asm's)
-        di
+vdp_busy:                       ; A bit 0 = busy: a command running (CE, S#2), the gate shut (from the
+        di                      ; split to the VBL's R#18), or a stopped command just issued again;
+        ld a,(gate)             ; the interrupts off from the checks to the read
+        or a
+        jr nz,vb_shut
+        ld a,(redo)
+        or a
+        jr nz,vb_redo
         ld a,2
         out (VDP_CTRL),a
         ld a,08Fh
@@ -944,13 +1147,29 @@ vdp_busy:                       ; A bit 0 = CE (S#2), the interrupts off only ar
         ld (stop_req),a
 vb_k:   ld a,b
         ret
+vb_shut:
+        call ei_if
+        ld a,1
+        ret
+vb_redo:
+        xor a
+        ld (redo),a
+        ld hl,last_cmd
+        call cmd_issue
+        ld a,1
+        ret
 vdp_wait:
         call vdp_busy
         rrca
         jr c,vdp_wait
         ret
-cmd_go:                         ; HL -> 15 bytes for R#32-R#46 (the VDP idle): R#17 with the interrupts
-        di                      ; off, the 15 writes with them as the test has them (msx/vdp.asm's)
+cmd_go:                         ; HL -> 15 bytes for R#32-R#46 (the VDP idle): kept in last_cmd (to be
+        ld de,last_cmd          ; issued again if the interrupt stops it), then issued from there
+        ld bc,15
+        ldir
+        ld hl,last_cmd
+cmd_issue:                      ; R#17 with the interrupts off, the 15 writes with them as the test has
+        di                      ; them (msx/vdp.asm's)
         ld a,32
         out (VDP_CTRL),a
         ld a,080h+17
@@ -986,7 +1205,7 @@ vaddr:                          ; E bit 0 = A16, HL = A15-A0, C = 40h write / 0 
 ; --- text, without the BIOS: its font (CGTABL, in the main ROM at page 0), the left six pixels of a
 ; glyph, colour 15 on 0, 42 columns; tx_base the first line (0: the status line in page 0, 256: the
 ; results in page 1)
-status:                         ; HL -> the test's code: "LAB 4  RUN 003/010  TEST 18S  ERRORS 00000"
+status:                         ; HL -> the test's code: "LAB 5  RUN 003/010  TEST 18P  ERRORS 00000"
         push hl                 ; (interrupts off)
         di
         ld hl,0
@@ -1011,7 +1230,7 @@ status:                         ; HL -> the test's code: "LAB 4  RUN 003/010  TE
         call puts
         call err_sum
         jp dec5
-err_sum:                        ; HL = all the counts added (FFFFh at most)
+err_sum:                        ; HL = all the wrong bytes (FFFFh at most)
         ld hl,0
         ld de,d_err
         ld b,NTEST
@@ -1215,48 +1434,36 @@ show:
         call puts
         ld ix,tests
         ld iy,firsts
-        ld de,d_err
+        xor a
+        ld (t_idx),a
 sht:    ld a,(ix+0)
         or a
         jr z,sh_s
         call crlf
         ld l,(ix+3)
         ld h,(ix+4)
-        call puts               ; the code (3)
-        ld a,4
+        call puts               ; the code
+        ld a,5
         ld (tx_col),a
         ld l,(ix+5)
         ld h,(ix+6)
-        call puts               ; the description (13)
-        ld a,18
+        call puts               ; the description
+        call crlf
+        ld a,4
         ld (tx_col),a
-        ex de,hl
-        ld e,(hl)               ; d_err
-        inc hl
-        ld d,(hl)
-        inc hl
-        push hl
-        ex de,hl
-        call dec5
-        ld a,' '
-        call putc
-        pop hl
-        push hl
-        ld de,p_err-d_err-2     ; p_err of the same test
-        add hl,de
-        ld e,(hl)
-        inc hl
-        ld d,(hl)
-        ex de,hl
-        call dec5
-        ld a,' '
-        call putc
+        ld de,d_err
+        call sh_cnt
+        ld de,p_err
+        call sh_cnt
+        ld de,a_cnt
+        call sh_cnt
         call sh_first
-        pop de                  ; (the next test's d_err)
         ld bc,5
         add iy,bc
         ld bc,7
         add ix,bc
+        ld hl,t_idx
+        inc (hl)
         jr sht
 sh_s:   call crlf
         call crlf
@@ -1264,8 +1471,8 @@ sh_s:   call crlf
         call puts
         ld hl,(s_err)
         call dec5
-        ld a,30
-        ld (tx_col),a
+        ld a,' '
+        call putc
         call sh_first           ; (IY: the source page's record, after the tests')
         ld a,25                 ; the last line
         ld (tx_row),a
@@ -1280,6 +1487,15 @@ sw2:    call space_down
 sw3:    call space_down
         jr z,sw3
         ret
+sh_cnt:                         ; DE = an array: its count for t_idx, 5 digits and a space
+        call cnt_ptr
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ex de,hl
+        call dec5
+        ld a,' '
+        jp putc
 sh_first:                       ; IY -> a first wrong byte's record: "1A2C4 EE>RR", or "-"
         ld a,(iy+0)
         cp 0FFh
@@ -1299,42 +1515,33 @@ sh_first:                       ; IY -> a first wrong byte's record: "1A2C4 EE>R
 shf_n:  ld a,'-'
         jp putc
 clr1_t: db 0,0, 0,0, 0,0, 0,1, 0,1, 212,0, 0, 0, 0C0h
-s_stat:     db "LAB 4  RUN ",0
+s_stat:     db "LAB 5  RUN ",0
 s_test:     db "  TEST ",0
 s_errs:     db "  ERRORS ",0
 s_code:     db "S",0
-s_title:    db "VRAM LAB 4 (ROBOCOP ARCADE)  VDP ",0
+s_title:    db "VRAM LAB 5 (ROBOCOP ARCADE)  VDP ",0
 s_runs:     db 13,10,"RUNS ",0
 s_irq:      db "  LAST RUN IRQ ",0
 s_vbl:      db " VBL ",0
-s_head:     db 13,10,"HMMM CHAINS, S#2 POLLED, WRONG BYTES:"
-            db 13,10,"    THE IRQ DOES  COPY  PAGE0 FIRST WRONG",0
+s_head:     db 13,10,"WRONG BYTES IN THE COPIES / IN PAGE 0,"
+            db 13,10,"COMMANDS STOPPED OR R#18 CHANGES PUT OFF:"
+            db 13,10,"    COPY  PAGE0 STOPS FIRST WRONG",0
 s_src:      db "SOURCE PAGE (S): ",0
 s_done:     db "DONE. SPACE BAR: 10 MORE RUNS",0
 c_f:        db "F",0
-c_i0:       db "I0",0
-c_is:       db "IS",0
 c_18:       db "18",0
-c_18s:      db "18S",0
-c_sp:       db "SP",0
-c_sps:      db "SPS",0
-c_pal:      db "PAL",0
-c_tab:      db "TAB",0
-c_bl:       db "BL",0
-c_all:      db "ALL",0
-c_np:       db "NP",0
-l_f:        db "NO IRQ",0
-l_i0:       db "ACK ONLY",0
-l_is:       db "+R#19 LINES",0
-l_18:       db "+R#18 CHANGE",0
-l_18s:      db "+R#18 SAME",0
-l_sp:       db "+R#8 TOGGLE",0
-l_sps:      db "+R#8 SAME",0
-l_pal:      db "+PALETTE",0
-l_tab:      db "+R#2 R#5 R#6",0
-l_bl:       db "+R#1 BLANK",0
-l_all:      db "ALL OF THEM",0
-l_np:       db "ALL, NO POLLS",0
+c_18i:      db "18I",0
+c_18p:      db "18P",0
+c_alp:      db "ALP",0
+c_kp:       db "KP",0
+c_lp:       db "LP",0
+l_f:        db "NO INTERRUPTS (CONTROL)",0
+l_18:       db "R#18 CHANGED, UNPROTECTED (LAB 4)",0
+l_18i:      db "R#18 CHANGED ONLY WITH THE VDP IDLE",0
+l_18p:      db "R#18 CHANGED, RUNNING COPY STOPPED",0
+l_alp:      db "THE GAME'S IRQ, COPY STOPPED",0
+l_kp:       db "TILES, THE GAME'S IRQ, STOPPED",0
+l_lp:       db "LMMM TIMP, THE GAME'S IRQ, STOPPED",0
 
         if $ > 08000h
         error "msx/lab.asm: over 16 KiB"
