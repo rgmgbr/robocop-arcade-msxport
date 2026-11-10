@@ -72,6 +72,10 @@ c7e0 task_09 a stage's special (table at $C806 by stage: stage 4 and the ending 
 17e80 player_st6 state 6: dying (sound $3E), then $FFB234 bit 0
 18036 player_aim the move direction $FFB244 (table $180E4) and the aim $FFB245 (tables $18164, $18174) from the joystick
 18290 player_move position += speed table $18350 by direction x $FFB246; keeps the last position in $FFB24E/$FFB250
+182ba player_move_by D0 = direction, D1 = speed: x, y += $18350[direction] x speed x 256 (16.16; $FFB3C8/$FFB3C9 replace them when set)
+17f06 player_knock_setup state 4's set up: $FFB254 = 2 or 6 by the sign of $FFB3C7, $FFB256 = its size, $FFB255 = 9, $FFB25A = x, $FFB258 = 0, $FFB3C7 = 0
+183de player_knock_move state 4's move: player_move_by 9 the push's way, then $FFB258 += 10 back (1/256 px); player_clamp ends it ($FFB237 bit 0)
+18bb2 player_knock_wall state 4's probes ahead (FUN_18BE4): a solid puts him back at $FFB24E and ends it
 18450 player_clamp keeps the position within the camera's locked edges ($FF8FA9)
 184d6 player_attack attack pressed: a punch when $FFB3C6 & $84, else a shot when the weapon allows ($185E2 by weapon)
 18734 player_anchor $FFB25E/$FFB260 = (camera + 256) - position: the sprite anchor
@@ -90,7 +94,7 @@ c7e0 task_09 a stage's special (table at $C806 by stage: stage 4 and the ending 
 19060 player_bob $FFB252: -11 crouched, else -1 on walk phases with bit 1
 191c0 player_put_frame adds frame D0 (table $196EA) to the list at $FFB080; D6 = the entry's flags (mirror $2000)
 196ea player_frame_table 73 longs: RoboCop's frame records
-18268 player_hit_a hit reaction (flags $FFB3C6 bits 0, 1, 6 and $FFB3C7)
+18268 player_hit_a hit reaction (flags $FFB3C6 bits 0, 1, 6 and $FFB3C7): $FFB241 = $1828A[index] (2, 3, 5, -, 4), the change pending unless it is the state he is in
 18280 player_hit_b hit reaction (flags $FFB3C6 bits 3-4)
 # Objects (M3, 2026-11-06): task_19 runs each object by type through $480A (long by type - 1)
 480a obj_type_table longs by type - 1: the objects' handlers

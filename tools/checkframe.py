@@ -226,6 +226,31 @@ def main(argv: list[str]) -> int:
             stage[gy:gy + 16, gx + go:gx + go + 16][m] = pic[m]
         if 32 <= gjob <= 39:
             gn_busy.append((gq[18] | gq[19] << 8, gq[20], gq[21], gq[22]))
+    bk_busy = []
+    bkz = Path(argv[3]).parent / "bike.npz"
+    if bkz.exists() and rfq.exists() and rdq2.exists() and "GNR" in lab and "ED_PH" in lab:
+        # the motorcycle (msx/bikevdp.asm, its state at GNR + 36): its picture where it was drawn (the
+        # picture's map x, the box's line, its picture and facing), the part within the box drawn (its map
+        # x and width: the part shown, sides even) over the stage; while its job runs (ed_job 48-62) its
+        # union and the box drawn unchecked
+        bq = rfq.read_bytes()[36:64]
+        bjob = rdq2.read_bytes()[lab["ED_PH"] - 0xD000 + 6]
+        bdx = bq[2] | bq[3] << 8
+        if bdx != 0xFFFF:
+            bdy, bdw, bdh, bdp, bdf = bq[4], bq[5], bq[6], bq[7], bq[8]
+            bpx = bq[9] | bq[10] << 8
+            bpic = np.load(bkz)[f"p{bdp}_{bdf}"]
+            bph, bpw = bpic.shape
+            stage = stage.copy()
+            u0, u1 = max(0, bdx - bpx), min(bpw, bdx + bdw - bpx)
+            if u1 > u0:
+                part = bpic[:, u0:u1]
+                m = part > 0
+                stage[bdy:bdy + bph, bpx + u0:bpx + u1][m] = part[m]
+            if 48 <= bjob <= 62:
+                bk_busy.append((bdx, bdy, bdw, bdh))
+        if 48 <= bjob <= 62:
+            bk_busy.append((bq[20] | bq[21] << 8, bq[22], bq[23], bq[24]))
     anim = Path(argv[3]).with_suffix(".anim58" if v9958 and Path(argv[3]).with_suffix(".anim58").exists()
                                       else ".anim")
     if anim.exists() and "an_phase" in lab:
@@ -247,7 +272,7 @@ def main(argv: list[str]) -> int:
         for y in range(max(0, 16 * r0 - VIEW_Y), min(PLAY_H, 16 * (r0 + nr) - VIEW_Y)):
             for x in range(max(x_lo, 16 * c0 - cam), min(x_hi, 16 * (c0 + nc) - cam)):
                 valid[y, x] = False
-    for busy in [fo_busy_rect, bm_busy_rect] + gn_busy:   # (an object's, the explosion's or a grenade's job half done at the
+    for busy in [fo_busy_rect, bm_busy_rect] + gn_busy + bk_busy:   # (an object's, the explosion's, a grenade's or the bike's job half done at the
         if not busy:                            # dump: its rectangle unchecked)
             continue
         bmx, bpy, bw, bh = busy

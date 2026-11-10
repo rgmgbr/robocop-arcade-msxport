@@ -521,8 +521,8 @@ et_t1:
         call robo_loss
         ld a,1                  ; the thugs die of their touch, the bike loses 1 ($4D24)
         call en_damage
-        ld a,(en_type)          ; the bike does not bounce off him ($585A: 4, his knock-back instead,
-        cp 005h                 ; not ported yet)
+        ld a,(en_type)          ; the bike does not bounce off him ($585A: 4; his knock-back instead,
+        cp 005h                 ; asked by bk_loss: msx/knock.asm)
         ret z
         ld hl,(en_x)            ; and it bounces off him at 12 px a tick ($585A < 0: $58B6)
         ld de,(rx)

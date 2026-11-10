@@ -128,6 +128,7 @@ bml1:
         djnz bml1
         ld a,1
         ld (bm_ld),a
+        call bk_clear           ; (the motorcycle's, msx/bikevdp.asm)
         jp gn_clear             ; (and the grenades', msx/gren.asm)
 
 ; its job's steps (A = ed_job - 16): 16 the capture, 17 the cache into the scratch, 18 the picture over

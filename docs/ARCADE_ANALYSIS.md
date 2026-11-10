@@ -723,6 +723,28 @@ record whenever the inputs, state or frames shown change).
   - `player_put_frame`: while $FFB54F he is drawn with MXC06's flash bit (seen every other
     frame); while $FFB25C he is drawn in palette 15, greens (0, 142-230, 0), its count going down
     a frame. $FFB54F goes down once a logic frame ($93FA).
+- **Knocked back, state 4** (REA 2026-11-10; ported in msx/knock.asm):
+  - Asked by a touch (`obj_step5` $560E): after his loss ($599C[type]), a toucher whose
+    $585A[type] (word) is negative bounces off him ($5706: +$32 = $58B6[type], signed by side);
+    one at 0 or more, unless $FFB54F, writes $596E[type] into $FFB3C7 when it is 0, negated when his
+    x is less than its x ($57DA). $596E (46 bytes, types 0-$2D): the bike ($05) and ED-209 ($2C)
+    32; types $03, $04 and $0E 8; $0C and $20 48; $12-$14, $16, $21-$25, $2A, $2D 32; $1C 16. The
+    explosion $0E never touches (+$27 0). An object does not touch him in his state 4 (`$562C`),
+    nor count down its 24 ticks between touches then.
+  - `player_hit_check` ($18184): with $FFB3C7 set (and $FFB236 bits 7-6 clear) `player_hit_a`
+    ($18268) sets $FFB241 from the table $1828A by the flag's index (0: 2, 1: 3, 2: 5, 4: 4) and
+    the change pending ($40) unless that is the state he is in.
+  - `player_st4` ($17E2A): once (`FUN_17F06`, $FFB237 bit 7): $FFB254 = 2 (pushed right) or 6
+    (left, $FFB3C7 negative), $FFB256 = the distance, $FFB255 = 9, $FFB25A = his x, $FFB258 = 0,
+    $FFB3C7 = 0. Every tick (`FUN_183DE`): his last place into $FFB24E/$FFB250; `$182BA` (the tail
+    of `player_move`: x += $18350[direction] x speed x 256, the table (+-64, 0) for 2 and 6) moves
+    him 2.25 px; then $FFB258 += 10 and x -= $FFB258 / 256 px pushed right (+ pushed left): 32 px
+    take 17 ticks. `player_clamp` (an edge of the view) or `FUN_18BB2` (`FUN_18BE4`'s probes ahead:
+    a solid puts him back at $FFB24E) set $FFB237 bit 0. Then anchor, camera, frames; with bit 0
+    or |x - $FFB25A| >= $FFB256 the change to state 0 is pending. No control, his y unchanged
+    (state 0's `player_ground` then lets him fall).
+  - The frame (`$1914A`): $1E, $1F while his direction $FFB244 is 4 (crouched), mirrored from aim
+    4; the same all along.
 - **The gunman up high and the enemies' bullets** (REA and the HuC6280 listing, 2026-11-07):
   - `obj_02` ($6770): variant != 2 rises (frames 6, 7, 3 ticks each; +$18 = $FF); then aims
     (+$18 = 1, +$27 = 3, +$1D = +$38 = 16): `obj_dir16` ($7E2A) gives RoboCop's direction in 16

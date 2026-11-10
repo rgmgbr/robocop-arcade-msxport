@@ -52,7 +52,10 @@ tcg1:                           ; passed cleared
         ld a,(hl)
         or a
         jr z,tcg2
-        ld (hl),0
+        dec a                   ; (2: held by msx/bikevdp.asm, passed as it is)
+        jr nz,tcg1p
+        ld (hl),a
+tcg1p:
         ld a,c
         inc a
         cp TC_SLOTS

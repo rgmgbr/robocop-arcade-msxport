@@ -11,11 +11,13 @@
 ; - 2 ($8706): facing the camera (picture 5), still 8 px a tick; after 4 ticks the script goes on.
 ; - 6 ($8988): 6 px a tick towards him (pictures 1-2), to the end of the screen (a jump only on a
 ;   moving platform, none in stage 1).
-; Its wheels turn every 3 ticks ($8948: pictures 1 <-> 2, 3 <-> 4). Not ported yet: the 4 ticks
-; blocked by a wall that restart the script (no wall where it rides), its sounds ($16, $40), the
-; knock-back its touch gives RoboCop ($596E: 32, his state 4) and the wheels it throws ($885A).
+; Its wheels turn every 3 ticks ($8948: pictures 1 <-> 2, 3 <-> 4). Its touch knocks RoboCop back
+; ($596E: 32, his state 4: msx/knock.asm). Not ported yet: the 4 ticks blocked by a wall that restart
+; the script (no wall where it rides) and its sounds ($16, $40).
 
-x_bk_ai:                        ; the bike's tick (en_ai, type $05)
+x_bk_ai:                        ; the bike's tick (en_ai, type $05): drawn into the play field by the VDP
+        ld a,1                  ; (msx/bikevdp.asm), never as sprites
+        ld (en_hid),a
         ld a,(en_dead)
         or a
         ret nz
@@ -326,11 +328,15 @@ whs1:
         ld (ix+en_anim-en_on),1
         ret
 
-x_bk_loss:                      ; A = his loss by its touch ($599C by type): the bike 6, the thugs 3
-        ld a,(en_type)
+x_bk_loss:                      ; A = his loss by its touch ($599C by type): the bike 6, the thugs 3; the
+        ld a,(en_type)          ; bike's also knocks him back 32 px away from it ($596E: msx/knock.asm)
         cp 005h
         ld a,3*DAMAGE_X
         ret nz
+        ld hl,(en_x)
+        ld (r_kfrom),hl
+        ld a,32
+        ld (r_knock),a
         ld a,6*DAMAGE_X
         ret
 
