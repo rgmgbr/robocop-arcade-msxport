@@ -2,38 +2,17 @@
 ; and new life.
 
 ; --- RoboCop (task_1a, $17B50)
-robo_init:
+robo_init:                      ; (init, once) his starting values: init has zeroed the RAM first
+                               ; (C000h-F37Fh), so only those that are not 0
         ld hl,384               ; logged at control (docs/ARCADE_ANALYSIS.md)
         ld (rx),hl
         ld hl,FLOOR_Y
         ld (ry),hl
-        xor a
-        ld (rx_f),a
-        ld (ry_f),a
-        ld (r_state),a
-        ld (r_f236),a
-        ld (r_f237),a
-        ld (r_walk),a
-        ld (r_walk2),a
-        ld (r_gun),a
-        ld (r_seq),a
-        ld (joy_old),a
-        ld (fire_held),a
-        ld (r_24a),a
-        ld (r_24b),a
-        ld (r_invul),a
-        ld (r_hurt),a
-        ld (r_hid),a
-        ld (r_knock),a
         ld a,ENERGY
         ld (r_energy),a
         ld a,0FFh
         ld (tag_e),a            ; (a test build's tag shows it at the first tick)
-        xor a
-        ld (r_nshots),a
-        ld (r_flash),a
-        ld a,0FFh
-        ld (shots),a
+        ld (shots),a            ; (the shots free)
         ld (shots+SHOT_LEN),a
         ld (shots+2*SHOT_LEN),a
         ld a,2

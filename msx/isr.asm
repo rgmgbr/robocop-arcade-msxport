@@ -7,24 +7,9 @@ isr_install:                    ; IM 2: the split's line interrupt and the VBL, 
         ld bc,256
         ld (hl),IM2_VEC
         ldir
-        ld a,(cpu_r8)
-        or a
-        jr nz,isi_r8
-        ld hl,isr_rom           ; the Z80's routine at ISR_RAM
-        ld de,ISR_RAM
-        ld bc,ISR_LEN
-        ldir
-        jr isi_list
-isi_r8:
-        ld hl,isr8_rom          ; the R800's at ISR8_AT, ISR_RAM a jump to it
-        ld de,ISR8_AT
-        ld bc,ISR8_LEN
-        ldir
-        ld a,0C3h
-        ld (ISR_RAM),a
-        ld hl,ISR8_AT
-        ld (ISR_RAM+1),hl
-isi_list:
+        ld a,FAR_BANK           ; the CPU's routine into RAM, from the far bank (msx/isrfar.asm)
+        call mapa
+        call isr_copy
         ld hl,ISR_RAM           ; (the split's routine's first bytes: msx/sound.asm puts them back when
         ld de,isr_head          ; the line interrupt is the split's again)
         ld bc,3
@@ -65,93 +50,6 @@ split_38:                       ; V9938: R#18 0 (three times, the V9958's list b
 split_58:                       ; V9958: R#26 0, R#27 0 (page 0 from x 0), R#25 SP2 without MSK, R#16 = 8
         db 0,080h+26, 0,080h+27, 1,080h+25, 8,080h+16
 
-; The interrupt routine, run from ISR_RAM (relative jumps only; calls into the fixed code banks).
-; The split, robocop2's way on the user's MSX2 Hotbit (a real V9938 with the MSX Pico+; test44 showed
-; a line flashing above the HUD while the scenery scrolled, and strokes in the scenery): FH at the
-; end of display line 197 (R#19 SPLIT_R19Z against the line + R#23); SPLIT_GAP turns before any VDP
-; write (that Hotbit lost writes made right after the read of S#1 that acknowledged FH, robocop2's
-; SP_GAP); then the display off, written mid-line 199 (R#1 is taken near a line's start: blueMSX
-; 186, openMSX 230, the ESE-VDP 344 VDP cycles after the line before's match), so that lines 200 on
-; are blank; the sprites off, the strip's scroll (V9938 R#18; V9958 R#26, R#27 and no border mask)
-; and its colours 8-15, all inside the blank; the display on again for line 202 or 203 (the strip's
-; black lines 200-202, the glyphs from 203). Measured in openMSX (the Expert, VDP cycles after FH:
-; line 199's R#1 latch at 1598, line 200's 2966, line 202's 5702, line 203's 7070): the display off
-; 2238-2760, the sprites off 2478-3000, the colours done 5232-5754, the display on 5472-5994. The
-; main program keeps interrupts off only around port 99h sequences (vdp_cmd_go's 15 indirect writes
-; run with them on). The interrupt is taken, never polled: a real V9938 loses FH to some polls of S#1
-; (robocop2, 2026-10-24).
-isr_rom:
-        push af
-        ld a,1
-        out (VDP_CTRL),a
-        ld a,08Fh
-        out (VDP_CTRL),a        ; R#15 = 1
-        in a,(VDP_CTRL)         ; S#1 (the read acknowledges FH)
-        rrca
-        jr nc,is_nofh
-        push bc
-        push hl
-        ld b,SPLIT_GAP          ; (no VDP write right after the read that acknowledged FH)
-is_gap:
-        djnz is_gap
-        ld a,022h
-        out (VDP_CTRL),a
-        ld a,080h+1
-        out (VDP_CTRL),a        ; R#1: display off from line 200 (written mid-line 199)
-        ld a,00Ah
-        out (VDP_CTRL),a
-        ld a,080h+8
-        out (VDP_CTRL),a        ; R#8: sprites off
-        ld hl,split_list
-        ld c,VDP_CTRL
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        ld c,VDP_PAL
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        ld a,062h
-        out (VDP_CTRL),a
-        ld a,080h+1
-        out (VDP_CTRL),a        ; R#1: display on (the blank lines 200-201 or 202, the strip's black)
-        call pcm_split_go       ; (the effects' refill, R#19 for their next line)
-        jr is_s0
-is_nofh:
-        push bc
-        push hl
-is_s0:
-        xor a
-        out (VDP_CTRL),a
-        ld a,08Fh
-        out (VDP_CTRL),a        ; R#15 = 0
-        in a,(VDP_CTRL)         ; S#0 (acknowledges VBLANK)
-        rlca
-        call c,isr_vbl
-        pop hl
-        pop bc
-        pop af
-        ei
-        reti
-ISR_LEN:   equ $-isr_rom
 
 isr_vbl:                        ; the VBL (interrupts off): the effects' refill first, then the play
         call pcm_vbl_go         ; field's registers and colours back for the next frame (the split
@@ -206,7 +104,12 @@ iv38:
         out (VDP_CTRL),a
         ld a,080h+2
         out (VDP_CTRL),a        ; R#2: the page
+        ld a,(r18_now)          ; R#18 the scroll's: changed, no command may run (msx/vdp.asm cmd_stop)
+        ld hl,cur_b
+        cp (hl)
+        call nz,cmd_stop
         ld a,(cur_b)
+        ld (r18_now),a
         out (VDP_CTRL),a
         ld a,080h+18
         out (VDP_CTRL),a
@@ -225,6 +128,8 @@ iv_spr:
         add hl,de
         ld bc,01000h+VDP_PAL
         otir
+        xor a                   ; (the gate open: the main program issues after this routine, well past
+        ld (cmd_gate),a         ; the R#18 written above)
         pop hl
         ld a,(cpu_r8)           ; the R800: colours 0-7 again too, the palette's pointer left at 8 for
         or a                    ; the split (isr8_rom, which then writes no R#16)

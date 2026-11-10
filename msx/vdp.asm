@@ -79,20 +79,58 @@ wrreg:                          ; B = value, C = register
         ei
         ret
 
-vdp_busy:                       ; A bit 0 = CE (S#2), interrupts kept short
-        di
-        ld a,2
+; VDP commands and the V9938's R#18 (VRAM LAB 4 and LAB 5 on the user's MSX2 Hotbit, 2026-11-10;
+; docs/PORT_PLAN.md "Real machines"): an R#18 change while a command runs sends some of the
+; command's reads and writes to other addresses (test45's dots in the scenery), and a command started
+; right after a change can be hit too; with the command stopped first, none (LAB 5: 0 wrong bytes in
+; 5,700 stops). So the interrupt routine stops a running command (R#46 = 0) before it changes R#18
+; (cmd_stop: the split's strip, the VBL's scroll) and shuts the gate till the VBL's writes are done;
+; every command is kept (last_cmd) and starts only with the gate open (vdp_issue); vdp_busy issues a
+; stopped one again (the game's commands are copies and fills from areas they do not write: issued
+; again, the same result). A block command over about 5 ms of the VDP's work is cut into bands of
+; its lines (band_cut; vdp_busy issues the next when one is done), so that each fits between a VBL
+; and the next split: one over that would be stopped every frame and never end (LAB 5's first build
+; on an LMMM of 240 x 16).
+vdp_busy:                       ; A bit 0 = busy (B lost; C, DE, HL kept): the gate shut, a command
+        ld a,(cmd_gate)         ; running, or the next band or a stopped command just issued. The
+        or a                    ; interrupts off only for the read of S#2, as before test46 (the split's
+        ret nz                  ; must not wait: longer, it came up to 160 us late). Once CE reads 0
+        di                      ; the interrupt has nothing to stop: only the main program starts
+        ld a,2                  ; commands
         out (VDP_CTRL),a
         ld a,08Fh
         out (VDP_CTRL),a
-        in a,(VDP_CTRL)
+        in a,(VDP_CTRL)         ; S#2
         ld b,a
         xor a
         out (VDP_CTRL),a
         ld a,08Fh
         out (VDP_CTRL),a
         ei
-        ld a,b
+        bit 0,b
+        jr nz,vb_run
+        ld a,(cmd_redo)
+        or a
+        jr nz,vb_again
+        ld a,(cmd_left+1)
+        ld b,a
+        ld a,(cmd_left)
+        or b
+        ret z                   ; (A = 0: idle)
+        call band_next
+vb_again:
+        xor a
+        ld (cmd_redo),a
+        push hl
+        push de
+        push bc
+        call vdp_issue
+        pop bc
+        pop de
+        pop hl
+        ld a,1
+        ret
+vb_run: ld a,b
         ret
 
 vdp_wait:
@@ -105,15 +143,128 @@ vdp_cmd:                        ; HL -> 15 bytes for R#32-R#46, after the VDP is
         push hl
         call vdp_wait
         pop hl
-vdp_cmd_go:                     ; the same, the caller having seen the VDP idle (interrupts off only for
-        di                      ; R#17: the split's interrupt must not wait for the 15 writes)
+vdp_cmd_go:                     ; the same, the caller having seen the VDP idle: kept (last_cmd), cut
+        ld de,last_cmd          ; into bands when large, issued
+        ld bc,15
+        ldir
+        call band_cut
+vdp_issue:                      ; last_cmd issued: R#17 with the interrupts off, R#32-R#45 with them on
+        ld hl,last_cmd          ; (the split's interrupt must not wait for them), R#46 only with the gate
+        di                      ; open (else vdp_busy issues it again)
         ld a,32
         out (VDP_CTRL),a
         ld a,080h+17
         out (VDP_CTRL),a
         ei
-        ld bc,0F00h+VDP_IND
+        ld bc,0E00h+VDP_IND
         otir
+        ld a,(is9958)           ; (the V9958's gate never shuts: its interrupts not held off here, the
+        or a                    ; split's display-off came a line late once in 5,500 so)
+        jr nz,vi_go
+        di
+        ld a,(cmd_gate)
+        or a
+        jr nz,vi_later
+vi_go:  outi                    ; R#46: the command starts
+        ei
+        ret
+vi_later:
+        ld a,1
+        ld (cmd_redo),a
+        ei
+        ret
+
+band_cut:                       ; V9938: last_cmd, a block command (HMMV, HMMM: bytes, about 6 us each;
+        ld hl,0                 ; LMMV, LMMM: pixels, about 9 us) over about 5 ms: NY cut to a band of
+        ld (cmd_left),hl        ; cmd_bh lines (band_fast/band_slow by NX), cmd_left the lines after it.
+        ld a,(is9958)           ; The V9958 never changes R#18 (its scroll is R#26/R#27): no stops, no
+        or a                    ; bands (cut, its motorcycle's one copy into the shown ring took longer
+        ret nz                  ; and a VBL showed it half done: test46's first build)
+        ld a,(last_cmd+14)
+        and 0F0h
+        ld hl,band_fast
+        cp 0C0h
+        jr z,bc_nx
+        cp 0D0h
+        jr z,bc_nx
+        ld hl,band_slow
+        cp 080h
+        jr z,bc_nx
+        cp 090h
+        ret nz                  ; (no other kind is cut)
+bc_nx:  ld a,(last_cmd+9)       ; NX / 16 (256: the last row)
+        rrca
+        ld a,(last_cmd+8)
+        jr nc,bc1
+        ld a,0F0h
+bc1:    rrca
+        rrca
+        rrca
+        rrca
+        and 00Fh
+        ld e,a
+        ld d,0
+        add hl,de
+        ld e,(hl)
+        ld a,e
+        ld (cmd_bh),a
+        ld hl,(last_cmd+10)     ; NY
+        or a
+        sbc hl,de
+        ret c                   ; (no larger than a band)
+        ret z
+        ld (cmd_left),hl
+        ld (last_cmd+10),de     ; the first band
+        ret
+band_next:                      ; last_cmd: the next band: SY, DY on by cmd_bh (back with ARG's DIY), NY
+        ld a,(cmd_bh)           ; the band or what is left
+        ld e,a
+        ld d,0
+        ld a,(last_cmd+13)
+        and 008h
+        jr z,bn1
+        ld hl,0
+        or a
+        sbc hl,de
+        ex de,hl
+bn1:    ld hl,(last_cmd+2)
+        add hl,de
+        ld (last_cmd+2),hl
+        ld hl,(last_cmd+6)
+        add hl,de
+        ld (last_cmd+6),hl
+        ld hl,(cmd_left)
+        ld a,(cmd_bh)
+        ld e,a
+        ld d,0
+        or a
+        sbc hl,de
+        jr nc,bn2
+        add hl,de               ; (the last band: what is left)
+        ex de,hl
+        ld hl,0
+bn2:    ld (cmd_left),hl
+        ld (last_cmd+10),de
+        ret
+band_fast:  db 100,50,33,25,20,16,14,12,11,10,9,8,7,7,6,6   ; (by NX / 16: 800 bytes or less)
+band_slow:  db 40,20,13,10,8,6,5,5,4,4,3,3,3,3,2,2          ; (640 pixels or less)
+
+cmd_stop:                       ; (the interrupt routine, V9938: R#18 about to change) the gate shut till
+        ld a,1                  ; the VBL's writes are done; a running command stopped (R#46 = 0: none
+        ld (cmd_gate),a         ; runs, nothing happens) for vdp_busy to issue again. The same time
+        ld a,2                  ; whatever S#2 says: it is the split's gap (msx/isrfar.asm). R#15 left
+        out (VDP_CTRL),a        ; at 2: every reader of a status register sets it first (A, F, HL lost)
+        ld a,08Fh
+        out (VDP_CTRL),a
+        in a,(VDP_CTRL)         ; S#2: CE
+        and 1
+        ld hl,cmd_redo
+        or (hl)
+        ld (hl),a
+        xor a
+        out (VDP_CTRL),a
+        ld a,080h+46
+        out (VDP_CTRL),a        ; STOP
         ret
 
 ; Unrolled OUTIs (robocop2's outi32): 18 T-states a byte with the M1 wait, against OTIR's 23, still

@@ -72,6 +72,7 @@ spr_init:  equ FAR_AT+6        ; (init) the sprite tables (msx/sprinit.asm's fir
 kb_hit:    equ FAR_AT+9        ; RoboCop knocked back (msx/knock.asm): player_hit_check's part,
 kb_tick:   equ FAR_AT+12       ;   his state 4
 scr_init:  equ FAR_AT+15       ; (init) the screen's set-up (msx/scrinit_far.asm)
+isr_copy:  equ FAR_AT+18       ; (init) the interrupt routine into RAM (msx/isrfar.asm)
 SND_BANK:  equ 03Fh            ; msx/sound.asm (tools/mkrom.py --snd): bank 3Fh at 8000h, the SCC's
 SND_AT:    equ 08000h          ; registers at 9800h with it; its entry points:
 snd_tick:  equ SND_AT          ;   the VBL's

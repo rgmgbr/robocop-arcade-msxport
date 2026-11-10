@@ -816,6 +816,65 @@ MSX Pico+ the SCC did not work; the C-BIOS MSX2 and MSX2+ did not behave normall
   A run takes 35 s on the Expert. In openMSX: all 0. Stops per run: 18I 332 (put off), 18P 255,
   ALP 253, KP 62, LP 150.
 
+  **LAB 5 on the Hotbit** (the user's photo, 2026-11-10, 10 runs; measured; copy errors, page-0
+  errors, stops):
+  - **18 (unprotected):** 392, 123, 0.
+  - **18I:** 6, 3, 2,179 (put off). First wrong 03406h 66h>82h.
+  - **18P:** 0, 0, 2,525.
+  - **ALP:** 0, 0, 2,530.
+  - **KP:** 0, 0, 662.
+  - **LP:** 1, 0, 1,953. First wrong 12C89h 49h>40h, D1's old content: the fill had missed that
+    byte.
+  - S 0.
+
+  So stopping the running command before the change works. A change with the VDP idle is not
+  enough (18I): a command that starts right after an R#18 change can be hit too. [inference] LP's
+  one byte is the same thing through a hole in LAB 5: the interrupt could come while the main
+  program wrote a command's registers, and the command then started right after the change.
+
+  **test46** (msx/vdp.asm, msx/isr.asm, msx/isrfar.asm):
+  - **Stopping.** cmd_stop stops the running command (R#46 = 0) before R#18 changes, and shuts a
+    gate.
+    - The split: on the V9938 it is the gap after the S#1 read. x_isr_copy patches "nop / call
+      cmd_stop" over SPLIT_GAP's loop, so the write comes 28 us after the read.
+    - The VBL: when the scroll's R#18 differs from the strip's.
+  - **The gate.** The VBL opens it after its writes. vdp_issue writes R#32-R#45, then starts the
+    command (R#46) only with the gate open; on the V9958 the gate never shuts, so there is no
+    check there.
+  - **Reissue.** vdp_cmd_go keeps every command in last_cmd. vdp_busy issues a stopped or held
+    command again; the game's commands are idempotent copies and fills.
+  - **Bands (V9938 only).** vdp_cmd_go cuts a block command over about 5 ms into bands of its
+    lines: 800 bytes for HMMM/HMMV, 640 pixels for LMMM/LMMV. vdp_busy issues the next band.
+    - The game's long commands (measured in openMSX from issue to the first idle poll): the
+      scroll's page copy 240 x 200 (~150 ms); ED-209's LMMM 84 x 84 and HMMM 90 x 101; HMMM
+      102 x 84; the motorcycle's 62 x 69.
+    - Uncut, these could never end under stops.
+    - On the V9958, bands made a VBL show the motorcycle's single copy into the ring half done.
+  - **Interrupt latency.** vdp_busy holds the interrupts off only for the S#2 read, as before.
+    The first build held them off longer and the split's writes came up to 160 us late.
+  - **Room.** The interrupt routines' sources moved to the far bank. robo_init keeps only the
+    values that are not 0, since init clears the RAM. The fixed code now has ~90 bytes free, the
+    far bank ~10.
+
+  Measured in openMSX (random power-on RAM, the walk to 94 s):
+  - **Pictures:** 235 exact on the Expert, the HB-F1XDJ, the FS-A1GT, the C-BIOS MSX2 and the
+    C-BIOS MSX2+.
+  - **The Pico+ rule:** no read of B800h-BFFFh with 3Fh at 9000h. No access too fast.
+  - **VDP port audit:** only the BIOS's at power-on.
+  - **On the V9938, per walk:**
+    - about 8,100 cmd_stop calls and 1,600 commands really stopped (S#2's CE up);
+    - about 4,000 bands;
+    - the split's display-off 1968-2766 VDP cycles after FH and the display-on 5202-6000
+      (test45: 2238-2760, 5472-5994; R#1's latch for line 200 at 2966, for line 203 at 7070).
+  - **On the V9958:** no stops, no bands; the split 2166-2928 and 5400-6162.
+  - **Speed** (displays a second, 10-90 s):
+    - Expert 12.40 (test45 13.35: 7 % fewer, the price of the stops on the MSX2);
+    - HB-F1XDJ 13.36 (13.65);
+    - C-BIOS MSX2 12.39, C-BIOS MSX2+ 13.41, FS-A1GT 28.95.
+
+  One check of the first V9938 build caught the motorcycle's restore of its old place a tick
+  late, at a VBL that had just stopped a command. It was not seen in the final build's checks.
+
 - github.com/rgmgbr/robocop-arcade-msxport, private since 2026-11-06 (the user's decision). Making
   it public is the user's call.
 - Commit and push each finished step. The remote is HTTPS: SSH is not set up for this account here.
