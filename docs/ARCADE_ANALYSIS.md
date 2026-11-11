@@ -1018,6 +1018,48 @@ request's writer, tools/mameplayer.lua "req")
 - Played alone, $15, $17, $1D-$1F, $22, $2A and $2C only key an FM voice off (stops), and $02-$04
   nothing.
 
+### The game's flow around the stage (2026-11-10; MAME, `tools/mamestart.lua`, the main program's text records)
+
+Captured headless frame by frame (build/mame/startfx, endfx, overfx*, attract; frames from power-on,
+the coin at 200 and the start at 260 unless said):
+
+- **The attract** (no coin, about 4,400 frames a round): BEST PLAYERS with a red RoboCop (typed in,
+  sound $2E a letter), PRIME DIRECTIVES typed (720-1040), the holster and the gun, a silhouette, the
+  title screen (the logo, THE FUTURE OF LAW ENFORCEMENT, DATA EAST, (c) 1988 DATA EAST CORP., LICENSED
+  FROM OCEAN SOFTWARE LTD., T.M. & (c) 1987 ORION PICTURES CORPORATION ALL RIGHTS RESERVED.: frames
+  1440-1920), COMMAND typed in green (2000-2160), then a demo of the game (2240-4320). No music; voices
+  and effects ($41, $2F, $4A, $07, $24, $46).
+- **The start:** sounds $01, $04, $C0, $01 (261-265), the intro story's tune $32 (271): four pictures
+  with typed text, "Riot on the downtown main street!" (to 776), the tune stopped (702).
+- **PLAYER 1 READY?** in green on black, 777-849, steady; black; $30 at 859 (`time_init` $26E6:
+  the clock starts there).
+- **The shutter's opening**, 861-919, the whole 240 rows (play field and both HUD rows): every
+  other row from the centre out (rows 119 - 2k above, 120 + 2k below), 4 a side the first frame and
+  2 more each frame, to the edges at 889; one frame with none; then the rows in between (118 - 2k,
+  121 + 2k) the same way, ending at 919. Stage 1's tune $33 at 922; the game runs during the shutter
+  (a thug walks in).
+- **The stage's end** (control frames, build/mame/endfx): ED-209 gone and the music stopped ($C0,
+  $01) at about 2777, its voice $4C and the jingle $3B (`task_02`), STAGE CLEAR in green over the
+  scene (row 15); the shutter's closing with $30 at 3331, the reverse: the in-between rows from the
+  edges in, 2 a side a frame, to 3360 (rows 119 and 120 go with the last step), then the others,
+  black at 3390. Then "Good Jo" is typed for 7 frames and cleared (3396-3402), stage 2's intro text
+  ("Disturbance in ...", 3412 on), PLAYER 1 READY? (3434-3507) and stage 2's opening (3518 on).
+- **One life:** with the energy at 0 (energy zeroed every 60 frames from 860) RoboCop dies at 922
+  (his $3E) and the game ends: $C0, $01, the continue tune $3C (955); the scene goes on with him
+  lying for about 3.3 s; then over the scene, the HUD gone, CONTINUE? with a count from 9 (its colours
+  cycling yellow and red), INSERT COIN, CANCEL PUSH SHOT&JUMP BUTTON; at the count's end (1766)
+  $01 and the attract's BEST PLAYERS (1770 on). Attack and jump together (CANCEL) end it at once
+  (a short fade, 1304). No GAME OVER is shown with one player.
+- **The text records** (the main program, $3C290-$3C3F6): 0024h, the text layer's address (a word
+  a cell, 32 a row: row = (address - 4000h) / 64, column its rest / 2; screen y = 8 row - 8), then a
+  word a character, the palette in the high byte, the character (ASCII) in the low; FFFFh ends,
+  FFFEh goes on below. GAME OVER (row 15, column 12), STAGE CLEAR (15, 11), PUSH START BUTTON!
+  (21, 9), CONTINUE? (15, 12), INSERT COIN (21, 11), CANCEL / PUSH SHOT&JUMP BUTTON (24, 5; 25, 8),
+  PLAYER 1 (14, 12) and READY? (16, 13), PLAYER 2: palette 0. The title's credits at $37C44-$37D76
+  (palette 5). The intro story's texts are not stored this way (not found as ASCII words).
+- **Palette 0's pens** (READY?'s pixels against the char ROM): 1 green (34, 195, 90), 3 its edge
+  (0, 123, 34), 4 black (the shadow), 0 none.
+
 ### Not measured yet
 
 - The levels after the attract play's part of level 1. They need a play-through method: inputs

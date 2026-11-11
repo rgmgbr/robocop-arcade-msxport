@@ -113,6 +113,16 @@ iv38:
         out (VDP_CTRL),a
         ld a,080h+18
         out (VDP_CTRL),a
+        if TAG
+        ld a,(hud_diag)         ; (a test build's key 9: the strip's R#18 the play field's, no change at the
+        or a                    ; split; key 0: 0 again)
+        jr z,iv_d0
+        ld a,(cur_b)
+iv_d0:
+        ld (split_list),a
+        ld (split_list+2),a
+        ld (split_list+4),a
+        endif
 iv_spr:
         ld a,008h
         out (VDP_CTRL),a

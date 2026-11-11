@@ -98,7 +98,9 @@ fx_phase:  equ VARS+194        ;   and a frame count
 fx_src:    equ VARS+195
 fx_wait:   equ VARS+196
 fx_tmode:  equ VARS+197        ;   txt_draw's mode (0 opaque, 1 its 0 nibbles the picture's)
-                               ; (VARS+198 to +199 free)
+hud_diag:  equ VARS+198        ; a test build's keys 9 and 0: the V9938 strip keeps the play field's R#18
+                               ; (msx/isr.asm: the Hotbit's line above the HUD, the R#18 change's?)
+                               ; (VARS+199 free)
 fx_cmd:    equ 0E9D0h          ; msx/far2.asm: its VDP command being made (15 bytes: the variables end at
 fx_addr:   equ 0E9E0h          ;   E9CDh, fo_blk's), a row's VRAM address (3 bytes)
 TXT_BUF:   equ MAPRAM          ; txt_draw's row read back (the map's RAM: the stage over by then, or the title)

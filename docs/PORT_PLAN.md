@@ -915,6 +915,72 @@ MSX Pico+ the SCC did not work; the C-BIOS MSX2 and MSX2+ did not behave normall
   Lesson: a change to the VDP's work is checked by the scroll's holds and the camera too, not only
   by pictures and displays a second.
 
+## The game's flow (test48, 2026-11-10)
+
+The user's order after test47 (decisions delegated): the line that scratches the HUD on the MSX2
+while RoboCop walks; the stage's entry effect with its sound; the stage's end after ED-209 with the
+same effect; then the opening and the rest of the arcade's start; three lives (two extra), then the
+arcade's game over. The arcade's side, frame by frame: docs/ARCADE_ANALYSIS.md, "The game's flow
+around the stage".
+
+- **Room.** A second far bank, msx/far2.asm (FAR2_BANK, bank 57; tools/mkrom.py takes --far once a
+  bank), and blobs after the effects (--blobhi: the title, banks 104-107). The sprite tag's code,
+  unused since test28 (TAGSPR 0), is assembled only with TAGSPR: 330 bytes back in the fixed code.
+- **Restart.** msx/game.asm's `restart` is init after the hardware detection: the game's RAM
+  zeroed (cpu_r8 kept), the title, the screen and the stage set up, `st_prep`, the interrupt
+  routine, `st_open`, the main loop. The game's end (the main loop sees `flow`) comes back there
+  through `fx_restart`: the chips silent, the line interrupt off, the display off, IM 1 (the BIOS's
+  interrupt while things are set up, as at power-on). A turbo R stays on its R800 (cpu_detect is not
+  run again: init again hung there before).
+- **The title** (`x_front`): the arcade's title screen, MAME's attract frame 1840 (tools/msxfront.py:
+  its rows 14-225, its 17 colours to 16 3-bit entries, each the nearest still free, CIELAB with the
+  hue weighed), its credits included; PUSH START BUTTON! (the arcade's record, row 21, palette 0)
+  blinking every 32 VBLs; attack or jump starts. Its own interrupt routine: the VBL's count and the
+  music's player. It returns with the display off and IM 1; the screen's set-up follows.
+- **PLAYER 1 READY? and the opening.** `st_prep` (before the interrupt routine: once it runs, the
+  split turns the display on every frame) copies the picture (page 0's lines 34-245: the play field
+  and the strip) into page 1, fills page 0's with black and writes PLAYER 1 and READY? there (the
+  arcade's font: pen 1 in entry 15, the stage's green; pen 3 in 11; the shadow black). `st_open`:
+  READY? 73 VBLs, black 9, sound $30 and the clock started, 2 VBLs, the shutter (page 1's lines
+  copied into page 0, a 256 x 1 HMMM each: 4 a side the first VBL, 2 after; the centre is the 212
+  lines', 105.5), 3 VBLs, stage 1's tune. The sprites come with the first tick, after the shutter
+  (the arcade's game runs under its shutter: a thug walks in). On the V9958 the ring's columns 16-17
+  (page 1, x 0-31, under the copy) are drawn again; on the V9938 the next page is built afterwards
+  (b_state 1 still).
+- **Lives:** three (LIVES). At the end of a death's frames, a new life as before (player_restart),
+  its sound $30 there now (time_init no longer plays it); after the last, `flow` = FL_OVER.
+- **The game over.** The arcade has one life and continues with coins: CONTINUE? with a count,
+  INSERT COIN, CANCEL PUSH SHOT&JUMP BUTTON over the scene, then the attract; it shows GAME OVER
+  only with two players. Here: his last frame held 2 s, the tune stopped, the sprites gone, the
+  shutter's closing with $30, the display unscrolled on page 0 (V9938 R#2 and R#18, V9958 R#26 and
+  R#27, through the VBL's cur_a and cur_b), the arcade's GAME OVER record in palette 0 centred on
+  black for 240 VBLs, then the title.
+- **The stage's end.** ED-209's phase 4 counts 164 ticks more (277 from the silence: the arcade's
+  shutter 554 frames after it), then `flow` = FL_CLEAR: the sprites gone, $30, the shutter's closing
+  (black 256 x 1 HMMVs in both pages: the V9938's two, the V9958's ring; the lines in between from
+  the edges in, 2 a side a VBL, then the others), 30 VBLs, the title (stage 2 is not ported).
+- **The HUD's line on the MSX2.** Not seen in openMSX. Two changes:
+  - the split's command stop (cmd_stopg, the V9938's gap) runs from a copy in RAM after the
+    interrupt routine (D050h): no cartridge read in the timed part, whatever wait states a
+    cartridge (the MSX Pico+) adds. The display off now lands 2070-2880 VDP cycles after FH (test47
+    2070-2940; line 200's latch at 2966);
+  - the V9958's gap 2 turns shorter (SPLIT_GAP 13, its first write 47 us after the read): its
+    display off was 2166-2994 on the C-BIOS MSX2+ (one in 5,511 past the latch), now 1998-2826.
+  - A test build's keys 9 and 0 switch a diagnosis on and off: the strip keeps the play field's
+    R#18 (it then moves sideways with the scenery). If the line goes, its cause is the R#18 change
+    at the split itself (the V9938 moves its picture against the sync there), which no timing fixes.
+- **Not done yet:** the intro story (four pictures, typed text, tune $32), the attract's other
+  parts (BEST PLAYERS, PRIME DIRECTIVES, the demo), the continue's tune $3C, "Good Jo".
+- **Measured** (openMSX, random power-on RAM, the walk shifted 4 s with the title's press at 6 s):
+  - pictures: 215 exact (43 a machine on the five);
+  - the split: Expert off 2070-2880, on 5304-6114; C-BIOS MSX2 2070-2868, 5304-6102; HB-F1XDJ
+    1998-2820, 5232-6054; C-BIOS MSX2+ 1998-2826, 5232-6060; none outside its lines;
+  - the tick held, Expert, the same 40 s of play at 2.5 MHz: test47 50, test48 48;
+  - the Pico+ rule kept (no read of B800h-BFFFh with bank 3Fh at 9000h, title and game over
+    included), nothing too fast, no port 99h pair of ours with the interrupts on;
+  - the flow: title, READY?, the shutter, three deaths, GAME OVER, the title and a second game on
+    the Expert and the FS-A1GT; the stage's end and the title on the Expert.
+
 - github.com/rgmgbr/robocop-arcade-msxport, private since 2026-11-06 (the user's decision). Making
   it public is the user's call.
 - Commit and push each finished step. The remote is HTTPS: SSH is not set up for this account here.
