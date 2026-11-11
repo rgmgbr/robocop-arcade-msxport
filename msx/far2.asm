@@ -13,6 +13,96 @@ j_st_open:   jp x_st_open
 j_flow_go:   jp x_flow_go
 j_st_prep:   jp x_st_prep
 j_demo_in:   jp x_demo_in
+j_ed_clr:    jp x_ed_clr
+
+; --- the stage's clear (msx/ed209.asm's phase 3, through msx/robocop.asm clear_far2), from the silence
+; after ED-209 has gone: RoboCop's state 5 (he holsters his gun), the sounds, the shutter
+x_ed_clr:                       ; on the arcade's time, whatever the ticks (an MSX2 runs some 20 a second
+        ld a,(vbl_count)        ; here): clr_vt the VBLs since the silence, the events of ecl_tab in
+        ld hl,clr_vl             ; turn (clr_ev the next)
+        ld b,(hl)
+        ld (hl),a
+        sub b
+        ld e,a
+        ld d,0
+        ld hl,(clr_vt)
+        add hl,de
+        ld (clr_vt),hl
+        ld a,(r_state)          ; his holster's step (msx/robocop.asm st_end): a frame every 8 VBLs
+        cp 5                    ; from VBL 7 (the arcade's 2784), $47 from VBL 127 on
+        jr nz,ecl_ev
+        ld de,7
+        or a
+        sbc hl,de
+        jr c,ecl_ev
+        srl h
+        rr l
+        srl h
+        rr l
+        srl h
+        rr l
+        ld a,h
+        or a
+        ld a,15
+        jr nz,ecl_w
+        ld a,l
+        cp 15
+        jr c,ecl_w
+        ld a,15
+ecl_w:
+        ld (r_walk),a
+ecl_ev:
+        ld a,(clr_ev)
+        ld l,a
+        add a,a
+        add a,l
+        ld e,a
+        ld d,0
+        ld hl,ecl_tab
+        add hl,de
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        inc hl
+        push hl
+        ld hl,(clr_vt)
+        or a
+        sbc hl,de
+        pop hl
+        ret c                   ; (not yet)
+        ld a,(hl)
+        or a
+        jr nz,ecl_s
+        ld a,(r_state)          ; his state 5 from the ground only: in the air or knocked back he lands
+        or a                    ; first
+        ret nz
+        call st_end_go
+        jr ecl_n
+ecl_s:
+        cp 0FFh
+        jr z,ecl_end
+        call sfx
+ecl_n:
+        ld hl,clr_ev
+        inc (hl)
+        jr ecl_ev
+ecl_end:
+        ld a,FL_CLEAR
+        ld (flow),a
+        ld a,4
+        ld (ED_PH),a
+        ret
+ecl_tab:                        ; the clear's events: the VBL after the silence (the arcade's frame 2777,
+        dw 4                    ; control frames), then 0 his state 5, FFh the shutter, else a sound
+        db 0                    ; (task_02; MAME, build/mame/player: his state 2781, the holster's
+        dw 84                   ; frames from 2784, $4A 2861, $4C 2909, $3B 3001, the shutter 3331)
+        db 04Ah
+        dw 132
+        db 04Ch
+        dw 224
+        db 03Bh
+        dw 554
+        db 0FFh
 
 ; --- back to the title (the stage's end, the game over): the chips silent, the line interrupt off, the
 ; display off, IM 1 (the BIOS's interrupt routine, as at power-on, while restart sets things up again)
@@ -68,9 +158,19 @@ fgd1:
         cp FL_DEMOEND           ; the demo over (its 1,024 ticks): as the arcade's ($36C6: sound $01 and
         jp z,fx_restart         ; the attract again at $1BC, MAME's frame 4321), black at once (fx_restart
 fgd2:                           ; blanks the display and silences the sound), the attract from its start
-        call fx_nospr           ; the stage cleared (ED-209 gone, its jingle played): the shutter's
-        ld a,030h               ; closing with its sound ($30, the arcade's control frame 3331), then
-        call sfx                ; black; stage 2 is not ported: the title again
+        ld b,30                 ; the stage cleared (ED-209 gone): the jingle's end first, 30 VBLs at
+fgd3:                           ; most (its PCM has the effects' one slot: at 60 Hz it still has 10
+        ld a,(pcm_on)           ; VBLs to play at the arcade's shutter, where the arcade's own, the
+        or a                    ; YM3812's, plays under the shutter's sound)
+        jr z,fgd4
+        push bc
+        call fx_vbl
+        pop bc
+        djnz fgd3
+fgd4:
+        call fx_nospr           ; the shutter's closing with its sound ($30, the arcade's control frame
+        ld a,030h               ; 3331), then black; stage 2 is not ported: the title again
+        call sfx
         call fx_close
         ld b,30
         call fx_waitn

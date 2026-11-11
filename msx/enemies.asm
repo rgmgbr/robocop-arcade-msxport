@@ -750,6 +750,9 @@ sb_upl:
         db 2, 2,2,2,2, -2,-2,2,2
 
 spawner:                        ; task_07: the records whose trigger x has come into view (x in [the
+        ld a,(r_state)          ; (none from the stage's end on: RoboCop's state 5)
+        cp 5
+        ret z
         ld a,(sp_idx)           ; camera, the camera + 256]; stage 1's trigger y are all in the fixed
         cp SPAWN_N              ; view), in order, each into its slot's queue: the street enemies to slot
         ret nc                  ; 0, those up high to slot 1 (the cap, one a slot), with the camera of
@@ -873,7 +876,10 @@ spc1:
 ;   camera never goes back in stage 1) and the next waiting enemy has its turn.
 ; (Each waiting street enemy also expires once the camera has moved a screen, 256 px, since its
 ; record came into view: the arcade's would long have come and gone by then.)
-sp_turn:                        ; the current slot free: the oldest enemy waiting for it comes
+sp_turn:                        ; the current slot free: the oldest enemy waiting for it comes (none at
+        ld a,(r_state)          ; the stage's end: RoboCop's state 5)
+        cp 5
+        ret z
         ld a,(cur_slot)
         ld c,a
         call spq_of

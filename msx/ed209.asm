@@ -65,12 +65,13 @@ ex_nfl:    equ EDO+38
 ex_nsm:    equ EDO+39
 ex_nbx:    equ EDO+40          ; word: the job's new box (its left) and width, in the view
 ex_nbw:    equ EDO+42
-ex_cl:     equ EDO+43          ; ticks of the stage's clear
+ex_cl:     equ EDO+43          ; the stage's clear: its next event (msx/ram.inc clr_ev)
 ed_anc:    equ EDO+44          ; word: a cell's place from the feet (dx, dy)
 ex_sm:     equ EDO+46          ; its smoke's frame 1-4 (+$43; 0: none)
 ex_smt:    equ EDO+47          ; the ticks to its smoke's next frame (+$40)
 ex_op:     equ EDO+48          ; a cell's copy: LMMM with TIMP (98h), TNOT (9Ch) or TOR (9Ah)
-EDO_LEN:   equ 49
+                               ; (49-51: the stage's clear's clr_vt and clr_vl, msx/ram.inc)
+EDO_LEN:   equ 52
 ED_X0:     equ 1856            ; its arrival (ed209_spawn $B99A)
 ED_Y:      equ 479
 ED_HP:     equ 11
@@ -94,14 +95,7 @@ zxt1:
         jp z,ed_fight
         dec a
         jp z,ed_clear
-        ld hl,ex_cl             ; phase 4: the stage's end 277 ticks after the silence (the arcade's
-        inc (hl)                ; shutter at its frame 554 from it: msx/far2.asm x_flow_go)
-        ld a,(hl)
-        cp 164
-        ret c
-        ld a,FL_CLEAR
-        ld (flow),a
-        ret
+        ret                     ; (phase 4: the shutter asked, msx/far2.asm x_flow_go)
 et_w0:                          ; (before it: the crates' explosion, msx/boom.asm, whose state shares its
         call bk_tick            ; bytes: its arrival waits for the explosion's end, and for no job left;
         call bm_tick            ; the motorcycle's picture, msx/bikevdp.asm, in its bytes 24 on)
@@ -600,6 +594,11 @@ ed_retreat:                     ; x past camera + 336: gone (the stage's clear);
         ld (b_on),a
         ld (t_run),a            ; (the clock stops)
         ld (ex_cl),a
+        ld h,a
+        ld l,a
+        ld (clr_vt),hl
+        ld a,(vbl_count)
+        ld (clr_vl),a
         ld a,0FFh               ; (the HUD's row made again: STAGE CLEAR, msx/weapons.asm)
         ld (h_e),a
         jp ed_unpaint
@@ -1020,24 +1019,8 @@ et3:
 
 ; --- the stage's clear: STAGE CLEAR in the HUD (msx/weapons.asm), the clock stopped; stage 2 is not
 ; ported: it stays there (phase 4; init again hung on the turbo R, whose game runs from its RAM)
-ed_clear:
-        ld hl,ex_cl
-        inc (hl)
-        ld a,(hl)
-        cp 66                   ; (task_02: 131 frames after the silence its voice $4C, 92 more the
-        ld a,04Ch               ; stage's jingle $3B)
-        call z,sfx
-        ld a,(hl)
-        cp 112
-        ld a,03Bh
-        call z,sfx
-        ld a,(hl)
-        cp 113
-        ret c
-        ld (hl),0               ; (phase 4 counts on from 0)
-        ld a,4
-        ld (ED_PH),a
-        ret
+ed_clear:                       ; the stage's clear: msx/far2.asm x_ed_clr (this bank was full)
+        jp clear_far2
 
 ; --- its picture: the job (ed_feed, a VDP command at a time) when its x, frame, facing, gun frame,
 ; flash or smoke differ from those drawn and VRAM holds its cells; meanwhile those VRAM lacks are
