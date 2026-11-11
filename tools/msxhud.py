@@ -10,7 +10,8 @@ charlayout), printed as the arcade prints them (docs/ARCADE_ANALYSIS.md, "The HU
 - TIME: chars $100-$102 and the time in M:SS (hud_time, $2292); palette 6, palette 2 under 0:30;
 - the score: eight BCD digits, no leading zeros but the last two ($1FBE); the arcade's 1UP (chars $82,
   $80) before it gave its two cells to RoboCop's lives (one player only: the user's choice,
-  2026-11-11): a helmet (hand-drawn, LIFE_ICON) and their count in the score's green.
+  2026-11-11): a helmet (hand-drawn, LIFE_ICON) and the lives beyond the one he plays (2 at the
+  start, 0 on the last) in the score's green.
 - his weapon: its icon and its shots left at the top right (":48", or "Full" for weapon 0).
 
 On the MSX the strip is one row of 32 cells: the three lines above it stay black (the split's
@@ -201,7 +202,7 @@ def hud_row(lay: dict[str, int], points: int, tmin: int, tsec: int, score: bytes
                     break
                 row[lay["EBAR_X"] + k], left = "BR_0", left - bstep
     else:
-        row[lay["UP_X"]], row[lay["UP_X"] + 1] = "LIFE", f"SC_{lives}"
+        row[lay["UP_X"]], row[lay["UP_X"] + 1] = "LIFE", f"SC_{max(lives - 1, 0)}"
         n = COLS - lay["SC_X"]                  # (7 digits; 8 up to test28)
         digits = "".join(f"{v:02x}" for v in score)[8 - n:]
         shown = False
