@@ -111,6 +111,8 @@ def lightest_darkest(pal: bytes) -> tuple[int, int]:
 CODE_BANKS = 2
 ROM_MIN = 128 * 1024
 SFX_BANK = 64                   # the effects' PCM, past the sound's bank 3Fh
+GUARD_AT = 0x1FF0               # msx/guard.asm rom_guard's tag in the last bank (bank 255: a 2 MB image)
+GUARD_TAG = b"RCABANK\xff"
 TILE_END = 0xE000      # the tile cache (VRAM 10000h on) must end below the sprite tables at 1E000h
 
 
@@ -428,6 +430,15 @@ def main(argv: list[str]) -> int:
     while size < len(image):
         size *= 2
     image = image.ljust(size, b"\xff")
+    if "rom_guard" in labels:   # (msx/guard.asm: a device that holds less shows another bank there)
+        if size != 256 * BANK:
+            print(f"the image is {size} bytes: msx/guard.asm reads its tag at bank 255 (2 MB)", file=sys.stderr)
+            return 1
+        at = 255 * BANK + GUARD_AT
+        if any(v not in (0x00, 0xFF) for v in image[at:at + len(GUARD_TAG)]):
+            print(f"data at the last bank's {GUARD_AT:04X}h: no room for rom_guard's tag", file=sys.stderr)
+            return 1
+        image[at:at + len(GUARD_TAG)] = GUARD_TAG
     if b"OPLL" in image:
         print("the image holds 'OPLL': the MSX Pico+ would take it for an FM-PAC game", file=sys.stderr)
         return 1

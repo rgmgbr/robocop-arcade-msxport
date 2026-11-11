@@ -57,6 +57,7 @@ init:
         di
         ld sp,0F380h
         call page2_rom
+        call rom_guard          ; (a device that holds less than the 2 MiB: a message, msx/guard.asm)
         call cpu_detect         ; (a turbo R: this code into its RAM, the game on the R800)
         ld a,(cpu_r8)
 restart:                        ; (A = cpu_r8 + 2 x the front's mode: 0 the attract, 1 the start at
@@ -95,6 +96,7 @@ main:
         call mapa
         jp flow_go
 
+        include "guard.asm"
         include "frame.asm"
         include "isr.asm"
         include "turbor.asm"
