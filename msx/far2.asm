@@ -452,6 +452,11 @@ line_addr:                      ; DE = a page line (0-1023), C = x / 2 -> A = A1
 ; and the variables it used zeroed.
 x_front:
         di
+        ld a,SND_BANK           ; the sound's state and chips (the intro story's tune; under B800h here:
+        call map8               ; the MSX Pico+ rule)
+        call snd_init
+        ld a,SPR_BANK
+        call map8
         ld a,03Fh               ; (the front's routine writes R#2 from FR_R2 at each VBL: page 1 first)
         ld (FR_R2),a
         ld hl,fr_regs
@@ -663,7 +668,11 @@ fr_story:
         ld hl,st_glyph
         ld (STY_GT),hl
         call fs_dark
-        ld b,28
+        ld b,11                 ; (the arcade: the story's tune $32 11 frames after the start, the first
+        call fx_waitn           ; picture 28)
+        ld a,3                  ; (tune 3: tools/msxmusic.py MUSIC)
+        ld (mus_q),a
+        ld b,17
         call fx_waitn
         xor a
         ld (STY_N),a
@@ -715,6 +724,8 @@ z2fs1:
         ld a,(hl)
         cp 4
         jr c,z2fs1
+        ld a,MQ_STOP            ; (the arcade stops the tune before the riot's text)
+        ld (mus_q),a
         ld hl,st_pal+3*32       ; the riot's text in the last scene's white
         call fs_pal
         ld hl,st_riot
