@@ -1031,6 +1031,21 @@ the coin at 200 and the start at 260 unless said):
   and effects ($41, $2F, $4A, $07, $24, $46).
 - **The start:** sounds $01, $04, $C0, $01 (261-265), the intro story's tune $32 (271): four pictures
   with typed text, "Riot on the downtown main street!" (to 776), the tune stopped (702).
+- **The intro story** (build/mame/introfx, every frame): black to 287; four scenes, each a picture
+  sliding in 8 pixels a frame to rows 56-151, x 48 (from above, 160 wide, 288-306; from the right,
+  112 wide, 388-413; from the left, 112 wide, 502-521; from below, 160 wide, 599-621), its text
+  typed a character a frame, spaces too, behind a cursor (a white bar on rows 5-6 of its cell)
+  from rows 152 on, column 6; 15 frames after the last character one frame of (230, 230, 230) over
+  the whole screen (377, 485, 585, 701), then black (10, 16, 13, 11 frames). Then "Riot on the
+  downtown" / "main street!" typed at rows 88 and 104 (713-746), the cursor blinking to 776. The
+  texts: " In the year 1990," / "old Detroit has been" / "overtaken by crime."; " Cop killers are" /
+  "running loose." / "Officer Murphy was" / "a victim."; " Murphy is now" / "into part man/" /
+  "part machine," / "   ROBOCOP."; "      ROBOCOP" / "The ultimate crime" / "stopper!" /
+  "Restore law and" / "order,if you can!". Their font is the text layer's: capitals at their ASCII
+  codes, small letters from 90h ('a') on (l and I share a glyph); pens 1 (230, 230, 230), 3 (208, 208,
+  208), 4 black. The tune $32 plays 271-702: the YM3812's voices 0-4 (an ostinato of 82 notes, a bass,
+  two chord voices, two high notes) and the YM2203's FM channels 0 and 1 (an arpeggio of 41 notes
+  each, one 0.11 s behind the other).
 - **PLAYER 1 READY?** in green on black, 777-849, steady; black; $30 at 859 (`time_init` $26E6:
   the clock starts there).
 - **The shutter's opening**, 861-919, the whole 240 rows (play field and both HUD rows): every

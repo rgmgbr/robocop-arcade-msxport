@@ -969,8 +969,19 @@ around the stage".
   - A test build's keys 9 and 0 switch a diagnosis on and off: the strip keeps the play field's
     R#18 (it then moves sideways with the scenery). If the line goes, its cause is the R#18 change
     at the split itself (the V9938 moves its picture against the sync there), which no timing fixes.
-- **Not done yet:** the intro story (four pictures, typed text, tune $32), the attract's other
-  parts (BEST PLAYERS, PRIME DIRECTIVES, the demo), the continue's tune $3C, "Good Jo".
+- **The intro story (test49).** After the title's start, the arcade's (docs/ARCADE_ANALYSIS.md):
+  tools/msxfront.py takes MAME's frames 306, 413, 521 and 621 (the pictures, each with its own 16
+  entries: black, (6, 6, 6) for the text and the flash, 14 by k-means in CIELAB seeded by the
+  farthest colours, so that the gun's flash keeps its yellow), the story font's glyphs, the texts
+  and each slide's steps: 16 pixels every 2 VBLs (the arcade's 8 a frame; a step's copy of up to
+  160 x 96 takes more than a VBL), drawn in the page not shown and shown at a VBL by the front's
+  interrupt routine (R#2 from FR_R2): an HMMV of the strip the picture left two steps before, an
+  HMMM of its part on screen from its copy in pages 2-3 (loaded with the title: blob STORY, VRAM's
+  lines, banks 108-113). The text a glyph a VBL behind the cursor; 15 VBLs; the flash (16 entries
+  at (6, 6, 6) a VBL); black. Its tune ($32) is not converted: half of it is the YM2203's FM, which
+  tools/msxmusic.py does not model yet; the story is silent.
+- **Not done yet:** the tune $32, the attract's other parts (BEST PLAYERS, PRIME DIRECTIVES, the
+  demo), the continue's tune $3C, "Good Jo".
 - **Measured** (openMSX, random power-on RAM, the walk shifted 4 s with the title's press at 6 s):
   - pictures: 215 exact (43 a machine on the five);
   - the split: Expert off 2070-2880, on 5304-6114; C-BIOS MSX2 2070-2868, 5304-6102; HB-F1XDJ
