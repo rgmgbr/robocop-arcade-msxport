@@ -1280,6 +1280,27 @@ around the stage".
     33.9 ms (41.2), the cells in 1.6 s; the Expert's arrival ticks 79 ms on average (90), its cells
     in by count 57; the HB-F1XDJ 85 ms (92); the fight logged on the three (s, w, d on the Expert):
     never a jump or in view undrawn, nothing too fast.
+- **F1 (2026-11-11): the game's set-up in FAR2** (docs/FULL_PORT_PLAN.md, step F1).
+  - The set-up after the front and the routines only it calls moved from the fixed code into
+    msx/gameinit_far.asm, called through game_init (FAR_AT+27): tc_init, map_load, robo_init,
+    v58_start, v38_start, hud_init, an_init, fo_init, isr_install and cmd_tile0.
+  - map_load and fo_init read their banks at 8000h only; the field's atlas comes a bank of 64 lines
+    at a time.
+  - The code that runs while snd_init has bank 3Fh at 8000h stays below B800h, the MSX Pico+'s SCC
+    window. The assembler checks it.
+  - Fixed code 16,359 to 15,634 bytes.
+  - Checked: at the first tick the VRAM, the registers and the palette equal test72's on the
+    Expert, the HB-F1XDJ and the FS-A1GT (but the tag's digit); RAM differs only in code
+    addresses.
+- **The boot guard (2026-11-11)**, robocop2's rom_guard (msx/guard.asm).
+  - tools/mkrom.py writes "RCABANK" and 255 at bank 255's 1FF0h.
+  - At boot the game maps bank 255 at A000h and compares. On a device that holds less, it stops on
+    a SCREEN 0 message instead of crashing in the attract's pictures (bank 128 on).
+  - Checked with a 1 MiB copy on the Expert. Fixed code 15,783 bytes.
+- **test75 (2026-11-11): the music walks its voices only when a record ends.**
+  - The chips' writes are the same: 121,665 in 39 s of the attract, the largest shift 581 us.
+  - Measured as P0 of the speed plan (docs/FULL_PORT_PLAN.md, "Speed"). The gain is small: the
+    time is spread over many routines, and the sprite budget is the largest share.
 
 - github.com/rgmgbr/robocop-arcade-msxport, private since 2026-11-06 (the user's decision). Making
   it public is the user's call.

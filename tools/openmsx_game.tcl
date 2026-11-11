@@ -12,7 +12,9 @@
 #                             PREFIX.ramd (D000h-D6FFh: ED-209's state, msx/ed209.asm)
 #   rg_dump_at T PREFIX       rg_dump at emulated second T from now
 #   rg_labels FILE            reads the ROM's labels (tools/mkrom.py's .labels)
-#   rg_sample T N DT FILE     a sampling profile of the PC (tools/msxprof.py)
+#   rg_sample T N DT FILE     a sampling profile of the PC and banks (tools/msxprof.py)
+#   rg_ticks FILE ADDR [T0]   a line a tick from T0: time, VBL count, ED-209's phase, camera
+#                             (tools/ticklen.py); rg_ticks_end closes the file
 #   rg_dump_shown T PREFIX    at emulated second T from now, the next time the VBL hook has set a
 #                             tick's display (label vh_applied): rg_dump there, where VRAM, the
 #                             registers and RAM agree (tools/checkframe.py compares that picture)
@@ -128,8 +130,9 @@ proc rg_shown {prefix} {
 }
 
 # rg_sample T N DT FILE: a sampling profile (robocop2's rc2_sample): from emulated second T, N
-# samples of the PC every DT seconds of emulated time (between two instructions) into FILE, a PC
-# in hex a line; tools/msxprof.py gives them to the routines
+# samples of the PC every DT seconds of emulated time (between two instructions) into FILE, a line
+# each: the PC in hex, the banks the main program has at A000h and 8000h (sh_a F241h, sh_8 F240h,
+# msx/ram.inc); tools/msxprof.py gives them to the routines, the far banks' too
 proc rg_sample {t n dt file} { after time $t [list rg_sample_go $n $dt $file] }
 proc rg_sample_go {n dt file} {
     set ::rg_smp {}
@@ -138,7 +141,7 @@ proc rg_sample_go {n dt file} {
     rg_sample_tick $dt
 }
 proc rg_sample_tick {dt} {
-    lappend ::rg_smp [format %04x [reg pc]]
+    lappend ::rg_smp "[format %04x [reg pc]] [debug read memory 0xF241] [debug read memory 0xF240]"
     incr ::rg_smp_n -1
     if {$::rg_smp_n > 0} {
         after time $dt [list rg_sample_tick $dt]
@@ -209,4 +212,22 @@ proc rg_va_r99 {} {
 }
 proc rg_va_w9a {} {
     if {[reg iff] & 1} { incr ::rg_va(pal,[format %04x [reg pc]]) }
+}
+
+# rg_ticks FILE ADDR [T0]: a line a tick into FILE (tools/ticklen.py): at each pass of the tick's start
+# ADDR (the label tick, while the fixed code is mapped: 4010h holds "R"), from emulated second T0:
+# the time, the VBL count (vbl_count E013h), ED-209's phase (ED_PH D663h) and the camera (cam_x
+# E001h). The file stays open: rg_ticks_end closes it (one file at a time: the Mac's file table).
+proc rg_ticks {file addr {t0 0}} {
+    if {[info exists ::rg_tk_f]} { catch {close $::rg_tk_f} }
+    set ::rg_tk_f [open $file w]
+    set ::rg_tk_bp [debug set_bp $addr "\[debug read memory 0x4010\] == 82 && \[machine_info time\] >= $t0" rg_ticks_hit]
+}
+proc rg_ticks_hit {} {
+    puts $::rg_tk_f "[format %.5f [machine_info time]] [debug read memory 0xE013] [debug read memory 0xD663] [expr {[debug read memory 0xE001] | ([debug read memory 0xE002] << 8)}]"
+}
+proc rg_ticks_end {} {
+    catch {debug remove_bp $::rg_tk_bp}
+    catch {close $::rg_tk_f}
+    unset -nocomplain ::rg_tk_f ::rg_tk_bp
 }

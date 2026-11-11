@@ -380,6 +380,9 @@ mus_fdt:   equ SNDR+7          ; VBLs to its next step (0: no fade)
 mus_wb:    equ SNDR+8          ; the tune's header's bank (its waveforms)
 mus_wp:    equ SNDR+9          ; word: its waveforms' address
 psg_mix:   equ SNDR+11         ; the PSG's mixer (register 7) the tune set
+mus_cd:    equ SNDR+12         ; ticks to the earliest record's end (msx/sound.asm mus_adv: the voices
+mus_min:   equ SNDR+13         ;   are walked only then, each mus_min shorter), and that span
+mus_chg:   equ SNDR+14         ; nonzero: a voice's changes to write (mus_out runs)
 mus_v:     equ SNDR+16         ; 8 voices x 16 bytes (msx/sound.asm MV_...)
 SNDR_END:  equ mus_v+8*16
 ; the effects (msx/sound.asm's PCM: F2D0h-F30Fh, under the stack's lowest F35Ch)
