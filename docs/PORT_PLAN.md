@@ -1213,6 +1213,39 @@ around the stage".
   (read as tears) and a black mouth. test69 restores test66's drawing and changes only its grey
   pixels (the jaw) to skin, entry 2. The border and the V9958's HUD stay as in test68.
   LESSON: a colour request on the user's drawing changes those pixels' colour and nothing else.
+- **test70 (2026-11-11): ED-209 never vanishes or jumps; its picture and a grenade's share the VDP**
+  (the user on test69: "o ED-209 ... quando está andando e tomando dano: ele some da tela
+  repentinamente e reaparece no início da tela. fica travado lá o sprite por um tempo").
+  - Cause, from a per-tick log of its fight on the Expert (RoboCop firing, test69): its picture and
+    the thrower's grenades had one VDP job between them, and gn_tick ran first in the tick: while a
+    grenade flew it took the job every tick, so ED-209's picture stood still while ED-209 walked on.
+    Two strides apart the old picture had to be taken off first (job 11), then drawn where it now
+    was: gone for a moment, back 32-48 px on. Its retreat (a stride every 4 ticks) outran an MSX2's
+    job (3-5 ticks: the VDP's time, about 160-220 ms of HMMM and LMMM, not the feeding) the same way.
+  - Its picture's job has its own byte (ex_job, ED_PH + 19, cleared with its state at each game),
+    apart from the one job (ed_job: the crates' explosion's, a grenade's, the motorcycle's). The feeder
+    (x_ed_feed) issues the one job's command first (in the fight a grenade's: a few short commands),
+    else its picture's; the pump (msx/isr.asm) feeds both too. Tried first: the job by turns, a whole
+    job each (the grenade stood 5 ticks, then jumped 12-16 px), then a command each (still 5 ticks).
+  - A stride waits while its picture (drawn, or its job's) is not at its x (ed_lags): the picture is
+    never more than a stride behind its job's, never taken off for a lag.
+  - A grenade over it: two pictures with caches of their background corrupt each other (the first
+    build of test70 left a grenade's piece in its cache: a 2 x 6 px stroke by its gun, kept for
+    seconds). Its job now draws a grenade over its picture: after the page's strip, each grenade's
+    cache over the grenade there (steps 12-13); after its body, gun and smoke, the scratch under each
+    grenade into its cache, then the grenade's mask and colours over the scratch (14-19); then the
+    scratch onto the page (9). A grenade's job waits only while this job is at 12-13 or 14-19, 9, 11
+    over its boxes (eg_meet); at 1-8 it runs first and these steps take its new place.
+    tools/checkframe.py draws a grenade over ED-209.
+  - A grenade's picture moves at most 14 px across and 16 lines a job (it catches up the next one),
+    instead of being taken off when a union would pass 32 x 32 (a blink).
+  - screen_init, sprites_init and the interrupt routines' copy (init only) moved from msx/far.asm to
+    msx/far2.asm for the room (far.asm 8140 bytes; the fixed code 16345).
+  - Checked (the fight logged tick by tick; s: he stands and fires, w: walks both ways firing and
+    jumping, d: ducks and fires) on the Expert, the HB-F1XDJ and the FS-A1GT: never a jump over 16 px,
+    never in view and undrawn (test69's s run: 3 of each); a grenade's picture at most 1 tick still,
+    never taken off; nothing too fast. The fight's pictures with grenades over it on the Expert: 52
+    exact (12 of d at 109.6-112 s, 40 of s every 0.2 s from 104 s).
 
 - github.com/rgmgbr/robocop-arcade-msxport, private since 2026-11-06 (the user's decision). Making
   it public is the user's call.

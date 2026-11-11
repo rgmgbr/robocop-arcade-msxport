@@ -1,7 +1,7 @@
-; msx/isrfar.asm (included by msx/far.asm): the interrupt routines' sources, in the far bank since
-; test46 (the fixed code's room went to msx/vdp.asm's command rules): x_isr_copy puts the CPU's into
-; RAM at boot (msx/isr.asm isr_install), where it runs (no cartridge read between a line match and
-; the writes timed from it).
+; msx/isrfar.asm (included by msx/far2.asm since test70, msx/far.asm before): the interrupt routines'
+; sources, in a far bank since test46 (the fixed code's room went to msx/vdp.asm's command rules):
+; x_isr_copy puts the CPU's into RAM at boot (msx/isr.asm isr_install), where it runs (no cartridge
+; read between a line match and the writes timed from it).
 x_isr_copy:                     ; (init, this bank at A000h) the Z80's routine at ISR_RAM, or the R800's
         ld a,(cpu_r8)           ; at ISR8_AT with ISR_RAM a jump to it
         or a

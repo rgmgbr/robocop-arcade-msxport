@@ -14,6 +14,9 @@ j_flow_go:   jp x_flow_go
 j_st_prep:   jp x_st_prep
 j_demo_in:   jp x_demo_in
 j_ed_clr:    jp x_ed_clr
+j_scr_init:  jp screen_init
+j_spr_init:  jp sprites_init
+j_isr_copy:  jp x_isr_copy
 
 ; --- the stage's clear (msx/ed209.asm's phase 3, through msx/robocop.asm clear_far2), from the silence
 ; after ED-209 has gone: RoboCop's state 5 (he holsters his gun), the sounds, the shutter
@@ -628,3 +631,6 @@ line_addr:                      ; DE = a page line (0-1023), C = x / 2 -> A = A1
 
         include "flow.inc"
         include "demo.inc"
+        include "scrinit_far.asm"
+        include "sprinit_far.asm"
+        include "isrfar.asm"

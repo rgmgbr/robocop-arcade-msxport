@@ -364,6 +364,8 @@ xf_r0:     equ xf_a2+2         ;   its frame's top in its rectangle (signed),
 xf_v0:     equ xf_r0+1         ;   the frame's first line drawn
 ERAM_END:  equ xf_v0+1
 ED_PH:     equ ERAM_END        ; ED-209's phase (msx/ed209.asm: its state from here to RAM2_AT)
+ex_job:    equ ERAM_END+19     ; ED-209's picture's job (its steps 1-11), apart from the one job
+                               ; (ED_PH+6, ed_job) since test70: the feeder takes their commands by turns
 GNR:       equ 0F200h          ; the grenades' state (msx/gren.asm: under the stack's lowest, F35Ch)
 GN_ANY:    equ GNR+24          ; a grenade's picture on the pages: the crates' redraw waits (feed_step)
 SNDR:      equ 0F240h          ; the sound's (msx/sound.asm; F240h-F2CFh, under the stack's lowest F35Ch)
