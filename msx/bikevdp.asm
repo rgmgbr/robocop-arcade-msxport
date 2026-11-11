@@ -56,6 +56,7 @@ BK_ANY:    equ BKR+26          ; 1: a picture on the pages (gn_tick: the crates'
 bk_pw:     equ BKR+27          ; the new picture's width
 BKR_LEN:   equ 28
 BKT:       equ pcm_s+20        ; F2FAh: the effects' second slot, unused since test38: the temporaries
+                               ; (BKT+0 to +13; its last byte is msx/ram.inc's pcm_fr)
 bk_vl:     equ BKT             ; word: the new picture's part shown: its left (map x), width
 bk_vw:     equ BKT+2
 bk_ptr:    equ BKT+3           ; word: bk_load's next byte

@@ -112,3 +112,9 @@ at about 30-36 banks: 2-8 over its line. The totals become:
 A further reserve found in test58's ROM: about 137 KiB of padding at the ends of partly used banks
 outside the effects' 2 KiB holes (each object starts a bank of its own: banks 43-52 are half
 empty). Packing the later stages' objects recovers part of it.
+
+**test59 (2026-11-11).** The ROM is 2 MiB now: the attract's five sounds took the effects to 52
+banks (64-115), the tunes' blob to 3 (the attract's $31), and the front's blobs moved past the
+effects (TITLE 116, STORY 120, BPP 128 after the SCC bank 127 skipped, BPD 131, FILM1 132, FILM2
+136-143). In use: about 144 banks of 256 for stage 1 and the whole front; the projection above
+stands (the attract's sounds were counted in the 55 commands' 69 banks).

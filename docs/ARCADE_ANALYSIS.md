@@ -1027,8 +1027,19 @@ the coin at 200 and the start at 260 unless said):
   sound $2E a letter), PRIME DIRECTIVES typed (720-1040), the holster and the gun, a silhouette, the
   title screen (the logo, THE FUTURE OF LAW ENFORCEMENT, DATA EAST, (c) 1988 DATA EAST CORP., LICENSED
   FROM OCEAN SOFTWARE LTD., T.M. & (c) 1987 ORION PICTURES CORPORATION ALL RIGHTS RESERVED.: frames
-  1440-1920), COMMAND typed in green (2000-2160), then a demo of the game (2240-4320). No music; voices
-  and effects ($41, $2F, $4A, $07, $24, $46).
+  1440-1920), COMMAND typed in green (2000-2160), then a demo of the game (2240-4320).
+- **The attract's sounds** (2026-11-11; MAME from power-on, no coin, every command the 68000 sends:
+  build/mame/attractsnd; frames from power-on, the first round): $01 at 0, the tune $31 at 10 (a
+  looping tune, not "no music" as noted before: 9 YM3812 voices and the YM2203's FM 1, its loop 768
+  ticks of 17.4 ms after a 384-tick intro); the static's crackle $2E every 2 frames, 685-707 (TV
+  noise between BEST PLAYERS and PRIME DIRECTIVES: black 682-684, grey-blue noise brightening
+  688-708, black, the typing from 712) and 1883-2001 (the logo alone from 1876, its faces dark at
+  1880-1882, then noisy; at 2002 a noise box behind it, black at 2006); the voice $41 at 774 (the
+  directives' "1:"), $2F at 990 (their end; the cursor blinks till 1040), $4A 1089, $07 1307 and
+  1324, $24 1332 (the film), $46 1664 (the title complete), $2F 2071 and 2135 (COMMAND.COM), $01 at
+  2192 and the demo ($30 2216, $33 2279, its own sounds, $4A 3465 when RoboCop draws his gun). The
+  next round: $01 and $31 at 4321. PRIME DIRECTIVES' part lasts 0-44 frames more in later rounds
+  (774-990 in the first, 5085-5345 in the second).
 - **The attract's film** (2026-11-11; MAME's frames 1030-1569 one by one, build/mame/attract3), between
   PRIME DIRECTIVES and the title: black at 1040; RoboCop's thigh and hand at rows 120-215, x 26-91,
   fading in a step every 2 frames (1045-1059); sound $4A at 1089; the thigh's panel opens a step a
@@ -1089,8 +1100,11 @@ the coin at 200 and the start at 260 unless said):
   121 + 2k) the same way, ending at 919. Stage 1's tune $33 at 922; the game runs during the shutter
   (a thug walks in).
 - **The stage's end** (control frames, build/mame/endfx): ED-209 gone and the music stopped ($C0,
-  $01) at about 2777, its voice $4C and the jingle $3B (`task_02`), STAGE CLEAR in green over the
-  scene (row 15); the shutter's closing with $30 at 3331, the reverse: the in-between rows from the
+  $01) at about 2777; RoboCop's state 5 (`player_st5` $190EA, its record logged in
+  build/mame/player: $FFB244 8, his step $FFB24C) from 2781: no control, he holsters his gun, the
+  whole-body frames $38-$47 a step every 8 frames from 2784 ($47 held from 2904; the holster's
+  sound $4A at 2861); its voice $4C at 2909 and the jingle $3B at 3001 (`task_02`), STAGE CLEAR in
+  green over the scene (row 15) with the jingle; the shutter's closing with $30 at 3331, the reverse: the in-between rows from the
   edges in, 2 a side a frame, to 3360 (rows 119 and 120 go with the last step), then the others,
   black at 3390. Then "Good Jo" is typed for 7 frames and cleared (3396-3402), stage 2's intro text
   ("Disturbance in ...", 3412 on), PLAYER 1 READY? (3434-3507) and stage 2's opening (3518 on).

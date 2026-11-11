@@ -394,7 +394,8 @@ pcm_new:   equ SFXR+18         ; nonzero: a slot to start at the next event
 pcm_head:  equ SFXR+19         ; nonzero: ISR_RAM jumps to PCM_ISR (else it holds isr_head)
 pcm_tab:   equ SFXR+20         ; word: the refills' schedule (60 or 50 Hz)
 pcm_s:     equ SFXR+22         ; 2 slots x 20 bytes (msx/sound.asm PS_...; one used since test38)
-pcm_fr:    equ pcm_s+20        ; nonzero: the front's effects (its own interrupt routine, R#23 0: pcm_schf)
+pcm_fr:    equ pcm_s+39        ; nonzero: the front's effects (its own interrupt routine, R#23 0: pcm_schf;
+                               ; the second slot's last byte: its first 14 are the motorcycle's BKT)
 SFXR_END:  equ pcm_s+40
 snd_spn:   equ SFXR_END        ; the thugs come so far, to ten (obj_spawn's FUN_5F7A: $FFB552's voice)
 ed_vc:     equ SFXR_END+1      ; ED-209's ticks since its fight began ($FFB554: its voice every 16)

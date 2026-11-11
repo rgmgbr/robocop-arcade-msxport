@@ -172,3 +172,19 @@ The user's order (2026-11-09, after test32): the music and the sound effects nex
     play, 59 pages loaded in 94 s (test36: 45 banks, 28), one within the 4 lines before the
     split.
 - Not yet: the other stages' calls; the bike's engine and other sounds of objects not ported.
+- **test59** (2026-11-11):
+  - the attract's tune $31 (the MSX's tune 5: tools/msxmusic.py; build/mame/tune31 for 100 s,
+    tune31v each YM3812 voice alone): SCC opl0 (the ostinato), opl3, opl1 and opl5 (the pads, one
+    waveform); PSG opl2, opl7, the YM2203's FM 1 as noise (no masked run for it: `calibrate` now
+    passes over such voices); echoes opl4 and opl6 and opl1's double opl8 left out; gains toward
+    the median, then +3 dB (openMSX's recording 3.5 dB under MAME's mix); pitch classes 0.955;
+  - the attract's effects $2E, $41, $2F, $24, $46 join the set (tools/msxsfx.py ATTRACT_CMDS: 36
+    sounds, 39.8 s, 52 banks): the ROM is 2 MiB;
+  - the front plays effects (msx/sound.asm pcm_front, x_pcm_front): its own routine takes the line
+    interrupts, R#23 0 (pcm_schf: lines 2, 50, 100, 150, 198; pcm_schfp at 50 Hz: 250, 2, 66, 132,
+    198), ISR_RAM never patched (pcm_fr, the second slot's last byte: the motorcycle's BKT holds
+    its first 13; the flag at its first byte broke the game's line interrupts, the PCM at a quarter
+    of its rate);
+  - the one slot: two sounds the arcade plays together wait (the shutter's $30 after the jingle,
+    PRIME DIRECTIVES' $2F after the voice $41); the film's second shot $07 is cut by $24 after 8
+    frames, as before (the newer plays).
