@@ -1123,6 +1123,12 @@ around the stage".
     the chips silenced as the front exits (fr_out: snd_init): from there nothing updated them till
     the game's set-up, a tune's notes and its noise held about a second. openMSX's recording of
     test60: the music to 42.6 s, then silence (RMS 0) to the demo's shutter sound at 44.6 s.
+- **test61 (2026-11-11): the attract's tune without its bass pads** (the user: "remova esse
+  instrumento que parece um baixo e que na verdade soa como um ruído... fica constante na intro"):
+  opl1 and opl5, held notes at 58-65 Hz (opl1's patch at MUL 0.5) under the whole tune; on the
+  SCC's 32-step waveform they were a constant buzz. Energy under 100 Hz in openMSX's recording:
+  test60 38 %, test61 4 % (the arcade's 53 %: its bass is gone with them, by the user's choice).
+  Pictures 75 exact on the five, nothing too fast, the VDP's ports only the BIOS's.
 
 - github.com/rgmgbr/robocop-arcade-msxport, private since 2026-11-06 (the user's decision). Making
   it public is the user's call.

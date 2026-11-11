@@ -114,8 +114,11 @@ TUNES = {
     # opl1's double), the YM2203's FM 1 a hit a bar. Its loop: 768 ticks (13.34 s) after an
     # intro without opl2. Left out: the echoes opl4 and opl6, opl8, and the YM2203's FM 1: a short quiet
     # thump a bar (30-75 Hz, gone in 0.15 s; MAME with every YM3812 voice masked: build/mame/tune31o)
-    # that test59 played as the PSG's noise, a hiss the user found awful (2026-11-11).
-    0x31: Tune("attract", ["opl0", "opl3", None, "opl1", "opl5"], ["opl2", "opl7", None], 768,
+    # that test59 played as the PSG's noise, a hiss the user found awful (2026-11-11). Also left out
+    # (test61): the held pads opl1 and opl5, a bass drone at 58-65 Hz (opl1's patch at MUL 0.5) that the
+    # SCC's 32-step waveform turned into a constant buzz under the whole tune ("fica constante na
+    # intro e deixa a música horrível", the user, 2026-11-11).
+    0x31: Tune("attract", ["opl0", "opl3", None, None, None], ["opl2", "opl7", None], 768,
                {"opl0": 3.4, "opl3": 2.6, "opl1": 3.6, "opl5": 2.0, "opl2": -1.0, "opl7": 7.8}),
     # (the gains: `calibrate` against the median, then all +3 dB: openMSX's recording of the attract
     # 3.5 dB under MAME's mix of the tune, which has the echoes left out here; pitch classes 0.955)
