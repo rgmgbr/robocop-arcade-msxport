@@ -985,8 +985,18 @@ around the stage".
   on page 1, then the title on page 0 for 540 VBLs with PUSH START BUTTON!, again; attack or jump
   starts at any time (fr_wait reads the inputs every VBL). The front's glyphs come from a table
   (STY_GT: the story's or the directives').
-- **Not done yet:** the tune $32, the attract's BEST PLAYERS (the red RoboCop pulsing behind a
-  typed table), its holster and gun pictures, COMMAND, the demo; the continue's tune $3C; "Good Jo".
+- **The tunes $32 and $3C (test52, test53).** tools/msxmusic.py models the YM2203's FM (five of the
+  13 tunes use it: $31, $32, $36, $3C, $3D): four operators, the algorithms' carriers, envelopes
+  timed as the YM3812's at the same 41.7 kHz sample rate, the frequency at the driver's 1/3
+  prescaler; its voices go to the PSG (square waves, or noise for a roll). A slow tune is resampled
+  to the 60 Hz VBL. $32 plays during the story (from 11 frames after the start, stopped before the
+  riot's text), $3C at the game over (from the last death's end). Checked against MAME's audio by
+  pitch classes ($32 0.93-1.00, $3C 0.75 with its bell left out) and openMSX's recordings against
+  the renders (about 1.0). Stage 1's tunes are byte for byte as before.
+- **The port's credit (test51)**, the user's text under the title's copyright lines: "MSX PORT OF
+  THE ARCADE BY" / "RODRIGO G.M. GARCIA".
+- **Not done yet:** the attract's BEST PLAYERS (the red RoboCop pulsing behind a typed table), its
+  holster and gun pictures, COMMAND, the demo; "Good Jo".
 - **Measured** (openMSX, random power-on RAM, the walk shifted 4 s with the title's press at 6 s):
   - pictures: 215 exact (43 a machine on the five);
   - the split: Expert off 2070-2880, on 5304-6114; C-BIOS MSX2 2070-2868, 5304-6102; HB-F1XDJ
