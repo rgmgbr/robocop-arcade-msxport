@@ -1051,8 +1051,8 @@ around the stage".
     the title's own palette (the port's credit appears with it).
   - Measured: a logo step costs the V9938 about 45 ms (the HMMM of 232 x 56 alone 29 ms, an LMMM
     with TIMP of the same 79 ms: the texts are put back as bytes, not by a logical copy).
-- **Not done yet:** INSERT COIN! over the demo (no coins here); "Good Jo" (test59: the attract's
-  sounds done).
+- **Not done yet:** "Good Jo" (test59: the attract's sounds done; test63: no demo, the user's
+  choice).
 - **Measured** (openMSX, random power-on RAM, the walk shifted 4 s with the title's press at 6 s):
   - pictures: 215 exact (43 a machine on the five);
   - the split: Expert off 2070-2880, on 5304-6114; C-BIOS MSX2 2070-2868, 5304-6102; HB-F1XDJ
@@ -1143,6 +1143,12 @@ around the stage".
   missing). The game's logic is the same tick for tick on every machine: the FS-A1GT, the Expert
   and the HB-F1XDJ replay it alike (the hit at x 1050, the end at 1187). If the game's logic
   changes, the demo must be found again.
+- **test63 (2026-11-11): no attract demo** (the user on test62: "ficou uma bela porcaria a demo.
+  ninguém joga assim... remova a demo"). After COMMAND.COM and its silence the attract starts
+  again at BEST PLAYERS with its tune (msx/far3.asm: jp fr_cycle), a round every 37.9 s on the
+  Expert. tools/demo_port.txt and tools/openmsx_demo.tcl are gone, the demo's script is empty
+  (tools/msxfront.py); the game's demo hooks (x_demo_in, the demo flag) stay, never started.
+  Checked: three rounds on the Expert (the tune at each, BEST PLAYERS whole), the Pico+ rule kept.
 
 - github.com/rgmgbr/robocop-arcade-msxport, private since 2026-11-06 (the user's decision). Making
   it public is the user's call.
