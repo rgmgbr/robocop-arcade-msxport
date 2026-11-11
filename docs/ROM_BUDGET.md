@@ -3,7 +3,7 @@
 The question (the user, 2026-11-11): will the complete port, all six stages, fit a 2 MiB ROM? 2 MiB
 is the Konami SCC mapper's limit (256 banks of 8 KiB): there is no larger size for this medium.
 
-**Answer: yes, with two economies that cost no quality; without them it sits exactly at the limit.**
+**Answer: yes, with two economies that cost no quality. They are required: without them the game sat exactly at the limit, and since test58 (below) it is a few banks over.**
 With the formats stage 1 uses today the whole game comes to about 256 banks (2.00 MiB, no margin).
 With the two economies below it comes to about 218 banks (1.70 MiB): 38 banks (300 KiB, 15 %)
 of margin.
@@ -95,6 +95,20 @@ way there. The bonus stage, the ending and the composites outside the frame sets
 
 Each new stage's real cost will be added to this table as it is converted.
 
-Measured since (2026-11-11): the front's pictures and film now take 26 banks (title 4, story 6, BEST
-PLAYERS 4, the attract's film with the title's entrance 12: tools/msxfilm.py) of the 28 allowed for
-the whole front; the bonus stage and the ending are still to come.
+## Measured since
+
+**test58 (2026-11-11).** The ROM is 1 MiB: 125 of its 128 banks in use (stage 1, the whole front,
+stage 1's 31 effects and its tunes). The front's pictures and film take 26 banks (title 4, story 6,
+BEST PLAYERS 4, the attract's film with the title's entrance 12: tools/msxfilm.py) of the 28
+allowed for the whole front, and the bonus stage and the ending are still to come. At the story's
+price (a full-screen picture about 1.5 banks) they need an estimated 4-10 banks, so the front ends
+at about 30-36 banks: 2-8 over its line. The totals become:
+
+| | Banks | MiB |
+|---|---|---|
+| The formats as they are | 258-264 | 2.02-2.06: over the limit |
+| With the two economies | 220-226 | 1.72-1.77: 30-36 banks of margin |
+
+A further reserve found in test58's ROM: about 137 KiB of padding at the ends of partly used banks
+outside the effects' 2 KiB holes (each object starts a bank of its own: banks 43-52 are half
+empty). Packing the later stages' objects recovers part of it.
