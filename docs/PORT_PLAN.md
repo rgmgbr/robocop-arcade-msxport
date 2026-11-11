@@ -1149,6 +1149,25 @@ around the stage".
   Expert. tools/demo_port.txt and tools/openmsx_demo.tcl are gone, the demo's script is empty
   (tools/msxfront.py); the game's demo hooks (x_demo_in, the demo flag) stay, never started.
   Checked: three rounds on the Expert (the tune at each, BEST PLAYERS whole), the Pico+ rule kept.
+- **test64 (2026-11-11): ED-209's turns; the attract's voice and tune** (the user: "o comportamento
+  do ED-209 é estranho: trava próximo do meio para a direita e reaparece do nada do outro lado";
+  "o volume da voz do robocop na intro está baixa demais").
+  - ED-209 turns to face RoboCop when he gets behind it (its gun's aim, ed_aims). VRAM holds one
+    facing's cells (no room for both while it fights: page 2 and the free page hold one, page 3
+    the gunmen's atlas and the sprite tables), so a turn loads the other facing's. test63's logic
+    walked and fired on meanwhile: its picture froze for about a second, then the job erased the
+    old picture and drew the new one more than a stride away (on the Expert one frame showed
+    cells of both facings). Now it waits while it turns (ed_turning: a picture drawn whose facing
+    is not ex_face): no stride, no shot, its hits and touch as before, and the load three times
+    faster meanwhile (3 x ED_CHUNK a tick). On the Expert: turns drawn 0.17-0.62 s after they
+    begin, where the old picture stood; the drawn x never more than a stride (16 px) from its x,
+    no jump; the frames around the turns whole.
+  - The attract's voices ($41, $46, $4A) at the SCC's full volume, soft-clipped (drive 2), and the
+    attract's tune 4 dB lower: openMSX's recording has the voice $41 12.0 dB over the tune (MAME
+    11.7; test63 1.1).
+  - The attract's tune stops where the arcade's does: its last note at frame 1327, the fire's $24
+    at 1332 (MAME, YM3812 key-ons logged: none from 1328 to the demo); the film's command 09. The
+    title's voice $46, the logo's static and COMMAND.COM then play over silence, as in the arcade.
 
 - github.com/rgmgbr/robocop-arcade-msxport, private since 2026-11-06 (the user's decision). Making
   it public is the user's call.

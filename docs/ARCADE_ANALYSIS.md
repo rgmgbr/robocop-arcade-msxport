@@ -1039,7 +1039,10 @@ the coin at 200 and the start at 260 unless said):
   1324, $24 1332 (the film), $46 1664 (the title complete), $2F 2071 and 2135 (COMMAND.COM), $01 at
   2192 and the demo ($30 2216, $33 2279, its own sounds, $4A 3465 when RoboCop draws his gun). The
   next round: $01 and $31 at 4321. PRIME DIRECTIVES' part lasts 0-44 frames more in later rounds
-  (774-990 in the first, 5085-5345 in the second).
+  (774-990 in the first, 5085-5345 in the second). The tune's last note (a YM3812 key-on) is at frame 1327: it
+  stops at the fire's $24 (1332) and the title, the logo and COMMAND.COM have no music (MAME's
+  key-ons logged, build/mame/attwav). The mix: the voice $41 11.7 dB over the tune (RMS of frames
+  780-980 against 300-680), $46 over silence.
 - **The attract's film** (2026-11-11; MAME's frames 1030-1569 one by one, build/mame/attract3), between
   PRIME DIRECTIVES and the title: black at 1040; RoboCop's thigh and hand at rows 120-215, x 26-91,
   fading in a step every 2 frames (1045-1059); sound $4A at 1089; the thigh's panel opens a step a

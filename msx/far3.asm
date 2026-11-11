@@ -1184,6 +1184,12 @@ ffm6:
         call ffm_wait           ; 07
         jp ffm0
 ffm6s:
+        dec a
+        jr z,ffm6t
+        ld a,MQ_STOP            ; 09: the tune stops (the arcade's attract: its last note at 1327, the
+        ld (mus_q),a            ; fire's $24 at 1332)
+        jp ffm0
+ffm6t:
         ld a,(hl)               ; 08 n: the sound n (the arcade's at that frame)
         inc hl
         push hl

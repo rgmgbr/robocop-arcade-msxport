@@ -67,7 +67,12 @@ STAGE_CMDS |= ATTRACT_CMDS
 GUN = (0x07, 0x18, 0x09, 0x0A)
 GUN_ROW = {0x0A: 0x04}           # weapon 3's own row: $0A is also the enemies' projectiles 0, 3 and 8 (at
                                  # their level); $04 plays nothing in the arcade (msx/sound.asm pq_pseudo)
-CLIP = {0x07: 2.0}
+CLIP = {0x07: 2.0, 0x41: 2.0, 0x46: 2.0, 0x4A: 2.0}
+# The attract's voices (RoboCop's: PRIME DIRECTIVES' $41, the title's $46, the holster $4A) at the SCC's
+# full volume, soft-clipped as his shot (test64, the user: "o volume da voz do robocop na intro está
+# baixa demais"; MAME: $41 11.7 dB over the attract's tune, test63 1.1 dB; tools/msxmusic.py lowers the
+# tune 4 dB so that the voice at the SCC's full stands that far over it)
+FULL = {0x41, 0x46, 0x4A}
 GUN_PRI = 1                      # his shots' priority: the other effects' (one slot: the newer plays),
                                  # over the enemies' bullets (0), under the voices (2)
 # The stage-clear jingle ($3B, the YM3812's: music) at the MSX music's level, not the effects': the
@@ -189,6 +194,8 @@ def build(cap: Path, out: Path):
         pcm, clipped, peak, vol = got
         if cmd in MUSIC_CMDS:
             vol = min(15, round(vol * 10 ** (BALANCE_DB / 20)))
+        if cmd in FULL:
+            vol = 15
         o = len(stream)
         stream += pcm.tobytes() + bytes(PAD)
         table[cmd] = (o, len(pcm) + PAD, used, priority(cmd, used), vol)

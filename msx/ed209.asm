@@ -203,6 +203,10 @@ ed_load:
         sbc hl,de
         ret z                   ; (VRAM holds them all)
         ld hl,ED_CHUNK
+        call ed_turning         ; (while it turns, still, three times as much: the turn's wait short)
+        jr z,eld1
+        ld hl,3*ED_CHUNK
+eld1:
         ld (ed_bud),hl
 el_next:
         ld a,(ed_lk)
@@ -498,8 +502,10 @@ zefr:
 zef1:
         xor a
         ld (ex_vx),a
-        ld a,(ex_act)
-        or a
+        call ed_turning         ; turning (a picture drawn, its facing not yet the new one: the other
+        jp nz,ef_after          ; facing's cells load meanwhile): it waits, still and silent, till the new
+        ld a,(ex_act)           ; picture is up where the old was (test63 walked and fired on meanwhile:
+        or a                    ; the old picture froze, then the new one jumped there)
         jr nz,ef2
         ld hl,ex_tk             ; 0 ($B688): its first 48 ticks, still; then action 1
         dec (hl)
@@ -537,6 +543,17 @@ ef_after:
         ld a,(ex_hp)
         ld (b_hp),a
         jp ed_want
+
+ed_turning:                     ; NZ while it turns: a picture drawn (ex_dx) whose facing is not ex_face
+        ld hl,ex_dx
+        ld a,(hl)
+        inc hl
+        or (hl)
+        ret z
+        ld a,(ex_face)
+        ld hl,ex_dface
+        cp (hl)
+        ret
 
 ed_walk:                        ; B = its stride's x, C = the other action
         ld a,(ex_tk)            ; (its first tick: where its walk began)

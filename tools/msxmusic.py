@@ -119,9 +119,10 @@ TUNES = {
     # SCC's 32-step waveform turned into a constant buzz under the whole tune ("fica constante na
     # intro e deixa a música horrível", the user, 2026-11-11).
     0x31: Tune("attract", ["opl0", "opl3", None, None, None], ["opl2", "opl7", None], 768,
-               {"opl0": 3.4, "opl3": 2.6, "opl1": 3.6, "opl5": 2.0, "opl2": -1.0, "opl7": 7.8}),
+               {"opl0": -0.6, "opl3": -1.4, "opl2": -5.0, "opl7": 3.8}),
     # (the gains: `calibrate` against the median, then all +3 dB: openMSX's recording of the attract
-    # 3.5 dB under MAME's mix of the tune, which has the echoes left out here; pitch classes 0.955)
+    # 3.5 dB under MAME's mix of the tune, which has the echoes left out here; pitch classes 0.955;
+    # test64 all 4 dB lower: the voice $41, at the SCC's full, stands 11.7 dB over the tune in MAME)
 }
 
 

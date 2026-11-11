@@ -55,6 +55,7 @@ FIRST = 1030                # the frame of 0000.png
 # The film's sounds (MAME from power-on, build/mame/attractsnd): the holster $4A, the gun's shots $07,
 # $07 and $24 (command 08 at their frames)
 SOUNDS = {1089: 0x4A, 1307: 0x07, 1324: 0x07, 1332: 0x24}
+TUNE_STOP = 1332            # the attract's tune stops there (its last note 1327; command 09)
 DY = -24                    # our line from the arcade's row
 BANK = 8192
 FILM1_BANKS = 4            # (the banks free between the far code's and the sound's)
@@ -70,6 +71,7 @@ class Film:
         self.frame = 1040       # the arcade frame the stream has reached
         self.busy = None        # the page (its first line) of a VDP command since the last sync
         self.sounds = dict(SOUNDS)
+        self.stop = TUNE_STOP
 
     def emit(self, b: bytes) -> None:
         if len(self.banks[-1]) + len(b) > BANK - 1:
@@ -85,6 +87,9 @@ class Film:
         for f in sorted(s for s in self.sounds if self.frame <= s <= frame):
             self.wait(f - self.frame)
             self.frame = f
+            if self.stop == f:
+                self.emit(bytes([9]))
+                self.stop = None
             self.emit(bytes([8, self.sounds.pop(f)]))
         self.wait(frame - self.frame)
         self.frame = frame
