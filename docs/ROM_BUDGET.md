@@ -95,5 +95,6 @@ way there. The bonus stage, the ending and the composites outside the frame sets
 
 Each new stage's real cost will be added to this table as it is converted.
 
-Measured since (2026-11-11): the front's pictures and film now take 22 banks (title 4, story 6, BEST
-PLAYERS 4, the attract's film 8: tools/msxfilm.py) of the 28 allowed for the whole front.
+Measured since (2026-11-11): the front's pictures and film now take 26 banks (title 4, story 6, BEST
+PLAYERS 4, the attract's film with the title's entrance 12: tools/msxfilm.py) of the 28 allowed for
+the whole front; the bonus stage and the ending are still to come.

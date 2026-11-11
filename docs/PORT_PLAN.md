@@ -1021,11 +1021,13 @@ around the stage".
     arcade's), 52 s on the Expert (MSX2: about 20 ticks a second in that part of the stage).
   - test56's first build replayed the checks' walk at 30 ticks a second of its timeline, 1,095
     ticks: on the Expert it ran 85 s. Replaced by the arcade's stream before delivery.
-- **The attract's film (test57)** between PRIME DIRECTIVES and the title, the arcade's frames 1040-1392
-  (docs/ARCADE_ANALYSIS.md, "The attract's film"): tools/msxfilm.py makes a stream of commands from
-  MAME's frames (`make film`: palettes, runs of bytes to VRAM, VDP commands, the page shown, waits),
-  blob FILM (8 banks, 62 KB); msx/far3.asm fr_film plays it on the arcade's time (a wait is to a
-  target VBL count: none when late).
+- **The attract's film (test57, test58)** between PRIME DIRECTIVES and the title's PUSH START, the
+  arcade's frames 1040-1636 (docs/ARCADE_ANALYSIS.md, "The attract's film", "The title's entrance"):
+  tools/msxfilm.py makes a stream of commands from MAME's frames (`make film`: palettes, runs of
+  bytes to VRAM, VDP commands, the page shown, waits), 93 KB in 12 banks: blob FILM1 (the 4 banks
+  free under the sound's) and FILM2 (8 after the effects), the ROM still 1 MiB; msx/far3.asm fr_film
+  plays it on the arcade's time (a wait is to a target VBL count: none when late). The title's
+  PUSH START loop then lasts to the arcade's frame 1920.
   - The holster on page 1: its picture written while the palette is black, the fades as palettes
     (each entry's pixels' colour in the arcade's frame), the panel and the hand as the bytes that
     change each frame (up to 2 KB a frame: the Z80 writes them ahead of the beam).
@@ -1039,9 +1041,17 @@ around the stage".
     the gun's slide does not move between the shots; the attract's sounds ($4A, $07, $24) are not
     played (the front has no effects yet).
   - Pages 2 and 3 hold the story's pictures: the start loads them again (fr_go), about 0.3 s.
-- **Not done yet:** the title's own entrance (its texts typed, the logo rising, the white background
-  fading to black, THE FUTURE typed: the arcade's 1392-1544); the attract's sounds; INSERT COIN! over
-  the demo (no coins here); "Good Jo".
+  - The title's entrance (test58) in pages 1 and 2 with the background as entry 15 (the title's 13
+    pixels of 15 become 13 there), so the texts' shadows stay black while it is white or grey; the
+    logo (its background as 15) kept in page 3; a step of it every 3 frames (12 rows) is an HMMM
+    into the page not shown, the rows it left as 15 (HMMV), then the bytes that still differ (the
+    texts over it, the cursor), then shown; the typing goes into the page shown as bytes; each
+    frame's palette is each entry's pixels' colour in the arcade's frame, the background kept
+    apart from the logo's light faces (white on (230, 230, 230)). At the end page 0 is shown with
+    the title's own palette (the port's credit appears with it).
+  - Measured: a logo step costs the V9938 about 45 ms (the HMMM of 232 x 56 alone 29 ms, an LMMM
+    with TIMP of the same 79 ms: the texts are put back as bytes, not by a logical copy).
+- **Not done yet:** the attract's sounds; INSERT COIN! over the demo (no coins here); "Good Jo".
 - **Measured** (openMSX, random power-on RAM, the walk shifted 4 s with the title's press at 6 s):
   - pictures: 215 exact (43 a machine on the five);
   - the split: Expert off 2070-2880, on 5304-6114; C-BIOS MSX2 2070-2868, 5304-6102; HB-F1XDJ
@@ -1059,6 +1069,9 @@ around the stage".
     the FS-A1GT with the Pico+ rule kept, nothing too fast, the VDP's ports only the BIOS's; its
     frames against the arcade's (the Expert: 23.6-29.6 s, the arcade's 5.9 s); the story's pictures
     whole after a press that follows the film.
+  - test58: pictures 75 exact; the film to the title's end on the Expert, the HB-F1XDJ and the
+    FS-A1GT with the Pico+ rule kept, nothing too fast, the VDP's ports only the BIOS's; the
+    entrance's frames against the arcade's.
 
 - github.com/rgmgbr/robocop-arcade-msxport, private since 2026-11-06 (the user's decision). Making
   it public is the user's call.

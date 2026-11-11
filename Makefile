@@ -52,10 +52,11 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike music sfx front fil
 		--blob BIKE=$(BUILD)/conv/bike.bin \
 		--blob SPN=$(BUILD)/rom/spawn1.bin \
 		--blob MUS=$(BUILD)/conv/music.bin \
+		--blob FILM1=$(BUILD)/conv/film1.bin \
 		--ram2 msx/ram2.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
 		--blobhi TITLE=$(BUILD)/conv/title.bin --blobhi STORY=$(BUILD)/conv/story.bin \
 		--blobhi BPP=$(BUILD)/conv/bp_pic.bin --blobhi BPD=$(BUILD)/conv/bp_data.bin \
-		--blobhi FILM=$(BUILD)/conv/film.bin
+		--blobhi FILM2=$(BUILD)/conv/film2.bin
 
 # The whole port's ROM budget (tools/rombudget.py, docs/ROM_BUDGET.md): every stage's tiles and every
 # object type's frames from the arcade's data, priced at stage 1's conversions
@@ -82,13 +83,13 @@ $(BUILD)/mame/front/title.png: tools/mamestart.lua
 	cp $(BUILD)/mame/front/snap/robocop/0000.png $(BUILD)/mame/front/bestplayers.png
 # The attract's film (tools/msxfilm.py): the arcade's frames 1030-1569 one by one (MAME, no coin:
 # tools/mamestart.lua), RoboCop's holster, the gun rising and firing, his silhouette before the fire:
-# build/conv/film.bin (blob FILM, msx/far3.asm fr_film)
-$(BUILD)/mame/attract3/snap/robocop/0539.png: tools/mamestart.lua
+# build/conv/film1.bin and film2.bin (blobs FILM1 and FILM2, msx/far3.asm fr_film)
+$(BUILD)/mame/attract3/snap/robocop/0679.png: tools/mamestart.lua
 	@rm -rf $(BUILD)/mame/attract3 && mkdir -p $(BUILD)/mame/attract3
-	cd $(BUILD)/mame/attract3 && $(MAMEENV) MAMESTART_NOCOIN=1 MAMESTART_AT=1030 MAMESTART_SPAN=540 MAMESTART_EVERY=1 \
+	cd $(BUILD)/mame/attract3 && $(MAMEENV) MAMESTART_NOCOIN=1 MAMESTART_AT=1030 MAMESTART_SPAN=680 MAMESTART_EVERY=1 \
 		$(MAME) $(MAMEHEADLESS) -rompath "$(CURDIR)/arcade" -nothrottle -seconds_to_run 60 \
 		-autoboot_script "$(CURDIR)/tools/mamestart.lua" robocop > run.log 2>&1
-film: $(BUILD)/mame/attract3/snap/robocop/0539.png
+film: $(BUILD)/mame/attract3/snap/robocop/0679.png
 	$(VPYTHON) -I tools/msxfilm.py $(BUILD)/mame/attract3/snap/robocop $(BUILD)/conv
 front: $(BUILD)/mame/front/title.png
 	$(VPYTHON) -I tools/msxfront.py arcade/robocop.zip $(BUILD)/mame/front/title.png $(BUILD)/mame/front/intro \

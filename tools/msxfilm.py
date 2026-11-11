@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""The attract's film between PRIME DIRECTIVES and the title (the arcade's frames 1040-1391, MAME frame
-by frame: build/mame/attract3, tools/mamestart.lua): RoboCop's holster opening and his hand drawing the
-gun, the gun rising and firing, his silhouette before the rising fire, the white flash.
+"""The attract's film between PRIME DIRECTIVES and the title's PUSH START (the arcade's frames 1040-1636,
+MAME frame by frame: build/mame/attract3, tools/mamestart.lua): RoboCop's holster opening and his hand
+drawing the gun, the gun rising and firing, his silhouette before the rising fire, the white flash, then
+the title's entrance (its texts typed, its logo rising under them, the background white fading to black).
 
 Our line is the arcade's row less 24 (the title's crop, tools/msxfront.py TITLE_TOP); a VBL is an
 arcade frame. The film is a stream of commands for msx/far3.asm fr_film (blob FILM, read at 8000h):
@@ -32,8 +33,8 @@ The phases (docs/ARCADE_ANALYSIS.md, "The attract's film"):
 
 The story's pictures (pages 2 and 3) are lost: msx/far3.asm loads them again at the start.
 
-usage: msxfilm.py <frames dir (frame 1030 = 0000.png)> <out dir>
-writes <out>/film.bin (8 KiB banks) and <out>/film.inc
+usage: msxfilm.py <frames dir (frame 1030 = 0000.png)> <out dir (with msxfront.py's title.bin, front.inc)>
+writes <out>/film1.bin and film2.bin (8 KiB banks: blobs FILM1 and FILM2) and <out>/film.inc
 """
 from __future__ import annotations
 
@@ -46,9 +47,14 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from msxfront import dist, hmmm, hmmv, kmeans_pal, lab, to3  # noqa: E402
 
+
+def hmmv_c(dx: int, dy: int, w: int, h: int, clr: int) -> bytes:
+    return hmmv(dx, dy, w, h)[:12] + bytes([clr, 0, 0xC0])
+
 FIRST = 1030                # the frame of 0000.png
 DY = -24                    # our line from the arcade's row
 BANK = 8192
+FILM1_BANKS = 4            # (the banks free between the far code's and the sound's)
 P1, P2, P3 = 256, 512, 768  # pages 1-3's first lines
 GUN_Y = P3                  # the gun's picture (66 rows) in page 3
 FIRE_Y = P3                 # the fire (128 rows), after the gun's rise
@@ -59,7 +65,7 @@ class Film:
     def __init__(self) -> None:
         self.banks = [bytearray()]
         self.frame = 1040       # the arcade frame the stream has reached
-        self.busy = False       # a VDP command since the last sync
+        self.busy = None        # the page (its first line) of a VDP command since the last sync
 
     def emit(self, b: bytes) -> None:
         if len(self.banks[-1]) + len(b) > BANK - 1:
@@ -85,18 +91,18 @@ class Film:
 
     def cmd(self, rec: bytes) -> None:
         self.emit(b"\x04" + rec)
-        self.busy = True
+        self.busy = (rec[6] | rec[7] << 8) // 256          # (its destination's page)
 
     def show(self, line0: int) -> None:
         self.emit(bytes([5, ((line0 // 256) << 5) | 0x1F]))
-        self.busy = False
+        self.busy = None
 
     def write(self, line: int, col: int, data: bytes) -> None:
         """Bytes to VRAM at a page line (0-1023), byte column (0-127)."""
         at = line * 128 + col
-        if self.busy:
+        if self.busy is not None and self.busy == line // 256:
             self.emit(b"\x07")
-            self.busy = False
+            self.busy = None
         for i in range(0, len(data), 255):
             a = at + i
             part = data[i:i + 255]
@@ -369,12 +375,158 @@ def silhouette(film: Film, d: Path, data: tuple) -> None:
             last = p
     film.to(1383)
     film.pal([(0, 0, 0)] * 16)
+
+
+# The title's entrance (the arcade's 1392-1636): its texts typed a character a frame behind a cursor
+# (THE FUTURE OF LAW ENFORCEMENT one every 3 frames), its logo rising from the bottom 4 rows a frame
+# under the texts (1420-1464), the background white at 1460 fading to black at 1544, the logo's own
+# colours changing meanwhile. Here the display pages 1 and 2 hold it with the background as entry 15
+# (the title's own entry 15, 13 pixels of the logo, becomes 13): the shadows of the texts stay black
+# while the background is white or grey. The logo (with its background as 15) is kept in page 3; a
+# step of it every 3 frames is an HMMM into the page not shown, the rows its older place left as 15,
+# then the bytes that still differ (the texts over it, the cursor) and the page shown. The typing goes
+# into the page shown as bytes. Each frame's palette: each entry's pixels' commonest colour in the
+# arcade's frame. At the end page 0 (the title) is shown with its own palette.
+LINES = [(96, 27, 1392, 1, 28), (104, 11, 1394, 1, 19), (120, 4, 1403, 1, 30), (128, 9, 1430, 1, 21),
+         (136, 7, 1443, 1, 25), (160, 4, 1463, 1, 26), (168, 10, 1486, 1, 20), (176, 6, 1497, 1, 25),
+         (8, 9, 1550, 3, 21), (16, 8, 1592, 3, 22)]   # (our row, first cell, its frame, frames a cell, last)
+LOGO_Y0, LOGO_H, LX0, LX1 = 36, 56, 16, 248
+LOGO_PAGE = P3
+TITLE_END = 1637
+
+
+def logo_y(k: int) -> int | None:
+    if k < 1420:
+        return None
+    if k <= 1460:
+        return 208 - 4 * (k - 1420)
+    return {1461: 48, 1462: 44, 1463: 40}.get(k, 36)
+
+
+def typed(k: int) -> tuple[set, tuple | None]:
+    """The cells typed by frame k and the cursor's cell."""
+    cells, cur = set(), None
+    for row, c0, f0, per, c1 in LINES:
+        if k >= f0:
+            n = min(c1 - c0 + 1, (k - f0) // per + 1)
+            cells.update((row, c0 + i) for i in range(n))
+            cur = (row, c0 + n)
+        elif per > 1 and k >= f0 - per:
+            cur = (row, c0)
+    if cur and cur[0] == 176 and k >= 1544:      # (gone with the fade's end, till THE FUTURE's)
+        cur = None
+    return cells, cur
+
+
+class Entrance:
+    def __init__(self, d: Path, title: bytes) -> None:
+        t = np.frombuffer(title, np.uint8).reshape(212, 128)
+        self.pix0 = np.stack([t >> 4, t & 15], -1).reshape(212, 256).astype(int)
+        bgm = (frame(d, 1528)[24:236] == 56).all(2)
+        bgm[:24] = self.pix0[:24] == 0               # (THE FUTURE's rows: typed later on black)
+        self.bgm = bgm
+        lg = self.pix0[LOGO_Y0:LOGO_Y0 + LOGO_H].copy()
+        lg[lg == 15] = 13
+        lg[bgm[LOGO_Y0:LOGO_Y0 + LOGO_H]] = 15
+        self.logo = lg
+        self.d = d
+
+    def picture(self, k: int, y: int | None) -> np.ndarray:
+        T = np.full((212, 256), 15)
+        if y is not None and y < 212:
+            h = min(LOGO_H, 212 - y)
+            T[y:y + h, LX0:LX1] = self.logo[:h, LX0:LX1]
+        cells, cur = typed(k)
+        for row, cx in cells:
+            blk = self.pix0[row:row + 8, cx * 8:cx * 8 + 8]
+            m = ~self.bgm[row:row + 8, cx * 8:cx * 8 + 8]
+            T[row:row + 8, cx * 8:cx * 8 + 8] = np.where(m, np.where(blk == 15, 13, blk),
+                                                         T[row:row + 8, cx * 8:cx * 8 + 8])
+        if cur and cur[1] < 32:
+            T[cur[0] + 5:cur[0] + 7, cur[1] * 8:cur[1] * 8 + 7] = 4
+        return T
+
+    def palette(self, k: int, base: list) -> list:
+        """Each entry's pixels' commonest colour in the arcade's frame, in 3 bits; the background (15)
+        kept apart from the logo's and the texts' colours (white on (230, 230, 230): the logo's light
+        faces, (208, 221, 208), would share its 3 bits)."""
+        T = self.picture(k, logo_y(k))
+        a = frame(self.d, k)[24:236]
+        out = list(base)
+        arc = {}
+        for e in range(16):
+            m = T == e
+            if not m.any():
+                continue
+            cols, n = np.unique(a[m].reshape(-1, 3), axis=0, return_counts=True)
+            c = cols[int(np.argmax(n))]
+            arc[e] = tuple(int(v) for v in c)
+            out[e] = (to3(c[0]), to3(c[1]), to3(c[2]))
+        if 15 in arc:
+            l15 = lab(np.array(arc[15], dtype=float))
+            others = {out[e] for e in arc if e != 15
+                      and float(dist(lab(np.array(arc[e], dtype=float)), l15)) > 12}
+            if out[15] in others:
+                levels = np.array([round(v * 255 / 7) for v in range(8)])
+                cand = [(r, g, b) for r in range(8) for g in range(8) for b in range(8)]
+                d = dist(lab(levels[np.array(cand)].astype(float)), lab(np.array(arc[15], dtype=float)))
+                for i in np.argsort(d):
+                    if cand[i] not in others:
+                        out[15] = cand[i]
+                        break
+        return out
+
+
+def title_entrance(film: Film, d: Path, title: bytes, title_pal: list) -> None:
+    ent = Entrance(d, title)
+    pk = pack(ent.logo)
+    film.cmd(hmmv_c(0, P1, 256, 212, 0xFF))
+    film.cmd(hmmv_c(0, P2, 256, 212, 0xFF))
+    film.diff(np.zeros_like(pk), pk, LOGO_PAGE)   # (page 3 is black there: the fire's top rows... any)
     film.to(1390)
     film.pal([(6, 6, 6)] * 16)
-    film.to(1392)
-    film.pal([(0, 0, 0)] * 16)
-    film.emit(bytes([5, 0x1F]))                  # (the title's page, its palette from the caller)
-    film.to(1393)
+    page = {P1: np.full((212, 256), 15), P2: np.full((212, 256), 15)}
+    ly: dict[int, int | None] = {P1: None, P2: None}
+    shown = P1
+    film.to(1391)
+    film.show(P1)
+    pal = list(title_pal)
+    steps = set(range(1420, 1464, 3)) | {1464}
+    for k in range(1392, TITLE_END - 1):
+        p = ent.palette(k, pal)
+        if k in steps:
+            hid = P1 if shown == P2 else P2
+            y = logo_y(k)
+            film.to(k - 1)
+            h = min(LOGO_H, 212 - y)
+            film.cmd(hmmm(LX0, LOGO_PAGE, LX0, hid + y, LX1 - LX0, h))
+            page[hid][y:y + h, LX0:LX1] = ent.logo[:h, LX0:LX1]
+            if ly[hid] is not None:
+                t0, t1 = y + h, min(212, ly[hid] + LOGO_H)
+                if t1 > t0:
+                    film.cmd(hmmv_c(LX0, hid + t0, LX1 - LX0, t1 - t0, 0xFF))
+                    page[hid][t0:t1, LX0:LX1] = 15
+            T = ent.picture(k, y)
+            film.diff(pack(page[hid]), pack(T), hid)
+            page[hid] = T
+            ly[hid] = y
+            film.show(hid)
+            shown = hid
+            film.to(k)
+            if p != pal:
+                film.pal(p)
+                pal = p
+        else:
+            film.to(k)
+            if p != pal:
+                film.pal(p)
+                pal = p
+            T = ent.picture(k, ly[shown])
+            film.diff(pack(page[shown]), pack(T), shown)
+            page[shown] = T
+    film.emit(bytes([5, 0x1F]))                  # page 0: the title, its own palette a VBL later
+    film.to(TITLE_END)
+    film.pal(title_pal)
 
 
 def main(argv: list[str]) -> int:
@@ -382,18 +534,26 @@ def main(argv: list[str]) -> int:
         print(__doc__, file=sys.stderr)
         return 2
     d, out = Path(argv[1]), Path(argv[2])
+    title = (out / "title.bin").read_bytes()
+    inc = (out / "front.inc").read_text()
+    row = inc[inc.index("title_pal:"):].splitlines()[1]
+    tb = [int(v) for v in row.split("db")[1].split(",")]
+    title_pal = [(tb[2 * i] >> 4, tb[2 * i + 1], tb[2 * i] & 15) for i in range(16)]
     film = Film()
     chunks, fire = fire_data(d)
     holster(film, d)
     gun(film, d, chunks)
     silhouette(film, d, fire)
+    title_entrance(film, d, title, title_pal)
     data = film.end()
     out.mkdir(parents=True, exist_ok=True)
-    (out / "film.bin").write_bytes(data)
     nb = (len(data) + BANK - 1) // BANK
-    (out / "film.inc").write_text("; generated by tools/msxfilm.py: the attract's film (blob FILM at 8000h)\n"
-                                  f"FILM_BANKS: equ {nb}\n")
-    print(f"{out}/film.bin: {len(data)} bytes, {nb} banks, {film.frame - 1040} VBLs")
+    n1 = min(nb, FILM1_BANKS)                    # (the first banks under the sound's, the rest after
+    (out / "film1.bin").write_bytes(data[:n1 * BANK])    # the effects: blobs FILM1 and FILM2)
+    (out / "film2.bin").write_bytes(data[n1 * BANK:] or bytes(1))
+    (out / "film.inc").write_text("; generated by tools/msxfilm.py: the attract's film (blobs FILM1, FILM2 at 8000h)\n"
+                                  f"FILM_BANKS: equ {nb}\nFILM1_BANKS: equ {n1}\nFILM_END: equ {film.frame}\n")
+    print(f"{out}/film1.bin, film2.bin: {len(data)} bytes, {nb} banks ({n1} + {nb - n1}), {film.frame - 1040} VBLs")
     return 0
 
 

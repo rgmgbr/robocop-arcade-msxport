@@ -326,7 +326,7 @@ fc_go1:
         ld de,256               ; (page 1 black again meanwhile)
         ld bc,212*256+000h
         call fx_hmmv
-        ld hl,540               ; (9 s at 60 Hz)
+        ld hl,1920-FILM_END     ; (the arcade's title till its frame 1920; its entrance in the film)
         ld (STY_T0),hl
 fr_loop:
         ld a,(vbl_count)
@@ -1041,7 +1041,7 @@ fdk1:
         call fx_hmmv
         jp vdp_wait
 
-; --- the attract's film (blob FILM at 8000h, tools/msxfilm.py: the arcade's frames 1040-1392 one by
+; --- the attract's film (blobs FILM1, FILM2 at 8000h, tools/msxfilm.py: the arcade's frames 1040-1636 one by
 ; one): RoboCop's holster opening and his hand drawing the gun on page 1, the gun rising and firing and
 ; his silhouette before the rising fire in pages 1 and 2 (their pictures kept in page 3), the white
 ; flash. Its commands: 00 the end; 01 n: till n VBLs after the last 01's target (none when late: the
@@ -1051,7 +1051,7 @@ fdk1:
 fr_film:
         ld a,(vbl_count)
         ld (FILM_T),a
-        ld a,FILM_BANK
+        ld a,FILM1_BANK
         ld (FILM_B),a
         call map8
         ld hl,08000h
@@ -1128,12 +1128,16 @@ ffm6:
         call ffm_wait           ; 07
         jr ffm0
 ffm7:
-        ld a,(FILM_B)
+        ld a,(FILM_B)           ; (FILM1's banks, then FILM2's)
         inc a
+        cp FILM1_BANK+FILM1_BANKS
+        jr nz,ffm8
+        ld a,FILM2_BANK
+ffm8:
         ld (FILM_B),a
         call map8
         ld hl,08000h
-        jr ffm0
+        jp ffm0
 ffm_wait:
         push hl
         call vdp_wait
@@ -1181,3 +1185,4 @@ fis1:
 FISR_LEN:  equ $-fisr_rom
 
         include "front.inc"
+        include "film.inc"
