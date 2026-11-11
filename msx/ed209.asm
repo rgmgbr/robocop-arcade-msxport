@@ -210,10 +210,10 @@ ed_load:
         or a
         sbc hl,de
         ret z                   ; (VRAM holds them all)
-        ld hl,ED_CHUNK
         call ed_turning         ; (while it turns, still, three times as much: the turn's wait short)
-        jr z,eld1
-        ld hl,3*ED_CHUNK
+        ld hl,ED_CHUNK          ; (after the call, which takes HL: test64-70 set the budget before it,
+        jr z,eld1               ; so it was an address, ~53 KB, and a facing's 30 KB came in one tick:
+        ld hl,3*ED_CHUNK        ; the game stood ~0.5 s before ED-209's arrival and after each turn)
 eld1:
         ld (ed_bud),hl
 el_next:
