@@ -1051,7 +1051,8 @@ around the stage".
     the title's own palette (the port's credit appears with it).
   - Measured: a logo step costs the V9938 about 45 ms (the HMMM of 232 x 56 alone 29 ms, an LMMM
     with TIMP of the same 79 ms: the texts are put back as bytes, not by a logical copy).
-- **Not done yet:** the attract's sounds; INSERT COIN! over the demo (no coins here); "Good Jo".
+- **Not done yet:** INSERT COIN! over the demo (no coins here); "Good Jo" (test59: the attract's
+  sounds done).
 - **Measured** (openMSX, random power-on RAM, the walk shifted 4 s with the title's press at 6 s):
   - pictures: 215 exact (43 a machine on the five);
   - the split: Expert off 2070-2880, on 5304-6114; C-BIOS MSX2 2070-2868, 5304-6102; HB-F1XDJ
@@ -1072,6 +1073,48 @@ around the stage".
   - test58: pictures 75 exact; the film to the title's end on the Expert, the HB-F1XDJ and the
     FS-A1GT with the Pico+ rule kept, nothing too fast, the VDP's ports only the BIOS's; the
     entrance's frames against the arcade's.
+- **test59 (2026-11-11): the user's comparison with the arcade in MAME** ("onde está o som da
+  intro?", PUSH START "desalinhado e desnecessário", the stage's end "não condiz com o original").
+  - The stage's end as the arcade's (player_st5 $190EA, MAME build/mame/player: his state at
+    control frame 2781, the frames from 2784, $4A 2861, $4C 2909, $3B 3001, the shutter 3331):
+    RoboCop's state 5 (msx/robocop.asm st_end: no control, nothing touches him) holsters his gun,
+    the whole-body frames $38-$47 a step every 8 VBLs (already in robocop_spr: BODIES); the
+    enemies, their bullets and the spawns wait (r_seq 2, as during the gun's draw; the spawner and
+    sp_turn none in state 5). The clear runs on VBL time (msx/far2.asm x_ed_clr, ecl_tab: an MSX2
+    runs some 20 ticks a second there, test58's tick counts stretched the end by half): his state
+    at 4, $4A 84, $4C 132, $3B 224, the shutter 554. The shutter waits for the jingle's end (its
+    PCM shares the effects' one slot; at 60 Hz 10 VBLs): test58 dropped the shutter's $30.
+  - The title without PUSH START BUTTON! (the arcade shows it only with a credit).
+  - The attract's sounds (MAME from power-on, every command: build/mame/attractsnd): the tune $31
+    from the round's start (tools/msxmusic.py's 5th tune: SCC opl0, opl3, opl1, opl5; PSG opl2,
+    opl7, the YM2203's FM 1 as noise; loop 768 ticks; gains by `calibrate`, then +3 dB: openMSX's
+    recording against MAME, pitch classes 0.955); the crackle $2E every 2 frames of the statics;
+    the voice $41 at the directives' "1" and $2F at their end (it waits for the voice's end: the
+    one slot; fr_wait's FR_PEND); in the film (its new command 08) the holster $4A and the shots
+    $07, $07, $24; the voice $46 on the title (1664); $2F twice in COMMAND.COM (2071, 2135).
+  - The front plays the effects (msx/sound.asm pcm_front): its own interrupt routine takes their
+    line interrupts (fisr_rom: S#1's FH first, msx/isr.asm pcm_fline), R#23 is 0 there, so the
+    refills use a schedule of their own (pcm_schf, pcm_schfp; the last at line FR_R19S 198 in the
+    split's place) and ISR_RAM is never patched (pcm_fr). The front's exit turns IE1 off before
+    IM 1 (the BIOS's routine would not acknowledge FH).
+  - The statics: BEST PLAYERS writes page 2's noise meanwhile (256 bytes a VBL, entries 8-15 at
+    random: sn_step); 686-708 page 2 shown, entries 8-15 random blue greys every 2 VBLs, brightening
+    (sn_show). After the title (1876) the logo alone (page 1: an HMMM of page 0's lines 36-91,
+    the texts and the port's credit gone), its faces (the title's entries 2, 3, 5, 6, 7) dark
+    1880-1883, then random greys every 2 VBLs with the crackle till 2003; black, COMMAND.COM at
+    2006. The directives' cursor blinks 50 VBLs (990-1040; test58 104: the film came 54 late).
+  - The ROM is 2 MiB: the effects set adds the attract's five (52 banks, 64-115), the tunes' blob
+    3 banks; FILM1 moved up with FILM2 (tools/mkrom.py keeps the blobs read at 8000h out of banks
+    whose low 6 bits are 3Fh: there the SCC's registers show).
+  - Found on the way: the motorcycle's temporaries (msx/bikevdp.asm BKT) sit in the effects' unused
+    second slot; the front's flag first went there, the game's PCM then lost its line interrupts
+    (a quarter of its rate, the game far slower); pcm_fr is that slot's last byte, past BKT's 13.
+  - test59: pictures 75 exact (15 a machine on the five, random power-on RAM), nothing too fast,
+    the VDP's ports only the BIOS's; the attract's sounds at the arcade's frames (the Expert's log
+    against MAME's), the Pico+ rule kept through 60 s of the attract (no read of B800h-BFFFh with
+    bank 3Fh at 8000h); the stage's end on the Expert: his state 0.09 s after the silence (later
+    when he lands from a jump), $4A 1.42 s, $4C 2.22 s, $3B 3.76 s, the shutter 9.27 s, its $30
+    whole (0.83 s), the title 1.6 s later.
 
 - github.com/rgmgbr/robocop-arcade-msxport, private since 2026-11-06 (the user's decision). Making
   it public is the user's call.
