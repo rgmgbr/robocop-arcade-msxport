@@ -1029,6 +1029,18 @@ the coin at 200 and the start at 260 unless said):
   FROM OCEAN SOFTWARE LTD., T.M. & (c) 1987 ORION PICTURES CORPORATION ALL RIGHTS RESERVED.: frames
   1440-1920), COMMAND typed in green (2000-2160), then a demo of the game (2240-4320). No music; voices
   and effects ($41, $2F, $4A, $07, $24, $46).
+- **The demo** (2026-11-11; the main program, MAME's attract frames, build/mame/attract): stage 1
+  played from recorded inputs. `stage_setup` ($38A2) skips PLAYER 1 READY? in the demo (mode bit 1
+  clear), points $FFB4B4 at `demo_inputs` ($372B8: longs of an input word, the held inputs in its
+  high byte and the new presses in its low, then its ticks; 221 longs, 1,235 ticks) and sets $FFB538
+  to $400. `read_inputs_demo` ($196C) puts the current word into $FF8DD0 each tick; `main_loop`
+  counts $FFB538 down ($36BE): after 1,024 ticks sound $01 and the attract again at $1BC, with no
+  closing (frame 4310 the game, 4320 black, 4330 BEST PLAYERS being typed). $30 at 2216, the
+  shutter opening as at a game's start, stage 1's tune $33 at 2279. Through the demo the clock
+  stays at 3:00 and the score at 00 (frames 2280-4310; `score_entry` $1D40 adds no points in the
+  demo); INSERT COIN! blinks over the play field (red, green, blue). RoboCop walks from the start to
+  ALAMO GUNS; he is hit at least once (his green flash at 4310). Every word's new presses are its
+  held inputs less the last word's (checked over the 1,024 ticks).
 - **The start:** sounds $01, $04, $C0, $01 (261-265), the intro story's tune $32 (271): four pictures
   with typed text, "Riot on the downtown main street!" (to 776), the tune stopped (702).
 - **The intro story** (build/mame/introfx, every frame): black to 287; four scenes, each a picture

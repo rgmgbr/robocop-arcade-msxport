@@ -1008,8 +1008,21 @@ around the stage".
   an HMMV of NY 0 (1,024 lines to the VDP): the title and the story's pictures were lost after the
   first round; withdrawn, fixed in test55. Lesson: look at every screen of a cycle after a full
   round, not only the new one.
+- **The attract's demo (test56)** after COMMAND.COM, as the arcade's (docs/ARCADE_ANALYSIS.md,
+  "The demo"): stage 1 played by the arcade's own recorded inputs (its stream at $372B8, in
+  build/conv/demo.inc by tools/msxfront.py, which checks that each word's new presses are its held
+  inputs less the last word's), a tick's inputs a tick for the arcade's 1,024 ticks; no READY?, the
+  shutter, stage 1's tune; the clock stays at 3:00 and nothing scores. Then black at once (the
+  arcade has no closing there) and the attract from BEST PLAYERS. Attack or jump during the demo
+  starts a game at once (the story first). RoboCop takes no loss in the demo: the port's enemies
+  are not all the arcade's (one street thug at a time), so a loss would take him off the arcade's
+  path; the arcade's RoboCop is hit there.
+  - Its length follows the machine's speed, as the whole game's: about 35 s on the turbo R (as the
+    arcade's), 52 s on the Expert (MSX2: about 20 ticks a second in that part of the stage).
+  - test56's first build replayed the checks' walk at 30 ticks a second of its timeline, 1,095
+    ticks: on the Expert it ran 85 s. Replaced by the arcade's stream before delivery.
 - **Not done yet:** the attract's holster, gun and silhouette before the title, the logo's own
-  entrance, the demo; "Good Jo".
+  entrance; INSERT COIN! over the demo (no coins here); "Good Jo".
 - **Measured** (openMSX, random power-on RAM, the walk shifted 4 s with the title's press at 6 s):
   - pictures: 215 exact (43 a machine on the five);
   - the split: Expert off 2070-2880, on 5304-6114; C-BIOS MSX2 2070-2868, 5304-6102; HB-F1XDJ
@@ -1019,6 +1032,10 @@ around the stage".
     included), nothing too fast, no port 99h pair of ours with the interrupts on;
   - the flow: title, READY?, the shutter, three deaths, GAME OVER, the title and a second game on
     the Expert and the FS-A1GT; the stage's end and the title on the Expert.
+  - test56: pictures 75 exact (15 a machine on the five), the Pico+ rule kept, nothing too fast,
+    the VDP's ports only the BIOS's; the demo's whole round on the Expert (38-90 s, then BEST
+    PLAYERS at 92 s and the next demo at 123 s) and on the FS-A1GT (38-74 s, the Pico+ rule kept
+    there too); a press at 60 s in the demo: the story at once, then a game with the clock running.
 
 - github.com/rgmgbr/robocop-arcade-msxport, private since 2026-11-06 (the user's decision). Making
   it public is the user's call.

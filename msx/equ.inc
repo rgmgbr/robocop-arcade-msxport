@@ -79,9 +79,12 @@ isr_copy:  equ FAR_AT+18       ; (init) the interrupt routine into RAM (msx/isrf
 front:     equ FAR_AT          ; (msx/far3.asm, FAR3_BANK) the attract, the title and the start; then
 st_open:   equ FAR_AT+3        ;   msx/far2.asm's (FAR2_BANK): PLAYER 1 READY? and the shutter's opening;
 flow_go:   equ FAR_AT+6        ;   the stage's end or the game over, then restart (never returns);
-st_prep:   equ FAR_AT+9        ;   (before isr_install) the shutter's picture kept, READY? on black
+st_prep:   equ FAR_AT+9        ;   (before isr_install) the shutter's picture kept, READY? on black;
+demo_in:   equ FAR_AT+12       ;   (the tick, the demo) its inputs
 FL_CLEAR:  equ 1               ; flow: the stage cleared (ED-209 gone, its jingle played),
-FL_OVER:   equ 2               ;   no life left
+FL_OVER:   equ 2               ;   no life left,
+FL_DEMOEND: equ 3              ;   the attract's demo over,
+FL_DEMOGO: equ 4               ;   a press in the demo: a game at once
 LIVES:     equ 3               ; RoboCop's lives a game (the user's choice, 2026-11-10: the arcade has
                                ; one and continues with coins, the port none)
 SND_BANK:  equ 03Fh            ; msx/sound.asm (tools/mkrom.py --snd): bank 3Fh at 8000h, the SCC's
