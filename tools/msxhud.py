@@ -80,17 +80,18 @@ CELLS = (
     + [(f"TG_{c}", ord(c), TIME) for c in "TESAGCLR"]   # TEST (a test build), STAGE CLEAR
 )
 # RoboCop's lives (the port's: the arcade has one and continues): his helmet, hand-drawn, in RoboCop's own
-# entries (the same in every stage, the HUD's too): white 3 and grey 6, the visor and the mouth black,
-# his jaw in his skin, entry 2 (the user, 2026-11-11: "a boca pintada com a cor correta de pele")
+# entries (the same in every stage, the HUD's too): white 3, its visor black, his jaw in his skin,
+# entry 2. The shape is test66's, which the user approved; 2026-11-11 they asked only for the jaw's
+# grey in skin: keep the rest as it is.
 SKIN = 2
 LIFE_ICON = ["..WWWW..",
              ".WWWWWW.",
              "WWWWWWWW",
              "W......W",
-             "WGWWWWGW",
-             ".GSSSSG.",
-             ".GS..SG.",
-             "..SSSS.."]
+             "WWWWWWWW",
+             ".WSSSSW.",
+             "..WSSW..",
+             "...WW..."]
 # His weapon's icon (the arcade draws sprite cell $164 at the top right, by its shots left): an 8 x 8
 # magazine in the HUD's green, its cartridges in black (hand-drawn; the sprite is 16 x 16)
 WP_ICON = ["11111111",
