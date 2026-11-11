@@ -995,8 +995,15 @@ around the stage".
   the renders (about 1.0). Stage 1's tunes are byte for byte as before.
 - **The port's credit (test51)**, the user's text under the title's copyright lines: "MSX PORT OF
   THE ARCADE BY" / "RODRIGO G.M. GARCIA".
-- **Not done yet:** the attract's BEST PLAYERS (the red RoboCop pulsing behind a typed table), its
-  holster and gun pictures, COMMAND, the demo; "Good Jo".
+- **BEST PLAYERS (test54)**, the attract's first screen (the arcade's frames 0-706): the red
+  RoboCop (MAME's frame 44: its 7 shades in entries 1-7) cycled every VBL by the measured 46-frame
+  cycle (each shade the brightest's level 7 - k steps behind); the title and header typed a letter
+  every 3 VBLs, the table a column a VBL over the picture (a glyph's 0 pixels keep it; the green
+  cursor saves and puts back the two rows under its bar); the shades till VBL 584, the closing
+  (page 1 only: the title stays in page 0), black, PRIME DIRECTIVES. Blobs BPP and BPD.
+- **The front's bank (test54):** FAR2 was full; the attract, title and story moved to FAR3 (bank
+  58) with copies of the helpers; FAR2 keeps the game's flow.
+- **Not done yet:** the attract's holster and gun pictures, COMMAND, the demo; "Good Jo".
 - **Measured** (openMSX, random power-on RAM, the walk shifted 4 s with the title's press at 6 s):
   - pictures: 215 exact (43 a machine on the five);
   - the split: Expert off 2070-2880, on 5304-6114; C-BIOS MSX2 2070-2868, 5304-6102; HB-F1XDJ
