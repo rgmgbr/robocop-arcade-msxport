@@ -175,8 +175,8 @@ The user's order (2026-11-09, after test32): the music and the sound effects nex
 - **test59** (2026-11-11):
   - the attract's tune $31 (the MSX's tune 5: tools/msxmusic.py; build/mame/tune31 for 100 s,
     tune31v each YM3812 voice alone): SCC opl0 (the ostinato), opl3, opl1 and opl5 (the pads, one
-    waveform); PSG opl2, opl7, the YM2203's FM 1 as noise (no masked run for it: `calibrate` now
-    passes over such voices); echoes opl4 and opl6 and opl1's double opl8 left out; gains toward
+    waveform); PSG opl2, opl7 (test59 also the YM2203's FM 1 as noise: a hiss the user disliked,
+    left out in test60; `calibrate` passes over voices without a masked run); echoes opl4 and opl6 and opl1's double opl8 left out; gains toward
     the median, then +3 dB (openMSX's recording 3.5 dB under MAME's mix); pitch classes 0.955;
   - the attract's effects $2E, $41, $2F, $24, $46 join the set (tools/msxsfx.py ATTRACT_CMDS: 36
     sounds, 39.8 s, 52 banks): the ROM is 2 MiB;

@@ -383,6 +383,10 @@ cm_go:
         pop bc
         jp nz,fr_go
         djnz cm_blink
+        ld a,MQ_STOP            ; (the arcade's $01 at 2192: silence before the demo)
+        ld (mus_q),a
+        ld a,1
+        call sfx
         ld de,256               ; (page 1 black again)
         ld bc,212*256+000h
         call fx_hmmv
@@ -405,6 +409,11 @@ fr_out:
         out (VDP_CTRL),a
         ld a,080h+0
         out (VDP_CTRL),a
+        ld a,SND_BANK           ; the chips silent now: without the front's routine nothing would update
+        call map8               ; them till the game's set-up (a tune's notes and noise held meanwhile)
+        call snd_init
+        ld a,SPR_BANK           ; (the SCC's registers away from B800h-BFFFh: the MSX Pico+)
+        call map8
         im 1
         xor a
         ld (joy),a
