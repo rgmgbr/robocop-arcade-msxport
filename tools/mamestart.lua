@@ -4,6 +4,7 @@
 -- into start.txt. With MAMESTART_DIE=1 RoboCop's energy is set to 0 after the start (his deaths,
 -- the lives and the game over); MAMESTART_AT shifts the snapshots to that many frames after the start.
 -- MAMESTART_NOCOIN=1: no coin and no start (the attract mode), MAMESTART_AT then counts from power-on.
+-- MAMESTART_FRAMES=a,b,...: snapshots at those frames from power-on only (in order), then exit.
 -- Run headless from build/mame/start (the Makefile's MAMEENV and MAMEHEADLESS).
 local mem = manager.machine.devices[":maincpu"].spaces["program"]
 local ports = manager.machine.ioport.ports
@@ -29,6 +30,8 @@ local die = os.getenv("MAMESTART_DIE") == "1"
 local nocoin = os.getenv("MAMESTART_NOCOIN") == "1"
 local dieat = tonumber(os.getenv("MAMESTART_DIEAT") or os.getenv("MAMESTART_AT") or "0")  -- (DIE: from then)
 local COIN_AT, START_AT = 200, 260
+local frames = {}
+for f in (os.getenv("MAMESTART_FRAMES") or ""):gmatch("%d+") do frames[#frames + 1] = tonumber(f) end
 local cancel = tonumber(os.getenv("MAMESTART_CANCEL") or "-1")   -- attack + jump held there (4 frames)
 local attack, jump = field({"P1", "Attack"}), field({"P1", "Jump"})
 if nocoin then COIN_AT, START_AT = -100, 0 end
@@ -55,6 +58,16 @@ mamestart_sub = emu.add_machine_frame_notifier(function()
   end
   if die and frame > START_AT + dieat and (frame % 60) == 0 then
     mem:write_u8(0xffb242, 0)
+  end
+  if #frames > 0 then
+    for _, f in ipairs(frames) do
+      if frame == f then manager.machine.video:snapshot() end
+    end
+    if frame >= frames[#frames] then
+      log:close()
+      manager.machine:exit()
+    end
+    return
   end
   local f0 = START_AT + at
   if frame >= f0 and frame < f0 + span and ((frame - f0) % every) == 0 then

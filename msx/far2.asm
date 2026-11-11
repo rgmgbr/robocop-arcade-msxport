@@ -452,6 +452,8 @@ line_addr:                      ; DE = a page line (0-1023), C = x / 2 -> A = A1
 ; and the variables it used zeroed.
 x_front:
         di
+        ld a,01Fh               ; (the front's routine writes R#2 from FR_R2 at each VBL)
+        ld (FR_R2),a
         ld hl,fr_regs
 fr1:
         ld a,(hl)
@@ -482,6 +484,7 @@ fr2:
         call fx_hmmv
         call vdp_wait
         call fr_title
+        call fr_spic            ; (the story's pictures into pages 2 and 3)
         call fr_isr             ; the VBL's routine (its count, the music's player)
         ld bc,06201h
         call wrreg              ; the display on
@@ -507,6 +510,7 @@ fr_in:
         ld a,(joy_new)
         and 030h                ; attack or jump
         jr z,fr_loop
+        call fr_story           ; the arcade's intro story
         di                      ; the start: the display off, IM 1, the inputs as at power-on
         ld bc,02201h
         call wrreg
@@ -561,6 +565,275 @@ ft3:
         dec e
         jr nz,z2ft1
         ret
+fr_spic:                        ; the story's pictures (blob STORY: VRAM lines 512-703, then 768-959)
+        di
+        ld a,4                  ; (10000h: line 512)
+        ld hl,0
+        call vram_at
+        ei
+        ld a,STORY_BANK
+        call fsp0
+        di
+        ld a,6                  ; (18000h: line 768)
+        ld hl,0
+        call vram_at
+        ei
+        ld a,STORY_BANK+3
+fsp0:
+        ld e,3
+fsp1:
+        push af
+        call map8
+        ld hl,08000h
+        ld d,32
+        ld bc,VDP_DATA
+fsp2:
+        otir
+        dec d
+        jr nz,fsp2
+        pop af
+        inc a
+        dec e
+        jr nz,fsp1
+        ret
+
+; --- the intro story (after the start; msx/front.inc's st_*, tools/msxfront.py: MAME frame by frame):
+; four scenes, each its palette, its picture sliding in (a step every 2 VBLs at least: its commands
+; drawn in the page not shown, which the VBL then shows), its text typed a character a VBL behind the
+; cursor, 15 VBLs, a VBL's flash, black; then the riot's text, its cursor blinking. The arcade's frames
+; from the start: 28 black, the scenes' black after their flash 10, 16, 13, 11.
+fr_story:
+        call fs_dark
+        ld b,28
+        call fx_waitn
+        xor a
+        ld (STY_N),a
+z2fs1:
+        ld a,(STY_N)
+        add a,a
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,st_scenes
+        add hl,de
+        ld e,(hl)
+        inc hl
+        ld d,(hl)               ; DE -> its steps
+        inc hl
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        push hl                 ; (its text)
+        push de
+        ld a,(STY_N)
+        rrca
+        rrca
+        rrca                    ; (x 32)
+        ld e,a
+        ld d,0
+        ld hl,st_pal
+        add hl,de
+        call fs_pal
+        pop hl
+        call fs_slide
+        pop hl
+        call fs_type
+        call fs_curoff
+        ld b,15
+        call fx_waitn
+        call fs_flash
+        call fs_dark
+        ld a,(STY_N)
+        ld e,a
+        ld d,0
+        ld hl,fs_gaps
+        add hl,de
+        ld b,(hl)
+        call fx_waitn
+        ld hl,STY_N
+        inc (hl)
+        ld a,(hl)
+        cp 4
+        jr c,z2fs1
+        ld hl,st_pal+3*32       ; the riot's text in the last scene's white
+        call fs_pal
+        ld hl,st_riot
+        call fs_type
+        ld b,8                  ; (its cursor: 2 VBLs on, 2 off)
+fs2:
+        push bc
+        call fs_curoff
+        ld b,2
+        call fx_waitn
+        call fs_curon
+        ld b,2
+        call fx_waitn
+        pop bc
+        djnz fs2
+        ret
+fs_gaps:
+        db 10,16,13,11
+
+fs_slide:                       ; HL -> the steps (a count, its 15-byte commands), FFh
+        ld a,(hl)
+        cp 0FFh
+        ret z
+        inc hl
+        ld b,a
+        ld a,(vbl_count)
+        ld (STY_T0),a
+        inc b
+        jr fsl2
+fsl1:
+        push bc
+        push hl
+        call vdp_cmd
+        pop hl
+        ld bc,15
+        add hl,bc
+        pop bc
+fsl2:
+        djnz fsl1
+        push hl
+        call vdp_wait
+        ld a,(STY_STEP)          ; (the page this step drew: page 0 the even steps')
+        ld (STY_PAGE),a
+        rrca
+        rrca
+        rrca
+        or 01Fh
+        ld (FR_R2),a            ; (shown at the next VBL)
+        ld a,(STY_STEP)
+        xor 1
+        ld (STY_STEP),a
+fsl3:
+        call fx_vbl
+        ld a,(STY_T0)
+        ld b,a
+        ld a,(vbl_count)
+        sub b
+        cp 2
+        jr c,fsl3
+        pop hl
+        jr fs_slide
+
+fs_type:                        ; HL -> a text (FEh, its line, its column; glyphs; FFh): a glyph a VBL
+        ld a,(hl)
+        inc hl
+        cp 0FFh
+        ret z
+        cp 0FEh
+        jr nz,fty1
+        push hl
+        call fs_curoff
+        pop hl
+        ld a,(hl)
+        ld (STY_Y),a
+        inc hl
+        ld a,(hl)
+        ld (STY_X),a
+        inc hl
+        jr fs_type
+fty1:
+        push hl
+        call fs_glyph
+        ld hl,STY_X
+        inc (hl)
+        call fs_curon
+        call fx_vbl
+        pop hl
+        jr fs_type
+fs_curoff:                      ; the cursor's cell blank, or the cursor (glyph 1)
+        xor a
+        jr fs_glyph
+fs_curon:
+        ld a,1
+fs_glyph:                       ; A = a glyph at the cursor (STY_X, STY_Y) of the page shown (STY_PAGE)
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld de,st_glyph
+        add hl,de
+        ld a,(STY_Y)
+        ld e,a
+        ld a,(STY_PAGE)
+        ld d,a
+        ld a,(STY_X)
+        add a,a
+        add a,a
+        ld c,a
+        ld b,8
+fg1:
+        push bc
+        push hl
+        call line_addr
+        di
+        call vram_at
+        ei
+        pop hl
+        ld bc,4*256+VDP_DATA
+        otir
+        pop bc
+        inc de
+        djnz fg1
+        ret
+
+fs_pal:                         ; HL -> 32 palette bytes
+        di
+        xor a
+        out (VDP_CTRL),a
+        ld a,080h+16
+        out (VDP_CTRL),a
+        ld bc,02000h+VDP_PAL
+        otir
+        ei
+        ret
+fs_flash:                       ; a VBL of (230, 230, 230) everywhere: all 16 entries (6, 6, 6)
+        call fx_vbl
+        di
+        xor a
+        out (VDP_CTRL),a
+        ld a,080h+16
+        out (VDP_CTRL),a
+        ld b,16
+ffl1:
+        ld a,066h
+        out (VDP_PAL),a
+        ld a,006h
+        out (VDP_PAL),a
+        djnz ffl1
+        ei
+        ret
+fs_dark:                        ; the next VBL black (the palette), pages 0-1 cleared, page 0 shown
+        call fx_vbl
+        di
+        xor a
+        out (VDP_CTRL),a
+        ld a,080h+16
+        out (VDP_CTRL),a
+        xor a
+        ld b,32
+fdk1:
+        out (VDP_PAL),a
+        djnz fdk1
+        ei
+        ld (STY_STEP),a
+        ld (STY_PAGE),a
+        ld a,01Fh
+        ld (FR_R2),a
+        ld de,0
+        ld bc,212*256+000h
+        call fx_hmmv
+        ld de,256
+        ld bc,212*256+000h
+        call fx_hmmv
+        jp vdp_wait
+
 fr_isr:                         ; IM 2 with the front's routine at ISR_RAM (the table as isr_install's)
         di
         ld hl,IM2_TAB
@@ -585,6 +858,10 @@ fisr_rom:                       ; (run at ISR_RAM) the VBL: its count, the music
         in a,(VDP_CTRL)         ; S#0 (R#15 is 0): acknowledges VBLANK
         rlca
         jr nc,fis1
+        ld a,(FR_R2)            ; R#2: the page to show (the story's slides)
+        out (VDP_CTRL),a
+        ld a,080h+2
+        out (VDP_CTRL),a
         ld hl,vbl_count
         inc (hl)
         call snd_isr

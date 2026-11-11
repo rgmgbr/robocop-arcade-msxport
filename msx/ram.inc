@@ -104,6 +104,13 @@ hud_diag:  equ VARS+198        ; a test build's keys 9 and 0: the V9938 strip ke
 fx_cmd:    equ 0E9D0h          ; msx/far2.asm: its VDP command being made (15 bytes: the variables end at
 fx_addr:   equ 0E9E0h          ;   E9CDh, fo_blk's), a row's VRAM address (3 bytes)
 TXT_BUF:   equ MAPRAM          ; txt_draw's row read back (the map's RAM: the stage over by then, or the title)
+FR_R2:     equ MAPRAM+256      ; msx/far2.asm's front (the map's RAM, map_load fills it after): R#2 for its
+STY_PAGE:   equ MAPRAM+257      ;   VBL, the story's page shown, its step's page, the cursor's column and
+STY_STEP:   equ MAPRAM+258      ;   line, a step's first VBL, the scene
+STY_X:      equ MAPRAM+259
+STY_Y:      equ MAPRAM+260
+STY_T0:     equ MAPRAM+261
+STY_N:      equ MAPRAM+262
 shots:     equ VARS+200        ; 3 shots ($FFB286): aim (FFh: free), x (fraction, word), y (the same), age
 SHOT_LEN:  equ 8
 NSHOTS:    equ 3               ; weapon 0: three on screen at most ($185E2)

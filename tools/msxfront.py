@@ -21,9 +21,26 @@ its rows 14-225 (the 212 lines; the picture uses 33-206), its 17 colours to 16 V
 turn, most pixels first, takes the nearest 3-bit colour still free (CIELAB, the hue weighed); the
 rarest (13 pixels of (221, 221, 221)) joins its nearest.
 
-Writes <out>/front.inc (the texts, the title's palette) and <out>/title.bin (256 x 212, 27,136 bytes).
+The intro story (after the start; MAME frame by frame, build/mame/introfx: the frames from power-on,
+the coin at 200 and the start at 260): four pictures, each sliding in 8 pixels a frame (from above,
+from the right, from the left, from below) to rows 56-151 (x 48: 160 or 112 wide), then its text
+typed a character a frame (spaces too) behind a cursor (a white bar, rows 5-6 of its cell), held 15
+frames, a frame of (230, 230, 230) over the whole screen, black; then "Riot on the downtown main
+street!" typed the same way at rows 88 and 104, its cursor blinking till READY?. The story's font is
+the text layer's: capitals at their ASCII codes, small letters from 90h (a) on; pens 1 and 3 white and
+light grey, 4 black (shown on black). Here: the pictures from MAME's frames 306, 413, 521 and 621 (the
+4 snapshots in <intro dir>), each with its own palette: entry 0 black, 15 (6, 6, 6) the text's white
+and the flash, 1-14 the picture's (k-means in CIELAB, the hue weighed, then the nearest free 3-bit
+colour); the slides in steps of 16 pixels every 2 VBLs (the arcade's speed; a step's copy needs more
+than a VBL), each step drawn in the page not shown and shown at a VBL (R#2): the step's commands
+(an HMMV of the strip the picture left, an HMMM of its part on screen from its copy in pages 2-3)
+made here; our lines are the arcade's rows less 14 (the title's crop).
 
-usage: msxfront.py <set .zip> <title snapshot .png> <out dir>
+Writes <out>/front.inc (the texts, the title's palette, the story's commands, glyphs and texts),
+<out>/title.bin (256 x 212, 27,136 bytes) and <out>/story.bin (the four pictures as VRAM's lines
+512-703 and 768-959, 128 bytes a line: 49,152 bytes).
+
+usage: msxfront.py <set .zip> <title snapshot .png> <intro snapshots dir> <out dir>
 """
 from __future__ import annotations
 
@@ -104,13 +121,185 @@ def title(png: Path) -> tuple[bytes, list[tuple[int, int, int]]]:
     return data, pal
 
 
+# The story: (snapshot, x0, width, the slide's first position (arcade x, y), its lines (col, row, text))
+STORY = [
+    (0, 48, 160, (48, -88), [(6, 152, " In the year 1990,"), (6, 160, "old Detroit has been"),
+                             (6, 168, "overtaken by crime.")]),
+    (1, 48, 112, (248, 56), [(6, 152, " Cop killers are"), (6, 160, "running loose."),
+                             (6, 168, "Officer Murphy was"), (6, 176, "a victim.")]),
+    (2, 48, 112, (-104, 56), [(6, 152, " Murphy is now"), (6, 160, "into part man/"),
+                              (6, 168, "part machine,"), (6, 176, "   ROBOCOP.")]),
+    (3, 48, 160, (48, 232), [(6, 152, "      ROBOCOP"), (6, 160, "The ultimate crime"), (6, 168, "stopper!"),
+                             (6, 176, "Restore law and"), (6, 184, "order,if you can!")]),
+]
+RIOT = [(6, 88, "Riot on the downtown"), (6, 104, "main street!")]
+DY = -14                                  # our line from the arcade's row
+PIC_Y = [512, 608, 768, 864]             # each picture's copy (VRAM lines: pages 2 and 3)
+
+
+def story_font(rom: bytes, ch: str) -> list[list[int]]:
+    code = 0x90 + ord(ch) - 97 if "a" <= ch <= "z" else ord(ch)
+    return [[15 if p in (1, 3) else 0 for p in row] for row in char_pens(rom, code)]
+
+
+def kmeans_pal(pix: np.ndarray, k: int) -> list[tuple[int, int, int]]:
+    """k 3-bit colours for the picture's pixels (RGB), none black or (6, 6, 6)."""
+    cols, counts = np.unique(pix.reshape(-1, 3), axis=0, return_counts=True)
+    L = lab(cols.astype(float))
+    w = counts.astype(float)
+    chosen = [int(np.argmax(counts))]            # (the commonest, then each the farthest from those
+    dmin = dist(L, L[chosen[0]])                 # chosen, weighed by its pixels' square root: a rare
+    for _ in range(k - 1):                       # bright colour, the gun's flash, keeps an entry)
+        i = int(np.argmax(dmin * np.sqrt(w)))
+        chosen.append(i)
+        dmin = np.minimum(dmin, dist(L, L[i]))
+    cent = L[chosen].copy()
+    for _ in range(30):
+        d = np.stack([dist(L, c) for c in cent], 1)
+        a = d.argmin(1)
+        for j in range(k):
+            m = a == j
+            if m.any():
+                cent[j] = (L[m] * w[m, None]).sum(0) / w[m].sum()
+    levels = np.array([round(v * 255 / 7) for v in range(8)])
+    cand = np.array([(r, g, b) for r in range(8) for g in range(8) for b in range(8)])
+    cand_lab = lab(levels[cand].astype(float))
+    used = {(0, 0, 0), (6, 6, 6)}
+    out = []
+    for c in cent:
+        for i in np.argsort(dist(cand_lab, c)):
+            t = tuple(int(v) for v in cand[i])
+            if t not in used:
+                used.add(t)
+                out.append(t)
+                break
+    return out
+
+
+def hmmv(dx: int, dy: int, w: int, h: int) -> bytes:
+    return bytes([0, 0, 0, 0, dx & 255, dx >> 8, dy & 255, dy >> 8, w & 255, w >> 8, h & 255, h >> 8, 0, 0, 0xC0])
+
+
+def hmmm(sx: int, sy: int, dx: int, dy: int, w: int, h: int) -> bytes:
+    return bytes([sx & 255, sx >> 8, sy & 255, sy >> 8, dx & 255, dx >> 8, dy & 255, dy >> 8,
+                  w & 255, w >> 8, h & 255, h >> 8, 0, 0, 0xD0])
+
+
+def clip(x: int, y: int, w: int, h: int) -> tuple[int, int, int, int, int, int] | None:
+    """The part of a w x h rectangle at (x, y) on the 256 x 212 screen: (x, y, w, h, its x, its y in it)."""
+    x0, y0, x1, y1 = max(x, 0), max(y, 0), min(x + w, 256), min(y + h, 212)
+    if x1 <= x0 or y1 <= y0:
+        return None
+    return x0, y0, x1 - x0, y1 - y0, x0 - x, y0 - y
+
+
+def slide_steps(k: int, w: int, start: tuple[int, int]) -> list[bytes]:
+    """The steps' commands: per step a count byte (0-2), then its 15-byte blocks."""
+    x, y = start[0], start[1] + DY
+    tx, ty = 48, 56 + DY
+    pos = []
+    while True:
+        pos.append((x, y))
+        if (x, y) == (tx, ty):
+            break
+        dx, dy = tx - x, ty - y
+        x += max(-16, min(16, dx))
+        y += max(-16, min(16, dy))
+    steps = []
+    for i, (x, y) in enumerate(pos):
+        cmds = []
+        page = (i & 1) * 256                       # (the page being drawn: 0 first)
+        if i >= 2:                                  # its picture of two steps before, where this one is not
+            ox, oy = pos[i - 2]
+            old = clip(ox, oy, w, 96)
+            if old:
+                cx, cy, cw, ch = old[:4]
+                if x == ox:                         # (a vertical move: the rows left)
+                    if y > oy:
+                        ch = min(ch, max(0, y - cy))
+                    else:
+                        top = max(cy, y + 96)
+                        ch, cy = max(0, cy + ch - top), top
+                else:
+                    if x < ox:
+                        left = max(cx, x + w)
+                        cw, cx = max(0, cx + cw - left), left
+                    else:
+                        cw = min(cw, max(0, x - cx))
+                if cw > 0 and ch > 0:
+                    cmds.append(hmmv(cx, cy + page, cw, ch))
+        part = clip(x, y, w, 96)
+        if part:
+            px, py, pw, ph, ox_, oy_ = part
+            cmds.append(hmmm(ox_, PIC_Y[k] + oy_, px, py + page, pw, ph))
+        steps.append(bytes([len(cmds)]) + b"".join(cmds))
+    return steps
+
+
+def story(rom: bytes, snaps: Path) -> tuple[bytes, list[str]]:
+    shots = sorted(snaps.glob("*.png"))
+    blob = b""
+    pals = []
+    for k, x0, w, start, _ in STORY:
+        img = np.asarray(Image.open(shots[k]).convert("RGB")).astype(int)[56:152, x0:x0 + w]
+        pal = [(0, 0, 0)] + kmeans_pal(img, 14) + [(6, 6, 6)]
+        levels = np.array([round(v * 255 / 7) for v in range(8)])
+        pl = lab(levels[np.array(pal)].astype(float))
+        L = lab(img.reshape(-1, 3).astype(float))
+        idx = np.stack([dist(L, c) for c in pl], 1).argmin(1).reshape(96, w)
+        rows = [bytes(((idx[y, x] << 4) | idx[y, x + 1]) for x in range(0, w, 2)).ljust(128, b"\0")
+                for y in range(96)]
+        blob += b"".join(rows)              # (VRAM's lines: pages 2 and 3 from line 512 and 768, 3 banks each)
+        pals.append(pal)
+    chars = sorted({c for *_, lines in STORY for _, _, t in lines for c in t} | {c for _, _, t in RIOT for c in t})
+    chars.remove(" ")
+    glyph_of = {c: i + 2 for i, c in enumerate(chars)}     # 0 a space, 1 the cursor
+    cells = [[[0] * 8 for _ in range(8)], [[15 if y in (5, 6) and x < 7 else 0 for x in range(8)] for y in range(8)]]
+    cells += [story_font(rom, c) for c in chars]
+    lines = ["; the intro story (tools/msxfront.py)", f"ST_GLYPHS: equ {len(cells)}", "st_glyph:"]
+    for cell in cells:
+        lines.append("        db " + ",".join(str((r[i] << 4) | r[i + 1]) for r in cell for i in range(0, 8, 2)))
+    lines.append("st_pal:  ; a palette a scene (V9938 pairs)")
+    for pal in pals:
+        lines.append("        db " + ",".join(f"{(r << 4) | b},{g}" for r, g, b in pal))
+
+    def text(name: str, tl) -> None:
+        out = []
+        for col, row, t in tl:
+            out += [0xFE, row + DY, col]
+            out += [0 if c == " " else glyph_of[c] for c in t]
+        out.append(0xFF)
+        lines.append(f"{name}:")
+        for i in range(0, len(out), 16):
+            lines.append("        db " + ",".join(str(b) for b in out[i:i + 16]))
+    for n, (k, x0, w, start, tl) in enumerate(STORY):
+        text(f"st_text{n}", tl)
+        steps = slide_steps(k, w, start)
+        lines.append(f"st_steps{n}:  ; {len(steps)} steps")
+        for st in steps:
+            for i in range(0, len(st), 16):
+                lines.append("        db " + ",".join(str(b) for b in st[i:i + 16]))
+        lines.append("        db 0FFh")
+    text("st_riot", RIOT)
+    lines.append("st_scenes:  ; the steps, the text")
+    for n in range(4):
+        lines.append(f"        dw st_steps{n}, st_text{n}")
+    lines.append("st_pic:  ; each picture's copy: its first VRAM line, its width in bytes")
+    for k, x0, w, start, _ in STORY:
+        lines.append(f"        dw {PIC_Y[k]}")
+        lines.append(f"        db {w // 2}")
+    return blob, lines
+
+
 def main(argv: list[str]) -> int:
-    if len(argv) != 4:
+    if len(argv) != 5:
         print(__doc__, file=sys.stderr)
         return 2
     rom = char_ROM(argv[1])
-    out = Path(argv[3])
+    out = Path(argv[4])
     out.mkdir(parents=True, exist_ok=True)
+    sblob, slines = story(rom, Path(argv[3]))
+    (out / "story.bin").write_bytes(sblob)
     data, pal = title(Path(argv[2]))
     (out / "title.bin").write_bytes(data)
     # the title's entries for the green text: the nearest to the arcade's greens and black
@@ -130,9 +319,9 @@ def main(argv: list[str]) -> int:
         record("tx_push", 72, 200, text_rows(rom, "PUSH START BUTTON!", on_title)),
         "title_pal:  ; the title's 16 entries, V9938 pairs (R << 4 | B, G)",
         "        db " + ",".join(f"{(r << 4) | b},{g}" for r, g, b in pal),
-    ]
+    ] + slines
     (out / "front.inc").write_text("\n".join(blocks) + "\n")
-    print(f"{out}/front.inc, {out}/title.bin: {len(pal)} colours, title green {t_green}")
+    print(f"{out}/front.inc, {out}/title.bin: {len(pal)} colours, title green {t_green}; story.bin {len(sblob)} bytes")
     return 0
 
 
