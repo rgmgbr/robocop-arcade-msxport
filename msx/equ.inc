@@ -73,6 +73,7 @@ ed_tick:   equ FAR_AT          ; its entry points (far.asm's jump table, in this
 ed_feed:   equ FAR_AT+3
 kb_hit:    equ FAR_AT+6        ; RoboCop knocked back (msx/knock.asm): player_hit_check's part,
 kb_tick:   equ FAR_AT+9        ;   his state 4
+ed_idle:   equ FAR_AT+12       ; (wait_tick's idle time) ED-209's cells while it comes
 front:     equ FAR_AT          ; (msx/far3.asm, FAR3_BANK) the attract, the title and the start; then
 st_open:   equ FAR_AT+3        ;   msx/far2.asm's (FAR2_BANK): PLAYER 1 READY? and the shutter's opening;
 flow_go:   equ FAR_AT+6        ;   the stage's end or the game over, then restart (never returns);

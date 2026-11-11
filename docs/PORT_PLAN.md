@@ -1261,6 +1261,24 @@ around the stage".
     the HB-F1XDJ (517), 51 on the FS-A1GT (467); in the fight 151-168 ms on the MSX2s (test70 401-516
     at its turns; the 8-10 frame ticks are the turns' 3 KB loads, as in test70), 84 on the FS-A1GT;
     never a jump or in view undrawn, nothing too fast. The pictures: 75 exact on the five machines.
+- **test72 (2026-11-11): ED-209's cells load in the idle time** (the user on test71: "pouco antes do
+  ed-209 entrar a travada ainda acontece, mais leve e menos perceptível agora, mas acontece").
+  - Measured (each tick's work: from `tick` to the main loop's next `wait_tick`): on the FS-A1GT a
+    tick's work before the load is 22.7 ms of its 33.3 (2 VBLs at 60 Hz); test71's 1 KB a tick took
+    it to 31.6 ms, the VDP's port at about 9 us a byte on the R800, and 14 of the load's 30 ticks
+    took 3 VBLs: the game at 2/3 speed for 1.2 s. On the MSX2s the load is about 8 % of a tick
+    there (the Z80 always busy, 5-7 VBLs a tick at the stage's end), lost in their variation.
+  - Now wait_tick, while it waits for the VBL in ED_PH 1, loads a line of its cells a call
+    (x_ed_idle, from count 16, while no crates' cells are being drawn), and the tick loads only
+    what a schedule asks: ED_SLOPE (704) bytes of credit a tick, which the idle time's lines spend
+    too (ed_bud, signed: below 0 the tick loads nothing). All 30 722 bytes are in by count 60 with
+    no idle time at all; it still comes at count 64, the arcade's. ed_load's line loop split:
+    el_ln (a line, its bytes off ed_bud), el_run (lines till ed_bud is spent); the fight's budget
+    as before (1 KB a tick, 3 KB while it turns). Main code 16359 bytes, far 8181.
+  - Checked: the FS-A1GT's load ticks over 2 VBLs 1 of 30 (test71 14 of 30), their mean period
+    33.9 ms (41.2), the cells in 1.6 s; the Expert's arrival ticks 79 ms on average (90), its cells
+    in by count 57; the HB-F1XDJ 85 ms (92); the fight logged on the three (s, w, d on the Expert):
+    never a jump or in view undrawn, nothing too fast.
 
 - github.com/rgmgbr/robocop-arcade-msxport, private since 2026-11-06 (the user's decision). Making
   it public is the user's call.
