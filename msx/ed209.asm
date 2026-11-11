@@ -94,6 +94,13 @@ zxt1:
         jp z,ed_fight
         dec a
         jp z,ed_clear
+        ld hl,ex_cl             ; phase 4: the stage's end 277 ticks after the silence (the arcade's
+        inc (hl)                ; shutter at its frame 554 from it: msx/far2.asm x_flow_go)
+        ld a,(hl)
+        cp 164
+        ret c
+        ld a,FL_CLEAR
+        ld (flow),a
         ret
 et_w0:                          ; (before it: the crates' explosion, msx/boom.asm, whose state shares its
         call bk_tick            ; bytes: its arrival waits for the explosion's end, and for no job left;
@@ -1027,6 +1034,7 @@ ed_clear:
         ld a,(hl)
         cp 113
         ret c
+        ld (hl),0               ; (phase 4 counts on from 0)
         ld a,4
         ld (ED_PH),a
         ret

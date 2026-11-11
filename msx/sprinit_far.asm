@@ -85,9 +85,7 @@ si_eb:
         call si_sat
         ld hl,02A00h            ; set 1
         call si_sat
-        ld a,TAGSPR
-        or a
-        ret z
+        if TAGSPR
         ld hl,03000h+60*32      ; set 0 patterns, slots 60-63
         ld de,03800h            ;   colours from attribute 0
         ld bc,03A00h            ;   attributes
@@ -119,6 +117,9 @@ si_tag:                         ; the tag ("TEST n", tools/mkrom.py --tag n): te
         out (VDP_DATA),a
         ei
         ret
+        else
+        ret
+        endif
 si_shots:                       ; B patterns from SPR_SHOTS' 48-byte records at DE (offset in its bank)
         push bc                 ; to HL on
         push de

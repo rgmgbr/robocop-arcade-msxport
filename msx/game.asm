@@ -56,15 +56,22 @@
 init:
         di
         ld sp,0F380h
-        ld hl,0C000h            ; the game's RAM (C000h-F37Fh) zeroed first: a real machine powers on
-        ld de,0C001h            ; with anything there (the Hotbit's HUD showed STAGE CLEAR from a stray
-        ld bc,0F37Fh-0C000h     ; ED_PH, hud_init running before its clear; on C-BIOS test43's pump ran
-        ld (hl),0               ; a stray motorcycle job): no state is ever read unset
-        ldir
         call page2_rom
         call cpu_detect         ; (a turbo R: this code into its RAM, the game on the R800)
-        di
+        ld a,(cpu_r8)
+restart:                        ; (A = cpu_r8; interrupts off, IM 1, no line interrupt: the game's end,
+        di                      ; msx/far2.asm, comes back here for the title) the game's RAM
+        ld sp,0F380h            ; (C000h-F37Fh) zeroed: a real machine powers on with anything there
+        ld hl,0C000h            ; (the Hotbit's HUD showed STAGE CLEAR from a stray ED_PH, hud_init
+        ld de,0C001h            ; running before its clear; on C-BIOS test43's pump ran a stray
+        ld bc,0F37Fh-0C000h     ; motorcycle job): no state is ever read unset
+        ld (hl),0
+        ldir
+        ld (cpu_r8),a
         call vdp_detect
+        ld a,FAR2_BANK          ; the title and the start (msx/far2.asm: it returns with the display
+        call mapa               ; off, IM 1; the set-up below makes the screen the game's again)
+        call front
         ld a,FAR_BANK           ; (the screen's set-up: msx/scrinit_far.asm)
         call mapa
         call scr_init
@@ -118,17 +125,24 @@ init_go:
         call snd_init
         ld a,SPR_BANK           ; (the SCC off again: with 3Fh at 9000h the MSX Pico+ answers B800h-BFFFh
         call map8               ; with the SCC's registers, and the far bank's code runs up to BDFFh;
-        ld a,1                  ; test41 did not start on the SX-2)
-        ld (mus_q),a
+        ld a,FAR2_BANK          ; test41 did not start on the SX-2; the tune: msx/far2.asm st_open)
+        call mapa               ; the picture into page 1, page 0 black with PLAYER 1 READY? (the
+        call st_prep            ; display still off: the split turns it on, msx/isrfar.asm)
         call isr_install
-        ld bc,06201h        ; R#1: display on, VBL interrupt, 16x16 sprites
-        call wrreg
+        ld a,FAR2_BANK          ; READY?'s time, the shutter's opening, the tune (msx/far2.asm)
+        call mapa
+        call st_open
         ld a,(vbl_count)
         ld (last_tick),a
 main:
         call wait_tick
         call tick
-        jr main
+        ld a,(flow)             ; the stage's end or the game's (msx/far2.asm: back to restart)
+        or a
+        jr z,main
+        ld a,FAR2_BANK
+        call mapa
+        jp flow_go
 
         include "frame.asm"
         include "isr.asm"
@@ -150,7 +164,9 @@ main:
         include "props.asm"
 
         include "pal.inc"
+        if TAGSPR
         include "tag.inc"
+        endif
         include "anim.inc"
         include "ground.inc"
         include "field_tab.inc"

@@ -8,8 +8,11 @@ Layout (8 KB banks):
   VRAM from page 2;
 - then the map: MAP_COLS x MAP_ROWS little-endian words, the tile index of each cell, row by row;
 - then each --blob NAME=file, from a bank boundary (e.g. RoboCop's sprites, tools/msxsprites.py);
+- then the code run from RAM (--ram2) and the far banks (--far, once per bank: FAR_BANK, FAR2_BANK,
+  ... in the order given), each mapped at A000h while its code runs;
 - bank 3Fh: the sound (--snd; the Konami SCC mapper shows the SCC's registers with that bank only);
-- from bank SFX_BANK (64: the image is then 1 MB): the effects' PCM (--sfx, tools/msxsfx.py).
+- from bank SFX_BANK (64: the image is then 1 MB): the effects' PCM (--sfx, tools/msxsfx.py);
+- after them each --blobhi NAME=file, from a bank boundary (the front end's pictures and text).
 
 The image is padded to a power of two, 128 KB at least. rom.inc (next to the ROM) gives the code
 the banks and sizes (NAME_BANK for a blob, plus the blob's own .inc when there is one), and
@@ -21,7 +24,7 @@ A test build (--tag N) shows "TEST N" in hardware sprites (tag.inc: the text in 
 lightest entry over a bar in its darkest), so that a photo of a real machine tells which build it runs. The image must not hold "OPLL": the MSX Pico+ firmware
 then takes a Konami SCC ROM for an FM-PAC game (robocop2, 2026-10-22).
 
-usage: mkrom.py <level prefix, e.g. build/conv/stage1> <cols> <asm> <out.rom> [--tag N] [--damage N] [--energy N] [--blob NAME=file ...] [--ram2 asm] [--far asm] [--snd asm] [--sfx blob]
+usage: mkrom.py <level prefix, e.g. build/conv/stage1> <cols> <asm> <out.rom> [--tag N] [--damage N] [--energy N] [--blob NAME=file ...] [--ram2 asm] [--far asm ...] [--snd asm] [--sfx blob] [--blobhi NAME=file ...]
 (the prefix's .til, .map and .pal come from tools/msxlevel.py; z80asm assembles the code)
 """
 from __future__ import annotations
@@ -181,10 +184,10 @@ def main(argv: list[str]) -> int:
         i = argv.index("--ram2")                # code, with its labels
         ram2 = Path(argv[i + 1])
         argv = argv[:i] + argv[i + 2:]
-    far = None
-    if "--far" in argv:                         # code run from a ROM bank mapped at A000h (msx/far.asm),
-        i = argv.index("--far")                 # after the main code, with its labels
-        far = Path(argv[i + 1])
+    fars = []
+    while "--far" in argv:                      # code run from a ROM bank mapped at A000h (msx/far.asm,
+        i = argv.index("--far")                 # msx/far2.asm), after the main code, with its labels
+        fars.append(Path(argv[i + 1]))
         argv = argv[:i] + argv[i + 2:]
     snd = None
     if "--snd" in argv:                         # the sound (msx/sound.asm): ROM bank 3Fh at 8000h, where the
@@ -196,7 +199,12 @@ def main(argv: list[str]) -> int:
         i = argv.index("--sfx")
         sfx = Path(argv[i + 1])
         argv = argv[:i] + argv[i + 2:]
-    blobs = []
+    blobs, blobs_hi = [], []
+    while "--blobhi" in argv:
+        i = argv.index("--blobhi")
+        name, path = argv[i + 1].split("=", 1)
+        blobs_hi.append((name, Path(path)))
+        argv = argv[:i] + argv[i + 2:]
     while "--blob" in argv:
         i = argv.index("--blob")
         name, path = argv[i + 1].split("=", 1)
@@ -228,6 +236,14 @@ def main(argv: list[str]) -> int:
         bank += (path.stat().st_size + BANK - 1) // BANK
     ram2_bank = bank                            # (its bank, after the blobs)
     far_bank = ram2_bank + (1 if ram2 else 0)   # (the far code's, after it)
+    if blobs_hi:                                # (after the effects)
+        bank = SFX_BANK + ((sfx.stat().st_size + BANK - 1) // BANK if sfx else 0)
+        for name, path in blobs_hi:
+            blob_at.append((name, path, bank))
+            bank += (path.stat().st_size + BANK - 1) // BANK
+        if bank > 128:
+            print(f"the blobs after the effects reach bank {bank}, past 1 MB", file=sys.stderr)
+            return 1
     crates_inc(prefix, out.parent / "crates.inc")
     inc = out.parent / "rom.inc"
     inc.write_text("\n".join([
@@ -245,6 +261,7 @@ def main(argv: list[str]) -> int:
         f"TAG_BG:     equ {lightest_darkest(pal)[1]}",
         f"RAM2_BANK:  equ {ram2_bank}",
         f"FAR_BANK:   equ {far_bank}",
+    ] + [f"FAR{n + 1}_BANK:  equ {far_bank + n}" for n in range(1, len(fars))] + [
         f"SFX_BANK:   equ {SFX_BANK}",
     ] + an_eq + [f"{name}_BANK: equ {b}" for name, _, b in blob_at]) + "\n" + "".join(
         path.with_suffix(".inc").read_text() for _, path, _ in blob_at if path.with_suffix(".inc").exists()))
@@ -308,7 +325,7 @@ def main(argv: list[str]) -> int:
         room = labels["RAM2_END"] - labels["RAM2_AT"]
         if "RAM3_AT" in labels:                 # (its second part, RAM3, after RAM2's room)
             room += labels["RAM3_END"] - labels["RAM3_AT"]
-            if labels["fo_blk"] + 5 * labels["SL_LEN"] > labels["RAM3_AT"]:
+            if labels["fo_blk"] + 5 * labels["SL_LEN"] > min(labels["RAM3_AT"], labels.get("fx_cmd", 1 << 16)):
                 print("the variables reach RAM3_AT", file=sys.stderr)
                 return 1
         if len(r2) > room or len(r2) > BANK or labels["ERAM_END"] > labels["RAM2_AT"]:
@@ -323,12 +340,14 @@ def main(argv: list[str]) -> int:
         if bad:                                 # (the jump table against msx/equ.inc's entry points)
             print(f"msx/ram2.asm's jump table: {' '.join(bad)} not at msx/equ.inc's address", file=sys.stderr)
             return 1
-    fb = b""
-    if far:
+    fbs = []
+    for n, far in enumerate(fars):
         (out.parent / "main_labels.inc").write_text(out.with_suffix(".labels").read_text())
-        fbin = out.with_suffix(".far.bin")
+        sfx_n = ".far" if n == 0 else f".far{n + 1}"
+        fbin = out.with_suffix(sfx_n + ".bin")
+        flab = out.with_suffix(sfx_n + ".labels")
         r = subprocess.run(["z80asm", "-I", str(out.parent), "-I", str(far.parent)] + [a for d in incs for a in ("-I", d)] + ["-o", str(fbin),
-                            "--label=" + str(out.with_suffix(".far.labels")), str(far)], capture_output=True, text=True)
+                            "--label=" + str(flab), str(far)], capture_output=True, text=True)
         if r.returncode or not fbin.exists():
             print(r.stdout + r.stderr, file=sys.stderr)
             return 1
@@ -337,14 +356,15 @@ def main(argv: list[str]) -> int:
             print(f"{far}: {len(fb)} bytes, over a bank's {BANK}", file=sys.stderr)
             return 1
         lf = {}
-        for line in out.with_suffix(".far.labels").read_text().splitlines():
+        for line in flab.read_text().splitlines():
             name, _, val = line.partition(":")
             if val.strip().startswith("equ $"):
                 lf[name] = int(val.strip()[5:], 16)
-        bad = [n for n in lf if n.startswith("j_") and n not in labels and labels.get(n[2:]) != lf[n]]
+        bad = [n_ for n_ in lf if n_.startswith("j_") and n_ not in labels and labels.get(n_[2:]) != lf[n_]]
         if bad:                                 # (its jump table against msx/equ.inc's entry points)
             print(f"{far}'s jump table: {' '.join(bad)} not at msx/equ.inc's address", file=sys.stderr)
             return 1
+        fbs.append(fb)
     sb = b""
     if snd:
         (out.parent / "main_labels.inc").write_text(out.with_suffix(".labels").read_text())
@@ -370,7 +390,7 @@ def main(argv: list[str]) -> int:
         if bad:
             print(f"{snd}'s jump table: {' '.join(bad)} not at msx/equ.inc's address", file=sys.stderr)
             return 1
-        if far_bank >= labels["SND_BANK"]:
+        if far_bank + max(len(fars) - 1, 0) >= labels["SND_BANK"]:
             print(f"the banks reach SND_BANK ({labels['SND_BANK']})", file=sys.stderr)
             return 1
     if labels["SL_LEN"] > 48 or labels["SL_TABN"] != 2 + labels["FO_N"]:
@@ -384,11 +404,12 @@ def main(argv: list[str]) -> int:
     image += tiles.ljust((map_bank - tile_bank) * BANK, b"\0")
     image += tmap
     for name, path, b in blob_at:
-        image = image.ljust(b * BANK, b"\0") + path.read_bytes()
+        if (name, path) not in blobs_hi:
+            image = image.ljust(b * BANK, b"\0") + path.read_bytes()
     if r2:
         image = image.ljust(ram2_bank * BANK, b"\0") + r2
-    if fb:
-        image = image.ljust(far_bank * BANK, b"\0") + fb
+    for n, fb in enumerate(fbs):
+        image = image.ljust((far_bank + n) * BANK, b"\0") + fb
     if sb:
         image = image.ljust(labels["SND_BANK"] * BANK, b"\0") + sb
     if sfx:
@@ -396,6 +417,9 @@ def main(argv: list[str]) -> int:
         if len(image) > 256 * BANK:
             print(f"{sfx}: the image passes 2 MB", file=sys.stderr)
             return 1
+    for name, path, b in blob_at:
+        if (name, path) in blobs_hi:
+            image = image.ljust(b * BANK, b"\0") + path.read_bytes()
     size = ROM_MIN
     while size < len(image):
         size *= 2
@@ -408,7 +432,7 @@ def main(argv: list[str]) -> int:
           f"{tile_bank}-{map_bank - 1}, map {cols}x{rows} in bank {map_bank}"
           + "".join(f", {name} from bank {b}" for name, _, b in blob_at)
           + (f", RAM code {len(r2)} bytes in bank {ram2_bank}" if r2 else "")
-          + (f", far code {len(fb)} bytes in bank {far_bank}" if fb else "")
+          + "".join(f", far code {len(fb)} bytes in bank {far_bank + n}" for n, fb in enumerate(fbs))
           + (f", sound {len(sb)} bytes in bank {labels['SND_BANK']}" if sb else "")
           + (f", effects in banks {SFX_BANK}-{SFX_BANK + (sfx.stat().st_size - 1) // BANK}" if sfx else ""))
     return 0

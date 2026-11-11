@@ -45,9 +45,8 @@ cmd_hudv:                       ; HMMV 256 x HUD_STRIP of colour 1 at the strip,
         db 0,0,0,0, 0,0,HUD_Y,1, 0,1, HUD_STRIP,0, 011h, 0, 0C0h
 
 time_init:                      ; the stage's time ($231E: stage 1's 3:00), running: at the game's start
-        ld a,030h               ; and each new life (player_restart $3D78); sound $30 ($26E6)
-        call sfx
-        call t_second
+        call t_second           ; and each new life (player_restart $3D78; its sound $30, $26E6: msx/far2.asm
+                                ; plays it with the shutter's opening, robocop.asm at a new life)
         di
         ld (t_sub),a
         ld a,3

@@ -11,7 +11,9 @@ robo_init:                      ; (init, once) his starting values: init has zer
         ld a,ENERGY
         ld (r_energy),a
         ld a,0FFh
+        if TAGSPR
         ld (tag_e),a            ; (a test build's tag shows it at the first tick)
+        endif
         ld (shots),a            ; (the shots free)
         ld (shots+SHOT_LEN),a
         ld (shots+2*SHOT_LEN),a
@@ -92,6 +94,19 @@ sd1:
         and 1
         ld (r_dphase),a
         ret nz
+        ld hl,lives             ; the last life: the game over (msx/far2.asm), his last frame held
+        dec (hl)
+        jr nz,sd_life
+        ld a,FL_OVER
+        ld (flow),a
+        ld a,1
+        ld (r_dphase),a
+        ld a,023h
+        ld (r_body),a
+        ret
+sd_life:
+        ld a,030h
+        call sfx
         call time_init          ; a new life: the stage's time again (player_restart $3D78), full energy,
         ld a,ENERGY             ; INVUL ticks without losses; his place, his gun and the stage as they
         ld (r_energy),a         ; were (player_vars $3A74: state 0, aim right)
