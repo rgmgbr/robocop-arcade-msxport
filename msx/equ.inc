@@ -76,8 +76,8 @@ kb_hit:    equ FAR_AT+9        ; RoboCop knocked back (msx/knock.asm): player_hi
 kb_tick:   equ FAR_AT+12       ;   his state 4
 scr_init:  equ FAR_AT+15       ; (init) the screen's set-up (msx/scrinit_far.asm)
 isr_copy:  equ FAR_AT+18       ; (init) the interrupt routine into RAM (msx/isrfar.asm)
-front:     equ FAR_AT          ; msx/far2.asm's entry points (FAR2_BANK at A000h, its jump table):
-st_open:   equ FAR_AT+3        ;   the title and the start; PLAYER 1 READY? and the shutter's opening;
+front:     equ FAR_AT          ; (msx/far3.asm, FAR3_BANK) the attract, the title and the start; then
+st_open:   equ FAR_AT+3        ;   msx/far2.asm's (FAR2_BANK): PLAYER 1 READY? and the shutter's opening;
 flow_go:   equ FAR_AT+6        ;   the stage's end or the game over, then restart (never returns);
 st_prep:   equ FAR_AT+9        ;   (before isr_install) the shutter's picture kept, READY? on black
 FL_CLEAR:  equ 1               ; flow: the stage cleared (ED-209 gone, its jingle played),
