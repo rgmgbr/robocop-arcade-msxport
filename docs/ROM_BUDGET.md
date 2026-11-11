@@ -1,0 +1,96 @@
+# The whole port's ROM budget (2026-11-11)
+
+The question (the user, 2026-11-11): will the complete port, all six stages, fit a 2 MiB ROM? 2 MiB
+is the Konami SCC mapper's limit (256 banks of 8 KiB): there is no larger size for this medium.
+
+**Answer: yes, with two economies that cost no quality; without them it sits exactly at the limit.**
+With the formats stage 1 uses today the whole game comes to about 256 banks (2.00 MiB, no margin).
+With the two economies below it comes to about 218 banks (1.70 MiB): 38 banks (300 KiB, 15 %)
+of margin.
+
+## Method (`tools/rombudget.py`, reproducible: `make budget`)
+
+Everything is measured from the arcade's own data and priced at what stage 1's conversions actually
+cost on the MSX (its blobs in build/conv):
+
+- **Play fields.** Each stage's front and back layers from the 68000 program's block maps
+  (docs/ARCADE_ANALYSIS.md, "Level maps"), joined as the port joins them. A joined 16 x 16 cell is
+  the front tile alone where it is opaque, the back tile where the front is empty, else the pair.
+  The count is an upper bound (two pairs may look alike). Stage 1 gives 371 against the port's 412
+  (its props, crates and V9958 cells): the other stages get the same 11 % extra.
+- **Objects.** Every type's frame set (the table at $38194), each frame rendered from the sprite
+  ROM; a record shared by two types counted once. Frames over 8,000 box pixels are drawn in the
+  play field (as ED-209), the others in hardware sprites (as the thugs).
+- **Prices.** Hardware-sprite enemies: ENE, 90,112 bytes for about 108,300 box pixels (types 01,
+  2B, 02, 1D and the composites 05, 0E, 06): 0.83 bytes a pixel, both facings included.
+  Play-field pictures: ED-209, 63,488 bytes for 88,928 pixels (80 %, both facings, its gun and
+  smoke): 0.71 bytes a pixel.
+- **Sound.** All 55 commands with sound, 54 s, in the effects' format: 8-bit PCM at 7,849.9 Hz,
+  6,144 bytes a bank (the MSX Pico+'s B800h rule leaves the last 2 KiB of each bank unused). Stage
+  1's 31 commands take 40 banks today. The 13 tunes ($31-$3D) at stage 1's size per tick.
+
+## The stages (measured)
+
+| Stage | Size (px) | Joined tiles | Front / back tiles | Types it spawns |
+|---|---|---|---|---|
+| 1 | 1536 x 256 | 371 (port: 412) | 320 / 60 | 01 02 05 07 19 1D 2B |
+| 2 | 1280 x 512 | 279 | 279 / 0 | + 03 04 09 0A 0B 11 |
+| 3 | 1536 x 768 | 128 | 128 / 0 | + 0F 12 13 15 |
+| 4 | 1792 x 512 | 273 | 169 / 60 | + 08 1A 1B 21 |
+| 5 | 1536 x 256 | 184 | 139 / 14 | + 17 1C 1F |
+| 6 | 512 x 1024 | 126 | 126 / 19 | + 18 |
+
+The spawn lists by stage: the table at $DB0C ($DB28, $DFD8, $E650, $F160, $F748, $FF40). Bosses
+and children come from code (type $2C, ED-209; the big types $25, $2A/$2D and $22 are in no list).
+
+Not a ROM matter, but found here: stages 2, 3, 4 and 6 also scroll **vertically** (512 to 1,024
+pixels high; stage 6 is a vertical stage 512 wide). The engine scrolls one 256-line page today.
+
+## The budget (banks of 8 KiB)
+
+| Part | Banks | Basis |
+|---|---|---|
+| Code: fixed 2, RAM 1, far 6, sound 1, stage logic 2 | 12 | stage 1: 6 |
+| RoboCop's sprites (all his frames) | 12 | measured |
+| HUD | 1 | measured |
+| Tiles: about 1,511 for the six stages | 24 | counted |
+| Maps (a bank a stage) and spawn lists | 9 | stage 1: 2 |
+| Enemies in sprites: 317,638 box pixels | 32 | every type, at stage 1's price |
+| Big objects and bosses in the play field: 472,534 pixels | 41 | at ED-209's price |
+| Composites, props, effects outside the frame sets | 20 | stage 1: 10 |
+| Sound effects: all 55 commands, 54 s | 69 | stage 1's 31: 40 |
+| Tunes: the 13 | 8 | stage 1's 2: 9,219 bytes |
+| Front: title, story, attract, bonus stage, ending | 28 | stage 1's: 10 |
+| **Total, the formats as they are** | **256** | **2.00 MiB** |
+| The effects' unused 2 KiB a bank, holding the tile strips | -17 | |
+| Play-field pictures kept in one facing, mirrored when loaded | -21 | |
+| **Total with the two economies** | **218** | **1.70 MiB** |
+
+## The two economies
+
+1. **The effects' banks' last 2 KiB.** The effects' PCM fills 6,144 bytes of each bank: with bank 3Fh
+   at 9000h the MSX Pico+ answers B800h-BFFFh with the SCC's registers, so the player never reads
+   there. A tile strip (16 tiles, 2,048 bytes: the tile cache's unit) fits each of those holes
+   exactly, read with the bank at 8000h (9800h-9FFFh is plain ROM in any bank but 3Fh). The 69
+   effects banks hold 1,104 tiles: most of the game's. No quality lost; fewer distinct banks in use,
+   which also helps the Pico+'s bank cache.
+2. **One facing for the play-field pictures.** The VDP cannot mirror, so ED-209 keeps both facings'
+   cells in ROM and loads the other facing's when it turns. Mirroring a cell's bytes while loading
+   it (each row reversed, the two pixels of each byte swapped through a 256-byte table) halves
+   these pictures in ROM, at the cost of slower loads at a turn. No quality lost.
+
+## Reserves, if a later stage needs more
+
+- The hardware-sprite enemies in one facing too, mirrored at their upload (about -15 banks; costs
+  the upload time each tick, to be measured on the Z80).
+- The tiles run-length coded per strip (about -6 banks; costs the cache's loading time).
+- The voices' PCM at a lower rate (about -10 banks; costs some clarity: the user's decision).
+
+## Uncertainty
+
+The tiles, the stages' sizes and the sound are counted. The enemies and bosses are priced at stage
+1's rates: a stage with more colourful enemies needs more sprite layers, so allow 10-15 % either
+way there. The bonus stage, the ending and the composites outside the frame sets are estimates
+(28 and 20 banks). With the economies the margin, 38 banks, covers that uncertainty about twice.
+
+Each new stage's real cost will be added to this table as it is converted.

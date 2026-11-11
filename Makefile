@@ -55,6 +55,12 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike music sfx front
 		--ram2 msx/ram2.asm --far msx/far.asm --far msx/far2.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
 		--blobhi TITLE=$(BUILD)/conv/title.bin --blobhi STORY=$(BUILD)/conv/story.bin
 
+# The whole port's ROM budget (tools/rombudget.py, docs/ROM_BUDGET.md): every stage's tiles and every
+# object type's frames from the arcade's data, priced at stage 1's conversions
+budget: images
+	@mkdir -p $(BUILD)/budget
+	$(VPYTHON) -I tools/rombudget.py arcade/robocop.zip $(IMG)/maincpu.bin --json $(BUILD)/budget/budget.json
+
 # The front end (tools/msxfront.py): the arcade's texts in its font (PLAYER 1, READY?, GAME OVER,
 # PUSH START BUTTON!), its title screen (MAME's frame 1840 of the attract: tools/mamestart.lua, no
 # coin) and its intro story (frames 306, 413, 521 and 621 with the coin at 200 and the start at 260):
