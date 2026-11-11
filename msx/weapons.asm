@@ -92,7 +92,7 @@ x_w_hud:                        ; (hud_row's end) its latched values, then its c
         or a
         ret nz
         if TAG                  ; a test build: TEST and its number in the score's place while the
-        ld hl,h_score           ; score is 0, 1UP left out (the user's choice, 2026-11-09); then the
+        ld hl,h_score           ; score is 0 (his lives stay; the user's choice, 2026-11-09); then the
         ld a,(hl)               ; final game's strip (TAGSPR 0: no sprite)
         inc hl
         or (hl)
@@ -101,11 +101,7 @@ x_w_hud:                        ; (hud_row's end) its latched values, then its c
         inc hl
         or (hl)
         jr nz,wh_tag
-        ld hl,h_row+HUD_UP_X
-        ld (hl),HC_BLANK
-        inc hl
-        ld (hl),HC_BLANK
-        ld hl,h_row+HUD_TAG_X
+        ld hl,h_row+HUD_TAG_X   ; (his lives stay)
         ld (hl),HC_TG_T
         inc hl
         ld (hl),HC_TG_E

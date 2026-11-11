@@ -123,6 +123,14 @@ hud_update:                     ; this tick's strip: the values read; when one c
         ld de,hn_blk+h_score-h_e
         ld bc,4
         ldir
+        ld a,(lives)            ; (a life lost: a new row, h_e forced to differ)
+        ld hl,h_lv
+        cp (hl)
+        jr z,hu0
+        ld (hl),a
+        ld a,0FFh
+        ld (h_e),a
+hu0:
         ld hl,hn_blk
         ld de,h_e
         call w_chk              ; (a new count of his weapon: a new row)
@@ -294,11 +302,13 @@ hr10:
         inc hl
         djnz hr10
         ret
-hr_score:                       ; 1UP and the score's digits, no leading zeros but the last two ($1FBE):
-        ld hl,h_row+HUD_UP_X    ; 7 of its 8 (the 8th, 10 000 000 points, gave its cell to his weapon's
-        ld (hl),HC_UP_1         ; count: msx/weapons.asm)
-        inc hl
-        ld (hl),HC_UP_2
+hr_score:                       ; his lives (the arcade's 1UP's two cells: one player only, the user's
+        ld hl,h_row+HUD_UP_X    ; choice 2026-11-11), then the score's digits, no leading zeros but the
+        ld (hl),HC_LIFE         ; last two ($1FBE): 7 of its 8 (the 8th, 10 000 000 points, gave its
+        inc hl                  ; cell to his weapon's count: msx/weapons.asm)
+        ld a,(h_lv)
+        add a,HC_SC_0
+        ld (hl),a
         ld hl,h_row+HUD_SC_X
         ld de,h_score
         ld bc,0400h             ; B: the bytes, C: 1 once a digit shows
