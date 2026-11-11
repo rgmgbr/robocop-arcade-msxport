@@ -980,8 +980,13 @@ around the stage".
   lines, banks 108-113). The text a glyph a VBL behind the cursor; 15 VBLs; the flash (16 entries
   at (6, 6, 6) a VBL); black. Its tune ($32) is not converted: half of it is the YM2203's FM, which
   tools/msxmusic.py does not model yet; the story is silent.
-- **Not done yet:** the tune $32, the attract's other parts (BEST PLAYERS, PRIME DIRECTIVES, the
-  demo), the continue's tune $3C, "Good Jo".
+- **The attract (test50):** PRIME DIRECTIVES (the arcade's frames 706-1038: palette 0's green
+  typed at column 4, a character every 3 or 4 VBLs (its 3.5 frames), the cursor blinking 13 times)
+  on page 1, then the title on page 0 for 540 VBLs with PUSH START BUTTON!, again; attack or jump
+  starts at any time (fr_wait reads the inputs every VBL). The front's glyphs come from a table
+  (STY_GT: the story's or the directives').
+- **Not done yet:** the tune $32, the attract's BEST PLAYERS (the red RoboCop pulsing behind a
+  typed table), its holster and gun pictures, COMMAND, the demo; the continue's tune $3C; "Good Jo".
 - **Measured** (openMSX, random power-on RAM, the walk shifted 4 s with the title's press at 6 s):
   - pictures: 215 exact (43 a machine on the five);
   - the split: Expert off 2070-2880, on 5304-6114; C-BIOS MSX2 2070-2868, 5304-6102; HB-F1XDJ

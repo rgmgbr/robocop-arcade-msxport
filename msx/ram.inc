@@ -109,8 +109,9 @@ STY_PAGE:   equ MAPRAM+257      ;   VBL, the story's page shown, its step's page
 STY_STEP:   equ MAPRAM+258      ;   line, a step's first VBL, the scene
 STY_X:      equ MAPRAM+259
 STY_Y:      equ MAPRAM+260
-STY_T0:     equ MAPRAM+261
-STY_N:      equ MAPRAM+262
+STY_T0:     equ MAPRAM+261      ;   (a word)
+STY_N:      equ MAPRAM+265
+STY_GT:     equ MAPRAM+263      ;   word: the glyphs' table
 shots:     equ VARS+200        ; 3 shots ($FFB286): aim (FFh: free), x (fraction, word), y (the same), age
 SHOT_LEN:  equ 8
 NSHOTS:    equ 3               ; weapon 0: three on screen at most ($185E2)

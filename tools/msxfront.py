@@ -133,6 +133,10 @@ STORY = [
                              (6, 176, "Restore law and"), (6, 184, "order,if you can!")]),
 ]
 RIOT = [(6, 88, "Riot on the downtown"), (6, 104, "main street!")]
+# The attract's PRIME DIRECTIVES (its frames 706-1038, build/mame/attractfx): typed in palette 0 (green,
+# its dark edge, the shadow black) at column 4, a character every 3.5 frames, the cursor green
+DIRECTIVES = [(4, 56, "PRIME DIRECTIVES"), (4, 120, "1:SERVE THE PUBLIC TRUST"),
+              (4, 136, "2:PROTECT THE INNOCENT"), (4, 152, "3:UPHOLD THE LAW")]
 DY = -14                                  # our line from the arcade's row
 PIC_Y = [512, 608, 768, 864]             # each picture's copy (VRAM lines: pages 2 and 3)
 
@@ -281,6 +285,22 @@ def story(rom: bytes, snaps: Path) -> tuple[bytes, list[str]]:
                 lines.append("        db " + ",".join(str(b) for b in st[i:i + 16]))
         lines.append("        db 0FFh")
     text("st_riot", RIOT)
+    pchars = sorted({c for _, _, t in DIRECTIVES for c in t} - {" "})
+    pglyph = {c: i + 2 for i, c in enumerate(pchars)}
+    pcells = [[[0] * 8 for _ in range(8)], [[15 if y in (5, 6) and x < 7 else 0 for x in range(8)] for y in range(8)]]
+    pcells += [[[{1: 15, 3: 14}.get(v, 0) for v in row] for row in char_pens(rom, ord(c))] for c in pchars]
+    lines.append("pd_glyph:  ; PRIME DIRECTIVES' glyphs: blank, the cursor, its letters (15 green, 14 its edge)")
+    for cell in pcells:
+        lines.append("        db " + ",".join(str((r[i] << 4) | r[i + 1]) for r in cell for i in range(0, 8, 2)))
+    out = []
+    for col, row, t in DIRECTIVES:
+        out += [0xFE, row + DY, col] + [0 if c == " " else pglyph[c] for c in t]
+    out.append(0xFF)
+    lines.append("pd_text:")
+    for i in range(0, len(out), 16):
+        lines.append("        db " + ",".join(str(b) for b in out[i:i + 16]))
+    lines.append("pd_pal:  ; black, 14 (0, 123, 34), 15 (34, 195, 90): palette 0's greens")
+    lines.append("        db " + ",".join(["0,0"] * 14 + ["1,3", "18,5"]))
     lines.append("st_scenes:  ; the steps, the text")
     for n in range(4):
         lines.append(f"        dw st_steps{n}, st_text{n}")
