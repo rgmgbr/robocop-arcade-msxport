@@ -79,7 +79,7 @@ front: $(BUILD)/mame/front/title.png
 
 # The tunes (tools/msxmusic.py): the arcade's, each alone in MAME (tools/mamesound.lua: stage 1's $33
 # for 300 s, ED-209's $38 for 150 s), onto the SCC and the PSG: build/conv/music.bin, music_tab.inc
-TUNELIST := 33:300,38:150,3b:8,3c:6
+TUNELIST := 33:300,38:150,3b:8,3c:6,32:11
 $(BUILD)/mame/tunes/sound.txt: tools/mamesound.lua
 	@rm -rf $(BUILD)/mame/tunes && mkdir -p $(BUILD)/mame/tunes
 	cd $(BUILD)/mame/tunes && $(MAMEENV) MAMESOUND_LIST="$(TUNELIST)" $(MAME) $(MAMEHEADLESS) -rompath "$(CURDIR)/arcade" -nothrottle \

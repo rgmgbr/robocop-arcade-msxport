@@ -44,6 +44,7 @@ MULT = [0.5, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 12, 12, 15, 15]
 EG_SCALE = 3579545 / OPL_CLOCK     # the YM3812's envelope times at 3.58 MHz, slower at 3 MHz
 VBL_NTSC = 228 * 262 / SCC_CLOCK   # 16.69 ms
 VBL_PAL = 228 * 313 / SCC_CLOCK    # 19.94 ms
+VBL_NTSC = 228 * 262 / SCC_CLOCK   # 16.69 ms
 RATE = 44100
 MUSIC_DB = -9.0                    # the music under the effects (tools/msxsfx.py: the loudest at the SCC's
                                    # full): MAME's arcade mix has the effects some 15 dB over the music;
@@ -74,6 +75,8 @@ class Tune:
     psg: list            # 3 for PSG voices A-C: "oplN" a tone, "oplN:noise" the noise
     loop: int            # the loop's length in ticks (found in the capture: tools/arcsound.py)
     gain: dict = field(default_factory=dict)    # dB a voice (its OPL name) against the arcade's balance
+    tail: int = 0        # ticks of silence added after the capture's last write: a tune that ends
+                         # (no loop) then loops on silence until the game stops it
 
 
 # Stage 1 ($33): opl0 the melody, opl2 its echo (+9 ticks, quieter), opl3 a counter-line, opl1 its
@@ -94,6 +97,10 @@ TUNES = {
                {"opl0": 1.5, "opl6": 2.2, "opl3": -6.5, "opl4": -1.4, "opl5": -2.5}),
     0x38: Tune("ed209", ["opl4", "opl0", None, "opl1", "opl2"], ["opl6:noise", "opl7", "opl3"], 624,
                {"opl4": -0.7, "opl0": 1.2, "opl1": 0.6, "opl3": -9.4}),
+    # The intro story's ($32, 9 s, no loop): opl0 an ostinato (82 notes, MIDI 77-82), opl1 the bass,
+    # opl2 and opl3 a held chord (one patch family: SCC voices 3 and 4), opl4 two high bell notes; the
+    # YM2203's FM 0 and 1 an arpeggio and its echo 0.11 s behind (41 notes each, MIDI 53-77).
+    0x32: Tune("intro", ["opl0", "opl1", None, "opl2", "opl3"], ["opn0", "opn1", "opl4"], 16, tail=64),
 }
 
 
@@ -264,6 +271,147 @@ def opl_ticks(seg, k0, k1, period):
             freq = fnum * 2.0 ** (block - 20) * OPL_CLOCK / 72.0
             out[c].append(dict(key=key, freq=freq, patch=patch, trig=trig[c], fnum=fnum, block=block,
                                mdb=env[c][0].db, cdb=env[c][1].db))
+    return out
+
+
+# ----- the YM2203's FM voices (tunes $31, $32, $36, $3C, $3D use them besides the YM3812) -----
+# The arcade's YM2203 at 1.5 MHz (MAME dec0: 12 MHz / 8); its driver writes $2D then $2E: the FM's
+# prescaler 1/3, so a note's frequency is fnum x 1.5 MHz x 2^(block - 1) / (72 x 2^20) (checked on
+# $32's arpeggio: F3, F4, G#4, F5, D#5 in tune) and its sample rate 41.7 kHz, the YM3812's at 3 MHz:
+# the envelopes' rates (2 x the 5-bit ones plus the key scaling, the release 4 x RR + 2) are timed as
+# the YM3812's. Those voices go to the PSG as square waves at the pitch's octave nearest the carrier,
+# their level the loudest carrier's (its total level and envelope).
+OPN_CLOCK = 1_500_000
+OPN_PRESCALE = 3
+OPN_SLOT = [0, 8, 4, 12]            # the register offsets of operators 1-4
+OPN_CARRIERS = {0: (3,), 1: (3,), 2: (3,), 3: (3,), 4: (1, 3), 5: (1, 2, 3), 6: (1, 2, 3), 7: (0, 1, 2, 3)}
+
+
+@dataclass
+class OpnOp:
+    mult: float
+    tl: int
+    ks: int
+    ar: int
+    d1r: int
+    d2r: int
+    d1l: int
+    rr: int
+
+
+def opn_ops(regs, ch):
+    out = []
+    for s_ in OPN_SLOT:
+        r = ch + s_
+        dtml, ksar, slrr = regs[0x30 + r], regs[0x50 + r], regs[0x80 + r]
+        out.append(OpnOp((dtml & 15) or 0.5, regs[0x40 + r] & 0x7F, ksar >> 6, ksar & 31, regs[0x60 + r] & 31,
+                         regs[0x70 + r] & 31, slrr >> 4, slrr & 15))
+    return out, regs[0xB0 + ch] & 7
+
+
+class OpnEnv:
+    """One YM2203 operator's envelope (dB of attenuation), a tick at a time."""
+
+    def __init__(self):
+        self.db = 96.0
+        self.stage = "off"
+
+    def key_on(self):
+        self.stage = "attack"
+
+    def key_off(self):
+        if self.stage != "off":
+            self.stage = "release"
+
+    def step(self, dt, o: OpnOp, block, fnum):
+        rof = ((block << 2) | ((fnum >> 9) & 3)) >> (3 - o.ks)
+
+        def rate(r2):
+            return 0 if r2 == 0 else min(63, r2 + rof)
+        sl = 93.0 if o.d1l == 15 else o.d1l * 3.0
+        t = dt
+        while t > 1e-9:
+            if self.stage == "attack":
+                a = attack_s(rate(2 * o.ar))
+                if a == 0:
+                    self.db, self.stage = 0.0, "decay"
+                    continue
+                if a == math.inf:
+                    return
+                need = a * (1 - math.exp(-(self.db / 96.0) * 3)) / (1 - math.exp(-3))
+                if need <= t:
+                    t -= need
+                    self.db, self.stage = 0.0, "decay"
+                else:
+                    self.db *= 1 - t / need
+                    t = 0
+            elif self.stage == "decay":
+                d = decay_s(rate(2 * o.d1r))
+                need = d * (sl - self.db) / 96.0 if d != math.inf else math.inf
+                if need <= t:
+                    t -= need
+                    self.db, self.stage = sl, "sustain"
+                else:
+                    self.db += 96.0 * t / d if d != math.inf else 0
+                    t = 0
+            elif self.stage in ("sustain", "release"):
+                d = decay_s(rate(2 * o.d2r) if self.stage == "sustain" else rate(4 * o.rr + 2))
+                self.db = min(96.0, self.db + (96.0 * t / d if d != math.inf else 0))
+                if self.db >= 96.0 and self.stage == "release":
+                    self.stage = "off"
+                t = 0
+            else:
+                t = 0
+
+
+def opn_ticks(seg, k0, k1, period):
+    """Each YM2203 FM channel's state at each tick k0..k1-1: its pitch (Hz), the carrier's multiple,
+    the loudest carrier's attenuation (dB) and whether a note started."""
+    regs = [0] * 256
+    by_tick = {}
+    for t, k, chip, r, v in seg:
+        if chip == "opn":
+            by_tick.setdefault(k, []).append((r, v))
+    out = {c: [] for c in range(3)}
+    env = {c: [OpnEnv() for _ in range(4)] for c in range(3)}
+    for k in range(k0, k1):
+        trig = [False] * 3
+        for r, v in by_tick.get(k, []):
+            regs[r] = v
+            if r == 0x28 and (v & 3) < 3:
+                c = v & 3
+                for i in range(4):
+                    e = env[c][i]
+                    if v >> (4 + i) & 1:
+                        if e.stage in ("off", "release"):
+                            e.key_on()
+                            trig[c] = True
+                    else:
+                        e.key_off()
+        for c in range(3):
+            ops_, alg = opn_ops(regs, c)
+            fnum = regs[0xA0 + c] | (regs[0xA4 + c] & 7) << 8
+            block = (regs[0xA4 + c] >> 3) & 7
+            for i in range(4):
+                env[c][i].step(period, ops_[i], block, fnum)
+            car = OPN_CARRIERS[alg]
+            db = min(ops_[i].tl * 0.75 + env[c][i].db for i in car)
+            freq = fnum * OPN_CLOCK * 2.0 ** (block - 1) / (OPN_PRESCALE * 24 * 2 ** 20)
+            out[c].append(dict(freq=freq, cmult=ops_[car[-1]].mult, db=db, trig=trig[c]))
+    return out
+
+
+def opn_states(tr, gain=0.0):
+    """A YM2203 voice on the PSG: (volume, period, None) per tick."""
+    out = []
+    for s_ in tr:
+        db = s_["db"] - gain
+        f = s_["freq"] * 2.0 ** round(math.log2(s_["cmult"]))
+        if f < SUB_HZ:
+            db = 96
+        per = max(1, min(4095, round(PSG_CLOCK / (16 * f)))) if f > 0 else 0
+        vol = psg_music_vol(db)
+        out.append((vol, per, None) if vol else (0, None, None))
     return out
 
 
@@ -442,10 +590,12 @@ def convert(path, code):
     tune = TUNES[code]
     writes, cmds = load(path)
     seg, period = segment(writes, cmds, code)
-    ks = [w[1] for w in seg if w[2] == "opl"]
-    k0, k1 = min(ks), max(ks) + 1
+    ks = [w[1] for w in seg if w[2] in ("opl", "opn")]
+    k0, k1 = min(ks), max(ks) + 1 + tune.tail
     tracks_raw = opl_ticks(seg, k0, k1, period)
     tracks = {f"opl{c}": tracks_raw[c] for c in range(9)}
+    opn = opn_ticks(seg, k0, k1, period)
+    tracks.update({f"opn{c}": opn[c] for c in range(3)})
     waves = {}
     mod_level_waves(tracks, tune.scc, waves)
     states = []
@@ -463,7 +613,10 @@ def convert(path, code):
             continue
         name, _, noise = v.partition(":")
         kinds.append("noise" if noise else "tone")
-        states.append(voice_states(tracks[name], kinds[-1], waves, tune.gain.get(name, 0.0)))
+        if name.startswith("opn"):
+            states.append(opn_states(tracks[name], tune.gain.get(name, 0.0)))
+        else:
+            states.append(voice_states(tracks[name], kinds[-1], waves, tune.gain.get(name, 0.0)))
     # SCC voice 4 plays voice 3's waveform: the latest one voice 3 set
     shared = []
     last = None
@@ -472,8 +625,17 @@ def convert(path, code):
             last = states[3][k][2]
         shared.append(last if last is not None else states[4][k][2])
     # a voice 4 note before voice 3 ever played: its own until then
-    intro = find_intro([[s[:2] for s in st] for st in states], tune.loop)
-    end = intro + tune.loop
+    loop = tune.loop
+    ratio = period / VBL_NTSC                   # a slow tune ($32: 36.9 ms a tick) resampled to the
+    if ratio > 1.5:                             # 60 Hz VBL, the player's tick (one a VBL; at 50 Hz
+        n = len(states[0])                      # the header's step adds the rest)
+        idx = [min(n - 1, int(j / ratio)) for j in range(int(n * ratio))]
+        states = [[st[i] for i in idx] for st in states]
+        shared = [shared[i] for i in idx]
+        loop = round(loop * ratio)
+        period = VBL_NTSC
+    intro = find_intro([[s[:2] for s in st] for st in states], loop)
+    end = intro + loop
     states = [st[:end] for st in states]
     shared = shared[:end]
     used = []
@@ -673,7 +835,7 @@ PAGE = 6144                   # the bytes of a bank the music uses: A000h-B7FFh.
                               # 3Fh at 9000h (the SCC on), and the MSX Pico+ then shows the SCC's
                               # registers at B800h-BFFFh too (robocop2's docs/PICO_CACHE.md): its tunes
                               # read there came out as the SCC's bytes (test36-39)
-MUSIC = [0x33, 0x38]          # the MSX's tunes 1, 2, ... (msx/sound.asm: mus_q)
+MUSIC = [0x33, 0x38, 0x32]    # the MSX's tunes 1, 2, ... (msx/sound.asm: mus_q)
 
 
 def phys(o):
@@ -717,7 +879,7 @@ def build(capture, out_dir):
             blob += stream
         table.append(phys(start))
         notes.append(f"; tune {len(table)}: ${code:02X} {conv['tune'].name}, {at - start} bytes, tick "
-                     f"{conv['period'] * 1000:.2f} ms, intro {conv['intro']} + loop {conv['tune'].loop} ticks")
+                     f"{conv['period'] * 1000:.2f} ms, intro {conv['intro']} + loop {conv['end'] - conv['intro']} ticks")
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     image = bytearray()
