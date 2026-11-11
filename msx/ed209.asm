@@ -28,7 +28,8 @@ ed_vx:     equ EDR+14          ; its x in VRAM bytes, its bytes a line, its line
 ed_vw:     equ EDR+15
 ed_vh:     equ EDR+16
 ed_bud:    equ EDR+17          ; word: the bytes left to load this tick
-ED_CHUNK:  equ 1024            ; the bytes loaded a tick (whole lines)
+ED_CHUNK:  equ 1024            ; the bytes loaded a tick in the fight (whole lines)
+ED_SLOPE:  equ 704             ; its arrival's schedule: the bytes a tick from count 16 (44 x 704 > ED_SET)
 ED_ALL:    equ 07FFFh          ; all 15 cells
 
 EDO:       equ tc_slot         ; its object (the tile cache's RAM: unused once the camera stays put)
@@ -150,16 +151,18 @@ etc0:
         sbc hl,de
         ret c
         call z,ed_init
-        call ed_load
+        ld hl,(ed_bud)          ; (its cells on a schedule: ED_SLOPE bytes of credit a tick, spent by the
+        ld de,ED_SLOPE          ; lines loaded here and by those wait_tick loads in its idle time,
+        add hl,de               ; x_ed_idle: all 30 722 bytes by count 60 with no idle time at all (the
+        ld (ed_bud),hl          ; MSX2's), and the turbo R's idle time loads them with its ticks no
+        bit 7,h                 ; longer: test71 loaded 1 KB a tick, its ticks 2 VBLs to 3 for 1.2 s)
+        call z,el_run
         ld hl,(ed_cnt)
         ld de,64
         or a
         sbc hl,de
         ret c
-        ld hl,(ed_mask)
-        ld de,ED_ALL
-        or a
-        sbc hl,de
+        call ed_full
         ret nz                  ; (still loading)
         ld a,2                  ; ed209_spawn: its fight; the ENEMY bar; its tune ($38, the MSX's 2)
         ld (ED_PH),a
@@ -199,16 +202,15 @@ eii1:                           ; cells: no play-field object's or crate's strip
         ld (ed_lk),a
         ld hl,0
         ld (ed_mask),hl
+        ld (ed_bud),hl          ; (the schedule's credit, et_come)
         ret
 
 ; --- its cells: those VRAM lacks of the facing ed_ldf (tools/msxed209.py's blob ED: per facing, its cells
-; one after another, 4 bits a pixel), about ED_CHUNK bytes a call, a line at a time, each line at its
-; place (page 2's lines, or the free page's: y 1024 on); the cells of its picture first (ed_pick)
-ed_load:
-        ld hl,(ed_mask)
-        ld de,ED_ALL
-        or a
-        sbc hl,de
+; one after another, 4 bits a pixel), a line at a time, each line at its place (page 2's lines, or the
+; free page's: y 1024 on); the cells of its picture first (ed_pick). ed_bud: the bytes still allowed
+; (each line takes its bytes from it): in the fight ED_CHUNK a tick, at its arrival a schedule (et_come)
+ed_load:                        ; (the fight, ed_want)
+        call ed_full
         ret z                   ; (VRAM holds them all)
         call ed_turning         ; (while it turns, still, three times as much: the turn's wait short)
         ld hl,ED_CHUNK          ; (after the call, which takes HL: test64-70 set the budget before it,
@@ -216,7 +218,25 @@ ed_load:
         ld hl,3*ED_CHUNK        ; the game stood ~0.5 s before ED-209's arrival and after each turn)
 eld1:
         ld (ed_bud),hl
-el_next:
+el_run:                         ; (ed_bud 0-32767) lines till ed_bud is spent (<= 0) or VRAM holds all
+        call el_ln
+        ret c
+        ld hl,(ed_bud)
+        dec hl
+        bit 7,h
+        jr z,el_run
+        ret
+
+x_ed_idle:                      ; (wait_tick while it waits for the VBL, ED_PH 1: msx/frame.asm) a line
+        ld a,(ed_cnt)           ; of its cells in the idle time, from count 16 (ed_init) and while
+        cp 16                   ; et_come would load (no crates' cells being drawn), its bytes taken
+        ret c                   ; from the schedule's credit
+        ld a,(cr_jk)
+        or a
+        ret nz
+        call ed_full
+        ret z
+el_ln:                          ; a line (C: VRAM holds them all), its bytes taken from ed_bud
         ld a,(ed_lk)
         inc a
         jr nz,el_line           ; (a cell under way)
@@ -297,11 +317,17 @@ el_bud:
         or a
         sbc hl,de
         ld (ed_bud),hl
-        ret c
-        ret z
-        jp el_next
+        or a                    ; (NC: a line loaded)
+        ret
 
-el_start:                       ; A = the cell to load: its place, size and bytes
+ed_full:                        ; Z: VRAM holds all its cells
+        ld hl,(ed_mask)
+        ld de,ED_ALL
+        or a
+        sbc hl,de
+        ret
+
+el_start:                      ; A = the cell to load: its place, size and bytes
         ld (ed_lk),a
         ld c,a
         xor a

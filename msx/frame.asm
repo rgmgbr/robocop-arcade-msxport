@@ -3,6 +3,13 @@
 ; --- the frame
 wait_tick:                      ; feed the VDP until two VBLs have passed since the last tick and the
         call feed_step          ; last display update is on screen
+        ld a,(ED_PH)            ; (ED-209 coming: its cells in the idle time, a line a call: msx/ed209.asm
+        dec a                   ; x_ed_idle)
+        jr nz,wt1
+        ld a,FAR_BANK
+        call mapa
+        call ed_idle
+wt1:
         ld a,(show_pending)
         or a
         jr nz,wait_tick
