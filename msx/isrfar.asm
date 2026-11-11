@@ -71,10 +71,10 @@ is_gap:                         ; command stopped before the strip's R#18 0 (msx
         out (VDP_CTRL),a
         ld a,080h+1
         out (VDP_CTRL),a        ; R#1: display off from line 200 (written mid-line 199)
-        ld a,00Ah
+        ld a,02Ah
         out (VDP_CTRL),a
         ld a,080h+8
-        out (VDP_CTRL),a        ; R#8: sprites off
+        out (VDP_CTRL),a        ; R#8: sprites off (TP kept)
         ld hl,split_list
         ld c,VDP_CTRL
         outi
@@ -165,7 +165,7 @@ isr8_rom:
 i8d1:
         djnz i8d1
 i8_late:
-        ld a,00Ah
+        ld a,02Ah
         out (c),a
         ld a,080h+8
         out (c),a               ; R#8: sprites off (from line 200)

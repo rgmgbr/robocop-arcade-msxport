@@ -36,8 +36,9 @@ regtab:
         db 2,01Fh               ; page 0
         db 5,0F7h,11,003h       ; sprite set 0: colours 1F800h, attributes 1FA00h (mode 2),
         db 6,03Eh               ;  patterns 1F000h
-        db 7,000h               ; border colour 0
-        db 8,008h               ; 64K-chip VRAM, sprites on
+        db 7,001h               ; the border black: entry 1 (entry 0 is the stage's dark olive, 10 % of
+        db 8,028h               ;  its tiles: TP on keeps it, colour 0 no longer the border's; the user,
+                                ;  2026-11-11); 64K-chip VRAM, sprites on
         db 18,000h
         db 23,VIEW_Y
         db 0FFh

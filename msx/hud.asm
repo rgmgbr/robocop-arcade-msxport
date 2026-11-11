@@ -379,7 +379,16 @@ hd2:
         ret
 
 hud_cell:                       ; A = a cell, E = its column: its 8 lines of 4 bytes into the strip,
-        ld l,a                  ; page 0, and page 1 on the V9938
+        ld l,a                  ; page 0, and page 1 on the V9938. V9958: the strip's left 8 px masked as
+        ld a,(is9958)           ; the play field's (R#25 MSK): the cells left of HUD_GAP_X (the blank
+        or a                    ; before the time's digits) a column right, the gap's own not drawn
+        jr z,hcg1               ; (test67's strip stood 8 px left of the picture)
+        ld a,e
+        cp HUD_GAP_X
+        ret z
+        jr nc,hcg1
+        inc e
+hcg1:
         ld h,0
         add hl,hl
         add hl,hl

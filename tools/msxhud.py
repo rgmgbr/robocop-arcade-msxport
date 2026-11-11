@@ -79,16 +79,18 @@ CELLS = (
     + [("WP_ICON", "icon", None)]
     + [(f"TG_{c}", ord(c), TIME) for c in "TESAGCLR"]   # TEST (a test build), STAGE CLEAR
 )
-# RoboCop's lives (the port's: the arcade has one and continues): his helmet, hand-drawn, in the HUD's
-# white and grey (RoboCop's entries 3 and 6), its visor black
+# RoboCop's lives (the port's: the arcade has one and continues): his helmet, hand-drawn, in RoboCop's own
+# entries (the same in every stage, the HUD's too): white 3 and grey 6, the visor and the mouth black,
+# his jaw in his skin, entry 2 (the user, 2026-11-11: "a boca pintada com a cor correta de pele")
+SKIN = 2
 LIFE_ICON = ["..WWWW..",
              ".WWWWWW.",
              "WWWWWWWW",
              "W......W",
-             "WWWWWWWW",
-             ".WGGGGW.",
-             "..WGGW..",
-             "...WW..."]
+             "WGWWWWGW",
+             ".GSSSSG.",
+             ".GS..SG.",
+             "..SSSS.."]
 # His weapon's icon (the arcade draws sprite cell $164 at the top right, by its shots left): an 8 x 8
 # magazine in the HUD's green, its cartridges in black (hand-drawn; the sprite is 16 x 16)
 WP_ICON = ["11111111",
@@ -114,6 +116,11 @@ def layout(energy: int) -> dict[str, int]:
     time_x = min(4 + n + 1, 11)
     gap = 1 if time_x + 3 + 1 + 4 <= 18 else 0
     lay["TIME_X"], lay["TDIG_X"] = time_x, time_x + 3 + gap
+    # the V9958 masks the play field's left 8 px (R#25 MSK) and the strip's too since test68 (the user:
+    # the HUD stood 8 px left of the picture on the turbo R): msx/hud.asm hud_cell draws the cells left of
+    # this blank gap a column right there, the gap's own cell not at all
+    assert gap == 1, f"energy {energy}: no gap before the time's digits for the V9958's shift"
+    lay["GAP_X"] = time_x + 3
     assert lay["BAR_X"] + n <= time_x and lay["TDIG_X"] + 4 <= lay["EN_X"], f"energy {energy}: no room"
     # his weapon's count while weapon 1 is his: the icon and two digits (the arcade's ":" left out),
     # between TIME and 1UP with a blank cell either side (the user's choice, 2026-11-09: test28 had it
@@ -146,7 +153,7 @@ def cell(rom: bytes, char: int | str | None, pens: dict[int, int] | None) -> lis
     if char == "icon":
         return [[8 if c == "1" else BLACK for c in line] for line in WP_ICON]
     if char == "life":
-        return [[{"W": WHITE, "G": GREY}.get(c, BLACK) for c in line] for line in LIFE_ICON]
+        return [[{"W": WHITE, "G": GREY, "S": SKIN}.get(c, BLACK) for c in line] for line in LIFE_ICON]
     out = []
     for row in char_pens(rom, char):
         line = []
@@ -226,10 +233,16 @@ def hud_row(lay: dict[str, int], points: int, tmin: int, tsec: int, score: bytes
     return row
 
 
-def strip(cells: list[list[list[int]]], row: list[int]) -> list[list[int]]:
-    """The strip's 12 x 256 entries for a row of cell numbers."""
+def strip(cells: list[list[list[int]]], row: list[int], gap: int | None = None) -> list[list[int]]:
+    """The strip's 12 x 256 entries for a row of cell numbers (gap: the V9958's, msx/hud.asm hud_cell:
+    the cells before it a column right, its own left out)."""
     out = [[BLACK] * 256 for _ in range(STRIP)]
     for x, c in enumerate(row):
+        if gap is not None:
+            if x == gap:
+                continue
+            if x < gap:
+                x += 1
         for y in range(8):
             out[GLYPH_Y + y][8 * x:8 * x + 8] = cells[c][y]
     return out

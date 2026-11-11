@@ -1187,6 +1187,26 @@ around the stage".
 - **test67 (2026-11-11): the extra lives** (the user: "as vidas EXTRAS além do que ele inicia
   deveriam ser 2, que é o que o contador deveria mostrar"): the HUD shows the lives beyond the one
   he plays, 2 at the start, 0 on the last (hr_score: h_lv - 1, 0 at least).
+- **test68 (2026-11-11): a black border, the V9958's HUD aligned, the helmet's skin** (the user: "por
+  que o fundo... fora do gameplay é marrom?... bem citado, as bordas"; "o hud no TURBO-R está
+  desalinhado com a tela"; "o ícone do capacete poderia ter a boca pintada com a cor de pele").
+  - The border (R#7) was entry 0, the stage's dark olive (1, 1, 0): around the picture, in the
+    V9958's masked left 8 px and the V9938's set-adjust edges, and in the Z80 split's display-off
+    band. It is entry 1 (black) now, and R#8's TP is on (28h, 2Ah under the HUD) so that the
+    tiles' colour 0 (10 % of stage 1's pixels) stays palette 0's olive instead of the border's.
+    TP also shows colour-0 sprites: 75 dumps scanned, no visible sprite line of colour 0 with
+    pixels (the engine hides sprites by y 216 or off the screen, never by colour 0).
+  - The V9958 masks the play field's left 8 px (R#25 MSK) and the HUD did not: its POWER stood 8 px
+    left of the picture (the turbo R showed it from test65, the MSX2+ always had it). The strip is
+    masked too now (split_58's R#25 3), and hud_cell draws the cells left of HUD_GAP_X (the blank
+    before the time's digits) a column right, the gap's own not at all: POWER, the bar and TIME 8
+    px right, nothing lost. Measured on the FS-A1GT (port writes logged against FH at line 195):
+    R#26, R#27, R#25 written 3.6-4.2 lines after it (from line 200 on, the strip's black lines),
+    the colours done by 6.4 lines (before line 203's glyphs): the R800's split timing is right.
+  - The helmet: its jaw in RoboCop's skin (entry 2, (3, 2, 1)), the mouth black, its cheek plates
+    grey.
+  - tools/checkframe.py: the V9958's strip with MSK and the shift (msxhud.strip's gap). test68:
+    pictures 75 exact, nothing too fast, the VDP's ports only the BIOS's.
 
 - github.com/rgmgbr/robocop-arcade-msxport, private since 2026-11-06 (the user's decision). Making
   it public is the user's call.
