@@ -1021,8 +1021,27 @@ around the stage".
     arcade's), 52 s on the Expert (MSX2: about 20 ticks a second in that part of the stage).
   - test56's first build replayed the checks' walk at 30 ticks a second of its timeline, 1,095
     ticks: on the Expert it ran 85 s. Replaced by the arcade's stream before delivery.
-- **Not done yet:** the attract's holster, gun and silhouette before the title, the logo's own
-  entrance; INSERT COIN! over the demo (no coins here); "Good Jo".
+- **The attract's film (test57)** between PRIME DIRECTIVES and the title, the arcade's frames 1040-1392
+  (docs/ARCADE_ANALYSIS.md, "The attract's film"): tools/msxfilm.py makes a stream of commands from
+  MAME's frames (`make film`: palettes, runs of bytes to VRAM, VDP commands, the page shown, waits),
+  blob FILM (8 banks, 62 KB); msx/far3.asm fr_film plays it on the arcade's time (a wait is to a
+  target VBL count: none when late).
+  - The holster on page 1: its picture written while the palette is black, the fades as palettes
+    (each entry's pixels' colour in the arcade's frame), the panel and the hand as the bytes that
+    change each frame (up to 2 KB a frame: the Z80 writes them ahead of the beam).
+  - The gun kept in page 3, its rise an HMMM a step every 2 VBLs into the page not shown (pages 1
+    and 2), then shown; its palette by quotas (6 entries for the gun's greys, 9 for the flashes). The
+    shots: the small and the big flash in the two pages, shown in turn.
+  - The fire: one picture (the arcade's frame 1352) kept in page 3 with the silhouette, loaded
+    during the shots; it rises by HMMMs into the page not shown with the silhouette over it (LMMM,
+    TIMP), then brightens by the arcade's palettes to cream, black, the white frame.
+  - Differences: the arcade's flames change every step (here one picture, brightened by palette);
+    the gun's slide does not move between the shots; the attract's sounds ($4A, $07, $24) are not
+    played (the front has no effects yet).
+  - Pages 2 and 3 hold the story's pictures: the start loads them again (fr_go), about 0.3 s.
+- **Not done yet:** the title's own entrance (its texts typed, the logo rising, the white background
+  fading to black, THE FUTURE typed: the arcade's 1392-1544); the attract's sounds; INSERT COIN! over
+  the demo (no coins here); "Good Jo".
 - **Measured** (openMSX, random power-on RAM, the walk shifted 4 s with the title's press at 6 s):
   - pictures: 215 exact (43 a machine on the five);
   - the split: Expert off 2070-2880, on 5304-6114; C-BIOS MSX2 2070-2868, 5304-6102; HB-F1XDJ
@@ -1036,6 +1055,10 @@ around the stage".
     the VDP's ports only the BIOS's; the demo's whole round on the Expert (38-90 s, then BEST
     PLAYERS at 92 s and the next demo at 123 s) and on the FS-A1GT (38-74 s, the Pico+ rule kept
     there too); a press at 60 s in the demo: the story at once, then a game with the clock running.
+  - test57: pictures 75 exact (15 a machine on the five); the film on the Expert, the HB-F1XDJ and
+    the FS-A1GT with the Pico+ rule kept, nothing too fast, the VDP's ports only the BIOS's; its
+    frames against the arcade's (the Expert: 23.6-29.6 s, the arcade's 5.9 s); the story's pictures
+    whole after a press that follows the film.
 
 - github.com/rgmgbr/robocop-arcade-msxport, private since 2026-11-06 (the user's decision). Making
   it public is the user's call.

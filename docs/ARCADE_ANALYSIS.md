@@ -1029,6 +1029,21 @@ the coin at 200 and the start at 260 unless said):
   FROM OCEAN SOFTWARE LTD., T.M. & (c) 1987 ORION PICTURES CORPORATION ALL RIGHTS RESERVED.: frames
   1440-1920), COMMAND typed in green (2000-2160), then a demo of the game (2240-4320). No music; voices
   and effects ($41, $2F, $4A, $07, $24, $46).
+- **The attract's film** (2026-11-11; MAME's frames 1030-1569 one by one, build/mame/attract3), between
+  PRIME DIRECTIVES and the title: black at 1040; RoboCop's thigh and hand at rows 120-215, x 26-91,
+  fading in a step every 2 frames (1045-1059); sound $4A at 1089; the thigh's panel opens a step a
+  frame (1092-1108); the hand draws the gun up and out a step a frame (1119-1151); the fade out a step
+  every 2 frames (1190-1246); black at 1248. The gun (x 126-255, 66 rows) rises 3 rows a frame from
+  behind row 111 (1265-1289) to rows 38-103; its hammer moves at 1309; the shots: sounds $07 at 1307
+  and 1324, $24 at 1332, the small flash 1310-1311, the big one 1312-1313, and so on to 1332 (the
+  slide also moves a pixel or two every frame); black at 1333. The fire rises behind RoboCop's
+  silhouette (rows 56-183, the silhouette black at rows 120-183) a step every 3 frames (its edge at
+  rows 180, 168, 120, 72, 60, 57, 56: 1334-1352), then brightens a step every 3 frames to cream
+  (1355-1370); its flames change every step (35-60 % of the pixels differ from any shift of the last
+  step's: no rigid scroll). Black at 1383, one colour over the whole screen at 1390-1391, then the
+  title's entrance from 1392 (its texts typed, the logo rising from the bottom 4 rows a frame
+  1419-1459, the background white at 1460 fading through greys to black at 1544, THE FUTURE OF LAW
+  ENFORCEMENT typed a letter every 3 frames from 1547).
 - **The demo** (2026-11-11; the main program, MAME's attract frames, build/mame/attract): stage 1
   played from recorded inputs. `stage_setup` ($38A2) skips PLAYER 1 READY? in the demo (mode bit 1
   clear), points $FFB4B4 at `demo_inputs` ($372B8: longs of an input word, the held inputs in its

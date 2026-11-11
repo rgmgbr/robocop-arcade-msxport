@@ -15,7 +15,7 @@ MAXSECONDS ?= 120
 
 IMG := $(BUILD)/arcade
 
-.PHONY: set verify info snap map load scene profile frame proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike rom lab dasm images seeds test clean
+.PHONY: set verify info snap map load scene profile frame proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike rom lab dasm images seeds test clean film
 
 # A stage's joined play field for the MSX (tools/msxlevel.py; build/conv/stage<N>.til/.map/.pal/.png):
 # SCREEN 5 tiles, map and the joint palette (RoboCop at 1-7), in robocop2's formats.
@@ -37,7 +37,7 @@ TAG ?=
 # RoboCop's losses x DAMAGE (the arcade's own: 1); his energy a life (the arcade's default, Medium: 40)
 DAMAGE ?= 1
 ENERGY ?= 40
-rom: msxlevel sprites enemies hud field ed209 boom gren bike music sfx front
+rom: msxlevel sprites enemies hud field ed209 boom gren bike music sfx front film
 	@mkdir -p $(BUILD)/rom
 	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin DB28 --inc $(BUILD)/rom/spawn1.inc
 	$(PYTHON) -I tools/mkrom.py $(BUILD)/conv/stage1 96 msx/game.asm \
@@ -54,7 +54,8 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike music sfx front
 		--blob MUS=$(BUILD)/conv/music.bin \
 		--ram2 msx/ram2.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
 		--blobhi TITLE=$(BUILD)/conv/title.bin --blobhi STORY=$(BUILD)/conv/story.bin \
-		--blobhi BPP=$(BUILD)/conv/bp_pic.bin --blobhi BPD=$(BUILD)/conv/bp_data.bin
+		--blobhi BPP=$(BUILD)/conv/bp_pic.bin --blobhi BPD=$(BUILD)/conv/bp_data.bin \
+		--blobhi FILM=$(BUILD)/conv/film.bin
 
 # The whole port's ROM budget (tools/rombudget.py, docs/ROM_BUDGET.md): every stage's tiles and every
 # object type's frames from the arcade's data, priced at stage 1's conversions
@@ -79,6 +80,16 @@ $(BUILD)/mame/front/title.png: tools/mamestart.lua
 	cd $(BUILD)/mame/front && $(MAMEENV) MAMESTART_NOCOIN=1 MAMESTART_FRAMES=44 $(MAME) $(MAMEHEADLESS) \
 		-rompath "$(CURDIR)/arcade" -nothrottle -seconds_to_run 60 -autoboot_script "$(CURDIR)/tools/mamestart.lua" robocop > run3.log 2>&1
 	cp $(BUILD)/mame/front/snap/robocop/0000.png $(BUILD)/mame/front/bestplayers.png
+# The attract's film (tools/msxfilm.py): the arcade's frames 1030-1569 one by one (MAME, no coin:
+# tools/mamestart.lua), RoboCop's holster, the gun rising and firing, his silhouette before the fire:
+# build/conv/film.bin (blob FILM, msx/far3.asm fr_film)
+$(BUILD)/mame/attract3/snap/robocop/0539.png: tools/mamestart.lua
+	@rm -rf $(BUILD)/mame/attract3 && mkdir -p $(BUILD)/mame/attract3
+	cd $(BUILD)/mame/attract3 && $(MAMEENV) MAMESTART_NOCOIN=1 MAMESTART_AT=1030 MAMESTART_SPAN=540 MAMESTART_EVERY=1 \
+		$(MAME) $(MAMEHEADLESS) -rompath "$(CURDIR)/arcade" -nothrottle -seconds_to_run 60 \
+		-autoboot_script "$(CURDIR)/tools/mamestart.lua" robocop > run.log 2>&1
+film: $(BUILD)/mame/attract3/snap/robocop/0539.png
+	$(VPYTHON) -I tools/msxfilm.py $(BUILD)/mame/attract3/snap/robocop $(BUILD)/conv
 front: $(BUILD)/mame/front/title.png
 	$(VPYTHON) -I tools/msxfront.py arcade/robocop.zip $(BUILD)/mame/front/title.png $(BUILD)/mame/front/intro \
 		$(BUILD)/mame/front/bestplayers.png $(IMG)/maincpu.bin $(BUILD)/conv

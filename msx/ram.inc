@@ -119,6 +119,8 @@ BP_SAVE:    equ MAPRAM+272
 BP_REC:     equ MAPRAM+280      ;   (35 bytes)
 STY_DLY:    equ MAPRAM+315      ;   pd_type's VBLs a glyph (0: the directives' 3 and 4)
 front_mode: equ MAPRAM+316      ; (restart sets it) 1: the start at once (a press in the demo)
+FILM_B:     equ MAPRAM+317      ; msx/far3.asm fr_film: the film's bank at 8000h,
+FILM_T:     equ MAPRAM+318      ;   the VBL count its time has reached
 shots:     equ VARS+200        ; 3 shots ($FFB286): aim (FFh: free), x (fraction, word), y (the same), age
 SHOT_LEN:  equ 8
 NSHOTS:    equ 3               ; weapon 0: three on screen at most ($185E2)

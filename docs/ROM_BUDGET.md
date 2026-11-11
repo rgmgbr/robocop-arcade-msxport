@@ -94,3 +94,6 @@ way there. The bonus stage, the ending and the composites outside the frame sets
 (28 and 20 banks). With the economies the margin, 38 banks, covers that uncertainty about twice.
 
 Each new stage's real cost will be added to this table as it is converted.
+
+Measured since (2026-11-11): the front's pictures and film now take 22 banks (title 4, story 6, BEST
+PLAYERS 4, the attract's film 8: tools/msxfilm.py) of the 28 allowed for the whole front.

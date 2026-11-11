@@ -283,7 +283,6 @@ fr3:
         ld de,0
         ld a,1
         call txt_draw
-        call fr_spic            ; (the story's pictures into pages 2 and 3)
         call fr_isr             ; the VBL's routine (its count, the music's player)
         ld bc,06201h
         call wrreg              ; the display on
@@ -318,6 +317,8 @@ fc_go1:
         pop bc
         jp nz,fr_go
         djnz fc_blink
+        call fr_film            ; the holster, the gun, the silhouette (the arcade's 1040-1392)
+        jp nz,fr_go
         ld hl,title_pal
         call fs_pal
         ld a,01Fh               ; (the title's page)
@@ -387,6 +388,8 @@ cm_go:
         ld (demo),a             ; its inputs recorded (msx/far2.asm)
         jr fr_out
 fr_go:
+        call fs_dark            ; (the story's pictures again: the attract's film takes pages 2 and 3)
+        call fr_spic
         call fr_story           ; the arcade's intro story
 fr_out:
         di                      ; the start: the display off, IM 1, the inputs as at power-on
@@ -1037,6 +1040,105 @@ fdk1:
         ld bc,212*256+000h
         call fx_hmmv
         jp vdp_wait
+
+; --- the attract's film (blob FILM at 8000h, tools/msxfilm.py: the arcade's frames 1040-1392 one by
+; one): RoboCop's holster opening and his hand drawing the gun on page 1, the gun rising and firing and
+; his silhouette before the rising fire in pages 1 and 2 (their pictures kept in page 3), the white
+; flash. Its commands: 00 the end; 01 n: till n VBLs after the last 01's target (none when late: the
+; film keeps the arcade's time); 02 the palette (32 bytes); 03 a run of bytes to VRAM (A16-A14,
+; A13-A8, A7-A0, n, n bytes); 04 a VDP command (15 bytes) after the last; 05 R#2 from the next VBL,
+; after the last command; 06 the next bank; 07 till the last command is done. NZ: attack or jump.
+fr_film:
+        ld a,(vbl_count)
+        ld (FILM_T),a
+        ld a,FILM_BANK
+        ld (FILM_B),a
+        call map8
+        ld hl,08000h
+ffm0:
+        ld a,(hl)
+        inc hl
+        or a
+        ret z
+        dec a
+        jr nz,ffm2
+        ld a,(FILM_T)
+        add a,(hl)
+        inc hl
+        ld (FILM_T),a
+ffm1:
+        ld a,(vbl_count)
+        ld b,a
+        ld a,(FILM_T)
+        sub b
+        jr z,ffm0
+        jp m,ffm0
+        push hl
+        ld b,1
+        call fr_wait
+        pop hl
+        ret nz
+        jr ffm1
+ffm2:
+        dec a
+        jr nz,ffm3
+        call fs_pal
+        jr ffm0
+ffm3:
+        dec a
+        jr nz,ffm4
+        ld a,(hl)
+        inc hl
+        ld d,(hl)
+        inc hl
+        ld e,(hl)
+        inc hl
+        push hl
+        ex de,hl
+        di
+        call vram_at
+        ei
+        pop hl
+        ld b,(hl)
+        inc hl
+        ld c,VDP_DATA
+        otir
+        jr ffm0
+ffm4:
+        dec a
+        jr nz,ffm5
+        call ffm_wait
+        push hl
+        call vdp_cmd
+        pop hl
+        ld de,15
+        add hl,de
+        jr ffm0
+ffm5:
+        dec a
+        jr nz,ffm6
+        call ffm_wait
+        ld a,(hl)
+        inc hl
+        ld (FR_R2),a
+        jr ffm0
+ffm6:
+        dec a
+        jr z,ffm7
+        call ffm_wait           ; 07
+        jr ffm0
+ffm7:
+        ld a,(FILM_B)
+        inc a
+        ld (FILM_B),a
+        call map8
+        ld hl,08000h
+        jr ffm0
+ffm_wait:
+        push hl
+        call vdp_wait
+        pop hl
+        ret
 
 fr_isr:                         ; IM 2 with the front's routine at ISR_RAM (the table as isr_install's)
         di
