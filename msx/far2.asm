@@ -452,7 +452,7 @@ line_addr:                      ; DE = a page line (0-1023), C = x / 2 -> A = A1
 ; and the variables it used zeroed.
 x_front:
         di
-        ld a,01Fh               ; (the front's routine writes R#2 from FR_R2 at each VBL)
+        ld a,03Fh               ; (the front's routine writes R#2 from FR_R2 at each VBL: page 1 first)
         ld (FR_R2),a
         ld hl,fr_regs
 fr1:
@@ -475,21 +475,58 @@ fr2:
         out (VDP_CTRL),a
         ld a,080h+16
         out (VDP_CTRL),a        ; R#16 = 0
-        ld hl,title_pal
-        ld bc,02000h+VDP_PAL
-        otir
+        ld b,32
+fr3:
+        xor a                   ; (the palette black)
+        out (VDP_PAL),a
+        djnz fr3
         ei
-        ld de,0                 ; page 0 black (the title's colour 0)
+        ld de,0                 ; pages 0 and 1 black
         ld bc,0*256+000h        ; (256 lines)
         call fx_hmmv
+        ld de,256
+        ld bc,0*256+000h
+        call fx_hmmv
         call vdp_wait
-        call fr_title
+        call fr_title           ; (the title into page 0)
         call fr_spic            ; (the story's pictures into pages 2 and 3)
         call fr_isr             ; the VBL's routine (its count, the music's player)
         ld bc,06201h
         call wrreg              ; the display on
+fr_cycle:                       ; the attract (the arcade's from its frame 706): PRIME DIRECTIVES typed on
+        ld hl,pd_pal            ; page 1, its cursor blinking, then the title on page 0 about 9 s with
+        call fs_pal             ; PUSH START BUTTON! blinking; again. Attack or jump starts at any time
+        ld hl,pd_glyph
+        ld (STY_GT),hl
+        ld a,1
+        ld (STY_PAGE),a
+        ld hl,pd_text
+        call pd_type
+        jr nz,fr_go
+        ld b,13
+fc_blink:
+        push bc
+        call fs_curoff
+        ld b,4
+        call fr_wait
+        jr nz,fc_go1
+        call fs_curon
+        ld b,4
+        call fr_wait
+fc_go1:
+        pop bc
+        jr nz,fr_go
+        djnz fc_blink
+        ld hl,title_pal
+        call fs_pal
+        ld a,01Fh               ; (the title's page)
+        ld (FR_R2),a
+        ld de,256               ; (page 1 black again meanwhile)
+        ld bc,212*256+000h
+        call fx_hmmv
+        ld hl,540               ; (9 s at 60 Hz)
+        ld (STY_T0),hl
 fr_loop:
-        call fx_vbl
         ld a,(vbl_count)
         and 31
         jr nz,fr_in
@@ -506,10 +543,22 @@ fr_off:
         ld bc,8*256+000h
         call fx_hmmv
 fr_in:
-        call read_input
-        ld a,(joy_new)
-        and 030h                ; attack or jump
-        jr z,fr_loop
+        ld b,1
+        call fr_wait
+        jr nz,fr_go
+        ld hl,(STY_T0)
+        dec hl
+        ld (STY_T0),hl
+        ld a,h
+        or l
+        jr nz,fr_loop
+        call fx_vbl             ; (the next VBL: black, page 1)
+        ld hl,pd_pal
+        call fs_pal
+        ld a,03Fh
+        ld (FR_R2),a
+        jp fr_cycle
+fr_go:
         call fr_story           ; the arcade's intro story
         di                      ; the start: the display off, IM 1, the inputs as at power-on
         ld bc,02201h
@@ -603,6 +652,8 @@ fsp2:
 ; cursor, 15 VBLs, a VBL's flash, black; then the riot's text, its cursor blinking. The arcade's frames
 ; from the start: 28 black, the scenes' black after their flash 10, 16, 13, 11.
 fr_story:
+        ld hl,st_glyph
+        ld (STY_GT),hl
         call fs_dark
         ld b,28
         call fx_waitn
@@ -749,15 +800,15 @@ fs_curoff:                      ; the cursor's cell blank, or the cursor (glyph 
         jr fs_glyph
 fs_curon:
         ld a,1
-fs_glyph:                       ; A = a glyph at the cursor (STY_X, STY_Y) of the page shown (STY_PAGE)
-        ld l,a
+fs_glyph:                       ; A = a glyph (of STY_GT's) at the cursor (STY_X, STY_Y) of the page
+        ld l,a                  ; shown (STY_PAGE)
         ld h,0
         add hl,hl
         add hl,hl
         add hl,hl
         add hl,hl
         add hl,hl
-        ld de,st_glyph
+        ld de,(STY_GT)
         add hl,de
         ld a,(STY_Y)
         ld e,a
@@ -781,6 +832,48 @@ fg1:
         pop bc
         inc de
         djnz fg1
+        ret
+
+pd_type:                        ; HL -> a text as fs_type's, a glyph every 3 or 4 VBLs (3.5: the arcade's
+        ld a,(hl)               ; directives), the inputs read: NZ when attack or jump starts
+        inc hl
+        cp 0FFh
+        ret z
+        cp 0FEh
+        jr nz,pdt1
+        push hl
+        call fs_curoff
+        pop hl
+        ld a,(hl)
+        ld (STY_Y),a
+        inc hl
+        ld a,(hl)
+        ld (STY_X),a
+        inc hl
+        jr pd_type
+pdt1:
+        push hl
+        call fs_glyph
+        ld hl,STY_X
+        inc (hl)
+        call fs_curon
+        ld a,(STY_X)            ; (3 VBLs on even columns, 4 on odd)
+        and 1
+        add a,3
+        ld b,a
+        call fr_wait
+        pop hl
+        ret nz
+        jr pd_type
+fr_wait:                        ; B VBLs (0: 256), the inputs read at each: NZ when attack or jump starts
+        push bc
+        call fx_vbl
+        call read_input
+        pop bc
+        ld a,(joy_new)
+        and 030h
+        ret nz
+        djnz fr_wait
         ret
 
 fs_pal:                         ; HL -> 32 palette bytes
