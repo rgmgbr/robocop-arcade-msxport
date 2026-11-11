@@ -91,7 +91,17 @@ cmd_gate:  equ VARS+187        ; 1: no command may start (from the split's R#18 
 cmd_redo:  equ VARS+188        ; 1: last_cmd to be issued again (the interrupt stopped it, or the gate)
 r18_now:   equ VARS+189        ; V9938: R#18 as the interrupt wrote it last (0 on the V9958)
 cmd_lock:  equ VARS+190        ; 1: the main program is at the command queue (the VBL's cmd_kick waits)
-                               ; (VARS+191 to +199 free)
+lives:     equ VARS+191        ; RoboCop's lives left, this one too (3 at the start: msx/far2.asm)
+flow:      equ VARS+192        ; the game's end asked: FL_CLEAR (the stage cleared), FL_OVER (no life left)
+fx_line:   equ VARS+193        ; msx/far2.asm's effects: the shutter's step, its phase, its source page,
+fx_phase:  equ VARS+194        ;   and a frame count
+fx_src:    equ VARS+195
+fx_wait:   equ VARS+196
+fx_tmode:  equ VARS+197        ;   txt_draw's mode (0 opaque, 1 its 0 nibbles the picture's)
+                               ; (VARS+198 to +199 free)
+fx_cmd:    equ 0E9D0h          ; msx/far2.asm: its VDP command being made (15 bytes: the variables end at
+fx_addr:   equ 0E9E0h          ;   E9CDh, fo_blk's), a row's VRAM address (3 bytes)
+TXT_BUF:   equ MAPRAM          ; txt_draw's row read back (the map's RAM: the stage over by then, or the title)
 shots:     equ VARS+200        ; 3 shots ($FFB286): aim (FFh: free), x (fraction, word), y (the same), age
 SHOT_LEN:  equ 8
 NSHOTS:    equ 3               ; weapon 0: three on screen at most ($185E2)

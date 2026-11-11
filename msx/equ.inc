@@ -73,6 +73,14 @@ kb_hit:    equ FAR_AT+9        ; RoboCop knocked back (msx/knock.asm): player_hi
 kb_tick:   equ FAR_AT+12       ;   his state 4
 scr_init:  equ FAR_AT+15       ; (init) the screen's set-up (msx/scrinit_far.asm)
 isr_copy:  equ FAR_AT+18       ; (init) the interrupt routine into RAM (msx/isrfar.asm)
+front:     equ FAR_AT          ; msx/far2.asm's entry points (FAR2_BANK at A000h, its jump table):
+st_open:   equ FAR_AT+3        ;   the title and the start; PLAYER 1 READY? and the shutter's opening;
+flow_go:   equ FAR_AT+6        ;   the stage's end or the game over, then restart (never returns);
+st_prep:   equ FAR_AT+9        ;   (before isr_install) the shutter's picture kept, READY? on black
+FL_CLEAR:  equ 1               ; flow: the stage cleared (ED-209 gone, its jingle played),
+FL_OVER:   equ 2               ;   no life left
+LIVES:     equ 3               ; RoboCop's lives a game (the user's choice, 2026-11-10: the arcade has
+                               ; one and continues with coins, the port none)
 SND_BANK:  equ 03Fh            ; msx/sound.asm (tools/mkrom.py --snd): bank 3Fh at 8000h, the SCC's
 SND_AT:    equ 08000h          ; registers at 9800h with it; its entry points:
 snd_tick:  equ SND_AT          ;   the VBL's

@@ -1,5 +1,7 @@
 ; msx/sprinit.asm (included by msx/game.asm): a test build's tag (the sprite tables' start is
-; msx/sprinit_far.asm's, in the far bank).
+; msx/sprinit_far.asm's, in the far bank). Assembled only with TAGSPR (msx/equ.inc; 0 since test28,
+; the test number now shows in the HUD).
+        if TAGSPR
 
 tag_energy:                     ; a test build: his energy in the tag's fourth sprite (pattern slot 63, both
         ld a,(r_energy)         ; sets) when it changes
@@ -75,4 +77,4 @@ tg_fill:                        ; B bytes of colour C to VRAM
         ret
 tag_sat:                        ; y = the line + R#23 - 1; patterns 240-252 (slots 60-63): the text, his
         db 4+VIEW_Y-1,16,240,0, 4+VIEW_Y-1,32,244,0, 4+VIEW_Y-1,48,248,0, 4+VIEW_Y-1,72,252,0  ; energy
-
+        endif
