@@ -1207,6 +1207,12 @@ around the stage".
     grey.
   - tools/checkframe.py: the V9958's strip with MSK and the shift (msxhud.strip's gap). test68:
     pictures 75 exact, nothing too fast, the VDP's ports only the BIOS's.
+- **test69 (2026-11-11): the helmet as it was, its jaw in skin** (the user on test68's helmet: "era
+  só para pintar a área cinza escuro na cor de pele, nada mais. o resto estava bom; agora parece
+  que o robocop está chorando"). test68 had redrawn the face: grey cheek plates down its sides
+  (read as tears) and a black mouth. test69 restores test66's drawing and changes only its grey
+  pixels (the jaw) to skin, entry 2. The border and the V9958's HUD stay as in test68.
+  LESSON: a colour request on the user's drawing changes those pixels' colour and nothing else.
 
 - github.com/rgmgbr/robocop-arcade-msxport, private since 2026-11-06 (the user's decision). Making
   it public is the user's call.
