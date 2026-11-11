@@ -1003,7 +1003,13 @@ around the stage".
   (page 1 only: the title stays in page 0), black, PRIME DIRECTIVES. Blobs BPP and BPD.
 - **The front's bank (test54):** FAR2 was full; the attract, title and story moved to FAR3 (bank
   58) with copies of the helpers; FAR2 keeps the game's flow.
-- **Not done yet:** the attract's holster and gun pictures, COMMAND, the demo; "Good Jo".
+- **COMMAND.COM (test55)** after the title (the arcade's frames 2006-2194): typed in palette 0's
+  green a character a VBL, the cursor blinking 31 times. test54's BEST PLAYERS cleared its page with
+  an HMMV of NY 0 (1,024 lines to the VDP): the title and the story's pictures were lost after the
+  first round; withdrawn, fixed in test55. Lesson: look at every screen of a cycle after a full
+  round, not only the new one.
+- **Not done yet:** the attract's holster, gun and silhouette before the title, the logo's own
+  entrance, the demo; "Good Jo".
 - **Measured** (openMSX, random power-on RAM, the walk shifted 4 s with the title's press at 6 s):
   - pictures: 215 exact (43 a machine on the five);
   - the split: Expert off 2070-2880, on 5304-6114; C-BIOS MSX2 2070-2868, 5304-6102; HB-F1XDJ
