@@ -224,18 +224,10 @@ fcp2:
         ld (fx_line),a
         djnz fcp2
         jr fcp1
-fc_line:                        ; A = a line: black in pages 0 and 1
+fc_line:                        ; A = a line: black in page 1 (the front's screens; its R#23 is 0)
         ld e,a
-        ld d,0
-        ld hl,VIEW_Y
-        add hl,de
-        ex de,hl
-        push de
-        ld bc,1*256+011h
-        call fx_hmmv
-        pop de
-        inc d
-        ld bc,1*256+011h
+        ld d,1
+        ld bc,1*256+000h
         jp fx_hmmv
 
 ; --- the title (restart, before the stage's set-up: the RAM zeroed, IM 1): SCREEN 5, the arcade's
@@ -298,9 +290,11 @@ fr3:
         call fr_isr             ; the VBL's routine (its count, the music's player)
         ld bc,06201h
         call wrreg              ; the display on
-fr_cycle:                       ; the attract (the arcade's from its frame 706): PRIME DIRECTIVES typed on
-        ld hl,pd_pal            ; page 1, its cursor blinking, then the title on page 0 about 9 s with
-        call fs_pal             ; PUSH START BUTTON! blinking; again. Attack or jump starts at any time
+fr_cycle:                       ; the attract: BEST PLAYERS (bp_screen), PRIME DIRECTIVES typed on page 1,
+        call bp_screen          ; its cursor blinking, then the title on page 0 about 9 s with PUSH
+        jp nz,fr_go             ; START BUTTON! blinking; again. Attack or jump starts at any time
+        ld hl,pd_pal
+        call fs_pal
         ld hl,pd_glyph
         ld (STY_GT),hl
         ld a,1
@@ -679,12 +673,283 @@ pdt1:
 fr_wait:                        ; B VBLs (0: 256), the inputs read at each: NZ when attack or jump starts
         push bc
         call fx_vbl
+        ld a,(BP_ON)            ; (BEST PLAYERS: its picture's shades, a step of their cycle)
+        or a
+        call nz,bp_pulse
         call read_input
         pop bc
         ld a,(joy_new)
         and 030h
         ret nz
         djnz fr_wait
+        ret
+
+; --- BEST PLAYERS (the attract's first screen; tools/msxfront.py, the arcade's frames 0-672): the red
+; RoboCop (blob BPP) on page 1, its 7 shades cycled every VBL (BPD's cycle and palettes, blob BPD at
+; 8000h meanwhile); BEST PLAYERS and the header typed a letter every 3 VBLs, the table a column a VBL,
+; over the picture (a glyph's 0 pixels keep it; the green cursor saves and puts back the two rows it
+; covers); the shades till the arcade's frame 604, the closing at 628, black till 706. NZ: started.
+bp_screen:
+        ld a,1
+        ld (STY_PAGE),a
+        ld de,256               ; (page 1 black, then the picture from line BP_TOP)
+        ld bc,0*256+000h
+        call fx_hmmv
+        call vdp_wait
+        di
+        ld a,2                  ; (8000h + 128 BP_TOP: page 1's line BP_TOP)
+        ld hl,(08000h+128*BP_TOP)&03FFFh
+        call vram_at
+        ei
+        ld a,BPP_BANK
+        ld e,3
+bps1:
+        push af
+        call map8
+        ld hl,08000h
+        ld d,32
+        ld a,e
+        dec a
+        jr nz,bps2
+        ld d,BP_LINES*128/256-64    ; (the last bank's blocks)
+bps2:
+        ld bc,VDP_DATA
+bps3:
+        otir
+        dec d
+        jr nz,bps3
+        pop af
+        inc a
+        dec e
+        jr nz,bps1
+        ld a,BPD_BANK
+        call map8
+        ld hl,BPD_PAL
+        call fs_pal
+        ld a,03Fh
+        ld (FR_R2),a
+        ld hl,BPD_GLYPH
+        ld (STY_GT),hl
+        xor a
+        ld (BP_T),a
+        ld hl,0
+        ld (STY_T0),hl          ; (VBLs since the screen's start)
+        inc a
+        ld (BP_ON),a
+        ld b,20                 ; (the arcade's first letter at its frame 20)
+        call bp_wait
+        ret nz
+        ld hl,BPD_TITLE
+        ld c,3
+        call bp_type
+        ret nz
+        ld hl,BPD_HEAD
+        ld c,3
+        call bp_type
+        ret nz
+        ld hl,BPD_ROWS
+        ld c,1
+        call bp_type
+        ret nz
+bps4:
+        ld b,1                  ; (the shades on till VBL 584: the arcade's 604)
+        call bp_wait
+        ret nz
+        ld hl,(STY_T0)
+        ld de,584
+        or a
+        sbc hl,de
+        jr c,bps4
+bps5:
+        ld a,(BP_T)             ; (till the cycle's step 0: the picture dark)
+        ld e,a
+        ld d,0
+        ld hl,BPD_WAVE
+        add hl,de
+        ld a,(hl)
+        or a
+        jr z,bps6
+        ld b,1
+        call bp_wait
+        ret nz
+        jr bps5
+bps6:
+        xor a
+        ld (BP_ON),a
+        ld b,24                 ; (the arcade's closing at 628)
+        call bp_wait
+        ret nz
+        call fx_close
+        ld b,34                 ; (black till the directives at 706)
+        call bp_wait
+        ret
+bp_wait:                        ; fr_wait, the screen's VBLs counted (STY_T0)
+        push bc
+        ld b,1
+        call fr_wait
+        pop bc
+        ret nz
+        ld hl,(STY_T0)
+        inc hl
+        ld (STY_T0),hl
+        djnz bp_wait
+        xor a
+        ret
+bp_pulse:                       ; the picture's 7 shades at this VBL of their cycle: entries 1-7
+        ld a,(BP_T)
+        inc a
+        cp BPD_CYCLE
+        jr c,bpu1
+        xor a
+bpu1:
+        ld (BP_T),a
+        ld e,a
+        ld d,0
+        ld hl,BPD_WAVE
+        add hl,de
+        ld a,(hl)
+        ld l,a                  ; (x 14)
+        ld h,0
+        add hl,hl
+        ld d,h
+        ld e,l
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        or a
+        sbc hl,de
+        ld de,BPD_PALS
+        add hl,de
+        di
+        ld a,1
+        out (VDP_CTRL),a
+        ld a,080h+16
+        out (VDP_CTRL),a
+        ld bc,00E00h+VDP_PAL
+        otir
+        ei
+        ret
+bp_type:                        ; HL -> a text (as fs_type's), C = VBLs a glyph: drawn over the picture
+        ld a,(hl)               ; behind the cursor; NZ: started
+        inc hl
+        cp 0FFh
+        jr z,bpt_end
+        cp 0FEh
+        jr nz,bpt1
+        push hl
+        push bc
+        call bp_curoff
+        pop bc
+        pop hl
+        ld a,(hl)
+        add a,0                 ; (page 1's line: STY_PAGE)
+        ld (STY_Y),a
+        inc hl
+        ld a,(hl)
+        ld (STY_X),a
+        inc hl
+        push hl
+        push bc
+        call bp_curon
+        pop bc
+        pop hl
+        jr bp_type
+bpt1:
+        push hl
+        push bc
+        push af
+        call bp_curoff
+        pop af
+        call bp_glyph
+        ld hl,STY_X
+        inc (hl)
+        call bp_curon
+        pop bc
+        push bc
+        ld b,c
+        call bp_wait
+        pop bc
+        pop hl
+        ret nz
+        jr bp_type
+bpt_end:
+        call bp_curoff
+        xor a
+        ret
+bp_glyph:                       ; A = a glyph over the picture at the cursor: its 0 pixels keep it
+        or a
+        ret z                   ; (a space: nothing)
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld de,BPD_GLYPH
+        add hl,de
+        ld de,BP_REC+3          ; (a text record of one cell: x / 2, its line, 4, its 32 bytes)
+        ld bc,32
+        ldir
+        ld a,(STY_X)
+        add a,a
+        add a,a
+        ld (BP_REC),a
+        ld a,(STY_Y)
+        ld (BP_REC+1),a
+        ld a,4
+        ld (BP_REC+2),a
+        ld hl,BP_REC
+        ld de,256               ; (page 1)
+        ld a,1
+        jp txt_draw
+bp_curon:                       ; the cursor at (STY_X, STY_Y): the two rows under its bar kept, then
+        ld hl,BP_SAVE           ; the bar drawn
+        call bp_rows
+        ld a,1
+        jr bp_glyph
+bp_curoff:                      ; the two rows under the cursor back
+        ld hl,BP_SAVE
+        ld a,040h
+bp_rows:                        ; HL -> 8 bytes; A = 0 read them from the cursor's rows 5-6, 40h write
+        ld (BP_DIR),a           ; them there
+        ld a,(STY_Y)
+        add a,5
+        ld e,a
+        ld d,1                  ; (page 1)
+        ld b,2
+bpr1:
+        push bc
+        push hl
+        ld a,(STY_X)
+        add a,a
+        add a,a
+        ld c,a
+        call line_addr          ; A, HL: the row's address
+        di
+        out (VDP_CTRL),a
+        ld a,08Eh
+        out (VDP_CTRL),a
+        ld a,l
+        out (VDP_CTRL),a
+        ld a,(BP_DIR)
+        or h
+        and 07Fh
+        out (VDP_CTRL),a
+        ei
+        pop hl
+        ld bc,4*256+VDP_DATA
+        ld a,(BP_DIR)
+        or a
+        jr nz,bpr2
+        inir
+        jr bpr3
+bpr2:
+        otir
+bpr3:
+        pop bc
+        inc de
+        djnz bpr1
         ret
 
 fs_pal:                         ; HL -> 32 palette bytes

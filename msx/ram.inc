@@ -112,6 +112,11 @@ STY_Y:      equ MAPRAM+260
 STY_T0:     equ MAPRAM+261      ;   (a word)
 STY_N:      equ MAPRAM+265
 STY_GT:     equ MAPRAM+263      ;   word: the glyphs' table
+BP_ON:      equ MAPRAM+266      ;   BEST PLAYERS: its shades cycling, the cycle's VBL, the cursor's rows'
+BP_T:       equ MAPRAM+267      ;   direction (0 read, 40h write), those 8 bytes, a one-cell text record
+BP_DIR:     equ MAPRAM+268
+BP_SAVE:    equ MAPRAM+272
+BP_REC:     equ MAPRAM+280      ;   (35 bytes)
 shots:     equ VARS+200        ; 3 shots ($FFB286): aim (FFh: free), x (fraction, word), y (the same), age
 SHOT_LEN:  equ 8
 NSHOTS:    equ 3               ; weapon 0: three on screen at most ($185E2)

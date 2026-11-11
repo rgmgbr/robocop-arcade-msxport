@@ -53,7 +53,8 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike music sfx front
 		--blob SPN=$(BUILD)/rom/spawn1.bin \
 		--blob MUS=$(BUILD)/conv/music.bin \
 		--ram2 msx/ram2.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
-		--blobhi TITLE=$(BUILD)/conv/title.bin --blobhi STORY=$(BUILD)/conv/story.bin
+		--blobhi TITLE=$(BUILD)/conv/title.bin --blobhi STORY=$(BUILD)/conv/story.bin \
+		--blobhi BPP=$(BUILD)/conv/bp_pic.bin --blobhi BPD=$(BUILD)/conv/bp_data.bin
 
 # The whole port's ROM budget (tools/rombudget.py, docs/ROM_BUDGET.md): every stage's tiles and every
 # object type's frames from the arcade's data, priced at stage 1's conversions
@@ -74,8 +75,13 @@ $(BUILD)/mame/front/title.png: tools/mamestart.lua
 	cd $(BUILD)/mame/front && $(MAMEENV) MAMESTART_FRAMES=306,413,521,621 $(MAME) $(MAMEHEADLESS) \
 		-rompath "$(CURDIR)/arcade" -nothrottle -seconds_to_run 60 -autoboot_script "$(CURDIR)/tools/mamestart.lua" robocop > run2.log 2>&1
 	for f in 0000:306 0001:413 0002:521 0003:621; do cp $(BUILD)/mame/front/snap/robocop/$${f%%:*}.png $(BUILD)/mame/front/intro/$${f##*:}.png; done
+	rm -rf $(BUILD)/mame/front/snap
+	cd $(BUILD)/mame/front && $(MAMEENV) MAMESTART_NOCOIN=1 MAMESTART_FRAMES=44 $(MAME) $(MAMEHEADLESS) \
+		-rompath "$(CURDIR)/arcade" -nothrottle -seconds_to_run 60 -autoboot_script "$(CURDIR)/tools/mamestart.lua" robocop > run3.log 2>&1
+	cp $(BUILD)/mame/front/snap/robocop/0000.png $(BUILD)/mame/front/bestplayers.png
 front: $(BUILD)/mame/front/title.png
-	$(VPYTHON) -I tools/msxfront.py arcade/robocop.zip $(BUILD)/mame/front/title.png $(BUILD)/mame/front/intro $(BUILD)/conv
+	$(VPYTHON) -I tools/msxfront.py arcade/robocop.zip $(BUILD)/mame/front/title.png $(BUILD)/mame/front/intro \
+		$(BUILD)/mame/front/bestplayers.png $(BUILD)/conv
 
 # The tunes (tools/msxmusic.py): the arcade's, each alone in MAME (tools/mamesound.lua: stage 1's $33
 # for 300 s, ED-209's $38 for 150 s), onto the SCC and the PSG: build/conv/music.bin, music_tab.inc
