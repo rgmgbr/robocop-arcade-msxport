@@ -117,6 +117,7 @@ BP_T:       equ MAPRAM+267      ;   direction (0 read, 40h write), those 8 bytes
 BP_DIR:     equ MAPRAM+268
 BP_SAVE:    equ MAPRAM+272
 BP_REC:     equ MAPRAM+280      ;   (35 bytes)
+STY_DLY:    equ MAPRAM+315      ;   pd_type's VBLs a glyph (0: the directives' 3 and 4)
 shots:     equ VARS+200        ; 3 shots ($FFB286): aim (FFh: free), x (fraction, word), y (the same), age
 SHOT_LEN:  equ 8
 NSHOTS:    equ 3               ; weapon 0: three on screen at most ($185E2)

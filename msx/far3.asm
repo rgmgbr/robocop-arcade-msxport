@@ -270,10 +270,7 @@ fr3:
         out (VDP_PAL),a
         djnz fr3
         ei
-        ld de,0                 ; pages 0 and 1 black
-        ld bc,0*256+000h        ; (256 lines)
-        call fx_hmmv
-        ld de,256
+        ld de,0                 ; the whole VRAM black (an NY of 0: 1,024 lines), before the pictures
         ld bc,0*256+000h
         call fx_hmmv
         call vdp_wait
@@ -292,16 +289,18 @@ fr3:
         call wrreg              ; the display on
 fr_cycle:                       ; the attract: BEST PLAYERS (bp_screen), PRIME DIRECTIVES typed on page 1,
         call bp_screen          ; its cursor blinking, then the title on page 0 about 9 s with PUSH
-        jp nz,fr_go             ; START BUTTON! blinking; again. Attack or jump starts at any time
-        ld hl,pd_pal
+        jp nz,fr_go             ; START BUTTON! blinking, then COMMAND.COM; again. Attack or jump starts
+        ld hl,pd_pal            ; at any time
         call fs_pal
+        xor a
+        ld (STY_DLY),a
         ld hl,pd_glyph
         ld (STY_GT),hl
         ld a,1
         ld (STY_PAGE),a
         ld hl,pd_text
         call pd_type
-        jr nz,fr_go
+        jp nz,fr_go
         ld b,13
 fc_blink:
         push bc
@@ -314,7 +313,7 @@ fc_blink:
         call fr_wait
 fc_go1:
         pop bc
-        jr nz,fr_go
+        jp nz,fr_go
         djnz fc_blink
         ld hl,title_pal
         call fs_pal
@@ -356,6 +355,31 @@ fr_in:
         call fs_pal
         ld a,03Fh
         ld (FR_R2),a
+        ld a,1                  ; COMMAND.COM (the arcade's frames 2006-2194): typed a character a VBL,
+        ld (STY_DLY),a          ; the cursor blinking 31 times
+        ld hl,cm_text
+        call pd_type
+        jp nz,fr_go
+        ld b,31
+cm_blink:
+        push bc
+        call fs_curoff
+        ld b,2
+        call fr_wait
+        jr nz,cm_go
+        call fs_curon
+        ld b,2
+        call fr_wait
+cm_go:
+        pop bc
+        jp nz,fr_go
+        djnz cm_blink
+        ld de,256               ; (page 1 black again)
+        ld bc,212*256+000h
+        call fx_hmmv
+        ld b,34
+        call fr_wait
+        jp nz,fr_go
         jp fr_cycle
 fr_go:
         call fr_story           ; the arcade's intro story
@@ -662,10 +686,15 @@ pdt1:
         ld hl,STY_X
         inc (hl)
         call fs_curon
-        ld a,(STY_X)            ; (3 VBLs on even columns, 4 on odd)
+        ld a,(STY_DLY)          ; (0: 3 VBLs on even columns, 4 on odd; else that many)
+        ld b,a
+        or a
+        jr nz,pdt2
+        ld a,(STY_X)
         and 1
         add a,3
         ld b,a
+pdt2:
         call fr_wait
         pop hl
         ret nz
@@ -692,8 +721,8 @@ fr_wait:                        ; B VBLs (0: 256), the inputs read at each: NZ w
 bp_screen:
         ld a,1
         ld (STY_PAGE),a
-        ld de,256               ; (page 1 black, then the picture from line BP_TOP)
-        ld bc,0*256+000h
+        ld de,256               ; (page 1 black, then the picture from line BP_TOP; an NY of 0 would be
+        ld bc,212*256+000h      ; 1,024 lines: test54 lost the title and the story's pictures so)
         call fx_hmmv
         call vdp_wait
         di
