@@ -1246,6 +1246,21 @@ around the stage".
     never in view and undrawn (test69's s run: 3 of each); a grenade's picture at most 1 tick still,
     never taken off; nothing too fast. The fight's pictures with grenades over it on the Expert: 52
     exact (12 of d at 109.6-112 s, 40 of s every 0.2 s from 104 s).
+- **test71 (2026-11-11): no stop before ED-209's arrival** (the user on test70: "o jogo dá uma
+  travada por quase 1s pouco antes do ED-209 entrar e o HUD mudar para Enemy. Isso já acontecia
+  antes").
+  - Cause, from test70's per-tick logs: one tick of 567 ms (Expert; HB-F1XDJ 517, FS-A1GT 467) at
+    its arrival's count 16, the tick that starts loading its cells, and one of 400-520 ms after each
+    of its turns. test64 put `call ed_turning` (3 KB a tick while it turns) between ed_load's
+    `ld hl,ED_CHUNK` and `ld (ed_bud),hl`; ed_turning takes HL (ex_dx, ex_dface), so outside a turn
+    the budget was that address (~53 KB) and the facing's 30 722 bytes all came in one tick.
+  - The budget is set after the call (`ld hl` keeps the flags): 1 KB a tick (3 KB while it turns),
+    as up to test63. Its cells are in at count ~46 of 64: it arrives on time (one tick later).
+  - Checked (the fight logged tick by tick, s/w/d on the Expert, s on the HB-F1XDJ, s and w on the
+    FS-A1GT; ticks in 60 Hz frames): the longest tick before its arrival 118 ms (test70 567), 119 on
+    the HB-F1XDJ (517), 51 on the FS-A1GT (467); in the fight 151-168 ms on the MSX2s (test70 401-516
+    at its turns; the 8-10 frame ticks are the turns' 3 KB loads, as in test70), 84 on the FS-A1GT;
+    never a jump or in view undrawn, nothing too fast. The pictures: 75 exact on the five machines.
 
 - github.com/rgmgbr/robocop-arcade-msxport, private since 2026-11-06 (the user's decision). Making
   it public is the user's call.
