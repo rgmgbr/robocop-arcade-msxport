@@ -488,7 +488,15 @@ fr3:
         ld bc,0*256+000h
         call fx_hmmv
         call vdp_wait
-        call fr_title           ; (the title into page 0)
+        call fr_title           ; (the title into page 0, the port's credit under it)
+        ld hl,tx_port1
+        ld de,0
+        ld a,1
+        call txt_draw
+        ld hl,tx_port2
+        ld de,0
+        ld a,1
+        call txt_draw
         call fr_spic            ; (the story's pictures into pages 2 and 3)
         call fr_isr             ; the VBL's routine (its count, the music's player)
         ld bc,06201h
@@ -539,7 +547,7 @@ fr_loop:
         call txt_draw
         jr fr_in
 fr_off:
-        ld de,200
+        ld de,204
         ld bc,8*256+000h
         call fx_hmmv
 fr_in:
