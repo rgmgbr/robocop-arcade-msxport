@@ -269,11 +269,31 @@ copies counted apart):
   instant already belongs to the next frame: only 46.7 % matched.
 - RoboCop is palette 0: 2 columns of 2 entries of height 2, 32×53 pixels, 20 colours at 3 bits.
 
-**The game has 6 stages** (REA, 2026-11-06). Three findings agree:
+**The game has 7 maps and 2 bonus rounds** (REA and the program's bytes, 2026-11-11; this corrects
+the 2026-11-06 reading of 6 stages):
 
-- `player_init` ($29CC) starts the stage byte $FFB218 at 1.
-- `stage_music_table` ($3BF0), indexed by the stage, holds the tunes 30-35 for stages 1-6, then 00.
-- `main_loop` sends the game to the ending once $FFB218 reaches 7 (`cmpi.b #7` at $36F4).
+- `player_init` ($29CC) starts the stage byte $FFB218 (the map) at 1. `next_round` ($3ECA) sets it
+  from `round_table` ($3EE2) by the round $FFB21D: `01 02 FF 04 03 FF 05 06 07 08`. FF is a
+  shooting bonus round. `main_loop` adds 1 to the round after each stage ($378A) and after each
+  bonus round ($3606).
+- So the rounds are: maps 1, 2, bonus, 4, 3, bonus, 5, 6, 7, then the ending.
+- At a stage's end ($FFB235 = 7, `cmpi.b #7` at $36E8), `main_loop` compares the map with 7 at
+  $36F4.
+  - Below 7: the shutter's closing ($2A1A), `stage_text`, `stage_award`, the next round.
+  - Map 7: the ending ($1C4C0), then score code $37.
+  - Map 7 is played: its block map $301A8, spawn list $10708 and solids $1B144.
+- `stage_award` ($3BCC; it was read as `stage_music` on 2026-11-06) is the stage clear's points:
+  - it sets $FFB520 = `stage_award_codes`[map] | $80, then calls `score_entry`;
+  - `stage_award_codes` is at $3BF0: `00 30 31 32 33 34 35 00`;
+  - `score_add` ($1D5C) masks the code with $7F; bit 7 only skips the HUD's redraw;
+  - its table $1DBA gives, for maps 1-6: 10,000, 20,000, 40,000, 30,000, 50,000, 60,000 points;
+  - map 7 gets code 0; the ending adds code $37, 270,000 points.
+- The stage's tune comes from `stage_tune_table` ($3BC4, by map: $33, $35, $33, $35, $33, $35, $37
+  for maps 1-7), read by `stage_tune` ($3AEA). The clock comes from `stage_time_table` ($2348, BCD
+  by map): 3:00, 3:00, 4:00, 4:00, 4:00, 5:00, 5:00.
+- The bonus round: $FF8000 bit 4 selects a loop ($35B8-$3612) that waits one VBL a frame and runs
+  $12B2E until $FFB235 is set, then `stage_text`.
+- The whole game's plan: docs/FULL_PORT_PLAN.md.
 
 Two more facts about the stage structure:
 

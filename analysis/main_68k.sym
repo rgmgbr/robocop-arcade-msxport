@@ -38,8 +38,13 @@ c7e0 task_09 a stage's special (table at $C806 by stage: stage 4 and the ending 
 # Stages (2026-11-06)
 29a0 player_swap swaps the 16-byte player records $FFB214 and $FFB224 (two players taking turns)
 29cc player_init score $FFB214 = 0, stage $FFB218 = 1, then the rest of the record
-3bcc stage_music plays the stage's tune: $FFB520 = stage_music_table[stage] | $80, then $1D40
-3bf0 stage_music_table bytes by stage: 00, 30, 31, 32, 33, 34, 35 (stages 1-6), then 00
+3bcc stage_award the stage's clear award (after stage_text): $FFB520 = stage_award_codes[map] | $80 (bit 7: score_add skips the HUD's redraw), then score_entry $1D40 (REA 2026-11-11; earlier read as the stage's tune)
+3bf0 stage_award_codes score codes by map: 00, 30, 31, 32, 33, 34, 35 (maps 1-6), 00 (map 7): $1DBA's 10,000, 20,000, 40,000, 30,000, 50,000, 60,000 points; the ending adds code 37 (270,000)
+3aea stage_tune the stage's tune: stage_tune_table[map] (REA 2026-11-11)
+3bc4 stage_tune_table bytes by map (index 0 unused): 33 33 35 33 35 33 35 37
+3eca next_round the map $FFB218 = round_table[$FFB21D] (the round, +1 after each stage and bonus round in main_loop)
+3ee2 round_table bytes by round: 01 02 FF 04 03 FF 05 06 07 08 (FF a shooting bonus round): maps 1, 2, bonus, 4, 3, bonus, 5, 6, 7, then the ending
+2348 stage_time_table BCD words by map (index 0 unused): 3:00, 3:00, 4:00, 4:00, 4:00, 5:00, 5:00
 3ca2 stage_intro calls $1DBF6 with the stage mapped through stage_intro_table
 3ce2 stage_intro_table bytes by stage: 00 01 02 04 03 05 06 07 08 08 (stages 3 and 4 swapped)
 1a7e4 stage_text writes a stage's text into the text layer letter by letter (pointers at $1B7D8 by stage; 7-9 by $FFB4EA's score when $FF8000 bit 4 is set: inferred, the shooting bonus)

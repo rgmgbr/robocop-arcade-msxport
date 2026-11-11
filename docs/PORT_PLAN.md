@@ -645,8 +645,9 @@ and a run on a freshly powered machine. Release candidates go to the user for th
        street's enemy slot alone. When a line is full, the bike loses colour first.
      - The explosions at 2/3 (32 x 32), one at a time: each starts when the one before it ends
        (the arcade starts the bike's three 8 ticks and 1 tick apart).
-5. **M5 and on: the rest of the game.** Stages 2-6, the bosses, the shooting bonus, the ending; speed
-   passes; release candidates.
+5. **M5 and on: the rest of the game.** Maps 2-7, the bosses, the two shooting bonus rounds, the
+   ending; speed passes; release candidates. The plan, its order of work and its checks:
+   [FULL_PORT_PLAN.md](FULL_PORT_PLAN.md) (2026-11-11).
 
 ## Real machines (test44, 2026-11-10)
 

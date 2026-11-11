@@ -118,3 +118,9 @@ banks (64-115), the tunes' blob to 3 (the attract's $31), and the front's blobs 
 effects (TITLE 116, STORY 120, BPP 128 after the SCC bank 127 skipped, BPD 131, FILM1 132, FILM2
 136-143). In use: about 144 banks of 256 for stage 1 and the whole front; the projection above
 stands (the attract's sounds were counted in the 55 commands' 69 banks).
+
+**Map 7 (2026-11-11).** The game has seven maps, not six (docs/ARCADE_ANALYSIS.md, "The game has 7
+maps"). The table above leaves map 7 out: about 202 joined tiles (3.5 banks) and a map bank, plus its
+types ($27, $28 and the ED-209 variant $25, about 100,000 px). With the economies the projection
+becomes about 226-232 banks of 256. It is re-measured when the stage descriptor exists (step F3 of
+docs/FULL_PORT_PLAN.md).

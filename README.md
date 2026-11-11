@@ -21,9 +21,10 @@ must anything generated in `build/`.
 
 - An MSX2 with 128 KiB of VRAM (V9938), an MSX2+ (V9958) or an MSX turbo R; the game uses the
   V9958's scroll registers and the turbo R's R800 when it finds them.
-- A Konami SCC MegaROM device (the Konami5 mapper) that holds the game's ROM: 1 MiB for the
-  test builds so far (stage 1 with the arcade's sound effects and voices). The size will grow with
-  the stages and will be listed here and in every release's notes.
+- A Konami SCC MegaROM device (the Konami5 mapper) that holds 2 MiB: the test builds have been
+  2 MiB images since test59 (stage 1, the front, the arcade's sound effects and voices), and the
+  whole game is planned within that size (docs/ROM_BUDGET.md). The minimum hardware is listed
+  here and in every release's notes.
 
 ## Working with the original
 

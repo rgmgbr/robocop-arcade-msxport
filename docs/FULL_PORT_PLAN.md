@@ -1,0 +1,208 @@
+# The full port: maps 2-7, the bonus rounds, the ending (plan, 2026-11-11)
+
+The user's order (2026-11-11): the complete game, stage by stage, with:
+- zero glitches;
+- the best speed the machines allow;
+- the 2 MiB ROM respected;
+- no wasted work, the essential first;
+- the arcade's game as closely as possible, to its last second;
+- robocop2's code and docs as the model wherever they solved the same problem.
+
+This plan comes from three read-only scouting passes (2026-11-11) and checks of the 68000 program's
+data. It is milestone M5 of [PORT_PLAN.md](PORT_PLAN.md). Facts carry their sources; inferences are
+marked.
+
+## 1. The whole game
+
+**The rounds** (verified in the 68000 program: `FUN_3eca` takes $FFB218 from the table at $3EE2 by
+the round $FFB21D; the bytes are `01 02 FF 04 03 FF 05 06 07 08`, FF a bonus round):
+
+| Round | Map | Intro text (stage_intro, $1B505-$1B7D7) | Time ($2348) | Tune ($3BC4) |
+|---|---|---|---|---|
+| 1 | 1 | Riot on the downtown main street! | 3:00 | $33 |
+| 2 | 2 | Disturbance in old town. Restore law and order! | 3:00 | $35 |
+| 3 | bonus | (shooting) | | $3A (inferred) |
+| 4 | 4 | Narcotics factory is discovered. Uphold the law. | 4:00 | $35 |
+| 5 | 3 | Gangsters in junk yard. Mop them up, ROBOCOP. | 4:00 | $33 |
+| 6 | bonus | (shooting) | | $3A (inferred) |
+| 7 | 5 | Emergency call! OMNI Headquarters has been taken. | 4:00 | $33 |
+| 8 | 6 | Code 3, OCP police. OMNI security in danger. | 5:00 | $35 |
+| 9 | 7 | Code 4, code 4. OMNI president kidnapped. Protect the innocent. | 5:00 | $37 |
+| 10 | the ending ($1C4C0) | | | $33 |
+
+**Seven maps, not six.** The earlier analysis and the ROM budget left map 7 out. It has its own
+block map ($301A8), spawn list ($10708) and solids ($1B144).
+
+**Between rounds:**
+- STAGE CLEAR, the voice $4C, the jingle $3B, the shutter's closing ($30);
+- the round's text (`stage_text` $1A7E4; pointers $1B7D8 by map);
+- the stage clear's points (`stage_award` $3BCC: 10,000, 20,000, 40,000, 30,000, 50,000 and
+  60,000 for maps 1-6, none for map 7; the ending adds 270,000);
+- the next intro text, PLAYER 1 READY? and the shutter's opening (stage 1's flow, test48-59).
+
+**The bonus rounds:**
+- The bonus loop (main_loop $35B8-$3612) waits one VBL a frame, where play waits two.
+- It runs $12B2E until $FFB235 is no longer 0. $1381C draws "the shooting bonus".
+- Its rating comes from $FFB4EA: at $100 or more, "Excellent! Your energy capacity is increased.";
+  at $50 or more, "Not too bad..."; else "Too bad...".
+- What the player shoots at is still to be read (MAME and REA, step F6).
+
+**The ending:**
+- the tune $33, then $01;
+- the score code $37;
+- intro text 8, its content unknown;
+- the attract again, through the name entry (inferred). There is no second loop.
+
+**Per map** (spawn lists in tools/spawnlist.py's format, block maps in tools/levelmap.py's; bosses
+from `task_02`'s table $942A read as bytes):
+
+| Map | Size, scroll | Spawn records, main types | Boss or set piece | Specials |
+|---|---|---|---|---|
+| 2 | 1280 x 512: right on y 479 to x 1023, down the staircases to y 735, right to 1535 | 68: 01, 2B, 0B, 02, 09, 1D, 0A (staircases), 03+04, 05, 11 | $0C v1 (unknown look) and two $01 v5 thugs | 2 hostage pairs (03 a big thug with two pistols, 04 a woman); weapon 2 pickup |
+| 4 | 1792 x 512: right on y 735, ledges at 575-623, the last stretch at y 607 | 62: 01, 2B, 1D, 12, 08, 09, 21, 1A, 1B, 03+04 | $22 (tracked crane vehicle) v1 with $23, two $24, two $1D v2; a second set $22 v2 | its own stage-end states ($9AC8-$9B6C); task_09's $C828 |
+| 3 | 1536 x 768, a zigzag: right at the bottom, up and left, right, up, right | 117: 01, 2B, 12, 1D, 0A, 13, 09, 03+04, 0F, 11, 15 | $16 (crane cab) and $14 (the wrecking ball) with an $01 v5 | 1 hostage pair; up to 10 enemies at once |
+| 5 | 1536 x 256, right only | 84: 08, 02, 1F, 1D, 2B, 01, 17, 1B, 1C | $2D: ED-209 seen from the front, at (1856, 479), ED-209's fight sounds | up to 18 enemies at once |
+| 6 | 512 x 1024, climbing | 82: 1F, 1C, 01, 11, 17, 18 | two ED-209s: $2A v2 (front) and $2C v2 (side) | |
+| 7 | L-shaped: a 256-wide shaft, then a 768-wide row on top | 75: 1F, 01, 1C, 18, 1D, then $27 and $28 | $28 (inferred: the kidnapped OMNI president) whose code spawns $25 (an ED-209 variant) | the ending's special in task_09 ($C894) |
+
+The new types' sizes are in the scouting notes (build/budget/budget.json).
+- Three are big play-field pictures in ED-209's manner: $22, 16,128 px a frame; $25, 12,555 px; $2A/$2D, 13,252 px.
+- The staircases ($0A, 12,288 px) and the rails, hooks and lifts ($15, $21, $1A) are scenery that
+  moves or appears: tiles or play-field pictures, decided per map.
+
+**Unknown, and how to learn it (when its map comes):**
+- the bonus round's play;
+- the ending and intro text 8;
+- each new type's behaviour;
+- the camera's limits in the vertical maps ($188B2);
+- the enemy density near the bosses;
+- the tunes $34, $36, $39, $3A, $3D.
+
+The method is MAME headless with the stage tap (`make stages`, `make playerlog`), then REA on each
+routine.
+
+## 2. What the engine needs
+
+The engine was built for one horizontal stage. Its rooms are full (test72):
+- main code: 16,359 of 16,384 bytes;
+- far bank: 8,181 of 8,192;
+- RAM2/RAM3 code: about 20 bytes free;
+- ERAM: full.
+
+FAR2 has 5.7 KiB free and the sound bank 3 KiB. ROM banks 144-255 are free (and 60-62, 126-127).
+
+1. **Code room** (no visible change). Free about 2.9 KiB of main code against the 1.2-1.6 KiB that
+   the stage switch and the vertical scroll need:
+   - stage 1's data out of the main code (palette x 3 grades, the animated cell, the ground masks,
+     the gunmen's table: 837 bytes);
+   - the once-a-stage code into FAR2 (init, isr_install, map_load, tc_init, v58/v38_start,
+     robo_init, hud_init, an_init, fo_init's upload: about 0.75 KiB). cpu_detect stays: turbor.asm
+     copies the main code into the turbo R's RAM.
+   - Type code per stage in banks at A000h, through one far_call (robocop2's f2_call). The
+     spawner's record then comes through 8000h.
+   - RAM3 becomes a per-stage overlay, copied at the stage's start as cr_init does now.
+   - A window at 6000h is no option: the turbo R runs 4000h-7FFFh from RAM.
+
+2. **Stages** (robocop2's level descriptor: `lv_desc` copied to `lv_cur` by `lv_select`,
+   docs/MSX_ARCHITECTURE.md "The level descriptor").
+   - tools/mkrom.py builds every map and writes a descriptor per map, about 48 bytes:
+     - banks: tiles, map, spawn list, enemies, field objects, the map's own code;
+     - the camera's limits, RoboCop's start, the clock, the tune;
+     - the palette x 3 grades, the V9958's patches, props, crates.
+   - Maps are read from ROM, column by column (robocop2's get_tile). Map 3 alone needs 9 KiB as RAM
+     words: too much for MAPRAM. Patches (crates, V9958 cells) live in a RAM overlay.
+   - The flow between rounds keeps the score, the lives and the weapon.
+   - Each map gets its own palette, fitted as stage 1's. RoboCop's entries 1-7 stay the same in
+     every map, so his 12 sprite banks are shared. An enemy type seen under two palettes is
+     converted for each, or keeps entries pinned across them (decided at map 2).
+
+3. **Vertical scrolling** (maps 2, 3, 4, 6, 7), robocop2's way:
+   - R#23 on both VDPs, the play field a ring 16 tile rows high, a row job per 16 px.
+   - The HUD strip moves to page 3, so the split writes R#2 and R#23 (and R#26/R#27 on the V9958).
+     One copy of the HUD instead of two. The candidate lines are 981-991 or 1013-1023, to confirm
+     on a VRAM dump.
+   - Every R#19 becomes (line + R#23) & 255: the split's and the PCM refills'.
+   - S#1 is read after the VBL's register writes. These are robocop2's two fixes for stray FH:
+     garbage at every jump.
+   - Sprite clipping becomes camera-relative and 16-bit at the ~42 sites that use VIEW_Y, PLAY_H,
+     WORLD_Y0 and HIDE_Y.
+   - The V9938's page builds copy 240 x 240.
+   - Risk: R#23 changed while a VDP command runs is untested on a real V9938 (R#18 corrupts it, LAB
+     4). A LAB build goes to the Hotbit first.
+
+4. **Speed** (robocop2's PERF2 rules):
+   - Only changes that keep the logic and the pictures identical; each one prototyped, measured on
+     fixed windows, gated. Changes the player would see go to the user.
+   - Measured now (test71, the Expert): 22 ticks a second at the stage's start, 11-12 at its end,
+     the Z80 always busy. The arcade's logic runs at 28.72.
+   - Estimated shares of the Z80's time:
+     - P1, the sound (an LDI chain for the PCM refills, music voices written only when they
+       change): 5-8 %;
+     - P2, the sprite budget (bands and maxima stored in ROM, a cheap "no line over 8" pre-test):
+       3-5 %;
+     - P3, the sprite rows (ROM templates, no IX): 2-3 %;
+     - P4, a free slot's copies skipped, shots rejected by x first: 1.5-2.5 %;
+     - P5, one S#2 read a feed_step pass, a row pointer in issue_tile: 2-4 %.
+   - Together about 14-22 %: the stage's end from 12 to about 15 ticks a second on the MSX2, its
+     start from 22 to about 25-27.
+   - P7 is the user's decision (robocop2's D2): two ticks a picture on a machine whose tick passes
+     4 VBLs.
+
+5. **ROM**:
+   - Map 7 enters the budget: about 3.5 banks of tiles plus a map bank (docs/ROM_BUDGET.md, to be
+     re-measured at F3).
+   - The two economies:
+     - tile strips in the effects' 2 KiB holes;
+     - play-field pictures kept in one facing and mirrored while loading (its turn cost measured
+       first).
+   - The boot guard (robocop2's rom_guard): a device that holds less than 2 MiB shows a message
+     instead of crashing.
+   - tools/mkrom.py places blobs above bank 63 (`--blobhi`), never a bank whose number ends in 3Fh
+     where it is read at 8000h (the Pico+ rule).
+
+## 3. Order of work
+
+Each step ends with its checks, a commit and a push. A step the user should see becomes a test build
+in build/msx with its notes.
+
+| Step | Work | Visible to the player |
+|---|---|---|
+| F0 | This plan; the README's 2 MiB; the boot guard; the speed windows and tick histograms as tools | the guard's message on a small device only |
+| F1 | Code room (section 2.1) | no |
+| F2 | Speed P1-P5, one at a time | faster ticks on the MSX2/MSX2+ |
+| F3 | The stage descriptor, maps from ROM, the round flow (map 1 -> map 1 to prove it) with the stage clear's points, map 7 in the budget | the round's texts and points between stages |
+| F4 | Vertical scrolling, with map 2's play field as its test bed | map 2's scenery |
+| F5 | Map 2 complete: types 03+04 (hostages), 09, 0A, 0B, 11, the weapon 2 pickup, the $0C set piece, tune $35 | round 2 playable |
+| F6 | The bonus round (read first: MAME capture, REA $12B2E and $1381C) | round 3 |
+| F7 | Map 4 (round 4): the $22 vehicle with its throwers, hooks and lifts | round 4 |
+| F8 | Map 3 (round 5): the zigzag, the wrecking ball, 117 records | round 5 |
+| F9 | The second bonus round | round 6 |
+| F10 | Map 5 (round 7): the front-view ED-209 | round 7 |
+| F11 | Map 6 (round 8): two ED-209s on a climb | round 8 |
+| F12 | Map 7 (round 9): the shaft, the president, $25 | round 9 |
+| F13 | The ending, then a release candidate | the whole game |
+
+Each map step starts by reading its types (REA, MAME logs) and ends with its ROM budget measured.
+
+## 4. Checks at every step
+
+- **Pictures:** tools/checkframe.py, the verdict line ending in "): exact", on 15 frames on each of
+  the five machines (Expert, HB-F1XDJ, FS-A1GT, C-BIOS MSX2, C-BIOS MSX2+). Each map adds its own
+  scenes as they come.
+- **VRAM:** no access too fast; the VDP's ports touched only by the BIOS at power-on.
+- **Time:** the longest tick and the ticks' lengths in VBLs on each scene. The fight logs of
+  test70-72 never measured them, and a 0.5 s stop passed test64-70.
+- **Fresh machines:** random power-on RAM; the product ROM started from the title.
+- **The Hotbit:** a real V9938 for anything that changes R#18, R#23 or the VDP commands' timing
+  (openMSX does not model the V9938's R#18 fault).
+- **Same logic:** for a change that must not alter the game, the same inputs per tick on both
+  builds and their RAM compared tick by tick (to build at F1: tools/tickreplay.tcl and
+  tools/tracediff.py, robocop2's tracecmp in this port's terms).
+
+## 5. For the user's review
+
+- P7, two ticks a picture on a slow machine: it changes what is seen (robocop2's D2 was the
+  user's decision).
+- The hostage pairs (maps 2, 3, 4) against the one-enemy cap. robocop2's precedent: a hostage does
+  not count as an enemy.
+- Map 5's 18 enemies at once and map 6's two ED-209s: what the cap keeps, when their turn comes.

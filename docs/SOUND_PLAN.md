@@ -10,7 +10,7 @@ The user's order (2026-11-09, after test32): the music and the sound effects nex
 - The capture (`make playerlog OBJS=1 LOW=1 SOUND=1`, tools/mameplayer.lua with MAMEPLAYER_SOUND=1:
   every write of the sound CPU to its chips and every command, with MAME's emulated time, into
   build/mame/player/sound.txt; the scripted walk through stage 1 to ED-209's end, 124 s):
-  - 548 commands: the stage tunes $30-$35 (`stage_music_table` $3BF0), ED-209's $38, the fades $C0-$DE
+  - 548 commands: the stage tunes (by map: `stage_tune_table` $3BC4, $33 for stage 1; `stage_music_table` $3BF0 was a misreading: it holds the stage clear's score codes, 2026-11-11), ED-209's $38, the fades $C0-$DE
     (task_01's music fade before ED-209), and the effects: $07 his shot (177 times), $3F and $48 the
     thugs' cries, $25 an explosion, $16 the bike's jump, $40 its turn, $0D a pickup, $3E his death,
     and others ($01 the reset, $03-$06, $08-$10, $18, $1D, $20, $28, $2A, $3B, $43-$4F).

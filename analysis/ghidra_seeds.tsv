@@ -21,6 +21,7 @@
 0x1ff2	function	hud_power
 0x2292	function	hud_time
 0x231e	function	time_init
+0x2348	label	stage_time_table
 0x27bc	function	task_07
 0x2822	function	obj_spawn
 0x29a0	function	player_swap
@@ -34,11 +35,15 @@
 0x359a	function	main_loop
 0x38a2	label	stage_setup
 0x3a74	function	player_vars
-0x3bcc	function	stage_music
-0x3bf0	label	stage_music_table
+0x3aea	label	stage_tune
+0x3bc4	label	stage_tune_table
+0x3bcc	function	stage_award
+0x3bf0	label	stage_award_codes
 0x3ca2	function	stage_intro
 0x3ce2	label	stage_intro_table
 0x3d78	function	player_restart
+0x3eca	label	next_round
+0x3ee2	label	round_table
 0x3eee	function	prot_task_sequencer
 0x3f38	label	prot_task_table
 0x4170	function	task_06
