@@ -69,8 +69,8 @@ restart:                        ; (A = cpu_r8; interrupts off, IM 1, no line int
         ldir
         ld (cpu_r8),a
         call vdp_detect
-        ld a,FAR2_BANK          ; the title and the start (msx/far2.asm: it returns with the display
-        call mapa               ; off, IM 1; the set-up below makes the screen the game's again)
+        ld a,FAR3_BANK          ; the attract, the title and the start (msx/far3.asm: it returns with
+        call mapa               ; the display off, IM 1; the set-up below makes the screen the game's)
         call front
         ld a,FAR_BANK           ; (the screen's set-up: msx/scrinit_far.asm)
         call mapa

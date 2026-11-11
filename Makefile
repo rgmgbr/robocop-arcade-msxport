@@ -52,7 +52,7 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike music sfx front
 		--blob BIKE=$(BUILD)/conv/bike.bin \
 		--blob SPN=$(BUILD)/rom/spawn1.bin \
 		--blob MUS=$(BUILD)/conv/music.bin \
-		--ram2 msx/ram2.asm --far msx/far.asm --far msx/far2.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
+		--ram2 msx/ram2.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
 		--blobhi TITLE=$(BUILD)/conv/title.bin --blobhi STORY=$(BUILD)/conv/story.bin
 
 # The whole port's ROM budget (tools/rombudget.py, docs/ROM_BUDGET.md): every stage's tiles and every
