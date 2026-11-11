@@ -1,5 +1,6 @@
-; msx/sprinit_far.asm (included by msx/far.asm): the sprite tables at the start, a test build's tag;
-; run once by init from the far bank (spr_init): the fixed code's room went to the sound's (2026-11-09).
+; msx/sprinit_far.asm (included by msx/far2.asm; msx/far.asm's until test70): the sprite tables at the
+; start, a test build's tag; run once by init from the far bank (spr_init): the fixed code's room went
+; to the sound's (2026-11-09).
 
 ; --- sprite tables: both sets cleared (216 at RoboCop's first attribute), a test build's tag in both
 si_zero:                        ; BC bytes from HL: 0

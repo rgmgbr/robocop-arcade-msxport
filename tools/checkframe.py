@@ -204,7 +204,7 @@ def main(argv: list[str]) -> int:
                 stage = stage.copy()
                 bm = bfr[bdf - 1] > 0
                 stage[bby:bby + bbh, bbx:bbx + bbw][bm] = bfr[bdf - 1][bm]
-    gn_busy = []
+    gn_busy, gn_draw = [], []
     gnz, rfq, rdq2 = Path(argv[3]).parent / "gren.npz", Path(prefix + ".ramf"), Path(prefix + ".ramd")
     if gnz.exists() and rfq.exists() and rdq2.exists() and "GNR" in lab and "ED_PH" in lab:
         # the thrower's grenades (msx/gren.asm): each slot's picture where it was drawn (its box's map x,
@@ -224,6 +224,8 @@ def main(argv: list[str]) -> int:
             m = pic != 255
             stage = stage.copy()
             stage[gy:gy + 16, gx + go:gx + go + 16][m] = pic[m]
+            if not (32 <= gjob <= 42 and gq[12] == sl):     # (its job under way: its boxes unchecked)
+                gn_draw.append((gx + go, gy, pic))
         if 32 <= gjob <= 39:
             gn_busy.append((gq[18] | gq[19] << 8, gq[20], gq[21], gq[22]))
     bk_busy = []
@@ -291,7 +293,9 @@ def main(argv: list[str]) -> int:
         rdb = rdp.read_bytes()
         rb = lambda a: rdb[a - 0xD000]
         rw = lambda a: struct.unpack_from("<H", rdb, a - 0xD000)[0]
-        ph, job, o = rb(lab["ED_PH"]), rb(lab["ED_PH"] + 6), lab["tc_slot"]
+        # (its picture's job: ex_job, ED_PH + 19, since test70; ed_job before)
+        ph, o = rb(lab["ED_PH"]), lab["tc_slot"]
+        job = rb(lab["ED_PH"] + 19) if "ex_job" in lab else rb(lab["ED_PH"] + 6)
         ed_clear = ph >= 3
         top = rw(o + 2) - 256 + lab["ED_BOX_DY"] - VIEW_Y if ph in (2, 3) else 0
         if ph in (2, 3) and job:
@@ -324,6 +328,16 @@ def main(argv: list[str]) -> int:
             ed_put(8 + dgf - 1, ex + (-gx if dface else gx), ey + gy)
             if dsm:
                 ed_put(11 + dsm - 1, ex, ey + int(ed["smoke_dy"][df - 1]))
+    # a grenade goes over ED-209 (since test70 its picture's job draws a grenade again over it)
+    for gpx, gy, pic in gn_draw:
+        for v in range(16):
+            sy = gy + v - VIEW_Y
+            if not 0 <= sy < PLAY_H:
+                continue
+            for u in range(16):
+                sx = gpx + u - cam
+                if pic[v, u] != 255 and x_lo <= sx < x_hi and valid[sy, sx]:
+                    exp_idx[sy, sx] = pic[v, u]
 
     comp = ram_b("r_comp")
     look = spr[f"look{comp}"].copy()

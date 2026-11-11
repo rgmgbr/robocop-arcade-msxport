@@ -17,7 +17,8 @@ EDR:       equ ERAM_END        ; its state that lasts (the room between ERAM_END
 ed_cnt:    equ EDR+1           ; word: the phase's ticks
 ed_mask:   equ EDR+3           ; word: the cells in VRAM (bit k: cell k, tools/msxed209.py's order)
 ed_ldf:    equ EDR+5           ; the facing of the cells in VRAM or being loaded (0 right, 1 left)
-ed_job:    equ EDR+6           ; its picture's job: 0 none, else the next command's step (x_edf reads it)
+ed_job:    equ EDR+6           ; the one job (0 none, else its next command's step; x_edf reads it): the
+                               ; crates' explosion's (16 on), a grenade's (32 on), the motorcycle's (48 on)
 ed_lk:     equ EDR+7           ; the cell being loaded (FFh: none)
 ed_ll:     equ EDR+8           ; its lines loaded
 ed_src:    equ EDR+9           ; word: its next line's bytes, in the bank ed_sbk at 8000h
@@ -70,8 +71,15 @@ ed_anc:    equ EDO+44          ; word: a cell's place from the feet (dx, dy)
 ex_sm:     equ EDO+46          ; its smoke's frame 1-4 (+$43; 0: none)
 ex_smt:    equ EDO+47          ; the ticks to its smoke's next frame (+$40)
 ex_op:     equ EDO+48          ; a cell's copy: LMMM with TIMP (98h), TNOT (9Ch) or TOR (9Ah)
+; ex_job (EDR+19, msx/ram.inc): its picture's job, apart from ed_job (test70)
                                ; (49-51: the stage's clear's clr_vt and clr_vl, msx/ram.inc)
-EDO_LEN:   equ 52
+eg_w:      equ EDO+52          ; a grenade's part of the job's union (eg_rect): its width and lines, its
+eg_h:      equ EDO+53          ; place in the grenade's box (dx, dy) and in the union (sx, sy)
+eg_dx:     equ EDO+54
+eg_dy:     equ EDO+55
+eg_sx:     equ EDO+56
+eg_sy:     equ EDO+57
+EDO_LEN:   equ 58
 ED_X0:     equ 1856            ; its arrival (ed209_spawn $B99A)
 ED_Y:      equ 479
 ED_HP:     equ 11
@@ -587,6 +595,8 @@ ew2:
         ld (ex_str),a
         ret
 ew3:
+        call ed_lags            ; (its picture a stride behind: the stride waits)
+        ret nz
         ld a,b
         ld (ex_vx),a
         ld a,8
@@ -627,11 +637,29 @@ zer1:
         ld (ex_str),a
         ret
 zer2:
+        call ed_lags
+        ret nz
         ld a,16
         ld (ex_vx),a
         call ed_stride
         ld a,3
         ld (ex_str),a
+        ret
+
+ed_lags:                        ; NZ while its picture (drawn, or its job's) is not at its x: a stride
+        ld a,(ex_cw)            ; waits for it, so that the picture is never more than a stride behind
+        or a                    ; (two strides apart the old picture had to be taken off first: it
+        ret z                   ; vanished, then came back strides on; a retreat's stride every 4
+        ld hl,(ex_dx)           ; ticks outran an MSX2's job). Nothing of it in view: Z
+        ld a,(ex_job)
+        dec a
+        cp 9
+        jr nc,elg1
+        ld hl,(ex_nx)           ; (its job's steps 1-9 draw ex_nx)
+elg1:
+        ld de,(ex_x)
+        or a
+        sbc hl,de
         ret
 
 ed_stride:                      ; FUN_B956: its frame + 1 walking its facing's way, else - 1 (1-8 round)
@@ -1043,7 +1071,7 @@ ed_clear:                       ; the stage's clear: msx/far2.asm x_ed_clr (this
 ; flash or smoke differ from those drawn and VRAM holds its cells; meanwhile those VRAM lacks are
 ; loaded (the other facing's when it turns: it is drawn as it was until its picture's cells are in)
 ed_want:
-        ld a,(ed_job)
+        ld a,(ex_job)
         or a
         ret nz                  ; (a job running)
         ld a,(ex_face)
@@ -1135,9 +1163,9 @@ ew_g0:
         ld hl,(ex_dx)
         ld (ex_nx),hl
 ew_g1:
-        call ed_nbox            ; the new box in the view, and the union with the cache
-        ld a,1
-        ld (ed_job),a
+        call ed_nbox            ; the new box in the view, and the union with the cache; its first step
+        ld a,2                  ; the strip from the page (x_ed_feed issues it after a grenade's job
+        ld (ex_job),a           ; under way)
         ret
 
 ed_nbox:                        ; ex_nbx/ex_nbw: the new box clipped to the view; ex_ux/ex_uw: its union
@@ -1268,7 +1296,7 @@ ed_unpaint:                     ; (gone) its last picture taken off: the cache b
         xor a
         ld (ex_nbw),a
         ld a,11                 ; (the job's last step: the cache onto the page)
-        ld (ed_job),a
+        ld (ex_job),a
         ret
 
 ; --- the job: a VDP command a call, the VDP idle (ed_feed from the feeder). Steps:
@@ -1277,11 +1305,19 @@ ed_unpaint:                     ; (gone) its last picture taken off: the cache b
 ; TNOT then TOR, every pixel of it 15, the hits' green) into the scratch; 6-7 its gun, as its body;
 ; 8 its smoke (its energy 0); 9 the scratch onto the shown page (the V9958's ring; the V9938's shown
 ; page: the camera never moves again, no page is built); 10 the job's end, the VDP idle again;
-; 11 (gone) the cache onto the page.
-x_ed_feed:
-        ld a,(ed_job)
-        cp 12
-        jr c,zxf0
+; 11 (gone) the cache onto the page. Since test70 a grenade drawn where the union is goes over it
+; (msx/gren.asm): the job runs 2, 12-13 (each grenade's cache, what is under it, over the strip taken
+; from the page), 1, 3-8, 14-19 (each grenade's cache given what is under it now, its picture over
+; the scratch), 9: neither picture ever holds the other's pixels as its background. A grenade's job
+; waits while this one is at 12-13 or 14-19, 9, 11 over its boxes (eg_meet); this one's commands come
+; after a grenade's.
+x_ed_feed:                      ; the next command: the one job's (ed_job: in its fight a grenade's, a
+        ld a,(ed_job)           ; few short commands) first, else its picture's (ex_job; test70: one job
+        or a                    ; for both, a grenade's every tick kept its picture waiting; by turns a
+        jr nz,xfd_o             ; command each, its long ones held the grenade's still for 5 ticks).
+        ld a,(ex_job)           ; Its picture's VRAM is page 2's and the free page's, a grenade's page 3's
+        jr zxf0                 ; lines 928 on
+xfd_o:
         cp 32
         jr c,zxf1
         cp 48
@@ -1297,35 +1333,29 @@ zxf1:
         xor a                   ; (none of the steps: no job)
         ld (ed_job),a
         ret
-zxf0:
-        dec a
-        jr z,ej1
-        dec a
-        jp z,ej2
-        dec a
-        jp z,ej3
-        dec a
-        jp z,ej4
-        dec a
-        jp z,ej5
-        dec a
-        jp z,ej6
-        dec a
-        jp z,ej7
-        dec a
-        jp z,ej8
-        dec a
-        jp z,ej9
-        dec a
-        jp nz,ej11
-        ld (ed_job),a           ; (10: the last command done, the VDP idle again: the job is over; the
-        ret                     ; checks take a picture with ed_job 0 as the one drawn)
+zxf0:                           ; A = its step 1-19
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,ej_tab-2
+        add hl,de
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        jp (hl)
+ej_tab: dw ej1, ej2, ej3, ej4, ej5, ej6, ej7, ej8, ej9, ej10, ej11, ej12, ej13, ej14, ej15, ej16
+        dw ej17, ej18, ej19
+ej10:                           ; the last command done, the VDP idle again: the job is over (the checks
+        xor a                   ; take a picture with ex_job 0 as the one drawn)
+        ld (ex_job),a
+        ret
 ej1:                            ; the cache's part: [cx, cx + cw) to scratch x (cx - ux), when any
-        ld a,2
-        ld (ed_job),a
+        ld a,3
+        ld (ex_job),a
         ld a,(ex_cw)
         or a
-        jr z,ej2
+        ret z
         ld hl,(ex_cx)
         ld de,(ex_ux)
         or a
@@ -1339,8 +1369,8 @@ ej1:                            ; the cache's part: [cx, cx + cw) to scratch x (
         ld hl,ED_CY
         jp ed_hmmm_p2
 ej2:                            ; the rest: the union less the cache's part, from the shown page
-        ld a,3
-        ld (ed_job),a
+        ld a,12
+        ld (ex_job),a
         ld a,(ex_cw)
         or a
         jr nz,ej2a
@@ -1397,13 +1427,13 @@ ej3:                            ; the new box's part of the scratch (its backgro
         ld (ex_cw),a
         or a
         jr nz,ej3b
-        ld a,9                  ; (no box in view: the union's background back onto the page)
-        ld (ed_job),a
-        jp ej9
+        ld a,14                 ; (no box in view: the union's background back onto the page, the
+        ld (ex_job),a           ; grenades over it)
+        ret
 ej3b:
         ld c,a
         ld a,4
-        ld (ed_job),a
+        ld (ex_job),a
         ld de,(ex_ux)
         or a
         sbc hl,de
@@ -1415,12 +1445,12 @@ ej3b:
         jp ed_hmmm_p2
 ej4:                            ; its body: its frame's cell over the scratch
         ld a,5
-        ld (ed_job),a
+        ld (ex_job),a
         call ej_op
         jr ej_body
 ej5:                            ; (flashing: its body again, TOR)
         ld a,6
-        ld (ed_job),a
+        ld (ex_job),a
         ld a,(ex_nfl)
         or a
         jr z,ej6
@@ -1433,12 +1463,12 @@ ej_body:
         jr ed_cell_go
 ej6:                            ; its gun at the gun's place for its frame (dx mirrored facing left)
         ld a,7
-        ld (ed_job),a
+        ld (ex_job),a
         call ej_op
         jr ej_gun
 ej7:                            ; (flashing: its gun again, TOR)
         ld a,8
-        ld (ed_job),a
+        ld (ex_job),a
         ld a,(ex_nfl)
         or a
         jr z,ej8
@@ -1466,11 +1496,11 @@ ejg1:
         add a,7                 ; (cells 8-10)
         jr ed_cell_go
 ej8:                            ; its smoke: at (x, y + ed_smoke_dy by frame), when it smokes
-        ld a,9
-        ld (ed_job),a
+        ld a,14
+        ld (ex_job),a
         ld a,(ex_nsm)
         or a
-        jr z,ej9
+        ret z
         ld a,098h
         ld (ex_op),a
         ld a,(ex_nf)
@@ -1492,7 +1522,7 @@ ed_cell_go:                     ; A = a cell, E = dx, D = dy of its place from i
         jp ed_lmmm_cell
 ej9:                            ; the scratch onto the shown page at the union
         ld a,10
-        ld (ed_job),a
+        ld (ex_job),a
         ld hl,(ex_nx)           ; (drawn)
         ld (ex_dx),hl
         ld hl,ex_nf
@@ -1511,7 +1541,7 @@ ej9:                            ; the scratch onto the shown page at the union
         jp ed_to_page
 ej11:                           ; (gone) the cache onto the page
         ld a,10
-        ld (ed_job),a
+        ld (ex_job),a
         xor a
         ld (ex_cw),a
         ld a,(ex_uw)
@@ -1524,6 +1554,316 @@ ej11:                           ; (gone) the cache onto the page
         ld d,0
         ld a,b
         jp ed_to_page
+; --- the grenades over its picture (steps 12-19, test70)
+ej12:                           ; grenade 0's cache over its part of the scratch
+        ld a,13
+        ld (ex_job),a
+        xor a
+        jr eg_bg
+ej13:                           ; grenade 1's; then the cache's part (step 1)
+        ld a,1
+        ld (ex_job),a
+eg_bg:                          ; A = a slot
+        call eg_rect
+        ret z
+        call eg_cache           ; SX, SY: its cache's part
+        call eg_scr_d           ; DX, DY: the scratch's
+        ld a,0D0h               ; (HMMM)
+        jp eg_go
+ej14:                           ; grenade 0: the scratch's part into its cache (what is under it now)
+        ld a,15
+        ld (ex_job),a
+        xor a
+        jr eg_keep
+ej17:
+        ld a,18
+        ld (ex_job),a
+        ld a,1
+eg_keep:
+        call eg_rect
+        ret z
+        call eg_cache           ; DX, DY: its cache's part
+        ld hl,(cmd_p)
+        ld (cmd_p+4),hl
+        ld hl,(cmd_p+2)
+        ld (cmd_p+6),hl
+        call eg_scr             ; SX, SY: the scratch's
+        ld (cmd_p),a
+        ld (cmd_p+2),hl
+        xor a
+        ld (cmd_p+1),a
+        ld a,0D0h
+        jp eg_go
+ej15:                           ; grenade 0's picture: its mask (LMMM AND), then its colours (TIMP)
+        ld a,16
+        ld (ex_job),a
+        xor a
+        ld bc,00091h
+        jr eg_pic
+ej16:
+        ld a,17
+        ld (ex_job),a
+        xor a
+        ld bc,01098h
+        jr eg_pic
+ej18:
+        ld a,19
+        ld (ex_job),a
+        ld a,1
+        ld bc,00091h
+        jr eg_pic
+ej19:                           ; (then the scratch onto the page: step 9)
+        ld a,9
+        ld (ex_job),a
+        ld a,1
+        ld bc,01098h
+eg_pic:                         ; A = a slot, B = 0 (its mask) or 16 (its colours), C = the command: the
+        push bc                 ; picture's part within the grenade's part [dx, dx + w): its columns
+        call eg_rect            ; [go, go + 16) of the box
+        pop bc
+        ret z
+        ld a,(iy+5)             ; go
+        ld e,a
+        ld a,(eg_dx)
+        sub e                   ; dx - go: the picture's first column in its part (or before it)
+        ld d,0                  ; D = the columns skipped at the part's left (go - dx when positive)
+        jr nc,egp1
+        neg
+        ld d,a
+        xor a
+egp1:
+        ld l,a                  ; L = the picture's column at the part's left (or its first)
+        ld a,(eg_w)
+        sub d                   ; the part's width less the skip
+        ret z
+        ret c
+        ld h,a
+        ld a,16
+        sub l                   ; the picture's columns from L on
+        ret z
+        ret c
+        cp h
+        jr c,egp2
+        ld a,h
+egp2:
+        ld (cmd_p+8),a          ; NX
+        ld a,(iy+4)             ; SX = 32 x its picture + B + L, SY = GN_Y + dy
+        and 3
+        rrca
+        rrca
+        rrca                    ; (x 32)
+        add a,b
+        add a,l
+        ld (cmd_p),a
+        xor a
+        ld (cmd_p+1),a
+        ld a,(eg_dy)
+        ld e,a
+        ld d,0
+        ld hl,GN_Y
+        add hl,de
+        ld (cmd_p+2),hl
+        push de
+        call eg_scr             ; DX, DY: the scratch's part, DX on by the columns skipped (D)
+        pop de
+        add a,d
+        ld (cmd_p+4),a
+        ld (cmd_p+6),hl
+        xor a
+        ld (cmd_p+5),a
+        ld a,c
+        jr eg_go2               ; (NX set)
+eg_go:                          ; A = the command; SX, SY, DX, DY set: NX = eg_w, NY = eg_h
+        push af
+        ld a,(eg_w)
+        ld (cmd_p+8),a
+        pop af
+eg_go2:
+        ld (cmd_p+14),a
+        xor a
+        ld (cmd_p+9),a
+        ld (cmd_p+11),a
+        ld (cmd_p+12),a
+        ld (cmd_p+13),a
+        ld a,(eg_h)
+        ld (cmd_p+10),a
+        ld hl,cmd_p
+        jp vdp_cmd_go
+eg_cache:                       ; SX, SY: the grenade's cache's part (x GN_CX or GN_CX + GN_BW by slot,
+        push iy                 ; + dx; line GN_Y + dy). IY -> the slot
+        pop hl
+        ld de,gn_s
+        or a
+        sbc hl,de
+        ld a,GN_CX
+        jr z,egc1
+        ld a,GN_CX+GN_BW
+egc1:
+        ld hl,eg_dx
+        add a,(hl)
+        ld (cmd_p),a
+        xor a
+        ld (cmd_p+1),a
+        ld a,(eg_dy)
+        ld e,a
+        ld d,0
+        ld hl,GN_Y
+        add hl,de
+        ld (cmd_p+2),hl
+        ret
+eg_scr_d:                       ; DX, DY: the scratch's part
+        call eg_scr
+        ld (cmd_p+4),a
+        ld (cmd_p+6),hl
+        xor a
+        ld (cmd_p+5),a
+        ret
+eg_scr:                         ; A = the scratch's part's x (ED_SX + sx), HL = its line (ED_CY + sy)
+        ld a,(eg_sy)
+        ld e,a
+        ld d,0
+        ld hl,ED_CY
+        add hl,de
+        ld a,(eg_sx)
+        add a,ED_SX
+        ret
+
+eg_rect:                        ; A = a slot: NZ when its grenade's drawn box meets the job's union (x [ux,
+        call gn_six             ; ux + uw), its box's lines): eg_* their common part. IY -> the slot
+        ld a,(iy+2)
+        inc a
+        ret z                   ; (none drawn)
+        ld a,(ex_uw)
+        or a
+        ret z
+        ld l,(iy+1)
+        ld h,(iy+2)
+        ld de,WORLD_X0
+        add hl,de               ; HL = its box's world left
+        ld de,(ex_ux)
+        push hl
+        or a
+        sbc hl,de
+        jr c,egr1
+        ld a,h                  ; its left at or right of ux: sx = left - ux, dx 0
+        or a
+        jr nz,egr_no
+        ld a,l
+        ld hl,ex_uw
+        cp (hl)
+        jr nc,egr_no
+        ld (eg_sx),a
+        ld c,a
+        ld a,(hl)
+        sub c
+        cp GN_BW
+        jr c,egr0
+        ld a,GN_BW
+egr0:
+        ld (eg_w),a
+        xor a
+        ld (eg_dx),a
+        pop hl
+        jr egr_y
+egr1:                           ; its left before ux: dx = ux - left, sx 0
+        ld a,h
+        inc a
+        jr nz,egr_no
+        ld a,l
+        neg
+        cp GN_BW
+        jr nc,egr_no
+        ld (eg_dx),a
+        ld c,a
+        ld a,GN_BW
+        sub c
+        ld hl,ex_uw
+        cp (hl)
+        jr c,egr2
+        ld a,(hl)
+egr2:
+        ld (eg_w),a
+        xor a
+        ld (eg_sx),a
+        pop hl
+        jr egr_y
+egr_no:
+        pop hl
+        xor a
+        ret
+egr_y:                          ; its lines against the box's (ED_TOP, ED_BOX_H)
+        ld a,(iy+3)
+        sub ED_TOP
+        jr c,egr3
+        cp ED_BOX_H
+        jr nc,egr_no2
+        ld (eg_sy),a
+        ld c,a
+        ld a,ED_BOX_H
+        sub c
+        cp GN_BH
+        jr c,egr4
+        ld a,GN_BH
+egr4:
+        ld (eg_h),a
+        xor a
+        ld (eg_dy),a
+        or 1
+        ret
+egr3:
+        neg
+        cp GN_BH
+        jr nc,egr_no2
+        ld (eg_dy),a
+        ld c,a
+        ld a,GN_BH
+        sub c
+        ld (eg_h),a
+        xor a
+        ld (eg_sy),a
+        or 1
+        ret
+egr_no2:
+        xor a
+        ret
+
+eg_meet:                        ; HL = a grenade's box's map x, A = its width: NZ while this job is at its
+        ld c,a                  ; steps 12-13 (the page's strip read, the grenades not yet out of it) or
+        ld a,(ex_job)           ; 14-19, 9, 11 (their caches and pictures from their places, the page
+        cp 9                    ; written) and the box meets the union (msx/gren.asm: its job waits). At
+        jr z,egm_on             ; 1-8 a grenade's job runs first (its commands come first) and these
+        cp 11                   ; steps take its new place; at 2 or 10 the page is not in use
+        jr c,egm_no
+egm_on:
+        ld de,WORLD_X0
+        add hl,de
+        ld de,(ex_ux)
+        or a
+        sbc hl,de
+        jr c,egm1
+        ld a,h
+        or a
+        jr nz,egm_no
+        ld a,(ex_uw)
+        cp l
+        jr z,egm_no
+        jr c,egm_no
+        or 1
+        ret
+egm1:
+        ld a,h
+        inc a
+        jr nz,egm_no
+        ld a,l
+        neg
+        cp c
+        jr nc,egm_no
+        or 1
+        ret
+egm_no:
+        xor a
+        ret
+
 ej_op:                          ; ex_op: TIMP, or (flashing) TNOT first
         ld a,(ex_nfl)
         or a

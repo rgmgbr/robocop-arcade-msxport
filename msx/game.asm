@@ -79,7 +79,7 @@ restart:                        ; (A = cpu_r8 + 2 x the front's mode: 0 the attr
         ld a,FAR3_BANK          ; the attract, the title and the start (msx/far3.asm: it returns with
         call mapa               ; the display off, IM 1; the set-up below makes the screen the game's)
         call front
-        ld a,FAR_BANK           ; (the screen's set-up: msx/scrinit_far.asm)
+        ld a,FAR2_BANK          ; (the screen's set-up: msx/scrinit_far.asm)
         call mapa
         call scr_init
         call tc_init            ; (the tile cache: tiles come in as the scroll wants them)
@@ -91,7 +91,7 @@ restart:                        ; (A = cpu_r8 + 2 x the front's mode: 0 the attr
         ld bc,RAM2_END-RAM2_AT
         ldir
         call cr_init
-        ld a,FAR_BANK           ; (the sprite tables: msx/sprinit_far.asm)
+        ld a,FAR2_BANK          ; (the sprite tables: msx/sprinit_far.asm)
         call mapa
         call spr_init
         ld hl,cmd_tile0

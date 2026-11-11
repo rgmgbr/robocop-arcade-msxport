@@ -71,17 +71,17 @@ FAR_AT:    equ 0A000h          ; code in a ROM bank (FAR_BANK: tools/mkrom.py) m
                                ; runs (msx/far.asm; its callers map it: ld a,FAR_BANK / ld (BANK_A000),a)
 ed_tick:   equ FAR_AT          ; its entry points (far.asm's jump table, in this order)
 ed_feed:   equ FAR_AT+3
-spr_init:  equ FAR_AT+6        ; (init) the sprite tables (msx/sprinit.asm's first part)
-kb_hit:    equ FAR_AT+9        ; RoboCop knocked back (msx/knock.asm): player_hit_check's part,
-kb_tick:   equ FAR_AT+12       ;   his state 4
-scr_init:  equ FAR_AT+15       ; (init) the screen's set-up (msx/scrinit_far.asm)
-isr_copy:  equ FAR_AT+18       ; (init) the interrupt routine into RAM (msx/isrfar.asm)
+kb_hit:    equ FAR_AT+6        ; RoboCop knocked back (msx/knock.asm): player_hit_check's part,
+kb_tick:   equ FAR_AT+9        ;   his state 4
 front:     equ FAR_AT          ; (msx/far3.asm, FAR3_BANK) the attract, the title and the start; then
 st_open:   equ FAR_AT+3        ;   msx/far2.asm's (FAR2_BANK): PLAYER 1 READY? and the shutter's opening;
 flow_go:   equ FAR_AT+6        ;   the stage's end or the game over, then restart (never returns);
 st_prep:   equ FAR_AT+9        ;   (before isr_install) the shutter's picture kept, READY? on black;
 demo_in:   equ FAR_AT+12       ;   (the tick, the demo) its inputs;
 ed_clr:    equ FAR_AT+15       ;   (the tick, ED-209's phase 3) the stage's clear on the arcade's time
+scr_init:  equ FAR_AT+18       ;   (init) the screen's set-up (msx/scrinit_far.asm),
+spr_init:  equ FAR_AT+21       ;   (init) the sprite tables (msx/sprinit_far.asm),
+isr_copy:  equ FAR_AT+24       ;   (init) the interrupt routine into RAM (msx/isrfar.asm)
 FL_CLEAR:  equ 1               ; flow: the stage cleared (ED-209 gone, its jingle played),
 FL_OVER:   equ 2               ;   no life left,
 FL_DEMOEND: equ 3              ;   the attract's demo over,

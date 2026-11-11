@@ -7,7 +7,7 @@ isr_install:                    ; IM 2: the split's line interrupt and the VBL, 
         ld bc,256
         ld (hl),IM2_VEC
         ldir
-        ld a,FAR_BANK           ; the CPU's routine into RAM, from the far bank (msx/isrfar.asm)
+        ld a,FAR2_BANK          ; the CPU's routine into RAM, from the far bank (msx/isrfar.asm)
         call mapa
         call isr_copy
         ld hl,ISR_RAM           ; (the split's routine's first bytes: msx/sound.asm puts them back when
@@ -256,9 +256,13 @@ pump:                           ; (in the tick's long loops) the motorcycle's jo
         ld a,(cmd_left+1)
         or b
         call nz,vdp_busy
-        ld a,(ED_PH+6)
-        cp 48                   ; Its steps issue VDP commands only (no VRAM address changed): safe within
-        jr c,pmp_x              ; a stream of VRAM writes
+        ld a,(ED_PH+6)          ; (since test70 a grenade's job, 32 on, and ED-209's picture's, ex_job, too:
+        cp 32                   ; theirs took a command a feed_step, 4-5 ticks a job.) Their steps issue
+        jr nc,pmp_j             ; VDP commands only (no VRAM address changed): safe within a stream of
+        ld a,(ex_job)           ; VRAM writes
+        or a
+        jr z,pmp_x
+pmp_j:
         ld a,(cj_row)
         cp CJ_END
         jr c,pmp_x

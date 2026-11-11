@@ -21,6 +21,13 @@
 # (MSX2), Sony_HB-F1XDJ_128K_Lite (MSX2+) and Panasonic_FS-A1GT (turbo R) start (the full
 # Sony_HB-F1XDJ lacks its Kanji ROM there). Never download or clone others.
 
+# peek and peek16 (openMSX's own scripts) were missing in some MSX-AI sessions (2026-11-11): the
+# breakpoints' conditions failed silently and no dump was made. Ours when absent.
+if {[info commands ::peek] eq ""} { proc ::peek {a} { debug read memory $a } }
+if {[info commands ::peek16] eq ""} {
+    proc ::peek16 {a} { expr {[debug read memory $a] | ([debug read memory [expr {$a + 1}]] << 8)} }
+}
+
 proc rg_fresh {machine rom {script ""}} {
     set ::pause on
     after realtime 0.1 [list rg_fresh_go $machine $rom $script]

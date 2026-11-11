@@ -481,9 +481,10 @@ x_edt:                          ; (the tick) its tick
         ld a,FAR_BANK
         call mapa
         jp ed_tick
-x_edf:                          ; (feed_step, before the scroll's work) NZ while its picture has a job:
-        ld a,(ED_PH+6)          ; its next command when the VDP is idle (ed_job)
-        or a
+x_edf:                          ; (feed_step, before the scroll's work) NZ while a job runs (ed_job, or
+        ld a,(ED_PH+6)          ; ED-209's picture's, ex_job): its next command when the VDP is idle
+        ld hl,ex_job
+        or (hl)
         ret z
         call vdp_busy
         rrca

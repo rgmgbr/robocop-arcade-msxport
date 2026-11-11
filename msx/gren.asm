@@ -196,11 +196,19 @@ gj_no:
         or 1
         ret
 gj_off:
+        ld l,(iy+1)             ; (ED-209's picture's job over its box: it waits, test70)
+        ld h,(iy+2)
+        ld a,GN_BW
+        call eg_meet
+        jr nz,gj_wait
         xor a
         ld (gn_part),a
         ld a,40
         ld (ed_job),a
         xor a
+        ret
+gj_wait:
+        or 1
         ret
 gj_live:
         call gn_bix             ; its new box from its bullet: its picture's x - 8 and line - 8 (the
@@ -259,9 +267,50 @@ gj_hide:                        ; not shown: its picture off, if drawn
         jp nz,gj_off
         or 1
         ret
-gj_union:                       ; the union of its old box (if drawn) and its new one: 32 x 32 at most,
-        ld hl,(gn_nx)           ; else its picture off first (drawn afresh the next time)
-        ld (gn_ux),hl
+gj_union:                       ; the union of its old box (if drawn) and its new one: 32 x 32 at most.
+        ld a,(iy+2)             ; Drawn: the new box at most 14 px across and 16 lines from the old, nearer
+        inc a                   ; its grenade (it catches up the next time) when it moved further while the
+        jr z,gjc2               ; job was ED-209's (test70: they take the job by turns; taken off first,
+        ld e,(iy+1)             ; it blinked)
+        ld d,(iy+2)
+        ld hl,(gn_nx)
+        or a
+        sbc hl,de               ; HL = new - old
+        bit 7,h
+        jr nz,gjc0
+        ld bc,15
+        or a
+        sbc hl,bc
+        jr c,gjc1               ; (0 to 14 right: as it is)
+        ld hl,14
+        jr gjc4
+gjc0:
+        ld bc,14
+        add hl,bc
+        jr c,gjc1               ; (1 to 14 left: as it is)
+        ld hl,-14
+gjc4:
+        add hl,de
+        ld (gn_nx),hl
+gjc1:
+        ld a,(gn_ny)
+        sub (iy+3)
+        jr c,gjc3
+        cp 17
+        jr c,gjc2               ; (0 to 16 down)
+        ld a,(iy+3)
+        add a,16
+        ld (gn_ny),a
+        jr gjc2
+gjc3:
+        cp -16
+        jr nc,gjc2              ; (1 to 16 up)
+        ld a,(iy+3)
+        sub 16
+        ld (gn_ny),a
+gjc2:
+        ld hl,(gn_nx)           ; (a union still over 32 x 32: its picture off first, drawn afresh the
+        ld (gn_ux),hl           ; next time)
         ld a,(gn_ny)
         ld (gn_uy),a
         ld a,GN_BW
@@ -319,6 +368,10 @@ gju3:
         jp nc,gj_off
         ld (gn_uh),a
 gj_go:
+        ld hl,(gn_ux)           ; (ED-209's picture's job over its union: it waits, test70)
+        ld a,(gn_uw)
+        call eg_meet
+        jp nz,gj_wait
         xor a
         ld (gn_part),a
         ld a,32
