@@ -121,6 +121,9 @@ STY_DLY:    equ MAPRAM+315      ;   pd_type's VBLs a glyph (0: the directives' 3
 front_mode: equ MAPRAM+316      ; (restart sets it) 1: the start at once (a press in the demo)
 FILM_B:     equ MAPRAM+317      ; msx/far3.asm fr_film: the film's bank at 8000h,
 FILM_T:     equ MAPRAM+318      ;   the VBL count its time has reached
+NZ_ADR:     equ MAPRAM+320      ; msx/far3.asm: the static's noise written so far (page 2, a word),
+NZ_RND:     equ MAPRAM+322      ;   its generator (a word, never 0)
+FR_PEND:    equ MAPRAM+324      ; a sound to start when the effect playing ends (fr_wait; 0: none)
 shots:     equ VARS+200        ; 3 shots ($FFB286): aim (FFh: free), x (fraction, word), y (the same), age
 SHOT_LEN:  equ 8
 NSHOTS:    equ 3               ; weapon 0: three on screen at most ($185E2)
@@ -390,7 +393,8 @@ isr_head:  equ SFXR+15         ; 3 bytes: ISR_RAM's first bytes (the split's int
 pcm_new:   equ SFXR+18         ; nonzero: a slot to start at the next event
 pcm_head:  equ SFXR+19         ; nonzero: ISR_RAM jumps to PCM_ISR (else it holds isr_head)
 pcm_tab:   equ SFXR+20         ; word: the refills' schedule (60 or 50 Hz)
-pcm_s:     equ SFXR+22         ; 2 slots x 20 bytes (msx/sound.asm PS_...)
+pcm_s:     equ SFXR+22         ; 2 slots x 20 bytes (msx/sound.asm PS_...; one used since test38)
+pcm_fr:    equ pcm_s+20        ; nonzero: the front's effects (its own interrupt routine, R#23 0: pcm_schf)
 SFXR_END:  equ pcm_s+40
 snd_spn:   equ SFXR_END        ; the thugs come so far, to ten (obj_spawn's FUN_5F7A: $FFB552's voice)
 ed_vc:     equ SFXR_END+1      ; ED-209's ticks since its fight began ($FFB554: its voice every 16)

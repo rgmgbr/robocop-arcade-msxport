@@ -52,11 +52,10 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike music sfx front fil
 		--blob BIKE=$(BUILD)/conv/bike.bin \
 		--blob SPN=$(BUILD)/rom/spawn1.bin \
 		--blob MUS=$(BUILD)/conv/music.bin \
-		--blob FILM1=$(BUILD)/conv/film1.bin \
 		--ram2 msx/ram2.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
 		--blobhi TITLE=$(BUILD)/conv/title.bin --blobhi STORY=$(BUILD)/conv/story.bin \
 		--blobhi BPP=$(BUILD)/conv/bp_pic.bin --blobhi BPD=$(BUILD)/conv/bp_data.bin \
-		--blobhi FILM2=$(BUILD)/conv/film2.bin
+		--blobhi FILM1=$(BUILD)/conv/film1.bin --blobhi FILM2=$(BUILD)/conv/film2.bin
 
 # The whole port's ROM budget (tools/rombudget.py, docs/ROM_BUDGET.md): every stage's tiles and every
 # object type's frames from the arcade's data, priced at stage 1's conversions
@@ -97,7 +96,7 @@ front: $(BUILD)/mame/front/title.png
 
 # The tunes (tools/msxmusic.py): the arcade's, each alone in MAME (tools/mamesound.lua: stage 1's $33
 # for 300 s, ED-209's $38 for 150 s), onto the SCC and the PSG: build/conv/music.bin, music_tab.inc
-TUNELIST := 33:300,38:150,3b:8,3c:6,32:11
+TUNELIST := 33:300,38:150,3b:8,3c:6,32:11,31:60
 $(BUILD)/mame/tunes/sound.txt: tools/mamesound.lua
 	@rm -rf $(BUILD)/mame/tunes && mkdir -p $(BUILD)/mame/tunes
 	cd $(BUILD)/mame/tunes && $(MAMEENV) MAMESOUND_LIST="$(TUNELIST)" $(MAME) $(MAMEHEADLESS) -rompath "$(CURDIR)/arcade" -nothrottle \

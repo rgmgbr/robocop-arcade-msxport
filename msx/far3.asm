@@ -239,6 +239,9 @@ x_front:
         ld a,SND_BANK           ; the sound's state and chips (the intro story's tune; under B800h here:
         call map8               ; the MSX Pico+ rule)
         call snd_init
+        call pcm_front          ; (the effects with the front's own line interrupts: fisr_rom)
+        xor a                   ; (no sound waiting: the map's RAM held a game's)
+        ld (FR_PEND),a
         ld a,SPR_BANK
         call map8
         ld a,03Fh               ; (the front's routine writes R#2 from FR_R2 at each VBL: page 1 first)
@@ -290,6 +293,8 @@ fr3:
         or a
         jp nz,fr_go
 fr_cycle:                       ; the attract: BEST PLAYERS (bp_screen), PRIME DIRECTIVES typed on page 1,
+        ld a,5                  ; (the attract's tune $31 from the round's start: tune 5, tools/msxmusic.py
+        ld (mus_q),a            ; MUSIC; the arcade's frame 10, again at each round)
         call bp_screen          ; its cursor blinking, the film, the title on page 0, then COMMAND.COM
         jp nz,fr_go             ; and the demo; again. Attack or jump starts at any time
         ld hl,pd_pal
@@ -303,7 +308,7 @@ fr_cycle:                       ; the attract: BEST PLAYERS (bp_screen), PRIME D
         ld hl,pd_text
         call pd_type
         jp nz,fr_go
-        ld b,13
+        ld b,6                  ; (the cursor 48 VBLs + 2: the arcade's 990-1040)
 fc_blink:
         push bc
         call fs_curoff
@@ -317,6 +322,9 @@ fc_go1:
         pop bc
         jp nz,fr_go
         djnz fc_blink
+        ld b,2
+        call fr_wait
+        jp nz,fr_go
         call fr_film            ; the holster, the gun, the silhouette (the arcade's 1040-1392)
         jp nz,fr_go
         ld hl,title_pal
@@ -326,18 +334,27 @@ fc_go1:
         ld de,256               ; (page 1 black again meanwhile)
         ld bc,212*256+000h
         call fx_hmmv
-        ld hl,1920-FILM_END     ; (the arcade's title till its frame 1920; its entrance in the film)
-        ld (STY_T0),hl
+        call lg_prep            ; (page 1: the logo alone, for the arcade's 1876)
+        ld hl,1876-FILM_END     ; (the arcade's title with its texts till its frame 1876; its entrance in
+        ld (STY_T0),hl          ; the film)
 fr_loop:
         ld b,1
         call fr_wait
-        jr nz,fr_go
+        jp nz,fr_go
         ld hl,(STY_T0)
         dec hl
         ld (STY_T0),hl
+        ld de,1876-1664         ; (the voice $46 at the arcade's 1664)
+        or a
+        sbc hl,de
+        ld a,046h
+        call z,sfx
+        ld hl,(STY_T0)
         ld a,h
         or l
         jr nz,fr_loop
+        call fr_logo            ; (1876-2006: the logo alone, its static)
+        jp nz,fr_go
         call fx_vbl             ; (the next VBL: black, page 1)
         ld hl,pd_pal
         call fs_pal
@@ -351,6 +368,10 @@ fr_loop:
         ld b,31
 cm_blink:
         push bc
+        ld a,b                  ; (the arcade's second $2F at 2135: 16 blinks on)
+        cp 15
+        ld a,02Fh
+        call z,sfx
         call fs_curoff
         ld b,2
         call fr_wait
@@ -376,10 +397,14 @@ fr_go:
         call fr_spic
         call fr_story           ; the arcade's intro story
 fr_out:
-        di                      ; the start: the display off, IM 1, the inputs as at power-on
-        ld bc,02201h
+        di                      ; the start: the display off, no line interrupt, IM 1, the inputs as at
+        ld bc,02201h            ; power-on
         call wrreg
         di
+        ld a,006h               ; R#0: G4 without IE1 (the BIOS's routine would not acknowledge FH)
+        out (VDP_CTRL),a
+        ld a,080h+0
+        out (VDP_CTRL),a
         im 1
         xor a
         ld (joy),a
@@ -657,10 +682,26 @@ fg1:
         ret
 
 pd_type:                        ; HL -> a text as fs_type's, a glyph every 3 or 4 VBLs (3.5: the arcade's
-        ld a,(hl)               ; directives), the inputs read: NZ when attack or jump starts
-        inc hl
+        ld a,(hl)               ; directives), the inputs read: NZ when attack or jump starts; 0FDh n:
+        inc hl                  ; the sound n there (the arcade's)
         cp 0FFh
         ret z
+        cp 0FDh
+        jr nz,pdt0
+        ld a,(hl)
+        inc hl
+        push hl
+        call sfx
+        pop hl
+        jr pd_type
+pdt0:
+        cp 0FCh                 ; 0FCh n: the sound n when the effect playing ends (the effects have one
+        jr nz,pdt00             ; slot; the arcade plays both: fr_wait starts it)
+        ld a,(hl)
+        inc hl
+        ld (FR_PEND),a
+        jr pd_type
+pdt00:
         cp 0FEh
         jr nz,pdt1
         push hl
@@ -695,6 +736,17 @@ pdt2:
 fr_wait:                        ; B VBLs (0: 256), the inputs read at each: NZ when attack or jump starts
         push bc
         call fx_vbl
+        ld a,(FR_PEND)          ; (a sound waiting for the effects' slot: msx/sound.asm pcm_on)
+        or a
+        jr z,frw1
+        ld a,(pcm_on)
+        or a
+        jr nz,frw1
+        ld a,(FR_PEND)
+        call sfx
+        xor a
+        ld (FR_PEND),a
+frw1:
         ld a,(BP_ON)            ; (BEST PLAYERS: its picture's shades, a step of their cycle)
         or a
         call nz,bp_pulse
@@ -712,6 +764,10 @@ fr_wait:                        ; B VBLs (0: 256), the inputs read at each: NZ w
 ; over the picture (a glyph's 0 pixels keep it; the green cursor saves and puts back the two rows it
 ; covers); the shades till the arcade's frame 604, the closing at 628, black till 706. NZ: started.
 bp_screen:
+        ld hl,0                 ; (the static's noise into page 2 meanwhile, 256 bytes a VBL: sn_step)
+        ld (NZ_ADR),hl
+        ld hl,0ACE1h
+        ld (NZ_RND),hl
         ld a,1
         ld (STY_PAGE),a
         ld de,256               ; (page 1 black, then the picture from line BP_TOP; an NY of 0 would be
@@ -802,13 +858,18 @@ bps6:
         call bp_wait
         ret nz
         call fx_close
-        ld b,34                 ; (black till the directives at 706)
-        call bp_wait
-        ret
-bp_wait:                        ; fr_wait, the screen's VBLs counted (STY_T0)
+        ld b,10                 ; (black, then the static at the arcade's 686-708 with its crackle, black
+        call bp_wait            ; again till the directives)
+        ret nz
+        call sn_show
+        ret nz
+        ld b,2
+        jp bp_wait
+bp_wait:                        ; fr_wait, the screen's VBLs counted (STY_T0), the static's noise written
         push bc
         ld b,1
         call fr_wait
+        call z,sn_step
         pop bc
         ret nz
         ld hl,(STY_T0)
@@ -1109,8 +1170,17 @@ ffm5:
 ffm6:
         dec a
         jr z,ffm7
+        dec a
+        jr nz,ffm6s
         call ffm_wait           ; 07
-        jr ffm0
+        jp ffm0
+ffm6s:
+        ld a,(hl)               ; 08 n: the sound n (the arcade's at that frame)
+        inc hl
+        push hl
+        call sfx
+        pop hl
+        jp ffm0
 ffm7:
         ld a,(FILM_B)           ; (FILM1's banks, then FILM2's)
         inc a
@@ -1128,6 +1198,185 @@ ffm_wait:
         pop hl
         ret
 
+; --- the static (the arcade's attract: TV noise between BEST PLAYERS and PRIME DIRECTIVES, frames 686-
+; 708, and on the logo's faces after the title, 1883-2001, the crackle $2E every 2 frames)
+sn_step:                        ; (BEST PLAYERS, each VBL) 256 bytes of page 2's noise (lines 512-723:
+        ld hl,(NZ_ADR)          ; 27,136 bytes, 106 VBLs), each pixel an entry 8-15 at random
+        ld de,27136
+        or a
+        sbc hl,de
+        ret nc
+        ld hl,(NZ_ADR)
+        push hl
+        inc h
+        ld (NZ_ADR),hl
+        pop hl
+        ld a,h                  ; (10000h + HL: A16-A14 4 + H's top 2 bits, A13-A0 HL's rest)
+        rlca
+        rlca
+        and 3
+        or 4
+        di
+        call vram_at
+        ei
+        ld de,(NZ_RND)
+        ld b,0
+nzs1:
+        call sn_rnd
+        out (VDP_DATA),a
+        djnz nzs1
+        ld (NZ_RND),de
+        xor a
+        ret
+sn_rnd:                         ; DE: a 16-bit xorshift (7, 9, 8); A: two pixels, entries 8-15
+        ld a,d
+        rra
+        ld a,e
+        rra
+        xor d
+        ld d,a
+        ld a,e
+        rra
+        ld a,d
+        rra
+        xor e
+        ld e,a
+        xor d
+        ld d,a
+        ld a,e
+        or 088h
+        ret
+sn_show:                        ; page 2's noise shown 22 VBLs, entries 8-15 random greys every 2 (the
+        ld a,05Fh               ; static brightening), the crackle with each change. NZ: started
+        ld (FR_R2),a
+        ld b,11
+nzw1:
+        push bc
+        ld a,02Eh
+        call sfx
+        pop bc
+        push bc
+        ld a,11
+        sub b
+        ld c,a                  ; (the greys from level C: 2 + 5 step / 16, 2 to 5)
+        add a,a
+        add a,a
+        add a,c
+        rrca
+        rrca
+        rrca
+        rrca
+        and 0Fh
+        add a,2
+        ld c,a
+        ld b,8
+        ld a,8
+        call sn_greys
+        ld b,2
+        call fr_wait
+        pop bc
+        jr nz,nzw2
+        djnz nzw1
+nzw2:
+        ld a,03Fh               ; (page 1: black)
+        ld (FR_R2),a
+        ret
+sn_greys:                       ; B entries from A, each a grey of level C + 0-3 (7 at most)
+        ld de,(NZ_RND)
+        di
+        out (VDP_CTRL),a
+        ld a,080h+16
+        out (VDP_CTRL),a        ; R#16 = A
+ngr1:
+        ld a,c                  ; (level 0: black)
+        or a
+        jr z,ngr2
+        call sn_rnd
+        and 3
+        add a,c
+        cp 8
+        jr c,ngr2
+        ld a,7
+ngr2:
+        ld l,a                  ; (a blue grey: R = G = L, B = L + 1 to 7; black stays black)
+        rlca
+        rlca
+        rlca
+        rlca
+        ld h,a
+        ld a,l
+        or a
+        jr z,ngr3
+        inc a
+        cp 8
+        jr c,ngr3
+        ld a,7
+ngr3:
+        or h
+        out (VDP_PAL),a         ; (R << 4 | B, G)
+        ld a,l
+        out (VDP_PAL),a
+        djnz ngr1
+        ei
+        ld (NZ_RND),de
+        ret
+lg_prep:                        ; (the title's start) page 1: the logo alone, page 0's lines 36-91
+        ld hl,lg_cmd
+        jp vdp_cmd
+lg_cmd:                         ; HMMM: page 0's lines 36-91 to page 1's
+        dw 0,36,0,256+36,256,56
+        db 0,0,0D0h
+fr_logo:                        ; the arcade's 1876-2006: the logo alone (page 1, the texts gone), its
+        ld a,03Fh               ; faces dark 1880-1883, then a static of random greys every 2 frames
+        ld (FR_R2),a            ; with the crackle $2E (1884-2003), black at 2006. NZ: started
+        ld b,4
+        call fr_wait
+        ret nz
+        ld c,0
+        call lg_faces
+        ld b,4
+        call fr_wait
+        ret nz
+        ld b,60
+flg1:
+        push bc
+        ld a,02Eh
+        call sfx
+        ld c,4
+        call lg_faces
+        ld b,2
+        call fr_wait
+        pop bc
+        ret nz
+        djnz flg1
+        ld b,2
+        call fr_wait
+        ret nz
+        ld hl,pd_pal            ; (COMMAND.COM's palette: the logo's entries black at once, then page 1
+        call fs_pal             ; black under it)
+        ld de,256
+        ld bc,212*256+000h
+        call fx_hmmv
+        call vdp_wait
+        xor a
+        ret
+lg_faces:                       ; the logo's faces (the title's entries 2, 3, 5, 6, 7): C 0 black, else
+        ld hl,lg_ent            ; each a random grey from level C
+        ld b,5
+lgf1:
+        push bc
+        push hl
+        ld a,(hl)
+        ld b,1
+        call sn_greys
+        pop hl
+        pop bc
+        inc hl
+        djnz lgf1
+        ret
+lg_ent:
+        db 2,3,5,6,7
+
 fr_isr:                         ; IM 2 with the front's routine at ISR_RAM (the table as isr_install's)
         di
         ld hl,IM2_TAB
@@ -1142,14 +1391,37 @@ fr_isr:                         ; IM 2 with the front's routine at ISR_RAM (the 
         ld a,IM2_TAB/256
         ld i,a
         im 2
+        ld a,FR_R19S            ; R#19: the effects' last refill (msx/sound.asm pcm_schf)
+        out (VDP_CTRL),a
+        ld a,080h+19
+        out (VDP_CTRL),a
+        ld a,016h               ; R#0: G4, IE1 (the effects' line interrupts)
+        out (VDP_CTRL),a
+        ld a,080h+0
+        out (VDP_CTRL),a
         ei
         ret
-fisr_rom:                       ; (run at ISR_RAM) the VBL: its count, the music (msx/isr.asm snd_isr)
-        push af
+fisr_rom:                       ; (run at ISR_RAM) a line interrupt: the effects' refill; the VBL: its
+        push af                 ; count, the effects' requests and refill, the music (msx/isr.asm)
         push bc
         push de
         push hl
-        in a,(VDP_CTRL)         ; S#0 (R#15 is 0): acknowledges VBLANK
+        ld a,1
+        out (VDP_CTRL),a
+        ld a,08Fh
+        out (VDP_CTRL),a        ; R#15 = 1
+        in a,(VDP_CTRL)         ; S#1 (the read acknowledges FH)
+        ld b,a
+        xor a
+        out (VDP_CTRL),a
+        ld a,08Fh
+        out (VDP_CTRL),a        ; R#15 = 0
+        rrc b
+        jr nc,fis0
+        call pcm_fline
+        jr fis1
+fis0:
+        in a,(VDP_CTRL)         ; S#0: acknowledges VBLANK
         rlca
         jr nc,fis1
         ld a,(FR_R2)            ; R#2: the page to show (the story's slides)
@@ -1158,6 +1430,7 @@ fisr_rom:                       ; (run at ISR_RAM) the VBL: its count, the music
         out (VDP_CTRL),a
         ld hl,vbl_count
         inc (hl)
+        call pcm_vbl_go
         call snd_isr
 fis1:
         pop hl

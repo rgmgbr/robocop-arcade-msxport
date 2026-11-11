@@ -11,8 +11,9 @@ Layout (8 KB banks):
 - then the code run from RAM (--ram2) and the far banks (--far, once per bank: FAR_BANK, FAR2_BANK,
   ... in the order given), each mapped at A000h while its code runs;
 - bank 3Fh: the sound (--snd; the Konami SCC mapper shows the SCC's registers with that bank only);
-- from bank SFX_BANK (64: the image is then 1 MB): the effects' PCM (--sfx, tools/msxsfx.py);
-- after them each --blobhi NAME=file, from a bank boundary (the front end's pictures and text).
+- from bank SFX_BANK (64: the image is then 1 MB at least): the effects' PCM (--sfx, tools/msxsfx.py);
+- after them each --blobhi NAME=file, from a bank boundary (the front end's pictures and text), none
+  in a bank whose low 6 bits are 3Fh (read at 8000h: the SCC's registers would show there).
 
 The image is padded to a power of two, 128 KB at least. rom.inc (next to the ROM) gives the code
 the banks and sizes (NAME_BANK for a blob, plus the blob's own .inc when there is one), and
@@ -236,13 +237,16 @@ def main(argv: list[str]) -> int:
         bank += (path.stat().st_size + BANK - 1) // BANK
     ram2_bank = bank                            # (its bank, after the blobs)
     far_bank = ram2_bank + (1 if ram2 else 0)   # (the far code's, after it)
-    if blobs_hi:                                # (after the effects)
-        bank = SFX_BANK + ((sfx.stat().st_size + BANK - 1) // BANK if sfx else 0)
-        for name, path in blobs_hi:
+    if blobs_hi:                                # (after the effects; read at 8000h, so never in a bank
+        bank = SFX_BANK + ((sfx.stat().st_size + BANK - 1) // BANK if sfx else 0)   # whose low 6 bits
+        for name, path in blobs_hi:             # are 3Fh: the Konami SCC mapper then shows the SCC's
+            n = (path.stat().st_size + BANK - 1) // BANK               # registers at 9800h, the MSX
+            while any(b & 0x3F == 0x3F for b in range(bank, bank + n)):  # Pico+ at B800h too)
+                bank += 1
             blob_at.append((name, path, bank))
-            bank += (path.stat().st_size + BANK - 1) // BANK
-        if bank > 128:
-            print(f"the blobs after the effects reach bank {bank}, past 1 MB", file=sys.stderr)
+            bank += n
+        if bank > 256:
+            print(f"the blobs after the effects reach bank {bank}, past 2 MB", file=sys.stderr)
             return 1
     crates_inc(prefix, out.parent / "crates.inc")
     inc = out.parent / "rom.inc"

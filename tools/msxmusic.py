@@ -108,6 +108,15 @@ TUNES = {
     # stood out a semitone off the arcade's chord (pitch classes against MAME's: 0.55 with it on the
     # PSG, 0.75 with opl7 there instead).
     0x3C: Tune("continue", ["opl0", "opl6", None, "opl2", "opl3"], ["opl4", "opl7", "opn0:noise"], 16, tail=64),
+    # The attract's ($31, from the round's start to the demo; 2026-11-11, build/mame/tune31): opl0 an
+    # ostinato (MIDI 70-89, opl4 its echo 0.11 s behind), opl3 a lower line (46-53, opl7 its echo),
+    # opl2 a middle line from 6.7 s (58-61, opl6 its echo), opl1 and opl5 held pads (46-48, 34-36; opl8
+    # opl1's double), the YM2203's FM 1 a hit a bar (as noise). Its loop: 768 ticks (13.34 s) after an
+    # intro without opl2. Left out: the echoes opl4 and opl6, opl8.
+    0x31: Tune("attract", ["opl0", "opl3", None, "opl1", "opl5"], ["opl2", "opl7", "opn1:noise"], 768,
+               {"opl0": 3.4, "opl3": 2.6, "opl1": 3.6, "opl5": 2.0, "opl2": -1.0, "opl7": 7.8}),
+    # (the gains: `calibrate` against the median, then all +3 dB: openMSX's recording of the attract
+    # 3.5 dB under MAME's mix of the tune, which has the echoes left out here; pitch classes 0.955)
 }
 
 
@@ -831,7 +840,7 @@ def calibrate(tune_capture, voices_capture, code, seconds):
     ticks = int(seconds / conv["period"])
     rows = []
     for i, name in enumerate(names):
-        if name is None:
+        if name is None or name not in arcade:    # (the YM2203's voices: no masked runs)
             continue
         one = dict(conv)
         one["streams"] = [s if j == i else (b"\x00", 0) for j, s in enumerate(conv["streams"])]
@@ -849,7 +858,7 @@ PAGE = 6144                   # the bytes of a bank the music uses: A000h-B7FFh.
                               # 3Fh at 9000h (the SCC on), and the MSX Pico+ then shows the SCC's
                               # registers at B800h-BFFFh too (robocop2's docs/PICO_CACHE.md): its tunes
                               # read there came out as the SCC's bytes (test36-39)
-MUSIC = [0x33, 0x38, 0x32, 0x3C]    # the MSX's tunes 1, 2, ... (msx/sound.asm: mus_q)
+MUSIC = [0x33, 0x38, 0x32, 0x3C, 0x31]    # the MSX's tunes 1, 2, ... (msx/sound.asm: mus_q)
 
 
 def phys(o):
