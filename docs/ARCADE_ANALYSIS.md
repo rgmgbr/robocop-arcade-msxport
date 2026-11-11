@@ -1041,9 +1041,17 @@ the coin at 200 and the start at 260 unless said):
   rows 180, 168, 120, 72, 60, 57, 56: 1334-1352), then brightens a step every 3 frames to cream
   (1355-1370); its flames change every step (35-60 % of the pixels differ from any shift of the last
   step's: no rigid scroll). Black at 1383, one colour over the whole screen at 1390-1391, then the
-  title's entrance from 1392 (its texts typed, the logo rising from the bottom 4 rows a frame
-  1419-1459, the background white at 1460 fading through greys to black at 1544, THE FUTURE OF LAW
-  ENFORCEMENT typed a letter every 3 frames from 1547).
+  title's entrance.
+- **The title's entrance** (2026-11-11, the same frames to 1709): its texts typed a cell a frame (spaces
+  too) behind a cursor (a white bar, rows 5-6 of its cell, 7 pixels wide): T.M. from 1392, DATA EAST
+  1394, (C)1988 DATA EAST CORP.(R) 1403 (its cursor on to cell 31 by 1429), LICENSED FROM 1430, OCEAN
+  SOFTWARE LTD. 1443, T.M.&(C)1987 ORION PICTURES 1463, CORPORATION 1486, ALL RIGHTS RESERVED. 1497;
+  THE FUTURE OF a cell every 3 frames from 1550 (its cursor from 1547), LAW ENFORCEMENT from 1592 to
+  1634. The logo rises under the texts 4 rows a frame (its top at our line 208 at 1420, 48 at 1460,
+  a frame's pause, 36 at 1464: the arcade's row 60), drawn first in a dull grey-green (its light
+  faces only), then its dark faces in navy; at 1460 the background turns (230, 230, 230) with the
+  logo in its colours, then fades every 4 frames through greys ((176, 176, 176) at 1500, (56, 56,
+  56) at 1528) to black at 1544; the texts' black shadows stay black meanwhile.
 - **The demo** (2026-11-11; the main program, MAME's attract frames, build/mame/attract): stage 1
   played from recorded inputs. `stage_setup` ($38A2) skips PLAYER 1 READY? in the demo (mode bit 1
   clear), points $FFB4B4 at `demo_inputs` ($372B8: longs of an input word, the held inputs in its
