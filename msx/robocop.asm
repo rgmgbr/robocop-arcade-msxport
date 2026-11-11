@@ -29,6 +29,9 @@ robo_init:                      ; (init, once) his starting values: init has zer
         ret
 
 robocop:
+        ld a,(r_state)          ; the stage's end (state 5): nothing touches him, no state change
+        cp 5
+        jp z,st_end
         call robo_hit           ; player_hit_check ($18184): a touch's knock-back asks for state 4
         ld a,(r_f236)           ; player_state_apply: a change asked last tick
         bit 6,a
@@ -61,6 +64,39 @@ rc3:
         jr z,st_knock
         cp 5
         jp z,st_dying
+        ret
+
+; state 5 (player_st5 $190EA), the stage's end: no control, no touch; he holsters his gun, the whole-
+; body frames $38-$47, the step r_walk ($FFB24C) set on the arcade's time by msx/ed209.asm ed_clear
+; (a frame every 8 VBLs, $47 held); his lift 0 ($18EAA). st_end_go sets it up (ed_clear, 4 VBLs
+; after ED-209 has gone).
+st_end:
+        xor a
+        ld (r_lift),a
+        ld (r_hurt),a
+        ld (r_flash),a
+        ld a,(r_walk)
+        add a,038h
+        ld (r_body),a
+        ret
+clear_far2:                     ; (ED-209's phase 3, its far bank at A000h) the stage's clear: msx/far2.asm
+        ld a,FAR2_BANK
+        call mapa
+        call ed_clr
+        ld a,FAR_BANK
+        jp mapa
+st_end_go:                      ; state 5 from now; the enemies, their bullets and the spawns wait (r_seq
+        ld a,5                  ; 2: as while he draws his gun; the arcade has none left by then, the
+        ld (r_state),a          ; port's one-at-a-time queue may)
+        xor a
+        ld (r_f236),a
+        ld (r_f237),a
+        ld (r_walk),a
+        ld (r_walk2),a
+        ld a,2
+        ld (r_seq),a
+        ld a,8
+        ld (r_dir),a
         ret
 
 st_knock:                       ; state 4 (player_st4 $17E2A), knocked back: msx/knock.asm, in the far bank
@@ -134,8 +170,8 @@ robo_loss:                      ; A = his loss (FUN_735E): none while a new life
         or a
         ret nz
         ld a,(r_state)
-        cp 6
-        ret z
+        cp 5
+        ret nc                  ; (5 the stage's end, 6 dying)
         ld a,(r_invul)
         or a
         ret nz

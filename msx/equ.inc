@@ -80,7 +80,8 @@ front:     equ FAR_AT          ; (msx/far3.asm, FAR3_BANK) the attract, the titl
 st_open:   equ FAR_AT+3        ;   msx/far2.asm's (FAR2_BANK): PLAYER 1 READY? and the shutter's opening;
 flow_go:   equ FAR_AT+6        ;   the stage's end or the game over, then restart (never returns);
 st_prep:   equ FAR_AT+9        ;   (before isr_install) the shutter's picture kept, READY? on black;
-demo_in:   equ FAR_AT+12       ;   (the tick, the demo) its inputs
+demo_in:   equ FAR_AT+12       ;   (the tick, the demo) its inputs;
+ed_clr:    equ FAR_AT+15       ;   (the tick, ED-209's phase 3) the stage's clear on the arcade's time
 FL_CLEAR:  equ 1               ; flow: the stage cleared (ED-209 gone, its jingle played),
 FL_OVER:   equ 2               ;   no life left,
 FL_DEMOEND: equ 3              ;   the attract's demo over,

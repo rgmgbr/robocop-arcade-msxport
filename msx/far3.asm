@@ -231,9 +231,9 @@ fc_line:                        ; A = a line: black in page 1 (the front's scree
         jp fx_hmmv
 
 ; --- the title (restart, before the stage's set-up: the RAM zeroed, IM 1): SCREEN 5, the arcade's
-; title screen (its attract's frame 1840: tools/msxfront.py) with PUSH START BUTTON! (the arcade's
-; record with a credit, row 21) blinking; attack or jump starts. Returns with the display off, IM 1
-; and the variables it used zeroed.
+; title screen (its attract's frame 1840: tools/msxfront.py) with the port's credit (no PUSH START
+; BUTTON!: the arcade shows it only with a credit, and the port has no coins; the user, 2026-11-11);
+; attack or jump starts. Returns with the display off, IM 1 and the variables it used zeroed.
 x_front:
         di
         ld a,SND_BANK           ; the sound's state and chips (the intro story's tune; under B800h here:
@@ -290,9 +290,9 @@ fr3:
         or a
         jp nz,fr_go
 fr_cycle:                       ; the attract: BEST PLAYERS (bp_screen), PRIME DIRECTIVES typed on page 1,
-        call bp_screen          ; its cursor blinking, then the title on page 0 about 9 s with PUSH
-        jp nz,fr_go             ; START BUTTON! blinking, then COMMAND.COM; again. Attack or jump starts
-        ld hl,pd_pal            ; at any time
+        call bp_screen          ; its cursor blinking, the film, the title on page 0, then COMMAND.COM
+        jp nz,fr_go             ; and the demo; again. Attack or jump starts at any time
+        ld hl,pd_pal
         call fs_pal
         xor a
         ld (STY_DLY),a
@@ -329,22 +329,6 @@ fc_go1:
         ld hl,1920-FILM_END     ; (the arcade's title till its frame 1920; its entrance in the film)
         ld (STY_T0),hl
 fr_loop:
-        ld a,(vbl_count)
-        and 31
-        jr nz,fr_in
-        ld a,(vbl_count)        ; PUSH START BUTTON!: shown 32 VBLs, away 32
-        and 32
-        jr nz,fr_off
-        ld hl,tx_push
-        ld de,0
-        ld a,1
-        call txt_draw
-        jr fr_in
-fr_off:
-        ld de,204
-        ld bc,8*256+000h
-        call fx_hmmv
-fr_in:
         ld b,1
         call fr_wait
         jr nz,fr_go
