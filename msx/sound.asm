@@ -284,8 +284,11 @@ mc_s:
         ld (mus_fade),a
         ld (mus_fdt),a
         ld (mus_acc),a
+        ld (mus_chg),a
         inc a
         ld (mus_on),a
+        ld (mus_cd),a           ; (every voice's first record at the first tick)
+        ld (mus_min),a
         ret
 mc_ofs:                         ; HL -> a 3-byte offset: A = its bank, DE = its address; HL past it
         ld e,(hl)
@@ -331,21 +334,39 @@ mus_stop:
         ld (mus_fdt),a
         jp snd_quiet
 
-; --- a tick: each voice's record ends, the next one read (its fields to write)
+; --- a tick: each voice's record ends, the next one read (its fields to write). The voices are walked
+; only when the earliest record ends (mus_cd ticks after the last walk, which found it mus_min long):
+; each voice is mus_min shorter then, those at 0 read their next record, in the voices' order as every
+; tick did up to test74 (the music took 4 % of the MSX2's Z80 walking them every VBL)
 mus_adv:
+        ld hl,mus_cd
+        dec (hl)
+        ret nz
+        ld (hl),0FFh            ; (the next walk's span: the least of the ticks left, found below)
+        ld a,1                  ; (records read: the chips' writes to make)
+        ld (mus_chg),a
+        ld a,(mus_min)
+        ld c,a                  ; C = the ticks since the last walk
         ld ix,mus_v
         ld b,8
 ma1:
         ld a,(ix+MV_LEFT)
         or a
-        jr z,ma2
-        dec a
+        jr z,ma2                ; (no record: left alone, as before)
+        sub c
         ld (ix+MV_LEFT),a
-        call z,mv_rec
+        call z,mv_rec           ; (B, C kept)
+        ld a,(ix+MV_LEFT)
+        ld hl,mus_cd
+        cp (hl)
+        jr nc,ma2
+        ld (hl),a
 ma2:
         ld de,MV_SIZE
         add ix,de
         djnz ma1
+        ld a,(mus_cd)
+        ld (mus_min),a
         ret
 mv_rec:                         ; (B kept)
         push bc
@@ -429,10 +450,17 @@ mf1:
         set 0,(ix+MV_CHG)
         add ix,de
         djnz mf1
+        ld a,1
+        ld (mus_chg),a
         ret
 
-; --- the chips: each voice's changes
+; --- the chips: each voice's changes (mus_chg: some to write)
 mus_out:
+        ld a,(mus_chg)
+        or a
+        ret z
+        xor a
+        ld (mus_chg),a
         ld ix,mus_v
         ld b,8
 mout1:
@@ -813,6 +841,8 @@ pf1:
         and c
         jr z,pf2
         ld (ix+MV_CHG),7
+        ld a,1
+        ld (mus_chg),a
 pf2:
         ld de,MV_SIZE
         add ix,de

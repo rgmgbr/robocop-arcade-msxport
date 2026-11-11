@@ -147,6 +147,28 @@ FAR2 has 5.7 KiB free and the sound bank 3 KiB. ROM banks 144-255 are free (and 
      start from 22 to about 25-27.
    - P7 is the user's decision (robocop2's D2): two ticks a picture on a machine whose tick passes
      4 VBLs.
+   - **Measured (P0, 2026-11-11; test74 and test75, the Expert, the checks' walk then the fight;
+     tools/ticklen.py and tools/msxprof.py with the far banks).**
+     - Ticks a second:
+       - 20-40 s: 22-24, the ticks 2-3 VBLs;
+       - 40-130 s: 10-13, the ticks 4-7 VBLs (the busy street, ED-209's arrival and its fight).
+     - The Z80 is always busy there (wait_tick about 2 % of the samples).
+     - Shares in 45-64 s, by source file:
+       - the sprite budget (budget.asm) 22.7 %;
+       - sound 16.6 % (the effects' PCM refills about 11 %, the music about 4 %);
+       - the VDP's uploads and polls (vdp.asm) 13.1 %;
+       - the enemies 10.3 %, the bullets 6.6 %, the interrupts 4.8 %, the scroll 4.1 %.
+     - In 20-38 s the VDP's polls (vdp_busy, feed_step, pump) take about 21 %: the V9938's page
+       builds.
+   - **First item done (test75): the music walks its 8 voices only when a record ends** (mus_adv's
+     countdown mus_cd/mus_min, mus_out only with mus_chg). The chips get the same writes: all
+     121,665 SCC and PSG writes of 39 s of the attract are equal, the largest shift 581 us. The gain
+     is small (mus_adv 2.3 to 2.2 %, mus_out 1.7 to 1.3 %): the tunes' records are short, and
+     reading them is the cost.
+   - **Lesson: the time is spread.** Each of P1-P5 is worth 0.5-4 %; only the sprite budget
+     (22.7 %) holds a large share. A free sprite slot's copies cost about 1,300 T a tick (0.4 %).
+     The budget's rework (robocop2's ROM tables and pre-test) comes first among them. Above about
+     15 ticks a second the MSX2 needs P7 (the user's call) or less work a tick.
 
 5. **ROM**:
    - Map 7 enters the budget: about 3.5 banks of tiles plus a map bank (docs/ROM_BUDGET.md, to be
