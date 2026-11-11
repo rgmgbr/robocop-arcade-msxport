@@ -28,6 +28,7 @@ tk_go:                          ; of the picture to be thrown back when the came
         ld a,(demo)             ; (the attract's demo: its inputs, msx/far2.asm)
         or a
         call nz,demo_far
+tk_robo:                        ; (tools/openmsx_demo.tcl pokes the demo's inputs here)
         call robocop
         call feed_step          ; (the VDP fed between the tick's stages too: the V9938's page builds,
         call eb_update          ; the play-field objects' jobs, a command at a time)

@@ -1129,6 +1129,20 @@ around the stage".
   SCC's 32-step waveform they were a constant buzz. Energy under 100 Hz in openMSX's recording:
   test60 38 %, test61 4 % (the arcade's 53 %: its bass is gone with them, by the user's choice).
   Pictures 75 exact on the five, nothing too fast, the VDP's ports only the BIOS's.
+- **test62 (2026-11-11): the attract's demo of the port's own** (the user: "o demo joga mal
+  demais... só leva dano"). The arcade's recorded inputs ($372B8) do not fit the port's enemies
+  (one street thug at a time, other times and places): test61's demo was hit 22 times and
+  knocked back twice (openMSX, the Expert). tools/demo_port.txt holds 1,024 ticks of inputs found
+  on the port: from the demo's start, every 16 ticks, openMSX (a savestate, the inputs poked over
+  x_demo_in's at the tick's `call robocop`) tried walking right, standing, crouching, aiming up,
+  up-right or left, all shooting (attack tapped every 4 ticks), and a jump, each for 16 ticks and
+  16 more of walking on, and kept the one with the fewest hits and knock-backs that stays nearest
+  the arcade demo's pace (x from 416 to 1180 in its 1,024 ticks), a jump at a small cost. Kept:
+  walking 24 times, standing 25, left 8, a jump 5, crouching 2; 1 hit, no knock-back, x 1187 at the
+  end. tools/msxfront.py makes the demo's script from it (the arcade's stream if the file is
+  missing). The game's logic is the same tick for tick on every machine: the FS-A1GT, the Expert
+  and the HB-F1XDJ replay it alike (the hit at x 1050, the end at 1187). If the game's logic
+  changes, the demo must be found again.
 
 - github.com/rgmgbr/robocop-arcade-msxport, private since 2026-11-06 (the user's decision). Making
   it public is the user's call.
