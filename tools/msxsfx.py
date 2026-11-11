@@ -53,6 +53,12 @@ SHOTS = {0x07, 0x18, 0x09, 0x0A, 0x0F, 0x10, 0x0A, 0x14, 0x28, 0x11}   # his sho
 STAGE_CMDS = {0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0D, 0x0F, 0x10, 0x11, 0x14, 0x16, 0x18, 0x20, 0x25,
               0x28, 0x30, 0x3B, 0x3E, 0x3F, 0x40, 0x42, 0x43, 0x44, 0x45, 0x47, 0x48, 0x49, 0x4A,
               0x4C, 0x4E}
+# The attract's (2026-11-11, MAME from power-on: build/mame/attractsnd): the static's crackle $2E a letter
+# every 2 frames, the voice $41 at PRIME DIRECTIVES, $2F as they and COMMAND.COM end, the holster $4A,
+# the gun's shots $07 and $24, the voice $46 at the title; $4A and $07 are stage 1's too. The ROM is
+# 2 MiB from test59 on.
+ATTRACT_CMDS = {0x2E, 0x41, 0x2F, 0x24, 0x46}
+STAGE_CMDS |= ATTRACT_CMDS
 # His shots by weapon (player_attack's $185E7: $07, $18, $09, $0A) at the SCC's full volume: against the
 # music every effect here is some 18 dB under the arcade's balance (2026-11-10, openMSX against MAME:
 # one SCC voice at full is the ceiling), and the user asked for his gun louder. At 15 weapons 1-3 come

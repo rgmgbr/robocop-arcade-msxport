@@ -153,6 +153,10 @@ DIRECTIVES = [(4, 56, "PRIME DIRECTIVES"), (4, 120, "1:SERVE THE PUBLIC TRUST"),
 # at column 2, the cursor blinking after it
 COMMAND = [(2, 160 + 8 * k, t) for k, t in enumerate(["COMMAND.COM", "LOAD BIOS", "RAM CHECK", "PARAMETERS",
                                                     "MEMORY SET", "SYSTEM STATUS", "OK"])]
+# The sounds within those texts (MAME from power-on, build/mame/attractsnd): the voice $41 as the
+# directives' "1" is typed (frame 774), $2F as each text ends (990, 2071): (text, line, character) or
+# (text, "end")
+TYPE_SOUNDS = {("pd_text", 1, 0): 0x41, ("pd_text", "end"): 0x2F, ("cm_text", "end"): 0x2F}
 DY = -14                                  # our line from the arcade's row
 PIC_Y = [512, 608, 768, 864]             # each picture's copy (VRAM lines: pages 2 and 3)
 
@@ -310,8 +314,14 @@ def story(rom: bytes, snaps: Path) -> tuple[bytes, list[str]]:
         lines.append("        db " + ",".join(str((r[i] << 4) | r[i + 1]) for r in cell for i in range(0, 8, 2)))
     for name, tl in (("pd_text", DIRECTIVES), ("cm_text", COMMAND)):
         out = []
-        for col, row, t in tl:
-            out += [0xFE, row + DY, col] + [0 if c == " " else pglyph[c] for c in t]
+        for k, (col, row, t) in enumerate(tl):
+            out += [0xFE, row + DY, col]
+            for i, c in enumerate(t):
+                out.append(0 if c == " " else pglyph[c])
+                if (name, k, i) in TYPE_SOUNDS:
+                    out += [0xFD, TYPE_SOUNDS[(name, k, i)]]
+        if (name, "end") in TYPE_SOUNDS:      # (when the effect playing ends: 0FCh)
+            out += [0xFC, TYPE_SOUNDS[(name, "end")]]
         out.append(0xFF)
         lines.append(f"{name}:")
         for i in range(0, len(out), 16):

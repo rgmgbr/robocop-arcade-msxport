@@ -95,7 +95,9 @@ snd_init:  equ SND_AT+3        ;   init's (the chips silent)
 pcm_vbl:   equ SND_AT+6        ;   the effects at the VBL (requests, the VBL's refill),
 pcm_line:  equ SND_AT+9        ;   at a line interrupt of theirs,
 pcm_split: equ SND_AT+12       ;   after the split's writes,
-en_snd:    equ SND_AT+15       ;   an enemy's sound (A = the event: msx/sound.asm x_en_snd)
+en_snd:    equ SND_AT+15       ;   an enemy's sound (A = the event: msx/sound.asm x_en_snd),
+pcm_front: equ SND_AT+18       ;   (the front, after snd_init) the effects there (x_pcm_front)
+FR_R19S:   equ 198             ; the front's last refill: FH at the end of display line 198 (R#23 0)
 PCM_ISR:   equ 0CE10h          ; the effects' line interrupt routine (pcm_isr_rom; ISR_RAM jumps to it
                                ; when the next line interrupt is theirs)
 MQ_FADE:   equ 0FEh            ; mus_q: the fade,

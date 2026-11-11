@@ -180,6 +180,17 @@ pcm_vbl_go:                     ; (isr_vbl) the effects' requests and the VBL's 
         ld (BANK_8000),a
         call pcm_vbl
         jr pcm_back
+pcm_fline:                      ; (the front's line interrupt: msx/far3.asm fisr_rom) the effects' refill:
+        ld a,SND_BANK           ; event 5 at FR_R19S (the split's in the game), else a line's
+        ld (BANK_8000),a
+        ld a,(pcm_ev)
+        cp 5
+        jr z,pfl5
+        call pcm_line
+        jr pcm_back
+pfl5:
+        call pcm_split
+        jr pcm_back
 pcm_split_go:                   ; (after the split's writes, both CPUs) their refill, R#19 for the next
         ld a,SND_BANK
         ld (BANK_8000),a

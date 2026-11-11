@@ -40,6 +40,7 @@ j_pcm_vbl:   jp x_pcm_vbl
 j_pcm_line:  jp x_pcm_line
 j_pcm_split: jp x_pcm_split
 j_en_snd:    jp x_en_snd
+j_pcm_front: jp x_pcm_front
 
 SCC_WAVE:   equ 09800h          ; 32 bytes a channel (channels 0-3; 4 plays 3's)
 SCC_FREQ:   equ 09880h          ; 2 bytes a channel: the period's low 8 bits, its high 4
@@ -617,6 +618,18 @@ x_pcm_line:                     ; (a line interrupt of the effects', interrupts 
         pop ix
         ret
 
+x_pcm_front:                    ; (the front, after snd_init) the effects there: its own interrupt
+        ld a,1                  ; routine takes their line interrupts (msx/far3.asm fisr_rom) and R#23
+        ld (pcm_fr),a           ; is 0, so the lines are the display's own (pcm_schf), the last refill
+        ld hl,pcm_schf          ; at line FR_R19S in the split's place
+        ld a,(pcm_pal)
+        or a
+        jr z,xpf1
+        ld hl,pcm_schfp
+xpf1:
+        ld (pcm_tab),hl
+        ret
+
 x_pcm_split:                    ; (after the split's writes) their refill; without effects the R800's
         push de                 ; R#19 back on its split's first line (the Z80's stays the split's)
         push ix
@@ -627,6 +640,9 @@ x_pcm_split:                    ; (after the split's writes) their refill; witho
         call pcm_sync
         jr xpp2
 xpp1:
+        ld a,(pcm_fr)           ; (the front: no split)
+        or a
+        jr nz,xpp2
         ld a,(cpu_r8)
         or a
         ld a,SPLIT_R19E
@@ -679,7 +695,10 @@ ps0:
         ld a,e
         cp 5
         ret z                   ; (after the split: the VBL first, through the split's routine)
-head_pcm:                       ; ISR_RAM: jp PCM_ISR
+head_pcm:                       ; ISR_RAM: jp PCM_ISR (not in the front: msx/far3.asm's routine takes
+        ld a,(pcm_fr)           ; the line interrupts there)
+        or a
+        ret nz
         ld a,(pcm_head)
         or a
         ret nz
@@ -690,7 +709,11 @@ head_pcm:                       ; ISR_RAM: jp PCM_ISR
         ld hl,PCM_ISR
         ld (ISR_RAM+1),hl
         ret
-arm_split:                      ; the split's line interrupt next, its routine's first bytes back
+arm_split:                      ; the split's line interrupt next, its routine's first bytes back (the
+        ld a,(pcm_fr)           ; front: its line FR_R19S, its own routine kept)
+        or a
+        ld a,FR_R19S
+        jr nz,arm_r19
         ld a,(cpu_r8)
         or a
         ld a,SPLIT_R19Z
@@ -1346,6 +1369,21 @@ pcm_schp:                       ; 50 Hz (313 lines): the VBL, lines 250 (past th
         db 66,166
         db 70,0
         db 10,28
+
+pcm_schf:                       ; the front's (R#23 0; R#19 0 would read as the split's: line 2): 60 Hz,
+        db 52,2                 ; the VBL at 212, lines 2, 50, 100, 150, FR_R19S
+        db 48,50
+        db 50,100
+        db 50,150
+        db 48,0
+        db 14,2
+pcm_schfp:                      ; 50 Hz (313 lines): the VBL, lines 250, 2, 66, 132, FR_R19S
+        db 38,250
+        db 65,2
+        db 64,66
+        db 66,132
+        db 66,0
+        db 14,250
 
         include "music_tab.inc"  ; (mus_tab: here, after the code; before the org it came first)
         include "sfx_tab.inc"    ; (sfx_tab, tools/msxsfx.py)
