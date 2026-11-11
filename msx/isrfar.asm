@@ -13,14 +13,18 @@ x_isr_copy:                     ; (init, this bank at A000h) the Z80's routine a
         ld a,(is9958)
         or a
         ret nz
-        ld hl,ISR_RAM+is_gapx-isr_rom   ; V9938: the gap is cmd_stopg's
-        ld (hl),a
-        inc hl
+        ld hl,ISR_RAM+is_gapx-isr_rom   ; V9938: the gap is cmd_stopg's, its copy right after the
+        ld (hl),a                       ; routine (test48: the split's timed part all in RAM, no
+        inc hl                          ; cartridge read, whatever wait states a cartridge adds)
         ld (hl),0CDh
         inc hl
-        ld (hl),cmd_stopg&255
+        ld (hl),(ISR_RAM+ISR_LEN)&255
         inc hl
-        ld (hl),cmd_stopg/256
+        ld (hl),(ISR_RAM+ISR_LEN)/256
+        ld hl,cmd_stopg
+        ld de,ISR_RAM+ISR_LEN
+        ld bc,cmd_stop_end-cmd_stopg
+        ldir
         ret
 xic_r8:
         ld hl,isr8_rom

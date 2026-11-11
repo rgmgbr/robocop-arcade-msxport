@@ -24,10 +24,13 @@ HUD_Y:     equ VIEW_Y+PLAY_H   ; the strip's page lines (234-245, in pages 0 and
                                ; split's writes), the glyphs on 3-10 (tools/msxhud.py), a black line
 SPLIT_R19: equ VIEW_Y+PLAY_H-2 ; R#19: FH at the end of display line 198, the split (isr_rom)
 SPLIT_R19Z: equ SPLIT_R19-1   ; the Z80's: FH at the end of display line 197 (isr_rom: room for the gap)
-SPLIT_GAP: equ 15              ; the Z80 split's turns (13 T-states) from its read of S#1 to its first
+SPLIT_GAP: equ 13              ; the Z80 split's turns (13 T-states) from its read of S#1 to its first
                                ; VDP write: none right after the read that acknowledged FH (the user's
                                ; Hotbit lost such writes, robocop2's SP_GAP), and the display off
-                               ; written mid-line 199 (robocop2: R#1 taken near a line's start)
+                               ; written mid-line 199 (robocop2: R#1 taken near a line's start). The
+                               ; V9958's only (the V9938's gap is cmd_stopg's): 13 since test48, its
+                               ; display off 2166-2994 VDP cycles after FH with 15 on the C-BIOS MSX2+
+                               ; (line 200's latch at 2966), its first write 47 us after the read
 CJ_ROW0:   equ VIEW_Y/16       ; the tile rows a column job draws: 2-14 (the shown lines; row 14's first
 CJ_END:    equ (VIEW_Y+PLAY_H+15)/16   ; CJ_LASTNY lines only: the strip is under it)
 CJ_LASTNY: equ VIEW_Y+PLAY_H-16*(CJ_END-1)

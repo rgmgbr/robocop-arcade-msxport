@@ -3,8 +3,22 @@
 ; --- inputs: joystick 1 or the keyboard (cursor keys, SPACE attacks, M jumps); joystick button A
 ; attacks, B jumps. As read_inputs ($18A2): joy_new = newly pressed, attack held 48 ticks repeats.
         if TAG
-grade_keys:                     ; a test build: keys 1-3 (keyboard row 0 bits 1-3, 0 = pressed) choose
-        xor a                   ; the colour grade, to compare them on a real display; keys 6, 7 and 8
+grade_keys:                     ; a test build: keys 9 and 0, the HUD's diagnosis on the MSX2 on and off
+        ld a,1                  ; (hud_diag: msx/isr.asm); keys 1-3 (keyboard row 0 bits 1-3, 0 =
+        call kb_row             ; pressed) choose the colour grade, to compare them on a real display;
+        bit 1,a                 ; keys 6, 7 and 8
+        jr nz,gk_d1
+        ld a,1
+        ld (hud_diag),a
+gk_d1:
+        xor a
+        call kb_row
+        bit 0,a
+        jr nz,gk_d2
+        xor a
+        ld (hud_diag),a
+gk_d2:
+        xor a
         call kb_row             ; the gunmen up high at once (fo_lim: 1, 3, FO_N), to weigh the
         ld c,1                  ; arcade's number against the Z80's speed on a real machine
         bit 6,a

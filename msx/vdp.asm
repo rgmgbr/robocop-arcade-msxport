@@ -308,6 +308,7 @@ cmd_stop:                       ; (the interrupt routine, V9938: R#18 about to c
         ld a,080h+46
         out (VDP_CTRL),a        ; STOP
         ret
+cmd_stop_end:                   ; (cmd_stopg-cmd_stop_end: msx/isrfar.asm copies it after the split's routine)
 
 ; Unrolled OUTIs (robocop2's outi32): 18 T-states a byte with the M1 wait, against OTIR's 23, still
 ; within the V9938's VRAM slot (robocop2 measured it with openMSX's too_fast_vram_access, none lost on
