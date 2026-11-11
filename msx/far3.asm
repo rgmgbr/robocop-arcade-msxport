@@ -393,9 +393,9 @@ cm_go:
         ld b,34
         call fr_wait
         jp nz,fr_go
-        ld a,1                  ; the demo (the arcade's from its frame 2193): the game's start below,
-        ld (demo),a             ; its inputs recorded (msx/far2.asm)
-        jr fr_out
+        jp fr_cycle             ; the attract again: no demo (the user's choice, 2026-11-11; the arcade
+                                ; plays one from its frame 2193, its recorded inputs did not fit the
+                                ; port's enemies and one found on the port did not convince)
 fr_go:
         call fs_dark            ; (the story's pictures again: the attract's film takes pages 2 and 3)
         call fr_spic
