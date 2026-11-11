@@ -59,15 +59,22 @@ init:
         call page2_rom
         call cpu_detect         ; (a turbo R: this code into its RAM, the game on the R800)
         ld a,(cpu_r8)
-restart:                        ; (A = cpu_r8; interrupts off, IM 1, no line interrupt: the game's end,
-        di                      ; msx/far2.asm, comes back here for the title) the game's RAM
+restart:                        ; (A = cpu_r8 + 2 x the front's mode: 0 the attract, 1 the start at
+        di                      ; once; interrupts off, IM 1, no line interrupt: the game's end,
+                                ; msx/far2.asm, comes back here for the title) the game's RAM
         ld sp,0F380h            ; (C000h-F37Fh) zeroed: a real machine powers on with anything there
         ld hl,0C000h            ; (the Hotbit's HUD showed STAGE CLEAR from a stray ED_PH, hud_init
         ld de,0C001h            ; running before its clear; on C-BIOS test43's pump ran a stray
         ld bc,0F37Fh-0C000h     ; motorcycle job): no state is ever read unset
         ld (hl),0
         ldir
+        ld b,a
+        and 1
         ld (cpu_r8),a
+        ld a,b
+        rrca
+        and 07Fh
+        ld (front_mode),a
         call vdp_detect
         ld a,FAR3_BANK          ; the attract, the title and the start (msx/far3.asm: it returns with
         call mapa               ; the display off, IM 1; the set-up below makes the screen the game's)

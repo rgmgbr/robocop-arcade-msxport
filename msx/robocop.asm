@@ -2,6 +2,11 @@
 ; and new life.
 
 ; --- RoboCop (task_1a, $17B50)
+demo_far:                       ; (the tick, the attract's demo) its inputs (msx/far2.asm)
+        ld a,FAR2_BANK
+        call mapa
+        jp demo_in
+
 robo_init:                      ; (init, once) his starting values: init has zeroed the RAM first
                                ; (C000h-F37Fh), so only those that are not 0
         ld hl,384               ; logged at control (docs/ARCADE_ANALYSIS.md)
@@ -124,8 +129,11 @@ sd_life:
         ret
 
 robo_loss:                      ; A = his loss (FUN_735E): none while a new life's, nor while he dies
-        ld c,a                  ; ($FF8FB9 bit 0 clear, inferred); energy less it, 0 at least; the hit's
-        ld a,(r_state)          ; flash ticks
+        ld c,a                  ; ($FF8FB9 bit 0 clear, inferred), nor in the attract's demo; energy
+        ld a,(demo)             ; less it, 0 at least; the hit's flash ticks
+        or a
+        ret nz
+        ld a,(r_state)
         cp 6
         ret z
         ld a,(r_invul)

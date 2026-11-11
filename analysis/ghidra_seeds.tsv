@@ -15,7 +15,7 @@
 0x196c	function	read_inputs_demo
 0x1b98	label	print_text
 0x1c32	function	ground_probe
-0x1d40	label	score_add
+0x1d40	label	score_entry
 0x1d5c	label	score_add
 0x1fbe	function	print_bcd8
 0x1ff2	function	hud_power
@@ -32,6 +32,7 @@
 0x3420	function	hud_enemy_init
 0x343a	function	hud_enemy
 0x359a	function	main_loop
+0x38a2	label	stage_setup
 0x3a74	function	player_vars
 0x3bcc	function	stage_music
 0x3bf0	label	stage_music_table
@@ -230,6 +231,7 @@
 0x20054	label	lv_back_blockmaps
 0x20070	label	lv_back_blocks
 0x2008c	label	lv_ground_blockmaps
+0x372b8	label	demo_inputs
 0x3848e	label	gun_frames
 0x3900a	label	bike_frames_a
 0x39086	label	bike_frames_b

@@ -25,6 +25,9 @@ tick:
 tk_go:                          ; of the picture to be thrown back when the camera catches up
         call camera_apply
         call read_input
+        ld a,(demo)             ; (the attract's demo: its inputs, msx/far2.asm)
+        or a
+        call nz,demo_far
         call robocop
         call feed_step          ; (the VDP fed between the tick's stages too: the V9938's page builds,
         call eb_update          ; the play-field objects' jobs, a command at a time)

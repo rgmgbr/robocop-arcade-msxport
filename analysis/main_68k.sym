@@ -12,7 +12,7 @@
 17ba wait_vbl1 spins (50 cycles a turn, $FF8008++) until $FF8004 >= 1, clears it, $FF800A++
 17e8 wait_vbl2 the same until $FF8004 >= 2: game play runs at 57.44 / 2 = 28.72 Hz
 1816 sprites_build copies the sprite lists (pointers at $187A..$18A1) into the sprite RAM $FFC000, at most 252 entries; count in $FF8002; then $FF8006 = 1
-359a main_loop handshake with the HuC6280 (DPRAM[3]: $80, wait for $81), then the attract and game frame loops
+359a main_loop handshake with the HuC6280 (DPRAM[3]: $80, wait for $81), then the attract and game frame loops; in the demo the tick counts $FFB538 down ($36BE), then sound $01 and the attract again at $1BC (2026-11-11)
 # Protection (stage 3): the HuC6280 decides the order of the frame's tasks and runs the hit tests.
 3eee prot_task_sequencer DPRAM[1] handshake, then runs the 68000 task whose index the HuC6280 sends in DPRAM[2] (table at $3F38, decoy odd entries never used), until index 2
 3f38 prot_task_table 28 long pointers; the HuC6280's sequence uses 06 03 0F 1B 09 1A 07 0D 08 10 19 17 13 18 05 14 01 02
@@ -53,7 +53,7 @@ c7e0 task_09 a stage's special (table at $C806 by stage: stage 4 and the ending 
 20070 lv_back_blocks 7 longs by stage: the back layer's blocks
 # Player (M2, 2026-11-06)
 18a2 read_inputs in play: $FF8DD0 = the joystick (6 bits, active high), $FF8DD1 = newly pressed, $FF8DD2 = last frame's; fire held 48 frames counts as a new press ($FF8DD4)
-196c read_inputs_demo the attract mode's recorded inputs (inferred)
+196c read_inputs_demo the attract's demo (read_inputs, mode bit 1 clear): when the count $FFB4BA runs out, the next long of the stream at $FFB4B4 (an input word, its ticks) into $FFB4B8; the word to $FF8DD0 (held inputs, new presses) (2026-11-11)
 17b7c player_state_table 7 longs: RoboCop's state handlers by $FFB240
 17b98 player_state_apply when $FFB236 bit 6 is set: state $FFB240 = $FFB241, sub-step $FFB237 = 0
 18184 player_hit_check when $FFB236 bits 7-6 are clear and a hit flag of $FFB3C6/$FFB3C7 is set, runs a reaction (player_hit_table) that sets the next state
@@ -325,7 +325,7 @@ db28 spawns_stage1 stage 1's spawn list (40 records, end mark at $DFC0)
 1a450 solid_pickup types 0-5: touched by RoboCop: weapon 1, 2 or 3, energy + 10, full or maximum + 8; score code $1B3FA
 1a694 solid_timer a pickup near RoboCop waits 320 ticks, then blinks, then goes
 1a33a solid_gone a solid 256 px off the view's centre (or bit 4) goes
-1d40 score_add adds the BCD points of code $FFB520 (table $1DBA, 4 bytes a code) to the score $FFB214
+1d40 score_entry the score's entry: in the demo (mode bit 1 clear) no points, only the HUD's redraw ($1F98); in play score_add $1D5C (the BCD points of code $FFB520, table $1DBA, to the score $FFB214)
 5b1a punch_test box_hit with RoboCop's fist (D2, D3, A1 saved at $FFB586)
 188ba player_ground the ground under and before him (FUN_18be4's four probes): back to his last x ($FFB24E) when one is solid
 # Stage 1 past the crates (2026-11-09): the motorcycle $05, its explosions $0E and wheels $06
@@ -420,3 +420,6 @@ bf40 ed209_smoke_dy words by frame (the walk's bob: 0, -3, -6, -6, ...): draw_2c
 +entry 7c4e
 b99a ed209_spawn ED-209 (type $2C, variant 1) at x 1856, y 479 (D0 $2C01, D1 $540, D2 $116, D3 0, D4 1, D5 1856, D6 479) through $5C00
 +entry b99a
+# The attract's demo (2026-11-11)
+38a2 stage_setup a stage's set-up (play and demo); in the demo (mode bit 1 clear) no PLAYER 1 READY?, the input stream $372B8 into $FFB4B4, $FFB538 = $400 (the demo's 1,024 ticks, $3A46)
+372b8 demo_inputs the demo's recorded inputs: longs (held << 8 | new presses, ticks), 221 of them, 1,235 ticks; the demo plays 1,024

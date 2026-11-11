@@ -81,7 +81,7 @@ $(BUILD)/mame/front/title.png: tools/mamestart.lua
 	cp $(BUILD)/mame/front/snap/robocop/0000.png $(BUILD)/mame/front/bestplayers.png
 front: $(BUILD)/mame/front/title.png
 	$(VPYTHON) -I tools/msxfront.py arcade/robocop.zip $(BUILD)/mame/front/title.png $(BUILD)/mame/front/intro \
-		$(BUILD)/mame/front/bestplayers.png $(BUILD)/conv
+		$(BUILD)/mame/front/bestplayers.png $(IMG)/maincpu.bin $(BUILD)/conv
 
 # The tunes (tools/msxmusic.py): the arcade's, each alone in MAME (tools/mamesound.lua: stage 1's $33
 # for 300 s, ED-209's $38 for 150 s), onto the SCC and the PSG: build/conv/music.bin, music_tab.inc

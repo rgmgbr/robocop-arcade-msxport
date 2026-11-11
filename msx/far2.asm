@@ -12,10 +12,14 @@ x_unused:    ret                 ; (FAR_AT: msx/far3.asm's front)
 j_st_open:   jp x_st_open
 j_flow_go:   jp x_flow_go
 j_st_prep:   jp x_st_prep
+j_demo_in:   jp x_demo_in
 
 ; --- back to the title (the stage's end, the game over): the chips silent, the line interrupt off, the
 ; display off, IM 1 (the BIOS's interrupt routine, as at power-on, while restart sets things up again)
 fx_restart:
+        xor a                   ; (the front's mode: the attract)
+fx_restart_m:                   ; (A = the front's mode)
+        ld (fx_tmode),a
         di
         ld a,SND_BANK
         call map8
@@ -41,7 +45,11 @@ fx_restart:
         out (VDP_CTRL),a
         in a,(VDP_CTRL)
         im 1
+        ld a,(fx_tmode)
+        add a,a
+        ld b,a
         ld a,(cpu_r8)
+        or b
         jp restart
 
 ; --- the stage's end and the game over (the main loop, flow set): never returns
@@ -49,6 +57,17 @@ x_flow_go:
         ld a,(flow)
         cp FL_OVER
         jr z,fg_over
+        cp FL_DEMOGO
+        jr nz,fgd1
+        call fx_nospr           ; a press in the demo: a game at once (the front skips the attract)
+        ld a,MQ_STOP
+        ld (mus_q),a
+        ld a,1
+        jp fx_restart_m
+fgd1:
+        cp FL_DEMOEND           ; the demo over (its 1,024 ticks): as the arcade's ($36C6: sound $01 and
+        jp z,fx_restart         ; the attract again at $1BC, MAME's frame 4321), black at once (fx_restart
+fgd2:                           ; blanks the display and silences the sound), the attract from its start
         call fx_nospr           ; the stage cleared (ED-209 gone, its jingle played): the shutter's
         ld a,030h               ; closing with its sound ($30, the arcade's control frame 3331), then
         call sfx                ; black; stage 2 is not ported: the title again
@@ -108,6 +127,9 @@ sto1:
         ld bc,212*256+011h
         call fx_hmmv
         call vdp_wait
+        ld a,(demo)             ; (the demo: no READY?)
+        or a
+        ret nz
         ld hl,tx_player1
         ld de,VIEW_Y
         xor a
@@ -117,24 +139,35 @@ sto1:
         xor a
         jp txt_draw
 x_st_open:                      ; (after isr_install: READY? on screen)
+        ld a,(demo)             ; (the arcade's demo: $30 23 frames after its start, no READY?)
+        or a
+        ld b,23
+        jr nz,sto_d
         ld b,73
         call fx_waitn
         ld de,VIEW_Y+90         ; the texts away (lines 90-113)
         ld bc,24*256+011h
         call fx_hmmv
         ld b,9
+sto_d:
         call fx_waitn
         ld a,030h
         call sfx
-        ld a,1                  ; (the clock runs)
+        ld a,(demo)             ; (the clock runs; the arcade's demo keeps it at 3:00: MAME's frames
+        xor 1                   ; 2280-4310)
         ld (t_run),a
         ld b,2
         call fx_waitn
         call fx_open
         ld b,3
         call fx_waitn
-        ld a,1                  ; stage 1's tune ($33)
+        ld a,1                  ; stage 1's tune ($33; the demo's too)
         ld (mus_q),a
+        ld hl,demo_script       ; (the demo's inputs from its first tick)
+        ld (fx_line),hl
+        xor a
+        ld (fx_wait),a
+        ld (fx_tmode),a
         ld a,(is9958)           ; V9958: the ring's columns 16-17 (page 1, x 0-31) drawn again
         or a
         ret z
@@ -152,6 +185,51 @@ so1:
         ld a,c
         cp 18
         jr c,so1
+        ret
+
+; --- the attract's demo (the arcade's frames 2193-4321: stage 1 with its recorded inputs, its music):
+; the tick's inputs from demo_script, the arcade's own stream ($372B8, read by its $196C; ticks, the
+; inputs as joy: right 8, left 4, up 1, down 2, attack 10h, jump 20h; 0 ends) for its 1,024 ticks
+; ($FFB538). As the arcade's: the clock stays at 3:00 (x_st_open) and nothing scores (score_add).
+; RoboCop takes no loss (robo_loss: the port's enemies are not all the arcade's, his path would
+; differ). A real attack or jump: a game at once.
+x_demo_in:
+        ld a,(joy_new)
+        and 030h
+        jr z,din1
+        ld a,FL_DEMOGO
+        ld (flow),a
+        ret
+din1:
+        ld hl,(fx_line)
+        ld a,(fx_wait)
+        or a
+        jr nz,din2
+        ld a,(hl)
+        or a
+        jr z,din_end
+        inc hl
+        ld b,(hl)
+        inc hl
+        ld (fx_line),hl
+        ld hl,fx_src
+        ld (hl),b
+din2:
+        dec a
+        ld (fx_wait),a
+        ld a,(fx_src)
+        ld b,a
+        ld a,(fx_tmode)         ; (the script's last tick: its new presses)
+        cpl
+        and b
+        ld (joy_new),a
+        ld a,b
+        ld (joy),a
+        ld (fx_tmode),a
+        ret
+din_end:
+        ld a,FL_DEMOEND
+        ld (flow),a
         ret
 
 ; --- the shutter (MAME, frame by frame): its opening reveals every other line from the screen's
@@ -449,3 +527,4 @@ line_addr:                      ; DE = a page line (0-1023), C = x / 2 -> A = A1
         ret
 
         include "flow.inc"
+        include "demo.inc"

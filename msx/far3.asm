@@ -287,6 +287,9 @@ fr3:
         call fr_isr             ; the VBL's routine (its count, the music's player)
         ld bc,06201h
         call wrreg              ; the display on
+        ld a,(front_mode)       ; (a press in the demo: the story at once)
+        or a
+        jp nz,fr_go
 fr_cycle:                       ; the attract: BEST PLAYERS (bp_screen), PRIME DIRECTIVES typed on page 1,
         call bp_screen          ; its cursor blinking, then the title on page 0 about 9 s with PUSH
         jp nz,fr_go             ; START BUTTON! blinking, then COMMAND.COM; again. Attack or jump starts
@@ -380,9 +383,12 @@ cm_go:
         ld b,34
         call fr_wait
         jp nz,fr_go
-        jp fr_cycle
+        ld a,1                  ; the demo (the arcade's from its frame 2193): the game's start below,
+        ld (demo),a             ; its inputs recorded (msx/far2.asm)
+        jr fr_out
 fr_go:
         call fr_story           ; the arcade's intro story
+fr_out:
         di                      ; the start: the display off, IM 1, the inputs as at power-on
         ld bc,02201h
         call wrreg
