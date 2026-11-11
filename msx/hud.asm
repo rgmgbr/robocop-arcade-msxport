@@ -306,7 +306,11 @@ hr_score:                       ; his lives (the arcade's 1UP's two cells: one p
         ld hl,h_row+HUD_UP_X    ; choice 2026-11-11), then the score's digits, no leading zeros but the
         ld (hl),HC_LIFE         ; last two ($1FBE): 7 of its 8 (the 8th, 10 000 000 points, gave its
         inc hl                  ; cell to his weapon's count: msx/weapons.asm)
-        ld a,(h_lv)
+        ld a,(h_lv)             ; (the lives beyond this one: 2 at the start, 0 on the last; the user,
+        or a                    ; 2026-11-11)
+        jr z,hrs0
+        dec a
+hrs0:
         add a,HC_SC_0
         ld (hl),a
         ld hl,h_row+HUD_SC_X

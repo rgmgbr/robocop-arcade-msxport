@@ -1184,6 +1184,9 @@ around the stage".
   fight, as the weapon's count. A test build's TEST tag leaves it shown. tools/checkframe.py's HUD
   model reads h_lv. test66: pictures 75 exact (lives 3, 2 and 1 among them), nothing too fast, the
   VDP's ports only the BIOS's.
+- **test67 (2026-11-11): the extra lives** (the user: "as vidas EXTRAS além do que ele inicia
+  deveriam ser 2, que é o que o contador deveria mostrar"): the HUD shows the lives beyond the one
+  he plays, 2 at the start, 0 on the last (hr_score: h_lv - 1, 0 at least).
 
 - github.com/rgmgbr/robocop-arcade-msxport, private since 2026-11-06 (the user's decision). Making
   it public is the user's call.
