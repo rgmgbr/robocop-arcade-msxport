@@ -15,7 +15,7 @@ MAXSECONDS ?= 120
 
 IMG := $(BUILD)/arcade
 
-.PHONY: set verify info snap map load scene profile frame proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike rom lab dasm images seeds test clean film
+.PHONY: set verify info snap map load scene profile frame proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike rom lab dasm images seeds test clean film mame
 
 # A stage's joined play field for the MSX (tools/msxlevel.py; build/conv/stage<N>.til/.map/.pal/.png):
 # SCREEN 5 tiles, map and the joint palette (RoboCop at 1-7), in robocop2's formats.
@@ -202,6 +202,15 @@ stages:
 
 # A scripted play-through measuring the scene density by stage (build/mame/play; tools/mameplay.lua).
 PLAYFRAMES ?= 138000
+# The arcade in a window with sound, for comparisons by eye: the one MAME run that is not headless
+# (the user's). The port's keys (tools/mame_keys.cfg): arrows, SPACE attack, M jump; 5 a coin, 1 the
+# start. MAME's own files (settings, F12 snapshots, Shift+F7 / F7 states) go to build/mame/window.
+mame:
+	mkdir -p $(BUILD)/mame/window
+	cd $(BUILD)/mame/window && $(MAME) robocop -rompath "$(CURDIR)/arcade" -window -skip_gameinfo \
+		-ctrlrpath "$(CURDIR)/tools" -ctrlr mame_keys -cfg_directory cfg -nvram_directory nvram \
+		-snapshot_directory snap -state_directory sta -input_directory inp
+
 play:
 	@rm -rf $(BUILD)/mame/play && mkdir -p $(BUILD)/mame/play
 	cd $(BUILD)/mame/play && $(MAMEENV) MAMEPLAY_FRAMES=$(PLAYFRAMES) $(MAME) $(MAMEHEADLESS) \
