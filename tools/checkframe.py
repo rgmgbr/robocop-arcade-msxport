@@ -503,11 +503,11 @@ def check_hud(vram: bytes, regs: list[int], pal: list[int], ram: bytes, lab: dic
     def ram_at(name: str, n: int = 1) -> bytes:
         return ram[lab[name] - 0xE000:lab[name] - 0xE000 + n]
     split = ram_at("split_list", 24)
-    want = bytes([0, 0x9A, 0, 0x9B, 1, 0x99, 8, 0x90]) if v9958 else bytes([0, 0x92] * 3 + [8, 0x90])
+    want = bytes([0, 0x9A, 0, 0x9B, 3, 0x99, 8, 0x90]) if v9958 else bytes([0, 0x92] * 3 + [8, 0x90])
     rh = list(regs)
     rh[8] |= 2
-    if v9958:
-        rh[26], rh[27], rh[25] = 0, 0, 1
+    if v9958:                                   # (its left 8 px masked as the play field's, test68)
+        rh[26], rh[27], rh[25] = 0, 0, 3
     else:
         rh[18] = 0
     ph = list(pal[:16]) + list(split[8:24])
@@ -521,7 +521,7 @@ def check_hud(vram: bytes, regs: list[int], pal: list[int], ram: bytes, lab: dic
         px[:, 0::2], px[:, 1::2] = b >> 4, b & 15
         cells.append(px.tolist())
     row = list(ram_at("h_row", 32))
-    exp = np.array(msxhud.strip(cells, row), np.uint8)
+    exp = np.array(msxhud.strip(cells, row, lab["HUD_GAP_X"] if v9958 else None), np.uint8)
     rgb = np.array([((ph[2 * i] >> 4) * 255 // 7, (ph[2 * i + 1] & 7) * 255 // 7, (ph[2 * i] & 7) * 255 // 7)
                     for i in range(16)], np.uint8)
     bad = (rgb[exp] != shown).any(-1)

@@ -47,8 +47,8 @@ isi2:
         ret
 split_38:                       ; V9938: R#18 0 (three times, the V9958's list being longer), R#16 = 8
         db 0,080h+18, 0,080h+18, 0,080h+18, 8,080h+16
-split_58:                       ; V9958: R#26 0, R#27 0 (page 0 from x 0), R#25 SP2 without MSK, R#16 = 8
-        db 0,080h+26, 0,080h+27, 1,080h+25, 8,080h+16
+split_58:                       ; V9958: R#26 0, R#27 0 (page 0 from x 0), R#25 SP2 and MSK (its left
+        db 0,080h+26, 0,080h+27, 3,080h+25, 8,080h+16   ; 8 px masked as the play field's: hud_cell)
 
 
 isr_vbl:                        ; the VBL (interrupts off): the effects' refill first, then the play
@@ -124,10 +124,10 @@ iv_d0:
         ld (split_list+4),a
         endif
 iv_spr:
-        ld a,008h
+        ld a,028h
         out (VDP_CTRL),a
         ld a,080h+8
-        out (VDP_CTRL),a        ; sprites on
+        out (VDP_CTRL),a        ; sprites on, TP (colour 0 as palette 0: the border is entry 1, black)
         ld a,8
         out (VDP_CTRL),a
         ld a,080h+16
