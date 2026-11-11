@@ -1176,6 +1176,14 @@ around the stage".
   isr_install on the R800. tools/checkframe.py rendered VRAM and never read R#1's BL: it now calls a
   frame with the display off "the display OFF", not exact. test65: pictures 75 exact (R#1 62h),
   nothing too fast, the VDP's ports only the BIOS's.
+- **test66 (2026-11-11): RoboCop's lives in the HUD** (the user: "onde está o contador de vidas?";
+  chose "no lugar do 1UP": "retire o 1UP, pois o jogo só suportará 1 jogador"). The arcade has no
+  lives (one, and continues). The 1UP's two cells (HUD_UP_X) hold a helmet (tools/msxhud.py
+  LIFE_ICON, hand-drawn, RoboCop's white and grey) and the lives left in the score's green digits;
+  hud_update latches `lives` (h_lv) and forces a new row when it changes; ENEMY covers it in a boss
+  fight, as the weapon's count. A test build's TEST tag leaves it shown. tools/checkframe.py's HUD
+  model reads h_lv. test66: pictures 75 exact (lives 3, 2 and 1 among them), nothing too fast, the
+  VDP's ports only the BIOS's.
 
 - github.com/rgmgbr/robocop-arcade-msxport, private since 2026-11-06 (the user's decision). Making
   it public is the user's call.

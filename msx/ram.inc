@@ -288,6 +288,7 @@ wp_cur:    equ HUD+123         ; his weapon ($FFB247: 0, or 1 the crates' three-
 wp_ammo:   equ HUD+124         ; its shots left ($FFB248, BCD; 80h: unlimited)
 h_wp:      equ HUD+125         ; the weapon and its shots this tick's row shows (latched: the checks)
 h_wa:      equ HUD+126
+h_lv:      equ HUD+127         ; RoboCop's lives this tick's row shows (latched: the checks read it)
 HUD_VA:    equ (HUD_Y+HUD_GLYPHY)*128  ; the glyphs' first line in VRAM, page 0 (page 1: + 8000h)
 BUD:       equ VARS+768        ; the sprite budget's work area (E300h-E3FFh; the dumps take E000h-E9FFh)
 e_nb:      equ BUD             ; the enemies' bands (both slots): count, then 16 x (first line, rows)

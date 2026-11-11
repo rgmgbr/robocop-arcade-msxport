@@ -531,7 +531,7 @@ def check_hud(vram: bytes, regs: list[int], pal: list[int], ram: bytes, lab: dic
     wp = (ram_at("h_wp")[0], ram_at("h_wa")[0]) if "h_wp" in lab else (0, 0)
     tag = lab.get("TAG", 0) if lab.get("TAGSPR", 1) == 0 else 0     # (test28 on: the tag in the HUD)
     names = msxhud.hud_row(lay, v["h_e"], v["h_tmin"], v["h_tsec"], ram_at("h_score", 4), bool(v["h_bon"]),
-                           v["h_bhp"], v["h_bstep"], *wp, tag, clear and not v["h_bon"])
+                           v["h_bhp"], v["h_bstep"], *wp, tag, clear and not v["h_bon"], ram_at("h_lv")[0])
     row_ok = [lab["HC_" + nm] for nm in names] == row
     split_ok = split[:8] == want
     time = f"{v['h_tmin']:x}:{v['h_tsec']:02x}"

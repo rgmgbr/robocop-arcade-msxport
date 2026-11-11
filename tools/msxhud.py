@@ -8,7 +8,9 @@ charlayout), printed as the arcade prints them (docs/ARCADE_ANALYSIS.md, "The HU
   a cell with r < 8 points, $8F an empty one (hud_power, $1FF2); palette 4, palette 2 under 8 points;
 - ENEMY: text 17 in palette 2 and eight cells of $64, each the boss's energy / 8 (hud_enemy, $343A);
 - TIME: chars $100-$102 and the time in M:SS (hud_time, $2292); palette 6, palette 2 under 0:30;
-- the score: 1UP (chars $82, $80) and eight BCD digits, no leading zeros but the last two ($1FBE).
+- the score: eight BCD digits, no leading zeros but the last two ($1FBE); the arcade's 1UP (chars $82,
+  $80) before it gave its two cells to RoboCop's lives (one player only: the user's choice,
+  2026-11-11): a helmet (hand-drawn, LIFE_ICON) and their count in the score's green.
 - his weapon: its icon and its shots left at the top right (":48", or "Full" for weapon 0).
 
 On the MSX the strip is one row of 32 cells: the three lines above it stay black (the split's
@@ -64,7 +66,7 @@ BAR_CHARS = [0x64, 0x65, 0x66, 0x67, 0x68, 0x69, 0x6A, 0x6B, 0x8F]  # full, 7..1
 CELLS = (
     [("BLANK", None, None)]
     + [(f"SC_{d}", 0x30 + d, SCORE) for d in range(10)]
-    + [("UP_1", 0x82, SCORE), ("UP_2", 0x80, SCORE)]
+    + [("LIFE", "life", None)]
     + [(f"TY_{d}", 0x30 + d, TIME) for d in range(10)] + [("TY_COL", 0x3A, TIME)]
     + [(f"TYL_{k}", 0x100 + k, TIME) for k in range(3)]
     + [(f"TR_{d}", 0x30 + d, RED_TEXT) for d in range(10)] + [("TR_COL", 0x3A, RED_TEXT)]
@@ -76,6 +78,16 @@ CELLS = (
     + [("WP_ICON", "icon", None)]
     + [(f"TG_{c}", ord(c), TIME) for c in "TESAGCLR"]   # TEST (a test build), STAGE CLEAR
 )
+# RoboCop's lives (the port's: the arcade has one and continues): his helmet, hand-drawn, in the HUD's
+# white and grey (RoboCop's entries 3 and 6), its visor black
+LIFE_ICON = ["..WWWW..",
+             ".WWWWWW.",
+             "WWWWWWWW",
+             "W......W",
+             "WWWWWWWW",
+             ".WGGGGW.",
+             "..WGGW..",
+             "...WW..."]
 # His weapon's icon (the arcade draws sprite cell $164 at the top right, by its shots left): an 8 x 8
 # magazine in the HUD's green, its cartridges in black (hand-drawn; the sprite is 16 x 16)
 WP_ICON = ["11111111",
@@ -132,6 +144,8 @@ def cell(rom: bytes, char: int | str | None, pens: dict[int, int] | None) -> lis
         return [[BLACK] * 8 for _ in range(8)]
     if char == "icon":
         return [[8 if c == "1" else BLACK for c in line] for line in WP_ICON]
+    if char == "life":
+        return [[{"W": WHITE, "G": GREY}.get(c, BLACK) for c in line] for line in LIFE_ICON]
     out = []
     for row in char_pens(rom, char):
         line = []
@@ -155,7 +169,8 @@ def hud_palette() -> bytes:
 
 
 def hud_row(lay: dict[str, int], points: int, tmin: int, tsec: int, score: bytes, boss: bool,
-            bhp: int, bstep: int, weapon: int = 0, ammo: int = 0, tag: int = 0, clear: bool = False) -> list[str]:
+            bhp: int, bstep: int, weapon: int = 0, ammo: int = 0, tag: int = 0, clear: bool = False,
+            lives: int = 3) -> list[str]:
     """The strip's 32 cells, as msx/game.asm's hud_row makes them: tmin and tsec in BCD, score 4 BCD
     bytes (the highest digits first)."""
     row = ["BLANK"] * COLS
@@ -186,7 +201,7 @@ def hud_row(lay: dict[str, int], points: int, tmin: int, tsec: int, score: bytes
                     break
                 row[lay["EBAR_X"] + k], left = "BR_0", left - bstep
     else:
-        row[lay["UP_X"]], row[lay["UP_X"] + 1] = "UP_1", "UP_2"
+        row[lay["UP_X"]], row[lay["UP_X"] + 1] = "LIFE", f"SC_{lives}"
         n = COLS - lay["SC_X"]                  # (7 digits; 8 up to test28)
         digits = "".join(f"{v:02x}" for v in score)[8 - n:]
         shown = False
@@ -197,7 +212,6 @@ def hud_row(lay: dict[str, int], points: int, tmin: int, tsec: int, score: bytes
         if tag and "TAG_X" not in lay:          # (test28: a test build's number in 1UP's place)
             row[lay["UP_X"]], row[lay["UP_X"] + 1] = f"TY_{tag // 10}", f"TY_{tag % 10}"
         elif tag and not any(score):            # a test build: TEST and its number while the score is 0
-            row[lay["UP_X"]], row[lay["UP_X"] + 1] = "BLANK", "BLANK"
             row[lay["TAG_X"]:lay["TAG_X"] + 6] = ["TG_T", "TG_E", "TG_S", "TG_T", f"TY_{tag // 10}",
                                                   f"TY_{tag % 10}"]
         if clear:                               # the stage cleared (msx/weapons.asm x_w_hud, ED_PH >= 3)
