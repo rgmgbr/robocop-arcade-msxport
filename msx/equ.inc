@@ -83,6 +83,7 @@ ed_clr:    equ FAR_AT+15       ;   (the tick, ED-209's phase 3) the stage's clea
 scr_init:  equ FAR_AT+18       ;   (init) the screen's set-up (msx/scrinit_far.asm),
 spr_init:  equ FAR_AT+21       ;   (init) the sprite tables (msx/sprinit_far.asm),
 isr_copy:  equ FAR_AT+24       ;   (init) the interrupt routine into RAM (msx/isrfar.asm)
+game_init: equ FAR_AT+27       ;   (init, after the front) the game's set-up (msx/gameinit_far.asm)
 FL_CLEAR:  equ 1               ; flow: the stage cleared (ED-209 gone, its jingle played),
 FL_OVER:   equ 2               ;   no life left,
 FL_DEMOEND: equ 3              ;   the attract's demo over,

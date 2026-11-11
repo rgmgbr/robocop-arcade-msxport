@@ -7,26 +7,7 @@ demo_far:                       ; (the tick, the attract's demo) its inputs (msx
         call mapa
         jp demo_in
 
-robo_init:                      ; (init, once) his starting values: init has zeroed the RAM first
-                               ; (C000h-F37Fh), so only those that are not 0
-        ld hl,384               ; logged at control (docs/ARCADE_ANALYSIS.md)
-        ld (rx),hl
-        ld hl,FLOOR_Y
-        ld (ry),hl
-        ld a,ENERGY
-        ld (r_energy),a
-        ld a,0FFh
-        if TAGSPR
-        ld (tag_e),a            ; (a test build's tag shows it at the first tick)
-        endif
-        ld (shots),a            ; (the shots free)
-        ld (shots+SHOT_LEN),a
-        ld (shots+2*SHOT_LEN),a
-        ld a,2
-        ld (r_aim),a
-        ld a,8
-        ld (r_dir),a
-        ret
+; (robo_init: msx/gameinit_far.asm, in the far bank FAR2 since F1, docs/FULL_PORT_PLAN.md)
 
 robocop:
         ld a,(r_state)          ; the stage's end (state 5): nothing touches him, no state change

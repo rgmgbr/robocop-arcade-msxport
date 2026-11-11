@@ -9,25 +9,7 @@
 ; with it idle). Lines 768-959 are free for engine 2.
 ; (TC_SLOTS, 255: slot 255 would be tc_slot's "none"; defined in ram.inc, before its tables)
 
-tc_init:                        ; no tile in any slot
-        ld hl,tc_slot
-        ld de,tc_slot+1
-        ld bc,TC_TILES-1
-        ld (hl),0FFh
-        ldir
-        ld hl,tc_tile
-        ld de,tc_tile+1
-        ld bc,2*TC_SLOTS-1
-        ld (hl),0FFh
-        ldir
-        ld hl,tc_ref
-        ld de,tc_ref+1
-        ld bc,TC_SLOTS-1
-        ld (hl),0
-        ldir
-        xor a
-        ld (tc_hand),a
-        ret
+; (tc_init: msx/gameinit_far.asm, in the far bank FAR2 since F1, docs/FULL_PORT_PLAN.md)
 
 tc_get:                         ; DE = a tile: A = the slot holding it (loaded now if none did); DE kept
         ld hl,tc_slot

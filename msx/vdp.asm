@@ -422,45 +422,8 @@ vram_at:                        ; A = A16-A14, HL = A13-A0: VRAM writes from the
         ret
 
 ; (screen_init: msx/scrinit_far.asm, in the far bank: the fixed code's room)
-cmd_tile0:                      ; HMMM 16x16 (SX, SY, DX, DY filled in)
-        db 0,0,0,0, 0,0,0,0, 16,0, 16,0, 0, 0, 0D0h
+; (cmd_tile0: msx/gameinit_far.asm, in the far bank FAR2 since F1, docs/FULL_PORT_PLAN.md)
 
 ; --- the tile cache: TILE_BYTES from bank TILE_BANK on, into VRAM 10000h (page 2) on
-map_load:
-        ld a,MAP_BANK
-        call map8
-        inc a
-        call mapa
-        ld hl,08000h
-        ld de,MAPRAM
-        ld bc,MAP_COLS*32
-        ldir
-        ld a,(is9958)           ; the V9958's own cells (tools/msxlevel.py's .v58: stage 1's police car 8
-        or a                    ; pixels on, its light clear of the 8 masked pixels)
-        ret z
-        ld hl,map58
-        ld b,(hl)
-        inc hl
-        ld a,b
-        or a
-        ret z
-ml1:
-        ld e,(hl)
-        inc hl
-        ld d,(hl)
-        inc hl
-        push hl
-        ld hl,MAPRAM
-        add hl,de
-        ex de,hl                ; DE -> the cell in MAPRAM
-        pop hl
-        ld a,(hl)
-        ld (de),a
-        inc hl
-        inc de
-        ld a,(hl)
-        ld (de),a
-        inc hl
-        djnz ml1
-        ret
+; (map_load: msx/gameinit_far.asm, in the far bank FAR2 since F1, docs/FULL_PORT_PLAN.md)
 

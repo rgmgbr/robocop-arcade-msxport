@@ -1,54 +1,7 @@
 ; msx/isr.asm (included by msx/game.asm): the interrupts (IM 2 from RAM): the HUD's split and the
 ; VBL.
 
-isr_install:                    ; IM 2: the split's line interrupt and the VBL, both ours (the BIOS's
-        ld hl,IM2_TAB           ; interrupt routine no longer runs: no H.TIMI, NEWKEY, JIFFY)
-        ld de,IM2_TAB+1
-        ld bc,256
-        ld (hl),IM2_VEC
-        ldir
-        ld a,FAR2_BANK          ; the CPU's routine into RAM, from the far bank (msx/isrfar.asm)
-        call mapa
-        call isr_copy
-        ld hl,ISR_RAM           ; (the split's routine's first bytes: msx/sound.asm puts them back when
-        ld de,isr_head          ; the line interrupt is the split's again)
-        ld bc,3
-        ldir
-        ld a,(is9958)           ; the split's writes: the strip's scroll and mask, R#16 = 8, then the
-        or a                    ; HUD's colours 8-15 (tools/msxhud.py)
-        ld hl,split_38
-        jr z,isi1
-        ld hl,split_58
-isi1:
-        ld de,split_list
-        ld bc,8
-        ldir
-        ld hl,hud_pal
-        ld bc,16
-        ldir
-        di
-        ld a,IM2_TAB/256
-        ld i,a
-        im 2
-        ld a,(cpu_r8)
-        or a
-        ld a,SPLIT_R19Z
-        jr z,isi2
-        ld a,SPLIT_R19E
-isi2:
-        out (VDP_CTRL),a
-        ld a,080h+19
-        out (VDP_CTRL),a        ; R#19: FH at the end of display line 197 (the R800's: 195)
-        ld a,016h
-        out (VDP_CTRL),a
-        ld a,080h+0
-        out (VDP_CTRL),a        ; R#0: G4, IE1 (the line interrupt)
-        ei
-        ret
-split_38:                       ; V9938: R#18 0 (three times, the V9958's list being longer), R#16 = 8
-        db 0,080h+18, 0,080h+18, 0,080h+18, 8,080h+16
-split_58:                       ; V9958: R#26 0, R#27 0 (page 0 from x 0), R#25 SP2 and MSK (its left
-        db 0,080h+26, 0,080h+27, 3,080h+25, 8,080h+16   ; 8 px masked as the play field's: hud_cell)
+; (isr_install: msx/gameinit_far.asm, in the far bank FAR2 since F1, docs/FULL_PORT_PLAN.md)
 
 
 isr_vbl:                        ; the VBL (interrupts off): the effects' refill first, then the play

@@ -20,46 +20,7 @@ FS_X:      equ FO_W*FO_N       ; the scratch's x
 FV_HI:     equ FIELD_Y0*128/16384  ; the atlas's VRAM address, A16-A14 and A13-A0
 FV_LO:     equ FIELD_Y0*128-FV_HI*16384
 
-fo_init:                        ; the atlas into VRAM (from the blob FLD, 128 bytes a line), no object
-        ld a,FLD_BANK
-        call map8
-        inc a
-        call mapa
-        di
-        ld a,FV_HI
-        ld hl,FV_LO
-        call vram_at
-        ei
-        ld hl,08000h
-        ld de,FIELD_LINES       ; 128 bytes a line
-foi1:
-        ld c,VDP_DATA
-        call outi32
-        call outi32
-        call outi32
-        call outi32
-        dec de
-        ld a,d
-        or e
-        jr nz,foi1
-        ld hl,fo_blk            ; the slots free, nothing drawn
-        ld de,fo_blk+1
-        ld bc,FO_N*SL_LEN-1
-        ld (hl),0
-        ldir
-        ld hl,fo_pic
-        ld b,5*FO_N
-foi2:
-        ld (hl),0
-        inc hl
-        djnz foi2
-        xor a
-        ld (fo_dirty),a
-        ld (fo_busy),a
-        ld (fo_st),a
-        ld a,FO_N               ; (all the arcade shows; a test build's keys 6-8 change it)
-        ld (fo_lim),a
-        ret
+; (fo_init: msx/gameinit_far.asm, in the far bank FAR2 since F1, docs/FULL_PORT_PLAN.md)
 
 fo_arrive:                      ; a gunman has come in field slot cur_slot (the working block): its
         call fo_k               ; rectangle from its anchor, nothing captured or drawn
