@@ -1168,6 +1168,14 @@ around the stage".
   - The attract's tune stops where the arcade's does: its last note at frame 1327, the fire's $24
     at 1332 (MAME, YM3812 key-ons logged: none from 1328 to the demo); the film's command 09. The
     title's voice $46, the logo's static and COMMAND.COM then play over silence, as in the arcade.
+- **test65 (2026-11-11): the turbo R's game shown** (the user: "o jogo não inicia no turbo-r,
+  somente a introdução"). The game ran on the turbo R, its display off: the front leaves it off
+  (fr_out) and the Z80's split routine turns it on each frame (the end of its display-off band),
+  but the R800's (isr8_rom) has no band and never wrote R#1. Since at least test55 (R#1 22h through
+  every game frame on the FS-A1GT, test55 to test64 alike). Now game.asm turns it on after
+  isr_install on the R800. tools/checkframe.py rendered VRAM and never read R#1's BL: it now calls a
+  frame with the display off "the display OFF", not exact. test65: pictures 75 exact (R#1 62h),
+  nothing too fast, the VDP's ports only the BIOS's.
 
 - github.com/rgmgbr/robocop-arcade-msxport, private since 2026-11-06 (the user's decision). Making
   it public is the user's call.

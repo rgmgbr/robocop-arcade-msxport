@@ -479,10 +479,13 @@ def main(argv: list[str]) -> int:
         plain = (show if show.exists() else Path(argv[3]).with_suffix(".pal")).read_bytes()
         pal_bad = g >= len(GRADES) or bytes(pal) != grade_pal(plain, g)
         pal_note = f", palette {'NOT ' if pal_bad else ''}grade {g + 1}"
+    off = not regs[1] & 0x40                # (R#1's BL: the display on; up to test64 the turbo R's game
+                                            # ran with it off, a black screen, its VRAM exact)
     print(f"{prefix}: {'V9958' if v9958 else 'V9938'}, camera {cam}, RoboCop at {rx},{ry} "
           f"(composition {comp}{', moved up a line (y 216)' if up else ''}{pal_note}{enemy_note}{eb_note}"
           f"{hud_note}): "
-          + ("exact" if n == 0 and cover >= 0.6 else
+          + (f"the display OFF (R#1 {regs[1]:02X}): nothing shown" if off else
+             "exact" if n == 0 and cover >= 0.6 else
              f"exact, but only {100 * cover:.0f} % of the play field checked" if n == 0 else f"{n} pixels differ"))
     if n:
         ys, xs = np.nonzero(bad)
