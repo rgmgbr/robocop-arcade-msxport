@@ -37,12 +37,16 @@ than a VBL), each step drawn in the page not shown and shown at a VBL (R#2): the
 (an HMMV of the strip the picture left, an HMMM of its part on screen from its copy in pages 2-3)
 made here; our lines are the arcade's rows less 14 (the title's crop).
 
+BEST PLAYERS (the attract's first screen): bp_pic.bin (the red RoboCop, our lines 26-197, 128 bytes
+a line, its 7 shades in entries 1-7) and bp_data.bin with bp_data.inc (BPD_*: the cycle, the
+palettes, the glyphs, the texts; read with the blob's bank at 8000h).
+
 Writes <out>/flow.inc (READY?'s and GAME OVER's records: msx/far2.asm), <out>/front.inc (the
 front's texts, the title's palette, the story's commands, glyphs and texts: msx/far3.asm),
 <out>/title.bin (256 x 212, 27,136 bytes) and <out>/story.bin (the four pictures as VRAM's lines
 512-703 and 768-959, 128 bytes a line: 49,152 bytes).
 
-usage: msxfront.py <set .zip> <title snapshot .png> <intro snapshots dir> <out dir>
+usage: msxfront.py <set .zip> <title snapshot .png> <intro snapshots dir> <best players .png> <out dir>
 """
 from __future__ import annotations
 
@@ -316,13 +320,94 @@ def story(rom: bytes, snaps: Path) -> tuple[bytes, list[str]]:
     return blob, lines
 
 
+# The attract's BEST PLAYERS (its frames 0-672 from power-on, build/mame/attractfx): the red RoboCop
+# behind the table, its 7 shades cycled (each shade the level of the brightest one 7 - k steps
+# behind, the levels 0, 1, 17, 34, 56, 71, 90, 104 of red: a cycle of 46 frames, measured); BEST
+# PLAYERS typed in red (palette 2's pens: 230/17/56, its edge 195/1/17) a letter every 3 frames, the
+# header in yellow, then the table: the ranks and scores green, the names white, a column a frame; the
+# cursor a green bar. The picture from MAME's frame 44 (the cycle's peak), its shade by its red.
+BP_LEVELS = [0, 1, 17, 34, 56, 71, 90, 104]
+BP_WAVE = [0, 0, 1, 1, 2, 3, 3, 4, 5, 5, 6, 7, 7, 7, 6, 6, 5, 4, 4, 3, 2, 2, 1]   # a step every 2 frames
+BP_TABLE = [("1", "MURPHY", "50000", "04"), ("2", "LEWIS", "48000", "04"), ("3", "ED-209", "47000", "03"),
+            ("4", "SCI-VAX.", "46000", "03"), ("5", "SWORDMST", "43000", "03"), ("6", "GANGAN.H", "35000", "03"),
+            ("7", "STADIUM", "32000", "02"), ("8", "HERO", "31000", "02"), ("9", "O.C.P.", "30000", "01"),
+            ("10", "POLICE", "20000", "01")]
+BP_TOP, BP_BOTTOM = 26, 198             # the picture's lines on our screen (the arcade's rows 40-211)
+
+
+def to3(v: int) -> int:
+    return max(0, min(7, round(v * 7 / 255)))
+
+
+def bestplayers(rom: bytes, png: Path) -> tuple[bytes, bytes, list[str]]:
+    img = np.asarray(Image.open(png).convert("RGB")).astype(int)
+    shade = {v: 7 - i for i, v in enumerate(reversed(BP_LEVELS[1:]))}    # 104 -> 7 ... 1 -> 1
+    pic = bytearray()
+    for y in range(BP_TOP, BP_BOTTOM):
+        row = img[y - DY]
+        idx = [shade.get(int(r), 0) if (g == 0 and b == 0 and y - DY > 30) else 0 for r, g, b in row]
+        pic += bytes((idx[x] << 4) | idx[x + 1] for x in range(0, 256, 2))
+    # the colours: 1-7 the shades, 8-15 the texts' (red, its edge, yellow, its edge, green, its edge,
+    # white, its edge)
+    texts = {8: (230, 17, 56), 9: (195, 1, 17), 10: (230, 230, 0), 11: (176, 176, 0), 12: (34, 195, 90),
+             13: (0, 123, 34), 14: (230, 230, 230), 15: (176, 176, 176)}
+    pal_text = b"".join(bytes([(to3(r) << 4) | to3(b), to3(g)]) for r, g, b in texts.values())
+    pals = b""
+    for step in range(8):                   # entries 1-7 at each step of the cycle
+        for k in range(1, 8):
+            lv = step - (7 - k)
+            pals += bytes([to3(BP_LEVELS[lv]) << 4 if lv >= 0 else 0, 0])
+    full = bytes(2) + bytes(14) + pal_text
+    wave = bytes(BP_WAVE[f // 2] for f in range(2 * len(BP_WAVE)))
+    pens = {"red": {1: 8, 3: 9}, "yellow": {1: 10, 3: 11}, "green": {1: 12, 3: 13}, "white": {1: 14, 3: 15}}
+    glyphs = [[[0] * 8 for _ in range(8)], [[12 if y in (5, 6) and x < 7 else 0 for x in range(8)] for y in range(8)]]
+    index = {}
+
+    def g(ch: str, colour: str) -> int:
+        if ch == " ":
+            return 0
+        key = (ch, colour)
+        if key not in index:
+            index[key] = len(glyphs)
+            glyphs.append([[pens[colour].get(p, 0) for p in row] for row in char_pens(rom, ord(ch))])
+        return index[key]
+
+    def text(parts) -> bytes:
+        out = bytearray()
+        for row, col, segs in parts:
+            out += bytes([0xFE, row, col])
+            for t, colour in segs:
+                out += bytes(g(c, colour) for c in t)
+        return bytes(out + b"\xff")
+    title = text([(16 + DY, 10, [("BEST PLAYERS", "red")])])
+    head = text([(40 + DY, 6, [("NAME     SCORE  RD  TIME", "yellow")])])
+    rows = text([(56 + 16 * k + DY, 3 - len(rank), [(rank + " ", "green"), (name.ljust(12), "white"),
+                                                    (f"{score} {rd} 00:00", "green")])
+                 for k, (rank, name, score, rd) in enumerate(BP_TABLE)])
+    gl = b"".join(bytes((r[i] << 4) | r[i + 1] for r in cell for i in range(0, 8, 2)) for cell in glyphs)
+    parts = [("BPD_WAVE", wave), ("BPD_PALS", pals), ("BPD_PAL", full), ("BPD_GLYPH", gl), ("BPD_TITLE", title),
+             ("BPD_HEAD", head), ("BPD_ROWS", rows)]
+    data, eq, at = b"", [], 0
+    for name, d in parts:
+        eq.append(f"{name}: equ 08000h+{at}")
+        data += d
+        at += len(d)
+    eq += [f"BPD_CYCLE: equ {len(wave)}", f"BP_TOP: equ {BP_TOP}", f"BP_LINES: equ {BP_BOTTOM - BP_TOP}"]
+    return bytes(pic), data, eq
+
+
 def main(argv: list[str]) -> int:
-    if len(argv) != 5:
+    if len(argv) != 6:
         print(__doc__, file=sys.stderr)
         return 2
     rom = char_ROM(argv[1])
-    out = Path(argv[4])
+    out = Path(argv[5])
     out.mkdir(parents=True, exist_ok=True)
+    bpic, bdata, beq = bestplayers(rom, Path(argv[4]))
+    (out / "bp_pic.bin").write_bytes(bpic)
+    (out / "bp_data.bin").write_bytes(bdata)
+    (out / "bp_data.inc").write_text("; generated by tools/msxfront.py: BEST PLAYERS' data (blob BPD at 8000h)\n"
+                                     + "\n".join(beq) + "\n")
     sblob, slines = story(rom, Path(argv[3]))
     (out / "story.bin").write_bytes(sblob)
     data, pal = title(Path(argv[2]))
