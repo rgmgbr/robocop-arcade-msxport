@@ -124,3 +124,10 @@ maps"). The table above leaves map 7 out: about 202 joined tiles (3.5 banks) and
 types ($27, $28 and the ED-209 variant $25, about 100,000 px). With the economies the projection
 becomes about 226-232 banks of 256. It is re-measured when the stage descriptor exists (step F3 of
 docs/FULL_PORT_PLAN.md).
+
+**Map 2 converted (2026-11-11).** Its palette came from MAME in its play (`make stagepal STAGE=2`), its
+play field from the program's maps (tools/levelmap.py: no back layer, black under the front), the
+conversion with stage 1's entries 1-7 (RoboCop's sprites shared) and the flash's 15 fixed
+(tools/msxlevel.py): 80 x 32 cells, 274 distinct tiles (35,072 bytes, 4.3 banks; the projection's 279).
+Its palette awaits the user's look (build/msx/ROBOCOP_ARCADE_stage2_palette.png).
+
