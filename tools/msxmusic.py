@@ -101,6 +101,13 @@ TUNES = {
     # opl2 and opl3 a held chord (one patch family: SCC voices 3 and 4), opl4 two high bell notes; the
     # YM2203's FM 0 and 1 an arpeggio and its echo 0.11 s behind (41 notes each, MIDI 53-77).
     0x32: Tune("intro", ["opl0", "opl1", None, "opl2", "opl3"], ["opn0", "opn1", "opl4"], 16, tail=64),
+    # The continue's ($3C, 3 s, no loop: the port's game over): opl0 the melody (opl1 its echo, 0.2 s
+    # behind, left out as stage 1's echoes), opl2 and opl3 a chord's two voices (one patch family),
+    # opl6 its third, opl4 the bass and opl7 its low doubling (2 notes each), the YM2203's FM 0 a low
+    # roll (as noise). opl5, a bell (modulator x6 over the carrier x2), left out: as a square wave it
+    # stood out a semitone off the arcade's chord (pitch classes against MAME's: 0.55 with it on the
+    # PSG, 0.75 with opl7 there instead).
+    0x3C: Tune("continue", ["opl0", "opl6", None, "opl2", "opl3"], ["opl4", "opl7", "opn0:noise"], 16, tail=64),
 }
 
 
@@ -401,12 +408,19 @@ def opn_ticks(seg, k0, k1, period):
     return out
 
 
-def opn_states(tr, gain=0.0):
-    """A YM2203 voice on the PSG: (volume, period, None) per tick."""
+def opn_states(tr, gain=0.0, noise=False):
+    """A YM2203 voice on the PSG: (volume, period, None) per tick; as noise (a drum, a rumble: $3C's
+    FM 0 rolls at MIDI 16-19), its period from the note as the YM3812 drums'."""
     out = []
     for s_ in tr:
         db = s_["db"] - gain
         f = s_["freq"] * 2.0 ** round(math.log2(s_["cmult"]))
+        if noise:
+            midi = 69 + 12 * math.log2(f / 440) if f > 0 else 60
+            per = max(1, min(31, round(8 * 2 ** ((60 - midi) / 12))))
+            vol = psg_music_vol(db)
+            out.append((vol, per, None) if vol else (0, None, None))
+            continue
         if f < SUB_HZ:
             db = 96
         per = max(1, min(4095, round(PSG_CLOCK / (16 * f)))) if f > 0 else 0
@@ -614,7 +628,7 @@ def convert(path, code):
         name, _, noise = v.partition(":")
         kinds.append("noise" if noise else "tone")
         if name.startswith("opn"):
-            states.append(opn_states(tracks[name], tune.gain.get(name, 0.0)))
+            states.append(opn_states(tracks[name], tune.gain.get(name, 0.0), bool(noise)))
         else:
             states.append(voice_states(tracks[name], kinds[-1], waves, tune.gain.get(name, 0.0)))
     # SCC voice 4 plays voice 3's waveform: the latest one voice 3 set
@@ -835,7 +849,7 @@ PAGE = 6144                   # the bytes of a bank the music uses: A000h-B7FFh.
                               # 3Fh at 9000h (the SCC on), and the MSX Pico+ then shows the SCC's
                               # registers at B800h-BFFFh too (robocop2's docs/PICO_CACHE.md): its tunes
                               # read there came out as the SCC's bytes (test36-39)
-MUSIC = [0x33, 0x38, 0x32]    # the MSX's tunes 1, 2, ... (msx/sound.asm: mus_q)
+MUSIC = [0x33, 0x38, 0x32, 0x3C]    # the MSX's tunes 1, 2, ... (msx/sound.asm: mus_q)
 
 
 def phys(o):

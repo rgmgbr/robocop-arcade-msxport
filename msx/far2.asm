@@ -55,14 +55,14 @@ x_flow_go:
         call fx_waitn
         jp fx_restart
 fg_over:                        ; no life left. The arcade (one life, continues with coins) then shows
-        ld a,MQ_STOP            ; CONTINUE?, INSERT COIN and a count over the scene, and with no coin
+        ld a,4                  ; CONTINUE?, INSERT COIN and a count over the scene, and with no coin
         ld (mus_q),a            ; its attract; without coins here: his last frame held 2 s, the stage's
         ld b,120                ; shutter closing, the arcade's GAME OVER record (palette 0: green with
         call fx_waitn           ; its shadow) centred on black for 4 s, then the title
         call fx_nospr
         ld a,030h
         call sfx
-        call fx_close
+        call fx_close           ; (the continue's tune, $3C, from the death's end: tune 4, 3 s)
         xor a                   ; the display unscrolled on page 0 (the VBL writes these: V9938 R#2
         ld (cur_b),a            ; and R#18, V9958 R#26 and R#27)
         ld a,(is9958)
