@@ -1115,6 +1115,14 @@ around the stage".
     bank 3Fh at 8000h); the stage's end on the Expert: his state 0.09 s after the silence (later
     when he lands from a jump), $4A 1.42 s, $4C 2.22 s, $3B 3.76 s, the shutter 9.27 s, its $30
     whole (0.83 s), the title 1.6 s later.
+- **test60 (2026-11-11): the user on test59** ("a música da intro ficou péssima: um instrumento
+  parece um ruído"; "no start da demo um ruído antes, horrível"):
+  - the attract's tune without the YM2203's FM 1: in the arcade a short quiet thump a bar (30-75
+    Hz, gone in 0.15 s; build/mame/tune31o), test59 played it as the PSG's noise, a hiss every bar;
+  - silence before the demo as the arcade's $01 at 2192 (MQ_STOP and $01 after COMMAND.COM), and
+    the chips silenced as the front exits (fr_out: snd_init): from there nothing updated them till
+    the game's set-up, a tune's notes and its noise held about a second. openMSX's recording of
+    test60: the music to 42.6 s, then silence (RMS 0) to the demo's shutter sound at 44.6 s.
 
 - github.com/rgmgbr/robocop-arcade-msxport, private since 2026-11-06 (the user's decision). Making
   it public is the user's call.

@@ -111,9 +111,11 @@ TUNES = {
     # The attract's ($31, from the round's start to the demo; 2026-11-11, build/mame/tune31): opl0 an
     # ostinato (MIDI 70-89, opl4 its echo 0.11 s behind), opl3 a lower line (46-53, opl7 its echo),
     # opl2 a middle line from 6.7 s (58-61, opl6 its echo), opl1 and opl5 held pads (46-48, 34-36; opl8
-    # opl1's double), the YM2203's FM 1 a hit a bar (as noise). Its loop: 768 ticks (13.34 s) after an
-    # intro without opl2. Left out: the echoes opl4 and opl6, opl8.
-    0x31: Tune("attract", ["opl0", "opl3", None, "opl1", "opl5"], ["opl2", "opl7", "opn1:noise"], 768,
+    # opl1's double), the YM2203's FM 1 a hit a bar. Its loop: 768 ticks (13.34 s) after an
+    # intro without opl2. Left out: the echoes opl4 and opl6, opl8, and the YM2203's FM 1: a short quiet
+    # thump a bar (30-75 Hz, gone in 0.15 s; MAME with every YM3812 voice masked: build/mame/tune31o)
+    # that test59 played as the PSG's noise, a hiss the user found awful (2026-11-11).
+    0x31: Tune("attract", ["opl0", "opl3", None, "opl1", "opl5"], ["opl2", "opl7", None], 768,
                {"opl0": 3.4, "opl3": 2.6, "opl1": 3.6, "opl5": 2.0, "opl2": -1.0, "opl7": 7.8}),
     # (the gains: `calibrate` against the median, then all +3 dB: openMSX's recording of the attract
     # 3.5 dB under MAME's mix of the tune, which has the echoes left out here; pitch classes 0.955)
