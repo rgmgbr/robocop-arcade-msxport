@@ -7,42 +7,7 @@
 ; columns and page builds stop above it); the split (isr_rom) shows it with its own scroll and
 ; colours. Each tick the row is made from the values (latched in h_*) and the cells that changed are
 ; written into VRAM by the CPU (both pages on the V9938, whose display flips between them).
-hud_init:                       ; the strip black (colour 1) in pages 0 and 1, the time, the score,
-        ld hl,cmd_hudv          ; then every cell drawn
-        call vdp_cmd
-        ld hl,cmd_hudv+15
-        call vdp_cmd
-        call vdp_wait
-        call time_init
-        xor a
-        ld hl,score
-        ld (hl),a
-        inc hl
-        ld (hl),a
-        inc hl
-        ld (hl),a
-        inc hl
-        ld (hl),a
-        ld (b_on),a
-        ld (b_demo),a
-        ld a,64
-        ld (b_hp),a
-        ld a,8
-        ld (b_step),a
-        ld a,010h
-        ld (k4_old),a
-        ld hl,h_shown
-        ld b,32
-hi1:
-        ld (hl),0FFh
-        inc hl
-        djnz hi1
-        ld a,0FFh
-        ld (h_e),a              ; (a value no tick reads: the first row is made)
-        jp hud_update
-cmd_hudv:                       ; HMMV 256 x HUD_STRIP of colour 1 at the strip, page 0 then page 1
-        db 0,0,0,0, 0,0,HUD_Y,0, 0,1, HUD_STRIP,0, 011h, 0, 0C0h
-        db 0,0,0,0, 0,0,HUD_Y,1, 0,1, HUD_STRIP,0, 011h, 0, 0C0h
+; (hud_init: msx/gameinit_far.asm, in the far bank FAR2 since F1, docs/FULL_PORT_PLAN.md)
 
 time_init:                      ; the stage's time ($231E: stage 1's 3:00), running: at the game's start
         call t_second           ; and each new life (player_restart $3D78; its sound $30, $26E6: msx/far2.asm

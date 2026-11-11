@@ -6,26 +6,7 @@
 ; cells $4DA, $4DB, $4DC, $4DB, 4 ticks each) changed in VRAM by the CPU as the HUD's cells are:
 ; only the rows and bytes the phases change, in the tick (done when the VBL shows it), into the
 ; V9958's ring while it holds the cell's column, or the V9938's shown page while it holds it.
-an_init:
-        ld a,AN_TICKS
-        ld (an_tick),a
-        xor a
-        ld (an_phase),a
-        if AN_ON
-        ld hl,an_data38         ; each VDP's bytes (the V9958's car 8 pixels on)
-        ld a,AN_B0_38
-        ld c,a
-        ld a,(is9958)
-        or a
-        jr z,ani1
-        ld hl,an_data58
-        ld c,AN_B0_58
-ani1:
-        ld (an_dat),hl
-        ld a,c
-        ld (an_b0),a
-        endif
-        ret
+; (an_init: msx/gameinit_far.asm, in the far bank FAR2 since F1, docs/FULL_PORT_PLAN.md)
 
 an_update:
         if AN_ON

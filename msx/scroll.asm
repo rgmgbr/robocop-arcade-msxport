@@ -171,28 +171,7 @@ cx_of:                          ; A = cam_x / 16
         ret
 
 ; --- V9958: the ring
-v58_start:
-        ld bc,03F02h            ; R#2: page 1 (an odd page, for SP2)
-        call wrreg
-        ld bc,00319h            ; R#25: SP2 + MSK
-        call wrreg
-        xor a
-        ld (col_lo),a
-        ld c,0
-v58s1:
-        push bc
-        ld a,c
-        call v58_target
-        ld a,c
-        call col_now
-        pop bc
-        inc c
-        ld a,c
-        cp 18
-        jr c,v58s1
-        ld a,17
-        ld (col_hi),a
-        ret
+; (v58_start: msx/gameinit_far.asm, in the far bank FAR2 since F1, docs/FULL_PORT_PLAN.md)
 
 v58_target:                     ; A = map column: cj_x, cj_page of its ring slot
         push af
@@ -328,35 +307,7 @@ v58c2:
         ret
 
 ; --- V9938: two pages, R#18 and the page builds
-v38_start:
-        xor a
-        ld (d_page),a
-        ld hl,0
-        ld (d_base),hl
-        ld (cj_page),a
-        ld c,0
-v38s1:
-        push bc
-        ld a,c
-        rlca
-        rlca
-        rlca
-        rlca
-        ld (cj_x),a
-        ld a,c
-        call col_now
-        pop bc
-        inc c
-        ld a,c
-        cp 16
-        jr c,v38s1
-        ld a,1
-        ld (b_dir),a
-        ld hl,16
-        ld (b_base),hl
-        ld a,1
-        ld (b_state),a
-        ret
+; (v38_start: msx/gameinit_far.asm, in the far bank FAR2 since F1, docs/FULL_PORT_PLAN.md)
 
 v38_regs:                       ; B = R#2 (the shown page), C = R#18 (shift d_base - cam_x)
         ld a,(d_page)

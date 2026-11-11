@@ -79,70 +79,10 @@ restart:                        ; (A = cpu_r8 + 2 x the front's mode: 0 the attr
         ld a,FAR3_BANK          ; the attract, the title and the start (msx/far3.asm: it returns with
         call mapa               ; the display off, IM 1; the set-up below makes the screen the game's)
         call front
-        ld a,FAR2_BANK          ; (the screen's set-up: msx/scrinit_far.asm)
-        call mapa
-        call scr_init
-        call tc_init            ; (the tile cache: tiles come in as the scroll wants them)
-        call map_load
-        ld a,RAM2_BANK          ; the code run from RAM (msx/ram2.asm)
-        call map8
-        ld hl,08000h
-        ld de,RAM2_AT
-        ld bc,RAM2_END-RAM2_AT
-        ldir
-        call cr_init
-        ld a,FAR2_BANK          ; (the sprite tables: msx/sprinit_far.asm)
-        call mapa
-        call spr_init
-        ld hl,cmd_tile0
-        ld de,cmd_t
-        ld bc,15
-        ldir
-        ld hl,0
-        ld (cam_x),hl
-        xor a
-        ld (show_pending),a
-        ld (flip_wait),a
-        ld (cam_rem),a
-        ld (cam_step),a
-        ld (pal_pending),a
-        ld a,GRADE0             ; the palette screen_init wrote
-        ld (grade),a
-        ld a,CJ_END
-        ld (cj_row),a
-        call robo_init
-        ld a,(is9958)
-        or a
-        jr z,init38
-        call v58_start
-        jr init_go
-init38:
-        call v38_start
-init_go:
-        call hud_init
-        call an_init
-        call fo_init            ; (the play-field objects: their atlas into VRAM)
-        ld hl,ED_PH             ; (ED-209 not yet, nor the crates' explosion: msx/ed209.asm, msx/boom.asm;
-        ld de,ED_PH+1           ; their bytes, ERAM_END to RAM2_AT, held power-on RAM's FFh)
-        ld bc,RAM2_AT-ERAM_END-1
-        ld (hl),0
-        ldir
-        ld a,SND_BANK           ; the sound: the chips silent (msx/sound.asm), stage 1's tune ($33)
-        call map8
-        call snd_init
-        ld a,SPR_BANK           ; (the SCC off again: with 3Fh at 9000h the MSX Pico+ answers B800h-BFFFh
-        call map8               ; with the SCC's registers, and the far bank's code runs up to BDFFh;
-        ld a,FAR2_BANK          ; test41 did not start on the SX-2; the tune: msx/far2.asm st_open)
-        call mapa               ; the picture into page 1, page 0 black with PLAYER 1 READY? (the
-        call st_prep            ; display still off: the split turns it on, msx/isrfar.asm)
-        call isr_install
-        ld a,(cpu_r8)           ; (the R800's split routine, isr8_rom, has no display-off band to end:
-        or a                    ; the display on here; up to test64 the turbo R's game ran unseen, the
-        ld bc,06201h            ; screen black after the intro)
-        call nz,wrreg
-        ld a,FAR2_BANK          ; READY?'s time, the shutter's opening, the tune (msx/far2.asm)
-        call mapa
-        call st_open
+        ld a,FAR2_BANK          ; the game's set-up (msx/gameinit_far.asm: the screen, the tile cache, the
+        call mapa               ; map, the code run from RAM, the sprites, RoboCop, the first screen, the
+        call game_init          ; HUD, the props, the field's atlas, the sound, READY?, the interrupts and
+                                ; the shutter's opening; in the far bank since F1, FULL_PORT_PLAN.md)
         ld a,(vbl_count)
         ld (last_tick),a
 main:
