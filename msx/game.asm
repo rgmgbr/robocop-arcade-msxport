@@ -136,6 +136,10 @@ init_go:
         call mapa               ; the picture into page 1, page 0 black with PLAYER 1 READY? (the
         call st_prep            ; display still off: the split turns it on, msx/isrfar.asm)
         call isr_install
+        ld a,(cpu_r8)           ; (the R800's split routine, isr8_rom, has no display-off band to end:
+        or a                    ; the display on here; up to test64 the turbo R's game ran unseen, the
+        ld bc,06201h            ; screen black after the intro)
+        call nz,wrreg
         ld a,FAR2_BANK          ; READY?'s time, the shutter's opening, the tune (msx/far2.asm)
         call mapa
         call st_open
