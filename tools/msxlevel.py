@@ -89,6 +89,8 @@ ROBO_SET = {     # entries 1-7 in order (3-bit R, G, B): his OR colours, see the
 STAGE_SET = {    # street-only entries set by hand after ROBO_SET (index: colour), see the docstring
     "stage1": {10: (1, 0, 0)},
 }
+FLASH_ENTRY = 15  # the hit flash's entry (msx/equ.inc FLASH_COL) and its green (SHOW_SET's stage 1)
+FLASH_GREEN = (1, 4, 1)
 SHOW_SET = {     # entries shown in another colour than the fit's, the pictures' pixels kept on them
     # (<name>.show.pal; tools/mkrom.py and tools/checkframe.py take it, the sprite converters match
     # against the fit's .pal): stage 1's 15, the hit flash's entry (msx/equ.inc FLASH_COL), from the
@@ -123,10 +125,13 @@ def error(pal_g: np.ndarray, src: np.ndarray, w: np.ndarray, robo: np.ndarray, r
     return float((dist(src, pl).min(1) * w).sum() + (dist(robo, pl[1:8]).min(1) * rw).sum())
 
 
-def joint_palette(picture: np.ndarray, robo_rgb: np.ndarray) -> np.ndarray:
+def joint_palette(picture: np.ndarray, robo_rgb: np.ndarray, fixed: dict[int, int] | None = None) -> np.ndarray:
     """16 MSX colours (indices into GRID): RoboCop's 15 pens may only use entries 1-7, the
     picture's colours all 16. Weighted k-means in CIELAB (centres snapped to the MSX grid), then
-    single-entry swaps over all 512 MSX colours while they lower the total error."""
+    single-entry swaps over all 512 MSX colours while they lower the total error. Entries in
+    `fixed` (index: GRID index) never move: the other stages keep stage 1's 1-7 (RoboCop's sprites
+    shared) and the hit flash's 15."""
+    fixed = fixed or {}
     cols, counts = np.unique(picture.reshape(-1, 3), axis=0, return_counts=True)
     src = lab(cols.astype(np.float64))
     w = counts ** COUNT_POWER
@@ -141,12 +146,16 @@ def joint_palette(picture: np.ndarray, robo_rgb: np.ndarray) -> np.ndarray:
         d = dist(src, src[chosen]).min(1) * w
         chosen.append(int(np.argmax(d)))
     pal_g[[0] + list(range(8, 16))] = snap(src[chosen])
+    for j, g in fixed.items():
+        pal_g[j] = g
     for _ in range(40):
         pl = GRID_LAB[pal_g]
         lab_b = dist(src, pl).argmin(1)
         lab_r = dist(robo, pl[1:8]).argmin(1) + 1
         new = pal_g.copy()
         for j in range(16):
+            if j in fixed:
+                continue
             mb, mr = lab_b == j, lab_r == j
             ws = w[mb].sum() + rw[mr].sum()
             if ws:
@@ -159,6 +168,8 @@ def joint_palette(picture: np.ndarray, robo_rgb: np.ndarray) -> np.ndarray:
     for _ in range(40):  # swaps: the single best change of one entry to any MSX colour
         trial = None
         for j in range(16):
+            if j in fixed:
+                continue
             for g in range(len(GRID)):
                 if g == pal_g[j]:
                     continue
@@ -223,12 +234,16 @@ def main(argv: list[str]) -> int:
         return 2
     scenery = np.asarray(Image.open(argv[1]).convert("RGB"))
     robo = robocop_colours(Path(argv[2]).read_bytes(), Path(argv[3]).read_bytes())
-    pal_g = joint_palette(scenery, robo)
-    if argv[5] in ROBO_SET:
-        gid = {tuple(g): i for i, g in enumerate(GRID.tolist())}
+    gid = {tuple(g): i for i, g in enumerate(GRID.tolist())}
+    if argv[5] in ROBO_SET:         # (stage 1: its palette as the user approved it, frozen)
+        pal_g = joint_palette(scenery, robo)
         pal_g[1:8] = [gid[c] for c in ROBO_SET[argv[5]]]
         for j, c in STAGE_SET.get(argv[5], {}).items():
             pal_g[j] = gid[c]
+    else:                           # the other stages: stage 1's 1-7 (his sprites shared), 15 the hit
+        fixed = {k + 1: gid[c] for k, c in enumerate(ROBO_SET["stage1"])}    # flash's green, the
+        fixed[FLASH_ENTRY] = gid[FLASH_GREEN]                                # rest fitted round them
+        pal_g = joint_palette(scenery, robo, fixed)
     pal = GRID[pal_g]
     picture, anim = scenery, None
     picture58, anim58 = scenery, None

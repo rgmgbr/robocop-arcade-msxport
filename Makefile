@@ -15,7 +15,7 @@ MAXSECONDS ?= 120
 
 IMG := $(BUILD)/arcade
 
-.PHONY: set verify info snap map load scene profile frame proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike rom lab dasm images seeds test clean film mame
+.PHONY: set verify info snap map load scene profile frame stagepal proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike rom lab dasm images seeds test clean film mame
 
 # A stage's joined play field for the MSX (tools/msxlevel.py; build/conv/stage<N>.til/.map/.pal/.png):
 # SCREEN 5 tiles, map and the joint palette (RoboCop at 1-7), in robocop2's formats.
@@ -258,6 +258,14 @@ proto: frame
 # One game frame for the MSX prototypes (build/mame/frame): full and sprite-less snapshots, palette
 # and sprite RAM (tools/mameframe.lua).
 FRAMEAT ?= 3000
+# A stage's palette RAM as it plays (tools/mamestagepal.lua: a game started with the stage byte forced),
+# for its conversion: build/mame/stagepal<STAGE>/frame_pal.bin, frame_palx.bin and a snapshot.
+stagepal:
+	@rm -rf $(BUILD)/mame/stagepal$(STAGE) && mkdir -p $(BUILD)/mame/stagepal$(STAGE)
+	cd $(BUILD)/mame/stagepal$(STAGE) && $(MAMEENV) MAMESTAGEPAL_STAGE=$(STAGE) $(MAME) $(MAMEHEADLESS) \
+		-rompath "$(CURDIR)/arcade" -nothrottle -seconds_to_run 120 \
+		-autoboot_script "$(CURDIR)/tools/mamestagepal.lua" robocop
+
 frame:
 	@rm -rf $(BUILD)/mame/frame && mkdir -p $(BUILD)/mame/frame
 	cd $(BUILD)/mame/frame && $(MAMEENV) MAMEFRAME_AT=$(FRAMEAT) $(MAME) $(MAMEHEADLESS) \

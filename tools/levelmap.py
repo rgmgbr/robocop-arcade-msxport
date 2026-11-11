@@ -152,6 +152,9 @@ def main(argv: list[str]) -> int:
         tiles = decode_tiles(bytes(region))
         res[which] = layer(prog, stage, which, tiles, pal)
         bmap, used, pens, rgb, codes, ptrs = res[which]
+        if len(used) == 0:      # (stage 2's back layer: an empty block map, nothing drawn)
+            print(f"stage {stage} {which}: block map ${ptrs[0]:X}, blocks ${ptrs[1]:X}: no block used")
+            continue
         (y0, x0), (y1, x1) = used.min(0), used.max(0)
         print(f"stage {stage} {which}: block map ${ptrs[0]:X}, blocks ${ptrs[1]:X}; blocks used "
               f"{len(used)} in rows {y0}-{y1} x columns {x0}-{x1} "
@@ -166,7 +169,15 @@ def main(argv: list[str]) -> int:
     Image.fromarray(front).save(out / f"stage{stage}_front.png")
     Image.fromarray(b_rgb[box]).save(out / f"stage{stage}_back.png")
     # No parallax: the back layer at 1:1 under the front, aligned at the stage's start and repeated
-    # across its width (the back is about half as wide: it was drawn to scroll at half speed).
+    # across its width (the back is about half as wide: it was drawn to scroll at half speed). With no
+    # back layer (stage 2), black under the front's transparent pixels.
+    fh_, fw_ = front.shape[:2]
+    if len(res["back"][1]) == 0:
+        joined = np.where((f_pens > 0)[box][..., None], f_rgb[box], 0).astype(np.uint8)
+        Image.fromarray(joined).save(out / f"stage{stage}_joined.png")
+        print(f"no back layer: black under the front; pictures: {out}/stage{stage}_front.png, _back.png, "
+              f"_joined.png ({joined.shape[1]} x {joined.shape[0]})")
+        return 0
     (by0, bx0), (by1, bx1) = res["back"][1].min(0), res["back"][1].max(0)
     back_box = b_rgb[by0 * 256:(by1 + 1) * 256, bx0 * 256:(bx1 + 1) * 256]
     fh_, fw_ = front.shape[:2]
