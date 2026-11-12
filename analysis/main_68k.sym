@@ -45,7 +45,7 @@ c7e0 task_09 a stage's special by map (task09_specials $C806: map 4 $C828 the ar
 3eca next_round the map $FFB218 = round_table[$FFB21D] (the round, +1 after each stage and bonus round in main_loop)
 3ee2 round_table bytes by round: 01 02 FF 04 03 FF 05 06 07 08 (FF a shooting bonus round): maps 1, 2, bonus, 4, 3, bonus, 5, 6, 7, then the ending
 2348 stage_time_table BCD words by map (index 0 unused): 3:00, 3:00, 4:00, 4:00, 4:00, 5:00, 5:00
-3ca2 stage_intro calls $1DBF6 with the stage mapped through stage_intro_table (the night's R2: the BEST PLAYERS name entry after the ending; the round's intro text is intro_text $1A6E8)
+3ca2 best_players_entry the BEST PLAYERS name entry after the ending (read as stage_intro until 2026-11-12, the night's R2): calls $1DBF6 with the round mapped through stage_intro_table; the round's intro text is intro_text $1A6E8
 3ce2 stage_intro_table bytes by stage: 00 01 02 04 03 05 06 07 08 08 (3 and 4 swapped), read by $3CA2; not the intro texts' index
 1a7e4 stage_text writes a stage's text into the text layer letter by letter (pointers at $1B7D8 by stage; 7-9 by $FFB4EA's score when $FF8000 bit 4 is set: inferred, the shooting bonus)
 # Level maps (M1, 2026-11-06): two-level maps, see docs/ARCADE_ANALYSIS.md "Level maps"
@@ -65,7 +65,6 @@ c7e0 task_09 a stage's special by map (task09_specials $C806: map 4 $C828 the ar
 181de player_hit_table 5 longs: the hit reactions
 185ee player_shot_table 4 longs: the shot routine by weapon ($FFB247)
 185fe player_shot_0 fires weapon 0's shot (also weapons 2 and 3)
-18636 player_shot_1 fires weapon 1's shot
 18f98 player_flash the muzzle flash's frame: 5 + $18FE4[aim] (weapon 3: other frames)
 19260 player_spark while $FFB26D bit 7 is set, adds one 16x16 sprite (code $167) to the list at $FFB080 for 4 frames (inferred: a muzzle flash or spark)
 17bbc player_st0 state 0: on the ground (walk, crouch, punch or shoot, the jump's start); with $FFB3CA bits 0-1 a scripted sequence (gun draw)
@@ -106,8 +105,8 @@ c7e0 task_09 a stage's special by map (task09_specials $C806: map 4 $C828 the ar
 5ffc obj_draw_table 45 longs by type - 1: the objects' draw routines (types $01, $02, $08: obj_draw_armed; $03, $09, $0F, $1D and more: draw_big $84FA; $0A, $0B: draw_scenery $8C90)
 66f8 obj_draw_armed an armed object's draw (types $01, $02, $08): its frame (sets $38194 by type, +$12), then, when +$1E is set, its gun's record over it (gun_frames by type - 1, +$12 - 1, +$1E - 1); found 2026-11-09
 3848e gun_frames longs by type - 1 -> by frame - 1 -> by +$1E - 1: the guns' frame records (+$1E 1 a pistol, 2-5 one gun, 6 a tank on the back with a hose); frames without a gun point at an empty record ($385E6)
-60b2 obj_01 type $01: a thug walking in slowly (stage 1)
-6770 obj_02 type $02: a gunman up high (stage 1: fire escapes, roofs)
+6770 obj_02 type $02: a gunman up high (stage 1: fire escapes, roofs); a first action +$18 $Ex (the records' 225 = $E1) gives x replacements: +$46 = x, its +$1E, x and y kept at +$41, +$42, +$44; dying, at its 24th tick (+$47) a new $02 at that place (obj_02_again) while +$46 > 0 (REA 2026-11-12; map 1's records at 1615 and 1663, y 359, carry $E1)
+6a02 obj_02_again a new type $02 from a dying one (obj_02's +$18 $Ex): its variant, x and y (+$42, +$44), +$46 (one less), +$13, energy 1, +$41 as +$1E and +$41, +$20, +$28 (REA 2026-11-12)
 85c6 obj_05 type $05: a fast runner (stage 1, inferred)
 8baa obj_06 type $06: thrown debris (inferred)
 8c0a obj_07 type $07: a gunman in a window (inferred)
@@ -128,19 +127,29 @@ a772 obj_1d type $1D, the bald thrower: (stage 1, twice: triggers 1487 and 1663,
 2822 obj_spawn copies a 24-byte spawn record into a free object of $FF8FC8 (+$13 from the record's byte 12 at $2870; a $03 increments $FF9838 into its +$26 and a $04 takes the current $FF9838: the hostage pairs), then energy_by_difficulty
 db28 spawns_stage1 stage 1's spawn list (40 records, end mark at $DFC0)
 6ad6 obj_2b_walk type $2B's only action (variant 1 runs it for 255 ticks)
-1300c obj_sprites the objects' sprite list (from $FF8FC8 into the list at $FF9D0C, inferred)
+1300c bonus_target_sprites the bonus round's targets' sprite list (read as obj_sprites until 2026-11-12; REA): its 40-byte entries from $FF8FC6 to $FF9246 (bit 7 live, bit 5 not drawn), the pose tree $16EBA by an entry's bit 6, camera-relative ($FF8F7C, $FF8F7E), into list 1 ($FF9D0C); palette $F000 while +1 bit 6
 127d4 draw_1c type $1C's draw (read as obj_sprite_one until 2026-11-12): none while dying; pose +$12, then +$1F (the flame), from robot_poses ($16B0C) into list 1 ($FF9D0C, at most $C0 entries) through pose_emit, never mirrored; palette $F000 while +$13
 15052 obj_sprites_b another loop over the objects writing $FF9D0C (inferred)
-1381c spr_build_more five sprite routines, then three single objects ($FF9246, $FF9254, $FFB4EE) with the pose tree at $173C6 into the list at $FFAC6C (called from $12F42)
+1381c bonus_crosshair the bonus round's crosshair, gun and lock (read as spr_build_more until 2026-11-12; REA): $1388C, $139D0, $13A88, $13B94, $13AFC in that order, then three pose_emit2 (the crosshair $FF9246, the gun $FF9254, the lock box $FFB4EE; pose tree $173C6) into list 4 ($FFAC6C); called by bonus_s1 ($12F42)
 13964 pose_emit2 A1 object, A3 pose tree, D6/D5 indexes: its 12-byte pieces into the list at A6 (count) +2 (the entries)
-1388c spr_part_a a sprite routine called first by spr_build_more (inferred)
-139d0 spr_part_b called by spr_build_more (inferred)
-13a88 spr_part_c called by spr_build_more (inferred)
-13afc spr_part_d called by spr_build_more (inferred)
-13b94 spr_part_e called by spr_build_more (inferred)
-12eb4 spr_task the frame's sprite building: calls $12C84, $1381C (the shooting bonus), $1413C, $13C3A, $1300C, $12D22, $130C8 (inferred)
-130c8 spr_main_a a routine of spr_task with PC-relative tables at $1310E and $13724 (inferred)
-13c3a spr_main_b a routine of spr_task calling $13C54, $13E70, $14000 (inferred)
+1388c bonus_xhair_move the crosshair ($FFB4F0, $FFB4F4, 16.16) by the stick ($FF8DD0's low nibble: bonus_stick_dirs' dx, dy x $300; a quarter while locked), kept within camera + 16 to + 240 across and + 40 to + 208 down; copied to $FF9248 and $FF925A (REA 2026-11-12)
+139d0 bonus_gun_burst the gun ($FF9220 = the crosshair's x): an attack press ($FF8DD1 bit 4) runs a 6-step burst ($13A70 ticks, $13A7C fire flags: $FF921E bit 0, sound $0F through $199A) (REA 2026-11-12)
+13a88 bonus_lock_box while locked ($FFB4EE bit 0): $FFB4FC counts 0-6 every 4 ticks ($FFB4BE), the box's size $FFB4FA from $13AEE, the beep $0C every 4 ticks; unlocked: both 0 (REA 2026-11-12)
+13afc bonus_target_at the first live target (bit 7 set, bits 5 and 4 clear) whose box (bonus_target_boxes by bit 6) holds the crosshair -> $FFB4FE (0: none); the targets passed over lose bit 6 of +1 (REA 2026-11-12)
+13b94 bonus_lock_hit with $FFB4FE set and the crosshair still in its box: locked ($FFB4EE bit 0, the target's +1 bit 6); the gun firing ($FF921E bit 0) and the box's word 4 zero: hit (+0 bit 4 set, +1 bit 6 clear); else unlocked ($FFB4EE bit 0, $FFB4FE and $FFB4FA cleared) (REA 2026-11-12)
+12eb4 bonus_obj_recs data, not code (read as spr_task until 2026-11-12; the night's R2, REA): the records bonus_s0_objs copies into the crosshair ($FF9246), the gun ($FF9254), $FF921E and the lock box ($FFB4EE), x and y camera-relative; up to $12EEF
+130c8 bonus_target_colours the TARGET text's colour cycle (read as spr_main_a until 2026-11-12; the night's R2): PC-relative tables at $1310E and $13724; called by bonus_s1
+13c3a bonus_spawner the bonus round's target spawner (read as spr_main_b until 2026-11-12; the night's R2): calls $13C54, $13E70, $14000; called by bonus_s1
+1413c bonus_movers the bonus round's targets' movers (the night's R2); called by bonus_s1
+12b44 bonus_states longs by $FFB4C0: $12B50 the set-up, $12EF0 the shooting, $13122 the results (REA 2026-11-12)
+12b50 bonus_s0 the set-up state: its sub-state $FFB4C2 through bonus_s0_subs, then $1AED6 (REA 2026-11-12)
+12b6c bonus_s0_subs longs by $FFB4C2: $12B78, $12DAE (bonus_tune), $12E14 (bonus_s0_objs)
+12e14 bonus_s0_objs $FFB4C0 = 1 (the shooting next), $FFB4C4 = $48; bonus_obj_recs into the crosshair, gun, $FF921E and lock-box objects (x + $FF8F7C, y + $FF8F7E); $FFB4C2 = 0 (REA 2026-11-12)
+12ef0 bonus_s1 the shooting (REA 2026-11-12): $FFB4BE + 1 a tick; every $48 ticks ($FFB4C4) $FFB4D0 - 1, and past 0 $FFB4C0 = 2 (the results); else $12C84 at each $48-tick step; then each tick bonus_crosshair, bonus_movers, bonus_spawner, bonus_target_sprites, $12D22, bonus_target_colours
+13122 bonus_s2 the results state (its sub-states at $13138; the night's R2)
+16eba bonus_target_poses longs by an entry's bit 6: the targets' pose trees (bonus_target_sprites)
+1794c bonus_target_boxes longs by an entry's bit 6: a target's box (dx, dy, half w, half h; $5555 none; word 4 zero: it can be hit)
+13924 bonus_stick_dirs words by the stick's nibble ($FF8DD0 & $F): the crosshair's dx, dy, 4 bytes a direction
 7aba obj_draw an object's frame (A1: count, then 6-byte pieces: Y word = flags | dy, code, X word = palette | colour | dx) into the list obj+$28 picks (table $7C2E, limits $7C42); mirrored by obj+$14 bit 0; palette from the piece or obj+$13, 15 while obj+$2B ($7BBC-$7BE4: the piece's own unless it is 15, then +$13); nothing while +$29 is 0; found by a MAME watchpoint on the list (2026-11-07)
 
 65a6 obj_face an object turns to RoboCop's side at its speed (+$A negated, +$14 = 1, when his x is below its x)
@@ -281,7 +290,12 @@ db28 spawns_stage1 stage 1's spawn list (40 records, end mark at $DFC0)
 +entry 13a88
 +entry 13afc
 +entry 13b94
-+entry 12eb4
++entry 12b50
++entry 12b78
++entry 12e14
++entry 12ef0
++entry 13122
++entry 1413c
 +entry 130c8
 +entry 13c3a
 +entry 13c54
@@ -382,7 +396,6 @@ aeee obj_24 type $24, map 4's boss's claws (frame = variant): actions $AF34 on i
 +entry aeee
 +entry 11242
 18636 player_shot_1 fires weapon 1's shots (the table at $185F6 by weapon: 0, 2, 3 -> $185FE)
-+entry 18636
 11274 shot_fly a shot's state 0 (the handler table $1126C by +$E): its flight
 1146a shot_spark a shot's state 1 (the handler table $1126C by +$E)
 +entry 11274
@@ -401,7 +414,6 @@ a5ce grenade_spawn a type $1E object: D0 x, D1 y, D2 x speed, D3 y speed (16.16,
 +entry a9e4
 +entry a5ce
 +entry 4d52
-+entry a772
 5c64 obj_death_hop a killed object's hop: vx $5CA8[type] away from RoboCop, vy $5D60[type], in the air with gravity when vy is not 0
 5ca8 death_hop_vx longs by type (16.16): $01, $2B, $1D 3.0
 5d60 death_hop_vy longs by type (16.16): $01, $2B, $1D -10.0
@@ -644,7 +656,7 @@ c894 end7_rescue RoboCop driven to $28; within 48 px the next state
 2c62 music_full sends $C0 (the music's volume back to full) with snd_delay around it
 2c7c boss_seq_init clears $FFB3CC-$FFB3D1 and sets $FFB3CE = $C0 (task_01's fade level)
 2ca4 snd_delay a busy-wait ($2000 loops) between two sound commands
-12b2e bonus_run the bonus loop's dispatcher by $FFB4C0, then $FFB4C2 (tables $12B44, $12B6C)
+12b2e bonus_run the bonus loop's dispatcher: the state $FFB4C0 through bonus_states ($12B44: $12B50 the set-up, $12EF0 the shooting, $13122 the results); the set-up's sub-state $FFB4C2 through $12B6C (REA 2026-11-12)
 12dae bonus_tune the bonus round's tune $3A once ($FFB4BD bit 7), 56 frames, then sub-state 2
 116c pal_load VBL: serves the request $FF8DCA, a nibble a layer (text, sprites, tiles1, tiles2): set n copies 128 longs from the pointer tables $160C/$1610/$1648/$1680 (main) and $16AC/$16B0/$16E8/$1720 (ext); 15 zeroes the layer (pal_zero)
 174c pal_zero clears a layer's 512 bytes of palette RAM, main ($310000 + D5) and ext ($314000 + D5)
