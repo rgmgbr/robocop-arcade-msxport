@@ -74,6 +74,8 @@ anu2:                           ; A = the cell's x in its page, an_hi the page
         and 03Fh
         ld d,a
         ld e,l                  ; DE = A13-A0
+        ld a,FAR2_BANK          ; (the phases' bytes are FAR2's, msx/gameinit_far.asm's anim.inc: here
+        call mapa               ; A000h held FAR or a sprite bank, the light's garbage since F4, F4b-2)
         ld a,c
         ld hl,(an_dat)
         ld bc,AN_NR*AN_NB

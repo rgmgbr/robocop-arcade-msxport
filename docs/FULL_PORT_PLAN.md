@@ -330,6 +330,13 @@ build/archive/w3/f4b1.md):**
   thrower's grenade can stay drawn in the scenery where it landed (x 641, line 216), once in about 10
   runs of a walk that turns at the thrower; build/archive/w3/f4b1.md.
 
+**F4b-2, the faults of 8.2 (2026-11-12; report build/archive/w3/f4b2.md):**
+- The police car's light (map 1, since F4): an_update read its phases' bytes at A000h with FAR, an ENE
+  or an SPR bank there (in 108 writes of the start: banks 50, 19, 18 and 7, never FAR2), so every phase
+  wrote garbage into the light's 3 x 3 bytes (17-18 pixels off in the first seconds' frames; the
+  standard frames come after the camera has left it). FAR2 is mapped before the read (5 bytes): the
+  light's frames at the start exact on the five machines.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
