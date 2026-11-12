@@ -250,6 +250,16 @@ Each map step starts by reading its types (REA, MAME logs) and ends with its ROM
   - RoboCop's movement, the camera, the maps' starts and ends (spec_movement.md);
   - the bonus rounds and the ending (spec_bonus_ending.md).
 
+**F4's constraint found (2026-11-11 night):**
+- The HUD's strip is 12 lines: lines 200-211 shown, the glyphs from 203.
+- On the Z80's split, lines 200-202 lie under the display-off band; the R800's split has no band,
+  so all 12 show.
+- Page 3's largest free block is 11 lines (1013-1023); lines 1008-1012 hold sprite set 1's colours
+  and attributes.
+- So the strip in page 3 needs either a new arrangement of page 3 (12 free lines), or room in the
+  R800's split for the band (it has none today: 4,464 of 4,448 VDP ticks).
+- A test ROM of that split for the Hotbit and the turbo R comes before the engine's rows.
+
 **Next, in this order:**
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
