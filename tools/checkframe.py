@@ -403,9 +403,9 @@ def main(argv: list[str]) -> int:
         x = struct.unpack_from("<H", ram, sh + 8 * k + 2)[0] - WORLD_X0 - 8 - base
         if not 0 <= x < 256:
             continue
-        ys = (ram[sh + 8 * k + 5] - 9) & 255
-        if ys == 216:
-            ys = 215
+        ys = struct.unpack_from("<H", ram, sh + 8 * k + 5)[0] - 256 - 9     # its page line less 9, in 16
+        if ys & 255 == 216:                         # bits (the vertical maps' views pass line 255; the
+            ys -= 1                                 # sprite's y is its low byte, 216 a line up: rs_shots)
         shot = spr[f"shot{kinds[aim]}"]
         for v in range(16):
             for u in range(16):
@@ -431,10 +431,13 @@ def main(argv: list[str]) -> int:
             kind = 13 if e[12] else eb_kinds[e[1] if e[1] < 20 else e[1] & 15]
             bul = spr[f"shot{kind}"]
             bx = e[15] - (32 if e[13] & 0x80 else 0)
+            by = (e[6] | e[7] << 8) - 256 - 9           # its line in 16 bits (its sprite's y, e[14], is the
+            if by & 255 == 216:                         # low byte: msx/bullets.asm eb_place)
+                by -= 1
             for v in range(16):
                 for u in range(16):
                     c = bul[v, u]
-                    sx, sy = bx + adj + u, e[14] + 1 - VIEW_Y + v
+                    sx, sy = bx + adj + u, by + 1 - VIEW_Y + v
                     if c and x_lo <= sx < x_hi and 0 <= sy < h:
                         exp_idx[sy, sx] = c
                         valid[sy, sx] = True
