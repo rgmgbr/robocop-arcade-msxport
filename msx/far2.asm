@@ -25,11 +25,15 @@ j_camv_dec:  jp x_camv_decide
 j_camv_app:  jp x_camv_apply
 j_v_rows:    jp x_vrows
 j_camv_rdy:  jp x_camv_ready
+j_lift_tick: jp x_lift_tick
+j_lift_go:   jp x_lift_go
         include "camlocks.inc"  ; (the camera's locks by map: tools/mkrom.py)
 
         include "gameinit_far.asm"
         include "pground_far.asm"
         include "vscroll_far.asm"
+        include "lift_far.asm"
+        include "lifts.inc"     ; (the lifts by map: tools/mkrom.py)
 
 ; --- the stage's clear (msx/ed209.asm's phase 3, through msx/robocop.asm clear_far2), from the silence
 ; after ED-209 has gone: RoboCop's state 5 (he holsters his gun), the sounds, the shutter

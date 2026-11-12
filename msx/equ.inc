@@ -97,7 +97,9 @@ pg_air:    equ FAR_AT+36
 camv_dec:  equ FAR_AT+39       ;   (the vertical maps, F4: msx/vscroll_far.asm) the camera's decide
 camv_app:  equ FAR_AT+42       ;   and apply (both axes),
 v_rows:    equ FAR_AT+45       ;   the row jobs,
-camv_rdy:  equ FAR_AT+48       ;   the V9938's tick hold
+camv_rdy:  equ FAR_AT+48       ;   the V9938's tick hold,
+lift_tick: equ FAR_AT+51       ;   the lifts (msx/lift_far.asm): their tick, RoboCop on one
+lift_go:   equ FAR_AT+54
 FL_CLEAR:  equ 1               ; flow: the stage cleared (ED-209 gone, its jingle played),
 FL_OVER:   equ 2               ;   no life left,
 FL_DEMOEND: equ 3              ;   the attract's demo over,

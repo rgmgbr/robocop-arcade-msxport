@@ -201,6 +201,8 @@ sg2:
         ld a,(st_one)
         or a
         jr nz,sg_one
+        call lift_go_w          ; (on a lift: its ride, msx/lift_far.asm: Z when he rides this tick)
+        jr z,sg_c
         call pg_aim_w           ; (the other maps: player_aim by the ground's class, the move with the
         call r_clamp            ; stairs' diagonals, the clamp, player_ground: msx/pground_far.asm)
         call pg_ground_w
@@ -394,3 +396,20 @@ rat_punch:
         ld (r_ptime),a
         ret
 
+lift_go_w:                      ; (far calls into msx/lift_far.asm; NZ with no lift in the map)
+        ld a,(lf_n)
+        or a
+        jr nz,lgw1
+        inc a
+        ret
+lgw1:
+        ld a,FAR2_BANK
+        call mapa
+        jp lift_go
+lift_w:
+        ld a,(lf_n)
+        or a
+        ret z
+        ld a,FAR2_BANK
+        call mapa
+        jp lift_tick

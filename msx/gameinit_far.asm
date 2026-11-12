@@ -19,6 +19,11 @@ gi_r:
         call tc_init            ; (the tile cache: tiles come in as the scroll wants them)
         call map_load
         call v_init             ; (the camera's start, the view's rows, R#23)
+        xor a                   ; the lifts (maps 2-7: msx/lift_far.asm)
+        ld (lf_n),a
+        ld a,(st_one)
+        or a
+        call z,x_lift_init
         ld a,RAM2_BANK          ; the code run from RAM (msx/ram2.asm)
         call map8
         ld hl,08000h
