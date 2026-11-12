@@ -602,19 +602,19 @@ gnd_probe:                      ; HL = world x, DE = world y: A = 0 none, 1 soli
         rrca
         rrca
         rrca
-        and 0Fh
-        ld d,a
-        ld hl,gnd_solid
+        and 0Fh                 ; (map 1: its words in MAPRAM carry the ground too, tools/mkrom.py)
+        ld hl,MAPRAM+1
+        or a
+        jr z,gpm2
+        ld de,MAP_COLS*2
+gpm1:
+        add hl,de
+        dec a
+        jr nz,gpm1
+gpm2:
         add hl,bc
-        call gpb_bit
-        jr z,gpb_no
-        ld hl,gnd_street
-        add hl,bc
-        call gpb_bit
-        ld a,1
-        jr z,gpb_out
-        ld a,3
-        jr gpb_out
+        ld d,(hl)
+        jr gpb_cell
 gpb_no:
         xor a
 gpb_out:
@@ -638,6 +638,7 @@ gpb_tall:                       ; HL = y - 256, BC = the column x 2: the row (y 
         cp (hl)
         jr nc,gpb_no
         call map_word           ; (its word's high byte)
+gpb_cell:
         ld a,d                  ; (the cell's bit 7 in bit 7, its bits 0-5 in bits 1-6)
         rla                     ; (bit 7: solid)
         jr nc,gpb_no
@@ -648,18 +649,3 @@ gpb_tall:                       ; HL = y - 256, BC = the column x 2: the row (y 
         jr nz,gpb_out
         ld a,3
         jr gpb_out
-gpb_bit:                        ; HL -> a column's mask, D = the row: NZ when its bit is set
-        ld a,d
-        cp 8
-        jr c,gbb1
-        inc hl
-        sub 8
-gbb1:
-        ld e,(hl)
-        inc a
-gbb2:
-        rrc e
-        dec a
-        jr nz,gbb2
-        bit 7,e
-        ret
