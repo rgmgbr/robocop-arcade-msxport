@@ -574,7 +574,11 @@ isi1:
         ld a,IM2_TAB/256
         ld i,a
         im 2
-        ld a,(cpu_r8)
+        ld a,8
+        out (VDP_CTRL),a
+        ld a,080h+16
+        out (VDP_CTRL),a        ; R#16 = 8: the first split (before any VBL) puts the strip's colours into
+        ld a,(cpu_r8)           ; 8-15 (the R800's writes no R#16; test88's put them into 0-7, a frame)
         or a
         ld a,SPLIT_R19Z
         jr z,isi2
