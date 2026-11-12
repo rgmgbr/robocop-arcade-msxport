@@ -170,10 +170,26 @@ def main(argv: list[str]) -> int:
         atlas, tab = f["atlas"], f["tab"]
         rw, rh_, _, _ = (int(v) for v in f["rect"])
         stage = stage.copy()
+
+        def fo_line(k: int, py: int) -> int:
+            # its rectangle's map line: fo_py is a page line (8 bits, msx/field.asm fo_arrive), the map line
+            # itself on the maps of one page; on the vertical maps (F4: a page line is a map line mod 256)
+            # the one nearest its field slot's world y (fo_blk, en_on's layout) less FO_DY and 256 (test88-89
+            # put map 2's gunmen at y 607-623 on map lines 64-80, out of the view, on the FS-A1GT); a free
+            # slot's: the one the view's ring shows
+            if not vert:
+                return py
+            if "fo_blk" in lab and "FO_DY" in lab and "SL_Y" in lab:
+                blk = lab["fo_blk"] - 0xE000 + k * lab["SL_LEN"]
+                if ram[blk]:
+                    want = struct.unpack_from("<H", ram, blk + lab["SL_Y"])[0] - lab["FO_DY"] - 256
+                    return py + 256 * round((want - py) / 256)
+            return VIEW_Y + ((py - VIEW_Y) & 255)
+
         for k in range(5):
             pic = ram[lab["fo_pic"] - 0xE000 + k]
             mx = struct.unpack_from("<H", ram, lab["fo_mx"] - 0xE000 + 2 * k)[0]
-            py = ram[lab["fo_py"] - 0xE000 + k]
+            py = fo_line(k, ram[lab["fo_py"] - 0xE000 + k])
             if ram_b("fo_busy") == k + 1 and ("fo_st" not in lab or ram_b("fo_st") >= 4):
                 fo_busy_rect = (mx, py, rw, rh_)
             if not pic & 7:
