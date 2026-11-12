@@ -43,6 +43,16 @@ stage's palette RAM dump.
   identical tiles are stored once.
 - SHOW_SET: entries the MSX shows in another colour than the fit's (<name>.show.pal), every
   picture keeping its pixels on them (stage 1's 15, the hit flash's green).
+- --pal FILE (maps 2-7 for now, 2026-11-11: the enemies' and ED-209's pictures were converted against
+  stage 1's 16 colours, so every map uses them until each map gets its own): no fit; all 16 entries
+  are FILE's colours (a .pal, V9938 format), and the scenery's pixels take the nearest of entries
+  0-14: never 15 (FLASH_ENTRY), which the MSX shows as the hit flash's green, and among them only
+  those within 20 of its CIELAB lightness when there is one (--lguard N changes the 20, 0 turns
+  it off): with stage 1's colours, map 6's olive walls went to a near-black olive (L 36 -> 14) and
+  map 5's blue sky to a navy (L 43 -> 14) without it; with it they are greys. <name>.pal is FILE;
+  FILE's sibling .show.pal, when there is one, becomes <name>.show.pal. The report adds the area
+  whose lightness moves more than 20 (CIELAB L) and whose hue turns more than 45 degrees (both
+  colours with a chroma over 12): the colour swaps to look at.
 
 Outputs in <out>:
 - <name>.til: N x 128 bytes, 2 pixels a byte, high nibble = left pixel;
@@ -51,7 +61,7 @@ Outputs in <out>:
 - <name>.show.pal: the same as the MSX shows them (SHOW_SET), when the stage has any;
 - <name>.png: the converted stage as the MSX would show it.
 
-usage: msxlevel.py <joined.png> <pal.bin> <palx.bin> <out dir> <name> [props.png props58.png]    (needs numpy and Pillow)
+usage: msxlevel.py <joined.png> <pal.bin> <palx.bin> <out dir> <name> [props.png props58.png] [--pal FILE [--lguard N]]    (needs numpy and Pillow)
 """
 from __future__ import annotations
 
@@ -204,9 +214,53 @@ def with_props(picture: np.ndarray, props_path: Path):
     return picture, (box, phase_pics)
 
 
+ALLOWED: np.ndarray | None = None   # with --pal: the entries the scenery may take (all but 15)
+LGUARD = 0                          # with --pal: the largest lightness move allowed (0: none)
+
+
+def nearest_entry(lab_c: np.ndarray, pal_g: np.ndarray) -> np.ndarray:
+    """The nearest palette entry to each Lab colour (only ALLOWED ones when set; with LGUARD, only
+    entries within LGUARD of its lightness, when there is one)."""
+    pl = GRID_LAB[pal_g]
+    d = dist(lab_c, pl)
+    if ALLOWED is not None:
+        d[:, ~ALLOWED] = np.inf
+    if LGUARD:
+        dg = np.where(np.abs(lab_c[:, None, 0] - pl[None, :, 0]) > LGUARD, np.inf, d)
+        d = np.where(np.isfinite(dg).any(1)[:, None], dg, d)
+    return d.argmin(1)
+
+
 def to_idx(pic: np.ndarray, pal_g: np.ndarray) -> np.ndarray:
     pc, pinv = np.unique(pic.reshape(-1, 3), axis=0, return_inverse=True)
-    return dist(lab(pc.astype(np.float64)), GRID_LAB[pal_g]).argmin(1)[pinv.ravel()].reshape(pic.shape[:2])
+    return nearest_entry(lab(pc.astype(np.float64)), pal_g)[pinv.ravel()].reshape(pic.shape[:2])
+
+
+def read_pal(path: Path) -> list[tuple[int, int, int]]:
+    """A V9938 palette file's 16 colours as 3-bit (R, G, B)."""
+    b = path.read_bytes()
+    return [((b[2 * i] >> 4) & 7, b[2 * i + 1] & 7, b[2 * i] & 7) for i in range(16)]
+
+
+def hue_report(cols: np.ndarray, pal: np.ndarray, idx_of: np.ndarray, share: np.ndarray) -> None:
+    """The area whose lightness moves by more than 20 and whose hue turns by more than 45 degrees
+    (both colours' chroma over 12), and the worst of them."""
+    a = lab(cols.astype(np.float64))
+    b = lab(pal[idx_of] * 255.0 / 7)
+    dl = b[:, 0] - a[:, 0]
+    ca, cb = np.hypot(a[:, 1], a[:, 2]), np.hypot(b[:, 1], b[:, 2])
+    dh = np.abs((np.degrees(np.arctan2(b[:, 2], b[:, 1]) - np.arctan2(a[:, 2], a[:, 1])) + 180) % 360 - 180)
+    turned = (ca > 12) & (cb > 12) & (dh > 45)
+    lost = (ca > 12) & (cb <= 6)
+    print(f"swaps: lightness moved over 20 on {100 * float(share[np.abs(dl) > 20].sum()):.2f} % of the area; "
+          f"hue turned over 45 degrees on {100 * float(share[turned].sum()):.2f} %; "
+          f"a coloured pixel turned grey on {100 * float(share[lost].sum()):.2f} %")
+    worst = np.argsort(-(share * (np.abs(dl) > 20) + share * turned))[:6]
+    for i in worst:
+        if share[i] * ((abs(dl[i]) > 20) + turned[i]) == 0:
+            break
+        print(f"  {100 * share[i]:5.2f}%  {tuple(int(v) for v in cols[i])!s:16} -> {int(idx_of[i]):2} "
+              f"{''.join(map(str, pal[idx_of[i]]))}  L {a[i, 0]:5.1f} -> {b[i, 0]:5.1f}, hue turned {dh[i]:5.1f}")
 
 
 def packed(idx: np.ndarray, r: int, c: int) -> bytes:
@@ -229,13 +283,27 @@ def write_anim(path: Path, anim, pal_g: np.ndarray) -> None:
 
 
 def main(argv: list[str]) -> int:
+    global ALLOWED, LGUARD
+    fixed_pal = None
+    if "--pal" in argv:             # every entry fixed to that file's colours (maps 2-7 for now)
+        i = argv.index("--pal")
+        fixed_pal = Path(argv[i + 1])
+        argv = argv[:i] + argv[i + 2:]
+        LGUARD = 20
+    if "--lguard" in argv:          # (with --pal) the lightness guard, 0 to turn it off
+        i = argv.index("--lguard")
+        LGUARD = float(argv[i + 1])
+        argv = argv[:i] + argv[i + 2:]
     if len(argv) not in (6, 8):
         print(__doc__.strip().splitlines()[-1], file=sys.stderr)
         return 2
     scenery = np.asarray(Image.open(argv[1]).convert("RGB"))
     robo = robocop_colours(Path(argv[2]).read_bytes(), Path(argv[3]).read_bytes())
     gid = {tuple(g): i for i, g in enumerate(GRID.tolist())}
-    if argv[5] in ROBO_SET:         # (stage 1: its palette as the user approved it, frozen)
+    if fixed_pal:                   # no fit: the file's 16 colours, the scenery off entry 15
+        pal_g = np.array([gid[c] for c in read_pal(fixed_pal)], np.int64)
+        ALLOWED = np.arange(16) != FLASH_ENTRY
+    elif argv[5] in ROBO_SET:       # (stage 1: its palette as the user approved it, frozen)
         pal_g = joint_palette(scenery, robo)
         pal_g[1:8] = [gid[c] for c in ROBO_SET[argv[5]]]
         for j, c in STAGE_SET.get(argv[5], {}).items():
@@ -251,8 +319,7 @@ def main(argv: list[str]) -> int:
         picture, anim = with_props(scenery, Path(argv[6]))
         picture58, anim58 = with_props(scenery, Path(argv[7]))
     cols, inv, counts = np.unique(picture.reshape(-1, 3), axis=0, return_inverse=True, return_counts=True)
-    d = dist(lab(cols.astype(np.float64)), GRID_LAB[pal_g])
-    nearest = d.argmin(1)
+    nearest = nearest_entry(lab(cols.astype(np.float64)), pal_g)
     h, w = picture.shape[:2]
     idx = nearest[inv.ravel()].reshape(h, w)
     rows, ncols = h // 16, w // 16
@@ -315,7 +382,10 @@ def main(argv: list[str]) -> int:
     (out / f"{name}.map").write_bytes(b"".join(struct.pack("<H", int(v)) for v in tmap.flat))
     (out / f"{name}.pal").write_bytes(bytes(int(b) for r, g, b_ in pal for b in ((r << 4) | b_, g)))
     (out / f"{name}.show.pal").unlink(missing_ok=True)
-    if name in SHOW_SET:
+    show_src = fixed_pal.with_suffix(".show.pal") if fixed_pal else None
+    if show_src and show_src.exists():      # (FILE's colours as the MSX shows them: stage 1's 15)
+        (out / f"{name}.show.pal").write_bytes(show_src.read_bytes())
+    elif name in SHOW_SET:
         show = pal.copy()
         for j, c in SHOW_SET[name].items():
             show[j] = c
@@ -338,6 +408,8 @@ def main(argv: list[str]) -> int:
     for i in np.argsort(-counts)[:14]:
         print(f"  {100 * share[i]:5.1f}%  {tuple(int(v) for v in cols[i])!s:16} -> {int(nearest[i]):2} "
               f"{''.join(map(str, pal[nearest[i]]))}  dE {de[i]:5.1f}")
+    if fixed_pal:
+        hue_report(cols, pal, nearest, share)
     return 0
 
 

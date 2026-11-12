@@ -12,14 +12,15 @@ type $FF is skipped. obj_spawn ($2822) copies one into a free object of the tabl
   +10 -> object +$1E, +11 -> +$20, +12 -> +$13, +13 -> +$17, +14 (word) -> +$1A,
   +16 -> +$18 (the first action), +17 -> +$28
 
-The list's address is found by its first record (as logged in MAME, `make playerlog OBJS=1`):
-stage 1's runs from $DB28 to its end mark at $DFC0 (trigger x $FFFF: never reached). Lists at
-$DFD8 and $F748 start with the same first record (other rounds or stages: to be read).
-Prints the records until the end mark; with --inc, writes them as the engine's data (msx/enemies.asm
-spawner): the .inc's SPAWN_N and the .bin's records, 14 bytes each: type, variant, trigger x, trigger
-y, x, y (words), the palette (+$13), the energy (+$17), +$1E, +$20 (the ROM blob SPN).
+The lists by map: FUN_279E (REA) sets $FF8DCC from the longs at $DB0C by the map ($FFB218 - 1):
+$DB28, $DFD8, $E650, $F160, $F748, $FF40 and $10708 for maps 1-7, each ended by a record with
+trigger x $FFFF (stage 1's at $DFC0: never reached). --stage N takes map N's.
+Prints the records until the end mark, then the types (those the port has: PORTED); with --inc,
+writes them as the engine's data (msx/enemies.asm spawner): the .inc's SPAWN_N and the .bin's
+records, 14 bytes each: type, variant, trigger x, trigger y, x, y (words), the palette (+$13), the
+energy (+$17), +$1E, +$20 (the ROM blob SPN).
 
-usage: spawnlist.py <maincpu.bin> [address, hex; default DB28] [--inc out.inc]
+usage: spawnlist.py <maincpu.bin> [address, hex; default DB28 | --stage N] [--inc out.inc]
 """
 from __future__ import annotations
 
@@ -28,7 +29,9 @@ import sys
 from pathlib import Path
 
 NAMES = {0x01: "thug", 0x02: "gunman up high", 0x05: "motorcycle", 0x07: "window gunman", 0x19: "start object",
-         0x1D: "(type 1D)", 0x2B: "street thug"}
+         0x1D: "bald thrower", 0x2B: "street thug"}
+PORTED = (0x01, 0x02, 0x05, 0x1D, 0x2B)   # the types msx/enemies.asm and its kin play (2026-11-11)
+SPAWN_TABLE = 0xDB0C                      # the lists' longs by map (FUN_279E)
 
 
 def records(prog: bytes, at: int) -> list[dict]:
@@ -68,11 +71,19 @@ def main(argv: list[str]) -> int:
         i = argv.index("--inc")
         inc = Path(argv[i + 1])
         argv = argv[:i] + argv[i + 2:]
-    if len(argv) not in (2, 3):
+    stage = None
+    if "--stage" in argv:
+        i = argv.index("--stage")
+        stage = int(argv[i + 1])
+        argv = argv[:i] + argv[i + 2:]
+    if len(argv) not in (2, 3) or (stage and len(argv) == 3):
         print(__doc__.strip().splitlines()[-1], file=sys.stderr)
         return 2
     prog = Path(argv[1]).read_bytes()
-    at = int(argv[2], 16) if len(argv) == 3 else 0xDB28
+    if stage:
+        at = struct.unpack_from(">I", prog, SPAWN_TABLE + 4 * (stage - 1))[0]
+    else:
+        at = int(argv[2], 16) if len(argv) == 3 else 0xDB28
     recs = records(prog, at)
     if inc:
         write_inc(recs, inc, at)
@@ -86,7 +97,11 @@ def main(argv: list[str]) -> int:
     types = {}
     for r in recs:
         types[r["type"]] = types.get(r["type"], 0) + 1
-    print(f"{len(recs)} records; by type: " + ", ".join(f"{t:02x} x{n}" for t, n in sorted(types.items())))
+    print(f"{len(recs)} records from ${at:X} to ${at + 24 * len(recs):X} (the end mark); by type: "
+          + ", ".join(f"{t:02x} x{n}" for t, n in sorted(types.items())))
+    ported = sum(n for t, n in types.items() if t in PORTED)
+    print(f"types the port has ({' '.join(f'{t:02x}' for t in PORTED)}): {ported} records; the others: "
+          f"{len(recs) - ported} records of types " + " ".join(f"{t:02x}" for t in sorted(types) if t not in PORTED))
     return 0
 
 

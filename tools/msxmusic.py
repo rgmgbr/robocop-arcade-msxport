@@ -23,7 +23,7 @@ its bits give: bits 0-3 the volume; bit 4 the period (a word: the SCC's 12 bits,
 bits or noise 5 bits); bit 5 (SCC) the waveform's number (a byte).
 
 usage: msxmusic.py preview <capture> <tune hex> <seconds> <out prefix>
-       msxmusic.py build <capture> <out dir>
+       msxmusic.py build [--maps] <capture> <out dir>
 """
 from __future__ import annotations
 
@@ -73,6 +73,10 @@ class Tune:
     name: str
     scc: list            # 5 OPL voices for SCC voices 0-4 (3 and 4: one waveform, 3's)
     psg: list            # 3 for PSG voices A-C: "oplN" a tone, "oplN:noise" the noise
+                         # (an entry may also be sections: ((0, voice), (tick, voice), ...), each
+                         # voice from its tick in the loop (the tick modulo `loop`) on, a third item
+                         # its own gain (dB): a tune whose voices change parts, map 7's $37; one kind,
+                         # tone or noise, for all of a PSG voice's)
     loop: int            # the loop's length in ticks (found in the capture: tools/arcsound.py)
     gain: dict = field(default_factory=dict)    # dB a voice (its OPL name) against the arcade's balance
     tail: int = 0        # ticks of silence added after the capture's last write: a tune that ends
@@ -123,6 +127,46 @@ TUNES = {
     # (the gains: `calibrate` against the median, then all +3 dB: openMSX's recording of the attract
     # 3.5 dB under MAME's mix of the tune, which has the echoes left out here; pitch classes 0.955;
     # test64 all 4 dB lower: the voice $41, at the SCC's full, stands 11.7 dB over the tune in MAME)
+    # The other maps' tunes (2026-11-11, `build --maps`; stage_tune_table $3BC4: $35 maps 2, 4 and 6,
+    # $37 map 7), each voice's parts read from the Makefile's capture (one loop: notes, patches, echoes
+    # by their notes' ticks and pitches). The YM2203 plays in none of them.
+    # Maps 2, 4, 6 ($35, 16.60 ms a tick, its loop 3432 ticks, 57 s): opl0 the melody (MIDI 70-93), opl1
+    # its echo (+6 ticks, 7.5 dB quieter), opl2 and opl3 the chords (one patch family, x1 over x1), opl4
+    # a third chord voice and a plucked bass double, opl5 a fast figure (333 notes a loop, MIDI 43-88),
+    # opl6 the bass (stage 1's patch), opl7 the drums (hat and FB 7 snare), opl8 the kick (stage 1's
+    # opl8 patch). Left out: the echo opl1 and opl4.
+    0x35: Tune("stage2", ["opl0", "opl6", None, "opl2", "opl3"], ["opl7:noise", "opl8", "opl5"], 3432,
+               {"opl0": 3.2, "opl6": 4.0, "opl2": -0.5, "opl5": -1.3}),
+    # Map 7 ($37, 17.51 ms a tick, its loop 6240 ticks, 109 s): opl0 the melody (a bell figure in
+    # 3264-4992), opl1 a second line (melody, a fast arpeggio in 2400-3264, pads), opl2 and opl4 the
+    # chords, opl3 a chord voice up to 1416, then the echo of opl0 or opl1 (+9 ticks, quieter). The
+    # other voices change parts with
+    # the sections (ticks in the loop): the bass is opl5 (0-768 and 4992 on), opl7 (768-3264), opl8
+    # (3264-4992); the drums (hat, FB 7 snare) opl7 (0-768, 3264 on) and opl6 (768-3264); the kick or
+    # the low note opl8 (0-3264, 4992 on) and opl6 (3264-4992). The MSX voices follow the parts: its
+    # SCC 1 the bass, the PSG's A the drums, B the kick. Left out: opl3, and per section the part left
+    # (opl6's few hats at 0-768 and 4992 on; opl5's chords at 768-3264, its bass's attack at 3264-4992).
+    0x37: Tune("stage7", ["opl0", ((0, "opl5", -0.4), (768, "opl7", 1.8), (3264, "opl8", 2.9),
+                                   (4992, "opl5", -0.4)), None, "opl2", "opl4"],
+               [((0, "opl7:noise"), (768, "opl6:noise"), (3264, "opl7:noise")),
+                ((0, "opl8"), (3264, "opl6"), (4992, "opl8")), "opl1"], 6240,
+               {"opl2": 0.4, "opl4": -0.2, "opl1": -6.2}),
+    # $3A (probably the bonus round's, not yet read in the program; 14.85 ms a tick, 40 s, no loop: it
+    # ends, then loops on silence): opl0 a riff (MIDI 51-78), opl1 and opl3 held chords (one patch family),
+    # opl2 opl1's echo (+6 ticks), opl4 a fast bell figure (modulator x12), opl5 the bass, opl8 its
+    # double higher up, opl7 the drums, opl6 a cymbal a bar (FB 7, x7 over x15). Left out: opl2, opl6.
+    # (A tick a VBL: at 60 Hz 12 % slower than the arcade, at 50 Hz its tempo.)
+    0x3A: Tune("bonus", ["opl0", "opl5", None, "opl1", "opl3"], ["opl7:noise", "opl8", "opl4"], 16,
+               {"opl0": -0.4, "opl5": 0.4, "opl1": 1.2, "opl3": 1.3, "opl8": -3.0, "opl4": -4.0}, tail=64),
+    # $39 (map 7's handler asks for it; 16.57 ms a tick, its loop 2496 ticks, 41 s): stage 1's
+    # instruments: opl0 the melody, opl2 its echo (+3 ticks), opl1 and opl3 two chord voices in step,
+    # opl4 chords and accents with opl5 doubling a third of them, opl6 the bass, opl7 the drums, opl8
+    # the bass's attack and the kick (stage 1's opl8). Left out: opl2, opl5.
+    0x39: Tune("stage7b", ["opl0", "opl6", None, "opl1", "opl3"], ["opl7:noise", "opl8", "opl4"], 2496,
+               {"opl0": 0.0, "opl6": -0.3, "opl3": 5.5, "opl4": -5.2}),
+    # (the gains of $35, $37, $3A and $39: `calibrate` against the masked runs, 55 s of each ($3A 38 s,
+    # $37 110 s: its bass by sections), toward the median of the melodic voices; the drums' noise and
+    # the kick at 0, as stage 1's)
 }
 
 
@@ -603,16 +647,28 @@ def encode(states, loop_at, kind, wave_ids, shared_from=None):
 
 def find_intro(states_all, loop_len):
     """The first tick from which every voice's state repeats `loop_len` ticks later (the last
-    mismatch's tick + 1)."""
+    mismatch's tick + 1). The capture's last tick is not compared: the next command can come in
+    the middle of its writes (map 7's $37 in the Makefile's capture: half its voices' notes cut)."""
     n = len(states_all[0])
     last = -1
-    for k in range(n - loop_len):
+    for k in range(n - loop_len - 1):
         if any(st[k] != st[k + loop_len] for st in states_all):
             last = k
     if last + 1 > n - 2 * loop_len:
         bad = [i for i, st in enumerate(states_all) if st[last] != st[last + loop_len]]
         raise SystemExit(f"no loop of {loop_len} ticks: voices {bad} differ at tick {last} of {n}")
     return last + 1
+
+
+def section_of(spec, k, loop):
+    """The section, (tick, voice) or (tick, voice, dB: its own gain, else the tune's for that voice),
+    that a voice's sections give at tick k (its place in the loop)."""
+    p = k % loop
+    return [s for s in spec if s[0] <= p][-1]
+
+
+def section_gain(tune, s):
+    return s[2] if len(s) > 2 else tune.gain.get(s[1].partition(":")[0], 0.0)
 
 
 def convert(path, code):
@@ -625,20 +681,38 @@ def convert(path, code):
     tracks = {f"opl{c}": tracks_raw[c] for c in range(9)}
     opn = opn_ticks(seg, k0, k1, period)
     tracks.update({f"opn{c}": opn[c] for c in range(3)})
+    n = len(tracks["opl0"])
+    scc_names = []
+    for i, v in enumerate(tune.scc):            # (a voice in sections: its notes as one track, so that
+        if isinstance(v, tuple):                # each patch's waveform comes from its sections' notes)
+            tracks[f"scc{i}"] = [tracks[section_of(v, k, tune.loop)[1]][k] for k in range(n)]
+            v = f"scc{i}"
+        scc_names.append(v)
     waves = {}
-    mod_level_waves(tracks, tune.scc, waves)
+    mod_level_waves(tracks, scc_names, waves)
     states = []
     kinds = []
     for v in tune.scc:
         if v is None:                           # (the effects' channel: silent)
-            states.append([(0, None, None)] * len(tracks["opl0"]))
+            states.append([(0, None, None)] * n)
+        elif isinstance(v, tuple):              # (each section's voice with its gain)
+            per = {s: voice_states(tracks[s[1]], "scc", waves, section_gain(tune, s)) for s in v}
+            states.append([per[section_of(v, k, tune.loop)][k] for k in range(n)])
         else:
             states.append(voice_states(tracks[v], "scc", waves, tune.gain.get(v, 0.0)))
         kinds.append("scc")
     for v in tune.psg:
         if v is None:                           # (a PSG voice left silent)
             kinds.append("tone")
-            states.append([(0, None, None)] * len(tracks["opl0"]))
+            states.append([(0, None, None)] * n)
+            continue
+        if isinstance(v, tuple):
+            noise = {s[1].partition(":")[2] for s in v}
+            assert len(noise) == 1, f"${code:02X}: a PSG voice's sections are all tone or all noise"
+            kinds.append("noise" if noise.pop() else "tone")
+            per = {s: voice_states(tracks[s[1].partition(":")[0]], kinds[-1], waves, section_gain(tune, s))
+                   for s in v}
+            states.append([per[section_of(v, k, tune.loop)][k] for k in range(n)])
             continue
         name, _, noise = v.partition(":")
         kinds.append("noise" if noise else "tone")
@@ -792,6 +866,9 @@ def main(argv):
     if len(argv) == 4 and argv[1] == "build":
         build(argv[2], argv[3])
         return 0
+    if len(argv) == 5 and argv[1] == "build" and argv[2] == "--maps":
+        build(argv[3], argv[4], maps=True)
+        return 0
     if len(argv) == 6 and argv[1] == "calibrate":
         rows = calibrate(argv[2], argv[3], int(argv[4], 16), float(argv[5]))
         off = max(r[2] - r[3] for r in rows)
@@ -842,7 +919,8 @@ def calibrate(tune_capture, voices_capture, code, seconds):
     for c, (t0, _k, _code) in enumerate(sends[:9]):
         x, rate = wav_span(wav, t0, seconds)
         arcade[f"opl{c}"] = (np.sqrt(np.mean(x ** 2)), centroid(x, rate))
-    names = tune.scc + [v.split(":")[0] if v else None for v in tune.psg]
+    names = [v if isinstance(v, str) else None for v in tune.scc] + \
+        [v.split(":")[0] if isinstance(v, str) else None for v in tune.psg]    # (voices in sections: none)
     ticks = int(seconds / conv["period"])
     rows = []
     for i, name in enumerate(names):
@@ -865,6 +943,11 @@ PAGE = 6144                   # the bytes of a bank the music uses: A000h-B7FFh.
                               # registers at B800h-BFFFh too (robocop2's docs/PICO_CACHE.md): its tunes
                               # read there came out as the SCC's bytes (test36-39)
 MUSIC = [0x33, 0x38, 0x32, 0x3C, 0x31]    # the MSX's tunes 1, 2, ... (msx/sound.asm: mus_q)
+MUSIC_MAPS = [0x35, 0x37, 0x3A, 0x39]     # tunes 6-9 after them (`build --maps`): maps 2, 4 and 6, map 7,
+                                          # the bonus round, map 7's $39. They need the Makefile's TUNELIST
+                                          # with 35:300,37:300,3a:120,39:120 after 31:60 (tunes 1-5's
+                                          # capture and bytes stay the same) and room for the blob's 10
+                                          # banks (3 without them)
 
 
 def phys(o):
@@ -872,16 +955,17 @@ def phys(o):
     return o // PAGE * BANK + o % PAGE
 
 
-def build(capture, out_dir):
+def build(capture, out_dir, maps=False):
     """build/conv/music.bin and music_tab.inc (msx/sound.asm's; not music.inc, which tools/mkrom.py
     would add to the main code's rom.inc): each tune a header (its voices' kinds, channels, streams'
     and loops' offsets from the blob's start: bank MUS_BANK + offset / 8192, address A000h +
     offset % 8192), its waveforms (32 bytes each, inside one bank) and its streams; each bank holds
-    PAGE bytes (msx/sound.asm's rd goes on at the next bank's A000h past B7FFh)."""
+    PAGE bytes (msx/sound.asm's rd goes on at the next bank's A000h past B7FFh). With `maps`, the
+    other maps' tunes (MUSIC_MAPS) after MUSIC's."""
     blob = bytearray()
     table = []
     notes = []
-    for code in MUSIC:
+    for code in MUSIC + (MUSIC_MAPS if maps else []):
         conv = convert(capture, code)
         nv = len(conv["streams"])
         hdr_len = 4 + nv * 8
