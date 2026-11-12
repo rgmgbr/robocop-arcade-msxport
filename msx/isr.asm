@@ -168,12 +168,15 @@ ivv1:
         ld a,080h+2
         out (VDP_CTRL),a
         ret
-iv_fh:                          ; S#1 read: an FH latched meanwhile acknowledged (robocop2's iv_list)
-        ld a,1
-        out (VDP_CTRL),a
-        ld a,08Fh
+iv_fh:                          ; S#1 read: an FH latched meanwhile acknowledged (robocop2's iv_list), then
+        ld a,1                  ; S1_GAP turns before R#15 = 0: in 9-22 frames of 2,400 (test89, maps 2 and
+        out (VDP_CTRL),a        ; 3) an FH had risen in the vertical blank, and the write came 4.7 us after
+        ld a,08Fh               ; the read that took it (the Hotbit lost writes closer than 21/29 us)
         out (VDP_CTRL),a
         in a,(VDP_CTRL)
+        ld b,S1_GAP
+ivf1:
+        djnz ivf1
         xor a
         out (VDP_CTRL),a
         ld a,08Fh

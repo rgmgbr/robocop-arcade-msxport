@@ -312,6 +312,11 @@ build/archive/w3/f4b1.md):**
   (fo_py, 8 bits) for its map line, so map 2's gunmen at y 607-623 were expected on map lines 64-80,
   out of the view. The engine draws them right. Its model now takes the slot's world y; test89's 167
   frames: all exact.
+- Every read of S#1 that may take an FH now has the Hotbit's gap before the next VDP write (S1_GAP,
+  6 djnz turns): the VBL's iv_fh on the vertical maps (its R#15 = 0 came 4.7 us after the read, in
+  9-22 frames of 2,400 just after an FH; now 29.1 us, the register byte 34.6), the front's fisr_rom
+  (30.5/36.0), fx_restart (29.1/34.6) and vdp_detect (36.6/42.2). The split's two reads had it already
+  (33.2/38.8, 30.2/35.8 us); the R800's run only on the turbo R's V9958.
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:

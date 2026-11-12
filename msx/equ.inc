@@ -40,6 +40,10 @@ SPLIT_DLY: equ 4               ; the Z80 split's turns (59 T-states) after the d
                                ; isr_rom)
 SPLIT_GAP2: equ 4              ; the Z80 split's turns (59 T-states) after its last read of S#1: its next
                                ; write 106 T-states (30 us) after the read, the register byte 126 (35 us)
+S1_GAP:    equ 6               ; the other reads of S#1 that may take an FH (the VBL's iv_fh, the front's
+                               ; fisr_rom, fx_restart, vdp_detect): djnz turns (87 T-states) before the
+                               ; next VDP write, 29 us after the read, its register byte 34 (the Hotbit's
+                               ; 21/29 us: robocop2's SP_GAP; F4b-1)
 CJ_ROW0:   equ VIEW_Y/16       ; maps 1 and 5: the tile rows a column job draws, 2-14 (the shown lines;
 CJ_ROWS:   equ (VIEW_Y+PLAY_H+15)/16-CJ_ROW0  ; row 14's first CJ_LASTNY lines only: the strip is under
 CJ_LASTNY: equ (VIEW_Y+PLAY_H)&15             ; it)
