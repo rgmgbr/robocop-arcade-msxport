@@ -1322,6 +1322,14 @@ around the stage".
     cells $85/$87/$89/$8B); here he walks the street under it. The arcade's ground and
     player_ground, the stairs, the lifts and the vertical camera are the next steps (the night's
     spec: build/archive/night/spec_movement.md).
+- **The test machines' C-BIOS: 0.31 (2026-11-12)**: C-BIOS_MSX2 and C-BIOS_MSX2+ now run C-BIOS
+  0.31 (github.com/cbios/cbios, released 2026-11-11). Before, they ran the 0.29 bundled with
+  openMSX 21 and 22. The 0.31 machine configs and ROMs sit in the openMSX homes' share folders
+  (the MCP's msx-ai/.openmsx-home and ~/.openMSX) and override the bundled ones.
+  - test88 rechecked on both machines: no too-fast VDP access, VDP audit clean, the 30 frames exact.
+  - Against the 0.29 run with the same seeds, the game is a few pixels apart at some samples and
+    reaches the same points. 0.31's keyboard scan in the BIOS interrupt is cheaper.
+  - Candidate notes from test89 on name C-BIOS 0.31. Details: build/archive/cbios-0.31/.
 - **test81-test88 (2026-11-12 night): E1 and F4, the vertical scroll** (docs/ROM_BUDGET.md "E1
   done", docs/FULL_PORT_PLAN.md section 7).
   - test81: the tile strips in free 2 KiB slots (134 banks in use, was 144).
