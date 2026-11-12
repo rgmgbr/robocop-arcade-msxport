@@ -306,6 +306,13 @@ Later, with mock-ups when their map comes:
   R800's split for the band (it has none today: 4,464 of 4,448 VDP ticks).
 - A test ROM of that split for the Hotbit and the turbo R comes before the engine's rows.
 
+**F4b-1, the split's and the VDP's timing faults after test89 (2026-11-12; report
+build/archive/w3/f4b1.md):**
+- The FS-A1GT's two map 2 frames (8.1) were tools/checkframe.py's: it took a field gunman's page line
+  (fo_py, 8 bits) for its map line, so map 2's gunmen at y 607-623 were expected on map lines 64-80,
+  out of the view. The engine draws them right. Its model now takes the slot's world y; test89's 167
+  frames: all exact.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
