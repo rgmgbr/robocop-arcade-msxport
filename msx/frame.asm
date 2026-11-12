@@ -35,6 +35,7 @@ tk_go:                          ; of the picture to be thrown back when the came
         ld a,(demo)             ; (the attract's demo: its inputs, msx/far2.asm)
         or a
         call nz,demo_far
+        call lift_w             ; the lifts (task_1B, before his tick: msx/lift_far.asm)
         call robocop
         call feed_step          ; (the VDP fed between the tick's stages too: the V9938's page builds,
         call eb_update          ; the play-field objects' jobs, a command at a time)

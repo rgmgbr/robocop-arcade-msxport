@@ -6,6 +6,8 @@ Read from the program's tables (REA, 2026-11-11):
   drawn from $248E: x, y, scrolled back 16 px a step to it), RoboCop's start ($24FA: x, y), the
   layers' speed shifts ($24C2: front x, front y, back x, back y; -2 = a quarter of the camera's
   moves, 0 = 1:1; FUN_4312 and FUN_44D4), set only after the init (both layers start world-aligned).
+- task_1B ($19344): the lifts RoboCop rides, their records by map ($19324), FUN_193FA's checkpoint
+  levels ($196B6) and FUN_19388's step-back levels ($19466).
 - player_camera ($18772): the camera keeps RoboCop's anchor y ((camera y + 256) - his y) at the
   byte $188B2[map & 7] (32 or 16; 192 while he jumps, as an upper bound) and his anchor x within
   120-136, at most 6 px a frame vertically. task_06 ($4170) stops a move whose new column or row
@@ -73,6 +75,13 @@ def main(argv: list[str]) -> int:
             row = prog[lock_at + 16 * ry:lock_at + 16 * ry + 16]
             locks.append("".join(f"{row[cx // 2] >> (0 if cx & 1 else 4) & 15:x}" for cx in range(2 * c0, 2 * (c1 + 1))))
         spawn = struct.unpack_from(">I", prog, 0xDB0C + 4 * (m - 1))[0]
+        lifts = []                                      # task_1B's lifts (FUN_192CA: the records at
+        at = struct.unpack_from(">I", prog, 0x19324 + 4 * (m - 1))[0]   # $19324 + 4 (map - 1), 5
+        while struct.unpack_from(">H", prog, at)[0] != 0xFFFF:          # words each: flags, x, the
+            f, x, bot, top, chk = struct.unpack_from(">5H", prog, at)   # bottom y, the top y, the
+            lifts.append({"flags": f, "x": x, "bottom": bot, "top": top,  # checkpoint index (its high
+                          "checkpoint": chk >> 8})                       # byte; FF none)
+            at += 10
         maps[m] = {
             "blocks": {"col0": c0, "row0": r0, "cols": c1 - c0 + 1, "rows": r1 - r0 + 1,
                        "used": ["".join("1" if bmap[16 * r + c] else "0" for c in range(c0, c1 + 1)) for r in range(r0, r1 + 1)]},
@@ -84,6 +93,9 @@ def main(argv: list[str]) -> int:
             "layer_shifts": {"front_x": shifts[0], "front_y": shifts[1], "back_x": shifts[2], "back_y": shifts[3]},
             "lock_table": f"${lock_at:X}", "locks_128px": locks,
             "spawn_list": f"${spawn:X}", "end": {k: (f"${v:X}" if k == "handler" else v) for k, v in END[m].items()},
+            "lifts": lifts,
+            "lift_levels": words(prog, 0x196B6, 4),     # FUN_193FA's checkpoint levels ($1942E -> $196B6)
+            "lift_back": words(prog, 0x19466, 6),       # FUN_19388's step-back levels ($19466)
         }
         e = END[m]
         print(f"map {m}: {16 * (c1 - c0 + 1)} x {16 * (r1 - r0 + 1)} cells from ({256 * c0}, {256 * r0}); camera "

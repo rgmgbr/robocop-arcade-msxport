@@ -321,6 +321,10 @@ hide_y:    equ v_shy+2         ;   hides a sprite (R#23 + 216, never 216: HIDE_Y
                                ;   the camera's (msx/vscroll_far.asm v_lims)
 cam_lk:    equ hide_y+1        ; the vertical maps' camera locks this tick ($FF8FA9: bit 0 right, 1
 cam_blk:   equ cam_lk+1        ;   down, 2 left, 3 up) and the block locks the last move found
+lf_n:      equ cam_blk+1       ; the map's lifts (msx/lift_far.asm), the one he rides ($FFB26A), the
+lf_slot:   equ lf_n+1          ;   tick's loop index ($FFB59E)
+lf_k:      equ lf_slot+1
+LF_RAM:    equ MAPRAM+0100h    ; their 9 slots (maps 2-7: MAPRAM holds their map's row table only)
 HUD:       equ VARS+1024       ; E400h-E47Fh: the HUD (tools/msxhud.py's cells, HUD_* places)
 h_row:     equ HUD             ; 32: the strip's cells this tick
 h_shown:   equ HUD+32          ; 32: the cells VRAM holds (FFh: to be drawn)
