@@ -9,8 +9,8 @@
 1778 layer_regs copies a layer's control and scroll words to its BAC06 (inferred)
 178e layer_scroll copies a layer's four scroll words (inferred)
 17a0 layer_scroll_tables copies 32 + 256 longs: a layer's column and row scroll (inferred)
-17ba wait_vbl1 spins (50 cycles a turn, $FF8008++) until $FF8004 >= 1, clears it, $FF800A++
-17e8 wait_vbl2 the same until $FF8004 >= 2: game play runs at 57.44 / 2 = 28.72 Hz
+17ba wait_vbl1 spins (50 cycles a turn, $FF8008++) until $FF8004 >= 1, clears it (a late frame is not caught up), $FF800A++ and $FF8008 += $FF800A
+17e8 wait_vbl2 the same until $FF8004 >= 2, then clears it: game play runs at 57.44 / 2 = 28.72 Hz, slower when a tick takes longer (no catch-up; map 5's crowd: a tick every 3-4 frames)
 1816 sprites_build copies the sprite lists (pointers at $187A..$18A1) into the sprite RAM $FFC000, at most 252 entries; count in $FF8002; then $FF8006 = 1
 359a main_loop handshake with the HuC6280 (DPRAM[3]: $80, wait for $81), then the attract and game frame loops; in the demo the tick counts $FFB538 down ($36BE), then sound $01 and the attract again at $1BC (2026-11-11)
 # Protection (stage 3): the HuC6280 decides the order of the frame's tasks and runs the hit tests.
@@ -22,7 +22,7 @@
 2cb2 task_03 game task
 3262 task_0f game task
 19344 task_1b game task
-c7e0 task_09 a stage's special (table at $C806 by stage: stage 4 and the ending only, the others rts); clears the inputs while $FFB235 is set
+c7e0 task_09 a stage's special by map (task09_specials $C806: map 4 $C828 the arrest, map 7 $C894 the rescue; the others rts); clears the inputs while $FFB235 is set
 17b50 task_1a the player task (RoboCop): player_hit_check, player_state_apply, the state handler by $FFB240 (player_state_table), then player_spark
 11120 task_0d his shots ($FFB286, 10 of 16 bytes): each live one (bit 7) runs its weapon's handler ($11156: weapon 0, 1 -> $11242)
 59f8 task_08 RoboCop's body box into $FFB57A (21 poses at $C92E)
@@ -33,20 +33,20 @@ c7e0 task_09 a stage's special (table at $C806 by stage: stage 4 and the ending 
 19e3e task_18 the solids (crates, pickups): 10 entries of $16 bytes at $FFB3D6, count $FFB3D5
 5fae task_05 game task
 73a2 task_14 game task
-2b88 task_01 game task
-93d6 task_02 game task, last (ends the sequence)
+2b88 task_01 the boss approach, the same in every map, from $FFB3D1 (set at the map's boss point): the tune's fade ($FFB3CE from $C0 by 2 every 2 ticks: $C2-$DE, then $03), 30 ticks with $C0 at 8 left, then the boss tune $38; $FFB3CD 0-3
+93d6 task_02 game task, last (ends the sequence): its map's state handler from t02_maps ($942A) by $FFB235
 # Stages (2026-11-06)
 29a0 player_swap swaps the 16-byte player records $FFB214 and $FFB224 (two players taking turns)
 29cc player_init score $FFB214 = 0, stage $FFB218 = 1, then the rest of the record
 3bcc stage_award the stage's clear award (after stage_text): $FFB520 = stage_award_codes[map] | $80 (bit 7: score_add skips the HUD's redraw), then score_entry $1D40 (REA 2026-11-11; earlier read as the stage's tune)
 3bf0 stage_award_codes score codes by map: 00, 30, 31, 32, 33, 34, 35 (maps 1-6), 00 (map 7): $1DBA's 10,000, 20,000, 40,000, 30,000, 50,000, 60,000 points; the ending adds code 37 (270,000)
-3aea stage_tune the stage's tune: stage_tune_table[map] (REA 2026-11-11)
+3aea stage_tune the stage's tune by its steps $FF9D08 (player_restart clears them at $3E1E): 1 time_init's $30 ($2658); 2 the tune: $38 when $FFB3CD != 0 (a boss sequence begun), else stage_tune_table[map]; map 1 waits while the gun is drawn; none in the bonus mode
 3bc4 stage_tune_table bytes by map (index 0 unused): 33 33 35 33 35 33 35 37
 3eca next_round the map $FFB218 = round_table[$FFB21D] (the round, +1 after each stage and bonus round in main_loop)
 3ee2 round_table bytes by round: 01 02 FF 04 03 FF 05 06 07 08 (FF a shooting bonus round): maps 1, 2, bonus, 4, 3, bonus, 5, 6, 7, then the ending
 2348 stage_time_table BCD words by map (index 0 unused): 3:00, 3:00, 4:00, 4:00, 4:00, 5:00, 5:00
-3ca2 stage_intro calls $1DBF6 with the stage mapped through stage_intro_table
-3ce2 stage_intro_table bytes by stage: 00 01 02 04 03 05 06 07 08 08 (stages 3 and 4 swapped)
+3ca2 stage_intro calls $1DBF6 with the stage mapped through stage_intro_table (the night's R2: the BEST PLAYERS name entry after the ending; the round's intro text is intro_text $1A6E8)
+3ce2 stage_intro_table bytes by stage: 00 01 02 04 03 05 06 07 08 08 (3 and 4 swapped), read by $3CA2; not the intro texts' index
 1a7e4 stage_text writes a stage's text into the text layer letter by letter (pointers at $1B7D8 by stage; 7-9 by $FFB4EA's score when $FF8000 bit 4 is set: inferred, the shooting bonus)
 # Level maps (M1, 2026-11-06): two-level maps, see docs/ARCADE_ANALYSIS.md "Level maps"
 443c map_put_front puts the front layer's (tiles1) tile at world pixel D0 = x, D1 = y into its BAC06 map ($24A000)
@@ -71,7 +71,7 @@ c7e0 task_09 a stage's special (table at $C806 by stage: stage 4 and the ending 
 17bbc player_st0 state 0: on the ground (walk, crouch, punch or shoot, the jump's start); with $FFB3CA bits 0-1 a scripted sequence (gun draw)
 17d6c player_st1 state 1: in the air (jump physics player_jump_move)
 17d9e player_st2 state 2: a 48-frame pause, then state 0
-17df4 player_st3 state 3: a struggle: attack presses counted (inferred)
+17df4 player_st3 state 3, the struggle (the claws $24, the clamps $13): attack presses counted in 32-tick windows ($17FA0 by difficulty: 6, 4 Easy, 8, 10; $17F56, $17FA8); three windows won free him ($FFB3C6 bit 5); a window lost with none won costs 4 energy
 17e2a player_st4 state 4: knocked back by $FFB3C7 until moved $FFB256 px
 190ea player_st5 state 5: the stage's end (inferred)
 17e80 player_st6 state 6: dying (sound $3E), then $FFB234 bit 0
@@ -102,8 +102,8 @@ c7e0 task_09 a stage's special (table at $C806 by stage: stage 4 and the ending 
 18268 player_hit_a hit reaction (flags $FFB3C6 bits 0, 1, 6 and $FFB3C7): $FFB241 = $1828A[index] (2, 3, 5, -, 4), the change pending unless it is the state he is in
 18280 player_hit_b hit reaction (flags $FFB3C6 bits 3-4)
 # Objects (M3, 2026-11-06): task_19 runs each object by type through $480A (long by type - 1)
-480a obj_type_table longs by type - 1: the objects' handlers
-5ffc obj_draw_table longs by type - 1: the objects' draw routines (types $01, $02, $08: obj_draw_armed; 3, 9: $84FA; 10, 11: $8C90)
+480a obj_type_table 45 longs by type - 1 (types $01-$2D, then rts): the objects' handlers
+5ffc obj_draw_table 45 longs by type - 1: the objects' draw routines (types $01, $02, $08: obj_draw_armed; $03, $09, $0F, $1D and more: draw_big $84FA; $0A, $0B: draw_scenery $8C90)
 66f8 obj_draw_armed an armed object's draw (types $01, $02, $08): its frame (sets $38194 by type, +$12), then, when +$1E is set, its gun's record over it (gun_frames by type - 1, +$12 - 1, +$1E - 1); found 2026-11-09
 3848e gun_frames longs by type - 1 -> by frame - 1 -> by +$1E - 1: the guns' frame records (+$1E 1 a pistol, 2-5 one gun, 6 a tank on the back with a hose); frames without a gun point at an empty record ($385E6)
 60b2 obj_01 type $01: a thug walking in slowly (stage 1)
@@ -112,9 +112,9 @@ c7e0 task_09 a stage's special (table at $C806 by stage: stage 4 and the ending 
 8baa obj_06 type $06: thrown debris (inferred)
 8c0a obj_07 type $07: a gunman in a window (inferred)
 546c obj_0e type $0E: an explosion or hit flash, 20 frames (inferred)
-a048 obj_14 type $14: a pendulum: swings on an arc of radius 88 around (x, y - 136)
+a048 obj_14 type $14, map 3's wrecking ball: a pendulum about (+$40, +$42) (the cab's boom), radius +$44 88-136, angle +$38 (256 a turn) pulled towards 64 by 0.156 a tick; sound $1C at each side; never damaged (it stops shots); touch -4, knock-back 32
 a772 obj_1d type $1D, the bald thrower: (stage 1, twice: triggers 1487 and 1663, y 479); script by variant ($A866), actions $A878; killed before his throw: drops his grenade
-9004 obj_19 type $19: RoboCop's police car (stage 1's start, x 295 y 479; frames 1-4 cycle its roof light, 4 logic ticks each)
+9004 obj_19 type $19, RoboCop's police car: +$29 and +$18 1 at its first tick, then +$1C counts 3..0 and +$12 (the frame) 1-4: its roof light; the same in maps 1-5 (records $DB28, $DFD8, $E650, $F178, $F748; x 295 on the start floor), none in maps 6-7
 6a66 obj_2b type $2B: the street thug, in twos and threes from both sides
 49b0 obj_run_b runs an object whose byte $23 bit 2 is set (task_19)
 59ca obj_run_c an object bouncing off RoboCop: +$32 slows 2 px a tick to 0
@@ -125,11 +125,11 @@ a772 obj_1d type $1D, the bald thrower: (stage 1, twice: triggers 1487 and 1663,
 560e obj_step5 writes $FFB3CA (task_19, inferred)
 4daa obj_step6 (task_19, inferred)
 27bc task_07 the spawner: takes the records of the spawn list ($FF8DCC) whose trigger point is in view (see tools/spawnlist.py)
-2822 obj_spawn copies a 24-byte spawn record into a free object of $FF8FC8
+2822 obj_spawn copies a 24-byte spawn record into a free object of $FF8FC8 (+$13 from the record's byte 12 at $2870; a $03 increments $FF9838 into its +$26 and a $04 takes the current $FF9838: the hostage pairs), then energy_by_difficulty
 db28 spawns_stage1 stage 1's spawn list (40 records, end mark at $DFC0)
 6ad6 obj_2b_walk type $2B's only action (variant 1 runs it for 255 ticks)
 1300c obj_sprites the objects' sprite list (from $FF8FC8 into the list at $FF9D0C, inferred)
-127d4 obj_sprite_one an object's frame into a sprite list (inferred)
+127d4 draw_1c type $1C's draw (read as obj_sprite_one until 2026-11-12): none while dying; pose +$12, then +$1F (the flame), from robot_poses ($16B0C) into list 1 ($FF9D0C, at most $C0 entries) through pose_emit, never mirrored; palette $F000 while +$13
 15052 obj_sprites_b another loop over the objects writing $FF9D0C (inferred)
 1381c spr_build_more five sprite routines, then three single objects ($FF9246, $FF9254, $FFB4EE) with the pose tree at $173C6 into the list at $FFAC6C (called from $12F42)
 13964 pose_emit2 A1 object, A3 pose tree, D6/D5 indexes: its 12-byte pieces into the list at A6 (count) +2 (the entries)
@@ -141,7 +141,7 @@ db28 spawns_stage1 stage 1's spawn list (40 records, end mark at $DFC0)
 12eb4 spr_task the frame's sprite building: calls $12C84, $1381C (the shooting bonus), $1413C, $13C3A, $1300C, $12D22, $130C8 (inferred)
 130c8 spr_main_a a routine of spr_task with PC-relative tables at $1310E and $13724 (inferred)
 13c3a spr_main_b a routine of spr_task calling $13C54, $13E70, $14000 (inferred)
-7aba obj_draw an object's frame (A1: count, then 6-byte pieces: Y word = flags | dy, code, X word = palette | colour | dx) into the list obj+$28 picks (table $7C2E, limits $7C42); mirrored by obj+$14 bit 0; palette from the piece or obj+$13, 15 while obj+$2B; found by a MAME watchpoint on the list (2026-11-07)
+7aba obj_draw an object's frame (A1: count, then 6-byte pieces: Y word = flags | dy, code, X word = palette | colour | dx) into the list obj+$28 picks (table $7C2E, limits $7C42); mirrored by obj+$14 bit 0; palette from the piece or obj+$13, 15 while obj+$2B ($7BBC-$7BE4: the piece's own unless it is 15, then +$13); nothing while +$29 is 0; found by a MAME watchpoint on the list (2026-11-07)
 
 65a6 obj_face an object turns to RoboCop's side at its speed (+$A negated, +$14 = 1, when his x is below its x)
 65cc obj_ground_walk an object on the ground: probes (x +- 4, y + 1) and turns back where not solid (unless +$37 bit 0); asked to jump (+$2D): a wall at (x +- 14, y - 50) turns it back, else half x speed, y speed -10, in the air
@@ -346,9 +346,9 @@ db28 spawns_stage1 stage 1's spawn list (40 records, end mark at $DFC0)
 54ba draw_0e the explosions' draw routine (type $0E)
 53d2 explosion_spawn spawns an explosion by kind (the crates' debris use kind 24)
 a626 obj_1e type $1E, the bald thrower's grenade: gravity 0.1875 px a tick (at most 7), lands on $81/$8C/$8D, rolls 2 px a tick 18 ticks, then $4D52 (its death: an explosion)
-b606 obj_2c type $2C: stage 1's boss (inferred from MAME snapshots)
+b606 obj_2c type $2C, ED-209: v1 stage 1's boss (smokes and retreats at energy 0); v2 (map 6) walks right first, range 144, no shells walking left, dies by the explosions' script
 bea0 draw_2c the boss's draw routine (type $2C)
-84fa draw_big the draw routine of types 3, 9, $1D, $1E
+84fa draw_big the frame-set draw routine (sets $38194 by type - 1) of types $03, $09, $0F, $12, $13, $15, $17, $18, $1B, $1D, $1E, $1F (and $1A's moving part through $9156)
 +entry 8b54
 +entry 8656
 +entry 8706
@@ -377,7 +377,7 @@ bea0 draw_2c the boss's draw routine (type $2C)
 5090 death_05 the motorcycle's death script ($4FB8 + 4 x 5): F2,1 F2,8 F2,1 FF (three explosions, kind 2)
 +entry 8948
 +entry 885a
-aeee obj_24 type $24: the crates' debris (explosion kind $18 from solid_draw's list $1B410)
+aeee obj_24 type $24, map 4's boss's claws (frame = variant): actions $AF34 on its vehicle's turn ($FFB780 = +$14 + 1); never damaged, 400 points (read as the crates' debris until 2026-11-12)
 11242 shot_w1 his shots of weapon 1 (task_0d's handler table $11156)
 +entry aeee
 +entry 11242
@@ -406,7 +406,7 @@ a5ce grenade_spawn a type $1E object: D0 x, D1 y, D2 x speed, D3 y speed (16.16,
 5ca8 death_hop_vx longs by type (16.16): $01, $2B, $1D 3.0
 5d60 death_hop_vy longs by type (16.16): $01, $2B, $1D -10.0
 6306 obj_1d_ground the thrower's walk probe: no ground ahead turns it back; with +$2D (a wall) action 10, ticks 0
-5098 death_1e the grenade's death script: F2,1 (an explosion), FF
+5098 death_1e the death script F2,1 (an explosion), FF: the grenade's, and $08's, $12's and $17's ($4FB8 by type)
 5110 death_1d the thrower's death script: 9,5 10,5 11,5 12,16 FF
 d0ce boxes_1e the grenade's boxes by frame: all $D0DE (0, 0, half 4 x 4)
 +entry 5c64
@@ -416,7 +416,7 @@ b688 ed209_act0 ED-209's action 0 (to be read)
 b6fc ed209_act1 ED-209's action 1 (to be read)
 b888 ed209_act2 ED-209's action 2 (to be read)
 b8f6 ed209_act3 ED-209's action 3: when its energy is 0 and x <= camera + 192 (to be read)
-7c4e obj_draw_at draws a piece at ($FF9CEC, $FF9CF0) (draw_2c's extras; to be read)
+7c4e obj_draw_at draws a record at ($FF9CEC, $FF9CF0): mirrored by +$14, into list +$28 (index +$28 - 1), +$30 bit 0 sets the flash bit (draw_2c's gun and smoke, the hostage's bubble, the press's gantry)
 bf40 ed209_smoke_dy words by frame (the walk's bob: 0, -3, -6, -6, ...): draw_2c's smoke ($3BB9E by +$43) at (x, y + this); its pieces lie 72-88 above (verified, REA 2026-11-09)
 +entry b688
 +entry b6fc
@@ -428,3 +428,388 @@ b99a ed209_spawn ED-209 (type $2C, variant 1) at x 1856, y 479 (D0 $2C01, D1 $54
 # The attract's demo (2026-11-11)
 38a2 stage_setup a stage's set-up (play and demo); in the demo (mode bit 1 clear) no PLAYER 1 READY?, the input stream $372B8 into $FFB4B4, $FFB538 = $400 (the demo's 1,024 ticks, $3A46)
 372b8 demo_inputs the demo's recorded inputs: longs (held << 8 | new presses, ticks), 221 of them, 1,235 ticks; the demo plays 1,024
+# The research of 2026-11-12 (workflow w1; its reports in build/archive/w1, git-ignored): maps 2-7's
+# types, the bosses, the tunes and the palettes. REA where Ghidra has the function, else MAME's 68000
+# listing (make dasm); the +entry lines bring that code into Ghidra's next session.
+# Shared tables and helpers (data read 2026-11-12)
+78ea obj_margins words (x, y) by type x 4: obj_after's removal margins: 128 for most; $03, $04 y 64; $07, $0A, $0B, $14-$16 512; $0C 256; $0D, $0E, $1E 64; $1D x 144; $1F, $22-$24 y 256; $25, $27, $28, $2A, $2C, $2D 3840
+599c touch_loss bytes by type: RoboCop's loss at its touch (the thugs 3, the bike 6, $09 8, $12 10, $1A 128, $21 20, ED-209 10)
+585a touch_bounce words by type: < 0 the toucher bounces off ($58B6, 12 px a tick); >= 0 RoboCop is knocked back by knock_dist
+596e knock_dist bytes by type: RoboCop's knock-back (the bike, ED-209 and the big types 32; $03, $04 8; $0C, $20 48; $1C 16)
+1dba points_table 4 BCD bytes by score code: the type up to $1F, type + $30 from $20 (obj_damage); $30-$37 the stage awards; $41 the hostage freed (1,000)
+4fb8 death_scripts longs by type: (pose, ticks) pairs, $Fx an explosion, FF the end ($50BC: the bosses' 32 explosions)
+d334 hit_boxes longs by type - 1, then by frame: the objects' boxes (dx, dy, half w, half h; the thugs' $D3E8); the touch boxes at $CCD0 alike
+38194 frame_sets longs by type - 1: each type's frame records (draw_big, obj_draw_armed; not used by $05, $0C, $1C, the lifts)
+db0c spawn_lists longs by map - 1: the spawn lists $DB28, $DFD8, $E650, $F160, $F748, $FF40, $10708 (24-byte records)
+279e spawn_set $FF8DCC from spawn_lists by the map ($FFB218 - 1)
+4c90 sound_class bytes by type: 1 the death cry $48 (obj_damage), 2 his shots on it sound $1D (obj_step3: a silent FM key-off)
+55d6 thug_class bytes by type: 1 the thugs (the spawn voice $45 every tenth spawn, his punch's $3F; else $0B)
+6bb6 muzzle_table obj_muzzle's table by +$1E, then type, then frame: dx, dy, speed, direction
+653e obj_01_actions type $01's 11 action handlers (longs)
+5f7a spawn_voice every tenth spawn of a thug_class type ($FFB552): voice $45
+19324 lift_records the lifts' records by map (tools/mapinfo.py)
+4b74 armour_table bytes by type (obj_step3 $4B36): $11, $12, $13, $17, $18, $1A, $20, $21 take damage from weapon 3 only among the shots (his punch damages them too)
+4b70 weapon_damage bytes by weapon: 1, 1, 4, 12
+5c00 obj_new an object from registers: D0 type << 8 | variant, D1 +$1E << 8 | +$20, D2 +$13 << 8 | +$17, D3 +$1A, D4 +$18 << 8 | +$28, D5 x, D6 y; then energy_by_difficulty; callers ed209_spawn ($B9B6), $BD4C, $C77A, the bosses' spawners
+5e18 energy_by_difficulty +$17 by the DIP Difficulty ($30C004 bits 2-3) and difficulty_class: $C as given; 8 (Easy) halves classes 1-2 (energy 1 kept); 4 and 0 raise it by half or double it (by class); class 3 never
+5ed0 difficulty_class bytes by type: 1 $09, $1C, $1F; 2 $0C, $10, $16, $22, $25, $2A, $2C, $2D; 3 $13; 0 the others
+896e obj_free A1 = the first free object of $FF8FC8
+4bc8 obj_damage_direct obj_damage's body without its $4CC8 test (a group destroyed with $F0: $B2F6, $B080)
+11a46 dir16_up D4/D5 his x/y, D6/D7 the object's: D0 his direction in 16 steps, 0 up, 4 right, 8 down, 12 left (shot_fly's $11322 convention; |dy| x 256 / |dx| against 50, 171, 383, 1287); called dir16_shot in types_maps34.md, one name kept
+7ed0 obj_draw_clip obj_draw with an unsigned dy, the pieces above the view (Y $100-$17F) skipped: the chains ($20, $21)
+1282c pose_emit A1 a pose of 12-byte pieces (w0, dy, dx, w3, code, w5) until $FFFF into the list at A3 (count A6): Y = camera y + 256 - y + dy, X = camera x + 256 - x + dx
+5b78 proj_hit_robo A0 a projectile: its box ($CADA by +$12) against RoboCop's body ($FFB57A); a hit: +$1C bit 0, his loss 1 (player_loss), D7 bit 0 set
+935e obj_in_view D0 = 0 when camera x - 16 < x <= camera x + 272 and camera y - 16 < y <= camera y + 272, else 1
+939a obj_in_view_low as obj_in_view with y up to camera y + 336
+3244 player_energy_add $FFB242 += D7, at most $FFB243
+1b16a solid_frames longs by solid type: a word of tall-cell bits, a palette word, (code, dy, dx) until FFFF; type 1 (weapon 2) cell $163, palette 7
+4984 obj_find_tv D7 = a type.variant word: A1 = the first live object with it (0: none)
+9b9e obj_find_type D7 = a type: A1 = its first live object in $FF8FC8 (0: none), D0 = 1 when found
+9bca obj_count_b23 D0 = the live objects with +$23 bit 1 (map 2's van's passengers)
+9bf6 boss_pair_bar D0, D1 type.variant words: hud_enemy for the stronger one alive; D0 = 1 while either lives (maps 4, 6)
+1a6e8 intro_text the round's intro text: table $1B462 by the map $FFB218 (entry 0 in the bonus mode): a line count, then per line a text-layer offset and chars (each word's high byte, palette 5) until $FFFF, typed a char a frame behind a blinking cursor, then 32 frames; attack after the 5th char ends it (REA 2026-11-12)
+1b462 intro_texts longs: the bonus's text, then maps 1-7's (map 3 "Narcotics factory is discovered...", map 4 "Gangsters in junk yard...")
+# Map 2's types
+8002 obj_03 type $03, the hostage taker: a script ($832A) of (action, ticks) by +$2E, the actions at $830A; +$27 4 (not shot) but in action 4, and 7 for good once his hostage (the $04 with his +$26) is gone (+$3A)
+830a obj_03_actions 8 longs: $8088 walk in, $815E hide, $8282 fire, $829C show, $82DE recoil, $82F8 again, $81A0 back off, $8210 walk away
+832a obj_03_script (action, ticks): 1,FF (4,4 3,2 5,12) x3 7,FF 2,4 3,2 5,12 8,FF 6,0
+8088 obj_03_walkin 1.5 px a tick to RoboCop's side, frames 1-3 every 4 ticks, until within 88 px or a wall; sound $4D once when first in view; +$38 counts to 26 from then
+815e obj_03_hide frame 4, still, +$27 4; within 80 px the action ends and two pairs are skipped
+8282 obj_03_fire one projectile of type +$1E (obj_muzzle, proj_spawn)
+829c obj_03_show frame 5, still, +$27 7 (shootable); within 80 px the action ends and two pairs are skipped
+82de obj_03_recoil frame + 2, still
+82f8 obj_03_again the script from its start
+81a0 obj_03_backoff 3 px a tick away (no turn), frames 1-3 every 3 ticks, until 32 px from its start or a wall
+8210 obj_03_walkaway 3 px a tick away until out of [camera - 32, camera + 288) or a wall
+834a obj_04 type $04, the hostage: copies her taker's x, y and speeds, frames 5-6 every 16 ticks; +$38 (the HELP bubble) while he shows himself; +$27 3 (shootable) while he hides and his +$38 >= 25; freed when he is gone or dying ($83F0)
+83f0 obj_04_free sound $4F, +$43 FF, RoboCop's energy + 6 ($3244), score code $41 (1,000), vx 5.0 to his side, action 2 (frames 1-3 every 3 ticks, removed out of view)
+84c6 obj_find_pair D7 = a type: A1 = the object of that type with this one's +$26 (0: none)
+8526 obj_04_blink +$43 counts 0-15 (the bubble shown below 14); at 0 keeps x, y in +$44, +$46
+854a draw_04 the hostage's draw: frame 7 while +$2B; the HELP bubble $3A3BA (+$28 4) at her x, y while +$38, +$43 < 14 and alive
+3a3ba hostage_bubble the HELP! bubble's frame record (48 x 32, palette 4)
+8c88 obj_scenery types $0A, $0B, $15: +$29 = 1 only (pictures with no logic and no ground)
+8c90 draw_scenery types $0A, $0B: within [camera - 128, camera + 384) both ways; the frame is the variant & $7F, bit 7 mirrors (+$14 1)
+8d02 obj_11 type $11, the dropping bar: drops (frame + 1 every 2 ticks to 6 for v1, 5 for others) when RoboCop is within 64 px of x and 48 of y + 40 (sound $2A); then +$27 8; energy 8, armoured, 400 points; ground $281 by frame ($20FC)
+11f14 obj_09 type $09, the chainsaw thug: states by +$38 ($11F42): 0 set-up, 1 walk in, 2 pause 10 ticks, 3 leap (vy -18, 5.44 px a tick), 4 walk to 38-42 px of RoboCop, 5 attack (frames $12222, sound $13), 6 walk away, 7 dying
+11f42 obj_09_states 8 longs: $11F62 $11FB0 $11F6E $122DE $12028 $12176 $12242 $123F6
+11f62 obj_09_s0 state 0: $11B96 ($0F's set-up)
+11fb0 obj_09_walkin state 1: 3 px a tick in $11322's 16 directions, a wall reverses it; 16 <= |x - camera| < 240: state 2
+11f6e obj_09_pause state 2: 10 ticks still, turned to RoboCop
+122de obj_09_leap state 3: vy -18, frame 19, x 5.44 px a tick; 80 px up +$27 3 and its own gravity (1 a tick, at most 7); landed: state 4
+12028 obj_09_walkto state 4: 3 px a tick to him until |dy| < 56 and 38 <= |dx| < 42
+12176 obj_09_attack state 5: the frames of $12222 every 2 ticks, sound $13 at frame 11; two loops (64 ticks), then state 6
+12242 obj_09_walkaway state 6: 3 px a tick away; the view's edge: state 2; a wall: state 4
+123f6 obj_09_dying state 7: still
+11b96 obj_0f_init type $0F's state 0, shared by $09's: +$27 7, +$29 1, frame 5, facing RoboCop (obj_sides), its walking direction
+11bda obj_sides +$18 bits 0-3: RoboCop left, right, above, below; +$14 1 when he is left (types $09, $0F)
+11bd2 side_dirs words by +$18 & 3: 0, 12 (left), 4 (right), 0: a direction of $11322
+120e0 obj_09_walkstep every 2 ticks +$3B 0-11: the frame from $12124; the facing from the direction's bit 3
+12124 obj_09_walk_table 12 words: 1, 2, 1, 3, 4, 3, 5, 6, 5, 7, 8, 7
+12222 obj_09_attack_frames 16 words: 11, 12, 9, 10, 9, 10, 9, 10, 11, 12, 14, 13, 14, 13, 14, 13
+1d394 obj_0c type $0C, map 2's van: the ENEMY bar; rocks about x - 72 at up to 2 px a tick; its window gunman fires projectile 5 every 80 ticks; hit only at its window ($D59E: -52, -64, 4, 16); at energy 0 rolls left, smokes, stops at camera + 160 (sounds $19, $1A), opens its door, lets out $9F5A's 8 one every 32 ticks
+1d3ec obj_0c_init once: $FFB3CC 1, +$3C = x - 72, +$40 -12.0, $FFB76C 96, the ENEMY bar ($3418)
+1d450 obj_0c_drive +$40 += 0.1875 (reset to -10.0 at x >= +$3C), vx = +$40 within +-2.0; the gun every 80 ticks; after its fall vx -1.0
+1d58a obj_0c_stop after its fall: sound $19 at x <= camera + 160, stopped, door frame 1, sound $1A, not shootable
+1d644 obj_0c_unload every 32 ticks the next passenger ($9F16) until 8
+1d698 obj_0c_down energy 0: +$16 cleared (it never dies), +$3B bits 3-4 (smoke, roll), the gunman off
+1d6f0 obj_0c_riders the two $01 v5 ($FFB758, $FFB75C) take its speeds, +$27 3, +$29 1, +$23 bit 0
+9e42 draw_0c the van: body $3986E (+$28 3), wheels $3993C by +$38, smoke $39996 by +$3A, door $39978 by +$39 (+$28 1), window gunman $398E8 and flash $39930 by $FFB76D's nibbles
+9f16 van_unload_one the next of $9F5A ($FFB76F) at (D1, D2) through obj_new, +$23 bits 1-2
+9f5a van_passengers 8 x 16 bytes (D0-D4 for obj_new): $01 v1, $01 v2, $09, $01 v4, $09, $1D, $01 v4, $01 v2
+9fda van_spawn map 2's set piece: $0C v1 at (1616, 735), two $01 v5 at (1576, 655) and (1600, 655)
+61e2 obj_01_intro (frame, ticks) after a first action $FF wait: 13,4 14,4 15,4 16,4 FF
+# Maps 3 and 4's types
+11564 obj_08 type $08, the jet-pack trooper (maps 4, 5): +$38 0 set-up ($1158E), 1 flight ($115B6), 2 firing ($11AEE); jump table $11582
+1158e obj_08_init state 0: +$18 bit 1 when right of RoboCop, +$27 3, +$29 1
+115b6 obj_08_fly the frame and facing by his direction ($11A46; $1163E by variant, $1168A), then the variant's move ($11632)
+116aa obj_08_path v0/v1's flights: +$3B's word from $11730 (left of him) or $11748 (right of him): a direction (4 right, 12 left) or FF (stop: +$38 2, +$1A 64)
+11766 obj_08_path_v2 v2's steps by +$3B ($1177C): flights, a swoop ($11878), a climb ($11946)
+11760 obj_08_speed words by variant: 0, $0E00, $1000 (x $11322: 2.625 and 3.0 px a tick)
+119ca obj_08_step a flight ends within 2 px of its |dx| target to RoboCop ($11A0A by variant: $11A16, $11A2E)
+11878 obj_08_swoop v2: 8 directions ($11916 / $1192E), one every 4 ticks
+11946 obj_08_climb v2: up until y <= +$3E (its saved y)
+11aee obj_08_fire a shot every 4 ticks (obj_muzzle, proj_spawn), 4 shots (+$3D), then the rest of +$1A; +$3B + 1 (mod 11)
+11b60 obj_0f type $0F, the rifle sniper (maps 3-6): +$38 0 set-up ($11B96), 1 walk ($11C60), 2 aim and fire ($11D36); jump table $11B8A
+11c60 obj_0f_walk 1.5 px a tick ($11322 x $800), frames 1-4 every 4 ticks; turns at a wall (+$2D) or 40 px from him; every 128 ticks it fires
+11d36 obj_0f_fire frame 5-7 by his direction ($11E60), +$1C 32, a shot at 16 when |dy| < 56 (projectile type 3, speed 64); +$3D a second round
+11ea0 obj_0f_drop killed: a solid of type 5 (weapon 3) at (x, y - 32) ($11F00), once (+$47)
+1d744 obj_12 type $12, the junk slab (maps 3, 4): waits till RoboCop is within 96 px, then rolls 1.25 px a tick his way, falls (+$2800 a tick), bounces (vy -2.25, sound $26); armoured
+48c0 obj_13 type $13, the clamp pair (map 3; v1 from the left, v2 from the right): both closed -> $FFB3C6 bit 1 (his state 3); bit 5 -> both take 64; one dead frees him
+1d8cc obj_13_act type $13's actions (from $48C0): set-up, trigger at 88 px, 24 ticks, close 68 px at 0.578 px a tick (sound $19), push ($FFB3C8), grip ($0E)
+903c obj_1a type $1A, the car-lift press (map 4): down 80 px at 2.5 px a tick, up at 1 px a tick, waits $913A by variant (15, 30, 30/15, 75); ground $381; its underside costs 128; armoured
+9156 draw_1a the press: its frame (draw_big), then the gantry $3A0FC[0] at (+$38, +$3A) (obj_draw_at)
+918a obj_1b type $1B, animated scenery (maps 4, 5): frames by variant ($91EA: 1-4, 5-8, 9-12, 13-16), one every 5 ticks
+91f4 obj_20 type $20: a drop weight as $21, climbing at 3 px a tick, silent; armoured
+927c obj_21 type $21, the magnet on a chain (map 4): down 12 px a tick for +$1A ticks, up 8 px a tick to its top, again; sound $12 in view; armoured
+930a obj_21_sound sound $12 when x is within camera - 32 .. camera + 288
+9332 draw_20_21 types $20, $21: their frame through obj_draw_clip
+196be lift_frames longs: the lifts' sprite records (0: map 4's 32 x 16 platform, palette 1; 1: maps 6-7's 32 x 80 cage, palette 14)
+1955a lift_draw a lift's sprites into the list $FFB61E (copied before RoboCop's: in front of him) within 152 x 200 px of the view's centre
+3a0fc press_gantry the $1A press's gantry record: two posts and the top beam, 15 pieces, 80 x 112, palette 14
+# Maps 5-7's types
+8dce obj_17 type $17, the floor spike (maps 5-7): frozen outside obj_in_view_low; hidden (+$29 0, +$27 0) for spike_times[variant][0] + 1 ticks (v1 90, v2 60, v3 30), then sound $29 and spike_frames 1-5-1, 3 ticks each (+$27 3: his loss 10); armoured
+8e86 spike_times longs by variant 0-3: 10 words, the steps' durations (the hidden wait, then 2)
+8ed2 spike_frames bytes by step 0-9: 0 1 2 3 4 5 4 3 2 1
+8edc obj_18 type $18, the ceiling laser (maps 6-7): +$29 1; frozen outside obj_in_view; the emitter alone (frame 1, +$27 1: shot, no touch) for laser_times[variant][0] + 1 ticks (v1 60, v2 90, v3 30), then sound $27 and the beam (laser_frames 2-5 three times, 2 ticks each, +$27 3: his loss 10); hit box the emitter only; armoured
+8f98 laser_times longs by variant 0-3: 13 words (the wait, then 1)
+8ff6 laser_frames bytes by step 0-12: 1, then 2 3 4 5 three times
+12400 obj_1c type $1C, the dome robot (maps 5-7): dying -> state 4; robot_states by +$38; +$13 15 while hit (+$2B) else 0; robot_random every tick but dead
+12446 robot_states longs by +$38: 0 init $12462, 1 wait $124FA (never entered), 2 open $1251E, 3 walk $12708, 4 dead $127D2, 5 flame $12618, 6 close $12666
+12462 robot_init +$29 1, +$27 7, facing (+$19 bit 0) to RoboCop, +$3E 96, +$3C seed $205, then the walk
+124a4 robot_face_in faces into the view: left past camera x + 240, right before camera x + 16
+124d6 robot_random +$3C = $774B mod ((+$3C x $403) mod $774B)
+1251e robot_open poses robot_open_poses, a step every 3 ticks; at the end robot_bomb, sound $14, the flame
+12588 robot_open_poses words: 2 3 4 5 6 7 7 8
+12598 robot_bomb a type-4 projectile at (x, y - 24); +$1D bit 2 (left) from $12614 by +$40 (the first bomb right, the second left)
+12618 robot_flame +$1F 9 10 11 12, 2 ticks each, then the close
+12666 robot_close the opening backwards; +$40 - 1: open again, or walk with +$3E 16-127 and the facing from the random's bit 2
+12708 robot_walk 2 px a tick, turned at a wall (+$2D) or where (x +- 16, y + 1) is not solid; poses 0/1 every other logic frame; +$3E - 2 a tick, at 0 open with +$40 1
+12886 bomb_tick projectile type 4 (task_17 $71D4): its states by +1 (0 fly, 1 explode); its pose from bomb_poses into $FFAB52; the ground probe (solid: y - 24, explode) and proj_hit_robo (explode)
+1293a bomb_fly x +- 1.375 px a tick; y by +$22 ($600 first) x 240/256 a tick rising, x 288/256 falling; poses 0/1 every 2 ticks; gone out of camera + [0, 272)
+129ea bomb_explode sound $25, poses 2-7 (the $0E explosion's cells) 4 ticks each, then gone
+12a36 obj_1f type $1F, the wall turret (maps 5-7): +$29/+$27 bit 0 every tick (no touch); 0: +$1C 120; 1: every 4 ticks the frame by dir16_up (turret_frames), at 0 the burst; 2: every 4 ticks obj_muzzle + proj_spawn (type 5 from +$1E, speed 16), 3 shots; 3 (dead): hidden
+12ada turret_frames words by direction 0-15 (0 up): 4 5 6 7 7 7 6 5 4 3 2 1 1 1 2 3
+6e92 turret_muzzles 4 bytes by frame (obj_muzzle, +$1E 5, type $1F): dx, dy, speed 16, direction 7 6 5 4 3 2 1
+16b0c robot_poses longs by pose 0-12: 0-1 walk, 2-8 opening (palette 13), 9-12 the flame (palette 4)
+16cf2 bomb_poses longs by pose 0-7: 0-1 the ball, 2-7 the explosion
+# The bosses and the end handlers (task_02's state tables by map)
+942a t02_maps longs by map: task_02's state tables ($944A maps 0-1, $946A map 2 ... $950A map 7), 8 handlers each by $FFB235
+952a t02_map1 map 1's state 0: the gun draw at camera x $34F; at $600 all locks ($FFB3D1, $FFB540 |= $0F), ED-209 ($B99A) after task_01's fade, its fight, the end when no $2C and no $0E ($99E6)
+95ee t02_map2 map 2's state 0: camera x >= $500: no left, $FFB3D1; at $FFB3CD 3 the van ($9FDA); the end at $FFB76F = 8 and no object with +$23 bit 1 ($9BCA)
+9660 t02_map3 map 3's state 0: $600, no left, $A518 ($16 $14 $01 v5), the bar; the end once $16 and the $0E are gone
+96f6 t02_map4 map 4's state 0: $700, all locks, $B3CA (the two $22 sets), $9BF6 ($2201, $2202)
+977a t02_map5 map 5's state 0: $600, $C22A ($2D), the bar and $B9DE
+980e t02_map6 map 6's state 0: camera y $100 and x $180 or more, all locks; $C1E8 ($2A v2, $2C v2); in the fight $FFB540 cleared each tick
+98b8 t02_map7 map 7's state 0: $200 all locks ($25 comes from $27); $25 and $0E gone: $39 ($99B4), sub-state 5, no left; $28 gone: his energy 0; $27 gone: sub-state 6 and the end without $C0/$01
+99e6 stage_clear_go the clock stops ($FF8FB9 bit 0), $FFB235 = 1, then $C0 ($2C62) and $01 (delays $2CA4): maps 1-6's clear
+9a12 end_holster the end's state 1: $FFB3CA |= 2
+9a22 end_voice state 2: once holstered, voice $4C, $FFB53A = 45
+9a50 end_clear state 3: text $D, jingle $3B, 160 ticks
+9a86 end_wait state 4: then $FFBD8E = 1
+9aa6 end_shutter state 5: $1AB20 until $FFBD8E = 2
+9ac8 end4_states map 4's own end states ($9AC8-$9B6C): $4C at once, $3B, state 4 waits for $29 ($9B24)
+9b24 end4_clear map 4's state 4: 160 ticks; at 1 the text off and $9D3C ($29)
+9b84 end7_wait map 7's state 3: 45 ticks, no jingle; state 4 ($9B9C) waits for task_09's rescue
+9c5c obj_29 type $29, map 4's end (a man in a brown coat): sound $31 at its first tick; walks to RoboCop at 2.0, stops within 48 px (frame 9), lifted at $FFB3C6 bit 6 (vy -4, frame 10)
+9d3c end4_spawn29 $29 v1 at camera x + 128 -+ 176 (away from RoboCop), y 607
+a13e draw_14 the ball's frame, then the chain: cell $424 (palette 2) every 8 px from the pivot to radius - 8
+a25e obj_16 type $16, map 3's crane cab: 2.5 px a tick between x $65F and $6E9 (then 2.0), carries $14 (pivot x - 36, y - 102) and $01 v5; the bar
+a376 crane_pump the ball's pump at the bottom crossing (+0.75) and its chain's radius 88-136 (sound $1B at 96)
+a456 sin_cos D0 = an angle byte: D2, D3 from the quarter-wave table $A496 (64 words)
+a518 boss3_spawn $16 v1 (1855, 431, energy 30), $14 v1 (1816, 320), $01 v5 (1847, 407) -> $FFB758
+a580 crane_kill_op the operator ($FFB758) killed ($F0)
+a5a6 crane_drop_ball at its death script's step 4: the $14 removed
+a9f6 obj_22 type $22, map 4's tracked crane vehicle (v1 right, v2 left): actions $AD38, turns $FFB780
+aa5a v22_act0 home, facing = variant - 1, vx -/+0.5, the bar (v1)
+aab0 v22_act1 drives in 80 px
+aade v22_act2 waits for its turn ($FFB780); then speeds $AB44, +$19 1, +$45 0
+ab74 v22_act3 drives to 96 px (partner alive) or 160, then 64 ticks
+abd2 v22_act4 the 64 ticks, then back ($AC14)
+ac44 v22_act5 home: +$45 1, the turn to the partner
+acc0 v22_tracks frames 1-2 every 2 ticks while moving
+acee v22_grab_check RoboCop within 2 px of x -+ 48: it waits (+$3B), the claws' grab (+$19 2)
+ad50 obj_23 type $23, the vehicle's arm: down 4.0 to his y - 48 (catch within 4 px), up 2.0 to the vehicle's y - 88
+aea4 v23_carry the arm's vy into its claws
+af4a v24_snap open and close 17 px at 1.5 a tick; after a grab, claw v1 starts its arm
+b046 v24_catch RoboCop held: $FFB3C6 |= 2, $FFB3C8 his offset
+b080 v24_hold the claws follow his struggle ($B1AC, sound $0E); his escape (bit 5): grabs off, the arm up, the claws destroyed
+b1ec v22_group the group follows the vehicle: riders (+$23 bit 0, +$47 = +$45), claws, arm
+b2f6 v22_dead its riders killed, its claws destroyed, its arm idled, the turn passed
+b3ca boss4_spawn the two vehicle groups (pointers $FFB758-$FFB788), $FFB3CC = 1
+b5d8 v22_drop_arm at its death script's step 4: its $23 removed
+b9de boss_voices every 16 ticks a sound from $BA28 by the lit ENEMY cells ($FFB550)
+ba9c obj_25 type $25, map 7's ED-209 with a missile pod: actions $BE94, draw_2c
+baba v25_act0 48 ticks, the gun drawn, the bar
+bb22 v25_act1 walks left 208 px, a stride every 5 ticks; stops during +$41
+bb84 v25_attack the gun every 48 ticks (3 shells as ED-209's); at a stomp 24 ticks: a $26 (him 144 px or more away) or a type 7 lob
+be38 v25_act2 walks right
+bf90 robot_stride5 the stride's frame (+$1C 4), its stomp sound
+bfd2 obj_2a types $2A and $2D: ED-209 with its gun built in: actions $C1DC
+bff0 v2a_act0 waits 64 (v1) or 120 (v2) ticks, the bar
+c048 v2a_act1 walks left $C0C4[variant] (224, 144); v2 a stride every 9 ticks
+c0ca v2a_attack at a stomp: turned to him; walking left a type 8 shot at 64 (obj_muzzle +$1E 8), right a type 7 lob
+c162 v2a_act2 walks right
+c1e8 boss6_spawn $2A v2 (735, 480, energy 50), $2C v2 (287, 480, energy 30)
+c22a boss5_spawn $2D v1 (1856, 479, energy 40)
+c24c obj_26 type $26, $25's homing missile: speed 24, a step of 16 towards him every 4 ticks, sound $21; dies on solid ground
+c3f2 draw_26 its frame by direction (+16 on odd frames), its launch flash ($3ACE0)
+c45c obj_27 type $27, map 7's kidnapper: actions $C4B4; spawns $25 ($C75E); drags $28; hit only kneeling (frame 4)
+c6ca obj_28 type $28, the OMNI president: held (frames 5-6); a shield (+$27 1) unless $27 kneels; walks to him in end state 4
+c75e spawn_25 $25 v1 at (832, 479), energy 60
+c780 v28_walk the freed president walks to RoboCop at 1.5 (end state 4)
+c806 task09_specials longs by map: 4 $C828, 7 $C894, the others rts
+c828 end4_arrest RoboCop driven to $29; within 8 px $FFB3C6 bit 6 and the next state
+c894 end7_rescue RoboCop driven to $28; within 48 px the next state
+# Tunes, the bonus round, the palettes
+2c62 music_full sends $C0 (the music's volume back to full) with snd_delay around it
+2c7c boss_seq_init clears $FFB3CC-$FFB3D1 and sets $FFB3CE = $C0 (task_01's fade level)
+2ca4 snd_delay a busy-wait ($2000 loops) between two sound commands
+12b2e bonus_run the bonus loop's dispatcher by $FFB4C0, then $FFB4C2 (tables $12B44, $12B6C)
+12dae bonus_tune the bonus round's tune $3A once ($FFB4BD bit 7), 56 frames, then sub-state 2
+116c pal_load VBL: serves the request $FF8DCA, a nibble a layer (text, sprites, tiles1, tiles2): set n copies 128 longs from the pointer tables $160C/$1610/$1648/$1680 (main) and $16AC/$16B0/$16E8/$1720 (ext); 15 zeroes the layer (pal_zero)
+174c pal_zero clears a layer's 512 bytes of palette RAM, main ($310000 + D5) and ext ($314000 + D5)
+1ae8 pal_request D0 -> $FF8DCA, then waits VBLs until pal_load has served it
+160c pal_sets_text longs: the text layer's palette sets (main); ext at $16AC
+1610 pal_sets_sprites longs: sprite palette sets 1-14 (main; set n = map n for maps 1-7: $202A8, $206A8, $208A8, $20AA8, $20CA8, $20EA8, $210A8); ext at $16B0
+1648 pal_sets_tiles1 longs: the front layer's sets (main); ext at $16E8
+1680 pal_sets_tiles2 longs: the back layer's sets (main); ext at $1720
+278c stage_palettes words by map 1-8: the stage's palette request ($1111 $2221 $F331 $1441 $5551 $F661 $1771 $F511), read at $26C2
+9d76 pal_scene14 asks the palettes $0001, $000F, then $0EE1 (sprite set 14, tiles1 set 14), called at $394E (inferred: a scene outside the maps' play)
++entry 952a
++entry 95ee
++entry 9660
++entry 96f6
++entry 977a
++entry 980e
++entry 98b8
++entry 99e6
++entry 9a12
++entry 12b2e
++entry 12dae
++entry 8002
++entry 834a
++entry 84c6
++entry 854a
++entry 8526
++entry 3244
++entry 8c88
++entry 8c90
++entry 8d02
++entry 11f14
++entry 11b96
++entry 11bda
++entry 1d394
++entry 9e42
++entry 9f16
++entry 9fda
++entry 9b9e
++entry 9bca
++entry 8088
++entry 815e
++entry 8282
++entry 829c
++entry 82de
++entry 82f8
++entry 81a0
++entry 8210
++entry 11f62
++entry 11fb0
++entry 11f6e
++entry 122de
++entry 12028
++entry 12176
++entry 12242
++entry 123f6
++entry 11564
++entry 1158e
++entry 115b6
++entry 116aa
++entry 11766
++entry 117b8
++entry 11878
++entry 11946
++entry 119ca
++entry 11a46
++entry 11aee
++entry 11b60
++entry 11c60
++entry 11d36
++entry 11ea0
++entry 1d744
++entry 1d8cc
++entry 48c0
++entry 903c
++entry 9156
++entry 918a
++entry 91f4
++entry 927c
++entry 9332
++entry 7ed0
++entry 8dce
++entry 8edc
++entry 935e
++entry 939a
++entry 12400
++entry 12462
++entry 124a4
++entry 124d6
++entry 1251e
++entry 12598
++entry 12618
++entry 12666
++entry 12708
++entry 1282c
++entry 12886
++entry 1293a
++entry 129ea
++entry 5b78
++entry 12a36
++entry 5e18
++entry 5c00
++entry 896e
++entry 4bc8
++entry 9a22
++entry 9a50
++entry 9a86
++entry 9aa6
++entry 9ac8
++entry 9abe
++entry 9ac6
++entry 9ad0
++entry 9aee
++entry 9b24
++entry 9b4c
++entry 9b5c
++entry 9b6c
++entry 9b84
++entry 9b9c
++entry 9bf6
++entry 9c5c
++entry 9d3c
++entry a13e
++entry a25e
++entry a376
++entry a456
++entry a518
++entry a580
++entry a5a6
++entry a9f6
++entry aa5a
++entry aab0
++entry aade
++entry ab74
++entry abd2
++entry ac44
++entry acc0
++entry acee
++entry ad50
++entry aea4
++entry af4a
++entry b046
++entry b080
++entry b1ec
++entry b2f6
++entry b3ca
++entry b5d8
++entry b9de
++entry ba9c
++entry baba
++entry bb22
++entry bb84
++entry be38
++entry bf90
++entry bfd2
++entry bff0
++entry c048
++entry c0ca
++entry c162
++entry c1e8
++entry c22a
++entry c24c
++entry c3f2
++entry c45c
++entry c6ca
++entry c75e
++entry c780
++entry c828
++entry c894
