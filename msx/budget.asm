@@ -1327,7 +1327,7 @@ enc_new:
         add hl,hl
         ld a,(up_set)
         or a
-        ld bc,03800h            ; 1F800h on
+        ld bc,02C00h            ; 1EC00h on
         jr z,enc3
         ld bc,02800h
 enc3:

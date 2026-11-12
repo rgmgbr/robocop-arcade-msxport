@@ -493,7 +493,7 @@ fc_line:                        ; A = a line: black in pages 0 and 1
         jp fx_hmmv
 
 fx_nospr:                       ; no sprite shown: both sets' first attribute y 216 (the tick has stopped)
-        ld hl,03A00h            ; (1FA00h)
+        ld hl,02E00h            ; (1EE00h)
         call fns1
         ld hl,02A00h            ; (1EA00h)
 fns1:

@@ -370,7 +370,7 @@ eb_colours:                     ; E = the set: the bullets' colour rows (SPR_SHO
         add hl,hl
         ld a,e
         or a
-        ld bc,03800h            ; 1F800h
+        ld bc,02C00h            ; 1EC00h
         jr z,ebc1
         ld bc,02800h            ; 1E800h
 ebc1:
@@ -519,7 +519,7 @@ sh_colours:                     ; E = the set: the shots' colour rows (SPR_SHOTS
         add hl,hl
         ld a,e
         or a
-        ld bc,03800h            ; 1F800h
+        ld bc,02C00h            ; 1EC00h
         jr z,shc1
         ld bc,02800h            ; 1E800h
 shc1:
@@ -702,7 +702,7 @@ ru_c00:
         add hl,hl
         ld a,e
         or a
-        ld bc,03800h            ; 1F800h
+        ld bc,02C00h            ; 1EC00h
         jr z,ru2a
         ld bc,02800h            ; 1E800h
 ru2a:

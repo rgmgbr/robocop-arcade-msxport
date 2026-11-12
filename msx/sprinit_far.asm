@@ -82,14 +82,14 @@ si_eb:
         ld de,SPR_SHOTS+5*48
         ld b,13
         call si_shots
-        ld hl,03A00h            ; set 0 attributes
+        ld hl,02E00h            ; set 0 attributes
         call si_sat
         ld hl,02A00h            ; set 1
         call si_sat
         if TAGSPR
         ld hl,03000h+60*32      ; set 0 patterns, slots 60-63
-        ld de,03800h            ;   colours from attribute 0
-        ld bc,03A00h            ;   attributes
+        ld de,02C00h            ;   colours from attribute 0
+        ld bc,02E00h            ;   attributes
         call si_tag
         ld hl,02000h+60*32
         ld de,02800h
