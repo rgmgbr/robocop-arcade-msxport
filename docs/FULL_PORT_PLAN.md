@@ -330,3 +330,20 @@ page build copies the whole page (240 x 256) on the vertical maps.
 that is 216), HIDE_Y in maps 1 and 5; the enemies' rows are hidden off the play field's lines by
 their 16-bit screen line (DR_SY, budget.asm); the bullets, his shots and the grenades by windows from
 `v_eby` and `v_shy` (16 bits). Maps 1 and 5 keep their values (v_eby 283, v_shy 264).
+
+**The lifts' logic** (msx/lift_far.asm, 2026-11-12): task_1B ported. The records by map come from
+the 68000 program (tools/mapinfo.py: $19324's records, $196B6's checkpoint levels, $19466's
+step-back levels -> build/rom/lifts.inc); FUN_19388's call-down (RoboCop under a raised lift within
+31 px, 40 for a checkpointed one: down 4 px a tick, FUN_19446), FUN_193FA's checkpoints (map 7's long
+lift), FUN_19472's grab (within 15 px of its x, 2 of its floor - 6), its stops (his y on the 8-px
+grid there) and release (15 px off its x); RoboCop's ride in st_ground (FUN_17D14, FUN_18384: at
+its top only down rides, at its bottom only up, between them up/down 2 px a tick and no walking;
+his aim by the stick, $18174). Checked on map 4 (FS-A1GT): grabbed at its bottom, up to its top with
+the camera following, off onto the y 608 stretch and on to the map's end.
+
+**The lifts' picture, next.** $1955A draws them in sprites: map 4's a 32 x 16 platform (codes
+$4CC-$4CD, palette 1), maps 6 and 7's a 32 x 80 cage (codes $4C4/$4C8 two cells tall, $4C2/$4C3,
+palette 14): a frame (its top and bottom bars, 2-px posts, two cross bars), hollow inside. In MSX
+sprites the cage would take 10-14 of them with RoboCop inside it (8 a line at most: drops), so it
+goes into the play field with the VDP: its picture cached in page 3, drawn with TIMP, the lines it
+leaves when it moves put back from the tiles. Maps 4, 6 and 7 enter the build with it.
