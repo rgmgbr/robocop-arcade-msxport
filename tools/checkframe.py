@@ -76,7 +76,7 @@ def labels(path: Path) -> dict[str, int]:
 
 
 def stage_indices(prefix: Path, v58: bool = False, crates=None) -> np.ndarray:
-    """The stage's picture as indices (256 lines, a map column 16 px); crates: each stack's state on the
+    """The stage's picture as indices (16 lines a map row, a map column 16 px); crates: each stack's state on the
     pages (msx/crates.asm's cr_sh), its cells' tiles from tools/msxlevel.py's .crates."""
     til = prefix.with_suffix(".til").read_bytes()
     tmap = prefix.with_suffix(".map").read_bytes()
@@ -86,8 +86,11 @@ def stage_indices(prefix: Path, v58: bool = False, crates=None) -> np.ndarray:
     pix[:, :, 0::2] = tiles >> 4
     pix[:, :, 1::2] = tiles & 15
     cells = np.array(struct.unpack(f"<{len(tmap) // 2}H", tmap))
-    cols = len(cells) // 16
-    cells = cells.reshape(16, cols)
+    png = prefix.with_suffix(".png")            # (the columns from the picture's width, as tools/mkrom.py:
+    cols = (int.from_bytes(png.read_bytes()[16:20], "big") // 16 if png.exists()   # the maps of more
+            else len(cells) // 16)                                                  # than 16 rows, F4)
+    rows = len(cells) // cols
+    cells = cells.reshape(rows, cols)
     patch = prefix.with_suffix(".v58")
     if v58 and patch.exists():          # the V9958's own cells (msx/vdp.asm's map_load)
         for line in patch.read_text().splitlines():
@@ -105,7 +108,7 @@ def stage_indices(prefix: Path, v58: bool = False, crates=None) -> np.ndarray:
                 ts = [int(v) for v in f[2:]]
                 for i, t in enumerate(ts):
                     cells[r0 + i // nc, c0 + i % nc] = t
-    return pix[cells].transpose(0, 2, 1, 3).reshape(256, cols * 16)
+    return pix[cells].transpose(0, 2, 1, 3).reshape(16 * rows, cols * 16)
 
 
 def crate_boxes(prefix: Path) -> list:
@@ -135,6 +138,10 @@ def main(argv: list[str]) -> int:
     def ram_w(name: str) -> int:
         return struct.unpack_from("<H", ram, lab[name] - 0xE000)[0]
 
+    global VIEW_Y                               # (the view's first map line: the vertical maps' camera,
+    if "st_viewy" in lab:                       # F4: cam_y - 256 + st_viewy; 34 in maps 1 and 5)
+        VIEW_Y = ram_w("cam_y") - 256 + ram_b("st_viewy")
+    vert = "st_flags" in lab and bool(ram_b("st_flags") & 1)
     w, h, rows = render(vram, regs, pal)
     shown = np.frombuffer(b"".join(rows), np.uint8).reshape(h, w, 3)
     rgb = np.array([((pal[2 * i] >> 4) * 255 // 7, (pal[2 * i + 1] & 7) * 255 // 7, (pal[2 * i] & 7) * 255 // 7)
@@ -264,9 +271,9 @@ def main(argv: list[str]) -> int:
         stage[16 * ar:16 * ar + 16, 16 * ac:16 * ac + 16:2] = t >> 4
         stage[16 * ar:16 * ar + 16, 16 * ac + 1:16 * ac + 16:2] = t & 15
     for y in range(min(h, PLAY_H)):
-        line = (VIEW_Y + y) & 255
+        line = VIEW_Y + y
         for x in range(x_lo, x_hi):
-            if cam + x < stage.shape[1]:
+            if cam + x < stage.shape[1] and line < stage.shape[0]:
                 exp_idx[y, x] = stage[line, cam + x]
                 valid[y, x] = True
     if "cr_jk" in lab and 0 < ram_b("cr_jk") <= len(boxes):   # (a stack's cells being redrawn: unchecked)
@@ -524,6 +531,13 @@ def check_hud(vram: bytes, regs: list[int], pal: list[int], ram: bytes, lab: dic
         rh[26], rh[27], rh[25] = 0, 0, 3
     else:
         rh[18] = 0
+    if "st_flags" in lab and ram_at("st_flags")[0] & 1:     # (the vertical maps, F4: the strip in page 3,
+        r23 = lab["HUD_R23"]                                # R#2 and R#23 the split's too)
+        want = (bytes([0x7F, 0x82, r23, 0x97, 32, 0x9A, 0, 0x9B]) if v9958
+                else bytes([0x7F, 0x82, r23, 0x97, 0, 0x92, 8, 0x90]))
+        rh[2], rh[23] = 0x7F, r23
+        if v9958:
+            rh[26], rh[27] = 32, 0
     ph = list(pal[:16]) + list(split[8:24])
     w, h, rows = render(vram, rh, ph)
     shown = np.frombuffer(b"".join(rows), np.uint8).reshape(h, w, 3)[PLAY_H:PLAY_H + msxhud.STRIP]

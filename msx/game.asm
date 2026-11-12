@@ -135,6 +135,5 @@ main:
         if TAGSPR
         include "tag.inc"
         endif
-        include "anim.inc"
         include "ground.inc"
         include "field_tab.inc"

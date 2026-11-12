@@ -235,19 +235,20 @@ epl1:
         or a
         jr z,epl9
 epl1a:
-        ld l,(ix+6)             ; its top line: y - 264, from VIEW_Y - 15 to VIEW_Y + PLAY_H - 1
-        ld h,(ix+7)
-        ld de,-264
-        add hl,de
+        ld l,(ix+6)             ; its top line, y - 264: from the play field's line -15 to its last
+        ld h,(ix+7)             ; (v_eby: y - v_eby from 0 to PLAY_H + 14)
+        ld de,(v_eby)
+        or a
+        sbc hl,de
+        jr c,epl9
         ld a,h
         or a
         jr nz,epl9
         ld a,l
-        cp VIEW_Y-15
-        jr c,epl9
-        cp VIEW_Y+PLAY_H
+        cp PLAY_H+15
         jr nc,epl9
-        dec a
+        ld a,(ix+6)             ; (its sprite's y: y - 265, never 216)
+        sub 9
         cp 216
         jr nz,epl2
         dec a
@@ -442,12 +443,13 @@ shr0:
         ld h,1                  ; the shot's bit
 shr1:
         ld a,(ix+0)
-        cp HIDE_Y
+        call cp_hide
         jr z,shr9
         ld a,c
         or a
         jr nz,shr2
-        ld (ix+0),HIDE_Y        ; no room left: left out this tick
+        ld a,(hide_y)
+        ld (ix+0),a             ; no room left: left out this tick
         ld a,(shot_hid)
         or h
         ld (shot_hid),a
@@ -485,7 +487,7 @@ sh_count:                       ; A = the shots on the plane not left out (sh_ta
         ld bc,NSHOTS*256
 shn1:
         ld a,(hl)
-        cp HIDE_Y
+        call cp_hide
         jr z,shn2
         inc c
 shn2:
@@ -535,7 +537,7 @@ shc1:
 shc2:
         push bc
         ld a,(ix+0)
-        cp HIDE_Y
+        call cp_hide
         jr z,shc3
         ld l,(ix+3)             ; the kind
         ld h,0
@@ -786,3 +788,34 @@ pool_src:                       ; HL -> (bank, offset) of a pool entry: maps it,
         inc hl
         ret
 
+gy_line:                        ; (msx/gren.asm) HL = a grenade's y: A = its page line (y - 264), C when
+        ld a,l                  ; its box is off the play field's lines (y - 264 - the view's first map
+        sub 8                   ; line from 0 to PLAY_H - GN_BH: v_eby + 15)
+        push af
+        ld de,(v_eby)
+        or a
+        sbc hl,de
+        jr c,gyl_off
+        ld de,-15
+        add hl,de
+        jr nc,gyl_off
+        ld a,h
+        or a
+        jr nz,gyl_off
+        ld a,l
+        cp PLAY_H-GN_BH+1
+        jr nc,gyl_off
+        pop af
+        or a
+        ret
+gyl_off:
+        pop af
+        scf
+        ret
+
+cp_hide:                        ; A against the tick's hide_y (flags; HL kept)
+        push hl
+        ld hl,hide_y
+        cp (hl)
+        pop hl
+        ret

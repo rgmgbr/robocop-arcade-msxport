@@ -368,18 +368,19 @@ hcg1:
         ld e,a
         ld d,0
         push hl
-        ld hl,HUD_VA&03FFFh
+        ld hl,(hud_va)
         add hl,de
         ex de,hl                ; DE = A13-A0 of its first line
         pop hl
-        ld a,HUD_VA/04000h
+        ld a,(hud_hi)
         call hc_page
-        ld a,(is9958)
+        ld a,(hud_two)          ; (page 1's copy: the V9938's maps of one page)
         or a
-        ret nz
+        ret z
         ld bc,-32
         add hl,bc
-        ld a,HUD_VA/04000h+2
+        ld a,(hud_hi)
+        add a,2
 hc_page:                        ; A = A16-A14, DE = A13-A0, HL -> 32 bytes: 8 lines of 4
         ld (hc_hi),a
         push de

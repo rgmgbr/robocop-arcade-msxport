@@ -591,6 +591,9 @@ gnd_probe:                      ; HL = world x, DE = world y: A = 0 none, 1 soli
         ld de,-256
         add hl,de
         jr nc,gpb_no            ; y < 256
+        ld a,(st_one)           ; (the other maps: the ground's cell in the map's words: bit 15 its bit
+        or a                    ; 7 (solid), bits 9-14 its bits 0-5; any of the map's rows)
+        jr z,gpb_tall
         ld a,h
         or a
         jr nz,gpb_no
@@ -601,9 +604,6 @@ gnd_probe:                      ; HL = world x, DE = world y: A = 0 none, 1 soli
         rrca
         and 0Fh
         ld d,a
-        ld a,(st_one)           ; (the other maps: the ground's cell in the map's words, MAPRAM: bit 15
-        or a                    ; its bit 7 (solid), bits 9-14 its bits 0-5)
-        jr z,gpb_map
         ld hl,gnd_solid
         add hl,bc
         call gpb_bit
@@ -621,19 +621,24 @@ gpb_out:
         pop de
         pop bc
         ret
-gpb_map:                        ; D = the row, BC = the column x 2: its word's high byte in MAPRAM
-        ld hl,MAPRAM+1
-        ld a,d
-        ld de,(st_cols2)
-        or a
-        jr z,gpm2
-gpm1:
-        add hl,de
-        dec a
-        jr nz,gpm1
-gpm2:
-        add hl,bc
-        ld a,(hl)               ; (the cell's bit 7 in bit 7, its bits 0-5 in bits 1-6)
+gpb_tall:                       ; HL = y - 256, BC = the column x 2: the row (y - 256) / 16, under
+        ld a,h                  ; st_rows
+        cp 16
+        jr nc,gpb_no
+        ld a,l
+        srl h
+        rra
+        srl h
+        rra
+        srl h
+        rra
+        srl h
+        rra
+        ld hl,st_rows
+        cp (hl)
+        jr nc,gpb_no
+        call map_word           ; (its word's high byte)
+        ld a,d                  ; (the cell's bit 7 in bit 7, its bits 0-5 in bits 1-6)
         rla                     ; (bit 7: solid)
         jr nc,gpb_no
         rra

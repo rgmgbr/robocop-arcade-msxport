@@ -5,8 +5,14 @@
 
 
 isr_vbl:                        ; the VBL (interrupts off): the effects' refill first, then the play
-        call pcm_vbl_go         ; field's registers and colours back for the next frame (the split
-        push de                 ; set the strip's), a tick's display
+        ld a,(st_flags)         ; field's registers and colours back for the next frame (the split
+        rrca                    ; set the strip's), a tick's display. The vertical maps (F4): R#23
+        call c,iv_vert          ; first, so that the R#19s the refill arms go with it, and a stray
+        call pcm_vbl_go         ; FH from the change acknowledged
+        ld a,(st_flags)
+        rrca
+        call c,iv_fh
+        push de
         ld hl,vbl_count         ; when one waits, the HUD's clock
         inc (hl)
         ld a,(show_pending)
@@ -72,9 +78,12 @@ iv38:
         jr z,iv_d0
         ld a,(cur_b)
 iv_d0:
+        ld (split_list+4),a     ; (R#18's value in every list; the vertical maps' bytes 0 and 2 are R#2's
+        ld hl,st_flags          ; and R#23's)
+        bit 0,(hl)
+        jr nz,iv_spr
         ld (split_list),a
         ld (split_list+2),a
-        ld (split_list+4),a
         endif
 iv_spr:
         ld a,028h
@@ -96,9 +105,18 @@ iv_spr:
         pop hl
         ld a,(cpu_r8)           ; the R800: colours 0-7 again too, the palette's pointer left at 8 for
         or a                    ; the split (isr8_rom, which then writes no R#16)
-        jr z,iv_shpal
+        jr z,iv_shz
         ld b,16
         otir
+        jr iv_shpal
+iv_shz:
+        ld a,(st_flags)         ; (the vertical maps' Z80 split writes no R#16 either: R#16 = 8)
+        rrca
+        jr nc,iv_shpal
+        ld a,8
+        out (VDP_CTRL),a
+        ld a,080h+16
+        out (VDP_CTRL),a
 iv_shpal:
         call cmd_kick           ; (the VDP at work again before the music: msx/vdp.asm)
         ld a,(show_pending)
@@ -126,6 +144,40 @@ snd_isr:                        ; the music (msx/sound.asm in bank SND_BANK at 8
         ld (BANK_A000),a
         ld a,l
         ld (BANK_8000),a
+        ret
+
+iv_vert:                        ; (the vertical maps) R#23: the tick's with its display; the R#19s'
+        ld a,(show_pending)     ; offset; the V9958's R#2, the ring's pages (the split's page 3 before)
+        or a
+        jr z,ivv1
+        ld a,(nx_r23)
+        ld (cur_r23),a
+ivv1:
+        ld a,(cur_r23)
+        out (VDP_CTRL),a
+        ld a,080h+23
+        out (VDP_CTRL),a
+        ld a,(cur_r23)
+        sub VIEW_Y
+        ld (r19_adj),a
+        ld a,(is9958)
+        or a
+        ret z
+        ld a,03Fh
+        out (VDP_CTRL),a
+        ld a,080h+2
+        out (VDP_CTRL),a
+        ret
+iv_fh:                          ; S#1 read: an FH latched meanwhile acknowledged (robocop2's iv_list)
+        ld a,1
+        out (VDP_CTRL),a
+        ld a,08Fh
+        out (VDP_CTRL),a
+        in a,(VDP_CTRL)
+        xor a
+        out (VDP_CTRL),a
+        ld a,08Fh
+        out (VDP_CTRL),a
         ret
 
 pcm_vbl_go:                     ; (isr_vbl) the effects' requests and the VBL's refill (msx/sound.asm)

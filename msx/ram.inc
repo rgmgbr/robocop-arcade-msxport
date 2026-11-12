@@ -280,10 +280,45 @@ DR_FLASH:   equ 20              ; a hit's flash this tick
 DR_PLACE:   equ 21              ; its first row's attribute
 DR_ROWS:    equ 22              ; 2 x E_SET_ROWS: the rows each set's colour table holds
 DR_RSRC:    equ DR_ROWS+2*E_SET_ROWS ; MAXEN x 4: its rows' pool entries (bank, offset word) and EC bits
-DB_LEN:    equ DR_RSRC+4*MAXEN
+DR_SY:      equ DR_RSRC+4*MAXEN ; word (the vertical maps): its anchor's screen line + 15 - DR_UP
+DB_LEN:    equ DR_SY+2         ;   (en_y - v_eby + 8 - DR_UP): a row is shown while + dy is 0-214
 db_blk:    equ VARS+1792       ; E700h: 2 x DB_LEN
 st_strips: equ db_blk+2*DB_LEN  ; E884h: 64 bytes, the map's tile strips (32 at most): each its bank
                                ;   and its offset's high byte, at 8000h (stage_set; E1, docs/ROM_BUDGET.md)
+st_rows:   equ st_strips+64    ; E8C4h: stage_set's copy of the map's st_tab2 row (ST2_LEN): its rows,
+st_flags:  equ st_rows+1       ;   flags (bit 0: the vertical scroll, the HUD in page 3), the view's
+st_viewy:  equ st_flags+1      ;   first line under the arcade's camera (34 or 48), the camera's L
+st_L:      equ st_viewy+1      ;   ($188B2), RoboCop's start x, y, the camera's start x, y, its last y
+st_rx0:    equ st_L+1          ;   (words)
+st_ry0:    equ st_rx0+2
+st_cx0:    equ st_ry0+2
+st_cy0:    equ st_cx0+2
+st_cymax:  equ st_cy0+2
+cam_y:     equ st_cymax+2      ; E8D2h: word, the arcade's camera y (256 in the maps of one page)
+nx_r23:    equ cam_y+2         ; the vertical maps (st_flags bit 0): R#23 for the tick's display (the
+cur_r23:   equ nx_r23+1        ;   view's first map line & 255), the one shown (the VBL's), the R#19s'
+r19_adj:   equ cur_r23+1       ;   offset (cur_r23 - VIEW_Y: msx/sound.asm arm_r19; 0 in maps 1 and 5)
+hud_va:    equ r19_adj+1       ; word: the HUD's glyphs' first line in VRAM, A13-A0, and A16-A14
+hud_hi:    equ hud_va+2        ;   (hud_cell); 1: a second copy in page 1 (the V9938's maps of one page)
+hud_two:   equ hud_hi+1
+cj_first:  equ hud_two+1       ; the column job: cj_row's first value (CJ_END - its rows), the map's
+cj_base:   equ cj_first+1      ;   row offset (cj_row + cj_base), the tile's map row being issued
+cj_mrow:   equ cj_base+1
+cam_yrem:  equ cj_mrow+1       ; the camera's y: its pending distance and this tick's step (signed),
+cam_ystep: equ cam_yrem+1      ;   $FFB268, $FF8F7A (msx/vscroll_far.asm)
+dr0:       equ cam_ystep+1     ; the map rows every drawn column holds, first and last
+dr1:       equ dr0+1
+rj_on:     equ dr1+1           ; the row job: on, its row, next column, end, the V9938's pass (0 the
+rj_row:    equ rj_on+1         ;   shown page, 1 the other), page and its first column
+rj_col:    equ rj_row+1
+rj_end:    equ rj_col+1
+rj_pass:   equ rj_end+1
+rj_page:   equ rj_pass+1
+rj_base:   equ rj_page+1
+v_eby:     equ rj_base+1       ; word: the world y of the play field's line -15 (+ 264: a bullet's top
+v_shy:     equ v_eby+2         ;   line's), the shots' lowest y (264 in maps 1 and 5), and the line that
+hide_y:    equ v_shy+2         ;   hides a sprite (R#23 + 216, never 216: HIDE_Y in maps 1 and 5);
+                               ;   the camera's (msx/vscroll_far.asm v_lims)
 HUD:       equ VARS+1024       ; E400h-E47Fh: the HUD (tools/msxhud.py's cells, HUD_* places)
 h_row:     equ HUD             ; 32: the strip's cells this tick
 h_shown:   equ HUD+32          ; 32: the cells VRAM holds (FFh: to be drawn)
@@ -313,6 +348,7 @@ h_wp:      equ HUD+125         ; the weapon and its shots this tick's row shows 
 h_wa:      equ HUD+126
 h_lv:      equ HUD+127         ; RoboCop's lives this tick's row shows (latched: the checks read it)
 HUD_VA:    equ (HUD_Y+HUD_GLYPHY)*128  ; the glyphs' first line in VRAM, page 0 (page 1: + 8000h)
+HUD_VA3:   equ (HUD_Y3+HUD_GLYPHY)*128 ; the vertical maps': page 3 (1FB80h)
 BUD:       equ VARS+768        ; the sprite budget's work area (E300h-E3FFh; the dumps take E000h-E9FFh)
 e_nb:      equ BUD             ; the enemies' bands (both slots): count, then 16 x (first line, rows)
 e_bands:   equ e_nb+1
@@ -448,6 +484,6 @@ fo_si:     equ fo_st+1         ; the step's strip
 fo_lim:    equ fo_si+1         ; the gunmen up high at once (FO_N; a test build's keys 6-8)
 cr_sh:     equ fo_lim+1        ; 4: each stack of crates' state on the pages (crates.asm; the checks draw it)
 cr_jk:     equ cr_sh+4         ; the stack whose cells are being redrawn + 1 (0: none)
-HIDE_Y:    equ VIEW_Y+216      ; a sprite wholly off the screen: display line y + 1 - R#23 = 217, under
+HIDE_Y:    equ VIEW_Y+216      ; (maps 1 and 5's hide_y) a sprite wholly off the screen: display line y + 1 - R#23 = 217, under
                                ; the 212 lines (and 216 after the y 216 rule's move, still under them)
 
