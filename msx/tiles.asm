@@ -101,7 +101,8 @@ tc_load:                        ; DE = a tile, C = a slot: its 16 lines of 8 byt
         ld a,b
         srl a
         srl a
-        add a,TILE_BANK
+        ld hl,st_tbank
+        add a,(hl)
         call map8
         ld a,b
         and 3

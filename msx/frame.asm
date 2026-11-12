@@ -67,13 +67,13 @@ cam_ready38:                    ; V9938: Z when this tick's camera step can be s
         ld d,0
         ld hl,(cam_x)
         add hl,de
+        ld de,(st_cam_max)
         push hl
-        ld de,CAM_MAX+1
-        or a
+        scf
         sbc hl,de
         pop hl
         jr c,cr1
-        ld hl,CAM_MAX
+        ex de,hl
 cr1:
         ld de,(d_base)
         or a

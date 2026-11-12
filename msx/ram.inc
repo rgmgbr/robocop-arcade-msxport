@@ -236,6 +236,19 @@ an_dat:    equ an_b0+1         ;   word: its phases' bytes (by VDP)
 e_m0:      equ an_dat+2        ; the street slot's pairs (the first e_m0 of e_tl): cut_hold's
 cut_hn:    equ e_m0+1          ; the street slot's pairs held cut (budget.asm cut_hold),
 cut_ht:    equ cut_hn+1        ;   ticks left to hold them
+st_map:    equ cut_ht+1        ; the map played (1-7: the arcade's $FFB218) and the round (1-10: its
+st_round:  equ st_map+1        ;   $FFB21D, round_table's index); msx/gameinit_far.asm stage_set: from here
+st_cols:   equ st_round+1      ;   to st_one a copy of the map's st_tab entry: its columns, a row's bytes
+st_cols2:  equ st_cols+1       ;   in MAPRAM (a word), the camera's last x (a word: columns x 16 - 256),
+st_cam_max: equ st_cols2+2     ;   the spawner's end (a word: 256 + 16 x columns), its tiles' first bank,
+st_xend:   equ st_cam_max+2    ;   its map's bank, its spawn list's bank and records, its tune (the
+st_tbank:  equ st_xend+2        ;   MSX's number), its time (minutes), nonzero for map 1 (its crates, its
+st_mbank:  equ st_tbank+1      ;   police car's light, ED-209)
+st_sbank:  equ st_mbank+1
+st_sn:     equ st_sbank+1
+st_tune:   equ st_sn+1
+st_time:   equ st_tune+1
+st_one:    equ st_time+1
 ENE_SLOT0: equ 20              ; slot 0's pattern slots, 20-31 (12: the street thugs' main entries)
 ENE_SLOT1: equ 32              ; slot 1's, 32-45 (14: the gunman's); a cut pair's one-layer version
                                ; goes into its A's slot

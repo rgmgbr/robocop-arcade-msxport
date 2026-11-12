@@ -754,7 +754,8 @@ spawner:                        ; task_07: the records whose trigger x has come 
         cp 5
         ret z
         ld a,(sp_idx)           ; camera, the camera + 256]; stage 1's trigger y are all in the fixed
-        cp SPAWN_N              ; view), in order, each into its slot's queue: the street enemies to slot
+        ld hl,st_sn             ; view), in order, each into its slot's queue: the street enemies to slot
+        cp (hl)
         ret nc                  ; 0, those up high to slot 1 (the cap, one a slot), with the camera of
         call sp_rec             ; the moment; a record left of the view holds the walk (as task_07)
         ld l,(ix+2)
@@ -920,7 +921,7 @@ sp_turn:                        ; the current slot free: the oldest enemy waitin
         jp c,spt_gone
         ld hl,(en_x)            ; else from its edge, on the map's street
         add hl,de
-        ld de,256+16*MAP_COLS
+        ld de,(st_xend)
         or a
         sbc hl,de
         jr c,spt_s1
@@ -982,7 +983,7 @@ spt_gone:
 
 sp_rec:                         ; A = a record: IX -> it (the blob SPN mapped at A000h)
         push af
-        ld a,SPN_BANK
+        ld a,(st_sbank)
         call mapa
         pop af
         ld l,a

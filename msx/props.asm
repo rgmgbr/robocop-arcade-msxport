@@ -10,6 +10,9 @@
 
 an_update:
         if AN_ON
+        ld a,(st_one)           ; (map 1's police car)
+        or a
+        ret z
         ld hl,an_tick
         dec (hl)
         ret nz

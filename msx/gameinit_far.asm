@@ -7,7 +7,9 @@
 ; answers B800h-BFFFh with the SCC's registers, so the code that runs then must sit below B800h.
 
 x_game_init:                    ; (msx/game.asm, after the front; the display off, IM 1) the game's
-        call screen_init        ; set-up, then READY? and the shutter's opening (st_open)
+        ld a,1                  ; set-up, then READY? and the shutter's opening (st_open): the map's
+        call stage_set          ; values first (st_*)
+        call screen_init
         call tc_init            ; (the tile cache: tiles come in as the scroll wants them)
         call map_load
         ld a,RAM2_BANK          ; the code run from RAM (msx/ram2.asm)
@@ -70,6 +72,31 @@ gi_go:
 cmd_tile0:                      ; HMMM 16x16 (SX, SY, DX, DY filled in): cmd_t's start (msx/vdp.asm)
         db 0,0,0,0, 0,0,0,0, 16,0, 16,0, 0, 0, 0D0h
 
+; --- the map's values (msx/ram.inc st_cols to st_one) from its st_tab entry: A = the map (1-7)
+stage_set:
+        ld (st_map),a
+        dec a
+        ld l,a
+        ld h,0
+        ld e,l
+        ld d,h
+        add hl,hl               ; x 14 (ST_LEN)
+        add hl,de
+        add hl,hl
+        add hl,de
+        add hl,hl
+        ld de,st_tab
+        add hl,de
+        ld de,st_cols
+        ld bc,ST_LEN
+        ldir
+        ret
+st_tab:                         ; by map: columns; a row's bytes in MAPRAM; the camera's last x; the
+        db MAP_COLS             ; spawner's end; the tiles', the map's, the spawn list's banks; the
+        dw MAP_COLS*2, MAP_COLS*16-256, 256+16*MAP_COLS       ; records; the tune; the minutes; map 1
+        db TILE_BANK, MAP_BANK, SPN_BANK, SPAWN_N, 1, 3, 1
+ST_LEN:     equ 14
+
 ; --- the tile cache (msx/tiles.asm)
 tc_init:                        ; no tile in any slot
         ld hl,tc_slot
@@ -97,14 +124,23 @@ map_load:
         if MAP_COLS*32 > 8192
         error "msx/gameinit_far.asm: the map over one bank (map_load reads it at 8000h)"
         endif
-        ld a,MAP_BANK
+        ld a,(st_mbank)
         call map8
+        ld hl,(st_cols2)        ; (16 rows of 2 x columns bytes)
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld b,h
+        ld c,l
         ld hl,08000h
         ld de,MAPRAM
-        ld bc,MAP_COLS*32
         ldir
-        ld a,(is9958)           ; the V9958's own cells (tools/msxlevel.py's .v58: stage 1's police car 8
-        or a                    ; pixels on, its light clear of the 8 masked pixels)
+        ld a,(st_one)           ; the V9958's own cells (tools/msxlevel.py's .v58: stage 1's police car 8
+        or a                    ; pixels on, its light clear of the 8 masked pixels): map 1's
+        ret z
+        ld a,(is9958)
+        or a
         ret z
         ld hl,map58
         ld b,(hl)
