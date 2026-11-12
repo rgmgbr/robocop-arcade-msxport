@@ -60,9 +60,23 @@ gk_set:
         ret
         endif
 
+        if CHEAT
+cheat_far:                      ; (a cheat build, tools/mkrom.py --cheat) F5 and F4: msx/far2.asm
+        ld a,(sh_a)             ; x_cheat_keys, the bank at A000h kept
+        push af
+        ld a,FAR2_BANK
+        call mapa
+        call cheat_keys
+        pop af
+        jp mapa
+        endif
+
 read_input:
         if TAG
         call grade_keys
+        endif
+        if CHEAT
+        call cheat_far
         endif
         ld a,15                 ; joystick 1 straight from the PSG (the VBL's music writes the PSG: the
         di                      ; BIOS's GTSTCK and GTTRIG select a register with interrupts on); the

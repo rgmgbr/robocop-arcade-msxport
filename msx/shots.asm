@@ -153,6 +153,9 @@ r_jumpcheck:                    ; $181F2: no energy or no time -> state 6; jump 
         ld a,(r_f236)           ; state 1
         bit 6,a
         ret nz
+        if INVULN
+        jr rj1                  ; (a cheat build, tools/mkrom.py --invuln: no death; the clock stays at 0:00)
+        endif
         ld a,(r_energy)
         or a
         jr z,rj0
