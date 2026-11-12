@@ -48,7 +48,9 @@ it1:
 it2:
         ld e,(hl)
         inc hl
-        ld d,(hl)               ; DE = the tile
+        ld a,(hl)               ; DE = the tile (bits 9-15: the ground's, the other maps', tools/mkrom.py
+        and 1                   ; --map)
+        ld d,a
         call tc_get             ; A = its slot in the tile cache (tiles.asm)
         ld e,a
         and 15
