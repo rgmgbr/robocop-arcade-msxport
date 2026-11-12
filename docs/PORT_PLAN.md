@@ -1322,6 +1322,20 @@ around the stage".
     cells $85/$87/$89/$8B); here he walks the street under it. The arcade's ground and
     player_ground, the stairs, the lifts and the vertical camera are the next steps (the night's
     spec: build/archive/night/spec_movement.md).
+- **test81-test88 (2026-11-12 night): E1 and F4, the vertical scroll** (docs/ROM_BUDGET.md "E1
+  done", docs/FULL_PORT_PLAN.md section 7).
+  - test81: the tile strips in free 2 KiB slots (134 banks in use, was 144).
+  - test82: sprite set 0's colours and attributes at 1EC00h/1EE00h, page 3's lines 1008-1023 free.
+  - test83: maps 2-7 read from the ROM (map_word, row tables), any height.
+  - test84-86: the vertical maps' split (HUD in page 3; Z80 lists, the R800's own routine), R#23
+    and the R#19s, the camera's y, the row jobs, the sprites' 16-bit windows.
+  - test87: the camera both ways with the arcade's locks (task_03's grid, task_06's block cut).
+  - test88: maps 2 and 3 in the ROM (rounds 2 and 5). Map 2: the camera stops at x 768 on the
+    upper street, comes down with RoboCop to 512 as in MAME. Map 3: the stairs up from the bottom
+    floor with the camera following up. Their frames exact on the Expert, the HB-F1XDJ and the
+    FS-A1GT; map 1's 75 exact on the five machines at every step.
+  - Not yet in maps 2 and 3: their own enemy types (the spawner passes over them), the shutters
+    ($11), the bosses (a map ends at its camera end), their palettes and tunes (stage 1's).
 - **test80 (2026-11-11 night): RoboCop on the arcade's ground in the other maps** (the night's spec:
   build/archive/night/spec_movement.md; msx/pground_far.asm, in FAR2).
   - The map words carry the arcade's ground cell's byte (bits 9-14 its bits 0-5, bit 15 its bit 7;

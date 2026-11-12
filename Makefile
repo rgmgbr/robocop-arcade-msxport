@@ -32,7 +32,7 @@ msxlevel: level
 
 # The other maps in the ROM (tools/mkrom.py --map: each one's converted play field, ground and spawn
 # list, build/rom/spawn<N>.bin; maps of one 256-line page until the vertical scroll): MAPS.
-MAPS ?= 5
+MAPS ?= 5 2 3
 # The game (msx/game.asm) as a Konami SCC MegaROM: build/rom/game.rom, or with TAG=n a test build
 # showing "TEST n": build/rom/game_test<n>.rom. A test build sent to the user is copied by hand into
 # build/msx (iCloud), with its notes and SHA-256.
