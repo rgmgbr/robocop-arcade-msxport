@@ -343,7 +343,13 @@ the camera following, off onto the y 608 stretch and on to the map's end.
 
 **The lifts' picture, next.** $1955A draws them in sprites: map 4's a 32 x 16 platform (codes
 $4CC-$4CD, palette 1), maps 6 and 7's a 32 x 80 cage (codes $4C4/$4C8 two cells tall, $4C2/$4C3,
-palette 14): a frame (its top and bottom bars, 2-px posts, two cross bars), hollow inside. In MSX
-sprites the cage would take 10-14 of them with RoboCop inside it (8 a line at most: drops), so it
-goes into the play field with the VDP: its picture cached in page 3, drawn with TIMP, the lines it
-leaves when it moves put back from the tiles. Maps 4, 6 and 7 enter the build with it.
+palette 14): a frame (its top and bottom bars, 2-px posts, two cross bars), hollow inside. The look
+is the user's call between:
+- (A) drawn into the play field by the VDP: the arcade's pixels; its opaque parts (the bars, the
+  posts: about 900 pixels, LMMM) drawn and the lines it leaves put back from the tiles, about 18
+  commands and 13 ms of the VDP a move (both pages on the V9938); a move inside the shown picture
+  tears unless it goes with the V9938's page flips or the VBL, which is more work;
+- (B) hardware sprites: the arcade's pixels, but 10-14 sprites with RoboCop inside it (8 a line,
+  32 in all): near an enemy some sprites drop;
+- (C) sprites, simplified (one colour a line on the bars, about 10 sprites).
+Maps 4, 6 and 7 enter the build with it.
