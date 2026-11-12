@@ -265,19 +265,17 @@ marks an inference) and ends with its ROM budget measured.
 - A bug to fix first: a small glitch near the HUD's right end (its top or bottom) on the MSX2
   (Gradiente Expert), in maps 2 and 3 (its cause found and fixed: section 8.1).
 
-**Open, for the user (2026-11-12, after the research of section 8).**
-
-Now (they shape F4c):
-1. Maps 2-7's thugs' colours: option A (8.6), a sprite core of 4 entries pinned in maps 2-7. The
-   thugs come out closer to the arcade's than stage 1's frozen ones (the arcade keeps their palettes
-   in every map; palette 8, a second gang, is only on some records). Preview:
-   build/archive/w1/palettes/enemies_map2_core.png.
-2. RoboCop's muzzle flash re-coloured in maps 2-7: stage 1's flash (frozen "as in test9") would show
-   its cream as dark olive under map 2's palette. A second flash set (its 88 flash-only sprites
-   re-coloured, the same poses) turns it peach and orange-brown, near the arcade's.
-3. A red in map 2's entry 11 (532 becomes 500), or not. Without it the explosions, the bullets, the
-   flash and the police car's roof light are orange-brown in maps 2-7. With it map 2 changes by
-   almost nothing, but the core grows to 5 entries and maps 6 and 7's scenery loses (11.4 mean dE).
+**The user's look answers (2026-11-12, after test89; build/archive/w4):**
+1. Maps 2-7's thugs and gunmen: option A (8.6), yes ("Opção A").
+2. The new way for map 1 too ("isso não poderia ser aplicado no jogo todo, incluindo o mapa 1?"):
+   tried under map 1's frozen palette (build/msx/ROBOCOP_ARCADE_look_map1_newway.png), it is worse:
+   map 1's sprite entries hold no olive and no orange-brown, so the skin goes dark brown and the
+   clothes merge with it (the look rejected on 2026-11-07). Map 1 stays as it is.
+3. Red is mandatory ("a explosão não pode deixar de ser vermelha. ficaria terrível!"): entry 11 is
+   500 in every map 2-7 (the flash and the explosions make red by OR: 2|9 and 1|10); map 2's palette is
+   the approved one with entry 11 532 -> 500 (767 pixels, the DELTA CITY billboard's towers); RoboCop's
+   flash re-coloured in maps 2-7 with red tips. The main thread's choices: the explosion's middle red
+   on 500, palette 8/12's skin highlight on 421. Maps 6 and 7: two options each when they come.
 
 Later, with mock-ups when their map comes:
 4. the hostage pair's look (8.7: the taker by the VDP and the woman in sprites, or both in sprites at
@@ -438,6 +436,38 @@ build/archive/w3/f4b1.md):**
   steps, blinks, flashes, ED-209 and its turns, grenades, the bike); too fast 0, audit clean, Pico+ 0;
   the speeds in section 2.4. Unchanged by measure: the bike's prediction (its jobs' ticks as the
   control's), the sound requests (two ticks' in one VBL as often).
+
+**The cheat build (2026-11-12; the user's order: "um modo assim como fizemos no robocop2 para uma
+rom com energia infinita do robocop + tecla F5 para pular de mapa"):**
+- `make rom TAG=n CHEAT=1 [INVULN=1]` (README; tools/mkrom.py --cheat needs --tag, --invuln needs
+  --cheat), robocop2's CHEAT and INVULN: F5 ends the map at once (the shutter, the next round; the
+  title after the last), once a press; F4 fills the energy; INVULN: no energy lost, no death at 0:00,
+  no life lost. In a game only (the front reads the inputs too). Its code only under `if CHEAT` /
+  `if INVULN` (tests/test_cheat.py): the product unchanged byte for byte.
+- Sent: ROBOCOP_ARCADE_test89_cheat.ROM (test89 with the option: branch cheat89, dc4c3e1). On main
+  since 436125e; its keys moved from FAR2 to FAR3 with F4's shutter fix (FAR2 full in the cheat build).
+
+**F4, the vertical maps' flow pictures (2026-11-12; found by the cheat's review, shown in openMSX on
+test89 and fixed):**
+- x_flow_go's shutter, x_st_prep's READY? and fg_over's GAME OVER took page line VIEW_Y + A for display
+  line A, but the vertical maps show cur_r23 + A & 255 (R#23) and their strip from page 3: with the
+  camera moved down (map 2, camera y 336, R#23 114) the closing left 44 lines of the scene on black, a
+  game over drew GAME OVER near the top over them for 4 s, and map 3's start (R#23 32) kept 2 lines of
+  the scene over READY?. msx/far2.asm: fc_line and fo_cp by the R#23 shown (the closing blackens the
+  strip in page 3 too), fv_prep (the view's lines into page 1's VIEW_Y.., two parts where the ring
+  wraps), fv_top (GAME OVER: the view's lines black, then R#23 VIEW_Y), fx_tbase (the texts' base;
+  tools/mkrom.py refuses a map start whose R#23 would cut READY?'s texts at the wrap: 143-165; all
+  starts are 32 or 34). Maps 1 and 5 unchanged.
+- Also: GAME OVER on the V9958 sat 16 px left on every map since test48 (fg_over put the VDP's ID, 2,
+  into R#26); R#26 0 now.
+- Checks (openMSX, random power-on RAM; Expert, HB-F1XDJ, FS-A1GT): F5 at camera y 336 on map 2: no
+  line lit after the closing, the strip black; a game over there and on map 1: only GAME OVER's lines
+  (display 99-104, x 96-166 on both VDPs); map 3's READY?: only its texts' lines; the chain (F5
+  through maps 1, 2, 3, 5 to the title and a new game) with no fault; checkframe 18 of 18 exact, none
+  "NOT grade" (maps 1, 2, 5 and map 3's first frames in play); too fast 0.
+- Left for later: on the vertical maps the HUD strip stays shown during READY? and the opening (x_st_prep
+  leaves page 3 alone), where maps 1 and 5 black it out with the rest; to check against the arcade's
+  READY? and match maps 1 and 5.
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
