@@ -40,11 +40,17 @@ TAG ?=
 # RoboCop's losses x DAMAGE (the arcade's own: 1); his energy a life (the arcade's default, Medium: 40)
 DAMAGE ?= 1
 ENERGY ?= 40
+# A test build for play tests (robocop2's CHEAT and INVULN; needs TAG): CHEAT=1 F5 ends the map at once
+# (the shutter, the next round), F4 fills RoboCop's energy; INVULN=1 (with CHEAT=1) no hit takes energy,
+# no death a life and the time out kills no more. The ROM: build/rom/game_test<n>_cheat.rom.
+CHEAT ?=
+INVULN ?=
 rom: msxlevel sprites enemies hud field ed209 boom gren bike music sfx front film
 	@mkdir -p $(BUILD)/rom
 	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin DB28 --inc $(BUILD)/rom/spawn1.inc
 	$(PYTHON) -I tools/mkrom.py $(BUILD)/conv/stage1 96 msx/game.asm \
-		$(BUILD)/rom/game$(if $(TAG),_test$(TAG)).rom $(if $(TAG),--tag $(TAG)) --damage $(DAMAGE) --energy $(ENERGY) \
+		$(BUILD)/rom/game$(if $(TAG),_test$(TAG))$(if $(filter 1,$(CHEAT)),_cheat).rom $(if $(TAG),--tag $(TAG)) \
+		$(if $(filter 1,$(CHEAT)),--cheat) $(if $(filter 1,$(INVULN)),--invuln) --damage $(DAMAGE) --energy $(ENERGY) \
 		--blob SPR=$(BUILD)/conv/robocop_spr.bin \
 		--blob ENE=$(BUILD)/conv/enemies_spr.bin \
 		--blob HUD=$(BUILD)/conv/hud.bin \
