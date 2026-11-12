@@ -336,6 +336,23 @@ build/archive/w3/f4b1.md):**
   wrote garbage into the light's 3 x 3 bytes (17-18 pixels off in the first seconds' frames; the
   standard frames come after the camera has left it). FAR2 is mapped before the read (5 bytes): the
   light's frames at the start exact on the five machines.
+- Stage 1's y constants in the object code, read again in REA (task_07, proj_spawn, task_17,
+  obj_after, obj_1e, $78EA, $79A2) and shown in openMSX on maps 2 and 3 before the fix (test93: of 85
+  eb_fire calls on map 2, 56 silenced by "y - 256", all 30 on map 3; killed gunmen, thugs and the bike
+  jumping to y 479; grenades from y 680 to 472; 15 records taken with their trigger y out of the
+  camera's window; a thug alive 426 ticks 128 px above the view). Now: proj_spawn's and task_17's
+  windows by cam_y; on the vertical maps the bullets spark on a $81 cell, everyone in the air falls by
+  o1_phys's probes (a killed gunman onto $81 only, the bike x +-41), a grenade lands on $81, $8C, $8D
+  (gr_land), x_hop asks for the street cell (on_street); the spawner's trigger-y window and removal by
+  y (en_ywin, also for a waiting enemy's turn). Maps 1 and 5 keep FLOOR_Y. Fixed code +212 bytes (180
+  free), RAM3 -18. checkframe draws the grenades, the explosion and the bike at the ring's line in the
+  view. Checks (test94): the same inputs a tick give the same logic on maps 1 and 5 (map 1: 1,006-1,668
+  ticks on four machines; map 5's HB-F1XDJ 972) but where a field slot's erase (a VDP gate) ends a tick
+  sooner (the Expert's map 5 at tick 418, the C-BIOS MSX2+'s map 1 at 539); 568 frames exact (map 1
+  75, maps 2 and 3 80, map 5 12, map 2's shots up 280 with bullets under y 512 in 380, grenades 67,
+  falling gunmen 47, map 3 from its start 78); too fast 0, audit clean, Pico+ 0. Ticks: the same logic
+  costs +0.1-0.7 % (mean); maps 2 and 3's longest tick is a VBL longer (6 to 7, 7 to 8) with their
+  enemies' fire on.
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:

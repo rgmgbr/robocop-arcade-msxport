@@ -209,6 +209,19 @@ def main(argv: list[str]) -> int:
                     rx = ox + u
                     if c and 0 <= rx < rw and cap >> (((mx + rx) >> 4) - c0) & 1:
                         stage[py + ry, mx + rx] = c
+    def ring_line(py: int) -> int:
+        # a VDP-drawn object's page line (8 bits: the explosion's, a grenade's, the bike's) as the map line
+        # the view shows it on: itself on the maps of one page; on the vertical maps (a page line is a
+        # map line mod 256) the one among the ring's 256 lines from the view's first (F4b-2: map 2's
+        # lower floor, its grenades and explosions now drawn there)
+        return VIEW_Y + ((py - VIEW_Y) & 255) if vert else py
+
+    def paste(y: int, x: int, pic, m) -> None:
+        # pic's pixels where m into the stage at (y, x), its rows past the map's last cut
+        n = max(0, min(pic.shape[0], stage.shape[0] - y))
+        if n:
+            stage[y:y + n, x:x + pic.shape[1]][m[:n]] = pic[:n][m[:n]]
+
     bm_busy_rect = None
     bmz, rdq = Path(argv[3]).parent / "boom.npz", Path(prefix + ".ramd")
     if bmz.exists() and rdq.exists() and "ED_PH" in lab:
@@ -220,13 +233,13 @@ def main(argv: list[str]) -> int:
         if rq[e0] == 0 and rq[e0 + 2] in (2, 3):
             bfr = np.load(bmz)["frames"]
             bbh, bbw = bfr.shape[1:]
-            bbx, bby, bjob, bdf = struct.unpack_from("<H", rq, e0 + 3)[0], rq[e0 + 5], rq[e0 + 6], rq[e0 + 9]
+            bbx, bby, bjob, bdf = struct.unpack_from("<H", rq, e0 + 3)[0], ring_line(rq[e0 + 5]), rq[e0 + 6], rq[e0 + 9]
             if bjob:
                 bm_busy_rect = (bbx, bby, bbw, bbh)
             elif bdf:
                 stage = stage.copy()
                 bm = bfr[bdf - 1] > 0
-                stage[bby:bby + bbh, bbx:bbx + bbw][bm] = bfr[bdf - 1][bm]
+                paste(bby, bbx, bfr[bdf - 1], bm)
     gn_busy, gn_draw = [], []
     gnz, rfq, rdq2 = Path(argv[3]).parent / "gren.npz", Path(prefix + ".ramf"), Path(prefix + ".ramd")
     if gnz.exists() and rfq.exists() and rdq2.exists() and "GNR" in lab and "ED_PH" in lab:
@@ -240,17 +253,17 @@ def main(argv: list[str]) -> int:
             gx = gq[6 * sl + 1] | gq[6 * sl + 2] << 8
             if gx == 0xFFFF:
                 continue
-            gy, gf, go = gq[6 * sl + 3], gq[6 * sl + 4], gq[6 * sl + 5]
+            gy, gf, go = ring_line(gq[6 * sl + 3]), gq[6 * sl + 4], gq[6 * sl + 5]
             if 32 <= gjob <= 42 and gq[12] == sl:
                 gn_busy.append((gx, gy, 18, 16))
             pic = gpics[gf & 3]
             m = pic != 255
             stage = stage.copy()
-            stage[gy:gy + 16, gx + go:gx + go + 16][m] = pic[m]
+            paste(gy, gx + go, pic, m)
             if not (32 <= gjob <= 42 and gq[12] == sl):     # (its job under way: its boxes unchecked)
                 gn_draw.append((gx + go, gy, pic))
         if 32 <= gjob <= 39:
-            gn_busy.append((gq[18] | gq[19] << 8, gq[20], gq[21], gq[22]))
+            gn_busy.append((gq[18] | gq[19] << 8, ring_line(gq[20]), gq[21], gq[22]))
     bk_busy = []
     bkz = Path(argv[3]).parent / "bike.npz"
     if bkz.exists() and rfq.exists() and rdq2.exists() and "GNR" in lab and "ED_PH" in lab:
@@ -262,7 +275,7 @@ def main(argv: list[str]) -> int:
         bjob = rdq2.read_bytes()[lab["ED_PH"] - 0xD000 + 6]
         bdx = bq[2] | bq[3] << 8
         if bdx != 0xFFFF:
-            bdy, bdw, bdh, bdp, bdf = bq[4], bq[5], bq[6], bq[7], bq[8]
+            bdy, bdw, bdh, bdp, bdf = ring_line(bq[4]), bq[5], bq[6], bq[7], bq[8]
             bpx = bq[9] | bq[10] << 8
             bpic = np.load(bkz)[f"p{bdp}_{bdf}"]
             bph, bpw = bpic.shape
@@ -271,11 +284,11 @@ def main(argv: list[str]) -> int:
             if u1 > u0:
                 part = bpic[:, u0:u1]
                 m = part > 0
-                stage[bdy:bdy + bph, bpx + u0:bpx + u1][m] = part[m]
+                paste(bdy, bpx + u0, part, m)
             if 48 <= bjob <= 62:
                 bk_busy.append((bdx, bdy, bdw, bdh))
         if 48 <= bjob <= 62:
-            bk_busy.append((bq[20] | bq[21] << 8, bq[22], bq[23], bq[24]))
+            bk_busy.append((bq[20] | bq[21] << 8, ring_line(bq[22]), bq[23], bq[24]))
     anim = Path(argv[3]).with_suffix(".anim58" if v9958 and Path(argv[3]).with_suffix(".anim58").exists()
                                       else ".anim")
     if anim.exists() and "an_phase" in lab:

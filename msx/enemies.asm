@@ -259,9 +259,12 @@ ea4:
         ret
 
 en_move:                        ; obj_after: x by the bounce while there is one, else by its speed (8.8);
-        ld a,(en_type)          ; gone at or left of the camera - 128, or right of its right + 128
-        cp 001h                 ; (the margins at $78EA; the street thugs keep to the street); a killed
-        jr z,em0                ; gunman falls; type $01 has gravity and the ground probes (o1_phys)
+        ld a,(en_type)          ; gone at or left of the camera - 128, or right of its right + 128, and
+        cp 001h                 ; at or above its y - 128, or under its y + 384 (the margins at $78EA,
+        jr z,em0                ; 128 for the ported types; F4b-2: the y by cam_y); a killed gunman
+        ld a,(st_flags)         ; falls (maps 1 and 5: to the street, en_fall; the vertical maps: the
+        rrca                    ; ground probes of type $01's gravity, o1_phys, for anyone in the air);
+        jr c,em0                ; type $01 has gravity and the ground probes (o1_phys)
         ld a,(en_air)
         or a
         call nz,en_fall
@@ -297,8 +300,25 @@ em1:
         jr nc,em_gone           ; x > the camera + 384
         ld a,(en_type)
         cp 001h
-        ret nz
-        jp o1_phys
+        jr z,em_ph
+        ld a,(st_flags)
+        rrca
+        jr nc,en_ywin
+        ld a,(en_air)
+        or a
+        jr z,en_ywin
+em_ph:
+        call o1_phys
+en_ywin:                        ; (sp_turn too) y - cam_y + 127 from 0 to 511, else gone: in maps 1 and 5
+        ld hl,(en_y)            ; (cam_y 256) y 129-640, where every enemy stays
+        ld de,(cam_y)
+        or a
+        sbc hl,de
+        ld de,127
+        add hl,de
+        ld a,h
+        cp 2
+        ret c
 em_gone:
         xor a
         ld (en_on),a
@@ -642,7 +662,7 @@ edm1:
         jp hop                  ; its hop (FUN_5C64: msx/thrower.asm x_hop)
 
 en_fall:                        ; a killed gunman's fall: y by its speed, gravity 1 px a tick (at most 7)
-        ld de,(en_vy)           ; until the street (FLOOR_Y - 1, the thugs' line)
+        ld de,(en_vy)           ; until the street (FLOOR_Y - 1, the thugs' line; maps 1 and 5: en_move)
         ld a,d
         rla
         sbc a,a
@@ -749,15 +769,15 @@ sb_upr:
 sb_upl:
         db 2, 2,2,2,2, -2,-2,2,2
 
-spawner:                        ; task_07: the records whose trigger x has come into view (x in [the
+spawner:                        ; task_07: the records whose trigger point has come into view (x in [the
         ld a,(r_state)          ; (none from the stage's end on: RoboCop's state 5)
         cp 5
         ret z
-        ld a,(sp_idx)           ; camera, the camera + 256]; stage 1's trigger y are all in the fixed
-        ld hl,st_sn             ; view), in order, each into its slot's queue: the street enemies to slot
+        ld a,(sp_idx)           ; camera, the camera + 256], y in [cam_y, cam_y + 256]), in order, each
+        ld hl,st_sn             ; into its slot's queue: the street enemies to slot 0, those up high to
         cp (hl)
-        ret nc                  ; 0, those up high to slot 1 (the cap, one a slot), with the camera of
-        call sp_rec             ; the moment; a record left of the view holds the walk (as task_07)
+        ret nc                  ; slot 1 (the cap, one a slot), with the camera of the moment; a record
+        call sp_rec             ; out of the view holds the walk (as task_07)
         ld l,(ix+2)
         ld h,(ix+3)
         ld de,(cam_x)
@@ -769,6 +789,15 @@ spawner:                        ; task_07: the records whose trigger x has come 
         ret c
         ld de,257
         or a
+        sbc hl,de
+        ret nc
+        ld l,(ix+4)             ; and its trigger y in [the camera's y, + 256] (task_07: cam_y; the maps
+        ld h,(ix+5)             ; of one page keep 256 and their records' y, F4b-2)
+        ld de,(cam_y)
+        or a
+        sbc hl,de
+        ret c
+        ld de,257
         sbc hl,de
         ret nc
         ld hl,sp_idx
@@ -809,7 +838,7 @@ spw1:
         ld (hl),e
         inc hl
         ld (hl),d
-        jr spawner
+        jp spawner
 
 sp_slot:                        ; A = a type, IX -> its record: C = its slot (0 on the street, 1 up
         ld c,0                  ; high: the gunmen, type $01 variant 4 on the ledge); carry: not ported
@@ -950,6 +979,8 @@ spt_up:
         ld a,1                  ; in the view: the gunman rises
         ld (en_var),a
 sp_came:                        ; (an enemy has come: the checks' label)
+        call en_ywin            ; (out of the camera's y window it goes at once, as obj_after removes it,
+        jr nc,spt_gone          ; and the next waiting one comes: the vertical maps, F4b-2)
         ld a,(cur_slot)         ; a field slot's: its rectangle
         cp 2
         ret c
