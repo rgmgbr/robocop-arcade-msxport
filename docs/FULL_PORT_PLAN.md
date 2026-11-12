@@ -223,11 +223,24 @@ Each map step starts by reading its types (REA, MAME logs) and ends with its ROM
 
 ## 5. For the user's review
 
-- P7, two ticks a picture on a slow machine: it changes what is seen (robocop2's D2 was the
-  user's decision).
-- The hostage pairs (maps 2, 3, 4) against the one-enemy cap. robocop2's precedent: a hostage does
-  not count as an enemy.
+**The user's decisions (2026-11-12, after test88):**
+- P7 goes in: several ticks a picture when the pictures are slow, as robocop2's D2 ("se deu certo
+  no Robocop 2, aqui também deve dar").
+- Hostages follow robocop2's rule: a hostage does not count as an enemy against the cap.
+- The lifts are drawn by the VDP into the play field (section 7, option A).
+- Map 2's scenery palette is approved (build/msx/ROBOCOP_ARCADE_stage2_palette.png).
+- The converted map tunes go into their maps.
+- Every new type: its pictures stored in one facing only, mirrored by code when it faces the other
+  way.
+- The police car ($19) is drawn in every map where it appears, with stage 1's rules (the MSX2's
+  and the other machines' differences).
+- A bug to fix first: a small glitch near the HUD's right end (its top or bottom) on the MSX2
+  (Gradiente Expert), in maps 2 and 3.
+
+Still open:
 - Map 5's 18 enemies at once and map 6's two ED-209s: what the cap keeps, when their turn comes.
+- The enemies' colours from map 2 on (the arcade gives types 01, 02 and 05 palette 8 there): a
+  preview with map 2's types.
 
 ## 6. Progress
 
@@ -352,4 +365,4 @@ is the user's call between:
 - (B) hardware sprites: the arcade's pixels, but 10-14 sprites with RoboCop inside it (8 a line,
   32 in all): near an enemy some sprites drop;
 - (C) sprites, simplified (one colour a line on the bars, about 10 sprites).
-Maps 4, 6 and 7 enter the build with it.
+Maps 4, 6 and 7 enter the build with it. **The user chose A (2026-11-12).**
