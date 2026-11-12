@@ -121,6 +121,9 @@ sd1:
         ld (r_dphase),a
         ret nz
         ld hl,lives             ; the last life: the game over (msx/far2.asm), his last frame held
+        if INVULN
+        inc (hl)                ; (a cheat build, --invuln: a death that still comes takes no life)
+        endif
         dec (hl)
         jr nz,sd_life
         ld a,FL_OVER
@@ -161,6 +164,9 @@ robo_loss:                      ; A = his loss (FUN_735E): none while a new life
         or a
         ret nz
         ld a,(r_energy)
+        if INVULN
+        jr rl1                  ; (a cheat build, tools/mkrom.py --invuln: no loss; the hit's flash and
+        endif                   ; its knock-back as ever)
         sub c
         jr nc,rl1
         xor a

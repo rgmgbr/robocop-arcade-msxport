@@ -55,6 +55,10 @@ must anything generated in `build/`.
 - `make level` / `make msxlevel STAGE=1` / `make sprites` / `make rom`: a stage rebuilt from the
   program ROM and converted for the MSX, RoboCop's sprites (`build/conv`), and the game's ROM
   (`build/rom/game.rom`, Konami SCC; `TAG=n` for a test build showing "TEST n").
+  `make rom TAG=n CHEAT=1 INVULN=1`: a test build for play tests (`build/rom/game_test<n>_cheat.rom`,
+  robocop2's CHEAT and INVULN): F5 ends the map at once (the shutter, then the next round; the title
+  after the last), F4 fills RoboCop's energy; with `INVULN=1` no hit takes his energy, no death a life
+  and the time out kills no more (the clock stays at 0:00). Never in a release.
 - `make playerlog [LONG=1]`: RoboCop's record under scripted inputs in MAME
   (`build/mame/player/player.txt`; `tools/playerlog.py` prints it).
 - Picture checks: `tools/openmsx_game.tcl` (a freshly powered machine, scripted keys, dumps where a

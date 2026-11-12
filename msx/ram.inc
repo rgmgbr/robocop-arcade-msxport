@@ -137,6 +137,7 @@ n_robo:    equ VARS+228        ; RoboCop's sprites this tick
 SHOT_SLOT: equ 59              ; the shots' patterns (5, tools/msxsprites.py SHOTS) in both sets
 spr_base:  equ VARS+229        ; word: the sprite plane's left edge (cam_x; V9938: d_base)
 n_sh:      equ VARS+231        ; the shots drawn this tick
+ck_arm:    equ VARS+232        ; a cheat build (tools/mkrom.py --cheat): 1 once F5 is seen up (msx/far2.asm)
 grade:     equ VARS+236        ; the colour grade shown (pal.inc, tools/msxgrade.py)
 pal_pending: equ VARS+237      ; 1: the VBL writes that grade's palette with the next display
 anchor16:  equ VARS+238        ; word: his anchor's x on the sprite plane, 16 bits (it may leave 0-255)

@@ -6,9 +6,13 @@
 ; at 9000h the MSX Pico+ answers B800h-BFFFh with the SCC's registers.
         include "main_labels.inc"
         org FAR_AT
+        if CHEAT
+j_cheat_keys: jp x_cheat_keys   ; (a cheat build: tools/mkrom.py --cheat)
+        else
 x_unused:    ret                 ; (FAR_AT: msx/far3.asm's front)
              nop
              nop
+        endif
 j_st_open:   jp x_st_open
 j_flow_go:   jp x_flow_go
 j_st_prep:   jp x_st_prep
@@ -706,3 +710,48 @@ line_addr:                      ; DE = a page line (0-1023), C = x / 2 -> A = A1
         include "scrinit_far.asm"
         include "sprinit_far.asm"
         include "isrfar.asm"
+
+        if CHEAT
+; --- a cheat build (tools/mkrom.py --cheat, robocop2's CHEAT for play tests): once a tick (msx/input.asm
+; read_input through cheat_far), keyboard row 7: F5 the map's end at once (the music stopped, FL_CLEAR:
+; x_flow_go's shutter, the clear's points and the next round, as at a stage's clear; the title after
+; the last map), F4 the energy full. F5 acts once a press: armed (ck_arm) once seen up, from the
+; round's start on (restart zeroes the RAM), so a key still held through the shutter skips one map.
+; In a game only (st_map set): the front reads the inputs too (msx/far3.asm fr_wait), and there F5
+; would stop the title's tune and carry FL_CLEAR into the game.
+x_cheat_keys:
+        ld a,(st_map)
+        or a
+        ret z
+        ld a,7
+        call kb_row             ; (0: pressed) bit 0 F4, bit 1 F5
+        bit 0,a
+        jr nz,xck1
+        ld c,a
+        ld a,ENERGY
+        ld (r_energy),a
+        ld a,c
+xck1:
+        ld hl,ck_arm
+        bit 1,a
+        jr z,xck2
+        ld (hl),1               ; (F5 up: armed)
+        ret
+xck2:
+        ld a,(hl)
+        or a
+        ret z
+        ld (hl),0
+        ld a,(demo)             ; (none in the attract's demo, nor once an end is asked: a game over
+        ld c,a                  ; stays one)
+        ld a,(flow)
+        or c
+        ret nz
+        ld a,MQ_STOP            ; (the music and the effects silent at once, as at a map's end: msx/frame.asm
+        ld (mus_q),a            ; map_end; then the shutter's sound $30 is never refused for a voice)
+        ld a,1
+        call sfx
+        ld a,FL_CLEAR
+        ld (flow),a
+        ret
+        endif
