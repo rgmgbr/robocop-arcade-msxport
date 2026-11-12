@@ -152,7 +152,7 @@ fx_restart_m:                   ; (A = the front's mode)
 x_flow_go:
         ld a,(flow)
         cp FL_OVER
-        jr z,fg_over
+        jp z,fg_over
         cp FL_DEMOGO
         jr nz,fgd1
         call fx_nospr           ; a press in the demo: a game at once (the front skips the attract)
@@ -175,12 +175,62 @@ fgd3:                           ; most (its PCM has the effects' one slot: at 60
         djnz fgd3
 fgd4:
         call fx_nospr           ; the shutter's closing with its sound ($30, the arcade's control frame
-        ld a,030h               ; 3331), then black; stage 2 is not ported: the title again
+        ld a,030h               ; 3331), then black; the clear's points, then the next round
         call sfx
         call fx_close
         ld b,30
         call fx_waitn
-        jp fx_restart
+        call stage_award
+fg_next:                        ; the next round (round_table): a bonus round, the ending or a map not
+        ld hl,st_round          ; converted yet passed over for now (the title after the last); a map
+        inc (hl)                ; through restart, the score, lives and round carried (st_carry)
+        ld a,(hl)
+        cp 11
+        jp nc,fx_restart
+        call round_map
+        cp 8
+        jr nc,fg_next
+        ld e,a                  ; (st_tab's columns 0: not converted yet)
+        ld d,0
+        ld hl,st_tab-ST_LEN
+        ld b,ST_LEN
+fgn1:
+        add hl,de
+        djnz fgn1
+        ld a,(hl)
+        or a
+        jr z,fg_next
+        ld hl,score
+        ld de,st_carry
+        ld bc,4
+        ldir
+        ld a,(lives)
+        ld (de),a
+        inc de
+        ld a,(st_round)
+        ld (de),a
+        ld a,2                  ; (the front's mode 2: the next round)
+        jp fx_restart_m
+
+stage_award:                    ; the clear's points ($3BCC: maps 1-6 10,000, 20,000, 40,000, 30,000,
+        ld a,(st_map)           ; 50,000, 60,000; map 7 none) into the score's 100,000s and 10,000s
+        ld e,a                  ; (its second BCD byte; the highest digits first)
+        ld d,0
+        ld hl,award_tab-1
+        add hl,de
+        ld a,(hl)
+        ld hl,score+1
+        add a,(hl)
+        daa
+        ld (hl),a
+        dec hl
+        ld a,(hl)
+        adc a,0
+        daa
+        ld (hl),a
+        ret
+award_tab:
+        db 01h, 02h, 04h, 03h, 05h, 06h, 00h
 fg_over:                        ; no life left. The arcade (one life, continues with coins) then shows
         ld a,4                  ; CONTINUE?, INSERT COIN and a count over the scene, and with no coin
         ld (mus_q),a            ; its attract; without coins here: his last frame held 2 s, the stage's
@@ -215,7 +265,12 @@ z2fgo1:
 ; stage drawn in page 0, the V9938's next page not yet built): the picture kept in page 1, page 0
 ; black with the texts; the split's routine turns the display on once installed.
 x_st_prep:
+        ld a,(st_carry+5)       ; (the next round: the lives carried)
+        or a
+        ld a,(st_carry+4)
+        jr nz,stp0
         ld a,LIVES
+stp0:
         ld (lives),a
         xor a                   ; (the clock still: time_init has set it running)
         ld (t_run),a

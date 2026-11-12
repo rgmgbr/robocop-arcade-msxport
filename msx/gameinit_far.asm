@@ -7,8 +7,14 @@
 ; answers B800h-BFFFh with the SCC's registers, so the code that runs then must sit below B800h.
 
 x_game_init:                    ; (msx/game.asm, after the front; the display off, IM 1) the game's
-        ld a,1                  ; set-up, then READY? and the shutter's opening (st_open): the map's
-        call stage_set          ; values first (st_*)
+        ld a,(st_carry+5)       ; set-up, then READY? and the shutter's opening (st_open): the round
+        or a                    ; (the next one, carried by restart; else the first), its map's values
+        jr nz,gi_r              ; (st_*)
+        inc a
+gi_r:
+        ld (st_round),a
+        call round_map
+        call stage_set
         call screen_init
         call tc_init            ; (the tile cache: tiles come in as the scroll wants them)
         call map_load
@@ -72,6 +78,17 @@ gi_go:
 cmd_tile0:                      ; HMMM 16x16 (SX, SY, DX, DY filled in): cmd_t's start (msx/vdp.asm)
         db 0,0,0,0, 0,0,0,0, 16,0, 16,0, 0, 0, 0D0h
 
+; --- the rounds (round_table $3EE2): A = a round (1-10): A = its map (FFh a bonus round, 8 the ending)
+round_map:
+        ld e,a
+        ld d,0
+        ld hl,round_tab-1
+        add hl,de
+        ld a,(hl)
+        ret
+round_tab:
+        db 1, 2, 0FFh, 4, 3, 0FFh, 5, 6, 7, 8
+
 ; --- the map's values (msx/ram.inc st_cols to st_one) from its st_tab entry: A = the map (1-7)
 stage_set:
         ld (st_map),a
@@ -91,11 +108,16 @@ stage_set:
         ld bc,ST_LEN
         ldir
         ret
-st_tab:                         ; by map: columns; a row's bytes in MAPRAM; the camera's last x; the
-        db MAP_COLS             ; spawner's end; the tiles', the map's, the spawn list's banks; the
-        dw MAP_COLS*2, MAP_COLS*16-256, 256+16*MAP_COLS       ; records; the tune; the minutes; map 1
-        db TILE_BANK, MAP_BANK, SPN_BANK, SPAWN_N, 1, 3, 1
+st_tab:                         ; by map: columns (0: not converted yet, its round passed over); a row's
+        db MAP_COLS             ; bytes in MAPRAM; the camera's last x; the spawner's end; the tiles', the
+        dw MAP_COLS*2, MAP_COLS*16-256, 256+16*MAP_COLS       ; map's, the spawn list's banks; the
+        db TILE_BANK, MAP_BANK, SPN_BANK, SPAWN_N, 1, 3, 1    ; records; the tune; the minutes; map 1
 ST_LEN:     equ 14
+        ds 3*ST_LEN, 0          ; maps 2-4: to come
+        db MAP_COLS             ; map 5: stage 1's play field as a stand-in (the round's flow tested)
+        dw MAP_COLS*2, MAP_COLS*16-256, 256+16*MAP_COLS
+        db TILE_BANK, MAP_BANK, SPN_BANK, SPAWN_N, 1, 4, 0
+        ds 2*ST_LEN, 0          ; maps 6-7: to come
 
 ; --- the tile cache (msx/tiles.asm)
 tc_init:                        ; no tile in any slot
@@ -253,15 +275,11 @@ hud_init:                       ; the strip black (colour 1) in pages 0 and 1, t
         call vdp_cmd
         call vdp_wait
         call time_init
+        ld hl,st_carry          ; the score: the next round's, carried (st_carry 0 in a new game)
+        ld de,score
+        ld bc,4
+        ldir
         xor a
-        ld hl,score
-        ld (hl),a
-        inc hl
-        ld (hl),a
-        inc hl
-        ld (hl),a
-        inc hl
-        ld (hl),a
         ld (b_on),a
         ld (b_demo),a
         ld a,64
