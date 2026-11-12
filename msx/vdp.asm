@@ -13,6 +13,14 @@ ss1:
         ld (nx_r5),a
         ld a,c
         ld (nx_r6),a
+        ld a,(st_flags)         ; (the vertical maps: R#23 = (cam_y - 256 + st_viewy) & 255)
+        rrca
+        jr nc,ss0
+        ld hl,(cam_y)
+        ld a,(st_viewy)
+        add a,l
+        ld (nx_r23),a
+ss0:
         ld a,(is9958)
         or a
         jr z,ss38
@@ -169,7 +177,8 @@ vdp_issue:                      ; last_cmd issued: R#17 with the interrupts off,
         out (VDP_CTRL),a
         ei
         ld bc,0E00h+VDP_IND
-        otir
+vi_otir:                        ; (the vertical maps' R800 split, msx/isrfar.asm isr8v_rom: an interrupt
+        otir                    ; from here to vi_go's OUTI puts R#17 back to 46 - B)
         ld a,(is9958)           ; (the V9958's gate never shuts: its interrupts not held off here, the
         or a                    ; split's display-off came a line late once in 5,500 so)
         jr nz,vi_go

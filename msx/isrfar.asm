@@ -28,8 +28,14 @@ x_isr_copy:                     ; (init, this bank at A000h) the Z80's routine a
         ret
 xic_r8:
         ld hl,isr8_rom
-        ld de,ISR8_AT
         ld bc,ISR8_LEN
+        ld a,(st_flags)         ; (the vertical maps: isr8v_rom, F4)
+        rrca
+        jr nc,xic8
+        ld hl,isr8v_rom
+        ld bc,ISR8V_LEN
+xic8:
+        ld de,ISR8_AT
         ldir
         ld a,0C3h
         ld (ISR_RAM),a
@@ -231,3 +237,130 @@ i8w1:
         or a
         ret
 ISR8_LEN:  equ $-isr8_rom
+
+; The vertical maps' R800 split (F4, docs/FULL_PORT_PLAN.md): the strip in page 3, so R#2 and R#23
+; change too, and the play field's R#23 is the camera's. R#2 and R#23 cannot both land in line 199's
+; few blank ticks (an access every 31 T-states on the R800), so line 200 is blank (the display off,
+; written in line 199 after its own R#1 latch, on again for line 201: the strip's black line 1), and
+; R#26 and R#27 go through port 9Bh (R#17 set before the wait: one access each, not two). From the
+; match of line 198 (T-states, measured for isr8_rom: R#8 lands at 115-128): R#8, the display off,
+; R#2's value, then past line 199's last pixel (228) R#2, R#23, R#26, R#27, the display on (by line
+; 201's R#1 latch, 494) and the colours 8-15 (the last before line 203's glyphs, 969): 28 accesses
+; back to back, paced by the S1990. An interrupt that came in vdp_issue's indirect writes (msx/
+; vdp.asm vi_otir to vi_go) finds R#17 put back for its next register.
+isr8v_rom:
+        push af
+        push bc
+        push de
+        push hl
+        ld c,VDP_CTRL
+        ld a,1
+        out (c),a
+        ld a,08Fh
+        out (c),a               ; R#15 = 1
+        in a,(c)                ; S#1 (the read acknowledges FH)
+        rrca
+        jp nc,ISR8_AT+i8v_s0-isr8v_rom
+        ld a,26
+        out (c),a
+        ld a,080h+17
+        out (c),a               ; R#17 = 26, auto-increment: R#26 and R#27 through port 9Bh
+        ld a,(r19_adj)
+        add a,SPLIT_R19
+        out (c),a
+        ld a,080h+19
+        out (c),a               ; R#19: the split's line, 198 (+ the play field's R#23)
+        call ISR8_AT+i8v_wait-isr8v_rom
+        push af
+        ld hl,0C3h+256*(ISR8_AT&0FFh)
+        ld (ISR_RAM),hl         ; ("jp ISR8_AT" again)
+        pop af
+        jr nc,i8v_late          ; (no match: the writes at once)
+        ld b,DLY8A
+i8vd1:
+        djnz i8vd1
+i8v_late:
+        ld a,02Ah
+        out (c),a
+        ld a,080h+8
+        out (c),a               ; R#8: sprites off (line 199's kept)
+        ld a,022h
+        out (c),a
+        ld a,080h+1
+        out (c),a               ; R#1: display off from line 200
+        ld a,07Fh
+        out (c),a
+        ld b,DLY8V
+i8vd2:
+        djnz i8vd2
+        ld a,080h+2
+        out (c),a               ; R#2: page 3 (past line 199's last pixel)
+        ld a,HUD_R23
+        out (c),a
+        ld a,080h+23
+        out (c),a               ; R#23: the strip's line 244 on display line 200
+        ld a,32
+        out (VDP_IND),a         ; R#26: page 3 of the pair (SP2)
+        xor a
+        out (VDP_IND),a         ; R#27
+        ld a,062h
+        out (c),a
+        ld a,080h+1
+        out (c),a               ; R#1: display on from line 201
+        ld hl,split_list+8      ; the colours 8-15 (the VBL left the palette's pointer at 8; the S1990
+        ld bc,01000h+VDP_PAL    ; paces OTIR as it does OUTIs)
+        otir
+        ld c,VDP_CTRL
+        in a,(c)                ; S#1: the split's match acknowledged (R#15 still 1)
+        ld hl,8                 ; the interrupted PC in vdp_issue's indirect writes: R#17 back
+        add hl,sp
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        ld de,vi_otir
+        or a
+        sbc hl,de
+        jr c,i8v_r17
+        ld de,vi_go+1-vi_otir
+        sbc hl,de
+        jr nc,i8v_r17
+        ld hl,5
+        add hl,sp
+        ld a,46
+        sub (hl)                ; 46 - its B: the next command register
+        out (c),a
+        ld a,080h+17
+        out (c),a
+i8v_r17:
+        call pcm_split_go       ; R#19: a line already passed till the VBL (msx/sound.asm x_pcm_split)
+        ld c,VDP_CTRL
+i8v_s0:
+        xor a
+        out (c),a
+        ld a,08Fh
+        out (c),a               ; R#15 = 0
+        in a,(c)                ; S#0 (acknowledges VBLANK)
+        rlca
+        call c,isr_vbl
+        pop hl
+        pop de
+        pop bc
+        pop af
+        ei
+        reti
+i8v_wait:                       ; (i8_wait's copy, for this routine's place)
+        ld hl,0C9E1h
+        ld (ISR_RAM),hl
+        ld b,0
+        ld e,3
+        scf
+        ei
+i8vw1:
+        djnz i8vw1
+        dec e
+        jr nz,i8vw1
+        di
+        or a
+        ret
+ISR8V_LEN: equ $-isr8v_rom

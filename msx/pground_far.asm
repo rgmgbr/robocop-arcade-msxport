@@ -33,25 +33,22 @@ pg_cell:
         add hl,de
         jr nc,pgc_no            ; y < 256
         ld a,h
-        or a
-        jr nz,pgc_no            ; y >= 512 (16 rows)
+        cp 16
+        jr nc,pgc_no
         ld a,l
-        rrca
-        rrca
-        rrca
-        rrca
-        and 0Fh                 ; A = the row
-        ld hl,MAPRAM+1
-        add hl,bc
-        or a
-        jr z,pgc2
-        ld de,(st_cols2)
-pgc1:
-        add hl,de
-        dec a
-        jr nz,pgc1
-pgc2:
-        ld a,(hl)               ; the word's high byte: bit 7 the cell's bit 7, bits 1-6 its bits 0-5
+        srl h
+        rra
+        srl h
+        rra
+        srl h
+        rra
+        srl h
+        rra                     ; A = the row, (y - 256) / 16
+        ld hl,st_rows
+        cp (hl)
+        jr nc,pgc_no            ; past the map's last row
+        call map_word           ; (msx/scroll.asm: from the ROM)
+        ld a,d                  ; the word's high byte: bit 7 the cell's bit 7, bits 1-6 its bits 0-5
         ld c,a
         and 080h
         ld b,a

@@ -1,10 +1,12 @@
 ; msx/scroll.asm (included by msx/game.asm): the play field: the column jobs, the V9958's ring, the
 ; V9938's pages, the camera.
 
-; --- the column job: the 16 tiles of map column cj_col to (cj_x, cj_page)
+; --- the column job: the tiles of map column cj_col to (cj_x, cj_page): cj_row counts from cj_first
+; to CJ_END (idle there), the map's row cj_row + cj_base (msx/gameinit_far.asm v_init: maps 1 and 5
+; rows 2-14, the vertical maps the view's)
 col_start:                      ; A = map column; cj_x, cj_page set
         ld (cj_col),a
-        ld a,CJ_ROW0
+        ld a,(cj_first)
         ld (cj_row),a
         ret
 
@@ -30,14 +32,65 @@ cn1:
         jr c,cn1
         jp vdp_wait
 
+map_word:                       ; (maps 2-7) A = a row, BC = a column x 2: DE = its cell's word, from
+        push hl                 ; the ROM (map_load's row table at MAPRAM: a row's bank in the map's
+        ld l,a                  ; blob in bits 13-15, its offset in 0-12); BC, HL and sh_8 kept
+        ld h,0
+        add hl,hl
+        ld de,MAPRAM
+        add hl,de
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ex de,hl
+        add hl,bc               ; (a row never crosses a bank's end)
+        ld a,(sh_8)
+        push af
+        ld a,h
+        rlca
+        rlca
+        rlca
+        and 7
+        ld e,a
+        ld a,(st_mbank)
+        add a,e
+        call map8
+        ld a,h
+        and 01Fh
+        or 080h
+        ld h,a
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        pop af
+        call map8
+        pop hl
+        ret
+
 issue_tile:
+        ld a,(cj_row)
+        ld hl,cj_base
+        add a,(hl)
+        ld (cj_mrow),a          ; the map's row
+issue_tile_m:                   ; (the row jobs: cj_mrow set, msx/vscroll_far.asm)
+        ld a,(st_one)
+        or a
+        jr nz,it0
+        ld a,(cj_col)           ; (maps 2-7: from the ROM)
+        add a,a
+        ld c,a
+        ld b,0
+        ld a,(cj_mrow)
+        call map_word
+        jr it_w
+it0:
         ld a,(cj_col)
         ld l,a
         ld h,0
         add hl,hl
         ld de,MAPRAM
         add hl,de
-        ld a,(cj_row)
+        ld a,(cj_mrow)
         or a
         jr z,it2
         ld b,a
@@ -48,7 +101,9 @@ it1:
 it2:
         ld e,(hl)
         inc hl
-        ld a,(hl)               ; DE = the tile (bits 9-15: the ground's, the other maps', tools/mkrom.py
+        ld d,(hl)
+it_w:
+        ld a,d                  ; DE = the tile (bits 9-15: the ground's, the other maps', tools/mkrom.py
         and 1                   ; --map)
         ld d,a
         call tc_get             ; A = its slot in the tile cache (tiles.asm)
@@ -66,17 +121,22 @@ it2:
         ld (cmd_t+3),a
         ld a,(cj_x)
         ld (cmd_t+4),a          ; DX
+        ld c,16
+        ld a,(st_flags)         ; (maps 1 and 5: the last row's lines above the strip only)
+        rrca
+        jr c,it3
         ld a,(cj_row)
         cp CJ_END-1
-        ld c,16
         jr nz,it3
-        ld c,CJ_LASTNY          ; (the last row: the lines above the strip only)
+        ld c,CJ_LASTNY
 it3:
+        ld a,(cj_mrow)
         rlca
         rlca
         rlca
         rlca
-        ld (cmd_t+6),a          ; DY = 16 row, on page cj_page
+        and 0F0h
+        ld (cmd_t+6),a          ; DY = (16 row) & 255, on page cj_page
         ld a,c
         ld (cmd_t+10),a         ; NY
         ld a,(cj_page)
@@ -137,8 +197,19 @@ fs_scroll:
         ld a,(cj_row)
         cp CJ_END
         jp c,feed_one
+        ld a,(st_flags)         ; (the vertical maps: a row job first, msx/vscroll_far.asm)
+        rrca
+        jp nc,v58_columns
+        call vrows_w
+        ret nz
         jp v58_columns
 fs38:
+        ld a,(st_flags)
+        rrca
+        jr nc,fs38a
+        call vrows_w
+        ret nz
+fs38a:
         ld a,(b_state)
         cp 1
         jr z,fs38_copy
@@ -158,6 +229,15 @@ fs38_copy:                      ; the flip that freed the other page must be on 
         rrca
         ret c
         jp v38_copy
+
+vrows_w:                        ; (far calls into msx/vscroll_far.asm)
+        ld a,FAR2_BANK
+        call mapa
+        jp v_rows
+cam_ya_w:
+        ld a,FAR2_BANK
+        call mapa
+        jp cam_yapp
 
 cx_of:                          ; A = cam_x / 16
         ld hl,(cam_x)
@@ -340,6 +420,16 @@ v38_copy:                       ; HMMM: the shown page shifted by 16 px into the
         ld de,cmd_p
         ld bc,15
         ldir
+        ld a,(st_flags)         ; (the vertical maps: the whole page, its 16 rows)
+        rrca
+        jr nc,vc1
+        xor a
+        ld (cmd_p+2),a
+        ld (cmd_p+6),a
+        ld (cmd_p+10),a
+        inc a
+        ld (cmd_p+11),a         ; (NY 256)
+vc1:
         ld a,(d_page)
         ld (cmd_p+3),a          ; SY = 256 shown page
         xor 1
@@ -416,9 +506,17 @@ cd_all:
         ld a,(cam_rem)
         sub b
         ld (cam_rem),a
-        ret
+        ld a,(st_flags)         ; (the vertical maps: the camera's y too, msx/vscroll_far.asm)
+        rrca
+        ret nc
+        ld a,FAR2_BANK
+        call mapa
+        jp cam_ydec
 
 camera_apply:                   ; cam_x += cam_step, within [0, st_cam_max]
+        ld a,(st_flags)         ; (the vertical maps: cam_y += cam_ystep, msx/vscroll_far.asm)
+        rrca
+        call c,cam_ya_w
         ld a,(cam_step)
         or a
         ret z

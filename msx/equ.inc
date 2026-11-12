@@ -22,6 +22,8 @@ MAPRAM:    equ 0C000h          ; MAP_COLS x 16 words
 VARS:      equ 0E000h
 VIEW_Y:    equ 34              ; R#23: the play field shows page lines 34-233 on display lines 0-199;
 PLAY_H:    equ 200             ; the HUD's strip under it (layout C, the user's choice 2026-11-08)
+HUD_Y3:    equ 1012            ; the vertical maps' strip: page 3's lines 1012-1023 (the split's R#23
+HUD_R23:   equ (HUD_Y3-PLAY_H)&255 ;   44 shows its line 244 on display line 200)
 HUD_Y:     equ VIEW_Y+PLAY_H   ; the strip's page lines (234-245, in pages 0 and 1): 3 black lines (the
                                ; split's writes), the glyphs on 3-10 (tools/msxhud.py), a black line
 SPLIT_R19: equ VIEW_Y+PLAY_H-2 ; R#19: FH at the end of display line 198, the split (isr_rom)
@@ -33,9 +35,10 @@ SPLIT_GAP: equ 13              ; the Z80 split's turns (13 T-states) from its re
                                ; V9958's only (the V9938's gap is cmd_stopg's): 13 since test48, its
                                ; display off 2166-2994 VDP cycles after FH with 15 on the C-BIOS MSX2+
                                ; (line 200's latch at 2966), its first write 47 us after the read
-CJ_ROW0:   equ VIEW_Y/16       ; the tile rows a column job draws: 2-14 (the shown lines; row 14's first
-CJ_END:    equ (VIEW_Y+PLAY_H+15)/16   ; CJ_LASTNY lines only: the strip is under it)
-CJ_LASTNY: equ VIEW_Y+PLAY_H-16*(CJ_END-1)
+CJ_ROW0:   equ VIEW_Y/16       ; maps 1 and 5: the tile rows a column job draws, 2-14 (the shown lines;
+CJ_ROWS:   equ (VIEW_Y+PLAY_H+15)/16-CJ_ROW0  ; row 14's first CJ_LASTNY lines only: the strip is under
+CJ_LASTNY: equ (VIEW_Y+PLAY_H)&15             ; it)
+CJ_END:    equ 32              ; cj_row's end (a job idle there): it counts from cj_first, 32 - its rows
 IM2_TAB:   equ 0CD00h          ; 257 bytes of IM2_VEC (I = CDh): any data-bus value leads to ISR_RAM
 IM2_VEC:   equ 0CFh
 SPLIT_R19E: equ SPLIT_R19-3   ; the R800's first FH, the end of display line 195 (isr8_rom)
@@ -43,6 +46,8 @@ ISR8_AT:   equ 0D000h          ; the R800's interrupt routine (isr8_rom; ISR_RAM
                                ; loops inside one 256-byte page
 DLY8A:     equ 40              ; the R800's split: turns before R#8 (sprites off),
 DLY8B:     equ 75              ;   then before the strip's scroll and colours
+GN_BH:     equ 16              ; a grenade's box: its lines (msx/gren.asm, gy_line)
+DLY8V:     equ 20              ; the vertical maps' (isr8v_rom): turns before R#2 lands (past 228)
 ISR_RAM:   equ 0CFCFh          ; the interrupt routine, copied there from isr_rom: no cartridge read
                                ; between the split's line match and its timed writes
 CAM_MAX:   equ MAP_COLS*16-256
@@ -89,6 +94,9 @@ game_init: equ FAR_AT+27       ;   (init, after the front) the game's set-up (ms
 pg_aim:    equ FAR_AT+30       ;   (the tick) RoboCop on the arcade's ground, the maps but 1
 pg_ground: equ FAR_AT+33       ;   (msx/pground_far.asm)
 pg_air:    equ FAR_AT+36
+cam_ydec:  equ FAR_AT+39       ;   (the vertical maps, F4: msx/vscroll_far.asm) the camera's y,
+cam_yapp:  equ FAR_AT+42
+v_rows:    equ FAR_AT+45       ;   the row jobs
 FL_CLEAR:  equ 1               ; flow: the stage cleared (ED-209 gone, its jingle played),
 FL_OVER:   equ 2               ;   no life left,
 FL_DEMOEND: equ 3              ;   the attract's demo over,

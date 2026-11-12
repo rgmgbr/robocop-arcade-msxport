@@ -226,7 +226,7 @@ rs3:
         ld a,l
         ld (anchor_x),a
 rs_shots:                       ; the shots: a row each in sh_tab, centred on them, the kind in its fourth
-        ld de,sh_tab            ; byte (free, or off the plane: y HIDE_Y)
+        ld de,sh_tab            ; byte (free, or off the plane: y hide_y)
         ld ix,shots
         ld b,NSHOTS
 rs_s1:
@@ -274,7 +274,7 @@ rs_s2:
         inc de
         jr rs_s9
 rs_s8:
-        ld a,HIDE_Y
+        ld a,(hide_y)
         ld (de),a
         inc de
         xor a
@@ -425,7 +425,7 @@ rs_emit:
         ld b,080h               ; -32..-1: EC draws it 32 px to the left
         jr rs_x
 rs_hide:
-        ld a,HIDE_Y
+        ld a,(hide_y)
         ld (de),a
         ld l,0
 rs_x:

@@ -41,7 +41,7 @@ gc_dir:    equ GNR+34
 gc_pg:     equ GNR+35
 GN_LEN:    equ 36
 GN_BW:     equ 18              ; a box: 18 x 16 (the 16-px picture at either x parity, copied by bytes)
-GN_BH:     equ 16
+; (GN_BH: msx/equ.inc, F4: the fixed code's gy_line uses it too)
 
 gn_clear:                       ; (bm_load: the stage's first tick) no slot, nothing drawn; the pictures into VRAM
         ld hl,GNR
@@ -223,16 +223,8 @@ gj_live:
         ld (gn_nx),hl
         ld l,(ix+6)
         ld h,(ix+7)
-        ld de,-WORLD_Y0-8
-        add hl,de
-        ld a,h                  ; (in the play field's lines, else not shown)
-        or a
-        jr nz,gj_hide
-        ld a,l
-        cp VIEW_Y
+        call gy_line            ; (in the play field's lines, else not shown: msx/bullets.asm)
         jr c,gj_hide
-        cp VIEW_Y+PLAY_H-GN_BH+1
-        jr nc,gj_hide
         ld (gn_ny),a
         ld a,(ix+1)
         sub 16

@@ -18,6 +18,7 @@ gi_r:
         call screen_init
         call tc_init            ; (the tile cache: tiles come in as the scroll wants them)
         call map_load
+        call v_init             ; (the camera's start, the view's rows, R#23)
         ld a,RAM2_BANK          ; the code run from RAM (msx/ram2.asm)
         call map8
         ld hl,08000h
@@ -94,6 +95,75 @@ gi_go:
 cmd_tile0:                      ; HMMM 16x16 (SX, SY, DX, DY filled in): cmd_t's start (msx/vdp.asm)
         db 0,0,0,0, 0,0,0,0, 16,0, 16,0, 0, 0, 0D0h
 
+; --- the view (F4, docs/FULL_PORT_PLAN.md): the camera's start (st_cy0); the view's first map line,
+; top = cam_y - 256 + st_viewy (maps 1 and 5: 34): R#23 = top & 255 on the vertical maps (their R#19s
+; offset by R#23 - VIEW_Y), the column job's rows those the view shows, top / 16 to (top + 199) / 16
+v_init:
+        ld hl,(st_cy0)
+        ld (cam_y),hl
+        call v_lims             ; (the sprites' limits: msx/vscroll_far.asm)
+        ld hl,(cam_y)
+        ld de,-256
+        add hl,de
+        ld a,(st_viewy)
+        ld e,a
+        ld d,0
+        add hl,de               ; HL = top
+        ld a,l
+        ld (nx_r23),a
+        ld (cur_r23),a
+        push hl
+        ld a,(st_flags)
+        rrca
+        jr nc,vin1
+        ld a,l
+        sub VIEW_Y
+        ld (r19_adj),a
+        ld b,l
+        ld c,23
+        call wrreg              ; R#23
+vin1:
+        pop hl
+        push hl
+        ld de,PLAY_H-1
+        add hl,de
+        call vin_row
+        ld b,a                  ; B = the last row shown
+        pop hl
+        call vin_row            ; A = the first
+        ld c,a
+        ld (dr0),a              ; (maps 1 and 5: the view's rows; the vertical maps one more each
+        ld a,b                  ; side where the map has it: msx/vscroll_far.asm)
+        ld (dr1),a
+        ld a,(st_flags)
+        rrca
+        jp nc,dr_jobs
+        ld a,c
+        or a
+        jr z,vin2
+        dec a
+        ld (dr0),a
+vin2:
+        ld a,(st_rows)
+        dec a
+        cp b
+        jp z,dr_jobs
+        ld a,b
+        inc a
+        ld (dr1),a
+        jp dr_jobs
+vin_row:                        ; A = HL / 16
+        ld a,l
+        srl h
+        rra
+        srl h
+        rra
+        srl h
+        rra
+        srl h
+        rra
+        ret
+
 ; --- the rounds (round_table $3EE2): A = a round (1-10): A = its map (FFh a bonus round, 8 the ending)
 round_map:
         ld e,a
@@ -123,6 +193,22 @@ stage_set:
         ld de,st_cols
         ld bc,ST_LEN
         ldir
+        ld a,(st_map)           ; its st_tab2 row
+        dec a
+        ld l,a
+        ld h,0
+        ld e,l
+        ld d,h
+        add hl,hl               ; x 14 (ST2_LEN)
+        add hl,de
+        add hl,hl
+        add hl,de
+        add hl,hl
+        ld de,st_tab2
+        add hl,de
+        ld de,st_rows
+        ld bc,ST2_LEN
+        ldir
         ld a,(st_map)           ; its tile strips' table (E1, docs/ROM_BUDGET.md: strips.inc)
         dec a
         add a,a
@@ -147,6 +233,10 @@ st_tab:                         ; by map: columns (0: not converted yet, its rou
 ST_LEN:     equ 14                                    ; first: spare)
         include "stages.inc"    ; (maps 2-7: tools/mkrom.py --map)
         include "strips.inc"    ; (each map's tile strips: tools/mkrom.py, E1)
+        include "anim.inc"      ; (map58, the props' phases: read here only, out of the fixed code: F4)
+st_tab2:                        ; by map: rows, flags, the view's first line, L, RoboCop's and the
+        include "stages2.inc"   ; camera's starts, the camera's last y (tools/mkrom.py)
+ST2_LEN:    equ 14
 
 ; --- the tile cache (msx/tiles.asm)
 tc_init:                        ; no tile in any slot
@@ -169,14 +259,28 @@ tc_init:                        ; no tile in any slot
         ld (tc_hand),a
         ret
 
-; --- the map (msx/vdp.asm): the stage's map into MAPRAM, from its bank at 8000h (the blob fits one
-; bank: stage 1's 96 columns of 16 words, 3 KiB), then the V9958's own cells
+; --- the map (msx/vdp.asm): map 1's into MAPRAM, from its bank at 8000h (the blob fits one bank:
+; its 96 columns of 16 words, 3 KiB), then the V9958's own cells; the other maps' are read from the
+; ROM (msx/scroll.asm map_word), their row table into MAPRAM
 map_load:
         if MAP_COLS*32 > 8192
         error "msx/gameinit_far.asm: the map over one bank (map_load reads it at 8000h)"
         endif
         ld a,(st_mbank)
         call map8
+        ld a,(st_one)
+        or a
+        jr nz,ml_one
+        ld a,(st_rows)          ; (the row table: a word a row, tools/mkrom.py)
+        ld c,a
+        ld b,0
+        sla c
+        rl b
+        ld hl,08000h
+        ld de,MAPRAM
+        ldir
+        ret
+ml_one:
         ld hl,(st_cols2)        ; (16 rows of 2 x columns bytes)
         add hl,hl
         add hl,hl
@@ -222,9 +326,9 @@ ml1:
 ; --- RoboCop (msx/robocop.asm)
 robo_init:                      ; (init, once) his starting values: init has zeroed the RAM first
                                ; (C000h-F37Fh), so only those that are not 0
-        ld hl,384               ; logged at control (docs/ARCADE_ANALYSIS.md)
+        ld hl,(st_rx0)          ; the map's start ($24FA: 384, 480 in maps 1, 2 and 5; st_tab2)
         ld (rx),hl
-        ld hl,FLOOR_Y
+        ld hl,(st_ry0)
         ld (ry),hl
         ld a,ENERGY
         ld (r_energy),a
@@ -304,11 +408,32 @@ v38s1:
         ret
 
 ; --- the HUD (msx/hud.asm)
-hud_init:                       ; the strip black (colour 1) in pages 0 and 1, the time, the score,
-        ld hl,cmd_hudv          ; then every cell drawn
+hud_init:                       ; the strip black (colour 1) in pages 0 and 1, or in page 3 on the
+        ld a,(st_flags)         ; vertical maps (lines HUD_Y3-HUD_Y3+11: the split shows it with R#2
+        rrca                    ; and R#23), the time, the score, then every cell drawn
+        jr nc,hin1
+        ld hl,HUD_VA3&03FFFh
+        ld (hud_va),hl
+        ld a,HUD_VA3/04000h
+        ld (hud_hi),a
+        xor a
+        ld (hud_two),a
+        ld hl,cmd_hudv+30
+        call vdp_cmd
+        jr hin2
+hin1:
+        ld hl,HUD_VA&03FFFh
+        ld (hud_va),hl
+        ld a,HUD_VA/04000h
+        ld (hud_hi),a
+        ld a,(is9958)
+        xor 1
+        ld (hud_two),a
+        ld hl,cmd_hudv
         call vdp_cmd
         ld hl,cmd_hudv+15
         call vdp_cmd
+hin2:
         call vdp_wait
         call time_init
         ld hl,st_carry          ; the score: the next round's, carried (st_carry 0 in a new game)
@@ -336,6 +461,7 @@ hi1:
 cmd_hudv:                       ; HMMV 256 x HUD_STRIP of colour 1 at the strip, page 0 then page 1
         db 0,0,0,0, 0,0,HUD_Y,0, 0,1, HUD_STRIP,0, 011h, 0, 0C0h
         db 0,0,0,0, 0,0,HUD_Y,1, 0,1, HUD_STRIP,0, 011h, 0, 0C0h
+        db 0,0,0,0, 0,0,HUD_Y3&255,3, 0,1, HUD_STRIP,0, 011h, 0, 0C0h  ; (page 3: the vertical maps')
 
 ; --- the props' animated cell (msx/props.asm)
 an_init:
@@ -422,10 +548,16 @@ isr_install:                    ; IM 2: the split's line interrupt and the VBL, 
         ld bc,3
         ldir
         ld a,(is9958)           ; the split's writes: the strip's scroll and mask, R#16 = 8, then the
-        or a                    ; HUD's colours 8-15 (tools/msxhud.py)
-        ld hl,split_38
-        jr z,isi1
+        or a                    ; HUD's colours 8-15 (tools/msxhud.py); the vertical maps': the page,
+        ld hl,split_38          ; R#23, the scroll (their VBL leaves R#16 at 8)
+        jr z,isi0
         ld hl,split_58
+isi0:
+        ld a,(st_flags)
+        rrca
+        jr nc,isi1
+        ld de,split_3v-split_38
+        add hl,de
 isi1:
         ld de,split_list
         ld bc,8
@@ -443,6 +575,8 @@ isi1:
         jr z,isi2
         ld a,SPLIT_R19E
 isi2:
+        ld hl,r19_adj           ; (the vertical maps: + the play field's R#23 - VIEW_Y)
+        add a,(hl)
         out (VDP_CTRL),a
         ld a,080h+19
         out (VDP_CTRL),a        ; R#19: FH at the end of display line 197 (the R800's: 195)
@@ -456,3 +590,7 @@ split_38:                       ; V9938: R#18 0 (three times, the V9958's list b
         db 0,080h+18, 0,080h+18, 0,080h+18, 8,080h+16
 split_58:                       ; V9958: R#26 0, R#27 0 (page 0 from x 0), R#25 SP2 and MSK (its left
         db 0,080h+26, 0,080h+27, 3,080h+25, 8,080h+16   ; 8 px masked as the play field's: hud_cell)
+split_3v:                       ; the vertical maps' (F4): page 3, R#23 HUD_R23 (its line 244 on
+        db 07Fh,080h+2, HUD_R23,080h+23, 0,080h+18, 8,080h+16  ; display line 200), V9938 R#18 0;
+split_5v:                       ; V9958 R#26 32 (page 3 of the pair under SP2), R#27 0
+        db 07Fh,080h+2, HUD_R23,080h+23, 32,080h+26, 0,080h+27

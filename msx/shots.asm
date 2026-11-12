@@ -114,7 +114,7 @@ sm1:
         jr nz,sm_kill
         ld l,(ix+5)
         ld h,(ix+6)
-        ld de,WORLD_Y0+8
+        ld de,(v_shy)           ; (WORLD_Y0 + 8 in maps 1 and 5; the vertical maps' view's)
         or a
         sbc hl,de
         jr c,sm_kill

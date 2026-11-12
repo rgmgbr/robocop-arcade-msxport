@@ -322,7 +322,7 @@ bu1:
         ld b,NSHOTS
 bu2:
         ld a,(hl)
-        cp HIDE_Y
+        call cp_hide
         jr z,bu3
         inc a
         push hl
@@ -563,7 +563,7 @@ hide_shot:                      ; b_at -> the fullest line's count: a shot on th
         ld bc,NSHOTS*256+1      ; C = the shot's bit
 hs1:
         ld a,(hl)
-        cp HIDE_Y
+        call cp_hide
         jr z,hs2
         ld d,a
         ld a,e
@@ -581,7 +581,8 @@ hs2:
         xor a
         ret
 hs3:
-        ld (hl),HIDE_Y          ; under the display this tick
+        ld a,(hide_y)
+        ld (hl),a               ; under the display this tick
         ld a,(shot_hid)
         or c
         ld (shot_hid),a
@@ -935,6 +936,21 @@ en_prep:                        ; the working slot's sprites this tick, in its d
         ld ix,tb_nb
         call up_rule
         ld (iy+DR_UP),a
+        ld a,(st_flags)         ; (the vertical maps: the rows' 16-bit screen lines' base, DR_SY)
+        rrca
+        jr nc,epr0
+        ld hl,(en_y)
+        ld de,(v_eby)
+        or a
+        sbc hl,de
+        ld e,(iy+DR_UP)
+        ld d,0
+        sbc hl,de
+        ld de,8
+        add hl,de
+        ld (iy+DR_SY),l
+        ld (iy+DR_SY+1),h
+epr0:
         ld a,(iy+DR_AY)
         sub (iy+DR_UP)
         ld c,a                  ; its bands' base line
@@ -1088,6 +1104,25 @@ enr_emit:
         ld hl,b_room
         cp (hl)
         jr nc,enr_skip
+        ld a,(st_flags)         ; (the vertical maps: a row off the play field's lines hidden, F4)
+        rrca
+        jr nc,enr_y
+        ld a,(ix+0)
+        ld l,a
+        rla
+        sbc a,a
+        ld h,a
+        ld c,(iy+DR_SY)
+        ld b,(iy+DR_SY+1)
+        add hl,bc
+        ld b,0                  ; (no EC bit)
+        ld a,h
+        or a
+        jr nz,enr_hide
+        ld a,l
+        cp PLAY_H+15
+        jr nc,enr_hide
+enr_y:
         ld a,(ey_base)
         add a,(ix+0)
         ld (de),a               ; y
@@ -1113,7 +1148,7 @@ enr_emit:
         ld b,080h               ; -32..-1: EC
         jr enr_x
 enr_hide:
-        ld a,HIDE_Y
+        ld a,(hide_y)
         ld (de),a
         ld l,0
 enr_x:

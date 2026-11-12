@@ -635,6 +635,13 @@ pv_s:
         call arm_r19
         call head_pcm
 pv_x:
+        ld a,(st_flags)         ; (the vertical maps, F4: no effect playing, the split's R#19 again,
+        rrca                    ; with this frame's R#23: the split left a line already passed)
+        jr nc,pv_x2
+        ld a,(pcm_on)
+        or a
+        call z,arm_split
+pv_x2:
         pop ix
         pop de
         ret
@@ -647,8 +654,11 @@ x_pcm_line:                     ; (a line interrupt of the effects', interrupts 
         ret
 
 x_pcm_front:                    ; (the front, after snd_init) the effects there: its own interrupt
-        ld a,1                  ; routine takes their line interrupts (msx/far3.asm fisr_rom) and R#23
-        ld (pcm_fr),a           ; is 0, so the lines are the display's own (pcm_schf), the last refill
+        xor a                   ; routine takes their line interrupts (msx/far3.asm fisr_rom) and R#23
+        ld (r19_adj),a          ; is 0, so the lines are the display's own (pcm_schf), the last refill
+        ld (st_flags),a
+        inc a
+        ld (pcm_fr),a
         ld hl,pcm_schf          ; at line FR_R19S in the split's place
         ld a,(pcm_pal)
         or a
@@ -676,6 +686,14 @@ xpp1:
         ld a,SPLIT_R19E
         call nz,arm_r19
 xpp2:
+        ld a,(st_flags)         ; (the vertical maps, F4: under the strip's R#23 an R#19 armed for the
+        rrca                    ; play field could match a line of the strip: a line already passed
+        jr nc,xpp3              ; there till the VBL arms the next with its R#23)
+        ld a,HUD_R23+PLAY_H
+        out (VDP_CTRL),a
+        ld a,080h+19
+        out (VDP_CTRL),a
+xpp3:
         pop ix
         pop de
         ret
@@ -760,7 +778,11 @@ asp1:
         ldi
         ldi
         ret
-arm_r19:                        ; R#19 = A
+arm_r19:                        ; R#19 = A + r19_adj (the vertical maps' play field: its R#23 - VIEW_Y,
+        push hl                 ; F4; 0 in maps 1 and 5 and in the front)
+        ld hl,r19_adj
+        add a,(hl)
+        pop hl
         out (VDP_CTRL),a
         ld a,080h+19
         out (VDP_CTRL),a

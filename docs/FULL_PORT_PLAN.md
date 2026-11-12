@@ -276,3 +276,57 @@ Each map step starts by reading its types (REA, MAME logs) and ends with its ROM
 5. The new enemy types and the bosses, map by map; the bonus rounds; the ending; the texts between
    the rounds.
 
+
+## 7. F4, the vertical scroll (2026-11-12 night)
+
+**VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
+into page 3's lines 984-988 that no dump had ever seen written. Page 3's lines 1008-1023 are free:
+the vertical maps' HUD strip is at 1012-1023 (one copy, `hud_va`, `hud_hi`, `hud_two`). Maps 1 and
+5 keep the strip in pages 0 and 1 (lines 234-245) and their split unchanged.
+
+**The map from the ROM.** tools/mkrom.py takes maps of any height (`--map`): the map's blob starts
+with a row table (a word a row: its bank in the blob, its offset), then the rows, none across a
+bank's end. `map_load` copies the row table into MAPRAM for maps 2-7, and `map_word`
+(msx/scroll.asm) reads a cell from the ROM with 8000h restored, for the tiles (`issue_tile`) and
+the ground (`gnd_probe`, `pg_cell`, any row of the map). Map 1 keeps its words in MAPRAM (its crates
+and V9958 cells patch them). A second row per map, `st_tab2` (build/rom/stages2.inc): rows, flags
+(bit 0: vertical), the view's first line under the camera (34; 48 where the camera keeps his feet
+240 lines down: maps 3, 6, 7), L, RoboCop's and the camera's starts ($24FA, $248A), the camera's
+last y.
+
+**The split** (the vertical maps; `st_flags` bit 0):
+- The play field's R#23 is the view's first map line & 255 (`top = cam_y - 256 + st_viewy`); the
+  split shows the strip with R#2 = 7Fh (page 3) and R#23 = HUD_R23 (44: its line 244 on display
+  line 200).
+- Z80, both VDPs: the same timed routine as maps 1 and 5 (the display off over lines 200-202); its
+  list is R#2, R#23, then V9938 R#18 0 and R#16 8, V9958 R#26 32 (page 3 of the pair under SP2) and
+  R#27 0. The VBL leaves R#16 at 8 on the Z80 too.
+- R800 (`isr8v_rom`): R#2 and R#23 cannot both land in line 199's blank ticks at an access every
+  31 T-states, so line 200 is blank too (the display off in line 199, on again for line 201), and
+  R#26/R#27 go through port 9Bh with R#17 set before the wait. An interrupt that came in vdp_issue's
+  indirect writes finds R#17 put back (46 - its B). Measured on the FS-A1GT (T-states from the match
+  of line 198; DLY8V 20): R#8 114-129 (limits 57-259), the display off 176-191 (38-266), R#2 257-270
+  (after 228), R#23 320-334, the display on 444-458 (before line 201's latch, 494), the last colour
+  940-954 (before 969).
+- The VBL writes R#23 first (`iv_vert`, with the R#19s' offset `r19_adj` = R#23 - VIEW_Y that
+  msx/sound.asm `arm_r19` adds), then the refill arms its R#19s, then an S#1 read takes a stray FH
+  (robocop2's fix). After the split, R#19 is a line already passed under the strip's R#23 till the
+  VBL arms the next (`x_pcm_split`, `pv_x`). On the V9938 no command runs at the VBL: the split's
+  `cmd_stopg` keeps the gate shut till then (R#23 treated as R#18, the real V9938's rule).
+
+**The camera's y** (msx/vscroll_far.asm, FAR2): player_camera's vertical axis, the anchor ay =
+(cam_y + 256 - y) & 511 read as 9 bits signed; below L down by L - ay, above L' ($C0 in the air, L
+on the ground) up; the pending within +-128; 6 px a tick. `cam_y` moves only while every row the view
+would show is drawn (the step stays pending).
+
+**The rows** (msx/vscroll_far.asm): the pages are rings of 16 map rows. `dr0`-`dr1` are the rows
+every drawn column holds (the view's and one more each side); a column job draws them (`cj_first`,
+`cj_base`). A row the view comes near is drawn by a row job, a tile a call while no column job runs:
+on the V9958 into every ring column (cut to [cx - 1, cx + 17]); on the V9938 into the shown page,
+then into the other once a build has copied it (a flip under it starts the row again). The V9938's
+page build copies the whole page (240 x 256) on the vertical maps.
+
+**The sprites:** `hide_y` (a hidden row's y) is the tick's R#23 + 216 (display line 217; 217 when
+that is 216), HIDE_Y in maps 1 and 5; the enemies' rows are hidden off the play field's lines by
+their 16-bit screen line (DR_SY, budget.asm); the bullets, his shots and the grenades by windows from
+`v_eby` and `v_shy` (16 bits). Maps 1 and 5 keep their values (v_eby 283, v_shy 264).
