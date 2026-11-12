@@ -561,8 +561,15 @@ gnd_probe:                      ; HL = world x, DE = world y: A = 0 none, 1 soli
         ld bc,-256
         add hl,bc
         jr nc,gpb_no            ; x < 256
+        ld a,(st_cols)          ; (x within the map: its columns / 16 blocks of 256 px)
+        rrca
+        rrca
+        rrca
+        rrca
+        and 0Fh
+        ld c,a
         ld a,h
-        cp GND_COLS/16
+        cp c
         jr nc,gpb_no
         ld a,l                  ; the column, x / 16
         rrca
@@ -594,6 +601,9 @@ gnd_probe:                      ; HL = world x, DE = world y: A = 0 none, 1 soli
         rrca
         and 0Fh
         ld d,a
+        ld a,(st_one)           ; (the other maps: the ground's bits in the map's words, MAPRAM: bit 15
+        or a                    ; solid, bit 14 the street)
+        jr z,gpb_map
         ld hl,gnd_solid
         add hl,bc
         call gpb_bit
@@ -611,6 +621,26 @@ gpb_out:
         pop de
         pop bc
         ret
+gpb_map:                        ; D = the row, BC = the column x 2: its word's high byte in MAPRAM
+        ld hl,MAPRAM+1
+        ld a,d
+        ld de,(st_cols2)
+        or a
+        jr z,gpm2
+gpm1:
+        add hl,de
+        dec a
+        jr nz,gpm1
+gpm2:
+        add hl,bc
+        ld a,(hl)
+        rlca                    ; (bit 7: solid)
+        jr nc,gpb_no
+        rlca                    ; (bit 6: the street)
+        ld a,1
+        jr nc,gpb_out
+        ld a,3
+        jr gpb_out
 gpb_bit:                        ; HL -> a column's mask, D = the row: NZ when its bit is set
         ld a,d
         cp 8

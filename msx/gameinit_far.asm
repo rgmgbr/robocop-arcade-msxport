@@ -25,6 +25,22 @@ gi_r:
         ld bc,RAM2_END-RAM2_AT
         ldir
         call cr_init
+        ld a,(st_one)           ; (the crates: map 1's stacks; none in the other maps)
+        or a
+        jr nz,gi_cr
+        ld hl,cr_st
+        ld b,4                  ; (the arrays' 4 stacks)
+gi_c1:
+        ld (hl),a
+        inc hl
+        djnz gi_c1
+        ld hl,cr_sh
+        ld b,4                  ; (the arrays' 4 stacks)
+gi_c2:
+        ld (hl),a
+        inc hl
+        djnz gi_c2
+gi_cr:
         call sprites_init       ; (the sprite tables: msx/sprinit_far.asm)
         ld hl,cmd_tile0
         ld de,cmd_t
@@ -113,11 +129,7 @@ st_tab:                         ; by map: columns (0: not converted yet, its rou
         dw MAP_COLS*2, MAP_COLS*16-256, 256+16*MAP_COLS       ; map's, the spawn list's banks; the
         db TILE_BANK, MAP_BANK, SPN_BANK, SPAWN_N, 1, 3, 1    ; records; the tune; the minutes; map 1
 ST_LEN:     equ 14
-        ds 3*ST_LEN, 0          ; maps 2-4: to come
-        db MAP_COLS             ; map 5: stage 1's play field as a stand-in (the round's flow tested)
-        dw MAP_COLS*2, MAP_COLS*16-256, 256+16*MAP_COLS
-        db TILE_BANK, MAP_BANK, SPN_BANK, SPAWN_N, 1, 4, 0
-        ds 2*ST_LEN, 0          ; maps 6-7: to come
+        include "stages.inc"    ; (maps 2-7: tools/mkrom.py --map)
 
 ; --- the tile cache (msx/tiles.asm)
 tc_init:                        ; no tile in any slot
