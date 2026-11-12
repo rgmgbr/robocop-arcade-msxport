@@ -19,10 +19,11 @@ eb_fire:                        ; A = the direction (0-15), C = the type, HL = x
         ld a,h
         or a
         jr nz,ebf_no
-        pop de
-        push de
-        ld hl,-256              ; y - the camera's (256) in 0-255
-        add hl,de
+        pop hl                  ; y - the camera's y in 0-255 (proj_spawn's $FF8F7E: cam_y, 256 in maps 1
+        push hl                 ; and 5; stage 1's 256 kept every muzzle under y 512 silent, F4b-2)
+        ld de,(cam_y)
+        or a
+        sbc hl,de
         ld a,h
         or a
         jr nz,ebf_no
@@ -142,21 +143,39 @@ ebu2:
         or a
         sbc hl,de
         jp nc,ebu_gone
-        ld l,(ix+6)             ; y at or above the camera's (256) - 8: gone
-        ld h,(ix+7)
-        ld de,249
+        ld l,(ix+6)             ; y at or above the camera's y - 8, or under its y + 264: gone (task_17;
+        ld h,(ix+7)             ; cam_y 256 in maps 1 and 5, where the street stops every bullet first)
+        ld de,(cam_y)
         or a
         sbc hl,de
-        jp c,ebu_gone
+        ld de,7
+        add hl,de
+        ld de,272
+        or a
+        sbc hl,de
+        jp nc,ebu_gone
         ld a,(ix+0)             ; the thrower's grenade: its own fall, roll and touch (msx/thrower.asm)
         cp GR_FLY
         jp nc,gr_tick
-        ld de,FLOOR_Y-249       ; the street's ground (FUN_1C32; the ledges' walls come with the ground
-        or a                    ; probes): the spark, 3 ticks
+        ld l,(ix+6)             ; the street's ground (FUN_1C32; the ledges' walls come with the ground
+        ld h,(ix+7)             ; probes): the spark, 3 ticks. Maps 1 and 5: stage 1's street, FLOOR_Y on;
+        ld a,(st_flags)         ; the vertical maps: task_17's probe, a cell $81 under it (F4b-2)
+        rrca
+        jr c,ebu_v
+        ld de,FLOOR_Y
+        or a
         sbc hl,de
         jr c,ebu3
+ebu_sp:
         ld (ix+12),3
         jr ebu9
+ebu_v:
+        ex de,hl
+        ld l,(ix+3)
+        ld h,(ix+4)
+        call gnd_probe
+        cp 3
+        jr z,ebu_sp
 ebu3:
         ld a,(r_state)          ; (not while he dies)
         cp 6
@@ -778,6 +797,66 @@ pool_src:                       ; HL -> (bank, offset) of a pool entry: maps it,
         add a,0A0h
         ld d,a
         inc hl
+        ret
+
+gr_land:                        ; (msx/thrower.asm, RAM3's room) IX -> a grenade's bullet, moved: C when it
+        ld l,(ix+6)             ; is on its ground, HL its bullet's y there. Maps 1 and 5: stage 1's street
+        ld h,(ix+7)             ; (its y from FLOOR_Y - 8: there). The vertical maps (F4b-2): obj_1e's
+        ld a,(st_flags)         ; probe a line under the grenade (the bullet's y + 7): a cell $81, $8C or
+        rrca                    ; $8D, its y ((y + 1) & ~7) - 1 (it falls through a ledge, $82)
+        jr c,grl_v
+        ld de,FLOOR_Y-8
+        or a
+        sbc hl,de
+        ccf
+        ld hl,FLOOR_Y-8
+        ret
+grl_v:
+        ld de,8
+        add hl,de
+        push hl
+        ex de,hl
+        ld l,(ix+3)
+        ld h,(ix+4)
+        call gnd_probe
+        pop de
+        or a
+        ret z                   ; (none: NC)
+        ld a,h
+        and 07Eh
+        cp 002h                 ; ($81)
+        jr z,grl1
+        cp 018h                 ; ($8C)
+        jr z,grl1
+        cp 01Ah                 ; ($8D)
+        jr z,grl1
+        or a
+        ret
+grl1:
+        ld a,e                  ; (y + 8) & ~7, less 8
+        and 0F8h
+        ld l,a
+        ld h,d
+        ld de,-8
+        add hl,de
+        scf
+        ret
+
+on_street:                      ; (msx/thrower.asm x_hop) Z when the slot's enemy stands on the street: maps
+        ld hl,(en_y)            ; 1 and 5 its y FLOOR_Y - 1; the vertical maps (F4b-2) the cell under it $81
+        ld a,(st_flags)         ; (obj_step6's test, o1_dies')
+        rrca
+        jr c,ons_v
+        ld de,FLOOR_Y-1
+        or a
+        sbc hl,de
+        ret
+ons_v:
+        inc hl
+        ex de,hl
+        ld hl,(en_x)
+        call gnd_probe
+        cp 3
         ret
 
 gy_line:                        ; (msx/gren.asm) HL = a grenade's y: A = its page line (y - 264), C when

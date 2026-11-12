@@ -411,7 +411,8 @@ o_neg_hl:
 ; x and x - 9, a line under the new y): rising in the air, y by its speed and the speed + 1; else the
 ; probes: ground there, it stands on it (y = ((new y + 1) & ~7) - 1, speed 0); none, in the air (its
 ; x speed a quarter on leaving the ground), y by its speed and the speed + 1, at most 7. (Its wall
-; probe, $7A5C's first word: no walls in stage 1.)
+; probe, $7A5C's first word: no walls in stage 1.) The vertical maps also fall every enemy in the
+; air through it (en_move: the killed thugs' and gunmen's hops, the bike's jump; F4b-2).
 o1_phys:
         ld de,(en_vy)
         ld a,d
@@ -444,13 +445,22 @@ oph1:
         inc hl
         ex de,hl                ; DE = the new y + 1
         ld c,0
+        ld a,(en_type)          ; (the vertical maps run this for anyone in the air, en_move: the bike's
+        cp 005h                 ; probes x + 41, x - 41, $7A84; a killed gunman lands on the street $81
+        jr z,oph_bk             ; only, $7836; F4b-2)
         ld a,9
         call oph_at
         xor a
         call oph_at
         ld a,256-9
+oph_l:
         call oph_at
+        ld a,(en_type)
+        cp 002h
         ld a,c
+        jr nz,oph_t
+        and 2                   ; (gnd_probe's 3, the street: bit 1)
+oph_t:
         pop bc
         pop hl
         or a
@@ -484,17 +494,9 @@ oph2:
         ld (en_vx),hl
         pop hl
 oph3:
-        ld (en_y),hl
+        ld (en_y),hl            ; (128 px under the camera's view it is gone: en_move, by cam_y, F4b-2)
         ld a,c
         ld (en_yf),a
-        ld de,256+256+128       ; (gone 128 px under the camera's view: obj_after's y margin)
-        or a
-        sbc hl,de
-        jr c,oph5
-        xor a
-        ld (en_on),a
-        ret
-oph5:
         ld hl,(en_vy)
         inc h
         bit 7,h
@@ -506,6 +508,11 @@ oph5:
 oph4:
         ld (en_vy),hl
         ret
+oph_bk:
+        ld a,41
+        call oph_at
+        ld a,256-41
+        jr oph_l
 oph_at:                         ; A = dx (signed), DE = y: the ground at (x + dx, y) ORed into C
         ld l,a
         rla
@@ -556,6 +563,7 @@ o1_dies:
 ; --- the ground (ground_probe $1C32 over the stage's cells: tools/ground.py, tools/mkrom.py's
 ; ground.inc: per map column a mask of its solid 16-px rows and one of its street rows, $81)
 gnd_probe:                      ; HL = world x, DE = world y: A = 0 none, 1 solid, 3 the street; BC, DE kept
+                                ; (solid: H = the cell's word's high byte, its bits 1-6 the cell's 0-5)
         push bc
         push de
         ld bc,-256
@@ -639,6 +647,7 @@ gpb_tall:                       ; HL = y - 256, BC = the column x 2: the row (y 
         jr nc,gpb_no
         call map_word           ; (its word's high byte)
 gpb_cell:
+        ld h,d
         ld a,d                  ; (the cell's bit 7 in bit 7, its bits 0-5 in bits 1-6)
         rla                     ; (bit 7: solid)
         jr nc,gpb_no

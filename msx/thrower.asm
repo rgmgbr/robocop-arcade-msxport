@@ -34,11 +34,8 @@ x_hop:                          ; (en_damage, a death: its speeds already cleare
         jr z,hop1
         cp 001h
         ret nz
-        ld hl,(en_y)            ; type $01 on the street only (off it, o1_dies makes a falling gunman)
-        ld de,FLOOR_Y-1
-        or a
-        sbc hl,de
-        ret nz
+        call on_street          ; type $01 on the street only (off it, o1_dies makes a falling gunman;
+        ret nz                  ; msx/bullets.asm)
 hop1:
         ld hl,(en_x)            ; left of him: to the left
         ld de,(rx)
@@ -379,7 +376,8 @@ grs2:
 
 ; Its tick (obj_1e $A626), from eb_update after the bullets' move (x and y by +8, +10) and their view
 ; test: in flight gravity 48/256 px a tick (+$3000 of 16.16), at most 7; on the street (the probe's
-; $81: y 479; it passes the ledge, $82) it rolls 2 px a tick its way for 18 ticks, then explodes
+; $81, $8C or $8D under it: y 479 in maps 1 and 5; it passes the ledge, $82) it rolls 2 px a tick its
+; way for 18 ticks, then explodes
 ; ($4D52: its death script $5098, F2,1: the explosion $0E at x, y + 8; here the 2/3 explosion at x, y
 ; in a free sprite slot, its middle 16 above, the arcade's 24: the same; no slot free: the bullets'
 ; spark). Shots pass it (+$27 0); touching RoboCop ($D0DE: x, y, half 4 x 4) it explodes at once and
@@ -406,13 +404,8 @@ x_gr_tick:                      ; IX -> the grenade's bullet; then on to the nex
 grt1:
         ld (ix+10),l
         ld (ix+11),h
-        ld l,(ix+6)             ; the street: the bullet's y at FLOOR_Y - 8 (the grenade's at 479)
-        ld h,(ix+7)
-        ld de,FLOOR_Y-8
-        or a
-        sbc hl,de
-        jr c,grt_touch
-        ld hl,FLOOR_Y-8
+        call gr_land            ; its ground (msx/bullets.asm): the street, the bullet's y at FLOOR_Y - 8
+        jr nc,grt_touch         ; (the grenade's at 479); HL its y there
         ld (ix+6),l
         ld (ix+7),h
         xor a
