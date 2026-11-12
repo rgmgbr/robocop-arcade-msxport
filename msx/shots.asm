@@ -170,6 +170,9 @@ rj1:
         ld a,(joy_new)
         bit 5,a
         ret z
+        ld a,(pg_nojump)        ; (the other maps: no jump on a slope nor on a stair flight off its top)
+        or a
+        ret nz
         ld a,(r_dir)
         cp 4
         ret z
@@ -363,6 +366,12 @@ sa_cap:                         ; a fall of more than 4 px: 4
 sa7:
         call r_clamp
         call r_attack
+        ld a,(st_one)           ; (the other maps: $18B1E on the arcade's ground, msx/pground_far.asm)
+        or a
+        jr nz,sa_one
+        call pg_air_w
+        jr sa8
+sa_one:
         ; $18B1E: landing on the street (stage 1: flat at FLOOR_Y)
         ld a,(r_f237)
         bit 1,a

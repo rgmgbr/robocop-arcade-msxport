@@ -251,6 +251,11 @@ st_time:   equ st_tune+1
 st_one:    equ st_time+1
 st_carry:  equ st_one+1        ; 6 bytes: the next round's score (4, BCD), lives and round, kept by
 ST_CARRY:  equ 6               ;   restart's clear in the next round's mode (msx/game.asm; 0: a new game)
+r_gnd:     equ st_carry+ST_CARRY   ; RoboCop on the arcade's ground (the maps but 1, msx/pground_far.asm):
+r_lastx:   equ r_gnd+1         ;   the ground's cell byte ($FFB255), his x and y before the tick's moves
+r_lasty:   equ r_lastx+2       ;   (words, $FFB24E, $FFB250), the four probes' cells ($FFB272-$FFB279's
+pg_p:      equ r_lasty+2       ;   low bytes), nonzero: no jump this tick (a slope, a stair flight off
+pg_nojump: equ pg_p+4          ;   its top row); E2F0h-E2FAh
 ENE_SLOT0: equ 20              ; slot 0's pattern slots, 20-31 (12: the street thugs' main entries)
 ENE_SLOT1: equ 32              ; slot 1's, 32-45 (14: the gunman's); a cut pair's one-layer version
                                ; goes into its A's slot

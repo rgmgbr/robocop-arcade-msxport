@@ -222,6 +222,13 @@ robo_init:                      ; (init, once) his starting values: init has zer
         ld (r_aim),a
         ld a,8
         ld (r_dir),a
+        ld a,(st_one)           ; (the other maps: his gun out from the start, as the arcade's RoboCop
+        or a                    ; comes from map 1 with it; its draw's end: msx/shots.asm)
+        ret nz
+        inc a
+        ld (r_gun),a
+        ld a,4
+        ld (r_walk),a
         ret
 
 ; --- the play field's first screen (msx/scroll.asm): V9958, the ring

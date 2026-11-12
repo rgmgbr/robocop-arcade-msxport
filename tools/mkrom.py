@@ -241,12 +241,14 @@ def main(argv: list[str]) -> int:
             print(f"map {num}: {nt} tiles, over the tile cache's TC_TILES (512)", file=sys.stderr)
             return 1
         cells = mgnd.read_bytes() if mgnd.exists() else bytes(mrows * mcols)
-        words = bytearray()                     # the map's words: the tile (bits 0-8), the ground's solid
-        for r in range(mrows):                  # (bit 15) and street (bit 14) bits (gnd_probe)
-            for c in range(mcols):
-                t = struct.unpack_from("<H", mmap, 2 * (r * mcols + c))[0]
-                g = cells[r * mcols + c] if r * mcols + c < len(cells) else 0
-                t |= (0x8000 if g & 0x80 else 0) | (0x4000 if g == 0x81 else 0)
+        words = bytearray()                     # the map's words: the tile (bits 0-8), the arcade's ground
+        for r in range(mrows):                  # cell's byte (tools/ground.py) in bits 9-15: its bits 0-5
+            for c in range(mcols):              # in 9-14, its bit 7 (solid) in 15 (msx/obj01.asm
+                t = struct.unpack_from("<H", mmap, 2 * (r * mcols + c))[0]          # gnd_probe, msx/
+                g = cells[r * mcols + c] if r * mcols + c < len(cells) else 0       # pground_far.asm)
+                if g & 0x40:
+                    print(f"map {num}: a ground cell ${g:02X} with bit 6, not kept", file=sys.stderr)
+                t |= ((g & 0x3F) << 9) | ((g & 0x80) << 8)
                 words += struct.pack("<H", t)
         tpath, mpath = out.parent / f"map{num}_tiles.bin", out.parent / f"map{num}_map.bin"
         tpath.write_bytes(strips(mtil))
