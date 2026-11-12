@@ -381,13 +381,13 @@ build/archive/w3/f4b1.md):**
   left (28). $3A's 60 Hz step and the bosses' and map 7's requests come with their code (8.5).
 - Checks (test92, random power-on RAM): mus_cmd took 1, 6, 1 and 1 at rounds 1, 2, 5 and 7; the SCC's
   and the PSG's registers, frame by frame, equal a model of the player over the streams (0
-  differences in 42,288 frames of tunes: map 2's in play on the Expert and the FS-A1GT, maps 1, 3 and
-  5's, all nine forced through their loops; silent in the 2,577 after a stop); the effects keep SCC
-  channel 2 (the music writes it only after an effect's end, period and volume 0, as since test38);
-  B800h-BFFFh never read with 3Fh at 9000h; the music's share on map 2 from 3.55 to 4.86 % (Expert)
-  and 3.54 to 4.79 % (HB-F1XDJ), the mean tick +0.9-2.0 %, the longest the same (7 VBLs; the tick in
-  which the tune starts 4 to 5 on the V9958); frames exact: map 1 75, maps 2 and 3 80, map 5 12, map 3
-  from its start and after map 2 129, map 2 to its end 165 of 172 (below).
+  differences in 51,309 frames of tunes: map 2's in play on the Expert and the FS-A1GT, maps 1, 3 and
+  5's, all nine forced through their loops, 6 and 8 at 50 Hz too; silent in the 2,577 after a stop);
+  the effects keep SCC channel 2 (the music writes it only after an effect's end, period and volume
+  0, as since test38); B800h-BFFFh never read with 3Fh at 9000h; the music's share on map 2 from 3.55
+  to 4.86 % (Expert) and 3.54 to 4.79 % (HB-F1XDJ), the mean tick +0.9-2.0 %, the longest the same (7
+  VBLs; the tick in which the tune starts 4 to 5 on the V9958); frames exact: map 1 75, maps 2 and 3
+  80, map 5 12, map 3 from its start and after map 2 129, map 2 to its end 165 of 172 (below).
 - Seen on the way, not fixed (an engine race since F4b-2, which the music's timing shows in one walk):
   two VDP-drawn objects overlapping. The bike's cache held a field gunman's old frame (gun down); his
   new frame was drawn, then the bike's cache went back onto the pages: 2-8 pixels of the old barrel
