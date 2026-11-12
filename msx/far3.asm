@@ -1426,12 +1426,15 @@ fisr_rom:                       ; (run at ISR_RAM) a line interrupt: the effects
         ld a,08Fh
         out (VDP_CTRL),a        ; R#15 = 1
         in a,(VDP_CTRL)         ; S#1 (the read acknowledges FH)
-        ld b,a
+        ld c,a
+        ld b,S1_GAP             ; (no VDP write closer than 21/29 us to the read that took FH: the
+fisg:                           ; Hotbit's, robocop2's SP_GAP; it came 4.7 us after it till F4b-1)
+        djnz fisg
         xor a
         out (VDP_CTRL),a
         ld a,08Fh
         out (VDP_CTRL),a        ; R#15 = 0
-        rrc b
+        rrc c
         jr nc,fis0
         call pcm_fline
         jr fis1

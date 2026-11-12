@@ -144,11 +144,14 @@ fx_restart_m:                   ; (A = the front's mode)
         out (VDP_CTRL),a
         ld a,080h+1
         out (VDP_CTRL),a
-        ld a,1                  ; S#1 read (a line interrupt pending: acknowledged), S#0 too
-        out (VDP_CTRL),a
+        ld a,1                  ; S#1 read (a line interrupt pending: acknowledged; then S1_GAP turns, the
+        out (VDP_CTRL),a        ; Hotbit's 21/29 us), S#0 too
         ld a,08Fh
         out (VDP_CTRL),a
         in a,(VDP_CTRL)
+        ld b,S1_GAP
+fxr1:
+        djnz fxr1
         xor a
         out (VDP_CTRL),a
         ld a,08Fh
