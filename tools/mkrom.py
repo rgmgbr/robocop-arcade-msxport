@@ -21,11 +21,17 @@ pal.inc the palette under each colour grade (tools/msxgrade.py; included at the 
 emits bytes in source order); <out>.labels
 the code's labels (for the checks' breakpoints, tools/openmsx_game.tcl).
 
+A test build (--tag N) can also be a cheat build for play tests (robocop2's CHEAT and INVULN): --cheat
+reads F5 and F4 once a tick (msx/far2.asm x_cheat_keys: F5 ends the map at once, the shutter and the
+next round as at its clear; F4 fills RoboCop's energy), and --invuln (with --cheat) takes no energy
+off at a hit and no life at a death, and the time out kills no more (msx/robocop.asm robo_loss,
+st_dying; msx/shots.asm r_jumpcheck). Their code is assembled only in such builds (CHEAT, INVULN).
+
 A test build (--tag N) shows "TEST N" in hardware sprites (tag.inc: the text in the palette's
 lightest entry over a bar in its darkest), so that a photo of a real machine tells which build it runs. The image must not hold "OPLL": the MSX Pico+ firmware
 then takes a Konami SCC ROM for an FM-PAC game (robocop2, 2026-10-22).
 
-usage: mkrom.py <level prefix, e.g. build/conv/stage1> <cols> <asm> <out.rom> [--tag N] [--damage N] [--energy N] [--blob NAME=file ...] [--ram2 asm] [--far asm ...] [--snd asm] [--sfx blob] [--blobhi NAME=file ...]
+usage: mkrom.py <level prefix, e.g. build/conv/stage1> <cols> <asm> <out.rom> [--tag N [--cheat [--invuln]]] [--damage N] [--energy N] [--blob NAME=file ...] [--ram2 asm] [--far asm ...] [--snd asm] [--sfx blob] [--blobhi NAME=file ...]
 (the prefix's .til, .map and .pal come from tools/msxlevel.py; z80asm assembles the code)
 """
 from __future__ import annotations
@@ -89,6 +95,7 @@ def crates_inc(prefix: Path, out: Path, ground=None) -> None:
 
 ZERO_OK = {"TAGSPR",          # the labels whose value 0 is meant (the check after the assembly)
     "AN_B0_38", "AN_COL", "AN_R0", "DR_ON", "FV_LO", "HC_BLANK", "HUD_P5", "HUD_POW_X", "RSPR0", "SPR0", "TAG",
+    "CHEAT", "INVULN",
 }
 
 def tag_patterns(text: str) -> bytes:
@@ -181,6 +188,14 @@ def main(argv: list[str]) -> int:
         i = argv.index("--tag")
         tag = int(argv[i + 1])
         argv = argv[:i] + argv[i + 2:]
+    cheat = {"CHEAT": 0, "INVULN": 0}          # a cheat build (a test build only): F5 the next map, F4
+    for opt, name in (("--cheat", "CHEAT"), ("--invuln", "INVULN")):    # his energy; invulnerable
+        if opt in argv:
+            cheat[name] = 1
+            argv = [a for a in argv if a != opt]
+    if (cheat["CHEAT"] and not tag) or (cheat["INVULN"] and not cheat["CHEAT"]):
+        print("--cheat needs --tag (a test build), --invuln needs --cheat", file=sys.stderr)
+        return 2
     tuning = {"DAMAGE_X": 1, "ENERGY": 40}      # RoboCop's losses x DAMAGE_X; his energy a life (the
     for opt, name in (("--damage", "DAMAGE_X"), ("--energy", "ENERGY")):    # arcade's own: 1, 40)
         if opt in argv:
@@ -449,6 +464,8 @@ def main(argv: list[str]) -> int:
         f"TAG:        equ {tag}",
         f"DAMAGE_X:   equ {tuning['DAMAGE_X']}",
         f"ENERGY:     equ {tuning['ENERGY']}",
+        f"CHEAT:      equ {cheat['CHEAT']}",
+        f"INVULN:     equ {cheat['INVULN']}",
         f"TAG_FG:     equ {lightest_darkest(pal)[0]}",
         f"TAG_BG:     equ {lightest_darkest(pal)[1]}",
         f"RAM2_BANK:  equ {ram2_bank}",
@@ -639,7 +656,8 @@ def main(argv: list[str]) -> int:
             if image[k * B:(k + 1) * B].count(0xFF) != B and image[k * B:(k + 1) * B].count(0) != B]
     print(f"ROM budget: {len(held)} of 256 banks hold data, {256 - len(held)} empty "
           f"(the 2 MiB limit: docs/ROM_BUDGET.md)")
-    print(f"{out}: {len(image)} bytes{f', test tag TEST{tag}' if tag else ''}; code {len(body)}, {len(til) // 128} tiles in "
+    cheats = "".join(f", {n.lower()}" for n in ("CHEAT", "INVULN") if cheat[n])
+    print(f"{out}: {len(image)} bytes{f', test tag TEST{tag}' if tag else ''}{cheats}; code {len(body)}, {len(til) // 128} tiles in "
           f"{len(tiles) // 2048} strips, map {cols}x{rows} in bank {map_bank}"
           + "".join(f", {name} from bank {b}" for name, _, b in blob_at)
           + (f", RAM code {len(r2)} bytes in bank {ram2_bank}" if r2 else "")
