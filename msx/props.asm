@@ -87,12 +87,14 @@ anu4:
         ld b,AN_NR
 anu5:                           ; a row's AN_NB bytes
         push bc
-        di
         ld a,(an_hi)
+        di
         out (VDP_CTRL),a
         ld a,08Eh
-        out (VDP_CTRL),a        ; R#14 = A16-A14
+        out (VDP_CTRL),a        ; R#14 = A16-A14 (each pair alone with the interrupts off, msx/vdp.asm
+        ei                      ; vram_ati: the split's interrupt waits no longer than one)
         ld a,e
+        di
         out (VDP_CTRL),a
         ld a,d
         or 040h

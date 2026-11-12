@@ -108,18 +108,18 @@ vdp_busy:                       ; A bit 0 = busy (B lost; C, DE, HL kept): the g
         ret nz                  ; the read of S#2, as before test46 (longer, the split came up to 160 us
         inc a                   ; late). Once CE reads 0 the interrupt has nothing to stop
         ld (cmd_lock),a
-        di
-        ld a,2
+        ld a,(isr_own)          ; Our interrupt routines set R#15 before each status read: R#15 is left
+        or a                    ; at 2 and the interrupts are off only for its pair and the read, 59
+        ld a,2                  ; T-states with the next instruction (F4b-1: the R#15 = 0 inside made it
+        jr z,vb_bios            ; 114, the split's display off waited for it). The BIOS's (IM 1: the
+        di                      ; front's start, the set-up) reads S#0 without: R#15 = 0 again first
         out (VDP_CTRL),a
         ld a,08Fh
         out (VDP_CTRL),a
         in a,(VDP_CTRL)         ; S#2
-        ld b,a
-        xor a
-        out (VDP_CTRL),a
-        ld a,08Fh
-        out (VDP_CTRL),a
         ei
+        ld b,a
+vb_s2:
         bit 0,b
         jr nz,vb_run
         ld a,(cmd_redo)
@@ -149,6 +149,19 @@ vb_run: xor a
         ret
 vb_x:   ld (cmd_lock),a
         ret
+vb_bios:                        ; (IM 1, isr_own 0: the BIOS's routine would read S#2 for S#0, never take
+        di                      ; the VBL and run again at once, for ever)
+        out (VDP_CTRL),a
+        ld a,08Fh
+        out (VDP_CTRL),a
+        in a,(VDP_CTRL)         ; S#2
+        ld b,a
+        xor a
+        out (VDP_CTRL),a
+        ld a,08Fh
+        out (VDP_CTRL),a
+        ei
+        jr vb_s2
 
 vdp_wait:
         call vdp_busy
@@ -173,8 +186,8 @@ vdp_cmd_go:                     ; the same, the caller having seen the VDP idle:
         ret
 vdp_issue:                      ; last_cmd issued: R#17 with the interrupts off, R#32-R#45 with them on
         ld hl,last_cmd          ; (the split's interrupt must not wait for them), R#46 only with the gate
-        di                      ; open (else vdp_busy issues it again)
-        ld a,32
+        ld a,32                 ; open (else vdp_busy issues it again)
+        di
         out (VDP_CTRL),a
         ld a,080h+17
         out (VDP_CTRL),a
@@ -431,6 +444,21 @@ vram_at:                        ; A = A16-A14, HL = A13-A0: VRAM writes from the
         and 03Fh
         or 040h
         out (VDP_CTRL),a
+        ret
+vram_ati:                       ; vram_at with the interrupts on, before and after: off only for each of
+        di                      ; its port 99h pairs, R#14 and the address (no interrupt routine touches
+        out (VDP_CTRL),a        ; either), 47 and 66 T-states. The callers' "di / call vram_at / ei" held
+        ld a,08Eh               ; the split's interrupt up to 148 (F4b-1: its display off past line 200's
+        out (VDP_CTRL),a        ; latch, line 200 shown for a frame, once in 2,400-7,500 frames)
+        ei
+        ld a,l
+        di
+        out (VDP_CTRL),a
+        ld a,h
+        and 03Fh
+        or 040h
+        out (VDP_CTRL),a
+        ei
         ret
 
 ; (screen_init: msx/scrinit_far.asm, in the far bank: the fixed code's room)

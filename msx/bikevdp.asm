@@ -571,9 +571,7 @@ bkl2:
         rlca
         rlca
         and 3
-        di
-        call vram_at
-        ei
+        call vram_ati
         ld de,128
         add hl,de
         ld (bk_v),hl

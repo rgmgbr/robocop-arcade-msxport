@@ -58,17 +58,18 @@ xic8:
 ; (the strip's black lines 200-202, the glyphs from 203). Measured in openMSX 21 (maps 2 and 3,
 ; 9,300 frames a VDP; the raster from the VBL's period; line/VDP cycle in the line: the active area
 ; 258-1282 at R#18 0, the R#1 latch at 144, R#18's shift moving both by 4 a pixel): the display off
-; from 199/682 on the V9938 (199/634 on the V9958) when the interrupt comes at once (once 200/160,
-; past line 200's latch: a DI section of the main program held it); the sprites off from 200/148
-; (200/100), the scroll and page
+; from 199/682 on the V9938 (199/634 on the V9958) when the interrupt comes at once, by 199/1120 at
+; worst since F4b-1 (till then up to 200/202, past line 200's latch: a DI section of the main program
+; held it up to 148 T-states); the sprites off from 200/148 (200/100), the scroll and page
 ; from 200/442 (200/394), the last colour by 202/976, the display on 202/358-202/1252, before line
 ; 203's latch (202/1512). Then an S#1 read takes a match that
 ; came meanwhile (the vertical maps: the strip's R#23 brought the split's own R#19 onto a line of the
 ; strip when the play field's R#23 was 47-50, or the effects' refill armed one there before x_pcm_split
 ; set a line already passed, and the routine ran a second time, blanking two of the glyphs' lines).
-; The main program keeps interrupts off only around port 99h sequences (vdp_cmd_go's 15 indirect
-; writes run with them on). The interrupt is taken, never polled: a real V9938 loses FH to some polls
-; of S#1 (robocop2, 2026-10-24).
+; The main program keeps interrupts off only around each port 99h pair or a register's select and
+; access (vdp_cmd_go's 15 indirect writes run with them on; msx/vdp.asm vram_ati, vdp_busy: the split
+; waited 69 T-states at most in 27,752 splits, F4b-1). The interrupt is taken, never polled: a real
+; V9938 loses FH to some polls of S#1 (robocop2, 2026-10-24).
 isr_rom:
         push af
         ld a,1

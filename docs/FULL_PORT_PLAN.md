@@ -317,6 +317,12 @@ build/archive/w3/f4b1.md):**
   9-22 frames of 2,400 just after an FH; now 29.1 us, the register byte 34.6), the front's fisr_rom
   (30.5/36.0), fx_restart (29.1/34.6) and vdp_detect (36.6/42.2). The split's two reads had it already
   (33.2/38.8, 30.2/35.8 us); the R800's run only on the turbo R's V9958.
+- The display off's late tail (8.1) is gone: the main program's interrupts are off only around each
+  port 99h pair (vram_ati for the "di / call vram_at / ei" callers; the inline R#14 and address pairs
+  of the tiles, the HUD's cells and the car's light split in two), vdp_busy leaves R#15 at 2 under our
+  own routines (isr_own; the BIOS's still gets its 0), the HUD's clock read as one word, the joystick's
+  two PSG registers apart. The split's worst wait fell from 148 T-states to 69 (V9938 slack 135,
+  V9958 146) over 27,752 splits of maps 2, 3 and 5 on the Expert and the HB-F1XDJ; no late display off.
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:

@@ -509,13 +509,11 @@ fx_nospr:                       ; no sprite shown: both sets' first attribute y 
         ld hl,02E00h            ; (1EE00h)
         call fns1
         ld hl,02A00h            ; (1EA00h)
-fns1:
-        di
+fns1:                           ; (vram_ati: the split's interrupt not held, F4b-1)
         ld a,7
-        call vram_at
+        call vram_ati
         ld a,216
         out (VDP_DATA),a
-        ei
         ret
 
 ; --- helpers
@@ -628,10 +626,12 @@ td_row:                         ; DE = the page line, C = x / 2, B = the width, 
         push bc
         ld a,(fx_addr+2)
         di
-        out (VDP_CTRL),a        ; the reading address
-        ld a,08Eh
+        out (VDP_CTRL),a        ; the reading address (the interrupts off for each pair only: msx/vdp.asm
+        ld a,08Eh               ; vram_ati)
         out (VDP_CTRL),a
+        ei
         ld a,l
+        di
         out (VDP_CTRL),a
         ld a,h
         and 03Fh
@@ -681,9 +681,7 @@ tm4:
 tdr_w:
         ld hl,(fx_addr)
         ld a,(fx_addr+2)
-        di
-        call vram_at
-        ei
+        call vram_ati
         pop hl
         ld c,VDP_DATA
         otir

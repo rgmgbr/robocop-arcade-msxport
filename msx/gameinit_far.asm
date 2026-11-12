@@ -574,6 +574,8 @@ isi1:
         ld a,IM2_TAB/256
         ld i,a
         im 2
+        ld a,1                  ; (ours from now: vdp_busy leaves R#15 at 2)
+        ld (isr_own),a
         ld a,8
         out (VDP_CTRL),a
         ld a,080h+16

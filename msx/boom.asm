@@ -112,9 +112,7 @@ bml1:
         push bc
         ex de,hl
         ld a,BM_Y/128
-        di
-        call vram_at
-        ei
+        call vram_ati
         ex de,hl
         ld b,BM_LINE
         ld c,VDP_DATA

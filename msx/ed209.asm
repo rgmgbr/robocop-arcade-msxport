@@ -266,9 +266,7 @@ el_line:
         or l
         ld l,a
         ld a,b
-        di
-        call vram_at
-        ei
+        call vram_ati
         ld hl,(ed_src)
         ld a,(ed_vw)
         ld b,a

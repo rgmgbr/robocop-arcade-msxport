@@ -376,10 +376,8 @@ eb_colours:                     ; E = the set: the bullets' colour rows (SPR_SHO
         ld bc,02800h            ; 1E800h
 ebc1:
         add hl,bc
-        di
         ld a,7
-        call vram_at
-        ei
+        call vram_ati
         ld a,SPR_BANK
         call map8
         ld ix,eb_tab
@@ -526,10 +524,8 @@ sh_colours:                     ; E = the set: the shots' colour rows (SPR_SHOTS
         ld bc,02800h            ; 1E800h
 shc1:
         add hl,bc
-        di
         ld a,7
-        call vram_at
-        ei
+        call vram_ati
         ld a,SPR_BANK
         call map8
         ld ix,sh_tab
@@ -612,10 +608,8 @@ rs_upload:                      ; his patterns and colours into the set not show
         ld hl,02000h            ; 1E000h
 ru1:
         push de
-        di
         ld a,7
-        call vram_at
-        ei
+        call vram_ati
         ld a,(r_comp)
         call rec_of             ; B = n
         inc hl                  ; -> the first main entry
@@ -711,10 +705,8 @@ ru2a:
         add hl,bc
 ru2:
         push de
-        di
         ld a,7
-        call vram_at
-        ei
+        call vram_ati
         ld a,(n_robo)
         ld b,a
         ld hl,row_src
