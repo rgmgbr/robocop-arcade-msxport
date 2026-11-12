@@ -89,7 +89,7 @@ ed_tick:   equ FAR_AT          ; its entry points (far.asm's jump table, in this
 ed_feed:   equ FAR_AT+3
 ed_idle:   equ FAR_AT+6        ; (wait_tick's idle time) ED-209's cells while it comes
 front:     equ FAR_AT          ; (msx/far3.asm, FAR3_BANK) the attract, the title and the start; then
-cheat_keys: equ FAR_AT         ;   (a cheat build, the tick: msx/far2.asm's first slot) F5 and F4;
+cheat_keys: equ FAR_AT+3       ;   (a cheat build, the tick: msx/far3.asm's second slot) F5 and F4;
 st_open:   equ FAR_AT+3        ;   msx/far2.asm's (FAR2_BANK): PLAYER 1 READY? and the shutter's opening;
 flow_go:   equ FAR_AT+6        ;   the stage's end or the game over, then restart (never returns);
 st_prep:   equ FAR_AT+9        ;   (before isr_install) the shutter's picture kept, READY? on black;

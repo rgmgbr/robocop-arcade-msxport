@@ -23,7 +23,7 @@ emits bytes in source order); <out>.labels
 the code's labels (for the checks' breakpoints, tools/openmsx_game.tcl).
 
 A test build (--tag N) can also be a cheat build for play tests (robocop2's CHEAT and INVULN): --cheat
-reads F5 and F4 once a tick (msx/far2.asm x_cheat_keys: F5 ends the map at once, the shutter and the
+reads F5 and F4 once a tick (msx/far3.asm x_cheat_keys: F5 ends the map at once, the shutter and the
 next round as at its clear; F4 fills RoboCop's energy), and --invuln (with --cheat) takes no energy
 off at a hit and no life at a death, and the time out kills no more (msx/robocop.asm robo_loss,
 st_dying; msx/shots.asm r_jumpcheck). Their code is assembled only in such builds (CHEAT, INVULN).
@@ -428,6 +428,10 @@ def main(argv: list[str]) -> int:
             rx, ry, cx, cy, L = starts[num]
             vert = 1 if mrows > 16 else 0
             viewy = 48 if (vert and L == 0x10) else 34
+            if vert and 143 <= (cy - 256 + viewy) % 256 <= 165:     # (msx/far2.asm fx_tbase: READY?'s
+                print(f"map {num}: its start's R#23 {(cy - 256 + viewy) % 256} puts READY?'s texts across"
+                      " the ring's wrap (msx/far2.asm fx_tbase)", file=sys.stderr)    # lines 90-113)
+                return 1
             lines += [f"        db {mrows}, {vert}, {viewy}, {L}          ; map {num}",
                       f"        dw {rx}, {ry}, {cx}, {cy}, {mrows * 16}"]
         else:

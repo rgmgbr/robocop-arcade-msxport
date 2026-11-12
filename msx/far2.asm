@@ -6,13 +6,9 @@
 ; at 9000h the MSX Pico+ answers B800h-BFFFh with the SCC's registers.
         include "main_labels.inc"
         org FAR_AT
-        if CHEAT
-j_cheat_keys: jp x_cheat_keys   ; (a cheat build: tools/mkrom.py --cheat)
-        else
 x_unused:    ret                 ; (FAR_AT: msx/far3.asm's front)
              nop
              nop
-        endif
 j_st_open:   jp x_st_open
 j_flow_go:   jp x_flow_go
 j_st_prep:   jp x_st_prep
@@ -264,10 +260,12 @@ fg_over:                        ; no life left. The arcade (one life, continues 
         ld a,030h
         call sfx
         call fx_close           ; (the continue's tune, $3C, from the death's end: tune 4, 3 s)
+        call fv_top             ; (the vertical maps: the play field's top line back to VIEW_Y)
         xor a                   ; the display unscrolled on page 0 (the VBL writes these: V9938 R#2
-        ld (cur_b),a            ; and R#18, V9958 R#26 and R#27)
-        ld a,(is9958)
+        ld (cur_b),a            ; and R#18, V9958 R#26 and R#27: R#26 0, not is9958's ID 2, which put
+        ld a,(is9958)           ; GAME OVER 16 px left on the MSX2+ and the turbo R since test48)
         or a
+        ld a,0
         jr nz,z2fgo1
         ld a,01Fh
 z2fgo1:
@@ -304,6 +302,9 @@ stp0:
         ld a,01Fh
         ld (cur_a),a
 sto1:
+        ld a,(st_flags)         ; (the vertical maps: fv_prep)
+        rrca
+        jr c,sto_v
         ld hl,VIEW_Y            ; the picture (page 0's lines VIEW_Y on: the play field and the strip)
         ld de,256+VIEW_Y        ; into page 1, the shutter's source; page 0's black
         ld b,212
@@ -311,16 +312,21 @@ sto1:
         ld de,VIEW_Y
         ld bc,212*256+011h
         call fx_hmmv
+        jr sto_t
+sto_v:
+        call fv_prep
+sto_t:
         call vdp_wait
         ld a,(demo)             ; (the demo: no READY?)
         or a
         ret nz
+        call fx_tbase
+        push de
         ld hl,tx_player1
-        ld de,VIEW_Y
         xor a
         call txt_draw
+        pop de
         ld hl,tx_ready
-        ld de,VIEW_Y
         xor a
         jp txt_draw
 x_st_open:                      ; (after isr_install: READY? on screen)
@@ -330,7 +336,10 @@ x_st_open:                      ; (after isr_install: READY? on screen)
         jr nz,sto_d
         ld b,73
         call fx_waitn
-        ld de,VIEW_Y+90         ; the texts away (lines 90-113)
+        call fx_tbase           ; the texts away (lines 90-113)
+        ld hl,90
+        add hl,de
+        ex de,hl
         ld bc,24*256+011h
         call fx_hmmv
         ld b,9
@@ -422,7 +431,12 @@ din_end:
 ; between the same way; its closing takes the lines in between away from the edges in, 2 a side a
 ; frame, then the others the same way. Here the centre is the 212 lines' (105.5); a line A above it
 ; and 211 - A below. The opening copies page 1's lines (x_st_open's copy) into page 0; the closing
-; fills both pages' (the V9938's two, the V9958's ring) with black.
+; fills both pages' (the V9938's two, the V9958's ring) with black. A display line A is page line
+; VIEW_Y + A on maps 1 and 5; the vertical maps' play field shows page line cur_r23 + A & 255 (the ring
+; under R#23) and their strip (A 200-211) page 3's HUD_Y3 + A - 200: the closing blackens it, the
+; opening leaves it (x_st_prep has not touched it). Until F4's fix they took VIEW_Y + A there too: with
+; the camera moved down the closing left 44 lines of the scene on black (a game over drew GAME OVER
+; over them), and map 3's start (R#23 32) kept 2 lines of it over READY?.
 fx_open:
         ld c,105
         call fo_phase
@@ -456,14 +470,28 @@ fop2:
         ld a,2
         ld (fx_wait),a
         jr fop1
-fo_cp:                          ; A = a line: page 1's into page 0
-        ld e,a
+fo_cp:                          ; A = a display line: page 1's line VIEW_Y + A (x_st_prep's copy) into
+        ld e,a                  ; page 0's line shown there
         ld d,0
+        ld hl,256+VIEW_Y
+        add hl,de               ; HL = page 1's line
+        ld a,(st_flags)
+        rrca
+        jr nc,foc1
+        ld a,e                  ; (the vertical maps: cur_r23 + A & 255; their strip stays)
+        cp PLAY_H
+        ret nc
+        ld a,(cur_r23)
+        add a,e
+        ld e,a
+        jr foc2
+foc1:
+        push hl
         ld hl,VIEW_Y
         add hl,de
         ex de,hl
-        ld hl,256
-        add hl,de
+        pop hl
+foc2:
         ld b,1
         jp fx_hmmm
 
@@ -498,12 +526,30 @@ fcp2:
         ld (fx_line),a
         djnz fcp2
         jr fcp1
-fc_line:                        ; A = a line: black in pages 0 and 1
-        ld e,a
+fc_line:                        ; A = a display line: black in pages 0 and 1 where it shows (the
+        ld e,a                  ; vertical maps: their strip's line in page 3)
         ld d,0
+        ld a,(st_flags)
+        rrca
+        jr nc,fcv1
+        ld a,e
+        cp PLAY_H
+        jr nc,fcv3
+        ld a,(cur_r23)
+        add a,e
+        ld e,a
+        jr fcv2
+fcv3:
+        ld hl,HUD_Y3-PLAY_H
+        add hl,de
+        ex de,hl
+        ld bc,1*256+011h
+        jp fx_hmmv
+fcv1:
         ld hl,VIEW_Y
         add hl,de
         ex de,hl
+fcv2:
         push de
         ld bc,1*256+011h
         call fx_hmmv
@@ -511,6 +557,70 @@ fc_line:                        ; A = a line: black in pages 0 and 1
         inc d
         ld bc,1*256+011h
         jp fx_hmmv
+
+; --- the vertical maps' view for the shutter and the texts (F4's fix; maps 1 and 5 as before)
+fv_prep:                        ; (x_st_prep, the vertical maps) the view's 200 lines from T = cur_r23 in
+        ld a,(cur_r23)          ; page 0's ring into page 1's VIEW_Y on (the shutter's source, as maps 1
+        ld e,a                  ; and 5's), then black; in two parts where the ring wraps
+        ld d,0
+        ld hl,256+VIEW_Y
+        ld b,PLAY_H
+        neg                     ; (256 - T: the lines before the wrap; 0 for T 0)
+        jr z,fvp1
+        cp b
+        jr nc,fvp1
+        ld b,a
+fvp1:
+        ld a,PLAY_H
+        sub b
+        push af                 ; (the second part's lines, Z: none)
+        push bc
+        push hl
+        call fv_seg
+        pop hl
+        pop bc
+        pop af
+        ret z
+        ld c,b
+        ld b,0
+        add hl,bc               ; page 1's next line
+        ld b,a
+        ld de,0                 ; page 0's line 0
+fv_seg:                         ; B lines from page 0's line DE into page 1's line HL, then black there
+        push bc
+        push de
+        ex de,hl
+        call fx_hmmm
+        pop de
+        pop bc
+        ld c,011h
+        jp fx_hmmv
+fv_top:                         ; (fg_over, the screen black) the vertical maps: their view's lines
+        ld a,(st_flags)         ; VIEW_Y on black in pages 0 and 1, then the play field's R#23 VIEW_Y (the
+        rrca                    ; VBL writes it, iv_vert): GAME OVER where maps 1 and 5 show it
+        ret nc
+        ld de,VIEW_Y
+        ld bc,PLAY_H*256+011h
+        call fx_hmmv
+        ld de,256+VIEW_Y
+        ld bc,PLAY_H*256+011h
+        call fx_hmmv
+        call vdp_wait
+        ld a,VIEW_Y
+        ld (nx_r23),a
+        ld (cur_r23),a
+        ret
+fx_tbase:                       ; DE = the page line of display line 0 for READY?'s and GAME OVER's texts
+        ld de,VIEW_Y            ; (their lines 90-113): VIEW_Y; the vertical maps: cur_r23, less 256 when
+        ld a,(st_flags)         ; the texts lie past the ring's wrap (tools/mkrom.py keeps the maps' start
+        rrca                    ; R#23 out of 143-165, where the wrap would cut them; GAME OVER's is VIEW_Y)
+        ret nc
+        ld a,(cur_r23)
+        ld e,a
+        cp 256-90
+        ret c
+        dec d
+        ret
 
 fx_nospr:                       ; no sprite shown: both sets' first attribute y 216 (the tick has stopped)
         ld hl,02E00h            ; (1EE00h)
@@ -716,50 +826,6 @@ line_addr:                      ; DE = a page line (0-1023), C = x / 2 -> A = A1
         include "isrfar.asm"
         include "knock.asm"
 
-        if CHEAT
-; --- a cheat build (tools/mkrom.py --cheat, robocop2's CHEAT for play tests): once a tick (msx/input.asm
-; read_input through cheat_far), keyboard row 7: F5 the map's end at once (the music stopped, FL_CLEAR:
-; x_flow_go's shutter, the clear's points and the next round, as at a stage's clear; the title after
-; the last map), F4 the energy full. F5 acts once a press: armed (ck_arm) once seen up, from the
-; round's start on (restart zeroes the RAM), so a key still held through the shutter skips one map.
-; In a game only (st_map set): the front reads the inputs too (msx/far3.asm fr_wait), and there F5
-; would stop the title's tune and carry FL_CLEAR into the game.
-x_cheat_keys:
-        ld a,(st_map)
-        or a
-        ret z
-        ld a,7
-        call kb_row             ; (0: pressed) bit 0 F4, bit 1 F5
-        bit 0,a
-        jr nz,xck1
-        ld c,a
-        ld a,ENERGY
-        ld (r_energy),a
-        ld a,c
-xck1:
-        ld hl,ck_arm
-        bit 1,a
-        jr z,xck2
-        ld (hl),1               ; (F5 up: armed)
-        ret
-xck2:
-        ld a,(hl)
-        or a
-        ret z
-        ld (hl),0
-        ld a,(demo)             ; (none in the attract's demo, nor once an end is asked: a game over
-        ld c,a                  ; stays one)
-        ld a,(flow)
-        or c
-        ret nz
-        ld a,MQ_STOP            ; (the music and the effects silent at once, as at a map's end: msx/frame.asm
-        ld (mus_q),a            ; map_end; then the shutter's sound $30 is never refused for a voice)
-        ld a,1
-        call sfx
-        ld a,FL_CLEAR
-        ld (flow),a
-        ret
-        endif
 
 ; --- P7 (docs/FULL_PORT_PLAN.md 8.4, robocop2's D2): a picture's ticks, from main's wait_tick: A = the
 ; VBLs the last picture took (2 on; a tick is 2 VBLs at 50 and 60 Hz, the odd one lost as ever). tk_left
