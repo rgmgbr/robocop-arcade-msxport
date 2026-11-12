@@ -14,7 +14,7 @@ time_init:                      ; the stage's time ($231E: stage 1's 3:00), runn
                                 ; plays it with the shutter's opening, robocop.asm at a new life)
         di
         ld (t_sub),a
-        ld a,3
+        ld a,(st_time)          ; (the map's: $2348)
         ld (t_min),a
         xor a
         ld (t_sec),a

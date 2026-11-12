@@ -41,7 +41,7 @@ issue_tile:
         or a
         jr z,it2
         ld b,a
-        ld de,MAP_COLS*2
+        ld de,(st_cols2)
 it1:
         add hl,de
         djnz it1
@@ -223,9 +223,12 @@ v58_need:                       ; NZ when the ring lacks a column of [cx - 1, cx
         call cx_of
         ld l,a
         add a,17
-        cp MAP_COLS
+        ld h,a                  ; (the map's last column, else cx + 17)
+        ld a,(st_cols)
+        dec a
+        cp h
         jr c,vnd1
-        ld a,MAP_COLS-1
+        ld a,h
 vnd1:
         ld b,a
         ld a,(col_hi)
@@ -255,9 +258,12 @@ v58_columns:                    ; keep [cx - 1, cx + 17] drawn, one new column a
         call cx_of
         ld l,a                  ; L = cx
         add a,17
-        cp MAP_COLS
+        ld h,a                  ; (the map's last column, else cx + 17)
+        ld a,(st_cols)
+        dec a
+        cp h
         jr c,v58c1
-        ld a,MAP_COLS-1
+        ld a,h
 v58c1:
         ld b,a                  ; B = the highest column wanted
         ld a,(col_hi)
@@ -410,7 +416,7 @@ cd_all:
         ld (cam_rem),a
         ret
 
-camera_apply:                   ; cam_x += cam_step, within [0, CAM_MAX]
+camera_apply:                   ; cam_x += cam_step, within [0, st_cam_max]
         ld a,(cam_step)
         or a
         ret z
@@ -418,13 +424,13 @@ camera_apply:                   ; cam_x += cam_step, within [0, CAM_MAX]
         ld d,0
         ld hl,(cam_x)
         add hl,de
+        ld de,(st_cam_max)
         push hl
-        ld de,CAM_MAX+1
-        or a
+        scf
         sbc hl,de
         pop hl
         jr c,ca1
-        ld hl,CAM_MAX
+        ex de,hl
 ca1:
         ld a,(is9958)
         or a
@@ -461,8 +467,8 @@ ca38_flip:
         ld a,1
         ld (b_state),a
         ld hl,(b_base)          ; no build beyond the stage
-        ld de,CAM_MAX+1
-        or a
+        ld de,(st_cam_max)
+        scf
         sbc hl,de
         ret c
         xor a

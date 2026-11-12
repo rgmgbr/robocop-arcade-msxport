@@ -115,7 +115,10 @@ et_w0:                          ; (before it: the crates' explosion, msx/boom.as
         or a
         ret nz
 et_wait:                        ; the camera at the map's end: its arrival counted (task_01: the
-        ld hl,(cam_x)           ; music's fade and the pause, about 64 ticks)
+        ld a,(st_one)           ; music's fade and the pause, about 64 ticks): map 1's boss
+        or a
+        ret z
+        ld hl,(cam_x)
         ld de,CAM_MAX
         or a
         sbc hl,de

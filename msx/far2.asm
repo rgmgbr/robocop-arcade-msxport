@@ -267,7 +267,7 @@ sto_d:
         call fx_open
         ld b,3
         call fx_waitn
-        ld a,1                  ; stage 1's tune ($33; the demo's too)
+        ld a,(st_tune)          ; the map's tune (stage 1's $33, the MSX's 1; the demo's too)
         ld (mus_q),a
         ld hl,demo_script       ; (the demo's inputs from its first tick)
         ld (fx_line),hl
