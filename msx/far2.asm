@@ -18,8 +18,12 @@ j_scr_init:  jp screen_init
 j_spr_init:  jp sprites_init
 j_isr_copy:  jp x_isr_copy
 j_game_init: jp x_game_init
+j_pg_aim:    jp pg_aim_x
+j_pg_ground: jp pg_ground_x
+j_pg_air:    jp pg_air_x
 
         include "gameinit_far.asm"
+        include "pground_far.asm"
 
 ; --- the stage's clear (msx/ed209.asm's phase 3, through msx/robocop.asm clear_far2), from the silence
 ; after ED-209 has gone: RoboCop's state 5 (he holsters his gun), the sounds, the shutter

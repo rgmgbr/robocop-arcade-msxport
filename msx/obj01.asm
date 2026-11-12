@@ -601,8 +601,8 @@ gnd_probe:                      ; HL = world x, DE = world y: A = 0 none, 1 soli
         rrca
         and 0Fh
         ld d,a
-        ld a,(st_one)           ; (the other maps: the ground's bits in the map's words, MAPRAM: bit 15
-        or a                    ; solid, bit 14 the street)
+        ld a,(st_one)           ; (the other maps: the ground's cell in the map's words, MAPRAM: bit 15
+        or a                    ; its bit 7 (solid), bits 9-14 its bits 0-5)
         jr z,gpb_map
         ld hl,gnd_solid
         add hl,bc
@@ -633,12 +633,14 @@ gpm1:
         jr nz,gpm1
 gpm2:
         add hl,bc
-        ld a,(hl)
-        rlca                    ; (bit 7: solid)
+        ld a,(hl)               ; (the cell's bit 7 in bit 7, its bits 0-5 in bits 1-6)
+        rla                     ; (bit 7: solid)
         jr nc,gpb_no
-        rlca                    ; (bit 6: the street)
+        rra
+        and 07Eh
+        cp 002h                 ; (the cell $81: the street)
         ld a,1
-        jr nc,gpb_out
+        jr nz,gpb_out
         ld a,3
         jr gpb_out
 gpb_bit:                        ; HL -> a column's mask, D = the row: NZ when its bit is set

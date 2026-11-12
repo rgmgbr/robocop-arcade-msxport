@@ -1322,6 +1322,21 @@ around the stage".
     cells $85/$87/$89/$8B); here he walks the street under it. The arcade's ground and
     player_ground, the stairs, the lifts and the vertical camera are the next steps (the night's
     spec: build/archive/night/spec_movement.md).
+- **test80 (2026-11-11 night): RoboCop on the arcade's ground in the other maps** (the night's spec:
+  build/archive/night/spec_movement.md; msx/pground_far.asm, in FAR2).
+  - The map words carry the arcade's ground cell's byte (bits 9-14 its bits 0-5, bit 15 its bit 7;
+    tools/mkrom.py --map). pg_cell reads it; gnd_probe (the enemies') too.
+  - Outside map 1 (map 1 keeps its flat street and crates): player_aim by the ground's class
+    ($180D4, $180E4), player_move's diagonals ($18350), player_ground ($188BA: the four probes by
+    direction, the fall, the wall, the slopes' and steps' heights, the stair flights' masks
+    $18AD4), $18B1E's side probes and landing, and the jump's ban on slopes and stair flights.
+  - In the other maps he has his gun from the start, as the arcade's RoboCop comes from map 1 with
+    it (without it, up is ignored and he could never start up a stair).
+  - Map 5 as the arcade's: the stairs up at x 958 (up+right at the foot $87), the raised deck at y
+    416, the stairs down at x 1458 (right or down-right on $11), the wall under the deck. Its five
+    pictures exact (on the stairs and the deck too); map 1's 75 exact.
+  - Not yet: the solids ($181) outside map 1, the shutters ($11), the lifts (maps 4, 6, 7), rows
+    past 16 (the vertical maps).
 - **test75 (2026-11-11): the music walks its voices only when a record ends.**
   - The chips' writes are the same: 121,665 in 39 s of the attract, the largest shift 581 us.
   - Measured as P0 of the speed plan (docs/FULL_PORT_PLAN.md, "Speed"). The gain is small: the

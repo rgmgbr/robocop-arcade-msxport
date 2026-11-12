@@ -36,6 +36,10 @@ rc2:
         dec a
         ld (r_hurt),a
 rc3:
+        ld hl,(rx)              ; (his place before this tick's moves: $FFB24E, $FFB250)
+        ld (r_lastx),hl
+        ld hl,(ry)
+        ld (r_lasty),hl
         ld a,(r_state)
         or a
         jp z,st_ground
@@ -194,12 +198,34 @@ sg1:
         ld (r_seq),a
         jp sg_seq
 sg2:
+        ld a,(st_one)
+        or a
+        jr nz,sg_one
+        call pg_aim_w           ; (the other maps: player_aim by the ground's class, the move with the
+        call r_clamp            ; stairs' diagonals, the clamp, player_ground: msx/pground_far.asm)
+        call pg_ground_w
+        jr sg_c
+sg_one:
         call do_aim
         call cr_move            ; (r_move, then the crates: crates.asm)
         call r_clamp
+sg_c:
         call r_attack
         call fr_ground
         jp r_jumpcheck
+
+pg_aim_w:                       ; (FAR2: msx/pground_far.asm)
+        ld a,FAR2_BANK
+        call mapa
+        jp pg_aim
+pg_ground_w:
+        ld a,FAR2_BANK
+        call mapa
+        jp pg_ground
+pg_air_w:
+        ld a,FAR2_BANK
+        call mapa
+        jp pg_air
 
 do_aim:                         ; player_aim ($18036)
         ld a,(joy)
