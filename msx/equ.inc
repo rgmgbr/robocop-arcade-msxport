@@ -94,9 +94,10 @@ game_init: equ FAR_AT+27       ;   (init, after the front) the game's set-up (ms
 pg_aim:    equ FAR_AT+30       ;   (the tick) RoboCop on the arcade's ground, the maps but 1
 pg_ground: equ FAR_AT+33       ;   (msx/pground_far.asm)
 pg_air:    equ FAR_AT+36
-cam_ydec:  equ FAR_AT+39       ;   (the vertical maps, F4: msx/vscroll_far.asm) the camera's y,
-cam_yapp:  equ FAR_AT+42
-v_rows:    equ FAR_AT+45       ;   the row jobs
+camv_dec:  equ FAR_AT+39       ;   (the vertical maps, F4: msx/vscroll_far.asm) the camera's decide
+camv_app:  equ FAR_AT+42       ;   and apply (both axes),
+v_rows:    equ FAR_AT+45       ;   the row jobs,
+camv_rdy:  equ FAR_AT+48       ;   the V9938's tick hold
 FL_CLEAR:  equ 1               ; flow: the stage cleared (ED-209 gone, its jingle played),
 FL_OVER:   equ 2               ;   no life left,
 FL_DEMOEND: equ 3              ;   the attract's demo over,

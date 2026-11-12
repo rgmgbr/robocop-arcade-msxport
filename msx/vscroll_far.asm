@@ -35,6 +35,10 @@ cyd0:
         sbc hl,de               ; ay - L
         bit 7,h
         jr z,cyd_up
+        ld a,(cam_lk)           ; (down locked: bit 1)
+        and 2
+        ld a,0
+        jr nz,cyd_set
         ld a,h                  ; ay < L: down by L - ay (at most 127)
         inc a
         jr nz,cyd_p127
@@ -59,6 +63,10 @@ cyd_u1:
         ld a,0
         jr c,cyd_set
         jr z,cyd_set            ; (ay <= L': none)
+        ld a,(cam_lk)           ; (up locked: bit 3)
+        and 8
+        ld a,0
+        jr nz,cyd_set
         ld a,l
         cp 128
         jr nc,cyd_m128
@@ -86,6 +94,410 @@ cyd_s:
         ld a,(cam_yrem)
         sub b
         ld (cam_yrem),a
+        ret
+
+; --- player_camera's horizontal axis on the vertical maps, both ways ($18772): the locks first
+; (task_03's 128-px grid at RoboCop's place and task_06's block locks from the last move: cam_lk);
+; with nothing pending ($FFB266 = 0), ax = 256 - (his x - the view's left): under $78 right by $78 - ax,
+; over $88 left by ax - $88, where its lock lets it; 6 px a tick, the rest pending; then the y axis
+x_camv_decide:
+        push ix
+        call cxd_go
+        pop ix
+        ret
+cxd_go:
+        call cl_grid
+        ld hl,cam_blk
+        or (hl)
+        ld (cam_lk),a
+        ld a,(cam_rem)
+        or a
+        jr nz,cxd_step
+        ld hl,(cam_x)
+        inc h
+        inc h                   ; (cam_x + 512: the view's left world x + 256)
+        ld de,(rx)
+        or a
+        sbc hl,de               ; ax (signed)
+        ld de,078h
+        or a
+        sbc hl,de               ; ax - $78
+        jp p,cxd_l
+        ld a,(cam_lk)           ; right by $78 - ax, unless locked (bit 0)
+        rrca
+        ld a,0
+        jr c,cxd_set
+        ld a,h
+        inc a
+        ld a,127
+        jr nz,cxd_set
+        ld a,l
+        neg
+        jp p,cxd_set
+        ld a,127
+        jr cxd_set
+cxd_l:
+        ld de,078h-088h
+        add hl,de               ; ax - $88
+        ld a,h
+        or a
+        jp m,cxd_0              ; (under $88)
+        or l
+        jr z,cxd_0
+        ld a,(cam_lk)           ; left by ax - $88, unless locked (bit 2)
+        and 4
+        jr nz,cxd_0
+        ld a,h
+        or a
+        jr nz,cxd_m127
+        ld a,l
+        cp 128
+        jr nc,cxd_m127
+        neg
+        jr cxd_set
+cxd_m127:
+        ld a,081h
+        jr cxd_set
+cxd_0:
+        xor a
+cxd_set:
+        ld (cam_rem),a
+cxd_step:
+        ld a,(cam_rem)          ; 6 px a tick each way
+        or a
+        jp m,cxd_neg
+        cp 7
+        jr c,cxd_s
+        ld a,6
+        jr cxd_s
+cxd_neg:
+        cp 0FAh
+        jr nc,cxd_s
+        ld a,0FAh
+cxd_s:
+        ld (cam_step),a
+        ld b,a
+        ld a,(cam_rem)
+        sub b
+        ld (cam_rem),a
+        jp x_cam_ydecide
+
+mul_ac:                         ; HL = A x C
+        ld hl,0
+        ld b,8
+        ld e,c
+        ld d,0
+mac1:
+        add hl,hl
+        rla
+        jr nc,mac2
+        add hl,de
+mac2:
+        djnz mac1
+        ret
+
+cl_ent:                         ; IX -> the map's cl_tab entry (camlocks.inc: the grid, its columns,
+        ld a,(st_map)           ; the blocks, their columns)
+        dec a
+        ld c,6
+        call mul_ac
+        ld de,cl_tab
+        add hl,de
+        push hl
+        pop ix
+        ret
+
+cl_grid:                        ; A = task_03's lock nibble at RoboCop's place (0 off its grid)
+        call cl_ent
+        ld a,(ix+0)
+        or (ix+1)
+        ret z
+        ld hl,(ry)              ; the row, (y - 256) / 128
+        dec h
+        add hl,hl
+        ld a,h
+        cp 32
+        jr nc,clg0
+        ld b,a
+        ld hl,(rx)              ; the column, (x - 256) / 128
+        dec h
+        add hl,hl
+        ld a,h
+        cp (ix+2)
+        jr nc,clg0
+        push af
+        ld a,b
+        ld c,(ix+2)
+        call mul_ac
+        pop af
+        ld e,a
+        ld d,0
+        add hl,de
+        ld e,(ix+0)
+        ld d,(ix+1)
+        add hl,de
+        ld a,(hl)
+        ret
+clg0:
+        xor a
+        ret
+
+cb_used:                        ; B = a block row, C = a block column: NZ when the map's front block
+        push bc                 ; there is used (cl_tab's blocks; outside them: not); IX kept
+        ld a,c
+        cp (ix+5)
+        jr nc,cbu0
+        ld a,b
+        push bc
+        ld c,(ix+5)
+        call mul_ac
+        pop bc
+        ld e,c
+        ld d,0
+        add hl,de
+        ld e,(ix+3)
+        ld d,(ix+4)
+        add hl,de
+        ld a,(hl)
+        pop bc
+        or a
+        ret
+cbu0:
+        pop bc
+        xor a
+        ret
+
+cx_block:                       ; HL = a new cam_x: task_06's cut. The view (256 x 256 from cam_x + 256,
+        ld a,l                  ; cam_y) out of the empty front blocks at its top and bottom rows: to
+        or a                    ; the left block's start when the right one is empty there (right
+        ret z                   ; locked), to the right one's when the left one is (left locked)
+        push hl
+        call cl_ent
+        ld a,(ix+3)
+        or (ix+4)
+        jr z,cxb_ok
+        pop hl
+        push hl
+        ld c,h
+        inc c                   ; the right block column
+        call cb_rows
+        jr nz,cxb_l
+        ld hl,cam_blk
+        set 0,(hl)
+        pop hl
+        ld l,0
+        ret
+cxb_l:
+        pop hl
+        push hl
+        ld c,h                  ; the left one
+        call cb_rows
+        jr nz,cxb_ok
+        ld hl,cam_blk
+        set 2,(hl)
+        pop hl
+        ld l,0
+        inc h
+        ret
+cxb_ok:
+        pop hl
+        ret
+cb_rows:                        ; C = a block column: NZ when used at the view's top and bottom rows
+        ld hl,(cam_y)
+        dec h
+        ld b,h                  ; (cam_y - 256) / 256
+        call cb_used
+        ret z
+        ld hl,(cam_y)
+        dec h
+        ld de,255
+        add hl,de
+        ld b,h
+        jp cb_used
+
+; --- the camera's apply on the vertical maps: x (cam_x += cam_step, signed, within [0, st_cam_max],
+; task_06's cut; the V9938's pages both ways), then y
+x_camv_apply:
+        push ix
+        call cxa
+        call x_cam_yapply
+        pop ix
+        ret
+cxa:
+        xor a
+        ld (cam_blk),a
+        ld a,(cam_step)
+        or a
+        ld hl,(cam_x)
+        jr z,cxa3               ; (no step: the cut still sets its locks)
+        ld e,a
+        ld d,0
+        bit 7,a
+        jr z,cxa1
+        dec d
+cxa1:
+        add hl,de
+        bit 7,h
+        jr z,cxa2
+        ld hl,0
+cxa2:
+        ld de,(st_cam_max)
+        or a
+        sbc hl,de
+        add hl,de
+        jr c,cxa3
+        ex de,hl
+cxa3:
+        call cx_block
+        ld a,(is9958)
+        or a
+        jr z,cxa38
+        ld (cam_x),hl
+        ret
+cxa38:                          ; V9938: the shown page covers [d_base - 8, d_base + 7]; past it the
+        ld de,(d_base)          ; page built on that side if ready (a flip), else its edge
+        push hl
+        or a
+        sbc hl,de
+        ld a,l
+        add a,8
+        cp 16
+        pop hl
+        jr nc,cxa_fl
+        ld (cam_x),hl
+        ret
+cxa_fl:
+        ld b,a                  ; (bit 7: the left side)
+        ld a,(b_state)
+        cp 3
+        jr nz,cxa_w
+        push hl
+        ld hl,(b_base)
+        ld de,(d_base)
+        or a
+        sbc hl,de
+        ld a,h
+        xor b
+        rla                     ; (C: the build is on the other side)
+        pop hl
+        jr c,cxa_w
+        ld (cam_x),hl
+        ld a,1
+        ld (flip_wait),a
+        ld a,(d_page)
+        xor 1
+        ld (d_page),a
+        ld hl,(b_base)
+        ld (d_base),hl
+        ld a,(cam_step)
+        jp b_next
+cxa_w:
+        ld hl,(d_base)
+        ld de,7
+        bit 7,b
+        jr z,cxw1
+        ld de,-8
+cxw1:
+        add hl,de
+        ld (cam_x),hl
+        ret
+
+b_next:                         ; A = a step (its sign): the V9938's next build on that side of d_base,
+        ld hl,(d_base)          ; none past the map (b_state 0)
+        ld de,16
+        ld c,1
+        or a
+        jp p,bnx1
+        ld de,-16
+        ld c,0FFh
+bnx1:
+        add hl,de
+        bit 7,h
+        jr nz,bnx_none
+        push hl
+        ld de,(st_cam_max)
+        scf
+        sbc hl,de
+        pop hl
+        jr nc,bnx_none
+        ld (b_base),hl
+        ld a,c
+        ld (b_dir),a
+        ld a,1
+        ld (b_state),a
+        ret
+bnx_none:
+        xor a
+        ld (b_state),a
+        ret
+
+; --- the V9938's tick hold on the vertical maps (cam_ready38's): NZ while the page this tick's x step
+; needs is not built; an idle or ready build on the other side of the step turned to its side first
+x_camv_ready:
+        push ix
+        call cvr_go
+        pop ix
+        ret
+cvr_go:
+        ld a,(cam_step)
+        or a
+        ret z
+        ld b,a
+        ld a,(b_state)
+        cp 2
+        jr z,cvr1               ; (one in progress: kept)
+        or a
+        jr z,cvr0               ; (none: one on the step's side, if the map has it)
+        push bc
+        ld hl,(b_base)
+        ld de,(d_base)
+        or a
+        sbc hl,de
+        ld a,h
+        xor b
+        rla
+        pop bc
+        jr nc,cvr1
+cvr0:
+        push bc
+        ld a,b
+        call b_next
+        pop bc
+cvr1:
+        ld a,b
+        ld e,a
+        ld d,0
+        bit 7,a
+        jr z,cvr2
+        dec d
+cvr2:
+        ld hl,(cam_x)
+        add hl,de
+        bit 7,h
+        jr z,cvr3
+        ld hl,0
+cvr3:
+        ld de,(st_cam_max)
+        or a
+        sbc hl,de
+        add hl,de
+        jr c,cvr4
+        ex de,hl
+cvr4:
+        ld de,(d_base)
+        or a
+        sbc hl,de
+        ld a,l
+        add a,8
+        cp 16
+        jr nc,cvr5
+        xor a
+        ret
+cvr5:
+        ld a,(b_state)          ; (built: Z; none to come: Z, the camera waits at the edge; else NZ)
+        cp 3
+        ret z
+        or a
         ret
 
 ; --- cam_y += cam_ystep within [256, st_cymax], held (the step pending again) while the view's rows
