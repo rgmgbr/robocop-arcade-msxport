@@ -6,6 +6,9 @@
         include "main_labels.inc"
         org FAR_AT
 j_front:     jp x_front
+        if CHEAT
+j_cheat_keys: jp x_cheat_keys   ; (a cheat build: tools/mkrom.py --cheat)
+        endif
 
 ; --- helpers
 fx_vbl:                         ; the next VBL (the interrupt routine counts them); the V9938's bands
@@ -1464,3 +1467,49 @@ FISR_LEN:  equ $-fisr_rom
 
         include "front.inc"
         include "film.inc"
+
+        if CHEAT
+; --- a cheat build (tools/mkrom.py --cheat, robocop2's CHEAT for play tests): once a tick (msx/input.asm
+; read_input through cheat_far), keyboard row 7: F5 the map's end at once (the music stopped, FL_CLEAR:
+; msx/far2.asm x_flow_go's shutter, the clear's points and the next round, as at a stage's clear; the
+; title after the last map), F4 the energy full. F5 acts once a press: armed (ck_arm) once seen up,
+; from the round's start on (restart zeroes the RAM), so a key still held through the shutter skips
+; one map. In a game only (st_map set): the front reads the inputs too (fr_wait), and there F5 would
+; stop the title's tune and carry FL_CLEAR into the game. In this bank since FAR2 filled up (P7, F4's
+; shutter fix); a slot after the front's, in cheat builds only.
+x_cheat_keys:
+        ld a,(st_map)
+        or a
+        ret z
+        ld a,7
+        call kb_row             ; (0: pressed) bit 0 F4, bit 1 F5
+        bit 0,a
+        jr nz,xck1
+        ld c,a
+        ld a,ENERGY
+        ld (r_energy),a
+        ld a,c
+xck1:
+        ld hl,ck_arm
+        bit 1,a
+        jr z,xck2
+        ld (hl),1               ; (F5 up: armed)
+        ret
+xck2:
+        ld a,(hl)
+        or a
+        ret z
+        ld (hl),0
+        ld a,(demo)             ; (none in the attract's demo, nor once an end is asked: a game over
+        ld c,a                  ; stays one)
+        ld a,(flow)
+        or c
+        ret nz
+        ld a,MQ_STOP            ; (the music and the effects silent at once, as at a map's end: msx/frame.asm
+        ld (mus_q),a            ; map_end; then the shutter's sound $30 is never refused for a voice)
+        ld a,1
+        call sfx
+        ld a,FL_CLEAR
+        ld (flow),a
+        ret
+        endif

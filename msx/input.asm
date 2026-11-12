@@ -61,10 +61,10 @@ gk_set:
         endif
 
         if CHEAT
-cheat_far:                      ; (a cheat build, tools/mkrom.py --cheat) F5 and F4: msx/far2.asm
+cheat_far:                      ; (a cheat build, tools/mkrom.py --cheat) F5 and F4: msx/far3.asm
         ld a,(sh_a)             ; x_cheat_keys, the bank at A000h kept
         push af
-        ld a,FAR2_BANK
+        ld a,FAR3_BANK
         call mapa
         call cheat_keys
         pop af

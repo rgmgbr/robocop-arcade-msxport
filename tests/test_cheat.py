@@ -45,12 +45,9 @@ class CheatTests(unittest.TestCase):
                 code = line.split(";", 1)[0]
                 if CHEAT_NAMES.search(code):
                     self.assertIn("CHEAT", conds, f"{path.name}: {line.strip()}")
-                # (no product code under an else of INVULN; under an else of CHEAT only FAR2's first slot,
-                # the product's x_unused)
+                # (no product code under an else of CHEAT or INVULN)
                 self.assertNotIn("not INVULN", conds, f"{path.name}: {line.strip()}")
-                if "not CHEAT" in conds and code.strip() and code.split()[0].lower() not in ("else", "endif"):
-                    self.assertEqual(path.name, "far2.asm", line.strip())
-                    self.assertIn(code.split()[0], ("x_unused:", "nop"), line.strip())
+                self.assertNotIn("not CHEAT", conds, f"{path.name}: {line.strip()}")
         # (the definitions: msx/equ.inc's entry point and msx/ram.inc's byte, unused by the product)
         defs = [n for n in ("equ.inc", "ram.inc") if CHEAT_NAMES.search((ROOT / "msx" / n).read_text())]
         self.assertEqual(defs, ["equ.inc", "ram.inc"])
