@@ -193,3 +193,15 @@ map's table into RAM (st_strips, 64 bytes), and tc_load reads a strip's bank and
 **E3 is mostly done by E1.** The room after each blob, in whole 2 KiB slots, now holds strips, so
 packing the small blobs several to a bank would win only what is left under 2 KiB a blob. It is
 dropped unless a later count needs it.
+
+## Measured: test88-test89 (2026-11-12)
+
+- test88 (maps 1, 2, 3 and 5): **139 banks of 256 hold data, 117 empty.** Map 2 took 2 banks (its
+  words, its spawn list) and 18 strips in free slots; map 3 3 banks (its words, 9 KiB, and its spawn
+  list) and 8 strips.
+- test89 with map 4 too: 142 banks, 114 empty (its words and spawn list; 16 strips in slots).
+- The free 2 KiB slots run out with maps 6 and 7 (15 left after map 4 against their 20 strips):
+  mkrom then takes whole banks after the last blob, 4 strips each (about 2 banks).
+- Maps 6 and 7 to come: about 2 banks each (words, spawn list) plus those strip banks, so about 147
+  banks with every map's scenery, against the projection's line for maps 2-7 (16 + 12 = 28 banks
+  from 144): the economies hold.
