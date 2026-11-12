@@ -131,3 +131,41 @@ conversion with stage 1's entries 1-7 (RoboCop's sprites shared) and the flash's
 (tools/msxlevel.py): 80 x 32 cells, 274 distinct tiles (35,072 bytes, 4.3 banks; the projection's 279).
 Its palette awaits the user's look (build/msx/ROBOCOP_ARCADE_stage2_palette.png).
 
+## Measured: test80 (2026-11-12), and the projection with the real numbers
+
+The user's order (2026-11-12): "Preste atenção no orçamento da ROM. Não podemos ultrapassar os 2MB!"
+Every build now prints the banks that hold data (tools/mkrom.py: "ROM budget").
+
+**test80: 144 banks of 256 hold data, 112 are empty** (60-62, 119, 126-127, 149-254; bank 255 holds
+only the boot guard's 8 bytes).
+- Of the used banks, 31.8 banks' worth is padding at bank ends:
+  - the effects' 2 KiB holes (52 banks, by design: the MSX Pico+'s B800h rule);
+  - each blob starting a bank of its own (banks 43-52 half empty, map 5's map and spawn list a bank
+    each).
+
+**To come, at the formats used today** (the night's real sizes for the maps and the tunes):
+
+| Part | Banks |
+|---|---|
+| Maps 2, 3, 4, 6, 7: tiles as strips (5, 2, 4, 2, 3) | 16 |
+| Their maps' words (1, 2, 1, 1, 2) and spawn lists (a bank each) | 12 |
+| The other maps' tunes (the music blob from 3 to 10 banks: $35 10 KB, $37 15 KB, $3A, $39) | 7 |
+| The new enemy types in sprites (the 32 projected, stage 1's 11 in) | ~21 |
+| The bosses and big objects in the play field (the 41 projected, ED-209's 8 in) | ~33 |
+| Composites, props, lifts, shutters (the 20 projected, 10 in) | ~10 |
+| The other effects (the 69 projected, 52 in) | ~17 |
+| The bonus rounds and the ending | ~7 |
+| **Total** | **~123: over the 112 empty banks** |
+
+**The economies are required, before the content that needs them:**
+
+| Economy | Banks saved | When |
+|---|---|---|
+| E1: the maps' tile strips in the effects' 2 KiB holes (a hole holds one strip of 16 tiles, read at 8000h: 9800h-9FFFh is plain ROM in any bank but 3Fh) | ~16 (the new maps' tiles need no bank of their own) | before maps 2-7 go in |
+| E3: small blobs packed several to a bank (maps' words, spawn lists, the front's small ones) | ~8 | with maps 2-7 |
+| E2: play-field pictures in one facing, mirrored while loaded (ED-209 included) | ~21 | before the bosses |
+
+**With the three: ~78 banks to come against 112 empty, a margin of ~34 banks (13 %).** The reserves
+stay as above (sprite enemies in one facing about -15, tiles run-length coded about -6, the
+voices' rate about -10: the user's call).
+

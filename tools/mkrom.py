@@ -503,6 +503,11 @@ def main(argv: list[str]) -> int:
         print("the image holds 'OPLL': the MSX Pico+ would take it for an FM-PAC game", file=sys.stderr)
         return 1
     out.write_bytes(bytes(image))
+    B = BANK                                    # the budget (docs/ROM_BUDGET.md): banks holding data and
+    held = [k for k in range(len(image) // B)   # banks empty (all FFh or 00h) of the 256
+            if image[k * B:(k + 1) * B].count(0xFF) != B and image[k * B:(k + 1) * B].count(0) != B]
+    print(f"ROM budget: {len(held)} of 256 banks hold data, {256 - len(held)} empty "
+          f"(the 2 MiB limit: docs/ROM_BUDGET.md)")
     print(f"{out}: {len(image)} bytes{f', test tag TEST{tag}' if tag else ''}; code {len(body)}, {len(til) // 128} tiles in banks "
           f"{tile_bank}-{map_bank - 1}, map {cols}x{rows} in bank {map_bank}"
           + "".join(f", {name} from bank {b}" for name, _, b in blob_at)
