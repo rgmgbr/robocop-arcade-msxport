@@ -110,6 +110,7 @@ lift_tick: equ FAR_AT+51       ;   the lifts (msx/lift_far.asm): their tick, Rob
 lift_go:   equ FAR_AT+54
 kb_hit:    equ FAR_AT+57       ;   RoboCop knocked back (msx/knock.asm, FAR's until F4b-2):
 kb_tick:   equ FAR_AT+60       ;   player_hit_check's part, his state 4
+cad_far:   equ FAR_AT+63       ;   (main, P7) a picture's ticks (msx/frame.asm cad_set)
 FL_CLEAR:  equ 1               ; flow: the stage cleared (ED-209 gone, its jingle played),
 FL_OVER:   equ 2               ;   no life left,
 FL_DEMOEND: equ 3              ;   the attract's demo over,

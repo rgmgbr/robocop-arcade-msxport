@@ -3,10 +3,16 @@
 ; as the arcade's does.
 ;
 ; Frame: the game logic runs every second VBL (30 Hz at 60 Hz, 25 Hz at 50 Hz; the arcade's runs at
-; 28.72 Hz). A tick moves the camera by the step the last tick decided, runs RoboCop and the enemies,
+; 28.72 Hz). A tick (tk_go) moves the camera by the step the last tick decided, runs RoboCop and the
+; enemies and decides the next step. A picture shows the last of 1-3 ticks (P7, robocop2's D2): it
 ; writes the sprites into the sprite tables' back buffer, updates the HUD and leaves the display
-; registers in nx_*: the VBL sets them all at once, scroll and sprite tables together. Between ticks
-; the main loop feeds the VDP (one tile command at a time, never waiting on it). The interrupts are
+; registers in nx_*: the VBL sets them all at once, scroll and sprite tables together. The ticks a
+; picture come from the VBLs the last one took (msx/far2.asm x_cad_set: 1 under 4 VBLs, 2 from 4, 3
+; from CAD_ADAPT at 60 Hz and a VBL less at 50 Hz, map 1 at most 2; tools/mkrom.py --cad): a slow
+; machine keeps the game's pace with fewer pictures; due ticks beyond them are lost, as the arcade's
+; late frames. A burst ends early at a stage's or the game's end, or when the next tick's camera step
+; could not be shown (tk_more). Between pictures the main loop feeds the VDP (one tile command at a
+; time, never waiting on it). The interrupts are
 ; ours, IM 2 (isr_rom, run from RAM): the line interrupt splits the screen for the HUD's strip under
 ; the play field (display lines 200-211), the VBL puts the play field's registers back.
 ;
@@ -102,8 +108,25 @@ rs_round:
         ld a,(vbl_count)
         ld (last_tick),a
 main:
-        call wait_tick
-        call tick
+        call wait_tick          ; A = the VBLs the last picture took (2 on)
+        call cad_set            ; tk_left: this picture's ticks (P7, msx/far2.asm x_cad_set)
+        call tick               ; its first: NZ held (the V9938's page being built): no tick, no
+        jr nz,main              ; picture
+mn_tk:
+        ld hl,tk_n
+        inc (hl)
+        ld a,(flow)             ; (the stage's end or the game's: this tick's picture, then the flow)
+        or a
+        jr nz,mn_pic
+        ld hl,tk_left
+        dec (hl)
+        jr z,mn_pic
+        call tk_more            ; (NZ: the next tick's step could not be shown: the picture now)
+        jr nz,mn_pic
+        call tk_go              ; a tick whose picture the display skips
+        jr mn_tk
+mn_pic:
+        call picture
         ld a,(flow)             ; the stage's end or the game's (msx/far2.asm: back to restart)
         or a
         jr z,main

@@ -14,7 +14,10 @@
 #   rg_labels FILE            reads the ROM's labels (tools/mkrom.py's .labels)
 #   rg_sample T N DT FILE     a sampling profile of the PC and banks (tools/msxprof.py)
 #   rg_ticks FILE ADDR [T0]   a line a tick from T0: time, VBL count, ED-209's phase, camera
-#                             (tools/ticklen.py); rg_ticks_end closes the file
+#                             (tools/ticklen.py; ADDR the label tk_go); rg_ticks_end closes the file
+#   rg_pics FILE ADDR [T0]    a line a picture (ADDR the label picture; P7: 1-3 ticks a picture) or a
+#                             shown picture (vh_applied): time, VBL count (tools/ticklen.py --pics);
+#                             rg_pics_end closes the file
 #   rg_dump_shown T PREFIX    at emulated second T from now, the next time the VBL hook has set a
 #                             tick's display (label vh_applied): rg_dump there, where VRAM, the
 #                             registers and RAM agree (tools/checkframe.py compares that picture)
@@ -215,9 +218,11 @@ proc rg_va_w9a {} {
 }
 
 # rg_ticks FILE ADDR [T0]: a line a tick into FILE (tools/ticklen.py): at each pass of the tick's start
-# ADDR (the label tick, while the fixed code is mapped: 4010h holds "R"), from emulated second T0:
-# the time, the VBL count (vbl_count E013h), ED-209's phase (ED_PH D663h) and the camera (cam_x
-# E001h). The file stays open: rg_ticks_end closes it (one file at a time: the Mac's file table).
+# ADDR (the label tk_go, the logic of every tick; while the fixed code is mapped: 4010h holds "R"), from
+# emulated second T0: the time, the VBL count (vbl_count E013h), ED-209's phase (ED_PH D663h) and the
+# camera (cam_x E001h). The file stays open: rg_ticks_end closes it (one file at a time: the Mac's
+# file table). Until P7 (2026-11-12) the checks gave the label tick, which also counted the V9938's
+# held passes (cam_ready38: no logic) as ticks.
 proc rg_ticks {file addr {t0 0}} {
     if {[info exists ::rg_tk_f]} { catch {close $::rg_tk_f} }
     set ::rg_tk_f [open $file w]
@@ -230,4 +235,21 @@ proc rg_ticks_end {} {
     catch {debug remove_bp $::rg_tk_bp}
     catch {close $::rg_tk_f}
     unset -nocomplain ::rg_tk_f ::rg_tk_bp
+}
+
+# rg_pics FILE ADDR [T0]: a line a picture into FILE (tools/ticklen.py --pics): at each pass of ADDR (the
+# label picture: the burst's picture, P7; or vh_applied: the VBL shows one) from emulated second T0, the
+# time and the VBL count. One file open, as rg_ticks's: rg_pics_end closes it.
+proc rg_pics {file addr {t0 0}} {
+    if {[info exists ::rg_pc_f]} { catch {close $::rg_pc_f} }
+    set ::rg_pc_f [open $file w]
+    set ::rg_pc_bp [debug set_bp $addr "\[debug read memory 0x4010\] == 82 && \[machine_info time\] >= $t0" rg_pics_hit]
+}
+proc rg_pics_hit {} {
+    puts $::rg_pc_f "[format %.5f [machine_info time]] [debug read memory 0xE013]"
+}
+proc rg_pics_end {} {
+    catch {debug remove_bp $::rg_pc_bp}
+    catch {close $::rg_pc_f}
+    unset -nocomplain ::rg_pc_f ::rg_pc_bp
 }

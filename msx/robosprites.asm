@@ -75,6 +75,7 @@ ft1:
         ld (r_torso),a
         xor a
         ld (r_flash),a
+        ld (r_flh),a            ; (P7: no flash held into a punch: no punch torso has one)
         ld hl,r_ptime
         ld a,(hl)
         inc a
@@ -106,6 +107,7 @@ ft_arms:
         jr c,ft_aim
         ld a,1
         ld (r_flash),a
+        ld (r_flh),a            ; (P7: held for the picture, whichever of its ticks fired)
 ft_aim:
         ld a,(r_aim)            ; the gun's torso by aim ($18FE4), never mirrored
         ld e,a
@@ -149,8 +151,8 @@ rfc_pose:
         sub c                   ; the torso's slot
         add a,a
         ld b,a
-        ld a,(r_flash)
-        add a,b
+        ld a,(r_flh)            ; (the muzzle flash in any of the picture's ticks: msx/far2.asm
+        add a,b                 ; x_cad_set clears it at the burst's start)
         add a,a
         add a,e                 ; 4 slot + 2 flash + mirrored
         ld e,a
@@ -289,8 +291,12 @@ rs_s9:
         add ix,bc
         pop bc
         djnz rs_s1
-        ld a,(r_invul)          ; a new life blinks: not drawn on its odd ticks
+        ld a,(r_invul)          ; a new life blinks: not drawn in every other picture (spr_set's
+        or a                    ; parity: a picture may show 1-3 ticks, P7; the arcade's MXC06 flash
+        jr z,rs_hd              ; bit, every other frame)
+        ld a,(spr_set)
         and 1
+rs_hd:
         ld (r_hid),a
         call eb_place           ; the bullets on the sprite plane
         call bud_scan           ; his record and the enemy's: their bands and their pairs
@@ -361,8 +367,8 @@ rs4:
         jp sh_colours           ; the shots', after the bullets'
 
 robo_rows:                      ; DE -> his first row: his rows (n_robo), the 216 rule; DE -> after them
-        ld a,(r_hid)            ; (a new life's blink: none on its odd ticks, the arcade's MXC06 flash
-        or a                    ; bit)
+        ld a,(r_hid)            ; (a new life's blink: none in every other picture, the arcade's MXC06
+        or a                    ; flash bit)
         jr z,rr0
         xor a
         ld (n_robo),a

@@ -905,8 +905,12 @@ en_prep:                        ; the working slot's sprites this tick, in its d
         ld (iy+DR_ON),0          ; rows) appended to e_nb and its pairs (their band's line, rank) to e_tl,
         ld a,(en_on)            ; its first pair there (DR_PB); its anchor's x waits for the plane's left
         or a                    ; (bud_scan)
-        ret z
-        ld a,(en_flash)
+        jr nz,epf0
+        ld (iy+DR_FLASH),a      ; (an empty slot: no flash carried to its next enemy)
+        ret
+epf0:
+        ld a,(en_flash)         ; (P7: a hit's flash in any of the picture's ticks, ORed: msx/far2.asm
+        or (iy+DR_FLASH)        ; x_cad_set clears it at the burst's start)
         ld (iy+DR_FLASH),a
         ld a,(en_hid)           ; (hidden: not drawn this tick)
         or a

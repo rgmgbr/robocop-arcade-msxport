@@ -172,6 +172,25 @@ FAR2 has 5.7 KiB free and the sound bank 3 KiB. ROM banks 144-255 are free (and 
      (22.7 %) holds a large share. A free sprite slot's copies cost about 1,300 T a tick (0.4 %).
      The budget's rework (robocop2's ROM tables and pre-test) comes first among them. Above about
      15 ticks a second the MSX2 needs P7 (the user's call) or less work a tick.
+   - **P7 done (F4c-2, 2026-11-12; section 6, report build/archive/w3/f4c2.md): several logic ticks
+     a picture.** A burst runs 1-3 ticks (`tk_go`), then one picture (`picture`: his composition,
+     the sprites, the HUD's row, the display registers). The ticks a picture come from the VBLs the
+     last picture took (msx/far2.asm x_cad_set): 1 under 4, 2 from 4 (after a picture of 2-3 ticks,
+     from CAD_DOWN), 3 from CAD_ADAPT (8 at 60 Hz, 7 at 50 Hz), map 1 at most 2; tools/mkrom.py
+     `--cad MAX,ADAPT,DOWN,ONE`, Makefile `CAD` (default 3,8,4,2, robocop2's plain rule V1; 3,8,5,2
+     the hysteresis V2; 1,8,5,1 a tick a picture). Measured on the checks' walk (ticks at `tk_go`,
+     pictures shown at `vh_applied`), HEAD then P7:
+     - 40-130 s (the busy street, ED-209's arrival and fight; map 1, at most 2): the Expert 11.2 to
+       14.3 ticks/s (+28 %) at 7.4 pictures/s, the HB-F1XDJ and the C-BIOS MSX2+ 11.2 to 15.1
+       (+35 %), the C-BIOS MSX2 10.8 to 14.5 (+34 %), the C-BIOS MSX2 EU (50 Hz) 10.9 to 14.6
+       (+34 %); the FS-A1GT 29.1 to 29.5 (its pictures are 2 VBLs);
+     - 20-40 s: the Expert 18.4 to 19.7, the HB-F1XDJ 20.6 to 22.5, at 16-17 pictures/s;
+     - the vertical maps and map 5 (3 ticks allowed; the same inputs a tick, 22 s on): map 2 13.9
+       to 19.8 ticks/s on the Expert (+42 %), map 3 12.4 to 20.2 (+63 %), map 5 13.8 to 19.0 (+38 %);
+     - the longest gap between pictures in the busy windows 250 to 284 ms on the Expert (167-267 to
+       260-284 on the others). One VDP-bound hold is longer: map 5's five gunmen up high rising at
+       once while the V9938's next page waits behind their jobs (HEAD 301 ms, its control 467, P7
+       501): the page copy's place in feed_step, not P7's.
 
 5. **ROM**:
    - Map 7 enters the budget: about 3.5 banks of tiles plus a map bank (docs/ROM_BUDGET.md, to be
@@ -220,8 +239,9 @@ marks an inference) and ends with its ROM budget measured.
   the five machines (Expert, HB-F1XDJ, FS-A1GT, C-BIOS MSX2, C-BIOS MSX2+). Each map adds its own
   scenes as they come.
 - **VRAM:** no access too fast; the VDP's ports touched only by the BIOS at power-on.
-- **Time:** the longest tick and the ticks' lengths in VBLs on each scene. The fight logs of
-  test70-72 never measured them, and a 0.5 s stop passed test64-70.
+- **Time:** the longest tick and the ticks' lengths in VBLs on each scene; since P7 the ticks at
+  `tk_go`, the pictures shown at `vh_applied` and the longest gap between them (tools/ticklen.py
+  --pics). The fight logs of test70-72 never measured them, and a 0.5 s stop passed test64-70.
 - **Fresh machines:** random power-on RAM; the product ROM started from the title.
 - **The Hotbit:** a real V9938 for anything that changes R#18, R#23 or the VDP commands' timing
   (openMSX does not model the V9938's R#18 fault).
@@ -272,8 +292,9 @@ Later, with mock-ups when their map comes:
 10. map 6's camera during its two robots' fight: held, a smaller scale, or the frames streamed (8.8);
 11. the bosses' scale (80 % as ED-209, or other);
 12. $3A's timbre (the bonus rounds' tune: as converted, or opl8 on an SCC voice);
-13. with the P7 candidate, in its notes: V1 (more ticks in the light scenes at fewer pictures) and
-    map 1 at 3 ticks a picture.
+13. with the P7 candidate (robocop2's plain rule V1 by default, the main thread's choice), in its
+    notes: V2 (CAD=3,8,5,2: the light scenes kept at a tick a picture, the preview) and map 1 at 3
+    ticks a picture (CAD=3,8,4,3).
 
 ## 6. Progress
 
@@ -395,6 +416,28 @@ build/archive/w3/f4b1.md):**
   Expert and the C-BIOS MSX2+). test91 (HEAD) with the same inputs a tick has the same logic there but
   ran the two jobs the other way round. Fix: a field object under a restored bike box redrawn after it
   (for F5a's VDP mover; build/archive/w3/f4c1.md).
+
+**F4c-2, P7: several logic ticks a picture (2026-11-12; report build/archive/w3/f4c2.md):**
+- The user's order ("velocidade no msx2: p7, vamos implementar"), 8.4's design with the main thread's
+  values: CAD 3,8,4,2 by default (robocop2's plain rule), `--cad`/`CAD` for the V2 preview (3,8,5,2).
+  msx/game.asm main: a burst of 1-3 ticks (`tk_go`, the logic), then `picture`; msx/frame.asm
+  `tk_more` ends a burst when the next step could not be shown (the V9938's page, the V9958's ring);
+  msx/far2.asm x_cad_set (FAR_AT+63). The muzzle flash (r_flh) and the hit flashes (DR_FLASH ORed)
+  held for the burst's picture; a new life blinks by the picture's parity. E0F1h-E0F3h (tk_left,
+  tk_n, r_flh) were free (a write watch: only the RAM clears). map_end and cam_ready38 stay in the
+  fixed code (room enough). Fixed code 16,287 bytes (97 free), FAR2 7,967 (225 free).
+- Checks (openMSX, random power-on RAM): the control build (CAD 1,8,5,1) with HEAD's inputs a tick:
+  the same logic as HEAD until a VDP gate decides a tick apart (on the Expert map 1 to tick 1,107,
+  ED-209's stride; map 2 to 596, cam_y's rows; map 5 to 158, the explosion's start; map 3 whole; on the
+  HB-F1XDJ map 1 to 536, a field slot's erase; maps 2 and 3 whole), its ticks as long (-0.14 to +0.27
+  %); P7 with the same inputs: the same logic until a VDP gate or en_room (the explosion's start,
+  cam_y's rows, a dying thug's removal; map 3 whole on three machines), never an unexplained byte;
+  every shot's muzzle flash and every hit's flash in its burst's picture, the blink every other
+  picture; 375 frames exact, none "NOT grade" (map 1's 15 on six machines with the C-BIOS MSX2 EU,
+  maps 2 and 3 40 + 40, map 5 12, map 2 to its end 30, P7's scenes 163: flips in bursts, the camera's
+  steps, blinks, flashes, ED-209 and its turns, grenades, the bike); too fast 0, audit clean, Pico+ 0;
+  the speeds in section 2.4. Unchanged by measure: the bike's prediction (its jobs' ticks as the
+  control's), the sound requests (two ticks' in one VBL as often).
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
@@ -619,7 +662,8 @@ fo_where by rows); a VRAM home per map.
 
 ### 8.4 P7: several logic ticks a picture (F4c)
 
-robocop2's D2 in this port's terms. The gains are a model's (I).
+robocop2's D2 in this port's terms. The gains are a model's (I). Built in F4c-2 with CAD 3,8,4,2 by
+default (V1, the main thread's choice) and measured: section 2.4 and section 6.
 - **Today (V):** a tick is a picture. A late tick is lost, as in the arcade: its wait_vbl2 ($17E8)
   clears the VBL count, so it never catches up.
 - **The split:** `tick` keeps the V9938's hold test and falls into `tk_go`, the logic, every tick:

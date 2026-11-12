@@ -33,6 +33,7 @@ j_lift_tick: jp x_lift_tick
 j_lift_go:   jp x_lift_go
 j_kb_hit:    jp x_kb_hit         ; (msx/knock.asm, here since F4b-2: FAR's room went to the bike)
 j_kb_tick:   jp x_kb_tick
+j_cad_far:   jp x_cad_set        ; (P7: main's picture ticks, at the bank's end)
         include "camlocks.inc"  ; (the camera's locks by map: tools/mkrom.py)
 
         include "gameinit_far.asm"
@@ -759,3 +760,54 @@ xck2:
         ld (flow),a
         ret
         endif
+
+; --- P7 (docs/FULL_PORT_PLAN.md 8.4, robocop2's D2): a picture's ticks, from main's wait_tick: A = the
+; VBLs the last picture took (2 on; a tick is 2 VBLs at 50 and 60 Hz, the odd one lost as ever). tk_left
+; = 1 under 4 VBLs; 2 from 4 (after a picture of 2-3 ticks, from CAD_DOWN); CAD_MAX (3) from CAD_ADAPT
+; VBLs at 60 Hz and a VBL less at 50 Hz (the same 133-140 ms), but CAD_ONE (2) in map 1 (robocop2's
+; level-1 rule); tools/mkrom.py --cad MAX,ADAPT,DOWN,ONE. The burst's latches cleared: the muzzle flash
+; held for its picture (r_flh, msx/robosprites.asm), the enemies' hit flashes (DR_FLASH, ORed by
+; msx/budget.asm en_prep). CAD 1,8,5,1 runs a tick a picture through this code (the control build).
+x_cad_set:
+        ld c,a
+        ld b,1
+        ld hl,tk_n
+        ld a,(hl)
+        ld (hl),0
+        cp 2
+        ld a,c
+        jr c,cs_one
+        cp CAD_DOWN             ; (the last picture ran 2-3 ticks)
+        jr cs_two
+cs_one:
+        cp 4                    ; (it ran 1)
+cs_two:
+        jr c,cs_set
+        if CAD_MAX > 1
+        inc b
+        if CAD_MAX > 2
+        if CAD_ONE < 3
+        ld a,(st_one)           ; (map 1)
+        or a
+        jr nz,cs_set
+        endif
+        ld e,CAD_ADAPT
+        ld a,(RG9SAV)           ; (bit 1: a 50 Hz VDP, as msx/hud.asm t_second)
+        and 2
+        jr z,cs_60
+        dec e
+cs_60:
+        ld a,c
+        cp e
+        jr c,cs_set
+        inc b
+        endif
+        endif
+cs_set:
+        ld a,b
+        ld (tk_left),a
+        xor a
+        ld (r_flh),a
+        ld (db_blk+DR_FLASH),a
+        ld (db_blk+DB_LEN+DR_FLASH),a
+        ret

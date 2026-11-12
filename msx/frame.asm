@@ -1,11 +1,12 @@
-; msx/frame.asm (included by msx/game.asm): the frame: a tick every second VBL, its stages.
+; msx/frame.asm (included by msx/game.asm): the frame: the logic's ticks, a tick every second VBL, and
+; the picture that shows the last of a burst of them (P7: 1-3 ticks a picture, msx/game.asm main).
 
 ; --- the frame
-wait_tick:                      ; feed the VDP until two VBLs have passed since the last tick and the
-        call feed_step          ; last display update is on screen
-        ld a,(ED_PH)            ; (ED-209 coming: its cells in the idle time, a line a call: msx/ed209.asm
-        dec a                   ; x_ed_idle)
-        jr nz,wt1
+wait_tick:                      ; feed the VDP until two VBLs have passed since the last picture's first
+        call feed_step          ; tick and its display update is on screen: A = those VBLs, the last
+        ld a,(ED_PH)            ; picture's time (msx/far2.asm x_cad_set: the next one's ticks)
+        dec a                   ; (ED-209 coming: its cells in the idle time, a line a call: msx/ed209.asm
+        jr nz,wt1               ; x_ed_idle)
         ld a,FAR_BANK
         call mapa
         call ed_idle
@@ -19,18 +20,26 @@ wt1:
         sub b
         cp 2
         jr c,wait_tick
-        ld a,(vbl_count)
+        add a,b                 ; (the same read of vbl_count)
         ld (last_tick),a
+        sub b
         ret
 
-tick:
-        ld a,(is9958)
-        or a
-        jr nz,tk_go
-        call cam_ready38        ; V9938: while the page the camera needs is still being built, the
-        jr nz,tk_held           ; game holds its tick (robocop2's cam_lock): RoboCop never runs ahead
-tk_go:                          ; of the picture to be thrown back when the camera catches up
-        call camera_apply
+cad_set:                        ; A = the VBLs the last picture took: this picture's ticks into tk_left
+        ld b,a                  ; (msx/far2.asm x_cad_set, P7)
+        ld a,FAR2_BANK
+        call mapa
+        ld a,b
+        jp cad_far
+
+tick:                           ; a picture's first tick: NZ held, no tick (V9938: while the page the
+        ld a,(is9958)           ; camera needs is still being built the game holds its tick, robocop2's
+        or a                    ; cam_lock: RoboCop never runs ahead of the picture to be thrown back
+        jr nz,tk_go             ; when the camera catches up)
+        call cam_ready38
+        ret nz
+tk_go:                          ; a logic tick, Z (P7: one a picture, or 2-3 when the pictures are slow;
+        call camera_apply       ; the picture shows the last: msx/game.asm main)
         call read_input
         ld a,(demo)             ; (the attract's demo: its inputs, msx/far2.asm)
         or a
@@ -50,15 +59,27 @@ tk_go:                          ; of the picture to be thrown back when the came
         call tag_energy
         endif
         call shots_move
-        call robo_frames_comp
         call feed_step
-        call robo_sprites       ; (it feeds the VDP after the budget and after his upload too)
         call an_update          ; the props' animated cell (stage 1's police car's light)
+        call camera_decide
+        xor a
+        ret
+
+picture:                        ; the last tick's picture: RoboCop's composition, the sprites (the budget,
+        call robo_frames_comp   ; the uploads, the SAT), the HUD's row, the display registers in nx_*
+        call robo_sprites       ; (it feeds the VDP after the budget and after his upload too)
         call hud_update
         call feed_step
-        call camera_decide
         jp show_set
-tk_held:
+
+tk_more:                        ; Z when one more tick may run before the picture, its step shown: V9938
+        ld a,(is9958)           ; the camera's page shown or built (cam_ready38: after a flip the next
+        or a                    ; build waits for the VBL); V9958 no column being drawn and the ring whole
+        jp z,cam_ready38        ; for the camera now (a tick moves it 6 px at most, the ring keeps a
+        ld a,(cj_row)           ; column more each side)
+        cp CJ_END
+        jp nc,v58_need
+        or 1
         ret
 
 cam_ready38:                    ; V9938: Z when this tick's camera step can be shown: within the page
