@@ -149,7 +149,9 @@ tcl1:
         out (VDP_CTRL),a
         ld a,08Eh
         out (VDP_CTRL),a
-        ld a,e
+        ei                      ; (each pair alone with the interrupts off, msx/vdp.asm vram_ati: the
+        ld a,e                  ; split's interrupt waits no longer than one)
+        di
         out (VDP_CTRL),a
         ld a,d
         and 03Fh

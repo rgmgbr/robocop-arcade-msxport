@@ -416,6 +416,7 @@ fr_out:
         call map8
         im 1
         xor a
+        ld (isr_own),a          ; (the BIOS's routine again: vdp_busy puts R#15 back to 0)
         ld (joy),a
         ld (joy_old),a
         ld (joy_new),a
@@ -1406,6 +1407,8 @@ fr_isr:                         ; IM 2 with the front's routine at ISR_RAM (the 
         ld a,IM2_TAB/256
         ld i,a
         im 2
+        ld a,1                  ; (ours: vdp_busy leaves R#15 at 2, fisr_rom sets it first)
+        ld (isr_own),a
         ld a,FR_R19S            ; R#19: the effects' last refill (msx/sound.asm pcm_schf)
         out (VDP_CTRL),a
         ld a,080h+19

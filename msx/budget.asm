@@ -1367,10 +1367,8 @@ enc_new:
         ld bc,02800h
 enc3:
         add hl,bc
-        di
         ld a,7
-        call vram_at
-        ei
+        call vram_ati
         ld a,(iy+DR_NROWS)
         ld b,a
         push iy
@@ -1453,10 +1451,8 @@ enu_vram:                       ; A = a pattern slot: VRAM at it in up_set's pat
         ld bc,02000h            ; 1E000h
 env1:
         add hl,bc
-        di
         ld a,7
-        call vram_at
-        ei
+        call vram_ati
         pop bc
         pop hl
         ret

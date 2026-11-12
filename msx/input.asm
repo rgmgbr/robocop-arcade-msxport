@@ -64,13 +64,15 @@ read_input:
         if TAG
         call grade_keys
         endif
-        di                      ; joystick 1 straight from the PSG (the VBL's music writes the PSG: the
-        ld a,15                 ; BIOS's GTSTCK and GTTRIG select a register with interrupts on)
-        out (0A0h),a
-        in a,(0A2h)
-        and 0BFh                ; (port 1)
-        out (0A1h),a
+        ld a,15                 ; joystick 1 straight from the PSG (the VBL's music writes the PSG: the
+        di                      ; BIOS's GTSTCK and GTTRIG select a register with interrupts on); the
+        out (0A0h),a            ; interrupts off for each register's select and access only (the music
+        in a,(0A2h)             ; selects others, never 14 or 15, in between; F4b-1: the split's display
+        and 0BFh                ; off waited 99 T-states for both)
+        out (0A1h),a            ; (port 1)
+        ei
         ld a,14
+        di
         out (0A0h),a
         in a,(0A2h)             ; its pins, 0 pressed: bits 0-3 up, down, left, right; 4 A; 5 B
         ei

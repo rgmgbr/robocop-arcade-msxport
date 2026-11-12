@@ -12,15 +12,13 @@
 time_init:                      ; the stage's time ($231E: stage 1's 3:00), running: at the game's start
         call t_second           ; and each new life (player_restart $3D78; its sound $30, $26E6: msx/far2.asm
                                 ; plays it with the shutter's opening, robocop.asm at a new life)
-        di
-        ld (t_sub),a
-        ld a,(st_time)          ; (the map's: $2348)
+        ld (t_sub),a            ; (first: the VBL's clock then takes no second off before the rest is set,
+        ld a,(st_time)          ; so the interrupts stay on: F4b-1) (the map's: $2348)
         ld (t_min),a
         xor a
         ld (t_sec),a
         inc a
         ld (t_run),a
-        ei
         ret
 t_second:                       ; A = the VBLs of a second: the arcade's is 58 frames at 57.44 Hz (1.01 s),
         ld a,(RG9SAV)           ; here 61 at 60 Hz, 50 at 50 Hz
@@ -72,14 +70,16 @@ hud_update:                     ; this tick's strip: the values read; when one c
         endif
         ld a,(r_energy)
         ld (hn_blk),a
-        di
-        ld a,(t_min)
-        ld (hn_blk+h_tmin-h_e),a
-        ld a,(t_sec)
-        ld (hn_blk+h_tsec-h_e),a
+        ld hl,(t_min)           ; the minutes and the seconds in one read (the VBL's clock changes them
+        ld (hn_blk+h_tmin-h_e),hl   ; together; no interrupts off: F4b-1, h_tsec after h_tmin)
+        if t_sec-t_min-1
+        error "msx/hud.asm: hud_update reads t_min and t_sec as a word"
+        endif
+        if h_tsec-h_tmin-1
+        error "msx/hud.asm: hud_update writes h_tmin and h_tsec as a word"
+        endif
         ld a,(b_hp)
         ld (hn_blk+h_bhp-h_e),a
-        ei
         ld a,(b_on)
         ld (hn_blk+h_bon-h_e),a
         ld a,(b_step)
@@ -387,12 +387,14 @@ hc_page:                        ; A = A16-A14, DE = A13-A0, HL -> 32 bytes: 8 li
         ld b,8
 hcp1:
         push bc
-        di
         ld a,(hc_hi)
+        di
         out (VDP_CTRL),a
         ld a,08Eh
-        out (VDP_CTRL),a        ; R#14 = A16-A14
+        out (VDP_CTRL),a        ; R#14 = A16-A14 (each pair alone with the interrupts off, msx/vdp.asm
+        ei                      ; vram_ati: the split's interrupt waits no longer than one)
         ld a,e
+        di
         out (VDP_CTRL),a
         ld a,d
         or 040h

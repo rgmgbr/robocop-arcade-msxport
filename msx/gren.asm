@@ -66,9 +66,7 @@ gcl2:
         push bc
         ex de,hl
         ld a,GN_Y/128
-        di
-        call vram_at
-        ei
+        call vram_ati
         ex de,hl
         ld b,GN_LINE
         ld c,VDP_DATA

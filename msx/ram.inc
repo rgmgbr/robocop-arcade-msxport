@@ -82,6 +82,9 @@ tag_buf:   equ VARS+119        ; 32 bytes: its pattern being made
                                ; (VARS+151 to +199 were freed when sat_buf moved; it was 88 bytes, and 19
                                ; sprites of his and 3 shots wrote its 216 over the first shot's aim:
                                ; the shot went any way, the user on test9)
+isr_own:   equ VARS+151        ; 1: our interrupt routines take the interrupts (IM 2: isr_install's, the
+                               ; front's fr_isr), each setting R#15 before its status reads; 0 (restart's
+                               ; clear, fr_out): the BIOS's, which reads S#0 without (msx/vdp.asm vdp_busy)
 sh_tab:    equ VARS+152        ; NSHOTS x 4: the shots' rows (y, x, pattern, kind; y HIDE_Y: none)
                                ; (VARS+164 to +167: r_kfrom, r_kv above)
 last_cmd:  equ VARS+168        ; 15 bytes: the VDP command issued last, its band (msx/vdp.asm)

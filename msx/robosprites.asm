@@ -349,10 +349,8 @@ rs4:
         add a,a
         inc a
         ld b,a                  ; 4 (the enemy's + his + the bullets + the shots) + 1 bytes
-        di
         ld a,7
-        call vram_at
-        ei
+        call vram_ati
         ld hl,sat_buf
         ld c,VDP_DATA
         call outi_b
