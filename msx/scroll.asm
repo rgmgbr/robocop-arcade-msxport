@@ -234,10 +234,18 @@ vrows_w:                        ; (far calls into msx/vscroll_far.asm)
         ld a,FAR2_BANK
         call mapa
         jp v_rows
-cam_ya_w:
+camv_app_w:
         ld a,FAR2_BANK
         call mapa
-        jp cam_yapp
+        jp camv_app
+camv_dec_w:
+        ld a,FAR2_BANK
+        call mapa
+        jp camv_dec
+camv_rdy_w:
+        ld a,FAR2_BANK
+        call mapa
+        jp camv_rdy
 
 cx_of:                          ; A = cam_x / 16
         ld hl,(cam_x)
@@ -476,6 +484,9 @@ cmd_page:                       ; HMMM 240 x PLAY_H, the play field's lines (SX,
 ; --- the camera (player_camera, $18772): it keeps RoboCop's anchor within 136 px of the left edge,
 ; moving at most 6 px a tick; in stage 1 it never moves back.
 camera_decide:
+        ld a,(st_flags)         ; (the vertical maps: both axes with the arcade's locks, far)
+        rrca
+        jp c,camv_dec_w
         ld a,(cam_rem)
         or a
         jr nz,cd_step
@@ -506,17 +517,12 @@ cd_all:
         ld a,(cam_rem)
         sub b
         ld (cam_rem),a
-        ld a,(st_flags)         ; (the vertical maps: the camera's y too, msx/vscroll_far.asm)
-        rrca
-        ret nc
-        ld a,FAR2_BANK
-        call mapa
-        jp cam_ydec
+        ret
 
 camera_apply:                   ; cam_x += cam_step, within [0, st_cam_max]
-        ld a,(st_flags)         ; (the vertical maps: cam_y += cam_ystep, msx/vscroll_far.asm)
+        ld a,(st_flags)         ; (the vertical maps: both axes, msx/vscroll_far.asm)
         rrca
-        call c,cam_ya_w
+        jp c,camv_app_w
         ld a,(cam_step)
         or a
         ret z

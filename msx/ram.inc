@@ -319,6 +319,8 @@ v_eby:     equ rj_base+1       ; word: the world y of the play field's line -15 
 v_shy:     equ v_eby+2         ;   line's), the shots' lowest y (264 in maps 1 and 5), and the line that
 hide_y:    equ v_shy+2         ;   hides a sprite (R#23 + 216, never 216: HIDE_Y in maps 1 and 5);
                                ;   the camera's (msx/vscroll_far.asm v_lims)
+cam_lk:    equ hide_y+1        ; the vertical maps' camera locks this tick ($FF8FA9: bit 0 right, 1
+cam_blk:   equ cam_lk+1        ;   down, 2 left, 3 up) and the block locks the last move found
 HUD:       equ VARS+1024       ; E400h-E47Fh: the HUD (tools/msxhud.py's cells, HUD_* places)
 h_row:     equ HUD             ; 32: the strip's cells this tick
 h_shown:   equ HUD+32          ; 32: the cells VRAM holds (FFh: to be drawn)

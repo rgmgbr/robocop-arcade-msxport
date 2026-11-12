@@ -61,6 +61,9 @@ tk_held:
         ret
 
 cam_ready38:                    ; V9938: Z when this tick's camera step can be shown: within the page
+        ld a,(st_flags)         ; (the vertical maps: both ways, msx/vscroll_far.asm)
+        rrca
+        jp c,camv_rdy_w
         ld a,(cam_step)         ; shown, or the next page built, or none to come (the stage's end:
         or a                    ; camera_apply waits at the edge); NZ while it is being built
         ret z

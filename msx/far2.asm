@@ -21,9 +21,11 @@ j_game_init: jp x_game_init
 j_pg_aim:    jp pg_aim_x
 j_pg_ground: jp pg_ground_x
 j_pg_air:    jp pg_air_x
-j_cam_ydec:  jp x_cam_ydecide
-j_cam_yapp:  jp x_cam_yapply
+j_camv_dec:  jp x_camv_decide
+j_camv_app:  jp x_camv_apply
 j_v_rows:    jp x_vrows
+j_camv_rdy:  jp x_camv_ready
+        include "camlocks.inc"  ; (the camera's locks by map: tools/mkrom.py)
 
         include "gameinit_far.asm"
         include "pground_far.asm"
