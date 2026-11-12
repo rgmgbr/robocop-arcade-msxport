@@ -10,11 +10,19 @@ at 512, tiles2 at 768; xBGR_888: word = G<<8 | R, ext low byte = B).
 
 Writes <out>/stage<N>_front.png (pen 0 transparent), _back.png (opaque, as MAME draws the back
 layer) and _joined.png: the front over the back, which the port scrolls as one picture (no
-parallax). The back is about half as wide, since it was drawn to scroll at half speed, so it is laid
-at 1:1 and repeated across the stage, with the smallest phase that puts every seam behind fully
-opaque front columns (a building). Prints the block maps' used extents and the distinct tiles. With --check FRAME.png
-(a sprite-less MAME snapshot of the stage), finds the front layer's position in it and reports how
-many of the front's opaque pixels match.
+parallax). The back scrolls slower than the front (a quarter of the camera's moves where the stage's
+$24C2 record holds -2: maps 1, 4, 5 both ways, map 7 across only; REA, FUN_2358 and FUN_44D4) and
+starts at the front's scroll, so it is laid at 1:1 in world coordinates (as the arcade shows it at
+the stage's start) and repeated across the stage:
+- when its block map repeats with a period shorter than its width (map 4: 1 2 1 2 under 3 3 3 3,
+  map 5: 1 1 1 1, map 7: 1 2 1 2), by that period of blocks, world-aligned: no seam at all;
+- else (stage 1: 1 2 3) its whole width, with the smallest phase that puts every seam behind fully
+  opaque front columns (a building).
+A tile code past the region's end is taken modulo its count, as MAME's tile_data::set does (map 6's
+back blocks pointer, $2FBA8, points at the block maps: its words are not tiles).
+Prints the block maps' used extents and the distinct tiles. With --check FRAME.png (a MAME snapshot
+of the stage), finds the front layer's position in it and reports how many of the front's opaque
+pixels match.
 
 usage: levelmap.py <set .zip> <maincpu.bin> <pal.bin> <palx.bin> <stage> <out dir> [--check FRAME.png]
 (needs numpy and Pillow)
@@ -76,9 +84,10 @@ def layer(prog: bytes, stage: int, which: str, tiles: np.ndarray, pal: np.ndarra
             for t, w in enumerate(words):
                 ty, tx = divmod(t, 16)
                 y0, x0 = by * 256 + ty * 16, bx * 256 + tx * 16
-                pens[y0:y0 + 16, x0:x0 + 16] = tiles[w & 0xFFF]
+                code = (w & 0xFFF) % len(tiles)     # (MAME: rawcode % elements)
+                pens[y0:y0 + 16, x0:x0 + 16] = tiles[code]
                 pals[y0:y0 + 16, x0:x0 + 16] = w >> 12
-                codes.add(w & 0xFFF)
+                codes.add(code)
     rgb = pal[base + pals.astype(np.int32) * 16 + pens]
     return bmap, used, pens, rgb, codes, (bmap_at, blocks_at)
 
@@ -95,6 +104,48 @@ def seam_phase(opaque_col: np.ndarray, bw: int) -> int:
     return next((p for p in range(bw) if seam_ok(opaque_col, bw, p)), 0)
 
 
+def block_period(bmap: np.ndarray, rows: range, cols: range) -> int | None:
+    """The smallest period k (in blocks, below the box's width) with which every used row of the
+    block map repeats: blocks k apart are equal wherever both are set, and every row that holds a
+    block holds one in each of the k phases. None when there is none."""
+    for k in range(1, len(cols)):
+        ok = True
+        for r in rows:
+            row = [int(bmap[r, c]) for c in cols]
+            if not any(row):
+                continue
+            for ph in range(k):
+                vals = {v for v in row[ph::k] if v}
+                if len(vals) != 1:
+                    ok = False
+                    break
+            if not ok:
+                break
+        if ok:
+            return k
+    return None
+
+
+def periodic_back(b_rgb: np.ndarray, bmap: np.ndarray, back_used: np.ndarray, k: int,
+                  front_rows: range, front_cols: range) -> np.ndarray:
+    """The back under the front's box at 1:1 in world coordinates, each block row repeated every k
+    blocks (the block map's own period) from the back's first used column; rows without back
+    blocks keep what the back layer draws there (tile 0: palette 0, pen 0)."""
+    (by0, bx0), (by1, bx1) = back_used.min(0), back_used.max(0)
+    out = np.zeros((256 * len(front_rows), 256 * len(front_cols), 3), np.uint8)
+    for i, r in enumerate(front_rows):
+        for j, c in enumerate(front_cols):
+            src = (r, c)
+            if by0 <= r <= by1:
+                ph = (c - bx0) % k
+                cand = [cc for cc in range(bx0 + ph, bx1 + 1, k) if bmap[r, cc]]
+                if cand and not (bx0 <= c <= bx1 and bmap[r, c]):
+                    src = (r, cand[0])
+            out[256 * i:256 * (i + 1), 256 * j:256 * (j + 1)] = \
+                b_rgb[256 * src[0]:256 * (src[0] + 1), 256 * src[1]:256 * (src[1] + 1)]
+    return out
+
+
 def search(mask: np.ndarray, rgb: np.ndarray, frame: np.ndarray, top: int = 24, bottom: int = 16):
     """Where the layer (opaque mask, colours) sits in a snapshot: a coarse pass on every 4th pixel
     and position, then a full pass within 4 pixels. The HUD's rows are left out. Returns
@@ -106,7 +157,7 @@ def search(mask: np.ndarray, rgb: np.ndarray, frame: np.ndarray, top: int = 24, 
     def score(x: int, y: int, step: int) -> float:
         m = mask[y + top:y + fh - bottom, x:x + fw][::step, ::step]
         n = m.sum()
-        if n < 50:
+        if n < max(50, m.size // 4):  # (an L-shaped map: a sliver of the front is no match)
             return -1.0
         eq = (rgb[y + top:y + fh - bottom, x:x + fw][::step, ::step] == fr[::step, ::step]).all(-1)
         return float((eq & m).sum()) / n
@@ -168,30 +219,37 @@ def main(argv: list[str]) -> int:
     front = np.dstack([f_rgb, np.where(f_pens > 0, 255, 0).astype(np.uint8)])[box]
     Image.fromarray(front).save(out / f"stage{stage}_front.png")
     Image.fromarray(b_rgb[box]).save(out / f"stage{stage}_back.png")
-    # No parallax: the back layer at 1:1 under the front, aligned at the stage's start and repeated
-    # across its width (the back is about half as wide: it was drawn to scroll at half speed). With no
-    # back layer (stage 2), black under the front's transparent pixels.
+    # No parallax: the back layer at 1:1 under the front, aligned at the stage's start (world
+    # coordinates: both layers start at the camera's start, FUN_2358) and repeated across its width
+    # (it scrolls at a quarter of the camera's speed, so it is narrower). With no back layer (maps 2
+    # and 3), black under the front's transparent pixels.
     fh_, fw_ = front.shape[:2]
+    f_opaque = (f_pens > 0)[box]
     if len(res["back"][1]) == 0:
-        joined = np.where((f_pens > 0)[box][..., None], f_rgb[box], 0).astype(np.uint8)
-        Image.fromarray(joined).save(out / f"stage{stage}_joined.png")
-        print(f"no back layer: black under the front; pictures: {out}/stage{stage}_front.png, _back.png, "
-              f"_joined.png ({joined.shape[1]} x {joined.shape[0]})")
-        return 0
-    (by0, bx0), (by1, bx1) = res["back"][1].min(0), res["back"][1].max(0)
-    back_box = b_rgb[by0 * 256:(by1 + 1) * 256, bx0 * 256:(bx1 + 1) * 256]
-    fh_, fw_ = front.shape[:2]
-    bw = back_box.shape[1]
-    opaque_col = (f_pens > 0)[box].all(0)  # front columns that hide the back on every row
-    phase = seam_phase(opaque_col, bw)
-    reps = -(-(fw_ + phase) // bw)
-    back_wide = np.tile(back_box, (1, reps, 1))[:, phase:phase + fw_]
-    print(f"back repeated every {bw} px, phase {phase}: every seam behind an opaque front column"
-          if seam_ok(opaque_col, bw, phase) else f"back repeated every {bw} px, phase {phase}: a seam stays visible")
-    back_full = np.zeros((fh_, fw_, 3), np.uint8)
-    rows = min(fh_, back_wide.shape[0])
-    back_full[:rows] = back_wide[:rows]
-    joined = np.where((f_pens > 0)[box][..., None], f_rgb[box], back_full)
+        joined = np.where(f_opaque[..., None], f_rgb[box], 0).astype(np.uint8)
+        print("no back layer: black under the front")
+    else:
+        b_map, b_used = res["back"][0], res["back"][1]
+        (by0, bx0), (by1, bx1) = b_used.min(0), b_used.max(0)
+        k = block_period(b_map, range(by0, by1 + 1), range(bx0, bx1 + 1))
+        if k is not None:
+            back_full = periodic_back(b_rgb, b_map, b_used, k, range(fy0, fy1 + 1), range(fx0, fx1 + 1))
+            print(f"back repeated every {k} block(s) ({256 * k} px), world-aligned: its block map's own period")
+        else:
+            back_box = b_rgb[by0 * 256:(by1 + 1) * 256, bx0 * 256:(bx1 + 1) * 256]
+            bw = back_box.shape[1]
+            opaque_col = f_opaque.all(0)  # front columns that hide the back on every row
+            phase = seam_phase(opaque_col, bw)
+            reps = -(-(fw_ + phase) // bw)
+            back_wide = np.tile(back_box, (1, reps, 1))[:, phase:phase + fw_]
+            print(f"back repeated every {bw} px, phase {phase}: every seam behind an opaque front column"
+                  if seam_ok(opaque_col, bw, phase) else f"back repeated every {bw} px, phase {phase}: a seam stays visible")
+            back_full = np.zeros((fh_, fw_, 3), np.uint8)
+            top = (by0 - fy0) * 256     # the back's rows at their world place (stage 1: the same row)
+            src0, dst0 = max(0, -top), max(0, top)
+            rows = max(0, min(fh_ - dst0, back_wide.shape[0] - src0))
+            back_full[dst0:dst0 + rows] = back_wide[src0:src0 + rows]
+        joined = np.where(f_opaque[..., None], f_rgb[box], back_full)
     Image.fromarray(joined).save(out / f"stage{stage}_joined.png")
     print(f"pictures: {out}/stage{stage}_front.png, _back.png, _joined.png ({joined.shape[1]} x {joined.shape[0]})")
     if check:
@@ -203,6 +261,12 @@ def main(argv: list[str]) -> int:
             score, x, y = best
             print(f"check: the front layer matches {100 * score:.2f} % of its opaque pixels in {check} "
                   f"at x {x + fx0 * 256}, y {y + fy0 * 256} (world pixels)")
+            fh, fw = frame.shape[:2]       # the joined picture there (the snapshot's sprites and HUD
+            win = joined[y:y + fh, x:x + fw].astype(np.int16)       # count as misses)
+            eq = (win == frame[:win.shape[0], :win.shape[1]]).all(-1)
+            behind = ~mask[y:y + fh, x:x + fw]
+            print(f"check: the joined picture matches {100 * eq.mean():.2f} % of the snapshot's pixels there, "
+                  f"{100 * eq[behind].mean() if behind.any() else 100.0:.2f} % of those where the front is transparent")
     return 0
 
 
