@@ -331,7 +331,7 @@ rs_s9:
         push de
         ld a,e
         or a
-        ld hl,03A00h+4*SPR0     ; 1FA00h
+        ld hl,02E00h+4*SPR0     ; 1EE00h
         jr z,rs4
         ld hl,02A00h+4*SPR0     ; 1EA00h
 rs4:

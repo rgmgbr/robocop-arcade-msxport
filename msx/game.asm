@@ -21,7 +21,9 @@
 ;   loaded from the ROM as the scroll wants them (tiles.asm; engine 2).
 ;
 ; Sprites (sprite mode 2): two sets of tables, swapped by the VBL (R#5, R#6):
-;   set 0: patterns 1F000h, colours 1F800h, attributes 1FA00h; set 1: 1E000h, 1E800h, 1EA00h.
+;   set 0: patterns 1F000h, colours 1EC00h, attributes 1EE00h; set 1: 1E000h, 1E800h, 1EA00h
+;   (set 0's colours and attributes below its patterns since F4: page 3's lines 1008-1023 free for
+;   the vertical maps' HUD strip).
 ; A test build's tag takes attributes 0-3 and pattern slots 60-63 in both; the enemy follows (SPR0),
 ; then RoboCop, the enemies' bullets and his shots (behind him, as the arcade draws them; a shot or
 ; bullet takes a row only while it is on the plane). RoboCop's composition (tools/msxsprites.py) in

@@ -35,7 +35,7 @@ regtab:
         db 1,022h               ; display off, VBL interrupt, 16x16 sprites
         db 0,006h               ; G4 = SCREEN 5
         db 2,01Fh               ; page 0
-        db 5,0F7h,11,003h       ; sprite set 0: colours 1F800h, attributes 1FA00h (mode 2),
+        db 5,0DFh,11,003h       ; sprite set 0: colours 1EC00h, attributes 1EE00h (mode 2),
         db 6,03Eh               ;  patterns 1F000h
         db 7,001h               ; the border black: entry 1 (entry 0 is the stage's dark olive, 10 % of
         db 8,028h               ;  its tiles: TP on keeps it, colour 0 no longer the border's; the user,

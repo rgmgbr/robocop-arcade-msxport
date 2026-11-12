@@ -5,7 +5,7 @@ show_set:                       ; the tick's display: scroll registers and the s
         ld a,(spr_set)
         xor 1
         ld (spr_set),a
-        ld bc,0F73Eh            ; set 0: R#5 F7h (attributes 1FA00h), R#6 3Eh (patterns 1F000h)
+        ld bc,0DF3Eh            ; set 0: R#5 DFh (attributes 1EE00h), R#6 3Eh (patterns 1F000h)
         jr z,ss1
         ld bc,0D73Ch            ; set 1: R#5 D7h (1EA00h), R#6 3Ch (1E000h)
 ss1:
