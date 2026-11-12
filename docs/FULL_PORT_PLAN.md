@@ -469,6 +469,23 @@ test89 and fixed):**
   leaves page 3 alone), where maps 1 and 5 black it out with the rest; to check against the arcade's
   READY? and match maps 1 and 5.
 
+**test90's gate (2026-11-12; report build/archive/w3/gates90.md): PASS.**
+- test90 = e8f10af, `make rom TAG=90` (SHA-256 2017d8a8...); the V2 preview test90b = `make rom TAG=91
+  CAD=3,8,5,2` (4e7e9383..., "TEST91" on screen: mkrom's tag is a number). Notes for both:
+  build/archive/w3/gates90/ROBOCOP_ARCADE_test90.txt.
+- Checked (openMSX, random power-on RAM, 49 runs): the split in maps 2, 3 and 5 on the four Z80
+  machines (23,157 splits: no write that acts at once in a shown line, no double split, no late
+  display off, worst interrupt delay 65 T; every S#1 read that may take FH 29.1/34.6 us or more before
+  the next write); the R800's split in test89's places; frames exact: map 1 75, maps 2 and 3 80, map 5
+  12, the police car's light 20 (every write with FAR2's bytes); mus_cmd 1, 6, 1, 1 at maps 1, 2, 3,
+  5; too fast 0, audit clean, Pico+ 0. Speed against test89 (ticks a second, same walks): map 1's
+  40-100 s Expert 11.0 -> 14.3, HB-F1XDJ 11.1 -> 15.5 (7.5-8 pictures); maps 2 and 3 14-16 -> 19-22;
+  the turbo R the same. test90b: map 1's 75 frames exact, its calm window nearer a tick a picture.
+- Seen on the way: F4c-1's bike/field-gunman race shows in test90 the other way round (map 2 to its
+  end, C-BIOS MSX2: a window gunman's new frame cut the top of the bike's front wheel, 59 pixels for
+  4 s; 221 of 225 frames exact); the Expert's map 5 hold (25 VBLs, the V9938's page build behind the
+  field jobs, f4c2's) is the longest tick.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
