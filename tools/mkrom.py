@@ -327,7 +327,8 @@ def main(argv: list[str]) -> int:
     ] + [f"FAR{n + 1}_BANK:  equ {far_bank + n}" for n in range(1, len(fars))] + [
         f"SFX_BANK:   equ {SFX_BANK}",
     ] + an_eq + [f"{name}_BANK: equ {b}" for name, _, b in blob_at]) + "\n" + "".join(
-        path.with_suffix(".inc").read_text() for _, path, _ in blob_at if path.with_suffix(".inc").exists()))
+        path.with_suffix(".inc").read_text() for name, path, _ in blob_at
+        if path.with_suffix(".inc").exists() and not (name[:1] in "TMS" and name[1:].isdigit())))   # (--map's: none)
     pat = tag_patterns(f"TEST{tag}".ljust(6) + f"{tuning['ENERGY']:02d}") if tag else bytes(128)
     digits = b"".join(bytes(g << 3 for g in FONT[str(d)]) for d in range(10))
     (out.parent / "tag.inc").write_text(

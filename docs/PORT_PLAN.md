@@ -1297,6 +1297,31 @@ around the stage".
   - At boot the game maps bank 255 at A000h and compares. On a device that holds less, it stops on
     a SCREEN 0 message instead of crashing in the attract's pictures (bank 128 on).
   - Checked with a 1 MiB copy on the Expert. Fixed code 15,783 bytes.
+- **F3 (2026-11-11 night): the rounds, and map 5** (docs/FULL_PORT_PLAN.md, step F3).
+  - The map's values in RAM (st_*, E2DAh on) from its st_tab entry (stage_set): columns, a row's
+    bytes, the camera's last x, the spawner's end, the tiles', map's and spawn list's banks and
+    records, the tune, the minutes, map 1's flag. Map 1's own things (ED-209, the police car's
+    light, the V9958's patched cells, the crates) run only with st_one.
+  - The rounds (round_table $3EE2): a stage's clear gives the clear's points ($3BCC), then the next
+    round through restart in the front's mode 2: RAM cleared but st_carry (score, lives, round), no
+    attract. Passed over for now: the bonus rounds, the ending, the maps not converted yet.
+  - A map without its boss yet ends when the camera is at its last x and RoboCop within 40 px of
+    the right edge: the arcade's clear sequence (ED-209's phase 3), as map 1's after ED-209.
+  - tools/mkrom.py --map N=prefix (Makefile MAPS): a map's tiles (cache strips), its map's words
+    with the ground in bits 15 (solid) and 14 (street), its spawn list; build/rom/stages.inc holds
+    st_tab's rows for maps 2-7. gnd_probe reads the other maps' ground from MAPRAM.
+  - Maps are converted in stage 1's palette for now (tools/msxlevel.py --pal): the enemies', field
+    gunmen's and ED-209's pictures were converted against it; a palette per map later, with the
+    user's approval.
+  - test79: map 5 in (96 x 16 cells, 161 tiles, 84 spawn records; the types not ported yet are
+    passed over by the spawner). Played on the Expert: map 1, a forced clear, map 5 to its end
+    (its clear sequence), then the title; its five pictures exact against its conversion; map 1's
+    75 exact.
+  - Known gap (tonight's skeleton): RoboCop has stage 1's flat street only. In map 5 the arcade's
+    raised deck (x 1040-1550) has a wall under it and stairs up and down (the arcade's ground
+    cells $85/$87/$89/$8B); here he walks the street under it. The arcade's ground and
+    player_ground, the stairs, the lifts and the vertical camera are the next steps (the night's
+    spec: build/archive/night/spec_movement.md).
 - **test75 (2026-11-11): the music walks its voices only when a record ends.**
   - The chips' writes are the same: 121,665 in 39 s of the attract, the largest shift 581 us.
   - Measured as P0 of the speed plan (docs/FULL_PORT_PLAN.md, "Speed"). The gain is small: the

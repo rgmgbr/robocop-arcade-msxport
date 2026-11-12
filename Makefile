@@ -30,6 +30,9 @@ msxlevel: level
 		$(BUILD)/level/stage$(STAGE)_props58.png
 	$(VPYTHON) -I tools/ground.py $(IMG)/maincpu.bin $(STAGE) $(BUILD)/conv/stage$(STAGE).png $(BUILD)/conv/stage$(STAGE)
 
+# The other maps in the ROM (tools/mkrom.py --map: each one's converted play field, ground and spawn
+# list, build/rom/spawn<N>.bin; maps of one 256-line page until the vertical scroll): MAPS.
+MAPS ?= 5
 # The game (msx/game.asm) as a Konami SCC MegaROM: build/rom/game.rom, or with TAG=n a test build
 # showing "TEST n": build/rom/game_test<n>.rom. A test build sent to the user is copied by hand into
 # build/msx (iCloud), with its notes and SHA-256.
@@ -55,7 +58,8 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike music sfx front fil
 		--ram2 msx/ram2.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
 		--blobhi TITLE=$(BUILD)/conv/title.bin --blobhi STORY=$(BUILD)/conv/story.bin \
 		--blobhi BPP=$(BUILD)/conv/bp_pic.bin --blobhi BPD=$(BUILD)/conv/bp_data.bin \
-		--blobhi FILM1=$(BUILD)/conv/film1.bin --blobhi FILM2=$(BUILD)/conv/film2.bin
+		--blobhi FILM1=$(BUILD)/conv/film1.bin --blobhi FILM2=$(BUILD)/conv/film2.bin \
+		$(foreach m,$(MAPS),--map $(m)=$(BUILD)/conv/stage$(m))
 
 # The whole port's ROM budget (tools/rombudget.py, docs/ROM_BUDGET.md): every stage's tiles and every
 # object type's frames from the arcade's data, priced at stage 1's conversions
