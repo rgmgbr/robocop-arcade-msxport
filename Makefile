@@ -45,12 +45,16 @@ ENERGY ?= 40
 # no death a life and the time out kills no more. The ROM: build/rom/game_test<n>_cheat.rom.
 CHEAT ?=
 INVULN ?=
+# P7, several logic ticks a picture when the pictures are slow (tools/mkrom.py --cad MAX,ADAPT,DOWN,ONE;
+# msx/far2.asm x_cad_set): robocop2's plain rule by default; CAD=3,8,5,2 keeps the light scenes at a tick
+# a picture; CAD=1,8,5,1 a tick a picture (the control build)
+CAD ?= 3,8,4,2
 rom: msxlevel sprites enemies hud field ed209 boom gren bike music sfx front film
 	@mkdir -p $(BUILD)/rom
 	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin DB28 --inc $(BUILD)/rom/spawn1.inc
 	$(PYTHON) -I tools/mkrom.py $(BUILD)/conv/stage1 96 msx/game.asm \
 		$(BUILD)/rom/game$(if $(TAG),_test$(TAG))$(if $(filter 1,$(CHEAT)),_cheat).rom $(if $(TAG),--tag $(TAG)) \
-		$(if $(filter 1,$(CHEAT)),--cheat) $(if $(filter 1,$(INVULN)),--invuln) --damage $(DAMAGE) --energy $(ENERGY) \
+		$(if $(filter 1,$(CHEAT)),--cheat) $(if $(filter 1,$(INVULN)),--invuln) --damage $(DAMAGE) --energy $(ENERGY) --cad $(CAD) \
 		--blob SPR=$(BUILD)/conv/robocop_spr.bin \
 		--blob ENE=$(BUILD)/conv/enemies_spr.bin \
 		--blob HUD=$(BUILD)/conv/hud.bin \

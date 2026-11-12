@@ -28,11 +28,17 @@ next round as at its clear; F4 fills RoboCop's energy), and --invuln (with --che
 off at a hit and no life at a death, and the time out kills no more (msx/robocop.asm robo_loss,
 st_dying; msx/shots.asm r_jumpcheck). Their code is assembled only in such builds (CHEAT, INVULN).
 
+P7 (msx/far2.asm x_cad_set, robocop2's D2): --cad MAX,ADAPT,DOWN,ONE sets the logic ticks a picture may
+run when the pictures are slow: at most MAX (1-3); 2 from 4 VBLs a picture (after a picture of 2-3
+ticks, from DOWN), MAX from ADAPT VBLs at 60 Hz (a VBL less at 50 Hz); map 1 at most ONE. The default
+3,8,4,2 is robocop2's plain rule; 3,8,5,2 keeps the light scenes at a tick a picture (the hysteresis);
+1,8,5,1 runs a tick a picture through the same code (the control build).
+
 A test build (--tag N) shows "TEST N" in hardware sprites (tag.inc: the text in the palette's
 lightest entry over a bar in its darkest), so that a photo of a real machine tells which build it runs. The image must not hold "OPLL": the MSX Pico+ firmware
 then takes a Konami SCC ROM for an FM-PAC game (robocop2, 2026-10-22).
 
-usage: mkrom.py <level prefix, e.g. build/conv/stage1> <cols> <asm> <out.rom> [--tag N [--cheat [--invuln]]] [--damage N] [--energy N] [--blob NAME=file ...] [--ram2 asm] [--far asm ...] [--snd asm] [--sfx blob] [--blobhi NAME=file ...]
+usage: mkrom.py <level prefix, e.g. build/conv/stage1> <cols> <asm> <out.rom> [--tag N [--cheat [--invuln]]] [--damage N] [--energy N] [--cad MAX,ADAPT,DOWN,ONE] [--blob NAME=file ...] [--ram2 asm] [--far asm ...] [--snd asm] [--sfx blob] [--blobhi NAME=file ...]
 (the prefix's .til, .map and .pal come from tools/msxlevel.py; z80asm assembles the code)
 """
 from __future__ import annotations
@@ -203,6 +209,16 @@ def main(argv: list[str]) -> int:
             i = argv.index(opt)
             tuning[name] = int(argv[i + 1])
             argv = argv[:i] + argv[i + 2:]
+    cad = (3, 8, 4, 2)                          # P7: a picture's ticks at most, the VBLs a picture for MAX
+    if "--cad" in argv:                         # (60 Hz), for 2 after a picture of 2-3 ticks, map 1's most
+        i = argv.index("--cad")
+        cad = tuple(int(v) for v in argv[i + 1].split(","))
+        argv = argv[:i] + argv[i + 2:]
+    if len(cad) != 4 or not (1 <= cad[0] <= 3 and cad[1] >= 5 and 4 <= cad[2] <= cad[1]
+                             and min(2, cad[0]) <= cad[3] <= cad[0]):
+        print("--cad MAX,ADAPT,DOWN,ONE: 1 <= MAX <= 3, ADAPT >= 5, 4 <= DOWN <= ADAPT, min(2, MAX) <= ONE <= MAX",
+              file=sys.stderr)
+        return 2
     ram2 = None
     if "--ram2" in argv:                        # the code run from RAM (msx/ram2.asm), after the main
         i = argv.index("--ram2")                # code, with its labels
@@ -469,6 +485,10 @@ def main(argv: list[str]) -> int:
         f"ENERGY:     equ {tuning['ENERGY']}",
         f"CHEAT:      equ {cheat['CHEAT']}",
         f"INVULN:     equ {cheat['INVULN']}",
+        f"CAD_MAX:    equ {cad[0]}",
+        f"CAD_ADAPT:  equ {cad[1]}",
+        f"CAD_DOWN:   equ {cad[2]}",
+        f"CAD_ONE:    equ {cad[3]}",
         f"TAG_FG:     equ {lightest_darkest(pal)[0]}",
         f"TAG_BG:     equ {lightest_darkest(pal)[1]}",
         f"RAM2_BANK:  equ {ram2_bank}",
@@ -660,7 +680,7 @@ def main(argv: list[str]) -> int:
     print(f"ROM budget: {len(held)} of 256 banks hold data, {256 - len(held)} empty "
           f"(the 2 MiB limit: docs/ROM_BUDGET.md)")
     cheats = "".join(f", {n.lower()}" for n in ("CHEAT", "INVULN") if cheat[n])
-    print(f"{out}: {len(image)} bytes{f', test tag TEST{tag}' if tag else ''}{cheats}; code {len(body)}, {len(til) // 128} tiles in "
+    print(f"{out}: {len(image)} bytes{f', test tag TEST{tag}' if tag else ''}{cheats}, P7 {','.join(map(str, cad))}; code {len(body)}, {len(til) // 128} tiles in "
           f"{len(tiles) // 2048} strips, map {cols}x{rows} in bank {map_bank}"
           + "".join(f", {name} from bank {b}" for name, _, b in blob_at)
           + (f", RAM code {len(r2)} bytes in bank {ram2_bank}" if r2 else "")

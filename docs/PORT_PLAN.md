@@ -107,6 +107,8 @@ and a run on a freshly powered machine. Release candidates go to the user for th
      - the gun draw (frames $2F-$37) at x 985, provisional until the stage's events are read;
      - the logic runs every second VBL; the VBL hook (H.TIMI) sets scroll and sprite tables in one
        VBL from double-buffered sprite sets; the main loop feeds the VDP without waiting on it.
+       Since F4c-2 (P7, below) a picture shows the last of 1-3 logic ticks when the pictures are
+       slow.
      - Checked: `tools/checkframe.py` finds 33 dumps exact (11 moments on the Gradiente Expert 2.0,
        Sony HB-F1XDJ and Panasonic FS-A1GT, freshly powered).
      - Shooting (weapon 0, the Auto-9): player_attack's timing (a shot every 4 ticks at most,
@@ -1344,6 +1346,19 @@ around the stage".
     FS-A1GT; map 1's 75 exact on the five machines at every step.
   - Not yet in maps 2 and 3: their own enemy types (the spawner passes over them), the shutters
     ($11), the bosses (a map ends at its camera end), their palettes and tunes (stage 1's).
+- **F4c-2 (2026-11-12): P7, several logic ticks a picture** (docs/FULL_PORT_PLAN.md 8.4, "Speed" and
+  section 6; the user's order: "velocidade no msx2: p7, vamos implementar, se deu certo no Robocop 2,
+  aqui também deve dar").
+  - The main loop: `wait_tick` gives the VBLs the last picture took; `cad_set` (msx/far2.asm
+    x_cad_set) this picture's ticks; `tick` holds on the V9938 as before, then `tk_go`, the logic;
+    up to 2 more `tk_go` while `tk_more` lets the next step be shown; then `picture` (his
+    composition, the sprites, the HUD's row, show_set). A stage's or the game's end ends the burst.
+  - The rule (robocop2's D2): 1 tick under 4 VBLs, 2 from 4, 3 from 8 VBLs at 60 Hz and 7 at 50 Hz,
+    map 1 at most 2 (tools/mkrom.py `--cad`, Makefile `CAD`, default 3,8,4,2).
+  - Held for the burst's picture: the muzzle flash (r_flh) and the enemies' hit flashes (DR_FLASH);
+    a new life blinks every other picture (spr_set's parity).
+  - The busy street on the MSX2s and MSX2+s: about 11 ticks a second to 14.3-15.1, at 7.4-7.8
+    pictures; maps 2, 3 and 5 +38 to +63 %; the turbo R as before.
 - **test80 (2026-11-11 night): RoboCop on the arcade's ground in the other maps** (the night's spec:
   build/archive/night/spec_movement.md; msx/pground_far.asm, in FAR2).
   - The map words carry the arcade's ground cell's byte (bits 9-14 its bits 0-5, bit 15 its bit 7;

@@ -76,7 +76,8 @@ r_hurt:    equ VARS+113        ; $FFB25C: ticks of a hit's flash (the flash itse
 r_invul:   equ VARS+114        ; $FFB54F: a new life's ticks without losses (he blinks)
 r_dphase:  equ VARS+115        ; $FFB24A: the death's frame ($22 + it)
 r_dtick:   equ VARS+116        ; $FFB24B: its ticks
-r_hid:     equ VARS+117        ; 1: not drawn this tick (the blink of a new life)
+r_hid:     equ VARS+117        ; 1: not drawn in this picture (a new life's blink: every other picture,
+                               ; by spr_set's parity; msx/robosprites.asm)
 tag_e:     equ VARS+118        ; the energy the tag shows (a test build)
 tag_buf:   equ VARS+119        ; 32 bytes: its pattern being made
                                ; (VARS+151 to +199 were freed when sat_buf moved; it was 88 bytes, and 19
@@ -135,7 +136,7 @@ RSPR0:     equ SPR0            ; the enemy's first attribute, his after it (the 
 r_24a:     equ VARS+224        ; $FFB24A: ticks to the next shot
 r_24b:     equ VARS+225        ; $FFB24B: shots still to fire
 r_nshots:  equ VARS+226        ; $FFB249: shots on screen
-r_flash:   equ VARS+227        ; 1: the muzzle flash shows this tick
+r_flash:   equ VARS+227        ; 1: the muzzle flash shows this tick (r_flh holds it for the picture)
 n_robo:    equ VARS+228        ; RoboCop's sprites this tick
 SHOT_SLOT: equ 59              ; the shots' patterns (5, tools/msxsprites.py SHOTS) in both sets
 spr_base:  equ VARS+229        ; word: the sprite plane's left edge (cam_x; V9938: d_base)
@@ -384,6 +385,9 @@ shot_hid:  equ BUD+233         ; bit k: shot k left out this tick (its line woul
 bx_a:      equ BUD+234         ; box_hit's boxes: centre x, y (words), half w, h
 bx_b:      equ BUD+240
 flip_wait: equ VARS+240        ; V9938: 1 from a page flip until the VBL shows it
+tk_left:   equ VARS+241        ; P7 (msx/game.asm main): the ticks this picture may still run,
+tk_n:      equ VARS+242        ;   the ticks it has run (msx/far2.asm x_cad_set's next rule),
+r_flh:     equ VARS+243        ;   1: a muzzle flash in one of its ticks (the picture shows it)
 ; engine 2's work tables (docs/ENGINE2_PLAN.md), D100h-DFFFh: above ISR8_AT's routine, under VARS
 ERAM:      equ 0D100h
 TC_TILES:  equ 512             ; a stage's tiles at most (tools/mkrom.py checks)
