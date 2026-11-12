@@ -53,7 +53,7 @@
 0x3bc4	label	stage_tune_table
 0x3bcc	function	stage_award
 0x3bf0	label	stage_award_codes
-0x3ca2	function	stage_intro
+0x3ca2	function	best_players_entry
 0x3ce2	label	stage_intro_table
 0x3d78	function	player_restart
 0x3eca	label	next_round
@@ -128,6 +128,7 @@
 0x66f8	function	obj_draw_armed
 0x6770	function	obj_02
 0x696e	function	obj_01_special
+0x6a02	label	obj_02_again
 0x6a66	function	obj_2b
 0x6ad6	function	obj_2b_walk
 0x6b0e	function	obj_2b_frames
@@ -366,24 +367,35 @@
 0x12a36	function	obj_1f
 0x12ada	label	turret_frames
 0x12b2e	function	bonus_run
+0x12b44	label	bonus_states
+0x12b50	function	bonus_s0
+0x12b6c	label	bonus_s0_subs
+0x12b78	function
 0x12dae	function	bonus_tune
-0x12eb4	function	spr_task
-0x1300c	function	obj_sprites
-0x130c8	function	spr_main_a
-0x1381c	function	spr_build_more
-0x1388c	function	spr_part_a
+0x12e14	function	bonus_s0_objs
+0x12eb4	label	bonus_obj_recs
+0x12ef0	function	bonus_s1
+0x1300c	function	bonus_target_sprites
+0x130c8	function	bonus_target_colours
+0x13122	function	bonus_s2
+0x1381c	function	bonus_crosshair
+0x1388c	function	bonus_xhair_move
+0x13924	label	bonus_stick_dirs
 0x13964	function	pose_emit2
-0x139d0	function	spr_part_b
-0x13a88	function	spr_part_c
-0x13afc	function	spr_part_d
-0x13b94	function	spr_part_e
-0x13c3a	function	spr_main_b
+0x139d0	function	bonus_gun_burst
+0x13a88	function	bonus_lock_box
+0x13afc	function	bonus_target_at
+0x13b94	function	bonus_lock_hit
+0x13c3a	function	bonus_spawner
 0x13c54	function
 0x13e70	function
 0x14000	function
+0x1413c	function	bonus_movers
 0x15052	function	obj_sprites_b
 0x16b0c	label	robot_poses
 0x16cf2	label	bomb_poses
+0x16eba	label	bonus_target_poses
+0x1794c	label	bonus_target_boxes
 0x17b50	function	task_1a
 0x17b7c	label	player_state_table
 0x17b98	label	player_state_apply
