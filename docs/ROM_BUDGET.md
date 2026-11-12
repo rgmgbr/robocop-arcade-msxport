@@ -169,3 +169,27 @@ only the boot guard's 8 bytes).
 stay as above (sprite enemies in one facing about -15, tiles run-length coded about -6, the
 voices' rate about -10: the user's call).
 
+
+## E1 done: test81 (2026-11-12)
+
+**test81: 134 banks of 256 hold data, 122 empty** (test80: 144). The tile strips no longer have banks
+of their own: tools/mkrom.py places each map's strips (2 KiB, 16 tiles) in free 2 KiB slots and
+writes their places (build/rom/strips.inc, a bank and an offset a strip). stage_set copies the
+map's table into RAM (st_strips, 64 bytes), and tc_load reads a strip's bank and offset from it
+(4 T more a tile load).
+- The slots, in this order:
+  1. the room after the blobs below the effects (stage 1's own data: banks its play selects anyway,
+     so its strips add few new banks to a cartridge's page cache);
+  2. the effects' 2 KiB holes (the B800h rule);
+  3. the music's holes (its 6 KiB pages);
+  4. the room after the blobs above the effects;
+  5. whole banks after the last blob, 4 slots each, only when the others run out.
+- Never in a code bank, a bank whose low 6 bits are 3Fh, or bank 255 (the guard's tag). Each slot
+  is checked empty before a strip goes in.
+- Map 1's 26 strips: 17 in the room after its own blobs (banks 2, 26, 28, 36-38, 45-47), 9 in the
+  effects' holes (64-72). Map 5's 11: holes 73-83. 44 slots stay free for the other maps' 62 strips.
+- The pictures are unchanged: map 1's 75 frames exact on the five machines, map 5's frames exact.
+
+**E3 is mostly done by E1.** The room after each blob, in whole 2 KiB slots, now holds strips, so
+packing the small blobs several to a bank would win only what is left under 2 KiB a blob. It is
+dropped unless a later count needs it.

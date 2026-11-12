@@ -241,9 +241,10 @@ st_round:  equ st_map+1        ;   $FFB21D, round_table's index); msx/gameinit_f
 st_cols:   equ st_round+1      ;   to st_one a copy of the map's st_tab entry: its columns, a row's bytes
 st_cols2:  equ st_cols+1       ;   in MAPRAM (a word), the camera's last x (a word: columns x 16 - 256),
 st_cam_max: equ st_cols2+2     ;   the spawner's end (a word: 256 + 16 x columns), its tiles' first bank,
-st_xend:   equ st_cam_max+2    ;   its map's bank, its spawn list's bank and records, its tune (the
-st_tbank:  equ st_xend+2        ;   MSX's number), its time (minutes), nonzero for map 1 (its crates, its
-st_mbank:  equ st_tbank+1      ;   police car's light, ED-209)
+st_xend:   equ st_cam_max+2    ;   a spare byte (0; the tiles' bank before E1: st_strips), its map's
+st_spare:  equ st_xend+2       ;   bank, its spawn list's bank and records, its tune (the MSX's number),
+st_mbank:  equ st_spare+1      ;   its time (minutes), nonzero for map 1 (its crates, its police car's
+                               ;   light, ED-209)
 st_sbank:  equ st_mbank+1
 st_sn:     equ st_sbank+1
 st_tune:   equ st_sn+1
@@ -281,6 +282,8 @@ DR_ROWS:    equ 22              ; 2 x E_SET_ROWS: the rows each set's colour tab
 DR_RSRC:    equ DR_ROWS+2*E_SET_ROWS ; MAXEN x 4: its rows' pool entries (bank, offset word) and EC bits
 DB_LEN:    equ DR_RSRC+4*MAXEN
 db_blk:    equ VARS+1792       ; E700h: 2 x DB_LEN
+st_strips: equ db_blk+2*DB_LEN  ; E884h: 64 bytes, the map's tile strips (32 at most): each its bank
+                               ;   and its offset's high byte, at 8000h (stage_set; E1, docs/ROM_BUDGET.md)
 HUD:       equ VARS+1024       ; E400h-E47Fh: the HUD (tools/msxhud.py's cells, HUD_* places)
 h_row:     equ HUD             ; 32: the strip's cells this tick
 h_shown:   equ HUD+32          ; 32: the cells VRAM holds (FFh: to be drawn)

@@ -1,9 +1,9 @@
 ; msx/tiles.asm (included by msx/game.asm): the tile cache (engine 2, docs/ENGINE2_PLAN.md 2.2).
 
-; --- the tile cache, robocop2's (clock replacement): the stage's tiles stay in the ROM (banks
-; TILE_BANK on, tools/mkrom.py's strips: 16 tiles a strip of 2048 bytes, a line of the 16 tiles'
-; 8 bytes each 128) and TC_SLOTS slots of VRAM (x = 16 (s mod 16), y = 512 + 16 (s / 16): lines
-; 512-767) hold those the scroll draws from. A tile comes in when a column job wants it and no slot
+; --- the tile cache, robocop2's (clock replacement): the stage's tiles stay in the ROM
+; (tools/mkrom.py's strips: 16 tiles a strip of 2048 bytes, a line of the 16 tiles' 8 bytes each 128,
+; each strip in a free 2 KiB slot of the ROM, st_strips: E1, docs/ROM_BUDGET.md) and TC_SLOTS slots
+; of VRAM (x = 16 (s mod 16), y = 512 + 16 (s / 16): lines 512-767) hold those the scroll draws from. A tile comes in when a column job wants it and no slot
 ; holds it: the slot the clock's hand reaches with its reference bit clear (each one passed loses
 ; its bit), its 16 lines written by the CPU while the VDP is idle (issue_tile's callers only issue
 ; with it idle). Lines 768-959 are free for engine 2.
@@ -88,8 +88,8 @@ tcg5:
         ret
 
 tc_load:                        ; DE = a tile, C = a slot: its 16 lines of 8 bytes into the slot
-        ld a,d                  ; (the strip: tile / 16; its bank TILE_BANK + strip / 4, at 8000h)
-        ld b,e
+        ld a,d                  ; (the strip: tile / 16; st_strips[strip]: its bank and its offset's
+        ld b,e                  ; high byte, at 8000h)
         srl a
         rr b
         srl a
@@ -98,17 +98,17 @@ tc_load:                        ; DE = a tile, C = a slot: its 16 lines of 8 byt
         rr b
         srl a
         rr b                    ; B = the strip
-        ld a,b
-        srl a
-        srl a
-        ld hl,st_tbank
-        add a,(hl)
+        ld l,b
+        ld h,0
+        add hl,hl
+        ld a,l
+        add a,st_strips & 255
+        ld l,a
+        ld h,st_strips / 256    ; (st_strips: 64 bytes in one 256-byte page)
+        ld a,(hl)
+        inc hl
         call map8
-        ld a,b
-        and 3
-        add a,a
-        add a,a
-        add a,a                 ; (strip mod 4) x 2048 = x 8 in H
+        ld a,(hl)
         add a,080h
         ld h,a
         ld a,e
@@ -116,7 +116,7 @@ tc_load:                        ; DE = a tile, C = a slot: its 16 lines of 8 byt
         add a,a
         add a,a
         add a,a
-        ld l,a                  ; HL -> the tile's first line (8000h + (strip mod 4) 2048 + 8 k)
+        ld l,a                  ; HL -> the tile's first line (8000h + the slot's offset + 8 k)
         ld a,c                  ; its VRAM: 10000h + (16 (slot / 16) + line) x 128 + 8 (slot mod 16)
         and 0F0h                ; (A16 = 1; A15-A14 of (16 (slot / 16)) x 128, < 8000h)
         ld e,a

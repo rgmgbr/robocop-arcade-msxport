@@ -424,6 +424,5 @@ vram_at:                        ; A = A16-A14, HL = A13-A0: VRAM writes from the
 ; (screen_init: msx/scrinit_far.asm, in the far bank: the fixed code's room)
 ; (cmd_tile0: msx/gameinit_far.asm, in the far bank FAR2 since F1, docs/FULL_PORT_PLAN.md)
 
-; --- the tile cache: TILE_BYTES from bank TILE_BANK on, into VRAM 10000h (page 2) on
 ; (map_load: msx/gameinit_far.asm, in the far bank FAR2 since F1, docs/FULL_PORT_PLAN.md)
 

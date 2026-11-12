@@ -225,6 +225,7 @@ def main(argv: list[str]) -> int:
         return 2
     prefix, cols, asm, out = Path(argv[1]), int(argv[2]), Path(argv[3]), Path(argv[4])
     st_rows = {}
+    map_strips = {}                             # map -> its tile strips (2 KiB each), placed in slots
     for num, mprefix in maps:                   # each map's blobs (after the effects, as --blobhi's)
         mtil = mprefix.with_suffix(".til").read_bytes()
         mmap = mprefix.with_suffix(".map").read_bytes()
@@ -250,10 +251,9 @@ def main(argv: list[str]) -> int:
                     print(f"map {num}: a ground cell ${g:02X} with bit 6, not kept", file=sys.stderr)
                 t |= ((g & 0x3F) << 9) | ((g & 0x80) << 8)
                 words += struct.pack("<H", t)
-        tpath, mpath = out.parent / f"map{num}_tiles.bin", out.parent / f"map{num}_map.bin"
-        tpath.write_bytes(strips(mtil))
+        mpath = out.parent / f"map{num}_map.bin"
+        map_strips[num] = strips(mtil)          # (its tiles: strips in the free 2 KiB slots, E1)
         mpath.write_bytes(bytes(words))
-        blobs_hi.append((f"T{num}", tpath))
         blobs_hi.append((f"M{num}", mpath))
         nrec = 0
         if mspn.exists() and mspn.stat().st_size:
@@ -267,8 +267,9 @@ def main(argv: list[str]) -> int:
     an_eq, an_db = anim_inc(prefix, cols)
     rows = len(tmap) // 2 // cols
     tiles = strips(til)
-    tile_bank = CODE_BANKS
-    map_bank = tile_bank + (len(tiles) + BANK - 1) // BANK
+    map_strips[1] = tiles                       # (E1: no tile banks; the strips go into the free slots)
+    tile_bank = 0
+    map_bank = CODE_BANKS
     if rows != 16:
         print(f"the map has {rows} rows: msx/game.asm draws 16 (one 256-line page)", file=sys.stderr)
         return 1
@@ -282,8 +283,9 @@ def main(argv: list[str]) -> int:
         bank += (path.stat().st_size + BANK - 1) // BANK
     ram2_bank = bank                            # (its bank, after the blobs)
     far_bank = ram2_bank + (1 if ram2 else 0)   # (the far code's, after it)
+    hi_end = SFX_BANK + ((sfx.stat().st_size + BANK - 1) // BANK if sfx else 0)
     if blobs_hi:                                # (after the effects; read at 8000h, so never in a bank
-        bank = SFX_BANK + ((sfx.stat().st_size + BANK - 1) // BANK if sfx else 0)   # whose low 6 bits
+        bank = hi_end                           # whose low 6 bits
         for name, path in blobs_hi:             # are 3Fh: the Konami SCC mapper then shows the SCC's
             n = (path.stat().st_size + BANK - 1) // BANK               # registers at 9800h, the MSX
             while any(b & 0x3F == 0x3F for b in range(bank, bank + n)):  # Pico+ at B800h too)
@@ -293,7 +295,50 @@ def main(argv: list[str]) -> int:
         if bank > 256:
             print(f"the blobs after the effects reach bank {bank}, past 2 MB", file=sys.stderr)
             return 1
+        hi_end = bank
     crates_inc(prefix, out.parent / "crates.inc")
+    # E1 (docs/ROM_BUDGET.md): the tile strips (16 tiles, 2 KiB) in free 2 KiB slots, read at 8000h:
+    # the effects' banks' last 2 KiB (1800h-1FFFh: 9800h-9FFFh at 8000h, plain ROM but in a bank whose
+    # low 6 bits are 3Fh), the music's banks' (tools/msxmusic.py PAGE: their first 6 KiB), the room at
+    # the end of the data blobs' last banks; then, when those run out, whole banks after the last blob
+    slots = []
+    if sfx:
+        nsfx = (sfx.stat().st_size + BANK - 1) // BANK
+        slots += [(b, 0x1800) for b in range(SFX_BANK, SFX_BANK + nsfx) if b & 0x3F != 0x3F]
+    def tail_slots(b0, size):
+        if size <= 0:
+            return []
+        last = b0 + (size - 1) // BANK
+        used = size - (last - b0) * BANK
+        return [] if last & 0x3F == 0x3F else [(last, o) for o in range((used + 2047) // 2048 * 2048, BANK, 2048)]
+    slots += tail_slots(map_bank, len(tmap))
+    for name, path, b in blob_at:
+        n = (path.stat().st_size + BANK - 1) // BANK
+        if name.startswith("MUS"):
+            slots += [(k, 0x1800) for k in range(b, b + n - 1) if k & 0x3F != 0x3F]
+        slots += tail_slots(b, path.stat().st_size)
+    # (the banks below the effects' first: the room after stage 1's own blobs, banks its play selects
+    # anyway, so its strips add few new banks to a cartridge's page cache; the effects' holes next)
+    slots.sort(key=lambda bo: (bo[0] >= SFX_BANK, bo[0], bo[1]))
+    need = sum(len(v) // 2048 for v in map_strips.values())
+    fresh = hi_end
+    while need > len(slots):                    # (whole banks after the last blob, 4 slots each; the
+        if fresh & 0x3F != 0x3F:                # last bank keeps rom_guard's tag)
+            slots += [(fresh, o) for o in range(0, BANK, 2048)]
+        fresh += 1
+        if fresh > 255:
+            print(f"the maps' {need} tile strips: no room left under 2 MB", file=sys.stderr)
+            return 1
+    strip_at = {}
+    for num in sorted(map_strips):
+        strip_at[num] = [slots.pop(0) for _ in range(len(map_strips[num]) // 2048)]
+    (out.parent / "strips.inc").write_text(
+        "; generated by tools/mkrom.py: each map's tile strips (E1, docs/ROM_BUDGET.md): a strip's bank and\n"
+        "; its offset's high byte (2 KiB, read at 8000h); st_stab: the tables by map (0: none)\n"
+        + "".join(f"st_strip{num}:\n" + "".join("        db " + ",".join(f"{b},{o >> 8}" for b, o in strip_at[num][i:i + 8]) + "\n"
+                                               for i in range(0, len(strip_at[num]), 8)) for num in sorted(strip_at))
+        + "st_stab:\n        dw " + ",".join(f"st_strip{n}" if n in strip_at else "0" for n in range(1, 8)) + "\n")
+    print(f"tile strips: {need} in free slots ({len(slots)} slots left)")
     bank_of = {name: b for name, _, b in blob_at}
     st_tune = {2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1}      # (the MSX's tune numbers: $33 for now; the arcade's
     st_min = {2: 3, 3: 4, 4: 4, 5: 4, 6: 5, 7: 5}       # $35/$37 when converted) and the clock ($2348)
@@ -306,7 +351,7 @@ def main(argv: list[str]) -> int:
             sb = bank_of.get(f"S{num}", 0)
             lines += [f"        db {mcols}             ; map {num}",
                       f"        dw {mcols * 2}, {mcols * 16 - 256}, {256 + 16 * mcols}",
-                      f"        db {bank_of[f'T{num}']}, {bank_of[f'M{num}']}, {sb}, {nrec}, {st_tune[num]}, {st_min[num]}, 0"]
+                      f"        db 0, {bank_of[f'M{num}']}, {sb}, {nrec}, {st_tune[num]}, {st_min[num]}, 0"]
         else:
             lines.append(f"        ds 14, 0           ; map {num}: not converted yet")
     (out.parent / "stages.inc").write_text("\n".join(lines) + "\n")
@@ -314,8 +359,6 @@ def main(argv: list[str]) -> int:
     inc.write_text("\n".join([
         f"; generated by tools/mkrom.py from {prefix}",
         f"NTILES:     equ {len(til) // 128}",
-        f"TILE_BANK:  equ {tile_bank}",
-        f"TILE_BYTES: equ {len(tiles)}",
         f"MAP_BANK:   equ {map_bank}",
         f"MAP_COLS:   equ {cols}",
         f"MAP_ROWS:   equ {rows}",
@@ -467,7 +510,6 @@ def main(argv: list[str]) -> int:
         print(f"code is {len(body)} bytes, over {CODE_BANKS * BANK}", file=sys.stderr)
         return 1
     image = bytearray(body.ljust(CODE_BANKS * BANK, b"\xff"))
-    image += tiles.ljust((map_bank - tile_bank) * BANK, b"\0")
     image += tmap
     for name, path, b in blob_at:
         if (name, path) not in blobs_hi:
@@ -490,6 +532,13 @@ def main(argv: list[str]) -> int:
     while size < len(image):
         size *= 2
     image = image.ljust(size, b"\xff")
+    for num, places in strip_at.items():        # (E1: each strip into its slot, found empty)
+        for i, (b, o) in enumerate(places):
+            at = b * BANK + o
+            if any(v not in (0x00, 0xFF) for v in image[at:at + 2048]):
+                print(f"map {num}'s strip {i}: bank {b} at {o:04X}h is not empty", file=sys.stderr)
+                return 1
+            image[at:at + 2048] = map_strips[num][i * 2048:(i + 1) * 2048]
     if "rom_guard" in labels:   # (msx/guard.asm: a device that holds less shows another bank there)
         if size != 256 * BANK:
             print(f"the image is {size} bytes: msx/guard.asm reads its tag at bank 255 (2 MB)", file=sys.stderr)
@@ -508,8 +557,8 @@ def main(argv: list[str]) -> int:
             if image[k * B:(k + 1) * B].count(0xFF) != B and image[k * B:(k + 1) * B].count(0) != B]
     print(f"ROM budget: {len(held)} of 256 banks hold data, {256 - len(held)} empty "
           f"(the 2 MiB limit: docs/ROM_BUDGET.md)")
-    print(f"{out}: {len(image)} bytes{f', test tag TEST{tag}' if tag else ''}; code {len(body)}, {len(til) // 128} tiles in banks "
-          f"{tile_bank}-{map_bank - 1}, map {cols}x{rows} in bank {map_bank}"
+    print(f"{out}: {len(image)} bytes{f', test tag TEST{tag}' if tag else ''}; code {len(body)}, {len(til) // 128} tiles in "
+          f"{len(tiles) // 2048} strips, map {cols}x{rows} in bank {map_bank}"
           + "".join(f", {name} from bank {b}" for name, _, b in blob_at)
           + (f", RAM code {len(r2)} bytes in bank {ram2_bank}" if r2 else "")
           + "".join(f", far code {len(fb)} bytes in bank {far_bank + n}" for n, fb in enumerate(fbs))

@@ -123,13 +123,30 @@ stage_set:
         ld de,st_cols
         ld bc,ST_LEN
         ldir
+        ld a,(st_map)           ; its tile strips' table (E1, docs/ROM_BUDGET.md: strips.inc)
+        dec a
+        add a,a
+        ld l,a
+        ld h,0
+        ld de,st_stab
+        add hl,de
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        or h
+        ret z                   ; (none: a map not converted, its round passed over)
+        ld de,st_strips
+        ld bc,64
+        ldir
         ret
 st_tab:                         ; by map: columns (0: not converted yet, its round passed over); a row's
         db MAP_COLS             ; bytes in MAPRAM; the camera's last x; the spawner's end; the tiles', the
         dw MAP_COLS*2, MAP_COLS*16-256, 256+16*MAP_COLS       ; map's, the spawn list's banks; the
-        db TILE_BANK, MAP_BANK, SPN_BANK, SPAWN_N, 1, 3, 1    ; records; the tune; the minutes; map 1
-ST_LEN:     equ 14
+        db 0, MAP_BANK, SPN_BANK, SPAWN_N, 1, 3, 1    ; records; the tune; the minutes; map 1 (the
+ST_LEN:     equ 14                                    ; first: spare)
         include "stages.inc"    ; (maps 2-7: tools/mkrom.py --map)
+        include "strips.inc"    ; (each map's tile strips: tools/mkrom.py, E1)
 
 ; --- the tile cache (msx/tiles.asm)
 tc_init:                        ; no tile in any slot
