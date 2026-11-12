@@ -228,3 +228,41 @@ Each map step starts by reading its types (REA, MAME logs) and ends with its ROM
 - The hostage pairs (maps 2, 3, 4) against the one-enemy cap. robocop2's precedent: a hostage does
   not count as an enemy.
 - Map 5's 18 enemies at once and map 6's two ED-209s: what the cap keeps, when their turn comes.
+
+## 6. Progress
+
+**2026-11-11 night** (test75-test80; the night's reports and specs: build/archive/night/):
+- F1 done: the set-up in FAR2 (the fixed code 15,634 bytes then), the boot guard.
+- F2 begun: the speed tools (tools/msxprof.py with the far banks, rg_ticks, tools/ticklen.py), the
+  music's walk; the measurements say the time is spread, the sprite budget first.
+- F3 done for the maps of one page:
+  - the map's values in RAM (st_*);
+  - the rounds with the clear's points, score and lives carried;
+  - tools/mkrom.py --map, Makefile MAPS;
+  - map 5 in (test79).
+- Map 5 plays as the arcade's on its ground (test80): msx/pground_far.asm ports player_aim's
+  classes, player_move's diagonals, player_ground and the landing, outside map 1.
+- Data for all maps (tools/levelmap.py, msxlevel.py --pal, ground.py, spawnlist.py --stage,
+  mapinfo.py): maps 2-7 converted in stage 1's palette, their ground and spawn lists.
+- Their tunes converted (tools/msxmusic.py --maps: $35, $37, $3A, $39 as tunes 6-9; to switch on
+  with the maps, the music blob then 10 banks with --blobhi).
+- Specs:
+  - RoboCop's movement, the camera, the maps' starts and ends (spec_movement.md);
+  - the bonus rounds and the ending (spec_bonus_ending.md).
+
+**Next, in this order:**
+1. F4, the vertical scroll:
+   - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
+     4,464 of 4,448 VDP ticks; a test ROM for the Hotbit and the turbo R first);
+   - the R#19 values with R#23;
+   - the map's rows as a RAM ring with rows from ROM;
+   - the camera's vertical axis with the arcade's locks (spec_movement.md 2);
+   - 16-bit world y, the sprites' clipping by the camera.
+2. The lifts (maps 4, 6, 7), the shutters and platforms (objects $11, $1A).
+3. Maps 2, 4, 3, 6, 7 in, with their tunes.
+4. Each map's own palette:
+   - stage 1's turns map 5's sky and map 6's olive walls grey (D's report);
+   - the enemies' colours pinned or per-map conversions: the user's call on the look.
+5. The new enemy types and the bosses, map by map; the bonus rounds; the ending; the texts between
+   the rounds.
+
