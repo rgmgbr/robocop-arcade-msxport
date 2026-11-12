@@ -371,6 +371,31 @@ build/archive/w3/f4b1.md):**
   22 in test94 and 26 in test96 (the nine ticks' sum 64, 57 and 63 VBLs: the page build and the
   gunmen's jobs fall into other ticks; HEAD's own stop of 0.3 s, for the P7 step).
 
+**F4c-1, the map tunes (2026-11-12; report build/archive/w3/f4c1.md):**
+- The converted tunes are on (the user's order): the Makefile's TUNELIST with $35, $37, $3A and $39,
+  `msxmusic.py build --maps` (9 tunes in 10 banks, the bytes of the research's rebuild; tunes 1-5
+  unchanged, every bank's last 2 KiB empty), MUS as `--blobhi` after FILM2 (banks 144-153; RAM2,
+  FAR, FAR2 and FAR3 now at 46-49, banks 50-62 free), mkrom's st_tune {2: 6, 3: 1, 4: 6, 5: 1, 6: 6,
+  7: 7} (stage_tune_table $3BC4): map 2 plays $35 (tune 6), maps 3 and 5 keep $33 (tune 1). No engine
+  change (the sound bank's table +12 bytes). ROM: 146 banks of 256 hold data (139), 35 strip slots
+  left (28). $3A's 60 Hz step and the bosses' and map 7's requests come with their code (8.5).
+- Checks (test92, random power-on RAM): mus_cmd took 1, 6, 1 and 1 at rounds 1, 2, 5 and 7; the SCC's
+  and the PSG's registers, frame by frame, equal a model of the player over the streams (0
+  differences in 42,288 frames of tunes: map 2's in play on the Expert and the FS-A1GT, maps 1, 3 and
+  5's, all nine forced through their loops; silent in the 2,577 after a stop); the effects keep SCC
+  channel 2 (the music writes it only after an effect's end, period and volume 0, as since test38);
+  B800h-BFFFh never read with 3Fh at 9000h; the music's share on map 2 from 3.55 to 4.86 % (Expert)
+  and 3.54 to 4.79 % (HB-F1XDJ), the mean tick +0.9-2.0 %, the longest the same (7 VBLs; the tick in
+  which the tune starts 4 to 5 on the V9958); frames exact: map 1 75, maps 2 and 3 80, map 5 12, map 3
+  from its start and after map 2 129, map 2 to its end 165 of 172 (below).
+- Seen on the way, not fixed (an engine race since F4b-2, which the music's timing shows in one walk):
+  two VDP-drawn objects overlapping. The bike's cache held a field gunman's old frame (gun down); his
+  new frame was drawn, then the bike's cache went back onto the pages: 2-8 pixels of the old barrel
+  stay in the scenery till they scroll out (7 frames of map 2's walk to its end without a shot, the
+  Expert and the C-BIOS MSX2+). test91 (HEAD) with the same inputs a tick has the same logic there but
+  ran the two jobs the other way round. Fix: a field object under a restored bike box redrawn after it
+  (for F5a's VDP mover; build/archive/w3/f4c1.md).
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:

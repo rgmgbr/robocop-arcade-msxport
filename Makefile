@@ -54,11 +54,11 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike music sfx front fil
 		--blob GN=$(BUILD)/conv/gren.bin \
 		--blob BIKE=$(BUILD)/conv/bike.bin \
 		--blob SPN=$(BUILD)/rom/spawn1.bin \
-		--blob MUS=$(BUILD)/conv/music.bin \
 		--ram2 msx/ram2.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
 		--blobhi TITLE=$(BUILD)/conv/title.bin --blobhi STORY=$(BUILD)/conv/story.bin \
 		--blobhi BPP=$(BUILD)/conv/bp_pic.bin --blobhi BPD=$(BUILD)/conv/bp_data.bin \
 		--blobhi FILM1=$(BUILD)/conv/film1.bin --blobhi FILM2=$(BUILD)/conv/film2.bin \
+		--blobhi MUS=$(BUILD)/conv/music.bin \
 		$(foreach m,$(MAPS),--map $(m)=$(BUILD)/conv/stage$(m))
 
 # The whole port's ROM budget (tools/rombudget.py, docs/ROM_BUDGET.md): every stage's tiles and every
@@ -99,14 +99,16 @@ front: $(BUILD)/mame/front/title.png
 		$(BUILD)/mame/front/bestplayers.png $(IMG)/maincpu.bin $(BUILD)/conv
 
 # The tunes (tools/msxmusic.py): the arcade's, each alone in MAME (tools/mamesound.lua: stage 1's $33
-# for 300 s, ED-209's $38 for 150 s), onto the SCC and the PSG: build/conv/music.bin, music_tab.inc
-TUNELIST := 33:300,38:150,3b:8,3c:6,32:11,31:60
+# for 300 s, ED-209's $38 for 150 s, ...; then the other maps' $35 and $37, the bonus round's $3A and
+# map 7's $39), onto the SCC and the PSG: build/conv/music.bin (9 tunes in 10 banks, blob MUS after the
+# effects: --blobhi), music_tab.inc. tools/mkrom.py's st_tune gives each map its tune.
+TUNELIST := 33:300,38:150,3b:8,3c:6,32:11,31:60,35:300,37:300,3a:120,39:120
 $(BUILD)/mame/tunes/sound.txt: tools/mamesound.lua
 	@rm -rf $(BUILD)/mame/tunes && mkdir -p $(BUILD)/mame/tunes
 	cd $(BUILD)/mame/tunes && $(MAMEENV) MAMESOUND_LIST="$(TUNELIST)" $(MAME) $(MAMEHEADLESS) -rompath "$(CURDIR)/arcade" -nothrottle \
 		-wavwrite sound.wav -seconds_to_run 3600 -autoboot_script "$(CURDIR)/tools/mamesound.lua" robocop > run.log 2>&1
 music: $(BUILD)/mame/tunes/sound.txt
-	$(VPYTHON) -I tools/msxmusic.py build $(BUILD)/mame/tunes/sound.txt $(BUILD)/conv
+	$(VPYTHON) -I tools/msxmusic.py build --maps $(BUILD)/mame/tunes/sound.txt $(BUILD)/conv
 
 # The effects and voices (tools/msxsfx.py): every command $05-$30, the stage's jingle $3B and the OKI's
 # $3E-$4F, each alone in MAME (tools/mamesound.lua), as the SCC's 8-bit PCM: build/conv/sfx.bin,
