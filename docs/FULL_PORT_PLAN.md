@@ -17,14 +17,14 @@ marked.
 **The rounds** (verified in the 68000 program: `FUN_3eca` takes $FFB218 from the table at $3EE2 by
 the round $FFB21D; the bytes are `01 02 FF 04 03 FF 05 06 07 08`, FF a bonus round):
 
-| Round | Map | Intro text (stage_intro, $1B505-$1B7D7) | Time ($2348) | Tune ($3BC4) |
+| Round | Map | Intro text (intro_text $1A6E8: table $1B462 by map) | Time ($2348) | Tune ($3BC4) |
 |---|---|---|---|---|
 | 1 | 1 | Riot on the downtown main street! | 3:00 | $33 |
 | 2 | 2 | Disturbance in old town. Restore law and order! | 3:00 | $35 |
-| 3 | bonus | (shooting) | | $3A (inferred) |
-| 4 | 4 | Narcotics factory is discovered. Uphold the law. | 4:00 | $35 |
-| 5 | 3 | Gangsters in junk yard. Mop them up, ROBOCOP. | 4:00 | $33 |
-| 6 | bonus | (shooting) | | $3A (inferred) |
+| 3 | bonus | (shooting) | | $3A ($12DAE) |
+| 4 | 4 | Gangsters in junk yard. Mop them up, ROBOCOP. | 4:00 | $35 |
+| 5 | 3 | Narcotics factory is discovered. Uphold the law. | 4:00 | $33 |
+| 6 | bonus | (shooting) | | $3A ($12DAE) |
 | 7 | 5 | Emergency call! OMNI Headquarters has been taken. | 4:00 | $33 |
 | 8 | 6 | Code 3, OCP police. OMNI security in danger. | 5:00 | $35 |
 | 9 | 7 | Code 4, code 4. OMNI president kidnapped. Protect the innocent. | 5:00 | $37 |
@@ -50,33 +50,35 @@ block map ($301A8), spawn list ($10708) and solids ($1B144).
 **The ending:**
 - the tune $33, then $01;
 - the score code $37;
-- intro text 8, its content unknown;
-- the attract again, through the name entry (inferred). There is no second loop.
+- the BEST PLAYERS name entry ($3CA2; there is no intro text 8: $1B462 holds the bonus's text and
+  maps 1-7's, section 8.11);
+- the attract again. There is no second loop.
 
 **Per map** (spawn lists in tools/spawnlist.py's format, block maps in tools/levelmap.py's; bosses
 from `task_02`'s table $942A read as bytes):
 
 | Map | Size, scroll | Spawn records, main types | Boss or set piece | Specials |
 |---|---|---|---|---|
-| 2 | 1280 x 512: right on y 479 to x 1023, down the staircases to y 735, right to 1535 | 68: 01, 2B, 0B, 02, 09, 1D, 0A (staircases), 03+04, 05, 11 | $0C v1 (unknown look) and two $01 v5 thugs | 2 hostage pairs (03 a big thug with two pistols, 04 a woman); weapon 2 pickup |
-| 4 | 1792 x 512: right on y 735, ledges at 575-623, the last stretch at y 607 | 62: 01, 2B, 1D, 12, 08, 09, 21, 1A, 1B, 03+04 | $22 (tracked crane vehicle) v1 with $23, two $24, two $1D v2; a second set $22 v2 | its own stage-end states ($9AC8-$9B6C); task_09's $C828 |
-| 3 | 1536 x 768, a zigzag: right at the bottom, up and left, right, up, right | 117: 01, 2B, 12, 1D, 0A, 13, 09, 03+04, 0F, 11, 15 | $16 (crane cab) and $14 (the wrecking ball) with an $01 v5 | 1 hostage pair; up to 10 enemies at once |
-| 5 | 1536 x 256, right only | 84: 08, 02, 1F, 1D, 2B, 01, 17, 1B, 1C | $2D: ED-209 seen from the front, at (1856, 479), ED-209's fight sounds | up to 18 enemies at once |
-| 6 | 512 x 1024, climbing | 82: 1F, 1C, 01, 11, 17, 18 | two ED-209s: $2A v2 (front) and $2C v2 (side) | |
-| 7 | L-shaped: a 256-wide shaft, then a 768-wide row on top | 75: 1F, 01, 1C, 18, 1D, then $27 and $28 | $28 (inferred: the kidnapped OMNI president) whose code spawns $25 (an ED-209 variant) | the ending's special in task_09 ($C894) |
+| 2 | 1280 x 512: right on y 479 to x 1023, down the staircases to y 735, right to 1535 | 68: 01, 2B, 0B, 02, 09, 1D, 0A (railing debris), 03+04, 05, 11 | $0C v1, the van (shells from its window, 8 passengers out of its door), with two $01 v5 riders on its roof | 2 hostage pairs (03 a big bald thug with a pistol, 04 a woman); weapon 2 pickup |
+| 4 | 1792 x 512: right on y 735, ledges at 575-623, the last stretch at y 607 | 62: 01, 2B, 1D, 12, 08, 09, 21, 1A, 1B, 03+04 | two $22 tracked crane vehicles at once (v1 right, v2 left), taking turns, each with its arm $23, two claws $24 and two $1D v2 riders | its own stage-end states ($9AC8-$9B6C) with $29; task_09's $C828 |
+| 3 | 1536 x 768, a zigzag: right at the bottom, up and left, right, up, right | 117: 01, 2B, 12, 1D, 0A, 13, 09, 03+04, 0F, 11, 15 | $16 (crane cab) and $14 (the wrecking ball) with an $01 v5 | 1 hostage pair; up to 10 projectiles at once (the 2026-11-06 tap) |
+| 5 | 1536 x 256, right only | 84: 08, 02, 1F, 1D, 2B, 01, 17, 1B, 1C | $2D: ED-209 with its gun arm built in (a side view, $2A's frames), at (1856, 479), ED-209's fight sounds | 30 objects, 18 targets in view; the arcade slows to 14-19 ticks/s (8.9) |
+| 6 | 512 x 1024, climbing | 82: 1F, 1C, 01, 11, 17, 18 | two robots: $2A v2 (ED-209 with its gun built in) and $2C v2 (ED-209), the camera free | |
+| 7 | L-shaped: a 256-wide shaft, then a 768-wide row on top | 75: 1F, 01, 1C, 18, 1D, then $27 and $28 | $27 the kidnapper, whose code spawns $25 (ED-209 with a missile pod); $28 the OMNI president, a hostage and a shield | the ending's special in task_09 ($C894) |
 
 The new types' sizes are in the scouting notes (build/budget/budget.json).
 - Three are big play-field pictures in ED-209's manner: $22, 16,128 px a frame; $25, 12,555 px; $2A/$2D, 13,252 px.
-- The staircases ($0A, 12,288 px) and the rails, hooks and lifts ($15, $21, $1A) are scenery that
-  moves or appears: tiles or play-field pictures, decided per map.
+- $0A is map 2's railing debris (frames 2-3, 722 px) and maps 3 and 5's stair flights (up to
+  7,580 px a frame); the rails, hooks and lifts ($15, $21, $1A) are scenery that moves or appears:
+  tiles or play-field pictures, decided per map (section 8.7).
 
-**Unknown, and how to learn it (when its map comes):**
-- the bonus round's play;
-- the ending and intro text 8;
-- each new type's behaviour;
-- the camera's limits in the vertical maps ($188B2);
-- the enemy density near the bosses;
-- the tunes $34, $36, $39, $3A, $3D.
+**Unknown, and how to learn it (when its map comes):** most of what this list held was read on
+2026-11-12 (section 8). Still open:
+- the bonus round's play (the night's spec: build/archive/night/spec_bonus_ending.md);
+- $3494 (inferred: the ENEMY bar's refresh) and the conditions of the wrecking ball's chain radius
+  ($A376);
+- the code that may write palette RAM besides pal_load (candidates listed in section 8.6, not read);
+- the tunes $34 and $36 (no immediate value in the program).
 
 The method is MAME headless with the stage tap (`make stages`, `make playerlog`), then REA on each
 routine.
@@ -114,7 +116,8 @@ FAR2 has 5.7 KiB free and the sound bank 3 KiB. ROM banks 144-255 are free (and 
    - The flow between rounds keeps the score, the lives and the weapon.
    - Each map gets its own palette, fitted as stage 1's. RoboCop's entries 1-7 stay the same in
      every map, so his 12 sprite banks are shared. An enemy type seen under two palettes is
-     converted for each, or keeps entries pinned across them (decided at map 2).
+     converted for each, or keeps entries pinned across them (decided at map 2; the research's
+     option A, section 8.6: a core of 4 entries pinned in maps 2-7).
 
 3. **Vertical scrolling** (maps 2, 3, 4, 6, 7), robocop2's way:
    - R#23 on both VDPs, the play field a ring 16 tile rows high, a row job per 16 px.
@@ -185,26 +188,31 @@ FAR2 has 5.7 KiB free and the sound bank 3 KiB. ROM banks 144-255 are free (and 
 ## 3. Order of work
 
 Each step ends with its checks, a commit and a push. A step the user should see becomes a test build
-in build/msx with its notes.
+in build/msx with its notes. The order below was refined on 2026-11-12 after the research of section
+8 (F4b, F4c and F5a are new; F5-F12 carry each map's types as section 8 reads them).
 
 | Step | Work | Visible to the player |
 |---|---|---|
-| F0 | This plan; the README's 2 MiB; the boot guard; the speed windows and tick histograms as tools | the guard's message on a small device only |
-| F1 | Code room (section 2.1) | no |
-| F2 | Speed P1-P5, one at a time | faster ticks on the MSX2/MSX2+ |
-| F3 | The stage descriptor, maps from ROM, the round flow (map 1 -> map 1 to prove it) with the stage clear's points, map 7 in the budget | the round's texts and points between stages |
-| F4 | Vertical scrolling, with map 2's play field as its test bed | map 2's scenery |
-| F5 | Map 2 complete: types 03+04 (hostages), 09, 0A, 0B, 11, the weapon 2 pickup, the $0C set piece, tune $35 | round 2 playable |
-| F6 | The bonus round (read first: MAME capture, REA $12B2E and $1381C) | round 3 |
-| F7 | Map 4 (round 4): the $22 vehicle with its throwers, hooks and lifts | round 4 |
-| F8 | Map 3 (round 5): the zigzag, the wrecking ball, 117 records | round 5 |
+| F0 | This plan; the README's 2 MiB; the boot guard; the speed windows and tick histograms as tools (done) | the guard's message on a small device only |
+| F1 | Code room (section 2.1; done) | no |
+| F2 | Speed P1-P5, one at a time (begun: the music's walk) | faster ticks on the MSX2/MSX2+ |
+| F3 | The stage descriptor, maps from ROM, the round flow with the stage clear's points, map 7 in the budget (done for the maps of one page) | the round's texts and points between stages |
+| F4 | Vertical scrolling, with map 2's play field as its test bed (done: maps 2, 3 and 4 in the build; the lifts' logic) | maps 2-4's scenery |
+| F4b | 1. The HUD split fix (test89, section 8.1). 2. The faults of the current build found by reading the code (8.2), each checked in openMSX before its fix: the police car light's data read with the wrong bank at A000h (map 1, since test84); map 2's bikes drawing into lines the vertical maps show (bikevdp.asm's lines 0-31 of pages 0-1); the vertical maps' stage-1 y constants (gunmen below y 512 never shoot, killed gunmen hop to y 479, thrown grenades jump to y 472; the spawner's y window and the removal by y) | no glitch at the HUD; maps 2-4's enemies as the arcade's |
+| F4c | 1. The map tunes on (st_tune {2: 6, 3: 1, 4: 6, 5: 1, 6: 6, 7: 7}, the music blob via --blobhi, the Pico+ rule; 8.5). 2. P7 (8.4's design, robocop2's D2 rule, map 1 at most 2 ticks a picture). 3. Map 2's approved palette in the build with the shared sprite colours for maps 2-7 (8.6's option A, pending the user's look answers) and the police car in maps 2-5 (per-map light data, the V9958 row copies, an_update's row check) | the maps' tunes; faster busy scenes; map 2's colours and its car |
+| F5a | The engine's prerequisites for the new types (8.3): 16-bit picture ids (DR_PIC); one facing + mirror (en_rows, en_upload with the bit-reverse table at CC00h, msxenemies.py's one-facing mode); a far type bank (FAR4 at bank 53) with per-type data tables; the spawn record grown (+$18, +$1A, +$28); the generalised VDP mover (N slots); VDP objects row-aware; VRAM per map | no |
+| F5 | Map 2 complete (8.7): the $03/$04 hostage pair (the taker drawn by the VDP, the woman as sprites in a hostage slot outside the cap), $09 the chainsaw thug (sprites), $0A/$0B/$11 (the armour rule: the bar is punched) and the weapon 2 pickup, the van $0C with ED-209's machinery and two $01 v5, their sounds, the boss tune | round 2 playable |
+| F6 | The bonus round (build/archive/night/spec_bonus_ending.md; tune 8) | round 3 |
+| F7 | Map 4 (round 4): weapon 3 and projectile type 3 (speed 64) first; then $08 (VDP movers), $0F, the armoured $12, $1A and $21, $1B, the lifts' picture (option A); the boss set ($22, $23, $24, the $1D v2 riders) with RoboCop's state 3; map 4's end ($29, task_09's arrest) | round 4 |
+| F8 | Map 3 (round 5): the zigzag, $12, $13 (state 3 again), $15, the stair flights, the crane cab $16 with the wrecking ball $14 | round 5 |
 | F9 | The second bonus round | round 6 |
-| F10 | Map 5 (round 7): the front-view ED-209 | round 7 |
-| F11 | Map 6 (round 8): two ED-209s on a climb | round 8 |
-| F12 | Map 7 (round 9): the shaft, the president, $25 | round 9 |
+| F10 | Map 5 (round 7): bullet speeds 16 and 24 beside 22 and 64; $17, $1B, $1C, $1F and $08's squadron, with the user's cap; $2D on ED-209's engine | round 7 |
+| F11 | Map 6 (round 8): $18 and the turret rows; the two robots ($2C v2, $2A v2) with the camera as the user chooses | round 8 |
+| F12 | Map 7 (round 9): the shaft, the lifts' checkpoints, $27 and $28 (a hostage), $25 with its missiles $26, tune 9, task_09's rescue | round 9 |
 | F13 | The ending, then a release candidate | the whole game |
 
-Each map step starts by reading its types (REA, MAME logs) and ends with its ROM budget measured.
+Each map step starts from section 8's reading of its types (checked again in REA and MAME where it
+marks an inference) and ends with its ROM budget measured.
 
 ## 4. Checks at every step
 
@@ -235,12 +243,37 @@ Each map step starts by reading its types (REA, MAME logs) and ends with its ROM
 - The police car ($19) is drawn in every map where it appears, with stage 1's rules (the MSX2's
   and the other machines' differences).
 - A bug to fix first: a small glitch near the HUD's right end (its top or bottom) on the MSX2
-  (Gradiente Expert), in maps 2 and 3.
+  (Gradiente Expert), in maps 2 and 3 (its cause found and fixed: section 8.1).
 
-Still open:
-- Map 5's 18 enemies at once and map 6's two ED-209s: what the cap keeps, when their turn comes.
-- The enemies' colours from map 2 on (the arcade gives types 01, 02 and 05 palette 8 there): a
-  preview with map 2's types.
+**Open, for the user (2026-11-12, after the research of section 8).**
+
+Now (they shape F4c):
+1. Maps 2-7's thugs' colours: option A (8.6), a sprite core of 4 entries pinned in maps 2-7. The
+   thugs come out closer to the arcade's than stage 1's frozen ones (the arcade keeps their palettes
+   in every map; palette 8, a second gang, is only on some records). Preview:
+   build/archive/w1/palettes/enemies_map2_core.png.
+2. RoboCop's muzzle flash re-coloured in maps 2-7: stage 1's flash (frozen "as in test9") would show
+   its cream as dark olive under map 2's palette. A second flash set (its 88 flash-only sprites
+   re-coloured, the same poses) turns it peach and orange-brown, near the arcade's.
+3. A red in map 2's entry 11 (532 becomes 500), or not. Without it the explosions, the bullets, the
+   flash and the police car's roof light are orange-brown in maps 2-7. With it map 2 changes by
+   almost nothing, but the core grows to 5 entries and maps 6 and 7's scenery loses (11.4 mean dE).
+
+Later, with mock-ups when their map comes:
+4. the hostage pair's look (8.7: the taker by the VDP and the woman in sprites, or both in sprites at
+   80 %);
+5. $09, the chainsaw thug, in sprites at 75 %;
+6. the van's scale: 100 % or 80 %;
+7. $15's rail in map 3: the arcade draws it in front of RoboCop; in the tiles he passes in front of
+   it;
+8. lifts A: the arcade draws the lifts in front of him; in the play field his legs cover the cage's
+   lower bars (maps 6 and 7);
+9. map 5's cap (8.9);
+10. map 6's camera during its two robots' fight: held, a smaller scale, or the frames streamed (8.8);
+11. the bosses' scale (80 % as ED-209, or other);
+12. $3A's timbre (the bonus rounds' tune: as converted, or opl8 on an SCC voice);
+13. with the P7 candidate, in its notes: V1 (more ticks in the light scenes at fewer pictures) and
+    map 1 at 3 ticks a picture.
 
 ## 6. Progress
 
@@ -273,7 +306,7 @@ Still open:
   R800's split for the band (it has none today: 4,464 of 4,448 VDP ticks).
 - A test ROM of that split for the Hotbit and the turbo R comes before the engine's rows.
 
-**Next, in this order:**
+**Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
      4,464 of 4,448 VDP ticks; a test ROM for the Hotbit and the turbo R first);
@@ -366,3 +399,371 @@ is the user's call between:
   32 in all): near an enemy some sprites drop;
 - (C) sprites, simplified (one colour a line on the bars, about 10 sprites).
 Maps 4, 6 and 7 enter the build with it. **The user chose A (2026-11-12).**
+
+## 8. The research of 2026-11-12
+
+Nine read-only reports (workflow w1, 2026-11-12) mapped the engine for the new types, designed P7,
+prepared the map tunes, the police car and the palettes, found the HUD glitch's cause, and read every
+new type of maps 2-7 and every boss. This section keeps their substance. The reports, with their
+scripts, listings and pictures, are in build/archive/w1/ (git-ignored): glitch.md, engine_map.md,
+p7_design.md, tunes_car.md, palettes.md, types_map2.md, types_maps34.md, types_bosses.md,
+types_maps567.md.
+
+**V** marks a fact read in the code (REA; MAME's 68000 listing where Ghidra has no function; the
+port's source at 1c513c3), read in the data, or measured (MAME, openMSX). **I** marks an inference or
+an estimate. ROM is in banks of 8 KiB with one facing stored; code in Z80 KiB, estimated. The
+arcade's facts per type are in docs/ARCADE_ANALYSIS.md ("Maps 2-7, the bosses, the palettes and the
+tunes").
+
+### 8.1 The HUD glitch (F4b)
+
+- **Cause (V: openMSX logs of every VDP write; five machines, random power-on RAM).** On the vertical
+  maps the Z80 split's list starts with R#2 = 7Fh (page 3), a write that acts at once. It landed
+  inside line 199's active area in 59 % of the Expert's frames, so the last 1-11 pixels of the play
+  field's last line, just above the HUD's right end, showed page 3's line: a flickering notch.
+- **Three more faults on the way (V, test88 and HEAD):**
+  - V9958, Z80 split: R#26/R#27 land in line 199 in 96 % of the frames of maps 1 and 5 (the line's
+    last 10-29 pixels show the strip's scroll), R#2 in 93-97 % on the vertical maps;
+  - a second split in 4-9 frames a run on the vertical maps (the split's own R#23 moves its R#19 onto
+    lines 200-203, or arm_split's), blanking the glyphs' lines for a frame;
+  - the V9958's vertical maps: the first split after isr_install comes before any VBL, with the
+    palette pointer at 0, so the strip's colours went into entries 0-7 for the whole map (a yellow
+    border, RoboCop's and the scenery's colours wrong; one frame on the R800). tools/checkframe.py
+    printed "palette NOT grade 2" inside verdict lines that still ended in "): exact": read the whole
+    line.
+- **The fix** (built as test99 in the research; the candidate is test89): R#16 = 8 and a short delay
+  after the display off, so every write that acts at once lands in the blank lines 200-202; an S#1
+  read after the split's PCM refill acknowledges a match that came during the split; R#16 = 8 in
+  isr_install. About 145 T-states a frame, FAR2 + 32 bytes.
+- **Checked (V):** no such write in line 199 in 9,300 frames a VDP, no second split; the pictures
+  exact (map 1 75 of 75, map 2 38 of 40, map 3 40 of 40, map 5 12 of 12; map 2's other two, on the
+  FS-A1GT at camera 641, are the same without the fix: to look at, the R800's enemy at the upper
+  windows or checkframe's model of it); VRAM and VDP audits clean; the Pico+ watch 0; the ticks
+  unchanged.
+- **Left (V):** about 1 frame in 2,400-7,500 the display off lands past line 200's latch, delayed by
+  the main program's DI sections (vdp_busy's S#2 read about 99 T, vram_at's callers about 129 T). On
+  the vertical maps line 200 then shows the next row's left part for a frame. Ways out: shorter DI
+  sections, or a display off timed by HR inside the split (a real-V9938 risk: the Hotbit first).
+
+### 8.2 The current build's faults found by reading the code (F4b)
+
+Each one is checked in openMSX before its fix.
+1. **The police car's light in map 1** (I: not seen; since test84, F4's commit 3527a6b). an_update,
+   in the fixed code, reads the light's phase bytes from FAR2 (anim.inc) without mapping FAR2: at that
+   point A000h holds FAR (x_edt maps it every tick) or a sprite bank. Check: a breakpoint at its otir
+   printing sh_a, or VRAM page 0's lines 176-178 after a phase change. Fix: FAR2 mapped first (5
+   bytes), or an_init copies the 36 bytes into RAM.
+2. **Map 2's bikes** (I, from the code). bikevdp.asm keeps its slabs in lines 0-31 of pages 0-1:
+   hidden in maps 1 and 5, ring rows on the vertical maps. bk_box tests y - 256 in 0-255, so at y 735
+   the bike counts as "not shown" while its logic and touch run: an invisible bike that knocks
+   RoboCop back, and slab garbage on map rows 16-17 (map 2's records at x 1279-1503, y 735).
+3. **Stage 1's y constants in the object code** (V the code, I the effects):
+   - eb_fire fires only from a muzzle at world y 256-511: map 2's gunmen at y 559-623, and every
+     enemy below y 512, never shoot;
+   - en_fall drops a killed gunman to y 479 (one at y 623 jumps 144 px up);
+   - x_gr_tick lands a grenade at y 472: the throwers' grenades in maps 2, 3 and 4 jump up;
+   - of the same kind: eb_update sparks a bullet at y 480 and removes it under y 249; x_hop works
+     only at y 479; o1_phys removes an airborne $01 at y 640;
+   - the spawner has no trigger-y window (the arcade's task_07 has one), and en_move removes by x
+     only (the arcade also by y, 128 px for the thugs): a thug left on another floor keeps the street
+     slot;
+   - sp_turn's "the camera never goes back" fails in map 3's zigzag.
+
+### 8.3 The engine's map, and what the new types need (F5a)
+
+V from the source unless marked.
+- **An object** is a 41-byte block (SL_LEN), copied into en_on, run and copied back. There are two
+  sprite slots (0 the street, 1 up high) and 5 field slots (VDP-drawn gunmen); the cap is the slots
+  themselves. SL_LEN cannot grow: a new type reuses fields or keeps a side table (I: in MAPRAM's free
+  part).
+- **Type dispatch** is a chain of `cp` tests over about 12 routines, each defaulting to stage 1's
+  thug. An unported type's record is consumed for good: today every $19, every $07 and maps 2-7's
+  own types.
+- **Sprite pictures are stored in both facings** (id = first + 2 (frame - 1) + facing). All 64
+  pattern slots are taken. DR_PIC is 8 bits while ENE holds 204 pictures: ids 256 apart would alias.
+- **Every arcade picture's left facing is the exact mirror of its right** about the object's x
+  (pixel p to 1 - p): all 35 types tested, the guns, the bike, the wheels, the explosions and
+  ED-209's parts. One facing loses nothing.
+- **Mirroring:**
+  - sprites: en_rows (x' = -dx - 14) and en_upload (the patterns through a 256-byte bit-reverse table
+    at CC00h, the 8-px halves swapped, the colours unchanged): +640 T a 32-byte pattern, about +6 kT a
+    tick for two walking mirrored enemies (I: 2.5 % of a busy MSX2 tick);
+  - VDP cells: each line read backwards through a 256-byte nibble-swap table, 40 T a byte against
+    OUTI's 18 (ED-209's whole set +189 ms); still objects mirrored once into VRAM at the map's start.
+- **The VDP has one shared job** (`ed_job`: 16-31 the crates' explosion, 32-47 a grenade, 48+ the
+  bike) besides ED-209's ex_job, the field slots' and the crates'. A new VDP type takes a new range
+  or a job byte of its own.
+- **VRAM is nearly full** (a few scraps in page 3). New pictures take tile-cache slots (as the
+  bike's 67), lines 0-31 of pages 0-1 in maps 1 and 5 only, page 2 once the camera stays put (the
+  bosses), or a per-map atlas in place of the field gunman's (lines 768-838) where a map has no $02
+  (I: maps 3, 4, 6, 7).
+- **Room (1c513c3):** fixed code 429 bytes, FAR 18, FAR2 548 (516 after the HUD split fix), RAM2 +
+  RAM3 16; banks 53-62 empty (10 far banks); free RAM: CC00h-CCFFh in every map, about 2.7 KB of
+  MAPRAM (C17Eh-CBFFh) in maps 2-7.
+- **The spawn record** keeps 14 of the arcade's 24 bytes. Dropped: +$18 (the first action: 225 for
+  $02, 255 for $01 in maps 2, 3, 5, 6, 7), +$1A (32-160 for those $01, 16 for $21), +$28 (the draw
+  list).
+- **For P7:** en_update mixes the logic with the picture's preparation; new types keep "what to draw"
+  apart from their logic.
+
+**F5a, in order:** DR_PIC and DR_SETPIC widened; the one-facing mode (msxenemies.py, a ROM flag,
+DR_MIR in en_rows and en_upload, the bit-reverse table at CC00h; the nibble-swap loader for VDP
+cells); palette keys beyond +$13 = 12; a far type bank (FAR4, bank 53) reached from x_ai3's
+fall-through, with per-type tables (hits, death scripts, hops, points, touch, margins); the spawn
+record grown (+$18, +$1A, +$28: SPAWN_LEN and sp_rec's multiply); the generalised VDP mover (N slots:
+the bike's union job per actor); VDP objects told of the row jobs (fo_col_done's counterpart,
+fo_where by rows); a VRAM home per map.
+
+### 8.4 P7: several logic ticks a picture (F4c)
+
+robocop2's D2 in this port's terms. The gains are a model's (I).
+- **Today (V):** a tick is a picture. A late tick is lost, as in the arcade: its wait_vbl2 ($17E8)
+  clears the VBL count, so it never catches up.
+- **The split:** `tick` keeps the V9938's hold test and falls into `tk_go`, the logic, every tick:
+  today's steps with en_prep, the field objects' marks and the VDP-drawn objects' ticks, then
+  feed_step, the car's light and camera_decide. `picture` runs once a burst: robo_frames_comp,
+  robo_sprites (the budget, the uploads, the SAT), hud_update, feed_step, show_set.
+- **The rule** (n = the VBLs since the last burst): 1 tick below 4 VBLs; 2 from 4; after a picture of
+  2-3 ticks, 2 only while it took 5 VBLs or more (the hysteresis, CAD_DOWN 5); 3 from 8 VBLs at 60
+  Hz and 7 at 50 Hz (CAD_ADAPT, the same 133-140 ms); **map 1 at most 2** (CAD_ONE, robocop2's
+  level-1 rule). A burst ends early at a stage's or the game's end; on the V9938 when the next tick's
+  page is not built (cam_ready38); on the V9958 when the ring lacks a column or is drawing one (the
+  camera moves at most 6 px a tick inside 16 px of margin). mkrom's `--cad 3,8,5,2`; the control
+  build `1,8,5,1` is today's cadence through the new code.
+- **Hazards and their fixes:** the new life's blink follows the picture's parity (r_invul's parity
+  would show or hide him for all 128 ticks); the muzzle flash is latched over the burst (r_flh) and
+  the enemies' hit flash ORed into DR_FLASH, both cleared at the burst's start; the V9958 ring's
+  margin (tk_more); the VDP-to-logic gates (ED-209's arrival and stride, the field slots, cam_y,
+  en_room) stay correct but make the logic depend on the cadence; rg_ticks moves to tk_go (at `tick`
+  it counted the V9938's held passes as ticks: the baseline is measured again there).
+- **Room:** fixed code +77 bytes, with map_end and cam_ready38 moved into FAR2 (-114); FAR2 about
+  +180 bytes; RAM 3 bytes (E0F1h-E0F3h: free in test88's labels, a write watch confirms it at the
+  first build).
+- **Expected (Expert, 60 Hz; I):** the busy windows, 10-13 ticks/s today, reach 13.5-17.5 at 2 ticks a
+  picture (+40 %, 6.7-8.7 pictures/s) and 15.4-20 at 3 (+60 %, 5.1-6.7 pictures/s). The light
+  windows, the turbo R and most MSX2+ scenes stay as they are (their pictures take under 4 VBLs).
+  The longest gap between pictures: 183-250 ms at 2, 250-333 ms at 3, ED-209's turns about 270-350
+  ms (robocop2's accepted 334-417).
+- **Checks:** the control build equal to today's tick by tick (tools/tickreplay.tcl and
+  tools/tracediff.py, robocop2's tracecmp, to build); P7 against the control equal until a gate
+  decides; checkframe's standard frames; P7's own scenes (bursts with a page flip, the V9958's camera
+  catching up, a new life, shots, hits, ED-209's turns, the bike's lag); speed logs at tk_go and
+  picture on the five machines and a 50 Hz one.
+- **The user's options with the candidate:** V1, robocop2's plain rule (CAD_DOWN 4: the light scenes
+  at 26-29 ticks/s and 13-15 pictures/s); map 1 at 3 ticks (about +13 % in its heaviest windows, at
+  5-7 pictures/s).
+
+### 8.5 The map tunes and the police car (F4c)
+
+**The tunes (V).**
+- stage_tune_table ($3BC4) by map: $33 for maps 1, 3 and 5 (the MSX's tune 1), $35 for 2, 4 and 6
+  (tune 6), $37 for 7 (tune 7). stage_tune ($3AEA) sends $30, then the map's tune, or $38 once a boss
+  sequence has begun; player_restart makes it send them again (the port's new life does not: the
+  user's call, if asked).
+- task_01 ($2B88) runs the same boss sequence in every map: the fade (15 steps, one every 2 ticks),
+  30 ticks with $C0 at 8 left, then **$38 (tune 2), every map's boss tune**; about 63 ticks in all
+  (the port's map-1 count is 64). Each map's task_02 handler starts it at its boss point (8.8).
+- **$39 (tune 9)** plays in map 7 once $25 and its explosions are gone ($99B4), on until the ending
+  sends $33. **$3A (tune 8)** starts each bonus round ($12DC8 in $12DAE). $31 also comes with type
+  $29 at map 4's end ($9C90); $3D at $1DC04 (I: the name entry); $34 and $36 appear nowhere as an
+  immediate value.
+- **Switching on:** the 9-tune blob is reproducible from the committed tool and capture (tunes 1-5
+  byte-identical; every bank's last 2 KiB empty: the B800h rule). The Makefile's TUNELIST and
+  `msxmusic.py build --maps`; MUS as `--blobhi` (banks 144-153; RAM2, FAR, FAR2 and FAR3 move to
+  46-49, and banks 50-62 stay free for far code); mkrom's st_tune {2: 6, 3: 1, 4: 6, 5: 1, 6: 6, 7: 7}.
+  No engine change: x_st_open already asks for st_tune, and mus_cmd takes 1-MUS_TUNES.
+- **$3A plays 12 % slow at 60 Hz:** a 60 Hz step in the tune header's spare byte 3 (msxmusic.py),
+  read by mus_cmd at 60 Hz (about 7 bytes in the sound bank); every other tune is unchanged.
+- **Checks:** mus_cmd's requests by map; the chips' writes against a model of the streams; the B800h
+  watch through every tune (zero reads); map 2's music share (I: from about 4 % to 5-6 %).
+- Later, with their code: each boss (MQ_FADE at the boss point, tune 2 after about 63 ticks, MQ_STOP
+  and sfx 1 when it is gone, maps 1-6); map 7 (tune 9; no MQ_STOP and no $3B at its clear); the bonus
+  rounds (tune 8).
+
+**The police car $19 (V).**
+- It is in maps 1-5 only: the first record (map 4: the second) at x 295 on the start floor (y 479,
+  479, 991, 735, 479); maps 6 and 7 have none. obj_19 ($9004) is the same in every map (+$12 1-4, 4
+  ticks a frame). Its body (palette 5) lies 98 % on RoboCop's shared entries 1-7; its roof light
+  (palette 4) needs a red.
+- **Maps 2-5 with stage 1's rules:**
+  - levelprops' PROPS from each map's record (the crates left out until their solids come): 104 more
+    tiles, 6 strips, in free slots, no new bank;
+  - per-map light data (72 bytes a map), the light's map row in st_spare (0: no car);
+  - the V9958's car 8 px right: V9958 copies of the 3 car rows appended to each map's blob, map_load
+    rewriting those row-table words on the V9958 (480-672 bytes a map, no run time);
+  - an_update returns unless the light's row is drawn in the ring and no row job draws ring row 11
+    (the vertical maps 2-4; about 25 bytes, 40 T a tick). A row or column job that redraws the
+    light's cell shows phase 0 until the next change, as map 1's page builds do (optional fix).
+- Under map 2's approved palette the light turns orange-brown (no red there): question 3 of
+  section 5.
+
+### 8.6 The palettes of maps 2-7 (F4c)
+
+**The arcade (V).**
+- stage_palettes ($278C) loads sprite set n for map n. Palettes 0 (RoboCop), 7-12 and 15 are the
+  same in all seven sets (4 and 6 differ by a pen); 1, 2, 13 and 14 change between maps (and 3 in
+  map 3, 5 in map 7): the props' and the bosses' palettes.
+- A thug's colours are its record's: obj_spawn copies record byte 12 to +$13, and obj_draw gives a
+  palette-15 piece the object's +$13 (15 while hit). $01, $02 and $2B draw palette-15 pieces only.
+- **Palette 8 is a second gang** (slate-grey clothes, rust-orange boots and straps, a lighter skin):
+  $01 v2 in maps 3-6, one $01 v1 in map 7 and four of map 2's six $02. Most $01 and $02 records of
+  maps 2-7 still carry 10. $05's pieces carry 3 and 10, so its +$13 changes nothing.
+
+**The MSX (V measured; the costs I).**
+- Stage 1's sprite data cannot be shown under another map's palette: the enemies, the effects and
+  RoboCop's muzzle flash use entries 8-14 (under map 2's palette $2B's dark-green trousers turn
+  pink-tan and the flash's cream dark olive).
+- **Option A (recommended):** entries 1-7 and 15 fixed as now; a sprite core 9, 12, 13, 14 = map 2's
+  approved 654, 421, 211, 221 pinned in maps 2-7; 0, 8, 10 and 11 fitted per map. Every shared object
+  is converted once for maps 2-7: the thugs in palettes 10, 8 and 12, $2B, $02 in 10 and 8 with gun
+  2, $1D, $03, the explosions, the bullets and RoboCop's flash. Stage 1 keeps all its data (frozen);
+  the stage descriptor picks the blob.
+  - About 10 banks: sprites 6.5, the flash 1.3, shots and bullets 0.1, the field gunman in 10 and 8
+    1.5, the grenade and the crates' explosion 0.4, the bike remapped by a 16-byte table while
+    loading (0).
+  - The thugs come out closer to the arcade than stage 1's (mean dE 14.9-15.4 against stage 1's
+    17.4-17.8); maps 3-7's scenery pays +0.1 to +0.8 mean dE against free fits.
+  - Option B (each map its own conversions) needs about 48 banks; C (two cores) about 20; D (stage
+    1's entries pinned in maps 3-7) 12.6, with much worse scenery.
+- **The palettes under option A** (entries 0-15; previews build/archive/w1/palettes/map3..7_candidates.png):
+  - map 2 (approved): 100 000 321 555 012 111 222 333 444 654 110 532 421 211 221 141;
+  - map 3: 010 000 321 555 012 111 222 333 344 654 443 210 421 211 221 141;
+  - map 4: 344 000 321 555 012 111 222 333 430 654 410 121 421 211 221 141;
+  - map 5: 444 000 321 555 012 111 222 333 135 654 015 002 421 211 221 141 (the sky blue again);
+  - map 6: 232 000 321 555 012 111 222 333 245 654 443 010 421 211 221 141 (the olive walls; entry 8
+    set by hand to its lamps' blue);
+  - map 7: 010 000 321 555 012 111 222 333 554 654 344 122 421 211 221 141.
+- Objects seen in one map only (props, bosses, lifts, big VDP pictures, the car's tiles) use that
+  map's 16 entries freely; shared objects only 1-7 and the core. The hostage $04 needs a conversion
+  per dress palette (9, 10, 12, 8).
+- **No red in map 2's approved palette:** the explosions, the bullets, the flash and the car's light
+  come out orange-brown in maps 2-7 (question 3 of section 5).
+- For the build: build/conv/stage2.* holds the night's stage-1-palette conversion; the approved map
+  2 is regenerated with msxlevel's fit path (the Makefile's level and msxlevel targets pass stage
+  1's dump for every STAGE).
+- Not read: code that may write palette RAM besides pal_load. The candidates ($54F2, $560E, $9C92,
+  $A4A6, $13244, $132A0, $14AE0, $19992, $1C182, $1D892, $1DD80, $1E18E) did not change the sprite
+  palettes in the dumps at +1,500 frames.
+
+### 8.7 The new types, map by map
+
+ROM one facing; "the cap" is the user's (one enemy on the street and one up high; engine 2's field
+gunmen extra). Section 8.10 lists the needs they share (weapons, armour, state 3, projectiles).
+
+**Map 2** (F5; the van is in 8.8):
+
+| Type | What it is (V) | MSX | The other facing | ROM | Code | Needs |
+|---|---|---|---|---|---|---|
+| $03 | the hostage taker (maps 2-4): a big bald thug with a pistol; walks in, hides behind her, three times shows himself to fire once (shootable only then, and for good once she is gone); energy 4, 800 points | a VDP actor, the bike's machinery, 1:1; the street slot | yes, at his walk's start: mirrored while loading | 0.8 | 1.1 | a per-actor VDP job; a VRAM home on the vertical maps |
+| $04 | the hostage (maps 2-4): her dress the record's palette; held, a HELP bubble while he shows himself, shootable while he hides; freed when he is gone (+6 energy, 1,000 points) she runs off; shot, 0 points | sprites in a hostage slot outside the cap, over him | yes (a mirrored upload; the bubble never mirrors) | 1.2 (4 palettes) | 0.6 | the hostage slot; the pairing (+$26) |
+| $09 | the chainsaw thug (maps 2-4, the van): walks in, leaps over RoboCop, attacks at 38-42 px (touch -8), walks off and leaps again; energy 4 on Easy, 600 points | sprites at 75 % (3 a line), the street slot | yes (a mirrored upload) | 1-1.5 | 0.7 | one-facing sprites |
+| $0A, $0B | scenery behind every sprite: map 2's railing debris and rubble | tiles (levelprops) | mirrored by the converter | 0.4 | 0 | |
+| $11 | a bar that drops in front of RoboCop as he comes, then a wall and a floor until destroyed (maps 2, 3, 6, 7); armoured: two punches; 400 points | tile states, the crates' machinery | never | 0.45 | 0.4 | the patch overlay for maps read from ROM; the armour rule |
+| weapon 2 | crate 7 at (816, 463) becomes its pickup: 48 rounds, a shot a press, one on screen, damage 4 | a crate state; the shot 2 sprites | as weapon 0's shots | <0.1 | 0.15 | wp_kind 2 |
+| $01 | first action $FF (an invisible wait, then frames 13-16 rising); v2; v5 (the van's riders) | sprites (ENE) | as today | 0 | 0.3 | +$18 and +$1A in the record |
+| $1D v2 | a thrower on a ledge, every 49 ticks | sprites (ENE) | as today | 0 | 0.05 | its second script |
+| sounds | $13, $19, $1A, $4D, $4F (28,451 bytes) | PCM | | 4.7 | | |
+
+**Maps 4 and 3** (F7, F8):
+
+| Type | What it is (V) | MSX | The other facing | ROM | Code | Needs |
+|---|---|---|---|---|---|---|
+| $08 | the jet-pack trooper (map 4: 3, map 5: 26): flies in formation at the view's top on a fixed itinerary of 6 flights and stops, 4-shot bursts (type 2), v2 swoops; energy 2, 500 points | VDP movers, up to 3 (sprites: 9 a line for three) | yes: both facings in VRAM, the second mirrored while loading | 0.3 | 0.8 + the shared mover 1.5-2 | the N-slot mover; $11A46 |
+| $0F | the rifle sniper (maps 3-6, one each): walks ledges and falls off them, fires a type-3 bullet (12 px a tick, -30); drops weapon 3; energy 8, 800 points | sprites as $01 (the cap); a VDP mover if the rifle needs 4 sprites a line (measured first) | yes (a mirrored upload) | 1.5-1.75 | 0.6 | weapon 3, projectile type 3 |
+| $12 | the junk slab (map 4: 4, map 3: 10): rolls at RoboCop and bounces; armoured; touch -10, knock-back 32 | VDP movers (behind him, as the arcade's) | never | 0.05 | 0.35 | the mover |
+| $13 | the clamp pair (map 3): closes on RoboCop from both sides and grips him (his state 3); armoured, energy 28 | 2 VDP pictures, both facings in VRAM | v2 is v1 mirrored | 0.4 | 0.6 + state 3 0.35 | state 3, the move override |
+| $15 | the green rail of map 3's boss arena, drawn in front of RoboCop | tiles: he passes in front of it (question 7) | never | up to 0.6 | 0 | |
+| $1A | the car-lift press (map 4: 2): he rides its top, its underside kills (128); armoured, 2,000 points | the gantry in tiles (or a still), the moving part by VDP deltas | never | 1.2 | 1.0 | gnd_probe's object boxes ($381) |
+| $1B | animated scenery (maps 4, 5): rollers, a dial | animated cells (an_update with a list) | never | 0.25-0.5 | 0.2 | |
+| $21 | the magnet on a chain (map 4: 3): drops 12 px a tick, rises at 8; armoured; touch -20, knock-back 32 | the magnet 2 sprites, the chain as 4-phase cells in the tile cache | never | <0.1 | 0.8 | tile-cache slots |
+| lifts | ridden (maps 4, 6, 7; the logic is ported) | option A, by deltas | never | 0.1 | 0.5 | |
+
+**Maps 5-7** (F10-F12):
+
+| Type | What it is (V) | MSX | The other facing | ROM | Code | Needs |
+|---|---|---|---|---|---|---|
+| $17 | the floor spike (map 5: 3, 6: 6, 7: 1): groups of 3 out of phase, hidden 30-90 ticks, then rising 1-5-1 in 27 ticks; touch -10; armoured; 1,000 points | a VDP still (a 16 x 80 column), behind him | never | 0.1 | 0.15 | the still machinery (lifts A) |
+| $18 | the ceiling laser (6: 6, 7: 9): groups of 3, the emitter (armoured, 500 points) and a beam for 24 ticks (touch -10) | VDP: the emitter a still, the beam an 8-px bar by HMMM or HMMV | never | 0.1 | with $17 | |
+| $1C | the dome robot (5: 2, 6: 16, 7: 11): walks, stops, opens, fires two bombs (an arc; -1 on him); touch -1, knock-back 16; energy 4 on Easy, 500 points | VDP movers (shared with $08); the bomb as the play-field grenade; its explosion the boom | never (its draw never mirrors) | 1.0 | 1.4 | the mover; 4-6 in view in maps 6-7 |
+| $1F | the wall turret (5: 10, 6: 34, 7: 35): aims 7 ways, a burst of 3 type-5 shells (speed 16, -4) every 120 ticks; no touch; 400 points | VDP stills 16 x 16, up to 8 in view (a class of its own) | frames 5-7 are 3-1 mirrored, once into VRAM | 0.06 | 0.45 | more still slots; speed 16; EB_N 6 against up to 15 shells |
+| sounds | $27, $29 (about 16 KB) | PCM | | 3 | | |
+
+### 8.8 The bosses and set pieces
+
+**Common (V).** task_02's table ($942A) gives each map its state handlers. State 0 waits for the
+boss point and starts task_01's fade and tune 2; the boss comes at sub-state 3. When the boss's
+energy is 0 (maps 1, 3, 5) or none is left (maps 4, 6), the fire stops and the projectiles go; once
+no explosion is left, $99E6 stops the clock and the end states follow ($9A12-$9AC6: the holster, the
+voice $4C, STAGE CLEAR with $3B, the shutter). Map 4 has its own end (the arrest), map 7 its own (the
+rescue, no jingle, then the ending). A boss's death script is 32 explosions over about 3 s ($50BC);
+the ENEMY bar shows the stronger of two ($9BF6, maps 4 and 6); the voices ($B9DE) play in maps 1, 5,
+6 and 7.
+
+| Map | Boss point | The boss (V) | MSX | ROM | Code |
+|---|---|---|---|---|---|
+| 2 | camera x $500, no left | the van $0C: rocks at up to 2 px a tick, its window gunman fires ED-209's shells every 80 ticks, hit only at the window (energy 6 on Easy); at 0 it rolls, smokes, stops, opens its door and lets out 8 passengers one every 32 ticks ($01, $09, $1D); two $01 v5 ride its roof; the map ends when all 8 are out and gone | ED-209's machinery on the still camera, 100 % or 80 % (question 6), page flipping against tearing; the riders and passengers sprite enemies (the riders through slot 1 to show both) | 1.4 | 2.5-3 |
+| 3 | x $600, no left | $16 the crane cab (15 on Easy, 2,500 points; 2-2.5 px a tick between x 1631 and 1769; hit at its window) carries $14, the wrecking ball on its chain (a pendulum, radius 88-136; a shield, never damaged; touch -4, knock-back 32), and an $01 v5 operator | the cab a VDP mover on the still camera; the ball in sprites, the chain as link pairs (6-9 sprites); the operator the ported $01 | 0.6 | 1.6 |
+| 4 | x $700, all locks | two $22 tracked crane vehicles at once (v1 right, v2 left; 10 on Easy, 2,000 points) taking turns; each has an arm $23, two claws $24 that catch RoboCop (his state 3) and two $1D v2 riders | ED-209's model: the vehicle, its tracks, arm, claws and riders composed by the VDP in one job; both facings in VRAM (the second mirrored while loading); the parked one drawn once | 0.8-1.9 | 3.5-4 |
+| 4, end | end state 4 | $29, a man in a brown coat ($31 at his first tick), walks to RoboCop; task_09 ($C828) drives RoboCop to him; he is lifted, "I got you." | sprites (11 a picture: 6 of 24 pictures over the cap of 10) | 0.5 | 0.4 |
+| 5 | x $600 | $2D, ED-209 with its gun built in, a side view ($2A's 8 frames, 68-73 % of their pixels ED-209's): waits 64 ticks, strides 16 px every 5 ticks over 224 px, turns to him at each stomp; walking left a type-8 shot (speed 64, -10), walking right a type-7 lob (speed 24, -6); 20 on Easy, 4,000 points | ED-209's engine with its own 8 bodies, one facing mirrored while loading (a reload at each turn) | 3.7 | 0.5 |
+| 6 | camera y $100 and x $180 on | $2C v2 (ED-209: starts right, range 144, no shells walking left, explodes; 15 on Easy) and $2A v2 (waits 120 ticks, strides every 9 ticks over 144 px; 25 on Easy, 6,000 points); the locks are cleared during the fight and the camera follows him over x 256-512 | the hardest piece: two ED-sized pictures under a free camera on a vertical map do not fit VRAM at 80 % (question 10) | 0, or +7 in map 6's own colours | 2.5-3.5 |
+| 7 | x $200, all locks | $27 the kidnapper spawns $25 and drags $28 256 px, then fights (hit only while kneeling); $25, ED-209 with a missile pod (30 on Easy, 8,000 points): ED-209's gun every 48 ticks, and at a stomp a homing missile $26 when RoboCop is 144 px or more away, else a lob; $28, the OMNI president, a hostage and a shield (stops his shots unless $27 kneels); tune 9 after $25; $28 lost: RoboCop's energy 0; $27 gone: the end, task_09 ($C894) walks him to the president | $25 on ED-209's engine (the camera at 515), its own bodies with ED-209's gun cells; $26 in sprites (2 layers, about 3 at once); $27 and $28 as combined sprite pictures (or the bike's job), $28 outside the cap | $25 3.5, $26 0.3, $27 and $28 0.9-1.2 | 2.0 |
+
+- The bosses: about 10.5-12 banks (up to about 19 if maps 5 and 6's robots need conversions in their
+  own colours: palette 1 differs there), minus 3.9 for ED-209's own blob in one facing; code 12-13
+  KiB in per-map banks at A000h.
+- Risks (I): map 6 (VRAM, VDP time); the reloads at $2D's turns (about 30 KB at 1 KB a tick, the old
+  facing shown meanwhile: ED-209's rule); map 4's riders on the claws' lines (11 sprites a line in
+  sprites: hence the composed job); map 3's chain against the 32-entry sprite table.
+
+### 8.9 Map 5's crowd and the cap
+
+- **The old count (V).** "Up to 18 enemies at once" read $FF983B, the low byte of the projectile
+  count. Map 5's walk on 2026-11-12: the object table full (30 of 30), up to 26 live targets and 18
+  in view (11 $08, 4 $1F, 2 $1D, a grenade); projectiles 20 of 20.
+- **The arcade slows itself (V, MAME read taps).** Its tasks run every 3-4 frames from map 5's frame
+  600 to 3300 (25-30 objects, 12-20 projectiles), against 2 before and after: 14-19 ticks a second
+  there. Map 7 2.1-2.7 frames, map 6 2.0. A port at about 15 ticks a second there keeps the arcade's
+  pace.
+- **What the cap keeps (I: a model of the walk's spawns through the engine's queues, each enemy
+  living at most 200 frames).** With one street slot, 5 field slots for $02 and $1F, 3 movers for $08
+  and $1C on the street: about a third of the street records ($2B, $1D, $01) dropped, and the $1C pair
+  waiting about 200 ticks. With 8 field slots and 6 movers, $02, $1F and $08 wait at most 30-65 ticks
+  and none is dropped; a $1C class of its own removes its wait. The street slot alone drops. Map 5's
+  cap is the user's call when F10 comes (question 9).
+
+### 8.10 Needs they share: weapons, armour, state 3, projectiles
+
+- **Weapon 2** (map 2's pickup) and **weapon 3** ($0F's drop in maps 3-6: 21 shots, damage 12, sound
+  $0A): weapons.asm has weapon 1 only. Weapons 2 and 3's shots pass through what they hit, each object
+  once (V: obj_step3).
+- **Armour (V: obj_step3 reads $4B74 by the type, $4B36-$4B4C).** $11, $12, $13, $17, $18, $1A, $20
+  and $21 take damage only from weapon 3 and from his punch (4 a punch, MAME); the other weapons'
+  shots are spent on them (weapons 0 and 1 with sound $1D, a silent FM key-off). So map 2's bar is
+  punched, weapon 3 and projectile type 3 come before map 4's armoured types (F7), and maps 5-7's
+  spikes and laser emitters need weapon 3 or a punch.
+- **RoboCop's state 3** (the claws in map 4, the clamps in map 3): attack presses counted in 32-tick
+  windows ($17FA0 by difficulty: 6, 4 on Easy, 8, 10); three windows won free him, a window lost with
+  none won costs 4 energy (or his life); plus $FFB3C8, the move override that pushes him.
+- **Projectile speeds** beside 22 (eb_vel holds 22 only): 16 ($1F's type-5 shells), 24 (the robots'
+  type-7 lobs, $26's missiles) and 64 (the sniper's type 3, $2D's type 8). EB_N is 6 against up to 15
+  turret shells at once in map 7 (dropped beyond 6, as today).
+- **Hostages** ($04, $28) stay outside the cap (the user's decision, robocop2's rule): a hostage slot.
+
+### 8.11 Corrections to this plan (applied above)
+
+- **Rounds 4 and 5's intro texts were swapped.** intro_text ($1A6E8, REA 2026-11-12) indexes its
+  table $1B462 by the map itself: map 4 (round 4, a junk yard) "Gangsters in junk yard. Mop them up,
+  ROBOCOP.", map 3 (round 5, a factory) "Narcotics factory is discovered. Uphold the law.".
+  stage_intro_table ($3CE2, with 3 and 4 swapped) serves $3CA2, the BEST PLAYERS name entry (the
+  night's R2). $1B462 holds the bonus's text and maps 1-7's: there is no intro text 8.
+- Map 4: both $22 sets spawn at once ($B3CA) and take turns ($FFB780), not "v1, then v2".
+- Map 5: $2D is not ED-209 seen from the front: it is a side view with its gun arm built into the
+  body (its frame set is $2A's).
+- Map 7: $25 is spawned by $27, the kidnapper (action 2, $C75E), not by $28; $28 is the president, a
+  hostage who blocks RoboCop's shots and cannot be damaged.
+- "Up to 10" (map 3) and "up to 18 enemies at once" (map 5) were projectile counts (8.9).
+- "Palette 8 for types 01, 02 and 05 from map 2 on" was only partly right (8.6).
+- Map 2's "staircases ($0A)" are railing debris (frames 2-3, 722 px); the stair flights are maps 3
+  and 5's.
+- $03 holds one pistol, not two. $3A as the bonus rounds' tune is verified ($12DAE).

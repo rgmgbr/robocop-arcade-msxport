@@ -6,7 +6,8 @@ is the Konami SCC mapper's limit (256 banks of 8 KiB): there is no larger size f
 **Answer: yes, with two economies that cost no quality. They are required: without them the game sat exactly at the limit, and since test58 (below) it is a few banks over.**
 With the formats stage 1 uses today the whole game comes to about 256 banks (2.00 MiB, no margin).
 With the two economies below it comes to about 218 banks (1.70 MiB): 38 banks (300 KiB, 15 %)
-of margin.
+of margin. (2026-11-12, with every type of maps 2-7 and every boss priced: about 212 banks, 205-227;
+the last section.)
 
 ## Method (`tools/rombudget.py`, reproducible: `make budget`)
 
@@ -205,3 +206,71 @@ dropped unless a later count needs it.
 - Maps 6 and 7 to come: about 2 banks each (words, spawn list) plus those strip banks, so about 147
   banks with every map's scenery, against the projection's line for maps 2-7 (16 + 12 = 28 banks
   from 144): the economies hold.
+
+## The research of 2026-11-12: costs by map and type, and the total
+
+From the w1 reports (build/archive/w1/, git-ignored). The tunes and the car were measured with mkrom
+in the research's folders; the rest is estimated at stage 1's prices with one facing stored.
+docs/FULL_PORT_PLAN.md, section 8, has each type's way.
+
+**Measured.**
+- test89 (maps 1-5's scenery, stage 1, the whole front, 52 effects banks): 142 banks of 256 hold data.
+- **The map tunes:** the music blob grows from 3 to 10 banks (81,920 bytes; tunes 1-5 byte-identical;
+  every bank's last 2 KiB empty, the B800h rule). As `--blobhi` it sits at banks 144-153, and RAM2,
+  FAR, FAR2 and FAR3 move down to 46-49: 149 banks hold data, and the music's 6 KiB pages leave 22
+  free strip slots. `--blob` would fit too, but `--far` banks must stay below the sound bank 63:
+  blobhi keeps banks 50-62 for the type code.
+- **The police car in maps 2-5:** 104 more tiles (6 strips) go into those free slots (16 left), with
+  2,304 bytes of V9958 rows inside the maps' own banks and 288 bytes of light data: still 149.
+- **Map 2's five new sounds** ($13 0.77 s, $19 0.36 s, $1A 0.55 s, $4D 1.26 s, $4F 0.68 s): 28,451
+  bytes, 4.7 effects banks. **$27 and $29** (maps 5-7): about 16 KB, 3 banks.
+- **$1C** (maps 5-7) is missing from tools/rombudget.py's count: its draw uses its own pose table,
+  not the $38194 sets. 7,543 opaque and 15,360 box pixels, priced below.
+
+**One facing** (the user's decision 6: every new type stored in one facing and mirrored by code). The
+arcade's left pictures are exact mirrors of its right ones, so nothing is lost.
+- New sprite types: the projection's ~21 banks become about 11 (inferred from stage 1's measured
+  ratio: its 204 pictures share only 19 of their 1,427 pool entries between the two facings).
+- Play-field pictures: the bosses' costs below are already one facing. ED-209's own blob in one facing
+  (E2) saves 3.9 banks; the bike's would save 3 (not counted). Both only if the mirrored loads give
+  today's pixels: their look is frozen.
+- Stage 1's sprite enemies stay in both facings (their look is frozen); one facing would save 4.8
+  banks there.
+
+**Palette option A** (docs/FULL_PORT_PLAN.md 8.6): one conversion of the shared objects for maps 2-7
+against a pinned core of 4 entries, about 10 banks (sprites 6.5, RoboCop's flash set 1.3, shots and
+bullets 0.1, the field gunman in palettes 10 and 8 1.5, the grenade and the crates' explosion 0.4, the
+bike remapped by a 16-byte table while loading 0); about 18 with both facings. Option B, each map its
+own conversions: about 48 banks, over the margin.
+
+**The new types, one facing (estimated):**
+
+| Map(s) | Types and banks | Banks | Code (KiB) |
+|---|---|---|---|
+| 2 | $03 0.8; $04 1.2 (4 dress palettes); $09 1-1.5; $0A, $0B 0.4 and $11 0.45 (tiles, in strips); weapon 2 under 0.1; the van $0C 1.4; the mirror tables 0.06 | 5.3-5.9 | 6-7 |
+| 4 and 3 | $08 0.3; $0F 1.5-1.75; $12 0.05; $13 0.4; $15 up to 0.6; $1A 1.2; $1B 0.25-0.5; $21 under 0.1; the lifts 0.1 | 3.9-4.9 | 7-8 |
+| 5-7 | $17 0.1; $18 0.1; $1C 1.0; $1F 0.06 | 1.3 | 2.2, plus the shared still and mover code |
+| The bosses of maps 3-7 | $16 0.4-0.6; $14 and its chain 0.1-0.2; $22 with $23, $24 and the riders 0.8-1.9; $29 0.5; $2D 3.7; $2C v2 and $2A v2 0 (shared); $25 3.5; $26 0.3; $27 0.5; $28 0.4-0.7 | 10.5-12 (+7 if maps 5 and 6's robots need their own colours) | 12-13 |
+
+**The total against the 2 MiB (256 banks):**
+
+| Part | Banks |
+|---|---|
+| test89 | 142 |
+| The map tunes as --blobhi (measured) | +7 |
+| The police car in maps 2-5 (measured: in the music's holes) | 0 |
+| Maps 6 and 7's scenery: words, spawn lists, their strips past the free slots | about +6-7 |
+| Palette option A | about +10 |
+| Map 2's types | about +5.5 |
+| Maps 3 and 4's types | about +4.5 |
+| Maps 5-7's types | about +1.3 |
+| The bosses of maps 3-7 | about +11 |
+| ED-209's blob in one facing (E2) | -3.9 |
+| The type code (about 30 KiB in far banks 50-62) | about +4 |
+| The other effects (the projection's; map 2's 4.7 and $27/$29's 3 measured among them) | about +17 |
+| The bonus rounds and the ending | about +7 |
+| **Total** | **about 212 (205-220); up to about 227 with second conversions for maps 5 and 6's robots** |
+
+That leaves a margin of about 30-50 banks of the 256, against the 2026-11-12 projection's ~34: the
+one-facing rule and option A's single conversion pay for the new content. The reserves stay as above
+(tiles run-length coded about -6, the voices' rate about -10: the user's call).

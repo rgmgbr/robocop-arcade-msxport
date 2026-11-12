@@ -73,8 +73,11 @@ See "Verdict" at the end, and the decisions below.
 
    **Measured** (2026-11-06; each stage's first stretch, [ARCADE_ANALYSIS.md](ARCADE_ANALYSIS.md)
    "Scene density by stage"):
-   - **Enemies at once:** the most shootable enemies are 6, 2, 10, 7, 18 and 9 in stages 1-6, with
-     means of 0.0-5.8.
+   - **Projectiles at once** (corrected 2026-11-12): the counts 6, 2, 10, 7, 18 and 9 in stages 1-6
+     (means 0.0-5.8), read then as the most shootable enemies, are the low byte of the projectile
+     count ($FF983B). The enemies were counted on 2026-11-12 in map 5's walk: the object table full
+     (30), up to 26 live targets and 18 of them in view ([ARCADE_ANALYSIS.md](ARCADE_ANALYSIS.md),
+     "Maps 2-7, the bosses, the palettes and the tunes").
    - **The arcade's own crowding:** sprite cells on screen peak at 83-141 (means 43-97). A line
      carries up to 20-36 cells of 16 pixels, against the MSX2's 8 sprites.
    - **Props cause much of the overflow:** in stages 3, 4 and 6, 41-44 % of the cells on overfull
