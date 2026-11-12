@@ -323,6 +323,12 @@ build/archive/w3/f4b1.md):**
   own routines (isr_own; the BIOS's still gets its 0), the HUD's clock read as one word, the joystick's
   two PSG registers apart. The split's worst wait fell from 148 T-states to 69 (V9938 slack 135,
   V9958 146) over 27,752 splits of maps 2, 3 and 5 on the Expert and the HB-F1XDJ; no late display off.
+- checkframe took his shots' and the bullets' lines in 8 bits: on map 3, with the view past line 255,
+  a shot the engine draws right was not expected (frames of a second walk, in test89 too). Their
+  16-bit lines now; every earlier frame keeps its verdict.
+- Seen on the way, not fixed (an engine fault, in test89 too; for F4b-2): on the V9938's map 2 a
+  thrower's grenade can stay drawn in the scenery where it landed (x 641, line 216), once in about 10
+  runs of a walk that turns at the thrower; build/archive/w3/f4b1.md.
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
