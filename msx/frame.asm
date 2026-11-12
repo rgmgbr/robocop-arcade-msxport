@@ -43,6 +43,7 @@ tk_go:                          ; of the picture to be thrown back when the came
         call fo_tick            ; the play-field objects whose picture changed (field.asm)
         call cr_tick            ; the crates (crates.asm, run from RAM)
         call edt                ; ED-209 (msx/ed209.asm, the far bank)
+        call map_end            ; (a map without its boss yet: its end)
         call feed_step
         if TAGSPR
         call tag_energy
@@ -91,3 +92,43 @@ cr2:
         or a
         ret
 
+; --- a map without its boss yet (st_one 0): its end, the camera at its last x and RoboCop within 40 px
+; of the view's right edge, starts the stage's clear as ED-209's retreat does in map 1 (its phase 3:
+; msx/far2.asm x_ed_clr, the arcade's sequence: his holster, $4A, $4C, the jingle $3B, the shutter)
+map_end:
+        ld a,(st_one)
+        or a
+        ret nz
+        ld a,(ED_PH)
+        or a
+        ret nz
+        ld hl,(cam_x)
+        ld de,(st_cam_max)
+        or a
+        sbc hl,de
+        ret c
+        ld hl,(st_xend)
+        ld de,-40
+        add hl,de
+        ex de,hl
+        ld hl,(rx)
+        or a
+        sbc hl,de
+        ret c
+        ld a,3
+        ld (ED_PH),a
+        ld a,MQ_STOP            ; (the arcade's $C0 and $01: silence)
+        ld (mus_q),a
+        ld a,1
+        call sfx
+        xor a
+        ld (t_run),a            ; (the clock stops)
+        ld (clr_ev),a
+        ld h,a
+        ld l,a
+        ld (clr_vt),hl
+        ld a,(vbl_count)
+        ld (clr_vl),a
+        ld a,0FFh               ; (the HUD's row made again: STAGE CLEAR, msx/weapons.asm)
+        ld (h_e),a
+        ret

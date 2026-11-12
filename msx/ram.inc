@@ -249,6 +249,8 @@ st_sn:     equ st_sbank+1
 st_tune:   equ st_sn+1
 st_time:   equ st_tune+1
 st_one:    equ st_time+1
+st_carry:  equ st_one+1        ; 6 bytes: the next round's score (4, BCD), lives and round, kept by
+ST_CARRY:  equ 6               ;   restart's clear in the next round's mode (msx/game.asm; 0: a new game)
 ENE_SLOT0: equ 20              ; slot 0's pattern slots, 20-31 (12: the street thugs' main entries)
 ENE_SLOT1: equ 32              ; slot 1's, 32-45 (14: the gunman's); a cut pair's one-layer version
                                ; goes into its A's slot

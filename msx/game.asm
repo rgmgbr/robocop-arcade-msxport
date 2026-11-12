@@ -67,6 +67,15 @@ restart:                        ; (A = cpu_r8 + 2 x the front's mode: 0 the attr
         ld hl,0C000h            ; (the Hotbit's HUD showed STAGE CLEAR from a stray ED_PH, hud_init
         ld de,0C001h            ; running before its clear; on C-BIOS test43's pump ran a stray
         ld bc,0F37Fh-0C000h     ; motorcycle job): no state is ever read unset
+        cp 4                    ; (the front's mode 2, A 4-5: the next round; all but st_carry, the
+        jr c,rs_clr             ; score, lives and round it carries: msx/far2.asm x_flow_go)
+        ld bc,st_carry-0C000h-1
+        ld (hl),0
+        ldir
+        ld hl,st_carry+ST_CARRY
+        ld de,st_carry+ST_CARRY+1
+        ld bc,0F37Fh-st_carry-ST_CARRY
+rs_clr:
         ld (hl),0
         ldir
         ld b,a
@@ -77,9 +86,13 @@ restart:                        ; (A = cpu_r8 + 2 x the front's mode: 0 the attr
         and 07Fh
         ld (front_mode),a
         call vdp_detect
+        ld a,(front_mode)       ; (the next round: no attract, no title)
+        cp 2
+        jr z,rs_round
         ld a,FAR3_BANK          ; the attract, the title and the start (msx/far3.asm: it returns with
         call mapa               ; the display off, IM 1; the set-up below makes the screen the game's)
         call front
+rs_round:
         ld a,FAR2_BANK          ; the game's set-up (msx/gameinit_far.asm: the screen, the tile cache, the
         call mapa               ; map, the code run from RAM, the sprites, RoboCop, the first screen, the
         call game_init          ; HUD, the props, the field's atlas, the sound, READY?, the interrupts and
