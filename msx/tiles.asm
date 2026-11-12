@@ -7,6 +7,10 @@
 ; holds it: the slot the clock's hand reaches with its reference bit clear (each one passed loses
 ; its bit), its 16 lines written by the CPU while the VDP is idle (issue_tile's callers only issue
 ; with it idle). Lines 768-959 are free for engine 2.
+; Held slots (tc_ref 2, the clock passes them; msx/bikevdp.asm bk_hold) while the motorcycle lives:
+; its scratch (rows 10-15, columns 9-15) and its cache (rows 11-15, columns 4-8), 67 slots; on the
+; vertical maps also rows 8-9 (lines 640-671), the band of its slabs, which maps 1 and 5 keep in page
+; 0's hidden lines 0-31 (99 slots then; F4b-2: the vertical maps' rings show every line of pages 0-1).
 ; (TC_SLOTS, 255: slot 255 would be tc_slot's "none"; defined in ram.inc, before its tables)
 
 ; (tc_init: msx/gameinit_far.asm, in the far bank FAR2 since F1, docs/FULL_PORT_PLAN.md)

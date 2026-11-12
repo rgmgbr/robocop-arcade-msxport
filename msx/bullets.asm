@@ -877,7 +877,8 @@ gy_line:                        ; (msx/gren.asm) HL = a grenade's y: A = its pag
         cp PLAY_H-GN_BH+1
         jr nc,gyl_off
         pop af
-        or a
+        cp 256-GN_BH+1          ; (its box across the ring's line 255, the vertical maps: off, its copies
+        ccf                     ; never wrap; F4b-2)
         ret
 gyl_off:
         pop af

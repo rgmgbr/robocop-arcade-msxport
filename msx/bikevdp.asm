@@ -16,12 +16,15 @@
 ; in two copies across a page's edge: msx/gren.asm gn_copy). Its end (the slot no longer the bike): the
 ; cache back onto the pages.
 ;
-; VRAM: the current set's slabs (one action's pictures in one facing) in lines 0-31 of pages 0-1,
-; which the display never shows (tools/msxbike.py; loaded by the CPU when the set changes, the VDP's
-; job free); the scratch (BK_SX, BK_SY: 112 x 96) and the cache (BK_CX, BK_CY: 80 x 80) in page 2's
-; tile cache: its slots there (67 of 255) are held (tc_ref 2: msx/tiles.asm's clock passes them) from
-; the bike's first tick to its picture's end. Its state: BKR (F224h-F23Fh, after the
-; grenades'), its temporaries BKT (the effects' second slot, F2FAh).
+; VRAM: the current set's slabs (one action's pictures in one facing: tools/msxbike.py packs every
+; set into page 0's lines 0-31, 256 x 32) in a band the display never shows: in maps 1 and 5 page 0's
+; lines 0-31 (above the play field); on the vertical maps, whose pages are rings that show every line,
+; page 2's lines 640-671, the tile cache's rows 8-9 (BK_BY: F4b-2); loaded by the CPU when the set
+; changes, the VDP's job free and idle. The scratch (BK_SX, BK_SY: 112 x 96) and the cache (BK_CX,
+; BK_CY: 80 x 80) in page 2's tile cache too: those slots (67 of 255, and the band's 32 on the vertical
+; maps) are held (tc_ref 2: msx/tiles.asm's clock passes them) from the bike's first tick to its
+; picture's end. Its state: BKR (F224h-F23Fh, after the grenades'), its temporaries BKT (the effects'
+; second slot, F2FAh).
 
 BK_SX:     equ 144             ; the scratch: page 2, x 144-255, lines 672-767 (the tile cache's columns
 BK_SY:     equ 672             ; 9-15, rows 10-15): a union of up to 112 x 96 (the job lags the bike by
@@ -30,6 +33,7 @@ BK_UH:     equ 96
 BK_CX:     equ 64              ; the cache: x 64-143, lines 688-767 (columns 4-8, rows 11-15): a box of
 BK_CY:     equ 688             ; up to 80 x 80
 BK_W:      equ 80
+BK_BY:     equ 640             ; the vertical maps' band: its first line (page 2, the tile cache's row 8)
 BKR:       equ GNR+36          ; F224h-F23Fh (the dumps' F200h-F23Fh: tools/checkframe.py reads it)
 bk_res:    equ BKR             ; 1: the tile cache's blocks held
 bk_set:    equ BKR+1           ; the set in the bands: 2 x set + facing (FFh: none)
@@ -109,7 +113,7 @@ bkt0:
         jp nz,bkt_none
         ld a,(ix+SL_DEAD)
         or a
-        jr nz,bkt_none
+        jp nz,bkt_none
         ld a,(bk_res)
         or a
         call z,bk_hold
@@ -128,12 +132,21 @@ bkt0:
         ld a,(bk_set)
         cp b
         jr z,bkt1
-        ld a,(bk_feed)          ; (loaded in the tick only, the VDP's job free)
-        or a
+        ld a,(bk_feed)          ; (loaded in the tick only, the VDP's job free; on the vertical maps the
+        or a                    ; VDP idle too: a tile's copy may be reading the band's slots)
         ret nz
         ld a,(ed_job)
         or a
         ret nz
+        ld a,(st_flags)
+        rrca
+        jr nc,bkt_ld
+        push bc
+        call vdp_busy
+        pop bc
+        rrca
+        ret c
+bkt_ld:
         push hl
         ld a,b
         call bk_load
@@ -266,6 +279,12 @@ bk_box:                         ; HL -> the picture's entry: the new box from th
         ld l,a
         ld a,h
         sbc a,0
+        ld h,a                  ; (HL: its map line)
+        ld a,(st_flags)
+        rrca
+        jp c,bkb_v
+        ld a,h
+        or a
         jr nz,bkb_no
         ld a,l
         cp VIEW_Y
@@ -277,6 +296,7 @@ bk_box:                         ; HL -> the picture's entry: the new box from th
         jr c,bkb_no
         cp VIEW_Y+PLAY_H+1
         jr nc,bkb_no
+bkb_x:
         ld l,(ix+SL_X)          ; its map x: x - WORLD_X0 - ax, where it will be when the picture shows:
         ld h,(ix+SL_X+1)        ; bk_k ticks (the last job's) of its speed ahead (test42 drew it where it
         ld a,(ix+SL_VX+1)       ; had been: 18-30 px behind)
@@ -329,6 +349,31 @@ bk_box:                         ; HL -> the picture's entry: the new box from th
 bkb_no:
         or 1
         ret
+bkb_v:                          ; the vertical maps (F4b-2): its map line within the view's (from v_eby -
+        push hl                 ; 249: cam_y - 256 + st_viewy), and its page line (the map line's low
+        ld de,(v_eby)           ; byte) not across the ring's line 255: its copies never wrap
+        or a
+        sbc hl,de
+        ld de,249
+        add hl,de               ; (its line in the view)
+        ld a,h
+        or a
+        jr nz,bkb_vno
+        ld a,(bk_nh)
+        add a,l
+        jr c,bkb_vno
+        cp PLAY_H+1
+        jr nc,bkb_vno
+        pop hl
+        ld a,(bk_nh)
+        add a,l
+        jr c,bkb_no
+        ld a,l
+        ld (bk_ny),a
+        jp bkb_x
+bkb_vno:
+        pop hl
+        jr bkb_no
 bk_ahead:                       ; HL += A (signed px a tick) x bk_k; BC kept
         ld e,a
         rla
@@ -472,8 +517,8 @@ bku_no:
         or 1
         ret
 
-; --- the tile cache's blocks: slots 16 r + c, the scratch's r 10-15 c 9-15, the cache's r 11-15 c 4-8
-; (slot 255 is none)
+; --- the tile cache's blocks: slots 16 r + c, the scratch's r 10-15 c 9-15, the cache's r 11-15 c 4-8,
+; on the vertical maps the slabs' band's r 8-9 (slot 255 is none)
 bk_hold:
         ld a,1
         ld (bk_res),a
@@ -484,11 +529,17 @@ bk_free:
         ld (bk_res),a
         ld c,0                  ; (0: free)
 bk_slots:                       ; C = each slot's reference value; their tiles no longer held
-        ld b,10*16              ; B = the slot
+        ld b,10*16              ; B = the slot (the vertical maps: from row 8, the band's)
+        ld a,(st_flags)
+        rrca
+        jr nc,bks1
+        ld b,BK_BY-512          ; (16 slots a row of 16 lines from line 512)
 bks1:
         ld a,b
         cp TC_SLOTS
         ret nc
+        cp 10*16
+        jr c,bks1b              ; (rows 8-9: the band, all of it)
         and 15
         cp 9
         jr nc,bks1b             ; (columns 9-15: the scratch's, rows 10-15)
@@ -547,7 +598,7 @@ bk_load:
         add iy,de               ; IY -> its first slab: x, y (word), width, height, first row, picture, column
 bkl1:
         push bc
-        ld a,(iy+1)             ; its VRAM address: y x 128 + x / 2 (y < 512)
+        ld a,(iy+1)             ; its VRAM address: y x 128 + x / 2 (y < 32: tools/msxbike.py)
         srl a
         ld h,a
         ld a,0
@@ -562,6 +613,11 @@ bkl1:
         ld e,a
         ld d,0
         add hl,de
+        ld a,(st_flags)         ; (the vertical maps: the band at BK_BY, page 2's line 640: 14000h on)
+        rrca
+        jr nc,bkl1a
+        set 6,h
+bkl1a:
         ld (bk_v),hl
         ld b,(iy+4)             ; its rows, 128 apart
 bkl2:
@@ -571,6 +627,10 @@ bkl2:
         rlca
         rlca
         and 3
+        bit 6,h                 ; (the band's 4000h: A16 too, page 2)
+        jr z,bkl2a
+        or 4
+bkl2a:
         call vram_ati
         ld de,128
         add hl,de
@@ -917,8 +977,14 @@ bj51b:
         sub (iy+7)
         add a,(iy+0)
         ld (cmd_p),a
-        ld l,(iy+1)             ; SY = the slab's y
+        ld l,(iy+1)             ; SY = the slab's y (the vertical maps: in the band at BK_BY)
         ld h,(iy+2)
+        ld a,(st_flags)
+        rrca
+        jr nc,bj51c
+        ld de,BK_BY
+        add hl,de
+bj51c:
         ld (cmd_p+2),hl
         ld l,c                  ; DX = BK_SX + px + s - ux
         ld h,0

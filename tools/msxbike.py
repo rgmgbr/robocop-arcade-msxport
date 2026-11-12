@@ -17,7 +17,9 @@ each in one facing. A set's pictures are cut into slabs of SLAB_H lines, each on
 lines' opaque pixels (their columns rounded out to even: the pictures are 31-52 % opaque, and LMMM
 takes as long for a transparent pixel as for another), and packed in shelves into the bands the
 display never shows: lines 0-31 of pages 0 and 1 (lines 32-33 are the column jobs' tile row 2; the
-play field shows 34-233, the strip 234-245). A slab is drawn with one LMMM (TIMP).
+play field shows 34-233, the strip 234-245). A slab is drawn with one LMMM (TIMP). Every set fits page
+0's band: on the vertical maps (rings that show every line) the engine moves that band to page 2's
+lines 640-671, the tile cache's rows 8-9 (msx/bikevdp.asm BK_BY, F4b-2).
 
 Writes <out>/bike.bin (per set and facing one bank, BIKE's first + 2 x set + facing: its table, then
 its slabs' bytes, 2 pixels a byte, a slab's rows one after another; the table: the bank's index, the
@@ -139,6 +141,9 @@ def main(argv: list[str]) -> int:
             for k in members:
                 slabs += [(k, *sl) for sl in slabs_of(pics[(k, fc)][0])]
             place = pack([(w, h) for _k, _r, h, _c, w in slabs])
+            # (msx/bikevdp.asm moves page 0's band, lines 0-31, to BK_BY on the vertical maps: no slab in
+            # page 1's band, F4b-2)
+            assert all(by < BAND_H for _x, by in place), f"set {name} facing {fc}: past page 0's band"
             data = bytearray()
             for (k, r0, h, c0, w), (bx, by) in zip(slabs, place):
                 rows = pics[(k, fc)][0][r0:r0 + h, c0:c0 + w]

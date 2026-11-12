@@ -10,13 +10,10 @@
         org FAR_AT
 j_ed_tick:   jp x_ed_tick
 j_ed_feed:   jp x_ed_feed
-j_kb_hit:    jp x_kb_hit
-j_kb_tick:   jp x_kb_tick
 j_ed_idle:   jp x_ed_idle
         include "ed209.asm"
         include "boom.asm"
         include "gren.asm"
         include "bikevdp.asm"
-        include "knock.asm"
         include "bike_tab.inc"
         include "ed209_tab.inc"
