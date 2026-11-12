@@ -27,6 +27,8 @@ j_v_rows:    jp x_vrows
 j_camv_rdy:  jp x_camv_ready
 j_lift_tick: jp x_lift_tick
 j_lift_go:   jp x_lift_go
+j_kb_hit:    jp x_kb_hit         ; (msx/knock.asm, here since F4b-2: FAR's room went to the bike)
+j_kb_tick:   jp x_kb_tick
         include "camlocks.inc"  ; (the camera's locks by map: tools/mkrom.py)
 
         include "gameinit_far.asm"
@@ -707,3 +709,4 @@ line_addr:                      ; DE = a page line (0-1023), C = x / 2 -> A = A1
         include "scrinit_far.asm"
         include "sprinit_far.asm"
         include "isrfar.asm"
+        include "knock.asm"

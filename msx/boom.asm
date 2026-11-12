@@ -166,6 +166,8 @@ bj16:                           ; the background under its box, from the page sh
         ld a,c
         cp BM_W
         jr nz,bm_none
+        call bm_yin
+        jr nz,bm_none
         ld a,e
         ld (cmd_p),a
         xor a
@@ -308,13 +310,18 @@ bm_where:                       ; A = 0 (the V9958's ring, the V9938's page show
         ld hl,col_hi
         cp (hl)
         jr z,bw58
-        jr nc,bw_no
+        jp nc,bw_no
 bw58:
-        ld hl,(bm_x)            ; ring x = x mod 512: its page, its x (no box crosses a page's edge:
-        ld a,h                  ; tools/msxboom.py's stage has none there)
-        and 1
+        ld hl,(bm_x)            ; ring x = x mod 512: its page, its x (a crate's box crosses no page's
+        ld a,h                  ; edge, tools/msxboom.py's stage has none there; a grenade's may: then
+        and 1                   ; none, as on the V9938's page shown, its copies never split; F4b-2)
         ld d,a
         ld e,l
+        ld a,l
+        add a,BM_W
+        jr nc,bw58a
+        jp nz,bw_no
+bw58a:
         ld bc,BM_W
         xor a
         ret
@@ -388,6 +395,32 @@ bw_ok:
         xor a
         ret
 bw_no:
+        or 1
+        ret
+
+bm_yin:                         ; (the vertical maps, F4b-2) Z when its box's page lines are all among the
+        ld a,(st_flags)         ; view's (from (v_eby - 249) & 255, PLAY_H of them) and not across the
+        rrca                    ; ring's line 255 (its copies never wrap); maps 1 and 5: Z (DE kept)
+        jr c,bmy_v
+        xor a
+        ret
+bmy_v:
+        ld a,(v_eby)
+        sub 249
+        ld l,a                  ; (the view's first page line)
+        ld a,(bm_y)
+        ld h,a
+        add a,BM_H
+        jr c,bmy_no
+        ld a,h
+        sub l
+        add a,BM_H
+        jr c,bmy_no
+        cp PLAY_H+1
+        jr nc,bmy_no
+        xor a
+        ret
+bmy_no:
         or 1
         ret
 

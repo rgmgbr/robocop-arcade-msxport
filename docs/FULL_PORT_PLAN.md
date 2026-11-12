@@ -353,6 +353,23 @@ build/archive/w3/f4b1.md):**
   falling gunmen 47, map 3 from its start 78); too fast 0, audit clean, Pico+ 0. Ticks: the same logic
   costs +0.1-0.7 % (mean); maps 2 and 3's longest tick is a VBL longer (6 to 7, 7 to 8) with their
   enemies' fire on.
+- Map 2's bikes (test94): never drawn (bk_box took y 735 for "not shown": 114 of 114 calls) while
+  they rode, jumped and knocked RoboCop back; bk_load wrote their slabs into page 0's lines 0-31,
+  the ring's rows 16-17 there (and the V9938's page builds wrote the scenery over them). Now the
+  vertical maps keep the slabs at page 2's lines 640-671, the tile cache's rows 8-9 (BK_BY, held with
+  the bike's 67 slots; the set loaded with the VDP idle), and bk_box takes the box by the view's map
+  lines (section 7's VRAM table). knock.asm moved to FAR2 for FAR's room (FAR 96 bytes free, FAR2
+  281). No VDP-drawn box crosses the ring's line 255 (the bike, a grenade: gy_line, the explosion:
+  bm_yin, also kept to the view), nor, on the V9958, the explosion the ring's page edge (as the
+  V9938's page: a grenade's explosion was cut there, test95). Checks (test96): the bike drawn at the
+  arcade's place in 65 frames, its slabs at 14000h in all 103 dumps with a set loaded; 775 frames
+  exact on the five machines (map 1 95 with the light's, maps 2 and 3 80, map 5 12, map 2's shots up
+  280, map 3 from its start 78, map 2 to its end 230); too fast 0, audit clean, Pico+ 0; map 1's
+  logic the same as test93's with the same inputs a tick (1,006-1,668 ticks, longest ticks equal,
+  mean +0.1-0.6 %). Map 5's (the same logic up to a field slot's VDP-timed erase): the Expert's
+  slowest moment, its five gunmen up high rising at once, was ticks of 17 and 19 VBLs in test93, of
+  22 in test94 and 26 in test96 (the nine ticks' sum 64, 57 and 63 VBLs: the page build and the
+  gunmen's jobs fall into other ticks; HEAD's own stop of 0.3 s, for the P7 step).
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
@@ -377,6 +394,19 @@ build/archive/w3/f4b1.md):**
 into page 3's lines 984-988 that no dump had ever seen written. Page 3's lines 1008-1023 are free:
 the vertical maps' HUD strip is at 1012-1023 (one copy, `hud_va`, `hud_hi`, `hud_two`). Maps 1 and
 5 keep the strip in pages 0 and 1 (lines 234-245) and their split unchanged.
+
+**The VRAM map of the vertical maps (F4b-2, 2026-11-12).** Their pages 0 and 1 are rings that show
+every line, so nothing may live in them but the scenery; the VDP-drawn objects' homes:
+
+| Lines (128 bytes each) | Maps 1 and 5 | The vertical maps |
+|---|---|---|
+| 0-255, 256-511 | pages 0/1: lines 0-31 the bike's slabs (page 0's band: msxbike.py packs every set there), 34-233 the play field, 234-245 the strip | pages 0/1: the rings of 16 map rows, all of them scenery |
+| 512-767 | the tile cache; held while the bike lives: rows 10-15 (its scratch, x 144-255, and its cache, x 64-143: 67 slots) | the same, and rows 8-9 (lines 640-671: 32 slots) for the bike's slabs, BK_BY (99 slots held then) |
+| 768-1023 | the field atlas, the grenades, the field caches, the explosion, the sprite tables (engine_map.md 3.3) | the same; the HUD strip at 1012-1023 |
+
+A VDP-drawn box on the vertical maps lies within the view's map lines and never across the ring's
+line 255 (the copies do not wrap): the bike (bk_box), a grenade (gy_line) and the explosion (bm_yin)
+are not drawn that tick otherwise.
 
 **The map from the ROM.** tools/mkrom.py takes maps of any height (`--map`): the map's blob starts
 with a row table (a word a row: its bank in the blob, its offset), then the rows, none across a

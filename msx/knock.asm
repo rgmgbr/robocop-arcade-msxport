@@ -1,5 +1,6 @@
-; msx/knock.asm (included by msx/far.asm): RoboCop knocked back, his state 4 (player_st4 $17E2A;
-; docs/ARCADE_ANALYSIS.md, "Knocked back"). A touch that does not bounce off him ($585A[type] >= 0)
+; msx/knock.asm (included by msx/far2.asm; msx/far.asm's until F4b-2): RoboCop knocked back, his
+; state 4 (player_st4 $17E2A; docs/ARCADE_ANALYSIS.md, "Knocked back"). A touch that does not bounce
+; off him ($585A[type] >= 0)
 ; asks for it with its distance ($596E[type]: the bike's and ED-209's 32) in $FFB3C7, signed by his
 ; side of the toucher (obj_step5 $57CA); here r_knock (the distance) and r_kfrom (the toucher's x), set
 ; by msx/bike.asm (x_bk_loss) and msx/ed209.asm (ed_touch). None while a new life's ($FFB54F).

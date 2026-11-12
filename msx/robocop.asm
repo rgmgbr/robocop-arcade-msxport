@@ -85,12 +85,12 @@ st_end_go:                      ; state 5 from now; the enemies, their bullets a
         ret
 
 st_knock:                       ; state 4 (player_st4 $17E2A), knocked back: msx/knock.asm, in the far bank
-        ld hl,kb_tick
+        ld hl,kb_tick           ; FAR2 (FAR's until F4b-2)
         jr kb_far
 robo_hit:
         ld hl,kb_hit
 kb_far:
-        ld a,FAR_BANK
+        ld a,FAR2_BANK
         call mapa
         jp (hl)
 
