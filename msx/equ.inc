@@ -35,6 +35,11 @@ SPLIT_GAP: equ 13              ; the Z80 split's turns (13 T-states) from its re
                                ; V9958's only (the V9938's gap is cmd_stopg's): 13 since test48, its
                                ; display off 2166-2994 VDP cycles after FH with 15 on the C-BIOS MSX2+
                                ; (line 200's latch at 2966), its first write 47 us after the read
+SPLIT_DLY: equ 4               ; the Z80 split's turns (59 T-states) after the display off and R#16 (40):
+                               ; its later writes past line 199's last pixel on both VDPs (msx/isrfar.asm
+                               ; isr_rom)
+SPLIT_GAP2: equ 4              ; the Z80 split's turns (59 T-states) after its last read of S#1: its next
+                               ; write 106 T-states (30 us) after the read, the register byte 126 (35 us)
 CJ_ROW0:   equ VIEW_Y/16       ; maps 1 and 5: the tile rows a column job draws, 2-14 (the shown lines;
 CJ_ROWS:   equ (VIEW_Y+PLAY_H+15)/16-CJ_ROW0  ; row 14's first CJ_LASTNY lines only: the strip is under
 CJ_LASTNY: equ (VIEW_Y+PLAY_H)&15             ; it)

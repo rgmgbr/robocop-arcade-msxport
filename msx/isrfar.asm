@@ -50,14 +50,25 @@ xic8:
 ; write (that Hotbit lost writes made right after the read of S#1 that acknowledged FH, robocop2's
 ; SP_GAP); then the display off, written mid-line 199 (R#1 is taken near a line's start: blueMSX
 ; 186, openMSX 230, the ESE-VDP 344 VDP cycles after the line before's match), so that lines 200 on
-; are blank; the sprites off, the strip's scroll (V9938 R#18; V9958 R#26, R#27 and no border mask)
-; and its colours 8-15, all inside the blank; the display on again for line 202 or 203 (the strip's
-; black lines 200-202, the glyphs from 203). Measured in openMSX (the Expert, VDP cycles after FH:
-; line 199's R#1 latch at 1598, line 200's 2966, line 202's 5702, line 203's 7070): the display off
-; 2238-2760, the sprites off 2478-3000, the colours done 5232-5754, the display on 5472-5994. The
-; main program keeps interrupts off only around port 99h sequences (vdp_cmd_go's 15 indirect writes
-; run with them on). The interrupt is taken, never polled: a real V9938 loses FH to some polls of S#1
-; (robocop2, 2026-10-24).
+; are blank; SPLIT_DLY turns, so that every later write lands past line 199's last pixel (R#2, R#23,
+; R#26, R#27 and the palette act at once, mid-line: test88's vertical maps showed page 3 in the last
+; 1-11 pixels of line 199 on the Expert, 59 % of the frames, the V9958 the strip's scroll or page 3
+; in its last 10-29); then the sprites off, the strip's scroll (V9938 R#18; V9958 R#26, R#27 and no
+; border mask) and its colours 8-15, all inside the blank; the display on again for line 202 or 203
+; (the strip's black lines 200-202, the glyphs from 203). Measured in openMSX 21 (maps 2 and 3,
+; 9,300 frames a VDP; the raster from the VBL's period; line/VDP cycle in the line: the active area
+; 258-1282 at R#18 0, the R#1 latch at 144, R#18's shift moving both by 4 a pixel): the display off
+; from 199/682 on the V9938 (199/634 on the V9958) when the interrupt comes at once (once 200/160,
+; past line 200's latch: a DI section of the main program held it); the sprites off from 200/148
+; (200/100), the scroll and page
+; from 200/442 (200/394), the last colour by 202/976, the display on 202/358-202/1252, before line
+; 203's latch (202/1512). Then an S#1 read takes a match that
+; came meanwhile (the vertical maps: the strip's R#23 brought the split's own R#19 onto a line of the
+; strip when the play field's R#23 was 47-50, or the effects' refill armed one there before x_pcm_split
+; set a line already passed, and the routine ran a second time, blanking two of the glyphs' lines).
+; The main program keeps interrupts off only around port 99h sequences (vdp_cmd_go's 15 indirect
+; writes run with them on). The interrupt is taken, never polled: a real V9938 loses FH to some polls
+; of S#1 (robocop2, 2026-10-24).
 isr_rom:
         push af
         ld a,1
@@ -77,6 +88,13 @@ is_gap:                         ; command stopped before the strip's R#18 0 (msx
         out (VDP_CTRL),a
         ld a,080h+1
         out (VDP_CTRL),a        ; R#1: display off from line 200 (written mid-line 199)
+        ld a,8
+        out (VDP_CTRL),a
+        ld a,080h+16
+        out (VDP_CTRL),a        ; R#16 = 8: the colours into 8-15 whatever the pointer (the V9958's vertical
+        ld b,SPLIT_DLY          ; list has no R#16, and the first split after isr_install comes before
+is_dly:                         ; any VBL: test88 put the strip's colours into 0-7 there, the border
+        djnz is_dly             ; yellow for the whole map); then the rest past line 199's last pixel
         ld a,02Ah
         out (VDP_CTRL),a
         ld a,080h+8
@@ -112,9 +130,17 @@ is_gap:                         ; command stopped before the strip's R#18 0 (msx
         out (VDP_CTRL),a
         ld a,080h+1
         out (VDP_CTRL),a        ; R#1: display on (the blank lines 200-201 or 202, the strip's black)
-        xor a
-        ld (r18_now),a          ; (V9938: the strip's R#18 written; the V9958's stays 0)
         call pcm_split_go       ; (the effects' refill, R#19 for their next line)
+        ld a,1
+        out (VDP_CTRL),a
+        ld a,08Fh
+        out (VDP_CTRL),a        ; R#15 = 1 (cmd_stopg left 2)
+        in a,(VDP_CTRL)         ; S#1: a match that came during the split acknowledged (its line's R#19 is
+        ld b,SPLIT_GAP2         ; passed now: else the routine ran again); then SPLIT_GAP2 turns, so that
+is_gp2:                         ; the next write (is_s0's R#15) comes 30 us after the read, its register
+        djnz is_gp2             ; byte 35 (robocop2 saw the Hotbit lose writes closer than 21/29 us after
+        xor a                   ; a read of S#1 that acknowledged FH)
+        ld (r18_now),a          ; (V9938: the strip's R#18 written; the V9958's stays 0)
         jr is_s0
 is_nofh:
         push bc
@@ -335,6 +361,8 @@ i8vd2:
 i8v_r17:
         call pcm_split_go       ; R#19: a line already passed till the VBL (msx/sound.asm x_pcm_split)
         ld c,VDP_CTRL
+        in a,(c)                ; S#1 again (R#15 still 1): a match the strip's R#23 brought onto line 203
+                                ; (the play field's R#23 49) or the refill armed acknowledged (isr_rom's)
 i8v_s0:
         xor a
         out (c),a
