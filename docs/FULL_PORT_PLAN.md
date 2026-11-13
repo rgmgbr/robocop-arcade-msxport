@@ -278,6 +278,10 @@ assim por diante até finalizarmos o port completo"):
 - **Fresh machines:** random power-on RAM; the product ROM started from the title.
 - **The Hotbit:** a real V9938 for anything that changes R#18, R#23 or the VDP commands' timing
   (openMSX does not model the V9938's R#18 fault).
+- **Lab ROMs:** tools/labrom.sh OUTDIR NAME [TAG=n ...] builds the ROM step into a folder of its own
+  (the ROM, its labels and every generated include), from any checkout or git worktree, with the
+  converters' outputs of the main checkout's build/: steps in separate worktrees build at the same
+  time, and build/rom keeps only the candidates.
 - **Same logic:** for a change that must not alter the game, the same inputs per tick on both
   builds and their RAM compared tick by tick (to build at F1: tools/tickreplay.tcl and
   tools/tracediff.py, robocop2's tracecmp in this port's terms).
