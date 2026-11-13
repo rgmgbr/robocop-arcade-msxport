@@ -306,8 +306,8 @@ walk:
 # playing round 1, from its last pass); r2 right at the port's scene timing with no shot (the gate's m2s:
 # left 20.16 s after the first tick, right again at 26.16 s); r2q the pilot's quiet walk (an attack only at
 # what blocks him), r3 its walk shooting to the boss point and 150 ticks on (r3p: reached by play; r3k: r3's
-# keys.txt run again), r4 the whole map to its clear, r4w the same with the van left alone for 480 ticks.
-# The two comparisons print how many lines are equal.
+# keys.txt run again), r4 the whole map to its clear, r4w the same with the van left alone for 480 ticks,
+# r4n r4 at the factory's Difficulty (Normal). The comparisons print how many lines are equal.
 WALK2 := $(MAKE) --no-print-directory walk WALKROUND=2 WALKPOKE=energy,clock
 M2PILOT := WALKPILOT=tools/mamewalk_map2.lua
 walk2:
@@ -320,9 +320,11 @@ walk2:
 	$(WALK2) WALK=r3k WALKKEYS="@../r3/keys.txt" WALKTICKS=6000
 	$(WALK2) WALK=r4 $(M2PILOT) WALKENV="MAMEWALK_M2=clear" WALKTICKS=9000
 	$(WALK2) WALK=r4w $(M2PILOT) WALKENV="MAMEWALK_M2=clear MAMEWALK_M2HOLD=480" WALKTICKS=9000
+	$(WALK2) WALK=r4n $(M2PILOT) WALKENV="MAMEWALK_M2=clear" WALKTICKS=9000 WALKDIFF=normal
 	-$(PYTHON) -I tools/walkline.py cmp "$(WALKOUT)/r3" "$(WALKOUT)/r3p"
 	-$(PYTHON) -I tools/walkline.py cmp "$(WALKOUT)/r3" "$(WALKOUT)/r3k"
 	-$(PYTHON) -I tools/walkline.py cmp "$(WALKOUT)/r1" "$(WALKOUT)/r1p"
+	-$(PYTHON) -I tools/walkline.py cmp "$(WALKOUT)/r4" "$(WALKOUT)/r4n"
 
 # The shown sprite list's order around his shots (tools/mameorder.lua): build/mame/order/order.txt
 order:
