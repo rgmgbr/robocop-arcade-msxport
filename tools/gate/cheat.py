@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""cheat.py --labels BASE [--maps 1,2,5,1] LOG...: the cheat build's F5 chain, from its logs
+(OUT/TAG_cheat.txt, tools/gate/cheat.tcl ch_go: a state line every 0.25 s and "<time> NOTE <text>" at
+each step and key).
+
+The cheat build (make rom TAG=n CHEAT=1 INVULN=1) is the product with the play-test keys: F5 ends the
+map, the energy never runs out. The gate, in each log:
+  - in a game (a map 1-7 two seconds after it came, the clock running, not the attract's demo): the
+    energy always ENERGY (the label), the lives always 3, never the dying state (6);
+  - hits were taken (r_hurt seen) and the clock reached 0:00 and stayed there with no death;
+  - each F5 press ends the map at once (flow set, or the title, within 0.6 s);
+  - the F5 held through the shutter skips one map only, ck_arm 0 until it is let go;
+  - the chain went to its end (the note "map 1 in play again") through the maps --maps says were in
+    play (1,2,5,1 by default: the build's maps 1, 2, 3 and 5, map 3 skipped by the held F5's second
+    press), the title after the last one;
+  - no VRAM access too fast.
+
+BASE: the cheat ROM's path without its extension (its labels beside it).
+Prints each log's maps, notes and faults, then "PASS|FAIL cheat: ...".
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from gatelib import GateError, Labels, run_main, short, verdict  # noqa: E402
+
+LIVES, DYING = 3, 6
+INTS = ("round", "map", "flow", "energy", "lives", "state", "arm", "ed", "hurt", "demo", "musq", "run", "tf")
+
+
+def parse(path: str) -> tuple:
+    if not os.path.exists(path):
+        raise GateError("no cheat log %s" % path)
+    rows, notes = [], []
+    with open(path) as f:
+        for line in f:
+            line = line.strip()
+            if " NOTE " in line:
+                t, text = line.split(" NOTE ", 1)
+                notes.append((float(t), text))
+                continue
+            p = line[4:].split() if line.startswith("END ") else line.split()
+            if not p:
+                continue
+            row = {"t": float(p[0])}
+            row.update(zip(p[1::2], p[2::2]))
+            for k in INTS:
+                row[k] = int(row[k])
+            rows.append(row)
+    return rows, notes
+
+
+def check(path: str, energy: int, maps: list) -> tuple:
+    rows, notes = parse(path)
+    faults, seq, hurt, played = [], [], 0, []
+    last, t_change = None, 0.0
+    for r in rows:
+        key = (r["round"], r["map"])
+        if key != last:
+            last, t_change = key, r["t"]
+            seq.append((r["t"],) + key)
+        game = 1 <= r["map"] <= 7 and r["demo"] == 0 and r["round"] >= 1 and r["run"] == 1 and r["t"] - t_change >= 2.0
+        if game:
+            if r["energy"] != energy:
+                faults.append("%.2f: energy %d" % (r["t"], r["energy"]))
+            if r["lives"] != LIVES:
+                faults.append("%.2f: lives %d" % (r["t"], r["lives"]))
+            if r["state"] == DYING:
+                faults.append("%.2f: dying" % r["t"])
+            hurt += r["hurt"] > 0
+        if r["tf"]:
+            faults.append("%.2f: %d VRAM accesses too fast" % (r["t"], r["tf"]))
+    played = [int(x.split()[1]) for _, x in notes if x.startswith("map ") and "in play" in x]
+    f5 = [t for t, x in notes if x.startswith("F5 down")]
+    up = [t for t, x in notes if x == "F5 up"]
+    for t in f5:
+        after = [r for r in rows if t <= r["t"] <= t + 0.6]
+        if not any(r["flow"] == 1 or r["map"] == 0 for r in after):
+            faults.append("%.2f: F5 pressed, the map did not end within 0.6 s" % t)
+    for t, u in zip(f5, up):
+        if u - t > 1.0:                         # the held F5: to 7 s after its release, or the next press
+            stop = min([u + 7.0] + [x for x in f5 if x > t])
+            m = [r["map"] for r in rows if t <= r["t"] < stop]
+            changes = sum(1 for a, b in zip(m, m[1:]) if a != b and b != 0)
+            if changes != 1:
+                faults.append("%.2f-%.2f: F5 held, %d map changes" % (t, u, changes))
+            if any(r["arm"] for r in rows if t + 0.3 <= r["t"] < u):
+                faults.append("%.2f-%.2f: F5 held, ck_arm set before its release" % (t, u))
+    zero = sum(1 for r in rows if r["time"] == "0:00" and 1 <= r["map"] <= 7)
+    if played != maps:
+        faults.append("the maps in play were %s, not %s" % (played, maps))
+    if not any(x == "the title" for _, x in notes):
+        faults.append("no title after the last map")
+    if not hurt:
+        faults.append("no hit taken (r_hurt never set)")
+    if not zero:
+        faults.append("the clock never showed 0:00")
+    out = ["%s: %d state lines, hurt in %d, at 0:00 in %d, F5 pressed %d times" % (short(path), len(rows), hurt, zero, len(f5)),
+           "  maps (time: round/map): " + " ".join("%.1f:%d/%d" % s for s in seq),
+           "  notes: " + "; ".join("%.2f %s" % n for n in notes),
+           "  faults: " + ("none" if not faults else "")] + ["    " + f for f in faults[:20]]
+    return faults, out, dict(rows=len(rows), hurt=hurt, zero=zero, f5=len(f5))
+
+
+def run(lab: Labels, logs: list, maps: list | None = None, gate: str = "cheat") -> tuple:
+    maps = maps or [1, 2, 5, 1]
+    out, nf = [], 0
+    for p in logs:
+        faults, o, _ = check(p, lab("ENERGY"), maps)
+        out += o
+        nf += len(faults)
+    text = "%d chains through maps %s: energy %d and %d lives throughout, each F5 one map, the title, a new game; " \
+           "%d faults" % (len(logs), ", ".join(map(str, maps)), lab("ENERGY"), LIVES, nf)
+    return bool(logs) and nf == 0, gate, text, out
+
+
+def main(argv: list) -> bool:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--labels", required=True)
+    ap.add_argument("--maps", help="the maps in play, in order (1,2,5,1)")
+    ap.add_argument("logs", nargs="+")
+    a = ap.parse_args(argv)
+    ok, gate, text, out = run(Labels(a.labels), a.logs, [int(x) for x in a.maps.split(",")] if a.maps else None)
+    print("\n".join(out))
+    verdict(ok, gate, text)
+    return ok
+
+
+if __name__ == "__main__":
+    run_main("cheat", main)

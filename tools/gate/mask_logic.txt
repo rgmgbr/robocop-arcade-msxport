@@ -1,0 +1,61 @@
+# tools/gate/mask_logic.txt: trram.py's masks: the RAM that is not the game's logic at a tick's start.
+# Two builds given the same inputs a tick must agree on every other byte of the traced RAM.
+#
+# A word is: NAME (every byte named by that label: its own and those after it up to the next label);
+# PREFIX* (the labels that start so); NAME+* (the bytes after the label's own); @A..B (the addresses
+# from A to B, both in: sums of labels and numbers, a label at least); @A..B?NAME (that range only
+# while the byte at NAME is 0 in a run: it counts once NAME is set in both). Every name must be a label
+# of the ROM: a mask that names none is an error (a label that was renamed would unmask silently).
+
+# P7's cadence and the pace (how many ticks a picture: not what a tick does)
+tk_left tk_n tk_x r_flh
+# the picture: RoboCop's and the enemies' sprites, the sprite budget, the display registers
+r_hid spr_set set_comp nx_a nx_b nx_r5 nx_r6 nx_r23 show_pending cur_a cur_b cur_r23
+row_src set_rows sat_buf e_nb BUD e_bands e_tl e_m en_cut tb_nb b_w0 b_wn b_line b_at r_up r_nb r_bands r_tl
+en_last pp_t pp_rank pp_i b_rrows b_room shot_hid bx_a bx_b
+n_robo n_sh n_eb n_en r_comp anchor_x anchor_y anchor16 spr_base sh_tab bcnt rec_n rec_m rec_tail cut_mask
+last_cut rs_pat rs_ptr up_set enu_chg enu_cutv ey_base e_m0 cut_hn cut_ht
+# the draw blocks (db_blk to st_strips)
+@db_blk..st_strips-1
+# the HUD's row and its latched values
+h_row HUD h_shown h_e h_tmin h_tsec h_score h_bon h_bhp h_bstep hc_hi hn_blk h_wp h_wa h_lv split_list
+hud_va hud_hi hud_two
+# the build (FAR2's addresses, the banks mapped)
+an_dat fx_line sh_a sh_8 SNDR fx_cmd fx_addr st_strips
+# the time: the VBLs, the clock
+vbl_count last_tick t_sub t_sec t_min
+# the VDP's queue, the scroll's progress, the tile cache
+last_cmd cmd_left cmd_bh cmd_gate cmd_redo r18_now cmd_lock cmd_t cmd_p cj_col cj_x cj_page cj_row cj_first
+cj_base cj_mrow col_lo col_hi b_state b_dir b_base d_page d_base flip_wait tu_bank tu_left
+tc_slot* tc_tile tc_ref tc_hand
+@EDO+EDO_LEN..tc_hand
+# the field objects' pictures and jobs, the crates' redraw
+fo_cur fo_jpic fo_jdy fo_sn fo_s0 fo_x0 fo_pg fo_pgv fo_side fo_cb fo_jcap fo_busy fo_dirty fo_st fo_si
+fo_pj fo_nj xf_* fo_pic fo_dy fo_cap fo_wpic fo_wdy
+cr_jc cr_js cr_jst cr_cb cr_strip cr_row cr_tile cr_jk cr_sh
+# ED-209: its cells' load and its picture's job; its object counts only once it has come (before that
+# those bytes are the tile cache's)
+@EDO..EDO+EDO_LEN-1?ED_PH
+ed_job ex_job bm_jf bm_df bm_t bm_f ed_lk ed_ll ed_src ed_bud ed_mask ed_vl ed_vx ed_vw ed_vh ed_sbk ed_ldf eg_*
+ex_dx ex_df ex_dface ex_dgf ex_dfl ex_dsm ex_cx ex_cw ex_ux ex_uw ex_nx ex_nf ex_nface ex_ngf ex_nfl ex_nsm
+ex_nbx ex_nbw ed_anc ex_op
+# the grenades' pictures and job (GNR to the bike's BKR), the bike's
+@GNR..BKR-1
+GN_ANY
+bk_res BKR bk_set bk_dx bk_dy bk_dw bk_dh bk_dp bk_df bk_dpx bk_nx bk_ny bk_nw bk_nh bk_np bk_nf bk_px bk_ux
+bk_uy bk_uw bk_uh bk_sl BK_ANY bk_pw bk_vl BKT bk_vw bk_ptr bk_v bk_rr bk_feed bk_part bk_jt bk_k
+# the vertical maps' rows drawn (the row jobs' progress), the VBL's R#19 offset, the animated cell
+rj_on rj_row rj_col rj_end rj_pass rj_page rj_base dr0 dr1 r19_adj an_hi
+# the sound (the VBL's)
+mus_q mus_on mus_pal mus_acc mus_fade mus_fdt mus_wb mus_wp psg_mix mus_cd mus_min mus_chg mus_v
+sfx_qh SFXR sfx_qt sfx_qb pcm_own pcm_on pcm_ev pcm_age pcm_pal isr_head pcm_new pcm_head pcm_tab pcm_s pcm_fr
+# the bullets' picture: each entry's last three bytes (drawn, the sprite's y and x), the count kept
+eb_cnt
+@eb_tab+13..eb_tab+15
+@eb_tab+EB_LEN+13..eb_tab+EB_LEN+15
+@eb_tab+2*EB_LEN+13..eb_tab+2*EB_LEN+15
+@eb_tab+3*EB_LEN+13..eb_tab+3*EB_LEN+15
+@eb_tab+4*EB_LEN+13..eb_tab+4*EB_LEN+15
+@eb_tab+5*EB_LEN+13..eb_tab+5*EB_LEN+15
+# the stage clear's VBL timing (x_ed_clr)
+clr_vt clr_vl
