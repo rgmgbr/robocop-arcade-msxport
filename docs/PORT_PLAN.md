@@ -1054,8 +1054,10 @@ around the stage".
     the title's own palette (the port's credit appears with it).
   - Measured: a logo step costs the V9938 about 45 ms (the HMMM of 232 x 56 alone 29 ms, an LMMM
     with TIMP of the same 79 ms: the texts are put back as bytes, not by a logical copy).
-- **Not done yet:** "Good Jo" (test59: the attract's sounds done; test63: no demo, the user's
-  choice).
+- **Not done yet:** the text typed after a clear: map 1's "Good Job ROBOCOP!" / "BONUS 10000" /
+  "Standby for next call." (stage_text $1A7E4; the "Good Jo" of the first captures was that text cut
+  by the bot's attack press: docs/ARCADE_ANALYSIS.md, 2026-11-13) (test59: the attract's sounds
+  done; test63: no demo, the user's choice).
 - **Measured** (openMSX, random power-on RAM, the walk shifted 4 s with the title's press at 6 s):
   - pictures: 215 exact (43 a machine on the five);
   - the split: Expert off 2070-2880, on 5304-6114; C-BIOS MSX2 2070-2868, 5304-6102; HB-F1XDJ
