@@ -17,10 +17,12 @@
 --           gunman from there (MAMEWALK_M2HOLD ticks after its coming: default 0) in jumps: the
 --           window's box is 49 to 81 px above the floor and his standing shot flies 44 above it, so
 --           he jumps and fires 4 and 12 ticks into the jump (his shot then 59 to 78 above the floor);
---           then he turns to the nearest passenger and shoots, to the map's clear
+--           then he turns to the nearest passenger and shoots, to the map's clear.
+--           MAMEWALK_M2STAND=1: no jump, standing shots at the van (they hit it only with weapon 1)
 local mode = os.getenv("MAMEWALK_M2") or "shoot"
 local after = tonumber(os.getenv("MAMEWALK_M2AFTER") or "150")
 local hold = tonumber(os.getenv("MAMEWALK_M2HOLD") or "0")
+local stand = os.getenv("MAMEWALK_M2STAND") == "1"
 local STAND_X = 1336
 local phase = "upper"          -- upper, ledge (left and down), lower, boss
 local stuck, last_x = 0, nil
@@ -80,6 +82,7 @@ local function fight(s, t)
   if s.x < STAND_X - 16 then forth = true elseif s.x >= STAND_X - 6 then forth = false end
   if back then return "L" end
   if forth then return "R" end
+  if at_van and stand then return shoot_at(s, t, true) end
   if at_van then
     if s.aim >= 4 then return "R" end
     if (s.joy & 0x20) ~= 0 then return "-" end                -- (the jump key up before its next press)
