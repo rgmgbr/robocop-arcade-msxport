@@ -14,11 +14,14 @@ wt1:
         ld a,(show_pending)
         or a
         jr nz,wait_tick
+        ld a,(tk_x)             ; (2 VBLs a picture at least, 3 at x_cad_set's pace: msx/far2.asm)
+        add a,2
+        ld c,a
         ld a,(last_tick)
         ld b,a
         ld a,(vbl_count)
         sub b
-        cp 2
+        cp c
         jr c,wait_tick
         add a,b                 ; (the same read of vbl_count)
         ld (last_tick),a
@@ -73,10 +76,17 @@ picture:                        ; the last tick's picture: RoboCop's composition
         jp show_set
 
 tk_more:                        ; Z when one more tick may run before the picture, its step shown: V9938
-        ld a,(is9958)           ; the camera's page shown or built (cam_ready38: after a flip the next
-        or a                    ; build waits for the VBL); V9958 no column being drawn and the ring whole
-        jp z,cam_ready38        ; for the camera now (a tick moves it 6 px at most, the ring keeps a
-        ld a,(cj_row)           ; column more each side)
+        ld a,(is9958)           ; no page being built (b_state 1-2: a burst's camera would reach the
+        or a                    ; page's edge before the build and hold the game there, test90's walk
+        jr nz,tm58              ; and stop on the MSX2) and the camera's page shown or built (cam_ready38:
+        ld a,(b_state)          ; after a flip the next build waits for the VBL); V9958 no column being
+        dec a                   ; drawn and the ring whole for the camera now (a tick moves it 6 px at
+        cp 2                    ; most, the ring keeps a column more each side)
+        jp nc,cam_ready38
+        or 1
+        ret
+tm58:
+        ld a,(cj_row)
         cp CJ_END
         jp nc,v58_need
         or 1
@@ -118,42 +128,16 @@ cr2:
         ret
 
 ; --- a map without its boss yet (st_one 0): its end, the camera at its last x and RoboCop within 40 px
-; of the view's right edge, starts the stage's clear as ED-209's retreat does in map 1 (its phase 3:
-; msx/far2.asm x_ed_clr, the arcade's sequence: his holster, $4A, $4C, the jingle $3B, the shutter)
+; of the view's right edge, starts the stage's clear as ED-209's retreat does in map 1 (msx/far3.asm
+; x_map_end since test92)
 map_end:
         ld a,(st_one)
         or a
         ret nz
-        ld a,(ED_PH)
-        or a
-        ret nz
-        ld hl,(cam_x)
-        ld de,(st_cam_max)
-        or a
-        sbc hl,de
-        ret c
-        ld hl,(st_xend)
-        ld de,-40
-        add hl,de
-        ex de,hl
-        ld hl,(rx)
-        or a
-        sbc hl,de
-        ret c
-        ld a,3
-        ld (ED_PH),a
-        ld a,MQ_STOP            ; (the arcade's $C0 and $01: silence)
-        ld (mus_q),a
-        ld a,1
-        call sfx
-        xor a
-        ld (t_run),a            ; (the clock stops)
-        ld (clr_ev),a
-        ld h,a
-        ld l,a
-        ld (clr_vt),hl
-        ld a,(vbl_count)
-        ld (clr_vl),a
-        ld a,0FFh               ; (the HUD's row made again: STAGE CLEAR, msx/weapons.asm)
-        ld (h_e),a
-        ret
+        ld a,(sh_a)             ; (msx/far3.asm x_map_end, the bank at A000h kept)
+        push af
+        ld a,FAR3_BANK
+        call mapa
+        call map_end_far
+        pop af
+        jp mapa

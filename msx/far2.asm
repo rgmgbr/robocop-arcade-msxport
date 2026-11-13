@@ -876,4 +876,27 @@ cs_set:
         ld (r_flh),a
         ld (db_blk+DR_FLASH),a
         ld (db_blk+DB_LEN+DR_FLASH),a
+        ld c,a                  ; the pace (V9938; the V9958's b_state is always 0): the next picture a
+        ld a,(b_state)          ; VBL later (tk_x 1) while a page is built (b_state 1-2) and the camera's
+        dec a                   ; step brings it within PACE_D px of the shown page's edge, so that the
+        cp 2                    ; game slows before the edge instead of holding there for the build
+        jr nc,cs_px             ; (test90's walk and stop on the MSX2)
+        ld a,(cam_step)
+        or a
+        jr z,cs_px
+        ld b,a
+        ld hl,(cam_x)
+        ld de,(d_base)
+        or a
+        sbc hl,de               ; (L: -8..7 in the shown page)
+        ld a,l
+        bit 7,b
+        jr nz,cs_pl
+        neg                     ; (the room to the edge: right 7 - L, left L + 8; C = 1 under PACE_D)
+        dec a
+cs_pl:  add a,8-PACE_D
+        rla
+        rl c
+cs_px:  ld a,c
+        ld (tk_x),a
         ret
