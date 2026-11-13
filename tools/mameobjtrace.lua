@@ -136,14 +136,13 @@ function scenarios.pair_away(f)
   if f - since > 200 then return "L" end
   return ""
 end
--- as pair_wait, then walks into the pair once the taker hides behind her after his three shots
--- (his action 2, 3 or 5 with +$27 4) and stops when touched
+-- as pair_pass with the taker's in-view count (+$38) kept at 26 (measurement only: the hostage can
+-- then be shot and touched whenever he hides, without his 25 ticks of walk in view): RoboCop
+-- walks into the pair and touches whichever of the two can be touched
 function scenarios.pair_touch(f)
   local t = obj(3)
-  if t and not seen then seen = true; since = f end
-  if not seen then return "R" end
-  if f - since > 120 and t and math.abs(ox(t) - rx()) > 4 then return (ox(t) > rx()) and "R" or "L" end
-  return ""
+  if t and mem:read_u8(t + 0x16) == 0 then mem:write_u8(t + 0x38, 26) end
+  return "R"
 end
 -- as pair_wait; 120 frames after the pair came the taker's x is put 400 px left of the camera
 -- (measurement only: obj_after then removes him as an object out of its margins)
@@ -153,6 +152,13 @@ function scenarios.pair_gone(f)
   if not seen then return "R" end
   if t and f - since == 120 then mem:write_u16(t + 2, mem:read_u16(0xff8f7c) - 400) end
   return ""
+end
+-- as pair_wait, firing all the time from the moment the pair comes: what his shots do to the pair
+-- in each phase (through both while he hides and she cannot be shot yet)
+function scenarios.pair_fire(f)
+  if obj(3) or obj(4) then seen = true end
+  if not seen then return "R" end
+  return tap_a(f)
 end
 -- RoboCop walks right until the chainsaw thug is there, then stands and never fires
 function scenarios.saw_wait(f)
@@ -191,6 +197,29 @@ function scenarios.saw_up(f)
   if obj(9) then seen = true end
   if not seen then return "R" end
   return "U" .. tap_a(f)
+end
+-- the second chainsaw thug of map 2 (spawn 959, 479: it walks in from the right, state 1): the
+-- first one (spawn 431) is freed as it comes (measurement only), RoboCop walks right, punching
+-- whatever stops him (the crates at x 800-864: standing and crouched punches), until a thug that came from the right is there
+local lastx, still = 0, 0
+function scenarios.saw2(f)
+  for k = 0, OBJN - 1 do
+    local b = OBJ + OBJL * k
+    if mem:read_u8(b) == 9 and mem:read_u16(b + 0x24) <= 2 and ox(b) < rx() then
+      mem:write_u8(b, 0)
+      mem:write_u16(0xff8fc6, mem:read_u16(0xff8fc6) - 1)
+    end
+  end
+  if obj(9) then seen = true end
+  if seen then return "" end
+  if rx() == lastx then still = still + 1 else still = 0 end
+  lastx = rx()
+  if f > 160 and still > 6 then                      -- stopped: a standing punch, then a crouched one
+    local ph = f % 40
+    if ph < 2 then return "A" elseif ph >= 16 and ph < 36 then return (ph >= 28 and ph < 30) and "DA" or "D" end
+    return "R"
+  end
+  return "R"
 end
 local play = assert(scenarios[scen], "unknown scenario " .. scen)
 
