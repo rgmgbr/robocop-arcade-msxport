@@ -4,7 +4,10 @@
 The arcade draws some still objects with sprites: stage 1 opens with RoboCop's police car, the
 spawn list's first record (type $19 at x 295, y 479; docs/ARCADE_ANALYSIS.md, "Spawns"). It never
 moves, so the port draws it into the play field's tiles, as robocop2 does with big objects: no
-sprites, no CPU (docs/PORT_PLAN.md, "The police car").
+sprites, no CPU (docs/PORT_PLAN.md, "The police car"). Maps 2-5 open with the same car (CAR_STAGES:
+the first $19 record of each map's spawn list gives its place; maps 6 and 7 have none); a map's
+props must be drawn with its own palette dump (build/mame/stagepal<N>: the roof light's colours
+differ from stage 1's dump by a unit, and tools/msxlevel.py's hand map for it names them exactly).
 
 A prop is drawn as obj_draw draws its object (tools/enemy_frames.py: its type's frame record, the
 pieces from its x and y, facing right), in the arcade's colours (the stage's palette dump), into an
@@ -17,7 +20,8 @@ pieces that overlap, the first is in front (MXC06 draws its list backwards).
   they cover, and <out>_anim.txt their box and timing (col, row, cols, rows, ticks, phases).
 - The stage's solids (`task_18`, docs/ARCADE_ANALYSIS.md "The solids"): its crates, drawn by the
   arcade with sprites of their own, are drawn here too (in both layers, all present: the map's
-  first state). A stack of crates at one x (with the pickup its lower crate becomes) changes by
+  first state), in the stages whose crates the engine plays (CRATE_STAGES: stage 1 for now; the
+  other maps' come with their solids, docs/F5_DESIGN.md 7.3). A stack of crates at one x (with the pickup its lower crate becomes) changes by
   cells when one is broken: <out>_crates.png holds each stack's cells in each state (one under
   another), <out>_crates.txt their box and the stack's data (col row cols rows, then per object
   its bit, x, y, type and points, BCD); a state is a bit set: 1 the crate on top, 2 the one below,
@@ -45,6 +49,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from enemy_frames import entries, frame_set, pieces, render  # noqa: E402
 from levelmap import palette  # noqa: E402
 from robocop_frames import sprite_cells  # noqa: E402
+from spawnlist import SPAWN_TABLE, records  # noqa: E402
 
 WORLD_X0 = 256
 WORLD_Y0 = 256
@@ -52,6 +57,28 @@ PROPS = {   # stage: (type, x, y as the spawn list places it; its animated piece
             # frames in turn, the ticks each; its shift right on the V9958, in pixels)
     1: [(0x19, 295, 479, (7,), (1, 2, 3, 4), 4, 8)],
 }
+CAR = 0x19                  # the police car: its light the piece 7, frames 1-4, 4 ticks each, 8 px on
+CAR_STAGES = (2, 3, 4, 5)   # the other maps that open with it, at their spawn list's first $19 record
+CRATE_STAGES = (1,)         # the stages whose crates are drawn into the layers
+
+
+def car_record(prog: bytes, stage: int):
+    """The place (x, y) of a map's first $19 spawn record, or None."""
+    at = struct.unpack_from(">I", prog, SPAWN_TABLE + 4 * (stage - 1))[0]
+    for r in records(prog, at):
+        if r["type"] == CAR:
+            return r["spawn"]
+    return None
+
+
+def props_of(prog: bytes, stage: int) -> list:
+    """A stage's props: stage 1's as PROPS has them; maps 2-5's car at its spawn record's place."""
+    if stage in CAR_STAGES:
+        at = car_record(prog, stage)
+        if at is None:
+            raise SystemExit(f"stage {stage}: no $19 record in its spawn list")
+        return [(CAR, at[0], at[1], (7,), (1, 2, 3, 4), 4, 8)]
+    return PROPS.get(stage, [])
 
 
 def draw(layer: np.ndarray, prog: bytes, cells: np.ndarray, arc: np.ndarray, typ: int, frame: int,
@@ -174,7 +201,7 @@ def layer_for(prog, cells, arc, stage, width, height, v58):
     """A VDP's props layer and its animated part: (layer, [(box, phases)])."""
     layer = np.zeros((height, width, 4), np.uint8)
     anims = []
-    for typ, x, y, moving, frames, ticks, shift58 in PROPS.get(stage, []):
+    for typ, x, y, moving, frames, ticks, shift58 in props_of(prog, stage):
         if v58:
             x += shift58
         draw(layer, prog, cells, arc, typ, frames[0], x, y, lambda i: i not in moving)
@@ -193,8 +220,8 @@ def layer_for(prog, cells, arc, stage, width, height, v58):
               f"animated in map cells {c0}-{c1}, {r0}-{r1}: frames {frames}, {ticks} ticks each")
     if len(anims) > 1:
         raise SystemExit("one animated prop a stage for now")
-    for x, crates in stacks(prog, stage):       # the crates, all present (the map's first state)
-        for y, t, _ in crates:
+    for x, crates in stacks(prog, stage) if stage in CRATE_STAGES else []:   # the crates, all present
+        for y, t, _ in crates:                                                # (the map's first state)
             draw_solid(layer, prog, cells, arc, t, x, y)
     return layer, anims
 
@@ -217,7 +244,7 @@ def main(argv: list[str]) -> int:
         for box, phases in anims:
             Image.fromarray(np.concatenate(phases, axis=0), "RGBA").save(out.with_name(out.stem + "_anim.png"))
             out.with_name(out.stem + "_anim.txt").write_text(" ".join(str(v) for v in box) + "\n")
-    cs = crate_states(prog, cells, arc, stage)
+    cs = crate_states(prog, cells, arc, stage) if stage in CRATE_STAGES else []
     for p in (base.with_name(base.stem + "_crates.png"), base.with_name(base.stem + "_crates.txt")):
         p.unlink(missing_ok=True)
     if cs:
