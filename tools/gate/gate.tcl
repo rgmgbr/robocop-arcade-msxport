@@ -1,0 +1,368 @@
+# tools/gate/gate.tcl: the port's gate in openMSX (headless, through the MSX-AI MCP's msx_local_cmd).
+# Every step of the port passes the same runs and the same checks; tools/gate/README.md tells how.
+#
+#   source {<checkout>/tools/gate/gate.tcl}   this file, its siblings (tl, probes, tr, cheat, queue),
+#                                             tools/openmsx_game.tcl and tools/openmsx_walk.tcl
+#   gt_init OUT ROMS [TRACE]                  OUT: the run's folder (logs; dumps in OUT/dumps); ROMS: the
+#                                             folder of game_<name>.rom and its .labels files; TRACE:
+#                                             where tr.tcl's RAM traces go (big; OUT by default)
+#   gq_go NAME [gt_jobs gate <name>]          a job list (queue.tcl); wait for OUT/NAME_res.txt
+#
+# Every RAM and code address comes from the ROM's labels: gt_labels reads them, L NAME gives one, and a
+# label the ROM lacks is an error that names it before any run starts. No address of the ROM is written
+# here as a number; what is, belongs to the MSX or to a device (GT_PAGE1, GT_PICO).
+
+set ::GT_DIR [file dirname [file normalize [info script]]]
+set ::GT_REPO [file dirname [file dirname $::GT_DIR]]
+source [file join $::GT_REPO tools openmsx_game.tcl]
+source [file join $::GT_REPO tools openmsx_walk.tcl]
+
+set ::GT_PAGE1 0x4000              ;# the MSX's page 1: a cartridge's first bank; the BIOS is below it
+set ::GT_PICO {0xB800 0xBFFF}      ;# the MSX Pico+ rule: nothing read there while the SCC bank is mapped
+set ::GT_Z80 3579545               ;# the Z80's clock every run has (Hz)
+set ::GT_BANKS {main far far2 far3 ram2 snd}
+
+# The labels the gate reads, by labels file: main is game_<name>.labels (the fixed code, the RAM, the
+# constants: every file repeats those), the others game_<name>.<bank>.labels (that bank's code).
+# tests/test_gate.py checks that every L, B and W of tools/gate/*.tcl is listed here.
+set ::GT_NEED {
+    main {
+        init SND_AT SND_BANK BANK_8000 FAR_AT FAR2_BANK ISR_RAM ERAM MAPRAM IM2_TAB VARS RAM3_AT RAM2_AT GNR ed_vc
+        FL_CLEAR ST_CARRY SL_LEN SL_TABN FO_N EB_LEN EB_N AN_NB CJ_END
+        tick tk_go vh_applied anu5
+        vbl_count st_map st_round st_carry flow cam_x cam_y rx ry cur_r23 d_page cur_b ED_PH sh_8 sh_a
+        b_state fo_busy cj_row cmd_left cmd_redo an_phase an_hi joy r_state sp_idx
+        en_on en_type en_x en_y en_var en_dead en_air sl_blk fo_blk eb_tab
+        r_energy lives t_min t_sec t_run ck_arm r_hurt demo mus_q
+    }
+    far2 { x_game_init }
+    snd  { mus_cmd }
+}
+
+# gt_init OUT ROMS [TRACE]: where the runs write and where the ROMs are
+proc gt_init {out roms {trace ""}} {
+    set ::GT_OUT $out
+    set ::GT_ROMS $roms
+    set ::GT_TRACE [expr {$trace eq "" ? $out : $trace}]
+    file mkdir [file join $out dumps]
+    file mkdir $::GT_TRACE
+}
+proc gt_path {name} { file join $::GT_OUT $name }
+
+# --- the labels
+# gt_labels NAME: the labels of ROMS/game_NAME.rom, each file into ::gt_lab(BANK,LABEL) (the fixed
+# code's into tools/openmsx_game.tcl's ::rg_label too, a former ROM's dropped first). An error when a
+# file or a label of GT_NEED is missing, or when the ROM's header is not this port's (gt_header).
+# Labels of another build beside the ROM cannot be told here: their breakpoints never fire, and each
+# run that then logs nothing ends with a fault (gt_must).
+proc gt_labels {name} {
+    set ::gt_rom $name
+    array unset ::rg_label
+    array unset ::gt_lab
+    set base [file join $::GT_ROMS game_$name]
+    foreach bank $::GT_BANKS {
+        set path [expr {$bank eq "main" ? "$base.labels" : "$base.$bank.labels"}]
+        if {![file exists $path]} { error "gate: no labels file $path" }
+        set f [open $path r]
+        foreach line [split [read $f] "\n"] {
+            if {[regexp {^(\w+):\s+equ\s+\$([0-9a-fA-F]+)} $line -> label hex]} {
+                set ::gt_lab($bank,$label) [expr {"0x$hex"}]
+            }
+        }
+        close $f
+    }
+    rg_labels "$base.labels"
+    set miss {}
+    foreach {bank labels} $::GT_NEED {
+        foreach n $labels { if {![info exists ::gt_lab($bank,$n)]} { lappend miss "$n ($bank)" } }
+    }
+    if {[llength $miss]} { error "gate: game_$name has no label [join $miss {, }]" }
+    gt_header "$base.rom"
+}
+# L NAME [BANK]: a label's value; B, W: the RAM byte and word at a label. A missing label is an error
+# (and a fault of the run, gt_fault: inside a breakpoint openMSX would drop the error silently).
+proc L {n {bank main}} {
+    if {![info exists ::gt_lab($bank,$n)]} {
+        gt_fault "no label $n ($bank)"
+        error "gate: game_$::gt_rom has no label $n ($bank)"
+    }
+    return $::gt_lab($bank,$n)
+}
+proc B {n} { debug read memory [L $n] }
+proc W {n} { rd16 [L $n] }
+proc rd {a} { debug read memory $a }
+proc rd16 {a} { expr {[rd $a] | ([rd [expr {$a + 1}]] << 8)} }
+
+# gt_header ROM: the ROM's header (msx/game.asm: "AB", the start address, the mapper's tag ROM_KON5).
+# The start address must be the labels' init. ::gt_code becomes the breakpoints' condition "our fixed
+# code is mapped in page 1": the tag's first letter read where the header puts it.
+proc gt_header {rom} {
+    if {![file exists $rom]} { error "gate: no ROM $rom" }
+    set f [open $rom rb]
+    set head [read $f 64]
+    close $f
+    binary scan $head a2su id start
+    set at [string first ROM_KON5 $head]
+    if {$id ne "AB" || $at < 0} { error "gate: $rom has no cartridge header with the tag ROM_KON5" }
+    if {$start != [L init]} {
+        error "gate: $rom starts at [format %04Xh $start], its labels say init [format %04Xh [L init]]: not this ROM's labels"
+    }
+    set ::gt_code "\[debug read memory [expr {$::GT_PAGE1 + $at}]\] == [scan R %c]"
+}
+
+# --- a run's files and faults
+# gt_open NAME: OUT/NAME opened for writing, closed by gt_close (every file once: the Mac's file table)
+proc gt_open {name} {
+    set f [open [gt_path $name] w]
+    lappend ::gt_files $f
+    return $f
+}
+proc gt_close {} {
+    if {[info exists ::gt_files]} { foreach f $::gt_files { catch {close $f} } }
+    set ::gt_files {}
+}
+proc gt_write {name lines} {
+    set f [open [gt_path $name] w]
+    foreach l $lines { puts $f $l }
+    close $f
+}
+# gt_fault TEXT: something of this run's harness did not work; its result line carries it (ERROR ...)
+proc gt_fault {text} {
+    if {![info exists ::gt_faults]} { set ::gt_faults {} }
+    if {[lsearch -exact $::gt_faults $text] < 0} { lappend ::gt_faults $text }
+}
+# gt_must N WHAT: a run that measured nothing is a fault, not a clean result (a breakpoint at a wrong
+# address, a condition that fails: openMSX says nothing)
+proc gt_must {n what} { if {!$n} { gt_fault "no $what" } }
+# gt_clean: no breakpoint, watchpoint, probe or timer of an earlier run left (openMSX's own boot and
+# machine_switch events stay), every file closed
+proc gt_clean {} {
+    foreach line [split [debug list_bp] "\n"] { if {[regexp {^(bp#\d+)} $line -> id]} { debug remove_bp $id } }
+    foreach line [split [debug list_watchpoints] "\n"] { if {[regexp {^(wp#\d+)} $line -> id]} { debug remove_watchpoint $id } }
+    foreach line [split [debug probe list_bp] "\n"] { if {[regexp {^(pp#\d+)} $line -> id]} { catch {debug probe remove_bp $id} } }
+    foreach line [split [after info] "\n"] { if {[regexp {^(after#\d+): (time|realtime)} $line -> id]} { after cancel $id } }
+    catch {tl_end}
+    gt_close
+    array unset ::gt_bps
+}
+
+# --- the scenes: each one's keys (rg_keys' timeline: a second, the keys held from then) and the
+# seconds at which the stage is cleared by force (flow = FL_CLEAR: the next map without its walk)
+proc gt_alt {t0 t1 step a b} {
+    set k {}
+    for {set t $t0} {$t < $t1} {set t [expr {$t + $step}]} { lappend k $t $a [expr {$t + $step / 2.0}] $b }
+    return $k
+}
+proc gt_keys {scene} {
+    set k {6.0 A 6.3 -}
+    switch -- $scene {
+        m1   { foreach {t keys} $::fxkeys { lappend k [expr {$t + 4.0}] $keys } }
+        m2   { lappend k 30.0 R 50.0 L 56.0 R }
+        m2s  { lappend k 26.0 R 50.0 L 56.0 R }
+        m3   { set k [concat $k [gt_alt 46.0 62 0.5 RUA R] {62.0 L}] }
+        m5   { set k [concat $k [gt_alt 54.0 200 0.5 RUA R]] }
+        m2b  { set k [concat $k {26.0 R} [gt_alt 28.0 44 0.4 RA R] [gt_alt 44.0 50 0.4 LA L] [gt_alt 50.0 200 0.4 RA RJ]] }
+        m2k - m2kr { set k [concat $k {26.0 R} [gt_alt 28.0 50 0.4 RA R] [gt_alt 50.0 56 0.4 LA L] [gt_alt 56.0 200 0.4 RA R]] }
+        m2g  { set k [concat $k {26.0 R} [gt_alt 28.0 50 0.4 RA R] [gt_alt 50.0 56 0.4 LA L] [gt_alt 56.0 200 0.4 RUA U]] }
+        m3b  { set k [concat $k [gt_alt 44.0 60 0.6 RU RA] [gt_alt 60.0 200 0.6 LA L]] }
+        m3s  { lappend k 44.0 R }
+        m3t  { set k [concat $k [gt_alt 26.0 42 0.5 RUA R] {42.0 L}] }
+        m5b  { set k [concat $k [gt_alt 53.0 200 0.4 RA RU]] }
+        m5t  { set k [concat $k [gt_alt 24.0 200 0.5 RUA R]] }
+        default { error "gate: no scene $scene" }
+    }
+    return $k
+}
+# m1: map 1's shooting walk (tools/openmsx_walk.tcl). m2: map 2's drop (a walk right, left off the
+# ledge, right again). m2s: map 2 to its end without a shot (the enemies live long). m3: map 3's
+# stairs, aiming up and shooting. m5: map 5, the same. m2b, m2k, m2g, m3b, m3s, m5b: other walks of
+# maps 2, 3 and 5 (shooting; up-right; standing). m2kr, m3t, m5t: with a start round (2, 5, 7), the
+# map from the game's start, no forced clear.
+proc gt_clears {scene} {
+    switch -- $scene {
+        m1 - m2kr - m3t - m5t { return {} }
+        m2 - m2s - m2b - m2k - m2g { return {24} }
+        m3 - m3b - m3s { return {24 36} }
+        m5 - m5b { return {24 36 48} }
+        default { error "gate: no scene $scene" }
+    }
+}
+proc gt_clear {} { debug write memory [L flow] [L FL_CLEAR] }
+# gt_round_at ROUND: the game starts at ROUND: x_game_init (FAR2) takes the lives and the round a
+# next round's restart carries, st_carry's last two bytes
+proc gt_round_at {round} {
+    set ::gt_round $round
+    set ::gt_round_bp [debug set_bp [L x_game_init far2] "\[debug read memory [L sh_a]\] == [L FAR2_BANK]" gt_round_set]
+}
+proc gt_round_set {} {
+    debug remove_bp $::gt_round_bp
+    debug write memory [expr {[L st_carry] + [L ST_CARRY] - 2}] 3
+    debug write memory [expr {[L st_carry] + [L ST_CARRY] - 1}] $::gt_round
+}
+
+# --- what every run measures
+# gt_state: where the game is and what it shows (the 0.5 s log's line)
+proc gt_state {} {
+    return "[format %.2f [machine_info time]] round [B st_round] map [B st_map] cam [W cam_x] camy [W cam_y] rx [W rx] y [W ry] r23 [B cur_r23] page [B d_page] r18 [B cur_b] vbl [B vbl_count]"
+}
+proc gt_slog {} {
+    if {![info exists ::gt_sl]} { return }
+    puts $::gt_sl [gt_state]
+    after time 0.5 gt_slog
+}
+# gt_tf_on: VRAM accesses too fast for the VDP counted (::rg_tf). openMSX sees one only with its
+# setting too_fast_vram_access at "real": set here (rg_too_fast's own set is local to its proc).
+proc gt_tf_on {} {
+    rg_too_fast
+    set ::too_fast_vram_access real
+    if {$::too_fast_vram_access ne "real"} { gt_fault "too_fast_vram_access is $::too_fast_vram_access" }
+}
+# gt_checks_on: too fast, the VDP audit (::rg_va: port 99h pairs, status reads and palette writes the
+# interrupt could split) and the MSX Pico+ watch (::gt_pico: reads of GT_PICO while the sound bank is
+# mapped at SND_AT). probes.tcl's wt_go shows the three fire.
+proc gt_checks_on {} {
+    set ::gt_checks tf,audit,pico
+    gt_tf_on
+    rg_vdp_audit
+    set ::gt_pico 0
+    set ::gt_pico_pc {}
+    debug set_watchpoint read_mem $::GT_PICO "[gt_bank_is SND_AT SND_BANK]" gt_pico_hit
+}
+# gt_bank_is AT BANK: the condition "the ROM's bank BANK is mapped at AT" (labels), from the mapper's
+# debuggable; a fault when openMSX has none of that name (the condition would fail silently)
+proc gt_bank_is {at bank} {
+    set dbg "game_$::gt_rom.rom romblocks"
+    if {[lsearch -exact [debug list] $dbg] < 0} { gt_fault "no debuggable '$dbg'" }
+    return "\[debug read {$dbg} [L $at]\] == [L $bank]"
+}
+proc gt_pico_hit {} {
+    incr ::gt_pico
+    if {[llength $::gt_pico_pc] < 8} { lappend ::gt_pico_pc [format %04x [reg pc]] }
+}
+# gt_ticks_on T0: from T0 s a line a logic tick into TAG_ticks.txt (at tk_go: the time, the VBL count,
+# ED-209's phase, the camera's x) and a line a picture shown into TAG_pics.txt (at vh_applied: the
+# time, the VBL count); tools/ticklen.py's formats
+proc gt_ticks_on {t0} {
+    set ::gt_tkf [gt_open ${::gt_tag}_ticks.txt]
+    set ::gt_pcf [gt_open ${::gt_tag}_pics.txt]
+    set ::gt_nt 0
+    set ::gt_np 0
+    set c "$::gt_code && \[machine_info time\] >= $t0"
+    debug set_bp [L tk_go] $c gt_tick_hit
+    debug set_bp [L vh_applied] $c gt_pic_hit
+}
+proc gt_tick_hit {} {
+    incr ::gt_nt
+    puts $::gt_tkf "[format %.5f [machine_info time]] [B vbl_count] [B ED_PH] [W cam_x]"
+}
+proc gt_pic_hit {} {
+    incr ::gt_np
+    puts $::gt_pcf "[format %.5f [machine_info time]] [B vbl_count]"
+}
+# gt_mus_on: the tunes asked: each entry of mus_cmd (the sound bank) into TAG_mus.txt: the time, A (1-9
+# a tune, 254 the fade, 255 stop), the map and the round
+proc gt_mus_on {} {
+    set ::gt_mus {}
+    debug set_bp [L mus_cmd snd] [gt_bank_is SND_AT SND_BANK] gt_mus_hit
+}
+proc gt_mus_hit {} {
+    lappend ::gt_mus "[format %.3f [machine_info time]] A [expr {[reg af] >> 8}] map [B st_map] round [B st_round]"
+}
+# gt_dump_shown T NAME: at T s, the next time the VBL has set a tick's display (vh_applied: VRAM, the
+# registers and the RAM agree there), tools/openmsx_game.tcl's rg_dump into OUT/dumps/NAME.* (what
+# tools/checkframe.py reads). ::gt_dumped lists the dumps made, with the map each one shows.
+proc gt_dump_shown {t name} {
+    lappend ::gt_asked $name
+    after time $t [list gt_arm $name]
+}
+proc gt_arm {name} {
+    set ::gt_bps($name) [debug set_bp [L vh_applied] $::gt_code [list gt_shown $name]]
+}
+proc gt_shown {name} {
+    debug remove_bp $::gt_bps($name)
+    unset ::gt_bps($name)
+    rg_dump [file join $::GT_OUT dumps $name]
+    lappend ::gt_dumped "$name [format %.3f [machine_info time]] map [B st_map] round [B st_round]"
+}
+proc gt_dump_name {tag t} {
+    if {$t == int($t)} { return "${tag}_[format %03d [expr {int($t)}]]" }
+    return "${tag}_[format %05.1f $t]"
+}
+
+# --- a run
+# gt_begin ROM MACHINE TAG SCRIPT: a freshly powered MACHINE with ROMS/game_ROM.rom; SCRIPT sets the
+# run up right after the switch (its timers are the new machine's). ::gt_done 1 at the run's end
+# (gt_end), ::gt_res its result line.
+proc gt_begin {rom machine tag script} {
+    gt_clean
+    set ::gt_faults {}
+    gt_labels $rom
+    set ::gt_tag $tag
+    set ::gt_done 0
+    set ::gt_res ""
+    set ::gt_asked {}
+    set ::gt_dumped {}
+    set ::gt_mus {}
+    set ::gt_nt 0
+    set ::gt_np 0
+    set ::gt_checks none
+    set ::rg_tf 0
+    set ::gt_pico 0
+    set ::gt_pico_pc {}
+    array unset ::rg_va
+    unset -nocomplain ::rg_error ::gt_sl
+    set ::z80_freq $::GT_Z80
+    rg_fresh $machine [file join $::GT_ROMS game_$rom.rom] $script
+}
+# gt_end [NOTE]: the run's end: the logs written and closed, the machine paused, the result line:
+# "TAG ok|ERROR {<faults>} checks=<those the run made: tf,audit,pico; tf; none> tf=<too fast>
+# pico=<reads> {PCs} audit_non_bios={<kind,PC=count>...} dumps=<made>/<asked> ticks=<n> pics=<n> NOTE".
+# The audit's findings below page 1 are the BIOS's own at power-on and are left out.
+proc gt_end {{note ""}} {
+    if {[info exists ::tl_f]} { tl_end }
+    unset -nocomplain ::gt_sl
+    gt_write ${::gt_tag}_mus.txt $::gt_mus
+    gt_write ${::gt_tag}_dumps.txt $::gt_dumped
+    gt_close
+    set audit {}
+    foreach k [lsort [array names ::rg_va]] {
+        if {![regexp {,([0-9a-f]+)} $k -> pc] || [expr 0x$pc] >= $::GT_PAGE1} { lappend audit "$k=$::rg_va($k)" }
+    }
+    if {[llength $::gt_dumped] != [llength $::gt_asked]} { gt_fault "dumps [llength $::gt_dumped] of [llength $::gt_asked]" }
+    set st [expr {[llength $::gt_faults] ? "ERROR {[join $::gt_faults {; }]}" : "ok"}]
+    set ::gt_res "$::gt_tag $st checks=$::gt_checks tf=$::rg_tf pico=$::gt_pico {$::gt_pico_pc} audit_non_bios={$audit} dumps=[llength $::gt_dumped]/[llength $::gt_asked] ticks=$::gt_nt pics=$::gt_np"
+    if {$note ne ""} { append ::gt_res " $note" }
+    set ::pause on
+    set ::gt_done 1
+}
+
+# gt_scene ROM MACHINE TAG SCENE SEED END DUMPS [TLAT TLN [ROUND [EXTRA]]]: a scene on a fresh
+# MACHINE with random power-on RAM (SEED), to END s: its keys and forced clears, the checks, the ticks
+# and pictures from 8 s, the tunes asked, a state line every 0.5 s from 20 s (TAG_log.txt), dumps at
+# the seconds DUMPS (OUT/dumps/TAG_<s>), the raster timing log (tl.tcl) from TLAT s for TLN frames
+# (TLN 0: none) into TAG_tl.txt, from ROUND when not 0; EXTRA: a probe's set-up script (probes.tcl).
+proc gt_scene {rom machine tag scene seed end dumps {tlat 0} {tln 0} {round 0} {extra ""}} {
+    gt_begin $rom $machine $tag [list gt_scene_run $scene $seed $end $dumps $tlat $tln $round $extra]
+}
+proc gt_scene_run {scene seed end dumps tlat tln round extra} {
+    rg_ram_random $seed
+    gt_checks_on
+    rg_keys [gt_keys $scene]
+    if {$round} { gt_round_at $round }
+    foreach t [gt_clears $scene] { after time $t gt_clear }
+    set ::gt_sl [gt_open ${::gt_tag}_log.txt]
+    after time 20 gt_slog
+    if {$tln > 0} { after time $tlat [list tl_go $tln [gt_path ${::gt_tag}_tl.txt]] }
+    foreach t $dumps { gt_dump_shown $t [gt_dump_name $::gt_tag $t] }
+    gt_mus_on
+    gt_ticks_on 8
+    uplevel #0 $extra
+    after time $end {
+        gt_must $::gt_nt "logic tick (tk_go)"
+        gt_must $::gt_np "picture shown (vh_applied)"
+        gt_must [llength $::gt_mus] "tune asked (mus_cmd)"
+        gt_end
+    }
+}
+
+foreach f {tl probes tr cheat queue} { source [file join $::GT_DIR $f.tcl] }
