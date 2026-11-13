@@ -75,8 +75,8 @@ The new types' sizes are in the scouting notes (build/budget/budget.json).
 **Unknown, and how to learn it (when its map comes):** most of what this list held was read on
 2026-11-12 (section 8). Still open:
 - the bonus round's play (the night's spec: build/archive/night/spec_bonus_ending.md);
-- $3494 (inferred: the ENEMY bar's refresh) and the conditions of the wrecking ball's chain radius
-  ($A376);
+- the conditions of the wrecking ball's chain radius ($A376); ($3494, once inferred to be the ENEMY
+  bar's refresh, is the vehicles' voice $4D: section 8.11);
 - the code that may write palette RAM besides pal_load (candidates listed in section 8.6, not read);
 - the tunes $34 and $36 (no immediate value in the program).
 
@@ -983,14 +983,14 @@ gunmen extra). Section 8.10 lists the needs they share (weapons, armour, state 3
 
 | Type | What it is (V) | MSX | The other facing | ROM | Code | Needs |
 |---|---|---|---|---|---|---|
-| $03 | the hostage taker (maps 2-4): a big bald thug with a pistol; walks in, hides behind her, three times shows himself to fire once (shootable only then, and for good once she is gone); energy 4, 800 points | a VDP actor, the bike's machinery, 1:1; the street slot | yes, at his walk's start: mirrored while loading | 0.8 | 1.1 | a per-actor VDP job; a VRAM home on the vertical maps |
-| $04 | the hostage (maps 2-4): her dress the record's palette; held, a HELP bubble while he shows himself, shootable while he hides; freed when he is gone (+6 energy, 1,000 points) she runs off; shot, 0 points | sprites in a hostage slot outside the cap, over him | yes (a mirrored upload; the bubble never mirrors) | 1.2 (4 palettes) | 0.6 | the hostage slot; the pairing (+$26) |
-| $09 | the chainsaw thug (maps 2-4, the van): walks in, leaps over RoboCop, attacks at 38-42 px (touch -8), walks off and leaps again; energy 4 on Easy, 600 points | sprites at 75 % (3 a line), the street slot | yes (a mirrored upload) | 1-1.5 | 0.7 | one-facing sprites |
-| $0A, $0B | scenery behind every sprite: map 2's railing debris and rubble | tiles (levelprops) | mirrored by the converter | 0.4 | 0 | |
-| $11 | a bar that drops in front of RoboCop as he comes, then a wall and a floor until destroyed (maps 2, 3, 6, 7); armoured: two punches; 400 points | tile states, the crates' machinery | never | 0.45 | 0.4 | the patch overlay for maps read from ROM; the armour rule |
-| weapon 2 | crate 7 at (816, 463) becomes its pickup: 48 rounds, a shot a press, one on screen, damage 4 | a crate state; the shot 2 sprites | as weapon 0's shots | <0.1 | 0.15 | wp_kind 2 |
-| $01 | first action $FF (an invisible wait, then frames 13-16 rising); v2; v5 (the van's riders) | sprites (ENE) | as today | 0 | 0.3 | +$18 and +$1A in the record |
-| $1D v2 | a thrower on a ledge, every 49 ticks | sprites (ENE) | as today | 0 | 0.05 | its second script |
+| $03 | the hostage taker (maps 2-4): a big bald thug with a pistol; walks in, three times shows himself to fire once (a target for those 63 ticks in a row, and for good once she is gone), backs off, fires once hidden, walks away and comes again; energy 4, 800 points; his touch -3 | a VDP actor, the bike's machinery, 1:1; the street slot | yes, at his walk's start: mirrored while loading | 0.8 | 1.1 | a per-actor VDP job; a VRAM home on the vertical maps |
+| $04 | the hostage (maps 2-4): her dress the record's palette; held, a HELP bubble while he shows himself (in front of every sprite); shootable only while he hides and only if he walked 25 ticks in view; freed when he is gone (+6 energy, 1,000 points) she runs off; every hit on her costs RoboCop 3, her death 1,000 points off the score, a shake and 49 frozen ticks (his state 2) | sprites in a hostage slot outside the cap, over him | yes (a mirrored upload; the bubble never mirrors) | 1.2 (4 palettes) | 0.6 | the hostage slot; the pairing (+$26) |
+| $09 | the chainsaw thug (maps 2-4, the van): walks in, leaps over RoboCop (158 px high, 43 ticks), attacks at 38-41 px for 63 ticks (touch -8, no loss of his own), backs away facing him and leaps again; energy 8 (4 on Easy), 600 points | sprites at 75 % (3 a line), the street slot | yes (a mirrored upload) | 1-1.5 | 0.7 | one-facing sprites |
+| $0A, $0B | scenery **in front of every sprite** (draw list 4, the last one: RoboCop's boots are behind the rubble): map 2's railing debris and rubble | tiles (levelprops): then under RoboCop and the enemies, the reverse of the arcade (a look to choose: 8.11) | mirrored by the converter | 0.4 | 0 | |
+| $11 | a bar that drops in front of RoboCop as he comes (a target 10 ticks later), then a wall until destroyed (maps 2, 3, 6, 7); armoured: two punches; weapon 2's shots pass through it; 400 points | tile states, the crates' machinery | never | 0.45 | 0.4 | the patch overlay for maps read from ROM; the armour rule |
+| weapon 2 | crate 7 at (816, 463), broken by a crouched punch only, becomes its pickup: 30 rounds, a shot a press, one on screen, damage 4; the shot is not spent on a hit and has no ground stop | a crate state; the shot 2 sprites | as weapon 0's shots | <0.1 | 0.15 | wp_kind 2 |
+| $01 | first action $FF (12 records at five doorways: an invisible wait, then frames 13-16, 5 ticks each); v2 (it kneels: action 7); v5 (the van's riders) | sprites (ENE) | as today | 0 | 0.3 | +$18 and +$1A in the record |
+| $1D v2 | a thrower on a ledge, every 50 ticks; a grenade is a target (100 points) | sprites (ENE) | as today | 0 | 0.05 | its second script |
 | sounds | $13, $19, $1A, $4D, $4F (28,451 bytes) | PCM | | 4.7 | | |
 
 **Maps 4 and 3** (F7, F8):
@@ -1024,13 +1024,14 @@ boss point and starts task_01's fade and tune 2; the boss comes at sub-state 3. 
 energy is 0 (maps 1, 3, 5) or none is left (maps 4, 6), the fire stops and the projectiles go; once
 no explosion is left, $99E6 stops the clock and the end states follow ($9A12-$9AC6: the holster, the
 voice $4C, STAGE CLEAR with $3B, the shutter). Map 4 has its own end (the arrest), map 7 its own (the
-rescue, no jingle, then the ending). A boss's death script is 32 explosions over about 3 s ($50BC);
-the ENEMY bar shows the stronger of two ($9BF6, maps 4 and 6); the voices ($B9DE) play in maps 1, 5,
-6 and 7.
+rescue, no jingle, then the ending). A boss's death script is 32 explosions over about 3 s ($50BC;
+not the van's, whose script is empty: it only rolls, smokes and stops, and map 2 ends when its eight
+passengers are gone); the ENEMY bar shows the stronger of two ($9BF6, maps 4 and 6); the voices
+($B9DE) play in maps 1, 5, 6 and 7.
 
 | Map | Boss point | The boss (V) | MSX | ROM | Code |
 |---|---|---|---|---|---|
-| 2 | camera x $500, no left | the van $0C: rocks at up to 2 px a tick, its window gunman fires ED-209's shells every 80 ticks, hit only at the window (energy 6 on Easy); at 0 it rolls, smokes, stops, opens its door and lets out 8 passengers one every 32 ticks ($01, $09, $1D); two $01 v5 ride its roof; the map ends when all 8 are out and gone | ED-209's machinery on the still camera, 100 % or 80 % (question 6), page flipping against tearing; the riders and passengers sprite enemies (the riders through slot 1 to show both) | 1.4 | 2.5-3 |
+| 2 | camera x $500, no left | the van $0C: rocks between x 1446 and 1545 at up to 2 px a tick; its window gunman fires ED-209's shells at its 97th tick and every 81 ticks; hit only at the window (a straight shot from the ground passes under it: a jump shot, weapon 1 or a punch), its touch costs it 1 too; energy 12 (6 on Easy); at 0 it pays 1,000 points with no explosion, rolls, smokes, stops ($19 and $1A in one tick), opens its door 8 ticks later and lets out 8 passengers, the first 40 ticks after the stop, then one every 33 ($01, $09, $1D; each walks out 16 ticks, falls, and acts from its 26th tick); two $01 v5 ride its roof for good (the first with a submachine gun, the second with a pistol); the map ends when all 8 are out and gone, whatever else lives | ED-209's machinery on the still camera, 100 % or 80 % (question 6), page flipping against tearing; the riders and passengers sprite enemies (the riders through slot 1 to show both) | 1.4 | 2.5-3 |
 | 3 | x $600, no left | $16 the crane cab (15 on Easy, 2,500 points; 2-2.5 px a tick between x 1631 and 1769; hit at its window) carries $14, the wrecking ball on its chain (a pendulum, radius 88-136; a shield, never damaged; touch -4, knock-back 32), and an $01 v5 operator | the cab a VDP mover on the still camera; the ball in sprites, the chain as link pairs (6-9 sprites); the operator the ported $01 | 0.6 | 1.6 |
 | 4 | x $700, all locks | two $22 tracked crane vehicles at once (v1 right, v2 left; 10 on Easy, 2,000 points) taking turns; each has an arm $23, two claws $24 that catch RoboCop (his state 3) and two $1D v2 riders | ED-209's model: the vehicle, its tracks, arm, claws and riders composed by the VDP in one job; both facings in VRAM (the second mirrored while loading); the parked one drawn once | 0.8-1.9 | 3.5-4 |
 | 4, end | end state 4 | $29, a man in a brown coat ($31 at his first tick), walks to RoboCop; task_09 ($C828) drives RoboCop to him; he is lifted, "I got you." | sprites (11 a picture: 6 of 24 pictures over the cap of 10) | 0.5 | 0.4 |
@@ -1063,12 +1064,16 @@ the ENEMY bar shows the stronger of two ($9BF6, maps 4 and 6); the voices ($B9DE
 
 ### 8.10 Needs they share: weapons, armour, state 3, projectiles
 
-- **Weapon 2** (map 2's pickup) and **weapon 3** ($0F's drop in maps 3-6: 21 shots, damage 12, sound
-  $0A): weapons.asm has weapon 1 only. Weapons 2 and 3's shots pass through what they hit, each object
-  once (V: obj_step3).
+- **Weapon 2** (map 2's pickup: 30 rounds) and **weapon 3** ($0F's drop in maps 3-6: 15 shots, damage
+  12, sound $0A): weapons.asm has weapon 1 only (and gives it 48 rounds where the arcade gives 30).
+  Weapons 2 and 3's shots pass through what they hit, each object once (V: obj_step3); weapon 2's
+  have no ground stop, while a weapon 0, 1 or 3 shot is spent where its point enters $81 ground (the
+  street's cells, a crate, a drum, a bar: V shot_fly).
 - **Armour (V: obj_step3 reads $4B74 by the type, $4B36-$4B4C).** $11, $12, $13, $17, $18, $1A, $20
-  and $21 take damage only from weapon 3 and from his punch (4 a punch, MAME); the other weapons'
-  shots are spent on them (weapons 0 and 1 with sound $1D, a silent FM key-off). So map 2's bar is
+  and $21 take damage only from weapon 3 and from his punch (4 a punch, MAME); weapon 0 and 1 shots
+  are spent on them (with sound $1D, a silent FM key-off, when obj_step3 takes them; in silence when
+  the shot's own ground test does, inside an armoured object that is also ground, as map 2's bar);
+  weapon 2's shots pass through them, harmless. So map 2's bar is
   punched, weapon 3 and projectile type 3 come before map 4's armoured types (F7), and maps 5-7's
   spikes and laser emitters need weapon 3 or a punch.
 - **RoboCop's state 3** (the claws in map 4, the clamps in map 3): attack presses counted in 32-tick
@@ -1096,3 +1101,54 @@ the ENEMY bar shows the stronger of two ($9BF6, maps 4 and 6); the voices ($B9DE
 - Map 2's "staircases ($0A)" are railing debris (frames 2-3, 722 px); the stair flights are maps 3
   and 5's.
 - $03 holds one pistol, not two. $3A as the bonus rounds' tune is verified ($12DAE).
+
+**Corrections of 2026-11-13, map 2's truth** (five sheets, two refutations and a last pass; every
+number with its evidence, and the audit's checklist, in build/archive/m2/arcade/MAP2_TRUTH.md; the
+ledger's "Map 2's truth"). Applied in 1, 8.7, 8.8 and 8.10 above and in docs/F5_DESIGN.md:
+
+- **Who is in front.** The last sprite entry is on top: draw list 4 is the arcade's front, not its
+  back. The rubble and the railings ($0A, $0B), every explosion and the HELP bubble are over every
+  sprite; RoboCop is over every enemy of lists 1, 2, 3 and 5 (the thugs, the pairs, the chainsaw
+  thugs, the van); the crates and pickups are under everything. The plan's "$0A, $0B scenery behind
+  every sprite" was the reverse. The looks this raises are the user's (stage 1's thugs over RoboCop
+  are frozen; rubble as tiles is under his feet).
+- **The start.** Every map but 1 begins with the gun's draw: no gun in his hand at the shutter's
+  opening, 36 ticks of draw during which the objects stand still (34 ticks), sound $4A, the tune at
+  tick 37 (131 frames after the shutter's $30) and control at tick 38. Today's port gives him the
+  gun and the tune at the opening. A lost life draws the gun again and restarts the tune.
+- **Energies.** The factory's Difficulty is Normal: every enemy has its record's energy ($09 8, the
+  van 12, map 1's ED-209 22). The plan's numbers are Easy's row (4, 6, 11). Which row the port plays
+  is the user's call.
+- **Rounds.** A weapon pickup gives 30 rounds (weapon 3: 15), not 48 (21): BCD bytes had been read
+  as hex. Map 1's weapon 1 pickup in the port gives 48: a fidelity fault to fix with the user's word.
+- **The counts that are n + 1.** The van's shell every 81 ticks (from its 97th), a passenger every
+  33 (the first 40 after the stop), the door 8 ticks after the stop; the ledge thrower every 50;
+  $01's rising frames 5 ticks each (12 records, not 11); gun 2's fire action 17 ticks; a clock second
+  58 frames.
+- **$01.** Action 11 (the ledge thugs) is never turned at the camera's range (the arcade's routine
+  undoes its own turn). Variant 2's script is four pairs and kneels (action 7).
+- **The grenade is a target** (100 points shot or touching him). A thug that dies of its own touch
+  pays its points; a kill and a touch in one tick pay twice.
+- **The bike** jumps what lies 72 px ahead of it (a crate, a drum, the bar), not a gap under it.
+- **The solids.** Type $C is a red drum (300 points, it flies off with no explosion); crate 7 needs
+  a crouched punch; an item crate and its pickup show a blinking ITEM marker (map 1's too).
+- **The bar** is a target 10 ticks after its trigger; weapon 0 and 1 shots end on it, weapon 2's
+  pass through.
+- **The pair.** The taker is a target for 63 ticks in a row (three shows of 21 ticks); his touch has
+  no fixed pause; the hostage can be shot only after 25 ticks of his walk in view; her run changes
+  frame every 2 ticks; a shot hostage costs 3 energy a hit and, dead, 1,000 points, a shake of 30
+  ticks and 49 frozen ticks (RoboCop's state 2, which the port lacks).
+- **The chainsaw thug** loses nothing at his touch; his leap peaks at 158 px (its table is in the
+  truth document); he backs away facing RoboCop; sound $13 on both ticks of each thrust frame.
+- **The van.** Hit only at the window, never by a standing straight shot; its touch costs it 1; the
+  second rider has a pistol; $19 and $1A in one tick; no explosion at its fall, and from the next
+  tick it is neither hit nor touched; its 1,000 points are verified; $4D at its ages 48, 112, 240 is
+  the vehicles' voice ($3494), not the ENEMY bar's refresh and not known to be "Help!".
+- **The enemies' bullets** are tested by the HuC6280 with a box by direction (8 x 2 across), not 8
+  x 8; they pass $82 floors (the walkway, the ledges) and stop on $81 ground, crates, drums and the
+  bar.
+- **The arcade's pace.** 28.72 ticks a second through map 2 but 21.7 in the 5 s before the boss
+  point (19.0 with every enemy alive): the port's lower floor is judged against that.
+- **Texts.** After map 2's clear: "ROBOCOP upholds the law." / "Order is maintained." / BONUS 20000
+  / "Standby for next call."; map 1's is "Good Job ROBOCOP!" / BONUS 10000 / "Standby for next
+  call." (the ledger's "Good Jo" was that text cut by an attack press).
