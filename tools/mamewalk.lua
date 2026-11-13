@@ -288,7 +288,8 @@ local function header()
     mem:read_u32(0xdb0c + 4 * ((mem:read_u8(0xffb218) - 1) & 7)), frames, machine.time:as_double(), tostring(round_frame)))
   trace:write("# T tick f frame t time(s) lg lag-passes id the frame waits' turns since the last line (50 cycles each) k keys j $FF8DD0 $FF8DD1\n",
     "# | cam x y lk $FF8FA9 $FFB540\n",
-    "# | R x y st $FFB240 d $FFB244 a $FFB245 en energy/maximum wp weapon am $FFB248 sh $FFB249 fl $FFB236 h $FFB3C6 ps $FFB3C7 sc $FFB3CA\n",
+    "# | R x y st $FFB240 (state) d $FFB244 (move direction) a $FFB245 (aim: 4 or more, he faces left) en energy/maximum\n",
+    "#     wp weapon am $FFB248 (rounds, BCD; 80 none counted) sh $FFB249 fl $FFB236 h $FFB3C6 ps $FFB3C7 sc $FFB3CA\n",
     "# | G st $FFB235 dd $FFB234 bs $FFB3CC $FFB3CD bp $FFB3D1 fd $FFB3CE tn $FF9D08 md $FF8000 sp records-taken no objects np projectiles\n",
     "#     pt score ck clock($FF8FB6).frames($FF8FB8).flags($FF8FB9) eb $FFB578 bw $FFB758-$FFB77F\n",
     "# | O objects, ';' apart: slot type variant x y act(+18) timer(+1A) frame(+12) pal(+13) energy(+17) face(+14)\n",
