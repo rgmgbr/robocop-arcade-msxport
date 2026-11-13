@@ -58,6 +58,8 @@ def main(argv: list[str]) -> int:
     if len(argv) != 3:
         print(__doc__.strip().splitlines()[-1], file=sys.stderr)
         return 2
+    if maps27:
+        m27.guard_out(argv[2])
     cells = sprite_cells(Path(argv[1]))
     out = Path(argv[2])
     pen_to = m27.GREN_PEN_TO if maps27 else PEN_TO

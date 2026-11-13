@@ -59,6 +59,8 @@ def main(argv: list[str]) -> int:
     if len(argv) != 7:
         print(__doc__.strip().splitlines()[-1], file=sys.stderr)
         return 2
+    if maps27:
+        m27.guard_out(argv[6])
     cells = sprite_cells(Path(argv[1]))
     prog = Path(argv[2]).read_bytes()
     arc = palette(Path(argv[3]).read_bytes(), Path(argv[4]).read_bytes())

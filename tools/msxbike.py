@@ -143,6 +143,7 @@ def shown_rgb(raw: bytes, exact: bool = False) -> np.ndarray:
 
 def main_m27(argv: list[str], base_dir: Path | None) -> int:
     """Maps 2-7: stage 1's pictures through m27.BIKE_REMAP (see the docstring)."""
+    m27.guard_out(argv[6])
     cells = sprite_cells(Path(argv[1]))
     prog = Path(argv[2]).read_bytes()
     arc = palette(Path(argv[3]).read_bytes(), Path(argv[4]).read_bytes())
