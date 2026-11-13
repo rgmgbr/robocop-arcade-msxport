@@ -132,7 +132,6 @@ def main(argv: list[str]) -> int:
     out.mkdir(parents=True, exist_ok=True)
     name = "field" if opal == OBJ_PALETTE else f"field{opal}"
     packed = ((atlas[:, 0::2] << 4) | atlas[:, 1::2]).astype(np.uint8)
-    (out / f"{name}.bin").write_bytes(packed.tobytes())
     rows = []
     for f in range(1, 8):
         for fc in (0, 1):
@@ -155,6 +154,7 @@ def main(argv: list[str]) -> int:
             (out / inc).write_text(text)
         elif ((base_dir if base_dir is not None else out.parent) / inc).read_text() != text:
             raise SystemExit(f"maps 2-7's atlas (palette {opal}): its {inc} is not stage 1's: the engine assembles one")
+    (out / f"{name}.bin").write_bytes(packed.tobytes())
     np.savez_compressed(out / f"{name}.npz", atlas=atlas, tab=np.array(rows, np.int32),
                         rect=np.array((RECT_W, RECT_H, RECT_DX, RECT_DY)), y0=np.array(FIELD_Y0))
     rgb = shown.astype(np.uint8)[atlas]
