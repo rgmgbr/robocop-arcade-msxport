@@ -127,6 +127,11 @@ function scenarios.pair_hostage(f)
   if h and mem:read_u8(h + 0x16) == 0 and mem:read_u8(h + 0x18) == 1 and mem:read_u8(h + 0x27) ~= 0 then return tap_a(f) end
   return ""
 end
+-- as pair_wait, crouched from the moment the pair comes: the taker's bullets pass over him
+function scenarios.pair_duck(f)
+  if obj(3) then seen = true end
+  return seen and "D" or "R"
+end
 -- RoboCop walks right all the time, never firing: into the pair, through it and on
 function scenarios.pair_pass(f) return "R" end
 -- as pair_wait, then walks back left 200 frames after the pair came
