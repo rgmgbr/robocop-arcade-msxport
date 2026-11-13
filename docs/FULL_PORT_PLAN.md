@@ -597,7 +597,8 @@ build/archive/m2/conv/conv.md, sheets build/m2/conv/sheets):**
   of the other facing only the lying frame differs, 225-298 pixels); every picture shows allowed
   entries only; the per-type mean dE and swaps are the README's; the shared set is the same under maps
   3 and 5's palettes; each ported spawn record of maps 2-7 finds its pictures in EN2 (362 searches).
-  51 unit tests.
+  52 unit tests. A maps 2-7 conversion refuses the folder that holds stage 1's files (several of its
+  files carry stage 1's names).
 - For the engine's step: EN2's search (er2) and one-facing upload, the delta's head bank, the atlas
   by object palette (map 2 shows both: VRAM for a second atlas), the bike's load table, the per-map
   palette, the car's data; the in-play texts' edge is entry 11 (red in maps 2-7).
