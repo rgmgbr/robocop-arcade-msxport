@@ -34,6 +34,8 @@
 --   VAN_KEEP     1: the passengers are left alone (fight mode stops shooting at the van's energy 0)
 --   VAN_CLEAN    1: the arena's other enemies are removed from the boss point until the van comes
 --                (the map's last records: gunmen up high, the thrower on its ledge, ...)
+--   VAN_MORTAL   1: his energy is no longer written back from the boss point, and a coin and the
+--                start button are pressed every 2 s (a life lost in the fight, then the continue)
 -- The run ends 60 ticks into the next round (or at VAN_TICKS); between the rounds it takes a
 -- picture every 12 frames (no task runs there).
 -- Run (one MAME a folder, MAMEENV and MAMEHEADLESS as in the Makefile):
@@ -68,6 +70,7 @@ local period = tonumber(os.getenv("VAN_PERIOD") or "48")
 local snapevery = tonumber(os.getenv("VAN_SNAPEVERY") or "0")
 local keep = os.getenv("VAN_KEEP") == "1"
 local clean = os.getenv("VAN_CLEAN") == "1"
+local mortal = os.getenv("VAN_MORTAL") == "1"
 local WANT = 2
 
 local frames, t0 = 0, nil          -- machine frames; the frame control began
@@ -194,7 +197,7 @@ van_tick = mem:install_write_tap(0xff800a, 0xff800b, "van_tick", function(offset
     mem:read_u16(0xffb550), mem:read_u8(0xffb578), mem:read_u8(0xffb579), mem:read_u8(0xffb235), mem:read_u8(0xffb54f),
     hex(0xffb214, 0xffb217), hex(0xff8fb6, 0xff8fb9), en, rnd,
     table.concat(parts, " "), table.concat(projs, " "), table.concat(shots, " ")))
-  if en ~= 0x38 and mem:read_u8(0xffb235) == 0 then mem:write_u8(0xffb242, 0x38) end
+  if en ~= 0x38 and mem:read_u8(0xffb235) == 0 and not (mortal and tick0) then mem:write_u8(0xffb242, 0x38) end
 
   -- the events worth a picture
   local van = scan()
@@ -363,8 +366,9 @@ end
 van_frame = emu.add_machine_frame_notifier(function()
   frames = frames + 1
   if done then return end
-  if coin then coin:set_value((frames >= 10 and frames < 16) and 1 or 0) end
-  if start then start:set_value((frames >= 60 and frames < 66) and 1 or 0) end
+  local again = mortal and tick0 ~= nil      -- a coin and the start button every 2 s: the continue
+  if coin then coin:set_value(((frames >= 10 and frames < 16) or (again and frames % 120 < 6)) and 1 or 0) end
+  if start then start:set_value(((frames >= 60 and frames < 66) or (again and frames % 120 >= 40 and frames % 120 < 46)) and 1 or 0) end
   if not t0 and frames > 130 and mem:read_u8(0xffb218) == WANT and (mem:read_u8(0xff8000) & 2) ~= 0
      and mem:read_u8(0xffb240) == 0 and (mem:read_u8(0xffb236) & 0x80) == 0 then
     t0 = frames
