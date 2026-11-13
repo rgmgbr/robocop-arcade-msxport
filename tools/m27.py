@@ -171,6 +171,15 @@ def check_core(raw: bytes, name: str = "the palette") -> None:
             raise SystemExit(f"{name}: entry {e} is {got}, not the maps 2-7 core's {want} (tools/m27.py)")
 
 
+def guard_out(out) -> None:
+    """Stops when a maps 2-7 conversion is about to write into stage 1's own folder (the one that holds
+    stage1.pal): several of its files carry stage 1's names (field.bin, boom.bin, gren.bin, bike.npz,
+    robocop_spr.bin, a map's stage<N>.til) and would replace the frozen ones, or the ROM's map."""
+    if (Path(out) / "stage1.pal").exists():
+        raise SystemExit(f"{out}: stage 1's own folder (it holds stage1.pal); maps 2-7's files go into a "
+                         "folder of their own (build/conv/m27)")
+
+
 def main(argv: list[str]) -> int:
     if len(argv) == 4 and argv[1] == "pal":
         out = Path(argv[3])

@@ -527,6 +527,8 @@ def main(argv: list[str]) -> int:
     if len(argv) != 7 or ((base_dir is not None or delta_at is not None) and not maps27):
         print(__doc__.strip().splitlines()[-2], file=sys.stderr)
         return 2
+    if maps27:
+        m27.guard_out(argv[6])
     cells = sprite_cells(Path(argv[1]))
     frs = frames(Path(argv[2]).read_bytes())
     arc = palette(Path(argv[3]).read_bytes(), Path(argv[4]).read_bytes())
@@ -724,8 +726,6 @@ def main(argv: list[str]) -> int:
         # .inc: tools/mkrom.py pastes a blob's .inc into rom.inc), the lookups and the shots' patterns
         # too (sprblob checks them), and stage 1's blob with the delta gives this very set back.
         base_dir = base_dir if base_dir is not None else out.parent
-        if base_dir.resolve() == out.resolve():
-            raise SystemExit(f"--m27 into {out}: stage 1's own folder")
         base = (base_dir / "robocop_spr.bin").read_bytes()
         if (base_dir / "robocop_spr.inc").read_text() != inc_text:
             raise SystemExit("maps 2-7's set: its equates (SPR_*) are not stage 1's: the engine assembles one set of them")

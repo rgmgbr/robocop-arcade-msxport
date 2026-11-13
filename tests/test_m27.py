@@ -90,6 +90,17 @@ class PaletteTests(unittest.TestCase):
             self.assertNotEqual(r.returncode, 0)
 
 
+class GuardTests(unittest.TestCase):
+    def test_maps_2_7_files_never_go_into_stage_1s_folder(self):
+        with tempfile.TemporaryDirectory() as d:
+            m27.guard_out(d)                            # an empty folder, a folder not made yet
+            m27.guard_out(Path(d) / "m27")
+            (Path(d) / "stage1.pal").write_bytes(bytes(32))
+            with self.assertRaises(SystemExit):         # build/conv: stage 1's field.bin, boom.bin, ...
+                m27.guard_out(d)
+            m27.guard_out(Path(d) / "m27")              # (its subfolder is the place)
+
+
 class HandMapTests(unittest.TestCase):
     def test_the_targets_are_entries_a_shared_picture_may_show(self):
         for e in m27.MATCH_AS.values():

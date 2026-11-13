@@ -382,6 +382,8 @@ def main(argv: list[str]) -> int:
     if car_map and len(argv) != 8:
         raise SystemExit(f"map {car_map} has a police car (tools/m27.py LIGHT): give its props layers "
                          "(tools/levelprops.py), or --pal FILE for the scenery alone")
+    if fixed_cols:                  # (--m27: never over the folder the ROM's maps are read from)
+        m27.guard_out(argv[4])
     scenery = np.asarray(Image.open(argv[1]).convert("RGB"))
     robo = robocop_colours(Path(argv[2]).read_bytes(), Path(argv[3]).read_bytes())
     gid = {tuple(g): i for i, g in enumerate(GRID.tolist())}
