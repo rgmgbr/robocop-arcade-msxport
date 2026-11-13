@@ -250,7 +250,7 @@ def timeline(walk: Walk, prog: bytes, sym: Symbols) -> list[tuple[int, int, floa
             elif p["type"] != o["type"]:
                 add("solid", f"slot {slot} type ${p['type']:X} becomes ${o['type']:X} at ({o['x']}, {o['y']})")
             elif o["flags"] & 2 and not p["flags"] & 2 and o["type"] >= 6:
-                add("solid", f"slot {slot} type ${o['type']:X} punched at ({o['x']}, {o['y']})")
+                add("solid", f"slot {slot} type ${o['type']:X} at ({o['x']}, {o['y']}): RoboCop near (its ITEM marker)")
         for slot, p in prev_sol.items():
             if slot not in sol:
                 add("solid", f"slot {slot} type ${p['type']:X} gone at ({p['x']}, {p['y']})")
