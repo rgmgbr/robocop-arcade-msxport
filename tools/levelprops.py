@@ -21,7 +21,8 @@ pieces that overlap, the first is in front (MXC06 draws its list backwards).
 - The stage's solids (`task_18`, docs/ARCADE_ANALYSIS.md "The solids"): its crates, drawn by the
   arcade with sprites of their own, are drawn here too (in both layers, all present: the map's
   first state), in the stages whose crates the engine plays (CRATE_STAGES: stage 1 for now; the
-  other maps' come with their solids, docs/F5_DESIGN.md 7.3). A stack of crates at one x (with the pickup its lower crate becomes) changes by
+  other maps' come with their solids, docs/F5_DESIGN.md 7.3). A stack of crates at one x (with the
+  pickup its lower crate becomes) changes by
   cells when one is broken: <out>_crates.png holds each stack's cells in each state (one under
   another), <out>_crates.txt their box and the stack's data (col row cols rows, then per object
   its bit, x, y, type and points, BCD); a state is a bit set: 1 the crate on top, 2 the one below,
