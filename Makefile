@@ -15,7 +15,7 @@ MAXSECONDS ?= 120
 
 IMG := $(BUILD)/arcade
 
-.PHONY: set verify info snap map load scene profile frame stagepal proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike rom lab dasm images seeds test clean film mame
+.PHONY: set verify info snap map load scene profile frame stagepal proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike rom lab dasm images seeds test clean film mame walk walk2
 
 # A stage's joined play field for the MSX (tools/msxlevel.py; build/conv/stage<N>.til/.map/.pal/.png):
 # SCREEN 5 tiles, map and the joint palette (RoboCop at 1-7), in robocop2's formats.
@@ -258,6 +258,65 @@ sound:
 	@rm -rf $(BUILD)/mame/sound && mkdir -p $(BUILD)/mame/sound
 	cd $(BUILD)/mame/sound && $(MAMEENV) MAMESOUND_LIST="$(SNDLIST)" $(MAME) $(MAMEHEADLESS) -rompath "$(CURDIR)/arcade" -nothrottle \
 		-wavwrite sound.wav -seconds_to_run 3600 -autoboot_script "$(CURDIR)/tools/mamesound.lua" robocop > run.log 2>&1
+
+# The arcade's reference walk of a round, a trace line every logic tick, for the port's fidelity audit
+# (tools/mamewalk.lua: its header says how the round is set, what a tick and a lag pass are, how the keys
+# are read, and lists every variable): $(WALKOUT)/$(WALK)/trace.txt, sound.txt, keys.txt, raw.txt, snap/,
+# then tools/walkline.py's timeline.txt (every spawn, death, sound, score and state change) and pace.txt
+# (logic ticks a second by 5 s window). make walk WALK=name WALKROUND=2 [WALKFROM=1: reached by play]
+# [WALKKEYS="0 R 120 [R*3 RA*2]" or @file] [WALKPILOT=tools/mamewalk_map2.lua WALKENV="MAMEWALK_M2=clear"]
+# [WALKPOKE=energy,clock] [WALKTICKS=2000] [WALKSNAP=30] [WALKCHANGES=120] [WALKDIFF=easy WALKENERGY=medium].
+# From a worktree: WALKSET (the set's folder), WALKPROG (maincpu.bin) and WALKOUT point at the main checkout's.
+WALK ?= walk
+WALKOUT ?= $(BUILD)/walk
+WALKSET ?= $(CURDIR)/arcade
+WALKPROG ?= $(IMG)/maincpu.bin
+WALKROUND ?= 2
+WALKFROM ?=
+WALKKEYS ?=
+WALKPILOT ?=
+WALKENV ?=
+WALKPOKE ?=
+WALKTICKS ?= 2000
+WALKSNAP ?= 30
+WALKCHANGES ?=
+WALKDIFF ?= easy
+WALKENERGY ?= medium
+WALKSECONDS ?= 900
+walk:
+	@rm -rf "$(WALKOUT)/$(WALK)" && mkdir -p "$(WALKOUT)/$(WALK)"
+	cd "$(WALKOUT)/$(WALK)" && $(MAMEENV) MAMEWALK_ROUND=$(WALKROUND) MAMEWALK_FROM=$(WALKFROM) MAMEWALK_KEYS="$(WALKKEYS)" \
+		MAMEWALK_PILOT="$(if $(WALKPILOT),$(CURDIR)/$(WALKPILOT))" MAMEWALK_POKE=$(WALKPOKE) MAMEWALK_TICKS=$(WALKTICKS) \
+		MAMEWALK_SNAPEVERY=$(WALKSNAP) MAMEWALK_CHANGES=$(WALKCHANGES) MAMEWALK_RAW=1 MAMEWALK_DIFF=$(WALKDIFF) \
+		MAMEWALK_ENERGY=$(WALKENERGY) $(WALKENV) $(MAME) $(MAMEHEADLESS) -rompath "$(WALKSET)" -nothrottle \
+		-seconds_to_run $(WALKSECONDS) -autoboot_script "$(CURDIR)/tools/mamewalk.lua" robocop > run.log 2>&1
+	@cat "$(WALKOUT)/$(WALK)/run.log"
+	$(PYTHON) -I tools/walkline.py timeline "$(WALKOUT)/$(WALK)" "$(WALKPROG)" --out "$(WALKOUT)/$(WALK)/timeline.txt"
+	$(PYTHON) -I tools/walkline.py pace "$(WALKOUT)/$(WALK)" > "$(WALKOUT)/$(WALK)/pace.txt"
+	@tail -1 "$(WALKOUT)/$(WALK)/pace.txt"
+
+# Map 2's reference walks (round 2; difficulty Easy and energy 40, the port's; his energy and the clock kept
+# but in r1): r1 the start, every frame that changes from the round's set-up to tick 120 (r1p: reached by
+# playing round 1, from its last pass); r2 right at the port's scene timing with no shot (the gate's m2s:
+# left 20.16 s after the first tick, right again at 26.16 s); r2q the pilot's quiet walk (an attack only at
+# what blocks him), r3 its walk shooting to the boss point and 150 ticks on (r3p: reached by play; r3k: r3's
+# keys.txt run again), r4 the whole map to its clear, r4w the same with the van left alone for 480 ticks.
+# The two comparisons print how many lines are equal.
+WALK2 := $(MAKE) --no-print-directory walk WALKROUND=2 WALKPOKE=energy,clock
+M2PILOT := WALKPILOT=tools/mamewalk_map2.lua
+walk2:
+	$(WALK2) WALK=r1 WALKPOKE= WALKTICKS=130 WALKCHANGES=120 WALKSNAP=0
+	$(WALK2) WALK=r1p WALKFROM=1 WALKPOKE= WALKTICKS=130 WALKCHANGES=120 WALKSNAP=0
+	$(WALK2) WALK=r2 WALKKEYS="0 R 20.16s L 26.16s R" WALKTICKS=2000
+	$(WALK2) WALK=r2q $(M2PILOT) WALKENV="MAMEWALK_M2=quiet" WALKTICKS=6000
+	$(WALK2) WALK=r3 $(M2PILOT) WALKENV="MAMEWALK_M2=shoot" WALKTICKS=6000
+	$(WALK2) WALK=r3p WALKFROM=1 $(M2PILOT) WALKENV="MAMEWALK_M2=shoot" WALKTICKS=6000
+	$(WALK2) WALK=r3k WALKKEYS="@../r3/keys.txt" WALKTICKS=6000
+	$(WALK2) WALK=r4 $(M2PILOT) WALKENV="MAMEWALK_M2=clear" WALKTICKS=9000
+	$(WALK2) WALK=r4w $(M2PILOT) WALKENV="MAMEWALK_M2=clear MAMEWALK_M2HOLD=480" WALKTICKS=9000
+	-$(PYTHON) -I tools/walkline.py cmp "$(WALKOUT)/r3" "$(WALKOUT)/r3p"
+	-$(PYTHON) -I tools/walkline.py cmp "$(WALKOUT)/r3" "$(WALKOUT)/r3k"
+	-$(PYTHON) -I tools/walkline.py cmp "$(WALKOUT)/r1" "$(WALKOUT)/r1p"
 
 # The shown sprite list's order around his shots (tools/mameorder.lua): build/mame/order/order.txt
 order:
