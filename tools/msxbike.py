@@ -29,7 +29,17 @@ bytes' offset in the bank (word), their count (word), the slabs' count, then per
 and anchors, for tools/checkframe.py) and bike.png (the pictures as the VDP will draw them, and the
 bands' packing).
 
-usage: msxbike.py <set .zip> <maincpu.bin> <pal.bin> <palx.bin> <stage .pal> <out dir>
+Maps 2-7 (--m27; tools/m27.py, docs/FULL_PORT_PLAN.md 8.6): no second blob. The ROM keeps stage 1's
+bike.bin and the engine recolours its bytes while it loads them, through m27.BIKE_REMAP (stage 1's
+entry -> maps 2-7's, 16 entries; docs/F5_DESIGN.md 2.4's load table). Given a maps 2-7 palette and
+stage 1's conversions (<base dir>/bike.npz, stage1.show.pal; --base DIR, by default <out>'s parent),
+writes <out>/bike_remap.inc (bk_remap: the 16 bytes), <out>/bike.npz (stage 1's pictures through the
+table, for tools/checkframe.py) and <out>/bike.png (each picture three ways: the arcade's, stage 1's
+bytes under the maps 2-7 palette without the table, and with it), and prints, per stage-1 entry, the
+arcade's pixels on it and the allowed entry nearest to them (the table's rule), and the pictures'
+mean dE against the arcade's each way. bike_tab.inc is stage 1's (the same pictures).
+
+usage: msxbike.py <set .zip> <maincpu.bin> <pal.bin> <palx.bin> <stage .pal> <out dir> [--m27 [--base DIR]]
 """
 from __future__ import annotations
 
@@ -40,6 +50,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import m27  # noqa: E402
 import msxenemies as me  # noqa: E402
 from enemy_frames import OBJ_PALETTE  # noqa: E402
 from levelmap import palette  # noqa: E402
@@ -122,10 +133,130 @@ def slabs_of(ent):
     return out
 
 
+def shown_rgb(raw: bytes) -> np.ndarray:
+    """A palette file's 16 colours as the game shows them (the default colour grade), 8-bit RGB."""
+    g = grade_pal(raw, GRADE_DEFAULT)
+    return np.array([((g[2 * i] >> 4) & 7, g[2 * i + 1] & 7, g[2 * i] & 7) for i in range(16)]) * 255 // 7
+
+
+def main_m27(argv: list[str], base_dir: Path | None) -> int:
+    """Maps 2-7: stage 1's pictures through m27.BIKE_REMAP (see the docstring)."""
+    cells = sprite_cells(Path(argv[1]))
+    prog = Path(argv[2]).read_bytes()
+    arc = palette(Path(argv[3]).read_bytes(), Path(argv[4]).read_bytes())
+    raw = Path(argv[5]).read_bytes()
+    out = Path(argv[6])
+    base_dir = base_dir if base_dir is not None else out.parent
+    m27.check_core(raw, argv[5])
+    table = np.array(m27.BIKE_REMAP, np.uint8)
+    assert len(table) == 16 and table[0] == 0, "the table: 16 entries, the transparent 0 kept"
+    assert all(int(v) in m27.ALLOWED or int(v) in (0, 15) for v in table), "the table: a map's own entry"
+    st1 = np.load(base_dir / "bike.npz")
+    show1 = base_dir / "stage1.show.pal"
+    shown1 = shown_rgb((show1 if show1.exists() else base_dir / "stage1.pal").read_bytes())
+    shown2 = shown_rgb(raw)
+    la = lab(arc[256:512].astype(np.float64))
+    l2 = lab(shown2.astype(np.float64))
+    d2 = (((la[:, None, :] - l2[None]) ** 2) * LAB_W).sum(-1)      # the converters' distance: each arcade
+    d2 += me.LIGHT_W * np.maximum(0.0, np.abs(la[:, None, 0] - l2[None, :, 0]) - me.LIGHT_TOL) ** 2   # pen
+    for e in range(16):                                            # to maps 2-7's allowed entries
+        if e not in m27.ALLOWED:
+            d2[:, e] = 1e9
+    spec = me.COMPOSITES[0x05]
+    spec["scale"] = SCALE
+    pens, new, use = {}, {}, {}
+    for k, combo in enumerate(spec["pictures"], 1):
+        for fc in (0, 1):
+            img, _ax, _ay = me.composite(prog, cells, 0x05, combo, bool(fc), arc)
+            if img.shape[1] % 2:
+                img = np.pad(img, ((0, 0), (0, 1)))
+            ent = st1[f"p{k}_{fc}"]
+            assert img.shape == ent.shape and ((img > 0) == (ent > 0)).all(), f"picture {k} facing {fc}: not stage 1's"
+            assert set(np.unique(ent).tolist()) <= set(m27.BIKE_USED), f"picture {k} facing {fc}: an entry out of BIKE_USED"
+            pens[(k, fc)], new[(k, fc)] = img, table[ent]
+            for e, p in zip(ent[ent > 0].tolist(), img[ent > 0].tolist()):
+                use.setdefault(e, {}).setdefault(p, 0)
+                use[e][p] += 1
+    total = sum(sum(c.values()) for c in use.values())
+    print("maps 2-7's bike: stage 1's pictures, their bytes recoloured while loading (stage 1's entry -> maps 2-7's): "
+          + " ".join(str(int(v)) for v in table))
+    names = m27.PALETTES[2].split()
+    for e in sorted(use):
+        ps = np.array(sorted(use[e]))
+        w = np.array([use[e][p] for p in ps], np.float64)
+        order = np.argsort((d2[ps] * w[:, None]).sum(0))
+        de = np.sqrt(((la[ps][:, None, :] - l2[None]) ** 2).sum(-1))
+        mean = lambda t: float((de[:, t] * w).sum() / w.sum())
+        t, near = int(table[e]), int(order[0])
+        top = sorted(use[e], key=lambda p: -use[e][p])[:3]
+        print(f"  stage 1's entry {e:2}: {int(w.sum()):5} px ({100 * w.sum() / total:4.1f} %), the arcade's "
+              + ", ".join("%02x%02x%02x" % tuple(int(v) for v in arc[256 + p]) for p in top)
+              + f": -> {t} {names[t]} (mean dE {mean(t):.1f})"
+              + ("" if near == t else f"; the nearest to the arcade's pixels would be {near} {names[near]} ({mean(near):.1f})"))
+
+    def measure(pics, shown):
+        ls = lab(shown.astype(np.float64))
+        de = sw = n = 0
+        for key, ent in pics.items():
+            m = ent > 0
+            a, b = la[pens[key][m]], ls[ent[m]]
+            de += float(np.sqrt(((a - b) ** 2).sum(-1)).sum())
+            ca, cb = np.hypot(a[:, 1], a[:, 2]), np.hypot(b[:, 1], b[:, 2])
+            dh = np.abs((np.degrees(np.arctan2(b[:, 2], b[:, 1]) - np.arctan2(a[:, 2], a[:, 1])) + 180) % 360 - 180)
+            sw += int(((np.abs(b[:, 0] - a[:, 0]) > 20) | ((ca > 12) & (cb > 12) & (dh > 45))).sum())
+            n += int(m.sum())
+        return de / n, 100 * sw / n, n
+    old = {key: st1[f"p{key[0]}_{key[1]}"] for key in new}
+    ways = (("stage 1, its own palette", old, shown1), ("maps 2-7 without the table", old, shown2),
+            ("maps 2-7 with the table", new, shown2))
+    print("its pixels against the arcade's (mean CIELAB dE76; swaps: lightness over 20 or hue over 45 degrees):")
+    for name, pics, shown in ways:
+        de, sw, n = measure(pics, shown)
+        print(f"  {name:27} mean dE {de:5.2f}, swaps {sw:4.1f} % of {n} pixels")
+    changed = sum(int((new[key] != old[key]).sum()) for key in new)
+    print(f"  the table changes {changed} of {total} pixels ({100 * changed / total:.1f} %)")
+    out.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(out / "bike.npz", **{f"p{k}_{fc}": new[(k, fc)] for (k, fc) in new}, anchors=st1["anchors"])
+    (out / "bike_remap.inc").write_text(
+        "; generated by tools/msxbike.py --m27 (tools/m27.py BIKE_REMAP): maps 2-7's motorcycle is stage 1's\n"
+        "; blob BIKE, each pixel's entry through this table while its bytes load (stage 1's entry -> maps 2-7's)\n"
+        "bk_remap:   db " + ",".join(str(int(v)) for v in table) + "\n")
+    # the preview: each picture facing right, 3x: the arcade's | without the table | with it
+    Z, gap = 3, 14
+    cols = [max(new[(k, 0)].shape[1] for k in range(1, 6)) * Z + gap] * 3
+    H = sum(new[(k, 0)].shape[0] * Z + gap for k in range(1, 6)) + 22
+    im = Image.new("RGB", (sum(cols) + gap, H), (58, 58, 58))
+    d = ImageDraw.Draw(im)
+    for c, title in enumerate(("arcade", "no table", "with the table")):
+        d.text((gap + sum(cols[:c]), 4), title, fill=(255, 220, 0))
+    y = 22
+    for k in range(1, 6):
+        img, ent = pens[(k, 0)], st1[f"p{k}_0"]
+        m = ent > 0
+        for c, rgb in enumerate((arc[256 + img.astype(np.int32)], shown2[ent], shown2[new[(k, 0)]])):
+            p = Image.fromarray(np.dstack([rgb.astype(np.uint8), np.where(m, 255, 0).astype(np.uint8)]), "RGBA")
+            p = p.resize((p.width * Z, p.height * Z), Image.NEAREST)
+            im.paste(p, (gap + sum(cols[:c]), y), p)
+        y += ent.shape[0] * Z + gap
+    im.save(out / "bike.png")
+    return 0
+
+
 def main(argv: list[str]) -> int:
+    argv = list(argv)
+    maps27 = "--m27" in argv            # maps 2-7: stage 1's pictures recoloured (tools/m27.py)
+    if maps27:
+        argv.remove("--m27")
+    base_dir = None
+    if "--base" in argv[:-1] and maps27:
+        i = argv.index("--base")
+        base_dir = Path(argv[i + 1])
+        argv = argv[:i] + argv[i + 2:]
     if len(argv) != 7:
         print(__doc__.strip().splitlines()[-1], file=sys.stderr)
         return 2
+    if maps27:
+        return main_m27(argv, base_dir)
     cells = sprite_cells(Path(argv[1]))
     prog = Path(argv[2]).read_bytes()
     arc = palette(Path(argv[3]).read_bytes(), Path(argv[4]).read_bytes())
