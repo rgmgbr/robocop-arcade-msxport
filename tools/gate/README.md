@@ -43,7 +43,8 @@ them in the shell.
 
    24 runs take about 76 s. Every line must say `ok`; a line with `ERROR {...}` is a run the harness
    could not make or that measured nothing (a label, a machine, a dump not made, a breakpoint that
-   never fired, a timeout) and fails the gate.
+   never fired, a timeout) and fails the gate. If the wait does not end: the progress file's last
+   line is the last run that ended, `msx_local_status` says whether openMSX is still there.
 
 5. The cheat chain, the same way, with the cheat ROM:
 
@@ -217,7 +218,13 @@ What openMSX does not model, so no gate here can see it (the rules come from the
 - **The raster model** is openMSX 21's (gatelib.py: a line is 1,368 ticks, R#1 acts from the next
   line's latch at tick 144 + 4 (h - 7), the active area is 258-1282 + 4 (h - 7), an IRQ probe fires
   0-200 ticks late and the grid comes from the earliest VBL probe). Another openMSX version: check
-  those numbers before trusting `split`, `immscan` and `idelay`.
+  those numbers before trusting `split`, `immscan` and `idelay`. The standard runs are 60 Hz machines
+  (262 lines a frame); a 50 Hz machine's timing log needs the analysers' `lines` set to 313, which
+  their command lines do not offer yet.
+- **The split's own numbers** are the split's design (msx/isrfar.asm): its FH at the end of display
+  line 197, R#1 = 34 and 98 for the display off and on, the play field's last line 199. A split
+  moved or written otherwise shows as "0 splits" or as late display offs: a FAIL that asks for the
+  analysers to follow, not a silent pass.
 
 What the analysers trust:
 
