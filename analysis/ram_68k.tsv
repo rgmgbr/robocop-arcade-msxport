@@ -35,6 +35,39 @@
 0xff8fc8	0x48	objects	the object table: $48 bytes an entry, type at +0 (task_19)
 0xffb080	2	plist_count	entries in the player's sprite list (8 bytes each from $FFB082)
 0xffb234	0x4c	robocop	RoboCop's record, see docs/ARCADE_ANALYSIS.md "RoboCop": flags $FFB236, x $FFB238, y $FFB23C, state $FFB240, energy $FFB242, direction $FFB244, aim $FFB245
-0xffb3c6	1	robo_hits	bit 7 no gun; bit 2 close to an enemy (punch); bits 3-4 thrown; from the hit test (inferred)
+0xffb3c6	1	robo_hits	bit 7 no gun (map 1's start); bit 2 an enemy, a bar or a crate in his fist's reach (his attack punches); bit 0 a hostage killed (the shake, his state 2); bit 1 held (state 3); task_19 clears bits 0-4 each tick
 0xffb3c7	1	robo_push	a knock-back's strength, signed (state 4)
-0xffb3ca	1	robo_script	bits 0-1: a scripted sequence (1 = the gun draw)
+0xffb3ca	1	robo_script	bit 0 the gun's draw (asked by stage_tune's step 0; the objects stand still meanwhile), bit 1 the holster (the end's state 1); player_st0 runs the sequence (robo_script_table) and clears the bit
+0xff8dcc	4	spawn_ptr	the spawn list's next record (task_07); set at a stage's set-up only
+0xff8dd2	1	joy_last	the joystick byte of the last pass (read_inputs)
+0xff8dd4	1	fire_hold	the attack button's hold count
+0xff8dd5	1	snd_request	the sound request (snd_send $199A writes its table byte to the latch at once)
+0xff8fb6	2	clock	the HUD's clock, BCD M:SS (time_init, timer_tick)
+0xff8fb8	1	clock_frames	the second's frame count: 57 down, the second taken on the frame after (58 frames a second)
+0xff8fb9	1	clock_flags	bit 0 the clock runs (cleared at the clear: no new projectile, no loss for RoboCop); bit 1 time over
+0xff9838	1	pair_id	the hostage pairs' counter: a spawned $03 adds 1 and takes it as +$26, a $04 takes it (obj_spawn)
+0xff9d08	2	tune_step	stage_tune's step 0-3
+0xffb219	1	energy_start	his energy at a stage's start (round_carry keeps it between rounds)
+0xffb21a	1	energy_max_start	its maximum
+0xffb21d	1	round	the round 0-9 (round_table gives the map)
+0xffb21e	1	story_shown	the first round's story has played
+0xffb235	1	end_state	the map's state handler index (task_02): 0 play, 1-7 the end states
+0xffb3cc	1	boss_first	written 1 by a boss's first tick; never read
+0xffb3cd	1	boss_seq	task_01's sequence 0-3, 4 once the boss is spawned; not 0: stage_tune sends $38
+0xffb3ce	1	fade_level	the tune's fade command ($C0 + 2 a step)
+0xffb3cf	1	fade_rest	the fade's rest tick
+0xffb3d0	1	boss_wait	task_01's 30-tick wait
+0xffb3d1	1	boss_point	1 from the map's boss point: task_01 runs
+0xffb53a	1	end_timer	the end states' timer (45, 160)
+0xffb540	1	script_locks	the map's own camera locks, ORed into cam_lock (bit 2 no left from map 2's boss point)
+0xffb54f	1	grace	the grace after a continue: $80 (128 ticks; $60 with Brink Time Less), one less a tick: no loss, no knock-back
+0xffb550	1	enemy_cells	the ENEMY bar's lit cells (hud_enemy)
+0xffb552	2	spawn_voice_count	thug-class spawns since the stage's set-up (spawn_voice: $45 at every tenth)
+0xffb578	1	enemy_unit	the ENEMY bar's unit: the boss's energy >> 3, 1 at least (not cleared between rounds)
+0xffb579	1	enemy_shown	the energy last shown
+0xffb758	4	van_rider1	the van's first rider (an object pointer; 0 once dying)
+0xffb75c	4	van_rider2	the second
+0xffb76c	1	van_gun_count	the van gun's countdown (96 at its first tick, then 80: a shell on its borrow, every 81 ticks)
+0xffb76d	1	van_gunman	the window gunman's frame (low nibble) and flash (high nibble)
+0xffb76e	1	van_gun_anim	the gun's animation timer
+0xffb76f	1	van_out	the passengers made (8: the map's end test)
