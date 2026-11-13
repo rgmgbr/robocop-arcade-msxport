@@ -1,6 +1,7 @@
 # Stage 1's converter outputs, frozen (tests/test_stage1_frozen.py; tools/convsets.py check <conv dir> <this file>).
 # SHA-256 of each file of build/conv as of test92 (2026-11-13); an .npz file's digest is taken over its
 # arrays (names, types, shapes, bytes: tools/convsets.py digest), not over its zip bytes.
+# (hud.bin and hud.inc are the product's: make hud with the default ENERGY, 40.)
 f01b10be2f91a2e667ad94fd01fcd08da10cacb6c8ebf732eb8178b9258d2253  robocop_spr.bin
 fcf4715c42793c2bd14ce7eae99cfb6020c93c0b5c93232881cba43c3ec32219  robocop_spr.inc
 b43306e0ac21728f55d37caf16e160d662d97ed20f7e15a56157d0a84b9af6fb  robocop_spr.npz
