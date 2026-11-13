@@ -1,7 +1,8 @@
 """Stage 1's conversions are frozen: every converter output of build/conv that the ROM or the checks
 read must keep the digest recorded in tests/data/stage1_conv.sha256 (.bin, .inc and the scenery's files
 byte for byte, .npz by their arrays). Skipped without a build tree (BUILD, else build/: conv); the
-digests' own code (tools/convsets.py) and the sets' table are tested on synthetic data."""
+digests' own code (tools/convsets.py) and the sets' table are tested on synthetic data. The HUD's two
+files are the product's (ENERGY 40): a build tree made with another ENERGY fails here until `make hud`."""
 import io
 import os
 import struct
