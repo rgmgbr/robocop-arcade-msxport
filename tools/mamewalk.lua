@@ -296,7 +296,8 @@ local function header()
     "#     dying(+16) hit(+27) drawn(+29) list(+28) st(+38) gun(+1E) b23(+23) flash(+2B) air(+2C) vx vy\n",
     "# | P projectiles: slot type state(+1) x y dir(+16) speed(+17) age(+1F) vx vy start-x(+18) start-y(+1A)\n",
     "# | H his shots: slot x y, the 16 bytes\n",
-    "# | C the solids (crates, pickups; $FFB3D6): slot flags(+0) type(+1) x y next-type(+A) flash(+B) countdown(+10)\n",
+    "# | C the solids (crates, pickups; $FFB3D6): slot flags(+0) type(+1) x y next-type(+A) mark(+B) countdown(+12:\n",
+    "#     a pickup's word: $0140 = 320 ticks, then $80C0 = 192 blinking; mark: the ITEM marker's steps 4-0)\n",
     "# | S the sound latch's bytes since the last line\n",
     "# | E the object table's events since the last line: +slot:type.variant@x,y/recN (obj_spawn, record N of the\n",
     "#     list) or /newPC (obj_new, the caller's return address) or /pcPC; -slot:type/pcPC freed; ~slot:old>new/pcPC\n",
@@ -328,7 +329,7 @@ local function log_line(s)
     local b = SOLID + SOLID_LEN * k
     if mem:read_u8(b) ~= 0 then
       c[#c + 1] = string.format("%d %02x %02x %d %d %02x %d %d", k, mem:read_u8(b), mem:read_u8(b + 1), s16(mem:read_u16(b + 2)),
-        s16(mem:read_u16(b + 6)), mem:read_u8(b + 0xa), mem:read_u8(b + 0xb), mem:read_u16(b + 0x10))
+        s16(mem:read_u16(b + 6)), mem:read_u8(b + 0xa), mem:read_u8(b + 0xb), mem:read_u16(b + 0x12))
     end
   end
   local snd = {}
