@@ -315,15 +315,15 @@ and x_en_room's slot-0 block (7.1) are other steps' bytes.
 | queue | (the port's) | $03 street (0); $09 street; $04 none (the hostage path); $0A, $0B, $11, $19 none (props, solids) |
 | hit boxes by frame | $D334 (touch $CCD0 alike), lists (count, dx, dy, half w, half h; dx mirrored by +$14) | $03 (0,-26,8,26), frames 5, 7 (8,-24,8,24) + the gun arm (-32,-42,10,6); $04 (0,-23,8,23); $09 the body (0,-24,8,24) + its saw by frame (types_map2 2(a)) |
 | hit class gate | +$27 bits 0, 1, 3 (his shots test it) | kept by the type's tick in its block (4.5) |
-| armour | $4B74 by type: $11, $12, $13, $17, $18, $1A, $20, $21 (V today) | $11: shots spent, no damage; punches and weapon 3 hurt |
+| armour | $4B74 by type: $11, $12, $13, $17, $18, $1A, $20, $21 (V today) | $11: weapon 0 and 1 shots spent, weapon 2's pass through, no damage; punches and weapon 3 hurt |
 | touch loss | $599C | $03 3, $04 1, $09 8, $11 0 |
-| its own loss at a touch | $4D24 | $03 1, $09 1 |
-| bounce or knock-back | $585A (< 0 bounce at 12 px a tick, $58B6), $596E distance | $03 knock 8, $04 knock 8, $09 none (-1 with $58B6 0), $0C knock 48 |
+| its own loss at a touch | $4D24 | $03 1; $09 none (obj_step5 skips type $09: V 2026-11-13) |
+| bounce or knock-back | $585A (< 0 bounce at $58B6's speed; 0: both the knock-back and the bounce), $596E distance | $03 knock 8 and a bounce at 8.0, $04 knock 8 and a bounce at 4.0, $09 none (-1 with $58B6 0), $0C knock 48 |
 | death script | $4FB8 + 4 x type | $03 (8,5)(9,16); $04 (7,5)(8,5)(9,5)(10,16); $09 (15,5)(16,5)(17,5)(18,16); $11 one explosion ($F2,1) |
 | hop at death | $5CA8, $5D60 | $03 and $09 3.0 / -10.0; $04, $11 none |
 | points | $1DBA + 4 x code | $03 800, $04 0, $09 600, $11 400, $0C 1,000; the freed hostage code $41: 1,000 |
 | margins x, y | $78EA (words by type x 4; V today) | $03 and $04 128/64, $09 and $11 128/128, $0C 256/256, $0A and $0B 512/512 |
-| energy | the record (Easy's column, as stage 1) | $03 4, $04 4, $09 4 (record 8), $11 8, $0C 6 |
+| energy | the record (Easy's column, as stage 1; the factory's is Normal, where $09 has 8 and $0C 12: the row is the user's call, section 10) | $03 4, $04 4, $09 4 (record 8), $11 8, $0C 6 |
 
 $11 and the van are not slot objects here ($11 is a solid, 7.3; the van a boss, 7.6): their numbers
 above serve the solids module and the boss bank.
@@ -334,9 +334,11 @@ above serve the solids module and the boss bank.
      takes 0 from weapons 0-2 and spends the shot; weapons 2 and 3 pass through, each object once
      (`sh_hit`, a byte per shot: bit k = logic slot k hit);
   2. his punch: damage 4 ($11's 8 is two punches), the punch sound by thug class (x_en_snd event 3);
-  3. its touch: robo_body against its touch boxes, 24 ticks between touches, his loss x DAMAGE_X
-     through robo_loss, its own loss, then the bounce (en_bounce) or the knock-back (r_knock = the
-     distance, r_kfrom = its x: msx/knock.asm takes it).
+  3. its touch: robo_body against its touch boxes; a pause of 24 ticks after a touch, counted only
+     while the object has its touch bit (cleared whenever it has not: the taker touches again as soon
+     as he shows himself), not during his knock-back nor its bounce; his loss x DAMAGE_X through
+     robo_loss, its own loss, then the bounce (en_bounce) or the knock-back (r_knock = the distance,
+     r_kfrom = its x: msx/knock.asm takes it), both when the type's touch_bounce is 0.
 - en_hits's weapon-0-only code stays for stage 1's types; weapon 2 (F5) adds the damage by the
   shot's code and the pass-through there too (+25 bytes, section 7.4).
 
@@ -362,11 +364,13 @@ when FAR4 fills (I: about F8, with maps 3 and 4's types).
 
 - **Today (V):** tools/spawnlist.py writes 14 of the arcade's 24 bytes (spawnlist.py:48-62): type,
   variant, trigger x, trigger y, x, y (words), +$13, +$17, +$1E, +$20. en_spawn reads +$13, +$17 and
-  +$1E (+$20 is kept but never read).
+  +$1E (+$20 is kept but never read: the arcade reads it nowhere either, V 2026-11-13: it can
+  leave the record).
 - **Grown to 17 bytes:** + the first action (+$18), the delay (+$1A's low byte: spawnlist.py asserts
   the high byte is 0; the lists hold 0-160), the draw list (+$28: 1-5, kept for fidelity; the MSX
   draws every sprite in front of the play field and the +$28 4 types become tiles, so nothing reads
-  it yet).
+  it yet. In the arcade list 4 is the front: over every sprite, RoboCop included; lists 1, 2, 3 and
+  5 are behind RoboCop: 7.3).
 - **The places:** spawnlist.py write_inc (SPAWN_LEN 17 in the .inc); mkrom.py's `nrec = size // 14`
   (mkrom.py:275) to SPAWN_LEN with an assert; `sp_rec` (enemies.asm:984-1002) multiplies by 17 (`x
   16 + x 1`: the same size) and **maps the list at 8000h** (`map8`, `ld de,08000h`): then far code
@@ -378,9 +382,9 @@ when FAR4 fills (I: about F8, with maps 3 and 4's types).
 
 | Type | +$18 | +$1A | What the arcade does |
 |---|---|---|---|
-| $01 | $FF (maps 2, 3, 5, 6, 7) | 0-160 | waits +$1B ticks, not drawn (+$29 0) and not hit; then $FE plays $61E2 (frames 13, 14, 15, 16, 4 ticks each: the thug rising from the feet up), not hit (+$27 0); then its variant's script from its start. Map 2's groups use 0, 32, 64, 96: one comes every 32 ticks at one spot (MAME log frames 3705-3741) |
+| $01 | $FF (maps 2, 3, 5, 6, 7) | 0-160 | waits +$1B ticks, not drawn (+$29 0) and not hit; then $FE plays $61E2 (frames 13, 14, 15, 16, **5 ticks each**: the table's 4 is counted after the tick that loads the frame; the thug steps out of a dark doorway, shown from the feet up), not hit (+$27 0), facing right; then its variant's script from its start. With S the spawn tick and D the delay: frame 13 from S + 1 (D = 0) or S + D, the script at S + 21 or S + D + 20. Map 2 has **12** such records at five doorways, with delays 0, 32, 64, 96: one comes every 32 ticks at one spot |
 | $01 | $E0/$E1 | | (FUN_696E) a walk out at 3 px a tick for 12 ticks into list 4; in no list |
-| $02 | $E1 (map 1: 1615 and 1663 at y 359; map 2: 1071, 623; map 5) | 0 | **x replacements (REA today):** +$46 = x; 24 ticks into its death a new $02 at its first place, same variant, palette and fire, energy 1 (obj_02_again $6A02), with one replacement less |
+| $02 | $E1 (map 1: 1615 and 1663 at y 359; map 2: 1071, 623; map 5) | 0 | **x replacements (REA today):** +$46 = x; 24 ticks into its death a new $02 at its first place, same variant, palette and fire, energy 1 on every Difficulty (obj_02_again $6A02), with one replacement less |
 | $21 | 0 | 16 | map 4's magnet (F7) |
 | others | 0 | 0 | |
 
@@ -394,9 +398,10 @@ when FAR4 fills (I: about F8, with maps 3 and 4's types).
 ### 5.3 The spawner's y window and removal by y (F4b)
 
 The arcade takes a record when its trigger is within [camera x, camera x + 256] and [camera y,
-camera y + 256] and above camera y - 48 (spawnlist.py's docstring), and removes objects 128 px (by
-$78EA) outside the camera on either axis. F4b ports both for stage 1's types; ty_move applies the
-table's margins to the new ones.
+camera y + 256] (its third test, above camera y - 48, cannot fail in any map), in the list's order:
+a record never overtakes the one before it. It removes objects by $78EA: 128 px outside the camera
+on either axis for most, the thrower $1D 144 px across, the pair $03 and $04 64 px down. F4b ports
+both for stage 1's types; ty_move applies the table's margins to the new ones.
 
 ### 5.4 Virtual records: children of a boss
 
@@ -405,7 +410,9 @@ appended to the map's list with trigger x FFFFh: the walk never takes them (the 
 first record right of the view), and the boss queues them by index into sp_q as the spawner does.
 Their x, y are offsets from the boss; ty_spawn places them from the boss's state. spawnlist.py
 `--children` writes them from the arcade's tables ($9F5A for the van: $01 v1 pal 10, $01 v2 pal 8,
-$09, $01 v4 pal 12, $09, $1D, $01 v4 pal 12, $01 v2 pal 8; the riders $01 v5 pal 10 from $9FDA).
+$09, $01 v4 pal 12, $09, $1D, $01 v4 pal 12, $01 v2 pal 8; every $01 with gun 2, the $09 with energy
+8, the $1D with energy 2; the riders $01 v5 pal 10 from $9FDA: the first with gun 2, the second with
+gun 1).
 
 ## 6. The VDP movers and the job queue (item 5)
 
@@ -611,29 +618,42 @@ take it, else ask the user about (1).
   every slot but 1 to db_blk (+2); `bsc_ax` (budget.asm:110-129) and x_en_room take slot 0's logic
   block from `db_own0` (sl_blk unless H drew: same sizes); checkframe reads db_own0 too.
 - **The street rule:** sp_turn (enemies.asm:880) gives slot 0 to no new enemy while h_on (she runs
-  off at 5 px a tick: at most about 1.5 s after her taker's death, which itself takes 21 ticks and
-  more). So she never needs slot 0's sprites while a sprite enemy holds them.
+  off at 5 px a tick: 48 ticks in the arcade's run, up to 58 across the whole view, after her
+  taker's death, which itself takes 44 ticks). So she never needs slot 0's sprites while a sprite
+  enemy holds them.
 - **Her look:** EN2's $04 in palettes 9 and 10 (map 2), 12 (map 3), 8 (map 4); 1-2 columns, at most
   7 sprites a line with RoboCop's 5; frame 7 (32 x 64) at 8 boxes (I: within the street slot's 12).
-  Sprites are drawn over the play field, as the arcade draws her over him. The hit flash as the
-  thugs'.
+  Sprites are drawn over the play field, as the arcade draws her over him; the arcade draws RoboCop
+  over both, and the HELP bubble (48 x 32, from 55 to 8 px left of her x and 87 to 56 px above her
+  feet, 14 ticks on and 2 off) over every sprite. Her hit flash is frame 7 (arms up) in the flash's
+  greens for 2 ticks.
 - **$03's logic** (FAR4, about 0.5 KB; types_map2 1(a), V): the script $832A by +$2E (en_scr): (1,
   FF) walk in at 1.5 px a tick toward RoboCop's side, frames 1-3 every 4 ticks, until within 88 px
   or a wall, sound $4D once when first in view (camera + 8 < x <= camera + 248), then +$38 counts to
-  26; three times (4, 4) expose (frame 5, shootable), (3, 2) fire (a type +$1E projectile through
-  en_muzzle and eb_fire: needs F4b's eb_fire window), (5, 12) recoil (frame + 2); (7, FF) back off
-  at 3 px a tick (no turn), (2, 4) hide (frame 4), (3, 2), (5, 12), (8, FF) walk away, (6, 0) again.
-  Within 80 px of him, hide and expose end at once and skip two pairs. Once his hostage is gone he
-  is shootable for good (+$3A, hit class 7). Not shootable otherwise (class 4).
+  26 (a tick at a time, only in a walk-in and while he is 88 px or more away; cleared at each
+  walk-in); three times (4, 4) expose (frame 5), (3, 2) fire (a type +$1E projectile through
+  en_muzzle and eb_fire: needs F4b's eb_fire window; from 46 px ahead and 47 up, or 32 ahead when
+  hidden), (5, 12) recoil (frame + 2): **he is shootable (class 7) from the first expose to the
+  third recoil's end, 63 ticks in a row**; (7, FF) back off at 3 px a tick (no turn; 36 px in 12
+  ticks), (2, 4) hide (frame 4), (3, 2), (5, 12), (8, FF) walk away, (6, 0) again: the next expose
+  159 ticks after the first when RoboCop stands still. Within 80 px of him, hide and expose end at
+  once and skip two pairs. Once his hostage is gone he is shootable for good (+$3A, hit class 7).
+  Not shootable otherwise (class 4). His touch counts only while he is exposed: RoboCop -3 and
+  knocked back 8, he -1 and bounces at 8.0, with no fixed pause between two touches (4.4).
 - **$04's logic** (FAR4, about 0.35 KB + the glue 0.2): held: she copies his x, y and speeds every
-  tick (slot 0's block, already stepped this tick); frames 5, 6 every 16 ticks; +$43 counts 0-15
-  (the bubble's blink, shown below 14); while he is exposed (his class bit 0) the bubble flag is set
-  and she is not shootable; else, once his +$38 >= 25, she is (class 3). Released when slot 0 no
+  tick (slot 0's block, already stepped this tick: she is one step ahead of him in the way he
+  moves); frames 6, 5 every 16 ticks (6 first), never mirrored; +$43 counts 0-15 (the bubble's
+  blink, shown below 14); while he is exposed (his class bit 0) the bubble flag is set and she is
+  not shootable; else, once his +$38 >= 25, she is (class 3): with RoboCop where the camera leaves
+  him the count stops at 17 and she cannot be shot at all in that pass. Released when slot 0 no
   longer holds a live $03: sound $4F, RoboCop's energy + 6 (at most ENERGY: $3244), score code $41
-  (1,000), vx 5.0 toward RoboCop's side, frames 1-3 every 3 ticks, gone outside [camera - 16, camera
-  + 272) on either axis. Shot: her death script, the sound $47 (x_en_snd already plays it for type
-  4), 0 points. h_on follows H_BLK's en_on (H_STEP clears it), so a dying hostage that x_en_room
-  makes give way also ends the slot.
+  (1,000), vx 5.0 toward RoboCop's side, frames 1-3 every 2 ticks, gone outside [camera - 16, camera
+  + 272) on either axis. **A shot hostage (V 2026-11-13):** every hit on her costs RoboCop 3
+  energy; her death (4 damage): the sound $47 (x_en_snd already plays it for type 4), 1,000 points
+  off the score, the scenery shaken 4 px up and down for 30 ticks, RoboCop held 49 ticks in his
+  state 2 (frame $20), her death script, 0 points. Her touch (while class 3) costs him 4. The port
+  has no state 2, no shake and no score subtraction yet. h_on follows H_BLK's en_on (H_STEP clears
+  it), so a dying hostage that x_en_room makes give way also ends the slot.
 - en_update sets `db_own0` = sl_blk at its start (fixed +6), so map 1 runs as today.
 - **ROM and code:** the taker's slabs 6.4 KB (0.8 bank); her sprites about 2.5 KB a palette (0.6
   bank for map 2's two); FAR4 about 1.05 KB; overlay 45 bytes; fixed about +16.
@@ -644,17 +664,26 @@ take it, else ask the user about (1).
   at 75 %: types_map2 2(d)); 19 frames, about 1-1.5 banks one facing. The street slot.
 - Logic (FAR4, about 0.7 KB; types_map2 2(a), V): eight states by +$38 (ty_x): init (facing him,
   direction 4 or 12 of the 16 in $11322), walk in at 3 px a tick to 16 <= |x - camera| < 240, 10
-  ticks still, the leap (vy -18, 5.44 px a tick across, gravity 1 a tick to 7 once 80 px up; hit
-  class 3 from there), walk to him (3 px a tick) until 38 <= |dx| < 42 and |dy| < 56, the attack
-  (frames 11, 12, 9, 10, 9, 10, 9, 10, 11, 12, 14, 13, 14, 13, 14, 13 every 2 ticks, sound $13 at
-  each frame 11, two loops), walk away to the view's edge, then a leap again; dying stopped.
-- Touch: he takes 8 of RoboCop's energy, loses 1, no bounce and no knock-back. Boxes by frame (the
-  saw's reach). Energy 4 (Easy), 600 points, the hop 3.0/-10.0.
+  ticks still, the leap (vy -18, 5.44 px a tick across; from the first tick that begins 80 px up:
+  hit class 3 and its own gravity, 1 a tick to 7, added before the move: the rise is 18, 17, 16, 15,
+  14, 12, 11 ... 1, 0: **peak 158 px, 43 ticks in the air**, the table in MAP2_TRUTH.md 6.2), walk
+  to him (3 px a tick, in the direction taken at landing) until 38 <= |dx| < 42 and |dy| < 56, the
+  attack (frames 11, 12, 9, 10, 9, 10, 9, 10, 11, 12, 14, 13, 14, 13, 14, 13 every 2 ticks, sound
+  $13 on both ticks of each frame 11, two loops: 63 or 64 ticks, always facing him), walk away
+  **backwards, still facing him**, to 8 px inside the view's edge, 10 ticks still, then a leap
+  again; dying stopped. State 0 sets frame 1.
+- Touch: he takes 8 of RoboCop's energy and **loses nothing himself** (obj_step5 skips type $09), no
+  bounce and no knock-back; three touches an attack if RoboCop stands still. Boxes by frame (the
+  saw's reach). Energy 8 on the factory's Normal, 4 on Easy (section 10); 600 points; the hop
+  3.0/-10.0; a hit only flashes him 2 ticks: no stun.
 - In the arcade two can be on screen; with the street cap they come one at a time.
 
 ### 7.3 $0A, $0B as tiles; $11 and the crates as solids
 
-- **$0A, $0B** (behind every sprite in the arcade: +$28 4): drawn into map 2's tiles by
+- **$0A, $0B** (**in front of every sprite in the arcade**: +$28 4 is the last list copied to the
+  sprite RAM, and the last entry is on top: V 2026-11-13; this section said "behind every sprite".
+  As tiles they are under RoboCop and the enemies, where the arcade shows the rubble over his boots:
+  a look for the user, section 10): drawn into map 2's tiles by
   tools/levelprops.py (map 2's PROPS: $0A v3 at (967, 479), v2 at (943, 591) and (879, 623); ten $0B
   at y 479 and 735), as stage 1's car and crates are; about 10-20 tiles more in E1's strips.
   ty_queue consumes their records.
@@ -675,9 +704,11 @@ take it, else ask the user about (1).
 - **$11, the bar** (maps 2, 3, 6, 7): a solid of one column and up to 7 rows (its cells on the 16-px
   grid in map 2: x - 7 = 784, 1008; top y - 55 = 384, 640; map 3's is 1 px off: F8). States: hidden,
   frames 1-6 (variant 1) or 1-5, gone. RoboCop within 64 px of its x and 48 of y + 40: sound $2A (an
-  FM stop: nothing to play), one more frame every 2 ticks; then a wall and a floor (its box by
-  frame: (0, -48 + 8k, 8, 8 + 8k)). Armoured: shots spent; two punches (4 each of its 8); then the
-  boom at (x, y + 24) (bm_req), 400 points, the cells gone. Its 2-tick hit flash left out, as the
+  FM stop: nothing to play), one more frame every 2 ticks, a target 10 ticks after the trigger;
+  a wall from its first frame on (its box by frame, k from 0: (0, -48 + 8k, 8, 8 + 8k), the hit box
+  and the ground box alike; RoboCop stops at x 770 before the first). Armoured: weapon 0 and 1
+  shots are spent on it, weapon 2's pass through it; two punches (4 each of its 8); then the boom at
+  (x, y + 24) (bm_req), 400 points, the cells gone 2 ticks later. Its 2-tick hit flash left out, as the
   crates'. Code about 0.3 KB over the solids; ROM: at most 14 tiles a bar (about 3.5 KB for map 2's
   two).
 
@@ -685,13 +716,23 @@ take it, else ask the user about (1).
 
 - Map 2's solids (V types_map2 0): (816, 463) type 7 -> the weapon 2 pickup; (848, 455) $C; (800,
   719) $B; (800, 687) $B; (1120, 711) $C; (1152, 719) type 6 -> weapon 1; (1152, 687) $B; (1184,
-  719) $B. msxlevel's `.crates` for map 2, mkrom's per-map solids blob; the pickups' wait and blink
+  719) $B. **Type $C is a red drum, not a crate** (32 x 48, palette 4, its ground box 24 x 48): one
+  punch sends it flying away from him (12 px a tick across, 6 up, mirrored to the left), 300
+  points, no explosion, no pickup. A crate $B pays 200, crates 6 and 7 nothing. A crate's pickup
+  appears 8 px lower with one boom 24 px lower. **Crate 7, alone on the street, is reached by a
+  crouched punch only** (standing, his attack shoots over it). An item crate (6, 7) and its pickup
+  show a blinking "ITEM" marker (two cells, $165 and $166) once he is within 63 px: MAP2_TRUTH.md
+  4.8. msxlevel's `.crates` for map 2, mkrom's per-map solids blob; the pickups' wait and blink
   as weapon 1's (320 ticks, 192 blinking).
-- **Weapon 2** ($FFB247 2, 48 rounds, score code $2A: 500 points, sound $0D at the pickup): one shot
+- **Weapon 2** ($FFB247 2, **30 rounds** ($30, BCD: not 48; weapon 1's pickup gives 30 too), score
+  code $2A: 500 points, sound $0D at the pickup): one shot
   a press, one on screen (x_w_room already allows 1 for any weapon but 0), damage 4 ($4B70), sound
-  $09, speed as weapon 0; its shots pass through, each object once (sh_hit). Shot codes 8-15 (aim +
+  $09, speed as weapon 0; its shots pass through, each object once (sh_hit), and have no ground
+  stop (they cross crates, drums and bars), where a weapon 0 or 1 shot is spent as its point enters
+  $81 ground: a crate, a drum, a bar, the street's cells. Shot codes 8-15 (aim +
   8) take the empty rows of RAM3's shot_kind3 and shot_vel3 (V: codes 8-15 are zero there). Its
-  picture: 2 sprites (32 x 16 across, 16 x 32 up), one colour a line; one on screen, so its two
+  picture: 2 sprites (32 x 16 across, 16 x 32 up; 32 x 32 on the diagonals: cells $158-$15B), one
+  colour a line; one on screen, so its two
   patterns go into the shots' slots 59-60 when it fires (no shot of weapon 0 is on screen then:
   x_w_room), weapon 0's put back at its next press. The HUD: a second icon cell (msxhud.py). Code:
   shot_new's weapon 2 path in FAR4 through a stub (RAM3 is full), en_hits's damage by code and
@@ -701,16 +742,24 @@ take it, else ask the user about (1).
 
 - $01's $FF/$FE (5.2): in o1_ai (obj01.asm:9) `ld a,(en_act) / cp 0FEh / jp nc,o1_first_x` (+7
   fixed; the wait and the intro in FAR4, 60 bytes): not drawn (en_hid) and not hit during $FF;
-  frames 13-16 4 ticks each during $FE, not hit; then the script from its start. Frames 13-16 are in
-  ENE and EN2.
-- $01 v2's script is today's too short (obj01.asm:91): the arcade's ($6586) is (1, FF) (7, 8) (4,
-  12) (9, FF) (10, FF) (6, FF) (5, 2) (4, 12) (9, FF) (11, 29) (5, 2) (4, 12) (8); action 7 (stand)
-  must stop it (today a no-op that keeps its speed).
+  frames 13-16 **5 ticks each** during $FE (frame 13 from S + 1, or S + the delay), facing right,
+  not hit; then the script from its start (S + 21, 52, 84, 116 for delays 0, 32, 64, 96). Frames
+  13-16 are in ENE and EN2.
+- $01 v2's script ($6586) is four pairs, (1, FF) (7, 8) (4, 12) (9, FF): action 9 never ends, so the
+  bytes after it are v3's and v4's scripts, and obj01.asm's o1s_v2 is already right. What is missing
+  is **action 7, the kneel**: vx 0, frame 5, turned to RoboCop, for 9 ticks; he then fires from the
+  kneel, 20 px above the ground (today a no-op that keeps its speed).
+- $01's action 11 (variant 4, the ledges) is never turned at the camera's range: the arcade's
+  routine undoes its own turn; a ledge thug turns only at his ledge's ends. With gun 2 the fire
+  action lasts 17 ticks (bullets at its ticks 0, 3, 6, 9).
 - $01 v5 (the van's riders): script (5, 16) (4, 12) (8) (V, today's o1s_v5); while their carrier
   lives they take its speeds and have no gravity (o1_phys skipped when en_var = 5: +6 fixed), hit
-  class 3.
+  class 3. The first rider has gun 2 (a burst of four every 35 ticks), the second gun 1 (one bullet
+  every 31 ticks); they never come down; shot off the roof one becomes a falling body ($02) with the
+  cry $49.
 - $1D v2 (a thrower on a ledge, map 2 at (1407, 591)): its script $A874, (2, 48) (3, 1) (thrower.asm
-  th_scr2 exists: V); +$27 3 (no gravity).
+  th_scr2 exists: V): a throw every 50 ticks; +$27 3 (no gravity). In the arcade a grenade is a
+  target from its first tick (100 points when shot or when it touches him), and lands only on $81.
 
 ### 7.6 The van $0C, its riders and passengers (FAR6)
 
@@ -720,38 +769,73 @@ take it, else ask the user about (1).
   x_ed_clr. x_ed_feed's `ex_job` steps go to the boss bank in such a map. FAR +40 bytes.
 - **Phases:** 1 the boss point (cam_x at st_cam_max: the left lock set for good, as $FFB540 |= 4;
   MQ_FADE), the cells' load at count 16 (when the street actor's home is free and no column, row or
-  page job runs), tune 2 at count 64 (task_01's 63 ticks: 8.5); 2 the fight; 3 the clear.
-- **The fight** (types_map2 7(a), V): the van comes from (1616, 735) at up to 2 px a tick and rocks
-  about x - 72 (+$40: -12.0, reset to -10.0, + 0.1875 a tick, vx within +-2.0, its sign turned now
-  and then); its window gunman fires ED-209's shells (projectile 5, sound $28) every 80 ticks; it is
-  hit only at the window (-52, -64, 4, 16); its touch (0, -42, 80, 42) costs 1 and knocks back 48;
-  the ENEMY bar (b_on, b_hp 6, b_step 1). At energy 0: 1,000 points, vx -1.0, smoke, at x <= camera
-  + 160 sound $19, stopped, the door, sound $1A, not shootable, 9 ticks, the door open, then a
-  passenger every 32 ticks.
+  page job runs), tune 2 at T + 63 with the van's spawn, the van's first tick at T + 64 (task_01:
+  the fade's 15 steps from T + 1, silence at T + 31); 2 the fight; 3 the clear.
+- **The fight** (MAP2_TRUTH.md section 7, V 2026-11-13): the van comes from (1616, 735) at 2 px a
+  tick; x0 - 72 = 1544 is its **right turning line**: it rocks between about x 1446 and 1545 (+$40:
+  -12.0, reset to -10.0 at x >= 1544, + 0.1875 a tick, vx within +-2.0: a swing of 107 ticks; its
+  sign flipped on a coin at four moments of each gun cycle); its window gunman fires ED-209's shells
+  (projectile 5, sound $28, from (x - 80, y - 48), not aimed) **at its 97th tick and every 81
+  ticks**; it is hit only at the window (-52, -64, 4, 16): a straight shot from the ground passes 3
+  px under it, a shot fired in a jump, weapon 1's rising shot or a punch hits; its touch (0, -42,
+  80, 42) costs RoboCop 1, **the van 1 too**, and knocks him back 48; any damage flashes the whole
+  van 2 ticks; the ENEMY bar (b_on, b_hp 12 on Normal, 6 on Easy, b_step 1); the voice $4D at its
+  ages 48, 112 and 240. At energy 0: 1,000 points, **no explosion and no sound**; from the next tick
+  it is neither hit nor touched (RoboCop walks through it); vx -1.0, smoke; at x <= camera + 160 it
+  stops: **sounds $19 and $1A in that one tick**, the door's first frame; **8 ticks later** the door
+  open; the first passenger **40 ticks after the stop, then one every 33 ticks**.
 - **Its picture:** ED-209's job pattern (ej1-ej19, with the grenades over it: a $1D passenger
   throws) adapted to body, wheels by +$38, gunman and flash by $FFB76D's nibbles, door by +$39,
   smoke by +$3A; about 1.5-2 KB. Its state lives in tc_slot's RAM (EDO's place) once the camera
   stays.
-- **Riders:** two virtual records ($01 v5, pal 10) queued at the van's spawn, one to slot 1 and one
-  to slot 0, placed at the van's x - 40 and x - 16, y - 80; coupled (7.5).
-- **Passengers:** eight virtual records in $9F5A's order, queued one every 32 ticks once the door is
-  open, placed at the van's (x + 40, y - 24); v4 ones to slot 1 (sp_slot's rule), the others to the
-  street; the street cap makes them come one at a time.
+- **Riders:** two virtual records ($01 v5, pal 10; the first with gun 2, the second with gun 1)
+  queued at the van's spawn, one to slot 1 and one to slot 0, placed at the van's x - 40 and x - 16,
+  y - 80; coupled (7.5); they stay on the roof through the fall, the unloading and the clear.
+- **Passengers:** eight virtual records in $9F5A's order, queued one every 33 ticks from 40 ticks
+  after the stop, placed at the van's (x + 40, y - 24) = (1479, 711); v4 ones to slot 1 (sp_slot's
+  rule), the others to the street; the street cap makes them come one at a time. In the arcade each
+  one walks right 16 ticks at 2 px a tick on y 711 (not a target; under the van's body, so it shows
+  only past its edge), falls 8 ticks and runs its own type from its 26th tick at (1511, 735).
 
 ### 7.7 The boss tune and the map's end
 
-- Tune 2 ($38) at count 64 after MQ_FADE at the boss point: the same code as map 1's (ed209.asm:126-
+- Tune 2 ($38) at T + 63 after MQ_FADE at the boss point: the same code as map 1's (ed209.asm:126-
   130, 165-172).
 - **The end** ($95EE, V): all 8 passengers out ($FFB76F = 8) and none left (no child alive in slots
-  0, 1, nor queued): the clock stops (t_run 0), MQ_STOP, sfx 1, ED_PH 3 (map_end's tail,
-  frame.asm:117- 138, made a callable `clear_go`: the same bytes), then x_ed_clr's holster, $4A,
-  $4C, the jingle and the shutter.
+  0, 1, nor queued; the van, its riders and the arena's other enemies do not hold it): the clock
+  stops (t_run 0), the projectiles and grenades go, MQ_STOP, sfx 1, ED_PH 3 (map_end's tail,
+  frame.asm:117- 138, made a callable `clear_go`: the same bytes), then x_ed_clr's holster (from C +
+  1; $4A at C + 41), $4C at C + 65, STAGE CLEAR and the jingle at C + 111, the play's end at C +
+  274, the shutter, and the clear's text: "ROBOCOP upholds the law." / "Order is maintained." /
+  BONUS 20000 / "Standby for next call.".
 
 ### 7.8 Sounds
 
-$13 (the chainsaw, 6,069 bytes of PCM), $19 (2,801), $1A (4,325), $4D (Help!, 9,899), $4F (5,357):
+$13 (the chainsaw, 6,069 bytes of PCM), $19 (2,801), $1A (4,325), $4D (a man's voice, played at a
+taker's coming and at the van's ages 48, 112 and 240: "Help!" was a guess; 9,899), $4F (5,357):
 28,451 bytes, about 4.7 effects banks (V types_map2 10.5); $2A and $1D are stops (nothing to play).
-tools/msxsfx.py's list; the effects' end moves and mkrom places the blobs after it.
+tools/msxsfx.py's list; the effects' end moves and mkrom places the blobs after it. $19 and $1A are
+asked in one tick and sound together; $13 is asked on two ticks in a row at each thrust.
+
+### 7.9 What map 2 needs that 7.1-7.8 did not plan (V 2026-11-13; MAP2_TRUTH.md)
+
+- **The start** (1.3): every map but 1 begins with the gun's draw: no gun in his hand at the
+  shutter's opening, 8 picture changes 4 ticks apart, sound $4A, the objects still for 34 ticks,
+  the tune at tick 37 (131 frames after the shutter's $30), control at tick 38. gameinit_far.asm
+  gives him the gun and far2.asm the tune at the opening today. A lost life draws the gun again and
+  restarts the tune ($38 once the boss phase has begun).
+- **The texts** (1.3, 1.7): the intro "Disturbance in old town." / "Restore law and order!" at
+  text rows 10 and 12; the clear's four lines with BONUS 20000.
+- **The layers** (2.9): list 4 in front of every sprite, RoboCop in front of every enemy of lists 1,
+  2, 3 and 5, the solids behind everything.
+- **Points** (2.1, 2.6): a thug that dies of its own touch pays its points; a kill and a touch in
+  one tick pay twice; a grenade shot pays 100.
+- **The bike** (4.7): it jumps when the cell 72 px ahead at its y is $81-like (a crate, a drum, the
+  bar), not when the ground under it ends; the second one comes from behind.
+- **The enemies' bullets** (2.10): the box by direction (8 x 2 across, 2 x 8 down, 4 x 4 on the
+  diagonals), his loss 2 (the shell 4); they pass $82 floors and stop on $81 ground, crates, drums
+  and the bar.
+- **The checklist** the audit ticks: MAP2_TRUTH.md section 10 (161 lines).
 
 ## 8. Checks
 
@@ -817,8 +901,14 @@ gates passed; a step that fails is kept as a patch in its folder and reverted.
   ED-209's layout; page flipping needs 80 %).
 - Measured in F5, then decided here: tearing of the big VDP pictures (6.6); the tile cache's misses
   with 132 slots held in map 2 (6.3).
-- Not settled by today's reads: the van's points (types_map2 infers the damage routine pays them at
-  energy 0); its smoke's place against its body (the union's size).
+- Settled 2026-11-13: the van's 1,000 points are paid by obj_damage at energy 0, once; its smoke is
+  three 32 x 32 clouds of its own picture (x - 67 to - 36, y - 62 to - 31; x - 15 to + 16, y - 42 to
+  - 11; x + 1 to + 32, y - 98 to - 67).
+- **For the user, from map 2's truth** (MAP2_TRUTH.md 11.1): the Difficulty row the port plays
+  (Normal, the factory's: $09 8, the van 12, ED-209 22; or Easy, today's: 4, 6, 11); weapon 1's 48
+  rounds in map 1 against the arcade's 30; the layers (rubble and explosions over RoboCop, thugs
+  behind him); the ITEM marker; the grenade as a target and the points at touch kills in map 1; what
+  a lost life keeps of the arcade's continue (the gun's draw, the tune's restart).
 
 ## 11. Symbols (analysis/main_68k.sym, 2026-11-12)
 
