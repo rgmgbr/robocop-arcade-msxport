@@ -1314,7 +1314,8 @@ around the stage".
     st_tab's rows for maps 2-7. gnd_probe reads the other maps' ground from MAPRAM.
   - Maps are converted in stage 1's palette for now (tools/msxlevel.py --pal): the enemies', field
     gunmen's and ED-209's pictures were converted against it; a palette per map later, with the
-    user's approval.
+    user's approval. (Since 2026-11-13: tools/m27.py holds each map's own palette and
+    `make m27level STAGE=N` converts a map under it, map 2 first: docs/FULL_PORT_PLAN.md 8.6.)
   - test79: map 5 in (96 x 16 cells, 161 tiles, 84 spawn records; the types not ported yet are
     passed over by the spawner). Played on the Expert: map 1, a forced clear, map 5 to its end
     (its clear sequence), then the title; its five pictures exact against its conversion; map 1's
