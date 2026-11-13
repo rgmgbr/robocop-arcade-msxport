@@ -1,0 +1,23 @@
+# tools/gate/gates_logic.txt: trram.py's known VDP gates: logic that waits for the VDP. Two builds
+# with the same logic and the same inputs a tick reach these waits at different times (the VDP's
+# commands take what they take), and part there. A line:
+#   the logic bytes the gate decides | the gate's own (masked) bytes | what it is
+# Names are labels (PREFIX* for those that start so). trram.py calls a first difference "a VDP gate"
+# when each of its bytes is on the left of a line whose right side differed at that tick's start or
+# the one before. Found and checked in the RAM by F4b-2 and F4c-2 (build/archive/w3/f4c2.md).
+
+# the V9938's page build: the camera waits at the page's edge, the tick holds (cam_ready38), a burst
+# gives up its extra ticks (tk_more)
+cam_x cam_rem cam_step | b_state cj_row b_base d_base d_page flip_wait | the camera waits for the page being built (cam_ready38, tk_more)
+# the vertical maps: the camera's y step waits for the row job (cya_held)
+cam_y cam_yrem cam_ystep v_eby v_shy hide_y | rj_* dr0 dr1 | the camera's y waits for the row being drawn (cya_held)
+# the crates' explosion starts when the crates' redraw and ED-209's job are done
+BM_ON bm_on BM_Q0 BM_Q1 | cr_jk ed_job ex_job bm_* | the explosion's start waits for the crates' redraw and ED-209's job (bm_on)
+# a field slot is free once its last picture is erased (fo_free): the next gunman waits in sp_q
+sp_q sp_qc sp_idx fo_blk fo_mx fo_py fo_lim | fo_pic fo_busy fo_dirty fo_st fo_wpic | a gunman waits for a field slot whose picture is being erased (fo_free)
+# ED-209's stride and gun wait for its picture (ed_lags); its arrival waits for its cells' load
+ex_* EDO ED_PH ed_cnt | ex_job ed_job ex_dx ex_df ex_nx ex_nf ed_lk ed_ll ed_mask | ED-209 waits for its picture or its cells (ed_lags, ed_load)
+# the sprite budget's room decides when a dying thug leaves, once a picture (en_room)
+sl_blk sp_q | b_room b_rrows tk_left tk_n | a dying thug leaves at a picture's budget (en_room)
+# his frames in the stage's end follow the VBLs (state 5)
+r_walk r_walk2 | vbl_count last_tick clr_vt clr_vl | his frames at the stage's end follow the VBLs
