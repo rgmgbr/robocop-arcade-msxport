@@ -453,7 +453,10 @@ def write_en2(out: Path, base_dir, ents2: list, records: list, entries: list, np
     ents2 = sorted(ents2, key=lambda e: (order.index(e[0]), e[2] != 2, e[1] == sprblob.ANY_PAL))
     recs = [([(dy, dx, entries[e], info) for dy, dx, e, info in main],
              [(entries[e], band, rank) for e, band, rank in tail]) for main, tail in records]
-    blob = sprblob.en2_pack([tuple(e[:6]) for e in ents2], recs)
+    try:
+        blob = sprblob.en2_pack([tuple(e[:6]) for e in ents2], recs)
+    except ValueError as err:
+        raise SystemExit(f"EN2: {err}")
     faults = sprblob.en2_check(blob)
     if faults:
         raise SystemExit("EN2: " + "; ".join(faults[:8]))
