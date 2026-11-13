@@ -10,16 +10,32 @@ col_start:                      ; A = map column; cj_x, cj_page set
         ld (cj_row),a
         ret
 
-feed_one:                       ; one tile of the column job, if the VDP is idle
-        call vdp_busy
-        rrca
-        ret c
+feed_one:                       ; tiles of the column job, the first if the VDP is idle: one on the V9958;
+        call vdp_busy           ; on the V9938 up to 4, each next one waited for (16 x 16 HMMMs of about
+        rrca                    ; 0.8 ms: the page being built ready sooner, test90's walk and stop on the
+        ret c                   ; MSX2)
+        ld a,(is9958)
+        or a
+        ld b,1
+        jr nz,fo_t
+        ld b,4
+fo_t:   push bc
         call issue_tile
+        pop bc
         ld hl,cj_row
         inc (hl)
         ld a,(hl)
         cp CJ_END
-        ret c
+        jr nc,fo_end
+        dec b
+        ret z
+fo_w:   push bc
+        call vdp_busy
+        pop bc
+        rrca
+        jr c,fo_w
+        jr fo_t
+fo_end:
         ld a,(cj_col)           ; the column done: the play-field objects on it to be drawn
         jp fo_col_done
 

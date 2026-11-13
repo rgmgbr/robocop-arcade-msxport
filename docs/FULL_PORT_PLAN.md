@@ -486,6 +486,47 @@ test89 and fixed):**
   4 s; 221 of 225 frames exact); the Expert's map 5 hold (25 VBLs, the V9938's page build behind the
   field jobs, f4c2's) is the longest tick.
 
+**test92: the MSX2's walk and stop (2026-11-13; the user on test90 and test90b: "mapas como o level 2
+no msx2 faz ele andar em soquinhos. o jogo nao flui"; "ele anda e para por coisa de alguns ms"):**
+- Cause (measured): the V9938's tick hold (cam_ready38), not the cadence's look. A vertical map's page
+  build is an HMMM of 240 x 256 lines plus the new column (15 tiles) plus the field objects on it. The
+  copy is cut into bands of about 800 bytes, stopped at every split and issued again by the main
+  program's polls: the VDP stood idle about 40 % of the time and a build took 24 VBLs. RoboCop crosses a
+  page's 16 px in 16 VBLs at a tick a picture and sooner in P7's bursts, so the camera reached the
+  page's edge before the build and the whole game held there. Expert, map 2, 30-63 s: test89 23 holds
+  (45 passes of 2 VBLs), test90 40 (85 passes); the V9958 none (its ring).
+- Fixes, all on the V9938:
+  - msx/frame.asm tk_more: no extra tick in a burst while a page is being built (b_state 1-2);
+  - msx/vdp.asm cmd_kick: the VBL's issue, which has about 15 ms before the split, grows an HMMM or
+    HMMV band to twice its lines (band_grow). This covers a band the split stopped, issued again, as
+    well as the next band. A grown band stopped again goes back to one band, so every band ends.
+    band_next now steps SY and DY by the last band's NY;
+  - msx/scroll.asm feed_one: up to 4 column tiles a call, each next one waited for (about 0.8 ms each);
+  - the pace (msx/far2.asm x_cad_set, tk_x, msx/frame.asm wait_tick): while a page is built and the
+    camera's step has it within PACE_D (12) px of the shown page's edge, the next picture comes a VBL
+    later. The game slows before the edge instead of stopping at it;
+  - room: map_end's body to FAR3 (x_map_end, slot FAR_AT+3; the cheat build's cheat_keys moved to
+    FAR_AT+6). Fixed code 16,336 (cheat 16,360), FAR2 8,189, FAR3 7,860 (cheat 7,924).
+- Measured (Expert, map 2, 30-63 s, the same walk): holds 40 -> 4 (85 -> 5 passes, 2.8 s -> 0.17 s);
+  ticks a second 19.9 -> 19.4 (test89 15.4). A build: copy 19 -> 16 VBLs, column 5 -> 2. Each step's
+  share was measured on its own lab build: the burst rule 28 holds (52 passes), plus the bands and the
+  column 10 (25), plus the pace from 8 px 10 (13), from 12 px 4 (5).
+- Gate (openMSX, random power-on RAM, 22 runs, build/archive/hold38):
+  - the split: 23,156 splits, none late, no write that acts at once in a shown line, worst interrupt
+    delay 69.7 T (test90 65.3; margin 65 T); every S#1 read that may take FH 29.1/34.6 us or more
+    before the next write; the R800's split in test90's lines;
+  - frames exact: map 1 75 of 75, maps 2, 3 and 5 92 of 92, the police car's light 20 of 20;
+  - mus_cmd as test90; too fast 0, audit clean, Pico+ 0; tests 15 OK;
+  - ticks a second against test90 (test89): map 1's 40-100 s Expert 14.0 (14.3; 11.0), C-BIOS MSX2
+    13.5 (14.3), the V9958s 14.9-15.2 (15.3-15.5, their runs' own paths); map 2 Expert 19.4 (19.9),
+    C-BIOS MSX2 19.3 (20.0), the V9958s 22.0-22.1 (22.1); map 3 Expert 18.9 (19.1); the turbo R the
+    same;
+  - test92_cheat: the F5 chain on the Expert and the HB-F1XDJ (maps 1, 2, 3, 5, the title, a new
+    game; F5 held 7 s skips one map; energy 40 and 3 lives throughout), its 8 frames exact.
+- Left: map 5's hold behind the field jobs (the five gunmen up high), f4c2's fix not done; the Hotbit
+  must confirm the grown bands (about 1,600 bytes of HMMM from the VBL, about 10 ms of a 15 ms
+  window).
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:

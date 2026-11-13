@@ -257,10 +257,8 @@ bc2:    ld a,e
         ld (cmd_left),hl
         ld (last_cmd+10),de     ; the first band
         ret
-band_next:                      ; last_cmd: the next band: SY, DY on by cmd_bh (back with ARG's DIY), NY
-        ld a,(cmd_bh)           ; the band or what is left
-        ld e,a
-        ld d,0
+band_next:                      ; last_cmd: the next band: SY, DY on by the last band's NY (back with
+        ld de,(last_cmd+10)     ; ARG's DIY; cmd_kick's bands may be grown), NY cmd_bh or what is left
         ld a,(last_cmd+13)
         and 008h
         jr z,bn1
@@ -294,9 +292,9 @@ cmd_kick:                       ; (the VBL, its writes done: msx/isr.asm) a stop
         ld a,(cmd_lock)         ; band issued from the interrupt, so that the VDP works through the
         or a                    ; music's time (test46's first build left it idle till the main program
         ret nz                  ; came back: on the Hotbit a page build took a second); not while the
-        ld a,(cmd_redo)         ; main program is at the queue (A, BC, HL lost; R#15 left 2)
+        ld a,(cmd_redo)         ; main program is at the queue (A, BC, DE, HL lost; R#15 left 2)
         or a
-        jr nz,ck_go
+        jr nz,ck_redo
         ld hl,(cmd_left)
         ld a,h
         or l
@@ -309,9 +307,46 @@ cmd_kick:                       ; (the VBL, its writes done: msx/isr.asm) a stop
         rrca
         ret c
         call band_next
-ck_go:  xor a
+ck_redo:                        ; (or a band the split stopped, again) HMMM, HMMV with the next band's
+        call band_grow          ; lines too
+        xor a
         ld (cmd_redo),a
         jp vdp_issue
+
+band_grow:                      ; (cmd_kick) last_cmd stopped: an HMMx band of cmd_bh lines takes the next
+        ld a,(last_cmd+14)      ; band's too (cmd_left less them: the VBL's issue has about 15 ms before
+        and 0E0h                ; the split); one over cmd_bh (a grown band stopped again) goes back to
+        cp 0C0h                 ; cmd_bh, the rest into cmd_left, so that a band always ends; a last band
+        ret nz                  ; under cmd_bh as it is
+        ld a,(cmd_bh)
+        ld e,a
+        ld d,0
+        ld hl,(last_cmd+10)
+        or a
+        sbc hl,de
+        ret c
+        jr z,bg_grow
+        ex de,hl                ; (DE = NY - cmd_bh, HL = cmd_bh)
+        ld (last_cmd+10),hl
+        ld hl,(cmd_left)
+        add hl,de
+        ld (cmd_left),hl
+        ret
+bg_grow:
+        ld hl,(cmd_left)        ; (DE = cmd_bh)
+        ld a,h
+        or l
+        ret z
+        sbc hl,de
+        jr nc,bg1
+        add hl,de               ; (less than a band left: all of it)
+        ex de,hl
+        ld hl,0
+bg1:    ld (cmd_left),hl
+        ld hl,(last_cmd+10)
+        add hl,de
+        ld (last_cmd+10),hl
+        ret
 
 cmd_stopg:                      ; (the V9938 split's gap, msx/isrfar.asm) a turn more, then cmd_stop
         ld b,1

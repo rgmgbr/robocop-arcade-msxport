@@ -141,7 +141,7 @@ n_robo:    equ VARS+228        ; RoboCop's sprites this tick
 SHOT_SLOT: equ 59              ; the shots' patterns (5, tools/msxsprites.py SHOTS) in both sets
 spr_base:  equ VARS+229        ; word: the sprite plane's left edge (cam_x; V9938: d_base)
 n_sh:      equ VARS+231        ; the shots drawn this tick
-ck_arm:    equ VARS+232        ; a cheat build (tools/mkrom.py --cheat): 1 once F5 is seen up (msx/far2.asm)
+ck_arm:    equ VARS+232        ; a cheat build (tools/mkrom.py --cheat): 1 once F5 is seen up (msx/far3.asm)
 grade:     equ VARS+236        ; the colour grade shown (pal.inc, tools/msxgrade.py)
 pal_pending: equ VARS+237      ; 1: the VBL writes that grade's palette with the next display
 anchor16:  equ VARS+238        ; word: his anchor's x on the sprite plane, 16 bits (it may leave 0-255)
@@ -388,6 +388,7 @@ flip_wait: equ VARS+240        ; V9938: 1 from a page flip until the VBL shows i
 tk_left:   equ VARS+241        ; P7 (msx/game.asm main): the ticks this picture may still run,
 tk_n:      equ VARS+242        ;   the ticks it has run (msx/far2.asm x_cad_set's next rule),
 r_flh:     equ VARS+243        ;   1: a muzzle flash in one of its ticks (the picture shows it)
+tk_x:      equ VARS+244        ;   1: the next picture a VBL later (msx/far2.asm x_cad_set's pace)
 ; engine 2's work tables (docs/ENGINE2_PLAN.md), D100h-DFFFh: above ISR8_AT's routine, under VARS
 ERAM:      equ 0D100h
 TC_TILES:  equ 512             ; a stage's tiles at most (tools/mkrom.py checks)
