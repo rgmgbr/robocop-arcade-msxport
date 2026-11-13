@@ -233,6 +233,39 @@ in build/msx with its notes. The order below was refined on 2026-11-12 after the
 Each map step starts from section 8's reading of its types (checked again in REA and MAME where it
 marks an inference) and ends with its ROM budget measured.
 
+### 3.1 The order since 2026-11-13: map by map, each one finished
+
+The user's order ("Não seria ideal focar em finalizar mapa por mapa primeiro, garantindo fidelidade
+e performance do Arcade?"; "Assim que finalizar o mapa 2 garantindo a fidelidade, comece o próximo e
+assim por diante até finalizarmos o port completo"):
+
+- **A map is finished before the next begins**, in the game's order: round 2 (map 2), round 3 (the
+  bonus round), round 4 (map 4), round 5 (map 3), round 6 (the second bonus round), round 7 (map 5),
+  round 8 (map 6), round 9 (map 7), the ending, a release candidate.
+- **Finished means**, for each map:
+  1. its look: its own scenery palette, the maps 2-7 shared set of sprites and VDP pictures (built
+     once, at map 2), its police car where the arcade has one;
+  2. every type of its spawn list and its boss, with the engine pieces they need (F5a's steps come
+     with the first map that needs them: docs/F5_DESIGN.md);
+  3. its known faults fixed;
+  4. **a fidelity audit against the arcade**: the spawn list record by record, each type's numbers
+     (energy, points, damage, speeds, timings) against the 68000 code (REA), and the map walked in
+     MAME beside the port (positions, the order of events, the sounds and the tune); every difference
+     either fixed or written down as one of the port's rules (the cap, the scale, a VDP-drawn object);
+  5. its speed on the MSX2 and the MSX2+: no hold, the ticks a second and the longest gap between
+     pictures of each scene, section 4's checks;
+  6. a test build in build/msx with its notes.
+- **F4c-3 is cut by map.** Map 2's approved palette (entry 11 500), the shared set and map 2's car
+  come first, as map 2's look. Maps 3 and 5 keep stage 1's palette and data in the build until their
+  own steps (F8, F10); map 4's palette comes with F7.
+- **No wait between maps.** Each map's test build goes to the user and the next map starts at once.
+  What the user reports on an earlier build is fixed before the map in hand goes on.
+- **The looks section 5 lists as questions** (4-12) are chosen by the main thread for fidelity when
+  their map comes, shown in that build's notes, and changed if the user asks. Maps 6 and 7's
+  palettes: (a) for both, the candidates closest to option A, unless the user chooses otherwise.
+- The steps of the table above keep their names: F4c-3 (map 2's part), F5a, F5 = map 2; F6 the bonus
+  round; F7 map 4; F8 map 3; F9; F10 map 5; F11 map 6; F12 map 7; F13.
+
 ## 4. Checks at every step
 
 - **Pictures:** tools/checkframe.py, the verdict line ending in "): exact", on 15 frames on each of
