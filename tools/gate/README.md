@@ -72,8 +72,9 @@ them in the shell.
    shown and not counted.
 
 9. Once for a harness change, and whenever a gate's own code changed: `python3 tools/gate/negctl.py
-   "$OUT" --roms "$ROMS" --rom a1 --trace "$TRACE"` (needs the `rec` and `play ... s` runs of the same
-   ROM in OUT). Every gate must fail on its broken copy.
+   "$OUT" --roms "$ROMS" --rom a1 --trace "$TRACE" --work "$TRACE/negctl"` (needs the `rec` and
+   `play ... s` runs of the same ROM in OUT; its broken copies, 20 MB, go to --work). Every gate must
+   fail on its broken copy.
 
 A step's new reference: `report.py ... --save-ref FILE` writes this run's speed, holds, stops and
 R800 slots. Save one only from a run whose differences from the last reference are explained.
