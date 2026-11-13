@@ -196,6 +196,21 @@ a step here needs one of them, it says so.
     (msxsprites.py FORMAT).
   - A picture's id: first + (frame - 1) with one facing (DR_MIR = facing xor the stored facing),
     first + 2 (frame - 1) + facing with both.
+  - **As built (2026-11-13; tools/sprblob.py is the format's reference, tools/msxenemies.py --m27
+    --en2 writes it, `make m27enemies`):**
+    - the entries' count at 8042h is a word (under 256); one byte FFh follows the last entry, so
+      er2's walk "until the type changes" ends there for the last type too;
+    - the pool is tight: it starts at the 16-byte boundary after the last record and its entries
+      follow one another, none across a bank, every place a multiple of 16 (outm32's page rule
+      holds); an entry's bank and offset are read as before. The set is 7 banks, not 8;
+    - an entry with pal FFh may also close a type's list for any +$13 its other entries do not
+      name (the command line's TYPE:any): $01's and $02's palette-10 pictures, after their entries
+      for 8 and 12, and $2B's. No spawn record of maps 2-7 needs it (each finds its own palette);
+    - a mirrored row needs dx <= 114 (-dx - 14 is then a signed byte), not |dx| <= 100: the
+      wheels' farthest row is at 111;
+    - the set: $01 in 8, 12 and 10; $02 in 8, 12 and 10, each with its bursts' gun ($02 in 12 is the
+      fall of a blue $01 killed on a ledge, map 7); $2B; $1D stored facing left; $05; $0E; $06.
+      14 entries, 136 pictures, 946 sprites.
 - **er2** (MAPRAM overlay, about 60 bytes): ty_ix[type], then the type's entries until the type
   changes; an entry matches when its pal is FFh or the object's +$13, and its gun is 0, or 2 with
   the object's +$1E 2 and frame - 1 < its frames. About 200 T a call against ENE's linear search of
@@ -233,6 +248,11 @@ a step here needs one of them, it says so.
   second written by the line loader at the map's start (fo_init, FAR2: +40 bytes; a few tenths of a
   second once, during READY?). msxfield.py `--one` writes the atlas of the stored facing and fld_tab
   with both facings' places.
+  - Not built yet (2026-11-13): msxfield.py --m27 --opal 10 and 8 write both facings in stage 1's
+    layout (12,288 bytes each; field_tab.inc is stage 1's for both). Measured for `--one`: in every
+    picture the left facing is the right one's exact mirror; the 8 right-facing pictures of a palette
+    are 2,995 bytes with their widths made even. Today's layout has 6 of its 16 pictures at an odd x
+    and 12 of odd width, so the one-facing atlas needs a layout and a fld_tab of its own.
 - **Bosses' cells** (the van never mirrors; later bosses as ED-209 does: the other facing reloaded
   at a turn, mirrored by the line loader, ED_CHUNK a tick).
 - **Stage 1's VDP data** (FLD fba19b34..., BIKE c6b7a716..., ED f9fd92e7..., their SHA-256 in

@@ -564,6 +564,44 @@ no msx2 faz ele andar em soquinhos. o jogo nao flui"; "ele anda e para por coisa
   must confirm the grown bands (about 1,600 bytes of HMMM from the VBL, about 10 ms of a 15 ms
   window).
 
+**C: the converters' maps 2-7 mode (2026-11-13; map 2's look, the converters' part of F4c-3; report
+build/archive/m2/conv/conv.md, sheets build/m2/conv/sheets):**
+- tools/m27.py is the single source of maps 2-7's choices (option A with red: the core, the allowed
+  entries, the hand maps, the palettes by map with their status, the car's light by map, the bike's
+  recolour table). Every converter has a --m27 mode; without it its output is today's byte for byte:
+  53 files of build/conv and build/level regenerated and compared, a ROM built from them with test92's
+  SHA-256 (15deafb8...), and tests/test_stage1_frozen.py now holds stage 1's 34 digests.
+- `make m27` writes the shared set into build/conv/m27, `make m27level STAGE=N` a map's scenery under
+  its own palette (map 2 now; maps 3-7 at their own steps). The rom recipe does not read them yet: the
+  engine's step wires them (tools/convsets.py lists each map's files).
+  - RoboCop: the whole maps 2-7 set (the reference) and robocop_delta.bin, 50 of his 252 records and
+    62 new sprites beside stage 1's blob: 2 banks against 12. The engine maps the delta's head where
+    it reads the composition index and the shots' colour rows (3 places, tools/sprblob.py).
+  - The enemies: the blob EN2 of docs/F5_DESIGN.md 2.3, one facing each: 14 entries (type, pal, gun),
+    136 pictures, 946 sprites, 7 banks (the w4 study's both-facings form: 12). $01 in palettes 8, 12
+    and 10, $02 in 8, 12 and 10 with the bursts' gun, $2B, $1D (stored facing left), $05, $0E, $06.
+    The w4 set held key 81h twice and no $06: EN2's entries solve the keys, the wheels are in, and
+    $02 in palette 12 is added (a blue $01 killed on a ledge falls as the gunman: map 7).
+  - The gunman up high's atlas in palettes 10 and 8 (stage 1's layout and table), the crates'
+    explosion, the grenade with no entry 0 (its masks all 15: msx/gren.asm unchanged).
+  - The bike: no blob; stage 1's pictures through a 16-entry table while loading (bike_remap.inc):
+    mean dE against the arcade 9.73 with the table (13.49 without; stage 1 under its own palette
+    10.06). Its rider keeps stage 1's grey clothes: a look point for the user (sheet 3).
+  - Map 2: 297 tiles with the police car (272 without), the light 500, 211, 100, 211; tools/msxlevel.py
+    stops if the light's hand map finds none of its colours in the light (props drawn with stage 1's
+    dump); tools/levelprops.py takes the car's place from each map's spawn list (maps 2-5).
+- Checks: where the w4 study's files are the spec (RoboCop's set, the two atlases, the explosion, the
+  grenade, map 2 with its light, the enemies in its both-facings form) the outputs equal them byte for
+  byte; EN2's 92 pictures of those types are the study's own in the stored facing, and every stored
+  picture's mirror is the arcade's other facing (106 of 106; against the study's separate conversion
+  of the other facing only the lying frame differs, 225-298 pixels); every picture shows allowed
+  entries only; the per-type mean dE and swaps are the README's; the shared set is the same under maps
+  3 and 5's palettes; each ported spawn record of maps 2-7 finds its pictures in EN2 (362 searches).
+  51 unit tests.
+- For the engine's step: EN2's search (er2) and one-facing upload, the delta's head bank, the atlas
+  by object palette (map 2 shows both: VRAM for a second atlas), the bike's load table, the per-map
+  palette, the car's data; the in-play texts' edge is entry 11 (red in maps 2-7).
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
@@ -885,34 +923,52 @@ default (V1, the main thread's choice) and measured: section 2.4 and section 6.
 - Stage 1's sprite data cannot be shown under another map's palette: the enemies, the effects and
   RoboCop's muzzle flash use entries 8-14 (under map 2's palette $2B's dark-green trousers turn
   pink-tan and the flash's cream dark olive).
-- **Option A (recommended):** entries 1-7 and 15 fixed as now; a sprite core 9, 12, 13, 14 = map 2's
-  approved 654, 421, 211, 221 pinned in maps 2-7; 0, 8, 10 and 11 fitted per map. Every shared object
-  is converted once for maps 2-7: the thugs in palettes 10, 8 and 12, $2B, $02 in 10 and 8 with gun
-  2, $1D, $03, the explosions, the bullets and RoboCop's flash. Stage 1 keeps all its data (frozen);
-  the stage descriptor picks the blob.
-  - About 10 banks: sprites 6.5, the flash 1.3, shots and bullets 0.1, the field gunman in 10 and 8
-    1.5, the grenade and the crates' explosion 0.4, the bike remapped by a 16-byte table while
-    loading (0).
+- **Option A (the user's choice, 2026-11-12, with red):** entries 1-7 and 15 fixed as now; a sprite
+  core 9, 11, 12, 13, 14 = 654, 500, 421, 211, 221 pinned in maps 2-7 (map 2's approved 654, 421, 211
+  and 221, and the red the user asked for at 11: the flash and the explosions make it by OR, 2|9 and
+  1|10, so it cannot sit elsewhere); 0, 8 and 10 fitted per map. Every shared object is converted once
+  for maps 2-7: the thugs in palettes 10, 8 and 12, $2B, $02 in 10, 8 and 12 with gun 2, $1D, the
+  explosions, the bullets and RoboCop's flash ($03 comes with map 2's types). Stage 1 keeps all its
+  data (frozen); the stage descriptor picks the blob. tools/m27.py holds these choices, the
+  converters' --m27 mode reads it (`make m27`, build/conv/m27; section 6, "C").
+  - Measured (2026-11-13, docs/ROM_BUDGET.md): the enemies in one facing 7 banks (the blob EN2),
+    RoboCop's flash and shots a 2-bank delta beside stage 1's blob, the field gunman in 10 and 8
+    12,288 bytes each (3 banks as one blob), the grenade and the crates' explosion 0.45 bank, the bike
+    recoloured by a 16-entry table while loading (0): about 13 banks as blobs (the first estimate was
+    about 10: 6.5, 1.3, 0.1, 1.5, 0.4 and 0).
   - The thugs come out closer to the arcade than stage 1's (mean dE 14.9-15.4 against stage 1's
     17.4-17.8); maps 3-7's scenery pays +0.1 to +0.8 mean dE against free fits.
   - Option B (each map its own conversions) needs about 48 banks; C (two cores) about 20; D (stage
     1's entries pinned in maps 3-7) 12.6, with much worse scenery.
-- **The palettes under option A** (entries 0-15; previews build/archive/w1/palettes/map3..7_candidates.png):
-  - map 2 (approved): 100 000 321 555 012 111 222 333 444 654 110 532 421 211 221 141;
-  - map 3: 010 000 321 555 012 111 222 333 344 654 443 210 421 211 221 141;
-  - map 4: 344 000 321 555 012 111 222 333 430 654 410 121 421 211 221 141;
-  - map 5: 444 000 321 555 012 111 222 333 135 654 015 002 421 211 221 141 (the sky blue again);
-  - map 6: 232 000 321 555 012 111 222 333 245 654 443 010 421 211 221 141 (the olive walls; entry 8
-    set by hand to its lamps' blue);
-  - map 7: 010 000 321 555 012 111 222 333 554 654 344 122 421 211 221 141.
+- **The palettes under option A with red** (entries 0-15; tools/m27.py PALETTES with each one's
+  status; build/archive/w4/maps27/README.md section 3 and its sheet look_maps3-7_red.png; each of maps
+  3-7 is option A's palette less the one colour that costs that map least, red in its place):
+  - map 2 (approved, its entry 11 532 now 500): 100 000 321 555 012 111 222 333 444 654 110 500 421 211 221 141;
+  - map 3 (candidate): 010 000 321 555 012 111 222 333 344 654 210 500 421 211 221 141 (the light
+    khaki 443 given up: 4 % of the area turns grey or white);
+  - map 4 (candidate): 344 000 321 555 012 111 222 333 121 654 410 500 421 211 221 141 (the ochre 430
+    given up: 0.2 %);
+  - map 5 (candidate): 444 000 321 555 012 111 222 333 135 654 015 500 421 211 221 141 (the sky blue
+    again; the water's navy 002 given up: 2.2 % turns RoboCop's dark blue);
+  - map 6 (the main thread's choice, (a); the user may take (b)): 232 000 321 555 012 111 222 333 010
+    654 443 500 421 211 221 141 (the lamps' blue 245 given up; (b) keeps the lamps and gives up the
+    dark green 010: 245 at entry 8);
+  - map 7 (the main thread's choice, (a)): 010 000 321 555 012 111 222 333 122 654 344 500 421 211 221
+    141 (the light khaki 554 given up; (b) gives up the pale teal 344: 554 at 8, 122 at 10).
+  - Before the red (option A as first researched; previews build/archive/w1/palettes/map3..7_candidates.png):
+    map 2's entry 11 was 532; entries 8, 10 and 11 were 344 443 210 in map 3, 430 410 121 in map 4,
+    135 015 002 in map 5, 245 443 010 in map 6 and 554 344 122 in map 7.
 - Objects seen in one map only (props, bosses, lifts, big VDP pictures, the car's tiles) use that
   map's 16 entries freely; shared objects only 1-7 and the core. The hostage $04 needs a conversion
   per dress palette (9, 10, 12, 8).
-- **No red in map 2's approved palette:** the explosions, the bullets, the flash and the car's light
-  come out orange-brown in maps 2-7 (question 3 of section 5).
-- For the build: build/conv/stage2.* holds the night's stage-1-palette conversion; the approved map
-  2 is regenerated with msxlevel's fit path (the Makefile's level and msxlevel targets pass stage
-  1's dump for every STAGE).
+- **Red (the user's answer 3 of section 5):** map 2's approved palette had none (the explosions, the
+  bullets, the flash and the car's light came out orange-brown); with entry 11 = 500 they read red.
+  In map 2's scenery only the DELTA CITY billboard's towers used 532 (767 pixels: now 421 and 654;
+  mean dE 9.77 -> 9.81).
+- For the build: build/conv/stage2.* still holds the night's stage-1-palette conversion (the ROM's
+  until the engine's step). Map 2 under its own palette is `make m27level STAGE=2`
+  (build/conv/m27/stage2.*: tools/msxlevel.py --m27 2, its props drawn with map 2's own palette dump;
+  the level rule takes each stage's own dump since 2026-11-13).
 - Not read: code that may write palette RAM besides pal_load. The candidates ($54F2, $560E, $9C92,
   $A4A6, $13244, $132A0, $14AE0, $19992, $1C182, $1D892, $1DD80, $1E18E) did not change the sprite
   palettes in the dumps at +1,500 frames.
