@@ -133,10 +133,12 @@ def slabs_of(ent):
     return out
 
 
-def shown_rgb(raw: bytes) -> np.ndarray:
-    """A palette file's 16 colours as the game shows them (the default colour grade), 8-bit RGB."""
+def shown_rgb(raw: bytes, exact: bool = False) -> np.ndarray:
+    """A palette file's 16 colours as the game shows them (the default colour grade), 8-bit RGB; exact:
+    as floats, x 255 / 7 not floored (the measure of the maps 2-7 look's tables)."""
     g = grade_pal(raw, GRADE_DEFAULT)
-    return np.array([((g[2 * i] >> 4) & 7, g[2 * i + 1] & 7, g[2 * i] & 7) for i in range(16)]) * 255 // 7
+    levels = np.array([((g[2 * i] >> 4) & 7, g[2 * i + 1] & 7, g[2 * i] & 7) for i in range(16)])
+    return levels * 255 / 7 if exact else levels * 255 // 7
 
 
 def main_m27(argv: list[str], base_dir: Path | None) -> int:
@@ -153,7 +155,7 @@ def main_m27(argv: list[str], base_dir: Path | None) -> int:
     assert all(int(v) in m27.ALLOWED or int(v) in (0, 15) for v in table), "the table: a map's own entry"
     st1 = np.load(base_dir / "bike.npz")
     show1 = base_dir / "stage1.show.pal"
-    shown1 = shown_rgb((show1 if show1.exists() else base_dir / "stage1.pal").read_bytes())
+    raw1 = (show1 if show1.exists() else base_dir / "stage1.pal").read_bytes()
     shown2 = shown_rgb(raw)
     la = lab(arc[256:512].astype(np.float64))
     l2 = lab(shown2.astype(np.float64))
@@ -185,7 +187,7 @@ def main_m27(argv: list[str], base_dir: Path | None) -> int:
         ps = np.array(sorted(use[e]))
         w = np.array([use[e][p] for p in ps], np.float64)
         order = np.argsort((d2[ps] * w[:, None]).sum(0))
-        de = np.sqrt(((la[ps][:, None, :] - l2[None]) ** 2).sum(-1))
+        de = np.sqrt(((la[ps][:, None, :] - lab(shown_rgb(raw, exact=True))[None]) ** 2).sum(-1))
         mean = lambda t: float((de[:, t] * w).sum() / w.sum())
         t, near = int(table[e]), int(order[0])
         top = sorted(use[e], key=lambda p: -use[e][p])[:3]
@@ -194,8 +196,8 @@ def main_m27(argv: list[str], base_dir: Path | None) -> int:
               + f": -> {t} {names[t]} (mean dE {mean(t):.1f})"
               + ("" if near == t else f"; the nearest to the arcade's pixels would be {near} {names[near]} ({mean(near):.1f})"))
 
-    def measure(pics, shown):
-        ls = lab(shown.astype(np.float64))
+    def measure(pics, pal):
+        ls = lab(shown_rgb(pal, exact=True))
         de = sw = n = 0
         for key, ent in pics.items():
             m = ent > 0
@@ -207,11 +209,11 @@ def main_m27(argv: list[str], base_dir: Path | None) -> int:
             n += int(m.sum())
         return de / n, 100 * sw / n, n
     old = {key: st1[f"p{key[0]}_{key[1]}"] for key in new}
-    ways = (("stage 1, its own palette", old, shown1), ("maps 2-7 without the table", old, shown2),
-            ("maps 2-7 with the table", new, shown2))
+    ways = (("stage 1, its own palette", old, raw1), ("maps 2-7 without the table", old, raw),
+            ("maps 2-7 with the table", new, raw))
     print("its pixels against the arcade's (mean CIELAB dE76; swaps: lightness over 20 or hue over 45 degrees):")
-    for name, pics, shown in ways:
-        de, sw, n = measure(pics, shown)
+    for name, pics, pal in ways:
+        de, sw, n = measure(pics, pal)
         print(f"  {name:27} mean dE {de:5.2f}, swaps {sw:4.1f} % of {n} pixels")
     changed = sum(int((new[key] != old[key]).sum()) for key in new)
     print(f"  the table changes {changed} of {total} pixels ({100 * changed / total:.1f} %)")
