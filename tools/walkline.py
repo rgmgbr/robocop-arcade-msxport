@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The timelines and the pace of an arcade reference walk (tools/mamewalk.lua's trace.txt, sound.txt).
 
-usage: walkline.py timeline <run folder> <maincpu.bin> [--sym analysis/main_68k.sym] [--out file]
+usage: walkline.py timeline <run folder> <maincpu.bin> [--sym file ...] [--out file]
        walkline.py pace <run folder> [--window seconds]
        walkline.py cmp <run folder A> <run folder B> [--ticks N]
        walkline.py start <run folder> [--to tick]
@@ -9,7 +9,9 @@ usage: walkline.py timeline <run folder> <maincpu.bin> [--sym analysis/main_68k.
 timeline  every spawn (the list's record, where, the camera then), every object made by code, every
           hit, death and removal, the solids (crates, pickups), every sound command with its requester,
           the score, his losses, his states, the map's states: one event a line, by tick
-          (tick, frame, seconds from line 0, kind, what), then the counts
+          (tick, frame, seconds from line 0, kind, what), then the counts; a PC is named by the
+          symbol at or before it in analysis/main_68k.sym (and in any other --sym file: names not in
+          the symbol file yet)
 pace      logic ticks a second by window (default 5 s) from line 0, the lag passes (a pass of the play
           loop that runs no task: the tick before it took more than two frames), the 68000's busy
           share between lines (the time not spent in the frame waits), the objects and projectiles
@@ -39,7 +41,8 @@ SOUNDS = {
     0x38: "tune: the boss", 0x3B: "jingle: stage clear", 0x3E: "his death", 0x3F: "his punch on a thug",
     0x40: "the bike's turn", 0x45: "the thugs' voice (every tenth spawn)", 0x47: "the hostage's cry",
     0x48: "a death cry", 0x49: "a death cry, falling", 0x4A: "the holster (the gun's draw)",
-    0x4C: "the voice at the clear", 0x4D: "the voice Help!", 0x4F: "the voice at the release",
+    0x4C: "the voice at the clear", 0x4D: "a voice (the hostage taker's coming, the vehicles' ages)",
+    0x4F: "the voice at the release",
 }
 OBJ_FIELDS = ("slot type variant x y act timer frame pal energy face dying hit drawn list st gun b23 flash air vx vy").split()
 OBJ_HEX = {"type", "act", "timer", "pal", "hit", "st", "b23"}
@@ -128,14 +131,15 @@ class Walk:
 
 
 class Symbols:
-    def __init__(self, path: Path | None):
+    def __init__(self, paths: list[Path]):
         self.addrs: list[tuple[int, str]] = []
-        if path and path.exists():
-            for text in path.read_text().splitlines():
-                m = re.match(r"^([0-9a-f]{3,6}) (\S+)", text)
-                if m:
-                    self.addrs.append((int(m.group(1), 16), m.group(2)))
-            self.addrs.sort()
+        for path in paths:
+            if path.exists():
+                for text in path.read_text().splitlines():
+                    m = re.match(r"^([0-9a-f]{3,6}) (\S+)", text)
+                    if m:
+                        self.addrs.append((int(m.group(1), 16), m.group(2)))
+        self.addrs.sort()
 
     def name(self, pc: int) -> str:
         best = None
@@ -289,7 +293,8 @@ def timeline(walk: Walk, prog: bytes, sym: Symbols) -> list[tuple[int, int, floa
 
 def cmd_timeline(argv: list[str]) -> int:
     folder, prog = Path(argv[0]), Path(argv[1]).read_bytes()
-    sym = Symbols(Path(argv[argv.index("--sym") + 1]) if "--sym" in argv else Path(__file__).resolve().parent.parent / "analysis" / "main_68k.sym")
+    syms = [Path(argv[i + 1]) for i, a in enumerate(argv) if a == "--sym"]
+    sym = Symbols(syms or [Path(__file__).resolve().parent.parent / "analysis" / "main_68k.sym"])
     walk = Walk(folder)
     events = timeline(walk, prog, sym)
     lines = [h for h in walk.header[:4]]

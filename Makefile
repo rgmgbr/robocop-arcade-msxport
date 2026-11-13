@@ -265,7 +265,8 @@ sound:
 # then tools/walkline.py's timeline.txt (every spawn, death, sound, score and state change) and pace.txt
 # (logic ticks a second by 5 s window). make walk WALK=name WALKROUND=2 [WALKFROM=1: reached by play]
 # [WALKKEYS="0 R 120 [R*3 RA*2]" or @file] [WALKPILOT=tools/mamewalk_map2.lua WALKENV="MAMEWALK_M2=clear"]
-# [WALKPOKE=energy,clock] [WALKTICKS=2000] [WALKSNAP=30] [WALKCHANGES=120] [WALKDIFF=easy WALKENERGY=medium].
+# [WALKPOKE=energy,clock] [WALKTICKS=2000] [WALKSNAP=30] [WALKSNAPAT=12,57] [WALKCHANGES=120] [WALKDIFF=easy
+# WALKENERGY=medium].
 # From a worktree: WALKSET (the set's folder), WALKPROG (maincpu.bin) and WALKOUT point at the main checkout's.
 WALK ?= walk
 WALKOUT ?= $(BUILD)/walk
@@ -279,19 +280,24 @@ WALKENV ?=
 WALKPOKE ?=
 WALKTICKS ?= 2000
 WALKSNAP ?= 30
+WALKSNAPAT ?=
 WALKCHANGES ?=
 WALKDIFF ?= easy
 WALKENERGY ?= medium
 WALKSECONDS ?= 900
+# names not in analysis/main_68k.sym yet, for the timeline's PCs (a file of its lines)
+WALKSYMS ?=
 walk:
 	@rm -rf "$(WALKOUT)/$(WALK)" && mkdir -p "$(WALKOUT)/$(WALK)"
 	cd "$(WALKOUT)/$(WALK)" && $(MAMEENV) MAMEWALK_ROUND=$(WALKROUND) MAMEWALK_FROM=$(WALKFROM) MAMEWALK_KEYS="$(WALKKEYS)" \
 		MAMEWALK_PILOT="$(if $(WALKPILOT),$(CURDIR)/$(WALKPILOT))" MAMEWALK_POKE=$(WALKPOKE) MAMEWALK_TICKS=$(WALKTICKS) \
-		MAMEWALK_SNAPEVERY=$(WALKSNAP) MAMEWALK_CHANGES=$(WALKCHANGES) MAMEWALK_RAW=1 MAMEWALK_DIFF=$(WALKDIFF) \
+		MAMEWALK_SNAPEVERY=$(WALKSNAP) MAMEWALK_SNAPAT=$(WALKSNAPAT) MAMEWALK_CHANGES=$(WALKCHANGES) MAMEWALK_RAW=1 \
+		MAMEWALK_DIFF=$(WALKDIFF) \
 		MAMEWALK_ENERGY=$(WALKENERGY) $(WALKENV) $(MAME) $(MAMEHEADLESS) -rompath "$(WALKSET)" -nothrottle \
 		-seconds_to_run $(WALKSECONDS) -autoboot_script "$(CURDIR)/tools/mamewalk.lua" robocop > run.log 2>&1
 	@cat "$(WALKOUT)/$(WALK)/run.log"
-	$(PYTHON) -I tools/walkline.py timeline "$(WALKOUT)/$(WALK)" "$(WALKPROG)" --out "$(WALKOUT)/$(WALK)/timeline.txt"
+	$(PYTHON) -I tools/walkline.py timeline "$(WALKOUT)/$(WALK)" "$(WALKPROG)" --sym analysis/main_68k.sym \
+		$(if $(WALKSYMS),--sym "$(WALKSYMS)") --out "$(WALKOUT)/$(WALK)/timeline.txt"
 	$(PYTHON) -I tools/walkline.py pace "$(WALKOUT)/$(WALK)" > "$(WALKOUT)/$(WALK)/pace.txt"
 	@tail -1 "$(WALKOUT)/$(WALK)/pace.txt"
 
