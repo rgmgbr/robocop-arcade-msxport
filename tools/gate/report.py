@@ -238,8 +238,10 @@ class Report:
                  "- ROMs: " + "; ".join("game_%s.rom %s" % (r, self.sha(r)) for r in roms) + ".",
                  "- Runs: %d (%s); every one a freshly powered machine with random RAM." % (
                      len(jobs), ", ".join("%s %d" % (q, sum(1 for j in jobs if j["queue"] == q)) for q in sorted({j["queue"] for j in jobs}))),
-                 "- Reference: %s; the R800's: %s." % (os.path.basename(self.a.ref) if self.a.ref else "none",
-                                                      os.path.basename(os.path.normpath(self.a.r800_ref)) if self.a.r800_ref else "none"),
+                 "- Reference: %s; the R800's split: %s." % (
+                     os.path.basename(self.a.ref) if self.a.ref else "none",
+                     "the timing logs of " + os.path.basename(os.path.normpath(self.a.r800_ref)) if self.a.r800_ref
+                     else "the same file's slots" if self.a.ref else "none"),
                  "- Each gate's whole output: `an/<gate>.txt`. What the verdicts mean and what they cannot see: tools/gate/README.md.",
                  "", "| # | Gate | Result | Numbers |", "|---|---|---|---|"]
         for i, (title, r, text) in enumerate(self.rows, 1):
