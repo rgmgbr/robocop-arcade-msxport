@@ -268,6 +268,10 @@ assim por diante até finalizarmos o port completo"):
 
 ## 4. Checks at every step
 
+**The gate is tools/gate** (since 2026-11-13): the openMSX runs with every address from the ROM's
+labels, the analysers' PASS or FAIL lines, the report (gate.md) and test92's numbers as the reference.
+tools/gate/README.md tells how to run it, what each verdict means and what it cannot see.
+
 - **Pictures:** tools/checkframe.py, the verdict line ending in "): exact", on 15 frames on each of
   the five machines (Expert, HB-F1XDJ, FS-A1GT, C-BIOS MSX2, C-BIOS MSX2+). Each map adds its own
   scenes as they come.
@@ -283,8 +287,8 @@ assim por diante até finalizarmos o port completo"):
   converters' outputs of the main checkout's build/: steps in separate worktrees build at the same
   time, and build/rom keeps only the candidates.
 - **Same logic:** for a change that must not alter the game, the same inputs per tick on both
-  builds and their RAM compared tick by tick (to build at F1: tools/tickreplay.tcl and
-  tools/tracediff.py, robocop2's tracecmp in this port's terms).
+  builds and their RAM compared tick by tick, by label (tools/gate/tr.tcl and trram.py: `gt_jobs rec`
+  on the build before, `gt_jobs play` on the new one).
 
 ## 5. For the user's review
 
