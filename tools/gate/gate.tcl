@@ -286,9 +286,19 @@ proc gt_checks_on {} {
 # gt_bank_is AT BANK: the condition "the ROM's bank BANK is mapped at AT" (labels), from the mapper's
 # debuggable; a fault when openMSX has none of that name (the condition would fail silently)
 proc gt_bank_is {at bank} {
-    set dbg "game_$::gt_rom.rom romblocks"
-    if {[lsearch -exact [debug list] $dbg] < 0} { gt_fault "no debuggable '$dbg'" }
+    set dbg [gt_romdbg]
+    if {$dbg eq ""} { gt_fault "no debuggable 'game_$::gt_rom.rom romblocks'" }
     return "\[debug read {$dbg} [L $at]\] == [L $bank]"
+}
+# gt_romdbg: the name of the cartridge's mapper debuggable, "" when there is none: openMSX 21 names it
+# by the ROM's file name ("game_a1.rom romblocks"), openMSX 22 by its whole path ("/.../game_a1.rom
+# romblocks"); "romblocks16" (22's 16 KiB view) is never taken
+proc gt_romdbg {} {
+    set want "game_$::gt_rom.rom romblocks"
+    foreach d [debug list] {
+        if {$d eq $want || [string match "*/$want" $d]} { return $d }
+    }
+    return ""
 }
 proc gt_pico_hit {} {
     incr ::gt_pico

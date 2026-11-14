@@ -147,7 +147,7 @@ proc st_on {t0 t1} {
     set ::st_n 0
     set ::st_busy 0
     set ::st_t1 $t1
-    set ::st_dbg "game_$::gt_rom.rom romblocks"
+    set ::st_dbg [gt_romdbg]
     after time $t0 st_sample
 }
 proc st_sample {} {
