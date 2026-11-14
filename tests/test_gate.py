@@ -25,6 +25,8 @@ import holds  # noqa: E402
 import idelay  # noqa: E402
 import immscan  # noqa: E402
 import light  # noqa: E402
+import palseq  # noqa: E402
+import texts  # noqa: E402
 import negctl  # noqa: E402
 import r800cmp  # noqa: E402
 import report  # noqa: E402
@@ -591,6 +593,102 @@ class FrameTests(Base):
         ok, _, text, _ = frames.run(self.lab, [os.path.join(self.d, "none_012")], conv)
         self.assertFalse(ok)
         self.assertIn("exact 0 of 1 pictures", text)
+
+
+class PaletteTests(Base):
+    """palseq.py: each palette write the map's of its frame, the HUD's in the split's band."""
+    def conv(self) -> str:
+        sys.path.insert(0, str(ROOT / "tools"))
+        import m27
+        d = os.path.join(self.d, "conv")
+        os.makedirs(os.path.join(d, "m27"))
+        st1 = bytes(range(32))                  # (any 16 colours: map 1's)
+        with open(os.path.join(d, "stage1.pal"), "wb") as f:
+            f.write(st1)
+        with open(os.path.join(d, "m27", "stage2.pal"), "wb") as f:
+            f.write(m27.pal_bytes(2))
+        self.p2 = palseq.map_palette(d, 2)
+        self.p1 = palseq.map_palette(d, 1)
+        return d
+
+    def log(self, name: str, vbl=None, n: int = 4) -> str:
+        """n frames of map 2: the VBL's 8-15 (vbl: {frame: {entry: (rb, g)}} in place of map 2's), the
+        split's band with the HUD's 8-15 (lines 199-202)."""
+        hud = palseq.msxhud.hud_palette()
+        lines = [" R0=0@%d" % (V0 - PERIOD)]
+        for k in range(n):
+            s = "V %d M2" % at(k, 212, 202)
+            for e in range(8, 16):
+                rb, g = (vbl or {}).get(k, {}).get(e, (self.p2[2 * e], self.p2[2 * e + 1]))
+                s += " P%d=%d,%d@%d" % (e, rb, g, at(k, 214, 100 * e))
+            s += " H@%d/4500/1/02/03 R1=34@%d" % (at(k + 1, 197, 1300), at(k + 1, 199, 700))
+            for e in range(8, 16):
+                s += " P%d=%d,%d@%d" % (e, hud[2 * (e - 8)], hud[2 * (e - 8) + 1], at(k + 1, 200, 100 * (e - 8)))
+            s += " R1=98@%d" % at(k + 1, 202, 400)
+            lines.append(s)
+        return self.file(name, "\n".join(lines) + "\n")
+
+    def test_the_maps_palette_and_the_huds_pass(self):
+        conv = self.conv()
+        ok, _, text, _ = palseq.run([self.log("a_tl.txt")], conv)
+        self.assertTrue(ok, text)
+        self.assertIn("map 2's 32", text)
+        self.assertIn("the HUD's 32", text)
+
+    def test_another_maps_colour_fails_the_texts_edge_passes(self):
+        conv = self.conv()
+        stale = self.log("a_tl.txt", vbl={2: {8: (self.p1[16], self.p1[17])}})
+        ok, _, text, _ = palseq.run([stale], conv)
+        self.assertFalse(ok)
+        self.assertIn("P8=%d,%d, not map 2's" % (self.p1[16], self.p1[17]), text)
+        edge = self.log("b_tl.txt", vbl={1: {11: (self.p1[22], self.p1[23])}})
+        self.assertTrue(palseq.run([edge], conv)[0])        # (READY?'s edge: map 1's entry 11)
+        hud = palseq.msxhud.hud_palette()
+        e = next(e for e in range(8, 16) if hud[2 * (e - 8):2 * (e - 8) + 2] != self.p2[2 * e:2 * e + 2])
+        mixed = self.log("c_tl.txt", vbl={1: {e: (hud[2 * (e - 8)], hud[2 * (e - 8) + 1])}})
+        self.assertFalse(palseq.run([mixed], conv)[0])      # (the HUD's colour in the play field)
+
+
+class TextsTests(Base):
+    """texts.py: each round's READY? picture equals map 1's."""
+    def dump(self, name: str, m: int, poke=None, pal11=None) -> str:
+        p = os.path.join(self.d, name)
+        vram = bytearray(0x20000)
+        for x in range(40, 60):                 # (a text's row: entry 15 at display line 100, page 0)
+            vram[100 * 128 + x] = 0xFF
+        if poke:
+            vram[poke] ^= 0x11
+        regs = [0] * 64
+        regs[1], regs[2], regs[8], regs[9] = 0x62, 0x1F, 0x0A, 0x80
+        pal = list(range(32))
+        if pal11:
+            pal[22:24] = pal11
+        for ext, data in ((".vram", bytes(vram)), (".ram", bytes([0, m] + [0] * 14))):
+            with open(p + ext, "wb") as f:
+                f.write(data)
+        with open(p + ".regs", "w") as f:
+            f.write(" ".join(map(str, regs)))
+        with open(p + ".pal", "w") as f:
+            f.write(" ".join(map(str, pal)))
+        return p
+
+    def test_every_rounds_texts_as_map_1s(self):
+        a, b = self.dump("e_ch_rdy1", 1), self.dump("e_ch_rdy2", 2)
+        ok, _, text, _ = texts.run(self.lab, [a, b])
+        self.assertTrue(ok, text)
+        bad = self.dump("x_ch_rdy2", 2, poke=100 * 128 + 41)
+        ok, _, text, _ = texts.run(self.lab, [self.dump("x_ch_rdy1", 1), bad])
+        self.assertFalse(ok)
+        self.assertIn("2 pixels", text)
+        red = self.dump("c_ch_rdy2", 2, pal11=[80, 0])      # (entry 11 red under a text's edge)
+        with open(red + ".vram", "r+b") as f:
+            f.seek(100 * 128 + 70)
+            f.write(b"\xbb")
+        ok, _, text, _ = texts.run(self.lab, [self.dump("c_ch_rdy1", 1), red])
+        self.assertFalse(ok)
+        ok, _, text, _ = texts.run(self.lab, [self.dump("p_ch_rdy1", 2), self.dump("p_ch_rdy2", 2)])
+        self.assertFalse(ok)                    # (the first READY? is not map 1's)
+        self.assertIn("not map 1", text)
 
 
 class SameLogicTests(Base):

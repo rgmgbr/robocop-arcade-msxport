@@ -9,6 +9,8 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
 
 - `gate.tcl` (with `tl.tcl`, `probes.tcl`, `tr.tcl`, `cheat.tcl`, `queue.tcl`): the runs, in openMSX.
 - `*.py`: the analysers (stdlib; only `frames.py` runs tools/checkframe.py, in `~/.venvs/msxports`).
+  `palseq.py` (the palette each map shows, from the timing logs) and `texts.py` (READY? on every map as
+  on map 1, from the cheat chain's dumps) came with map 2's look (2026-11-14).
 - `report.py`: a whole gate as one table, `gate.md`. `negctl.py`: the negative controls.
 - `ref_test92.tsv`: test92's numbers and its front's hashes (negctl.py's controls run on test92's run).
   `ref_r1.tsv`: room r1's (2026-11-14, openMSX 21.0; build/archive/m2/room/r1.md).
@@ -99,9 +101,11 @@ them in the shell.
 9. Once for a harness change, and whenever a gate's own code changed: `python3 tools/gate/negctl.py
    "$OUT" --roms "$ROMS" --rom a1 --cheat a1c --ref tools/gate/ref_test92.tsv --trace "$TRACE" --work
    "$TRACE/negctl"` (needs the three standard lists and the `rec` and `play ... s` runs of the same ROM
-   in OUT; its broken copies, 60 MB, go to --work). Every gate must fail on its broken copy: 40
+   in OUT; its broken copies, 60 MB, go to --work). Every gate must fail on its broken copy: 45
    controls (negctl.py's docstring lists them; F5a's step 0, 2026-11-14, added the 40th, a FAR5 file
-   of another build beside the ROM: on test92's run 40 of 40).
+   of another build beside the ROM: on test92's run 40 of 40; map 2's look added 41-45, which need a
+   build whose map 2 shows maps 2-7's set: since then the run must be such a build's, a run of an
+   older build fails them).
 
 A step's new reference: `report.py ... --save-ref FILE` writes this run's speed, holds, stops, R800
 slots and front hashes (never into the `--ref` file itself: report.py refuses). Save one only from a
@@ -122,7 +126,7 @@ with random RAM (the seed), the Z80 at 3,579,545 Hz, unthrottled.
 | `p1` | as `m1` | map 1's start, RoboCop standing, to 26 s; dumps at 20.5, 21.5, 22.5, 24 s | light, dumps |
 | `wt` | e, x | the watchers' positive control: at 30 s a routine in RAM breaks the three rules of `checks` on purpose | the result line |
 | `fr` | as `m1` | the front with no key to 76 s: dumps at seven moments a machine (queue.tcl FRONT_AT: inside phases where VRAM's shown area holds 1.5 s or more), the title's two whole (FRONT_STILL) | dumps |
-| `ch` | e 11, x 22 | the cheat build's F5 chain | cheat, dumps `_m1 _m2 _m5 _m1b` |
+| `ch` | e 11, x 22 | the cheat build's F5 chain; each round's PLAYER 1 READY? dumped (x_st_open + 0.6 s, at the VBL's end) | cheat, dumps `_m1 _m2 _m5 _m1b`, `_rdy1` to `_rdy5` |
 | `m2s` | as `m2` | map 2 to its end without a shot, to 100 s; a dump a second at 55-99 s | as `m1` |
 | `r<map>`, `<n><map>` | e 5, x 6 | same logic: map 1 (130 s), map 2 from round 2 (100 s), map 3 from round 5 (70 s), map 5 from round 7 (85 s) | keys, st, ram header; TRACE/TAG.ram |
 
@@ -166,9 +170,11 @@ moment fails that gate, whatever its numbers.
 | Gate | PASS means | A FAIL means |
 |---|---|---|
 | `runs` (the ROM) | every queue ended (its result file's last line), every job has one result line naming the SHA-256 of the ROM in ROMS and the machine its job asked, the labels are that ROM's (its `.bin` files its banks: code, far, far2, far3, ram2, snd, and far4 to far7 in a build whose labels name FAR4_BANK to FAR7_BANK, room r1 on, and the maps 2-7 overlay's `.ramx.bin` in RAM2's bank at RAMX_SRC, F5a's a4 on), the standard lists were run whole | results of another ROM, of a queue that did not end, a missing result, labels of another build, a list run in part: nothing of the table can be trusted |
-| `frames` | every dump is a picture of its scene's map in play, made within 1 s of the second it was asked for, and is, pixel by pixel, what the conversions and the RAM say it must show (the verdict line ends in "): exact" and says "palette grade" and "HUD exact"): the play field (the top left too), the border the display uncovers (R#7 entry 1, the V9958's mask on), the HUD strip with tools/msxhud.py's colours, the stage's palette under the grade in RAM; every dump asked for was made. The count is of pictures (dumps made at one instant are one) | pixels differ (checkframe names the box and writes `<dump>_diff.png`), a palette that is not the grade's ("NOT grade"), a register wrong ("NOT exact: R#7 ..."), a label missing ("the check cannot judge"), another map, out of play, a dump made late, or a dump missing |
+| `frames` | every dump is a picture of its scene's map in play, made within 1 s of the second it was asked for, and is, pixel by pixel, what the conversions and the RAM say it must show (the verdict line ends in "): exact" and says "palette grade" and "HUD exact"): the play field (the top left too), the border the display uncovers (R#7 entry 1, the V9958's mask on), the HUD strip with tools/msxhud.py's colours, the stage's palette under the grade in RAM; every dump asked for was made. The count is of pictures (dumps made at one instant are one). Since map 2's look the set is the dump's map's (checkframe `auto`: tools/convsets.py, stage 1's for map 1 and the maps not yet BUILT, build/conv/m27's for the others), each gunman up high drawn from his object palette's atlas, and each enemy sprite's picture the one its type, +$13, +$1E, frame and facing make in the set's blob (never the engine's DR_PIC alone) | pixels differ (checkframe names the box and writes `<dump>_diff.png`), a palette that is not the grade's ("NOT grade"), a register wrong ("NOT exact: R#7 ..."), a picture its logic does not make ("PICTURE NOT AS ITS TYPE MAKES IT"), the enemies' blob not the map's set's ("SET NOT AS ITS MAP'S"), a label missing ("the check cannot judge"), another map, out of play, a dump made late, or a dump missing |
 | `front` | at each of the front's moments (seven a machine) VRAM's shown area, with the registers that choose it, is the reference's byte for byte, and at the title's still moments the palette, every display register and the rendered picture too | the frozen front changed: a picture, a text, its timing by more than its phase allows (`--front-dumps` shows where) |
 | `split` | every frame with the display on at line 199 has its one split: its display off inside line 199 after the latch and before line 200's, its display on before line 203's; no register or colour that acts at once inside line 199's active area or in the strip's glyph lines; no other display off and on in the picture (a set-up's lasts 30 frames or more); each log has the VBLs its job asked and is of its scene's map | a line of the play field or of the HUD would show the wrong page, scroll or colours, or blank, on a real machine: the HUD glitch family (test88, test89); a frame without its split; a log cut short |
+| `palseq` | every palette write of the timing logs (all five machines) is the colour the map of its frame shows (its set's .show.pal or .pal under the default grade; entry 11 also map 1's, the texts' edge), and every write inside the split's band (lines 199-203) the HUD's | a frame with another map's colour (a stale palette after a map change), the HUD's colours in the play field, a wrong grade |
+| `texts` | the cheat chain's READY? dumps: every round's display lines 0-199 equal map 1's, RGB pixel for pixel, and the chain reached a map of maps 2-7's set | READY? or PLAYER 1 does not look as on map 1 on some map (its edge red: entry 11 the map's) |
 | `immscan` | no write that acts at once (R#2, R#7, R#23, R#25-R#27, the palette) lands in a shown line with the display on, anywhere in the frame | the same family, outside the split: a VBL's write that came late, a set-up made with the display on |
 | `gap3` | after every S#1 read that may take FH the next port 99h write is 21 us or more later and its register byte 29 us or more (the VBL's entry read, which cannot take FH, apart) | the Hotbit would lose that write: dots, a line above the HUD (test44-46). openMSX shows nothing |
 | `idelay` | every log has its splits and no display off came late; the number is how long the worst DI section of the main program held the split's interrupt, and the margin left before line 200's latch | a DI section grew: the split is late in some frames; or a log without a split |
@@ -283,12 +289,19 @@ What openMSX does not model, so no gate here can see it (the rules come from the
 
 What the analysers trust:
 
-- **`frames` draws the picture the engine chose.** checkframe builds the expected picture from the
-  RAM of the dump: the camera, each object's picture id and place, the cuts the sprite budget made,
-  the HUD's latched values. A wrong choice passes: an enemy in the wrong place, a wrong frame of the
-  right enemy, a sprite the budget dropped, a thug that should not be there. It checks that the VDP
-  shows what the engine meant, not that the engine meant the arcade's. Fidelity is section 3.1's
-  audit (REA, MAME beside the port), not this gate.
+- **`frames` draws what the engine's logic holds.** checkframe builds the expected picture from the
+  RAM of the dump: the camera, each object's place, the cuts the sprite budget made, the HUD's latched
+  values; since map 2's look an enemy sprite's picture is looked up from its slot's logic (type, +$13,
+  +$1E, frame, facing) and must be DR_PIC, and a gunman up high's atlas is his palette's. A wrong logic
+  passes: an enemy in the wrong place, a wrong frame of the right enemy, a sprite the budget dropped, a
+  thug that should not be there. It checks that the VDP shows what the engine's logic means, not that
+  the logic is the arcade's. Fidelity is section 3.1's audit (REA, MAME beside the port), not this gate.
+  The field objects' pictures (fo_pic) may lag their logic while a job waits: they are drawn as fo_pic
+  says.
+- **`palseq` allows entry 11 to be map 1's on any map** (READY?, PLAYER 1, GAME OVER): that READY?
+  shows it is `texts`'s; that the scene shows the map's own is `frames`'s (a dump's palette is the
+  map's under the grade). GAME OVER on maps 2-7 is no gate's (no standard scene ends a game on map 2:
+  map 2's look checked it in a lab, build/archive/m2/look/look.md).
 - `frames` checks the instants dumped (13 a walk, 9 on the turbo R, 8 a scene), each where the VBL has
   just shown a picture. A glitch between two dumps, or one that lasts less than a picture, is not seen; the split
   between the play field and the HUD is not in a dump at all (that is `split`'s and `immscan`'s).
