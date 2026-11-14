@@ -305,3 +305,18 @@ ROM does not hold it yet (the engine's step wires it): these are the files' size
   stage 1's palette and without the car: 274 tiles, 18 strips): one more 2 KiB slot.
 - The total's line "Palette option A: about +10" becomes +13 (measured); the projection moves from
   about 212 to about 215 banks.
+
+## The rule while the port goes on (2026-11-14, told to the user)
+
+Room r1's build: 148 of 256 banks hold data (1.16 MiB), 108 empty. The projection of the whole port
+stays about 215 (205-230).
+
+- Each map's step measures its real cost when it is finished, and this projection is redone with
+  the measured number.
+- If the projection passes 235 banks, the lossless reserves come first, before the next map:
+  - the tiles run-length coded;
+  - stage 1's sprite thugs in one facing, mirrored at upload (the same pixels);
+  - the bike in one facing;
+  - the front's pictures compressed (title, story, films; an estimate of -7 to -14, not measured).
+- Only if that is not enough is the user asked about the voices' lower rate.
+- No content is cut to fit.
