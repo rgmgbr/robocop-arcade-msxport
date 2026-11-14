@@ -88,7 +88,13 @@ ED_Y:      equ 479
 ; (the port's Hard since 2026-11-14, the user's choice), Hardest 33
 ED_TOP:    equ ED_Y-256+ED_BOX_DY  ; its box's top line on a page
 ED_SX:     equ ED_BOX_W        ; the scratch's x in page 2 (the cache's 0), both at line ED_CY
-x_ed_tick:                      ; (the tick, after the enemies) the stage's first tick: the crates'
+x_ed_tick:                      ; (the tick, after the enemies) the round's first tick is over: the
+        ld hl,st_step           ; objects, run once in it, wait for his gun's draw from the next (maps 2-7:
+        ld a,(hl)               ; msx/enemies.asm en_wait, msx/gameinit_far.asm robo_init)
+        cp 3
+        jr nz,zxt0
+        dec (hl)
+zxt0:                           ; the stage's first tick: the crates'
         ld a,(ED_PH)            ; explosion's pictures and the grenades' (msx/boom.asm, msx/gren.asm);
         or a                    ; the grenades every tick; then its phase
         jr nz,zxt1

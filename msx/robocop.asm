@@ -184,11 +184,14 @@ sg1:
         ld a,(r_seq)
         or a
         jp nz,sg_seq
-        ld a,(r_gun)            ; provisional trigger of the gun draw (to be the stage's event)
-        or a
-        jr nz,sg2
-        ld hl,(rx)
-        ld de,GUN_X
+        ld a,(st_step)          ; (maps 2-7: the tick after the round's gun draw, stage_tune's step 2: the
+        or a                    ; joystick cleared once more, the map's tune; msx/far2.asm x_st_after)
+        call nz,st_after_w
+        ld a,(r_gun)            ; map 1's gun draw: its state 0 (t02_map1 $952A) asks it at the tick's end
+        or a                    ; once the camera's x is $34F and he has no gun; he draws it in the next
+        jr nz,sg2               ; tick's state 0 (player_st0 $17BBC): here, after that tick's camera_apply
+        ld hl,(cam_x)           ; (the other maps draw it at the round's start: robo_init)
+        ld de,GUN_CAM
         or a
         sbc hl,de
         jr c,sg2
@@ -214,6 +217,10 @@ sg_c:
         call fr_ground
         jp r_jumpcheck
 
+st_after_w:                     ; (FAR2: msx/far2.asm x_st_after)
+        ld a,FAR2_BANK
+        call mapa
+        jp st_after
 pg_aim_w:                       ; (FAR5: msx/pground_far.asm, FAR2's until room r1)
         ld a,FAR5_BANK
         call mapa

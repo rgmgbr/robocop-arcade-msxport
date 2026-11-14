@@ -30,8 +30,7 @@ eu0:
         xor a
         ld (en_close),a         ; (task_19 clears $FFB3C6's bits 0-4 each tick)
         ld (en_hid),a
-        ld a,(r_seq)            ; task_19 waits while he draws his gun ($FFB3CA bits 0-1)
-        and 3
+        call en_wait            ; task_19 waits while he draws his gun ($FFB3CA bits 0-1)
         call z,en_step
         ld a,(en_close)
         ld hl,close_any
@@ -79,8 +78,7 @@ euf0:
         xor a
         ld (en_close),a
         ld (en_hid),a
-        ld a,(r_seq)
-        and 3
+        call en_wait
         call z,en_step
         call fo_handover
         ld a,(en_close)
@@ -120,6 +118,14 @@ rpt2:
         inc hl
         inc hl
         djnz rpt1
+        ret
+
+en_wait:                        ; Z when task_19 runs the objects this tick: not while he draws or holsters
+        ld a,(st_step)          ; his gun ($FFB3CA bits 0-1), but in a round's first tick (st_step 3: the
+        cp 3                    ; arcade's task_19 runs while stage_tune's step is 1, $473C: the objects run
+        ret z                   ; once, then wait for the draw's end; msx/gameinit_far.asm robo_init)
+        ld a,(r_seq)
+        and 3
         ret
 
 rp_add:                         ; A = a record + 1: its replacement in 25 ticks (rp_tick), if an entry is
