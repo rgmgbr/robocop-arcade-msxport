@@ -25,8 +25,10 @@ r_place sh_place b_place mk_n mk_wx mk_wy mk_rows mk_place
 h_row HUD h_shown h_e h_tmin h_tsec h_score h_bon h_bhp h_bstep hc_hi hn_blk h_wp h_wa h_lv split_list
 hud_va hud_hi hud_two
 # the build (FAR2's addresses, the banks mapped; fx_phase: never read, the high byte of the attract
-# demo's FAR2 pointer that test92 stored into fx_line as a word)
-an_dat fx_line fx_phase sh_a sh_8 SNDR fx_cmd fx_addr st_strips
+# demo's FAR2 pointer that test92 stored into fx_line as a word; fx_cmd and fx_addr, the shutter's and the
+# texts' command and row address, in tag_buf since round 2's first step: a TAGSPR build's tag pattern
+# otherwise, never written since test28)
+an_dat fx_line fx_phase sh_a sh_8 SNDR fx_cmd fx_addr tag_buf st_strips
 # the palette's three grades (pal_base, msx/far4.asm x_map_set): pal_grades in the fixed code, whose place
 # moves with the code's size (F5a's a7 the first step since map 2's look to change it), or PAL_RAM: an
 # address of the build (the palette shown is the frames' and palseq's)
@@ -54,9 +56,12 @@ last_cmd cmd_left cmd_bh cmd_gate cmd_redo r18_now cmd_lock cmd_t cmd_p cj_col c
 cj_base cj_mrow col_lo col_hi b_state b_dir b_base d_page d_base flip_wait tu_bank tu_left
 tc_slot* tc_tile tc_ref tc_hand
 @EDO+EDO_LEN..tc_hand
-# the field objects' pictures and jobs, the crates' redraw
+# the field objects' pictures and jobs, the crates' redraw (fo_mx, fo_py: each object's rectangle, from
+# its slot's x and y when it comes, msx/field.asm fo_arrive; until round 2's first step the shutter's
+# command bytes lay over fo_mx[1] .. fo_dy[1] at every round's start, so builds before it and after it
+# hold other bytes there until each slot is first taken)
 fo_cur fo_jpic fo_jdy fo_sn fo_s0 fo_x0 fo_pg fo_pgv fo_side fo_cb fo_jcap fo_busy fo_dirty fo_st fo_si
-fo_pj fo_nj xf_* fo_pic fo_dy fo_cap fo_wpic fo_wdy
+fo_pj fo_nj xf_* fo_pic fo_dy fo_cap fo_wpic fo_wdy fo_mx fo_py
 cr_jc cr_js cr_jst cr_cb cr_strip cr_row cr_tile cr_jk cr_sh
 # ED-209: its cells' load and its picture's job; its object counts only once it has come (before that
 # those bytes are the tile cache's)

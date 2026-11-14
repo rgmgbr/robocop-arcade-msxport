@@ -106,8 +106,14 @@ hud_diag:  equ VARS+198        ; a test build's keys 9 and 0: the V9938 strip ke
                                ; (msx/isr.asm: the Hotbit's line above the HUD, the R#18 change's?)
 demo:      equ VARS+199        ; (0: the attract's demo flag, never set since test63's demo went; its code
                                ;  went in room r1; kept: tools/gate reads the label)
-fx_cmd:    equ 0E9D0h          ; msx/far2.asm: its VDP command being made (15 bytes: the variables end at
-fx_addr:   equ 0E9E0h          ;   E9CDh, fo_blk's), a row's VRAM address (3 bytes)
+fx_cmd:    equ tag_buf         ; msx/far2.asm's shutter and texts (and msx/far3.asm's copy for the front):
+fx_addr:   equ tag_buf+15      ;   the VDP command being made (15 bytes) and a text row's VRAM address (3),
+                               ;   each live within one call (fx_hmmv, fx_hmmm; td_row). In tag_buf's 32
+                               ;   bytes: only a TAGSPR build's tag_energy uses them (none since test28),
+                               ;   and that within its own call, which never meets these. (Until round 2's
+                               ;   first step they were E9D0h and E9E0h, on fo_mx .. fo_dy: the shutter left
+                               ;   its command's bytes in the field slots' rectangles and pictures; the
+                               ;   check after cr_jk below fails the build on such an overlap.)
 TXT_BUF:   equ MAPRAM          ; txt_draw's row read back (the map's RAM: the stage over by then, or the title)
 FR_R2:     equ MAPRAM+256      ; msx/far2.asm's front (the map's RAM, map_load fills it after): R#2 for its
 STY_PAGE:   equ MAPRAM+257      ;   VBL, the story's page shown, its step's page, the cursor's column and
@@ -618,6 +624,9 @@ fo_si:     equ fo_st+1         ; the step's strip
 fo_lim:    equ fo_si+1         ; the gunmen up high at once (FO_N; a test build's keys 6-8)
 cr_sh:     equ fo_lim+1        ; 4: each stack of crates' state on the pages (crates.asm; the checks draw it)
 cr_jk:     equ cr_sh+4         ; the stack whose cells are being redrawn + 1 (0: none)
+        if (fx_cmd < tag_buf) | (fx_addr < fx_cmd+15) | (fx_addr+3 > tag_buf+32) | (tag_buf+32 > isr_own) | ((fx_addr+3 > fo_blk) & (fx_cmd < cr_jk+1)) | (cr_jk > VARS+09FFh)
+        error "msx/ram.inc: fx_cmd and fx_addr not in tag_buf's 32 bytes, or over the field objects' state (fo_blk .. cr_jk), or that state past E9FFh"
+        endif
 HIDE_Y:    equ VIEW_Y+216      ; (maps 1 and 5's hide_y) a sprite wholly off the screen: display line y + 1 - R#23 = 217, under
                                ; the 212 lines (and 216 after the y 216 rule's move, still under them)
 

@@ -1097,6 +1097,22 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   PASS; speed, holds and stops print gate_a9's rows against ref_fid2 word for word.
 - tools/gate/ref_e40_omsx22.tsv is the reference of round 2's steps.
 
+**b12, 0.2: fx_cmd's own bytes (2026-11-14):**
+- fx_cmd (15 bytes) and fx_addr (3), the shutter's and the texts' VDP command and row address (msx/far2.asm,
+  far3.asm's copy for the front), lay on fo_mx[1] .. fo_dy[1] (E9D0h-E9E2h). They now take tag_buf's first
+  18 bytes (E077h-E088h): only a TAGSPR build's tag_energy uses tag_buf (none since test28), and both
+  uses live within one call each, which never meet. msx/ram.inc fails the build when they leave tag_buf's
+  32 bytes, meet the field objects' state (fo_blk .. cr_jk) or that state passes E9FFh; tools/mkrom.py's
+  "the variables reach RAM3_AT" now tests cr_jk (it tested fo_blk's slots against fx_cmd). Code sizes
+  unchanged.
+- Every e40 record has fo_pic [0, 0, D0h, 0, B4h] at the round's first tick, the build zeros. The gate's
+  masks take fo_mx and fo_py (the rectangles: fo_arrive writes them from the slot's x and y; the picture
+  masks had fo_pic, fo_dy, fo_cap, fo_wpic, fo_wdy) and tag_buf. e40's records replayed: maps 3 (both
+  machines) and map 1 on the HB-F1XDJ the same over every tick; the others part at known VDP gates: map 1
+  Expert tick 417 (en_room), map 2 483 and 485 (cam_y), map 5 141 and 188 (bm_on). The field jobs' timing
+  moves from ticks 1-4 (the last command issued differs): the stray pictures no longer stand in slots 2
+  and 4. The front 35 moments, the cheat chain, its 8 pictures and the texts PASS.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
