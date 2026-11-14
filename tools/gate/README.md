@@ -18,7 +18,9 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   2026-11-14 (build/archive/m2/omsx22/omsx22.md). A gate never compares runs of two openMSX versions:
   their fine timing differs.
   `ref_f1_omsx22.tsv`: main's build after map 1's fidelity step (8f98737, game_f1.rom 11cd151f...,
-  openMSX 22.0; build/archive/m2/m1fid/m1fid.md): the reference of the steps after it.
+  openMSX 22.0; build/archive/m2/m1fid/m1fid.md).
+  `ref_t95_omsx22.tsv`: main's build after map 2's look (193f562, game_t95.rom 84a76880..., openMSX
+  22.0; build/archive/m2/look/look.md, run build/m2/look/gate_t95): the reference of the steps after it.
 - `mask_logic.txt`, `gates_logic.txt`: the same-logic check's masks and known VDP gates.
 - tests/test_gate.py: the analysers on synthetic logs (`make test`).
 
@@ -81,7 +83,7 @@ them in the shell.
 
 8. The report, from the checkout the ROM was built from (checkframe's model must be the ROM's):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_f1_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_t95_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference
