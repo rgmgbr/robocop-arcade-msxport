@@ -967,6 +967,26 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   was made at 94.29 s (fid2's gate); 66 s shows the fight.
 - negctl on map 2's look's archived run (build/m2/look/negctl_t93): 45 of 45; `make test` 119 OK.
 
+**F5a a8, the generalised mover (2026-11-14; report build/archive/m2/f5a/a8a9.md, F5_DESIGN 6.9):**
+- msx/bikevdp.asm draws actor 0 (the street slot's object of a class: vm_ctab, the bike's entry) from its
+  class's home for the map's kind; on the vertical maps its box is cut to the rows the ring holds
+  (dr0-dr1) and may cross the ring's seam (vm_copy splits the copies); vscroll_far.asm's vm_trim takes a
+  departing ring row out of the box drawn before a row job; no job starts while a row job is pending; the
+  grenades and the crates' explosion stay over it (steps 55-56, an end through the scratch). A second
+  bike on a vertical map now loads its set again (its band's slots had been freed: a latent fault).
+- 8.2's fault 2 (map 2's bikes) stays fixed on main: the bike drawn in 44 of map 2's dumps (m2s, five
+  machines), its slabs in page 2's band.
+- Checks (openMSX 22): lab 94 (LAB=94: a motorcycle frozen across the seam, the camera driven up and down
+  past it, the explosion and a grenade over it) 45 of 45 pictures exact on the Expert, the HB-F1XDJ and
+  the FS-A1GT, the VRAM write watch 0 faults (every mover write inside its box, in rows drawn, never
+  across a page's line 255), the trims at the top and the bottom, the seam's split copies and the over
+  pass (boom and grenade) seen in the command logs; map 1 61 of 61 exact; map 2 to its end exact but the
+  V9958's known field-object spot at 70-73 s (map x 974-977, as fid2's build: 4 on the HB-F1XDJ, 3-4 on
+  the C-BIOS MSX2+); same logic as fid2's up to known VDP gates (map 1: ticks 504 fo_free and 467
+  bm_on; map 2: 482 and 485 cam_y); on the same course -0.11 to +0.91 % of fid2's time, the longest tick
+  equal; map 1's speed 15 of 15 rows within fid2's reference; too fast 0, audit clean, Pico+ 0.
+- FAR5 +1,159 bytes (2,044 free), FAR2 +105; fixed code unchanged (16,080 TAG=93; cheat 16,104).
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:

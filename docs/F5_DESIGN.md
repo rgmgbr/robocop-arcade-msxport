@@ -737,6 +737,51 @@ with a taker alive, 69 free against 124 needed in map 2's worst window: measure 
 on screen together). Recommended: measure (2)'s misses; if the V9938's camera waits stay as today's,
 take it, else ask the user about (1).
 
+### 6.9 As built (a8, 2026-11-14)
+
+msx/bikevdp.asm (FAR5) is the generalised mover; build/archive/m2/f5a/a8a9.md has the checks.
+- **Actor 0** is the street slot's object when its type has a class. BKR stays its block (checkframe
+  reads it at F224h) and the job's code keeps its absolute addresses: map 1's commands are the ones
+  test93 issued. Its other state is RAM at BUD+97..BUD+120 (msx/ram.inc vm_cls .. vm_oh): the class, the
+  cache's origin (vm_org), the picture's lines above the box drawn and the new box (vm_dvt, vm_nvt),
+  the home (vm_hp, then its cache's x, line, widest and highest box and its slabs' first line), and
+  the job's temporaries (vm_copy's part, the over pass's object and phase, an end through the scratch,
+  the over-object's box and the part it shares with the union).
+- **Actors 1-N are not built.** No type of map 2 needs one (the taker is the street slot's), and map
+  2's page 2 has no room for a second home (the field caches' 56 slots and the street actor's). When
+  a later map needs one (F7), its block is parked in MAPRAM and swapped with BKR's at the round robin,
+  with no job running; the job's code stays as it is.
+- **Classes** (vm_ctab): the type, the pictures' table, the RAM byte of the sets' first bank, the
+  picture reader (the bike's bk_frame), the homes (the maps of one page', the vertical maps'). A
+  new actor takes its class's home (vm_home) and loads its set again (bk_set FFh): a second bike on
+  a vertical map used to keep the first one's bk_set although its band's tile slots had been freed in
+  between (the tiles could overwrite the band: a latent fault, found by reading).
+- **Homes:** a record of the cache's x, line, widest and highest box, the slabs' first VRAM line and
+  three rectangles of tile slots held (bk_slots). The bike keeps today's places on every map (its sets
+  fit the 80 x 80 cache and the 32-line band); 6.3's map 2 home (132 slots) is the taker's, for b2.
+- **The rows test** (bk_box, the vertical maps): the picture cut to dr0-dr1, the box's top at the
+  rows' first line when the picture starts above them (vm_nvt lines cut), its height to the rows' end.
+  The union is taken from the rows' first page line (vm_ybase), so page lines that go round at the seam
+  compare right; on the maps of one page it is 0 and the union is test93's. The slabs are cut to the
+  box's rows (bj51: s' = max(first row, vt), to min(first row + height, vt + box height)).
+- **The trim** (msx/vscroll_far.asm vm_trim, FAR2, at vrw_go before rj_on): the ring row the new row
+  takes leaves the box drawn, at its top (its cache's origin moves on: vm_org) or bottom; a box wholly
+  there is no longer drawn. **vr_done's marks** need no code: the tick takes the wanted box every tick
+  and a box that can grow into the new row differs from the box drawn, so a job comes.
+- **6.5:** bk_scroll also waits while rj_on is set on the vertical maps.
+- **vm_copy** splits a copy at the ring's seam (the lines to 255, then from line 0, the scratch's or
+  the cache's side that many lines on), each part split again at the V9958's page edge by gn_copy.
+- **Over-objects** (the grenades' two slots, the crates' explosion): step 55 puts each one's cache's
+  part over the scratch where it meets the union (after the strips of step 48, before 49), step 56
+  takes its cache's part again from the scratch after the slabs, then its picture (the grenade's mask
+  AND and colours TIMP, the explosion's TIMP), before the copies of 52-53. An end with one over the box
+  goes through the scratch (vm_ej: 49, 56, 52, 53, none drawn); else 60-61 as before. Their own jobs
+  share ed_job, so none runs between these steps.
+- **checkframe:** the box's map line from dr0 (box_line), its picture cut by vm_dvt, the explosion and
+  the grenades pasted over it.
+- **Size:** FAR5 4,989 -> 6,148 bytes (+1,159; 2,044 free); FAR2 +105 (vm_trim); fixed code and RAM3
+  unchanged.
+
 ## 7. Map 2's types (item 6)
 
 ### 7.1 The hostage pair $03 + $04, with robocop2's rule

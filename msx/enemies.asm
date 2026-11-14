@@ -5,6 +5,18 @@
 ; object: its type's action (the street thug's walk, obj_2b; the gunman, obj_02), or the bounce off
 ; RoboCop (obj_run_c); its move and removal (obj_after); his shots, his punch and its touch
 ; (obj_step3-5); its death (obj_step6). docs/ARCADE_ANALYSIS.md, "The objects' AI".
+        if LAB == 94
+lab_bike:
+        ld a,(cur_slot)
+        or a
+        jp nz,en_step
+        ld a,(en_type)
+        cp 005h
+        jp nz,en_step
+        ld a,1
+        ld (en_hid),a
+        ret
+        endif
 en_update:                      ; the spawner's queues, then each slot: its block in at en_on, a free one
         call spawner            ; takes its oldest waiting enemy, its tick, its sprites' bands and pairs
         ld hl,gr_close          ; (en_prep), its block back; a grenade within his fist (eb_update, before)
@@ -31,7 +43,11 @@ eu0:
         ld (en_close),a         ; (task_19 clears $FFB3C6's bits 0-4 each tick)
         ld (en_hid),a
         call en_wait            ; task_19 waits while he draws his gun ($FFB3CA bits 0-1)
+        if LAB == 94            ; (lab 94, never shipped: the street slot's motorcycle stands as the lab
+        call z,lab_bike         ; puts it, off the sprite plane)
+        else
         call z,en_step
+        endif
         ld a,(en_close)
         ld hl,close_any
         or (hl)

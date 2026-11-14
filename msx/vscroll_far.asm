@@ -14,6 +14,37 @@
 ; ($C0 in the air, L on the ground) up by ay - L'; the pending clamped to +-128 ($18896), 6 px a tick
 ; ($18868), the rest pending
 x_cam_ydecide:
+        if LAB == 94            ; (lab 94, never shipped: the camera's y goes to lab_cy while it is set, 6 px
+        ld hl,(lab_cy)          ; a tick; tools in build/m2/f5a/a8a9)
+        ld a,h
+        or l
+        jr z,cyd_lab
+        ld de,(cam_y)
+        or a
+        sbc hl,de
+        ld a,h
+        or a
+        jr z,cyd_lp
+        inc a
+        jr nz,cyd_lbig
+        ld a,l
+        cp 080h
+        jr nc,cyd_lset
+        ld a,080h
+        jr cyd_lset
+cyd_lp:
+        ld a,l
+        cp 080h
+        jr c,cyd_lset
+cyd_lbig:
+        bit 7,h
+        ld a,07Fh
+        jr z,cyd_lset
+        ld a,080h
+cyd_lset:
+        jp cyd_set
+cyd_lab:
+        endif
         ld a,(cam_yrem)
         or a
         jr nz,cyd_step
@@ -739,6 +770,7 @@ vrw_none:
         ret
 vrw_go:
         ld (rj_row),a
+        call vm_trim            ; (the movers' box drawn leaves the ring row it takes: F5a's a8)
         xor a
         ld (rj_pass),a
         ld a,(is9958)
@@ -795,6 +827,70 @@ vr_cols:                        ; HL = a page's base (map x): its columns as the
 vrc1:
         ld a,b
         ld (rj_end),a
+        ret
+
+; --- vm_trim (F5a's a8, docs/F5_DESIGN.md 6.4 item 3): A = the row a row job is about to draw; the map row
+; its ring row holds now (r - 16 or r + 16, at an end of dr0-dr1, out of the view) leaves the mover's box
+; drawn: its lines there go out of the box (at its top, its cache's origin moves on: vm_org) with no VDP
+; work, as the row job writes over them; a box wholly there is no longer drawn. No mover's job runs here
+; (feed_step reaches the row jobs with ed_job 0) and none starts until the row is drawn (bk_scroll).
+vm_trim:
+        and 15
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld c,a                  ; C = the ring row's first page line
+        ld a,(bk_dx+1)
+        inc a
+        ret z                   ; (none drawn)
+        ld a,(bk_dy)
+        sub c
+        cp 16
+        jr nc,vtr_b
+        neg                     ; its top in the row: 16 - (dy - C) lines out at the top
+        add a,16
+        ld b,a
+        ld a,(bk_dh)
+        sub b
+        jr c,vtr_gone
+        jr z,vtr_gone
+        ld (bk_dh),a
+        ld a,(bk_dy)
+        add a,b
+        ld (bk_dy),a
+        ld a,(vm_org)
+        add a,b
+        ld (vm_org),a
+        ld a,(vm_dvt)
+        add a,b
+        ld (vm_dvt),a
+        ret
+vtr_b:
+        ld a,(bk_dh)            ; its last line in the row: (last - C) + 1 lines out at the bottom
+        ld b,a
+        ld a,(bk_dy)
+        add a,b
+        dec a
+        sub c
+        cp 16
+        ret nc
+        inc a
+        ld c,a
+        ld a,b
+        sub c
+        jr c,vtr_gone
+        jr z,vtr_gone
+        ld (bk_dh),a
+        ret
+vtr_gone:
+        ld a,0FFh
+        ld (bk_dx),a
+        ld (bk_dx+1),a
+        xor a
+        ld (BK_ANY),a
+        ld (vm_org),a
+        ld (vm_dvt),a
         ret
 
 dr_jobs:                        ; the column jobs draw dr0-dr1
