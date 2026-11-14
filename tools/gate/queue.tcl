@@ -1,0 +1,194 @@
+# tools/gate/queue.tcl: the gate's runs one after the other, and its standard job lists. Sourced by
+# gate.tcl.
+#
+# gq_go NAME JOBS: checks the labels of every ROM the jobs name (an error at once when one is missing, or
+# when they are not that ROM's: gt_bins), takes each ROM's SHA-256, removes what an earlier run of the
+# same tags left in OUT (their logs, dumps and traces), then runs each job in turn. It returns at once:
+# the runs go on by timers.
+#   OUT/NAME_jobs.txt   a header "# list NAME whole|NOT whole|custom ...: <the ROMs and their SHA-256>"
+#                       (whole: the jobs are gt_jobs NAME's for their ROM, the standard list), then
+#                       the jobs as given (report.py reads them: what was run, on what);
+#   OUT/NAME_prog.txt   a line as each job ends: the seconds so far and its result line (gt_end);
+#   OUT/NAME_res.txt    the result lines, each ending "rom=<SHA-256> machine=<machine> list=NAME", and
+#                       a last line "END NAME: <n> jobs, the queue finished", written when all is done:
+#                       the file to wait for (`until [ -f OUT/NAME_res.txt ]; do sleep 2; done`).
+# A job that cannot start, whose machine fails, or that has not ended after GQ_TIMEOUT s of real time
+# gets "TAG ERROR {why}" as its result and the queue goes on. A job:
+#   {g ROM MACHINE TAG SCENE SEED END DUMPS [TLAT TLN [ROUND [EXTRA]]]}    gt_scene (gate.tcl)
+#   {p1 ROM MACHINE TAG SEED}                                              p1_go (probes.tcl)
+#   {tr ROM MACHINE TAG SCENE SEED END MODE [REC [ROUND [TDUMPS [KDUMPS]]]]}  tr_go (tr.tcl)
+#   {ch ROM MACHINE TAG SEED}                                              ch_go (cheat.tcl)
+#   {wt ROM MACHINE TAG}                                                   wt_go (probes.tcl)
+#   {fr ROM MACHINE TAG SEED END DUMPS STILL}                              fr_go (probes.tcl)
+set ::GQ_TIMEOUT 900
+set ::GQ_LISTS {gate extra probes cheat front}
+# the front's moments (s from power-on, no key), by machine, and its end: each in the middle of a phase
+# where VRAM's shown area holds for 1.5 s or more (test92, sampled every 0.25 s: on the Expert 12.75-16.25 s,
+# 25-26.75, the title 33.25-37, 37.25-39.25, then the cycle again 38 s later; the other machines the
+# same pictures, shifted by their own boot: the HB-F1XDJ 2.5-2.75 s earlier, the C-BIOS 0.75-1 s, the
+# turbo R 0-0.5 s), so that a moment is the same picture from run to run even if the front moved by a
+# frame or two. FRONT_STILL: the title's moments whose palette holds too (front.py compares the whole
+# picture there; the HB-F1XDJ's first title still fades).
+set ::FRONT_END 76
+set ::FRONT_AT {
+    e {14.5 25.9 35.1 38.2 52.4 63.8 73.0}
+    x {11.9 23.2 32.5 35.6 49.8 61.0 70.4}
+    g {14.5 25.9 35.1 38.2 52.0 63.4 72.6}
+    c {13.6 25.0 34.2 37.4 51.5 62.9 72.1}
+    p {13.6 25.0 34.1 37.2 51.4 62.8 72.0}
+}
+set ::FRONT_STILL {e {35.1 73.0} x {70.4} g {35.1 72.6} c {34.2 72.1} p {34.1 72.0}}
+
+proc gq_go {name jobs} {
+    set roms {}
+    foreach job $jobs { if {[lsearch -exact $roms [lindex $job 1]] < 0} { lappend roms [lindex $job 1] } }
+    array unset ::gq_sha
+    set head {}
+    foreach rom $roms {
+        gt_labels $rom
+        set ::gq_sha($rom) [gt_sha [file join $::GT_ROMS game_$rom.rom]]
+        lappend head "game_$rom.rom $::gq_sha($rom)"
+    }
+    set kind custom
+    if {[lsearch -exact $::GQ_LISTS $name] >= 0} {
+        set std [gt_jobs $name [lindex $roms 0]]
+        set kind [expr {$std eq $jobs ? "whole" : "NOT whole ([llength $jobs] jobs, the list's [llength $std])"}]
+    }
+    foreach job $jobs { gq_clean [lindex $job 3] }
+    set ::gq_name $name
+    set ::gq_jobs $jobs
+    set ::gq_all $jobs
+    set ::gq_res {}
+    set ::gq_done 0
+    set ::gq_t0 [clock seconds]
+    file delete [gt_path ${name}_res.txt] [gt_path ${name}_prog.txt]
+    gt_write ${name}_jobs.txt [concat [list "# list $name $kind: [join $head {; }]"] $jobs]
+    gq_line "start 0s [llength $jobs] jobs"
+    gq_next
+}
+# gq_clean TAG: what an earlier run of TAG left: OUT/TAG_*, OUT/dumps/TAG_*, TRACE/TAG.ram (a folder used
+# twice must not mix two runs)
+proc gq_clean {tag} {
+    set old [concat [glob -nocomplain -directory $::GT_OUT -- ${tag}_*] [glob -nocomplain -directory [file join $::GT_OUT dumps] -- ${tag}_*]]
+    if {[file exists [file join $::GT_TRACE $tag.ram]]} { lappend old [file join $::GT_TRACE $tag.ram] }
+    foreach f $old { file delete $f }
+}
+proc gq_line {text} {
+    set f [open [gt_path ${::gq_name}_prog.txt] a]
+    puts $f $text
+    close $f
+}
+proc gq_next {} {
+    if {![llength $::gq_jobs]} {
+        gq_line "end [expr {[clock seconds] - $::gq_t0}]s"
+        gt_write ${::gq_name}_res.txt [concat $::gq_res [list "END $::gq_name: [llength $::gq_all] jobs, the queue finished"]]
+        set ::gq_done 1
+        return
+    }
+    set job [lindex $::gq_jobs 0]
+    set ::gq_jobs [lrange $::gq_jobs 1 end]
+    set ::gq_tj [clock seconds]
+    set ::gq_job $job
+    set ::gt_done 0
+    set args [lassign $job kind]
+    set go [dict create g gt_scene p1 p1_go tr tr_go ch ch_go wt wt_go fr fr_go]
+    if {![dict exists $go $kind]} { gq_fail $job "no job kind $kind"; return }
+    if {[catch {[dict get $go $kind] {*}$args} err]} { gq_fail $job $err; return }
+    after realtime 0.2 [list gq_wait $job]
+}
+proc gq_wait {job} {
+    if {$::gt_done} { gq_done1 $::gt_res; return }
+    if {[info exists ::rg_error]} { gq_fail $job "machine: $::rg_error"; return }
+    if {[clock seconds] - $::gq_tj > $::GQ_TIMEOUT} { gq_fail $job "no end after $::GQ_TIMEOUT s"; return }
+    after realtime 0.2 [list gq_wait $job]
+}
+proc gq_fail {job why} {
+    catch {gt_clean}
+    set ::pause on
+    gq_done1 "[lindex $job 3] ERROR {$why} checks=none"
+}
+proc gq_done1 {result} {
+    set rom [lindex $::gq_job 1]
+    append result " rom=[expr {[info exists ::gq_sha($rom)] ? $::gq_sha($rom) : {none}}] machine=[lindex $::gq_job 2] list=$::gq_name"
+    lappend ::gq_res $result
+    gq_line "[expr {[clock seconds] - $::gq_t0}]s $result"
+    after realtime 0.3 gq_next
+}
+
+# --- the standard lists (gates89's scenes and seeds, kept since: the same game on every gate)
+# The five machines: the tag's letter, openMSX's name, the seed of map 1's walk and of the light, the
+# seed of the scenes of maps 2, 3 and 5.
+set ::GT_MACH {
+    e Gradiente_Expert20       11 5
+    x Sony_HB-F1XDJ_128K_Lite  22 6
+    g Panasonic_FS-A1GT        33 7
+    c C-BIOS_MSX2              44 9
+    p C-BIOS_MSX2+             55 8
+}
+proc gt_seq {from to step} {
+    set l {}
+    for {set t $from} {$t <= $to} {incr t $step} { lappend l $t }
+    return $l
+}
+# gt_jobs LIST ROM [...]: a job list for gq_go. Tags are <machine letter>_<run>.
+#   gate ROM       the gate (24 runs): map 1's walk to 130 s on the five machines (13 dumps at 24-96 s;
+#                  the turbo R's 24-60, 90 and 96 s: its walk ends in a game over at 63.8 s and a new
+#                  game shows its first picture at 85.5 s, so a dump asked between is made there);
+#                  maps 2 and 3 on the five and map 5 on the Expert and the HB-F1XDJ, each with its
+#                  dumps and the raster timing log (map 2: to 63 s, dumps 48-62 s, the log from 24.5 s
+#                  for 2,300 frames; map 3: to 82 s, 62-76 s, from 40 s for 2,400; map 5: to 92 s,
+#                  60-90 s, from 52 s for 2,300); the police car's light on the five; the watchers'
+#                  positive control on the Expert and the HB-F1XDJ (wt_go). Every scene run carries
+#                  the holds probe over its play window (hp_on).
+#   extra ROM      map 2 to its end without a shot, to 100 s, a dump a second at 55-99 s, five machines
+#   probes ROM     the Expert's map 2 again with the VDP probe (31.0-31.5 s) and the starving probe
+#                  (30-62 s)
+#   cheat ROM      the cheat build's F5 chain on the Expert and the HB-F1XDJ
+#   front ROM      the front with no key on the five machines (fr_go): dumps at FRONT_AT, to FRONT_END s
+#   rec ROM        the same-logic records on the Expert and the HB-F1XDJ: map 1 (130 s), map 2 from
+#                  round 2 (100 s), map 3 from round 5 (70 s), map 5 from round 7 (85 s): <l>_r<map>
+#   play ROM NAME  their replays on ROM: tags <l>_<NAME><map>
+proc gt_jobs {list rom args} {
+    set jobs {}
+    switch -- $list {
+        gate {
+            foreach {l m s1 s2} $::GT_MACH {
+                set d [expr {$l eq "g" ? [concat [gt_seq 24 60 6] {90 96}] : [gt_seq 24 96 6]}]
+                lappend jobs [list g $rom $m ${l}_m1 m1 $s1 130 $d 0 0 0 {hp_on 20 130}]
+            }
+            foreach {l m s1 s2} $::GT_MACH { lappend jobs [list g $rom $m ${l}_m2 m2 $s2 63 [gt_seq 48 62 2] 24.5 2300 0 {hp_on 30 63}] }
+            foreach {l m s1 s2} $::GT_MACH { lappend jobs [list g $rom $m ${l}_m3 m3 $s2 82 [gt_seq 62 76 2] 40 2400 0 {hp_on 41 82}] }
+            foreach {l m s1 s2} [lrange $::GT_MACH 0 7] { lappend jobs [list g $rom $m ${l}_m5 m5 $s2 92 [gt_seq 60 90 6] 52 2300 0 {hp_on 54 92}] }
+            foreach {l m s1 s2} $::GT_MACH { lappend jobs [list p1 $rom $m ${l}_p1 $s1] }
+            foreach {l m s1 s2} [lrange $::GT_MACH 0 7] { lappend jobs [list wt $rom $m ${l}_wt] }
+        }
+        extra {
+            foreach {l m s1 s2} $::GT_MACH { lappend jobs [list g $rom $m ${l}_m2s m2s $s2 100 [gt_seq 55 99 1] 0 0 0 {hp_on 30 100}] }
+        }
+        probes {
+            lappend jobs [list g $rom Gradiente_Expert20 e_m2v m2 5 63 {} 0 0 0 {vp_on 31.0 31.5}]
+            lappend jobs [list g $rom Gradiente_Expert20 e_m2w m2 5 63 {} 0 0 0 {st_on 30 62}]
+        }
+        cheat {
+            foreach {l m s1 s2} [lrange $::GT_MACH 0 7] { lappend jobs [list ch $rom $m ${l}_ch $s1] }
+        }
+        front {
+            foreach {l m s1 s2} $::GT_MACH {
+                lappend jobs [list fr $rom $m ${l}_fr $s1 $::FRONT_END [dict get $::FRONT_AT $l] [dict get $::FRONT_STILL $l]]
+            }
+        }
+        rec - play {
+            foreach {l m s1 s2} [lrange $::GT_MACH 0 7] {
+                foreach {map scene end round} {1 m1 130 0  2 m2kr 100 2  3 m3t 70 5  5 m5t 85 7} {
+                    if {$list eq "rec"} {
+                        lappend jobs [list tr $rom $m ${l}_r$map $scene $s2 $end rec "" $round]
+                    } else {
+                        lappend jobs [list tr $rom $m ${l}_[lindex $args 0]$map $scene $s2 $end play ${l}_r$map $round]
+                    }
+                }
+            }
+        }
+        default { error "gate: no job list $list (gate, extra, probes, cheat, front, rec, play)" }
+    }
+    return $jobs
+}

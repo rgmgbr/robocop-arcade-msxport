@@ -27,14 +27,20 @@ and builds the expected picture:
   the bullets, the shots), its pairs the budget cut (en_cut from its DR_PB) in their
   one-layer versions, with its own 216 rule and the same cuts at the edges (not drawn on a tick its
   engine hides it, en_hid);
-- a test build's tag (top left) is left out;
+- a test build's tag (top left) is left out while it is drawn with sprites (TAGSPR; since test28 it is in
+  the HUD, and the box is compared);
+- the border: R#7 must be entry BORDER, and the columns the display uncovers (the V9958's 8 masked
+  columns, R#25's MSK, which must be on; the V9938's R#18 shift) must show it;
 - the play field is display lines 0-PLAY_H-1; under it the HUD's strip (layout C, tools/msxhud.py),
   rendered with the registers and colours the split sets (the strip's scroll, no border mask, no
-  sprites, split_list's colours 8-15), must show the cells of h_row (the tick's row), and h_row must be
-  what the latched values (h_e, the time, the score, the boss) make;
+  sprites, split_list's colours 8-15, which must be tools/msxhud.py's hud_palette), must show the cells
+  of h_row (the tick's row), and h_row must be what the latched values (h_e, the time, the score, the
+  boss) make;
 - the palette: the VDP's must be the stage's as shown (build/conv/stage<N>.show.pal, else .pal) under
   the colour grade in RAM
   (tools/msxgrade.py; a test build's keys 1-3 switch it).
+Every label a part of the check needs is required: labels without one stop the check (exit 2, "the
+check cannot judge"), never switch that part off.
 
 Prints the pixels that differ (none: "exact") and writes PREFIX_diff.png (differences in magenta
 over a darkened picture) when there are some.
@@ -62,7 +68,12 @@ VIEW_Y = 34
 PLAY_H = 200
 WORLD_X0 = 256
 TAG_BOX = (0, 0, 96, 20)        # x0, y0, x1, y1 of a test build's tag (its text and his energy; up to 8 px
-                                # further right on the V9938, R#18 moving the sprites)
+                                # further right on the V9938, R#18 moving the sprites) while TAGSPR draws it
+BORDER = 1                      # R#7: the border is entry 1, black (msx/scrinit_far.asm; test68: entry 0 is the
+                                # stage's own colour, TP on)
+REQUIRED = ("VARS", "is9958", "cam_x", "cam_y", "st_viewy", "st_flags", "cr_sh", "cr_jk", "fo_pic", "fo_blk", "FO_DY",
+            "SL_Y", "fo_st", "ED_PH", "tc_slot", "ex_job", "an_phase", "GNR", "cut_mask", "r_hid", "r_hurt", "shot_hid",
+            "eb_tab", "sl_blk", "grade", "h_row", "h_wp", "split_list", "TAGSPR", "HUD_GAP_X")
 
 
 def labels(path: Path) -> dict[str, int]:
@@ -129,6 +140,10 @@ def main(argv: list[str]) -> int:
     pal = [int(v) for v in Path(prefix + ".pal").read_text().split()]
     ram = Path(prefix + ".ram").read_bytes()
     lab = labels(Path(argv[2]))
+    miss = [n for n in REQUIRED if n not in lab]
+    if miss:                                    # (a part of the check would be switched off: none is)
+        print(f"{prefix}: the check cannot judge: the labels have no {', '.join(miss)}")
+        return 2
     stage = stage_indices(Path(argv[3]))
     spr = np.load(argv[4])
 
@@ -305,6 +320,9 @@ def main(argv: list[str]) -> int:
             if cam + x < stage.shape[1] and line < stage.shape[0]:
                 exp_idx[y, x] = stage[line, cam + x]
                 valid[y, x] = True
+        for x in list(range(0, x_lo)) + list(range(x_hi, 256)):    # (the border the display uncovers: the
+            exp_idx[y, x] = BORDER                                  # V9958's masked columns, the V9938's
+            valid[y, x] = True                                      # R#18 shift)
     if "cr_jk" in lab and 0 < ram_b("cr_jk") <= len(boxes):   # (a stack's cells being redrawn: unchecked)
         c0, r0, nc, nr = boxes[ram_b("cr_jk") - 1]
         for y in range(max(0, 16 * r0 - VIEW_Y), min(PLAY_H, 16 * (r0 + nr) - VIEW_Y)):
@@ -509,8 +527,9 @@ def main(argv: list[str]) -> int:
         if notes:
             enemy_note = ", " + "; ".join(reversed(notes))
 
-    x0, y0, x1, y1 = TAG_BOX
-    valid[y0:y1, x0:x1] = False
+    if lab["TAGSPR"]:                    # (a test build's tag drawn with sprites: its box left out)
+        x0, y0, x1, y1 = TAG_BOX
+        valid[y0:y1, x0:x1] = False
     valid[PLAY_H:, :] = False            # (the strip: checked on its own below)
     if ed_open:
         valid[ed_open[0]:ed_open[1], ed_open[2]:ed_open[3]] = False
@@ -518,26 +537,28 @@ def main(argv: list[str]) -> int:
     bad = valid & (expected != shown).any(-1)
     if os.environ.get("CHECKFRAME_DUMP"):      # (debugging: the expected indices and the picture shown)
         np.savez(prefix + "_cmp.npz", exp_idx=exp_idx, shown=shown, valid=valid)
-    hud_note = ""
-    if "h_row" in lab:
-        hb, note = check_hud(vram, regs, pal, ram, lab, v9958, Path(argv[3]).parent / "hud.bin", ed_clear)
-        bad[PLAY_H:PLAY_H + hb.shape[0]] |= hb
-        hud_note = ", " + note
+    hb, note = check_hud(vram, regs, pal, ram, lab, v9958, Path(argv[3]).parent / "hud.bin", ed_clear)
+    bad[PLAY_H:PLAY_H + hb.shape[0]] |= hb
+    hud_note = ", " + note
     n = int(bad.sum())
     cover = float(valid[:PLAY_H].mean())    # (a picture checked over less than 60 % of the play field is
-    pal_note, pal_bad = "", False           # not called exact: a guard against the model's own holes)
-    if "grade" in lab:
-        g = ram_b("grade")
-        show = Path(argv[3]).with_suffix(".show.pal")      # as shown (tools/msxlevel.py's SHOW_SET)
-        plain = (show if show.exists() else Path(argv[3]).with_suffix(".pal")).read_bytes()
-        pal_bad = g >= len(GRADES) or bytes(pal) != grade_pal(plain, g)
-        pal_note = f", palette {'NOT ' if pal_bad else ''}grade {g + 1}"
+    g = ram_b("grade")                      # not called exact: a guard against the model's own holes)
+    show = Path(argv[3]).with_suffix(".show.pal")          # as shown (tools/msxlevel.py's SHOW_SET)
+    plain = (show if show.exists() else Path(argv[3]).with_suffix(".pal")).read_bytes()
+    pal_bad = g >= len(GRADES) or bytes(pal) != grade_pal(plain, g)
+    pal_note = f", palette {'NOT ' if pal_bad else ''}grade {g + 1}"
+    reg_bad = []                            # (registers whose effect no pixel of the dump may show: the
+    if regs[7] & 15 != BORDER:              # border around the picture, the mask)
+        reg_bad.append(f"R#7 {regs[7]:02X}: the border is not entry {BORDER}")
+    if v9958 and not regs[25] & 2:
+        reg_bad.append(f"R#25 {regs[25]:02X}: the V9958's mask (MSK) is off")
     off = not regs[1] & 0x40                # (R#1's BL: the display on; up to test64 the turbo R's game
                                             # ran with it off, a black screen, its VRAM exact)
     print(f"{prefix}: {'V9958' if v9958 else 'V9938'}, camera {cam}, RoboCop at {rx},{ry} "
           f"(composition {comp}{', moved up a line (y 216)' if up else ''}{pal_note}{enemy_note}{eb_note}"
           f"{hud_note}): "
           + (f"the display OFF (R#1 {regs[1]:02X}): nothing shown" if off else
+             f"NOT exact: {'; '.join(reg_bad)}" if reg_bad else
              "exact" if n == 0 and cover >= 0.6 else
              f"exact, but only {100 * cover:.0f} % of the play field checked" if n == 0 else f"{n} pixels differ"))
     if n:
@@ -546,7 +567,7 @@ def main(argv: list[str]) -> int:
         img = (shown // 3).copy()
         img[bad] = (255, 0, 255)
         Image.fromarray(img).save(prefix + "_diff.png")
-    return 1 if n or pal_bad else 0
+    return 1 if n or pal_bad or reg_bad else 0
 
 
 def check_hud(vram: bytes, regs: list[int], pal: list[int], ram: bytes, lab: dict[str, int], v9958: bool,
@@ -594,11 +615,14 @@ def check_hud(vram: bytes, regs: list[int], pal: list[int], ram: bytes, lab: dic
                            v["h_bhp"], v["h_bstep"], *wp, tag, clear and not v["h_bon"], ram_at("h_lv")[0])
     row_ok = [lab["HC_" + nm] for nm in names] == row
     split_ok = split[:8] == want
-    time = f"{v['h_tmin']:x}:{v['h_tsec']:02x}"
-    note = (f"HUD {'exact' if not bad.any() else f'{int(bad.sum())} pixels differ'} (POWER {v['h_e']}, TIME "
+    colours_ok = split[8:24] == msxhud.hud_palette()   # (the strip is drawn with these: they are checked
+    time = f"{v['h_tmin']:x}:{v['h_tsec']:02x}"         # against the tool that made them)
+    whole = row_ok and split_ok and colours_ok
+    note = (f"HUD {'exact' if not bad.any() and whole else f'{int(bad.sum())} pixels differ' if bad.any() else 'NOT exact'} (POWER {v['h_e']}, TIME "
             f"{time}, score {ram_at('h_score', 4).hex()}{', ENEMY %d' % v['h_bhp'] if v['h_bon'] else ''}"
-            f"{'' if row_ok else ', ROW NOT AS THE VALUES MAKE IT'}{'' if split_ok else ', SPLIT LIST WRONG'})")
-    if not row_ok or not split_ok:
+            f"{'' if row_ok else ', ROW NOT AS THE VALUES MAKE IT'}{'' if split_ok else ', SPLIT LIST WRONG'}"
+            f"{'' if colours_ok else ', ITS COLOURS NOT tools/msxhud.py hud_palette'})")
+    if not row_ok or not split_ok or not colours_ok:
         bad[:] = True
     return bad, note
 
