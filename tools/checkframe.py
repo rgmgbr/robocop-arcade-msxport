@@ -19,7 +19,8 @@ and builds the expected picture:
 - the sprites in the attribute table's order, a later row behind an earlier one: in a build whose
   labels have r_place (the map 1 fidelity step) the arcade's, the last entry on top (MAP2_TRUTH 2.9):
   an enemy slot holding an explosion ($0E, list 4) on top, then his shots, the bullets, RoboCop, the
-  other enemies; in older builds the enemies, RoboCop, the bullets, the shots (CHECKFRAME_ORDER=old,
+  other enemies, the ITEM marker (its labels have mk_st; mark.npz beside the stage: the solids' list,
+  behind every sprite; CHECKFRAME_NOMARK=1 leaves it out of the model, a negative control); in older builds the enemies, RoboCop, the bullets, the shots (CHECKFRAME_ORDER=old,
   arcade or flat, the arcade's without list 4 on top, forces one: the negative controls);
 - the shots: each one's sprite (SHOTS kind by aim) centred on it (one the sprite budget left out this
   tick, shot_hid, is not drawn);
@@ -135,6 +136,24 @@ def crate_boxes(prefix: Path) -> list:
     if not cfile.exists():
         return []
     return [tuple(int(v) for v in l.split()[1:5]) for l in cfile.read_text().splitlines() if l.startswith("stack")]
+
+
+def crate_items(prefix: Path) -> list:
+    """Each stack's item objects from the .crates file: {bit: (x, y, type)} for its crate below (bit 2)
+    when it holds an item (type 6 or 7) and its pickup (bit 4); {} for a stack without an item."""
+    cfile = prefix.with_suffix(".crates")
+    if not cfile.exists():
+        return []
+    out = []
+    for l in cfile.read_text().splitlines():
+        w = l.split()
+        if w and w[0] == "stack":
+            out.append({})
+        elif w and w[0] == "crate" and out:
+            bit, x, y, t = (int(v) for v in w[1:5])
+            if (bit == 2 and t in (6, 7)) or bit == 4:
+                out[-1][bit] = (x, y, t)
+    return [o if 2 in o or 4 in o else {} for o in out]
 
 
 def main(argv: list[str]) -> int:
@@ -432,9 +451,47 @@ def main(argv: list[str]) -> int:
     # RoboCop, the other enemies (the slot up high in front of the street's); before it the enemies
     # first, then RoboCop, the bullets and the shots.
     # Drawn here back to front.
-    snotes = {'eb': '', 'en': ''}
+    snotes = {'eb': '', 'en': '', 'mk': ''}
     base = ram_w("cam_x") if v9958 else ram_w("d_base")
     adj = 0 if v9958 else ((regs[18] & 15) ^ 7) - 7
+
+    def draw_marker():
+        # the ITEM marker (solid_item_mark $1A2BC; msx/m1far.asm mk_one, mk_xy): over a stack's crate that
+        # holds an item, then its pickup (mk_st bit 6), once on (bit 7), b its bits 0-2: $165 at (x - 7,
+        # y - 15 - 2b), $166 at (x - 7, y + 1 + 2b), shown when cr_tk's bit 3 is clear and not on a pickup's
+        # blink turns (its time cr_ptm's bit 15 and cr_tk's bit 2), one at a time (the first stack's); its
+        # sprites the table's last, behind every other
+        mkz, rdm = Path(argv[3]).parent / "mark.npz", Path(prefix + ".ramd")
+        if "mk_st" not in lab or not mkz.exists():
+            return
+        if not rdm.exists():
+            raise SystemExit(f"{prefix}: the check cannot judge: no .ramd (cr_tk, cr_ptm at D000h on)")
+        mk, rdb = np.load(mkz), rdm.read_bytes()
+        tk = rdb[lab["cr_tk"] - 0xD000]          # (cr_tk, cr_ptm: RAM2's variables, D000h on: the .ramd)
+        for k, items in enumerate(crate_items(Path(argv[3]))):
+            st = ram[lab["mk_st"] - 0xE000 + k]
+            if not items or not st & 0x80 or tk & 8:
+                continue
+            obj = items.get(4 if st & 0x40 else 2)
+            if obj is None:
+                continue
+            ptm = struct.unpack_from("<H", rdb, lab["cr_ptm"] - 0xD000 + 2 * k)[0]
+            if st & 0x40 and ptm & 0x8000 and tk & 4:
+                continue
+            x, y, b = obj[0], obj[1], st & 7
+            for pic, wy in ((mk["pics"][0], y - 15 - 2 * b), (mk["pics"][1], y + 1 + 2 * b)):
+                by = wy - 256 - 1                   # (its sprite's y: its top's page line less 1, 216 a
+                if by & 255 == 216:                 # line up: msx/m1far.asm mkx_row)
+                    by -= 1
+                bx = x - 7 - WORLD_X0 - base
+                for v in range(16):
+                    for u in range(16):
+                        sx, sy = bx + adj + u, by + 1 - VIEW_Y + v
+                        if pic[v, u] and x_lo <= sx < x_hi and 0 <= sy < h:
+                            exp_idx[sy, sx] = int(mk["col"])
+                            valid[sy, sx] = True
+            snotes['mk'] = f", the ITEM marker b {b}"
+            return
 
     def draw_shots():
         # his shots, where the engine draws them (MAME's shown list holds his shot after his entries)
@@ -566,13 +623,15 @@ def main(argv: list[str]) -> int:
     force = os.environ.get("CHECKFRAME_ORDER")      # (negative controls: another order's model on a build's
     if force in ("old", "arcade", "flat"):          # dumps must fail; flat: the arcade's without list 4 on top)
         arcade_order = force != "old"
-    order = ((draw_enemies, False), (draw_robo,), (draw_bullets,), (draw_shots,), (draw_enemies, True)) \
+    order = ((draw_marker,), (draw_enemies, False), (draw_robo,), (draw_bullets,), (draw_shots,), (draw_enemies, True)) \
         if arcade_order else ((draw_shots,), (draw_bullets,), (draw_robo,), (draw_enemies,))
     if force == "flat":
-        order = ((draw_enemies,), (draw_robo,), (draw_bullets,), (draw_shots,))
+        order = ((draw_marker,), (draw_enemies,), (draw_robo,), (draw_bullets,), (draw_shots,))
+    if os.environ.get("CHECKFRAME_NOMARK"):         # (a negative control: the marker left out of the model)
+        order = tuple(o for o in order if o[0] is not draw_marker)
     for draw, *arg in order:
         draw(*arg)
-    eb_note, enemy_note = snotes['eb'], snotes['en']
+    eb_note, enemy_note = snotes['eb'], snotes['en'] + snotes['mk']
     if lab["TAGSPR"]:                    # (a test build's tag drawn with sprites: its box left out)
         x0, y0, x1, y1 = TAG_BOX
         valid[y0:y1, x0:x1] = False

@@ -15,7 +15,7 @@ MAXSECONDS ?= 120
 
 IMG := $(BUILD)/arcade
 
-.PHONY: set verify info snap map load scene profile frame stagepal proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike rom lab dasm images seeds test clean film mame walk walk2
+.PHONY: set verify info snap map load scene profile frame stagepal proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike mark rom lab dasm images seeds test clean film mame walk walk2
 .PHONY: m27 m27pal m27sprites m27enemies m27field m27boom m27gren m27bike m27level
 
 # A stage's joined play field for the MSX (tools/msxlevel.py; build/conv/stage<N>.til/.map/.pal/.png):
@@ -113,7 +113,7 @@ LAB ?=
 # F5a a5), e.g. EN2MAPS=2, and the blob (tools/msxenemies.py --en2): none in the product yet
 EN2MAPS ?=
 EN2BLOB ?= $(BUILD)/conv/m27/enemies2.bin
-rom: msxlevel sprites enemies hud field ed209 boom gren bike music sfx front film
+rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx front film
 	@mkdir -p $(BUILD)/rom
 	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin DB28 --inc $(BUILD)/rom/spawn1.inc
 	$(PYTHON) -I tools/mkrom.py $(BUILD)/conv/stage1 96 msx/game.asm \
@@ -206,6 +206,12 @@ hud: images
 enemies: images
 	$(VPYTHON) -I tools/msxenemies.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/frame/frame_pal.bin \
 		$(BUILD)/mame/frame/frame_palx.bin $(BUILD)/conv/stage1.pal $(BUILD)/conv 01 2b 02 01:12 05 0e 06 1d
+
+# The ITEM marker's two sprites (tools/msxmark.py, the map 1 fidelity step): build/conv/mark.inc (its
+# colour, matched as the game shows the stage's palette), mark_pat.inc (its patterns), mark.npz
+mark: images
+	$(VPYTHON) -I tools/msxmark.py "$(SET)" $(BUILD)/mame/frame/frame_pal.bin $(BUILD)/mame/frame/frame_palx.bin \
+		$(BUILD)/conv/stage1.show.pal $(BUILD)/conv
 
 # The motorcycle drawn by the VDP at 90 % (tools/msxbike.py): build/conv/bike.bin, bike_tab.inc, bike.png
 bike: images

@@ -299,11 +299,20 @@ rs_s9:
 rs_hd:
         ld (r_hid),a
         call eb_place           ; the bullets on the sprite plane
+        ld a,(mk_n)             ; the ITEM marker's rows (FAR5: msx/m1far.asm)
+        or a
+        jr z,rsm0
+        ld a,FAR5_BANK
+        call mapa
+        call mk_xy5
+rsm0:
         call bud_scan           ; his record and the enemy's: their bands and their pairs
         call budget             ; the pairs cut this tick (en_cut), the shots and bullets left out
         call feed_step
         ld ix,r_nb              ; the room for the enemies' rows: the table's 32 less the tag and his
-        call rows_sum           ; rows (the budget keeps within it; never more than fits)
+        call rows_sum           ; rows (the budget keeps within it; never more than fits), the marker's
+        ld hl,mk_n
+        add a,(hl)
         add a,SPR0
         neg
         add a,32
@@ -335,6 +344,8 @@ rs_hd:
         ld d,a
         ld bc,0
         call en_pass            ; the others' places
+        ld a,d                  ; the ITEM marker's: the last rows, behind every sprite (the solids' list)
+        ld (mk_place),a
         call rs_upload          ; his patterns and colour rows into the set being written: E = the set
         push de
         call feed_step
@@ -387,13 +398,25 @@ rs4:
         call sat_seg
         ld bc,1                 ; the other enemies'
         call en_pass
+        ld hl,mk_rows           ; the ITEM marker's
+        ld a,(mk_n)
+        ld c,VDP_DATA
+        call sat_seg
         ld a,216                ; the table's end
         out (VDP_DATA),a
         pop de
         push de
-        call eb_colours         ; the bullets' colour rows, after his
+        call eb_colours         ; the bullets' colour rows, at their place
         pop de
-        jp sh_colours           ; the shots', after the bullets'
+        push de
+        call sh_colours         ; the shots'
+        pop de
+        ld a,(mk_n)             ; the ITEM marker's colour rows (FAR5: msx/m1far.asm)
+        or a
+        ret z
+        ld a,FAR5_BANK
+        call mapa
+        jp mk_col5
 
 en_pass:                        ; B = 0Eh: the slots holding an explosion (list 4), 0: the others; C = 0:
         ld e,0                  ; their places (DR_PLACE = D on), 1: their rows to the VDP (sat_buf: the
