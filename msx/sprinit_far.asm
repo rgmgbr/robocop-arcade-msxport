@@ -16,9 +16,11 @@ si_zero:                        ; BC bytes from HL: 0
         ldir
         ret
 si_db:                          ; IY -> a draw block: no picture, no rows held in either set
-        ld a,0FFh
+        ld a,0FFh               ; (DR_SETPIC: a word a set, FFFFh)
         ld (iy+DR_SETPIC),a
         ld (iy+DR_SETPIC+1),a
+        ld (iy+DR_SETPIC+2),a
+        ld (iy+DR_SETPIC+3),a
         push iy
         pop hl
         ld de,DR_ROWS

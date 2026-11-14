@@ -21,6 +21,9 @@ set ::GT_PAGE1 0x4000              ;# the MSX's page 1: a cartridge's first bank
 set ::GT_PICO {0xB800 0xBFFF}      ;# the MSX Pico+ rule: nothing read there while the SCC bank is mapped
 set ::GT_Z80 3579545               ;# the Z80's clock every run has (Hz)
 set ::GT_BANKS {main far far2 far3 ram2 snd}
+# the far banks a build has only when its labels say so (FAR<n>_BANK: room r1 opened FAR4 and FAR5,
+# F5a's type bank is FAR6, map 2's boss FAR7); test92 and the builds before r1 have none of them
+set ::GT_FAR_OPT {far4 far5 far6 far7}
 
 # The labels the gate reads, by labels file: main is game_<name>.labels (the fixed code, the RAM, the
 # constants: every file repeats those), the others game_<name>.<bank>.labels (that bank's code).
@@ -60,17 +63,8 @@ proc gt_labels {name} {
     array unset ::rg_label
     array unset ::gt_lab
     set base [file join $::GT_ROMS game_$name]
-    foreach bank $::GT_BANKS {
-        set path [expr {$bank eq "main" ? "$base.labels" : "$base.$bank.labels"}]
-        if {![file exists $path]} { error "gate: no labels file $path" }
-        set f [open $path r]
-        foreach line [split [read $f] "\n"] {
-            if {[regexp {^(\w+):\s+equ\s+\$([0-9a-fA-F]+)} $line -> label hex]} {
-                set ::gt_lab($bank,$label) [expr {"0x$hex"}]
-            }
-        }
-        close $f
-    }
+    foreach bank $::GT_BANKS { gt_labfile $base $bank }
+    foreach bank [gt_far_opt] { gt_labfile $base $bank }
     rg_labels "$base.labels"
     set miss {}
     foreach {bank labels} $::GT_NEED {
@@ -80,19 +74,51 @@ proc gt_labels {name} {
     gt_header "$base.rom"
     gt_bins $base
 }
+# gt_labfile BASE BANK: one labels file into ::gt_lab(BANK,LABEL); an error when it is missing
+proc gt_labfile {base bank} {
+    set path [expr {$bank eq "main" ? "$base.labels" : "$base.$bank.labels"}]
+    if {![file exists $path]} { error "gate: no labels file $path" }
+    set f [open $path r]
+    foreach line [split [read $f] "\n"] {
+        if {[regexp {^(\w+):\s+equ\s+\$([0-9a-fA-F]+)} $line -> label hex]} {
+            set ::gt_lab($bank,$label) [expr {"0x$hex"}]
+        }
+    }
+    close $f
+}
+# gt_far_opt: the banks of GT_FAR_OPT this build has (its main labels name FAR<n>_BANK), and ramx, the
+# maps 2-7 code overlay (F5a's a4, tools/mkrom.py --ramx), when they name RAMX_SRC
+proc gt_far_opt {} {
+    set have {}
+    foreach bank $::GT_FAR_OPT {
+        if {[info exists ::gt_lab(main,[string toupper $bank]_BANK)]} { lappend have $bank }
+    }
+    if {[info exists ::gt_lab(main,RAMX_SRC)]} { lappend have ramx }
+    return $have
+}
 # gt_bins BASE: the labels are the ROM's: each code file the build made beside them (tools/mkrom.py's
-# inputs: BASE.code.bin, .far.bin, ...) is the ROM's bytes at its bank (the fixed code from the start)
+# inputs: BASE.code.bin, .far.bin, ...; .far4.bin on and .ramx.bin only in a build that has them) is the
+# ROM's bytes at its bank (the fixed code from the start, the overlay at RAMX_SRC in RAM2's bank)
 proc gt_bins {base} {
     set f [open $base.rom rb]
     set rom [read $f]
     close $f
-    foreach {name bank} [list code 0 far [L FAR_BANK] far2 [L FAR2_BANK] far3 [L FAR3_BANK] ram2 [L RAM2_BANK] snd [L SND_BANK]] {
+    set bins [list code 0 0 far [L FAR_BANK] 0 far2 [L FAR2_BANK] 0 far3 [L FAR3_BANK] 0]
+    foreach bank [gt_far_opt] {
+        if {$bank eq "ramx"} {
+            lappend bins ramx [L RAM2_BANK] [expr {$::gt_lab(main,RAMX_SRC) - 0x8000}]
+        } else {
+            lappend bins $bank $::gt_lab(main,[string toupper $bank]_BANK) 0
+        }
+    }
+    lappend bins ram2 [L RAM2_BANK] 0 snd [L SND_BANK] 0
+    foreach {name bank ofs} $bins {
         set path $base.$name.bin
         if {![file exists $path]} { error "gate: no $path: the labels cannot be tied to the ROM" }
         set f [open $path rb]
         set b [read $f]
         close $f
-        set at [expr {$bank * 8192}]
+        set at [expr {$bank * 8192 + $ofs}]
         if {$b eq "" || [string range $rom $at [expr {$at + [string length $b] - 1}]] ne $b} {
             error "gate: [file tail $path] is not the ROM's bank $bank: the labels beside [file tail $base.rom] are another build's"
         }

@@ -164,6 +164,9 @@ eb_tab:    equ VARS+1152       ; E480h: EB_N x EB_LEN: the bullets ($FF983C's en
                                ; (8.8: +8, +10), the spark's ticks (+$1F: +12), drawn (+13: bit 0 on the
                                ; sprite plane, bit 1 left out by the budget, bit 7 EC), sprite y, x (+14)
 bcnt:      equ VARS+1280       ; E500h (page-aligned): the sprites on each line of the budget's window
+ene_b:     equ VARS+06F1h      ; E6F1h: the enemies' blob's first bank (stage_set: ENE_BANK, or st_ebank
+                               ;   when the map has EN2): en2_rec, pool_src_e (F5a a5; E6ADh-E6F0h and
+                               ;   E6F2h-E6FFh kept for docs/F5_DESIGN.md 1.3's ty_idx, h_on, ...)
 sat_buf:   equ VARS+1536       ; E600h: 4 (MAXEN + MAXSPR + EB_N + NSHOTS) + 1 bytes: the enemy's,
                                ; RoboCop's, the bullets' and the shots' attributes, 4 bytes each, then 216
 rec_n:     equ set_rows+2*SET_ROWS ; his record's main entries
@@ -250,48 +253,55 @@ st_cam_max: equ st_cols2+2     ;   the spawner's end (a word: 256 + 16 x columns
 st_xend:   equ st_cam_max+2    ;   a spare byte (0; the tiles' bank before E1: st_strips), its map's
 st_spare:  equ st_xend+2       ;   bank, its spawn list's bank and records, its tune (the MSX's number),
 st_mbank:  equ st_spare+1      ;   its time (minutes), nonzero for map 1 (its crates, its police car's
-                               ;   light, ED-209)
+                               ;   light, ED-209); since F5a's a5 (ST_LEN 17) its type bank (F5a's FAR6,
+                               ;   0: none), its boss bank (0: none) and EN2's first bank (0: the
+                               ;   enemies' pictures from ENE, stage 1's blob; docs/F5_DESIGN.md 1.3)
 st_sbank:  equ st_mbank+1
 st_sn:     equ st_sbank+1
 st_tune:   equ st_sn+1
 st_time:   equ st_tune+1
 st_one:    equ st_time+1
-st_carry:  equ st_one+1        ; 6 bytes: the next round's score (4, BCD), lives and round, kept by
+st_xbank:  equ st_one+1
+st_bbank:  equ st_xbank+1
+st_ebank:  equ st_bbank+1
+st_carry:  equ st_ebank+1      ; 6 bytes: the next round's score (4, BCD), lives and round, kept by
 ST_CARRY:  equ 6               ;   restart's clear in the next round's mode (msx/game.asm; 0: a new game)
 r_gnd:     equ st_carry+ST_CARRY   ; RoboCop on the arcade's ground (the maps but 1, msx/pground_far.asm):
 r_lastx:   equ r_gnd+1         ;   the ground's cell byte ($FFB255), his x and y before the tick's moves
 r_lasty:   equ r_lastx+2       ;   (words, $FFB24E, $FFB250), the four probes' cells ($FFB272-$FFB279's
 pg_p:      equ r_lasty+2       ;   low bytes), nonzero: no jump this tick (a slope, a stair flight off
-pg_nojump: equ pg_p+4          ;   its top row); E2F0h-E2FAh
+pg_nojump: equ pg_p+4          ;   its top row); E2F3h-E2FCh (E2FDh-E2FFh free)
 ENE_SLOT0: equ 20              ; slot 0's pattern slots, 20-31 (12: the street thugs' main entries)
 ENE_SLOT1: equ 32              ; slot 1's, 32-45 (14: the gunman's); a cut pair's one-layer version
                                ; goes into its A's slot
 E_SET_ROWS: equ 2+4*MAXEN      ; a set's copy of a slot's colour rows: place, count | flash, rows
 DR_ON:      equ 0               ; a slot's draw block: drawn this tick (its rows' sources ready)
-DR_PIC:     equ 1               ; its picture (tools/msxenemies.py's id)
-DR_BANK:    equ 2               ; its record's bank
-DR_N:       equ 3               ; its main entries
-DR_M:       equ 4               ; its pairs' one-layer versions
-DR_MAIN:    equ 5               ; word: its main entries (8000h window)
-DR_TAIL:    equ 7               ; word: its tail
-DR_AY:      equ 9               ; its anchor's page line (low byte)
-DR_AX:      equ 10              ; word: its anchor's x on the sprite plane
-DR_UP:      equ 12              ; 1: its rows move up a line (one would have y 216)
-DR_PB:      equ 13              ; its first pair in the merged tables (en_cut's bit)
-DR_NROWS:   equ 14              ; its rows this tick
-DR_SLOT:    equ 15              ; its first pattern slot
-DR_SETPIC:  equ 16              ; 2: the picture each set's slots hold (FFh: none)
-DR_SETCUT:  equ 18              ; 2: the cuts each set's slots hold (its pairs' bits)
-DR_FLASH:   equ 20              ; a hit's flash this tick
-DR_PLACE:   equ 21              ; its first row's attribute
-DR_ROWS:    equ 22              ; 2 x E_SET_ROWS: the rows each set's colour table holds
+DR_PIC:     equ 1               ; word: its picture (tools/msxenemies.py's id; bit 15 DR_MIR: drawn
+DR_MIR:     equ 8000h           ;   as the mirror of the stored picture, docs/F5_DESIGN.md section 3)
+DR_BANK:    equ DR_PIC+2        ; its record's bank
+DR_N:       equ DR_BANK+1       ; its main entries
+DR_M:       equ DR_N+1          ; its pairs' one-layer versions
+DR_MAIN:    equ DR_M+1          ; word: its main entries (8000h window)
+DR_TAIL:    equ DR_MAIN+2       ; word: its tail
+DR_AY:      equ DR_TAIL+2       ; its anchor's page line (low byte)
+DR_AX:      equ DR_AY+1         ; word: its anchor's x on the sprite plane
+DR_UP:      equ DR_AX+2         ; 1: its rows move up a line (one would have y 216)
+DR_PB:      equ DR_UP+1         ; its first pair in the merged tables (en_cut's bit)
+DR_NROWS:   equ DR_PB+1         ; its rows this tick
+DR_SLOT:    equ DR_NROWS+1      ; its first pattern slot
+DR_SETPIC:  equ DR_SLOT+1       ; 2 words: the picture each set's slots hold, DR_MIR included (FFFFh:
+                               ;   none)
+DR_SETCUT:  equ DR_SETPIC+4     ; 2: the cuts each set's slots hold (its pairs' bits)
+DR_FLASH:   equ DR_SETCUT+2     ; a hit's flash this tick
+DR_PLACE:   equ DR_FLASH+1      ; its first row's attribute
+DR_ROWS:    equ DR_PLACE+1      ; 2 x E_SET_ROWS: the rows each set's colour table holds
 DR_RSRC:    equ DR_ROWS+2*E_SET_ROWS ; MAXEN x 4: its rows' pool entries (bank, offset word) and EC bits
 DR_SY:      equ DR_RSRC+4*MAXEN ; word (the vertical maps): its anchor's screen line + 15 - DR_UP
 DB_LEN:    equ DR_SY+2         ;   (en_y - v_eby + 8 - DR_UP): a row is shown while + dy is 0-214
-db_blk:    equ VARS+1792       ; E700h: 2 x DB_LEN
-st_strips: equ db_blk+2*DB_LEN  ; E884h: 64 bytes, the map's tile strips (32 at most): each its bank
+db_blk:    equ VARS+1792       ; E700h: 2 x DB_LEN (199 since F5a's step a3: DR_PIC and DR_SETPIC words)
+st_strips: equ db_blk+2*DB_LEN  ; E88Eh: 64 bytes, the map's tile strips (32 at most): each its bank
                                ;   and its offset's high byte, at 8000h (stage_set; E1, docs/ROM_BUDGET.md)
-st_rows:   equ st_strips+64    ; E8C4h: stage_set's copy of the map's st_tab2 row (ST2_LEN): its rows,
+st_rows:   equ st_strips+64    ; E8CEh: stage_set's copy of the map's st_tab2 row (ST2_LEN): its rows,
 st_flags:  equ st_rows+1       ;   flags (bit 0: the vertical scroll, the HUD in page 3), the view's
 st_viewy:  equ st_flags+1      ;   first line under the arcade's camera (34 or 48), the camera's L
 st_L:      equ st_viewy+1      ;   ($188B2), RoboCop's start x, y, the camera's start x, y, its last y
@@ -300,7 +310,7 @@ st_ry0:    equ st_rx0+2
 st_cx0:    equ st_ry0+2
 st_cy0:    equ st_cx0+2
 st_cymax:  equ st_cy0+2
-cam_y:     equ st_cymax+2      ; E8D2h: word, the arcade's camera y (256 in the maps of one page)
+cam_y:     equ st_cymax+2      ; E8DCh: word, the arcade's camera y (256 in the maps of one page)
 nx_r23:    equ cam_y+2         ; the vertical maps (st_flags bit 0): R#23 for the tick's display (the
 cur_r23:   equ nx_r23+1        ;   view's first map line & 255), the one shown (the VBL's), the R#19s'
 r19_adj:   equ cur_r23+1       ;   offset (cur_r23 - VIEW_Y: msx/sound.asm arm_r19; 0 in maps 1 and 5)
