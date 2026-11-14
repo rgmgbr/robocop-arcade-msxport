@@ -109,6 +109,7 @@ camv_rdy:  equ FAR_AT+24       ;   the V9938's tick hold,
 lift_tick: equ FAR_AT+27       ;   the lifts (msx/lift_far.asm): their tick, RoboCop on one
 lift_go:   equ FAR_AT+30
 cad_far:   equ FAR_AT+33       ;   (main, P7) a picture's ticks (msx/frame.asm cad_set)
+st_after:  equ FAR_AT+36       ;   (maps 2-7, the tick after the round's gun draw) the tune, control next
 bk_tick5:  equ FAR_AT          ; msx/far5.asm's (FAR5_BANK, the engine bank, room r1): the motorcycle's
 bk_clear5: equ FAR_AT+3        ;   VDP picture (msx/bikevdp.asm): its tick, its clear, its job's step
 bk_feed5:  equ FAR_AT+6        ;   (through msx/isr.asm bk_tick_w, bk_clear_w, bk_feed_w);
@@ -176,7 +177,8 @@ fo_nbr:    equ RAM2_AT+24
 cr_wallj:  equ RAM2_AT+27       ; (the crates' wall for msx/knock.asm: Z when it put him back)
 WORLD_Y0:  equ 256             ; the arcade's world y of the page's line 0
 FLOOR_Y:   equ 480             ; stage 1's street (world y of RoboCop's feet)
-GUN_X:     equ 985             ; provisional: the gun is drawn here (logged, docs/ARCADE_ANALYSIS.md)
+GUN_CAM:   equ 034Fh-256       ; map 1's gun draw: its state 0 (t02_map1 $952A, the tick's end) asks it
+                               ; once the camera's x is $34F (cam_x + 256) and he has no gun
 ; ENERGY (RoboCop's energy at a life's start; the arcade's default is Medium, 40: its DIP "Player
 ; Energy" gives Low 32, Medium 40, High 48, Very High 56, $2A08) and DAMAGE_X (his losses times it;
 ; 1 the arcade's own, the user's choice 2026-11-07) come from the build: rom.inc, make ENERGY=, DAMAGE=

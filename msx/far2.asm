@@ -20,6 +20,7 @@ j_camv_rdy:  jp x_camv_ready
 j_lift_tick: jp x_lift_tick
 j_lift_go:   jp x_lift_go
 j_cad_far:   jp x_cad_set        ; (P7: main's picture ticks, at the bank's end)
+j_st_after:  jp x_st_after       ; (maps 2-7: the tick after the round's gun draw)
         include "camlocks.inc"  ; (the camera's locks by map: tools/mkrom.py)
 
         include "gameinit_far.asm"
@@ -328,8 +329,12 @@ x_st_open:                      ; (after isr_install: READY? on screen)
         call fx_open
         ld b,3
         call fx_waitn
+        ld a,(st_one)           ; map 1's tune now (stage_tune's step 2: no draw before the camera's $34F);
+        or a                    ; the other maps' after his gun's draw (x_st_after)
+        jr z,so0
         ld a,(st_tune)          ; the map's tune (stage 1's $33, the MSX's 1)
         ld (mus_q),a
+so0:
         xor a
         ld (fx_wait),a
         ld (fx_tmode),a
@@ -350,6 +355,20 @@ so1:
         ld a,c
         cp 18
         jr c,so1
+        ret
+
+; --- maps 2-7, the tick after the round's gun draw (msx/robocop.asm st_ground: st_step 2 and the draw
+; over): stage_tune's step 2 ($3B60) sends the map's tune ($38 once the boss phase has begun: none before
+; the round's draw in the port) in the pass whose joystick it still clears; control from the next tick
+; (step 3). MAME, round 2 (build/m2/fid2/mame/r2s; build/m2/arcade/refute/none): the draw's bit cleared
+; in tick 35, the tune $35 in tick 36, the first tick that reads the joystick 37.
+x_st_after:
+        xor a
+        ld (st_step),a
+        ld (joy),a
+        ld (joy_new),a
+        ld a,(st_tune)
+        ld (mus_q),a
         ret
 
 ; --- the shutter (MAME, frame by frame): its opening reveals every other line from the screen's

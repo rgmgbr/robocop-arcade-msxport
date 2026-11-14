@@ -463,6 +463,9 @@ gr_close:  equ rp_tab+2*RP_N   ; 1: a grenade within his fist this tick (msx/bul
 r_place:   equ gr_close+1      ; the attribute table's places this tick (msx/robosprites.asm, the arcade's
 sh_place:  equ r_place+1       ;   order): his rows', his shots', the bullets' (after an explosion's slot,
 b_place:   equ sh_place+1      ;   list 4, on top)
+st_step:   equ b_place+1       ; the round's start (stage_tune's steps, $FF9D08), maps 2-7: 3 its first tick
+                               ;   (the objects run once), 2 his gun's draw (they wait), 0 done (the tune
+                               ;   and control: msx/far2.asm x_st_after); map 1: 0
 ; engine 2's work tables (docs/ENGINE2_PLAN.md), D100h-DFFFh: above ISR8_AT's routine, under VARS
 ERAM:      equ 0D100h
 TC_TILES:  equ 512             ; a stage's tiles at most (tools/mkrom.py checks)

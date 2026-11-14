@@ -401,13 +401,20 @@ robo_init:                      ; (init, once) his starting values: init has zer
         ld (r_aim),a
         ld a,8
         ld (r_dir),a
-        ld a,(st_one)           ; (the other maps: his gun out from the start, as the arcade's RoboCop
-        or a                    ; comes from map 1 with it; its draw's end: msx/shots.asm)
-        ret nz
-        inc a
-        ld (r_gun),a
-        ld a,4
-        ld (r_walk),a
+        ld a,(st_one)           ; maps 2-7: no gun in his hand; the round starts with its draw (stage_tune's
+        or a                    ; step 0, $3B94: $FFB3CA bit 0 in every map but 1), whose first tick the
+        ret nz                  ; arcade runs before the shutter opens: here its first step set up as that
+        inc a                   ; tick leaves it (player_st0 $17BBC: robo_script_table's $2F, 8; frame $2F,
+        ld (r_seq),a            ; a tick of its 4 counted; msx/shots.asm sg_seq goes on), so that the
+        ld (r_walk2),a          ; frames, $4A and the draw's end come on the arcade's ticks after the
+        ld a,0C0h               ; shutter. The objects run once in the round's first tick, then wait for
+        ld (r_f237),a           ; the draw's end (st_step 3, msx/enemies.asm en_wait); the tick after it
+        ld a,8                  ; the joystick is cleared once more and the tune comes, control the next
+        ld (seq_last),a         ; (st_step 2, msx/far2.asm x_st_after). A lost life keeps his gun and the
+        ld a,02Fh               ; tune (the user's answer 5, 2026-11-14; the arcade's continue draws the
+        ld (r_body),a           ; gun again)
+        ld a,3
+        ld (st_step),a
         ret
 
 ; --- the play field's first screen (msx/scroll.asm): V9958, the ring
