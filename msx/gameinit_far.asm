@@ -604,6 +604,9 @@ foi2:
         xor a
         ld (fo_dirty),a
         ld (fo_busy),a
+        ld (fo_ers),a           ; (none to erase, no erase under way, no row departing: F5a's a9)
+        ld (fo_ej),a
+        ld (fo_dep),a
         ld (fo_st),a
         ld a,FO_N               ; (all the arcade shows; a test build's keys 6-8 change it)
         ld (fo_lim),a

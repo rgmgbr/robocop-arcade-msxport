@@ -998,6 +998,69 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   pal_base (an address of the build), st_xbank and st_bbank, ty_idx by address; the camera gates name the
   bullets (eb_fire's window); negctl 45 of 45.
 
+**F5a a8's step 0, the gate's harness (2026-11-14; report build/archive/m2/f5a/a8a9.md):**
+- tools/gate/mask_logic.txt masks the map's pictures' banks (spr_hb, bm_b, gn_b, fld_b, fld8_b, bk_b:
+  msx/far4.asm x_map_set), the build's as st_mbank's line: a blob that grows no longer parts every
+  same-logic replay at tick 1.
+- The turbo R's map 1 dumps are 24-60, 66 and 96 s (queue.tcl): on Hard its walk ends in a game over at
+  72.4 s, in ED-209's fight, and the new game's first picture comes at 94.3 s, so the dump asked at 90 s
+  was made at 94.29 s (fid2's gate); 66 s shows the fight.
+- negctl on map 2's look's archived run (build/m2/look/negctl_t93): 45 of 45; `make test` 119 OK.
+
+**F5a a8, the generalised mover (2026-11-14; report build/archive/m2/f5a/a8a9.md, F5_DESIGN 6.9):**
+- msx/bikevdp.asm draws actor 0 (the street slot's object of a class: vm_ctab, the bike's entry) from its
+  class's home for the map's kind; on the vertical maps its box is cut to the rows the ring holds
+  (dr0-dr1) and may cross the ring's seam (vm_copy splits the copies); vscroll_far.asm's vm_trim takes a
+  departing ring row out of the box drawn before a row job; no job starts while a row job is pending; the
+  grenades and the crates' explosion stay over it (steps 55-56, an end through the scratch). A second
+  bike on a vertical map now loads its set again (its band's slots had been freed: a latent fault).
+- 8.2's fault 2 (map 2's bikes) stays fixed on main: the bike drawn in 44 of map 2's dumps (m2s, five
+  machines), its slabs in page 2's band.
+- Checks (openMSX 22): lab 94 (LAB=94: a motorcycle frozen across the seam, the camera driven up and down
+  past it, the explosion and a grenade over it) 45 of 45 pictures exact on the Expert, the HB-F1XDJ and
+  the FS-A1GT, the VRAM write watch 0 faults (every mover write inside its box, in rows drawn, never
+  across a page's line 255), the trims at the top and the bottom, the seam's split copies and the over
+  pass (boom and grenade) seen in the command logs; map 1 61 of 61 exact; map 2 to its end exact but the
+  V9958's known field-object spot at 70-73 s (map x 974-977, as fid2's build: 4 on the HB-F1XDJ, 3-4 on
+  the C-BIOS MSX2+); same logic as fid2's up to known VDP gates (map 1: ticks 504 fo_free and 467
+  bm_on; map 2: 482 and 485 cam_y); on the same course -0.11 to +0.91 % of fid2's time, the longest tick
+  equal; map 1's speed 15 of 15 rows within fid2's reference; too fast 0, audit clean, Pico+ 0.
+- FAR5 +1,159 bytes (2,044 free), FAR2 +105; fixed code unchanged (16,080 TAG=93; cheat 16,104).
+
+**F5a a9, the field objects by rows (2026-11-14; report build/archive/m2/f5a/a8a9.md, F5_DESIGN 6.10):**
+- On the vertical maps a gunman up high is captured and drawn only while all his rectangle's rows are
+  drawn and none is the row a row job is about to take (tested once a job's start; the maps of one page
+  keep the path before a9). Before a row job takes a ring row, each object drawn on it is erased first by
+  a job of picture 0 while the row is still drawn (the row job waits, the V9958's columns go on); it keeps
+  its captures and is drawn again once its rows are. vr_done marks the objects meeting the new row.
+- The mover trimmed (a8's per-command work: the slabs' code before a8 on the maps of one page, steps
+  55-56 skipped with no grenade or explosion drawn, the class's bank, pictures and reader in RAM) and a
+  fault of the trim found by the gate and fixed before the commit (a home looked up with no class: a 3 s
+  stall).
+- Lab 95 (the lab 94 build, the camera's y driven past map 2's first gunman): erased when his rows leave,
+  drawn again when they come back; 26 of 26 pictures exact on the HB-F1XDJ and the FS-A1GT, 8 of 8 on the
+  Expert where its page holds the camera's x (5 more where the forced camera's x jumped off the V9938's
+  page: a lab artifact); the field objects' writes only in rows drawn (80, 0 faults). Lab 94 again 45 of
+  45 with the over pass.
+- The gate (gate_a9, against ref_fid2_omsx22.tsv): every picture exact (map 1 61, maps 2, 3 and 5 92, the
+  light 20, the cheat chain 8; the turbo R's dump now at 66 s); the VDP rules PASS (split, at-once writes,
+  the Hotbit's gaps, the interrupt delay 68.3 T worst, the R800's slots 0 VDP ticks off, too fast 0, audit
+  clean, Pico+ 0); the front 35 moments, the tunes, the cheat chain, the texts PASS; same logic as fid2's
+  over every tick on map 1 (Expert, 1,389 ticks), map 3 (both) and map 5 (HB-F1XDJ), parted at known VDP
+  gates elsewhere (map 1 HB-F1XDJ 587 fo_free; map 2 487 and 728 cam_y; map 5 Expert 119 bm_on). Speed,
+  holds and stops fail on rows past the walks' partings and on three phase points: the Expert's map 5
+  crowd (five gunmen rising, 67.6 s: its longest tick 30 VBLs against 23, the 3 s around it 37 ticks in 180
+  VBLs against 37 in 179; it moved 20-30 VBLs across this step's builds), the C-BIOS MSX2's map 1 40-100 s
+  (3 held passes more, a gap +50 ms at 92.7 s) and the Expert's map 3 (8 stops more, 42 VBLs), whose code
+  is the same in every build here (their replays +0.35/+0.09 %): the phase map 3 starts at after maps 1
+  and 2. m2s: the V9958's known field spot (map x 974-977, 70-72 s, as fid2's build) and the dumps past
+  map 2's end.
+- On the same course (the replays): +0.00 to +0.58 % of fid2's time on maps 1 (Expert, every tick), 2, 3
+  and 5, the longest tick within a VBL; the HB-F1XDJ's map 1 the same to the millisecond until 28.4 s,
+  where the bike's look-ahead took one VBL more and its boxes went another way: +1.8 % to tick 586.
+- FAR5 6,564 bytes (1,628 free), FAR2 7,248; fixed code unchanged (16,080 TAG=93, cheat 16,104); ROM
+  budget 173 of 256.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:

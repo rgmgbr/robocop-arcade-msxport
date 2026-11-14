@@ -65,8 +65,9 @@ from gatelib import PARTED, SCENE_MAP, GateError, Labels, run_main, sha256, stat
 R800 = ("Panasonic_FS-A1GT", "Panasonic_FS-A1ST")       # the machines whose split is the R800's
 GATE_SCENES = {"m1": "map 1", "m2": "maps 2, 3 and 5", "m3": "maps 2, 3 and 5", "m5": "maps 2, 3 and 5"}
 WINDOWS = {"m1": [(20, 40), (40, 100)], "m2": [(30, 63)], "m3": [(41, 82)], "m5": [(54, 92)], "m2s": [(30, 100)]}
-# the turbo R's walk of map 1 ends in a game over at 63.8 s (test92: the front, then a new game at 85.5 s):
-# its second window ends before it (the whole run's window, from RUN_FROM, holds the rest)
+# the turbo R's walk of map 1 ends in a game over at 63.8 s (test92: the front, then a new game at 85.5 s;
+# on Hard, fid2 on, at 72.4 s, a new game at 94.3 s): its second window ends before it (the whole run's
+# window, from RUN_FROM, holds the rest)
 WINDOWS_TAG = {"g_m1": [(20, 40), (40, 60)]}
 RUN_FROM = 8.0                      # s: the ticks and pictures are logged from here (gate.tcl gt_ticks_on)
 STANDARD = ("gate", "cheat", "front")   # the lists every gate is made of (README section 1)

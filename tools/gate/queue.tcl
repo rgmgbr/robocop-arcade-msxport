@@ -132,8 +132,10 @@ proc gt_seq {from to step} {
 }
 # gt_jobs LIST ROM [...]: a job list for gq_go. Tags are <machine letter>_<run>.
 #   gate ROM       the gate (24 runs): map 1's walk to 130 s on the five machines (13 dumps at 24-96 s;
-#                  the turbo R's 24-60, 90 and 96 s: its walk ends in a game over at 63.8 s and a new
-#                  game shows its first picture at 85.5 s, so a dump asked between is made there);
+#                  the turbo R's 24-60, 66 and 96 s: on Hard (fid2 on) its walk ends in a game over
+#                  at 72.4 s, in ED-209's fight, and a new game shows its first picture at 94.3 s; the
+#                  dump at 66 s shows the fight, the one at 96 s the new game: test92's walk, on Normal,
+#                  ended at 63.8 s and its dumps were 90 and 96 s);
 #                  maps 2 and 3 on the five and map 5 on the Expert and the HB-F1XDJ, each with its
 #                  dumps and the raster timing log (map 2: to 63 s, dumps 48-62 s, the log from 24.5 s
 #                  for 2,300 frames; map 3: to 82 s, 62-76 s, from 40 s for 2,400; map 5: to 92 s,
@@ -153,7 +155,7 @@ proc gt_jobs {list rom args} {
     switch -- $list {
         gate {
             foreach {l m s1 s2} $::GT_MACH {
-                set d [expr {$l eq "g" ? [concat [gt_seq 24 60 6] {90 96}] : [gt_seq 24 96 6]}]
+                set d [expr {$l eq "g" ? [concat [gt_seq 24 60 6] {66 96}] : [gt_seq 24 96 6]}]
                 lappend jobs [list g $rom $m ${l}_m1 m1 $s1 130 $d 0 0 0 {hp_on 20 130}]
             }
             foreach {l m s1 s2} $::GT_MACH { lappend jobs [list g $rom $m ${l}_m2 m2 $s2 63 [gt_seq 48 62 2] 24.5 2300 0 {hp_on 30 63}] }
