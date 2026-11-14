@@ -8,8 +8,8 @@ The converters write two sets of pictures into build/conv:
   tests/data/stage1_conv.sha256 (tests/test_stage1_frozen.py).
 - maps 2-7's (M27), in build/conv/m27 (tools/m27.py: option A with red; `make m27`): RoboCop's whole
   set for the checks and his delta for the ROM, the enemies in one facing (the blob EN2), the atlas in
-  the object palettes 10 and 8, the explosion, the grenade, and the motorcycle as stage 1's pictures
-  through the recolour table (no blob of its own).
+  the object palettes 10 and 8, the explosion, the grenade, and the motorcycle (its own conversion since
+  map 2's look, the rider in olive as the arcade's: tools/msxbike.py --m27 --own).
 ED-209 and the HUD are stage 1's in every map.
 
 A map's scenery: stage 1's is build/conv/stage1; a map of BUILT is build/conv/m27/stage<N>, under its own
@@ -46,7 +46,7 @@ ROM = {
           "boom": "boom.bin", "gren": "gren.bin", "bike": "bike.bin"},
     M27: {"robocop_delta": "m27/robocop_delta.bin", "enemies": "m27/enemies2.bin",
           "field": {10: "m27/field.bin", 8: "m27/field8.bin"}, "boom": "m27/boom.bin", "gren": "m27/gren.bin",
-          "bike": "bike.bin", "bike_remap": "m27/bike_remap.inc"},
+          "bike": "m27/bike.bin"},
 }
 # Stage 1's converter outputs, frozen byte for byte (their previews, .png, are not part of the ROM).
 STAGE1_FILES = (

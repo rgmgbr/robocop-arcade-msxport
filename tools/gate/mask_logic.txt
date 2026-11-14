@@ -86,8 +86,6 @@ x_end+*
 # (st_one set) keeps its words there: compared
 @MAPRAM+768..MAPRAM+1279?st_one
 @MAPRAM+3072..MAPRAM+3327?st_one
-# maps 2-7: the set-up's tables in MAPRAM (msx/far4.asm x_map_set, map 2's look): LDTAB (the bike's
-# colours, C200h-C2FFh) and PAL_RAM (the map's palette under the grades, C900h-C95Fh): constants, not
-# logic; map 1's words there are compared
-@MAPRAM+512..MAPRAM+767?st_one
+# maps 2-7: the set-up's table in MAPRAM (msx/far4.asm x_map_set, map 2's look): PAL_RAM (the map's palette
+# under the grades, C900h-C95Fh): a constant, not logic; map 1's words there are compared
 @MAPRAM+2304..MAPRAM+2399?st_one
