@@ -62,8 +62,8 @@ xfp_go:
         ld (fo_cb+13),a
         ld a,(xf_w)             ; NX
         ld (fo_cb+8),a
-        ld hl,FC_Y              ; the lines both rectangles hold: d = our line - its
-        ld de,FC_Y
+        ld hl,(fc_y)            ; the lines both rectangles hold: d = our line - its
+        ld de,(fc_y)
         ld a,(xf_d)
         or a
         jp p,xfp2
@@ -345,14 +345,14 @@ xfl6:
         ld d,0
         add hl,de
         ld (fo_cb+2),hl
-        ld a,(xf_r0)            ; DY = FC_Y + r0 + v0 - d (its line v0 in our rectangle)
+        ld a,(xf_r0)            ; DY = fc_y + r0 + v0 - d (its line v0 in our rectangle)
         ld hl,xf_v0
         add a,(hl)
         ld hl,xf_d
         sub (hl)
         ld e,a
         ld d,0
-        ld hl,FC_Y
+        ld hl,(fc_y)
         add hl,de
         ld (fo_cb+6),hl
         xor a

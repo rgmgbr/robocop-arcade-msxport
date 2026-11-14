@@ -239,6 +239,8 @@ fg_over:                        ; no life left. The arcade (one life, continues 
         call sfx
         call fx_close           ; (the continue's tune, $3C, from the death's end: tune 4, 3 s)
         call fv_top             ; (the vertical maps: the play field's top line back to VIEW_Y)
+        ld hl,tx_on             ; GAME OVER's edge as on map 1 (msx/far4.asm x_tx_on: the screen black)
+        call far4_go
         xor a                   ; the display unscrolled on page 0 (the VBL writes these: V9938 R#2
         ld (cur_b),a            ; and R#18, V9958 R#26 and R#27: R#26 0, not is9958's ID 2, which put
         ld a,(is9958)           ; GAME OVER 16 px left on the MSX2+ and the turbo R since test48)
@@ -313,6 +315,8 @@ x_st_open:                      ; (after isr_install: READY? on screen)
         ex de,hl
         ld bc,24*256+011h
         call fx_hmmv
+        ld hl,tx_off            ; the map's own entry 11 (READY?'s edge was map 1's: msx/far4.asm x_tx_off),
+        call far4_go            ; shown from the next VBL, before the shutter opens
         ld b,9
         call fx_waitn
         ld a,030h

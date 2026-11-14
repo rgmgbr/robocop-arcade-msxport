@@ -128,7 +128,10 @@ mk_xy5:    equ FAR_AT+45       ;   them, FAR5 mapped first) and the grenade as a
 mk_col5:   equ FAR_AT+48
 gr_hit5:   equ FAR_AT+51
 scr_init:  equ FAR_AT          ; msx/far4.asm's (FAR4_BANK, the set-up bank, room r1; x_game_init calls
-spr_init:  equ FAR_AT+3        ;   them through msx/isr.asm far4_go): the screen's set-up, the sprite tables
+spr_init:  equ FAR_AT+3        ;   them through msx/isr.asm far4_go): the screen's set-up, the sprite tables,
+map_set:   equ FAR_AT+6        ;   the map's set (its palette, its pictures' banks), the texts' entry 11
+tx_on:     equ FAR_AT+9        ;   (msx/far2.asm x_st_open, fg_over: READY? and GAME OVER as on map 1)
+tx_off:    equ FAR_AT+12
 PACE_D:    equ 12              ; (P7's pace, V9938: msx/far2.asm x_cad_set) px from the page's edge
 FL_CLEAR:  equ 1               ; flow: the stage cleared (ED-209 gone, its jingle played),
 FL_OVER:   equ 2               ;   no life left

@@ -343,6 +343,10 @@ lf_n:      equ cam_blk+1       ; the map's lifts (msx/lift_far.asm), the one he 
 lf_slot:   equ lf_n+1          ;   tick's loop index ($FFB59E)
 lf_k:      equ lf_slot+1
 LF_RAM:    equ MAPRAM+0100h    ; their 9 slots (maps 2-7: MAPRAM holds their map's row table only)
+LDTAB:     equ MAPRAM+0200h    ; maps 2-7: the VDP loaders' byte table (docs/F5_DESIGN.md 1.3 ldtab): the
+                               ;   bike's stage-1 bytes in maps 2-7's colours (x_map_set, msx/bikevdp.asm)
+PAL_RAM:   equ MAPRAM+0900h    ; maps 2-7: the map's palette under the three grades (x_map_set; 96 bytes of
+                               ;   docs/F5_DESIGN.md 1.3's C900h-CBFFh)
 HUD:       equ VARS+1024       ; E400h-E47Fh: the HUD (tools/msxhud.py's cells, HUD_* places)
 h_row:     equ HUD             ; 32: the strip's cells this tick
 h_shown:   equ HUD+32          ; 32: the cells VRAM holds (FFh: to be drawn)
@@ -380,6 +384,22 @@ e_tl:      equ BUD+33          ; their pairs: 16 x (their band's first line, ran
 e_m:       equ BUD+65          ; the pairs in e_tl
 en_cut:    equ BUD+66          ; word: bit t, the pair t cut to its one-layer version this tick
 tb_nb:     equ BUD+68          ; a slot's bands (dy, rows) while en_prep reads them
+; the map's set (msx/far4.asm x_map_set, at the round's set-up; docs/FULL_PORT_PLAN.md 8.6: stage 1's
+; pictures and palette in map 1, maps 2-7's set in the maps tools/convsets.py's BUILT names), in the
+; budget's free bytes after tb_nb's 17 (E355h-E37Fh: no label, no reference before map 2's look)
+pal_base:  equ BUD+85          ; word: the palette's three grades (msx/isr.asm pal_of): pal_grades
+                               ;   (stage 1's, the fixed code) or PAL_RAM (the map's)
+spr_hb:    equ BUD+87          ; RoboCop's blob's head (the index, the shots' colour rows): SPR_BANK or
+                               ;   maps 2-7's delta's first bank (msx/robosprites.asm rec_of, bullets.asm)
+bm_b:      equ BUD+88          ; the crates' explosion's bank (msx/boom.asm: BM_BANK or BM27_BANK),
+gn_b:      equ BUD+89          ;   the grenade's (msx/gren.asm: GN_BANK or GN27_BANK),
+fld_b:     equ BUD+90          ;   the gunman up high's atlas's (FLD_BANK or FL27_BANK: object palette 10),
+fld8_b:    equ BUD+91          ;   his second atlas's, object palette 8 (FL28_BANK; 0: none, the map's $02
+                               ;   all in one palette)
+ms_set:    equ BUD+92          ; bit 0: maps 2-7's set (the bike's colours through LDTAB); bit 1: the
+                               ;   second atlas (the field caches in page 2: fc_y)
+fc_y:      equ BUD+93          ; word: the field caches' and scratch's line (msx/field.asm FC_Y, or FC2_Y)
+an_row:    equ BUD+95          ; the police car's light's map row (0: no car; msx/props.asm an_update)
 b_w0:      equ BUD+128         ; the window's first page line
 b_wn:      equ BUD+129         ; its lines
 b_line:    equ BUD+130         ; the band being checked: its first line

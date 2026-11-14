@@ -142,7 +142,7 @@ ffa2:
         ld (fo_cb+4),a
         xor a
         ld (fo_cb+5),a
-        ld hl,FC_Y
+        ld hl,(fc_y)
         ld (fo_cb+6),hl
         call fo_nxny            ; NX, NY
         ld a,0D0h
@@ -170,11 +170,11 @@ ff_bg:                          ; 2: the scratch: the cache (all of it)
         ld l,a
         ld h,0
         ld (fo_cb),hl           ; SX = FO_W k
-        ld hl,FC_Y
+        ld hl,(fc_y)
         ld (fo_cb+2),hl
         ld hl,FS_X
         ld (fo_cb+4),hl
-        ld hl,FC_Y
+        ld hl,(fc_y)
         ld (fo_cb+6),hl
         ld hl,FO_W
         ld (fo_cb+8),hl
@@ -223,7 +223,7 @@ ffc1:
         ld (fo_cb),a
         xor a
         ld (fo_cb+1),a
-        ld hl,FC_Y
+        ld hl,(fc_y)
         ld (fo_cb+2),hl
         call fo_nxny
         ld a,0D0h
@@ -558,7 +558,7 @@ fcm2:
         xor a
         ld (fo_cb+11),a
         ld (fo_cb+9),a
-        ld hl,FC_Y
+        ld hl,(fc_y)
         ld a,b
         add a,l
         ld l,a
@@ -566,10 +566,28 @@ fcm2:
         inc h
 fcm3:
         ld (fo_cb+6),hl
+        call fo_atl
         scf
         ret
 fr_none:
         or a
+        ret
+fo_atl:                         ; the gunman's second atlas (msx/field.asm FLD8_Y; x_map_set's fld8_b): a
+        ld a,(fld8_b)           ; palette-8 object's frames FLD8_Y - FIELD_Y0 lines lower than fld_tab says
+        or a
+        ret z
+        ld a,(fo_cur)
+        add a,2
+        call sl_ptr_a           ; HL -> its block (en_on's layout)
+        ld de,en_pal-en_on
+        add hl,de
+        ld a,(hl)
+        cp 8
+        ret nz
+        ld hl,(fo_cb+2)
+        ld de,FLD8_Y-FIELD_Y0
+        add hl,de
+        ld (fo_cb+2),hl
         ret
 
 fo_go:                          ; A = the command: fo_cb issued (the VDP idle: fo_feed's caller saw it)

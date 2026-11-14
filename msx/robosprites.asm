@@ -186,8 +186,8 @@ rec_of:                         ; A = composition: HL = its record (mapped at 80
         ld d,h
         add hl,hl
         add hl,de
-        ld a,SPR_BANK
-        call map8
+        ld a,(spr_hb)           ; (the index: stage 1's head, or maps 2-7's delta's: x_map_set; its records'
+        call map8               ; banks are counted from SPR_BANK either way, tools/sprblob.py)
         ld de,08000h
         add hl,de
         ld a,(hl)

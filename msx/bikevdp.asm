@@ -589,8 +589,21 @@ bkl2a:
         ld a,(iy+3)
         srl a
         ld b,a
+        ld a,(ms_set)           ; maps 2-7: stage 1's bytes in their entries, through LDTAB (msx/far4.asm
+        rrca                    ; x_map_set: tools/m27.py BIKE_REMAP; 44 T a byte against OUTI's 18)
+        jr c,bkl_r
         ld c,VDP_DATA
         call outi_b
+        jr bkl_d
+bkl_r:
+        ld d,LDTAB/256
+bkl_r1:
+        ld e,(hl)
+        ld a,(de)
+        out (VDP_DATA),a
+        inc hl
+        djnz bkl_r1
+bkl_d:
         ld (bk_ptr),hl
         pop bc
         djnz bkl2
