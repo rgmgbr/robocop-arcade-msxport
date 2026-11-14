@@ -27,7 +27,8 @@ set ::GT_BANKS {main far far2 far3 ram2 snd}
 # tests/test_gate.py checks that every L, B and W of tools/gate/*.tcl is listed here.
 set ::GT_NEED {
     main {
-        init SND_AT SND_BANK BANK_8000 FAR_AT FAR2_BANK ISR_RAM ERAM MAPRAM IM2_TAB VARS RAM3_AT RAM2_AT GNR ed_vc
+        init SND_AT SND_BANK BANK_8000 FAR_AT FAR_BANK FAR2_BANK FAR3_BANK RAM2_BANK ISR_RAM ERAM MAPRAM IM2_TAB VARS RAM3_AT RAM2_AT
+        GNR ed_vc
         FL_CLEAR ST_CARRY SL_LEN SL_TABN FO_N EB_LEN EB_N AN_NB CJ_END
         tick tk_go vh_applied anu5
         vbl_count st_map st_round st_carry flow cam_x cam_y rx ry cur_r23 d_page cur_b ED_PH sh_8 sh_a
@@ -52,9 +53,8 @@ proc gt_path {name} { file join $::GT_OUT $name }
 # --- the labels
 # gt_labels NAME: the labels of ROMS/game_NAME.rom, each file into ::gt_lab(BANK,LABEL) (the fixed
 # code's into tools/openmsx_game.tcl's ::rg_label too, a former ROM's dropped first). An error when a
-# file or a label of GT_NEED is missing, or when the ROM's header is not this port's (gt_header).
-# Labels of another build beside the ROM cannot be told here: their breakpoints never fire, and each
-# run that then logs nothing ends with a fault (gt_must).
+# file or a label of GT_NEED is missing, when the ROM's header is not this port's (gt_header), or when
+# the build's code files beside the labels are not the ROM's banks (gt_bins: labels of another build).
 proc gt_labels {name} {
     set ::gt_rom $name
     array unset ::rg_label
@@ -78,6 +78,32 @@ proc gt_labels {name} {
     }
     if {[llength $miss]} { error "gate: game_$name has no label [join $miss {, }]" }
     gt_header "$base.rom"
+    gt_bins $base
+}
+# gt_bins BASE: the labels are the ROM's: each code file the build made beside them (tools/mkrom.py's
+# inputs: BASE.code.bin, .far.bin, ...) is the ROM's bytes at its bank (the fixed code from the start)
+proc gt_bins {base} {
+    set f [open $base.rom rb]
+    set rom [read $f]
+    close $f
+    foreach {name bank} [list code 0 far [L FAR_BANK] far2 [L FAR2_BANK] far3 [L FAR3_BANK] ram2 [L RAM2_BANK] snd [L SND_BANK]] {
+        set path $base.$name.bin
+        if {![file exists $path]} { error "gate: no $path: the labels cannot be tied to the ROM" }
+        set f [open $path rb]
+        set b [read $f]
+        close $f
+        set at [expr {$bank * 8192}]
+        if {$b eq "" || [string range $rom $at [expr {$at + [string length $b] - 1}]] ne $b} {
+            error "gate: [file tail $path] is not the ROM's bank $bank: the labels beside [file tail $base.rom] are another build's"
+        }
+    }
+}
+# gt_sha PATH: a file's SHA-256 (the system's shasum; every result line names its ROM by it)
+proc gt_sha {path} {
+    if {[catch {exec /usr/bin/shasum -a 256 $path} out] && [catch {exec sha256sum $path} out]} {
+        error "gate: no SHA-256 of $path: $out"
+    }
+    return [lindex $out 0]
 }
 # L NAME [BANK]: a label's value; B, W: the RAM byte and word at a label. A missing label is an error
 # (and a fault of the run, gt_fault: inside a breakpoint openMSX would drop the error silently).
@@ -190,14 +216,17 @@ proc gt_clears {scene} {
 proc gt_clear {} { debug write memory [L flow] [L FL_CLEAR] }
 # gt_round_at ROUND: the game starts at ROUND: x_game_init (FAR2) takes the lives and the round a
 # next round's restart carries, st_carry's last two bytes
+# (its breakpoint must fire: gt_end makes it a fault when it did not, a run on map 1 instead)
 proc gt_round_at {round} {
     set ::gt_round $round
+    set ::gt_round_done 0
     set ::gt_round_bp [debug set_bp [L x_game_init far2] "\[debug read memory [L sh_a]\] == [L FAR2_BANK]" gt_round_set]
 }
 proc gt_round_set {} {
     debug remove_bp $::gt_round_bp
     debug write memory [expr {[L st_carry] + [L ST_CARRY] - 2}] 3
     debug write memory [expr {[L st_carry] + [L ST_CARRY] - 1}] $::gt_round
+    set ::gt_round_done 1
 }
 
 # --- what every run measures
@@ -240,8 +269,9 @@ proc gt_pico_hit {} {
     if {[llength $::gt_pico_pc] < 8} { lappend ::gt_pico_pc [format %04x [reg pc]] }
 }
 # gt_ticks_on T0: from T0 s a line a logic tick into TAG_ticks.txt (at tk_go: the time, the VBL count,
-# ED-209's phase, the camera's x) and a line a picture shown into TAG_pics.txt (at vh_applied: the
-# time, the VBL count); tools/ticklen.py's formats
+# ED-209's phase, the camera's x, the map, flow: the gates check which map and moment they judge) and a
+# line a picture shown into TAG_pics.txt (at vh_applied: the time, the VBL count); tools/ticklen.py's
+# formats (its first four columns)
 proc gt_ticks_on {t0} {
     set ::gt_tkf [gt_open ${::gt_tag}_ticks.txt]
     set ::gt_pcf [gt_open ${::gt_tag}_pics.txt]
@@ -253,7 +283,7 @@ proc gt_ticks_on {t0} {
 }
 proc gt_tick_hit {} {
     incr ::gt_nt
-    puts $::gt_tkf "[format %.5f [machine_info time]] [B vbl_count] [B ED_PH] [W cam_x]"
+    puts $::gt_tkf "[format %.5f [machine_info time]] [B vbl_count] [B ED_PH] [W cam_x] [B st_map] [B flow]"
 }
 proc gt_pic_hit {} {
     incr ::gt_np
@@ -270,7 +300,9 @@ proc gt_mus_hit {} {
 }
 # gt_dump_shown T NAME: at T s, the next time the VBL has set a tick's display (vh_applied: VRAM, the
 # registers and the RAM agree there), tools/openmsx_game.tcl's rg_dump into OUT/dumps/NAME.* (what
-# tools/checkframe.py reads). ::gt_dumped lists the dumps made, with the map each one shows.
+# tools/checkframe.py reads). ::gt_dumped lists the dumps made, with the time, the map each one shows,
+# the round and flow (frames.py: a dump of another map, of a moment out of play or late is not judged
+# as the one asked).
 proc gt_dump_shown {t name} {
     lappend ::gt_asked $name
     after time $t [list gt_arm $name]
@@ -282,7 +314,7 @@ proc gt_shown {name} {
     debug remove_bp $::gt_bps($name)
     unset ::gt_bps($name)
     rg_dump [file join $::GT_OUT dumps $name]
-    lappend ::gt_dumped "$name [format %.3f [machine_info time]] map [B st_map] round [B st_round]"
+    lappend ::gt_dumped "$name [format %.3f [machine_info time]] map [B st_map] round [B st_round] flow [B flow]"
 }
 proc gt_dump_name {tag t} {
     if {$t == int($t)} { return "${tag}_[format %03d [expr {int($t)}]]" }
@@ -306,6 +338,8 @@ proc gt_begin {rom machine tag script} {
     set ::gt_nt 0
     set ::gt_np 0
     set ::gt_checks none
+    set ::gt_round 0
+    set ::gt_round_done 0
     set ::rg_tf 0
     set ::gt_pico 0
     set ::gt_pico_pc {}
@@ -329,6 +363,7 @@ proc gt_end {{note ""}} {
         if {![regexp {,([0-9a-f]+)} $k -> pc] || [expr 0x$pc] >= $::GT_PAGE1} { lappend audit "$k=$::rg_va($k)" }
     }
     if {[llength $::gt_dumped] != [llength $::gt_asked]} { gt_fault "dumps [llength $::gt_dumped] of [llength $::gt_asked]" }
+    if {$::gt_round && !$::gt_round_done} { gt_fault "the start round $::gt_round never applied (x_game_init's breakpoint did not fire)" }
     set st [expr {[llength $::gt_faults] ? "ERROR {[join $::gt_faults {; }]}" : "ok"}]
     set ::gt_res "$::gt_tag $st checks=$::gt_checks tf=$::rg_tf pico=$::gt_pico {$::gt_pico_pc} audit_non_bios={$audit} dumps=[llength $::gt_dumped]/[llength $::gt_asked] ticks=$::gt_nt pics=$::gt_np"
     if {$note ne ""} { append ::gt_res " $note" }

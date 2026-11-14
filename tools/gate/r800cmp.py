@@ -14,7 +14,11 @@ slot of each log: the count and the raster place (line, tick) of its earliest, m
 
 The gate: both logs have the same slots, and each slot's earliest, median and latest lie within --tol
 VDP ticks (12 by default) of the reference's (test92 against test90: 6 ticks, a phase of the run;
-a line is 1,368 ticks). Counts may differ (the runs' frames do).
+a line is 1,368 ticks). Counts may differ (the runs' frames do). And the run's own log, frame by frame
+(split.py's account, without its rules for the writes that act at once: the R800's last palette write
+lands in line 203): every frame with the display on at line 199 has its one split, its display off
+in line 199 after the latch, its display on before line 203's latch, no other display off and on in
+the picture; the log has the VBLs its job asked (--frames) and, with --map N, is of map N.
 
 Prints the slots side by side, then "PASS|FAIL r800cmp: N slots, the largest shift ... ticks".
 """
@@ -26,6 +30,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gatelib import TPL, ref_load, ref_save, run_main, short, tl_events, verdict  # noqa: E402
+import split  # noqa: E402
 
 
 def slots(path: str) -> dict:
@@ -54,10 +59,28 @@ def summary(path: str) -> dict:
     return {k: (len(l),) + tuple(l[i][0] * TPL + l[i][1] for i in (0, len(l) // 2, -1)) for k, l in slots(path).items()}
 
 
+def frame_faults(path: str, frames: int | None, want: int | None) -> tuple:
+    """split.py's frame by frame account of an R800 log: (its counts, its faults as text)."""
+    st, bad, _, _ = split.account(path, at_once=False)
+    kinds = {}
+    for b in bad:
+        kinds.setdefault(b[0], []).append(b[1])
+    out = ["%s: %s %d (frames %s)" % (short(path), k, len(v), ", ".join(str(x) for x in v[:4])) for k, v in kinds.items()]
+    out += ["%s: %s" % (short(path), w) for w in split.log_faults(path, st, frames, want)]
+    return st, out
+
+
 def run(pairs: list, tol: int = 12, gate: str = "r800cmp", runs: list | None = None, ref: str | None = None,
-        save: str | None = None) -> tuple:
-    """pairs: [(reference log, log)]; or runs: [(name, log)] against the reference file ref."""
+        save: str | None = None, frames: dict | None = None, maps: dict | None = None) -> tuple:
+    """pairs: [(reference log, log)]; or runs: [(name, log)] against the reference file ref. frames, maps:
+    {log: the VBLs its job asked, the map its scene shows}."""
     todo = [(short(r), summary(r), short(l), summary(l)) for r, l in pairs]
+    acc, faults = [], []
+    for log in [l for _, l in pairs] + [l for _, l in runs or []]:
+        st, f = frame_faults(log, (frames or {}).get(log), (maps or {}).get(log))
+        acc.append("%s: %d frames, %d with the display on at line 199, %d splits" % (
+            short(log), st["frames"], st["frames with the display on at line 199"], st["splits"]))
+        faults += f
     mine = {name: summary(log) for name, log in runs or []}
     if save:
         ref_save(save, gate.split()[0], [(name, slot, dict(n=v[0], lo=v[1], med=v[2], hi=v[3]))
@@ -90,9 +113,10 @@ def run(pairs: list, tol: int = 12, gate: str = "r800cmp", runs: list | None = N
             else:
                 missing.append("%s only in %s" % (key, ra if key in a else rb))
             out.append("%-12s | %-42s | %-42s%s" % (key, cell(a, key), cell(b, key), shift))
-    text = "%d write slots in %d logs, the largest shift %d VDP ticks (tolerance %d)%s" % (
-        n, len(todo), worst, tol, "; " + "; ".join(missing[:4]) if missing else "")
-    return n > 0 and worst <= tol and not missing, gate, text, out
+    text = "%d write slots in %d logs, the largest shift %d VDP ticks (tolerance %d)%s; frame by frame: %s" % (
+        n, len(todo), worst, tol, "; " + "; ".join(missing[:4]) if missing else "",
+        "; ".join(faults[:4]) if faults else "every frame with the display on has its one split (%s)" % "; ".join(acc))
+    return n > 0 and worst <= tol and not missing and not faults, gate, text, out + acc + faults
 
 
 def main(argv: list) -> bool:

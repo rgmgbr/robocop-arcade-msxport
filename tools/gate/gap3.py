@@ -24,7 +24,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from gatelib import TPU, Labels, run_main, short, tl_frames, verdict  # noqa: E402
+from gatelib import TPU, Labels, run_main, short, tl_frames, verdict, tl_map_fault  # noqa: E402
 
 W_MIN, WW_MIN = 21.0, 29.0          # us: the Hotbit's rule (robocop2)
 
@@ -57,9 +57,14 @@ def groups(path: str) -> dict:
     return out
 
 
-def run(lab: Labels, logs: list, gate: str = "gap3") -> tuple:
+def run(lab: Labels, logs: list, gate: str = "gap3", maps: dict | None = None) -> tuple:
+    """maps: {log: the map its scene shows} (gatelib.tl_map_fault)"""
     entry = (lab("ISR_RAM"), lab("ISR_RAM") + lab("is_gapx", "far2") - lab("isr_rom", "far2"))
-    out = []
+    out, wrong = [], []
+    for p in logs:
+        f = tl_map_fault(p, maps[p]) if maps and p in maps else None
+        if f:
+            wrong.append("%s: not map %d: %s" % (short(p), maps[p], f))
     n = n_exempt = short_n = 0
     least_w, least_ww = [], []
     for p in logs:
@@ -85,7 +90,9 @@ def run(lab: Labels, logs: list, gate: str = "gap3") -> tuple:
            "%d reads at the VBL's entry outside the rule" % (
                n, len(logs), short_n, W_MIN, WW_MIN, "%.1f" % min(least_w) if least_w else "-",
                "%.1f" % min(least_ww) if least_ww else "-", n_exempt)
-    return n > 0 and short_n == 0, gate, text, out
+    if wrong:
+        text += "; " + "; ".join(wrong[:4])
+    return n > 0 and short_n == 0 and not wrong, gate, text, out + wrong
 
 
 def main(argv: list) -> bool:

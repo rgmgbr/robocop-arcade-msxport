@@ -19,16 +19,19 @@ logic at a tick's start: the picture, the VDP's queue and jobs, the time, the so
 addresses. Every other byte must agree.
 
 The verdict:
-  - no unmasked byte differs over the ticks both runs reached: PASS;
+  - PASS: no unmasked byte differs over every tick of A (the record): B has them all;
   - the first difference is named (the tick, each byte's name, address and two values) and classified
     with the known VDP gates (tools/gate/gates_logic.txt: logic that waits for the VDP, which two
-    builds reach at different times):
-      * a VDP gate: every differing byte belongs to a gate whose own (masked) bytes differed at this
-        tick's start or the one before. The builds part there for a reason of time; the logic was
-        the same up to that tick. PASS, unless --strict (a change that must not alter the timing
-        either), saying where and at what gate;
-      * unexplained: FAIL.
-A VDP gate's verdict is an attribution, not a proof: check the bytes it names.
+    builds reach at different times; each rule names the fields its gate decides and the gate's own
+    bytes):
+      * PARTED: every differing byte is one a rule names, and that rule's own (masked) gate bytes
+        differed at this tick's start or the one before: the evidence, with their values, is printed.
+        The builds part there; nothing after it is compared, so this is not a PASS (--strict: a FAIL);
+      * FAIL: a byte no rule explains;
+  - FAIL as well: B with fewer ticks than A and no difference (not compared to the end); an unmasked
+    byte of either build without a counterpart in the other (a renamed or a missing variable); with
+    --map N, a trace whose first tick is not on map N (the scene's start round not applied).
+A gate's verdict is an attribution, not a proof: read the bytes and the evidence it names.
 
 Prints the ticks compared, the first difference, the names that differ most often (masked ones
 marked *), then "PASS|FAIL same logic: ...".
@@ -43,7 +46,7 @@ import sys
 from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from gatelib import HERE, GateError, Labels, run_main, verdict  # noqa: E402
+from gatelib import HERE, PARTED, GateError, Labels, run_main, verdict  # noqa: E402
 
 REACH = 256                         # a byte is named by a label at most this far below it
 
@@ -190,8 +193,10 @@ class Mask:
         return not (x[ci] and cb is not None and y[cb])
 
 
-def gates(path: str) -> list:
-    """[(logic patterns, gate patterns, text)] from the gates file: "LOGIC... | GATE... | text"."""
+def gates(path: str, lab: Labels | None = None) -> list:
+    """[(logic patterns, gate patterns, text)] from the gates file: "LOGIC... | GATE... | text". A pattern
+    is NAME (a byte's label), PREFIX* (a label that starts so) or @EXPR (the one byte at that address:
+    labels and numbers, A's labels; a field of a block, as @sl_blk+SL_LEN)."""
     if not os.path.exists(path):
         raise GateError("no gates file %s" % path)
     out = []
@@ -200,89 +205,154 @@ def gates(path: str) -> list:
             line = line.split("#", 1)[0].strip()
             if line:
                 a, b, text = [p.strip() for p in line.split("|", 2)]
-                out.append((a.split(), b.split(), text))
+                out.append(([compile_pattern(p, lab) for p in a.split()], [compile_pattern(p, lab) for p in b.split()], text))
     return out
 
 
-def match(pattern: str, al: tuple) -> bool:
-    return any(a.startswith(pattern[:-1]) for a in al) if pattern.endswith("*") else pattern in al
+def compile_pattern(p: str, lab: Labels | None):
+    if p.startswith("@"):
+        if lab is None:
+            return ("addr", p, None)
+        return ("addr", p, expr(p[1:], lab))
+    if p.endswith("*"):
+        return ("prefix", p, p[:-1])
+    return ("name", p, p)
 
 
-def classify(first: list, before: set, rules: list) -> tuple:
-    """first: [(aliases, offset)] of the first difference; before: the aliases of the masked bytes that
-    differed at that tick's start or the one before. -> (the gates' texts, the names no gate explains)"""
-    texts, left = [], []
-    for al, off in first:
+def match(pattern, al: tuple, addr: int | None = None) -> bool:
+    if isinstance(pattern, str):                # (a plain pattern: a name or PREFIX*)
+        pattern = compile_pattern(pattern, None)
+    kind, _, v = pattern
+    if kind == "addr":
+        return v is not None and addr == v
+    if kind == "prefix":
+        return any(a.startswith(v) for a in al)
+    return v in al
+
+
+def classify(first: list, before: list, rules: list) -> tuple:
+    """first: [(aliases, offset, address, A, B)] of the first difference; before: [(aliases, address, the
+    values (A, B) a tick before, the values at this tick)] of the masked bytes that differed at this tick's
+    start or the one before. -> ([(the byte's name, A, B, the rule's text, [its gate's bytes that differed,
+    with their values])], [the bytes no rule explains]). A byte is explained only by a rule that names it
+    on the left and whose own gate bytes on the right differed: the evidence."""
+    found, left = [], []
+    for al, off, addr, va, vb in first:
+        name = "/".join(al) + ("+%d" % off if off else "")
         for logic, gate, text in rules:
-            if any(match(p, al) for p in logic) and any(match(g, b) for g in gate for b in before):
-                if text not in texts:
-                    texts.append(text)
+            if not any(match(p, al, addr) for p in logic):
+                continue
+            ev = [(b_al, b_addr, prev, now) for b_al, b_addr, prev, now in before if any(match(g, b_al, b_addr) for g in gate)]
+            if ev:
+                found.append((name, va, vb, text, ev))
                 break
         else:
-            left.append("/".join(al) + ("+%d" % off if off else ""))
-    return texts, left
+            left.append(name)
+    return found, left
+
+
+def evidence(ev: list) -> str:
+    def vals(v):
+        return "-" if v is None else "%d/%d" % v
+    return ", ".join("%s %04X (A/B before %s, at it %s)" % ("/".join(al), addr, vals(prev), vals(now)) for al, addr, prev, now in ev[:4])
 
 
 def run(lab_a: Labels, lab_b: Labels, hdr_a: str, hdr_b: str, trace_dir: str | None = None, mask: str | None = None,
         gates_file: str | None = None, strict: bool = False, upto: int | None = None, top: int = 20,
-        gate: str = "same logic") -> tuple:
+        gate: str = "same logic", want: int | None = None) -> tuple:
+    """-> (ok, gate, text, lines); ok is True (PASS: no logic byte differs over the record's every tick),
+    PARTED (the builds part at a known VDP gate, with its evidence: not compared after it) or False."""
     na, nb = Names(lab_a, blocks(hdr_a)), Names(lab_b, blocks(hdr_b))
     da, db = trace(hdr_a, trace_dir), trace(hdr_b, trace_dir)
     msk = Mask(mask or os.path.join(HERE, "mask_logic.txt"), na)
-    rules = gates(gates_file or os.path.join(HERE, "gates_logic.txt"))
+    rules = gates(gates_file or os.path.join(HERE, "gates_logic.txt"), lab_a)
     same_layout = na.addr == nb.addr and na.name == nb.name
     map_b = list(range(na.rec)) if same_layout else [nb.find(nm) for nm in na.name]
-    only_a = [i for i, j in enumerate(map_b) if j is None]
+    only_a = [i for i, j in enumerate(map_b) if j is None and not msk.masked[i]]
+    msk_b = Mask(mask or os.path.join(HERE, "mask_logic.txt"), nb) if not same_layout else msk
+    hit_b = set(j for j in map_b if j is not None)
+    only_b = [j for j in range(nb.rec) if j not in hit_b and not msk_b.masked[j]]
     ta, tb = os.path.basename(hdr_a)[:-8], os.path.basename(hdr_b)[:-8]
-    n = min(len(da) // na.rec, len(db) // nb.rec)
+    n_a, n_b = len(da) // na.rec, len(db) // nb.rec
+    n = min(n_a, n_b)
     if upto:
         n = min(n, upto)
+    out = ["%s vs %s: %d ticks compared (%d / %d); %d bytes a tick, %d of them masked%s" % (
+        ta, tb, n, n_a, n_b, na.rec, sum(msk.masked) + len(msk.cond),
+        "" if same_layout else "; the builds' RAM differs: compared by name")]
+    if n == 0:
+        return False, gate, "%s vs %s: no tick to compare" % (ta, tb), out
+    head = "%s vs %s" % (ta, tb)
+    faults = []
+    if only_a:                                  # (a renamed or a missing variable: not compared, so a fault)
+        faults.append("%d unmasked bytes of %s without a counterpart in %s (renamed or gone: %s)" % (
+            len(only_a), ta, tb, ", ".join(sorted({na.text(i).split("+")[0] for i in only_a})[:6])))
+    if only_b:                                  # (B's new bytes: listed; their effect shows in A's bytes)
+        out.append("  %d unmasked bytes of %s without a counterpart in %s (new in it: %s)" % (
+            len(only_b), tb, ta, ", ".join(sorted({nb.text(j).split("+")[0] for j in only_b})[:8])))
+    if want is not None:                        # (the scene's map at the first tick of both: the start round applied)
+        for nm, names, data, tag in ((("st_map",), na, da, ta), (("st_map",), nb, db, tb)):
+            i = names.index.get(names.lab("st_map"))
+            if i is None:
+                raise GateError("st_map is not in %s's trace" % tag)
+            if data[i] != want:
+                faults.append("%s's first tick is on map %d, its scene's is map %d (the start round not applied?)" % (tag, data[i], want))
     first = None
     count = Counter()
-    prev_masked, before = set(), set()
+    prev_x = prev_y = None
+    prev_masked = []
     for t in range(n):
         x = da[t * na.rec:(t + 1) * na.rec]
         y = db[t * nb.rec:(t + 1) * nb.rec]
         if same_layout and x == y:
-            prev_masked = set()
+            prev_masked, prev_x, prev_y = [], x, y
             continue
         diff = [i for i in range(na.rec) if map_b[i] is not None and x[i] != y[map_b[i]]]
         mk = {i: msk.is_masked(i, x, y, map_b) for i in diff}
         for nm in {(na.name[i][0], mk[i]) for i in diff}:
             count[nm] += 1
-        now_masked = {na.name[i][0] for i in diff if mk[i]}
+        now_masked = [i for i in diff if mk[i]]
         um = [i for i in diff if not mk[i]]
         if um and first is None:
-            first = (t + 1, um, x, y)
-            before = prev_masked | now_masked
-        prev_masked = now_masked
-    out = ["%s vs %s: %d ticks compared (%d / %d); %d bytes a tick, %d of them masked%s" % (
-        ta, tb, n, len(da) // na.rec, len(db) // nb.rec, na.rec, sum(msk.masked) + len(msk.cond),
-        "" if same_layout else "; the builds' RAM differs: compared by name, %d bytes of %s have no counterpart (%s)" % (
-            len(only_a), ta, ", ".join(sorted({na.text(i).split("+")[0] for i in only_a})[:8]) or "-"))]
-    if n == 0:
-        return False, gate, "%s vs %s: no tick to compare" % (ta, tb), out
-    head = "%s vs %s: %d ticks compared" % (ta, tb, n)
+            def at(i, xx, yy):
+                return None if xx is None else (xx[i], yy[map_b[i]])
+            before = [(na.name[i][0], na.addr[i], at(i, prev_x, prev_y), at(i, x, y)) for i in sorted(set(prev_masked) | set(now_masked))]
+            first = (t + 1, um, x, y, before)
+        prev_masked, prev_x, prev_y = now_masked, x, y
     if first is None:
-        out.append("  no unmasked byte differs")
-        ok, text = True, head + ", no unmasked byte differs"
+        out.append("  no unmasked byte differs over %d ticks" % n)
+        if n < n_a:
+            faults.append("the same for %d ticks, but %s has %d of %s's %d: not compared to the end" % (n, tb, n_b, ta, n_a))
+        if faults:
+            ok, text = False, "%s: %s" % (head, "; ".join(faults))
+        else:
+            ok, text = True, "%s: %d ticks compared, the record's every tick, no unmasked byte differs" % (head, n)
     else:
-        tick, um, x, y = first
+        tick, um, x, y, before = first
         out.append("  first unmasked difference at tick %d (%d bytes):" % (tick, len(um)))
         for i in um[:40]:
             out.append("    %-28s %04X  %3d %3d" % (na.text(i), na.addr[i], x[i], y[map_b[i]]))
-        texts, left = classify([na.name[i] for i in um], before, rules)
-        names = ", ".join(sorted({na.text(i).split("+")[0] for i in um})[:6])
-        if left:
+        found, left = classify([(na.name[i][0], na.name[i][1], na.addr[i], x[i], y[map_b[i]]) for i in um], before, rules)
+        if left or faults:
             out.append("  unexplained: %s (the masked bytes that differed at that tick's start or the one before: %s)" % (
-                ", ".join(left[:12]), ", ".join(sorted("/".join(b) for b in before)[:20]) or "none"))
-            ok, text = False, "%s, the same to tick %d; the first difference at tick %d is unexplained: %s" % (
-                head, tick - 1, tick, ", ".join(left[:6]))
+                ", ".join(left[:12]) or "-", ", ".join(sorted("/".join(b[0]) for b in before)[:20]) or "none"))
+            ok = False
+            text = "%s: the same for %d ticks; the first difference at tick %d %s" % (
+                head, tick - 1, tick, "is unexplained: %s (A %s, B %s)" % (
+                    ", ".join(left[:6]), x[um[0]], y[map_b[um[0]]]) if left else "is at a known gate, but: %s" % "; ".join(faults))
+            if left and faults:
+                text += "; " + "; ".join(faults)
         else:
-            out.append("  a VDP gate: %s" % "; ".join(texts))
-            ok = not strict
-            text = "%s, the same to tick %d; they part at tick %d at a VDP gate (%s): %s" % (
-                head, tick - 1, tick, names, "; ".join(texts))
+            for name, va, vb, rule, ev in found:
+                out.append("  %s A %d B %d: %s; the gate's own bytes: %s" % (name, va, vb, rule, evidence(ev)))
+            ok = False if strict else PARTED
+            rules_seen = []
+            for _, _, _, rule, _ in found:
+                if rule not in rules_seen:
+                    rules_seen.append(rule)
+            text = "%s: the same for %d of %d ticks; at tick %d they part at a known VDP gate, not compared after it: %s; %s" % (
+                head, tick - 1, n_a, tick, "; ".join("%s (A %d, B %d)" % (nm, va, vb) for nm, va, vb, _, _ in found[:4]),
+                "; ".join("%s, its bytes %s" % (r, evidence(next(f[4] for f in found if f[3] == r))) for r in rules_seen[:2]))
     out.append("  names differing (ticks), masked ones marked *:")
     for (al, mk), c in count.most_common(top):
         out.append("    %s%-28s %d" % ("*" if mk else " ", "/".join(al), c))
@@ -299,12 +369,13 @@ def main(argv: list) -> bool:
     ap.add_argument("--strict", action="store_true")
     ap.add_argument("--upto", type=int)
     ap.add_argument("--top", type=int, default=20)
+    ap.add_argument("--map", type=int, help="the map both traces' first tick must show (the scene's)")
     ap.add_argument("a")
     ap.add_argument("b")
     a = ap.parse_args(argv)
     lab_a = Labels(a.labels)
     ok, gate, text, out = run(lab_a, Labels(a.labels_b) if a.labels_b else lab_a, a.a, a.b, a.trace, a.mask, a.gates,
-                              a.strict, a.upto, a.top)
+                              a.strict, a.upto, a.top, want=a.map)
     print("\n".join(out))
     verdict(ok, gate, text)
     return ok

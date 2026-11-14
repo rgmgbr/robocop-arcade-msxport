@@ -29,7 +29,7 @@ import sys
 from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from gatelib import TPL, Labels, active, h_of, latch, run_main, short, tl_events, verdict  # noqa: E402
+from gatelib import TPL, Labels, active, h_of, latch, run_main, short, tl_events, verdict, tl_map_fault  # noqa: E402
 
 FH_LINE = 197                                       # the split's FH: the end of this display line
 LATCH_REL = 3 * TPL + latch(7) - active(7)[1]       # line 200's latch from line 197's end: 2966 ticks
@@ -85,13 +85,18 @@ def analyse(path: str, lab: Labels) -> tuple:
     return (dl, slack / 6.0, len(late)), out
 
 
-def run(lab: Labels, logs: list, max_t: float | None = None, gate: str = "idelay") -> tuple:
+def run(lab: Labels, logs: list, max_t: float | None = None, gate: str = "idelay", maps: dict | None = None) -> tuple:
+    """maps: {log: the map its scene shows} (gatelib.tl_map_fault)"""
     out, n, worst, margin, late = [], 0, 0.0, None, 0
-    alld = []
+    alld, wrong = [], []
     for p in logs:
         r, o = analyse(p, lab)
         out += o
+        f = tl_map_fault(p, maps[p]) if maps and p in maps else None
+        if f:
+            wrong.append("%s: not map %d: %s" % (short(p), maps[p], f))
         if r is None:
+            wrong.append("%s: no split" % short(p))
             continue
         dl, slack, nl = r
         n += len(dl)
@@ -103,7 +108,10 @@ def run(lab: Labels, logs: list, max_t: float | None = None, gate: str = "idelay
     text = "%d splits in %d logs, worst interrupt delay %.1f T (99.9 %%: %.1f T), least margin to the latch %s T, " \
            "late display offs %d" % (n, len(logs), worst, alld[len(alld) * 999 // 1000] if alld else 0.0,
                                      "-" if margin is None else "%.1f" % margin, late)
-    ok = n > 0 and late == 0
+    ok = n > 0 and late == 0 and not wrong
+    if wrong:
+        text += "; " + "; ".join(wrong[:4])
+        out += wrong
     if max_t is not None:
         text += "; the bound %.1f T" % max_t
         ok = ok and worst <= max_t

@@ -3,7 +3,8 @@
 # gap3.py, idelay.py and r800cmp.py.
 #
 # tl_go N FILE: from now, N frames (counted by the VBL's IRQ rise) into FILE, a line a frame:
-#   "V <t>"                 first: the VBL IRQ's rise (display line 212, tick 202 in openMSX 21);
+#   "V <t> M<map>"          first: the VBL IRQ's rise (display line 212, tick 202 in openMSX 21) and the
+#                           map then (st_map: the gates check which map the log is of);
 #   "H@t/<pc>/<iff>/<b8>/<ba>"  an FH IRQ's rise: the CPU's PC and IFF1 there, the banks the main program
 #                           has at 8000h and A000h (sh_8, sh_a, hex);
 #   "R<reg>=<val>@t"        a register written through port 99h or 9Bh (not R#14, R#15, R#17 nor the
@@ -36,6 +37,7 @@ proc tl_go {n file} {
     set ::tl_aa [L sh_a]
     set ::tl_isr0 [L ISR_RAM]
     set ::tl_isr1 [L ERAM]
+    set ::tl_map [L st_map]
     set ::tl_ids {}
     set ::tl_wps {}
     lappend ::tl_ids [debug probe set_bp VDP.IRQhorizontal {[debug probe read VDP.IRQhorizontal] == 1} tl_h]
@@ -51,7 +53,7 @@ proc tl_h {} {
 proc tl_v {} {
     if {$::tl_s2} { puts -nonewline $::tl_f " s$::tl_s2"; set ::tl_s2 0 }
     puts $::tl_f ""
-    puts -nonewline $::tl_f "V [tl_t]"
+    puts -nonewline $::tl_f "V [tl_t] M[debug read memory $::tl_map]"
     incr ::tl_n -1
     if {$::tl_n <= 0} { tl_end }
 }

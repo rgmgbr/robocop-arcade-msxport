@@ -16,6 +16,7 @@ sys.path.insert(0, str(GATE))
 import cheat  # noqa: E402
 import checks  # noqa: E402
 import frames  # noqa: E402
+import front  # noqa: E402
 import gap3  # noqa: E402
 import gatelib  # noqa: E402
 import holds  # noqa: E402
@@ -38,7 +39,8 @@ US = gatelib.TPU
 # A small ROM's labels: the fixed code, a far bank with the interrupt routine and the light's data,
 # the sound bank; RAM of 16 traced bytes at D000h and 8 at D100h.
 MAIN = dict(init=0x4018, vdp_busy=0x4500, tk_go=0x4184, ISR_RAM=0xC800, PCM_ISR=0xC700, MAPRAM=0xC000, ERAM=0xC900,
-            IM2_TAB=0xC600, FAR_AT=0xA000, FAR_BANK=2, FAR2_BANK=3, FAR3_BANK=4, SND_AT=0x8000, SND_BANK=5,
+            IM2_TAB=0xC600, FAR_AT=0xA000, FAR_BANK=2, FAR2_BANK=3, FAR3_BANK=4, SND_AT=0x8000, SND_BANK=5, RAM2_BANK=6,
+            flow=0xD00F,
             VARS=0xD000, RAM3_AT=0xD010, st_map=0xD001, ENERGY=40, AN_NR=2, AN_NB=3, AN_PH=2,
             cam_x=0xD002, rx=0xD004, vbl_count=0xD006, b_state=0xD007, r_walk=0xD008, score=0xD009, pic=0xD00A,
             GNR=0xD100, ed_vc=0xD107, ED_PH=0xD100, obj=0xD102, OBJ_LEN=4)
@@ -161,7 +163,8 @@ class SplitTests(Base):
         for mod, args in ((split, ([log],)), (immscan, ([log],)), (gap3, (self.lab, [log])), (idelay, (self.lab, [log]))):
             ok, gate, text, _ = mod.run(*args)
             self.assertTrue(ok, "%s: %s" % (gate, text))
-        self.assertIn("6 splits in 1 logs", split.run([log])[2])
+        self.assertIn("4 splits in 1 logs", split.run([log])[2])         # (the log's first split and the one after its
+                                                                        # last VBL are outside the frames judged)
         self.assertIn("worst interrupt delay 0.0 T", idelay.run(self.lab, [log])[2])
 
     def test_a_late_display_off_fails_split_and_idelay(self):
@@ -181,10 +184,65 @@ class SplitTests(Base):
 
     def test_early_off_double_split_and_late_on_fail(self):
         for edit, word in ((dict(off=(199, 100)), "early display off 1"), (dict(on=(203, 150)), "late display on 1"),
-                           (dict(extra=" R1=34@%d" % at(3, 205, 0)), "double split 1")):
+                           (dict(extra=" R1=34@%d R1=98@%d" % (at(3, 205, 0), at(3, 207, 0))), "double split 1"),
+                           (dict(extra=" R1=34@%d" % at(3, 205, 0)), "display off in the picture 1")):    # (a black frame)
             ok, _, text, _ = split.run([tl_log(self.d, "a_tl.txt", f2=edit)])
             self.assertFalse(ok, word)
             self.assertIn(word, text)
+
+    def test_every_frame_has_its_split_where_it_belongs(self):
+        """M1: a frame without its split, a split elsewhere, a split without its display on, blank lines in
+        the picture, a log shorter than its job asked: each fails."""
+        self.assertTrue(split.run([tl_log(self.d, "a_tl.txt", n=8)], frames={os.path.join(self.d, "a_tl.txt"): 8})[0])
+        nosplit = os.path.join(self.d, "b_tl.txt")
+        with open(tl_log(self.d, "b0_tl.txt", n=8)) as f, open(nosplit, "w") as g:
+            for k, line in enumerate(f):          # (frame 4's split, its FH and its writes gone)
+                if k == 4:
+                    line = line.split(" H@")[0] + "\n"
+                g.write(line)
+        for path, word in ((nosplit, "frame without its split 1"),
+                           (tl_log(self.d, "c_tl.txt", n=8, f3=dict(off=(139, 700), on=(142, 400))), "frame without its split 1"),
+                           (tl_log(self.d, "d_tl.txt", n=8, f3=dict(on=(230, 400))), "late display on 1"),
+                           (tl_log(self.d, "e_tl.txt", n=8, f3=dict(extra=" R1=34@%d R1=98@%d" % (at(5, 100, 600), at(5, 103, 600)))),
+                            "display off in the picture 1")):
+            ok, _, text, _ = split.run([path])
+            self.assertFalse(ok, word)
+            self.assertIn(word, text)
+        never = os.path.join(self.d, "f_tl.txt")
+        with open(tl_log(self.d, "f0_tl.txt", n=8)) as f, open(never, "w") as g:
+            for k, line in enumerate(f):          # (frame 4's display on never written: off from then on)
+                g.write(line if k != 4 else re.sub(r" R1=98@\d+", "", line))
+        ok, _, text, _ = split.run([never])
+        self.assertFalse(ok)
+        self.assertIn("split without its display on 1", text)
+        ok, _, text, _ = split.run([tl_log(self.d, "g_tl.txt", n=8)], frames={os.path.join(self.d, "g_tl.txt"): 16})
+        self.assertFalse(ok)
+        self.assertIn("8 VBLs of the 16 asked", text)
+        # the R800's split is counted too (r800cmp): a frame without it fails
+        ref = tl_log(self.d, "r_tl.txt", n=8)
+        self.assertTrue(r800cmp.run([(ref, ref)])[0])
+        ok, _, text, _ = r800cmp.run([(ref, nosplit)])
+        self.assertFalse(ok)
+        self.assertIn("frame without its split", text)
+
+    def test_the_raster_logs_must_be_of_the_scenes_map(self):
+        """M2: the timing log's VBLs carry the map (tl.tcl "V <t> M<map>")."""
+        log = tl_log(self.d, "a_tl.txt", n=8)
+        with open(log) as f:
+            text = f.read()
+        for m, name in ((2, "m2_tl.txt"), (1, "m1_tl.txt")):
+            with open(os.path.join(self.d, name), "w") as g:
+                g.write(re.sub(r"^V (\d+)", r"V \1 M%d" % m, text, flags=re.M))
+        good, wrong = os.path.join(self.d, "m2_tl.txt"), os.path.join(self.d, "m1_tl.txt")
+        self.assertIsNone(gatelib.tl_map_fault(good, 2))
+        self.assertIn("no VBL on map 2", gatelib.tl_map_fault(wrong, 2))
+        for mod, args in ((split, ([wrong],)), (immscan, ([wrong],)), (gap3, (self.lab, [wrong])), (idelay, (self.lab, [wrong]))):
+            self.assertTrue(mod.run(*args)[0])
+            ok, gate, text, _ = mod.run(*args, maps={wrong: 2})
+            self.assertFalse(ok, gate)
+            self.assertIn("not map 2", text)
+        with self.assertRaises(gatelib.GateError):        # (an older log: no map at its VBLs)
+            gatelib.tl_map_fault(log, 2)
 
     def test_a_write_at_once_in_line_199_fails_split_and_immscan(self):
         log = tl_log(self.d, "a_tl.txt", f2=dict(extra=" R23=5@%d" % at(3, 199, 1100)))
@@ -323,8 +381,8 @@ class RunTests(Base):
         tk, pc = self.logs("a")
         ref = os.path.join(self.d, "ref.tsv")
         speed.run([("e_m2", 30, 60, tk, pc)], save=ref)
-        slow = self.file("s_ticks.txt", "".join("%.5f %d 0 0\n" % (30 + k * 4.4 / 60, (k * 4) & 255) for k in range(400)))
-        slowp = self.file("s_pics.txt", "".join("%.5f %d\n" % (30.001 + k * 4.4 / 60, (k * 4) & 255) for k in range(400)))
+        slow = self.file("s_ticks.txt", "".join("%.5f %d 0 0\n" % (30 + k * 4.4 / 60, (k * 4) & 255) for k in range(410)))
+        slowp = self.file("s_pics.txt", "".join("%.5f %d\n" % (30.001 + k * 4.4 / 60, (k * 4) & 255) for k in range(410)))
         ok, _, text, _ = speed.run([("e_m2", 30, 60, slow, slowp)], ref)
         self.assertFalse(ok)
         self.assertIn("ticks/s 9.1 % under", text)
@@ -373,6 +431,59 @@ class RunTests(Base):
         self.assertTrue(stops.run([("e_m2", 30, 60, tk2, pc2)], ref, tol_lost=30)[0])
         self.assertFalse(stops.run([("e_m2", 30, 60, tk2, pc2)], ref, tol_stops=0, tol_lost=30)[0])
         self.assertFalse(stops.run([("e_m2", 30, 60, tk2, pc2)], max_stops=0)[0])
+
+    def play_logs(self, name: str, stall_at: float | None = None, stall: int = 0, cut_at: float | None = None,
+                  where: tuple = (2, 0)) -> tuple:
+        """Ticks (with the map and flow), pictures and the holds probe's passes every 4 VBLs, 30-60 s; the game
+        stopped for `stall` VBLs at stall_at, or for good at cut_at; where: each tick's map and flow."""
+        tk, pc, hd = [], [], []
+        t, v = 30.0, 0
+        while t < 60 and (cut_at is None or t < cut_at):
+            if stall_at is not None and abs(t - stall_at) < 0.03:
+                t, v = t + stall / 59.92, v + stall
+            tk.append("%.5f %d 0 0 %d %d" % ((t, v & 255) + where))
+            pc.append("%.5f %d" % (t + 0.001, v & 255))
+            hd += ["T %.4f vbl %d b_state 3 fo_busy 0 cam 0 map %d flow %d" % ((t, v & 255) + where), "G %.4f vbl %d" % (t + 0.0001, v & 255)]
+            t, v = t + 4 / 59.92, v + 4
+        return (self.file(name + "_ticks.txt", "\n".join(tk) + "\n"), self.file(name + "_pics.txt", "\n".join(pc) + "\n"),
+                self.file(name + "_hold.txt", "\n".join(hd) + "\n"))
+
+    def test_a_long_stop_or_a_game_that_stops_for_good_fails_speed_stops_and_holds(self):
+        """B1: every gap counted, the time without a picture, the last picture against the window's end."""
+        tk, pc, hd = self.play_logs("a")
+        ref = os.path.join(self.d, "ref.tsv")
+        self.assertTrue(speed.run([("e_m2", 30, 60, tk, pc, 2, 63)], save=ref)[0])
+        self.assertTrue(stops.run([("e_m2", 30, 60, tk, pc, 2, 63)], save=ref)[0])
+        self.assertTrue(holds.run([("e_m2", 30, 60, hd, 2, 63)], save=ref)[0])
+        self.assertTrue(speed.run([("e_m2", 30, 60, tk, pc, 2, 63)], ref)[0])
+        self.assertTrue(stops.run([("e_m2", 30, 60, tk, pc, 2, 63)], ref)[0])
+        self.assertTrue(holds.run([("e_m2", 30, 60, hd, 2, 63)], ref)[0])
+        for name, kw, words in (("stall", dict(stall_at=45.0, stall=54), ("longest gap +", "pauses more", "no pass of `tick` for")),
+                                ("stall10", dict(stall_at=45.0, stall=600), ("longest gap +", "pauses more", "no pass of `tick` for")),
+                                ("hang", dict(cut_at=45.0), ("the game stopped", "the game stopped", "the game stopped"))):
+            tk2, pc2, hd2 = self.play_logs(name, **kw)
+            for (fn, args), word in zip(((speed.run, (tk2, pc2)), (stops.run, (tk2, pc2)), (holds.run, (hd2,))), words):
+                ok, gate, text, _ = fn([("e_m2", 30, 60) + args + (2, 63)], ref)
+                self.assertFalse(ok, "%s %s: %s" % (name, gate, text))
+                self.assertIn(word, text, "%s %s" % (name, gate))
+        # a window of another map or out of play is not judged as the scene's (M2)
+        for where, word in (((1, 0), "not map 2 in play: map 1 from 30.00 s"), ((2, 1), "flow 1 from 30.00 s")):
+            tk3, pc3, hd3 = self.play_logs("w%d%d" % where, where=where)
+            self.assertIn(word, speed.run([("e_m2", 30, 60, tk3, pc3, 2, 63)], ref)[2])
+            self.assertIn(word.split(" from")[0], stops.run([("e_m2", 30, 60, tk3, pc3, 2, 63)], ref)[2])
+            self.assertFalse(holds.run([("e_m2", 30, 60, hd3, 2, 63)], ref)[0])
+        # a run and window the reference has no row for fails
+        self.assertIn("no reference row", speed.run([("e_m9", 30, 60, tk, pc, 2, 63)], ref)[2])
+        self.assertFalse(stops.run([("e_m9", 30, 60, tk, pc, 2, 63)], ref)[0])
+        self.assertFalse(holds.run([("e_m9", 30, 60, hd, 2, 63)], ref)[0])
+
+    def test_each_scenes_log_asks_its_maps_tune(self):
+        """M2: a scene's log must hold a tune asked on its own map."""
+        m2 = self.file("e_m2_mus.txt", "20.0 A 1 map 1 round 1\n28.9 A 6 map 2 round 2\n")
+        self.assertTrue(tunes.run([m2], maps={m2: 2})[0])
+        ok, _, text, _ = tunes.run([m2], maps={m2: 3})
+        self.assertFalse(ok)
+        self.assertIn("no tune asked on map 3, the scene's", text)
 
     def test_the_light(self):
         rom = bytearray(8 * gatelib.PAGE)
@@ -437,20 +548,23 @@ class FrameTests(Base):
     def test_the_verdict_counts_exact_not_grade_exits_and_the_dumps_expected(self):
         conv = os.path.join(self.d, "conv")
         os.mkdir(conv)
-        results = {"a": dict(lines=["x: (...): exact"], rc=0, verdict="V9938 (...): exact"),
-                   "b": dict(lines=["palette NOT grade 2", "x"], rc=1, verdict="V9938 (...): exact"),
-                   "c": dict(lines=[], rc=1, verdict="V9938 (...): 17 pixels differ")}
+        results = {"a": dict(lines=["x: (...): exact"], rc=0, verdict="V9938 (palette grade 2, HUD exact (...)): exact"),
+                   "b": dict(lines=["palette NOT grade 2", "x"], rc=1, verdict="V9938 (palette NOT grade 2, HUD exact (...)): exact"),
+                   "c": dict(lines=[], rc=1, verdict="V9938 (palette grade 2, HUD exact (...)): 17 pixels differ"),
+                   "d": dict(lines=[], rc=0, verdict="V9938 (no palette, no HUD): exact")}
         real = frames.check_one
-        frames.check_one = lambda p, lab, c, i=None: dict(name=os.path.basename(p), map=1, **results[os.path.basename(p)])
+        frames.check_one = lambda p, lab, c, i=None, w=None: dict(name=os.path.basename(p), map=1, **results[os.path.basename(p)])
         try:
             ok, _, text, _ = frames.run(self.lab, [os.path.join(self.d, "a")], conv, expect=1)
             self.assertTrue(ok)
-            self.assertIn("exact 1 of 1", text)
+            self.assertIn("exact 1 of 1 pictures", text)
             self.assertFalse(frames.run(self.lab, [os.path.join(self.d, "a")], conv, expect=2)[0])
             ok, _, text, out = frames.run(self.lab, [os.path.join(self.d, n) for n in "abc"], conv)
             self.assertFalse(ok)
-            self.assertIn('exact 2 of 3 (maps 1); lines with "NOT grade": 1; non-zero exits: 2', text)
+            self.assertIn('exact 1 of 3 pictures (3 dumps; maps 1); lines with "NOT grade": 1; non-zero exits: 2', text)
             self.assertFalse(frames.run(self.lab, [os.path.join(self.d, "b")], conv)[0])      # exact, but not the grade
+            self.assertFalse(frames.run(self.lab, [os.path.join(self.d, "d")], conv)[0])      # (M3: the palette, the HUD
+                                                                                                # not compared)
         finally:
             frames.check_one = real
 
@@ -473,7 +587,7 @@ class FrameTests(Base):
         os.mkdir(conv)
         ok, _, text, _ = frames.run(self.lab, [os.path.join(self.d, "none_012")], conv)
         self.assertFalse(ok)
-        self.assertIn("exact 0 of 1", text)
+        self.assertIn("exact 0 of 1 pictures", text)
 
 
 class SameLogicTests(Base):
@@ -497,26 +611,51 @@ class SameLogicTests(Base):
 
     def test_the_same_logic_passes_whatever_the_masked_bytes(self):
         a = self.trace("a", [dict(rx=k, vbl_count=k, pic=1) for k in range(8)])
-        b = self.trace("b", [dict(rx=k, vbl_count=2 * k, pic=7, b_state=1) for k in range(6)])
+        b = self.trace("b", [dict(rx=k, vbl_count=2 * k, pic=7, b_state=1) for k in range(8)])
         ok, _, text, _ = self.run_(a, b)
-        self.assertTrue(ok)
-        self.assertIn("6 ticks compared, no unmasked byte differs", text)
+        self.assertIs(ok, True)
+        self.assertIn("8 ticks compared, the record's every tick, no unmasked byte differs", text)
+
+    def test_a_pass_only_over_the_whole_record(self):
+        """M5: a replay that ends before its record is not a PASS."""
+        a = self.trace("a", [dict(rx=k) for k in range(8)])
+        b = self.trace("b", [dict(rx=k) for k in range(6)])
+        ok, _, text, _ = self.run_(a, b)
+        self.assertIs(ok, False)
+        self.assertIn("b has 6 of a's 8: not compared to the end", text)
+
+    def test_a_renamed_variable_and_the_wrong_map_fail(self):
+        """M5, M2: a logic byte with no counterpart in the other build; a trace not on the scene's map."""
+        renamed = {("r_power" if k == "rx" else k): v for k, v in MAIN.items()}
+        lab_b = gatelib.Labels(write_labels(self.d, "y", renamed))
+        a = self.trace("a", [dict(rx=5) for k in range(8)])
+        b = self.trace("b", [dict(r_power=5 + (k > 4)) for k in range(8)], renamed)
+        ok, _, text, _ = self.run_(a, b, lab_b)
+        self.assertIs(ok, False)
+        self.assertIn("without a counterpart in b (renamed or gone: rx)", text)
+        m = self.trace("m", [dict(st_map=1, rx=k) for k in range(8)])
+        ok, _, text, _ = self.run_(m, m, want=2)
+        self.assertIs(ok, False)
+        self.assertIn("first tick is on map 1, its scene's is map 2", text)
+        self.assertIs(self.run_(m, m, want=1)[0], True)
 
     def test_a_logic_byte_that_differs_is_named_and_unexplained(self):
         a = self.trace("a", [dict(rx=k) for k in range(8)])
         b = self.trace("b", [dict(rx=k + (k >= 4)) for k in range(8)])
         ok, _, text, out = self.run_(a, b)
         self.assertFalse(ok)
-        self.assertIn("the same to tick 4; the first difference at tick 5 is unexplained: rx", text)
+        self.assertIn("the same for 4 ticks; the first difference at tick 5 is unexplained: rx (A 4, B 5)", text)
         self.assertTrue(any("rx" in ln and "D004" in ln for ln in out))
 
-    def test_a_known_vdp_gate_is_named_and_passes_unless_strict(self):
+    def test_a_known_vdp_gate_is_named_with_its_evidence_and_is_not_a_pass(self):
         a = self.trace("a", [dict(cam_x=k, b_state=3) for k in range(8)])
         b = self.trace("b", [dict(cam_x=min(k, 4), b_state=3 if k < 4 else 1) for k in range(8)])      # waits from tick 6
         ok, _, text, _ = self.run_(a, b)
-        self.assertTrue(ok)
-        self.assertIn("they part at tick 6 at a VDP gate (cam_x): the camera waits for the page", text)
-        self.assertFalse(self.run_(a, b, strict=True)[0])
+        self.assertEqual(ok, gatelib.PARTED)
+        self.assertEqual(gatelib.state(ok), "PARTED")
+        self.assertIn("the same for 5 of 8 ticks; at tick 6 they part at a known VDP gate, not compared after it: cam_x (A 5, B 4); "
+                      "the camera waits for the page, its bytes b_state D007 (A/B before 3/1, at it 3/1)", text)
+        self.assertIs(self.run_(a, b, strict=True)[0], False)
         # the same difference without the gate's own bytes differing is unexplained
         c = self.trace("c", [dict(cam_x=min(k, 4), b_state=3) for k in range(8)])
         self.assertFalse(self.run_(a, c)[0])
@@ -547,6 +686,24 @@ class SameLogicTests(Base):
         self.assertIn("compared by name", out[0])
         c = self.trace("c", [dict(rx=k + (k == 5), score=7) for k in range(8)], moved)
         self.assertIn("tick 6 is unexplained: rx", self.run_(a, c, lab_b)[2])
+
+    def test_a_gate_rule_names_single_bytes_by_address(self):
+        """M5: a rule's @EXPR names one byte (a field of a block), not the label's every byte."""
+        self.GATES = "@obj+1 | b_state | a field the gate decides\n"
+        a = self.trace("a", [dict(obj=1, ED_PH=1, b_state=3) for k in range(8)])      # (ED_PH set: obj's bytes count)
+        b = self.trace("b", [dict(obj=1, ED_PH=1, b_state=3 if k < 4 else 1) for k in range(8)])
+        at_obj = 16 + MAIN["obj"] - MAIN["GNR"]                 # (obj's place in a tick's 24 bytes)
+        with open(os.path.join(self.d, "b.ram"), "r+b") as f:     # (obj+1 differs from tick 6, then obj+2 as well)
+            for t in range(5, 8):
+                f.seek(t * 24 + at_obj + 1)
+                f.write(b"\x07")
+        self.assertEqual(self.run_(a, b)[0], gatelib.PARTED)
+        with open(os.path.join(self.d, "b.ram"), "r+b") as f:
+            f.seek(5 * 24 + at_obj + 2)
+            f.write(b"\x07")
+        ok, _, text, _ = self.run_(a, b)
+        self.assertIs(ok, False)
+        self.assertIn("unexplained: obj+2", text)
 
     def test_a_mask_must_name_labels(self):
         a = self.trace("a", [dict(rx=1)])
@@ -595,6 +752,154 @@ class NegativeControlTests(Base):
         negctl.edit_tl(log, gap, negctl.short_gap)
         self.assertTrue(gap3.run(self.lab, [log])[0])
         self.assertFalse(gap3.run(self.lab, [gap])[0])
+
+
+class MomentTests(Base):
+    """M2: a dump of another map, out of play or late is not judged as the moment asked."""
+
+    def test_the_map_the_flow_and_the_time_of_a_dump(self):
+        conv = os.path.join(self.d, "conv")
+        os.mkdir(conv)
+        prefix = os.path.join(self.d, "e_m2_048")
+        for ext in (".vram", ".regs", ".pal"):
+            self.file("e_m2_048" + ext, "")
+        ram = bytearray(16)
+        ram[1] = 2
+        with open(prefix + ".ram", "wb") as f:
+            f.write(ram)
+        index = [self.file("e_m2_dumps.txt", "e_m2_048 48.123 map 2 round 2 flow 0\n")]
+        out = frames.run(self.lab, [prefix], conv, index=index, want={"e_m2_048": 3})[3]
+        self.assertIn("(map 2 shown, the scene's is map 3: another moment)", out[0])
+        out = frames.run(self.lab, [prefix], conv, index=[self.file("l_dumps.txt", "e_m2_048 50.5 map 2 round 2 flow 0\n")],
+                         want={"e_m2_048": 2})[3]
+        self.assertIn("(made at 50.500 s, 2.50 s after its second: not that moment)", out[0])
+        ram[MAIN["flow"] - MAIN["VARS"]] = 1
+        with open(prefix + ".ram", "wb") as f:
+            f.write(ram)
+        out = frames.run(self.lab, [prefix], conv, index=index, want={"e_m2_048": 2})[3]
+        self.assertIn("(flow 1: a stage's end or a game over, not play)", out[0])
+        self.assertEqual([frames.asked_second(n) for n in ("e_m1_024", "e_p1_020.5", "e_ch_m1b", "e_r1_t300")], [24.0, 20.5, None, None])
+
+
+class FrontTests(Base):
+    """M4: the front's moments byte for byte against the reference's."""
+
+    def dump(self, name: str, poke: dict | None = None, pal: int = 0) -> str:
+        vram = bytearray(0x20000)
+        for at, v in (poke or {}).items():
+            vram[at] = v
+        regs = [0] * 64
+        regs[1], regs[2], regs[8], regs[9] = 0x60, 0x1F, 0x0A, 0x80     # (the display on, page 0, no sprites, 212 lines)
+        prefix = os.path.join(self.d, name)
+        with open(prefix + ".vram", "wb") as f:
+            f.write(vram)
+        self.file(name + ".regs", " ".join(str(r) for r in regs))
+        self.file(name + ".pal", " ".join(str(pal if i == 2 else 0) for i in range(32)))
+        return prefix
+
+    def test_the_shown_area_byte_for_byte(self):
+        ref = os.path.join(self.d, "ref.tsv")
+        good = [self.dump("e_fr_014.5"), self.dump("e_fr_035")]
+        self.assertTrue(front.run([("e_fr", good, ["35"])], save=ref)[0])
+        self.assertTrue(front.run([("e_fr", good, ["35"])], ref)[0])
+        line10 = 10 * 128 + 40
+        for name, poke, pal, ok in (("e_fr_014.5", {line10: 0xFF}, 0, False),       # (a byte of the title's picture)
+                                    ("e_fr_014.5", {2 * 0x8000 + line10: 0xFF}, 0, True),     # (page 2: not shown)
+                                    ("e_fr_014.5", None, 0x77, True),               # (the palette cycles there)
+                                    ("e_fr_035", None, 0x77, False)):               # (the title: its palette too)
+            d = self.dump(name, poke, pal)
+            others = [g for g in good if os.path.basename(g) != name]
+            r = front.run([("e_fr", sorted(others + [d]), ["35"])], ref)
+            self.assertEqual(r[0], ok, (name, poke, pal, r[2]))
+        self.dump("e_fr_014.5")
+        os.remove(os.path.join(self.d, "e_fr_035.vram"))
+        ok, _, text, _ = front.run([("e_fr", good, ["35"])], ref)
+        self.assertFalse(ok)
+        self.assertIn("e_fr 35 s: no dump", text)
+        ok, _, text, _ = front.run([("x_fr", [good[0]], [])], ref)
+        self.assertFalse(ok)
+        self.assertIn("no reference row", text)
+
+
+class QueueTests(Base):
+    """M6: every result tied to its ROM, its machine and its list; M7: an extra row counts."""
+    JOBS = ["g x Gradiente_Expert20 e_m2 m2 5 63 {48 50} 24.5 2300 0 {hp_on 30 63}", "p1 x C-BIOS_MSX2+ p_p1 55"]
+
+    def folder(self, res_lines=None, header="# list gate whole: game_x.rom", bins=True) -> str:
+        rom = bytearray(8 * gatelib.PAGE)
+        for bank, name in ((0, "code"), (2, "far"), (3, "far2"), (4, "far3"), (6, "ram2"), (5, "snd")):
+            rom[bank * gatelib.PAGE:bank * gatelib.PAGE + 16] = bytes([bank + 1]) * 16
+            if bins:
+                with open(os.path.join(self.d, "game_x.%s.bin" % name), "wb") as f:
+                    f.write(bytes([bank + 1]) * 16)
+        with open(os.path.join(self.d, "game_x.rom"), "wb") as f:
+            f.write(rom)
+        sha = gatelib.sha256(os.path.join(self.d, "game_x.rom"))
+        run = os.path.join(self.d, "run")
+        os.makedirs(run, exist_ok=True)
+        with open(os.path.join(run, "gate_jobs.txt"), "w") as f:
+            f.write(header + "\n" + "\n".join(self.JOBS) + "\n")
+        if res_lines is None:
+            res_lines = ["e_m2 ok checks=tf,audit,pico tf=0 pico=0 {} audit_non_bios={} dumps=2/2 ticks=1 pics=1 rom=%s "
+                         "machine=Gradiente_Expert20 list=gate" % sha,
+                         "p_p1 ok checks=tf,audit,pico tf=0 pico=0 {} audit_non_bios={} dumps=4/4 ticks=0 pics=0 light=3 rom=%s "
+                         "machine=C-BIOS_MSX2+ list=gate" % sha, "END gate: 2 jobs, the queue finished"]
+        res = os.path.join(run, "gate_res.txt")
+        if res_lines is False:
+            if os.path.exists(res):
+                os.remove(res)
+        else:
+            with open(res, "w") as f:
+                f.write("\n".join(res_lines) + "\n")
+        return run
+
+    def faults(self, run: str) -> list:
+        return report.queue_faults(run, self.d, report.jobs_of(run))[0]
+
+    def test_the_results_are_the_roms_and_the_queues_end(self):
+        run = self.folder()
+        self.assertEqual(self.faults(run), [])
+        self.assertEqual(report.queue_faults(run, self.d, report.jobs_of(run))[1], {"gate"})
+        good = open(os.path.join(run, "gate_res.txt")).read().splitlines()
+        for lines, word in ((good[:1] + good[2:], "p_p1: 0 result lines"), (good[:2], "does not end with the queue's end line"),
+                            ([re.sub(r"rom=[0-9a-f]{64}", "rom=" + "0" * 64, good[0])] + good[1:], "e_m2 ran a ROM of SHA-256 000000000000"),
+                            ([good[0].replace("machine=Gradiente_Expert20", "machine=C-BIOS_MSX2")] + good[1:], "e_m2 ran on C-BIOS_MSX2"),
+                            (False, "the queue gate did not end")):
+            run = self.folder(lines)
+            f = self.faults(run)
+            self.assertTrue(any(word in x for x in f), (word, f))
+        run = self.folder(header="# list gate NOT whole (2 jobs, the list's 24): game_x.rom")
+        self.assertIn("the queue gate ran the list gate, not whole", self.faults(run))
+        run = self.folder()
+        with open(os.path.join(self.d, "game_x.far2.bin"), "wb") as f:      # (another build's labels beside the ROM)
+            f.write(b"\xee" * 16)
+        self.assertTrue(any("game_x.far2.bin is not the ROM's bank 3" in x for x in self.faults(run)))
+        with self.assertRaisesRegex(gatelib.GateError, "not the ROM's bank 3"):
+            self.lab.check_rom()
+
+    def test_the_verdict_counts_the_extra_rows_and_the_partings(self):
+        a = type("A", (), dict(ref=None, r800_ref=None))()
+        rep = report.Report(self.folder(), self.d, a)
+        rep.shas = {}
+        rep.rows = [("Frames, map 1", "PASS", "exact")]
+        self.assertEqual(rep.write("x", report.jobs_of(rep.run), os.path.join(self.d, "g.md"))[0], True)
+        rep.extra = [("Frames, scene m2s", "FAIL", "exact 221 of 225 pictures")]
+        ok, text = rep.write("x", report.jobs_of(rep.run), os.path.join(self.d, "g.md"))
+        self.assertFalse(ok)
+        self.assertTrue(text.startswith("FAIL: "))
+        rep.extra = []
+        rep.rows.append(("Same logic, e_n1", "PARTED", "they part at tick 436"))
+        self.assertTrue(rep.write("x", report.jobs_of(rep.run), os.path.join(self.d, "g.md"))[1].startswith("INCOMPLETE: "))
+
+    def test_the_report_removes_its_old_verdict_and_never_judges_a_run_against_itself(self):
+        run = os.path.join(self.d, "empty")
+        os.mkdir(run)
+        old = self.file("empty/gate.md", "# PASS from before\n")
+        with self.assertRaises(gatelib.GateError):
+            report.main([run, "--roms", self.d])
+        self.assertFalse(os.path.exists(old))
+        with self.assertRaisesRegex(gatelib.GateError, "judged against itself"):
+            report.main([run, "--roms", self.d, "--ref", "r.tsv", "--save-ref", "r.tsv"])
 
 
 class HarnessTests(unittest.TestCase):

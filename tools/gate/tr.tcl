@@ -10,7 +10,9 @@
 #              makes it at the same point of the same tick).
 #   MODE play: the scene's keys until the game's first tick; from then on the keys and clears of the
 #              run REC (its OUT/REC_keys.txt), tick by tick, whatever the time: two builds get the
-#              same inputs at the same ticks.
+#              same inputs at the same ticks. The replay ends at the tick after the record's last
+#              (trram.py compares the whole record), or at 2 END s with a fault (a slower build that
+#              did not get there: "the replay reached tick N of M").
 # At each tk_go (a logic tick's start):
 #   OUT/TAG_st.txt   "<tick> <time> <map> <cam x> <cam y> <rx> <ry> <r_state> <sp_idx> | the sprite
 #                    slots | the FO_N field slots (on/type/x/y/dead/air/variant each) | the EB_N
@@ -61,7 +63,14 @@ proc tr_run {scene seed end round tdumps kdumps} {
     fconfigure $::tr_rf -translation binary
     lappend ::gt_files $::tr_rf
     debug set_bp [L tk_go] $::gt_code tr_tick
-    after time $end {gt_must $::tr_n "logic tick (tk_go)"; gt_end "tr=$::tr_n"}
+    if {$::tr_mode eq "play"} {
+        after time [expr {2 * $end}] {
+            gt_fault "the replay reached tick $::tr_n of [llength $::tr_rec]"
+            gt_end "tr=$::tr_n"
+        }
+    } else {
+        after time $end {gt_must $::tr_n "logic tick (tk_go)"; gt_end "tr=$::tr_n"}
+    }
 }
 # the scene's timeline: in a replay only until the first tick
 proc tr_key {keys} {
@@ -90,6 +99,12 @@ proc tr_joy {} {
     puts $::tr_kf "$::tr_n [tr_joykeys $::wp_last_value]"
 }
 proc tr_tick {} {
+    if {$::gt_done} { return }
+    if {$::tr_mode eq "play" && $::tr_n >= [llength $::tr_rec]} {
+        gt_must $::tr_n "logic tick (tk_go)"
+        gt_end "tr=$::tr_n"
+        return
+    }
     incr ::tr_n
     set n $::tr_n
     if {$::tr_mode eq "rec"} {
