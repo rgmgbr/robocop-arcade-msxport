@@ -835,6 +835,32 @@ cut.
   6. map 2's audit, with the study of the thugs' cut colours;
   7. round 2's test build (b7).
 
+**The fidelity step fid2 done (2026-11-14; report build/archive/m2/fid2/fid2.md):**
+- **Difficulty Hard by default** (make DIFF=easy|normal|hard|hardest): tools/spawnlist.py --diff applies
+  energy_by_difficulty ($5E18, REA) to every record by its type's class ($5ED0), and gives rom.inc ED_HP
+  (ED-209: 22 on Hard, its class 2; 11 Easy, 33 Hardest) and EB_SPD (proj_speed_by_dip $768A: 27 on Hard,
+  every projectile but type 7); tools/mkrom.py refuses lists made on another setting. MAME on Hard (map 2
+  refute/hard, map 1 fid2/mame/r1h): the thugs 2 and two hits, the bullets 27/22 of Normal's.
+- **Each round of maps 2-7 starts with his gun's draw** (stage_tune step 0): the draw's first tick set up
+  as the arcade's (before its shutter), the objects run once in the round's first tick then wait, the
+  tune and control the tick after the draw (st_step, msx/far2.asm x_st_after); map 1's draw at the
+  camera's $34F (t02_map1 $952A) in place of rx 985. A lost life keeps the gun and the tune.
+- **The holster's frames** ($38-$47) laid out together on the arcade's cells: 0 of 9,037 kept pixels
+  change colour between its frames (769 before, 476 on the Expert's pictures); mean error 8.94 against
+  8.68. Every other picture of RoboCop as it was; tests/data/stage1_conv.sha256's three robocop_spr files.
+  `make sprites` and `make m27sprites` must be run in the main checkout (build/conv) after the merge.
+- Fixed code 16,057 -> 16,080 (304 free), FAR +9, FAR2 +44; ROM budget 171 -> 173 of 256 (the holster's
+  own sprites).
+- The gate (openMSX 22, against ref_test93_omsx22.tsv): every picture exact but one turbo R dump that
+  came late in its game over (Hard moved it), the VDP rules PASS; same logic parts at tick 1-2 by design
+  (the draw at the round's start; map 1: the blobs' banks, then Hard's first energy); speed, holds and
+  stops fail only on rows whose course Hard and the draw changed; a Normal control's map 1 equals the
+  base until the draw (Expert: 852 ticks, then a known VDP gate) and is not slower there. A candidate
+  reference from this run: build/m2/fid2/ref_fid2_omsx22.tsv (not saved into tools/gate).
+- For the user: the draw's frames ($2F-$37) change colour between frames as the holster did (293
+  pixels); laying them out the same way would fix it and likely give most of the 2 banks back
+  (inferred), but they are frozen: the user's call.
+
 **test93 SENT (2026-11-14):** build/msx/ROBOCOP_ARCADE_test93.ROM (ba42f159...) and _cheat
 (1698b254..., CHEAT=1 INVULN=1), with notes. It carries map 1's fidelity, map 2's look, the bike
 job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the reference from now on.

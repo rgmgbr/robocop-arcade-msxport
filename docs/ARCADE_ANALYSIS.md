@@ -459,8 +459,10 @@ record whenever the inputs, state or frames shown change).
   - Aiming up is ignored while the bit is set.
   - $FFB3CA bit 0 starts the gun-draw sequence: frames $2F + $FFB24C, four logic frames each,
     sound $4A at its second step. Its end clears bit 7, and from then on attack shoots.
-  - Logged at x 985 in stage 1. What sets $FFB3CA is still to be read: task_19 ($473C, the
-    object list) and $560E write it.
+  - Who sets it (REA, fid2 2026-11-14): map 1's state 0 (`t02_map1` $952A, task_02, the tick's last
+    task) once the camera's x is $34F and he has no gun ($FFB3C6 bit 7; logged at his x 985: the
+    camera 136 px behind him); in maps 2-7 `stage_tune` ($3AEA) at its step 0, the round's first
+    tick. The holster's bit 1 is end_holster's ($9A12).
 - **Frames** (`player_put_frame`, $191C0; table of 73 records at $196EA; `tools/robocop_frames.py`
   renders them). A record is one bit per piece (two cells tall), the bits for each entry's
   word 2, then per piece: the cell code, dx and dy (signed bytes), until $FFFF.
@@ -485,8 +487,9 @@ record whenever the inputs, state or frames shown change).
     the shot. The muzzle flash: frame 5 + $18FE4[aim] (= the gun torso + 5), on the tick it fires.
   - Timing (`player_attack`): a press sets $FFB24A = 0, $FFB24B = 1 (weapon 0); the shot is fired
     at once, then $FFB24A counts 3 ticks before another press is taken; three shots at most.
-- **The gun draw's trigger** is not RoboCop's x: in one run it came at x 985, in another while he
-  stood at x 956. It is an event of the stage (to be read with the objects).
+- **The gun draw's trigger** is not RoboCop's x: in map 1 the camera's x $34F (`t02_map1` $952A; MAME
+  build/mame/endfx: the draw's frames from 871 with the camera at 850); in maps 2-7 the round's start
+  (`stage_tune` step 0). Read 2026-11-14 (fid2).
 - **Spawns** (`task_07` $27BC, `obj_spawn` $2822; `tools/spawnlist.py`): a list of 24-byte
   records in trigger order from the pointer $FF8DCC. A record is taken when its trigger point is
   within the camera's view (x in [camera, camera + 256], y likewise and above camera - 48); it
@@ -751,8 +754,11 @@ record whenever the inputs, state or frames shown change).
   - `FUN_4BA2` (damage): +$17 (the energy: 1 for the thugs) less the damage; at 0 +$16 = 1, the
     speeds and the action cleared; +$2B = 2 (a 2-tick flash) for every type but $01.
   - The gun's draw: `player_st0` runs it while $FFB3CA bits 0-1 are set and then gives him the gun
-    ($FFB3C6 bit 7 cleared); no direct writer of $FFB3CA sets them: an object writes it through a
-    register (still to be read; the port draws at x 985).
+    ($FFB3C6 bit 7 cleared). The writers: `t02_map1` ($952A, camera x $34F), `stage_tune` ($3AEA, maps
+    2-7's step 0), end_holster ($9A12, bit 1). `robo_script_table` ($17D00) by the bits: base frame,
+    last step, the step left after (the draw $2F, 8, $0400; the holster $38, 15, $0F00); `robo_script_step`
+    ($19086) puts the frame and counts 4 ticks a step; `robo_script_sfx` ($17CC0) sends $4A at
+    `robo_script_sound` ($17D10: step 1, step 10).
 - **RoboCop's losses and death** (REA, 2026-11-07):
   - His energy $FFB242 starts a life at $FFB219, set by `player_init` from the DIP "Player
     Energy" through the table at $2A08: Low 32, Medium 40 (MAME's default), High 48, Very High 56.
@@ -1161,10 +1167,11 @@ the coin at 200 and the start at 260 unless said):
   (shutter_open is a loop of frame waits inside the round's second tick; corrected 2026-11-13: one
   tick runs before it, with the first spawns).
 - **The stage's end** (control frames, build/mame/endfx): ED-209 gone and the music stopped ($C0,
-  $01) at about 2777; RoboCop's state 5 (`player_st5` $190EA, its record logged in
-  build/mame/player: $FFB244 8, his step $FFB24C) from 2781: no control, he holsters his gun, the
-  whole-body frames $38-$47 a step every 8 frames from 2784 ($47 held from 2904; the holster's
-  sound $4A at 2861); its voice $4C at 2909 and the jingle $3B at 3001 (`task_02`), STAGE CLEAR in
+  $01) at about 2777; from 2781 no control, he holsters his gun: state 0's scripted sequence
+  ($FFB3CA bit 1, robo_script_table's $38, 15; $FFB240 is 0 through it, corrected 2026-11-14: not
+  `player_st5`), the whole-body frames $38-$47 a step every 8 frames from 2784, each shown 8 frames
+  exactly (fid2: build/m2/fid2/mame/hol, the arcade's render of each frame equal to MAME's picture
+  pixel for pixel; $47 held from 2904; the holster's sound $4A at 2861); its voice $4C at 2909 and the jingle $3B at 3001 (`task_02`), STAGE CLEAR in
   green over the scene (row 15) with the jingle; the shutter's closing with $30 at 3331, the reverse: the in-between rows from the
   edges in, 2 a side a frame, to 3360 (rows 119 and 120 go with the last step), then the others,
   black at 3390. Then stage_text's "Good Job ROBOCOP!" / "BONUS 10000" / "Standby for next call." is
@@ -1812,7 +1819,14 @@ driver source, and the MAME runs under build/m2/arcade/.
   Difficulty Normal ($30C004 & $0C = $0C), Brink Time Normal. On Normal energy_by_difficulty returns
   at once: every enemy has its record's energy (map 2: $09 8, the van 12; map 1's ED-209 22). The
   port's captures of 2026-11-06 to 11-12 forced Easy. Enemy projectiles are scaled too ($768A: x 1 on
-  Easy and Normal, x 1.25 Hard, x 1.5 Hardest). The grace after a continue ($FFB54F) is $80 ticks,
+  Easy and Normal, x 1.25 Hard, x 1.5 Hardest). Exactly (REA $768A, fid2 2026-11-14): the speed byte
+  plus its half (Hardest) or its quarter (Hard), asr.b each, so 22 becomes 27 on Hard and 33 on
+  Hardest; every projectile of proj_spawn ($6FB2, 16 callers) but type 7, the lobbed grenades of $25
+  ($BD90) and $2A ($C142); the grenade $1E is an object (grenade_spawn), never scaled. MAME on Hard
+  (build/m2/arcade/refute/hard, map 2; build/m2/fid2/mame/r1h, map 1): the thugs, gunmen, street thugs
+  and throwers spawned with 2 and killed in two steps, the bullets 5.0625 px a tick across, 6.75 down,
+  (3.586, 4.746) diagonal, the van's shell 27/22 of Normal's too. The port plays Hard since fid2 (the
+  user's choice): tools/spawnlist.py --diff, the Makefile's DIFF. The grace after a continue ($FFB54F) is $80 ticks,
   $60 with Brink Time Less. No DIP changes RoboCop's losses.
 - task_19 runs, for each live object: its handler (obj_run_c while it bounces, obj_run_b while +$23
   bit 2), its age, obj_after, then steps 2-5 unless it is dying, then step 6, also in the kill's

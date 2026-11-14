@@ -459,6 +459,7 @@
 0x17b7c	label	player_state_table
 0x17b98	label	player_state_apply
 0x17bbc	function	player_st0
+0x17cc0	label	robo_script_sfx
 0x17d00	label	robo_script_table
 0x17d10	label	robo_script_sound
 0x17d6c	function	player_st1
@@ -492,11 +493,13 @@
 0x18c66	function	player_jump_start
 0x18db6	function	player_jump_move
 0x18e8c	function	player_frames
+0x18eaa	label	player_lift0
 0x18ee0	function	player_frames_st0
 0x18eec	function	player_torso
 0x18f98	label	player_flash
 0x18ff4	function	player_walk_anim
 0x19060	function	player_bob
+0x19086	label	robo_script_step
 0x190c8	function	player_frames_st1
 0x190ea	function	player_st5
 0x19102	function	player_frames_st2
