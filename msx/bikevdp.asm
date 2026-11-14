@@ -1,4 +1,5 @@
-; msx/bikevdp.asm (included by msx/far.asm, run from the far bank): the motorcycle drawn into the play
+; msx/bikevdp.asm (included by msx/far5.asm, run from the engine bank FAR5 since room r1; FAR's before,
+; reached from FAR's ED-209 code through the fixed code's bk_tick_w, bk_clear_w and bk_feed_w): the motorcycle drawn into the play
 ; field by the VDP at 90 % of the arcade's (tools/msxbike.py's pictures in the stage's colours; the
 ; user's choice, 2026-11-10: in sprites, one colour a line of 16 pixels, it came out in grey and black
 ; bands). docs/ENGINE2_PLAN.md, "The motorcycle drawn by the VDP at 90 %".
@@ -26,58 +27,7 @@
 ; picture's end. Its state: BKR (F224h-F23Fh, after the grenades'), its temporaries BKT (the effects'
 ; second slot, F2FAh).
 
-BK_SX:     equ 144             ; the scratch: page 2, x 144-255, lines 672-767 (the tile cache's columns
-BK_SY:     equ 672             ; 9-15, rows 10-15): a union of up to 112 x 96 (the job lags the bike by
-BK_UW:     equ 112             ; a few ticks; the wheelie's last box and riding's first, 93 lines)
-BK_UH:     equ 96
-BK_CX:     equ 64              ; the cache: x 64-143, lines 688-767 (columns 4-8, rows 11-15): a box of
-BK_CY:     equ 688             ; up to 80 x 80
-BK_W:      equ 80
-BK_BY:     equ 640             ; the vertical maps' band: its first line (page 2, the tile cache's row 8)
-BKR:       equ GNR+36          ; F224h-F23Fh (the dumps' F200h-F23Fh: tools/checkframe.py reads it)
-bk_res:    equ BKR             ; 1: the tile cache's blocks held
-bk_set:    equ BKR+1           ; the set in the bands: 2 x set + facing (FFh: none)
-bk_dx:     equ BKR+2           ; word: the box drawn: its map x (FFFFh: none), line, width, height,
-bk_dy:     equ BKR+4           ;   picture, facing, the picture's map x (word, its left before the clip)
-bk_dw:     equ BKR+5
-bk_dh:     equ BKR+6
-bk_dp:     equ BKR+7
-bk_df:     equ BKR+8
-bk_dpx:    equ BKR+9
-bk_nx:     equ BKR+11          ; word: the new box: map x, line, width, height, picture, facing
-bk_ny:     equ BKR+13
-bk_nw:     equ BKR+14
-bk_nh:     equ BKR+15
-bk_np:     equ BKR+16
-bk_nf:     equ BKR+17
-bk_px:     equ BKR+18          ; word: the new picture's map x (its left, before the clip)
-bk_ux:     equ BKR+20          ; word: the union: map x, line, width, height
-bk_uy:     equ BKR+22
-bk_uw:     equ BKR+23
-bk_uh:     equ BKR+24
-bk_sl:     equ BKR+25          ; the job's next slab
-BK_ANY:    equ BKR+26          ; 1: a picture on the pages (gn_tick: the crates' redraw waits)
-bk_pw:     equ BKR+27          ; the new picture's width
-BKR_LEN:   equ 28
-BKT:       equ pcm_s+20        ; F2FAh: the effects' second slot, unused since test38: the temporaries
-                               ; (BKT+0 to +13; its last byte is msx/ram.inc's pcm_fr)
-bk_vl:     equ BKT             ; word: the new picture's part shown: its left (map x), width
-bk_vw:     equ BKT+2
-bk_ptr:    equ BKT+3           ; word: bk_load's next byte
-bk_v:      equ BKT+5           ; word: its next row's VRAM address
-bk_rr:     equ BKT+7           ; word: (bk_box) the range's right
-bk_part:   equ BKT+10          ; step 48's strip (0-3: left, right, above, below the old box)
-bk_jt:     equ BKT+11          ; the ticks the job under way has taken so far,
-bk_k:      equ BKT+12          ;   and the last one's (0-3): the picture is drawn that far ahead
-SL_VX:     equ en_vx-en_on
-SL_VY:     equ en_vy-en_on
-SL_AIR:    equ en_air-en_on
-bk_feed:   equ BKT+9           ; 1: bk_tick called from the job's end (the feeder: no set loaded, its
-                               ; callers keep their banks at 8000h)
-SL_TYPE:   equ en_type-en_on
-SL_FRAME:  equ en_frame-en_on
-SL_FACE:   equ en_face-en_on
-SL_DEAD:   equ en_dead-en_on
+        include "bike_ram.inc"
 
 bk_clear:                       ; (bm_load: the stage's first tick) nothing drawn, nothing held
         ld hl,BKR
