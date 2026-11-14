@@ -797,6 +797,19 @@ The cost told to the user: no lag. It is one sprite for 3-4 frames, with no VDP 
 full line can the 8-a-line budget take a thug's colour layer for those frames; RoboCop is never
 cut.
 
+- **The user's decision (2026-11-14): no hit sparks**, because of the 8-a-line limit: "é melhor não
+  implementar. os bandidos constantemente ficam estranhos já...". The two sparks stay out: a
+  difference from the arcade, by the user's choice.
+- **New, from the same answer: the thugs often look odd.** The cause is msx/budget.asm. Where a line
+  passes 8, an enemy's colour pair in that band goes to its one-layer version (the pair that gains
+  least first; cut_hold keeps it steady); RoboCop never loses anything.
+- **The plan, after a6-a7:**
+  - measure how often and where it happens, on test92 and test93. test93's layer order and the ITEM
+    marker's rows (never cut) may have made it more frequent;
+  - find the main causes;
+  - show the user options with previews (for example, which layer goes, better one-layer colours,
+    the bullets' or the shots' share).
+
 **test93 SENT (2026-11-14):** build/msx/ROBOCOP_ARCADE_test93.ROM (ba42f159...) and _cheat
 (1698b254..., CHEAT=1 INVULN=1), with notes. It carries map 1's fidelity, map 2's look, the bike
 job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the reference from now on.
