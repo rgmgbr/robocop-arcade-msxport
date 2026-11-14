@@ -248,11 +248,11 @@ ct_pick:                        ; C = the stack, IX -> its record: its pickup
         ld a,(ix+CR_PTYPE)      ; (type + 1)
         inc a
         ld (wp_kind),a
-        dec a                   ; type 0: weapon 1, 48 shots ($1A450)
+        dec a                   ; type 0: weapon 1, 30 rounds (solid_pickup $1A450: $30 BCD at $1A4E4)
         jr nz,ctk0
         inc a
         ld (wp_cur),a
-        ld a,048h
+        ld a,030h
         ld (wp_ammo),a
 ctk0:
         ld e,(ix+CR_PP)
