@@ -766,7 +766,8 @@ build/archive/m2/conv/conv.md, sheets build/m2/conv/sheets):**
   picture its logic's: "PICTURE NOT AS ITS TYPE MAKES IT"), two new gates (palseq: every palette write
   its map's; texts: READY? on every map as on map 1, the cheat chain's dumps), negctl 45 controls.
 - TAG=93 (cheat): fixed 15,926 (15,950) -> 15,953 (15,977), 431 (407) free; FAR 6,297; FAR2 6,861;
-  FAR4 749; FAR5 4,983. ROM budget 148 -> 169 of 256 (the projection about 223).
+  FAR4 749; FAR5 4,989 (with the bike's wait below). ROM budget 148 -> 169 of 256 (the projection
+  about 223).
 - The gate (build/m2/look/gate_t93, against ref_f1_omsx22.tsv): every picture exact (g_m1_090 late as
   before; m2s's dumps past map 2's end show map 3); the split, the Hotbit and Pico+ rules, the R800's
   split, the tunes, the cheat chain, the palette by map and the texts PASS; same logic up to known VDP
@@ -776,8 +777,19 @@ build/archive/m2/conv/conv.md, sheets build/m2/conv/sheets):**
   and on the same course (the replays) the new build takes +0.1 to +1.0 %.
 - For the user (test93's notes): the bike's rider now olive; the DELTA CITY billboard's towers (the
   approved entry 11 change); the gang-8 gunmen up high; map 2's police car and its red light. Open: no
-  walk set off a thrower's grenade in map 2 (the explosion checked by a forced request); the Expert's
-  map 1 holds once 0.3 s at camera 502 past its walk's parting.
+  walk set off a thrower's grenade in map 2 (the explosion checked by a forced request).
+- The Expert's map 1 held 0.3 s at camera 502 (test93's gate; f1 never between cameras 439 and 549).
+  The cause, on the replay's identical inputs and logic: the bike's job started in a gap of a page
+  build's bands while the camera needed that build (msx/bikevdp.asm bk_scroll let b_state 2 pass with
+  the VDP idle and tk_x set; ticks 247, 248, 255); the step's few cycles had moved that race there. The
+  replay fell 0.19 s behind f1's at ticks 249-256, 0.25 s at the most. bk_scroll now waits while tk_x is
+  set (FAR5 +6 bytes). The replay: from tick 249 on at most a VBL behind f1's, 0.18-0.22 s ahead past
+  tick 1,000; the same logic to tick 1,090 (test93 535), the parting ED-209's stride. The walk: no hold
+  between cameras 439 and 565; e_m1 20-40 s f1 20 passes held, the longest 2; test93 30, 6; now 22, 3
+  (the 3 at camera 613, where each page build holds f1's walk too, 1-2 passes; the walks part from
+  21 s). C-BIOS MSX2 20-40 s: f1 18, 2; now 17, 2. The V9958 (HB-F1XDJ) never reaches the test: its
+  replays the same as test93's, tick for tick. The gate again (build/m2/look/gate_t95): test93's verdicts but
+  the speed row's e_m1 20-40 (now within) and the holds' e_m1 20-40 (the passes within, the longest +1).
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
