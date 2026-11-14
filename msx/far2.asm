@@ -11,28 +11,18 @@ x_unused:    ret                 ; (FAR_AT: msx/far3.asm's front)
              nop
 j_st_open:   jp x_st_open
 j_flow_go:   jp x_flow_go
-j_st_prep:   jp x_st_prep
 j_ed_clr:    jp x_ed_clr
-j_scr_init:  jp screen_init
-j_spr_init:  jp sprites_init
-j_isr_copy:  jp x_isr_copy
 j_game_init: jp x_game_init
-j_pg_aim:    jp pg_aim_x
-j_pg_ground: jp pg_ground_x
-j_pg_air:    jp pg_air_x
 j_camv_dec:  jp x_camv_decide
 j_camv_app:  jp x_camv_apply
 j_v_rows:    jp x_vrows
 j_camv_rdy:  jp x_camv_ready
 j_lift_tick: jp x_lift_tick
 j_lift_go:   jp x_lift_go
-j_kb_hit:    jp x_kb_hit         ; (msx/knock.asm, here since F4b-2: FAR's room went to the bike)
-j_kb_tick:   jp x_kb_tick
 j_cad_far:   jp x_cad_set        ; (P7: main's picture ticks, at the bank's end)
         include "camlocks.inc"  ; (the camera's locks by map: tools/mkrom.py)
 
         include "gameinit_far.asm"
-        include "pground_far.asm"
         include "vscroll_far.asm"
         include "lift_far.asm"
         include "lifts.inc"     ; (the lifts by map: tools/mkrom.py)
@@ -755,10 +745,7 @@ line_addr:                      ; DE = a page line (0-1023), C = x / 2 -> A = A1
         ret
 
         include "flow.inc"
-        include "scrinit_far.asm"
-        include "sprinit_far.asm"
         include "isrfar.asm"
-        include "knock.asm"
 
 
 ; --- P7 (docs/FULL_PORT_PLAN.md 8.4, robocop2's D2): a picture's ticks, from main's wait_tick: A = the
