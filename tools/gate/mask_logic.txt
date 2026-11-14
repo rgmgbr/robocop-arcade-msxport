@@ -35,6 +35,10 @@ pal_base
 # maps 2-7's set moved them in map 2's look; its type bank and boss bank, F5a's a7 on) and the police
 # car's light's phase (a picture only: map 2's car since map 2's look)
 st_mbank st_sbank st_ebank st_xbank st_bbank ene_b an_tick an_phase
+# the map's pictures' banks (msx/far4.asm x_map_set: RoboCop's blob's head, the crates' explosion, the
+# grenade, the gunman's two atlases, the motorcycle; stage 1's or maps 2-7's, as mkrom places the blobs):
+# a blob that grows moves them, and every replay would part at tick 1 (fid2's review, F5a's a8)
+spr_hb bm_b gn_b fld_b fld8_b bk_b
 # the map's type index ty_idx (msx/far6.asm ty_init, F5a's a7: which types the map's type bank plays, from
 # the build's lists): a table the set-up writes, whose effect shows in the logic's bytes (lab 93, the
 # street thug through the type bank, has it by design). By address, as ty_idx is sat_buf + 173 (msx/ram.inc

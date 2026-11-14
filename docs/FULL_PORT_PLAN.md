@@ -958,6 +958,15 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   pal_base (an address of the build), st_xbank and st_bbank, ty_idx by address; the camera gates name the
   bullets (eb_fire's window); negctl 45 of 45.
 
+**F5a a8's step 0, the gate's harness (2026-11-14; report build/archive/m2/f5a/a8a9.md):**
+- tools/gate/mask_logic.txt masks the map's pictures' banks (spr_hb, bm_b, gn_b, fld_b, fld8_b, bk_b:
+  msx/far4.asm x_map_set), the build's as st_mbank's line: a blob that grows no longer parts every
+  same-logic replay at tick 1.
+- The turbo R's map 1 dumps are 24-60, 66 and 96 s (queue.tcl): on Hard its walk ends in a game over at
+  72.4 s, in ED-209's fight, and the new game's first picture comes at 94.3 s, so the dump asked at 90 s
+  was made at 94.29 s (fid2's gate); 66 s shows the fight.
+- negctl on map 2's look's archived run (build/m2/look/negctl_t93): 45 of 45; `make test` 119 OK.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
