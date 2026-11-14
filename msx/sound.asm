@@ -1461,6 +1461,10 @@ pcm_schfp:                      ; 50 Hz (313 lines): the VBL, lines 250, 2, 66, 
 
         include "music_tab.inc"  ; (mus_tab: here, after the code; before the org it came first)
         include "sfx_tab.inc"    ; (sfx_tab, tools/msxsfx.py)
+SFX_TAB_END:
+        if SFX_TAB_END-sfx_tab < 052h*8
+        error "sfx_tab.inc has no rows 50h-51h (his punch's pairs, pq_cmd): run make sfx"
+        endif
 
 SND_END:
         if SND_END > 09800h
