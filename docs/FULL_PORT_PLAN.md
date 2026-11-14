@@ -874,6 +874,11 @@ cut.
   map 1 replay at tick 1; the turbo R's 90 s dump on map 1 moved off Hard's game over.
 - To check in map 2's audit: the shutter's opening at a round's start (the arcade shows $2F and the
   first tick's objects behind it; the port's shutter runs before its first tick).
+- The draw's frames ($2F-$37), a trial for the user's call (msxsprites with the draw as a second
+  coherent group; previews build/archive/m2/fid2/draw/draw_frames.png and draw_anim.gif, the arcade |
+  the MSX now | laid out together): the kept pixels that change colour 293 -> 0; the arcade's blue
+  pixels shown grey or black 66 % -> 71 %; RoboCop's blob 14 -> 13 banks (one back, not two: the
+  pool 1,545 -> 1,418). Asked of the user 2026-11-14; nothing changes until the answer.
 
 **test93 SENT (2026-11-14):** build/msx/ROBOCOP_ARCADE_test93.ROM (ba42f159...) and _cheat
 (1698b254..., CHEAT=1 INVULN=1), with notes. It carries map 1's fidelity, map 2's look, the bike
