@@ -2,11 +2,11 @@
 ; three-way shot), its counter in the HUD, and the explosion a broken crate leaves.
 ; docs/ARCADE_ANALYSIS.md, "Weapon 1" and "The crates' debris".
 ;
-; Weapon 1 (the pickup's type 0: $FFB247 = 1, $FFB248 = 48 BCD): a press fires a fan of three shots
+; Weapon 1 (the pickup's type 0: $FFB247 = 1, $FFB248 = $30 BCD: 30 rounds, $1A4E4): a press fires a fan of three shots
 ; from the gun's muzzle (player_shot_1 $18636), in the directions aim x 2 and either side
 ; ($18684: 0, +1, -1 of 16), at 7/8 of weapon 0's speed (shot_fly's tables $11322 by direction and
 ; $11362 by weapon: 14336 against 16384), and only when none of his shots is on screen ($185E2: 3 for
-; weapon 0, 1 for weapon 1). Each fan costs one of its 48; at none, weapon 0 again ($80: unlimited).
+; weapon 0, 1 for weapon 1). Each fan costs one of its 30; at none, weapon 0 again ($80: unlimited).
 ; A shot's code (its first byte) is its aim 0-7 for weapon 0, 16 + its direction for weapon 1: the
 ; tables below take it for its speed and its sprite (the across, up and diagonal ones of weapon 0:
 ; the arcade's thin ones for the in-between directions are not converted).
@@ -63,7 +63,7 @@ w1_one:                         ; C = the direction's offset: a shot, its code 1
         ld (ix+0),a
         ret
 
-; His weapon in the HUD: the arcade prints its icon and its shots left at the top right (":48", or
+; His weapon in the HUD: the arcade prints its icon and its shots left at the top right (":30", or
 ; "Full" for weapon 0). Here the icon and the count go between TIME and 1UP (HUD_WP_X, a blank cell
 ; either side: the user's choice, 2026-11-09), and only while weapon 1 is his; a boss's ENEMY takes the
 ; place first.
