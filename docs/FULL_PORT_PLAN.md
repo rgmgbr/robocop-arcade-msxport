@@ -1008,10 +1008,13 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   clean, Pico+ 0); the front 35 moments, the tunes, the cheat chain, the texts PASS; same logic as fid2's
   over every tick on map 1 (Expert, 1,389 ticks), map 3 (both) and map 5 (HB-F1XDJ), parted at known VDP
   gates elsewhere (map 1 HB-F1XDJ 587 fo_free; map 2 487 and 728 cam_y; map 5 Expert 119 bm_on). Speed,
-  holds and stops fail only on rows past the walks' partings, and on the Expert's map 5 crowd (five gunmen
-  rising, 67.6 s): its longest tick 30 VBLs against 23, the 3 s around it 37 ticks in 180 VBLs against
-  37 in 179 (a phase that moved 20-30 VBLs across this step's builds). m2s: the V9958's known field spot
-  (map x 974-977, 70-72 s, as fid2's build) and the dumps past map 2's end.
+  holds and stops fail on rows past the walks' partings and on three phase points: the Expert's map 5
+  crowd (five gunmen rising, 67.6 s: its longest tick 30 VBLs against 23, the 3 s around it 37 ticks in 180
+  VBLs against 37 in 179; it moved 20-30 VBLs across this step's builds), the C-BIOS MSX2's map 1 40-100 s
+  (3 held passes more, a gap +50 ms at 92.7 s) and the Expert's map 3 (8 stops more, 42 VBLs), whose code
+  is the same in every build here (their replays +0.35/+0.09 %): the phase map 3 starts at after maps 1
+  and 2. m2s: the V9958's known field spot (map x 974-977, 70-72 s, as fid2's build) and the dumps past
+  map 2's end.
 - On the same course (the replays): +0.00 to +0.58 % of fid2's time on maps 1 (Expert, every tick), 2, 3
   and 5, the longest tick within a VBL; the HB-F1XDJ's map 1 the same to the millisecond until 28.4 s,
   where the bike's look-ahead took one VBL more and its boxes went another way: +1.8 % to tick 586.
