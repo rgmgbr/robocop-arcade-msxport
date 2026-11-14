@@ -987,6 +987,37 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   equal; map 1's speed 15 of 15 rows within fid2's reference; too fast 0, audit clean, Pico+ 0.
 - FAR5 +1,159 bytes (2,044 free), FAR2 +105; fixed code unchanged (16,080 TAG=93; cheat 16,104).
 
+**F5a a9, the field objects by rows (2026-11-14; report build/archive/m2/f5a/a8a9.md, F5_DESIGN 6.10):**
+- On the vertical maps a gunman up high is captured and drawn only while all his rectangle's rows are
+  drawn and none is the row a row job is about to take (tested once a job's start; the maps of one page
+  keep the path before a9). Before a row job takes a ring row, each object drawn on it is erased first by
+  a job of picture 0 while the row is still drawn (the row job waits, the V9958's columns go on); it keeps
+  its captures and is drawn again once its rows are. vr_done marks the objects meeting the new row.
+- The mover trimmed (a8's per-command work: the slabs' code before a8 on the maps of one page, steps
+  55-56 skipped with no grenade or explosion drawn, the class's bank, pictures and reader in RAM) and a
+  fault of the trim found by the gate and fixed before the commit (a home looked up with no class: a 3 s
+  stall).
+- Lab 95 (the lab 94 build, the camera's y driven past map 2's first gunman): erased when his rows leave,
+  drawn again when they come back; 26 of 26 pictures exact on the HB-F1XDJ and the FS-A1GT, 8 of 8 on the
+  Expert where its page holds the camera's x (5 more where the forced camera's x jumped off the V9938's
+  page: a lab artifact); the field objects' writes only in rows drawn (80, 0 faults). Lab 94 again 45 of
+  45 with the over pass.
+- The gate (gate_a9, against ref_fid2_omsx22.tsv): every picture exact (map 1 61, maps 2, 3 and 5 92, the
+  light 20, the cheat chain 8; the turbo R's dump now at 66 s); the VDP rules PASS (split, at-once writes,
+  the Hotbit's gaps, the interrupt delay 68.3 T worst, the R800's slots 0 VDP ticks off, too fast 0, audit
+  clean, Pico+ 0); the front 35 moments, the tunes, the cheat chain, the texts PASS; same logic as fid2's
+  over every tick on map 1 (Expert, 1,389 ticks), map 3 (both) and map 5 (HB-F1XDJ), parted at known VDP
+  gates elsewhere (map 1 HB-F1XDJ 587 fo_free; map 2 487 and 728 cam_y; map 5 Expert 119 bm_on). Speed,
+  holds and stops fail only on rows past the walks' partings, and on the Expert's map 5 crowd (five gunmen
+  rising, 67.6 s): its longest tick 30 VBLs against 23, the 3 s around it 37 ticks in 180 VBLs against
+  37 in 179 (a phase that moved 20-30 VBLs across this step's builds). m2s: the V9958's known field spot
+  (map x 974-977, 70-72 s, as fid2's build) and the dumps past map 2's end.
+- On the same course (the replays): +0.00 to +0.58 % of fid2's time on maps 1 (Expert, every tick), 2, 3
+  and 5, the longest tick within a VBL; the HB-F1XDJ's map 1 the same to the millisecond until 28.4 s,
+  where the bike's look-ahead took one VBL more and its boxes went another way: +1.8 % to tick 586.
+- FAR5 6,564 bytes (1,628 free), FAR2 7,248; fixed code unchanged (16,080 TAG=93, cheat 16,104); ROM
+  budget 173 of 256.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:

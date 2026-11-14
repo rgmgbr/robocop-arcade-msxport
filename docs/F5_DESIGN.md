@@ -742,11 +742,14 @@ take it, else ask the user about (1).
 msx/bikevdp.asm (FAR5) is the generalised mover; build/archive/m2/f5a/a8a9.md has the checks.
 - **Actor 0** is the street slot's object when its type has a class. BKR stays its block (checkframe
   reads it at F224h) and the job's code keeps its absolute addresses: map 1's commands are the ones
-  test93 issued. Its other state is RAM at BUD+97..BUD+120 (msx/ram.inc vm_cls .. vm_oh): the class, the
-  cache's origin (vm_org), the picture's lines above the box drawn and the new box (vm_dvt, vm_nvt),
-  the home (vm_hp, then its cache's x, line, widest and highest box and its slabs' first line), and
-  the job's temporaries (vm_copy's part, the over pass's object and phase, an end through the scratch,
-  the over-object's box and the part it shares with the union).
+  test93 issued. Its other state is RAM at BUD+97..BUD+127 (msx/ram.inc vm_cls .. vm_rdr): the class,
+  the cache's origin (vm_org), the picture's lines above the box drawn and the new box (vm_dvt,
+  vm_nvt), the class's sets' first bank, pictures' table and reader (vm_bk, vm_pics, vm_rdr: copied at
+  the actor's start, so a job reads them as the bike's code read bk_b and bk_pics), the home (its
+  cache's x, line, widest and highest box and its slabs' first line), and the job's temporaries
+  (vm_copy's part, the over pass's object and phase, an end through the scratch, the over-object's box
+  and the part it shares with the union). (As committed with a8 a home pointer stood in for vm_bk; a9's
+  gate run trimmed the job's per-command work, below.)
 - **Actors 1-N are not built.** No type of map 2 needs one (the taker is the street slot's), and map
   2's page 2 has no room for a second home (the field caches' 56 slots and the street actor's). When
   a later map needs one (F7), its block is parked in MAPRAM and swapped with BKR's at the round robin,
@@ -781,6 +784,52 @@ msx/bikevdp.asm (FAR5) is the generalised mover; build/archive/m2/f5a/a8a9.md ha
   the grenades pasted over it.
 - **Size:** FAR5 4,989 -> 6,148 bytes (+1,159; 2,044 free); FAR2 +105 (vm_trim); fixed code and RAM3
   unchanged.
+- **Trimmed with a9** (the HB-F1XDJ's map 1 ran +0.86 % on the same course): the maps of one page draw
+  the slabs with the code before a8 (bj51: no cut there); steps 55-56 pass at once when no grenade or
+  explosion is drawn (vm_oany); bk_seta, bk_pic and vm_frame read vm_bk, vm_pics and vm_rdr; the home
+  record is found again (vm_hrec) only to hold or free its slots, while vm_cls still names its class
+  (bkt_free frees first: a home found with vm_cls 0 walked 256 table entries and stalled the game up to
+  3 s, seen in the gate before the fix). A job's commands are test93's on map 1: the Expert's replay
+  issues the same commands at the same times, the same logic over all 1,389 ticks.
+
+### 6.10 As built (a9, 2026-11-14)
+
+msx/fojob.asm (FAR5), msx/vscroll_far.asm (FAR2); build/archive/m2/f5a/a8a9.md has the checks.
+- **The rows test, once a job's start.** On the vertical maps (fo_feed tests st_flags once; the other
+  maps take the path before a9, so map 1 and map 5 issue the same commands) an object's job starts only
+  while all its rectangle's rows are in dr0-dr1 and none is the row a row job is about to take
+  (fo_rowsc, ff_vfeed). The rows come from its field slot's y as fo_arrive takes them (y - FO_DY - 256;
+  checkframe's fo_line reads the same). dr0-dr1 change only at a row job's end, no row job starts while
+  an object's job runs, and no object's job starts while a row job is pending (rj_on), so one test a job
+  holds for all its strips: fo_where stays the columns' test (the crates call it too). An object that
+  may not be drawn gets no job: with nothing captured its picture is the wanted one, as a job with no
+  strip held made it (fo_free's test; it also clears the bytes the shutter's fx_cmd and fx_addr leave in
+  fo_pic, below); with captures kept it stays off.
+- **The erase before a row job** (fo_depart at vrw_go): the map row that the new row's ring row holds
+  (r - 16 below dr1, r + 16 above dr0, when drawn) is about to leave the pages; each object drawn there
+  (a picture and captures) is erased first, while that row is still drawn, by a job of picture 0 (its
+  cache into the scratch, the others' frames over it, the copies onto the pages where its strips are
+  held: steps 2-5 of an object's job, none when none of its strips is on a page). The row job waits
+  (vr_want returns no row) and x_vrows lets the V9958's columns run meanwhile; fo_dep keeps the row's
+  objects from being drawn again before it. After the erase the object keeps its captures (the map's
+  background: valid when its rows come back) and is dirty.
+- **fo_rdone** (vr_done, the counterpart of fo_col_done): each object meeting the new row, with a
+  picture wanted or drawn, is dirty.
+- **RAM:** fo_ers, fo_ej, fo_dep at BUD+121..123 (masked with the mover's by @an_row+1..b_w0-1).
+- **Size:** FAR5 +416 with the mover's trim (6,564; 1,628 free), FAR2 +228 (7,248), fixed code
+  unchanged (16,080; cheat 16,104).
+- **Seen, not changed:** fx_cmd (E9D0h, 15 bytes) and fx_addr (E9E0h, 3 bytes), msx/far2.asm's shutter
+  and texts, lie on fo_mx..fo_dy (the comment in msx/ram.inc says the variables end at E9CDh): the
+  round's shutter leaves D0h in fo_pic[2] and B4h in fo_pic[4] after fo_init. Free slots only, and a
+  job (or a9's no-job rule) clears them; a gunman's slot taken during a shutter would lose its bytes.
+- **What it leaves:** an object partly in the view with a rectangle row outside dr0-dr1 is not drawn
+  (6.4 item 5): the visible part of a 64-line gunman up to about 48 lines from the view's edge can be
+  missing until the camera brings that row in. On map 2 the camera's y moves at the drop (x about 994)
+  and the gunmen there come after it, with the camera at 512 and their rows drawn; the first one (record
+  5, map lines 80-143) would be cut with the camera's y in 334-365, which play does not take while he is
+  in view. Maps 3, 4, 6 and 7 may show it. Drawing objects by rows (captures by strip and row) would
+  remove it.
+
 
 ## 7. Map 2's types (item 6)
 

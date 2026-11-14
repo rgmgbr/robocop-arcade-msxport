@@ -195,12 +195,12 @@ bkt_free:
         ld a,(vm_cls)
         cp b
         ret z
+        ld a,(bk_res)           ; (its home's slots freed while vm_cls still names its class: bk_slots
+        or a                    ; finds the home by it)
+        call nz,bk_free
         xor a
         ld (vm_cls),a
-        ld a,(bk_res)
-        or a
-        ret z
-        jp bk_free
+        ret
 
 bk_scroll:                      ; NZ when the scroll has work to start first: on the vertical maps a row job
         ld a,(st_flags)         ; pending (F5a's a8, docs/F5_DESIGN.md 6.5); the V9958's ring lacks a column
@@ -242,16 +242,9 @@ bk_pic:                         ; HL -> the bk_pics entry of (bk_np, bk_nf): set
         add a,a
         add a,a
         add a,l                 ; 5 a picture
-        push af
-        call vm_cent            ; (its class's pictures' table)
-        ld de,VC_PICS
-        add hl,de
-        ld e,(hl)
-        inc hl
-        ld d,(hl)
-        pop af
         ld l,a
         ld h,0
+        ld de,(vm_pics)         ; (its class's pictures' table)
         add hl,de
         ret
 
@@ -560,7 +553,7 @@ bku_no:
         or 1
         ret
 
-; --- the tile cache's blocks: the home's three rectangles of slots 16 r + c (vm_hp's HM_SLOTS: the band's
+; --- the tile cache's blocks: the home's three rectangles of slots 16 r + c (the home record's HM_SLOTS: the band's
 ; rows on the vertical maps, the cache's, the scratch's; slot 255 is none)
 bk_hold:
         ld a,1
@@ -572,7 +565,9 @@ bk_free:
         ld (bk_res),a
         ld c,0                  ; (0: free)
 bk_slots:                       ; C = each slot's reference value; their tiles no longer held
-        ld hl,(vm_hp)
+        push bc
+        call vm_hrec            ; HL -> the home's record
+        pop bc
         ld de,HM_SLOTS
         add hl,de
         ld b,3
@@ -648,16 +643,8 @@ bk_slot:                        ; A = a slot, C = its reference value: tc_tile[s
 
 ; --- a set's slabs into the bands (A = 2 x set + facing; the CPU, the VDP's job free; IX kept)
 bk_seta:                        ; A = 2 x set + facing: its bank at 8000h, IY -> its table there (6 bytes,
-        push af                 ; then BK_SLAB a slab: tools/msxbike.py); its class's blob, whose first bank
-        call vm_cent            ; is a RAM byte (the motorcycle's bk_b: stage 1's BIKE or maps 2-7's BK27,
-        ld de,VC_BANK           ; msx/far4.asm x_map_set)
-        add hl,de
-        ld a,(hl)
-        inc hl
-        ld h,(hl)
-        ld l,a
-        pop af
-        add a,(hl)
+        ld hl,vm_bk             ; then BK_SLAB a slab: tools/msxbike.py); its class's blob's first bank (the
+        add a,(hl)              ; motorcycle's bk_b: stage 1's BIKE or maps 2-7's BK27, msx/far4.asm x_map_set)
         call map8
         ld iy,08000h
         ret
@@ -1068,6 +1055,9 @@ bj51b:
         sub (iy+7)
         add a,(iy+0)
         ld (cmd_p),a
+        ld a,(st_flags)         ; (the maps of one page: the box is the picture's lines, as before a8)
+        rrca
+        jr nc,bj51p
         ld a,(vm_nvt)           ; its rows within the box (the rows test's cut vt, F5a's a8): from
         ld b,a                  ; s' = max(r0, vt) to min(r0 + h, vt + nh)
         ld a,(iy+5)
@@ -1124,6 +1114,29 @@ bj51d:
         ld a,(bk_ny)
         sub b
         add a,e
+        jr bj51q
+bj51p:
+        ld l,(iy+1)             ; SY = the slab's y (page 0's lines 0-31)
+        ld h,(iy+2)
+        ld (cmd_p+2),hl
+        ld l,c                  ; DX = BK_SX + px + s - ux
+        ld h,0
+        ld de,(bk_px)
+        add hl,de
+        ld de,(bk_ux)
+        or a
+        sbc hl,de
+        ld a,l
+        add a,BK_SX
+        ld (cmd_p+4),a
+        ld a,(iy+4)             ; NY = its height
+        ld (cmd_p+10),a
+        ld a,(bk_uy)            ; DY = BK_SY + the picture's line - the union's + the slab's first row
+        ld b,a
+        ld a,(bk_ny)
+        sub b
+        add a,(iy+5)
+bj51q:
         ld l,a
         ld h,0
         ld de,BK_SY
@@ -1247,8 +1260,31 @@ vce1:
         dec a
         jr nz,vce1
         ret
-vm_home:                        ; its class's home for the map's kind (st_flags bit 0: the vertical maps) into
-        call vm_cent            ; vm_hp, and its first HM_SLOTS bytes into vm_cx .. vm_by
+vm_home:                        ; its class's sets' first bank (the value of its RAM byte, the map's set-up's),
+        call vm_cent            ; pictures' table and reader into vm_bk, vm_pics, vm_rdr, its home's first
+        inc hl                  ; HM_SLOTS bytes (st_flags bit 0: the vertical maps') into vm_cx .. vm_by
+        ld e,(hl)               ; (VC_PICS)
+        inc hl
+        ld d,(hl)
+        ld (vm_pics),de
+        inc hl
+        ld e,(hl)               ; (VC_BANK)
+        inc hl
+        ld d,(hl)
+        ld a,(de)
+        ld (vm_bk),a
+        inc hl
+        ld e,(hl)               ; (VC_PIC)
+        inc hl
+        ld d,(hl)
+        ld (vm_rdr),de
+        call vm_hrec
+        ld de,vm_cx
+        ld bc,HM_SLOTS
+        ldir
+        ret
+vm_hrec:                        ; HL -> the actor's home record (its class's, for the map's kind)
+        call vm_cent
         ld de,VC_HOME
         add hl,de
         ld a,(hl)
@@ -1257,23 +1293,12 @@ vm_home:                        ; its class's home for the map's kind (st_flags 
         ld l,a
         ld a,(st_flags)
         rrca
-        jr nc,vmh1
+        ret nc
         ld de,HM_LEN
         add hl,de
-vmh1:
-        ld (vm_hp),hl
-        ld de,vm_cx
-        ld bc,HM_SLOTS
-        ldir
         ret
 vm_frame:                       ; IX -> the slot: its class's picture reader (bk_np, bk_nf; NC: none)
-        call vm_cent
-        ld de,VC_PIC
-        add hl,de
-        ld a,(hl)
-        inc hl
-        ld h,(hl)
-        ld l,a
+        ld hl,(vm_rdr)
         jp (hl)
 bk_frame:                       ; the motorcycle's: its frame 1-5 and its facing
         ld a,(ix+SL_FRAME)
@@ -1369,6 +1394,17 @@ vmcp2:
 ; pictures back over it (step 56). Their own jobs share ed_job: none runs between these steps.
 bj55:
         ld a,(vm_ov)
+        or a
+        jr nz,bj55c
+        call vm_oany            ; (none drawn: steps 55 and 56 pass at once)
+        jr nz,bj55c
+        ld a,12
+        ld (vm_ov),a
+        ld a,49
+        ld (ed_job),a
+        ret
+bj55c:
+        ld a,(vm_ov)
         cp 3
         jr nc,bj55e
         inc a
@@ -1388,8 +1424,12 @@ bj55:
         ld a,0D0h
         jp vm_ocmd
 bj55e:
+        ld a,(vm_ov)            ; (12: none drawn, kept for 56)
+        cp 12
+        jr z,bj55f
         xor a
         ld (vm_ov),a
+bj55f:
         ld a,49
         ld (ed_job),a
         ret
@@ -1516,6 +1556,21 @@ bj56d:
         ld a,098h
         jp vm_ocmd
 
+vm_oany:                        ; NZ when a grenade's or the crates' explosion's picture is on the pages
+        ld a,(gn_s+2)
+        ld hl,gn_s+GS_LEN+2
+        and (hl)
+        inc a
+        ret nz                  ; (a grenade's box drawn: its x not FFFFh)
+        ld a,(ED_PH)
+        or a
+        jr nz,voa_no
+        ld a,(ED_PH+9)          ; (bm_df)
+        or a
+        ret
+voa_no:
+        xor a
+        ret
 vm_omeet:                       ; (its picture taken off) the union := the box drawn: C when an over-object's
         ld hl,(bk_dx)           ; picture meets it
         ld (bk_ux),hl
@@ -1726,6 +1781,9 @@ VC_BANK:   equ 3
 VC_PIC:    equ 5
 VC_HOME:   equ 7
 VC_LEN:    equ 9
+        if (VC_PICS-1) | (VC_BANK-3) | (VC_PIC-5)
+        error "msx/bikevdp.asm: vm_home reads a class's entry in its order"
+        endif
 HM_SLOTS:  equ 7
 HM_LEN:    equ 19
 vm_ctab:

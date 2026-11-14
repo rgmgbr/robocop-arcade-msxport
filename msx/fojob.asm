@@ -11,6 +11,9 @@ fo_feed:
         ld a,(fo_busy)
         or a
         jr nz,ff_step
+        ld a,(st_flags)         ; (the vertical maps: F5a's a9's rules first, ff_vfeed)
+        rrca
+        jp c,ff_vfeed
         ld a,(fo_dirty)
         or a
         ret z
@@ -38,6 +41,7 @@ fof2:
         call fo_gmeet           ; msx/m1far.asm)
         pop bc
         ret nz
+ff_take:                        ; C = the object: its job
         ld a,c
         ld (fo_cur),a
         call fo_bit
@@ -598,3 +602,200 @@ fgo1:
         jr c,fgo1
         ld hl,fo_cb
         jp vdp_cmd_go
+
+; --- the field objects by rows (F5a's a9, docs/F5_DESIGN.md 6.4 items 3-5), the vertical maps only (fo_feed
+; tests st_flags once a job's start: the other maps' path is the one before): an object is captured and
+; drawn only while all its rectangle's rows are drawn (dr0-dr1) and none is the row a row job is about
+; to take (fo_dep: msx/vscroll_far.asm fo_depart); else it gets no job and nothing of it is drawn.
+; dr0-dr1 change only at a row job's end, and no row job starts while an object's job runs, nor
+; an object's job while a row job is pending. An object drawn on the ring row a row job is about to
+; take is erased first (fo_ers), while that row is still drawn, by a job of picture 0 (its cache into
+; the scratch, the others' frames there, the copies: fo_st 2-5; none when none of its strips is on a
+; page); it keeps its captures (the map's background) and is dirty, drawn again once all its rows are.
+ff_vfeed:
+        ld a,(fo_ej)            ; (an erase just done)
+        or a
+        call nz,ff_ejend
+        ld a,(rj_on)
+        or a
+        jr nz,ff_wait
+        ld a,(fo_ers)
+        or a
+        jr nz,ff_ers
+        ld a,(fo_dirty)
+        or a
+        ret z
+        ld a,(fo_cur)           ; the next dirty object, in fo_feed's order
+        ld c,a
+        ld b,FO_N
+ffv1:
+        inc c
+        ld a,c
+        cp FO_N
+        jr c,ffv1a
+        ld c,0
+ffv1a:
+        ld a,c
+        push bc
+        call fo_bit
+        pop bc
+        ld hl,fo_dirty
+        and (hl)
+        jr nz,ffv2
+        djnz ffv1
+        ret
+ffv2:
+        push bc
+        call fo_gmeet
+        pop bc
+        ret nz
+        push bc
+        call fo_rowsc           ; Z: its rows all drawn, none departing
+        pop bc
+        jp z,ff_take
+        ld a,c                  ; (no job: not dirty until fo_tick or fo_rdone marks it again; nothing of it
+        call fo_bit             ; on the pages. With nothing captured its picture is the one wanted, as a
+        cpl                     ; job that finds no strip held makes it (fo_free's test, a slot's garbage
+        ld hl,fo_dirty          ; cleared); with captures kept from an erase it stays off)
+        and (hl)
+        ld (hl),a
+        ld b,0
+        ld hl,fo_cap
+        add hl,bc
+        ld a,(hl)
+        or a
+        jr nz,ff_wait
+        ld hl,fo_wpic
+        add hl,bc
+        ld a,(hl)
+        ld hl,fo_pic
+        add hl,bc
+        ld (hl),a
+        ld hl,fo_wdy
+        add hl,bc
+        ld a,(hl)
+        ld hl,fo_dy
+        add hl,bc
+        ld (hl),a
+ff_wait:
+        xor a
+        ret
+ff_ejend:                       ; (after an erase) its object: no erase pending, dirty (its captures kept: the
+        xor a                   ; map's background, valid while its rows come back)
+        ld (fo_ej),a
+        ld a,(fo_cur)
+        call fo_bit
+        ld b,a
+        ld hl,fo_dirty
+        or (hl)
+        ld (hl),a
+        ld a,b
+        cpl
+        ld hl,fo_ers
+        and (hl)
+        ld (hl),a
+        ret
+ff_ers:                         ; the lowest object to erase: a job of picture 0
+        ld c,0
+ffe1:
+        rrca
+        jr c,ffe2
+        inc c
+        jr ffe1
+ffe2:
+        ld a,c
+        ld (fo_cur),a
+        inc a
+        ld (fo_busy),a
+        ld a,1
+        ld (fo_ej),a
+        ld b,0
+        ld hl,fo_cap
+        add hl,bc
+        ld a,(hl)
+        ld (fo_jcap),a
+        xor a
+        ld (fo_jpic),a
+        ld (fo_jdy),a
+        ld (fo_si),a
+        ld (fo_pj),a
+        call fo_strips
+        ld a,(fo_jcap)
+        or a
+        jp z,ff_done            ; (nothing captured: nothing on the pages)
+        xor a                   ; (a captured strip on a page: else nothing to erase there)
+        ld (fo_si),a
+ffe3:
+        call ff_strip
+        jp nc,ff_done
+        ld a,c
+        call fo_capbit
+        and (hl)
+        jr z,ffe4
+        xor a
+        call fo_where
+        jp z,ff_bg
+        ld a,1
+        call fo_where
+        jp z,ff_bg
+ffe4:
+        ld hl,fo_si
+        inc (hl)
+        jr ffe3
+fo_rowsc:                       ; C = a field object: Z when its rectangle's rows are all drawn and none is
+        call fo_rowsy           ; fo_dep's; B = its first row, D = its last (A, E, HL spent)
+        ld a,b
+        ld hl,dr0
+        cp (hl)
+        jr c,frc_no
+        ld a,(dr1)
+        cp d
+        jr c,frc_no
+        ld a,(fo_dep)
+        or a
+        ret z
+        dec a
+        cp b
+        jr c,frc_ok             ; (above its first row)
+        ld e,a
+        ld a,d
+        cp e
+        jr nc,frc_no            ; (not below its last: one of its rows)
+frc_ok:
+        xor a
+        ret
+frc_no:
+        or 1
+        ret
+fo_rowsy:                       ; C = a field object: B = its rectangle's first map row, D = its last (from its
+        ld hl,fo_blk+en_y-en_on ; field slot's y, as fo_arrive: y - FO_DY - 256; A, E spent)
+        ld de,SL_LEN
+        ld a,c
+        or a
+fry1:
+        jr z,fry2
+        add hl,de
+        dec a
+        jr fry1
+fry2:
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ld hl,-FO_DY-256
+        add hl,de               ; its top's map line
+        ld a,l
+        and 15
+        add a,FO_H-1
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld b,h                  ; B = its first row
+        rrca
+        rrca
+        rrca
+        rrca
+        and 15
+        add a,b
+        ld d,a                  ; D = its last row
+        ret
