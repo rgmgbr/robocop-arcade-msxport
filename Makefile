@@ -197,8 +197,10 @@ music: $(BUILD)/mame/tunes/sound.txt
 
 # The effects and voices (tools/msxsfx.py): every command $05-$30, the stage's jingle $3B and the OKI's
 # $3E-$4F, each alone in MAME (tools/mamesound.lua), as the SCC's 8-bit PCM: build/conv/sfx.bin,
-# sfx_tab.inc (docs/SOUND_PLAN.md, "The sound effects")
-FXLIST := $(shell python3 -c "print(','.join(f'{c:02x}:4' for c in list(range(5,0x31))+list(range(0x3e,0x50)))+',3b:7')")
+# sfx_tab.inc (docs/SOUND_PLAN.md, "The sound effects"). Then the pairs the arcade sends in one frame
+# and the port plays as one sound (tools/msxsfx.py PAIRS): his punch's $3F with a thug's cry, $48 70 us
+# after it and $49 453 us after it (map 1's MAME walk), last so that every other recording stays as it was
+FXLIST := $(shell python3 -c "print(','.join(f'{c:02x}:4' for c in list(range(5,0x31))+list(range(0x3e,0x50)))+',3b:7')"),3f+48/70:4,3f+49/453:4
 $(BUILD)/mame/sfx/sound.txt: tools/mamesound.lua
 	@rm -rf $(BUILD)/mame/sfx && mkdir -p $(BUILD)/mame/sfx
 	cd $(BUILD)/mame/sfx && $(MAMEENV) MAMESOUND_LIST="$(FXLIST)" $(MAME) $(MAMEHEADLESS) -rompath "$(CURDIR)/arcade" -nothrottle \
