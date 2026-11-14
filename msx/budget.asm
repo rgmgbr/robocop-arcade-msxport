@@ -3,8 +3,11 @@
 
 ; --- the enemies (M3): two slots, each drawn in front of RoboCop from tools/msxenemies.py's records
 en_rec:                         ; IY -> the current slot's draw block: HL -> the working slot's record's m
-        ld a,ENE_BANK           ; (its bank at 8000h, in DR_BANK), B = its main entries (0: a type
-        call map8        ; without pictures); DR_PIC its picture
+        ld a,(st_ebank)         ; (its bank at 8000h, in DR_BANK), B = its main entries (0: a type
+        or a                    ; without pictures); DR_PIC its picture. A map with EN2 (st_ebank):
+        jp nz,en2_rec           ; the maps 2-7 overlay's search (msx/ramx.asm, F5a a5)
+        ld a,ENE_BANK
+        call map8
         ld a,(en_pal)           ; the type table: type, frames, first id (word); bit 7 set: drawn in
         cp 0Ch                  ; the object palette 12 (+$13 = 12: type $01 v3); bit 6 set: the
         ld a,(en_type)          ; frames that hold a gun with the bursts' gun (+$1E 2; the others
@@ -59,8 +62,24 @@ er2:
         add a,l
         ld l,a
         add hl,de               ; the picture: first + 2 (frame - 1) + facing
-        ld a,l
-        ld (iy+DR_PIC),a
+        if LAB == 91            ; (lab 91, never shipped: in maps 2-7 a left-facing picture is drawn as
+        ld a,(st_one)           ; its right one, first + 2 (frame - 1), mirrored: F5a a4's check of the
+        or a                    ; mirror against checkframe's model)
+        jr nz,er_l91
+        ld a,(en_face)
+        and 1
+        jr z,er_l91
+        dec hl
+        ld (iy+DR_PIC),l
+        ld a,h
+        or DR_MIR/256
+        ld (iy+DR_PIC+1),a
+        jr er_l92
+er_l91:
+        endif
+        ld (iy+DR_PIC),l        ; (a word: ENE's ids are under 256, DR_MIR clear)
+        ld (iy+DR_PIC+1),h
+er_l92:
         ld e,l
         ld d,h
         add hl,hl
@@ -1131,6 +1150,11 @@ enr_y:
         add a,(ix+0)
         ld (de),a               ; y
         ld a,(ix+1)             ; dx
+        bit 7,(iy+DR_PIC+1)     ; (DR_MIR: the mirrored box's left, -dx - 14: x to 1 - x about the
+        jr z,enr_dx             ; anchor, a box 16 px wide; docs/F5_DESIGN.md 2.1)
+        cpl
+        sub 13
+enr_dx:
         ld l,a
         rla
         sbc a,a
@@ -1202,14 +1226,31 @@ enu0:
         ld bc,DR_SETPIC
         add hl,bc
         ld d,0
-        add hl,de               ; -> DR_SETPIC + the set
-        ld a,(iy+DR_PIC)
-        cp (hl)
+        add hl,de
+        add hl,de               ; -> DR_SETPIC + 2 x the set: the picture its slots hold, a word
+        ld c,(iy+DR_PIC)        ; with DR_MIR (the same picture turned the other way is new to the
+        ld b,(iy+DR_PIC+1)      ; set: its patterns are uploaded again)
+        ld a,(hl)
+        inc hl
+        cp c
+        jr nz,enu1
+        ld a,(hl)
+        cp b
         jr z,enu_cut
-        ld (hl),a
+enu1:
+        ld (hl),b
+        dec hl
+        ld (hl),c
+        if DR_SETCUT-DR_SETPIC-4
+        error "msx/budget.asm enu0: DR_SETCUT is not DR_SETPIC + 4"
+        endif
         inc hl
         inc hl
-        ld (hl),0               ; (DR_SETCUT: the main entries, no cuts)
+        inc hl
+        inc hl                  ; DR_SETPIC + 4 + 2 x the set,
+        or a
+        sbc hl,de               ; - the set: DR_SETCUT + the set
+        ld (hl),0               ; (the main entries, no cuts)
         ld a,(iy+DR_SLOT)
         call enu_vram
         ld a,(iy+DR_BANK)
@@ -1225,9 +1266,7 @@ enu2:
         inc hl
         inc hl
         call pool_src_e
-        ex de,hl
-        ld c,VDP_DATA
-        call outi32
+        call enu_pat
         pop hl
         ld bc,6
         add hl,bc
@@ -1294,9 +1333,7 @@ enuc4:
         inc hl
 enuc4a:
         call pool_src_e
-        ex de,hl
-        ld c,VDP_DATA
-        call outi32
+        call enu_pat
         ld a,(iy+DR_BANK)        ; (pool_src_e maps the pool at A000h; the record stays at 8000h)
         call map8
 enuc5:
@@ -1438,6 +1475,13 @@ enu_rows:                       ; HL -> the set's copy of the slot's colour rows
         add hl,de
         ret
 
+enu_pat:                        ; DE -> a pattern's 32 bytes at A000h (pool_src_e), VRAM's address set:
+        bit 7,(iy+DR_PIC+1)     ; to the VDP, mirrored with DR_MIR (outm32 in the maps 2-7 overlay: only
+        jp nz,outm32            ; maps 2-7 set DR_MIR, so map 1, whose words fill MAPRAM, never calls it)
+        ex de,hl
+        ld c,VDP_DATA
+        jp outi32
+
 enu_vram:                       ; A = a pattern slot: VRAM at it in up_set's pattern table
         push hl
         push bc
@@ -1496,9 +1540,9 @@ en_place:                       ; IY -> a slot's draw block: A = its rows' count
         or 080h
         ret
 
-pool_src_e:                     ; as pool_src, for the enemies' pool (blob ENE)
-        ld a,(hl)
-        add a,ENE_BANK
+pool_src_e:                     ; as pool_src, for the enemies' pool (blob ENE, or EN2: ene_b)
+        ld a,(ene_b)
+        add a,(hl)
         call mapa
         inc hl
         ld e,(hl)

@@ -22,7 +22,10 @@ and builds the expected picture:
   out by the budget), its sprite (EBULLETS kind by direction, the spark while it shows) where the
   engine placed it, behind RoboCop and the enemy;
 - the enemies (M3, given the enemies' .npz), two slots: each one's picture's MSX look
-  (tools/msxenemies.py, its draw block's DR_PIC) with its anchor at its position in RAM (its slot's
+  (tools/msxenemies.py, its draw block's DR_PIC: a word in a build whose labels have DR_MIR, F5a's
+  step a3; a byte before; with DR_MIR, bit 15, the picture mirrored: x to 1 - x about its anchor, F5a's
+  a4; in a map whose st_ebank is set, EN2's pictures: m27/enemies2.npz beside the npz given, F5a a5) with
+  its anchor at its position in RAM (its slot's
   block), in front of RoboCop (the attribute table: the slot up high, the street's, RoboCop,
   the bullets, the shots), its pairs the budget cut (en_cut from its DR_PB) in their
   one-layer versions, with its own 216 rule and the same cuts at the edges (not drawn on a tick its
@@ -489,7 +492,8 @@ def main(argv: list[str]) -> int:
     # from its first pair DR_PB) show their one-layer versions
     enemy_note = ""
     if len(argv) == 6 and "sl_blk" in lab:
-        ene = np.load(argv[5])
+        en2 = "st_ebank" in lab and ram_b("st_ebank")   # (a map whose pictures come from EN2, F5a a5:
+        ene = np.load(Path(argv[5]).parent / "m27" / "enemies2.npz" if en2 else argv[5])   # its npz in m27/)
         cut = ram_w("en_cut")
         notes = []
         for s in (0, 1):
@@ -497,7 +501,11 @@ def main(argv: list[str]) -> int:
             do = lab["db_blk"] - 0xE000 + s * lab["DB_LEN"]
             if not ram[do + lab["DR_ON"]]:
                 continue                # (free, blinking this tick, or no picture)
-            pid = ram[do + lab["DR_PIC"]]
+            if "DR_MIR" in lab:         # (a word since F5a's step a3, bit 15 DR_MIR; a byte before)
+                pid = struct.unpack_from("<H", ram, do + lab["DR_PIC"])[0]
+            else:
+                pid = ram[do + lab["DR_PIC"]]
+            mir, pid = pid >> 15, pid & 0x7FFF     # (DR_MIR: the stored picture mirrored, F5a's a4)
             elook = ene[f"look{pid}"].copy()
             ecut = cut >> ram[do + lab["DR_PB"]] & 0xFF
             a1, a1pos = ene[f"a1{pid}"], ene[f"a1pos{pid}"]
@@ -512,6 +520,9 @@ def main(argv: list[str]) -> int:
             if ram[do + lab["DR_FLASH"]]:    # a hit's flash: its silhouette in FLASH_COL
                 elook = np.where(elook > 0, lab["FLASH_COL"], 0).astype(elook.dtype)
             eax, eay = (int(v) for v in ene[f"anchor{pid}"])
+            if mir:                     # the engine's mirror (msx/budget.asm en_rows, outm32): a box's left
+                elook = np.fliplr(elook)    # -dx - 14 from the anchor, its pattern flipped: x to 1 - x
+                eax = elook.shape[1] - 2 - eax  # about the anchor (the cut pairs' one-layer versions too)
             ex = struct.unpack_from("<H", ram, lo + lab["SL_X"])[0]
             ey = struct.unpack_from("<H", ram, lo + lab["SL_Y"])[0]
             line_e = ey - 256
@@ -522,7 +533,7 @@ def main(argv: list[str]) -> int:
                 if x_lo <= x < x_hi and 0 <= y < h:
                     exp_idx[y, x] = elook[v, u]
                     valid[y, x] = True
-            notes.append(f"slot {s}: picture {pid} at {ex},{ey}{' (up a line)' if eup else ''}"
+            notes.append(f"slot {s}: picture {pid}{' mirrored' if mir else ''} at {ex},{ey}{' (up a line)' if eup else ''}"
                          f"{f', its pairs cut {ecut:02x}' if ecut else ''}")
         if notes:
             enemy_note = ", " + "; ".join(reversed(notes))

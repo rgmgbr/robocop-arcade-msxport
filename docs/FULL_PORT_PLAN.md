@@ -657,8 +657,63 @@ build/archive/m2/conv/conv.md, sheets build/m2/conv/sheets):**
     parting. The rows on the same course equal test92's, the turbo R's included.
 
   Accepted as the same game. tools/gate/ref_r1.tsv is the reference from now on.
-- Open: the gate's bank lists (gatelib BANKS/BINS, gate.tcl gt_bins) do not know FAR4/FAR5 yet. The
-  check that the labels are the ROM's does not cover them; to fix before code there is probed.
+- Open (fixed by F5a's step 0, below): the gate's bank lists (gatelib BANKS/BINS, gate.tcl gt_bins)
+  do not know FAR4/FAR5 yet. The check that the labels are the ROM's does not cover them.
+
+**F5a step 0, the gate's bank lists (2026-11-14; report build/archive/m2/f5a/a3a5.md):**
+- tools/gate reads the labels of far4..far7 and ties their .bin files to the ROM whenever the build's
+  labels name FAR<n>_BANK (gatelib.Labels, gate.tcl gt_labels/gt_bins); a build without them (test92)
+  is read as before. pc_name names a PC in any far bank the build has; negctl.py copies the files a
+  build has and has a 40th control (another build's file in FAR5's place). On test92's run: 40 of 40.
+
+**F5a a3, 16-bit picture ids and DR_MIR (2026-11-14; report build/archive/m2/f5a/a3a5.md):**
+- DR_PIC a word (bit 15 DR_MIR), DR_SETPIC two words; the draw blocks 196 -> 199 bytes, st_strips to
+  lf_k six bytes up (lf_k E8FCh). en_rec stores the word, enu0 compares and stores it and finds
+  DR_SETCUT from the set, si_db sets four bytes FFh. checkframe.py reads DR_PIC as a word when the
+  labels have DR_MIR (a byte before: older builds still judged).
+- TAG=93 (cheat): fixed 15,353 (15,377) -> 15,372 (15,396), 1,012 (988) free; FAR4 339 -> 345; FAR,
+  FAR2, FAR3, FAR5, RAM2 code unchanged.
+- The gate against r1: pictures exact but one (x_m5_090: a grenade's picture left in a field
+  gunman's captured background at map 5's end, a place no walk reached before: a fault of the field
+  job's capture, not of a3); the split, the Hotbit and Pico+ rules, the tunes, the cheat chain PASS;
+  same logic over every tick on map 3 (both machines) and map 1 (HB-F1XDJ), up to a known VDP gate
+  elsewhere (fo_free, cam_y, bm_on), the partings both ways; speed, holds and stops fail only on rows
+  past a parting. Two gate faults fixed on the way (the free bytes after lf_k, snd_spn at fo_free).
+
+**F5a a4, the mirror (2026-11-14; report build/archive/m2/f5a/a3a5.md):**
+- en_rows mirrors a row's dx (-dx - 14) and en_upload sends a mirrored pattern (outm32: bit-reversed,
+  its columns swapped) when DR_MIR is set; outm32 lives in the maps 2-7 code overlay (msx/ramx.asm,
+  tools/mkrom.py --ramx: 112 bytes, its ROM copy in RAM2's bank at RAMX_SRC), copied to C300h with the
+  bit-reverse table built at CC00h by x_game_init in maps 2-7 only. checkframe.py models the mirror.
+- TAG=93 (cheat): fixed 15,372 (15,396) -> 15,388 (15,412), 996 (972) free; FAR2 6,573 -> 6,604;
+  overlay 112. The product never sets DR_MIR: an execution breakpoint at the overlay's entry counted 0
+  calls in map 1 and in map 2 (where the overlay and the table are in RAM, byte for byte).
+- Lab 91 (LAB=91: stage 1's left-facing thugs drawn as their right pictures mirrored in maps 2-7):
+  frames exact 92 of 92 on maps 2, 3 and 5 (63 dumps with a mirrored picture, on all five machines)
+  and 61 of 61 on map 1; the VDP rules PASS; 1,307 mirrored uploads on the Expert's map 2 walk; its
+  busy window 19.0 ticks/s and 13.3 pictures/s against the product's 19.2 and 13.4.
+- The gate against r1: every picture exact; the split, the Hotbit and Pico+ rules PASS; same logic over
+  every tick on map 3, up to a known VDP gate elsewhere; speed, holds and stops fail only past a
+  parting (the Expert's walk lost its last life to ED-209 at 112 s where r1's beat it). The gate ties
+  the overlay's code file to the ROM and masks the overlay and the table in maps 2-7.
+
+**F5a a5, EN2 (2026-11-14; report build/archive/m2/f5a/a3a5.md):**
+- st_tab's rows grow to 17 bytes (st_xbank, st_bbank, st_ebank); stage_set sets ene_b, the enemies'
+  blob's first bank (EN2's when the map's st_ebank is set, else ENE's). en_rec jumps to the overlay's
+  en2_rec in such a map: the EN2 search (type, +$13, gun, frame; one facing stored, DR_MIR for the
+  other), then the record as ENE's; pool_src_e reads ene_b. tools/mkrom.py --en2 MAPS (the Makefile's
+  EN2MAPS, EN2BLOB) puts the blob after the music and names its bank in those maps' rows: none in the
+  product. tools/msxenemies.py --en2 converts in stage 1's palette without --m27 (a lab's blob);
+  ENE's bytes are unchanged (SHA-256 750042cf...). checkframe.py reads EN2's npz in such a map.
+- TAG=93 (cheat): fixed 15,388 (15,412) -> 15,396 (15,420), 988 (964) free; FAR2 6,604 -> 6,636;
+  overlay 112 -> 277 (of 512); RAM +4.
+- Lab 92 (EN2MAPS=2, an EN2 of stage 1's types in stage 1's palette, one facing, 5 banks): map 2's 40
+  pictures exact with EN2's model (22 with a mirrored thug, on all five machines; with another EN2's
+  model 7 of the Expert's 8 fail), maps 1, 3 and 5 exact; the VDP rules PASS; map 2's busy window on
+  the Expert 19.1 ticks/s and 13.3 pictures/s against the product's 19.3 and 13.6.
+- The gate against r1: every picture exact; the split, the Hotbit and Pico+ rules PASS; same logic
+  over every tick on map 3, up to a known VDP gate elsewhere; speed, holds and stops fail only past a
+  parting.
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
