@@ -331,6 +331,7 @@ bk_feed_w:
 
 far4_go:                        ; (FAR2's set-up, msx/gameinit_far.asm) HL = an entry of FAR4 (msx/far4.asm,
         ld a,FAR4_BANK          ; the set-up bank): run with FAR4 at A000h, then FAR2 back (A spent)
+far_go:                         ; (the same, A = the bank: the map's type bank's ty_init)
         call mapa
         call jp_hl
         ld a,FAR2_BANK

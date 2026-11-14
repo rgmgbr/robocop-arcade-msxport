@@ -17,7 +17,7 @@ x_ai3:                          ; (en_ai: every type but $01, $02 and $2B) its h
         jp z,x_wh_ai
         cp 01Dh
         jp z,x_th_ai
-        ret
+        jp ty_ai_x              ; (a type of the map's type bank: msx/far6.asm ty_ai)
 
 ; --- the hop of a killed enemy (FUN_5C64, called by the damage routine $4D52 at its death): x speed
 ; $5CA8 by type away from RoboCop, y speed $5D60 by type, in the air (+$2C) with gravity (+$27 bit 2).
@@ -29,12 +29,14 @@ x_hop:                          ; (en_damage, a death: its speeds already cleare
         ld a,(en_type)
         cp 002h
         jr z,hop_gm
+        if LAB != 93            ; (lab 93: $2B's through the type bank's ty_hop)
         cp 02Bh
         jr z,hop1
+        endif
         cp 01Dh
         jr z,hop1
         cp 001h
-        ret nz
+        jp nz,ty_hop_x          ; (another: a type of the map's type bank, msx/far6.asm ty_hop; else none)
         call on_street          ; type $01 on the street only (off it, o1_dies makes a falling gunman;
         ret nz                  ; msx/bullets.asm)
 hop1:
