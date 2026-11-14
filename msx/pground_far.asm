@@ -1,4 +1,5 @@
-; msx/pground_far.asm (included by msx/far2.asm; run from FAR2_BANK at A000h through the fixed code's
+; msx/pground_far.asm (included by msx/far5.asm since room r1, msx/far2.asm's before; run from FAR5_BANK
+; at A000h through the fixed code's
 ; pg_*_w): RoboCop on the arcade's ground in the maps other than 1 (map 1 keeps its flat street and
 ; crates): player_aim's classes ($18036, the tables $180D4 and $180E4), player_move's diagonals ($18350:
 ; 2 px a tick each way), player_ground ($188BA) and the landing of $18B1E, over the map's ground cells

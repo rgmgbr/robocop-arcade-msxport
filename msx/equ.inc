@@ -93,30 +93,34 @@ map_end_far: equ FAR_AT+3      ;   (the tick, a map without its boss yet: msx/fr
 cheat_keys: equ FAR_AT+6       ;   (a cheat build, the tick: msx/far3.asm's third slot) F5 and F4;
 st_open:   equ FAR_AT+3        ;   msx/far2.asm's (FAR2_BANK): PLAYER 1 READY? and the shutter's opening;
 flow_go:   equ FAR_AT+6        ;   the stage's end or the game over, then restart (never returns);
-st_prep:   equ FAR_AT+9        ;   (before isr_install) the shutter's picture kept, READY? on black;
-demo_in:   equ FAR_AT+12       ;   (the tick, the demo) its inputs;
-ed_clr:    equ FAR_AT+15       ;   (the tick, ED-209's phase 3) the stage's clear on the arcade's time
-scr_init:  equ FAR_AT+18       ;   (init) the screen's set-up (msx/scrinit_far.asm),
-spr_init:  equ FAR_AT+21       ;   (init) the sprite tables (msx/sprinit_far.asm),
-isr_copy:  equ FAR_AT+24       ;   (init) the interrupt routine into RAM (msx/isrfar.asm)
-game_init: equ FAR_AT+27       ;   (init, after the front) the game's set-up (msx/gameinit_far.asm)
-pg_aim:    equ FAR_AT+30       ;   (the tick) RoboCop on the arcade's ground, the maps but 1
-pg_ground: equ FAR_AT+33       ;   (msx/pground_far.asm)
-pg_air:    equ FAR_AT+36
-camv_dec:  equ FAR_AT+39       ;   (the vertical maps, F4: msx/vscroll_far.asm) the camera's decide
-camv_app:  equ FAR_AT+42       ;   and apply (both axes),
-v_rows:    equ FAR_AT+45       ;   the row jobs,
-camv_rdy:  equ FAR_AT+48       ;   the V9938's tick hold,
-lift_tick: equ FAR_AT+51       ;   the lifts (msx/lift_far.asm): their tick, RoboCop on one
-lift_go:   equ FAR_AT+54
-kb_hit:    equ FAR_AT+57       ;   RoboCop knocked back (msx/knock.asm, FAR's until F4b-2):
-kb_tick:   equ FAR_AT+60       ;   player_hit_check's part, his state 4
-cad_far:   equ FAR_AT+63       ;   (main, P7) a picture's ticks (msx/frame.asm cad_set)
+ed_clr:    equ FAR_AT+9        ;   (the tick, ED-209's phase 3) the stage's clear on the arcade's time
+game_init: equ FAR_AT+12       ;   (init, after the front) the game's set-up (msx/gameinit_far.asm)
+camv_dec:  equ FAR_AT+15       ;   (the vertical maps, F4: msx/vscroll_far.asm) the camera's decide
+camv_app:  equ FAR_AT+18       ;   and apply (both axes),
+v_rows:    equ FAR_AT+21       ;   the row jobs,
+camv_rdy:  equ FAR_AT+24       ;   the V9938's tick hold,
+lift_tick: equ FAR_AT+27       ;   the lifts (msx/lift_far.asm): their tick, RoboCop on one
+lift_go:   equ FAR_AT+30
+cad_far:   equ FAR_AT+33       ;   (main, P7) a picture's ticks (msx/frame.asm cad_set)
+bk_tick5:  equ FAR_AT          ; msx/far5.asm's (FAR5_BANK, the engine bank, room r1): the motorcycle's
+bk_clear5: equ FAR_AT+3        ;   VDP picture (msx/bikevdp.asm): its tick, its clear, its job's step
+bk_feed5:  equ FAR_AT+6        ;   (through msx/isr.asm bk_tick_w, bk_clear_w, bk_feed_w);
+fo_feed5:  equ FAR_AT+9        ;   the play-field objects' job (msx/fojob.asm, the fixed code's until room
+fo_where5: equ FAR_AT+12       ;   r1): fo_feed (feed_step), fo_where (msx/crates.asm x_cr_feed), and the
+ff_strip5: equ FAR_AT+15       ;   helpers msx/fieldnb.asm's fo_patch and fo_nbr call (run from RAM, from
+fo_go5:    equ FAR_AT+18       ;   the job's steps: FAR5 is mapped then)
+fo_frame5: equ FAR_AT+21
+fo_ent5:   equ FAR_AT+24
+pg_aim:    equ FAR_AT+27       ;   RoboCop on the arcade's ground, the maps but 1 (msx/pground_far.asm,
+pg_ground: equ FAR_AT+30       ;   FAR2's until room r1: msx/robocop.asm pg_*_w),
+pg_air:    equ FAR_AT+33
+kb_hit:    equ FAR_AT+36       ;   RoboCop knocked back (msx/knock.asm, FAR2's until room r1, FAR's until
+kb_tick:   equ FAR_AT+39       ;   F4b-2): player_hit_check's part, his state 4
+scr_init:  equ FAR_AT          ; msx/far4.asm's (FAR4_BANK, the set-up bank, room r1; x_game_init calls
+spr_init:  equ FAR_AT+3        ;   them through msx/isr.asm far4_go): the screen's set-up, the sprite tables
 PACE_D:    equ 12              ; (P7's pace, V9938: msx/far2.asm x_cad_set) px from the page's edge
 FL_CLEAR:  equ 1               ; flow: the stage cleared (ED-209 gone, its jingle played),
-FL_OVER:   equ 2               ;   no life left,
-FL_DEMOEND: equ 3              ;   the attract's demo over,
-FL_DEMOGO: equ 4               ;   a press in the demo: a game at once
+FL_OVER:   equ 2               ;   no life left
 LIVES:     equ 3               ; RoboCop's lives a game (the user's choice, 2026-11-10: the arcade has
                                ; one and continues with coins, the port none)
 SND_BANK:  equ 03Fh            ; msx/sound.asm (tools/mkrom.py --snd): bank 3Fh at 8000h, the SCC's

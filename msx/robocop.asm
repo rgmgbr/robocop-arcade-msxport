@@ -2,11 +2,6 @@
 ; and new life.
 
 ; --- RoboCop (task_1a, $17B50)
-demo_far:                       ; (the tick, the attract's demo) its inputs (msx/far2.asm)
-        ld a,FAR2_BANK
-        call mapa
-        jp demo_in
-
 ; (robo_init: msx/gameinit_far.asm, in the far bank FAR2 since F1, docs/FULL_PORT_PLAN.md)
 
 robocop:
@@ -84,13 +79,13 @@ st_end_go:                      ; state 5 from now; the enemies, their bullets a
         ld (r_dir),a
         ret
 
-st_knock:                       ; state 4 (player_st4 $17E2A), knocked back: msx/knock.asm, in the far bank
-        ld hl,kb_tick           ; FAR2 (FAR's until F4b-2)
+st_knock:                       ; state 4 (player_st4 $17E2A), knocked back: msx/knock.asm, in the engine
+        ld hl,kb_tick           ; bank FAR5 (FAR2's until room r1, FAR's until F4b-2)
         jr kb_far
 robo_hit:
         ld hl,kb_hit
 kb_far:
-        ld a,FAR2_BANK
+        ld a,FAR5_BANK
         call mapa
         jp (hl)
 
@@ -153,11 +148,8 @@ sd_life:
         ret
 
 robo_loss:                      ; A = his loss (FUN_735E): none while a new life's, nor while he dies
-        ld c,a                  ; ($FF8FB9 bit 0 clear, inferred), nor in the attract's demo; energy
-        ld a,(demo)             ; less it, 0 at least; the hit's flash ticks
-        or a
-        ret nz
-        ld a,(r_state)
+        ld c,a                  ; ($FF8FB9 bit 0 clear, inferred); energy less it, 0 at least; the hit's
+        ld a,(r_state)          ; flash ticks
         cp 5
         ret nc                  ; (5 the stage's end, 6 dying)
         ld a,(r_invul)
@@ -222,16 +214,16 @@ sg_c:
         call fr_ground
         jp r_jumpcheck
 
-pg_aim_w:                       ; (FAR2: msx/pground_far.asm)
-        ld a,FAR2_BANK
+pg_aim_w:                       ; (FAR5: msx/pground_far.asm, FAR2's until room r1)
+        ld a,FAR5_BANK
         call mapa
         jp pg_aim
 pg_ground_w:
-        ld a,FAR2_BANK
+        ld a,FAR5_BANK
         call mapa
         jp pg_ground
 pg_air_w:
-        ld a,FAR2_BANK
+        ld a,FAR5_BANK
         call mapa
         jp pg_air
 

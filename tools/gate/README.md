@@ -10,7 +10,9 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
 - `gate.tcl` (with `tl.tcl`, `probes.tcl`, `tr.tcl`, `cheat.tcl`, `queue.tcl`): the runs, in openMSX.
 - `*.py`: the analysers (stdlib; only `frames.py` runs tools/checkframe.py, in `~/.venvs/msxports`).
 - `report.py`: a whole gate as one table, `gate.md`. `negctl.py`: the negative controls.
-- `ref_test92.tsv`: test92's numbers and its front's hashes, the reference of the steps after it.
+- `ref_test92.tsv`: test92's numbers and its front's hashes (negctl.py's controls run on test92's run).
+  `ref_r1.tsv`: room r1's (2026-11-14), the reference of the steps after r1
+  (build/archive/m2/room/r1.md).
 - `mask_logic.txt`, `gates_logic.txt`: the same-logic check's masks and known VDP gates.
 - tests/test_gate.py: the analysers on synthetic logs (`make test`).
 
@@ -73,13 +75,22 @@ them in the shell.
 
 8. The report, from the checkout the ROM was built from (checkframe's model must be the ROM's):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_test92.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_r1.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference
    missing; or a same-logic replay PARTED). Same-logic replays in OUT become gates of the table;
    `extra`'s frames are extra rows, counted in the verdict like the others. `--front-dumps DIR` (the
    reference run's dumps) shows a front moment that differs pixel by pixel.
+
+   **Partings:** a build whose timing moved can part from the reference at a known VDP gate (bm_on,
+   cam_y: a wait for a VDP job's end). From there its scripted walks are other games, so speed, holds
+   and stops can fail on rows that compare different courses (a life lost or a map ended at another
+   moment). Such a step is judged as room r1 was (build/archive/m2/room/r1.md, "The gate"):
+   - the rows whose course stayed the same must equal the reference's;
+   - the page builds' lengths, compared build by build before the parting;
+   - the direction of the partings.
+   The judgement is written in the step's report; the table's verdict stays as printed.
 
 9. Once for a harness change, and whenever a gate's own code changed: `python3 tools/gate/negctl.py
    "$OUT" --roms "$ROMS" --rom a1 --cheat a1c --ref tools/gate/ref_test92.tsv --trace "$TRACE" --work

@@ -44,9 +44,6 @@ tick:                           ; a picture's first tick: NZ held, no tick (V993
 tk_go:                          ; a logic tick, Z (P7: one a picture, or 2-3 when the pictures are slow;
         call camera_apply       ; the picture shows the last: msx/game.asm main)
         call read_input
-        ld a,(demo)             ; (the attract's demo: its inputs, msx/far2.asm)
-        or a
-        call nz,demo_far
         call lift_w             ; the lifts (task_1B, before his tick: msx/lift_far.asm)
         call robocop
         call feed_step          ; (the VDP fed between the tick's stages too: the V9938's page builds,

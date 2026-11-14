@@ -106,7 +106,7 @@ zxt1:
         jp z,ed_clear
         ret                     ; (phase 4: the shutter asked, msx/far2.asm x_flow_go)
 et_w0:                          ; (before it: the crates' explosion, msx/boom.asm, whose state shares its
-        call bk_tick            ; bytes: its arrival waits for the explosion's end, and for no job left;
+        call bk_tick_w          ; bytes: its arrival waits for the explosion's end, and for no job left;
         call bm_tick            ; the motorcycle's picture, msx/bikevdp.asm, in its bytes 24 on)
         ld a,(bm_on)            ; half done: et_wait clears it)
         or a
@@ -1350,7 +1350,7 @@ xfd_o:
         cp 48
         jr c,zxf2
         sub 48
-        jp x_bk_feed            ; (48 on: the motorcycle's, msx/bikevdp.asm)
+        jp bk_feed_w            ; (48 on: the motorcycle's, msx/bikevdp.asm in FAR5)
 zxf2:
         sub 32
         jp x_gn_feed            ; (32 on: a grenade's, msx/gren.asm)

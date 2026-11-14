@@ -1,4 +1,5 @@
-; msx/sprinit_far.asm (included by msx/far2.asm; msx/far.asm's until test70): the sprite tables at the
+; msx/sprinit_far.asm (included by msx/far4.asm since room r1; msx/far2.asm's until then, msx/far.asm's
+; until test70): the sprite tables at the
 ; start, a test build's tag; run once by init from the far bank (spr_init): the fixed code's room went
 ; to the sound's (2026-11-09).
 

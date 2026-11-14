@@ -307,6 +307,35 @@ mapa:
         ld (BANK_A000),a
         ret
 
+; --- FAR5 (msx/far5.asm, the engine bank) from FAR's ED-209 code: the motorcycle's VDP picture
+; (msx/bikevdp.asm, FAR's until room r1). bk_tick_w (et_w0) and bk_clear_w (bm_load): FAR5 mapped, the
+; entry run, FAR mapped back (A and HL spent). bk_feed_w (x_ed_feed, A = the job's step): FAR5 mapped and
+; its entry jumped to; it returns to x_ed_feed's caller (pump, which maps its banks back, or x_edf)
+bk_tick_w:
+        ld hl,bk_tick5
+        jr bkw_go
+bk_clear_w:
+        ld hl,bk_clear5
+bkw_go:
+        ld a,FAR5_BANK
+        call mapa
+        call jp_hl
+        ld a,FAR_BANK
+        jp mapa
+bk_feed_w:
+        push af
+        ld a,FAR5_BANK
+        call mapa
+        pop af
+        jp bk_feed5
+
+far4_go:                        ; (FAR2's set-up, msx/gameinit_far.asm) HL = an entry of FAR4 (msx/far4.asm,
+        ld a,FAR4_BANK          ; the set-up bank): run with FAR4 at A000h, then FAR2 back (A spent)
+        call mapa
+        call jp_hl
+        ld a,FAR2_BANK
+        jp mapa
+
 pal_of:                         ; HL -> the shown grade's 32 palette bytes
         ld a,(grade)
         rrca
