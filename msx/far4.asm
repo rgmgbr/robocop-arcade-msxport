@@ -17,8 +17,8 @@ j_tx_off:    jp x_tx_off
 ; screen_init (which writes the palette from pal_base) and any picture: the display off, the BIOS's
 ; interrupt. Sets the palette's grades (pal_base: the fixed code's pal_grades, or the map's copied into
 ; PAL_RAM, its entry 11 map 1's while READY? shows: x_tx_on), the pictures' banks (spr_hb, bm_b, gn_b,
-; fld_b, fld8_b), the field caches' line (fc_y: in page 2 with the gunman's second atlas, their tile
-; slots held) and the bike's colours (LDTAB: stage 1's bytes in maps 2-7's entries, tools/m27.py).
+; fld_b, fld8_b, bk_b: the bike's maps 2-7 conversion, its rider in olive) and the field caches' line
+; (fc_y: in page 2 with the gunman's second atlas, their tile slots held).
 x_map_set:
         call ms_pal             ; HL -> its row: its set, DE -> its palette's grades (0: stage 1's)
         ld a,(hl)
@@ -41,11 +41,11 @@ mss1:
         jr nc,mss2
         ld hl,ms_b27
 mss2:
-        ld de,spr_hb            ; (spr_hb, bm_b, gn_b, fld_b, fld8_b: msx/ram.inc's order)
-        ld bc,5
+        ld de,spr_hb            ; (spr_hb, bm_b, gn_b, fld_b, fld8_b, bk_b: msx/ram.inc's order)
+        ld bc,6
         ldir
-        if (bm_b-spr_hb-1) | (gn_b-spr_hb-2) | (fld_b-spr_hb-3) | (fld8_b-spr_hb-4)
-        error "msx/far4.asm: x_map_set copies spr_hb..fld8_b as one row"
+        if (bm_b-spr_hb-1) | (gn_b-spr_hb-2) | (fld_b-spr_hb-3) | (fld8_b-spr_hb-4) | (bk_b-spr_hb-5)
+        error "msx/far4.asm: x_map_set copies spr_hb..bk_b as one row"
         endif
         ld hl,FC_Y              ; the field caches: page 3's line, or page 2's with the second atlas there
         ld a,(ms_set)
@@ -72,39 +72,6 @@ mss3a:
         ld hl,FC2_Y
 mss4:
         ld (fc_y),hl
-        ld a,(ms_set)           ; maps 2-7's set: LDTAB, each byte's two entries through bk_remap
-        rrca
-        ret nc
-        ld hl,LDTAB
-mss5:
-        ld a,l
-        and 0Fh
-        call ms_rmp
-        ld c,a
-        ld a,l
-        rrca
-        rrca
-        rrca
-        rrca
-        and 0Fh
-        call ms_rmp
-        rlca
-        rlca
-        rlca
-        rlca
-        or c
-        ld (hl),a
-        inc l
-        jr nz,mss5
-        ret
-ms_rmp:                         ; A = a stage-1 entry: A = maps 2-7's (HL kept)
-        push hl
-        ld e,a
-        ld d,0
-        ld hl,bk_remap
-        add hl,de
-        ld a,(hl)
-        pop hl
         ret
 ms_pal:                         ; HL -> the map's ms_tab row, DE -> its palette's grades (0: pal_grades)
         ld a,(st_map)
@@ -123,7 +90,7 @@ ms_pal:                         ; HL -> the map's ms_tab row, DE -> its palette'
         ld d,(hl)
         pop hl
         ret
-ms_b1:     db SPR_BANK, BM_BANK, GN_BANK, FLD_BANK, 0     ; stage 1's banks (fld8_b 0: no second atlas)
+ms_b1:     db SPR_BANK, BM_BANK, GN_BANK, FLD_BANK, 0, BIKE_BANK  ; stage 1's banks (fld8_b 0: no second atlas)
 
 ; --- READY?, PLAYER 1 and GAME OVER (msx/far2.asm) draw their edge in entry 11: map 1's dark green,
 ; maps 2-7's red. Their look is frozen: in a map with its own palette (PAL_RAM), entry 11 is map 1's
@@ -162,4 +129,4 @@ txs1:
         pop bc
         djnz txs1
         ret
-        include "mapset.inc"    ; (tools/mkrom.py: ms_b27, ms_tab, bk_remap, the maps' palettes)
+        include "mapset.inc"    ; (tools/mkrom.py: ms_b27, ms_tab, the maps' palettes)

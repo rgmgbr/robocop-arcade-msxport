@@ -531,7 +531,8 @@ bks3:
 
 ; --- a set's slabs into the bands (A = 2 x set + facing; the CPU, the VDP's job free; IX kept)
 bk_seta:                        ; A = 2 x set + facing: its bank at 8000h, IY -> its table there (6 bytes,
-        add a,BIKE_BANK         ; then BK_SLAB a slab: tools/msxbike.py)
+        ld hl,bk_b              ; then BK_SLAB a slab: tools/msxbike.py); the map's blob (stage 1's BIKE or
+        add a,(hl)              ; maps 2-7's BK27: msx/far4.asm x_map_set)
         call map8
         ld iy,08000h
         ret
@@ -589,21 +590,8 @@ bkl2a:
         ld a,(iy+3)
         srl a
         ld b,a
-        ld a,(ms_set)           ; maps 2-7: stage 1's bytes in their entries, through LDTAB (msx/far4.asm
-        rrca                    ; x_map_set: tools/m27.py BIKE_REMAP; 44 T a byte against OUTI's 18)
-        jr c,bkl_r
         ld c,VDP_DATA
         call outi_b
-        jr bkl_d
-bkl_r:
-        ld d,LDTAB/256
-bkl_r1:
-        ld e,(hl)
-        ld a,(de)
-        out (VDP_DATA),a
-        inc hl
-        djnz bkl_r1
-bkl_d:
         ld (bk_ptr),hl
         pop bc
         djnz bkl2

@@ -343,8 +343,6 @@ lf_n:      equ cam_blk+1       ; the map's lifts (msx/lift_far.asm), the one he 
 lf_slot:   equ lf_n+1          ;   tick's loop index ($FFB59E)
 lf_k:      equ lf_slot+1
 LF_RAM:    equ MAPRAM+0100h    ; their 9 slots (maps 2-7: MAPRAM holds their map's row table only)
-LDTAB:     equ MAPRAM+0200h    ; maps 2-7: the VDP loaders' byte table (docs/F5_DESIGN.md 1.3 ldtab): the
-                               ;   bike's stage-1 bytes in maps 2-7's colours (x_map_set, msx/bikevdp.asm)
 PAL_RAM:   equ MAPRAM+0900h    ; maps 2-7: the map's palette under the three grades (x_map_set; 96 bytes of
                                ;   docs/F5_DESIGN.md 1.3's C900h-CBFFh)
 HUD:       equ VARS+1024       ; E400h-E47Fh: the HUD (tools/msxhud.py's cells, HUD_* places)
@@ -396,10 +394,12 @@ gn_b:      equ BUD+89          ;   the grenade's (msx/gren.asm: GN_BANK or GN27_
 fld_b:     equ BUD+90          ;   the gunman up high's atlas's (FLD_BANK or FL27_BANK: object palette 10),
 fld8_b:    equ BUD+91          ;   his second atlas's, object palette 8 (FL28_BANK; 0: none, the map's $02
                                ;   all in one palette)
-ms_set:    equ BUD+92          ; bit 0: maps 2-7's set (the bike's colours through LDTAB); bit 1: the
-                               ;   second atlas (the field caches in page 2: fc_y)
-fc_y:      equ BUD+93          ; word: the field caches' and scratch's line (msx/field.asm FC_Y, or FC2_Y)
-an_row:    equ BUD+95          ; the police car's light's map row (0: no car; msx/props.asm an_update)
+bk_b:      equ BUD+92          ;   the motorcycle's first bank (msx/bikevdp.asm: BIKE_BANK, or BK27_BANK:
+                               ;   its maps 2-7 conversion, the rider in olive as the arcade's)
+ms_set:    equ BUD+93          ; bit 0: maps 2-7's set; bit 1: the second atlas (the field caches in page
+                               ;   2: fc_y)
+fc_y:      equ BUD+94          ; word: the field caches' and scratch's line (msx/field.asm FC_Y, or FC2_Y)
+an_row:    equ BUD+96          ; the police car's light's map row (0: no car; msx/props.asm an_update)
 b_w0:      equ BUD+128         ; the window's first page line
 b_wn:      equ BUD+129         ; its lines
 b_line:    equ BUD+130         ; the band being checked: its first line

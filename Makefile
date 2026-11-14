@@ -68,9 +68,10 @@ m27boom: boom m27pal
 	$(VPYTHON) -I tools/msxboom.py $(M27_IN) --m27 --base $(BUILD)/conv
 m27gren: gren
 	$(VPYTHON) -I tools/msxgren.py "$(SET)" $(M27) --m27 --base $(BUILD)/conv
-# The motorcycle: stage 1's blob recoloured while loading (bike_remap.inc; bike.npz for the checks, bike.png)
+# The motorcycle: a conversion of its own in maps 2-7's colours, the rider in olive as the arcade's (the blob
+# BK27, bike.bin; stage 1's slabs and bike_tab.inc; bike.npz for the checks; bike.png beside the recolour table)
 m27bike: bike m27pal
-	$(VPYTHON) -I tools/msxbike.py $(M27_IN) --m27 --base $(BUILD)/conv
+	$(VPYTHON) -I tools/msxbike.py $(M27_IN) --m27 --own --base $(BUILD)/conv
 m27: m27sprites m27enemies m27field m27boom m27gren m27bike
 # A map's scenery under its own palette (STAGE=2..7): build/conv/m27/stage<N>.til, .map, .pal, .png, .gnd
 # and, with the police car of maps 2-5 (its props drawn with the map's own palette dump: make stagepal
@@ -120,7 +121,8 @@ EN2MAPS ?= $(M27MAPS)
 EN2BLOB ?= $(BUILD)/conv/m27/enemies2.bin
 comma := ,
 M27BLOBS = --m27 $(M27MAPS) --blobhi SPD=$(M27)/robocop_delta.bin --blobhi FL27=$(M27)/field.bin \
-		--blobhi FL28=$(M27)/field8.bin --blobhi BM27=$(M27)/boom.bin --blobhi GN27=$(M27)/gren.bin
+		--blobhi FL28=$(M27)/field8.bin --blobhi BM27=$(M27)/boom.bin --blobhi GN27=$(M27)/gren.bin \
+		--blobhi BK27=$(M27)/bike.bin
 rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx front film
 	@mkdir -p $(BUILD)/rom
 	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin DB28 --inc $(BUILD)/rom/spawn1.inc
