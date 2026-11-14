@@ -823,7 +823,11 @@ cut.
   It comes after a6-a7 (a6 changes the spawn record).
 - "focar em finalizar o segundo estágio": the order from now on is:
   1. a6-a7 (running);
-  2. Hard;
+  2. the fidelity step fid2: Hard; each round starting with his gun holstered and the draw, then the
+     game (the user: "nos próximos níveis no arcade o robocop inicia a fase com a arma guardada e a
+     animação de retirar a arma é disparada, e só então o jogo começa com o spawn de inimigos"); the
+     holster's frames at each stage's end as the arcade's (the user: "a arma girando parece
+     distorcida"). Brief: build/archive/m2/fid2/BRIEF.md;
   3. a8;
   4. a9-a10;
   5. F5 b1-b6 (map 2's types: the hostage pair, $09, the solids and weapon 2, $01's actions, the van
