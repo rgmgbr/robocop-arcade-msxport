@@ -861,6 +861,20 @@ cut.
   pixels); laying them out the same way would fix it and likely give most of the 2 banks back
   (inferred), but they are frozen: the user's call.
 
+**fid2 MERGED (0fa33b3, 2026-11-14), the main thread's review:**
+- Main's `make rom TAG=93` = game_t3 (a102a38d...), the cheat build = t3c (6e74a368...); the tests pass.
+  tools/gate/ref_fid2_omsx22.tsv (the run gate_t3) is the reference from now on.
+- The holster's colours, measured (the arcade's blue pixels of $38-$47, chroma > 12, hue 220-330):
+  61 % shown grey or black before (RoboCop's one blue entry, 4), 68 % after: 10-18 more a frame in the
+  spin, the forearm a little greyer. Accepted: the price of no kept pixel changing colour (the
+  workspace's zero-glitch rule) within his seven entries; the per-line Viterbi is already the least
+  weighted-CIELAB error under that rule.
+- For the next agent (a8), harness work with its negative controls: the blobs' banks in RAM (spr_hb,
+  bm_b, gn_b, fld_b, fld8_b, bk_b) into the same-logic masks, so a blob that grows does not part every
+  map 1 replay at tick 1; the turbo R's 90 s dump on map 1 moved off Hard's game over.
+- To check in map 2's audit: the shutter's opening at a round's start (the arcade shows $2F and the
+  first tick's objects behind it; the port's shutter runs before its first tick).
+
 **test93 SENT (2026-11-14):** build/msx/ROBOCOP_ARCADE_test93.ROM (ba42f159...) and _cheat
 (1698b254..., CHEAT=1 INVULN=1), with notes. It carries map 1's fidelity, map 2's look, the bike
 job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the reference from now on.
