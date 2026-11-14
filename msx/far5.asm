@@ -10,9 +10,16 @@
 j_bk_tick5:  jp bk_tick          ; (et_w0, ED-209's phase 0 in FAR: the motorcycle's box)
 j_bk_clear5: jp bk_clear         ; (bm_load in FAR: the stage's first tick)
 j_bk_feed5:  jp x_bk_feed        ; (x_ed_feed in FAR: the motorcycle's job, ed_job 48 on)
+j_fo_feed5:  jp fo_feed          ; (feed_step: the play-field objects' job, msx/fojob.asm)
+j_fo_where5: jp fo_where         ; (x_cr_feed, run from RAM: feed_step maps this bank first)
+j_ff_strip5: jp ff_strip         ; (fo_patch and fo_nbr, run from RAM, called from fo_feed's steps)
+j_fo_go5:    jp fo_go
+j_fo_frame5: jp fo_frame
+j_fo_ent5:   jp fo_ent
 ed_job:    equ ED_PH+6         ; (msx/ed209.asm's EDR+6: the one VDP job, shared with ED-209's, the crates'
                                ; explosion's and the grenades')
         include "gren_ram.inc"  ; (gn_copy's state, msx/gren.asm's)
         include "bikevdp.asm"   ; (the motorcycle's VDP picture, FAR's until room r1: docs/F5_DESIGN.md 6.2)
         include "bike_tab.inc"
         include "gncopy.asm"    ; (its own copy of msx/gren.asm's gn_copy: F5_DESIGN's vm_copy)
+        include "fojob.asm"     ; (the play-field objects' job, the fixed code's until room r1)

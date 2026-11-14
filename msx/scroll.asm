@@ -181,6 +181,8 @@ fs0:
         call vdp_busy
         rrca
         ret c
+        ld a,FAR5_BANK          ; (x_cr_feed calls fo_where, msx/fojob.asm in FAR5)
+        call mapa
         call cr_feed
         ret nz
 fs1:
@@ -199,7 +201,9 @@ fs1j:
         call vdp_busy
         rrca
         ret c
-        call fo_feed
+        ld a,FAR5_BANK          ; (the objects' job: msx/fojob.asm, in FAR5)
+        call mapa
+        call fo_feed5
         ret nz
         ld a,(fo_busy)          ; (none issued: the jobs done; the scroll's next work may start)
         or a
