@@ -810,6 +810,27 @@ cut.
   - show the user options with previews (for example, which layer goes, better one-layer colours,
     the bullets' or the shots' share).
 
+**The user (2026-11-14, after test93): Difficulty Hard; finish round 2 first.**
+- "que tal deixarmos nos parâmetros do modo hard?": Hard becomes the port's default, a build
+  parameter (DIFF, any of the four) so that it is easy to change. The arcade's Hard (MAP2_TRUTH 2.8,
+  energy_by_difficulty $5E18):
+  - the energy by the type's class: the thugs and gunmen ($01, $02, $2B, $1D) 2 instead of 1; $03
+    and $04 6; $05 9; $11 12; $09 12; the van 12;
+  - the enemies' projectiles x 1.25;
+  - RoboCop's losses unchanged;
+  - ED-209 by its class, to be checked with REA;
+  - a gunman's replacement, the grenade, the wheels and the explosions unscaled.
+  It comes after a6-a7 (a6 changes the spawn record).
+- "focar em finalizar o segundo estágio": the order from now on is:
+  1. a6-a7 (running);
+  2. Hard;
+  3. a8;
+  4. a9-a10;
+  5. F5 b1-b6 (map 2's types: the hostage pair, $09, the solids and weapon 2, $01's actions, the van
+     and its riders, the boss tune and the map's end, the sounds);
+  6. map 2's audit, with the study of the thugs' cut colours;
+  7. round 2's test build (b7).
+
 **test93 SENT (2026-11-14):** build/msx/ROBOCOP_ARCADE_test93.ROM (ba42f159...) and _cheat
 (1698b254..., CHEAT=1 INVULN=1), with notes. It carries map 1's fidelity, map 2's look, the bike
 job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the reference from now on.
