@@ -270,15 +270,21 @@ assim por diante até finalizarmos o port completo"):
 
 **The gate is tools/gate** (since 2026-11-13): the openMSX runs with every address from the ROM's
 labels, the analysers' PASS or FAIL lines, the report (gate.md) and test92's numbers as the reference.
-tools/gate/README.md tells how to run it, what each verdict means and what it cannot see.
+tools/gate/README.md tells how to run it, what each verdict means and what it cannot see. The gate is
+three lists run whole (gate, cheat, front); every result names the ROM's SHA-256, and every gate is
+told which map and which moment it judges (g0_check's faults fixed: build/archive/m2/room/g0.md).
 
-- **Pictures:** tools/checkframe.py, the verdict line ending in "): exact", on 15 frames on each of
-  the five machines (Expert, HB-F1XDJ, FS-A1GT, C-BIOS MSX2, C-BIOS MSX2+). Each map adds its own
-  scenes as they come.
+- **Pictures:** tools/checkframe.py, the verdict line ending in "): exact" (the HUD's colours, the
+  border and the V9958's mask compared too), on map 1's walk (13 frames, the turbo R 9) and the
+  scenes of maps 2, 3 and 5 (8 each) on the five machines (Expert, HB-F1XDJ, FS-A1GT, C-BIOS MSX2,
+  C-BIOS MSX2+), each a picture of its scene's map in play. The front (the title, the attract)
+  compared byte for byte with test92's. Each map adds its own scenes as they come.
 - **VRAM:** no access too fast; the VDP's ports touched only by the BIOS at power-on.
 - **Time:** the longest tick and the ticks' lengths in VBLs on each scene; since P7 the ticks at
-  `tk_go`, the pictures shown at `vh_applied` and the longest gap between them (tools/ticklen.py
-  --pics). The fight logs of test70-72 never measured them, and a 0.5 s stop passed test64-70.
+  `tk_go`, the pictures shown at `vh_applied` and the longest gap between them, every gap counted,
+  the time without a picture and the last picture before each window's end, against the reference
+  (a stop of 0.9 s and a game that stops for good fail). The fight logs of test70-72 never measured
+  them, and a 0.5 s stop passed test64-70.
 - **Fresh machines:** random power-on RAM; the product ROM started from the title.
 - **The Hotbit:** a real V9938 for anything that changes R#18, R#23 or the VDP commands' timing
   (openMSX does not model the V9938's R#18 fault).
