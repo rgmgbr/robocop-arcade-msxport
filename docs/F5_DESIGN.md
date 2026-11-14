@@ -281,6 +281,14 @@ a step here needs one of them, it says so.
   si_db (16-28: FFh into all four bytes), checkframe.py (a word, the mirror). No other code reads
   them (V grep).
 - **Cost:** about +10 bytes and +20 T a slot a tick.
+- **As built (a3, 2026-11-14):** DR_PIC 1-2, DR_BANK 3 .. DR_SLOT 16, DR_SETPIC 17-20, DR_SETCUT 21-22,
+  DR_FLASH 23, DR_PLACE 24, DR_ROWS 25; DB_LEN 199; db_blk E700h, st_strips E88Eh .. lf_k E8FCh
+  (E8FDh-E8FFh free); DR_MIR equ 8000h (the bit's value in the word). enu0 holds the picture in BC,
+  compares both bytes and finds DR_SETCUT + the set from its pointer (an assembly-time check that
+  DR_SETCUT is DR_SETPIC + 4). si_db moved to FAR4 with sprites_init in room r1, so its two bytes
+  more are FAR4's. Measured (TAG=93): fixed +19 (en_rec +2, enu0 +17), FAR4 +6. checkframe.py reads
+  the word only when the labels have DR_MIR, so older builds' dumps are judged as before; a mirrored
+  picture is "cannot judge" until a4's model.
 
 ## 4. The type banks (item 3)
 
@@ -897,7 +905,7 @@ gates passed; a step that fails is kept as a patch in its folder and reverted.
 | a0 | Measure the room after F4b/F4c (mkrom's sizes). If F4c has not, build tickreplay.tcl and tracediff.py | the tool against itself (two runs equal) and against a known change (a diff) | none |
 | a1 | FAR6 (its jump table, `ret`s) created. Done by room r1 (2026-11-14, build/archive/m2/room/r1.md): FAR4 and FAR5 created, bikevdp.asm, bike_tab.inc and a copy of gn_copy/gc_go moved to FAR5, the three stubs | G1, G2 (map 1 with its bike; map 2's bikes as before, wrong until a8 if F4b has not fixed them), G3, G4 | r1 measured: FAR -1,836; FAR5 +2,134; fixed +31 |
 | a2 | Done by room r1: field.asm's job (fo_feed .. fo_go, msx/fojob.asm) to FAR5, feed_step mapping FAR5, the RAM code's calls through FAR5's jump table | G1 (map 1's and map 5's gunmen up high, map 2's six), G2, G3 | r1 measured: fixed -1,001; FAR5 +1,029 |
-| a3 | DR_PIC and DR_SETPIC words, DR_MIR bit; checkframe.py's word | G1, G2 (with the layout's shift), G6 | fixed +10; RAM +6 |
+| a3 | DR_PIC and DR_SETPIC words, DR_MIR bit; checkframe.py's word | G1, G2 (with the layout's shift), G6 | fixed +10; RAM +6. Measured (2026-11-14): fixed +19, FAR4 +6, RAM +6 |
 | a4 | bitrev at CC00h (FAR2); en_rows' mirror; outm32 and the MAPRAM overlay mechanism (`--ramx` in mkrom, its copy by game_init in maps 2-7); en_upload's branches; checkframe's mirror model. Lab 91: in maps 2 and 5, stage 1's left-facing thugs drawn as their right pictures with DR_MIR forced | lab 91: G1 exact with the mirror model on the five machines, G3 (the uploads' cost on the Expert's busy window); product: G2, G6 | fixed +26; FAR2 +40; overlay 110 |
 | a5 | EN2: msxenemies.py `--en2` and its options; er2 in the overlay; ene_b; st_ebank, st_xbank and st_bbank (ST_LEN 14 -> 17, stages.inc, stage_set); pool_src_e. Lab 92: map 2 with an EN2 of stage 1's types one facing in stage 1's palette (a lab blob, never shipped) | lab 92: G1 with EN2's npz, G3; ENE's SHA unchanged; product G2, G6 | fixed +16; overlay +60; RAM +3 |
 | a6 | The 17-byte record: spawnlist.py, mkrom's nrec, spawn1.inc, sp_rec at 8000h | G2 on maps 1, 2, 3, 5 | ROM +1.5 KB |

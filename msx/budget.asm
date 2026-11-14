@@ -59,8 +59,8 @@ er2:
         add a,l
         ld l,a
         add hl,de               ; the picture: first + 2 (frame - 1) + facing
-        ld a,l
-        ld (iy+DR_PIC),a
+        ld (iy+DR_PIC),l        ; (a word: ENE's ids are under 256, DR_MIR clear)
+        ld (iy+DR_PIC+1),h
         ld e,l
         ld d,h
         add hl,hl
@@ -1202,14 +1202,31 @@ enu0:
         ld bc,DR_SETPIC
         add hl,bc
         ld d,0
-        add hl,de               ; -> DR_SETPIC + the set
-        ld a,(iy+DR_PIC)
-        cp (hl)
+        add hl,de
+        add hl,de               ; -> DR_SETPIC + 2 x the set: the picture its slots hold, a word
+        ld c,(iy+DR_PIC)        ; with DR_MIR (the same picture turned the other way is new to the
+        ld b,(iy+DR_PIC+1)      ; set: its patterns are uploaded again)
+        ld a,(hl)
+        inc hl
+        cp c
+        jr nz,enu1
+        ld a,(hl)
+        cp b
         jr z,enu_cut
-        ld (hl),a
+enu1:
+        ld (hl),b
+        dec hl
+        ld (hl),c
+        if DR_SETCUT-DR_SETPIC-4
+        error "msx/budget.asm enu0: DR_SETCUT is not DR_SETPIC + 4"
+        endif
         inc hl
         inc hl
-        ld (hl),0               ; (DR_SETCUT: the main entries, no cuts)
+        inc hl
+        inc hl                  ; DR_SETPIC + 4 + 2 x the set,
+        or a
+        sbc hl,de               ; - the set: DR_SETCUT + the set
+        ld (hl),0               ; (the main entries, no cuts)
         ld a,(iy+DR_SLOT)
         call enu_vram
         ld a,(iy+DR_BANK)
