@@ -60,3 +60,7 @@ eb_cnt
 @eb_tab+5*EB_LEN+13..eb_tab+5*EB_LEN+15
 # the stage clear's VBL timing (x_ed_clr)
 clr_vt clr_vl
+# free RAM, no variable: the bytes after lf_k up to fo_blk (E8F7h-E8FFh up to room r1; F5a's step a3
+# took six of them for the draw blocks' words). A build names them lf_k+1.. and would compare them
+# with another build's bytes at the same offset from its lf_k: after a3, fo_blk's first six
+lf_k+*
