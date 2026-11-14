@@ -80,18 +80,18 @@ def jobs_of(run: str) -> list:
     out = []
     for path in sorted(glob.glob(os.path.join(run, "*_jobs.txt"))):
         queue = os.path.basename(path)[:-9]
-        lst, whole = None, None
+        lst, kind = None, None
         with open(path) as f:
             for line in f:
                 if line.startswith("#"):
                     m = re.match(r"# list (\S+) (whole|NOT whole|custom)", line)
                     if m:
-                        lst, whole = m.group(1), m.group(2) == "whole"
+                        lst, kind = m.group(1), m.group(2)
                     continue
                 w = tcl_list(line)
                 if len(w) < 4:
                     continue
-                j = dict(queue=queue, list=lst, whole=whole, kind=w[0], rom=w[1], machine=w[2], tag=w[3])
+                j = dict(queue=queue, list=lst, whole=kind == "whole", listkind=kind, kind=w[0], rom=w[1], machine=w[2], tag=w[3])
                 if j["kind"] == "g":
                     j.update(scene=w[4], end=float(w[6]), dumps=w[7].split(), tl=len(w) > 9 and int(w[9]) > 0,
                              tln=int(w[9]) if len(w) > 9 else 0, extra=w[11].split() if len(w) > 11 else [])
@@ -120,12 +120,12 @@ def queue_faults(run: str, roms: str, jobs: list) -> tuple:
             faults.append(str(e))
     for queue in sorted({j["queue"] for j in jobs}):
         qj = [j for j in jobs if j["queue"] == queue]
-        lst, wh = qj[0]["list"], qj[0]["whole"]
+        lst, wh, kind = qj[0]["list"], qj[0]["whole"], qj[0]["listkind"]
         if lst is None:
             faults.append("%s_jobs.txt has no list header (gq_go writes it)" % queue)
         elif wh:
             whole.add(lst)
-        elif lst != "custom":
+        elif kind != "custom":
             faults.append("the queue %s ran the list %s, not whole" % (queue, lst))
         res = os.path.join(run, queue + "_res.txt")
         if not os.path.exists(res):
@@ -156,7 +156,7 @@ def queue_faults(run: str, roms: str, jobs: list) -> tuple:
         extra_tags = sorted(set(by_tag) - {j["tag"] for j in qj})
         if extra_tags:
             faults.append("%s_res.txt has results of no job: %s" % (queue, ", ".join(extra_tags[:4])))
-        notes.append("%s %s%s, %d jobs" % (queue, lst, " whole" if wh else "", len(qj)))
+        notes.append("%s: %s%s, %d jobs" % (queue, "the list %s" % lst if kind != "custom" else "custom", " whole" if wh else "", len(qj)))
     return faults, whole, notes, shas
 
 

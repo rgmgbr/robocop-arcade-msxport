@@ -10,9 +10,10 @@
 #              makes it at the same point of the same tick).
 #   MODE play: the scene's keys until the game's first tick; from then on the keys and clears of the
 #              run REC (its OUT/REC_keys.txt), tick by tick, whatever the time: two builds get the
-#              same inputs at the same ticks. The replay ends at the tick after the record's last
-#              (trram.py compares the whole record), or at 2 END s with a fault (a slower build that
-#              did not get there: "the replay reached tick N of M").
+#              same inputs at the same ticks. The replay ends once it has traced the record's last
+#              tick (trram.py compares the whole record), or at 2 END s ("tr=N of=M" in the result
+#              line: a build that parted from the record plays another game, which may end sooner;
+#              trram.py says PARTED, or FAIL when nothing parted and the replay is short).
 # At each tk_go (a logic tick's start):
 #   OUT/TAG_st.txt   "<tick> <time> <map> <cam x> <cam y> <rx> <ry> <r_state> <sp_idx> | the sprite
 #                    slots | the FO_N field slots (on/type/x/y/dead/air/variant each) | the EB_N
@@ -64,10 +65,7 @@ proc tr_run {scene seed end round tdumps kdumps} {
     lappend ::gt_files $::tr_rf
     debug set_bp [L tk_go] $::gt_code tr_tick
     if {$::tr_mode eq "play"} {
-        after time [expr {2 * $end}] {
-            gt_fault "the replay reached tick $::tr_n of [llength $::tr_rec]"
-            gt_end "tr=$::tr_n"
-        }
+        after time [expr {2 * $end}] {gt_end "tr=$::tr_n of=[llength $::tr_rec]"}
     } else {
         after time $end {gt_must $::tr_n "logic tick (tk_go)"; gt_end "tr=$::tr_n"}
     }
@@ -127,4 +125,5 @@ proc tr_tick {} {
         lappend ::gt_asked ${::gt_tag}_t$n
         gt_arm ${::gt_tag}_t$n
     }
+    if {$::tr_mode eq "play" && $n >= [llength $::tr_rec] && ![llength $::tr_kd]} { gt_end "tr=$n" }
 }

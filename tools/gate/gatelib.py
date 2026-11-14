@@ -191,9 +191,11 @@ def vbl_rate(rows: list) -> float:
 
 
 def vbls(dt: float, dv: int, rate: float) -> int:
-    """The VBLs between two lines of a log: their VBL counts' difference (8 bits), unwrapped by the time."""
-    dv &= 255
-    return dv + 256 * round((dt * rate - dv) / 256)
+    """The VBLs between two lines of a log: their VBL counts' difference (8 bits) under a second; over it
+    the time's (the count may have wrapped, or started again with a new game or a new round)."""
+    if dt >= 1.0:
+        return round(dt * rate)
+    return dv & 255
 
 
 def window_fault(ticks: list, lo: float, hi: float, want: int) -> str | None:
@@ -380,11 +382,14 @@ def short(path: str) -> str:
 # --- a gate's reference numbers (speed.py, holds.py, stops.py: --save writes them, --ref compares)
 def ref_load(path: str) -> dict:
     """{(gate, run, window): {name: value}} from a reference file: tab-separated lines
-    "<gate> <run> <window> <name>=<value> ...", # comments; a value is a number, else a string (a hash)."""
+    "<gate> <run> <window> <name>=<value> ...", # comments; a value is a number, else a string (a hash:
+    16 hex digits, kept a string even when they are all decimal digits)."""
     if not os.path.exists(path):
         raise GateError("no reference file %s" % path)
 
     def val(v):
+        if re.fullmatch(r"[0-9a-f]{16}", v):
+            return v
         try:
             return float(v)
         except ValueError:
