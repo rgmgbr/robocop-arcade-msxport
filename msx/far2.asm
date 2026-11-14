@@ -326,9 +326,6 @@ x_st_open:                      ; (after isr_install: READY? on screen)
         call fx_waitn
         ld a,(st_tune)          ; the map's tune (stage 1's $33, the MSX's 1)
         ld (mus_q),a
-        ld a,0BBh               ; (fx_phase: the high byte test92's attract-demo pointer left there, BBh;
-        ld (fx_phase),a         ;  kept for tools/gate's same-logic replays against test92, whose mask holds
-                                ;  fx_line's low byte only: build/archive/m2/room/r1.md)
         xor a
         ld (fx_wait),a
         ld (fx_tmode),a
