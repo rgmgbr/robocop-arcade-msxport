@@ -656,8 +656,28 @@ build/archive/m2/conv/conv.md, sheets build/m2/conv/sheets):**
     parting. The rows on the same course equal test92's, the turbo R's included.
 
   Accepted as the same game. tools/gate/ref_r1.tsv is the reference from now on.
-- Open: the gate's bank lists (gatelib BANKS/BINS, gate.tcl gt_bins) do not know FAR4/FAR5 yet. The
-  check that the labels are the ROM's does not cover them; to fix before code there is probed.
+- Open (fixed by F5a's step 0, below): the gate's bank lists (gatelib BANKS/BINS, gate.tcl gt_bins)
+  do not know FAR4/FAR5 yet. The check that the labels are the ROM's does not cover them.
+
+**F5a step 0, the gate's bank lists (2026-11-14; report build/archive/m2/f5a/a3a5.md):**
+- tools/gate reads the labels of far4..far7 and ties their .bin files to the ROM whenever the build's
+  labels name FAR<n>_BANK (gatelib.Labels, gate.tcl gt_labels/gt_bins); a build without them (test92)
+  is read as before. pc_name names a PC in any far bank the build has; negctl.py copies the files a
+  build has and has a 40th control (another build's file in FAR5's place). On test92's run: 40 of 40.
+
+**F5a a3, 16-bit picture ids and DR_MIR (2026-11-14; report build/archive/m2/f5a/a3a5.md):**
+- DR_PIC a word (bit 15 DR_MIR), DR_SETPIC two words; the draw blocks 196 -> 199 bytes, st_strips to
+  lf_k six bytes up (lf_k E8FCh). en_rec stores the word, enu0 compares and stores it and finds
+  DR_SETCUT from the set, si_db sets four bytes FFh. checkframe.py reads DR_PIC as a word when the
+  labels have DR_MIR (a byte before: older builds still judged).
+- TAG=93 (cheat): fixed 15,353 (15,377) -> 15,372 (15,396), 1,012 (988) free; FAR4 339 -> 345; FAR,
+  FAR2, FAR3, FAR5, RAM2 code unchanged.
+- The gate against r1: pictures exact but one (x_m5_090: a grenade's picture left in a field
+  gunman's captured background at map 5's end, a place no walk reached before: a fault of the field
+  job's capture, not of a3); the split, the Hotbit and Pico+ rules, the tunes, the cheat chain PASS;
+  same logic over every tick on map 3 (both machines) and map 1 (HB-F1XDJ), up to a known VDP gate
+  elsewhere (fo_free, cam_y, bm_on), the partings both ways; speed, holds and stops fail only on rows
+  past a parting. Two gate faults fixed on the way (the free bytes after lf_k, snd_spn at fo_free).
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:

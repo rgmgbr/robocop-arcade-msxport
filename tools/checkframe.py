@@ -22,7 +22,8 @@ and builds the expected picture:
   out by the budget), its sprite (EBULLETS kind by direction, the spark while it shows) where the
   engine placed it, behind RoboCop and the enemy;
 - the enemies (M3, given the enemies' .npz), two slots: each one's picture's MSX look
-  (tools/msxenemies.py, its draw block's DR_PIC) with its anchor at its position in RAM (its slot's
+  (tools/msxenemies.py, its draw block's DR_PIC: a word in a build whose labels have DR_MIR, F5a's
+  step a3; a byte before) with its anchor at its position in RAM (its slot's
   block), in front of RoboCop (the attribute table: the slot up high, the street's, RoboCop,
   the bullets, the shots), its pairs the budget cut (en_cut from its DR_PB) in their
   one-layer versions, with its own 216 rule and the same cuts at the edges (not drawn on a tick its
@@ -497,7 +498,13 @@ def main(argv: list[str]) -> int:
             do = lab["db_blk"] - 0xE000 + s * lab["DB_LEN"]
             if not ram[do + lab["DR_ON"]]:
                 continue                # (free, blinking this tick, or no picture)
-            pid = ram[do + lab["DR_PIC"]]
+            if "DR_MIR" in lab:         # (a word since F5a's step a3, bit 15 DR_MIR; a byte before)
+                pid = struct.unpack_from("<H", ram, do + lab["DR_PIC"])[0]
+            else:
+                pid = ram[do + lab["DR_PIC"]]
+            if pid & 0x8000:            # (DR_MIR: the stored picture mirrored, F5a's step a4)
+                print(f"{prefix}: the check cannot judge: slot {s}'s picture {pid & 0x7FFF} is mirrored (DR_MIR)")
+                return 1
             elook = ene[f"look{pid}"].copy()
             ecut = cut >> ram[do + lab["DR_PB"]] & 0xFF
             a1, a1pos = ene[f"a1{pid}"], ene[f"a1pos{pid}"]
