@@ -123,6 +123,10 @@ pg_ground: equ FAR_AT+30       ;   FAR2's until room r1: msx/robocop.asm pg_*_w)
 pg_air:    equ FAR_AT+33
 kb_hit:    equ FAR_AT+36       ;   RoboCop knocked back (msx/knock.asm, FAR2's until room r1, FAR's until
 kb_tick:   equ FAR_AT+39       ;   F4b-2): player_hit_check's part, his state 4
+mk_one5:   equ FAR_AT+42       ;   the ITEM marker (msx/m1far.asm: msx/crates.asm, robosprites.asm call
+mk_xy5:    equ FAR_AT+45       ;   them, FAR5 mapped first) and the grenade as a target (msx/thrower.asm)
+mk_col5:   equ FAR_AT+48
+gr_hit5:   equ FAR_AT+51
 scr_init:  equ FAR_AT          ; msx/far4.asm's (FAR4_BANK, the set-up bank, room r1; x_game_init calls
 spr_init:  equ FAR_AT+3        ;   them through msx/isr.asm far4_go): the screen's set-up, the sprite tables
 PACE_D:    equ 12              ; (P7's pace, V9938: msx/far2.asm x_cad_set) px from the page's edge

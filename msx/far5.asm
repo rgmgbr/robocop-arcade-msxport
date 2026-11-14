@@ -21,6 +21,10 @@ j_pg_ground: jp pg_ground_x
 j_pg_air:    jp pg_air_x
 j_kb_hit:    jp x_kb_hit         ; (msx/robocop.asm kb_far: RoboCop knocked back, msx/knock.asm)
 j_kb_tick:   jp x_kb_tick
+j_mk_one5:   jp mk_one           ; (msx/crates.asm x_cr_tick, run from RAM: the ITEM marker, msx/m1far.asm)
+j_mk_xy5:    jp mk_xy            ; (msx/robosprites.asm robo_sprites: its rows, its colour rows)
+j_mk_col5:   jp mk_col
+j_gr_hit5:   jp gr_hit           ; (msx/thrower.asm x_gr_tick, run from RAM: the grenade as a target)
 ed_job:    equ ED_PH+6         ; (msx/ed209.asm's EDR+6: the one VDP job, shared with ED-209's, the crates'
                                ; explosion's and the grenades')
         include "gren_ram.inc"  ; (gn_copy's state, msx/gren.asm's)
@@ -30,3 +34,4 @@ ed_job:    equ ED_PH+6         ; (msx/ed209.asm's EDR+6: the one VDP job, shared
         include "fojob.asm"     ; (the play-field objects' job, the fixed code's until room r1)
         include "pground_far.asm"   ; (RoboCop on the ground of maps 2-7, FAR2's until room r1)
         include "knock.asm"     ; (RoboCop knocked back, FAR2's until room r1)
+        include "m1far.asm"     ; (the ITEM marker, the grenade as a target: the map 1 fidelity step)

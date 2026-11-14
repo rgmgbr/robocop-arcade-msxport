@@ -298,9 +298,12 @@ bud_core:
         ld (en_cut),hl
         ld a,(eb_cnt)
         ld b,a
+        ld a,(mk_n)
+        or b
+        ld b,a
         ld a,(e_nb)
         or b
-        ret z                   ; no enemy, no bullet: he fits beside the shots (CAP 5 + 3)
+        ret z                   ; no enemy, no bullet, no marker: he fits beside the shots (CAP 5 + 3)
         ld a,(anchor_y)         ; his 216 rule: he moves up a line when a row of his would have y 216
         ld c,a                  ; (the enemies' are in their bands' lines)
         ld ix,r_nb
@@ -356,6 +359,26 @@ bu3:
         inc hl
         inc hl
         djnz bu2
+        ld a,(mk_n)             ; the ITEM marker's rows (never cut: the others give way, below)
+        or a
+        jr z,bum0
+        ld b,a
+        ld hl,mk_rows
+bum1:
+        ld a,(hl)
+        inc a
+        push hl
+        push bc
+        ld c,1
+        call add_iv
+        pop bc
+        pop hl
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        djnz bum1
+bum0:
         if TAGSPR
         ld a,4+VIEW_Y           ; the tag's sprites (tag_sat)
         ld c,SPR0
@@ -440,6 +463,32 @@ bu_f9:
         add ix,de
         pop bc
         djnz bu_f1
+        ld a,(mk_n)             ; the ITEM marker's lines: over 8 on one, an enemy pair there goes, else
+        or a                    ; a shot there (none left: the VDP leaves out the marker's row there, the
+        jr z,bu_t               ; table's last)
+        ld b,a
+        ld ix,mk_rows
+bum2:
+        push bc
+bum3:
+        ld a,(ix+0)
+        inc a
+        call band_max
+        cp 9
+        jr c,bum9
+        ld (b_at),hl
+        call band_at
+        jr z,bum4
+        call cut_pair_c
+        jr nz,bum3
+bum4:
+        call hide_shot
+        jr nz,bum3
+bum9:
+        ld de,4
+        add ix,de
+        pop bc
+        djnz bum2
 bu_t:                           ; the table's 32: the tag, the shots, the enemy's rows, his and the
         ld ix,r_nb              ; bullets kept; over, the enemy's pairs go (any band, least gain first),
         call rows_sum           ; then en_rows keeps its rows within what is left (never his), and
@@ -454,6 +503,8 @@ bu_t:                           ; the table's 32: the tag, the shots, the enemy'
         ld b,a
         call sh_count
         add a,b
+        ld hl,mk_n              ; (the ITEM marker's rows)
+        add a,(hl)
         add a,SPR0
         cp 33
         ret c
@@ -534,6 +585,29 @@ bw3:
 bw4:
         add ix,de
         djnz bw2
+        ld a,(mk_n)             ; the ITEM marker's rows' 16 lines
+        or a
+        jr z,bw6
+        ld b,a
+        ld ix,mk_rows
+bwm1:
+        ld a,(ix+0)
+        inc a
+        ld hl,b_w0
+        cp (hl)
+        jr nc,bwm2
+        ld (hl),a
+bwm2:
+        add a,16
+        ld hl,b_wn
+        cp (hl)
+        jr c,bwm3
+        ld (hl),a
+bwm3:
+        ld de,4
+        add ix,de
+        djnz bwm1
+bw6:
         ld a,(b_w0)
         ld b,a
         ld a,(b_wn)

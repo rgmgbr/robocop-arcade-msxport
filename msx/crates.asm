@@ -79,9 +79,11 @@ xci2:
         ret
 
 x_cr_tick:                      ; each tick, after the enemies (close_any): each stack's crates against his
-        ld hl,cr_tk             ; punch, its pickup against his body and its time, then its drawing
-        inc (hl)
-        ld c,0
+        ld hl,cr_tk             ; punch, its pickup against his body and its time, then its drawing and
+        inc (hl)                ; its ITEM marker (msx/m1far.asm mk_one)
+        xor a
+        ld (mk_n),a
+        ld c,a
 xct1:
         ld a,c
         cp CR_N
@@ -98,8 +100,17 @@ xct1:
         call cr_ix
         call ct_show
         pop bc
+        push bc
+        call cr_ix
+        ld a,FAR5_BANK
+        call mapa
+        call mk_one5
+        pop bc
         inc c
         jr xct1
+        if (CR_PTYPE-MK_PTYPE) | (CR_BX-MK_BX) | (CR_BY-MK_BY) | (CR_PX-MK_PX) | (CR_PY-MK_PY)
+        error "msx/crates.asm: mk_one's MK_* offsets (msx/m1far.asm) are not the records' CR_*"
+        endif
 
 ct_punch:                       ; C = the stack, IX -> its record
         ld a,(r_state)          ; (not in his states 2 on)

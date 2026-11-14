@@ -310,6 +310,8 @@ eb_rows:                        ; DE -> after his rows: a row for each bullet ke
         ld b,a
         ld a,(n_robo)
         add a,b
+        ld hl,mk_n              ; (the ITEM marker's rows kept)
+        add a,(hl)
         add a,SPR0
         ld b,a
         ld a,32
@@ -443,6 +445,8 @@ sh_rows:                        ; DE -> after the bullets: a row for each shot o
         ld b,a
         ld a,(n_eb)
         add a,b
+        ld hl,mk_n              ; (the ITEM marker's rows kept)
+        add a,(hl)
         add a,SPR0
         ld b,a
         ld a,32
@@ -785,68 +789,6 @@ pool_src:                       ; HL -> (bank, offset) of a pool entry: maps it,
         add a,0A0h
         ld d,a
         inc hl
-        ret
-
-gr_hit:                         ; (msx/thrower.asm x_gr_tick) IX -> a grenade's bullet, in flight or
-        ld l,(ix+3)             ; rolling (obj_1e $A626: +$27 3, then 7): his shots (obj_step3: the
-        ld h,(ix+4)             ; first on it spent), his punch (obj_step4: $1E is punchable; within his
-        ld (bx_b),hl            ; fist not punching, his attack punches: gr_close), then its touch
-        ld l,(ix+6)             ; (obj_step5: he loses 10); each kill or touch pays 100 (its score code;
-        ld h,(ix+7)             ; obj_damage at energy 0 pays again): NZ, it ends (its explosion)
-        ld de,7                 ; (its y: the bullet's + 7, gr_spawn; its box (0, 0, 4, 4), $D0DE)
-        add hl,de
-        ld (bx_b+2),hl
-        ld hl,00404h
-        ld (bx_b+4),hl
-        push ix
-        call shot_hit
-        pop ix
-        ld c,0                  ; C: it ends
-        call nz,gr_pay
-        ld a,(r_aim)            ; his punch (en_hits' 2.): aiming up none
-        or a
-        jr z,grh_t
-        push bc
-        call fist_box
-        call box_hit
-        pop bc
-        jr z,grh_t
-        ld a,(r_f236)           ; punching (states 0-1): a punch on it, else his attack punches
-        bit 1,a
-        jr z,grh_c
-        ld a,(r_state)
-        cp 2
-        call c,gr_pay
-        jr grh_t
-grh_c:
-        ld a,1
-        ld (gr_close),a
-grh_t:
-        ld a,(r_state)          ; its touch: not while he dies, nor knocked back
-        cp 6
-        jr z,grh9
-        cp 4
-        jr z,grh9
-        push bc
-        call robo_body
-        call box_hit
-        pop bc
-        jr z,grh9
-        ld a,10*DAMAGE_X
-        push bc
-        call robo_loss
-        pop bc
-        call gr_pay
-grh9:
-        ld a,c
-        or a
-        ret
-gr_pay:                         ; 100 points, it ends (C)
-        ld c,1
-        push bc
-        ld de,00100h
-        call score_de
-        pop bc
         ret
 
 gr_land:                        ; (msx/thrower.asm, RAM3's room) IX -> a grenade's bullet, moved: C when it

@@ -1,0 +1,296 @@
+; msx/m1far.asm (included by msx/far5.asm): the map 1 fidelity step's code that runs with FAR5 at A000h
+; (2026-11-14): the ITEM marker (mk_one from msx/crates.asm x_cr_tick, mk_xy and mk_col from
+; msx/robosprites.asm robo_sprites) and the grenade as a target (gr_hit from msx/thrower.asm x_gr_tick).
+; Its callers map FAR5 themselves; nothing here maps A000h.
+        include "mark.inc"      ; (tools/msxmark.py: MK_COL)
+; --- the ITEM marker (solid_near $1A1EC, solid_draw $19FAE, solid_item_mark $1A2BC; the map 1 fidelity
+; step, 2026-11-14): over a stack's crate that holds an item (its pickup's type under 6: crate types 6
+; and 7), then over the pickup it leaves (solid_draw's next type: the marker off, on again the tick
+; after). On for good once RoboCop is within 64 px across and 112 down, b = 4; then b less 1 when the
+; tick count's bits 0-1 are 0 ($FF800A & 3), to 0; shown when its bit 3 is clear (8 ticks of 16) and not
+; on a pickup's blink turns. Two sprites, the table's last rows (mk_xy, mk_col: behind every
+; sprite, as the solids' list is): $165 at (x - 7, y - 15 - 2b), $166 at (x - 7, y + 1 + 2b) (MAME
+; build/m2/m1fid/walk/m1s: 79 of 79 pixels there). One marker at a time: the first stack's.
+mk_one:                         ; (msx/crates.asm x_cr_tick, each stack after its drawing; mk_n 0 at its
+        ld a,(ix+MK_PTYPE)      ; start) C = a stack, IX -> its record (crates.asm's CR_* offsets, which
+        cp 6                    ; it checks equal MK_*): its marker (mk_st), mk_n, mk_wx, mk_wy
+        ret nc
+        ld hl,cr_st
+        call mk_hlc
+        ld a,(hl)
+        ld b,040h               ; B: 40h its pickup, 0 its crate (the one below)
+        bit 2,a
+        jr nz,mko1
+        ld b,0
+        bit 1,a
+        ret z
+mko1:
+        ld hl,mk_st
+        call mk_hlc
+        ld a,(hl)
+        and 040h
+        cp b
+        jr z,mko2
+        ld (hl),b               ; another object (the crate broken: solid_draw's next type): its marker
+        ret                     ; off, solid_near's test from the next tick (MAME m1n: 645, 646)
+mko2:
+        ld e,(ix+MK_BX)         ; DE, HL: its centre
+        ld d,(ix+MK_BX+1)
+        push hl
+        ld l,(ix+MK_BY)
+        ld h,(ix+MK_BY+1)
+        bit 6,b
+        jr z,mko3
+        ld e,(ix+MK_PX)
+        ld d,(ix+MK_PX+1)
+        ld l,(ix+MK_PY)
+        ld h,(ix+MK_PY+1)
+mko3:
+        ex (sp),hl              ; HL -> its state, (SP) = y
+        bit 7,(hl)
+        jr nz,mko5
+        push hl
+        push de
+        ld hl,(rx)              ; solid_near: |x - his x| < 64 and |y - his y| < 112
+        or a
+        sbc hl,de
+        call abs_hl
+        ld de,64
+        or a
+        sbc hl,de
+        pop de
+        pop hl
+        jr nc,mko_no
+        ex (sp),hl
+        push hl
+        push de
+        ld de,(ry)
+        or a
+        sbc hl,de
+        call abs_hl
+        ld de,112
+        or a
+        sbc hl,de
+        pop de
+        pop hl
+        ex (sp),hl
+        jr nc,mko_no
+        ld a,(hl)
+        or 084h                 ; on, b = 4
+        ld (hl),a
+mko5:
+        bit 3,(hl)
+        jr nz,mko6
+        ld a,(cr_tk)
+        and 3
+        jr nz,mko6
+        dec (hl)
+        ld a,(hl)
+        and 7
+        jr nz,mko6
+        set 3,(hl)
+mko6:
+        ld a,(cr_tk)
+        and 8
+        jr nz,mko_no
+        bit 6,(hl)
+        jr z,mko7
+        push hl
+        ld hl,cr_ptm+1          ; a pickup on its blink turns (ct_show's rule): not drawn
+        call mk_hlc
+        call mk_hlc
+        bit 7,(hl)
+        pop hl
+        jr z,mko7
+        ld a,(cr_tk)
+        and 4
+        jr nz,mko_no
+mko7:
+        ld a,(mk_n)
+        or a
+        jr nz,mko_no
+        ld a,(hl)
+        and 7
+        add a,a
+        ld c,a                  ; C = 2b
+        ld hl,-7
+        add hl,de
+        ld (mk_wx),hl
+        pop hl                  ; HL = y
+        push hl
+        ld de,-15
+        add hl,de
+        ld e,c
+        ld d,0
+        or a
+        sbc hl,de
+        ld (mk_wy),hl           ; $165's top: y - 15 - 2b
+        pop hl
+        inc hl
+        add hl,de
+        ld (mk_wy+2),hl         ; $166's: y + 1 + 2b
+        ld a,2
+        ld (mk_n),a
+        ret
+mko_no:
+        pop hl
+        ret
+
+mk_hlc:                         ; HL += C (A spoilt)
+        ld a,l
+        add a,c
+        ld l,a
+        ret nc
+        inc h
+        ret
+
+mk_col:                     ; E = the set: the ITEM marker's colour rows at its place (MK_COL, EC)
+        ld a,(mk_n)
+        or a
+        ret z
+        ld a,(mk_place)
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld a,e
+        or a
+        ld bc,02C00h            ; 1EC00h
+        jr z,mkc0
+        ld bc,02800h            ; 1E800h
+mkc0:
+        add hl,bc
+        ld a,7
+        call vram_ati
+        ld hl,mk_rows+3         ; each row's EC byte
+        ld b,2
+mkc1:
+        ld a,(hl)
+        or MK_COL
+        ld c,16
+mkc2:
+        out (VDP_DATA),a
+        dec c
+        jr nz,mkc2
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        djnz mkc1
+        ret
+
+mk_xy:                          ; the ITEM marker's rows (mk_one: mk_n, mk_wx, mk_wy) on
+        ld a,(mk_n)             ; the sprite plane: y its top's page line less 1 (216 a line up: the
+        or a                    ; table's end), x its x less the plane's left (-32..-1: EC and x + 32);
+        ret z                   ; off the plane across: none this tick
+        ld hl,(mk_wx)
+        ld de,-WORLD_X0
+        add hl,de
+        ld de,(spr_base)
+        or a
+        sbc hl,de
+        ld c,0
+        ld a,h
+        or a
+        jr z,mkx1
+        inc a
+        jr nz,mkx_off
+        ld a,l
+        cp 0E0h
+        jr c,mkx_off
+        add a,32
+        ld l,a
+        ld c,080h
+mkx1:
+        ld ix,mk_rows
+        ld de,mk_wy
+        ld b,4*MK_SLOT          ; $165's pattern, then $166's
+        call mkx_row
+        ld b,4*MK_SLOT+4
+mkx_row:                        ; DE -> a top y (word), L = x, C = EC, B = the pattern: the row at IX
+        ld a,(de)
+        dec a
+        cp 216
+        jr nz,mkx2
+        dec a
+mkx2:
+        ld (ix+0),a
+        ld (ix+1),l
+        ld (ix+2),b
+        ld (ix+3),c
+        inc de
+        inc de
+        inc ix
+        inc ix
+        inc ix
+        inc ix
+        ret
+mkx_off:
+        xor a
+        ld (mk_n),a
+        ret
+
+gr_hit:                         ; (msx/thrower.asm x_gr_tick) IX -> a grenade's bullet, in flight or
+        ld l,(ix+3)             ; rolling (obj_1e $A626: +$27 3, then 7): his shots (obj_step3: the
+        ld h,(ix+4)             ; first on it spent), his punch (obj_step4: $1E is punchable; within his
+        ld (bx_b),hl            ; fist not punching, his attack punches: gr_close), then its touch
+        ld l,(ix+6)             ; (obj_step5: he loses 10); each kill or touch pays 100 (its score code;
+        ld h,(ix+7)             ; obj_damage at energy 0 pays again): NZ, it ends (its explosion)
+        ld de,7                 ; (its y: the bullet's + 7, gr_spawn; its box (0, 0, 4, 4), $D0DE)
+        add hl,de
+        ld (bx_b+2),hl
+        ld hl,00404h
+        ld (bx_b+4),hl
+        push ix
+        call shot_hit
+        pop ix
+        ld c,0                  ; C: it ends
+        call nz,gr_pay
+        ld a,(r_aim)            ; his punch (en_hits' 2.): aiming up none
+        or a
+        jr z,grh_t
+        push bc
+        call fist_box
+        call box_hit
+        pop bc
+        jr z,grh_t
+        ld a,(r_f236)           ; punching (states 0-1): a punch on it, else his attack punches
+        bit 1,a
+        jr z,grh_c
+        ld a,(r_state)
+        cp 2
+        call c,gr_pay
+        jr grh_t
+grh_c:
+        ld a,1
+        ld (gr_close),a
+grh_t:
+        ld a,(r_state)          ; its touch: not while he dies, nor knocked back
+        cp 6
+        jr z,grh9
+        cp 4
+        jr z,grh9
+        push bc
+        call robo_body
+        call box_hit
+        pop bc
+        jr z,grh9
+        ld a,10*DAMAGE_X
+        push bc
+        call robo_loss
+        pop bc
+        call gr_pay
+grh9:
+        ld a,c
+        or a
+        ret
+gr_pay:                         ; 100 points, it ends (C)
+        ld c,1
+        push bc
+        ld de,00100h
+        call score_de
+        pop bc
+        ret
+

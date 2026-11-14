@@ -43,6 +43,9 @@ sprites_init:
         ld hl,rp_tab            ; no gunman's replacement to come, no grenade within his fist
         ld bc,2*RP_N+1
         call si_zero
+        ld hl,mk_st             ; no ITEM marker
+        ld bc,5
+        call si_zero
         ld hl,db_blk            ; their draw blocks: nothing held in either set
         ld bc,2*DB_LEN
         call si_zero
@@ -88,6 +91,10 @@ si_eb:
         ld de,SPR_SHOTS+5*48
         ld b,13
         call si_shots
+        ld hl,03000h+MK_SLOT*32 ; the ITEM marker's patterns (tools/msxmark.py), set 0 and set 1
+        call si_mark
+        ld hl,02000h+MK_SLOT*32
+        call si_mark
         ld hl,02E00h            ; set 0 attributes
         call si_sat
         ld hl,02A00h            ; set 1
@@ -127,6 +134,18 @@ si_tag:                         ; the tag ("TEST n", tools/mkrom.py --tag n): te
         else
         ret
         endif
+si_mark:                        ; HL = a set's pattern address: the marker's two patterns there
+        ld a,7
+        call vram_ati
+        ld hl,MK_PAT
+        ld b,64
+        ld c,VDP_DATA
+sim1:
+        outi
+        jr nz,sim1
+        ret
+        include "mark_pat.inc"         ; (tools/msxmark.py: MK_PAT)
+
 si_shots:                       ; B patterns from SPR_SHOTS' 48-byte records at DE (offset in its bank)
         push bc                 ; to HL on
         push de

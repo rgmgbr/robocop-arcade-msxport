@@ -158,6 +158,8 @@ EB_SLOT:   equ 46              ; the bullets' patterns (tools/msxsprites.py EBUL
                                ; enemies' are 20-45 (ENE_SLOT0, ENE_SLOT1), RoboCop's main entries 0-19
                                ; (he is never cut: his one-layer versions are not uploaded)
 EB_N:      equ 6               ; the enemies' bullets at once (the arcade's projectile table has 20)
+MK_SLOT:   equ EB_SLOT+11      ; the ITEM marker's two patterns (tools/msxmark.py), in the slots of the
+                               ; grenade's kinds 16-17 (never shown: the grenade is drawn by the VDP)
 EB_LEN:    equ 16
 eb_tab:    equ VARS+1152       ; E480h: EB_N x EB_LEN: the bullets ($FF983C's entries): type (0 free;
                                ; +0), direction (+1), x (fraction, word: +2), y (the same: +5), vx and vy
@@ -386,6 +388,18 @@ r_up:      equ BUD+133         ; 1: his rows move up a line (one would have y 21
 r_nb:      equ BUD+135         ; his bands: their count, then 8 x (dy, rows)
 r_bands:   equ r_nb+1
 r_tl:      equ BUD+169         ; his pairs: 16 x (band dy, rank by gain)
+mk_st:     equ BUD+201         ; 4: each stack's ITEM marker (msx/weapons.asm x_mk_tick): bit 7 on, bit 6
+                               ;   over its pickup (else its crate), bit 3 b done, bits 0-2 b
+mk_n:      equ BUD+205         ; the marker's sprites this tick (0 or 2)
+mk_wx:     equ BUD+206         ; word: their left x (world), then each one's top y (words: $165's, $166's)
+mk_wy:     equ BUD+208
+mk_rows:   equ BUD+212         ; 2 x 4: their rows (y, x, pattern, EC 80h): msx/robosprites.asm mk_xy
+mk_place:  equ BUD+220         ; their first attribute (the table's last rows: behind every sprite)
+MK_PTYPE:  equ 5               ; (msx/m1far.asm mk_one's offsets in a stack's record: msx/crates.asm's
+MK_BX:     equ 10              ;   CR_PTYPE, CR_BX, CR_BY, CR_PX, CR_PY, which it checks)
+MK_BY:     equ 12
+MK_PX:     equ 14
+MK_PY:     equ 16
 en_last:   equ BUD+225         ; nonzero: the enemy's A just read is cut (its B is left out)
 pp_t:      equ BUD+226         ; pick_pair's work
 pp_rank:   equ BUD+227
