@@ -500,13 +500,14 @@ eh4:
         or a
         jr z,eh5
         pop bc
-        ret                     ; (dead: obj_step3 stops there)
-eh5:
+        jr eh_p0                ; (dead: obj_step3 stops there; obj_step4 and 5 still run: task_19
+eh5:                            ; tested +$16 before step 2, and an obj_damage at energy 0 pays again)
         ld de,SHOT_LEN
         add ix,de
         pop bc
         dec b
         jp nz,eh1
+eh_p0:
         ld a,(en_type)          ; (the gunman up high: neither his fist nor his body reach it)
         cp 002h
         ret z
@@ -560,11 +561,8 @@ ep4:
         ld (en_hitp),a
         ld a,3                  ; (obj_step4: $3F on the thugs, else $0B)
         call en_sfx
-        ld a,4                  ; a punch's damage
+        ld a,4                  ; a punch's damage (killed: its touch still runs, MAP2_TRUTH 2.1)
         call en_damage
-        ld a,(en_dead)
-        or a
-        ret nz
 eh_touch:                       ; 3. its touch (obj_step5): not during the gun's draw, nor his state 4,
         ld a,(r_seq)            ; nor while it bounces; 24 ticks between touches
         and 3
