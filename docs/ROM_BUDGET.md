@@ -350,3 +350,8 @@ changes colour between its frames) no longer shares sprites with the draw's fram
 banks later. **171 -> 173 of 256 banks hold data** (TAG=93 lab build t3; build/archive/m2/fid2/fid2.md).
 Laying the draw's frames out the same way would likely share most of them again (inferred, not measured)
 and end the draw's own changes between frames (293 pixels), but those are frozen pictures: the user's call.
+
+The user (2026-11-14), after the previews: "não gostei dos novos sprites dele sacando ou guardando a
+arma. mantenha como estava". The holster's layout is reverted (the commit after 3a3e026): RoboCop's
+blob is stage 1's approved conversion again, SPR 12 banks, **173 -> 171 of 256**. The draw's frames
+were never changed.

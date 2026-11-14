@@ -121,15 +121,6 @@ TORSOS = [0x48, 0x00, 0x01, 0x02, 0x03, 0x04, 0x15, 0x16, 0x17]
 # (71,71,71), 6 (90,104,123) -> 13 (123,123,123).
 GUN_GREY = {0x00: ([(-44, -42, 8), (-41, -39, 11)], {4: 10, 5: 12, 6: 13})}
 BODIES = list(range(0x1E, 0x29)) + list(range(0x2F, 0x48))
-# The holster at a stage's end ($FFB3CA bit 1: robo_script_table's $38, 15; a frame every 4 ticks, $47
-# held): only the gun and the cells about his hands change from frame to frame, but laid out one by one
-# the boxes moved and the lines' pairs were chosen again, so 769 pixels the arcade keeps changed colour
-# between two frames shown in a row, most of them around the spinning gun (the user, 2026-11-14: "a arma
-# girando parece distorcida"). They are laid out together on the arcade's cells (coherent_layouts): no
-# pixel the arcade keeps changes colour, at a mean error of 8.94 against 8.68 frame by frame ($38-$46); the
-# holster no longer shares sprites with the draw's frames ($2F-$37: 206 of its 296 until fid2), its 298 are
-# its own. Every other picture of him is as it was.
-HOLSTER = list(range(0x38, 0x48))
 BANK = 0x2000
 POOL_PER_BANK = BANK // 48
 
@@ -507,111 +498,6 @@ class Converter:
         return out
 
 
-def coherent_layouts(conv: Converter, frames: list[tuple[np.ndarray, int, int]]) -> list[list[tuple[int, list[dict]]]]:
-    """Frames shown in a row (the holster, HOLSTER; each an (img, ax, ay) of compose()) laid out together,
-    so that a pixel the arcade keeps from one frame to the next (the same pen at the same place from the
-    anchor) shows the same colour on the MSX. The boxes are the arcade's own 16 x 16 cells (a piece's left
-    edge is the anchor - 16 - dx, its lines on the bands that end on the anchor), a box in each frame that
-    has pixels in the cell: a cell the next frame keeps is the same box, and a cell that changes (the
-    spinning gun) a box of its own. Each box line's colour or OR pair is chosen for all the frames at once
-    (Viterbi over the frames): no kept pixel changes colour, the least sum of the pixels' distances (the
-    square roots of conv.dpen, the report's measure) over all of them, the same choice where it costs
-    nothing (a cell the frames share is one sprite in the pool). A band over the line budget gives up the
-    pairs that gain least. Returns each frame's layout as layout() does."""
-    opts = [(c, 0) for c in range(1, 8)] + PAIRS
-    sets = [(p,) if not q else (p, q, p | q) for p, q in opts]
-    colour = np.zeros((256, len(opts)), np.int64)      # a pen's colour under each choice, and its error
-    error = np.zeros((256, len(opts)))
-    for o, cs in enumerate(sets):
-        for pen in range(256):
-            t = min(cs, key=lambda c: conv.dpen[pen, c])
-            colour[pen, o], error[pen, o] = t, np.sqrt(conv.dpen[pen, t])
-    nf = len(frames)
-
-    def line(f: int, y: int, x: int) -> np.ndarray:    # frame f's 16 pens from (x, y) about its anchor
-        img, ax, ay = frames[f]
-        out = np.zeros(16, np.int64)
-        yy = ay + y
-        if 0 <= yy < img.shape[0]:
-            for i in range(16):
-                if 0 <= ax + x + i < img.shape[1]:
-                    out[i] = img[yy, ax + x + i]
-        return out
-    x_lo = min(-ax for _img, ax, _ay in frames)
-    x_hi = max(img.shape[1] - ax for img, ax, _ay in frames)
-    y_lo = min(-ay for _img, _ax, ay in frames)
-    y_hi = max(img.shape[0] - ay for img, _ax, ay in frames)
-    cols = range(-16 + 16 * ((x_lo + 16) // 16), x_hi, 16)
-    bands = range(16 * (y_lo // 16), y_hi, 16)
-    choice = {}                                         # (frame, band, column, line) -> option
-    for by in bands:
-        for bx in cols:
-            for k in range(16):
-                ls = [line(f, by + k, bx) for f in range(nf)]
-                if not any(l.any() for l in ls):
-                    continue
-                node = [error[l[l > 0]].sum(0) for l in ls]
-                cost, back = node[0].copy(), []
-                for f in range(1, nf):
-                    kept = sorted({int(a) for a, b in zip(ls[f - 1], ls[f]) if a and a == b})
-                    ok = (colour[kept][:, :, None] == colour[kept][:, None, :]).all(0) if kept else True
-                    tot = cost[:, None] + np.where(ok, 0.0, np.inf) + 1e-6 * (1 - np.eye(len(opts)))
-                    back.append(tot.argmin(0))
-                    cost = tot.min(0) + node[f]
-                o = int(cost.argmin())
-                path = [o]
-                for bk in reversed(back):
-                    o = int(bk[o])
-                    path.append(o)
-                for f, o in enumerate(reversed(path)):
-                    choice[(f, by, bx, k)] = o
-    out = []
-    for f, (img, ax, ay) in enumerate(frames):
-        lay = []
-        for by in bands:
-            boxes = []
-            for bx in cols:
-                ls = [line(f, by + k, bx) for k in range(16)]
-                if not any(l.any() for l in ls):
-                    continue
-                A, A1, B = (np.zeros((16, 16), np.uint8) for _ in range(3))
-                cA, cA1, cB = (np.zeros(16, np.uint8) for _ in range(3))
-                look = np.zeros((16, 16), np.uint8)
-                look1 = np.zeros((16, 16), np.uint8)
-                e_full = e_one = 0.0
-                for k, l in enumerate(ls):
-                    m = l > 0
-                    if not m.any():
-                        continue
-                    p, q = opts[choice[(f, by, bx, k)]]
-                    c1 = int(conv.dpen[l[m]][:, 1:8].sum(0).argmin()) + 1
-                    cA[k], cB[k], cA1[k] = p, q, c1
-                    for i in np.nonzero(m)[0]:
-                        t = int(colour[l[i], choice[(f, by, bx, k)]])
-                        look[k, i] = t
-                        A[k, i] = t in (p, p | q) if q else 1
-                        B[k, i] = bool(q) and t in (q, p | q)
-                        A1[k, i], look1[k, i] = 1, c1
-                        e_full += float(conv.dpen[l[i], t])
-                        e_one += float(conv.dpen[l[i], c1])
-                boxes.append({"x": ax + bx, "A": A, "B": B, "cA": cA, "cB": cB, "A1": A1, "cA1": cA1,
-                              "look": look, "look1": look1, "has_b": bool(B.any()), "gain": e_one - e_full,
-                              "e_one": e_one})
-            if not boxes:
-                continue
-            n = len(boxes) + sum(1 for b in boxes if b["has_b"])
-            for b in sorted((b for b in boxes if b["has_b"]), key=lambda b: b["gain"]):
-                if n <= conv.cap:
-                    break
-                b.update({"A": b["A1"], "cA": b["cA1"], "B": np.zeros_like(b["B"]), "cB": np.zeros_like(b["cB"]),
-                          "look": b["look1"], "has_b": False, "gain": 0.0})
-                conv.pairs_dropped += 1
-                n -= 1
-            lay.append((ay + by, boxes))
-        out.append(lay)
-    return out
-
-
 def pattern_bytes(bits: np.ndarray) -> bytes:
     """A 16x16 sprite pattern: the left half's 16 lines, then the right half's."""
     out = bytearray()
@@ -668,11 +554,10 @@ def main(argv: list[str]) -> int:
     conv = Converter(dpen)
 
     comps: list[dict] = []
-    def add(key, parts, wide=False, like=None, lay=None):
+    def add(key, parts, wide=False, like=None):
         img, ax, ay = compose(parts, cells)
         conv.wide = wide
-        if lay is None:
-            lay = conv.layout(img, ay) if like is None else conv.layout_like(img, ax, ay, comps[like])
+        lay = conv.layout(img, ay) if like is None else conv.layout_like(img, ax, ay, comps[like])
         comps.append({"key": key, "img": img, "ax": ax, "ay": ay, "lay": lay})
         conv.wide = False
         return len(comps) - 1
@@ -691,14 +576,10 @@ def main(argv: list[str]) -> int:
                                                  [(frs[legs], 0, left), (frs[t], lift(legs), left, grey),
                                                   (frs[t + 5], lift(legs), False)], wide=True,
                                                  like=look[(legs, t, left)])
-    holster = {}                        # the holster's layouts, its frames together (coherent_layouts)
-    for left in (False, True):
-        lays = coherent_layouts(conv, [compose([(frs[b], 0, left)], cells) for b in HOLSTER])
-        holster.update({(b, left): lay for b, lay in zip(HOLSTER, lays)})
     body = {}
     for b in BODIES:
         for left in (False, True):
-            body[(b, left)] = add(("body", b, left), [(frs[b], 0, left)], lay=holster.get((b, left)))
+            body[(b, left)] = add(("body", b, left), [(frs[b], 0, left)])
 
     # the pool and the records
     pool: dict[bytes, int] = {}

@@ -879,6 +879,13 @@ cut.
   the MSX now | laid out together): the kept pixels that change colour 293 -> 0; the arcade's blue
   pixels shown grey or black 66 % -> 71 %; RoboCop's blob 14 -> 13 banks (one back, not two: the
   pool 1,545 -> 1,418). Asked of the user 2026-11-14; nothing changes until the answer.
+- **The user's answer (2026-11-14):** "não gostei dos novos sprites dele sacando ou guardando a arma.
+  mantenha como estava com relação a isso". 45f6fdc reverted: the holster's frames are stage 1's
+  approved conversion again (tests/data/stage1_conv.sha256 as before fid2; SPR 12 banks; ROM 171 of
+  256); the draw's frames stay as they are. fid2's other changes (Hard, the round's draw) stay. Not to
+  be proposed again unless the user asks. MAIN/build/conv keeps fid2's holster until a8-a9 are merged
+  (the running agent's builds read it); then `make sprites` and `make m27sprites`, and the merged build
+  is checked (the holster's pictures, the gate).
 
 **test93 SENT (2026-11-14):** build/msx/ROBOCOP_ARCADE_test93.ROM (ba42f159...) and _cheat
 (1698b254..., CHEAT=1 INVULN=1), with notes. It carries map 1's fidelity, map 2's look, the bike
