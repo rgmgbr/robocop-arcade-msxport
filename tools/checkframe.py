@@ -457,7 +457,7 @@ def main(argv: list[str]) -> int:
 
     def draw_marker():
         # the ITEM marker (solid_item_mark $1A2BC; msx/m1far.asm mk_one, mk_xy): over a stack's crate that
-        # holds an item, then its pickup (mk_st bit 6), once on (bit 7), b its bits 0-2: $165 at (x - 7,
+        # holds an item, then its pickup (mk_st bit 6; cr_st must still hold it), once on (bit 7), b its bits 0-2: $165 at (x - 7,
         # y - 15 - 2b), $166 at (x - 7, y + 1 + 2b), shown when cr_tk's bit 3 is clear and not on a pickup's
         # blink turns (its time cr_ptm's bit 15 and cr_tk's bit 2), one at a time (the first stack's); its
         # sprites the table's last, behind every other
@@ -473,8 +473,8 @@ def main(argv: list[str]) -> int:
             if not items or not st & 0x80 or tk & 8:
                 continue
             obj = items.get(4 if st & 0x40 else 2)
-            if obj is None:
-                continue
+            if obj is None or not rdb[lab["cr_st"] - 0xD000 + k] & (4 if st & 0x40 else 2):
+                continue                    # (its object gone: the pickup taken or left; cr_st, RAM2's)
             ptm = struct.unpack_from("<H", rdb, lab["cr_ptm"] - 0xD000 + 2 * k)[0]
             if st & 0x40 and ptm & 0x8000 and tk & 4:
                 continue
