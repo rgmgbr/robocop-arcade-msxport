@@ -104,8 +104,8 @@ a step here needs one of them, it says so.
 | Address | Bytes | Holds | Maps |
 |---|---|---|---|
 | CC00h-CCFFh | 256 | `bitrev`: the sprites' bit-reverse table (built by game_init) | all (as built, a4: 2-7 only) |
-| E6ADh-E6ECh | 64 | `ty_idx`: per type, its record's index + 1 in the map's type bank (0: the fixed code's own paths) | all (0 in map 1) |
-| E6EDh-E6FFh | 19 | `h_on`, `h_rec`, `db_own0` (word), `ene_b`, `sh_hit` (3), `vm_cur`, `vm_rr`, `vm_n`, spare | all |
+| E6ADh-E6ECh | 64 | `ty_idx`: per type, its record's index + 1 in the map's type bank (0: the fixed code's own paths). As built (a7): so; its entry for type 0 is `ty_any`, nonzero when the bank plays any type in the map (the hot hooks' test) | all (0 in map 1) |
+| E6EDh-E6FFh | 19 | `h_on`, `h_rec`, `db_own0` (word), `ene_b`, `sh_hit` (3), `vm_cur`, `vm_rr`, `vm_n`, spare. As built (a7): `sh_hit` at E6F2h-E6F4h | all |
 | E2EAh on | +3 | st_tab grows from 14 to 17 bytes a map (ST_LEN): `st_xbank` (the type bank), `st_bbank` (the boss bank), `st_ebank` (EN2's first bank, 0: ENE) after st_one; st_carry and r_gnd..pg_nojump move up 3 (pg_nojump then at E2FCh; E2FDh-E2FFh free). As built (a5): so, and `ene_b` at E6F1h | all |
 | E8F7h on | +6 | the two draw blocks grow by 3 each (section 3): st_strips..lf_k move up 6 (lf_k then at E8FCh; E8FDh-E8FFh free) | all |
 | C0C0h-C0FFh | 64 | the cell overlay's row bits (12) and the hostage pair's state | 2-7 |
@@ -435,6 +435,45 @@ type:
 `st_xbank` names a map's type bank, so maps 5-7's types can live in a FAR8 with the same entry table
 when FAR6 fills (I: about F8, with maps 3 and 4's types).
 
+### 4.7 As built (a7, 2026-11-14)
+
+- **msx/far6.asm** (FAR6_BANK 52, 945 bytes; lab 93's 1,032): the jump table of 4.1, then the generic
+  entries over a record `TR_*` of 28 bytes (TR_QUEUE, TR_FLAGS: TF_CLASS (en_burst holds the class),
+  TF_ARMOUR, TF_NOPUNCH, TF_NOTOUCH; TR_TICK and TR_SPAWN (code), TR_HITS and TR_TOUCH (words by frame
+  - 1, each a list: count, then dx, dy, half w, half h; dx negated when en_face is 1), TR_NF, TR_TLOSS
+  (x DAMAGE_X), TR_OLOSS, TR_KNOCK ($596E when $585A >= 0), TR_BOUNCE ($58B6 when $585A <= 0), TR_DEATH,
+  TR_HOPX, TR_HOPY (0: no hop), TR_PTS, TR_MX, TR_MY). ty_rp lists the records, ty_maps each map's (type,
+  record) pairs: empty in F5a. ty_move is en_move with the record's margins (kept while -M < d <= 256 +
+  M, as en_move's 128); ty_hits is en_hits over the record's boxes, shot by shot as shot_hit (weapons 0
+  and 1 spent with x_en_snd's event 4, 2 and 3 through with sh_hit's bit for the slot; the weapon is the
+  shot's code bits 4-5; the damage $4B70; armoured: weapon 3 alone), then the punch and the touch as
+  en_hits'; ty_spawn writes +$18 and +$1B into en_act and en_ticks, then TR_SPAWN.
+- **The fixed code** (+104 bytes): ty_has (10 bytes: A kept, HL spent; `inc (hl) / dec (hl)`), tyx (12),
+  the stubs, and the sites:
+  - en_move and en_hits test `ty_any` first (13 + 4 + 10 T in a map whose bank plays none: test93's
+    walk on map 1 made 3,526 ty_has calls in 607 ticks with the plain test, 40 with this one);
+  - sp_slot's `scf / ret` is `jp ty_q_x`; en_spawn's hook before the spawn voice; en_death calls ty_dscr
+    in dscr3's place; score_add's end `jp ty_pts_x`;
+  - RAM3 (+4): x_ai3's end `jp ty_ai_x` (no ty_has: the spawner queues no other type), x_hop's end `jp
+    nz,ty_hop_x` with ty_has (the motorcycle's death reaches it);
+  - ty_init through far_go (isr.asm: far4_go's tail with A = the bank), from x_game_init after stage_set
+    when st_xbank is set: FAR2 +10. mkrom writes FAR6_BANK into maps 2-7's st_xbank (map 1: 0).
+- **A fault found on the way (V):** DR_SY (F4, the vertical maps) sat at offset 191, then 197, in the
+  draw block, read and written as `(iy+DR_SY)`: the CPU's signed index made it IY - 59. Slot 0's went to
+  E6C5h-E6C6h (ty_idx's types $18 and $19 now: map 2's start object $19 would have reached FAR6 with a
+  garbage record), slot 1's into slot 0's DR_ROWS and DR_RSRC. DR_SY is now at 25, before DR_ROWS (an
+  assembly check keeps it within reach); a scan of every `(ix+d)`/`(iy+d)` of the sources found no other.
+- **Lab 93** (LAB=93): $2B through the table in every map (sp_slot's, en_ai's, x_hop's and pts_tab's $2B
+  paths not assembled; ai_2b is its tick): the product's records replayed on it, the same logic up to
+  known VDP gates in 7 of 8 runs and over every tick on map 3 (HB-F1XDJ), with a replay of map 1 whose
+  keys shoot the thug from behind; the margins' boundaries forced in both builds give the same removals.
+  Report: build/archive/m2/f5a/a6a7.md.
+- **Not exercised yet** (no type uses them; F5's types will): TF_CLASS, TF_ARMOUR, the knock-back, the
+  pass-through weapons (sh_hit is cleared where such a shot is made: F5's weapon 2), multi-box lists and
+  dx's mirroring, TR_SPAWN. sp_came's en_ywin still removes a new object by en_move's 128 (a type with
+  64 goes at its first ty_move instead). obj_step3's "y at least the camera's" is in neither en_hits nor
+  ty_hits.
+
 ## 5. The spawn record (item 4)
 
 ### 5.1 The format
@@ -457,6 +496,24 @@ when FAR6 fills (I: about F8, with maps 3 and 4's types).
   can run while a record is in hand (ty_queue, ty_spawn), and gnd_probe's map_word, which puts 8000h
   back, keeps the record mapped. No other reader of SPN or S<n> (V grep).
 - **ROM:** 3 bytes a record, about 1.5 KB for the seven lists.
+- **As built (a6, 2026-11-14):**
+  - The 17 bytes: 0 type, 1 variant, 2-9 trigger x, y, x, y (words), 10 +$13, 11 +$17, 12 +$1E, 13
+    +$18 (where the map 1 fidelity step put it), 14 +$1A's low byte (+$1B, the delay), 15 +$28, 16
+    +$20. The record grew by the delay, the draw list and +$20 again (read by no code, the arcade's
+    either: the record holds every field obj_spawn copies, the arcade's bytes 18-23 are 0 in every
+    list). spawnlist.py's `pack` refuses a +$1A whose high byte is not 0 (none in the seven lists) and
+    a list of more than 255 records (st_sn and sp_idx are bytes).
+  - tools/mkrom.py takes a list only with its .inc saying SPAWN_LEN 17 and SPAWN_N x 17 bytes
+    (`spawn_records`, map 1's SPN too): a list of the old format is refused by name, since its size
+    alone could pass (map 2's 68 x 14 = 56 x 17). The two-atlas test reads the records by SPAWN_LEN.
+  - `make rom` makes every map's list (MAPS: one recipe line a map, so tools/labrom.sh writes them into
+    its OUTDIR): no list made by hand any more.
+  - sp_rec: `x 16 + x 1` at 8000h (`map8`), the same bytes and T-states as the old `x 14` at A000h,
+    with an assembly check of SPAWN_LEN. The fixed code's size is unchanged; ROM +954 bytes for maps
+    1, 2, 3 and 5 (each list still in one bank: the budget stays 170 of 256).
+  - G2 (build/m2/f5a/a6a7/gate_a6): test93's records replayed on a6, maps 1, 2, 3 and 5 on the Expert and
+    the HB-F1XDJ: no unmasked byte differs over every tick of the 8 records (9,906 ticks; sh_8, the bank
+    at 8000h, among the masked).
 
 ### 5.2 The first action and its delay, by type (V)
 
@@ -960,8 +1017,8 @@ gates passed; a step that fails is kept as a patch in its folder and reverted.
 | a3 | DR_PIC and DR_SETPIC words, DR_MIR bit; checkframe.py's word | G1, G2 (with the layout's shift), G6 | fixed +10; RAM +6. Measured (2026-11-14): fixed +19, FAR4 +6, RAM +6 |
 | a4 | bitrev at CC00h (FAR2); en_rows' mirror; outm32 and the MAPRAM overlay mechanism (`--ramx` in mkrom, its copy by game_init in maps 2-7); en_upload's branches; checkframe's mirror model. Lab 91: in maps 2 and 5, stage 1's left-facing thugs drawn as their right pictures with DR_MIR forced | lab 91: G1 exact with the mirror model on the five machines, G3 (the uploads' cost on the Expert's busy window); product: G2, G6 | fixed +26; FAR2 +40; overlay 110. Measured (2026-11-14): fixed +16, FAR2 +31, overlay 112 (in RAM2's bank) |
 | a5 | EN2: msxenemies.py `--en2` and its options; er2 in the overlay; ene_b; st_ebank, st_xbank and st_bbank (ST_LEN 14 -> 17, stages.inc, stage_set); pool_src_e. Lab 92: map 2 with an EN2 of stage 1's types one facing in stage 1's palette (a lab blob, never shipped) | lab 92: G1 with EN2's npz, G3; ENE's SHA unchanged; product G2, G6 | fixed +16; overlay +60; RAM +3. Measured (2026-11-14): fixed +8, FAR2 +32, overlay +165, RAM +4 (ene_b) |
-| a6 | The 17-byte record: spawnlist.py, mkrom's nrec, spawn1.inc, sp_rec at 8000h | G2 on maps 1, 2, 3, 5 | ROM +1.5 KB |
-| a7 | The type hooks (4.3), tyx, ty_has, ty_idx and ty_init, sh_hit; FAR6's generic ty_* with an empty ty_list. Lab 93: $2B routed through the table (its record = the inline code's numbers) in maps 1 and 2 | lab 93: G2 equal to the product tick by tick; product G2, G6 | fixed +88; RAM3 +4; FAR6 about 1.0 KB |
+| a6 | The 17-byte record: spawnlist.py, mkrom's nrec, spawn1.inc, sp_rec at 8000h | G2 on maps 1, 2, 3, 5 | ROM +1.5 KB. Measured (2026-11-14): fixed 0; ROM +954 bytes for maps 1, 2, 3, 5 (banks unchanged) |
+| a7 | The type hooks (4.3), tyx, ty_has, ty_idx and ty_init, sh_hit; FAR6's generic ty_* with an empty ty_list. Lab 93: $2B routed through the table (its record = the inline code's numbers) in maps 1 and 2 | lab 93: G2 equal to the product tick by tick; product G2, G6 | fixed +88; RAM3 +4; FAR6 about 1.0 KB. Measured (2026-11-14): fixed +104, RAM3 +4, FAR2 +10, FAR6 945 (4.7) |
 | a8 | The generalised mover (6.2-6.5): actors, classes, homes by map, the rows test, the trim before a row job, vr_done's marks, vm_copy's seam split, grenades and the boom over a mover. Map 2's bikes in their home (8.2's fault 2, if F4b has not fixed it). Lab 94: a scripted climb across a bike to drive the trim and the seam | G1 (maps 1 and 2 with the bike's model), G2 map 1, G3, G4 with the VRAM write watch; lab 94: G1, G4 | FAR5 +600; RAM 32 an actor |
 | a9 | The field objects by rows (fo_where's rows, fo_row_done, the erase before a row job) | G1 map 2 (its six $02 with the camera moving up and down), map 5 unchanged (G2) | FAR5 or fixed +120 |
 | a10 | ldtab at C200h and the line loader; msxfield.py `--one` and fo_init's mirrored half (maps 2-7 under option A). Lab 95: map 1's atlas loaded as facing 0 plus its mirror | lab 95: G1 with the mirror model; product G2, G6 | FAR2 +40; FAR5 +80 |

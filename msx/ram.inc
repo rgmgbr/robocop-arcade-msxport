@@ -166,11 +166,26 @@ eb_tab:    equ VARS+1152       ; E480h: EB_N x EB_LEN: the bullets ($FF983C's en
                                ; (8.8: +8, +10), the spark's ticks (+$1F: +12), drawn (+13: bit 0 on the
                                ; sprite plane, bit 1 left out by the budget, bit 7 EC), sprite y, x (+14)
 bcnt:      equ VARS+1280       ; E500h (page-aligned): the sprites on each line of the budget's window
+ty_idx:    equ VARS+06ADh      ; E6ADh: 64, by type $00-$3F: its record's index + 1 in the map's type bank
+                               ;   (msx/far6.asm ty_init, at the map's set-up; 0: the fixed code's own paths,
+                               ;   every type in map 1). F5a's a7, docs/F5_DESIGN.md 1.3 and 4.2
+ty_any:    equ ty_idx          ;   its entry for type 0, which no object has: nonzero when the bank plays any
+                               ;   type in the map (en_move's and en_hits' hooks test it first: 27 T a call
+                               ;   in a map with none)
 ene_b:     equ VARS+06F1h      ; E6F1h: the enemies' blob's first bank (stage_set: ENE_BANK, or st_ebank
-                               ;   when the map has EN2): en2_rec, pool_src_e (F5a a5; E6ADh-E6F0h and
-                               ;   E6F2h-E6FFh kept for docs/F5_DESIGN.md 1.3's ty_idx, h_on, ...)
+                               ;   when the map has EN2): en2_rec, pool_src_e (F5a a5; E6EDh-E6F0h and
+                               ;   E6F5h-E6FFh kept for docs/F5_DESIGN.md 1.3's h_on, ...)
+sh_hit:    equ VARS+06F2h      ; E6F2h: NSHOTS: shot k's logic slots hit (bit n: slot n) by a shot that goes
+                               ;   on through them (weapons 2 and 3: msx/far6.asm ty_hits; cleared where such a
+                               ;   shot is made, F5's weapon 2)
 sat_buf:   equ VARS+1536       ; E600h: 4 (MAXEN + MAXSPR + EB_N + NSHOTS) + 1 bytes: the enemy's,
                                ; RoboCop's, the bullets' and the shots' attributes, 4 bytes each, then 216
+        if (sat_buf+4*(MAXEN+MAXSPR+EB_N+NSHOTS)+1-ty_idx) | (ty_idx-sat_buf-173) | (ty_idx+64 > ene_b-4) | ((ty_idx&255)+63 > 255)
+        error "msx/ram.inc: ty_idx not right after sat_buf (tools/gate/mask_logic.txt masks sat_buf+173..+236), over ene_b, or across a page (ty_has)"
+        endif
+        if (sh_hit+NSHOTS > VARS+06F5h) | (sh_hit < ene_b+1)
+        error "msx/ram.inc: sh_hit out of E6F2h-E6F4h"
+        endif
 rec_n:     equ set_rows+2*SET_ROWS ; his record's main entries
 rec_m:     equ rec_n+1         ; its tail: the pairs' one-layer versions
 rec_tail:  equ rec_m+1         ; word: the tail's address (8000h window)
@@ -296,10 +311,17 @@ DR_SETPIC:  equ DR_SLOT+1       ; 2 words: the picture each set's slots hold, DR
 DR_SETCUT:  equ DR_SETPIC+4     ; 2: the cuts each set's slots hold (its pairs' bits)
 DR_FLASH:   equ DR_SETCUT+2     ; a hit's flash this tick
 DR_PLACE:   equ DR_FLASH+1      ; its first row's attribute
-DR_ROWS:    equ DR_PLACE+1      ; 2 x E_SET_ROWS: the rows each set's colour table holds
-DR_RSRC:    equ DR_ROWS+2*E_SET_ROWS ; MAXEN x 4: its rows' pool entries (bank, offset word) and EC bits
-DR_SY:      equ DR_RSRC+4*MAXEN ; word (the vertical maps): its anchor's screen line + 15 - DR_UP
-DB_LEN:    equ DR_SY+2         ;   (en_y - v_eby + 8 - DR_UP): a row is shown while + dy is 0-214
+DR_SY:      equ DR_PLACE+1      ; word (the vertical maps): its anchor's screen line + 15 - DR_UP
+                               ;   (en_y - v_eby + 8 - DR_UP): a row is shown while + dy is 0-214. Read
+                               ;   and written as (iy+DR_SY): within an index's reach (F5a's a7: at 197,
+                               ;   after DR_RSRC, the CPU took it as IY - 59, slot 0's E6C5h and slot 1's
+                               ;   E78Ch, in slot 0's DR_ROWS and DR_RSRC)
+DR_ROWS:    equ DR_SY+2         ; 2 x E_SET_ROWS: the rows each set's colour table holds (read through
+DR_RSRC:    equ DR_ROWS+2*E_SET_ROWS ; HL, as DR_RSRC); MAXEN x 4: its rows' pool entries (bank, offset
+DB_LEN:    equ DR_RSRC+4*MAXEN ;   word) and EC bits
+        if DR_SY+1 > 127
+        error "msx/ram.inc: a draw block's field read as (iy+d) past d = 127"
+        endif
 db_blk:    equ VARS+1792       ; E700h: 2 x DB_LEN (199 since F5a's step a3: DR_PIC and DR_SETPIC words)
 st_strips: equ db_blk+2*DB_LEN  ; E88Eh: 64 bytes, the map's tile strips (32 at most): each its bank
                                ;   and its offset's high byte, at 8000h (stage_set; E1, docs/ROM_BUDGET.md)

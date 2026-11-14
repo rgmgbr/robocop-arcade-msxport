@@ -127,6 +127,15 @@ mk_one5:   equ FAR_AT+42       ;   the ITEM marker (msx/m1far.asm: msx/crates.as
 mk_xy5:    equ FAR_AT+45       ;   them, FAR5 mapped first) and the grenade as a target (msx/thrower.asm)
 mk_col5:   equ FAR_AT+48
 gr_hit5:   equ FAR_AT+51
+ty_init:   equ FAR_AT          ; msx/far6.asm's (FAR6_BANK, the type bank, F5a's a7; a map's st_xbank names
+ty_queue:  equ FAR_AT+3        ;   its type bank, and a later one keeps these offsets): ty_init, the map's
+ty_spawn:  equ FAR_AT+6        ;   types into ty_idx (x_game_init, through far_go), then the hooks' entries
+ty_ai:     equ FAR_AT+9        ;   (msx/enemies.asm tyx: A = the entry's offset, ty_queue - FAR_AT ...):
+ty_move:   equ FAR_AT+12       ;   sp_slot, en_spawn, x_ai3, en_move, en_hits, en_death, x_hop and
+ty_hits:   equ FAR_AT+15       ;   score_add for the types the bank plays (docs/F5_DESIGN.md 4.1, 4.3)
+ty_death:  equ FAR_AT+18
+ty_hop:    equ FAR_AT+21
+ty_pts:    equ FAR_AT+24
 scr_init:  equ FAR_AT          ; msx/far4.asm's (FAR4_BANK, the set-up bank, room r1; x_game_init calls
 spr_init:  equ FAR_AT+3        ;   them through msx/isr.asm far4_go): the screen's set-up, the sprite tables,
 map_set:   equ FAR_AT+6        ;   the map's set (its palette, its pictures' banks), the texts' entry 11
