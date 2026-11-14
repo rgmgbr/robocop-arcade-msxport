@@ -342,8 +342,9 @@ section 11.1):**
    ficha). não existe 'continues' para que isso seja aplicável"): no gun draw again, no tune restart,
    the score kept, the port's three lives.
 
-These map 1 changes go in with map 2's look build (test93) and are checked against map 1's own arcade
-reference (a walk traced with tools/mamewalk.lua) as map 2's are.
+These map 1 changes are checked against map 1's own arcade reference (a walk traced with
+tools/mamewalk.lua), as map 2's are. Order (the user, 2026-11-14, "Ok prossiga"): they come right
+after F5a's a3-a5 and before map 2's look, so that map 2 is built on them; test93 carries both.
 
 Later, with mock-ups when their map comes:
 4. the hostage pair's look (8.7: the taker by the VDP and the woman in sprites, or both in sprites at
