@@ -112,7 +112,7 @@ bmt_off:
         ret
 
 bm_load:                        ; its pictures (the blob BM, BM_LINE bytes a line) into VRAM line BM_Y on
-        ld a,BM_BANK
+        ld a,(bm_b)             ; (stage 1's or maps 2-7's: msx/far4.asm x_map_set)
         call map8
         ld hl,08000h
         ld de,(BM_Y-BM_Y/128*128)*128   ; (A13-A0 of line BM_Y; A16-A14: BM_Y / 128)

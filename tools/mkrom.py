@@ -16,7 +16,13 @@ Layout (8 KB banks):
 - after them each --blobhi NAME=file, from a bank boundary (the front end's pictures and text, the
   music; EN2, the enemies of maps 2-7, with --en2 MAPS: those maps' st_tab rows name its first bank,
   st_ebank), none in a bank whose low 6 bits are 3Fh (read at 8000h: the SCC's registers would show
-  there).
+  there). With --m27 MAPS (the maps that show maps 2-7's set: tools/convsets.py BUILT) the blobs SPD
+  (RoboCop's delta, made for the place it got: tools/sprblob.py delta_rebase), FL27 and FL28 (the
+  gunman's atlases in object palettes 10 and 8), BM27 and GN27 (the explosion, the grenade) must be
+  given; mapset.inc (msx/far4.asm x_map_set) holds each map's set and its palette under the grades;
+- a map's police car (--map's prefix with .anim, .anim58, .v58: stage 1's rules): its light's phases
+  and the V9958's rows (copies of the rows its own cells lie in, after the map's rows) in anim.inc's
+  an_tab (msx/gameinit_far.asm an_init, map_load).
 
 The image is padded to a power of two, 128 KB at least. rom.inc (next to the ROM) gives the code
 the banks and sizes (NAME_BANK for a blob, plus the blob's own .inc when there is one), and
@@ -40,7 +46,7 @@ A test build (--tag N) shows "TEST N" in hardware sprites (tag.inc: the text in 
 lightest entry over a bar in its darkest), so that a photo of a real machine tells which build it runs. The image must not hold "OPLL": the MSX Pico+ firmware
 then takes a Konami SCC ROM for an FM-PAC game (robocop2, 2026-10-22).
 
-usage: mkrom.py <level prefix, e.g. build/conv/stage1> <cols> <asm> <out.rom> [--tag N [--cheat [--invuln]]] [--damage N] [--energy N] [--cad MAX,ADAPT,DOWN,ONE] [--blob NAME=file ...] [--ram2 asm] [--ramx asm] [--far asm ...] [--snd asm] [--sfx blob] [--blobhi NAME=file ...] [--en2 MAPS] [--lab N]
+usage: mkrom.py <level prefix, e.g. build/conv/stage1> <cols> <asm> <out.rom> [--tag N [--cheat [--invuln]]] [--damage N] [--energy N] [--cad MAX,ADAPT,DOWN,ONE] [--blob NAME=file ...] [--ram2 asm] [--ramx asm] [--far asm ...] [--snd asm] [--sfx blob] [--blobhi NAME=file ...] [--en2 MAPS] [--m27 MAPS] [--map N=prefix ...] [--lab N]
 (the prefix's .til, .map and .pal come from tools/msxlevel.py; z80asm assembles the code)
 """
 from __future__ import annotations
@@ -53,6 +59,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from msxgrade import DEFAULT as GRADE_DEFAULT, GRADES, grade_pal  # noqa: E402
+import m27  # noqa: E402
+import sprblob  # noqa: E402
 
 BANK = 0x2000
 FONT = {  # 5x7 glyphs, one byte a line, bit 4 = the left column
@@ -160,23 +168,66 @@ def anim_inc(prefix: Path, cols: int, ground=None) -> tuple[list[str], str]:
     db = "map58:     ; the V9958's own map cells: their count, then each one's offset in MAPRAM and tile\n"
     db += f"        db {len(cells)}\n" + "".join(f"        dw {2 * (r * cols + c)},{ground(t, c, r) if ground else t}\n"
                                           for c, r, t in cells)
-    a38, a58 = prefix.with_suffix(".anim"), prefix.with_suffix(".anim58")
+    a38 = prefix.with_suffix(".anim")
     if not a38.exists():
         return ["AN_ON:      equ 0"], db + "an_data38:\nan_data58:\n"
+    box, ph38, ph58, (r0, nr, nb, b38, b58) = anim_box(prefix)
+    eq = ["AN_ON:      equ 1", f"AN_COL:     equ {box[0]}", f"AN_ROW:     equ {box[1]}", f"AN_TICKS:   equ {box[4]}",
+          f"AN_PH:      equ {box[5]}", f"AN_R0:      equ {r0}", f"AN_NR:      equ {nr}", f"AN_NB:      equ {nb}",
+          f"AN_B0_38:   equ {b38}", f"AN_B0_58:   equ {b58}"]
+    db += anim_rows(("an_data38", "an_data58"), ph38, ph58, (r0, nr, nb, b38, b58))
+    return eq, db
+
+
+def anim_box(prefix: Path):
+    """A prop's animated cell: its box (col, row, cols, rows, ticks, phases), each VDP's phases, and the
+    rows and bytes they change (r0, rows, bytes, the V9938's first byte, the V9958's)."""
+    a38, a58 = prefix.with_suffix(".anim"), prefix.with_suffix(".anim58")
     box, ph38, d38 = anim_part(a38)
     box58, ph58, d58 = anim_part(a58) if a58.exists() else (box, ph38, d38)
     if box58 != box:
         raise SystemExit(f"{a58}: another cell or timing than {a38}")
     r0, r1 = min(d38[0], d58[0]), max(d38[1], d58[1])
     nb = max(d38[3] - d38[2], d58[3] - d58[2]) + 1
-    b38, b58 = min(d38[2], 8 - nb), min(d58[2], 8 - nb)
-    eq = ["AN_ON:      equ 1", f"AN_COL:     equ {box[0]}", f"AN_ROW:     equ {box[1]}", f"AN_TICKS:   equ {box[4]}",
-          f"AN_PH:      equ {box[5]}", f"AN_R0:      equ {r0}", f"AN_NR:      equ {r1 - r0 + 1}", f"AN_NB:      equ {nb}",
-          f"AN_B0_38:   equ {b38}", f"AN_B0_58:   equ {b58}"]
-    for lbl, ph, b0 in (("an_data38", ph38, b38), ("an_data58", ph58, b58)):
-        db += f"{lbl}:\n" + "".join("        db " + ",".join(str(p[r * 8 + b]) for b in range(b0, b0 + nb)) + "\n"
-                                    for p in ph for r in range(r0, r1 + 1))
-    return eq, db
+    return box, ph38, ph58, (r0, r1 - r0 + 1, nb, min(d38[2], 8 - nb), min(d58[2], 8 - nb))
+
+
+def anim_rows(names, ph38, ph58, part) -> str:
+    """Each VDP's phases' changed rows and bytes (msx/props.asm reads AN_NR x AN_NB bytes a phase)."""
+    r0, nr, nb, b38, b58 = part
+    return "".join(f"{lbl}:\n" + "".join("        db " + ",".join(str(p[r * 8 + b]) for b in range(b0, b0 + nb)) + "\n"
+                                         for p in ph for r in range(r0, r0 + nr))
+                   for lbl, ph, b0 in ((names[0], ph38, b38), (names[1], ph58, b58)))
+
+
+def car_inc(prefix: Path, cars: dict) -> str:
+    """anim.inc's per-map part (msx/gameinit_far.asm an_init, map_load): each map's police car with stage
+    1's rules (map 1's own data above), its light's phases for each VDP and the V9958's row patch (the
+    rows' words pointed at their copies with the car's own cells), and an_tab by map 1-7: the light's
+    map row (0: none), each VDP's phases, the patch (0: none). A car's light must be map 1's cell (its
+    box, rows, bytes and timing) on the same ring row (msx/props.asm writes AN_ROW's page line)."""
+    db, tab = "", []
+    one = None
+    if prefix.with_suffix(".anim").exists():
+        one = anim_box(prefix)
+        tab.append(f"        db {one[0][1]}\n        dw an_data38, an_data58, 0\n")
+    else:
+        tab.append("        db 0\n        dw 0, 0, 0\n")
+    for num in range(2, 8):
+        if num not in cars:
+            tab.append("        db 0\n        dw 0, 0, 0\n")
+            continue
+        mprefix, patch = cars[num]
+        box, ph38, ph58, part = anim_box(mprefix)
+        if one is None or box[0] != one[0][0] or box[2:] != one[0][2:] or part != one[3] or box[1] & 15 != one[0][1] & 15:
+            raise SystemExit(f"{mprefix}: its light is not map 1's cell on map 1's ring row ({box}, {part})")
+        if box[1] < 1 or box[1] > 255:
+            raise SystemExit(f"{mprefix}: the light's row {box[1]}")
+        db += anim_rows((f"an38_{num}", f"an58_{num}"), ph38, ph58, part)
+        db += f"rw58_{num}:  ; the V9958's rows: their count, then each one's offset in the row table and word\n"
+        db += f"        db {len(patch)}\n" + "".join(f"        dw {2 * r},{w}\n" for r, w in patch)
+        tab.append(f"        db {box[1]}\n        dw an38_{num}, an58_{num}, rw58_{num}\n")
+    return db + "an_tab:     ; by map 1-7: the light's map row (0: no car), each VDP's phases, the V9958's row patch\n" + "".join(tab)
 
 
 def strips(til: bytes) -> bytes:
@@ -210,6 +261,11 @@ def main(argv: list[str]) -> int:
         i = argv.index("--en2")                 # named EN2 must be given
         en2_maps = {int(m) for m in argv[i + 1].split(",")}
         argv = argv[:i] + argv[i + 2:]
+    m27_maps = set()                            # the maps that show maps 2-7's set (tools/convsets.py BUILT):
+    if "--m27" in argv:                         # their palette (FAR4's mapset.inc, x_map_set), RoboCop's
+        i = argv.index("--m27")                 # delta, the atlases, the explosion, the grenade, the bike's
+        m27_maps = {int(m) for m in argv[i + 1].split(",")}     # colours (blobs SPD, FL27, FL28, BM27,
+        argv = argv[:i] + argv[i + 2:]          # GN27 must be given), their police car's light
     lab = 0                                     # a lab build's switch (LAB in rom.inc: 0 in the product; a
     if "--lab" in argv:                         # lab's number, docs/F5_DESIGN.md section 9, e.g. 91)
         i = argv.index("--lab")
@@ -278,6 +334,7 @@ def main(argv: list[str]) -> int:
         return 2
     prefix, cols, asm, out = Path(argv[1]), int(argv[2]), Path(argv[3]), Path(argv[4])
     st_rows = {}
+    cars = {}                                   # map -> its police car's prefix and the V9958's row patch
     map_strips = {}                             # map -> its tile strips (2 KiB each), placed in slots
     for num, mprefix in maps:                   # each map's blobs (after the effects, as --blobhi's)
         mtil = mprefix.with_suffix(".til").read_bytes()
@@ -314,6 +371,28 @@ def main(argv: list[str]) -> int:
                     print(f"map {num}: a ground cell ${g:02X} with bit 6, not kept", file=sys.stderr)
                 t |= ((g & 0x3F) << 9) | ((g & 0x80) << 8)
                 words += struct.pack("<H", t)
+        # its police car (tools/levelprops.py, tools/msxlevel.py: .anim, .anim58, .v58), stage 1's rules: on
+        # the V9958 the car 8 px right, its own cells (.v58) in copies of the rows they lie in, after the
+        # rows; map_load points those rows' words at the copies (msx/gameinit_far.asm, anim.inc's rw58_N)
+        v58 = mprefix.with_suffix(".v58")
+        if mprefix.with_suffix(".anim").exists():
+            cells58 = {}
+            if v58.exists():
+                for line in v58.read_text().splitlines():
+                    c, r, t = (int(v) for v in line.split())
+                    cells58.setdefault(r, {})[c] = t
+            patch = []
+            for r in sorted(cells58):
+                at = len(words)
+                if at // BANK != (at + 2 * mcols - 1) // BANK:
+                    words += bytes((at // BANK + 1) * BANK - at)
+                    at = len(words)
+                patch.append((r, ((at // BANK) << 13) | (at % BANK)))
+                for c in range(mcols):
+                    t = cells58[r].get(c, struct.unpack_from("<H", mmap, 2 * (r * mcols + c))[0])
+                    g = cells[r * mcols + c] if r * mcols + c < len(cells) else 0
+                    words += struct.pack("<H", t | ((g & 0x3F) << 9) | ((g & 0x80) << 8))
+            cars[num] = (mprefix, patch)
         mpath = out.parent / f"map{num}_map.bin"
         map_strips[num] = strips(mtil)          # (its tiles: strips in the free 2 KiB slots, E1)
         mpath.write_bytes(bytes(words))
@@ -411,6 +490,53 @@ def main(argv: list[str]) -> int:
         + "st_stab:\n        dw " + ",".join(f"st_strip{n}" if n in strip_at else "0" for n in range(1, 8)) + "\n")
     print(f"tile strips: {need} in free slots ({len(slots)} slots left)")
     bank_of = {name: b for name, _, b in blob_at}
+    # maps 2-7's set (--m27; tools/convsets.py, docs/FULL_PORT_PLAN.md 8.6): its blobs, RoboCop's delta made
+    # for the place it got (tools/sprblob.py delta_rebase: its records' banks counted from SPR_BANK), and
+    # FAR4's mapset.inc: each map's set, its palette under the grades, the bike's colours
+    replace = {}
+    ms = ["; generated by tools/mkrom.py: the maps' sets (msx/far4.asm x_map_set; docs/FULL_PORT_PLAN.md 8.6)"]
+    m27_blobs = ("SPD", "FL27", "FL28", "BM27", "GN27")
+    if m27_maps:
+        miss = [n for n in m27_blobs + ("SPR",) if n not in bank_of]
+        if miss or not m27_maps <= set(st_rows):
+            print(f"--m27 {sorted(m27_maps)}: no blob {' '.join(miss)}, or a map not given (--map)", file=sys.stderr)
+            return 1
+        path_of = {name: path for name, path, _ in blob_at}
+        eq = sprblob.equates(path_of["SPR"].with_suffix(".inc").read_text())
+        dq = sprblob.equates(path_of["SPD"].with_suffix(".inc").read_text())
+        spr, delta = path_of["SPR"].read_bytes(), path_of["SPD"].read_bytes()
+        n = eq["SPR_COMPS"]
+        try:                                    # (its lookups and shot patterns are stage 1's: the engine
+            sprblob._spr_checks(spr, delta, n, eq["SPR_SHOTS"] + sprblob.ENTRY * sprblob.SPR_NSHOTS, "SPD")
+            replace["SPD"] = sprblob.delta_rebase(delta, n, dq["SPD_REL"], bank_of["SPD"] - bank_of["SPR"])
+        except ValueError as e:                 # reads them from SPR_BANK)
+            print(f"RoboCop's delta: {e}", file=sys.stderr)
+            return 1
+        ms.append(f"SPD_REL:    equ {bank_of['SPD'] - bank_of['SPR']}   ; the delta's first bank less SPR_BANK (rebased)")
+        ms.append("ms_b27:     db SPD_BANK, BM27_BANK, GN27_BANK, FL27_BANK, FL28_BANK   ; maps 2-7's banks")
+    else:
+        ms.append("ms_b27:     db SPR_BANK, BM_BANK, GN_BANK, FLD_BANK, 0     ; (no maps 2-7 set: stage 1's)")
+    ms.append("ms_tab:     ; by map 1-7: its set (bit 0 maps 2-7's, bit 1 the gunman's second atlas, palette 8), its palette (0: pal_grades)")
+    pals = []
+    prefix_of = dict(maps)
+    for num in range(1, 8):
+        if num not in m27_maps:
+            ms.append("        db 0\n        dw 0")
+            continue
+        mp = prefix_of[num]
+        raw = (mp.with_suffix(".show.pal") if mp.with_suffix(".show.pal").exists() else mp.with_suffix(".pal")).read_bytes()
+        m27.check_core(raw, f"map {num}'s palette ({mp})")
+        if raw[2:16] != pal[2:16]:              # (entries 1-7: RoboCop's, stage 1's own: the HUD and the texts)
+            print(f"map {num}'s palette: entries 1-7 are not stage 1's", file=sys.stderr)
+            return 1
+        sp = out.parent / f"spawn{num}.bin"
+        recs = sp.read_bytes() if sp.exists() else b""
+        two = any(recs[k] == 0x02 and recs[k + 10] == 8 for k in range(0, len(recs) - 13, 14))
+        ms.append(f"        db {1 | (2 if two else 0)}\n        dw ms_pal{num}")
+        pals.append(f"ms_pal{num}:  ; map {num}'s 16 colours under each grade (tools/msxgrade.py, from {mp.name})\n"
+                    + "".join("        db " + ",".join(str(b) for b in grade_pal(raw, g)) + "\n" for g in range(len(GRADES))))
+    ms.append("bk_remap:   db " + ",".join(str(v) for v in m27.BIKE_REMAP) + "   ; the bike's entries in maps 2-7 (tools/m27.py)")
+    ms += pals
     # each map's tune: stage_tune_table $3BC4 by map ($33 maps 1, 3, 5; $35 maps 2, 4, 6; $37 map 7) as
     # the MSX's numbers (tools/msxmusic.py MUSIC + MUSIC_MAPS: tune 1 $33, 6 $35, 7 $37); the clock ($2348)
     st_tune = {2: 6, 3: 1, 4: 6, 5: 1, 6: 6, 7: 7}
@@ -524,7 +650,8 @@ def main(argv: list[str]) -> int:
         f"SFX_BANK:   equ {SFX_BANK}",
     ] + an_eq + [f"{name}_BANK: equ {b}" for name, _, b in blob_at]) + "\n" + "".join(
         path.with_suffix(".inc").read_text() for name, path, _ in blob_at
-        if path.with_suffix(".inc").exists() and not (name[:1] in "TMS" and name[1:].isdigit())))   # (--map's: none)
+        if path.with_suffix(".inc").exists() and not (name[:1] in "TMS" and name[1:].isdigit())   # (--map's: none;
+        and name != "SPD"))                     # the delta's SPD_REL is its converter's place: mapset.inc's)
     pat = tag_patterns(f"TEST{tag}".ljust(6) + f"{tuning['ENERGY']:02d}") if tag else bytes(128)
     digits = b"".join(bytes(g << 3 for g in FONT[str(d)]) for d in range(10))
     (out.parent / "tag.inc").write_text(
@@ -541,15 +668,15 @@ def main(argv: list[str]) -> int:
         f"GND_COLS:  equ {cols}\n")
     (out.parent / "anim.inc").write_text(
         "; a prop's animated cell, each VDP's phases' changed rows and bytes, and the V9958's map patch\n"
-        "; (tools/mkrom.py)\n" + an_db)
+        "; (tools/mkrom.py)\n" + an_db + car_inc(prefix, cars))
+    (out.parent / "mapset.inc").write_text("\n".join(ms) + "\n")
     (out.parent / "pal.inc").write_text(
         "; the stage's 16 colours (V9938 format) under each colour grade (tools/msxgrade.py), from\n"
         "; tools/mkrom.py: the game starts in GRADE0, a test build's keys 1-3 switch them\n"
         f"GRADES:    equ {len(GRADES)}\n"
         f"GRADE0:    equ {GRADE_DEFAULT}\n"
         "pal_grades:\n"
-        + "".join("        db " + ",".join(str(b) for b in grade_pal(pal, g)) + "\n" for g in range(len(GRADES)))
-        + "palette:   equ pal_grades+32*GRADE0\n")
+        + "".join("        db " + ",".join(str(b) for b in grade_pal(pal, g)) + "\n" for g in range(len(GRADES))))
     code = out.with_suffix(".code.bin")
     incs = []                                   # (and the blobs' folders: their data includes)
     for _, path, _ in blob_at:
@@ -705,7 +832,7 @@ def main(argv: list[str]) -> int:
             return 1
     for name, path, b in blob_at:
         if (name, path) in blobs_hi:
-            image = image.ljust(b * BANK, b"\0") + path.read_bytes()
+            image = image.ljust(b * BANK, b"\0") + replace.get(name, path.read_bytes())
     size = ROM_MIN
     while size < len(image):
         size *= 2

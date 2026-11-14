@@ -15,9 +15,11 @@ gi_r:
         ld (st_round),a
         call round_map
         call stage_set
+        call tc_init            ; (the tile cache: tiles come in as the scroll wants them)
+        ld hl,map_set           ; the map's set: its palette, its pictures' banks, the field caches' slots
+        call far4_go            ; (msx/far4.asm x_map_set: after tc_init, before screen_init)
         ld hl,scr_init          ; (msx/scrinit_far.asm, in the set-up bank FAR4 since room r1)
         call far4_go
-        call tc_init            ; (the tile cache: tiles come in as the scroll wants them)
         call map_load
         call v_init             ; (the camera's start, the view's rows, R#23)
         xor a                   ; the lifts (maps 2-7: msx/lift_far.asm)
@@ -314,7 +316,19 @@ map_load:
         ld hl,08000h
         ld de,MAPRAM
         ldir
-        ret
+        ld a,(is9958)           ; the V9958: its police car's rows (8 px right) from their copies in the
+        or a                    ; map's blob (an_tab's rw58: tools/mkrom.py), their words patched as map 1's
+        ret z                   ; cells are
+        call an_ent
+        ld de,5
+        add hl,de
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        or h
+        ret z
+        jr ml58
 ml_one:
         ld hl,(st_cols2)        ; (16 rows of 2 x columns bytes)
         add hl,hl
@@ -333,6 +347,7 @@ ml_one:
         or a
         ret z
         ld hl,map58
+ml58:
         ld b,(hl)
         inc hl
         ld a,b
@@ -499,25 +514,46 @@ cmd_hudv:                       ; HMMV 256 x HUD_STRIP of colour 1 at the strip,
         db 0,0,0,0, 0,0,HUD_Y3&255,3, 0,1, HUD_STRIP,0, 011h, 0, 0C0h  ; (page 3: the vertical maps')
 
 ; --- the props' animated cell (msx/props.asm)
-an_init:
-        ld a,AN_TICKS
+an_init:                        ; the map's police car (an_tab, anim.inc: tools/mkrom.py): its light's map
+        ld a,AN_TICKS           ; row (0: none), each VDP's phases (the V9958's car 8 pixels on)
         ld (an_tick),a
         xor a
         ld (an_phase),a
         if AN_ON
-        ld hl,an_data38         ; each VDP's bytes (the V9958's car 8 pixels on)
-        ld a,AN_B0_38
-        ld c,a
+        call an_ent
+        ld a,(hl)
+        ld (an_row),a
+        inc hl
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ld c,AN_B0_38
         ld a,(is9958)
         or a
         jr z,ani1
-        ld hl,an_data58
+        inc hl
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
         ld c,AN_B0_58
 ani1:
-        ld (an_dat),hl
+        ld (an_dat),de
         ld a,c
         ld (an_b0),a
         endif
+        ret
+an_ent:                         ; HL -> the map's an_tab row (7 bytes: row, the phases' words, rw58)
+        ld a,(st_map)
+        dec a
+        ld l,a
+        add a,a
+        add a,a
+        add a,a
+        sub l                   ; x 7
+        ld l,a
+        ld h,0
+        ld de,an_tab
+        add hl,de
         ret
 
 ; --- the play-field objects' atlas (msx/field.asm): into VRAM from the blob FLD, 128 bytes a line,
@@ -526,31 +562,19 @@ fo_init:
         if FIELD_LINES > 128
         error "msx/gameinit_far.asm: the field's atlas over two banks"
         endif
-        ld a,FLD_BANK
-        call map8
-        di
-        ld a,FV_HI
+        ld a,(fld_b)            ; (stage 1's, or maps 2-7's in object palette 10: msx/far4.asm x_map_set)
+        ld c,FV_HI
         ld hl,FV_LO
-        call vram_at
-        ei
-        ld hl,08000h
-        ld de,FIELD_LINES       ; 128 bytes a line
-foi1:
-        ld c,VDP_DATA
-        call outi32
-        call outi32
-        call outi32
-        call outi32
-        bit 5,h                 ; (HL at A000h: the bank's 64 lines sent, the next bank at 8000h)
-        jr z,foi0
-        ld a,FLD_BANK+1
-        call map8
-        ld hl,08000h
-foi0:
-        dec de
-        ld a,d
-        or e
-        jr nz,foi1
+        ld de,FIELD_LINES
+        call fo_atlas
+        ld a,(fld8_b)           ; a map whose gunmen come in two palettes (map 2): palette 8's at FLD8_Y,
+        or a                    ; its pictures' lines only (msx/field.asm; the field caches in page 2)
+        jr z,foi_n
+        ld c,FLD8_Y*128/16384
+        ld hl,FLD8_Y*128-(FLD8_Y*128/16384)*16384
+        ld de,FLD8_LINES
+        call fo_atlas
+foi_n:
         ld hl,fo_blk            ; the slots free, nothing drawn
         ld de,fo_blk+1
         ld bc,FO_N*SL_LEN-1
@@ -568,6 +592,34 @@ foi2:
         ld (fo_st),a
         ld a,FO_N               ; (all the arcade shows; a test build's keys 6-8 change it)
         ld (fo_lim),a
+        ret
+fo_atlas:                       ; A = an atlas's first bank, C = its VRAM address's A16-A14, HL its A13-A0,
+        push af                 ; DE = its lines (128 bytes each: 64 a bank, read at 8000h)
+        call map8
+        di
+        ld a,c
+        call vram_at
+        ei
+        ld hl,08000h
+foa1:
+        ld c,VDP_DATA
+        call outi32
+        call outi32
+        call outi32
+        call outi32
+        bit 5,h                 ; (HL at A000h: the bank's 64 lines sent, the next bank at 8000h)
+        jr z,foa0
+        pop af
+        inc a
+        push af
+        call map8
+        ld hl,08000h
+foa0:
+        dec de
+        ld a,d
+        or e
+        jr nz,foa1
+        pop af
         ret
 
 ; --- the interrupts (msx/isr.asm)

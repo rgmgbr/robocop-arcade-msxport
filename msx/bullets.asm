@@ -395,7 +395,7 @@ ebc1:
         add hl,bc
         ld a,7
         call vram_ati
-        ld a,SPR_BANK
+        ld a,(spr_hb)           ; (their colour rows: the head's, x_map_set's bank)
         call map8
         ld ix,eb_tab
         ld b,EB_N
@@ -538,7 +538,7 @@ shc1:
         add hl,bc
         ld a,7
         call vram_ati
-        ld a,SPR_BANK
+        ld a,(spr_hb)           ; (their colour rows: the head's, x_map_set's bank)
         call map8
         ld ix,sh_tab
         ld b,NSHOTS

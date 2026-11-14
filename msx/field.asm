@@ -15,7 +15,15 @@
 ; before the shown one, so that a flip in between shows the new picture), and no new scroll work
 ; starts while a job runs.
 FO_N:      equ 5               ; the field slots, the logic's slots 2 to 2 + FO_N - 1
-FC_Y:      equ FIELD_Y0+FIELD_LINES ; the caches' line (VRAM page 3)
+FC_Y:      equ FIELD_Y0+FIELD_LINES ; the caches' line (VRAM page 3; the code reads fc_y, x_map_set's)
+; A map whose gunmen come in two object palettes (map 2: 10 and 8, docs/F5_DESIGN.md 6.8) has the second
+; atlas at FLD8_Y (FLD8_LINES lines: lines 856-926, the caches' place) and its caches and scratch in page 2
+; at FC2_Y (the tile cache's slot rows 0-3, columns 0-13: held, tc_ref 2, for the whole map); fo_frame
+; takes a palette-8 object's pictures there (msx/fojob.asm fo_atl), checkframe each object's from the
+; atlas of its palette
+FLD8_Y:    equ 856
+FLD8_LINES: equ 71
+FC2_Y:     equ 512
 FS_X:      equ FO_W*FO_N       ; the scratch's x
 FV_HI:     equ FIELD_Y0*128/16384  ; the atlas's VRAM address, A16-A14 and A13-A0
 FV_LO:     equ FIELD_Y0*128-FV_HI*16384

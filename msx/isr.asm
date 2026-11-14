@@ -336,14 +336,14 @@ far4_go:                        ; (FAR2's set-up, msx/gameinit_far.asm) HL = an 
         ld a,FAR2_BANK
         jp mapa
 
-pal_of:                         ; HL -> the shown grade's 32 palette bytes
-        ld a,(grade)
+pal_of:                         ; HL -> the shown grade's 32 palette bytes (the map's grades: pal_base,
+        ld a,(grade)            ; msx/far4.asm x_map_set)
         rrca
         rrca
         rrca                    ; x 32 (the grade < 8)
         ld l,a
         ld h,0
-        ld de,pal_grades
+        ld de,(pal_base)
         add hl,de
         ret
 

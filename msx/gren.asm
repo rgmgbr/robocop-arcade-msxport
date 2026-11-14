@@ -33,7 +33,7 @@ gcl1:
         ld (gn_s+2),a
         ld (gn_s+GS_LEN+1),a
         ld (gn_s+GS_LEN+2),a
-        ld a,GN_BANK
+        ld a,(gn_b)             ; (stage 1's or maps 2-7's: msx/far4.asm x_map_set)
         call map8
         ld hl,08000h
         ld de,(GN_Y-GN_Y/128*128)*128
