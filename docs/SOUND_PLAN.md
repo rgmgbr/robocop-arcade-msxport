@@ -188,3 +188,21 @@ The user's order (2026-11-09, after test32): the music and the sound effects nex
   - the one slot: two sounds the arcade plays together wait (the shutter's $30 after the jingle,
     PRIME DIRECTIVES' $2F after the voice $41); the film's second shot $07 is cut by $24 after 8
     frames, as before (the newer plays).
+- **His punch's pairs** (2026-11-14; the user, playing the arcade: his punch on the enemies was not
+  heard):
+  - the arcade sends the punch's $3F (obj_step4) and the cry of the thug it kills ($48 from
+    obj_damage, or from obj_step6's first step for a $01: $48 on the street, $49 off it) in one
+    frame, 70-660 us apart, and the OKI plays both: the sound CPU's stop byte before a sample is
+    (~status & 0Fh) << 3 | its voice, so a voice still playing keeps playing. The port asked for both
+    in one tick; the cry, of the same priority, took the one slot before $3F had started;
+  - MAME records each pair as the arcade sends it (tools/mamesound.lua "3f+48/70", "3f+49/453", the
+    last items of `make sfx`), converted as every other sound (tools/msxsfx.py PAIRS: 0.28 and
+    0.33 s, volume 15, rows 50h and 51h, after every other sound in the blob: 53 banks);
+  - pcm_req: a cry while the slot holds $3F (or a pair) asked in the same VBL batch and not started
+    (state 3) plays the pair, its row the cry's + 8. Every other request takes its old path (26
+    T-states more for the test). The SCC's channel recorded at the punch is the pair's PCM, -0.07 dB
+    against MAME's own mix (build/archive/m2/punch/punch.md);
+  - left as they were: a VBL between the two requests (the window is 0.2-0.3 ms after $3F for the
+    street thug, 1.0-1.7 ms for a $01: $3F starts, the cry replaces it a frame later; none in 29
+    punch kills of the labs), the cry before the punch, and a third sound of the same frame (map 2's
+    walks: $0B, $10 or the freed hostage's $4F, one frame each in eleven runs).

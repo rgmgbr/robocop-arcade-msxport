@@ -1015,7 +1015,10 @@ record whenever the inputs, state or frames shown change).
   $05-$2F effects on the YM2203 (FM voices 0-2, SSG voices 0-2; $07 his shot: SSG A sweeping down
   plus FM 0); $30 a 0.1 s FM effect (sent before each stage's tune); $31-$3D tunes ($33 stage 1,
   $35 stage 2, $38 ED-209, $3B 5 s and $3C 3 s jingles; $31, $32, $36, $3C and $3D use the YM2203's
-  FM voices too); $3E-$4F the OKI's samples.
+  FM voices too); $3E-$4F the OKI's samples. An OKI sample's command starts with a stop byte
+  ($8E9F-$8EAB): (~status & $0F) << 3 | the chosen voice's bit, so only the idle voices and the one it
+  takes are stopped; a sample still playing goes on (his punch's $3F and a thug's cry $48, sent 70 us
+  apart, play together: MAME, `make sound` with the pair "3f+48/70", 2026-11-14).
 - **The chips' setup.** The reset writes YM2203 addresses $2D then $2E: prescaler 1/3 (FM), 1/2
   (SSG). The SSG's tone is then 1.5 MHz / (16 TP) (the shot's square wave measured on MAME's
   output: TP $301 gives 4 ms half periods), so the MSX's PSG period is TP x 1.193; an FM voice's
