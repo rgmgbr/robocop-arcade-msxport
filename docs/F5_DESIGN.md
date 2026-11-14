@@ -435,9 +435,12 @@ when FAR6 fills (I: about F8, with maps 3 and 4's types).
 ### 5.1 The format
 
 - **Today (V):** tools/spawnlist.py writes 14 of the arcade's 24 bytes (spawnlist.py:48-62): type,
-  variant, trigger x, trigger y, x, y (words), +$13, +$17, +$1E, +$20. en_spawn reads +$13, +$17 and
-  +$1E (+$20 is kept but never read: the arcade reads it nowhere either, V 2026-11-13: it can
-  leave the record).
+  variant, trigger x, trigger y, x, y (words), +$13, +$17, +$1E, and since the map 1 fidelity step
+  (2026-11-14) the first action +$18 in the byte +$20 had (never read, by the arcade either, V
+  2026-11-13). en_spawn reads +$13, +$17, +$1E, and +$18 for type $02 (its $E1 replacement). Maps
+  2-7's build/rom/spawn<N>.bin must be made again with `tools/spawnlist.py build/arcade/maincpu.bin
+  --stage N --inc build/rom/spawn<N>.inc` (their old byte 13 holds +$20: 0, $30, $40 or $50, never
+  $Ex, so an old file only lacks the replacements).
 - **Grown to 17 bytes:** + the first action (+$18), the delay (+$1A's low byte: spawnlist.py asserts
   the high byte is 0; the lists hold 0-160), the draw list (+$28: 1-5, kept for fidelity; the MSX
   draws every sprite in front of the play field and the +$28 4 types become tiles, so nothing reads
@@ -462,10 +465,11 @@ when FAR6 fills (I: about F8, with maps 3 and 4's types).
 
 - F5a's en_spawn hands +$18 and +$1A to ty_spawn for table types only: map 1 runs as today.
 - $01's $FF/$FE come with F5 (map 2's first thugs: section 7.5). Until then maps 2-7 play as now.
-- **$02's replacements are a fault of today's map 1** (V): the arcade's two gunmen up high at 1615
-  and 1663 come back once each, 24 ticks after their death; the port never shows the second. Porting
-  it changes what map 1's player sees: the user's call (section 10). The engine's place for it is
-  gm_ai's death (enemies.asm:1052) with the record's +$18 and a timer in ty_x or an EDO-like byte.
+- **$02's replacements** (V): the arcade's two gunmen up high at 1615 and 1663 come back once each,
+  24 ticks after their death. Ported by the map 1 fidelity step (the user's answer of 2026-11-13):
+  en_spawn keeps an $E1 record's number, en_damage starts its time (rp_add, rp_tab), rp_tick queues
+  the replacement (bit 7: energy 1, none of its own) into the field slots' queue at the death's 25th
+  tick, when obj_02_again's new object runs first (MAME build/m2/m1fid/walk/m1n).
 
 ### 5.3 The spawner's y window and removal by y (F4b)
 
