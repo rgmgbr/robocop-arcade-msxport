@@ -896,11 +896,12 @@ going down), one at a time. In the port already (the audit verifies each): the m
 v4 and its death on the street (T1-01..03, 05, 06, 08, 09, 12), the gunmen up high (T2), $2B (T3), the
 walking thrower and its grenade (T4-01, 02, 04, 06..09), the bike's ride, turn, hits and end (T5-02, 03,
 06, 07), the police car (SC-03), the shared rules (GN), Hard (2.8), a lost life by the user's rule (LF).
-1. **Its thugs and its hostages:** a10's line loader and ldtab only (the taker's mirrored slabs,
+1. **Its thugs and its hostages:** first the merged build's gate (the new reference) and fx_cmd's own
+   bytes (the a8-a9 review below); a10's line loader and ldtab only (the taker's mirrored slabs,
    F5_DESIGN 2.4); b1: the twelve doorway thugs ($01's first actions $FF/$FE: D1-01..04), the kneel
    (v2, action 7: T1-04), a death off the $81 street falling through the $82 floors (T1-10), the ledge
    thrower (v2: T4-03), the riders' flag (+$23 bit 0, for b6); b2: the two hostage pairs (PR-01..17,
-   sounds $4D, $4F, $47).
+   sounds $4D, $4F, $47), with the movers' place checked against their slot's logic in the gate.
 2. **Its other enemies, its solids, weapon 2:** b3: the chainsaw thug $09 (CS-01..11, sound $13); b4:
    the eight solids with their pickups (SO-01..11), weapon 2 and its HUD (W2-01..06), the two bars
    (BR-01..08); b5: the rubble and railings in front of the sprites (SC-01, 02). Not planned in table 9
@@ -1060,6 +1061,30 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   where the bike's look-ahead took one VBL more and its boxes went another way: +1.8 % to tick 586.
 - FAR5 6,564 bytes (1,628 free), FAR2 7,248; fixed code unchanged (16,080 TAG=93, cheat 16,104); ROM
   budget 173 of 256.
+
+**a8-a9 MERGED (e40bd9b, 2026-11-14), the main thread's review:**
+- The code merged is a9's: main's own changes since 3a3e026 were documents and the holster's revert
+  (69399eb). `make sprites` and `make m27sprites` were run in MAIN after the merge: `make test` 117 OK
+  (test_stage1_frozen passes again), and the TAG=93 build's SPR banks 3-14 are test93's byte for byte
+  (the approved draw and holster frames). The TAG=93 build is 57d6960d..., its cheat build afed132d...;
+  SPR 12 banks, the RAM code in bank 46, ROM budget 171 of 256.
+- The three timing points are phase effects of the VDP-paced work and are accepted: the Expert's map 5
+  crowd (its longest tick 30 VBLs against fid2's 23, the 3 s around it equal), the HB-F1XDJ's map 1 (+1.8 %
+  after the bike's look-ahead took one VBL more at 28.4 s), the C-BIOS MSX2's map 1 and the Expert's map
+  3. The map 5 crowd's tick on the V9938 (20-30 VBLs across the builds) is a stop of 0.4-0.5 s, the kind
+  test71 removed on map 1: map 5's step cuts it when map 5's turn comes.
+- To fix in round 2's first step: fx_cmd (E9D0h-E9DEh) and fx_addr (E9E0h-E9E2h) lie on fo_mx..fo_dy
+  (E9CDh-E9E5h, since the field objects' state grew past ram.inc's "the variables end at E9CDh"). Today
+  only free slots are hit (the round's shutter leaves D0h and B4h in fo_pic[2] and fo_pic[4]); the round's
+  texts (ST-01, EN-04) would run that code with gunmen up high alive. They get bytes of their own and an
+  assembler check against any overlap.
+- checkframe's mover model takes the place drawn from the mover's own RAM (bk_dpx and the box): a mover
+  drawn away from its slot's logic passes it (a8's lab caught one such fault, 35 px, through lab 94's note
+  only). With the taker a mover (b2), a gate check of the place drawn against the slot's logic, for both
+  movers, with its negative control.
+- The gate on the merged build: round 2's first step runs it before its own changes; its run becomes the
+  reference of the steps after it if every picture is exact, the VDP rules PASS and it parts from
+  gate_a9 only where the holster's frames move a phase.
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
