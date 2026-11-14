@@ -11,10 +11,11 @@
 # F4b-2 and F4c-2 (build/archive/w3/f4c2.md); the last two narrowed after g0_check (M5).
 
 # the V9938's page build: the camera waits at the page's edge, the tick holds (cam_ready38), a burst
-# gives up its extra ticks (tk_more)
-cam_x cam_rem cam_step | b_state cj_row b_base d_base d_page flip_wait | the camera waits for the page being built (cam_ready38, tk_more)
+# gives up its extra ticks (tk_more); an enemy's bullet comes only with its muzzle in the camera's view
+# (msx/bullets.asm eb_fire: x - cam_x and y - cam_y within 0-255, F5a's a7 run)
+cam_x cam_rem cam_step eb_tab | b_state cj_row b_base d_base d_page flip_wait | the camera waits for the page being built (cam_ready38, tk_more)
 # the vertical maps: the camera's y step waits for the row job (cya_held)
-cam_y cam_yrem cam_ystep v_eby v_shy hide_y | rj_* dr0 dr1 | the camera's y waits for the row being drawn (cya_held)
+cam_y cam_yrem cam_ystep v_eby v_shy hide_y eb_tab | rj_* dr0 dr1 | the camera's y waits for the row being drawn (cya_held)
 # the crates' explosion starts when the crates' redraw and ED-209's job are done
 BM_ON bm_on BM_Q0 BM_Q1 | cr_jk ed_job ex_job bm_* | the explosion's start waits for the crates' redraw and ED-209's job (bm_on)
 # a field slot is free once its last picture is erased (fo_free): the next gunman waits in sp_q (and

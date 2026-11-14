@@ -834,6 +834,29 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
 - G2: test93's records replayed on a6 on maps 1, 2, 3 and 5 (Expert, HB-F1XDJ): the same logic over
   every tick of the 8 records.
 
+**F5a a7, the type hooks and the type bank FAR6 (2026-11-14; report build/archive/m2/f5a/a6a7.md):**
+- msx/far6.asm (bank 52, 945 bytes): the type bank's jump table (ty_init, ty_queue, ty_spawn, ty_ai,
+  ty_move, ty_hits, ty_death, ty_hop, ty_pts) and their generic code over a 28-byte record of the arcade's
+  numbers by type (F5_DESIGN 4.7); ty_maps empty: no map 2 type yet. ty_idx (E6ADh) by type, its type-0
+  entry ty_any; sh_hit (E6F2h). The fixed code's hooks (+104 bytes): ty_has, tyx, sp_slot, en_spawn,
+  en_move and en_hits (behind ty_any: 27 T a call in a map without types), en_death, score_add; x_ai3
+  and x_hop's ends in RAM3 (+4); ty_init from the set-up through far_go (FAR2 +10); maps 2-7's st_xbank
+  FAR6_BANK.
+- A fault of F4 fixed: DR_SY was read and written as (iy+197), which the CPU takes as IY - 59 (slot 0's
+  in E6C5h, now ty_idx; slot 1's in slot 0's DR_ROWS and DR_RSRC). It is now at offset 25.
+- TAG=93 (cheat): fixed 15,953 (15,977) -> 16,057 (16,081), 327 (303) free; product 15,877 (507 free);
+  ROM budget 171 of 256.
+- Lab 93 ($2B through the table in every map): the same logic as the product up to known VDP gates (map
+  3 on the HB-F1XDJ over every tick), with 24 thugs come, 23 killed (2 by shots, 9 by punches, 12 by
+  touches), 12 bounces and 23 hops before the partings; every entry called (tyx by entry on map 1); the
+  margins' boundaries the product's.
+- The gate on the TAG=93 build and its cheat build (gate_a7): every picture exact (the turbo R's late
+  g_m1_090 exact by hand, as test93's); the VDP rules PASS; same logic as test93's over every tick on map
+  3 and map 5 (Expert), up to known VDP gates elsewhere; speed, holds and stops fail only on rows past the
+  walks' partings, and on the same course the build is -0.94 to +0.37 % of test93's time. The masks:
+  pal_base (an address of the build), st_xbank and st_bbank, ty_idx by address; the camera gates name the
+  bullets (eb_fire's window); negctl 45 of 45.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:

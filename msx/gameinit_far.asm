@@ -15,6 +15,10 @@ gi_r:
         ld (st_round),a
         call round_map
         call stage_set
+        ld a,(st_xbank)         ; the map's type bank: the types it plays into ty_idx (msx/far6.asm ty_init;
+        or a                    ; none in map 1: ty_idx stays restart's 0)
+        ld hl,ty_init
+        call nz,far_go
         call tc_init            ; (the tile cache: tiles come in as the scroll wants them)
         ld hl,map_set           ; the map's set: its palette, its pictures' banks, the field caches' slots
         call far4_go            ; (msx/far4.asm x_map_set: after tc_init, before screen_init)
@@ -266,7 +270,11 @@ st_tab:                         ; by map: columns (0: not converted yet, its rou
         db MAP_COLS             ; bytes in MAPRAM; the camera's last x; the spawner's end; the tiles', the
         dw MAP_COLS*2, MAP_COLS*16-256, 256+16*MAP_COLS       ; map's, the spawn list's banks; the
         db 0, MAP_BANK, SPN_BANK, SPAWN_N, 1, 3, 1    ; records; the tune; the minutes; map 1 (the
-        db 0, 0, 0              ; first: spare); the type bank, the boss bank, EN2's first bank (0: none)
+        if LAB == 93            ; first: spare); the type bank, the boss bank, EN2's first bank (0: none;
+        db FAR6_BANK, 0, 0      ; lab 93, never shipped: map 1 with the type bank, which plays $2B)
+        else
+        db 0, 0, 0
+        endif
 ST_LEN:     equ 17
         include "stages.inc"    ; (maps 2-7: tools/mkrom.py --map)
         include "strips.inc"    ; (each map's tile strips: tools/mkrom.py, E1)
