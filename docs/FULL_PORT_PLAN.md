@@ -888,17 +888,37 @@ cut.
   is checked (the holster's pictures, the gate).
 
 **Round 2 to the end, without detours (the user, 2026-11-14: "deveríamos estar finalizando a segunda
-fase do jogo"):** only what round 2 needs, in four agents after a8-a9 (running), one at a time:
-1. **Its thugs and its hostages:** a10's line loader and ldtab only (the taker's mirrored slabs need
-   them, F5_DESIGN 2.4), then b1 ($01's actions, $1D v2) and b2 (the hostage pairs, $03 and $04, their
-   sounds).
-2. **Its other enemies and its solids:** b3 ($09), b4 (the crates, pickups and $11 bars of map 2,
-   weapon 2 and its HUD icon), b5 ($0A, $0B).
-3. **Its boss and its end:** b6 (the van, its riders and passengers, the end of the map).
-4. **The audit and the test build:** map 2's audit (with the thugs' cut colours and the shutter's
-   opening), then b7 for the user.
-Deferred until round 2 is out: a10's one-facing field atlas (msxfield.py `--one`, a ROM saving only:
-maps 2-7 keep both facings, 171 of 256 banks) and anything else that is not round 2's.
+fase do jogo"; "compare o que falta e vamos implementar. mantenha a fidelidade do arcade"):** only what
+round 2 needs, against MAP2_TRUTH.md section 10's checklist (build/archive/m2/arcade, the IDs below), in
+four agents after a8-a9 (running: the mover for the taker and the van; T2's six gunmen with the camera
+going down), one at a time. In the port already (the audit verifies each): the map and its camera
+(CM), the 68 records and the cap (SP), READY? (ST-02), the draw at the start (ST-05..08), $01's v1, v3,
+v4 and its death on the street (T1-01..03, 05, 06, 08, 09, 12), the gunmen up high (T2), $2B (T3), the
+walking thrower and its grenade (T4-01, 02, 04, 06..09), the bike's ride, turn, hits and end (T5-02, 03,
+06, 07), the police car (SC-03), the shared rules (GN), Hard (2.8), a lost life by the user's rule (LF).
+1. **Its thugs and its hostages:** a10's line loader and ldtab only (the taker's mirrored slabs,
+   F5_DESIGN 2.4); b1: the twelve doorway thugs ($01's first actions $FF/$FE: D1-01..04), the kneel
+   (v2, action 7: T1-04), a death off the $81 street falling through the $82 floors (T1-10), the ledge
+   thrower (v2: T4-03), the riders' flag (+$23 bit 0, for b6); b2: the two hostage pairs (PR-01..17,
+   sounds $4D, $4F, $47).
+2. **Its other enemies, its solids, weapon 2:** b3: the chainsaw thug $09 (CS-01..11, sound $13); b4:
+   the eight solids with their pickups (SO-01..11), weapon 2 and its HUD (W2-01..06), the two bars
+   (BR-01..08); b5: the rubble and railings in front of the sprites (SC-01, 02). Not planned in table 9
+   until now (F5_DESIGN 7.9): weapons 0 and 1 ending on $81 ground and the solids (W2-07); the walkers
+   jumping crates and drums and turning at the walkway's ends (T1-07); the enemies' bullets passing
+   the $82 floors and ending on $81, the solids and the bar (T1-11, BR-07); the grenade landing on $81
+   only (T4-05); the bike jumping what is 72 px ahead (T5-01, 04), the second bike from the left
+   (T5-05), its restart after four blocked ticks.
+3. **Its boss and its end:** b6: the boss point and its tunes (BP-01..03), the van, its gunman, riders
+   and eight passengers (VN-01..22), the end and the holster (EN-01..03). Not planned until now (7.9):
+   the round's texts, "Disturbance in old town." / "Restore law and order!" before it (ST-01) and the
+   clear's four lines with BONUS 20000 and the score + 20,000 (EN-04).
+4. **The audit and the test build:** every line of the checklist in the port (P-tick, P-snd, P-pic),
+   with the shutter's opening showing the picture behind it (ST-03, 04), the clock (ST-09), the pace
+   (PC-01), every sound (SN-01) and the thugs' cut colours; then b7 for the user.
+Deferred until round 2 is out: the bonus round that follows the clear (EN-05: an F-step of its own),
+a10's one-facing field atlas (msxfield.py `--one`, a ROM saving only: maps 2-7 keep both facings, 171
+of 256 banks) and anything else that is not round 2's.
 
 **test93 SENT (2026-11-14):** build/msx/ROBOCOP_ARCADE_test93.ROM (ba42f159...) and _cheat
 (1698b254..., CHEAT=1 INVULN=1), with notes. It carries map 1's fidelity, map 2's look, the bike
