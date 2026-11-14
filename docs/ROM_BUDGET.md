@@ -341,3 +341,12 @@ stays about 215 (205-230).
   - the front's pictures compressed (title, story, films; an estimate of -7 to -14, not measured).
 - Only if that is not enough is the user asked about the voices' lower rate.
 - No content is cut to fit.
+
+## Measured: the fidelity step fid2 (2026-11-14)
+
+RoboCop's holster laid out together (tools/msxsprites.py coherent_layouts: no pixel the arcade keeps
+changes colour between its frames) no longer shares sprites with the draw's frames ($2F-$37: 206 of its
+296 until then): the pool 1,341 -> 1,545 sprites, the blob SPR 12 -> 14 banks, and the blobs after it two
+banks later. **171 -> 173 of 256 banks hold data** (TAG=93 lab build t3; build/archive/m2/fid2/fid2.md).
+Laying the draw's frames out the same way would likely share most of them again (inferred, not measured)
+and end the draw's own changes between frames (293 pixels), but those are frozen pictures: the user's call.
