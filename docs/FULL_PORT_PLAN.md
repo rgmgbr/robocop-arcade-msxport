@@ -715,6 +715,40 @@ build/archive/m2/conv/conv.md, sheets build/m2/conv/sheets):**
   over every tick on map 3, up to a known VDP gate elsewhere; speed, holds and stops fail only past a
   parting.
 
+**Map 1's fidelity (2026-11-14; report build/archive/m2/m1fid/m1fid.md; merged 8f98737):**
+- The user's answers of 2026-11-13 (section 5), each against the 68000 code (REA) and a MAME walk of
+  map 1 (tools/mamewalk_map1.lua):
+  - ED-209's energy 22, Normal's ($B99A, $5E18);
+  - weapon 1's pickup gives 30 rounds ($1A4E4);
+  - a killed gunman up high does not hop ($6770): he goes to sprite slot 1 at his death;
+  - map 1's two $E1 gunmen (x 1615, 1663) come back once each, in the 25th tick after the death,
+    with energy 1 (tools/spawnlist.py's byte 13 holds +$18; maps 2 and 5 get their replacements too);
+  - the punch and the touch still run on an enemy killed that tick (the doubled points);
+  - the grenade is a target: 100 points shot, punched or touching him ($A626);
+  - the arcade's layers in the sprite table: the explosion slot (list 4), his shots, the bullets,
+    RoboCop, the other enemies, the ITEM marker (checkframe models it: the old order fails 5 of 26
+    dumps, the arcade's order without list 4 on top 4 of 26);
+  - the ITEM marker over the item crate and its pickup ($1A1EC, $19FAE, $1A2BC; tools/msxmark.py,
+    `make mark`, msx/m1far.asm in FAR5), entry 15 (the flash green).
+- The grenade ghost (F5a a3's open fault) fixed: the field jobs and the grenades' and the crates'
+  explosion's jobs wait for each other (lab on the HB-F1XDJ: 10 of 13 dumps 196 px wrong before, 13 of
+  13 exact after).
+- TAG=93 (cheat): fixed 15,396 (15,420) -> 15,926 (15,950), 458 (434) free; FAR 6,295; FAR4 456; FAR5
+  4,946; FAR2 and FAR3 unchanged. ROM budget 148 of 256.
+- The gate against ref_a5_omsx22.tsv (run gate_f1): every picture exact (map 1's g_m1_090 made 2.3 s
+  late, the turbo R's second game starting later with ED-209 22: exact by hand); the VDP rules PASS;
+  same logic (RAM2's code past x_end masked) parts on map 1 at tick 423/471 (the marker's rows take
+  table room: a dying thug removed a tick earlier), on map 2 at cam_y, on map 5 at a shot grenade
+  (+100), map 3 the same throughout; speed, holds and stops fail only past the partings, and on the
+  same course the new code costs 1-2 %. Accepted; tools/gate/ref_f1_omsx22.tsv is the reference from
+  now on.
+- Layers the MSX cannot give, kept as they are (told to the user): the VDP-drawn explosions are behind
+  every sprite; the VDP grenade is behind the thugs; the marker's sprites are over a crate's VDP
+  explosion.
+- Open: tools/gate/mask_logic.txt to mask `x_end+*` (with negctl's run); not seen in a run: a punch's
+  doubled points after a shot kill, ED-209 killed at 22, a punched grenade, gr_close; the bike against
+  grenades (F5_DESIGN a8); a stable place for RoboCop's colour rows (most of the 2 %).
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
