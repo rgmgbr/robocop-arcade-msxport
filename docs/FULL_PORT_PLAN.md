@@ -769,6 +769,19 @@ build/archive/m2/conv/conv.md, sheets build/m2/conv/sheets):**
   $0F, $10, $20 or $28, about 200 pairs in the two walks. The user, 2026-11-14: "fora esse que senti
   falta eu acredito que os outros efeitos estão bem bons. não é necessário". Only the punch's pairs
   are added.
+- Done (eb6121d; report build/archive/m2/punch/punch.md):
+  - MAME's mixes $3F+$48 and $3F+$49 are in sfx_tab's rows 50h and 51h, at MAME's level within
+    0.4 dB. pcm_req plays the pair when a cry arrives while $3F waits in the slot.
+  - pv_hold holds a $3F that ends a VBL batch for one VBL, so a cry asked across a VBL still makes
+    the pair: with a VBL forced between them, 0 of 8 before and 7 of 7 after.
+  - Every other effect is byte for byte, and every request follows the old rule (1,342 checked).
+  - ROM budget 170 of 256.
+  - The gate against ref_t95_omsx22.tsv: pictures exact and the VDP rules PASS; same logic whole or
+    parted at known VDP gates, as a timing-only control parts too.
+
+**test93 SENT (2026-11-14):** build/msx/ROBOCOP_ARCADE_test93.ROM (ba42f159...) and _cheat
+(1698b254..., CHEAT=1 INVULN=1), with notes. It carries map 1's fidelity, map 2's look, the bike
+job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the reference from now on.
 
 **Map 2's look (F4c-3, map 2's part; 2026-11-14; report build/archive/m2/look/look.md):**
 - The map's set at its set-up (msx/far4.asm x_map_set; tools/mkrom.py --m27, the Makefile's M27MAPS 2):
