@@ -98,6 +98,10 @@ TAG ?=
 # RoboCop's losses x DAMAGE (the arcade's own: 1); his energy a life (the arcade's default, Medium: 40)
 DAMAGE ?= 1
 ENERGY ?= 40
+# The arcade's DIP "Difficulty" (tools/spawnlist.py --diff: easy, normal, hard, hardest): the enemies' energies
+# by their class (energy_by_difficulty $5E18), ED-209's, the projectiles' speed ($768A). Hard, the user's choice
+# (2026-11-14); the arcade's factory setting is normal. mkrom refuses spawn lists made with another one.
+DIFF ?= hard
 # A test build for play tests (robocop2's CHEAT and INVULN; needs TAG): CHEAT=1 F5 ends the map at once
 # (the shutter, the next round), F4 fills RoboCop's energy; INVULN=1 (with CHEAT=1) no hit takes energy,
 # no death a life and the time out kills no more. The ROM: build/rom/game_test<n>_cheat.rom.
@@ -126,16 +130,16 @@ M27BLOBS = --m27 $(M27MAPS) --blobhi SPD=$(M27)/robocop_delta.bin --blobhi FL27=
 # each map's spawn list (tools/spawnlist.py: map 1's the blob SPN, the others' build/rom/spawn<N>.bin), one
 # recipe line a map (tools/labrom.sh reads them one by one); mkrom refuses a list in an older format
 define SPAWN_MAP
-	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin --stage $(1) --inc $(BUILD)/rom/spawn$(1).inc
+	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin --stage $(1) --inc $(BUILD)/rom/spawn$(1).inc --diff $(DIFF)
 
 endef
 rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx front film
 	@mkdir -p $(BUILD)/rom
-	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin DB28 --inc $(BUILD)/rom/spawn1.inc
+	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin DB28 --inc $(BUILD)/rom/spawn1.inc --diff $(DIFF)
 	$(foreach m,$(MAPS),$(call SPAWN_MAP,$(m)))
 	$(PYTHON) -I tools/mkrom.py $(BUILD)/conv/stage1 96 msx/game.asm \
 		$(BUILD)/rom/game$(if $(TAG),_test$(TAG))$(if $(filter 1,$(CHEAT)),_cheat).rom $(if $(TAG),--tag $(TAG)) \
-		$(if $(filter 1,$(CHEAT)),--cheat) $(if $(filter 1,$(INVULN)),--invuln) --damage $(DAMAGE) --energy $(ENERGY) --cad $(CAD) $(if $(LAB),--lab $(LAB)) \
+		$(if $(filter 1,$(CHEAT)),--cheat) $(if $(filter 1,$(INVULN)),--invuln) --damage $(DAMAGE) --energy $(ENERGY) --diff $(DIFF) --cad $(CAD) $(if $(LAB),--lab $(LAB)) \
 		--blob SPR=$(BUILD)/conv/robocop_spr.bin \
 		--blob ENE=$(BUILD)/conv/enemies_spr.bin \
 		--blob HUD=$(BUILD)/conv/hud.bin \

@@ -1145,8 +1145,8 @@ esp1:
         ld (en_y),hl
         ld a,(ix+10)
         ld (en_pal),a
-        ld a,(ix+11)
-        ld (en_hp),a
+        ld a,(ix+11)            ; (its energy: the record's on the build's Difficulty, energy_by_difficulty
+        ld (en_hp),a            ; $5E18 applied by tools/spawnlist.py --diff)
         ld a,(ix+12)
         ld (en_f1e),a
         ld a,1

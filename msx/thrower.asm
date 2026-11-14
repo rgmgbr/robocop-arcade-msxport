@@ -85,7 +85,8 @@ death_1d:                       ; hit, falling (held while he flies), down, dead
 ; --- the thrower: his variant's script of (action, ticks) pairs ($A866). Variant 1 (stage 1's two)
 ; walks to the view's middle, then throws every 49 ticks: (1, 224), (2, 48), (4, 1), action 4 going
 ; back to the second pair; variant 2 throws where he stands: (2, 48), (3, 1), action 3 going back to
-; the first. His energy is the record's (1), his palette 12 (his pieces' own), 300 points.
+; the first. His energy is the record's (1, 2 on Hard: the Difficulty's), his palette 12 (his pieces' own),
+; 300 points.
 th_scr1:
         db 1,224, 2,48, 4,1
 th_scr2:

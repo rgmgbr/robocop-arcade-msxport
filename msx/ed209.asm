@@ -83,9 +83,9 @@ eg_sy:     equ EDO+57
 EDO_LEN:   equ 58
 ED_X0:     equ 1856            ; its arrival (ed209_spawn $B99A)
 ED_Y:      equ 479
-ED_HP:     equ 22              ; Difficulty Normal, the factory's row (the user, 2026-11-13): ed209_spawn's
-                               ; D2 $116 (+$17 22), energy_by_difficulty $5E18 keeps it; Easy's row halves
-                               ; it (11, the port's map 1 until the map 1 fidelity step)
+; ED_HP, its energy, is rom.inc's (tools/spawnlist.py --diff, the Makefile's DIFF): ed209_spawn's D2 $116
+; (+$17 22) through energy_by_difficulty $5E18 by its class 2 ($5ED0[$2C]): Easy 11, Normal and Hard 22
+; (the port's Hard since 2026-11-14, the user's choice), Hardest 33
 ED_TOP:    equ ED_Y-256+ED_BOX_DY  ; its box's top line on a page
 ED_SX:     equ ED_BOX_W        ; the scratch's x in page 2 (the cache's 0), both at line ED_CY
 x_ed_tick:                      ; (the tick, after the enemies) the stage's first tick: the crates'
