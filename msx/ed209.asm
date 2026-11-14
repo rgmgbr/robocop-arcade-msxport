@@ -83,7 +83,9 @@ eg_sy:     equ EDO+57
 EDO_LEN:   equ 58
 ED_X0:     equ 1856            ; its arrival (ed209_spawn $B99A)
 ED_Y:      equ 479
-ED_HP:     equ 11
+ED_HP:     equ 22              ; Difficulty Normal, the factory's row (the user, 2026-11-13): ed209_spawn's
+                               ; D2 $116 (+$17 22), energy_by_difficulty $5E18 keeps it; Easy's row halves
+                               ; it (11, the port's map 1 until the map 1 fidelity step)
 ED_TOP:    equ ED_Y-256+ED_BOX_DY  ; its box's top line on a page
 ED_SX:     equ ED_BOX_W        ; the scratch's x in page 2 (the cache's 0), both at line ED_CY
 x_ed_tick:                      ; (the tick, after the enemies) the stage's first tick: the crates'
@@ -174,13 +176,14 @@ etc0:
         ld (ed_vc),a
         ld a,1
         ld (b_on),a
-        ld (b_step),a           ; (11 / 8: $FFB578)
+        ld a,ED_HP/8            ; (hud_enemy_init $3418: $FFB578 = the energy >> 3, 1 at least: 22 / 8)
+        ld (b_step),a
         ld a,ED_HP
         ld (b_hp),a
         ret
 
 ed_init:                        ; (count 16) its object (ed209_spawn's: x 1856, y 479, variant 1: facing
-        ld hl,EDO               ; left, energy 11), its cells' load (the left facing's), and the
+        ld hl,EDO               ; left, energy 22), its cells' load (the left facing's), and the
         ld b,EDO_LEN            ; V9958's ring left of the view given up (its half not shown holds
 eii1:                           ; cells: no play-field object's or crate's strip may go there)
         ld (hl),0
