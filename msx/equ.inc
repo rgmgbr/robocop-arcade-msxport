@@ -111,6 +111,9 @@ lift_go:   equ FAR_AT+51
 kb_hit:    equ FAR_AT+54       ;   RoboCop knocked back (msx/knock.asm, FAR's until F4b-2):
 kb_tick:   equ FAR_AT+57       ;   player_hit_check's part, his state 4
 cad_far:   equ FAR_AT+60       ;   (main, P7) a picture's ticks (msx/frame.asm cad_set)
+bk_tick5:  equ FAR_AT          ; msx/far5.asm's (FAR5_BANK, the engine bank, room r1): the motorcycle's
+bk_clear5: equ FAR_AT+3        ;   VDP picture (msx/bikevdp.asm): its tick, its clear, its job's step
+bk_feed5:  equ FAR_AT+6        ;   (through msx/isr.asm bk_tick_w, bk_clear_w, bk_feed_w)
 PACE_D:    equ 12              ; (P7's pace, V9938: msx/far2.asm x_cad_set) px from the page's edge
 FL_CLEAR:  equ 1               ; flow: the stage cleared (ED-209 gone, its jingle played),
 FL_OVER:   equ 2               ;   no life left

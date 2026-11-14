@@ -71,7 +71,8 @@ def main() -> int:
     snd_l = labels(Path(str(stem) + ".snd.labels"), top, 0x8000, 0xA000)
     ram_l = labels(Path(str(stem) + ".ram2.labels"), top, 0xC000, 0x10000)
     far_l = {}
-    for suffix, bank_name in ((".far.labels", "FAR_BANK"), (".far2.labels", "FAR2_BANK"), (".far3.labels", "FAR3_BANK")):
+    for suffix, bank_name in ((".far.labels", "FAR_BANK"), (".far2.labels", "FAR2_BANK"), (".far3.labels", "FAR3_BANK"),
+                              (".far4.labels", "FAR4_BANK"), (".far5.labels", "FAR5_BANK")):
         b = equ(stem.with_suffix(".labels"), bank_name)
         if b is not None:
             far_l[b] = (suffix[1:-7], labels(Path(str(stem) + suffix), top, 0xA000, 0xC000))
