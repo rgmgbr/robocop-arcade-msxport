@@ -91,6 +91,49 @@ euf2:
         ld a,(hl)
         cp 2+FO_N
         jr c,eu_fo
+rp_tick:                        ; the replacements to come: at their time, into the field slots' queue
+        ld hl,rp_tab            ; (the tick after: obj_02_again's new object, behind its maker in the
+        ld b,RP_N               ; table, runs from his death's 25th tick, MAME m1n: deaths at 971 and
+rpt1:                           ; 973, made at 995 and 997, first run 996 and 998)
+        ld a,(hl)
+        or a
+        jr z,rpt2
+        inc hl
+        dec (hl)
+        dec hl
+        jr nz,rpt2
+        ld (hl),0
+        dec a
+        or 080h                 ; (bit 7: a replacement, en_spawn)
+        push hl
+        push bc
+        ld b,a
+        ld c,2
+        call spq_of
+        call sq_push
+        pop bc
+        pop hl
+rpt2:
+        inc hl
+        inc hl
+        djnz rpt1
+        ret
+
+rp_add:                         ; A = a record + 1: its replacement in 25 ticks (rp_tick), if an entry is
+        ld hl,rp_tab            ; free
+        ld b,RP_N
+rpa1:
+        inc (hl)
+        dec (hl)
+        jr z,rpa2
+        inc hl
+        inc hl
+        djnz rpa1
+        ret
+rpa2:
+        ld (hl),a
+        inc hl
+        ld (hl),25
         ret
 
 sl_ptr:                         ; HL -> the current slot's block (sl_tab; DE kept)
@@ -654,7 +697,16 @@ edm1:
         ld (en_hp),a
         or a
         ret nz
-        inc a
+        ld a,(en_type)          ; (a gunman's replacement, 24 ticks into his death: obj_02 $6770's
+        cp 002h                 ; +$47, at most once: rp_add)
+        jr nz,edm2
+        ld a,(en_hitp)
+        or a
+        call nz,rp_add
+        xor a
+        ld (en_hitp),a
+edm2:
+        ld a,1
         ld (en_dead),a
         xor a                   ; (obj_damage's cry: msx/sound.asm x_en_snd)
         call en_sfx
@@ -813,12 +865,19 @@ spawner:                        ; task_07: the records whose trigger point has c
         ld a,(ix+0)             ; the types ported so far: the street thug and the gunman up high (the
         call sp_slot            ; others, events too, are passed over for now)
         jr c,spawner
-        call spq_of             ; into its slot's queue (full: its oldest is dropped, the stage's newer
-        ld a,(ix+0)             ; enemies come first); the motorcycle at its head (msx/bike.asm)
+        call spq_of             ; into its slot's queue; the motorcycle at its head (msx/bike.asm)
+        ld a,(ix+0)
         cp 005h
         jp z,sq_head
-        ld a,(hl)
-        cp SP_WAIT
+        ld a,(sp_idx)
+        dec a
+        ld b,a
+        call sq_push
+        jp spawner
+
+sq_push:                        ; HL -> slot C's queue (spq_of), B = an entry: at its end, with the camera
+        ld a,(hl)               ; of the moment (full: its oldest is dropped, the stage's newer enemies
+        cp SP_WAIT              ; come first)
         jr c,spw1
         inc hl
         ld a,(hl)
@@ -837,16 +896,14 @@ spw1:
         ld e,a
         ld d,0
         add hl,de
-        ld a,(sp_idx)
-        dec a
-        ld (hl),a
+        ld (hl),b
         ld a,e
         call spc_of
         ld de,(cam_x)
         ld (hl),e
         inc hl
         ld (hl),d
-        jp spawner
+        ret
 
 sp_slot:                        ; A = a type, IX -> its record: C = its slot (0 on the street, 1 up
         ld c,0                  ; high: the gunmen, type $01 variant 4 on the ledge); carry: not ported
@@ -1040,8 +1097,10 @@ sp_rec:                         ; A = a record: IX -> it (the blob SPN mapped at
         pop ix
         ret
 
-en_spawn:                       ; A = a record: the enemy from it in the working slot (obj_spawn $2822: the
-        call sp_rec             ; object from zero, then the record's fields, frame 1)
+en_spawn:                       ; A = a record (bit 7: a gunman's replacement): the enemy from it in the
+        push af                 ; working slot (obj_spawn $2822: the object from zero, then the record's
+        and 07Fh                ; fields, frame 1)
+        call sp_rec
         ld hl,en_on
         ld b,SL_LEN
 esp1:
@@ -1067,6 +1126,25 @@ esp1:
         ld a,1
         ld (en_frame),a
         ld (en_on),a
+        pop bc                  ; B = the record as queued
+        ld a,(ix+0)             ; a gunman up high: a replacement has energy 1 on every Difficulty and
+        cp 002h                 ; none of its own (obj_02_again $6A02); a record whose first action
+        jr nz,esp3              ; (+$18) is $Ex keeps its number + 1 in en_hitp (his punch's flag,
+        ld a,b                  ; which the gunman's en_hits never uses) for one (en_damage: rp_add;
+        add a,a                 ; every $Ex record of maps 1-7 is $E1: one replacement)
+        jr c,esp2
+        ld a,(ix+13)
+        and 0F0h
+        cp 0E0h
+        jr nz,esp3
+        inc b
+        ld a,b
+        ld (en_hitp),a
+        jr esp3
+esp2:
+        ld a,1
+        ld (en_hp),a
+esp3:
         ld a,5                  ; (obj_spawn's FUN_5F7A: every tenth of the thugs, a voice: $45)
         jp en_sfx
 
