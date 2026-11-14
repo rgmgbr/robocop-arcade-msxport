@@ -2,16 +2,16 @@
 """palseq.py [--conv DIR] LOG...: every palette write of raster timing logs (tools/gate/tl.tcl's P
 tokens) against the palette of the map shown then (map 2's look, 2026-11-14: each map its own palette).
 
-A write is the HUD strip's when it lands inside the split's band: from a display off (R#1, display bit
-clear) written at display line 197-199 to the strip's first glyph line (203) of the same frame (the
-Z80's split writes them with the display off, the R800's right after its display on, lines 201-203);
-its value must be tools/msxhud.py's hud_palette (entries 8-15). Every other write is the play field's (the VBL's 8-15,
+A write is the HUD strip's when it lands inside the split's band: from the split's FH interrupt (an H
+at display line 195-199) to the strip's first glyph line (203) of the same frame (the Z80's split
+writes them with the display off, lines 199-202; the R800's after its display on, or with none on maps
+1 and 5, lines 201-203); its value must be tools/msxhud.py's hud_palette (entries 8-15). Every other write is the play field's (the VBL's 8-15,
 the R800's 0-7, a set-up's 16 with the display off): its value must be the palette of the map of its
 frame (the V line's M<map>), as the build shows it: tools/convsets.py's set for that map (stage 1's,
 or build/conv/m27's for the maps BUILT), its .show.pal or .pal under the default grade
 (tools/msxgrade.py); entry 11 may also be map 1's (READY?, PLAYER 1 and GAME OVER keep map 1's edge:
 msx/far4.asm x_tx_on). A write of another map's colour, a frame mixing two maps' palettes, or the HUD's
-colours in the play field fail. The log's first partial frame is left out; a write before the first V
+colours in the play field fail. The log's first frame is left out (partial: its VBL's writes were not logged); a write after the last V
 has no map. The grade is the default one (no key 1-3 in the gate's runs).
 
 DIR: build/conv of this checkout, else the build tree tools/labrom.sh linked (.labbuild/conv).
@@ -32,8 +32,8 @@ import convsets  # noqa: E402
 import msxhud  # noqa: E402
 from msxgrade import DEFAULT, grade_pal  # noqa: E402
 
-SPLIT_OFF = (197, 199)              # the split's display off: display line 199 (its FH at 197's end)
-BAND_END = 203                      # the strip's first glyph line: the HUD's colours are written before it
+SPLIT_FH = (195, 199)               # the split's FH: the end of display line 197 (the R800's: 195)
+BAND = (199, 203)                   # its colours' lines: before the strip's first glyph line (203)
 
 
 def conv_dir(given: str | None) -> str:
@@ -62,15 +62,14 @@ def analyse(path: str, conv: str, pals: dict) -> tuple:
     c, bad = Counter(), []
     band = None                         # (the frame of the split's band now open)
     for k, ln, x, kind, num, val, t in evs:
-        if kind == "R" and num == 1:
-            if not (int(val) >> 6) & 1 and SPLIT_OFF[0] <= ln <= SPLIT_OFF[1]:
-                band = k
+        if kind == "H" and SPLIT_FH[0] <= ln <= SPLIT_FH[1]:
+            band = k
             continue
-        if kind != "P" or k < 0:
+        if kind != "P" or k < 1:            # (the log's first frame is partial: its VBL not logged)
             continue
         rb, g = (int(v) for v in val.split(","))
         e = num
-        if band == k and ln <= BAND_END:    # the strip's colours
+        if band == k and BAND[0] <= ln <= BAND[1]:    # the strip's colours
             want = hud[2 * (e - 8):2 * (e - 8) + 2] if 8 <= e <= 15 else None
             if want is not None and bytes((rb, g)) == want:
                 c["the HUD's"] += 1
