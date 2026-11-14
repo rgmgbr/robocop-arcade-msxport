@@ -42,11 +42,15 @@ ticks, from DOWN), MAX from ADAPT VBLs at 60 Hz (a VBL less at 50 Hz); map 1 at 
 3,8,4,2 is robocop2's plain rule; 3,8,5,2 keeps the light scenes at a tick a picture (the hysteresis);
 1,8,5,1 runs a tick a picture through the same code (the control build).
 
+The Difficulty (--diff NAME, the Makefile's DIFF): every spawn list must have been made with it
+(tools/spawnlist.py --diff: its .inc's DIFF); map 1's .inc, pasted into rom.inc with the blob SPN, gives
+the code DIFF, ED_HP (ED-209's energy) and EB_SPD (the enemies' projectiles' speed).
+
 A test build (--tag N) shows "TEST N" in hardware sprites (tag.inc: the text in the palette's
 lightest entry over a bar in its darkest), so that a photo of a real machine tells which build it runs. The image must not hold "OPLL": the MSX Pico+ firmware
 then takes a Konami SCC ROM for an FM-PAC game (robocop2, 2026-10-22).
 
-usage: mkrom.py <level prefix, e.g. build/conv/stage1> <cols> <asm> <out.rom> [--tag N [--cheat [--invuln]]] [--damage N] [--energy N] [--cad MAX,ADAPT,DOWN,ONE] [--blob NAME=file ...] [--ram2 asm] [--ramx asm] [--far asm ...] [--snd asm] [--sfx blob] [--blobhi NAME=file ...] [--en2 MAPS] [--m27 MAPS] [--map N=prefix ...] [--lab N]
+usage: mkrom.py <level prefix, e.g. build/conv/stage1> <cols> <asm> <out.rom> [--tag N [--cheat [--invuln]]] [--damage N] [--energy N] [--diff NAME] [--cad MAX,ADAPT,DOWN,ONE] [--blob NAME=file ...] [--ram2 asm] [--ramx asm] [--far asm ...] [--snd asm] [--sfx blob] [--blobhi NAME=file ...] [--en2 MAPS] [--m27 MAPS] [--map N=prefix ...] [--lab N]
 (the prefix's .til, .map and .pal come from tools/msxlevel.py; z80asm assembles the code)
 """
 from __future__ import annotations
@@ -231,11 +235,12 @@ def car_inc(prefix: Path, cars: dict) -> str:
     return db + "an_tab:     ; by map 1-7: the light's map row (0: no car), each VDP's phases, the V9958's row patch\n" + "".join(tab)
 
 
-def spawn_records(path: Path) -> int:
+def spawn_records(path: Path, diff: str | None = None) -> int:
     """A spawn list (tools/spawnlist.py --inc: <name>.bin and <name>.inc beside it): its records, after
     checking that it is in the engine's format (spawnlist.SPAWN_LEN bytes a record, msx/enemies.asm
     sp_rec): a list made by an older spawnlist.py (14 bytes a record up to F5a's a6) is refused, its
-    size alone could pass (68 x 14 = 56 x 17)."""
+    size alone could pass (68 x 14 = 56 x 17). With diff (--diff), a list made on another Difficulty
+    (its .inc's DIFF) or without one is refused too: its energies are another setting's."""
     inc = path.with_suffix(".inc")
     eq = {}
     if inc.exists():
@@ -248,6 +253,9 @@ def spawn_records(path: Path) -> int:
         raise ValueError(f"{path}: not tools/spawnlist.py's list of {spawnlist.SPAWN_LEN}-byte records "
                          f"({inc.name}: SPAWN_LEN {eq.get('SPAWN_LEN')}, SPAWN_N {n}; {size} bytes): make it again "
                          f"(make rom does)")
+    if diff is not None and (eq.get("DIFF") != spawnlist.DIFFS.index(diff) or "ED_HP" not in eq or "EB_SPD" not in eq):
+        made = spawnlist.DIFFS[eq["DIFF"]] if eq.get("DIFF") in range(4) else "none"
+        raise ValueError(f"{path}: made with the Difficulty {made}, not {diff}: make it again (make rom DIFF={diff} does)")
     return n
 
 
@@ -298,6 +306,14 @@ def main(argv: list[str]) -> int:
             i = argv.index(opt)
             tuning[name] = int(argv[i + 1])
             argv = argv[:i] + argv[i + 2:]
+    diff = None                                 # the Difficulty every spawn list must have been made with (their
+    if "--diff" in argv:                        # .inc's DIFF; map 1's .inc gives rom.inc DIFF, ED_HP, EB_SPD)
+        i = argv.index("--diff")
+        diff = argv[i + 1]
+        argv = argv[:i] + argv[i + 2:]
+        if diff not in spawnlist.DIFFS:
+            print(f"--diff: one of {', '.join(spawnlist.DIFFS)}", file=sys.stderr)
+            return 2
     cad = (3, 8, 4, 2)                          # P7: a picture's ticks at most, the VBLs a picture for MAX
     if "--cad" in argv:                         # (60 Hz), for 2 after a picture of 2-3 ticks, map 1's most
         i = argv.index("--cad")
@@ -422,7 +438,7 @@ def main(argv: list[str]) -> int:
         if mspn.exists() and mspn.stat().st_size:
             blobs_hi.append((f"S{num}", mspn))
             try:
-                nrec = spawn_records(mspn)
+                nrec = spawn_records(mspn, diff)
             except ValueError as e:
                 print(f"map {num}'s spawn list: {e}", file=sys.stderr)
                 return 1
@@ -456,7 +472,7 @@ def main(argv: list[str]) -> int:
     for name, path in blobs:
         if name == "SPN":                       # (map 1's spawn list: its format, as the other maps')
             try:
-                spawn_records(path)
+                spawn_records(path, diff)
             except ValueError as e:
                 print(f"map 1's spawn list: {e}", file=sys.stderr)
                 return 1

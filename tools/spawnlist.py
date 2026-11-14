@@ -28,7 +28,21 @@ docs/F5_DESIGN.md 5.1):
      kept so that the record holds every field the arcade's does).
 The ROM blob SPN (map 1) and maps 2-7's spawn<N>.bin with --stage N (make rom makes them all).
 
-usage: spawnlist.py <maincpu.bin> [address, hex; default DB28 | --stage N] [--inc out.inc]
+--diff NAME (easy, normal, hard, hardest; normal by default, the arcade's factory setting; the Makefile's
+DIFF, hard since 2026-11-14, the user's choice) plays the DIP "Difficulty" ($30C004 bits 2-3) as the
+arcade does at every spawn: each record's energy through energy_by_difficulty ($5E18, called by obj_spawn
+$2822 and obj_new $5C00) by its type's class (the table at $5ED0), and the .inc gets, beside SPAWN_N:
+  DIFF   0-3 (Easy, Normal, Hard, Hardest), the setting the list was made with (tools/mkrom.py --diff
+         refuses a list made with another one);
+  ED_HP  ED-209's energy: ed209_spawn ($B99A) gives obj_new 22 (move.w #$0116,D2 at $B9A2: +$13 1, +$17
+         22), through the same rule by its class ($5ED0[$2C], 2): 11, 22, 22, 33;
+  EB_SPD the enemies' projectiles' speed: 22 (proj_spawn's callers, obj_muzzle's table $6BB6) through
+         proj_speed_by_dip ($768A, called by proj_spawn $6FB2 for every projectile but type 7, the robots'
+         lobbed grenades): 22, 22, 27 (x 1.25), 33 (x 1.5).
+A gunman's replacement (obj_02_again $6A02: energy 1), the grenades ($1E: grenade_spawn), the wheels and the
+explosions are made without it: the engine gives them their own (msx/enemies.asm en_spawn).
+
+usage: spawnlist.py <maincpu.bin> [address, hex; default DB28 | --stage N] [--inc out.inc] [--diff NAME]
 """
 from __future__ import annotations
 
@@ -41,6 +55,51 @@ NAMES = {0x01: "thug", 0x02: "gunman up high", 0x05: "motorcycle", 0x07: "window
 PORTED = (0x01, 0x02, 0x05, 0x1D, 0x2B)   # the types msx/enemies.asm and its kin play (2026-11-11)
 SPAWN_TABLE = 0xDB0C                      # the lists' longs by map (FUN_279E)
 SPAWN_LEN = 17                            # a record's bytes in the ROM (msx/enemies.asm sp_rec; mkrom checks)
+DIFFS = ("easy", "normal", "hard", "hardest")   # the DIP "Difficulty": $30C004 bits 2-3 $08, $0C, $04, $00
+CLASS_AT = 0x5ED0                         # energy_by_difficulty's class by type ($00-$2D)
+ED209_D2 = 0xB9A2                         # ed209_spawn's move.w #$0116,D2 (+$13 the high byte, +$17 the low)
+PROJ_SPEED = 22                           # the enemies' projectiles' speed the port fires (eb_fire)
+
+
+def energy_by_difficulty(cls: int, energy: int, diff: str) -> int:
+    """energy_by_difficulty ($5E18, REA): Normal keeps the energy; Easy halves it for a class other than
+    0 and 3 (an energy of 1 kept); Hard adds its half (1 to an energy of 1) for classes 0 and 1; Hardest
+    adds its half for class 2 and doubles every other class (asr.b, add.b, asl.b: byte arithmetic)."""
+    if diff == "easy":
+        return energy if cls in (0, 3) or energy == 1 else energy >> 1
+    if diff == "hard":
+        return energy if cls in (2, 3) else (energy + (1 if energy == 1 else energy >> 1)) & 0xFF
+    if diff == "hardest":
+        return (energy + (energy >> 1)) & 0xFF if cls == 2 else (energy << 1) & 0xFF
+    return energy
+
+
+def proj_speed(speed: int, diff: str, ptype: int = 1) -> int:
+    """proj_speed_by_dip ($768A, REA), in proj_spawn: no change for type 7 nor with the DIP's bit 3 set
+    (Easy, Normal); else the speed plus its half (Hardest) or its quarter (Hard), asr.b each."""
+    if ptype == 7 or diff in ("easy", "normal"):
+        return speed
+    return speed + ((speed >> 1) >> 1 if diff == "hard" else speed >> 1)
+
+
+def difficulty(prog: bytes, diff: str) -> dict:
+    """The equates a list's .inc carries for the setting (the module's docstring): DIFF, ED_HP, EB_SPD."""
+    if prog[ED209_D2:ED209_D2 + 2] != b"\x34\x3c":
+        raise ValueError(f"no move.w #imm,D2 at ${ED209_D2:X}: not the program ed209_spawn was read in")
+    ed = prog[ED209_D2 + 3]
+    return {"DIFF": DIFFS.index(diff), "ED_HP": energy_by_difficulty(prog[CLASS_AT + 0x2C], ed, diff),
+            "EB_SPD": proj_speed(PROJ_SPEED, diff)}
+
+
+def with_difficulty(recs: list[dict], prog: bytes, diff: str) -> list[dict]:
+    """The records with their energy (+$17) as obj_spawn leaves it on that setting."""
+    out = []
+    for r in recs:
+        rest = bytearray(r["rest"])
+        if r["type"] <= 0x2D:
+            rest[3] = energy_by_difficulty(prog[CLASS_AT + r["type"]], rest[3], diff)
+        out.append(dict(r, rest=bytes(rest)))
+    return out
 
 
 def records(prog: bytes, at: int) -> list[dict]:
@@ -67,18 +126,26 @@ def pack(r: dict) -> bytes:
             + bytes((rest[2], rest[3], rest[0], rest[6], rest[5], rest[7], rest[1])))
 
 
-def write_inc(recs: list[dict], path: Path, at: int) -> None:
+def write_inc(recs: list[dict], path: Path, at: int, diff: dict | None = None) -> None:
     """The engine's data (msx/enemies.asm's spawner): <path>.bin, the records, SPAWN_LEN bytes each, a
-    ROM blob (SPN, or S<n> for map n: mapped at 8000h by sp_rec); <path> the equates."""
+    ROM blob (SPN, or S<n> for map n: mapped at 8000h by sp_rec); <path> the equates (with diff, the
+    setting's: difficulty())."""
     if len(recs) > 255:
         raise ValueError(f"{len(recs)} records: the spawner counts them in a byte (st_sn, sp_idx)")
     data = b"".join(pack(r) for r in recs)
     assert len(data) == SPAWN_LEN * len(recs)
     path.with_suffix(".bin").write_bytes(data)
-    path.write_text(f"; generated by tools/spawnlist.py from the list at ${at:X} (task_07's records, in trigger order;\n"
-                    f"; the records in {path.with_suffix('.bin').name}, the ROM blob SPN or S<n>)\n"
-                    f"SPAWN_N:   equ {len(recs)}\n"
-                    f"SPAWN_LEN: equ {SPAWN_LEN}\n")
+    text = (f"; generated by tools/spawnlist.py from the list at ${at:X} (task_07's records, in trigger order;\n"
+            f"; the records in {path.with_suffix('.bin').name}, the ROM blob SPN or S<n>)\n"
+            f"SPAWN_N:   equ {len(recs)}\n"
+            f"SPAWN_LEN: equ {SPAWN_LEN}\n")
+    if diff is not None:
+        text += (f"; the Difficulty, {DIFFS[diff['DIFF']]}: the records' energies (energy_by_difficulty $5E18), ED-209's\n"
+                 f"; (ed209_spawn $B99A through it) and the enemies' projectiles' speed ($768A)\n"
+                 f"DIFF:      equ {diff['DIFF']}\n"
+                 f"ED_HP:     equ {diff['ED_HP']}\n"
+                 f"EB_SPD:    equ {diff['EB_SPD']}\n")
+    path.write_text(text)
 
 
 def main(argv: list[str]) -> int:
@@ -87,6 +154,14 @@ def main(argv: list[str]) -> int:
         i = argv.index("--inc")
         inc = Path(argv[i + 1])
         argv = argv[:i] + argv[i + 2:]
+    diff = "normal"
+    if "--diff" in argv:
+        i = argv.index("--diff")
+        diff = argv[i + 1]
+        argv = argv[:i] + argv[i + 2:]
+        if diff not in DIFFS:
+            print(f"--diff: one of {', '.join(DIFFS)}", file=sys.stderr)
+            return 2
     stage = None
     if "--stage" in argv:
         i = argv.index("--stage")
@@ -100,10 +175,11 @@ def main(argv: list[str]) -> int:
         at = struct.unpack_from(">I", prog, SPAWN_TABLE + 4 * (stage - 1))[0]
     else:
         at = int(argv[2], 16) if len(argv) == 3 else 0xDB28
-    recs = records(prog, at)
+    recs = with_difficulty(records(prog, at), prog, diff)
     if inc:
-        write_inc(recs, inc, at)
-        print(f"{len(recs)} records -> {inc}")
+        eq = difficulty(prog, diff)
+        write_inc(recs, inc, at, eq)
+        print(f"{len(recs)} records -> {inc} ({diff}: ED-209 {eq['ED_HP']}, projectiles {eq['EB_SPD']})")
         return 0
     for r in recs:
         print(f"{r['at']:#07x} type {r['type']:02x} ({NAMES.get(r['type'], '?')}) variant {r['variant']} "

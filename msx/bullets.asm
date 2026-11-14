@@ -56,8 +56,8 @@ ebf2:
         ld (ix+7),d
         ld (ix+12),0
         ld (ix+13),0
-        add a,a                 ; its speed: 22 x the direction's unit ($70D2), 8.8
-        add a,a
+        add a,a                 ; its speed: 22 through $768A (EB_SPD, the Difficulty's: rom.inc) x the
+        add a,a                 ; direction's unit ($70D2), 8.8
         ld e,a
         ld d,0
         ld hl,eb_vel
@@ -570,9 +570,11 @@ shc3:
         djnz shc2
         ret
 
-eb_vel:                         ; by direction: vx, vy in 8.8 (speed 22 x $70D2's units; its quirk kept:
-        dw 1056,0, 990,528, 748,990, 528,1298, 0,1408, -418,1298, -748,990, -990,528 ; direction 5's
-        dw -1056,0, -990,-528, -748,-990, -418,-1298, 0,-1408, 418,-1298, 748,-990, 990,-528 ; x)
+eb_vel:                         ; by direction: vx, vy in 8.8: EB_SPD x $70D2's units (their low words, all
+        dw 48*EB_SPD,0, 45*EB_SPD,24*EB_SPD, 34*EB_SPD,45*EB_SPD, 24*EB_SPD,59*EB_SPD ; 256 x n, as muls.w
+        dw 0,64*EB_SPD, -19*EB_SPD,59*EB_SPD, -34*EB_SPD,45*EB_SPD, -45*EB_SPD,24*EB_SPD ; takes them;
+        dw -48*EB_SPD,0, -45*EB_SPD,-24*EB_SPD, -34*EB_SPD,-45*EB_SPD, -19*EB_SPD,-59*EB_SPD ; direction
+        dw 0,-64*EB_SPD, 19*EB_SPD,-59*EB_SPD, 34*EB_SPD,-45*EB_SPD, 45*EB_SPD,-24*EB_SPD ; 5's x quirk kept)
 eb_box:                         ; by direction: dx, dy, half w, half h ($24DA's boxes for types 1, 2)
         db 0,0,8,2, 4,4,4,4, 4,4,4,4, 4,4,4,4, 0,0,2,8, -4,4,4,4, -4,4,4,4, -4,4,4,4
         db 0,0,8,2, -4,-4,4,4, -4,-4,4,4, -4,-4,4,4, 0,0,2,8, 4,-4,4,4, 4,-4,4,4, 4,-4,4,4
