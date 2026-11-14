@@ -2,9 +2,11 @@
 # SHA-256 of each file of build/conv as of test92 (2026-11-13); an .npz file's digest is taken over its
 # arrays (names, types, shapes, bytes: tools/convsets.py digest), not over its zip bytes.
 # (hud.bin and hud.inc are the product's: make hud with the default ENERGY, 40.)
-f01b10be2f91a2e667ad94fd01fcd08da10cacb6c8ebf732eb8178b9258d2253  robocop_spr.bin
-fcf4715c42793c2bd14ce7eae99cfb6020c93c0b5c93232881cba43c3ec32219  robocop_spr.inc
-b43306e0ac21728f55d37caf16e160d662d97ed20f7e15a56157d0a84b9af6fb  robocop_spr.npz
+# RoboCop's three files since fid2 (2026-11-14, the user's request): the holster's frames $38-$47 laid out
+# together (tools/msxsprites.py HOLSTER, coherent_layouts); every other composition's arrays as before.
+ae24723c8a99dfc11d1d6f2920a066bb43e1a282c746db56c8c58fe712e3580c  robocop_spr.bin
+326712cc23542dae44ab78d2e6a12e353066fd354f8510d5f1f859f40b537088  robocop_spr.inc
+75daec17a9997b96588aa658576676abc50c7d55bc7546abd90287f7d09eb586  robocop_spr.npz
 750042cf53ab6e71070848910236bd9437327f958ee9ebf921b0e0d720a91e68  enemies_spr.bin
 d67358dd178f614ddc881257dab62643f94e2cd9967f1b3faae2f364aa474beb  enemies_spr.inc
 01b8eb6979e71079b922975c9f943b8ff5a7c28f80f4a9ff15a2e768bcae81f0  enemies_spr.npz
