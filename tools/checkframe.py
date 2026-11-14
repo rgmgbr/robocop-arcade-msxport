@@ -24,7 +24,8 @@ and builds the expected picture:
 - the enemies (M3, given the enemies' .npz), two slots: each one's picture's MSX look
   (tools/msxenemies.py, its draw block's DR_PIC: a word in a build whose labels have DR_MIR, F5a's
   step a3; a byte before; with DR_MIR, bit 15, the picture mirrored: x to 1 - x about its anchor, F5a's
-  a4) with its anchor at its position in RAM (its slot's
+  a4; in a map whose st_ebank is set, EN2's pictures: m27/enemies2.npz beside the npz given, F5a a5) with
+  its anchor at its position in RAM (its slot's
   block), in front of RoboCop (the attribute table: the slot up high, the street's, RoboCop,
   the bullets, the shots), its pairs the budget cut (en_cut from its DR_PB) in their
   one-layer versions, with its own 216 rule and the same cuts at the edges (not drawn on a tick its
@@ -491,7 +492,8 @@ def main(argv: list[str]) -> int:
     # from its first pair DR_PB) show their one-layer versions
     enemy_note = ""
     if len(argv) == 6 and "sl_blk" in lab:
-        ene = np.load(argv[5])
+        en2 = "st_ebank" in lab and ram_b("st_ebank")   # (a map whose pictures come from EN2, F5a a5:
+        ene = np.load(Path(argv[5]).parent / "m27" / "enemies2.npz" if en2 else argv[5])   # its npz in m27/)
         cut = ram_w("en_cut")
         notes = []
         for s in (0, 1):
