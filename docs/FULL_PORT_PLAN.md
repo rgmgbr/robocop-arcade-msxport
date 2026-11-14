@@ -749,6 +749,26 @@ build/archive/m2/conv/conv.md, sheets build/m2/conv/sheets):**
   doubled points after a shot kill, ED-209 killed at 22, a punched grenade, gr_close; the bike against
   grenades (F5_DESIGN a8); a stable place for RoboCop's colour rows (most of the 2 %).
 
+**The user's report (2026-11-14, playing the arcade): his punch's sound on the enemies is missing.**
+- Why (V):
+  - The arcade sends the punch's $3F and the cry $48 in the same frame, 70 us apart. In map 1's MAME
+    walk (build/m2/m1fid/walk/m1n/sound.txt) this happens at frames 812, 820 and 826; there are 18 such
+    pairs in the two walks, and 2 of $3F with $49.
+  - The OKI plays both at once.
+  - The port asks for both in the same tick: the punch's event 3 in en_hits, then en_death's cry at
+    once (msx/enemies.asm 231-235). They reach pcm_req in the same VBL batch. The cry has the same
+    priority (2), so it takes the one slot before $3F has started.
+  - Map 1's thugs die to one punch, so his punch is never heard.
+- The fix (the main thread's choice; after map 2's look agent, into test93):
+  - The arcade's own mix of each pair, recorded by MAME with both commands in the same frame:
+    $3F+$48 and $3F+$49 (about 5 KB).
+  - It is converted as the other effects. When the cry arrives in the batch where $3F was asked and
+    has not started, pcm_req plays the pair instead.
+  - No CPU cost.
+- Not changed without the user: the arcade sends other sounds in the same frame too, such as his shot
+  $07 with $0F, $10, $20 or $28, about 200 pairs in the two walks. The one slot keeps a single sound,
+  by the rule of the sound the user closed. The same pairs would recover them, if the user wants.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
