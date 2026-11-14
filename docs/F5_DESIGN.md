@@ -36,13 +36,16 @@ a step here needs one of them, it says so.
    the colour remap option A needs). Stage 1's blobs (ENE, FLD, BIKE, ED, SPR) stay byte-identical
    and are read as today.
 2. **Picture ids are 16 bits** (DR_PIC and DR_SETPIC words); bit 15 of DR_PIC is DR_MIR.
-3. **FAR4 is the type bank** (bank 53 at HEAD; 50 once F4c moves the music blob above bank 116): the
+3. **FAR6 is the type bank** (bank 52 since room r1, 2026-11-14: FAR4 became the set-up bank and FAR5
+   the engine bank first; it was FAR4, bank 53 at HEAD, 50 once F4c moved the music blob): the
    new types' logic and their data tables, reached from x_ai3's fall-through and from one-line hooks
    in the fixed code through a helper (tyx) that maps the map's type bank. A 64-byte RAM index
    (ty_idx, E6ADh) says which types it handles; map 1 has none, so map 1 never enters it.
-4. **FAR5 is the engine's new bank:** the VDP movers (bikevdp.asm moved there and generalised), the
+4. **FAR5 is the engine's new bank** (opened by room r1 with bikevdp.asm, the field objects' job,
+   pground_far.asm and knock.asm; FAR4, the set-up bank, holds screen_init and sprites_init and takes
+   x_map_set and the per-map palettes): the VDP movers (bikevdp.asm moved there and generalised), the
    solids of the maps read from ROM (crates, bars, the cell overlay), the VDP line loaders, and the
-   source of a small code overlay copied into MAPRAM for maps 2-7. **FAR6 holds map 2's boss** (the
+   source of a small code overlay copied into MAPRAM for maps 2-7. **FAR7 holds map 2's boss** (the
    van). Each map with its own boss gets a bank of its own later.
 5. **The spawn record grows to 17 bytes** (+$18 the first action, +$1A's low byte its delay, +$28
    the draw list); sp_rec maps the list at 8000h, so far code may run while a record is in hand.
@@ -54,7 +57,7 @@ a step here needs one of them, it says so.
    in a hostage slot outside the cap that draws through the street slot's draw block while the
    street enemy is VDP-drawn; $09 is sprites at 75 %; $0A and $0B are tiles; $11 and the crates are
    solids drawn by cell states through an overlay; weapon 2 comes from crate 7; the van $0C is a
-   boss on ED-209's pattern in FAR6, its riders and passengers are virtual spawn records it queues.
+   boss on ED-209's pattern in FAR7, its riders and passengers are virtual spawn records it queues.
 
 ## 1. Room, RAM and banks
 
@@ -68,10 +71,14 @@ a step here needs one of them, it says so.
 | FAR3 (bank 52, front) | 7,775 | 417 | 0 |
 | RAM2 (D680h-DFFFh) | to DFFEh | 2 | 0 (x_en_room: one operand changed, same size) |
 | RAM3 (EA00h-F1FFh) | to F151h | 14 | +4 (x_ai3's and x_hop's fall-throughs) |
-| FAR4 (new, the types) | | 8,192 | about 1.0 KB of hooks and tables, then about 2.3 KB of map 2's types |
+| FAR6 (new, the types) | | 8,192 | about 1.0 KB of hooks and tables, then about 2.3 KB of map 2's types |
 | FAR5 (new, the engine) | | 8,192 | about 4.5-5.5 KB (section 6, 7.3) |
-| FAR6 (new, map 2's boss) | | 8,192 | about 3 KB |
+| FAR7 (new, map 2's boss) | | 8,192 | about 3 KB |
 
+- Room r1 (2026-11-14, build/archive/m2/room/r1.md) measured, test92 -> r1 (TAG=93; the cheat build
+  in brackets): fixed code 16,336 (16,360) -> 15,353 (15,377): 1,031 (1,007) free; FAR 8,096 ->
+  6,260; FAR2 8,189 -> 6,578; FAR3 7,860 (7,924) -> 7,860 (7,920); FAR4 (set-up) 339; FAR5 (engine)
+  4,326. The rows below are test89's.
 - F4b and F4c spend part of the fixed code's 429 bytes first (P7's own estimate: +77 with -114 moved
   to FAR2). If fewer than about 400 bytes are free when F5a starts, its step a2 moves field.asm's
   job (fo_feed to fo_where, 1,011 bytes at 6FACh-739Eh in test89) to FAR5 first.
@@ -81,11 +88,13 @@ a step here needs one of them, it says so.
 
 ### 1.2 Banks
 
-- At HEAD: RAM2 49, FAR 50, FAR2 51, FAR3 52; banks 53-62 empty. tools/mkrom.py numbers the far
-  banks in the order of the `--far` options (FAR<n>_BANK in rom.inc) and refuses one at SND_BANK
-  (63) or above (mkrom.py:584-586). So FAR4 = 53, FAR5 = 54, FAR6 = 55.
-- After F4c moves the music blob (`--blobhi MUS`): RAM2 46, FAR 47, FAR2 48, FAR3 49, FAR4 50, FAR5
-  51, FAR6 52. Nothing in the code hard-codes these numbers.
+- tools/mkrom.py numbers the far banks in the order of the `--far` options (FAR<n>_BANK in rom.inc)
+  and refuses one at SND_BANK (63) or above (mkrom.py:584-586). The code names them by those
+  equates only, never by number.
+- Since room r1 (2026-11-14, after F4c moved the music blob): RAM2 46, FAR 47, FAR2 48, FAR3 49,
+  FAR4 50 (the set-up bank: once a game or a map), FAR5 51 (the engine bank: per tick). So the type
+  bank FAR6 = 52 and map 2's boss FAR7 = 53 (the Makefile's sixth and seventh --far); later type
+  banks FAR8 on, up to bank 62.
 - FAR banks are read at A000h by instruction fetch only while the main program runs, never with bank
   3Fh mapped (snd_far and the VBL map it and put 8000h back before any return): the Pico+ rule holds
   for code anywhere in A000h-BFFFh (V engine_map 4.6).
@@ -275,9 +284,9 @@ a step here needs one of them, it says so.
 
 ## 4. The type banks (item 3)
 
-### 4.1 FAR4 and the helper
+### 4.1 FAR6 and the helper
 
-- `msx/far4.asm`, assembled by mkrom after far3 (`--far msx/far4.asm`), `org FAR_AT`, its jump table
+- `msx/far6.asm`, assembled by mkrom after far3 (`--far msx/far6.asm`), `org FAR_AT`, its jump table
   first, at fixed offsets shared by every type bank (a later bank for maps 5-7's types keeps them):
 
   | Entry | Called from | Does |
@@ -288,7 +297,7 @@ a step here needs one of them, it says so.
   | +9 ty_ai | x_ai3's fall-through (RAM3) | the type's tick |
   | +12 ty_move | en_move's start (table types) | the margins by type, x and y |
   | +15 ty_hits | en_hits's start (table types) | his shots, his punch, its touch (4.4) |
-  | +18 ty_death | en_death, before dscr3 | HL -> its death script (in FAR4, read at once) |
+  | +18 ty_death | en_death, before dscr3 | HL -> its death script (in FAR6, read at once) |
   | +21 ty_hop | x_hop's fall-through (RAM3) | its hop at death ($5CA8, $5D60 by type) |
   | +24 ty_pts | score_add's not-found path | DE = its points (BCD), then score_de |
 
@@ -301,7 +310,7 @@ a step here needs one of them, it says so.
   map_load, fo_init; sp_rec and en_spawn no longer do: section 5). The fixed helpers it may call:
   box_hit, robo_body, abs_hl, en_damage, robo_loss, en_sfx (snd_far restores 8000h), score_de,
   gnd_probe (map_word restores 8000h), eb_fire, en_dir16, o_face, o_gwalk, o_frames, en_muzzle.
-  After a hook returns, A000h holds FAR4: callers that read A000h map it again (today's convention).
+  After a hook returns, A000h holds FAR6: callers that read A000h map it again (today's convention).
 
 ### 4.2 Which types the bank handles
 
@@ -328,7 +337,7 @@ stays.
 About +88 bytes of fixed code and +4 of RAM3 (14 free) for the type hooks. en_rec's EN2 branch (2.2)
 and x_en_room's slot-0 block (7.1) are other steps' bytes.
 
-### 4.4 A type's record (FAR4's `ty_rec`, read only by FAR4)
+### 4.4 A type's record (FAR6's `ty_rec`, read only by FAR6)
 
 | Field | Arcade source (V) | Map 2's values |
 |---|---|---|
@@ -348,7 +357,7 @@ and x_en_room's slot-0 block (7.1) are other steps' bytes.
 $11 and the van are not slot objects here ($11 is a solid, 7.3; the van a boss, 7.6): their numbers
 above serve the solids module and the boss bank.
 
-- **ty_hits** (about 350 bytes of FAR4) is en_hits (enemies.asm:307-538) with the record's numbers:
+- **ty_hits** (about 350 bytes of FAR6) is en_hits (enemies.asm:307-538) with the record's numbers:
   1. his shots: each live shot against the type's boxes for its frame, only while its hit class says
      so; the damage by weapon from $4B70 (V today: 1, 1, 4, 12 for weapons 0-3); an armoured type
      takes 0 from weapons 0-2 and spends the shot; weapons 2 and 3 pass through, each object once
@@ -375,8 +384,8 @@ type:
 
 ### 4.6 Later type banks
 
-`st_xbank` names a map's type bank, so maps 5-7's types can live in a FAR7 with the same entry table
-when FAR4 fills (I: about F8, with maps 3 and 4's types).
+`st_xbank` names a map's type bank, so maps 5-7's types can live in a FAR8 with the same entry table
+when FAR6 fills (I: about F8, with maps 3 and 4's types).
 
 ## 5. The spawn record (item 4)
 
@@ -572,7 +581,7 @@ fb_cq and fb_mayq in robocop2/msx/field.asm), or the van uses page flipping (6.7
 - A job: about 15-25 ms of VDP without the bubble, 30-50 ms with it (I); the bubble's blink asks two
   jobs every 16 ticks.
 
-**The van $0C** (map 2's boss, FAR6, on ED-209's pattern, not a mover):
+**The van $0C** (map 2's boss, FAR7, on ED-209's pattern, not a mover):
 - Its parts at 100 % (V today: 4-bpp slabs): body 5,472, wheels 1 KB (one wheel's two frames, drawn
   twice 118 px apart), the window gunman 592, the muzzle flash 128, the door 1,216, the smoke about
   3 KB (one cloud's four frames, drawn three times): about 11.4 KB.
@@ -647,7 +656,7 @@ take it, else ask the user about (1).
   over both, and the HELP bubble (48 x 32, from 55 to 8 px left of her x and 87 to 56 px above her
   feet, 14 ticks on and 2 off) over every sprite. Her hit flash is frame 7 (arms up) in the flash's
   greens for 2 ticks.
-- **$03's logic** (FAR4, about 0.5 KB; types_map2 1(a), V): the script $832A by +$2E (en_scr): (1,
+- **$03's logic** (FAR6, about 0.5 KB; types_map2 1(a), V): the script $832A by +$2E (en_scr): (1,
   FF) walk in at 1.5 px a tick toward RoboCop's side, frames 1-3 every 4 ticks, until within 88 px
   or a wall, sound $4D once when first in view (camera + 8 < x <= camera + 248), then +$38 counts to
   26 (a tick at a time, only in a walk-in and while he is 88 px or more away; cleared at each
@@ -660,7 +669,7 @@ take it, else ask the user about (1).
   once and skip two pairs. Once his hostage is gone he is shootable for good (+$3A, hit class 7).
   Not shootable otherwise (class 4). His touch counts only while he is exposed: RoboCop -3 and
   knocked back 8, he -1 and bounces at 8.0, with no fixed pause between two touches (4.4).
-- **$04's logic** (FAR4, about 0.35 KB + the glue 0.2): held: she copies his x, y and speeds every
+- **$04's logic** (FAR6, about 0.35 KB + the glue 0.2): held: she copies his x, y and speeds every
   tick (slot 0's block, already stepped this tick: she is one step ahead of him in the way he
   moves); frames 6, 5 every 16 ticks (6 first), never mirrored; +$43 counts 0-15 (the bubble's
   blink, shown below 14); while he is exposed (his class bit 0) the bubble flag is set and she is
@@ -676,13 +685,13 @@ take it, else ask the user about (1).
   it), so a dying hostage that x_en_room makes give way also ends the slot.
 - en_update sets `db_own0` = sl_blk at its start (fixed +6), so map 1 runs as today.
 - **ROM and code:** the taker's slabs 6.4 KB (0.8 bank); her sprites about 2.5 KB a palette (0.6
-  bank for map 2's two); FAR4 about 1.05 KB; overlay 45 bytes; fixed about +16.
+  bank for map 2's two); FAR6 about 1.05 KB; overlay 45 bytes; fixed about +16.
 
 ### 7.2 $09, the chainsaw thug (sprites at 75 %)
 
 - EN2's `09:12*0.75`, stored in the facing MAME shows most (every frame within 3 a line and 10 boxes
   at 75 %: types_map2 2(d)); 19 frames, about 1-1.5 banks one facing. The street slot.
-- Logic (FAR4, about 0.7 KB; types_map2 2(a), V): eight states by +$38 (ty_x): init (facing him,
+- Logic (FAR6, about 0.7 KB; types_map2 2(a), V): eight states by +$38 (ty_x): init (facing him,
   direction 4 or 12 of the 16 in $11322), walk in at 3 px a tick to 16 <= |x - camera| < 240, 10
   ticks still, the leap (vy -18, 5.44 px a tick across; from the first tick that begins 80 px up:
   hit class 3 and its own gravity, 1 a tick to 7, added before the move: the rise is 18, 17, 16, 15,
@@ -755,13 +764,13 @@ take it, else ask the user about (1).
   colour a line; one on screen, so its two
   patterns go into the shots' slots 59-60 when it fires (no shot of weapon 0 is on screen then:
   x_w_room), weapon 0's put back at its next press. The HUD: a second icon cell (msxhud.py). Code:
-  shot_new's weapon 2 path in FAR4 through a stub (RAM3 is full), en_hits's damage by code and
+  shot_new's weapon 2 path in FAR6 through a stub (RAM3 is full), en_hits's damage by code and
   pass-through (+25 fixed).
 
 ### 7.5 $01's first action, v2 and v5; $1D v2
 
 - $01's $FF/$FE (5.2): in o1_ai (obj01.asm:9) `ld a,(en_act) / cp 0FEh / jp nc,o1_first_x` (+7
-  fixed; the wait and the intro in FAR4, 60 bytes): not drawn (en_hid) and not hit during $FF;
+  fixed; the wait and the intro in FAR6, 60 bytes): not drawn (en_hid) and not hit during $FF;
   frames 13-16 **5 ticks each** during $FE (frame 13 from S + 1, or S + the delay), facing right,
   not hit; then the script from its start (S + 21, 52, 84, 116 for delays 0, 32, 64, 96). Frames
   13-16 are in ENE and EN2.
@@ -781,7 +790,7 @@ take it, else ask the user about (1).
   th_scr2 exists: V): a throw every 50 ticks; +$27 3 (no gravity). In the arcade a grenade is a
   target from its first tick (100 points when shot or when it touches him), and lands only on $81.
 
-### 7.6 The van $0C, its riders and passengers (FAR6)
+### 7.6 The van $0C, its riders and passengers (FAR7)
 
 - **The boss frame for maps 2-7** (FAR, ed209.asm): et_wait (117-134) gates on `st_one`; a map with
   `st_bbank` nonzero calls that bank instead (a fixed stub mapping it and FAR back), and ED_PH keeps
@@ -886,13 +895,13 @@ gates passed; a step that fails is kept as a patch in its folder and reverted.
 | Step | Work | Check | Room (I) |
 |---|---|---|---|
 | a0 | Measure the room after F4b/F4c (mkrom's sizes). If F4c has not, build tickreplay.tcl and tracediff.py | the tool against itself (two runs equal) and against a known change (a diff) | none |
-| a1 | FAR4 (its jump table, `ret`s) and FAR5 created; bikevdp.asm, bike_tab.inc and a copy of gn_copy/gc_go moved to FAR5; the three stubs | G1, G2 (map 1 with its bike; map 2's bikes as before, wrong until a8 if F4b has not fixed them), G3, G4 | FAR -1,735; FAR5 +2,040; fixed +30 |
-| a2 | Only if the fixed code has fewer than 400 bytes free: field.asm's job (fo_feed .. fo_where) to FAR5 through stubs | G1 (map 1's and map 5's gunmen up high, map 2's six), G2, G3 | fixed -1,000; FAR5 +1,030 |
+| a1 | FAR6 (its jump table, `ret`s) created. Done by room r1 (2026-11-14, build/archive/m2/room/r1.md): FAR4 and FAR5 created, bikevdp.asm, bike_tab.inc and a copy of gn_copy/gc_go moved to FAR5, the three stubs | G1, G2 (map 1 with its bike; map 2's bikes as before, wrong until a8 if F4b has not fixed them), G3, G4 | r1 measured: FAR -1,836; FAR5 +2,134; fixed +31 |
+| a2 | Done by room r1: field.asm's job (fo_feed .. fo_go, msx/fojob.asm) to FAR5, feed_step mapping FAR5, the RAM code's calls through FAR5's jump table | G1 (map 1's and map 5's gunmen up high, map 2's six), G2, G3 | r1 measured: fixed -1,001; FAR5 +1,029 |
 | a3 | DR_PIC and DR_SETPIC words, DR_MIR bit; checkframe.py's word | G1, G2 (with the layout's shift), G6 | fixed +10; RAM +6 |
 | a4 | bitrev at CC00h (FAR2); en_rows' mirror; outm32 and the MAPRAM overlay mechanism (`--ramx` in mkrom, its copy by game_init in maps 2-7); en_upload's branches; checkframe's mirror model. Lab 91: in maps 2 and 5, stage 1's left-facing thugs drawn as their right pictures with DR_MIR forced | lab 91: G1 exact with the mirror model on the five machines, G3 (the uploads' cost on the Expert's busy window); product: G2, G6 | fixed +26; FAR2 +40; overlay 110 |
 | a5 | EN2: msxenemies.py `--en2` and its options; er2 in the overlay; ene_b; st_ebank, st_xbank and st_bbank (ST_LEN 14 -> 17, stages.inc, stage_set); pool_src_e. Lab 92: map 2 with an EN2 of stage 1's types one facing in stage 1's palette (a lab blob, never shipped) | lab 92: G1 with EN2's npz, G3; ENE's SHA unchanged; product G2, G6 | fixed +16; overlay +60; RAM +3 |
 | a6 | The 17-byte record: spawnlist.py, mkrom's nrec, spawn1.inc, sp_rec at 8000h | G2 on maps 1, 2, 3, 5 | ROM +1.5 KB |
-| a7 | The type hooks (4.3), tyx, ty_has, ty_idx and ty_init, sh_hit; FAR4's generic ty_* with an empty ty_list. Lab 93: $2B routed through the table (its record = the inline code's numbers) in maps 1 and 2 | lab 93: G2 equal to the product tick by tick; product G2, G6 | fixed +88; RAM3 +4; FAR4 about 1.0 KB |
+| a7 | The type hooks (4.3), tyx, ty_has, ty_idx and ty_init, sh_hit; FAR6's generic ty_* with an empty ty_list. Lab 93: $2B routed through the table (its record = the inline code's numbers) in maps 1 and 2 | lab 93: G2 equal to the product tick by tick; product G2, G6 | fixed +88; RAM3 +4; FAR6 about 1.0 KB |
 | a8 | The generalised mover (6.2-6.5): actors, classes, homes by map, the rows test, the trim before a row job, vr_done's marks, vm_copy's seam split, grenades and the boom over a mover. Map 2's bikes in their home (8.2's fault 2, if F4b has not fixed it). Lab 94: a scripted climb across a bike to drive the trim and the seam | G1 (maps 1 and 2 with the bike's model), G2 map 1, G3, G4 with the VRAM write watch; lab 94: G1, G4 | FAR5 +600; RAM 32 an actor |
 | a9 | The field objects by rows (fo_where's rows, fo_row_done, the erase before a row job) | G1 map 2 (its six $02 with the camera moving up and down), map 5 unchanged (G2) | FAR5 or fixed +120 |
 | a10 | ldtab at C200h and the line loader; msxfield.py `--one` and fo_init's mirrored half (maps 2-7 under option A). Lab 95: map 1's atlas loaded as facing 0 plus its mirror | lab 95: G1 with the mirror model; product G2, G6 | FAR2 +40; FAR5 +80 |
@@ -901,12 +910,12 @@ gates passed; a step that fails is kept as a patch in its folder and reverted.
 
 | Step | Work | Check | Room (I) |
 |---|---|---|---|
-| b1 | $01's first action ($FF, $FE), v2's script and action 7, v5's coupling; $1D v2 | G1 on map 2's groups at (687, 479) and (959, 735) (32 ticks apart, rising 13-16); G3 | FAR4 +0.3 KB; fixed +13 |
-| b2 | The hostage slot H, the pairing, H_STEP, the street rule; $03 (FAR4 and the taker's class in FAR5, its slabs one facing) and $04 (EN2, palettes 9 and 10); sounds $4D, $4F | G1 on both pairs (checkframe: the taker's mover model and her sprites through db_own0), the bubble's blink, a release, a shot hostage; G3; G4 | FAR4 +1.05 KB; FAR5 +0.3 KB; ROM 1.4 banks + 2.5 banks of PCM |
-| b3 | $09 at 75 % (EN2) and its logic; sound $13 | G1 at (431, 479) and (959, 479): the leap over him, the attack, a kill; G3 | FAR4 +0.7 KB; ROM 1-1.5 banks + 1 bank of PCM |
-| b4 | The solids of ROM maps: the cell overlay, map 2's crates and pickups, the $11 bars; weapon 2 and its HUD icon | G1: a crate broken, the camera away and back (its cells broken), the bars dropped and punched twice, weapon 2's shot through two thugs; G2 map 1 (its crates untouched) | FAR5 +0.9 KB; FAR4 +0.2 KB; fixed +31; ROM about 0.7 bank of tiles |
+| b1 | $01's first action ($FF, $FE), v2's script and action 7, v5's coupling; $1D v2 | G1 on map 2's groups at (687, 479) and (959, 735) (32 ticks apart, rising 13-16); G3 | FAR6 +0.3 KB; fixed +13 |
+| b2 | The hostage slot H, the pairing, H_STEP, the street rule; $03 (FAR6 and the taker's class in FAR5, its slabs one facing) and $04 (EN2, palettes 9 and 10); sounds $4D, $4F | G1 on both pairs (checkframe: the taker's mover model and her sprites through db_own0), the bubble's blink, a release, a shot hostage; G3; G4 | FAR6 +1.05 KB; FAR5 +0.3 KB; ROM 1.4 banks + 2.5 banks of PCM |
+| b3 | $09 at 75 % (EN2) and its logic; sound $13 | G1 at (431, 479) and (959, 479): the leap over him, the attack, a kill; G3 | FAR6 +0.7 KB; ROM 1-1.5 banks + 1 bank of PCM |
+| b4 | The solids of ROM maps: the cell overlay, map 2's crates and pickups, the $11 bars; weapon 2 and its HUD icon | G1: a crate broken, the camera away and back (its cells broken), the bars dropped and punched twice, weapon 2's shot through two thugs; G2 map 1 (its crates untouched) | FAR5 +0.9 KB; FAR6 +0.2 KB; fixed +31; ROM about 0.7 bank of tiles |
 | b5 | $0A, $0B into map 2's tiles (levelprops) | G1 at their places | ROM about 0.2 bank |
-| b6 | The van: the boss frame for maps 2-7, FAR6, its cells and job, the riders and passengers (virtual records), the end; sounds $19, $1A. The tearing measure (6.6) decides the copy | G1 on the fight, the unload and the clear; G3 (the fight's longest tick); G4; G7 if page flipping | FAR6 about 3 KB; FAR +40; ROM 1.4 banks + 1.2 banks of PCM |
+| b6 | The van: the boss frame for maps 2-7, FAR7, its cells and job, the riders and passengers (virtual records), the end; sounds $19, $1A. The tearing measure (6.6) decides the copy | G1 on the fight, the unload and the clear; G3 (the fight's longest tick); G4; G7 if page flipping | FAR7 about 3 KB; FAR +40; ROM 1.4 banks + 1.2 banks of PCM |
 | b7 | A test build of round 2 for the user, with its notes (the looks of 10) | the user's machines | |
 
 ## 10. For the user, and open
