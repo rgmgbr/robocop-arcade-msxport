@@ -1169,6 +1169,11 @@ div3:                           ; (50 Hz) n / 3, n 0-255
 ; takes the slot when it plays on one of its YM2203 voices (the arcade's: a new effect there replaces
 ; the old), when free, or when its priority is not above the new one's (the stage clear's voice and
 ; jingle 3, voices 2, effects and his shots 1, the enemies' bullets 0).
+; His punch's $3F and the cry of the thug it kills come in one batch ($3F first: msx/enemies.asm
+; en_hits, then en_damage or en_death), as the arcade sends them in one frame for the OKI to play at
+; once: a cry, $48 or $49, while the slot holds $3F (or a pair) asked in this batch and not started
+; (state 3: every earlier one has started by this batch's requests) plays the pair, the arcade's mix of
+; both, in their place (its row the cry's + 8: tools/msxsfx.py PAIRS).
 pcm_req:
         cp 050h                 ; (50h-5Fh a projectile's type, 60h-63h his weapon: their commands)
         jr c,pq_cmd
@@ -1184,7 +1189,24 @@ pcm_req:
         ret z
 pq_cmd:
         ld c,a
-        ld l,a
+        sub 048h
+        cp 2
+        jr nc,pq_row            ; (not a cry $48, $49)
+        ld a,(pcm_s+PS_ON)
+        cp 3
+        jr nz,pq_row
+        ld a,(pcm_s+PS_CMD)
+        cp 03Fh
+        jr z,pq_pair
+        and 0FEh                ; (a pair's rows 50h, 51h: the last cry's)
+        cp 050h
+        jr nz,pq_row
+pq_pair:
+        ld a,c
+        add a,8
+        ld c,a
+pq_row:
+        ld l,c
         ld h,0
         add hl,hl
         add hl,hl
