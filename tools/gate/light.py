@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""light.py --labels BASE LIGHT...: the police car's light at map 1's start, from the light probe's
+"""light.py --labels BASE LIGHT...: the police car's light at a map's start, from the light probe's
 logs (OUT/TAG_light.txt, tools/gate/probes.tcl p1_go: a line at each pass of the light's row loop,
 props.asm anu5: "<time> sha <bank at A000h> ph <phase> hl <source> de <VRAM A13-A0> hi <A16-A14>
 b <rows left> bytes <the AN_NB bytes the CPU sees at HL>").
 
 The light's phases are FAR2's data (an_data38 for the V9938, an_data58 for the V9958: AN_PH phases of
-AN_NR rows of AN_NB bytes). From test84 to test89 the loop read them with another bank at A000h and
+AN_NR rows of AN_NB bytes; since map 2's look each map's car its own, an38_<map> and an58_<map>, anim.inc
+by tools/mkrom.py). From test84 to test89 the loop read them with another bank at A000h and
 wrote garbage, a few wrong pixels at the car that the standard frames never showed (the camera had
 left). The gate, for every write of every log:
   - FAR2 is the bank at A000h (sha = FAR2_BANK);
-  - HL is the phase's row in one of the two tables, the same table through a log;
+  - HL is the phase's row in one of the tables, the same table through a log;
   - the bytes the CPU sees are the ROM's bytes there.
 The light's frames themselves are checked by frames.py on the probe's dumps.
 
@@ -31,6 +32,10 @@ def run(lab: Labels, logs: list, gate: str = "light") -> tuple:
     far2, far_at = lab("FAR2_BANK"), lab("FAR_AT")
     nr, nb, nph = lab("AN_NR"), lab("AN_NB"), lab("AN_PH")
     tables = {"an_data38": lab("an_data38", "far2"), "an_data58": lab("an_data58", "far2")}
+    for m in range(2, 8):                   # (each map's car: msx/gameinit_far.asm an_tab)
+        for v in ("38", "58"):
+            if "an%s_%d" % (v, m) in lab.by.get("far2", {}):
+                tables["an%s_%d" % (v, m)] = lab("an%s_%d" % (v, m), "far2")
     out, total, bad = [], 0, []
     for p in logs:
         if not os.path.exists(p):
@@ -51,14 +56,14 @@ def run(lab: Labels, logs: list, gate: str = "light") -> tuple:
                 t = next((name for name, at in tables.items()
                           if 0 <= ph < nph and hl == at + (ph * nr + nr - rows) * nb), None)
                 if t is None:
-                    faults.append("%s: HL %04X is not phase %d's row %d of an_data38 or an_data58" % (w[0], hl, ph, nr - rows))
+                    faults.append("%s: HL %04X is not phase %d's row %d of a light's table (%s)" % (w[0], hl, ph, nr - rows, ", ".join(tables)))
                     continue
                 used.add(t)
                 want = rom[far2 * PAGE + hl - far_at:][:nb]
                 if seen != want:
                     faults.append("%s: bytes %s, the ROM's %s" % (w[0], seen.hex(" "), want.hex(" ")))
         if len(used) > 1:
-            faults.append("both tables used")
+            faults.append("tables %s used" % ", ".join(sorted(used)))
         if not n:
             faults.append("no write logged")
         total += n

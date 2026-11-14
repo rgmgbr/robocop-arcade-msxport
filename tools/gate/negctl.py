@@ -55,6 +55,13 @@ default); RUN itself is only read.
   37 runs        the ROM replaced by its cheat build's bytes after the runs
   38 runs        the gate queue's result file without g_m1's line
   39 runs        the gate's job file with 10 of its 24 jobs
+  M9 map 2's look (2026-11-14: a map 2 of maps 2-7's set; the run of a build that shows it)
+  41 frames      a map 2 dump judged with stage 1's set (checkframe's CHECKFRAME_SET=st1)
+  42 frames      a map 2 dump's gunman up high of object palette 8 drawn from palette 10's atlas
+                 (CHECKFRAME_ATLAS=one)
+  43 frames      a map 2 dump whose enemy sprite's DR_MIR is flipped (the picture not its type's)
+  44 palseq      one VBL write of map 2's entry 8 in e_m2's timing log as map 1's (a stale palette)
+  45 texts       the cheat chain's READY? on map 2 with its entry 11 map 2's red (its edge not map 1's)
   M8 the bank lists (far4 to far7: a build has them when its labels name FAR<n>_BANK)
   40 runs        a FAR5 .bin of another build beside the ROM (the cheat build's .far5.bin, or its
                  .far3.bin when it has no FAR5 or the same one); the unbroken copy has the ROM's own
@@ -68,6 +75,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import glob
 import io
 import os
 import re
@@ -81,6 +89,8 @@ import gap3  # noqa: E402
 import holds  # noqa: E402
 import idelay  # noqa: E402
 import immscan  # noqa: E402
+import palseq  # noqa: E402
+import texts  # noqa: E402
 import r800cmp  # noqa: E402
 import report  # noqa: E402
 import speed  # noqa: E402
@@ -394,6 +404,7 @@ class Controls:
         self.m4()
         self.m5()
         self.m6()
+        self.m9()
 
     def b1(self):
         """B1: a stop of 0.9 s and a game that stops for good, in map 2's window, against the unbroken logs."""
@@ -624,6 +635,79 @@ class Controls:
         what, good5, bad5 = self.far5_copies(clab)
         self.control("runs", what, lambda: faults(runq, good5), lambda: faults(runq, bad5))
 
+    def m9(self):
+        """M9: map 2's look (2026-11-14): each map judged with its own set, each gunman with his palette's
+        atlas, each picture the one its type makes, each palette write its map's."""
+        lab, w, conv = self.lab, self.w, self.a.conv
+        dumps = sorted(glob.glob(os.path.join(self.run, "dumps", "[excp]_m2_0*.vram")))
+        if not dumps:
+            raise GateError("negctl: the run has no map 2 dumps (m2)")
+        vars0 = lab("VARS")
+
+        def ram_of(prefix):
+            with open(prefix + ".ram", "rb") as f:
+                return f.read()
+        g8 = sp = None                      # (a dump with a palette-8 gunman drawn, one with an enemy sprite)
+        for d in dumps:
+            pre = d[:-5]
+            r = ram_of(pre)
+            for k in range(5):
+                blk = lab("fo_blk") - vars0 + k * lab("SL_LEN")
+                if r[lab("fo_pic") - vars0 + k] & 7 and r[blk + lab("en_pal") - lab("en_on")] == 8 and g8 is None:
+                    g8 = pre
+            if sp is None and r[lab("db_blk") - vars0 + lab("DR_ON")]:
+                sp = pre
+        x2 = dumps[0][:-5]
+        self.control("frames", "%s (map 2) judged with stage 1's set (CHECKFRAME_SET=st1)" % os.path.basename(x2),
+                     lambda: frames.run(lab, [x2], conv),
+                     lambda: with_env({"CHECKFRAME_SET": "st1"}, frames.run, lab, [x2], conv))
+        if g8 is None:
+            raise GateError("negctl: no map 2 dump of the run shows a gunman up high in object palette 8")
+        self.control("frames", "%s's gunman of object palette 8 drawn from palette 10's atlas (CHECKFRAME_ATLAS=one)"
+                     % os.path.basename(g8), lambda: frames.run(lab, [g8], conv),
+                     lambda: with_env({"CHECKFRAME_ATLAS": "one"}, frames.run, lab, [g8], conv))
+        if sp is None:
+            raise GateError("negctl: no map 2 dump of the run draws an enemy in sprite slot 0")
+        copy_dump(sp, w("neg_pic"))
+        at = lab("db_blk") - vars0 + lab("DR_PIC") + 1
+        old = poke(w("neg_pic.ram"), at, 0)
+        poke(w("neg_pic.ram"), at, old ^ 0x80)
+        self.control("frames", "%s: slot 0's DR_MIR flipped (DR_PIC's high byte %02Xh -> %02Xh)" % (os.path.basename(sp), old, old ^ 0x80),
+                     lambda: frames.run(lab, [sp], conv), lambda: frames.run(lab, [w("neg_pic")], conv))
+        tl = self.src("e_m2_tl.txt")
+        with open(tl) as f:
+            lines = f.readlines()
+        p1 = palseq.map_palette(palseq.conv_dir(conv), 1)
+        new = " P8=%d,%d@" % (p1[16], p1[17])
+        done = None
+        for i, line in enumerate(lines):
+            m = re.search(r" P8=(\d+),(\d+)@", line)
+            if line.startswith("V ") and line.split()[2:3] == ["M2"] and m and i > len(lines) // 2 and m.group(0) != new:
+                done = (i, m.group(0))
+                lines[i] = line.replace(m.group(0), new, 1)
+                break
+        if done is None:
+            raise GateError("negctl: e_m2_tl.txt has no VBL write of map 2's entry 8 in its second half")
+        with open(w("neg_palseq_tl.txt"), "w") as f:
+            f.writelines(lines)
+        self.control("palseq", "e_m2_tl.txt line %d: the VBL's entry 8 written as map 1's (%s -> %s)" % (
+                     done[0] + 1, done[1].strip(), new.strip()),
+                     lambda: palseq.run([tl], conv), lambda: palseq.run([w("neg_palseq_tl.txt")], conv))
+        rdy = sorted(glob.glob(os.path.join(self.run, "dumps", "x_ch_rdy[0-9]*.vram")))
+        if len(rdy) < 2:
+            raise GateError("negctl: the cheat chain made no READY? dumps (x_ch_rdy1, x_ch_rdy2)")
+        r1, r2 = rdy[0][:-5], rdy[1][:-5]
+        clab = Labels(os.path.join(self.a.roms, "game_" + self.a.cheat)) if self.a.cheat else lab
+        copy_dump(r2, w("x_ch_rdy2"))
+        p2 = palseq.map_palette(palseq.conv_dir(conv), 2)
+        with open(w("x_ch_rdy2.pal")) as f:
+            pv = [int(x) for x in f.read().split()]
+        pv[22], pv[23] = p2[22], p2[23]
+        with open(w("x_ch_rdy2.pal"), "w") as f:
+            f.write(" ".join(map(str, pv)) + "\n")
+        self.control("texts", "x_ch_rdy2 (map 2's READY?) with its entry 11 map 2's red (%d,%d)" % (p2[22], p2[23]),
+                     lambda: texts.run(clab, [r1, r2]), lambda: texts.run(clab, [r1, w("x_ch_rdy2")]))
+
     def far5_copies(self, clab: Labels):
         """Two copies of the ROM's files for control 40, in neg_far5_good and neg_far5_bad: the same
         labels, each with a FAR5 (the build's own; or, in a build without one, FAR5_BANK = FAR3_BANK + 2
@@ -688,6 +772,20 @@ class Controls:
             if not os.path.exists(self.w(name)):
                 os.symlink(srcp, self.w(name))
         return trram.run(self.lab, self.lab, self.w("e_r1_ram.txt"), self.w("neg_ram.txt"), self.work)
+
+
+def with_env(env: dict, fn, *args, **kw):
+    """fn(*args, **kw) with these environment variables set (checkframe's controls), then as before."""
+    old = {k: os.environ.get(k) for k in env}
+    os.environ.update(env)
+    try:
+        return fn(*args, **kw)
+    finally:
+        for k, v in old.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
 
 
 def glob_queues(run: str) -> list:

@@ -12,7 +12,10 @@
 #   6  map 1 in play again: a dump at +3 s, the end at +6 s.
 # OUT/TAG_cheat.txt: a state line every 0.25 s (the round, the map, flow, his energy, lives and state,
 # the clock, ck_arm, ED-209's phase, r_hurt, demo, mus_q, t_run, the accesses too fast so far) and
-# "<time> NOTE <text>" at each step and key. Dumps: OUT/dumps/TAG_m1, _m2, _m5, _m1b.
+# "<time> NOTE <text>" at each step and key. Dumps: OUT/dumps/TAG_m1, _m2, _m5, _m1b; and at each round's
+# PLAYER 1 READY? (x_st_open's start + 0.6 s, at the next VBL's end, iv_shpal: the play field's colours
+# written, as lines 0-199 show them; map 2's look) TAG_rdy1, _rdy2, ...: tools/gate/texts.py compares
+# them with the first one, map 1's.
 proc ch_go {rom machine tag seed} {
     gt_begin $rom $machine $tag [list ch_run $seed]
 }
@@ -24,8 +27,24 @@ proc ch_run {seed} {
     set ::ch_f [gt_open ${::gt_tag}_cheat.txt]
     set ::ch_step 1
     set ::ch_end 400.0
+    set ::ch_rn 0
+    debug set_bp [L x_st_open far2] "\[debug read memory [L sh_a]\] == [L FAR2_BANK]" ch_rdy
     after time 1.0 ch_log
     after time 1.0 ch_poll
+}
+proc ch_rdy {} {
+    set n [incr ::ch_rn]
+    lappend ::gt_asked ${::gt_tag}_rdy$n
+    after time 0.6 [list ch_rdy_arm ${::gt_tag}_rdy$n]
+}
+proc ch_rdy_arm {name} {
+    set ::ch_rbp [debug set_bp [L iv_shpal] $::gt_code [list ch_rdy_dump $name]]
+}
+proc ch_rdy_dump {name} {
+    debug remove_bp $::ch_rbp
+    rg_dump [file join $::GT_OUT dumps $name]
+    lappend ::gt_dumped "$name [format %.3f [machine_info time]] map [B st_map] round [B st_round] flow [B flow]"
+    ch_note "READY? dump $name map [B st_map]"
 }
 proc ch_state {} {
     return "[format %.2f [machine_info time]] round [B st_round] map [B st_map] flow [B flow] energy [B r_energy] lives [B lives] state [B r_state] time [format %x [B t_min]]:[format %02x [B t_sec]] arm [B ck_arm] ed [B ED_PH] hurt [B r_hurt] demo [B demo] musq [B mus_q] run [B t_run] tf $::rg_tf"

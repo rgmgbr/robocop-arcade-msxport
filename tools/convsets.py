@@ -70,10 +70,14 @@ def set_of(n: int) -> str:
     return M27 if n in BUILT else ST1
 
 
-def files(conv: Path, n: int) -> dict:
+def files(conv: Path, n: int, name: str | None = None) -> dict:
     """The files map n shows: its set's name, its scenery's prefix (.til, .map, .pal, ...), the
-    pictures' .npz by role (field: by object palette), ED-209's and the HUD's."""
-    name = set_of(n)
+    pictures' .npz by role (field: by object palette), ED-209's and the HUD's. name: another set's
+    (a negative control: a map judged with the set it does not show)."""
+    if name is None:
+        name = set_of(n)
+    elif name not in SETS:
+        raise ValueError(f"set {name}")
     s = SETS[name]
     d = Path(conv) / s["dir"]
     out = {"set": name, "stage": d / f"stage{n}", "enemies_format": s["enemies_format"],

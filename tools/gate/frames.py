@@ -3,8 +3,9 @@
           [--gate NAME] DUMP...
 
 The pictures: tools/checkframe.py on every dump (a prefix, its .vram, or a glob of them), each against
-the stage of the map it shows (st_map in the dump's RAM, by the label: DIR/stage<map>, with
-DIR/robocop_spr.npz and DIR/enemies_spr.npz). A frame passes only when its verdict line ends in
+the set of the map it shows (st_map in the dump's RAM, by the label: checkframe's `auto DIR`, tools/
+convsets.py's files: stage 1's for map 1 and the maps not yet BUILT, DIR/m27's for the others; since
+map 2's look). A frame passes only when its verdict line ends in
 "): exact" and says "palette grade" and "HUD exact" (checkframe compared the palette and the HUD; a
 missing label stops checkframe, exit 2); a line anywhere in checkframe's output with "NOT grade" (the
 palette is not the stage's under the grade in RAM) and a non-zero exit fail the gate too, and so does
@@ -36,6 +37,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gatelib import REPO, GateError, Labels, run_main, verdict  # noqa: E402
+sys.path.insert(0, os.path.join(REPO, "tools"))
+import convsets  # noqa: E402
 
 RAM_AT = "VARS"                     # a dump's .ram starts at this label (tools/openmsx_game.tcl rg_dump)
 LATE = 1.0                          # s: a dump made later than this after its second is another moment
@@ -118,12 +121,11 @@ def check_one(prefix: str, lab: Labels, conv: str, index: dict | None = None, wa
     if entry is not None and asked is not None and entry["time"] - asked > LATE:
         return dict(name=name, map=m, lines=[], rc=2, verdict="(made at %.3f s, %.2f s after its second: not that moment)" % (
             entry["time"], entry["time"] - asked))
-    stage = os.path.join(conv, "stage%d" % m)
+    stage = str(convsets.files(conv, m)["stage"])     # (the set the map shows: tools/convsets.py)
     if not os.path.exists(stage + ".til"):
-        return dict(name=name, map=m, lines=[], rc=2, verdict="(map %d: no stage in %s)" % (m, conv))
+        return dict(name=name, map=m, lines=[], rc=2, verdict="(map %d: no stage %s)" % (m, stage))
     r = subprocess.run(["nice", "-n", "15", venv_python(), "-I", os.path.join("tools", "checkframe.py"), prefix,
-                        lab.base + ".labels", stage, os.path.join(conv, "robocop_spr.npz"),
-                        os.path.join(conv, "enemies_spr.npz")], cwd=REPO, capture_output=True, text=True)
+                        lab.base + ".labels", "auto", conv], cwd=REPO, capture_output=True, text=True)
     lines = (r.stdout + r.stderr).splitlines()
     v = next((ln for ln in lines if ln.startswith(prefix + ":")), "(no verdict line)")
     return dict(name=name, map=m, lines=lines, rc=r.returncode, verdict=v[len(prefix) + 2:] if v.startswith(prefix) else v)

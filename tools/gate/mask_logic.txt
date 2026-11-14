@@ -27,6 +27,10 @@ hud_va hud_hi hud_two
 # the build (FAR2's addresses, the banks mapped; fx_phase: never read, the high byte of the attract
 # demo's FAR2 pointer that test92 stored into fx_line as a word)
 an_dat fx_line fx_phase sh_a sh_8 SNDR fx_cmd fx_addr st_strips
+# the build's banks of a map (its map's and spawn list's blobs, the enemies' blob: mkrom places them, and
+# maps 2-7's set moved them in map 2's look) and the police car's light's phase (a picture only: map 2's
+# car since map 2's look)
+st_mbank st_sbank st_ebank ene_b an_tick an_phase
 # the time: the VBLs, the clock
 vbl_count last_tick t_sub t_sec t_min
 # the VDP's queue, the scroll's progress, the tile cache
@@ -82,3 +86,8 @@ x_end+*
 # (st_one set) keeps its words there: compared
 @MAPRAM+768..MAPRAM+1279?st_one
 @MAPRAM+3072..MAPRAM+3327?st_one
+# maps 2-7: the set-up's tables in MAPRAM (msx/far4.asm x_map_set, map 2's look): LDTAB (the bike's
+# colours, C200h-C2FFh) and PAL_RAM (the map's palette under the grades, C900h-C95Fh): constants, not
+# logic; map 1's words there are compared
+@MAPRAM+512..MAPRAM+767?st_one
+@MAPRAM+2304..MAPRAM+2399?st_one
