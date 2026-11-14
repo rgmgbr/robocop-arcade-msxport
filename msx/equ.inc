@@ -88,6 +88,7 @@ RAMX_END:  equ 0C500h          ; docs/F5_DESIGN.md 1.3): x_game_init copies it f
 RAMX_SRC:  equ 08000h+RAM2_END-RAM2_AT+RAM3_END-RAM3_AT ; RAM3's room there, in every map but 1, whose
                                ; words lie there: only code behind a test of a byte outside MAPRAM calls it
 outm32:    equ RAMX_AT         ; its entry points (ramx.asm's jump table, in this order)
+en2_rec:   equ RAMX_AT+3
 BITREV:    equ 0CC00h          ; maps 2-7: each byte's bits reversed (x_game_init), for outm32
 FAR_AT:    equ 0A000h          ; code in a ROM bank (FAR_BANK: tools/mkrom.py) mapped at A000h while it
                                ; runs (msx/far.asm; its callers map it: ld a,FAR_BANK / ld (BANK_A000),a)

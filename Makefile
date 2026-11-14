@@ -109,6 +109,10 @@ CAD ?= 3,8,4,2
 # A lab build's switch (tools/mkrom.py --lab N: LAB in rom.inc, 0 in the product): the lab numbers of
 # docs/F5_DESIGN.md section 9 (91: stage 1's left-facing thugs drawn mirrored in maps 2-7). Never shipped.
 LAB ?=
+# The maps whose enemies' pictures come from the blob EN2 (tools/mkrom.py --en2: st_tab's st_ebank;
+# F5a a5), e.g. EN2MAPS=2, and the blob (tools/msxenemies.py --en2): none in the product yet
+EN2MAPS ?=
+EN2BLOB ?= $(BUILD)/conv/m27/enemies2.bin
 rom: msxlevel sprites enemies hud field ed209 boom gren bike music sfx front film
 	@mkdir -p $(BUILD)/rom
 	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin DB28 --inc $(BUILD)/rom/spawn1.inc
@@ -128,7 +132,7 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike music sfx front fil
 		--blobhi TITLE=$(BUILD)/conv/title.bin --blobhi STORY=$(BUILD)/conv/story.bin \
 		--blobhi BPP=$(BUILD)/conv/bp_pic.bin --blobhi BPD=$(BUILD)/conv/bp_data.bin \
 		--blobhi FILM1=$(BUILD)/conv/film1.bin --blobhi FILM2=$(BUILD)/conv/film2.bin \
-		--blobhi MUS=$(BUILD)/conv/music.bin \
+		--blobhi MUS=$(BUILD)/conv/music.bin $(if $(EN2MAPS),--blobhi EN2=$(EN2BLOB) --en2 $(EN2MAPS)) \
 		$(foreach m,$(MAPS),--map $(m)=$(BUILD)/conv/stage$(m))
 
 # The whole port's ROM budget (tools/rombudget.py, docs/ROM_BUDGET.md): every stage's tiles and every

@@ -696,6 +696,24 @@ build/archive/m2/conv/conv.md, sheets build/m2/conv/sheets):**
   parting (the Expert's walk lost its last life to ED-209 at 112 s where r1's beat it). The gate ties
   the overlay's code file to the ROM and masks the overlay and the table in maps 2-7.
 
+**F5a a5, EN2 (2026-11-14; report build/archive/m2/f5a/a3a5.md):**
+- st_tab's rows grow to 17 bytes (st_xbank, st_bbank, st_ebank); stage_set sets ene_b, the enemies'
+  blob's first bank (EN2's when the map's st_ebank is set, else ENE's). en_rec jumps to the overlay's
+  en2_rec in such a map: the EN2 search (type, +$13, gun, frame; one facing stored, DR_MIR for the
+  other), then the record as ENE's; pool_src_e reads ene_b. tools/mkrom.py --en2 MAPS (the Makefile's
+  EN2MAPS, EN2BLOB) puts the blob after the music and names its bank in those maps' rows: none in the
+  product. tools/msxenemies.py --en2 converts in stage 1's palette without --m27 (a lab's blob);
+  ENE's bytes are unchanged (SHA-256 750042cf...). checkframe.py reads EN2's npz in such a map.
+- TAG=93 (cheat): fixed 15,388 (15,412) -> 15,396 (15,420), 988 (964) free; FAR2 6,604 -> 6,636;
+  overlay 112 -> 277 (of 512); RAM +4.
+- Lab 92 (EN2MAPS=2, an EN2 of stage 1's types in stage 1's palette, one facing, 5 banks): map 2's 40
+  pictures exact with EN2's model (22 with a mirrored thug, on all five machines; with another EN2's
+  model 7 of the Expert's 8 fail), maps 1, 3 and 5 exact; the VDP rules PASS; map 2's busy window on
+  the Expert 19.1 ticks/s and 13.3 pictures/s against the product's 19.3 and 13.6.
+- The gate against r1: every picture exact; the split, the Hotbit and Pico+ rules PASS; same logic
+  over every tick on map 3, up to a known VDP gate elsewhere; speed, holds and stops fail only past a
+  parting.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:

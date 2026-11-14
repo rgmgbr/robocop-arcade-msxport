@@ -3,8 +3,11 @@
 
 ; --- the enemies (M3): two slots, each drawn in front of RoboCop from tools/msxenemies.py's records
 en_rec:                         ; IY -> the current slot's draw block: HL -> the working slot's record's m
-        ld a,ENE_BANK           ; (its bank at 8000h, in DR_BANK), B = its main entries (0: a type
-        call map8        ; without pictures); DR_PIC its picture
+        ld a,(st_ebank)         ; (its bank at 8000h, in DR_BANK), B = its main entries (0: a type
+        or a                    ; without pictures); DR_PIC its picture. A map with EN2 (st_ebank):
+        jp nz,en2_rec           ; the maps 2-7 overlay's search (msx/ramx.asm, F5a a5)
+        ld a,ENE_BANK
+        call map8
         ld a,(en_pal)           ; the type table: type, frames, first id (word); bit 7 set: drawn in
         cp 0Ch                  ; the object palette 12 (+$13 = 12: type $01 v3); bit 6 set: the
         ld a,(en_type)          ; frames that hold a gun with the bursts' gun (+$1E 2; the others
@@ -1537,9 +1540,9 @@ en_place:                       ; IY -> a slot's draw block: A = its rows' count
         or 080h
         ret
 
-pool_src_e:                     ; as pool_src, for the enemies' pool (blob ENE)
-        ld a,(hl)
-        add a,ENE_BANK
+pool_src_e:                     ; as pool_src, for the enemies' pool (blob ENE, or EN2: ene_b)
+        ld a,(ene_b)
+        add a,(hl)
         call mapa
         inc hl
         ld e,(hl)

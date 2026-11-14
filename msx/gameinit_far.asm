@@ -202,7 +202,8 @@ round_map:
 round_tab:
         db 1, 2, 0FFh, 4, 3, 0FFh, 5, 6, 7, 8
 
-; --- the map's values (msx/ram.inc st_cols to st_one) from its st_tab entry: A = the map (1-7)
+; --- the map's values (msx/ram.inc st_cols to st_ebank) from its st_tab entry: A = the map (1-7);
+; the enemies' blob (ene_b: EN2's first bank when the map has one, else ENE's)
 stage_set:
         ld (st_map),a
         dec a
@@ -210,16 +211,22 @@ stage_set:
         ld h,0
         ld e,l
         ld d,h
-        add hl,hl               ; x 14 (ST_LEN)
-        add hl,de
+        add hl,hl               ; x 17 (ST_LEN)
+        add hl,hl
+        add hl,hl
         add hl,hl
         add hl,de
-        add hl,hl
         ld de,st_tab
         add hl,de
         ld de,st_cols
         ld bc,ST_LEN
         ldir
+        ld a,(st_ebank)
+        or a
+        jr nz,ss_eb
+        ld a,ENE_BANK
+ss_eb:
+        ld (ene_b),a
         ld a,(st_map)           ; its st_tab2 row
         dec a
         ld l,a
@@ -257,7 +264,8 @@ st_tab:                         ; by map: columns (0: not converted yet, its rou
         db MAP_COLS             ; bytes in MAPRAM; the camera's last x; the spawner's end; the tiles', the
         dw MAP_COLS*2, MAP_COLS*16-256, 256+16*MAP_COLS       ; map's, the spawn list's banks; the
         db 0, MAP_BANK, SPN_BANK, SPAWN_N, 1, 3, 1    ; records; the tune; the minutes; map 1 (the
-ST_LEN:     equ 14                                    ; first: spare)
+        db 0, 0, 0              ; first: spare); the type bank, the boss bank, EN2's first bank (0: none)
+ST_LEN:     equ 17
         include "stages.inc"    ; (maps 2-7: tools/mkrom.py --map)
         include "strips.inc"    ; (each map's tile strips: tools/mkrom.py, E1)
         include "anim.inc"      ; (map58, the props' phases: read here only, out of the fixed code: F4)

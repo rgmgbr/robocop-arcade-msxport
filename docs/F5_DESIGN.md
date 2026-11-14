@@ -106,7 +106,7 @@ a step here needs one of them, it says so.
 | CC00h-CCFFh | 256 | `bitrev`: the sprites' bit-reverse table (built by game_init) | all (as built, a4: 2-7 only) |
 | E6ADh-E6ECh | 64 | `ty_idx`: per type, its record's index + 1 in the map's type bank (0: the fixed code's own paths) | all (0 in map 1) |
 | E6EDh-E6FFh | 19 | `h_on`, `h_rec`, `db_own0` (word), `ene_b`, `sh_hit` (3), `vm_cur`, `vm_rr`, `vm_n`, spare | all |
-| E2EAh on | +3 | st_tab grows from 14 to 17 bytes a map (ST_LEN): `st_xbank` (the type bank), `st_bbank` (the boss bank), `st_ebank` (EN2's first bank, 0: ENE) after st_one; st_carry and r_gnd..pg_nojump move up 3 (pg_nojump then at E2FCh; E2FDh-E2FFh free) | all |
+| E2EAh on | +3 | st_tab grows from 14 to 17 bytes a map (ST_LEN): `st_xbank` (the type bank), `st_bbank` (the boss bank), `st_ebank` (EN2's first bank, 0: ENE) after st_one; st_carry and r_gnd..pg_nojump move up 3 (pg_nojump then at E2FCh; E2FDh-E2FFh free). As built (a5): so, and `ene_b` at E6F1h | all |
 | E8F7h on | +6 | the two draw blocks grow by 3 each (section 3): st_strips..lf_k move up 6 (lf_k then at E8FCh; E8FDh-E8FFh free) | all |
 | C0C0h-C0FFh | 64 | the cell overlay's row bits (12) and the hostage pair's state | 2-7 |
 | C180h-C1FFh | 128 | `H_BLK` (41: the hostage slot's block), the movers' actors 1-2 (2 x 28) | 2-7 |
@@ -253,6 +253,22 @@ a step here needs one of them, it says so.
   keeps `look<pid>` and adds `face<pid>` (the stored facing). WHEEL_T and WHEEL_DX must equal ENE's.
   Without `--en2` the tool's output is byte-identical to today's (the Makefile's `enemies` target is
   unchanged: its SHA is part of every F5a check).
+- **As built (a5, 2026-11-14):**
+  - en_rec starts with `ld a,(st_ebank) / or a / jp nz,en2_rec` (7 bytes); its ENE path keeps the
+    constant ENE_BANK. The overlay's search is named en2_rec (budget.asm already has a label er2):
+    msx/ramx.asm, 162 bytes (the estimate was 60: absolute loads and IY stores are 3 bytes each); the
+    overlay holds 277 of its 512. It maps EN2's bank 0 itself (ene_b), so pool_src_e alone reads ene_b
+    (`ld a,(ene_b) / add a,(hl)`: +1 byte, +6 T an entry). Fixed code +8 in all.
+  - stage_set copies 17 bytes (x 17 as x 16 + 1) and sets ene_b (E6F1h: EN2's first bank when the
+    map's st_ebank is set, else ENE_BANK); st_one E2E9h, st_xbank E2EAh, st_bbank E2EBh, st_ebank
+    E2ECh, st_carry E2EDh .. pg_nojump E2FCh (E2FDh-E2FFh free). FAR2 +32 (stages.inc's rows 3 bytes
+    longer each).
+  - tools/mkrom.py `--en2 MAPS` names EN2's first bank in those maps' rows (the Makefile's EN2MAPS
+    and EN2BLOB: the blob goes in as a --blobhi, after the music, so no code bank moves); none in the
+    product yet. tools/msxenemies.py `--en2` without `--m27` converts in stage 1's palette (a lab's
+    blob). checkframe.py takes EN2's npz from m27/enemies2.npz beside the npz it is given when the
+    dump's st_ebank is set. The gate's same-logic mask leaves out the free bytes after pg_nojump
+    (named pg_nojump+1.., they would meet the other build's e_nb).
 - **checkframe.py** (its enemies' model, at `pid = ram[do + lab["DR_PIC"]]`): DR_PIC as a word; with
   DR_MIR the look is `np.fliplr(look)` with the anchor ax' = W - 2 - ax, and each cut pair's
   one-layer version flipped at x0' = W - 16 - x0; the npz is EN2's in maps 2-7 (its path by the
@@ -926,7 +942,7 @@ gates passed; a step that fails is kept as a patch in its folder and reverted.
 | a2 | Done by room r1: field.asm's job (fo_feed .. fo_go, msx/fojob.asm) to FAR5, feed_step mapping FAR5, the RAM code's calls through FAR5's jump table | G1 (map 1's and map 5's gunmen up high, map 2's six), G2, G3 | r1 measured: fixed -1,001; FAR5 +1,029 |
 | a3 | DR_PIC and DR_SETPIC words, DR_MIR bit; checkframe.py's word | G1, G2 (with the layout's shift), G6 | fixed +10; RAM +6. Measured (2026-11-14): fixed +19, FAR4 +6, RAM +6 |
 | a4 | bitrev at CC00h (FAR2); en_rows' mirror; outm32 and the MAPRAM overlay mechanism (`--ramx` in mkrom, its copy by game_init in maps 2-7); en_upload's branches; checkframe's mirror model. Lab 91: in maps 2 and 5, stage 1's left-facing thugs drawn as their right pictures with DR_MIR forced | lab 91: G1 exact with the mirror model on the five machines, G3 (the uploads' cost on the Expert's busy window); product: G2, G6 | fixed +26; FAR2 +40; overlay 110. Measured (2026-11-14): fixed +16, FAR2 +31, overlay 112 (in RAM2's bank) |
-| a5 | EN2: msxenemies.py `--en2` and its options; er2 in the overlay; ene_b; st_ebank, st_xbank and st_bbank (ST_LEN 14 -> 17, stages.inc, stage_set); pool_src_e. Lab 92: map 2 with an EN2 of stage 1's types one facing in stage 1's palette (a lab blob, never shipped) | lab 92: G1 with EN2's npz, G3; ENE's SHA unchanged; product G2, G6 | fixed +16; overlay +60; RAM +3 |
+| a5 | EN2: msxenemies.py `--en2` and its options; er2 in the overlay; ene_b; st_ebank, st_xbank and st_bbank (ST_LEN 14 -> 17, stages.inc, stage_set); pool_src_e. Lab 92: map 2 with an EN2 of stage 1's types one facing in stage 1's palette (a lab blob, never shipped) | lab 92: G1 with EN2's npz, G3; ENE's SHA unchanged; product G2, G6 | fixed +16; overlay +60; RAM +3. Measured (2026-11-14): fixed +8, FAR2 +32, overlay +165, RAM +4 (ene_b) |
 | a6 | The 17-byte record: spawnlist.py, mkrom's nrec, spawn1.inc, sp_rec at 8000h | G2 on maps 1, 2, 3, 5 | ROM +1.5 KB |
 | a7 | The type hooks (4.3), tyx, ty_has, ty_idx and ty_init, sh_hit; FAR6's generic ty_* with an empty ty_list. Lab 93: $2B routed through the table (its record = the inline code's numbers) in maps 1 and 2 | lab 93: G2 equal to the product tick by tick; product G2, G6 | fixed +88; RAM3 +4; FAR6 about 1.0 KB |
 | a8 | The generalised mover (6.2-6.5): actors, classes, homes by map, the rows test, the trim before a row job, vr_done's marks, vm_copy's seam split, grenades and the boom over a mover. Map 2's bikes in their home (8.2's fault 2, if F4b has not fixed it). Lab 94: a scripted climb across a bike to drive the trim and the seam | G1 (maps 1 and 2 with the bike's model), G2 map 1, G3, G4 with the VRAM write watch; lab 94: G1, G4 | FAR5 +600; RAM 32 an actor |

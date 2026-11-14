@@ -164,6 +164,9 @@ eb_tab:    equ VARS+1152       ; E480h: EB_N x EB_LEN: the bullets ($FF983C's en
                                ; (8.8: +8, +10), the spark's ticks (+$1F: +12), drawn (+13: bit 0 on the
                                ; sprite plane, bit 1 left out by the budget, bit 7 EC), sprite y, x (+14)
 bcnt:      equ VARS+1280       ; E500h (page-aligned): the sprites on each line of the budget's window
+ene_b:     equ VARS+06F1h      ; E6F1h: the enemies' blob's first bank (stage_set: ENE_BANK, or st_ebank
+                               ;   when the map has EN2): en2_rec, pool_src_e (F5a a5; E6ADh-E6F0h and
+                               ;   E6F2h-E6FFh kept for docs/F5_DESIGN.md 1.3's ty_idx, h_on, ...)
 sat_buf:   equ VARS+1536       ; E600h: 4 (MAXEN + MAXSPR + EB_N + NSHOTS) + 1 bytes: the enemy's,
                                ; RoboCop's, the bullets' and the shots' attributes, 4 bytes each, then 216
 rec_n:     equ set_rows+2*SET_ROWS ; his record's main entries
@@ -250,19 +253,24 @@ st_cam_max: equ st_cols2+2     ;   the spawner's end (a word: 256 + 16 x columns
 st_xend:   equ st_cam_max+2    ;   a spare byte (0; the tiles' bank before E1: st_strips), its map's
 st_spare:  equ st_xend+2       ;   bank, its spawn list's bank and records, its tune (the MSX's number),
 st_mbank:  equ st_spare+1      ;   its time (minutes), nonzero for map 1 (its crates, its police car's
-                               ;   light, ED-209)
+                               ;   light, ED-209); since F5a's a5 (ST_LEN 17) its type bank (F5a's FAR6,
+                               ;   0: none), its boss bank (0: none) and EN2's first bank (0: the
+                               ;   enemies' pictures from ENE, stage 1's blob; docs/F5_DESIGN.md 1.3)
 st_sbank:  equ st_mbank+1
 st_sn:     equ st_sbank+1
 st_tune:   equ st_sn+1
 st_time:   equ st_tune+1
 st_one:    equ st_time+1
-st_carry:  equ st_one+1        ; 6 bytes: the next round's score (4, BCD), lives and round, kept by
+st_xbank:  equ st_one+1
+st_bbank:  equ st_xbank+1
+st_ebank:  equ st_bbank+1
+st_carry:  equ st_ebank+1      ; 6 bytes: the next round's score (4, BCD), lives and round, kept by
 ST_CARRY:  equ 6               ;   restart's clear in the next round's mode (msx/game.asm; 0: a new game)
 r_gnd:     equ st_carry+ST_CARRY   ; RoboCop on the arcade's ground (the maps but 1, msx/pground_far.asm):
 r_lastx:   equ r_gnd+1         ;   the ground's cell byte ($FFB255), his x and y before the tick's moves
 r_lasty:   equ r_lastx+2       ;   (words, $FFB24E, $FFB250), the four probes' cells ($FFB272-$FFB279's
 pg_p:      equ r_lasty+2       ;   low bytes), nonzero: no jump this tick (a slope, a stair flight off
-pg_nojump: equ pg_p+4          ;   its top row); E2F0h-E2FAh
+pg_nojump: equ pg_p+4          ;   its top row); E2F3h-E2FCh (E2FDh-E2FFh free)
 ENE_SLOT0: equ 20              ; slot 0's pattern slots, 20-31 (12: the street thugs' main entries)
 ENE_SLOT1: equ 32              ; slot 1's, 32-45 (14: the gunman's); a cut pair's one-layer version
                                ; goes into its A's slot
