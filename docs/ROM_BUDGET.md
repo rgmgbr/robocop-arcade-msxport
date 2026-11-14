@@ -274,3 +274,34 @@ own conversions: about 48 banks, over the margin.
 That leaves a margin of about 30-50 banks of the 256, against the 2026-11-12 projection's ~34: the
 one-facing rule and option A's single conversion pay for the new content. The reserves stay as above
 (tiles run-length coded about -6, the voices' rate about -10: the user's call).
+
+## Measured: the maps 2-7 set (2026-11-13)
+
+Option A with red, converted (`make m27`, build/conv/m27; docs/FULL_PORT_PLAN.md section 6, "C"). The
+ROM does not hold it yet (the engine's step wires it): these are the files' sizes.
+
+| File | Bytes | Banks | What |
+|---|---|---|---|
+| enemies2.bin (the blob EN2) | 57,344 (53,904 used) | 7 | the enemies in one facing: 14 entries, 136 pictures, 946 sprites: $01 in palettes 8, 12 and 10; $02 in 8, 12 and 10 with the bursts' gun; $2B; $1D; $05; $0E; $06 |
+| robocop_delta.bin | 16,384 (11,648 used) | 2 | RoboCop's maps 2-7 set beside stage 1's blob: a head (2,470 bytes), 50 of his 252 records (6,145), 62 new sprites (2,976) |
+| field.bin, field8.bin | 12,288 each (71 of their 96 lines used: 9,088) | 3 as one blob, 4 as two | the gunman up high's atlas in the object palettes 10 and 8, both facings |
+| boom.bin | 2,604 | 1 with the grenade | the crates' explosion |
+| gren.bin | 1,024 | | the grenade |
+| bike_remap.inc | 16 (code data) | 0 | the motorcycle: stage 1's 6 banks, recoloured while loading |
+| **The set** | **101,932 (87,356 used: 10.7 banks)** | **13** | |
+
+- Against the estimate of about 10 (the research's option A: 6.5, 1.3, 0.1, 1.5, 0.4, 0): 13 banks as
+  blobs, each from a bank's start; their tails leave room for about 5 of E1's 2 KiB strip slots (EN2's
+  1, the delta's 2, the explosion's and grenade's 2).
+- What the formats saved: the enemies in both facings (the w4 study's form) took 12 banks without
+  $05, $06 and $02 in palette 12, EN2 takes 7 with them (one facing; its pool starts right after its
+  records, which alone saves a bank). RoboCop's whole maps 2-7 set is 12 banks, its delta 2. A
+  conversion of the bike in maps 2-7's own colours would be 6 more.
+- Still to choose in the engine's step: the two atlases as they are, or one facing each (docs/F5_DESIGN.md
+  2.4): the 8 right-facing pictures of a palette are 2,995 bytes with their widths made even, against
+  12,288, so both palettes would fit one bank instead of 3; that form needs an atlas layout of its own
+  (today's has 6 of its 16 pictures at an odd x and 12 of odd width) and its loader's table.
+- Map 2 under its own palette with the police car: 297 tiles, 19 strips (the ROM's map 2 today, under
+  stage 1's palette and without the car: 274 tiles, 18 strips): one more 2 KiB slot.
+- The total's line "Palette option A: about +10" becomes +13 (measured); the projection moves from
+  about 212 to about 215 banks.

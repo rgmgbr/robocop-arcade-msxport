@@ -26,7 +26,34 @@ FORMAT (little-endian; banks counted from the data's first bank):
   is on the line y + dy, its attribute's y being that less 1, as RoboCop's from his anchor);
 - the sprite pool: 48-byte entries, 170 a bank.
 
-usage: msxenemies.py <set .zip> <maincpu.bin> <pal.bin> <palx.bin> <stage .pal> <out dir> <type hex[:object palette]>...
+Maps 2-7 (--m27; tools/m27.py, docs/FULL_PORT_PLAN.md 8.6: option A with red): the pictures matched to
+a maps 2-7 palette (any of them: only the entries they share are used, m27.ALLOWED) with maps 2-7's
+hand maps (m27.MATCH_AS, m27.MATCH_AS_PAL) in place of stage 1's; the arcade's colours from a maps 2-7
+palette dump (build/mame/stagepal2: its object palettes 0, 4, 8, 10 and 12 are the same in maps 2-7).
+- With --en2: the blob EN2 (docs/F5_DESIGN.md 2.3; its format in tools/sprblob.py, "EN2"), every type in
+  ONE facing, the engine mirroring it when the object faces the other way. A type on the command line is
+  TYPE[:PAL|:any][@FACE][*SCALE]:
+  - TYPE:PAL: its pictures in the object palette PAL, for the objects whose +$13 is PAL;
+  - TYPE alone: the thugs' palette 10, for +$13 = 10; a type whose pieces never take the object's
+    palette (the thrower's are palette 12, the motorcycle's, the explosions' and the wheels' their own)
+    serves any +$13;
+  - TYPE:any: palette 10's pictures for any +$13 the type's other entries do not name (a net under a
+    palette no spawn record of maps 2-7 has: the object is shown, never left out);
+  - @FACE: the facing stored, +$14's bit 0 (0 right, the default; 1 left: the one the arcade shows most);
+  - *SCALE: the pictures at that scale about the object's position (the types drawn by a routine of
+    their own keep COMPOSITES' scale).
+  Each stored picture, mirrored, must be the arcade's other facing pixel for pixel (checked on the
+  arcade's own pictures, before any scaling; the wheels have no facing). Writes <out>/enemies2.bin,
+  enemies2.inc (EN2_*), enemies2.npz (as enemies_spr.npz, plus face<id>, the stored facing, and types:
+  per entry in the blob's order its type, pal, gun, flags, frames, first id, the object palette drawn
+  (255: the pieces' own, whatever the object's) and the scale in %) and enemies2.png. WHEEL_T and
+  WHEEL_DX must be stage 1's (<base dir>/enemies_spr.inc; --base DIR, by default <out>'s parent): the
+  engine assembles one of each.
+- Without --en2: the same pictures in both facings in the format above (enemies_spr.bin, as the w4
+  study's sheets were made). Not a ROM blob: its keys cannot tell an object palette from another (two
+  palettes of a type both take bit 7: refused, but for a comparison with --dupkeys).
+
+usage: msxenemies.py <set .zip> <maincpu.bin> <pal.bin> <palx.bin> <stage .pal> <out dir> [--m27 [--en2] [--base DIR] [--dupkeys]] <type hex[:object palette]>...
 """
 from __future__ import annotations
 
@@ -43,6 +70,8 @@ from msxgrade import DEFAULT as GRADE_DEFAULT, grade_pal  # noqa: E402
 from msxlevel import LAB_W, lab  # noqa: E402
 from msxsprites import BANK, POOL_PER_BANK, Converter, pattern_bytes  # noqa: E402
 import struct  # noqa: E402
+import m27  # noqa: E402
+import sprblob  # noqa: E402
 from robocop_frames import sprite_cells  # noqa: E402
 
 SPRITE_GUNS = {0x02}  # the armed types whose sprite pictures hold their guns: the gunman up high
@@ -130,8 +159,10 @@ def scaled(img: np.ndarray, ax: int, ay: int, s: float, arc: np.ndarray):
     return out, min(W - 1, int(ax * s)), (H - 1) if ay == h - 1 else min(H - 1, int(ay * s))
 
 
-def composite(prog: bytes, cells: np.ndarray, typ: int, combo: tuple, facing: bool, arc: np.ndarray):
-    """A COMPOSITES picture: its records drawn in order, then scaled: (pens, ax, ay)."""
+def composite(prog: bytes, cells: np.ndarray, typ: int, combo: tuple, facing: bool, arc: np.ndarray,
+              unscaled: bool = False):
+    """A COMPOSITES picture: its records drawn in order, then scaled: (pens, ax, ay); unscaled: as the
+    arcade draws it, at 1:1 (not for the wheels' pictures, made of two)."""
     spec = COMPOSITES[typ]
     if spec.get("wheels"):          # the wheels: one wheel scaled, twice, 8t px either side of the middle
         rot, t = combo
@@ -154,6 +185,8 @@ def composite(prog: bytes, cells: np.ndarray, typ: int, combo: tuple, facing: bo
         ents += entries(pieces(prog, at), facing, spec["palette"])
     pens, pals, left, top = render(ents, cells)
     img = np.where(pens > 0, pals.astype(np.int32) * 16 + pens, 0).astype(np.uint8)
+    if unscaled:
+        return img, -left, -top
     return scaled(img, -left, -top, spec["scale"], arc)
 
 
@@ -182,10 +215,56 @@ def picture(prog: bytes, at: int, facing: bool, cells: np.ndarray, obj_pal: int 
     return img, -left, -top
 
 
+def en2_spec(prog: bytes, t: str):
+    """A type of the EN2 command line, TYPE[:PAL|:any][@FACE][*SCALE]: (type, the object palette its
+    pictures are drawn in, the entry's pal byte, the stored facing, the scale, whether any of its
+    pieces takes the object's palette)."""
+    t, _, s = t.partition("*")
+    scale = float(s) if s else 1.0
+    t, _, f = t.partition("@")
+    face = int(f) if f else 0
+    typ, _, opal = t.partition(":")
+    typ = int(typ, 16)
+    if face not in (0, 1) or not 0 < scale <= 1:
+        raise SystemExit(f"{t}: a facing 0 or 1, a scale up to 1")
+    if typ in COMPOSITES:
+        own = False                     # (drawn in COMPOSITES' palette whatever the object's)
+        if s:
+            raise SystemExit(f"type {typ:02x}: its scale is COMPOSITES'")
+    else:
+        own = any(pc[5] == 15 for at in frame_set(prog, typ) for pc in pieces(prog, at))
+    if not own:
+        if opal:
+            raise SystemExit(f"type {typ:02x}: none of its pieces takes the object's palette (+$13)")
+        return typ, OBJ_PALETTE, sprblob.ANY_PAL, face, scale, False
+    if opal == "any":
+        return typ, OBJ_PALETTE, sprblob.ANY_PAL, face, scale, True
+    opal = int(opal) if opal else OBJ_PALETTE
+    return typ, opal, opal, face, scale, True
+
+
+def mirror_of(a, b) -> bool:
+    """Whether the picture b = (pens, ax, ay) is a's mirror about the object's x (a pixel at x from
+    the object at 1 - x: the arcade's other facing, docs/F5_DESIGN.md 2.1)."""
+    (img, ax, ay), (img2, ax2, ay2) = a, b
+    return (img.shape == img2.shape and ay2 == ay and ax2 == img.shape[1] - 2 - ax
+            and bool(np.array_equal(img[:, ::-1], img2)))
+
+
 def main(argv: list[str]) -> int:
-    if len(argv) < 8:
+    argv = list(argv)
+    maps27, en2, dupkeys = ("--m27" in argv, "--en2" in argv, "--dupkeys" in argv)
+    argv = [a for a in argv if a not in ("--m27", "--en2", "--dupkeys")]
+    base_dir = None
+    if "--base" in argv[:-1]:
+        i = argv.index("--base")
+        base_dir = Path(argv[i + 1])
+        argv = argv[:i] + argv[i + 2:]
+    if len(argv) < 8 or ((en2 or dupkeys or base_dir is not None) and not maps27):
         print(__doc__.strip().splitlines()[-1], file=sys.stderr)
         return 2
+    if maps27:
+        m27.guard_out(argv[6])
     cells = sprite_cells(Path(argv[1]))
     prog = Path(argv[2]).read_bytes()
     arc = palette(Path(argv[3]).read_bytes(), Path(argv[4]).read_bytes())
@@ -199,10 +278,16 @@ def main(argv: list[str]) -> int:
     la, lt = lab(arc[256:512].astype(np.float64)), lab(target)
     dpen = (((la[:, None, :] - lt[None]) ** 2) * LAB_W).sum(-1)
     dpen += LIGHT_W * np.maximum(0.0, np.abs(la[:, None, 0] - lt[None, :, 0]) - LIGHT_TOL) ** 2
-    hand = [(OBJ_PALETTE, pen, e) for pen, e in MATCH_AS.items()]
-    hand += [(p, pen, e) for p, m in MATCH_AS_PAL.items() for pen, e in m.items()]
+    match_as, match_as_pal = (m27.MATCH_AS, m27.MATCH_AS_PAL) if maps27 else (MATCH_AS, MATCH_AS_PAL)
+    hand = [(OBJ_PALETTE, pen, e) for pen, e in match_as.items()]
+    hand += [(p, pen, e) for p, m in match_as_pal.items() for pen, e in m.items()]
     for p, pen, e in hand:
         dpen[16 * p + pen] = (((lt[e][None] - lt) ** 2) * LAB_W).sum(-1)
+    if maps27:                      # only the entries maps 2-7 share
+        m27.check_core(raw, argv[5])
+        for e in range(16):
+            if e not in m27.ALLOWED:
+                dpen[:, e] = 1e9
     for p in NEW_PALETTES:          # new content never on the hit flash's entry (shown green)
         dpen[16 * p:16 * p + 16, FLASH_ENTRY] = 1e9
     conv = Converter(dpen, BOB_CAP)
@@ -223,10 +308,17 @@ def main(argv: list[str]) -> int:
         return pool[blob]
     records = []        # per picture: (main entries, tail)
     types = []          # (type, frames, first id)
+    ents2 = []          # EN2's entries: [type, pal, gun, flags, frames, first id, object palette, scale %]
+    mirrors = 0         # EN2: the stored pictures checked against the arcade's other facing
     npz = {}
     for t in argv[7:]:
-        typ, _, opal = t.partition(":")         # "01:12": type $01 in the object palette 12
-        typ, opal = int(typ, 16), int(opal) if opal else OBJ_PALETTE
+        if en2:                                 # TYPE[:PAL|:any][@FACE][*SCALE], one facing stored
+            typ, opal, pal2, face, scale, own = en2_spec(prog, t)
+            facings = (bool(face),)
+        else:
+            typ, _, opal = t.partition(":")     # "01:12": type $01 in the object palette 12
+            typ, opal = int(typ, 16), int(opal) if opal else OBJ_PALETTE
+            facings, scale = (False, True), 1.0
         assert typ < 0x40
         key = typ | (0x80 if opal != OBJ_PALETTE else 0)
         spec = COMPOSITES.get(typ)
@@ -244,20 +336,37 @@ def main(argv: list[str]) -> int:
         armed = typ in ARMED and typ in SPRITE_GUNS
         jobs = [(key, k + 1, at, 1 if armed else 0) for k, at in enumerate(fs)]
         types.append((key, len(fs), len(records)))
+        if en2:
+            fl = sprblob.F_ONE | (sprblob.F_LEFT if facings[0] else 0)
+            drawn = opal if own else 255        # (255: its pieces' own palettes, whatever the object's)
+            ents2.append([typ, pal2, 0, fl, len(fs), len(records), drawn, round(100 * (spec["scale"] if spec else scale))])
         if armed:
             n2 = 0
             while n2 < len(fs) and pieces(prog, gun(prog, typ, n2 + 1, 2)):
                 n2 += 1
             types.append((key | 0x40, n2, len(records) + 2 * len(fs)))
             jobs += [(key | 0x40, k + 1, fs[k], 2) for k in range(n2)]
+            if en2:
+                ents2.append([typ, pal2, 2, fl, n2, len(records) + len(fs), drawn, round(100 * scale)])
         looks, anchors, counts, per_line = {}, [], [], []
         for tkey, fr, at, kind in jobs:
             k = fr - 1
-            for facing in (False, True):
+            for facing in facings:
                 if spec:
                     img, ax, ay = composite(prog, cells, typ, at, facing, arc)
                 else:
                     img, ax, ay = picture(prog, at, facing, cells, opal, gun(prog, typ, fr, kind) if kind else None)
+                if en2 and not (spec and spec.get("wheels")):
+                    # one facing stored: its mirror must be the arcade's other facing, pixel for pixel
+                    both = [composite(prog, cells, typ, at, f, arc, unscaled=True) if spec else
+                            picture(prog, at, f, cells, opal, gun(prog, typ, fr, kind) if kind else None)
+                            for f in (facing, not facing)]
+                    if not mirror_of(*both):
+                        raise SystemExit(f"type {typ:02x} frame {fr}: its other facing is not its mirror: "
+                                         "it cannot be stored in one facing")
+                    mirrors += 1
+                if not spec and scale != 1:
+                    img, ax, ay = scaled(img, ax, ay, scale, arc)
                 lay = conv.layout(img, ay + 1)      # the bands end on the object's own line
                 if spec:
                     cap_total(conv, lay, spec["total"], spec.get("pairs", 8))
@@ -287,6 +396,8 @@ def main(argv: list[str]) -> int:
                     "pattern slots: 12 an enemy on the street (20-31), 14 one up high (32-45); msx/game.asm"
                 assert len(tail) <= 8, "a slot's pairs: 8 at most (en_upload's local cut bits)"
                 assert len({e[0] for e in main}) <= 8, "8 bands at most (the budget's tables)"
+                if en2:                 # (mirrored, a row's dx becomes -dx - 14: a signed byte)
+                    assert all(e[1] <= sprblob.MIRROR_DX for e in main), f"type {typ:02x} frame {fr}: a row's dx over {sprblob.MIRROR_DX}"
                 records.append((main, tail))
                 look = np.zeros_like(img)
                 for y, boxes in lay:
@@ -304,6 +415,8 @@ def main(argv: list[str]) -> int:
                 npz[f"a1{pid}"] = np.array(a1, np.uint8).reshape(-1, 16, 16)
                 npz[f"a1pos{pid}"] = np.array(a1pos, np.int32).reshape(-1, 2)
                 npz[f"anchor{pid}"] = np.array((ax, ay))
+                if en2:
+                    npz[f"face{pid}"] = np.array(int(facing))
                 anchors.append((ax, ay))
                 counts.append(n)
                 per_line.append(max(len(b) + sum(1 for x in b if x["has_b"]) for _, b in lay))
@@ -311,6 +424,80 @@ def main(argv: list[str]) -> int:
         over = sum(1 for n in counts if n > MAX_SPR)
         print(f"type {typ:02x}: {len(counts)} pictures; sprites a picture: max {max(counts)}, mean {np.mean(counts):.1f}"
               f" ({over} over {MAX_SPR}); most on a line {max(per_line)}")
+    if en2:
+        write_en2(out, base_dir, ents2, records, entries, npz, mirrors)
+    else:
+        write_ene(out, types, records, entries, npz, dupkeys)
+    cw, ch, per = 150, 110, 8
+    rows = -(-len(sheet_items) // per)
+    sheet = Image.new("RGB", (cw * per, ch * rows), (40, 40, 60))
+    dr = ImageDraw.Draw(sheet)
+    for i, (name, img, look, ax, ay, n) in enumerate(sheet_items):
+        cx, cy = (i % per) * cw, (i // per) * ch
+        for src, dx in ((img, 0), (look, 72)):
+            rgb = np.zeros(src.shape + (3,), np.uint8)
+            m = src > 0
+            rgb[m] = arc[256 + src[m].astype(np.int32)] if src is img else shown[src[m]]
+            im = Image.fromarray(np.dstack([rgb, np.where(m, 255, 0).astype(np.uint8)]), "RGBA")
+            sheet.paste(im, (cx + 36 + dx - ax, cy + 104 - ay), im)
+        dr.text((cx + 2, cy + 2), f"{name} {n}", fill=(255, 255, 0))
+    sheet.save(out / ("enemies2.png" if en2 else "enemies.png"))
+    return 0
+
+
+def write_en2(out: Path, base_dir, ents2: list, records: list, entries: list, npz: dict, mirrors: int) -> None:
+    """The blob EN2 and its files: the entries sorted as the engine searches them (a type's together in
+    the command line's order of types, its gun-2 entries first, an any-palette entry last)."""
+    order = []
+    for e in ents2:
+        if e[0] not in order:
+            order.append(e[0])
+    ents2 = sorted(ents2, key=lambda e: (order.index(e[0]), e[2] != 2, e[1] == sprblob.ANY_PAL))
+    recs = [([(dy, dx, entries[e], info) for dy, dx, e, info in main],
+             [(entries[e], band, rank) for e, band, rank in tail]) for main, tail in records]
+    try:
+        blob = sprblob.en2_pack([tuple(e[:6]) for e in ents2], recs)
+    except ValueError as err:
+        raise SystemExit(f"EN2: {err}")
+    faults = sprblob.en2_check(blob)
+    if faults:
+        raise SystemExit("EN2: " + "; ".join(faults[:8]))
+    assert len(sprblob.first_use(recs)) == len(entries)
+    base_dir = base_dir if base_dir is not None else out.parent
+    ene = sprblob.equates((base_dir / "enemies_spr.inc").read_text())
+    if "dx" in WHEEL and (WHEEL_T, WHEEL["dx"]) != (ene["WHEEL_T"], ene["WHEEL_DX"]):
+        raise SystemExit(f"the wheels: WHEEL_T {WHEEL_T}, WHEEL_DX {WHEEL['dx']} are not stage 1's "
+                         f"({ene['WHEEL_T']}, {ene['WHEEL_DX']}): the engine assembles one of each")
+    npz["types"] = np.array(ents2, np.int32)
+    np.savez_compressed(out / "enemies2.npz", **npz)
+    (out / "enemies2.bin").write_bytes(blob)
+    _e, index_at = sprblob.en2_entries(blob)
+    (out / "enemies2.inc").write_text("\n".join([
+        "; generated by tools/msxenemies.py --m27 --en2: the enemies' pictures of maps 2-7, one facing each",
+        "; (the blob EN2: tools/sprblob.py; WHEEL_T and WHEEL_DX are stage 1's, enemies_spr.inc)",
+        f"EN2_BANKS:   equ {len(blob) // BANK}",
+        f"EN2_ENTRIES: equ {len(ents2)}",
+        f"EN2_INDEX:   equ {index_at}           ; (the word at 0040h)",
+        f"EN2_PICS:    equ {len(records)}",
+        f"EN2_POOL:    equ {len(entries)}",
+    ]) + "\n")
+    print(f"EN2: {len(ents2)} entries, {len(records)} pictures in one facing ({mirrors} checked against the "
+          f"arcade's other facing), {len(entries)} distinct sprites in the pool; data {len(blob) // BANK} banks")
+    for typ, pal, gn, fl, nf, first, opal, sc in ents2:
+        print(f"  type {typ:02x} pal {'any' if pal == sprblob.ANY_PAL else pal}{' gun 2' if gn else ''}: frames 1-{nf}, "
+              f"ids {first}-{first + nf - 1}, drawn in {'its own palettes' if opal == 255 else f'palette {opal}'}"
+              f"{f' at {sc} %' if sc != 100 else ''}, stored facing {'left' if fl & sprblob.F_LEFT else 'right'}")
+    if "dx" not in WHEEL:
+        print("  (no wheels $06 in this set)")
+
+
+def write_ene(out: Path, types: list, records: list, entries: list, npz: dict, dupkeys: bool) -> None:
+    """The blob ENE (stage 1's format: see FORMAT) and its files."""
+    keys = [t[0] for t in types]
+    if len(set(keys)) != len(keys) and not dupkeys:
+        raise SystemExit("two types' pictures under one key (" + " ".join(f"{k:02x}" for k in keys) +
+                         "): the engine finds only the first (maps 2-7's palettes need --en2)")
+    assert len(records) <= 256, "the engine's DR_PIC is a byte in this format"
     np.savez_compressed(out / "enemies_spr.npz", **npz)
     # the ROM data: the type table, the index, the records (none crossing a bank), the pool
     head_len = 4 * len(types) + 3 * len(records)
@@ -352,21 +539,6 @@ def main(argv: list[str]) -> int:
         f"WHEEL_DX:   equ {WHEEL.get('dx', 0)}",
     ]) + "\n")
     print(f"{len(records)} pictures, {len(entries)} distinct sprites in the pool; data {banks} banks")
-    cw, ch, per = 150, 110, 8
-    rows = -(-len(sheet_items) // per)
-    sheet = Image.new("RGB", (cw * per, ch * rows), (40, 40, 60))
-    dr = ImageDraw.Draw(sheet)
-    for i, (name, img, look, ax, ay, n) in enumerate(sheet_items):
-        cx, cy = (i % per) * cw, (i // per) * ch
-        for src, dx in ((img, 0), (look, 72)):
-            rgb = np.zeros(src.shape + (3,), np.uint8)
-            m = src > 0
-            rgb[m] = arc[256 + src[m].astype(np.int32)] if src is img else shown[src[m]]
-            im = Image.fromarray(np.dstack([rgb, np.where(m, 255, 0).astype(np.uint8)]), "RGBA")
-            sheet.paste(im, (cx + 36 + dx - ax, cy + 104 - ay), im)
-        dr.text((cx + 2, cy + 2), f"{name} {n}", fill=(255, 255, 0))
-    sheet.save(out / "enemies.png")
-    return 0
 
 
 if __name__ == "__main__":

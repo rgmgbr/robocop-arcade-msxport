@@ -59,6 +59,12 @@ must anything generated in `build/`.
   robocop2's CHEAT and INVULN): F5 ends the map at once (the shutter, then the next round; the title
   after the last), F4 fills RoboCop's energy; with `INVULN=1` no hit takes his energy, no death a life
   and the time out kills no more (the clock stays at 0:00). Never in a release.
+- `make m27` / `make m27level STAGE=2`: maps 2-7's look (`tools/m27.py`: their palettes and the colours
+  they share), in `build/conv/m27`: the pictures those maps share (RoboCop's muzzle flash and shots as
+  a delta beside stage 1's, the enemies in one facing, the gunman up high, the explosion, the grenade,
+  the motorcycle's recolour table) and a map's scenery under its own palette. Stage 1's conversions
+  stay byte for byte (`tests/test_stage1_frozen.py`). `make stagepal STAGE=2` makes the palette dump
+  they read.
 - `make playerlog [LONG=1]`: RoboCop's record under scripted inputs in MAME
   (`build/mame/player/player.txt`; `tools/playerlog.py` prints it).
 - Picture checks: `tools/openmsx_game.tcl` (a freshly powered machine, scripted keys, dumps where a

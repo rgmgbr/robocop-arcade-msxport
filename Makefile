@@ -15,20 +15,77 @@ MAXSECONDS ?= 120
 
 IMG := $(BUILD)/arcade
 
-.PHONY: set verify info snap map load scene profile frame stagepal proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike rom lab dasm images seeds test clean film mame
+.PHONY: set verify info snap map load scene profile frame stagepal proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike rom lab dasm images seeds test clean film mame walk walk2
+.PHONY: m27 m27pal m27sprites m27enemies m27field m27boom m27gren m27bike m27level
 
 # A stage's joined play field for the MSX (tools/msxlevel.py; build/conv/stage<N>.til/.map/.pal/.png):
 # SCREEN 5 tiles, map and the joint palette (RoboCop at 1-7), in robocop2's formats.
 # (build/msx is the iCloud-synced folder for the files sent to the user: candidates only.)
 # The stage's still objects (tools/levelprops.py: stage 1's police car; a layer for each VDP) go into its tiles.
+# This is stage 1's rule (its palette fitted and frozen); maps 2-7 are converted by m27level, below.
 msxlevel: level
-	$(VPYTHON) -I tools/levelprops.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/frame/frame_pal.bin \
-		$(BUILD)/mame/frame/frame_palx.bin $(STAGE) $(BUILD)/level/stage$(STAGE)_joined.png \
+	$(VPYTHON) -I tools/levelprops.py "$(SET)" $(IMG)/maincpu.bin $(LEVEL_DUMP)/frame_pal.bin \
+		$(LEVEL_DUMP)/frame_palx.bin $(STAGE) $(BUILD)/level/stage$(STAGE)_joined.png \
 		$(BUILD)/level/stage$(STAGE)_props.png
-	$(VPYTHON) -I tools/msxlevel.py $(BUILD)/level/stage$(STAGE)_joined.png $(BUILD)/mame/frame/frame_pal.bin \
-		$(BUILD)/mame/frame/frame_palx.bin $(BUILD)/conv stage$(STAGE) $(BUILD)/level/stage$(STAGE)_props.png \
+	$(VPYTHON) -I tools/msxlevel.py $(BUILD)/level/stage$(STAGE)_joined.png $(LEVEL_DUMP)/frame_pal.bin \
+		$(LEVEL_DUMP)/frame_palx.bin $(BUILD)/conv stage$(STAGE) $(BUILD)/level/stage$(STAGE)_props.png \
 		$(BUILD)/level/stage$(STAGE)_props58.png
 	$(VPYTHON) -I tools/ground.py $(IMG)/maincpu.bin $(STAGE) $(BUILD)/conv/stage$(STAGE).png $(BUILD)/conv/stage$(STAGE)
+
+# Maps 2-7's look (tools/m27.py; docs/FULL_PORT_PLAN.md 8.6: option A with red), in build/conv/m27: the
+# pictures every map 2-7 shares, converted once against the entries those maps' palettes have in common
+# (`make m27`), and each map's scenery under its own palette (`make m27level STAGE=N`). Stage 1's
+# conversions (build/conv) stay as they are; the object targets read them (--base): RoboCop's delta is
+# made against stage 1's blob, the equates the engine assembles must be stage 1's, the motorcycle is
+# stage 1's pictures. The arcade's colours come from map 2's palette dump (make stagepal STAGE=2: its
+# object palettes 0, 4, 8, 10 and 12 are the same in maps 2-7's dumps). tools/convsets.py lists which
+# files each map shows. The rom target does not read build/conv/m27 yet (the engine's step wires it).
+M27 := $(BUILD)/conv/m27
+M27_DUMP := $(BUILD)/mame/stagepal2
+M27_IN = "$(SET)" $(IMG)/maincpu.bin $(M27_DUMP)/frame_pal.bin $(M27_DUMP)/frame_palx.bin $(M27)/pal2.pal $(M27)
+# The enemies of the blob EN2, one facing each (tools/msxenemies.py --en2: TYPE[:PAL|:any][@FACE][*SCALE]):
+# the thugs $01 in the object palettes 8, 12 and 10, the gunman $02 (the fall of one killed up high, and
+# of a $01 killed on a ledge: palette 12 too), $2B, the thrower $1D (stored facing left: the facing the
+# arcade shows), the motorcycle $05 (shown as sprites on the ticks its own routine does not run), its
+# explosions $0E and its wheels $06
+M27_TYPES := 01:8 01:12 01:any 02:8 02:12 02:any 2b:any 1d@1 05 0e 06
+m27pal:
+	@mkdir -p $(M27)
+	$(PYTHON) -I tools/m27.py pal 2 $(M27)/pal2.pal
+# RoboCop's maps 2-7 set (robocop_spr.bin, .npz, .png: the reference) and its delta beside stage 1's blob
+# (robocop_delta.bin, .inc: the ROM's)
+m27sprites: sprites m27pal
+	$(VPYTHON) -I tools/msxsprites.py $(M27_IN) --m27 --base $(BUILD)/conv
+# The enemies: enemies2.bin, .inc, .npz, .png
+m27enemies: enemies m27pal
+	$(VPYTHON) -I tools/msxenemies.py $(M27_IN) --m27 --en2 --base $(BUILD)/conv $(M27_TYPES)
+# The gunman up high's atlas in the object palettes 10 (field.bin, .npz, .png) and 8 (field8.bin, .npz, .png)
+m27field: field m27pal
+	$(VPYTHON) -I tools/msxfield.py $(M27_IN) --m27 --opal 10 --base $(BUILD)/conv
+	$(VPYTHON) -I tools/msxfield.py $(M27_IN) --m27 --opal 8 --base $(BUILD)/conv
+# The crates' explosion (boom.bin, .npz, .png) and the grenade (gren.bin, .npz)
+m27boom: boom m27pal
+	$(VPYTHON) -I tools/msxboom.py $(M27_IN) --m27 --base $(BUILD)/conv
+m27gren: gren
+	$(VPYTHON) -I tools/msxgren.py "$(SET)" $(M27) --m27 --base $(BUILD)/conv
+# The motorcycle: stage 1's blob recoloured while loading (bike_remap.inc; bike.npz for the checks, bike.png)
+m27bike: bike m27pal
+	$(VPYTHON) -I tools/msxbike.py $(M27_IN) --m27 --base $(BUILD)/conv
+m27: m27sprites m27enemies m27field m27boom m27gren m27bike
+# A map's scenery under its own palette (STAGE=2..7): build/conv/m27/stage<N>.til, .map, .pal, .png, .gnd
+# and, with the police car of maps 2-5 (its props drawn with the map's own palette dump: make stagepal
+# STAGE=N), .v58, .anim, .anim58 and _58.png. tools/msxlevel.py stops if the light's hand map finds no
+# colour of its own in the light's cell.
+M27_CAR = $(filter 2 3 4 5,$(STAGE))
+m27level: level
+	@mkdir -p $(M27)
+	$(if $(M27_CAR),$(VPYTHON) -I tools/levelprops.py "$(SET)" $(IMG)/maincpu.bin $(LEVEL_DUMP)/frame_pal.bin \
+		$(LEVEL_DUMP)/frame_palx.bin $(STAGE) $(BUILD)/level/stage$(STAGE)_joined.png \
+		$(BUILD)/level/stage$(STAGE)_props.png)
+	$(VPYTHON) -I tools/msxlevel.py $(BUILD)/level/stage$(STAGE)_joined.png $(LEVEL_DUMP)/frame_pal.bin \
+		$(LEVEL_DUMP)/frame_palx.bin $(M27) stage$(STAGE) $(if $(M27_CAR),$(BUILD)/level/stage$(STAGE)_props.png \
+		$(BUILD)/level/stage$(STAGE)_props58.png) --m27 $(STAGE)
+	$(VPYTHON) -I tools/ground.py $(IMG)/maincpu.bin $(STAGE) $(M27)/stage$(STAGE).png $(M27)/stage$(STAGE)
 
 # The other maps in the ROM (tools/mkrom.py --map: each one's converted play field, ground and spawn
 # list, build/rom/spawn<N>.bin; maps of one 256-line page until the vertical scroll): MAPS.
@@ -173,12 +230,15 @@ sprites: images
 		$(BUILD)/mame/frame/frame_palx.bin $(BUILD)/conv/stage1.pal $(BUILD)/conv
 
 # A stage's play field rebuilt from the program ROM's maps (tools/levelmap.py; build/level): the
-# front, the back and the two joined (no parallax). The palette comes from make frame's dump, which is
-# stage 1's (attract play); stage 1 is also checked against that frame's sprite-less snapshot.
+# front, the back and the two joined (no parallax). The palette comes from the stage's own palette RAM
+# dump (LEVEL_DUMP): make frame's for stage 1 (attract play), which is also checked against that frame's
+# sprite-less snapshot; make stagepal's for the others (build/mame/stagepal<N>: with stage 1's dump
+# their colours come out wrong).
 STAGE ?= 1
+LEVEL_DUMP = $(if $(filter 1,$(STAGE)),$(BUILD)/mame/frame,$(BUILD)/mame/stagepal$(STAGE))
 level: images
-	$(VPYTHON) -I tools/levelmap.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/frame/frame_pal.bin \
-		$(BUILD)/mame/frame/frame_palx.bin $(STAGE) $(BUILD)/level --check $(BUILD)/mame/frame/snap/robocop/0001.png
+	$(VPYTHON) -I tools/levelmap.py "$(SET)" $(IMG)/maincpu.bin $(LEVEL_DUMP)/frame_pal.bin \
+		$(LEVEL_DUMP)/frame_palx.bin $(STAGE) $(BUILD)/level $(if $(filter 1,$(STAGE)),--check $(BUILD)/mame/frame/snap/robocop/0001.png)
 
 # Who writes a memory range, by 68000 PC, during the attract play (tools/mamewho.lua):
 # make who WHO=24a000-24a7ff [WHOFROM=2400 WHOTO=2700]
@@ -258,6 +318,75 @@ sound:
 	@rm -rf $(BUILD)/mame/sound && mkdir -p $(BUILD)/mame/sound
 	cd $(BUILD)/mame/sound && $(MAMEENV) MAMESOUND_LIST="$(SNDLIST)" $(MAME) $(MAMEHEADLESS) -rompath "$(CURDIR)/arcade" -nothrottle \
 		-wavwrite sound.wav -seconds_to_run 3600 -autoboot_script "$(CURDIR)/tools/mamesound.lua" robocop > run.log 2>&1
+
+# The arcade's reference walk of a round, a trace line every logic tick, for the port's fidelity audit
+# (tools/mamewalk.lua: its header says how the round is set, what a tick and a lag pass are, how the keys
+# are read, and lists every variable): $(WALKOUT)/$(WALK)/trace.txt, sound.txt, keys.txt, raw.txt, snap/,
+# then tools/walkline.py's timeline.txt (every spawn, death, sound, score and state change) and pace.txt
+# (logic ticks a second by 5 s window). make walk WALK=name WALKROUND=2 [WALKFROM=1: reached by play]
+# [WALKKEYS="0 R 120 [R*3 RA*2]" or @file] [WALKPILOT=tools/mamewalk_map2.lua WALKENV="MAMEWALK_M2=clear"]
+# [WALKPOKE=energy,clock] [WALKTICKS=2000] [WALKSNAP=30] [WALKSNAPAT=12,57] [WALKCHANGES=120] [WALKDIFF=easy
+# WALKENERGY=medium].
+# From a worktree: WALKSET (the set's folder), WALKPROG (maincpu.bin) and WALKOUT point at the main checkout's.
+WALK ?= walk
+WALKOUT ?= $(BUILD)/walk
+WALKSET ?= $(CURDIR)/arcade
+WALKPROG ?= $(IMG)/maincpu.bin
+WALKROUND ?= 2
+WALKFROM ?=
+WALKKEYS ?=
+WALKPILOT ?=
+WALKENV ?=
+WALKPOKE ?=
+WALKTICKS ?= 2000
+WALKSNAP ?= 30
+WALKSNAPAT ?=
+WALKCHANGES ?=
+WALKDIFF ?= easy
+WALKENERGY ?= medium
+WALKSECONDS ?= 900
+# names not in analysis/main_68k.sym yet, for the timeline's PCs (a file of its lines)
+WALKSYMS ?=
+walk:
+	@rm -rf "$(WALKOUT)/$(WALK)" && mkdir -p "$(WALKOUT)/$(WALK)"
+	cd "$(WALKOUT)/$(WALK)" && $(MAMEENV) MAMEWALK_ROUND=$(WALKROUND) MAMEWALK_FROM=$(WALKFROM) MAMEWALK_KEYS="$(WALKKEYS)" \
+		MAMEWALK_PILOT="$(if $(WALKPILOT),$(CURDIR)/$(WALKPILOT))" MAMEWALK_POKE=$(WALKPOKE) MAMEWALK_TICKS=$(WALKTICKS) \
+		MAMEWALK_SNAPEVERY=$(WALKSNAP) MAMEWALK_SNAPAT=$(WALKSNAPAT) MAMEWALK_CHANGES=$(WALKCHANGES) MAMEWALK_RAW=1 \
+		MAMEWALK_DIFF=$(WALKDIFF) \
+		MAMEWALK_ENERGY=$(WALKENERGY) $(WALKENV) $(MAME) $(MAMEHEADLESS) -rompath "$(WALKSET)" -nothrottle \
+		-seconds_to_run $(WALKSECONDS) -autoboot_script "$(CURDIR)/tools/mamewalk.lua" robocop > run.log 2>&1
+	@cat "$(WALKOUT)/$(WALK)/run.log"
+	$(PYTHON) -I tools/walkline.py timeline "$(WALKOUT)/$(WALK)" "$(WALKPROG)" --sym analysis/main_68k.sym \
+		$(if $(WALKSYMS),--sym "$(WALKSYMS)") --out "$(WALKOUT)/$(WALK)/timeline.txt"
+	$(PYTHON) -I tools/walkline.py pace "$(WALKOUT)/$(WALK)" > "$(WALKOUT)/$(WALK)/pace.txt"
+	@tail -1 "$(WALKOUT)/$(WALK)/pace.txt"
+
+# Map 2's reference walks (round 2; difficulty Easy and energy 40, the port's; his energy and the clock kept
+# but in r1): r1 the start, every frame that changes from the round's set-up to tick 120 (r1p: reached by
+# playing round 1, from its last pass); r2 right at the port's scene timing with no shot (the gate's m2s:
+# left 20.16 s after the first tick, right again at 26.16 s); r2q the pilot's quiet walk (an attack only at
+# what blocks him), r3 its walk shooting to the boss point and 150 ticks on (r3p: reached by play; r3k: r3's
+# keys.txt run again), r4 the whole map to its clear, r4w the same with the van left alone for 480 ticks,
+# r4n r4 at the factory's Difficulty (Normal), r4s r4n for 4,000 ticks with standing shots only (the van's
+# window is over them: no hit once weapon 1 is spent). The comparisons print how many lines are equal.
+WALK2 := $(MAKE) --no-print-directory walk WALKROUND=2 WALKPOKE=energy,clock
+M2PILOT := WALKPILOT=tools/mamewalk_map2.lua
+walk2:
+	$(WALK2) WALK=r1 WALKPOKE= WALKTICKS=130 WALKCHANGES=120 WALKSNAP=0
+	$(WALK2) WALK=r1p WALKFROM=1 WALKPOKE= WALKTICKS=130 WALKCHANGES=120 WALKSNAP=0
+	$(WALK2) WALK=r2 WALKKEYS="0 R 20.16s L 26.16s R" WALKTICKS=2000
+	$(WALK2) WALK=r2q $(M2PILOT) WALKENV="MAMEWALK_M2=quiet" WALKTICKS=6000
+	$(WALK2) WALK=r3 $(M2PILOT) WALKENV="MAMEWALK_M2=shoot" WALKTICKS=6000
+	$(WALK2) WALK=r3p WALKFROM=1 $(M2PILOT) WALKENV="MAMEWALK_M2=shoot" WALKTICKS=6000
+	$(WALK2) WALK=r3k WALKKEYS="@../r3/keys.txt" WALKTICKS=6000
+	$(WALK2) WALK=r4 $(M2PILOT) WALKENV="MAMEWALK_M2=clear" WALKTICKS=9000
+	$(WALK2) WALK=r4w $(M2PILOT) WALKENV="MAMEWALK_M2=clear MAMEWALK_M2HOLD=480" WALKTICKS=9000
+	$(WALK2) WALK=r4n $(M2PILOT) WALKENV="MAMEWALK_M2=clear" WALKTICKS=9000 WALKDIFF=normal
+	$(WALK2) WALK=r4s $(M2PILOT) WALKENV="MAMEWALK_M2=clear MAMEWALK_M2STAND=1" WALKTICKS=4000 WALKDIFF=normal
+	-$(PYTHON) -I tools/walkline.py cmp "$(WALKOUT)/r3" "$(WALKOUT)/r3p"
+	-$(PYTHON) -I tools/walkline.py cmp "$(WALKOUT)/r3" "$(WALKOUT)/r3k"
+	-$(PYTHON) -I tools/walkline.py cmp "$(WALKOUT)/r1" "$(WALKOUT)/r1p"
+	-$(PYTHON) -I tools/walkline.py cmp "$(WALKOUT)/r4" "$(WALKOUT)/r4n"
 
 # The shown sprite list's order around his shots (tools/mameorder.lua): build/mame/order/order.txt
 order:
