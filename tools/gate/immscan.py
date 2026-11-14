@@ -20,7 +20,7 @@ import sys
 from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from gatelib import BLANK, PLAY_END, active, h_of, is_at_once, run_main, short, tl_events, verdict  # noqa: E402
+from gatelib import BLANK, PLAY_END, active, h_of, is_at_once, run_main, short, tl_events, tl_map_fault, verdict  # noqa: E402
 
 SHOWN = "shown line, display on"
 PLACES = ("vblank 212-261", "blank 200-202", "line 199 past its active area", "shown line, display off", SHOWN)
@@ -55,16 +55,22 @@ def analyse(path: str) -> tuple:
     return c, shown
 
 
-def run(logs: list, gate: str = "immscan") -> tuple:
-    tot, out = Counter(), []
+def run(logs: list, gate: str = "immscan", maps: dict | None = None) -> tuple:
+    """maps: {log: the map its scene shows} (gatelib.tl_map_fault)"""
+    tot, out, wrong = Counter(), [], []
     for p in logs:
         c, shown = analyse(p)
         tot.update(c)
         out.append("%s: %s%s" % (short(p), ", ".join("%s %d" % (k, c[k]) for k in PLACES if c[k]),
                                  "; shown: %s" % shown[:6] if shown else ""))
+        f = tl_map_fault(p, maps[p]) if maps and p in maps else None
+        if f:
+            wrong.append("%s: not map %d: %s" % (short(p), maps[p], f))
     text = "%d writes at once in a shown line with the display on (%d logs; %s)" % (
         tot[SHOWN], len(logs), ", ".join("%s %d" % (k, tot[k]) for k in PLACES[:4]))
-    return bool(logs) and tot[SHOWN] == 0 and sum(tot.values()) > 0, gate, text, out
+    if wrong:
+        text += "; " + "; ".join(wrong[:4])
+    return bool(logs) and tot[SHOWN] == 0 and sum(tot.values()) > 0 and not wrong, gate, text, out + wrong
 
 
 def main(argv: list) -> bool:

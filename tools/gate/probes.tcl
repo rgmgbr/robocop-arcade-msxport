@@ -4,6 +4,7 @@
 #   vp_on   the VDP's command state every 4 ms over a window (a page build seen from the VDP's side)
 #   st_on   where the Z80 is while the VDP has work waiting and stands idle, every 1 ms
 #   wt_go   the three watchers of every run seen to fire (a positive control: they are silent otherwise)
+#   fr_go   the front with no key: the title and the attract cycle dumped at fixed seconds (front.py)
 # hp_on, vp_on and st_on are a scene's EXTRA script (gt_scene): the same run, one more log.
 
 # wt_go ROM MACHINE TAG: the checks' watchers proved alive, on a Z80 machine (the turbo R's S1990
@@ -51,6 +52,28 @@ proc wt_end {} {
     gt_end "watchers=tf:$::rg_tf,audit:$audit,pico:$::gt_pico"
 }
 
+# fr_go ROM MACHINE TAG SEED END DUMPS [STILL]: the front from power-on, no key ever (the title, the
+# attract cycle: frozen by the user's order), the checks on, a dump at each second of DUMPS (at that
+# exact emulated time: the front never passes vh_applied) into OUT/dumps/TAG_<s>.*, to END s. front.py
+# compares them byte for byte with the reference's (STILL: the seconds whose whole picture it compares).
+proc fr_go {rom machine tag seed end dumps {still {}}} {
+    gt_begin $rom $machine $tag [list fr_run $seed $end $dumps]
+}
+proc fr_run {seed end dumps} {
+    rg_ram_random $seed
+    gt_checks_on
+    foreach t $dumps {
+        set name [gt_dump_name $::gt_tag $t]
+        lappend ::gt_asked $name
+        after time $t [list fr_dump $name]
+    }
+    after time $end {gt_end "front"}
+}
+proc fr_dump {name} {
+    rg_dump [file join $::GT_OUT dumps $name]
+    lappend ::gt_dumped "$name [format %.3f [machine_info time]] map [B st_map] round [B st_round] flow [B flow]"
+}
+
 # p1_go ROM MACHINE TAG SEED: map 1 from power-on, the game started and RoboCop standing, to 26 s, with
 # the checks. At each pass of the light's row loop (props.asm anu5) a line into TAG_light.txt: the time,
 # the bank at A000h (sha), the phase, HL (the row's source), DE (its VRAM address A13-A0), an_hi
@@ -77,9 +100,9 @@ proc p1_hit {} {
 }
 
 # hp_on T0 T1: over [T0, T1) s a line at each pass of `tick` (a picture's first tick, or a V9938 hold:
-# "T time vbl <count> b_state <the page build> fo_busy <the field objects' job> cam <x>") and at each
-# tk_go (a logic tick: "G time vbl <count>") into TAG_hold.txt. A T without a G after it is a held pass
-# (cam_ready38: the page the camera needs is not built; no logic, no picture).
+# "T time vbl <count> b_state <the page build> fo_busy <the field objects' job> cam <x> map <st_map> flow
+# <flow>") and at each tk_go (a logic tick: "G time vbl <count>") into TAG_hold.txt. A T without a G
+# after it is a held pass (cam_ready38: the page the camera needs is not built; no logic, no picture).
 proc hp_on {t0 t1} {
     set ::hp_buf {}
     after time $t0 hp_arm
@@ -89,7 +112,7 @@ proc hp_arm {} {
     set ::hp_bps [list [debug set_bp [L tick] $::gt_code hp_tick] [debug set_bp [L tk_go] $::gt_code hp_go]]
 }
 proc hp_tick {} {
-    lappend ::hp_buf "T [format %.4f [machine_info time]] vbl [B vbl_count] b_state [B b_state] fo_busy [B fo_busy] cam [W cam_x]"
+    lappend ::hp_buf "T [format %.4f [machine_info time]] vbl [B vbl_count] b_state [B b_state] fo_busy [B fo_busy] cam [W cam_x] map [B st_map] flow [B flow]"
 }
 proc hp_go {} {
     lappend ::hp_buf "G [format %.4f [machine_info time]] vbl [B vbl_count]"
