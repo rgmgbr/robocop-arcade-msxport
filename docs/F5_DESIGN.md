@@ -457,6 +457,24 @@ when FAR6 fills (I: about F8, with maps 3 and 4's types).
   can run while a record is in hand (ty_queue, ty_spawn), and gnd_probe's map_word, which puts 8000h
   back, keeps the record mapped. No other reader of SPN or S<n> (V grep).
 - **ROM:** 3 bytes a record, about 1.5 KB for the seven lists.
+- **As built (a6, 2026-11-14):**
+  - The 17 bytes: 0 type, 1 variant, 2-9 trigger x, y, x, y (words), 10 +$13, 11 +$17, 12 +$1E, 13
+    +$18 (where the map 1 fidelity step put it), 14 +$1A's low byte (+$1B, the delay), 15 +$28, 16
+    +$20. The record grew by the delay, the draw list and +$20 again (read by no code, the arcade's
+    either: the record holds every field obj_spawn copies, the arcade's bytes 18-23 are 0 in every
+    list). spawnlist.py's `pack` refuses a +$1A whose high byte is not 0 (none in the seven lists) and
+    a list of more than 255 records (st_sn and sp_idx are bytes).
+  - tools/mkrom.py takes a list only with its .inc saying SPAWN_LEN 17 and SPAWN_N x 17 bytes
+    (`spawn_records`, map 1's SPN too): a list of the old format is refused by name, since its size
+    alone could pass (map 2's 68 x 14 = 56 x 17). The two-atlas test reads the records by SPAWN_LEN.
+  - `make rom` makes every map's list (MAPS: one recipe line a map, so tools/labrom.sh writes them into
+    its OUTDIR): no list made by hand any more.
+  - sp_rec: `x 16 + x 1` at 8000h (`map8`), the same bytes and T-states as the old `x 14` at A000h,
+    with an assembly check of SPAWN_LEN. The fixed code's size is unchanged; ROM +954 bytes for maps
+    1, 2, 3 and 5 (each list still in one bank: the budget stays 170 of 256).
+  - G2 (build/m2/f5a/a6a7/gate_a6): test93's records replayed on a6, maps 1, 2, 3 and 5 on the Expert and
+    the HB-F1XDJ: no unmasked byte differs over every tick of the 8 records (9,906 ticks; sh_8, the bank
+    at 8000h, among the masked).
 
 ### 5.2 The first action and its delay, by type (V)
 
@@ -960,7 +978,7 @@ gates passed; a step that fails is kept as a patch in its folder and reverted.
 | a3 | DR_PIC and DR_SETPIC words, DR_MIR bit; checkframe.py's word | G1, G2 (with the layout's shift), G6 | fixed +10; RAM +6. Measured (2026-11-14): fixed +19, FAR4 +6, RAM +6 |
 | a4 | bitrev at CC00h (FAR2); en_rows' mirror; outm32 and the MAPRAM overlay mechanism (`--ramx` in mkrom, its copy by game_init in maps 2-7); en_upload's branches; checkframe's mirror model. Lab 91: in maps 2 and 5, stage 1's left-facing thugs drawn as their right pictures with DR_MIR forced | lab 91: G1 exact with the mirror model on the five machines, G3 (the uploads' cost on the Expert's busy window); product: G2, G6 | fixed +26; FAR2 +40; overlay 110. Measured (2026-11-14): fixed +16, FAR2 +31, overlay 112 (in RAM2's bank) |
 | a5 | EN2: msxenemies.py `--en2` and its options; er2 in the overlay; ene_b; st_ebank, st_xbank and st_bbank (ST_LEN 14 -> 17, stages.inc, stage_set); pool_src_e. Lab 92: map 2 with an EN2 of stage 1's types one facing in stage 1's palette (a lab blob, never shipped) | lab 92: G1 with EN2's npz, G3; ENE's SHA unchanged; product G2, G6 | fixed +16; overlay +60; RAM +3. Measured (2026-11-14): fixed +8, FAR2 +32, overlay +165, RAM +4 (ene_b) |
-| a6 | The 17-byte record: spawnlist.py, mkrom's nrec, spawn1.inc, sp_rec at 8000h | G2 on maps 1, 2, 3, 5 | ROM +1.5 KB |
+| a6 | The 17-byte record: spawnlist.py, mkrom's nrec, spawn1.inc, sp_rec at 8000h | G2 on maps 1, 2, 3, 5 | ROM +1.5 KB. Measured (2026-11-14): fixed 0; ROM +954 bytes for maps 1, 2, 3, 5 (banks unchanged) |
 | a7 | The type hooks (4.3), tyx, ty_has, ty_idx and ty_init, sh_hit; FAR6's generic ty_* with an empty ty_list. Lab 93: $2B routed through the table (its record = the inline code's numbers) in maps 1 and 2 | lab 93: G2 equal to the product tick by tick; product G2, G6 | fixed +88; RAM3 +4; FAR6 about 1.0 KB |
 | a8 | The generalised mover (6.2-6.5): actors, classes, homes by map, the rows test, the trim before a row job, vr_done's marks, vm_copy's seam split, grenades and the boom over a mover. Map 2's bikes in their home (8.2's fault 2, if F4b has not fixed it). Lab 94: a scripted climb across a bike to drive the trim and the seam | G1 (maps 1 and 2 with the bike's model), G2 map 1, G3, G4 with the VRAM write watch; lab 94: G1, G4 | FAR5 +600; RAM 32 an actor |
 | a9 | The field objects by rows (fo_where's rows, fo_row_done, the erase before a row job) | G1 map 2 (its six $02 with the camera moving up and down), map 5 unchanged (G2) | FAR5 or fixed +120 |

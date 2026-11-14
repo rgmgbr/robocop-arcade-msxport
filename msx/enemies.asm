@@ -1088,21 +1088,24 @@ spt_gone:
         ld (en_on),a
         jp sp_turn
 
-sp_rec:                         ; A = a record: IX -> it (the blob SPN mapped at A000h)
-        push af
-        ld a,(st_sbank)
-        call mapa
+sp_rec:                         ; A = a record: IX -> it (the map's list, SPN or S<n>, mapped at 8000h: far
+        push af                 ; code at A000h may run while a record is in hand, docs/F5_DESIGN.md 5.1;
+        ld a,(st_sbank)         ; map_word and snd_far put 8000h back)
+        call map8
         pop af
         ld l,a
         ld h,0
         ld e,l
         ld d,h
         add hl,hl
-        add hl,de
         add hl,hl
-        add hl,de
-        add hl,hl               ; 14 a record
-        ld de,0A000h
+        add hl,hl
+        add hl,hl
+        add hl,de               ; 17 a record (tools/spawnlist.py SPAWN_LEN)
+        if SPAWN_LEN-17
+        error "msx/enemies.asm sp_rec: a spawn record is not 17 bytes"
+        endif
+        ld de,08000h
         add hl,de
         push hl
         pop ix
