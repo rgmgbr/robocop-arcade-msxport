@@ -632,7 +632,7 @@ class PaletteTests(Base):
         conv = self.conv()
         ok, _, text, _ = palseq.run([self.log("a_tl.txt")], conv)
         self.assertTrue(ok, text)
-        self.assertIn("map 2's 32", text)
+        self.assertIn("map 2's 24", text)                 # (the first frame left out: partial)
         self.assertIn("the HUD's 32", text)
 
     def test_another_maps_colour_fails_the_texts_edge_passes(self):

@@ -75,10 +75,12 @@ lf_k+*
 # free RAM after pg_nojump up to e_nb (E2FAh-E2FFh up to F5a's a5, whose st_tab took three of them):
 # named pg_nojump+1.., they would meet the other build's e_nb
 pg_nojump+*
-# the bytes after x_end: RAM2's code ends there (msx/ram2.asm), and the maps 2-7 overlay's (msx/ramx.asm)
-# carries the same name: a build whose RAM2 code changed its length names other bytes x_end+n than the
-# build before it (map 1's words in MAPRAM after the overlay's x_end), so the two would be compared by
-# offsets from different places (map 1's fidelity step, build/archive/m2/m1fid/m1fid.md: 30 bytes)
+# x_end and the bytes after it: RAM2's code ends there (msx/ram2.asm), and the maps 2-7 overlay's
+# (msx/ramx.asm) carries the same name: a build whose RAM2 code changed its length names other bytes
+# x_end+n than the build before it (map 1's words in MAPRAM after the overlay's x_end), so the two would
+# be compared by offsets from different places (map 1's fidelity step, build/archive/m2/m1fid/m1fid.md:
+# 30 bytes); and a build whose RAM moved finds x_end's own byte in RAM2's untraced code (map 2's look)
+x_end
 x_end+*
 # maps 2-7: MAPRAM's code overlay and the bit-reverse table outm32 reads (F5a's a4: msx/ramx.asm, copied
 # and built by x_game_init in every map but 1; RAMX_AT .. RAMX_END - 1 and BITREV's 256 bytes, msx/equ.inc,
@@ -86,6 +88,10 @@ x_end+*
 # (st_one set) keeps its words there: compared
 @MAPRAM+768..MAPRAM+1279?st_one
 @MAPRAM+3072..MAPRAM+3327?st_one
+# maps 2-7: the map's row table in MAPRAM (map_load: each row's bank and place in the map's blob, the
+# V9958's car rows pointed at their copies since map 2's look): the build's layout, not logic (up to 96
+# rows); map 1's words there are compared
+@MAPRAM..MAPRAM+191?st_one
 # maps 2-7: the set-up's table in MAPRAM (msx/far4.asm x_map_set, map 2's look): PAL_RAM (the map's palette
 # under the grades, C900h-C95Fh): a constant, not logic; map 1's words there are compared
 @MAPRAM+2304..MAPRAM+2399?st_one
