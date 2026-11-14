@@ -22,8 +22,9 @@ x_ai3:                          ; (en_ai: every type but $01, $02 and $2B) its h
 ; --- the hop of a killed enemy (FUN_5C64, called by the damage routine $4D52 at its death): x speed
 ; $5CA8 by type away from RoboCop, y speed $5D60 by type, in the air (+$2C) with gravity (+$27 bit 2).
 ; The thugs ($01, $2B) and the thrower: 3 px a tick and -10 (MAME: they fly back about 55 px up and 60
-; across, their death script's first pose held until they land); the gunman up high: none there (the
-; port keeps its hop of -5, from a MAME log: obj_02 makes his fall); the others none.
+; across, their death script's first pose held until they land); the gunman up high: no hop ($5D60[2]
+; is 0; obj_02 sets +$27 = 4 from the tick after the kill: he falls from y speed 0, gravity 1 a tick,
+; MAME m1n: from tick 972 at y 359, 1.0, to 479 at 994); the others none.
 x_hop:                          ; (en_damage, a death: its speeds already cleared)
         ld a,(en_type)
         cp 002h
@@ -50,7 +51,7 @@ hop2:
         ld hl,0F600h
         jr hop3
 hop_gm:
-        ld hl,0FB00h
+        ld hl,0
 hop3:
         ld (en_vy),hl
         ld a,1
