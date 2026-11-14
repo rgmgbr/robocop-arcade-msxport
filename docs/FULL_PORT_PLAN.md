@@ -779,6 +779,24 @@ build/archive/m2/conv/conv.md, sheets build/m2/conv/sheets):**
   - The gate against ref_t95_omsx22.tsv: pictures exact and the VDP rules PASS; same logic whole or
     parted at known VDP gates, as a timing-only control parts too.
 
+**The user's report (2026-11-14, after test93): the hit sparks.** The arcade draws a small
+explosion, the spark $167 (16 x 16), in three places:
+- the enemies' bullets, on the street and on RoboCop's body (3 and 4 ticks). The port has these
+  (msx/bullets.asm);
+- his punch when it lands: player_spark $19260 and punch_spark_at $5BBA, 4 frames at the fist, in
+  his list $FFB080. The port has none;
+- his shots when they hit: shot_spark $1146A, a shot's state 1. The port spends the shot with no
+  spark.
+
+The plan, after F5a's a6-a7 (a7 rewrites sh_hit):
+- the arcade's truth (REA, MAME): when, where, how many frames, its layer;
+- the two sparks in the port, with the bullets' pattern already in VRAM;
+- checkframe's model, and the gate.
+
+The cost told to the user: no lag. It is one sprite for 3-4 frames, with no VDP command. Only on a
+full line can the 8-a-line budget take a thug's colour layer for those frames; RoboCop is never
+cut.
+
 **test93 SENT (2026-11-14):** build/msx/ROBOCOP_ARCADE_test93.ROM (ba42f159...) and _cheat
 (1698b254..., CHEAT=1 INVULN=1), with notes. It carries map 1's fidelity, map 2's look, the bike
 job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the reference from now on.
