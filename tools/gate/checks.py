@@ -42,7 +42,7 @@ def parse(paths: list) -> list:
         with open(p) as f:
             for line in f:
                 line = line.strip()
-                if not line:
+                if not line or line.startswith("END "):      # (the queue's end line: report.py's)
                     continue
                 m = LINE.match(line)
                 if not m:

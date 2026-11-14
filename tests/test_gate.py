@@ -319,7 +319,8 @@ class RunTests(Base):
     RES = RES + "e_wt ok checks=none tf=55 pico=1 {c006} audit_non_bios={pair,c00a/c00c=1} dumps=0/0 ticks=0 pics=0 watchers=tf:55,audit:1,pico:1\n"
 
     def test_the_checks(self):
-        ok, _, text, _ = checks.run([self.file("a_res.txt", self.RES + "e_ch ok checks=tf tf=0 pico=0 {} audit_non_bios={} dumps=4/4 ticks=0 pics=0 step=7\n")])
+        ok, _, text, _ = checks.run([self.file("a_res.txt", self.RES + "e_ch ok checks=tf tf=0 pico=0 {} audit_non_bios={} dumps=4/4 ticks=0 pics=0 step=7\n"
+                                                             "END gate: 3 jobs, the queue finished\n")])
         self.assertTrue(ok)
         self.assertIn("3 runs: too fast 0 (2 runs), VDP audit clean (1 runs), MSX Pico+ watch 0 (1 runs)", text)
         self.assertIn("each watcher counted (e_wt tf 55, audit 1, pico 1)", text)
@@ -819,6 +820,9 @@ class FrontTests(Base):
         ok, _, text, _ = front.run([("x_fr", [good[0]], [])], ref)
         self.assertFalse(ok)
         self.assertIn("no reference row", text)
+        with open(ref, "a") as f:                   # (a hash of decimal digits only stays a hash)
+            f.write("front\te_fr\t99\tvram=5423542431568852\tpic=0123456789012345\n")
+        self.assertEqual(gatelib.ref_load(ref)[("front", "e_fr", "99")], {"vram": "5423542431568852", "pic": "0123456789012345"})
 
 
 class QueueTests(Base):
@@ -870,6 +874,9 @@ class QueueTests(Base):
             self.assertTrue(any(word in x for x in f), (word, f))
         run = self.folder(header="# list gate NOT whole (2 jobs, the list's 24): game_x.rom")
         self.assertIn("the queue gate ran the list gate, not whole", self.faults(run))
+        run = self.folder(header="# list gate custom: game_x.rom")         # (a queue of its own: no standard list)
+        self.assertEqual(self.faults(run), [])
+        self.assertEqual(report.queue_faults(run, self.d, report.jobs_of(run))[1], set())
         run = self.folder()
         with open(os.path.join(self.d, "game_x.far2.bin"), "wb") as f:      # (another build's labels beside the ROM)
             f.write(b"\xee" * 16)
