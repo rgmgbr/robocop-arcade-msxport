@@ -424,7 +424,7 @@ sca1:
         inc hl
         inc hl
         djnz sca1
-        ret
+        jp ty_pts_x             ; (another: a type of the map's type bank, msx/far6.asm ty_pts; else none)
 sca2:
         ld d,(hl)
         inc hl
@@ -461,12 +461,14 @@ score_de:                       ; DE = points (BCD) to the score
         ld (hl),a
         ret
 pts_tab:                        ; type, points (BCD, high byte first): the street thug 100, the gunman and
-        db 02Bh, 001h, 000h     ; the thug who shoots 200
+        if LAB != 93            ; the thug who shoots 200 (lab 93: $2B's from the type bank's record)
+        db 02Bh, 001h, 000h
+        endif
         db 002h, 002h, 000h
         db 001h, 002h, 000h
         db 005h, 008h, 000h     ; the motorcycle 800
         db 01Dh, 003h, 000h     ; the bald thrower 300 ($1DBA + 4 x $1D; his grenade none: it is not shot)
-PTS_N:     equ 5
+PTS_N:     equ ($-pts_tab)/3
 
 kb_row:                         ; A = a keyboard row -> A = its keys (0: pressed, as NEWKEY), read from the
         push bc                 ; PPI (the BIOS's interrupt no longer fills NEWKEY)

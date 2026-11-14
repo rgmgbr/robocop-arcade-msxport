@@ -27,10 +27,19 @@ hud_va hud_hi hud_two
 # the build (FAR2's addresses, the banks mapped; fx_phase: never read, the high byte of the attract
 # demo's FAR2 pointer that test92 stored into fx_line as a word)
 an_dat fx_line fx_phase sh_a sh_8 SNDR fx_cmd fx_addr st_strips
+# the palette's three grades (pal_base, msx/far4.asm x_map_set): pal_grades in the fixed code, whose place
+# moves with the code's size (F5a's a7 the first step since map 2's look to change it), or PAL_RAM: an
+# address of the build (the palette shown is the frames' and palseq's)
+pal_base
 # the build's banks of a map (its map's and spawn list's blobs, the enemies' blob: mkrom places them, and
-# maps 2-7's set moved them in map 2's look) and the police car's light's phase (a picture only: map 2's
-# car since map 2's look)
-st_mbank st_sbank st_ebank ene_b an_tick an_phase
+# maps 2-7's set moved them in map 2's look; its type bank and boss bank, F5a's a7 on) and the police
+# car's light's phase (a picture only: map 2's car since map 2's look)
+st_mbank st_sbank st_ebank st_xbank st_bbank ene_b an_tick an_phase
+# the map's type index ty_idx (msx/far6.asm ty_init, F5a's a7: which types the map's type bank plays, from
+# the build's lists): a table the set-up writes, whose effect shows in the logic's bytes (lab 93, the
+# street thug through the type bank, has it by design). By address, as ty_idx is sat_buf + 173 (msx/ram.inc
+# checks it): older builds name those bytes sat_buf's
+@sat_buf+173..sat_buf+236
 # the time: the VBLs, the clock
 vbl_count last_tick t_sub t_sec t_min
 # the VDP's queue, the scroll's progress, the tile cache

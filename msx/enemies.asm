@@ -256,12 +256,17 @@ esl2:
 
 en_ai:                          ; its type's action: the thugs $2B and $01 and the gunman $02 here, the
         ld a,(en_type)          ; others from RAM3 (msx/thrower.asm x_ai3: the motorcycle, its explosions
-        cp 002h                 ; and wheels, the thrower and his grenade)
-        jp z,gm_ai
+        cp 002h                 ; and wheels, the thrower and his grenade; then a type of the map's type
+        jp z,gm_ai              ; bank, ty_ai_x)
         cp 001h
         jp z,o1_ai
+        if LAB == 93
+        jp ai3                  ; (lab 93, never shipped: $2B too, through the type bank's ty_ai and the
+        else                    ; record that lab gives it, which comes back to ai_2b)
         cp 02Bh
         jp nz,ai3
+        endif
+ai_2b:                          ; (the street thug, obj_2b)
         ld a,(en_dead)          ; (killed: its hop, msx/thrower.asm x_dh)
         or a
         jp nz,dh
@@ -313,6 +318,9 @@ ea4:
         ret
 
 en_move:                        ; obj_after: x by the bounce while there is one, else by its speed (8.8);
+        ld a,(ty_any)           ; (a type of the map's type bank: its own margins, msx/far6.asm ty_move)
+        or a
+        call nz,ty_mv_x
         ld a,(en_type)          ; gone at or left of the camera - 128, or right of its right + 128, and
         cp 001h                 ; at or above its y - 128, or under its y + 384 (the margins at $78EA,
         jr z,em0                ; 128 for the ported types; F4b-2: the y by cam_y); a killed gunman
@@ -379,6 +387,9 @@ em_gone:
         ret
 
 en_hits:                        ; its box ($D334 by type, then by frame): the thugs x, y - 30, half 8 x 30
+        ld a,(ty_any)           ; (a type of the map's type bank: its record's, msx/far6.asm ty_hits)
+        or a
+        call nz,ty_ht_x
         ld a,(en_type)          ; (frame 5: y - 17, 8 x 17; $D428, $D432); the gunman y - 12, 10 x 12
         cp 002h                 ; ($D44E), and only once up and aiming (obj_step3 wants +$27 bits 0, 1,
         jr nz,eh_thug           ; 3: obj_02 sets 3 there; rising, none)
@@ -798,8 +809,8 @@ en_death:                       ; obj_step6: it stands where it fell (a bounce s
         ld hl,death_01
         cp 001h
         jr z,ed0
-        call dscr3              ; (the street thug's, or the thrower's: msx/thrower.asm)
-ed0:
+        call ty_dscr            ; (the street thug's, or the thrower's: msx/thrower.asm; a type of the map's
+ed0:                            ; type bank: its own, msx/far6.asm ty_death)
         add hl,de
         ld a,(hl)
         or a
@@ -918,8 +929,10 @@ spw1:
 
 sp_slot:                        ; A = a type, IX -> its record: C = its slot (0 on the street, 1 up
         ld c,0                  ; high: the gunmen, type $01 variant 4 on the ledge); carry: not ported
-        cp 02Bh                 ; yet
+        if LAB != 93            ; yet (lab 93: $2B through the type bank's queue, ty_q_x)
+        cp 02Bh
         ret z
+        endif
         cp 005h                 ; the motorcycle: the street's
         ret z
         cp 01Dh                 ; the bald thrower: the street's
@@ -929,8 +942,7 @@ sp_slot:                        ; A = a type, IX -> its record: C = its slot (0 
         ld c,2                  ; the gunman up high: the field slots' queue
         cp 002h
         ret z
-        scf
-        ret
+        jp ty_q_x               ; (another: the map's type bank's, or carry)
 sps1:
         ld a,(ix+1)
         cp 4
@@ -1159,8 +1171,70 @@ esp2:
         ld a,1
         ld (en_hp),a
 esp3:
+        ld a,(en_type)          ; a type of the map's type bank: its first action and delay (+$18, +$1A),
+        call ty_has             ; its own set-up (msx/far6.asm ty_spawn: the record still at 8000h)
+        ld a,ty_spawn-FAR_AT
+        call nz,tyx
         ld a,5                  ; (obj_spawn's FUN_5F7A: every tenth of the thugs, a voice: $45)
         jp en_sfx
+
+; --- the type bank (msx/far6.asm, FAR6_BANK; docs/F5_DESIGN.md 4): a map's new types are played there,
+; reached from one-line hooks in the fixed code and RAM3. ty_idx (ty_init's, at the map's set-up) names
+; the types it plays: none in map 1, nor in a map whose bank plays none, where every hook falls to the
+; fixed code's own paths. A hook maps the map's type bank (st_xbank) at A000h and leaves it there: code
+; run from another far bank never calls one (msx/far.asm's rule).
+ty_has:                         ; A = a type ($00-$3F): NZ when the map's type bank plays it (A, BC, DE,
+        ld h,a                  ; IX, IY kept; HL spent)
+        add a,ty_idx&255
+        ld l,a
+        ld a,h
+        ld h,ty_idx/256
+        inc (hl)
+        dec (hl)
+        ret
+ty_mv_x:                        ; (en_move, the map's bank plays some type: ty_any) a type of the bank's:
+        ld e,ty_move-FAR_AT     ; its move and removal there, back to en_move's caller; else back to
+        jr tyh                  ; en_move (DE, HL spent)
+ty_ht_x:                        ; (en_hits, the same) his shots, his punch, its touch
+        ld e,ty_hits-FAR_AT
+tyh:
+        ld a,(en_type)
+        call ty_has
+        ret z
+        pop hl                  ; (the hook's own return dropped: the entry returns to its caller's)
+        ld a,e
+        jr tyx
+ty_ai_x:                        ; (msx/thrower.asm x_ai3's end: only a type of the bank comes there, the
+        ld a,ty_ai-FAR_AT       ; spawner queues no other) its tick
+        jr tyx
+ty_dscr:                        ; (en_death, A = its type) HL -> its death script: the type bank's, else
+        call ty_has             ; dscr3's (DE kept)
+        jp z,dscr3
+        ld a,ty_death-FAR_AT
+        jr tyx
+ty_hop_x:                       ; (msx/thrower.asm x_hop's end, A = its type: none of the fixed code's
+        call ty_has             ; hops) the type bank's (the motorcycle: none)
+        ret z
+        ld a,ty_hop-FAR_AT
+        jr tyx
+ty_pts_x:                       ; (msx/hud.asm score_add's end, A = the working slot's type, en_damage's:
+        call ty_has             ; not in pts_tab) the type bank's points
+        ret z
+        ld a,ty_pts-FAR_AT
+        jr tyx
+ty_q_x:                         ; (sp_slot, A = a type the fixed code does not play, IX -> its record at
+        call ty_has             ; 8000h) C = its queue, NC; carry: none
+        scf
+        ret z
+        ld a,ty_queue-FAR_AT
+tyx:                            ; A = an entry's offset in the type bank's jump table: the map's type bank
+        push hl                 ; (st_xbank) at A000h, the entry run with BC, DE, HL, IX and IY as given (A
+        ld l,a                  ; spent); its own ret returns to the hook's caller, A000h left on the bank
+        ld h,FAR_AT/256
+        ld a,(st_xbank)
+        call mapa
+        ex (sp),hl
+        ret
 
 ed_cry:                         ; (obj_step6's first step) its cry: for type $01 the street under it or
         ld a,(en_type)          ; not (msx/sound.asm x_en_snd: events 1, 2)
