@@ -95,8 +95,9 @@ them in the shell.
 9. Once for a harness change, and whenever a gate's own code changed: `python3 tools/gate/negctl.py
    "$OUT" --roms "$ROMS" --rom a1 --cheat a1c --ref tools/gate/ref_test92.tsv --trace "$TRACE" --work
    "$TRACE/negctl"` (needs the three standard lists and the `rec` and `play ... s` runs of the same ROM
-   in OUT; its broken copies, 60 MB, go to --work). Every gate must fail on its broken copy: 39
-   controls (negctl.py's docstring lists them).
+   in OUT; its broken copies, 60 MB, go to --work). Every gate must fail on its broken copy: 40
+   controls (negctl.py's docstring lists them; F5a's step 0, 2026-11-14, added the 40th, a FAR5 file
+   of another build beside the ROM: on test92's run 40 of 40).
 
 A step's new reference: `report.py ... --save-ref FILE` writes this run's speed, holds, stops, R800
 slots and front hashes (never into the `--ref` file itself: report.py refuses). Save one only from a
@@ -160,7 +161,7 @@ moment fails that gate, whatever its numbers.
 
 | Gate | PASS means | A FAIL means |
 |---|---|---|
-| `runs` (the ROM) | every queue ended (its result file's last line), every job has one result line naming the SHA-256 of the ROM in ROMS and the machine its job asked, the labels are that ROM's (its `.bin` files its banks), the standard lists were run whole | results of another ROM, of a queue that did not end, a missing result, labels of another build, a list run in part: nothing of the table can be trusted |
+| `runs` (the ROM) | every queue ended (its result file's last line), every job has one result line naming the SHA-256 of the ROM in ROMS and the machine its job asked, the labels are that ROM's (its `.bin` files its banks: code, far, far2, far3, ram2, snd, and far4 to far7 in a build whose labels name FAR4_BANK to FAR7_BANK, room r1 on), the standard lists were run whole | results of another ROM, of a queue that did not end, a missing result, labels of another build, a list run in part: nothing of the table can be trusted |
 | `frames` | every dump is a picture of its scene's map in play, made within 1 s of the second it was asked for, and is, pixel by pixel, what the conversions and the RAM say it must show (the verdict line ends in "): exact" and says "palette grade" and "HUD exact"): the play field (the top left too), the border the display uncovers (R#7 entry 1, the V9958's mask on), the HUD strip with tools/msxhud.py's colours, the stage's palette under the grade in RAM; every dump asked for was made. The count is of pictures (dumps made at one instant are one) | pixels differ (checkframe names the box and writes `<dump>_diff.png`), a palette that is not the grade's ("NOT grade"), a register wrong ("NOT exact: R#7 ..."), a label missing ("the check cannot judge"), another map, out of play, a dump made late, or a dump missing |
 | `front` | at each of the front's moments (seven a machine) VRAM's shown area, with the registers that choose it, is the reference's byte for byte, and at the title's still moments the palette, every display register and the rendered picture too | the frozen front changed: a picture, a text, its timing by more than its phase allows (`--front-dumps` shows where) |
 | `split` | every frame with the display on at line 199 has its one split: its display off inside line 199 after the latch and before line 200's, its display on before line 203's; no register or colour that acts at once inside line 199's active area or in the strip's glyph lines; no other display off and on in the picture (a set-up's lasts 30 frames or more); each log has the VBLs its job asked and is of its scene's map | a line of the play field or of the HUD would show the wrong page, scroll or colours, or blank, on a real machine: the HUD glitch family (test88, test89); a frame without its split; a log cut short |

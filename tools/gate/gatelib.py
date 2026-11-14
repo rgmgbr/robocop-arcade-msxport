@@ -19,13 +19,18 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(REPO, "tools"))
 from ticklen import read as read_rows  # noqa: E402,F401  (tools/ticklen.py's reader of ticks and pictures logs)
 
-BANKS = ("main", "far", "far2", "far3", "ram2", "snd")
+BANKS = ("main", "far", "far2", "far3", "ram2", "snd")    # every build's labels files
+# the far banks a build has only when its labels say so (FAR<n>_BANK, n = 4 to 7: room r1 opened FAR4
+# and FAR5 on 2026-11-14, F5a's type bank is FAR6, map 2's boss FAR7): test92 and the builds before r1
+# have none of them
+FAR_OPT = ("far4", "far5", "far6", "far7")
 LABEL = re.compile(r"^(\w+):\s+equ\s+\$([0-9a-fA-F]+)")
 PAGE = 8 * 1024                     # a Konami SCC MegaROM's bank
 # the build's code files beside its labels (tools/mkrom.py) and the bank each one is in the ROM: the
-# fixed code from the ROM's start, the others at their bank's label
-BINS = (("code", None), ("far", "FAR_BANK"), ("far2", "FAR2_BANK"), ("far3", "FAR3_BANK"), ("ram2", "RAM2_BANK"),
-        ("snd", "SND_BANK"))
+# fixed code from the ROM's start, the others at their bank's label (FAR_OPT's only in a build that has
+# them)
+BINS = (("code", None), ("far", "FAR_BANK"), ("far2", "FAR2_BANK"), ("far3", "FAR3_BANK")) + tuple(
+    (b, b.upper() + "_BANK") for b in FAR_OPT) + (("ram2", "RAM2_BANK"), ("snd", "SND_BANK"))
 # the map each scene shows (tools/gate/gate.tcl gt_keys, gt_clears; the same-logic scenes by their round)
 SCENE_MAP = {"m1": 1, "m2": 2, "m2s": 2, "m2b": 2, "m2k": 2, "m2g": 2, "m2kr": 2, "m3": 3, "m3b": 3, "m3s": 3, "m3t": 3,
              "m5": 5, "m5b": 5, "m5t": 5}
@@ -38,7 +43,8 @@ class GateError(Exception):
 class Labels:
     """The labels of a ROM: BASE is its path without the extension (ROMS/game_t92; .rom and .labels
     are taken off). main is BASE.labels (the fixed code, the RAM, the constants), the others
-    BASE.<bank>.labels."""
+    BASE.<bank>.labels: BANKS', and each of FAR_OPT whose FAR<n>_BANK is a label of main (`banks` lists
+    the files read, in that order)."""
 
     def __init__(self, base: str):
         for ext in (".rom", ".labels"):
@@ -46,18 +52,38 @@ class Labels:
                 base = base[: -len(ext)]
         self.base = base
         self.by = {}
+        self.banks = list(BANKS)
         for bank in BANKS:
-            path = base + (".labels" if bank == "main" else ".%s.labels" % bank)
-            if not os.path.exists(path):
-                raise GateError("no labels file %s" % path)
-            d = {}
-            with open(path) as f:
-                for line in f:
-                    m = LABEL.match(line)
-                    if m:
-                        v = int(m.group(2), 16)
-                        d[m.group(1)] = v - (1 << 32) if v >= 1 << 31 else v
-            self.by[bank] = d
+            self.by[bank] = self._read(bank)
+        for bank in FAR_OPT:
+            if bank.upper() + "_BANK" in self.by["main"]:
+                self.by[bank] = self._read(bank)
+                self.banks.append(bank)
+
+    def _read(self, bank: str) -> dict:
+        path = self.path(bank)
+        if not os.path.exists(path):
+            raise GateError("no labels file %s" % path)
+        d = {}
+        with open(path) as f:
+            for line in f:
+                m = LABEL.match(line)
+                if m:
+                    v = int(m.group(2), 16)
+                    d[m.group(1)] = v - (1 << 32) if v >= 1 << 31 else v
+        return d
+
+    def path(self, bank: str) -> str:
+        """A bank's labels file."""
+        return self.base + (".labels" if bank == "main" else ".%s.labels" % bank)
+
+    def bins(self) -> list:
+        """The build's code files (BINS' names) this build has, with the label of each one's bank."""
+        return [(name, bank) for name, bank in BINS if name not in FAR_OPT or name in self.by]
+
+    def far_banks(self) -> list:
+        """The far banks of code this build has, in BINS' order (far, far2, far3, then FAR_OPT's)."""
+        return [name for name, bank in self.bins() if name.startswith("far")]
 
     def __call__(self, name: str, bank: str = "main") -> int:
         if name not in self.by[bank]:
@@ -77,12 +103,13 @@ class Labels:
 
     def check_rom(self) -> None:
         """The labels are the ROM's: each of the build's code files beside them (BASE.code.bin, .far.bin,
-        ...: tools/mkrom.py's inputs) is the ROM's bytes where its bank is. A GateError otherwise (labels
-        of another build beside the ROM: a run's breakpoints would land elsewhere)."""
+        ...: tools/mkrom.py's inputs; .far4.bin on only in a build whose labels name FAR4_BANK on) is the
+        ROM's bytes where its bank is. A GateError otherwise (labels of another build beside the ROM: a
+        run's breakpoints would land elsewhere)."""
         if not os.path.exists(self.base + ".rom"):
             raise GateError("no ROM %s.rom" % self.base)
         rom = self.rom()
-        for name, bank in BINS:
+        for name, bank in self.bins():
             path = "%s.%s.bin" % (self.base, name)
             if not os.path.exists(path):
                 raise GateError("no %s: the labels cannot be tied to the ROM" % path)
@@ -110,7 +137,7 @@ class Labels:
         if 0x4000 <= pc < 0x8000:
             return self._near("main", pc, 0x4000, 0x8000)
         if L("FAR_AT") <= pc < L("FAR_AT") + PAGE and bank_a is not None:
-            for bank in ("far", "far2", "far3"):
+            for bank in self.far_banks():
                 if bank_a == L(bank.upper() + "_BANK"):
                     return self._near(bank, pc, L("FAR_AT"), L("FAR_AT") + PAGE)
         return "%04X" % pc

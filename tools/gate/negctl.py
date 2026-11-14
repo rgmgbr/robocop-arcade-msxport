@@ -55,6 +55,11 @@ default); RUN itself is only read.
   37 runs        the ROM replaced by its cheat build's bytes after the runs
   38 runs        the gate queue's result file without g_m1's line
   39 runs        the gate's job file with 10 of its 24 jobs
+  M8 the bank lists (far4 to far7: a build has them when its labels name FAR<n>_BANK)
+  40 runs        a FAR5 .bin of another build beside the ROM (the cheat build's .far5.bin, or its
+                 .far3.bin when it has no FAR5 or the same one); the unbroken copy has the ROM's own
+                 FAR5 there. A build without FAR5 (test92) gets one in a copy of its labels:
+                 FAR5_BANK = FAR3_BANK + 2, FAR3's labels as FAR5's, the ROM's bytes of that bank
 
 Prints each control's two verdict lines, then "PASS|FAIL negative controls: N of N gates failed as
 they must".
@@ -83,7 +88,7 @@ import split  # noqa: E402
 import stops  # noqa: E402
 import trram  # noqa: E402
 import tunes  # noqa: E402
-from gatelib import BANKS, TPL, TPU, GateError, Labels, run_main, state, tl_frames, tl_grid, tl_pos, verdict  # noqa: E402
+from gatelib import PAGE, TPL, TPU, GateError, Labels, run_main, state, tl_frames, tl_grid, tl_pos, verdict  # noqa: E402
 
 VBL_S = 1 / 59.92                   # a VBL of a 60 Hz machine (s)
 
@@ -257,16 +262,21 @@ def set_regs(prefix: str, **regs) -> None:
 
 def labels_copy(lab: Labels, dst: str, edit) -> Labels:
     """A copy of a ROM's labels (and its ROM and code files, linked) with each labels file's text edited."""
-    for bank in BANKS:
-        src = lab.base + (".labels" if bank == "main" else ".%s.labels" % bank)
-        with open(src) as f:
+    for bank in lab.banks:
+        with open(lab.path(bank)) as f:
             text = edit(f.read())
         with open(dst + (".labels" if bank == "main" else ".%s.labels" % bank), "w") as f:
             f.write(text)
-    for ext in [".rom"] + [".%s.bin" % n for n in ("code", "far", "far2", "far3", "ram2", "snd")]:
+    for ext in [".rom"] + [".%s.bin" % n for n, _ in lab.bins()]:
         if not os.path.exists(dst + ext) and os.path.exists(lab.base + ext):
             os.symlink(lab.base + ext, dst + ext)
     return Labels(dst)
+
+
+def rom_files(lab: Labels) -> list:
+    """The extensions of a build's files beside its ROM: the ROM, its code files, its labels files."""
+    return [".rom"] + [".%s.bin" % n for n, _ in lab.bins()] + [
+        ".labels" if b == "main" else ".%s.labels" % b for b in lab.banks]
 
 
 class Controls:
@@ -581,9 +591,9 @@ class Controls:
         roms = w("neg_roms")
         os.makedirs(roms, exist_ok=True)
         cheat = self.a.cheat or self.a.rom + "_cheat"
-        for src_name, dst_name in ((self.a.rom, self.a.rom), (cheat, cheat)):
-            for ext in [".rom"] + [".%s.bin" % n for n in ("code", "far", "far2", "far3", "ram2", "snd")] + \
-                       [".labels"] + [".%s.labels" % b for b in BANKS if b != "main"]:
+        clab = Labels(os.path.join(self.a.roms, "game_" + cheat))
+        for src_name, dst_name, blab in ((self.a.rom, self.a.rom, self.lab), (cheat, cheat, clab)):
+            for ext in rom_files(blab):
                 dst = os.path.join(roms, "game_" + dst_name + ext)
                 if os.path.lexists(dst):
                     os.remove(dst)
@@ -609,6 +619,67 @@ class Controls:
             f.writelines(jl[:1] + [l for l in jl[1:] if l.split()[3][0] in "eg"][:10])
         self.control("runs", "gate_jobs.txt with 10 of its 24 jobs (the Expert's and the turbo R's)",
                      lambda: faults(self.run, self.a.roms), lambda: faults(runq, self.a.roms))
+        shutil.copy(os.path.join(self.run, "gate_jobs.txt"), jobsf)
+        # M8: a FAR5 .bin of another build beside the ROM (the unbroken copy: the ROM's own FAR5)
+        what, good5, bad5 = self.far5_copies(clab)
+        self.control("runs", what, lambda: faults(runq, good5), lambda: faults(runq, bad5))
+
+    def far5_copies(self, clab: Labels):
+        """Two copies of the ROM's files for control 40, in neg_far5_good and neg_far5_bad: the same
+        labels, each with a FAR5 (the build's own; or, in a build without one, FAR5_BANK = FAR3_BANK + 2
+        added to every labels file and FAR3's labels as FAR5's): good's .far5.bin the ROM's bytes of that
+        bank, bad's another build's (the cheat build's .far5.bin, or its .far3.bin when it has no FAR5
+        or the same as the ROM's). The copies differ in that file only."""
+        lab = self.lab
+        rom = lab.rom()
+        if "far5" in lab.banks:
+            bank = lab("FAR5_BANK")
+            with open(lab.base + ".far5.bin", "rb") as f:
+                own = f.read()
+        else:
+            bank = lab("FAR3_BANK") + 2
+            own = rom[bank * PAGE:(bank + 1) * PAGE]
+        other, src = None, None
+        for name in ("far5", "far3"):
+            path = clab.base + ".%s.bin" % name
+            if name in clab.banks and os.path.exists(path):
+                with open(path, "rb") as f:
+                    b = f.read()
+                if b and rom[bank * PAGE:bank * PAGE + len(b)] != b:
+                    other, src = b, os.path.basename(path)
+                    break
+        if other is None or own == other:
+            raise GateError("negctl: no FAR5 .bin of another build to put beside the ROM")
+        out = []
+        for tag, far5 in (("good", own), ("bad", other)):
+            roms = self.w("neg_far5_" + tag)
+            if os.path.isdir(roms):
+                shutil.rmtree(roms)
+            os.makedirs(roms)
+            dst = os.path.join(roms, "game_" + self.a.rom)
+            for ext in rom_files(lab):
+                if ext.endswith(".labels"):
+                    with open(lab.base + ext) as f:
+                        text = f.read()
+                    if "far5" not in lab.banks:
+                        text += "FAR5_BANK:\tequ $%04x\n" % bank
+                    with open(dst + ext, "w") as f:
+                        f.write(text)
+                else:
+                    os.symlink(lab.base + ext, dst + ext)
+            if "far5" not in lab.banks:
+                shutil.copy(dst + ".far3.labels", dst + ".far5.labels")
+            elif os.path.lexists(dst + ".far5.bin"):
+                os.remove(dst + ".far5.bin")
+            with open(dst + ".far5.bin", "wb") as f:
+                f.write(far5)
+            for name in os.listdir(self.a.roms):          # (the other ROMs the run's jobs name: its cheat build)
+                if name.startswith("game_") and not os.path.lexists(os.path.join(roms, name)):
+                    os.symlink(os.path.join(self.a.roms, name), os.path.join(roms, name))
+            out.append(roms)
+        what = "game_%s.far5.bin replaced by %s (%d bytes; the ROM's FAR5, bank %d, %s)" % (
+            self.a.rom, src, len(other), bank, "its own" if "far5" in lab.banks else "made from FAR3_BANK + 2")
+        return what, out[0], out[1]
 
     def neg_trram(self, ha: str, tdir: str):
         """trram on e_r1 against the broken copy: both traces in one folder."""
