@@ -104,7 +104,8 @@ fx_wait:   equ VARS+196
 fx_tmode:  equ VARS+197        ;   txt_draw's mode (0 opaque, 1 its 0 nibbles the picture's)
 hud_diag:  equ VARS+198        ; a test build's keys 9 and 0: the V9938 strip keeps the play field's R#18
                                ; (msx/isr.asm: the Hotbit's line above the HUD, the R#18 change's?)
-demo:      equ VARS+199        ; 1: the attract's demo (msx/far3.asm sets it; its inputs msx/far2.asm)
+demo:      equ VARS+199        ; (0: the attract's demo flag, never set since test63's demo went; its code
+                               ;  went in room r1; kept: tools/gate reads the label)
 fx_cmd:    equ 0E9D0h          ; msx/far2.asm: its VDP command being made (15 bytes: the variables end at
 fx_addr:   equ 0E9E0h          ;   E9CDh, fo_blk's), a row's VRAM address (3 bytes)
 TXT_BUF:   equ MAPRAM          ; txt_draw's row read back (the map's RAM: the stage over by then, or the title)
