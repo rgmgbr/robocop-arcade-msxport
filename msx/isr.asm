@@ -329,6 +329,13 @@ bk_feed_w:
         pop af
         jp bk_feed5
 
+far4_go:                        ; (FAR2's set-up, msx/gameinit_far.asm) HL = an entry of FAR4 (msx/far4.asm,
+        ld a,FAR4_BANK          ; the set-up bank): run with FAR4 at A000h, then FAR2 back (A spent)
+        call mapa
+        call jp_hl
+        ld a,FAR2_BANK
+        jp mapa
+
 pal_of:                         ; HL -> the shown grade's 32 palette bytes
         ld a,(grade)
         rrca

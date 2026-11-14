@@ -79,13 +79,13 @@ st_end_go:                      ; state 5 from now; the enemies, their bullets a
         ld (r_dir),a
         ret
 
-st_knock:                       ; state 4 (player_st4 $17E2A), knocked back: msx/knock.asm, in the far bank
-        ld hl,kb_tick           ; FAR2 (FAR's until F4b-2)
+st_knock:                       ; state 4 (player_st4 $17E2A), knocked back: msx/knock.asm, in the engine
+        ld hl,kb_tick           ; bank FAR5 (FAR2's until room r1, FAR's until F4b-2)
         jr kb_far
 robo_hit:
         ld hl,kb_hit
 kb_far:
-        ld a,FAR2_BANK
+        ld a,FAR5_BANK
         call mapa
         jp (hl)
 
@@ -214,16 +214,16 @@ sg_c:
         call fr_ground
         jp r_jumpcheck
 
-pg_aim_w:                       ; (FAR2: msx/pground_far.asm)
-        ld a,FAR2_BANK
+pg_aim_w:                       ; (FAR5: msx/pground_far.asm, FAR2's until room r1)
+        ld a,FAR5_BANK
         call mapa
         jp pg_aim
 pg_ground_w:
-        ld a,FAR2_BANK
+        ld a,FAR5_BANK
         call mapa
         jp pg_ground
 pg_air_w:
-        ld a,FAR2_BANK
+        ld a,FAR5_BANK
         call mapa
         jp pg_air
 

@@ -15,7 +15,8 @@ gi_r:
         ld (st_round),a
         call round_map
         call stage_set
-        call screen_init
+        ld hl,scr_init          ; (msx/scrinit_far.asm, in the set-up bank FAR4 since room r1)
+        call far4_go
         call tc_init            ; (the tile cache: tiles come in as the scroll wants them)
         call map_load
         call v_init             ; (the camera's start, the view's rows, R#23)
@@ -47,7 +48,8 @@ gi_c2:
         inc hl
         djnz gi_c2
 gi_cr:
-        call sprites_init       ; (the sprite tables: msx/sprinit_far.asm)
+        ld hl,spr_init          ; (the sprite tables: msx/sprinit_far.asm, in FAR4 since room r1)
+        call far4_go
         ld hl,cmd_tile0
         ld de,cmd_t
         ld bc,15

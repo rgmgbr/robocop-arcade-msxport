@@ -16,6 +16,11 @@ j_ff_strip5: jp ff_strip         ; (fo_patch and fo_nbr, run from RAM, called fr
 j_fo_go5:    jp fo_go
 j_fo_frame5: jp fo_frame
 j_fo_ent5:   jp fo_ent
+j_pg_aim:    jp pg_aim_x         ; (msx/robocop.asm pg_*_w: RoboCop on the arcade's ground, maps 2-7)
+j_pg_ground: jp pg_ground_x
+j_pg_air:    jp pg_air_x
+j_kb_hit:    jp x_kb_hit         ; (msx/robocop.asm kb_far: RoboCop knocked back, msx/knock.asm)
+j_kb_tick:   jp x_kb_tick
 ed_job:    equ ED_PH+6         ; (msx/ed209.asm's EDR+6: the one VDP job, shared with ED-209's, the crates'
                                ; explosion's and the grenades')
         include "gren_ram.inc"  ; (gn_copy's state, msx/gren.asm's)
@@ -23,3 +28,5 @@ ed_job:    equ ED_PH+6         ; (msx/ed209.asm's EDR+6: the one VDP job, shared
         include "bike_tab.inc"
         include "gncopy.asm"    ; (its own copy of msx/gren.asm's gn_copy: F5_DESIGN's vm_copy)
         include "fojob.asm"     ; (the play-field objects' job, the fixed code's until room r1)
+        include "pground_far.asm"   ; (RoboCop on the ground of maps 2-7, FAR2's until room r1)
+        include "knock.asm"     ; (RoboCop knocked back, FAR2's until room r1)
