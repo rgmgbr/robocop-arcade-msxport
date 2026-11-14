@@ -47,6 +47,26 @@ gi_c2:
         ld (hl),a
         inc hl
         djnz gi_c2
+        ld a,RAM2_BANK          ; the maps 2-7 code overlay (msx/ramx.asm) into MAPRAM, clear of map_load's
+        call map8               ; row table and the lifts' slots (docs/F5_DESIGN.md 1.3), and the
+        ld hl,RAMX_SRC          ; bit-reverse table its mirrored uploads read (outm32): map 1's words
+        ld de,RAMX_AT           ; lie there, so map 1 has neither
+        ld bc,RAMX_END-RAMX_AT
+        ldir
+        if (RAMX_AT-MAPRAM-768) | (RAMX_END-MAPRAM-1280) | (BITREV-MAPRAM-3072)
+        error "msx/gameinit_far.asm: the overlay or BITREV moved: tools/gate/mask_logic.txt masks them"
+        endif
+        ld hl,BITREV
+gi_br:
+        ld a,l
+        ld b,8
+gi_b1:
+        rra
+        rl c                    ; (eight shifts: C is A's bits reversed)
+        djnz gi_b1
+        ld (hl),c
+        inc l
+        jr nz,gi_br
 gi_cr:
         ld hl,spr_init          ; (the sprite tables: msx/sprinit_far.asm, in FAR4 since room r1)
         call far4_go

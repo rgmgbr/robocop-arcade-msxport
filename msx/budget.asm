@@ -59,8 +59,24 @@ er2:
         add a,l
         ld l,a
         add hl,de               ; the picture: first + 2 (frame - 1) + facing
+        if LAB == 91            ; (lab 91, never shipped: in maps 2-7 a left-facing picture is drawn as
+        ld a,(st_one)           ; its right one, first + 2 (frame - 1), mirrored: F5a a4's check of the
+        or a                    ; mirror against checkframe's model)
+        jr nz,er_l91
+        ld a,(en_face)
+        and 1
+        jr z,er_l91
+        dec hl
+        ld (iy+DR_PIC),l
+        ld a,h
+        or DR_MIR/256
+        ld (iy+DR_PIC+1),a
+        jr er_l92
+er_l91:
+        endif
         ld (iy+DR_PIC),l        ; (a word: ENE's ids are under 256, DR_MIR clear)
         ld (iy+DR_PIC+1),h
+er_l92:
         ld e,l
         ld d,h
         add hl,hl
@@ -1131,6 +1147,11 @@ enr_y:
         add a,(ix+0)
         ld (de),a               ; y
         ld a,(ix+1)             ; dx
+        bit 7,(iy+DR_PIC+1)     ; (DR_MIR: the mirrored box's left, -dx - 14: x to 1 - x about the
+        jr z,enr_dx             ; anchor, a box 16 px wide; docs/F5_DESIGN.md 2.1)
+        cpl
+        sub 13
+enr_dx:
         ld l,a
         rla
         sbc a,a
@@ -1242,9 +1263,7 @@ enu2:
         inc hl
         inc hl
         call pool_src_e
-        ex de,hl
-        ld c,VDP_DATA
-        call outi32
+        call enu_pat
         pop hl
         ld bc,6
         add hl,bc
@@ -1311,9 +1330,7 @@ enuc4:
         inc hl
 enuc4a:
         call pool_src_e
-        ex de,hl
-        ld c,VDP_DATA
-        call outi32
+        call enu_pat
         ld a,(iy+DR_BANK)        ; (pool_src_e maps the pool at A000h; the record stays at 8000h)
         call map8
 enuc5:
@@ -1454,6 +1471,13 @@ enu_rows:                       ; HL -> the set's copy of the slot's colour rows
         ld de,E_SET_ROWS
         add hl,de
         ret
+
+enu_pat:                        ; DE -> a pattern's 32 bytes at A000h (pool_src_e), VRAM's address set:
+        bit 7,(iy+DR_PIC+1)     ; to the VDP, mirrored with DR_MIR (outm32 in the maps 2-7 overlay: only
+        jp nz,outm32            ; maps 2-7 set DR_MIR, so map 1, whose words fill MAPRAM, never calls it)
+        ex de,hl
+        ld c,VDP_DATA
+        jp outi32
 
 enu_vram:                       ; A = a pattern slot: VRAM at it in up_set's pattern table
         push hl

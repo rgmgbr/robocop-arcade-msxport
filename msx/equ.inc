@@ -83,6 +83,12 @@ dscr3:     equ RAM3_AT+39
 gr_tick:   equ RAM3_AT+42
 edt:       equ RAM3_AT+45
 edf:       equ RAM3_AT+48
+RAMX_AT:   equ 0C300h          ; the maps 2-7 code overlay in MAPRAM (msx/ramx.asm, tools/mkrom.py --ramx;
+RAMX_END:  equ 0C500h          ; docs/F5_DESIGN.md 1.3): x_game_init copies it from RAM2's bank, after
+RAMX_SRC:  equ 08000h+RAM2_END-RAM2_AT+RAM3_END-RAM3_AT ; RAM3's room there, in every map but 1, whose
+                               ; words lie there: only code behind a test of a byte outside MAPRAM calls it
+outm32:    equ RAMX_AT         ; its entry points (ramx.asm's jump table, in this order)
+BITREV:    equ 0CC00h          ; maps 2-7: each byte's bits reversed (x_game_init), for outm32
 FAR_AT:    equ 0A000h          ; code in a ROM bank (FAR_BANK: tools/mkrom.py) mapped at A000h while it
                                ; runs (msx/far.asm; its callers map it: ld a,FAR_BANK / ld (BANK_A000),a)
 ed_tick:   equ FAR_AT          ; its entry points (far.asm's jump table, in this order)

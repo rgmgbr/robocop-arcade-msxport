@@ -9,7 +9,8 @@ Layout (8 KB banks):
 - then the map: MAP_COLS x MAP_ROWS little-endian words, the tile index of each cell, row by row;
 - then each --blob NAME=file, from a bank boundary (e.g. RoboCop's sprites, tools/msxsprites.py);
 - then the code run from RAM (--ram2) and the far banks (--far, once per bank: FAR_BANK, FAR2_BANK,
-  ... in the order given), each mapped at A000h while its code runs;
+  ... in the order given), each mapped at A000h while its code runs; the maps 2-7 code overlay
+  (--ramx: msx/ramx.asm, run from MAPRAM at RAMX_AT) in RAM2's bank at RAMX_SRC, after RAM3's room;
 - bank 3Fh: the sound (--snd; the Konami SCC mapper shows the SCC's registers with that bank only);
 - from bank SFX_BANK (64: the image is then 1 MB at least): the effects' PCM (--sfx, tools/msxsfx.py);
 - after them each --blobhi NAME=file, from a bank boundary (the front end's pictures and text, the
@@ -38,7 +39,7 @@ A test build (--tag N) shows "TEST N" in hardware sprites (tag.inc: the text in 
 lightest entry over a bar in its darkest), so that a photo of a real machine tells which build it runs. The image must not hold "OPLL": the MSX Pico+ firmware
 then takes a Konami SCC ROM for an FM-PAC game (robocop2, 2026-10-22).
 
-usage: mkrom.py <level prefix, e.g. build/conv/stage1> <cols> <asm> <out.rom> [--tag N [--cheat [--invuln]]] [--damage N] [--energy N] [--cad MAX,ADAPT,DOWN,ONE] [--blob NAME=file ...] [--ram2 asm] [--far asm ...] [--snd asm] [--sfx blob] [--blobhi NAME=file ...]
+usage: mkrom.py <level prefix, e.g. build/conv/stage1> <cols> <asm> <out.rom> [--tag N [--cheat [--invuln]]] [--damage N] [--energy N] [--cad MAX,ADAPT,DOWN,ONE] [--blob NAME=file ...] [--ram2 asm] [--ramx asm] [--far asm ...] [--snd asm] [--sfx blob] [--blobhi NAME=file ...] [--lab N]
 (the prefix's .til, .map and .pal come from tools/msxlevel.py; z80asm assembles the code)
 """
 from __future__ import annotations
@@ -102,7 +103,7 @@ def crates_inc(prefix: Path, out: Path, ground=None) -> None:
 
 ZERO_OK = {"TAGSPR",          # the labels whose value 0 is meant (the check after the assembly)
     "AN_B0_38", "AN_COL", "AN_R0", "DR_ON", "FV_LO", "HC_BLANK", "HUD_P5", "HUD_POW_X", "RSPR0", "SPR0", "TAG",
-    "CHEAT", "INVULN",
+    "CHEAT", "INVULN", "LAB",
 }
 
 def tag_patterns(text: str) -> bytes:
@@ -203,6 +204,11 @@ def main(argv: list[str]) -> int:
     if (cheat["CHEAT"] and not tag) or (cheat["INVULN"] and not cheat["CHEAT"]):
         print("--cheat needs --tag (a test build), --invuln needs --cheat", file=sys.stderr)
         return 2
+    lab = 0                                     # a lab build's switch (LAB in rom.inc: 0 in the product; a
+    if "--lab" in argv:                         # lab's number, docs/F5_DESIGN.md section 9, e.g. 91)
+        i = argv.index("--lab")
+        lab = int(argv[i + 1])
+        argv = argv[:i] + argv[i + 2:]
     tuning = {"DAMAGE_X": 1, "ENERGY": 40}      # RoboCop's losses x DAMAGE_X; his energy a life (the
     for opt, name in (("--damage", "DAMAGE_X"), ("--energy", "ENERGY")):    # arcade's own: 1, 40)
         if opt in argv:
@@ -223,6 +229,11 @@ def main(argv: list[str]) -> int:
     if "--ram2" in argv:                        # the code run from RAM (msx/ram2.asm), after the main
         i = argv.index("--ram2")                # code, with its labels
         ram2 = Path(argv[i + 1])
+        argv = argv[:i] + argv[i + 2:]
+    ramx = None
+    if "--ramx" in argv:                        # the code overlay of maps 2-7 (msx/ramx.asm), run from
+        i = argv.index("--ramx")                # MAPRAM, kept in RAM2's bank, with its labels
+        ramx = Path(argv[i + 1])
         argv = argv[:i] + argv[i + 2:]
     fars = []
     while "--far" in argv:                      # code run from a ROM bank mapped at A000h (msx/far.asm,
@@ -489,6 +500,7 @@ def main(argv: list[str]) -> int:
         f"ENERGY:     equ {tuning['ENERGY']}",
         f"CHEAT:      equ {cheat['CHEAT']}",
         f"INVULN:     equ {cheat['INVULN']}",
+        f"LAB:        equ {lab}",
         f"CAD_MAX:    equ {cad[0]}",
         f"CAD_ADAPT:  equ {cad[1]}",
         f"CAD_DOWN:   equ {cad[2]}",
@@ -575,6 +587,33 @@ def main(argv: list[str]) -> int:
         if bad:                                 # (the jump table against msx/equ.inc's entry points)
             print(f"msx/ram2.asm's jump table: {' '.join(bad)} not at msx/equ.inc's address", file=sys.stderr)
             return 1
+    rx = b""
+    if ramx:
+        if not r2:
+            print("--ramx needs --ram2 (the overlay is kept in RAM2's bank)", file=sys.stderr)
+            return 1
+        (out.parent / "main_labels.inc").write_text(out.with_suffix(".labels").read_text())
+        rxbin = out.with_suffix(".ramx.bin")
+        r = subprocess.run(["z80asm", "-I", str(out.parent), "-I", str(ramx.parent), "-o", str(rxbin),
+                            "--label=" + str(out.with_suffix(".ramx.labels")), str(ramx)], capture_output=True, text=True)
+        if r.returncode or not rxbin.exists():
+            print(r.stdout + r.stderr, file=sys.stderr)
+            return 1
+        rx = rxbin.read_bytes()
+        at = labels["RAMX_SRC"] - 0x8000
+        if len(rx) > labels["RAMX_END"] - labels["RAMX_AT"] or len(r2) > at or at + len(rx) > BANK:
+            print(f"{ramx}: {len(rx)} bytes for {labels['RAMX_END'] - labels['RAMX_AT']}, or RAM2's code "
+                  f"({len(r2)} bytes) past RAMX_SRC", file=sys.stderr)
+            return 1
+        lx = {}
+        for line in out.with_suffix(".ramx.labels").read_text().splitlines():
+            name, _, val = line.partition(":")
+            if val.strip().startswith("equ $"):
+                lx[name] = int(val.strip()[5:], 16)
+        bad = [n for n in lx if n.startswith("j_") and labels.get(n[2:]) != lx[n]]
+        if bad or lx.get("j_outm32") != labels["RAMX_AT"]:     # (its jump table against msx/equ.inc's)
+            print(f"{ramx}'s jump table: {' '.join(bad) or 'j_outm32'} not at msx/equ.inc's address", file=sys.stderr)
+            return 1
     fbs = []
     for n, far in enumerate(fars):
         (out.parent / "main_labels.inc").write_text(out.with_suffix(".labels").read_text())
@@ -642,6 +681,8 @@ def main(argv: list[str]) -> int:
             image = image.ljust(b * BANK, b"\0") + path.read_bytes()
     if r2:
         image = image.ljust(ram2_bank * BANK, b"\0") + r2
+    if rx:
+        image = image.ljust(ram2_bank * BANK + labels["RAMX_SRC"] - 0x8000, b"\0") + rx
     for n, fb in enumerate(fbs):
         image = image.ljust((far_bank + n) * BANK, b"\0") + fb
     if sb:
@@ -688,6 +729,8 @@ def main(argv: list[str]) -> int:
           f"{len(tiles) // 2048} strips, map {cols}x{rows} in bank {map_bank}"
           + "".join(f", {name} from bank {b}" for name, _, b in blob_at)
           + (f", RAM code {len(r2)} bytes in bank {ram2_bank}" if r2 else "")
+          + (f", the maps 2-7 overlay {len(rx)} bytes there" if rx else "")
+          + (f", lab {lab}" if lab else "")
           + "".join(f", far code {len(fb)} bytes in bank {far_bank + n}" for n, fb in enumerate(fbs))
           + (f", sound {len(sb)} bytes in bank {labels['SND_BANK']}" if sb else "")
           + (f", effects in banks {SFX_BANK}-{SFX_BANK + (sfx.stat().st_size - 1) // BANK}" if sfx else ""))

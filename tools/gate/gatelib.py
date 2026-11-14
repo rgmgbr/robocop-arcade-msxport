@@ -24,13 +24,16 @@ BANKS = ("main", "far", "far2", "far3", "ram2", "snd")    # every build's labels
 # and FAR5 on 2026-11-14, F5a's type bank is FAR6, map 2's boss FAR7): test92 and the builds before r1
 # have none of them
 FAR_OPT = ("far4", "far5", "far6", "far7")
+# the maps 2-7 code overlay (F5a's a4: tools/mkrom.py --ramx, run from MAPRAM at RAMX_AT): its code file
+# lies in RAM2's bank at RAMX_SRC - 8000h, in a build whose labels have RAMX_SRC
+RAMX = "ramx"
 LABEL = re.compile(r"^(\w+):\s+equ\s+\$([0-9a-fA-F]+)")
 PAGE = 8 * 1024                     # a Konami SCC MegaROM's bank
 # the build's code files beside its labels (tools/mkrom.py) and the bank each one is in the ROM: the
 # fixed code from the ROM's start, the others at their bank's label (FAR_OPT's only in a build that has
 # them)
 BINS = (("code", None), ("far", "FAR_BANK"), ("far2", "FAR2_BANK"), ("far3", "FAR3_BANK")) + tuple(
-    (b, b.upper() + "_BANK") for b in FAR_OPT) + (("ram2", "RAM2_BANK"), ("snd", "SND_BANK"))
+    (b, b.upper() + "_BANK") for b in FAR_OPT) + (("ram2", "RAM2_BANK"), (RAMX, "RAM2_BANK"), ("snd", "SND_BANK"))
 # the map each scene shows (tools/gate/gate.tcl gt_keys, gt_clears; the same-logic scenes by their round)
 SCENE_MAP = {"m1": 1, "m2": 2, "m2s": 2, "m2b": 2, "m2k": 2, "m2g": 2, "m2kr": 2, "m3": 3, "m3b": 3, "m3s": 3, "m3t": 3,
              "m5": 5, "m5b": 5, "m5t": 5}
@@ -43,8 +46,8 @@ class GateError(Exception):
 class Labels:
     """The labels of a ROM: BASE is its path without the extension (ROMS/game_t92; .rom and .labels
     are taken off). main is BASE.labels (the fixed code, the RAM, the constants), the others
-    BASE.<bank>.labels: BANKS', and each of FAR_OPT whose FAR<n>_BANK is a label of main (`banks` lists
-    the files read, in that order)."""
+    BASE.<bank>.labels: BANKS', each of FAR_OPT whose FAR<n>_BANK is a label of main, and ramx when
+    RAMX_SRC is (`banks` lists the files read, in that order)."""
 
     def __init__(self, base: str):
         for ext in (".rom", ".labels"):
@@ -59,6 +62,9 @@ class Labels:
             if bank.upper() + "_BANK" in self.by["main"]:
                 self.by[bank] = self._read(bank)
                 self.banks.append(bank)
+        if "RAMX_SRC" in self.by["main"]:
+            self.by[RAMX] = self._read(RAMX)
+            self.banks.append(RAMX)
 
     def _read(self, bank: str) -> dict:
         path = self.path(bank)
@@ -79,7 +85,13 @@ class Labels:
 
     def bins(self) -> list:
         """The build's code files (BINS' names) this build has, with the label of each one's bank."""
-        return [(name, bank) for name, bank in BINS if name not in FAR_OPT or name in self.by]
+        return [(name, bank) for name, bank in BINS if name not in FAR_OPT + (RAMX,) or name in self.by]
+
+    def bin_at(self, name: str, bank: str | None) -> int:
+        """Where a code file of bins() lies in the ROM: its bank's start (the overlay at RAMX_SRC in it)."""
+        if bank is None:
+            return 0
+        return self(bank) * PAGE + (self("RAMX_SRC") - 0x8000 if name == RAMX else 0)
 
     def far_banks(self) -> list:
         """The far banks of code this build has, in BINS' order (far, far2, far3, then FAR_OPT's)."""
@@ -115,10 +127,11 @@ class Labels:
                 raise GateError("no %s: the labels cannot be tied to the ROM" % path)
             with open(path, "rb") as f:
                 b = f.read()
-            at = 0 if bank is None else self(bank) * PAGE
+            at = self.bin_at(name, bank)
             if not b or rom[at:at + len(b)] != b:
                 raise GateError("%s is not the ROM's %s: the labels beside %s.rom are another build's" % (
-                    os.path.basename(path), "start" if bank is None else "bank %d" % self(bank), os.path.basename(self.base)))
+                    os.path.basename(path), "start" if bank is None else "bank %d" % self(bank) + (
+                        " at %04Xh" % (at % PAGE) if at % PAGE else ""), os.path.basename(self.base)))
 
     def code_names(self, bank: str, lo: int, hi: int) -> list:
         """The code labels of a file in [lo, hi): constants are upper case, code is not."""
@@ -126,11 +139,14 @@ class Labels:
 
     def pc_name(self, pc: int, bank_a: int | None = None) -> str:
         """A PC as label+offset: the fixed code; the routines run from RAM (the Z80's interrupt
-        routine at ISR_RAM is FAR2's isr_rom, the effects' at PCM_ISR the sound bank's pcm_isr_rom);
+        routine at ISR_RAM is FAR2's isr_rom, the effects' at PCM_ISR the sound bank's pcm_isr_rom, the
+        maps 2-7 overlay at RAMX_AT ramx's own);
         a far bank's code when bank_a (the bank at A000h) says which."""
         L = self
         spans = [(L("ISR_RAM"), L("ISR_LEN", "far2"), "far2", L("isr_rom", "far2")),
                  (L("PCM_ISR"), L("PCM_ISR_LEN", "snd"), "snd", L("pcm_isr_rom", "snd"))]
+        if RAMX in self.by:                     # (the maps 2-7 overlay, run where it is assembled)
+            spans.append((L("RAMX_AT"), L("RAMX_END") - L("RAMX_AT"), RAMX, L("RAMX_AT")))
         for at, n, bank, src in spans:
             if at <= pc < at + n:
                 return self._near(bank, src + pc - at, src, src + n)
