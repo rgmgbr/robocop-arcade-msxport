@@ -679,6 +679,23 @@ build/archive/m2/conv/conv.md, sheets build/m2/conv/sheets):**
   elsewhere (fo_free, cam_y, bm_on), the partings both ways; speed, holds and stops fail only on rows
   past a parting. Two gate faults fixed on the way (the free bytes after lf_k, snd_spn at fo_free).
 
+**F5a a4, the mirror (2026-11-14; report build/archive/m2/f5a/a3a5.md):**
+- en_rows mirrors a row's dx (-dx - 14) and en_upload sends a mirrored pattern (outm32: bit-reversed,
+  its columns swapped) when DR_MIR is set; outm32 lives in the maps 2-7 code overlay (msx/ramx.asm,
+  tools/mkrom.py --ramx: 112 bytes, its ROM copy in RAM2's bank at RAMX_SRC), copied to C300h with the
+  bit-reverse table built at CC00h by x_game_init in maps 2-7 only. checkframe.py models the mirror.
+- TAG=93 (cheat): fixed 15,372 (15,396) -> 15,388 (15,412), 996 (972) free; FAR2 6,573 -> 6,604;
+  overlay 112. The product never sets DR_MIR: an execution breakpoint at the overlay's entry counted 0
+  calls in map 1 and in map 2 (where the overlay and the table are in RAM, byte for byte).
+- Lab 91 (LAB=91: stage 1's left-facing thugs drawn as their right pictures mirrored in maps 2-7):
+  frames exact 92 of 92 on maps 2, 3 and 5 (63 dumps with a mirrored picture, on all five machines)
+  and 61 of 61 on map 1; the VDP rules PASS; 1,307 mirrored uploads on the Expert's map 2 walk; its
+  busy window 19.0 ticks/s and 13.3 pictures/s against the product's 19.2 and 13.4.
+- The gate against r1: every picture exact; the split, the Hotbit and Pico+ rules PASS; same logic over
+  every tick on map 3, up to a known VDP gate elsewhere; speed, holds and stops fail only past a
+  parting (the Expert's walk lost its last life to ED-209 at 112 s where r1's beat it). The gate ties
+  the overlay's code file to the ROM and masks the overlay and the table in maps 2-7.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:

@@ -64,3 +64,9 @@ clr_vt clr_vl
 # took six of them for the draw blocks' words). A build names them lf_k+1.. and would compare them
 # with another build's bytes at the same offset from its lf_k: after a3, fo_blk's first six
 lf_k+*
+# maps 2-7: MAPRAM's code overlay and the bit-reverse table outm32 reads (F5a's a4: msx/ramx.asm, copied
+# and built by x_game_init in every map but 1; RAMX_AT .. RAMX_END - 1 and BITREV's 256 bytes, msx/equ.inc,
+# whose places msx/gameinit_far.asm checks against these): code and a constant table, not logic. Map 1
+# (st_one set) keeps its words there: compared
+@MAPRAM+768..MAPRAM+1279?st_one
+@MAPRAM+3072..MAPRAM+3327?st_one

@@ -86,31 +86,39 @@ proc gt_labfile {base bank} {
     }
     close $f
 }
-# gt_far_opt: the banks of GT_FAR_OPT this build has (its main labels name FAR<n>_BANK)
+# gt_far_opt: the banks of GT_FAR_OPT this build has (its main labels name FAR<n>_BANK), and ramx, the
+# maps 2-7 code overlay (F5a's a4, tools/mkrom.py --ramx), when they name RAMX_SRC
 proc gt_far_opt {} {
     set have {}
     foreach bank $::GT_FAR_OPT {
         if {[info exists ::gt_lab(main,[string toupper $bank]_BANK)]} { lappend have $bank }
     }
+    if {[info exists ::gt_lab(main,RAMX_SRC)]} { lappend have ramx }
     return $have
 }
 # gt_bins BASE: the labels are the ROM's: each code file the build made beside them (tools/mkrom.py's
-# inputs: BASE.code.bin, .far.bin, ...; .far4.bin on only in a build that has those banks) is the ROM's
-# bytes at its bank (the fixed code from the start)
+# inputs: BASE.code.bin, .far.bin, ...; .far4.bin on and .ramx.bin only in a build that has them) is the
+# ROM's bytes at its bank (the fixed code from the start, the overlay at RAMX_SRC in RAM2's bank)
 proc gt_bins {base} {
     set f [open $base.rom rb]
     set rom [read $f]
     close $f
-    set bins [list code 0 far [L FAR_BANK] far2 [L FAR2_BANK] far3 [L FAR3_BANK]]
-    foreach bank [gt_far_opt] { lappend bins $bank $::gt_lab(main,[string toupper $bank]_BANK) }
-    lappend bins ram2 [L RAM2_BANK] snd [L SND_BANK]
-    foreach {name bank} $bins {
+    set bins [list code 0 0 far [L FAR_BANK] 0 far2 [L FAR2_BANK] 0 far3 [L FAR3_BANK] 0]
+    foreach bank [gt_far_opt] {
+        if {$bank eq "ramx"} {
+            lappend bins ramx [L RAM2_BANK] [expr {$::gt_lab(main,RAMX_SRC) - 0x8000}]
+        } else {
+            lappend bins $bank $::gt_lab(main,[string toupper $bank]_BANK) 0
+        }
+    }
+    lappend bins ram2 [L RAM2_BANK] 0 snd [L SND_BANK] 0
+    foreach {name bank ofs} $bins {
         set path $base.$name.bin
         if {![file exists $path]} { error "gate: no $path: the labels cannot be tied to the ROM" }
         set f [open $path rb]
         set b [read $f]
         close $f
-        set at [expr {$bank * 8192}]
+        set at [expr {$bank * 8192 + $ofs}]
         if {$b eq "" || [string range $rom $at [expr {$at + [string length $b] - 1}]] ne $b} {
             error "gate: [file tail $path] is not the ROM's bank $bank: the labels beside [file tail $base.rom] are another build's"
         }

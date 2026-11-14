@@ -925,6 +925,31 @@ class QueueTests(Base):
         with self.assertRaisesRegex(gatelib.GateError, "no labels file .*game_y.far5.labels"):
             gatelib.Labels(base)
 
+    def test_the_maps_2_7_overlay_is_tied_to_ram2s_bank_when_the_build_has_it(self):
+        """F5a a4: the overlay's code file (tools/mkrom.py --ramx) lies in RAM2's bank at RAMX_SRC - 8000h;
+        its labels name a PC run from RAMX_AT."""
+        self.folder()                                                       # (game_x: RAM2's bank 6)
+        main = dict(MAIN, RAMX_SRC=0x9180, RAMX_AT=0xC300, RAMX_END=0xC500)
+        base = write_labels(self.d, "z", main)
+        with open(base + ".ramx.labels", "w") as f:
+            for k, v in sorted(dict(main, j_outm32=0xC300, x_outm32=0xC303).items()):
+                f.write("%s:\tequ $%04x\n" % (k, v))
+        for ext in [".rom"] + [".%s.bin" % n for n in ("code", "far", "far2", "far3", "ram2", "snd")]:
+            shutil.copy(os.path.join(self.d, "game_x" + ext), base + ext)
+        with open(base + ".rom", "r+b") as f:
+            f.seek(6 * gatelib.PAGE + 0x1180)
+            f.write(b"\xc3\x03\xc3" + b"\x77" * 13)
+        with open(base + ".ramx.bin", "wb") as f:
+            f.write(b"\xc3\x03\xc3" + b"\x77" * 13)
+        lab = gatelib.Labels(base)
+        self.assertEqual(lab.banks[-1], "ramx")
+        lab.check_rom()
+        self.assertEqual(lab.pc_name(0xC305), "x_outm32+2")
+        with open(base + ".ramx.bin", "wb") as f:                           # (another build's overlay)
+            f.write(b"\xc3\x03\xc3" + b"\x76" * 13)
+        with self.assertRaisesRegex(gatelib.GateError, "game_z.ramx.bin is not the ROM's bank 6 at 1180h"):
+            lab.check_rom()
+
     def test_the_verdict_counts_the_extra_rows_and_the_partings(self):
         a = type("A", (), dict(ref=None, r800_ref=None))()
         rep = report.Report(self.folder(), self.d, a)
@@ -989,10 +1014,14 @@ class HarnessTests(unittest.TestCase):
             for b in labels:
                 labels[b].update(MAIN)
             banks = {"code": 0, "far": 2, "far2": 3, "far3": 4, "snd": 5, "ram2": 6}
-            for tag, opt in (("old", {}), ("good", {"far4": 7, "far5": 8}), ("new", {"far4": 7, "far5": 8})):
+            for tag, opt in (("old", {}), ("good", {"far4": 7, "far5": 8}), ("new", {"far4": 7, "far5": 8}),
+                             ("rx", {}), ("rxbad", {})):
                 base = os.path.join(d, "game_" + tag)
                 every = dict(MAIN, **{k.upper() + "_BANK": v for k, v in opt.items()})
-                for bank in list(gatelib.BANKS) + list(opt):
+                rx = tag.startswith("rx")
+                if rx:
+                    every.update(RAMX_SRC=0x9180, RAMX_AT=0xC300, RAMX_END=0xC500)
+                for bank in list(gatelib.BANKS) + list(opt) + (["ramx"] if rx else []):
                     with open(base + (".labels" if bank == "main" else ".%s.labels" % bank), "w") as f:
                         for k, v in sorted(dict(every, **labels.get(bank, {})).items()):
                             f.write("%s:\tequ $%04x\n" % (k, v))
@@ -1001,19 +1030,25 @@ class HarnessTests(unittest.TestCase):
                     rom[bank * gatelib.PAGE:bank * gatelib.PAGE + 16] = bytes([bank + 1]) * 16
                     with open(base + ".%s.bin" % name, "wb") as f:
                         f.write(bytes([bank + 1]) * 16)
+                if rx:
+                    rom[6 * gatelib.PAGE + 0x1180:6 * gatelib.PAGE + 0x1190] = b"\x55" * 16
+                    with open(base + ".ramx.bin", "wb") as f:
+                        f.write(b"\x55" * 16 if tag == "rx" else b"\x56" * 16)
                 with open(base + ".rom", "wb") as f:
                     f.write(rom)
-                if tag != "good":
+                if tag in ("old", "new"):
                     with open(base + ".far5.bin" if tag == "old" else base + ".far4.bin", "wb") as f:
                         f.write(b"\xee" * 16)      # (old: a stray file, ignored; new: another build's FAR4)
             script = os.path.join(d, "t.tcl")
             with open(script, "w") as f:
                 f.write("cd {%s}\nsource tools/gate/gate.tcl\nset ::GT_ROMS {%s}\nproc gt_header {rom} {}\n"
-                        "proc rg_labels {p} {}\nforeach n {old good new} {\n if {[catch {gt_labels $n} e]} "
+                        "proc rg_labels {p} {}\nforeach n {old good new rx rxbad} {\n if {[catch {gt_labels $n} e]} "
                         "{ puts \"$n ERR $e\" } else { puts \"$n OK [gt_far_opt]\" }\n}\n" % (ROOT, d))
             out = subprocess.run(["tclsh", script], capture_output=True, text=True, timeout=60).stdout.splitlines()
         self.assertEqual(out[:2], ["old OK ", "good OK far4 far5"])
         self.assertRegex(out[2], r"^new ERR gate: game_new.far4.bin is not the ROM's bank 7")
+        self.assertEqual(out[3], "rx OK ramx")
+        self.assertRegex(out[4], r"^rxbad ERR gate: game_rxbad.ramx.bin is not the ROM's bank 6")
 
     def test_no_address_of_the_rom_is_written_as_a_number(self):
         for p in sorted(GATE.glob("*.tcl")) + sorted(GATE.glob("*.py")):
