@@ -178,6 +178,9 @@ bk_scroll:                      ; NZ when the scroll has work to start first: th
         jr z,bksc1
         cp 2
         jr nz,bksc0
+        ld a,(tk_x)             ; and, while the camera needs it soon (tk_x: within PACE_D px of the shown
+        or a                    ; page's edge, msx/far2.asm x_cad_set), not even in a gap of its bands: a job
+        jr nz,bksc1             ; there made the build late and held the camera 0.3 s (the Expert, test93)
         call vdp_busy
         rrca
         jr c,bksc1
