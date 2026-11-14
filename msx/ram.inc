@@ -402,6 +402,8 @@ r_flh:     equ VARS+243        ;   1: a muzzle flash in one of its ticks (the pi
 tk_x:      equ VARS+244        ;   1: the next picture a VBL later (msx/far2.asm x_cad_set's pace)
 rp_tab:    equ VARS+245        ; 2 x (record + 1, ticks): a killed gunman's replacement to come (obj_02_again
 RP_N:      equ 2               ;   $6A02, 24 ticks into his death; msx/enemies.asm rp_add, rp_tick; 0: none)
+gr_close:  equ rp_tab+2*RP_N   ; 1: a grenade within his fist this tick (msx/bullets.asm gr_hit): his attack
+                               ;   punches (close_any, from en_update on)
 ; engine 2's work tables (docs/ENGINE2_PLAN.md), D100h-DFFFh: above ISR8_AT's routine, under VARS
 ERAM:      equ 0D100h
 TC_TILES:  equ 512             ; a stage's tiles at most (tools/mkrom.py checks)

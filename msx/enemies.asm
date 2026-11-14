@@ -7,10 +7,13 @@
 ; (obj_step3-5); its death (obj_step6). docs/ARCADE_ANALYSIS.md, "The objects' AI".
 en_update:                      ; the spawner's queues, then each slot: its block in at en_on, a free one
         call spawner            ; takes its oldest waiting enemy, its tick, its sprites' bands and pairs
-        xor a                   ; (en_prep), its block back
+        ld hl,gr_close          ; (en_prep), its block back; a grenade within his fist (eb_update, before)
+        ld a,(hl)
+        ld (close_any),a
+        xor a
+        ld (hl),a
         ld (e_nb),a
         ld (e_m),a
-        ld (close_any),a
         ld (cur_slot),a
 eu_slot:
         call pump
@@ -419,122 +422,24 @@ eh0:
         ld (bx_b+4),a
         ld a,c
         ld (bx_b+5),a
-        ld ix,shots             ; 1. his shots (obj_step3): each by its kind's boxes ($CB0E, weapon 0)
-        ld b,NSHOTS
-eh1:
-        push bc
-        ld a,(ix+0)
-        cp 0FFh
-        jr z,eh5
-        ld e,a
-        ld d,0
-        ld hl,shot_kind3
-        add hl,de
-        ld a,(hl)
-        add a,a
-        ld e,a
-        ld hl,shot_boxes
-        add hl,de
-        ld a,(hl)
-        inc hl
-        ld h,(hl)
-        ld l,a
-        ld b,(hl)
-        inc hl
-eh2:
-        push bc
-        push hl
-        ld a,(hl)               ; dx
-        ld e,a
-        rla
-        sbc a,a
-        ld d,a
-        ld l,(ix+2)
-        ld h,(ix+3)
-        add hl,de
-        ld (bx_a),hl
-        pop hl
-        push hl
-        inc hl
-        ld a,(hl)               ; dy
-        ld e,a
-        rla
-        sbc a,a
-        ld d,a
-        ld l,(ix+5)
-        ld h,(ix+6)
-        add hl,de
-        ld (bx_a+2),hl
-        pop hl
-        push hl
-        inc hl
-        inc hl
-        ld a,(hl)
-        ld (bx_a+4),a
-        inc hl
-        ld a,(hl)
-        ld (bx_a+5),a
-        call box_hit
-        pop hl
-        pop bc
-        jr nz,eh3
-        inc hl
-        inc hl
-        inc hl
-        inc hl
-        djnz eh2
-        jr eh5
-eh3:
-        ld (ix+0),0FFh          ; the shot is spent (weapon 0), one shot less on the screen
-        ld hl,r_nshots
-        ld a,(hl)
-        or a
-        jr z,eh4
-        dec (hl)
-eh4:
+eh1:                            ; 1. his shots (obj_step3): each by its kind's boxes ($CB0E, weapon 0),
+        call shot_hit           ; the shot spent, damage 1 ($4B70), until one kills it
+        jr z,eh_p0
         ld a,4                  ; (obj_step3: the armoured, $1D)
         call en_sfx
         ld a,1                  ; weapon 0's damage ($4B70)
         call en_damage
-        ld a,(en_dead)
-        or a
-        jr z,eh5
-        pop bc
-        jr eh_p0                ; (dead: obj_step3 stops there; obj_step4 and 5 still run: task_19
-eh5:                            ; tested +$16 before step 2, and an obj_damage at energy 0 pays again)
-        ld de,SHOT_LEN
-        add ix,de
-        pop bc
-        dec b
-        jp nz,eh1
+        ld a,(en_dead)          ; (dead: obj_step3 stops there; obj_step4 and 5 still run: task_19
+        or a                    ; tested +$16 before step 2, and an obj_damage at energy 0 pays again)
+        jr z,eh1
 eh_p0:
         ld a,(en_type)          ; (the gunman up high: neither his fist nor his body reach it)
         cp 002h
         ret z
-        ld a,(r_aim)            ; 2. his punch (obj_step4): his fist 19 px ahead (mirrored by r_aim bit 2),
-        or a                    ; at y - 45 (crouched y - 34), half 11 x 12 ($C91A, $C910; aiming up:
-        jr z,eh_touch           ; none, $C924)
-        ld hl,(rx)
-        ld de,19
-        bit 2,a
-        jr z,ep1
-        ld de,-19
-ep1:
-        add hl,de
-        ld (bx_a),hl
-        ld hl,(ry)
-        ld de,-45
-        ld a,(r_dir)
-        cp 4
-        jr nz,ep2
-        ld de,-34
-ep2:
-        add hl,de
-        ld (bx_a+2),hl
-        ld a,11
-        ld (bx_a+4),a
-        ld a,12
-        ld (bx_a+5),a
+        ld a,(r_aim)            ; 2. his punch (obj_step4): his fist (aiming up: none, $C924)
+        or a
+        jr z,eh_touch
+        call fist_box
         call box_hit
         push af
         ld a,(r_f236)
@@ -606,6 +511,30 @@ et_t3:
         ld (en_bounce),hl
         ret
 
+fist_box:                       ; A = r_aim (not 0): bx_a = his fist: 19 px ahead (r_aim bit 2: behind),
+        ld hl,(rx)              ; at y - 45 (crouched y - 34), half 11 x 12 ($C91A, $C910)
+        ld de,19
+        bit 2,a
+        jr z,fb1
+        ld de,-19
+fb1:
+        add hl,de
+        ld (bx_a),hl
+        ld hl,(ry)
+        ld de,-45
+        ld a,(r_dir)
+        cp 4
+        jr nz,fb2
+        ld de,-34
+fb2:
+        add hl,de
+        ld (bx_a+2),hl
+        ld a,11
+        ld (bx_a+4),a
+        ld a,12
+        ld (bx_a+5),a
+        ret
+
 robo_body:                      ; bx_a: his body ($C92E, task_08): in the air y - 32, 4 x 24; crouched
         ld hl,(rx)              ; y - 20, 4 x 20; else y - 26, 4 x 26
         ld (bx_a),hl
@@ -629,6 +558,90 @@ rb1:
         ld (bx_a+4),a
         ld a,c
         ld (bx_a+5),a
+        ret
+
+shot_hit:                       ; bx_b: an object's box: the first of his shots on it ($CB0E's boxes by
+        ld ix,shots             ; kind, weapon 0) is spent (weapons 0 and 1, obj_step3) and one less is
+        ld b,NSHOTS             ; on the screen: NZ; none: Z
+sth1:
+        push bc
+        ld a,(ix+0)
+        cp 0FFh
+        jr z,sth5
+        ld e,a
+        ld d,0
+        ld hl,shot_kind3
+        add hl,de
+        ld a,(hl)
+        add a,a
+        ld e,a
+        ld hl,shot_boxes
+        add hl,de
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        ld b,(hl)
+        inc hl
+sth2:
+        push bc
+        push hl
+        ld a,(hl)               ; dx
+        ld e,a
+        rla
+        sbc a,a
+        ld d,a
+        ld l,(ix+2)
+        ld h,(ix+3)
+        add hl,de
+        ld (bx_a),hl
+        pop hl
+        push hl
+        inc hl
+        ld a,(hl)               ; dy
+        ld e,a
+        rla
+        sbc a,a
+        ld d,a
+        ld l,(ix+5)
+        ld h,(ix+6)
+        add hl,de
+        ld (bx_a+2),hl
+        pop hl
+        push hl
+        inc hl
+        inc hl
+        ld a,(hl)
+        ld (bx_a+4),a
+        inc hl
+        ld a,(hl)
+        ld (bx_a+5),a
+        call box_hit
+        pop hl
+        pop bc
+        jr nz,sth3
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        djnz sth2
+sth5:
+        ld de,SHOT_LEN
+        add ix,de
+        pop bc
+        djnz sth1
+        xor a
+        ret
+sth3:
+        pop bc
+        ld (ix+0),0FFh          ; the shot is spent (weapon 0), one shot less on the screen
+        ld hl,r_nshots
+        ld a,(hl)
+        or a
+        jr z,sth4
+        dec (hl)
+sth4:
+        or 1
         ret
 
 box_hit:                        ; boxes A and B (centre x, y; half w, h): NZ when they overlap

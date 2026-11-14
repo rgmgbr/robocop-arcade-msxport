@@ -40,8 +40,8 @@ sprites_init:
         ld hl,sl_blk            ; the slots free, their queues empty
         ld bc,2*SL_LEN+1+2*SPQ_LEN
         call si_zero
-        ld hl,rp_tab            ; no gunman's replacement to come
-        ld bc,2*RP_N
+        ld hl,rp_tab            ; no gunman's replacement to come, no grenade within his fist
+        ld bc,2*RP_N+1
         call si_zero
         ld hl,db_blk            ; their draw blocks: nothing held in either set
         ld bc,2*DB_LEN

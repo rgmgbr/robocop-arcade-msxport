@@ -105,30 +105,10 @@ ct_punch:                       ; C = the stack, IX -> its record
         ld a,(r_state)          ; (not in his states 2 on)
         cp 2
         ret nc
-        ld a,(r_aim)            ; his fist (en_hits' 2.): 19 px ahead (r_aim bit 2: behind), y - 45
-        or a                    ; (crouched y - 34), half 11 x 12; aiming up: none
+        ld a,(r_aim)            ; his fist (msx/enemies.asm fist_box): 19 px ahead (r_aim bit 2: behind),
+        or a                    ; y - 45 (crouched y - 34), half 11 x 12; aiming up: none
         ret z
-        ld hl,(rx)
-        ld de,19
-        bit 2,a
-        jr z,ctp1
-        ld de,-19
-ctp1:
-        add hl,de
-        ld (bx_a),hl
-        ld hl,(ry)
-        ld de,-45
-        ld a,(r_dir)
-        cp 4
-        jr nz,ctp2
-        ld de,-34
-ctp2:
-        add hl,de
-        ld (bx_a+2),hl
-        ld a,11
-        ld (bx_a+4),a
-        ld a,12
-        ld (bx_a+5),a
+        call fist_box
         ld b,1                  ; the crate on top, then the one below
         call ctp_one
         ld b,2
