@@ -381,8 +381,9 @@ grs2:
 ; way for 18 ticks, then explodes
 ; ($4D52: its death script $5098, F2,1: the explosion $0E at x, y + 8; here the 2/3 explosion at x, y
 ; in a free sprite slot, its middle 16 above, the arcade's 24: the same; no slot free: the bullets'
-; spark). Shots pass it (+$27 0); touching RoboCop ($D0DE: x, y, half 4 x 4) it explodes at once and
-; he loses 10 ($599C) x DAMAGE_X. No points.
+; spark), no points. A target (+$27 3 in flight, 7 rolling: his shots, his punch and its touch, as
+; obj_step3-5 meet an object; gr_hit): shot or punched, or touching RoboCop ($D0DE: x, y, half 4 x 4;
+; he loses 10, $599C, x DAMAGE_X), it explodes at once and pays 100 (twice in a tick with both).
 x_gr_tick:                      ; IX -> the grenade's bullet; then on to the next (ebu9)
         ld a,(ix+0)
         cp GR_ROLL
@@ -430,26 +431,8 @@ grt_roll:
         jr z,grt_boom
         call grt_frame
 grt_touch:
-        ld a,(r_state)          ; (not while he dies, nor knocked back)
-        cp 6
+        call gr_hit             ; his shots, his punch, its touch (msx/bullets.asm): NZ, it ends
         jr z,grt9
-        cp 4
-        jr z,grt9
-        call robo_body
-        ld l,(ix+3)
-        ld h,(ix+4)
-        ld (bx_b),hl
-        ld l,(ix+6)
-        ld h,(ix+7)
-        ld de,7
-        add hl,de
-        ld (bx_b+2),hl
-        ld hl,00404h
-        ld (bx_b+4),hl
-        call box_hit
-        jr z,grt9
-        ld a,10*DAMAGE_X
-        call robo_loss
 grt_boom:
         ld a,025h               ; (its death's explosion, explosion_spawn: sound $25)
         call sfx
