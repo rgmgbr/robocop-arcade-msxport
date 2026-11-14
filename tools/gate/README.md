@@ -126,7 +126,7 @@ with random RAM (the seed), the Z80 at 3,579,545 Hz, unthrottled.
 
 | Run | Machines (seeds) | What it does | Logs |
 |---|---|---|---|
-| `m1` | e 11, x 22, g 33, c 44, p 55 | map 1's shooting walk (tools/openmsx_walk.tcl) to 130 s; dumps at 24-96 s every 6 s (the turbo R: 24-60, 90, 96 s) | ticks, pics, mus, log, hold, dumps |
+| `m1` | e 11, x 22, g 33, c 44, p 55 | map 1's shooting walk (tools/openmsx_walk.tcl) to 130 s; dumps at 24-96 s every 6 s (the turbo R: 24-60, 66, 96 s) | ticks, pics, mus, log, hold, dumps |
 | `m2` | e 5, x 6, g 7, c 9, p 8 | map 1 cleared by force at 24 s, map 2's drop, to 63 s; dumps at 48-62 s every 2 s | + tl from 24.5 s, 2,300 frames |
 | `m3` | the same | cleared at 24 and 36 s, map 3's stairs, to 82 s; dumps at 62-76 s | + tl from 40 s, 2,400 frames |
 | `m5` | e 5, x 6 | cleared at 24, 36 and 48 s, map 5, to 92 s; dumps at 60-90 s every 6 s | + tl from 52 s, 2,300 frames |
@@ -290,8 +290,10 @@ What openMSX does not model, so no gate here can see it (the rules come from the
   machine (test92); a change of the front that moves those phases (by the user's order) needs them
   measured again (queue.tcl FRONT_AT, FRONT_STILL). The attract's colours cycle every VBL, so its
   palette is compared only at the title's still moments; the intro story (after a key) is not dumped.
-- **The turbo R's map 1 walk** ends in a game over at 63.8 s (its game runs faster than the walk's
-  keys were made for): its windows end at 60 s, its dumps skip 66-84 s (report.py WINDOWS_TAG,
+- **The turbo R's map 1 walk** ends in a game over (its game runs faster than the walk's keys were
+  made for): at 63.8 s on Normal (test92 to test93), at 72.4 s in ED-209's fight on Hard (fid2 on), a
+  new game's first picture at 94.3 s. Its windows end at 60 s, its dumps are 24-60, 66 (the fight) and
+  96 s (the new game; 90 s up to F5a's a8, which fell in Hard's game over: report.py WINDOWS_TAG,
   queue.tcl's job list), the whole-run window holds the rest.
 
 What the analysers trust:
