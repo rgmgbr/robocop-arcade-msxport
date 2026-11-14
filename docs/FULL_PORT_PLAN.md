@@ -314,6 +314,27 @@ assim por diante até finalizarmos o port completo"):
    flash re-coloured in maps 2-7 with red tips. The main thread's choices: the explosion's middle red
    on 500, palette 8/12's skin highlight on 421. Maps 6 and 7: two options each when they come.
 
+**The user's fidelity answers (2026-11-13, after map 2's truth: build/archive/m2/arcade/MAP2_TRUTH.md
+section 11.1):**
+1. **Difficulty Normal**, the arcade's factory setting, in every map, map 1 included: every enemy has
+   its record's energy (ED-209 22, the van 12, $09 8; MAP2_TRUTH 2.8). The port's map 1 played Easy's
+   row (ED-209 11) until now.
+2. **30 rounds** for weapons 1 and 2 (the arcade's pickups; 15 for weapon 3), map 1's 48 included.
+3. **Map 1 gets the arcade behaviour it lacks**: grenades as targets (100 points when shot or touched);
+   points at a touch kill; the doubled points of a kill-and-touch tick; the replacement of map 1's two
+   $E1 gunmen up high (once each, 24 ticks into the death, energy 1); no hop for a killed gunman up
+   high; the ITEM marker over an item crate and its pickup.
+4. **The arcade's layers**: the last sprite entry is on top; back to front: the solids, lists 1-3 and
+   5, RoboCop, the enemies' bullets, his shots, list 4 (the rubble, the railings, every explosion, the
+   HELP bubble). The thugs pass behind RoboCop, map 1 included (its earlier thug-over-RoboCop look is
+   replaced by the user's choice).
+5. **A lost life stays as it is** ("não mexa nisso. o fliperama tem uma outra dinâmica (inserir
+   ficha). não existe 'continues' para que isso seja aplicável"): no gun draw again, no tune restart,
+   the score kept, the port's three lives.
+
+These map 1 changes go in with map 2's look build (test93) and are checked against map 1's own arcade
+reference (a walk traced with tools/mamewalk.lua) as map 2's are.
+
 Later, with mock-ups when their map comes:
 4. the hostage pair's look (8.7: the taker by the VDP and the woman in sprites, or both in sprites at
    80 %);
