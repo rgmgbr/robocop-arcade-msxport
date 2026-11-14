@@ -646,8 +646,18 @@ build/archive/m2/conv/conv.md, sheets build/m2/conv/sheets):**
   146 -> 148 of 256.
 - an_update stays in the fixed code and anim.inc in FAR2 (the gate's light check reads them there);
   grade_keys stays (not needed).
-- Open: the gate was not run (openMSX did not start: "set mute" timeouts); the same-logic mask holds
-  fx_line's low byte only (r1 keeps test92's fx_phase byte meanwhile).
+- The same-logic mask holds fx_phase (never read), and r1 no longer writes test92's byte there (FAR2
+  6,573).
+- The gate (run by the main thread; the agent's openMSX did not start):
+  - pictures exact on all five machines; the split, the Hotbit and Pico+ rules and the tunes PASS;
+  - same logic over every tick on map 3, and up to a known VDP gate on maps 1, 2 and 5 (bm_on, cam_y),
+    the partings going both ways;
+  - speed, holds and stops fail only on rows whose scripted walk took another course after a
+    parting. The rows on the same course equal test92's, the turbo R's included.
+
+  Accepted as the same game. tools/gate/ref_r1.tsv is the reference from now on.
+- Open: the gate's bank lists (gatelib BANKS/BINS, gate.tcl gt_bins) do not know FAR4/FAR5 yet. The
+  check that the labels are the ROM's does not cover them; to fix before code there is probed.
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
