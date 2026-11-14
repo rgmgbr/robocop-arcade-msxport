@@ -56,7 +56,24 @@ FORMAT (little-endian; banks counted from the data's first bank):
   rank in the band (0: the pair that gains least, cut first);
 - the sprite pool: 48-byte entries, 170 a bank.
 
-usage: msxsprites.py <set .zip> <maincpu.bin> <pal.bin> <palx.bin> <stage .pal> <out dir>
+Maps 2-7 (--m27; tools/m27.py, docs/FULL_PORT_PLAN.md 8.6: option A with red): the same compositions
+against a maps 2-7 palette (any of them: only the entries they share are used).
+- His own pens keep entries 1-7, which are stage 1's: his body is stage 1's pixel for pixel, and the
+  compositions without the flash keep stage 1's records and sprites.
+- The fire's palette 4 (the flash, the shots, the bullets) takes maps 2-7's hand map (m27.MATCH_AS_PAL[4]:
+  its reds on 500), the shots' and bullets' lines their own table on top of it (m27.SHOTS_AS), and no
+  pixel shows an entry outside m27.ALLOWED.
+- Writes <out dir>/robocop_spr.bin, .npz and .png as above, the whole maps 2-7 set (the reference), and
+  no robocop_spr.inc: its equates must equal stage 1's (<base dir>/robocop_spr.inc), which is checked.
+- Writes <out dir>/robocop_delta.bin and .inc (SPD_BANKS, SPD_REL, SPD_RECS, SPD_POOL): what the set
+  changes in stage 1's blob <base dir>/robocop_spr.bin, for a ROM that keeps stage 1's blob and adds
+  the delta beside it, its first bank REL banks after stage 1's first (--delta-at REL; stage 1's
+  SPR_BANKS by default: the delta right after SPR). The format, the engine's change (the head's bank in
+  three places) and the round trip are tools/sprblob.py's, "ROBOCOP'S MAPS 2-7 DELTA"; the set rebuilt
+  from stage 1's blob and the delta must equal the whole one, which is checked here.
+<base dir> is stage 1's conversions (--base DIR; by default <out dir>'s parent).
+
+usage: msxsprites.py <set .zip> <maincpu.bin> <pal.bin> <palx.bin> <stage .pal> <out dir> [--m27 [--base DIR] [--delta-at REL]]
 (needs numpy and Pillow)
 """
 from __future__ import annotations
@@ -69,6 +86,8 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import m27  # noqa: E402
+import sprblob  # noqa: E402
 from levelmap import palette  # noqa: E402
 from msxlevel import LAB_W, lab  # noqa: E402
 from robocop_frames import frames, render, sprite_cells  # noqa: E402
@@ -492,9 +511,24 @@ def pattern_bytes(bits: np.ndarray) -> bytes:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 7:
+    argv = list(argv)
+    maps27 = "--m27" in argv            # maps 2-7's set (tools/m27.py) and its delta from stage 1's
+    if maps27:
+        argv.remove("--m27")
+    base_dir = delta_at = None
+    for opt in ("--base", "--delta-at"):
+        if opt in argv[:-1]:
+            i = argv.index(opt)
+            if opt == "--base":
+                base_dir = Path(argv[i + 1])
+            else:
+                delta_at = int(argv[i + 1])
+            argv = argv[:i] + argv[i + 2:]
+    if len(argv) != 7 or ((base_dir is not None or delta_at is not None) and not maps27):
         print(__doc__.strip().splitlines()[-2], file=sys.stderr)
         return 2
+    if maps27:
+        m27.guard_out(argv[6])
     cells = sprite_cells(Path(argv[1]))
     frs = frames(Path(argv[2]).read_bytes())
     arc = palette(Path(argv[3]).read_bytes(), Path(argv[4]).read_bytes())
@@ -505,6 +539,18 @@ def main(argv: list[str]) -> int:
     pen_lab = lab(arc[256:512].astype(np.float64))
     ent_lab = lab(msx * 255.0 / 7)
     dpen = (((pen_lab[:, None, :] - ent_lab[None]) ** 2) * LAB_W).sum(-1)
+    dshot = dpen                        # the shots' and bullets' lines: the same distances in stage 1
+    if maps27:
+        m27.check_core(raw, argv[5])
+        for pen, e in m27.MATCH_AS_PAL[4].items():      # the fire's pens matched as those entries (plain
+            dpen[64 + pen] = (((ent_lab[e][None] - ent_lab) ** 2) * LAB_W).sum(-1)     # colours, as here)
+        dshot = dpen.copy()
+        for pen, e in m27.SHOTS_AS.items():
+            dshot[64 + pen] = (((ent_lab[e][None] - ent_lab) ** 2) * LAB_W).sum(-1)
+        for e in range(16):             # only the entries maps 2-7 share
+            if e not in m27.ALLOWED:
+                dpen[:, e] = 1e9
+                dshot[:, e] = 1e9
     conv = Converter(dpen)
 
     comps: list[dict] = []
@@ -627,7 +673,7 @@ def main(argv: list[str]) -> int:
                     shot_look[y, m] = cols[y]
                 continue
             if m.any():
-                cols[y] = int(dpen[vp[y][m]][:, 1:last].sum(0).argmin()) + 1
+                cols[y] = int(dshot[vp[y][m]][:, 1:last].sum(0).argmin()) + 1
                 shot_look[y, m] = cols[y]
         head[shots_at + 48 * k:shots_at + 48 * k + 48] = pattern_bytes(bits) + bytes(cols)
         shot_looks.append(shot_look)
@@ -665,8 +711,7 @@ def main(argv: list[str]) -> int:
         data[at:at + 48] = blob
     banks = -(-len(data) // BANK)
     data = bytes(data.ljust(banks * BANK, b"\0"))
-    (out / "robocop_spr.bin").write_bytes(data)
-    (out / "robocop_spr.inc").write_text("\n".join([
+    inc_text = "\n".join([
         "; generated by tools/msxsprites.py: RoboCop's compositions (see its FORMAT)",
         f"SPR_BANKS:  equ {banks}",
         f"SPR_COMPS:  equ {nids}",
@@ -674,7 +719,43 @@ def main(argv: list[str]) -> int:
         f"SPR_BODY:   equ {body_at}",
         f"SPR_SHOTS:  equ {shots_at}",
         f"SPR_POOL:   equ {len(entries)}",
-    ]) + "\n")
+    ]) + "\n"
+    if maps27:
+        # The delta beside stage 1's blob: the equates the engine assembles are stage 1's (no second
+        # .inc: tools/mkrom.py pastes a blob's .inc into rom.inc), the lookups and the shots' patterns
+        # too (sprblob checks them), and stage 1's blob with the delta gives this very set back.
+        base_dir = base_dir if base_dir is not None else out.parent
+        base = (base_dir / "robocop_spr.bin").read_bytes()
+        if (base_dir / "robocop_spr.inc").read_text() != inc_text:
+            raise SystemExit("maps 2-7's set: its equates (SPR_*) are not stage 1's: the engine assembles one set of them")
+        rel = delta_at if delta_at is not None else len(base) // BANK
+        head_len = shots_at + 48 * sprblob.SPR_NSHOTS
+        assert head_len == len(head)
+        try:
+            delta = sprblob.delta_make(base, data, nids, head_len, rel)
+        except ValueError as err:       # (the lookups or a shot's pattern not stage 1's, the delta's place)
+            raise SystemExit(f"maps 2-7's delta: {err}")
+        if sprblob.delta_apply(base, delta, nids, head_len, rel) != data:
+            raise SystemExit("maps 2-7's delta: stage 1's blob and the delta do not give the set back")
+        (out / "robocop_spr.bin").write_bytes(data)
+        _recs, own = sprblob.delta_records(base, delta, nids, rel)
+        base_pool = set(sprblob.first_use(sprblob.records(base, 0, nids)))
+        new_pool = sum(1 for e in entries if e not in base_pool)
+        (out / "robocop_delta.bin").write_bytes(delta)
+        (out / "robocop_delta.inc").write_text("\n".join([
+            "; generated by tools/msxsprites.py --m27: RoboCop's maps 2-7 set as a delta beside stage 1's blob",
+            "; (tools/sprblob.py, ROBOCOP'S MAPS 2-7 DELTA)",
+            f"SPD_BANKS:  equ {len(delta) // BANK}",
+            f"SPD_REL:    equ {rel}            ; its first bank less stage 1's first (SPR_BANK)",
+            f"SPD_RECS:   equ {len(own)}            ; the compositions whose record is in it",
+            f"SPD_POOL:   equ {new_pool}            ; its own sprites",
+        ]) + "\n")
+        used = max(i for i, v in enumerate(delta) if v) + 1
+        print(f"maps 2-7's delta beside stage 1's blob: {len(own)} of {nids} records, {new_pool} new sprites, "
+              f"{used} bytes in {len(delta) // BANK} banks at {rel} banks from SPR's first")
+    else:
+        (out / "robocop_spr.bin").write_bytes(data)
+        (out / "robocop_spr.inc").write_text(inc_text)
 
     np.savez_compressed(out / "robocop_spr.npz", **{f"look{i}": c["msx"] for i, c in enumerate(comps)},
                         **{f"dys{i}": np.array(c["dys"]) for i, c in enumerate(comps)},

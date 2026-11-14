@@ -18,7 +18,16 @@ shelves. Writes <out>/field.bin (the atlas, 128 bytes a line, the ROM's blob FLD
 (FIELD_* equates), field_tab.inc (fld_tab: per frame 1-7, facing and alt, its atlas x, y, w, h and
 its place in the rectangle; w 0: not a field frame), field.npz (the atlas's indices and the table, for tools/checkframe.py) and field.png.
 
-usage: msxfield.py <set .zip> <maincpu.bin> <pal.bin> <palx.bin> <stage .pal> <out dir>
+Maps 2-7 (--m27; tools/m27.py, docs/FULL_PORT_PLAN.md 8.6: option A with red): the same pictures in the
+object palette --opal N (10 by default; 8 is the second gang: map 2 shows both), matched to a maps 2-7
+palette with maps 2-7's hand maps for every object palette and only the entries those maps share
+(m27.ALLOWED). The atlas has stage 1's layout: writes <out>/field.bin, .npz and .png for palette 10,
+field<N>.bin, .npz and .png for another, and no .inc: field.inc and field_tab.inc must equal stage 1's
+(<base dir>/, --base DIR, by default <out>'s parent), which is checked: the engine assembles one of
+each. Both facings are stored, as stage 1's (the one-facing atlas of docs/F5_DESIGN.md 2.4 needs its
+loader's design first: even places and widths, a table of its own).
+
+usage: msxfield.py <set .zip> <maincpu.bin> <pal.bin> <palx.bin> <stage .pal> <out dir> [--m27 [--opal N] [--base DIR]]
 """
 from __future__ import annotations
 
@@ -33,6 +42,7 @@ from enemy_frames import frame_set, gun  # noqa: E402
 from levelmap import palette  # noqa: E402
 from msxenemies import LIGHT_TOL, LIGHT_W, MATCH_AS, MATCH_SHOWN, picture  # noqa: E402
 from enemy_frames import OBJ_PALETTE  # noqa: E402
+import m27  # noqa: E402
 from msxgrade import DEFAULT as GRADE_DEFAULT, grade_pal  # noqa: E402
 from msxlevel import LAB_W, lab  # noqa: E402
 from robocop_frames import sprite_cells  # noqa: E402
@@ -51,9 +61,25 @@ PICTURES = [(f, fc, alt) for f in (1, 2, 3, 6, 7) for fc in (0, 1) for alt in (0
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 7:
+    argv = list(argv)
+    maps27 = "--m27" in argv            # maps 2-7's atlas (tools/m27.py)
+    if maps27:
+        argv.remove("--m27")
+    opal, base_dir, stray = OBJ_PALETTE, None, False
+    for opt in ("--opal", "--base"):
+        if opt in argv[:-1]:
+            i = argv.index(opt)
+            if opt == "--opal":
+                opal = int(argv[i + 1])
+            else:
+                base_dir = Path(argv[i + 1])
+            argv = argv[:i] + argv[i + 2:]
+            stray = not maps27          # (maps 2-7's options only)
+    if len(argv) != 7 or stray:
         print(__doc__.strip().splitlines()[-1], file=sys.stderr)
         return 2
+    if maps27:
+        m27.guard_out(argv[6])
     cells = sprite_cells(Path(argv[1]))
     prog = Path(argv[2]).read_bytes()
     arc = palette(Path(argv[3]).read_bytes(), Path(argv[4]).read_bytes())
@@ -65,8 +91,16 @@ def main(argv: list[str]) -> int:
     la, lt = lab(arc[256:512].astype(np.float64)), lab(target)
     dpen = (((la[:, None, :] - lt[None]) ** 2) * LAB_W).sum(-1)
     dpen += LIGHT_W * np.maximum(0.0, np.abs(la[:, None, 0] - lt[None, :, 0]) - LIGHT_TOL) ** 2
-    for pen, e in MATCH_AS.items():
-        dpen[16 * OBJ_PALETTE + pen] = (((lt[e][None] - lt) ** 2) * LAB_W).sum(-1)
+    hand = [(OBJ_PALETTE, pen, e) for pen, e in (m27.MATCH_AS if maps27 else MATCH_AS).items()]
+    if maps27:                          # maps 2-7: every object palette's hand map, the shared entries only
+        m27.check_core(raw, argv[5])
+        hand += [(p, pen, e) for p, m in m27.MATCH_AS_PAL.items() for pen, e in m.items()]
+    for p, pen, e in hand:
+        dpen[16 * p + pen] = (((lt[e][None] - lt) ** 2) * LAB_W).sum(-1)
+    if maps27:
+        for e in range(16):
+            if e not in m27.ALLOWED:
+                dpen[:, e] = 1e9
     dpen[:, 0] = 1e9                    # never 0 (TIMP) nor the flash's 15
     dpen[:, FLASH] = 1e9
     best = dpen.argmin(1)
@@ -76,7 +110,7 @@ def main(argv: list[str]) -> int:
     pics = []
     for f, fc, alt in PICTURES:
         sil = alt and f == 3            # alt: frame 3's silhouette, frames 1-2's bursts' gun
-        img, ax, ay = picture(prog, fs[f - 1], bool(fc), cells, gun_at=gun(prog, 0x02, f, 2 if alt else 1))
+        img, ax, ay = picture(prog, fs[f - 1], bool(fc), cells, opal, gun_at=gun(prog, 0x02, f, 2 if alt else 1))
         ys, xs = np.nonzero(img)
         img = img[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
         ax, ay = ax - xs.min(), ay - ys.min()
@@ -95,30 +129,39 @@ def main(argv: list[str]) -> int:
         tab[key] = (x, FIELD_Y0 + y, w, h, ox, oy)
         x += w
     out = Path(argv[6])
+    out.mkdir(parents=True, exist_ok=True)
+    name = "field" if opal == OBJ_PALETTE else f"field{opal}"
     packed = ((atlas[:, 0::2] << 4) | atlas[:, 1::2]).astype(np.uint8)
-    (out / "field.bin").write_bytes(packed.tobytes())
     rows = []
     for f in range(1, 8):
         for fc in (0, 1):
             for sil in (0, 1):
                 rows.append(tab.get((f, fc, sil), (0, 0, 0, 0, 0, 0)))
-    (out / "field.inc").write_text(       # (a blob's .inc: equates only, tools/mkrom.py puts it in rom.inc)
+    incs = {
+        "field.inc":                      # (a blob's .inc: equates only, tools/mkrom.py puts it in rom.inc)
         "; generated by tools/msxfield.py: the play-field objects' frames (the gunman, type $02)\n"
         f"FIELD_Y0:   equ {FIELD_Y0}\n"
         f"FIELD_LINES: equ {FIELD_LINES}\n"
         f"FO_W:       equ {RECT_W}\n"
         f"FO_H:       equ {RECT_H}\n"
         f"FO_DX:      equ {RECT_DX}\n"
-        f"FO_DY:      equ {RECT_DY}\n")
-    (out / "field_tab.inc").write_text(   # (data: msx/game.asm includes it at the code's end)
+        f"FO_DY:      equ {RECT_DY}\n",
+        "field_tab.inc":                  # (data: msx/game.asm includes it at the code's end)
         "fld_tab:    ; frames 1-7 x facing x alt (3: silhouette; 1-2: the bursts' gun): atlas x, y (word), w, h, rect x, rect y (8 bytes)\n"
-        + "".join(f"        db {x}\n        dw {y}\n        db {w},{h},{ox},{oy},0\n" for x, y, w, h, ox, oy in rows))
-    np.savez_compressed(out / "field.npz", atlas=atlas, tab=np.array(rows, np.int32),
+        + "".join(f"        db {x}\n        dw {y}\n        db {w},{h},{ox},{oy},0\n" for x, y, w, h, ox, oy in rows)}
+    for inc, text in incs.items():
+        if not maps27:
+            (out / inc).write_text(text)
+        elif ((base_dir if base_dir is not None else out.parent) / inc).read_text() != text:
+            raise SystemExit(f"maps 2-7's atlas (palette {opal}): its {inc} is not stage 1's: the engine assembles one")
+    (out / f"{name}.bin").write_bytes(packed.tobytes())
+    np.savez_compressed(out / f"{name}.npz", atlas=atlas, tab=np.array(rows, np.int32),
                         rect=np.array((RECT_W, RECT_H, RECT_DX, RECT_DY)), y0=np.array(FIELD_Y0))
     rgb = shown.astype(np.uint8)[atlas]
     rgb[atlas == 0] = (40, 40, 60)
-    Image.fromarray(rgb).resize((512, 192), Image.NEAREST).save(out / "field.png")
-    print(f"field: {len(tab)} frames in a 256 x {atlas.shape[0]} atlas at VRAM line {FIELD_Y0}")
+    Image.fromarray(rgb).resize((512, 192), Image.NEAREST).save(out / f"{name}.png")
+    print(f"field: {len(tab)} frames in a 256 x {atlas.shape[0]} atlas at VRAM line {FIELD_Y0}"
+          + (f" (maps 2-7, object palette {opal}: {name}.bin, lines {int(np.nonzero(atlas.any(1))[0].max()) + 1} used)" if maps27 else ""))
     return 0
 
 

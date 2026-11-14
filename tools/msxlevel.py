@@ -53,6 +53,16 @@ stage's palette RAM dump.
   FILE's sibling .show.pal, when there is one, becomes <name>.show.pal. The report adds the area
   whose lightness moves more than 20 (CIELAB L) and whose hue turns more than 45 degrees (both
   colours with a chroma over 12): the colour swaps to look at.
+- --m27 N (maps 2-7's own palettes, tools/m27.py; docs/FULL_PORT_PLAN.md 8.6: option A with red): as
+  --pal with map N's palette (m27.PALETTES[N]: <name>.pal is that palette, there is no .show.pal: its
+  entry 15 is the hit flash's green already) and, where the map has a police car, the light's hand map
+  (m27.LIGHT[N]; --light "R,G,B=E;R,G,B=E" gives one by hand): an arcade colour of the light's own
+  pixels (the animated part's, in every phase) takes that entry instead of its nearest. The props
+  layers must then be given, drawn with the map's own palette dump (tools/levelprops.py with
+  build/mame/stagepal<N>): the conversion stops when a colour of the hand map is in none of the light's
+  phases (stage 1's dump holds the middle red as (123, 0, 1), maps 2-7's as (123, 1, 0): with the wrong
+  dump the hand map would do nothing). The report adds the scenery alone without its pure black (its
+  mean dE, the area over 15 and 25, its tiles), the figures docs/FULL_PORT_PLAN.md 8.6 quotes.
 
 Outputs in <out>:
 - <name>.til: N x 128 bytes, 2 pixels a byte, high nibble = left pixel;
@@ -61,7 +71,7 @@ Outputs in <out>:
 - <name>.show.pal: the same as the MSX shows them (SHOW_SET), when the stage has any;
 - <name>.png: the converted stage as the MSX would show it.
 
-usage: msxlevel.py <joined.png> <pal.bin> <palx.bin> <out dir> <name> [props.png props58.png] [--pal FILE [--lguard N]]    (needs numpy and Pillow)
+usage: msxlevel.py <joined.png> <pal.bin> <palx.bin> <out dir> <name> [props.png props58.png] [--pal FILE | --m27 N] [--lguard N] [--light R,G,B=E;...]    (needs numpy and Pillow)
 """
 from __future__ import annotations
 
@@ -71,6 +81,9 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import m27  # noqa: E402
 
 
 def to3(c: np.ndarray) -> np.ndarray:
@@ -195,7 +208,8 @@ def joint_palette(picture: np.ndarray, robo_rgb: np.ndarray, fixed: dict[int, in
 
 
 def with_props(picture: np.ndarray, props_path: Path):
-    """The picture under a props layer, its animated part in its first phase: (picture, anim)."""
+    """The picture under a props layer, its animated part in its first phase: (picture, anim); anim is
+    (the box, each phase's cells as a picture, each phase's own pixels as a mask)."""
     props = np.asarray(Image.open(props_path).convert("RGBA"))
     picture = np.where(props[..., 3:] > 0, props[..., :3], picture)
     a_png = props_path.with_name(props_path.stem + "_anim.png")
@@ -209,9 +223,10 @@ def with_props(picture: np.ndarray, props_path: Path):
     base = picture[ys, xs].copy()
     phase_pics = [np.where(strip[k * ph_h:(k + 1) * ph_h, :, 3:] > 0, strip[k * ph_h:(k + 1) * ph_h, :, :3], base)
                   for k in range(nph)]
+    phase_masks = [strip[k * ph_h:(k + 1) * ph_h, :, 3] > 0 for k in range(nph)]
     picture = picture.copy()
     picture[ys, xs] = phase_pics[0]
-    return picture, (box, phase_pics)
+    return picture, (box, phase_pics, phase_masks)
 
 
 ALLOWED: np.ndarray | None = None   # with --pal: the entries the scenery may take (all but 15)
@@ -268,40 +283,114 @@ def packed(idx: np.ndarray, r: int, c: int) -> bytes:
     return ((cell[:, 0::2] << 4) | cell[:, 1::2]).astype(np.uint8).tobytes()
 
 
+LIGHT_AS: dict = {}  # an animated prop's hand map (--m27 N, --light): {arcade (R, G, B): entry}, for the
+                    # light's own pixels in every phase (maps 2-7's police car: tools/m27.py LIGHT)
+
+
+def light_fix(pic: np.ndarray, idx: np.ndarray, mask: np.ndarray) -> np.ndarray:
+    """A phase's cells (their picture, their entries, the light's own pixels) with LIGHT_AS's colours
+    on their hand-made entries."""
+    if not LIGHT_AS:
+        return idx
+    idx = idx.copy()
+    for rgb, e in LIGHT_AS.items():
+        idx[mask & (pic == np.array(rgb)).all(-1)] = e
+    return idx
+
+
+def light_check(anim, name: str) -> None:
+    """Stops unless every colour of LIGHT_AS is among the light's own pixels in one of its phases."""
+    _box, phase_pics, phase_masks = anim
+    have = {tuple(int(v) for v in c) for pic, m in zip(phase_pics, phase_masks) for c in pic[m]}
+    for rgb in LIGHT_AS:
+        if tuple(rgb) not in have:
+            raise SystemExit(f"{name}: the light's hand map names {tuple(rgb)}, which none of its phases holds "
+                             f"(they hold {sorted(have)}): were the props drawn with this map's own palette dump?")
+
+
 def write_anim(path: Path, anim, pal_g: np.ndarray) -> None:
     path.unlink(missing_ok=True)
     if not anim:
         return
-    box, phase_pics = anim
+    box, phase_pics, phase_masks = anim
     c0, r0, nc, nr, ticks, nph = box
     lines = [" ".join(str(v) for v in box)]
-    for pic in phase_pics:
-        pidx = to_idx(pic, pal_g)
+    for pic, mask in zip(phase_pics, phase_masks):
+        pidx = light_fix(pic, to_idx(pic, pal_g), mask)
         lines.append(" ".join(packed(pidx, r, c).hex() for r in range(nr) for c in range(nc)))
     path.write_text("\n".join(lines) + "\n")
     print(f"{path.name}: map cells {c0}-{c0 + nc - 1}, {r0}-{r0 + nr - 1}, {nph} phases of {ticks} ticks")
 
 
+def light_cells(picture: np.ndarray, idx: np.ndarray, anim) -> np.ndarray:
+    """The picture's entries with the animated prop's first phase through the light's hand map."""
+    if not LIGHT_AS or not anim:
+        return idx
+    c0, r0, nc, nr = anim[0][:4]
+    ys, xs = slice(16 * r0, 16 * (r0 + nr)), slice(16 * c0, 16 * (c0 + nc))
+    idx = idx.copy()
+    idx[ys, xs] = light_fix(picture[ys, xs], idx[ys, xs], anim[2][0])
+    return idx
+
+
+def scenery_report(scenery: np.ndarray, pal_g: np.ndarray, pal: np.ndarray) -> None:
+    """The scenery alone (no props) without its pure black: its mean dE76 by area, the area over 15
+    and 25, and its distinct tiles (the figures the palettes are compared by)."""
+    cols, inv, counts = np.unique(scenery.reshape(-1, 3), axis=0, return_inverse=True, return_counts=True)
+    near = nearest_entry(lab(cols.astype(np.float64)), pal_g)
+    de = np.sqrt(((lab(cols.astype(np.float64)) - lab(pal[near] * 255.0 / 7)) ** 2).sum(-1))
+    w = counts * ~(cols == 0).all(1)
+    share = w / w.sum()
+    idx = near[inv.ravel()].reshape(scenery.shape[:2])
+    tiles = {packed(idx, r, c) for r in range(idx.shape[0] // 16) for c in range(idx.shape[1] // 16)}
+    print(f"the scenery alone, its pure black left out: mean dE {float((de * share).sum()):.2f}; over 15: "
+          f"{100 * float(share[de > 15].sum()):.2f} %, over 25: {100 * float(share[de > 25].sum()):.2f} %; "
+          f"{len(tiles)} distinct tiles, {-(-len(tiles) // 16)} strips of 16")
+
+
 def main(argv: list[str]) -> int:
     global ALLOWED, LGUARD
-    fixed_pal = None
+    argv = list(argv)
+    fixed_pal = fixed_cols = car_map = None
     if "--pal" in argv:             # every entry fixed to that file's colours (maps 2-7 for now)
         i = argv.index("--pal")
         fixed_pal = Path(argv[i + 1])
+        argv = argv[:i] + argv[i + 2:]
+        LGUARD = 20
+    if "--m27" in argv:             # map N's own palette and its police car's light (tools/m27.py)
+        i = argv.index("--m27")
+        if fixed_pal:
+            raise SystemExit("--pal FILE or --m27 N, not both")
+        fixed_cols = m27.pal_rgb(int(argv[i + 1]))
+        LIGHT_AS.update(m27.LIGHT.get(int(argv[i + 1]), {}))
+        car_map = int(argv[i + 1]) if int(argv[i + 1]) in m27.LIGHT else None
         argv = argv[:i] + argv[i + 2:]
         LGUARD = 20
     if "--lguard" in argv:          # (with --pal) the lightness guard, 0 to turn it off
         i = argv.index("--lguard")
         LGUARD = float(argv[i + 1])
         argv = argv[:i] + argv[i + 2:]
+    if "--light" in argv:           # a hand map for the animated prop's own pixels
+        i = argv.index("--light")
+        for item in argv[i + 1].split(";"):
+            rgb, e = item.split("=")
+            LIGHT_AS[tuple(int(v) for v in rgb.split(","))] = int(e)
+        argv = argv[:i] + argv[i + 2:]
     if len(argv) not in (6, 8):
         print(__doc__.strip().splitlines()[-1], file=sys.stderr)
         return 2
+    if car_map and len(argv) != 8:
+        raise SystemExit(f"map {car_map} has a police car (tools/m27.py LIGHT): give its props layers "
+                         "(tools/levelprops.py), or --pal FILE for the scenery alone")
+    if fixed_cols:                  # (--m27: never over the folder the ROM's maps are read from)
+        m27.guard_out(argv[4])
     scenery = np.asarray(Image.open(argv[1]).convert("RGB"))
     robo = robocop_colours(Path(argv[2]).read_bytes(), Path(argv[3]).read_bytes())
     gid = {tuple(g): i for i, g in enumerate(GRID.tolist())}
-    if fixed_pal:                   # no fit: the file's 16 colours, the scenery off entry 15
-        pal_g = np.array([gid[c] for c in read_pal(fixed_pal)], np.int64)
+    if fixed_pal:
+        fixed_cols = read_pal(fixed_pal)
+    if fixed_cols:                  # no fit: those 16 colours, the scenery off entry 15
+        pal_g = np.array([gid[c] for c in fixed_cols], np.int64)
         ALLOWED = np.arange(16) != FLASH_ENTRY
     elif argv[5] in ROBO_SET:       # (stage 1: its palette as the user approved it, frozen)
         pal_g = joint_palette(scenery, robo)
@@ -318,10 +407,16 @@ def main(argv: list[str]) -> int:
     if len(argv) == 8:              # the props over the scenery, after the palette's fit
         picture, anim = with_props(scenery, Path(argv[6]))
         picture58, anim58 = with_props(scenery, Path(argv[7]))
+    if LIGHT_AS:                    # (the light's hand map needs its light, drawn with the right dump)
+        for a, vdp in ((anim, "the V9938's layer"), (anim58, "the V9958's layer")):
+            if not a:
+                raise SystemExit(f"{argv[5]}: a hand map for the light, and no animated prop in {vdp}")
+            light_check(a, f"{argv[5]}, {vdp}")
     cols, inv, counts = np.unique(picture.reshape(-1, 3), axis=0, return_inverse=True, return_counts=True)
     nearest = nearest_entry(lab(cols.astype(np.float64)), pal_g)
     h, w = picture.shape[:2]
     idx = nearest[inv.ravel()].reshape(h, w)
+    idx = light_cells(picture, idx, anim)
     rows, ncols = h // 16, w // 16
     tiles: dict[bytes, int] = {}
     order: list[bytes] = []
@@ -334,7 +429,7 @@ def main(argv: list[str]) -> int:
                 order.append(t)
             tmap[r, c] = tiles[t]
     n38 = len(order)
-    idx58 = to_idx(picture58, pal_g)
+    idx58 = light_cells(picture58, to_idx(picture58, pal_g), anim58)
     patch = []
     for r in range(rows):
         for c in range(ncols):
@@ -382,7 +477,7 @@ def main(argv: list[str]) -> int:
     (out / f"{name}.map").write_bytes(b"".join(struct.pack("<H", int(v)) for v in tmap.flat))
     (out / f"{name}.pal").write_bytes(bytes(int(b) for r, g, b_ in pal for b in ((r << 4) | b_, g)))
     (out / f"{name}.show.pal").unlink(missing_ok=True)
-    show_src = fixed_pal.with_suffix(".show.pal") if fixed_pal else None
+    show_src = fixed_pal.with_suffix(".show.pal") if fixed_pal else None     # (--m27: none, 15 is the green)
     if show_src and show_src.exists():      # (FILE's colours as the MSX shows them: stage 1's 15)
         (out / f"{name}.show.pal").write_bytes(show_src.read_bytes())
     elif name in SHOW_SET:
@@ -408,8 +503,9 @@ def main(argv: list[str]) -> int:
     for i in np.argsort(-counts)[:14]:
         print(f"  {100 * share[i]:5.1f}%  {tuple(int(v) for v in cols[i])!s:16} -> {int(nearest[i]):2} "
               f"{''.join(map(str, pal[nearest[i]]))}  dE {de[i]:5.1f}")
-    if fixed_pal:
+    if fixed_cols:
         hue_report(cols, pal, nearest, share)
+        scenery_report(scenery, pal_g, pal)
     return 0
 
 
