@@ -825,6 +825,15 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   replays the same as test93's, tick for tick. The gate again (build/m2/look/gate_t95): test93's verdicts but
   the speed row's e_m1 20-40 (now within) and the holds' e_m1 20-40 (the passes within, the longest +1).
 
+**F5a a6, the spawn record of 17 bytes (2026-11-14; report build/archive/m2/f5a/a6a7.md):**
+- tools/spawnlist.py writes 17 bytes a record: the 14 of before, then the delay (+$1A's low byte), the
+  draw list (+$28) and +$20; mkrom refuses a list without its SPAWN_LEN 17, and `make rom` makes every
+  map's list. sp_rec maps the list at 8000h (x 17: the same bytes and T-states as x 14 at A000h), so
+  the type bank's code at A000h may run while a record is in hand.
+- TAG=93: fixed code unchanged (15,953); ROM +954 bytes, the budget 170 of 256.
+- G2: test93's records replayed on a6 on maps 1, 2, 3 and 5 (Expert, HB-F1XDJ): the same logic over
+  every tick of the 8 records.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
