@@ -46,9 +46,18 @@ bm_tick:                        ; (ed_tick, ED_PH 0) its pictures into VRAM once
         ld de,BM_DX-WORLD_X0    ; its box: its map x (even), its page line
         add hl,de
         res 0,l
-        ld (bm_x),hl
         ld a,(BM_Q0+2)
         add a,BM_DY
+        push hl
+        push af
+        ld b,BM_W
+        ld e,BM_H
+        call fo_jmeet           ; (a play-field object's job over its box: it waits, msx/field.asm)
+        pop de
+        pop hl
+        ret nz
+        ld (bm_x),hl
+        ld a,d
         ld (bm_y),a
         ld hl,(BM_Q1)           ; (the next moves up)
         ld (BM_Q0),hl

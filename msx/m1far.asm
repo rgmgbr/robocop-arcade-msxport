@@ -294,3 +294,59 @@ gr_pay:                         ; 100 points, it ends (C)
         pop bc
         ret
 
+fo_gmeet:                       ; (msx/fojob.asm fo_feed, before an object's job) C = the object: NZ while a
+        push iy                 ; grenade's or the crates' explosion's picture lies over its rectangle, or
+        ld iy,gn_s              ; their job runs there: its job waits (msx/field.asm fo_rmeet)
+        call fgm_g
+        jr nz,fgm9
+        ld iy,gn_s+GS_LEN
+        call fgm_g
+        jr nz,fgm9
+        ld a,(ed_job)           ; a grenade's job: its union
+        cp 32
+        jr c,fgm1
+        cp 48
+        jr nc,fgm1
+        ld hl,(gn_ux)
+        ld a,(gn_uw)
+        ld b,a
+        ld a,(gn_uh)
+        ld e,a
+        ld a,(gn_uy)
+        call fo_rmeet
+        jr nz,fgm9
+fgm1:
+        ld a,(ED_PH)            ; the crates' explosion (its state at ED_PH + 3 on, msx/boom.asm, while
+        or a                    ; ED-209 has not come): drawn (bm_df) or its job under way (16-31)
+        jr nz,fgm8
+        ld a,(ED_PH+9)
+        or a
+        jr nz,fgm2
+        ld a,(ed_job)
+        cp 16
+        jr c,fgm8
+        cp 32
+        jr nc,fgm8
+fgm2:
+        ld hl,(ED_PH+3)
+        ld a,(ED_PH+5)
+        ld b,BM_W
+        ld e,BM_H
+        call fo_rmeet
+        jr fgm9
+fgm8:
+        xor a
+fgm9:
+        pop iy
+        ret
+fgm_g:                          ; IY -> a grenade's slot: NZ when its picture on the pages meets it
+        ld a,(iy+2)
+        inc a
+        ret z
+        ld l,(iy+1)
+        ld h,(iy+2)
+        ld a,(iy+3)
+        ld b,GN_BW
+        ld e,16
+        jp fo_rmeet
+
