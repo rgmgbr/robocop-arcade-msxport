@@ -5,9 +5,11 @@
 -- the sequencer's tick: the driver's IRQ (YM3812 timer 1, re-armed by register 4 = $80) adds the
 -- tempo ($04:$03) to a 16-bit accumulator ($02:$01) and its carry is a tick ($8342); counted here
 -- from the 6502's zero page at each re-arm, before the handler adds.
--- MAMESOUND_LIST: "cmd:seconds[:mask],..." (hex commands, decimal seconds; mask, hex: the YM3812
--- channels allowed to key on, bit n channel n, the others silenced: one voice of a tune alone).
--- Lines: time tick chip offset data; "cmd" lines are the commands sent.
+-- MAMESOUND_LIST: "cmd[+cmd2/us]:seconds[:mask],..." (hex commands, decimal seconds; mask, hex: the
+-- YM3812 channels allowed to key on, bit n channel n, the others silenced: one voice of a tune alone).
+-- A pair, cmd+cmd2/us, is two commands in one frame as the 68000 sends them: cmd2 us microseconds
+-- after cmd (his punch's $3F and a thug's cry, docs/SOUND_PLAN.md: the arcade's own mix of both).
+-- Lines: time tick chip offset data; "cmd" lines are the commands sent (offset 1: a pair's second).
 local list = os.getenv("MAMESOUND_LIST") or "33:10"
 local mem = manager.machine.devices[":maincpu"].spaces["program"]
 local amem = manager.machine.devices[":audiocpu"].spaces["program"]
@@ -16,8 +18,9 @@ log:write("# time tick chip offset data (opn = YM2203, opl = YM3812, oki = MSM62
 
 local steps = {}
 for item in string.gmatch(list, "[^,]+") do
-  local c, s, m = string.match(item, "^(%x+):(%d+):?(%x*)$")
-  steps[#steps + 1] = {cmd = tonumber(c, 16), secs = tonumber(s), mask = (m ~= "") and tonumber(m, 16) or 0x1ff}
+  local c, c2, us, s, m = string.match(item, "^(%x+)%+?(%x*)/?(%d*):(%d+):?(%x*)$")
+  steps[#steps + 1] = {cmd = tonumber(c, 16), secs = tonumber(s), mask = (m ~= "") and tonumber(m, 16) or 0x1ff,
+    cmd2 = (c2 ~= "") and tonumber(c2, 16) or nil, gap = (us ~= "") and tonumber(us) * 1e-6 or 0}
 end
 local voices = 0x1ff
 
@@ -58,8 +61,8 @@ tap(0x0800, 0x0801, "opn")
 tap(0x1000, 0x1001, "opl")
 tap(0x3800, 0x3800, "oki")
 
-local function send(cmd)
-  log:write(string.format("%.6f %d cmd 0 %02x\n", manager.machine.time:as_double(), ticks, cmd))
+local function send(cmd, second)
+  log:write(string.format("%.6f %d cmd %d %02x\n", manager.machine.time:as_double(), ticks, second or 0, cmd))
   inject = true
   mem:write_u16(0x30c014, cmd)
   inject = false
@@ -81,6 +84,14 @@ mamesound_frame = emu.add_machine_frame_notifier(function()
   else
     voices = steps[k].mask
     send(steps[k].cmd)
+    if steps[k].cmd2 then                -- (a pair: the second command from a coroutine, resumed by
+      local c2, gap = steps[k].cmd2, steps[k].gap    -- MAME's scheduler after the gap; the 6502's NMI
+      mamesound_pair = coroutine.create(function()   -- has read the first from the latch by then, as
+        emu.wait(gap)                                -- in the arcade)
+        send(c2, 1)
+      end)
+      assert(coroutine.resume(mamesound_pair))
+    end
     phase, due = 0, now + steps[k].secs
   end
 end)
