@@ -306,6 +306,27 @@ ROM does not hold it yet (the engine's step wires it): these are the files' size
 - The total's line "Palette option A: about +10" becomes +13 (measured); the projection moves from
   about 212 to about 215 banks.
 
+## Measured: map 2's look (2026-11-14)
+
+The maps 2-7 set in the ROM for map 2 (tools/mkrom.py --m27, msx/far4.asm x_map_set; build/archive/m2/
+look/look.md): 148 -> 169 of 256 banks hold data (TAG=93 lab build l2).
+
+| Blob | Banks | What |
+|---|---|---|
+| EN2 | 7 | the enemies in one facing (EN2MAPS = M27MAPS = 2) |
+| SPD | 2 | RoboCop's delta, its records' banks rebased by mkrom for the place it got |
+| FL27, FL28 | 2 + 2 | the gunman's atlases, object palettes 10 and 8 (two blobs: each from a bank's start; their tails hold E1's strips) |
+| BM27, GN27 | 1 + 1 | the explosion, the grenade |
+| BK27 | 6 | the motorcycle's own conversion (the rider in olive: the option closest to the arcade's map 2; the recolour table's 0 banks left a grey rider) |
+| map 2's scenery | 0 | 19 strips with the car (18 before) in E1's free slots (43 left) |
+| **In all** | **+21** | |
+
+- Against the 2026-11-13 measure (+13, the set without the bike): +6 the bike, +2 the atlases and the
+  explosion with the grenade as four blobs (two as one blob each would save them: a reserve of 2 banks,
+  their loaders then reading from an offset). The projection of the whole port moves from about 215 to
+  about 223 (213-238): under 235, the bike's conversion and the four blobs (8 banks) being the first
+  things to take back (the table, one facing: the reserves below) if the reserves are needed.
+
 ## The rule while the port goes on (2026-11-14, told to the user)
 
 Room r1's build: 148 of 256 banks hold data (1.16 MiB), 108 empty. The projection of the whole port

@@ -68,9 +68,10 @@ m27boom: boom m27pal
 	$(VPYTHON) -I tools/msxboom.py $(M27_IN) --m27 --base $(BUILD)/conv
 m27gren: gren
 	$(VPYTHON) -I tools/msxgren.py "$(SET)" $(M27) --m27 --base $(BUILD)/conv
-# The motorcycle: stage 1's blob recoloured while loading (bike_remap.inc; bike.npz for the checks, bike.png)
+# The motorcycle: a conversion of its own in maps 2-7's colours, the rider in olive as the arcade's (the blob
+# BK27, bike.bin; stage 1's slabs and bike_tab.inc; bike.npz for the checks; bike.png beside the recolour table)
 m27bike: bike m27pal
-	$(VPYTHON) -I tools/msxbike.py $(M27_IN) --m27 --base $(BUILD)/conv
+	$(VPYTHON) -I tools/msxbike.py $(M27_IN) --m27 --own --base $(BUILD)/conv
 m27: m27sprites m27enemies m27field m27boom m27gren m27bike
 # A map's scenery under its own palette (STAGE=2..7): build/conv/m27/stage<N>.til, .map, .pal, .png, .gnd
 # and, with the police car of maps 2-5 (its props drawn with the map's own palette dump: make stagepal
@@ -109,10 +110,19 @@ CAD ?= 3,8,4,2
 # A lab build's switch (tools/mkrom.py --lab N: LAB in rom.inc, 0 in the product): the lab numbers of
 # docs/F5_DESIGN.md section 9 (91: stage 1's left-facing thugs drawn mirrored in maps 2-7). Never shipped.
 LAB ?=
+# The maps that show maps 2-7's set (tools/convsets.py BUILT; docs/FULL_PORT_PLAN.md 3.1: map by map), a
+# comma list: their scenery from build/conv/m27 under their own palette (`make m27level STAGE=N`), RoboCop's
+# delta, the gunman's atlases, the explosion, the grenade and the bike's colours (`make m27`: tools/mkrom.py
+# --m27, msx/far4.asm x_map_set); the others show stage 1's set and palette until their own step
+M27MAPS ?= 2
 # The maps whose enemies' pictures come from the blob EN2 (tools/mkrom.py --en2: st_tab's st_ebank;
-# F5a a5), e.g. EN2MAPS=2, and the blob (tools/msxenemies.py --en2): none in the product yet
-EN2MAPS ?=
+# F5a a5), and the blob (tools/msxenemies.py --en2): the maps that show maps 2-7's set
+EN2MAPS ?= $(M27MAPS)
 EN2BLOB ?= $(BUILD)/conv/m27/enemies2.bin
+comma := ,
+M27BLOBS = --m27 $(M27MAPS) --blobhi SPD=$(M27)/robocop_delta.bin --blobhi FL27=$(M27)/field.bin \
+		--blobhi FL28=$(M27)/field8.bin --blobhi BM27=$(M27)/boom.bin --blobhi GN27=$(M27)/gren.bin \
+		--blobhi BK27=$(M27)/bike.bin
 rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx front film
 	@mkdir -p $(BUILD)/rom
 	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin DB28 --inc $(BUILD)/rom/spawn1.inc
@@ -133,7 +143,8 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx fron
 		--blobhi BPP=$(BUILD)/conv/bp_pic.bin --blobhi BPD=$(BUILD)/conv/bp_data.bin \
 		--blobhi FILM1=$(BUILD)/conv/film1.bin --blobhi FILM2=$(BUILD)/conv/film2.bin \
 		--blobhi MUS=$(BUILD)/conv/music.bin $(if $(EN2MAPS),--blobhi EN2=$(EN2BLOB) --en2 $(EN2MAPS)) \
-		$(foreach m,$(MAPS),--map $(m)=$(BUILD)/conv/stage$(m))
+		$(if $(M27MAPS),$(M27BLOBS)) \
+		$(foreach m,$(MAPS),--map $(m)=$(if $(filter $(m),$(subst $(comma), ,$(M27MAPS))),$(M27),$(BUILD)/conv)/stage$(m))
 
 # The whole port's ROM budget (tools/rombudget.py, docs/ROM_BUDGET.md): every stage's tiles and every
 # object type's frames from the arcade's data, priced at stage 1's conversions

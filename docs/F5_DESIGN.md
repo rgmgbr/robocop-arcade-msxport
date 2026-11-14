@@ -110,13 +110,17 @@ a step here needs one of them, it says so.
 | E8F7h on | +6 | the two draw blocks grow by 3 each (section 3): st_strips..lf_k move up 6 (lf_k then at E8FCh; E8FDh-E8FFh free) | all |
 | C0C0h-C0FFh | 64 | the cell overlay's row bits (12) and the hostage pair's state | 2-7 |
 | C180h-C1FFh | 128 | `H_BLK` (41: the hostage slot's block), the movers' actors 1-2 (2 x 28) | 2-7 |
-| C200h-C2FFh | 256 | `ldtab`: the VDP loaders' byte table (nibble swap and/or colour remap) | 2-7 |
+| C200h-C2FFh | 256 | `ldtab`: the VDP loaders' byte table (nibble swap and/or colour remap; map 2's look gave the bike a conversion of its own, so no remap uses it yet) | 2-7 |
 | C300h-C4FFh | 512 | the code overlay (`--ramx`, msx/ramx.asm, org C300h, about 300 bytes): outm32, er2, h_step, ovl_word, the solids' stubs (its ROM copy in RAM2's bank at RAMX_SRC since a4) | 2-7 |
 | C500h-C57Fh | 128 | `ty_x`: 16 bytes of extra state per logic slot (cur_slot x 16) | 2-7 |
 | C580h-C6FFh | 384 | the cell overlay: up to 96 patched cells (row, column, word) | 2-7 |
 | C700h-C8FFh | 512 | the map's solids (crates, bars: crates.inc's 40-byte records) | 2-7 |
-| C900h-CBFFh | 768 | kept for F7-F12 (movers 3-6, lifts A's state, the stills) | 2-7 |
+| C900h-C95Fh | 96 | `PAL_RAM`: the map's palette under the three grades (map 2's look: msx/far4.asm x_map_set; the VBL reads it through pal_base) | 2-7 |
+| C960h-CBFFh | 672 | kept for F7-F12 (movers 3-6, lifts A's state, the stills) | 2-7 |
 
+- Map 2's look (2026-11-14) took E355h-E360h (the budget's free bytes after tb_nb: pal_base, spr_hb,
+  bm_b, gn_b, fld_b, fld8_b, bk_b, ms_set, fc_y, an_row: the map's set, msx/far4.asm x_map_set) and
+  PAL_RAM above.
 - MAPRAM holds map 1's words (C000h-CBFFh) in map 1, and in maps 2-7 only the row table
   (C000h-C0BFh) and LF_RAM (C100h-C17Dh). TXT_BUF (C000h) and the front's variables (C100h-C144h)
   are used before map_load or after the stage: none of the rows above meets them during play.
@@ -300,8 +304,9 @@ a step here needs one of them, it says so.
 - **Bosses' cells** (the van never mirrors; later bosses as ED-209 does: the other facing reloaded
   at a turn, mirrored by the line loader, ED_CHUNK a tick).
 - **Stage 1's VDP data** (FLD fba19b34..., BIKE c6b7a716..., ED f9fd92e7..., their SHA-256 in
-  test89) stay as they are: map 1 loads them with today's loaders. In maps 2 and 4 the bike's banks
-  are loaded through ldtab for option A's remap only (no mirror: both facings are in its ROM).
+  test89) stay as they are: map 1 loads them with today's loaders. Maps 2-7's bike is a conversion of
+  its own since map 2's look (the blob BK27, 6 banks: the rider in olive, the option closest to the
+  arcade's map 2; mean dE 7.82 against the remap's 9.73), loaded as stage 1's with OUTI (no ldtab).
 
 ## 3. 16-bit picture ids and DR_MIR (item 2)
 
@@ -556,7 +561,7 @@ The tile cache is page 2, slot s at x 16 (s mod 16), line 512 + 16 (s / 16); hel
 | Map | Slabs | Cache | Scratch | Slots held / free |
 |---|---|---|---|---|
 | 1, 5 (one page) | pages 0-1 lines 0-31 (hidden there: today's) | x 64-143, lines 688-767 (80 x 80) | x 144-255, lines 672-767 (112 x 96) | 67 / 188 (today's) |
-| 2 (vertical, has $02) | page 2 lines 624-671 (slot rows 7-9, 6 KB) | x 32-143, lines 672-767 (112 x 96) | x 144-255, lines 672-767 | 132 / 123 |
+| 2 (vertical, has $02) | page 2 lines 624-671 (slot rows 7-9, 6 KB) | x 32-143, lines 672-767 (112 x 96) | x 144-255, lines 672-767 | 132 / 123; since map 2's look also the field caches' 56 (below): 188 / 67 |
 | 3, 4, 6, 7 (vertical, no $02) | page 3 lines 768-838 (the field atlas's lines, 8.9 KB: fo_init writes no atlas there) | as map 2 | as map 2 | 84 / 171 |
 
 - Map 2's worst 19 x 15 window of drawn cells holds 124 distinct tiles (V today: build/conv/stage2,
@@ -565,6 +570,12 @@ The tile cache is page 2, slot s at x 16 (s mod 16), line 512 + 16 (s / 16); hel
   measures the misses a new column and the camera's waits on the V9938.
 - The home is the stage descriptor's choice (st_flags bit 0 and whether the map has $02); the bike
   in maps 2 and 4 uses it as the taker does (its sets are at most 2,320 bytes: V today).
+- **Map 2's look (2026-11-14) took page 2's slot rows 0-3, columns 0-13 (lines 512-575, x 0-223: 56
+  slots, held for the whole map)** for the field caches and scratch (fc_y = FC2_Y 512), because the
+  gunman's second atlas (object palette 8) lies in their page 3 place, lines 856-926 (6.8's way 2).
+  The bike holds its rows 8-15 as before: with it alive 155 slots held, 100 free (map 2's worst window
+  needs 124 distinct tiles). F5's taker home (rows 7-15 here) must be placed with these 56 in mind:
+  rows 4-6 are free of both.
 
 ### 6.4 Rows: boxes, the seam, field objects (the vertical maps)
 
@@ -657,9 +668,11 @@ fb_cq and fb_mayq in robocop2/msx/field.asm), or the van uses page flipping (6.7
 | 960-1007 | the sprite tables | the same | the same |
 | 1008-1023 | free | 1012-1023 the HUD strip | the same as map 2 |
 
-**An open conflict for F4c and F5 (map 2):** under option A map 2's six $02 come in two palettes (10
-at 335 and 1455; 8 at 1071-1311). The atlas holds one palette with both facings in 71 lines, and
-page 3 has no second 71 lines. The ways: (1) palette 10's atlas for all six (the four gang-8 gunmen
+**An open conflict for F4c and F5 (map 2), solved by map 2's look (2026-11-14) with way (2):** the
+second atlas at lines 856-926, the field caches in page 2's slot rows 0-3 (6.3), fo_frame reading a
+palette-8 object's frames 88 lines lower (msx/fojob.asm fo_atl). Under option A map 2's six $02 come
+in two palettes (10 at 335 and 1455; 8 at 1071-1311). The atlas holds one palette with both facings in
+71 lines, and page 3 has no second 71 lines. The ways: (1) palette 10's atlas for all six (the four gang-8 gunmen
 in the other gang's clothes: a look the user decides); (2) the second atlas in page 3's 856-927 with
 the field caches moved into held tile-cache slots (54) while a field object lives: 186 slots held
 with a taker alive, 69 free against 124 needed in map 2's worst window: measure the scroll first;

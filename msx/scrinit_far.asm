@@ -24,8 +24,10 @@ si_r9:
         call wrreg
         ld bc,00010h            ; R#16 = 0: the palette from colour 0
         call wrreg
+        ld hl,(pal_base)        ; (the map's: msx/far4.asm x_map_set), its grade GRADE0
+        ld de,32*GRADE0
+        add hl,de
         di
-        ld hl,palette
         ld bc,02000h+VDP_PAL
         otir
         ei
