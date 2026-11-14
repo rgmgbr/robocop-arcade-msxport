@@ -426,15 +426,16 @@ an_row:    equ BUD+96          ; the police car's light's map row (0: no car; ms
 ; after an_row (E361h-E378h; tools/gate/mask_logic.txt masks vm_*): actor 0's class (0: none; vm_ctab's
 ; index + 1), its cache's origin (the cache's lines above the box drawn: a trim at its top, msx/
 ; vscroll_far.asm vm_trim), the picture's lines above the box drawn and above the new box (the rows
-; test's cut), its home (a pointer to its record, then the cache's x, line, widest and highest box and
-; the slabs' first line, as the record's first 7 bytes), and the job's temporaries: vm_copy's part at
-; the ring's seam, the over pass's object and phase, an end through the scratch, the over-object's box
-; (map x, page line) and the part it shares with the union (map x, page line, width, height)
+; test's cut), its class's sets' first bank, its home (the cache's x, line, widest and highest box and
+; the slabs' first line, as the home record's first 7 bytes), and the job's temporaries: vm_copy's part
+; at the ring's seam, the over pass's object and phase, an end through the scratch, the over-object's
+; box (map x, page line) and the part it shares with the union (map x, page line, width, height); then
+; (after a9's three) its class's pictures' table and picture reader (vm_home copies them)
 vm_cls:    equ BUD+97
 vm_org:    equ BUD+98
 vm_dvt:    equ BUD+99
 vm_nvt:    equ BUD+100
-vm_hp:     equ BUD+101
+vm_bk:     equ BUD+101
 vm_cx:     equ BUD+103
 vm_cy:     equ BUD+104
 vm_cw:     equ BUD+106
@@ -449,10 +450,18 @@ vm_ox:     equ BUD+116
 vm_oy:     equ BUD+118
 vm_ow:     equ BUD+119
 vm_oh:     equ BUD+120
+; the field objects by rows (F5a's a9, docs/F5_DESIGN.md 6.4 items 3-5): the objects to erase before a row
+; job takes a ring row under them (bit k: msx/vscroll_far.asm fo_depart), the job just done an erase
+; (msx/fojob.asm), and that row + 1 while the row job waits for them (0: none)
+fo_ers:    equ BUD+121
+fo_ej:     equ BUD+122
+fo_dep:    equ BUD+123
+vm_pics:   equ BUD+124
+vm_rdr:    equ BUD+126
         if LAB == 94
-lab_cy:    equ BUD+126         ; (lab 94, never shipped: the camera's y target, 0 none)
+lab_cy:    equ VARS+02FDh      ; (lab 94, never shipped: the camera's y target, 0 none; E2FDh-E2FEh free)
         endif
-        if (vm_cy-vm_cx-1) | (vm_cw-vm_cx-3) | (vm_ch-vm_cx-4) | (vm_by-vm_cx-5) | (vm_oh > BUD+127)
+        if (vm_cy-vm_cx-1) | (vm_cw-vm_cx-3) | (vm_ch-vm_cx-4) | (vm_by-vm_cx-5) | (fo_ers < vm_oh+1) | (vm_pics < fo_dep+1) | (vm_rdr+1 > BUD+127)
         error "msx/ram.inc: vm_cx .. vm_by not a home record's first 7 bytes, or the mover's past BUD+127"
         endif
 b_w0:      equ BUD+128         ; the window's first page line
