@@ -10,7 +10,7 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
 - `gate.tcl` (with `tl.tcl`, `probes.tcl`, `tr.tcl`, `cheat.tcl`, `queue.tcl`): the runs, in openMSX.
 - `*.py`: the analysers (stdlib; only `frames.py` runs tools/checkframe.py, in `~/.venvs/msxports`).
 - `report.py`: a whole gate as one table, `gate.md`. `negctl.py`: the negative controls.
-- `ref_test92.tsv`: test92's numbers, the reference of the steps after it.
+- `ref_test92.tsv`: test92's numbers and its front's hashes, the reference of the steps after it.
 - `mask_logic.txt`, `gates_logic.txt`: the same-logic check's masks and known VDP gates.
 - tests/test_gate.py: the analysers on synthetic logs (`make test`).
 
@@ -29,8 +29,9 @@ them in the shell.
 2. Start openMSX, headless: MSX-AI `msx_local_boot` with `window=false profile=basic
    config_mode=isolated`. One session, one process; the machines are switched inside it.
 
-3. Queue the runs (`msx_local_cmd`). `gq_go` checks the labels of every ROM it is given, returns at
-   once, and the runs go on by themselves:
+3. Queue the runs (`msx_local_cmd`). `gq_go` checks the labels of every ROM it is given (and that they
+   are that ROM's: the build's `.bin` files must be its banks), takes each ROM's SHA-256, removes what
+   an earlier run of the same tags left in OUT, returns at once, and the runs go on by themselves:
 
        source {<checkout>/tools/gate/gate.tcl}
        gt_init {OUT} {ROMS} {TRACE}
@@ -41,15 +42,22 @@ them in the shell.
 
        until [ -f "$OUT/gate_res.txt" ]; do sleep 2; done; cat "$OUT/gate_prog.txt"
 
-   24 runs take about 76 s. Every line must say `ok`; a line with `ERROR {...}` is a run the harness
+   24 runs take about 75 s. Every line must say `ok`; a line with `ERROR {...}` is a run the harness
    could not make or that measured nothing (a label, a machine, a dump not made, a breakpoint that
-   never fired, a timeout) and fails the gate. If the wait does not end: the progress file's last
-   line is the last run that ended, `msx_local_status` says whether openMSX is still there.
+   never fired, a start round never applied, a timeout) and fails the gate. Each result line ends
+   with `rom=<SHA-256> machine=<machine> list=<queue>`, and the file's last line is `END <queue>: <n>
+   jobs, the queue finished`. If the wait does not end: the progress file's last line is the last run
+   that ended, `msx_local_status` says whether openMSX is still there.
 
-5. The cheat chain, the same way, with the cheat ROM:
+5. The other two standard lists, the same way: the cheat chain with the cheat ROM, and the front:
 
        gq_go cheat [gt_jobs cheat a1c]
        until [ -f "$OUT/cheat_res.txt" ]; do sleep 2; done
+       gq_go front [gt_jobs front a1]
+       until [ -f "$OUT/front_res.txt" ]; do sleep 2; done
+
+   The gate is these three lists, each run whole (the job file's header says `whole` when its jobs are
+   `gt_jobs`'s own: report.py fails a list run in part, and calls a list not run INCOMPLETE).
 
 6. When the step asks for them (each its own `gq_go NAME ...` and its own wait on
    `OUT/NAME_res.txt`):
@@ -67,18 +75,21 @@ them in the shell.
 
        python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_test92.tsv --trace "$TRACE"
 
-   It writes `OUT/gate.md` and each analyser's whole output into `OUT/an/`, and ends with
-   `PASS gate: ...`, `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a reference
-   or a run is missing). Same-logic replays in OUT become gates of the table; `extra`'s frames are
-   shown and not counted.
+   It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
+   `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference
+   missing; or a same-logic replay PARTED). Same-logic replays in OUT become gates of the table;
+   `extra`'s frames are extra rows, counted in the verdict like the others. `--front-dumps DIR` (the
+   reference run's dumps) shows a front moment that differs pixel by pixel.
 
 9. Once for a harness change, and whenever a gate's own code changed: `python3 tools/gate/negctl.py
-   "$OUT" --roms "$ROMS" --rom a1 --trace "$TRACE" --work "$TRACE/negctl"` (needs the `rec` and
-   `play ... s` runs of the same ROM in OUT; its broken copies, 20 MB, go to --work). Every gate must
-   fail on its broken copy.
+   "$OUT" --roms "$ROMS" --rom a1 --cheat a1c --ref tools/gate/ref_test92.tsv --trace "$TRACE" --work
+   "$TRACE/negctl"` (needs the three standard lists and the `rec` and `play ... s` runs of the same ROM
+   in OUT; its broken copies, 60 MB, go to --work). Every gate must fail on its broken copy: 39
+   controls (negctl.py's docstring lists them).
 
-A step's new reference: `report.py ... --save-ref FILE` writes this run's speed, holds, stops and
-R800 slots. Save one only from a run whose differences from the last reference are explained.
+A step's new reference: `report.py ... --save-ref FILE` writes this run's speed, holds, stops, R800
+slots and front hashes (never into the `--ref` file itself: report.py refuses). Save one only from a
+run whose differences from the last reference are explained.
 
 ### The runs
 
@@ -88,27 +99,30 @@ with random RAM (the seed), the Z80 at 3,579,545 Hz, unthrottled.
 
 | Run | Machines (seeds) | What it does | Logs |
 |---|---|---|---|
-| `m1` | e 11, x 22, g 33, c 44, p 55 | map 1's shooting walk (tools/openmsx_walk.tcl) to 130 s; dumps at 12-96 s every 6 s | ticks, pics, mus, log, hold, dumps |
+| `m1` | e 11, x 22, g 33, c 44, p 55 | map 1's shooting walk (tools/openmsx_walk.tcl) to 130 s; dumps at 24-96 s every 6 s (the turbo R: 24-60, 90, 96 s) | ticks, pics, mus, log, hold, dumps |
 | `m2` | e 5, x 6, g 7, c 9, p 8 | map 1 cleared by force at 24 s, map 2's drop, to 63 s; dumps at 48-62 s every 2 s | + tl from 24.5 s, 2,300 frames |
 | `m3` | the same | cleared at 24 and 36 s, map 3's stairs, to 82 s; dumps at 62-76 s | + tl from 40 s, 2,400 frames |
 | `m5` | e 5, x 6 | cleared at 24, 36 and 48 s, map 5, to 92 s; dumps at 60-90 s every 6 s | + tl from 52 s, 2,300 frames |
 | `p1` | as `m1` | map 1's start, RoboCop standing, to 26 s; dumps at 20.5, 21.5, 22.5, 24 s | light, dumps |
 | `wt` | e, x | the watchers' positive control: at 30 s a routine in RAM breaks the three rules of `checks` on purpose | the result line |
+| `fr` | as `m1` | the front with no key to 76 s: dumps at seven moments a machine (queue.tcl FRONT_AT: inside phases where VRAM's shown area holds 1.5 s or more), the title's two whole (FRONT_STILL) | dumps |
 | `ch` | e 11, x 22 | the cheat build's F5 chain | cheat, dumps `_m1 _m2 _m5 _m1b` |
 | `m2s` | as `m2` | map 2 to its end without a shot, to 100 s; a dump a second at 55-99 s | as `m1` |
 | `r<map>`, `<n><map>` | e 5, x 6 | same logic: map 1 (130 s), map 2 from round 2 (100 s), map 3 from round 5 (70 s), map 5 from round 7 (85 s) | keys, st, ram header; TRACE/TAG.ram |
 
 Files in OUT, by run: `TAG_ticks.txt` (a line a logic tick, at `tk_go`: time, VBL count, ED-209's
-phase, camera x), `TAG_pics.txt` (a line a picture shown, at `vh_applied`), `TAG_mus.txt` (the tunes
-asked), `TAG_log.txt` (the game's state every 0.5 s), `TAG_hold.txt` (every pass of `tick` and of
-`tk_go` over the play window), `TAG_tl.txt` (the raster timing log, tl.tcl's header tells its
-tokens), `TAG_dumps.txt` (the dumps made, with the map each shows), `dumps/TAG_<s>.*` (VRAM,
-registers, palette, RAM: what tools/checkframe.py reads).
+phase, camera x, st_map, flow), `TAG_pics.txt` (a line a picture shown, at `vh_applied`),
+`TAG_mus.txt` (the tunes asked), `TAG_log.txt` (the game's state every 0.5 s), `TAG_hold.txt` (every
+pass of `tick`, with its map and flow, and of `tk_go` over the play window), `TAG_tl.txt` (the raster
+timing log, tl.tcl's header tells its tokens; each VBL with the map), `TAG_dumps.txt` (the dumps made:
+the time, the map, the round, flow), `dumps/TAG_<s>.*` (VRAM, registers, palette, RAM: what
+tools/checkframe.py reads).
 
 ### One analyser by hand
 
-    python3 tools/gate/frames.py --labels "$ROMS/game_a1" "$OUT/dumps/e_m1_0*.vram"
-    python3 tools/gate/split.py "$OUT"/[excp]_m[235]_tl.txt
+    python3 tools/gate/frames.py --labels "$ROMS/game_a1" --map 1 --index "$OUT/e_m1_dumps.txt" "$OUT/dumps/e_m1_0*.vram"
+    python3 tools/gate/front.py --ref tools/gate/ref_test92.tsv --still 35.1,73 --run e_fr "$OUT"/dumps/e_fr_*.vram
+    python3 tools/gate/split.py --frames 2300 --map 2 "$OUT"/[excp]_m2_tl.txt
     python3 tools/gate/immscan.py "$OUT"/[excp]_m[235]_tl.txt
     python3 tools/gate/gap3.py --labels "$ROMS/game_a1" "$OUT"/[excp]_m[235]_tl.txt
     python3 tools/gate/idelay.py --labels "$ROMS/game_a1" "$OUT"/[excp]_m[235]_tl.txt
@@ -116,55 +130,66 @@ registers, palette, RAM: what tools/checkframe.py reads).
     python3 tools/gate/checks.py "$OUT"/*_res.txt
     python3 tools/gate/tunes.py "$OUT"/*_m[1235]_mus.txt
     python3 tools/gate/light.py --labels "$ROMS/game_a1" "$OUT"/*_p1_light.txt
-    python3 tools/gate/speed.py --ref tools/gate/ref_test92.tsv --run e_m2 30 63 "$OUT/e_m2_ticks.txt" "$OUT/e_m2_pics.txt"
-    python3 tools/gate/holds.py --ref tools/gate/ref_test92.tsv --run e_m2 30 63 "$OUT/e_m2_hold.txt"
-    python3 tools/gate/stops.py --ref tools/gate/ref_test92.tsv --run e_m2 30 63 "$OUT/e_m2_ticks.txt" "$OUT/e_m2_pics.txt"
+    python3 tools/gate/speed.py --ref tools/gate/ref_test92.tsv --map 2 --end 63 --run e_m2 30 63 "$OUT/e_m2_ticks.txt" "$OUT/e_m2_pics.txt"
+    python3 tools/gate/holds.py --ref tools/gate/ref_test92.tsv --map 2 --end 63 --run e_m2 30 63 "$OUT/e_m2_hold.txt"
+    python3 tools/gate/stops.py --ref tools/gate/ref_test92.tsv --map 2 --end 63 --run e_m2 30 63 "$OUT/e_m2_ticks.txt" "$OUT/e_m2_pics.txt"
     python3 tools/gate/cheat.py --labels "$ROMS/game_a1c" "$OUT"/*_ch_cheat.txt
-    python3 tools/gate/trram.py --labels "$ROMS/game_base" --labels-b "$ROMS/game_a1" --trace "$TRACE" "$OUT/e_r1_ram.txt" "$OUT/e_n1_ram.txt"
+    python3 tools/gate/trram.py --labels "$ROMS/game_base" --labels-b "$ROMS/game_a1" --map 1 --trace "$TRACE" "$OUT/e_r1_ram.txt" "$OUT/e_n1_ram.txt"
 
-Each one's docstring is its manual (`head -30 tools/gate/<name>.py`). Exit 0 is PASS, 1 FAIL, 2 "the
-gate cannot judge" (a missing label, log or file: also printed as FAIL).
+Each one's docstring is its manual (`head -40 tools/gate/<name>.py`). Exit 0 is PASS, 1 FAIL, 3 PARTED
+(same logic), 2 "the gate cannot judge" (a missing label, log or file, a line it cannot read: also
+printed as FAIL). By hand, give each analyser the map and the end its scene has (report.py does).
 
 ## 2. What each verdict means
 
+Every gate is told which map and which moment it judges (report.py, from each job: the scene's map,
+m1 1, m2 2, m3 3, m5 5, the records' by their round; its windows; its run's end; the VBLs its timing
+log asked): a log, a window, a dump or a trace of another map, out of play (flow not 0) or of another
+moment fails that gate, whatever its numbers.
+
 | Gate | PASS means | A FAIL means |
 |---|---|---|
-| `frames` | every dump's picture is, pixel by pixel, what the conversions and the RAM say it must show (the verdict line ends in "): exact"), with the stage's palette under the grade in RAM, and every dump asked for was made | pixels differ (checkframe names the box and writes `<dump>_diff.png`), a palette that is not the grade's ("NOT grade"), or a dump missing |
-| `split` | in every frame the Z80's split is one, its display off lands inside line 199 after the latch and before line 200's, its display on before line 203's, and no register or colour that acts at once is written inside line 199's active area or in the strip's glyph lines | a line of the play field or of the HUD would show the wrong page, scroll or colours on a real machine: the HUD glitch family (test88, test89) |
+| `runs` (the ROM) | every queue ended (its result file's last line), every job has one result line naming the SHA-256 of the ROM in ROMS and the machine its job asked, the labels are that ROM's (its `.bin` files its banks), the standard lists were run whole | results of another ROM, of a queue that did not end, a missing result, labels of another build, a list run in part: nothing of the table can be trusted |
+| `frames` | every dump is a picture of its scene's map in play, made within 1 s of the second it was asked for, and is, pixel by pixel, what the conversions and the RAM say it must show (the verdict line ends in "): exact" and says "palette grade" and "HUD exact"): the play field (the top left too), the border the display uncovers (R#7 entry 1, the V9958's mask on), the HUD strip with tools/msxhud.py's colours, the stage's palette under the grade in RAM; every dump asked for was made. The count is of pictures (dumps made at one instant are one) | pixels differ (checkframe names the box and writes `<dump>_diff.png`), a palette that is not the grade's ("NOT grade"), a register wrong ("NOT exact: R#7 ..."), a label missing ("the check cannot judge"), another map, out of play, a dump made late, or a dump missing |
+| `front` | at each of the front's moments (seven a machine) VRAM's shown area, with the registers that choose it, is the reference's byte for byte, and at the title's still moments the palette, every display register and the rendered picture too | the frozen front changed: a picture, a text, its timing by more than its phase allows (`--front-dumps` shows where) |
+| `split` | every frame with the display on at line 199 has its one split: its display off inside line 199 after the latch and before line 200's, its display on before line 203's; no register or colour that acts at once inside line 199's active area or in the strip's glyph lines; no other display off and on in the picture (a set-up's lasts 30 frames or more); each log has the VBLs its job asked and is of its scene's map | a line of the play field or of the HUD would show the wrong page, scroll or colours, or blank, on a real machine: the HUD glitch family (test88, test89); a frame without its split; a log cut short |
 | `immscan` | no write that acts at once (R#2, R#7, R#23, R#25-R#27, the palette) lands in a shown line with the display on, anywhere in the frame | the same family, outside the split: a VBL's write that came late, a set-up made with the display on |
 | `gap3` | after every S#1 read that may take FH the next port 99h write is 21 us or more later and its register byte 29 us or more (the VBL's entry read, which cannot take FH, apart) | the Hotbit would lose that write: dots, a line above the HUD (test44-46). openMSX shows nothing |
-| `idelay` | no display off came late; the number is how long the worst DI section of the main program held the split's interrupt, and the margin left before line 200's latch | a DI section grew: the split is late in some frames |
-| `r800cmp` | the turbo R's split writes land where the reference's did (12 VDP ticks) | the R800's routine or what runs before it changed its timing: look at the slots that moved (the R800's split has almost no room left) |
+| `idelay` | every log has its splits and no display off came late; the number is how long the worst DI section of the main program held the split's interrupt, and the margin left before line 200's latch | a DI section grew: the split is late in some frames; or a log without a split |
+| `r800cmp` | the turbo R's split writes land where the reference's did (12 VDP ticks), and every frame with the display on has its one split (split.py's frame by frame count, without its at-once rules: the R800's last palette write lands in line 203) | the R800's routine or what runs before it changed its timing: look at the slots that moved (the R800's split has almost no room left); or a frame without its split |
 | `checks` | no VRAM access too fast for the VDP, no VDP access of the main program the interrupt could split, nothing read at B800h-BFFFh with the SCC mapped, every run of the harness ended whole, and the three watchers counted in their positive control (`wt`) | lost VRAM bytes on a real VDP; a torn register pair; the MSX Pico+ rule broken; the harness itself failed (then nothing of that run counts); or a watcher that no longer fires (its zeros prove nothing) |
-| `tunes` | each map asks for the arcade's tune first | a map's tune table or its start changed |
+| `tunes` | each map asks for the arcade's tune first, and each scene's log has a tune asked on its own map | a map's tune table or its start changed; a scene that never reached its map |
 | `light` | every row the police car's light writes comes from FAR2's phase data, with FAR2 mapped | the bank at A000h was another's: garbage pixels at the car (test84-89) |
-| `speed` | per run and window: ticks a second, pictures a second, the longest gap between two pictures and the longest tick are not worse than the reference's beyond the tolerances (5 %, 10 %, +34 ms, +2 VBLs) | slower, or a scene that changed: look, explain, and only then save a new reference |
-| `holds` | the V9938's held passes (the whole game stopped while a page is built) are not more than the reference's (+2 passes) nor longer (+0) | the user's "anda e para": the page build fell behind the camera again |
-| `stops` | pictures that came 7 VBLs or more late with one tick run are not more than the reference's (+2, +12 VBLs lost) | freezes of another cause than the page build |
+| `speed` | per run and window (and a window of the whole run): ticks a second, pictures a second, the longest gap between two pictures and the longest tick (every one counted, none left out), the time without a picture (gaps over 0.5 s summed) and the seconds from the window's last picture and last tick to its end are not worse than the reference's beyond the tolerances (5 %, 10 %, +34 ms, +2 VBLs, +0.5 s); every tick of a play window on the scene's map in play; a row the reference lacks fails | slower, a stop (0.9 s or less), a game that stopped for good, another map or moment, or a scene that changed: look, explain, and only then save a new reference |
+| `holds` | the V9938's held passes (the whole game stopped while a page is built) are not more than the reference's (+2 passes) nor longer (+0); the longest gap between passes of `tick`, their gaps over 0.5 s and the last pass before the window's end not worse than the reference's (+34 ms, +0.5 s); every pass on the scene's map in play | the user's "anda e para": the page build fell behind the camera again; or the game stopped |
+| `stops` | pictures that came 7-30 VBLs late with one tick run are not more than the reference's (+2, +12 VBLs lost); the pauses (gaps over 30 VBLs, none left out) no more, their VBLs and the last picture before the window's end not worse (+30 VBLs); every tick on the scene's map in play | freezes of another cause than the page build; a long stop; a game that stopped for good |
 | `cheat` | the cheat build's F5 chain goes through its maps to the title and a new game, energy 40 and 3 lives throughout, one map a press | the play-test build misleads its tester |
-| `same logic` | two builds given the same inputs a tick agree on every byte that is logic, to the end or to a tick where a known VDP gate (logic that waits for the VDP) parts them; the tick and the bytes are named | "unexplained": a byte of the logic changed that no gate accounts for. The change altered the game |
-| `gate` (report.py) | every gate above passed | `FAIL`: one failed. `INCOMPLETE`: none failed, one was not run |
+| `same logic` | two builds given the same inputs a tick agree on every byte that is logic over every tick of the record (the replay runs to the record's end), every logic byte of the record has its counterpart by name in the other build, and both start on the scene's map | "unexplained": a byte of the logic changed that no gate accounts for; a replay short of its record; a renamed or missing variable; the start round not applied. PARTED (not a PASS, the gate INCOMPLETE): the builds part at a known VDP gate (gates_logic.txt); the tick, the bytes and the gate's own bytes with their values are the evidence to read |
+| `gate` (report.py) | every row above, and every extra row, passed | `FAIL`: one failed. `INCOMPLETE`: none failed, one was not run or PARTED |
 
 ## 3. test92's numbers (the reference)
 
 test92 (`make rom TAG=92`, SHA-256 15deafb8e265834fa52713d2a6cefddaaf14da98b1ce178ea7cae91b6a58177e;
-its cheat build 5bc106fd...), run with this harness on 2026-11-13. Every log and dump of the 22 runs
-the archived harness made for the same ROM is byte for byte the same here (build/archive/hold38:
-1,203 files).
+its cheat build 5bc106fd...), run with this harness on 2026-11-13 after g0_check's fixes (the three
+standard lists and the same-logic records and replays on itself: `PASS gate: 26 gates PASS, 0 FAIL`;
+build/archive/m2/room/g0.md, "Fixes after the check"). ref_test92.tsv was saved from that run; every
+number it shares with the reference of the run before the fixes is the same (424 of 424).
 
 | Gate | test92 |
 |---|---|
-| frames | map 1 75 of 75, maps 2, 3 and 5 92 of 92, the light 20 of 20, the cheat chain 8 of 8; no "NOT grade" |
-| split | 23,156 splits in 10 logs (Expert, HB-F1XDJ, C-BIOS MSX2 and MSX2+: maps 2 and 3; Expert, HB-F1XDJ: map 5); none double, early or late; display off 199/634 to 199/1144, display on 202/358 to 202/868 |
+| runs | 47 runs in 4 queues (gate 24, cheat 2, front 5, same 16), each result with the ROM's SHA-256 and its machine; the labels the ROMs' |
+| frames | map 1 61 of 61 pictures (13 a machine, the turbo R 9), maps 2, 3 and 5 92 of 92, the light 20 of 20, the cheat chain 8 of 8; no "NOT grade"; every one its scene's map in play, made within 1 s of its second |
+| front | 35 moments (7 a machine), each the reference's byte for byte (the title's 9 whole pictures too) |
+| split | 23,142 frames with the display on at line 199 in 10 logs (23,403 judged), each with its one split (Expert, HB-F1XDJ, C-BIOS MSX2 and MSX2+: maps 2 and 3; Expert, HB-F1XDJ: map 5); none without, double, early or late; 4 display offs for a set-up (map 2's round change, 63-66 frames); display off 199/634 to 199/1144, display on 202/358 to 202/868 |
 | immscan | 0 in a shown line with the display on (247,422 in the blank lines, 258,902 in the vertical blank, 82 in map 2's set-up frames with the display off) |
 | gap3 | 103,464 reads, none under 21/29 us; least 29.1 us and 34.6 us (iv_fh, fx_restart); 23,136 VBL entry reads outside the rule (16.5/22.1 us) |
-| idelay | worst delay 69.7 T (99.9 %: 58.0 T), least margin to the latch 65.0 T |
-| r800cmp | 49 slots (34 on map 2, 15 on map 3), 6 VDP ticks from test90's |
-| checks | too fast 0, audit clean, Pico+ 0 on every run; the watchers' control counted 56 and 54 accesses too fast (of 1,920 writes 12 T-states apart), its pair and its read |
-| tunes | map 1: 1, map 2: 6, map 3: 1, map 5: 1 |
+| idelay | 23,156 splits, worst delay 69.7 T (99.9 %: 58.0 T), least margin to the latch 65.0 T |
+| r800cmp | 49 slots (34 on map 2, 15 on map 3), 6 VDP ticks from test90's; every frame with the display on has its split (2,196 of 2,299 frames on map 2, 2,398 of 2,398 on map 3) |
+| checks | too fast 0, audit clean, Pico+ 0 on every run (the front's too); the watchers' control counted 56 and 54 accesses too fast (of 1,920 writes 12 T-states apart), its pair and its read |
+| tunes | map 1: 1, map 2: 6, map 3: 1, map 5: 1; each scene's log with its own map's |
 | light | 597 writes (111-138 a machine), all FAR2's bytes |
 | cheat | maps 1, 2, 5, 1 in play (map 3 skipped by the held F5's second press), the title, a new game |
-| same logic | test92 replayed on itself: no logic byte differs in 8 runs (10,257 ticks). Against the control (CAD=1,8,5,1): map 1 the same to tick 435 (Expert) and 443 (HB-F1XDJ), then the explosion's start gate; map 2 to 489 and 740, then the camera's y row gate; map 3 the same throughout (632 and 691 ticks); map 5 to 170 and 169, the explosion's gate |
+| same logic | test92 replayed on itself: no logic byte differs over the records' every tick in 8 runs (10,257 ticks). Against the control (CAD=1,8,5,1, build/m2/room/rom): PARTED at bm_on on map 1 (ticks 436 and 444) and map 5 (171, 170), at cam_y on map 2 (490, 741), each with its gate's bytes as evidence; map 3 the same over the records' every tick (969 and 1,105) |
 
 Speed, holds and stops, run by run (ref_test92.tsv has them all):
 
@@ -175,7 +200,7 @@ Speed, holds and stops, run by run (ref_test92.tsv has them all):
 | HB-F1XDJ map 1 | 20-40 s | 22.3 | 17.0 | 134 ms | 7 VBLs | none |
 | | 40-100 s | 14.9 | 7.8 | 250 ms | 10 VBLs | |
 | FS-A1GT map 1 | 20-40 s | 29.9 | 29.9 | 67 ms | 3 VBLs | none |
-| | 40-100 s | 29.2 | 28.6 | 100 ms | 5 VBLs | |
+| | 40-60 s | 28.9 | 28.8 | 83 ms | 5 VBLs | |
 | C-BIOS MSX2 map 1 | 20-40 s | 19.0 | 17.2 | 350 ms | 21 VBLs | 21 (36, 108), one of 6 passes |
 | | 40-100 s | 13.5 | 8.2 | 251 ms | 13 VBLs | |
 | C-BIOS MSX2+ map 1 | 20-40 s | 22.6 | 16.9 | 134 ms | 7 VBLs | none |
@@ -193,9 +218,15 @@ Speed, holds and stops, run by run (ref_test92.tsv has them all):
 | Expert map 5 | 54-92 s | 15.1 | 12.1 | 367 ms | 23 VBLs | 2 (7, 21), one of 6 passes |
 | HB-F1XDJ map 5 | 54-92 s | 20.2 | 10.7 | 184 ms | 7 VBLs | none |
 
-A held pass under test92's pace takes 3 VBLs, not 2: the Expert's 5 held passes on map 2 are 15 VBLs
-(0.25 s). The extra walk (`m2s`): 221 of 225 frames exact; the four others are the HB-F1XDJ's and the
-C-BIOS MSX2+'s at 69 and 70 s (7-11 pixels at map x 974-977, display lines 73-79).
+The holds' windows are now the play windows (map 1's 20-40 and 40-100 s, from the 20-130 s probe).
+Each scene also has a window of its whole run (from 8 s to its end: the forced clears' 4.7-5.3 s
+without a picture are in it, and the turbo R's map 1 game over, 21.7 s), judged on the time without a
+picture and the last picture and tick before its end. A held pass under test92's pace takes 3 VBLs,
+not 2: the Expert's 5 held passes on map 2 are 15 VBLs (0.25 s).
+
+The extra walk (`m2s`) fails as an extra row now counts: the HB-F1XDJ's and the C-BIOS MSX2+'s frames
+at 69 and 70 s are not exact (7-11 pixels at map x 974-977, display lines 73-79), and the walk clears
+map 2 at about 84 s (83.8 s on the HB-F1XDJ): its dumps after that show map 3, not its scene's.
 
 ## 4. Limits
 
@@ -223,8 +254,16 @@ What openMSX does not model, so no gate here can see it (the rules come from the
   their command lines do not offer yet.
 - **The split's own numbers** are the split's design (msx/isrfar.asm): its FH at the end of display
   line 197, R#1 = 34 and 98 for the display off and on, the play field's last line 199. A split
-  moved or written otherwise shows as "0 splits" or as late display offs: a FAIL that asks for the
-  analysers to follow, not a silent pass.
+  moved or written otherwise shows as frames without their split or as late display offs: a FAIL
+  that asks for the analysers to follow, not a silent pass. A display off of 30 frames or more is
+  taken for a set-up (test92's round change: 63-66 frames); a shorter one is a black flash.
+- **The front's moments** lie inside phases where VRAM's shown area holds 1.5 s or more on each
+  machine (test92); a change of the front that moves those phases (by the user's order) needs them
+  measured again (queue.tcl FRONT_AT, FRONT_STILL). The attract's colours cycle every VBL, so its
+  palette is compared only at the title's still moments; the intro story (after a key) is not dumped.
+- **The turbo R's map 1 walk** ends in a game over at 63.8 s (its game runs faster than the walk's
+  keys were made for): its windows end at 60 s, its dumps skip 66-84 s (report.py WINDOWS_TAG,
+  queue.tcl's job list), the whole-run window holds the rest.
 
 What the analysers trust:
 
@@ -234,8 +273,8 @@ What the analysers trust:
   right enemy, a sprite the budget dropped, a thug that should not be there. It checks that the VDP
   shows what the engine meant, not that the engine meant the arcade's. Fidelity is section 3.1's
   audit (REA, MAME beside the port), not this gate.
-- `frames` checks the instants dumped (15 a walk, 8 a scene), each where the VBL has just shown a
-  picture. A glitch between two dumps, or one that lasts less than a picture, is not seen; the split
+- `frames` checks the instants dumped (13 a walk, 9 on the turbo R, 8 a scene), each where the VBL has
+  just shown a picture. A glitch between two dumps, or one that lasts less than a picture, is not seen; the split
   between the play field and the HUD is not in a dump at all (that is `split`'s and `immscan`'s).
 - A dump's RAM is read at the labels' addresses from E000h (tools/openmsx_game.tcl rg_dump,
   tools/checkframe.py): if VARS moves, both must follow. The gate does not guess then: each dump's
@@ -245,14 +284,20 @@ What the analysers trust:
   on. Its one exemption (the VBL's entry read) is found by the labels isr_rom and is_gapx.
 - **`speed`, `holds`, `stops`** compare with a reference run of the same scenes. A scene that
   changes (new enemies in map 2) moves the numbers honestly: the FAIL asks for a look, and the new
-  reference is saved once the difference is explained.
-- **`same logic`** says two builds agree, not that either is right. Its "VDP gate" verdict is an
-  attribution from gates_logic.txt: every differing byte is one a known gate decides, and that gate's
-  own bytes differed at that tick or the one before. Read the bytes it names. After the builds part
-  nothing more is compared. A name in mask_logic.txt masks the label's bytes up to the next label: a
-  new variable put right after a masked one is masked with it. A replay holds the last tick's keys
-  through a round's change, where the record's keep changing by the clock: the replay's time may
-  differ there by microseconds (map 2's replays do), its logic does not.
+  reference is saved once the difference is explained. They are one way (faster passes), and a gap
+  over a second is counted in VBLs from the time (the VBL count starts again with a round).
+- **The walk's game over** comes after the windows on the Expert (110.7 s), the HB-F1XDJ (101.6 s)
+  and the C-BIOS MSX2+ (116.4 s): a game that stops in the game over is seen only by the whole-run
+  window's last tick, and a front that fails to come after it is not seen at all (the front gate
+  starts from power-on).
+- **`same logic`** says two builds agree, not that either is right. PARTED is an attribution from
+  gates_logic.txt (every differing byte one a rule names, that rule's own gate bytes differed at that
+  tick or the one before), with its evidence printed: read it. After the builds part nothing more is
+  compared, so a parting is never a PASS. A name in mask_logic.txt masks the label's bytes up to the
+  next label: a new variable put right after a masked one is masked with it (and a new variable of
+  the replay's build is listed, not judged: its effect shows in the record's bytes). A replay holds
+  the last tick's keys through a round's change, where the record's keep changing by the clock: the
+  replay's time may differ there by microseconds (map 2's replays do), its logic does not.
 - **The cheat chain** checks the cheat build, a different ROM from the candidate.
 - openMSX's own boot scripts stay as they are in a run (the cassette player and the MSX joysticks are
   plugged, reverse collects its snapshots); the harness removes only its own breakpoints and timers.
@@ -263,11 +308,12 @@ What the analysers trust:
   tests/test_gate.py fails when the two disagree, and when a file here writes an address of the ROM
   as a number. `gt_labels` refuses a ROM that lacks a listed label, before any run.
 - A new gate: an analyser with `run(...) -> (ok, gate, text, lines)` and `run_main`, a row in
-  report.py, a negative control in negctl.py, synthetic cases in tests/test_gate.py, a line in
-  section 2.
-- A new scene or map: its keys in `gt_keys`, its job in `gt_jobs`, its windows in report.py
-  (`WINDOWS`, `GATE_SCENES`). Never change a standing scene's keys, times or seeds: the runs stop
-  being comparable with every gate before.
+  report.py (given the map and the moment it judges), a negative control in negctl.py, synthetic
+  cases in tests/test_gate.py, a line in section 2.
+- A new scene or map: its keys in `gt_keys`, its job in `gt_jobs`, its map in gatelib.SCENE_MAP, its
+  windows in report.py (`WINDOWS`, `GATE_SCENES`). Never change a standing scene's keys, clears or
+  seeds: the runs stop being comparable with every gate before (its dumps' seconds may move: a dump
+  only reads).
 - The Tcl traps (build/archive/m2/AGENT_RULES.md): a new session has no procs; breakpoints and timers
   survive between runs (`gt_clean`); a breakpoint's condition that fails does so silently (hence
   `gt_fault` and the `ERROR` in a result line); openMSX's expr has no max(); "012" is octal there.
