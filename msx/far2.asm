@@ -24,6 +24,7 @@ j_st_after:  jp x_st_after       ; (maps 2-7: the tick after the round's gun dra
         include "camlocks.inc"  ; (the camera's locks by map: tools/mkrom.py)
 
         include "gameinit_far.asm"
+        include "bike_ram.inc"  ; (the mover's box drawn: vscroll_far.asm's vm_trim, F5a's a8)
         include "vscroll_far.asm"
         include "lift_far.asm"
         include "lifts.inc"     ; (the lifts by map: tools/mkrom.py)

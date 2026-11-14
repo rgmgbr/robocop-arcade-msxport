@@ -14,6 +14,37 @@
 ; ($C0 in the air, L on the ground) up by ay - L'; the pending clamped to +-128 ($18896), 6 px a tick
 ; ($18868), the rest pending
 x_cam_ydecide:
+        if LAB == 94            ; (lab 94, never shipped: the camera's y goes to lab_cy while it is set, 6 px
+        ld hl,(lab_cy)          ; a tick; tools in build/m2/f5a/a8a9)
+        ld a,h
+        or l
+        jr z,cyd_lab
+        ld de,(cam_y)
+        or a
+        sbc hl,de
+        ld a,h
+        or a
+        jr z,cyd_lp
+        inc a
+        jr nz,cyd_lbig
+        ld a,l
+        cp 080h
+        jr nc,cyd_lset
+        ld a,080h
+        jr cyd_lset
+cyd_lp:
+        ld a,l
+        cp 080h
+        jr c,cyd_lset
+cyd_lbig:
+        bit 7,h
+        ld a,07Fh
+        jr z,cyd_lset
+        ld a,080h
+cyd_lset:
+        jp cyd_set
+cyd_lab:
+        endif
         ld a,(cam_yrem)
         or a
         jr nz,cyd_step
@@ -701,6 +732,7 @@ vr_up:
         ld (dr1),a
 vr_set:
         call dr_jobs
+        call fo_rdone           ; (the field objects on the rows' change: F5a's a9)
         xor a
         ld (rj_on),a
 vr_nz:
@@ -739,6 +771,10 @@ vrw_none:
         ret
 vrw_go:
         ld (rj_row),a
+        call fo_depart          ; (the field objects on the ring row it takes erased first: F5a's a9;
+        ret z                   ; Z: the row job waits for them, none set up yet)
+        ld a,(rj_row)
+        call vm_trim            ; (the movers' box drawn leaves the ring row it takes: F5a's a8)
         xor a
         ld (rj_pass),a
         ld a,(is9958)
@@ -795,6 +831,222 @@ vr_cols:                        ; HL = a page's base (map x): its columns as the
 vrc1:
         ld a,b
         ld (rj_end),a
+        ret
+
+; --- vm_trim (F5a's a8, docs/F5_DESIGN.md 6.4 item 3): A = the row a row job is about to draw; the map row
+; its ring row holds now (r - 16 or r + 16, at an end of dr0-dr1, out of the view) leaves the mover's box
+; drawn: its lines there go out of the box (at its top, its cache's origin moves on: vm_org) with no VDP
+; work, as the row job writes over them; a box wholly there is no longer drawn. No mover's job runs here
+; (feed_step reaches the row jobs with ed_job 0) and none starts until the row is drawn (bk_scroll).
+vm_trim:
+        and 15
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld c,a                  ; C = the ring row's first page line
+        ld a,(bk_dx+1)
+        inc a
+        ret z                   ; (none drawn)
+        ld a,(bk_dy)
+        sub c
+        cp 16
+        jr nc,vtr_b
+        neg                     ; its top in the row: 16 - (dy - C) lines out at the top
+        add a,16
+        ld b,a
+        ld a,(bk_dh)
+        sub b
+        jr c,vtr_gone
+        jr z,vtr_gone
+        ld (bk_dh),a
+        ld a,(bk_dy)
+        add a,b
+        ld (bk_dy),a
+        ld a,(vm_org)
+        add a,b
+        ld (vm_org),a
+        ld a,(vm_dvt)
+        add a,b
+        ld (vm_dvt),a
+        ret
+vtr_b:
+        ld a,(bk_dh)            ; its last line in the row: (last - C) + 1 lines out at the bottom
+        ld b,a
+        ld a,(bk_dy)
+        add a,b
+        dec a
+        sub c
+        cp 16
+        ret nc
+        inc a
+        ld c,a
+        ld a,b
+        sub c
+        jr c,vtr_gone
+        jr z,vtr_gone
+        ld (bk_dh),a
+        ret
+vtr_gone:
+        ld a,0FFh
+        ld (bk_dx),a
+        ld (bk_dx+1),a
+        xor a
+        ld (BK_ANY),a
+        ld (vm_org),a
+        ld (vm_dvt),a
+        ret
+
+; --- the field objects by rows (F5a's a9, docs/F5_DESIGN.md 6.4 items 3-4). fo_depart (vrw_go: A = the row a
+; row job is about to draw): the map row its ring row holds now (r - 16 below dr1, r + 16 above dr0, when
+; drawn) leaves the pages; each field object with strips captured meeting it is to be erased first, while
+; that row is still drawn (fo_ers, its picture-0 job in msx/fojob.asm), and no object meeting it is drawn
+; meanwhile (fo_dep: that row + 1). Z: the row job waits (none set up); NZ: none to erase, it goes on.
+; fo_rdone (vr_done, the row drawn): each object meeting it, with a picture wanted or drawn, is dirty
+; (its job may capture it now: the counterpart of fo_col_done).
+fo_depart:
+        ld c,a
+        ld a,(dr1)
+        cp c
+        jr nc,fdp_up
+        ld a,c                  ; (a row below: r - 16, when drawn)
+        sub 16
+        jr c,fdp_none
+        ld hl,dr0
+        cp (hl)
+        jr c,fdp_none
+        jr fdp_go
+fdp_up:
+        ld a,c                  ; (a row above: r + 16, when drawn)
+        add a,16
+        jr c,fdp_none
+        ld b,a
+        ld a,(dr1)
+        cp b
+        jr c,fdp_none
+        ld a,b
+fdp_go:
+        inc a
+        ld (fo_dep),a
+        ld c,0
+        ld e,0                  ; E = the objects to erase
+fdp1:
+        push de
+        ld e,c
+        ld d,0
+        ld hl,fo_cap
+        add hl,de
+        ld a,(hl)
+        or a
+        jr z,fdp2
+        ld hl,fo_pic            ; (a picture drawn: nothing of it on the pages else)
+        add hl,de
+        ld a,(hl)
+        and 7
+        jr z,fdp2
+        call fo_rowsk           ; B = its first row, D = its last
+        ld a,(fo_dep)
+        dec a
+        cp b
+        jr c,fdp2
+        ld e,a
+        ld a,d
+        cp e
+        jr c,fdp2
+        pop de
+        ld a,c
+        call fo_bit
+        or e
+        ld e,a
+        push de
+fdp2:
+        pop de
+        inc c
+        ld a,c
+        cp FO_N
+        jr c,fdp1
+        ld a,e
+        or a
+        jr z,fdp_none
+        ld hl,fo_ers
+        or (hl)
+        ld (hl),a
+        ld a,e
+        ld hl,fo_dirty
+        or (hl)
+        ld (hl),a
+        xor a
+        ret
+fdp_none:
+        xor a
+        ld (fo_dep),a
+        or 1
+        ret
+fo_rdone:
+        ld c,0
+fdn1:
+        call fo_rowsk           ; B = its first row, D = its last
+        ld a,(rj_row)
+        cp b
+        jr c,fdn3
+        ld a,d
+        ld hl,rj_row
+        cp (hl)
+        jr c,fdn3
+        ld e,c
+        ld d,0
+        ld hl,fo_wpic
+        add hl,de
+        ld a,(hl)
+        ld hl,fo_pic
+        add hl,de
+        or (hl)
+        jr z,fdn3
+        ld a,c
+        call fo_dirt
+fdn3:
+        inc c
+        ld a,c
+        cp FO_N
+        jr c,fdn1
+        ret
+fo_dirt:                        ; A = a field object: dirty
+        call fo_bit
+        ld hl,fo_dirty
+        or (hl)
+        ld (hl),a
+        ret
+fo_rowsk:                       ; C = a field object: B = its rectangle's first map row, D = its last (from its
+        ld hl,fo_blk+en_y-en_on ; field slot's y, as fo_arrive: y - FO_DY - 256; A, E, HL spent)
+        ld de,SL_LEN
+        ld a,c
+        or a
+fsk1:
+        jr z,fsk2
+        add hl,de
+        dec a
+        jr fsk1
+fsk2:
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ld hl,-FO_DY-256
+        add hl,de
+        ld a,l
+        and 15
+        add a,FO_H-1
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld b,h
+        rrca
+        rrca
+        rrca
+        rrca
+        and 15
+        add a,b
+        ld d,a
         ret
 
 dr_jobs:                        ; the column jobs draw dr0-dr1

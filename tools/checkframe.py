@@ -315,6 +315,41 @@ def main(argv: list[str]) -> int:
         if n:
             stage[y:y + n, x:x + pic.shape[1]][m[:n]] = pic[:n][m[:n]]
 
+    def box_line(py: int) -> int:
+        # a mover's page line as its map line (F5a's a8): its box lies in the rows the vertical maps' ring
+        # holds (dr0 on, 256 lines at most), past the view and across the ring's seam
+        if not vert or "dr0" not in lab:
+            return ring_line(py)
+        base = 16 * ram_b("dr0")
+        return base + ((py - base) & 255)
+
+    bk_busy = []
+    bkz, rfq, rdq2 = F["bike"], Path(prefix + ".ramf"), Path(prefix + ".ramd")
+    if bkz.exists() and rfq.exists() and rdq2.exists() and "GNR" in lab and "ED_PH" in lab:
+        # the motorcycle (msx/bikevdp.asm, its state at GNR + 36): its picture where it was drawn (the
+        # picture's map x, the box's line, its picture and facing), the part within the box drawn (its map
+        # x and width: the part shown, sides even; since F5a's a8 its lines too: from vm_dvt, the rows the
+        # vertical maps' ring holds) over the stage, under the explosion and the grenades (they stay over
+        # it); while its job runs (ed_job 48-62) its union and the box drawn unchecked
+        bq = rfq.read_bytes()[36:64]
+        bjob = rdq2.read_bytes()[lab["ED_PH"] - 0xD000 + 6]
+        bdx = bq[2] | bq[3] << 8
+        if bdx != 0xFFFF:
+            bdy, bdw, bdh, bdp, bdf = box_line(bq[4]), bq[5], bq[6], bq[7], bq[8]
+            bpx = bq[9] | bq[10] << 8
+            bpic = np.load(bkz)[f"p{bdp}_{bdf}"]
+            bph, bpw = bpic.shape
+            bvt = ram_b("vm_dvt") if "vm_dvt" in lab else 0    # (the picture's lines above the box: F5a's a8)
+            stage = stage.copy()
+            u0, u1 = max(0, bdx - bpx), min(bpw, bdx + bdw - bpx)
+            if u1 > u0:
+                part = bpic[bvt:bvt + bdh, u0:u1]
+                m = part > 0
+                paste(bdy, bpx + u0, part, m)
+            if 48 <= bjob <= 62:
+                bk_busy.append((bdx, bdy, bdw, bdh))
+        if 48 <= bjob <= 62:
+            bk_busy.append((bq[20] | bq[21] << 8, box_line(bq[22]), bq[23], bq[24]))
     bm_busy_rect = None
     bmz, rdq = F["boom"], Path(prefix + ".ramd")
     if bmz.exists() and rdq.exists() and "ED_PH" in lab:
@@ -357,31 +392,6 @@ def main(argv: list[str]) -> int:
                 gn_draw.append((gx + go, gy, pic))
         if 32 <= gjob <= 39:
             gn_busy.append((gq[18] | gq[19] << 8, ring_line(gq[20]), gq[21], gq[22]))
-    bk_busy = []
-    bkz = F["bike"]
-    if bkz.exists() and rfq.exists() and rdq2.exists() and "GNR" in lab and "ED_PH" in lab:
-        # the motorcycle (msx/bikevdp.asm, its state at GNR + 36): its picture where it was drawn (the
-        # picture's map x, the box's line, its picture and facing), the part within the box drawn (its map
-        # x and width: the part shown, sides even) over the stage; while its job runs (ed_job 48-62) its
-        # union and the box drawn unchecked
-        bq = rfq.read_bytes()[36:64]
-        bjob = rdq2.read_bytes()[lab["ED_PH"] - 0xD000 + 6]
-        bdx = bq[2] | bq[3] << 8
-        if bdx != 0xFFFF:
-            bdy, bdw, bdh, bdp, bdf = ring_line(bq[4]), bq[5], bq[6], bq[7], bq[8]
-            bpx = bq[9] | bq[10] << 8
-            bpic = np.load(bkz)[f"p{bdp}_{bdf}"]
-            bph, bpw = bpic.shape
-            stage = stage.copy()
-            u0, u1 = max(0, bdx - bpx), min(bpw, bdx + bdw - bpx)
-            if u1 > u0:
-                part = bpic[:, u0:u1]
-                m = part > 0
-                paste(bdy, bpx + u0, part, m)
-            if 48 <= bjob <= 62:
-                bk_busy.append((bdx, bdy, bdw, bdh))
-        if 48 <= bjob <= 62:
-            bk_busy.append((bq[20] | bq[21] << 8, ring_line(bq[22]), bq[23], bq[24]))
     anim = F["stage"].with_suffix(".anim58" if v9958 and F["stage"].with_suffix(".anim58").exists()
                                   else ".anim")
     if anim.exists() and "an_phase" in lab:

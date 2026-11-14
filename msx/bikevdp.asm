@@ -26,6 +26,20 @@
 ; maps) are held (tc_ref 2: msx/tiles.asm's clock passes them) from the bike's first tick to its
 ; picture's end. Its state: BKR (F224h-F23Fh, after the grenades'), its temporaries BKT (the effects'
 ; second slot, F2FAh).
+;
+; F5a's a8 (docs/F5_DESIGN.md 6.2-6.5): the generalised mover. The street slot's object, when its type
+; has a class (vm_ctab: its pictures, its sets' bank, how its picture is read from its slot, its homes),
+; is actor 0, drawn by the code below with BKR as its block and vm_cls .. vm_by (msx/ram.inc) for its
+; class, its cache's origin, the rows test's cut and its home (the cache, its tile slots held and its
+; slabs' band, by the map's kind). On the vertical maps its box is cut to the rows the ring holds
+; (dr0-dr1: bk_box) and may cross the ring's seam (page line 255 to 0: vm_copy splits its copies);
+; before a row job takes a ring row under it, msx/vscroll_far.asm's vm_trim takes those lines out of the
+; box drawn (its cache's origin moves); no job starts while a row job is pending (bk_scroll). A grenade
+; or the crates' explosion drawn where its union is stays over it: the job takes their pictures out of
+; the scratch before it captures its background (step 55) and puts them back over its picture, their
+; caches taken again from what is under them now (step 56); its end goes the same way when one meets
+; its box. Actors past 0 (another slot's mover) wait for a type that needs one and for VRAM for a second
+; home (map 2's page 2 holds one street actor's home besides the field caches).
 
         include "bike_ram.inc"
 
@@ -38,6 +52,12 @@ bkc1:
         djnz bkc1
         xor a
         ld (bk_feed),a          ; (the temporaries' flag: 0, power-on RAM)
+        ld hl,vm_cls            ; (the mover's: no actor, its temporaries 0)
+        ld b,vm_oh+1-vm_cls
+bkc2:
+        ld (hl),a
+        inc hl
+        djnz bkc2
         ld a,0FFh
         ld (bk_set),a
         ld (bk_dx),a
@@ -54,29 +74,31 @@ bk_tick:
         inc (hl)
         ret
 bkt0:
-        ld ix,sl_blk            ; the street's slot: the bike, alive?
-        ld a,(ix+0)
+        ld ix,sl_blk            ; actor 0, the street's slot: its object's class (B)
+        call vm_class
+        ld a,(vm_cls)
         or a
-        jp z,bkt_none
-        ld a,(ix+SL_TYPE)
-        cp 005h
-        jp nz,bkt_none
+        jr nz,bkt0a
+        or b                    ; (no actor: one comes with an object of a class, its home its class's
+        ret z                   ; for the map's kind; no set in its band yet)
+        ld (vm_cls),a
+        call vm_home
+        ld a,0FFh
+        ld (bk_set),a
+        jr bkt0b
+bkt0a:
+        cp b                    ; (its object gone, or another in the slot: its picture off, then its
+        jp nz,bkt_none          ; home free)
+bkt0b:
         ld a,(ix+SL_DEAD)
         or a
         jp nz,bkt_none
         ld a,(bk_res)
         or a
         call z,bk_hold
-        ld a,(ix+SL_FRAME)      ; its picture and facing
-        dec a
-        cp 5
+        call vm_frame           ; its picture and facing (bk_np, bk_nf: its class's reader; NC none)
         jr nc,bkt_none
-        inc a
-        ld (bk_np),a
-        ld a,(ix+SL_FACE)
-        and 1
-        ld (bk_nf),a
-        call bk_pic             ; HL -> its bk_pics entry
+        call bk_pic             ; HL -> its pictures' entry
         ld a,(hl)               ; its set: in the bands?
         ld b,a
         ld a,(bk_set)
@@ -137,6 +159,9 @@ bkj1:
         ld (bk_sl),a
         ld (bk_part),a
         ld (gn_part),a
+        ld (vm_vp),a
+        ld (vm_ov),a
+        ld (vm_ej),a
         ld a,48
         ld (ed_job),a
         ret
@@ -152,24 +177,39 @@ bkt_off:
         ret nz
         xor a
         ld (gn_part),a
-        ld a,60
+        ld (vm_vp),a
+        ld (vm_ov),a
+        call vm_omeet           ; (an over-object on its box: its end through the scratch, 49 on: the
+        ld a,60                 ; union its box, no new one)
+        jr nc,bkto1
+        ld a,1
+        ld (vm_ej),a
+        ld a,49
+bkto1:
         ld (ed_job),a
         ret
 bkt_free:
         xor a
         ld (BK_ANY),a
-        ld a,(bk_res)
-        or a
+        call vm_class           ; (its object still in the slot, not shown: its home kept)
+        ld a,(vm_cls)
+        cp b
         ret z
-        ld a,(ix+0)             ; (still the bike, but not shown: kept)
-        or a
-        jp z,bk_free
-        ld a,(ix+SL_TYPE)
-        cp 005h
-        ret z
-        jp bk_free
+        ld a,(bk_res)           ; (its home's slots freed while vm_cls still names its class: bk_slots
+        or a                    ; finds the home by it)
+        call nz,bk_free
+        xor a
+        ld (vm_cls),a
+        ret
 
-bk_scroll:                      ; NZ when the scroll has work to start first: the V9958's ring lacks a column
+bk_scroll:                      ; NZ when the scroll has work to start first: on the vertical maps a row job
+        ld a,(st_flags)         ; pending (F5a's a8, docs/F5_DESIGN.md 6.5); the V9958's ring lacks a column
+        rrca
+        jr nc,bksc_h
+        ld a,(rj_on)
+        or a
+        jr nz,bksc1
+bksc_h:
         ld a,(is9958)           ; (the camera never waits for the ring: the bike's jobs one after another
         or a                    ; kept its columns from starting, test41's first build), the V9938's page
         jp nz,v58_need          ; copy waits to be issued (the camera waits for it) or is under way: its
@@ -204,7 +244,7 @@ bk_pic:                         ; HL -> the bk_pics entry of (bk_np, bk_nf): set
         add a,l                 ; 5 a picture
         ld l,a
         ld h,0
-        ld de,bk_pics
+        ld de,(vm_pics)         ; (its class's pictures' table)
         add hl,de
         ret
 
@@ -213,8 +253,17 @@ bk_box:                         ; HL -> the picture's entry: the new box from th
         ld a,(hl)               ; its width,
         ld (bk_pw),a
         inc hl
-        ld a,(hl)               ; height,
+        ld a,(hl)               ; height (the cache's lines at most),
         ld (bk_nh),a
+        push hl
+        ld hl,vm_ch
+        cp (hl)
+        pop hl
+        jr z,bkb_h
+        jp nc,bkb_no
+bkb_h:
+        xor a                   ; (the picture's lines above the box: the vertical maps' rows test)
+        ld (vm_nvt),a
         inc hl
         ld c,(hl)               ; anchor x,
         inc hl
@@ -238,17 +287,17 @@ bk_box:                         ; HL -> the picture's entry: the new box from th
         jp c,bkb_v
         ld a,h
         or a
-        jr nz,bkb_no
+        jp nz,bkb_no
         ld a,l
         cp VIEW_Y
-        jr c,bkb_no
+        jp c,bkb_no
         ld (bk_ny),a
         ld b,a
         ld a,(bk_nh)
         add a,b
-        jr c,bkb_no
+        jp c,bkb_no
         cp VIEW_Y+PLAY_H+1
-        jr nc,bkb_no
+        jp nc,bkb_no
 bkb_x:
         ld l,(ix+SL_X)          ; its map x: x - WORLD_X0 - ax, where it will be when the picture shows:
         ld h,(ix+SL_X+1)        ; bk_k ticks (the last job's) of its speed ahead (test42 drew it where it
@@ -293,40 +342,68 @@ bkb_x:
         ld a,h
         or a
         jr nz,bkb_no
+        ld a,(vm_cw)            ; (the cache's width at most)
+        cp l
+        jr c,bkb_no
         ld a,l
-        cp BK_W+1
-        jr nc,bkb_no
         ld (bk_nw),a
         xor a
         ret
 bkb_no:
         or 1
         ret
-bkb_v:                          ; the vertical maps (F4b-2): its map line within the view's (from v_eby -
-        push hl                 ; 249: cam_y - 256 + st_viewy), and its page line (the map line's low
-        ld de,(v_eby)           ; byte) not across the ring's line 255: its copies never wrap
+bkb_v:                          ; the vertical maps: the picture's lines (HL: its top's map line) cut to the
+        ld (bk_ptr),hl          ; rows the ring holds, dr0-dr1 (F5a's a8, docs/F5_DESIGN.md 6.4: the box may
+        ld a,(dr0)              ; go past the view and across the ring's seam): the box's top (its page
+        call vm_row16           ; line: the map line's low byte), its height, the picture's lines above it
+        ld de,(bk_ptr)          ; (vm_nvt). bk_ptr and bk_v are bk_load's, free here
         or a
-        sbc hl,de
-        ld de,249
-        add hl,de               ; (its line in the view)
+        sbc hl,de               ; HL = the rows' first line - the picture's top
+        jr c,bkbv1              ; (the picture's top within the rows)
         ld a,h
         or a
-        jr nz,bkb_vno
-        ld a,(bk_nh)
-        add a,l
-        jr c,bkb_vno
-        cp PLAY_H+1
-        jr nc,bkb_vno
-        pop hl
-        ld a,(bk_nh)
-        add a,l
-        jr c,bkb_no
+        jr nz,bkb_no
         ld a,l
+        ld (vm_nvt),a           ; (its lines above the rows: cut)
+        add hl,de               ; (the box's top: the rows' first line)
+        jr bkbv2
+bkbv1:
+        ex de,hl                ; (the box's top: the picture's)
+bkbv2:
+        ld (bk_v),hl
+        ld a,(dr1)              ; its height: the picture's lines from the box's top (nh - vt), at most
+        inc a                   ; to the rows' end (16 (dr1 + 1))
+        call vm_row16
+        ld de,(bk_v)
+        or a
+        sbc hl,de
+        jr c,bkb_no
+        jr z,bkb_no
+        ld a,(vm_nvt)           ; (B: C holds the anchor x for bkb_x)
+        ld b,a
+        ld a,(bk_nh)
+        sub b
+        jr c,bkb_no
+        jr z,bkb_no
+        inc h
+        dec h
+        jr nz,bkbv4             ; (256 lines or more to the rows' end)
+        cp l
+        jr c,bkbv4
+        ld a,l
+bkbv4:
+        ld (bk_nh),a
+        ld a,(bk_v)
         ld (bk_ny),a
         jp bkb_x
-bkb_vno:
-        pop hl
-        jr bkb_no
+vm_row16:                       ; HL = 16 A
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ret
 bk_ahead:                       ; HL += A (signed px a tick) x bk_k; BC kept
         ld e,a
         rla
@@ -440,29 +517,35 @@ bku4:
         cp BK_UW+1
         jr nc,bku_no
         ld (bk_uw),a
-        ld a,(bk_dy)            ; top: the lesser; bottom: the greater
+        call vm_ybase           ; top: the lesser; bottom: the greater, from the first line of the rows
+        ld a,(bk_dy)            ; the ring holds (C; 0 on the maps of one page): the vertical maps' page
+        sub c                   ; lines go round at the ring's seam (F5a's a8)
         ld b,a
         ld a,(bk_ny)
+        sub c
+        ld d,a
         cp b
         jr c,bku5
         ld a,b
 bku5:
+        ld e,a                  ; E = the top
+        add a,c
         ld (bk_uy),a
-        ld c,a
-        ld a,(bk_dh)
+        ld a,(bk_dh)            ; (their last lines: at most 255 from C)
+        dec a
         add a,b
         ld b,a
-        ld a,(bk_ny)
-        ld d,a
         ld a,(bk_nh)
+        dec a
         add a,d
         cp b
         jr nc,bku6
         ld a,b
 bku6:
-        sub c
-        cp BK_UH+1
+        sub e
+        cp BK_UH
         jr nc,bku_no
+        inc a
         ld (bk_uh),a
         xor a
         ret
@@ -470,8 +553,8 @@ bku_no:
         or 1
         ret
 
-; --- the tile cache's blocks: slots 16 r + c, the scratch's r 10-15 c 9-15, the cache's r 11-15 c 4-8,
-; on the vertical maps the slabs' band's r 8-9 (slot 255 is none)
+; --- the tile cache's blocks: the home's three rectangles of slots 16 r + c (the home record's HM_SLOTS: the band's
+; rows on the vertical maps, the cache's, the scratch's; slot 255 is none)
 bk_hold:
         ld a,1
         ld (bk_res),a
@@ -482,33 +565,64 @@ bk_free:
         ld (bk_res),a
         ld c,0                  ; (0: free)
 bk_slots:                       ; C = each slot's reference value; their tiles no longer held
-        ld b,10*16              ; B = the slot (the vertical maps: from row 8, the band's)
-        ld a,(st_flags)
-        rrca
-        jr nc,bks1
-        ld b,BK_BY-512          ; (16 slots a row of 16 lines from line 512)
+        push bc
+        call vm_hrec            ; HL -> the home's record
+        pop bc
+        ld de,HM_SLOTS
+        add hl,de
+        ld b,3
+bks0:
+        push bc
+        ld a,(hl)               ; its first row (FFh: none), last row, first column, last column
+        inc hl
+        ld d,(hl)
+        inc hl
+        ld e,(hl)
+        inc hl
+        ld b,(hl)
+        inc hl
+        push hl
+        cp 0FFh
+        jr z,bks4
+        ld h,a                  ; H = the row
 bks1:
-        ld a,b
+        ld l,e                  ; L = the column
+bks2:
+        push bc
+        push de
+        push hl
+        ld a,h
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        add a,l
+        call bk_slot
+        pop hl
+        pop de
+        pop bc
+        ld a,l
+        inc l
+        cp b
+        jr nz,bks2
+        ld a,h
+        inc h
+        cp d
+        jr nz,bks1
+bks4:
+        pop hl
+        pop bc
+        djnz bks0
+        ret
+bk_slot:                        ; A = a slot, C = its reference value: tc_tile[slot] FFFFh, tc_slot[its tile] FFh
         cp TC_SLOTS
         ret nc
-        cp 10*16
-        jr c,bks1b              ; (rows 8-9: the band, all of it)
-        and 15
-        cp 9
-        jr nc,bks1b             ; (columns 9-15: the scratch's, rows 10-15)
-        cp 4
-        jr c,bks3
-        ld a,b                  ; (columns 4-8: the cache's, rows 11-15)
-        cp 11*16
-        jr c,bks3
-bks1b:
-        push bc
-        ld l,b
+        ld l,a
         ld h,0
         ld de,tc_ref
         add hl,de
         ld (hl),c
-        ld l,b                  ; tc_tile[slot] FFFFh, tc_slot[its tile] FFh
+        ld l,a
         ld h,0
         add hl,hl
         ld de,tc_tile
@@ -521,21 +635,16 @@ bks1b:
         ld a,e
         and d
         inc a
-        jr z,bks2
+        ret z
         ld hl,tc_slot
         add hl,de
         ld (hl),0FFh
-bks2:
-        pop bc
-bks3:
-        inc b
-        jr nz,bks1
         ret
 
 ; --- a set's slabs into the bands (A = 2 x set + facing; the CPU, the VDP's job free; IX kept)
 bk_seta:                        ; A = 2 x set + facing: its bank at 8000h, IY -> its table there (6 bytes,
-        ld hl,bk_b              ; then BK_SLAB a slab: tools/msxbike.py); the map's blob (stage 1's BIKE or
-        add a,(hl)              ; maps 2-7's BK27: msx/far4.asm x_map_set)
+        ld hl,vm_bk             ; then BK_SLAB a slab: tools/msxbike.py); its class's blob's first bank (the
+        add a,(hl)              ; motorcycle's bk_b: stage 1's BIKE or maps 2-7's BK27, msx/far4.asm x_map_set)
         call map8
         ld iy,08000h
         ret
@@ -552,42 +661,37 @@ bk_load:
         add iy,de               ; IY -> its first slab: x, y (word), width, height, first row, picture, column
 bkl1:
         push bc
-        ld a,(iy+1)             ; its VRAM address: y x 128 + x / 2 (y < 32: tools/msxbike.py)
-        srl a
-        ld h,a
-        ld a,0
-        rra
-        ld l,a
-        ld a,(iy+2)
-        rrca
-        or h
-        ld h,a
-        ld a,(iy+0)
-        srl a
-        ld e,a
-        ld d,0
+        ld l,(iy+1)             ; its VRAM line: its y (tools/msxbike.py: under 32) in the home's band (vm_by:
+        ld h,(iy+2)             ; page 0's line 0 on the maps of one page, page 2's 640 on the vertical maps)
+        ld de,(vm_by)
         add hl,de
-        ld a,(st_flags)         ; (the vertical maps: the band at BK_BY, page 2's line 640: 14000h on)
-        rrca
-        jr nc,bkl1a
-        set 6,h
-bkl1a:
         ld (bk_v),hl
-        ld b,(iy+4)             ; its rows, 128 apart
+        ld b,(iy+4)             ; its rows, a line apart
 bkl2:
         push bc
-        ld hl,(bk_v)
+        ld hl,(bk_v)            ; A = A16-A14 (the line / 128), HL = A13-A0 ((the line mod 128) x 128 + x / 2)
+        ld a,l
+        rla
         ld a,h
-        rlca
-        rlca
-        and 3
-        bit 6,h                 ; (the band's 4000h: A16 too, page 2)
-        jr z,bkl2a
-        or 4
-bkl2a:
+        rla
+        and 7
+        push af
+        ld a,l
+        and 127
+        srl a
+        ld h,a
+        ld a,l
+        rrca
+        and 128
+        ld l,a
+        ld a,(iy+0)
+        srl a
+        or l
+        ld l,a
+        pop af
         call vram_ati
-        ld de,128
-        add hl,de
+        ld hl,(bk_v)
+        inc hl
         ld (bk_v),hl
         ld hl,(bk_ptr)
         ld a,(iy+3)
@@ -636,7 +740,11 @@ bk_step:
         jp z,bj53
         dec a
         jp z,bj54
-        sub 6
+        dec a
+        jp z,bj55
+        dec a
+        jp z,bj56
+        sub 4
         jp z,bj60
         dec a
         jp z,bj61
@@ -676,9 +784,13 @@ bk_dcopy:                       ; gc_* for the box drawn and the cache, onto pag
         ld (gc_w),a
         ld a,(bk_dh)
         ld (gc_h),a
-        ld a,BK_CX
+        ld a,(vm_cx)            ; (the home's cache, from its origin)
         ld (gc_ox),a
-        ld hl,BK_CY
+        ld hl,(vm_cy)
+        ld a,(vm_org)
+        ld e,a
+        ld d,0
+        add hl,de
         ld (gc_oy),hl
         ret
 
@@ -689,7 +801,7 @@ bj48:                           ; the union's background from the page shown int
         ld a,1
         ld c,0
         call bk_ucopy
-        call gn_copy
+        call vm_copy
         ret nc                  ; (its second part next: this step again)
         jr bj48e
 bj48s:
@@ -698,7 +810,7 @@ bj48s:
         jr nc,bj48e
         call bk_strip
         jr z,bj48n              ; (empty)
-        call gn_copy
+        call vm_copy
         ret nc
 bj48n:
         ld hl,bk_part
@@ -707,7 +819,7 @@ bj48n:
 bj48e:
         xor a
         ld (bk_part),a
-        ld a,49
+        ld a,55                 ; (the over-objects' pictures out of the scratch next)
         ld (ed_job),a
         ret
 bk_strip:                       ; strip bk_part of the union less the old box: gc_* (from the page shown
@@ -809,6 +921,12 @@ bj49:                           ; the old box's clean background from the cache 
         ld a,(bk_dx+1)
         inc a
         ret z                   ; (none drawn)
+        ld hl,(vm_cy)           ; SY = the home's cache's line + its origin (vm_org)
+        ld a,(vm_org)
+        ld e,a
+        ld d,0
+        add hl,de
+        push hl
         ld hl,(bk_dx)           ; DX = BK_SX + its x - the union's
         ld de,(bk_ux)
         or a
@@ -829,12 +947,18 @@ bj49:                           ; the old box's clean background from the cache 
         ld c,a
         ld a,(bk_dh)
         ld b,a
+        ld a,(vm_cx)
+        ld h,a
         ld a,l
-        ld hl,BK_CY
-        push hl
-        ld h,BK_CX
-        jr bk_hmmm              ; (SX BK_CX, SY BK_CY on the stack; DX A, DY DE; NX C, NY B)
+        jr bk_hmmm              ; (SX the cache's x, SY on the stack; DX A, DY DE; NX C, NY B)
 bj50:                           ; the new box's clean background from the scratch into the cache
+        ld a,(vm_ej)
+        or a
+        jr z,bj50a
+        ld a,56                 ; (an end through the scratch: no new box, no slabs)
+        ld (ed_job),a
+        ret
+bj50a:
         ld a,51
         ld (ed_job),a
         xor a
@@ -856,12 +980,12 @@ bj50:                           ; the new box's clean background from the scratc
         ld hl,BK_SY
         add hl,de
         ex (sp),hl              ; (SY on the stack, H = SX)
-        ld de,BK_CY             ; DX BK_CX, DY BK_CY
+        ld de,(vm_cy)           ; DX, DY: the home's cache (its origin 0 from now)
         ld a,(bk_nw)
         ld c,a
         ld a,(bk_nh)
         ld b,a
-        ld a,BK_CX
+        ld a,(vm_cx)
 bk_hmmm:                        ; HMMM: SX H, SY on the stack, DX A, DY DE, NX C, NY B
         ld (cmd_p+4),a
         xor a
@@ -931,14 +1055,69 @@ bj51b:
         sub (iy+7)
         add a,(iy+0)
         ld (cmd_p),a
-        ld l,(iy+1)             ; SY = the slab's y (the vertical maps: in the band at BK_BY)
-        ld h,(iy+2)
-        ld a,(st_flags)
+        ld a,(st_flags)         ; (the maps of one page: the box is the picture's lines, as before a8)
         rrca
+        jr nc,bj51p
+        ld a,(vm_nvt)           ; its rows within the box (the rows test's cut vt, F5a's a8): from
+        ld b,a                  ; s' = max(r0, vt) to min(r0 + h, vt + nh)
+        ld a,(iy+5)
+        cp b
         jr nc,bj51c
-        ld de,BK_BY
-        add hl,de
+        ld a,b
 bj51c:
+        ld e,a                  ; E = s'
+        ld a,(bk_nh)
+        add a,b
+        ld d,a                  ; D = vt + nh
+        ld a,(iy+5)
+        add a,(iy+4)
+        cp d
+        jr c,bj51d
+        ld a,d
+bj51d:
+        sub e
+        ret c                   ; (none of its rows in the box)
+        ret z
+        ld (cmd_p+10),a         ; NY
+        ld a,e
+        sub (iy+5)
+        ld l,a                  ; SY = the home's band (vm_by) + the slab's y + s' - r0
+        ld h,0
+        ld a,(iy+1)
+        add a,l
+        ld l,a
+        ld a,(iy+2)
+        adc a,h
+        ld h,a
+        push de
+        ld de,(vm_by)
+        add hl,de
+        ld (cmd_p+2),hl
+        pop de
+        ld a,e                  ; (its row in the box: s' - vt)
+        sub b
+        ld e,a
+        ld l,c                  ; DX = BK_SX + px + s - ux
+        ld h,0
+        push de
+        ld de,(bk_px)
+        add hl,de
+        ld de,(bk_ux)
+        or a
+        sbc hl,de
+        pop de
+        ld a,l
+        add a,BK_SX
+        ld (cmd_p+4),a
+        ld a,(bk_uy)            ; DY = BK_SY + the box's line - the union's + s' - vt
+        ld b,a
+        ld a,(bk_ny)
+        sub b
+        add a,e
+        jr bj51q
+bj51p:
+        ld l,(iy+1)             ; SY = the slab's y (page 0's lines 0-31)
+        ld h,(iy+2)
         ld (cmd_p+2),hl
         ld l,c                  ; DX = BK_SX + px + s - ux
         ld h,0
@@ -950,18 +1129,19 @@ bj51c:
         ld a,l
         add a,BK_SX
         ld (cmd_p+4),a
+        ld a,(iy+4)             ; NY = its height
+        ld (cmd_p+10),a
         ld a,(bk_uy)            ; DY = BK_SY + the picture's line - the union's + the slab's first row
         ld b,a
         ld a,(bk_ny)
         sub b
         add a,(iy+5)
+bj51q:
         ld l,a
         ld h,0
         ld de,BK_SY
         add hl,de
         ld (cmd_p+6),hl
-        ld a,(iy+4)             ; NY = its height
-        ld (cmd_p+10),a
         xor a
         ld (cmd_p+1),a
         ld (cmd_p+5),a
@@ -974,14 +1154,14 @@ bj51c:
         ld hl,cmd_p
         jp vdp_cmd_go
 bj51_end:
-        ld a,52
+        ld a,56                 ; (the over-objects' pictures back over it next)
         ld (ed_job),a
         ret
 bj52:                           ; the scratch onto the page being built (the V9938's, its copy made)
         xor a
         ld c,1
         call bk_ucopy
-        call gn_copy
+        call vm_copy
         ret nc
         ld a,53
         ld (ed_job),a
@@ -990,18 +1170,25 @@ bj53:                           ; then onto the page shown
         xor a
         ld c,0
         call bk_ucopy
-        call gn_copy
+        call vm_copy
         ret nc
         ld a,54
         ld (ed_job),a
         ret
-bj54:                           ; (drawn: the box drawn is the new one)
+bj54:                           ; (drawn: the box drawn is the new one, its background at the cache's top)
+        ld a,(vm_ej)
+        or a
+        jr nz,bj62              ; (an end through the scratch: none drawn)
         ld hl,bk_nx
         ld de,bk_dx
         ld bc,7
         ldir
         ld hl,(bk_px)
         ld (bk_dpx),hl
+        xor a
+        ld (vm_org),a
+        ld a,(vm_nvt)
+        ld (vm_dvt),a
         ld a,1
         ld (BK_ANY),a
 bj_next:                        ; the job's end: the next one at once if the bike has moved meanwhile (not
@@ -1018,7 +1205,7 @@ bj_next:                        ; the job's end: the next one at once if the bik
 bj60:                           ; its end: the cache onto the page being built
         ld c,1
         call bk_dcopy
-        call gn_copy
+        call vm_copy
         ret nc
         ld a,61
         ld (ed_job),a
@@ -1026,7 +1213,7 @@ bj60:                           ; its end: the cache onto the page being built
 bj61:                           ; then onto the page shown
         ld c,0
         call bk_dcopy
-        call gn_copy
+        call vm_copy
         ret nc
         ld a,62
         ld (ed_job),a
@@ -1037,4 +1224,580 @@ bj62:                           ; (none drawn)
         ld (bk_dx+1),a
         xor a
         ld (BK_ANY),a
-        jr bj_next
+        ld (vm_ej),a
+        ld (vm_org),a
+        ld (vm_dvt),a
+        jp bj_next
+
+; --- the actor's class and home (F5a's a8, docs/F5_DESIGN.md 6.2 items 2-3, 6.3)
+vm_class:                       ; IX -> a logic slot: B = its object's class (vm_ctab's index + 1; 0: the slot
+        ld b,0                  ; free, or its type no class's); A, C, DE, HL spent
+        ld a,(ix+0)
+        or a
+        ret z
+        ld a,(ix+SL_TYPE)
+        ld c,a
+        ld hl,vm_ctab
+        ld de,VC_LEN
+vmc1:
+        ld a,(hl)
+        or a
+        jr z,vmc2               ; (the table's end)
+        inc b
+        cp c
+        ret z
+        add hl,de
+        jr vmc1
+vmc2:
+        ld b,a
+        ret
+vm_cent:                        ; HL -> the actor's class's entry (vm_cls 1 on); DE, A spent
+        ld a,(vm_cls)
+        ld hl,vm_ctab-VC_LEN
+        ld de,VC_LEN
+vce1:
+        add hl,de
+        dec a
+        jr nz,vce1
+        ret
+vm_home:                        ; its class's sets' first bank (the value of its RAM byte, the map's set-up's),
+        call vm_cent            ; pictures' table and reader into vm_bk, vm_pics, vm_rdr, its home's first
+        inc hl                  ; HM_SLOTS bytes (st_flags bit 0: the vertical maps') into vm_cx .. vm_by
+        ld e,(hl)               ; (VC_PICS)
+        inc hl
+        ld d,(hl)
+        ld (vm_pics),de
+        inc hl
+        ld e,(hl)               ; (VC_BANK)
+        inc hl
+        ld d,(hl)
+        ld a,(de)
+        ld (vm_bk),a
+        inc hl
+        ld e,(hl)               ; (VC_PIC)
+        inc hl
+        ld d,(hl)
+        ld (vm_rdr),de
+        call vm_hrec
+        ld de,vm_cx
+        ld bc,HM_SLOTS
+        ldir
+        ret
+vm_hrec:                        ; HL -> the actor's home record (its class's, for the map's kind)
+        call vm_cent
+        ld de,VC_HOME
+        add hl,de
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        ld a,(st_flags)
+        rrca
+        ret nc
+        ld de,HM_LEN
+        add hl,de
+        ret
+vm_frame:                       ; IX -> the slot: its class's picture reader (bk_np, bk_nf; NC: none)
+        ld hl,(vm_rdr)
+        jp (hl)
+bk_frame:                       ; the motorcycle's: its frame 1-5 and its facing
+        ld a,(ix+SL_FRAME)
+        dec a
+        cp 5
+        ret nc
+        inc a
+        ld (bk_np),a
+        ld a,(ix+SL_FACE)
+        and 1
+        ld (bk_nf),a
+        scf
+        ret
+vm_ybase:                       ; C = the first page line of the rows the ring holds (16 dr0's low byte) on the
+        ld c,0                  ; vertical maps, 0 on the maps of one page
+        ld a,(st_flags)
+        rrca
+        ret nc
+        ld a,(dr0)
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld c,a
+        ret
+
+; --- vm_copy (F5_DESIGN 6.2 item 5, 6.4 item 6): gn_copy split at the vertical maps' ring seam (page line
+; 255 to 0): the lines to 255 first, then from line 0, the scratch's or the cache's side that many lines
+; on (each part in two at the V9958's page edge: up to four HMMMs). NC: called again for the next part
+vm_copy:
+        ld a,(st_flags)
+        rrca
+        jp nc,gn_copy
+        ld a,(gc_y)
+        ld b,a
+        ld a,(gc_h)
+        add a,b
+        jp nc,gn_copy           ; (within the page)
+        jp z,gn_copy            ; (to line 255 exactly)
+        ld c,a                  ; C = the lines past the seam
+        ld a,(vm_vp)
+        or a
+        jr nz,vmcp2
+        ld a,(gc_h)             ; part 1: from gc_y to line 255
+        push af
+        sub c
+        ld (gc_h),a
+        call gn_copy
+        pop bc
+        ld a,b
+        ld (gc_h),a
+        ret nc                  ; (its second x part to come)
+        ld a,1
+        ld (vm_vp),a
+        or a                    ; (NC: the part past the seam next)
+        ret
+vmcp2:
+        ld a,(gc_h)             ; part 2: line 0 on, C lines; the other side past part 1's lines
+        sub c
+        ld e,a
+        ld d,0
+        ld hl,(gc_oy)
+        push hl
+        add hl,de
+        ld (gc_oy),hl
+        ld a,(gc_y)
+        push af
+        xor a
+        ld (gc_y),a
+        ld a,(gc_h)
+        push af
+        ld a,c
+        ld (gc_h),a
+        call gn_copy
+        pop bc
+        ld a,b
+        ld (gc_h),a
+        pop bc
+        ld a,b
+        ld (gc_y),a
+        pop hl
+        ld (gc_oy),hl
+        ret nc
+        xor a
+        ld (vm_vp),a
+        scf
+        ret
+
+; --- the over-objects (F5_DESIGN 6.2 item 6): the grenades' two slots (msx/gren.asm) and the crates'
+; explosion (msx/boom.asm) stay over a mover. Its job takes their pictures out of the scratch where they
+; meet its union (step 55: each one's cache's part over it) before it captures its background, and after
+; its slabs takes their caches' parts again from the scratch (what is under them now) and puts their
+; pictures back over it (step 56). Their own jobs share ed_job: none runs between these steps.
+bj55:
+        ld a,(vm_ov)
+        or a
+        jr nz,bj55c
+        call vm_oany            ; (none drawn: steps 55 and 56 pass at once)
+        jr nz,bj55c
+        ld a,12
+        ld (vm_ov),a
+        ld a,49
+        ld (ed_job),a
+        ret
+bj55c:
+        ld a,(vm_ov)
+        cp 3
+        jr nc,bj55e
+        inc a
+        ld (vm_ov),a
+        dec a
+        call vm_obj
+        ret nc
+        call vm_isect
+        ret nc
+        ld a,(vm_ov)
+        dec a
+        call vm_ocache          ; HMMM: its cache's part -> the scratch
+        call vm_opos
+        call vm_src
+        call vm_spos
+        call vm_dst
+        ld a,0D0h
+        jp vm_ocmd
+bj55e:
+        ld a,(vm_ov)            ; (12: none drawn, kept for 56)
+        cp 12
+        jr z,bj55f
+        xor a
+        ld (vm_ov),a
+bj55f:
+        ld a,49
+        ld (ed_job),a
+        ret
+bj56:                           ; vm_ov: the object x 4 + its phase: 0 its cache's part from the scratch,
+        ld a,(vm_ov)            ; 1 the grenade's mask (AND) or the explosion's picture (TIMP), 2 the
+        cp 3*4                  ; grenade's colours (TIMP)
+        jr nc,bj56e
+        ld c,a
+        and 3
+        ld b,a                  ; B = the phase
+        cp 3
+        jr nc,bj56n
+        ld a,c
+        cp 2*4+2
+        jr nc,bj56n
+        rrca
+        rrca
+        and 3                   ; A = the object
+        push bc
+        call vm_obj
+        call c,vm_isect
+        pop bc
+        jr nc,bj56n
+        ld hl,vm_ov
+        inc (hl)
+        ld a,b
+        or a
+        jr nz,bj56p
+        call vm_spos            ; phase 0: HMMM the scratch's part -> its cache
+        call vm_src
+        ld a,(vm_ov)
+        rrca
+        rrca
+        and 3
+        call vm_ocache
+        call vm_opos
+        call vm_dst
+        ld a,0D0h
+        jp vm_ocmd
+bj56n:
+        ld a,(vm_ov)
+        and 0FCh
+        add a,4
+        ld (vm_ov),a
+        ret
+bj56e:
+        xor a
+        ld (vm_ov),a
+        ld a,52
+        ld (ed_job),a
+        ret
+bj56p:                          ; phase 1 or 2: its picture over the scratch
+        ld a,(vm_ov)
+        rrca
+        rrca
+        and 3
+        cp 2
+        jr z,bj56b
+        ld a,(iy+5)             ; a grenade (IY: vm_obj's): its 16-px picture at its box's x + its offset
+        ld hl,(vm_obx)
+        ld e,a
+        ld d,0
+        add hl,de
+        ld (vm_obx),hl
+        ld de,(vm_ox)
+        call bk_max             ; from max(the part's x, the picture's) ...
+        push hl
+        ld hl,(vm_obx)
+        ld de,16
+        add hl,de
+        push hl
+        ld hl,(vm_ox)
+        ld a,(vm_ow)
+        ld e,a
+        ld d,0
+        add hl,de
+        pop de
+        call bk_min             ; ... to min(their rights)
+        pop de
+        ld (vm_ox),de
+        or a
+        sbc hl,de
+        ret c                   ; (none of the picture there: no command)
+        ret z
+        ld a,l
+        ld (vm_ow),a
+        ld a,(iy+4)             ; its picture's x: 32 f, its colours 16 on
+        and 3
+        rrca
+        rrca
+        rrca
+        dec b
+        ld c,091h               ; (phase 1: the mask, LMMM AND)
+        jr z,bj56g
+        add a,16
+        ld c,098h               ; (phase 2: the colours, LMMM TIMP)
+bj56g:
+        ld d,a
+        ld hl,GN_Y
+        push bc
+        call vm_opos
+        call vm_src
+        call vm_spos
+        call vm_dst
+        pop bc
+        ld a,c
+        jp vm_ocmd
+bj56b:                          ; the explosion: its picture on the pages (bm_df) over the scratch, TIMP
+        ld a,(ED_PH+9)
+        ld b,a
+        xor a
+bj56c:
+        dec b
+        jr z,bj56d
+        add a,BM_W
+        jr bj56c
+bj56d:
+        ld d,a
+        ld hl,BM_Y
+        call vm_opos
+        call vm_src
+        call vm_spos
+        call vm_dst
+        ld a,098h
+        jp vm_ocmd
+
+vm_oany:                        ; NZ when a grenade's or the crates' explosion's picture is on the pages
+        ld a,(gn_s+2)
+        ld hl,gn_s+GS_LEN+2
+        and (hl)
+        inc a
+        ret nz                  ; (a grenade's box drawn: its x not FFFFh)
+        ld a,(ED_PH)
+        or a
+        jr nz,voa_no
+        ld a,(ED_PH+9)          ; (bm_df)
+        or a
+        ret
+voa_no:
+        xor a
+        ret
+vm_omeet:                       ; (its picture taken off) the union := the box drawn: C when an over-object's
+        ld hl,(bk_dx)           ; picture meets it
+        ld (bk_ux),hl
+        ld a,(bk_dy)
+        ld (bk_uy),a
+        ld a,(bk_dw)
+        ld (bk_uw),a
+        ld a,(bk_dh)
+        ld (bk_uh),a
+        xor a
+vmm1:
+        push af
+        call vm_obj
+        call c,vm_isect
+        jr c,vmm2
+        pop af
+        inc a
+        cp 3
+        jr c,vmm1
+        ret
+vmm2:
+        pop af
+        scf
+        ret
+vm_obj:                         ; A = an over-object (0-1 the grenades' slots, 2 the crates' explosion): C when
+        cp 2                    ; its picture is on the pages: HL its box's map x, A its page line, B its
+        jr z,vmo_bm             ; width, C its height (IY -> its grenade slot)
+        ld iy,gn_s
+        or a
+        jr z,vmo1
+        ld iy,gn_s+GS_LEN
+vmo1:
+        ld a,(iy+2)
+        inc a
+        ret z                   ; (none drawn)
+        ld l,(iy+1)
+        ld h,(iy+2)
+        ld a,(iy+3)
+        ld bc,GN_BW*256+GN_BH
+        scf
+        ret
+vmo_bm:
+        ld a,(ED_PH)            ; (its bytes are ED-209's once it comes)
+        or a
+        ret nz
+        ld a,(ED_PH+9)          ; (bm_df: its picture on the pages, 0 none; bm_x, bm_y)
+        or a
+        ret z
+        ld hl,(ED_PH+3)
+        ld a,(ED_PH+5)
+        ld bc,BM_W*256+BM_H
+        scf
+        ret
+vm_isect:                       ; HL = an over-object's box's map x, A its page line, B its width, C its
+        ld (vm_obx),hl          ; height: C when it meets the union, vm_ox .. vm_oh the part they share
+        ld (vm_oby),a           ; (lines from the first of the rows the ring holds: the seam)
+        push bc
+        ld de,(bk_ux)
+        call bk_max
+        ld (vm_ox),hl
+        pop bc
+        push bc
+        ld hl,(vm_obx)
+        ld e,b
+        ld d,0
+        add hl,de
+        push hl
+        ld hl,(bk_ux)
+        ld a,(bk_uw)
+        ld e,a
+        add hl,de
+        pop de
+        call bk_min
+        ld de,(vm_ox)
+        or a
+        sbc hl,de
+        pop bc
+        jr c,vmi_no
+        jr z,vmi_no
+        ld a,l
+        ld (vm_ow),a
+        push bc
+        call vm_ybase           ; C = the rows' first page line
+        ld a,(vm_oby)
+        sub c
+        ld d,a                  ; D = its top
+        ld a,(bk_uy)
+        sub c
+        ld e,a                  ; E = the union's top
+        ld a,c
+        pop bc
+        push af
+        ld a,d
+        cp e
+        jr nc,vmi1
+        ld a,e
+vmi1:
+        ld h,a                  ; H = the part's top
+        ld a,c
+        dec a
+        add a,d
+        ld l,a                  ; L = its last line
+        ld a,(bk_uh)
+        dec a
+        add a,e                 ; the union's last line
+        cp l
+        jr c,vmi2
+        ld a,l
+vmi2:
+        sub h
+        jr c,vmi_no2
+        inc a
+        ld (vm_oh),a
+        pop af
+        add a,h
+        ld (vm_oy),a
+        scf
+        ret
+vmi_no2:
+        pop af
+vmi_no:
+        or a
+        ret
+vm_ocache:                      ; A = an over-object: D = its cache's x, HL = its line (page 3)
+        ld hl,BM_Y
+        ld d,BM_CX
+        cp 2
+        ret z
+        ld hl,GN_Y
+        ld d,GN_CX
+        or a
+        ret z
+        ld d,GN_CX+GN_BW
+        ret
+vm_opos:                        ; D = the x of the object's box in a VRAM picture (its cache's, its picture's),
+        push hl                 ; HL = its line: E = the shared part's x there, HL = its line (BC spent)
+        ld hl,(vm_ox)
+        ld bc,(vm_obx)
+        or a
+        sbc hl,bc
+        ld a,l
+        add a,d
+        ld e,a
+        ld a,(vm_oby)
+        ld b,a
+        ld a,(vm_oy)
+        sub b
+        pop hl
+        add a,l
+        ld l,a
+        ret nc
+        inc h
+        ret
+vm_spos:                        ; E = the shared part's x in the scratch, HL = its line
+        ld hl,(vm_ox)
+        ld de,(bk_ux)
+        or a
+        sbc hl,de
+        ld a,l
+        add a,BK_SX
+        ld e,a
+        ld a,(bk_uy)
+        ld b,a
+        ld a,(vm_oy)
+        sub b
+        ld l,a
+        ld h,0
+        ld bc,BK_SY
+        add hl,bc
+        ret
+vm_src:                         ; SX E, SY HL
+        ld a,e
+        ld (cmd_p),a
+        xor a
+        ld (cmd_p+1),a
+        ld (cmd_p+2),hl
+        ret
+vm_dst:                         ; DX E, DY HL
+        ld a,e
+        ld (cmd_p+4),a
+        xor a
+        ld (cmd_p+5),a
+        ld (cmd_p+6),hl
+        ret
+vm_ocmd:                        ; A = the command: NX vm_ow, NY vm_oh; issued (the VDP idle)
+        ld (cmd_p+14),a
+        ld a,(vm_ow)
+        ld (cmd_p+8),a
+        ld a,(vm_oh)
+        ld (cmd_p+10),a
+        xor a
+        ld (cmd_p+9),a
+        ld (cmd_p+11),a
+        ld (cmd_p+12),a
+        ld (cmd_p+13),a
+        ld hl,cmd_p
+        jp vdp_cmd_go
+
+; --- the classes and their homes (F5_DESIGN 6.2 item 3, 6.3). A class: the logic type it draws, its
+; pictures' table (5 bytes a picture and facing: set, width, height, ax, ay), the RAM byte holding its
+; sets' first bank, its picture reader (IX -> the slot: bk_np, bk_nf; NC none), its homes (the maps of one
+; page', then the vertical maps'). A home: its cache's x, line (word), widest and highest box, its slabs'
+; band's first VRAM line (word), then three rectangles of tile slots held while it lives (first and
+; last row, first and last column; first row FFh: none). The scratch (BK_SX, BK_SY: BK_UW x BK_UH) is
+; every class's.
+VC_PICS:   equ 1
+VC_BANK:   equ 3
+VC_PIC:    equ 5
+VC_HOME:   equ 7
+VC_LEN:    equ 9
+        if (VC_PICS-1) | (VC_BANK-3) | (VC_PIC-5)
+        error "msx/bikevdp.asm: vm_home reads a class's entry in its order"
+        endif
+HM_SLOTS:  equ 7
+HM_LEN:    equ 19
+vm_ctab:
+        db 005h                 ; the motorcycle (msx/bike.asm, the street slot's $05)
+        dw bk_pics, bk_b, bk_frame, bk_homes
+        db 0                    ; (the end)
+bk_homes:                       ; the motorcycle's: its cache at x 64-143, lines 688-767 (80 x 80: the tile
+        db BK_CX                ; cache's rows 11-15, columns 4-8), the scratch's slots (rows 10-15, columns
+        dw BK_CY                ; 9-15); its slabs in page 0's lines 0-31 on the maps of one page (above the
+        db BK_W, BK_W           ; play field), in page 2's lines 640-671 (rows 8-9, F4b-2) on the vertical
+        dw 0                    ; maps
+        db 11, 15, 4, 8, 10, 15, 9, 15, 0FFh, 0, 0, 0
+        db BK_CX
+        dw BK_CY
+        db BK_W, BK_W
+        dw BK_BY
+        db 8, 9, 0, 15, 11, 15, 4, 8, 10, 15, 9, 15
