@@ -202,7 +202,13 @@ The user's order (2026-11-09, after test32): the music and the sound effects nex
     (state 3) plays the pair, its row the cry's + 8. Every other request takes its old path (26
     T-states more for the test). The SCC's channel recorded at the punch is the pair's PCM, -0.07 dB
     against MAME's own mix (build/archive/m2/punch/punch.md);
-  - left as they were: a VBL between the two requests (the window is 0.2-0.3 ms after $3F for the
-    street thug, 1.0-1.7 ms for a $01: $3F starts, the cry replaces it a frame later; none in 29
-    punch kills of the labs), the cry before the punch, and a third sound of the same frame (map 2's
-    walks: $0B, $10 or the freed hostage's $4F, one frame each in eleven runs).
+  - a VBL between the two requests (0.2-0.3 ms apart for the street thug, 1.0-1.7 ms for a $01:
+    about 1-2 % and 6-10 % of the kills) put them in two batches, and the cry cut $3F after a frame.
+    pv_hold (the main thread's decision): when a batch's last request is $3F and it waits in the slot
+    (state 3), it is held one VBL (PS_HOLD), not started, the channel silent; in the next batch a cry
+    makes the pair, anything else is asked against it as before, and after that batch it starts (or
+    what took its place), a VBL (16.7 ms) late. A punch that does not kill plays $3F a VBL later than
+    before; nothing else is held. Lab (a VBL forced between the requests, Expert and HB-F1XDJ): before,
+    0 pairs in 8 splits (the cry cut $3F); after, 7 pairs of 7, each to its end;
+  - left as they were: the cry before the punch, and a third sound of the same frame (map 2's walks:
+    $0B, $10 or the freed hostage's $4F, one frame each in eleven runs).

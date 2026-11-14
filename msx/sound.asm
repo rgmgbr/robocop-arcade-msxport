@@ -75,7 +75,9 @@ PS_PRI:     equ 14              ;   its priority
 PS_AGE:     equ 15              ;   its start's number (pcm_age)
 PS_CMD:     equ 16              ;   the command
 PS_M:       equ 17              ;   samples written ahead of the read point (slot 1's refill comes
-PS_SIZE:    equ 20              ;   after slot 0's: 6 against 5)
+                                ;   after slot 0's: 6 against 5)
+PS_HOLD:    equ 18              ;   nonzero: his punch's $3F (state 3) held by the last batch (pv_hold)
+PS_SIZE:    equ 20
 
 MV_PTR:     equ 0               ; a voice (MV_SIZE bytes from mus_v): word, its next record
 MV_BANK:    equ 2               ;   its bank
@@ -604,6 +606,8 @@ x_pcm_vbl:                      ; (the VBL, interrupts off) the VBL's refill fir
         or a
         ld a,0
         call nz,pcm_sync        ; event 0
+        ld a,(sfx_qh)           ; (the batch's first request: pv_hold reads its last)
+        push af
 pv_q:
         ld a,(sfx_qh)
         ld hl,sfx_qt
@@ -620,6 +624,8 @@ pv_q:
         call pcm_req
         jr pv_q
 pv_s:
+        pop bc
+        call pv_hold
         ld a,(pcm_new)          ; one to start with none playing: their line interrupts from the next
         or a
         jr z,pv_x
@@ -645,6 +651,48 @@ pv_x2:
         pop ix
         pop de
         ret
+
+; B = sfx_qh before this batch. His punch's $3F and the thug's cry come in one tick, but a VBL may fall
+; between their requests (0.2-1.7 ms apart): then the cry, in the next batch, would cut $3F after a
+; frame. So when a batch's last request is $3F and it waits in the slot (state 3), it is held one VBL:
+; not started, the channel silent. In the next batch a cry makes the pair (pq_cmd: state 3, $3F);
+; anything else is asked as before against it, and after that batch it starts (or what took its place),
+; a VBL late. Nothing else is held.
+pv_hold:
+        ld hl,pcm_s+PS_HOLD     ; the one held by the last batch: it starts now (pq_take has asked for
+        ld a,(hl)               ; a sound that took its place already)
+        or a
+        jr z,ph1
+        ld (hl),0
+        ld a,(pcm_s+PS_ON)
+        cp 3
+        jr nz,ph1
+        ld a,1
+        ld (pcm_new),a
+ph1:
+        ld a,(sfx_qh)           ; this batch's last request
+        cp b
+        ret z                   ; (none)
+        dec a
+        and 7
+        ld e,a
+        ld d,0
+        ld hl,sfx_qb
+        add hl,de
+        ld a,(hl)
+        cp 03Fh
+        ret nz
+        ld a,(pcm_s+PS_ON)      ; $3F waiting in the slot
+        cp 3
+        ret nz
+        ld a,(pcm_s+PS_CMD)
+        cp 03Fh
+        ret nz
+        ld (pcm_s+PS_HOLD),a
+        xor a
+        ld (pcm_new),a
+        ld ix,pcm_s             ; (a sound it took the slot from stops now: its refills have ended)
+        jp ps_quiet
 
 x_pcm_line:                     ; (a line interrupt of the effects', interrupts off: PCM_ISR has kept
         push ix                 ; AF, BC, DE, HL) its refill
