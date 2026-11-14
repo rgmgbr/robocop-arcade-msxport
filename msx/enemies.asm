@@ -167,7 +167,15 @@ en_step:
 et1:
         call en_ai              ; (its type's handler: obj_02 runs for a killed gunman too)
 et2:
+        ld a,(cur_slot)         ; (a killed gunman still in his field slot keeps his place: he falls
+        cp 2                    ; once in sprite slot 1, msx/field.asm fo_handover)
+        jr c,ets3
+        ld a,(en_dead)
+        or a
+        jr nz,ets4
+ets3:
         call en_move            ; obj_after
+ets4:
         ld a,(en_on)
         or a
         ret z

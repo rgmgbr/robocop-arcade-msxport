@@ -264,8 +264,13 @@ fcd2:
 
 ; (the objects' job, fo_feed to fo_go: msx/fojob.asm, in the engine bank FAR5 since room r1)
 
-; A killed gunman's fall (frame 4 on) goes to sprite slot 1 when it is free (the working block
-; copied there: it falls, lands and lies there as the sprites' gunmen do); else he is gone at once.
+; A killed gunman goes to sprite slot 1 when it is free, from his death's first tick (the working
+; block copied there): he falls at once, with no hop (obj_02 $6770: +$27 = 4, gravity from the tick
+; after the kill, MAME m1n: y 359 to 479 in 22 ticks), lands and lies there as the sprites' gunmen do.
+; The copy's sprites are prepared at once (en_prep, slot 1's draw block: db_ptr gives it to the field
+; slots), so the picture that loses him from the field has him in sprites. While slot 1 is busy his hit
+; pose (frame 3) waits in the field slot at his place (en_step: no move there); from frame 4 on, with
+; slot 1 still busy, he is gone at once.
 fo_handover:
         ld a,(en_on)
         or a
@@ -273,17 +278,20 @@ fo_handover:
         ld a,(en_dead)
         or a
         ret z
-        ld a,(en_frame)
-        cp 4
-        ret c
         ld a,(sl_blk+SL_LEN)    ; slot 1's en_on
         or a
-        jr nz,foh1
+        jr nz,foh0
         ld hl,en_on
         ld de,sl_blk+SL_LEN
         ld bc,SL_LEN
         ldir
+        call en_prep
 foh1:
         xor a
         ld (en_on),a
         ret
+foh0:
+        ld a,(en_frame)
+        cp 4
+        ret c
+        jr foh1
