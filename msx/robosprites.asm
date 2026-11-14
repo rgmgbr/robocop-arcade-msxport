@@ -311,17 +311,30 @@ rs_hd:
         call en_room            ; (a dying enemy gives way when the rows cannot all be drawn: ram2.asm)
         xor a
         ld (n_en),a
-        ld de,sat_buf
-        ld iy,db_blk+DB_LEN     ; the enemies' rows first, in front of him as the arcade draws them:
-        call en_rows            ; MXC06 draws the list's first entries on top (MAME's robocop draws it
-        ld iy,db_blk            ; backwards) and sprites_build copies the thugs' lists before his; the
-        call en_rows            ; slot up high first (its picture mostly still: its place and colour
-                                ; rows stay put), then the street's
-        call robo_rows          ; his rows after them
-        call eb_rows            ; the bullets behind him ($FFAB52 is copied after his list)
-        call sh_rows            ; his shots behind them (MAME: after his entries; after $FFAB52 assumed)
-        ld a,216
-        ld (de),a
+        ld de,sat_buf           ; the rows, in the table's 32 by the budget's order (sat_buf: the enemies',
+        ld iy,db_blk+DB_LEN     ; the slot up high first, then the street's; his; the bullets'; his
+        call en_rows            ; shots'), then the attribute table in the arcade's order: the last
+        ld iy,db_blk            ; entry on top (MXC06 draws the list backwards, MAP2_TRUTH 2.9:
+        call en_rows            ; sprites_build copies the lists 1-3 and 5, his, $FFAB52's bullets,
+        call robo_rows          ; $FFB14A's shots, list 4 last): an explosion's slot ($0E, list 4) on
+        call eb_rows            ; top, his shots, the bullets, RoboCop, the other enemies (the slot up
+        call sh_rows            ; high in front of the street's), each set's colour rows at those
+        ld d,SPR0               ; places (the user's choice, 2026-11-13: the thugs pass behind him)
+        ld bc,0E00h
+        call en_pass            ; the explosions' places
+        ld a,d
+        ld (sh_place),a
+        ld hl,n_sh
+        add a,(hl)
+        ld (b_place),a
+        ld hl,n_eb
+        add a,(hl)
+        ld (r_place),a
+        ld hl,n_robo
+        add a,(hl)
+        ld d,a
+        ld bc,0
+        call en_pass            ; the others' places
         call rs_upload          ; his patterns and colour rows into the set being written: E = the set
         push de
         call feed_step
@@ -341,30 +354,99 @@ rs_hd:
         jr z,rs4
         ld hl,02A00h+4*SPR0     ; 1EA00h
 rs4:
-        ld a,(n_en)
-        ld b,a
-        ld a,(n_robo)
-        add a,b
-        ld b,a
-        ld a,(n_eb)
-        add a,b
-        ld b,a
-        ld a,(n_sh)
-        add a,b
-        add a,a
-        add a,a
-        inc a
-        ld b,a                  ; 4 (the enemy's + his + the bullets + the shots) + 1 bytes
         ld a,7
         call vram_ati
-        ld hl,sat_buf
+        ld bc,0E01h             ; the explosions' rows
+        call en_pass
         ld c,VDP_DATA
-        call outi_b
+        ld a,(n_en)             ; his shots' rows (after the enemies', his and the bullets' in sat_buf)
+        ld hl,n_robo
+        add a,(hl)
+        ld b,a
+        ld hl,n_eb
+        add a,(hl)
+        add a,a
+        add a,a
+        ld l,a
+        ld h,sat_buf/256
+        ld a,(n_sh)
+        call sat_seg
+        ld a,b                  ; the bullets'
+        add a,a
+        add a,a
+        ld l,a
+        ld h,sat_buf/256
+        ld a,(n_eb)
+        call sat_seg
+        ld a,(n_en)             ; his
+        add a,a
+        add a,a
+        ld l,a
+        ld h,sat_buf/256
+        ld a,(n_robo)
+        call sat_seg
+        ld bc,1                 ; the other enemies'
+        call en_pass
+        ld a,216                ; the table's end
+        out (VDP_DATA),a
         pop de
         push de
         call eb_colours         ; the bullets' colour rows, after his
         pop de
         jp sh_colours           ; the shots', after the bullets'
+
+en_pass:                        ; B = 0Eh: the slots holding an explosion (list 4), 0: the others; C = 0:
+        ld e,0                  ; their places (DR_PLACE = D on), 1: their rows to the VDP (sat_buf: the
+        ld iy,db_blk+DB_LEN     ; slot up high's first, E its rows' offset there)
+        ld a,(sl_blk+SL_LEN+1)
+        call enp1
+        ld iy,db_blk
+        ld a,(sl_blk+1)
+enp1:                           ; A = the slot's type, IY -> its draw block
+        cp 00Eh
+        jr z,enp2
+        xor a
+enp2:
+        cp b
+        jr nz,enp9
+        ld a,c
+        or a
+        jr nz,enp3
+        ld (iy+DR_PLACE),d
+        ld a,(iy+DR_NROWS)
+        add a,d
+        ld d,a
+        jr enp9
+enp3:
+        push bc
+        push de
+        ld l,e
+        ld h,sat_buf/256
+        ld a,(iy+DR_NROWS)
+        ld c,VDP_DATA
+        call sat_seg
+        pop de
+        pop bc
+enp9:
+        ld a,(iy+DR_NROWS)
+        add a,a
+        add a,a
+        add a,e
+        ld e,a
+        ret
+
+sat_seg:                        ; HL -> rows, A = their count (0: none): to the VDP (C = VDP_DATA; B kept)
+        add a,a
+        add a,a
+        ret z
+        push bc
+        ld b,a
+        call outi_b
+        pop bc
+        ret
+        if sat_buf & 255
+        error "msx/robosprites.asm: sat_buf must start a page (the table's segments: H = sat_buf / 256)"
+        endif
 
 robo_rows:                      ; DE -> his first row: his rows (n_robo), the 216 rule; DE -> after them
         ld a,(r_hid)            ; (a new life's blink: none in every other picture, the arcade's MXC06
