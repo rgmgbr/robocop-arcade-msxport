@@ -178,6 +178,9 @@ bk_scroll:                      ; NZ when the scroll has work to start first: th
         jr z,bksc1
         cp 2
         jr nz,bksc0
+        ld a,(tk_x)             ; and, while the camera needs it soon (tk_x: within PACE_D px of the shown
+        or a                    ; page's edge, msx/far2.asm x_cad_set), not even in a gap of its bands: a job
+        jr nz,bksc1             ; there made the build late and held the camera 0.3 s (the Expert, test93)
         call vdp_busy
         rrca
         jr c,bksc1
@@ -531,7 +534,8 @@ bks3:
 
 ; --- a set's slabs into the bands (A = 2 x set + facing; the CPU, the VDP's job free; IX kept)
 bk_seta:                        ; A = 2 x set + facing: its bank at 8000h, IY -> its table there (6 bytes,
-        add a,BIKE_BANK         ; then BK_SLAB a slab: tools/msxbike.py)
+        ld hl,bk_b              ; then BK_SLAB a slab: tools/msxbike.py); the map's blob (stage 1's BIKE or
+        add a,(hl)              ; maps 2-7's BK27: msx/far4.asm x_map_set)
         call map8
         ld iy,08000h
         ret

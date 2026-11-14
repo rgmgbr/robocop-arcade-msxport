@@ -770,6 +770,48 @@ build/archive/m2/conv/conv.md, sheets build/m2/conv/sheets):**
   falta eu acredito que os outros efeitos estão bem bons. não é necessário". Only the punch's pairs
   are added.
 
+**Map 2's look (F4c-3, map 2's part; 2026-11-14; report build/archive/m2/look/look.md):**
+- The map's set at its set-up (msx/far4.asm x_map_set; tools/mkrom.py --m27, the Makefile's M27MAPS 2):
+  map 1 and the maps not yet built (3, 5) keep stage 1's pictures and palette; map 2 shows maps 2-7's:
+  - its approved palette (entry 11 500) under the grades in PAL_RAM (C900h), pal_base for the VBL and
+    screen_init; READY?, PLAYER 1 and GAME OVER keep map 1's look (their edge, entry 11, map 1's dark
+    green while they show on black: x_tx_on, x_tx_off);
+  - RoboCop's delta (SPD, its records' banks rebased by mkrom), EN2, the explosion and the grenade
+    (BM27, GN27), the gunman's two atlases (FL27 palette 10 at line 768, FL28 palette 8 at line 856, the
+    field caches then in page 2's slot rows 0-3: 56 tile slots held; fo_atl), the bike's own
+    conversion (BK27, the rider in olive: the option closest to the arcade, mean dE 7.82 against the
+    table's 9.73 and its grey rider);
+  - its police car with stage 1's rules (anim.inc's an_tab by map, the V9958's 3 car rows as copies
+    in the map's blob; an_update by an_row, written only while the light's row is drawn).
+- The checks: checkframe `auto` (each map its set, each gunman his palette's atlas, each enemy
+  picture its logic's: "PICTURE NOT AS ITS TYPE MAKES IT"), two new gates (palseq: every palette write
+  its map's; texts: READY? on every map as on map 1, the cheat chain's dumps), negctl 45 controls.
+- TAG=93 (cheat): fixed 15,926 (15,950) -> 15,953 (15,977), 431 (407) free; FAR 6,297; FAR2 6,861;
+  FAR4 749; FAR5 4,989 (with the bike's wait below). ROM budget 148 -> 169 of 256 (the projection
+  about 223).
+- The gate (build/m2/look/gate_t93, against ref_f1_omsx22.tsv): every picture exact (g_m1_090 late as
+  before; m2s's dumps past map 2's end show map 3); the split, the Hotbit and Pico+ rules, the R800's
+  split, the tunes, the cheat chain, the palette by map and the texts PASS; same logic up to known VDP
+  gates on maps 1, 2, 3 (bm_on, cam_y, en_room), map 3 on the HB-F1XDJ the same throughout, map 5 on
+  the Expert parts at tick 438 where two gunmen up high take their field slots in another order (a
+  field job's end: judged by hand); speed, holds and stops fail only on rows past the walks' partings,
+  and on the same course (the replays) the new build takes +0.1 to +1.0 %.
+- For the user (test93's notes): the bike's rider now olive; the DELTA CITY billboard's towers (the
+  approved entry 11 change); the gang-8 gunmen up high; map 2's police car and its red light. Open: no
+  walk set off a thrower's grenade in map 2 (the explosion checked by a forced request).
+- The Expert's map 1 held 0.3 s at camera 502 (test93's gate; f1 never between cameras 439 and 549).
+  The cause, on the replay's identical inputs and logic: the bike's job started in a gap of a page
+  build's bands while the camera needed that build (msx/bikevdp.asm bk_scroll let b_state 2 pass with
+  the VDP idle and tk_x set; ticks 247, 248, 255); the step's few cycles had moved that race there. The
+  replay fell 0.19 s behind f1's at ticks 249-256, 0.25 s at the most. bk_scroll now waits while tk_x is
+  set (FAR5 +6 bytes). The replay: from tick 249 on at most a VBL behind f1's, 0.18-0.22 s ahead past
+  tick 1,000; the same logic to tick 1,090 (test93 535), the parting ED-209's stride. The walk: no hold
+  between cameras 439 and 565; e_m1 20-40 s f1 20 passes held, the longest 2; test93 30, 6; now 22, 3
+  (the 3 at camera 613, where each page build holds f1's walk too, 1-2 passes; the walks part from
+  21 s). C-BIOS MSX2 20-40 s: f1 18, 2; now 17, 2. The V9958 (HB-F1XDJ) never reaches the test: its
+  replays the same as test93's, tick for tick. The gate again (build/m2/look/gate_t95): test93's verdicts but
+  the speed row's e_m1 20-40 (now within) and the holds' e_m1 20-40 (the passes within, the longest +1).
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:

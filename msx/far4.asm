@@ -1,10 +1,132 @@
 ; msx/far4.asm: the fourth far bank (FAR4_BANK: tools/mkrom.py's fourth --far), the set-up bank: code
-; that runs once a game or a map (later x_map_set and the per-map palettes: docs/F5_DESIGN.md), mapped
-; at A000h while it runs as msx/far.asm's. Its jump table first, in msx/equ.inc's order (mkrom checks
-; it).
+; that runs once a game or a map, mapped at A000h while it runs as msx/far.asm's. Its jump table first,
+; in msx/equ.inc's order (mkrom checks it).
         include "main_labels.inc"
         org FAR_AT
 j_scr_init:  jp screen_init       ; (x_game_init, FAR2, through the fixed code's far4_go: msx/isr.asm)
 j_spr_init:  jp sprites_init
+j_map_set:   jp x_map_set         ; (x_game_init: the map's set; msx/far2.asm x_st_open, fg_over: the texts'
+j_tx_on:     jp x_tx_on           ;  entry 11)
+j_tx_off:    jp x_tx_off
         include "scrinit_far.asm"   ; (the screen's set-up, FAR2's until room r1)
         include "sprinit_far.asm"   ; (the sprite tables, FAR2's until room r1)
+
+; --- the map's set (docs/FULL_PORT_PLAN.md 8.6, map 2's look): stage 1's pictures and palette in map 1
+; (and in the maps whose step has not come: tools/convsets.py BUILT), maps 2-7's set in the others
+; (tools/mkrom.py --m27: mapset.inc's ms_tab). x_game_init calls it after stage_set and tc_init, before
+; screen_init (which writes the palette from pal_base) and any picture: the display off, the BIOS's
+; interrupt. Sets the palette's grades (pal_base: the fixed code's pal_grades, or the map's copied into
+; PAL_RAM, its entry 11 map 1's while READY? shows: x_tx_on), the pictures' banks (spr_hb, bm_b, gn_b,
+; fld_b, fld8_b, bk_b: the bike's maps 2-7 conversion, its rider in olive) and the field caches' line
+; (fc_y: in page 2 with the gunman's second atlas, their tile slots held).
+x_map_set:
+        call ms_pal             ; HL -> its row: its set, DE -> its palette's grades (0: stage 1's)
+        ld a,(hl)
+        ld (ms_set),a
+        ld hl,pal_grades
+        ld a,d
+        or e
+        jr z,mss1
+        ex de,hl
+        ld de,PAL_RAM
+        ld bc,32*GRADES
+        ldir
+        ld hl,PAL_RAM
+mss1:
+        ld (pal_base),hl
+        call x_tx_on            ; (READY? and PLAYER 1 come first)
+        ld hl,ms_b1             ; the pictures' banks: stage 1's, or maps 2-7's
+        ld a,(ms_set)
+        rrca
+        jr nc,mss2
+        ld hl,ms_b27
+mss2:
+        ld de,spr_hb            ; (spr_hb, bm_b, gn_b, fld_b, fld8_b, bk_b: msx/ram.inc's order)
+        ld bc,6
+        ldir
+        if (bm_b-spr_hb-1) | (gn_b-spr_hb-2) | (fld_b-spr_hb-3) | (fld8_b-spr_hb-4) | (bk_b-spr_hb-5)
+        error "msx/far4.asm: x_map_set copies spr_hb..bk_b as one row"
+        endif
+        ld hl,FC_Y              ; the field caches: page 3's line, or page 2's with the second atlas there
+        ld a,(ms_set)
+        and 2
+        jr z,mss4
+        ld hl,tc_ref            ; (their slots, rows 0-3 and columns 0-13: tiles.asm's clock passes them)
+        ld c,4
+mss3:
+        ld b,14
+mss3a:
+        ld (hl),2
+        inc hl
+        djnz mss3a
+        inc hl
+        inc hl
+        dec c
+        jr nz,mss3
+        if FS_X+FO_W > 14*16
+        error "msx/far4.asm: the field caches and scratch pass the slots held for them"
+        endif
+        if FO_H > 4*16
+        error "msx/far4.asm: the field caches and scratch pass the slots held for them"
+        endif
+        ld hl,FC2_Y
+mss4:
+        ld (fc_y),hl
+        ret
+ms_pal:                         ; HL -> the map's ms_tab row, DE -> its palette's grades (0: pal_grades)
+        ld a,(st_map)
+        dec a
+        ld l,a
+        add a,a
+        add a,l                 ; x 3
+        ld l,a
+        ld h,0
+        ld de,ms_tab
+        add hl,de
+        push hl
+        inc hl
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        pop hl
+        ret
+ms_b1:     db SPR_BANK, BM_BANK, GN_BANK, FLD_BANK, 0, BIKE_BANK  ; stage 1's banks (fld8_b 0: no second atlas)
+
+; --- READY?, PLAYER 1 and GAME OVER (msx/far2.asm) draw their edge in entry 11: map 1's dark green,
+; maps 2-7's red. Their look is frozen: in a map with its own palette (PAL_RAM), entry 11 is map 1's
+; while they show, on black (x_tx_on: from x_map_set, and after the game over's shutter), the map's own
+; again before its scene shows (x_tx_off: after READY? is erased, 9 VBLs before the shutter opens). The
+; VBL writes 8-15 every frame: the next VBL shows it. Map 1's palette (pal_grades) is left as it is.
+x_tx_on:
+        ld a,(pal_base+1)
+        cp PAL_RAM/256
+        ret nz
+        ld hl,pal_grades+22
+        jr txs
+x_tx_off:
+        call ms_pal
+        ld a,d
+        or e
+        ret z
+        ld hl,22
+        add hl,de
+txs:                            ; HL -> a grade's entry 11: into PAL_RAM's, each grade
+        ld de,PAL_RAM+22
+        ld b,GRADES
+txs1:
+        ld a,(hl)
+        ld (de),a
+        inc hl
+        inc de
+        ld a,(hl)
+        ld (de),a
+        push bc
+        ld bc,31
+        add hl,bc
+        ex de,hl
+        add hl,bc
+        ex de,hl
+        pop bc
+        djnz txs1
+        ret
+        include "mapset.inc"    ; (tools/mkrom.py: ms_b27, ms_tab, the maps' palettes)

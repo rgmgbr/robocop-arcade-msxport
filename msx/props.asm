@@ -10,13 +10,14 @@
 
 an_update:
         if AN_ON
-        ld a,(st_one)           ; (map 1's police car)
+        ld a,(an_row)           ; (the map's police car: its light's map row, 0 none: an_init)
         or a
         ret z
         ld hl,an_tick
         dec (hl)
         ret nz
         ld (hl),AN_TICKS
+        ld c,a
         ld a,(an_phase)
         inc a
         cp AN_PH
@@ -24,7 +25,26 @@ an_update:
         xor a
 anu1:
         ld (an_phase),a
-        ld c,a                  ; C = the phase
+        ld b,a
+        ld a,c                  ; its row drawn (dr0-dr1: the vertical maps' ring; maps 1 and 5 2-14) and
+        ld hl,dr0               ; no row job on its ring row (msx/vscroll_far.asm), else not written
+        cp (hl)
+        ret c
+        inc hl
+        cp (hl)
+        jr z,anu0
+        ret nc
+anu0:
+        inc hl
+        ld c,(hl)               ; (rj_on, rj_row)
+        inc hl
+        xor (hl)
+        and 15
+        jr nz,anu0a
+        or c
+        ret nz
+anu0a:
+        ld c,b                  ; C = the phase
         ld a,(is9958)
         or a
         jr z,anu38

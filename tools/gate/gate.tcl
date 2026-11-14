@@ -33,13 +33,13 @@ set ::GT_NEED {
         init SND_AT SND_BANK BANK_8000 FAR_AT FAR_BANK FAR2_BANK FAR3_BANK RAM2_BANK ISR_RAM ERAM MAPRAM IM2_TAB VARS RAM3_AT RAM2_AT
         GNR ed_vc
         FL_CLEAR ST_CARRY SL_LEN SL_TABN FO_N EB_LEN EB_N AN_NB CJ_END
-        tick tk_go vh_applied anu5
+        tick tk_go vh_applied anu5 iv_shpal
         vbl_count st_map st_round st_carry flow cam_x cam_y rx ry cur_r23 d_page cur_b ED_PH sh_8 sh_a
         b_state fo_busy cj_row cmd_left cmd_redo an_phase an_hi joy r_state sp_idx
         en_on en_type en_x en_y en_var en_dead en_air sl_blk fo_blk eb_tab
         r_energy lives t_min t_sec t_run ck_arm r_hurt demo mus_q
     }
-    far2 { x_game_init }
+    far2 { x_game_init x_st_open }
     snd  { mus_cmd }
 }
 

@@ -51,6 +51,8 @@ import gap3  # noqa: E402
 import holds  # noqa: E402
 import idelay  # noqa: E402
 import immscan  # noqa: E402
+import palseq  # noqa: E402
+import texts  # noqa: E402
 import light  # noqa: E402
 import r800cmp  # noqa: E402
 import speed  # noqa: E402
@@ -296,6 +298,11 @@ class Report:
         else:
             for t in ("The split (Z80)", "Writes at once in a shown line", "S#1 reads, the Hotbit's 21/29 us", "The split's interrupt delay"):
                 self.skip(t, "no raster timing log of a Z80 machine")
+        alltl = [self.p(j["tag"] + "_tl.txt") for j in scenes if j["tl"] and j["scene"] in GATE_SCENES]
+        if alltl:                       # (every machine's: the palette each map shows, map 2's look on)
+            self.add("The palette by map", palseq.run, alltl, self.a.conv)
+        else:
+            self.skip("The palette by map", "no raster timing log")
         if r8 and self.a.r800_ref:
             pairs = [(os.path.join(self.a.r800_ref, j["tag"] + "_tl.txt"), self.p(j["tag"] + "_tl.txt")) for j in r8]
             self.add("The R800's split against the reference", r800cmp.run, pairs, frames=tl_frames, maps=tl_maps)
@@ -330,9 +337,15 @@ class Report:
             self.add("Frames, the cheat chain", frames.run, cl, d, self.a.conv,
                      self.p("an/%s_full.txt" % slug("Frames, the cheat chain")), len(d), 4, "frames cheat", lists(ch),
                      wants(ch, names, lambda j, n: CHEAT_MAP[n[len(j["tag"]):]]))
+            rdy = sorted(glob.glob(self.p("dumps/*_rdy[0-9]*.vram")))
+            if rdy:                         # (READY? on each map as on map 1: map 2's look on)
+                self.add("The texts on every map", texts.run, cl, rdy)
+            else:
+                self.skip("The texts on every map", "no READY? dump in the cheat chain")
         else:
             self.skip("The cheat build's chain", "no cheat run (ch)")
             self.skip("Frames, the cheat chain", "no cheat run (ch)")
+            self.skip("The texts on every map", "no cheat run (ch)")
         # --- same logic, when its runs were made: each replay against its record
         tr = {j["tag"]: j for j in jobs if j["kind"] == "tr"}
         for j in tr.values():

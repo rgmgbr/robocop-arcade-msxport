@@ -50,10 +50,23 @@ and builds the expected picture:
 Every label a part of the check needs is required: labels without one stop the check (exit 2, "the
 check cannot judge"), never switch that part off.
 
+The conversions (map 2's look, 2026-11-14): `auto CONV` in place of the stage and the npz files takes
+the set of the map the dump's RAM says (st_map): tools/convsets.py's files(CONV, map), stage 1's for
+map 1 and the maps not yet BUILT, build/conv/m27's for the others (their scenery, palette, RoboCop with
+the maps 2-7 flash and shots, EN2, the explosion, the grenade, the bike's colours), ED-209 and the HUD
+stage 1's; the enemies' blob must be the set's (st_ebank set for EN2: "SET NOT AS ITS MAP'S"
+otherwise). Each gunman up high is drawn from the atlas of his object palette (fo_blk's en_pal: 8 the
+second one where the set has it). Each enemy sprite slot's picture must be the one its logic makes
+(the type, +$13, +$1E, the frame and facing in its slot's block, looked up in the set's blob as the
+engine's en_rec and en2_rec do): a DR_PIC that differs ("PICTURE NOT AS ITS TYPE MAKES IT") fails the
+frame whatever the pixels. The negative controls: CHECKFRAME_SET=st1|m27 forces a set,
+CHECKFRAME_ATLAS=one draws every gunman from palette 10's atlas.
+
 Prints the pixels that differ (none: "exact") and writes PREFIX_diff.png (differences in magenta
 over a darkened picture) when there are some.
 
 usage: checkframe.py <dump prefix> <ROM .labels> <stage prefix (build/conv/stage1)> <robocop_spr.npz> [enemies_spr.npz]
+       checkframe.py <dump prefix> <ROM .labels> auto <conv dir (build/conv)>
 (needs numpy and Pillow)
 """
 from __future__ import annotations
@@ -68,6 +81,8 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import convsets  # noqa: E402
+import sprblob  # noqa: E402
 from msxgrade import GRADES, grade_pal  # noqa: E402
 from msxscreen import render  # noqa: E402
 import msxhud  # noqa: E402
@@ -156,9 +171,31 @@ def crate_items(prefix: Path) -> list:
     return [o if 2 in o or 4 in o else {} for o in out]
 
 
+def ene_find(blob: bytes, ntypes: int, typ: int, pal: int, gun: int, frame: int, facing: int):
+    """Stage 1's blob ENE as msx/budget.asm en_rec searches it: (the picture, 0) or None. Its type table:
+    a key (the type, bit 7 in object palette 12, bit 6 the bursts' gun), the frames, the first id."""
+    def find(key):
+        for i in range(ntypes):
+            if blob[4 * i] == key:
+                return i
+        return None
+    key = typ | (0x80 if pal == 0x0C else 0)
+    i = None
+    if gun == 2:
+        i = find(key | 0x40)
+        if i is not None and not frame - 1 < blob[4 * i + 1]:
+            i = None
+    if i is None:
+        i = find(key)
+    if i is None:
+        return None
+    return struct.unpack_from("<H", blob, 4 * i + 2)[0] + 2 * (frame - 1) + (facing & 1), 0
+
+
 def main(argv: list[str]) -> int:
+    auto = len(argv) == 5 and argv[3] == "auto"
     if len(argv) not in (5, 6):
-        print(__doc__.strip().splitlines()[-2], file=sys.stderr)
+        print(__doc__.strip().splitlines()[-3], file=sys.stderr)
         return 2
     prefix = argv[1]
     vram = Path(prefix + ".vram").read_bytes()
@@ -166,18 +203,31 @@ def main(argv: list[str]) -> int:
     pal = [int(v) for v in Path(prefix + ".pal").read_text().split()]
     ram = Path(prefix + ".ram").read_bytes()
     lab = labels(Path(argv[2]))
-    miss = [n for n in REQUIRED if n not in lab]
+    miss = [n for n in REQUIRED + (("st_map",) if auto else ()) if n not in lab]
     if miss:                                    # (a part of the check would be switched off: none is)
         print(f"{prefix}: the check cannot judge: the labels have no {', '.join(miss)}")
         return 2
-    stage = stage_indices(Path(argv[3]))
-    spr = np.load(argv[4])
 
     def ram_b(name: str) -> int:
         return ram[lab[name] - 0xE000]
 
     def ram_w(name: str) -> int:
         return struct.unpack_from("<H", ram, lab[name] - 0xE000)[0]
+
+    if auto:                                    # (the set of the map the RAM says: tools/convsets.py)
+        try:
+            F = convsets.files(Path(argv[4]), ram_b("st_map"), os.environ.get("CHECKFRAME_SET") or None)
+        except ValueError as e:
+            print(f"{prefix}: the check cannot judge: {e}")
+            return 2
+    else:                                       # (the stage's folder holds the others; EN2 in its m27/)
+        d = Path(argv[3]).parent
+        F = {"set": None, "stage": Path(argv[3]), "robocop": Path(argv[4]),
+             "enemies": Path(argv[5]) if len(argv) == 6 else None, "enemies_format": None,
+             "field": {10: d / "field.npz"}, "boom": d / "boom.npz", "gren": d / "gren.npz",
+             "bike": d / "bike.npz", "ed209": d / "ed209.npz", "hud": d / "hud.bin"}
+    stage = stage_indices(F["stage"])
+    spr = np.load(F["robocop"])
 
     global VIEW_Y                               # (the view's first map line: the vertical maps' camera,
     if "st_viewy" in lab:                       # F4: cam_y - 256 + st_viewy; 34 in maps 1 and 5)
@@ -189,9 +239,9 @@ def main(argv: list[str]) -> int:
                     for i in range(16)], np.uint8)
 
     v9958 = ram_b("is9958") != 0
-    boxes = crate_boxes(Path(argv[3]))
+    boxes = crate_boxes(F["stage"])
     cr_drawn = [ram[lab["cr_sh"] - 0xE000 + k] for k in range(len(boxes))] if "cr_sh" in lab else None
-    stage = stage_indices(Path(argv[3]), v9958, cr_drawn)
+    stage = stage_indices(F["stage"], v9958, cr_drawn)
     cam = ram_w("cam_x")
     exp_idx = np.zeros((h, w), np.int16)
     valid = np.zeros((h, w), bool)
@@ -201,15 +251,14 @@ def main(argv: list[str]) -> int:
         adj = ((regs[18] & 15) ^ 7) - 7
         x_lo, x_hi = max(0, adj), min(256, 256 + adj)
     fo_busy_rect = None
-    fld = Path(argv[3]).parent / "field.npz"
-    if fld.exists() and "fo_pic" in lab:
+    atl = {p: np.load(f) for p, f in F["field"].items() if f.exists()}
+    if 10 in atl and "fo_pic" in lab:
         # the play-field objects (msx/field.asm): each one's picture drawn (fo_pic, fo_dy) in its
-        # rectangle (fo_mx, fo_py) over the stage, in its captured strips (fo_cap); the object whose job
-        # copies its new picture onto the pages at the dump (fo_busy = its index + 1, fo_st 4-5) is left
-        # out of the comparison (its job's earlier steps never touch the pages shown)
-        f = np.load(fld)
-        atlas, tab = f["atlas"], f["tab"]
-        rw, rh_, _, _ = (int(v) for v in f["rect"])
+        # rectangle (fo_mx, fo_py) over the stage, in its captured strips (fo_cap), from the atlas of its
+        # object palette (its field slot's en_pal: 8 the set's second atlas where it has one, else 10's);
+        # the object whose job copies its new picture onto the pages at the dump (fo_busy = its index + 1,
+        # fo_st 4-5) is left out of the comparison (its job's earlier steps never touch the pages shown)
+        rw, rh_, _, _ = (int(v) for v in atl[10]["rect"])
         stage = stage.copy()
 
         def fo_line(k: int, py: int) -> int:
@@ -238,6 +287,9 @@ def main(argv: list[str]) -> int:
             dy = ram[lab["fo_dy"] - 0xE000 + k]
             dy = dy - 256 if dy >= 128 else dy
             cap = ram[lab["fo_cap"] - 0xE000 + k]
+            opal = ram[lab["fo_blk"] - 0xE000 + k * lab["SL_LEN"] + lab["en_pal"] - lab["en_on"]]
+            f = atl[8 if opal == 8 and 8 in atl and os.environ.get("CHECKFRAME_ATLAS") != "one" else 10]
+            atlas, tab = f["atlas"], f["tab"]
             ax, ay, fw, fh, ox, oy = (int(v) for v in tab[((pic & 7) - 1) * 4 + ((pic >> 3) & 1) * 2 + ((pic >> 4) & 1)])
             ay -= int(f["y0"])
             c0 = mx >> 4
@@ -264,7 +316,7 @@ def main(argv: list[str]) -> int:
             stage[y:y + n, x:x + pic.shape[1]][m[:n]] = pic[:n][m[:n]]
 
     bm_busy_rect = None
-    bmz, rdq = Path(argv[3]).parent / "boom.npz", Path(prefix + ".ramd")
+    bmz, rdq = F["boom"], Path(prefix + ".ramd")
     if bmz.exists() and rdq.exists() and "ED_PH" in lab:
         # the crates' explosion (msx/boom.asm): its picture drawn (bm_df) in its box (bm_x, bm_y) over the
         # stage while ED-209 has not come (they share its state's bytes); its box unchecked while its job
@@ -282,7 +334,7 @@ def main(argv: list[str]) -> int:
                 bm = bfr[bdf - 1] > 0
                 paste(bby, bbx, bfr[bdf - 1], bm)
     gn_busy, gn_draw = [], []
-    gnz, rfq, rdq2 = Path(argv[3]).parent / "gren.npz", Path(prefix + ".ramf"), Path(prefix + ".ramd")
+    gnz, rfq, rdq2 = F["gren"], Path(prefix + ".ramf"), Path(prefix + ".ramd")
     if gnz.exists() and rfq.exists() and rdq2.exists() and "GNR" in lab and "ED_PH" in lab:
         # the thrower's grenades (msx/gren.asm): each slot's picture where it was drawn (its box's map x,
         # page line, picture, offset) over the stage; while a grenade's job runs (ed_job 32-42) its union,
@@ -306,7 +358,7 @@ def main(argv: list[str]) -> int:
         if 32 <= gjob <= 39:
             gn_busy.append((gq[18] | gq[19] << 8, ring_line(gq[20]), gq[21], gq[22]))
     bk_busy = []
-    bkz = Path(argv[3]).parent / "bike.npz"
+    bkz = F["bike"]
     if bkz.exists() and rfq.exists() and rdq2.exists() and "GNR" in lab and "ED_PH" in lab:
         # the motorcycle (msx/bikevdp.asm, its state at GNR + 36): its picture where it was drawn (the
         # picture's map x, the box's line, its picture and facing), the part within the box drawn (its map
@@ -330,8 +382,8 @@ def main(argv: list[str]) -> int:
                 bk_busy.append((bdx, bdy, bdw, bdh))
         if 48 <= bjob <= 62:
             bk_busy.append((bq[20] | bq[21] << 8, ring_line(bq[22]), bq[23], bq[24]))
-    anim = Path(argv[3]).with_suffix(".anim58" if v9958 and Path(argv[3]).with_suffix(".anim58").exists()
-                                      else ".anim")
+    anim = F["stage"].with_suffix(".anim58" if v9958 and F["stage"].with_suffix(".anim58").exists()
+                                  else ".anim")
     if anim.exists() and "an_phase" in lab:
         # a prop's animated cell (msx/props.asm): shown in its phase in RAM
         a = anim.read_text().split()
@@ -383,7 +435,7 @@ def main(argv: list[str]) -> int:
             ed_open = (max(0, top), min(PLAY_H, top + lab["ED_BOX_H"]),
                        max(x_lo, ux - WORLD_X0 - cam), min(x_hi, ux - WORLD_X0 - cam + uw))
         elif ph == 2 and rb(o + 29):
-            ed = np.load(Path(argv[3]).parent / "ed209.npz")
+            ed = np.load(F["ed209"])
             ex, ey = rw(o + 20), rw(o + 2)
             df, dface, dgf, dfl, dsm = (rb(o + 22 + i) for i in range(5))
             bx0, _, bw, _ = (int(v) for v in ed["boxes"][dface])
@@ -461,14 +513,14 @@ def main(argv: list[str]) -> int:
         # y - 15 - 2b), $166 at (x - 7, y + 1 + 2b), shown when cr_tk's bit 3 is clear and not on a pickup's
         # blink turns (its time cr_ptm's bit 15 and cr_tk's bit 2), one at a time (the first stack's); its
         # sprites the table's last, behind every other
-        mkz, rdm = Path(argv[3]).parent / "mark.npz", Path(prefix + ".ramd")
+        mkz, rdm = F["stage"].parent / "mark.npz", Path(prefix + ".ramd")
         if "mk_st" not in lab or not mkz.exists():
             return
         if not rdm.exists():
             raise SystemExit(f"{prefix}: the check cannot judge: no .ramd (cr_tk, cr_ptm at D000h on)")
         mk, rdb = np.load(mkz), rdm.read_bytes()
         tk = rdb[lab["cr_tk"] - 0xD000]          # (cr_tk, cr_ptm: RAM2's variables, D000h on: the .ramd)
-        for k, items in enumerate(crate_items(Path(argv[3]))):
+        for k, items in enumerate(crate_items(F["stage"])):
             st = ram[lab["mk_st"] - 0xE000 + k]
             if not items or not st & 0x80 or tk & 8:
                 continue
@@ -568,9 +620,18 @@ def main(argv: list[str]) -> int:
         # the slot up high (1) in front of the street's (0); each slot's pairs the budget cut (en_cut,
         # from its first pair DR_PB) show their one-layer versions
         enemy_note = ""
-        if len(argv) == 6 and "sl_blk" in lab:
-            en2 = "st_ebank" in lab and ram_b("st_ebank")   # (a map whose pictures come from EN2, F5a a5:
-            ene = np.load(Path(argv[5]).parent / "m27" / "enemies2.npz" if en2 else argv[5])   # its npz in m27/)
+        if F["enemies"] is not None and "sl_blk" in lab:
+            en2 = "st_ebank" in lab and ram_b("st_ebank")   # (a map whose pictures come from EN2, F5a a5)
+            if auto:                    # (the set's blob: the engine's must be it)
+                epath = F["enemies"]
+                if bool(en2) != (F["enemies_format"] == "EN2"):
+                    pic_bad.append(f"SET NOT AS ITS MAP'S (st_ebank {ram_b('st_ebank')}, the set {F['set']}'s {F['enemies_format']})")
+            else:                       # (its npz in m27/ beside the npz given)
+                epath = Path(argv[5]).parent / "m27" / "enemies2.npz" if en2 else Path(argv[5])
+            ene = np.load(epath)
+            eblob = epath.with_suffix(".bin").read_bytes()
+            fmt = "EN2" if epath.name.startswith("enemies2") else "ENE"
+            ntypes = 0 if fmt == "EN2" else sprblob.equates(epath.with_suffix(".inc").read_text())["ENE_TYPES"]
             cut = ram_w("en_cut")
             notes = []
             for s in (0, 1):
@@ -585,6 +646,14 @@ def main(argv: list[str]) -> int:
                 else:
                     pid = ram[do + lab["DR_PIC"]]
                 mir, pid = pid >> 15, pid & 0x7FFF     # (DR_MIR: the stored picture mirrored, F5a's a4)
+                lb = lambda n: ram[lo + lab[n] - lab["en_on"]]
+                want = (sprblob.en2_find(eblob, lb("en_type"), lb("en_pal"), lb("en_f1e"), lb("en_frame"), lb("en_face"))
+                        if fmt == "EN2" else
+                        ene_find(eblob, ntypes, lb("en_type"), lb("en_pal"), lb("en_f1e"), lb("en_frame"), lb("en_face")))
+                if not lab.get("LAB", 0) and (want is None or (want[0], want[1]) != (pid, mir)):
+                    pic_bad.append(f"PICTURE NOT AS ITS TYPE MAKES IT (slot {s}: picture {pid}{' mirrored' if mir else ''}, "
+                                   f"type {lb('en_type'):02X} +$13 {lb('en_pal')} +$1E {lb('en_f1e')} frame {lb('en_frame')} "
+                                   f"facing {lb('en_face') & 1}: {'none' if want is None else want[0]}{' mirrored' if want and want[1] else ''})")
                 elook = ene[f"look{pid}"].copy()
                 ecut = cut >> ram[do + lab["DR_PB"]] & 0xFF
                 a1, a1pos = ene[f"a1{pid}"], ene[f"a1pos{pid}"]
@@ -619,6 +688,7 @@ def main(argv: list[str]) -> int:
 
         snotes['en'] += enemy_note
 
+    pic_bad = []                         # (a picture the logic does not make, a set not the map's)
     arcade_order = "r_place" in lab
     force = os.environ.get("CHECKFRAME_ORDER")      # (negative controls: another order's model on a build's
     if force in ("old", "arcade", "flat"):          # dumps must fail; flat: the arcade's without list 4 on top)
@@ -642,24 +712,25 @@ def main(argv: list[str]) -> int:
     bad = valid & (expected != shown).any(-1)
     if os.environ.get("CHECKFRAME_DUMP"):      # (debugging: the expected indices and the picture shown)
         np.savez(prefix + "_cmp.npz", exp_idx=exp_idx, shown=shown, valid=valid)
-    hb, note = check_hud(vram, regs, pal, ram, lab, v9958, Path(argv[3]).parent / "hud.bin", ed_clear)
+    hb, note = check_hud(vram, regs, pal, ram, lab, v9958, F["hud"], ed_clear)
     bad[PLAY_H:PLAY_H + hb.shape[0]] |= hb
     hud_note = ", " + note
     n = int(bad.sum())
     cover = float(valid[:PLAY_H].mean())    # (a picture checked over less than 60 % of the play field is
     g = ram_b("grade")                      # not called exact: a guard against the model's own holes)
-    show = Path(argv[3]).with_suffix(".show.pal")          # as shown (tools/msxlevel.py's SHOW_SET)
-    plain = (show if show.exists() else Path(argv[3]).with_suffix(".pal")).read_bytes()
+    show = F["stage"].with_suffix(".show.pal")          # as shown (tools/msxlevel.py's SHOW_SET)
+    plain = (show if show.exists() else F["stage"].with_suffix(".pal")).read_bytes()
     pal_bad = g >= len(GRADES) or bytes(pal) != grade_pal(plain, g)
     pal_note = f", palette {'NOT ' if pal_bad else ''}grade {g + 1}"
-    reg_bad = []                            # (registers whose effect no pixel of the dump may show: the
+    reg_bad = list(dict.fromkeys(pic_bad))  # (registers whose effect no pixel of the dump may show: the
     if regs[7] & 15 != BORDER:              # border around the picture, the mask)
         reg_bad.append(f"R#7 {regs[7]:02X}: the border is not entry {BORDER}")
     if v9958 and not regs[25] & 2:
         reg_bad.append(f"R#25 {regs[25]:02X}: the V9958's mask (MSK) is off")
     off = not regs[1] & 0x40                # (R#1's BL: the display on; up to test64 the turbo R's game
                                             # ran with it off, a black screen, its VRAM exact)
-    print(f"{prefix}: {'V9958' if v9958 else 'V9938'}, camera {cam}, RoboCop at {rx},{ry} "
+    set_note = f", map {ram_b('st_map')} set {F['set']}" if auto else ""
+    print(f"{prefix}: {'V9958' if v9958 else 'V9938'}{set_note}, camera {cam}, RoboCop at {rx},{ry} "
           f"(composition {comp}{', moved up a line (y 216)' if up else ''}{pal_note}{enemy_note}{eb_note}"
           f"{hud_note}): "
           + (f"the display OFF (R#1 {regs[1]:02X}): nothing shown" if off else
