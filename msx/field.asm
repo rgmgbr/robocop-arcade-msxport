@@ -187,6 +187,84 @@ fow9:
         pop bc
         ret
 
+; The play-field objects meet the VDP's other pictures (the grenade ghost: F5a a3's x_m5_090, a grenade
+; taken into a gunman's background by his job's capture, redrawn with each of his pictures). A field
+; job never starts while a grenade's or the crates' explosion's picture lies over its rectangle or their
+; job runs there (msx/m1far.asm fo_gmeet), and their jobs that take a background wait while a field job
+; runs over their box (fo_jmeet: msx/gren.asm gj_go, msx/boom.asm bm_tick): neither picture is ever
+; taken into the other's background, nor changed under it (docs/F5_DESIGN.md 6.2's rule, its smallest
+; form: the jobs wait instead of composing both).
+fo_jmeet:                       ; HL = a box's map x, A = its page line, B = its width, E = its lines: NZ
+        push af                 ; while a field job runs (fo_busy) over its object's rectangle (C spoilt)
+        ld a,(fo_busy)
+        or a
+        jr z,fjm0
+        dec a
+        ld c,a
+        pop af
+        jr fo_rmeet
+fjm0:
+        pop af
+        xor a
+        ret
+fo_rmeet:                       ; HL = a box's map x, A = its page line, B = its width, E = its lines, C =
+        push af                 ; a field object: NZ when the box meets its rectangle (FO_W x FO_H; the
+        push de                 ; lines mod 256, the ring of the vertical maps)
+        ex de,hl
+        ld l,c
+        ld h,0
+        add hl,hl
+        push bc
+        ld bc,fo_mx
+        add hl,bc
+        pop bc
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        ex de,hl
+        or a
+        sbc hl,de               ; d: the box's x less the rectangle's
+        pop de
+        jr c,frm1
+        ld a,h
+        or a
+        jr nz,frm_no
+        ld a,l
+        cp FO_W
+        jr nc,frm_no
+        jr frm2
+frm1:
+        ld a,h
+        inc a
+        jr nz,frm_no
+        xor a
+        sub l
+        cp b
+        jr nc,frm_no
+frm2:
+        pop af                  ; its line less the rectangle's (mod 256): within its lines, or the box
+        ld hl,fo_py             ; above it reaching into it
+        push de
+        ld e,c
+        ld d,0
+        add hl,de
+        pop de
+        sub (hl)
+        cp FO_H
+        jr c,frm_yes
+        add a,e
+        jr c,frm_yes
+        xor a
+        ret
+frm_yes:
+        or 1
+        ret
+frm_no:
+        pop af
+        xor a
+        ret
+
 fo_bit:                         ; A = an object: A = its bit
         ld b,a
         ld a,1

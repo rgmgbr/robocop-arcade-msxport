@@ -34,6 +34,10 @@ fof1a:
         djnz fof1
         ret
 fof2:
+        push bc                 ; (a grenade's or the explosion's picture over its rectangle: it waits,
+        call fo_gmeet           ; msx/m1far.asm)
+        pop bc
+        ret nz
         ld a,c
         ld (fo_cur),a
         call fo_bit
