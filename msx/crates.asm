@@ -437,7 +437,7 @@ xcf3:
         ld (cr_row),a
         ld ix,cr_strip
         ld a,(cr_js)
-        call fo_where           ; Z: that page shows it, DE = its x there, fo_pg the page
+        call fo_where5          ; Z: that page shows it, DE = its x there, fo_pg the page
         jr nz,xcf_side
         ld (cr_cb+4),de         ; DX
         ld a,(cr_row)

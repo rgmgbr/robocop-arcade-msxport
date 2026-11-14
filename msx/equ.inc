@@ -113,7 +113,13 @@ kb_tick:   equ FAR_AT+57       ;   player_hit_check's part, his state 4
 cad_far:   equ FAR_AT+60       ;   (main, P7) a picture's ticks (msx/frame.asm cad_set)
 bk_tick5:  equ FAR_AT          ; msx/far5.asm's (FAR5_BANK, the engine bank, room r1): the motorcycle's
 bk_clear5: equ FAR_AT+3        ;   VDP picture (msx/bikevdp.asm): its tick, its clear, its job's step
-bk_feed5:  equ FAR_AT+6        ;   (through msx/isr.asm bk_tick_w, bk_clear_w, bk_feed_w)
+bk_feed5:  equ FAR_AT+6        ;   (through msx/isr.asm bk_tick_w, bk_clear_w, bk_feed_w);
+fo_feed5:  equ FAR_AT+9        ;   the play-field objects' job (msx/fojob.asm, the fixed code's until room
+fo_where5: equ FAR_AT+12       ;   r1): fo_feed (feed_step), fo_where (msx/crates.asm x_cr_feed), and the
+ff_strip5: equ FAR_AT+15       ;   helpers msx/fieldnb.asm's fo_patch and fo_nbr call (run from RAM, from
+fo_go5:    equ FAR_AT+18       ;   the job's steps: FAR5 is mapped then)
+fo_frame5: equ FAR_AT+21
+fo_ent5:   equ FAR_AT+24
 PACE_D:    equ 12              ; (P7's pace, V9938: msx/far2.asm x_cad_set) px from the page's edge
 FL_CLEAR:  equ 1               ; flow: the stage cleared (ED-209 gone, its jingle played),
 FL_OVER:   equ 2               ;   no life left
