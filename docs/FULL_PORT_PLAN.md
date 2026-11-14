@@ -634,6 +634,21 @@ build/archive/m2/conv/conv.md, sheets build/m2/conv/sheets):**
   by object palette (map 2 shows both: VRAM for a second atlas), the bike's load table, the per-map
   palette, the car's data; the in-play texts' edge is entry 11 (red in maps 2-7).
 
+**Room r1: code room for map 2 (2026-11-14; report build/archive/m2/room/r1.md):**
+- Two new banks: FAR4 (50), the set-up bank, and FAR5 (51), the engine bank; F5a's type bank becomes
+  FAR6 and map 2's boss FAR7 (docs/F5_DESIGN.md 1.2).
+- Moved without a change of code (a byte check against test92: only relocated addresses differ):
+  the motorcycle's VDP picture (bikevdp.asm, its tables, a copy of gn_copy) FAR -> FAR5; the field
+  objects' job (fo_feed .. fo_go) fixed -> FAR5; pground_far.asm and knock.asm FAR2 -> FAR5;
+  scrinit_far.asm and sprinit_far.asm FAR2 -> FAR4. The dead attract demo removed.
+- TAG=93 (cheat build): fixed 16,336 (16,360) -> 15,353 (15,377), 1,031 (1,007) free; FAR 8,096 ->
+  6,260; FAR2 8,189 -> 6,578; FAR3 7,860 (7,924) -> 7,860 (7,920); FAR4 339; FAR5 4,326. ROM budget
+  146 -> 148 of 256.
+- an_update stays in the fixed code and anim.inc in FAR2 (the gate's light check reads them there);
+  grade_keys stays (not needed).
+- Open: the gate was not run (openMSX did not start: "set mute" timeouts); the same-logic mask holds
+  fx_line's low byte only (r1 keeps test92's fx_phase byte meanwhile).
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
