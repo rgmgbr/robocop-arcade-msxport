@@ -887,6 +887,19 @@ cut.
   (the running agent's builds read it); then `make sprites` and `make m27sprites`, and the merged build
   is checked (the holster's pictures, the gate).
 
+**Round 2 to the end, without detours (the user, 2026-11-14: "deveríamos estar finalizando a segunda
+fase do jogo"):** only what round 2 needs, in four agents after a8-a9 (running), one at a time:
+1. **Its thugs and its hostages:** a10's line loader and ldtab only (the taker's mirrored slabs need
+   them, F5_DESIGN 2.4), then b1 ($01's actions, $1D v2) and b2 (the hostage pairs, $03 and $04, their
+   sounds).
+2. **Its other enemies and its solids:** b3 ($09), b4 (the crates, pickups and $11 bars of map 2,
+   weapon 2 and its HUD icon), b5 ($0A, $0B).
+3. **Its boss and its end:** b6 (the van, its riders and passengers, the end of the map).
+4. **The audit and the test build:** map 2's audit (with the thugs' cut colours and the shutter's
+   opening), then b7 for the user.
+Deferred until round 2 is out: a10's one-facing field atlas (msxfield.py `--one`, a ROM saving only:
+maps 2-7 keep both facings, 171 of 256 banks) and anything else that is not round 2's.
+
 **test93 SENT (2026-11-14):** build/msx/ROBOCOP_ARCADE_test93.ROM (ba42f159...) and _cheat
 (1698b254..., CHEAT=1 INVULN=1), with notes. It carries map 1's fidelity, map 2's look, the bike
 job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the reference from now on.
