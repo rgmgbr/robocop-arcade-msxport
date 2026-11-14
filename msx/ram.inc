@@ -132,8 +132,8 @@ FR_PEND:    equ MAPRAM+324      ; a sound to start when the effect playing ends 
 shots:     equ VARS+200        ; 3 shots ($FFB286): aim (FFh: free), x (fraction, word), y (the same), age
 SHOT_LEN:  equ 8
 NSHOTS:    equ 3               ; weapon 0: three on screen at most ($185E2)
-RSPR0:     equ SPR0            ; the enemy's first attribute, his after it (the shots come after him and
-                               ; the bullets, behind them: MAME's shown list holds his shot after him)
+RSPR0:     equ SPR0            ; the table's first attribute (msx/robosprites.asm: the places by the
+                               ; arcade's order since the map 1 fidelity step: r_place, sh_place, b_place)
 r_24a:     equ VARS+224        ; $FFB24A: ticks to the next shot
 r_24b:     equ VARS+225        ; $FFB24B: shots still to fire
 r_nshots:  equ VARS+226        ; $FFB249: shots on screen
@@ -404,6 +404,9 @@ rp_tab:    equ VARS+245        ; 2 x (record + 1, ticks): a killed gunman's repl
 RP_N:      equ 2               ;   $6A02, 24 ticks into his death; msx/enemies.asm rp_add, rp_tick; 0: none)
 gr_close:  equ rp_tab+2*RP_N   ; 1: a grenade within his fist this tick (msx/bullets.asm gr_hit): his attack
                                ;   punches (close_any, from en_update on)
+r_place:   equ gr_close+1      ; the attribute table's places this tick (msx/robosprites.asm, the arcade's
+sh_place:  equ r_place+1       ;   order): his rows', his shots', the bullets' (after an explosion's slot,
+b_place:   equ sh_place+1      ;   list 4, on top)
 ; engine 2's work tables (docs/ENGINE2_PLAN.md), D100h-DFFFh: above ISR8_AT's routine, under VARS
 ERAM:      equ 0D100h
 TC_TILES:  equ 512             ; a stage's tiles at most (tools/mkrom.py checks)

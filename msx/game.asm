@@ -30,9 +30,10 @@
 ;   set 0: patterns 1F000h, colours 1EC00h, attributes 1EE00h; set 1: 1E000h, 1E800h, 1EA00h
 ;   (set 0's colours and attributes below its patterns since F4: page 3's lines 1008-1023 free for
 ;   the vertical maps' HUD strip).
-; A test build's tag takes attributes 0-3 and pattern slots 60-63 in both; the enemy follows (SPR0),
-; then RoboCop, the enemies' bullets and his shots (behind him, as the arcade draws them; a shot or
-; bullet takes a row only while it is on the plane). RoboCop's composition (tools/msxsprites.py) in
+; A test build's tag takes attributes 0-3 and pattern slots 60-63 in both. From SPR0 the arcade's order,
+; the last entry on top (MAP2_TRUTH 2.9; the map 1 fidelity step): an enemy slot holding an explosion
+; (list 4), his shots, the enemies' bullets, RoboCop, the other enemies (the thugs pass behind him; a
+; shot or bullet takes a row only while it is on the plane). RoboCop's composition (tools/msxsprites.py) in
 ; OR pairs, his patterns and colours uploaded when it changes, his attributes every tick. Pattern
 ; slots: RoboCop 0-19, the enemy 20-38, the bullets 39-47, the shots 55-59, the tag 60-63.
 ;

@@ -373,15 +373,11 @@ eb_kind:                        ; IX -> a bullet: A = its sprite kind (tools/msx
         pop hl
         ret
 
-eb_colours:                     ; E = the set: the bullets' colour rows (SPR_SHOTS' records), after his;
-        ld a,(n_eb)             ; EC: bit 7 on every line
-        or a
+eb_colours:                     ; E = the set: the bullets' colour rows (SPR_SHOTS' records) at their
+        ld a,(n_eb)             ; place (robo_sprites: an explosion's slot, his shots, the bullets,
+        or a                    ; RoboCop, the other enemies); EC: bit 7 on every line
         ret z
-        ld a,(n_en)
-        ld b,a
-        ld a,(n_robo)
-        add a,b
-        add a,RSPR0
+        ld a,(b_place)
         ld l,a
         ld h,0
         add hl,hl
@@ -518,18 +514,11 @@ shn2:
         pop hl
         ret
 
-sh_colours:                     ; E = the set: the shots' colour rows (SPR_SHOTS by kind), after the
-        ld a,(n_sh)             ; bullets'
+sh_colours:                     ; E = the set: the shots' colour rows (SPR_SHOTS by kind) at their place
+        ld a,(n_sh)             ; (robo_sprites)
         or a
         ret z
-        ld a,(n_en)
-        ld b,a
-        ld a,(n_robo)
-        add a,b
-        ld b,a
-        ld a,(n_eb)
-        add a,b
-        add a,SPR0
+        ld a,(sh_place)
         ld l,a
         ld h,0
         add hl,hl
@@ -707,8 +696,7 @@ ru_c00:
         ld a,(n_robo)
         or a
         ret z
-        ld a,(n_en)             ; his first colour row: RSPR0 + the enemy's rows
-        add a,RSPR0
+        ld a,(r_place)          ; his first colour row: after the explosions', the shots' and the bullets'
         ld l,a
         ld h,0
         add hl,hl
@@ -777,10 +765,10 @@ ru_c4:
         pop de
         ret
 
-ru_place:                       ; A = his rows' place (the enemy's rows) | 80h during a hit's flash
+ru_place:                       ; A = his rows' place (robo_sprites) | 80h during a hit's flash
         ld a,(r_hurt)
         or a
-        ld a,(n_en)
+        ld a,(r_place)
         ret z
         or 080h
         ret

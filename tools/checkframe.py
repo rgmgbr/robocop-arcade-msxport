@@ -16,18 +16,22 @@ and builds the expected picture:
   display (V9958: the 8 masked pixels; V9938: the border R#18 uncovers), as the arcade's screen
   cuts him: nothing may come round to the other side;
 - a hit's flash (r_hurt for him, en_flash for the enemy): the silhouette in FLASH_COL;
-- the shots: each one's sprite (SHOTS kind by aim) centred on it, behind everything else (one the
-  sprite budget left out this tick, shot_hid, is not drawn);
+- the sprites in the attribute table's order, a later row behind an earlier one: in a build whose
+  labels have r_place (the map 1 fidelity step) the arcade's, the last entry on top (MAP2_TRUTH 2.9):
+  an enemy slot holding an explosion ($0E, list 4) on top, then his shots, the bullets, RoboCop, the
+  other enemies; in older builds the enemies, RoboCop, the bullets, the shots (CHECKFRAME_ORDER=old,
+  arcade or flat, the arcade's without list 4 on top, forces one: the negative controls);
+- the shots: each one's sprite (SHOTS kind by aim) centred on it (one the sprite budget left out this
+  tick, shot_hid, is not drawn);
 - the enemies' bullets (eb_tab): each one the engine keeps this tick (on the sprite plane, not left
   out by the budget), its sprite (EBULLETS kind by direction, the spark while it shows) where the
-  engine placed it, behind RoboCop and the enemy;
+  engine placed it;
 - the enemies (M3, given the enemies' .npz), two slots: each one's picture's MSX look
   (tools/msxenemies.py, its draw block's DR_PIC: a word in a build whose labels have DR_MIR, F5a's
   step a3; a byte before; with DR_MIR, bit 15, the picture mirrored: x to 1 - x about its anchor, F5a's
   a4; in a map whose st_ebank is set, EN2's pictures: m27/enemies2.npz beside the npz given, F5a a5) with
   its anchor at its position in RAM (its slot's
-  block), in front of RoboCop (the attribute table: the slot up high, the street's, RoboCop,
-  the bullets, the shots), its pairs the budget cut (en_cut from its DR_PB) in their
+  block), the slot up high in front of the street's, its pairs the budget cut (en_cut from its DR_PB) in their
   one-layer versions, with its own 216 rule and the same cuts at the edges (not drawn on a tick its
   engine hides it, en_hid);
 - a test build's tag (top left) is left out while it is drawn with sprites (TAGSPR; since test28 it is in
@@ -422,122 +426,153 @@ def main(argv: list[str]) -> int:
     ya = line_a - VIEW_Y - up
     hh, ww = look.shape
 
-    # his shots: behind everything else (last in the attribute table, after the bullets: MAME's shown list
-    # holds his shot after his entries), where the engine draws them
+    # The sprites, as the attribute table orders them (a later row is behind an earlier one): since the
+    # map 1 fidelity step (its labels have r_place) the arcade's order, the last entry on top
+    # (MAP2_TRUTH 2.9): a slot holding an explosion ($0E, list 4) on top, then his shots, the bullets,
+    # RoboCop, the other enemies (the slot up high in front of the street's); before it the enemies
+    # first, then RoboCop, the bullets and the shots.
+    # Drawn here back to front.
+    snotes = {'eb': '', 'en': ''}
     base = ram_w("cam_x") if v9958 else ram_w("d_base")
-    sh = lab["shots"] - 0xE000
-    kinds = [2, 3, 0, 0, 0, 1, 1, 4] + [0] * 8 + \
-        [2, 2, 3, 0, 0, 0, 0, 0, 2, 1, 1, 1, 1, 1, 4, 2]   # by the shot's code: weapon 0's aims, then
-                                    # weapon 1's directions (16 + 0-15; msx/ram2.asm shot_kind3)
     adj = 0 if v9958 else ((regs[18] & 15) ^ 7) - 7
-    for k in (2, 1, 0):                 # the first shot's row is in front
-        aim = ram[sh + 8 * k]
-        if aim == 0xFF or ("shot_hid" in lab and ram_b("shot_hid") >> k & 1):
-            continue                    # (free, or left out this tick by the sprite budget)
-        x = struct.unpack_from("<H", ram, sh + 8 * k + 2)[0] - WORLD_X0 - 8 - base
-        if not 0 <= x < 256:
-            continue
-        ys = struct.unpack_from("<H", ram, sh + 8 * k + 5)[0] - 256 - 9     # its page line less 9, in 16
-        if ys & 255 == 216:                         # bits (the vertical maps' views pass line 255; the
-            ys -= 1                                 # sprite's y is its low byte, 216 a line up: rs_shots)
-        shot = spr[f"shot{kinds[aim]}"]
-        for v in range(16):
-            for u in range(16):
-                c = shot[v, u]
-                sx, sy = x + adj + u, ys + 1 - VIEW_Y + v
-                if c and x_lo <= sx < x_hi and 0 <= sy < h:
-                    exp_idx[sy, sx] = c
-                    valid[sy, sx] = True
 
-    # the enemies' bullets: behind RoboCop and the enemy, in front of his shots (the attribute table:
-    # the enemy, RoboCop, the bullets, the shots), the ones the engine keeps this tick (eb_tab +13:
-    # bit 0 on the sprite plane, bit 1 left out, bit 7 EC); their rows go in eb_tab's order, so of two
-    # that overlap (a burst's bullet over its forerunner's spark) the first is in front: drawn last
-    eb_note = ""
-    if "eb_tab" in lab:
-        eb = lab["eb_tab"] - 0xE000
-        eb_kinds = [5, 7, 7, 7, 11, 8, 8, 8, 6, 9, 9, 9, 12, 10, 10, 10, 14, 15, 16, 17]   # (16-19: the grenade)
-        drawn = 0
-        for k in reversed(range(lab["EB_N"])):
-            e = ram[eb + k * lab["EB_LEN"]:eb + (k + 1) * lab["EB_LEN"]]
-            if not e[0] or e[13] & 3 != 1:
+    def draw_shots():
+        # his shots, where the engine draws them (MAME's shown list holds his shot after his entries)
+        sh = lab["shots"] - 0xE000
+        kinds = [2, 3, 0, 0, 0, 1, 1, 4] + [0] * 8 + \
+            [2, 2, 3, 0, 0, 0, 0, 0, 2, 1, 1, 1, 1, 1, 4, 2]   # by the shot's code: weapon 0's aims, then
+                                        # weapon 1's directions (16 + 0-15; msx/ram2.asm shot_kind3)
+        for k in (2, 1, 0):                 # the first shot's row is in front
+            aim = ram[sh + 8 * k]
+            if aim == 0xFF or ("shot_hid" in lab and ram_b("shot_hid") >> k & 1):
+                continue                    # (free, or left out this tick by the sprite budget)
+            x = struct.unpack_from("<H", ram, sh + 8 * k + 2)[0] - WORLD_X0 - 8 - base
+            if not 0 <= x < 256:
                 continue
-            kind = 13 if e[12] else eb_kinds[e[1] if e[1] < 20 else e[1] & 15]
-            bul = spr[f"shot{kind}"]
-            bx = e[15] - (32 if e[13] & 0x80 else 0)
-            by = (e[6] | e[7] << 8) - 256 - 9           # its line in 16 bits (its sprite's y, e[14], is the
-            if by & 255 == 216:                         # low byte: msx/bullets.asm eb_place)
-                by -= 1
+            ys = struct.unpack_from("<H", ram, sh + 8 * k + 5)[0] - 256 - 9     # its page line less 9, in 16
+            if ys & 255 == 216:                         # bits (the vertical maps' views pass line 255; the
+                ys -= 1                                 # sprite's y is its low byte, 216 a line up: rs_shots)
+            shot = spr[f"shot{kinds[aim]}"]
             for v in range(16):
                 for u in range(16):
-                    c = bul[v, u]
-                    sx, sy = bx + adj + u, by + 1 - VIEW_Y + v
+                    c = shot[v, u]
+                    sx, sy = x + adj + u, ys + 1 - VIEW_Y + v
                     if c and x_lo <= sx < x_hi and 0 <= sy < h:
                         exp_idx[sy, sx] = c
                         valid[sy, sx] = True
-            drawn += 1
-        if drawn:
-            eb_note = f", {drawn} bullet{'s' if drawn > 1 else ''}"
 
-    for v in range(hh):
-        for u in range(ww):
-            c = look[v, u]
-            x, y = xa - ax + u, ya - ay + v
-            if c and x_lo <= x < x_hi and 0 <= y < h:
-                exp_idx[y, x] = c
-                valid[y, x] = True
 
-    # the enemies: in front of RoboCop (before him in the attribute table, as the arcade draws them),
-    # the slot up high (1) in front of the street's (0); each slot's pairs the budget cut (en_cut,
-    # from its first pair DR_PB) show their one-layer versions
-    enemy_note = ""
-    if len(argv) == 6 and "sl_blk" in lab:
-        en2 = "st_ebank" in lab and ram_b("st_ebank")   # (a map whose pictures come from EN2, F5a a5:
-        ene = np.load(Path(argv[5]).parent / "m27" / "enemies2.npz" if en2 else argv[5])   # its npz in m27/)
-        cut = ram_w("en_cut")
-        notes = []
-        for s in (0, 1):
-            lo = lab["sl_blk"] - 0xE000 + s * lab["SL_LEN"]
-            do = lab["db_blk"] - 0xE000 + s * lab["DB_LEN"]
-            if not ram[do + lab["DR_ON"]]:
-                continue                # (free, blinking this tick, or no picture)
-            if "DR_MIR" in lab:         # (a word since F5a's step a3, bit 15 DR_MIR; a byte before)
-                pid = struct.unpack_from("<H", ram, do + lab["DR_PIC"])[0]
-            else:
-                pid = ram[do + lab["DR_PIC"]]
-            mir, pid = pid >> 15, pid & 0x7FFF     # (DR_MIR: the stored picture mirrored, F5a's a4)
-            elook = ene[f"look{pid}"].copy()
-            ecut = cut >> ram[do + lab["DR_PB"]] & 0xFF
-            a1, a1pos = ene[f"a1{pid}"], ene[f"a1pos{pid}"]
-            for k in range(len(a1)):
-                if ecut >> k & 1:
-                    x0, y0 = (int(v) for v in a1pos[k])
-                    for r in range(16):
-                        for q in range(16):
-                            y, x = y0 + r, x0 + q
-                            if a1[k][r, q] and 0 <= y < elook.shape[0] and 0 <= x < elook.shape[1]:
-                                elook[y, x] = a1[k][r, q]
-            if ram[do + lab["DR_FLASH"]]:    # a hit's flash: its silhouette in FLASH_COL
-                elook = np.where(elook > 0, lab["FLASH_COL"], 0).astype(elook.dtype)
-            eax, eay = (int(v) for v in ene[f"anchor{pid}"])
-            if mir:                     # the engine's mirror (msx/budget.asm en_rows, outm32): a box's left
-                elook = np.fliplr(elook)    # -dx - 14 from the anchor, its pattern flipped: x to 1 - x
-                eax = elook.shape[1] - 2 - eax  # about the anchor (the cut pairs' one-layer versions too)
-            ex = struct.unpack_from("<H", ram, lo + lab["SL_X"])[0]
-            ey = struct.unpack_from("<H", ram, lo + lab["SL_Y"])[0]
-            line_e = ey - 256
-            eup = 1 if any(((line_e + int(dy) - 1) & 255) == 216 for dy in ene[f"dys{pid}"]) else 0
-            xe, ye = ex - WORLD_X0 - cam, line_e - VIEW_Y - eup
-            for v, u in np.argwhere(elook):
-                x, y = xe - eax + int(u), ye - eay + int(v)
-                if x_lo <= x < x_hi and 0 <= y < h:
-                    exp_idx[y, x] = elook[v, u]
+    def draw_bullets():
+        # the enemies' bullets: behind RoboCop and the enemy, in front of his shots (the attribute table:
+        # the enemy, RoboCop, the bullets, the shots), the ones the engine keeps this tick (eb_tab +13:
+        # bit 0 on the sprite plane, bit 1 left out, bit 7 EC); their rows go in eb_tab's order, so of two
+        # that overlap (a burst's bullet over its forerunner's spark) the first is in front: drawn last
+        eb_note = ""
+        if "eb_tab" in lab:
+            eb = lab["eb_tab"] - 0xE000
+            eb_kinds = [5, 7, 7, 7, 11, 8, 8, 8, 6, 9, 9, 9, 12, 10, 10, 10, 14, 15, 16, 17]   # (16-19: the grenade)
+            drawn = 0
+            for k in reversed(range(lab["EB_N"])):
+                e = ram[eb + k * lab["EB_LEN"]:eb + (k + 1) * lab["EB_LEN"]]
+                if not e[0] or e[13] & 3 != 1:
+                    continue
+                kind = 13 if e[12] else eb_kinds[e[1] if e[1] < 20 else e[1] & 15]
+                bul = spr[f"shot{kind}"]
+                bx = e[15] - (32 if e[13] & 0x80 else 0)
+                by = (e[6] | e[7] << 8) - 256 - 9           # its line in 16 bits (its sprite's y, e[14], is the
+                if by & 255 == 216:                         # low byte: msx/bullets.asm eb_place)
+                    by -= 1
+                for v in range(16):
+                    for u in range(16):
+                        c = bul[v, u]
+                        sx, sy = bx + adj + u, by + 1 - VIEW_Y + v
+                        if c and x_lo <= sx < x_hi and 0 <= sy < h:
+                            exp_idx[sy, sx] = c
+                            valid[sy, sx] = True
+                drawn += 1
+            if drawn:
+                eb_note = f", {drawn} bullet{'s' if drawn > 1 else ''}"
+
+        snotes['eb'] = eb_note
+
+    def draw_robo():
+        for v in range(hh):
+            for u in range(ww):
+                c = look[v, u]
+                x, y = xa - ax + u, ya - ay + v
+                if c and x_lo <= x < x_hi and 0 <= y < h:
+                    exp_idx[y, x] = c
                     valid[y, x] = True
-            notes.append(f"slot {s}: picture {pid}{' mirrored' if mir else ''} at {ex},{ey}{' (up a line)' if eup else ''}"
-                         f"{f', its pairs cut {ecut:02x}' if ecut else ''}")
-        if notes:
-            enemy_note = ", " + "; ".join(reversed(notes))
 
+
+    def draw_enemies(which=None):        # which: None every slot; True the slots holding an explosion
+                                        # ($0E: list 4, on top); False the others
+        # the enemies: in front of RoboCop (before him in the attribute table, as the arcade draws them),
+        # the slot up high (1) in front of the street's (0); each slot's pairs the budget cut (en_cut,
+        # from its first pair DR_PB) show their one-layer versions
+        enemy_note = ""
+        if len(argv) == 6 and "sl_blk" in lab:
+            en2 = "st_ebank" in lab and ram_b("st_ebank")   # (a map whose pictures come from EN2, F5a a5:
+            ene = np.load(Path(argv[5]).parent / "m27" / "enemies2.npz" if en2 else argv[5])   # its npz in m27/)
+            cut = ram_w("en_cut")
+            notes = []
+            for s in (0, 1):
+                lo = lab["sl_blk"] - 0xE000 + s * lab["SL_LEN"]
+                do = lab["db_blk"] - 0xE000 + s * lab["DB_LEN"]
+                if not ram[do + lab["DR_ON"]]:
+                    continue                # (free, blinking this tick, or no picture)
+                if which is not None and (ram[lo + 1] == 0x0E) != which:
+                    continue
+                if "DR_MIR" in lab:         # (a word since F5a's step a3, bit 15 DR_MIR; a byte before)
+                    pid = struct.unpack_from("<H", ram, do + lab["DR_PIC"])[0]
+                else:
+                    pid = ram[do + lab["DR_PIC"]]
+                mir, pid = pid >> 15, pid & 0x7FFF     # (DR_MIR: the stored picture mirrored, F5a's a4)
+                elook = ene[f"look{pid}"].copy()
+                ecut = cut >> ram[do + lab["DR_PB"]] & 0xFF
+                a1, a1pos = ene[f"a1{pid}"], ene[f"a1pos{pid}"]
+                for k in range(len(a1)):
+                    if ecut >> k & 1:
+                        x0, y0 = (int(v) for v in a1pos[k])
+                        for r in range(16):
+                            for q in range(16):
+                                y, x = y0 + r, x0 + q
+                                if a1[k][r, q] and 0 <= y < elook.shape[0] and 0 <= x < elook.shape[1]:
+                                    elook[y, x] = a1[k][r, q]
+                if ram[do + lab["DR_FLASH"]]:    # a hit's flash: its silhouette in FLASH_COL
+                    elook = np.where(elook > 0, lab["FLASH_COL"], 0).astype(elook.dtype)
+                eax, eay = (int(v) for v in ene[f"anchor{pid}"])
+                if mir:                     # the engine's mirror (msx/budget.asm en_rows, outm32): a box's left
+                    elook = np.fliplr(elook)    # -dx - 14 from the anchor, its pattern flipped: x to 1 - x
+                    eax = elook.shape[1] - 2 - eax  # about the anchor (the cut pairs' one-layer versions too)
+                ex = struct.unpack_from("<H", ram, lo + lab["SL_X"])[0]
+                ey = struct.unpack_from("<H", ram, lo + lab["SL_Y"])[0]
+                line_e = ey - 256
+                eup = 1 if any(((line_e + int(dy) - 1) & 255) == 216 for dy in ene[f"dys{pid}"]) else 0
+                xe, ye = ex - WORLD_X0 - cam, line_e - VIEW_Y - eup
+                for v, u in np.argwhere(elook):
+                    x, y = xe - eax + int(u), ye - eay + int(v)
+                    if x_lo <= x < x_hi and 0 <= y < h:
+                        exp_idx[y, x] = elook[v, u]
+                        valid[y, x] = True
+                notes.append(f"slot {s}: picture {pid}{' mirrored' if mir else ''} at {ex},{ey}{' (up a line)' if eup else ''}"
+                             f"{f', its pairs cut {ecut:02x}' if ecut else ''}")
+            if notes:
+                enemy_note = ", " + "; ".join(reversed(notes))
+
+        snotes['en'] += enemy_note
+
+    arcade_order = "r_place" in lab
+    force = os.environ.get("CHECKFRAME_ORDER")      # (negative controls: another order's model on a build's
+    if force in ("old", "arcade", "flat"):          # dumps must fail; flat: the arcade's without list 4 on top)
+        arcade_order = force != "old"
+    order = ((draw_enemies, False), (draw_robo,), (draw_bullets,), (draw_shots,), (draw_enemies, True)) \
+        if arcade_order else ((draw_shots,), (draw_bullets,), (draw_robo,), (draw_enemies,))
+    if force == "flat":
+        order = ((draw_enemies,), (draw_robo,), (draw_bullets,), (draw_shots,))
+    for draw, *arg in order:
+        draw(*arg)
+    eb_note, enemy_note = snotes['eb'], snotes['en']
     if lab["TAGSPR"]:                    # (a test build's tag drawn with sprites: its box left out)
         x0, y0, x1, y1 = TAG_BOX
         valid[y0:y1, x0:x1] = False
