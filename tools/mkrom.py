@@ -757,7 +757,9 @@ def main(argv: list[str]) -> int:
         room = labels["RAM2_END"] - labels["RAM2_AT"]
         if "RAM3_AT" in labels:                 # (its second part, RAM3, after RAM2's room)
             room += labels["RAM3_END"] - labels["RAM3_AT"]
-            if labels["fo_blk"] + 5 * labels["SL_LEN"] > min(labels["RAM3_AT"], labels.get("fx_cmd", 1 << 16)):
+            # (the field objects' state, fo_blk .. cr_jk, is the variables' last: msx/ram.inc checks that
+            # fx_cmd and fx_addr lie apart from it, in tag_buf, since round 2's first step)
+            if labels["cr_jk"] + 1 > labels["RAM3_AT"]:
                 print("the variables reach RAM3_AT", file=sys.stderr)
                 return 1
         if len(r2) > room or len(r2) > BANK or labels["ERAM_END"] > labels["RAM2_AT"]:
