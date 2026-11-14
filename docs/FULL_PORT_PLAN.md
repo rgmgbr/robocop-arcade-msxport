@@ -1086,6 +1086,17 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   reference of the steps after it if every picture is exact, the VDP rules PASS and it parts from
   gate_a9 only where the holster's frames move a phase.
 
+**Round 2's first step (b12), 0.1: the gate's new reference (2026-11-14; report build/archive/m2/f5/b12.md):**
+- main's build at dc2d770 rebuilt in the step's worktree: TAG=93 57d6960d..., its cheat build afed132d...,
+  main's own (build/rom). The three standard lists and the same-logic records (rec) on openMSX 22.0
+  (build/m2/f5/b12/gate_e40, traces in trace_e40).
+- Against a8-a9's run (gate_a9, the same code with fid2's holster in the SPR blob): every run's ticks,
+  pictures, holds, game logs and tunes byte for byte a9's; the raster logs and the light's writes too
+  but for the banks' numbers (the SPR blob 2 banks shorter moves every bank after it by 2): no parting.
+  Every picture exact (map 1 61, maps 2, 3 and 5 92, the light 20, the cheat chain 8), the VDP rules
+  PASS; speed, holds and stops print gate_a9's rows against ref_fid2 word for word.
+- tools/gate/ref_e40_omsx22.tsv is the reference of round 2's steps.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
