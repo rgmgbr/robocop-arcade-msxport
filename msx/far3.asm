@@ -1540,10 +1540,8 @@ xck2:
         or a
         ret z
         ld (hl),0
-        ld a,(demo)             ; (none in the attract's demo, nor once an end is asked: a game over
-        ld c,a                  ; stays one)
-        ld a,(flow)
-        or c
+        ld a,(flow)             ; (none once an end is asked: a game over stays one)
+        or a
         ret nz
         ld a,MQ_STOP            ; (the music and the effects silent at once, as at a map's end: msx/frame.asm
         ld (mus_q),a            ; map_end; then the shutter's sound $30 is never refused for a voice)

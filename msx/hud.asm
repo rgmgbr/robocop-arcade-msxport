@@ -415,10 +415,7 @@ hcp1:
         ret
 
 score_add:                      ; A = a killed enemy's type: its points ($1D5C, the table at $1DBA by type,
-        ld hl,demo              ; $20 and up at type + $30), BCD, to the score (99999999 at most); none
-        bit 0,(hl)              ; in the attract's demo (the arcade's $1D40)
-        ret nz
-        ld hl,pts_tab
+        ld hl,pts_tab           ; $20 and up at type + $30), BCD, to the score (99999999 at most)
         ld b,PTS_N
 sca1:
         cp (hl)

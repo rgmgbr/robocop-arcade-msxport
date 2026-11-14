@@ -20,8 +20,9 @@ last_cut rs_pat rs_ptr up_set enu_chg enu_cutv ey_base e_m0 cut_hn cut_ht
 # the HUD's row and its latched values
 h_row HUD h_shown h_e h_tmin h_tsec h_score h_bon h_bhp h_bstep hc_hi hn_blk h_wp h_wa h_lv split_list
 hud_va hud_hi hud_two
-# the build (FAR2's addresses, the banks mapped)
-an_dat fx_line sh_a sh_8 SNDR fx_cmd fx_addr st_strips
+# the build (FAR2's addresses, the banks mapped; fx_phase: never read, the high byte of the attract
+# demo's FAR2 pointer that test92 stored into fx_line as a word)
+an_dat fx_line fx_phase sh_a sh_8 SNDR fx_cmd fx_addr st_strips
 # the time: the VBLs, the clock
 vbl_count last_tick t_sub t_sec t_min
 # the VDP's queue, the scroll's progress, the tile cache

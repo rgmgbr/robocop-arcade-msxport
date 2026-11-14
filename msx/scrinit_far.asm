@@ -1,4 +1,5 @@
-; msx/scrinit_far.asm (included by msx/far2.asm; msx/far.asm's until test70, whose room ED-209 took):
+; msx/scrinit_far.asm (included by msx/far4.asm since room r1; msx/far2.asm's until then, msx/far.asm's
+; until test70, whose room ED-209 took):
 ; the screen's set-up at boot (SCREEN 5, 212 lines, the sprite tables, the palette, pages 0-1
 ; cleared), moved from msx/vdp.asm for the fixed code's room.
 screen_init:
