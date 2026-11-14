@@ -765,9 +765,10 @@ build/archive/m2/conv/conv.md, sheets build/m2/conv/sheets):**
   - It is converted as the other effects. When the cry arrives in the batch where $3F was asked and
     has not started, pcm_req plays the pair instead.
   - No CPU cost.
-- Not changed without the user: the arcade sends other sounds in the same frame too, such as his shot
-  $07 with $0F, $10, $20 or $28, about 200 pairs in the two walks. The one slot keeps a single sound,
-  by the rule of the sound the user closed. The same pairs would recover them, if the user wants.
+- The other sounds the arcade sends in the same frame stay as they are. Examples are his shot $07 with
+  $0F, $10, $20 or $28, about 200 pairs in the two walks. The user, 2026-11-14: "fora esse que senti
+  falta eu acredito que os outros efeitos estão bem bons. não é necessário". Only the punch's pairs
+  are added.
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
