@@ -43,7 +43,10 @@
 
         include "bike_ram.inc"
 
-bk_clear:                       ; (bm_load: the stage's first tick) nothing drawn, nothing held
+VM_DUE:    equ 6                ; (F5's b3b) VBLs a mover's picture may stand before its job runs inside a
+                                ; V9938 page build (bk_scroll)
+
+bk_clear:                     ; (bm_load: the stage's first tick) nothing drawn, nothing held
         ld hl,BKR
         ld b,BKR_LEN
 bkc1:
@@ -52,6 +55,12 @@ bkc1:
         djnz bkc1
         xor a
         ld (bk_feed),a          ; (the temporaries' flag: 0, power-on RAM)
+        ld hl,bp_req            ; (F5's b3b: no job inside a page build, no build parked)
+        ld b,vm_tj+1-bp_req
+bkc0:
+        ld (hl),a
+        inc hl
+        djnz bkc0
         ld hl,vm_cls            ; (the mover's: no actor, its temporaries 0)
         ld b,vm_oh+1-vm_cls
 bkc2:
@@ -239,6 +248,19 @@ bksc_h:
         jr z,bksc1
         cp 2
         jr nz,bksc0
+        ld a,(cj_row)           ; F5's b3b (docs/F5_DESIGN.md 6.5): while the build's copy and column run
+        cp CJ_END               ; (its bands, then its cells), a job whose picture has stood VM_DUE VBLs
+        jr nc,bksc_c            ; runs between two of its bands (vdp_busy parks the build at a band's
+        ld a,(vbl_count)        ; end, the job's end puts it back: bp_out), so that the picture never
+        ld hl,vm_tj             ; stands still through a whole build (b3: up to 500 ms on map 2); the
+        sub (hl)                ; build longer by that job's VDP time only. Its copy onto the page being
+        cp VM_DUE               ; built (bj52) gives the bands already made the new picture, the bands to
+        jr c,bksc1              ; come take it from the page shown
+        ld a,1
+        ld (bp_req),a
+        ld (bp_in),a
+        jr bksc0
+bksc_c:
         ld a,(tk_x)             ; and, while the camera needs it soon (tk_x: within PACE_D px of the shown
         or a                    ; page's edge, msx/far2.asm x_cad_set), not even in a gap of its bands: a job
         jr nz,bksc1             ; there made the build late and held the camera 0.3 s (the Expert, test93)
@@ -871,11 +893,18 @@ lmr1:
 ; drawn. A call goes on with the next steps at once while they issue no command (another picture's
 ; slab, an empty strip, the V9958's page being built): the VDP waits for the feeder less.
 x_bk_feed:
+        ld hl,bp_req            ; (its first command: the build parked by now, or not to be: F5's b3b)
+        ld (hl),0
         call bk_step
 bkf1:
         call vdp_busy           ; (a command issued: the next step at the next call)
         rrca
-        ret c
+        jr nc,bkf2
+        ld a,(bp_in)            ; (but inside a page build its commands one after another, the VDP never
+        or a                    ; idle in it: the build longer by the job's VDP time only, F5's b3b)
+        jr nz,bkf1
+        ret
+bkf2:
         ld a,(ed_job)
         sub 48
         ret c
@@ -1382,11 +1411,17 @@ bsr3:
         ld (bk_part),a
         ret
 bj52:                           ; the scratch onto the page being built (the V9938's, its copy made)
+        ld a,(bk_uh)
+        ld c,a
+        ld a,(bk_uy)
+        call bp_skip            ; (none when the build is parked before the union's lines: its bands to
+        jr c,bj52s              ; come copy them from the page shown, after 53)
         xor a
         ld c,1
         call bk_ucopy
         call vm_copy
         ret nc
+bj52s:
         ld a,53
         ld (ed_job),a
         ret
@@ -1418,7 +1453,8 @@ bj54:                           ; (drawn: the box drawn is the new one, its back
 bj_next:                        ; the job's end: the next one at once if the bike has moved meanwhile (not
         xor a                   ; at its next tick: the picture lags the bike less)
         ld (ed_job),a
-        inc a
+        call bp_out
+        ld a,1
         ld (bk_feed),a
         push ix
         call bk_tick
@@ -1427,10 +1463,16 @@ bj_next:                        ; the job's end: the next one at once if the bik
         ld (bk_feed),a
         ret
 bj60:                           ; its end: the cache onto the page being built
+        ld a,(bk_dh)
+        ld c,a
+        ld a,(bk_dy)
+        call bp_skip            ; (as 52)
+        jr c,bj60s
         ld c,1
         call bk_dcopy
         call vm_copy
         ret nc
+bj60s:
         ld a,61
         ld (ed_job),a
         ret
@@ -1452,6 +1494,42 @@ bj62:                           ; (none drawn)
         ld (vm_org),a
         ld (vm_dvt),a
         jp bj_next
+bp_skip:                        ; (F5's b3b) A = a rectangle's first page line, C its lines: C when a page
+        ld e,a                  ; build is parked before them (its bands to come copy them; none across the
+        ld a,(bp_pk)            ; vertical maps' seam): its copy onto the page being built not needed
+        or a
+        ret z
+        ld a,e
+        add a,c
+        jr nc,bpk1
+        jr nz,bpk_no
+bpk1:
+        ld a,(bp_sv+6)          ; (the build's last band: DY's line + NY, the next band's first line)
+        ld hl,bp_sv+10
+        add a,(hl)
+        ld b,a
+        ld a,e
+        cp b
+        ccf
+        ret
+bpk_no:
+        or a
+        ret
+bp_out:                         ; (F5's b3b) a job's end, the VDP idle: its picture's time (vm_tj); a page
+        ld a,(vbl_count)        ; build it ran inside goes on: its bands back, the next one issued
+        ld (vm_tj),a
+        ld hl,bp_in
+        xor a
+        ld (hl),a
+        inc hl                  ; (bp_pk)
+        or (hl)
+        ret z
+        ld (hl),0
+        ld hl,bp_sv
+        ld de,last_cmd
+        ld bc,19
+        ldir
+        jp vdp_busy             ; (idle, cmd_left nonzero: band_next, the band issued)
 
 ; --- the actor's class and home (F5a's a8, docs/F5_DESIGN.md 6.2 items 2-3, 6.3)
 vm_class:                       ; IX -> a logic slot: B = its object's class (vm_ctab's index + 1; 0: the slot

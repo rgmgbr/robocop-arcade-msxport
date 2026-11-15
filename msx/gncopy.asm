@@ -116,6 +116,25 @@ gc38e:
         ld c,a
         jr gc38g
 gc38f:
+        ld a,(b_dir)            ; (a left build: its new column at 0-15, the copy from 16 on: F5's b3b,
+        inc a                   ; a mover's job inside a build on map 2's way back)
+        jr nz,gc38r
+        ld a,16
+        sub l
+        jr c,gc38e
+        jr z,gc38e
+        cp c                    ; (A = the part in the column)
+        jr nc,gc38x
+        ld h,a
+        add a,b
+        ld b,a
+        ld a,c
+        sub h
+        ld c,a
+        ld e,16
+        ld l,e
+        jr gc38e
+gc38r:
         ld a,l
         cp h
         jr nc,gc38x

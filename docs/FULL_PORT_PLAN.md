@@ -1431,6 +1431,15 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   5. The audit and b7.
 - **Tokens so far:** b12 546k, b2 967k, b3 629k.
 
+**b3b's step (2026-11-15; report build/archive/m2/f5/b3b.md, lab build/m2/f5/b3b):**
+- **1. The held mover: a mover's job inside the V9938's page build** (F5_DESIGN 6.5's new rule): vdp_busy
+  parks the build at a band's end, the job runs with the Z80 waiting on the VDP, its end puts the build
+  back; VM_DUE 6 VBLs between such jobs; bj52/bj60 skipped while the build is parked before their lines;
+  gn_copy's left builds clipped to 16-255. The longest still (Expert, C-BIOS MSX2): map 2 670/570 -> 286/267
+  ms, map 1 335/302 -> 267/285; 48 pictures after such builds' flips exact. The cost: map 2's ticks/s on the
+  same course -15.9 % (Expert, 30-48 s), map 1's -3.1 % (20-40 s); builds 370 -> 484 ms on map 2; holds as
+  b3's. Fixed code +52 bytes (443 free), FAR5 +161, FAR +27. VM_DUE is the main thread's knob (12: -11.4 %).
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:

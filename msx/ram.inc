@@ -625,6 +625,18 @@ pcm_fr:    equ pcm_s+39        ; nonzero: the front's effects (its own interrupt
 SFXR_END:  equ pcm_s+40
 snd_spn:   equ SFXR_END        ; the thugs come so far, to ten (obj_spawn's FUN_5F7A: $FFB552's voice)
 ed_vc:     equ SFXR_END+1      ; ED-209's ticks since its fight began ($FFB554: its voice every 16)
+; a mover's job inside the V9938's page build (F5's b3b, docs/F5_DESIGN.md 6.5): F310h-F326h, under the
+; stack's lowest (F35Ch), outside the same-logic traces (GNR to ed_vc: the VDP's queue, not logic)
+bp_req:    equ SFXR_END+2      ; 1: the job asked between two of the build's bands: msx/vdp.asm vdp_busy parks
+                               ;   the build at its band's end (cleared by the job's first command)
+bp_in:     equ SFXR_END+3      ; 1: the job runs inside the build: feed_step and pump feed it, the build waits
+bp_pk:     equ SFXR_END+4      ; 1: the build's bands parked, their state in bp_sv
+bp_sv:     equ SFXR_END+5      ; 19 bytes: last_cmd .. cmd_bh as the build's last band left them
+vm_tj:     equ SFXR_END+24     ; vbl_count at the mover's last job's end (its picture's age: msx/bikevdp.asm
+                               ;   VM_DUE)
+        if (SFXR_END+25 > 0F340h) | (cmd_bh-last_cmd-18)
+        error "msx/ram.inc: the build's hold past F33Fh (the stack's reach), or last_cmd .. cmd_bh not 19 bytes"
+        endif
 BM_ON:     equ ED_PH+2         ; (bm_on: 0 in ED-209's phases, its count's high byte)
 BM_Q0:     equ ED_PH+11        ; the crates' explosion's requests (msx/boom.asm; they share ED-209's
 BM_Q1:     equ ED_PH+14        ; bytes before it comes): x word (0: none), then y's low byte

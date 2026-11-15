@@ -169,7 +169,11 @@ feed_step:                      ; the VDP's next bit of play-field work, never w
         jp nz,feed_one
         ld a,(b_state)
         cp 2
-        jp z,feed_one
+        jr nz,fs0
+        ld a,(bp_in)            ; (the V9938's build under way: a mover's job let in between two of its
+        or a                    ; bands runs first, then the build goes on: F5's b3b, docs/F5_DESIGN.md
+        jp z,feed_one           ; 6.5)
+        jp edf
 fs0:
         ld a,(cr_jk)            ; a stack of crates' cells to redraw (a broken crate goes at once), not
         or a                    ; under the crates' explosion (msx/boom.asm: its end restores what it
