@@ -1396,6 +1396,9 @@ pis_x:
         ei
         reti
 PCM_ISR_LEN: equ $-pcm_isr_rom
+        if PCM_ISR_LEN > PCM_ISR_MAX
+        error "msx/sound.asm: pcm_isr_rom past PCM_ISR_MAX (msx/equ.inc): the stack lies above it"
+        endif
 
 ; A = an event of the working slot's enemy (msx/enemies.asm, through snd_far with this bank at 8000h):
 ; the arcade's sound for it, queued (sfx). 0 its death (obj_damage): type 4 $47, the $4C90 = 1 types

@@ -118,6 +118,15 @@ a step here needs one of them, it says so.
 | C900h-C95Fh | 96 | `PAL_RAM`: the map's palette under the three grades (map 2's look: msx/far4.asm x_map_set; the VBL reads it through pal_base) | 2-7 |
 | C960h-CBFFh | 672 | kept for F7-F12 (movers 3-6, lifts A's state, the stills) | 2-7 |
 
+- **The stack (F5's b4c, 2026-11-15):** from restart on at STK_TOP = ISR_RAM (CFCFh), down into CE52h-CFCEh:
+  381 bytes no label or reference uses in any map or phase (the IM 2 table ends at CE00h, PCM_ISR's 66 bytes at
+  CE51h). It began at F380h until then, over F200h-F327h's variables, and its deepest calls wrote F324h-F327h,
+  the V9938's build's hold (vm_rq, vm_tj, bp_sv's last two bytes): the HB-F1XDJ's BIOS interrupt routine (IM 1,
+  a set-up) under col_now's tile loads, 92 bytes deep; the play's deepest (IM 2: the VBL's music under the
+  feeder's vb_again, a line interrupt of the effects within it) 80 bytes, the Expert's map 1. Measured by a
+  condition on SP over every instruction from restart on, every gate scene of maps 1, 2, 3 and 5 on the six
+  BIOS and CPU set-ups (build/archive/m2/f5/b4c.md); msx/ram.inc checks 32 bytes or more between STK_TOP -
+  STK_DEEP and PCM_ISR's routine. F328h-F37Fh is free since then.
 - Map 2's look (2026-11-14) took E355h-E360h (the budget's free bytes after tb_nb: pal_base, spr_hb,
   bm_b, gn_b, fld_b, fld8_b, bk_b, ms_set, fc_y, an_row: the map's set, msx/far4.asm x_map_set) and
   PAL_RAM above.
@@ -1035,8 +1044,9 @@ msx/fojob.asm (FAR5), msx/vscroll_far.asm (FAR2); build/archive/m2/f5a/a8a9.md h
   - **RAM:** no new name over bytes the same-logic check compares in map 1 (it names bytes by labels):
     the states at H_BLK + SDO_* (C1B0h, in the dumps' .ramc), the objects and the rows' tables at PAL_RAM +
     SDR_* (C960h-CB5Fh), the count at cr_jk + 1 (E9FFh), gnd_probe's x at lf_k + 1, the rest in the
-    overlay. The routines keep their registers in RAM, not on the stack: the stack reaches F328h on the
-    C-BIOS MSX2 (the VBL's sound under deep callers; b4's build as well).
+    overlay. The routines keep their registers in RAM, not on the stack. (b4b measured the stack at F328h on
+    the C-BIOS MSX2; b4c measured F324h on the HB-F1XDJ, over the V9938's build's hold, and moved the stack
+    under the interrupt routine: 1.3, "The stack".)
 
 ### 7.4 Crates and weapon 2
 

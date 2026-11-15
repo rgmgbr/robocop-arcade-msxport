@@ -14,8 +14,8 @@
 ; being built (its copy made), then onto the page shown (the V9958's ring: two copies where it crosses
 ; a page's edge), each in one copy: the grenade never goes missing in between. Its end, or a box not
 ; wholly in the view: the cache back onto the pages. The crates' redraw waits while one is shown
-; (GN_ANY, feed_step). Its state lives at GNR (F200h, under the stack's lowest: F35Eh on the Expert,
-; F35Ch on the turbo R, measured 2026-11-09), cleared on the stage's first tick (bm_load).
+; (GN_ANY, feed_step). Its state lives at GNR (F200h; the stack lies at CE52h-CFCEh since F5's b4c:
+; msx/equ.inc STK_TOP), cleared on the stage's first tick (bm_load).
 
         include "gren_ram.inc"
 
