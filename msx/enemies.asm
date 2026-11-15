@@ -884,6 +884,18 @@ death_01:                       ; type $01's ($4FB8 + 4): hit, falling, dead
 death_02:                       ; the gunman's ($4FB8): hit, falling (held while he falls: obj_02), dead
         db 3,10, 4,16, 5,16, 0FFh,0FFh
 
+        if LAB == 88            ; (lab 88: records 3, 4, 8, 9, 13-17, 19, 20, 22, 23, 26, 27 off: the street's doorways at 687 and
+lab_skip:                       ; 911 (D1-04, T1-10) and the balconies' at 527 and 847 have their slots)
+        db 00011000b, 11100011b, 11011011b, 00001100b, 0, 0, 0, 0, 0
+        endif
+        if LAB == 86            ; (lab 86: lab 88's and the upper street's doorway at 687 too: the walkway's at 911
+lab_skip:                       ; has the street first, T1-10)
+        db 00011000b, 11111111b, 11011011b, 00001100b, 0, 0, 0, 0, 0
+        endif
+        if LAB == 87            ; (lab 87: every record that takes the street before 38-41, the lower street's
+lab_skip:                       ; doorway (D1-04), and those around record 60 (T4-03): 3-37 but 18, 21, 33-37
+        db 11111000b, 11111111b, 11011011b, 11111111b, 00000001b, 01101100b, 10001100b, 00000110b, 0  ; (props), 42, 43, 45, 46, 50, 51, 55, 57, 58
+        endif
 shot_boxes:                     ; his shots' boxes by kind ($CB0E, weapon 0): count, then dx, dy, half w, h
         dw sb_across, sb_across, sb_up, sb_upr, sb_upl
 sb_across:
@@ -948,6 +960,33 @@ spawner:                        ; task_07: the records whose trigger point has c
         jr nc,spawner
 sp_l99:
         endif
+        if (LAB == 88) | (LAB == 87) | (LAB == 86)  ; (labs 88, 87, 86, never shipped: map 2's records whose bit is set in
+        ld a,(st_map)           ; lab_skip passed over, so that the unseen $01 cases and record 60 get their
+        cp 2                    ; slots: F5's b4)
+        jr nz,sp_l88
+        ld a,(hl)
+        dec a
+        ld c,a
+        srl a
+        srl a
+        srl a
+        ld e,a
+        ld d,0
+        push hl
+        ld hl,lab_skip
+        add hl,de
+        ld a,c
+        and 7
+        ld b,a
+        ld a,(hl)
+        pop hl
+        inc b
+spl1:
+        rrca
+        djnz spl1
+        jp c,spawner
+sp_l88:
+        endif
         ld a,(ix+0)             ; the types ported so far: the street thug and the gunman up high (the
         call sp_slot            ; others, events too, are passed over for now)
         jr c,spawner
@@ -999,8 +1038,14 @@ sp_slot:                        ; A = a type, IX -> its record: C = its slot (0 
         endif
         cp 005h                 ; the motorcycle: the street's
         ret z
-        cp 01Dh                 ; the bald thrower: the street's
-        ret z
+        cp 01Dh                 ; the bald thrower: the street's; his variant 2 (where he stands, on a
+        jr nz,sps0              ; ledge: map 2's record 60, map 4's 0) up high, F5's b4: in the street's
+        ld a,(ix+1)             ; queue behind its thugs map 2's never came (T4-03; the arcade shows it)
+        cp 2
+        jr z,sps2
+        or a
+        ret
+sps0:
         cp 001h
         jr z,sps1
         ld c,2                  ; the gunman up high: the field slots' queue
