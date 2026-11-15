@@ -1260,6 +1260,68 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
 - Left for the next step: T1-06, T1-10's street arc, T4-03 seen in a run; the taker's hit flash (not drawn:
   a VDP picture has no flash palette yet); the second pair's picture checked in m2s only.
 
+**b2 MERGED (6a4b02e, a fast-forward, 2026-11-15), the main thread's review:**
+- After the merge, `make m27taker`, `make m27enemies` and `make sfx` were run in MAIN.
+  - `make test`: 117 OK.
+  - main's TAG=93 build is gate_b2's ROM (53359a4e..., cheat 387cbf1a...).
+  - ROM budget: 176 of 256.
+  - Its run is saved as tools/gate/ref_b2_omsx22.tsv. It gives the same verdicts as the agent's once
+    iCloud's conflict copies were gone.
+- **iCloud Drive's conflict copies.** After the run, b2's lab folder held 2,994 "<name> 2.txt" copies
+  (42,365 across build/). One of them stopped report.py's texts gate.
+  - tools/gate/icloud_dups.py finds them from names and dates only. report.py now deletes the stale ones
+    in its run and trace folders before judging, and stops on any other.
+  - Four have no original: build/m2/arcade/walk/r4/snap t02040 and t02070, and boss/fight1's ticks.txt,
+    which b6 needs. Only "ticks 2.txt" and "ticks 3.txt" are left: b6 checks them or captures again.
+  - The old folders' stale copies stay until the user decides: the bulk delete was refused by the
+    session's permissions.
+- **The open problem: the pair's cost on the V9938.**
+  - Map 2's speed (30-63 s) is 17.6 % under b1's on the Expert and 9.8 % under on the HB-F1XDJ.
+  - Standing before the cycling pair, the Expert goes from 24.4 to 18.1 ticks/s; the turbo R stays at
+    30.
+  - Maximum performance is the user's rule. The next step measures where the taker's jobs spend the VDP
+    (redraws by frame change, the union's size, the bubble's blink, the set's load) and cuts it. The
+    target: b1's ticks/s within 5 % at the pair's moments.
+- **The bike drawn 174 px behind its logic.** On map 1 (e_m1_036), a V9938 page build held the bike's
+  job (seen by the agent while setting up the place check, which skips held jobs).
+  - The next step measures how long page builds hold a mover's job on maps 1 and 2, and whether the
+    picture shows a frozen bike.
+  - A frozen picture the arcade never shows is a glitch.
+- **The look** (previews in build/m2/f5/b2/previews):
+  - **The taker's vest and skin merge** (both take palette 8's approved thug maps). Decided, as a
+    technical fix toward the arcade: the taker gets his own mapping (CIELAB with hue weighted, the
+    lightness guard). His skin goes to the peach entry 9 and his vest to the orange entries 12 and 11;
+    he is VDP-drawn, so any entry is free per pixel. The preview goes to the user before b7.
+  - **Asked the user:** the first hostage's teal dress. Map 2's frozen palette has no teal: it shows grey
+    now, and the nearest hues are green 15 and navy 4.
+  - **Asked the user:** RoboCop's head-down pose for state 2. $20 is a torso, so legs + $20 would be a
+    new composition in his frozen conversion, the approved frames unchanged. The port shows legs + $48
+    now.
+  - **Decided:** the HELP bubble stays drawn into the play field, so sprites pass in front of it (the
+    arcade's is in front of them). As sprites it would put 8 or more sprites on its lines.
+  - **For the next step:** the hostages' dresses show light patches the arcade's do not have (palette
+    10's kneeling frames 7-9, and palette 9's), and palette 9's frame 6 (arms up) shows her face as one
+    tan blob. A conversion fix.
+- **Checks left for the audit:**
+  - PR-09 and PR-10 (checked in the code only);
+  - PR-07's bullets over a crouched RoboCop;
+  - PR-12's +6 (capped in the cheat build);
+  - PR-15's -1,000 with a score;
+  - the second pair, beyond m2s's pictures.
+  The taker's hit flash on his VDP picture is missing (b2's report): the next step adds it.
+- **Sizes:**
+  - fixed code 499 bytes free (cheat build 476) after room r2. r2 moved RoboCop's death, en_spawn's body,
+    a death's first step and vdp_detect to FAR4, and st_end_go and hud_pal to FAR2;
+  - FAR5 1,104 free; FAR6 2,337 (5,855 free); FAR4 1,271.
+- **Not started:** T1-06, T1-10's street arc and T4-03 seen: the next step.
+- **The order from here** (one agent each; b12 took 546k tokens, b2 967k):
+  1. b3's step: the pair's speed first; the taker's colours and hit flash, the hostages' patches, the
+     bike's held picture; T1-06, T1-10, T4-03; then b3 (the chainsaw thug).
+  2. b4 and the gaps that meet the solids (W2-07, T1-07, T1-11, BR-07, T4-05).
+  3. b5 and the bike's gaps (T5-01, 04, 05), with the user's answers on the look.
+  4. b6 and the texts.
+  5. The audit and b7.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:

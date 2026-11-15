@@ -34,7 +34,13 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   line loader, b1; game_b1.rom 2eedc12a..., its cheat build e5c42422..., openMSX 22.0;
   build/archive/m2/f5/b12.md, run build/m2/f5/b12/gate_b1, its records with their traces in trace_b1):
   map 2 parts from e40's at tick 191/196 on purpose (record 2's doorway thug kept), maps 1 and 5 at
-  known VDP gates, map 3 the same over every tick; the reference of round 2's steps after it.
+  known VDP gates, map 3 the same over every tick.
+  `ref_b2_omsx22.tsv`: main's build after round 2's second step (6a4b02e: room r2, b2's hostage pairs;
+  game_b2.rom 53359a4e..., its cheat build 387cbf1a..., openMSX 22.0; build/archive/m2/f5/b2.md, run
+  build/m2/f5/b2/gate_b2, its records with their traces in trace_b2): map 2 parts from b1's at tick
+  199/204 on purpose (the first taker), maps 1 and 5 at known VDP gates, map 3 the same over every tick;
+  map 2's speed 9.8-17.6 % under b1's with the pair on screen (the taker's VDP work: to be cut); the
+  reference of round 2's steps after it.
 - `mask_logic.txt`, `gates_logic.txt`: the same-logic check's masks and known VDP gates.
 - tests/test_gate.py: the analysers on synthetic logs (`make test`).
 
@@ -95,9 +101,12 @@ them in the shell.
 
 7. `msx_local_shutdown`. Never attach to or kill another openMSX.
 
-8. The report, from the checkout the ROM was built from (checkframe's model must be the ROM's):
+8. The report, from the checkout the ROM was built from (checkframe's model must be the ROM's).
+   It first deletes iCloud Drive's stale conflict copies ("<name> 2.txt") in the run and trace folders
+   and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
+   glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_b1_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_b2_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference
