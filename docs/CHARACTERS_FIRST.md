@@ -393,3 +393,27 @@ every second from 24 s and every half second over ED-209's fight on the V9938 ma
   gate). On the identical courses (the replays to the parting tick): map 1 Expert -2.3 %, HB-F1XDJ -4.8 %
   against b4d; maps 2, 3 +2.3 to +3.3 %, map 5 -1.4 / +8.3 % (D off there). negctl on its runs (neg_h1):
   52 of 53, 42 not run (no map 2 dump with a palette-8 gunman up high).
+
+## The main thread's review of cf2f (2026-11-15)
+- **Accepted:**
+  - **Case 1 is fixed.** It had three causes, none of them ED-209's own. The lab's Tcl `in` compared strings, so
+    cf2e's probes never saw a VDP read.
+  - **Groups of one or two projectiles are held to a VBL.** In the 63 measured, the copies ended before the beam
+    reached any box.
+  - **Map 1's frames: 61 of 61.**
+  - **negctl: 52 of 53.**
+- **Open:**
+  - D on maps 2-7;
+  - groups of three or more (0-14 a replay, depending on the machine);
+  - the HB-F1XDJ's picture at 44 s (35 pixels, after a group of four);
+  - map 1's speed with D: -2.3 % on the Expert and -4.8 % on the HB-F1XDJ against b4d;
+  - map 1's holds and longest tick on identical courses, not measured (jobs run up to 81-92 ms);
+  - control 42, which goes to map 2's audit.
+- **Tokens:** cf2f 626k (197 calls, 3.2k a call). This work so far: 2.86M. Round 2's agents: 8.65M.
+- **Next:** cf2g (build/archive/m2/cf/BRIEF_cf2g.md):
+  1. D on maps 2-7;
+  2. groups of three or more, and the 44 s picture;
+  3. map 1's holds, longest tick and speed on identical courses;
+  4. the gate.
+
+  Then A and D are merged.
