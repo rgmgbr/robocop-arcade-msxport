@@ -676,6 +676,33 @@ wait a job's length (15-50 ms: one or two VBLs of a held tick on the V9938: toda
 the vertical maps the V9938's page build copies 240 x 256 (30 KB, about 180 ms of VDP, I); during it
 the taker's picture lags; he holds still most of the time while RoboCop shoots at him.
 
+**The rule since F5's b3b (2026-11-15, the main thread's decision): a mover's job inside a page build.**
+b3 measured the lag: the bike's picture still up to 335 ms while it rode 48 px (map 1), the taker's up to
+670 ms (map 2: each build 370 ms, every ~0.55 s while RoboCop walks), then a jump. The arcade never shows
+that. Now, while the V9938's build runs (b_state 2, its copy's bands and then its column's cells), a job
+whose picture has stood VM_DUE VBLs (6: 100 ms) starts (bk_scroll sets bp_req and bp_in):
+- **The park** (msx/vdp.asm vdp_busy, fixed code): at the end of the band under way, the build's band state
+  (last_cmd .. cmd_bh, 19 bytes) goes to bp_sv and cmd_left to 0: the queue is the job's. feed_step and pump
+  feed the job, not the column (bp_in), and the job's commands go one after another, the Z80 waiting on
+  the VDP (x_bk_feed): the VDP never idles in it, so the build lengthens by the job's VDP time only. Its end
+  (bj_next's bp_out) puts the band state back and issues the next band. One job between two bands at most:
+  the next waits VM_DUE VBLs after a job's end (vm_tj).
+- **What 6.5 protects holds:** the job's copy onto the page being built (bj52, bj60) gives the bands already
+  made the new picture, and the bands to come copy it from the page shown after bj53/bj61; nothing writes
+  the page being built between the job's two copies. bj52 and bj60 are skipped when the build is parked
+  before the rectangle's lines (bp_skip: its bands to come carry it). The column's cells come after the
+  job. gn_copy clips a left build's copy to x 16-255 (its new column is at 0-15; it clipped at 240 as for
+  a right build, so a picture at the page's right edge stayed old in the page built on map 2's way back).
+- **Measured** (lab build/m2/f5/b3b, the gate's m1 and m2 walks, Expert and C-BIOS MSX2; the
+  longest still from the tick its object's x or frame first differs): map 2 670/570 -> 286/267 ms, map 1
+  335/302 -> 267/285 ms (the game's longest gap between pictures 250-283 ms); every picture after a flip
+  whose build held a job exact (48 dumps). The cost is the VDP's: a taker's job takes 35-170 ms of it
+  (HMMM about 8-10 us a byte, LMMM 7-15 us a pixel; the bubble's boxes the longest), the build 370 -> 484 ms,
+  and while RoboCop walks the V9938 is busy with builds back to back: map 2's ticks/s on the same course
+  (30-48 s, the Expert) -15.9 %, map 1's (20-40 s) -3.1 %; the camera's holds as b3's (map 2 1 and 3 holds
+  -> 2 and 2). VM_DUE 12 (200 ms) costs -11.4 % and -1.6 % with stills of 351 and 384 ms; a job fed as the
+  others (no wait on the VDP) held the camera 24 times on map 2 (b3: 1).
+
 ### 6.6 Tearing
 
 A job's last copy (the union onto the page shown) may straddle the beam: ED-209's (108 x 101, 5.5

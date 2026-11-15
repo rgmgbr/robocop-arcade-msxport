@@ -116,6 +116,9 @@ vb_s2:
         ld a,(cmd_left)
         or b
         jr z,vb_x               ; (A = 0: idle)
+        ld a,(bp_req)           ; (a band done, a mover's job asked to run before the next: the build
+        or a                    ; parked, F5's b3b)
+        jr nz,vb_park
         scf                     ; (the next band: band_next first; from cmd_redo's "or a" no carry)
 vb_again:
         push hl                 ; (band_next uses DE and HL: test46's first builds lost them here, with
@@ -135,7 +138,24 @@ vb_run: xor a
         ret
 vb_x:   ld (cmd_lock),a
         ret
-vb_bios:                        ; (IM 1, isr_own 0: the BIOS's routine would read S#2 for S#0, never take
+vb_park:                        ; (docs/F5_DESIGN.md 6.5, F5's b3b) the build's band state put aside (bp_sv),
+        push hl                 ; no band left for the queue: the VDP idle for the mover's job, whose end
+        push de                 ; puts it back (msx/bikevdp.asm bp_out)
+        push bc
+        ld hl,last_cmd
+        ld de,bp_sv
+        ld bc,19
+        ldir
+        ld (cmd_left),bc        ; (0)
+        ld (bp_pk),a            ; (A = bp_req's 1)
+        ld a,c
+        ld (bp_req),a
+        pop bc
+        pop de
+        pop hl
+        xor a
+        jr vb_x
+vb_bios:                       ; (IM 1, isr_own 0: the BIOS's routine would read S#2 for S#0, never take
         di                      ; the VBL and run again at once, for ever)
         out (VDP_CTRL),a
         ld a,08Fh

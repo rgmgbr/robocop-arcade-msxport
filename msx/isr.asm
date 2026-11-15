@@ -273,7 +273,11 @@ pump:                           ; (in the tick's long loops) the motorcycle's jo
 pmp_j:
         ld a,(cj_row)
         cp CJ_END
-        jr c,pmp_x
+        jr nc,pmp_k
+        ld a,(bp_in)            ; (a column being drawn: only a mover's job let into the V9938's page
+        or a                    ; build, F5's b3b)
+        jr z,pmp_x
+pmp_k:
         call vdp_busy
         rrca
         jr c,pmp_x
