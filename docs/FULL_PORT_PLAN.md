@@ -1800,6 +1800,31 @@ item 1, then item 7 (the user's yes), then the gate; items 2-6 go to the next st
   T1-11's solids. Also: a real dump of the chainsaw thug on the lower street (record 61; the lab walk stops at the
   bar at x 770: b4c's sb_on plan breaks it), and the walk's step in his state 2 (legs $0A always).
 
+**b4d MERGED (68a557a), the main thread's review (2026-11-15):**
+- **Merged** with a merge commit (main had gained docs/CHARACTERS_FIRST.md). The make targets failed in MAIN:
+  `make m27enemies` re-ran stage 1's enemies (tools/msxenemies.py changed), whose path never set `own`, which
+  type_distances now takes as an argument. The fix (`own = False` there) changes no byte: `make test` 117 OK,
+  stage 1's frozen digests included. Then TAG=93 gave 89ecb9d6... and the cheat build b526ccc4... (the gate's
+  game_b4d and game_b4dc). The gate's reference is now tools/gate/ref_b4d_omsx22.tsv (PASS, 21 gates).
+- **Lesson for the briefs:** a converter's change must be run from a clean build of every target that uses it
+  (stage 1's too), not only the target the step needs.
+- **Accepted for test95** (the user is waiting for the chainsaw thug):
+  - his free layout and orange suit;
+  - his pairs cut on 179 of 877 ticks while RoboCop fires every 0.2 s (153 of 893 before). The cuts come from
+    RoboCop's shots on his lines;
+  - 2 % fewer ticks/s while he is on screen.
+  - RoboCop's head-down pose on maps 2, 5, 6 and 7. Maps 3 and 4 use stage 1's sprite set and keep b2's pose
+    until their turn. The legs are always $0A.
+- **The user's direction of 2026-11-15** (docs/CHARACTERS_FIRST.md) overrides the cuts above for the long run: no
+  character loses a layer on any map, and the scenery gives way. The study comes next.
+- **Next:**
+  1. test95 to the user (TAG=95 from this merge);
+  2. the study (docs/CHARACTERS_FIRST.md);
+  3. the user's choice from its previews;
+  4. BRIEF_b4d's items 2-6 and the rest of map 2 (b5, b6 with the texts ST-01 and EN-04), each map's look per the
+     study.
+- **Tokens:** b4d 641k (272 calls); round 2's agents so far 5.79M.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
