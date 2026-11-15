@@ -63,3 +63,49 @@
   - EN-04: "ROBOCOP upholds the law." / "Order is maintained." / BONUS 20000 / "Standby for next call.";
   - EN-05: the bonus round.
   They are b6's work, apart from EN-05 (the bonus round), which comes later.
+
+## The study's findings (cf1, 2026-11-15; build/archive/m2/cf/cf1.md, previews in build/m2/cf/cf1/previews)
+V = measured, I = inferred. Tools: tools/cf_runloss.py (the MSX's run time, from the gate's RAM traces),
+tools/cf_arcade.py (the arcade's line sharing, from MAME's walks), tools/cf_colours.py (the conversions'
+losses, the real converters run into a build tree of the study's own), tools/cf_palette.py (palettes and the
+scenery's loss), tools/cf_preview.py (the previews, sprites through tools/msxscreen.py's sprite mode 2 model).
+
+### Today's losses
+- **At run time (V, gate b4d's eight same-logic traces, the Expert and the HB-F1XDJ, plus b4d's hostage
+  lab):** RoboCop never loses a layer (cut_mask 0 on every tick; the VDP never hides a row of his). The
+  enemies do, through msx/budget.asm's cuts: map 1 on 50.8 % of the ticks with an enemy shown (3.5 of its 4.6
+  pairs cut on those ticks; $01 35.6 %, $2B 59.4 %), map 2 10.9 % ($01 3.4 %, the hostage of a pair 72 %),
+  map 3 78.2 % ($01 48.6 %, $2B 66 %), map 5 43.0 % ($01 56.2 %). The chainsaw thug: 179 of 877 ticks while
+  RoboCop fires (b4d's lab). Shots left out 118 / 12 / 32 / 12 ticks, bullets 58 / 0 / 40 / 44 (maps 1/2/3/5).
+- **What shares the cut lines (V):** RoboCop on most (908 of 1132 cut ticks on map 1), then the enemies'
+  bullets (736 on map 1, 547 on map 3, 627 on map 5: a thug's bullet starts at his own gun, on his own
+  lines), his shots, the other enemy, the ITEM marker.
+- **Characters alone never pass 8 (V, the same traced ticks re-ordered):** RoboCop and the enemies with every
+  pair of theirs make at most 8 on a line on every traced tick of maps 1, 2, 3 and 5. Every cut is made for a
+  shot, a bullet or the marker.
+- **In the conversions (V, CIELAB dE76 to the arcade, the colours as shown):** RoboCop 12.1 (his palette
+  bound 8.4: his 1-7 are near the best; RC_CAP 5 costs him 0.7). Stage 1's enemies 20.0 ($01 23.3, $2B 26.0,
+  $02 25.5): the palette is the loss (no olive, no orange: their nearest entries 18-25 away), BOB_CAP 3 costs
+  1.3-2.0 (uncapped: $01 22.0 with 4.6 pairs a picture instead of 3.0). Maps 2-7's EN2 18.6 ($01 19.4,
+  the hostages 21.8: the teal dress 23-35 from any entry).
+- **The arcade (I, from MAME's walks; each type's tallest frame):** on map 2's walk r4 RoboCop shares lines
+  with an enemy on 71 % of the ticks, with two or more on 53 %, with a hostage on 10 %; his shots are on a
+  character's lines on 41 %, the projectiles on 52 %; up to 11 characters on one line.
+
+### The proposal
+- **Characters first (the sprite table):** RoboCop, the enemies, then the explosions, the shots, the bullets
+  and the marker. No pair of an enemy is ever cut for an effect; on a line past 8 the VDP leaves out the
+  effects' rows there. On the traced ticks: no character row past 8 on any map; a shot or bullet loses a line
+  of its pixels on 7.0 % of map 1's ticks, 1.8 % of map 2's, 2.7 % of map 3's, 9.1 % of map 5's (V, modelled).
+  The effects pass behind the characters where they overlap (the arcade draws them in front). The budget's
+  line work (22.7 % of the Expert's time in the busy street, P0) mostly goes (I: faster).
+- **Map 1's palette:** entries 0, 8 and 10 to the characters (310, 221, 421: the greedy choice over the
+  characters' colours as shown); red 500 and RoboCop's 1-7, 9, 13, 14 kept (his sprites byte for byte; his
+  shots' table re-matched: entry 10). Stage 1's enemies 20.0 -> 16.3 ($01 23.3 -> 17.6, $2B 26.0 -> 17.8,
+  $02 25.5 -> 17.5); the scenery 9.4 -> 10.0 (area over 15: 2.6 -> 5.3 %, over 25: 0.2 -> 1.6 %; the tan walls
+  read dark olive). Maps 2-7's core on map 1 too (one conversion for all) was weighed and is refused: the
+  scenery over 15 on 13.8 %, and the beige signs turn peach (a grotesque swap).
+- **Maps 2-7's palettes:** unchanged (13 of 16 entries are the characters' already); the hostage's teal is the
+  user's question still.
+- **Refused:** the shots and bullets drawn by the VDP (the V9938's page builds block every job: 6.5's rule;
+  1.5-3 ms of VDP an object a tick, I); RoboCop at 4 a line everywhere (the 4-a-line mock-up of 2026-11-09).
