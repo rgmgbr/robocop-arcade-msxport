@@ -24,7 +24,8 @@ sp_q sp_qc sp_idx fo_blk fo_mx fo_py fo_lim snd_spn | fo_pic fo_busy fo_dirty fo
 # ED-209's stride and gun wait for its picture (ed_lags); its arrival waits for its cells' load
 ex_* EDO ED_PH ed_cnt | ex_job ed_job ex_dx ex_df ex_nx ex_nf ed_lk ed_ll ed_mask | ED-209 waits for its picture or its cells (ed_lags, ed_load)
 # the sprite budget's room decides when a dying enemy gives way (msx/ram2.asm x_en_room): it clears its
-# slot's first byte (en_on) only, from the rows the budget left (b_room against the enemies' bands)
-@sl_blk @sl_blk+SL_LEN | b_room b_rrows e_nb e_bands | a dying enemy gives way at a picture's budget (en_room: its slot's en_on cleared)
+# slot's first byte (en_on) only, from the rows the budget left (b_room against the enemies' bands) and the
+# lines it counted (bcnt: since cf2 the characters' alone, a shot or bullet never makes a ninth)
+@sl_blk @sl_blk+SL_LEN | b_room b_rrows e_nb e_bands bcnt | a dying enemy gives way at a picture's budget (en_room: its slot's en_on cleared)
 # his frames in the stage's end follow the VBLs (state 5): the stage clear's own VBL timers
 r_walk r_walk2 | clr_vt clr_vl | his frames at the stage's end follow the VBLs (x_ed_clr)

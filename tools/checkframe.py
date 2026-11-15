@@ -20,10 +20,14 @@ and builds the expected picture:
   labels have r_place (the map 1 fidelity step) the arcade's, the last entry on top (MAP2_TRUTH 2.9):
   an enemy slot holding an explosion ($0E, list 4) on top, then his shots, the bullets, RoboCop, the
   other enemies, the ITEM marker (its labels have mk_st; mark.npz beside the stage: the solids' list,
-  behind every sprite; CHECKFRAME_NOMARK=1 leaves it out of the model, a negative control); in older builds the enemies, RoboCop, the bullets, the shots (CHECKFRAME_ORDER=old,
-  arcade or flat, the arcade's without list 4 on top, forces one: the negative controls);
+  behind every sprite; CHECKFRAME_NOMARK=1 leaves it out of the model, a negative control); since cf2
+  (labels with p2_place: characters first) the shots and bullets in two tiers, tier 1 (room on all
+  their lines) in front of RoboCop and the enemies, tier 2 (sh_t2's bit, the bullet's +13 bit 2: room for
+  their pixels' lines only) behind them, in front of the marker; in older builds the enemies, RoboCop,
+  the bullets, the shots (CHECKFRAME_ORDER=old, arcade, notier (the arcade's, every projectile in
+  front) or flat, the arcade's without list 4 on top, forces one: the negative controls);
 - the shots: each one's sprite (SHOTS kind by aim) centred on it (one the sprite budget left out this
-  tick, shot_hid, is not drawn); weapon 2's (maps 2-7's set: w2.npz, tools/msxw2.py) two sprites at its
+  tick, shot_hid, is not drawn: cf2's tier 3); weapon 2's (maps 2-7's set: w2.npz, tools/msxw2.py) two sprites at its
   offsets, the first in its slot's row, the second in the first free slot's (msx/solids.asm x_sd_w2d);
 - the enemies' bullets (eb_tab): each one the engine keeps this tick (on the sprite plane, not left
   out by the budget), its sprite (EBULLETS kind by direction, the spark while it shows) where the
@@ -697,8 +701,9 @@ def main(argv: list[str]) -> int:
     w2z = Path(F["robocop"]).parent / "w2.npz"     # weapon 2's two sprites (tools/msxw2.py; maps 2-7's set)
     w2 = np.load(w2z) if w2z.exists() else None
 
-    def draw_shots():
-        # his shots, where the engine draws them (MAME's shown list holds his shot after his entries)
+    def draw_shots(tier=None):
+        # his shots, where the engine draws them (MAME's shown list holds his shot after his entries); since
+        # cf2 (labels with p2_place) in two tiers: 1 in front of the characters, 2 (sh_t2's bit) behind them
         sh = lab["shots"] - 0xE000
         kinds = [2, 3, 0, 0, 0, 1, 1, 4] * 2 + \
             [2, 2, 3, 0, 0, 0, 0, 0, 2, 1, 1, 1, 1, 1, 4, 2]   # by the shot's code: weapon 0's aims, weapon
@@ -727,6 +732,8 @@ def main(argv: list[str]) -> int:
         for k in (2, 1, 0):                 # the first row is in front
             if k not in rows or ("shot_hid" in lab and ram_b("shot_hid") >> k & 1):
                 continue                    # (none, or left out this tick by the sprite budget)
+            if tier is not None and (ram_b("sh_t2") >> k & 1) != (tier == 2):
+                continue                    # (the other tier's)
             x, ys, shot = rows[k]
             if not 0 <= x < 256:
                 continue
@@ -741,7 +748,7 @@ def main(argv: list[str]) -> int:
                         valid[sy, sx] = True
 
 
-    def draw_bullets():
+    def draw_bullets(tier=None):
         # the enemies' bullets: behind RoboCop and the enemy, in front of his shots (the attribute table:
         # the enemy, RoboCop, the bullets, the shots), the ones the engine keeps this tick (eb_tab +13:
         # bit 0 on the sprite plane, bit 1 left out, bit 7 EC); their rows go in eb_tab's order, so of two
@@ -755,6 +762,8 @@ def main(argv: list[str]) -> int:
                 e = ram[eb + k * lab["EB_LEN"]:eb + (k + 1) * lab["EB_LEN"]]
                 if not e[0] or e[13] & 3 != 1:
                     continue
+                if tier is not None and bool(e[13] & 4) != (tier == 2):
+                    continue                                # (cf2: +13 bit 2, tier 2: behind the characters)
                 kind = 13 if e[12] else eb_kinds[e[1] if e[1] < 20 else e[1] & 15]
                 bul = spr[f"shot{kind}"]
                 bx = e[15] - (32 if e[13] & 0x80 else 0)
@@ -870,11 +879,16 @@ def main(argv: list[str]) -> int:
     pic_bad = list(mover_bad)            # (a picture the logic does not make, a set not the map's, a mover
                                          # not at its slot's place)
     arcade_order = "r_place" in lab
+    tiers = "p2_place" in lab                       # (cf2: characters first, the projectiles in two tiers)
     force = os.environ.get("CHECKFRAME_ORDER")      # (negative controls: another order's model on a build's
-    if force in ("old", "arcade", "flat"):          # dumps must fail; flat: the arcade's without list 4 on top)
-        arcade_order = force != "old"
+    if force in ("old", "arcade", "flat", "notier"):    # dumps must fail; flat: the arcade's without list 4 on
+        arcade_order = force != "old"               # top; notier: the arcade's, every projectile in front)
+        tiers = tiers and force not in ("old", "flat", "notier")
     order = ((draw_marker,), (draw_enemies, False), (draw_robo,), (draw_bullets,), (draw_shots,), (draw_enemies, True)) \
         if arcade_order else ((draw_shots,), (draw_bullets,), (draw_robo,), (draw_enemies,))
+    if tiers:                                       # back to front: the marker, tier 2 (behind the characters),
+        order = ((draw_marker,), (draw_bullets, 2), (draw_shots, 2), (draw_enemies, False), (draw_robo,),
+                 (draw_bullets, 1), (draw_shots, 1), (draw_enemies, True))  # the enemies, him, tier 1, list 4
     if force == "flat":
         order = ((draw_marker,), (draw_enemies,), (draw_robo,), (draw_bullets,), (draw_shots,))
     if os.environ.get("CHECKFRAME_NOMARK"):         # (a negative control: the marker left out of the model)

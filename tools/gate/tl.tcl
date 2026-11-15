@@ -55,8 +55,11 @@ proc tl_v {} {
     puts $::tl_f ""
     puts -nonewline $::tl_f "V [tl_t] M[debug read memory $::tl_map]"
     incr ::tl_n -1
-    if {$::tl_n <= 0} { tl_end }
+    if {$::tl_n == 0} { after time 0 tl_end }
 }
+# (tl_end out of the probe's own callback: removing the probe that is running crashed openMSX 22, SIGSEGV
+# at the log's last frame, on cf2's turbo R map 2 run three times out of three; tl_v counts on below 0
+# until the timer has run, and tl_end runs once)
 # a register write: R#15 (the status register the next read takes), R#16 (the palette's pointer) and
 # R#17 (port 9Bh's register) are followed, not logged
 proc tl_reg {r v} {

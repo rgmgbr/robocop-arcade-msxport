@@ -17,8 +17,12 @@ j_ed_first4: jp x_ed_first
 j_vdp_det4:  jp x_vdp_detect
 j_st_two4:   jp x_st_two          ; (F5's b2: RoboCop's state 2 after a hostage's death, the sprites' rows
 j_shk_sat4:  jp x_shk_sat         ;  against the scenery's shake)
+j_bud4:      jp x_bud             ; (cf2: the sprite budget's lines, the projectiles' tiers: msx/bud_far.asm;
+j_pjr4:      jp x_pjr             ;  their rows and colour rows, robo_sprites)
+j_pjc4:      jp x_pjc
         include "scrinit_far.asm"   ; (the screen's set-up, FAR2's until room r1)
         include "sprinit_far.asm"   ; (the sprite tables, FAR2's until room r1)
+        include "bud_far.asm"       ; (cf2: the sprite budget's line work, characters first)
         include "cold_far.asm"      ; (the fixed code's cold parts: RoboCop's death, an enemy's spawn, a
                                     ;  death's first step, the VDP's ID; room r2)
 

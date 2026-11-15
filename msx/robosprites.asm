@@ -309,11 +309,19 @@ rs_hd:
         call mapa
         call mk_xy5
 rsm0:
-        call bud_scan           ; his record and the enemy's: their bands and their pairs
-        call budget             ; the pairs cut this tick (en_cut), the shots and bullets left out
+        call bud_scan           ; his record and the enemies': their bands and their pairs
+        ld a,32                 ; (the characters' rows first, every one of them: the budget counts their
+        ld (b_room),a           ; lines from sat_buf, his first, then the enemies')
+        ld de,sat_buf
+        call robo_rows
+        xor a
+        ld (en_cut),a
+        ld (en_cut+1),a
+        call en_emit
+        call budget             ; the projectiles' tiers, the pairs the characters' 8 or the table's 32 cut
         call feed_step
-        ld ix,r_nb              ; the room for the enemies' rows: the table's 32 less the tag and his
-        call rows_sum           ; rows (the budget keeps within it; never more than fits), the marker's
+        ld ix,r_nb              ; the room for the enemies' rows: the table's 32 less the tag, his rows and
+        call rows_sum           ; the marker's (the budget keeps within it; never more than fits)
         ld hl,mk_n
         add a,(hl)
         add a,SPR0
@@ -321,34 +329,71 @@ rsm0:
         add a,32
         ld (b_room),a
         call en_room            ; (a dying enemy gives way when the rows cannot all be drawn: ram2.asm)
-        xor a
-        ld (n_en),a
-        ld de,sat_buf           ; the rows, in the table's 32 by the budget's order (sat_buf: the enemies',
-        ld iy,db_blk+DB_LEN     ; the slot up high first, then the street's; his; the bullets'; his
-        call en_rows            ; shots'), then the attribute table in the arcade's order: the last
-        ld iy,db_blk            ; entry on top (MXC06 draws the list backwards, MAP2_TRUTH 2.9:
-        call en_rows            ; sprites_build copies the lists 1-3 and 5, his, $FFAB52's bullets,
-        call robo_rows          ; $FFB14A's shots, list 4 last): an explosion's slot ($0E, list 4) on
-        call eb_rows            ; top, his shots, the bullets, RoboCop, the other enemies (the slot up
-        call sh_rows            ; high in front of the street's), each set's colour rows at those
-        ld d,SPR0               ; places (the user's choice, 2026-11-13: the thugs pass behind him)
-        ld bc,0E00h
-        call en_pass            ; the explosions' places
-        ld a,d
-        ld (sh_place),a
-        ld hl,n_sh
+        ld hl,(en_cut)          ; the enemies' rows again when a pair was cut, a slot gave way or they pass
+        ld a,h                  ; the room
+        or l
+        jr nz,rs_re
+        ld a,(b_room)
+        ld hl,n_en
+        cp (hl)
+        jr c,rs_re
+        ld a,(db_blk+DR_ON)
+        ld hl,db_blk+DB_LEN+DR_ON
+        and (hl)
+        jr nz,rs_pj
+        ld a,(db_blk+DR_ON)     ; (a slot gone: its rows were emitted)
+        or a
+        jr nz,rs_g1
+        ld a,(db_blk+DR_NROWS)
+        or a
+        jr nz,rs_re
+rs_g1:
+        ld a,(db_blk+DB_LEN+DR_ON)
+        or a
+        jr nz,rs_pj
+        ld a,(db_blk+DB_LEN+DR_NROWS)
+        or a
+        jr z,rs_pj
+rs_re:
+        call en_emit
+rs_pj:
+        ld a,(n_robo)           ; the shots' and bullets' rows after the characters' (tier 1's, then tier
+        ld hl,n_en              ; 2's: msx/bud_far.asm x_pjr)
+        add a,(hl)
+        add a,a
+        add a,a
+        ld e,a
+        ld d,sat_buf/256
+        ld a,FAR4_BANK
+        call mapa
+        call pjr4
+        ld d,SPR0               ; the places, front to back: the explosions' (list 4), tier 1's (his shots,
+        ld bc,0E00h             ; the bullets), his, the other enemies' (the slot up high first), tier 2's,
+        call en_pass            ; the ITEM marker's (the arcade draws the list backwards, MAP2_TRUTH 2.9:
+        ld a,d                  ; the last entry on top; the user's choice, 2026-11-13: the thugs pass behind
+        ld (sh_place),a         ; him; cf2: a projectile behind the characters only where its 16 lines lack
+        ld hl,n_s1              ; room)
         add a,(hl)
         ld (b_place),a
-        ld hl,n_eb
+        ld hl,n_b1
         add a,(hl)
         ld (r_place),a
         ld hl,n_robo
         add a,(hl)
         ld d,a
         ld bc,0
-        call en_pass            ; the others' places
-        ld a,d                  ; the ITEM marker's: the last rows, behind every sprite (the solids' list)
-        ld (mk_place),a
+        call en_pass
+        ld a,d
+        ld (p2_place),a
+        ld hl,n_sh
+        add a,(hl)
+        ld hl,n_eb
+        add a,(hl)
+        ld hl,n_s1
+        sub (hl)
+        ld hl,n_b1
+        sub (hl)
+        ld (mk_place),a         ; the ITEM marker's: the last rows, behind every sprite (the solids' list)
         ld a,(shk_t)            ; (a hostage killed: this picture's shake, every row's y with it, so that the
         ld hl,shk_y             ; sprites stay where they are while the scenery shakes: msx/cold_far.asm
         or (hl)                 ; x_shk_sat, F5's b2)
@@ -378,46 +423,48 @@ rs4:
         ld bc,0E01h             ; the explosions' rows
         call en_pass
         ld c,VDP_DATA
-        ld a,(n_en)             ; his shots' rows (after the enemies', his and the bullets' in sat_buf)
-        ld hl,n_robo
+        ld a,(n_robo)           ; tier 1's rows (after the characters' in sat_buf)
+        ld hl,n_en
         add a,(hl)
+        add a,a
+        add a,a
+        ld l,a
+        ld h,sat_buf/256
+        ld a,(n_s1)
         ld b,a
-        ld hl,n_eb
-        add a,(hl)
-        add a,a
-        add a,a
-        ld l,a
-        ld h,sat_buf/256
-        ld a,(n_sh)
+        ld a,(n_b1)
+        add a,b
         call sat_seg
-        ld a,b                  ; the bullets'
-        add a,a
-        add a,a
-        ld l,a
-        ld h,sat_buf/256
-        ld a,(n_eb)
-        call sat_seg
-        ld a,(n_en)             ; his
-        add a,a
-        add a,a
-        ld l,a
-        ld h,sat_buf/256
+        push hl                 ; (tier 2's after them)
+        ld hl,sat_buf           ; his
         ld a,(n_robo)
         call sat_seg
         ld bc,1                 ; the other enemies'
         call en_pass
+        pop hl
+        ld a,(n_s1)             ; tier 2's
+        ld b,a
+        ld a,(n_sh)
+        sub b
+        ld b,a
+        ld a,(n_eb)
+        add a,b
+        ld b,a
+        ld a,(n_b1)
+        neg
+        add a,b
+        ld c,VDP_DATA
+        call sat_seg
         ld hl,mk_rows           ; the ITEM marker's
         ld a,(mk_n)
-        ld c,VDP_DATA
         call sat_seg
         ld a,216                ; the table's end
         out (VDP_DATA),a
         pop de
         push de
-        call eb_colours         ; the bullets' colour rows, at their place
-        pop de
-        push de
-        call sh_colours         ; the shots'
+        ld a,FAR4_BANK          ; the shots' and bullets' colour rows, at their places
+        call mapa
+        call pjc4
         pop de
         ld a,(mk_n)             ; the ITEM marker's colour rows (FAR5: msx/m1far.asm)
         or a
@@ -426,9 +473,25 @@ rs4:
         call mapa
         jp mk_col5
 
+en_emit:                        ; the enemies' rows after his in sat_buf (n_en; the slot up high's first),
+        xor a                   ; en_cut's pairs as their one-layer versions, within b_room
+        ld (n_en),a
+        ld a,(n_robo)
+        add a,a
+        add a,a
+        ld e,a
+        ld d,sat_buf/256
+        ld iy,db_blk+DB_LEN
+        call en_rows
+        ld iy,db_blk
+        jp en_rows
+
 en_pass:                        ; B = 0Eh: the slots holding an explosion (list 4), 0: the others; C = 0:
-        ld e,0                  ; their places (DR_PLACE = D on), 1: their rows to the VDP (sat_buf: the
-        ld iy,db_blk+DB_LEN     ; slot up high's first, E its rows' offset there)
+        ld a,(n_robo)           ; their places (DR_PLACE = D on), 1: their rows to the VDP (sat_buf: after
+        add a,a                 ; his, the slot up high's first; E its rows' offset there)
+        add a,a
+        ld e,a
+        ld iy,db_blk+DB_LEN
         ld a,(sl_blk+SL_LEN+1)
         call enp1
         ld iy,db_blk
