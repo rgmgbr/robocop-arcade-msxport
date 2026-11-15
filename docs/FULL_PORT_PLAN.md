@@ -1158,6 +1158,53 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   191, 196: record 2 kept); map 1's e_m1 20-40 s 19.6 ticks/s (19.5), 3 held passes and 3 stops more
   (phase effects of the code's move); map 2 6.9 % fewer ticks a second with the doorway thugs on screen.
 
+**b12 MERGED (3a455db, a fast-forward, 2026-11-14), the main thread's review:**
+- main's TAG=93 build is gate_b1's ROM (2eedc12a..., cheat e5c42422...). Its run is saved as
+  tools/gate/ref_b1_omsx22.tsv (report.py --save-ref, the same verdicts as the agent's). Every FAIL row
+  is explained: map 2's doorway thug on purpose, the door runs' rows new, the rest past known VDP gates or
+  phase effects.
+- b2 was not done: the agent's budget went to b1's two fixes. It moves to the next step with the agent's
+  notes (b12.md, "b2: not done"):
+  - the taker's slabs need a per-slab plain load (the bubble is never mirrored);
+  - his tables need a picture mask;
+  - the bubble needs a column per facing;
+  - the blink;
+  - PR-15's state 2 (49 ticks) and the scenery's shake;
+  - the sounds $4D and $4F go into the effects list;
+  - EN2's `04:9 04:10`;
+  - the address mask for h_on..db_own0.
+  RoboCop's frame $20 (PR-15, his head down) is in the frozen conversion (msxsprites.py BODIES $1E-$28),
+  so there is no question for the user: it is to be seen in the run.
+- Kept for the steps after:
+  - **T1-10 in the street slot:** the body falls from its own place, not 32 px higher, so at the
+    walkway's end it falls out of the view where the arcade's lands at (772, 479). The arcade's arc is
+    logic, not picture: take it 32 px higher in the street slot too, with $01's own frames drawn where
+    the arc puts the body (the slot's 12 pattern slots stay the limit).
+  - **T1-06:** action 11 still turns at the camera's range (o_range); the arcade's ledge walker (v4)
+    turns only at its ledge's ends. It is not in the port yet (this plan's list had it in): it goes
+    under map 2's rules (o1_new).
+  - **T4-03:** checked by reading only, to be seen in a run.
+  - **D1-04 in part:** the doorways at (687, 479) and (959, 735) lose their turn to the street slot's cap
+    (one thug, the user's decision). That is the cap's effect, documented; the audit counts how many of
+    the twelve show in a walk.
+- **The fixed code:** b1 took 126 bytes (table 9 said 13), leaving 178 free (154 in the cheat build).
+  Round 2's remaining steps need hooks there too. The next step first frees room by moving cold fixed code
+  to a far bank, as room r1 did: at least 450 bytes free in the cheat build, with the same logic over
+  every tick against ref_b1 (a move only).
+- **The gate's masks:** tag_buf, fo_mx, fo_py, @sh_hit+3..db_blk-1 (o1_new and free bytes),
+  @BKT+13..BKT+18 (vm_mir and free bytes), ldtab. With ref_b1 the reference, fo_mx and fo_py need no mask
+  (both builds come after 0.2): the next step takes it off. From now on a new variable that is logic never
+  goes into a masked address range: narrow the range first.
+- **Speed:** map 2 runs 6.9 % fewer ticks a second with the doorway thugs on screen (more objects, another
+  course). The audit measures map 2's pace against the arcade's (PC-01).
+- **The order from here** (it replaces items 1-4's grouping above; five agents in all, one more than
+  planned):
+  1. b2's step: the room first, then b2 (the hostages), then T1-06, T1-10's street arc and T4-03 seen;
+     whatever is left goes to the next step.
+  2. b3-b5 and the gaps (item 2 above).
+  3. b6 and the texts (item 3).
+  4. The audit and b7 (item 4).
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
