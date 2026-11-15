@@ -1719,6 +1719,39 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
 - **Make targets after the merge:** `make m27level STAGE=2`, `make hud`, `make m27w2`, then `make rom` (TAG=93,
   and the cheat build).
 
+**b4c MERGED (b56855d), the main thread's review (2026-11-15):**
+- **Merged** by fast-forward. In MAIN, after the make targets: TAG=93 gives 75db1714... and the cheat build
+  0a52b80a... (the gate's game_b4c and game_b4cc); `make test` 117 OK; hud.bin's first 2,400 bytes as before (the
+  icon is cell 75, 32 bytes more). The gate's reference is now tools/gate/ref_b4c_omsx22.tsv (report.py on
+  gate_b4c: the same 18 PASS, 3 FAIL).
+- **Accepted:**
+  - the stack under the interrupt routine (CE52h-CFCEh, the deepest 92 bytes, 289 free). It fixes a real fault:
+    on main the HB-F1XDJ's and the FS-A1GT's BIOS interrupt wrote F324h-F327h during a set-up;
+  - the 3 FAILs: courses after known VDP gates (bm_on). e_m5's 17 % fewer ticks/s from 54 s (one page build
+    0.75 s at 66.21 s) goes to map 5's turn and the audit's pace pass;
+  - weapon 0 limited to two shots while a weapon 2 shot flies (its two sprites take a row);
+  - the shot's cuts: 13-19 ticks with one of its two sprites left out, the thugs' never.
+- **Not accepted yet (b4d):**
+  - **weapon 2's shot colours.** The arcade's shot is lightest at its head (white, peach, orange) and darkest
+    at its tail (dark red). The MSX shows a red head and a brown tail, the gradient reversed and the head's
+    light lost. Map 2's palette has beige 9, orange 12, red 11 and dark reds 13 and 0.
+  - **The chainsaw thug's look.** The user, 2026-11-15: "O visual do bandido nao esta legal. Ele esta todo sem
+    paleta perdida na imagem": his colours are lost in the scenery.
+- **The user's answers (2026-11-15):**
+  - the first hostage's dress stays as b3 left it (grey);
+  - the head-down pose (PR-15): asked what it is, explained, awaiting a yes;
+  - a test build asked for: test94, from this merge.
+- **b4d, in this order:**
+  1. the chainsaw thug's look;
+  2. weapon 2's shot colours;
+  3. the drum's flight (SO-05), drawn by the VDP like the grenade (the main thread's decision): no sprite cuts,
+     the drum's own colours; measure its VDP time and keep 6.5's rule on the V9938;
+  4. a crate broken under the taker's box (record 42);
+  5. T1-07 with the stuck street $01;
+  6. the checks: CS-09 against MAME, W2-03, T4-05, and BR-07 with the solids in a scene with shooters behind the
+     bar.
+- **Tokens:** b4c 715k (352 calls); round 2's agents so far 5.15M.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
