@@ -1473,6 +1473,39 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   3,125; ROM budget 178 of 256 (EN2 +1 bank, the effects +1). Item 4 (the unseen $01 cases): not done, the
   next step's.
 
+**b3b MERGED (8930b84, a fast-forward, 2026-11-15), the main thread's review:**
+- After the merge, `make m27enemies`, `make sfx` and `make rom` were run in MAIN.
+  - `make test`: OK.
+  - main's TAG=93 build is gate_b3b's ROM (bf674e2c..., the cheat build with INVULN ea5e0c03...).
+  - ROM budget: 178 of 256.
+  - Its run is saved as tools/gate/ref_b3b_omsx22.tsv, with the same verdicts as the agent's.
+- **The held mover's price: VM_DUE stays 6 (the main thread's call).**
+  - A figure that stands still for 0.67 s and then jumps 16 px reads as a fault, the more so as his
+    hostage (sprites) moves every tick beside him. The slowdown is even instead: the camera's holds stay
+    as b3's.
+  - VM_DUE 12 is no middle way: map 1's bike stands still longer than in b3 (384 ms against 335).
+  - The cost is accepted for now: map 2 -15.9 % on the same course while RoboCop walks (the Expert 14.67
+    -> 12.33 ticks/s), the gate's e_m2 -9.5 %, the longest tick +11 VBLs. The audit's pace pass (PC-01)
+    looks at the taker's jobs inside builds (the bubble's 74 x 88 boxes take 170 ms of VDP).
+- **The gate's m2s FAIL** (e_m2s_071: the taker 35 px behind his slot after his turn) is a glitch: the next
+  step's first item.
+- **The masks:** st2_t and shk_t are compared (no record sets them yet). tk_fl is not logic: only the
+  taker's VDP job reads it (th_dmg writes it). As a known gate it ends map 2's comparison at its first
+  parting (the Expert, tick 218): the next step masks it instead.
+- **The freeze (ff_wz)** was latent in main: fixed now.
+- **The chainsaw thug:** CS-01..08 and CS-10 done; CS-09 partly (weapon 2 and the punch: b4); CS-11 by rule.
+  - The look (build/m2/f5/b3b/previews/chainsaw.png): the main thread looked. At 75 % with one colour a
+    16-px line, frames 2-4, 6, 8, 11 and 12 show his chest as a flat grey block: the saw's grey takes the
+    line over his brown arm and jumpsuit.
+  - The next step tries a line rule that keeps the jumpsuit's colour, and the user sees both.
+- **The order from here:**
+  1. b4 (build/archive/m2/f5/BRIEF_b4.md): b3b's leftovers (the taker's turn, tk_fl's mask, bw_r's clip,
+     the chainsaw thug's chest), the unseen $01 cases, then b4 and the gaps that meet the solids.
+  2. b5, the bike's gaps, and the user's answers on the look.
+  3. b6 and the texts.
+  4. The audit and b7.
+- **Tokens so far:** b12 546k, b2 967k, b3 629k, b3b 688k.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
