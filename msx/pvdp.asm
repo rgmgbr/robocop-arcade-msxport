@@ -44,10 +44,28 @@ PVF_VDP:   equ 4                ; 1: the VDP is the job's (the build parked if i
 PVF_G:     equ 5                ; the group's union: x0 (word), x1 (word, past its right), y0, y1 (past it)
 PVF_T:     equ 11               ; an item's union (the same layout)
 PVF_SI:    equ 17               ; FFh: the group's members composed together; else the one slot composed
-PVF_IT:    equ 18               ; the items
+PVF_AX:    equ 18               ; (cf2f: under 128, the frame's IX + d reach)
+PVF_AY:    equ PVF_AX+2         ; (cf2f, pv_hold) two boxes, A and B: map x (word), first line, lines, their place
+PVF_AH:    equ PVF_AX+3         ; in the scratch (x from PV_SX); their shared part: its x in each (OA, OB), width,
+PVF_AR:    equ PVF_AX+4         ; first line in each (YA, YB), lines (N2); the members (M0, M1: their items) and
+PVF_BX:    equ PVF_AX+5         ; their count (K)
+PVF_BY:    equ PVF_AX+7
+PVF_BH:    equ PVF_AX+8
+PVF_BR:    equ PVF_AX+9
+PVF_OA:    equ PVF_AX+10
+PVF_OB:    equ PVF_AX+11
+PVF_W:     equ PVF_AX+12
+PVF_YA:    equ PVF_AX+13
+PVF_YB:    equ PVF_AX+14
+PVF_N2:    equ PVF_AX+15
+PVF_M0:    equ PVF_AX+16
+PVF_M1:    equ PVF_AX+18
+PVF_K:     equ PVF_AX+20
+PVF_IT:    equ PVF_AX+21        ; the items
 PVI:       equ 11
 PVF_GC:    equ PVF_IT+PVI*PV_N  ; (cf2e) gn_copy's state as the job found it (GNR+23 to GNR+35: gn_part, GN_ANY,
 PVF:       equ PVF_GC+13        ;   gn_rr, gc_*): another object's job may be half done, the job runs between
+
                                 ;   its commands (its rectangle repaired by x_pv_fix where they meet)
 PV_KRX:    equ 122              ; the kinds' rows (2 bytes a kind: its first row with pixels, its rows): kind k
                                 ; at line 1008 + k / 2, byte 122 + 2 (k & 1) (x 244-251, free in map 1; fo_init's
@@ -417,7 +435,26 @@ pv_unpark:                      ; the job's end: the build's bands back when par
         ld de,last_cmd
         ld bc,19
         ldir
+        ld (ix+PVF_CH),1        ; (cf2f: its bands to come checked against the boxes drawn now, pv_rest)
         jp vdp_busy             ; (idle, cmd_left nonzero: its next band issued)
+
+pv_rest:                        ; (cf2f, case 1) a command parked across the job was not recorded (no box on
+        ld a,(pv_due)           ; its lines when it was issued), but its bands to come may meet a box the job
+        and 010h                ; drew since (a switch-in, a move): a read would take the projectile into its
+        ret nz                  ; copy (ED-209's scratch, then its cache: a ghost), a write would cover it and
+        ld a,1                  ; leave its cache stale (ED-209's pixels lost where it is restored). Its lines
+        ld (cmd_lock),a         ; from the band under way (or the band done, when the gate kept the next) to
+        ld hl,(last_cmd+10)     ; its end checked as vdp_cmd_go checks a command (pv_chk, NY + cmd_left for
+        push hl                 ; the moment; the VBL's cmd_kick keeps off meanwhile): x_pv_fix repairs once
+        ld de,(cmd_left)        ; it is done. The band done again is harmless: the repair repeats what the
+        add hl,de               ; page and the caches already hold there
+        ld (last_cmd+10),hl
+        call pv_chk
+        pop hl
+        ld (last_cmd+10),hl
+        xor a
+        ld (cmd_lock),a
+        ret
 
 pv_isvp:                        ; B = a slot: NZ when its projectile is the VDP's (C, DE, HL kept)
         push hl
@@ -537,6 +574,38 @@ pv_job:
         call pv_isw
         jr z,pg1
         inc (ix+PVF_N)
+        ld c,b                  ; (cf2f) every other projectile the VDP drew, as an item that does not change:
+        ld b,0                  ; a group its box meets takes it in (its background back, its cache taken
+        ld hl,pv_slot           ; again, its picture over: no cache ever holds another's picture)
+pjw1:
+        call pv_inext
+pjw2:
+        ld a,b
+        cp c
+        jr z,pjw3
+        call pv_isvp
+        jr z,pjw3
+        call pv_istay
+        jr z,pjw3
+        inc (ix+PVF_N)
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        inc b
+        ld a,b
+        cp PV_N
+        jr c,pjw1
+        jr pg1
+pjw3:
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        inc b
+        ld a,b
+        cp PV_N
+        jr c,pjw2
         jr pg1
 pj0:
         ld a,(pv_eb)            ; the VDP's projectiles: bits 0-2 his shots, 3-8 the bullets (DE: the mask)
@@ -580,7 +649,8 @@ pg1:                            ; a group: the first item not done, then each wh
         or a
         jr z,pj_slots
 pg2:
-        bit 7,(iy+0)
+        ld a,(iy+0)             ; (cf2f: neither done nor unchanged, bit 5: an unchanged one never starts a group)
+        and 0A0h
         jr z,pg3
         call pv_inext
         djnz pg2
@@ -677,6 +747,7 @@ pjs3:
         pop bc
         djnz pjs1
 pj_end:
+        ld (ix+PVF_CH),0        ; (cf2f: 1 once pv_unpark put a command's bands back)
         ld a,(ix+PVF_VDP)
         or a
         call nz,pv_unpark       ; (gn_copy's state back: the commands are issued, the VDP needs none of it)
@@ -690,6 +761,9 @@ pj_end:
         call pv_span
         ld hl,pv_due
         res 3,(hl)
+        ld a,(ix+PVF_CH)
+        or a
+        call nz,pv_rest         ; (after pv_span: the boxes as drawn now)
         ld hl,PVF
         add hl,sp
         ld sp,hl
@@ -858,9 +932,74 @@ pij3:
         cp (hl)
 pij_n:
         pop hl
-        ret
+        ret nz
+        set 5,(iy+0)            ; (cf2f, case 1: unchanged, still an item, bit 5: a group its box meets takes it
+        or 1                    ; in; cf2e's left it out, so a group drawn over it took its picture into a cache,
+        ret                     ; and its own restore later erased the other's: map 1's ghosts at ED-209)
 pij_y:
         or 1
+        ret
+
+pv_istay:                       ; (cf2f) B = a slot, HL -> its place, IY -> an item: when the VDP drew it, an
+        ld (iy+0),b             ; item that does not change (bit 5), its new box its old one; NZ then (B, C, HL
+        ld (iy+1),0             ; kept)
+        push hl
+        push bc
+        inc hl
+        bit 7,(hl)
+        jr z,pst_n
+        inc hl
+        inc hl
+        ld a,(hl)
+        inc a
+        jr z,pst_n
+        dec a
+        ld c,a                  ; (its lines - 1, its kind)
+        and 15
+        ld (iy+10),a
+        call pv_kr              ; D = the first row with pixels, E = the rows
+        ld a,c
+        rrca
+        rrca
+        rrca
+        rrca
+        and 15
+        inc a
+        ld (iy+1),a
+        ld (iy+5),a
+        ld c,a
+        dec hl
+        ld a,(hl)
+        ld (iy+4),a
+        ld (iy+8),a
+        cp VIEW_Y               ; (a box cut at the view's top shows its picture's last rows)
+        jr nz,pvt1
+        ld a,e
+        sub c
+        jr c,pvt1
+        add a,d
+        ld d,a
+pvt1:
+        ld (iy+9),d
+        dec hl
+        ld a,(hl)
+        and 07Fh
+        ld (iy+3),a
+        ld (iy+7),a
+        dec hl
+        ld a,(hl)
+        ld (iy+6),a
+        and 0FEh
+        ld (iy+2),a
+        set 5,(iy+0)
+        pop bc
+        pop hl
+        or 1
+        ret
+pst_n:
+        pop bc
+        pop hl
+        xor a
         ret
 
 pv_now:                         ; B = a slot: its projectile in this picture (the table's rows, kept till the
@@ -1246,7 +1385,40 @@ pv_big:
         ld a,(ix+PVF_VDP)
         or a
         call z,pv_vdp
-        call pv_items           ; the old boxes from their caches onto the pages
+        call pv_items           ; (cf2f, item 2) its members: one or two (pv_hold), or more
+        ld c,0
+pbm1:
+        bit 6,(iy+0)
+        jr z,pbm2
+        ld a,c
+        cp 2
+        jr nc,pbm3
+        push iy                 ; (its item into PVF_M0 / PVF_M1)
+        pop de
+        push ix
+        pop hl
+        add a,a
+        add a,PVF_M0
+        add a,l
+        ld l,a
+        jr nc,pbm4
+        inc h
+pbm4:
+        ld (hl),e
+        inc hl
+        ld (hl),d
+pbm3:
+        inc c
+pbm2:
+        call pv_inext
+        djnz pbm1
+        ld (ix+PVF_K),c
+        ld a,c
+        cp 3
+        jp c,pv_hold
+pv_bigm:                        ; (more: the lab's count) after a VBL, each old box restored, each new box's
+        call pv_sync            ; background taken into its cache from the page, then each picture drawn in
+        call pv_items           ; the slots' order: no cache ever holds another's picture
 pbg1:
         push bc
         bit 6,(iy+0)
@@ -1275,7 +1447,42 @@ pbg2:
         call pv_inext
         pop bc
         djnz pbg1
-        ld (ix+PVF_OLD),1       ; then each new box alone
+        call pv_items           ; (cf2f) each new box's background, from the page shown, into its cache
+pbc1:
+        push bc
+        bit 6,(iy+0)
+        jr z,pbc2
+        ld a,(iy+5)
+        or a
+        jr z,pbc2
+        ld (gc_h),a
+        ld a,(iy+0)
+        and 15
+        call pv_cache
+        ld a,e
+        ld (gc_ox),a
+        ld l,d
+        ld h,3
+        ld (gc_oy),hl
+        ld l,(iy+6)
+        ld h,(iy+7)
+        res 0,l
+        ld (gc_x),hl
+        ld a,(iy+8)
+        ld (gc_y),a
+        ld a,PV_BW
+        ld (gc_w),a
+        ld a,1
+        ld (gc_dir),a
+        xor a
+        ld (gc_pg),a
+        call pv_gcopy
+        call pv_beyond
+pbc2:
+        call pv_inext
+        pop bc
+        djnz pbc1
+        ld (ix+PVF_OLD),2       ; then each new box alone, its picture over the page as it is now
         call pv_items
 pbg3:
         push bc
@@ -1310,7 +1517,411 @@ pbg4:
         ld (ix+PVF_SI),0FFh
         ret
 
-pv_sel:                         ; IY -> an item: NZ when it is composed now (a member; the one slot, PVF_SI)
+pv_sync:                        ; (cf2f) the VDP idle, then the next VBL's interrupt done: the copies that follow
+        call vdp_wait           ; start in the blanking (the play field's lines not shown till its end)
+        ld hl,vbl_count
+        ld a,(hl)
+psy1:
+        cp (hl)
+        jr z,psy1
+psy9:                           ; (the lab's probe: the time here and at pon9)
+        ret
+
+; --- (cf2f, item 2) a big group of one or two projectiles (their old and new boxes past the scratch): each
+; old box's background held in the scratch (x PV_SX + 36 + 18 m), each new box composed in it (x PV_SX + 18 m:
+; the page under it, the old boxes' backgrounds over the parts they share with it, into its cache, then every
+; member's picture over it in the slots' order), all onto the page being built, then after a VBL all onto the
+; page shown, back to back, the old boxes first: no picture shows a projectile missing or twice (cf2e restored
+; the old boxes, then composed the new ones: a VBL between them 15-36 times a replay on the V9938)
+pv_hold:
+        ld c,0                  ; C = m: each old box's background into its place in the scratch
+phd1:
+        call phd_m
+        ld a,(iy+1)
+        or a
+        jr z,phd2
+        push bc
+        ld a,c
+        call phd_rx
+        add a,PV_SX+36
+        ld e,a                  ; (DX, DY: its place R_O m)
+        ld d,PV_SY-768
+        push de
+        ld a,(iy+0)
+        and 15
+        call pv_cache
+        ex de,hl                ; (SX, SY: its cache)
+        pop de
+        ld b,(iy+1)
+        ld c,PV_BW
+        ld a,0D0h
+        call pv_p3
+        pop bc
+phd2:
+        call phd_nx
+        jr c,phd1
+        ld c,0                  ; each new box: the page under it, the old boxes' parts over it
+phd3:
+        call phd_m
+        ld a,(iy+5)
+        or a
+        jr z,phd6
+        call pv_rn_b            ; (B: this new box, at R_N m)
+        ld (ix+PVF_BR),a
+        call pv_rb_gc
+        ld a,1
+        ld (gc_dir),a
+        xor a
+        ld (gc_pg),a
+        push bc                 ; (gn_copy spends C, the member's number)
+        call pv_gcopy
+        call pv_beyond
+        ld c,0
+phd4:
+        call phd_m
+        ld a,(iy+1)
+        or a
+        jr z,phd5
+        call pv_ro_a            ; (A: member j's old box, at R_O j)
+        call pv_isect
+        jr nc,phd5
+        call pv_bgpart
+phd5:
+        call phd_nx
+        jr c,phd4
+        pop bc
+phd6:
+        call phd_nx
+        jr c,phd3
+        ld c,0                  ; each new box's background into its cache
+phd7:
+        call phd_m
+        ld a,(iy+5)
+        or a
+        jr z,phd8
+        push bc
+        ld a,c
+        call phd_rx
+        add a,PV_SX
+        ld l,a                  ; (SX, SY: its place R_N m)
+        ld h,PV_SY-768
+        push hl
+        ld a,(iy+0)
+        and 15
+        call pv_cache           ; (DX, DY: its cache)
+        pop hl
+        ld b,(iy+5)
+        ld c,PV_BW
+        ld a,0D0h
+        call pv_p3
+        pop bc
+phd8:
+        call phd_nx
+        jr c,phd7
+        ld c,0                  ; every member's picture over each new box, in the slots' order
+phd9:
+        call phd_m
+        ld a,(iy+5)
+        or a
+        jr z,phd12
+        call pv_rn_b
+        ld (ix+PVF_BR),a
+        push bc
+        ld c,0
+phd10:
+        call phd_m
+        ld a,(iy+5)
+        or a
+        jr z,phd11
+        call pv_rn_a
+        call pv_isect
+        jr nc,phd11
+        call pv_picpart
+phd11:
+        call phd_nx
+        jr c,phd10
+        pop bc
+phd12:
+        call phd_nx
+        jr c,phd9
+        ld a,1                  ; the page being built (gn_copy: none but the V9938's, its copy made), then
+        call phd_out            ; after a VBL the page shown
+        call pv_sync
+        xor a
+        call phd_out
+        call vdp_wait
+pon9:                           ; (the lab's probe: the copies done)
+        ret
+phd_out:                        ; A = gc_pg: every old box's background onto its place, then every new box
+        ld (gc_pg),a
+        xor a
+        ld (gc_dir),a
+        ld c,a
+pho1:
+        call phd_m
+        ld a,(iy+1)
+        or a
+        jr z,pho2
+        call pv_ro_b
+        add a,36
+        ld (ix+PVF_BR),a
+        call pv_rb_gc
+        push bc
+        call pv_gcopy
+        pop bc
+pho2:
+        call phd_nx
+        jr c,pho1
+        ld c,0
+pho3:
+        call phd_m
+        ld a,(iy+5)
+        or a
+        jr z,pho4
+        call pv_rn_b
+        ld (ix+PVF_BR),a
+        call pv_rb_gc
+        push bc
+        call pv_gcopy
+        pop bc
+pho4:
+        call phd_nx
+        jr c,pho3
+        ret
+phd_m:                          ; C = m: IY -> member m (PVF_M0, PVF_M1)
+        ld a,c
+        add a,a
+        add a,PVF_M0
+        push ix
+        pop hl
+        add a,l
+        ld l,a
+        jr nc,phm1
+        inc h
+phm1:
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        push hl
+        pop iy
+        ret
+phd_nx:                         ; C + 1: C (carry) while a member is left
+        inc c
+        ld a,c
+        cp (ix+PVF_K)
+        ret
+phd_rx:                         ; A = m: its place's x in the scratch (18 m)
+        ld b,a
+        add a,a
+        add a,a
+        add a,a
+        add a,b
+        add a,a
+        ret
+pv_ro_a:                        ; IY -> member C's item: A := its old box (its place R_O)
+        ld l,(iy+2)
+        ld h,(iy+3)
+        ld (ix+PVF_AX),l
+        ld (ix+PVF_AX+1),h
+        ld a,(iy+4)
+        ld (ix+PVF_AY),a
+        ld a,(iy+1)
+        ld (ix+PVF_AH),a
+        ld a,c
+        call phd_rx
+        add a,36
+        ld (ix+PVF_AR),a
+        ret
+pv_rn_a:                        ; A := member C's new box (its place R_N)
+        ld l,(iy+6)
+        ld h,(iy+7)
+        res 0,l
+        ld (ix+PVF_AX),l
+        ld (ix+PVF_AX+1),h
+        ld a,(iy+8)
+        ld (ix+PVF_AY),a
+        ld a,(iy+5)
+        ld (ix+PVF_AH),a
+        ld a,c
+        call phd_rx
+        ld (ix+PVF_AR),a
+        ret
+pv_ro_b:                        ; B := member C's old box; A = 18 C
+        ld l,(iy+2)
+        ld h,(iy+3)
+        ld a,(iy+4)
+        ld e,(iy+1)
+        jr prb1
+pv_rn_b:                        ; B := member C's new box; A = 18 C
+        ld l,(iy+6)
+        ld h,(iy+7)
+        res 0,l
+        ld a,(iy+8)
+        ld e,(iy+5)
+prb1:
+        ld (ix+PVF_BX),l
+        ld (ix+PVF_BX+1),h
+        ld (ix+PVF_BY),a
+        ld (ix+PVF_BH),e
+        ld a,c
+        jp phd_rx
+pv_rb_gc:                       ; gc_* for B and its place in the scratch (gc_dir, gc_pg as set)
+        ld l,(ix+PVF_BX)
+        ld h,(ix+PVF_BX+1)
+        ld (gc_x),hl
+        ld a,(ix+PVF_BY)
+        ld (gc_y),a
+        ld a,(ix+PVF_BH)
+        ld (gc_h),a
+        ld a,PV_BW
+        ld (gc_w),a
+        ld a,(ix+PVF_BR)
+        add a,PV_SX
+        ld (gc_ox),a
+        ld hl,PV_SY
+        ld (gc_oy),hl
+        ret
+pv_isect:                       ; the part A and B share (both 18 wide): C (carry) when any; PVF_OA, PVF_OB its x
+        push bc                 ; in each, PVF_W its width, PVF_YA, PVF_YB its first line in each, PVF_N2 its lines
+        ld l,(ix+PVF_BX)
+        ld h,(ix+PVF_BX+1)
+        ld e,(ix+PVF_AX)
+        ld d,(ix+PVF_AX+1)
+        or a
+        sbc hl,de               ; (B's x - A's)
+        ld a,h
+        or a
+        jr z,pis2
+        inc a
+        jr nz,pis_n
+        ld a,l
+        neg
+        jr z,pis_n
+        cp PV_BW
+        jr nc,pis_n
+        ld (ix+PVF_OB),a        ; (B left of A)
+        ld (ix+PVF_OA),0
+        jr pis3
+pis2:
+        ld a,l
+        cp PV_BW
+        jr nc,pis_n
+        ld (ix+PVF_OA),a
+        ld (ix+PVF_OB),0
+pis3:
+        ld a,PV_BW
+        sub (ix+PVF_OA)
+        sub (ix+PVF_OB)
+        ld (ix+PVF_W),a
+        ld a,(ix+PVF_AY)        ; the lines: the later first, the earlier end
+        ld b,(ix+PVF_BY)
+        cp b
+        jr nc,pis4
+        ld a,b
+pis4:
+        ld d,a
+        ld a,(ix+PVF_AY)
+        add a,(ix+PVF_AH)
+        ld e,a
+        ld a,(ix+PVF_BY)
+        add a,(ix+PVF_BH)
+        cp e
+        jr c,pis5
+        ld a,e
+pis5:
+        sub d
+        jr z,pis_n
+        jr c,pis_n
+        ld (ix+PVF_N2),a
+        ld a,d
+        sub (ix+PVF_AY)
+        ld (ix+PVF_YA),a
+        ld a,d
+        sub (ix+PVF_BY)
+        ld (ix+PVF_YB),a
+        pop bc
+        scf
+        ret
+pis_n:
+        pop bc
+        or a
+        ret
+pv_bgpart:                      ; the shared part from A's place in the scratch onto B's (HMMM)
+        push bc
+        ld a,(ix+PVF_AR)
+        add a,PV_SX
+        add a,(ix+PVF_OA)
+        ld l,a
+        ld a,(ix+PVF_YA)
+        add a,PV_SY-768
+        ld h,a
+        ld a,(ix+PVF_BR)
+        add a,PV_SX
+        add a,(ix+PVF_OB)
+        ld e,a
+        ld a,(ix+PVF_YB)
+        add a,PV_SY-768
+        ld d,a
+        ld c,(ix+PVF_W)
+        ld b,(ix+PVF_N2)
+        ld a,0D0h
+        call pv_p3
+        pop bc
+        ret
+pv_picpart:                     ; IY -> A's member: its picture's part within the shared part over B's place
+        push bc                 ; (LMMM TIMP: its 16 columns at the map x's parity in its box)
+        ld a,(iy+6)
+        and 1
+        ld e,a                  ; E = p, the picture's first column in its box
+        ld a,(ix+PVF_OA)        ; c0 = max(OA, p), c1 = min(OA + W, p + 16)
+        cp e
+        jr nc,ppp1
+        ld a,e
+ppp1:
+        ld d,a                  ; D = c0
+        ld a,(ix+PVF_OA)
+        add a,(ix+PVF_W)
+        ld l,a
+        ld a,e
+        add a,16
+        cp l
+        jr c,ppp2
+        ld a,l
+ppp2:
+        sub d                   ; (c1 - c0)
+        jr z,ppp_x
+        jr c,ppp_x
+        ld c,a                  ; NX
+        ld a,(iy+10)            ; SX = 16 kind + c0 - p
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        add a,d
+        sub e
+        ld l,a
+        ld a,(iy+9)             ; SY: its first row + the part's line in A
+        add a,(ix+PVF_YA)
+        add a,PV_PY-768
+        ld h,a
+        ld a,d                  ; DX: B's place + OB + c0 - OA
+        sub (ix+PVF_OA)
+        add a,(ix+PVF_OB)
+        add a,(ix+PVF_BR)
+        add a,PV_SX
+        ld e,a
+        ld a,(ix+PVF_YB)
+        add a,PV_SY-768
+        ld d,a
+        ld b,(ix+PVF_N2)
+        ld a,098h
+        call pv_p3
+ppp_x:
+        pop bc
+        ret
+
+pv_sel:                        ; IY -> an item: NZ when it is composed now (a member; the one slot, PVF_SI)
         bit 6,(iy+0)
         ret z
         ld a,(ix+PVF_SI)
@@ -1351,6 +1962,7 @@ pv_comp:                        ; the group (PVF_G) in the scratch: the page und
         xor a
         ld (gc_pg),a
         call pv_gcopy
+        call pv_beyond
         ld a,(ix+PVF_OLD)       ; the old boxes' background from their caches
         or a
         jr nz,pcm3
@@ -1381,6 +1993,9 @@ pcm2:
         pop bc
         djnz pcm1
 pcm3:
+        ld a,(ix+PVF_OLD)       ; (cf2f: 2, a big group's: its caches taken already)
+        cp 2
+        jr z,pcm5z
         call pv_items           ; the new boxes' background into their caches
 pcm4:
         push bc
@@ -1406,6 +2021,7 @@ pcm5:
         call pv_inext
         pop bc
         djnz pcm4
+pcm5z:
         call pv_items           ; the pictures (LMMM TIMP)
 pcm6:
         push bc
@@ -1469,6 +2085,53 @@ pgc1:
         call vdp_wait
         call gn_copy
         jr nc,pgc1
+        ret
+
+pv_beyond:                      ; (cf2f, case 1) after a capture from the page shown (gc_*: the rectangle, its
+        ld a,(is9958)           ; place in page 3): on the V9938 with a right build's copy issued (b_state 2, 3), the
+        or a                    ; part past the page shown's right edge (d_base + 256) taken again from the page
+        ret nz                  ; being built, its column (the cells drawn there and what was drawn since; rows
+        ld a,(b_state)          ; not drawn yet get their cell later, repaired): no scratch or cache is ever stale
+        cp 2                    ; there (cf2e left that part as it was: drawn onto the page being built once
+        ret c                   ; ready, a ghost after the flip). gc_x, gc_w, gc_ox changed, gc_pg 0 again
+        ld a,(b_dir)
+        inc a
+        ret z
+        ld hl,(gc_x)            ; the rectangle's end past the edge?
+        ld a,(gc_w)
+        ld e,a
+        ld d,0
+        add hl,de
+        ld de,(d_base)
+        inc d
+        or a
+        sbc hl,de               ; (its end - the edge)
+        ret c
+        ret z
+        ld a,(gc_w)             ; the part: from the edge (or all of it, past the edge)
+        cp l
+        jr c,pby1
+        jr z,pby1
+        sub l                   ; (the columns before the edge)
+        ld (gc_x),de
+        ld e,a
+        ld a,(gc_ox)
+        add a,e
+        ld (gc_ox),a
+        ld a,l
+        ld (gc_w),a
+pby1:
+        ld a,1
+        ld (gc_pg),a
+        ld a,(b_state)          ; (read as when ready: gn_copy keeps every copy out of the column while it is
+        push af                 ; drawn, reads too, and this part is the column's; rows not drawn yet get their
+        ld a,3                  ; cell later, repaired)
+        ld (b_state),a
+        call pv_gcopy
+        pop af
+        ld (b_state),a
+        xor a
+        ld (gc_pg),a
         ret
 
 pv_sxy:                         ; HL = a picture's map x, C = its box's first line: E = its box's x in the
@@ -1542,7 +2205,8 @@ PXF_Y0:    equ 21               ; its page lines, y0 and y1 (past it)
 PXF_Y1:    equ 22
 PXF_S:     equ 23               ; the slot
 PXF_C:     equ 24               ; a command's 15 bytes
-PXF:       equ PXF_C+15
+PXF_BB:    equ PXF_C+15         ; (cf2f) 1: the page side the V9938's page being built in its column's state
+PXF:       equ PXF_C+16
 x_pv_fix:
         ld hl,pv_due
         res 4,(hl)
@@ -1552,6 +2216,7 @@ x_pv_fix:
         ld sp,hl
         push hl
         pop ix
+        ld (ix+PXF_BB),0        ; (cf2f: the V9958's boxes never on a page being built)
         ld a,(last_cmd+14)
         ld (ix+PXF_OP),a
         ld a,(last_cmd+12)
@@ -1701,6 +2366,7 @@ pxf_box:                        ; slot PXF_S: when drawn on the page side's page
         ld h,0
         jr pxb2
 pxb38:
+        ld (ix+PXF_BB),0
         ld a,(d_page)
         cp (ix+PXF_PY+1)
         ld de,(d_base)
@@ -1711,6 +2377,9 @@ pxb38:
         ld a,(b_state)
         cp 2
         ret c
+        jr nz,pxb1b
+        ld (ix+PXF_BB),1
+pxb1b:
         ld de,(b_base)
 pxb1:
         or a
@@ -1779,6 +2448,10 @@ pxb_w:                          ; a write: its operation again from its source's
         ld de,16
         call pxf_x01
         ret nc
+        ld a,(ix+PXF_BB)        ; (cf2f, case 1) the page being built in its column's state: the picture kept
+        or a                    ; out of the column, as gn_copy keeps every copy there (a repair's picture in it
+        call nz,pxf_col         ; was never taken off: 3-pixel ghosts on map 1 once the page was shown)
+        ret nc
         ld a,(iy+3)
         and 15
         call pv_kr              ; D = its first row with pixels, E = its rows
@@ -1831,6 +2504,37 @@ pxf_go:                         ; the command block issued once the VDP is idle
         ld de,PXF_C
         add hl,de
         jp vdp_cmd_go
+
+pxf_col:                        ; (cf2f) x0, x1 out of the column: a right build's x1 at most 240, a left build's
+        ld a,(b_dir)            ; x0 at least 16 (both 0-256 here); C when some part is left
+        inc a
+        jr z,pxc_l
+        ld a,(ix+PXF_X1+1)
+        or a
+        jr nz,pxc1
+        ld a,(ix+PXF_X1)
+        cp 240
+        jr c,pxc2
+pxc1:
+        ld (ix+PXF_X1),240
+        ld (ix+PXF_X1+1),0
+pxc2:
+        ld a,(ix+PXF_X0)
+        cp (ix+PXF_X1)
+        ret
+pxc_l:
+        ld a,(ix+PXF_X0)
+        cp 16
+        jr nc,pxc3
+        ld (ix+PXF_X0),16
+pxc3:
+        ld a,(ix+PXF_X1+1)
+        or a
+        scf
+        ret nz
+        ld a,(ix+PXF_X0)
+        cp (ix+PXF_X1)
+        ret
 
 pxf_c0:                         ; the block's NX, NY (the part), colour, ARG 0, the operation (DE kept)
         ld a,(ix+PXF_X1)
