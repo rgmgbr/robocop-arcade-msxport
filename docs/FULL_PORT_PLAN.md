@@ -1454,6 +1454,24 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   $48, the hop, poses 5/6/6/16 ticks) as saw_kill; record 22 walks in from the right 11 ticks. 20 pictures
   exact (Expert, C-BIOS MSX2). No cut standing; firing, his pairs cut on 136 of 490 ticks (RoboCop's shots
   on his lines). The preview: build/m2/f5/b3b/previews/chainsaw.png (the user's look).
+- **A freeze found by the gate, fixed (msx/fojob.asm ff_wz):** map 5 on the Expert held for good at 66.8 s: a
+  field object dirty under a grenade's picture waited (fo_gmeet) with NZ, so feed_step never reached edf,
+  the grenade's job never took its last step, b_state stayed 2 and the camera's hold never let the tick
+  (pump) run. The same order is in main (b3): latent, the held mover's timing showed it. The wait now
+  returns Z and the feeder goes on to the grenade's job.
+- **The gate** (build/m2/f5/b3b/gate_b3b, against ref_b3; game_b3b bf674e2c..., cheat ea5e0c03...): 17 PASS, 4
+  FAIL. PASS: the runs, every picture of maps 1, 2, 3, 5, the light and the cheat chain exact (61, 92, 20, 8),
+  the front, the split and the VDP rules (worst interrupt delay 69.7 T), the palette, the R800, too fast 0,
+  audit clean, Pico+ 0, the tunes, the cheat chain, the texts. FAIL: speed (e_m2 30-63 ticks/s -9.5 %, longest
+  tick +11 VBLs; c_m2 -8.0 %; map 1 c_m1 longest tick +3 VBLs), holds (map 1's longest gap 201 ms against 134,
+  map 2 +5 passes), stops (map 1 +7 to +23): item 1's cost; m2s 176 of 213 (b3 177: one more, the taker 35 px
+  behind his slot at 71 s after his turn, the one facing's mirrored reload waiting for an idle VDP; the same
+  36 dumps past map 2's end). Same logic against b3's records: maps 3 and 5 the same over every tick, map 1
+  parts at en_room (417) and bm_on (464), map 2 at tk_fl (Expert 218) and on the HB-F1XDJ at tick 276 where
+  the spawner queues record 14, the chainsaw thug, that b3 passed over (on purpose).
+- **Sizes** (TAG=93, cheat): fixed 15,941 (15,964): 443 (420) free; FAR 6,341; FAR5 7,398 (794 free); FAR6
+  3,125; ROM budget 178 of 256 (EN2 +1 bank, the effects +1). Item 4 (the unseen $01 cases): not done, the
+  next step's.
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
