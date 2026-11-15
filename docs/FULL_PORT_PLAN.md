@@ -1506,6 +1506,15 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   4. The audit and b7.
 - **Tokens so far:** b12 546k, b2 967k, b3 629k, b3b 688k.
 
+**b4's step (2026-11-15; report build/archive/m2/f5/b4.md, lab build/m2/f5/b4):**
+- **1. The taker's turn** (msx/bikevdp.asm bk_bandok, TK_LN 8, bk_scroll's vm_rq; msx/vscroll_far.asm
+  vr_want): his one facing's mirrored reload loads beside any command that keeps off his slabs' band (a
+  build's bands, a row job's tiles), 8 slabs a tick; a due job that meets a row job pending makes the next
+  row job wait for it (vm_rq, at most 6 VBLs): on the drop's rows his jobs had no gap. Measured at his turn
+  in the gate's m2s (lab t1-t3, py/turns.py: his longest lag behind his slot as checkframe measures it):
+  Expert 1,420 ms / 65 px -> 713 ms / 26 px (2 ticks over 21), C-BIOS MSX2 682 ms / 19 px; the dumps at
+  70-72 s exact on both; the m2 runs have no turn (lags 9-15 px as before).
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
