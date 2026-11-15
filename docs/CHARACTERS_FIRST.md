@@ -193,3 +193,24 @@ V = measured on the lab runs (build/m2/cf/cf2/lab3: b4d's same-logic records rep
   give the VDP 1,519 / 99 / 1,875 / 648 projectiles over the replays (three or more at once on 8 % of map 1's
   ticks, 19 % of map 3's: cf2's model on b4d's traces, the tools in build/m2/cf/cf2). Fewer sprites a thug
   (a conversion step) or a thug drawn by the VDP when the table is full are the other ways.
+
+## The main thread's review of cf2 (2026-11-15)
+- **A is accepted as built** (pictures e_tick378 and x_tick390 checked: the thugs keep their layers) but **is not
+  merged until D is built:** alone it loses more shots and bullets than b4d did.
+- **The table's 32 (decided here: the user's rules already settle it):** a projectile with no entry left in the
+  table goes to the VDP, as one with no room on its lines does (D). An enemy's pair is never cut for a projectile.
+- **What the 32 still cuts** (RoboCop and two whole enemies over 32 by themselves: 8 % of map 1's ticks, 24 % of
+  map 3's) goes to cf3, with B: the enemies' free layouts (tools/freelay.py) on every converted map, made after
+  map 1's new palette since the palette changes the layers. The goals are fewer entries a character and room on
+  RoboCop's gun lines. If that cannot close it, cf3 studies a second sprite table switched at a line (R#5/R#11),
+  with its Hotbit and V9938 risks, before anything is built. A thug drawn by the VDP stays refused (about 43 ms
+  each a tick).
+- **The holds on map 1's walks** are judged in cf2d on an identical course (a same-logic replay with the timing
+  log): courses that part do not compare.
+- **The order:**
+  1. cf2d: D built, the holds, negctl, the stack;
+  2. A and D merged;
+  3. cf3: B and the free layouts;
+  4. test96;
+  5. map 2's remaining steps.
+- **Tokens:** cf1 442k, cf2 587k (227 calls); round 2's agents so far 6.82M.
