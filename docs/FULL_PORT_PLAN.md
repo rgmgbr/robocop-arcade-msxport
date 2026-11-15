@@ -1628,6 +1628,47 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   (3,141 free); the overlay 1,024 (6 free); ROM budget 178 of 256 (no bank added).
 - **Make targets after the merge:** `make m27level STAGE=2`, then `make rom`.
 
+**b4b MERGED (d88f970), the main thread's review (2026-11-15):**
+- **Merged** by fast-forward. In MAIN, after `make m27level STAGE=2`: `make rom TAG=93` gives 62c23a47... and
+  `CHEAT=1 INVULN=1` gives 692af4b0... (the gate's game_b4b2 and game_b4b2c); `make test` 117 OK. The gate's
+  reference is now tools/gate/ref_b4b_omsx22.tsv (report.py on gate_b4b2: the same 18 PASS, 3 FAIL).
+- **Accepted:**
+  - the 3 FAILs: courses that part on purpose (map 2 at the bar, map 5 at W2-07) or after known VDP gates
+    (map 1), and map 2's set-up behind the shutter (+50 ms, +3 VBLs: not shown);
+  - the solids' cost from 36 s (-4.3 to -5.3 % ticks/s, -6 to -11 % pictures/s; c_m2's longest hold 302 ms
+    against 267). It is the arcade's content. The audit's pace pass (PC-01) measures the hook, the box test and
+    the tile loads together with the held mover's cost;
+  - the bars' stubs drawn from the map's start: the arcade spawns them off the view, so nothing shown differs;
+  - G1's "camera away and back": the upper street's camera never scrolls back left, and redrawn cells take
+    their tile from the states by design.
+- **Before the test build (b4c, in this order):**
+  1. **The stack's reach.** The stack writes F328h, a byte over vm_rq, so there is no margin, and the real
+     BIOSes' interrupt code differs from C-BIOS's.
+     - Measure the lowest SP by a condition on `reg sp`: a write watch cannot tell the stack from the variables
+       at F313h-F327h.
+     - Run it over the gate's map runs on every installed machine with its own BIOS (the Expert, the HB-F1XDJ,
+       the FS-A1GT, the C-BIOS MSX2 and MSX2+).
+     - Then move the build's hold, or cut the depth, to leave 32 bytes or more.
+     - Fix ram.inc's assert and its stale comments (F35Ch, F33Fh).
+  2. **The ammo pickup's green frame.** On the lower street's crate panel and on its pickup on the floor, the
+     frame came out dark grey, though map 2's palette has green 15 (1,4,1). Green must never turn black: fix
+     those pixels' conversion only, with a new preview.
+  3. **Weapon 2's picture and HUD icon** (W2-06, W2-05's icon), with previews for the user.
+  4. **The drum's flight** (SO-05).
+  5. **A crate broken under the taker's box** (b4b's item 2).
+  6. **T1-07**, with the stuck street $01.
+  7. **The checks left:**
+     - CS-09 against MAME;
+     - weapon 2 through two thugs in a run (W2-03);
+     - T1-11, BR-07 and T4-05 in a run (b4b checked them by reading).
+- **The crates' look** (build/m2/f5/b4b/previews/solids.png): in map 2's frozen palette the arcade's khaki
+  becomes brown with a beige edge. The user sees it.
+- **Then:**
+  - b5: the rubble and railings in front, the bike's gaps T5-01/04/05;
+  - b6: the van, the boss point, the end, the texts;
+  - the audit and b7.
+- **Tokens:** b4b 723k (279 calls); round 2's agents so far 4.43M.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
