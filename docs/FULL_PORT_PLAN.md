@@ -1518,6 +1518,18 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   (th_dmg sets it): a picture's latch. Its gates_logic.txt line is gone.
 - **3. bw_r's left build** (msx/boom.asm): the crates' explosion's copy onto a left build clipped to x 16-255
   (its new column at 0-15), as gn_copy since b3b; a right build's at 240 as before. FAR +29 bytes.
+- **The check after items 1-3** (lab t3 against ref_b3b's records, gate_b4 play3): maps 3 the same over every
+  tick (both machines), map 5 the same on the Expert and parted at bm_on on the HB-F1XDJ (188); map 1 at
+  en_room (417) and bm_on (604); map 2 at cam_y (Expert 477, HB-F1XDJ 485: the drop's rows wait for the
+  taker's job, item 1) where b3b's ended at tk_fl (218).
+- **4. The chainsaw thug's chest: no rule kept.** Per frame, the CIELAB distance (dE76, the pixels both
+  show) to the arcade at 75 % (build/m2/f5/b4/py/chest.py): a median line rule (distances, not squared) is
+  farther on all 19 frames (mean 21.89 -> 23.70); a plurality rule changes nothing (the lines' colours come
+  from line_colours' run down the box, not line_choice); a grey guard (111 222 333 only where most of the
+  line's pixels are nearest to them) is closer on 5 frames, farther on 6 (2, 6-8, 18, 19), and leaves frames 3
+  and 4 as they were: there the saw is most of the line. The as-built rule stays; previews
+  build/m2/f5/b4/previews/chest_median.png and chest_greyguard.png (the arcade, as built, the rule) for the
+  user.
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
