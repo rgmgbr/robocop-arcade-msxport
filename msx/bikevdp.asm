@@ -92,12 +92,16 @@ bkt0a:
 bkt0b:
         ld a,(ix+SL_DEAD)
         or a
-        jp nz,bkt_none
+        jr z,bkt0c
+        ld a,(vm_one)           ; (dying: its picture off, but for a class drawn while it dies: the taker)
+        bit 1,a
+        jp z,bkt_none
+bkt0c:
         ld a,(bk_res)
         or a
         call z,bk_hold
         call vm_frame           ; its picture and facing (bk_np, bk_nf: its class's reader; NC none)
-        jr nc,bkt_none
+        jp nc,bkt_none
         call bk_pic             ; HL -> its pictures' entry
         ld a,(hl)               ; its set: in the bands?
         ld b,a
@@ -120,6 +124,9 @@ bkt0b:
         ret c
 bkt_ld:
         push hl
+        ld a,(vm_one)           ; (one facing stored, the taker: a few slabs a tick, the picture shown kept
+        and 1                   ; and no job until the set is whole: tk_load)
+        jr nz,bkt_tl
         ld a,b
         call bk_load
         pop hl
@@ -165,6 +172,12 @@ bkj1:
         ld a,48
         ld (ed_job),a
         ret
+bkt_tl:
+        ld a,b
+        call tk_load
+        pop hl
+        ret c                   ; (still loading)
+        jr bkt1
 bkt_none:                       ; no bike to show: its picture off, then the blocks free
         ld a,(bk_dx+1)
         inc a
@@ -643,10 +656,24 @@ bk_slot:                        ; A = a slot, C = its reference value: tc_tile[s
 
 ; --- a set's slabs into the bands (A = 2 x set + facing; the CPU, the VDP's job free; IX kept)
 bk_seta:                        ; A = 2 x set + facing: its bank at 8000h, IY -> its table there (6 bytes,
-        ld hl,vm_bk             ; then BK_SLAB a slab: tools/msxbike.py); its class's blob's first bank (the
-        add a,(hl)              ; motorcycle's bk_b: stage 1's BIKE or maps 2-7's BK27, msx/far4.asm x_map_set)
+        ld hl,vm_one            ; then BK_SLAB a slab: tools/msxbike.py); its class's blob's first bank (the
+        bit 0,(hl)              ; motorcycle's bk_b: stage 1's BIKE or maps 2-7's BK27, msx/far4.asm x_map_set)
+        jr nz,bks_1
+        ld hl,vm_bk
+        add a,(hl)
         call map8
         ld iy,08000h
+        ret
+bks_1:                          ; (one facing stored, the taker: the set's own bank, the facing's table at
+        srl a                   ; 8000h or 8200h: tools/msxtaker.py)
+        push af
+        ld hl,vm_bk
+        add a,(hl)
+        call map8
+        ld iy,08000h
+        pop af
+        ret nc
+        ld iy,08200h
         ret
 bk_load:
         ld (bk_set),a
@@ -665,6 +692,13 @@ bk_load:
         add hl,de
         ld (bk_ptr),hl
         ld b,(iy+5)
+        ld a,(vm_one)           ; (one facing stored, the taker: the facing's table loads its first L slabs,
+        and 1                   ; the first K of them mirrored, the bubble's plain; its other entries share
+        jr z,bkl0               ; those slabs: tools/msxtaker.py)
+        ld b,(iy+4)
+        ld a,(iy+3)
+        ld (vm_mir),a
+bkl0:
         ld de,6
         add iy,de               ; IY -> its first slab: x, y (word), width, height, first row, picture, column
 bkl1:
@@ -719,8 +753,82 @@ bkl4:
         djnz bkl2
         ld de,BK_SLAB
         add iy,de
+        ld a,(vm_one)           ; (the taker: his mirrored slabs counted down)
+        and 1
+        jr z,bkl5
+        ld hl,vm_mir
+        ld a,(hl)
+        or a
+        jr z,bkl5
+        dec (hl)
+bkl5:
         pop bc
         djnz bkl1
+        ret
+
+; --- (F5's b2) a one-facing class's set loaded a few slabs a tick (the taker's live set is 5 KB: at once it
+; took a tick of 6 VBLs on the MSX2, mirrored): TK_LN slabs a call, its state in tk_lset, tk_lsl, tk_lptr
+; and vm_mir (the mirrored slabs left), bk_set the set only once it is whole. A = 2 x set + facing; carry:
+; not yet whole (bk_tick draws nothing meanwhile: the band holds parts of two sets)
+TK_LN:     equ 5
+tk_load:
+        ld hl,tk_lset
+        cp (hl)
+        jr z,tkl1
+        ld (hl),a               ; (another set: from its first slab)
+        call bk_seta
+        ld a,(iy+3)
+        ld (vm_mir),a
+        ld l,(iy+1)
+        ld h,(iy+2)
+        ld de,08000h
+        add hl,de
+        ld (tk_lptr),hl
+        xor a
+        ld (tk_lsl),a
+tkl1:
+        ld a,(tk_lset)
+        call bk_seta
+        ld a,(tk_lsl)
+        ld b,a
+        ld a,(iy+4)
+        sub b                   ; (its slabs left)
+        ld c,a
+        ld a,TK_LN
+        cp c
+        jr c,tkl2
+        ld a,c
+tkl2:
+        push af
+        add a,b
+        ld (tk_lsl),a
+        ld l,b                  ; IY -> slab B: 6 + BK_SLAB B
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld de,6
+        add hl,de
+        ex de,hl
+        add iy,de
+        ld hl,(tk_lptr)
+        ld (bk_ptr),hl
+        pop af
+        or a
+        ld b,a
+        call nz,bkl1            ; (bk_load's loop: B slabs from IY, bytes from bk_ptr)
+        ld hl,(bk_ptr)
+        ld (tk_lptr),hl
+        ld a,(tk_lset)          ; whole: the set's in the band
+        call bk_seta
+        ld a,(tk_lsl)
+        cp (iy+4)
+        ret c                   ; (slabs left: carry)
+        ld a,(tk_lset)
+        ld (bk_set),a
+        ld a,0FFh
+        ld (tk_lset),a
+        or a
         ret
 
 ; --- the line loader (docs/F5_DESIGN.md 2.4, F5's a10): a slab's row written mirrored, its bytes from
@@ -1057,12 +1165,14 @@ bj51:                           ; the next slab of the new picture (LMMM, TIMP),
         inc a
         ld (bk_sl),a
         dec a
-        add a,a                 ; IY -> slab A: 6 + BK_SLAB A
-        add a,a
-        add a,a
-        add a,6
-        ld e,a
-        ld d,0
+        ld l,a                  ; IY -> slab A: 6 + BK_SLAB A (16 bits: the taker's tables pass 31 slabs,
+        ld h,0                  ; F5's b2)
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld de,6
+        add hl,de
+        ex de,hl
         add iy,de
         ld a,(bk_np)            ; (another picture's slab: none to draw)
         cp (iy+6)
@@ -1321,6 +1431,13 @@ vm_home:                        ; its class's sets' first bank (the value of its
         ld de,vm_cx
         ld bc,HM_SLOTS
         ldir
+        call vm_cent            ; (one facing stored: F5's b2)
+        ld de,VC_ONE
+        add hl,de
+        ld a,(hl)
+        ld (vm_one),a
+        ld a,0FFh               ; (no set being loaded)
+        ld (tk_lset),a
         ret
 vm_hrec:                        ; HL -> the actor's home record (its class's, for the map's kind)
         call vm_cent
@@ -1351,6 +1468,37 @@ bk_frame:                       ; the motorcycle's: its frame 1-5 and its facing
         ld (bk_nf),a
         scf
         ret
+tk_frame:                       ; the taker's (F5's b2): his frame (2 and 4 drawn as 1: the same pixels) and
+        ld a,(ix+SL_FRAME)      ; his facing; the picture + 9 while his hostage's HELP bubble shows (the slot
+        dec a                   ; H's en_land: msx/far6.asm ho_tick; never with the death's frames 8-9)
+        cp 9
+        ret nc
+        ld e,a
+        ld d,0
+        ld hl,tk_fmap
+        add hl,de
+        ld e,(hl)
+        cp 7
+        jr nc,tkf1
+        ld a,(h_on)
+        or a
+        jr z,tkf1
+        ld a,(H_BLK+en_land-en_on)
+        or a
+        jr z,tkf1
+        ld a,9
+        add a,e
+        ld e,a
+tkf1:
+        ld a,e
+        ld (bk_np),a
+        ld a,(ix+SL_FACE)
+        and 1
+        ld (bk_nf),a
+        scf
+        ret
+tk_fmap:                        ; his frames 1-9: their pictures (tools/msxtaker.py)
+        db 1, 1, 3, 1, 5, 6, 7, 8, 9
 vm_ybase:                       ; C = the first page line of the rows the ring holds (16 dr0's low byte) on the
         ld c,0                  ; vertical maps, 0 on the maps of one page
         ld a,(st_flags)
@@ -1819,7 +1967,9 @@ VC_PICS:   equ 1
 VC_BANK:   equ 3
 VC_PIC:    equ 5
 VC_HOME:   equ 7
-VC_LEN:    equ 9
+VC_ONE:    equ 9               ; bit 0: one facing stored (bk_seta: a set's bank holds a table per facing,
+VC_LEN:    equ 10              ; the other facing's slabs loaded mirrored); bit 1: drawn while it dies (its
+                               ; death's frames: the taker's; the bike's death is its explosions); F5's b2
         if (VC_PICS-1) | (VC_BANK-3) | (VC_PIC-5)
         error "msx/bikevdp.asm: vm_home reads a class's entry in its order"
         endif
@@ -1828,7 +1978,30 @@ HM_LEN:    equ 19
 vm_ctab:
         db 005h                 ; the motorcycle (msx/bike.asm, the street slot's $05)
         dw bk_pics, bk_b, bk_frame, bk_homes
+        db 0
+        db 003h                 ; the hostage taker (msx/far6.asm tk_tick, the street slot's $03; F5's b2:
+        dw tk_pics, tk_bank, tk_frame, tk_homes    ; the blob TK27 of tools/msxtaker.py, its tables
+        db 3                    ; and its first bank in taker_tab.inc, written by tools/mkrom.py)
         db 0                    ; (the end)
+tk_homes:                       ; the taker's (docs/F5_DESIGN.md 6.3, map 2's): his cache at x 32-143, lines
+        db TK_CX                ; 672-767 (112 x 96: the tile cache's rows 10-15, columns 2-8; his box with
+        dw TK_CY                ; the HELP bubble is up to 104 x 88), the scratch's slots (rows 10-15,
+        db TK_W, TK_H           ; columns 9-15), his slabs in page 2's lines 624-671 (rows 7-9, 6 KB: the
+        dw TK_BY                ; live set 5 KB); the maps of one page the same (no taker there yet)
+        db 7, 9, 0, 15, 10, 15, 2, 8, 10, 15, 9, 15
+        db TK_CX
+        dw TK_CY
+        db TK_W, TK_H
+        dw TK_BY
+        db 7, 9, 0, 15, 10, 15, 2, 8, 10, 15, 9, 15
+TK_CX:     equ 32
+TK_CY:     equ 672
+TK_W:      equ 112
+TK_H:      equ 96
+TK_BY:     equ 624
+        if (TK_W > BK_UW) | (TK_H > BK_UH) | (TK_CX + TK_W > BK_SX) | (TK_CY + TK_H > 768) | (TK_BY + 48 > TK_CY)
+        error "msx/bikevdp.asm: the taker's home past the scratch, page 2 or his band"
+        endif
 bk_homes:                       ; the motorcycle's: its cache at x 64-143, lines 688-767 (80 x 80: the tile
         db BK_CX                ; cache's rows 11-15, columns 4-8), the scratch's slots (rows 10-15, columns
         dw BK_CY                ; 9-15); its slabs in page 0's lines 0-31 on the maps of one page (above the

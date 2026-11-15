@@ -346,6 +346,11 @@ rsm0:
         call en_pass            ; the others' places
         ld a,d                  ; the ITEM marker's: the last rows, behind every sprite (the solids' list)
         ld (mk_place),a
+        ld a,(shk_t)            ; (a hostage killed: this picture's shake, every row's y with it, so that the
+        ld hl,shk_y             ; sprites stay where they are while the scenery shakes: msx/cold_far.asm
+        or (hl)                 ; x_shk_sat, F5's b2)
+        ld hl,shk_sat4
+        call nz,f4_jp
         call rs_upload          ; his patterns and colour rows into the set being written: E = the set
         push de
         call feed_step

@@ -88,8 +88,14 @@ ED_Y:      equ 479
 ; (the port's Hard since 2026-11-14, the user's choice), Hardest 33
 ED_TOP:    equ ED_Y-256+ED_BOX_DY  ; its box's top line on a page
 ED_SX:     equ ED_BOX_W        ; the scratch's x in page 2 (the cache's 0), both at line ED_CY
-x_ed_tick:                      ; (the tick, after the enemies) the round's first tick is over: the
-        ld hl,st_step           ; objects, run once in it, wait for his gun's draw from the next (maps 2-7:
+x_ed_tick:                      ; (the tick, after the enemies) a hostage's death's shake counts its ticks
+        ld hl,shk_t             ; (msx/cold_far.asm x_shk_sat, F5's b2); the round's first tick is over: the
+        ld a,(hl)               ; objects, run once in it, wait for his gun's draw from the next (maps 2-7:
+        or a                    ; msx/enemies.asm en_wait, msx/gameinit_far.asm robo_init)
+        jr z,zxt_s
+        dec (hl)
+zxt_s:
+        ld hl,st_step
         ld a,(hl)               ; msx/enemies.asm en_wait, msx/gameinit_far.asm robo_init)
         cp 3
         jr nz,zxt0

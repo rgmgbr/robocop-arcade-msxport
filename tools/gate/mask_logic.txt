@@ -46,6 +46,11 @@ spr_hb bm_b gn_b fld_b fld8_b bk_b
 # street thug through the type bank, has it by design). By address, as ty_idx is sat_buf + 173 (msx/ram.inc
 # checks it): older builds name those bytes sat_buf's
 @sat_buf+173..sat_buf+236
+# db_own0 (F5's b2, E6EFh-E6F0h): the logic block of the street slot's draw block this tick (sl_blk, or the
+# hostage's H_BLK when she drew there): an address of the build, written every tick, read by the budget and
+# tools/checkframe.py; by address, as builds before b2 name those bytes ty_idx+66.. (h_on and h_rec, E6EDh and
+# E6EEh, are logic: compared)
+@ty_idx+66..ty_idx+67
 # the free bytes after sh_hit, E6F5h-E6FFh, by address (older builds name them sh_hit+3..): o1_new (F5's b1:
 # 1 where type $01 plays map 2's rules, msx/far6.asm ty_init; a constant of the map, its effects in the
 # slots' logic) and the bytes after it

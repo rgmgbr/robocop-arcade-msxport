@@ -19,6 +19,8 @@ lab_bike:
         endif
 en_update:                      ; the spawner's queues, then each slot: its block in at en_on, a free one
         call spawner            ; takes its oldest waiting enemy, its tick, its sprites' bands and pairs
+        ld hl,sl_blk            ; (en_prep), its block back; after the street slot its hostage, the slot H
+        ld (db_own0),hl         ; (msx/ramx.asm h_step: her sprites through its draw block, db_own0)
         ld hl,gr_close          ; (en_prep), its block back; a grenade within his fist (eb_update, before)
         ld a,(hl)
         ld (close_any),a
@@ -61,6 +63,14 @@ eu0:
 eu2:
         call pump
         call sl_out
+        ld a,(cur_slot)         ; (after the street slot: its hostage's step, or her spawn with her taker;
+        or a                    ; maps 2-7: msx/ramx.asm h_step, F5's b2)
+        jr nz,eu3
+        ld a,(h_on)
+        ld hl,h_rec
+        or (hl)
+        call nz,h_step
+eu3:
         ld hl,cur_slot
         inc (hl)
         ld a,(hl)
@@ -208,10 +218,12 @@ sl_out:
         ex de,hl
         ld hl,en_on
         jp slc_end-2*SL_LEN
-db_ptr:                         ; IY -> the current slot's draw block
-        ld a,(cur_slot)
+db_ptr:                         ; IY -> the current slot's draw block (the hostage's slot H, 7: the street
+        ld a,(cur_slot)         ; slot's, docs/F5_DESIGN.md 7.1)
         or a
         ld iy,db_blk
+        ret z
+        cp 7
         ret z
         ld iy,db_blk+DB_LEN
         ret
@@ -1032,6 +1044,12 @@ sp_turn:                        ; the current slot free: the oldest enemy waitin
         ret z
         ld a,(cur_slot)
         ld c,a
+        or a                    ; (the street slot: no new enemy while a hostage runs in the slot H,
+        jr nz,spt0              ; docs/F5_DESIGN.md 7.1)
+        ld a,(h_on)
+        or a
+        ret nz
+spt0:
         call spq_of
         ld a,(hl)
         or a

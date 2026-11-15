@@ -40,9 +40,11 @@ rc3:
         jp z,st_ground
         dec a
         jp z,st_air
-        cp 3
+        dec a                   ; (A: the state - 2)
+        jr z,st_two
+        cp 2
         jr z,st_knock
-        cp 5
+        cp 4
         jp z,st_dying
         ret
 
@@ -75,6 +77,9 @@ kb_far:
         call mapa
         jp (hl)
 
+st_two:                         ; state 2 (player_st2 $17D9E: a hostage killed, F5's b2): 49 ticks still, head
+        ld hl,st_two4           ; down, msx/cold_far.asm x_st_two in FAR4
+        jp f4_jp
 st_dying:                       ; state 6 (player_st6 $17E80): his death, msx/cold_far.asm x_st_dying in the
         ld hl,st_dying4         ; set-up bank FAR4 (room r2: the fixed code's until then)
         jp f4_jp

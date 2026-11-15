@@ -62,6 +62,10 @@ STAGE_CMDS = {0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0D, 0x0F, 0x10, 0x11, 0x14, 
 # 2 MiB from test59 on.
 ATTRACT_CMDS = {0x2E, 0x41, 0x2F, 0x24, 0x46}
 STAGE_CMDS |= ATTRACT_CMDS
+# Map 2's (F5's b2, MAP2_TRUTH.md 9): the hostage taker's voice $4D at his first tick in view and the freed
+# hostage's $4F ($47, a hostage killed, and $0F, the taker's shot, are stage 1's already)
+MAP2_CMDS = {0x4D, 0x4F}
+STAGE_CMDS |= MAP2_CMDS
 # His shots by weapon (player_attack's $185E7: $07, $18, $09, $0A) at the SCC's full volume: against the
 # music every effect here is some 18 dB under the arcade's balance (2026-11-10, openMSX against MAME:
 # one SCC voice at full is the ceiling), and the user asked for his gun louder. At 15 weapons 1-3 come

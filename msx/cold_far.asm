@@ -199,3 +199,97 @@ vdd1:
         ld a,08Fh
         out (VDP_CTRL),a
         ret
+
+; --- a hostage killed (F5's b2; MAP2_TRUTH.md 5.5; msx/far6.asm ho_died asks for both)
+; RoboCop's state 2 (player_st2 $17D9E): 49 ticks still, no control; then state 0 (its change asked in the
+; 49th, made at the next tick's start). The arcade draws him standing (player_frames' state 2: the walk's
+; legs) with the torso $20, head down and gun lowered: frame $20 is a torso (its pieces 32 px up, as $48's),
+; and the frozen conversion holds no composition of it with legs (tools/msxsprites.py BODIES draws it
+; alone: a torso over nothing). Until that composition is the user's call (build/archive/m2/f5/b2.md),
+; the nearest of the frozen ones: standing legs $0A with the torso $48, his gun not raised.
+x_st_two:
+        ld a,(r_f237)
+        bit 7,a
+        jr nz,st2a
+        or 080h
+        ld (r_f237),a
+        ld a,48                 ; ($FFB254: 48 down to 0, the change asked at 0)
+        ld (st2_t),a
+        ld a,8                  ; ($FFB244 8: no direction)
+        ld (r_dir),a
+        xor a
+        ld (r_hurt),a
+        ld (r_flash),a          ; (no muzzle flash: the torso $48 has none)
+        ld (r_flh),a
+st2a:
+        ld a,0FFh               ; (a pose: legs and torso, not a whole-body frame)
+        ld (r_body),a
+        ld a,00Ah
+        ld (r_legs),a
+        xor a
+        ld (r_lift),a
+        ld a,048h
+        ld (r_torso),a
+        ld hl,st2_t
+        ld a,(hl)
+        dec (hl)
+        or a
+        ret nz
+        ld (hl),a
+        ld (r_next),a           ; (state 0)
+        ld hl,r_f236
+        set 6,(hl)
+        ret
+
+; the scenery's shake (task_0f $3262: both tile layers' y +4, -4 ... for 30 ticks): on the vertical maps
+; R#23 takes shk_y (msx/vdp.asm show_set) and every sprite row's y the same, so that the sprites stay
+; where they are as the arcade's do. One value a picture, +4 and -4 in turn while shk_t counts (the
+; arcade's one a tick: a picture of 2 or 3 ticks would show one of them only), 0 once it has run out.
+; A row never lands on 216 (the table's end): 215.
+x_shk_sat:
+        ld a,(shk_t)
+        or a
+        jr nz,xss1
+        ld (shk_y),a
+        ret
+xss1:
+        ld a,(st_flags)         ; (the maps of one page: none, their R#23 is fixed; no hostage there yet)
+        rrca
+        ret nc
+        ld a,(shk_y)
+        cp 4
+        ld a,4
+        jr nz,xss2
+        ld a,-4
+xss2:
+        ld (shk_y),a
+        ld c,a
+        ld a,(n_en)             ; (the enemies', his, the bullets' and his shots' rows in sat_buf)
+        ld hl,n_robo
+        add a,(hl)
+        ld hl,n_eb
+        add a,(hl)
+        ld hl,n_sh
+        add a,(hl)
+        ld hl,sat_buf
+        call xss_rows
+        ld a,(mk_n)             ; (the ITEM marker's)
+        ld hl,mk_rows
+xss_rows:                       ; HL -> A rows, C = the offset: each row's y + C
+        or a
+        ret z
+        ld b,a
+xsr1:
+        ld a,(hl)
+        add a,c
+        cp 216
+        jr nz,xsr2
+        dec a
+xsr2:
+        ld (hl),a
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        djnz xsr1
+        ret
