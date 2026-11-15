@@ -116,9 +116,17 @@ o1_end:
 
 o1_walk4:                       ; 9 ($624C): on at 4 px a tick, turned to him at its start
         if LAB == 97            ; (lab 97, never shipped: a thug is killed at once where it walks on, after its
-        ld a,(en_ph)            ; kneel's shot: T1-10's fall off the street)
-        or a
+        ld a,(en_ph)            ; kneel's shot: T1-10's fall off the street; F5's b3: one of the street slot
+        or a                    ; first put on the walkway at x 859, where b1's run killed one)
         jr nz,l97w
+        ld a,(cur_slot)
+        or a
+        jr nz,l97k
+        ld hl,859
+        ld (en_x),hl
+        ld hl,479
+        ld (en_y),hl
+l97k:
         ld a,99
         jp en_damage
 l97w:
@@ -146,11 +154,13 @@ o1_walkin:                      ; 10 ($627A): 3 px a tick until it is in the cam
         jp m,o1_end             ; x <= the camera + 256: in view
         jr o1_walk
 
-o1_walkrange:                   ; 11 ($62C4): 3 px a tick, back at the camera's range (FUN_6686)
-        ld hl,0300h
-        call o1_start
-        call o_gwalk
-        call o_range
+o1_walkrange:                   ; 11 ($62C4): 3 px a tick, back at the camera's range (FUN_6686); on map 2's
+        ld hl,0300h             ; rules (T1-06, MAP2_TRUTH.md 4.3, F5's b3) nothing turns it there: $6686
+        call o1_start           ; negates its speed and at once loads back the saved one; it turns only
+        call o_gwalk            ; where the ground walk turns it (a ledge's ends)
+        ld a,(o1_new)
+        or a
+        call z,o_range
         jp o_frames
 
 o1_start:                       ; HL = a walk's speed: on its first tick (+$19), frame 1, the speed, turned
