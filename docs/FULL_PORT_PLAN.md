@@ -1530,6 +1530,20 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   and 4 as they were: there the saw is most of the line. The as-built rule stays; previews
   build/m2/f5/b4/previews/chest_median.png and chest_greyguard.png (the arcade, as built, the rule) for the
   user.
+- **5. The unseen $01 cases** (labs 88, 86, 87: map 2's records passed over by a lab table, lab_skip;
+  build/m2/f5/b4/lab e_u88s, e_u86, e_u87c):
+  - **D1-04:** all five doorways seen, frames 13-16 at each exact (72 dumps, Expert and C-BIOS MSX2): (527,
+    335), (687, 479), (847, 351), (911, 479), (959, 735). The 32 ticks between a doorway's thugs are the cap's
+    (one street thug at a time).
+  - **T1-10:** the walkway's doorway thugs (records 24, 25) shot at (908, 479): the cry $49, y - 32, the hop
+    (-10.0 up, 3.0 away, 1 a tick), through the walkway's $82 floor and out of the view 50 ticks later (both
+    machines). Not compared tick by tick: MAME's types/walk 373-423 holds no such death (its object 0 is the
+    car until 411).
+  - **T4-03:** record 60 ($1D variant 2) went to the street's queue behind its thugs and never came (the
+    arcade shows it: r4, tick 1077, its slot 6). sp_slot now sends the thrower's variant 2 up high (slot 1:
+    map 2's record 60 and map 4's 0; maps 1, 3, 5 have none): it comes at (1407, 591), throws from its
+    first tick and every 50 ticks (frame 5 at 0, 50, 100; $08 at 6, 56, 106), never moves; its throws'
+    frames exact.
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
