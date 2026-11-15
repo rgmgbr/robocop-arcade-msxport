@@ -11,6 +11,8 @@
 ; 16 rows). BC kept.
 pg_cell:
         push bc
+        ld (lf_k+1),hl            ; (a 0 cell: a solid's ground box there, maps 2-7's solids, F5's b4b:
+        ld (gp_y),de            ; msx/ramx.asm sd_in; $81 as the arcade's $181 and $281)
         ld bc,-256
         add hl,bc
         jr nc,pgc_no            ; x < 256
@@ -57,10 +59,21 @@ pg_cell:
         rrca
         and 03Fh
         or b
+        jr z,pgc_air
         pop bc
         ret
+pgc_air:
+        ld a,(cr_jk+1)
+        or a
+        jr z,pgc_no
+        ld hl,(lf_k+1)
+        ld de,(gp_y)
+        call sd_in
+        ld a,081h
+        jr z,pgc_out
 pgc_no:
         xor a
+pgc_out:
         pop bc
         ret
 

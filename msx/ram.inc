@@ -636,6 +636,39 @@ vm_tj:     equ SFXR_END+24     ; vbl_count at the mover's last job's end (its pi
                                ;   VM_DUE)
 vm_rq:     equ SFXR_END+25     ; (F5's b4) vbl_count + 1 when the mover's due job met a row job pending: the
                                ;   next row job waits for it some VBLs (msx/vscroll_far.asm vr_want); 0 none
+; maps 2-7's solids (F5's b4b, msx/solids.asm). No new name lies over bytes the same-logic check compares
+; (tools/gate/trram.py names bytes by labels: map 1's words lie in MAPRAM): their state is addressed from
+; H_BLK and PAL_RAM by offsets (SDO_*, SDR_*); their count is the byte after cr_jk, cr_jk+1 (E9FFh: 0 none,
+; written at every map's start; masked with cr_jk), gnd_probe's x the two after lf_k, lf_k+1 (E8FDh: masked
+; with lf_k); the rest lives in the overlay (msx/equ.inc mw_row, sd_bank, sd_cell, sd_nc, gp_y). (F328h
+; on, after vm_rq, is the stack's reach on the C-BIOS MSX2: written there by deep call chains.)
+SD_MAX:    equ 14              ; objects a map at most (tools/mkrom.py SD_MAX)
+SDO_ST:    equ 48              ; H_BLK + SDO_ST (C1B0h, in the dumps' .ramc): SD_MAX bytes, each object's state
+                               ;   (0 none; a crate, a drum, a pickup 1; a bar its frame 1-6),
+SDO_SH:    equ SDO_ST+SD_MAX   ;   the state its cells show on the pages (the checks draw it),
+SDO_MK:    equ SDO_SH+SD_MAX   ;   its ITEM marker (msx/m1far.asm mk_st's bits),
+SDO_PT:    equ SDO_MK+SD_MAX   ;   SD_MAX words: a pickup's ticks (0 not started; 8000h on: blinking)
+SDR_RIX:   equ 96              ; PAL_RAM + SDR_RIX (C960h): each map row's first cell in the blob (FFh none),
+SDR_OBJ:   equ SDR_RIX+96      ;   the objects (SO_LEN bytes each: the blob's SO_ROM, then their own state),
+SDR_MSK:   equ SDR_OBJ+SD_MAX*16 ;   each map row's objects whose ground box meets it (a word: bit k)
+SO_TYPE:   equ 0               ; an object: its type,
+SO_KIND:   equ 1               ;   kind (0 a crate or a drum, 1 a pickup, 2 a bar),
+SO_NEXT:   equ 2               ;   what it becomes (a crate's pickup, FFh none; a bar: its last frame),
+SO_GW:     equ 3               ;   its ground box's half width and height (a bar's by its frame),
+SO_GH:     equ 4
+SO_X:      equ 5               ;   x, y (words),
+SO_Y:      equ 7
+SO_PTS:    equ 9               ;   its points (a BCD word),
+SO_ROM:    equ 11              ;   (the blob's part)
+SO_MP:     equ 11              ;   the state its cells take in the map's words (msx/ramx.asm sd_hook),
+SO_T:      equ 12              ;   a bar's ticks since it dropped,
+SO_HP:     equ 13              ;   a bar's energy,
+SO_HIT:    equ 14              ;   1: this punch has hit it,
+SO_HID:    equ 15              ;   a bar killed: its ticks hidden (its ground stays)
+SO_LEN:    equ 16
+        if (H_BLK+SDO_PT+2*SD_MAX > MAPRAM+512) | (PAL_RAM+SDR_MSK+192 > BITREV)
+        error "msx/ram.inc: the solids' state past C1FFh, or their tables past BITREV"
+        endif
         if (SFXR_END+26 > 0F340h) | (cmd_bh-last_cmd-18)
         error "msx/ram.inc: the build's hold past F33Fh (the stack's reach), or last_cmd .. cmd_bh not 19 bytes"
         endif
@@ -659,6 +692,9 @@ fo_si:     equ fo_st+1         ; the step's strip
 fo_lim:    equ fo_si+1         ; the gunmen up high at once (FO_N; a test build's keys 6-8)
 cr_sh:     equ fo_lim+1        ; 4: each stack of crates' state on the pages (crates.asm; the checks draw it)
 cr_jk:     equ cr_sh+4         ; the stack whose cells are being redrawn + 1 (0: none)
+        if (cr_jk-VARS-09FEh) | (lf_k+3 > fo_blk)
+        error "msx/ram.inc: cr_jk+1 or lf_k+1 to lf_k+2 not free for the solids"
+        endif
         if (fx_cmd < tag_buf) | (fx_addr < fx_cmd+15) | (fx_addr+3 > tag_buf+32) | (tag_buf+32 > isr_own) | ((fx_addr+3 > fo_blk) & (fx_cmd < cr_jk+1)) | (cr_jk > VARS+09FFh)
         error "msx/ram.inc: fx_cmd and fx_addr not in tag_buf's 32 bytes, or over the field objects' state (fo_blk .. cr_jk), or that state past E9FFh"
         endif

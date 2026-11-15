@@ -300,3 +300,305 @@ hx_out:
         ds RAMX_END-3-$, 0
 j_h_step:    jp x_h_step
 x_end:
+
+; --- the overlay's second part, RAMX_END to RAMX2_END (F5's b4b): maps 2-7's solids (msx/solids.asm, FAR6,
+; docs/F5_DESIGN.md 7.3). Map 1's words lie here too: tools/gate/mask_logic.txt masks @x_end..x_end+511.
+j_sd_hook:   jp x_sd_hook       ; (map_word's end) a solid's cell: its tile
+j_sd_in:     jp x_sd_in         ; (gnd_probe, pg_cell: a 0 cell) a solid's ground box
+j_sd_fw:     jp x_sd_fw         ; (msx/solids.asm sd_feed) fo_where, in FAR5
+j_sdc_tick:                     ; RAM2's jump table's entries in maps 2-7 (x_game_init): cr_tick, cr_feed and
+        ld a,sd_tick6&255       ; cr_wallj run msx/solids.asm's (FAR6), the caller's bank at A000h back
+        jr sdc
+j_sdc_feed:
+        ld a,sd_feed6&255
+        jr sdc
+j_sdc_wallj:
+        ld a,sd_wallj6&255
+sdc:                            ; A = the entry's low byte in FAR6's table (sd_tick6's page): run there with
+        ld (sdc_j+1),a          ; BC, DE, HL as given; A and F back as it leaves them, A000h as it was
+        ld a,(sh_a)
+        ld (sdc_b+1),a
+        ld a,FAR6_BANK
+        call mapa
+sdc_j:  call sd_tick6
+        push af
+sdc_b:  ld a,0
+        call mapa
+        pop af
+        ret
+        if (sd_tick6/256-sd_feed6/256) | (sd_tick6/256-sd_wallj6/256)
+        error "msx/ramx.asm sdc: FAR6's solids entries on two pages"
+        endif
+
+x_sd_fw:                        ; (FAR6's sd_feed, IX -> a strip, A the side) fo_where with FAR5 at A000h, then
+        push af                 ; FAR6 back
+        ld a,FAR5_BANK
+        call mapa
+        pop af
+        call fo_where5
+        push af
+        ld a,FAR6_BANK
+        call mapa
+        pop af
+        ret
+
+x_sd_hook:                      ; (map_word's end, maps 2-7) DE = a cell's word, BC = its column x 2, mw_row its
+        ld (sdh_bc+1),bc        ; row: where a solid's cell lies there, its tile by the states its objects
+        ld (sdh_hl+1),hl        ; take in the map's words (SO_MP) in DE's bits 0-8, its ground bits kept.
+        ld a,(mw_row)           ; BC, HL kept. (The registers are kept here, not on the stack: map_word's
+        ld hl,PAL_RAM+SDR_RIX   ; deepest callers reach F334h on the C-BIOS MSX2.)
+        add a,l
+        ld l,a
+        jr nc,sdh0
+        inc h
+sdh0:
+        ld a,(hl)               ; the row's first cell
+        inc a
+        jp z,sdh_out
+        dec a
+        ld (sdh_de+1),de
+        ld l,a                  ; HL = sd_cell + 12 x the cell
+        ld h,0
+        add hl,hl
+        add hl,hl
+        ld e,l
+        ld d,h
+        add hl,hl
+        add hl,de
+        ld de,(sd_cell)
+        add hl,de
+        ld a,(sh_8)
+        ld (sdh_8+1),a
+        ld a,(sd_bank)
+        call map8
+        srl c                   ; C = the column
+        ld a,(mw_row)
+        ld b,a
+sdh1:
+        ld a,(hl)
+        inc hl
+        cp c
+        ld a,(hl)               ; (its row)
+        jr nz,sdh2
+        cp b
+        jr z,sdh_hit
+sdh2:
+        cp b
+        jr nz,sdh_none          ; (the row's cells passed)
+        ld de,11
+        add hl,de
+        jr sdh1
+sdh_hit:
+        inc hl
+        ld a,(hl)               ; k1
+        inc hl
+        call sd_mp
+        ld c,a                  ; C = k1's state
+        ld a,(hl)               ; k2: FFh none, 80h + i a bar's cell i
+        inc hl
+        cp 0FFh
+        jr z,sdh_one
+        bit 7,a
+        jr z,sdh_two
+        and 07Fh                ; a bar's cell i, f its frame: f <= i its background, f = i + 1 its foot,
+        ld b,a                  ; else its shaft
+        ld a,c
+        sub b
+        jr z,sdh_t
+        jr c,sdh_bg
+        dec a
+        ld a,1
+        jr z,sdh_t
+        inc a
+        jr sdh_t
+sdh_bg:
+        xor a
+        jr sdh_t
+sdh_two:                        ; two objects: none 0, k1 1, k2 2, both 3
+        call sd_mp
+        or a
+        ld a,0
+        jr z,sdh_k1
+        ld a,2
+sdh_k1:
+        inc c
+        dec c
+        jr z,sdh_t
+        inc a
+        jr sdh_t
+sdh_one:                        ; one object: absent 0, present 1
+        ld a,c
+        or a
+        jr z,sdh_t
+        ld a,1
+sdh_t:
+        add a,a                 ; its tile
+        ld e,a
+        ld d,0
+        add hl,de
+        ld e,(hl)
+        inc hl
+        ld d,(hl)               ; DE = the tile
+        ld a,(sdh_de+2)         ; (the word as read: its ground bits)
+        and 0FEh
+        or d
+        ld d,a
+        jr sdh_b8
+sdh_none:
+sdh_de: ld de,0
+sdh_b8:
+sdh_8:  ld a,0
+        call map8
+sdh_out:
+sdh_bc: ld bc,0
+sdh_hl: ld hl,0
+        ret
+
+sd_mp:                          ; A = an object: A = its SO_MP (HL, BC kept; DE spent)
+        push hl
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld de,PAL_RAM+SDR_OBJ+SO_MP
+        add hl,de
+        ld a,(hl)
+        pop hl
+        ret
+
+x_sd_in:                        ; (gnd_probe, pg_cell: a 0 cell, maps 2-7) HL = x, DE = y: Z when a solid's
+        ld a,(cr_jk+1)          ; ground box holds the point (ground_probe's $181, $281: a crate, a drum, a
+        or a                    ; bar, by its state), A = the object; NZ none. BC, DE, HL, IX kept (here, not
+        jr nz,sdi0              ; on the stack: its callers are the deepest, F334h on the C-BIOS MSX2)
+        inc a
+        ret
+sdi0:
+        ld (sdi_x+1),hl         ; (the point)
+        ld (sdi_y+1),de
+        ld (sdi_rhl+1),hl
+        ld (sdi_rde+1),de
+        ld (sdi_rbc+1),bc
+        ld (sdi_rix+2),ix
+        ex de,hl
+        ld bc,-256
+        add hl,bc
+        ld a,h                  ; (y - 256) / 16: its row
+        cp 6
+        jp nc,sdi_none
+        ld a,l
+        srl h
+        rra
+        srl h
+        rra
+        srl h
+        rra
+        srl h
+        rra
+        ld l,a
+        ld h,0
+        add hl,hl
+        ld bc,PAL_RAM+SDR_MSK
+        add hl,bc
+        ld c,(hl)
+        inc hl
+        ld b,(hl)               ; BC: the objects whose box meets the row
+        ld ix,PAL_RAM+SDR_OBJ-SO_LEN
+        ld a,0FFh
+        ld (sdi_k+1),a
+sdi1:
+        ld a,b
+        or c
+        jp z,sdi_none
+        ld de,SO_LEN
+        add ix,de
+        ld hl,sdi_k+1
+        inc (hl)
+        srl b
+        rr c
+        jr nc,sdi1
+        ld a,(sdi_k+1)          ; its state
+        ld hl,H_BLK+SDO_ST
+        add a,l
+        ld l,a
+        ld a,(hl)
+        or a
+        jr z,sdi1
+        ld d,a                  ; D = its state
+        ld a,(ix+SO_KIND)
+        cp 1
+        jr z,sdi1               ; (a pickup: none)
+        ld e,(ix+SO_GH)
+        ld l,(ix+SO_Y)
+        ld h,(ix+SO_Y+1)
+        jr c,sdb1
+        ld a,d                  ; a bar in frame k: (0, -56 + 8k, 8, 8k): y - 56 < y' <= y - 56 + 16k
+        add a,a
+        add a,a
+        add a,a
+        ld e,a                  ; E = 8k
+        ld a,l
+        add a,e
+        ld l,a
+        jr nc,sdb0
+        inc h
+sdb0:
+        push bc
+        ld bc,-56
+        add hl,bc               ; HL = its centre's y
+        pop bc
+sdb1:                           ; HL = the centre's y, E = the half height: y - h < y' <= y + h
+        ld a,e
+        ld (sdi_h+1),a
+        ex de,hl
+sdi_y:  ld hl,0
+        or a
+        sbc hl,de               ; y' - y
+sdi_h:  ld de,0
+        add hl,de
+        dec hl                  ; y' - (y - h) - 1 < 2h
+        ld a,h
+        or a
+        jr nz,sdi1
+        ld a,e
+        add a,a
+        ld d,a
+        ld a,l
+        cp d
+        jr nc,sdi1
+        ld e,(ix+SO_GW)         ; x - w <= x' < x + w
+        ld d,0
+        ld l,(ix+SO_X)
+        ld h,(ix+SO_X+1)
+        ex de,hl
+        or a
+        sbc hl,de               ; w - x
+        ex de,hl
+sdi_x:  ld hl,0
+        add hl,de               ; x' - x + w
+        ld a,h
+        or a
+        jr nz,sdi1
+        ld a,(ix+SO_GW)
+        add a,a
+        ld d,a
+        ld a,l
+        cp d
+        jr nc,sdi1
+        ld a,(sdi_k+1)
+        cp a                    ; (Z)
+        jr sdi_out
+sdi_none:
+        or 1
+sdi_out:
+sdi_rbc: ld bc,0
+sdi_rde: ld de,0
+sdi_rhl: ld hl,0
+sdi_rix: ld ix,0
+        ret
+sdi_k:  ld a,0                  ; (the object's index, its operand)
+
+        ds RAMX2_END-14-$, 0    ; (msx/equ.inc: sd_thl, sd_tbc, sd_k1s, sd_s8, mw_row, sd_bank, sd_cell, sd_nc,
+        ds 14, 0                ; gp_y)
+x2_end:
