@@ -40,7 +40,7 @@ fof2:
         push bc                 ; (a grenade's or the explosion's picture over its rectangle: it waits,
         call fo_gmeet           ; msx/m1far.asm)
         pop bc
-        ret nz
+        jr nz,ff_wz
 ff_take:                        ; C = the object: its job
         ld a,c
         ld (fo_cur),a
@@ -82,6 +82,10 @@ ff_step:
         jp z,ff_fr
         jp ff_cp
 
+ff_wz:                          ; (an object waiting for a grenade's or the explosion's picture: Z, nothing
+        xor a                   ; issued, so that feed_step goes on to their job, edf: with NZ here the
+        ret                     ; feeder stopped short of it, the grenade's last step never came and the
+                                ; V9938's build never ended, the game held for good: map 5, F5's b3b gate)
 ff_strip:                       ; IX -> strip fo_si, C = fo_si; carry while fo_si < fo_sn
         ld a,(fo_si)
         ld c,a
@@ -648,7 +652,7 @@ ffv2:
         push bc
         call fo_gmeet
         pop bc
-        ret nz
+        jp nz,ff_wz
         push bc
         call fo_rowsc           ; Z: its rows all drawn, none departing
         pop bc
