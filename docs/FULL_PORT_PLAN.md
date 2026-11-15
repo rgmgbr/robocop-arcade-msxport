@@ -1698,6 +1698,26 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   its first ticks beside RoboCop and a thug: 5 + 2 + 2 on a line), the same with both on the same lines.
   Previews build/m2/f5/b4c/previews/w2_shot.png, w2_ingame.png, w2_icon.png: for the user before the test build.
   After the merge: `make hud`, `make m27w2`.
+- **4-7 not done** (the next step's): the drum's flight (SO-05: no sprite pattern is free for a 32 x 40 picture,
+  0-19 RoboCop, 20-45 the enemies, 46-56 the bullets and weapon 2, 57-58 the marker, 59-63 the shots; borrowed
+  patterns or a VDP picture as the grenade's, a choice of look and cost), a crate broken under the second taker's
+  box (record 42 can stand over the lower street's crates while RoboCop punches one: not measured), T1-07 with the
+  stuck street $01, and the runs of CS-09, W2-03, T4-05 and the solids' and bar's parts of T1-11 and BR-07 (a run of
+  map 2 to its end, lab bl: every enemy bullet ended on RoboCop or on the $81 street, none reached the bar).
+- **The gate** (build/m2/f5/b4c/gate_b4c, against ref_b4b; game_b4c 75db1714..., cheat 0a52b80a...): 18 PASS, 3
+  FAIL. Every picture exact (map 1 61, maps 2, 3, 5 92, the light 20, the cheat chain 8, m2s 225 of 225); the VDP
+  rules (worst interrupt delay 81.3 T), too fast 0, audit, Pico+ 0, the front, the tunes, the texts PASS. FAIL speed,
+  holds, stops: e_m5 (the Expert's map 5) and e_m1, c_m1. Same logic against b4b's replays: map 3 the same over
+  every tick (both machines), map 2 the same over every tick on the HB-F1XDJ (1,479), the Expert's map 2 parts at
+  bm_on (381), map 1 at bm_on (438, 453), map 5 at bm_on (107, 188): known VDP gates, a few microseconds of timing
+  moved. On the shared courses ticks/s -1.7 to +1.4 %; e_m5's course is the same to 72 s, its page builds equal
+  build by build to 59.97 s, then +-0.1 s both ways and one of 0.75 s against 0.40 at 66.21 s (the field objects'
+  jobs between its bands): 5 held passes, the longest tick 20 VBLs (14); the HB-F1XDJ's map 5 the same course
+  without a difference.
+- **Sizes** (TAG=93, cheat): fixed 16,161 (16,184): 223 (200) free; FAR6 5,821 (2,371 free); RAM3 36 free; RAM2
+  29; the overlay's second part 2 free; FAR5 7,514 (678 free); ROM budget 178 of 256.
+- **Make targets after the merge:** `make m27level STAGE=2`, `make hud`, `make m27w2`, then `make rom` (TAG=93,
+  and the cheat build).
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
