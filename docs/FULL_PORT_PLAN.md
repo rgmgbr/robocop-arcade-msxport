@@ -1322,6 +1322,30 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   4. b6 and the texts.
   5. The audit and b7.
 
+**b3's step (2026-11-15; report build/archive/m2/f5/b3.md, lab build/m2/f5/b3):**
+- **1. The pair's speed on the V9938.** Measured (lab q2s, RoboCop still before the cycling pair, 34-44 s;
+  PC samples every 0.3 ms with S#2's CE, the frame's phase and the mover's job; every VDP command logged;
+  b3lab.tcl and py/ in the lab folder):
+  - The cost is the Z80's, not the VDP's: the VDP is busy 29 % of the time, a mover job is under way 70 %;
+    the turbo R keeps 30 ticks/s. b1 40.8 ms a tick, b2 55.9 (+15.0): the mover's feeding +8.6, the
+    interrupts' share +4.2 (they take 21 % of the time, so a longer tick holds more of them), the pair's
+    logic (FAR6) +1.8, her sprites +1.8 a tick (+7 ms a picture: en_rows, outi_b, add_iv, band_max).
+  - The jobs: 6.8 a second, 7.4 commands and 5.2 KB each, 87 ms from the first command to the last; bj51
+    went through every entry of the set's table (44: 4-6 the picture's), a feeder call of about 800 T
+    each: 41 calls a job for nothing.
+  - Cut (msx/bikevdp.asm bk_srng): a job draws its picture's entries only (the first and one past the last
+    found once, in bj50); the same slabs in the same order, map 1's bike included. The mover's feeding
+    10.2 -> 6.8 ms a tick; q2s on the Expert 17.9 -> 19.1 ticks/s (b1 24.5), the HB-F1XDJ 18.1 -> 19.3
+    (b1 23.8), the turbo R 30.
+  - **The target (b1's within 5 %) is out of reach:** with a mover that cost nothing at all the pair
+    would still take the Expert to about 22 ticks/s (-10 %): her sprites, the two objects' logic and the
+    interrupts' share of the longer tick. What is left of the mover (6.8 ms a tick) is the VDP queue's
+    polls (1.8: 71 % of them find the VDP busy), the commands' issue and bands (1.4), the slabs' clip
+    (0.8), the box every tick (0.7).
+  - The gate's map 2 course (30-63 s) is not one course after 48 s: b1's RoboCop stands at the camera's
+    end, b2's fights the pair (its knock-backs) and walks back. On the comparable 30-48 s, b2 is 7.6 %
+    under b1 on the Expert, b3 6 %.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
