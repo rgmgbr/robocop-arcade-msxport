@@ -25,7 +25,12 @@ and builds the expected picture:
   their lines) in front of RoboCop and the enemies, tier 2 (sh_t2's bit, the bullet's +13 bit 2: room for
   their pixels' lines only) behind them, in front of the marker; in older builds the enemies, RoboCop,
   the bullets, the shots (CHECKFRAME_ORDER=old, arcade, notier (the arcade's, every projectile in
-  front) or flat, the arcade's without list 4 on top, forces one: the negative controls);
+  front), behind (the tiers', tier 1 behind the characters as tier 2) or flat, the arcade's without list 4
+  on top, forces one: the negative controls);
+- item D's projectiles (cf2d, labels with pv_slot): each one the VDP drew, pasted where pv_slot says it
+  was drawn (CHECKFRAME_NOPV=1 leaves them out: a negative control); since cf2e (labels with PV_FLAGS) a
+  dump whose pv_due says the last picture's job never ran (the projectiles stood a picture) or a
+  projectile switched in was not drawn fails whatever its pixels;
 - the shots: each one's sprite (SHOTS kind by aim) centred on it (one the sprite budget left out this
   tick, shot_hid, is not drawn: cf2's tier 3); weapon 2's (maps 2-7's set: w2.npz, tools/msxw2.py) two sprites at its
   offsets, the first in its slot's row, the second in the first free slot's (msx/solids.asm x_sd_w2d);
@@ -488,17 +493,27 @@ def main(argv: list[str]) -> int:
                 gn_draw.append((gx + go, gy, pic))
         if 32 <= gjob <= 39:
             gn_busy.append((gq[18] | gq[19] << 8, ring_line(gq[20]), gq[21], gq[22]))
-    pv_draw = []
+    pv_draw, pv_bad = [], []
     if "pv_slot" in lab and rfq.exists():
         # item D (cf2d, msx/pvdp.asm): the shots and bullets drawn by the VDP, pasted into the play field where
         # they were drawn (pv_slot in the dump's .ramf, F200h-F37Fh: a picture's map x with bit 15, its box's
-        # first page line, its kind and lines - 1); a box cut at the view's top shows its picture's last rows
+        # first page line, its kind and lines - 1); a box cut at the view's top shows its picture's last rows.
+        # Since cf2e (labels with PV_FLAGS) pv_due's flags fail the picture whatever its pixels: the last
+        # picture's job never ran (its projectiles stood a picture behind the sprites), or a projectile
+        # switched in was not drawn (missing from this picture). CHECKFRAME_NOPV=1 leaves D's pictures out of
+        # the model (a negative control)
         pq = rfq.read_bytes()
         po = lab["pv_slot"] - 0xF200
         if len(pq) < po + 36:
             print(f"{prefix}: the check cannot judge: the dump's .ramf ends before pv_slot (an old dump)")
             return 2
-        for sl in range(9):
+        if "PV_FLAGS" in lab:
+            pf = pq[lab["pv_due"] - 0xF200] & lab["PV_FLAGS"]
+            if pf & 2:
+                pv_bad.append("D: THE LAST PICTURE'S JOB NEVER RAN (its projectiles stood a picture)")
+            if pf & 4:
+                pv_bad.append("D: A PROJECTILE SWITCHED IN NOT DRAWN (missing from this picture)")
+        for sl in range(9 if not os.environ.get("CHECKFRAME_NOPV") else 0):
             px = pq[po + 4 * sl] | pq[po + 4 * sl + 1] << 8
             hk = pq[po + 4 * sl + 3]
             if hk == 0xFF or not px & 0x8000:
@@ -902,19 +917,22 @@ def main(argv: list[str]) -> int:
 
         snotes['en'] += enemy_note
 
-    pic_bad = list(mover_bad)            # (a picture the logic does not make, a set not the map's, a mover
+    pic_bad = list(mover_bad) + pv_bad   # (a picture the logic does not make, a set not the map's, a mover
                                          # not at its slot's place)
     arcade_order = "r_place" in lab
     tiers = "p2_place" in lab                       # (cf2: characters first, the projectiles in two tiers)
     force = os.environ.get("CHECKFRAME_ORDER")      # (negative controls: another order's model on a build's
-    if force in ("old", "arcade", "flat", "notier"):    # dumps must fail; flat: the arcade's without list 4 on
-        arcade_order = force != "old"               # top; notier: the arcade's, every projectile in front)
-        tiers = tiers and force not in ("old", "flat", "notier")
+    if force in ("old", "arcade", "flat", "notier", "behind"):  # dumps must fail; flat: the arcade's without list
+        arcade_order = force != "old"               # 4 on top; notier: the arcade's, every projectile in front;
+        tiers = tiers and force not in ("old", "flat", "notier")    # behind: the tiers', tier 1 behind as tier 2)
     order = ((draw_marker,), (draw_enemies, False), (draw_robo,), (draw_bullets,), (draw_shots,), (draw_enemies, True)) \
         if arcade_order else ((draw_shots,), (draw_bullets,), (draw_robo,), (draw_enemies,))
     if tiers:                                       # back to front: the marker, tier 2 (behind the characters),
         order = ((draw_marker,), (draw_bullets, 2), (draw_shots, 2), (draw_enemies, False), (draw_robo,),
                  (draw_bullets, 1), (draw_shots, 1), (draw_enemies, True))  # the enemies, him, tier 1, list 4
+    if tiers and force == "behind":
+        order = ((draw_marker,), (draw_bullets, 2), (draw_shots, 2), (draw_bullets, 1), (draw_shots, 1),
+                 (draw_enemies, False), (draw_robo,), (draw_enemies, True))
     if force == "flat":
         order = ((draw_marker,), (draw_enemies,), (draw_robo,), (draw_bullets,), (draw_shots,))
     if os.environ.get("CHECKFRAME_NOMARK"):         # (a negative control: the marker left out of the model)

@@ -661,7 +661,11 @@ w2_px:     equ w2_rec+2        ;   word: its x on the sprite plane
 W2_END:    equ w2_px+2
 ; item D (cf2d, docs/CHARACTERS_FIRST.md): the shots and bullets the VDP draws (msx/pvdp.asm), F350h-F37Fh after
 ; weapon 2's; not logic: outside the same-logic traces; in the dumps' .ramf (F200h-F37Fh)
-pv_due:    equ W2_END          ; bit 7: D on in this map (x_pv_init); bit 0: the picture's job due (feed_step)
+pv_due:    equ W2_END          ; bit 7: D on in this map (x_pv_init); bit 0: the picture's job due (feed_step);
+                               ;   PV_FLAGS, this picture's (x_pv_pic): bit 1 the last picture's job never ran
+                               ;   (its projectiles stood a picture), bit 2 a switch-in not drawn (checkframe
+                               ;   fails a dump with either)
+PV_FLAGS:  equ 6
 pv_sh:     equ W2_END+1        ; bit k: his shot k drawn by the VDP for the rest of its life
 pv_eb:     equ W2_END+2        ; bit k: bullet k likewise
 pv_slot:   equ W2_END+3        ; PV_N x 4: each projectile's last place (his shots 0-2, the bullets 3-8): its

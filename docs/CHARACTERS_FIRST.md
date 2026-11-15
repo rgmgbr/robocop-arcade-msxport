@@ -275,3 +275,17 @@ V = measured on the same-logic replays of b4d's records (build/m2/cf/cf2d/lab2),
   7. the gate.
 
   Then A and D are merged into main.
+
+## cf2e, item D completed (2026-11-15; build/archive/m2/cf/cf2e.md)
+V = measured, I = inferred.
+- **1. The verifier first** (V, tools/gate/negctl.py on cf2d's gate run and four same-logic runs of its ROM,
+  build/m2/cf/cf2e/neg_d4): every control that ran failed on its broken data and passed on the unbroken, 49 of
+  53, cf2's masks, tr.tcl's EXTRA, the .ramf to F37Fh and the tiers' and D's models among them. New controls
+  (M10, 46-53): D's pictures left out of the model (CHECKFRAME_NOPV), a 9th sprite on a line (transparent sprites
+  put in front of the table: the VDP's 8 a line leave a character's layer out), pv_due's new flags (PV_FLAGS:
+  the last picture's job never ran, a switch-in not drawn: checkframe fails such a dump whatever its pixels), an
+  old dump's .ramf, tier 1 behind the characters (CHECKFRAME_ORDER=behind), tier 2 in front (notier), the byte
+  beside the solids' map-word mask. Not run for lack of data: 42 (no map 2 dump of the gate's scenes shows a
+  gunman up high in object palette 8 since fid2's courses: b4d's run neither), 48-49 (the flags are new) and 52
+  (no tier-2 projectile over a character in the run's dumps): run on the final build. cf2's budget mask lies inside
+  RAM the older words already mask (E3E8h-E40Fh), so no control can stand beside it.

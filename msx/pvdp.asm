@@ -195,13 +195,16 @@ pvk5:
 ; kept (its plane x, its first row's line, its kind; pv_sb the plane's left edge); a projectile left out for
 ; the first time the VDP's, drawn at once at its sprite's place when it had one; the job due
 x_pv_pic:
-        ld a,(pv_due)
+        ld hl,pv_due
+        ld a,(hl)
         rla
         ret nc                  ; (D off)
+        res 1,(hl)              ; (PV_FLAGS: this picture's)
+        res 2,(hl)
         and 2
         jr z,pvp_q
 pv_late:                        ; (the last picture's job never ran: its projectiles stood; the lab's count)
-        nop
+        set 1,(hl)
 pvp_q:
         push de
         ld hl,sh_tab            ; his shots (sh_tab's rows: y, x, pattern, kind)
@@ -330,7 +333,9 @@ pvsw9:
         pop bc
         ret
 pv_gap:                         ; (another object's job half done: it shows from the job after the VBL; the
-        jr pvsw9                ; lab's count: a breakpoint here)
+        ld hl,pv_due            ; lab's count: a breakpoint here)
+        set 2,(hl)
+        jr pvsw9
 
 ; --- the picture's job (feed_step, pv_due bit 0): after its VBL, no other object's job half done
 x_pv_run:

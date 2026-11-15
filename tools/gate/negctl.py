@@ -68,6 +68,24 @@ default); RUN itself is only read.
                  FAR5 there. A build without FAR5 (test92) gets one in a copy of its labels:
                  FAR5_BANK = FAR3_BANK + 2, FAR3's labels as FAR5's, the ROM's bytes of that bank
 
+  M10 characters first and item D (cf2e, 2026-11-15)
+  46 frames      a dump with a projectile drawn by the VDP judged without D's pictures (CHECKFRAME_NOPV=1)
+  47 frames      a 9th sprite on a line: transparent sprites put in front of the table on the line of a
+                 shown character's layer (the table's other entries moved down), so the VDP leaves it out
+  48 frames      a dump whose pv_due says the last picture's job never ran (its projectiles stood)
+  49 frames      a dump whose pv_due says a projectile switched in was not drawn
+  50 frames      e_m1_030 with its .ramf cut before pv_slot (a dump of F200h-F34Fh: an old dump)
+  51 frames      a dump with a tier-1 projectile over a character judged with tier 1 behind the characters
+                 (CHECKFRAME_ORDER=behind)
+  52 frames      a dump with a tier-2 projectile under a character judged with every projectile in front
+                 (CHECKFRAME_ORDER=notier)
+  53 same logic  the byte after the first solid's map-word mask (PAL_RAM+SDR_OBJ+SO_MP+1) changed at tick 300
+                 of e_s2 (map 2); (cf2's budget mask, bx_b+6..bx_b+15, lies inside the picture's RAM that
+                 the older words mask: E3E8h-E40Fh, no logic byte beside it)
+  A control whose data the run lacks (42: no map 2 dump with a gunman up high in object palette 8; 48, 49:
+  a build without PV_FLAGS; 46, 51, 52: no such dump) is listed NOT RUN and fails the verdict. The dumps
+  searched are the run's: its lists' and a replay's ticks (play's KDUMPS: OUT/dumps/<tag>_t<tick>).
+
 Prints each control's two verdict lines, then "PASS|FAIL negative controls: N of N gates failed as
 they must".
 """
@@ -328,6 +346,12 @@ class Controls:
                            "the unbroken data does not pass" if not b[0] else "the gate did not see it"))]
         print("\n".join(self.lines[-4:]))
 
+    def not_run(self, title: str, what: str, why: str) -> None:
+        """A control the run's data cannot feed: listed, counted, never passed."""
+        self.n += 1
+        self.lines += ["%d %s: %s" % (self.n, title, what), "    -> NOT RUN: " + why]
+        print("\n".join(self.lines[-2:]))
+
     def all(self):
         lab, w, src = self.lab, self.w, self.src
         # 1 frames: a byte of the shown page, display line 100, x 200-201
@@ -405,6 +429,7 @@ class Controls:
         self.m5()
         self.m6()
         self.m9()
+        self.m10()
 
     def b1(self):
         """B1: a stop of 0.9 s and a game that stops for good, in map 2's window, against the unbroken logs."""
@@ -639,7 +664,9 @@ class Controls:
         """M9: map 2's look (2026-11-14): each map judged with its own set, each gunman with his palette's
         atlas, each picture the one its type makes, each palette write its map's."""
         lab, w, conv = self.lab, self.w, self.a.conv
-        dumps = sorted(glob.glob(os.path.join(self.run, "dumps", "[excp]_m2_0*.vram")))
+        dumps = sorted(glob.glob(os.path.join(self.run, "dumps", "[excp]_m2_0*.vram")) +
+                       glob.glob(os.path.join(self.run, "dumps", "[excp]_m2s_0*.vram")) +  # (m2s: extra's map 2;
+                       glob.glob(os.path.join(self.run, "dumps", "[ex]_s2_t*.vram")))      # a replay's ticks)
         if not dumps:
             raise GateError("negctl: the run has no map 2 dumps (m2)")
         vars0 = lab("VARS")
@@ -662,10 +689,12 @@ class Controls:
                      lambda: frames.run(lab, [x2], conv),
                      lambda: with_env({"CHECKFRAME_SET": "st1"}, frames.run, lab, [x2], conv))
         if g8 is None:
-            raise GateError("negctl: no map 2 dump of the run shows a gunman up high in object palette 8")
-        self.control("frames", "%s's gunman of object palette 8 drawn from palette 10's atlas (CHECKFRAME_ATLAS=one)"
-                     % os.path.basename(g8), lambda: frames.run(lab, [g8], conv),
-                     lambda: with_env({"CHECKFRAME_ATLAS": "one"}, frames.run, lab, [g8], conv))
+            self.not_run("frames", "a gunman of object palette 8 drawn from palette 10's atlas (CHECKFRAME_ATLAS=one)",
+                         "no map 2 dump of the run shows a gunman up high in object palette 8")
+        else:
+            self.control("frames", "%s's gunman of object palette 8 drawn from palette 10's atlas (CHECKFRAME_ATLAS=one)"
+                         % os.path.basename(g8), lambda: frames.run(lab, [g8], conv),
+                         lambda: with_env({"CHECKFRAME_ATLAS": "one"}, frames.run, lab, [g8], conv))
         if sp is None:
             raise GateError("negctl: no map 2 dump of the run draws an enemy in sprite slot 0")
         copy_dump(sp, w("neg_pic"))
@@ -707,6 +736,121 @@ class Controls:
             f.write(" ".join(map(str, pv)) + "\n")
         self.control("texts", "x_ch_rdy2 (map 2's READY?) with its entry 11 map 2's red (%d,%d)" % (p2[22], p2[23]),
                      lambda: texts.run(clab, [r1, r2]), lambda: texts.run(clab, [r1, w("x_ch_rdy2")]))
+
+    def m10(self):
+        """M10: characters first (cf2) and item D (cf2d, cf2e): D's pictures, a 9th sprite on a line, D's
+        flags, the dumps' .ramf, the tiers, the masks of cf2's harness."""
+        lab, w, conv = self.lab, self.w, self.a.conv
+        vars0 = lab("VARS")
+        dumps = sorted(p[:-5] for p in glob.glob(os.path.join(self.run, "dumps", "*.vram")))
+
+        def ramf(prefix):
+            with open(prefix + ".ramf", "rb") as f:
+                return f.read()
+
+        def exact(prefix):
+            ok = frames.run(lab, [prefix], conv)[0]
+            return ok is True
+        # 46: a dump with a VDP projectile drawn in the play field, exact; judged without D's pictures
+        pvd = None
+        if "pv_slot" in lab.by["main"]:
+            po = lab("pv_slot") - 0xF200
+            for d in dumps:
+                q = ramf(d)
+                if len(q) >= po + 36 and any(q[po + 4 * k + 1] & 0x80 and q[po + 4 * k + 3] != 0xFF for k in range(9)):
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        if exact(d):
+                            pvd = d
+                            break
+        if pvd is None:
+            self.not_run("frames", "a projectile drawn by the VDP left out of the model (CHECKFRAME_NOPV=1)",
+                         "no exact dump of the run shows a projectile drawn by the VDP")
+        else:
+            self.control("frames", "%s: its projectiles drawn by the VDP left out of the model (CHECKFRAME_NOPV=1)"
+                         % os.path.basename(pvd), lambda: frames.run(lab, [pvd], conv),
+                         lambda: with_env({"CHECKFRAME_NOPV": "1"}, frames.run, lab, [pvd], conv))
+        # 47: a 9th sprite on a line
+        e1 = os.path.join(self.run, "dumps", "e_m1_030")
+        what = ninth(e1, w("neg_ninth"))
+        if what is None:
+            self.not_run("frames", "a 9th sprite on a line", "e_m1_030: no line where a sprite in front leaves a layer out")
+        else:
+            self.control("frames", "e_m1_030: " + what, lambda: frames.run(lab, [e1], conv),
+                         lambda: frames.run(lab, [w("neg_ninth")], conv))
+        # 48, 49: D's flags in pv_due
+        for bit, name, what in ((2, "neg_stood", "pv_due says the last picture's job never ran (its projectiles stood)"),
+                                (4, "neg_swin", "pv_due says a projectile switched in was not drawn")):
+            if "PV_FLAGS" not in lab.by["main"] or not lab("PV_FLAGS") & bit:
+                self.not_run("frames", what, "the build has no PV_FLAGS bit %d" % bit)
+                continue
+            src_d = pvd or e1
+            copy_dump(src_d, w(name))
+            at = lab("pv_due") - 0xF200
+            q = bytearray(ramf(w(name)))
+            q[at] |= bit
+            with open(w(name) + ".ramf", "wb") as f:
+                f.write(q)
+            self.control("frames", "%s: %s" % (os.path.basename(src_d), what), lambda s=src_d: frames.run(lab, [s], conv),
+                         lambda n=name: frames.run(lab, [w(n)], conv))
+        # 50: an old dump's .ramf
+        copy_dump(e1, w("neg_oldf"))
+        with open(w("neg_oldf.ramf"), "r+b") as f:
+            f.truncate(0x150)
+        self.control("frames", "e_m1_030 with its .ramf cut to F200h-F34Fh (before pv_slot: an old dump)",
+                     lambda: frames.run(lab, [e1], conv), lambda: frames.run(lab, [w("neg_oldf")], conv))
+        # 51, 52: the tiers: an exact dump with a tier-1 (a tier-2) projectile that fails with tier 1 behind the
+        # characters (every projectile in front)
+        def tier_of(d):
+            with open(d + ".ram", "rb") as f:
+                r = f.read()
+            t2 = r[lab("sh_t2") - vars0] != 0 or any(
+                r[lab("eb_tab") - vars0 + k * lab("EB_LEN")] and r[lab("eb_tab") - vars0 + k * lab("EB_LEN") + 13] & 4
+                for k in range(lab("EB_N")))
+            n_pj = r[lab("n_pj") - vars0] if "n_pj" in lab.by["main"] else 0
+            return n_pj, t2
+        for want_t2, order, what in ((False, "behind", "a tier-1 projectile over a character judged with tier 1 behind "
+                                      "the characters (CHECKFRAME_ORDER=behind)"),
+                                     (True, "notier", "a tier-2 projectile under a character judged with every "
+                                      "projectile in front (CHECKFRAME_ORDER=notier)")):
+            hit = None
+            if "sh_t2" in lab.by["main"]:
+                for d in dumps:
+                    n_pj, t2 = tier_of(d)
+                    if (t2 if want_t2 else n_pj) and (not want_t2 or t2):
+                        with contextlib.redirect_stdout(io.StringIO()):
+                            if exact(d) and with_env({"CHECKFRAME_ORDER": order}, frames.run, lab, [d], conv)[0] is not True:
+                                hit = d
+                                break
+            if hit is None:
+                self.not_run("frames", what, "no exact dump of the run shows such a projectile over a character")
+            else:
+                self.control("frames", "%s: %s" % (os.path.basename(hit), what), lambda h=hit: frames.run(lab, [h], conv),
+                             lambda h=hit, o=order: with_env({"CHECKFRAME_ORDER": o}, frames.run, lab, [h], conv))
+        # 53: a byte beside cf2's mask of the solids' map words
+        tdir = self.a.trace or self.run
+        for rec, play, label, off, tick, tag in (("e_r2", "e_s2", "PAL_RAM", lab("SDR_OBJ") + lab("SO_MP") + 1, 300, "neg_so"),):
+            ha, hb = self.src(rec + "_ram.txt"), self.src(play + "_ram.txt")
+            names = trram.Names(lab, trram.blocks(hb))
+            addr = lab(label) + off
+            idx = names.index.get(addr)
+            if idx is None:
+                self.not_run("same logic", "%s+%d changed in %s's trace" % (label, off, play), "the trace has no byte %04Xh" % addr)
+                continue
+            shutil.copy(hb, w(tag + "_ram.txt"))
+            shutil.copy(os.path.join(tdir, play + ".ram"), w(tag + ".ram"))
+            for name in (os.path.basename(ha), rec + ".ram"):
+                srcp = ha if name.endswith(".txt") else os.path.join(tdir, name)
+                if not os.path.lexists(w(name)):
+                    os.symlink(srcp, w(name))
+            with open(w(tag + ".ram"), "r+b") as f:
+                f.seek((tick - 1) * names.rec + idx)
+                old = f.read(1)[0]
+                f.seek((tick - 1) * names.rec + idx)
+                f.write(bytes([old ^ 0x10]))
+            self.control("same logic", "%s+%d (%04Xh, beside cf2's mask) at tick %d of %s's trace, %d -> %d" % (
+                         label, off, addr, tick, play, old, old ^ 0x10),
+                         lambda ha=ha, hb=hb: trram.run(lab, lab, ha, hb, tdir),
+                         lambda rec=rec, tag=tag: trram.run(lab, lab, w(rec + "_ram.txt"), w(tag + "_ram.txt"), self.work))
 
     def far5_copies(self, clab: Labels):
         """Two copies of the ROM's files for control 40, in neg_far5_good and neg_far5_bad: the same
@@ -772,6 +916,41 @@ class Controls:
             if not os.path.exists(self.w(name)):
                 os.symlink(srcp, self.w(name))
         return trram.run(self.lab, self.lab, self.w("e_r1_ram.txt"), self.w("neg_ram.txt"), self.work)
+
+
+def ninth(src: str, dst: str):
+    """A copy of dump src with k transparent sprites put in front of its attribute table (every entry k
+    places down, the colour rows with them; the table's used entries plus k within 32) on a play-field line
+    whose last sprite shown then goes: the least k that changes that line's sprite picture (msxscreen's
+    model of the VDP, 8 a line). Returns what was done, or None."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+    import msxscreen
+    with open(src + ".vram", "rb") as f:
+        vram = f.read()
+    with open(src + ".regs") as f:
+        regs = [int(x) for x in f.read().split()]
+    base = ((regs[11] << 15) | (regs[5] << 7)) & 0x1FC00
+    sat = base + 512
+    used = next((i for i in range(32) if vram[sat + 4 * i] == 216), 32)
+    for k in range(1, 9):
+        if used + k > 32:
+            return None
+        for line in range(4, 196):
+            y = (line - 1 + regs[23]) & 255
+            if y == 216:
+                y = (y - 1) & 255
+            v = bytearray(vram)
+            ent = vram[sat:sat + 4 * 32]
+            col = vram[base:base + 16 * 32]
+            v[sat:sat + 4 * 32] = (bytes([y, 0, 0, 0]) * k + ent)[:128]
+            v[base:base + 16 * 32] = (bytes(16 * k) + col)[:512]
+            if msxscreen.sprite_line(bytes(v), regs, line) != msxscreen.sprite_line(vram, regs, line):
+                copy_dump(src, dst)
+                with open(dst + ".vram", "wb") as f:
+                    f.write(bytes(v))
+                return ("%d transparent sprite%s in front of the table (%d entries) at display line %d: the VDP's "
+                        "8 a line leave out the line's last sprite shown" % (k, "s" if k > 1 else "", used, line))
+    return None
 
 
 def with_env(env: dict, fn, *args, **kw):
