@@ -1108,8 +1108,7 @@ bj50:                           ; the new box's clean background from the scratc
 bj50a:
         ld a,51
         ld (ed_job),a
-        xor a
-        ld (bk_sl),a
+        call bk_srng            ; (the new picture's entries: bk_sl, bk_part)
         ld hl,(bk_nx)           ; SX = BK_SX + its x - the union's
         ld de,(bk_ux)
         or a
@@ -1157,11 +1156,13 @@ bk_hmmm:                        ; HMMM: SX H, SY on the stack, DX A, DY DE, NX C
         jp vdp_cmd_go
 
 bj51:                           ; the next slab of the new picture (LMMM, TIMP), clipped to the part shown
+        ld a,(bk_sl)            ; (its entries only: bk_sl to bk_part, bk_srng's; F5's b3)
+        ld hl,bk_part
+        cp (hl)
+        jp nc,bj51_end
         ld a,(bk_set)
         call bk_seta
         ld a,(bk_sl)
-        cp (iy+5)
-        jp nc,bj51_end
         inc a
         ld (bk_sl),a
         dec a
@@ -1303,8 +1304,52 @@ bj51q:
         ld hl,cmd_p
         jp vdp_cmd_go
 bj51_end:
+        xor a                   ; (step 48's strip again)
+        ld (bk_part),a
         ld a,56                 ; (the over-objects' pictures back over it next)
         ld (ed_job),a
+        ret
+bk_srng:                        ; (F5's b3) the new picture's entries in its set's table: bk_sl its first, bk_part
+        ld a,(bk_set)           ; one past its last (both N when it has none). bj51 drew from entry 0 and passed
+        call bk_seta            ; every other picture's, a feeder call each (the taker's table: 44 entries, 4-6 a
+        ld b,(iy+5)             ; picture's: 41 calls of about 800 T a job). Step 48 is over: bk_part is free
+        push iy
+        pop hl
+        ld de,12                ; (entry 0's picture: 6 + 6)
+        add hl,de
+        ld de,BK_SLAB
+        ld c,0
+        ld a,0FFh
+        ld (bk_sl),a
+        xor a
+        ld (bk_part),a
+        or b
+        jr z,bsr3
+        ld a,(bk_np)
+bsr1:
+        cp (hl)
+        jr nz,bsr2
+        ld a,(bk_sl)
+        inc a
+        jr nz,bsr1a
+        ld a,c
+        ld (bk_sl),a
+bsr1a:
+        ld a,c
+        inc a
+        ld (bk_part),a
+        ld a,(bk_np)
+bsr2:
+        add hl,de
+        inc c
+        djnz bsr1
+bsr3:
+        ld a,(bk_sl)            ; (none: from the end)
+        inc a
+        ret nz
+        ld a,c
+        ld (bk_sl),a
+        ld (bk_part),a
         ret
 bj52:                           ; the scratch onto the page being built (the V9938's, its copy made)
         xor a
