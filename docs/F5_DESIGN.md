@@ -126,7 +126,7 @@ a step here needs one of them, it says so.
   feeder's vb_again, a line interrupt of the effects within it) 80 bytes, the Expert's map 1. Measured by a
   condition on SP over every instruction from restart on, every gate scene of maps 1, 2, 3 and 5 on the six
   BIOS and CPU set-ups (build/archive/m2/f5/b4c.md); msx/ram.inc checks 32 bytes or more between STK_TOP -
-  STK_DEEP and PCM_ISR's routine. F328h-F37Fh is free since then.
+  STK_DEEP and PCM_ISR's routine. F328h-F37Fh is free since then: weapon 2's drawing state takes F328h-F34Fh (7.4).
 - Map 2's look (2026-11-14) took E355h-E360h (the budget's free bytes after tb_nb: pal_base, spr_hb,
   bm_b, gn_b, fld_b, fld8_b, bk_b, ms_set, fc_y, an_row: the map's set, msx/far4.asm x_map_set) and
   PAL_RAM above.
@@ -1085,6 +1085,23 @@ msx/fojob.asm (FAR5), msx/vscroll_far.asm (FAR2); build/archive/m2/f5a/a8a9.md h
   and its HUD icon (a second cell): the shot is drawn with weapon 0's sprite for now (tools/checkframe.py
   models that), the HUD shows weapon 1's icon with the count; it is freed off the screen (camera + 8 to
   + 263) where the arcade keeps it to camera + 304.
+- **Weapon 2's picture and HUD icon as built (F5's b4c, W2-06, W2-05):** tools/msxw2.py reads the arcade's
+  shot_frames ($1583E, weapon 2's list $158CE, palette 4): across, direction 4, $15C from the shot's x - 16 and
+  $15D from x (MAME's sprite RAM, boss/stand_w2: on screen $15C left of $15D), lines y - 8 to y + 7; up, the tall
+  $156/$157 from x - 8, y - 24 to y + 7; up-right, the tall $158/$159 from x - 16 and $15A/$15B from x, y - 24
+  to y + 7; the left ones are those records with the cells swapped and flipped in place, their mirrors about the
+  shot's x. Each becomes two 16 x 16 sprites covering all of its pixels (166, 173, 150), placed on the fewest
+  lines together (across: the shot's own 7; up and the diagonals none), one colour a line as his other shots'
+  (palette 4's hand maps, m27.SHOTS_AS): w2_tab, 100 bytes a kind, in FAR6. msx/solids.asm x_sd_w2d (FAR6, through
+  the overlay's stub sdc_w2d at rs_shots' end while w2_on) puts the first sprite in the shot's slot's row and the
+  second in the first free slot's, patterns 55 and 56 (the grenade's frames 1-2, never shown: the grenade is
+  drawn by the VDP) of the set being written, loaded when they hold another kind (w2_set), and its colour rows
+  in w2_col (msx/bullets.asm sh_colours: kinds 80h and 90h); a sprite off the plane's columns is left out.
+  x_w_room keeps weapon 0 to two shots while one of weapon 2 still flies (his last round's): the three rows
+  hold its two sprites and one more (the arcade allows weapon 0 three with it). The HUD: cell WP2_ICON (75, after
+  the others), hand-drawn 8 x 8 from the arcade's cell $163 (a red frame, a cartridge pointing right: the HUD's
+  red, RoboCop's grey and white, the HUD's yellow for its tan), chosen by x_w_hud when wp_cur is 2.
+  tools/checkframe.py models both.
 - **W2-07 as built (F5's b4b):** in maps 2-7 a weapon 0 or 1 shot is spent where its point is $81 ground (the
   street's cells or a solid's box: gnd_probe's 3), checked after each move (shots_move); weapon 2's never.
   Map 1 keeps its shots as they are (the brief: map 1's logic unchanged). The arcade leaves a spent shot 3

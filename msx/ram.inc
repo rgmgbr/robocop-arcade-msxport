@@ -636,6 +636,17 @@ vm_tj:     equ SFXR_END+24     ; vbl_count at the mover's last job's end (its pi
                                ;   VM_DUE)
 vm_rq:     equ SFXR_END+25     ; (F5's b4) vbl_count + 1 when the mover's due job met a row job pending: the
                                ;   next row job waits for it some VBLs (msx/vscroll_far.asm vr_want); 0 none
+; weapon 2's shot (F5's b4c, msx/solids.asm sd_w2draw), in the stack's old room (F328h-F37Fh, free since the
+; stack moved: msx/equ.inc STK_TOP); not logic: outside the same-logic traces
+w2_on:     equ SFXR_END+26     ; F328h: 1 from a shot of weapon 2 (sd_w2new) to the picture that finds none
+w2_set:    equ SFXR_END+27     ; 2: each sprite set's patterns 55-56: weapon 2's kind + 1 they hold (0: the
+                               ;   grenade's frames 1-2 of the set-up, never shown)
+w2_col:    equ SFXR_END+29     ; 32: its two sprites' colour rows this picture (msx/bullets.asm sh_colours:
+                               ;   the shot rows of kinds 80h and 90h)
+w2_k:      equ w2_col+32       ; the shot's kind (msx/solids.asm x_sd_w2d's temporaries),
+w2_rec:    equ w2_k+1          ;   word: its record in w2_tab,
+w2_px:     equ w2_rec+2        ;   word: its x on the sprite plane
+W2_END:    equ w2_px+2
 ; maps 2-7's solids (F5's b4b, msx/solids.asm). No new name lies over bytes the same-logic check compares
 ; (tools/gate/trram.py names bytes by labels: map 1's words lie in MAPRAM): their state is addressed from
 ; H_BLK and PAL_RAM by offsets (SDO_*, SDR_*); their count is the byte after cr_jk, cr_jk+1 (E9FFh: 0 none,
@@ -676,8 +687,8 @@ SO_LEN:    equ 16
 ; restart on, the IM 1 phases with each BIOS's own interrupt routine and the play with ours: build/archive/
 ; m2/f5/b4c.md). 32 bytes at least must lie between it and PCM_ISR's routine under the stack.
 STK_DEEP:  equ 92
-        if (SFXR_END+26 > 0F380h) | (cmd_bh-last_cmd-18) | (STK_TOP-STK_DEEP-32 < PCM_ISR+PCM_ISR_MAX)
-        error "msx/ram.inc: the build's hold past F37Fh, last_cmd .. cmd_bh not 19 bytes, or under 32 bytes between the stack's deepest (STK_TOP - STK_DEEP) and PCM_ISR's routine"
+        if (W2_END > 0F380h) | (cmd_bh-last_cmd-18) | (STK_TOP-STK_DEEP-32 < PCM_ISR+PCM_ISR_MAX) | ((w2_col&255)+32 > 256)
+        error "msx/ram.inc: the variables past F37Fh, last_cmd .. cmd_bh not 19 bytes, under 32 bytes between the stack's deepest (STK_TOP - STK_DEEP) and PCM_ISR's routine, or w2_col across a page"
         endif
 BM_ON:     equ ED_PH+2         ; (bm_on: 0 in ED-209's phases, its count's high byte)
 BM_Q0:     equ ED_PH+11        ; the crates' explosion's requests (msx/boom.asm; they share ED-209's

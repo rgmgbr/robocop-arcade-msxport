@@ -31,6 +31,7 @@ j_sd_tick6:  jp x_sd_tick       ; (msx/ramx.asm's stubs: RAM2's cr_tick, cr_feed
 j_sd_feed6:  jp x_sd_feed
 j_sd_wallj6: jp x_sd_wallj
 j_sd_w2new6: jp x_sd_w2new      ; (shot_new, weapon 2, through msx/ramx.asm's stub) its shot and its cost
+j_sd_w2d6:   jp x_sd_w2d        ; (rs_shots' end, w2_on, through msx/ramx.asm's stub) its two sprites (F5's b4c)
 
 ; a record's fields
 TR_QUEUE:  equ 0                ; the spawner's queue: 0 the street, 1 up high, 2 the field slots; FFh none

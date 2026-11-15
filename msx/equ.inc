@@ -98,7 +98,8 @@ sd_fw:     equ RAMX_END+6      ;   (FAR6's sd_feed) fo_where in FAR5
 sdc_tick:  equ RAMX_END+9      ;   RAM2's cr_tick, cr_feed, cr_wallj in maps 2-7 (x_game_init writes them)
 sdc_feed:  equ RAMX_END+13
 sdc_w2:    equ RAMX_END+17     ;   (shot_new's weapon 2)
-sdc_wallj: equ RAMX_END+21
+sdc_w2d:   equ RAMX_END+21     ;   (rs_shots' end, w2_on: F5's b4c) weapon 2's shot's two sprites
+sdc_wallj: equ RAMX_END+25
 mw_row:    equ RAMX2_END-8     ;   its variables, the overlay's last bytes (maps 2-7 only): map_word's row,
 sd_bank:   equ RAMX2_END-7     ;   the solids' blob's bank (tools/mkrom.py sd_tab) and its cells' address at
 sd_cell:   equ RAMX2_END-6     ;   8000h (a word), their count, pg_cell's y (a word)
@@ -168,6 +169,7 @@ sd_tick6:  equ FAR_AT+39       ;   each tick, the redraw job, the knock-back's w
 sd_feed6:  equ FAR_AT+42
 sd_wallj6: equ FAR_AT+45
 sd_w2new6: equ FAR_AT+48
+sd_w2d6:   equ FAR_AT+51       ;   (F5's b4c) weapon 2's shot's two sprites (rs_shots' end)
 scr_init:  equ FAR_AT          ; msx/far4.asm's (FAR4_BANK, the set-up bank, room r1; x_game_init calls
 spr_init:  equ FAR_AT+3        ;   them through msx/isr.asm far4_go): the screen's set-up, the sprite tables,
 map_set:   equ FAR_AT+6        ;   the map's set (its palette, its pictures' banks), the texts' entry 11

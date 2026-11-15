@@ -548,6 +548,8 @@ shc2:
         call cp_hide
         jr z,shc3
         ld l,(ix+3)             ; the kind
+        bit 7,l                 ; (80h, 90h: weapon 2's sprites, their rows in w2_col: msx/solids.asm
+        jr nz,shc_w2            ; x_sd_w2d, F5's b4c)
         ld h,0
         ld e,l
         ld d,h
@@ -559,6 +561,7 @@ shc2:
         add hl,hl               ; 48 kind
         ld de,08000h+SPR_SHOTS+32
         add hl,de
+shc_out:
         ld c,VDP_DATA
         call outi16
 shc3:
@@ -569,6 +572,12 @@ shc3:
         pop bc
         djnz shc2
         ret
+shc_w2:
+        ld a,l
+        add a,(w2_col&255)-080h
+        ld l,a
+        ld h,w2_col/256
+        jr shc_out
 
 eb_vel:                         ; by direction: vx, vy in 8.8: EB_SPD x $70D2's units (their low words, all
         dw 48*EB_SPD,0, 45*EB_SPD,24*EB_SPD, 34*EB_SPD,45*EB_SPD, 24*EB_SPD,59*EB_SPD ; 256 x n, as muls.w

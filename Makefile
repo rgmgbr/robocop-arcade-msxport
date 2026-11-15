@@ -16,7 +16,7 @@ MAXSECONDS ?= 120
 IMG := $(BUILD)/arcade
 
 .PHONY: set verify info snap map load scene profile frame stagepal proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike mark rom lab dasm images seeds test clean film mame walk walk2
-.PHONY: m27 m27pal m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27level
+.PHONY: m27 m27pal m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27level
 
 # A stage's joined play field for the MSX (tools/msxlevel.py; build/conv/stage<N>.til/.map/.pal/.png):
 # SCREEN 5 tiles, map and the joint palette (RoboCop at 1-7), in robocop2's formats.
@@ -76,7 +76,11 @@ m27bike: bike m27pal
 # taker.png (the arcade's and the MSX's pictures)
 m27taker: m27pal
 	$(VPYTHON) -I tools/msxtaker.py $(M27_IN)
-m27: m27sprites m27enemies m27field m27boom m27gren m27bike m27taker
+# Weapon 2's shot as two sprites a direction (tools/msxw2.py, F5's b4c): w2_tab.inc (msx/solids.asm includes it),
+# w2.npz for the checks, w2.png (the arcade's pictures beside the MSX's)
+m27w2: m27pal
+	$(VPYTHON) -I tools/msxw2.py "$(SET)" $(M27_DUMP)/frame_pal.bin $(M27_DUMP)/frame_palx.bin $(M27)/pal2.pal $(M27)
+m27: m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2
 # A map's scenery under its own palette (STAGE=2..7): build/conv/m27/stage<N>.til, .map, .pal, .png, .gnd
 # and, with the police car of maps 2-5 (its props drawn with the map's own palette dump: make stagepal
 # STAGE=N), .v58, .anim, .anim58 and _58.png. tools/msxlevel.py stops if the light's hand map finds no
