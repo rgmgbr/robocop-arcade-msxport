@@ -1392,6 +1392,45 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
 - **Sizes** (TAG=93, cheat): fixed 15,889 (15,912): 495 (472) free; FAR4 1,288; FAR5 7,232 (960 free);
   FAR6 2,342; ROM budget 176 of 256.
 
+**b3 MERGED (ba068fc, a fast-forward, 2026-11-15), the main thread's review:**
+- After the merge, `make m27taker` and `make m27enemies` were run in MAIN.
+  - `make test`: OK.
+  - main's TAG=93 build is gate_b3's ROM (e8dd8297..., cheat 0a92e78a...).
+  - ROM budget: 176 of 256.
+  - Its run is saved as tools/gate/ref_b3_omsx22.tsv, with the same verdicts as the agent's.
+- **The pair's speed.** The waste is cut (bk_srng: the feeding from 10.2 to 6.8 ms a tick).
+  - The Expert before the pair: 17.9 to 19.1 ticks/s (b1 24.5).
+  - The 5 % target is out of reach: the floor is about 22 even with a mover that cost nothing (her
+    sprites, the two objects' logic, the interrupts).
+  - Accepted for now. The audit's pace pass (PC-01) looks again at the mover's feeding and at the longest
+    tick at the pair (124 ms; b1 81).
+- **The look** (build/m2/f5/b3/previews):
+  - **The taker's own mapping is kept:** skin 654 with 321 shadows, vest 421 with 211 folds. The main
+    thread looked: the light skin against a darker orange vest reads as the arcade's, where the
+    alternative (skin 321) merges them again.
+  - **His hit flash:** green (entry 15) as ED-209's, latched at tk_fl.
+  - **The hostages:** palette 10's light olive is 321 (no grey patches), palette 9's light teals 222, and
+    her skin 654 (her face is back in frame 6).
+  - **The teal dress:** still the user's call.
+- **The held mover: the main thread's decision.** A mover's job may run between the page build's bands
+  when its picture is due, at most one between two bands. It is measured against the camera's holds:
+  the next step's first item.
+- **$01 on map 2:**
+  - T1-06 is done.
+  - T1-10 is coded but not seen in a run.
+  - T4-03 is not seen: record 60 never spawned.
+  The next step makes lab scenes for them.
+- **The masks:** st2_t, shk_t and tk_fl are logic inside `@sh_hit+3..db_blk-1`. The next step narrows the
+  range.
+- **b3, the chainsaw thug:** not started; it is the next step's.
+- **The order from here:**
+  1. b3b: the held mover, the masks, b3, the unseen $01 cases.
+  2. b4 and the gaps that meet the solids.
+  3. b5, the bike's gaps, and the user's answers on the look.
+  4. b6 and the texts.
+  5. The audit and b7.
+- **Tokens so far:** b12 546k, b2 967k, b3 629k.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
