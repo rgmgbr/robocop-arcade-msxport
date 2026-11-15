@@ -87,6 +87,67 @@ TYPE_MATCH_AS = {
 # skin, a grey mask and a grey saw) has no olive; at 75 % his sprites have one colour a 16-px line, and a
 # line mixing his grey saw with his brown arm took the dark olive 221 as their mean: an olive saw.
 TYPE_NEVER = {0x09: (14,)}
+# One type's own hand maps in its pieces' own palette, for a type whose pieces never take the object's
+# (tools/msxenemies.py type_distances): {type: {palette: {pen: entry}}}.
+TYPE_PEN_AS: dict[int, dict[int, dict[int, int]]] = {
+    0x09: {          # the chainsaw thug (F5's b4d; the user on test93's and b3b's: "todo sem paleta perdida
+        11: {        # na imagem"): his jumpsuit's highlight 683800 (hue 66) as the orange 421 (hue 65), its
+            8: 12,   # own; matched freely it took the golden 321 (hue 81): with the free layouts' OR pairs
+        },           # his suit read khaki, not the arcade's rust-orange with dark folds (12, 1, their 13)
+    },
+}
+
+# Free sprite layouts (tools/freelay.py; tools/msxenemies.py applies and checks them): {type: {frame: ((dx, dy,
+# pair), ...)}}, each a 16 x 16 box at (dx, dy) from the object's position (a record's own dx, dy), drawn as an
+# OR pair when pair is 1; a pixel is drawn by the first box that covers it; at most 3 sprites on a line.
+# A free layout's dys that the engine's 216 rule moves where the type stands (tools/freelay.py): a row whose
+# sprite y would be 216 ends the sprite table, so the engine draws the whole enemy a line higher; the chainsaw
+# thug stands on map 2's streets (y 479 and 735: page line 223), where a row at dy -6 has y 216; a frame with
+# one would stand a line above the others. The band layout's dys (-48, -32, -16, 0) never were -6.
+FREE_NOT_DY = {0x09: (-6,)}
+FREE_LAYOUT: dict[int, dict[int, tuple]] = {
+    0x09: {        # the chainsaw thug at 75 % (F5's b4d): tools/freelay.py with TYPE_PEN_AS, the best of the 16 band
+                   # phases, then 3 seeds of 30,000 steps (the error, Converter.box's: the band layout -> this one)
+        1: ((11, -30, 0), (-5, -46, 0), (-10, -14, 1), (-5, -30, 1), (16, -46, 1), (-6, -13, 0)),
+        # frame 1: error 677956 -> 352357, phase 15, annealed (seed 1)
+        2: ((3, -47, 0), (22, -47, 1), (-5, -31, 1), (11, -31, 0), (-10, -15, 1), (6, -15, 0)),
+        # frame 2: error 333062 -> 333062, phase 0
+        3: ((-4, -40, 1), (13, -40, 0), (-5, -24, 1), (11, -24, 0), (-7, -8, 1)),
+        # frame 3: error 584685 -> 302334, phase 9
+        4: ((11, -24, 0), (13, -40, 0), (-5, -24, 1), (-4, -40, 1), (-7, -8, 1)),
+        # frame 4: error 625080 -> 342729, phase 9, annealed (seed 1)
+        5: ((0, -46, 0), (20, -46, 1), (-5, -30, 1), (11, -30, 0), (-10, -14, 1), (6, -14, 0)),
+        # frame 5: error 676555 -> 350913, phase 15
+        6: ((3, -47, 0), (22, -47, 1), (-5, -31, 1), (11, -31, 0), (-10, -15, 1), (6, -15, 0)),
+        # frame 6: error 331662 -> 331662, phase 0
+        7: ((-5, -23, 1), (-6, -7, 1), (12, -39, 0), (-11, -7, 0), (4, -23, 0), (-4, -39, 1)),
+        # frame 7: error 606100 -> 307005, phase 8, annealed (seed 1)
+        8: ((11, -28, 0), (-22, -10, 0), (-6, -12, 1), (12, -44, 1), (-5, -28, 1), (-4, -44, 0)),
+        # frame 8: error 640565 -> 340773, phase 13, annealed (seed 3)
+        9: ((-2, -63, 1), (-1, -47, 1), (-7, -15, 1), (-16, -46, 0), (-7, -31, 1), (-21, -9, 0)),
+        # frame 9: error 195491 -> 187790, phase 0, annealed (seed 1)
+        10: ((-10, -31, 1), (4, -33, 0), (-7, -15, 1), (-2, -47, 1), (-9, -12, 0), (-6, -63, 1)),
+        # frame 10: error 195140 -> 183095, phase 0, annealed (seed 3)
+        11: ((-8, -8, 1), (-1, -15, 0), (6, -24, 0), (-6, -24, 0), (21, -31, 0), (-5, -40, 1)),
+        # frame 11: error 713066 -> 664292, phase 8, annealed (seed 1) (no dy -6)
+        12: ((-6, -38, 1), (-5, -22, 0), (9, -31, 0), (-7, -5, 1), (-10, -7, 0), (23, -22, 0)),
+        # frame 12: error 711005 -> 652859, phase 8, annealed (seed 3) (no dy -6)
+        13: ((-13, -5, 0), (14, -5, 0), (11, -21, 0), (-3, -37, 1), (-5, -21, 1), (0, -5, 0)),
+        # frame 13: error 564318 -> 416888, phase 6, annealed (seed 3) (no dy -6)
+        14: ((-4, -23, 1), (8, -47, 0), (16, -7, 0), (10, -23, 0), (-5, -39, 1), (-13, -7, 0), (1, -7, 0)),
+        # frame 14: error 564998 -> 412603, phase 8, annealed (seed 2) (no dy -6)
+        15: ((-6, -23, 1), (-13, -7, 0), (-1, -7, 1), (1, -45, 0), (3, -29, 0), (-12, -39, 1)),
+        # frame 15: error 210536 -> 188426, phase 8, annealed (seed 2)
+        16: ((-25, -24, 0), (-13, -41, 1), (-7, -9, 1), (-10, -25, 1), (-19, -40, 0)),
+        # frame 16: error 206836 -> 201040, phase 10, annealed (seed 1)
+        17: ((-27, -9, 0), (-6, -11, 0), (-27, -27, 1), (-19, -11, 0), (-33, -25, 0)),
+        # frame 17: error 545361 -> 406405, phase 13, annealed (seed 3)
+        18: ((-35, -20, 1), (-19, -20, 0), (-47, -4, 0), (-31, -4, 0), (-15, -4, 0)),
+        # frame 18: error 520237 -> 457154, phase 5
+        19: ((3, -39, 0), (-10, -49, 1), (-11, -33, 1), (-14, -17, 1), (7, -65, 1), (3, -55, 0)),
+        # frame 19: error 199974 -> 193237, phase 2, annealed (seed 3)
+    },
+}
 
 # RoboCop's shots and the enemies' bullets (tools/msxsprites.py SPR_SHOTS: one sprite each, one colour
 # a line chosen over the line's pixels), on top of palette 4's table, for these sprites only: the rim
