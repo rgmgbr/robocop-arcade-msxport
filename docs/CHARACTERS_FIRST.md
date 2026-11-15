@@ -157,3 +157,39 @@ V = measured on the lab runs (build/m2/cf/cf2/lab3: b4d's same-logic records rep
   shrank, the tiers' work came in; the budget was not the 22.7 % of P0 any more.
 - **Logic:** the same over every tick, apart from known VDP gates (bm_on, fo_free) and en_room, where a dying
   enemy no longer gives way to a projectile's line (gates_logic.txt: bcnt is now that gate's own bytes).
+
+## cf2, item D: the VDP for the projectiles with no room (designed and measured, not built)
+- **Where it is needed** (V, cf2's replays): tier 3 above. One VDP projectile at a time on 191 / 72 / 57 /
+  178 ticks (maps 1 / 2 / 3 / 5), two on 42 / 2 / 19 / 47, three or more on 19 / 0 / 10 / 6. Mostly a thug's
+  bullet or RoboCop's level shot on the lines where his gun band (5) and a thug (3) meet; map 5's are
+  bullets (289 of 290).
+- **The rule (as the brief):** a tier-3 shot or bullet becomes a VDP object for the rest of its life (no way
+  back to a sprite: a frame with neither or both). Each picture, one job for all of them: every old box's
+  background back from its cache, every new box's background into its cache, every picture drawn (LMMM
+  TIMP from its 4-bpp copy in page 3: the shots' and bullets' colours hold no entry 0). The sprite that
+  becomes a VDP projectile is first drawn by the VDP where the sprite stands, under it, the picture before.
+  The V9958 and the turbo R draw on the ring's columns drawn (none past col_lo-col_hi); the V9938 draws on
+  both pages as one job between two bands of a page build (6.5's park, but at every band's end instead of
+  VM_DUE 6: a projectile moves every picture), so the bands to come copy the right picture and none is
+  copied stale.
+- **Its cost** (I, from b3b's measured rates on the V9938, HMMM 8-10 us a byte, LMMM 7-15 us a pixel; the
+  V9958's engine the same; the R800 shortens the CPU's part only): a level bullet (9 x 3) about 0.6 ms of
+  VDP a picture on the V9958 and the turbo R, 1.1 ms on the V9938 (both pages); a level shot (15 x 3) 1.0 and
+  1.7 ms; a diagonal shot (11 x 11) 2.0 and 3.4 ms; the spark (12 x 13) 3.4 and 5.9 ms; the CPU 0.1 ms a
+  command to set up (3 a projectile, 5 on the V9938). Three at once: 2-6 ms of the V9938's VDP in a picture
+  of 60-110 ms on the 8.5 % of map 1's ticks that need it.
+- **What it must solve before it is built:** its job against the other VDP objects that share the street
+  (the grenades, the motorcycle, the crates' cells and explosion, ED-209): as their over-object (F5_DESIGN
+  6.2 item 6), or it waits and the projectile stands a picture; its pictures in checkframe (pasted as the
+  grenades are); its VRAM (14 kinds x 16 x 16 at 4 bpp, 1.8 KB, and 3-6 caches: page 3's free lines differ
+  by map); the job's place in feed_step and in the V9938's park. About 700-900 bytes of FAR4 and a step of
+  its own (300-450k tokens).
+- **Fewer cases (item 3), not done:** RoboCop's look stays byte for byte, so only the enemies' boxes can make
+  room: a thug's free layout (tools/freelay.py) with at most 2 boxes on the lines of RoboCop's gun band
+  would turn most of tier 3 into tier 1 or 2. Not measured.
+- **The table's 32 is the other open question:** it cuts the enemies' pairs on 19 / 0 / 63 / 33 % of the
+  ticks with an enemy (maps 1 / 2 / 3 / 5). Sending the projectiles past the 32 to the VDP instead (the
+  enemies whole whenever they fit alone) would leave cuts on 8 % (map 1) and 24 % (map 3) of the ticks and
+  give the VDP 1,519 / 99 / 1,875 / 648 projectiles over the replays (three or more at once on 8 % of map 1's
+  ticks, 19 % of map 3's: cf2's model on b4d's traces, the tools in build/m2/cf/cf2). Fewer sprites a thug
+  (a conversion step) or a thug drawn by the VDP when the table is full are the other ways.
