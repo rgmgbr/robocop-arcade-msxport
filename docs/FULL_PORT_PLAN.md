@@ -1781,6 +1781,24 @@ item 1, then item 7 (the user's yes), then the gate; items 2-6 go to the next st
   dumps exact. The legs are $0A whatever the walk's step (the arcade's are the step's: one slot a facing).
   Previews build/m2/f5/b4d/previews/headdown.png (the arcade, MAME, the MSX before and after) and
   headdown_scene.png. After the merge: `make m27sprites`.
+- **The gate** (build/m2/f5/b4d/gate_b4d, against ref_b4c; game_b4d 89ecb9d6..., cheat game_b4dc b526ccc4...): **21
+  PASS, 0 FAIL.** Every picture exact (map 1 61, maps 2, 3, 5 92, the light 20, the cheat chain 8, m2s 225 of 225);
+  the VDP rules (the interrupt delay's worst 81.3 T, as b4c), too fast 0, audit, Pico+ 0, the front, the tunes, the
+  texts; speed 39 of 39 rows none slower (the shared rows' numbers b4c's: e_m2 30-63 s 15.2 ticks/s, longest gap 300
+  ms), holds, stops. Same logic (b4d_samelogic.txt, trram.py): the replays of the base's records on b4d against b4c's
+  own replays, all 8 the same over every tick (maps 1, 2, 3, 5; the Expert and the HB-F1XDJ), no parting. The gate's
+  scenes show neither the chainsaw thug nor a hostage's death: the labs above check those (while he is on screen
+  -2.1 to -2.3 % ticks/s, the longest tick +2 to +6 ms: his pictures' pairs).
+- **Sizes** (TAG=93, cheat): fixed 16,161 (16,184): 223 (200) free, unchanged; FAR4 1,294 (+6); FAR5 678 and FAR6
+  2,371 free, RAM3 36, RAM2 29, the overlay 2, F350h-F37Fh 48, unchanged; RoboCop's delta 11,824 bytes of its 2
+  banks (+176); EN2 10 banks (+1); ROM budget **179 of 256**.
+- **Make targets after the merge:** `make m27sprites`, `make m27enemies`, then `make rom TAG=93` (89ecb9d6...) and
+  with `CHEAT=1 INVULN=1` (b526ccc4...); `make test` 117 OK (1 skipped) on b4d's build tree. A new reference, if
+  accepted: report.py ... --save-ref on gate_b4d.
+- **Left for the next step** (BRIEF_b4d's items 2-6): weapon 2's shot colours; the drum's flight (SO-05, the VDP's);
+  a crate broken under the taker's box; T1-07 with the stuck street $01; the checks CS-09, W2-03, T4-05, BR-07 and
+  T1-11's solids. Also: a real dump of the chainsaw thug on the lower street (record 61; the lab walk stops at the
+  bar at x 770: b4c's sb_on plan breaks it), and the walk's step in his state 2 (legs $0A always).
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
