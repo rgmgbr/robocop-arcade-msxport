@@ -2,9 +2,13 @@
 
 ; --- the shots (weapon 0: player_shot_0 $185FE, task_0d $11120)
 shot_new:                       ; a shot from the gun's muzzle ($186B2: table $186F4, 11 lower crouched)
-        ld a,(wp_cur)           ; (weapon 1: its fan, msx/weapons.asm)
-        or a
-        jp nz,w1_new
+        ld a,(wp_cur)           ; (weapon 1: its fan, msx/weapons.asm; weapon 2, maps 2-7: msx/solids.asm
+        or a                    ; sd_w2new through the overlay, F5's b4b)
+        jr z,sn0
+        cp 2
+        jp z,sdc_w2
+        jp w1_new
+sn0:
         ld hl,shots
         ld b,NSHOTS
         ld de,SHOT_LEN
@@ -120,7 +124,21 @@ sm1:
         jr c,sm_kill
         ld a,h
         or a
+        jr nz,sm_kill
+        ld a,(st_one)           ; (maps 2-7, W2-07: weapons 0 and 1 spent where their point is $81 ground, the
+        or a                    ; street or a solid; weapon 2, codes 8-15, has no ground stop: F5's b4b)
+        jr nz,sm_next
+        ld a,(ix+0)
+        and 0F8h
+        cp 8
         jr z,sm_next
+        ld l,(ix+2)
+        ld h,(ix+3)
+        ld e,(ix+5)
+        ld d,(ix+6)
+        call gnd_probe
+        cp 3
+        jr nz,sm_next
 sm_kill:
         ld (ix+0),0FFh
         ld hl,r_nshots
@@ -129,7 +147,8 @@ sm_next:
         ld de,SHOT_LEN
         add ix,de
         pop bc
-        djnz sm1
+        dec b
+        jp nz,sm1
         ret
 add_88:                         ; (HL: fraction, word) += DE (signed 8.8)
         ld a,d

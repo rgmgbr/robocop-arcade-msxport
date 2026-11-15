@@ -696,9 +696,10 @@ def main(argv: list[str]) -> int:
     def draw_shots():
         # his shots, where the engine draws them (MAME's shown list holds his shot after his entries)
         sh = lab["shots"] - 0xE000
-        kinds = [2, 3, 0, 0, 0, 1, 1, 4] + [0] * 8 + \
-            [2, 2, 3, 0, 0, 0, 0, 0, 2, 1, 1, 1, 1, 1, 4, 2]   # by the shot's code: weapon 0's aims, then
-                                        # weapon 1's directions (16 + 0-15; msx/ram2.asm shot_kind3)
+        kinds = [2, 3, 0, 0, 0, 1, 1, 4] * 2 + \
+            [2, 2, 3, 0, 0, 0, 0, 0, 2, 1, 1, 1, 1, 1, 4, 2]   # by the shot's code: weapon 0's aims, weapon
+                                        # 2's (8 + aim, weapon 0's sprites for now: F5's b4b), then weapon 1's
+                                        # directions (16 + 0-15; msx/ram2.asm shot_kind3)
         for k in (2, 1, 0):                 # the first shot's row is in front
             aim = ram[sh + 8 * k]
             if aim == 0xFF or ("shot_hid" in lab and ram_b("shot_hid") >> k & 1):

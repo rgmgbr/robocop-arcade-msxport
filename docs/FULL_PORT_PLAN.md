@@ -1605,6 +1605,11 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   at x 770, two punches (4 of 8), 400 points, its explosion; crate 7 broken by a crouched punch from x 784,
   its weapon 2 pickup taken at x 806 (500 points, 30 rounds), the drum punched (300 points); every picture of
   the lab's (bar frames 1-6, the breaks, the pickup) exact on the Expert, the HB-F1XDJ and the C-BIOS MSX2.
+- **2. Weapon 2's logic and W2-07** (F5_DESIGN 7.4 "As built"): codes 8-15, one shot alive, 12 px a tick, through
+  the objects (once a slot), damage 4, its own boxes, no ground stop, 30 rounds counted in BCD, $09; weapons 0
+  and 1 spent on $81 ground and the solids in maps 2-7. Lab: its shots fly to x 1030 through the drum's and the
+  wall column's places, 29, 28, 27 rounds; every dump exact (its shot drawn with weapon 0's sprite for now).
+  **Left:** weapon 2's picture (two sprites) and its HUD icon.
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:

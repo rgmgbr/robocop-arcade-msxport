@@ -479,12 +479,15 @@ eh0:
         ld (bx_b+4),a
         ld a,c
         ld (bx_b+5),a
-eh1:                            ; 1. his shots (obj_step3): each by its kind's boxes ($CB0E, weapon 0),
-        call shot_hit           ; the shot spent, damage 1 ($4B70), until one kills it
-        jr z,eh_p0
+eh1:                            ; 1. his shots (obj_step3): each by its kind's boxes ($CB0E), the shot spent,
+        call shot_hit           ; damage 1 ($4B70); weapon 2's (F5's b4b) going on, 4, no sound; until one
+        jr z,eh_p0              ; kills it
+        cp 4
+        jr z,eh1d
         ld a,4                  ; (obj_step3: the armoured, $1D)
         call en_sfx
         ld a,1                  ; weapon 0's damage ($4B70)
+eh1d:
         call en_damage
         ld a,(en_dead)          ; (dead: obj_step3 stops there; obj_step4 and 5 still run: task_19
         or a                    ; tested +$16 before step 2, and an obj_damage at energy 0 pays again)
@@ -618,9 +621,9 @@ rb1:
         ret
 
 shot_hit:                       ; bx_b: an object's box: the first of his shots on it ($CB0E's boxes by
-        ld ix,shots             ; kind, weapon 0) is spent (weapons 0 and 1, obj_step3) and one less is
-        ld b,NSHOTS             ; on the screen: NZ; none: Z
-sth1:
+        ld ix,shots             ; kind) is spent (weapons 0 and 1, obj_step3) and one less is on the screen:
+        ld b,NSHOTS             ; NZ, A 1; weapon 2's (codes 8-15, F5's b4b) goes on, once through the
+sth1:                           ; working slot (sh_hit): NZ, A 4; none: Z
         push bc
         ld a,(ix+0)
         cp 0FFh
@@ -633,6 +636,15 @@ sth1:
         add a,a
         ld e,a
         ld hl,shot_boxes
+        ld a,(ix+0)
+        and 0F8h
+        cp 8
+        jr nz,sth1b
+        call w2_bit             ; (weapon 2: once through this slot)
+        and (hl)
+        jr nz,sth5
+        ld hl,shot_boxes2
+sth1b:
         add hl,de
         ld a,(hl)
         inc hl
@@ -691,6 +703,10 @@ sth5:
         ret
 sth3:
         pop bc
+        ld a,(ix+0)
+        and 0F8h
+        cp 8
+        jr z,sth_w2
         ld (ix+0),0FFh          ; the shot is spent (weapon 0), one shot less on the screen
         ld hl,r_nshots
         ld a,(hl)
@@ -698,7 +714,39 @@ sth3:
         jr z,sth4
         dec (hl)
 sth4:
-        or 1
+        ld a,1
+        or a
+        ret
+sth_w2:
+        call w2_bit             ; weapon 2: this slot marked, the shot goes on
+        or (hl)
+        ld (hl),a
+        ld a,4
+        or a
+        ret
+w2_bit:                         ; IX -> shot k: HL -> sh_hit + k, A = the working slot's bit (DE kept)
+        push de
+        push ix
+        pop hl
+        ld de,-shots
+        add hl,de
+        ld a,l
+        rrca
+        rrca
+        rrca
+        ld e,a
+        ld d,0
+        ld hl,sh_hit
+        add hl,de
+        ld a,(cur_slot)
+        inc a
+        ld e,a
+        ld a,080h
+w2b1:
+        rlca
+        dec e
+        jr nz,w2b1
+        pop de
         ret
 
 box_hit:                        ; boxes A and B (centre x, y; half w, h): NZ when they overlap
@@ -906,6 +954,16 @@ sb_upr:
         db 2, 2,-2,2,2, -2,2,2,2
 sb_upl:
         db 2, 2,2,2,2, -2,-2,2,2
+shot_boxes2:                    ; weapon 2's (F5's b4b; MAP2_TRUTH.md 2.11: across (0, 0, 24, 4), up (0, 0, 6, 32),
+        dw sb2_across, sb2_across, sb2_up, sb2_upr, sb2_upl     ; the diagonals two of 8 x 8)
+sb2_across:
+        db 1, 0,0,24,4
+sb2_up:
+        db 1, 0,0,6,32
+sb2_upr:
+        db 2, 4,-4,8,8, -4,4,8,8
+sb2_upl:
+        db 2, 4,4,8,8, -4,-4,8,8
 
 spawner:                        ; task_07: the records whose trigger point has come into view (x in [the
         ld a,(r_state)          ; (none from the stage's end on: RoboCop's state 5)

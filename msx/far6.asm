@@ -30,6 +30,7 @@ j_sd_init6:  jp x_sd_init       ; (x_game_init, maps 2-7) the map's solids (msx/
 j_sd_tick6:  jp x_sd_tick       ; (msx/ramx.asm's stubs: RAM2's cr_tick, cr_feed, cr_wallj in maps 2-7)
 j_sd_feed6:  jp x_sd_feed
 j_sd_wallj6: jp x_sd_wallj
+j_sd_w2new6: jp x_sd_w2new      ; (shot_new, weapon 2, through msx/ramx.asm's stub) its shot and its cost
 
 ; a record's fields
 TR_QUEUE:  equ 0                ; the spawner's queue: 0 the street, 1 up high, 2 the field slots; FFh none
@@ -683,7 +684,8 @@ ths1:                           ; died (no more)
         ld a,(ix+0)
         cp 0FFh
         jr z,ths5
-        cp 32                   ; (weapons 2 and 3: not twice through this slot)
+        call th_wpn             ; (weapons 2 and 3: not twice through this slot)
+        cp 2
         jr c,ths2
         call th_shbit
         and (hl)
@@ -706,14 +708,20 @@ ths5:
         or a
         ret
 th_sboxes:                      ; IX -> a shot: NZ when one of its kind's boxes ($CB0E: shot_boxes by
-        ld e,(ix+0)             ; shot_kind3) meets bx_b (shot_hit's test)
+        ld e,(ix+0)             ; shot_kind3; weapon 2's shot_boxes2, F5's b4b) meets bx_b (shot_hit's test)
         ld d,0
         ld hl,shot_kind3
         add hl,de
         ld a,(hl)
         add a,a
         ld e,a
+        ld a,(ix+0)
+        call th_wpn
+        cp 2
         ld hl,shot_boxes
+        jr nz,tsb0
+        ld hl,shot_boxes2
+tsb0:
         add hl,de
         ld a,(hl)
         inc hl
@@ -761,13 +769,9 @@ tsb1:
         djnz tsb1
         xor a
         ret
-th_hit:                         ; IX -> his shot on it: its weapon (the code's bits 4-5)
+th_hit:                         ; IX -> his shot on it: its weapon (th_wpn)
         ld a,(ix+0)
-        rrca
-        rrca
-        rrca
-        rrca
-        and 3
+        call th_wpn
         push af
         cp 2
         jr nc,tsh_go
@@ -830,6 +834,23 @@ thd2:
         ret
 th_wdmg:                        ; the damage by weapon ($4B70)
         db 1, 1, 4, 12
+th_wpn:                         ; A = a shot's code: A = its weapon (0-7 weapon 0, 8-15 weapon 2: F5's b4b;
+        cp 8                    ; 16-31 weapon 1; 32 on, the code's bits 4-5)
+        jr c,thw0
+        cp 16
+        jr c,thw2
+        rrca
+        rrca
+        rrca
+        rrca
+        and 3
+        ret
+thw0:
+        xor a
+        ret
+thw2:
+        ld a,2
+        ret
 th_shbit:                       ; IX -> shot k: HL -> sh_hit + k, A = the working slot's bit (DE spent)
         push ix
         pop hl
