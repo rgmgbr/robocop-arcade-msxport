@@ -1544,6 +1544,18 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
     map 2's record 60 and map 4's 0; maps 1, 3, 5 have none): it comes at (1407, 591), throws from its
     first tick and every 50 ticks (frame 5 at 0, 50, 100; $08 at 6, 56, 106), never moves; its throws'
     frames exact.
+- **The gate** (build/m2/f5/b4/gate_b4, against ref_b3b; game_b4 f9d5a03f..., cheat 9eed20cc...): 18 PASS, 3
+  FAIL. PASS: every picture of maps 1, 2, 3, 5, the light and the cheat chain; the front; the split and the
+  VDP rules (worst interrupt delay 68.0 T); too fast 0, audit clean, Pico+ 0; the tunes; the V9938's holds;
+  the cheat chain; the texts. m2s: every map 2 picture exact (177; b3b 176), the row failing on the 48 dumps
+  of map 3 as before. FAIL: speed (one row: c_m1's game over at another time, map 1 parting at bm_on),
+  stops (map 1 +3/+4, c_m3 and x_m5 +3: P7's cadence on ticks microseconds apart; maps 3 and 5 the same
+  logic over every tick). Same logic: maps 3 and 5 the same, map 1 parts at bm_on (424, 453), map 2 at cam_y
+  (477, 493).
+- **Sizes** (TAG=93, cheat): fixed 15,951 (15,974): 433 (410) free; FAR 6,370; FAR2 7,322; FAR5 7,485 (707
+  free); FAR6 3,125; ROM budget 178 of 256.
+- **6. b4 proper: not started** (the solids of ROM maps, map 2's crates and pickups, the bars, weapon 2 and
+  its icon; W2-07, T1-07, T1-11, BR-07, T4-05; CS-09's weapon 2 and punch): the next step's.
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
