@@ -414,6 +414,16 @@ def main(argv: list) -> bool:
     ap.add_argument("--save-ref")
     ap.add_argument("--out")
     a = ap.parse_args(argv)
+    # iCloud Drive's conflict copies ("<name> 2.txt": the repository lives in iCloud) would be picked up by
+    # the analysers' globs (b2's texts gate, 2026-11-15): the stale ones go, any other stops the report
+    import icloud_dups
+    for folder in [a.run] + ([a.trace] if a.trace else []):
+        stale, newer, orphan = icloud_dups.scan(folder)
+        for path in stale:
+            os.remove(path)
+        if newer or orphan:
+            raise GateError("iCloud copies newer than their original, or without one, in %s: %s"
+                            % (folder, ", ".join((newer + orphan)[:3])))
     out = a.out or os.path.join(a.run, "gate.md")
     if os.path.exists(out):
         os.remove(out)                          # (a report that stops leaves no verdict behind)
