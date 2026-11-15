@@ -1770,6 +1770,17 @@ item 1, then item 7 (the user's yes), then the gate; items 2-6 go to the next st
   byte. Lab (s9, Expert and C-BIOS MSX2): 30 dumps exact, his logic the same tick for tick; his pairs cut 0 ticks
   standing (as before), 179 of 877 with RoboCop firing every 0.2 s (before 153 of 893). After the merge:
   `make m27enemies`. For the user before the test build.
+- **7. RoboCop's head-down pose for a hostage's death** (PR-15; the user's yes, 2026-11-15: "sim faça a questao do
+  robocop com os sprites envergonhado"): the arcade's state 2 draws the torso $20 over the walk's legs ($19102: the
+  legs $18FF4, the lift $19060). tools/msxsprites.py --m27 (BODY_M27) puts his standing legs $0A with the torso $20
+  in maps 2-7's whole-body slot $20 (compositions 184, 185: a changed record in the delta, 50 -> 52; every other
+  composition byte for byte; stage 1's blob untouched); msx/cold_far.asm x_st_two shows it where the head is maps
+  2-7's (spr_hb), b2's legs $0A with the torso $48 elsewhere, and keeps the hit's flash running (player_st2 clears
+  $FFB254-$FFB257 only: MAME shows him green in his first ticks bowed). FAR4 +6 bytes. Lab (state 2 forced at
+  31.0 s, the Expert and the C-BIOS MSX2): compositions 184/185 for the state's ticks, then 20/42 as before; 21
+  dumps exact. The legs are $0A whatever the walk's step (the arcade's are the step's: one slot a facing).
+  Previews build/m2/f5/b4d/previews/headdown.png (the arcade, MAME, the MSX before and after) and
+  headdown_scene.png. After the merge: `make m27sprites`.
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
