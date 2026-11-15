@@ -634,7 +634,9 @@ bp_pk:     equ SFXR_END+4      ; 1: the build's bands parked, their state in bp_
 bp_sv:     equ SFXR_END+5      ; 19 bytes: last_cmd .. cmd_bh as the build's last band left them
 vm_tj:     equ SFXR_END+24     ; vbl_count at the mover's last job's end (its picture's age: msx/bikevdp.asm
                                ;   VM_DUE)
-        if (SFXR_END+25 > 0F340h) | (cmd_bh-last_cmd-18)
+vm_rq:     equ SFXR_END+25     ; (F5's b4) vbl_count + 1 when the mover's due job met a row job pending: the
+                               ;   next row job waits for it some VBLs (msx/vscroll_far.asm vr_want); 0 none
+        if (SFXR_END+26 > 0F340h) | (cmd_bh-last_cmd-18)
         error "msx/ram.inc: the build's hold past F33Fh (the stack's reach), or last_cmd .. cmd_bh not 19 bytes"
         endif
 BM_ON:     equ ED_PH+2         ; (bm_on: 0 in ED-209's phases, its count's high byte)

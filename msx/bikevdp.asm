@@ -55,8 +55,8 @@ bkc1:
         djnz bkc1
         xor a
         ld (bk_feed),a          ; (the temporaries' flag: 0, power-on RAM)
-        ld hl,bp_req            ; (F5's b3b: no job inside a page build, no build parked)
-        ld b,vm_tj+1-bp_req
+        ld hl,bp_req            ; (F5's b3b: no job inside a page build, no build parked; b4: no request)
+        ld b,vm_rq+1-bp_req
 bkc0:
         ld (hl),a
         inc hl
@@ -130,7 +130,13 @@ bkt0c:
         call vdp_busy
         pop bc
         rrca
-        ret c
+        jr nc,bkt_ld
+        push hl                 ; (F5's b4: busy with a command that keeps off the band, as the V9938's
+        push bc                 ; build's bands or a row job's tiles, the set loads anyway: behind the
+        call bk_bandok          ; scroll's work the taker's turn left his picture 35-65 px behind, b3b's
+        pop bc                  ; gate m2s 71 s)
+        pop hl
+        ret nc
 bkt_ld:
         push hl
         ld a,(vm_one)           ; (one facing stored, the taker: a few slabs a tick, the picture shown kept
@@ -186,6 +192,8 @@ bkj1:
         ld (tk_fl),a
         endif
 bkj2:
+        xor a
+        ld (vm_rq),a
         ld a,48
         ld (ed_job),a
         ret
@@ -217,6 +225,8 @@ bkt_off:
         ld a,49
 bkto1:
         ld (ed_job),a
+        xor a
+        ld (vm_rq),a
         ret
 bkt_free:
         xor a
@@ -238,7 +248,16 @@ bk_scroll:                      ; NZ when the scroll has work to start first: on
         jr nc,bksc_h
         ld a,(rj_on)
         or a
-        jr nz,bksc1
+        jr z,bksc_h
+        ld a,(vbl_count)        ; (F5's b4: a row job pending and the picture due, VM_DUE: the next row job
+        ld hl,vm_tj             ; waits for its job, vm_rq: on the drop's rows the taker's picture stood 1 s
+        sub (hl)                ; after his turn, b3b's gate m2s 71 s)
+        cp VM_DUE
+        jr c,bksc1
+        ld a,(vbl_count)
+        inc a
+        ld (vm_rq),a
+        jr bksc1
 bksc_h:
         ld a,(is9958)           ; (the camera never waits for the ring: the bike's jobs one after another
         or a                    ; kept its columns from starting, test41's first build), the V9938's page
@@ -801,7 +820,7 @@ bkl5:
 ; took a tick of 6 VBLs on the MSX2, mirrored): TK_LN slabs a call, its state in tk_lset, tk_lsl, tk_lptr
 ; and vm_mir (the mirrored slabs left), bk_set the set only once it is whole. A = 2 x set + facing; carry:
 ; not yet whole (bk_tick draws nothing meanwhile: the band holds parts of two sets)
-TK_LN:     equ 5
+TK_LN:     equ 8                ; (F5's b4: 5 took his turn 5 ticks)
 tk_load:
         ld hl,tk_lset
         cp (hl)
@@ -1494,6 +1513,38 @@ bj62:                           ; (none drawn)
         ld (vm_org),a
         ld (vm_dvt),a
         jp bj_next
+bk_bandok:                      ; (F5's b4) C when the command in progress (last_cmd and the bands it has
+        ld a,(last_cmd+13)      ; left: cmd_left) keeps off the slabs' band (vm_by, 48 lines): its SY's
+        and 8                   ; and its DY's lines; an upward one (DIY) is not judged (NC)
+        ret nz
+        ld hl,(last_cmd+10)
+        ld de,(cmd_left)
+        add hl,de
+        ld b,h
+        ld c,l                  ; BC = its lines
+        ld hl,(last_cmd+2)
+        call bko_y
+        ret nc
+        ld hl,(last_cmd+6)
+bko_y:                          ; HL = a line Y, BC its lines: C when [Y, Y + BC) misses [vm_by, vm_by + 48)
+        ld de,(vm_by)
+        push hl
+        add hl,bc
+        dec hl
+        or a
+        sbc hl,de               ; (its last line before the band: carry)
+        pop hl
+        ret c
+        ld a,e
+        add a,48
+        ld e,a
+        jr nc,bko1
+        inc d
+bko1:
+        or a
+        sbc hl,de               ; (Y at the band's end or past it: no carry)
+        ccf
+        ret
 bp_skip:                        ; (F5's b3b) A = a rectangle's first page line, C its lines: C when a page
         ld e,a                  ; build is parked before them (its bands to come copy them; none across the
         ld a,(bp_pk)            ; vertical maps' seam): its copy onto the page being built not needed

@@ -703,6 +703,13 @@ whose picture has stood VM_DUE VBLs (6: 100 ms) starts (bk_scroll sets bp_req an
   -> 2 and 2). VM_DUE 12 (200 ms) costs -11.4 % and -1.6 % with stills of 351 and 384 ms; a job fed as the
   others (no wait on the VDP) held the camera 24 times on map 2 (b3: 1).
 
+**F5's b4 (2026-11-15): the scroll's rows give way too.** A due job (VM_DUE) that meets a row job pending
+(rj_on) leaves a request (vm_rq, vbl_count + 1); vr_want then starts no row job for 6 VBLs, so that the
+mover's next tick finds the rows idle and its job runs between two row jobs (the camera's y waits that long:
+cya_held). And a one-facing class's set (the taker's turn) loads while the VDP runs a command that keeps off
+its slabs' band (bk_bandok: the command's lines, its bands left included, against vm_by + 48), not only when
+the VDP is idle.
+
 ### 6.6 Tearing
 
 A job's last copy (the union onto the page shown) may straddle the beam: ED-209's (108 x 101, 5.5

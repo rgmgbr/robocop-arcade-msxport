@@ -740,7 +740,19 @@ vr_nz:
         ret
 
 vr_want:                        ; the next row the view wants (its rows and one each side, in the
-        ld hl,(cam_y)           ; map) that dr0-dr1 lacks: NZ with the row job set up, Z with none
+        ld a,(vm_rq)            ; map) that dr0-dr1 lacks: NZ with the row job set up, Z with none. A mover's
+        or a                    ; due job that met the last row job waits no more: none for 6 VBLs after its
+        jr z,vrw0               ; request (vm_rq, msx/bikevdp.asm bk_scroll: F5's b4)
+        dec a
+        ld b,a
+        ld a,(vbl_count)
+        sub b
+        cp 6
+        jr nc,vrw0
+        xor a
+        ret
+vrw0:
+        ld hl,(cam_y)
         call cy_rows
         ld a,b
         or a
