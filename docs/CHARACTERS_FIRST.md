@@ -375,3 +375,21 @@ every second from 24 s and every half second over ED-209's fight on the V9938 ma
   of the frame that follows (I: their compositions run into the display).
 - **The stack (V):** 217-229 bytes on map 1's walks (the frame grew by 21 bytes: two boxes and the members);
   STK_DEEP 229.
+- **3. Maps 2-7: not done (the budget).** D stays off there (x_pv_init: map 1 only); tier 3 is still lost on
+  maps 2-7 as in cf2. The VRAM zero in every gate dump of cf2e's run (V; to be checked against the code):
+  page 3's x 146-255 of lines 808-855 on maps 2, 3 and 5 (a scratch of 92 x 24 at x 164, lines 808-831, and six
+  caches at x 146-253 of 832-847); x 216-255 of lines 888-927 on all three (four caches); page 2's lines
+  728-767 on maps 3 and 5 only (the tile cache's last rows: the pictures, 224 x 16); map 2 has no 16-line band
+  for the pictures (packed to their 113 rows with pixels they need a 16 x 113 strip, or 48 x 40). The work
+  left: the places as per-map values (pv_cache, pv_sxy, pv_p3's page, the pictures' line), the kinds' rows
+  table replaced by pj_pix (spr_hb mapped), the vertical maps' ring (a box across page line 255: vm_copy's
+  split, pv_box's window from cur_r23, pv_span and pxf_y01 on ring lines), then tier 3 and D's jobs measured.
+- **4. The gate** (V, build/m2/cf/cf2f/gate_h1, game_h1.rom d19c5b5f..., its cheat build 9776c56d..., against
+  ref_b4d): **FAIL, 19 PASS, 3 FAIL, 6 parted.** PASS: map 1's frames **61/61** (cf2e 43/61), maps 2, 3, 5
+  92/92, the light, the front byte for byte, every VDP rule (split, writes at once, S#1 least 29.1/34.6 us,
+  interrupt delay worst 68 T, palette by map, the R800's split, too fast 0, audit clean, Pico+ 0), tunes, the
+  cheat chain 8/8, texts, same logic e_n3 and x_n3 over every tick. FAIL: speed, holds and stops, on walks
+  that part from b4d's at bm_on (e_n1 449, e_n2 390, e_n5 154, x_n1 453, x_n2 400, x_n5 131: a known VDP
+  gate). On the identical courses (the replays to the parting tick): map 1 Expert -2.3 %, HB-F1XDJ -4.8 %
+  against b4d; maps 2, 3 +2.3 to +3.3 %, map 5 -1.4 / +8.3 % (D off there). negctl on its runs (neg_h1):
+  52 of 53, 42 not run (no map 2 dump with a palette-8 gunman up high).
