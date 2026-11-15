@@ -383,6 +383,26 @@ bw_r:
         ld a,(d_page)
         xor d
         jr z,bw_r2
+        ld a,(b_dir)            ; (a left build, map 2's way back: its new column at 0-15, the copy from 16:
+        inc a                   ; F5's b4, as gn_copy since b3b)
+        jr nz,bw_rr
+        ld a,16
+        sub l
+        jr c,bw_r2
+        jr z,bw_r2
+        cp c                    ; (A = the part in the column)
+        jr nc,bw_no
+        ld h,a
+        add a,b
+        ld b,a
+        ld a,c
+        sub h
+        ld c,a
+        ld e,16
+        ld l,e
+        ld h,0
+        jr bw_r2
+bw_rr:
         ld a,l
         cp 240
         jr nc,bw_no
