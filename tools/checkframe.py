@@ -23,7 +23,8 @@ and builds the expected picture:
   behind every sprite; CHECKFRAME_NOMARK=1 leaves it out of the model, a negative control); in older builds the enemies, RoboCop, the bullets, the shots (CHECKFRAME_ORDER=old,
   arcade or flat, the arcade's without list 4 on top, forces one: the negative controls);
 - the shots: each one's sprite (SHOTS kind by aim) centred on it (one the sprite budget left out this
-  tick, shot_hid, is not drawn);
+  tick, shot_hid, is not drawn); weapon 2's (maps 2-7's set: w2.npz, tools/msxw2.py) two sprites at its
+  offsets, the first in its slot's row, the second in the first free slot's (msx/solids.asm x_sd_w2d);
 - the enemies' bullets (eb_tab): each one the engine keeps this tick (on the sprite plane, not left
   out by the budget), its sprite (EBULLETS kind by direction, the spark while it shows) where the
   engine placed it;
@@ -693,24 +694,44 @@ def main(argv: list[str]) -> int:
             snotes['mk'] = f", the ITEM marker b {b}"
             return
 
+    w2z = Path(F["robocop"]).parent / "w2.npz"     # weapon 2's two sprites (tools/msxw2.py; maps 2-7's set)
+    w2 = np.load(w2z) if w2z.exists() else None
+
     def draw_shots():
         # his shots, where the engine draws them (MAME's shown list holds his shot after his entries)
         sh = lab["shots"] - 0xE000
         kinds = [2, 3, 0, 0, 0, 1, 1, 4] * 2 + \
             [2, 2, 3, 0, 0, 0, 0, 0, 2, 1, 1, 1, 1, 1, 4, 2]   # by the shot's code: weapon 0's aims, weapon
-                                        # 2's (8 + aim, weapon 0's sprites for now: F5's b4b), then weapon 1's
+                                        # 2's (8 + aim: weapon 0's sprite without w2.npz), then weapon 1's
                                         # directions (16 + 0-15; msx/ram2.asm shot_kind3)
-        for k in (2, 1, 0):                 # the first shot's row is in front
-            aim = ram[sh + 8 * k]
-            if aim == 0xFF or ("shot_hid" in lab and ram_b("shot_hid") >> k & 1):
-                continue                    # (free, or left out this tick by the sprite budget)
-            x = struct.unpack_from("<H", ram, sh + 8 * k + 2)[0] - WORLD_X0 - 8 - base
+        w2_kinds = [2, 3, 0, 0, 0, 0, 1, 4]     # (msx/solids.asm w2_kinds: weapon 2's by aim)
+        codes = [ram[sh + 8 * k] for k in range(3)]
+        rows = {}                       # a row of sh_tab: its sprite (x, y as the row's, the look)
+        for k in range(3):
+            aim = codes[k]
+            if aim == 0xFF:
+                continue
+            x0 = struct.unpack_from("<H", ram, sh + 8 * k + 2)[0] - WORLD_X0 - base
+            y0 = struct.unpack_from("<H", ram, sh + 8 * k + 5)[0] - 256
+            if 8 <= aim < 16 and w2 is not None:
+                # weapon 2 (msx/solids.asm x_sd_w2d): its first sprite in its slot's row, its second in the
+                # first free slot's
+                kd = w2_kinds[aim - 8]
+                free = [j for j in range(3) if codes[j] == 0xFF]
+                parts = [(k, 0)] + ([(free[0], 1)] if free else [])
+                for row, half in parts:
+                    ox, oy = (int(v) for v in w2[f"offs{kd}"][half])
+                    rows[row] = (x0 + ox, y0 + oy - 1, w2[f"look{kd}"][half])
+            else:
+                rows[k] = (x0 - 8, y0 - 9, spr[f"shot{kinds[aim]}"])
+        for k in (2, 1, 0):                 # the first row is in front
+            if k not in rows or ("shot_hid" in lab and ram_b("shot_hid") >> k & 1):
+                continue                    # (none, or left out this tick by the sprite budget)
+            x, ys, shot = rows[k]
             if not 0 <= x < 256:
                 continue
-            ys = struct.unpack_from("<H", ram, sh + 8 * k + 5)[0] - 256 - 9     # its page line less 9, in 16
-            if ys & 255 == 216:                         # bits (the vertical maps' views pass line 255; the
+            if ys & 255 == 216:                         # (the vertical maps' views pass line 255; the
                 ys -= 1                                 # sprite's y is its low byte, 216 a line up: rs_shots)
-            shot = spr[f"shot{kinds[aim]}"]
             for v in range(16):
                 for u in range(16):
                     c = shot[v, u]

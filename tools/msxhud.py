@@ -29,7 +29,7 @@ holds them; to 3 bits, then robocop2's grade (tools/msxgrade.py), like the play 
 
 Writes <out>/hud.bin (the cells, 32 bytes each: 4 bytes a line, two pixels a byte), hud.inc (cell
 numbers, the layout and the colours as HUD_P0-15, equates only: tools/mkrom.py puts it into rom.inc)
-and hud.png (the strip, normal and in a boss fight, x4).
+and hud.png (the strip, normal, in a boss fight and with weapon 2, x4).
 
 usage: msxhud.py <set .zip> <out dir> [energy]
 """
@@ -78,6 +78,7 @@ CELLS = (
     + [(f"BR_{k}", c, BAR_LOW) for k, c in enumerate(BAR_CHARS)]
     + [("WP_ICON", "icon", None)]
     + [(f"TG_{c}", ord(c), TIME) for c in "TESAGCLR"]   # TEST (a test build), STAGE CLEAR
+    + [("WP2_ICON", "icon2", None)]                     # (F5's b4c: weapon 2's, after the others: their numbers kept)
 )
 # RoboCop's lives (the port's: the arcade has one and continues): his helmet, hand-drawn, in RoboCop's own
 # entries (the same in every stage, the HUD's too): white 3, its visor black, his jaw in his skin,
@@ -102,6 +103,22 @@ WP_ICON = ["11111111",
            "10000001",
            "10111101",
            "11111111"]
+
+# Weapon 2's icon (F5's b4c, W2-05): the arcade draws cell $163 at the top right while weapon 2 is his (MAME
+# walk/r4, ticks 390-780: a red frame (230, 17, 56), a grey and black inside, a cartridge pointing right: a tan
+# body (208, 176, 90) with a white highlight and a red tip). 8 x 8 by hand: the frame in the HUD's red (10, the
+# arcade's own), the inside RoboCop's grey 222 and black, the highlight his white 555, the tan as the HUD's
+# yellow 9 (the nearest colour that keeps its hue: 26 degrees and 13 of lightness away; the white is nearer
+# but greyless, the tan 321 is 39 darker)
+WP2_ICON = ["RRRRRRRR",
+            "RGGGGGGR",
+            "RYYYYRGR",
+            "RWWWWRRR",
+            "RYYYYRGR",
+            "RKKKKKGR",
+            "RGGGGGGR",
+            "RRRRRRRR"]
+WP2_COLS = {"R": 10, "G": GREY, "Y": 9, "W": WHITE, "K": BLACK}
 
 STRIP = 12          # lines
 GLYPH_Y = 3         # the glyphs' first line in the strip (the three above: the split's)
@@ -153,6 +170,8 @@ def cell(rom: bytes, char: int | str | None, pens: dict[int, int] | None) -> lis
         return [[BLACK] * 8 for _ in range(8)]
     if char == "icon":
         return [[8 if c == "1" else BLACK for c in line] for line in WP_ICON]
+    if char == "icon2":
+        return [[WP2_COLS[c] for c in line] for line in WP2_ICON]
     if char == "life":
         return [[{"W": WHITE, "G": GREY, "S": SKIN}.get(c, BLACK) for c in line] for line in LIFE_ICON]
     out = []
@@ -228,7 +247,7 @@ def hud_row(lay: dict[str, int], points: int, tmin: int, tsec: int, score: bytes
             return row
         if weapon and "WP_X" in lay:            # (msx/weapons.asm x_w_hud)
             x = lay["WP_X"]
-            cells = ["WP_ICON"] + (["TR_COL"] if lay.get("WP_N", 4) == 4 else []) + \
+            cells = ["WP2_ICON" if weapon == 2 else "WP_ICON"] + (["TR_COL"] if lay.get("WP_N", 4) == 4 else []) + \
                 [f"TR_{ammo >> 4}", f"TR_{ammo & 15}"]
             row[x:x + len(cells)] = cells
     return row
@@ -286,7 +305,8 @@ def main(argv: list[str]) -> int:
     idx = {n: i for i, n in enumerate(names)}
     rows = [hud_row(lay, energy, 3, 0x00, bytes([0, 0, 5, 0]), False, 0, 8),
             hud_row(lay, 21, 1, 0x05, bytes([0, 1, 0x23, 0]), False, 0, 8),
-            hud_row(lay, 6, 0, 0x29, bytes(4), True, 37, 8)]
+            hud_row(lay, 6, 0, 0x29, bytes(4), True, 37, 8),
+            hud_row(lay, 33, 2, 0x41, bytes([0, 0, 0x12, 0]), False, 0, 8, 2, 0x28)]    # (weapon 2, ":28")
     shows = [strip(cells, [idx[n] for n in r]) for r in rows]
     im = Image.new("RGB", (256, len(shows) * (STRIP + 4)), (128, 0, 128))
     for k, s in enumerate(shows):

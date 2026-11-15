@@ -1687,6 +1687,17 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   hue swap). Map 2: 5 tiles of 347 change (crate 6's panel frame (1, 123, 1) 221 -> 141, its pickup's green
   tips (0, 230, 0) 654 -> 141); every other tile, the map, the palette, the cells and the ground byte for byte.
   Preview build/m2/f5/b4c/previews/green_frame.png. After the merge: `make m27level STAGE=2`.
+- **3. Weapon 2's picture and HUD icon** (W2-06, W2-05's icon; F5_DESIGN 7.4 "as built (F5's b4c)"): tools/msxw2.py
+  (make m27w2) turns the arcade's shot_frames ($158CE: across $15C+$15D, up $156/$157, up-right $158-$15B, the left
+  ones their mirrors) into two 16 x 16 sprites a direction covering every pixel, w2_tab in FAR6; msx/solids.asm
+  x_sd_w2d puts them in the shot's row and the first free one, patterns 55-56 of the set being written, colour rows
+  in w2_col; x_w_room keeps weapon 0 to two shots beside a weapon 2 shot still flying. The HUD's cell WP2_ICON
+  (75, hand-drawn 8 x 8 from the arcade's $163). checkframe models both. Lab (Expert, C-BIOS MSX2, every aim): 26
+  of 26 pictures exact, the HUD exact. The 8-a-line limit: before (one sprite) 4 ticks of about 150 with the shot
+  left out; after 13 (C-BIOS) and 19 (Expert) with one of its two sprites left out, the other shown (across, in
+  its first ticks beside RoboCop and a thug: 5 + 2 + 2 on a line), the same with both on the same lines.
+  Previews build/m2/f5/b4c/previews/w2_shot.png, w2_ingame.png, w2_icon.png: for the user before the test build.
+  After the merge: `make hud`, `make m27w2`.
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:

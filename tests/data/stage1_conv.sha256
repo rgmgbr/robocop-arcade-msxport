@@ -1,7 +1,8 @@
 # Stage 1's converter outputs, frozen (tests/test_stage1_frozen.py; tools/convsets.py check <conv dir> <this file>).
 # SHA-256 of each file of build/conv as of test92 (2026-11-13); an .npz file's digest is taken over its
 # arrays (names, types, shapes, bytes: tools/convsets.py digest), not over its zip bytes.
-# (hud.bin and hud.inc are the product's: make hud with the default ENERGY, 40.)
+# (hud.bin and hud.inc are the product's: make hud with the default ENERGY, 40. F5's b4c added weapon 2's icon as
+# the last cell, 75: hud.bin's first 2,400 bytes and hud.inc's other lines as before.)
 f01b10be2f91a2e667ad94fd01fcd08da10cacb6c8ebf732eb8178b9258d2253  robocop_spr.bin
 fcf4715c42793c2bd14ce7eae99cfb6020c93c0b5c93232881cba43c3ec32219  robocop_spr.inc
 b43306e0ac21728f55d37caf16e160d662d97ed20f7e15a56157d0a84b9af6fb  robocop_spr.npz
@@ -25,8 +26,8 @@ f9fd92e7238a79b4b359bdc7697bccc776b1767cbaff0ac6adbe6c91ef34dd29  ed209.bin
 fd282995fc3e7f2e08766be19ce9aab0c8bfcb1029737a70ac7547601d2b210f  ed209.inc
 8d5694488789f5494d4749f6cc8c015007d58bcfd791683a6bf3a692af123486  ed209_tab.inc
 d03d1ece8e0ffc162bea8867e7155b473a798d4e2648d3e6eeca2c2487099783  ed209.npz
-a9a5f652fa633be1b29b628544ee65af32bf5d253848a283315a988fac33bfb4  hud.bin
-11ed6696428cef1b39f8ddebc1587aa93d41e3225b5ebc60cd71f6925ee418af  hud.inc
+ce9eaa609be4601d2ddf879cfca89aa1b55fbf64ea59e419239fd2fa2c227980  hud.bin
+4e7a3afbf59e3cab136c2e5590d819b163f2bb4b80099bf3d79f136627723695  hud.inc
 5d1c0eeca6476d1a9dc1e84dc704d0dcfafe1ee32b71be40596f3a5decccf5ec  stage1.til
 6f5a40f23e4e6c6c0139b492ff6368baf23e11e89f38e196975ea8527c48828f  stage1.map
 613a19f24aa4f8afb8aaeba10c7332e03bea10b34ce6ed45ed08f013721d71b7  stage1.pal

@@ -291,6 +291,9 @@ rs_s9:
         add ix,bc
         pop bc
         djnz rs_s1
+        ld a,(w2_on)            ; (maps 2-7, F5's b4c) weapon 2's shot: two sprites (msx/solids.asm x_sd_w2d)
+        or a
+        call nz,sdc_w2d
         ld a,(r_invul)          ; a new life blinks: not drawn in every other picture (spr_set's
         or a                    ; parity: a picture may show 1-3 ticks, P7; the arcade's MXC06 flash
         jr z,rs_hd              ; bit, every other frame)

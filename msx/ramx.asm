@@ -315,6 +315,9 @@ j_sdc_feed:
 j_sdc_w2:                       ; (shot_new, weapon 2)
         ld a,sd_w2new6&255
         jr sdc
+j_sdc_w2d:                      ; (rs_shots' end, w2_on) weapon 2's shot's two sprites (F5's b4c)
+        ld a,sd_w2d6&255
+        jr sdc
 j_sdc_wallj:
         ld a,sd_wallj6&255
 sdc:                            ; A = the entry's low byte in FAR6's table (sd_tick6's page): run there with
@@ -329,7 +332,7 @@ sdc_b:  ld a,0
         call mapa
         pop af
         ret
-        if (sd_tick6/256-sd_feed6/256) | (sd_tick6/256-sd_wallj6/256) | (sd_tick6/256-sd_w2new6/256) | (((PAL_RAM+SDR_RIX)&255)+96 > 256)
+        if (sd_tick6/256-sd_feed6/256) | (sd_tick6/256-sd_wallj6/256) | (sd_tick6/256-sd_w2new6/256) | (sd_tick6/256-sd_w2d6/256) | (((PAL_RAM+SDR_RIX)&255)+96 > 256)
         error "msx/ramx.asm sdc: FAR6's solids entries on two pages"
         endif
 

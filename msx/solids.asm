@@ -1091,7 +1091,7 @@ swj1:
 
 x_sd_w2new:                     ; (shot_new, weapon 2: wp_cur 2) its shot (MAP2_TRUTH.md 4.9, 2.11): weapon 0's
         xor a                   ; from the gun's muzzle with weapon 0's speeds, its code 8 + aim (RAM3's
-        ld (wp_cur),a           ; shot_kind3, shot_vel3: weapon 0's sprite for now, its own boxes,
+        ld (wp_cur),a           ; shot_vel3; its two sprites: x_sd_w2d, F5's b4c; its own boxes,
         ld a,(r_nshots)         ; shot_boxes2), its slots' marks cleared (sh_hit: it goes through each
         ld b,a                  ; object once), one round of 30 (BCD); at none, weapon 0 again. One alive
         push bc                 ; (x_w_room); its sound $09 (r_attack: 60h + 2)
@@ -1105,6 +1105,8 @@ x_sd_w2new:                     ; (shot_new, weapon 2: wp_cur 2) its shot (MAP2_
         ld a,(ix+0)
         add a,8
         ld (ix+0),a
+        ld a,1                  ; (its picture: x_sd_w2d from the next picture on)
+        ld (w2_on),a
         call w2_bit
         ld (hl),0
         ld a,(wp_ammo)
@@ -1117,3 +1119,175 @@ x_sd_w2new:                     ; (shot_new, weapon 2: wp_cur 2) its shot (MAP2_
         ld a,080h
         ld (wp_ammo),a
         ret
+
+; --- weapon 2's shot as two sprites (F5's b4c, W2-06; tools/msxw2.py: w2_tab). rs_shots made a row a shot,
+; weapon 0's sprite for its code; for the shot of weapon 2 (codes 8-15, one at most) this puts its first
+; sprite in its slot's row and its second in the first free slot's (x_w_room keeps one: weapon 0 has two
+; shots at most beside it), patterns 55 and 56 (the grenade's frames 1-2, never shown: the grenade is drawn
+; by the VDP) of the set being written, loaded when they hold another kind (w2_set), and its colour rows in
+; w2_col (msx/bullets.asm sh_colours: kinds 80h and 90h). A sprite off the plane's 256 columns is left out,
+; as rs_shots leaves out a shot.
+W2_PAT:    equ 55
+x_sd_w2d:                       ; (rs_shots' end, w2_on: msx/ramx.asm's stub) IX, DE, B spent
+        ld ix,shots
+        ld de,sh_tab
+        ld b,NSHOTS
+w2d1:
+        ld a,(ix+0)
+        and 0F8h                ; (a free slot's FFh: F8h)
+        cp 8
+        jr z,w2d_got
+        push bc
+        ld bc,SHOT_LEN
+        add ix,bc
+        pop bc
+        inc de
+        inc de
+        inc de
+        inc de
+        djnz w2d1
+        xor a                   ; none (it went off the screen): rs_shots' rows as they are
+        ld (w2_on),a
+        ret
+w2d_got:
+        push de                 ; its row
+        ld a,(ix+0)
+        and 7
+        ld e,a
+        ld d,0
+        ld hl,w2_kinds
+        add hl,de
+        ld a,(hl)               ; its kind: x W2_KLEN into w2_tab
+        ld (w2_k),a
+        ld e,a
+        add a,a
+        add a,a
+        add a,e                 ; x 5
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        ld e,l
+        ld d,h
+        add hl,hl
+        add hl,hl
+        add hl,de               ; x 100
+        ld de,w2_tab
+        add hl,de
+        ld (w2_rec),hl
+        ld a,(spr_set)          ; the set being written (rs_upload's): its patterns 55-56 this kind's?
+        xor 1
+        ld e,a
+        ld d,0
+        ld hl,w2_set
+        add hl,de
+        ld a,(w2_k)
+        inc a
+        cp (hl)
+        jr z,w2d_col
+        ld (hl),a
+        ld a,e
+        or a
+        ld hl,03000h+W2_PAT*32  ; 1F000h + 55 x 32 (set 0), 1E000h + (set 1)
+        jr z,w2d3
+        ld hl,02000h+W2_PAT*32
+w2d3:
+        ld a,7
+        call vram_ati
+        ld hl,(w2_rec)
+        ld de,4
+        add hl,de
+        ld c,VDP_DATA
+        call outi32
+        call outi32
+w2d_col:
+        ld hl,(w2_rec)          ; its colour rows (after the offsets and the patterns)
+        ld de,68
+        add hl,de
+        ld de,w2_col
+        ld bc,32
+        ldir
+        ld l,(ix+2)             ; the shot's x on the sprite plane (16 bits): x - WORLD_X0 - spr_base
+        ld h,(ix+3)
+        ld bc,WORLD_X0
+        or a
+        sbc hl,bc
+        ld bc,(spr_base)
+        or a
+        sbc hl,bc
+        ld (w2_px),hl
+        pop de                  ; its row: the first sprite
+        ld hl,(w2_rec)
+        ld bc,4*W2_PAT*256+080h
+        call w2_row
+        ld de,sh_tab            ; the first free slot's row: the second
+        ld hl,shots
+        ld b,NSHOTS
+w2d4:
+        ld a,(hl)
+        cp 0FFh
+        jr z,w2d5
+        ld a,b
+        ld bc,SHOT_LEN
+        add hl,bc
+        ld b,a
+        inc de
+        inc de
+        inc de
+        inc de
+        djnz w2d4
+        ret                     ; (none: x_w_room keeps one)
+w2d5:
+        ld hl,(w2_rec)
+        inc hl
+        inc hl
+        ld bc,4*(W2_PAT+1)*256+090h
+w2_row:                         ; DE -> a row, HL -> a sprite's offsets (x, y), B its pattern x 4, C its kind;
+        push bc                 ; IX -> the shot, w2_px its x on the plane: the row (y, x, pattern, kind),
+        ld c,(hl)               ; or hidden (hide_y) off the plane's columns
+        ld a,c
+        rla
+        sbc a,a
+        ld b,a                  ; BC = its x offset
+        inc hl
+        ld a,(hl)               ; its y offset
+        ld hl,(w2_px)
+        add hl,bc
+        pop bc
+        add a,(ix+5)            ; the page line (y's low byte) + its offset, less the MSX's line
+        dec a
+        cp 216
+        jr nz,w2r1
+        dec a                   ; (216 would end the table: a line up, as rs_shots)
+w2r1:
+        inc h
+        dec h
+        jr nz,w2r_off
+        ld (de),a
+        inc de
+        ld a,l
+        ld (de),a
+        inc de
+        ld a,b
+        ld (de),a
+        inc de
+        ld a,c
+        ld (de),a
+        ret
+w2r_off:
+        ld a,(hide_y)
+        ld (de),a
+        inc de
+        xor a
+        ld (de),a
+        inc de
+        ld (de),a
+        inc de
+        ld (de),a
+        ret
+w2_kinds:                       ; by aim (code - 8): up, up-right, right, (down: none), left, up-left
+        db 2, 3, 0, 0, 0, 0, 1, 4
+        include "w2_tab.inc"    ; (tools/msxw2.py, build/conv/m27: W2_KLEN, w2_tab)
+        if W2_KLEN-100
+        error "msx/solids.asm: w2_tab's records are not 100 bytes (tools/msxw2.py)"
+        endif

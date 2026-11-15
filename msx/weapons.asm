@@ -17,8 +17,28 @@ x_w_room:                       ; (r_attack, A = his shots on screen) carry: roo
         ld b,NSHOTS
         ld a,(wp_cur)
         or a
-        jr z,wr1
+        jr z,wr0
         ld b,1
+        jr wr1
+wr0:                            ; (F5's b4c) a shot of weapon 2 still flying (his last round's) takes two of
+        push hl                 ; the shots' three sprite rows (msx/solids.asm x_sd_w2d): weapon 0 has two
+        ld hl,shots             ; shots on screen with it, not three
+        ld a,NSHOTS
+wr2:
+        push af
+        ld a,(hl)
+        and 0F8h
+        cp 8
+        jr nz,wr3
+        dec b
+wr3:
+        ld a,l
+        add a,SHOT_LEN
+        ld l,a
+        pop af
+        dec a
+        jr nz,wr2
+        pop hl
 wr1:
         ld a,c
         cp b
@@ -129,6 +149,10 @@ wh_nc:
         ret z
         ld hl,h_row+HUD_WP_X
         ld (hl),HC_WP_ICON
+        cp 2                    ; (weapon 2: its own icon, F5's b4c)
+        jr nz,wh_i1
+        ld (hl),HC_WP2_ICON
+wh_i1:
         inc hl
         if HUD_WP_N == 4
         ld (hl),HC_TR_COL
