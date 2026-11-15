@@ -1514,6 +1514,8 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   in the gate's m2s (lab t1-t3, py/turns.py: his longest lag behind his slot as checkframe measures it):
   Expert 1,420 ms / 65 px -> 713 ms / 26 px (2 ticks over 21), C-BIOS MSX2 682 ms / 19 px; the dumps at
   70-72 s exact on both; the m2 runs have no turn (lags 9-15 px as before).
+- **2. tk_fl masked** (tools/gate/mask_logic.txt `@tk_fl..db_blk-1`): only the taker's VDP job reads it
+  (th_dmg sets it): a picture's latch. Its gates_logic.txt line is gone.
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:

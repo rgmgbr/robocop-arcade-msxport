@@ -28,6 +28,3 @@ ex_* EDO ED_PH ed_cnt | ex_job ed_job ex_dx ex_df ex_nx ex_nf ed_lk ed_ll ed_mas
 @sl_blk @sl_blk+SL_LEN | b_room b_rrows e_nb e_bands | a dying enemy gives way at a picture's budget (en_room: its slot's en_on cleared)
 # his frames in the stage's end follow the VBLs (state 5): the stage clear's own VBL timers
 r_walk r_walk2 | clr_vt clr_vl | his frames at the stage's end follow the VBLs (x_ed_clr)
-# the taker's hit flash (F5's b3): the logic latches it (msx/far6.asm th_dmg), his next VDP job draws it and
-# clears the latch (msx/bikevdp.asm bk_tick): when that job runs is the VDP's
-tk_fl | ed_job bk_dx bk_df | the taker's flash latch waits for his next VDP job (tk_fl)

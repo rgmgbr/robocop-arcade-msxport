@@ -54,11 +54,13 @@ spr_hb bm_b gn_b fld_b fld8_b bk_b
 # after sh_hit (E6F5h-E6FFh), by address: o1_new (E6F5h, F5's b1: 1 where type $01 plays map 2's rules,
 # msx/far6.asm ty_init; a constant of the map, its effects in the slots' logic; older builds name it
 # sh_hit+3), shk_y (E6F8h: the shake's offset of the picture shown, one value a picture, msx/cold_far.asm
-# x_shk_sat) and the free bytes after tk_fl (E6FAh-E6FFh). st2_t, shk_t (F5's b2: RoboCop's state 2 and the
-# shake, their ticks left) and tk_fl (F5's b3: the taker's hit flash latched) are compared since b3b
+# x_shk_sat), tk_fl (E6F9h, F5's b3: the taker's hit flash latched for his next VDP picture: msx/far6.asm
+# th_dmg sets it, his VDP job reads and clears it; no logic reads it: masked since b4, a picture's latch) and
+# the free bytes after it (E6FAh-E6FFh). st2_t, shk_t (F5's b2: RoboCop's state 2 and the shake, their ticks
+# left) are compared since b3b
 @sh_hit+3..sh_hit+3
 @shk_y..shk_y
-@tk_fl+1..db_blk-1
+@tk_fl..db_blk-1
 # the generalised mover's state and its job's temporaries (F5a's a8: vm_cls .. vm_oh, msx/ram.inc) and the
 # budget's free bytes after them, by address: older builds name those bytes an_row+1..
 @an_row+1..b_w0-1
