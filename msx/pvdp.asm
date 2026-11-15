@@ -46,7 +46,9 @@ PVF_T:     equ 11               ; an item's union (the same layout)
 PVF_SI:    equ 17               ; FFh: the group's members composed together; else the one slot composed
 PVF_IT:    equ 18               ; the items
 PVI:       equ 11
-PVF:       equ PVF_IT+PVI*PV_N
+PVF_GC:    equ PVF_IT+PVI*PV_N  ; (cf2e) gn_copy's state as the job found it (GNR+23 to GNR+35: gn_part, GN_ANY,
+PVF:       equ PVF_GC+13        ;   gn_rr, gc_*): another object's job may be half done, the job runs between
+                                ;   its commands (its rectangle repaired by x_pv_fix where they meet)
 PV_KRX:    equ 122              ; the kinds' rows (2 bytes a kind: its first row with pixels, its rows): kind k
                                 ; at line 1008 + k / 2, byte 122 + 2 (k & 1) (x 244-251, free in map 1; fo_init's
                                 ; atlas upload covers lines 768-863)
@@ -66,6 +68,7 @@ pvi1:
         ld (hl),0FFh            ; (no place)
         inc hl
         djnz pvi1
+        ld (pv_ly1),a           ; (cf2e: no box drawn)
         ld a,(st_map)
         cp 1
         ret nz
@@ -318,6 +321,7 @@ pv_swin:                        ; IY -> the place of a projectile left out for t
         push iy
         call pv_free
         jr nz,pv_gap
+        call pv_fixd
         push iy
         pop hl
         ld de,-pv_slot
@@ -348,6 +352,7 @@ x_pv_run:
         jr z,pvr9               ; (none the VDP's: no job)
         call pv_free
         ret nz
+        call pv_fixd
 pv_go:                          ; (the lab's count of jobs: a breakpoint here)
         ld b,0FFh
         call pv_job
@@ -356,15 +361,33 @@ pvr9:
         res 0,(hl)
         ret
 
-pv_free:                        ; NZ while another VDP object's job is half done: the grenades', the crates'
-        ld a,(ed_job)           ; explosion's, the mover's (ed_job: gn_copy's state is theirs too), ED-209's
-        ld hl,ex_job            ; picture's (ex_job)
-        or (hl)
+pv_fixd:                        ; (cf2e) a repair due (pv_due bit 4): the command's bands done, then x_pv_fix,
+        ld a,(pv_due)           ; before the job puts its frame on the stack (BC, HL, IY kept)
+        and 010h
+        ret z
+        push bc
+        push hl
+        push iy
+        call vdp_wait
+        call x_pv_fix
+        pop iy
+        pop hl
+        pop bc
         ret
 
+pv_free:                        ; Z: the job may run (cf2e: always; cf2d's waited while another VDP object's
+        xor a                   ; job was half done. Now the job runs between that job's commands, gn_copy's
+        ret                     ; state kept in its frame, and x_pv_fix repairs what their commands meet)
+
 pv_vdp:                         ; the VDP for the job: a page build's bands under way parked at the end of
-        ld (ix+PVF_VDP),1       ; this one (vdp_busy, F5_DESIGN 6.5), the Z80 waiting for it; and idle
-        ld a,(is9958)
+        ld (ix+PVF_VDP),1       ; this one (vdp_busy, F5_DESIGN 6.5), the Z80 waiting for it; and idle (cf2e:
+        ld a,(is9958)           ; not a command whose repair is due, nor one parked already: their bands go on)
+        or a
+        jr nz,pvv1
+        ld a,(pv_due)
+        and 010h
+        jr nz,pvv1
+        ld a,(bp_pk)
         or a
         jr nz,pvv1
         ld a,(cmd_left)
@@ -481,6 +504,16 @@ pv_job:
         ld sp,hl
         push hl
         pop ix
+        push bc                 ; (B: the job's kind)
+        ld de,PVF_GC            ; (gn_copy's state kept: another job may be half done)
+        add hl,de
+        ex de,hl
+        ld hl,GNR+23
+        ld bc,13
+        ldir
+        pop bc
+        ld hl,pv_due            ; (D's own commands from here: vdp_cmd_go records none)
+        set 3,(hl)
         xor a
         ld (ix+PVF_N),a
         ld (ix+PVF_VDP),a
@@ -646,10 +679,62 @@ pjs3:
 pj_end:
         ld a,(ix+PVF_VDP)
         or a
-        call nz,pv_unpark
+        call nz,pv_unpark       ; (gn_copy's state back: the commands are issued, the VDP needs none of it)
+        push ix
+        pop hl
+        ld de,PVF_GC
+        add hl,de
+        ld de,GNR+23
+        ld bc,13
+        ldir
+        call pv_span
+        ld hl,pv_due
+        res 3,(hl)
         ld hl,PVF
         add hl,sp
         ld sp,hl
+        ret
+
+pv_span:                        ; pv_ly0, pv_ly1: the page lines of every box drawn (pv_ly1 0: none), the
+        ld hl,pv_slot+2         ; filter of vdp_cmd_go's record (msx/vdp.asm pv_chk)
+        ld bc,PV_N*256+0FFh     ; (C: the least first line, E: the most end)
+        ld e,0
+psp1:
+        dec hl
+        bit 7,(hl)
+        inc hl
+        jr z,psp2
+        inc hl
+        ld a,(hl)
+        dec hl
+        inc a
+        jr z,psp2
+        dec a
+        rrca
+        rrca
+        rrca
+        rrca
+        and 15
+        inc a
+        add a,(hl)              ; (its end, past it: under 256 within the play field's lines)
+        cp e
+        jr c,psp3
+        ld e,a
+psp3:
+        ld a,(hl)
+        cp c
+        jr nc,psp2
+        ld c,a
+psp2:
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        djnz psp1
+        ld a,c
+        ld (pv_ly0),a
+        ld a,e
+        ld (pv_ly1),a
         ret
 
 pv_items:                       ; IY -> the first item, B = the items
@@ -1135,33 +1220,11 @@ pgr3:
         ret
 
 ; --- a group (PVF_G, the items with bit 6): composed in the scratch and copied once when its union fits
-; there; a field object's job half done over it: it stands this picture (its places kept); past the scratch
+; there; past the scratch
 ; (a fast projectile: its old and new boxes far apart): its old boxes restored from their caches, then each
 ; new box composed alone (the lab's counts: breakpoints at pv_stand, pv_big)
-pv_group:
-        ld a,(fo_busy)
-        or a
-        jr z,pgp0
-        ld e,(ix+PVF_G+0)
-        ld d,(ix+PVF_G+1)
-        ld l,(ix+PVF_G+2)
-        ld h,(ix+PVF_G+3)
-        or a
-        sbc hl,de
-        ld b,l
-        ld a,h
-        or a
-        jr z,pgp_w
-        ld b,0FFh
-pgp_w:
-        ex de,hl
-        ld a,(ix+PVF_G+5)
-        sub (ix+PVF_G+4)
-        ld e,a
-        ld a,(ix+PVF_G+4)
-        call fo_jmeet
-        jr nz,pv_stand
-pgp0:
+pv_group:                       ; (cf2e: no group waits for a field object's job: x_pv_fix repairs where
+pgp0:                           ; their commands meet)
         ld l,(ix+PVF_G+2)
         ld h,(ix+PVF_G+3)
         ld e,(ix+PVF_G+0)
@@ -1179,16 +1242,6 @@ pgp0:
         cp PV_SH+1
         jr nc,pv_big
         jp pv_comp
-pv_stand:
-        call pv_items
-pvt1:
-        bit 6,(iy+0)
-        jr z,pvt2
-        set 5,(iy+0)
-pvt2:
-        call pv_inext
-        djnz pvt1
-        ret
 pv_big:
         ld a,(ix+PVF_VDP)
         or a
@@ -1466,3 +1519,433 @@ pv_p3:                          ; L = SX, H = SY - 768, E = DX, D = DY - 768 (pa
         ld (cmd_p+13),a
         ld hl,cmd_p
         jp vdp_cmd_go
+
+; --- the repair (cf2e, F5_DESIGN 6.2 item 6 for item D): another VDP object's command that wrote onto a shown
+; page, or read from one, where a projectile drawn by the VDP stands (msx/vdp.asm vdp_cmd_go's record: pv_due
+; bit 4, last_cmd its last band, pv_dy0 its first band's DY) is done. For each box it met, the part it met: a
+; write's own operation again into the box's cache (the background now under the projectile) and the
+; projectile's picture over the page there; a read's again from the box's cache (its copy gets the background,
+; never the projectile: no ghost). The VDP idle (vdp_cmd_go's callers have seen it so, feed_step asks).
+PXF_OP:    equ 0                ; the command (R#46) and its colour (R#44)
+PXF_CL:    equ 1
+PXF_RD:    equ 2                ; 1: a read (the shown page its source)
+PXF_PX:    equ 3                ; word: the page side's x (0-255)
+PXF_PY:    equ 5                ; word: its first line (0-511)
+PXF_W:     equ 7                ; word: its width, then its lines
+PXF_H:     equ 9
+PXF_OX:    equ 11               ; word: the other side's x, then its first line
+PXF_OY:    equ 13
+PXF_BX:    equ 15               ; word: the box's x on that page (signed)
+PXF_X0:    equ 17               ; word: the part met, x0 and x1 (past it)
+PXF_X1:    equ 19
+PXF_Y0:    equ 21               ; its page lines, y0 and y1 (past it)
+PXF_Y1:    equ 22
+PXF_S:     equ 23               ; the slot
+PXF_C:     equ 24               ; a command's 15 bytes
+PXF:       equ PXF_C+15
+x_pv_fix:
+        ld hl,pv_due
+        res 4,(hl)
+        set 3,(hl)              ; (D's own commands from here)
+        ld hl,-PXF
+        add hl,sp
+        ld sp,hl
+        push hl
+        pop ix
+        ld a,(last_cmd+14)
+        ld (ix+PXF_OP),a
+        ld a,(last_cmd+12)
+        ld (ix+PXF_CL),a
+        ld hl,(last_cmd+8)      ; the whole rectangle: NX (DIX: from the right)
+        ld (ix+PXF_W),l
+        ld (ix+PXF_W+1),h
+        ld de,(last_cmd+4)
+        ld bc,(last_cmd)
+        ld a,(last_cmd+13)
+        and 4
+        jr z,pxf1
+        dec hl                  ; (NX - 1)
+        ex de,hl
+        or a
+        sbc hl,de
+        ex de,hl                ; DE = DX - NX + 1
+        push hl
+        ld h,b
+        ld l,c
+        pop bc
+        or a
+        sbc hl,bc
+        ld b,h
+        ld c,l                  ; BC = SX - NX + 1
+pxf1:
+        ld (ix+PXF_OX),c        ; (for now: the source's x, the destination's)
+        ld (ix+PXF_OX+1),b
+        ld (ix+PXF_PX),e
+        ld (ix+PXF_PX+1),d
+        ld hl,(last_cmd+6)      ; the lines: down from the first band's DY (pv_dy0), or (DIY) up from it
+        ld de,(last_cmd+10)
+        ld a,(last_cmd+13)
+        and 8
+        jr nz,pxf_up
+        add hl,de               ; DY + NY - DY0: the lines
+        ld de,(pv_dy0)
+        or a
+        sbc hl,de
+        ld (ix+PXF_H),l
+        ld (ix+PXF_H+1),h
+        ld hl,(last_cmd+6)      ; SY - (DY - DY0): the source's first line
+        or a
+        sbc hl,de
+        ex de,hl
+        ld hl,(last_cmd+2)
+        or a
+        sbc hl,de
+        ld de,(pv_dy0)
+        jr pxf2
+pxf_up:
+        or a                    ; DY - NY + 1: the destination's first line, DY0 - it + 1 the lines
+        sbc hl,de
+        inc hl
+        push hl
+        ex de,hl
+        ld hl,(pv_dy0)
+        or a
+        sbc hl,de
+        inc hl
+        ld (ix+PXF_H),l
+        ld (ix+PXF_H+1),h
+        ld hl,(last_cmd+2)      ; SY - NY + 1
+        ld de,(last_cmd+10)
+        or a
+        sbc hl,de
+        inc hl
+        pop de
+pxf2:                           ; HL = the source's first line, DE = the destination's
+        ld (ix+PXF_OY),l
+        ld (ix+PXF_OY+1),h
+        ld (ix+PXF_PY),e
+        ld (ix+PXF_PY+1),d
+        ld (ix+PXF_RD),0
+        ld a,(ix+PXF_OP)        ; a read: a copy (HMMM, LMMM) from the shown pages (0-1)
+        and 0F0h
+        cp 0D0h
+        jr z,pxf3
+        cp 090h
+        jr nz,pxf5
+pxf3:
+        ld a,h
+        cp 2
+        jr nc,pxf5              ; (its source off them: a write)
+        ld a,d
+        cp 2
+        jr c,pxf_x              ; (page to page: none; vdp_cmd_go records none)
+        ld (ix+PXF_RD),1        ; (a read: the page side the source: swap)
+        ld b,4
+        push ix
+pxf4:
+        ld a,(ix+PXF_PX)
+        ld c,(ix+PXF_OX)
+        ld (ix+PXF_OX),a
+        ld (ix+PXF_PX),c
+        inc ix
+        djnz pxf4
+        pop ix
+        ld a,(ix+PXF_PY+1)
+        jr pxf6
+pxf5:
+        ld a,(ix+PXF_PY+1)      ; a write: onto the shown pages only
+        cp 2
+        jr nc,pxf_x
+pxf6:
+        ld (ix+PXF_S),0
+pxf7:
+        call pxf_box
+        inc (ix+PXF_S)
+        ld a,(ix+PXF_S)
+        cp PV_N
+        jr c,pxf7
+pxf_x:
+        call vdp_wait
+        ld hl,pv_due
+        res 3,(hl)
+        ld hl,PXF
+        add hl,sp
+        ld sp,hl
+        ret
+
+pxf_box:                        ; slot PXF_S: when drawn on the page side's page and meeting the rectangle,
+        ld a,(ix+PXF_S)         ; its part repaired
+        add a,a
+        add a,a
+        ld e,a
+        ld d,0
+        ld iy,pv_slot
+        add iy,de
+        bit 7,(iy+1)
+        ret z
+        ld a,(iy+3)
+        inc a
+        ret z
+        ld l,(iy+0)             ; its box's map x (even)
+        ld a,(iy+1)
+        and 07Fh
+        ld h,a
+        res 0,l
+        ld a,(is9958)           ; its x on the page: V9958 the ring's (x mod 512, its page bit 8), V9938
+        or a                    ; the page shown's (d_base) or the page being built's (b_base)
+        jr z,pxb38
+        ld a,h
+        and 1
+        cp (ix+PXF_PY+1)
+        ret nz
+        ld h,0
+        jr pxb2
+pxb38:
+        ld a,(d_page)
+        cp (ix+PXF_PY+1)
+        ld de,(d_base)
+        jr z,pxb1
+        xor 1
+        cp (ix+PXF_PY+1)
+        ret nz
+        ld a,(b_state)
+        cp 2
+        ret c
+        ld de,(b_base)
+pxb1:
+        or a
+        sbc hl,de
+pxb2:
+        ld (ix+PXF_BX),l
+        ld (ix+PXF_BX+1),h
+        ld de,PV_BW             ; x0 = max(box, page side), x1 = min(box + 18, page side + W)
+        call pxf_x01
+        ret nc
+        ld a,(iy+3)             ; y0 = max(box, page side), y1 = min(box + lines, page side + H)
+        rrca
+        rrca
+        rrca
+        rrca
+        and 15
+        inc a
+        ld b,a                  ; (its lines)
+        call pxf_y01
+        ret nc
+        ld a,(ix+PXF_S)
+        call pv_cache           ; E = the cache's x, D = its line - 768
+        ld a,(ix+PXF_X0)        ; the cache's part: x + x0 - box, line + y0 - box's
+        sub (ix+PXF_BX)
+        add a,e
+        ld e,a
+        ld a,(ix+PXF_Y0)
+        sub (iy+2)
+        add a,d
+        ld d,a
+        call pxf_c0             ; (the command block: the operation, NX, NY of the part; HL -> it)
+        bit 0,(ix+PXF_RD)
+        jr z,pxb_w
+        ld (ix+PXF_C+0),e       ; a read: from the cache's part onto its copy's place
+        ld (ix+PXF_C+1),0
+        ld a,d
+        ld (ix+PXF_C+2),a
+        ld (ix+PXF_C+3),3
+        call pxf_oth
+        ld (ix+PXF_C+4),e
+        ld (ix+PXF_C+5),d
+        ld (ix+PXF_C+6),l
+        ld (ix+PXF_C+7),h
+        jp pxf_go
+pxb_w:                          ; a write: its operation again from its source's part into the cache's
+        ld (ix+PXF_C+4),e
+        ld (ix+PXF_C+5),0
+        ld a,d
+        ld (ix+PXF_C+6),a
+        ld (ix+PXF_C+7),3
+        call pxf_oth
+        ld (ix+PXF_C+0),e
+        ld (ix+PXF_C+1),d
+        ld (ix+PXF_C+2),l
+        ld (ix+PXF_C+3),h
+        call pxf_go
+        ld l,(ix+PXF_BX)        ; then the picture's part over the page: its x the box's + the map x's
+        ld h,(ix+PXF_BX+1)      ; parity, 16 wide
+        ld a,(iy+0)
+        and 1
+        ld e,a
+        ld d,0
+        add hl,de
+        ld (ix+PXF_BX),l
+        ld (ix+PXF_BX+1),h
+        ld de,16
+        call pxf_x01
+        ret nc
+        ld a,(iy+3)
+        and 15
+        call pv_kr              ; D = its first row with pixels, E = its rows
+        ld a,(iy+3)
+        rrca
+        rrca
+        rrca
+        rrca
+        and 15
+        inc a                   ; (the box's lines: fewer than its rows when cut at the view's top)
+        ld c,a
+        ld a,(iy+2)
+        cp VIEW_Y
+        jr nz,pxb3
+        ld a,e
+        sub c
+        jr c,pxb3
+        add a,d
+        ld d,a
+pxb3:
+        ld a,(ix+PXF_Y0)        ; the picture's row: its first + y0 - the box's line
+        sub (iy+2)
+        add a,d
+        add a,PV_PY-768
+        ld (ix+PXF_C+2),a
+        ld (ix+PXF_C+3),3
+        ld a,(iy+3)             ; its x: 16 kind + x0 - the picture's x
+        and 15
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        add a,(ix+PXF_X0)
+        sub (ix+PXF_BX)
+        ld (ix+PXF_C+0),a
+        ld (ix+PXF_C+1),0
+        ld a,(ix+PXF_X0)        ; onto the page: x0, the page's line y0
+        ld (ix+PXF_C+4),a
+        ld (ix+PXF_C+5),0
+        ld a,(ix+PXF_Y0)
+        ld (ix+PXF_C+6),a
+        ld a,(ix+PXF_PY+1)
+        ld (ix+PXF_C+7),a
+        call pxf_c0
+        ld (ix+PXF_C+14),098h   ; (LMMM TIMP)
+pxf_go:                         ; the command block issued once the VDP is idle
+        call vdp_wait
+        push ix
+        pop hl
+        ld de,PXF_C
+        add hl,de
+        jp vdp_cmd_go
+
+pxf_c0:                         ; the block's NX, NY (the part), colour, ARG 0, the operation (DE kept)
+        ld a,(ix+PXF_X1)
+        sub (ix+PXF_X0)
+        ld (ix+PXF_C+8),a
+        ld (ix+PXF_C+9),0
+        ld a,(ix+PXF_Y1)
+        sub (ix+PXF_Y0)
+        ld (ix+PXF_C+10),a
+        ld (ix+PXF_C+11),0
+        ld a,(ix+PXF_CL)
+        ld (ix+PXF_C+12),a
+        ld (ix+PXF_C+13),0
+        ld a,(ix+PXF_OP)
+        ld (ix+PXF_C+14),a
+        ret
+
+pxf_oth:                        ; the other side's part: E-D = its x (word), HL = its line (DE of the cache
+        push de                 ; spent): x + x0 - the page side's x, line + y0 - its line
+        ld a,(ix+PXF_X0)
+        sub (ix+PXF_PX)
+        ld e,a
+        ld d,0
+        ld l,(ix+PXF_OX)
+        ld h,(ix+PXF_OX+1)
+        add hl,de
+        ex de,hl
+        ld a,(ix+PXF_Y0)
+        sub (ix+PXF_PY)         ; (page lines: the low bytes)
+        ld c,a
+        ld b,0
+        ld l,(ix+PXF_OY)
+        ld h,(ix+PXF_OY+1)
+        add hl,bc
+        pop bc                  ; (the cache's DE dropped)
+        ret
+
+pxf_x01:                        ; DE = a width from PXF_BX: x0, x1 against the page side's [PX, PX + W); C when
+        ld l,(ix+PXF_BX)        ; they meet (x0 < x1)
+        ld h,(ix+PXF_BX+1)
+        push hl
+        add hl,de               ; (the box's end)
+        ld e,(ix+PXF_PX)
+        ld d,(ix+PXF_PX+1)
+        push de
+        ld c,(ix+PXF_W)
+        ld b,(ix+PXF_W+1)
+        ex de,hl
+        add hl,bc               ; (the side's end)
+        call pxf_min            ; HL = min(HL, DE) (signed)
+        ld (ix+PXF_X1),l
+        ld (ix+PXF_X1+1),h
+        pop de                  ; (the side's x)
+        pop hl                  ; (the box's x)
+        call pxf_max
+        ld (ix+PXF_X0),l
+        ld (ix+PXF_X0+1),h
+        ld e,(ix+PXF_X1)
+        ld d,(ix+PXF_X1+1)
+        ex de,hl
+        or a
+        sbc hl,de               ; x1 - x0 > 0
+        jr z,pxx_no
+        bit 7,h
+        jr nz,pxx_no
+        scf
+        ret
+pxx_no:
+        or a
+        ret
+
+pxf_y01:                        ; B = the box's lines: y0, y1 (page lines) against the side's; C when they meet
+        ld a,(iy+2)
+        add a,b
+        ld c,a                  ; (the box's end, at most 256: within the play field's lines)
+        ld l,(ix+PXF_H)
+        ld h,(ix+PXF_H+1)
+        ld a,(ix+PXF_PY)
+        ld e,a
+        ld d,0
+        add hl,de               ; (the side's end, page lines)
+        ld a,h
+        or a
+        ld a,l
+        jr z,pxy1
+        ld a,0FFh
+pxy1:
+        cp c
+        jr c,pxy2
+        ld a,c
+pxy2:
+        ld (ix+PXF_Y1),a
+        ld a,(iy+2)
+        cp e
+        jr nc,pxy3
+        ld a,e
+pxy3:
+        ld (ix+PXF_Y0),a
+        cp (ix+PXF_Y1)
+        ret
+
+pxf_min:                        ; HL = the less of HL, DE (signed)
+        push hl
+        or a
+        sbc hl,de
+        pop hl
+        jp m,pxm1
+        ex de,hl
+pxm1:
+        ret
+pxf_max:                        ; HL = the greater of HL, DE (signed)
+        push hl
+        or a
+        sbc hl,de
+        pop hl
+        ret p
+        ex de,hl
+        ret

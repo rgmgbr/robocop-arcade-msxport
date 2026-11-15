@@ -166,7 +166,10 @@ it3:
 
 feed_step:                      ; the VDP's next bit of play-field work, never waiting on it: a column
         ld a,(pv_due)           ; (cf2d: the projectiles drawn by the VDP, their picture's job before all:
-        rrca                    ; msx/pvdp.asm x_pv_run, its commands one after another)
+        and 010h                ; msx/pvdp.asm x_pv_run, its commands one after another; cf2e: a repair of
+        call nz,pv_fix_i        ; another object's command over their boxes first, once the VDP is idle)
+        ld a,(pv_due)
+        rrca
         call c,pv_run_w
         ld a,(cj_row)           ; being drawn first (the screen's edge never waits for the column it
         cp CJ_END               ; shows next), then a play-field object's job (its next command,
@@ -260,6 +263,29 @@ fs38_copy:                      ; the flip that freed the other page must be on 
         rrca
         ret c
         jp v38_copy
+
+pv_fix_i:                       ; (cf2e) x_pv_fix once the VDP is idle (its bands done)
+        call vdp_busy
+        rrca
+        ret c
+pv_fix_w:                       ; (cf2e) msx/pvdp.asm x_pv_fix in FAR4, the caller's banks kept (BC, DE, HL
+        push bc                 ; kept: vdp_cmd_go's HL)
+        push de
+        push hl
+        ld hl,(sh_8)
+        push hl
+        ld a,FAR4_BANK
+        call mapa
+        call pv_fix4
+        pop hl
+        ld a,l
+        call map8
+        ld a,h
+        call mapa
+        pop hl
+        pop de
+        pop bc
+        ret
 
 pv_run_w:                       ; (cf2d) msx/pvdp.asm x_pv_run in FAR4, the caller's banks kept
         ld hl,(sh_8)            ; (sh_8, sh_a)

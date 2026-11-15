@@ -180,11 +180,18 @@ vdp_cmd:                        ; HL -> 15 bytes for R#32-R#46, after the VDP is
         call vdp_wait
         pop hl
 vdp_cmd_go:                     ; the same, the caller having seen the VDP idle: kept (last_cmd), cut
-        ld a,1                  ; into bands when large, issued (cmd_lock meanwhile)
+        ld a,(pv_due)           ; into bands when large, issued (cmd_lock meanwhile). cf2e: the last
+        and 010h                ; command, recorded as meeting the lines of the projectiles the VDP draws
+        call nz,pv_fix_w        ; (item D), repaired first (msx/pvdp.asm x_pv_fix; HL kept); this one
+        ld a,1                  ; recorded so (pv_chk)
         ld (cmd_lock),a
         ld de,last_cmd
         ld bc,15
         ldir
+        ld a,(pv_due)
+        and 098h
+        cp 080h
+        call z,pv_chk
         call band_cut
         call vdp_issue
         xor a
@@ -215,6 +222,67 @@ vi_later:
         ld a,1
         ld (cmd_redo),a
         ei
+        ret
+
+pv_chk:                         ; (cf2e, vdp_cmd_go) last_cmd, the command as asked, onto a shown page (0-1)
+        ld a,(pv_ly1)           ; or from one (not page to page: a build's copies carry the pictures), its
+        or a                    ; page lines meeting [pv_ly0, pv_ly1): recorded for x_pv_fix (pv_due bit 4,
+        ret z                   ; pv_dy0 its DY: band_cut and band_next move the rest)
+        ld a,(last_cmd+14)
+        and 0F0h
+        cp 0C0h                 ; (HMMV, LMMV: a fill; HMMM, LMMM: a copy; no other kind)
+        jr z,pck_w
+        cp 080h
+        jr z,pck_w
+        cp 0D0h
+        jr z,pck_c
+        cp 090h
+        ret nz
+pck_c:
+        ld a,(last_cmd+3)       ; (the source's page)
+        cp 2
+        jr nc,pck_w
+        ld a,(last_cmd+7)
+        cp 2
+        ret c                   ; (page to page)
+        ld a,(last_cmd+2)       ; (a read: its source's lines)
+        jr pck_l
+pck_w:
+        ld a,(last_cmd+7)
+        cp 2
+        ret nc                  ; (off the shown pages)
+        ld a,(last_cmd+6)
+pck_l:                          ; A = its first page line (DIY: its last): [A - NY + 1, A + 1) or [A, A + NY)
+        ld hl,(last_cmd+10)
+        ld c,a
+        ld a,h
+        or a
+        jr nz,pck_r             ; (256 lines or more: they meet)
+        ld a,(last_cmd+13)
+        and 8
+        ld a,c
+        jr z,pck1
+        sub l
+        inc a                   ; (DIY: its first line)
+        jr nc,pck1
+        xor a                   ; (from line 0: the page above wraps to 255; boxes lie in 34-233)
+pck1:
+        ld c,a
+        ld hl,pv_ly1
+        cp (hl)
+        ret nc                  ; (it starts past the boxes' end)
+        ld a,(last_cmd+10)      ; its end, past it (over 255: they meet)
+        add a,c
+        jr c,pck_r
+        dec hl
+        cp (hl)
+        ret c                   ; (it ends before the boxes' first line)
+        ret z
+pck_r:
+        ld hl,(last_cmd+6)
+        ld (pv_dy0),hl
+        ld hl,pv_due
+        set 4,(hl)
         ret
 
 band_cut:                       ; V9938: last_cmd, a block command (HMMV, HMMM: bytes, about 6 us each;
