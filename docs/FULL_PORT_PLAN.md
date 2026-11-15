@@ -1598,6 +1598,14 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   4. The audit and b7.
 - **Tokens so far:** b12 546k, b2 967k, b3 629k, b3b 688k, b4 877k.
 
+**b4b's step (2026-11-15; report build/archive/m2/f5/b4b.md, lab build/m2/f5/b4b):**
+- **1. The solids of ROM maps, map 2's crates, drums, pickups and bars** (msx/solids.asm in FAR6, msx/ramx.asm's
+  second part C500h-C6FFh, map_word's and gnd_probe's hooks; tools/levelprops.py, msxlevel.py, mkrom.py by
+  object and cell; F5_DESIGN 7.3 "As built"): the bar drops at x 728 (63 px), a frame every 2 ticks, he stops
+  at x 770, two punches (4 of 8), 400 points, its explosion; crate 7 broken by a crouched punch from x 784,
+  its weapon 2 pickup taken at x 806 (500 points, 30 rounds), the drum punched (300 points); every picture of
+  the lab's (bar frames 1-6, the breaks, the pickup) exact on the Expert, the HB-F1XDJ and the C-BIOS MSX2.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:

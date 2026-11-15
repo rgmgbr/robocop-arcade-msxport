@@ -1010,6 +1010,33 @@ msx/fojob.asm (FAR5), msx/vscroll_far.asm (FAR2); build/archive/m2/f5a/a8a9.md h
   (x, y + 24) (bm_req), 400 points, the cells gone 2 ticks later. Its 2-tick hit flash left out, as the
   crates'. Code about 0.3 KB over the solids; ROM: at most 14 tiles a bar (about 3.5 KB for map 2's
   two).
+- **As built (F5's b4b, 2026-11-15): by object and by cell, not stacks and an overlay table.** The
+  crates' pictures overlap by a pixel (drawn from x - 15: crate 7 and the drum share column 36, crate 6
+  and the crate at 1184 column 57), so a cell's picture depends on every object over it: tools/
+  levelprops.py writes maps 2-7's solids as 12 objects (the 8 solids, their 2 pickups, the 2 bars) and
+  56 cells, each cell's pictures by its objects' presence (one object 2, two objects 4, a bar's cell its
+  background, foot and shaft); tools/msxlevel.py converts them (map 2: 50 more tiles, 347 of 512; the
+  map's own tiles and palette unchanged); tools/mkrom.py puts the blob after the map's rows (sd_tab).
+  - **The picture:** map_word (+9 bytes) ends in msx/ramx.asm's sd_hook (the overlay's second part,
+    C500h-C6FFh): a row with cells (PAL_RAM + SDR_RIX) has its cell's tile by the states its objects take
+    in the map's words (SO_MP), read from the ROM blob; a state change takes the map's words at once and
+    a job copies the cells whose tile changes onto the pages (msx/solids.asm sd_feed, map 1's x_cr_feed
+    by cell), waiting while a row job is pending. No table of patched cells.
+  - **The ground:** gnd_probe (+22 bytes) and pg_cell answer a 0 cell inside a solid's ground box as the
+    street ($181, $281 as $81: msx/ramx.asm sd_in, by the rows' object masks PAL_RAM + SDR_MSK), so his
+    walls and floors (pground_far.asm), the walkers', the bullets' and the grenade's tests meet the solids
+    as the arcade's ground_probe does. His knock-back's wall (cr_wallj) tests them too.
+  - **The logic** (msx/solids.asm in FAR6, through RAM2's cr_tick, cr_feed and cr_wallj, which x_game_init
+    points at the overlay's stubs in maps 2-7): crates and drums (his punch; a crate's explosion and its
+    pickup 8 px lower; a drum's 300 points, no explosion), pickups (weapon 1 or 2 with 30 rounds, 500
+    points, $0D; 320 ticks, then 192 blinking), the ITEM marker (mk_one's rule), the bars (their drop, two
+    punches of 4, 400 points, the explosion, hidden 2 ticks with their ground). Not yet: the drum's
+    flight (types $E, $F), weapon 2's own shot and picture.
+  - **RAM:** no new name over bytes the same-logic check compares in map 1 (it names bytes by labels):
+    the states at H_BLK + SDO_* (C1B0h, in the dumps' .ramc), the objects and the rows' tables at PAL_RAM +
+    SDR_* (C960h-CB5Fh), the count at cr_jk + 1 (E9FFh), gnd_probe's x at lf_k + 1, the rest in the
+    overlay. The routines keep their registers in RAM, not on the stack: the stack reaches F328h on the
+    C-BIOS MSX2 (the VBL's sound under deep callers; b4's build as well).
 
 ### 7.4 Crates and weapon 2
 

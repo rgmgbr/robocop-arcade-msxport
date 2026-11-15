@@ -91,6 +91,22 @@ outm32:    equ RAMX_AT         ; its entry points (ramx.asm's jump table, in thi
 en2_rec:   equ RAMX_AT+3
 h_step:    equ RAMX_END-3      ;   (F5's b2) the hostage's slot H, after the street slot's step: the
                                ;   overlay's last entry, at its end (msx/ramx.asm)
+RAMX2_END: equ 0C700h          ; (F5's b4b) the overlay's second part, RAMX_END on: maps 2-7's solids
+sd_hook:   equ RAMX_END        ;   map_word's end: a solid's cell, its tile
+sd_in:     equ RAMX_END+3      ;   gnd_probe, pg_cell on a 0 cell: a solid's ground box
+sd_fw:     equ RAMX_END+6      ;   (FAR6's sd_feed) fo_where in FAR5
+sdc_tick:  equ RAMX_END+9      ;   RAM2's cr_tick, cr_feed, cr_wallj in maps 2-7 (x_game_init writes them)
+sdc_feed:  equ RAMX_END+13
+sdc_wallj: equ RAMX_END+17
+mw_row:    equ RAMX2_END-8     ;   its variables, the overlay's last bytes (maps 2-7 only): map_word's row,
+sd_bank:   equ RAMX2_END-7     ;   the solids' blob's bank (tools/mkrom.py sd_tab) and its cells' address at
+sd_cell:   equ RAMX2_END-6     ;   8000h (a word), their count, pg_cell's y (a word)
+sd_nc:     equ RAMX2_END-4
+gp_y:      equ RAMX2_END-3
+sd_s8:     equ RAMX2_END-9     ;   msx/solids.asm's job's temporaries (FAR6: not on the stack): the bank at
+sd_k1s:    equ RAMX2_END-10    ;   8000h, k1's state, BC and HL (words)
+sd_tbc:    equ RAMX2_END-12
+sd_thl:    equ RAMX2_END-14
 BITREV:    equ 0CC00h          ; maps 2-7: each byte's bits reversed (x_game_init), for outm32
 LDT_HI:    equ RAMX_AT/256-1   ; maps 2-7: ldtab's page (C200h, MAPRAM+512: each byte's nibbles swapped,
                                ; x_game_init), the VDP line loader's table (msx/bikevdp.asm ld_mir; a page
@@ -145,6 +161,10 @@ ty_pts:    equ FAR_AT+24
 ty_o1:     equ FAR_AT+27       ;   F5's b1, type $01 on map 2's rules (o1_new): its doorway and the van's
 ty_o1s:    equ FAR_AT+30       ;   riders (msx/obj01.asm o1_x), its first action at its spawn (en_spawn), the
 ty_o1k:    equ FAR_AT+33       ;   kneel (action 7)
+sd_init6:  equ FAR_AT+36       ; msx/solids.asm's (in FAR6, F5's b4b): maps 2-7's solids at the map's start,
+sd_tick6:  equ FAR_AT+39       ;   each tick, the redraw job, the knock-back's wall (msx/ramx.asm's stubs)
+sd_feed6:  equ FAR_AT+42
+sd_wallj6: equ FAR_AT+45
 scr_init:  equ FAR_AT          ; msx/far4.asm's (FAR4_BANK, the set-up bank, room r1; x_game_init calls
 spr_init:  equ FAR_AT+3        ;   them through msx/isr.asm far4_go): the screen's set-up, the sprite tables,
 map_set:   equ FAR_AT+6        ;   the map's set (its palette, its pictures' banks), the texts' entry 11

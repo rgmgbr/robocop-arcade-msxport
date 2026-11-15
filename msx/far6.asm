@@ -26,6 +26,10 @@ j_ty_pts:    jp x_ty_pts        ; (score_add's end) its points
 j_ty_o1:     jp x_ty_o1         ; (o1_ai, map 2's rules) type $01's doorway and the van's riders
 j_ty_o1s:    jp x_ty_o1s        ; (en_spawn, type $01) its first action
 j_ty_o1k:    jp x_ty_o1k        ; (o1_ai's action 7) the kneel
+j_sd_init6:  jp x_sd_init       ; (x_game_init, maps 2-7) the map's solids (msx/solids.asm, F5's b4b)
+j_sd_tick6:  jp x_sd_tick       ; (msx/ramx.asm's stubs: RAM2's cr_tick, cr_feed, cr_wallj in maps 2-7)
+j_sd_feed6:  jp x_sd_feed
+j_sd_wallj6: jp x_sd_wallj
 
 ; a record's fields
 TR_QUEUE:  equ 0                ; the spawner's queue: 0 the street, 1 up high, 2 the field slots; FFh none
@@ -1754,3 +1758,6 @@ ty_m2:
 ty_rp:                          ; the records by index (TR_*)
         dw tr_03, tr_04, tr_09
         endif
+
+; --- maps 2-7's solids (F5's b4b)
+        include "solids.asm"

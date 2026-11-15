@@ -127,6 +127,10 @@ x_end+*
 # (st_one set) keeps its words there: compared
 @MAPRAM+768..MAPRAM+1279?st_one
 @MAPRAM+3072..MAPRAM+3327?st_one
+# the overlay's second part (F5's b4b: maps 2-7's solids, msx/ramx.asm from x_end, RAMX_END, to RAMX2_END - 1:
+# code and its own variables). Its labels name map 1's words there too (rows 6-9, never written: no crate
+# lies there), which the builds before it named x_end+n (masked above): masked in every map, by address
+@x_end..x_end+511
 # maps 2-7: ldtab (MAPRAM+512 .. +767, x_game_init's nibble swap since F5's a10; msx/gameinit_far.asm checks
 # its place): a constant table, not logic; map 1's words there are compared
 @MAPRAM+512..MAPRAM+767?st_one

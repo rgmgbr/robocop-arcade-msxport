@@ -585,8 +585,9 @@ oof1:
 ; --- the ground (ground_probe $1C32 over the stage's cells: tools/ground.py, tools/mkrom.py's
 ; ground.inc: per map column a mask of its solid 16-px rows and one of its street rows, $81)
 gnd_probe:                      ; HL = world x, DE = world y: A = 0 none, 1 solid, 3 the street; BC, DE kept
-                                ; (solid: H = the cell's word's high byte, its bits 1-6 the cell's 0-5)
-        push bc
+                                ; (solid: H = the cell's word's high byte, its bits 1-6 the cell's 0-5; a
+        ld (lf_k+1),hl            ; 0 cell in a solid's ground box, maps 2-7: 3 and H 82h, as the arcade's
+        push bc                 ; $181 and $281, F5's b4b)
         push de
         ld bc,-256
         add hl,bc
@@ -672,11 +673,25 @@ gpb_cell:
         ld h,d
         ld a,d                  ; (the cell's bit 7 in bit 7, its bits 0-5 in bits 1-6)
         rla                     ; (bit 7: solid)
-        jr nc,gpb_no
+        jr nc,gpb_air
         rra
         and 07Eh
         cp 002h                 ; (the cell $81: the street)
         ld a,1
         jr nz,gpb_out
+gpb_st:
         ld a,3
         jr gpb_out
+gpb_air:                        ; a 0 cell: a solid's ground box there (maps 2-7's solids, msx/ramx.asm sd_in)
+        and 0FCh
+        jr nz,gpb_no
+        ld a,(cr_jk+1)
+        or a
+        jr z,gpb_no
+        pop de
+        push de
+        ld hl,(lf_k+1)
+        call sd_in
+        jr nz,gpb_no
+        ld h,082h
+        jr gpb_st

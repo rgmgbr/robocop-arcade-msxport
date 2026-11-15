@@ -1,0 +1,1076 @@
+; msx/solids.asm (included by msx/far6.asm, run from FAR6_BANK at A000h; F5's b4b): maps 2-7's solids, by
+; object: task_18's crates, drums and pickups and the bars that drop ($11), docs/F5_DESIGN.md 7.3-7.4,
+; MAP2_TRUTH.md 4.8 and 4.10. Map 1 keeps its stacks (msx/crates.asm, run from RAM2); in maps 2-7 RAM2's
+; cr_tick, cr_feed and cr_wallj run these (msx/ramx.asm's stubs, written by x_game_init).
+; - The blob (tools/mkrom.py solids_blob, from tools/msxlevel.py's .solids; sd_tab: its bank and place):
+;   the objects (SO_ROM bytes each), copied to PAL_RAM + SDR_OBJ with their own state after them (SO_LEN);
+;   the cells (12 bytes each: column, row, k1, k2, four tiles), read where they lie (sd_bank at 8000h);
+;   each map row's first cell (PAL_RAM + SDR_RIX). Their states at H_BLK + SDO_* (the dumps' .ramc: the
+;   checks draw them): none of these bytes has a label (map 1's words lie there; tools/gate/trram.py names
+;   bytes by labels).
+; - The picture: a cell under one or two objects takes, in map_word, the tile of the states they take in
+;   the map's words (SO_MP; msx/ramx.asm sd_hook). A state to draw that differs from the one on the pages
+;   (SDO_SH) takes the map's words at once and a job copies the cells whose tile changes onto the pages,
+;   from the tile cache, as map 1's crates (msx/crates.asm x_cr_feed: cr_jk, cr_jc, cr_js, cr_cb), the page
+;   being built first; a cell whose row is not drawn waits for its row's job (map_word draws it then).
+; - The ground (ground_probe's $181 and $281: a wall and a floor for him and the walkers, a stop for the
+;   bullets and his weapon 0 and 1 shots, a landing for the grenade): msx/ramx.asm sd_in, from gnd_probe
+;   and pg_cell on a 0 cell, by SDO_ST.
+; - A crate or a drum (solid_punch $1A59C): his fist's box over its box (half 16 x 16) in his states 0-1:
+;   not punching, his attack punches (close_any); punching, it breaks: sound $0B, its points; a crate's
+;   explosion at (x, y + 24) with $25 (msx/boom.asm bm_req) and its pickup 8 px lower; a drum flies off
+;   with none. (The drum's flight, types $E and $F, is not drawn yet; their 4-tick flash is left out as
+;   map 1's.)
+; - A pickup (solid_pickup $1A450, solid_timer $1A694): taken when his body touches its box (half 8 x 8):
+;   500 points, sound $0D, weapon 1 (type 0) or 2 (type 1) with 30 rounds; else from when he is within 64 x
+;   112 px, 320 ticks, then 192 blinking (not drawn 4 ticks of 8), then gone.
+; - The ITEM marker (msx/m1far.asm mk_one's rule, on SDO_MK) over a crate that holds an item, then its
+;   pickup.
+; - A bar (obj_11 $8D02): its stub (frame 1) from the map's start; when he is within 64 px of its x and
+;   48 of y + 40, frame 2, then a frame every 2 ticks to its last; 10 ticks after, a target of his punch
+;   only: 4 a punch of its 8, sound $0B; killed, 400 points, its explosion at (x, y + 24), hidden at once,
+;   its ground gone 2 ticks later. Its box in frame k (hit and ground): x - 8 to x + 8, y - 56 to y - 56
+;   + 16k. Its 2-tick flash is left out as the crates'.
+
+SC_LEN:    equ 12              ; a cell in the blob (tools/mkrom.py SC_LEN)
+SD_PWAIT:  equ 320             ; (solid_timer: $140 ticks, then $C0 blinking)
+SD_PBLINK: equ 192
+SD_BAR_E:  equ 8               ; a bar's energy (map 2's records: +$17 8)
+
+        include "solids.inc"    ; (sd_tab: tools/mkrom.py)
+
+x_sd_init:                      ; (x_game_init, maps 2-7, FAR6 at A000h) the map's solids from its blob
+        ld a,(st_map)
+        sub 2
+        ret c
+        ld e,a
+        add a,a
+        add a,e
+        ld e,a
+        ld d,0
+        ld hl,sd_tab
+        add hl,de
+        ld a,(hl)               ; its bank (0: none, sd_n stays 0)
+        or a
+        ret z
+        ld (sd_bank),a
+        inc hl
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        push de
+        ld hl,PAL_RAM+SDR_OBJ   ; the objects' and the rows' tables cleared
+        ld de,PAL_RAM+SDR_OBJ+1
+        ld bc,SD_MAX*SO_LEN+192-1
+        ld (hl),0
+        ldir
+        ld hl,H_BLK+SDO_ST      ; their states
+        ld de,H_BLK+SDO_ST+1
+        ld bc,SDO_PT+2*SD_MAX-SDO_ST-1
+        ld (hl),0
+        ldir
+        pop hl
+        ld a,(sh_8)
+        push af
+        ld a,(sd_bank)
+        call map8
+        ld b,(hl)               ; B = the objects, C = the cells
+        inc hl
+        ld c,(hl)
+        inc hl
+        push bc
+        ld de,PAL_RAM+SDR_OBJ
+sdi_o:
+        push bc
+        push de
+        ld bc,SO_ROM
+        ldir
+        ex (sp),hl
+        ld bc,SO_LEN
+        add hl,bc
+        ex de,hl
+        pop hl
+        pop bc
+        djnz sdi_o
+        ld (sd_cell),hl
+        pop bc
+        push bc
+        ld a,c
+        ld (sd_nc),a
+        ld l,c                  ; the rows' first cells, after the cells
+        ld h,0
+        add hl,hl
+        add hl,hl
+        ld e,l
+        ld d,h
+        add hl,hl
+        add hl,de
+        ld de,(sd_cell)
+        add hl,de
+        ld de,PAL_RAM+SDR_RIX
+        ld a,(st_rows)
+        ld c,a
+        ld b,0
+        ldir
+        pop bc
+        pop af
+        call map8
+        ld c,0                  ; each object: its state, the rows its ground box meets
+sdi_s:
+        call sd_ix
+        ld a,(ix+SO_KIND)
+        cp 1
+        ld a,0
+        jr z,sdi_s1             ; (a pickup: none until its crate breaks)
+        ld (ix+SO_HP),SD_BAR_E
+        inc a
+sdi_s1:
+        ld (ix+SO_MP),a
+        ld hl,H_BLK+SDO_ST
+        call sd_hlc
+        ld (hl),a
+        ld hl,H_BLK+SDO_SH
+        call sd_hlc
+        ld (hl),a
+        or a
+        call nz,sd_rows
+        inc c
+        ld a,c
+        cp b
+        jr nz,sdi_s
+        ld (cr_jk+1),a
+        ret
+
+sd_rows:                        ; IX -> an object (C its index): its bit in the rows its ground box meets
+        ld l,(ix+SO_Y)          ; (a crate's, a drum's: y - h + 1 to y + h; a bar's in its last frame: y - 55
+        ld h,(ix+SO_Y+1)        ; to y - 56 + 16 x its last)
+        ld a,(ix+SO_KIND)
+        or a
+        jr z,sdr_c
+        ld de,-55
+        add hl,de
+        push hl
+        ld a,(ix+SO_NEXT)
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        dec a
+        ld e,a
+        ld d,0
+        add hl,de               ; its bottom
+        jr sdr_go
+sdr_c:
+        ld e,(ix+SO_GH)
+        ld d,0
+        push hl
+        or a
+        sbc hl,de
+        inc hl
+        ex (sp),hl              ; (stack: its top)
+        add hl,de               ; its bottom
+sdr_go:                         ; HL = its bottom, (SP) its top
+        call sdr_row
+        pop hl
+        push af
+        call sdr_row            ; A = its first row, D = its last
+        pop de
+        ld e,a
+sdr1:
+        push de
+        ld l,e                  ; row E's word: bit C
+        ld h,0
+        add hl,hl
+        ld de,PAL_RAM+SDR_MSK
+        add hl,de
+        call sd_bit
+        ld a,(hl)
+        or e
+        ld (hl),a
+        inc hl
+        ld a,(hl)
+        or d
+        ld (hl),a
+        pop de
+        ld a,e
+        cp d
+        ret z
+        inc e
+        jr sdr1
+sdr_row:                        ; HL = a y: A = its map row, (y - 256) / 16 (0 above the map)
+        ld de,-256
+        add hl,de
+        ld a,0
+        ret nc
+        ld a,l
+        srl h
+        rra
+        srl h
+        rra
+        srl h
+        rra
+        srl h
+        rra
+        ret
+sd_bit:                         ; C = an object: DE = 1 << C (HL kept)
+        ld de,1
+        ld a,c
+        or a
+        ret z
+sdb1:
+        sla e
+        rl d
+        dec a
+        jr nz,sdb1
+        ret
+
+sd_ix:                          ; C = an object: IX -> it (BC, DE, HL kept)
+        push hl
+        push de
+        ld l,c
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld de,PAL_RAM+SDR_OBJ
+        add hl,de
+        push hl
+        pop ix
+        pop de
+        pop hl
+        ret
+
+sd_hlc:                         ; HL += C (A kept)
+        push af
+        ld a,l
+        add a,c
+        ld l,a
+        jr nc,sdh1
+        inc h
+sdh1:
+        pop af
+        ret
+
+x_sd_tick:                      ; (frame.asm's cr_tick, maps 2-7) each tick, after the enemies (close_any):
+        ld hl,cr_tk             ; each object: his punch, his body, its time, then its drawing and its
+        inc (hl)                ; marker
+        xor a
+        ld (mk_n),a
+        ld a,(cr_jk+1)
+        or a
+        ret z
+        ld c,0
+sdt1:
+        call sd_ix
+        ld a,(ix+SO_KIND)
+        or a
+        call z,sd_punch
+        cp 1
+        call z,sd_pick
+        cp 2
+        call z,sd_bar
+        call sd_show
+        call sd_mark
+        inc c
+        ld a,(cr_jk+1)
+        cp c
+        jr nz,sdt1
+        ret
+
+sd_st:                          ; C = an object: HL -> its state, A = it
+        ld hl,H_BLK+SDO_ST
+        call sd_hlc
+        ld a,(hl)
+        ret
+
+sd_box:                         ; IX -> an object: bx_b = its box, centre (x, y + DE), half (B, A) (C kept)
+        push hl
+        ld l,(ix+SO_X)
+        ld h,(ix+SO_X+1)
+        ld (bx_b),hl
+        ld l,(ix+SO_Y)
+        ld h,(ix+SO_Y+1)
+        add hl,de
+        ld (bx_b+2),hl
+        ld (bx_b+5),a
+        ld a,b
+        ld (bx_b+4),a
+        pop hl
+        ret
+
+sd_fist:                        ; (sd_punch, sd_bar) bx_b set: Z his fist misses it or he cannot punch (his
+        ld a,(r_state)          ; states 2 on, aiming up); NZ it meets it (C kept)
+        cp 2
+        jr nc,sdf_no
+        ld a,(r_aim)
+        or a
+        ret z
+        push bc
+        call fist_box
+        call box_hit
+        pop bc
+        ret
+sdf_no:
+        xor a
+        ret
+
+sd_punch:                       ; IX -> a crate or a drum (C its index): his punch (solid_punch $1A59C); A
+        call sd_st              ; kept as its kind (0)
+        or a
+        jr z,sdp_out
+        ld de,0
+        ld a,16
+        ld b,a
+        call sd_box
+        call sd_fist
+        jr z,sdp_out
+        ld a,(r_f236)           ; punching: broken
+        bit 1,a
+        jr nz,sdp_brk
+        ld a,1                  ; else his attack punches
+        ld (close_any),a
+sdp_out:
+        xor a
+        ret
+sdp_brk:
+        call sd_st
+        ld (hl),0
+        ld a,00Bh               ; (sound $0B; a crate's explosion's $25 replaces it on FM 2)
+        call sfx
+        ld a,(ix+SO_TYPE)
+        cp 00Ch
+        jr z,sdp_pts            ; (the drum: no explosion; it flies off: not drawn yet)
+        ld a,025h
+        call sfx
+        push bc
+        ld l,(ix+SO_X)          ; its explosion (msx/boom.asm), at its x and y + 24
+        ld h,(ix+SO_X+1)
+        ld e,(ix+SO_Y)
+        ld d,(ix+SO_Y+1)
+        ex de,hl
+        ld bc,24
+        add hl,bc
+        ex de,hl
+        call sd_bmreq
+        pop bc
+        ld a,(ix+SO_NEXT)       ; its pickup: shown, its time not started
+        cp 0FFh
+        jr z,sdp_pts
+        push bc
+        ld c,a
+        call sd_st
+        ld (hl),1
+        ld hl,H_BLK+SDO_PT
+        call sd_hlc
+        call sd_hlc
+        xor a
+        ld (hl),a
+        inc hl
+        ld (hl),a
+        pop bc
+sdp_pts:
+        call sd_pts
+        jr sdp_out
+
+sd_bmreq:                       ; HL = x, DE = y: the crates' explosion asked of msx/boom.asm (msx/ram2.asm
+        push hl                 ; bm_req's: the first of BM_Q0 and BM_Q1 free; none free, none)
+        ld hl,(BM_Q0)
+        ld a,h
+        or l
+        ld hl,BM_Q0
+        jr z,sbq1
+        ld hl,(BM_Q1)
+        ld a,h
+        or l
+        ld hl,BM_Q1
+        jr z,sbq1
+        pop hl
+        ret
+sbq1:
+        pop bc
+        ld (hl),c
+        inc hl
+        ld (hl),b
+        inc hl
+        ld (hl),e
+        ret
+
+sd_pts:                         ; IX -> an object: its points (none: none; C kept)
+        ld e,(ix+SO_PTS)
+        ld d,(ix+SO_PTS+1)
+        ld a,d
+        or e
+        ret z
+        push bc
+        call score_de
+        pop bc
+        ret
+
+sd_pick:                        ; IX -> a pickup (C its index): his body on it, else its time; A kept (1)
+        call sd_st
+        or a
+        jr z,spk_out
+        push hl
+        push bc
+        call robo_body
+        ld de,0
+        ld a,8
+        ld b,a
+        call sd_box
+        call box_hit
+        pop bc
+        pop hl
+        jr z,spk_time
+        ld (hl),0               ; taken: 500 points, sound $0D, its weapon with 30 rounds
+        ld a,00Dh
+        call sfx
+        ld a,(ix+SO_TYPE)
+        inc a
+        ld (wp_kind),a
+        ld (wp_cur),a           ; (type 0 weapon 1, type 1 weapon 2)
+        ld a,030h
+        ld (wp_ammo),a
+        call sd_pts
+spk_out:
+        ld a,1
+        ret
+spk_time:
+        ld hl,H_BLK+SDO_PT
+        call sd_hlc
+        call sd_hlc
+        ld e,(hl)
+        inc hl
+        ld d,(hl)               ; DE = its time, HL -> its high byte
+        ld a,d
+        or e
+        jr nz,spk3
+        push hl                 ; not started: is he near (solid_near: 64 x 112 px)?
+        ld l,(ix+SO_X)
+        ld h,(ix+SO_X+1)
+        ld de,(rx)
+        or a
+        sbc hl,de
+        call abs_hl
+        ld de,64
+        or a
+        sbc hl,de
+        pop hl
+        jr nc,spk_out
+        push hl
+        ld l,(ix+SO_Y)
+        ld h,(ix+SO_Y+1)
+        ld de,(ry)
+        or a
+        sbc hl,de
+        call abs_hl
+        ld de,112
+        or a
+        sbc hl,de
+        pop hl
+        jr nc,spk_out
+        ld de,SD_PWAIT+1
+spk3:
+        dec de
+        ld a,d                  ; at 0: blinking (8000h + 192); at 8000h: gone
+        or e
+        jr nz,spk4
+        ld de,08000h+SD_PBLINK
+spk4:
+        ld a,d
+        cp 080h
+        jr nz,spk5
+        ld a,e
+        or a
+        jr nz,spk5
+        ld (hl),a
+        dec hl
+        ld (hl),a
+        call sd_st
+        ld (hl),0
+        jr spk_out
+spk5:
+        ld (hl),d
+        dec hl
+        ld (hl),e
+        jr spk_out
+
+sd_bar:                         ; IX -> a bar (C its index): its drop, its frames, his punch, its end; A kept (2)
+        call sd_st
+        or a
+        jr z,sbr_out
+        ld a,(ix+SO_HID)        ; killed: hidden, its ground there 2 ticks, then gone
+        or a
+        jr z,sbr1
+        dec (ix+SO_HID)
+        jr nz,sbr_out
+        ld (hl),0
+        jr sbr_out
+sbr1:
+        ld a,(ix+SO_T)
+        or a
+        jr nz,sbr_drop
+        push hl                 ; not dropped: he within 64 px of its x and 48 of its y + 40 (sound $2A:
+        ld l,(ix+SO_X)          ; an FM key-off, nothing to play)
+        ld h,(ix+SO_X+1)
+        ld de,(rx)
+        or a
+        sbc hl,de
+        call abs_hl
+        ld de,64
+        or a
+        sbc hl,de
+        jr nc,sbr_no
+        ld l,(ix+SO_Y)
+        ld h,(ix+SO_Y+1)
+        ld de,40
+        add hl,de
+        ld de,(ry)
+        or a
+        sbc hl,de
+        call abs_hl
+        ld de,48
+        or a
+        sbc hl,de
+        jr nc,sbr_no
+        pop hl
+        ld (ix+SO_T),1          ; frame 2 in that tick
+        ld (hl),2
+        jr sbr_out
+sbr_no:
+        pop hl
+sbr_out:
+        ld a,2
+        ret
+sbr_drop:                       ; a frame every 2 ticks to its last; 10 ticks after the drop, a target
+        inc a
+        jr z,sbr_d1             ; (its count stays at 255)
+        ld (ix+SO_T),a
+sbr_d1:
+        ld a,(ix+SO_T)          ; frame 2 + (ticks - 1) / 2, its last at most
+        dec a
+        srl a
+        add a,2
+        cp (ix+SO_NEXT)
+        jr c,sbr_d2
+        ld a,(ix+SO_NEXT)
+sbr_d2:
+        ld (hl),a
+        ld a,(ix+SO_T)
+        cp 11
+        jr c,sbr_out
+        ld a,(hl)               ; his punch: its box in frame k, (x, y - 56 + 8k), half 8 x 8k
+        add a,a
+        add a,a
+        add a,a
+        push hl
+        push af
+        ld e,a
+        ld d,0
+        ld hl,-56
+        add hl,de
+        ex de,hl
+        pop af
+        ld b,8
+        call sd_box
+        pop hl
+        call sd_fist
+        jr z,sbr_nohit
+        ld a,(r_f236)
+        bit 1,a
+        jr nz,sbr_hit
+        ld a,1                  ; not punching: his attack punches
+        ld (close_any),a
+sbr_nohit:
+        ld (ix+SO_HIT),0
+        jr sbr_out
+sbr_hit:
+        ld a,(ix+SO_HIT)        ; once a punch
+        or a
+        jr nz,sbr_out
+        inc (ix+SO_HIT)
+        ld a,00Bh
+        call sfx
+        ld a,(ix+SO_HP)
+        sub 4
+        ld (ix+SO_HP),a
+        jr z,sbr_kill
+        jr nc,sbr_out
+sbr_kill:                       ; killed: 400 points, its explosion at (x, y + 24), hidden at once
+        ld (ix+SO_HID),2
+        call sd_pts
+        push bc
+        ld l,(ix+SO_X)
+        ld h,(ix+SO_X+1)
+        ld e,(ix+SO_Y)
+        ld d,(ix+SO_Y+1)
+        ex de,hl
+        ld bc,24
+        add hl,bc
+        ex de,hl
+        call sd_bmreq
+        pop bc
+        jp sbr_out
+
+sd_show:                        ; C = an object, IX -> it: the state to draw (a pickup on its blink's off
+        ld a,(cr_jk)            ; turns, a killed bar: 0) against the one on the pages: a redraw when they
+        or a                    ; differ and no other is under way
+        ret nz
+        call sd_st
+        ld b,a
+        ld a,(ix+SO_HID)
+        or a
+        jr z,ssh1
+        ld b,0
+ssh1:
+        ld a,(ix+SO_KIND)
+        cp 1
+        jr nz,ssh2
+        ld hl,H_BLK+SDO_PT+1
+        call sd_hlc
+        call sd_hlc
+        bit 7,(hl)
+        jr z,ssh2
+        ld a,(cr_tk)
+        and 4
+        jr z,ssh2
+        ld b,0
+ssh2:
+        ld hl,H_BLK+SDO_SH
+        call sd_hlc
+        ld a,(hl)
+        cp b
+        ret z
+        ld (ix+SO_MP),b         ; the map's words take it at once (sd_hook); the job copies its cells
+        ld a,b
+        ld (cr_jst),a
+        ld a,c
+        inc a
+        ld (cr_jk),a
+        xor a
+        ld (cr_jc),a
+        inc a
+        ld (cr_js),a
+        ret
+
+sd_mark:                        ; C = an object, IX -> it: the ITEM marker (msx/m1far.asm mk_one's rule) over a
+        ld a,(ix+SO_KIND)       ; crate that holds an item and then its pickup; one at a time (IX spent)
+        or a
+        ret nz
+        ld a,(ix+SO_NEXT)
+        cp 0FFh
+        ret z
+        ld e,a                  ; E = its pickup
+        push de
+        call sd_st
+        ld b,0                  ; B: 40h its pickup, 0 its crate
+        or a
+        jr nz,smk1
+        push bc
+        ld c,e
+        call sd_st
+        pop bc
+        or a
+        jp z,smk_out
+        ld b,040h
+smk1:
+        ld hl,H_BLK+SDO_MK
+        call sd_hlc
+        ld a,(hl)
+        and 040h
+        cp b
+        jr z,smk2
+        ld (hl),b               ; another object (the crate broken): its marker off, solid_near's test from
+        jp smk_out              ; the next tick
+smk2:
+        bit 6,b
+        jr z,smk3
+        pop de
+        push de
+        push bc
+        ld c,e
+        call sd_ix              ; IX -> its pickup
+        pop bc
+smk3:
+        ld e,(ix+SO_X)
+        ld d,(ix+SO_X+1)
+        bit 7,(hl)
+        jr nz,smk5
+        push hl
+        ld hl,(rx)              ; solid_near: |x - his x| < 64 and |y - his y| < 112
+        or a
+        sbc hl,de
+        call abs_hl
+        ld de,64
+        or a
+        sbc hl,de
+        jp nc,smk_no
+        ld l,(ix+SO_Y)
+        ld h,(ix+SO_Y+1)
+        ld de,(ry)
+        or a
+        sbc hl,de
+        call abs_hl
+        ld de,112
+        or a
+        sbc hl,de
+        jr nc,smk_no
+        pop hl
+        ld a,(hl)
+        or 084h                 ; on, b = 4
+        ld (hl),a
+smk5:
+        bit 3,(hl)
+        jr nz,smk6
+        ld a,(cr_tk)
+        and 3
+        jr nz,smk6
+        dec (hl)
+        ld a,(hl)
+        and 7
+        jr nz,smk6
+        set 3,(hl)
+smk6:
+        ld a,(cr_tk)
+        and 8
+        jr nz,smk_out
+        bit 6,(hl)
+        jr z,smk7
+        pop de                  ; a pickup on its blink's off turns: not drawn
+        push de
+        push hl
+        push bc
+        ld c,e
+        ld hl,H_BLK+SDO_PT+1
+        call sd_hlc
+        call sd_hlc
+        ld a,(hl)
+        pop bc
+        pop hl
+        bit 7,a
+        jr z,smk7
+        ld a,(cr_tk)
+        and 4
+        jr nz,smk_out
+smk7:
+        ld a,(mk_n)
+        or a
+        jr nz,smk_out
+        ld a,(hl)
+        and 7
+        add a,a
+        ld b,a                  ; B = 2b
+        ld l,(ix+SO_X)
+        ld h,(ix+SO_X+1)
+        ld de,-7
+        add hl,de
+        ld (mk_wx),hl
+        ld l,(ix+SO_Y)
+        ld h,(ix+SO_Y+1)
+        push hl
+        ld de,-15
+        add hl,de
+        ld e,b
+        ld d,0
+        or a
+        sbc hl,de
+        ld (mk_wy),hl           ; $165's top: y - 15 - 2b
+        pop hl
+        inc hl
+        add hl,de
+        ld (mk_wy+2),hl         ; $166's: y + 1 + 2b
+        ld a,2
+        ld (mk_n),a
+smk_out:
+        pop de
+        ret
+smk_no:
+        pop hl
+        jr smk_out
+
+x_sd_feed:                      ; (feed_step's cr_feed, the VDP idle) the redraw job's next command: the cells
+        ld a,(rj_on)            ; under object cr_jk - 1 whose tile changes, each onto the page being built,
+        or a                    ; then onto the shown one or the ring (fo_where), an HMMM from the tile cache
+        ret nz                  ; a call. NZ: one issued, or waiting (a row job pending: its row's tiles
+        ld a,(cr_jk)            ; come from map_word); Z: the job done (the state is on the pages). Its
+        dec a                   ; temporaries are the overlay's (sd_s8, sd_tbc, sd_thl, sd_k1s), not the
+        ld c,a                  ; stack: feed_step's callers are deep, and the VBL's sound under them
+        ld a,(sh_8)             ; reaches F32Ah on the C-BIOS MSX2, 3 bytes over vm_rq
+        ld (sd_s8),a
+        ld a,(sd_bank)
+        call map8
+        call sdf_go
+        push af
+        ld a,(sd_s8)
+        call map8
+        pop af
+        ret
+sdf_go:                         ; C = the object, the blob at 8000h
+        ld a,(cr_jc)
+        ld b,a                  ; B = the cell, HL -> it
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        ld e,l
+        ld d,h
+        add hl,hl
+        add hl,de
+        ld de,(sd_cell)
+        add hl,de
+sdf1:
+        ld a,(sd_nc)
+        cp b
+        jp z,sdf_done
+        jp c,sdf_done
+        inc hl
+        inc hl
+        ld a,(hl)               ; k1
+        cp c
+        jr z,sdf_m2
+        inc hl
+        ld a,(hl)               ; k2 (a bar's cell: 80h on, never an object's index)
+        dec hl
+        cp c
+        jr z,sdf_m2
+        dec hl
+        dec hl
+sdf_next:
+        ld de,SC_LEN
+        add hl,de
+        inc b
+        ld a,b
+        ld (cr_jc),a
+        ld a,1
+        ld (cr_js),a
+        jr sdf1
+sdf_m2:
+        dec hl
+        dec hl
+sdf_mine:                       ; HL -> the cell: its tile on the pages (SDO_SH) and in the map's words (SO_MP)
+        ld (sd_tbc),bc
+        ld (sd_thl),hl
+        ld de,H_BLK+SDO_SH
+        call sdf_tile
+        ld (cr_tile),de
+        ld hl,(sd_thl)
+        ld de,0
+        call sdf_tile           ; (DE 0: SO_MP)
+        ld bc,(sd_tbc)
+        ld hl,(cr_tile)
+        or a
+        sbc hl,de
+        ld hl,(sd_thl)
+        jr z,sdf_next           ; the same: not copied
+        ld (cr_tile),de
+        ld a,(hl)               ; its column and row
+        ld (cr_strip+3),a
+        push hl
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld (cr_strip),hl        ; (as a play-field object's strip for fo_where: its map x, width, column)
+        pop hl
+        ld a,16
+        ld (cr_strip+2),a
+        inc hl
+        ld a,(hl)
+        dec hl
+        ld (cr_row),a
+        ld a,(st_flags)         ; (the vertical maps: its row drawn, dr0 to dr1; else its row's job draws it)
+        rrca
+        jr nc,sdf_rok
+        ld a,(cr_row)
+        ld de,dr0
+        ex de,hl
+        cp (hl)
+        ex de,hl
+        jr c,sdf_side
+        ld de,dr1
+        ex de,hl
+        cp (hl)
+        ex de,hl
+        jr z,sdf_rok
+        jr nc,sdf_side
+sdf_rok:
+        push bc
+        push hl
+        ld ix,cr_strip
+        ld a,(cr_js)
+        call sd_fw              ; Z: that page shows it, DE = its x there, fo_pg the page
+        pop hl
+        pop bc
+        jr nz,sdf_side
+        ld (cr_cb+4),de         ; DX
+        ld a,(cr_row)
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld (cr_cb+6),a          ; DY = 16 row, on its page
+        ld a,(fo_pg)
+        ld (cr_cb+7),a
+        ld de,(cr_tile)
+        call tc_get             ; A = its slot in the tile cache (as issue_tile)
+        ld e,a
+        and 15
+        rlca
+        rlca
+        rlca
+        rlca
+        ld (cr_cb),a            ; SX = 16 (slot mod 16)
+        ld a,e
+        and 0F0h
+        ld (cr_cb+2),a          ; SY = 512 + 16 (slot / 16)
+        ld a,2
+        ld (cr_cb+3),a
+        ld hl,16
+        ld (cr_cb+8),hl
+        ld (cr_cb+10),hl
+        xor a
+        ld (cr_cb+1),a
+        ld (cr_cb+12),a
+        ld (cr_cb+13),a
+        ld a,0D0h
+        ld (cr_cb+14),a
+        call sdf_adv
+        ld hl,cr_cb
+sdf_cmd:
+        call vdp_cmd_go
+        or 1
+        ret
+sdf_side:                       ; not on that page: the next side, else the next cell
+        call sdf_adv
+        jp sdf_go
+sdf_adv:
+        ld hl,cr_js
+        ld a,(hl)
+        or a
+        jr z,sda1
+        dec (hl)
+        ret
+sda1:
+        inc (hl)
+        ld hl,cr_jc
+        inc (hl)
+        ret
+sdf_done:                       ; the state is on the pages
+        ld hl,H_BLK+SDO_SH
+        call sd_hlc
+        ld a,(cr_jst)
+        ld (hl),a
+        xor a
+        ld (cr_jk),a
+        ret
+
+sdf_tile:                       ; HL -> a cell (8000h mapped), DE = H_BLK + SDO_SH (its objects' states on the
+        inc hl                  ; pages) or 0 (their states in the map's words, SO_MP): DE = its tile (BC, HL
+        inc hl                  ; spent; no stack beyond its call)
+        ld a,(hl)               ; k1
+        call sdf_state
+        ld (sd_k1s),a
+        inc hl
+        ld a,(hl)               ; k2
+        inc hl
+        cp 0FFh
+        jr z,sft_one
+        bit 7,a
+        jr z,sft_two
+        and 07Fh                ; a bar's cell i: f <= i its background, f = i + 1 its foot, else its shaft
+        ld b,a
+        ld a,(sd_k1s)
+        sub b
+        jr z,sft_t
+        jr c,sft_bg
+        dec a
+        ld a,1
+        jr z,sft_t
+        inc a
+        jr sft_t
+sft_bg:
+        xor a
+        jr sft_t
+sft_two:
+        call sdf_state
+        or a
+        ld a,0
+        jr z,sft_k1
+        ld a,2
+sft_k1:
+        ld b,a
+        ld a,(sd_k1s)
+        or a
+        ld a,b
+        jr z,sft_t
+        inc a
+        jr sft_t
+sft_one:
+        ld a,(sd_k1s)
+        or a
+        jr z,sft_t
+        ld a,1
+sft_t:
+        add a,a
+        ld c,a
+        ld b,0
+        add hl,bc
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ret
+sdf_state:                      ; A = an object, DE = the states' array or 0 (SO_MP): A = its state (HL, DE
+        ld c,a                  ; kept; BC spent)
+        ld b,0
+        ld a,d
+        or e
+        jr z,sfs_mp
+        ex de,hl
+        add hl,bc
+        ld a,(hl)
+        or a
+        sbc hl,bc
+        ex de,hl
+        ret
+sfs_mp:
+        ex de,hl
+        ld l,c
+        ld h,b
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld bc,PAL_RAM+SDR_OBJ+SO_MP
+        add hl,bc
+        ld a,(hl)
+        ld hl,0
+        ex de,hl
+        ret
+
+x_sd_wallj:                     ; (msx/knock.asm, his knock-back: cr_prx his x before its move) a solid's
+        ld hl,(rx)              ; ground box 12 px ahead of his feet and 3 up puts him back ($18BB2): Z when it
+        ld de,(cr_prx)          ; did, or when he did not move; NZ else (map 1's cr_wall on the solids)
+        or a
+        sbc hl,de
+        ret z
+        ld hl,(rx)
+        ld de,12
+        jr nc,swj1
+        ld de,-12
+swj1:
+        add hl,de
+        push hl
+        ld hl,(ry)
+        ld de,-3
+        add hl,de
+        ex de,hl
+        pop hl
+        call sd_in
+        ret nz
+        ld hl,(cr_prx)
+        ld (rx),hl
+        xor a
+        ld (rx_f),a
+        ret

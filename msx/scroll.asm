@@ -49,8 +49,9 @@ cn1:
         jp vdp_wait
 
 map_word:                       ; (maps 2-7) A = a row, BC = a column x 2: DE = its cell's word, from
-        push hl                 ; the ROM (map_load's row table at MAPRAM: a row's bank in the map's
-        ld l,a                  ; blob in bits 13-15, its offset in 0-12); BC, HL and sh_8 kept
+        ld (mw_row),a           ; the ROM (map_load's row table at MAPRAM: a row's bank in the map's
+        push hl                 ; blob in bits 13-15, its offset in 0-12), or a solid's tile (F5's b4b,
+        ld l,a                  ; msx/ramx.asm sd_hook); BC, HL and sh_8 kept
         ld h,0
         add hl,hl
         ld de,MAPRAM
@@ -81,7 +82,10 @@ map_word:                       ; (maps 2-7) A = a row, BC = a column x 2: DE = 
         pop af
         call map8
         pop hl
-        ret
+        ld a,(cr_jk+1)
+        or a
+        ret z
+        jp sd_hook
 
 issue_tile:
         ld a,(cj_row)

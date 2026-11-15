@@ -109,9 +109,10 @@ def labels(path: Path) -> dict[str, int]:
     return out
 
 
-def stage_indices(prefix: Path, v58: bool = False, crates=None) -> np.ndarray:
+def stage_indices(prefix: Path, v58: bool = False, crates=None, solid_cells=None) -> np.ndarray:
     """The stage's picture as indices (16 lines a map row, a map column 16 px); crates: each stack's state on the
-    pages (msx/crates.asm's cr_sh), its cells' tiles from tools/msxlevel.py's .crates."""
+    pages (msx/crates.asm's cr_sh), its cells' tiles from tools/msxlevel.py's .crates; solid_cells: maps 2-7's
+    solids' cells as their objects' states on the pages make them, [(col, row, tile)] (F5's b4b)."""
     til = prefix.with_suffix(".til").read_bytes()
     tmap = prefix.with_suffix(".map").read_bytes()
     n = len(til) // 128
@@ -142,7 +143,39 @@ def stage_indices(prefix: Path, v58: bool = False, crates=None) -> np.ndarray:
                 ts = [int(v) for v in f[2:]]
                 for i, t in enumerate(ts):
                     cells[r0 + i // nc, c0 + i % nc] = t
+    for c, r, t in solid_cells or []:
+        cells[r, c] = t
     return pix[cells].transpose(0, 2, 1, 3).reshape(16 * rows, cols * 16)
+
+
+def solids_of(prefix: Path):
+    """Maps 2-7's solids (tools/msxlevel.py's .solids; F5's b4b, msx/solids.asm): (objects [(type, x, y,
+    points, next, kind)], cells [(col, row, k1, k2, tiles)]; k2 -1 none), or None without the file."""
+    sfile = prefix.with_suffix(".solids")
+    if not sfile.exists():
+        return None
+    objs, cells = [], []
+    for line in sfile.read_text().splitlines():
+        f = line.split()
+        if f[0] == "obj":
+            objs.append(tuple(int(v) for v in f[1:]))
+        elif f[0] == "cell":
+            cells.append(tuple(int(v) for v in f[1:5]) + ([int(v) for v in f[5:]],))
+    return objs, cells
+
+
+def solid_tile(objs, cell, states) -> int:
+    """A solid's cell's tile by its objects' states (msx/ramx.asm sd_hook's rule): one object absent 0,
+    present 1; two none 0, k1 1, k2 2, both 3; a bar's cell i (from its frame 1's, y - 55) in frame f:
+    f <= i its background, f = i + 1 its foot, else its shaft."""
+    c, r, k1, k2, ts = cell
+    if objs[k1][5] == 2:
+        i = r - (objs[k1][2] - 55 - 256) // 16
+        f = states[k1]
+        return ts[0 if f <= i else 1 if f == i + 1 else 2]
+    if k2 < 0:
+        return ts[1 if states[k1] else 0]
+    return ts[(1 if states[k1] else 0) + (2 if states[k2] else 0)]
 
 
 def crate_boxes(prefix: Path) -> list:
@@ -241,7 +274,18 @@ def main(argv: list[str]) -> int:
     v9958 = ram_b("is9958") != 0
     boxes = crate_boxes(F["stage"])
     cr_drawn = [ram[lab["cr_sh"] - 0xE000 + k] for k in range(len(boxes))] if "cr_sh" in lab else None
-    stage = stage_indices(F["stage"], v9958, cr_drawn)
+    sol = solids_of(F["stage"])                 # maps 2-7's solids (F5's b4b): their states on the pages, in
+    sol_sh = sol_cells = None                   # the dump's .ramc (H_BLK + SDO_SH)
+    if sol is not None and not ram_b("st_one"):
+        rc = Path(prefix + ".ramc")
+        need = [n for n in ("H_BLK", "SDO_ST", "SDO_SH", "SDO_MK", "SDO_PT") if n not in lab]
+        if need or not rc.exists():
+            print(f"{prefix}: the check cannot judge: the solids' states (labels {need}, .ramc {rc.exists()})")
+            return 2
+        rcb = rc.read_bytes()
+        sol_sh = [rcb[lab["H_BLK"] + lab["SDO_SH"] - 0xC100 + k] for k in range(len(sol[0]))]
+        sol_cells = [(c[0], c[1], solid_tile(sol[0], c, sol_sh)) for c in sol[1]]
+    stage = stage_indices(F["stage"], v9958, cr_drawn, sol_cells)
     cam = ram_w("cam_x")
     exp_idx = np.zeros((h, w), np.int16)
     valid = np.zeros((h, w), bool)
@@ -462,8 +506,13 @@ def main(argv: list[str]) -> int:
         for x in list(range(0, x_lo)) + list(range(x_hi, 256)):    # (the border the display uncovers: the
             exp_idx[y, x] = BORDER                                  # V9958's masked columns, the V9938's
             valid[y, x] = True                                      # R#18 shift)
-    if "cr_jk" in lab and 0 < ram_b("cr_jk") <= len(boxes):   # (a stack's cells being redrawn: unchecked)
-        c0, r0, nc, nr = boxes[ram_b("cr_jk") - 1]
+    jk_boxes = []
+    if sol_sh is not None:                      # (maps 2-7: an object's cells being redrawn: unchecked)
+        if 0 < ram_b("cr_jk") <= len(sol[0]):
+            jk_boxes = [(c[0], c[1], 1, 1) for c in sol[1] if ram_b("cr_jk") - 1 in (c[2], c[3])]
+    elif "cr_jk" in lab and 0 < ram_b("cr_jk") <= len(boxes):   # (a stack's cells being redrawn: unchecked)
+        jk_boxes = [boxes[ram_b("cr_jk") - 1]]
+    for c0, r0, nc, nr in jk_boxes:
         for y in range(max(0, 16 * r0 - VIEW_Y), min(PLAY_H, 16 * (r0 + nr) - VIEW_Y)):
             for x in range(max(x_lo, 16 * c0 - cam), min(x_hi, 16 * (c0 + nc) - cam)):
                 valid[y, x] = False
@@ -575,6 +624,44 @@ def main(argv: list[str]) -> int:
         # blink turns (its time cr_ptm's bit 15 and cr_tk's bit 2), one at a time (the first stack's); its
         # sprites the table's last, behind every other
         mkz, rdm = F["stage"].parent / "mark.npz", Path(prefix + ".ramd")
+        if sol_sh is not None:                  # (maps 2-7: the solids' markers, msx/solids.asm sd_mark; the
+            mkz = F["stage"].parent.parent / "mark.npz" if not mkz.exists() else mkz   # cells and entry 15 stage 1's)
+            if not mkz.exists() or not rdm.exists():
+                raise SystemExit(f"{prefix}: the check cannot judge: no mark.npz or .ramd for the solids' marker")
+            mk, rdb = np.load(mkz), rdm.read_bytes()
+            tk = rdb[lab["cr_tk"] - 0xD000]
+            rcb = Path(prefix + ".ramc").read_bytes()
+
+            def sv(off, k, n=1):
+                a = lab["H_BLK"] + lab[off] - 0xC100 + n * k
+                return rcb[a] if n == 1 else rcb[a] | rcb[a + 1] << 8
+            objs = sol[0]
+            for k, o in enumerate(objs):
+                if o[5] != 0 or o[4] < 0:
+                    continue
+                st = sv("SDO_MK", k)
+                if not st & 0x80 or tk & 8:
+                    continue
+                on = o[4] if st & 0x40 else k
+                if not sv("SDO_ST", on):
+                    continue
+                if st & 0x40 and sv("SDO_PT", on, 2) & 0x8000 and tk & 4:
+                    continue
+                x, y, b = objs[on][1], objs[on][2], st & 7
+                for pic, wy in ((mk["pics"][0], y - 15 - 2 * b), (mk["pics"][1], y + 1 + 2 * b)):
+                    by = wy - 256 - 1
+                    if by & 255 == 216:
+                        by -= 1
+                    bx = x - 7 - WORLD_X0 - base
+                    for v in range(16):
+                        for u in range(16):
+                            sx, sy = bx + adj + u, by + 1 - VIEW_Y + v
+                            if pic[v, u] and x_lo <= sx < x_hi and 0 <= sy < h:
+                                exp_idx[sy, sx] = int(mk["col"])
+                                valid[sy, sx] = True
+                snotes['mk'] = f", the ITEM marker b {b}"
+                return
+            return
         if "mk_st" not in lab or not mkz.exists():
             return
         if not rdm.exists():

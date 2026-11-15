@@ -19,6 +19,8 @@ gi_r:
         or a                    ; none in map 1: ty_idx stays restart's 0)
         ld hl,ty_init
         call nz,far_go
+        xor a                   ; (no solids until msx/solids.asm's sd_init: map_word's and gnd_probe's
+        ld (cr_jk+1),a             ; tests, F5's b4b)
         call tc_init            ; (the tile cache: tiles come in as the scroll wants them)
         ld hl,map_set           ; the map's set: its palette, its pictures' banks, the field caches' slots
         call far4_go            ; (msx/far4.asm x_map_set: after tc_init, before screen_init)
@@ -57,11 +59,20 @@ gi_c2:
         call map8               ; row table and the lifts' slots (docs/F5_DESIGN.md 1.3), and the
         ld hl,RAMX_SRC          ; bit-reverse table its mirrored uploads read (outm32): map 1's words
         ld de,RAMX_AT           ; lie there, so map 1 has neither
-        ld bc,RAMX_END-RAMX_AT
+        ld bc,RAMX2_END-RAMX_AT
         ldir
-        if (RAMX_AT-MAPRAM-768) | (RAMX_END-MAPRAM-1280) | (BITREV-MAPRAM-3072)
+        if (RAMX_AT-MAPRAM-768) | (RAMX_END-MAPRAM-1280) | (RAMX2_END-MAPRAM-1792) | (BITREV-MAPRAM-3072)
         error "msx/gameinit_far.asm: the overlay or BITREV moved: tools/gate/mask_logic.txt masks them"
         endif
+        ld hl,sdc_tick          ; maps 2-7's solids (F5's b4b, msx/solids.asm in FAR6): RAM2's cr_tick,
+        ld (cr_tick+1),hl       ; cr_feed and cr_wallj run theirs (msx/ramx.asm's stubs; map 1's stacks
+        ld hl,sdc_feed          ; are cleared above), then their set-up
+        ld (cr_feed+1),hl
+        ld hl,sdc_wallj
+        ld (cr_wallj+1),hl
+        ld a,FAR6_BANK
+        ld hl,sd_init6
+        call far_go
         ld hl,BITREV
 gi_br:
         ld a,l

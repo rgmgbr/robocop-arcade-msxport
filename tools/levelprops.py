@@ -27,6 +27,16 @@ pieces that overlap, the first is in front (MXC06 draws its list backwards).
   another), <out>_crates.txt their box and the stack's data (col row cols rows, then per object
   its bit, x, y, type and points, BCD); a state is a bit set: 1 the crate on top, 2 the one below,
   4 the pickup.
+- The solids of maps 2-7 (SOLID_STAGES; F5's b4b, docs/F5_DESIGN.md 7.3-7.4, MAP2_TRUTH.md 4.8, 4.10) by
+  object and by cell, for the engine's solids (msx/solids.asm): their boxes overlap (a crate's picture
+  is drawn from x - 15, one pixel into the next cell), so a cell's picture depends on every object over
+  it. <out>_solids.txt: "obj type x y points next kind" lines (kind 0 a crate or a drum, 1 a pickup, 2 a
+  bar; next: the object it becomes, the pickup, or -1), then "cell col row k1 k2 n" lines (k2 -1: one
+  object), the cell's n pictures in <out>_solids.png, 16 px each, one under another: one object, absent
+  and present; two, none, k1, k2, both; a bar's cell (one object, kind 2), its background, its foot
+  ($3FF) and its shaft ($3FE). The bars ($11, the spawn list's records: frames 1-6 for variant 1, a cell
+  more each) and the pickups (types 0, 1: weapon 1, weapon 2, 8 px under their crate) are objects;
+  none of these is drawn into the layers (the engine draws them over the map's cells from its start).
 - Two layers: <out>.png for the V9938, <out>58.png for the V9958 (each with its _anim files). On
   the V9958 a prop may be drawn further right (the user's choice, 2026-11-08: stage 1's car 8
   pixels on). At its place the car's light, a 7 x 4-pixel spot at its left end (world x 256-262,
@@ -61,6 +71,9 @@ PROPS = {   # stage: (type, x, y as the spawn list places it; its animated piece
 CAR = 0x19                  # the police car: its light the piece 7, frames 1-4, 4 ticks each, 8 px on
 CAR_STAGES = (2, 3, 4, 5)   # the other maps that open with it, at their spawn list's first $19 record
 CRATE_STAGES = (1,)         # the stages whose crates are drawn into the layers
+SOLID_STAGES = (2,)         # maps 2-7: their solids by object and cell (F5's b4b)
+BAR = 0x11                  # the bar that drops (obj_11 $8D02): frame k a cell more each
+BAR_POINTS = 0x0400         # a bar destroyed: 400 points (MAP2_TRUTH.md 4.10)
 
 
 def car_record(prog: bytes, stage: int):
@@ -83,8 +96,9 @@ def props_of(prog: bytes, stage: int) -> list:
 
 
 def draw(layer: np.ndarray, prog: bytes, cells: np.ndarray, arc: np.ndarray, typ: int, frame: int,
-         x: int, y: int, keep) -> None:
-    """The pieces of a frame that keep(index) takes, into an RGBA layer (world 256, 256 at 0, 0)."""
+         x: int, y: int, keep, x0: int = WORLD_X0, y0: int = WORLD_Y0) -> None:
+    """The pieces of a frame that keep(index) takes, into an RGBA layer whose top left corner is world
+    (x0, y0) (256, 256 by default)."""
     pcs = pieces(prog, frame_set(prog, typ)[frame - 1])
     h, w = layer.shape[:2]
     for i in reversed(range(len(pcs))):     # the first piece in front: drawn last
@@ -98,7 +112,7 @@ def draw(layer: np.ndarray, prog: bytes, cells: np.ndarray, arc: np.ndarray, typ
             continue
         pens, pals, left, top = r
         for v, u in zip(*np.nonzero(pens)):
-            px, py = x + left + u - WORLD_X0, y + top + v - WORLD_Y0
+            px, py = x + left + u - x0, y + top + v - y0
             if 0 <= px < w and 0 <= py < h:
                 layer[py, px, :3] = arc[256 + 16 * int(pals[v, u]) + int(pens[v, u])]
                 layer[py, px, 3] = 255
@@ -198,6 +212,77 @@ def crate_states(prog, cells, arc, stage):
     return out
 
 
+def solid_objects(prog: bytes, stage: int) -> list:
+    """Maps 2-7's solids as objects: [(type, x, y, points, next, kind)], each crate's pickup (its "becomes"
+    under 6: weapon 1 or 2, 8 px lower) right after it, then the bars (the spawn list's $11 records)."""
+    objs = []
+    for x, y, t, b in solids(prog, stage):
+        if t < 6:
+            continue
+        objs.append([t, x, y, points(prog, t), -1, 0])
+        if b < 6:
+            objs[-1][4] = len(objs)
+            objs.append([b, x, y + 8, points(prog, b), -1, 1])
+    at = struct.unpack_from(">I", prog, SPAWN_TABLE + 4 * (stage - 1))[0]
+    for r in records(prog, at):
+        if r["type"] == BAR:
+            objs.append([BAR, r["spawn"][0], r["spawn"][1], BAR_POINTS, 6 if r["variant"] == 1 else 5, 2])
+    return [tuple(o) for o in objs]
+
+
+def solid_cells(prog, cells, arc, stage):
+    """The objects and their cells: (objects, [(col, row, k1, k2, [16 x 16 RGBA pictures])]); a bar's next
+    field is its last frame."""
+    objs = solid_objects(prog, stage)
+    pics = []                                       # each object's picture over the world, at full size
+    for t, x, y, _, nxt, kind in objs:
+        lay = np.zeros((1024, 2048, 4), np.uint8)
+        if kind == 2:
+            draw(lay, prog, cells, arc, BAR, nxt, x, y, lambda i: True, 0, 0)
+        else:
+            draw_solid(lay, prog, cells, arc, t, x, y, 0, 0)
+        pics.append(lay)
+    cover = {}
+    for k, lay in enumerate(pics):
+        ys, xs = np.nonzero(lay[..., 3])
+        for c in range((xs.min() - WORLD_X0) // 16, (xs.max() - WORLD_X0) // 16 + 1):
+            for r in range((ys.min() - WORLD_Y0) // 16, (ys.max() - WORLD_Y0) // 16 + 1):
+                if lay[WORLD_Y0 + 16 * r:WORLD_Y0 + 16 * r + 16, WORLD_X0 + 16 * c:WORLD_X0 + 16 * c + 16, 3].any():
+                    cover.setdefault((r, c), []).append(k)
+    out = []
+    for (r, c), ks in sorted(cover.items()):
+        if len(ks) > 2 or (len(ks) == 2 and 2 in (objs[ks[0]][5], objs[ks[1]][5])):
+            raise SystemExit(f"stage {stage}: map cell {c},{r} under objects {ks} (two at most, no bar among two)")
+        y0, x0 = WORLD_Y0 + 16 * r, WORLD_X0 + 16 * c
+
+        def part(k):
+            return pics[k][y0:y0 + 16, x0:x0 + 16]
+
+        def over(*ks2):                             # the first object listed in front
+            cell = np.zeros((16, 16, 4), np.uint8)
+            for k in reversed(ks2):
+                p = part(k)
+                cell = np.where(p[..., 3:] > 0, p, cell)
+            return cell
+        if len(ks) == 1 and objs[ks[0]][5] == 2:    # a bar: its background, its foot, its shaft
+            t, x, y, _, nxt, _ = objs[ks[0]]
+            i = r - (y - 55 - WORLD_Y0) // 16       # (its frame 1's cell: y - 55, MAP2_TRUTH.md 4.10)
+            ps = [np.zeros((16, 16, 4), np.uint8)]
+            for f in (i + 1, i + 2):                # the cell's foot in frame i + 1, its shaft in i + 2 on
+                lay = np.zeros((16, 16, 4), np.uint8)
+                draw(lay, prog, cells, arc, BAR, min(f, nxt), x, y, lambda j: True, x0, y0)
+                ps.append(lay)
+            out.append((c, r, ks[0], -1, ps))
+        elif len(ks) == 1:
+            out.append((c, r, ks[0], -1, [np.zeros((16, 16, 4), np.uint8), part(ks[0])]))
+        else:
+            out.append((c, r, ks[0], ks[1], [np.zeros((16, 16, 4), np.uint8), part(ks[0]), part(ks[1]),
+                                             over(ks[0], ks[1])]))
+    print(f"stage {stage}: {len(objs)} solid objects over {len(out)} map cells "
+          f"({sum(1 for o in out if o[3] >= 0)} under two)")
+    return objs, out
+
+
 def layer_for(prog, cells, arc, stage, width, height, v58):
     """A VDP's props layer and its animated part: (layer, [(box, phases)])."""
     layer = np.zeros((height, width, 4), np.uint8)
@@ -245,6 +330,15 @@ def main(argv: list[str]) -> int:
         for box, phases in anims:
             Image.fromarray(np.concatenate(phases, axis=0), "RGBA").save(out.with_name(out.stem + "_anim.png"))
             out.with_name(out.stem + "_anim.txt").write_text(" ".join(str(v) for v in box) + "\n")
+    for p in (base.with_name(base.stem + "_solids.png"), base.with_name(base.stem + "_solids.txt")):
+        p.unlink(missing_ok=True)
+    if stage in SOLID_STAGES:
+        objs, scs = solid_cells(prog, cells, arc, stage)
+        lines = ["obj " + " ".join(str(v) for v in o) for o in objs]
+        lines += [f"cell {c} {r} {k1} {k2} {len(ps)}" for c, r, k1, k2, ps in scs]
+        Image.fromarray(np.concatenate([p for *_, ps in scs for p in ps]), "RGBA").save(
+            base.with_name(base.stem + "_solids.png"))
+        base.with_name(base.stem + "_solids.txt").write_text("\n".join(lines) + "\n")
     cs = crate_states(prog, cells, arc, stage) if stage in CRATE_STAGES else []
     for p in (base.with_name(base.stem + "_crates.png"), base.with_name(base.stem + "_crates.txt")):
         p.unlink(missing_ok=True)
