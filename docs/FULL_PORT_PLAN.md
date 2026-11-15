@@ -1363,6 +1363,23 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
     the greys 333 and 222 on 252 pixels: the patches); palette 9's two light teals as 222 (no 333 patches;
     the dress stays grey for the user's call) and her skin's light tan as 654, so that arms up her face
     shows lighter than her golden hair (it was 321 on 421, one tan blob).
+- **3. The held mover: measured, not fixed** (lab e_m1h, e_m2h, py/held.py): while a V9938 page build runs
+  (b_state 1-2, 250-320 ms on map 2, every ~0.55 s while RoboCop walks) no mover job starts, and a running
+  job waits behind the build's column cells: on map 1 the bike's picture stood still up to 328 ms while
+  it rode 48 px (b2's gate saw 174 px), on map 2 the taker's 450-500 ms at a time while he walked 18-24 px,
+  then the picture jumps. Within the rule (no job while the scroll has work) the picture cannot move: the
+  ways out change the rule or the build (report, "The held mover"), the main thread's call.
+- **4. $01's last rules on map 2:**
+  - **T1-06** (msx/obj01.asm o1_walkrange): on map 2's rules action 11 no longer turns at the camera's
+    range. Seen (lab e_m2t, the walk to the map's end): 42 turns of the ledge walkers, all at a ledge's
+    ends (x 467 and 557 on the balcony at 335, 930 and 1020 on the ledge at 319) or at their script's
+    turn to RoboCop, some with the walker 115 px outside the view, where map 1's rule turned it.
+  - **T1-10** (msx/cold_far.asm o1_dies): a street-slot $01 killed off the street (o1_off's bit 7) takes
+    y - 32, the arcade's arc, with its own frames; o1_phys carries it through the $82 floors to $81.
+    Not seen in a run: in every scripted walk the street slot is the taker's or a $2B's when the walkway
+    thugs come (the cap); lab 97 (a street thug put on the walkway at its kill) found none either.
+  - **T4-03:** not seen: record 60 (the ledge thrower at 1407, 591) did not spawn in any walk (the up-high
+    slot busy with the ledge walkers at 623).
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:

@@ -141,7 +141,7 @@ o1_dies:
         ret nz
         ld a,(cur_slot)
         or a
-        ret z
+        jr z,o1d_st
         ld hl,(en_x)
         ld de,(en_y)
         inc de
@@ -165,6 +165,15 @@ o1_dies:
         ret c
         ld hl,0
         ld (en_vy),hl
+        ret
+o1d_st:                         ; (the street slot on map 2's rules, T1-10, F5's b3: killed off the street, en_var
+        ld a,(en_var)           ; bit 7 from o1_off) the arcade's arc, its $02 32 px higher: the same y - 32
+        rla                     ; with $01's own frames (the slot's 12 pattern slots), through the $82 floors
+        ret nc                  ; to the street $81 where the hop carries it there (from x 859: 772, 479)
+        ld hl,(en_y)
+        ld de,-32
+        add hl,de
+        ld (en_y),hl
         ret
 ed_cry:                         ; (obj_step6's first step) its cry: for type $01 the street under it or
         ld a,(en_type)          ; not (msx/sound.asm x_en_snd: events 1, 2)
