@@ -1380,6 +1380,17 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
     thugs come (the cap); lab 97 (a street thug put on the walkway at its kill) found none either.
   - **T4-03:** not seen: record 60 (the ledge thrower at 1407, 591) did not spawn in any walk (the up-high
     slot busy with the ledge walkers at 623).
+- **5. b3, the chainsaw thug: not started** (the budget went to items 1-4): the next step.
+- **The gate** (build/m2/f5/b3/gate_b3, against ref_b2; game_b3 e8dd8297..., cheat 0a92e78a...): every
+  picture exact (map 1 61, maps 2, 3 and 5 92, the light 20, the cheat chain 8; m2s 177 of map 2, its 48
+  others map 3's, as b2's 175 and 50), the VDP rules PASS (the split's worst interrupt delay 69.0 T), the
+  front, the tunes, the texts. Same logic, b2's replays against b3's (b3_samelogic.txt): maps 3 and 5 the
+  same over every tick (both machines); map 1 parted at known VDP gates (Expert 417 en_room, HB-F1XDJ 604
+  bm_on: the bike's jobs fed sooner), map 2 at the cam_y gate (476, 710). FAIL rows, all after partings:
+  map 1's game over at another time (C-BIOS), c_m2's turn-around (two page builds in a row, 20 VBLs),
+  e_m3's longest hold +2 passes. Map 2 30-63 s: Expert 14.47 -> 14.8, HB-F1XDJ 18.24 -> 19.1 ticks/s.
+- **Sizes** (TAG=93, cheat): fixed 15,889 (15,912): 495 (472) free; FAR4 1,288; FAR5 7,232 (960 free);
+  FAR6 2,342; ROM budget 176 of 256.
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
