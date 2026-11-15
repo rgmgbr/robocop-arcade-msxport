@@ -42,6 +42,8 @@ palette dump (build/mame/stagepal2: its object palettes 0, 4, 8, 10 and 12 are t
   - @FACE: the facing stored, +$14's bit 0 (0 right, the default; 1 left: the one the arcade shows most);
   - *SCALE: the pictures at that scale about the object's position (the types drawn by a routine of
     their own keep COMPOSITES' scale).
+  - a type in tools/m27.py FREE_LAYOUT has its pictures' sprites where that table puts them (tools/freelay.py:
+    boxes at any dy, a pixel drawn by one box, at most 3 sprites a line), not in bands ending on its line;
   Each stored picture, mirrored, must be the arcade's other facing pixel for pixel (checked on the
   arcade's own pictures, before any scaling; the wheels have no facing). Writes <out>/enemies2.bin,
   enemies2.inc (EN2_*), enemies2.npz (as enemies_spr.npz, plus face<id>, the stored facing, and types:
@@ -72,6 +74,7 @@ from msxgrade import DEFAULT as GRADE_DEFAULT, grade_pal  # noqa: E402
 from msxlevel import LAB_W, lab  # noqa: E402
 from msxsprites import BANK, POOL_PER_BANK, Converter, pattern_bytes  # noqa: E402
 import struct  # noqa: E402
+import freelay  # noqa: E402
 import m27  # noqa: E402
 import sprblob  # noqa: E402
 from robocop_frames import sprite_cells  # noqa: E402
@@ -253,6 +256,81 @@ def mirror_of(a, b) -> bool:
             and bool(np.array_equal(img[:, ::-1], img2)))
 
 
+def base_converter(arc: np.ndarray, raw: bytes, maps27: bool, pal_name: str = "the palette"):
+    """The Converter every type starts from (the pens' distances to the stage palette raw's entries as the
+    screen shows them, the hand maps, maps 2-7's entries only with maps27) and what the types' own
+    distances are made from: (conv, {dpen, la, lt, shown, msx, pen_lab0})."""
+    msx = np.array([((raw[2 * i] >> 4) & 7, raw[2 * i + 1] & 7, raw[2 * i] & 7) for i in range(16)])
+    g = grade_pal(raw, GRADE_DEFAULT)
+    shown = (np.array([((g[2 * i] >> 4) & 7, g[2 * i + 1] & 7, g[2 * i] & 7) for i in range(16)]) * 255 // 7).astype(np.uint8)
+    target = shown.astype(np.float64) if MATCH_SHOWN else msx * 255.0 / 7
+    la, lt = lab(arc[256:512].astype(np.float64)), lab(target)
+    dpen = (((la[:, None, :] - lt[None]) ** 2) * LAB_W).sum(-1)
+    dpen += LIGHT_W * np.maximum(0.0, np.abs(la[:, None, 0] - lt[None, :, 0]) - LIGHT_TOL) ** 2
+    match_as, match_as_pal = (m27.MATCH_AS, m27.MATCH_AS_PAL) if maps27 else (MATCH_AS, MATCH_AS_PAL)
+    hand = [(OBJ_PALETTE, pen, e) for pen, e in match_as.items()]
+    hand += [(p, pen, e) for p, m in match_as_pal.items() for pen, e in m.items()]
+    for p, pen, e in hand:
+        dpen[16 * p + pen] = (((lt[e][None] - lt) ** 2) * LAB_W).sum(-1)
+    if maps27:                      # only the entries maps 2-7 share
+        m27.check_core(raw, pal_name)
+        for e in range(16):
+            if e not in m27.ALLOWED:
+                dpen[:, e] = 1e9
+    for p in NEW_PALETTES:          # new content never on the hit flash's entry (shown green)
+        dpen[16 * p:16 * p + 16, FLASH_ENTRY] = 1e9
+    conv = Converter(dpen, BOB_CAP)
+    conv.never = FLASH_ENTRY
+    conv.wide = True
+    conv.smooth = SMOOTH
+    conv.pen_lab = la.copy()
+    for p, pen, e in hand:
+        conv.pen_lab[16 * p + pen] = lt[e]
+    conv.ent_lab, conv.lab_w = lt, LAB_W
+    return conv, dict(dpen=dpen, la=la, lt=lt, shown=shown, msx=msx, pen_lab0=conv.pen_lab)
+
+
+def type_distances(conv, base: dict, typ: int, opal: int, own: bool, maps27: bool, spec) -> None:
+    """conv's distances for one type: its own hand maps (tools/m27.py TYPE_MATCH_AS in its object palette
+    when its pieces take it; TYPE_PEN_AS in its pieces' own palette), the entries its lines never take
+    (TYPE_NEVER), a COMPOSITES type's median."""
+    dpen, pen_lab0, lt = base["dpen"], base["pen_lab0"], base["lt"]
+    # a box line of one colour takes its pixels' mean colour under squared distances; with 4 boxes
+    # abreast the motorcycle has no room for pairs, and the mean of its black frame and tyres and
+    # its chrome made it a light grey block: its lines take the colour most of their pixels are
+    # near instead (distances, not squared: a median), dark as the arcade's bike
+    tdpen, conv.pen_lab = dpen, pen_lab0
+    own_maps = {opal: m27.TYPE_MATCH_AS.get(typ, {}).get(opal, {})} if maps27 and own else {}
+    if maps27:
+        own_maps.update(m27.TYPE_PEN_AS.get(typ, {}))
+    if any(own_maps.values()):      # (the type's own hand maps: tools/m27.py)
+        tdpen, conv.pen_lab = dpen.copy(), pen_lab0.copy()
+        for pal, maps in own_maps.items():
+            for pen, e in maps.items():
+                tdpen[16 * pal + pen] = (((lt[e][None] - lt) ** 2) * LAB_W).sum(-1)
+                tdpen[16 * pal + pen][[x for x in range(16) if x not in m27.ALLOWED]] = 1e9
+                conv.pen_lab[16 * pal + pen] = lt[e]
+    never = m27.TYPE_NEVER.get(typ, ()) if maps27 else ()
+    if never:                       # (entries the type's lines never take: tools/m27.py TYPE_NEVER)
+        tdpen = tdpen.copy()
+        tdpen[:, list(never)] = 1e9
+    conv.dpen = np.sqrt(tdpen) if spec and spec.get("median") else tdpen
+
+
+def m27_converter(set_zip: Path, maincpu: Path, pal: Path, palx: Path, pal2: Path, typ: int, scale_spec: str = ""):
+    """The Converter main() uses for one maps 2-7 type of EN2 (tools/freelay.py: its free layouts are found
+    with the very distances the conversion applies): (conv, {prog, cells, arc})."""
+    prog = maincpu.read_bytes()
+    arc = palette(pal.read_bytes(), palx.read_bytes())
+    conv, base = base_converter(arc, pal2.read_bytes(), True, str(pal2))
+    t, _opal, _pal2, _face, _scale, own = en2_spec(prog, f"{typ:02x}{scale_spec}")
+    spec = COMPOSITES.get(typ)
+    conv.cap = spec["cap"] if spec else BOB_CAP
+    conv.box_cap = spec.get("boxes", 0) if spec else 0
+    type_distances(conv, base, t, _opal, own, True, spec)
+    return conv, dict(prog=prog, cells=sprite_cells(set_zip), arc=arc)
+
+
 def main(argv: list[str]) -> int:
     argv = list(argv)
     maps27, en2, dupkeys = ("--m27" in argv, "--en2" in argv, "--dupkeys" in argv)
@@ -271,36 +349,10 @@ def main(argv: list[str]) -> int:
     prog = Path(argv[2]).read_bytes()
     arc = palette(Path(argv[3]).read_bytes(), Path(argv[4]).read_bytes())
     raw = Path(argv[5]).read_bytes()
-    msx = np.array([((raw[2 * i] >> 4) & 7, raw[2 * i + 1] & 7, raw[2 * i] & 7) for i in range(16)])
-    g = grade_pal(raw, GRADE_DEFAULT)
-    shown = (np.array([((g[2 * i] >> 4) & 7, g[2 * i + 1] & 7, g[2 * i] & 7) for i in range(16)]) * 255 // 7).astype(np.uint8)
     out = Path(argv[6])
     out.mkdir(parents=True, exist_ok=True)
-    target = shown.astype(np.float64) if MATCH_SHOWN else msx * 255.0 / 7
-    la, lt = lab(arc[256:512].astype(np.float64)), lab(target)
-    dpen = (((la[:, None, :] - lt[None]) ** 2) * LAB_W).sum(-1)
-    dpen += LIGHT_W * np.maximum(0.0, np.abs(la[:, None, 0] - lt[None, :, 0]) - LIGHT_TOL) ** 2
-    match_as, match_as_pal = (m27.MATCH_AS, m27.MATCH_AS_PAL) if maps27 else (MATCH_AS, MATCH_AS_PAL)
-    hand = [(OBJ_PALETTE, pen, e) for pen, e in match_as.items()]
-    hand += [(p, pen, e) for p, m in match_as_pal.items() for pen, e in m.items()]
-    for p, pen, e in hand:
-        dpen[16 * p + pen] = (((lt[e][None] - lt) ** 2) * LAB_W).sum(-1)
-    if maps27:                      # only the entries maps 2-7 share
-        m27.check_core(raw, argv[5])
-        for e in range(16):
-            if e not in m27.ALLOWED:
-                dpen[:, e] = 1e9
-    for p in NEW_PALETTES:          # new content never on the hit flash's entry (shown green)
-        dpen[16 * p:16 * p + 16, FLASH_ENTRY] = 1e9
-    conv = Converter(dpen, BOB_CAP)
-    conv.never = FLASH_ENTRY
-    conv.wide = True
-    conv.smooth = SMOOTH
-    conv.pen_lab = la.copy()
-    for p, pen, e in hand:
-        conv.pen_lab[16 * p + pen] = lt[e]
-    conv.ent_lab, conv.lab_w = lt, LAB_W
-    pen_lab0 = conv.pen_lab
+    conv, base = base_converter(arc, raw, maps27, argv[5])
+    shown = base["shown"]
     sheet_items = []
     pool: dict[bytes, int] = {}
     entries: list[bytes] = []
@@ -332,19 +384,7 @@ def main(argv: list[str]) -> int:
         # abreast the motorcycle has no room for pairs, and the mean of its black frame and tyres and
         # its chrome made it a light grey block: its lines take the colour most of their pixels are
         # near instead (distances, not squared: a median), dark as the arcade's bike
-        tdpen, conv.pen_lab = dpen, pen_lab0
-        own_maps = m27.TYPE_MATCH_AS.get(typ, {}).get(opal, {}) if maps27 and own else {}
-        if own_maps:                    # (the type's own hand maps in its object palette: tools/m27.py)
-            tdpen, conv.pen_lab = dpen.copy(), pen_lab0.copy()
-            for pen, e in own_maps.items():
-                tdpen[16 * opal + pen] = (((lt[e][None] - lt) ** 2) * LAB_W).sum(-1)
-                tdpen[16 * opal + pen][[x for x in range(16) if x not in m27.ALLOWED]] = 1e9
-                conv.pen_lab[16 * opal + pen] = lt[e]
-        never = m27.TYPE_NEVER.get(typ, ()) if maps27 else ()
-        if never:                       # (entries the type's lines never take: tools/m27.py TYPE_NEVER)
-            tdpen = tdpen.copy()
-            tdpen[:, list(never)] = 1e9
-        conv.dpen = np.sqrt(tdpen) if spec and spec.get("median") else tdpen
+        type_distances(conv, base, typ, opal, own, maps27, spec)
         # an armed type's pictures (ARMED: $66F8 draws a gun's record over the frame, by +$1E): every
         # frame with the single shots' pistol (+$1E 1; stage 1's armed records have 1 or 2), then, as
         # the type with bit 6 set, its first frames that hold a gun with the bursts' (+$1E 2)
@@ -382,7 +422,12 @@ def main(argv: list[str]) -> int:
                     mirrors += 1
                 if not spec and scale != 1:
                     img, ax, ay = scaled(img, ax, ay, scale, arc)
-                lay = conv.layout(img, ay + 1)      # the bands end on the object's own line
+                free = m27.FREE_LAYOUT.get(typ, {}).get(fr) if maps27 and en2 and not spec else None
+                if free is not None:        # (its stored free layout: tools/freelay.py, tools/m27.py)
+                    lay = freelay.apply_layout(conv, img, [(ax + dx, ay + dy, p) for dx, dy, p in free],
+                                               f"type {typ:02x} frame {fr}", ay, m27.FREE_NOT_DY.get(typ, ()))
+                else:
+                    lay = conv.layout(img, ay + 1)      # the bands end on the object's own line
                 if spec:
                     cap_total(conv, lay, spec["total"], spec.get("pairs", 8))
                     # the line budget (msx/budget.asm, bud_core) cuts the enemy's pairs and hides
