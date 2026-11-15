@@ -10,6 +10,13 @@ o1_ai:
         ld a,(en_dead)
         or a
         jp nz,dh                ; (killed: its hop on the street, msx/thrower.asm x_dh)
+        ld a,(en_act)           ; (map 2's doorways, +$18 FFh and FEh, and the van's riders, variant 5:
+        cp 0FEh                 ; the type bank's, msx/far6.asm ty_o1, which comes back to o1_tick)
+        jr nc,o1_x
+        ld a,(en_var)
+        cp 5
+        jr z,o1_x
+o1_tick:
         ld a,(en_ticks)
         or a
         jr nz,o1a1
@@ -69,9 +76,15 @@ o1a3:
         ret
 o1_jphl:
         jp (hl)
+o1_x:
+        ld a,ty_o1-FAR_AT
+        jp tyx
+o1_kneel:                       ; 7: the kneel (variant 2), the type bank's (map 2's rules: msx/far6.asm)
+        ld a,ty_o1k-FAR_AT
+        jp tyx
 
 o1_acts:
-        dw o1_walkto, o1_none, o1_none, o1_fire, o1_aim, o1_jump, o1_none, o1_again, o1_walk4
+        dw o1_walkto, o1_none, o1_none, o1_fire, o1_aim, o1_jump, o1_kneel, o1_again, o1_walk4
         dw o1_walkin, o1_walkrange
 o1_scripts:                     ; $656A: variants 1-5 (stage 1: 1 and 3 on the street, 4 on the ledge)
         dw o1s_v1, o1s_v2, o1s_v3, o1s_v4, o1s_v5
@@ -102,6 +115,14 @@ o1_end:
         ret
 
 o1_walk4:                       ; 9 ($624C): on at 4 px a tick, turned to him at its start
+        if LAB == 97            ; (lab 97, never shipped: a thug is killed at once where it walks on, after its
+        ld a,(en_ph)            ; kneel's shot: T1-10's fall off the street)
+        or a
+        jr nz,l97w
+        ld a,99
+        jp en_damage
+l97w:
+        endif
         ld hl,0400h
         call o1_start
 o1_walk:
@@ -240,10 +261,10 @@ ofi5:
         ret nc
         inc a
         ld (en_nshot),a
-o1_shoot:                       ; its muzzle (obj_muzzle $6BB6: by +$1E and the aim's frame 6-8)
-        ld a,(en_frame)
-        sub 6
-        cp 3
+o1_shoot:                       ; its muzzle (obj_muzzle $6BB6: by +$1E and the frame: 5 kneeling, 6-8
+        ld a,(en_frame)         ; aiming)
+        sub 5
+        cp 4
         ret nc
         ld e,a
         add a,a
@@ -253,16 +274,16 @@ o1_shoot:                       ; its muzzle (obj_muzzle $6BB6: by +$1E and the 
         cp 2
         ld a,e
         jr nz,osh1
-        add a,9
+        add a,12
 osh1:
         ld e,a
         ld d,0
         ld hl,o1_muzzle
         add hl,de
         jp en_muzzle
-o1_muzzle:                      ; dx, dy, direction (speed 22): +$1E 1 frames 6, 7, 8; +$1E 2 the same
-        db 27,256-48,0, 15,256-25,2, 1,256-10,4
-        db 30,256-48,0, 18,256-22,2, 1,256-13,4
+o1_muzzle:                      ; dx, dy, direction (speed 22): +$1E 1 frames 5, 6, 7, 8; +$1E 2 the same
+        db 19,256-20,0, 27,256-48,0, 15,256-25,2, 1,256-10,4
+        db 22,256-20,0, 30,256-48,0, 18,256-22,2, 1,256-13,4
 
 o1_jump:                        ; 6 ($64D2): y speed -12, in the air, frame 9; landed, it ends
         ld a,(en_anim)
@@ -457,8 +478,13 @@ oph_l:
         call oph_at
         ld a,(en_type)
         cp 002h
+        jr z,oph_s
+        ld a,(en_var)           ; (a killed $01 off the street on map 2's rules: en_var bit 7, o1_off)
+        rla
         ld a,c
-        jr nz,oph_t
+        jr nc,oph_t
+oph_s:
+        ld a,c
         and 2                   ; (gnd_probe's 3, the street: bit 1)
 oph_t:
         pop bc
@@ -528,9 +554,22 @@ oph_at:                         ; A = dx (signed), DE = y: the ground at (x + dx
         ret
 
 ; type $01's death's first step (obj_step6): killed off the street (the ground under it not $81: the
-; ledge) it becomes a falling type $02 (y - 32, variant 1) with the gunman's death. In slot 1 only:
+; ledge) it becomes a falling type $02 (y - 32, variant 1) with the gunman's death (map 2's rules, F5's
+; b1: with $01's hop, through the $82 floors to the street or out of the view; T1-10). In slot 1 only:
 ; the gunman's falling frame has 14 sprite rows, the street slot 12 pattern slots (a street thug
 ; killed in a jump's air keeps its own death and falls to the street: docs/PORT_PLAN.md).
+o1_off:                         ; (msx/thrower.asm x_hop: a killed $01 off the street $81) Z: its hop, and on
+        ld a,(o1_new)           ; map 2's rules (T1-10) en_var bit 7: it falls through the $82 floors to the
+        or a                    ; street or out of the view (o1_phys); NZ: no hop (map 1: o1_dies' falling
+        jr z,oof1               ; gunman in slot 1)
+        ld hl,en_var
+        set 7,(hl)
+        xor a
+        ret
+oof1:
+        inc a
+        ret
+
 o1_dies:
         ld a,(en_type)
         cp 001h
@@ -549,13 +588,19 @@ o1_dies:
         ret z
         ld a,002h
         ld (en_type),a
-        ld a,1
+        ld a,(en_var)           ; variant 1 (map 2's rules, bit 7 kept: its hop's speeds go on, gm_ai keeps
+        and 080h                ; the x speed; map 1: it falls from y speed 0)
+        or 1
         ld (en_var),a
+        ld a,1
         ld (en_air),a
         ld hl,(en_y)
         ld de,-32
         add hl,de
         ld (en_y),hl
+        ld a,(en_var)
+        rla
+        ret c
         ld hl,0
         ld (en_vy),hl
         ret

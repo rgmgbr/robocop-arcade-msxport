@@ -1005,6 +1005,11 @@ msx/fojob.asm (FAR5), msx/vscroll_far.asm (FAR2); build/archive/m2/f5a/a8a9.md h
   th_scr2 exists: V): a throw every 50 ticks; +$27 3 (no gravity). In the arcade a grenade is a
   target from its first tick (100 points when shot or when it touches him), and lands only on $81.
 
+- **As built (b1, 2026-11-14):** o1_new (E6F5h, FAR6's o1_maps: map 2) gates the doorways (ty_o1s,
+  ty_o1), the kneel (ty_o1k), the fall off $81 (o1_off, o1_dies, o1_phys, gm_ai) and the riders (ty_o1's
+  speeds, en_move's em_o1); sp_turn keeps a doorway's thug at its doorway. FAR6's jump table grew by
+  three entries (ty_o1, ty_o1s, ty_o1k: msx/equ.inc). The street slot's killed $01 keeps its own frames.
+
 ### 7.6 The van $0C, its riders and passengers (FAR7)
 
 - **The boss frame for maps 2-7** (FAR, ed209.asm): et_wait (117-134) gates on `st_one`; a map with

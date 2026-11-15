@@ -23,6 +23,9 @@ j_ty_hits:   jp x_ty_hits       ; (en_hits) his shots, his punch, its touch
 j_ty_death:  jp x_ty_death      ; (en_death) its death script
 j_ty_hop:    jp x_ty_hop        ; (x_hop's end) its hop at its death
 j_ty_pts:    jp x_ty_pts        ; (score_add's end) its points
+j_ty_o1:     jp x_ty_o1         ; (o1_ai, map 2's rules) type $01's doorway and the van's riders
+j_ty_o1s:    jp x_ty_o1s        ; (en_spawn, type $01) its first action
+j_ty_o1k:    jp x_ty_o1k        ; (o1_ai's action 7) the kneel
 
 ; a record's fields
 TR_QUEUE:  equ 0                ; the spawner's queue: 0 the street, 1 up high, 2 the field slots; FFh none
@@ -82,8 +85,15 @@ tr_word:                        ; DE = a field's offset: HL -> the working slot'
         ret
 
 x_ty_init:                      ; (x_game_init, ty_idx zeroed by restart) the map's (type, record) pairs
-        ld a,(st_map)           ; into ty_idx
+        ld a,(st_map)           ; into ty_idx; o1_new, type $01's map 2 rules there (o1_maps)
         dec a
+        ld e,a
+        ld d,0
+        ld hl,o1_maps
+        add hl,de
+        ld b,(hl)
+        ld hl,o1_new
+        ld (hl),b
         add a,a
         ld l,a
         ld h,0
@@ -127,6 +137,98 @@ x_ty_spawn:                     ; (en_spawn's end, IX -> its record at 8000h, B 
         or l
         ret z
         jp (hl)
+
+; --- type $01 on map 2's rules (F5's b1; docs/F5_DESIGN.md 7.5; MAP2_TRUTH.md 4.3, 7.6): o1_maps by map
+; 1-7 (1: o1_new; maps 3 and 5 keep stage 1's ways until their own steps)
+o1_maps:
+        db 0, 1, 0, 0, 0, 0, 0
+x_ty_o1s:                       ; (en_spawn, IX -> its record at 8000h) a first action FFh (a doorway, +$18)
+        ld a,(o1_new)           ; with its wait (+$1A's low byte, +$1B) as its action and ticks
+        or a
+        ret z
+        ld a,(ix+13)
+        cp 0FEh
+        ret c
+        ld (en_act),a
+        ld a,(ix+14)
+        ld (en_ticks),a
+        if LAB == 97            ; (lab 97, never shipped: map 2's doorway thugs kneel, variant 2: T1-04)
+        ld a,2
+        ld (en_var),a
+        endif
+        ret
+x_ty_o1:                        ; (o1_ai: +$18 FFh or FEh, or variant 5)
+        ld a,(en_act)
+        cp 0FEh
+        jr nc,o1_door
+        ld hl,(en_vx)           ; a rider (the van's +$23 bit 0: variant 5): its script with the speeds it
+        push hl                 ; came with put back after it (the van gives them every tick: b6), no gravity
+        ld hl,(en_vy)           ; (msx/enemies.asm en_move), a target and a touch as any $01 (+$27 3)
+        push hl
+        call o1_tick
+        pop hl
+        ld (en_vy),hl
+        pop hl
+        ld (en_vx),hl
+        ret
+o1_door:                        ; FFh: hidden, no target, no touch (msx/enemies.asm en_hits), +$1B counting
+        inc a                   ; its wait down; when it is or becomes 0, FEh (still hidden this tick)
+        jr nz,o1d_out
+        inc a
+        ld (en_hid),a
+        ld hl,en_ticks
+        ld a,(hl)
+        or a
+        jr z,o1d_fe
+        dec (hl)
+        ret nz
+o1d_fe:
+        ld a,0FEh
+        ld (en_act),a
+        xor a
+        ld (en_anim),a
+        ret
+o1d_out:                        ; FEh ($61E2): frames 13, 14, 15, 16, five ticks each, facing right, no
+        xor a                   ; target; then its script from its start, in this tick (o1_tick loads the
+        ld (en_face),a          ; first pair: turned to him, a target)
+        ld hl,en_anim
+        or (hl)
+        jr nz,o1d2
+        ld a,(en_frame)
+        cp 13
+        jr nc,o1d1
+        ld a,12
+o1d1:
+        inc a
+        cp 17
+        jr nc,o1d_go
+        ld (en_frame),a
+        ld (hl),5
+o1d2:
+        dec (hl)
+        ret
+o1d_go:
+        xor a
+        ld (en_act),a
+        ld (en_ticks),a
+        ld (en_scr),a
+        ld (en_ph),a
+        ld (hl),a
+        jp o1_tick
+x_ty_o1k:                       ; (action 7, variant 2) the kneel: on its first tick still, frame 5, turned to
+        ld a,(o1_new)           ; him; nothing more (MAP2_TRUTH.md 4.3; map 1, 3 and 5: none, as before)
+        or a
+        ret z
+        ld a,(en_ph)
+        or a
+        ret nz
+        inc a
+        ld (en_ph),a
+        ld a,5
+        ld (en_frame),a
+        ld hl,0
+        ld (en_vx),hl
+        jp o_face
 
 x_ty_ai:                        ; (x_ai3's end) its tick
         ld de,TR_TICK

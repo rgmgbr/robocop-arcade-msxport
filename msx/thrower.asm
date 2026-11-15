@@ -37,8 +37,9 @@ x_hop:                          ; (en_damage, a death: its speeds already cleare
         jr z,hop1
         cp 001h
         jp nz,ty_hop_x          ; (another: a type of the map's type bank, msx/far6.asm ty_hop; else none)
-        call on_street          ; type $01 on the street only (off it, o1_dies makes a falling gunman;
-        ret nz                  ; msx/bullets.asm)
+        call on_street          ; type $01 on the street (off it, o1_dies makes a falling gunman: map 1;
+        call nz,o1_off          ; map 2's rules, o1_off: its hop, then through the $82 floors)
+        ret nz
 hop1:
         ld hl,(en_x)            ; left of him: to the left
         ld de,(rx)

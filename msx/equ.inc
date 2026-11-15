@@ -140,6 +140,9 @@ ty_hits:   equ FAR_AT+15       ;   score_add for the types the bank plays (docs/
 ty_death:  equ FAR_AT+18
 ty_hop:    equ FAR_AT+21
 ty_pts:    equ FAR_AT+24
+ty_o1:     equ FAR_AT+27       ;   F5's b1, type $01 on map 2's rules (o1_new): its doorway and the van's
+ty_o1s:    equ FAR_AT+30       ;   riders (msx/obj01.asm o1_x), its first action at its spawn (en_spawn), the
+ty_o1k:    equ FAR_AT+33       ;   kneel (action 7)
 scr_init:  equ FAR_AT          ; msx/far4.asm's (FAR4_BANK, the set-up bank, room r1; x_game_init calls
 spr_init:  equ FAR_AT+3        ;   them through msx/isr.asm far4_go): the screen's set-up, the sprite tables,
 map_set:   equ FAR_AT+6        ;   the map's set (its palette, its pictures' banks), the texts' entry 11

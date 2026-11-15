@@ -384,12 +384,17 @@ em1:
         jr nc,em_gone           ; x > the camera + 384
         ld a,(en_type)
         cp 001h
-        jr z,em_ph
+        jr z,em_o1
         ld a,(st_flags)
         rrca
         jr nc,en_ywin
         ld a,(en_air)
         or a
+        jr z,en_ywin
+        jr em_ph
+em_o1:
+        ld a,(en_var)           ; (a rider, variant 5: no gravity, the van's speeds carry it; F5_DESIGN 7.5)
+        cp 5
         jr z,en_ywin
 em_ph:
         call o1_phys
@@ -422,6 +427,13 @@ en_hits:                        ; its box ($D334 by type, then by frame): the th
         ld bc,10*256+12
         jr eh0
 eh_thug:                        ; ($D3E8 by frame: 1-4, 6-8, 10-16; 5 crouched; 9 in the air: y - 24, 8 x 24)
+        cp 001h                 ; $01 at its doorway (+$18 FFh, FEh: +$27 0): no target, no touch
+        jr nz,eh_t0
+        ld a,(en_act)
+        cp 0FEh
+        ret nc
+        ld a,001h
+eh_t0:
         cp 00Eh                 ; an explosion, the bike's wheels: nothing (+$27 0)
         ret z
         cp 006h
@@ -1058,6 +1070,9 @@ sp_turn:                        ; the current slot free: the oldest enemy waitin
         or a                    ; record came into view (its screen is gone)
         sbc hl,de
         jp c,spt_gone
+        ld a,(en_act)           ; (a doorway's thug, +$18 FFh on map 2's rules: at its doorway, as recorded)
+        inc a
+        jr z,sp_came
         ld hl,(en_x)            ; else from its edge, on the map's street
         add hl,de
         ld de,(st_xend)
@@ -1096,8 +1111,11 @@ sp_came:                        ; (an enemy has come: the checks' label)
         ret c
         jp fo_arrive
 spt_walk:                       ; a walker up high in the view (type $01 on the ledge): from just off the
-        ld hl,(cam_x)           ; view's right edge (its record's +24), else its left one, where its
-        ld de,256+256+24        ; ground is there; else gone
+        ld a,(en_act)           ; view's right edge (its record's +24), else its left one, where its
+        inc a                   ; ground is there; else gone (a doorway's thug, +$18 FFh: at its doorway)
+        jr z,sp_came
+        ld hl,(cam_x)
+        ld de,256+256+24
         add hl,de
         call spt_ground
         jr nz,spt_put
@@ -1193,6 +1211,9 @@ esp2:
         ld a,1
         ld (en_hp),a
 esp3:
+        ld a,(en_type)          ; $01: its first action (+$18 FFh: a doorway) and its wait on map 2's rules
+        cp 001h                 ; (msx/far6.asm ty_o1s; none in map 1, whose st_xbank is 0)
+        call z,o1_spx
         ld a,(en_type)          ; a type of the map's type bank: its first action and delay (+$18, +$1A),
         call ty_has             ; its own set-up (msx/far6.asm ty_spawn: the record still at 8000h)
         ld a,ty_spawn-FAR_AT
@@ -1205,6 +1226,12 @@ esp3:
 ; the types it plays: none in map 1, nor in a map whose bank plays none, where every hook falls to the
 ; fixed code's own paths. A hook maps the map's type bank (st_xbank) at A000h and leaves it there: code
 ; run from another far bank never calls one (msx/far.asm's rule).
+o1_spx:                         ; (en_spawn, $01) the type bank's ty_o1s where the map has a type bank
+        ld a,(st_xbank)
+        or a
+        ret z
+        ld a,ty_o1s-FAR_AT
+        jr tyx
 ty_has:                         ; A = a type ($00-$3F): NZ when the map's type bank plays it (A, BC, DE,
         ld h,a                  ; IX, IY kept; HL spent)
         add a,ty_idx&255
@@ -1280,6 +1307,12 @@ gm_ai:
         ld a,(en_dead)
         or a
         jr z,gm_alive
+        ld a,(en_var)           ; (a $01's body with its hop on map 2's rules, msx/obj01.asm o1_dies: its x
+        rla                     ; speed each tick, as x_dh's; en_death clears it)
+        jr nc,gmd0
+        ld hl,(en_svx)
+        ld (en_vx),hl
+gmd0:
         ld a,(en_frame)         ; killed: his fall's frame (4) holds while he falls (+$1B = FFh) and
         cp 4                    ; ends once he has landed (0)
         ret nz
