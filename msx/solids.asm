@@ -261,8 +261,18 @@ x_sd_tick:                      ; (frame.asm's cr_tick, maps 2-7) each tick, aft
         or a
         ret z
         ld c,0
-sdt1:
-        call sd_ix
+        ld ix,PAL_RAM+SDR_OBJ
+sdt1:                           ; (an object 256 px or more from him across does nothing this tick: the
+        ld (sd_tix),ix          ; arcade drops a solid that far from the view's centre; his punch, his body
+        ld l,(ix+SO_X)          ; and the bars' 64 px never reach it, and its state is on the pages)
+        ld h,(ix+SO_X+1)
+        ld de,(rx)
+        or a
+        sbc hl,de
+        inc h
+        ld a,h
+        cp 2
+        jr nc,sdt2
         ld a,(ix+SO_KIND)
         or a
         call z,sd_punch
@@ -272,6 +282,10 @@ sdt1:
         call z,sd_bar
         call sd_show
         call sd_mark
+sdt2:
+        ld ix,(sd_tix)
+        ld de,SO_LEN
+        add ix,de
         inc c
         ld a,(cr_jk+1)
         cp c
