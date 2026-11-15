@@ -62,23 +62,7 @@ page2_rom:
         jp ENASLT
 
 ; --- VDP basics
-vdp_detect:                     ; (B lost) S#1's ID; then S1_GAP turns before R#15 = 0 (IE1 is off here, so
-        ld a,1                  ; no FH is latched, but the Hotbit lost writes made right after a read of
-        out (VDP_CTRL),a        ; S#1 that took one: a lost R#15 = 0 would leave S#1 to the BIOS's
-        ld a,08Fh               ; interrupt routine, whose reads of S#0 then never take the VBL)
-        out (VDP_CTRL),a
-        in a,(VDP_CTRL)
-        rrca
-        and 01Fh
-        ld (is9958),a
-        ld b,S1_GAP
-vdd1:
-        djnz vdd1
-        xor a
-        out (VDP_CTRL),a
-        ld a,08Fh
-        out (VDP_CTRL),a
-        ret
+; (vdp_detect, S#1's ID at the start: msx/cold_far.asm x_vdp_detect, FAR4, since room r2)
 
 wrreg:                          ; B = value, C = register
         di

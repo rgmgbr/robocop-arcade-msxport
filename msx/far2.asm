@@ -117,6 +117,19 @@ ecl_tab:                        ; the clear's events: the VBL after the silence 
         db 03Bh
         dw 554
         db 0FFh
+st_end_go:                      ; state 5 from now (msx/robocop.asm st_end; the fixed code's until room
+        ld a,5                  ; r2); the enemies, their bullets and the spawns wait (r_seq 2: as while he
+        ld (r_state),a          ; draws his gun; the arcade has none left by then, the port's
+        xor a                   ; one-at-a-time queue may)
+        ld (r_f236),a
+        ld (r_f237),a
+        ld (r_walk),a
+        ld (r_walk2),a
+        ld a,2
+        ld (r_seq),a
+        ld a,8
+        ld (r_dir),a
+        ret
 
 ; --- back to the title (the stage's end, the game over): the chips silent, the line interrupt off, the
 ; display off, IM 1 (the BIOS's interrupt routine, as at power-on, while restart sets things up again)

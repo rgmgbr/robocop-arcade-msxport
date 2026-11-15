@@ -49,7 +49,7 @@ rc3:
 ; state 5 (player_st5 $190EA), the stage's end: no control, no touch; he holsters his gun, the whole-
 ; body frames $38-$47, the step r_walk ($FFB24C) set on the arcade's time by msx/ed209.asm ed_clear
 ; (a frame every 8 VBLs, $47 held); his lift 0 ($18EAA). st_end_go sets it up (ed_clear, 4 VBLs
-; after ED-209 has gone).
+; after ED-209 has gone: msx/far2.asm, the fixed code's until room r2).
 st_end:
         xor a
         ld (r_lift),a
@@ -65,20 +65,6 @@ clear_far2:                     ; (ED-209's phase 3, its far bank at A000h) the 
         call ed_clr
         ld a,FAR_BANK
         jp mapa
-st_end_go:                      ; state 5 from now; the enemies, their bullets and the spawns wait (r_seq
-        ld a,5                  ; 2: as while he draws his gun; the arcade has none left by then, the
-        ld (r_state),a          ; port's one-at-a-time queue may)
-        xor a
-        ld (r_f236),a
-        ld (r_f237),a
-        ld (r_walk),a
-        ld (r_walk2),a
-        ld a,2
-        ld (r_seq),a
-        ld a,8
-        ld (r_dir),a
-        ret
-
 st_knock:                       ; state 4 (player_st4 $17E2A), knocked back: msx/knock.asm, in the engine
         ld hl,kb_tick           ; bank FAR5 (FAR2's until room r1, FAR's until F4b-2)
         jr kb_far
@@ -89,63 +75,9 @@ kb_far:
         call mapa
         jp (hl)
 
-st_dying:                       ; state 6 (player_st6 $17E80): no control; the whole-body frames $22 and
-        ld a,(r_f237)           ; $23, 8 ticks each (player_frames' $19174), then a new life at his
-        bit 7,a                 ; place (player_restart $3D78)
-        jr nz,sd1
-        or 080h
-        ld (r_f237),a
-        xor a
-        ld (r_dphase),a
-        ld (r_dtick),a
-        ld (r_hurt),a
-        ld a,03Eh               ; (player_st6: sound $3E)
-        call sfx
-sd1:
-        ld a,(r_dphase)
-        add a,022h
-        ld (r_body),a
-        ld a,(r_dtick)
-        inc a
-        and 7
-        ld (r_dtick),a
-        ret nz
-        ld a,(r_dphase)
-        inc a
-        and 1
-        ld (r_dphase),a
-        ret nz
-        ld hl,lives             ; the last life: the game over (msx/far2.asm), his last frame held
-        if INVULN
-        inc (hl)                ; (a cheat build, --invuln: a death that still comes takes no life)
-        endif
-        dec (hl)
-        jr nz,sd_life
-        ld a,FL_OVER
-        ld (flow),a
-        ld a,1
-        ld (r_dphase),a
-        ld a,023h
-        ld (r_body),a
-        ret
-sd_life:
-        ld a,030h
-        call sfx
-        call time_init          ; a new life: the stage's time again (player_restart $3D78), full energy,
-        ld a,ENERGY             ; INVUL ticks without losses; his place, his gun and the stage as they
-        ld (r_energy),a         ; were (player_vars $3A74: state 0, aim right)
-        ld a,INVUL
-        ld (r_invul),a
-        xor a
-        ld (r_state),a
-        ld (r_f236),a
-        ld (r_f237),a
-        ld (r_hurt),a
-        ld a,2
-        ld (r_aim),a
-        ld a,8
-        ld (r_dir),a
-        ret
+st_dying:                       ; state 6 (player_st6 $17E80): his death, msx/cold_far.asm x_st_dying in the
+        ld hl,st_dying4         ; set-up bank FAR4 (room r2: the fixed code's until then)
+        jp f4_jp
 
 robo_loss:                      ; A = his loss (FUN_735E): none while a new life's, nor while he dies
         ld c,a                  ; ($FF8FB9 bit 0 clear, inferred); energy less it, 0 at least; the hit's

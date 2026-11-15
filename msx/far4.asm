@@ -1,6 +1,9 @@
 ; msx/far4.asm: the fourth far bank (FAR4_BANK: tools/mkrom.py's fourth --far), the set-up bank: code
-; that runs once a game or a map, mapped at A000h while it runs as msx/far.asm's. Its jump table first,
-; in msx/equ.inc's order (mkrom checks it).
+; that runs once a game or a map, and since room r2 the fixed code's cold parts (code run at an event,
+; never every tick of play: msx/cold_far.asm), mapped at A000h while it runs as msx/far.asm's. Its jump
+; table first, in msx/equ.inc's order (mkrom checks it). Its only sound path is en_sfx (snd_far, which
+; maps 8000h back before it returns) and sfx's queue: the MSX Pico+ rule (B800h-BFFFh) holds for code
+; anywhere here.
         include "main_labels.inc"
         org FAR_AT
 j_scr_init:  jp screen_init       ; (x_game_init, FAR2, through the fixed code's far4_go: msx/isr.asm)
@@ -8,8 +11,14 @@ j_spr_init:  jp sprites_init
 j_map_set:   jp x_map_set         ; (x_game_init: the map's set; msx/far2.asm x_st_open, fg_over: the texts'
 j_tx_on:     jp x_tx_on           ;  entry 11)
 j_tx_off:    jp x_tx_off
+j_st_dying4: jp x_st_dying        ; (the fixed code's cold parts, room r2: msx/cold_far.asm, through
+j_en_spawn4: jp x_en_spawn        ;  msx/isr.asm f4_jp; restart's x_vdp_detect with FAR4 mapped first)
+j_ed_first4: jp x_ed_first
+j_vdp_det4:  jp x_vdp_detect
         include "scrinit_far.asm"   ; (the screen's set-up, FAR2's until room r1)
         include "sprinit_far.asm"   ; (the sprite tables, FAR2's until room r1)
+        include "cold_far.asm"      ; (the fixed code's cold parts: RoboCop's death, an enemy's spawn, a
+                                    ;  death's first step, the VDP's ID; room r2)
 
 ; --- the map's set (docs/FULL_PORT_PLAN.md 8.6, map 2's look): stage 1's pictures and palette in map 1
 ; (and in the maps whose step has not come: tools/convsets.py BUILT), maps 2-7's set in the others

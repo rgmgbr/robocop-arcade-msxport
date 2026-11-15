@@ -60,12 +60,12 @@ last_cmd cmd_left cmd_bh cmd_gate cmd_redo r18_now cmd_lock cmd_t cmd_p cj_col c
 cj_base cj_mrow col_lo col_hi b_state b_dir b_base d_page d_base flip_wait tu_bank tu_left
 tc_slot* tc_tile tc_ref tc_hand
 @EDO+EDO_LEN..tc_hand
-# the field objects' pictures and jobs, the crates' redraw (fo_mx, fo_py: each object's rectangle, from
-# its slot's x and y when it comes, msx/field.asm fo_arrive; until round 2's first step the shutter's
-# command bytes lay over fo_mx[1] .. fo_dy[1] at every round's start, so builds before it and after it
-# hold other bytes there until each slot is first taken)
+# the field objects' pictures and jobs, the crates' redraw (fo_mx and fo_py, each object's rectangle from
+# its slot's x and y, msx/field.asm fo_arrive, are compared since room r2: the shutter's command bytes
+# lay over fo_mx[1] .. fo_dy[1] at every round's start until round 2's first step, and the reference
+# ref_b1 and the builds after it all come after that step)
 fo_cur fo_jpic fo_jdy fo_sn fo_s0 fo_x0 fo_pg fo_pgv fo_side fo_cb fo_jcap fo_busy fo_dirty fo_st fo_si
-fo_pj fo_nj xf_* fo_pic fo_dy fo_cap fo_wpic fo_wdy fo_mx fo_py
+fo_pj fo_nj xf_* fo_pic fo_dy fo_cap fo_wpic fo_wdy
 cr_jc cr_js cr_jst cr_cb cr_strip cr_row cr_tile cr_jk cr_sh
 # ED-209: its cells' load and its picture's job; its object counts only once it has come (before that
 # those bytes are the tile cache's)

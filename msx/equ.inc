@@ -41,7 +41,7 @@ SPLIT_DLY: equ 4               ; the Z80 split's turns (59 T-states) after the d
 SPLIT_GAP2: equ 4              ; the Z80 split's turns (59 T-states) after its last read of S#1: its next
                                ; write 106 T-states (30 us) after the read, the register byte 126 (35 us)
 S1_GAP:    equ 6               ; the other reads of S#1 that may take an FH (the VBL's iv_fh, the front's
-                               ; fisr_rom, fx_restart, vdp_detect): djnz turns (87 T-states) before the
+                               ; fisr_rom, fx_restart, x_vdp_detect): djnz turns (87 T-states) before the
                                ; next VDP write, 29 us after the read, its register byte 34 (the Hotbit's
                                ; 21/29 us: robocop2's SP_GAP; F4b-1)
 CJ_ROW0:   equ VIEW_Y/16       ; maps 1 and 5: the tile rows a column job draws, 2-14 (the shown lines;
@@ -148,6 +148,10 @@ spr_init:  equ FAR_AT+3        ;   them through msx/isr.asm far4_go): the screen
 map_set:   equ FAR_AT+6        ;   the map's set (its palette, its pictures' banks), the texts' entry 11
 tx_on:     equ FAR_AT+9        ;   (msx/far2.asm x_st_open, fg_over: READY? and GAME OVER as on map 1)
 tx_off:    equ FAR_AT+12
+st_dying4: equ FAR_AT+15       ;   and the fixed code's cold parts (msx/cold_far.asm, room r2: through
+en_spawn4: equ FAR_AT+18       ;   msx/isr.asm f4_jp): RoboCop's death (his state 6), an enemy's spawn
+ed_first4: equ FAR_AT+21       ;   fields, a death's first step (the cry, o1_dies), the VDP's ID (restart)
+vdp_det4:  equ FAR_AT+24
 PACE_D:    equ 12              ; (P7's pace, V9938: msx/far2.asm x_cad_set) px from the page's edge
 FL_CLEAR:  equ 1               ; flow: the stage cleared (ED-209 gone, its jingle played),
 FL_OVER:   equ 2               ;   no life left
