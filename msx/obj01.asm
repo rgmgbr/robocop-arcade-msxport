@@ -570,40 +570,7 @@ oof1:
         inc a
         ret
 
-o1_dies:
-        ld a,(en_type)
-        cp 001h
-        ret nz
-        ld a,(en_dstep)
-        or a
-        ret nz
-        ld a,(cur_slot)
-        or a
-        ret z
-        ld hl,(en_x)
-        ld de,(en_y)
-        inc de
-        call gnd_probe
-        cp 3
-        ret z
-        ld a,002h
-        ld (en_type),a
-        ld a,(en_var)           ; variant 1 (map 2's rules, bit 7 kept: its hop's speeds go on, gm_ai keeps
-        and 080h                ; the x speed; map 1: it falls from y speed 0)
-        or 1
-        ld (en_var),a
-        ld a,1
-        ld (en_air),a
-        ld hl,(en_y)
-        ld de,-32
-        add hl,de
-        ld (en_y),hl
-        ld a,(en_var)
-        rla
-        ret c
-        ld hl,0
-        ld (en_vy),hl
-        ret
+; (o1_dies, type $01 killed off the street a falling type $02: msx/cold_far.asm, FAR4, since room r2)
 
 ; --- the ground (ground_probe $1C32 over the stage's cells: tools/ground.py, tools/mkrom.py's
 ; ground.inc: per map column a mask of its solid 16-px rows and one of its street rows, $81)

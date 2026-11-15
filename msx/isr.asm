@@ -337,6 +337,13 @@ far_go:                         ; (the same, A = the bank: the map's type bank's
         ld a,FAR2_BANK
         jp mapa
 
+f4_jp:                          ; HL = an entry of FAR4's cold code (msx/cold_far.asm, room r2): jumped to
+        push af                 ; with FAR4 at A000h, A and F kept; its own ret returns to the caller's
+        ld a,FAR4_BANK          ; caller, FAR4 left mapped (a call into a far bank maps its own bank first:
+        call mapa               ; the callers are the tick's, whose next far call maps its own)
+        pop af
+        jp (hl)
+
 pal_of:                         ; HL -> the shown grade's 32 palette bytes (the map's grades: pal_base,
         ld a,(grade)            ; msx/far4.asm x_map_set)
         rrca

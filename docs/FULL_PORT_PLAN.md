@@ -1205,6 +1205,24 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   3. b6 and the texts (item 3).
   4. The audit and b7 (item 4).
 
+**Room r2: fixed code for round 2's last steps (2026-11-14; report build/archive/m2/f5/b2.md):**
+- Moved without a change of code (tools: a byte check against b1, every differing word the same label and
+  offset; only the stubs and en_spawn's tail differ, its `jr nz,esp3` now `ret nz`):
+  - to FAR4 (msx/cold_far.asm, reached through msx/isr.asm f4_jp, FAR4 left mapped as every far call of the
+    tick leaves its bank): RoboCop's death (st_dying, his state 6), an enemy's spawn fields (en_spawn's
+    body: its type hooks stay in the fixed code, tyx must not return into a far bank), a death's first step
+    (ed_cry and o1_dies in one call from en_death), the VDP's ID at restart (vdp_detect);
+  - to FAR2: st_end_go (its only caller, x_ed_clr) and hud_pal (x_game_init's data).
+  - tests/test_cheat.py: INVULN's code is in robocop.asm, shots.asm and now cold_far.asm (his death).
+- TAG=93 (cheat): fixed 16,206 (16,230) -> 15,826 (15,849), 558 (535) free; FAR2 7,259 -> 7,304; FAR4
+  749 -> 1,122 (1,123); ROM budget 171 of 256.
+- fo_mx and fo_py are off the same-logic masks (ref_b1 and the builds after it come after fx_cmd's move).
+- b1's replays (gate_b1 e_n*, traces trace_b1) against r2's replays of the same records (build/m2/f5/b2/
+  gate_r2, r2_samelogic.txt): map 3 (Expert, HB-F1XDJ) and map 5 (Expert) the same over every tick; the
+  others part at known VDP gates: map 1 Expert 510 (fo_free), HB-F1XDJ 604 (bm_on), map 2 484 and 730
+  (cam_y), map 5 HB-F1XDJ 188 (bm_on). On the same course (the VBLs to the parting): -0.72 to +1.35 %, the
+  longest tick equal but the Expert's map 5 crowd (24 -> 26 VBLs, the accepted phase point).
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:

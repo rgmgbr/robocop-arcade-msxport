@@ -828,11 +828,9 @@ en_death:                       ; obj_step6: it stands where it fell (a bounce s
         ld a,(en_dtick)
         or a
         jr nz,ed_dec
-        ld a,(en_dstep)         ; (obj_step6's first: type $01 on the street $48, else $49; $02 $49)
-        or a
-        call z,ed_cry
-        call o1_dies            ; (type $01 off the street: a falling type $02)
-        ld a,(en_dstep)
+        ld hl,ed_first4         ; (a pose's start: at the first its cry, type $01 on the street $48, else
+        call f4_jp              ; $49, $02 $49; type $01 off the street a falling type $02: msx/cold_far.asm
+        ld a,(en_dstep)         ; x_ed_first, FAR4, room r2)
         add a,a
         ld e,a
         ld d,0
@@ -1164,53 +1162,9 @@ sp_rec:                         ; A = a record: IX -> it (the map's list, SPN or
         ret
 
 en_spawn:                       ; A = a record (bit 7: a gunman's replacement): the enemy from it in the
-        push af                 ; working slot (obj_spawn $2822: the object from zero, then the record's
-        and 07Fh                ; fields, frame 1)
-        call sp_rec
-        ld hl,en_on
-        ld b,SL_LEN
-esp1:
-        ld (hl),0
-        inc hl
-        djnz esp1
-        ld a,(ix+0)
-        ld (en_type),a
-        ld a,(ix+1)
-        ld (en_var),a
-        ld l,(ix+6)
-        ld h,(ix+7)
-        ld (en_x),hl
-        ld l,(ix+8)
-        ld h,(ix+9)
-        ld (en_y),hl
-        ld a,(ix+10)
-        ld (en_pal),a
-        ld a,(ix+11)            ; (its energy: the record's on the build's Difficulty, energy_by_difficulty
-        ld (en_hp),a            ; $5E18 applied by tools/spawnlist.py --diff)
-        ld a,(ix+12)
-        ld (en_f1e),a
-        ld a,1
-        ld (en_frame),a
-        ld (en_on),a
-        pop bc                  ; B = the record as queued
-        ld a,(ix+0)             ; a gunman up high: a replacement has energy 1 on every Difficulty and
-        cp 002h                 ; none of its own (obj_02_again $6A02); a record whose first action
-        jr nz,esp3              ; (+$18) is $Ex keeps its number + 1 in en_hitp (his punch's flag,
-        ld a,b                  ; which the gunman's en_hits never uses) for one (en_damage: rp_add;
-        add a,a                 ; every $Ex record of maps 1-7 is $E1: one replacement)
-        jr c,esp2
-        ld a,(ix+13)
-        and 0F0h
-        cp 0E0h
-        jr nz,esp3
-        inc b
-        ld a,b
-        ld (en_hitp),a
-        jr esp3
-esp2:
-        ld a,1
-        ld (en_hp),a
-esp3:
+        ld hl,en_spawn4         ; working slot (obj_spawn $2822: the object from zero, then the record's
+        call f4_jp              ; fields, frame 1: msx/cold_far.asm x_en_spawn, FAR4, room r2; IX -> the
+                                ; record at 8000h), then its type's hooks
         ld a,(en_type)          ; $01: its first action (+$18 FFh: a doorway) and its wait on map 2's rules
         cp 001h                 ; (msx/far6.asm ty_o1s; none in map 1, whose st_xbank is 0)
         call z,o1_spx
@@ -1284,21 +1238,6 @@ tyx:                            ; A = an entry's offset in the type bank's jump 
         call mapa
         ex (sp),hl
         ret
-
-ed_cry:                         ; (obj_step6's first step) its cry: for type $01 the street under it or
-        ld a,(en_type)          ; not (msx/sound.asm x_en_snd: events 1, 2)
-        cp 001h
-        ld a,1
-        jp nz,en_sfx
-        ld hl,(en_x)
-        ld de,(en_y)
-        inc de
-        call gnd_probe
-        cp 3
-        ld a,1
-        jp z,en_sfx
-        inc a
-        jp en_sfx
 
 ; --- the gunman up high (obj_02 $6770, docs/ARCADE_ANALYSIS.md "The gunman up high and the enemies'
 ; bullets"): variant 2 aims at once, the others rise first (frames 6, 7); then his aim every 60

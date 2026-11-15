@@ -94,7 +94,9 @@ rs_clr:
         rrca
         and 07Fh
         ld (front_mode),a
-        call vdp_detect
+        ld a,FAR4_BANK          ; (the VDP's ID: msx/cold_far.asm x_vdp_detect, FAR4 since room r2)
+        call mapa
+        call vdp_det4
         ld a,(front_mode)       ; (the next round: no attract, no title)
         cp 2
         jr z,rs_round

@@ -1,0 +1,201 @@
+; msx/cold_far.asm (included by msx/far4.asm, the set-up bank FAR4; room r2, 2026-11-14): the fixed
+; code's cold parts, moved without a change of code: what runs at an event, never every tick of play
+; (RoboCop's death, an enemy's spawn, a death's first step) and at the start (the VDP's detection).
+; The fixed code reaches them through msx/isr.asm f4_jp (FAR4 mapped at A000h, A kept, the entry
+; jumped to: its own ret returns to the stub's caller) and leaves FAR4 mapped, as every far call of
+; the tick leaves its bank (a call into a far bank maps its own bank first). They call only fixed code
+; that keeps A000h (sfx, time_init, sp_rec, en_sfx, gnd_probe) and never a type bank's hook (tyx:
+; msx/enemies.asm en_spawn keeps those in the fixed code).
+
+; --- RoboCop's death (msx/robocop.asm st_dying, his state 6: player_st6 $17E80): no control; the
+; whole-body frames $22 and $23, 8 ticks each (player_frames' $19174), then a new life at his place
+; (player_restart $3D78)
+x_st_dying:
+        ld a,(r_f237)
+        bit 7,a
+        jr nz,sd1
+        or 080h
+        ld (r_f237),a
+        xor a
+        ld (r_dphase),a
+        ld (r_dtick),a
+        ld (r_hurt),a
+        ld a,03Eh               ; (player_st6: sound $3E)
+        call sfx
+sd1:
+        ld a,(r_dphase)
+        add a,022h
+        ld (r_body),a
+        ld a,(r_dtick)
+        inc a
+        and 7
+        ld (r_dtick),a
+        ret nz
+        ld a,(r_dphase)
+        inc a
+        and 1
+        ld (r_dphase),a
+        ret nz
+        ld hl,lives             ; the last life: the game over (msx/far2.asm), his last frame held
+        if INVULN
+        inc (hl)                ; (a cheat build, --invuln: a death that still comes takes no life)
+        endif
+        dec (hl)
+        jr nz,sd_life
+        ld a,FL_OVER
+        ld (flow),a
+        ld a,1
+        ld (r_dphase),a
+        ld a,023h
+        ld (r_body),a
+        ret
+sd_life:
+        ld a,030h
+        call sfx
+        call time_init          ; a new life: the stage's time again (player_restart $3D78), full energy,
+        ld a,ENERGY             ; INVUL ticks without losses; his place, his gun and the stage as they
+        ld (r_energy),a         ; were (player_vars $3A74: state 0, aim right)
+        ld a,INVUL
+        ld (r_invul),a
+        xor a
+        ld (r_state),a
+        ld (r_f236),a
+        ld (r_f237),a
+        ld (r_hurt),a
+        ld a,2
+        ld (r_aim),a
+        ld a,8
+        ld (r_dir),a
+        ret
+
+; --- an enemy's spawn (msx/enemies.asm en_spawn, obj_spawn $2822): A = a record (bit 7: a gunman's
+; replacement): the enemy from it in the working slot, the object from zero, then the record's fields,
+; frame 1. IX -> the record at 8000h (sp_rec) on the return: en_spawn's type hooks read it there.
+x_en_spawn:
+        push af
+        and 07Fh
+        call sp_rec
+        ld hl,en_on
+        ld b,SL_LEN
+esp1:
+        ld (hl),0
+        inc hl
+        djnz esp1
+        ld a,(ix+0)
+        ld (en_type),a
+        ld a,(ix+1)
+        ld (en_var),a
+        ld l,(ix+6)
+        ld h,(ix+7)
+        ld (en_x),hl
+        ld l,(ix+8)
+        ld h,(ix+9)
+        ld (en_y),hl
+        ld a,(ix+10)
+        ld (en_pal),a
+        ld a,(ix+11)            ; (its energy: the record's on the build's Difficulty, energy_by_difficulty
+        ld (en_hp),a            ; $5E18 applied by tools/spawnlist.py --diff)
+        ld a,(ix+12)
+        ld (en_f1e),a
+        ld a,1
+        ld (en_frame),a
+        ld (en_on),a
+        pop bc                  ; B = the record as queued
+        ld a,(ix+0)             ; a gunman up high: a replacement has energy 1 on every Difficulty and
+        cp 002h                 ; none of its own (obj_02_again $6A02); a record whose first action
+        ret nz                  ; (+$18) is $Ex keeps its number + 1 in en_hitp (his punch's flag,
+        ld a,b                  ; which the gunman's en_hits never uses) for one (en_damage: rp_add;
+        add a,a                 ; every $Ex record of maps 1-7 is $E1: one replacement)
+        jr c,esp2
+        ld a,(ix+13)
+        and 0F0h
+        cp 0E0h
+        ret nz
+        inc b
+        ld a,b
+        ld (en_hitp),a
+        ret
+esp2:
+        ld a,1
+        ld (en_hp),a
+        ret
+
+; --- a death's first step (msx/enemies.asm en_death, obj_step6: at each pose's start, en_dtick 0): the
+; cry at the first pose (type $01 on the street $48, else $49; $02 $49), and type $01 killed off the
+; street a falling type $02 (o1_dies)
+x_ed_first:
+        ld a,(en_dstep)
+        or a
+        call z,ed_cry
+; type $01's death's first step (obj_step6): killed off the street (the ground under it not $81: the
+; ledge) it becomes a falling type $02 (y - 32, variant 1) with the gunman's death (map 2's rules, F5's
+; b1: with $01's hop, through the $82 floors to the street or out of the view; T1-10). In slot 1 only:
+; the gunman's falling frame has 14 sprite rows, the street slot 12 pattern slots (a street thug
+; killed in a jump's air keeps its own death and falls to the street: docs/PORT_PLAN.md).
+o1_dies:
+        ld a,(en_type)
+        cp 001h
+        ret nz
+        ld a,(en_dstep)
+        or a
+        ret nz
+        ld a,(cur_slot)
+        or a
+        ret z
+        ld hl,(en_x)
+        ld de,(en_y)
+        inc de
+        call gnd_probe
+        cp 3
+        ret z
+        ld a,002h
+        ld (en_type),a
+        ld a,(en_var)           ; variant 1 (map 2's rules, bit 7 kept: its hop's speeds go on, gm_ai keeps
+        and 080h                ; the x speed; map 1: it falls from y speed 0)
+        or 1
+        ld (en_var),a
+        ld a,1
+        ld (en_air),a
+        ld hl,(en_y)
+        ld de,-32
+        add hl,de
+        ld (en_y),hl
+        ld a,(en_var)
+        rla
+        ret c
+        ld hl,0
+        ld (en_vy),hl
+        ret
+ed_cry:                         ; (obj_step6's first step) its cry: for type $01 the street under it or
+        ld a,(en_type)          ; not (msx/sound.asm x_en_snd: events 1, 2)
+        cp 001h
+        ld a,1
+        jp nz,en_sfx
+        ld hl,(en_x)
+        ld de,(en_y)
+        inc de
+        call gnd_probe
+        cp 3
+        ld a,1
+        jp z,en_sfx
+        inc a
+        jp en_sfx
+
+; --- the VDP (msx/game.asm restart, after the RAM's clear: msx/vdp.asm's until room r2)
+x_vdp_detect:                   ; (B lost) S#1's ID; then S1_GAP turns before R#15 = 0 (IE1 is off here, so
+        ld a,1                  ; no FH is latched, but the Hotbit lost writes made right after a read of
+        out (VDP_CTRL),a        ; S#1 that took one: a lost R#15 = 0 would leave S#1 to the BIOS's
+        ld a,08Fh               ; interrupt routine, whose reads of S#0 then never take the VBL)
+        out (VDP_CTRL),a
+        in a,(VDP_CTRL)
+        rrca
+        and 01Fh
+        ld (is9958),a
+        ld b,S1_GAP
+vdd1:
+        djnz vdd1
+        xor a
+        out (VDP_CTRL),a
+        ld a,08Fh
+        out (VDP_CTRL),a
+        ret

@@ -718,3 +718,7 @@ split_3v:                       ; the vertical maps' (F4): page 3, R#23 HUD_R23 
         db 07Fh,080h+2, HUD_R23,080h+23, 0,080h+18, 8,080h+16  ; display line 200), V9938 R#18 0;
 split_5v:                       ; V9958 R#26 32 (page 3 of the pair under SP2), R#27 0
         db 07Fh,080h+2, HUD_R23,080h+23, 32,080h+26, 0,080h+27
+hud_pal:                        ; the HUD's colours 8-15 (tools/msxhud.py), V9938 pairs (msx/hud.asm's until room r2)
+        db HUD_P0,HUD_P1,HUD_P2,HUD_P3,HUD_P4,HUD_P5,HUD_P6,HUD_P7
+        db HUD_P8,HUD_P9,HUD_P10,HUD_P11,HUD_P12,HUD_P13,HUD_P14,HUD_P15
+

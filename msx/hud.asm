@@ -482,8 +482,3 @@ kb_row:                         ; A = a keyboard row -> A = its keys (0: pressed
         ei
         pop bc
         ret
-
-hud_pal:                        ; the HUD's colours 8-15 (tools/msxhud.py), V9938 pairs
-        db HUD_P0,HUD_P1,HUD_P2,HUD_P3,HUD_P4,HUD_P5,HUD_P6,HUD_P7
-        db HUD_P8,HUD_P9,HUD_P10,HUD_P11,HUD_P12,HUD_P13,HUD_P14,HUD_P15
-
