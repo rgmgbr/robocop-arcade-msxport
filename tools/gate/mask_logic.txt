@@ -74,6 +74,9 @@ ex_nbx ex_nbw ed_anc ex_op
 GN_ANY
 bk_res BKR bk_set bk_dx bk_dy bk_dw bk_dh bk_dp bk_df bk_dpx bk_nx bk_ny bk_nw bk_nh bk_np bk_nf bk_px bk_ux
 bk_uy bk_uw bk_uh bk_sl BK_ANY bk_pw bk_vl BKT bk_vw bk_ptr bk_v bk_rr bk_feed bk_part bk_jt bk_k
+# the mover's mirror flag (vm_mir, F5's a10) and the free bytes after it, BKT+13 .. +18, by address: older
+# builds name them bk_k+1..
+@BKT+13..BKT+18
 # the vertical maps' rows drawn (the row jobs' progress), the VBL's R#19 offset, the animated cell
 rj_on rj_row rj_col rj_end rj_pass rj_page rj_base dr0 dr1 r19_adj an_hi
 # the sound (the VBL's)
@@ -109,6 +112,9 @@ x_end+*
 # (st_one set) keeps its words there: compared
 @MAPRAM+768..MAPRAM+1279?st_one
 @MAPRAM+3072..MAPRAM+3327?st_one
+# maps 2-7: ldtab (MAPRAM+512 .. +767, x_game_init's nibble swap since F5's a10; msx/gameinit_far.asm checks
+# its place): a constant table, not logic; map 1's words there are compared
+@MAPRAM+512..MAPRAM+767?st_one
 # maps 2-7: the map's row table in MAPRAM (map_load: each row's bank and place in the map's blob, the
 # V9958's car rows pointed at their copies since map 2's look): the build's layout, not logic (up to 96
 # rows); map 1's words there are compared

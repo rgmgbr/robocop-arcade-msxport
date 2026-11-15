@@ -286,6 +286,10 @@ a step here needs one of them, it says so.
 - **The line loader** (FAR5, `ld_line`): VRAM address set once a line (vram_at), then per byte, the
   source read backwards when mirrored: `ld a,(de) / dec de / ld l,a / ld a,(hl) / out (098h),a`, 40
   T a byte unrolled (OUTI 18). A plain load without remap keeps OUTI.
+- **As built (a10, 2026-11-14):** ldtab is the nibble swap alone (no remap uses it), built by
+  x_game_init in maps 2-7 (its page LDT_HI: no address label, map 1's words lie there); the loader is
+  msx/bikevdp.asm `ld_mir` (54 T a byte through `djnz`), called by bk_load for each row while vm_mir
+  (BKT+13) is set; lab 96 checks it against tools/ldmir_check.py's model.
 - **Movers' slab sets** (section 6): a set's table holds both facings' entries (each slab's VRAM
   rectangle, its first column c0 and width w in its picture, the picture's W, ax, ay for both
   facings); the slab's pixels are loaded into the same VRAM rectangle, mirrored or not, and the job
