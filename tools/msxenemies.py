@@ -340,6 +340,10 @@ def main(argv: list[str]) -> int:
                 tdpen[16 * opal + pen] = (((lt[e][None] - lt) ** 2) * LAB_W).sum(-1)
                 tdpen[16 * opal + pen][[x for x in range(16) if x not in m27.ALLOWED]] = 1e9
                 conv.pen_lab[16 * opal + pen] = lt[e]
+        never = m27.TYPE_NEVER.get(typ, ()) if maps27 else ()
+        if never:                       # (entries the type's lines never take: tools/m27.py TYPE_NEVER)
+            tdpen = tdpen.copy()
+            tdpen[:, list(never)] = 1e9
         conv.dpen = np.sqrt(tdpen) if spec and spec.get("median") else tdpen
         # an armed type's pictures (ARMED: $66F8 draws a gun's record over the frame, by +$1E): every
         # frame with the single shots' pistol (+$1E 1; stage 1's armed records have 1 or 2), then, as

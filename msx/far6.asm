@@ -40,6 +40,9 @@ TF_NOTOUCH: equ 8               ;   it never touches him
 TFB_NOTOUCH: equ 3
 TF_WALL:   equ 16               ;   obj_after's wall probe (+$27 bit 2: the walkers), 10 px ahead at y - 1:
 TFB_WALL:  equ 4                ;   solid, its x kept and en_nshot 1 (+$2D: its action ends), not while dying
+TF_OWNY:   equ 32               ;   its tick may take it off obj_after's probes and gravity (en_scr bit 0: the
+TFB_OWNY:  equ 5                ;   chainsaw thug's high leap, +$27 3): the move adds vy alone, no wall probe;
+                                ;   a touch in the air sets en_ph bit 0 (obj_step5's +$3D bit 0 for $09)
 TR_TICK:   equ 2                ; word: its tick (ty_ai jumps there; the fixed code or this bank)
 TR_SPAWN:  equ 4                ; word: its own set-up at its spawn (0: none)
 TR_HITS:   equ 6                ; word: its hit boxes ($D334): words by frame - 1, each -> a list (count, then
@@ -342,7 +345,7 @@ tm1:
         jr nc,tm_y
         ld a,(en_air)
         or a
-        call nz,o1_phys
+        call nz,tm_air
 tm_y:
         ld hl,(en_y)
         ld de,(cam_y)
@@ -357,6 +360,41 @@ tm_gone:
         xor a
         ld (en_on),a
         ret
+tm_air:                         ; in the air on the vertical maps: type $01's gravity and probes (o1_phys),
+        call tm_own             ; but in the chainsaw thug's high leap y by vy alone (his tick's gravity)
+        jp z,o1_phys
+        ld de,(en_vy)
+        ld a,d
+        rla
+        sbc a,a
+        ld b,a
+        ld c,d
+        ld a,(en_yf)
+        add a,e
+        ld (en_yf),a
+        ld hl,(en_y)
+        adc hl,bc
+        ld (en_y),hl
+        ret
+tm_ny:                          ; (TF_OWNY: the chainsaw thug) DE = y + vy, the new y, as obj_after probes
+        bit TFB_OWNY,(iy+TR_FLAGS)      ; the wall there: landing, the probe meets the ground and his x stays
+        ret z                   ; (MAME: his last flight tick's x kept, 233.8 px across); HL kept
+        ld a,(en_vy+1)
+        push hl
+        ld l,a
+        rla
+        sbc a,a
+        ld h,a
+        add hl,de
+        ex de,hl
+        pop hl
+        ret
+tm_own:                         ; NZ: the working slot's tick has taken it off obj_after's probes (TF_OWNY,
+        bit TFB_OWNY,(iy+TR_FLAGS)      ; en_scr bit 0); A spent
+        ret z
+        ld a,(en_scr)
+        and 1
+        ret
 tm_wall:                        ; (TF_WALL) HL = the new x, B its step's sign: the wall probe (obj_after
         xor a                   ; $76AE) at (new x +- 10, y - 1) on the side it moves to; solid and not
         ld (en_nshot),a         ; dying: the old x kept (HL), en_nshot 1 (+$2D); A, C, DE spent
@@ -366,6 +404,9 @@ tm_wall:                        ; (TF_WALL) HL = the new x, B its step's sign: t
         ld a,(en_dead)
         or a
         ret nz
+        call tm_own             ; (no probe in the chainsaw thug's high leap)
+        ret nz
+        push de
         push hl
         ld de,10
         bit 7,b
@@ -374,15 +415,20 @@ tm_wall:                        ; (TF_WALL) HL = the new x, B its step's sign: t
 tmw1:
         add hl,de
         ld de,(en_y)
+        call tm_ny
         dec de
         push bc
         call gnd_probe
         pop bc
         pop hl
+        pop de
         or a
         ret z
         ld a,1
         ld (en_nshot),a
+        ld a,(en_xf)            ; (the old x whole, its fraction too: F5's b3b, the chainsaw thug's landing
+        sub e                   ; x as MAME's)
+        ld (en_xf),a
         ld hl,(en_x)
         ret
 tm_win:                         ; HL = the distance - 1 past the window's near edge (without the margin),
@@ -504,6 +550,14 @@ tht_b:
         ret z
         ld a,24
         ld (en_cool),a
+        bit TFB_OWNY,(iy+TR_FLAGS)      ; (the chainsaw thug touched in the air: his direction flipped every
+        jr z,tht_a              ; tick until he lands, obj_step5's +$3D bit 0)
+        ld a,(en_air)
+        or a
+        jr z,tht_a
+        ld hl,en_ph
+        set 0,(hl)
+tht_a:
         ld a,(iy+TR_TLOSS)
         call robo_loss
         ld a,(iy+TR_OLOSS)
@@ -1300,6 +1354,320 @@ hod1:
         set 6,(hl)
         ret
 
+; --- $09, the chainsaw thug (F5's b3b; MAP2_TRUTH.md 6, docs/F5_DESIGN.md 7.2; REA obj_09 $11F14,
+; obj_09_leap $122DE, obj_09_attack $12176): the street slot, sprites at 75 % (EN2). His fields: en_act his
+; state (+$38: 0 set-up, 1 walk in, 2 pause, 3 leap, 4 walk to him, 5 attack, 6 back off), en_fire the
+; ticks (+$1C: an even one moves every frame table on), en_anim the frame table's index (+$3B), en_ticks
+; the pause's (+$3E), en_ph bit 7 a state's first tick done (+$3D bit 7), bit 0 a touch in mid-leap (+$3D
+; bit 0: x_ty_hits), bit 1 the attack's first loop done (+$3C), en_svf his direction (0 right, 1 left),
+; en_svx the take-off's y (+$40), en_scr bit 0 the leap's high part (+$27 3: x_ty_move adds vy alone).
+sw_tick:
+        ld a,(en_dead)
+        or a
+        jr z,sw0
+        xor a                   ; (killed: the hop, with type $01's gravity and probes, its first pose
+        ld (en_scr),a           ; held while he flies: x_dh; the death script: en_death)
+        jp dh
+sw0:
+        ld hl,en_fire
+        inc (hl)
+        ld a,(en_act)
+        cp 7
+        ret nc
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,sw_states
+        add hl,de
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        jp (hl)
+sw_states:
+        dw sw_init, sw_in, sw_pause, sw_leap, sw_to, sw_saw, sw_back
+sw_init:                        ; 0 ($11F62): frame 1, turned to him, his direction his way; then 1
+        ld a,1
+        ld (en_frame),a
+        ld (en_act),a
+        call sw_face
+        ld (en_svf),a
+        ret
+sw_in:                          ; 1: once 16 <= |x - the view's left| < 240 the pause (on his second tick
+        call sw_scr             ; when he comes 17 px left of the view); else 3 px a tick his way, a wall
+        call abs_hl             ; turning him
+        ld de,16
+        or a
+        sbc hl,de
+        jr c,swi1
+        ld de,240-16
+        sbc hl,de
+        jr nc,swi1
+        ld a,2
+        jr sw_set
+swi1:
+        call sw_wall
+        jp sw_walk
+sw_pause:                       ; 2: turned to him; 10 ticks, then the leap
+        call sw_face
+        ld hl,en_ph
+        bit 7,(hl)
+        jr nz,swp1
+        set 7,(hl)
+        ld a,10
+        ld (en_ticks),a
+swp1:
+        ld hl,en_ticks
+        dec (hl)
+        ret nz
+        ld a,3
+sw_set:                         ; A = his next state: no speed, its frame table from the start, its flags
+        ld (en_act),a           ; clear (the frame shown kept)
+        ld hl,0
+        ld (en_vx),hl
+        xor a
+        ld (en_anim),a
+        ld (en_ph),a
+        ret
+sw_leap:                        ; 3 ($122DE): its first tick turned to him, his way at 5.4375 px a tick, vy
+        ld hl,en_ph             ; -18, frame 19, the take-off's y kept, in the air. Then, before the move:
+        bit 7,(hl)              ; landed, the walk to him; a wall met, no x for the rest of it; touched in
+        jr nz,swl1              ; the air, his direction flipped every tick; from the first tick that
+        set 7,(hl)              ; begins 80 px or more above the take-off his own gravity, vy + 1 first (at
+        call sw_face            ; most 7) and no probe (+$27 3: x_ty_move), below it obj_after's (o1_phys):
+        ld (en_svf),a           ; the rise 18, 17, 16, 15, 14, 12 ... 0, 158 px, 43 ticks in the air
+        ld hl,0570h
+        or a
+        call nz,neg_hl
+        ld (en_vx),hl
+        ld hl,0EE00h
+        ld (en_vy),hl
+        ld a,19
+        ld (en_frame),a
+        ld hl,(en_y)
+        ld (en_svx),hl
+        ld a,1
+        ld (en_air),a
+        ret
+swl1:
+        ld a,(en_air)
+        or a
+        jr nz,swl2
+        xor a                   ; (landed at the last move: state 4, no speed, turned to him, his way)
+        ld (en_scr),a
+        call sw_face
+        ld (en_svf),a
+        ld a,4
+        jr sw_set
+swl2:
+        ld a,(en_nshot)
+        or a
+        jr z,swl3
+        ld hl,0
+        ld (en_vx),hl
+swl3:
+        ld a,(en_ph)
+        rrca
+        jr nc,swl4
+        ld hl,(en_vx)
+        call neg_hl
+        ld (en_vx),hl
+swl4:
+        ld hl,(en_svx)
+        ld de,(en_y)
+        or a
+        sbc hl,de
+        ld a,0
+        jp m,swl5               ; (below the take-off: obj_after's)
+        ld de,80
+        sbc hl,de
+        jr c,swl5
+        ld hl,(en_vy)
+        inc h
+        bit 7,h
+        jr nz,swl6
+        ld a,h
+        cp 8
+        jr c,swl6
+        ld hl,0700h
+swl6:
+        ld (en_vy),hl
+        ld a,1
+swl5:
+        ld (en_scr),a
+        ret
+sw_to:                          ; 4: |dy| < 56 and 38 <= |dx| < 42: the attack; he turns to him only when
+        call sw_dy              ; |dy| >= 56 and |dx| >= 192; 3 px a tick his way, a wall turning him
+        ld de,56
+        or a
+        sbc hl,de
+        jr nc,swt_far
+        call tk_dist
+        ld de,38
+        or a
+        sbc hl,de
+        jr c,swt_go
+        ld de,4
+        or a
+        sbc hl,de
+        jr nc,swt_go
+        ld a,5
+        jp sw_set
+swt_far:
+        call tk_dist
+        ld de,192
+        or a
+        sbc hl,de
+        jr c,swt_go
+        call sw_face
+        ld (en_svf),a
+swt_go:
+        call sw_wall
+sw_walk:                        ; 3 px a tick his way, facing it, the walk's frames
+        ld a,(en_svf)
+        ld (en_face),a
+sw_walk2:                       ; (A = his way: the back-off keeps his facing)
+        ld hl,0300h
+        or a
+        call nz,neg_hl
+        ld (en_vx),hl
+        ld hl,sw_wtab
+        ld b,12
+sw_frm:                         ; HL = a frame table, B its length: on a tick with +$1C even the next of it
+        ld a,(en_fire)          ; (from the start after the last), the frame its entry
+        rrca
+        ld a,(en_anim)
+        jr c,swf1
+        inc a
+        cp b
+        jr c,swf0
+        xor a
+swf0:
+        ld (en_anim),a
+swf1:
+        ld e,a
+        ld d,0
+        add hl,de
+        ld a,(hl)
+        ld (en_frame),a
+        ret
+sw_saw:                         ; 5 ($12176): turned to him every tick; the attack's frames, two loops, then
+        call sw_face            ; the back-off; $13 on every tick of frame 11
+        ld hl,sw_atab
+        ld b,16
+        call sw_frm
+        ld a,(en_fire)
+        rrca
+        jr c,sws1
+        ld a,(en_anim)
+        or a
+        jr nz,sws1
+        ld hl,en_ph             ; (a loop's end)
+        bit 1,(hl)
+        set 1,(hl)
+        jr z,sws1
+        call sw_face            ; (the second: away from him, still facing him)
+        xor 1
+        ld (en_svf),a
+        ld a,6
+        call sw_set
+sws1:
+        ld a,(en_frame)
+        cp 11
+        ret nz
+        ld a,013h
+        jp sfx
+sw_back:                        ; 6: 3 px a tick away from him, facing him; at the view's edge (|x - its
+        call sw_scr             ; left| < 8 or >= 248) the pause, turned to him; a wall: his way turned,
+        call abs_hl             ; the walk to him
+        ld de,8
+        or a
+        sbc hl,de
+        jr c,swb1
+        ld de,240
+        sbc hl,de
+        jr c,swb2
+swb1:
+        call sw_face
+        ld a,2
+        jp sw_set
+swb2:
+        ld a,(en_nshot)
+        or a
+        jr z,swb3
+        call sw_wall
+        ld a,4
+        jp sw_set
+swb3:
+        ld a,(en_svf)
+        jp sw_walk2
+sw_wall:                        ; a wall at the last move (x_ty_move's probe, +$2D): his way turned
+        ld a,(en_nshot)
+        or a
+        ret z
+        ld hl,en_svf
+        ld a,(hl)
+        xor 1
+        ld (hl),a
+        ret
+sw_face:                        ; turned to him: en_face 0 right, 1 left (A)
+        ld hl,(rx)
+        ld de,(en_x)
+        or a
+        sbc hl,de
+        ld a,0
+        jr nc,swfc
+        inc a
+swfc:
+        ld (en_face),a
+        ret
+sw_scr:                         ; HL = x - the view's left (cam_x + 256)
+        ld hl,(en_x)
+        ld de,(cam_x)
+        or a
+        sbc hl,de
+        dec h
+        ret
+sw_dy:                          ; HL = |his y - ours|
+        ld hl,(ry)
+        ld de,(en_y)
+        or a
+        sbc hl,de
+        jp abs_hl
+sw_wtab:                        ; $12124: the walk
+        db 1, 2, 1, 3, 4, 3, 5, 6, 5, 7, 8, 7
+sw_atab:                        ; $12222: the thrust, three swings overhead, the thrust, three low sweeps
+        db 11, 12, 9, 10, 9, 10, 9, 10, 11, 12, 14, 13, 14, 13, 14, 13
+
+tr_09:                          ; the chainsaw thug: the street, always a target, the walls, his own leap
+        db 0, TF_WALL|TF_OWNY
+        dw sw_tick, 0
+        dw tb_09, 0             ; his boxes by frame, touching with them
+        db 19                   ; frames
+        db 8*DAMAGE_X, 0, 0     ; his loss 8, his own none (obj_step5 skips $09), no knock-back
+        dw 0                    ; no bounce
+        dw td_09
+        dw 00300h, 0F600h       ; his hop: 3.0 across, -10.0 up
+        dw 00600h               ; 600 points
+        dw 128, 128             ; the margins
+        if $-tr_09-TR_LEN
+        error "msx/far6.asm: tr_09 is not TR_LEN bytes"
+        endif
+tb_09:                          ; $D334 by frame (MAP2_TRUTH.md 6.5): the walk, the hop, the fall and the
+        dw tbx9a, tbx9a, tbx9a, tbx9a, tbx9a, tbx9a, tbx9a, tbx9a      ; leap with the saw's two boxes
+        dw tbx9b, tbx9b, tbx9c, tbx9c, tbx9d, tbx9d                    ; behind him (the arcade's own
+        dw tbx9a, tbx9a, tbx9a, tbx9a, tbx9a                           ; data), the overhead, the thrust,
+tbx9a:                                                                  ; the low sweep
+        db 3, 0,-24,8,24, -25,-40,16,8, -18,-32,8,16
+tbx9b:
+        db 2, 0,-24,8,24, 4,-64,4,16
+tbx9c:
+        db 2, 0,-24,8,24, 32,-28,16,4
+tbx9d:
+        db 2, 0,-24,8,24, 23,-7,8,4
+td_09:                          ; $4FB8: the hop (held through it, then 5 ticks), falling 6, down 6, dead 16 (MAME: gone 55 ticks after the kill)
+        db 15,4, 16,5, 17,5, 18,15, 0FFh,0FFh
+
 tr_03:                          ; the taker: the street, his class by his tick, the walls
         db 0, TF_CLASS|TF_WALL
         dw tk_tick, 0           ; his tick (his hostage comes with the H step: msx/ramx.asm)
@@ -1382,7 +1750,7 @@ ty_maps:                        ; by map 1-7: its (type, record index + 1) pairs
 ty_m0:
         db 0
 ty_m2:
-        db 003h, 1, 004h, 2, 0
+        db 003h, 1, 004h, 2, 009h, 3, 0
 ty_rp:                          ; the records by index (TR_*)
-        dw tr_03, tr_04
+        dw tr_03, tr_04, tr_09
         endif

@@ -928,6 +928,26 @@ spawner:                        ; task_07: the records whose trigger point has c
         ret nc
         ld hl,sp_idx
         inc (hl)
+        if (LAB == 99) | (LAB == 89)    ; (labs 99 and 89, never shipped: map 2's records 2-4 and 8-13 passed
+        ld a,(st_map)           ; over, so that record 14, the chainsaw thug, takes the street slot when
+        cp 2                    ; the camera reaches 448, as in MAME's pairsaw/saw_wait; lab 89 to 21 and
+        jr nz,sp_l99            ; record 14 too: record 22, the one from the right)
+        ld a,(hl)
+        dec a
+        cp 2
+        jr c,sp_l99
+        if LAB == 89
+        cp 22
+        else
+        cp 14
+        endif
+        jr nc,sp_l99
+        cp 5
+        jr c,spawner
+        cp 8
+        jr nc,spawner
+sp_l99:
+        endif
         ld a,(ix+0)             ; the types ported so far: the street thug and the gunman up high (the
         call sp_slot            ; others, events too, are passed over for now)
         jr c,spawner
