@@ -1345,6 +1345,24 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   - The gate's map 2 course (30-63 s) is not one course after 48 s: b1's RoboCop stands at the camera's
     end, b2's fights the pair (its knock-backs) and walks back. On the comparable 30-48 s, b2 is 7.6 %
     under b1 on the Expert, b3 6 %.
+- **2. The pair's look** (previews in build/m2/f5/b3/previews: taker_colours.png, taker_flash.png,
+  flash_rest_lab98.png, hostage.png; `make m27taker` and `make m27enemies` after the merge):
+  - **The taker's own mapping** (tools/msxtaker.py OWN): his skin's light tan and highlight the peach 654,
+    its shadows the nearest of 321 and 211; his vest the nearest of 421, 500 and 211 (421, its darkest
+    fold 211). Skin and vest apart (both were 421). Mean dE 14.82 -> 15.47 (swaps 8.1 -> 11.6 %: the
+    skin's light tan taken lighter, L 66 -> 89, as decided); matched freely within the same families the
+    light tan takes 321 (dE 14.48): the preview's third row, for the user.
+  - **His hit flash:** msx/far6.asm th_dmg latches it (tk_fl, E6F9h, a picture's state: his en_flash would
+    flash his hostage's sprites through his draw block); the mover's next job draws his slabs TNOT then
+    TOR (every pixel 15, the hits' green, as ED-209's), the bubble's entries of the composites excepted
+    (bit 7 of their picture byte: hers does not flash). checkframe models it (bit 1 of bk_df, the npz's
+    fl masks); lab 98 (the latch kept, never shipped) put it at rest: exact, and the same dump judged
+    without the flash fails.
+  - **The hostage's sprites** (tools/m27.py TYPE_MATCH_AS, msxenemies.py: one type's own hand maps in its
+    object palettes; the thugs' pictures unchanged): palette 10's light olive as the golden 321 (it took
+    the greys 333 and 222 on 252 pixels: the patches); palette 9's two light teals as 222 (no 333 patches;
+    the dress stays grey for the user's call) and her skin's light tan as 654, so that arms up her face
+    shows lighter than her golden hair (it was 321 on 421, one tan blob).
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:

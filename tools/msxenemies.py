@@ -300,6 +300,7 @@ def main(argv: list[str]) -> int:
     for p, pen, e in hand:
         conv.pen_lab[16 * p + pen] = lt[e]
     conv.ent_lab, conv.lab_w = lt, LAB_W
+    pen_lab0 = conv.pen_lab
     sheet_items = []
     pool: dict[bytes, int] = {}
     entries: list[bytes] = []
@@ -331,7 +332,15 @@ def main(argv: list[str]) -> int:
         # abreast the motorcycle has no room for pairs, and the mean of its black frame and tyres and
         # its chrome made it a light grey block: its lines take the colour most of their pixels are
         # near instead (distances, not squared: a median), dark as the arcade's bike
-        conv.dpen = np.sqrt(dpen) if spec and spec.get("median") else dpen
+        tdpen, conv.pen_lab = dpen, pen_lab0
+        own_maps = m27.TYPE_MATCH_AS.get(typ, {}).get(opal, {}) if maps27 and own else {}
+        if own_maps:                    # (the type's own hand maps in its object palette: tools/m27.py)
+            tdpen, conv.pen_lab = dpen.copy(), pen_lab0.copy()
+            for pen, e in own_maps.items():
+                tdpen[16 * opal + pen] = (((lt[e][None] - lt) ** 2) * LAB_W).sum(-1)
+                tdpen[16 * opal + pen][[x for x in range(16) if x not in m27.ALLOWED]] = 1e9
+                conv.pen_lab[16 * opal + pen] = lt[e]
+        conv.dpen = np.sqrt(tdpen) if spec and spec.get("median") else tdpen
         # an armed type's pictures (ARMED: $66F8 draws a gun's record over the frame, by +$1E): every
         # frame with the single shots' pistol (+$1E 1; stage 1's armed records have 1 or 2), then, as
         # the type with bit 6 set, its first frames that hold a gun with the bursts' (+$1E 2)

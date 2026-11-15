@@ -378,9 +378,12 @@ def main(argv: list[str]) -> int:
             bkz = F.get("taker") or Path(argv[3]).parent / "m27" / "taker.npz"
         if bdx != 0xFFFF:
             bdy, bdw, bdh, bdp, bdf = box_line(bq[4]), bq[5], bq[6], bq[7], bq[8]
+            bfl, bdf = bdf & 2, bdf & 1     # (bit 1: the taker's hit flash, F5's b3)
             bpx = bq[9] | bq[10] << 8
             bnz = np.load(bkz)
             bpic = bnz[f"p{bdp}_{bdf}"]
+            if bfl:                         # (his own pixels 15, the hits' green; a composite's bubble kept)
+                bpic = np.where(bnz[f"fl{bdp}_{bdf}"], 15, bpic).astype(bpic.dtype)
             mover_place(bnz, bdp, bdf, bpx, bq[4], bjob, bq)
             bph, bpw = bpic.shape
             bvt = ram_b("vm_dvt") if "vm_dvt" in lab else 0    # (the picture's lines above the box: F5a's a8)

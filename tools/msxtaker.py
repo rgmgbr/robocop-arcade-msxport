@@ -12,9 +12,15 @@ or 1 and 3 (walking): those four composites are pictures of their own (picture +
 
 Each arcade pen goes to its nearest entry of maps 2-7's allowed ones (tools/m27.py ALLOWED; the
 converters' distance: CIELAB, hue weighted, a lightness guard), never 0 (transparent for TIMP) nor 15
-(the hit flash's green), as the motorcycle's own conversion (tools/msxbike.py --own), but for maps 2-7's
-hand maps of palettes 8 (the second gang's skin and rust: his pieces are that palette's) and 4 (the
-bubble's reds: the fire's), tools/m27.py MATCH_AS_PAL: the approved look of those palettes.
+(the hit flash's green), as the motorcycle's own conversion (tools/msxbike.py --own). His pieces have a
+mapping of their own (OWN, F5's b3): palette 8's approved thug maps (tools/m27.py MATCH_AS_PAL) made his
+skin and his orange vest one brown, 421; drawn by the VDP he needs no line's one colour, so his skin
+takes the peach 654 (its light tan and highlight) and its shades (its shadows: the nearest of 321 and
+211), and his vest the nearest of the orange 421, the red 500 and, for its darkest fold, 211. The bubble keeps palette 4's hand map (the fire's reds).
+
+The hit flash (F5's b3): msx/bikevdp.asm draws a flashing picture's slabs with TNOT, then TOR (every
+opaque pixel 15, the hits' green, as ED-209's), but for the bubble's entries of the composites (the
+hostage's bubble does not flash with him): those carry bit 7 in their picture byte.
 
 One facing is stored, the left one (+$14 1: he faces RoboCop, who is on his left in the walks); the other
 is loaded mirrored by the engine (msx/bikevdp.asm ld_mir, docs/F5_DESIGN.md 2.4), each stored picture
@@ -65,6 +71,12 @@ DATA = 0x400                     # the slabs' bytes
 BAND_W, BAND_H = 256, 48         # page 2's lines 624-671 (msx/bikevdp.asm TK_BY)
 CACHE_W, CACHE_H = 112, 96       # his home's cache (TK_W, TK_H)
 NPIC = 16
+OWN = (((3, 4), (9,)),                # his skin's light tan and highlight: the peach 654 (matched
+                                       # freely the light tan dd8e47, his skin's main tone, took 321)
+       ((1, 2), (2, 13)),              # its shadows: the golden 321 or the dark 211
+       ((9, 10, 11, 12), (12, 11, 13)))  # his vest: the orange 421, the red 500, the dark 211 (its
+                                       # darkest fold, 5a0100: L 16 against 421's 53 and 500's 46)
+BUBBLE_BIT = 0x80                      # a composite's bubble entry: its picture byte's bit 7 (no flash)
 
 
 def colours(arc: np.ndarray, raw: bytes) -> np.ndarray:
@@ -77,10 +89,15 @@ def colours(arc: np.ndarray, raw: bytes) -> np.ndarray:
     for e in range(16):
         if e not in m27.ALLOWED:
             d[:, e] = 1e9
+    for pens, ents in OWN:                  # (his own: the skin among the peach and its shades, the vest
+        for pen in pens:                    # among the orange and the red)
+            row = d[16 * PAL + pen]
+            keep = row[list(ents)].copy()
+            row[:] = 1e9
+            row[list(ents)] = keep
     best = d.argmin(1)
-    for pal in (PAL, 4):                    # (maps 2-7's hand maps of palettes 8 and 4: the second gang's
-        for pen, e in m27.MATCH_AS_PAL.get(pal, {}).items():   # skin and boots, the fire's reds; the
-            best[16 * pal + pen] = e        # approved look of those palettes, tools/m27.py)
+    for pen, e in m27.MATCH_AS_PAL.get(4, {}).items():     # (the bubble: palette 4's hand map, the fire's
+        best[16 * 4 + pen] = e                              # reds, tools/m27.py)
     return best
 
 
@@ -144,6 +161,7 @@ def main(argv: list[str]) -> int:
     bub = np.where(vb > 0, best[np.maximum(vb, 0)], 0).astype(np.uint8)
     # the composites: the frame, then the bubble over it, in the union of the two
     comp = {}                               # (picture + 9, facing) -> (entries, ax, ay, (frame dx, dy), (bubble dx, dy))
+    comp_bub = {}                           # facing -> picture + 9 -> the bubble's opaque pixels
     for k in WITH:
         for fc in (0, 1):
             ent, ax, ay = pics[(k, fc)]
@@ -162,6 +180,9 @@ def main(argv: list[str]) -> int:
             vimg[by:by + 32, bx:bx + 48][m] = vb[m]
             assert img.shape[1] <= CACHE_W and img.shape[0] <= CACHE_H, f"picture {k} + bubble: {img.shape}"
             comp[(k + 9, fc)] = (img, -l0, -t0, (fx, fy), (bx, by))
+            bm = np.zeros(img.shape, bool)
+            bm[by:by + 32, bx:bx + 48] = m
+            comp_bub.setdefault(fc, {})[k + 9] = bm
             virt[(k + 9, fc)] = vimg
     # the sets: their unique slabs (the stored facing's frames, then the bubble's), packed in the band
     blob = bytearray()
@@ -197,7 +218,7 @@ def main(argv: list[str]) -> int:
                         c0f = c0 if fc == STORED else pics[(k, fc)][0].shape[1] - c0 - w
                         ents.append((px, py, w, h, r0 + fy, k + 9, c0f + fx))
                     elif kk == 0:
-                        ents.append((px, py, w, h, r0 + by, k + 9, c0 + bx))
+                        ents.append((px, py, w, h, r0 + by, (k + 9) | BUBBLE_BIT, c0 + bx))
             k_mir = nframe if fc != STORED else 0
             table = bytearray([s, DATA & 255, DATA >> 8, k_mir, len(uniq), len(ents)])
             for px, py, w, h, r0, k, c0 in ents:
@@ -226,6 +247,10 @@ def main(argv: list[str]) -> int:
             if key[0] == p:
                 npz[f"p{p}_{fc}"] = ent
                 anchors.append([p, fc, ax, ay])
+                fl = ent > 0                # (flashing: these pixels 15; a composite's bubble keeps its own)
+                if p in comp_bub.get(fc, {}):
+                    fl = fl & ~comp_bub[fc][p]
+                npz[f"fl{p}_{fc}"] = fl
     out.mkdir(parents=True, exist_ok=True)
     (out / "taker.bin").write_bytes(bytes(blob))
     (out / "taker_tab.inc").write_text("\n".join(lines) + "\n")
@@ -234,7 +259,7 @@ def main(argv: list[str]) -> int:
     la = lab(arc[256:512].astype(np.float64))
     ls = lab(shown_rgb(raw, exact=True))
     de = sw = n = 0
-    for key in npz:
+    for key in [k for k in npz if k.startswith("p")]:
         p, fc = int(key[1:].split("_")[0]), int(key.split("_")[1])
         ent, v = allp[(p, fc)][0], virt[(p, fc)]
         m = ent > 0
@@ -245,7 +270,8 @@ def main(argv: list[str]) -> int:
         sw += int(((np.abs(b[:, 0] - a[:, 0]) > 20) | ((ca > 12) & (cb > 12) & (dh > 45))).sum())
         n += int(m.sum())
     print(f"the pictures against the arcade's: mean dE {de / n:.2f}, swaps {100 * sw / n:.1f} % of {n} pixels")
-    pens = sorted(set(int(x) for key in npz for x in np.unique(virt[tuple(int(t) for t in key[1:].split('_'))])) - {0})
+    pens = sorted(set(int(x) for key in npz if key.startswith("p")
+                      for x in np.unique(virt[tuple(int(t) for t in key[1:].split('_'))])) - {0})
     names = m27.PALETTES[2].split()
     for pen in pens:
         print(f"  pen {pen // 16}:{pen % 16:2} %02x%02x%02x -> {int(best[pen]):2} {names[int(best[pen])]}" % tuple(int(c) for c in arc[256 + pen]))
