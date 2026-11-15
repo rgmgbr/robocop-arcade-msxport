@@ -742,8 +742,9 @@ tsh3:
         jp th_dmg
 th_dmg:                         ; A = a damage to the working slot (en_damage): a hit on a held hostage costs
         ld c,a                  ; RoboCop 3 first and shows her frame 7 (obj_damage's type $04 test, draw_04:
-        ld a,(en_type)          ; MAP2_TRUTH.md 5.5); the taker drawn by the VDP keeps no flash (his slot's
-        cp 004h                 ; draw block is his hostage's then)
+        ld a,(en_type)          ; MAP2_TRUTH.md 5.5); the taker drawn by the VDP keeps no en_flash (his slot's
+        cp 004h                 ; draw block is his hostage's then): his flash goes to his VDP picture (tk_fl,
+                                ; msx/bikevdp.asm tk_frame; F5's b3)
         jr nz,thd2
         ld a,(en_act)
         dec a
@@ -766,6 +767,8 @@ thd2:
         ret nz
         xor a
         ld (en_flash),a
+        ld a,2
+        ld (tk_fl),a
         ret
 th_wdmg:                        ; the damage by weapon ($4B70)
         db 1, 1, 4, 12

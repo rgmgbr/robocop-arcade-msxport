@@ -169,6 +169,14 @@ bkj1:
         ld (vm_vp),a
         ld (vm_ov),a
         ld (vm_ej),a
+        ld a,(bk_nf)            ; (a flashing picture's job: the latch drawn, F5's b3)
+        and 2
+        jr z,bkj2
+        xor a
+        if LAB != 98            ; (lab 98, never shipped: the latch kept, the flash at rest for checkframe)
+        ld (tk_fl),a
+        endif
+bkj2:
         ld a,48
         ld (ed_job),a
         ret
@@ -250,6 +258,7 @@ bk_pic:                         ; HL -> the bk_pics entry of (bk_np, bk_nf): set
         add a,a
         ld b,a
         ld a,(bk_nf)
+        and 1                   ; (bit 1: the hit flash, F5's b3)
         add a,b
         ld l,a
         add a,a
@@ -1175,8 +1184,10 @@ bj51:                           ; the next slab of the new picture (LMMM, TIMP),
         add hl,de
         ex de,hl
         add iy,de
-        ld a,(bk_np)            ; (another picture's slab: none to draw)
-        cp (iy+6)
+        ld a,(iy+6)             ; (another picture's slab: none to draw; bit 7: a composite's bubble entry,
+        and 07Fh                ; F5's b3)
+        ld hl,bk_np
+        cp (hl)
         ret nz
         ld hl,(bk_vl)           ; its columns c0 to c0 + w against the part shown, v0 = vl - px to v0 + vw:
         ld de,(bk_px)           ; from s = max(c0, v0) to min(c0 + w, v0 + vw)
@@ -1299,7 +1310,23 @@ bj51q:
         ld (cmd_p+11),a
         ld (cmd_p+12),a
         ld (cmd_p+13),a
-        ld a,098h
+        ld b,098h               ; LMMM, TIMP; flashing (bk_nf bit 1; a composite's bubble entry excepted, bit
+        ld a,(bk_nf)            ; 7 of its picture: the hostage's bubble does not flash with him) TNOT, then
+        and 2                   ; the same slab again TOR: every pixel of it 15, the hits' green, as ED-209's
+        jr z,bj51o              ; (msx/ed209.asm ej_op; F5's b3). vm_vp, vm_copy's part, is 0 in step 51
+        bit 7,(iy+6)
+        jr nz,bj51o
+        ld hl,vm_vp
+        ld a,(hl)
+        xor 1
+        ld (hl),a
+        ld b,09Ah               ; (its second pass: TOR)
+        jr z,bj51o
+        ld b,09Ch               ; (its first: TNOT, and this slab again)
+        ld hl,bk_sl
+        dec (hl)
+bj51o:
+        ld a,b
         ld (cmd_p+14),a
         ld hl,cmd_p
         jp vdp_cmd_go
@@ -1325,9 +1352,13 @@ bk_srng:                        ; (F5's b3) the new picture's entries in its set
         ld (bk_part),a
         or b
         jr z,bsr3
-        ld a,(bk_np)
 bsr1:
+        ld a,(hl)               ; (bit 7: a composite's bubble entry)
+        and 07Fh
+        push hl
+        ld hl,bk_np
         cp (hl)
+        pop hl
         jr nz,bsr2
         ld a,(bk_sl)
         inc a
@@ -1338,7 +1369,6 @@ bsr1a:
         ld a,c
         inc a
         ld (bk_part),a
-        ld a,(bk_np)
 bsr2:
         add hl,de
         inc c
@@ -1483,6 +1513,8 @@ vm_home:                        ; its class's sets' first bank (the value of its
         ld (vm_one),a
         ld a,0FFh               ; (no set being loaded)
         ld (tk_lset),a
+        xor a                   ; (no flash latched: F5's b3)
+        ld (tk_fl),a
         ret
 vm_hrec:                        ; HL -> the actor's home record (its class's, for the map's kind)
         call vm_cent
@@ -1537,8 +1569,15 @@ tk_frame:                       ; the taker's (F5's b2): his frame (2 and 4 draw
 tkf1:
         ld a,e
         ld (bk_np),a
-        ld a,(ix+SL_FACE)
-        and 1
+        ld a,(ix+SL_FACE)       ; (F5's b3) a hit's flash: msx/far6.asm th_dmg latches it (tk_fl: his en_flash
+        and 1                   ; would flash his hostage's sprites, drawn through his slot's draw block);
+        ld e,a                  ; the next job draws it (bit 1 of bk_nf: the picture differs from the one
+        ld a,(tk_fl)            ; drawn, a job comes) and clears the latch: drawn once, a job long
+        or a
+        jr z,tkf3
+        set 1,e
+tkf3:
+        ld a,e
         ld (bk_nf),a
         scf
         ret

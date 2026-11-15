@@ -66,6 +66,22 @@ MATCH_AS_PAL = {
         8: 12,       # e66800, the orange: 421
     },
 }
+# One type's own hand maps, in its object palettes only (F5's b3, tools/msxenemies.py): the hostage $04,
+# whose dresses showed light patches the arcade's do not have and, arms up in palette 9, her face and hair
+# as one tan blob (321 and 421).
+TYPE_MATCH_AS = {
+    0x04: {
+        9: {         # the first hostage (teal dress, blonde): the dress's two light teals (006868, 009f9f)
+            7: 6,    # as the grey 222 (the teal waits for the user: grey for now), no 333 patches; her
+            8: 6,    # skin's light tan (c37b47) as the peach 654: her face lighter than her golden hair
+            3: 9,    # (421), as the arcade's, where the lines hold both (arms up)
+        },
+        10: {        # the second (olive dress, dark hair, red shoes): the dress's light olive (8e8e5a) as
+            8: 2,    # the golden 321, the thugs' folds (it took the greys 333 and 222 on 252 pixels)
+        },
+    },
+}
+
 # RoboCop's shots and the enemies' bullets (tools/msxsprites.py SPR_SHOTS: one sprite each, one colour
 # a line chosen over the line's pixels), on top of palette 4's table, for these sprites only: the rim
 # 220000 counted as 211, the orange and the pale e6b07b and e6d0b0 as red, so that a line mixing the

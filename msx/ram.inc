@@ -197,6 +197,8 @@ db_own0:   equ VARS+06EFh      ; E6EFh: word
 st2_t:     equ VARS+06F6h      ; E6F6h
 shk_t:     equ VARS+06F7h      ; E6F7h
 shk_y:     equ VARS+06F8h      ; E6F8h
+tk_fl:     equ VARS+06F9h      ; E6F9h: the taker's hit flash latched for his next VDP picture (F5's b3, msx/
+                               ;   bikevdp.asm tk_frame): a picture's state, not logic
 sh_hit:    equ VARS+06F2h      ; E6F2h: NSHOTS: shot k's logic slots hit (bit n: slot n) by a shot that goes
                                ;   on through them (weapons 2 and 3: msx/far6.asm ty_hits; cleared where such a
                                ;   shot is made, F5's weapon 2)
@@ -259,7 +261,7 @@ SL_LEN:     equ en_land+1-en_on
 SL_X:       equ en_x-en_on
 SL_Y:       equ en_y-en_on
 sl_blk:    equ en_land+1       ; 2 x SL_LEN: the slots' logic
-        if (db_own0+2 > ene_b) | (h_on < ty_idx+64) | (H_BLK+SL_LEN > MAPRAM+512) | (shk_y > VARS+06FFh)
+        if (db_own0+2 > ene_b) | (h_on < ty_idx+64) | (H_BLK+SL_LEN > MAPRAM+512) | (tk_fl > VARS+06FFh)
         error "msx/ram.inc: the hostage's bytes out of E6EDh-E6F0h, E6F6h-E6FFh or C180h-C1FFh"
         endif
 sp_idx:    equ sl_blk+2*SL_LEN  ; the spawn list's next record (task_07's pointer $FF8DCC)
