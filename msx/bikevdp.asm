@@ -650,6 +650,14 @@ bk_seta:                        ; A = 2 x set + facing: its bank at 8000h, IY ->
         ret
 bk_load:
         ld (bk_set),a
+        xor a                   ; (its pixels as stored; F5's one-facing classes load the other facing
+        if LAB == 96            ; mirrored: ld_mir)
+        ld a,(st_one)           ; (lab 96, never shipped: every set loaded mirrored in maps 2-7, its band
+        cpl                     ; checked against the model, tools/ldmir_check.py)
+        and 1
+        endif
+        ld (vm_mir),a
+        ld a,(bk_set)
         call bk_seta            ; (its bytes from its offset)
         ld l,(iy+1)
         ld h,(iy+2)
@@ -698,7 +706,14 @@ bkl2:
         srl a
         ld b,a
         ld c,VDP_DATA
+        ld a,(vm_mir)
+        or a
+        jr nz,bkl3
         call outi_b
+        jr bkl4
+bkl3:
+        call ld_mir
+bkl4:
         ld (bk_ptr),hl
         pop bc
         djnz bkl2
@@ -706,6 +721,30 @@ bkl2:
         add iy,de
         pop bc
         djnz bkl1
+        ret
+
+; --- the line loader (docs/F5_DESIGN.md 2.4, F5's a10): a slab's row written mirrored, its bytes from
+; the last through ldtab (x_game_init's nibble swap, maps 2-7): the row's pixels in the other order. The
+; VRAM address set (vram_ati); HL -> the row's first byte, B its bytes (1-255): HL past them on return
+; (A, B, DE spent; C kept). 54 T a byte: well apart for the VDP
+ld_mir:
+        push hl
+        ld e,b
+        ld d,0
+        add hl,de
+        ex (sp),hl              ; (the row's end, returned)
+        add hl,de
+        dec hl
+        ex de,hl                ; DE -> its last byte
+        ld h,LDT_HI
+lmr1:
+        ld a,(de)
+        dec de
+        ld l,a
+        ld a,(hl)
+        out (VDP_DATA),a
+        djnz lmr1
+        pop hl
         ret
 
 ; --- its job (A = ed_job - 48): 48 the page shown into the scratch where the union is not the old box

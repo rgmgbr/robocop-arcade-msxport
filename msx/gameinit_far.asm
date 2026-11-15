@@ -73,6 +73,19 @@ gi_b1:
         ld (hl),c
         inc l
         jr nz,gi_br
+        ld h,LDT_HI             ; ldtab (MAPRAM+512): each byte's nibbles swapped, the line loader's mirror
+gi_lt:                          ; (msx/bikevdp.asm ld_mir; docs/F5_DESIGN.md 2.4)
+        ld a,l
+        rrca
+        rrca
+        rrca
+        rrca
+        ld (hl),a
+        inc l
+        jr nz,gi_lt
+        if (LDT_HI*256-MAPRAM-512) | (LDT_HI*256+256 > RAMX_AT)
+        error "msx/gameinit_far.asm: ldtab moved: tools/gate/mask_logic.txt masks MAPRAM+512 .. +767"
+        endif
 gi_cr:
         ld hl,spr_init          ; (the sprite tables: msx/sprinit_far.asm, in FAR4 since room r1)
         call far4_go

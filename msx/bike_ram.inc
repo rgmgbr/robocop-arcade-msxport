@@ -45,6 +45,8 @@ bk_rr:     equ BKT+7           ; word: (bk_box) the range's right
 bk_part:   equ BKT+10          ; step 48's strip (0-3: left, right, above, below the old box)
 bk_jt:     equ BKT+11          ; the ticks the job under way has taken so far,
 bk_k:      equ BKT+12          ;   and the last one's (0-3): the picture is drawn that far ahead
+vm_mir:    equ BKT+13          ; 1: the set in the band was loaded mirrored (bk_load through ld_mir: docs/
+                               ; F5_DESIGN.md 2.4; BKT+14 to +18 free, pcm_fr after them)
 SL_VX:     equ en_vx-en_on
 SL_VY:     equ en_vy-en_on
 SL_AIR:    equ en_air-en_on

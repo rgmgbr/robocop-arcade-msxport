@@ -90,6 +90,9 @@ RAMX_SRC:  equ 08000h+RAM2_END-RAM2_AT+RAM3_END-RAM3_AT ; RAM3's room there, in 
 outm32:    equ RAMX_AT         ; its entry points (ramx.asm's jump table, in this order)
 en2_rec:   equ RAMX_AT+3
 BITREV:    equ 0CC00h          ; maps 2-7: each byte's bits reversed (x_game_init), for outm32
+LDT_HI:    equ RAMX_AT/256-1   ; maps 2-7: ldtab's page (C200h, MAPRAM+512: each byte's nibbles swapped,
+                               ; x_game_init), the VDP line loader's table (msx/bikevdp.asm ld_mir; a page
+                               ; number, no address label: map 1's words lie there)
 FAR_AT:    equ 0A000h          ; code in a ROM bank (FAR_BANK: tools/mkrom.py) mapped at A000h while it
                                ; runs (msx/far.asm; its callers map it: ld a,FAR_BANK / ld (BANK_A000),a)
 ed_tick:   equ FAR_AT          ; its entry points (far.asm's jump table, in this order)

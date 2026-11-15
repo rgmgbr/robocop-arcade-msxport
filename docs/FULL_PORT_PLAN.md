@@ -1113,6 +1113,20 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   moves from ticks 1-4 (the last command issued differs): the stray pictures no longer stand in slots 2
   and 4. The front 35 moments, the cheat chain, its 8 pictures and the texts PASS.
 
+**b12, a10: the line loader (2026-11-14; F5_DESIGN 2.4):**
+- ldtab (C200h, MAPRAM+512) holds each byte with its nibbles swapped, built by x_game_init in maps 2-7
+  after BITREV (FAR2 +11 bytes, 7,259); msx/bikevdp.asm's ld_mir writes a slab's row from its last byte
+  through it (54 T a byte), when vm_mir (BKT+13) is set at the set's load; bk_load clears it, F5's
+  one-facing classes (the taker, b2) will set it for the facing not stored (FAR5 +39, 6,603). Fixed
+  code unchanged. msxfield.py `--one` and fo_init's mirrored half stay deferred: maps 2-7 keep both facings.
+- Lab 96 (every motorcycle set loaded mirrored in maps 2-7): map 2 to its end on the Expert and the
+  HB-F1XDJ, 39 dumps with a set in the band, 88,548 bytes equal to the model (tools/ldmir_check.py: each
+  slab's rows reversed, nibbles swapped); its negative control, a9's plain loads, 38 of 38 dumps differ.
+- e40's records replayed on the product: map 3 the same over every tick on both machines; the others
+  part at known VDP gates (map 1 807 ed_lags and 453 bm_on, map 2 483 and 485 cam_y, map 5 141 and 188
+  bm_on). The masks: ldtab by address on maps 2-7 (map 1's words there compared), vm_mir's bytes by
+  address.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
