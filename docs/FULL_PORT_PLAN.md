@@ -1610,6 +1610,23 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   and 1 spent on $81 ground and the solids in maps 2-7. Lab: its shots fly to x 1030 through the drum's and the
   wall column's places, 29, 28, 27 rounds; every dump exact (its shot drawn with weapon 0's sprite for now).
   **Left:** weapon 2's picture (two sprites) and its HUD icon.
+- **3. The cost** (18a8de2): map 2's shared course (30-42 s, before the bar) against b4's: 30-36 s 0 to -2.9 %
+  ticks/s, 36-42 s (the solids coming into view) -4.3 to -5.3 % ticks/s, -6 to -11 % pictures/s (the first
+  build: up to -9.5 % and -24 %).
+- **The gaps:** W2-07 done; T1-11's and BR-07's ground and T4-05 by the solids' ground answer (by reading); T1-07
+  (the walkers' wall probe and jump; the stuck street $01), item 2 (a crate under the taker's box), CS-09 against
+  MAME, the drum's flight: not done.
+- **The gate** (build/m2/f5/b4b/gate_b4b2, against ref_b4; game_b4b2 62c23a47..., cheat 692af4b0...): 18 PASS, 3
+  FAIL. Every picture exact (map 1 61, maps 2, 3, 5 92, the light 20, the cheat chain 8, m2s 225 of 225); the VDP
+  rules, too fast 0, audit, Pico+ 0, the front, the tunes, the texts PASS. FAIL speed (p_m1's game over at another
+  time after map 1's VDP-gate parting; map 2's set-up +50 ms behind the shutter; map 5's course), holds and stops
+  (map 1's, map 2's and map 5's courses). Same logic: map 3 the same over every tick; map 1 parts at known VDP gates
+  (417, 465); map 2 at tick 1 and map 5 (HB-F1XDJ, 406) at W2-07, on purpose; map 5 (Expert) at bm_on (107).
+- **The stack reaches F328h on the C-BIOS MSX2** (b4's build too, measured): the build's hold (bp_sv .. vm_rq,
+  F313h-F327h) is a byte from it.
+- **Sizes** (TAG=93, cheat): fixed 16,142 (16,165): 242 (219) free; FAR2 7,358; FAR5 7,514 (678 free); FAR6 5,051
+  (3,141 free); the overlay 1,024 (6 free); ROM budget 178 of 256 (no bank added).
+- **Make targets after the merge:** `make m27level STAGE=2`, then `make rom`.
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
