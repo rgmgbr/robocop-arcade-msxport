@@ -61,7 +61,13 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   692af4b0..., openMSX 22.0; build/archive/m2/f5/b4b.md, run build/m2/f5/b4b/gate_b4b2, replays of b4's
   records): map 3 the same over every tick, map 1 parted at known VDP gates (417, 465), map 2 at tick 1 (the
   solids' states) and map 5 at W2-07 (the HB-F1XDJ, 406), both on purpose, map 5 at bm_on (the Expert, 107);
-  m2s 225 frames (he stays at the bar without a punch); the reference of round 2's steps after it.
+  m2s 225 frames (he stays at the bar without a punch).
+  `ref_b4c_omsx22.tsv`: main's build after round 2's seventh step (b56855d: the stack under the interrupt
+  routine, CE52h-CFCEh; the solids' own greens; weapon 2's shot as two sprites and its HUD icon;
+  game_b4c.rom 75db1714..., its cheat build 0a52b80a..., openMSX 22.0; build/archive/m2/f5/b4c.md, run
+  build/m2/f5/b4c/gate_b4c, replays of b4b's records): map 3 the same over every tick, map 2 the same over
+  every tick on the HB-F1XDJ; the others parted at bm_on (known VDP gates); e_m5 17 % fewer ticks/s from
+  54 s on its course after bm_on (one page build 0.75 s at 66.21 s); the reference of round 2's steps after it.
 - `mask_logic.txt`, `gates_logic.txt`: the same-logic check's masks and known VDP gates.
 - tests/test_gate.py: the analysers on synthetic logs (`make test`).
 
@@ -127,7 +133,7 @@ them in the shell.
    and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
    glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_b4b_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_b4c_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference
