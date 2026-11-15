@@ -254,3 +254,24 @@ V = measured on the same-logic replays of b4d's records (build/m2/cf/cf2d/lab2),
   the HB-F1XDJ's 66-96 s the same 69 pixels in five dumps: a picture left behind), and speed, holds and stops on
   walks that part from b4d's. Same logic: the 8 replays part where cf2's did (en_room 418, bm_on, fo_free) or match
   over every tick (e_n3, e_n5, x_n3). **D must not reach a test build as it is.**
+
+## The main thread's review of cf2d, and the user's decision (2026-11-15)
+- **Seen:** e_tick378 (b4d, A, A+D). With D the shot and the spark show and the thug keeps his layers. The holds,
+  judged on an identical course, show no regression.
+- **The user chose "1"** among the main thread's options:
+  1. finish D on every map, then cf3, then test96;
+  2. cf3 first and a test build without D;
+  3. pause this work and close map 2 first.
+- **The cost:**
+  - so far: cf1 442k, cf2 587k, cf2d 613k (1.64M in all); round 2's agents 7.43M;
+  - estimated: D's completion 0.6-0.9M, cf3 0.45-0.65M.
+- **cf2e, D's completion** (build/archive/m2/cf/BRIEF_cf2e.md):
+  1. negctl first;
+  2. the tiers' line count, so the tiers never add a 9th sprite on a line;
+  3. no projectile stands a picture or misses one (switch-ins, other objects' half-done jobs, big groups);
+  4. the other objects' jobs wait for, or compose over, D's pictures (F5_DESIGN 6.2 item 6);
+  5. D on maps 2-7;
+  6. the FS-A1GT in Z80 mode;
+  7. the gate.
+
+  Then A and D are merged into main.
