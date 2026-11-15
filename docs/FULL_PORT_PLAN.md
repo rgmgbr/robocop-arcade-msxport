@@ -1670,6 +1670,18 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
 - **Tokens:** b4b 723k (279 calls); round 2's agents so far 4.43M.
 
 **b4c's step (2026-11-15; report build/archive/m2/f5/b4c.md, lab build/m2/f5/b4c):**
+- **1. The stack's reach** (a condition on SP over every instruction from restart on; the gate's scenes m1, m2, m3
+  and m5 on the Expert, the HB-F1XDJ, the FS-A1GT's R800 and Z80, the C-BIOS MSX2 and MSX2+; lab spm.tcl): on
+  main's build the deepest was F324h, 92 bytes, on the HB-F1XDJ and the FS-A1GT: their BIOS's interrupt routine
+  (IM 1, x_game_init's set-up) under col_now's tile loads (rs_round, gi_cr, v58s1, cn1, fo_t, it_w, tc_get),
+  over F324h-F327h, the V9938's build's hold (vm_rq, vm_tj, bp_sv's last two bytes). The play's deepest (IM 2)
+  80 bytes, F330h, the Expert's map 1: picture, rsm0, enu2, pump, vb_again, vdp_issue, then the VBL's music
+  (snd_isr, snd_tick, stk_x, mout1, mo_voice) and an effects' line interrupt within it (x_pcm_line, ps0). The
+  fix: the stack moved under the interrupt routine (msx/equ.inc STK_TOP = ISR_RAM, CFCFh; CE52h-CFCEh, 381 bytes
+  no label or reference uses in any map or phase). On the new build the deepest is 92 bytes (CF73h: the same
+  IM 1 chain; IM 2 86, CF79h, the C-BIOS MSX2's map 2), 289 bytes above PCM_ISR's routine; no write lands in
+  CE52h-CF6Eh from restart on but restart's own clears. msx/ram.inc: STK_DEEP 92, the assert of 32 bytes, the
+  stale comments; F328h-F37Fh free.
 - **2. The ammo pickup's green frame:** tools/msxlevel.py converts a solid's own greens without losing their hue
   (solid_idx: entry 15 when the map's palette has its green there, a lightness move of up to 30 rather than a
   hue swap). Map 2: 5 tiles of 347 change (crate 6's panel frame (1, 123, 1) 221 -> 141, its pickup's green

@@ -196,6 +196,12 @@ pcm_front: equ SND_AT+18       ;   (the front, after snd_init) the effects there
 FR_R19S:   equ 198             ; the front's last refill: FH at the end of display line 198 (R#23 0)
 PCM_ISR:   equ 0CE10h          ; the effects' line interrupt routine (pcm_isr_rom; ISR_RAM jumps to it
                                ; when the next line interrupt is theirs)
+PCM_ISR_MAX: equ 66            ; its room (msx/sound.asm checks PCM_ISR_LEN): the stack lies above it
+STK_TOP:   equ ISR_RAM         ; the stack from restart on (F5's b4c): CE52h-CFCEh under the interrupt
+                               ; routine, 381 bytes free in every map and phase (no label, no reference:
+                               ; the IM 2 table ends at CE00h, PCM_ISR's 66 bytes at CE51h). Up to b4c
+                               ; it began at F380h and its deepest calls wrote F324h-F327h over the
+                               ; V9938's build's hold (msx/ram.inc vm_rq), on the HB-F1XDJ
 MQ_FADE:   equ 0FEh            ; mus_q: the fade,
 MQ_STOP:   equ 0FFh            ;   silence
 GR_FLY:    equ 64              ; the grenade's bullet types (msx/thrower.asm): in flight 64-71,

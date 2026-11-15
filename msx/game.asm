@@ -72,7 +72,7 @@ init:
 restart:                        ; (A = cpu_r8 + 2 x the front's mode: 0 the attract, 1 the start at
         di                      ; once; interrupts off, IM 1, no line interrupt: the game's end,
                                 ; msx/far2.asm, comes back here for the title) the game's RAM
-        ld sp,0F380h            ; (C000h-F37Fh) zeroed: a real machine powers on with anything there
+        ld sp,STK_TOP           ; (C000h-F37Fh) zeroed: a real machine powers on with anything there
         ld hl,0C000h            ; (the Hotbit's HUD showed STAGE CLEAR from a stray ED_PH, hud_init
         ld de,0C001h            ; running before its clear; on C-BIOS test43's pump ran a stray
         ld bc,0F37Fh-0C000h     ; motorcycle job): no state is ever read unset

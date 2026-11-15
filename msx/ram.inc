@@ -586,9 +586,9 @@ ERAM_END:  equ xf_v0+1
 ED_PH:     equ ERAM_END        ; ED-209's phase (msx/ed209.asm: its state from here to RAM2_AT)
 ex_job:    equ ERAM_END+19     ; ED-209's picture's job (its steps 1-11), apart from the one job
                                ; (ED_PH+6, ed_job) since test70: the feeder takes their commands by turns
-GNR:       equ 0F200h          ; the grenades' state (msx/gren.asm: under the stack's lowest, F35Ch)
+GNR:       equ 0F200h          ; the grenades' state (msx/gren.asm; F200h-F37Fh hold no stack since F5's b4c)
 GN_ANY:    equ GNR+24          ; a grenade's picture on the pages: the crates' redraw waits (feed_step)
-SNDR:      equ 0F240h          ; the sound's (msx/sound.asm; F240h-F2CFh, under the stack's lowest F35Ch)
+SNDR:      equ 0F240h          ; the sound's (msx/sound.asm; F240h-F2CFh)
 sh_8:      equ SNDR            ; the main program's banks at 8000h and A000h (map8, mapa: the VBL's
 sh_a:      equ SNDR+1          ;   sound maps its own, then these back)
 mus_q:     equ SNDR+2          ; a request: 1-MUS_TUNES a tune, MQ_FADE, MQ_STOP (0: none)
@@ -605,7 +605,7 @@ mus_min:   equ SNDR+13         ;   are walked only then, each mus_min shorter), 
 mus_chg:   equ SNDR+14         ; nonzero: a voice's changes to write (mus_out runs)
 mus_v:     equ SNDR+16         ; 8 voices x 16 bytes (msx/sound.asm MV_...)
 SNDR_END:  equ mus_v+8*16
-; the effects (msx/sound.asm's PCM: F2D0h-F30Fh, under the stack's lowest F35Ch)
+; the effects (msx/sound.asm's PCM: F2D0h-F30Fh)
 SFXR:      equ 0F2D0h
 sfx_qh:    equ SFXR            ; the requests' ring (sfx): its head, read by the VBL,
 sfx_qt:    equ SFXR+1          ;   its tail, written by sfx,
@@ -625,8 +625,8 @@ pcm_fr:    equ pcm_s+39        ; nonzero: the front's effects (its own interrupt
 SFXR_END:  equ pcm_s+40
 snd_spn:   equ SFXR_END        ; the thugs come so far, to ten (obj_spawn's FUN_5F7A: $FFB552's voice)
 ed_vc:     equ SFXR_END+1      ; ED-209's ticks since its fight began ($FFB554: its voice every 16)
-; a mover's job inside the V9938's page build (F5's b3b, docs/F5_DESIGN.md 6.5): F310h-F326h, under the
-; stack's lowest (F35Ch), outside the same-logic traces (GNR to ed_vc: the VDP's queue, not logic)
+; a mover's job inside the V9938's page build (F5's b3b, docs/F5_DESIGN.md 6.5): F310h-F327h, outside the
+; same-logic traces (GNR to ed_vc: the VDP's queue, not logic)
 bp_req:    equ SFXR_END+2      ; 1: the job asked between two of the build's bands: msx/vdp.asm vdp_busy parks
                                ;   the build at its band's end (cleared by the job's first command)
 bp_in:     equ SFXR_END+3      ; 1: the job runs inside the build: feed_step and pump feed it, the build waits
@@ -640,8 +640,7 @@ vm_rq:     equ SFXR_END+25     ; (F5's b4) vbl_count + 1 when the mover's due jo
 ; (tools/gate/trram.py names bytes by labels: map 1's words lie in MAPRAM): their state is addressed from
 ; H_BLK and PAL_RAM by offsets (SDO_*, SDR_*); their count is the byte after cr_jk, cr_jk+1 (E9FFh: 0 none,
 ; written at every map's start; masked with cr_jk), gnd_probe's x the two after lf_k, lf_k+1 (E8FDh: masked
-; with lf_k); the rest lives in the overlay (msx/equ.inc mw_row, sd_bank, sd_cell, sd_nc, gp_y). (F328h
-; on, after vm_rq, is the stack's reach on the C-BIOS MSX2: written there by deep call chains.)
+; with lf_k); the rest lives in the overlay (msx/equ.inc mw_row, sd_bank, sd_cell, sd_nc, gp_y).
 SD_MAX:    equ 14              ; objects a map at most (tools/mkrom.py SD_MAX)
 SDO_ST:    equ 48              ; H_BLK + SDO_ST (C1B0h, in the dumps' .ramc): SD_MAX bytes, each object's state
                                ;   (0 none; a crate, a drum, a pickup 1; a bar its frame 1-6),
@@ -669,8 +668,16 @@ SO_LEN:    equ 16
         if (H_BLK+SDO_PT+2*SD_MAX > MAPRAM+512) | (PAL_RAM+SDR_MSK+192 > BITREV)
         error "msx/ram.inc: the solids' state past C1FFh, or their tables past BITREV"
         endif
-        if (SFXR_END+26 > 0F340h) | (cmd_bh-last_cmd-18)
-        error "msx/ram.inc: the build's hold past F33Fh (the stack's reach), or last_cmd .. cmd_bh not 19 bytes"
+; The stack (msx/equ.inc STK_TOP, F5's b4c): from restart on under the interrupt routine, CE52h-CFCEh. Up to
+; b4c it began at F380h, over these variables: its deepest calls (the HB-F1XDJ's BIOS interrupt routine in
+; a set-up's IM 1, under col_now's tile loads: 92 bytes) wrote F324h-F327h, the hold's last four bytes.
+; STK_DEEP: the deepest it has gone, every gate scene of maps 1, 2, 3 and 5 on the Expert, the HB-F1XDJ,
+; the FS-A1GT (R800 and Z80), the C-BIOS MSX2 and MSX2+ (a condition on SP over every instruction from
+; restart on, the IM 1 phases with each BIOS's own interrupt routine and the play with ours: build/archive/
+; m2/f5/b4c.md). 32 bytes at least must lie between it and PCM_ISR's routine under the stack.
+STK_DEEP:  equ 92
+        if (SFXR_END+26 > 0F380h) | (cmd_bh-last_cmd-18) | (STK_TOP-STK_DEEP-32 < PCM_ISR+PCM_ISR_MAX)
+        error "msx/ram.inc: the build's hold past F37Fh, last_cmd .. cmd_bh not 19 bytes, or under 32 bytes between the stack's deepest (STK_TOP - STK_DEEP) and PCM_ISR's routine"
         endif
 BM_ON:     equ ED_PH+2         ; (bm_on: 0 in ED-209's phases, its count's high byte)
 BM_Q0:     equ ED_PH+11        ; the crates' explosion's requests (msx/boom.asm; they share ED-209's
