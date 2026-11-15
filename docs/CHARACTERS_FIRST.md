@@ -109,3 +109,23 @@ scenery's loss), tools/cf_preview.py (the previews, sprites through tools/msxscr
   user's question still.
 - **Refused:** the shots and bullets drawn by the VDP (the V9938's page builds block every job: 6.5's rule;
   1.5-3 ms of VDP an object a tick, I); RoboCop at 4 a line everywhere (the 4-a-line mock-up of 2026-11-09).
+
+## The user's decisions (2026-11-15, after cf1's previews)
+- **Projectiles never vanish.** Losing shots or bullets is not acceptable either: "nao tem de maneira alguma como
+  NAO perder os sprites dos tiros? isso inviabiliza o jogo também". The target is three things at once: no
+  character layer lost, no projectile lost, no flicker.
+- **"1 sim 2 sim"** to the main thread's plan:
+  - **A: characters first in the sprite table.** No character's pair is ever cut.
+  - **D: a projectile that does not fit as a sprite on its lines is drawn by the VDP** in the play field, like
+    the grenade. On the V9938 it follows 6.5's rule during page builds. Box re-layouts that keep every pixel
+    (b4d's free layouts) cut how often it is needed.
+  - **A prototype on map 1 first,** measured on the V9938, the V9958 and the turbo R. If a case remains that
+    cannot be drawn, its frequency is reported before the other maps.
+  - **B: map 1's palette R3** (cf1): entries 0, 8 and 10 go to the characters (310, 221, 421). The olive and
+    orange thugs come with it; the tan facades turn dark olive; the FOXY LADY letters keep their green on
+    entry 15.
+- **The order:**
+  1. cf2: A and D;
+  2. cf3: B;
+  3. a test build for the user;
+  4. map 2's remaining steps.
