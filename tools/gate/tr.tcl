@@ -1,8 +1,9 @@
 # tools/gate/tr.tcl: the same-logic check's runs: the same inputs a logic tick on two builds, and the
 # RAM at each tick's start for trram.py to compare. Sourced by gate.tcl.
 #
-# tr_go ROM MACHINE TAG SCENE SEED END MODE [REC [ROUND [TDUMPS [KDUMPS]]]]: a fresh MACHINE with
-# random power-on RAM (SEED), to END s, from ROUND when not 0.
+# tr_go ROM MACHINE TAG SCENE SEED END MODE [REC [ROUND [TDUMPS [KDUMPS [EXTRA]]]]]: a fresh MACHINE with
+# random power-on RAM (SEED), to END s, from ROUND when not 0; EXTRA, a Tcl script run at the start as
+# gt_scene's (a probe over the replay: cf2d's holds on an identical course, {hp_on 20 130}).
 #   MODE rec:  the SCENE's keys and forced clears (gt_keys, gt_clears). OUT/TAG_keys.txt gets a line
 #              a tick, "<tick> <keys>": the keys that tick's read_input took (the tick's first write
 #              to joy: a key changing between the tick's start and its port reads is logged as read),
@@ -23,7 +24,7 @@
 # ED-209), GNR to ed_vc, that byte too (the grenades, the bike, the sound) and MAPRAM to IM2_TAB (the
 # map's RAM: map 1's cells with its crates, the lifts). TDUMPS: dumps at seconds; KDUMPS: dumps at logic ticks
 # (OUT/dumps/TAG_t<tick>), both where the VBL shows a picture (gt_dump_shown).
-proc tr_go {rom machine tag scene seed end mode {rec ""} {round 0} {tdumps {}} {kdumps {}}} {
+proc tr_go {rom machine tag scene seed end mode {rec ""} {round 0} {tdumps {}} {kdumps {}} {extra ""}} {
     set ::tr_mode $mode
     set ::tr_n 0
     set ::tr_due 0
@@ -40,9 +41,9 @@ proc tr_go {rom machine tag scene seed end mode {rec ""} {round 0} {tdumps {}} {
     } elseif {$mode ne "rec"} {
         error "gate: tr mode $mode (rec or play)"
     }
-    gt_begin $rom $machine $tag [list tr_run $scene $seed $end $round $tdumps $kdumps]
+    gt_begin $rom $machine $tag [list tr_run $scene $seed $end $round $tdumps $kdumps $extra]
 }
-proc tr_run {scene seed end round tdumps kdumps} {
+proc tr_run {scene seed end round tdumps kdumps {extra ""}} {
     rg_ram_random $seed
     foreach {t keys} [gt_keys $scene] { after time $t [list tr_key $keys] }
     if {$::tr_mode eq "rec"} {
@@ -64,6 +65,7 @@ proc tr_run {scene seed end round tdumps kdumps} {
     fconfigure $::tr_rf -translation binary
     lappend ::gt_files $::tr_rf
     debug set_bp [L tk_go] $::gt_code tr_tick
+    uplevel #0 $extra
     if {$::tr_mode eq "play"} {
         after time [expr {2 * $end}] {gt_end "tr=$::tr_n of=[llength $::tr_rec]"}
     } else {

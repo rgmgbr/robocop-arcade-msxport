@@ -20,9 +20,14 @@ j_shk_sat4:  jp x_shk_sat         ;  against the scenery's shake)
 j_bud4:      jp x_bud             ; (cf2: the sprite budget's lines, the projectiles' tiers: msx/bud_far.asm;
 j_pjr4:      jp x_pjr             ;  their rows and colour rows, robo_sprites)
 j_pjc4:      jp x_pjc
+j_pv_pic4:   jp x_pv_pic         ; (cf2d: item D, the projectiles drawn by the VDP: msx/pvdp.asm)
+j_pv_run4:   jp x_pv_run
         include "scrinit_far.asm"   ; (the screen's set-up, FAR2's until room r1)
         include "sprinit_far.asm"   ; (the sprite tables, FAR2's until room r1)
         include "bud_far.asm"       ; (cf2: the sprite budget's line work, characters first)
+        include "gren_ram.inc"      ; (cf2d: gn_copy's state, msx/gren.asm's; its copy routine for msx/pvdp.asm)
+        include "gncopy.asm"
+        include "pvdp.asm"
         include "cold_far.asm"      ; (the fixed code's cold parts: RoboCop's death, an enemy's spawn, a
                                     ;  death's first step, the VDP's ID; room r2)
 

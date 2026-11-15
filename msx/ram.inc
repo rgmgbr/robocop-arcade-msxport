@@ -659,6 +659,19 @@ w2_k:      equ w2_col+32       ; the shot's kind (msx/solids.asm x_sd_w2d's temp
 w2_rec:    equ w2_k+1          ;   word: its record in w2_tab,
 w2_px:     equ w2_rec+2        ;   word: its x on the sprite plane
 W2_END:    equ w2_px+2
+; item D (cf2d, docs/CHARACTERS_FIRST.md): the shots and bullets the VDP draws (msx/pvdp.asm), F350h-F37Fh after
+; weapon 2's; not logic: outside the same-logic traces; in the dumps' .ramf (F200h-F37Fh)
+pv_due:    equ W2_END          ; bit 7: D on in this map (x_pv_init); bit 0: the picture's job due (feed_step)
+pv_sh:     equ W2_END+1        ; bit k: his shot k drawn by the VDP for the rest of its life
+pv_eb:     equ W2_END+2        ; bit k: bullet k likewise
+pv_slot:   equ W2_END+3        ; PV_N x 4: each projectile's last place (his shots 0-2, the bullets 3-8): its
+                               ;   picture's map x (word, bit 15 set: drawn by the VDP there), its box's first
+                               ;   page line, its kind (bits 0-3) and its box's lines - 1 (bits 4-7); or its
+                               ;   sprite's place in the picture shown: its plane x, 0 (1: EC, x 32 more), its
+                               ;   first row's line, its kind (pv_sb's plane); FFh in the fourth byte: none
+PV_N:      equ NSHOTS+EB_N
+pv_sb:     equ pv_slot+4*PV_N  ; word: the sprite plane's left edge (spr_base) of the places kept
+PV_END:    equ pv_sb+2
 ; maps 2-7's solids (F5's b4b, msx/solids.asm). No new name lies over bytes the same-logic check compares
 ; (tools/gate/trram.py names bytes by labels: map 1's words lie in MAPRAM): their state is addressed from
 ; H_BLK and PAL_RAM by offsets (SDO_*, SDR_*); their count is the byte after cr_jk, cr_jk+1 (E9FFh: 0 none,
@@ -698,9 +711,12 @@ SO_LEN:    equ 16
 ; the FS-A1GT (R800 and Z80), the C-BIOS MSX2 and MSX2+ (a condition on SP over every instruction from
 ; restart on, the IM 1 phases with each BIOS's own interrupt routine and the play with ours: build/archive/
 ; m2/f5/b4c.md). 32 bytes at least must lie between it and PCM_ISR's routine under the stack.
-STK_DEEP:  equ 92
-        if (W2_END > 0F380h) | (cmd_bh-last_cmd-18) | (STK_TOP-STK_DEEP-32 < PCM_ISR+PCM_ISR_MAX) | ((w2_col&255)+32 > 256)
-        error "msx/ram.inc: the variables past F37Fh, last_cmd .. cmd_bh not 19 bytes, under 32 bytes between the stack's deepest (STK_TOP - STK_DEEP) and PCM_ISR's routine, or w2_col across a page"
+; cf2d (item D, msx/pvdp.asm: its job's frame of 117 bytes on the stack): 177-201 bytes in map 1's play (the
+; same-logic replays on the Expert, the HB-F1XDJ, the C-BIOS MSX2 and the FS-A1GT, CE52h-CFCEh painted at the
+; first picture: the lowest byte written CF06h; build/archive/m2/cf/cf2d.md)
+STK_DEEP:  equ 201
+        if (PV_END > 0F380h) | (cmd_bh-last_cmd-18) | (STK_TOP-STK_DEEP-32 < PCM_ISR+PCM_ISR_MAX) | ((w2_col&255)+32 > 256)
+        error "msx/ram.inc: the variables past F37Fh (PV_END), last_cmd .. cmd_bh not 19 bytes, under 32 bytes between the stack's deepest (STK_TOP - STK_DEEP) and PCM_ISR's routine, or w2_col across a page"
         endif
 BM_ON:     equ ED_PH+2         ; (bm_on: 0 in ED-209's phases, its count's high byte)
 BM_Q0:     equ ED_PH+11        ; the crates' explosion's requests (msx/boom.asm; they share ED-209's

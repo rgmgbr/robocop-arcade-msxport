@@ -165,6 +165,9 @@ it3:
         jp vdp_cmd_go
 
 feed_step:                      ; the VDP's next bit of play-field work, never waiting on it: a column
+        ld a,(pv_due)           ; (cf2d: the projectiles drawn by the VDP, their picture's job before all:
+        rrca                    ; msx/pvdp.asm x_pv_run, its commands one after another)
+        call c,pv_run_w
         ld a,(cj_row)           ; being drawn first (the screen's edge never waits for the column it
         cp CJ_END               ; shows next), then a play-field object's job (its next command,
         jr nc,fs0               ; field.asm), then the scroll's next work
@@ -257,6 +260,18 @@ fs38_copy:                      ; the flip that freed the other page must be on 
         rrca
         ret c
         jp v38_copy
+
+pv_run_w:                       ; (cf2d) msx/pvdp.asm x_pv_run in FAR4, the caller's banks kept
+        ld hl,(sh_8)            ; (sh_8, sh_a)
+        push hl
+        ld a,FAR4_BANK
+        call mapa
+        call pv_run4
+        pop hl
+        ld a,l
+        call map8
+        ld a,h
+        jp mapa
 
 vrows_w:                        ; (far calls into msx/vscroll_far.asm)
         ld a,FAR2_BANK

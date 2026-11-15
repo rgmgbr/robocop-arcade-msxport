@@ -1,0 +1,1463 @@
+; msx/pvdp.asm (included by msx/far4.asm, run from FAR4 at A000h): item D of characters first (cf2d,
+; docs/CHARACTERS_FIRST.md, the user's decisions of 2026-11-15: no projectile is ever lost, no enemy pair cut
+; for one). A shot of his or an enemy's bullet that finds no room as a sprite (cf2's tier 3: no room for its
+; pixels' lines, or no entry left in the table's 32) is drawn into the play field by the VDP for the rest of
+; its life, as the grenade is (msx/gren.asm), in the colours of its sprite.
+;
+; Each projectile has a slot (his shots 0-2, the bullets 3-8: pv_slot, msx/ram.inc) holding its last place:
+; where the VDP drew it (bit 15 of its x), or where its sprite stood in the last picture. At a picture
+; (x_pv_pic, robo_sprites' end, before show_set) a projectile left out of the table for the first time
+; becomes the VDP's (pv_sh, pv_eb) and, when its sprite stood in the picture shown, the VDP draws it there
+; at once, under that sprite: the new table, without it, is shown at the next VBL, so no picture shows it
+; twice or not at all. After the picture's VBL (x_pv_run, from feed_step) one job moves every VDP projectile
+; to its place in that picture: the boxes that change are taken in groups (their old and new boxes'
+; unions meeting), each group composed in the scratch (the page under its union, each old box's
+; background from its cache, each new box's background into its cache, each picture LMMM TIMP from its
+; 4-bpp copy: the projectiles' colours hold no entry 0) and copied once onto the V9938's page being built
+; and the page shown (the V9958's ring, split at its page edge: gn_copy). Its commands go one after
+; another, the Z80 waiting on the VDP (a few ms). It runs while no other VDP object's job is half done
+; over the place (ed_job, ex_job: theirs share gn_copy's state; a field object's job over a group: that
+; group waits), on the V9938 between two bands of a page build (vdp_busy's park, F5_DESIGN 6.5): the page
+; being built gets the new picture where its bands are made, its bands to come copy it from the page shown.
+; Map 1 only for now (its VRAM below); the other maps keep cf2's tier 3 until their VRAM is placed.
+
+PV_PY:     equ 1008             ; the pictures (4 bpp): kind k at x 16 k, lines 1008-1023 (free in map 1)
+PV_SX:     equ 164              ; the scratch: x 164-255, lines 840-863 (free in map 1: right of the
+PV_SY:     equ 840              ;   grenades' pictures and caches, GN_Y; the field atlas ends at 838)
+PV_SW:     equ 92
+PV_SH:     equ 24
+PV_CX:     equ 216              ; the caches (18 x 16): slot s < 8 at x 216 + 18 (s & 1), line 864 + 16 (s / 2)
+PV_CY:     equ 864              ;   (right of the field caches and their scratch), slot 8 at x 224, line 1008
+PV_KINDS:  equ 14               ; his shots' kinds 0-4, the bullets' 5-12, the spark 13 (SPR_SHOTS' records)
+PV_BW:     equ 18               ; a box: its picture's 16 px at either x parity, copied by bytes
+ed_job:    equ ED_PH+6          ; (msx/ed209.asm's: the one VDP job of the grenades, the explosion, the mover)
+
+; the job's frame on the stack (IX): its own bytes, then its items (PVI bytes each: the slot (bit 7 done,
+; bit 6 a member of the group being composed, bit 5 stood), the old box's lines (0: none drawn), map x (word,
+; even) and first page line; the new box's lines (0: none), its picture's map x (word), the box's first line,
+; the picture's first row with pixels, its kind)
+PVF_N:     equ 0                ; the items
+PVF_SW:    equ 1                ; FFh: the picture's job; else the slot switched in
+PVF_CH:    equ 2                ; the group grew
+PVF_OLD:   equ 3                ; 1: the group's old boxes left out (restored apart)
+PVF_VDP:   equ 4                ; 1: the VDP is the job's (the build parked if it was under way)
+PVF_G:     equ 5                ; the group's union: x0 (word), x1 (word, past its right), y0, y1 (past it)
+PVF_T:     equ 11               ; an item's union (the same layout)
+PVF_SI:    equ 17               ; FFh: the group's members composed together; else the one slot composed
+PVF_IT:    equ 18               ; the items
+PVI:       equ 11
+PVF:       equ PVF_IT+PVI*PV_N
+PV_KRX:    equ 122              ; the kinds' rows (2 bytes a kind: its first row with pixels, its rows): kind k
+                                ; at line 1008 + k / 2, byte 122 + 2 (k & 1) (x 244-251, free in map 1; fo_init's
+                                ; atlas upload covers lines 768-863)
+
+; --- the map's start (sprites_init, the display off): no projectile the VDP's; D on in map 1, its pictures
+x_pv_init:
+        ld hl,pv_due
+        xor a
+        ld (hl),a               ; (pv_due: off)
+        inc hl
+        ld (hl),a               ; (pv_sh)
+        inc hl
+        ld (hl),a               ; (pv_eb)
+        inc hl
+        ld b,4*PV_N
+pvi1:
+        ld (hl),0FFh            ; (no place)
+        inc hl
+        djnz pvi1
+        ld a,(st_map)
+        cp 1
+        ret nz
+        ld a,080h
+        ld (pv_due),a
+        ld a,(spr_hb)           ; each kind's pattern in its colour rows' colours, 4 bpp, at x 16 k
+        call map8
+        ld hl,08000h+SPR_SHOTS
+        ld c,0
+pvi2:
+        push hl
+        call pvi_kind
+        pop hl
+        ld de,48
+        add hl,de
+        inc c
+        ld a,c
+        cp PV_KINDS
+        jr c,pvi2
+        ld c,0                  ; each kind's rows with pixels (msx/bud_far.asm pj_pix)
+pvi3:
+        push bc
+        ld a,c
+        call pv_kra             ; HL: its entry's address (A13-A0; A16-A14 7)
+        ld a,7
+        call vram_ati
+        ld a,c
+        call pj_pix             ; D = the first row, E = the rows (the head's bank at 8000h)
+        ld a,d
+        out (VDP_DATA),a
+        ld a,e
+        out (VDP_DATA),a
+        pop bc
+        inc c
+        ld a,c
+        cp PV_KINDS
+        jr c,pvi3
+        ret
+pv_kra:                         ; A = a kind: HL = its entry's address, A13-A0 (1F800h + 128 (k / 2) + 122 +
+        ld l,a                  ; 2 (k & 1))
+        and 1
+        add a,a
+        add a,PV_KRX
+        ld h,a
+        ld a,l
+        rrca
+        rrca                    ; (k / 2's bit 0, the line's 128 bytes, into bit 7)
+        and 080h
+        add a,h
+        ld h,a
+        ld a,l
+        srl a
+        srl a                   ; (k / 4: the high byte's part)
+        add a,038h
+        ld l,h
+        ld h,a
+        ret
+
+pvi_kind:                       ; HL -> a kind's record (its pattern's left half, right half, colour rows),
+        ld b,0                  ; C = the kind: its 16 rows (B) into VRAM
+pvk1:
+        push bc
+        push hl
+        ld a,b                  ; 1F800h + 128 row + 8 kind
+        and 1
+        rrca
+        ld e,a
+        ld a,c
+        add a,a
+        add a,a
+        add a,a
+        add a,e
+        ld e,a
+        ld a,b
+        srl a
+        add a,038h
+        ld d,a
+        ex de,hl
+        ld a,7
+        call vram_ati
+        ex de,hl
+        ld e,b
+        ld d,0
+        add hl,de
+        ld b,(hl)               ; the row's left half
+        ld de,16
+        add hl,de
+        ld e,(hl)               ; its right half (D 0)
+        ld a,l
+        add a,16
+        ld l,a
+        jr nc,pvk2
+        inc h
+pvk2:
+        ld a,(hl)
+        and 15
+        ld c,a                  ; its colour
+        ld d,b                  ; DE: its 16 pixels, the leftmost in bit 15
+        ld b,8
+pvk3:
+        xor a
+        sla e
+        rl d
+        jr nc,pvk4
+        ld a,c
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+pvk4:
+        sla e
+        rl d
+        jr nc,pvk5
+        or c
+pvk5:
+        out (VDP_DATA),a
+        djnz pvk3
+        pop hl
+        pop bc
+        inc b
+        ld a,b
+        cp 16
+        jr c,pvk1
+        ret
+
+; --- a picture (robo_sprites, the table and its colour rows written, before show_set): each sprite's place
+; kept (its plane x, its first row's line, its kind; pv_sb the plane's left edge); a projectile left out for
+; the first time the VDP's, drawn at once at its sprite's place when it had one; the job due
+x_pv_pic:
+        ld a,(pv_due)
+        rla
+        ret nc                  ; (D off)
+        and 2
+        jr z,pvp_q
+pv_late:                        ; (the last picture's job never ran: its projectiles stood; the lab's count)
+        nop
+pvp_q:
+        push de
+        ld hl,sh_tab            ; his shots (sh_tab's rows: y, x, pattern, kind)
+        ld iy,pv_slot
+        ld bc,NSHOTS*256+1      ; (C: the shot's bit)
+pps1:
+        ld a,(pv_sh)
+        and c
+        jr nz,pps9              ; (the VDP's: the job's)
+        ld a,(hl)
+        call cp_hide
+        jr z,pps_n              ; (off the plane)
+        inc hl
+        ld d,(hl)               ; (its plane x)
+        inc hl
+        inc hl
+        ld e,(hl)               ; (its kind)
+        dec hl
+        dec hl
+        dec hl
+        bit 7,e
+        jr nz,pps_n             ; (weapon 2's: maps 2-7)
+        ld a,(shot_hid)
+        and c
+        jr nz,pps_v             ; (left out: the VDP's from now)
+        ld (iy+0),d
+        ld (iy+1),0
+        ld a,(hl)
+        inc a
+        ld (iy+2),a
+        ld (iy+3),e
+        jr pps9
+pps_n:
+        ld (iy+3),0FFh
+        jr pps9
+pps_v:
+        ld a,(pv_sh)
+        or c
+        ld (pv_sh),a
+        call pv_swin
+pps9:
+        ld de,4
+        add hl,de
+        add iy,de
+        sla c
+        djnz pps1
+        ld ix,eb_tab            ; the bullets
+        ld bc,EB_N*256+1
+ppb1:
+        ld a,(ix+13)
+        rrca
+        jr nc,ppb_n             ; (none on the plane)
+        push bc
+        call eb_kind            ; (its kind, kept for the job in +13 bits 3-6: eb_place clears them)
+        pop bc
+        ld e,a
+        add a,a
+        add a,a
+        add a,a
+        or (ix+13)
+        ld (ix+13),a
+        ld a,(pv_eb)
+        and c
+        jr nz,ppb9
+        bit 1,(ix+13)
+        jr nz,ppb_v
+        ld a,(ix+15)
+        ld (iy+0),a
+        ld a,(ix+13)
+        rlca
+        and 1                   ; (EC: its x 32 to the left)
+        ld (iy+1),a
+        ld a,(ix+14)
+        inc a
+        ld (iy+2),a
+        ld (iy+3),e
+        jr ppb9
+ppb_n:
+        ld a,(pv_eb)
+        and c
+        jr nz,ppb9
+        ld (iy+3),0FFh
+        jr ppb9
+ppb_v:
+        ld a,(pv_eb)
+        or c
+        ld (pv_eb),a
+        push ix
+        call pv_swin
+        pop ix
+ppb9:
+        ld de,EB_LEN
+        add ix,de
+        ld de,4
+        add iy,de
+        sla c
+        djnz ppb1
+        ld hl,(spr_base)        ; (the places' plane)
+        ld (pv_sb),hl
+        ld hl,pv_due
+        set 0,(hl)
+        pop de
+        ret
+
+pv_swin:                        ; IY -> the place of a projectile left out for the first time: when its sprite
+        ld a,(iy+3)             ; stood there in the picture shown, the VDP draws it there before the new
+        inc a                   ; table is shown, under that sprite (the build parked, the Z80 waiting for
+        ret z                   ; it: a band at most); BC, HL, IY kept
+        push bc
+        push hl
+        push iy
+        call pv_free
+        jr nz,pv_gap
+        push iy
+        pop hl
+        ld de,-pv_slot
+        add hl,de
+        ld a,l
+        rrca
+        rrca
+        ld b,a                  ; (its slot)
+        call pv_job
+pvsw9:
+        pop iy
+        pop hl
+        pop bc
+        ret
+pv_gap:                         ; (another object's job half done: it shows from the job after the VBL; the
+        jr pvsw9                ; lab's count: a breakpoint here)
+
+; --- the picture's job (feed_step, pv_due bit 0): after its VBL, no other object's job half done
+x_pv_run:
+        ld a,(show_pending)
+        or a
+        ret nz                  ; (its table not shown yet)
+        ld a,(pv_sh)
+        ld hl,pv_eb
+        or (hl)
+        jr z,pvr9               ; (none the VDP's: no job)
+        call pv_free
+        ret nz
+pv_go:                          ; (the lab's count of jobs: a breakpoint here)
+        ld b,0FFh
+        call pv_job
+pvr9:
+        ld hl,pv_due
+        res 0,(hl)
+        ret
+
+pv_free:                        ; NZ while another VDP object's job is half done: the grenades', the crates'
+        ld a,(ed_job)           ; explosion's, the mover's (ed_job: gn_copy's state is theirs too), ED-209's
+        ld hl,ex_job            ; picture's (ex_job)
+        or (hl)
+        ret
+
+pv_vdp:                         ; the VDP for the job: a page build's bands under way parked at the end of
+        ld (ix+PVF_VDP),1       ; this one (vdp_busy, F5_DESIGN 6.5), the Z80 waiting for it; and idle
+        ld a,(is9958)
+        or a
+        jr nz,pvv1
+        ld a,(cmd_left)
+        ld hl,cmd_left+1
+        or (hl)
+        jr z,pvv1
+        ld a,1
+        ld (bp_req),a
+pvv1:
+        call vdp_busy
+        rrca
+        jr c,pvv1
+        ret
+
+pv_unpark:                      ; the job's end: the build's bands back when parked for it (never left parked:
+        xor a                   ; feed_step would draw its column's cells before them); not the mover's (bp_in)
+        ld (bp_req),a
+        ld a,(bp_in)
+        or a
+        ret nz
+        ld hl,bp_pk
+        or (hl)
+        ret z
+        ld (hl),0
+        call vdp_wait           ; (the job's last command done: the band state is the build's again)
+        ld hl,bp_sv
+        ld de,last_cmd
+        ld bc,19
+        ldir
+        jp vdp_busy             ; (idle, cmd_left nonzero: its next band issued)
+
+pv_isvp:                        ; B = a slot: NZ when its projectile is the VDP's (C, DE, HL kept)
+        push hl
+        call pv_flp
+        and (hl)
+        pop hl
+        ret
+pv_clrvp:
+        push hl
+        call pv_flp
+        cpl
+        and (hl)
+        ld (hl),a
+        pop hl
+        ret
+pv_flp:                         ; B = a slot: HL -> pv_sh or pv_eb, A = its bit
+        ld hl,pv_sh
+        ld a,b
+        cp NSHOTS
+        jr c,pvf1
+        inc hl
+        sub NSHOTS
+pvf1:
+        push hl
+        ld hl,pv_bits
+        add a,l
+        ld l,a
+        jr nc,pvf2
+        inc h
+pvf2:
+        ld a,(hl)
+        pop hl
+        ret
+pv_bits:   db 1,2,4,8,16,32,64,128
+pv_cache:                       ; A = a slot: E = its cache's x, D = its line - 768 (page 3)
+        cp 8
+        jr c,pvc1
+        ld de,(PV_PY-768)*256+224
+        ret
+pvc1:
+        ld d,a
+        and 1
+        ld e,PV_CX
+        jr z,pvc2
+        ld e,PV_CX+PV_BW
+pvc2:
+        ld a,d
+        and 0FEh
+        add a,a
+        add a,a
+        add a,a                 ; (16 lines a pair)
+        add a,PV_CY-768
+        ld d,a
+        ret
+pv_kr:                          ; A = a kind: D = its first row with pixels, E = its rows (x_pv_init's table
+        push hl                 ; in VRAM; the interrupt routines never set a VRAM address)
+        call pv_kra
+        di
+        ld a,7                  ; R#14: A16-A14
+        out (VDP_CTRL),a
+        ld a,08Eh
+        out (VDP_CTRL),a
+        ld a,l                  ; A7-A0
+        out (VDP_CTRL),a
+        ld a,h                  ; A13-A8, to read
+        out (VDP_CTRL),a
+        ei
+        pop hl
+        nop
+        in a,(VDP_DATA)
+        ld d,a
+        nop
+        nop
+        in a,(VDP_DATA)
+        ld e,a
+        ret
+
+; --- the job: B = FFh the picture's (every projectile the VDP's), else the slot switched in (at its sprite's
+; place). Its items: each projectile whose box changes (an item's slot byte: bits 0-3 the slot, 4 gone, 5
+; stood, 6 a member of the group being composed, 7 done)
+pv_job:
+        ld hl,-PVF
+        add hl,sp
+        ld sp,hl
+        push hl
+        pop ix
+        xor a
+        ld (ix+PVF_N),a
+        ld (ix+PVF_VDP),a
+        ld (ix+PVF_OLD),a
+        ld (ix+PVF_SW),b
+        ld (ix+PVF_SI),0FFh
+        push ix
+        pop iy
+        ld de,PVF_IT
+        add iy,de               ; (IY -> the next item)
+        ld a,(ix+PVF_SW)
+        cp 0FFh
+        jr z,pj0
+        ld b,a                  ; (a switch-in: its slot's item)
+        add a,a
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,pv_slot
+        add hl,de
+        call pv_isw
+        jr z,pg1
+        inc (ix+PVF_N)
+        jr pg1
+pj0:
+        ld a,(pv_eb)            ; the VDP's projectiles: bits 0-2 his shots, 3-8 the bullets (DE: the mask)
+        ld e,a
+        ld a,(pv_sh)
+        ld d,0
+        ld b,3
+pj0a:
+        sla e
+        rl d
+        djnz pj0a
+        or e
+        ld e,a                  ; (DE: the mask)
+        ld hl,pv_slot
+        ld b,0
+pj1:
+        srl d
+        rr e
+        jr nc,pj9
+        push de
+        call pv_ijob            ; (NZ: an item)
+        jr z,pj8
+        ld de,PVI
+        add iy,de
+        inc (ix+PVF_N)
+pj8:
+        pop de
+pj9:
+        ld a,d
+        or e
+        jr z,pg1
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        inc b
+        jr pj1
+pg1:                            ; a group: the first item not done, then each whose union meets the group's
+        call pv_items
+        ld a,b
+        or a
+        jr z,pj_slots
+pg2:
+        bit 7,(iy+0)
+        jr z,pg3
+        call pv_inext
+        djnz pg2
+        jr pj_slots
+pg3:
+        set 6,(iy+0)
+        call pv_un
+        call pv_tg
+        ld a,(ix+PVF_N)         ; (a lone item: its group)
+        dec a
+        jr z,pg4b
+pg4:
+        ld (ix+PVF_CH),0
+        call pv_items
+pg5:
+        push bc
+        ld a,(iy+0)
+        and 0C0h
+        jr nz,pg6
+        call pv_un
+        call pv_meet_g
+        jr nc,pg6
+        set 6,(iy+0)
+        call pv_grow
+        ld (ix+PVF_CH),1
+pg6:
+        call pv_inext
+        pop bc
+        djnz pg5
+        ld a,(ix+PVF_CH)
+        or a
+        jr nz,pg4
+pg4b:
+        call pv_group
+        call pv_items           ; (its members done)
+pg7:
+        bit 6,(iy+0)
+        jr z,pg8
+        res 6,(iy+0)
+        set 7,(iy+0)
+pg8:
+        call pv_inext
+        djnz pg7
+        jr pg1
+pj_slots:                       ; the places: each item's new box drawn (or none; one gone is no longer the
+        call pv_items           ; VDP's), a group that stood keeps its places
+        ld a,b
+        or a
+        jr z,pj_end
+pjs1:
+        push bc
+        bit 5,(iy+0)
+        jr nz,pjs3
+        ld a,(iy+0)
+        and 15
+        ld b,a
+        add a,a
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,pv_slot
+        add hl,de
+        ld a,(iy+5)
+        or a
+        jr z,pjs2
+        ld a,(iy+6)
+        ld (hl),a
+        inc hl
+        ld a,(iy+7)
+        or 080h
+        ld (hl),a
+        inc hl
+        ld a,(iy+8)
+        ld (hl),a
+        inc hl
+        ld a,(iy+5)
+        dec a
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        or (iy+10)
+        ld (hl),a
+        jr pjs3
+pjs2:
+        inc hl
+        inc hl
+        inc hl
+        ld (hl),0FFh
+        bit 4,(iy+0)
+        call nz,pv_clrvp
+pjs3:
+        call pv_inext
+        pop bc
+        djnz pjs1
+pj_end:
+        ld a,(ix+PVF_VDP)
+        or a
+        call nz,pv_unpark
+        ld hl,PVF
+        add hl,sp
+        ld sp,hl
+        ret
+
+pv_items:                       ; IY -> the first item, B = the items
+        push ix
+        pop iy
+        ld de,PVF_IT
+        add iy,de
+        ld b,(ix+PVF_N)
+        ret
+pv_inext:                       ; IY -> the next item (DE spent)
+        ld de,PVI
+        add iy,de
+        ret
+
+pv_isw:                         ; B = the slot switched in, HL -> its place (a sprite's), IY -> its item: none
+        ld (iy+0),b             ; drawn, its new box there (NZ: an item); B, HL kept
+        ld (iy+1),0
+        push hl
+        push bc
+        ld e,(hl)
+        inc hl
+        ld a,(hl)
+        inc hl
+        ld c,(hl)
+        inc hl
+        ld b,(hl)
+        ld d,0
+        ld hl,(pv_sb)
+        add hl,de
+        rrca
+        jr nc,pis1
+        ld de,-32
+        add hl,de
+pis1:
+        ld e,b
+        call pv_box
+        pop bc
+        pop hl
+        ld a,(iy+5)
+        or a
+        ret
+
+pv_ijob:                        ; B = a slot of the VDP's, HL -> its place, IY -> an item: its box drawn and its
+        ld (iy+0),b             ; box now; NZ when they differ (an item); a projectile gone with none drawn
+        ld (iy+1),0             ; no longer the VDP's (Z); B, HL kept
+        push hl
+        inc hl
+        bit 7,(hl)
+        jr z,pij1
+        inc hl
+        inc hl
+        ld a,(hl)
+        inc a
+        jr z,pij1
+        dec a
+        rrca
+        rrca
+        rrca
+        rrca
+        and 15
+        inc a
+        ld (iy+1),a             ; (its lines)
+        dec hl
+        ld a,(hl)
+        ld (iy+4),a
+        dec hl
+        ld a,(hl)
+        and 07Fh
+        ld (iy+3),a
+        dec hl
+        ld a,(hl)
+        and 0FEh
+        ld (iy+2),a
+pij1:
+        push bc
+        call pv_now
+        ld (iy+5),0
+        or a
+        jr nz,pij2
+        set 4,(iy+0)            ; (gone)
+pij2:
+        cp 2
+        call z,pv_box
+        pop bc
+        pop hl
+        ld a,(iy+1)
+        or (iy+5)
+        jr nz,pij3
+        bit 4,(iy+0)
+        call nz,pv_clrvp
+        xor a
+        ret
+pij3:
+        ld a,(iy+1)
+        or a
+        jr z,pij_y
+        ld a,(iy+5)
+        or a
+        jr z,pij_y
+        push hl
+        ld a,(hl)
+        cp (iy+6)
+        jr nz,pij_n
+        inc hl
+        ld a,(hl)
+        and 07Fh
+        cp (iy+7)
+        jr nz,pij_n
+        inc hl
+        ld a,(hl)
+        cp (iy+8)
+        jr nz,pij_n
+        inc hl
+        ld a,(iy+5)
+        dec a
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        or (iy+10)
+        cp (hl)
+pij_n:
+        pop hl
+        ret
+pij_y:
+        or 1
+        ret
+
+pv_now:                         ; B = a slot: its projectile in this picture (the table's rows, kept till the
+        ld a,b                  ; next): A = 0 none (free, the VDP's grenade), 1 off the sprite plane (weapon
+        cp NSHOTS               ; 2's too), 2 on it: HL = its picture's map x, C = its first row's line, E =
+        jr nc,pn_eb             ; its kind
+        add a,a
+        add a,a
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,shots
+        add hl,de
+        ld a,(hl)
+        inc a
+        ret z
+        ld a,b
+        add a,a
+        add a,a
+        ld e,a
+        ld hl,sh_tab
+        add hl,de
+        ld a,(hl)
+        call cp_hide
+        ld a,1
+        ret z
+        ld c,(hl)
+        inc c
+        inc hl
+        ld e,(hl)
+        inc hl
+        inc hl
+        bit 7,(hl)
+        ret nz
+        ld a,(hl)
+        ld hl,(spr_base)
+        add hl,de
+        ld e,a
+        ld a,2
+        ret
+pn_eb:
+        sub NSHOTS
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,eb_tab
+        add hl,de
+        ld a,(hl)
+        or a
+        ret z
+        cp GR_FLY               ; (a grenade in flight or rolling: the VDP's own, msx/gren.asm)
+        jr c,pne1
+        cp GR_ROLL+19
+        jr nc,pne1
+        ld de,12
+        add hl,de
+        ld a,(hl)
+        or a
+        ret z
+        dec hl
+        dec hl
+        jr pne2
+pne1:
+        ld de,10
+        add hl,de
+pne2:
+        inc hl
+        inc hl
+        inc hl                  ; (+13)
+        ld a,(hl)
+        rrca
+        ld a,1
+        ret nc
+        ld a,(hl)
+        inc hl
+        ld c,(hl)
+        inc c
+        inc hl
+        ld e,(hl)
+        ld d,0
+        ld hl,(spr_base)
+        add hl,de
+        bit 7,a
+        jr z,pne3
+        ld de,-32
+        add hl,de
+pne3:
+        rrca
+        rrca
+        rrca
+        and 15
+        ld e,a
+        ld a,2
+        ret
+
+pv_box:                         ; IY -> an item; HL = the picture's map x, C = its first row's line, E = its
+        ld (iy+5),0             ; kind: the item's new box where it may be drawn (the play field's lines; the
+        ld (iy+6),l             ; V9958's drawn columns; some of it on the V9938's page), else none (lines 0)
+        ld (iy+7),h
+        ld (iy+10),e
+        bit 7,h
+        ret nz                  ; (left of the map)
+        ld a,e
+        call pv_kr              ; D = the first row with pixels, E = the rows
+        ld (iy+9),d
+        ld a,c                  ; the box's first line in 16 bits (a row's line 240-255: above line 0)
+        ld l,a
+        ld h,0
+        cp 240
+        jr c,pbx1
+        dec h
+pbx1:
+        ld a,d
+        add a,l
+        ld l,a
+        jr nc,pbx2
+        inc h
+pbx2:
+        ld a,h
+        or a
+        jr nz,pbx_up
+        ld a,l
+        cp VIEW_Y
+        jr nc,pbx3
+pbx_up:                         ; (its lines above the view cut off)
+        ld a,VIEW_Y
+        sub l
+        cp e
+        ret nc
+        ld b,a
+        add a,(iy+9)
+        ld (iy+9),a
+        ld a,e
+        sub b
+        ld e,a
+        ld l,VIEW_Y
+pbx3:
+        ld a,l
+        cp VIEW_Y+PLAY_H
+        ret nc
+        add a,e
+        jr c,pbx4
+        cp VIEW_Y+PLAY_H+1
+        jr c,pbx5
+pbx4:
+        ld a,VIEW_Y+PLAY_H
+        sub l
+        ld e,a
+pbx5:
+        ld (iy+8),l
+        ld a,(is9958)
+        or a
+        jr z,pbx38
+        ld a,(iy+6)             ; V9958: its box's columns within the ring's drawn ones, the column being
+        and 0FEh                ; drawn not among them
+        ld l,a
+        ld h,(iy+7)
+        call pv_col
+        ld c,a
+        ld a,(col_lo)
+        cp c
+        jr z,pbx6
+        ret nc
+pbx6:
+        ld a,l
+        add a,PV_BW-1
+        ld l,a
+        jr nc,pbx7
+        inc h
+pbx7:
+        call pv_col
+        ld b,a
+        ld a,(col_hi)
+        cp b
+        ret c
+        ld a,(cj_row)
+        cp CJ_END
+        jr nc,pbx_ok
+        ld a,(cj_col)
+        cp c
+        jr c,pbx_ok
+        dec a
+        cp b
+        jr nc,pbx_ok
+        ret
+pbx38:
+        ld a,(iy+6)             ; V9938: some of it on the page shown (gn_copy cuts the rest)
+        and 0FEh
+        ld l,a
+        ld h,(iy+7)
+        ld bc,PV_BW
+        add hl,bc
+        ld bc,(d_base)
+        or a
+        sbc hl,bc
+        ret c
+        ret z
+        ld a,h
+        or a
+        jr z,pbx_ok
+        dec a
+        ret nz
+        ld a,l
+        cp PV_BW
+        ret nc
+pbx_ok:
+        ld (iy+5),e
+        ret
+pv_col:                         ; HL = a map x: A = its column (HL kept)
+        push hl
+        ld a,l
+        srl h
+        rra
+        srl h
+        rra
+        srl h
+        rra
+        srl h
+        rra
+        pop hl
+        ret
+
+pv_un:                          ; IY -> an item: its union of the box drawn and the new one (PVF_T)
+        ld (ix+PVF_T+0),0FFh    ; (empty: x0 7FFFh, x1 0, y0 FFh, y1 0)
+        ld (ix+PVF_T+1),07Fh
+        ld (ix+PVF_T+2),0
+        ld (ix+PVF_T+3),0
+        ld (ix+PVF_T+4),0FFh
+        ld (ix+PVF_T+5),0
+        ld a,(iy+1)
+        or a
+        jr z,pun1
+        ld e,a
+        ld l,(iy+2)
+        ld h,(iy+3)
+        ld c,(iy+4)
+        call pun_add
+pun1:
+        ld a,(iy+5)
+        or a
+        ret z
+        ld e,a
+        ld l,(iy+6)
+        ld h,(iy+7)
+        ld c,(iy+8)
+pun_add:                        ; HL = a picture's map x, C = its box's first line, E = its lines: into PVF_T
+        res 0,l
+        ld a,(ix+PVF_T+0)
+        sub l
+        ld a,(ix+PVF_T+1)
+        sbc a,h
+        jr c,pua1
+        ld (ix+PVF_T+0),l
+        ld (ix+PVF_T+1),h
+pua1:
+        ld a,l
+        add a,PV_BW
+        ld l,a
+        jr nc,pua2
+        inc h
+pua2:
+        ld a,(ix+PVF_T+2)
+        sub l
+        ld a,(ix+PVF_T+3)
+        sbc a,h
+        jr nc,pua3
+        ld (ix+PVF_T+2),l
+        ld (ix+PVF_T+3),h
+pua3:
+        ld a,c
+        cp (ix+PVF_T+4)
+        jr nc,pua4
+        ld (ix+PVF_T+4),a
+pua4:
+        add a,e
+        cp (ix+PVF_T+5)
+        ret c
+        ld (ix+PVF_T+5),a
+        ret
+pv_tg:                          ; G := T
+        ld b,6
+        push ix
+        pop hl
+        ld de,PVF_T
+        add hl,de
+        push ix
+        pop de
+        ex de,hl
+        push bc
+        ld bc,PVF_G
+        add hl,bc
+        pop bc
+        ex de,hl
+ptg1:
+        ld a,(hl)
+        ld (de),a
+        inc hl
+        inc de
+        djnz ptg1
+        ret
+pv_meet_g:                      ; C when T meets G
+        ld l,(ix+PVF_T+0)
+        ld h,(ix+PVF_T+1)
+        ld e,(ix+PVF_G+2)
+        ld d,(ix+PVF_G+3)
+        or a
+        sbc hl,de
+        ret nc
+        ld l,(ix+PVF_G+0)
+        ld h,(ix+PVF_G+1)
+        ld e,(ix+PVF_T+2)
+        ld d,(ix+PVF_T+3)
+        or a
+        sbc hl,de
+        ret nc
+        ld a,(ix+PVF_T+4)
+        cp (ix+PVF_G+5)
+        ret nc
+        ld a,(ix+PVF_G+4)
+        cp (ix+PVF_T+5)
+        ret
+pv_grow:                        ; G := G and T's union
+        ld l,(ix+PVF_T+0)
+        ld h,(ix+PVF_T+1)
+        ld e,(ix+PVF_G+0)
+        ld d,(ix+PVF_G+1)
+        or a
+        sbc hl,de
+        jr nc,pgr1
+        add hl,de
+        ld (ix+PVF_G+0),l
+        ld (ix+PVF_G+1),h
+pgr1:
+        ld l,(ix+PVF_T+2)
+        ld h,(ix+PVF_T+3)
+        ld e,(ix+PVF_G+2)
+        ld d,(ix+PVF_G+3)
+        or a
+        sbc hl,de
+        jr c,pgr2
+        add hl,de
+        ld (ix+PVF_G+2),l
+        ld (ix+PVF_G+3),h
+pgr2:
+        ld a,(ix+PVF_T+4)
+        cp (ix+PVF_G+4)
+        jr nc,pgr3
+        ld (ix+PVF_G+4),a
+pgr3:
+        ld a,(ix+PVF_T+5)
+        cp (ix+PVF_G+5)
+        ret c
+        ld (ix+PVF_G+5),a
+        ret
+
+; --- a group (PVF_G, the items with bit 6): composed in the scratch and copied once when its union fits
+; there; a field object's job half done over it: it stands this picture (its places kept); past the scratch
+; (a fast projectile: its old and new boxes far apart): its old boxes restored from their caches, then each
+; new box composed alone (the lab's counts: breakpoints at pv_stand, pv_big)
+pv_group:
+        ld a,(fo_busy)
+        or a
+        jr z,pgp0
+        ld e,(ix+PVF_G+0)
+        ld d,(ix+PVF_G+1)
+        ld l,(ix+PVF_G+2)
+        ld h,(ix+PVF_G+3)
+        or a
+        sbc hl,de
+        ld b,l
+        ld a,h
+        or a
+        jr z,pgp_w
+        ld b,0FFh
+pgp_w:
+        ex de,hl
+        ld a,(ix+PVF_G+5)
+        sub (ix+PVF_G+4)
+        ld e,a
+        ld a,(ix+PVF_G+4)
+        call fo_jmeet
+        jr nz,pv_stand
+pgp0:
+        ld l,(ix+PVF_G+2)
+        ld h,(ix+PVF_G+3)
+        ld e,(ix+PVF_G+0)
+        ld d,(ix+PVF_G+1)
+        or a
+        sbc hl,de
+        ld a,h
+        or a
+        jr nz,pv_big
+        ld a,l
+        cp PV_SW+1
+        jr nc,pv_big
+        ld a,(ix+PVF_G+5)
+        sub (ix+PVF_G+4)
+        cp PV_SH+1
+        jr nc,pv_big
+        jp pv_comp
+pv_stand:
+        call pv_items
+pvt1:
+        bit 6,(iy+0)
+        jr z,pvt2
+        set 5,(iy+0)
+pvt2:
+        call pv_inext
+        djnz pvt1
+        ret
+pv_big:
+        ld a,(ix+PVF_VDP)
+        or a
+        call z,pv_vdp
+        call pv_items           ; the old boxes from their caches onto the pages
+pbg1:
+        push bc
+        bit 6,(iy+0)
+        jr z,pbg2
+        ld a,(iy+1)
+        or a
+        jr z,pbg2
+        ld (gc_h),a
+        ld a,(iy+0)
+        and 15
+        call pv_cache
+        ld a,e
+        ld (gc_ox),a
+        ld l,d
+        ld h,3
+        ld (gc_oy),hl
+        ld l,(iy+2)
+        ld h,(iy+3)
+        ld (gc_x),hl
+        ld a,(iy+4)
+        ld (gc_y),a
+        ld a,PV_BW
+        ld (gc_w),a
+        call pv_topages
+pbg2:
+        call pv_inext
+        pop bc
+        djnz pbg1
+        ld (ix+PVF_OLD),1       ; then each new box alone
+        call pv_items
+pbg3:
+        push bc
+        push iy
+        bit 6,(iy+0)
+        jr z,pbg4
+        ld a,(iy+5)
+        or a
+        jr z,pbg4
+        ld a,(iy+0)
+        and 15
+        ld (ix+PVF_SI),a
+        ld (ix+PVF_T+0),0FFh
+        ld (ix+PVF_T+1),07Fh
+        ld (ix+PVF_T+2),0
+        ld (ix+PVF_T+3),0
+        ld (ix+PVF_T+4),0FFh
+        ld (ix+PVF_T+5),0
+        ld e,(iy+5)
+        ld l,(iy+6)
+        ld h,(iy+7)
+        ld c,(iy+8)
+        call pun_add
+        call pv_tg
+        call pv_comp
+pbg4:
+        pop iy
+        call pv_inext
+        pop bc
+        djnz pbg3
+        ld (ix+PVF_OLD),0
+        ld (ix+PVF_SI),0FFh
+        ret
+
+pv_sel:                         ; IY -> an item: NZ when it is composed now (a member; the one slot, PVF_SI)
+        bit 6,(iy+0)
+        ret z
+        ld a,(ix+PVF_SI)
+        inc a
+        jr z,psl1
+        dec a
+        xor (iy+0)
+        and 15
+        jr nz,psl0
+psl1:
+        or 1
+        ret
+psl0:
+        xor a
+        ret
+
+pv_comp:                        ; the group (PVF_G) in the scratch: the page under it, its members' old boxes'
+        ld a,(ix+PVF_VDP)       ; background (unless PVF_OLD), their new boxes' into their caches, their
+        or a                    ; pictures; then onto the page being built and the page shown
+        call z,pv_vdp
+        ld l,(ix+PVF_G+0)
+        ld h,(ix+PVF_G+1)
+        ld (gc_x),hl
+        ld a,(ix+PVF_G+4)
+        ld (gc_y),a
+        ld a,(ix+PVF_G+2)
+        sub l
+        ld (gc_w),a
+        ld a,(ix+PVF_G+5)
+        sub (ix+PVF_G+4)
+        ld (gc_h),a
+        ld a,PV_SX
+        ld (gc_ox),a
+        ld hl,PV_SY
+        ld (gc_oy),hl
+        ld a,1
+        ld (gc_dir),a
+        xor a
+        ld (gc_pg),a
+        call pv_gcopy
+        ld a,(ix+PVF_OLD)       ; the old boxes' background from their caches
+        or a
+        jr nz,pcm3
+        call pv_items
+pcm1:
+        push bc
+        call pv_sel
+        jr z,pcm2
+        ld a,(iy+1)
+        or a
+        jr z,pcm2
+        ld l,(iy+2)
+        ld h,(iy+3)
+        ld c,(iy+4)
+        call pv_sxy
+        push de
+        ld a,(iy+0)
+        and 15
+        call pv_cache
+        ex de,hl
+        pop de
+        ld b,(iy+1)
+        ld c,PV_BW
+        ld a,0D0h
+        call pv_p3
+pcm2:
+        call pv_inext
+        pop bc
+        djnz pcm1
+pcm3:
+        call pv_items           ; the new boxes' background into their caches
+pcm4:
+        push bc
+        call pv_sel
+        jr z,pcm5
+        ld a,(iy+5)
+        or a
+        jr z,pcm5
+        ld l,(iy+6)
+        ld h,(iy+7)
+        ld c,(iy+8)
+        call pv_sxy
+        push de
+        ld a,(iy+0)
+        and 15
+        call pv_cache
+        pop hl
+        ld b,(iy+5)
+        ld c,PV_BW
+        ld a,0D0h
+        call pv_p3
+pcm5:
+        call pv_inext
+        pop bc
+        djnz pcm4
+        call pv_items           ; the pictures (LMMM TIMP)
+pcm6:
+        push bc
+        call pv_sel
+        jr z,pcm7
+        ld a,(iy+5)
+        or a
+        jr z,pcm7
+        ld l,(iy+6)
+        ld h,(iy+7)
+        ld c,(iy+8)
+        call pv_sxy
+        ld a,(iy+6)
+        and 1
+        add a,e
+        ld e,a
+        ld a,(iy+10)
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld l,a
+        ld a,(iy+9)
+        add a,PV_PY-768
+        ld h,a
+        ld b,(iy+5)
+        ld c,16
+        ld a,098h
+        call pv_p3
+pcm7:
+        call pv_inext
+        pop bc
+        djnz pcm6
+        ld l,(ix+PVF_G+0)       ; (gc_* again: the capture's)
+        ld h,(ix+PVF_G+1)
+        ld (gc_x),hl
+        ld a,(ix+PVF_G+4)
+        ld (gc_y),a
+        ld a,(ix+PVF_G+2)
+        sub l
+        ld (gc_w),a
+        ld a,(ix+PVF_G+5)
+        sub (ix+PVF_G+4)
+        ld (gc_h),a
+        ld a,PV_SX
+        ld (gc_ox),a
+        ld hl,PV_SY
+        ld (gc_oy),hl
+pv_topages:                     ; gc_* from page 3 onto the page being built (the V9938's, its copy made),
+        xor a                   ; then onto the page shown
+        ld (gc_dir),a
+        inc a
+        ld (gc_pg),a
+        call pv_gcopy
+        xor a
+        ld (gc_pg),a
+pv_gcopy:                       ; gn_copy as set (gc_*), each part once the VDP is idle
+        xor a
+        ld (gn_part),a
+pgc1:
+        call vdp_wait
+        call gn_copy
+        jr nc,pgc1
+        ret
+
+pv_sxy:                         ; HL = a picture's map x, C = its box's first line: E = its box's x in the
+        res 0,l                 ; scratch, D = its line there (- 768)
+        ld e,(ix+PVF_G+0)
+        ld d,(ix+PVF_G+1)
+        or a
+        sbc hl,de
+        ld a,l
+        add a,PV_SX
+        ld e,a
+        ld a,c
+        sub (ix+PVF_G+4)
+        add a,PV_SY-768
+        ld d,a
+        ret
+
+pv_p3:                          ; L = SX, H = SY - 768, E = DX, D = DY - 768 (page 3 both), C = NX, B = NY, A =
+        ld (cmd_p+14),a         ; the command: issued once the VDP is idle
+        push bc
+        push de
+        push hl
+        call vdp_wait
+        pop hl
+        pop de
+        pop bc
+        ld a,l
+        ld (cmd_p),a
+        ld a,h
+        ld (cmd_p+2),a
+        ld a,e
+        ld (cmd_p+4),a
+        ld a,d
+        ld (cmd_p+6),a
+        ld a,3
+        ld (cmd_p+3),a
+        ld (cmd_p+7),a
+        ld a,c
+        ld (cmd_p+8),a
+        ld a,b
+        ld (cmd_p+10),a
+        xor a
+        ld (cmd_p+1),a
+        ld (cmd_p+5),a
+        ld (cmd_p+9),a
+        ld (cmd_p+11),a
+        ld (cmd_p+12),a
+        ld (cmd_p+13),a
+        ld hl,cmd_p
+        jp vdp_cmd_go

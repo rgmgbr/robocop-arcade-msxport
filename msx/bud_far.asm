@@ -367,6 +367,9 @@ bt1:
         ld a,(ix+0)
         call cp_hide
         jr z,bt9
+        ld a,(pv_sh)            ; (cf2d: drawn by the VDP for its life: tier 3, msx/pvdp.asm)
+        and c
+        jr nz,bt3
         ld e,(ix+3)             ; (its kind)
         call bt_one
         pop bc
@@ -397,11 +400,14 @@ bt9:
         sla c
         djnz bt1
         ld ix,eb_tab
-        ld b,EB_N
+        ld bc,EB_N*256+1        ; (C: the bullet's bit in pv_eb)
 bt11:
         push bc
         bit 0,(ix+13)
         jr z,bt19
+        ld a,(pv_eb)            ; (cf2d: drawn by the VDP for its life: tier 3)
+        and c
+        jr nz,bt13
         call eb_kind
         ld e,a
         ld a,(ix+14)
@@ -425,6 +431,7 @@ bt19:
         ld de,EB_LEN
         add ix,de
         pop bc
+        sla c
         djnz bt11
         ret
 

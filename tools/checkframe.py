@@ -488,6 +488,32 @@ def main(argv: list[str]) -> int:
                 gn_draw.append((gx + go, gy, pic))
         if 32 <= gjob <= 39:
             gn_busy.append((gq[18] | gq[19] << 8, ring_line(gq[20]), gq[21], gq[22]))
+    pv_draw = []
+    if "pv_slot" in lab and rfq.exists():
+        # item D (cf2d, msx/pvdp.asm): the shots and bullets drawn by the VDP, pasted into the play field where
+        # they were drawn (pv_slot in the dump's .ramf, F200h-F37Fh: a picture's map x with bit 15, its box's
+        # first page line, its kind and lines - 1); a box cut at the view's top shows its picture's last rows
+        pq = rfq.read_bytes()
+        po = lab["pv_slot"] - 0xF200
+        if len(pq) < po + 36:
+            print(f"{prefix}: the check cannot judge: the dump's .ramf ends before pv_slot (an old dump)")
+            return 2
+        for sl in range(9):
+            px = pq[po + 4 * sl] | pq[po + 4 * sl + 1] << 8
+            hk = pq[po + 4 * sl + 3]
+            if hk == 0xFF or not px & 0x8000:
+                continue
+            px &= 0x7FFF
+            py, kind, nh = pq[po + 4 * sl + 2], hk & 15, (hk >> 4) + 1
+            pic = np.asarray(spr[f"shot{kind}"])
+            rows = [r for r in range(16) if pic[r].any()]
+            d = rows[0] if rows else 0
+            if py == VIEW_Y and nh < len(rows):
+                d += len(rows) - nh
+            part = pic[d:d + nh]
+            stage = stage.copy()
+            paste(ring_line(py), px, part, part != 0)
+            pv_draw.append((px, ring_line(py), nh))
     anim = F["stage"].with_suffix(".anim58" if v9958 and F["stage"].with_suffix(".anim58").exists()
                                   else ".anim")
     if anim.exists() and "an_phase" in lab:

@@ -184,6 +184,8 @@ shk_sat4:  equ FAR_AT+30       ;   sprites' rows against the scenery's shake (ro
 bud4:      equ FAR_AT+33       ;   cf2: the sprite budget's lines and the projectiles' tiers (budget), their
 pjr4:      equ FAR_AT+36       ;   rows and their colour rows (robo_sprites: msx/bud_far.asm)
 pjc4:      equ FAR_AT+39
+pv_pic4:   equ FAR_AT+42       ;   cf2d (item D, msx/pvdp.asm): a picture's projectiles the VDP's (robo_sprites)
+pv_run4:   equ FAR_AT+45       ;   and their job after its VBL (feed_step: msx/scroll.asm pv_run_w)
 PACE_D:    equ 12              ; (P7's pace, V9938: msx/far2.asm x_cad_set) px from the page's edge
 FL_CLEAR:  equ 1               ; flow: the stage cleared (ED-209 gone, its jingle played),
 FL_OVER:   equ 2               ;   no life left
