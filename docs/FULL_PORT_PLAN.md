@@ -1516,6 +1516,8 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   70-72 s exact on both; the m2 runs have no turn (lags 9-15 px as before).
 - **2. tk_fl masked** (tools/gate/mask_logic.txt `@tk_fl..db_blk-1`): only the taker's VDP job reads it
   (th_dmg sets it): a picture's latch. Its gates_logic.txt line is gone.
+- **3. bw_r's left build** (msx/boom.asm): the crates' explosion's copy onto a left build clipped to x 16-255
+  (its new column at 0-15), as gn_copy since b3b; a right build's at 240 as before. FAR +29 bytes.
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
