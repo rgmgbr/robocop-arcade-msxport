@@ -465,6 +465,7 @@ rs4:
         ld a,FAR4_BANK          ; the shots' and bullets' colour rows, at their places
         call mapa
         call pjc4
+        call pv_pic4            ; (cf2d: the projectiles left out the VDP's, msx/pvdp.asm; DE kept)
         pop de
         ld a,(mk_n)             ; the ITEM marker's colour rows (FAR5: msx/m1far.asm)
         or a

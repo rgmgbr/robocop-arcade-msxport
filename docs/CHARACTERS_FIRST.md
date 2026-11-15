@@ -214,3 +214,36 @@ V = measured on the lab runs (build/m2/cf/cf2/lab3: b4d's same-logic records rep
   4. test96;
   5. map 2's remaining steps.
 - **Tokens:** cf1 442k, cf2 587k (227 calls); round 2's agents so far 6.82M.
+
+## cf2d, item D: the projectiles with no room drawn by the VDP, map 1 (2026-11-15; build/archive/m2/cf/cf2d.md)
+V = measured on the same-logic replays of b4d's records (build/m2/cf/cf2d/lab2), I = inferred.
+- **Built (msx/pvdp.asm, FAR4), map 1 only:** a shot or bullet the table leaves out (tier 3: no room for its
+  pixels' lines, or no entry in the 32) is the VDP's for the rest of its life (pv_sh, pv_eb; the tiers give it no
+  row). At the picture that leaves it out, the VDP draws it at once where its sprite stood, before show_set
+  (under the sprite still shown). After the picture's VBL, one job (feed_step's first work) moves every VDP
+  projectile: the boxes that change in groups (unions meeting), each group composed in a scratch (x 164-255,
+  lines 840-863) and copied once onto the page being built and the page shown (gn_copy: the V9958's ring split,
+  the V9938's pages clipped); its pictures 4 bpp at lines 1008-1023, its caches at x 216-251 of lines 864-927
+  (and x 224 of 1008), the kinds' rows at x 244-251 of 1008-1014. Its commands go one after another; on the
+  V9938 it parks a page build at its band's end and puts it back before it returns (a park left across
+  feed_step let the column's cells finish first and the camera flipped to a half-built page: found in the lab).
+  No job when no projectile is the VDP's.
+- **Counts (V, map 1, pictures with a job / with D on):** Expert 22.5 %, C-BIOS MSX2 14.2 %, HB-F1XDJ 6.8 %,
+  C-BIOS MSX2+ 6.2 %, FS-A1GT (R800) 5.1 %. A job's length with its waits on the VDP and the interrupts (one
+  projectile / two / three): Expert 10.8 / 17.9 ms, C-BIOS MSX2 11.3 / 18.5 / 36.3 ms, HB-F1XDJ 8.4 / 20.5 / 32.1
+  ms, C-BIOS MSX2+ 8.6 / 20.3 ms, FS-A1GT 4.5 / 9.9 ms; a switch-in 4-10 ms.
+- **Speed and holds on an identical course** (V, from 20 s to the replays' parting tick: Expert 417, C-BIOS
+  MSX2 448, HB-F1XDJ 452), b4d / A / A+D: Expert 17.35 / 17.89 / 17.41 ticks/s, held passes 23 / 24 / 24, the
+  longest run 3 / 3 / 3; C-BIOS MSX2 17.10 / 17.46 / 17.09, held 21 / 18 / 15, longest 2 / 3 / 2; HB-F1XDJ 21.54 /
+  21.90 / 21.38; C-BIOS MSX2+ A 21.76, A+D 21.33; FS-A1GT A 29.76, A+D 29.63. **The holds:** A and D hold no
+  more than b4d on the same course (cf2's +8 passes compared walks that had parted). D costs A's gain back
+  (-2.0 to -2.7 % against A; the same as b4d).
+- **Not settled (V):** (1) **frames:** with D the frames check finds enemy layers missing on the Expert's ticks
+  375-379 and the HB-F1XDJ's 388-391 (13-74 pixels): a bullet that A left out now gets a tier-1 row, and the
+  VDP then shows 9 sprites on some of its lines (suspected: a row the tiers' count misses; the model assumes 8);
+  (2) a picture whose job never ran (its projectiles stood a picture): Expert 33 of 874, C-BIOS MSX2 19 of 954
+  (another object's job half done: ed_job, ex_job, mostly in ED-209's fight), the V9958 machines 0-1;
+  (3) switch-ins not drawn (the projectile missing until the job): 3 and 8; (4) a VDP projectile over a field
+  object's rectangle (a ghost when his job captures it): about 20 jobs on the Expert; the other objects' jobs
+  do not yet wait for D's pictures (6.2 item 6 not built); (5) maps 2-7: D off (their VRAM not placed).
+- **The stack:** 177-201 bytes deep in map 1's play with D (V; STK_DEEP 201).
