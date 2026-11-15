@@ -1439,6 +1439,13 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   ms, map 1 335/302 -> 267/285; 48 pictures after such builds' flips exact. The cost: map 2's ticks/s on the
   same course -15.9 % (Expert, 30-48 s), map 1's -3.1 % (20-40 s); builds 370 -> 484 ms on map 2; holds as
   b3's. Fixed code +52 bytes (443 free), FAR5 +161, FAR +27. VM_DUE is the main thread's knob (12: -11.4 %).
+- **2. The masks:** `@sh_hit+3..db_blk-1` narrowed to o1_new (E6F5h), shk_y (E6F8h: one value a picture) and
+  the free E6FAh-E6FFh: st2_t, shk_t and tk_fl are compared. b3's records (gate_b3's e_n*, x_n*) replayed on b3
+  itself: the same over every tick in all 8 (tk_fl set on 33 ticks of e_n2; st2_t and shk_t never set in these
+  records). tk_fl's clear waits for the taker's next VDP job: a known gate in gates_logic.txt (tk_fl | ed_job
+  bk_dx bk_df). Item 1's build against them: map 3 the same over every tick; map 2 parts at tk_fl (Expert
+  218, HB-F1XDJ 382), map 1 at en_room (417) and bm_on (464), map 5 at bm_on (141, 188): the movers' jobs
+  move in time (on the HB-F1XDJ by the few T-states pump and x_bk_feed gained).
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
