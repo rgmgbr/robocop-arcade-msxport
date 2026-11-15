@@ -247,3 +247,10 @@ V = measured on the same-logic replays of b4d's records (build/m2/cf/cf2d/lab2),
   object's rectangle (a ghost when his job captures it): about 20 jobs on the Expert; the other objects' jobs
   do not yet wait for D's pictures (6.2 item 6 not built); (5) maps 2-7: D off (their VRAM not placed).
 - **The stack:** 177-201 bytes deep in map 1's play with D (V; STK_DEEP 201).
+- **The gate** (V, build/m2/cf/cf2d/gate_cf2d, TAG=93 f2a53d93..., cheat c5a9aa9f..., against ref_b4d): **FAIL, 16 PASS,
+  4 FAIL.** PASS: the VDP's rules (split, writes at once, S#1 gaps least 29.1 us, interrupt delay worst 69 T, palette,
+  the R800's split, too fast 0, audit clean, Pico+ 0), frames of maps 2, 3, 5 92/92 (D off there), the light, the
+  front byte for byte, the cheat chain 8/8, the texts. FAIL: **map 1's frames 44 of 61 exact** (e 6, x 7, c 2, g 2;
+  the HB-F1XDJ's 66-96 s the same 69 pixels in five dumps: a picture left behind), and speed, holds and stops on
+  walks that part from b4d's. Same logic: the 8 replays part where cf2's did (en_room 418, bm_on, fo_free) or match
+  over every tick (e_n3, e_n5, x_n3). **D must not reach a test build as it is.**
