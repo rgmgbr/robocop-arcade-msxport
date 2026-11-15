@@ -1223,6 +1223,43 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   (cam_y), map 5 HB-F1XDJ 188 (bm_on). On the same course (the VBLs to the parting): -0.72 to +1.35 %, the
   longest tick equal but the Expert's map 5 crowd (24 -> 26 VBLs, the accepted phase point).
 
+**b2: map 2's hostage pairs (2026-11-15; report build/archive/m2/f5/b2.md; F5_DESIGN 7.1, 6.9; MAP2_TRUTH 5):**
+- From REA (obj_03 $8002 and its actions $830A, obj_04 $834A, obj_04_blink, draw_04 $854A, task_0f $3262,
+  player_st2 $17D9E, player_frames $18E8C): the taker's script and his eight actions, his +$38 count, $4D once
+  at his first tick in view, his walls (obj_after's probe 10 px ahead), +$27 7 for good once his hostage is
+  gone; the hostage held one step ahead of him (his x, y and speeds), frames 6/5 by 16 ticks, the bubble's
+  flag and blink, her class 3 only while he does not show himself and his +$38 >= 25, the release ($4F,
+  energy + 6, 1,000 points, 5 px a tick to his side, frames 1-3 every 2 ticks, gone 16 px outside the view),
+  a hit on her (RoboCop - 3, frame 7 in the flash's greens), her death (1,000 off the score, the scenery
+  shaken +-4 for 30 ticks, RoboCop's state 2 for 49 ticks, $47).
+- The engine: FAR6's records tr_03, tr_04 (map 2's ty_maps), tk_tick, ho_tick, ho_died, th_dmg; the slot H
+  (H_BLK C180h, h_on, h_rec; msx/ramx.asm h_step at the overlay's end; db_ptr, db_own0, the street rule in
+  sp_turn); the taker as a mover (msx/bikevdp.asm's class $03: one facing stored, a table per facing in a
+  set's bank, the other facing loaded mirrored, the bubble's slabs plain, the composites as pictures + 9,
+  drawn while he dies, his sets loaded 5 slabs a tick; tools/msxtaker.py, the blob TK27); EN2's $04 in
+  palettes 9 and 10; $4D and $4F in the effects; state 2 and the shake in msx/cold_far.asm (FAR4).
+- Faults found and fixed on the way: bj51's slab offset was 8 bits (a table past 31 slabs drew nothing);
+  bk_clear wiped a byte the set-up wrote (the taker's bank: it now lives in the ROM, tkpics.inc).
+- tools/checkframe.py: the taker's model, the hostage's block through db_own0 (dumps now save C100h-C1FFh,
+  .ramc), the shake's scenery offset, and the movers' place check (the picture drawn against its slot's
+  logic, within 6 ticks of its speed; not judged while its job runs or the scroll holds it), with its
+  negative control (build/m2/f5/b2/negctl_place: 40 and 32 px off fail, the unbroken dumps pass).
+- TAG=93 (cheat): fixed 15,885 (15,908), 499 (476) free; FAR4 1,271; FAR5 7,088 (1,104 free); FAR6 2,337;
+  the overlay 512; ROM budget 176 of 256.
+- The gate (build/m2/f5/b2/gate_b2, against ref_b1): every picture exact (map 1 61, maps 2, 3 and 5 92, the
+  light 20, the cheat chain 8, m2s's 175 dumps of map 2; its other 50 show map 3, past map 2's end), the VDP
+  rules PASS; b1's replays against b2's: map 3 (both) and map 5 (HB-F1XDJ) the same over every tick, map 1
+  and the Expert's map 5 parted at known VDP gates (fo_free 509, bm_on 453, 141), map 2 at the first pair's
+  coming (ticks 199, 204: on purpose). Speed: the pair costs the MSX2 about a quarter of its ticks while it
+  is on screen (lab q2s, RoboCop still: Expert 24.4 -> 18.1 ticks/s, the turbo R 30 as before); the gate's
+  map 2 rows compare another course.
+- For the user (b2.md): the first hostage's teal dress has no entry near it in map 2's palette (grey); the
+  taker's vest takes the skin's browns (palette 8's approved maps); RoboCop's state 2 shows the frozen
+  standing pose with the torso $48 (the arcade's $20, head down, is a torso with no composition in the
+  frozen conversion).
+- Left for the next step: T1-06, T1-10's street arc, T4-03 seen in a run; the taker's hit flash (not drawn:
+  a VDP picture has no flash palette yet); the second pair's picture checked in m2s only.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:

@@ -16,7 +16,7 @@ MAXSECONDS ?= 120
 IMG := $(BUILD)/arcade
 
 .PHONY: set verify info snap map load scene profile frame stagepal proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike mark rom lab dasm images seeds test clean film mame walk walk2
-.PHONY: m27 m27pal m27sprites m27enemies m27field m27boom m27gren m27bike m27level
+.PHONY: m27 m27pal m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27level
 
 # A stage's joined play field for the MSX (tools/msxlevel.py; build/conv/stage<N>.til/.map/.pal/.png):
 # SCREEN 5 tiles, map and the joint palette (RoboCop at 1-7), in robocop2's formats.
@@ -48,7 +48,7 @@ M27_IN = "$(SET)" $(IMG)/maincpu.bin $(M27_DUMP)/frame_pal.bin $(M27_DUMP)/frame
 # of a $01 killed on a ledge: palette 12 too), $2B, the thrower $1D (stored facing left: the facing the
 # arcade shows), the motorcycle $05 (shown as sprites on the ticks its own routine does not run), its
 # explosions $0E and its wheels $06
-M27_TYPES := 01:8 01:12 01:any 02:8 02:12 02:any 2b:any 1d@1 05 0e 06
+M27_TYPES := 01:8 01:12 01:any 02:8 02:12 02:any 2b:any 1d@1 05 0e 06 04:9 04:10
 m27pal:
 	@mkdir -p $(M27)
 	$(PYTHON) -I tools/m27.py pal 2 $(M27)/pal2.pal
@@ -72,7 +72,11 @@ m27gren: gren
 # BK27, bike.bin; stage 1's slabs and bike_tab.inc; bike.npz for the checks; bike.png beside the recolour table)
 m27bike: bike m27pal
 	$(VPYTHON) -I tools/msxbike.py $(M27_IN) --m27 --own --base $(BUILD)/conv
-m27: m27sprites m27enemies m27field m27boom m27gren m27bike
+# The hostage taker drawn by the VDP (tools/msxtaker.py, F5's b2): TK27, taker.bin, taker_tab.inc, taker.npz,
+# taker.png (the arcade's and the MSX's pictures)
+m27taker: m27pal
+	$(VPYTHON) -I tools/msxtaker.py $(M27_IN)
+m27: m27sprites m27enemies m27field m27boom m27gren m27bike m27taker
 # A map's scenery under its own palette (STAGE=2..7): build/conv/m27/stage<N>.til, .map, .pal, .png, .gnd
 # and, with the police car of maps 2-5 (its props drawn with the map's own palette dump: make stagepal
 # STAGE=N), .v58, .anim, .anim58 and _58.png. tools/msxlevel.py stops if the light's hand map finds no
@@ -126,7 +130,7 @@ EN2BLOB ?= $(BUILD)/conv/m27/enemies2.bin
 comma := ,
 M27BLOBS = --m27 $(M27MAPS) --blobhi SPD=$(M27)/robocop_delta.bin --blobhi FL27=$(M27)/field.bin \
 		--blobhi FL28=$(M27)/field8.bin --blobhi BM27=$(M27)/boom.bin --blobhi GN27=$(M27)/gren.bin \
-		--blobhi BK27=$(M27)/bike.bin
+		--blobhi BK27=$(M27)/bike.bin --blobhi TK27=$(M27)/taker.bin
 # each map's spawn list (tools/spawnlist.py: map 1's the blob SPN, the others' build/rom/spawn<N>.bin), one
 # recipe line a map (tools/labrom.sh reads them one by one); mkrom refuses a list in an older format
 define SPAWN_MAP

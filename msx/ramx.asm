@@ -229,4 +229,74 @@ e2_id:
         inc hl                  ; -> m
         ret
 
+; --- the hostage's slot H (F5's b2; docs/F5_DESIGN.md 7.1): en_update calls it after the street slot's
+; step while h_on or h_rec is set (maps 2-7 only: the type bank's msx/far6.asm sets them). With h_rec her
+; record is spawned once the street slot holds a live $03, her taker come this tick or before (the
+; arcade spawns both at one trigger: she runs after him in the tick); then her step as a slot's (cur_slot
+; 7), her sprites through the street slot's draw block while he is drawn by the VDP (its DR_ON 0; db_ptr
+; gives slot 7 that block, db_own0 her block for the budget and tools/checkframe.py), her block back
+; into H_BLK and h_on her en_on.
+x_h_step:
+        ld a,7
+        ld (cur_slot),a
+        ld a,(h_on)
+        or a
+        jr nz,hx_run
+        ld a,(sl_blk)           ; (her taker in the street slot: spawned with him, her record + 1 in h_rec)
+        or a
+        jr z,hx_out
+        ld a,(sl_blk+en_type-en_on)
+        cp 003h
+        jr nz,hx_out
+        ld a,(sl_blk+en_dead-en_on)
+        or a
+        jr nz,hx_out
+        ld a,(h_rec)
+        dec a
+        call en_spawn           ; (the working block: free after the street slot's sl_out)
+        xor a
+        ld (h_rec),a
+        jr hx_go
+hx_run:
+        ld hl,H_BLK
+        ld de,en_on
+        call slc_end-2*SL_LEN
+        ld a,(en_flash)         ; a hit's flash ticks
+        or a
+        jr z,hx_go
+        dec a
+        ld (en_flash),a
+hx_go:
+        xor a
+        ld (en_close),a
+        ld (en_hid),a
+        call en_wait
+        call z,en_step
+        ld a,(en_close)
+        ld hl,close_any
+        or (hl)
+        ld (hl),a
+        ld a,(db_blk+DR_ON)     ; (the street slot's block: free while her taker is drawn by the VDP)
+        or a
+        jr nz,hx1
+        call en_prep
+        ld a,(e_m)
+        ld (e_m0),a
+        ld hl,H_BLK
+        ld (db_own0),hl
+hx1:
+        ld de,H_BLK
+        ld hl,en_on
+        call slc_end-2*SL_LEN
+        ld a,(H_BLK)
+        ld (h_on),a
+hx_out:
+        xor a
+        ld (cur_slot),a
+        ret
+
+; (h_step's entry at the overlay's last 3 bytes, RAMX_END - 3: an entry added to the table above would
+; move every label after it, and the same-logic check names map 1's words in MAPRAM by them)
+        ds RAMX_END-3-$, 0
+j_h_step:    jp x_h_step
 x_end:

@@ -37,7 +37,8 @@ SETS = {
     ST1: {"dir": "", "robocop": "robocop_spr.npz", "enemies": "enemies_spr.npz", "enemies_format": "ENE",
           "field": {10: "field.npz"}, "boom": "boom.npz", "gren": "gren.npz", "bike": "bike.npz"},
     M27: {"dir": "m27", "robocop": "robocop_spr.npz", "enemies": "enemies2.npz", "enemies_format": "EN2",
-          "field": {10: "field.npz", 8: "field8.npz"}, "boom": "boom.npz", "gren": "gren.npz", "bike": "bike.npz"},
+          "field": {10: "field.npz", 8: "field8.npz"}, "boom": "boom.npz", "gren": "gren.npz", "bike": "bike.npz",
+          "taker": "taker.npz"},
 }
 SHARED = {"ed209": "ed209.npz", "hud": "hud.bin"}       # every map's, in stage 1's folder
 # The ROM's files of each set, by the role the engine gives them (the blobs' names are the ROM step's).
@@ -84,6 +85,8 @@ def files(conv: Path, n: int, name: str | None = None) -> dict:
            "field": {p: d / f for p, f in s["field"].items()}}
     for role in ("robocop", "enemies", "boom", "gren", "bike"):
         out[role] = d / s[role]
+    if "taker" in s:                    # (the hostage taker drawn by the VDP: maps 2-7's set, F5's b2)
+        out["taker"] = d / s["taker"]
     for role, f in SHARED.items():
         out[role] = Path(conv) / f
     return out

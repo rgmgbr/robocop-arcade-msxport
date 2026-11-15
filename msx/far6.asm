@@ -38,6 +38,8 @@ TF_NOPUNCH: equ 4               ;   his punch never reaches it
 TFB_NOPUNCH: equ 2
 TF_NOTOUCH: equ 8               ;   it never touches him
 TFB_NOTOUCH: equ 3
+TF_WALL:   equ 16               ;   obj_after's wall probe (+$27 bit 2: the walkers), 10 px ahead at y - 1:
+TFB_WALL:  equ 4                ;   solid, its x kept and en_nshot 1 (+$2D: its action ends), not while dying
 TR_TICK:   equ 2                ; word: its tick (ty_ai jumps there; the fixed code or this bank)
 TR_SPAWN:  equ 4                ; word: its own set-up at its spawn (0: none)
 TR_HITS:   equ 6                ; word: its hit boxes ($D334): words by frame - 1, each -> a list (count, then
@@ -118,7 +120,14 @@ tyi1:
         jr tyi1
 
 x_ty_queue:                     ; (sp_slot, IX -> its record at 8000h) C = its queue, NC; carry: none
-        ld a,(ix+0)             ; (props, solids, a hostage: docs/F5_DESIGN.md 4.1)
+        ld a,(ix+0)             ; (props, solids, a hostage: docs/F5_DESIGN.md 4.1). A hostage ($04) has no
+        cp 004h                 ; queue: her record + 1 in h_rec, spawned with her taker (msx/ramx.asm h_step;
+        jr nz,tyq1              ; her record right after his, one trigger: obj_spawn's pairing)
+        ld a,(sp_idx)
+        ld (h_rec),a
+        scf
+        ret
+tyq1:
         call tr_of
         ld a,(hl)               ; (TR_QUEUE)
         ld c,a
@@ -243,6 +252,9 @@ x_ty_death:                     ; (en_death, DE = its step x 2) HL -> its death 
         ret
 
 x_ty_pts:                       ; (score_add, from en_damage: the working slot's type) its points to the score
+        ld a,(en_type)          ; (a hostage: none, her death's toll instead, ho_died)
+        cp 004h
+        jp z,ho_died
         ld de,TR_PTS
         call tr_word
         ex de,hl
@@ -313,6 +325,8 @@ tm1:
         ld (en_xf),a
         ld hl,(en_x)
         adc hl,bc
+        bit TFB_WALL,(iy+TR_FLAGS)
+        call nz,tm_wall
         ld (en_x),hl
         ld de,(cam_x)           ; (x - cam_x is x - the view's left + 256)
         or a
@@ -342,6 +356,34 @@ tm_y:
 tm_gone:
         xor a
         ld (en_on),a
+        ret
+tm_wall:                        ; (TF_WALL) HL = the new x, B its step's sign: the wall probe (obj_after
+        xor a                   ; $76AE) at (new x +- 10, y - 1) on the side it moves to; solid and not
+        ld (en_nshot),a         ; dying: the old x kept (HL), en_nshot 1 (+$2D); A, C, DE spent
+        ld a,d
+        or e
+        ret z                   ; (no move)
+        ld a,(en_dead)
+        or a
+        ret nz
+        push hl
+        ld de,10
+        bit 7,b
+        jr z,tmw1
+        ld de,-10
+tmw1:
+        add hl,de
+        ld de,(en_y)
+        dec de
+        push bc
+        call gnd_probe
+        pop bc
+        pop hl
+        or a
+        ret z
+        ld a,1
+        ld (en_nshot),a
+        ld hl,(en_x)
         ret
 tm_win:                         ; HL = the distance - 1 past the window's near edge (without the margin),
         add hl,de               ; DE = the margin: carry when HL + DE is 0 to 255 + 2 DE (unsigned: a place
@@ -418,7 +460,7 @@ thp4:
         ld a,3
         call en_sfx
         ld a,4
-        call en_damage
+        call th_dmg
 th_t:                           ; 3. its touch (obj_step5): not while he draws his gun; its 24 ticks' pause
         ld a,(r_seq)            ; cleared while its touch class (bit 1) is off, not counted in his states 4
         and 3                   ; and 6 nor while it bounces; its touch boxes against his body: his loss,
@@ -466,7 +508,7 @@ tht_b:
         call robo_loss
         ld a,(iy+TR_OLOSS)
         or a
-        call nz,en_damage
+        call nz,th_dmg
         ld a,(iy+TR_KNOCK)
         or a
         jr z,tht2
@@ -697,7 +739,34 @@ tsh3:
         ld hl,th_wdmg
         add hl,de
         ld a,(hl)
+        jp th_dmg
+th_dmg:                         ; A = a damage to the working slot (en_damage): a hit on a held hostage costs
+        ld c,a                  ; RoboCop 3 first and shows her frame 7 (obj_damage's type $04 test, draw_04:
+        ld a,(en_type)          ; MAP2_TRUTH.md 5.5); the taker drawn by the VDP keeps no flash (his slot's
+        cp 004h                 ; draw block is his hostage's then)
+        jr nz,thd2
+        ld a,(en_act)
+        dec a
+        jr nz,thd1
+        ld a,7
+        ld (en_frame),a
+thd1:
+        push bc
+        ld a,3*DAMAGE_X
+        call robo_loss
+        pop bc
+        ld a,c
         jp en_damage
+thd2:
+        push af
+        ld a,c
+        call en_damage
+        pop af
+        cp 003h
+        ret nz
+        xor a
+        ld (en_flash),a
+        ret
 th_wdmg:                        ; the damage by weapon ($4B70)
         db 1, 1, 4, 12
 th_shbit:                       ; IX -> shot k: HL -> sh_hit + k, A = the working slot's bit (DE spent)
@@ -725,6 +794,551 @@ thsb1:
         dec e
         jr nz,thsb1
         ret
+
+; --- map 2's hostage pairs (F5's b2; docs/F5_DESIGN.md 7.1; MAP2_TRUTH.md 5, from REA obj_03 $8002, its
+; actions $830A, obj_04 $834A, obj_04_blink $8526, draw_04 $854A): $03 the taker in the street slot,
+; drawn by the VDP (msx/bikevdp.asm's class $03: his picture and, while he shows himself, her HELP
+; bubble), $04 the hostage in the slot H (msx/ramx.asm h_step, after him in the tick: a step ahead of him;
+; her sprites through the street slot's draw block). Her +$38 (the bubble's flag) in en_fire, +$43 (her
+; age) in en_nshot, her held frame (+$12, 5 and 6) in en_svf, the bubble shown this tick in en_land (the
+; taker's picture reads it from H_BLK). His +$38 in en_fire, +$2D (a wall met) in en_nshot, +$47 (his
+; voice played) in en_svf, +$3A (his hostage gone: a target for good) in en_land, +$3C (where his back-off
+; began) in en_svx; his class (+$27) in en_burst (TF_CLASS).
+tk_scr:                         ; $832A: (action, ticks); FFh: until the action ends itself
+        db 1,0FFh, 4,4, 3,2, 5,12, 4,4, 3,2, 5,12, 4,4, 3,2, 5,12, 7,0FFh, 2,4, 3,2, 5,12, 8,0FFh, 6,0
+tk_acts:                        ; $830A: 1 walk in, 2 hide, 3 fire, 4 show, 5 recoil, 6 again, 7 back off,
+        dw tk_walkin, tk_hide, tk_fire, tk_show, tk_recoil, tk_again, tk_back, tk_away  ; 8 walk away
+tk_tick:                        ; (obj_03 $8002) off the sprite plane (drawn by the VDP: msx/bikevdp.asm); killed:
+        ld a,1                  ; the hop, its first pose held while he flies (x_dh); else his script's next
+        ld (en_hid),a           ; pair when its ticks have run out (255: until the action ends itself), each
+        ld a,(en_dead)          ; new pair clearing the action's phase (+$19) and counter (+$1D); then the
+        or a                    ; action
+        jp nz,dh
+        ld a,(en_ticks)
+        or a
+        jr nz,tkt1
+        ld a,(en_scr)
+        ld e,a
+        ld d,0
+        ld hl,tk_scr
+        add hl,de
+        ld a,(hl)
+        ld (en_act),a
+        inc hl
+        ld a,(hl)
+        ld (en_ticks),a
+        ld a,e
+        add a,2
+        ld (en_scr),a
+        xor a
+        ld (en_ph),a
+        ld (en_anim),a
+        jr tkt2
+tkt1:
+        inc a
+        jr z,tkt2
+        ld hl,en_ticks
+        dec (hl)
+tkt2:
+        ld a,(en_act)
+        dec a
+        and 7
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,tk_acts
+        add hl,de
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        call tk_jp
+        ld a,(en_land)          ; once no hostage of his is in the table (none in H, none to come with
+        or a                    ; him): his class 7 for good (+$3A)
+        jr nz,tkt7
+        ld a,(h_on)
+        ld hl,h_rec
+        or (hl)
+        ret nz
+        inc a
+        ld (en_land),a
+tkt7:
+        ld a,7
+        ld (en_burst),a
+        ret
+tk_jp:
+        jp (hl)
+tk_walkin:                      ; 1 ($8088): class 4; at its first tick +$38 0, 1.5 px a tick toward his
+        ld a,4                  ; side, facing him; a new frame (1-3) every 4 ticks; it ends within 88 px of
+        ld (en_burst),a         ; him or at a wall. His +$38 counts the ticks of it 88 px or more from him,
+        ld a,(en_ph)            ; from his first in view (camera + 8 < x <= camera + 248), up to 26; his
+        or a                    ; voice $4D at that first, once
+        jr nz,tw1
+        inc a
+        ld (en_ph),a
+        xor a
+        ld (en_fire),a
+        ld hl,(rx)
+        ld de,(en_x)
+        or a
+        sbc hl,de
+        ld hl,0180h
+        ld a,0
+        jr nc,tw0
+        call neg_hl             ; (A spent)
+        ld a,1
+tw0:
+        ld (en_face),a
+        ld (en_vx),hl
+tw1:
+        ld a,3
+        call tk_frm
+        call tk_dist
+        ld de,88
+        or a
+        sbc hl,de
+        jr c,tk_end
+        ld a,(en_fire)
+        or a
+        jr nz,tw2
+        ld hl,(en_x)            ; (x - cam_x - 265 within 0-239: x - the view's left in 9-248)
+        ld de,(cam_x)
+        or a
+        sbc hl,de
+        ld de,-265
+        add hl,de
+        ld a,h
+        or a
+        jr nz,tk_wall
+        ld a,l
+        cp 240
+        jr nc,tk_wall
+        jr tw3
+tw2:
+        cp 25
+        jr nz,tw2a
+        inc a
+        ld (en_fire),a
+        jr tk_wall
+tw2a:
+        jr nc,tk_wall
+tw3:
+        ld hl,en_fire
+        inc (hl)
+        ld a,(en_svf)
+        or a
+        jr nz,tk_wall
+        inc a
+        ld (en_svf),a
+        ld a,04Dh
+        call sfx
+tk_wall:                        ; (+$2D: a wall met in the last move, x_ty_move's probe) the action ends
+        ld a,(en_nshot)
+        or a
+        ret z
+tk_end:
+        xor a
+        ld (en_ticks),a
+        ret
+tk_skip:                        ; within 80 px of him: the action ends, two pairs skipped
+        xor a
+        ld (en_ticks),a
+        ld hl,en_scr
+        ld a,(hl)
+        add a,4
+        ld (hl),a
+        ret
+tk_hide:                        ; 2 ($815E): class 4; at its first tick within 80 px of him it ends (two
+        ld a,4                  ; pairs skipped), else still, frame 4
+        ld (en_burst),a
+        ld a,(en_ph)
+        or a
+        ret nz
+        call tk_near
+        jr c,tk_skip
+        ld a,1
+        ld (en_ph),a
+        ld a,4
+        jr tk_still
+tk_show:                        ; 4 ($829C): class 7; at its first tick still, and within 80 px of him it
+        ld a,7                  ; ends (two pairs skipped), else frame 5
+        ld (en_burst),a
+        ld a,(en_anim)
+        or a
+        ret nz
+        ld hl,0
+        ld (en_vx),hl
+        ld (en_vy),hl
+        call tk_near
+        jr c,tk_skip
+        ld a,1
+        ld (en_anim),a
+        ld a,5
+tk_still:                       ; A = a frame: still in it
+        ld (en_frame),a
+        ld hl,0
+        ld (en_vx),hl
+        ld (en_vy),hl
+        ret
+tk_fire:                        ; 3 ($8282): at its first tick a bullet of his +$1E's type (sound $0F) from his
+        ld a,(en_anim)          ; muzzle (obj_muzzle: shown 46 px ahead, hidden 32, both 47 up, level)
+        or a
+        ret nz
+        inc a
+        ld (en_anim),a
+        ld hl,tk_mz5
+        ld a,(en_frame)
+        cp 5
+        jr z,tf1
+        ld hl,tk_mz4
+tf1:
+        jp en_muzzle
+tk_mz5:
+        db 46, 256-47, 0
+tk_mz4:
+        db 32, 256-47, 0
+tk_recoil:                      ; 5 ($82DE): at its first tick still, the frame + 2 (5 to 7, 4 to 6)
+        ld a,(en_anim)
+        or a
+        ret nz
+        inc a
+        ld (en_anim),a
+        ld a,(en_frame)
+        add a,2
+        jr tk_still
+tk_again:                       ; 6 ($82F8): the script from its start
+        xor a
+        ld (en_ticks),a
+        ld (en_anim),a
+        ld (en_scr),a
+        ret
+tk_back:                        ; 7 ($81A0): class 4; 3 px a tick away from his facing (no turn), a new frame
+        ld a,4                  ; every 3 ticks; it ends 32 px from its start or at a wall
+        ld (en_burst),a
+        ld a,(en_ph)
+        or a
+        jr nz,tb1
+        inc a
+        ld (en_ph),a
+        ld hl,(en_x)
+        ld (en_svx),hl
+        call tk_rev
+tb1:
+        ld a,2
+        call tk_frm
+        ld hl,(en_x)
+        ld de,(en_svx)
+        or a
+        sbc hl,de
+        call abs_hl
+        ld de,32
+        or a
+        sbc hl,de
+        jp nc,tk_end
+        jp tk_wall
+tk_away:                        ; 8 ($8210): class 4; as the back-off until x > camera + 288 or x <= camera -
+        ld a,4                  ; 32, or a wall
+        ld (en_burst),a
+        ld a,(en_ph)
+        or a
+        jr nz,ta1
+        inc a
+        ld (en_ph),a
+        call tk_rev
+ta1:
+        ld a,2
+        call tk_frm
+        ld hl,(en_x)            ; (x - cam_x - 225 within 0-319: x - the view's left in -31..288)
+        ld de,(cam_x)
+        or a
+        sbc hl,de
+        ld de,-225
+        add hl,de
+        ld de,320
+        or a
+        sbc hl,de
+        jp nc,tk_end
+        jp tk_wall
+tk_rev:                         ; 3.0 away from his facing: to the right when he faces left (+$14 1)
+        ld hl,0300h
+        ld a,(en_face)
+        or a
+        call z,neg_hl
+        ld (en_vx),hl
+        ret
+tk_frm:                         ; A = the counter's start: a new frame (1-3) when it is 0, else it counts down
+        ld hl,en_anim
+        inc (hl)
+        dec (hl)
+        jr z,tfm1
+        dec (hl)
+        ret
+tfm1:
+        ld (hl),a
+        ld hl,en_frame
+        inc (hl)
+        ld a,(hl)
+        cp 4
+        ret c
+        ld (hl),1
+        ret
+tk_near:                        ; carry: within 80 px of him
+        call tk_dist
+        ld de,80
+        or a
+        sbc hl,de
+        ret
+tk_dist:                        ; HL = |his x - ours|
+        ld hl,(rx)
+        ld de,(en_x)
+        or a
+        sbc hl,de
+        jp abs_hl
+
+ho_tick:                        ; $04 (obj_04 $834A), in the slot H after her taker (slot 0's block): dying, her
+        ld a,(en_dead)          ; death script only; her first tick frame 5; freed (+$18 2) she runs on, a new
+        or a                    ; frame (1-3) every 2 ticks, gone outside the view and 16 px; held, her taker
+        ret nz                  ; dying or gone frees her, else his x, y and speeds
+        ld a,(en_act)
+        or a
+        jr nz,ho1
+        inc a
+        ld (en_act),a
+        ld a,5
+        ld (en_svf),a
+        ld (en_frame),a
+        ld a,1
+ho1:
+        cp 2
+        jr nz,ho_held
+        ld hl,en_anim
+        ld a,(hl)
+        or a
+        jr nz,hof1
+        ld a,(en_frame)
+        inc a
+        cp 4
+        jr c,hof0
+        ld a,1
+hof0:
+        ld (en_frame),a
+        ld a,2
+hof1:
+        dec a
+        ld (hl),a
+        ld hl,(en_x)            ; (x - cam_x - 241 within 0-287: x - the view's left in -15..272)
+        ld de,(cam_x)
+        or a
+        sbc hl,de
+        ld de,-241
+        add hl,de
+        ld de,288
+        or a
+        sbc hl,de
+        jr nc,ho_gone
+        ld hl,(en_y)            ; (y - cam_y + 15 within 0-287)
+        ld de,(cam_y)
+        or a
+        sbc hl,de
+        ld de,15
+        add hl,de
+        ld de,288
+        or a
+        sbc hl,de
+        ret c
+ho_gone:
+        xor a
+        ld (en_on),a
+        ret
+ho_held:
+        ld a,(sl_blk)           ; her taker: the street slot's live $03
+        or a
+        jp z,ho_free
+        ld a,(sl_blk+en_type-en_on)
+        cp 003h
+        jr nz,ho_free
+        ld a,(sl_blk+en_dead-en_on)
+        or a
+        jr nz,ho_free
+        ld hl,en_nshot          ; (+$43, obj_04_blink: her age, 0-15)
+        inc (hl)
+        ld a,(hl)
+        and 15
+        ld (hl),a
+        ld a,(sl_blk+en_burst-en_on)
+        rrca                    ; his class's bit 0: he shows himself, the bubble (her +$38 1), she no target
+        ld a,1
+        jr c,hh1
+        xor a                   ; else her class 3 once his +$38 is 25 or more
+        ld (en_fire),a
+        ld a,(sl_blk+en_fire-en_on)
+        cp 25
+        ld a,0
+        jr c,hh2
+        ld a,3
+        jr hh2
+hh1:
+        ld (en_fire),a
+        xor a
+hh2:
+        ld (en_burst),a
+        ld hl,en_ticks          ; (+$1B) her frames 6, 5 ... 16 ticks each
+        ld a,(hl)
+        or a
+        jr nz,hh3
+        ld (hl),16
+        ld a,(en_svf)
+        inc a
+        cp 7
+        jr c,hh2a
+        ld a,5
+hh2a:
+        ld (en_svf),a
+hh3:
+        dec (hl)
+        ld a,(en_flash)         ; (a hit's flash: frame 7, draw_04)
+        or a
+        ld a,(en_svf)
+        jr z,hh4
+        ld a,7
+hh4:
+        ld (en_frame),a
+        ld hl,sl_blk+SL_X       ; his x, y (as the arcade's longs: with their fractions) and speeds
+        ld de,en_x
+        ld bc,4
+        ldir
+        ld hl,sl_blk+en_xf-en_on
+        ld de,en_xf
+        ld bc,6
+        ldir
+        if (en_yf-en_xf-1) | (en_vx-en_xf-2) | (en_vy-en_xf-4)
+        error "msx/far6.asm ho_tick: en_xf, en_yf, en_vx, en_vy not in a row"
+        endif
+        ld a,(en_fire)          ; the bubble this tick (draw_04: her +$38 and her age under 14)
+        or a
+        jr z,hh5
+        ld a,(en_nshot)
+        cp 14
+        ld a,0
+        jr nc,hh5
+        inc a
+hh5:
+        ld (en_land),a
+        ret
+ho_free:                        ; (obj_04's release) her voice $4F, his energy + 6, 1,000 points (score code
+        ld a,04Fh               ; $41), a ghost (class 0), 5 px a tick toward his side, frame 1
+        call sfx
+        ld a,(r_energy)
+        add a,6
+        cp ENERGY+1
+        jr c,hfr1
+        ld a,ENERGY
+hfr1:
+        ld (r_energy),a
+        ld de,01000h
+        call score_de
+        xor a
+        ld (en_burst),a
+        ld (en_fire),a
+        ld (en_land),a
+        ld (en_anim),a
+        ld (en_ticks),a
+        ld a,2
+        ld (en_act),a
+        ld hl,(rx)
+        ld de,(en_x)
+        or a
+        sbc hl,de
+        ld hl,0500h
+        ld a,0
+        jr nc,hfr2
+        call neg_hl             ; (A spent)
+        ld a,1
+hfr2:
+        ld (en_face),a
+        ld (en_vx),hl
+        ld a,1
+        ld (en_frame),a
+        ret
+ho_died:                        ; (en_damage at her death, through score_add: MAP2_TRUTH.md 5.5) 1,000 points
+        ld hl,score+2           ; off the score (score_sub $1F3A: not below 0), the scenery shaken 30 ticks
+        ld a,(hl)               ; (task_0f: msx/cold_far.asm x_shk_sat), RoboCop's state 2 for 49 ticks
+        sub 010h                ; (not in his stage end nor his death); her cry $47 is en_sfx's (x_en_snd)
+        daa
+        ld (hl),a
+        dec hl
+        ld a,(hl)
+        sbc a,0
+        daa
+        ld (hl),a
+        dec hl
+        ld a,(hl)
+        sbc a,0
+        daa
+        ld (hl),a
+        jr nc,hod1
+        xor a
+        ld (hl),a
+        inc hl
+        ld (hl),a
+        inc hl
+        ld (hl),a
+        inc hl
+        ld (hl),a
+hod1:
+        ld a,31
+        ld (shk_t),a
+        ld a,(r_state)
+        cp 5
+        ret nc
+        ld a,2
+        ld (r_next),a
+        ld hl,r_f236
+        set 6,(hl)
+        ret
+
+tr_03:                          ; the taker: the street, his class by his tick, the walls
+        db 0, TF_CLASS|TF_WALL
+        dw tk_tick, 0           ; his tick (his hostage comes with the H step: msx/ramx.asm)
+        dw tb_03, 0             ; his boxes, touching with them
+        db 9                    ; frames
+        db 3*DAMAGE_X, 1, 8     ; his loss 3, his own 1, RoboCop knocked back 8
+        dw 0800h                ; he bounces at 8.0
+        dw td_03                ; his death
+        dw 00300h, 0F600h       ; his hop: 3.0 across, -10.0 up
+        dw 00800h               ; 800 points
+        dw 128, 64              ; the margins
+        if $-tr_03-TR_LEN
+        error "msx/far6.asm: tr_03 is not TR_LEN bytes"
+        endif
+tr_04:                          ; the hostage: no queue (h_rec), her class by her tick
+        db 3, TF_CLASS
+        dw ho_tick, 0
+        dw tb_04, 0
+        db 10
+        db 1*DAMAGE_X, 1, 8     ; his loss 1 (and 3 for her damage: th_dmg), her own 1, knocked back 8
+        dw 0400h                ; she bounces at 4.0
+        dw td_04
+        dw 0, 0                 ; no hop
+        dw 0                    ; no points (her death: ho_died)
+        dw 128, 64
+        if $-tr_04-TR_LEN
+        error "msx/far6.asm: tr_04 is not TR_LEN bytes"
+        endif
+tb_03:                          ; $D334 by frame: 1-4, 6 (and 8, 9) one box, 5 and 7 two
+        dw tbx3a, tbx3a, tbx3a, tbx3a, tbx3b, tbx3a, tbx3b, tbx3a, tbx3a
+tbx3a:
+        db 1, 0,-26,8,26
+tbx3b:
+        db 2, 8,-24,8,24, -32,-42,10,6
+tb_04:
+        dw tbx4, tbx4, tbx4, tbx4, tbx4, tbx4, tbx4, tbx4, tbx4, tbx4
+tbx4:
+        db 1, 0,-23,8,23
+td_03:                          ; $4FB8: hit (held through the hop), dead
+        db 8,5, 9,16, 0FFh,0FFh
+td_04:                          ; arms up, kneeling twice, lying
+        db 7,5, 8,5, 9,5, 10,16, 0FFh,0FFh
 
 ; --- the types this bank plays, by map, and their records
         if LAB == 93
@@ -760,9 +1374,12 @@ tbx_a:
 td_2b:
         db 6,1, 7,5, 8,16, 0FFh,0FFh
         else
-ty_maps:                        ; by map 1-7: its (type, record index + 1) pairs, 0 the end (F5a: none yet;
-        dw ty_m0, ty_m0, ty_m0, ty_m0, ty_m0, ty_m0, ty_m0      ; map 2's come with F5)
+ty_maps:                        ; by map 1-7: its (type, record index + 1) pairs, 0 the end (map 2: the
+        dw ty_m0, ty_m2, ty_m0, ty_m0, ty_m0, ty_m0, ty_m0      ; hostage pairs, F5's b2)
 ty_m0:
         db 0
+ty_m2:
+        db 003h, 1, 004h, 2, 0
 ty_rp:                          ; the records by index (TR_*)
+        dw tr_03, tr_04
         endif

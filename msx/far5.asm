@@ -30,6 +30,7 @@ ed_job:    equ ED_PH+6         ; (msx/ed209.asm's EDR+6: the one VDP job, shared
         include "gren_ram.inc"  ; (gn_copy's state, msx/gren.asm's)
         include "bikevdp.asm"   ; (the motorcycle's VDP picture, FAR's until room r1: docs/F5_DESIGN.md 6.2)
         include "bike_tab.inc"
+        include "tkpics.inc"    ; (F5's b2: the hostage taker's pictures and bank, tools/msxtaker.py via tools/mkrom.py)
         include "gncopy.asm"    ; (its own copy of msx/gren.asm's gn_copy: F5_DESIGN's vm_copy)
         include "fojob.asm"     ; (the play-field objects' job, the fixed code's until room r1)
         include "pground_far.asm"   ; (RoboCop on the ground of maps 2-7, FAR2's until room r1)

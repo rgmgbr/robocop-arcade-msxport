@@ -184,6 +184,19 @@ ene_b:     equ VARS+06F1h      ; E6F1h: the enemies' blob's first bank (stage_se
 o1_new:    equ VARS+06F5h      ; E6F5h: 1 where type $01 plays map 2's rules (msx/far6.asm ty_init's o1_maps:
                                ;   the doorways, the kneel, the fall through the $82 floors, the riders;
                                ;   F5's b1): map 2 for now, maps 3 and 5 at their turn
+; the hostage pairs (F5's b2, docs/F5_DESIGN.md 7.1; MAP2_TRUTH.md 5): her slot H's block in MAPRAM (maps
+; 2-7; written at her spawn, read only behind h_on), h_on (H_BLK's en_on: the H step runs), h_rec (her
+; record + 1, seen by the spawner right after her taker's: spawned with him), db_own0 (the logic block of
+; the street slot's draw block this tick: sl_blk, or H_BLK when she drew there while he is drawn by the
+; VDP: the budget's anchors, x_en_room, tools/checkframe.py), st2_t (RoboCop's state 2: its ticks left),
+; shk_t (the scenery's shake after her death: its ticks left) and shk_y (this picture's offset)
+H_BLK:     equ MAPRAM+384      ; C180h: SL_LEN
+h_on:      equ VARS+06EDh      ; E6EDh
+h_rec:     equ VARS+06EEh      ; E6EEh
+db_own0:   equ VARS+06EFh      ; E6EFh: word
+st2_t:     equ VARS+06F6h      ; E6F6h
+shk_t:     equ VARS+06F7h      ; E6F7h
+shk_y:     equ VARS+06F8h      ; E6F8h
 sh_hit:    equ VARS+06F2h      ; E6F2h: NSHOTS: shot k's logic slots hit (bit n: slot n) by a shot that goes
                                ;   on through them (weapons 2 and 3: msx/far6.asm ty_hits; cleared where such a
                                ;   shot is made, F5's weapon 2)
@@ -246,6 +259,9 @@ SL_LEN:     equ en_land+1-en_on
 SL_X:       equ en_x-en_on
 SL_Y:       equ en_y-en_on
 sl_blk:    equ en_land+1       ; 2 x SL_LEN: the slots' logic
+        if (db_own0+2 > ene_b) | (h_on < ty_idx+64) | (H_BLK+SL_LEN > MAPRAM+512) | (shk_y > VARS+06FFh)
+        error "msx/ram.inc: the hostage's bytes out of E6EDh-E6F0h, E6F6h-E6FFh or C180h-C1FFh"
+        endif
 sp_idx:    equ sl_blk+2*SL_LEN  ; the spawn list's next record (task_07's pointer $FF8DCC)
 SP_WAIT:   equ 8
 SPQ_LEN:   equ 2+SP_WAIT

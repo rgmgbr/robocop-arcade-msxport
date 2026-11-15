@@ -323,6 +323,45 @@ def main(argv: list[str]) -> int:
         base = 16 * ram_b("dr0")
         return base + ((py - base) & 255)
 
+    mover_bad = []
+
+    def mover_place(bnz, bdp, bdf, bpx, bline, bjob, bq):
+        # the movers' place against their slot's logic (F5's b2): the picture drawn (its map x, its box's
+        # page line) where the street slot's object is by its logic (x - WORLD_X0 - ax; the line y - 256
+        # - ay, cut by the rows test's vm_dvt), within what the job's lag allows: the picture is drawn up
+        # to 3 ticks ahead of the tick it was asked in, and its next job may wait some ticks (another job,
+        # a one-facing class's set loading 5 ticks, a jump's look-ahead): 6 ticks of its speed, at least 3 px (2 lines) a tick,
+        # and 3. A misplaced picture (a wrong anchor, a facing's table, a8's 35 px) passes that. Not judged:
+        # a slot whose object is gone or another's (its picture's end), its job under way, or its job held
+        # by the scroll's work (the vertical maps' row job, the V9938's page build): the lag that waits for
+        # them is the scroll's, F5_DESIGN 6.5 (tools/checkframe.py reports none of it)
+        lo = lab["sl_blk"] - 0xE000
+        if not ram[lo] or ("vm_cls" in lab and not ram_b("vm_cls")):
+            return
+        if 48 <= bjob <= 62:            # (its job under way: its boxes unchecked, as the pixels)
+            return
+        if (vert and "rj_on" in lab and ram_b("rj_on")) or (not v9958 and ram_b("b_state") in (1, 2)):
+            return                      # (no job may start while the scroll has work: F5_DESIGN 6.5)
+        an = {(int(a[0]), int(a[1])): (int(a[2]), int(a[3])) for a in bnz["anchors"]}
+        if (bdp, bdf) not in an:
+            return
+        ax, ay = an[(bdp, bdf)]
+        lb = lambda n: ram[lo + lab[n] - lab["en_on"]]
+        ex = struct.unpack_from("<H", ram, lo + lab["SL_X"])[0]
+        ey = struct.unpack_from("<H", ram, lo + lab["SL_Y"])[0]
+        vx = struct.unpack_from("<h", ram, lo + lab["en_vx"] - lab["en_on"])[0]
+        vy = struct.unpack_from("<h", ram, lo + lab["en_vy"] - lab["en_on"])[0]
+        want_x = ex - WORLD_X0 - ax
+        vt = ram_b("vm_dvt") if "vm_dvt" in lab else 0
+        want_line = (ey - 256 - ay + vt) & 255
+        tx = 6 * max(abs(vx) >> 8, 3) + 3
+        ty = 6 * max(abs(vy) >> 8, 2) + 3 + (16 if vt else 0)
+        dx = abs(bpx - want_x)
+        dl = min((bline - want_line) & 255, (want_line - bline) & 255)
+        if dx >= tx or dl >= ty:
+            mover_bad.append(f"MOVER NOT AT ITS SLOT'S PLACE (picture {bdp} facing {bdf} drawn at map x {bpx}, page line "
+                           f"{bline}; its slot's object at {ex},{ey}: map x {want_x}, line {want_line}; speed {vx},{vy})")
+
     bk_busy = []
     bkz, rfq, rdq2 = F["bike"], Path(prefix + ".ramf"), Path(prefix + ".ramd")
     if bkz.exists() and rfq.exists() and rdq2.exists() and "GNR" in lab and "ED_PH" in lab:
@@ -334,10 +373,15 @@ def main(argv: list[str]) -> int:
         bq = rfq.read_bytes()[36:64]
         bjob = rdq2.read_bytes()[lab["ED_PH"] - 0xD000 + 6]
         bdx = bq[2] | bq[3] << 8
+        bcls = ram_b("vm_cls") if "vm_cls" in lab else 1
+        if bcls == 2:                   # (the hostage taker's class, F5's b2: tools/msxtaker.py's pictures)
+            bkz = F.get("taker") or Path(argv[3]).parent / "m27" / "taker.npz"
         if bdx != 0xFFFF:
             bdy, bdw, bdh, bdp, bdf = box_line(bq[4]), bq[5], bq[6], bq[7], bq[8]
             bpx = bq[9] | bq[10] << 8
-            bpic = np.load(bkz)[f"p{bdp}_{bdf}"]
+            bnz = np.load(bkz)
+            bpic = bnz[f"p{bdp}_{bdf}"]
+            mover_place(bnz, bdp, bdf, bpx, bq[4], bjob, bq)
             bph, bpw = bpic.shape
             bvt = ram_b("vm_dvt") if "vm_dvt" in lab else 0    # (the picture's lines above the box: F5a's a8)
             stage = stage.copy()
@@ -402,8 +446,12 @@ def main(argv: list[str]) -> int:
         stage = stage.copy()
         stage[16 * ar:16 * ar + 16, 16 * ac:16 * ac + 16:2] = t >> 4
         stage[16 * ar:16 * ar + 16, 16 * ac + 1:16 * ac + 16:2] = t & 15
+    shk = 0                                     # (a hostage killed: the scenery shaken, its sprites not: F5's b2,
+    if "shk_y" in lab and vert:                 # msx/vdp.asm show_set and msx/cold_far.asm x_shk_sat)
+        shk = ram_b("shk_y")
+        shk = shk - 256 if shk >= 128 else shk
     for y in range(min(h, PLAY_H)):
-        line = VIEW_Y + y
+        line = VIEW_Y + shk + y
         for x in range(x_lo, x_hi):
             if cam + x < stage.shape[1] and line < stage.shape[0]:
                 exp_idx[y, x] = stage[line, cam + x]
@@ -646,17 +694,26 @@ def main(argv: list[str]) -> int:
             notes = []
             for s in (0, 1):
                 lo = lab["sl_blk"] - 0xE000 + s * lab["SL_LEN"]
+                lsrc = ram
                 do = lab["db_blk"] - 0xE000 + s * lab["DB_LEN"]
                 if not ram[do + lab["DR_ON"]]:
                     continue                # (free, blinking this tick, or no picture)
-                if which is not None and (ram[lo + 1] == 0x0E) != which:
+                if s == 0 and "db_own0" in lab and ram_w("db_own0") == lab.get("H_BLK"):
+                    # (the hostage, the slot H, drew through the street slot's block: her logic block from
+                    # the dump's MAPRAM part, .ramc: C100h-C1FFh, F5's b2)
+                    rc = Path(prefix + ".ramc")
+                    if not rc.exists():
+                        pic_bad.append("THE HOSTAGE'S BLOCK NOT DUMPED (no .ramc)")
+                        continue
+                    lsrc, lo = rc.read_bytes()[lab["H_BLK"] - 0xC100:][:lab["SL_LEN"]], 0
+                if which is not None and (lsrc[lo + 1] == 0x0E) != which:
                     continue
                 if "DR_MIR" in lab:         # (a word since F5a's step a3, bit 15 DR_MIR; a byte before)
                     pid = struct.unpack_from("<H", ram, do + lab["DR_PIC"])[0]
                 else:
                     pid = ram[do + lab["DR_PIC"]]
                 mir, pid = pid >> 15, pid & 0x7FFF     # (DR_MIR: the stored picture mirrored, F5a's a4)
-                lb = lambda n: ram[lo + lab[n] - lab["en_on"]]
+                lb = lambda n: lsrc[lo + lab[n] - lab["en_on"]]
                 want = (sprblob.en2_find(eblob, lb("en_type"), lb("en_pal"), lb("en_f1e"), lb("en_frame"), lb("en_face"))
                         if fmt == "EN2" else
                         ene_find(eblob, ntypes, lb("en_type"), lb("en_pal"), lb("en_f1e"), lb("en_frame"), lb("en_face")))
@@ -681,8 +738,8 @@ def main(argv: list[str]) -> int:
                 if mir:                     # the engine's mirror (msx/budget.asm en_rows, outm32): a box's left
                     elook = np.fliplr(elook)    # -dx - 14 from the anchor, its pattern flipped: x to 1 - x
                     eax = elook.shape[1] - 2 - eax  # about the anchor (the cut pairs' one-layer versions too)
-                ex = struct.unpack_from("<H", ram, lo + lab["SL_X"])[0]
-                ey = struct.unpack_from("<H", ram, lo + lab["SL_Y"])[0]
+                ex = struct.unpack_from("<H", lsrc, lo + lab["SL_X"])[0]
+                ey = struct.unpack_from("<H", lsrc, lo + lab["SL_Y"])[0]
                 line_e = ey - 256
                 eup = 1 if any(((line_e + int(dy) - 1) & 255) == 216 for dy in ene[f"dys{pid}"]) else 0
                 xe, ye = ex - WORLD_X0 - cam, line_e - VIEW_Y - eup
@@ -698,7 +755,8 @@ def main(argv: list[str]) -> int:
 
         snotes['en'] += enemy_note
 
-    pic_bad = []                         # (a picture the logic does not make, a set not the map's)
+    pic_bad = list(mover_bad)            # (a picture the logic does not make, a set not the map's, a mover
+                                         # not at its slot's place)
     arcade_order = "r_place" in lab
     force = os.environ.get("CHECKFRAME_ORDER")      # (negative controls: another order's model on a build's
     if force in ("old", "arcade", "flat"):          # dumps must fail; flat: the arcade's without list 4 on top)

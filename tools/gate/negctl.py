@@ -247,7 +247,7 @@ def stopped(src: str, dst: str, at: float, vbls: int, cut: bool = False) -> None
 
 
 def copy_dump(src: str, dst: str) -> None:
-    for ext in ("vram", "regs", "pal", "ram", "ramd", "ramf"):
+    for ext in ("vram", "regs", "pal", "ram", "ramd", "ramf", "ramc"):
         if os.path.exists("%s.%s" % (src, ext)):
             shutil.copy("%s.%s" % (src, ext), "%s.%s" % (dst, ext))
 

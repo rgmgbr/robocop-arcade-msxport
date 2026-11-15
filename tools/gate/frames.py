@@ -143,7 +143,7 @@ def run(lab: Labels, dumps: list, conv: str | None = None, full: str | None = No
     prefixes = []
     for d in dumps:
         hits = sorted(glob.glob(d)) if any(c in d for c in "*?[") else [d]
-        prefixes += [h[:-5] if h.endswith(".vram") else h for h in hits if not any(h.endswith(e) for e in (".regs", ".pal", ".ram", ".ramd", ".ramf", ".png"))]
+        prefixes += [h[:-5] if h.endswith(".vram") else h for h in hits if not any(h.endswith(e) for e in (".regs", ".pal", ".ram", ".ramd", ".ramf", ".ramc", ".png"))]
     prefixes = sorted(set(prefixes))
     with ThreadPoolExecutor(max_workers=jobs) as ex:
         res = list(ex.map(lambda p: check_one(p, lab, conv, idx, (want or {}).get(os.path.basename(p))), prefixes))

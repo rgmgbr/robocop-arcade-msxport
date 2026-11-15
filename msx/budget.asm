@@ -126,8 +126,8 @@ bud_scan:                       ; his record (rec_n, rec_m, rec_tail): his bands
         xor a
         ld (r_nb),a
 bsc1:
-        ld iy,db_blk            ; the enemies' anchors' x on the sprite plane (its left is this tick's)
-        ld ix,sl_blk
+        ld iy,db_blk            ; the enemies' anchors' x on the sprite plane (its left is this tick's; the
+        ld ix,(db_own0)         ; street slot's draw block from its logic block or the hostage's: en_update)
         call bsc_ax
         ld iy,db_blk+DB_LEN
         ld ix,sl_blk+SL_LEN

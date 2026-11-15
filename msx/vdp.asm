@@ -19,6 +19,8 @@ ss1:
         ld hl,(cam_y)
         ld a,(st_viewy)
         add a,l
+        ld hl,shk_y             ; (a hostage killed: the scenery shaken, its sprites' rows the other way:
+        add a,(hl)              ; msx/cold_far.asm x_shk_sat, F5's b2)
         ld (nx_r23),a
 ss0:
         ld a,(is9958)

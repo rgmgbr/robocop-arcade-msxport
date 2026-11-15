@@ -89,6 +89,8 @@ RAMX_SRC:  equ 08000h+RAM2_END-RAM2_AT+RAM3_END-RAM3_AT ; RAM3's room there, in 
                                ; words lie there: only code behind a test of a byte outside MAPRAM calls it
 outm32:    equ RAMX_AT         ; its entry points (ramx.asm's jump table, in this order)
 en2_rec:   equ RAMX_AT+3
+h_step:    equ RAMX_END-3      ;   (F5's b2) the hostage's slot H, after the street slot's step: the
+                               ;   overlay's last entry, at its end (msx/ramx.asm)
 BITREV:    equ 0CC00h          ; maps 2-7: each byte's bits reversed (x_game_init), for outm32
 LDT_HI:    equ RAMX_AT/256-1   ; maps 2-7: ldtab's page (C200h, MAPRAM+512: each byte's nibbles swapped,
                                ; x_game_init), the VDP line loader's table (msx/bikevdp.asm ld_mir; a page
@@ -152,6 +154,8 @@ st_dying4: equ FAR_AT+15       ;   and the fixed code's cold parts (msx/cold_far
 en_spawn4: equ FAR_AT+18       ;   msx/isr.asm f4_jp): RoboCop's death (his state 6), an enemy's spawn
 ed_first4: equ FAR_AT+21       ;   fields, a death's first step (the cry, o1_dies), the VDP's ID (restart)
 vdp_det4:  equ FAR_AT+24
+st_two4:   equ FAR_AT+27       ;   F5's b2: RoboCop's state 2 (49 ticks after a hostage's death), the
+shk_sat4:  equ FAR_AT+30       ;   sprites' rows against the scenery's shake (robo_sprites)
 PACE_D:    equ 12              ; (P7's pace, V9938: msx/far2.asm x_cad_set) px from the page's edge
 FL_CLEAR:  equ 1               ; flow: the stage cleared (ED-209 gone, its jingle played),
 FL_OVER:   equ 2               ;   no life left

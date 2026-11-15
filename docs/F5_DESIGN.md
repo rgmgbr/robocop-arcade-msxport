@@ -902,6 +902,16 @@ msx/fojob.asm (FAR5), msx/vscroll_far.asm (FAR2); build/archive/m2/f5a/a8a9.md h
 - **ROM and code:** the taker's slabs 6.4 KB (0.8 bank); her sprites about 2.5 KB a palette (0.6
   bank for map 2's two); FAR6 about 1.05 KB; overlay 45 bytes; fixed about +16.
 
+- **As built (b2, 2026-11-15; build/archive/m2/f5/b2.md):** as above, with these choices: the hostage is
+  spawned by h_step once the street slot holds her live taker (h_rec: her record + 1, kept by ty_queue), the
+  same tick he comes; db_own0 is written every tick (sl_blk, or H_BLK when she drew), masked by address; the
+  taker's picture is msx/bikevdp.asm's class $03 (one facing stored, left; a table per facing in each set's
+  bank: the frames' slabs loaded mirrored for the other facing, the bubble's plain; the bubble's four
+  composites with frames 1, 3, 5, 7 are pictures 10, 12, 14, 16; his home 6.3's map 2 one; his sets 5 slabs a
+  tick); her death's effects run from score_add's hook (x_ty_pts: ho_died); the shake alternates per picture
+  (R#23 and every sprite row by +-4, so the sprites stay still), counted per tick by FAR's x_ed_tick;
+  RoboCop's state 2 in FAR4 (msx/cold_far.asm). Not done: the taker's hit flash on his VDP picture.
+
 ### 7.2 $09, the chainsaw thug (sprites at 75 %)
 
 - EN2's `09:12*0.75`, stored in the facing MAME shows most (every frame within 3 a line and 10 boxes
