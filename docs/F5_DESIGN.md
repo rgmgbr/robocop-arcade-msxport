@@ -958,6 +958,17 @@ msx/fojob.asm (FAR5), msx/vscroll_far.asm (FAR2); build/archive/m2/f5a/a8a9.md h
   saw's reach). Energy 8 on the factory's Normal, 4 on Easy (section 10); 600 points; the hop
   3.0/-10.0; a hit only flashes him 2 ticks: no stun.
 - In the arcade two can be on screen; with the street cap they come one at a time.
+- **As built (b3b, 2026-11-15):** msx/far6.asm sw_tick and tr_09 (map 2's third record). EN2's `09*0.75`:
+  his pieces carry palette 11 whatever the object's +$13 (one entry for any), stored facing right, 19
+  pictures of at most 10 sprites and 3 a line. m27.TYPE_NEVER keeps the dark olive 221 off his lines (a
+  line mixing his grey saw and his brown arm took it as their mean). Sound $13 in msxsfx's MAP2_CMDS (0.77
+  s, SCC volume 3: the arcade's level by the effects' rule). TF_OWNY (a type bank flag): from the first
+  tick 80 px above the take-off his tick's gravity, obj_after's probes off (x_ty_move adds vy alone); the
+  wall probe at the new y, so that landing his x stays as MAME's (233.8 px a leap); a wall keeps the x's
+  fraction too; a touch in the air flips his way every tick (en_ph bit 0). His fields: en_act the state,
+  en_fire +$1C, en_anim +$3B, en_ticks +$3E, en_ph +$3D/+$3C, en_svf his way, en_svx the take-off's y,
+  en_scr bit 0 the high part. The death's poses as MAME's runs (frame 18 for 16 ticks: gone 55 ticks after
+  the kill; CS-10's "17" counts the tick it goes).
 
 ### 7.3 $0A, $0B as tiles; $11 and the crates as solids
 

@@ -1446,6 +1446,14 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   bk_dx bk_df). Item 1's build against them: map 3 the same over every tick; map 2 parts at tk_fl (Expert
   218, HB-F1XDJ 382), map 1 at en_room (417) and bm_on (464), map 5 at bm_on (141, 188): the movers' jobs
   move in time (on the HB-F1XDJ by the few T-states pump and x_bk_feed gained).
+- **3. b3, the chainsaw thug $09** (F5_DESIGN 7.2 "As built"; lab 99/89 build/m2/f5/b3b/lab, py/sawcmp.py):
+  FAR6 +774 bytes, EN2 +1 bank (19 pictures at 75 %), the effects +1 bank ($13); ROM budget 178 of 256.
+  Against MAME pairsaw/saw_wait tick by tick (T1-T320): state, x, y, frame, facing and RoboCop's -8 a
+  touch the same at every logged tick, $13 asked on the same 15 ticks; six leaps 43 ticks in the air with
+  the height table's every value, 233.8 px; the kill (12 shots on Hard, a 2-tick flash, no stun, 600 points,
+  $48, the hop, poses 5/6/6/16 ticks) as saw_kill; record 22 walks in from the right 11 ticks. 20 pictures
+  exact (Expert, C-BIOS MSX2). No cut standing; firing, his pairs cut on 136 of 490 ticks (RoboCop's shots
+  on his lines). The preview: build/m2/f5/b3b/previews/chainsaw.png (the user's look).
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:

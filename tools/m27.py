@@ -82,6 +82,12 @@ TYPE_MATCH_AS = {
     },
 }
 
+# One type's entries that none of its pens is near, never taken by its lines (F5's b3b, tools/msxenemies.py):
+# the chainsaw thug $09 (his pieces carry palette 11: a dark-brown jumpsuit with orange folds, an orange
+# skin, a grey mask and a grey saw) has no olive; at 75 % his sprites have one colour a 16-px line, and a
+# line mixing his grey saw with his brown arm took the dark olive 221 as their mean: an olive saw.
+TYPE_NEVER = {0x09: (14,)}
+
 # RoboCop's shots and the enemies' bullets (tools/msxsprites.py SPR_SHOTS: one sprite each, one colour
 # a line chosen over the line's pixels), on top of palette 4's table, for these sprites only: the rim
 # 220000 counted as 211, the orange and the pale e6b07b and e6d0b0 as red, so that a line mixing the
