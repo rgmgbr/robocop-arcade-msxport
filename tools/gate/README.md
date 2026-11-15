@@ -29,8 +29,12 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   `ref_e40_omsx22.tsv`: main's build after a8-a9's merge and the holster's revert (dc2d770, game_e40.rom
   57d6960d..., its cheat build afed132d..., openMSX 22.0; build/archive/m2/f5/b12.md, run
   build/m2/f5/b12/gate_e40, its same-logic records `rec` there with their traces in trace_e40): every
-  run's ticks, pictures, holds and raster log a9's own (gate_a9) VBL for VBL, the banks' numbers aside;
-  the reference of round 2's steps.
+  run's ticks, pictures, holds and raster log a9's own (gate_a9) VBL for VBL, the banks' numbers aside.
+  `ref_b1_omsx22.tsv`: main's build after round 2's first step (3a455db: fx_cmd's own bytes, a10's
+  line loader, b1; game_b1.rom 2eedc12a..., its cheat build e5c42422..., openMSX 22.0;
+  build/archive/m2/f5/b12.md, run build/m2/f5/b12/gate_b1, its records with their traces in trace_b1):
+  map 2 parts from e40's at tick 191/196 on purpose (record 2's doorway thug kept), maps 1 and 5 at
+  known VDP gates, map 3 the same over every tick; the reference of round 2's steps after it.
 - `mask_logic.txt`, `gates_logic.txt`: the same-logic check's masks and known VDP gates.
 - tests/test_gate.py: the analysers on synthetic logs (`make test`).
 
@@ -93,7 +97,7 @@ them in the shell.
 
 8. The report, from the checkout the ROM was built from (checkframe's model must be the ROM's):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_e40_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_b1_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference
