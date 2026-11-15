@@ -1557,6 +1557,47 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
 - **6. b4 proper: not started** (the solids of ROM maps, map 2's crates and pickups, the bars, weapon 2 and
   its icon; W2-07, T1-07, T1-11, BR-07, T4-05; CS-09's weapon 2 and punch): the next step's.
 
+**b4 MERGED (e80a810, a fast-forward, 2026-11-15), the main thread's review:**
+- After the merge, `make rom` was run in MAIN (no converter's output changed).
+  - `make test`: OK.
+  - main's TAG=93 build is gate_b4's ROM (f9d5a03f..., the cheat build with INVULN 9eed20cc...).
+  - ROM budget: 178 of 256.
+  - Its run is saved as tools/gate/ref_b4_omsx22.tsv, with the same verdicts as the agent's.
+- **The taker's turn.**
+  - The fix: his set loads beside any command that keeps off his band, 8 slabs a tick, and the next row
+    job waits up to 6 VBLs for his due job.
+  - m2s: every map 2 picture exact (177).
+  - His lag at a turn on the Expert: 1.42 s (65 px) -> 0.71 s (26 px). Still visible; the arcade turns
+    him at once: for the audit.
+- **The gate's 3 FAILs are accepted:**
+  - speed: one row, C-BIOS map 1's game over at another time after the bm_on parting;
+  - stops: +3/+4 against an allowance of +2. P7's cadence drifts by microseconds; maps 3 and 5 have the
+    same logic over every tick;
+  - m2s: only the 48 dumps past map 2's end, which show map 3, as since b2.
+- **tk_fl masked:** map 2's Expert replay is compared to tick 476 (218 before).
+- **bw_r:** checked by reading only (no run had an explosion in a left build): for the audit.
+- **The chainsaw thug's chest:** no line rule kept.
+  - median: all 19 frames farther from the arcade;
+  - the grey guard: 5 closer, 6 farther.
+  The as-built stays; its look is the user's call.
+- **The unseen $01 cases:**
+  - D1-04 seen, and exact;
+  - T1-10 seen as the truth's text says (no MAME record of such a death to compare tick by tick);
+  - T4-03 fixed: $1D variant 2 goes to the up-high slot (map 2's record 60, map 4's record 0) and throws
+    from its first tick and every 50.
+- **The next step is a fresh agent.** The resumed agent cost 877k tokens for 107 tool calls (its long
+  context), against 688k for 289 in its first run.
+- **The order from here:**
+  1. b4b (build/archive/m2/f5/BRIEF_b4b.md):
+     - b4 proper;
+     - a crate broken under the taker's box;
+     - the gaps W2-07, T1-07 (with the stuck street thug), T1-11, BR-07 and T4-05;
+     - CS-09's rest.
+  2. b5, the bike's gaps, and the user's answers on the look.
+  3. b6 and the texts.
+  4. The audit and b7.
+- **Tokens so far:** b12 546k, b2 967k, b3 629k, b3b 688k, b4 877k.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
