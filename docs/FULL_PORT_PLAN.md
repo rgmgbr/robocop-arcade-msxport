@@ -1669,6 +1669,13 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   - the audit and b7.
 - **Tokens:** b4b 723k (279 calls); round 2's agents so far 4.43M.
 
+**b4c's step (2026-11-15; report build/archive/m2/f5/b4c.md, lab build/m2/f5/b4c):**
+- **2. The ammo pickup's green frame:** tools/msxlevel.py converts a solid's own greens without losing their hue
+  (solid_idx: entry 15 when the map's palette has its green there, a lightness move of up to 30 rather than a
+  hue swap). Map 2: 5 tiles of 347 change (crate 6's panel frame (1, 123, 1) 221 -> 141, its pickup's green
+  tips (0, 230, 0) 654 -> 141); every other tile, the map, the palette, the cells and the ground byte for byte.
+  Preview build/m2/f5/b4c/previews/green_frame.png. After the merge: `make m27level STAGE=2`.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
