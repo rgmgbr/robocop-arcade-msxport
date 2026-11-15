@@ -954,6 +954,9 @@ msx/fojob.asm (FAR5), msx/vscroll_far.asm (FAR2); build/archive/m2/f5a/a8a9.md h
   tick); her death's effects run from score_add's hook (x_ty_pts: ho_died); the shake alternates per picture
   (R#23 and every sprite row by +-4, so the sprites stay still), counted per tick by FAR's x_ed_tick;
   RoboCop's state 2 in FAR4 (msx/cold_far.asm). Not done: the taker's hit flash on his VDP picture.
+- **As built (b4d, 2026-11-15): RoboCop's head-down pose** (the user's yes): maps 2-7's whole-body slot $20 holds
+  his standing legs $0A with the torso $20 (tools/msxsprites.py BODY_M27; stage 1's slot frozen); x_st_two
+  shows it where spr_hb is maps 2-7's head, and leaves the hit's flash to run out as player_st2 does.
 
 ### 7.2 $09, the chainsaw thug (sprites at 75 %)
 

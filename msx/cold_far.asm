@@ -211,11 +211,15 @@ vdd1:
 
 ; --- a hostage killed (F5's b2; MAP2_TRUTH.md 5.5; msx/far6.asm ho_died asks for both)
 ; RoboCop's state 2 (player_st2 $17D9E): 49 ticks still, no control; then state 0 (its change asked in the
-; 49th, made at the next tick's start). The arcade draws him standing (player_frames' state 2: the walk's
-; legs) with the torso $20, head down and gun lowered: frame $20 is a torso (its pieces 32 px up, as $48's),
-; and the frozen conversion holds no composition of it with legs (tools/msxsprites.py BODIES draws it
-; alone: a torso over nothing). Until that composition is the user's call (build/archive/m2/f5/b2.md),
-; the nearest of the frozen ones: standing legs $0A with the torso $48, his gun not raised.
+; 49th, made at the next tick's start). The arcade draws him standing (player_frames' state 2 at $19102: the
+; walk's legs $18FF4, the lift $19060, then the torso $20), head down and gun lowered. Frame $20 is a torso
+; (its pieces 32 px up, as $48's): maps 2-7's set holds it over his standing legs $0A in the whole-body slot
+; $20 (F5's b4d, the user's yes: tools/msxsprites.py BODY_M27; legs $0A whatever the walk's step, the slot
+; being one composition a facing). Stage 1's set keeps that slot as the torso alone (frozen: no hostage in
+; map 1), so a map that does not show maps 2-7's set yet (spr_hb = SPR_BANK) keeps b2's nearest pose: the
+; legs $0A with the torso $48, his gun not raised. player_st2 clears $FFB254-$FFB257 and leaves the hit's
+; flash ($FFB25C) to run out: the hit that killed her shows him green in his first ticks bowed (MAME,
+; pair_hostage), so r_hurt is kept (b2 cleared it).
 x_st_two:
         ld a,(r_f237)
         bit 7,a
@@ -227,11 +231,15 @@ x_st_two:
         ld a,8                  ; ($FFB244 8: no direction)
         ld (r_dir),a
         xor a
-        ld (r_hurt),a
-        ld (r_flash),a          ; (no muzzle flash: the torso $48 has none)
+        ld (r_flash),a          ; (no muzzle flash: the torsos $20 and $48 have none)
         ld (r_flh),a
 st2a:
-        ld a,0FFh               ; (a pose: legs and torso, not a whole-body frame)
+        ld a,(spr_hb)           ; (maps 2-7's set: its head is the delta's, msx/far4.asm x_map_set)
+        cp SPR_BANK
+        ld a,020h               ; (the whole-body slot $20: legs $0A, torso $20)
+        jr nz,st2b
+        ld a,0FFh               ; (stage 1's set: a pose, legs and torso)
+st2b:
         ld (r_body),a
         ld a,00Ah
         ld (r_legs),a
