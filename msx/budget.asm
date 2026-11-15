@@ -101,16 +101,14 @@ er_l92:
         ret
 
 
-; --- the sprite budget (M3 step d). The VDP shows 8 sprites on a line and drops the later ones in
-; the table: the tag, the enemy, RoboCop, the bullets, then his shots. Each tick, on the window of
-; the enemy's lines and the bullets', every line's sprites are counted (the shots, the tag, the
-; enemy's bands, his, the bullets). Where a line of the enemy's passes 8, a pair of the enemy's in
-; that band goes to its one-layer version (the pair that gains least); when the enemy has none
-; left there, a shot on that line is left out for the tick. Then each bullet: over 8 on one of its
-; lines, an enemy pair there goes, else a shot there, else the bullet itself for the tick. RoboCop
-; never loses anything (robocop2's rule; cutting his pairs flickered his gun's shading, the look
-; the user approved). Then the table's 32: the enemy's pairs, then its last rows, then the
-; bullets.
+; --- the sprite budget (M3 step d; characters first since cf2, docs/CHARACTERS_FIRST.md). The VDP shows 8
+; sprites on a line and drops the later ones in the table. The table, front to back: an explosion's slot,
+; his shots and the enemies' bullets that have room on all their 16 lines (tier 1), RoboCop, the enemies
+; (the slot up high, the street's), the shots and bullets with room for their pixels' lines only (tier 2),
+; the ITEM marker; a shot or bullet with no room for its pixels is not a sprite that tick (tier 3). RoboCop
+; never loses anything, the enemies lose a pair only where the characters themselves pass 8 on a line
+; (both slots beside him) and for the table's 32 (msx/bud_far.asm; until cf1 a shot, a bullet or the
+; marker cut the enemies' pairs: 11-78 % of the ticks with an enemy, maps 1-5).
 bud_scan:                       ; his record (rec_n, rec_m, rec_tail): his bands (dy, rows) and pairs;
         ld a,(r_comp)           ; the enemies' anchors (their bands and pairs: en_prep)
         call rec_of             ; B = n, HL -> m
@@ -289,335 +287,10 @@ chc2:
         ld a,c
         ret
 
-bud_core:
-        xor a
-        ld (shot_hid),a
-        ld h,a
-        ld l,a
-        ld (cut_mask),hl        ; (his pairs are never cut)
-        ld (en_cut),hl
-        ld a,(eb_cnt)
-        ld b,a
-        ld a,(mk_n)
-        or b
-        ld b,a
-        ld a,(e_nb)
-        or b
-        ret z                   ; no enemy, no bullet, no marker: he fits beside the shots (CAP 5 + 3)
-        ld a,(anchor_y)         ; his 216 rule: he moves up a line when a row of his would have y 216
-        ld c,a                  ; (the enemies' are in their bands' lines)
-        ld ix,r_nb
-        call up_rule
-        ld (r_up),a
-        call bud_window
-        ld a,(b_wn)             ; its counts cleared, 8 at a time (bcnt is a page of its own)
-        add a,7
-        ld b,32
-        jr c,bu0
-        rrca
-        rrca
-        rrca
-        and 31
-        ld b,a
-bu0:
-        ld hl,bcnt
-        xor a
-bu1:
-        ld (hl),a
-        inc l
-        ld (hl),a
-        inc l
-        ld (hl),a
-        inc l
-        ld (hl),a
-        inc l
-        ld (hl),a
-        inc l
-        ld (hl),a
-        inc l
-        ld (hl),a
-        inc l
-        ld (hl),a
-        inc l
-        djnz bu1
-        ld hl,sh_tab            ; the shots on screen
-        ld b,NSHOTS
-bu2:
-        ld a,(hl)
-        call cp_hide
-        jr z,bu3
-        inc a
-        push hl
-        push bc
-        ld c,1
-        call add_iv
-        pop bc
-        pop hl
-bu3:
-        inc hl
-        inc hl
-        inc hl
-        inc hl
-        djnz bu2
-        ld a,(mk_n)             ; the ITEM marker's rows (never cut: the others give way, below)
-        or a
-        jr z,bum0
-        ld b,a
-        ld hl,mk_rows
-bum1:
-        ld a,(hl)
-        inc a
-        push hl
-        push bc
-        ld c,1
-        call add_iv
-        pop bc
-        pop hl
-        inc hl
-        inc hl
-        inc hl
-        inc hl
-        djnz bum1
-bum0:
-        if TAGSPR
-        ld a,4+VIEW_Y           ; the tag's sprites (tag_sat)
-        ld c,SPR0
-        call add_iv
-        endif
-        ld ix,r_nb              ; his bands and the enemy's
-        ld a,(anchor_y)
-        ld hl,r_up
-        sub (hl)
-        call add_bands
-        ld ix,e_nb              ; (the enemies' bands carry their lines)
-        xor a
-        call add_bands
-        ld ix,eb_tab            ; the bullets on the plane
-        ld b,EB_N
-bu_b1:
-        push bc
-        bit 0,(ix+13)
-        jr z,bu_b2
-        ld a,(ix+14)
-        inc a
-        ld c,1
-        call add_iv
-bu_b2:
-        ld de,EB_LEN
-        add ix,de
-        pop bc
-        djnz bu_b1
-        ld a,(e_nb)             ; each of the enemy's bands: over 8 on a line, a pair goes, else a shot
-        or a
-        jr z,bu_f0
-        ld b,a
-        ld ix,e_bands
-bu4:
-        push bc
-bu5:
-        ld a,(ix+0)             ; the band's first line
-        call band_max           ; A = its most on a line, HL -> that line's count
-        cp 9
-        jr c,bu9
-        ld (b_at),hl
-        ld c,(ix+0)
-        call cut_pair_c         ; the enemy's pair in this band that gains least
-        jr nz,bu5
-        call hide_shot          ; none left there: a shot on the fullest line is left out this tick
-        jr nz,bu5               ; (RoboCop never loses anything: his pairs keep their look, as approved;
-bu9:                            ; no shot there either: the line keeps its ninth, a bullet's, below)
-        inc ix
-        inc ix
-        pop bc
-        djnz bu4
-bu_f0:
-        ld ix,eb_tab            ; each bullet on the plane: over 8 on one of its lines, an enemy pair
-        ld b,EB_N               ; there goes, else a shot there, else the bullet itself this tick
-bu_f1:
-        push bc
-        bit 0,(ix+13)
-        jr z,bu_f9
-bu_f2:
-        ld a,(ix+14)
-        inc a
-        call band_max
-        cp 9
-        jr c,bu_f9
-        ld (b_at),hl
-        call band_at            ; C = the enemy's band on that line (Z: none)
-        jr z,bu_f3
-        call cut_pair_c
-        jr nz,bu_f2
-bu_f3:
-        call hide_shot
-        jr nz,bu_f2
-        set 1,(ix+13)           ; the bullet left out this tick
-        ld hl,eb_cnt
-        dec (hl)
-        ld a,(ix+14)
-        inc a
-        ld c,0FFh
-        call add_iv
-bu_f9:
-        ld de,EB_LEN
-        add ix,de
-        pop bc
-        djnz bu_f1
-        ld a,(mk_n)             ; the ITEM marker's lines: over 8 on one, an enemy pair there goes, else
-        or a                    ; a shot there (none left: the VDP leaves out the marker's row there, the
-        jr z,bu_t               ; table's last)
-        ld b,a
-        ld ix,mk_rows
-bum2:
-        push bc
-bum3:
-        ld a,(ix+0)
-        inc a
-        call band_max
-        cp 9
-        jr c,bum9
-        ld (b_at),hl
-        call band_at
-        jr z,bum4
-        call cut_pair_c
-        jr nz,bum3
-bum4:
-        call hide_shot
-        jr nz,bum3
-bum9:
-        ld de,4
-        add ix,de
-        pop bc
-        djnz bum2
-bu_t:                           ; the table's 32: the tag, the shots, the enemy's rows, his and the
-        ld ix,r_nb              ; bullets kept; over, the enemy's pairs go (any band, least gain first),
-        call rows_sum           ; then en_rows keeps its rows within what is left (never his), and
-        ld (b_rrows),a          ; eb_rows the bullets within what is left after them
-        ld b,a
-        ld ix,e_nb
-        call rows_sum
-        add a,b
-        ld b,a
-        ld a,(eb_cnt)
-        add a,b
-        ld b,a
-        call sh_count
-        add a,b
-        ld hl,mk_n              ; (the ITEM marker's rows)
-        add a,(hl)
-        add a,SPR0
-        cp 33
-        ret c
-        ld c,0FFh
-        ld hl,e_tl
-        ld a,(e_m)
-        ld b,a
-        ld de,(en_cut)
-        call pick_pair
-        cp 0FFh
-        ret z
-        ld c,a
-        call bit_of
-        ld de,(en_cut)
-        ld a,e
-        or l
-        ld e,a
-        ld a,d
-        or h
-        ld d,a
-        ld (en_cut),de
-        ld hl,e_tl
-        ld b,0
-        add hl,bc
-        add hl,bc
-        ld a,(hl)
-        ld ix,e_nb
-        call band_dec
-        jr bu_t
-
-bud_window:                     ; b_w0, b_wn: from the enemy's first band to its last + 16 lines, and
-        ld a,0FFh               ; each bullet's 16 lines (239 lines at most: further lines are not
-        ld (b_w0),a             ; counted; none can be in stage 1)
-        xor a
-        ld (b_wn),a             ; (its end, until the count)
-        ld a,(e_nb)             ; the enemies' bands
-        or a
-        jr z,bw1
-        ld b,a
-        ld hl,e_bands
-bw0:
-        ld a,(hl)
-        ld de,b_w0
-        ex de,hl
-        cp (hl)
-        jr nc,bwa
-        ld (hl),a
-bwa:
-        add a,16
-        ld hl,b_wn
-        cp (hl)
-        jr c,bwb
-        ld (hl),a
-bwb:
-        ex de,hl
-        inc hl
-        inc hl
-        djnz bw0
-bw1:
-        ld ix,eb_tab
-        ld b,EB_N
-        ld de,EB_LEN
-bw2:
-        bit 0,(ix+13)
-        jr z,bw4
-        ld a,(ix+14)
-        inc a
-        ld hl,b_w0
-        cp (hl)
-        jr nc,bw3
-        ld (hl),a
-bw3:
-        add a,16
-        ld hl,b_wn
-        cp (hl)
-        jr c,bw4
-        ld (hl),a
-bw4:
-        add ix,de
-        djnz bw2
-        ld a,(mk_n)             ; the ITEM marker's rows' 16 lines
-        or a
-        jr z,bw6
-        ld b,a
-        ld ix,mk_rows
-bwm1:
-        ld a,(ix+0)
-        inc a
-        ld hl,b_w0
-        cp (hl)
-        jr nc,bwm2
-        ld (hl),a
-bwm2:
-        add a,16
-        ld hl,b_wn
-        cp (hl)
-        jr c,bwm3
-        ld (hl),a
-bwm3:
-        ld de,4
-        add ix,de
-        djnz bwm1
-bw6:
-        ld a,(b_w0)
-        ld b,a
-        ld a,(b_wn)
-        sub b
-        cp 240
-        jr c,bw5
-        ld a,239
-bw5:
-        ld (b_wn),a
-        ret
+bud_core:                       ; (cf2: characters first) the lines and the projectiles' tiers, the table's
+        ld a,FAR4_BANK          ; 32: msx/bud_far.asm x_bud, FAR4 at A000h (robo_sprites has put the
+        call mapa               ; characters' rows in sat_buf)
+        jp bud4
 
 cut_pair_c:                     ; C = an enemy band's first line: its uncut pair that gains least goes to
         ld hl,e_tl              ; its one-layer version (en_cut; the band a row less, on its lines too):
@@ -644,74 +317,6 @@ cut_pair_c:                     ; C = an enemy band's first line: its uncut pair
         ld a,c
         ld c,0FFh
         call add_iv
-        or 1
-        ret
-
-hide_shot:                      ; b_at -> the fullest line's count: a shot on that line is left out this
-        ld a,(b_at)             ; tick (its row under the display, shot_hid; one less on its lines): NZ
-        ld hl,b_w0              ; when there was one (bcnt is a page: b_at's low byte is the index)
-        add a,(hl)
-        ld e,a                  ; that line
-        ld hl,sh_tab
-        ld bc,NSHOTS*256+1      ; C = the shot's bit
-hs1:
-        ld a,(hl)
-        call cp_hide
-        jr z,hs2
-        ld d,a
-        ld a,e
-        sub d
-        dec a                   ; the line - (y + 1)
-        cp 16
-        jr c,hs3
-hs2:
-        inc hl
-        inc hl
-        inc hl
-        inc hl
-        sla c
-        djnz hs1
-        xor a
-        ret
-hs3:
-        ld a,(hide_y)
-        ld (hl),a               ; under the display this tick
-        ld a,(shot_hid)
-        or c
-        ld (shot_hid),a
-        ld a,d
-        inc a
-        ld c,0FFh
-        call add_iv
-        or 1
-        ret
-
-band_at:                        ; b_at -> a line's count: C = the first line of the enemies' band holding the
-        ld a,(e_nb)             ; line, NZ; Z when none does
-        or a
-        ret z
-        ld b,a
-        ld a,(b_at)
-        ld hl,b_w0
-        add a,(hl)
-        ld d,a                  ; the line
-        ld e,0                  ; (the bands carry their lines)
-        ld hl,e_bands
-ba1:
-        ld a,e
-        add a,(hl)
-        ld c,a                  ; the band's first line
-        ld a,d
-        sub c
-        cp 16
-        jr c,ba2
-        inc hl
-        inc hl
-        djnz ba1
-        xor a
-        ret
-ba2:
-        ld c,(hl)
         or 1
         ret
 
@@ -771,28 +376,6 @@ rsu1:
         djnz rsu1
         pop ix
         pop bc
-        ret
-
-add_bands:                      ; IX -> bands, A = their base line (the anchor's, less the 216 rule's):
-        ld d,a                  ; each band's rows on its 16 lines
-        ld a,(ix+0)
-        or a
-        ret z
-        ld b,a
-        push ix
-ab1:
-        push bc
-        push de
-        ld a,d
-        add a,(ix+1)
-        ld c,(ix+2)
-        call add_iv
-        pop de
-        pop bc
-        inc ix
-        inc ix
-        djnz ab1
-        pop ix
         ret
 
 addl:   macro                   ; one line's count + C (add_iv's unrolled block)
@@ -1249,10 +832,8 @@ enr_dx:
         ld l,a
         ld b,080h               ; -32..-1: EC
         jr enr_x
-enr_hide:
-        ld a,(hide_y)
-        ld (de),a
-        ld l,0
+enr_hide:                       ; (off the plane or the play field's lines: no row, so no entry of the table
+        jr enr_skip             ; and no line of the budget's: cf2)
 enr_x:
         push hl
         ld hl,(rs_ptr)

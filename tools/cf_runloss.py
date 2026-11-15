@@ -17,6 +17,9 @@ Per tick, from the ROM's labels:
   ticks where a shot or bullet would lose a line holding its pixels (with --npz: each shot's and bullet's
   pattern rows from robocop_spr.npz, by the pattern slot in its row; without it, all 16 count as pixels).
 
+Reads builds before cf2 (sat_buf's rows in the arcade's order; cf2 puts his rows first, then the enemies',
+then the projectiles' tiers: msx/robosprites.asm).
+
 usage: cf_runloss.py [--npz robocop_spr.npz] NAME LABELS RUNPREFIX RAMBIN [NAME LABELS RUNPREFIX RAMBIN ...]
        (RUNPREFIX: OUT/TAG, whose _ram.txt and _st.txt the run wrote; RAMBIN: TRACE/TAG.ram)
 Prints a table per run and map, and the totals by map.

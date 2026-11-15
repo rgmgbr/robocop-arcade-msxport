@@ -129,3 +129,31 @@ scenery's loss), tools/cf_preview.py (the previews, sprites through tools/msxscr
   2. cf3: B;
   3. a test build for the user;
   4. map 2's remaining steps.
+
+## cf2, item A: characters first, built (2026-11-15; build/archive/m2/cf/cf2.md)
+V = measured on the lab runs (build/m2/cf/cf2/lab3: b4d's same-logic records replayed, the gate's scenes).
+- **The table, front to back:** an explosion's slot (list 4, as the arcade), the shots and bullets with room
+  on all their 16 lines (tier 1: in front of the characters, as the arcade draws them), RoboCop, the enemies
+  (the slot up high, then the street's: the arcade's order between them, kept), the shots and bullets with
+  room for their pixels' lines only (tier 2: behind the characters; the VDP leaves out only their empty
+  lines), the ITEM marker. A shot or bullet with no room for its pixels is not a sprite that tick (tier 3:
+  until item D draws it, it is left out as before).
+- **msx/budget.asm cut to what it needs** (its line work now msx/bud_far.asm in FAR4): the lines are counted
+  from the characters' rows as the table holds them, in the window of the projectiles' lines; no enemy pair
+  is cut for a shot, a bullet or the marker; a pair goes only where the characters alone pass 8 (both enemy
+  slots beside him) and for the table's 32. An enemy's rows off the plane take no entry and count on no
+  line (the motorcycle's parked rows and every enemy entering from an edge: cf1's side finding).
+- **The enemies' pairs cut** (ticks with a cut, of the ticks with an enemy, V, b4d -> cf2): map 1 76.1 ->
+  19.1 %, map 2 14.5 -> 0 %, map 3 79.4 -> 63.0 %, map 5 41.7 -> 33.3 %. What still cuts them is the
+  table's 32: RoboCop (12-14 rows) and two enemies with every pair pass it by themselves on 8 % of map 1's
+  ticks and 24 % of map 3's (cf1 counted the lines only), and the projectiles' entries come first.
+- **The projectiles** (V, the replays): tier 2 on 1-3 % of the ticks; tier 3 (no room for their pixels) map 1
+  336 on 252 ticks (8.5 %: 191 with one, 42 with two, 19 with three or more), map 2 76 on 74 (2.6 %), map 3
+  128 on 86 (4.5 %), map 5 290 on 231 (9.1 %): more than b4d left out (it cut the enemies' pairs for them).
+  Item D (the VDP) is what keeps them.
+- **Speed on the same course** (V, ticks/s over each replay's stretch before it parts): Expert +3.1 % (map 1),
+  +4.4 % (2), +3.2 % (3), -0.6 % (5); HB-F1XDJ +2.9, +2.0, +4.4, +2.7 %. The sprite code's share of the
+  Expert's time in the street was 23.2 % before and after a first cut (msx/prof samples): the line work
+  shrank, the tiers' work came in; the budget was not the 22.7 % of P0 any more.
+- **Logic:** the same over every tick, apart from known VDP gates (bm_on, fo_free) and en_room, where a dying
+  enemy no longer gives way to a projectile's line (gates_logic.txt: bcnt is now that gate's own bytes).

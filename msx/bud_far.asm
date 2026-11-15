@@ -1,0 +1,818 @@
+; msx/bud_far.asm (included by msx/far4.asm, run from FAR4 at A000h: msx/budget.asm bud_core and msx/
+; robosprites.asm robo_sprites map it): the sprite budget's line work and the projectiles' rows since cf2,
+; characters first (docs/CHARACTERS_FIRST.md, the user's decisions of 2026-11-15).
+;
+; The attribute table, front to back: the explosions' slots (list 4, on top as the arcade draws them), his
+; shots and the enemies' bullets that have room on all their 16 lines (tier 1: in front of the characters,
+; as the arcade draws them), RoboCop, the enemies (the slot up high, then the street's), the shots and
+; bullets whose lines have room for their pixels only (tier 2: behind the characters; the VDP leaves out
+; only their empty lines), the ITEM marker. A projectile with no room for its pixels is not a sprite this
+; tick (tier 3: shot_hid's bit, the bullet's +13 bit 1). No pair of an enemy is cut for a projectile or the
+; marker any more: only where the characters themselves pass 8 on a line (both enemy slots beside him: the
+; caps keep him and one enemy within 8) and for the table's 32 (his rows, the enemies', the projectiles
+; kept and the marker's: the enemies' pairs go, least gain first, then the projectiles last kept).
+;
+; The lines are counted from the characters' rows as robo_sprites put them in sat_buf (his, then the
+; enemies': a row parked off the plane counts on no line), in the window of the lines of every shot and
+; bullet on the plane, and of both enemy slots' rows when they share lines (wl_g).
+
+x_bud:                          ; (bud_core) the characters' rows in sat_buf: n_robo his, n_en the enemies'
+        xor a
+        ld (shot_hid),a
+        ld (sh_t2),a
+        ld (n_t2),a
+        ld (n_pj),a
+        ld h,a
+        ld l,a
+        ld (cut_mask),hl        ; (his pairs are never cut)
+        ld (en_cut),hl
+        call bw_find            ; the window (b_w0, b_wn: 0 none), NZ: the enemies share lines
+        push af
+        ld a,(b_wn)             ; its counts cleared, 8 at a time (bcnt is a page of its own)
+        or a
+        jr z,xb_t
+        add a,7
+        rrca
+        rrca
+        rrca
+        and 31
+        ld b,a
+        ld hl,bcnt
+        xor a
+xb0:
+        ld (hl),a
+        inc l
+        ld (hl),a
+        inc l
+        ld (hl),a
+        inc l
+        ld (hl),a
+        inc l
+        ld (hl),a
+        inc l
+        ld (hl),a
+        inc l
+        ld (hl),a
+        inc l
+        ld (hl),a
+        inc l
+        djnz xb0
+        if TAGSPR
+        ld a,4+VIEW_Y           ; the tag's sprites (tag_sat)
+        ld c,SPR0
+        call add_iv
+        endif
+        call br_rows            ; the characters' rows on their lines
+        pop af
+        call nz,bud_chars       ; (both enemies on his lines: the characters' own 8)
+        call bud_tiers          ; each shot's and bullet's place
+        jr bud32
+xb_t:
+        pop af
+bud32:                          ; the table's 32: his rows, the enemies' shown (their parked rows take none),
+        ld ix,r_nb              ; the projectiles kept, the marker's; over, an enemy's pair goes (any band,
+        call rows_sum           ; least gain first; a shown slot's: one row less each), then x_pjr leaves out
+        ld (b_rrows),a          ; the last projectiles past the 32 (tier 3)
+        ld a,(n_robo)
+        ld hl,n_en
+        add a,(hl)
+        ld hl,n_pj
+        add a,(hl)
+        ld hl,mk_n
+        add a,(hl)
+        sub 32-SPR0
+        ret c
+        ret z
+        ld (wl_lo),a            ; (the rows over)
+        ld de,0                 ; the pairs of a slot with no row shown are not cut (cut, they free none)
+        ld a,(db_blk+DR_NROWS)
+        or a
+        jr nz,b32a
+        ld a,(e_m0)
+        call mask_w
+        ex de,hl
+b32a:
+        ld a,(db_blk+DB_LEN+DR_NROWS)
+        or a
+        jr nz,b32b
+        ld a,(e_m)
+        call mask_w
+        push hl
+        ld a,(e_m0)
+        call mask_w
+        ld a,l
+        cpl
+        ld l,a
+        ld a,h
+        cpl
+        ld h,a
+        pop bc
+        ld a,l
+        and c
+        or e
+        ld e,a
+        ld a,h
+        and b
+        or d
+        ld d,a
+b32b:
+        ld (wl_g),de
+b32c:
+        ld de,(en_cut)
+        ld hl,(wl_g)
+        ld a,e
+        or l
+        ld e,a
+        ld a,d
+        or h
+        ld d,a
+        ld c,0FFh
+        ld hl,e_tl
+        ld a,(e_m)
+        ld b,a
+        call pick_pair
+        cp 0FFh
+        ret z
+        ld c,a
+        call bit_of
+        ld de,(en_cut)
+        ld a,e
+        or l
+        ld e,a
+        ld a,d
+        or h
+        ld d,a
+        ld (en_cut),de
+        ld hl,e_tl
+        ld b,0
+        add hl,bc
+        add hl,bc
+        ld a,(hl)
+        ld ix,e_nb
+        call band_dec
+        ld hl,wl_lo
+        dec (hl)
+        jr nz,b32c
+        ret
+
+mask_w:                         ; A = m (0-16): HL = its m low bits
+        ld hl,0
+        or a
+        ret z
+        ld b,a
+mw1:
+        scf
+        adc hl,hl
+        djnz mw1
+        ret
+
+bw_find:                        ; b_w0, b_wn: the lines of every shot and bullet on the plane, and of both
+        ld hl,0FFh              ; enemy slots' rows when they share lines (then NZ); b_wn 0: none. Lines
+        ld (wl_lo),hl           ; relative to hide_y + 24 (R#23 - 16: a row on the plane has its first
+        ld a,(db_blk+DR_NROWS)  ; line in 1-215 of them)
+        or a
+        jp z,bwf_no
+        ld a,(db_blk+DB_LEN+DR_NROWS)
+        or a
+        jp z,bwf_no
+        ld a,(n_robo)
+        add a,a
+        add a,a
+        ld l,a
+        ld h,sat_buf/256        ; the slot up high's rows
+        push hl
+        ld a,(db_blk+DB_LEN+DR_NROWS)
+        call wr_rows
+        ld hl,(wl_lo)
+        ld (wl_g),hl            ; (its lines: L first, H end; H 0: none)
+        ld hl,0FFh
+        ld (wl_lo),hl
+        pop hl
+        ld a,(db_blk+DB_LEN+DR_NROWS)
+        add a,a
+        add a,a
+        add a,l
+        ld l,a                  ; the street slot's
+        ld a,(db_blk+DR_NROWS)
+        call wr_rows
+        ld hl,(wl_lo)           ; L, H: the street slot's lines
+        ld de,(wl_g)            ; E, D: the slot up high's
+        ld a,h
+        or a
+        jr z,bwf_no
+        ld a,d
+        or a
+        jr z,bwf_no
+        ld a,e
+        cp h
+        jr nc,bwf_no
+        ld a,l
+        cp d
+        jr nc,bwf_no
+        ld a,e                  ; they share lines: the window holds both
+        cp l
+        jr nc,bwf1
+        ld l,a
+bwf1:
+        ld a,d
+        cp h
+        jr c,bwf2
+        ld h,a
+bwf2:
+        ld (wl_lo),hl
+        ld a,1
+        jr bwf3
+bwf_no:
+        ld hl,0FFh
+        ld (wl_lo),hl
+        xor a
+bwf3:
+        ld (wl_g),a
+        ld hl,sh_tab            ; his shots' rows
+        ld a,NSHOTS
+        call wr_rows
+        ld ix,eb_tab            ; the bullets on the plane
+        ld b,EB_N
+bwf4:
+        bit 0,(ix+13)
+        jr z,bwf5
+        ld a,(ix+14)
+        call wr_add
+bwf5:
+        ld de,EB_LEN
+        add ix,de
+        djnz bwf4
+        if TAGSPR
+        ld a,3+VIEW_Y
+        call wr_add
+        endif
+        ld hl,(wl_lo)
+        ld a,h
+        or a
+        jr z,bwf6
+        sub l
+        ld (b_wn),a
+        ld a,(hide_y)
+        add a,24
+        add a,l
+        ld (b_w0),a
+        ld a,(wl_g)
+        or a
+        ret
+bwf6:
+        xor a
+        ld (b_wn),a
+        ret
+
+wr_rows:                        ; HL -> rows (4 bytes, y first), A = their count: their lines into the window
+        or a
+        ret z
+        ld b,a
+wrr1:
+        ld a,(hl)
+        push hl
+        call wr_add
+        pop hl
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        djnz wrr1
+        ret
+
+wr_add:                         ; A = a sprite's y: its 16 lines into the window (wl_lo, wl_hi), unless no
+        ld hl,hide_y            ; line of it is on the plane (hide_y's among them)
+        sub (hl)
+        sub 23                  ; (y + 1) - (hide_y + 24)
+        ret z
+        cp 216
+        ret nc
+        ld hl,wl_lo
+        cp (hl)
+        jr nc,wra1
+        ld (hl),a
+wra1:
+        add a,16
+        inc hl
+        cp (hl)
+        ret c
+        ld (hl),a
+        ret
+
+br_rows:                        ; the characters' rows (sat_buf: his, the enemies') on their lines, a run of
+        ld a,(n_robo)           ; rows on one y at a time
+        ld hl,n_en
+        add a,(hl)
+        ret z
+        ld b,a
+        ld ix,sat_buf
+br1:
+        ld a,(ix+0)
+        ld c,0
+br2:
+        inc c
+        inc ix
+        inc ix
+        inc ix
+        inc ix
+        dec b
+        jr z,br3
+        cp (ix+0)
+        jr z,br2
+br3:
+        push bc
+        call cp_hide
+        jr z,br4
+        inc a
+        call add_iv
+br4:
+        pop bc
+        ld a,b
+        or a
+        jr nz,br1
+        ret
+
+bud_chars:                      ; each enemy band: over 8 on a line (the characters alone), its pair that
+        ld a,(e_nb)             ; gains least goes to its one-layer version (none left: the VDP leaves out
+        or a                    ; the later rows there; x_en_room may let a dying enemy go)
+        ret z
+        ld b,a
+        ld ix,e_bands
+bch1:
+        push bc
+bch2:
+        ld a,(ix+0)
+        call band_max
+        cp 9
+        jr c,bch3
+        ld (b_at),hl
+        ld c,(ix+0)
+        call cut_pair_c
+        jr nz,bch2
+bch3:
+        inc ix
+        inc ix
+        pop bc
+        djnz bch1
+        ret
+
+bud_tiers:                      ; each shot on the plane, then each bullet: tier 1 when its 16 lines have room
+        xor a                   ; (a sprite before the characters), else tier 2 when the lines of its pixels
+        ld (n_t2),a
+        ld ix,sh_tab
+        ld c,1                  ; have room (sh_t2, +13 bit 2: after them), else tier 3 (shot_hid, +13 bit 1:
+        ld b,NSHOTS             ; no sprite this tick)
+bt1:
+        push bc
+        ld a,(ix+0)
+        call cp_hide
+        jr z,bt9
+        ld e,(ix+3)             ; (its kind)
+        call bt_one
+        pop bc
+        push bc
+        jr z,bt8
+        dec a
+        jr nz,bt3
+        ld a,(sh_t2)
+        or c
+        ld (sh_t2),a
+        ld hl,n_t2
+        inc (hl)
+        jr bt8
+bt3:
+        ld a,(shot_hid)
+        or c
+        ld (shot_hid),a
+        jr bt9
+bt8:
+        ld hl,n_pj
+        inc (hl)
+bt9:
+        inc ix
+        inc ix
+        inc ix
+        inc ix
+        pop bc
+        sla c
+        djnz bt1
+        ld ix,eb_tab
+        ld b,EB_N
+bt11:
+        push bc
+        bit 0,(ix+13)
+        jr z,bt19
+        call eb_kind
+        ld e,a
+        ld a,(ix+14)
+        call bt_one
+        jr z,bt18
+        dec a
+        jr nz,bt13
+        set 2,(ix+13)
+        ld hl,n_t2
+        inc (hl)
+        jr bt18
+bt13:
+        set 1,(ix+13)
+        ld hl,eb_cnt
+        dec (hl)
+        jr bt19
+bt18:
+        ld hl,n_pj
+        inc (hl)
+bt19:
+        ld de,EB_LEN
+        add ix,de
+        pop bc
+        djnz bt11
+        ret
+
+bt_one:                         ; A = a projectile's sprite y, E = its kind: Z (A 0) tier 1, its 16 lines
+        inc a                   ; counted; NZ: A 1 tier 2, its lines under 8 counted; A 2 tier 3
+        ld (wl_lo),a            ; (its first line: the window's bytes are free once it is found)
+        ld b,16
+        push de
+        call lines_ok
+        pop de
+        jr nz,bto2
+        ld a,(wl_lo)
+        ld c,1
+        call add_iv
+        xor a
+        ret
+bto2:
+        ld a,e
+        call pj_pix             ; D = its first line with pixels, E = to its last
+        ld a,(wl_lo)
+        add a,d
+        ld b,e
+        call lines_ok
+        ld a,2
+        ret nz
+        ld a,(wl_lo)
+        call add_sat
+        ld a,1
+        or a
+        ret
+
+lines_ok:                       ; A = a first line, B = lines (1-16): Z when each of them holds under 8 sprites
+        ld hl,b_w0              ; (the window holds every projectile's lines)
+        sub (hl)
+        ld l,a
+        ld h,bcnt>>8
+        ld a,(b_wn)
+        ld c,a
+lok1:
+        ld a,l
+        cp c
+        jr nc,lok2
+        ld a,(hl)
+        cp 8
+        jr nc,lok_no
+lok2:
+        inc l
+        djnz lok1
+        xor a
+        ret
+lok_no:
+        or 1
+        ret
+
+add_sat:                        ; A = a first line: one more sprite on each of its 16 lines that holds under 8
+        ld hl,b_w0              ; (a tier 2 row: the VDP leaves it out where 8 are before it; no line passes
+        sub (hl)                ; 8 for x_en_room's test)
+        ld l,a
+        ld h,bcnt>>8
+        ld a,(b_wn)
+        ld c,a
+        ld b,16
+as1:
+        ld a,l
+        cp c
+        jr nc,as2
+        ld a,(hl)
+        cp 8
+        jr nc,as2
+        inc (hl)
+as2:
+        inc l
+        djnz as1
+        ret
+
+pj_pix:                         ; A = a projectile's sprite kind: D = its pattern's first row with pixels, E =
+        bit 7,a                 ; its rows to its last (SPR_SHOTS' record in the head's bank; weapon 2's
+        jr nz,pjx16             ; sprites, kinds 80h and 90h: all 16)
+        push af
+        ld a,(spr_hb)
+        call map8
+        pop af
+        ld l,a
+        ld h,0
+        ld e,l
+        ld d,h
+        add hl,hl
+        add hl,de
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl               ; 48 kind
+        ld de,08000h+SPR_SHOTS
+        add hl,de               ; its pattern: rows 0-15 the left half, 16-31 the right
+        ld de,0FF00h            ; D: the first row with pixels (FFh none), E: the last + 1
+        ld c,0
+pjx1:
+        ld b,(hl)
+        push hl
+        ld a,l
+        add a,16
+        ld l,a
+        adc a,h
+        sub l
+        ld h,a
+        ld a,(hl)
+        or b
+        pop hl
+        jr z,pjx3
+        ld a,d
+        inc a
+        jr nz,pjx4
+        ld d,c
+pjx4:
+        ld e,c
+        inc e
+pjx3:
+        inc hl
+        inc c
+        ld a,c
+        cp 16
+        jr c,pjx1
+        ld a,d
+        inc a
+        jr z,pjx16
+        ld a,e
+        sub d
+        ld e,a
+        ret
+pjx16:
+        ld de,16
+        ret
+
+; --- the projectiles' rows (robo_sprites, after the characters' in sat_buf) and their colour rows
+x_pjr:                          ; DE -> after the characters' rows: tier 1's rows (n_s1 shots, then n_b1
+        xor a                   ; bullets), then tier 2's; n_sh and n_eb count both tiers'. Within the table's
+        ld (n_sh),a             ; 32: one past it is left out (tier 3)
+        ld (n_eb),a
+        ld a,(n_robo)
+        ld hl,n_en
+        add a,(hl)
+        ld hl,mk_n
+        add a,(hl)
+        add a,SPR0-32
+        neg
+        jp p,pjr0
+        xor a
+pjr0:
+        ld (wl_hi),a            ; (the room left)
+        ld c,0
+        call pjr_t
+        ld a,(n_sh)
+        ld (n_s1),a
+        ld a,(n_eb)
+        ld (n_b1),a
+        ld a,(n_t2)
+        or a
+        ret z
+        ld c,1
+pjr_t:                          ; C = 0 (tier 1) or 1 (tier 2): its shots' rows, then its bullets'
+        ld ix,sh_tab
+        ld b,1                  ; (the shot's bit)
+pjr1:
+        ld a,(ix+0)
+        call cp_hide
+        jr z,pjr3
+        call pj_shtier
+        jr nz,pjr3
+        ld hl,wl_hi
+        ld a,(hl)
+        or a
+        jr nz,pjr2
+        ld a,(shot_hid)         ; (no room: tier 3)
+        or b
+        ld (shot_hid),a
+        ld a,b
+        cpl
+        ld hl,sh_t2
+        and (hl)
+        ld (hl),a
+        jr pjr3
+pjr2:
+        dec (hl)
+        ld a,(ix+0)
+        ld (de),a
+        inc de
+        ld a,(ix+1)
+        ld (de),a
+        inc de
+        ld a,(ix+2)
+        ld (de),a
+        inc de
+        xor a
+        ld (de),a
+        inc de
+        ld hl,n_sh
+        inc (hl)
+pjr3:
+        inc ix
+        inc ix
+        inc ix
+        inc ix
+        sla b
+        ld a,b
+        cp 1<<NSHOTS
+        jr c,pjr1
+        ld a,c                  ; (the bullets' +13 bits 0-2 wanted: 1 tier 1, 5 tier 2)
+        add a,a
+        add a,a
+        inc a
+        ld c,a
+        ld ix,eb_tab
+        ld b,EB_N
+pjr5:
+        ld a,(ix+13)
+        and 7
+        cp c
+        jr nz,pjr6
+        ld hl,wl_hi
+        ld a,(hl)
+        or a
+        jr nz,pjr7
+        set 1,(ix+13)           ; (no room: tier 3)
+        res 2,(ix+13)
+        ld hl,eb_cnt
+        dec (hl)
+        jr pjr6
+pjr7:
+        dec (hl)
+        ld a,(ix+14)
+        ld (de),a
+        inc de
+        ld a,(ix+15)
+        ld (de),a
+        inc de
+        call eb_kind
+        add a,EB_SLOT-5
+        add a,a
+        add a,a
+        ld (de),a
+        inc de
+        xor a
+        ld (de),a
+        inc de
+        ld hl,n_eb
+        inc (hl)
+pjr6:
+        push de
+        ld de,EB_LEN
+        add ix,de
+        pop de
+        djnz pjr5
+        ret
+
+pj_shtier:                      ; B = a shot's bit, C = a tier (0, 1): Z when the shot is a sprite of that tier
+        ld a,(shot_hid)
+        and b
+        ret nz                  ; (tier 3)
+        ld a,(sh_t2)
+        and b
+        jr z,pst1
+        ld a,1
+pst1:
+        cp c
+        ret
+
+x_pjc:                          ; E = the set: the projectiles' colour rows at their places, tier 1's from
+        ld a,(n_s1)             ; sh_place, tier 2's from p2_place (each its shots', then its bullets'; the
+        ld hl,n_b1              ; bullets' EC bit on every line); a tier with no row passed by
+        add a,(hl)
+        jr z,pjc_2
+        ld a,(sh_place)
+        ld c,0
+        call pjc_t
+pjc_2:
+        ld a,(n_sh)
+        ld hl,n_eb
+        add a,(hl)
+        ld hl,n_s1
+        sub (hl)
+        ld hl,n_b1
+        sub (hl)
+        ret z
+        ld a,(p2_place)
+        ld c,1
+pjc_t:
+        push de
+        push bc
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld a,e
+        or a
+        ld bc,02C00h            ; 1EC00h
+        jr z,pjc0
+        ld bc,02800h            ; 1E800h
+pjc0:
+        add hl,bc
+        ld a,7
+        call vram_ati
+        ld a,(spr_hb)           ; (their colour rows: the head's, x_map_set's bank)
+        call map8
+        pop bc
+        ld ix,sh_tab
+        ld b,1
+pjc1:
+        ld a,(ix+0)
+        call cp_hide
+        jr z,pjc3
+        call pj_shtier
+        jr nz,pjc3
+        push bc
+        ld l,(ix+3)             ; the kind
+        bit 7,l                 ; (80h, 90h: weapon 2's sprites, their rows in w2_col: msx/solids.asm
+        jr nz,pjc_w2            ; x_sd_w2d)
+        ld h,0
+        ld e,l
+        ld d,h
+        add hl,hl
+        add hl,de
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl               ; 48 kind
+        ld de,08000h+SPR_SHOTS+32
+        add hl,de
+pjc_o:
+        ld c,VDP_DATA
+        call outi16
+        pop bc
+pjc3:
+        inc ix
+        inc ix
+        inc ix
+        inc ix
+        sla b
+        ld a,b
+        cp 1<<NSHOTS
+        jr c,pjc1
+        ld a,c
+        add a,a
+        add a,a
+        inc a
+        ld c,a
+        ld ix,eb_tab
+        ld b,EB_N
+pjc5:
+        push bc
+        ld a,(ix+13)
+        and 7
+        cp c
+        jr nz,pjc7
+        call eb_kind
+        ld l,a
+        ld h,0
+        ld e,l
+        ld d,h
+        add hl,hl
+        add hl,de
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl               ; 48 kind
+        ld de,08000h+SPR_SHOTS+32
+        add hl,de
+        ld a,(ix+13)
+        and 080h
+        ld c,a
+        ld b,16
+pjc6:
+        ld a,(hl)
+        or c
+        out (VDP_DATA),a
+        inc hl
+        djnz pjc6
+pjc7:
+        ld de,EB_LEN
+        add ix,de
+        pop bc
+        djnz pjc5
+        pop de
+        ret
+pjc_w2:
+        ld a,l
+        add a,(w2_col&255)-080h
+        ld l,a
+        ld h,w2_col/256
+        jr pjc_o

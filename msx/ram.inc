@@ -520,6 +520,18 @@ b_room:    equ BUD+230         ; the enemies' rows that fit in the table
 shot_hid:  equ BUD+233         ; bit k: shot k left out this tick (its line would pass 8)
 bx_a:      equ BUD+234         ; box_hit's boxes: centre x, y (words), half w, h
 bx_b:      equ BUD+240
+; characters first (cf2, msx/bud_far.asm): the projectiles' tiers and rows this tick
+sh_t2:     equ BUD+246         ; bit k: shot k a sprite behind the characters (tier 2: room for its pixels'
+                               ;   lines only); shot_hid's bit k: no sprite (tier 3); neither: tier 1
+n_s1:      equ BUD+247         ; tier 1's rows: his shots', then the bullets' (n_sh and n_eb: both tiers')
+n_b1:      equ BUD+248
+p2_place:  equ BUD+249         ; tier 2's first attribute (sh_place, b_place: tier 1's shots' and bullets')
+n_pj:      equ BUD+250         ; the shots and bullets kept as sprites (tiers 1-2: the table's 32)
+wl_lo:     equ BUD+251         ; the window's lines found (msx/bud_far.asm bw_find), relative to hide_y + 24:
+wl_hi:     equ BUD+252         ;   its first, its end
+wl_g:      equ BUD+253         ; word: the slot up high's lines, then 1 when both slots share lines, then
+                               ;   the pairs the table's 32 may not cut (a slot with no row shown)
+n_t2:      equ BUD+255         ; the projectiles of tier 2 this tick (0: x_pjr and x_pjc pass it by)
 flip_wait: equ VARS+240        ; V9938: 1 from a page flip until the VBL shows it
 tk_left:   equ VARS+241        ; P7 (msx/game.asm main): the ticks this picture may still run,
 tk_n:      equ VARS+242        ;   the ticks it has run (msx/far2.asm x_cad_set's next rule),
