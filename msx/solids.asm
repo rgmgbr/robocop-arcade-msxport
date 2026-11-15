@@ -1074,3 +1074,32 @@ swj1:
         xor a
         ld (rx_f),a
         ret
+
+x_sd_w2new:                     ; (shot_new, weapon 2: wp_cur 2) its shot (MAP2_TRUTH.md 4.9, 2.11): weapon 0's
+        xor a                   ; from the gun's muzzle with weapon 0's speeds, its code 8 + aim (RAM3's
+        ld (wp_cur),a           ; shot_kind3, shot_vel3: weapon 0's sprite for now, its own boxes,
+        ld a,(r_nshots)         ; shot_boxes2), its slots' marks cleared (sh_hit: it goes through each
+        ld b,a                  ; object once), one round of 30 (BCD); at none, weapon 0 again. One alive
+        push bc                 ; (x_w_room); its sound $09 (r_attack: 60h + 2)
+        call shot_new
+        pop bc
+        ld a,2
+        ld (wp_cur),a
+        ld a,(r_nshots)
+        cp b
+        ret z                   ; (no free slot)
+        ld a,(ix+0)
+        add a,8
+        ld (ix+0),a
+        call w2_bit
+        ld (hl),0
+        ld a,(wp_ammo)
+        sub 1
+        daa
+        ld (wp_ammo),a
+        ret nz
+        xor a                   ; none left: weapon 0
+        ld (wp_cur),a
+        ld a,080h
+        ld (wp_ammo),a
+        ret

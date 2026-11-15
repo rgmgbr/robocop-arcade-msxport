@@ -175,8 +175,9 @@ j_edf:       jp x_edf
 
         ds RAM3_END-160-$       ; the tables at RAM3's end (msx/equ.inc)
 j_shot_kind3:                   ; a shot's sprite by its code: weapon 0 by aim (up 2, up-right 3, right 0,
-        db 2, 3, 0, 0, 0, 1, 1, 4       ; left 1, up-left 4), then weapon 1 by direction (16 + 0-15):
-        db 0, 0, 0, 0, 0, 0, 0, 0       ; the nearest of those
+        db 2, 3, 0, 0, 0, 1, 1, 4       ; left 1, up-left 4), weapon 2 by aim (8 + aim, F5's b4b: weapon 0's
+        db 2, 3, 0, 0, 0, 1, 1, 4       ; sprites and boxes' kinds, its own boxes), then weapon 1 by direction
+                                        ; (16 + 0-15): the nearest of those
         db 2, 2, 3, 0, 0, 0, 0, 0
         db 2, 1, 1, 1, 1, 1, 4, 2
 j_shot_vel3:                    ; a shot's speed (x, y; 8.8) by its code: weapon 0's measured (= $11322 x
@@ -188,8 +189,14 @@ j_shot_vel3:                    ; a shot's speed (x, y; 8.8) by its code: weapon
         dw 0, 0
         dw -00C00h, 0
         dw -00880h, -00B40h
-        dw 0, 0, 0, 0, 0, 0, 0, 0
-        dw 0, 0, 0, 0, 0, 0, 0, 0
+        dw 0, -01000h           ; weapon 2 (8 + aim): weapon 0's speeds (MAP2_TRUTH.md 2.11)
+        dw 00880h, -00B40h
+        dw 00C00h, 0
+        dw 0, 0
+        dw 0, 0
+        dw 0, 0
+        dw -00C00h, 0
+        dw -00880h, -00B40h
         dw 00000h, -00E00h      ; direction 0 (up)
         dw 00428h, -00CE8h
         dw 00770h, -009D8h      ; 2 (up-right)

@@ -1064,6 +1064,22 @@ msx/fojob.asm (FAR5), msx/vscroll_far.asm (FAR2); build/archive/m2/f5a/a8a9.md h
   shot_new's weapon 2 path in FAR6 through a stub (RAM3 is full), en_hits's damage by code and
   pass-through (+25 fixed).
 
+- **As built (F5's b4b, 2026-11-15): weapon 2's logic, its picture not yet.** Shot codes 8-15 (8 + aim:
+  RAM3's empty rows, weapon 0's kinds and speeds); shot_new's weapon 2 path is msx/solids.asm sd_w2new (FAR6,
+  through the overlay's stub sdc_w2: weapon 2 exists only in maps 2-7): weapon 0's shot from the muzzle, its
+  code + 8, its sh_hit marks cleared, a round of 30 (BCD), at none weapon 0 again; one alive (x_w_room), sound
+  $09 (r_attack's 60h + 2). The hits: the fixed code's shot_hit and FAR6's th_scan take codes 8-15 as weapon
+  2 (th_wpn): their own boxes (shot_boxes2: across (0, 0, 24, 4), up (0, 0, 6, 32), the diagonals two of 8 x 8),
+  through the object, once a slot (sh_hit), damage 4, no sound; no ground stop. Fixed code +154 with W2-07
+  (below). **Left:** its picture (two sprites, 32 x 16 across, 16 x 32 up, 32 x 32 diagonal, in slots 59-60)
+  and its HUD icon (a second cell): the shot is drawn with weapon 0's sprite for now (tools/checkframe.py
+  models that), the HUD shows weapon 1's icon with the count; it is freed off the screen (camera + 8 to
+  + 263) where the arcade keeps it to camera + 304.
+- **W2-07 as built (F5's b4b):** in maps 2-7 a weapon 0 or 1 shot is spent where its point is $81 ground (the
+  street's cells or a solid's box: gnd_probe's 3), checked after each move (shots_move); weapon 2's never.
+  Map 1 keeps its shots as they are (the brief: map 1's logic unchanged). The arcade leaves a spent shot 3
+  ticks where it stopped; the port takes it off at once, as for a hit.
+
 ### 7.5 $01's first action, v2 and v5; $1D v2
 
 - $01's $FF/$FE (5.2): in o1_ai (obj01.asm:9) `ld a,(en_act) / cp 0FEh / jp nc,o1_first_x` (+7
