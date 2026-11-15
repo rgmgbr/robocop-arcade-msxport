@@ -954,6 +954,9 @@ msx/fojob.asm (FAR5), msx/vscroll_far.asm (FAR2); build/archive/m2/f5a/a8a9.md h
   tick); her death's effects run from score_add's hook (x_ty_pts: ho_died); the shake alternates per picture
   (R#23 and every sprite row by +-4, so the sprites stay still), counted per tick by FAR's x_ed_tick;
   RoboCop's state 2 in FAR4 (msx/cold_far.asm). Not done: the taker's hit flash on his VDP picture.
+- **As built (b4d, 2026-11-15): RoboCop's head-down pose** (the user's yes): maps 2-7's whole-body slot $20 holds
+  his standing legs $0A with the torso $20 (tools/msxsprites.py BODY_M27; stage 1's slot frozen); x_st_two
+  shows it where spr_hb is maps 2-7's head, and leaves the hit's flash to run out as player_st2 does.
 
 ### 7.2 $09, the chainsaw thug (sprites at 75 %)
 
@@ -985,6 +988,13 @@ msx/fojob.asm (FAR5), msx/vscroll_far.asm (FAR2); build/archive/m2/f5a/a8a9.md h
   en_fire +$1C, en_anim +$3B, en_ticks +$3E, en_ph +$3D/+$3C, en_svf his way, en_svx the take-off's y,
   en_scr bit 0 the high part. The death's poses as MAME's runs (frame 18 for 16 ticks: gone 55 ticks after
   the kill; CS-10's "17" counts the tick it goes).
+- **As built (b4d, 2026-11-15): his look.** The user: "todo sem paleta perdida na imagem". Bands ending on his
+  line needed 3 boxes abreast on his torso (44 px), so no OR pair there: his lines averaged into map 2's dark
+  brown 211 and grey. His pictures now take the free layouts of tools/m27.py FREE_LAYOUT (tools/freelay.py:
+  16 x 16 boxes at any dy, each pixel drawn by one box, at most 3 sprites a line, 10 a picture, 8 bands, no box
+  at dy -6 where the 216 rule would lift a frame on the streets), so most lines hold a pair; his suit's
+  highlight 683800 is the orange 421 (m27.TYPE_PEN_AS). The engine is unchanged: the budget counts each band's
+  rows on its own 16 lines, overlapping or not.
 
 ### 7.3 $0A, $0B as tiles; $11 and the crates as solids
 

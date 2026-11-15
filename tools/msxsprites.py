@@ -121,6 +121,12 @@ TORSOS = [0x48, 0x00, 0x01, 0x02, 0x03, 0x04, 0x15, 0x16, 0x17]
 # (71,71,71), 6 (90,104,123) -> 13 (123,123,123).
 GUN_GREY = {0x00: ([(-44, -42, 8), (-41, -39, 11)], {4: 10, 5: 12, 6: 13})}
 BODIES = list(range(0x1E, 0x29)) + list(range(0x2F, 0x48))
+# Maps 2-7 only: whole-body slots that hold a composition of legs and a torso instead (F5's b4d, PR-15). The
+# torso $20 (head down, gun lowered) is no whole body: the arcade draws it over the walk's legs in his
+# state 2, a hostage's death (player_frames $18E8C, state 2 at $19102: the legs $18FF4, the lift $19060,
+# then the torso $20). Stage 1 has no hostage and keeps its slot as it is (frozen); the engine shows the
+# slot in maps 2-7 only (msx/cold_far.asm x_st_two), with his standing legs $0A (lift 0).
+BODY_M27 = {0x20: (0x0A, 0x20)}
 BANK = 0x2000
 POOL_PER_BANK = BANK // 48
 
@@ -579,6 +585,10 @@ def main(argv: list[str]) -> int:
     body = {}
     for b in BODIES:
         for left in (False, True):
+            if maps27 and b in BODY_M27:
+                legs, t = BODY_M27[b]
+                body[(b, left)] = add(("body", b, left), [(frs[legs], 0, left), (frs[t], lift(legs), left)])
+                continue
             body[(b, left)] = add(("body", b, left), [(frs[b], 0, left)])
 
     # the pool and the records

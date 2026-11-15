@@ -1752,6 +1752,54 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
      bar.
 - **Tokens:** b4c 715k (352 calls); round 2's agents so far 5.15M.
 
+**b4d's step (2026-11-15; report build/archive/m2/f5/b4d.md, lab build/m2/f5/b4d):** the main thread narrowed it to
+item 1, then item 7 (the user's yes), then the gate; items 2-6 go to the next step.
+- **1. The chainsaw thug's look** (the user: "todo sem paleta perdida na imagem"; F5_DESIGN 7.2 "As built (b4d)"):
+  at 75 % his walk is 44 px wide, so the bands ending on his line needed 3 boxes abreast on his torso and, at 3
+  sprites a line, no OR pair: one colour a 16-px line averaged his rust-orange suit, grey arm, orange gloves and
+  dark saw into map 2's own dark brown 211 and grey blocks, lost on the bricks (100, 110, black). No line of his
+  walk is wider than 32 px: tools/freelay.py finds each frame a free layout (boxes at any dy, a pixel drawn by one
+  box, at most 3 sprites a line; the best of the 16 band phases, then annealing), stored in tools/m27.py
+  FREE_LAYOUT and applied by tools/msxenemies.py; TYPE_PEN_AS gives his suit's highlight the orange 421 (its hue)
+  instead of the golden 321. The conversion's error -27 % (the walk's frames 1, 3-5, 7, 8 -45 to -49 %; 2 and 6 as
+  they were, their bands already paired; the thrust 11-12 -7 %); 3 pairs a walk frame. FREE_NOT_DY
+  keeps every frame off dy -6 (the 216 rule on the streets' line: a frame a line above the others). Previews
+  build/m2/f5/b4d/previews/chainsaw.png (every frame: the arcade, as built, the nearest colours, b4d),
+  chainsaw_scene_upper.png and chainsaw_scene_death.png (dumps, before and after), chainsaw_scene_lower_sim.png
+  (simulated). EN2 9 -> 10 banks (pool 1,250 -> 1,312); ROM budget 179 of 256. The other types' pictures byte for
+  byte. Lab (s9, Expert and C-BIOS MSX2): 30 dumps exact, his logic the same tick for tick; his pairs cut 0 ticks
+  standing (as before), 179 of 877 with RoboCop firing every 0.2 s (before 153 of 893). After the merge:
+  `make m27enemies`. For the user before the test build.
+- **7. RoboCop's head-down pose for a hostage's death** (PR-15; the user's yes, 2026-11-15: "sim faça a questao do
+  robocop com os sprites envergonhado"): the arcade's state 2 draws the torso $20 over the walk's legs ($19102: the
+  legs $18FF4, the lift $19060). tools/msxsprites.py --m27 (BODY_M27) puts his standing legs $0A with the torso $20
+  in maps 2-7's whole-body slot $20 (compositions 184, 185: a changed record in the delta, 50 -> 52; every other
+  composition byte for byte; stage 1's blob untouched); msx/cold_far.asm x_st_two shows it where the head is maps
+  2-7's (spr_hb), b2's legs $0A with the torso $48 elsewhere, and keeps the hit's flash running (player_st2 clears
+  $FFB254-$FFB257 only: MAME shows him green in his first ticks bowed). FAR4 +6 bytes. Lab (state 2 forced at
+  31.0 s, the Expert and the C-BIOS MSX2): compositions 184/185 for the state's ticks, then 20/42 as before; 21
+  dumps exact. The legs are $0A whatever the walk's step (the arcade's are the step's: one slot a facing).
+  Previews build/m2/f5/b4d/previews/headdown.png (the arcade, MAME, the MSX before and after) and
+  headdown_scene.png. After the merge: `make m27sprites`.
+- **The gate** (build/m2/f5/b4d/gate_b4d, against ref_b4c; game_b4d 89ecb9d6..., cheat game_b4dc b526ccc4...): **21
+  PASS, 0 FAIL.** Every picture exact (map 1 61, maps 2, 3, 5 92, the light 20, the cheat chain 8, m2s 225 of 225);
+  the VDP rules (the interrupt delay's worst 81.3 T, as b4c), too fast 0, audit, Pico+ 0, the front, the tunes, the
+  texts; speed 39 of 39 rows none slower (the shared rows' numbers b4c's: e_m2 30-63 s 15.2 ticks/s, longest gap 300
+  ms), holds, stops. Same logic (b4d_samelogic.txt, trram.py): the replays of the base's records on b4d against b4c's
+  own replays, all 8 the same over every tick (maps 1, 2, 3, 5; the Expert and the HB-F1XDJ), no parting. The gate's
+  scenes show neither the chainsaw thug nor a hostage's death: the labs above check those (while he is on screen
+  -2.1 to -2.3 % ticks/s, the longest tick +2 to +6 ms: his pictures' pairs).
+- **Sizes** (TAG=93, cheat): fixed 16,161 (16,184): 223 (200) free, unchanged; FAR4 1,294 (+6); FAR5 678 and FAR6
+  2,371 free, RAM3 36, RAM2 29, the overlay 2, F350h-F37Fh 48, unchanged; RoboCop's delta 11,824 bytes of its 2
+  banks (+176); EN2 10 banks (+1); ROM budget **179 of 256**.
+- **Make targets after the merge:** `make m27sprites`, `make m27enemies`, then `make rom TAG=93` (89ecb9d6...) and
+  with `CHEAT=1 INVULN=1` (b526ccc4...); `make test` 117 OK (1 skipped) on b4d's build tree. A new reference, if
+  accepted: report.py ... --save-ref on gate_b4d.
+- **Left for the next step** (BRIEF_b4d's items 2-6): weapon 2's shot colours; the drum's flight (SO-05, the VDP's);
+  a crate broken under the taker's box; T1-07 with the stuck street $01; the checks CS-09, W2-03, T4-05, BR-07 and
+  T1-11's solids. Also: a real dump of the chainsaw thug on the lower street (record 61; the lab walk stops at the
+  bar at x 770: b4c's sb_on plan breaks it), and the walk's step in his state 2 (legs $0A always).
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
