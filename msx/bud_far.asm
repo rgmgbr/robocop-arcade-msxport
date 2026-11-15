@@ -371,7 +371,8 @@ bt1:
         and c
         jr nz,bt3
         ld e,(ix+3)             ; (its kind)
-        call bt_one
+        ld a,(ix+0)             ; (its y: cf2d's test above took A, and every shot was judged at y 0, tier 1
+        call bt_one             ; with its lines never counted: a 9th sprite on them, cf2e)
         pop bc
         push bc
         jr z,bt8

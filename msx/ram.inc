@@ -664,7 +664,9 @@ W2_END:    equ w2_px+2
 pv_due:    equ W2_END          ; bit 7: D on in this map (x_pv_init); bit 0: the picture's job due (feed_step);
                                ;   PV_FLAGS, this picture's (x_pv_pic): bit 1 the last picture's job never ran
                                ;   (its projectiles stood a picture), bit 2 a switch-in not drawn (checkframe
-                               ;   fails a dump with either)
+                               ;   fails a dump with either); cf2e: bit 3 D's own commands under way (none
+                               ;   recorded), bit 4 another object's command recorded (it met D's boxes' lines:
+                               ;   x_pv_fix repairs them once it is done)
 PV_FLAGS:  equ 6
 pv_sh:     equ W2_END+1        ; bit k: his shot k drawn by the VDP for the rest of its life
 pv_eb:     equ W2_END+2        ; bit k: bullet k likewise
@@ -675,7 +677,10 @@ pv_slot:   equ W2_END+3        ; PV_N x 4: each projectile's last place (his sho
                                ;   first row's line, its kind (pv_sb's plane); FFh in the fourth byte: none
 PV_N:      equ NSHOTS+EB_N
 pv_sb:     equ pv_slot+4*PV_N  ; word: the sprite plane's left edge (spr_base) of the places kept
-PV_END:    equ pv_sb+2
+pv_ly0:    equ pv_sb+2         ; (cf2e) the page lines of the boxes drawn: the first, then the end (0: none;
+pv_ly1:    equ pv_sb+3         ;   msx/pvdp.asm pv_span: vdp_cmd_go's filter)
+pv_dy0:    equ pv_sb+4         ; word: the first band's DY of a command recorded for x_pv_fix (pv_due bit 4)
+PV_END:    equ pv_sb+6
 ; maps 2-7's solids (F5's b4b, msx/solids.asm). No new name lies over bytes the same-logic check compares
 ; (tools/gate/trram.py names bytes by labels: map 1's words lie in MAPRAM): their state is addressed from
 ; H_BLK and PAL_RAM by offsets (SDO_*, SDR_*); their count is the byte after cr_jk, cr_jk+1 (E9FFh: 0 none,
@@ -717,8 +722,10 @@ SO_LEN:    equ 16
 ; m2/f5/b4c.md). 32 bytes at least must lie between it and PCM_ISR's routine under the stack.
 ; cf2d (item D, msx/pvdp.asm: its job's frame of 117 bytes on the stack): 177-201 bytes in map 1's play (the
 ; same-logic replays on the Expert, the HB-F1XDJ, the C-BIOS MSX2 and the FS-A1GT, CE52h-CFCEh painted at the
-; first picture: the lowest byte written CF06h; build/archive/m2/cf/cf2d.md)
-STK_DEEP:  equ 201
+; first picture: the lowest byte written CF06h; build/archive/m2/cf/cf2d.md). cf2e (its frame 130 bytes,
+; x_pv_fix's 39 under another object's vdp_cmd_go): 194-212 bytes on the same replays of map 1 on the six
+; machines (the FS-A1GT's Z80 too), the lowest byte written CEFBh (build/archive/m2/cf/cf2e.md)
+STK_DEEP:  equ 212
         if (PV_END > 0F380h) | (cmd_bh-last_cmd-18) | (STK_TOP-STK_DEEP-32 < PCM_ISR+PCM_ISR_MAX) | ((w2_col&255)+32 > 256)
         error "msx/ram.inc: the variables past F37Fh (PV_END), last_cmd .. cmd_bh not 19 bytes, under 32 bytes between the stack's deepest (STK_TOP - STK_DEEP) and PCM_ISR's routine, or w2_col across a page"
         endif

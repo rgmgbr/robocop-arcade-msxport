@@ -289,3 +289,24 @@ V = measured, I = inferred.
   gunman up high in object palette 8 since fid2's courses: b4d's run neither), 48-49 (the flags are new) and 52
   (no tier-2 projectile over a character in the run's dumps): run on the final build. cf2's budget mask lies inside
   RAM the older words already mask (E3E8h-E40Fh), so no control can stand beside it.
+- **2. The tiers' line count** (V): cf2d's test of pv_sh in bud_tiers took A, so every shot was judged at y 0: tier 1
+  with its lines never counted, and a later projectile (or the characters) made a 9th sprite on them (the Expert's
+  ticks 375-379, the HB-F1XDJ's 388-391). Its y is loaded again before bt_one. Every picture of the lab's replays
+  checked as the VDP shows the table (build/m2/cf/cf2e/tools/tiers9.py: the characters and tier 1 never past 8 on a
+  play-field line, tier 2's pixel lines with room): 0 faults in 10,848 pictures (map 1 on the six machines, maps 2,
+  3, 5 on the Expert and the HB-F1XDJ; cf2d's build: 431-640 a replay). The tick dumps e 374-379 and x 388-392 exact.
+- **3. No projectile stands a picture or misses one** (V, map 1, the six machines): D's job and its switch-ins no
+  longer wait for another object's job half done; they run between its commands, gn_copy's state (GNR+23-35) kept
+  in the job's frame (130 bytes). Pictures whose job never ran 0 (cf2d: Expert 33, C-BIOS MSX2 19), switch-ins not
+  drawn 0 (3 and 8). Big groups (old and new boxes past the scratch: the old ones restored, then the new ones
+  drawn apart) remain: Expert 15, C-BIOS MSX2 36, V9958 3, the FS-A1GT's Z80 17, R800 0 a replay.
+- **4. The other objects' commands over D's boxes** (V in part): a generic repair instead of one per job.
+  vdp_cmd_go records a command onto a shown page, or from one, whose lines meet the boxes drawn (pv_chk, the
+  boxes' lines in pv_ly0-pv_ly1, its first band's DY in pv_dy0, pv_due bit 4); once it is done (the next
+  vdp_cmd_go, feed_step, or D's own job first) x_pv_fix does, for each box it met, the command's own operation
+  again into the box's cache (a write: the background now under the projectile) and the projectile's picture over
+  the page there, or from the cache onto the copy (a read: the copy gets no projectile). Repairs a replay: 129-133
+  checks and 9-19 boxes on the V9938, about 35 checks and 1 box on the V9958 and the turbo R. **Not settled:** on
+  the V9938, in ED-209's fight, pictures around a repair still differ on the shot line (18-104 pixels at 46 of 48
+  dumps of the Expert's and the C-BIOS MSX2's replays; cf2d's build at the same ticks 10 of 10 with larger areas):
+  a level shot's picture left on a page, or ED-209's pixels where a box was restored. Not found in this step.
