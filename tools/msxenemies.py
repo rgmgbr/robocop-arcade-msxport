@@ -374,6 +374,7 @@ def main(argv: list[str]) -> int:
             typ, _, opal = t.partition(":")     # "01:12": type $01 in the object palette 12
             typ, opal = int(typ, 16), int(opal) if opal else OBJ_PALETTE
             facings, scale = (False, True), 1.0
+            own = False                         # (stage 1: type_distances reads it only with maps27)
         assert typ < 0x40
         key = typ | (0x80 if opal != OBJ_PALETTE else 0)
         spec = COMPOSITES.get(typ)
