@@ -1752,6 +1752,25 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
      bar.
 - **Tokens:** b4c 715k (352 calls); round 2's agents so far 5.15M.
 
+**b4d's step (2026-11-15; report build/archive/m2/f5/b4d.md, lab build/m2/f5/b4d):** the main thread narrowed it to
+item 1, then item 7 (the user's yes), then the gate; items 2-6 go to the next step.
+- **1. The chainsaw thug's look** (the user: "todo sem paleta perdida na imagem"; F5_DESIGN 7.2 "As built (b4d)"):
+  at 75 % his walk is 44 px wide, so the bands ending on his line needed 3 boxes abreast on his torso and, at 3
+  sprites a line, no OR pair: one colour a 16-px line averaged his rust-orange suit, grey arm, orange gloves and
+  dark saw into map 2's own dark brown 211 and grey blocks, lost on the bricks (100, 110, black). No line of his
+  walk is wider than 32 px: tools/freelay.py finds each frame a free layout (boxes at any dy, a pixel drawn by one
+  box, at most 3 sprites a line; the best of the 16 band phases, then annealing), stored in tools/m27.py
+  FREE_LAYOUT and applied by tools/msxenemies.py; TYPE_PEN_AS gives his suit's highlight the orange 421 (its hue)
+  instead of the golden 321. The conversion's error -27 % (the walk's frames 1, 3-5, 7, 8 -45 to -49 %; 2 and 6 as
+  they were, their bands already paired; the thrust 11-12 -7 %); 3 pairs a walk frame. FREE_NOT_DY
+  keeps every frame off dy -6 (the 216 rule on the streets' line: a frame a line above the others). Previews
+  build/m2/f5/b4d/previews/chainsaw.png (every frame: the arcade, as built, the nearest colours, b4d),
+  chainsaw_scene_upper.png and chainsaw_scene_death.png (dumps, before and after), chainsaw_scene_lower_sim.png
+  (simulated). EN2 9 -> 10 banks (pool 1,250 -> 1,312); ROM budget 179 of 256. The other types' pictures byte for
+  byte. Lab (s9, Expert and C-BIOS MSX2): 30 dumps exact, his logic the same tick for tick; his pairs cut 0 ticks
+  standing (as before), 179 of 877 with RoboCop firing every 0.2 s (before 153 of 893). After the merge:
+  `make m27enemies`. For the user before the test build.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
