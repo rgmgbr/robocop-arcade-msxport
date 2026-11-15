@@ -322,3 +322,21 @@ V = measured, I = inferred.
 - **Not done in this step (the budget):** item 5 (maps 2-7 keep cf2's tier 3: D is off there; the VRAM found free
   in the gate's dumps is in build/archive/m2/cf/cf2e.md), the big groups, the direct restore of small boxes,
   the V9938's open case of item 4.
+
+## The main thread's review of cf2e (2026-11-15)
+- **Accepted:**
+  - item 1: negctl holds, and controls 46-53 were added;
+  - item 2: the tiers never make a 9th sprite on a line;
+  - item 3: no picture is left without its job, and no switch-in is missed;
+  - item 6: the FS-A1GT in Z80 mode was run.
+- **Open:**
+  - item 4 is built, but the V9938 in ED-209's fight is still wrong (case 1);
+  - the big groups;
+  - D on maps 2-7.
+- **The budget:** cf2e stopped believing it had spent 0.85M tokens; the harness counted 0.59M. The next briefs set
+  the budget in tool calls: recent steps cost 2.4-3.0k tokens a call.
+- **Control 42** needs a gunman up high in palette 8 on map 2. No gate scene shows one since fid2. cf2f adds a scene
+  if its budget allows; if not, map 2's audit does.
+- **Tokens:** cf2e 589k (242 calls). This work so far: 2.23M. Round 2's agents: 8.02M.
+- **Next:** cf2f (build/archive/m2/cf/BRIEF_cf2f.md): case 1, the big groups, D on maps 2-7, and the gate. Then A
+  and D are merged, the reference is saved, and cf3 follows.
