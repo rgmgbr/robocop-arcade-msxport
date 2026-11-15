@@ -528,7 +528,7 @@ def main(argv: list[str]) -> int:
             part = pic[d:d + nh]
             stage = stage.copy()
             paste(ring_line(py), px, part, part != 0)
-            pv_draw.append((px, ring_line(py), nh))
+            pv_draw.append((px, ring_line(py), part))
     anim = F["stage"].with_suffix(".anim58" if v9958 and F["stage"].with_suffix(".anim58").exists()
                                   else ".anim")
     if anim.exists() and "an_phase" in lab:
@@ -626,6 +626,17 @@ def main(argv: list[str]) -> int:
                 sx = gpx + u - cam
                 if pic[v, u] != 255 and x_lo <= sx < x_hi and valid[sy, sx]:
                     exp_idx[sy, sx] = pic[v, u]
+    # item D's projectiles go over ED-209 as well (cf2f): the sprites they stand for are in front of the play
+    # field ED-209 is drawn into, and its job's commands over them are repaired with their pictures on top
+    for ppx, ppy, part in pv_draw:
+        for v in range(part.shape[0]):
+            sy = ppy + v - VIEW_Y
+            if not 0 <= sy < PLAY_H:
+                continue
+            for u in range(part.shape[1]):
+                sx = ppx + u - cam
+                if part[v, u] and x_lo <= sx < x_hi and valid[sy, sx]:
+                    exp_idx[sy, sx] = part[v, u]
 
     comp = ram_b("r_comp")
     look = spr[f"look{comp}"].copy()

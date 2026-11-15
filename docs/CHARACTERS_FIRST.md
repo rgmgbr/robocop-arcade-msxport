@@ -340,3 +340,38 @@ V = measured, I = inferred.
 - **Tokens:** cf2e 589k (242 calls). This work so far: 2.23M. Round 2's agents: 8.02M.
 - **Next:** cf2f (build/archive/m2/cf/BRIEF_cf2f.md): case 1, the big groups, D on maps 2-7, and the gate. Then A
   and D are merged, the reference is saved, and cf3 follows.
+
+## cf2f, item D finished (2026-11-15; build/archive/m2/cf/cf2f.md)
+V = measured on the lab runs (build/m2/cf/cf2f/lab1: the gate's map 1 walk on the five machines, a picture
+every second from 24 s and every half second over ED-209's fight on the V9938 machines), I = inferred.
+- **1. Case 1, the V9938 in ED-209's fight (V):** three causes, none of them ED-209's own.
+  - A projectile whose box did not change was no item of the job: a group drawn over it took its picture into
+    a cache, and its own restore erased the other's pixels; that cache gave a ghost later (two sparks at 69.8 s:
+    the 56-pixel ghost of every later picture). An unchanged projectile is now an item (bit 5) that joins any
+    group its box meets and never starts one; a switch-in takes every other drawn box in the same way. A group's
+    caches never hold another projectile's picture.
+  - The page being built's column (x 240-255 of a right build): a repair drew a picture's part there that no
+    restore took off (gn_copy keeps every copy out of it while it is drawn), and the caches' parts past the page
+    shown's right edge were never taken (the capture is clipped there), so a box restored once the build was
+    ready wrote stale pixels that the flip then showed. The repair keeps its picture out of the column (PXF_BB);
+    every capture takes the part past the edge again from the column (pv_beyond, read as when ready).
+  - A command parked across D's job and recorded by none (no box on its lines when issued): its bands to come
+    are checked against the boxes the job drew (pv_rest, pv_chk on NY + cmd_left).
+  - The model (tools/checkframe.py) puts D's pictures over ED-209, as the sprites they stand for are and as the
+    repairs draw them (one pixel at 89 s).
+  - cf2e's probes never saw a read: their `in {0xD0 0x90}` compared strings (pvlab.tcl ar_hit and ovc_hit);
+    cf2e's "no other object read a box" and "ED-209 never read that place" were not measured.
+  - **Result:** every lab picture exact, the fight's included: Expert 111/111, C-BIOS MSX2 111/111, C-BIOS
+    MSX2+ 39/39, FS-A1GT 19/19; HB-F1XDJ 38/39 (44 s: 35 pixels after a group of four, below).
+- **2. The big groups (V):** a group past the scratch of one or two projectiles is held (pv_hold): each old
+  box's background into the scratch, each new box composed there (the page under it, the old boxes' parts
+  over the places they share, into its cache, every member's picture in the slots' order), all onto the page
+  being built, then after the next VBL (pv_sync) all onto the page shown, back to back, the old boxes first.
+  A group of three or more (pv_bigm): after the VBL, the old boxes restored, every new box's background taken,
+  then each drawn. Counts a replay (one or two / three or more): Expert 12/0, C-BIOS MSX2 21/2, HB-F1XDJ 10/14,
+  C-BIOS MSX2+ 12/8, FS-A1GT 8/7. Of 63 held groups the copies onto the page shown ended in the blanking or
+  above the boxes' top line in all 63 (54 ended in the display's first lines, above the boxes): no frame shows
+  a held projectile missing or twice. The groups of three or more still show their projectiles missing for part
+  of the frame that follows (I: their compositions run into the display).
+- **The stack (V):** 217-229 bytes on map 1's walks (the frame grew by 21 bytes: two boxes and the members);
+  STK_DEEP 229.

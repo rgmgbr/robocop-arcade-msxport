@@ -725,7 +725,7 @@ SO_LEN:    equ 16
 ; first picture: the lowest byte written CF06h; build/archive/m2/cf/cf2d.md). cf2e (its frame 130 bytes,
 ; x_pv_fix's 39 under another object's vdp_cmd_go): 194-212 bytes on the same replays of map 1 on the six
 ; machines (the FS-A1GT's Z80 too), the lowest byte written CEFBh (build/archive/m2/cf/cf2e.md)
-STK_DEEP:  equ 212
+STK_DEEP:  equ 229
         if (PV_END > 0F380h) | (cmd_bh-last_cmd-18) | (STK_TOP-STK_DEEP-32 < PCM_ISR+PCM_ISR_MAX) | ((w2_col&255)+32 > 256)
         error "msx/ram.inc: the variables past F37Fh (PV_END), last_cmd .. cmd_bh not 19 bytes, under 32 bytes between the stack's deepest (STK_TOP - STK_DEEP) and PCM_ISR's routine, or w2_col across a page"
         endif
