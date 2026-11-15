@@ -181,6 +181,9 @@ ty_any:    equ ty_idx          ;   its entry for type 0, which no object has: no
 ene_b:     equ VARS+06F1h      ; E6F1h: the enemies' blob's first bank (stage_set: ENE_BANK, or st_ebank
                                ;   when the map has EN2): en2_rec, pool_src_e (F5a a5; E6EDh-E6F0h and
                                ;   E6F5h-E6FFh kept for docs/F5_DESIGN.md 1.3's h_on, ...)
+o1_new:    equ VARS+06F5h      ; E6F5h: 1 where type $01 plays map 2's rules (msx/far6.asm ty_init's o1_maps:
+                               ;   the doorways, the kneel, the fall through the $82 floors, the riders;
+                               ;   F5's b1): map 2 for now, maps 3 and 5 at their turn
 sh_hit:    equ VARS+06F2h      ; E6F2h: NSHOTS: shot k's logic slots hit (bit n: slot n) by a shot that goes
                                ;   on through them (weapons 2 and 3: msx/far6.asm ty_hits; cleared where such a
                                ;   shot is made, F5's weapon 2)

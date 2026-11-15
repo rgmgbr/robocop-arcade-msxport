@@ -46,6 +46,10 @@ spr_hb bm_b gn_b fld_b fld8_b bk_b
 # street thug through the type bank, has it by design). By address, as ty_idx is sat_buf + 173 (msx/ram.inc
 # checks it): older builds name those bytes sat_buf's
 @sat_buf+173..sat_buf+236
+# the free bytes after sh_hit, E6F5h-E6FFh, by address (older builds name them sh_hit+3..): o1_new (F5's b1:
+# 1 where type $01 plays map 2's rules, msx/far6.asm ty_init; a constant of the map, its effects in the
+# slots' logic) and the bytes after it
+@sh_hit+3..db_blk-1
 # the generalised mover's state and its job's temporaries (F5a's a8: vm_cls .. vm_oh, msx/ram.inc) and the
 # budget's free bytes after them, by address: older builds name those bytes an_row+1..
 @an_row+1..b_w0-1

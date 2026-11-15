@@ -1127,6 +1127,37 @@ job's wait and his punch's sound. tools/gate/ref_test93_omsx22.tsv is the refere
   bm_on). The masks: ldtab by address on maps 2-7 (map 1's words there compared), vm_mir's bytes by
   address.
 
+**b12, b1: $01 on map 2's rules and the ledge thrower (2026-11-14; F5_DESIGN 7.5, 7.9; MAP2_TRUTH 4.3, 4.6):**
+- o1_new (E6F5h), set by FAR6's ty_init from o1_maps (map 2 only: maps 3 and 5 have doorways and kneelers
+  too and keep stage 1's ways until their steps), switches type $01 to map 2's rules:
+  - the doorways (+$18 FFh, D1-01..04): en_spawn hands +$18 and +$1A to FAR6's ty_o1s; o1_ai sends FFh
+    and FEh to ty_o1: FFh hidden, no target, no touch (en_hits), +$1B counting the wait; FEh frames 13-16
+    five ticks each, facing right, then the script from its start in that tick. sp_turn keeps a doorway's
+    thug at its doorway (it moved a queued street enemy to the view's edge and dropped a ledge walker in
+    the view: record 2 at (527, 335) was dropped at its spawn in every run before b1);
+  - the kneel (action 7, T1-04, FAR6's ty_o1k) and the frame-5 muzzles (19, -20; 22, -20);
+  - a killed $01 off the $81 street (T1-10) takes $01's hop (o1_off from x_hop); up high it becomes the
+    falling $02 32 px higher keeping the hop (gm_ai keeps its x speed), in the street slot it keeps its
+    own frames (the slot's 12 pattern slots cannot hold $02's falling frame) from its own place; both land
+    on $81 only (o1_phys) or fall out of the view;
+  - the riders (variant 5, the van's +$23 bit 0): their script with the speeds they came with put back,
+    no gravity (en_move), for b6's van to carry them.
+- $1D v2 (T4-03) needed no change: th_scr2, no gravity while not in the air (to be seen in b6's run).
+- Fixed code 16,080 -> 16,206 (cheat 16,230): 178 (154) free; FAR6 945 -> 1,123; RAM3 +3.
+- Checks (openMSX 22): e40's map 2 keys replayed: record 2 hidden at S, frames 13/14/15/16 at S+1, +6,
+  +11, +16, the script at S+21; record 25 (wait 32) frame 13 at S+32, the script at S+52 (MAP2_TRUTH's
+  numbers). Lab 97 (every doorway thug kneeling, killed where it walks on): the balcony thug kneels 9 ticks
+  in frame 5 facing RoboCop, fires at the fire action's first tick from (x - 19, y - 20) at 4.125, then dies
+  into the falling $02 at y - 32 with the hop (3 px a tick, 55 px up) through the balcony; a street-slot
+  thug killed on the walkway at x 859 falls through it and out of the view (the arcade's, 32 px higher,
+  lands at x 772: the port's street-slot body lands on $81 only where its own arc meets it).
+- The gate (gate_b1, against ref_e40): every picture exact (map 1 61, maps 2, 3 and 5 110 with 18 dumps of
+  the first doorway's frames 13-16 on the Expert and the HB-F1XDJ, the light 20, the cheat chain 8), the
+  VDP rules PASS (the split's worst interrupt delay 78.0 T, e40 68.3); same logic: map 3 over every tick
+  (both), maps 1 and 5 parted at a10's VDP gates (417, 453, 141, 188), map 2 at the first doorway (ticks
+  191, 196: record 2 kept); map 1's e_m1 20-40 s 19.6 ticks/s (19.5), 3 held passes and 3 stops more
+  (phase effects of the code's move); map 2 6.9 % fewer ticks a second with the doorway thugs on screen.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
