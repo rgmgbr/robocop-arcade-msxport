@@ -41,7 +41,9 @@ stage's palette RAM dump.
   r0 cols rows", "crate x y type becomes" lines, then "state s tiles..." in the cells' order).
   Maps 2-7's solids by object and cell (<props>_solids.txt and .png, tools/levelprops.py; F5's b4b):
   each cell's pictures over the scenery, converted the same way, their tiles added to the set:
-  <name>.solids (the "obj" lines as they are, then "cell col row k1 k2 tiles...").
+  <name>.solids (the "obj" lines as they are, then "cell col row k1 k2 tiles..."). A solid's own greens
+  keep their hue (solid_idx, F5's b4c): entry 15 when the palette's is green, a lightness move of up to
+  30 rather than a hue swap (map 2's weapon 1 pickup and its crate's panel: the arcade's green frame).
 - The picture is mapped to the palette (nearest colour, no dithering) and cut into 16x16 tiles;
   identical tiles are stored once.
 - SHOW_SET: entries the MSX shows in another colour than the fit's (<name>.show.pal), every
@@ -252,6 +254,58 @@ def nearest_entry(lab_c: np.ndarray, pal_g: np.ndarray) -> np.ndarray:
 def to_idx(pic: np.ndarray, pal_g: np.ndarray) -> np.ndarray:
     pc, pinv = np.unique(pic.reshape(-1, 3), axis=0, return_inverse=True)
     return nearest_entry(lab(pc.astype(np.float64)), pal_g)[pinv.ravel()].reshape(pic.shape[:2])
+
+
+GREEN_HUE = (115.0, 165.0)          # CIELAB hue angles taken as green (the arcade's greens: 135-145)
+CHROMA_MIN = 12.0                   # a colour with more chroma has a hue to keep
+HUE_TURN = 45.0                     # degrees: a turn past this is a colour swap (hue_report's too)
+GREEN_LGUARD = 30.0                 # a green's lightness may move this far to keep its hue
+
+
+def hue_chroma(lab_c: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    return np.degrees(np.arctan2(lab_c[..., 2], lab_c[..., 1])) % 360, np.hypot(lab_c[..., 1], lab_c[..., 2])
+
+
+def solid_idx(lay: np.ndarray, base: np.ndarray, pal_g: np.ndarray) -> np.ndarray:
+    """A solid's cell (maps 2-7, F5's b4c): its pixels over the scenery's, converted as the scenery's
+    (to_idx), but a green of the solid's own (GREEN_HUE, chroma over CHROMA_MIN) never loses its hue: it
+    may take the palette's entry 15 when that entry is green (maps 2-7's own palettes: the hit flash's
+    green), and where the nearest entry within the lightness guard turns its hue past HUE_TURN or has no
+    chroma, it takes the nearest entry that keeps its hue within GREEN_LGUARD of its lightness. Without
+    this, map 2's weapon 1 pickup and its crate's panel lost the arcade's green frame: (1, 123, 1) went
+    to the olive grey 221, (0, 230, 0) to the beige 654 (b4b's preview). Every other pixel as before."""
+    pic = np.where(lay[..., 3:] > 0, lay[..., :3], base)
+    idx = to_idx(pic, pal_g)
+    own = lay[..., 3] > 0
+    if not own.any():
+        return idx
+    pl = GRID_LAB[pal_g]
+    ph, pc = hue_chroma(pl)
+    green15 = GREEN_HUE[0] <= ph[FLASH_ENTRY] <= GREEN_HUE[1] and pc[FLASH_ENTRY] > CHROMA_MIN
+    cols, inv = np.unique(lay[..., :3][own], axis=0, return_inverse=True)
+    cl = lab(cols.astype(np.float64))
+    ch, cc = hue_chroma(cl)
+    out = idx[own]
+    inv = inv.ravel()
+    for k, c in enumerate(cl):
+        if not (GREEN_HUE[0] <= ch[k] <= GREEN_HUE[1] and cc[k] > CHROMA_MIN):
+            continue
+        allowed = np.ones(16, bool) if ALLOWED is None else ALLOWED.copy()
+        allowed[FLASH_ENTRY] |= green15
+        d = dist(c[None], pl)[0]
+        d[~allowed] = np.inf
+        dg = np.where(np.abs(pl[:, 0] - c[0]) > LGUARD, np.inf, d) if LGUARD else d
+        e = int((dg if np.isfinite(dg).any() else d).argmin())
+        turn = abs((ph[e] - ch[k] + 180) % 360 - 180)
+        if pc[e] <= CHROMA_MIN or turn > HUE_TURN:
+            keep = allowed & (pc > CHROMA_MIN) & (np.abs((ph - ch[k] + 180) % 360 - 180) <= HUE_TURN) \
+                & (np.abs(pl[:, 0] - c[0]) <= GREEN_LGUARD)
+            if keep.any():
+                e = int(np.where(keep, d, np.inf).argmin())
+        out[inv == k] = e
+    idx = idx.copy()
+    idx[own] = out
+    return idx
 
 
 def read_pal(path: Path) -> list[tuple[int, int, int]]:
@@ -489,7 +543,7 @@ def main(argv: list[str]) -> int:
             for _ in range(n):
                 lay = strip[at:at + 16, :16]
                 at += 16
-                sidx = to_idx(np.where(lay[..., 3:] > 0, lay[..., :3], base), pal_g)
+                sidx = solid_idx(lay, base, pal_g)
                 t = packed(sidx, 0, 0)
                 if t not in tiles:
                     tiles[t] = len(order)
