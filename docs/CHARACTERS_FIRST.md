@@ -310,3 +310,15 @@ V = measured, I = inferred.
   the V9938, in ED-209's fight, pictures around a repair still differ on the shot line (18-104 pixels at 46 of 48
   dumps of the Expert's and the C-BIOS MSX2's replays; cf2d's build at the same ticks 10 of 10 with larger areas):
   a level shot's picture left on a page, or ED-209's pixels where a box was restored. Not found in this step.
+- **6. The FS-A1GT's Z80** (V, cpu_detect made to read MSXVER < 3 in the lab): map 1's replay 20.92 ticks/s, D's
+  jobs on 12.5 % of its pictures (one projectile 9.5 ms, like the V9958 machines), no picture left undone.
+- **The gate** (V, build/m2/cf/cf2e/gate_cf2e, game_e4.rom f1d5d281..., its cheat build 8926cc29..., against ref_b4d):
+  **FAIL, 18 PASS, 4 FAIL, 6 parted.** PASS: the runs, maps 2, 3 and 5's frames 92/92, the light, the front byte for
+  byte, every VDP rule (split, writes at once, S#1 least 29.1/34.6 us, interrupt delay worst 68 T, palette, the
+  R800's split, too fast 0, audit clean, Pico+ 0), tunes, the cheat chain, texts, same logic e_n3 and x_n3. FAIL:
+  map 1's frames 43 of 61 (the V9938's: e 7, c 8; the R800's 2; the HB-F1XDJ's 1; most on the shot line in
+  ED-209's fight: item 4's open case), speed, holds and stops on courses that part (b4d's records from tick 130-571
+  at bm_on and fo_blk, known VDP gates). negctl on its run: 52 of 53 (42 has no data).
+- **Not done in this step (the budget):** item 5 (maps 2-7 keep cf2's tier 3: D is off there; the VRAM found free
+  in the gate's dumps is in build/archive/m2/cf/cf2e.md), the big groups, the direct restore of small boxes,
+  the V9938's open case of item 4.

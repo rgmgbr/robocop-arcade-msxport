@@ -754,7 +754,7 @@ class Controls:
         # 46: a dump with a VDP projectile drawn in the play field, exact; judged without D's pictures
         pvd = None
         if "pv_slot" in lab.by["main"]:
-            po = lab("pv_slot") - 0xF200
+            po = lab("pv_slot") - lab("GNR")
             for d in dumps:
                 q = ramf(d)
                 if len(q) >= po + 36 and any(q[po + 4 * k + 1] & 0x80 and q[po + 4 * k + 3] != 0xFF for k in range(9)):
@@ -785,7 +785,7 @@ class Controls:
                 continue
             src_d = pvd or e1
             copy_dump(src_d, w(name))
-            at = lab("pv_due") - 0xF200
+            at = lab("pv_due") - lab("GNR")
             q = bytearray(ramf(w(name)))
             q[at] |= bit
             with open(w(name) + ".ramf", "wb") as f:
