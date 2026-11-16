@@ -2023,6 +2023,12 @@ item 1, then item 7 (the user's yes), then the gate; items 2-6 go to the next st
   on a line where 8 sprites stand before its entry (marker_cut; CHECKFRAME_MKCUT=0 the old model, 9 pixels differ):
   x_m1_042 exact. The arcade shows the marker whole: a marker that never loses rows needs D's path for it (a look
   question for the user, in the report).
+- **Item 2, the set-up upload of weapon 2's D pictures.** tools/msxw2.py writes them as 4-bpp rows (w2_pv.inc, in
+  msx/pvw2.inc's order; it checks pvw2.inc's rows and that no picture crosses a 16 KB block); msx/solids.asm
+  x_sd_w2pv sets a picture's first address with vram_ati, then each row is 8 OUTIs and the next line's address in
+  two writes. Measured from its entry to its RET at map 2's start (lab build/m2/f5/b4g/lab/run1, w2pv_on): the
+  Expert 47.9 -> 9.2 ms, the FS-A1GT 22.1 -> 10.0 ms (its VDP waits); VRAM lines 896-926 byte for byte b4f's on
+  both. `make m27w2` makes w2_pv.inc.
 
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
