@@ -130,6 +130,9 @@ gi_go:
         call fo_init            ; (the play-field objects: their atlas into VRAM)
         ld hl,pv_pics4          ; (cf2g: item D's pictures in the atlas's free parts: msx/pvdp.asm)
         call far4_go
+        ld a,FAR6_BANK          ; (b4f: weapon 2's pictures for D, map 2: msx/solids.asm x_sd_w2pv; pv_w2k)
+        ld hl,sd_w2pv6
+        call far_go
         ld hl,ED_PH             ; (ED-209 not yet, nor the crates' explosion: msx/ed209.asm, msx/boom.asm;
         ld de,ED_PH+1           ; their bytes, ERAM_END to RAM2_AT, held power-on RAM's FFh)
         ld bc,RAM2_AT-ERAM_END-1

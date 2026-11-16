@@ -1291,3 +1291,119 @@ w2_kinds:                       ; by aim (code - 8): up, up-right, right, (down:
         if W2_KLEN-100
         error "msx/solids.asm: w2_tab's records are not 100 bytes (tools/msxw2.py)"
         endif
+
+; --- (b4f) weapon 2's ten pictures for item D (x_game_init, after msx/pvdp.asm's own: the atlases are in VRAM). On
+; map 2 each sprite of each aim (w2_tab) goes into page 3 at msx/pvw2.inc's place, its rows with pixels, 4 bpp in
+; its colour rows' colours (W2-06's; D draws them LMMM TIMP: no entry 0). The across aims' sprite 2 leaves out its
+; columns 0-2, which sprite 1 covers (x_sd_w2d's offsets 13 and 3 px apart: 18 pixels of other colours), so that D
+; shows the sprites' look with the shot's own row first, whatever order D draws them in. pv_w2k 0 then; else FFh: D
+; leaves weapon 2's sprites out (maps 1 and 3-7 have no weapon 2 today; docs/F5_DESIGN.md 6.8a)
+x_sd_w2pv:
+        ld a,0FFh
+        ld (pv_w2k),a
+        ld a,(st_map)
+        cp 2
+        ret nz
+        xor a
+        ld (pv_w2k),a
+        ld ix,pvw2_tab
+        ld iy,w2_tab+4          ; (aim 0's sprite 1's pattern)
+        ld c,0                  ; C: the picture, 2 aim + sprite
+w2v1:
+        ld b,(ix+0)             ; B: its row
+w2v2:
+        push bc
+        ld a,b                  ; 18000h + 128 (row 0's line - 768 + row) + x / 2
+        add a,(ix+3)
+        ld e,a
+        rlca
+        and 1
+        add a,6
+        ld d,a                  ; (A16-A14)
+        ld a,e
+        srl a
+        ld h,a                  ; (A13-A8: vram_ati drops bit 6, D has it)
+        ld a,0
+        rra
+        ld l,a
+        ld a,(ix+2)
+        rrca
+        or l
+        ld l,a
+        ld a,d
+        call vram_ati
+        push iy
+        pop hl
+        ld e,b
+        ld d,0
+        add hl,de               ; HL -> the row's left half
+        ld a,c
+        and 0FDh
+        dec a
+        ld a,(hl)
+        jr nz,w2v3
+        and 01Fh                ; (pictures 1 and 3: columns 0-2 left to sprite 1)
+w2v3:
+        ld d,a
+        push hl
+        ld a,l
+        add a,16
+        ld l,a
+        jr nc,w2v4
+        inc h
+w2v4:
+        ld e,(hl)               ; its right half
+        pop hl
+        ld a,64                 ; its colour row: sprite 1's 64 bytes on, sprite 2's 48
+        bit 0,c
+        jr z,w2v5
+        ld a,48
+w2v5:
+        add a,l
+        ld l,a
+        jr nc,w2v6
+        inc h
+w2v6:
+        ld a,(hl)
+        and 15
+        ld c,a                  ; (C: its colour; DE its 16 pixels, the leftmost in bit 15)
+        ld b,8
+w2v7:
+        xor a
+        sla e
+        rl d
+        jr nc,w2v8
+        ld a,c
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+w2v8:
+        sla e
+        rl d
+        jr nc,w2v9
+        or c
+w2v9:
+        out (VDP_DATA),a
+        djnz w2v7
+        pop bc
+        inc b
+        ld a,(ix+0)
+        add a,(ix+1)
+        cp b
+        jr nz,w2v2
+        ld de,4
+        add ix,de
+        ld de,32                ; (the next sprite: sprite 2's pattern, or the next aim's sprite 1)
+        bit 0,c
+        jr z,w2v10
+        ld de,W2_KLEN-32
+w2v10:
+        add iy,de
+        inc c
+        ld a,c
+        cp 10
+        jp c,w2v1
+        ret
+pvw2_tab:
+        include "pvw2.inc"      ; (D's places, msx/pvdp.asm pv_ktab's kinds 14-23)
