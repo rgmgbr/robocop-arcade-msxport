@@ -77,7 +77,13 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   bf4c326c..., openMSX 22.0; build/archive/m2/cf/cf2i.md, run build/m2/cf/cf2i/gate_i2, replays of b4d's
   records): every picture exact. e_n3, x_n3 and x_n5 are the same as b4d's over every tick. The others part at A
   and D's VDP gates (bm_on; sl_blk on e_n2), so the speed, holds and stops are this run's own. The reference of
-  the steps after it.
+  cf3a.
+  `ref_cf3_omsx22.tsv`: main's build after characters first's B (66a22b7: map 1's palette R3, the texts' edge
+  kept; game_t3.rom 7064068b..., its cheat build 07bf2b82..., openMSX 22.0; build/archive/m2/cf/cf3a.md, run
+  build/m2/cf/cf3a/gate_t3): every picture exact. Map 1's same-logic replays of main's records differ at tick 1
+  on MAPRAM's tile numbers (R3's conversion numbers stage 1's tiles anew; masked, they part at bm_on); the
+  time-scripted walks take other courses from 24.4 s, so the speed, holds and stops are this run's own. The
+  reference of the steps after it.
 - `mask_logic.txt`, `gates_logic.txt`: the same-logic check's masks and known VDP gates.
 - tests/test_gate.py: the analysers on synthetic logs (`make test`).
 
@@ -143,7 +149,7 @@ them in the shell.
    and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
    glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_cf2_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_cf3_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference

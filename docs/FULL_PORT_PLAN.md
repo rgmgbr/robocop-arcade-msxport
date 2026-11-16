@@ -1842,6 +1842,24 @@ item 1, then item 7 (the user's yes), then the gate; items 2-6 go to the next st
   2. test96;
   3. BRIEF_b4d's items 2-6 and the rest of map 2.
 
+**B MERGED (66a22b7), the main thread's review (2026-11-16):**
+- **What merged:** map 1's palette R3, as the user approved it (docs/CHARACTERS_FIRST.md, cf3a):
+  - entries 0, 8 and 10 go to the characters;
+  - every stage 1 conversion is made against R3;
+  - FOXY LADY's letters stay green;
+  - RoboCop is as approved;
+  - READY?, PLAYER 1 and GAME OVER keep their frozen edge (pal_tx).
+- **Checks:**
+  - Every gate picture is exact, and the VDP rules PASS.
+  - TAG=93 gives 7064068b... and the cheat build 07bf2b82....
+  - The gate's reference is now tools/gate/ref_cf3_omsx22.tsv.
+- **Open with the user:** maps 3 and 5 still show stage 1's set and palette, so they follow R3 until their own
+  steps. Map 3 goes khaki (picture 13).
+- **Next:**
+  1. cf3b: the enemies' free layouts;
+  2. test96;
+  3. BRIEF_b4d's items 2-6 and the rest of map 2.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
