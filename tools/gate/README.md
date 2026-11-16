@@ -83,7 +83,16 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   build/m2/cf/cf3a/gate_t3): every picture exact. Map 1's same-logic replays of main's records differ at tick 1
   on MAPRAM's tile numbers (R3's conversion numbers stage 1's tiles anew; masked, they part at bm_on); the
   time-scripted walks take other courses from 24.4 s, so the speed, holds and stops are this run's own. The
-  reference of the steps after it.
+  reference of cf3b and b4e.
+  `ref_b4e_omsx22.tsv`: main's build after b4e (229a90e: weapon 2's shot in the arcade's gradient, the walkers'
+  crate and wall rules; game_t3.rom 6ff3d94b..., its cheat build afc03e66..., openMSX 22.0;
+  build/archive/m2/f5/b4e.md, run build/m2/f5/b4e/gate_b4e3). Its verdict against ref_cf3 was FAIL (19 PASS, 5
+  FAIL, 4 parted), every difference judged in docs/FULL_PORT_PLAN.md, "b4e MERGED":
+  - e_n5 parts at tick 439 on purpose (T1-07);
+  - map 1's c_m1_078 is D's spark drawn 4 lines over the model's place at the view's bottom, an older mismatch the
+    moved course showed (open: cf4b);
+  - the speed rows of the courses that parted;
+  - c_m3's longest hold, 1 pass longer.
 - `mask_logic.txt`, `gates_logic.txt`: the same-logic check's masks and known VDP gates.
 - tests/test_gate.py: the analysers on synthetic logs (`make test`).
 
@@ -149,7 +158,7 @@ them in the shell.
    and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
    glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_cf3_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_b4e_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference
