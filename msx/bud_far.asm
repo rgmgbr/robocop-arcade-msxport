@@ -85,7 +85,9 @@ bud32:                          ; the table's 32: his rows, the enemies' shown (
         ret c
         call sw_can
         ret nz
-        ld a,c
+        ld a,c                  ; (no split: the projectiles counted, as before cf4b; p32 only where a
+        ld hl,n_pj              ; split runs: cf4c)
+        add a,(hl)
 b32_cut:
         sub 32-SPR0
         ret c
@@ -758,7 +760,7 @@ pjc_2:
         ld a,(p2_place)
         ld c,1
 pjc_t:
-        call sw_grp             ; (cf4b: a split's rows each at its place, sw_row)
+        call sw_hgrp            ; (cf4b: a split's rows each at its place, sw_hrow)
         push de
         push bc
         ld l,a
@@ -787,8 +789,9 @@ pjc1:
         jr z,pjc3
         call pj_shtier
         jr nz,pjc3
+        call sw_hrow            ; (C: not in this pass's table, cf4c)
+        jr c,pjc3
         push bc
-        call sw_row
         ld l,(ix+3)             ; the kind
         bit 7,l                 ; (80h, 90h: weapon 2's sprites, their rows in w2_col: msx/solids.asm
         jr nz,pjc_w2            ; x_sd_w2d)
@@ -829,7 +832,8 @@ pjc5:
         and 7
         cp c
         jr nz,pjc7
-        call sw_row
+        call sw_hrow            ; (C: not in this pass's table, cf4c)
+        jr c,pjc7
         call eb_kind
         ld l,a
         ld h,0

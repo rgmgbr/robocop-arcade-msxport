@@ -16,6 +16,12 @@ j_en_room:   jp x_en_room
 j_fo_patch:  jp x_fo_patch
 j_fo_nbr:    jp x_fo_nbr
 j_cr_wallj:  jp cr_wall
+j_sw_hgrp:                      ; (cf4c) the colour writers' group hook (A = the group's place, A and F kept):
+        ret                     ; one table: ret; a split's pass: push af (msx/swfar.asm sw_hooks), SW_V = the
+shg_a:  add a,0                 ; place + the pass's 64 (table B's indices, SW_IB)
+        ld (SW_V),a
+        pop af
+        ret
 
         include "crates.asm"
         include "fieldnb.asm"
@@ -168,6 +174,36 @@ j_dscr3:     jp x_dscr3
 j_gr_tick:   jp x_gr_tick
 j_edt:       jp x_edt
 j_edf:       jp x_edf
+j_sw_hrow:                      ; (cf4c) the colour writers' row hook, before a row's 16 bytes (BC, DE, HL kept;
+        or a                    ; A spent): one table, NC. A split's pass (these two bytes nop, msx/swfar.asm
+        ret                     ; sw_hooks): the row's VRAM address in this pass's table (its index at SW_V's,
+        push hl                 ; SW_IA or SW_IB: x_sw_map), NC; C when the row is not in it (FFh): the writer
+        ld hl,SW_V              ; skips it
+        ld a,(hl)
+        inc (hl)
+        ld l,a
+        ld a,(hl)
+        inc a
+        scf
+        jr z,shr_x
+        dec a
+        add a,a
+        add a,a
+        add a,a
+        add a,a                 ; (the index x 16, its ninth bit in C)
+        ld l,a
+shr_c:  ld a,0                  ; (this pass's colour table, A13-A8: 2Ch / 28h, B's 38h / 3Ch; patched)
+        adc a,0
+        ld h,a
+        ld a,7
+        call vram_ati
+        or a
+shr_x:
+        pop hl
+        ret
+        if (shr_c+1 != SW_HRC) | (shg_a+1 != SW_HGA)
+        error "msx/ram2.asm: the hooks' operands moved (msx/equ.inc SW_HRC, SW_HGA)"
+        endif
 
         include "bike.asm"
         include "weapons.asm"

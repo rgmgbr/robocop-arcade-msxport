@@ -175,7 +175,7 @@ bcnt:      equ VARS+1280       ; E500h (page-aligned): the sprites on each line 
 ; (cf4b) the second sprite table (msx/swfar.asm, msx/robosprites.asm sw_prep): bcnt's counts are read for the
 ; last time by x_en_room; then its page holds each row's index in table A (SW_IA) and B (SW_IB), the rows' y
 ; (SW_YL), the planner's scratch (192-203), the passes' state (232-239: SW_PASS 0 table A, 64 table B; the row
-; SW_V; the next index SW_CUR; this pass's colour base SW_CB; PAD4, a hidden entry); bytes 248-255, past any
+; SW_V; the next index SW_CUR; PAD4, a hidden entry); bytes 248-255, past any
 ; count (x_bud clears 248 at most), keep the display's: the line planned (SW_SV: 0 none, 1 to plan), the
 ; writers' mode (SW_MODE: 0 one table, 1 the rows' y collected, 2 each row at its index), and the switch the
 ; interrupts make (CUR_R5: table A's R#5 shown, B's its ^ 28h; CUR_SW/NX_SW: the switch's R#19 shown / at the
@@ -185,7 +185,6 @@ SW_IB:     equ bcnt+64
 SW_YL:     equ bcnt+128
 SW_V:      equ bcnt+233
 SW_CUR:    equ bcnt+234
-SW_CB:     equ bcnt+235        ; word
 PAD4:      equ bcnt+237        ; 4 bytes
 CUR_R5:    equ bcnt+248
 CUR_SW:    equ bcnt+249
@@ -752,6 +751,8 @@ SO_LEN:    equ 16
 ; map 1's walks and the same-logic replays of maps 1, 2, 3 and 5 (build/archive/m2/cf/cf2g.md)
 ; cf2h (each item's union kept in it: the frame 215 bytes): 279-303 bytes on the same-logic replays of maps 1, 2,
 ; 3 and 5 on the Expert, the HB-F1XDJ and the C-BIOS MSX2, painted at the first picture (build/archive/m2/cf/cf2h.md)
+; cf4c (the split's planner and passes in FAR, the colour writers' RAM hooks): 279-301 bytes on the same-logic
+; replays of maps 1, 2, 3 and 5 on the Expert and the HB-F1XDJ, painted at the first tick (build/archive/m2/cf/cf4b.md)
 STK_DEEP:  equ 303
         if (PV_END > 0F380h) | (cmd_bh-last_cmd-18) | (STK_TOP-STK_DEEP-32 < PCM_ISR+PCM_ISR_MAX) | ((w2_col&255)+32 > 256)
         error "msx/ram.inc: the variables past F37Fh (PV_END), last_cmd .. cmd_bh not 19 bytes, under 32 bytes between the stack's deepest (STK_TOP - STK_DEEP) and PCM_ISR's routine, or w2_col across a page"

@@ -954,3 +954,25 @@ HB-F1XDJ, build/m2/cf/cf3b/gate_fl and trace), I = inferred. Lab tools in build/
   - Maps 1 and 5's loss is the split's own cost: 2-20 planner passes of about 2 kT, and both tables written in
     full. Stage 2 reduces it. What is left goes to the user.
 - **Tokens:** stage 1 568k (180 calls). The approved 0.6-1.2M leaves stage 2 about 0.6M.
+
+## cf4b stage 2, item 1: merge-ready for maps 1 and 5 (2026-11-16; build/archive/m2/cf/cf4b.md, "Stage 2")
+- **p32 only where the split runs:** bud32's path with no split counts the projectiles as main does. The vertical
+  maps and the R800 budget as main: map 3 on identical courses -9.7 / -6.8 % (stage 1) -> -0.0 / -1.0 %; pairs cut
+  on maps 2 and 3 3.3 / 19.7 % (main 3.3 / 19.5 %), D's projectile-ticks 483 / 214 (main 496 / 205).
+- **The split's cost cut:**
+  - the planner takes the first line that holds every row, the last picture's first, the candidates made only when
+    it fails; with no such line the characters' line is still the best one, so that projectiles keep their room;
+  - x_sw_map writes each row's two entries instead of clearing 128 bytes;
+  - the colour writers skip a row that is not in the pass's table (no junk line); they call two RAM hooks
+    (msx/ram2.asm), live only in a split's passes.
+- **Identical courses** (main's records replayed; Expert / HB-F1XDJ, ticks/s against main, the longest tick):
+  - map 1: -1.0 / -1.1 % (stage 1 -1.0 / -2.1 %), 233 / 137 ms (main 234 / 122);
+  - map 5: -0.9 / -1.3 %, 100 / 96 ms (main 89 / 84);
+  - maps 2 and 3, no split: -1.9 / -0.1 % and -0.0 / -1.0 %.
+
+  Left for the user: about 1 % ticks/s, and one VBL more on a heavy tick with a split picture (its second pass).
+- **Fixed code** 651 bytes free (cheat build 628): the attribute table's writers are FAR's. STK_DEEP 303 holds
+  (279-299 measured on the replays). Pairs cut on maps 1 / 5: 0.0 / 1.0 %, as stage 1.
+- **Gate (ref_b4e):** every picture exact (61/61 with 8 split, 92/92, 20/20, 8/8), the VDP rules PASS, the front
+  byte for byte; speed, holds and stops FAIL on the scripted runs, which part from main's course (the 8 replays part
+  at known VDP gates, bm_on and sl_blk+41, after 118-563 identical ticks). `make test` 121 OK.

@@ -24,29 +24,30 @@ SV_MIN:    equ 56               ; the switch's FH on display lines 20-195 (past 
                                 ; split's at 197: LAB 6)
 SV_MAX:    equ 231
 PL_CAND:   equ bcnt+192         ; the planner's scratch (after x_en_room: the budget's line counts read for
-PL_BS:     equ bcnt+200         ;   the last time): 8 candidate lines, the best line (0 none) and its larger
-PL_BM:     equ bcnt+201         ;   table, the projectiles taken (2 both tiers, 1 tier 1, 0 none), a group's
-PL_K:      equ bcnt+202         ;   (spare) a group's bottom; the rows' y in the table's order at SW_YL (216 after them)
-PL_MX:     equ bcnt+203
+PL_BS:     equ bcnt+200         ;   the last time): 8 candidate lines, the characters' line (pl_greedy's),
+PL_MX:     equ bcnt+203         ;   the rows pl_greedy holds; the rows' y in the table's order at SW_YL (216 after them)
+PL_BM:     equ bcnt+201         ; (pl_best) the best line's larger table
+PL_LS:     equ bcnt+218         ; (pl_best) the last picture's line, a candidate (0: none)
 PL_T1:     equ bcnt+241         ; (the list's low bytes: tier 1's first row and past its last, tier 2's, the
 PL_T1E:    equ bcnt+242         ;   end; a row left out holds 216, its y kept 128 bytes lower)
 PL_T2:     equ bcnt+243
 PL_T2E:    equ bcnt+244
 PL_END:    equ bcnt+245
 PL:        equ SW_YL
+PL_GRP:    equ bcnt+204         ; (cf4c) pl_build's groups (a character's rows): first row and past its last in PL
+PL_NG:     equ bcnt+216         ;   their count (6 at most)
 
 x_sw_plan:                      ; (robo_sprites after x_en_room, SW_SV 1: bud32 found the rows with the
         xor a                   ; projectiles kept over the 32, maps 1 and 5 on the Z80) SW_SV: the line S_v
         ld (SW_SV),a            ; (0: none, the 32's cuts after all). Every row held when a line holds them;
-        call pl_build           ; else the characters' line, and each projectile in the table's order while
-        jr c,xsp_g              ; both tables and sat_buf hold it (the others the VDP's, tier 3)
-        call pl_best
-        ld a,(PL_BS)
-        or a
+                                ; else the characters' line, and each projectile in the table's order while
+        call pl_build           ; both tables and sat_buf hold it (the others the VDP's, tier 3). cf4c: the
+        jr c,xsp_g              ; first line that holds, the last picture's tried first (pl_first)
+        call pl_first
         jr nz,xsp_ok
 xsp_g:
-        call pl_pjout
-        call pl_best
+        call pl_pjout           ; (the characters' line: the best of the last picture's and the candidates,
+        call pl_best            ; else of the fixed lines, so that both tables keep room for projectiles)
         ld a,(PL_BS)
         or a
         ret z
@@ -65,6 +66,7 @@ plb0:
         ld (hl),a
         inc l
         djnz plb0
+        ld (PL_NG),a
         ld de,PL
         ld c,00Eh
         call plb_en
@@ -127,48 +129,84 @@ plb_e2:
         ld l,a
         ret
 
-plb_ch:                         ; HL -> rows (4 bytes, y first), A = their count: their y into the list, its
-        or a                    ; top and bottom as candidates; HL -> after them (C kept)
+plb_ch:                         ; HL -> rows (4 bytes, y first), A = their count: their y into the list, the
+        or a                    ; group kept for the candidates (PL_GRP: pl_cands); HL -> after them (C kept)
         ret z
         push bc
         ld b,a
-        ld c,0FFh
-        xor a
-        ld (PL_MX),a
+        push hl
+        ld hl,PL_NG
+        ld a,(hl)
+        inc (hl)
+        add a,a
+        add a,PL_GRP&255
+        ld l,a
+        ld (hl),e
+        inc l
+        ld a,e
+        add a,b
+        ld (hl),a
+        pop hl
 plc1:
         ld a,(hl)
         ld (de),a
         inc e
-        cp 234                  ; (a row hidden under the display: no line)
-        jr nc,plc3
-        cp c
-        jr nc,plc2
-        ld c,a
-plc2:
-        push hl
-        ld hl,PL_MX
-        cp (hl)
-        jr c,plc2a
-        ld (hl),a
-plc2a:
-        pop hl
-plc3:
         inc hl
         inc hl
         inc hl
         inc hl
         djnz plc1
+        pop bc
+        ret
+
+pl_cands:                       ; (pl_first, once a picture) PL_CAND: each group's top - SW_HI and bottom +
+        ld a,(PL_NG)            ; SW_LO as lines (pl_snap; a row hidden under the display, y 234 on, has none)
+        or a
+        ret z
+        ld b,a
+        ld hl,PL_GRP
+pcs1:
+        push bc
+        ld e,(hl)
+        inc l
+        ld b,(hl)
+        inc l
+        push hl
+        ld d,PL>>8
+        ld c,0FFh               ; (the top)
+        ld h,0                  ; (the bottom)
+pcs2:
+        ld a,e
+        cp b
+        jr nc,pcs4
+        ld a,(de)
+        inc e
+        cp 234
+        jr nc,pcs2
+        cp c
+        jr nc,pcs3
+        ld c,a
+pcs3:
+        cp h
+        jr c,pcs2
+        ld h,a
+        jr pcs2
+pcs4:
         ld a,c
         inc a
-        jr z,plc9
-        dec a
+        jr z,pcs9
+        push hl
+        ld a,c
         sub SW_HI               ; (the group in B only)
         call plb_cand
-        ld a,(PL_MX)
+        pop hl
+        ld a,h
         add a,SW_LO             ; (in A only)
         call plb_cand
-plc9:
+pcs9:
+        pop hl
         pop bc
+        djnz pcs1
         ret
 
 plb_cand:                       ; A = a line S_v: snapped (pl_snap) into PL_CAND's first free place
@@ -292,11 +330,24 @@ psn9:
 pl_w60: db 85,105, 135,155, 185,205, 0  ; (S_v of a switch on the R#19s 84-1 to 84+19, ...: lines 50, 100, 150)
 pl_w50: db 101,121, 167,187, 0          ; (lines 66, 132)
 
-pl_best:                        ; PL_BS: the candidate whose larger table is the smallest within the 32 (0:
-        xor a                   ; none); if none, a few fixed lines
+pl_best:                        ; PL_BS: the line whose larger table is the smallest within the 32 (0: none):
+        xor a                   ; the last picture's (PL_LS) and the candidates, if none the fixed lines
         ld (PL_BS),a
+        ld (PL_LS),a
         dec a
         ld (PL_BM),a
+        ld a,(PL_CAND)
+        or a
+        call z,pl_cands
+        ld a,(NX_SW)
+        or a
+        jr z,plb1
+        add a,2
+        ld (PL_LS),a
+plb1:
+        ld hl,PL_LS
+        ld b,1
+        call plb_try
         ld hl,PL_CAND
         ld b,8
         call plb_try
@@ -333,6 +384,55 @@ plt8:
 plt9:
         inc hl
         djnz plb_try
+        ret
+
+pl_first:                       ; NZ, A = the first line S_v whose two tables hold PL's rows: the last
+        ld a,(NX_SW)            ; picture's (its R#19 + 2), the candidates (pl_cands, made once), the fixed
+        or a                    ; lines; Z: none
+        jr z,plf1
+        add a,2
+        call plf_try
+        ret nz
+plf1:
+        ld a,(PL_CAND)
+        or a
+        call z,pl_cands
+        ld hl,PL_CAND
+        ld b,8
+        call plf_l
+        ret nz
+        ld hl,pl_xtra
+        ld b,8
+plf_l:                          ; HL -> B lines (0: none): the first that holds (NZ, A), else Z
+        ld a,(hl)
+        or a
+        jr z,plf_n
+        push bc
+        push hl
+        call pl_snap
+        call plf_try
+        pop hl
+        pop bc
+        ret nz
+plf_n:
+        inc hl
+        djnz plf_l
+        xor a
+        ret
+plf_try:                        ; A = S_v: NZ, A = S_v when both tables hold PL's rows there (pl_walk)
+        ld c,a
+        call pl_walk
+        ld a,d
+        cp 32+1
+        jr nc,plf_x
+        ld a,e
+        cp 32+1
+        jr nc,plf_x
+        ld a,c
+        or a
+        ret
+plf_x:
+        xor a
         ret
 pl_xtra: db 60,76,102,122,150,170,200,220
 
@@ -565,9 +665,13 @@ swp1:
         inc l
         ld (hl),a
         ld (SW_PASS),a
-sw_inval:                       ; the set's colour copies void (every writer writes, each row placed by
-        ld a,(spr_set)          ; sw_row), this pass's colour base
-        xor 1
+        ld (sw_hrow),a          ; (cf4c: the row hook live, its "or a / ret" two nops; the group hook's push
+        ld (sw_hrow+1),a        ; af: msx/ram2.asm)
+        ld a,0F5h
+        ld (sw_hgrp),a
+sw_inval:                       ; the set's colour copies void (every writer writes, each row placed by the
+        ld a,(spr_set)          ; hooks); this pass's colour table into the row hook (A13-A8: 2Ch set 0, 28h
+        xor 1                   ; set 1; table B's ^ 14h: 38h, 3Ch), its index offset into the group hook
         and 1
         ld e,a
         ld hl,set_rows
@@ -582,26 +686,30 @@ swi1:
         ld hl,DB_LEN
         add hl,bc
         ld (hl),a
+        ld a,e
+        add a,a
+        add a,a
+        xor 02Ch
+        ld e,a
         ld a,(SW_PASS)
+        ld (SW_HGA),a
         or a
         ld a,e
-        jr nz,swi_b
-        or a
-        ld hl,02C00h            ; 1EC00h, 1E800h
         jr z,swi9
-        ld hl,02800h
-        jr swi9
-swi_b:
-        or a
-        ld hl,03800h            ; 1F800h, 1FC00h
-        jr z,swi9
-        ld hl,03C00h
+        xor 014h
 swi9:
-        ld (SW_CB),hl
+        ld (SW_HRC),a
         ret
 
-x_sw_next:                      ; (robo_sprites' sw_next, a split's pass done) Z: table B's pass next; NZ: the
-                                ; picture done, NX_SW its switch's R#19 (S_v - 2: maps 1 and 5's r19_adj 0)
+x_sw_next:                      ; (robo_sprites' sw_next, after a pass) Z: table B's pass next; NZ: the
+        ld a,(SW_MODE)          ; picture done, NX_SW its switch's R#19 (S_v - 2: maps 1 and 5's r19_adj 0;
+        cp 2                    ; 0: one table)
+        jr z,swn0
+        xor a
+        ld (NX_SW),a
+        inc a
+        ret
+swn0:
         ld a,(SW_PASS)
         or a
         jr nz,swn1
@@ -615,18 +723,19 @@ swn1:
         ld (SW_PASS),a
         ld (SW_MODE),a
         call sw_inval           ; (the copies void again: table A's next picture of this set rewritten)
+        ld a,0B7h               ; (the hooks off: or a / ret; ret)
+        ld (sw_hrow),a
+        ld a,0C9h
+        ld (sw_hrow+1),a
+        ld (sw_hgrp),a
         ld a,(SW_SV)
         sub 2
         ld (NX_SW),a
         ret
+
 x_sw_map:                       ; (x_sw_prep) SW_YL: the table's rows' y from v = SPR0 (216 after them): each
-        ld hl,SW_IA             ; row's index in A (SW_IA) and in B (SW_IB) at the line SW_SV (FFh: not
-        ld b,128                ; there); Z when both hold 32 entries at most
-        ld a,0FFh
-xsm0:
-        ld (hl),a
-        inc l
-        djnz xsm0
+                                ; row's index in A (SW_IA) and in B (SW_IB) at the line SW_SV (FFh: not
+                                ; there; cf4c: written row by row, no clear); Z when both hold 32 at most
         ld a,(SW_SV)
         ld c,a
         sub SW_LO-1
@@ -662,11 +771,15 @@ xsm2:
 xsm_a:
         res 7,l
         ld (hl),d
+        set 6,l
+        ld (hl),0FFh
+        res 6,l
         set 7,l
         inc d
         jr xsm3
 xsm_b:
         res 7,l
+        ld (hl),0FFh
         set 6,l
         ld (hl),e
         res 6,l
@@ -686,4 +799,202 @@ xsm9:
         ret
 xsm_no:
         or 1
+        ret
+
+; --- cf4c: the attribute table's writers, the fixed code's until cf4c (msx/robosprites.asm robo_sprites:
+; the places, en_passf; each pass's table, satf)
+x_sat:                          ; E = the set: this pass's attribute table at its row SPR0 (1EE00h, 1EA00h;
+        ld a,SPR0               ; a split's B 1FA00h, 1FE00h: A13-A8 2Eh ^ 04h set 1 ^ 14h B), its rows
+        ld (SW_V),a             ; (sat_rows), the table's end (E kept)
+        ld (SW_CUR),a
+        ld a,e
+        add a,a
+        add a,a
+        xor 02Eh
+        ld h,a
+        ld a,(SW_PASS)
+        or a
+        ld a,h
+        jr z,xst1
+        xor 014h
+xst1:
+        ld h,a
+        ld l,4*SPR0
+        ld a,7
+        call vram_ati
+        call sat_rows
+        ld a,216
+        out (VDP_DATA),a
+        ret
+
+sat_rows:                       ; the table's rows in its order, by sat_seg (to the VDP, or a split's modes)
+        ld bc,0E01h             ; the explosions' rows
+        call en_pass
+        ld c,VDP_DATA
+        ld a,(n_robo)           ; tier 1's rows (after the characters' in sat_buf)
+        ld hl,n_en
+        add a,(hl)
+        add a,a
+        add a,a
+        ld l,a
+        ld h,sat_buf/256
+        ld a,(n_s1)
+        ld b,a
+        ld a,(n_b1)
+        add a,b
+        call sat_seg
+        push hl                 ; (tier 2's after them)
+        ld hl,sat_buf           ; his
+        ld a,(n_robo)
+        call sat_seg
+        ld bc,1                 ; the other enemies'
+        call en_pass
+        pop hl
+        ld a,(n_s1)             ; tier 2's
+        ld b,a
+        ld a,(n_sh)
+        sub b
+        ld b,a
+        ld a,(n_eb)
+        add a,b
+        ld b,a
+        ld a,(n_b1)
+        neg
+        add a,b
+        ld c,VDP_DATA
+        call sat_seg
+        ld hl,mk_rows           ; the ITEM marker's
+        ld a,(mk_n)
+        jp sat_seg
+
+en_pass:                        ; B = 0Eh: the slots holding an explosion (list 4), 0: the others; C = 0:
+        ld a,(n_robo)           ; their places (DR_PLACE = D on), 1: their rows to the VDP (sat_buf: after
+        add a,a                 ; his, the slot up high's first; E its rows' offset there)
+        add a,a
+        ld e,a
+        ld iy,db_blk+DB_LEN
+        ld a,(sl_blk+SL_LEN+1)
+        call enp1
+        ld iy,db_blk
+        ld a,(sl_blk+1)
+enp1:                           ; A = the slot's type, IY -> its draw block
+        cp 00Eh
+        jr z,enp2
+        xor a
+enp2:
+        cp b
+        jr nz,enp9
+        ld a,c
+        or a
+        jr nz,enp3
+        ld (iy+DR_PLACE),d
+        ld a,(iy+DR_NROWS)
+        add a,d
+        ld d,a
+        jr enp9
+enp3:
+        push bc
+        push de
+        ld l,e
+        ld h,sat_buf/256
+        ld a,(iy+DR_NROWS)
+        ld c,VDP_DATA
+        call sat_seg
+        pop de
+        pop bc
+enp9:
+        ld a,(iy+DR_NROWS)
+        add a,a
+        add a,a
+        add a,e
+        ld e,a
+        ret
+
+sat_seg:                        ; HL -> rows, A = their count (0: none): to the VDP (C = VDP_DATA; B kept)
+        add a,a
+        add a,a
+        ret z
+        push bc
+        ld b,a
+        ld a,(SW_MODE)          ; (cf4b: a split's modes)
+        or a
+        jr nz,ss_sw
+        call outi_b
+        pop bc
+        ret
+ss_sw:                          ; (cf4b) 1: each row's y into SW_YL at its v (sw_prep); 2: each row at its
+        push de                 ; index in this pass's table (sw_map's), hidden entries before it (DE kept)
+        srl b
+        srl b
+        dec a
+        jr nz,c4wo
+c4wc:
+        ld a,(SW_V)
+        ld e,a
+        inc a
+        ld (SW_V),a
+        ld a,e
+        add a,SW_YL&255
+        ld e,a
+        ld d,SW_YL>>8
+        ld a,(hl)
+        ld (de),a
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        djnz c4wc
+        pop de
+        pop bc
+        ret
+c4wo:
+        ld a,(SW_V)
+        ld e,a
+        inc a
+        ld (SW_V),a
+        ld a,(SW_PASS)
+        add a,e
+        ld e,a
+        ld d,SW_IA>>8
+        ld a,(de)
+        cp 0FFh
+        jr z,c4wx
+        ld e,a
+c4wp:
+        ld a,(SW_CUR)
+        cp e
+        jr nc,c4wr
+        inc a
+        ld (SW_CUR),a
+        push bc
+        push hl
+        ld hl,PAD4
+        ld c,VDP_DATA
+        outi
+        outi
+        outi
+        outi
+        pop hl
+        pop bc
+        jr c4wp
+c4wr:
+        inc a
+        ld (SW_CUR),a
+        push bc
+        ld c,VDP_DATA
+        outi
+        outi
+        outi
+        outi
+        pop bc
+        jr c4wn
+c4wx:
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+c4wn:
+        djnz c4wo
+        pop de
+        pop bc
         ret
