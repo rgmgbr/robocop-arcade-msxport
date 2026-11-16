@@ -32,7 +32,6 @@ j_sd_feed6:  jp x_sd_feed
 j_sd_wallj6: jp x_sd_wallj
 j_sd_w2new6: jp x_sd_w2new      ; (shot_new, weapon 2, through msx/ramx.asm's stub) its shot and its cost
 j_sd_w2d6:   jp x_sd_w2d        ; (rs_shots' end, w2_on, through msx/ramx.asm's stub) its two sprites (F5's b4c)
-j_ty_o1w:    jp x_ty_o1w        ; (en_move, type $01: b4e, T1-07) the wall probe
 j_ty_o1g:    jp x_ty_o1g        ; (o_gwalk, type $01) a wall met: a jump or a turn; a crate's top: walk off
 
 ; a record's fields
@@ -1786,86 +1785,15 @@ ty_rp:                          ; the records by index (TR_*)
 ; --- type $01's walls and crates (b4e, T1-07; MAP2_TRUTH.md 2.3 and 4.3, REA obj_after $76AE, obj_ground_walk
 ; $65CC): in maps 2-7 a walker meeting a wall jumps it (a crate or a drum always; another wall when there is no
 ; ground 14 px ahead and 50 px up: its x speed halved, y speed -10, in the air) or turns back, and standing on a
-; crate or a drum it walks off its end. The arcade keeps +$2D (a wall met) and +$37 bits 0-1 from obj_after's
-; probes; here o_gwalk asks the same probes again at its next tick (the walker still where the move kept it).
-x_ty_o1w:                       ; (en_move) HL = the new x, DE its step (8.8), B its sign: moving, not dying,
-        ld a,d                  ; not rising in a jump (there the arcade moves x whatever the probe meets): the
-        or e                    ; point 10 px ahead ($7A5C's first word) on its side, a line over the new y;
-        ret z                   ; solid ($81, $82, a solid's box: gnd_probe not 0), the old x kept with its
-        ld a,(en_dead)          ; fraction. HL back: the x to keep; DE, B kept, A and C spent
-        or a
-        ret nz
-        ld a,(en_air)
-        or a
-        jr z,tow1
-        ld a,(en_vy+1)
-        rla
-        ret c
-tow1:
-        push de
-        push hl
-        ld de,10
-        bit 7,b
-        jr z,tow2
-        ld de,-10
-tow2:
-        add hl,de
-        call to_ny
-        call gnd_probe          ; (BC, DE kept)
-        pop hl
-        pop de
-        or a
-        ret z
-        ld a,(en_xf)
-        sub e
-        ld (en_xf),a
-        ld hl,(en_x)
-        ret
-to_ny:                          ; DE = the new y - 1 (y + its speed, 8.8 with en_yf, as o1_phys moves it); HL kept
-        push hl
-        ld a,(en_vy+1)
-        ld e,a
-        rla
-        sbc a,a
-        ld d,a
-        ld a,(en_vy)
-        ld l,a
-        ld a,(en_yf)
-        add a,l
-        ld hl,(en_y)
-        adc hl,de
-        dec hl
-        ex de,hl
-        pop hl
-        ret
-x_ty_o1g:                       ; (o_gwalk, on the ground) C = 0: the wall probe of its last move again
-        dec c                   ; (x_ty_o1w kept its x there): none, A 0; a crate's or a drum's box ($181, +$37
-        jr z,tog_top            ; bit 1) or no ground 14 px ahead and 50 px up ($65FE), it jumps: A 1; else
-        ld hl,(en_vx)           ; A 2 (it turns). C = 1, no ground 4 px ahead: A 1 when it stands on a crate
-        ld a,h                  ; or a drum (+$37 bit 0: the first of the landing probes, x + 9, x, x - 9 at
-        or l                    ; y + 1, to meet ground), it walks off; else A 0 (it turns)
-        ret z
-        ld e,l
-        ld c,h
-        ld a,h
-        rla
-        sbc a,a
-        ld b,a
-        ld a,(en_xf)
-        add a,e
-        ld hl,(en_x)
-        adc hl,bc
-        ld de,10
-        bit 7,b
-        jr z,tog1
-        ld de,-10
-tog1:
-        add hl,de
-        call to_ny
-        call to_gk
-        ld a,0
-        ret nc
-        jr z,tog_jump
+; crate or a drum it walks off its end. The move's wall probe is the fixed code's (msx/obj01.asm o1_wall: its flags
+; in en_land bits 1-2 for o_gwalk's next tick); here the decisions, and +$37 bit 0 asked of the landing probes
+; again (the walker still where its move put it).
+x_ty_o1g:                       ; (o_gwalk, on the ground) C = 1 or 3: a wall met in its last move (en_move's o1_wall
+        ld a,c                  ; set en_land bit 1, and bit 2 for a crate's or a drum's box): 3, or no ground 14 px
+        or a                    ; ahead and 50 px up ($65FE), it jumps (x speed halved, y speed -10, in the air): A 1;
+        jr z,tog_top            ; else A 2 (it turns). C = 0, no ground 4 px ahead: A 1 when it stands on a crate or a
+        cp 3                    ; drum (+$37 bit 0: the first of the landing probes, x + 9, x, x - 9 at y + 1, to meet
+        jr z,tog_jump           ; ground), it walks off; else A 0 (it turns)
         ld de,14
         ld a,(en_vx+1)
         rla
