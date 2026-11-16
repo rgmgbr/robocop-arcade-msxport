@@ -989,6 +989,18 @@ MSX Pico+ the SCC did not work; the C-BIOS MSX2 and MSX2+ did not behave normall
     between openMSX (S to S+1) and the SX-2 (S+2). Entries late in the table see the new table a line sooner: the
     write lands during the line's sprite search.
 
+  **The user's look at the Hotbit (2026-11-16):** "durante o teste no hotbit percebi pontinhos no teste na parte de
+  cima da tela, mas os pontinhos sumiam e nao na area do HUD". Every wrong-byte count was 0, so the dots were not
+  left in the checked VRAM: they were on the screen only, or in an unchecked area that was drawn again. Two
+  candidates:
+  - **LAB 6's own R#23 changes** at the VBL (regs_frame, the scrolling settings) are made while its copies run.
+    LAB 6 has no stop-and-reissue, and the game always stops a command before changing R#23.
+  - **The V9938's sprite logic around the split** (display off, sprites off, display on), the same thing that sets
+    the collision bit in every frame, showing at the next frame's top.
+
+  cf4b's test build tells which one it is: the game keeps its R#23 rule. Its notes ask the user to watch the
+  screen's top on the Hotbit.
+
   **For cf4b, from the three:**
   - The switch is safe for the copies on the real V9938, and it can come 2 lines before the split.
   - The landings span S to S+2. Each line of the game's worst delay adds one.
