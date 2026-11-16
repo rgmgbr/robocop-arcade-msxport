@@ -999,5 +999,5 @@ HB-F1XDJ, build/m2/cf/cf3b/gate_fl and trace), I = inferred. Lab tools in build/
     - or at map 2's end, with b4f's map 2 VRAM plan keeping its room. The plan covers table B, the drum's flight,
       weapon 2's pictures for D, and the boss and van.
 - **Merged after test97** (2026-11-16). The user, on test97 against test96: "sim parece sim. nao vi diferença", the
-  same speed. The gate's reference is now tools/gate/ref_cf4b_omsx22.tsv. Still to confirm on the real machines: the
-  Hotbit's screen top (LAB 6's dots), and the rows at the switch's line.
+  same speed. The gate's reference is now tools/gate/ref_cf4b_omsx22.tsv. On the Hotbit: "testei. joguei normal no
+  hotbit": no dots at the screen's top and no wrong rows reported.
