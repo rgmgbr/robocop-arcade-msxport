@@ -57,6 +57,11 @@ palette dump (build/mame/stagepal2: its object palettes 0, 4, 8, 10 and 12 are t
   study's sheets were made). Not a ROM blob: its keys cannot tell an object palette from another (two
   palettes of a type both take bit 7: refused, but for a comparison with --dupkeys).
 
+Stage 1's free layouts (cf3b, docs/CHARACTERS_FIRST.md): a type in FREE_LAYOUT1, by (type, object palette), has
+its pictures' sprites where that table puts them (tools/freelay.py --stage1 --entries: fewer sprites a picture, its
+colour error never over the band layout's), the facing to the left the stored layout mirrored (dx -> -14 - dx);
+the others are cut in bands as before.
+
 usage: msxenemies.py <set .zip> <maincpu.bin> <pal.bin> <palx.bin> <stage .pal> <out dir> [--m27 [--dupkeys]] [--en2 [--base DIR]] <type hex[:object palette]>...
 """
 from __future__ import annotations
@@ -113,6 +118,17 @@ SMOOTH = 1.0         # a box's one-colour lines chosen together (Converter.line_
                      # lines that the original does not have costs this much (lines picked one by one
                      # striped the olive trousers beige and dark green; the user, 2026-11-07)
 
+
+# Stage 1's free layouts (tools/freelay.py --stage1; cf3b): {(type, object palette): {frame: ((dx, dy, pair), ...)}},
+# as tools/m27.py FREE_LAYOUT, for the facing to the right (the left one: freelay.mirrored). Searched for fewer
+# sprites a picture under the band layout's colour error: RoboCop's rows and two enemies whole passed the sprite
+# table's 32 by themselves on 5.5 % of map 1's ticks with an enemy and 20.0 % of map 3's (main at 5ebfee1), and the
+# enemies' pairs were cut then.
+FREE_LAYOUT1: dict[tuple[int, int], dict[int, tuple]] = {}
+# The dys the engine's 216 rule moves where the type stands (tools/m27.py FREE_NOT_DY's reason): stage 1's thugs
+# stand on the street at the sprite line 223 (map 1, and maps 3 and 5's streets: the traces of main at 5ebfee1), where
+# a row at dy -6 has y 216; their other lines (127, 111, a jump's arc) put that dy below the object's line.
+FREE_NOT_DY1 = {0x01: (-6,), 0x2B: (-6,)}
 
 WHEEL_T = 15         # the wheels' pictures: ticks 0-14 of their flight (y 463 - 12t: then above the
                      # view's top, y 290); their anchor midway between them (dx within a byte)
@@ -324,6 +340,19 @@ def m27_converter(set_zip: Path, maincpu: Path, pal: Path, palx: Path, pal2: Pat
     return conv, dict(prog=prog, cells=sprite_cells(set_zip), arc=arc)
 
 
+def stage1_converter(set_zip: Path, maincpu: Path, pal: Path, palx: Path, stage_pal: Path, typ: int, opal: int):
+    """The Converter main() uses for one of stage 1's types (no --m27; tools/freelay.py --stage1): (conv, {prog,
+    cells, arc})."""
+    prog = maincpu.read_bytes()
+    arc = palette(pal.read_bytes(), palx.read_bytes())
+    conv, base = base_converter(arc, stage_pal.read_bytes(), False, str(stage_pal))
+    spec = COMPOSITES.get(typ)
+    conv.cap = spec["cap"] if spec else BOB_CAP
+    conv.box_cap = spec.get("boxes", 0) if spec else 0
+    type_distances(conv, base, typ, opal, False, False, spec)
+    return conv, dict(prog=prog, cells=sprite_cells(set_zip), arc=arc)
+
+
 def main(argv: list[str]) -> int:
     argv = list(argv)
     maps27, en2, dupkeys = ("--m27" in argv, "--en2" in argv, "--dupkeys" in argv)
@@ -417,9 +446,15 @@ def main(argv: list[str]) -> int:
                 if not spec and scale != 1:
                     img, ax, ay = scaled(img, ax, ay, scale, arc)
                 free = m27.FREE_LAYOUT.get(typ, {}).get(fr) if maps27 and en2 and not spec else None
+                not_dy = m27.FREE_NOT_DY.get(typ, ())
+                if not maps27 and not en2 and not spec and not kind:    # (stage 1's: FREE_LAYOUT1, cf3b)
+                    free = FREE_LAYOUT1.get((typ, opal), {}).get(fr)
+                    not_dy = FREE_NOT_DY1.get(typ, ())
+                    if free is not None and facing:
+                        free = freelay.mirrored(free)
                 if free is not None:        # (its stored free layout: tools/freelay.py, tools/m27.py)
                     lay = freelay.apply_layout(conv, img, [(ax + dx, ay + dy, p) for dx, dy, p in free],
-                                               f"type {typ:02x} frame {fr}", ay, m27.FREE_NOT_DY.get(typ, ()))
+                                               f"type {typ:02x} frame {fr}", ay, not_dy)
                 else:
                     lay = conv.layout(img, ay + 1)      # the bands end on the object's own line
                 if spec:

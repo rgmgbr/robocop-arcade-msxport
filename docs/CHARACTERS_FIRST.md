@@ -749,3 +749,30 @@ V = measured (build/m2/cf/cf3a/measure.txt: dE76 to the arcade as the screen sho
      32-entry residual: RoboCop and two whole enemies over the table's 32 on 8 % of map 1's ticks and 24 % of
      map 3's, and fewer projectiles sent to D.
   2. test96.
+
+## cf3b, the enemies' free layouts (2026-11-16; build/archive/m2/cf/cf3b.md)
+V = measured on main's own same-logic records (5ebfee1, game_t3 7064068b: maps 1, 2, 3 and 5 on the Expert and the
+HB-F1XDJ, build/m2/cf/cf3b/gate_fl and trace), I = inferred. Lab tools in build/m2/cf/cf3b/tools.
+- **Item 1, the cases on main (V; % of the ticks with an enemy, maps 1 / 2 / 3 / 5):** an enemy's pair is cut on
+  21.3 / 1.6 / 61.6 / 23.4 %. By cause (cutwhy.py):
+  - the table's 32 by the characters alone (RoboCop's rows, the marker's, both slots whole): 5.5 / 0.2 / 20.0 / 0.5 %;
+  - the table's 32 with the projectiles kept: 7.3 / 0.1 / 19.7 / 3.4 %. msx/bud_far.asm bud32 counts n_pj (tier 1
+    and 2's rows) before it cuts the enemies' pairs, so a pair is cut for a projectile, against the rule decided in
+    the review of cf2 ("an enemy's pair is never cut for a projectile");
+  - the characters' 8 on a line: 0 / 0 / 0 / 0.5 %;
+  - cut_hold's steadier cuts (the street slot keeps its pairs cut CUT_HOLD 8 ticks after the need): 8.5 / 1.3 / 22.0 /
+    19.1 %.
+  - D's projectiles: 844 / 339 / 295 / 326 projectile-ticks, three or more at once on 73 / 15 / 27 / 7 ticks.
+  - RoboCop's gun lines with no room (his 5 and the characters' 8 on a line): 6.3 / 4.5 / 0.1 / 1.2 % of the ticks,
+    always the lines -47..-32 of a thug on the street (his chest band); 125 / 121 / 0 / 0 of D's projectile-ticks
+    cross them.
+  - The 32's frames: $01 (frames 6, 1, 4, 2, 3 and 7 most) on map 1; $01 and $2B (3, 1, 4) on map 3; $1D 9 and
+    $02 4 on map 5. Stage 1's thugs stand on the sprite line 223 (and 127, 111, a jump's arc): FREE_NOT_DY1 -6.
+- **Item 2, the search's objective (tools/freelay.py --entries, --ceiling, --gun, --stage1):** the fewest sprites a
+  picture whose colour error (Converter.box's) stays within the band layout's, then the least error: each count is
+  searched from the last one's layout, from its sure candidates (a pair or a box less: never worse than the
+  budget's own cut) and 3 seeds of 10,000 steps; --gun LO,HI keeps 2 sprites at most on RoboCop's gun lines;
+  --ceiling F studies what fewer sprites would cost. Stage 1's converter (tools/msxenemies.py without --m27) applies
+  FREE_LAYOUT1 by (type, object palette), the left facing as the stored layout mirrored (dx -> -14 - dx).
+  tests/test_freelay.py: the rules on synthetic pictures. With FREE_LAYOUT1 empty both converters give main's
+  outputs byte for byte (enemies_spr.*, m27/enemies2.*; the .npz by their arrays).
