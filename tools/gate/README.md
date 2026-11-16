@@ -72,6 +72,12 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   orange suit, RoboCop's head-down pose for a hostage's death; game_b4d.rom 89ecb9d6..., its cheat build
   b526ccc4..., openMSX 22.0; build/archive/m2/f5/b4d.md, run build/m2/f5/b4d/gate_b4d): PASS, 21 gates; all 8
   same-logic replays the same as b4c's over every tick; the reference of round 2's steps after it.
+  `ref_cf2_omsx22.tsv`: main's build after characters first's A and D (b6ed4ca: characters first in the sprite
+  table, the projectiles past its 32 entries drawn by the VDP; game_i2.rom c58bfa6a..., its cheat build
+  bf4c326c..., openMSX 22.0; build/archive/m2/cf/cf2i.md, run build/m2/cf/cf2i/gate_i2, replays of b4d's
+  records): every picture exact. e_n3, x_n3 and x_n5 are the same as b4d's over every tick. The others part at A
+  and D's VDP gates (bm_on; sl_blk on e_n2), so the speed, holds and stops are this run's own. The reference of
+  the steps after it.
 - `mask_logic.txt`, `gates_logic.txt`: the same-logic check's masks and known VDP gates.
 - tests/test_gate.py: the analysers on synthetic logs (`make test`).
 
@@ -137,7 +143,7 @@ them in the shell.
    and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
    glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_b4d_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_cf2_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference

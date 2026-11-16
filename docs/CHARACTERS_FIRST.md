@@ -613,3 +613,47 @@ dumps at D's moments), I = inferred.
   identical courses, i2 against h4: the Expert 16.85 / 16.56 ticks/s, longest tick 257 / 284 ms, held 21 / 23;
   the HB-F1XDJ 20.45 / 20.44, 135 / 138 ms. Room: fixed code 990 (967), FAR4 217 (216). The stack's deepest
   in play 301 (STK_DEEP 303 holds). Ready to merge.
+
+## The main thread's review of cf2i, and A and D merged (2026-11-16)
+- **Accepted:**
+  - **Item 1:**
+    - The splits' "move" was the measuring grid, not the code.
+    - The input change was reviewed. kb_dir is a 16-byte table in the ROM, holding the values of C-BIOS 0.31's
+      GTSTCK table (opposite keys cancel). Nothing reads the BIOS at 1820h, so the input is the same on every
+      machine, and the same-logic replays, which press the keys through the matrix, agree.
+    - vram_ati's PUSH AF runs with the interrupts on (+2 bytes). Painted: 301 on the Expert's map 1 and 295 on the
+      HB-F1XDJ, so STK_DEEP 303 holds.
+  - **Item 2:**
+    - The fault and the fix are the V9938's alone. The V9958's gate never shuts: vdp_issue goes straight to vi_go.
+      So the HB-F1XDJ's pictures cannot show the fix.
+    - The Expert's probe does show it. On i1, 5 last commands (map 1) and 3 (map 2) were left to the next
+      interrupt, one of them 16 ms late (the torn box). On i2, all 7 were issued and done before the job ended.
+- **Map 1 on identical courses** (b4d's records; b4d / cf2h / cf2i):
+
+  | Machine | Ticks/s | Longest tick |
+  |---|---|---|
+  | Expert | 17.09 / 16.56 / 16.85 | 266 / 284 / 257 ms |
+  | HB-F1XDJ | 21.44 / 20.44 / 20.45 | 116 / 138 / 135 ms |
+
+  - The longest tick accepted in cf2h's review is now:
+    - under b4d's on the Expert;
+    - 19 ms over it on the HB-F1XDJ, within the spread between builds.
+  - Ticks/s are 1.4 % (Expert) and 4.6 % (HB-F1XDJ) under b4d's, the cost of D's jobs.
+- **Merged (b6ed4ca):**
+  - `make rom TAG=93` and `make rom TAG=93 CHEAT=1 INVULN=1` give the gate's ROMs byte for byte: c58bfa6a... and
+    bf4c326c....
+  - `make test`: 117 OK.
+  - **The gate's reference is now tools/gate/ref_cf2_omsx22.tsv** (from gate_i2). Its speed, holds and stops
+    are this run's own, since the walks part from b4d's at A and D's VDP gates (bm_on, sl_blk).
+- **Still open:**
+  - the beam: 6-15 % of D's copies onto the page shown, accepted for now; the user judges it in test96;
+  - x_pv_fix's PXF_PT across page line 255, still unseen;
+  - map 2's pickup (lower 4 lines) and negctl's control 42: map 2's audit;
+  - cf2g's map 3 pixels: not reproduced.
+- **Tokens:**
+  - cf2i: 420k (138 calls, the checks included);
+  - this work so far: 4.46M;
+  - round 2's agents: 10.25M.
+- **Next:**
+  1. cf3: B, map 1's palette R3; the enemies' free layouts on every map;
+  2. test96 to the user.
