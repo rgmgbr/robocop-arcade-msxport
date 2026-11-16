@@ -454,3 +454,20 @@ dumps at D's moments), I = inferred.
   on map 2, by members 1-4. The HB-F1XDJ's picture at 44 s (cf2f: 35 pixels after a group of four) is exact on
   the same walk (a group of four held at 43.92 s), and so are its 39 pictures. Left (I): a member's own two
   copies can still meet the beam, as a single group's copy can (any VDP object's copy onto the page shown).
+- **3. Map 1's speed on identical courses (V; b4d's same-logic records replayed to the parting tick, the hold
+  probe; a5 = the final code on map 1):**
+
+  | Machine | Ticks/s b4d -> D | Held passes (holds), longest | Longest tick |
+  |---|---|---|---|
+  | Expert (ticks 1-462) | 17.07 -> 16.71 (-2.1 %) | 24 (14), 4 passes -> 20 (16), 2 passes | 266 -> 301 ms |
+  | HB-F1XDJ (2-452) | 21.52 -> 20.77 (-3.5 %) | none (V9958) | 107 -> 156 ms |
+  | C-BIOS MSX2 (1-448) | 17.10 -> 16.72 (-2.2 %) | 21 (16), 2 -> 16 (12), 2 | 249 -> 235 ms |
+
+  The holds are no worse; the longest tick is, on the Expert and the HB-F1XDJ. No held group's VBL wait lies in
+  those ticks: the Expert's (43.57 s) holds three switch-ins (15, 18, 18 ms) and a job for seven VDP
+  projectiles (100 ms), the HB-F1XDJ's (39.55 s) a switch-in and two jobs (51 ms). D's commands come 1-2 ms
+  apart even for 27-byte boxes (the CPU's work a command), and 6-12 ms pass before a job's first command
+  (its items, groups and the build's park). Changed: on the maps of one page a copy onto the page being built
+  is left out while its parked build's bands are still to copy those lines (bp_skip's rule; the vertical maps'
+  builds go round the ring, so not there). Left (I): fewer commands a projectile, switch-ins of one picture as
+  one job, or fewer VDP projectiles (cf3's free layouts) would bring the longest tick down.
