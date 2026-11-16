@@ -1925,6 +1925,17 @@ item 1, then item 7 (the user's yes), then the gate; items 2-6 go to the next st
     c_m2 30-63 49 / 51 / 50 stops, 407 / 421 / 373 VBLs lost; e_m3 41-82 29 / 32 / 24 stops, 177 / 202 / 144 VBLs
     lost, 18.0 / 17.8 / 18.5 ticks/s. Nothing measurable left (the second probe and two bank switches a tick were the
     cost).
+  - **A fix found by the gate:** o_gwalk's crate-top call still passed C 1 (the first version's code), which the new
+    x_ty_o1g reads as a wall: the ledge walkers jumped off their ledges' ends (e_n2 tick 229, e_n3 357). C 0 now.
+  - **The gate** (build/m2/f5/b4e/gate_b4e3 against ref_cf3; game_t3 6ff3d94b..., cheat game_t3c afc03e66...):
+    **FAIL, 19 PASS, 5 FAIL, 4 parted.** Pictures of maps 2, 3, 5 92 of 92, the light, the cheat chain, the front, the
+    VDP rules PASS; same logic e_n3, x_n3, x_n5 PASS; e_n1 parts at tick 1365 (ED-209's known gate), x_n1 596, e_n2
+    377, x_n2 394 (bm_on). FAIL: e_n5 at tick 439 (on purpose: map 5's walker kept at its step, x 196, base 200);
+    map 1's c_m1_078 (60 of 61: a bullet's spark on the view's last lines, 29 pixels, 4 lines higher than the model:
+    map 1's course moved with the timing; not b4e's logic); the speed, holds and stops rows of the courses that
+    changed (e_m1, p_m1 earlier ends; c_m2 +4 stops after map 2's bm_on parting; e_m5 -14.8 % on map 5's changed
+    course) and c_m3's longest hold +1 pass. Not ready to merge: map 1's picture and c_m3's hold need the main
+    thread's judgement.
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:

@@ -379,7 +379,7 @@ ogw2:
         call gnd_probe
         or a
         ret nz
-        ld c,1                  ; (b4e) on a crate or a drum: A 1, it walks off
+        ld c,0                  ; (b4e) on a crate or a drum: A 1, it walks off
         call o1_g
         or a
         ret nz
