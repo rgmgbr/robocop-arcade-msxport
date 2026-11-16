@@ -128,6 +128,8 @@ gi_go:
         call hud_init
         call an_init
         call fo_init            ; (the play-field objects: their atlas into VRAM)
+        ld hl,pv_pics4          ; (cf2g: item D's pictures in the atlas's free parts: msx/pvdp.asm)
+        call far4_go
         ld hl,ED_PH             ; (ED-209 not yet, nor the crates' explosion: msx/ed209.asm, msx/boom.asm;
         ld de,ED_PH+1           ; their bytes, ERAM_END to RAM2_AT, held power-on RAM's FFh)
         ld bc,RAM2_AT-ERAM_END-1

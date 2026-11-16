@@ -527,8 +527,8 @@ def main(argv: list[str]) -> int:
                 d += len(rows) - nh
             part = pic[d:d + nh]
             stage = stage.copy()
-            paste(ring_line(py), px, part, part != 0)
-            pv_draw.append((px, ring_line(py), part))
+            paste(box_line(py), px, part, part != 0)       # (cf2g: the vertical maps' boxes pass the view)
+            pv_draw.append((px, box_line(py), part))
     anim = F["stage"].with_suffix(".anim58" if v9958 and F["stage"].with_suffix(".anim58").exists()
                                   else ".anim")
     if anim.exists() and "an_phase" in lab:

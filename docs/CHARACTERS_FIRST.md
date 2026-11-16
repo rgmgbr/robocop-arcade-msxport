@@ -417,3 +417,31 @@ every second from 24 s and every half second over ED-209's fight on the V9938 ma
   4. the gate.
 
   Then A and D are merged.
+
+## cf2g, item D on every map (2026-11-15; build/archive/m2/cf/cf2g.md)
+V = measured on the lab runs (build/m2/cf/cf2g: the gate's scenes, and b4d's same-logic records replayed with
+dumps at D's moments), I = inferred.
+- **1. D on maps 2-7 (V).** The same VRAM places on every map, checked against the code (msx/pvdp.asm's header):
+  the field atlas's upload covers page 3's lines 768-863 on every map, but its frames (one table for every
+  map's atlas) leave x 146-255 of 808-838, x 184-255 of 800-807 and x 236-255 of 768-799 free; the grenades'
+  pictures and their two caches end at x 163 of 840-855; the field caches and scratch end at x 215 of 864-927
+  (map 2: its second atlas at 856-926, its frames left of x 236 to line 887); the HUD strip 1012-1023, ED-209,
+  the boss, the mover and the tile cache lie elsewhere. The scratch is x 164-255 of 808-839; the pictures are
+  packed to their rows with pixels (pv_ktab, the kinds' rows table gone); the nine caches are pv_ctab's (slot
+  8 elsewhere in map 2). The pictures are written after fo_init's atlas (x_pv_pics). No tile-cache slot taken.
+- **The vertical ring (V):** a job works in a frame of its own (PVF_RF: the page's lines less the shown view's
+  first line + 6), so no box of the job passes the frame's line 255; its copies onto the pages go in two at
+  the ring's page line 255 (pv_gcopy), the repairs take a box's part past it apart (x_pv_fix, PXF_PT), and
+  pv_span's FFh tells pv_chk the boxes reach the page's end. On the vertical maps no box is cut at the view's
+  edge (its lines past the view lie in the rows drawn beside it). checkframe pastes D's pictures by dr0.
+- **Two faults found on the way, both before cf2g but met only on map 2 (V):** x_pv_fix, run inside another
+  object's vdp_cmd_go, left IX and IY on its own frame (map 2's solids and movers use them: the replays of map
+  2 crashed); and a mover's command over a box, recorded while a page build was parked, lost its repair when
+  bp_out put the build's band back into last_cmd (the V9938's map 2: holes of 9 x 3 pixels where the taker's
+  picture met a bullet, 35 of 36 pictures). pv_fix_w and pv_run_w keep IX and IY; bp_out repairs first.
+- **Pictures (V, a3):** with VDP projectiles in the dumps, map 2 Expert 36/36, C-BIOS MSX2 36/36, HB-F1XDJ
+  32/32; map 3 HB-F1XDJ 17/17, Expert 24/26 (1-2 pixels at a vertical bullet's last line, below); map 5
+  45/45 and 44/44; map 1's walk 39/39 on both.
+- **D's work (V, a3, pictures with a job / mean / longest; switch-ins):** map 2 Expert 9.9 % 11.8 / 25 ms, 2;
+  HB-F1XDJ 8.2 % 10.5 / 37 ms, 8; map 3 13.6 % 25.7 / 92 ms, 16 and 9.5 % 21.7 / 82 ms, 16; map 5 14.8 % 22.5 /
+  63 ms, 28 and 15.2 % 19.6 / 59 ms, 32. No picture whose job never ran, no switch-in missed.
