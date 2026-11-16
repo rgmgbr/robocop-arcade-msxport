@@ -898,3 +898,12 @@ HB-F1XDJ, build/m2/cf/cf3b/gate_fl and trace), I = inferred. Lab tools in build/
   starts with a VRAM plan for map 2 and the vertical maps.
 - **Maps 3 and 5:** weapon 2's colour indices are map 2's. A map that gets weapon 2 later needs its own remap
   (b4e's w2_shot.png, fourth column).
+
+## The user's answers after LAB 6 (2026-11-16)
+- Dots showed at the screen's top on the Hotbit during LAB 6 and went away, never in the HUD (docs/PORT_PLAN.md,
+  "LAB 6 on the Hotbit").
+- **"2 sim":** cf4b is approved at 0.6-1.2M tokens, in two steps.
+- **"3 segunda tabela e ai depois precisamos finalizar o mapa 2 de qualquer maneira. isso está tomando muitos
+  tokens e tempo":** cf4b first, then map 2 is finished (b4f, b5, b6, the audit, b7) without detours. Every brief
+  from here keeps its scope tight.
+
