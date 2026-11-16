@@ -92,22 +92,15 @@ LIGHT_TOL = 10.0     # CIELAB lightness a colour may gain or lose at no extra co
 LIGHT_W = 3.0        # unit, squared, costs LIGHT_W more. The hue weighting alone (LAB_W) sent the
                      # thugs' tanned skin (176, 90, 17) to the dark brown 310 (hue held, lightness
                      # -22): their skin came out dark, unlike the arcade's (the user, 2026-11-07)
-MATCH_AS = {         # pens of the thugs' palette (OBJ_PALETTE) matched as these entries, by hand:
-    1: 12,           # the skin (pens 1-4, darkest first), a ramp kept light: the arcade's tanned orange
-    2: 2,            # has no match in the frozen palette, and its main tone (142, 56, 1) went to the
-    3: 2,            # dark brown 310 with the arms; 310 keeps the outlines, the ochre 431 the skin, the
-    4: 13,           # golden 540 the highlights;
-    7: 6,            # the olive cloth's middle tone (90, 90, 34), whose nearest is that ochre too (the
-    8: 7,            # whole man went ochre), as the grey 333: cloth and skin apart (the olive 440,
-}                    # the only olive hue, made the fatigues a loud yellow); its light tone (142, 142,
-                     # 90) as the grey 444 of its own lightness, not the beige 554 (+15): the folds
-                     # drew bold beige stripes on the dark green
-MATCH_AS_PAL = {     # the same for other object palettes: 12 (type $01 v3, blue clothes) has the skin
-    12: {1: 12,      # ramp a step lighter, (123, 34, 0), (176, 71, 0), (221, 142, 71), (230, 195, 123):
-         2: 2,       # matched freely it went dark olive; the thugs' entries in the same order, its
-         3: 13,      # lightest as the beige 554
-         4: 14},
-}
+MATCH_AS: dict = {}  # stage 1's hand maps, pens of the thugs' palette (OBJ_PALETTE) matched as chosen
+MATCH_AS_PAL: dict = {}  # entries (and, by object palette, MATCH_AS_PAL): none since map 1's palette R3
+                     # (cf3a; docs/CHARACTERS_FIRST.md). The frozen palette had no orange and no olive:
+                     # the skin ramp went by hand to the browns 210, 321 and 430 (its tanned (142, 56, 1)
+                     # had gone to the dark brown 310 with the arms), the olive cloth to the greys 222
+                     # and 333 (the olive 440 made the fatigues a loud yellow), palette 12's skin a step
+                     # lighter (430, 443). R3 holds the thugs' orange 421 and dark olive 221: each pen
+                     # takes its nearest entry by the distance above (cf1's previews, which the user
+                     # approved, were made so: the olive and orange thugs). Maps 2-7 keep theirs (m27).
 NEW_PALETTES = (12,)  # object palettes converted after the hit flash's entry turned green (2026-11-08):
                      # their colours never take it (the stage's .pal, matched here, still holds its
                      # old olive)

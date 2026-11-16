@@ -64,6 +64,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from msxgrade import DEFAULT as GRADE_DEFAULT, GRADES, grade_pal  # noqa: E402
 import m27  # noqa: E402
+import convsets  # noqa: E402
 import spawnlist  # noqa: E402
 import sprblob  # noqa: E402
 
@@ -791,7 +792,10 @@ def main(argv: list[str]) -> int:
         f"GRADES:    equ {len(GRADES)}\n"
         f"GRADE0:    equ {GRADE_DEFAULT}\n"
         "pal_grades:\n"
-        + "".join("        db " + ",".join(str(b) for b in grade_pal(pal, g)) + "\n" for g in range(len(GRADES))))
+        + "".join("        db " + ",".join(str(b) for b in grade_pal(pal, g)) + "\n" for g in range(len(GRADES)))
+        + "pal_tx:     ; the same with entry 11 the texts' edge (tools/convsets.py TX_EDGE: msx/far4.asm x_tx_on)\n"
+        + "".join("        db " + ",".join(str(b) for b in grade_pal(pal[:22] + convsets.tx_edge_pair() + pal[24:], g))
+                  + "\n" for g in range(len(GRADES))))
     code = out.with_suffix(".code.bin")
     incs = []                                   # (and the blobs' folders: their data includes)
     for _, path, _ in blob_at:

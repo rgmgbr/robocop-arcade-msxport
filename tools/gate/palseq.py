@@ -9,8 +9,8 @@ writes them with the display off, lines 199-202; the R800's after its display on
 the R800's 0-7, a set-up's 16 with the display off): its value must be the palette of the map of its
 frame (the V line's M<map>), as the build shows it: tools/convsets.py's set for that map (stage 1's,
 or build/conv/m27's for the maps BUILT), its .show.pal or .pal under the default grade
-(tools/msxgrade.py); entry 11 may also be map 1's (READY?, PLAYER 1 and GAME OVER keep map 1's edge:
-msx/far4.asm x_tx_on). A write of another map's colour, a frame mixing two maps' palettes, or the HUD's
+(tools/msxgrade.py); entry 11 may also be the texts' edge (READY?, PLAYER 1 and GAME OVER keep main's dark
+green 010 on every map, tools/convsets.py TX_EDGE: msx/far4.asm x_tx_on). A write of another map's colour, a frame mixing two maps' palettes, or the HUD's
 colours in the play field fail. The log's first frame is left out (partial: its VBL's writes were not logged); a write after the last V
 has no map. The grade is the default one (no key 1-3 in the gate's runs).
 
@@ -31,6 +31,7 @@ sys.path.insert(0, os.path.join(REPO, "tools"))
 import convsets  # noqa: E402
 import msxhud  # noqa: E402
 from msxgrade import DEFAULT, grade_pal  # noqa: E402
+TX_EDGE_SHOWN = grade_pal(convsets.tx_edge_pair(), DEFAULT)   # the texts' edge as shown (entry 11)
 
 SPLIT_FH = (195, 199)               # the split's FH: the end of display line 197 (the R800's: 195)
 BAND = (199, 203)                   # its colours' lines: before the strip's first glyph line (203)
@@ -82,15 +83,13 @@ def analyse(path: str, conv: str, pals: dict) -> tuple:
         m = maps[k]
         if m not in pals:
             pals[m] = map_palette(conv, m)
-        if 1 not in pals:
-            pals[1] = map_palette(conv, 1)
-        ok = bytes((rb, g)) == pals[m][2 * e:2 * e + 2] or (e == 11 and bytes((rb, g)) == pals[1][22:24])
+        ok = bytes((rb, g)) == pals[m][2 * e:2 * e + 2] or (e == 11 and bytes((rb, g)) == TX_EDGE_SHOWN)
         if ok:
             c["map %d's" % m] += 1
         else:
             bad.append("frame %d (map %d) line %d: P%d=%d,%d, not map %d's %d,%d%s" % (
                 k, m, ln, e, rb, g, m, pals[m][2 * e], pals[m][2 * e + 1],
-                " nor map 1's text edge" if e == 11 else ""))
+                " nor the texts' edge" if e == 11 else ""))
     return c, bad
 
 

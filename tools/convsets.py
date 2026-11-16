@@ -30,6 +30,15 @@ import zipfile
 from pathlib import Path
 
 ST1, M27 = "st1", "m27"
+TX_EDGE = (0, 1, 0)     # the texts' edge (READY?, PLAYER 1 and GAME OVER draw it in entry 11; 3-bit R, G, B):
+                        # map 1's dark green before its palette R3 (cf3a), frozen: msx/far4.asm x_tx_on shows it
+                        # on every map (tools/mkrom.py pal_tx; tools/gate/palseq.py)
+
+
+def tx_edge_pair() -> bytes:
+    """TX_EDGE as a V9938 palette pair (R << 4 | B, G), ungraded."""
+    r, g, b = TX_EDGE
+    return bytes(((r << 4) | b, g))
 MAPS = (1, 2, 3, 4, 5, 6, 7)
 BUILT = (2,)            # the maps the build shows under their own palette with maps 2-7's set: each
                         # map's step adds its number here, with the ROM's wiring

@@ -657,3 +657,62 @@ dumps at D's moments), I = inferred.
 - **Next:**
   1. cf3: B, map 1's palette R3; the enemies' free layouts on every map;
   2. test96 to the user.
+
+## cf3a, item B: map 1's palette R3 (2026-11-16; build/archive/m2/cf/cf3a.md)
+V = measured (build/m2/cf/cf3a/measure.txt: dE76 to the arcade as the screen shows it, the default grade).
+- **Item 1, the palette and stage 1's conversions** (tools/msxlevel.py STAGE1_PAL, fixed:
+  `310 000 321 555 012 111 222 333 221 500 421 344 210 430 443 141`):
+  - The scenery as --pal maps it (entries 0-14, the lightness guard of 20); the 8 arcade colours the frozen palette
+    put on 15 (STAGE1_ON15: the FOXY LADY letters, the beads of MADE THE AMERICAN WAY) keep the green 141. The
+    scenery alone, cf1's plain measure: mean dE 9.48 -> 9.99, over 15 2.4 -> 4.4 %, over 25 0.5 -> 1.6 %, hue past
+    45 degrees 0.8 -> 1.2 %, lightness past 20 0 -> 0.
+  - Stage 1's hand maps that named the frozen palette's gaps are gone or moved: the thugs' MATCH_AS and MATCH_AS_PAL
+    (skin to browns, olive cloth to greys) and the rider's TROUSERS (greys): each pen its nearest entry, as cf1's
+    approved previews; the grenade's olive body from entry 0 (the scenery's dark olive 110) to the olive 221 (8).
+  - RoboCop's compositions are matched against the palette they were approved in (msxsprites.py FROZEN1): his blob
+    is byte for byte the same but for 4 colour bytes of his shot up (lines 12-15 on the near-black red 100, now
+    210, 210, 210 and black). His looks show only 1-7, 9, 13 and 14, which R3 keeps.
+  - Objects (dE as shown, before -> after): $01 23.30 -> 17.56, $2B 26.01 -> 17.78, $02 25.49 -> 17.51, $1D 16.12
+    -> 13.87 (the skin: 32.1 -> 20.3 on $01); the gunman's atlas 21.66 -> 12.33; the motorcycle 10.07 -> 7.32 (VDP),
+    17.43 -> 16.16 (sprites); the car's light 15.15 -> 10.69; ED-209 8.82 -> 9.02; the crates' explosion 15.66 ->
+    17.46 and the explosion $0E 19.88 -> 21.59 (the near-black red 100 goes); the grenade 11.64 -> 14.26 (its body
+    lighter); the ITEM marker the same (entry 15). Pairs a picture as before but the motorcycle's sprites (3.60 ->
+    3.40).
+  - Maps 2-7's conversions (build/conv/m27) are byte for byte the same (every file, the .npz by their arrays).
+    The maps that still show stage 1's set and palette in the ROM (3 and 5; their sceneries build/conv/stage<N>,
+    made with --pal stage1.pal) are converted again against R3: their old tiles under R3 would swap colours.
+- **Item 3, the gate's model:** no code change is needed. checkframe, the "palette by map" gate (palseq), the
+  light's writes and the car light's rows read the build tree's stage1.show.pal, stage1.anim and .anim58 and the
+  ROM's light tables: on cf3a's build (889f12e6, cheat 7c69c733) every picture is exact under R3 and palseq passes.
+  The controls the change touches still fail on their broken copies (44: a VBL's entry 8 as map 1's, now 221; 45:
+  READY?'s edge as map 2's red). The same-logic check compares map 1's map words in MAPRAM (tile numbers): R3's
+  conversion numbers stage 1's tiles anew, so a replay of main's records fails at tick 1 on them (named om16+n,
+  the overlay's label); with them masked (lab mask, build/m2/cf/cf3a/mask_cf3a.txt) the replays are main's to the
+  crates' explosion's VDP gate (bm_on). Not a gate change: both sides of later comparisons hold R3's tiles.
+- **Item 4, the gate** (build/m2/cf/cf3a/gate_r3, against ref_cf2): FAIL 26 PASS, 7 FAIL, 3 parted. Every picture
+  exact (map 1 61 of 61, maps 2, 3 and 5 92 of 92, the light 20 of 20, the cheat chain 8 of 8); the front byte for
+  byte (35 moments); the VDP rules PASS (the split's worst delay 65.0 T, S#1 reads 0 under 21/29 us, the R800's
+  split shift 0); the HUD the same pixels under its own colours. FAIL: speed, holds and stops (the time-scripted
+  walks part from ref_cf2's at 24.4 s: other courses) and map 1's same logic (the map words above). Same logic with
+  main's records: maps 2 PASS (e, x), 3 PASS (e) and parted at sl_blk tick 412 (x: a dying enemy's room at a
+  picture's budget), 5 PASS (x) and parted at bm_on tick 715 (e); map 1 masked: parted at bm_on, ticks 463 (e)
+  and 587 (x). negctl 51 of 53 (42 and 52 not run: no such dump in the run).
+  Map 1 on identical courses (main's records, ticks to the parting; main / cf3a): the Expert 16.57 / 16.62
+  ticks/s, longest tick 217 / 199 ms; the HB-F1XDJ (ticks 2-453) 21.34 / 21.40 ticks/s, 132 / 132 ms (cf3a.md).
+- **Item 5, the pictures** (build/m2/cf/cf3a/previews, ROBOCOP_ARCADE_cf3a_01 to 14): main's records replayed on
+  both builds, the same logic tick dumped (tr.tcl KDUMPS), rendered by tools/msxscreen.py, the arcade's scenery at
+  the same camera. **Look questions for the user:** READY?, PLAYER 1 and GAME OVER's edge (entry 11, 18 pixels)
+  turns from the dark green 010 to R3's 344 on every map (picture 12; keeping it needs map 1's palette in PAL_RAM
+  and a fixed edge colour: not built); maps 3 and 5, which show stage 1's set and palette until their own steps,
+  follow R3 (pictures 13, 14: map 3's area over 15 7.6 -> 53.6 %).
+- **The texts' edge, kept (the main thread's call, 2026-11-16):** READY?, PLAYER 1 and GAME OVER show main's dark
+  green 010 in entry 11 on every map (tools/convsets.py TX_EDGE). Map 1 has no PAL_RAM (MAPRAM holds its words), so
+  mkrom writes pal_tx beside pal_grades in the fixed code (map 1's grades with that entry 11, 96 bytes); x_tx_on
+  points pal_base at it on map 1 and copies its entry 11 into PAL_RAM on maps 2-7, x_tx_off points map 1 back at
+  pal_grades (FAR4 +14 bytes; no RAM; the palette is written where it was). palseq takes TX_EDGE as the edge;
+  texts.py requires it in every READY? dump. On 7064068b (cheat 07bf2b82) the READY? dumps equal main's pixel for
+  pixel (map 5's strip under them follows R3); frame by frame (every frame the edge was set: map 1 and 2's READY?
+  on the Expert, the HB-F1XDJ and the FS-A1GT, map 1's GAME OVER on the first two) no frame with the display on
+  shows an entry but 1, 11 and 15. Gate: every picture exact, the VDP rules, palseq, the texts, the front and the
+  light PASS; the broken copies (palseq: an edge as R3's 344, entry 8 as map 1's; texts: the edge as 344, as map 2's
+  red) fail.

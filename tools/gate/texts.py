@@ -8,7 +8,8 @@ x_st_open's start + 0.6 s), the rounds in order: map 1 first. Each one's display
 (tools/msxscreen.py's picture: the texts on black; the vertical maps' strip under them is not
 compared) must equal, RGB pixel for pixel, the same run's first dump, which must be map 1's and hold
 the texts (pixels other than black), and a run must reach a map of maps 2-7's set
-(tools/convsets.py BUILT). The map comes from each dump's RAM (st_map, by the label).
+(tools/convsets.py BUILT). Every dump's entry 11, the texts' edge, must be main's dark green under the
+default grade (tools/convsets.py TX_EDGE: map 1's palette R3, cf3a, made it 344 there; msx/far4.asm x_tx_on). The map comes from each dump's RAM (st_map, by the label).
 
 BASE: the ROM's path without its extension (its labels beside it).
 Prints a line a dump, then "PASS|FAIL texts: ...".
@@ -28,6 +29,14 @@ import convsets  # noqa: E402
 from msxscreen import render  # noqa: E402
 
 PLAY_H = 200
+
+
+def edge_of(prefix: str) -> tuple:
+    """The dump's entry 11 (the texts' edge) as the VDP holds it, and the frozen one under the default grade."""
+    from msxgrade import DEFAULT, grade_pal
+    with open(prefix + ".pal") as f:
+        pv = [int(x) for x in f.read().split()]
+    return tuple(pv[22:24]), tuple(grade_pal(convsets.tx_edge_pair(), DEFAULT))
 
 
 def picture(prefix: str) -> bytes:
@@ -63,6 +72,10 @@ def run(lab: Labels, dumps: list, gate: str = "texts") -> tuple:
                 mp = f.read()[lab("st_map") - lab("VARS")]
             maps.append(mp)
             pic = picture(p)
+            have, want = edge_of(p)
+            if have != want:
+                faults.append("%s (map %d): the texts' edge (entry 11) %d,%d, not main's %d,%d" % (
+                    os.path.basename(p), mp, have[0], have[1], want[0], want[1]))
             if ref is None:
                 ref = pic
                 lit = sum(1 for i in range(0, len(pic), 3) if pic[i:i + 3] != b"\0\0\0")
