@@ -862,3 +862,6 @@ HB-F1XDJ, build/m2/cf/cf3b/gate_fl and trace), I = inferred. Lab tools in build/
 - **test96:** the user's results are awaited.
 - **While the user tests LAB 6:** map 2's rest (BRIEF_b4d items 2-6, b5, b6), one agent at a time. cf4b follows
   LAB 6's results.
+- **cf4a, LAB 6 built (2026-11-16):** build/m2/cf/cf4a/ROBOCOP_ARCADE_lab6.ROM and its notes (docs/PORT_PLAN.md,
+  "LAB 6"). openMSX: B in force on line S in most frames and from S+1 always; a switch 2 lines above the HUD's split
+  works, 1 line misses it. The Hotbit's and the SX-2's results decide cf4b.
