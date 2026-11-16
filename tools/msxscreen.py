@@ -77,7 +77,22 @@ def sprite_line(vram: bytes, regs: list[int], line: int) -> list[int | None]:
     return out
 
 
-def render(vram: bytes, regs: list[int], pal: list[int]) -> tuple[int, int, list[bytes]]:
+SPLIT_LO, SPLIT_HI = 2, 3          # (cf4b) the switch's band: lines S-2..S+3 hold the same rows in both tables
+
+
+def split_band(vram: bytes, regs: list[int], s: int, r5b: int) -> list[int]:
+    """cf4b: the lines of the band S-2..S+3 whose sprites differ between table A (R#5) and table B (r5b).
+    The game holds every row that touches the band in both tables at the same index, so that wherever the
+    switch lands in it (LAB 6: S to S+2 on openMSX, the Hotbit and the SX-2) the picture is the same."""
+    rb = list(regs)
+    rb[5] = r5b
+    return [y for y in range(max(0, s - SPLIT_LO), min(256, s + SPLIT_HI + 1))
+            if sprite_line(vram, regs, y) != sprite_line(vram, rb, y)]
+
+
+def render(vram: bytes, regs: list[int], pal: list[int], split: tuple[int, int] | None = None
+           ) -> tuple[int, int, list[bytes]]:
+    """split (cf4b): (the first line of table B, its R#5): the sprites of the lines from it on are B's."""
     rgb = [((pal[2 * i] >> 4) * 255 // 7, (pal[2 * i + 1] & 7) * 255 // 7, (pal[2 * i] & 7) * 255 // 7)
            for i in range(16)]
     lines = 212 if regs[9] & 0x80 else 192
@@ -91,6 +106,9 @@ def render(vram: bytes, regs: list[int], pal: list[int]) -> tuple[int, int, list
     out = []
     for y in range(lines):
         ly = (regs[23] + y) & 0xFF
+        if split and y == split[0]:
+            regs = list(regs)
+            regs[5] = split[1]
         spr = sprite_line(vram, regs, y)
         row = bytearray()
         for x in range(256):

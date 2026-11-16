@@ -907,3 +907,11 @@ HB-F1XDJ, build/m2/cf/cf3b/gate_fl and trace), I = inferred. Lab tools in build/
   tokens e tempo":** cf4b first, then map 2 is finished (b4f, b5, b6, the audit, b7) without detours. Every brief
   from here keeps its scope tight.
 
+## cf4b, stage 1: the second sprite table in the game (2026-11-16; build/archive/m2/cf/cf4b.md)
+- **Built (maps 1 and 5, the Z80):** a picture whose rows pass the 32 is split at a line S chosen per picture
+  (msx/swfar.asm); table B (R#5 = A's ^ 28h: 1F800h, 1FC00h) from a line interrupt at S-2 (msx/isr.asm sw_arm,
+  the RAM routine sw_isr; on an effects' line, inside its interrupt first: sw_pcm), the VBL puts A back. Rows
+  touching S-2..S+3 are in both tables at one index; bud32 counts no projectile (p32). The vertical maps and the
+  R800 keep one table. The model (tools/msxscreen.py split_band, tools/checkframe.py) renders the split and fails a
+  band that differs; lab 41 (the band a line short) fails it.
+
