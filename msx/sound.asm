@@ -695,11 +695,11 @@ ph1:
         jp ps_quiet
 
 x_pcm_line:                     ; (a line interrupt of the effects', interrupts off: PCM_ISR has kept
-        push ix                 ; AF, BC, DE, HL) its refill
+        push ix                 ; AF, BC, DE, HL) its refill; the switch's line before the next (cf4b)
         ld a,(pcm_ev)
         call pcm_sync
         pop ix
-        ret
+        jp sw_arm
 
 x_pcm_front:                    ; (the front, after snd_init) the effects there: its own interrupt
         xor a                   ; routine takes their line interrupts (msx/far3.asm fisr_rom) and R#23
@@ -827,10 +827,11 @@ asp1:
         ldi
         ret
 arm_r19:                        ; R#19 = A + r19_adj (the vertical maps' play field: its R#23 - VIEW_Y,
-        push hl                 ; F4; 0 in maps 1 and 5 and in the front)
+        push hl                 ; F4; 0 in maps 1 and 5 and in the front); kept in LAST_R19 (cf4b: sw_arm)
         ld hl,r19_adj
         add a,(hl)
         pop hl
+        ld (LAST_R19),a
         out (VDP_CTRL),a
         ld a,080h+19
         out (VDP_CTRL),a
@@ -1368,13 +1369,11 @@ pcm_isr_rom:
         in a,(VDP_CTRL)         ; S#1 (the read acknowledges FH)
         rrca
         jr nc,pis_s0
+        call sw_pcm             ; (cf4b: the switch due on this line first, msx/isr.asm)
         ld a,SND_BANK
         ld (BANK_8000),a
         call pcm_line
-        ld a,(sh_a)
-        ld (BANK_A000),a
-        ld a,(sh_8)
-        ld (BANK_8000),a
+        call pcm_back           ; (the main program's banks back: msx/isr.asm)
         xor a
         out (VDP_CTRL),a
         ld a,08Fh

@@ -10,6 +10,10 @@ x_isr_copy:                     ; (init, this bank at A000h) the Z80's routine a
         ld de,ISR_RAM
         ld bc,ISR_LEN
         ldir
+        ld hl,sw_isr_rom        ; (cf4b) the switch's routine
+        ld de,SW_RAM
+        ld bc,SW_LEN
+        ldir
         ld a,(is9958)
         or a
         ret nz
@@ -160,6 +164,53 @@ is_s0:
         ei
         reti
 ISR_LEN:   equ $-isr_rom
+
+; (cf4b) The switch's line interrupt routine (the Z80's), run from SW_RAM: ISR_RAM jumps there while the
+; next line interrupt is the switch's (msx/isr.asm sw_arm). The read of S#1 takes FH; SW_GAP turns, so that
+; R#5's first byte comes about 118 T-states (33 us) after it (the Hotbit's 21/29 us; LAB 6's 32-36 us), its
+; register byte about 138; then the displaced line interrupt armed again (sw_rearm). Without FH (a VBL
+; first: never expected) the displaced routine takes it.
+sw_isr_rom:
+        push af
+        ld a,1
+        out (VDP_CTRL),a
+        ld a,08Fh
+        out (VDP_CTRL),a        ; R#15 = 1
+        in a,(VDP_CTRL)         ; S#1 (the read acknowledges FH)
+        rrca
+        jr nc,swi_nofh
+        ld a,(CUR_R5)
+        xor 028h
+        push bc
+        ld b,SW_GAP
+swi_g:
+        djnz swi_g
+        out (VDP_CTRL),a
+        ld a,080h+5
+        out (VDP_CTRL),a        ; R#5: table B from here
+        xor a
+        ld (SW_DUE),a
+        push hl
+        call sw_rearm
+        xor a
+        out (VDP_CTRL),a
+        ld a,08Fh
+        out (VDP_CTRL),a        ; R#15 = 0
+        pop hl
+        pop bc
+        pop af
+        ei
+        reti
+swi_nofh:
+        push hl
+        call sw_rearm
+        pop hl
+        pop af
+        jp ISR_RAM
+SW_LEN:    equ $-sw_isr_rom
+        if (ISR_RAM+ISR_LEN+cmd_stop_end-cmd_stopg > SW_RAM) | (SW_RAM+SW_LEN > 0D100h)
+        error "msx/isrfar.asm: the switch's routine (SW_RAM) over the split's copies or past D0FFh"
+        endif
 
 ; The R800's interrupt routine, run from ISR8_AT (relative jumps; its absolute calls computed for
 ; there). On the R800 the S1990 holds any two accesses to ports 98h-9Bh at least 62 cycles (186 VDP

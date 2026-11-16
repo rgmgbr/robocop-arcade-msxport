@@ -14,6 +14,9 @@ r_hid spr_set set_comp nx_a nx_b nx_r5 nx_r6 nx_r23 show_pending cur_a cur_b cur
 row_src set_rows sat_buf e_nb BUD e_bands e_tl e_m en_cut tb_nb b_w0 b_wn b_line b_at r_up r_nb r_bands r_tl
 en_last pp_t pp_rank pp_i b_rrows b_room shot_hid bx_a bx_b
 n_robo n_sh n_eb n_en r_comp anchor_x anchor_y anchor16 spr_base sh_tab bcnt rec_n rec_m rec_tail cut_mask
+# (cf4b: the budget's page holds the second sprite table's indices, the planner's scratch and the switch's
+# state since cf4b, under labels of their own: the whole page)
+@bcnt..bcnt+255
 last_cut rs_pat rs_ptr up_set enu_chg enu_cutv ey_base e_m0 cut_hn cut_ht
 # the attribute table's places and the ITEM marker's sprites (the map 1 fidelity step: msx/robosprites.asm,
 # msx/m1far.asm; a picture's rows, never read by the logic; its replay of map 2 on itself parted at tick

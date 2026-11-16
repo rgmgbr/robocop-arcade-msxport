@@ -454,6 +454,7 @@ ru_c00:
         or a
         ret z
         ld a,(r_place)          ; his first colour row: after the explosions', the shots' and the bullets'
+        call sw_hgrp            ; (cf4b: a split's rows each at its place, sw_hrow)
         ld l,a
         ld h,0
         add hl,hl
@@ -475,8 +476,10 @@ ru2:
         ld b,a
         ld hl,row_src
 ru_c1:
+        call sw_hrow            ; (C: not in this pass's table, cf4c)
         push bc
         push hl
+        jr c,ru_c4
         call pool_src           ; DE = the entry; HL -> its EC byte
         ld a,(hl)
         ex de,hl
