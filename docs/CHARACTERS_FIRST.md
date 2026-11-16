@@ -555,3 +555,33 @@ dumps at D's moments), I = inferred.
   that part from b4d's. negctl on a run of h4's own (rec and play s): 51 of 53. Control 42 has no map 2 dump with
   a gunman up high (map 2's audit). The R800 split's control fails on its unbroken run (r800cmp against
   ref_test92: the shift went past 12 there, while it is 12 in the gate).
+
+## The main thread's review of cf2h (2026-11-16)
+- **Accepted:**
+  - **D's cost is cut:** 8-15 % a command, and a picture's switch-ins run as one job. The C-BIOS MSX2's longest tick
+    is under b4d's (236 against 249 ms).
+  - **Every gate picture is exact:** map 1 61/61, maps 2, 3 and 5 92/92. The vertical scroll moving with VDP
+    projectiles is exact on both VDPs (lab 97).
+  - **Map 2's pickup** (52.2 and 52.4 s) is not D's. It goes to map 2's audit, with control 42.
+- **Accepted for now; the user judges them on their machines in the next test build:**
+  - **Map 1's longest tick:** 284 against b4d's 266 ms on the Expert, and 138 against 116 on the HB-F1XDJ. Both
+    are within the spread between builds (about ±20 ms). Ticks/s are 1-5 % under b4d's.
+    - Closing the gap needs D's commands fed between the logic's steps. That is a redesign (est. 0.6-1.0M tokens),
+      done only on the user's call.
+  - **The beam:** 6-15 % of D's copies onto the page shown meet it, so a box can show half old, half new for one
+    frame.
+- **To fix before the merge (cf2i):**
+  - **The splits' timing moved:**
+    - The R800's split had a largest shift of 12 VDP ticks in the gate (cf2g: 6), and 72 on negctl's unbroken run
+      of control 21.
+    - The Z80 split's worst interrupt delay rose from 67.7 to 89.3 T.
+    - Every frame still had its one split.
+    - Not the suspect: band_cut. It returns at once on the V9958, and never cuts a box under NX 32 and NY 26.
+  - **A box across page line 255** still has no picture.
+- **Tokens:** cf2h 492k (188 calls, 2.6k a call). This work so far: 4.04M. Round 2's agents: 9.83M.
+- **Next:** cf2i (build/archive/m2/cf/BRIEF_cf2i.md):
+  1. the splits' timing back to cf2g's;
+  2. a box across page line 255, on pictures;
+  3. the gate and negctl.
+
+  Then A and D are merged.
