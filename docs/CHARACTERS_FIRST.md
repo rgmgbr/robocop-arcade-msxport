@@ -914,4 +914,13 @@ HB-F1XDJ, build/m2/cf/cf3b/gate_fl and trace), I = inferred. Lab tools in build/
   touching S-2..S+3 are in both tables at one index; bud32 counts no projectile (p32). The vertical maps and the
   R800 keep one table. The model (tools/msxscreen.py split_band, tools/checkframe.py) renders the split and fails a
   band that differs; lab 41 (the band a line short) fails it.
+- **Measured (V, the gate's same-logic replays of b4e's records, Expert + HB-F1XDJ; cf3b's cuts.py):** pairs cut on
+  ticks with an enemy, maps 1 / 2 / 3 / 5: main 20.9 / 3.3 / 19.5 / 25.7 %, cf4b 0.0 / 2.4 / 15.7 / 1.0 %. D's
+  projectile-ticks 770 / 496 / 205 / 692 -> 726 / 546 / 852 / 754; ticks with 3+ at once 86 / 28 / 11 / 24 -> 89 / 57 /
+  153 / 38 (maps 2 and 3: p32 without a split). The planner keeps every projectile a line holds, else the characters'
+  line and each projectile while both tables hold it.
+- **Speed on identical courses (ticks before each replay's parting):** map 1 -1.0 % (Expert) / -2.1 % (HB-F1XDJ),
+  map 2 -2.1 / -1.1 %, map 3 -9.7 / -6.8 %, map 5 -3.0 / -1.3 %. The gate: every picture exact (61/61, 92/92, 20/20,
+  8/8; 12 split pictures), the VDP rules PASS; speed, holds and stops FAIL against ref_b4e on map 1's scripted runs
+  (e_m1 -7.1 %, the turbo R's pictures -18 %: p32's D load there, no split on the R800).
 

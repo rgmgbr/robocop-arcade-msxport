@@ -26,42 +26,36 @@ SV_MAX:    equ 231
 PL_CAND:   equ bcnt+192         ; the planner's scratch (after x_en_room: the budget's line counts read for
 PL_BS:     equ bcnt+200         ;   the last time): 8 candidate lines, the best line (0 none) and its larger
 PL_BM:     equ bcnt+201         ;   table, the projectiles taken (2 both tiers, 1 tier 1, 0 none), a group's
-PL_K:      equ bcnt+202         ;   bottom; the rows' y in the table's order at SW_YL (216 after them)
+PL_K:      equ bcnt+202         ;   (spare) a group's bottom; the rows' y in the table's order at SW_YL (216 after them)
 PL_MX:     equ bcnt+203
+PL_T1:     equ bcnt+241         ; (the list's low bytes: tier 1's first row and past its last, tier 2's, the
+PL_T1E:    equ bcnt+242         ;   end; a row left out holds 216, its y kept 128 bytes lower)
+PL_T2:     equ bcnt+243
+PL_T2E:    equ bcnt+244
+PL_END:    equ bcnt+245
 PL:        equ SW_YL
 
 x_sw_plan:                      ; (robo_sprites after x_en_room, SW_SV 1: bud32 found the rows with the
-        xor a                   ; projectiles kept over the 32, maps 1 and 5 on the Z80) SW_SV: the line S_v,
-        ld (SW_SV),a            ; the projectiles of a tier not taken the VDP's (tier 3); 0: none (the 32's
-        ld a,2                  ; cuts after all)
-xsp_k:
-        ld (PL_K),a
-        call pl_build           ; (C: more rows than sat_buf holds)
-        jr c,xsp_dn
+        xor a                   ; projectiles kept over the 32, maps 1 and 5 on the Z80) SW_SV: the line S_v
+        ld (SW_SV),a            ; (0: none, the 32's cuts after all). Every row held when a line holds them;
+        call pl_build           ; else the characters' line, and each projectile in the table's order while
+        jr c,xsp_g              ; both tables and sat_buf hold it (the others the VDP's, tier 3)
         call pl_best
         ld a,(PL_BS)
         or a
         jr nz,xsp_ok
-xsp_dn:
-        ld a,(PL_K)             ; fewer projectiles: tier 2 left out, then tier 1 (only when the characters
-        dec a                   ; themselves pass the 32: else one table, x_pjr's)
-        ret m
-        jr nz,xsp_k
-        ld a,(n_robo)
-        ld hl,n_en
-        add a,(hl)
-        ld hl,mk_n
-        add a,(hl)
-        cp 32-SPR0+1
-        ret c
-        xor a
-        jr xsp_k
+xsp_g:
+        call pl_pjout
+        call pl_best
+        ld a,(PL_BS)
+        or a
+        ret z
+        call pl_greedy
+        call pl_mark
+        ld a,(PL_BS)
 xsp_ok:
         ld (SW_SV),a
-        ld a,(PL_K)
-        cp 2
-        ret nc
-        jp pl_drop
+        ret
 
 pl_build:                       ; PL: the rows' y in the table's order (msx/robosprites.asm sat_rows: the
         ld hl,PL_CAND           ; explosions' slots, tier 1, his, the other enemies, tier 2, the marker);
@@ -74,18 +68,28 @@ plb0:
         ld de,PL
         ld c,00Eh
         call plb_en
+        ld a,e
+        ld (PL_T1),a
         ld c,0
         call plb_pj
+        ld a,e
+        ld (PL_T1E),a
         ld hl,sat_buf
         ld a,(n_robo)
         call plb_ch
         ld c,0
         call plb_en
+        ld a,e
+        ld (PL_T2),a
         ld c,1
         call plb_pj
+        ld a,e
+        ld (PL_T2E),a
         ld hl,mk_rows
         ld a,(mk_n)
         call plb_ch
+        ld a,e
+        ld (PL_END),a
         ld a,216
         ld (de),a
         ld a,e                  ; C: sat_buf's rows over SB_ROWS (the list less the marker's)
@@ -332,8 +336,8 @@ plt9:
         ret
 pl_xtra: db 60,76,102,122,150,170,200,220
 
-pl_walk:                        ; C = S_v: D, E = table A's and B's entries (from SPR0) for PL's rows (C kept)
-        ld a,c
+pl_walk:                        ; C = S_v: D, E = table A's and B's entries (from SPR0) for PL's rows (C kept;
+        ld a,c                  ; 216 before PL_END: a row left out)
         sub SW_LO-1
         ld b,a                  ; (A only: y < B)
         ld a,c
@@ -343,9 +347,9 @@ pl_walk:                        ; C = S_v: D, E = table A's and B's entries (fro
         ld hl,PL
 plw1:
         ld a,(hl)
-        cp 216
-        jr z,plw9
         inc l
+        cp 216
+        jr z,plw_t
         cp b
         jr c,plw_a
         cp c
@@ -365,43 +369,131 @@ plw_a:
 plw_b:
         inc e
         jr plw1
-plw9:
+plw_t:
+        ld a,l
+        dec a
+        push hl
+        ld hl,PL_END
+        cp (hl)
+        pop hl
+        jr c,plw1
         ld a,c
         sub SW_HI
         ld c,a
         ret
 
-pl_drop:                        ; PL_K 1: tier 2's shots and bullets the VDP's (tier 3, as x_pjr leaves one
-        ld hl,sh_tab            ; out; n_pj less them), 0: tier 1's too
+pl_pjout:                       ; every projectile row out of the list (216), its y kept 128 bytes lower
+        ld a,(PL_T1)
+        ld hl,PL_T1E
+        call plo_r
+        ld a,(PL_T2)
+        ld hl,PL_T2E
+plo_r:
+        ld b,(hl)
+        ld l,a
+        ld h,bcnt>>8
+plo1:
+        ld a,l
+        cp b
+        ret nc
+        ld a,(hl)
+        res 7,l
+        ld (hl),a
+        set 7,l
+        ld (hl),216
+        inc l
+        jr plo1
+
+pl_greedy:                      ; each projectile row back in turn (tier 1's, then tier 2's) while both tables
+        ld a,(n_robo)           ; hold their rows at PL_BS and sat_buf its rows (SB_ROWS)
+        ld hl,n_en
+        add a,(hl)
+        ld (PL_MX),a
+        ld a,(PL_T1)
+        ld hl,PL_T1E
+        call plg_r
+        ld a,(PL_T2)
+        ld hl,PL_T2E
+plg_r:
+        ld b,(hl)
+        ld c,a
+plg1:
+        ld a,c
+        cp b
+        ret nc
+        push bc
+        ld a,(PL_MX)
+        cp SB_ROWS
+        jr nc,plg8
+        ld l,c
+        ld h,bcnt>>8
+        res 7,l
+        ld a,(hl)
+        set 7,l
+        ld (hl),a
+        push hl
+        ld a,(PL_BS)
+        ld c,a
+        call pl_walk
+        pop hl
+        ld a,d
+        cp 32+1
+        jr nc,plg7
+        ld a,e
+        cp 32+1
+        jr nc,plg7
+        ld hl,PL_MX
+        inc (hl)
+        jr plg8
+plg7:
+        ld (hl),216
+plg8:
+        pop bc
+        inc c
+        jr plg1
+
+pl_mark:                        ; the projectiles whose rows are out (216): tier 3, the VDP's (as x_pjr leaves
+        ld a,(PL_T1)            ; one out; n_pj less them), in plb_pj's order
+        ld c,0
+        call plm_t
+        ld a,(PL_T2)
+        ld c,1
+plm_t:                          ; A = the tier's first row, C = 0 tier 1, 1 tier 2
+        ld e,a
+        ld d,bcnt>>8
+        ld hl,sh_tab
         ld b,1
-pld1:
+plm1:
         ld a,(hl)
         call cp_hide
-        jr z,pld3
+        jr z,plm3
         ld a,(shot_hid)
         and b
-        jr nz,pld3
+        jr nz,plm3
         ld a,(sh_t2)
         and b
-        jr nz,pld2
-        ld a,(PL_K)
-        or a
-        jr nz,pld3
-pld2:
+        jr z,plm2
+        ld a,1
+plm2:
+        cp c
+        jr nz,plm3
+        ld a,(de)
+        inc e
+        cp 216
+        jr nz,plm3
         ld a,(shot_hid)
         or b
         ld (shot_hid),a
         ld a,b
         cpl
-        ld c,a
-        ld a,(sh_t2)
-        and c
-        ld (sh_t2),a
         push hl
+        ld hl,sh_t2
+        and (hl)
+        ld (hl),a
         ld hl,n_pj
         dec (hl)
         pop hl
-pld3:
+plm3:
         inc hl
         inc hl
         inc hl
@@ -409,31 +501,35 @@ pld3:
         sla b
         ld a,b
         cp 1<<NSHOTS
-        jr c,pld1
-        ld c,5
-        call pld_eb
-        ld a,(PL_K)
-        or a
-        ret nz
-        ld c,1
-pld_eb:                         ; C = a tier's +13 bits: its bullets tier 3
+        jr c,plm1
+        ld a,c
+        add a,a
+        add a,a
+        inc a
+        ld c,a
         ld ix,eb_tab
         ld b,EB_N
-ple1:
+plm5:
         ld a,(ix+13)
         and 7
         cp c
-        jr nz,ple2
+        jr nz,plm6
+        ld a,(de)
+        inc e
+        cp 216
+        jr nz,plm6
         set 1,(ix+13)
         res 2,(ix+13)
         ld hl,eb_cnt
         dec (hl)
         ld hl,n_pj
         dec (hl)
-ple2:
+plm6:
+        push de
         ld de,EB_LEN
         add ix,de
-        djnz ple1
+        pop de
+        djnz plm5
         ret
 
 x_sw_prep:                      ; (robo_sprites' sw_prep, before the uploads) a split planned: the rows' y in
