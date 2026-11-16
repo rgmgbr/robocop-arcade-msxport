@@ -689,3 +689,13 @@ V = measured (build/m2/cf/cf3a/measure.txt: dE76 to the arcade as the screen sho
   conversion numbers stage 1's tiles anew, so a replay of main's records fails at tick 1 on them (named om16+n,
   the overlay's label); with them masked (lab mask, build/m2/cf/cf3a/mask_cf3a.txt) the replays are main's to the
   crates' explosion's VDP gate (bm_on). Not a gate change: both sides of later comparisons hold R3's tiles.
+- **Item 4, the gate** (build/m2/cf/cf3a/gate_r3, against ref_cf2): FAIL 26 PASS, 7 FAIL, 3 parted. Every picture
+  exact (map 1 61 of 61, maps 2, 3 and 5 92 of 92, the light 20 of 20, the cheat chain 8 of 8); the front byte for
+  byte (35 moments); the VDP rules PASS (the split's worst delay 65.0 T, S#1 reads 0 under 21/29 us, the R800's
+  split shift 0); the HUD the same pixels under its own colours. FAIL: speed, holds and stops (the time-scripted
+  walks part from ref_cf2's at 24.4 s: other courses) and map 1's same logic (the map words above). Same logic with
+  main's records: maps 2 PASS (e, x), 3 PASS (e) and parted at sl_blk tick 412 (x: a dying enemy's room at a
+  picture's budget), 5 PASS (x) and parted at bm_on tick 715 (e); map 1 masked: parted at bm_on, ticks 463 (e)
+  and 587 (x). negctl 51 of 53 (42 and 52 not run: no such dump in the run).
+  Map 1 on identical courses (main's records, ticks to the parting; main / cf3a): the Expert 16.57 / 16.62
+  ticks/s, longest tick 217 / 199 ms; the HB-F1XDJ (ticks 2-453) 21.34 / 21.40 ticks/s, 132 / 132 ms (cf3a.md).
