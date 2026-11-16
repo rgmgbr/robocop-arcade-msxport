@@ -125,6 +125,9 @@ SMOOTH = 1.0         # a box's one-colour lines chosen together (Converter.line_
 # table's 32 by themselves on 5.5 % of map 1's ticks with an enemy and 20.0 % of map 3's (main at 5ebfee1), and the
 # enemies' pairs were cut then.
 FREE_LAYOUT1: dict[tuple[int, int], dict[int, tuple]] = {}
+# (cf3b found none: of stage 1's thugs only $01's frame 2 has fewer sprites (8, not 9) within the band layout's error,
+# ((-2, -25, 1), (-15, -32, 0), (-9, -14, 0), (-5, -41, 1), (-1, -57, 1)): error 347205 -> 345733, but 78 pixels, not 69,
+# whose lightness is 20 or more from the arcade's, and 7, not 6, whose hue turns past 45 degrees: a worse picture.)
 # The dys the engine's 216 rule moves where the type stands (tools/m27.py FREE_NOT_DY's reason): stage 1's thugs
 # stand on the street at the sprite line 223 (map 1, and maps 3 and 5's streets: the traces of main at 5ebfee1), where
 # a row at dy -6 has y 216; their other lines (127, 111, a jump's arc) put that dy below the object's line.
