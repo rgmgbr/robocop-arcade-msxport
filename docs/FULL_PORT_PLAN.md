@@ -1874,6 +1874,12 @@ item 1, then item 7 (the user's yes), then the gate; items 2-6 go to the next st
      - **cf4a: done.** Merged 17093f5; LAB 6 sent 2026-11-16 (75976278). The Hotbit's and the SX-2's results pages
        are awaited.
      - cf4b re-estimated at 0.6-1.2M (docs/CHARACTERS_FIRST.md, the review of cf4a).
+     - **The user (2026-11-16):**
+       - "1 sim": map 2's rest goes on while LAB 6 is tested.
+       - "2 mantenha como o arcade": the street thug ($01) keeps no hit flash. obj_damage $4BCA skips type $01, and on
+         Hard he takes 2 shots.
+     - **b4e** (BRIEF_b4d's items 2-6: weapon 2's colours, the drum's flight, the crate under the taker, T1-07, the
+       checks left) launched with build/archive/m2/f5/BRIEF_b4e.md.
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
