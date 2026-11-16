@@ -32,6 +32,7 @@ j_sd_feed6:  jp x_sd_feed
 j_sd_wallj6: jp x_sd_wallj
 j_sd_w2new6: jp x_sd_w2new      ; (shot_new, weapon 2, through msx/ramx.asm's stub) its shot and its cost
 j_sd_w2d6:   jp x_sd_w2d        ; (rs_shots' end, w2_on, through msx/ramx.asm's stub) its two sprites (F5's b4c)
+j_ty_o1g:    jp x_ty_o1g        ; (o_gwalk, type $01) a wall met: a jump or a turn; a crate's top: walk off
 
 ; a record's fields
 TR_QUEUE:  equ 0                ; the spawner's queue: 0 the street, 1 up high, 2 the field slots; FFh none
@@ -1780,6 +1781,109 @@ ty_m2:
 ty_rp:                          ; the records by index (TR_*)
         dw tr_03, tr_04, tr_09
         endif
+
+; --- type $01's walls and crates (b4e, T1-07; MAP2_TRUTH.md 2.3 and 4.3, REA obj_after $76AE, obj_ground_walk
+; $65CC): in maps 2-7 a walker meeting a wall jumps it (a crate or a drum always; another wall when there is no
+; ground 14 px ahead and 50 px up: its x speed halved, y speed -10, in the air) or turns back, and standing on a
+; crate or a drum it walks off its end. The move's wall probe is the fixed code's (msx/obj01.asm o1_wall: its flags
+; in en_land bits 1-2 for o_gwalk's next tick); here the decisions, and +$37 bit 0 asked of the landing probes
+; again (the walker still where its move put it).
+x_ty_o1g:                       ; (o_gwalk, on the ground) C = 1 or 3: a wall met in its last move (en_move's o1_wall
+        ld a,c                  ; set en_land bit 1, and bit 2 for a crate's or a drum's box): 3, or no ground 14 px
+        or a                    ; ahead and 50 px up ($65FE), it jumps (x speed halved, y speed -10, in the air): A 1;
+        jr z,tog_top            ; else A 2 (it turns). C = 0, no ground 4 px ahead: A 1 when it stands on a crate or a
+        cp 3                    ; drum (+$37 bit 0: the first of the landing probes, x + 9, x, x - 9 at y + 1, to meet
+        jr z,tog_jump           ; ground), it walks off; else A 0 (it turns)
+        ld de,14
+        ld a,(en_vx+1)
+        rla
+        jr nc,tog2
+        ld de,-14
+tog2:
+        ld hl,(en_x)
+        add hl,de
+        ld de,(en_y)
+        ld a,e
+        sub 50
+        ld e,a
+        jr nc,tog3
+        dec d
+tog3:
+        call gnd_probe
+        or a
+        ld a,2
+        ret nz
+tog_jump:
+        ld hl,(en_vx)
+        sra h
+        rr l
+        ld (en_vx),hl
+        ld hl,0F600h            ; (-10.0)
+        ld (en_vy),hl
+        ld a,1
+        ld (en_air),a
+        ret
+tog_top:
+        ld de,(en_y)
+        inc de
+        ld a,9
+        call tog_at
+        jr c,tog_t1
+        xor a
+        call tog_at
+        jr c,tog_t1
+        ld a,256-9
+        call tog_at
+        ld a,0
+        ret nc
+tog_t1:
+        ld a,1
+        ret z
+        xor a
+        ret
+tog_at:                         ; A = dx: to_gk at (x + dx, DE)
+        ld l,a
+        rla
+        sbc a,a
+        ld h,a
+        push de
+        ld de,(en_x)
+        add hl,de
+        pop de
+to_gk:                          ; HL = x, DE = y: NC no ground; C ground, then Z a crate's or a drum's box
+        push hl                 ; (kind 0: the arcade's $181), NZ another ($81, $82, the bar's $281). BC, DE
+        call gnd_probe          ; kept
+        or a
+        jr z,tgk_n
+        ld a,h
+        pop hl
+        cp 082h
+        jr nz,tgk_g
+        call sd_in              ; (Z, A = the object; BC, DE, HL kept)
+        jr nz,tgk_g
+        push hl
+        push de
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld de,PAL_RAM+SDR_OBJ+SO_KIND
+        add hl,de
+        ld a,(hl)
+        pop de
+        pop hl
+        or a
+        scf
+        ret
+tgk_g:
+        or 1
+        scf
+        ret
+tgk_n:
+        pop hl
+        ret
 
 ; --- maps 2-7's solids (F5's b4b)
         include "solids.asm"

@@ -381,6 +381,9 @@ em1:
         ld (en_xf),a
         ld hl,(en_x)
         adc hl,bc
+        ld a,(en_type)          ; (b4e, T1-07) type $01 in maps 2-7: obj_after's wall probe (msx/obj01.asm
+        dec a                   ; o1_wall: HL the x to keep)
+        call z,o1_wall
         ld (en_x),hl
         ld de,(cam_x)
         or a
