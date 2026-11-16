@@ -116,23 +116,31 @@ ms_pal:                         ; HL -> the map's ms_tab row, DE -> its palette'
         ret
 ms_b1:     db SPR_BANK, BM_BANK, GN_BANK, FLD_BANK, 0, BIKE_BANK  ; stage 1's banks (fld8_b 0: no second atlas)
 
-; --- READY?, PLAYER 1 and GAME OVER (msx/far2.asm) draw their edge in entry 11: map 1's dark green,
-; maps 2-7's red. Their look is frozen: in a map with its own palette (PAL_RAM), entry 11 is map 1's
-; while they show, on black (x_tx_on: from x_map_set, and after the game over's shutter), the map's own
-; again before its scene shows (x_tx_off: after READY? is erased, 9 VBLs before the shutter opens). The
-; VBL writes 8-15 every frame: the next VBL shows it. Map 1's palette (pal_grades) is left as it is.
+; --- READY?, PLAYER 1 and GAME OVER (msx/far2.asm) draw their edge in entry 11. Their look is frozen: the
+; edge is main's dark green 010 under each grade (map 1's entry 11 before its palette R3, cf3a: R3's is
+; 344, maps 2-7's red) while they show, on black (x_tx_on: from x_map_set, and after the game over's
+; shutter), the map's own entry 11 again before its scene shows (x_tx_off: after READY? is erased, 9 VBLs
+; before the shutter opens). Map 1 (pal_grades in the fixed code, no PAL_RAM: MAPRAM holds its words)
+; points pal_base at pal_tx meanwhile, its grades with that entry 11 (tools/mkrom.py, pal.inc); maps 2-7
+; copy pal_tx's entry 11 into PAL_RAM. The VBL writes 8-15 every frame from pal_base: the next VBL shows it.
 x_tx_on:
         ld a,(pal_base+1)
         cp PAL_RAM/256
-        ret nz
-        ld hl,pal_grades+22
-        jr txs
+        ld hl,pal_tx+22         ; maps 2-7: each grade's entry 11 from pal_tx (main's 010 under that grade)
+        jr z,txs
+        ld hl,pal_tx            ; map 1: its grades with that entry 11 (the fixed code's: pal_of reads them)
+        ld (pal_base),hl
+        ret
 x_tx_off:
         call ms_pal
         ld a,d
         or e
-        ret z
         ld hl,22
+        jr nz,txf1
+        ld hl,pal_grades        ; map 1: its own grades again
+        ld (pal_base),hl
+        ret
+txf1:
         add hl,de
 txs:                            ; HL -> a grade's entry 11: into PAL_RAM's, each grade
         ld de,PAL_RAM+22

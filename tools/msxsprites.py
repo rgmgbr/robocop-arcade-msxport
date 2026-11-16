@@ -105,6 +105,16 @@ EBULLETS = [(0x169, False, False), (0x169, True, False), (0x168, False, False), 
 # the thrower's grenade after them, kinds 14-17 (type $1E's frames, $3A39A's records: one cell each, $81A-$81D,
 # palette 10, the cell's lowest row on the object's y): an enemies' bullet on the MSX (msx/thrower.asm)
 GRENADE = [(0x81A + k, False, False) for k in range(4)]
+# Stage 1's palette as RoboCop's look was approved in it (the joint fit's, its 15 the olive the MSX shows as
+# the hit flash's green), before map 1's palette R3 (cf3a; tools/msxlevel.py STAGE1_PAL). His pixels show
+# only ROBO_ENTRIES, whose colours R3 keeps: his compositions are matched against FROZEN1, byte for byte as
+# approved, and the stage palette must hold those entries' colours (checked). The shots' and bullets' table
+# keeps each line's choice whose entry kept its colour; a line on an entry R3 changed (4 lines of his shot
+# up were on the near-black red 100 at entry 10, now the orange 421) is matched again against the stage
+# palette. (The grenade's sprites, kinds 14-17, keep their hand-made entries 2 and 6: msx/bullets.asm never
+# shows them, msx/gren.asm draws the grenade.)
+FROZEN1 = "110 000 321 555 012 111 222 333 344 500 100 010 210 430 443 330"
+ROBO_ENTRIES = {1, 2, 3, 4, 5, 6, 7, 9, 13, 14}
 GRENADE_PAL = 10
 GRENADE_BODY = [5, 6, 7, 8, 14, 15]    # its pens: the olive body, its outline and its highlight; the pin
 GRENADE_RING = [9, 10, 11, 12]         # (blue-grey): one colour a line, the body's or the pin's
@@ -546,6 +556,16 @@ def main(argv: list[str]) -> int:
     ent_lab = lab(msx * 255.0 / 7)
     dpen = (((pen_lab[:, None, :] - ent_lab[None]) ** 2) * LAB_W).sum(-1)
     dshot = dpen                        # the shots' and bullets' lines: the same distances in stage 1
+    dshot_new, moved = None, set()
+    if not maps27:                      # stage 1 since map 1's palette R3 (cf3a): his compositions and the
+        old = np.array([[int(v) for v in c] for c in FROZEN1.split()])   # table's first choices against
+        if any((old[e] != msx[e]).any() for e in ROBO_ENTRIES):         # the palette they were approved
+            raise SystemExit(f"{argv[5]}: an entry of RoboCop's look ({sorted(ROBO_ENTRIES)}) "   # in
+                             "is not FROZEN1's colour")
+        moved = {e for e in range(16) if (old[e] != msx[e]).any()}
+        dshot_new = dpen                # (a line whose entry R3 changed is matched again against it)
+        dpen = (((pen_lab[:, None, :] - lab(old * 255.0 / 7)[None]) ** 2) * LAB_W).sum(-1)
+        dshot = dpen
     if maps27:
         m27.check_core(raw, argv[5])
         for pen, e in m27.MATCH_AS_PAL[4].items():      # the fire's pens matched as those entries (plain
@@ -684,6 +704,8 @@ def main(argv: list[str]) -> int:
                 continue
             if m.any():
                 cols[y] = int(dshot[vp[y][m]][:, 1:last].sum(0).argmin()) + 1
+                if cols[y] in moved:    # (stage 1: its entry's colour changed with R3)
+                    cols[y] = int(dshot_new[vp[y][m]][:, 1:last].sum(0).argmin()) + 1
                 shot_look[y, m] = cols[y]
         head[shots_at + 48 * k:shots_at + 48 * k + 48] = pattern_bytes(bits) + bytes(cols)
         shot_looks.append(shot_look)

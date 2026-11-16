@@ -7,10 +7,11 @@ The pictures: draw_05's three records by picture (tools/msxenemies.py COMPOSITES
 wheelie, 5 the turn; the even/odd pairs differ in the wheels' spokes), both facings, scaled to SCALE
 by msxenemies' scaled() (each pixel the area's mean, matched back to the picture's own pens), then
 matched to the stage's palette as the play-field objects' are (tools/msxfield.py: the distance with
-its lightness guard, never entry 0, which TIMP leaves out, nor 15, the hit flash's green), but the
-rider's olive trousers (pens 165-168, a hue the frozen palette lacks) on the greys 5, 6 and 7 by
-their lightness: matched as the rest, their dark shades went to the dark green 11 and their light ones
-to the greys, a speckle once scaled (the user's mock-up, 2026-11-10).
+its lightness guard, never entry 0, which TIMP leaves out, nor 15, the hit flash's green). Until map
+1's palette R3 (cf3a) the rider's olive trousers (pens 165-168, a hue the frozen palette lacked) went
+to the greys 5, 6 and 7 by hand (TROUSERS; matched freely, their dark shades had gone to the dark
+green 11 and their light ones to the greys, a speckle once scaled: the user's mock-up, 2026-11-10);
+R3 holds the thugs' olive 221, and they are matched as the rest.
 
 The engine shows one action's pictures at a time: the wheelie (3-4), the turn (5) or riding (1-2),
 each in one facing. A set's pictures are cut into slabs of SLAB_H lines, each only as wide as its
@@ -74,7 +75,8 @@ BAND_H = 32                     # a band's lines: 0-31 of a display page
 BANDS = ((0, 0), (0, 256))      # the bands' VDP x and y: page 0's lines 0-31, page 1's (y 256-287)
 BAND_W = 256
 FLASH = 15
-TROUSERS = {165: 5, 166: 5, 167: 6, 168: 7}     # the rider's olive (pens of object palette 0) on greys
+TROUSERS: dict = {}     # (the rider's olive, pens 165-168 of object palette 0, went to the greys 5-7 by hand
+                        # until map 1's R3, cf3a: it has the olive 221 now, and each pen takes its nearest)
 SETS = (("riding", (1, 2)), ("wheelie", (3, 4)), ("turn", (5,)))
 BANK = 8192
 SLAB_BYTES = 8                  # a slab's entry in its set's table
@@ -185,7 +187,8 @@ def main_m27(argv: list[str], base_dir: Path | None, own: bool = False) -> int:
                 img = np.pad(img, ((0, 0), (0, 1)))
             ent = st1[f"p{k}_{fc}"]
             assert img.shape == ent.shape and ((img > 0) == (ent > 0)).all(), f"picture {k} facing {fc}: not stage 1's"
-            assert set(np.unique(ent).tolist()) <= set(m27.BIKE_USED), f"picture {k} facing {fc}: an entry out of BIKE_USED"
+            assert own or set(np.unique(ent).tolist()) <= set(m27.BIKE_USED), \
+                f"picture {k} facing {fc}: an entry out of BIKE_USED"   # (the table's; --own: stage 1's R3 entries)
             pens[(k, fc)], new[(k, fc)] = img, table[ent]
             for e, p in zip(ent[ent > 0].tolist(), img[ent > 0].tolist()):
                 use.setdefault(e, {}).setdefault(p, 0)

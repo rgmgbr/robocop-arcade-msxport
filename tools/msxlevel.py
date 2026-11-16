@@ -15,19 +15,19 @@ stage's palette RAM dump.
     lowers the total weighted error. This frees near-duplicate dark entries for hues such as the
     sky's. RoboCop's colours weigh ROBO_WEIGHT times his share of the screen; this will be refined
     with his frames in M2.
-- RoboCop's entries 1-7, set by hand per stage after a search (ROBO_SET, 2026-11-07): the joint
-  fit's 1-7 served the street as much as him (a near-black red, 100, only the street's darkest
-  shadows). His colours on the MSX are limited by colour, not by sprites: converted with no line
-  budget at all, his error barely moves (11.5 to 11.4). What counts is which colours he has and
-  their order: a box line shows p, q and p|q only. The search (an estimator over his 2882
-  distinct box lines, every order of 7 colours) found: 100 -> 111 (a very dark grey, the step
-  his metal's shading lacked between black and 222), in the order below. His error 11.5 -> 9.75
-  (tools/msxsprites.py). The near-black red then moves to entry 10 (STAGE_SET), in place of a
-  red-brown (310) the street uses on 0.8 % of its area, which goes to the browns 210 and 321
-  (hue 50 -> 62 or 67): the bricks' dark red shadows stay; the street's mean dE76 6.83 -> 6.9,
-  over 25 on 0.1 % (one red-brown, now dark brown); no colour changes family. (At entry 15, in
-  place of an olive, the FOXY LADY sign's yellow-green went orange-brown, 34 degrees: refused.)
-  The other entries stay the joint fit's.
+- Stage 1's palette is fixed: R3 (STAGE1_PAL; docs/CHARACTERS_FIRST.md, the user's decision of
+  2026-11-15 on cf1's previews; cf3a builds it). RoboCop's entries 1-7 (ROBO_SET: his OR colours, the
+  order a search over his 2882 distinct box lines found, 2026-11-07), the red 500 at 9 (his flash's,
+  the shots', the explosions', the car light's), his flash's 430 and 443 at 13 and 14 and the hit
+  flash's green 141 at 15 as before; entries 0, 8 and 10 for the characters (the dark red-brown 310,
+  the thugs' dark olive 221 and their orange 421: cf1's greedy choice over their colours as the screen
+  shows them); 11 and 12 fitted to the scenery with those fixed (cf1's joint_palette run: 344, 210).
+  Before R3 the palette was the joint fit's with ROBO_SET and a near-black red at 10 (the frozen
+  `110 000 321 555 012 111 222 333 344 500 100 010 210 430 443 330`, its 15 shown 141). The scenery
+  is mapped as --pal maps it (the nearest of entries 0-14, the lightness guard of 20), but for
+  STAGE1_ON15: the arcade colours the frozen palette put on 15 (the FOXY LADY sign's letters, the
+  beads of MADE THE AMERICAN WAY, a few olive-green details: 0.4 % of the picture) keep entry 15, the
+  hit flash's green, as before (the user's condition with R3: the letters keep their green).
 - The props layers, when given (tools/levelprops.py: the stage's still objects, such as stage 1's
   police car; one for the V9938, one for the V9958), go over the picture after the palette is
   fitted: the palette is the scenery's alone (frozen), the props take its nearest colours. A
@@ -47,7 +47,8 @@ stage's palette RAM dump.
 - The picture is mapped to the palette (nearest colour, no dithering) and cut into 16x16 tiles;
   identical tiles are stored once.
 - SHOW_SET: entries the MSX shows in another colour than the fit's (<name>.show.pal), every
-  picture keeping its pixels on them (stage 1's 15, the hit flash's green).
+  picture keeping its pixels on them (stage 1's 15, the hit flash's green: with R3 the palette holds
+  it already, and stage1.show.pal equals stage1.pal; the file stays for its readers).
 - --pal FILE (maps 2-7 for now, 2026-11-11: the enemies' and ED-209's pictures were converted against
   stage 1's 16 colours, so every map uses them until each map gets its own): no fit; all 16 entries
   are FILE's colours (a .pal, V9938 format), and the scenery's pixels take the nearest of entries
@@ -114,8 +115,10 @@ ROBO_WEIGHT = 4  # RoboCop's colours count this many times his share of the scre
 ROBO_SET = {     # entries 1-7 in order (3-bit R, G, B): his OR colours, see the docstring
     "stage1": [(0, 0, 0), (3, 2, 1), (5, 5, 5), (0, 1, 2), (1, 1, 1), (2, 2, 2), (3, 3, 3)],
 }
-STAGE_SET = {    # street-only entries set by hand after ROBO_SET (index: colour), see the docstring
-    "stage1": {10: (1, 0, 0)},
+STAGE1_PAL = "310 000 321 555 012 111 222 333 221 500 421 344 210 430 443 141"   # R3, see the docstring
+STAGE1_ON15 = {  # the arcade colours stage 1's frozen palette put on entry 15 (its olive 330, shown as
+    (1, 123, 1), (90, 90, 1), (90, 104, 1), (104, 104, 17),        # the hit flash's green 141): they keep
+    (104, 142, 1), (123, 123, 56), (142, 142, 56), (195, 195, 104),  # it under R3 (the FOXY LADY letters)
 }
 FLASH_ENTRY = 15  # the hit flash's entry (msx/equ.inc FLASH_COL) and its green (SHOW_SET's stage 1)
 FLASH_GREEN = (1, 4, 1)
@@ -251,9 +254,21 @@ def nearest_entry(lab_c: np.ndarray, pal_g: np.ndarray) -> np.ndarray:
     return d.argmin(1)
 
 
+ON15: set = set()  # arcade colours put on FLASH_ENTRY by hand (stage 1: STAGE1_ON15)
+
+
+def rgb_entries(cols: np.ndarray, pal_g: np.ndarray) -> np.ndarray:
+    """The entry of each arcade colour (8-bit RGB rows): nearest_entry's, ON15's colours on 15."""
+    near = nearest_entry(lab(cols.astype(np.float64)), pal_g)
+    for k, c in enumerate(cols):
+        if tuple(int(v) for v in c) in ON15:
+            near[k] = FLASH_ENTRY
+    return near
+
+
 def to_idx(pic: np.ndarray, pal_g: np.ndarray) -> np.ndarray:
     pc, pinv = np.unique(pic.reshape(-1, 3), axis=0, return_inverse=True)
-    return nearest_entry(lab(pc.astype(np.float64)), pal_g)[pinv.ravel()].reshape(pic.shape[:2])
+    return rgb_entries(pc, pal_g)[pinv.ravel()].reshape(pic.shape[:2])
 
 
 GREEN_HUE = (115.0, 165.0)          # CIELAB hue angles taken as green (the arcade's greens: 135-145)
@@ -441,6 +456,12 @@ def main(argv: list[str]) -> int:
                          "(tools/levelprops.py), or --pal FILE for the scenery alone")
     if fixed_cols:                  # (--m27: never over the folder the ROM's maps are read from)
         m27.guard_out(argv[4])
+    if argv[5] == "stage1":         # stage 1: R3, fixed (see the docstring), its old greens on 15
+        if fixed_pal or fixed_cols:
+            raise SystemExit("stage1's palette is fixed (STAGE1_PAL): no --pal or --m27")
+        fixed_cols = [tuple(int(v) for v in c) for c in STAGE1_PAL.split()]
+        ON15.update(STAGE1_ON15)
+        LGUARD = 20
     scenery = np.asarray(Image.open(argv[1]).convert("RGB"))
     robo = robocop_colours(Path(argv[2]).read_bytes(), Path(argv[3]).read_bytes())
     gid = {tuple(g): i for i, g in enumerate(GRID.tolist())}
@@ -449,11 +470,6 @@ def main(argv: list[str]) -> int:
     if fixed_cols:                  # no fit: those 16 colours, the scenery off entry 15
         pal_g = np.array([gid[c] for c in fixed_cols], np.int64)
         ALLOWED = np.arange(16) != FLASH_ENTRY
-    elif argv[5] in ROBO_SET:       # (stage 1: its palette as the user approved it, frozen)
-        pal_g = joint_palette(scenery, robo)
-        pal_g[1:8] = [gid[c] for c in ROBO_SET[argv[5]]]
-        for j, c in STAGE_SET.get(argv[5], {}).items():
-            pal_g[j] = gid[c]
     else:                           # the other stages: stage 1's 1-7 (his sprites shared), 15 the hit
         fixed = {k + 1: gid[c] for k, c in enumerate(ROBO_SET["stage1"])}    # flash's green, the
         fixed[FLASH_ENTRY] = gid[FLASH_GREEN]                                # rest fitted round them
@@ -470,7 +486,7 @@ def main(argv: list[str]) -> int:
                 raise SystemExit(f"{argv[5]}: a hand map for the light, and no animated prop in {vdp}")
             light_check(a, f"{argv[5]}, {vdp}")
     cols, inv, counts = np.unique(picture.reshape(-1, 3), axis=0, return_inverse=True, return_counts=True)
-    nearest = nearest_entry(lab(cols.astype(np.float64)), pal_g)
+    nearest = rgb_entries(cols, pal_g)
     h, w = picture.shape[:2]
     idx = nearest[inv.ravel()].reshape(h, w)
     idx = light_cells(picture, idx, anim)
