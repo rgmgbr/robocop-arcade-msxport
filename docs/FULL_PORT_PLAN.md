@@ -2014,6 +2014,16 @@ item 1, then item 7 (the user's yes), then the gate; items 2-6 go to the next st
 5. The new enemy types and the bosses, map by map; the bonus rounds; the ending; the texts between
    the rounds.
 
+**b4g (2026-11-16, branch b4g on 87ffe2b; build/archive/m2/f5/b4g.md):**
+- **Item 1, map 1's x_m1_042: the model was wrong.** The dump's table holds 9 sprites on lines 156-157: RoboCop's 5
+  (entries 2-6) and the thug's 3 (17-19) on his band's lines, the ITEM marker (entry 26, the table's last) ninth; the
+  VDP leaves out its rows 0-1 there (row 1 holds the 9 pixels). That is characters first's rule for the effects
+  (docs/CHARACTERS_FIRST.md "The proposal", approved 2026-11-15: on a line past 8 the VDP leaves out the effects'
+  rows; D, approved with it, covers the shots and bullets only). tools/checkframe.py now leaves out the marker's rows
+  on a line where 8 sprites stand before its entry (marker_cut; CHECKFRAME_MKCUT=0 the old model, 9 pixels differ):
+  x_m1_042 exact. The arcade shows the marker whole: a marker that never loses rows needs D's path for it (a look
+  question for the user, in the report).
+
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
