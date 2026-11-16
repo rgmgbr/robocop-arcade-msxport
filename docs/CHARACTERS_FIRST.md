@@ -852,6 +852,12 @@ HB-F1XDJ, build/m2/cf/cf3b/gate_fl and trace), I = inferred. Lab tools in build/
      About 60-100k tokens.
   2. **cf4b, the build,** designed from LAB 6's results: about 350-600k tokens. It includes p32's rule: no enemy pair
      is cut for a projectile (bud32 stops counting n_pj).
+     - **Its speed bar** (the user asked about speed, 2026-11-16):
+       - The split runs only on the pictures that need it: more than 32 entries, or a projectile sent to D for want
+         of an entry. Every other picture keeps one table and costs nothing new.
+       - Measure ticks/s and the longest tick against main on identical courses (the Expert, the HB-F1XDJ, the
+         FS-A1GT). Maps 1 and 3 are where D's copies are replaced.
+       - Any loss goes to the user before a merge.
 - **Map 3's interim palette:** no answer. It stays as merged until map 3's own step (the recommendation).
 - **test96:** the user's results are awaited.
 - **While the user tests LAB 6:** map 2's rest (BRIEF_b4d items 2-6, b5, b6), one agent at a time. cf4b follows
