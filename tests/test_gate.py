@@ -641,8 +641,11 @@ class PaletteTests(Base):
         ok, _, text, _ = palseq.run([stale], conv)
         self.assertFalse(ok)
         self.assertIn("P8=%d,%d, not map 2's" % (self.p1[16], self.p1[17]), text)
-        edge = self.log("b_tl.txt", vbl={1: {11: (self.p1[22], self.p1[23])}})
-        self.assertTrue(palseq.run([edge], conv)[0])        # (READY?'s edge: map 1's entry 11)
+        edge = self.log("b_tl.txt", vbl={1: {11: tuple(palseq.TX_EDGE_SHOWN)}})
+        self.assertTrue(palseq.run([edge], conv)[0])        # (READY?'s edge: main's 010, tools/convsets.py TX_EDGE)
+        if (self.p1[22], self.p1[23]) not in (tuple(palseq.TX_EDGE_SHOWN), (self.p2[22], self.p2[23])):
+            old = self.log("d_tl.txt", vbl={1: {11: (self.p1[22], self.p1[23])}})
+            self.assertFalse(palseq.run([old], conv)[0])    # (map 1's own entry 11 is not the edge since R3, cf3a)
         hud = palseq.msxhud.hud_palette()
         e = next(e for e in range(8, 16) if hud[2 * (e - 8):2 * (e - 8) + 2] != self.p2[2 * e:2 * e + 2])
         mixed = self.log("c_tl.txt", vbl={1: {e: (hud[2 * (e - 8)], hud[2 * (e - 8) + 1])}})
@@ -661,8 +664,7 @@ class TextsTests(Base):
         regs = [0] * 64
         regs[1], regs[2], regs[8], regs[9] = 0x62, 0x1F, 0x0A, 0x80
         pal = list(range(32))
-        if pal11:
-            pal[22:24] = pal11
+        pal[22:24] = pal11 if pal11 else list(palseq.TX_EDGE_SHOWN)     # (the texts' edge: tools/gate/texts.py)
         for ext, data in ((".vram", bytes(vram)), (".ram", bytes([0, m] + [0] * 14))):
             with open(p + ext, "wb") as f:
                 f.write(data)

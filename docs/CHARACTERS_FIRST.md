@@ -705,3 +705,14 @@ V = measured (build/m2/cf/cf3a/measure.txt: dE76 to the arcade as the screen sho
   turns from the dark green 010 to R3's 344 on every map (picture 12; keeping it needs map 1's palette in PAL_RAM
   and a fixed edge colour: not built); maps 3 and 5, which show stage 1's set and palette until their own steps,
   follow R3 (pictures 13, 14: map 3's area over 15 7.6 -> 53.6 %).
+- **The texts' edge, kept (the main thread's call, 2026-11-16):** READY?, PLAYER 1 and GAME OVER show main's dark
+  green 010 in entry 11 on every map (tools/convsets.py TX_EDGE). Map 1 has no PAL_RAM (MAPRAM holds its words), so
+  mkrom writes pal_tx beside pal_grades in the fixed code (map 1's grades with that entry 11, 96 bytes); x_tx_on
+  points pal_base at it on map 1 and copies its entry 11 into PAL_RAM on maps 2-7, x_tx_off points map 1 back at
+  pal_grades (FAR4 +14 bytes; no RAM; the palette is written where it was). palseq takes TX_EDGE as the edge;
+  texts.py requires it in every READY? dump. On 7064068b (cheat 07bf2b82) the READY? dumps equal main's pixel for
+  pixel (map 5's strip under them follows R3); frame by frame (every frame the edge was set: map 1 and 2's READY?
+  on the Expert, the HB-F1XDJ and the FS-A1GT, map 1's GAME OVER on the first two) no frame with the display on
+  shows an entry but 1, 11 and 15. Gate: every picture exact, the VDP rules, palseq, the texts, the front and the
+  light PASS; the broken copies (palseq: an edge as R3's 344, entry 8 as map 1's; texts: the edge as 344, as map 2's
+  red) fail.
