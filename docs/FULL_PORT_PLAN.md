@@ -2029,6 +2029,22 @@ item 1, then item 7 (the user's yes), then the gate; items 2-6 go to the next st
   two writes. Measured from its entry to its RET at map 2's start (lab build/m2/f5/b4g/lab/run1, w2pv_on): the
   Expert 47.9 -> 9.2 ms, the FS-A1GT 22.1 -> 10.0 ms (its VDP waits); VRAM lines 896-926 byte for byte b4f's on
   both. `make m27w2` makes w2_pv.inc.
+- **Item 3, the drum's flight (SO-05): not done** (the step's budget; build/archive/m2/f5/b4g.md has the arcade's
+  rules read with REA and what its job needs). REA (V): solid_draw turns a broken drum $C into $F when its x is left
+  of his ($FFB238), else $E, its flags 80h and +$11-$13 cleared (no flash in flight); solid_fly moves $E +12 and
+  $F -12 in x, both -6 in y, a tick, from the punch's own tick; solid_punch returns at once for $E and $F; ground_
+  probe's box table (solid_ground_boxes $1D08) has types 0-$D only, $E's and $F's reads fall into the code after
+  it and make boxes no probe meets (I, by their values); nothing else reads the solids' table ($FFB3D6: ground_
+  probe, obj_0f_drop, task_18, solid_spawn, and $333E): the flying drum hurts no thug, scores nothing more, never
+  falls or breaks; solid_gone ends it 256 px from the view's centre; $F is drawn mirrored.
+- **Item 4, a crate broken under the taker's box: b4e's cheap rule.** On maps 2-7 feed_step no longer holds the
+  crates' redraw while any grenade, explosion or mover's picture is on the pages: msx/solids.asm sd_meet holds a
+  cell only while it meets the union of the job under way (ed_job: a grenade's or the mover's), the mover's box
+  drawn, a grenade's, the crates' explosion's, or a projectile's D drew (D did not hold them before: a cell redrawn
+  under D's box came back old with D's cache). Map 1 keeps its rule. Lab (build/m2/f5/b4g/lab/run1 lab4, scene sb):
+  crate 0, its pickup and drum 2 on the Expert and the HB-F1XDJ, 30 pictures exact; their cells under crate 0's
+  explosion wait for its end as before (10 and 13 ticks; base 9 and 12-13). Left: a cell under the taker's own box
+  still waits for it (drum 5's cells and the second taker's box, I by their map x; 6.2 item 6's full rule).
 
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
