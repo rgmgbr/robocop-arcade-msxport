@@ -467,7 +467,8 @@ dumps at D's moments), I = inferred.
   those ticks: the Expert's (43.57 s) holds three switch-ins (15, 18, 18 ms) and a job for seven VDP
   projectiles (100 ms), the HB-F1XDJ's (39.55 s) a switch-in and two jobs (51 ms). D's commands come 1-2 ms
   apart even for 27-byte boxes (the CPU's work a command), and 6-12 ms pass before a job's first command
-  (its items, groups and the build's park). Changed: on the maps of one page a copy onto the page being built
-  is left out while its parked build's bands are still to copy those lines (bp_skip's rule; the vertical maps'
-  builds go round the ring, so not there). Left (I): fewer commands a projectile, switch-ins of one picture as
-  one job, or fewer VDP projectiles (cf3's free layouts) would bring the longest tick down.
+  (its items, groups and the build's park). Tried and taken back: leaving out a copy onto the page being
+  built while its parked build's bands were still to copy those lines (bp_skip's rule) changed none of
+  these numbers and broke two of the gate's pictures on the C-BIOS MSX2 (42 and 48 s, ghosts on the shot
+  line: a build's bands do not always come in line order). Left (I): fewer commands a projectile, switch-ins of
+  one picture as one job, or fewer VDP projectiles (cf3's free layouts) would bring the longest tick down.
