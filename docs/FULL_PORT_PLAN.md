@@ -1979,6 +1979,25 @@ item 1, then item 7 (the user's yes), then the gate; items 2-6 go to the next st
   drawn at its place on every tick logged (build/m2/f5/b4f/lab/w2place.py: 0 mismatches). Maps 1 and 3-7 keep
   weapon 2 out of D (no weapon 2 there today).
 
+**b4f MERGED (f2447aa), the main thread's review (2026-11-16):**
+- **Done:** items 1 and 2, using 434k tokens and 187 calls.
+- **Left:**
+  - item 3, the drum's flight (SO-05). Its preview is build/m2/f5/b4f/previews/drum_preview.png, a look question for
+    the user;
+  - item 4, the crate under the taker's box;
+  - item 5, the checks (CS-09, W2-03, T4-05, BR-07, T1-11's solids part).
+- **The gate** (gate_b4f against ref_cf4b) failed: 22 PASS, 4 FAIL, 2 parted. Each failure, judged:
+  - **Map 1's x_m1_042:** the ITEM marker's top row (y 157, x 167-181, 9 px) differs from the model. Map 1's course
+    moved by timing only, and b4f changes no map 1 path: its set-up call draws only on map 2, and D's kinds 0-13 are
+    unchanged. So the mismatch is not b4f's. Whether the product or the model is wrong is for the next step.
+  - **Map 2's round start, +50 ms (+3 VBLs):** x_sd_w2pv's bit-loop upload, with the display off. It is harmless; the
+    next step makes it OUTIs (about 9 ms).
+  - **Holds and stops:** x_m1; g_m2, 101 against 66 ms; x_m5; e_m2, +17 VBLs; e_m3, +4 stops. They come from the VDP
+    timing of D's longer job and the moved start. Ticks/s stay within 5 % everywhere. Accepted.
+- **MAIN's build after the merge:** game_test93.rom 8163331d... and its cheat build c9c142e8..., the same as the gated
+  ROMs. `make test` 121 OK. The gate's reference is now tools/gate/ref_b4f_omsx22.tsv.
+- **Room:** FAR4 has 17 (16) bytes free, so the next code goes elsewhere.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
