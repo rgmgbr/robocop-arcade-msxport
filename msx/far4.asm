@@ -28,8 +28,10 @@ j_pv_pics4:  jp x_pv_pics        ; (cf2g: their pictures after the field's atlas
         include "sprinit_far.asm"   ; (the sprite tables, FAR2's until room r1)
         include "bud_far.asm"       ; (cf2: the sprite budget's line work, characters first)
         include "gren_ram.inc"      ; (cf2d: gn_copy's state, msx/gren.asm's; its copy routine for msx/pvdp.asm)
+GC_CMD:    equ last_cmd            ; (cf2h: gncopy.asm's command and its issue)
         include "gncopy.asm"
         include "pvdp.asm"
+GC_ISSUE:  equ pv_iss         ; (cf2h: after pvdp.asm, no forward reference)
         include "cold_far.asm"      ; (the fixed code's cold parts: RoboCop's death, an enemy's spawn, a
                                     ;  death's first step, the VDP's ID; room r2)
 
