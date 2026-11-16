@@ -445,3 +445,12 @@ dumps at D's moments), I = inferred.
 - **D's work (V, a3, pictures with a job / mean / longest; switch-ins):** map 2 Expert 9.9 % 11.8 / 25 ms, 2;
   HB-F1XDJ 8.2 % 10.5 / 37 ms, 8; map 3 13.6 % 25.7 / 92 ms, 16 and 9.5 % 21.7 / 82 ms, 16; map 5 14.8 % 22.5 /
   63 ms, 28 and 15.2 % 19.6 / 59 ms, 32. No picture whose job never ran, no switch-in missed.
+- **2. Groups of three or more (V):** held as one or two were (pv_hold): the scratch's two rows hold five
+  places each (R_N above, R_O below), so up to PV_HK = 5 members; pv_bigm is left for six or more and ran in
+  no lab run (cf2f: 0-14 a replay). The copies onto the page shown now go member by member: every old box a
+  member's new box meets (its own first), then the new box, then the old boxes left (cf2f's order, every old
+  box then every new one, kept a projectile missing for all the group's copies while the beam ran down).
+  Held groups (a4, the gate's scenes and the replays): 8-20 a run on map 1, 11-17 on map 3, 7-17 on map 5, 0-1
+  on map 2, by members 1-4. The HB-F1XDJ's picture at 44 s (cf2f: 35 pixels after a group of four) is exact on
+  the same walk (a group of four held at 43.92 s), and so are its 39 pictures. Left (I): a member's own two
+  copies can still meet the beam, as a single group's copy can (any VDP object's copy onto the page shown).
