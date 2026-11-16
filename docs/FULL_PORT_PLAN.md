@@ -1966,6 +1966,13 @@ item 1, then item 7 (the user's yes), then the gate; items 2-6 go to the next st
   agent costs that much each time. A fresh agent with a precise brief is cheaper for any follow-up that is not
   short.
 
+**b4f (2026-11-16, branch b4f on cf4b; build/archive/m2/f5/b4f.md):**
+- **Item 1, map 2's VRAM plan: docs/F5_DESIGN.md 6.8a.** Set 1's table B at 1016-1023 on every map, the vertical
+  maps' HUD strip moved to the tile cache's row 6 (16 slots); the drum's flight in its own job, its picture and cache
+  in page 2 (x 0-31 of 672-751), its scratch the street actor's (ways (b) and (c) do not fit, (a) has no actor 1);
+  weapon 2's pictures for D at x 146-211 of 896-926 (map 2; maps 3, 4, 6, 7 the same); b5 needs no VRAM place; b6
+  from the boss point in page 2.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:

@@ -784,6 +784,74 @@ with a taker alive, 69 free against 124 needed in map 2's worst window: measure 
 on screen together). Recommended: measure (2)'s misses; if the V9938's camera waits stay as today's,
 take it, else ask the user about (1).
 
+### 6.8a Map 2's VRAM plan, to its end (b4f, 2026-11-16)
+
+Every picture, cache, scratch and table map 2 holds, today and by its end, so that no step takes another's room.
+Lines of 128 bytes (page 2 = 512-767, page 3 = 768-1023), x in pixels. The tile cache's slot s is at x 16 (s mod 16),
+line 512 + 16 (s / 16) (6.3); a held slot has tc_ref 2.
+
+**Page 2, the tile cache** (pages 0-1 stay the display rings):
+
+| Place | Today | By map 2's end |
+|---|---|---|
+| rows 0-3, cols 0-13 (x 0-223, 512-575) | the field caches 5 x 36 and their scratch (FC2_Y), held the whole map: 56 | the same |
+| rows 0-3, cols 14-15 | tiles: 8 | tiles |
+| rows 4-5 (576-607) | tiles: 32 | tiles; from the boss point, b6's if the van needs more than the street actor's home |
+| row 6 (608-623) | tiles: 16 | **the HUD strip** (608-619; 620-623 spare), held the whole map, from the second table's stage 3 |
+| rows 7-9 (624-671) | the street actor's slabs (the taker; the bike's band is rows 8-9, BK_BY 640), held while it lives: 48 | the same; b6: the van's |
+| rows 10-15, cols 0-1 (x 0-31, 672-767) | tiles: 12 | **the drum's picture (672-711) and cache (712-751)** while it flies: 10 held; 752-767 tiles |
+| rows 10-15, cols 2-8 (x 32-143) | the street actor's cache (the bike's: x 64-143 of 688-767): 42 | the same; b6: the van's |
+| rows 10-15, cols 9-15 (x 144-255) | the street actor's scratch (the bike's BK_SX/BK_SY): 42 | the same; **the drum's scratch** is its x 144-191 of 672-717 (9 slots), held by the drum while it flies when no actor holds them (one ed_job at a time: the two jobs never run together) |
+
+Free tile slots (of 255): today 67 with a street actor alive, 199 without; by the end 51 and 183, and while the drum
+flies 41 (an actor alive) or 164.
+
+**Page 3:**
+
+| Lines | Today | By map 2's end |
+|---|---|---|
+| 768-838 | the field atlas (palette 10); in its frames' gaps D's pictures (x 146-161 of 808-839, x 184-247 of 800-806), D's caches 0-1 (x 236-253 of 768-799) and D's scratch (x 164-255 of 808-839) | the same |
+| 839-855 | the grenades: 4 pictures (mask and colours) at x 0-127, two caches at x 128-163; D's pictures at x 164-227 of 840-853 | the same |
+| 856-926 | the second atlas (palette 8; its frames reach x 235 to line 887, x 183 to 895, x 123 after: V, field8.npz's table); D's caches 2-3 (x 236-253 of 856-887), 4-7 (x 216-251 of 888-919), 8 (x 146-163 of 896-911) | **weapon 2's pictures for D** (item 2): x 164-179 of 896-926 (up, both sprites), x 180-195 (up-right's, across right's first), x 196-211 (up-left's, across right's second), x 146-161 of 912-925 (across left's) |
+| 927 | free | free |
+| 928-959 | the explosion (its 6 pictures x 0-167, its cache x 168-195, its scratch x 196-223, of 928-958: BM_W 28, BM_H 31; maps 2-7's red set the same places); the grenades' scratch x 224-255 (32 x 32) | the same |
+| 960-975, 992-1007 | the patterns of sets 1 and 0 | the same |
+| 976-983, 984-991 | sets 1 and 0's table A (colours 4 lines, attributes 1; 981-983 and 989-991 spare) | the same |
+| 1008-1011 | free | **set 0's table B** (colours at 1F800h) |
+| 1012-1023 | the HUD strip (HUD_Y3) | 1012 set 0's B attributes (1FA00h), 1013-1015 spare, **1016-1023 set 1's table B** (1FC00h, attributes 1FE00h), 1021-1023 spare: the layout of maps 1 and 5 since cf4b |
+
+**Maps 3, 4, 6 and 7** (vertical, no $02) differ: page 3's 768-838 hold the street actors' slabs (6.3); the field caches'
+lines 864-927 are unused (no field object), so weapon 2's pictures take map 2's places there (x 146-211 of 896-926) and
+x 0-215 of 864-895, x 0-145 of 896-927 and the 1 KB block 920-927's x 212-255 stay free; no second atlas; the HUD strip
+goes to the same page-2 row 6 (their caches hold 84, 171 free). **Maps 1 and 5:** unchanged. Map 1 never has weapon 2
+(its crates give weapon 1: msx/crates.asm); map 5 gets weapon 2's pictures at its step (and a palette remap, b4e.md 1).
+cf4b's spare lines 1013-1015 and 1021-1023 (and the A blocks' 981-983, 989-991) are bands of 3 lines: no weapon 2
+picture fits one (7 to 16 rows, each drawn by one LMMM), so map 5's place is chosen at its step.
+
+**The choices, by measurement** (V; build/m2/f5/b4f/lab/tcwin.py on build/conv/m27/stage2.map, 19 x 15-cell windows as 6.3's):
+- **Set 1's table B (the second table's stage 3):** page 3 has no 5 free whole lines in a 1 KB block on map 2 (the
+  atlases, the grenades, the explosion and the tables fill it). The HUD strip moves to row 6: 16 slots held, page
+  3's 1008-1023 then the same on every map (swfar's B addresses constant). Moving set 1's patterns (R#6) costs the
+  same 16 slots and changes every set-1 pattern writer; the strip changes the split's R#2/R#23 values and HUD_Y3's
+  users. The cost: the windows holding drum 2 (848, 455) need up to 122 distinct tiles, the first pair's 118, the
+  second pair's and drum 5's 95, the bike's 71, the boss point's 61; free slots with an actor alive go 67 -> 51
+  (already short of 95-122 today: misses, a 128-byte upload each). Stage 3 measures the camera's waits with it.
+- **The drum's flight (SO-05):** picture 32 x 40, cache 32 x 40, scratch 44 x 46 (12 px across and 6 up a tick).
+  - (b) the explosion's cache and scratch (56 x 31) cannot hold a 44 x 46 union;
+  - (c) a vertical half (16 x 40) moved makes a 28 x 46 union, over the grenades' 32 x 32 scratch; quarters fit,
+    but as separate jobs the V9958's one page would show a torn drum for a frame;
+  - (a) the mover's actor 0 is the street slot's object, and the second taker (1087, 735) stands 33 px from drum 5
+    (1120, 711): an actor 1 is not built (6.9).
+  - **Chosen:** the drum's own job with (a)'s home (the table above), in the VDP jobs' order as the grenade's (ed_job,
+    6.5's rule, under every sprite and every other VDP object: their pictures put back over it as 6.2 item 6).
+- **Weapon 2's pictures for D:** 10 pictures of 7-16 rows (107 rows of 16 px); map 2's only free page-3 rest that
+  holds them is x 146-211 of 896-926 (52 x 31 and 18 x 15), packed exactly.
+- **b5's rubble and railings in front of RoboCop (SC-01/02):** no VRAM place: a VDP picture lies behind every
+  sprite, so pixels in front of his boots are sprites (or his patterns masked), in the pattern tables (I).
+- **b6's van and boss:** from the boss point (camera x 1280, the scroll locked: the view's 61 tiles stay on the
+  pages) the street actor's home (132 slots) and rows 4-5 (32); the drum is gone by then (I: b6 measures its
+  pictures).
+
 ### 6.9 As built (a8, 2026-11-14)
 
 msx/bikevdp.asm (FAR5) is the generalised mover; build/archive/m2/f5a/a8a9.md has the checks.
