@@ -286,7 +286,6 @@ def main(argv: list[str]) -> int:
         if band:
             split_bad.append(f"SPLIT BAND BROKEN: the tables differ on line(s) {band} of the band around S {s}")
         split = (s + 1, r5b)                    # (any landing in the band shows the same: openMSX's S+1)
-        print(f"{prefix}: split at line {s} (table B R#5 {r5b:02X})")
     w, h, rows = render(vram, regs, pal, split)
     shown = np.frombuffer(b"".join(rows), np.uint8).reshape(h, w, 3)
     rgb = np.array([((pal[2 * i] >> 4) * 255 // 7, (pal[2 * i + 1] & 7) * 255 // 7, (pal[2 * i] & 7) * 255 // 7)
@@ -990,6 +989,8 @@ def main(argv: list[str]) -> int:
     off = not regs[1] & 0x40                # (R#1's BL: the display on; up to test64 the turbo R's game
                                             # ran with it off, a black screen, its VRAM exact)
     set_note = f", map {ram_b('st_map')} set {F['set']}" if auto else ""
+    if split:                                   # (cf4b)
+        set_note += f", split at line {split[0] - 1} (table B R#5 {split[1]:02X})"
     print(f"{prefix}: {'V9958' if v9958 else 'V9938'}{set_note}, camera {cam}, RoboCop at {rx},{ry} "
           f"(composition {comp}{', moved up a line (y 216)' if up else ''}{pal_note}{enemy_note}{eb_note}"
           f"{hud_note}): "
