@@ -93,27 +93,30 @@ read_input:
         cpl
         ld b,a
         and 00Fh                ; (up 1, down 2, left 4, right 8)
-        jr nz,ri1
-        push bc
-        xor a
-        call GTSTCK             ; the cursor keys
-        pop bc
+        ld c,a
+        ld a,8                  ; (cf2i) the cursor keys and SPACE from row 8 (kb_row), not the BIOS's
+        call kb_row             ; GTSTCK and GTTRIG: their matrix read held the interrupts off up to 93
+        bit 0,a                 ; T-states (C-BIOS), the split's interrupt 89 T late (cf2h's gate)
+        jr nz,ri_sp
+        set 4,b                 ; (SPACE: an attack, as the joystick's A)
+ri_sp:
+        inc c
+        dec c
+        jr nz,ri1               ; (the joystick's directions first, as before)
+        cpl
+        rrca
+        rrca
+        rrca
+        rrca
+        and 00Fh                ; bits 0-3 left, up, down, right (1 pressed)
         ld e,a
         ld d,0
-        ld hl,stick_bits
+        ld hl,kb_dir
         add hl,de
-        ld a,(hl)
+        ld c,(hl)
 ri1:
-        ld c,a
         bit 4,b
-        jr nz,ri_att
-        push bc
-        xor a
-        call GTTRIG             ; SPACE
-        pop bc
-        or a
         jr z,ri2
-ri_att:
         set 4,c
 ri2:
         bit 5,b
@@ -150,6 +153,7 @@ ri3:
 ri_rel:
         ld (hl),0
         ret
-stick_bits:                     ; GTSTCK 0-8 -> up 1, down 2, left 4, right 8
-        db 0, 1, 1+8, 8, 2+8, 2, 2+4, 4, 1+4
+kb_dir:                         ; row 8's cursor keys (bits 0-3 left, up, down, right) -> up 1, down 2,
+        db 0, 4, 1, 1+4, 2, 2+4, 0, 4       ; left 4, right 8: GTSTCK's keyboard table (C-BIOS 0.31's
+        db 8, 0, 1+8, 1, 2+8, 2, 8, 0       ; at 1820h; opposite keys cancel) through its 0-8 to the bits
 

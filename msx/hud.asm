@@ -471,12 +471,12 @@ pts_tab:                        ; type, points (BCD, high byte first): the stree
 PTS_N:     equ ($-pts_tab)/3
 
 kb_row:                         ; A = a keyboard row -> A = its keys (0: pressed, as NEWKEY), read from the
-        push bc                 ; PPI (the BIOS's interrupt no longer fills NEWKEY)
-        ld b,a
-        di
-        in a,(0AAh)
+        push bc                 ; PPI (the BIOS's interrupt no longer fills NEWKEY). cf2i: the interrupts
+        ld b,a                  ; off for the row's select and read only (40 T-states with the POP; no
+        in a,(0AAh)             ; interrupt routine of ours touches the PPI), 65 before
         and 0F0h
         or b
+        di
         out (0AAh),a
         in a,(0A9h)
         ei

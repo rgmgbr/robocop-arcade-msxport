@@ -142,3 +142,29 @@ x_end+*
 # maps 2-7: the set-up's table in MAPRAM (msx/far4.asm x_map_set, map 2's look): PAL_RAM (the map's palette
 # under the grades, C900h-C95Fh): a constant, not logic; map 1's words there are compared
 @MAPRAM+2304..MAPRAM+2399?st_one
+# characters first (cf2, msx/bud_far.asm): the projectiles' tiers and rows (sh_t2, n_s1, n_b1, p2_place, n_pj,
+# n_t2) and the window's work (wl_lo, wl_hi, wl_g), in the budget's last bytes (E3F6h-E3FFh: bx_b's before
+# cf2); by address, as older builds name them bx_b's
+@bx_b+6..bx_b+15
+# the solids' states shown on the pages (maps 2-7, msx/solids.asm: H_BLK + SDO_SH, SD_MAX bytes): the redraw
+# job's record of the cells it copied, set at its end (sdf_done) as the VDP's time allows; no logic reads
+# it (cf2: a faster picture moved one such end by a tick and b4d's map 2 replays parted there)
+@H_BLK+SDO_SH..H_BLK+SDO_SH+SD_MAX-1
+# and the state each object's cells take in the map's words (PAL_RAM + SDR_OBJ + 16 k + SO_MP, maps 2-7: msx/
+# solids.asm ssh2 sets it when the redraw job may start, msx/ramx.asm sd_hook puts its tile in a cell's word
+# and keeps the ground bits, the logic's): a picture's state, VDP-timed as SDO_SH (cf2's lab a4, map 2 on the
+# HB-F1XDJ: object 10's, a tick earlier)
+@PAL_RAM+SDR_OBJ+SO_MP+0..PAL_RAM+SDR_OBJ+SO_MP+0
+@PAL_RAM+SDR_OBJ+SO_MP+16..PAL_RAM+SDR_OBJ+SO_MP+16
+@PAL_RAM+SDR_OBJ+SO_MP+32..PAL_RAM+SDR_OBJ+SO_MP+32
+@PAL_RAM+SDR_OBJ+SO_MP+48..PAL_RAM+SDR_OBJ+SO_MP+48
+@PAL_RAM+SDR_OBJ+SO_MP+64..PAL_RAM+SDR_OBJ+SO_MP+64
+@PAL_RAM+SDR_OBJ+SO_MP+80..PAL_RAM+SDR_OBJ+SO_MP+80
+@PAL_RAM+SDR_OBJ+SO_MP+96..PAL_RAM+SDR_OBJ+SO_MP+96
+@PAL_RAM+SDR_OBJ+SO_MP+112..PAL_RAM+SDR_OBJ+SO_MP+112
+@PAL_RAM+SDR_OBJ+SO_MP+128..PAL_RAM+SDR_OBJ+SO_MP+128
+@PAL_RAM+SDR_OBJ+SO_MP+144..PAL_RAM+SDR_OBJ+SO_MP+144
+@PAL_RAM+SDR_OBJ+SO_MP+160..PAL_RAM+SDR_OBJ+SO_MP+160
+@PAL_RAM+SDR_OBJ+SO_MP+176..PAL_RAM+SDR_OBJ+SO_MP+176
+@PAL_RAM+SDR_OBJ+SO_MP+192..PAL_RAM+SDR_OBJ+SO_MP+192
+@PAL_RAM+SDR_OBJ+SO_MP+208..PAL_RAM+SDR_OBJ+SO_MP+208

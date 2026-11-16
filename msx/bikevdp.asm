@@ -1575,6 +1575,9 @@ bp_out:                         ; (F5's b3b) a job's end, the VDP idle: its pict
         inc hl                  ; (bp_pk)
         or (hl)
         ret z
+        ld a,(pv_due)           ; (cf2g) the job's last command over a box item D drew: repaired now, before
+        and 010h                ; the build's bands come back into last_cmd, where x_pv_fix reads the command
+        call nz,pv_fix_w        ; (map 2's taker: its picture left over a bullet, unrepaired, on the V9938)
         ld (hl),0
         ld hl,bp_sv
         ld de,last_cmd
