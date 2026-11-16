@@ -1864,8 +1864,13 @@ item 1, then item 7 (the user's yes), then the gate; items 2-6 go to the next st
      - the thugs at 9 sprites.
 
      See docs/CHARACTERS_FIRST.md, the review of cf3b.
-  2. test96 (A, D and B as merged);
-  3. BRIEF_b4d's items 2-6 and the rest of map 2.
+
+     **The user chose the second sprite table (2026-11-16).** Stage 1 is cf4a, LAB 6: a test ROM for the user's
+     machines. Stage 2 is cf4b, the build from LAB 6's results, with p32's rule. See docs/CHARACTERS_FIRST.md, "The
+     user's decision (2026-11-16)".
+  2. test96 (A, D and B as merged). **SENT 2026-11-16** (697ce5c7, cheat c8903dc0); the results are awaited.
+  3. cf4a, LAB 6, then BRIEF_b4d's items 2-6 and the rest of map 2 while the user tests it. cf4b follows LAB 6's
+     results.
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
