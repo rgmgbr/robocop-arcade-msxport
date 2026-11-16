@@ -840,3 +840,19 @@ HB-F1XDJ, build/m2/cf/cf3b/gate_fl and trace), I = inferred. Lab tools in build/
   - cf3b: 392k (123 calls);
   - this work so far: 5.40M;
   - round 2's agents: 11.19M.
+
+## The user's decision (2026-11-16): the second sprite table
+- **The user chose option 1** ("1", after test96 was sent): the second sprite table switched at a line (R#5), in two
+  stages.
+  1. **cf4a, LAB 6:** a test ROM for the user's machines and openMSX's three. It answers what openMSX cannot model:
+     - where a mid-frame R#5 write takes effect on the real V9938 (the Hotbit) and the SX-2's V9958, and how much it
+       jitters;
+     - whether the 2-line band held in both tables hides every seam;
+     - whether the Hotbit's running commands survive a mid-frame R#5 change to another value.
+     About 60-100k tokens.
+  2. **cf4b, the build,** designed from LAB 6's results: about 350-600k tokens. It includes p32's rule: no enemy pair
+     is cut for a projectile (bud32 stops counting n_pj).
+- **Map 3's interim palette:** no answer. It stays as merged until map 3's own step (the recommendation).
+- **test96:** the user's results are awaited.
+- **While the user tests LAB 6:** map 2's rest (BRIEF_b4d items 2-6, b5, b6), one agent at a time. cf4b follows
+  LAB 6's results.
