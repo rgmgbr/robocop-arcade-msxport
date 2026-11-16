@@ -234,7 +234,12 @@ pps1:
         dec hl
         dec hl
         bit 7,e
-        jr nz,pps_n             ; (weapon 2's: maps 2-7)
+        jr z,pps_k
+        ld a,e                  ; (b4f) weapon 2's two sprites: kinds 15 and 14 where D holds their pictures
+        call pv_w2kd            ; (map 2), else left out as before
+        jr c,pps_n
+        ld e,a
+pps_k:
         ld a,(shot_hid)
         and c
         jr nz,pps_v             ; (left out: the VDP's from now)
@@ -566,6 +571,14 @@ pv_kxy:                         ; A = a kind: L = its picture's x, H = its row 0
         ret
 pv_kp:                          ; A = a kind: HL -> its pv_ktab entry (BC, DE kept)
         push de
+        cp 14
+        jr c,pkp1
+        xor 1                   ; (b4f) 15, 14: weapon 2's sprites 1 and 2, the pictures of the aim pv_w2k
+        ld e,a                  ; holds (msx/pvw2.inc: entry 14 + 2 aim + sprite - 1)
+        ld a,(pv_w2k)
+        add a,a
+        add a,e
+pkp1:
         add a,a
         add a,a
         ld e,a
@@ -589,11 +602,34 @@ pv_ktab:                        ; (cf2g) by kind: its first row with pixels, its
         db 1,11,196,71
         db 4,11,212,68
         db 1,13,146,55
+        include "pvw2.inc"      ; (b4f) kinds 14-23: weapon 2's pictures (pv_kp)
+
+pv_w2kd:                        ; (b4f) A = a shot row's kind, weapon 2's 80h or 90h: A = 15 or 14, NC; C when
+        and 010h                ; this map holds no picture of weapon 2's for D (pv_w2k FFh: left out). Sprite
+        xor 010h                ; 2 is kind 14: its up picture's 16 rows as kind 15 would make pv_slot's byte
+        rrca                    ; FFh, none
+        rrca
+        rrca
+        rrca
+        add a,14
+        push hl
+        ld hl,pv_w2k
+        bit 7,(hl)
+        pop hl
+        ret z
+        scf
+        ret
 
 ; --- the job: B = FFh the picture's (every projectile the VDP's), else the slot switched in (at its sprite's
 ; place). Its items: each projectile whose box changes (an item's slot byte: bits 0-3 the slot, 4 gone, 5
 ; stood, 6 a member of the group being composed, 7 done)
 pv_job:
+        ld hl,pv_w2k            ; (b4f) weapon 2's pictures this job draws: its shot's aim (msx/solids.asm w2_k,
+        bit 7,(hl)              ; this picture's), kept for x_pv_fix and checkframe until the next job
+        jr nz,pvj0
+        ld a,(w2_k)
+        ld (hl),a
+pvj0:
         ld hl,-PVF
         add hl,sp
         ld sp,hl
@@ -1098,8 +1134,8 @@ pst_n:
 
 pv_now:                         ; B = a slot: its projectile in this picture (the table's rows, kept till the
         ld a,b                  ; next): A = 0 none (free, the VDP's grenade), 1 off the sprite plane (weapon
-        cp NSHOTS               ; 2's too), 2 on it: HL = its picture's map x, C = its first row's line, E =
-        jr nc,pn_eb             ; its kind
+        cp NSHOTS               ; 2's where D holds no picture of it), 2 on it: HL = its picture's map x, C = its
+        jr nc,pn_eb             ; first row's line, E = its kind
         add a,a
         add a,a
         add a,a
@@ -1109,13 +1145,27 @@ pv_now:                         ; B = a slot: its projectile in this picture (th
         add hl,de
         ld a,(hl)
         inc a
-        ret z
-        ld a,b
+        ld c,a                  ; (b4f: C 0, the slot free: its row holds a projectile only as weapon 2's second
+        ld a,b                  ; sprite, kind 90h, msx/solids.asm x_sd_w2d)
         add a,a
         add a,a
         ld e,a
         ld hl,sh_tab
         add hl,de
+        inc c
+        dec c
+        jr nz,pn_s1
+        inc hl
+        inc hl
+        inc hl
+        ld a,(hl)
+        dec hl
+        dec hl
+        dec hl
+        cp 090h
+        ld a,0
+        ret nz
+pn_s1:
         ld a,(hl)
         call cp_hide
         ld a,1
@@ -1126,9 +1176,14 @@ pv_now:                         ; B = a slot: its projectile in this picture (th
         ld e,(hl)
         inc hl
         inc hl
-        bit 7,(hl)
-        ret nz
         ld a,(hl)
+        bit 7,a
+        jr z,pn_k
+        call pv_w2kd            ; (b4f: weapon 2's, kinds 15 and 14; none where D holds no picture of it: off)
+        jr nc,pn_k
+        ld a,1
+        ret
+pn_k:
         ld hl,(spr_base)
         add hl,de
         ld e,a

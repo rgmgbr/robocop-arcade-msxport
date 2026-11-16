@@ -530,7 +530,23 @@ def main(argv: list[str]) -> int:
                 continue
             px &= 0x7FFF
             py, kind, nh = pq[po + 4 * sl + 2], hk & 15, (hk >> 4) + 1
-            pic = np.asarray(spr[f"shot{kind}"])
+            if kind >= 14:
+                # (b4f) weapon 2's sprites 1 and 2 (kinds 15, 14) of the aim pv_w2k (msx/pvw2.inc), sprite 2 without
+                # the pixels sprite 1 covers (the sprites' look with the shot's own row first: msx/solids.asm
+                # x_sd_w2pv); w2.npz is the set's (tools/msxw2.py)
+                w2d = np.load(Path(F["robocop"]).parent / "w2.npz")
+                aim = pq[lab["pv_w2k"] - 0xF200]
+                pic = np.array(w2d[f"look{aim}"][15 - kind])
+                if kind == 14:
+                    (ox0, oy0), (ox1, oy1) = (tuple(int(v) for v in o) for o in w2d[f"offs{aim}"])
+                    p0 = w2d[f"look{aim}"][0]
+                    for y in range(16):
+                        for x in range(16):
+                            y0, x0 = y + oy1 - oy0, x + ox1 - ox0
+                            if 0 <= y0 < 16 and 0 <= x0 < 16 and p0[y0, x0]:
+                                pic[y, x] = 0
+            else:
+                pic = np.asarray(spr[f"shot{kind}"])
             rows = [r for r in range(16) if pic[r].any()]
             d = rows[0] if rows else 0
             if py == VIEW_Y and nh < len(rows):

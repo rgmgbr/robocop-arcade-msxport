@@ -1972,6 +1972,12 @@ item 1, then item 7 (the user's yes), then the gate; items 2-6 go to the next st
   in page 2 (x 0-31 of 672-751), its scratch the street actor's (ways (b) and (c) do not fit, (a) has no actor 1);
   weapon 2's pictures for D at x 146-211 of 896-926 (map 2; maps 3, 4, 6, 7 the same); b5 needs no VRAM place; b6
   from the boss point in page 2.
+- **Item 2, D draws weapon 2's shot (map 2).** msx/pvw2.inc's ten pictures (W2-06's colours) uploaded by
+  msx/solids.asm x_sd_w2pv after D's own; sprite 1 is D's kind 15, sprite 2 kind 14 (pv_w2k: the aim); a free slot's
+  row holding sprite 2 (90h) is a projectile for pv_now; checkframe models them. Lab 95 (weapon 2 always tier 3):
+  199 of 199 pictures exact on the Expert, the HB-F1XDJ and the FS-A1GT, every aim; each sprite row on the view
+  drawn at its place on every tick logged (build/m2/f5/b4f/lab/w2place.py: 0 mismatches). Maps 1 and 3-7 keep
+  weapon 2 out of D (no weapon 2 there today).
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
