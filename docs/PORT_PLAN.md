@@ -966,7 +966,35 @@ MSX Pico+ the SCC did not work; the C-BIOS MSX2 and MSX2+ did not behave normall
     sprites go off from line 200.
   - Nothing too fast; LAB 5 builds byte for byte as before.
 
-  **LAB 6 on the Hotbit:** awaiting the user's photo of the results page.
+  **LAB 6 on the Hotbit** (the user's photo, 2026-11-16, 2 runs, VDP 00, a real V9938;
+  build/archive/m2/cf/lab6_hotbit_results.jpg):
+  - **Wrong bytes:** NONE, FLIP, SWITCH and SOURCE all 0. A mid-frame R#5 write of another value does not harm the
+    running copies on the real V9938: LAB 4/5's fault comes from R#18 only.
+  - **Late and missed splits:** none, apart from row 14 (S198), whose splits are all missed by design. The switch's FH
+    can come 2 lines before the split.
+  - **Run size:** 5,514 frames in the last run, 8,999 samples.
+  - **The probe:**
+    - Rows 03-13, 15 and 16 read `*` at every k from S-6 to S+6, in both places. A few rows show a '9' in row 16.
+    - The switch cannot land 6 lines before its own FH (S-2). The FH and the write were timed as on the other
+      machines.
+    - Row 14, the only row whose split never runs, reads place 0 `0000000 9 *****` (S+1 in about 9 ninths, S+2
+      always) and place 1 `0000000******` (S+1 always).
+  - **Found (measured):** whenever the HUD's split runs (display off, R#16, sprites off, colours 8-15, display on),
+    the real V9938 sets S#0's collision bit in every frame, wherever the probe's pair is. openMSX and the SX-2 do not.
+    So the probe measures the switch on this VDP only when the split does not run.
+  - **[inference]** The V9938's sprite logic evaluates something around the display-off/on at the split, a collision
+    the screen never shows (sprites are off then). The game runs the same split today, and the user has reported
+    nothing there. Asked the user whether anything odd showed during the run.
+  - **The landing on the V9938 (row 14 only):** S+1 to S+2 for entries at the table's start, S+1 at its end. That is
+    between openMSX (S to S+1) and the SX-2 (S+2). Entries late in the table see the new table a line sooner: the
+    write lands during the line's sprite search.
+
+  **For cf4b, from the three:**
+  - The switch is safe for the copies on the real V9938, and it can come 2 lines before the split.
+  - The landings span S to S+2. Each line of the game's worst delay adds one.
+  - Hold every row that touches S-2..S+3 (S+4 if the game's worst delay passes a line) in both tables.
+  - If a finer V9938 reading is wanted, read S#0 in the split's handler before its display-off (a LAB 6b, or cf4b's
+    test build). The collision bit up to the split is then the switch's alone.
   **LAB 6 on the SX-2** (the user's photo, 2026-11-16, 2 runs, VDP 02; build/archive/m2/cf/lab6_sx2_results.jpg):
 
   | Row | Setting | Place 0 (entries 0-1), k -6..+6 | Place 1 (entries 30-31), k -6..+6 |
