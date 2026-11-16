@@ -1825,6 +1825,23 @@ item 1, then item 7 (the user's yes), then the gate; items 2-6 go to the next st
      study.
 - **Tokens:** b4d 641k (272 calls); round 2's agents so far 5.79M.
 
+**A and D MERGED (b6ed4ca), the main thread's review (2026-11-16):**
+- **What merged:**
+  - A: characters first in the sprite table;
+  - D: the projectiles past the table's 32 entries drawn by the VDP (msx/pvdp.asm), on every map.
+
+  RoboCop and the enemies never lose a layer to a projectile, and no projectile is lost (docs/CHARACTERS_FIRST.md,
+  cf2-cf2i).
+- **Checks:**
+  - Every gate picture is exact, and the VDP rules PASS.
+  - negctl 52 of 53 (control 42: map 2's audit).
+  - TAG=93 gives c58bfa6a... and the cheat build bf4c326c....
+  - The gate's reference is now tools/gate/ref_cf2_omsx22.tsv.
+- **Next:**
+  1. cf3: map 1's palette R3; the enemies' free layouts;
+  2. test96;
+  3. BRIEF_b4d's items 2-6 and the rest of map 2.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
