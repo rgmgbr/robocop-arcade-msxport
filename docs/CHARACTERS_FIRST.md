@@ -810,3 +810,33 @@ HB-F1XDJ, build/m2/cf/cf3b/gate_fl and trace), I = inferred. Lab tools in build/
   user's machines.
 - **For the main thread:** p32 is the rule cf2's review decided, at map 3's speed; the thugs at 9 sprites are the
   user's look call; the second table is a study, not built.
+
+## The main thread's review of cf3b, merged (2026-11-16)
+- **Accepted as a finding.** The thugs' band layouts are already tight: no stage 1 picture loses a sprite without a
+  worse look, so nothing is stored. The tooling, the tests and the measurements are merged (15e2ea9); the ROMs are
+  unchanged (7064068b, 07bf2b82).
+- **A correction to what the user was told:** "8 % of map 1's ticks, 24 % of map 3's" was cf2's model of the 32 by
+  the characters alone. Measured on main, an enemy's pair is cut on 21.3 / 1.6 / 61.6 / 23.4 % of the ticks with an
+  enemy (maps 1 / 2 / 3 / 5). The causes are:
+  - the 32 by the characters alone;
+  - bud32 counting the projectiles kept (n_pj), against cf2's review;
+  - CUT_HOLD's 8 ticks after each need.
+- **Confirmed in the code:** msx/bud_far.asm bud32 adds n_pj to RoboCop's, the enemies' and the marker's rows before
+  it cuts a pair. Its own comment says so, so A was built this way, and the review of cf2 missed it.
+- **The decision goes to the user (2026-11-16), with test96 as merged:**
+  1. **The second sprite table switched at a line** (R#5/R#11). On main's traces it fits every tick over 32 on every
+     map, the projectiles included, which also removes most of D's copies.
+     - The main thread's recommendation, in two stages:
+       - a test ROM for the user's machines (the switch's window, the Hotbit's rules), about 60-100k tokens;
+       - then the build, about 350-600k tokens.
+     - p32's rule (no pair cut for a projectile) is built into it.
+  2. **p32 alone** (the decided rule; about 150-250k tokens).
+     - Cuts fall to 12.1 / 1.6 / 51.4 / 2.1 %.
+     - The cost is D's copies (x2.6 on map 1) and map 3's speed (-8.6 % on the Expert, -11.7 % on the HB-F1XDJ).
+  3. **The thugs at 9 sprites** (a look question, cf3b picture 05).
+     - The characters' 32 falls from 5.6 to 1.8 % (map 1) and from 20.0 to 7.2 % (map 3).
+     - Every tick pays 2-27 % more colour error.
+- **Tokens:**
+  - cf3b: 392k (123 calls);
+  - this work so far: 5.40M;
+  - round 2's agents: 11.19M.

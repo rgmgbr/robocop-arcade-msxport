@@ -1856,8 +1856,15 @@ item 1, then item 7 (the user's yes), then the gate; items 2-6 go to the next st
 - **Open with the user:** maps 3 and 5 still show stage 1's set and palette, so they follow R3 until their own
   steps. Map 3 goes khaki (picture 13).
 - **Next:**
-  1. cf3b: the enemies' free layouts;
-  2. test96;
+  1. cf3b: the enemies' free layouts. **Done (15e2ea9):** no layout saves a sprite without a worse look. Main
+     cuts an enemy's pair on 21.3 / 1.6 / 61.6 / 23.4 % of the ticks with an enemy (maps 1 / 2 / 3 / 5). The
+     user decides between:
+     - the second sprite table at a line (recommended: a test ROM first);
+     - p32 alone;
+     - the thugs at 9 sprites.
+
+     See docs/CHARACTERS_FIRST.md, the review of cf3b.
+  2. test96 (A, D and B as merged);
   3. BRIEF_b4d's items 2-6 and the rest of map 2.
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
