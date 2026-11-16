@@ -402,6 +402,10 @@ bt1:
         and c
         jr nz,bt3
         ld e,(ix+3)             ; (its kind)
+        if LAB == 95            ; (lab 95, never shipped: weapon 2's sprites always tier 3, D's: b4f)
+        bit 7,e
+        jr nz,bt3
+        endif
         ld a,(ix+0)             ; (its y: cf2d's test above took A, and every shot was judged at y 0, tier 1
         call bt_one             ; with its lines never counted: a 9th sprite on them, cf2e)
         pop bc
