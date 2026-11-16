@@ -20,10 +20,19 @@ and builds the expected picture:
   labels have r_place (the map 1 fidelity step) the arcade's, the last entry on top (MAP2_TRUTH 2.9):
   an enemy slot holding an explosion ($0E, list 4) on top, then his shots, the bullets, RoboCop, the
   other enemies, the ITEM marker (its labels have mk_st; mark.npz beside the stage: the solids' list,
-  behind every sprite; CHECKFRAME_NOMARK=1 leaves it out of the model, a negative control); in older builds the enemies, RoboCop, the bullets, the shots (CHECKFRAME_ORDER=old,
-  arcade or flat, the arcade's without list 4 on top, forces one: the negative controls);
+  behind every sprite; CHECKFRAME_NOMARK=1 leaves it out of the model, a negative control); since cf2
+  (labels with p2_place: characters first) the shots and bullets in two tiers, tier 1 (room on all
+  their lines) in front of RoboCop and the enemies, tier 2 (sh_t2's bit, the bullet's +13 bit 2: room for
+  their pixels' lines only) behind them, in front of the marker; in older builds the enemies, RoboCop,
+  the bullets, the shots (CHECKFRAME_ORDER=old, arcade, notier (the arcade's, every projectile in
+  front), behind (the tiers', tier 1 behind the characters as tier 2) or flat, the arcade's without list 4
+  on top, forces one: the negative controls);
+- item D's projectiles (cf2d, labels with pv_slot): each one the VDP drew, pasted where pv_slot says it
+  was drawn (CHECKFRAME_NOPV=1 leaves them out: a negative control); since cf2e (labels with PV_FLAGS) a
+  dump whose pv_due says the last picture's job never ran (the projectiles stood a picture) or a
+  projectile switched in was not drawn fails whatever its pixels;
 - the shots: each one's sprite (SHOTS kind by aim) centred on it (one the sprite budget left out this
-  tick, shot_hid, is not drawn); weapon 2's (maps 2-7's set: w2.npz, tools/msxw2.py) two sprites at its
+  tick, shot_hid, is not drawn: cf2's tier 3); weapon 2's (maps 2-7's set: w2.npz, tools/msxw2.py) two sprites at its
   offsets, the first in its slot's row, the second in the first free slot's (msx/solids.asm x_sd_w2d);
 - the enemies' bullets (eb_tab): each one the engine keeps this tick (on the sprite plane, not left
   out by the budget), its sprite (EBULLETS kind by direction, the spark while it shows) where the
@@ -484,6 +493,42 @@ def main(argv: list[str]) -> int:
                 gn_draw.append((gx + go, gy, pic))
         if 32 <= gjob <= 39:
             gn_busy.append((gq[18] | gq[19] << 8, ring_line(gq[20]), gq[21], gq[22]))
+    pv_draw, pv_bad = [], []
+    if "pv_slot" in lab and rfq.exists():
+        # item D (cf2d, msx/pvdp.asm): the shots and bullets drawn by the VDP, pasted into the play field where
+        # they were drawn (pv_slot in the dump's .ramf, F200h-F37Fh: a picture's map x with bit 15, its box's
+        # first page line, its kind and lines - 1); a box cut at the view's top shows its picture's last rows.
+        # Since cf2e (labels with PV_FLAGS) pv_due's flags fail the picture whatever its pixels: the last
+        # picture's job never ran (its projectiles stood a picture behind the sprites), or a projectile
+        # switched in was not drawn (missing from this picture). CHECKFRAME_NOPV=1 leaves D's pictures out of
+        # the model (a negative control)
+        pq = rfq.read_bytes()
+        po = lab["pv_slot"] - 0xF200
+        if len(pq) < po + 36:
+            print(f"{prefix}: the check cannot judge: the dump's .ramf ends before pv_slot (an old dump)")
+            return 2
+        if "PV_FLAGS" in lab:
+            pf = pq[lab["pv_due"] - 0xF200] & lab["PV_FLAGS"]
+            if pf & 2:
+                pv_bad.append("D: THE LAST PICTURE'S JOB NEVER RAN (its projectiles stood a picture)")
+            if pf & 4:
+                pv_bad.append("D: A PROJECTILE SWITCHED IN NOT DRAWN (missing from this picture)")
+        for sl in range(9 if not os.environ.get("CHECKFRAME_NOPV") else 0):
+            px = pq[po + 4 * sl] | pq[po + 4 * sl + 1] << 8
+            hk = pq[po + 4 * sl + 3]
+            if hk == 0xFF or not px & 0x8000:
+                continue
+            px &= 0x7FFF
+            py, kind, nh = pq[po + 4 * sl + 2], hk & 15, (hk >> 4) + 1
+            pic = np.asarray(spr[f"shot{kind}"])
+            rows = [r for r in range(16) if pic[r].any()]
+            d = rows[0] if rows else 0
+            if py == VIEW_Y and nh < len(rows):
+                d += len(rows) - nh
+            part = pic[d:d + nh]
+            stage = stage.copy()
+            paste(box_line(py), px, part, part != 0)       # (cf2g: the vertical maps' boxes pass the view)
+            pv_draw.append((px, box_line(py), part))
     anim = F["stage"].with_suffix(".anim58" if v9958 and F["stage"].with_suffix(".anim58").exists()
                                   else ".anim")
     if anim.exists() and "an_phase" in lab:
@@ -581,6 +626,17 @@ def main(argv: list[str]) -> int:
                 sx = gpx + u - cam
                 if pic[v, u] != 255 and x_lo <= sx < x_hi and valid[sy, sx]:
                     exp_idx[sy, sx] = pic[v, u]
+    # item D's projectiles go over ED-209 as well (cf2f): the sprites they stand for are in front of the play
+    # field ED-209 is drawn into, and its job's commands over them are repaired with their pictures on top
+    for ppx, ppy, part in pv_draw:
+        for v in range(part.shape[0]):
+            sy = ppy + v - VIEW_Y
+            if not 0 <= sy < PLAY_H:
+                continue
+            for u in range(part.shape[1]):
+                sx = ppx + u - cam
+                if part[v, u] and x_lo <= sx < x_hi and valid[sy, sx]:
+                    exp_idx[sy, sx] = part[v, u]
 
     comp = ram_b("r_comp")
     look = spr[f"look{comp}"].copy()
@@ -697,8 +753,9 @@ def main(argv: list[str]) -> int:
     w2z = Path(F["robocop"]).parent / "w2.npz"     # weapon 2's two sprites (tools/msxw2.py; maps 2-7's set)
     w2 = np.load(w2z) if w2z.exists() else None
 
-    def draw_shots():
-        # his shots, where the engine draws them (MAME's shown list holds his shot after his entries)
+    def draw_shots(tier=None):
+        # his shots, where the engine draws them (MAME's shown list holds his shot after his entries); since
+        # cf2 (labels with p2_place) in two tiers: 1 in front of the characters, 2 (sh_t2's bit) behind them
         sh = lab["shots"] - 0xE000
         kinds = [2, 3, 0, 0, 0, 1, 1, 4] * 2 + \
             [2, 2, 3, 0, 0, 0, 0, 0, 2, 1, 1, 1, 1, 1, 4, 2]   # by the shot's code: weapon 0's aims, weapon
@@ -727,6 +784,8 @@ def main(argv: list[str]) -> int:
         for k in (2, 1, 0):                 # the first row is in front
             if k not in rows or ("shot_hid" in lab and ram_b("shot_hid") >> k & 1):
                 continue                    # (none, or left out this tick by the sprite budget)
+            if tier is not None and (ram_b("sh_t2") >> k & 1) != (tier == 2):
+                continue                    # (the other tier's)
             x, ys, shot = rows[k]
             if not 0 <= x < 256:
                 continue
@@ -741,7 +800,7 @@ def main(argv: list[str]) -> int:
                         valid[sy, sx] = True
 
 
-    def draw_bullets():
+    def draw_bullets(tier=None):
         # the enemies' bullets: behind RoboCop and the enemy, in front of his shots (the attribute table:
         # the enemy, RoboCop, the bullets, the shots), the ones the engine keeps this tick (eb_tab +13:
         # bit 0 on the sprite plane, bit 1 left out, bit 7 EC); their rows go in eb_tab's order, so of two
@@ -755,6 +814,8 @@ def main(argv: list[str]) -> int:
                 e = ram[eb + k * lab["EB_LEN"]:eb + (k + 1) * lab["EB_LEN"]]
                 if not e[0] or e[13] & 3 != 1:
                     continue
+                if tier is not None and bool(e[13] & 4) != (tier == 2):
+                    continue                                # (cf2: +13 bit 2, tier 2: behind the characters)
                 kind = 13 if e[12] else eb_kinds[e[1] if e[1] < 20 else e[1] & 15]
                 bul = spr[f"shot{kind}"]
                 bx = e[15] - (32 if e[13] & 0x80 else 0)
@@ -867,14 +928,22 @@ def main(argv: list[str]) -> int:
 
         snotes['en'] += enemy_note
 
-    pic_bad = list(mover_bad)            # (a picture the logic does not make, a set not the map's, a mover
+    pic_bad = list(mover_bad) + pv_bad   # (a picture the logic does not make, a set not the map's, a mover
                                          # not at its slot's place)
     arcade_order = "r_place" in lab
+    tiers = "p2_place" in lab                       # (cf2: characters first, the projectiles in two tiers)
     force = os.environ.get("CHECKFRAME_ORDER")      # (negative controls: another order's model on a build's
-    if force in ("old", "arcade", "flat"):          # dumps must fail; flat: the arcade's without list 4 on top)
-        arcade_order = force != "old"
+    if force in ("old", "arcade", "flat", "notier", "behind"):  # dumps must fail; flat: the arcade's without list
+        arcade_order = force != "old"               # 4 on top; notier: the arcade's, every projectile in front;
+        tiers = tiers and force not in ("old", "flat", "notier")    # behind: the tiers', tier 1 behind as tier 2)
     order = ((draw_marker,), (draw_enemies, False), (draw_robo,), (draw_bullets,), (draw_shots,), (draw_enemies, True)) \
         if arcade_order else ((draw_shots,), (draw_bullets,), (draw_robo,), (draw_enemies,))
+    if tiers:                                       # back to front: the marker, tier 2 (behind the characters),
+        order = ((draw_marker,), (draw_bullets, 2), (draw_shots, 2), (draw_enemies, False), (draw_robo,),
+                 (draw_bullets, 1), (draw_shots, 1), (draw_enemies, True))  # the enemies, him, tier 1, list 4
+    if tiers and force == "behind":
+        order = ((draw_marker,), (draw_bullets, 2), (draw_shots, 2), (draw_bullets, 1), (draw_shots, 1),
+                 (draw_enemies, False), (draw_robo,), (draw_enemies, True))
     if force == "flat":
         order = ((draw_marker,), (draw_enemies,), (draw_robo,), (draw_bullets,), (draw_shots,))
     if os.environ.get("CHECKFRAME_NOMARK"):         # (a negative control: the marker left out of the model)

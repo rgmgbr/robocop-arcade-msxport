@@ -32,6 +32,7 @@ si_db:                          ; IY -> a draw block: no picture, no rows held i
         ret
 
 sprites_init:
+        call x_pv_init          ; (cf2d: no projectile the VDP's: msx/pvdp.asm; its pictures after fo_init)
         ld a,0FFh
         ld (set_comp),a
         ld (set_comp+1),a

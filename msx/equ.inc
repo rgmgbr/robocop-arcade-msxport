@@ -181,6 +181,13 @@ ed_first4: equ FAR_AT+21       ;   fields, a death's first step (the cry, o1_die
 vdp_det4:  equ FAR_AT+24
 st_two4:   equ FAR_AT+27       ;   F5's b2: RoboCop's state 2 (49 ticks after a hostage's death), the
 shk_sat4:  equ FAR_AT+30       ;   sprites' rows against the scenery's shake (robo_sprites)
+bud4:      equ FAR_AT+33       ;   cf2: the sprite budget's lines and the projectiles' tiers (budget), their
+pjr4:      equ FAR_AT+36       ;   rows and their colour rows (robo_sprites: msx/bud_far.asm)
+pjc4:      equ FAR_AT+39
+pv_pic4:   equ FAR_AT+42       ;   cf2d (item D, msx/pvdp.asm): a picture's projectiles the VDP's (robo_sprites)
+pv_run4:   equ FAR_AT+45       ;   and their job after its VBL (feed_step: msx/scroll.asm pv_run_w)
+pv_fix4:   equ FAR_AT+48       ;   cf2e: another object's command over their boxes repaired (msx/vdp.asm)
+pv_pics4:  equ FAR_AT+51       ;   cf2g: their pictures after the field's atlas (msx/gameinit_far.asm)
 PACE_D:    equ 12              ; (P7's pace, V9938: msx/far2.asm x_cad_set) px from the page's edge
 FL_CLEAR:  equ 1               ; flow: the stage cleared (ED-209 gone, its jingle played),
 FL_OVER:   equ 2               ;   no life left

@@ -17,8 +17,21 @@ j_ed_first4: jp x_ed_first
 j_vdp_det4:  jp x_vdp_detect
 j_st_two4:   jp x_st_two          ; (F5's b2: RoboCop's state 2 after a hostage's death, the sprites' rows
 j_shk_sat4:  jp x_shk_sat         ;  against the scenery's shake)
+j_bud4:      jp x_bud             ; (cf2: the sprite budget's lines, the projectiles' tiers: msx/bud_far.asm;
+j_pjr4:      jp x_pjr             ;  their rows and colour rows, robo_sprites)
+j_pjc4:      jp x_pjc
+j_pv_pic4:   jp x_pv_pic         ; (cf2d: item D, the projectiles drawn by the VDP: msx/pvdp.asm)
+j_pv_run4:   jp x_pv_run
+j_pv_fix4:   jp x_pv_fix         ; (cf2e: another object's command over their boxes, msx/vdp.asm vdp_cmd_go)
+j_pv_pics4:  jp x_pv_pics        ; (cf2g: their pictures after the field's atlas: x_game_init)
         include "scrinit_far.asm"   ; (the screen's set-up, FAR2's until room r1)
         include "sprinit_far.asm"   ; (the sprite tables, FAR2's until room r1)
+        include "bud_far.asm"       ; (cf2: the sprite budget's line work, characters first)
+        include "gren_ram.inc"      ; (cf2d: gn_copy's state, msx/gren.asm's; its copy routine for msx/pvdp.asm)
+GC_CMD:    equ last_cmd            ; (cf2h: gncopy.asm's command and its issue)
+        include "gncopy.asm"
+        include "pvdp.asm"
+GC_ISSUE:  equ pv_iss         ; (cf2h: after pvdp.asm, no forward reference)
         include "cold_far.asm"      ; (the fixed code's cold parts: RoboCop's death, an enemy's spawn, a
                                     ;  death's first step, the VDP's ID; room r2)
 
