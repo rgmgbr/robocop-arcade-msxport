@@ -967,7 +967,38 @@ MSX Pico+ the SCC did not work; the C-BIOS MSX2 and MSX2+ did not behave normall
   - Nothing too fast; LAB 5 builds byte for byte as before.
 
   **LAB 6 on the Hotbit:** awaiting the user's photo of the results page.
-  **LAB 6 on the SX-2:** awaiting the user's photo of the results page.
+  **LAB 6 on the SX-2** (the user's photo, 2026-11-16, 2 runs, VDP 02; build/archive/m2/cf/lab6_sx2_results.jpg):
+
+  | Row | Setting | Place 0 (entries 0-1), k -6..+6 | Place 1 (entries 30-31), k -6..+6 |
+  |---|---|---|---|
+  | 03 | S176, D0 | `00000000*****` | `00000000*****` |
+  | 04 | S176, D1 | `000000000****` | `0000000009***` |
+  | 05 | S176, D2 | `0000000000***` | `0000000000***` |
+  | 06-08 | R#23 scrolling, D0/D1/D2 | as 03/04/05 (`9` absent) | as 03/04/05 (`9` absent) |
+  | 09-11 | S128, S152, S191 | `00000000*****` | `00000000*****` |
+  | 12 | S196 | `00000000****0` | `00000000****0` |
+  | 13 | S197 | `00000000***00` | `00000000***00` |
+  | 14 | S198 | `00000000*****` | `00000000*****` |
+  | 15 | S199, riding | `00000000*0000` | `00000000*0000` |
+  | 16 | S207, riding | `*000000000000` | `*000000000000` |
+
+  Counts and the other results:
+  - **Late and missed splits:** none, apart from row 14 (S198), whose splits are all missed by design, as in openMSX.
+  - **Wrong bytes:** NONE, FLIP, SWITCH and SOURCE all 0.
+  - **Run size:** 4,970 frames in the last run, 8,090 samples.
+
+  **Found (measured):**
+  - Table B is in force from line S+2 in every frame, and never on S or S+1. openMSX gives S in 8-9 ninths and S+1
+    always. The landing has no jitter on the SX-2: one '9' in 26 rows.
+  - Each added line of delay moves it one line later (S+3, S+4).
+  - R#23 and S do not change it.
+  - Riding on the HUD's split, it lands on line 201 (openMSX: 199-200).
+  - The switch's FH can come 2 lines before the split (S197) with nothing late or missed.
+
+  **For cf4b:**
+  - The band must hold the landings of every VDP, S to S+2 so far, plus the game's worst delay.
+  - [inference] The SX-2's FPGA VDP fetches the sprites, or raises FH, 2 lines later than openMSX's model. That is a
+    property of the machine. The design covers it as a margin, never as a requirement (generic hardware).
 
 ## The game's flow (test48, 2026-11-10)
 
