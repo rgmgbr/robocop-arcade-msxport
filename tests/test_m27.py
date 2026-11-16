@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import m27  # noqa: E402
 from msxgrade import DEFAULT, grade_pal  # noqa: E402
 
-STAGE1 = "110 000 321 555 012 111 222 333 344 500 100 010 210 430 443 330"   # stage 1's frozen palette
+STAGE1 = "310 000 321 555 012 111 222 333 221 500 421 344 210 430 443 141"   # stage 1's palette, R3 (cf3a)
 APPROVED_2 = "100 000 321 555 012 111 222 333 444 654 110 532 421 211 221 141"   # the user's, before the red
 
 

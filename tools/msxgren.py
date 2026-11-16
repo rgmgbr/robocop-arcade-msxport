@@ -4,12 +4,13 @@ records: one cell each, $81A-$81D, palette 10) at 1:1, drawn into the play field
 sprite it had one colour a line: stripes, then a blob (the user, 2026-11-09: "mal dá para identificar",
 "é um borrão"); the user chose this on build/msx/ROBOCOP_ARCADE_grenade_mockup.png.
 
-Its colours, pen by pen (stage 1's frozen palette has no olive but entry 0, the scenery's dark olive,
-which sprites cannot show): the olive body (pens 5-7) entry 0, its light olive (8) the beige 14, its
-outline (14) black 1, its highlight (15) white 3, the pin's blue-greys (9-10) the dark blue 4 and
-(11-12) the grey 6. Entry 0 cannot be drawn by a transparent copy (TIMP leaves 0 out): each picture
-comes in two cells, a mask (0 where entry 0 goes, 15 elsewhere: LMMM AND puts the 0s) and its other
-colours (0 transparent: LMMM TIMP).
+Its colours, pen by pen: the olive body (pens 5-7) the dark olive 8 (221, map 1's palette R3: their
+nearest entry; until R3, cf3a, the frozen palette had no olive but entry 0, the scenery's dark olive,
+and the body was drawn on 0), its light olive (8) the beige 14, its outline (14) black 1, its
+highlight (15) white 3, the pin's blue-greys (9-10) the dark blue 4 and (11-12) the grey 6. Entry 0
+cannot be drawn by a transparent copy (TIMP leaves 0 out): each picture comes in two cells, a mask (0
+where entry 0 goes, 15 elsewhere: LMMM AND puts the 0s) and its other colours (0 transparent: LMMM
+TIMP); with no pen on 0 every mask is 15, as maps 2-7's (the blob keeps its format).
 
 VRAM page 3's free lines GN_Y on (between the play-field objects' atlas and their caches): the 4
 pictures' masks and colours side by side, then the cache of the background under its box (18 x 16:
@@ -39,7 +40,7 @@ import m27  # noqa: E402
 from robocop_frames import sprite_cells  # noqa: E402
 
 CELLS = [0x81A + k for k in range(4)]
-PEN_TO = {5: 0, 6: 0, 7: 0, 8: 14, 14: 1, 15: 3, 9: 4, 10: 4, 11: 6, 12: 6}
+PEN_TO = {5: 8, 6: 8, 7: 8, 8: 14, 14: 1, 15: 3, 9: 4, 10: 4, 11: 6, 12: 6}   # (R3: the body on 8, see above)
 GN_Y = 840               # VRAM page 3: lines 839-863 are free (the atlas ends at 838, the caches start at 864)
 GN_CX = 128              # the cache's x (18 x 16)
 GN_SX, GN_SY = 224, 928  # the scratch (32 x 32), beside the crates' explosion's (x 0-223 of 928-958)
