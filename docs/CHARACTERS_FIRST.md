@@ -938,3 +938,25 @@ HB-F1XDJ, build/m2/cf/cf3b/gate_fl and trace), I = inferred. Lab tools in build/
   - Maps 1 and 5's loss is the split's own cost: 2-20 planner passes of about 2 kT, and both tables written in
     full. Stage 2 reduces it. What is left goes to the user.
 - **Tokens:** stage 1 568k (180 calls). The approved 0.6-1.2M leaves stage 2 about 0.6M.
+
+## cf4b stage 2, the main thread's review; test97 sent before the merge (2026-11-16)
+- **Done:** item 1 only, merge-ready for maps 1 and 5 (dbe74f5 on `cf4b`, not merged). Stage 2 used 374k tokens and
+  185 calls, so cf4b has used 942k of the approved 1.2M. Items 2-6 are left: build/archive/m2/cf/cf4b.md, "What is
+  left (stage 3)".
+- **Checked:**
+  - The gate's rows (gate_c2): the pictures exact, the VDP rules PASS, the gated ROMs' SHA-256s as reported.
+  - Speed, holds and stops FAIL only on the scripted runs, whose courses part from main's at the known VDP gates.
+    x_m1 40-100 is 13.3 % under main (stage 1: 13.0 %, unchanged by stage 2's cost cuts). Whether that is the course
+    or the split is unproven for map 1's ED-209 part: the real machines decide.
+- **test97, sent from dbe74f5 before the merge.** The user asked: "consigo testar o mapa 1 rapidamente com essa nova
+  mudança antes de aplicar para todos?"
+  - The ROMs: game_test97.rom 92eab4f8..., its cheat build eccc553c... Each differs from the gated TAG=93 build only in
+    the TEST number's byte.
+  - What to watch: the Hotbit's screen top (LAB 6's dots), the rows at the switch's line on the Hotbit and the SX-2,
+    and map 1's speed (ED-209's part) against test96.
+- **Waiting on the user:**
+  - the merge, after test97;
+  - the order of the rest:
+    - the vertical maps' table B and the R800 now, at about 0.4-0.7M, over the approval;
+    - or at map 2's end, with b4f's map 2 VRAM plan keeping its room. The plan covers table B, the drum's flight,
+      weapon 2's pictures for D, and the boss and van.
