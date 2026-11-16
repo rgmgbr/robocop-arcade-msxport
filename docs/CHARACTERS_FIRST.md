@@ -681,3 +681,11 @@ V = measured (build/m2/cf/cf3a/measure.txt: dE76 to the arcade as the screen sho
   - Maps 2-7's conversions (build/conv/m27) are byte for byte the same (every file, the .npz by their arrays).
     The maps that still show stage 1's set and palette in the ROM (3 and 5; their sceneries build/conv/stage<N>,
     made with --pal stage1.pal) are converted again against R3: their old tiles under R3 would swap colours.
+- **Item 3, the gate's model:** no code change is needed. checkframe, the "palette by map" gate (palseq), the
+  light's writes and the car light's rows read the build tree's stage1.show.pal, stage1.anim and .anim58 and the
+  ROM's light tables: on cf3a's build (889f12e6, cheat 7c69c733) every picture is exact under R3 and palseq passes.
+  The controls the change touches still fail on their broken copies (44: a VBL's entry 8 as map 1's, now 221; 45:
+  READY?'s edge as map 2's red). The same-logic check compares map 1's map words in MAPRAM (tile numbers): R3's
+  conversion numbers stage 1's tiles anew, so a replay of main's records fails at tick 1 on them (named om16+n,
+  the overlay's label); with them masked (lab mask, build/m2/cf/cf3a/mask_cf3a.txt) the replays are main's to the
+  crates' explosion's VDP gate (bm_on). Not a gate change: both sides of later comparisons hold R3's tiles.
