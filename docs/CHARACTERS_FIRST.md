@@ -533,3 +533,9 @@ dumps at D's moments), I = inferred.
   one (52.2 and 52.3 s, after the logic parts) is not D's: a pickup's lower 4 lines (page 1, x 153-168, lines
   213-216) show the crate's wood for two pictures while the solids' block steps (sl_blk+6 0Bh to 0Ch); no VDP
   command wrote there from 50 s on. It goes to map 2's audit with control 42.
+- **Item 3, the vertical ring on pictures (V):** lab 97 (msx/bud_far.asm, never shipped: every shot and bullet
+  the VDP's) on map 2's walk with jumps (m2b): the scroll moving (R#23 43 to 104) with 1-5 VDP projectiles on
+  screen, 8 pictures in a row on the Expert (64.0-65.8 s) and 8 on the HB-F1XDJ (57.7-58.9 s), all exact under the
+  model. A box across page line 255 never happened: 12 runs on maps 2 and 3 (b4d's replays and the m2, m2b,
+  m2g, m2k, m3, m3b walks, R#23 up to 114 on map 2), so that path (pv_gcopy's two copies, x_pv_fix's PXF_PT) has
+  no picture yet.

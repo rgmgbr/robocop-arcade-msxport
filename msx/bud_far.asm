@@ -604,7 +604,9 @@ pjr1:
         ld hl,wl_hi
         ld a,(hl)
         or a
+        if LAB != 97            ; (lab 97, never shipped: every shot and bullet the VDP's, cf2h's ring pictures)
         jr nz,pjr2
+        endif
         ld a,(shot_hid)         ; (no room: tier 3)
         or b
         ld (shot_hid),a
@@ -654,7 +656,9 @@ pjr5:
         ld hl,wl_hi
         ld a,(hl)
         or a
+        if LAB != 97
         jr nz,pjr7
+        endif
         set 1,(ix+13)           ; (no room: tier 3)
         res 2,(ix+13)
         ld hl,eb_cnt
