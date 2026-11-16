@@ -989,7 +989,7 @@ MSX Pico+ the SCC did not work; the C-BIOS MSX2 and MSX2+ did not behave normall
 
   **Found (measured):**
   - Table B is in force from line S+2 in every frame, and never on S or S+1. openMSX gives S in 8-9 ninths and S+1
-    always. The landing has no jitter on the SX-2: one '9' in 26 rows.
+    always. The landing has no jitter on the SX-2: one '9' in 28 blocks.
   - Each added line of delay moves it one line later (S+3, S+4).
   - R#23 and S do not change it.
   - Riding on the HUD's split, it lands on line 201 (openMSX: 199-200).
