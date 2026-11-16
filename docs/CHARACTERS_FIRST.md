@@ -472,3 +472,41 @@ dumps at D's moments), I = inferred.
   these numbers and broke two of the gate's pictures on the C-BIOS MSX2 (42 and 48 s, ghosts on the shot
   line: a build's bands do not always come in line order). Left (I): fewer commands a projectile, switch-ins of
   one picture as one job, or fewer VDP projectiles (cf3's free layouts) would bring the longest tick down.
+
+## The main thread's review of cf2g (2026-11-16)
+- **Accepted:**
+  - **D runs on every map.** One set of VRAM places, checked against the code. The vertical ring's copies and
+    repairs are cut at page line 255.
+  - **Two older faults are fixed,** both met only on map 2: x_pv_fix's IX and IY (the crash) and bp_out's lost
+    repair (the V9938's holes).
+  - **Groups of up to five are held,** their copies member by member. The HB-F1XDJ's picture at 44 s is exact.
+  - **The gate:** maps 2, 3 and 5's frames 92/92 with D on; map 1's 60/61 (g_m1_096 not judged: its dump came
+    3.93 s late, as in b4d's run); the VDP rules PASS; negctl 52/53.
+- **A correction:** the table in cf2g's item 3 above holds a5's numbers (the copy left out, taken back in
+  85493f0). The final code's numbers (a4 = g2; build/archive/m2/cf/cf2g.md) are:
+
+  | Machine (ticks) | Ticks/s b4d -> D | Held passes (holds), longest | Longest tick |
+  |---|---|---|---|
+  | Expert (1-463) | 17.09 -> 16.74 (-2.0 %) | 24 (14), 4 passes -> 21 (15), 2 passes | 266 -> 301 ms |
+  | HB-F1XDJ (2-453) | 21.53 -> 20.80 (-3.4 %) | none (V9958) | 116 -> 157 ms |
+  | C-BIOS MSX2 (1-601) | 15.72 -> 14.87 (-5.4 %) | 22 (17), 2 -> 19 (15), 2 | 249 -> 248 ms |
+
+  On the C-BIOS MSX2, D costs -2.2 % to tick 448 and about -12 % from tick 449 to 601 (I, from the two
+  windows). It costs most where the street is busiest.
+- **Not ready to merge:**
+  - map 1's longest tick is worse on the Expert (+35 ms) and the HB-F1XDJ (+41 ms);
+  - four of the Expert's pictures are not analysed: map 3's two with 1-2 pixels and one with 19 (a4's course),
+    and map 2's one of 36;
+  - no picture has caught the vertical ring while the scroll moves, or a box across page line 255;
+  - the held groups' copies were checked against the beam by group, not copy by copy.
+
+  Control 42 still goes to map 2's audit.
+- **Tokens:** cf2g 693k (234 calls, 3.0k a call). This work so far: 3.55M. Round 2's agents: 9.34M.
+- **Next:** cf2h (build/archive/m2/cf/BRIEF_cf2h.md):
+  1. D's cost, on identical courses;
+  2. the Expert's pictures left;
+  3. the vertical ring on pictures;
+  4. the beam, copy by copy;
+  5. the gate.
+
+  Then A and D are merged.
