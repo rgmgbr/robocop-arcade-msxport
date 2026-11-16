@@ -70,16 +70,23 @@ xb0:
 xb_t:
         pop af
 bud32:                          ; the table's 32: his rows, the enemies' shown (their parked rows take none),
-        ld ix,r_nb              ; the projectiles kept, the marker's; over, an enemy's pair goes (any band,
-        call rows_sum           ; least gain first; a shown slot's: one row less each), then x_pjr leaves out
-        ld (b_rrows),a          ; the last projectiles past the 32 (tier 3)
-        ld a,(n_robo)
-        ld hl,n_en
-        add a,(hl)
-        ld hl,n_pj
+        ld ix,r_nb              ; the marker's; over, an enemy's pair goes (any band, least gain first; a
+        call rows_sum           ; shown slot's: one row less each), then x_pjr leaves out the last projectiles
+        ld (b_rrows),a          ; past the 32 (tier 3). cf4b: no pair is cut for a projectile (p32, cf3b);
+        ld a,(n_robo)           ; with them over the 32, a second table switched at a line may hold all
+        ld hl,n_en              ; (maps 1 and 5 on the Z80: sw_can, the line planned after x_en_room)
         add a,(hl)
         ld hl,mk_n
         add a,(hl)
+        ld c,a
+        ld hl,n_pj
+        add a,(hl)
+        cp 32-SPR0+1
+        ret c
+        call sw_can
+        ret nz
+        ld a,c
+b32_cut:
         sub 32-SPR0
         ret c
         ret z
@@ -154,6 +161,28 @@ b32c:
         dec (hl)
         jr nz,b32c
         ret
+
+sw_can:                         ; (cf4b, bud32) NZ: a second table may hold the picture (maps 1 and 5 on the
+        ld a,(st_flags)         ; Z80: SW_SV 1, its line planned after x_en_room)
+        rrca
+        jr c,swc0
+        ld a,(cpu_r8)
+        or a
+        jr nz,swc0
+        inc a
+        ld (SW_SV),a
+        ret
+swc0:
+        xor a
+        ret
+
+x_cut32:                        ; (cf4b: robo_sprites' sw_plan_go, no line holds the split) the 32's cuts
+        ld a,(n_robo)
+        ld hl,n_en
+        add a,(hl)
+        ld hl,mk_n
+        add a,(hl)
+        jp b32_cut
 
 mask_w:                         ; A = m (0-16): HL = its m low bits
         ld hl,0
@@ -581,6 +610,12 @@ x_pjr:                          ; DE -> after the characters' rows: tier 1's row
         jp p,pjr0
         xor a
 pjr0:
+        ld hl,SW_SV             ; (cf4b: a split holds every projectile it planned)
+        inc (hl)
+        dec (hl)
+        jr z,pjr0a
+        ld a,63
+pjr0a:
         ld (wl_hi),a            ; (the room left)
         ld c,0
         call pjr_t
@@ -723,6 +758,7 @@ pjc_2:
         ld a,(p2_place)
         ld c,1
 pjc_t:
+        call sw_grp             ; (cf4b: a split's rows each at its place, sw_row)
         push de
         push bc
         ld l,a
@@ -752,6 +788,7 @@ pjc1:
         call pj_shtier
         jr nz,pjc3
         push bc
+        call sw_row
         ld l,(ix+3)             ; the kind
         bit 7,l                 ; (80h, 90h: weapon 2's sprites, their rows in w2_col: msx/solids.asm
         jr nz,pjc_w2            ; x_sd_w2d)
@@ -792,6 +829,7 @@ pjc5:
         and 7
         cp c
         jr nz,pjc7
+        call sw_row
         call eb_kind
         ld l,a
         ld h,0

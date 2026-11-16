@@ -714,6 +714,7 @@ isi1:
 isi2:
         ld hl,r19_adj           ; (the vertical maps: + the play field's R#23 - VIEW_Y)
         add a,(hl)
+        ld (LAST_R19),a         ; (cf4b: the line interrupt armed, msx/isr.asm sw_arm)
         out (VDP_CTRL),a
         ld a,080h+19
         out (VDP_CTRL),a        ; R#19: FH at the end of display line 197 (the R800's: 195)

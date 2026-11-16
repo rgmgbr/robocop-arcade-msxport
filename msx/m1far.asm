@@ -149,6 +149,7 @@ mk_col:                     ; E = the set: the ITEM marker's colour rows at its 
         or a
         ret z
         ld a,(mk_place)
+        call sw_grp             ; (cf4b: a split's rows each at its place)
         ld l,a
         ld h,0
         add hl,hl
@@ -167,6 +168,7 @@ mkc0:
         ld hl,mk_rows+3         ; each row's EC byte
         ld b,2
 mkc1:
+        call sw_row
         ld a,(hl)
         or MK_COL
         ld c,16

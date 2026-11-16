@@ -1050,6 +1050,7 @@ enc_new:
         pop bc
         ldir
         ld a,(iy+DR_PLACE)       ; its colour rows from its place
+        call sw_grp             ; (cf4b: a split's rows each at its place, sw_row)
         ld l,a
         ld h,0
         add hl,hl
@@ -1072,6 +1073,7 @@ enc3:
         ld de,DR_RSRC
         add hl,de
 enc4:
+        call sw_row
         push bc
         push hl
         call pool_src_e

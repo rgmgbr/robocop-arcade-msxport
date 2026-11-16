@@ -119,6 +119,10 @@ FAR_AT:    equ 0A000h          ; code in a ROM bank (FAR_BANK: tools/mkrom.py) m
 ed_tick:   equ FAR_AT          ; its entry points (far.asm's jump table, in this order)
 ed_feed:   equ FAR_AT+3
 ed_idle:   equ FAR_AT+6        ; (wait_tick's idle time) ED-209's cells while it comes
+sw_plan:   equ FAR_AT+9        ; (cf4b, msx/swfar.asm: bud32) the second sprite table's line
+sw_map:    equ FAR_AT+12       ; (sw_prep) each row's index in the two tables
+sw_prepf:  equ FAR_AT+15       ; (robo_sprites) a split's indices, table A's pass
+sw_nextf:  equ FAR_AT+18       ; (robo_sprites) a split's next pass
 front:     equ FAR_AT          ; (msx/far3.asm, FAR3_BANK) the attract, the title and the start; then
 map_end_far: equ FAR_AT+3      ;   (the tick, a map without its boss yet: msx/frame.asm map_end) its end;
 cheat_keys: equ FAR_AT+6       ;   (a cheat build, the tick: msx/far3.asm's third slot) F5 and F4;
@@ -190,6 +194,11 @@ pv_pic4:   equ FAR_AT+42       ;   cf2d (item D, msx/pvdp.asm): a picture's proj
 pv_run4:   equ FAR_AT+45       ;   and their job after its VBL (feed_step: msx/scroll.asm pv_run_w)
 pv_fix4:   equ FAR_AT+48       ;   cf2e: another object's command over their boxes repaired (msx/vdp.asm)
 pv_pics4:  equ FAR_AT+51       ;   cf2g: their pictures after the field's atlas (msx/gameinit_far.asm)
+cut4:      equ FAR_AT+54       ;   cf4b: the 32's cuts after all, no line holding a split (robo_sprites)
+SW_RAM:    equ 0D0B0h          ; (cf4b) the switch's interrupt routine (msx/isrfar.asm sw_isr_rom), the Z80's,
+SW_GAP:    equ 4               ;   after the split's and cmd_stopg's copies; its turns from S#1's read to R#5
+SB_ROWS:   equ 43              ; (cf4b) sat_buf's rows (msx/ram.inc: 173 bytes): his, the enemies', tiers 1, 2
+SW_JUNK:   equ 03A80h          ; (cf4b) VRAM 1FA80h (A16-A14 7): a row's colours not in a pass's table, B0's free line
 PACE_D:    equ 12              ; (P7's pace, V9938: msx/far2.asm x_cad_set) px from the page's edge
 FL_CLEAR:  equ 1               ; flow: the stage cleared (ED-209 gone, its jingle played),
 FL_OVER:   equ 2               ;   no life left

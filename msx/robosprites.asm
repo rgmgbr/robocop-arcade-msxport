@@ -204,6 +204,10 @@ rec_of:                         ; A = composition: HL = its record (mapped at 80
         ret
 
 robo_sprites:
+        xor a                   ; (cf4b: one table till bud32 asks for a split)
+        ld (SW_SV),a
+        ld (SW_MODE),a
+        ld (SW_PASS),a
         ; his attributes: y = line + dy - 1, x = anchor + dx on the sprite plane, in 16 bits. A
         ; sprite partly off the left edge (x -32..-1) takes the early clock (EC: bit 7 of its colour
         ; rows) and x + 32; one wholly off the screen goes under the display, keeping its attribute
@@ -320,6 +324,7 @@ rsm0:
         call en_emit
         call budget             ; the projectiles' tiers, the pairs the characters' 8 or the table's 32 cut
         call feed_step
+rs_room:
         ld ix,r_nb              ; the room for the enemies' rows: the table's 32 less the tag, his rows and
         call rows_sum           ; the marker's (the budget keeps within it; never more than fits)
         ld hl,mk_n
@@ -328,7 +333,17 @@ rsm0:
         neg
         add a,32
         ld (b_room),a
+        ld a,(SW_SV)            ; (cf4b: a split to plan: the rows sat_buf holds)
+        or a
+        jr z,rs_rm
+        ld a,(n_robo)
+        neg
+        add a,SB_ROWS
+        ld (b_room),a
+rs_rm:
         call en_room            ; (a dying enemy gives way when the rows cannot all be drawn: ram2.asm)
+        call sw_plan_go         ; (cf4b) the split's line; NZ: none, the 32's cuts made: the room again
+        jr nz,rs_room
         ld hl,(en_cut)          ; the enemies' rows again when a pair was cut, a slot gave way or they pass
         ld a,h                  ; the room
         or l
@@ -399,10 +414,12 @@ rs_pj:
         or (hl)                 ; x_shk_sat, F5's b2)
         ld hl,shk_sat4
         call nz,f4_jp
+        call sw_prep            ; (cf4b) a split: each row's index in its tables; table A's pass first
         call rs_upload          ; his patterns and colour rows into the set being written: E = the set
         push de
         call feed_step
         pop de
+rs_pass:
         push de
         ld iy,db_blk
         call en_upload          ; the enemies'
@@ -412,14 +429,33 @@ rs_pj:
         call en_upload
         pop de
         push de
-        ld a,e
-        or a
-        ld hl,02E00h+4*SPR0     ; 1EE00h
-        jr z,rs4
-        ld hl,02A00h+4*SPR0     ; 1EA00h
-rs4:
-        ld a,7
+        call sat_at             ; (this pass's attribute table: 1EE00h, 1EA00h; B's 1FA00h, 1FE00h)
         call vram_ati
+        call sat_rows
+        ld a,216                ; the table's end
+        out (VDP_DATA),a
+        pop de
+        push de
+        ld a,FAR4_BANK          ; the shots' and bullets' colour rows, at their places
+        call mapa
+        call pjc4
+        ld a,(SW_PASS)          ; (cf2d: the projectiles left out the VDP's, msx/pvdp.asm; DE kept; once)
+        or a
+        call z,pv_pic4
+        pop de
+        ld a,(mk_n)             ; the ITEM marker's colour rows (FAR5: msx/m1far.asm)
+        or a
+        jr z,rs_mk
+        ld a,FAR5_BANK
+        call mapa
+        call mk_col5
+rs_mk:
+        call sw_next            ; (cf4b) Z: table B's pass
+        ret nz
+        call rs_upload
+        jr rs_pass
+
+sat_rows:                       ; the table's rows in its order, by sat_seg (to the VDP, or a split's modes)
         ld bc,0E01h             ; the explosions' rows
         call en_pass
         ld c,VDP_DATA
@@ -457,22 +493,7 @@ rs4:
         call sat_seg
         ld hl,mk_rows           ; the ITEM marker's
         ld a,(mk_n)
-        call sat_seg
-        ld a,216                ; the table's end
-        out (VDP_DATA),a
-        pop de
-        push de
-        ld a,FAR4_BANK          ; the shots' and bullets' colour rows, at their places
-        call mapa
-        call pjc4
-        call pv_pic4            ; (cf2d: the projectiles left out the VDP's, msx/pvdp.asm; DE kept)
-        pop de
-        ld a,(mk_n)             ; the ITEM marker's colour rows (FAR5: msx/m1far.asm)
-        or a
-        ret z
-        ld a,FAR5_BANK
-        call mapa
-        jp mk_col5
+        jp sat_seg
 
 en_emit:                        ; the enemies' rows after his in sat_buf (n_en; the slot up high's first),
         xor a                   ; en_cut's pairs as their one-layer versions, within b_room
@@ -536,8 +557,197 @@ sat_seg:                        ; HL -> rows, A = their count (0: none): to the 
         ret z
         push bc
         ld b,a
+        ld a,(SW_MODE)          ; (cf4b: a split's modes)
+        or a
+        jr nz,ss_sw
         call outi_b
         pop bc
+        ret
+ss_sw:                          ; (cf4b) 1: each row's y into SW_YL at its v (sw_prep); 2: each row at its
+        push de                 ; index in this pass's table (sw_map's), hidden entries before it (DE kept)
+        srl b
+        srl b
+        dec a
+        jr nz,c4wo
+c4wc:
+        ld a,(SW_V)
+        ld e,a
+        inc a
+        ld (SW_V),a
+        ld a,e
+        add a,SW_YL&255
+        ld e,a
+        ld d,SW_YL>>8
+        ld a,(hl)
+        ld (de),a
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        djnz c4wc
+        pop de
+        pop bc
+        ret
+c4wo:
+        ld a,(SW_V)
+        ld e,a
+        inc a
+        ld (SW_V),a
+        ld a,(SW_PASS)
+        add a,e
+        ld e,a
+        ld d,SW_IA>>8
+        ld a,(de)
+        cp 0FFh
+        jr z,c4wx
+        ld e,a
+c4wp:
+        ld a,(SW_CUR)
+        cp e
+        jr nc,c4wr
+        inc a
+        ld (SW_CUR),a
+        push bc
+        push hl
+        ld hl,PAD4
+        ld c,VDP_DATA
+        outi
+        outi
+        outi
+        outi
+        pop hl
+        pop bc
+        jr c4wp
+c4wr:
+        inc a
+        ld (SW_CUR),a
+        push bc
+        ld c,VDP_DATA
+        outi
+        outi
+        outi
+        outi
+        pop bc
+        jr c4wn
+c4wx:
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+c4wn:
+        djnz c4wo
+        pop de
+        pop bc
+        ret
+
+; --- cf4b: the second sprite table switched at a line (msx/swfar.asm's header; docs/CHARACTERS_FIRST.md)
+sw_plan_go:                     ; (after x_en_room) SW_SV 1: the line planned (FAR x_sw_plan); none found:
+        ld a,(SW_SV)            ; the 32's cuts after all (FAR4 x_cut32), NZ (the room again)
+        or a
+        ret z
+        ld a,FAR_BANK
+        call mapa
+        call sw_plan
+        ld a,(SW_SV)
+        or a
+        jr z,c4s1
+        xor a
+        ret
+c4s1:
+        ld a,FAR4_BANK
+        call mapa
+        call cut4
+        or 1
+        ret
+
+sw_prep:                        ; (before the uploads) a split planned: FAR's x_sw_prep
+        ld a,(SW_SV)
+        or a
+        ret z
+        ld a,FAR_BANK
+        call mapa
+        jp sw_prepf
+
+sat_at:                         ; E = the set: HL = this pass's attribute table at its row SPR0 (1EE00h,
+        ld a,SPR0               ; 1EA00h; table B's 1FA00h, 1FE00h: A13-A8 2Eh ^ 04h set 1 ^ 14h B), A = 7
+        ld (SW_V),a
+        ld (SW_CUR),a
+        ld a,e
+        add a,a
+        add a,a
+        xor 02Eh
+        ld h,a
+        ld a,(SW_PASS)
+        or a
+        ld a,h
+        jr z,c4s9
+        xor 014h
+c4s9:
+        ld h,a
+        ld l,4*SPR0
+        ld a,7
+        ret
+
+sw_next:                        ; (after a pass) Z: table B's pass next (FAR's x_sw_next); NZ: the picture
+        ld a,(SW_MODE)          ; done, NX_SW its switch's R#19 (0: one table)
+        cp 2
+        jr nz,c4n0
+        ld a,FAR_BANK
+        call mapa
+        jp sw_nextf
+c4n0:
+        xor a
+        ld (NX_SW),a
+        inc a
+        ret
+
+sw_grp:                         ; (a colour writer's group) A = its place: a split's pass counts its rows
+        push af                 ; from there (A and the flags kept)
+        ld a,(SW_MODE)
+        cp 2
+        jr nz,c4g9
+        pop af
+        ld (SW_V),a
+        ret
+c4g9:
+        pop af
+        ret
+
+sw_row:                         ; (a colour writer's row, before its 16 bytes) a split's pass: the VRAM
+        push af                 ; address of its colours in this pass's table, or SW_JUNK when it is not
+        ld a,(SW_MODE)          ; there (every register kept)
+        cp 2
+        jr nz,c4r9
+        push bc
+        push hl
+        ld a,(SW_V)
+        ld l,a
+        inc a
+        ld (SW_V),a
+        ld a,(SW_PASS)
+        add a,l
+        ld l,a
+        ld h,SW_IA>>8
+        ld a,(hl)
+        ld hl,SW_JUNK
+        inc a
+        jr z,c4r1
+        dec a
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld bc,(SW_CB)
+        add hl,bc
+c4r1:
+        ld a,7
+        call vram_ati
+        pop hl
+        pop bc
+c4r9:
+        pop af
         ret
         if sat_buf & 255
         error "msx/robosprites.asm: sat_buf must start a page (the table's segments: H = sat_buf / 256)"

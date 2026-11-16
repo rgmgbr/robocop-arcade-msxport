@@ -94,7 +94,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import convsets  # noqa: E402
 import sprblob  # noqa: E402
 from msxgrade import GRADES, grade_pal  # noqa: E402
-from msxscreen import render  # noqa: E402
+from msxscreen import render, split_band  # noqa: E402
 import msxhud  # noqa: E402
 
 VIEW_Y = 34
@@ -276,7 +276,18 @@ def main(argv: list[str]) -> int:
     if "st_viewy" in lab:                       # F4: cam_y - 256 + st_viewy; 34 in maps 1 and 5)
         VIEW_Y = ram_w("cam_y") - 256 + ram_b("st_viewy")
     vert = "st_flags" in lab and bool(ram_b("st_flags") & 1)
-    w, h, rows = render(vram, regs, pal)
+    split, split_bad = None, []                 # (cf4b: a second sprite table from the switch's line on: the
+    if "CUR_SW" in lab and ram_b("CUR_SW"):     # band's lines must show the same sprites in both tables)
+        s = ((ram_b("CUR_SW") + 2 - regs[23]) & 255)
+        r5b = ram_b("CUR_R5") ^ 0x28
+        if regs[5] != ram_b("CUR_R5"):
+            split_bad.append(f"R#5 {regs[5]:02X} is not table A's {ram_b('CUR_R5'):02X}")
+        band = split_band(vram, regs, s, r5b)
+        if band:
+            split_bad.append(f"SPLIT BAND BROKEN: the tables differ on line(s) {band} of the band around S {s}")
+        split = (s + 1, r5b)                    # (any landing in the band shows the same: openMSX's S+1)
+        print(f"{prefix}: split at line {s} (table B R#5 {r5b:02X})")
+    w, h, rows = render(vram, regs, pal, split)
     shown = np.frombuffer(b"".join(rows), np.uint8).reshape(h, w, 3)
     rgb = np.array([((pal[2 * i] >> 4) * 255 // 7, (pal[2 * i + 1] & 7) * 255 // 7, (pal[2 * i] & 7) * 255 // 7)
                     for i in range(16)], np.uint8)
@@ -928,7 +939,7 @@ def main(argv: list[str]) -> int:
 
         snotes['en'] += enemy_note
 
-    pic_bad = list(mover_bad) + pv_bad   # (a picture the logic does not make, a set not the map's, a mover
+    pic_bad = list(mover_bad) + pv_bad + split_bad   # (a picture the logic does not make, a set not the map's, a mover
                                          # not at its slot's place)
     arcade_order = "r_place" in lab
     tiers = "p2_place" in lab                       # (cf2: characters first, the projectiles in two tiers)
