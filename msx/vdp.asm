@@ -561,16 +561,18 @@ vram_at:                        ; A = A16-A14, HL = A13-A0: VRAM writes from the
         ret
 vram_ati:                       ; vram_at with the interrupts on, before and after: off only for each of
         di                      ; its port 99h pairs, R#14 and the address (no interrupt routine touches
-        out (VDP_CTRL),a        ; either), 47 and 66 T-states. The callers' "di / call vram_at / ei" held
+        out (VDP_CTRL),a        ; either), 47 and 51 T-states. The callers' "di / call vram_at / ei" held
         ld a,08Eh               ; the split's interrupt up to 148 (F4b-1: its display off past line 200's
         out (VDP_CTRL),a        ; latch, line 200 shown for a frame, once in 2,400-7,500 frames)
         ei
+        ld a,h                  ; (cf2i: the address's high byte made first, the second pair's interrupts
+        and 03Fh                ; off 51 T-states with the RET, 61 before)
+        or 040h
+        push af
         ld a,l
         di
         out (VDP_CTRL),a
-        ld a,h
-        and 03Fh
-        or 040h
+        pop af
         out (VDP_CTRL),a
         ei
         ret

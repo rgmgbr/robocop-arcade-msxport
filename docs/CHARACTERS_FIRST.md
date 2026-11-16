@@ -585,3 +585,16 @@ dumps at D's moments), I = inferred.
   3. the gate and negctl.
 
   Then A and D are merged.
+
+## cf2i, the splits' timing, a box across page line 255, the gate (2026-11-16; build/archive/m2/cf/cf2i.md)
+- **Item 1, the splits' timing: D's code did not move them.**
+  - The R800's split lands on the same VDP ticks in every build from b1 to h4 (machine time mod the frame: R#8's
+    earliest, median and latest 316614, 316692, 316698 on maps 2 and 3). r800cmp's 12 ticks are the log's grid:
+    tl_grid takes the frame's phase from the earliest VBL probe, which the R800's instruction then delays by 0, 6
+    or 12 ticks, run by run (map 3: cf2g's grid +6, cf2h's +12). negctl's 72 is a slot of one frame (map 2's
+    colours 0-7 written once in the split) against test92's run: the same in cf2g's logs; cf2g's negctl took its
+    own run as the reference.
+  - The Z80 split's worst delay is an FH that fell into the input's DI sections, the same in every build: cf2h's
+    89.3 T in C-BIOS's keyboard read (GTSTCK and GTTRIG: 93 T with the interrupts off), cf2g's 67.7 T in kb_row
+    (65 T). Fixed: read_input reads row 8 itself (kb_row, the cursor keys through GTSTCK's own table, C-BIOS
+    0.31's at 1820h); kb_row and vram_ati hold the interrupts off only for their port pairs (40 and 51 T).
