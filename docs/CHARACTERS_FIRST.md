@@ -907,3 +907,34 @@ HB-F1XDJ, build/m2/cf/cf3b/gate_fl and trace), I = inferred. Lab tools in build/
   tokens e tempo":** cf4b first, then map 2 is finished (b4f, b5, b6, the audit, b7) without detours. Every brief
   from here keeps its scope tight.
 
+
+## cf4b stage 1, the main thread's review (2026-11-16; build/archive/m2/cf/cf4b.md, branch cf4b e87ec34, not merged)
+- **Built:** the second table on maps 1 and 5 on the Z80.
+  - The band is S-2..S+3, with padded tables in A's order.
+  - The planner is msx/swfar.asm. The switch rides on the effects' interrupts when near them (sw_pcm); sw_isr is
+    in RAM.
+  - Table B is at 1F800h/1FA00h (R#5 F7h) and 1FC00h/1FE00h (FFh), and R#11 stays 3.
+- **Pairs cut** (main -> cf4b; maps 1 / 2 / 3 / 5):
+
+  | | Map 1 | Map 2 | Map 3 | Map 5 |
+  |---|---|---|---|---|
+  | main | 20.9 % | 3.3 % | 19.5 % | 25.7 % |
+  | cf4b | 0.0 % | 2.4 % | 15.7 % | 1.0 % |
+
+  D's projectile-ticks go 770 / 496 / 205 / 692 -> 726 / 546 / 852 / 754.
+- **Speed on identical courses** (Expert / HB-F1XDJ, ticks/s):
+  - map 1: -1.0 / -2.1 %, the longest tick 234 -> 250 ms / 122 -> 141 ms;
+  - map 2: -2.1 / -1.1 %;
+  - map 3: -9.7 / -6.8 %;
+  - map 5: -3.0 / -1.3 %;
+  - the turbo R on map 1: -18 % pictures/s.
+- **Gate:** FAIL on speed, holds and stops. Every picture is exact (12 split pictures among them), every VDP rule
+  PASSes, and the 7 partings are at known VDP gates.
+- **Room and stack:** fixed code 268 free (from 726), FAR 801 (from 1,822). STK_DEEP was not re-measured.
+- **Judged (main thread):**
+  - Map 3's and the turbo R's losses are p32 running where no split exists: the planner cannot hold those
+    projectiles, so D draws them. Stage 2 makes p32 apply only where the split runs (sw_can's no-split path counts
+    n_pj as main does) until the vertical maps and the R800 get the split.
+  - Maps 1 and 5's loss is the split's own cost: 2-20 planner passes of about 2 kT, and both tables written in
+    full. Stage 2 reduces it. What is left goes to the user.
+- **Tokens:** stage 1 568k (180 calls). The approved 0.6-1.2M leaves stage 2 about 0.6M.
