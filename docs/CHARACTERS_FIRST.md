@@ -887,3 +887,14 @@ HB-F1XDJ, build/m2/cf/cf3b/gate_fl and trace), I = inferred. Lab tools in build/
   - cf4b's 350-600k was estimated the same way. Measured against A's build (cf2, about 0.6M) and D's six steps
     (3.4M), cf4b is 0.6-1.2M, likely in two steps. The user hears this before its launch.
   - The characters-first work so far is 5.79M; round 2's agents total 11.58M.
+
+## A defect found by b4e (2026-11-16): weapon 2's shot can vanish
+- **Found (V, b4e):** D draws kinds 0-13 only (pv_ktab; msx/pvdp.asm leaves out kinds 80h/90h). A weapon 2 shot that
+  gets tier 3 (no room) is drawn by nothing. That breaks the user's rule that no projectile ever vanishes. Not
+  measured yet; weapon 2 shows only on map 2 today.
+- **Assigned to cf4b.** The second sprite table gives room to most projectiles. D must still take weapon 2's shot for
+  the lines that hold 8. Page 3 is full on map 2 (b4e's map: field atlas, grenades, the second atlas, the boom's
+  scratch, the sprite tables, the HUD strip, D's scratch), and cf4b also needs 2 KB there for the B tables. So cf4b
+  starts with a VRAM plan for map 2 and the vertical maps.
+- **Maps 3 and 5:** weapon 2's colour indices are map 2's. A map that gets weapon 2 later needs its own remap
+  (b4e's w2_shot.png, fourth column).
