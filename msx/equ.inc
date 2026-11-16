@@ -83,6 +83,8 @@ dscr3:     equ RAM3_AT+39
 gr_tick:   equ RAM3_AT+42
 edt:       equ RAM3_AT+45
 edf:       equ RAM3_AT+48
+sw_hrow:   equ RAM3_AT+51       ; (cf4c) the colour writers' row hook (ram2.asm; msx/swfar.asm sw_hooks)
+SW_HRC:    equ RAM3_AT+72       ;   its colour table's A13-A8 operand
 RAMX_AT:   equ 0C300h          ; the maps 2-7 code overlay in MAPRAM (msx/ramx.asm, tools/mkrom.py --ramx;
 RAMX_END:  equ 0C500h          ; docs/F5_DESIGN.md 1.3): x_game_init copies it from RAM2's bank, after
 RAMX_SRC:  equ 08000h+RAM2_END-RAM2_AT+RAM3_END-RAM3_AT ; RAM3's room there, in every map but 1, whose
@@ -119,6 +121,11 @@ FAR_AT:    equ 0A000h          ; code in a ROM bank (FAR_BANK: tools/mkrom.py) m
 ed_tick:   equ FAR_AT          ; its entry points (far.asm's jump table, in this order)
 ed_feed:   equ FAR_AT+3
 ed_idle:   equ FAR_AT+6        ; (wait_tick's idle time) ED-209's cells while it comes
+sw_plan:   equ FAR_AT+9        ; (cf4b, msx/swfar.asm: bud32) the second sprite table's line
+en_passf:  equ FAR_AT+12       ; (cf4c, robo_sprites) the places of the slots' rows (msx/swfar.asm en_pass)
+sw_prepf:  equ FAR_AT+15       ; (robo_sprites) a split's indices, table A's pass
+sw_nextf:  equ FAR_AT+18       ; (robo_sprites) a split's next pass
+satf:      equ FAR_AT+21       ; (cf4c, robo_sprites) a pass's attribute table (msx/swfar.asm x_sat)
 front:     equ FAR_AT          ; (msx/far3.asm, FAR3_BANK) the attract, the title and the start; then
 map_end_far: equ FAR_AT+3      ;   (the tick, a map without its boss yet: msx/frame.asm map_end) its end;
 cheat_keys: equ FAR_AT+6       ;   (a cheat build, the tick: msx/far3.asm's third slot) F5 and F4;
@@ -190,6 +197,10 @@ pv_pic4:   equ FAR_AT+42       ;   cf2d (item D, msx/pvdp.asm): a picture's proj
 pv_run4:   equ FAR_AT+45       ;   and their job after its VBL (feed_step: msx/scroll.asm pv_run_w)
 pv_fix4:   equ FAR_AT+48       ;   cf2e: another object's command over their boxes repaired (msx/vdp.asm)
 pv_pics4:  equ FAR_AT+51       ;   cf2g: their pictures after the field's atlas (msx/gameinit_far.asm)
+cut4:      equ FAR_AT+54       ;   cf4b: the 32's cuts after all, no line holding a split (robo_sprites)
+SW_RAM:    equ 0D0B0h          ; (cf4b) the switch's interrupt routine (msx/isrfar.asm sw_isr_rom), the Z80's,
+SW_GAP:    equ 4               ;   after the split's and cmd_stopg's copies; its turns from S#1's read to R#5
+SB_ROWS:   equ 43              ; (cf4b) sat_buf's rows (msx/ram.inc: 173 bytes): his, the enemies', tiers 1, 2
 PACE_D:    equ 12              ; (P7's pace, V9938: msx/far2.asm x_cad_set) px from the page's edge
 FL_CLEAR:  equ 1               ; flow: the stage cleared (ED-209 gone, its jingle played),
 FL_OVER:   equ 2               ;   no life left
@@ -229,6 +240,8 @@ en_room:   equ RAM2_AT+18
 fo_patch:  equ RAM2_AT+21
 fo_nbr:    equ RAM2_AT+24
 cr_wallj:  equ RAM2_AT+27       ; (the crates' wall for msx/knock.asm: Z when it put him back)
+sw_hgrp:   equ RAM2_AT+30       ; (cf4c) the colour writers' group hook (ram2.asm; msx/swfar.asm sw_hooks)
+SW_HGA:    equ RAM2_AT+32       ;   its add's operand (0 table A, 64 table B)
 WORLD_Y0:  equ 256             ; the arcade's world y of the page's line 0
 FLOOR_Y:   equ 480             ; stage 1's street (world y of RoboCop's feet)
 GUN_CAM:   equ 034Fh-256       ; map 1's gun draw: its state 0 (t02_map1 $952A, the tick's end) asks it

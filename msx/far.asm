@@ -11,6 +11,11 @@
 j_ed_tick:   jp x_ed_tick
 j_ed_feed:   jp x_ed_feed
 j_ed_idle:   jp x_ed_idle
+j_sw_plan:   jp x_sw_plan       ; (cf4b: the second sprite table, msx/swfar.asm)
+j_en_passf:  jp en_pass        ; (cf4c: the attribute table's writers, FAR's since cf4c)
+j_sw_prepf:  jp x_sw_prep
+j_sw_nextf:  jp x_sw_next
+j_satf:      jp x_sat
         include "bike_ram.inc"  ; (the motorcycle's state: msx/gren.asm reads BK_ANY; its code is FAR5's)
         include "ed209.asm"
         include "boom.asm"
@@ -18,4 +23,5 @@ j_ed_idle:   jp x_ed_idle
 GC_CMD:    equ cmd_p            ; (cf2h: gncopy.asm's command and its issue)
 GC_ISSUE:  equ vdp_cmd_go
         include "gncopy.asm"
+        include "swfar.asm"
         include "ed209_tab.inc"

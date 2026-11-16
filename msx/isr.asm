@@ -23,9 +23,12 @@ isr_vbl:                        ; the VBL (interrupts off): the effects' refill 
         ld a,(nx_b)
         ld (cur_b),a
         ld a,(nx_r5)
+        ld (CUR_R5),a           ; (cf4b: table A's; the switch's B its ^ 28h)
         out (VDP_CTRL),a
         ld a,080h+5
         out (VDP_CTRL),a
+        ld a,(NX_SW)            ; (cf4b) its switch's line (0: one table)
+        ld (CUR_SW),a
         ld a,(nx_r6)
         out (VDP_CTRL),a
         ld a,080h+6
@@ -42,6 +45,16 @@ isr_vbl:                        ; the VBL (interrupts off): the effects' refill 
         ld bc,02000h+VDP_PAL
         otir
 iv_regs:
+        ld a,(CUR_SW)           ; (cf4b) a picture with a second table: table A's R#5 again for the frame's
+        ld (SW_DUE),a           ; top, the switch due (sw_arm: its line interrupt before the one armed)
+        or a
+        jr z,c4v0
+        ld a,(CUR_R5)
+        out (VDP_CTRL),a
+        ld a,080h+5
+        out (VDP_CTRL),a
+        call sw_arm
+c4v0:
         ld a,(is9958)
         or a
         jr z,iv38
@@ -181,6 +194,56 @@ ivf1:
         out (VDP_CTRL),a
         ld a,08Fh
         out (VDP_CTRL),a
+        ret
+
+sw_arm:                         ; (cf4b; the VBL's and the effects' line interrupts, interrupts off) the switch
+        ld a,(SW_DUE)           ; due this frame before the line interrupt armed (LAST_R19; maps 1 and 5: R#19
+        or a                    ; in the display's order, no wrap; the effects' lines kept apart, msx/swfar.asm
+        ret z                   ; pl_snap): its line interrupt in that one's place, ISR_RAM's head its routine
+        ld hl,LAST_R19          ; (sw_isr, which arms the other again: sw_rearm)
+        cp (hl)
+        ret nc
+        out (VDP_CTRL),a
+        ld a,080h+19
+        out (VDP_CTRL),a
+        ld a,0C3h
+        ld (ISR_RAM),a
+        ld hl,SW_RAM
+        ld (ISR_RAM+1),hl
+        ret
+sw_pcm:                         ; (cf4b; PCM_ISR, its FH just read) the switch due on this very line (the
+        ld a,(SW_DUE)           ; planner put it on an effects' line, whose refill runs 6-17 lines: msx/
+        or a                    ; swfar.asm pl_snap): table B's R#5 first, its first byte about 130 T-states
+        ret z                   ; after the read of S#1 (the Hotbit's 29 us)
+        ld hl,LAST_R19
+        cp (hl)
+        ret nz
+        ld a,(CUR_R5)
+        xor 028h
+        out (VDP_CTRL),a
+        ld a,080h+5
+        out (VDP_CTRL),a
+        xor a
+        ld (SW_DUE),a
+        ret
+sw_rearm:                        ; (sw_isr) the line interrupt the switch took the place of: R#19 and ISR_RAM's
+        ld a,(LAST_R19)         ; head (the effects' routine or the split's, msx/sound.asm head_pcm, arm_split)
+        out (VDP_CTRL),a
+        ld a,080h+19
+        out (VDP_CTRL),a
+        ld a,(pcm_head)
+        or a
+        jr z,c4b1
+        ld a,0C3h
+        ld (ISR_RAM),a
+        ld hl,PCM_ISR
+        ld (ISR_RAM+1),hl
+        ret
+c4b1:
+        ld hl,(isr_head)
+        ld (ISR_RAM),hl
+        ld a,(isr_head+2)
+        ld (ISR_RAM+2),a
         ret
 
 pcm_vbl_go:                     ; (isr_vbl) the effects' requests and the VBL's refill (msx/sound.asm)

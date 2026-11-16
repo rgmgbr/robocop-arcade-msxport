@@ -1050,6 +1050,7 @@ enc_new:
         pop bc
         ldir
         ld a,(iy+DR_PLACE)       ; its colour rows from its place
+        call sw_hgrp            ; (cf4b: a split's rows each at its place, sw_hrow)
         ld l,a
         ld h,0
         add hl,hl
@@ -1072,8 +1073,10 @@ enc3:
         ld de,DR_RSRC
         add hl,de
 enc4:
+        call sw_hrow            ; (C: not in this pass's table, cf4c)
         push bc
         push hl
+        jr c,enc7
         call pool_src_e
         ld a,(hl)               ; its EC bit
         ex de,hl

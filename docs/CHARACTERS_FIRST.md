@@ -907,6 +907,22 @@ HB-F1XDJ, build/m2/cf/cf3b/gate_fl and trace), I = inferred. Lab tools in build/
   tokens e tempo":** cf4b first, then map 2 is finished (b4f, b5, b6, the audit, b7) without detours. Every brief
   from here keeps its scope tight.
 
+## cf4b, stage 1: the second sprite table in the game (2026-11-16; build/archive/m2/cf/cf4b.md)
+- **Built (maps 1 and 5, the Z80):** a picture whose rows pass the 32 is split at a line S chosen per picture
+  (msx/swfar.asm); table B (R#5 = A's ^ 28h: 1F800h, 1FC00h) from a line interrupt at S-2 (msx/isr.asm sw_arm,
+  the RAM routine sw_isr; on an effects' line, inside its interrupt first: sw_pcm), the VBL puts A back. Rows
+  touching S-2..S+3 are in both tables at one index; bud32 counts no projectile (p32). The vertical maps and the
+  R800 keep one table. The model (tools/msxscreen.py split_band, tools/checkframe.py) renders the split and fails a
+  band that differs; lab 41 (the band a line short) fails it.
+- **Measured (V, the gate's same-logic replays of b4e's records, Expert + HB-F1XDJ; cf3b's cuts.py):** pairs cut on
+  ticks with an enemy, maps 1 / 2 / 3 / 5: main 20.9 / 3.3 / 19.5 / 25.7 %, cf4b 0.0 / 2.4 / 15.7 / 1.0 %. D's
+  projectile-ticks 770 / 496 / 205 / 692 -> 726 / 546 / 852 / 754; ticks with 3+ at once 86 / 28 / 11 / 24 -> 89 / 57 /
+  153 / 38 (maps 2 and 3: p32 without a split). The planner keeps every projectile a line holds, else the characters'
+  line and each projectile while both tables hold it.
+- **Speed on identical courses (ticks before each replay's parting):** map 1 -1.0 % (Expert) / -2.1 % (HB-F1XDJ),
+  map 2 -2.1 / -1.1 %, map 3 -9.7 / -6.8 %, map 5 -3.0 / -1.3 %. The gate: every picture exact (61/61, 92/92, 20/20,
+  8/8; 12 split pictures), the VDP rules PASS; speed, holds and stops FAIL against ref_b4e on map 1's scripted runs
+  (e_m1 -7.1 %, the turbo R's pictures -18 %: p32's D load there, no split on the R800).
 
 ## cf4b stage 1, the main thread's review (2026-11-16; build/archive/m2/cf/cf4b.md, branch cf4b e87ec34, not merged)
 - **Built:** the second table on maps 1 and 5 on the Z80.
@@ -939,6 +955,28 @@ HB-F1XDJ, build/m2/cf/cf3b/gate_fl and trace), I = inferred. Lab tools in build/
     full. Stage 2 reduces it. What is left goes to the user.
 - **Tokens:** stage 1 568k (180 calls). The approved 0.6-1.2M leaves stage 2 about 0.6M.
 
+## cf4b stage 2, item 1: merge-ready for maps 1 and 5 (2026-11-16; build/archive/m2/cf/cf4b.md, "Stage 2")
+- **p32 only where the split runs:** bud32's path with no split counts the projectiles as main does. The vertical
+  maps and the R800 budget as main: map 3 on identical courses -9.7 / -6.8 % (stage 1) -> -0.0 / -1.0 %; pairs cut
+  on maps 2 and 3 3.3 / 19.7 % (main 3.3 / 19.5 %), D's projectile-ticks 483 / 214 (main 496 / 205).
+- **The split's cost cut:**
+  - the planner takes the first line that holds every row, the last picture's first, the candidates made only when
+    it fails; with no such line the characters' line is still the best one, so that projectiles keep their room;
+  - x_sw_map writes each row's two entries instead of clearing 128 bytes;
+  - the colour writers skip a row that is not in the pass's table (no junk line); they call two RAM hooks
+    (msx/ram2.asm), live only in a split's passes.
+- **Identical courses** (main's records replayed; Expert / HB-F1XDJ, ticks/s against main, the longest tick):
+  - map 1: -1.0 / -1.1 % (stage 1 -1.0 / -2.1 %), 233 / 137 ms (main 234 / 122);
+  - map 5: -0.9 / -1.3 %, 100 / 96 ms (main 89 / 84);
+  - maps 2 and 3, no split: -1.9 / -0.1 % and -0.0 / -1.0 %.
+
+  Left for the user: about 1 % ticks/s, and one VBL more on a heavy tick with a split picture (its second pass).
+- **Fixed code** 651 bytes free (cheat build 628): the attribute table's writers are FAR's. STK_DEEP 303 holds
+  (279-299 measured on the replays). Pairs cut on maps 1 / 5: 0.0 / 1.0 %, as stage 1.
+- **Gate (ref_b4e):** every picture exact (61/61 with 8 split, 92/92, 20/20, 8/8), the VDP rules PASS, the front
+  byte for byte; speed, holds and stops FAIL on the scripted runs, which part from main's course (the 8 replays part
+  at known VDP gates, bm_on and sl_blk+41, after 118-563 identical ticks). `make test` 121 OK.
+
 ## cf4b stage 2, the main thread's review; test97 sent before the merge (2026-11-16)
 - **Done:** item 1 only, merge-ready for maps 1 and 5 (dbe74f5 on `cf4b`, not merged). Stage 2 used 374k tokens and
   185 calls, so cf4b has used 942k of the approved 1.2M. Items 2-6 are left: build/archive/m2/cf/cf4b.md, "What is
@@ -960,3 +998,6 @@ HB-F1XDJ, build/m2/cf/cf3b/gate_fl and trace), I = inferred. Lab tools in build/
     - the vertical maps' table B and the R800 now, at about 0.4-0.7M, over the approval;
     - or at map 2's end, with b4f's map 2 VRAM plan keeping its room. The plan covers table B, the drum's flight,
       weapon 2's pictures for D, and the boss and van.
+- **Merged after test97** (2026-11-16). The user, on test97 against test96: "sim parece sim. nao vi diferença", the
+  same speed. The gate's reference is now tools/gate/ref_cf4b_omsx22.tsv. Still to confirm on the real machines: the
+  Hotbit's screen top (LAB 6's dots), and the rows at the switch's line.
