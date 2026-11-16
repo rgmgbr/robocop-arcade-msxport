@@ -539,3 +539,11 @@ dumps at D's moments), I = inferred.
   model. A box across page line 255 never happened: 12 runs on maps 2 and 3 (b4d's replays and the m2, m2b,
   m2g, m2k, m3, m3b walks, R#23 up to 114 on map 2), so that path (pv_gcopy's two copies, x_pv_fix's PXF_PT) has
   no picture yet.
+- **Item 4, the beam, copy by copy (V, the same-logic replays of maps 1, 2, 3 and 5):** each copy D makes onto a
+  page shown, from its start to its end (S#2's CE), against the beam's line (from vbl_count's write): Expert 75
+  of 762 / 18 of 206 / 38 of 252 / 45 of 428 copies meet the beam (maps 1 / 2 / 3 / 5), the HB-F1XDJ 14 of 207 /
+  3 of 104 / 6 of 112 / 29 of 240, the C-BIOS MSX2 77 of 844 / 15 of 193 / 34 of 238 / 8 of 77: 6-15 % of the
+  copies. A held group's copies (after the VBL) meet it 0-3 times a replay (3 on the Expert's map 3, 1 on the
+  HB-F1XDJ's, 2 on the C-BIOS MSX2's maps 1 and 3). Not fixed: a copy meeting the beam can show its box half
+  old, half new for one picture. The long copies (4-8 ms: unions up to 92 px wide, a copy issued in the blanking
+  that runs into the play field) meet it most.
