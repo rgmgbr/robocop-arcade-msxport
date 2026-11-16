@@ -974,7 +974,7 @@ MSX Pico+ the SCC did not work; the C-BIOS MSX2 and MSX2+ did not behave normall
     can come 2 lines before the split.
   - **Run size:** 5,514 frames in the last run, 8,999 samples.
   - **The probe:**
-    - Rows 03-13, 15 and 16 read `*` at every k from S-6 to S+6, in both places. A few rows show a '9' in row 16.
+    - Rows 03-13, 15 and 16 read `*` at every k from S-6 to S+6, in both places; row 16 has a few '9's.
     - The switch cannot land 6 lines before its own FH (S-2). The FH and the write were timed as on the other
       machines.
     - Row 14, the only row whose split never runs, reads place 0 `0000000 9 *****` (S+1 in about 9 ninths, S+2
