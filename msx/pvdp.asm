@@ -2191,6 +2191,32 @@ pv_gcopy:                       ; gn_copy as set (gc_*), each part once the VDP 
         add a,(ix+PVF_RF)       ; as vm_copy's); gc_* as they were after
         ld (gc_y),a
         ld c,a
+        ld a,(gc_pg)            ; (cf2g, item 3) onto the page being built while its build is parked before the
+        or a                    ; rectangle's lines: none, its bands to come copy them from the page shown, which
+        jr z,pgc_n              ; the job draws after (msx/bikevdp.asm bp_skip's rule; reads go on)
+        ld a,(gc_dir)
+        or a
+        jr nz,pgc_n
+        ld a,(st_flags)         ; (the maps of one page only: the vertical maps' builds go round the ring)
+        rrca
+        jr c,pgc_n
+        ld a,(bp_pk)
+        or a
+        jr z,pgc_n
+        ld a,(gc_h)
+        add a,c
+        jr c,pgc_n              ; (to line 255 or past it: copied)
+        ld a,(bp_sv+6)          ; (the next band's first line)
+        ld hl,bp_sv+10
+        add a,(hl)
+        ld b,a
+        ld a,c
+        cp b
+        jr c,pgc_n
+        pop af
+        ld (gc_y),a
+        ret
+pgc_n:
         ld a,(gc_h)
         push af
         add a,c
