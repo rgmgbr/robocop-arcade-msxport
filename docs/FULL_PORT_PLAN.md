@@ -1937,6 +1937,35 @@ item 1, then item 7 (the user's yes), then the gate; items 2-6 go to the next st
     course) and c_m3's longest hold +1 pass. Not ready to merge: map 1's picture and c_m3's hold need the main
     thread's judgement.
 
+**b4e MERGED (229a90e), the main thread's review (2026-11-16):**
+- **Merged:** W2-06 (weapon 2's shot in the arcade's gradient on map 2) and T1-07 (the walkers' crate, drum and wall
+  rules on maps 2-7, as the arcade orders them).
+- **Checks:**
+  - Main's build after the merge (make m27w2, then make rom TAG=93 and its cheat build) gives the gate's ROMs:
+    6ff3d94b... and afc03e66....
+  - report.py run again from main's checkout on gate_b4e3 gives the same table (gate_b4e3_main).
+- **The judgement of the FAIL rows:**
+  - **e_n5 at tick 439: on purpose.** It happens at the arcade's own cells (map 5's $81 step, nothing solid 50 px
+    up), where REA's rule makes the walker jump. No MAME run brought a walker there.
+  - **Map 1's c_m1_078: not b4e's.** b4e's logic does not run on map 1, and the moved course only showed an older
+    mismatch. The spark is kind 13, which D can draw. At the view's last lines (29 px) it is drawn 4 lines over the
+    model's place. Whether the product or the model is wrong is open; it goes to cf4b, which reworks D. Rule: verify
+    the verifier.
+  - **The speed, holds and stops rows of the courses that parted** (e_m1, p_m1, c_m2 after bm_on, e_m5): other
+    games from their partings, judged as room r1 was. On the courses that stayed equal, the probe costs nothing and
+    gains: c_m2 407 -> 373 VBLs lost, e_m3 18.0 -> 18.5 ticks/s and 29 -> 24 stops.
+  - **c_m3's longest hold, 1 pass longer:** accepted against those gains.
+- **The gate's reference is now tools/gate/ref_b4e_omsx22.tsv** (gate_b4e3).
+- **Left for the next map 2 step (b4f):**
+  - SO-05, the drum's flight: map 2's VRAM has no home for it; ways (a), (b) and (c) in b4e.md;
+  - the crate under the taker (cheap rule: wait only while its cells meet a drawn box);
+  - the checks CS-09, W2-03, T4-05, BR-07 and T1-11's solids part.
+- **Left for cf4b:** D leaves out weapon 2's shot (docs/CHARACTERS_FIRST.md), and the spark above.
+- **Tokens:** b4e 390k (185 calls), its follow-up 489k (61 calls), 879k in all, over the estimates of 0.5-0.7M and
+  150-250k. The resumed agent read its whole history again (about 0.4M) before its first call: a follow-up on a long
+  agent costs that much each time. A fresh agent with a precise brief is cheaper for any follow-up that is not
+  short.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
