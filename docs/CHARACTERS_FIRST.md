@@ -608,3 +608,8 @@ dumps at D's moments), I = inferred.
   PASS; the split's worst delay 65.0 T (cf2g 67.7, cf2h 89.3); the R800's split 6 ticks. negctl 52 of 53 (control
   21 PASS against ref_b4d; 42 not run: map 2's audit). Not done: the Expert's crossing on i2v, map 1 on identical
   courses.
+- **Checks after the hand-back:** pj_end's wait on the Expert: i1 left 5 (map 1) and 3 (map 2) gated last commands
+  to the next interrupt (e_q2's 16 ms late); on i2 all 7 were issued and done before the job ended. Map 1 on
+  identical courses, i2 against h4: the Expert 16.85 / 16.56 ticks/s, longest tick 257 / 284 ms, held 21 / 23;
+  the HB-F1XDJ 20.45 / 20.44, 135 / 138 ms. Room: fixed code 990 (967), FAR4 217 (216). The stack's deepest
+  in play 301 (STK_DEEP 303 holds). Ready to merge.
