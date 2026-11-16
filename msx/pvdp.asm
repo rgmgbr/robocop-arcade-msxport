@@ -71,7 +71,8 @@ PVF_K:     equ PVF_AX+26
 PVF_AQ:    equ PVF_AX+27        ; (cf2g) A's and B's places' row in the scratch: 0 (R_N) or 16 (R_O)
 PVF_BQ:    equ PVF_AX+28
 PVF_RF:    equ PVF_AX+29        ; (cf2g) the job's frame: its lines are the page's less this (0 in the maps of one
-PVF_IT:    equ PVF_AX+30        ;   page; the vertical maps' r19_adj + PV_RY); the items
+PVF_OD:    equ PVF_AX+30        ;   page; the vertical maps' r19_adj + PV_RY); (cf2g, phd_out) the old boxes copied
+PVF_IT:    equ PVF_AX+31        ; the items
 PVI:       equ 11
 PVF_GC:    equ PVF_IT+PVI*PV_N  ; (cf2e) gn_copy's state as the job found it (GNR+23 to GNR+35: gn_part, GN_ANY,
 PVF:       equ PVF_GC+13        ;   gn_rr, gc_*): another object's job may be half done, the job runs between
@@ -1701,40 +1702,94 @@ phd12:
         call vdp_wait
 pon9:                           ; (the lab's probe: the copies done)
         ret
-phd_out:                        ; A = gc_pg: every old box's background onto its place, then every new box
-        ld (gc_pg),a
-        xor a
-        ld (gc_dir),a
+phd_out:                        ; A = gc_pg: (cf2g) member by member, every old box its new box meets (its own
+        ld (gc_pg),a            ; first), then the new box, so that no projectile is missing longer than its own
+        xor a                   ; copies while the beam runs down the frame (cf2f copied every old box, then every
+        ld (gc_dir),a           ; new one: three or more members ran into the display); then the old boxes left
+        ld (ix+PVF_OD),a        ; (a gone member's)
         ld c,a
 pho1:
         call phd_m
-        ld a,(iy+1)
-        or a
-        jr z,pho2
-        call pv_ro_b
-        ld (ix+PVF_BR),a
-        call pv_rb_gc
-        push bc
-        call pv_gcopy
-        pop bc
-pho2:
-        call phd_nx
-        jr c,pho1
-        ld c,0
-pho3:
-        call phd_m
         ld a,(iy+5)
         or a
-        jr z,pho4
+        jr z,pho5
+        ld b,0
+pho2:
+        call pho_old
+        inc b
+        ld a,b
+        cp (ix+PVF_K)
+        jr c,pho2
+        call phd_m
         call pv_rn_b
         ld (ix+PVF_BR),a
         call pv_rb_gc
         push bc
         call pv_gcopy
         pop bc
-pho4:
+pho5:
         call phd_nx
-        jr c,pho3
+        jr c,pho1
+        ld c,0
+pho6:
+        ld b,c
+        call pho_old
+        call phd_nx
+        jr c,pho6
+        ret
+pho_old:                        ; (cf2g) B = j, C = m: old box j onto the page when it has one not copied yet and
+        push bc                 ; j = m or it meets new box m (BC kept)
+        ld a,b
+        call pho_msk
+        and (ix+PVF_OD)
+        jr nz,pho_x
+        push bc
+        ld c,b
+        call phd_m              ; (IY -> j)
+        pop bc
+        ld a,(iy+1)
+        or a
+        jr z,pho_x
+        ld a,b
+        cp c
+        jr z,pho_cp
+        push bc
+        call phd_m              ; (IY -> m: B := its new box)
+        call pv_rn_b
+        pop bc
+        push bc
+        ld c,b
+        call phd_m              ; (IY -> j: A := its old box)
+        call pv_ro_a
+        pop bc
+        call pv_isect
+        jr nc,pho_x
+pho_cp:
+        ld c,b
+        call phd_m
+        call pv_ro_b
+        ld (ix+PVF_BR),a
+        call pv_rb_gc
+        call pv_gcopy
+        pop bc
+        push bc
+        ld a,b
+        call pho_msk
+        or (ix+PVF_OD)
+        ld (ix+PVF_OD),a
+pho_x:
+        pop bc
+        ret
+pho_msk:                        ; A = a member: A = its bit (HL kept)
+        push hl
+        ld hl,pv_bits
+        add a,l
+        ld l,a
+        jr nc,phk1
+        inc h
+phk1:
+        ld a,(hl)
+        pop hl
         ret
 phd_m:                          ; C = m: IY -> member m (PVF_M0 + 2 m)
         ld a,c
