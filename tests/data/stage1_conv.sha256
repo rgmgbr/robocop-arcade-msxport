@@ -1,39 +1,45 @@
 # Stage 1's converter outputs, frozen (tests/test_stage1_frozen.py; tools/convsets.py check <conv dir> <this file>).
-# SHA-256 of each file of build/conv as of test92 (2026-11-13); an .npz file's digest is taken over its
-# arrays (names, types, shapes, bytes: tools/convsets.py digest), not over its zip bytes.
+# SHA-256 of each file of build/conv as of cf3a (2026-11-16: map 1's palette R3, the user's choice of 2026-11-15,
+# docs/CHARACTERS_FIRST.md); an .npz file's digest is taken over its arrays (names, types, shapes, bytes:
+# tools/convsets.py digest), not over its zip bytes.
 # (hud.bin and hud.inc are the product's: make hud with the default ENERGY, 40. F5's b4c added weapon 2's icon as
 # the last cell, 75: hud.bin's first 2,400 bytes and hud.inc's other lines as before.)
-f01b10be2f91a2e667ad94fd01fcd08da10cacb6c8ebf732eb8178b9258d2253  robocop_spr.bin
+# cf3a changed 23 files: the scenery (stage1.til, .map, .pal, .show.pal, .v58, .anim, .anim58, .crates: R3, the
+# old greens on 15), the enemies (enemies_spr.*: no stage 1 hand maps), the gunman's atlas, the crates' explosion,
+# the grenade (its body on 8), the motorcycle, ED-209 (their .bin and .npz) and RoboCop's blob (robocop_spr.bin and
+# .npz: 4 colour bytes of his shot up; his compositions byte for byte). The .inc files, the HUD and stage1.gnd are
+# as before.
+eb480e76f7ae93145776aeeac98ee6d05ece49fda97e3aff776d2bff37a56443  robocop_spr.bin
 fcf4715c42793c2bd14ce7eae99cfb6020c93c0b5c93232881cba43c3ec32219  robocop_spr.inc
-b43306e0ac21728f55d37caf16e160d662d97ed20f7e15a56157d0a84b9af6fb  robocop_spr.npz
-750042cf53ab6e71070848910236bd9437327f958ee9ebf921b0e0d720a91e68  enemies_spr.bin
-d67358dd178f614ddc881257dab62643f94e2cd9967f1b3faae2f364aa474beb  enemies_spr.inc
-01b8eb6979e71079b922975c9f943b8ff5a7c28f80f4a9ff15a2e768bcae81f0  enemies_spr.npz
-fba19b34c42a76c7803527f8062881407acc31676a0c322a491944ba6f363e24  field.bin
+3beb6841ca78788fff0488b7802a60ef23d5fb32917bc429fdd77373276de6fb  robocop_spr.npz
+cb1d0987daf3bb7d13be868a507ed1274d6a72bd3fca87b75be09a359c4a2750  enemies_spr.bin
+9305f64bbe5f658d1680be372320e8cd01c0ebb1c6c1f09470a8211853a9ce3f  enemies_spr.inc
+c99b856786658b6d82792881009de918f2b5d651614ff9db68cc4303d08b664d  enemies_spr.npz
+4b49e19f705b62401c596c5854d034f242bd3f7df6a036b0da4325e2e0cf85a1  field.bin
 1e4dea55f7cdc16607e970746dacf540420548d3dc386c328f4f7b80f7fd00dd  field.inc
 d37d26e4171d57a4f45f92cec499e2e151f2871fec0ca3841bf98fb247e83b9f  field_tab.inc
-86392a192b04da50309f43fd8a2aadd119da6cd84950bc9e5516797c3e00806f  field.npz
-ba626fd99621f2cbbd9d18764d5bb1bd64cc691359266841ea3ae5f3c5480f6f  boom.bin
+0c3f5631406d28c89c6be811b943d644aedc4c121c4fb7026851760240614dea  field.npz
+135765150db417ff6fef5d4a2a51f4b32c0763fa1f2a03ad23e5f2e657ef0b80  boom.bin
 59f449e30186da214cc526211ba89ebb5f92e31c2015e167994b82cc8ecf03a0  boom.inc
-f38dd275485e5fd50184eb3429ceb92eefabe2281ef2ee025bf46ac18c4b465c  boom.npz
-dbd5040f209bf9763497528d7cbc325fd8405b5cc796430aa808b99b4aa40cd9  gren.bin
+84246a9bc9d66016c0b70de6b763237b737294801aeca3326051ebb9a467493e  boom.npz
+2f3681254e25b9602ea40f991ff20b16da6252545f5f83213dea1f3bc99a035e  gren.bin
 ead1f5cd22b65273e18f9b52be3b5b8258d9414c92217526b0442aa2863f1b26  gren.inc
-1da2715ece2f57be3bad5fa06c370cf93aa4d14794c0bb0991d16f7350eebba8  gren.npz
-c6b7a716d57c466225341726656cb7a90d1906e4f6038af428c78bc355ea5129  bike.bin
+f76974bdf2cba4b074306384362a7b1e8c1536b9a81be02174dd9714a38b6454  gren.npz
+bc8ab2a2dc83334d9959cb16842257d70ec05741e602c0d3e2a004b469460c68  bike.bin
 14a6c58c58b14bc645f28fb9a78259b1aa615aea41d55d0296320f044f00e9e0  bike_tab.inc
-d463f81b14b2ad90c455b5ba444165fccfff35a466df7fd2a056639fbaa224c2  bike.npz
-f9fd92e7238a79b4b359bdc7697bccc776b1767cbaff0ac6adbe6c91ef34dd29  ed209.bin
+1d917a6d3cfd64de4726c563baf8b468076bb1bad03322510692a2ca17c55f93  bike.npz
+ec053df1d4f96a17b7bd11a91ea7a59c2920604e27747a2aa51413bd7a369993  ed209.bin
 fd282995fc3e7f2e08766be19ce9aab0c8bfcb1029737a70ac7547601d2b210f  ed209.inc
 8d5694488789f5494d4749f6cc8c015007d58bcfd791683a6bf3a692af123486  ed209_tab.inc
-d03d1ece8e0ffc162bea8867e7155b473a798d4e2648d3e6eeca2c2487099783  ed209.npz
+85559555727c548fa29f7911751ae6d1e75fe00e60fc9539b970ee9c66bd4645  ed209.npz
 ce9eaa609be4601d2ddf879cfca89aa1b55fbf64ea59e419239fd2fa2c227980  hud.bin
 4e7a3afbf59e3cab136c2e5590d819b163f2bb4b80099bf3d79f136627723695  hud.inc
-5d1c0eeca6476d1a9dc1e84dc704d0dcfafe1ee32b71be40596f3a5decccf5ec  stage1.til
-6f5a40f23e4e6c6c0139b492ff6368baf23e11e89f38e196975ea8527c48828f  stage1.map
-613a19f24aa4f8afb8aaeba10c7332e03bea10b34ce6ed45ed08f013721d71b7  stage1.pal
-f8648cb9283c2c878cd68138a79bdf6c45056e980a1896cd28e43b397ed68981  stage1.show.pal
-ce450af93153b4722aae656cc990823c08fea1b63f958ed5bf9a410bfc579bd6  stage1.v58
-3603ca1108904d449fdf8c2aa4a780fdd0a83be6a85c0745a52afa58d327b967  stage1.anim
-b4a3a82e9f29193cdaad3746af948eb52c133004239e8e34deac52034a36cd6c  stage1.anim58
-6d7940e129b5f4b55103d36d1f767e8d88e6bc290845f83f877e4f8ea8a43726  stage1.crates
+422b500dd4daa43c682c9c3b323fc29121a88d1faa838e34a3182c74612b4555  stage1.til
+25a5946330f8dd05c079573eaf0f34c3434b45e229cc2b230319d6d363e21f87  stage1.map
+bec7861c08d5463ddf50251055b540a308ce2cbbcbda6f2da8a3672c9b526c84  stage1.pal
+bec7861c08d5463ddf50251055b540a308ce2cbbcbda6f2da8a3672c9b526c84  stage1.show.pal
+af5e78c71293f95970b5a088d4912eaf0d6274b83d6b34b81c2466a8444b057f  stage1.v58
+48ca2e69265a4bee18d9120387c71e5f250515353fdb730eca3115ab7e610c5b  stage1.anim
+40b1509d13c2cb7919e3484d672e8634c0c462a8013a3407566e8bea00241016  stage1.anim58
+ca2cc37e9817d0b47c22702f212d860b9957bd5d3f1ab2fe7a6fb18bb4464206  stage1.crates
 a901565a80813a010589cf1c627bf2d2f365f676f7ff52ed0b3100f133652a91  stage1.gnd

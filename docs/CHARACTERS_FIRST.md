@@ -657,3 +657,27 @@ dumps at D's moments), I = inferred.
 - **Next:**
   1. cf3: B, map 1's palette R3; the enemies' free layouts on every map;
   2. test96 to the user.
+
+## cf3a, item B: map 1's palette R3 (2026-11-16; build/archive/m2/cf/cf3a.md)
+V = measured (build/m2/cf/cf3a/measure.txt: dE76 to the arcade as the screen shows it, the default grade).
+- **Item 1, the palette and stage 1's conversions** (tools/msxlevel.py STAGE1_PAL, fixed:
+  `310 000 321 555 012 111 222 333 221 500 421 344 210 430 443 141`):
+  - The scenery as --pal maps it (entries 0-14, the lightness guard of 20); the 8 arcade colours the frozen palette
+    put on 15 (STAGE1_ON15: the FOXY LADY letters, the beads of MADE THE AMERICAN WAY) keep the green 141. The
+    scenery alone, cf1's plain measure: mean dE 9.48 -> 9.99, over 15 2.4 -> 4.4 %, over 25 0.5 -> 1.6 %, hue past
+    45 degrees 0.8 -> 1.2 %, lightness past 20 0 -> 0.
+  - Stage 1's hand maps that named the frozen palette's gaps are gone or moved: the thugs' MATCH_AS and MATCH_AS_PAL
+    (skin to browns, olive cloth to greys) and the rider's TROUSERS (greys): each pen its nearest entry, as cf1's
+    approved previews; the grenade's olive body from entry 0 (the scenery's dark olive 110) to the olive 221 (8).
+  - RoboCop's compositions are matched against the palette they were approved in (msxsprites.py FROZEN1): his blob
+    is byte for byte the same but for 4 colour bytes of his shot up (lines 12-15 on the near-black red 100, now
+    210, 210, 210 and black). His looks show only 1-7, 9, 13 and 14, which R3 keeps.
+  - Objects (dE as shown, before -> after): $01 23.30 -> 17.56, $2B 26.01 -> 17.78, $02 25.49 -> 17.51, $1D 16.12
+    -> 13.87 (the skin: 32.1 -> 20.3 on $01); the gunman's atlas 21.66 -> 12.33; the motorcycle 10.07 -> 7.32 (VDP),
+    17.43 -> 16.16 (sprites); the car's light 15.15 -> 10.69; ED-209 8.82 -> 9.02; the crates' explosion 15.66 ->
+    17.46 and the explosion $0E 19.88 -> 21.59 (the near-black red 100 goes); the grenade 11.64 -> 14.26 (its body
+    lighter); the ITEM marker the same (entry 15). Pairs a picture as before but the motorcycle's sprites (3.60 ->
+    3.40).
+  - Maps 2-7's conversions (build/conv/m27) are byte for byte the same (every file, the .npz by their arrays).
+    The maps that still show stage 1's set and palette in the ROM (3 and 5; their sceneries build/conv/stage<N>,
+    made with --pal stage1.pal) are converted again against R3: their old tiles under R3 would swap colours.
