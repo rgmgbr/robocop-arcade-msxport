@@ -749,3 +749,64 @@ V = measured (build/m2/cf/cf3a/measure.txt: dE76 to the arcade as the screen sho
      32-entry residual: RoboCop and two whole enemies over the table's 32 on 8 % of map 1's ticks and 24 % of
      map 3's, and fewer projectiles sent to D.
   2. test96.
+
+## cf3b, the enemies' free layouts (2026-11-16; build/archive/m2/cf/cf3b.md)
+V = measured on main's own same-logic records (5ebfee1, game_t3 7064068b: maps 1, 2, 3 and 5 on the Expert and the
+HB-F1XDJ, build/m2/cf/cf3b/gate_fl and trace), I = inferred. Lab tools in build/m2/cf/cf3b/tools.
+- **Item 1, the cases on main (V; % of the ticks with an enemy, maps 1 / 2 / 3 / 5):** an enemy's pair is cut on
+  21.3 / 1.6 / 61.6 / 23.4 %. By cause (cutwhy.py):
+  - the table's 32 by the characters alone (RoboCop's rows, the marker's, both slots whole): 5.5 / 0.2 / 20.0 / 0.5 %;
+  - the table's 32 with the projectiles kept: 7.3 / 0.1 / 19.7 / 3.4 %. msx/bud_far.asm bud32 counts n_pj (tier 1
+    and 2's rows) before it cuts the enemies' pairs, so a pair is cut for a projectile, against the rule decided in
+    the review of cf2 ("an enemy's pair is never cut for a projectile");
+  - the characters' 8 on a line: 0 / 0 / 0 / 0.5 %;
+  - cut_hold's steadier cuts (the street slot keeps its pairs cut CUT_HOLD 8 ticks after the need): 8.5 / 1.3 / 22.0 /
+    19.1 %.
+  - D's projectiles: 844 / 339 / 295 / 326 projectile-ticks, three or more at once on 73 / 15 / 27 / 7 ticks.
+  - RoboCop's gun lines with no room (his 5 and the characters' 8 on a line): 6.3 / 4.5 / 0.1 / 1.2 % of the ticks,
+    always the lines -47..-32 of a thug on the street (his chest band); 125 / 121 / 0 / 0 of D's projectile-ticks
+    cross them.
+  - The 32's frames: $01 (frames 6, 1, 4, 2, 3 and 7 most) on map 1; $01 and $2B (3, 1, 4) on map 3; $1D 9 and
+    $02 4 on map 5. Stage 1's thugs stand on the sprite line 223 (and 127, 111, a jump's arc): FREE_NOT_DY1 -6.
+- **Item 2, the search's objective (tools/freelay.py --entries, --ceiling, --gun, --stage1):** the fewest sprites a
+  picture whose colour error (Converter.box's) stays within the band layout's, then the least error: each count is
+  searched from the last one's layout, from its sure candidates (a pair or a box less: never worse than the
+  budget's own cut) and 3 seeds of 10,000 steps; --gun LO,HI keeps 2 sprites at most on RoboCop's gun lines;
+  --ceiling F studies what fewer sprites would cost. Stage 1's converter (tools/msxenemies.py without --m27) applies
+  FREE_LAYOUT1 by (type, object palette), the left facing as the stored layout mirrored (dx -> -14 - dx).
+  tests/test_freelay.py: the rules on synthetic pictures. With FREE_LAYOUT1 empty both converters give main's
+  outputs byte for byte (enemies_spr.*, m27/enemies2.*; the .npz by their arrays).
+- **Item 3, stage 1's set (V; 3 seeds of 10,000 steps a count, from the sure candidates; build/m2/cf/cf3b/search4):**
+  within the band layout's error, of $01's 16 frames and $2B's 8 only $01's frame 2 has fewer sprites: 8 for 9, error
+  347,205 -> 345,733. Its pixels are worse: 78 against 69 whose lightness is 20 or more from the arcade's, 7 against 6
+  whose hue turns past 45 degrees (lookcmp.py), and 12 more seeds at 8 sprites found none within the error. **None is
+  stored:** FREE_LAYOUT1 stays empty, and stage 1's conversions and the ROMs are main's byte for byte (7064068b,
+  07bf2b82 from this branch). The thugs' band layouts are already tight: a free layout gains 0-3 % of the error at the
+  same count (frame 11: 9 %), and one sprite less costs 4-38 % (curve5.txt). RoboCop's gun lines at 2 sprites
+  (--gun -47,-32) hold within the error on frames 2, 3, 4 and 8 only, at the same counts; not stored.
+- **What fewer sprites would close (V, model32.py on main's traces):** with the thugs ($01, $2B) at most 10 / 9 / 8
+  sprites a picture, the 32 by the characters falls from 5.6 to 4.0 / 1.8 / 0.5 % of map 1's ticks with an enemy, and
+  from 20.0 to 15.4 / 7.2 / 3.1 % of map 3's. $01's frame 2 alone at 8 would close 19 of map 1's 142 and 47 of map 3's
+  394.
+- **A look question for the user (picture 05):** the thugs at 9 sprites. The free layout of 9 costs 2-27 % of the
+  band layout's error on every tick (dE as shown +0.0 to +1.5). On a 32 cut, though, today's picture is the band
+  layout less its least-gain pairs, 4-68 % over it, and the free layout of 9 is never worse than that (frame 5 of
+  $2B: +1.8 against +68.2 %).
+- **Item 4, maps 2-7's set:** not searched. Map 2's 32 cuts 0.2 % of its ticks with an enemy, and its thugs are the same
+  shapes. The chainsaw thug's b4d layout stays.
+- **The 32 with the projectiles kept, a lab (V; build/m2/cf/cf3b/p32.patch, game_p32 9a19e5cd, never shipped):**
+  bud32 without n_pj, so that a projectile past the 32 goes to D as cf2's review decided.
+  - Cuts (maps 1 / 2 / 3 / 5): 21.3 / 1.6 / 61.6 / 23.4 -> 12.1 / 1.6 / 51.4 / 2.1 %.
+  - D: 844 / 339 / 295 / 326 -> 2,173 / 376 / 1,904 / 1,282 projectile-ticks; three or more at once on 73 / 15 / 27 / 7
+    -> 328 / 36 / 348 / 199 ticks.
+  - Identical courses (main's records replayed; ticks/s, main -> p32): map 1 the Expert 16.63 -> 16.56, the HB-F1XDJ
+    16.84 -> 16.49; map 2 14.22 -> 14.52 and 18.59 -> 18.60; map 3 18.55 -> 16.96 (-8.6 %) and 19.14 -> 16.90 (-11.7 %).
+  - The logic is main's to known VDP gates (bm_on, sl_blk) or over every tick.
+  - Pictures 01-04: map 3's thug up high keeps his layers.
+- **Item 8, the study of a second sprite table switched at a line (no code; build/archive/m2/cf/cf3b.md):** on main's
+  traces every tick over 32 on every map fits two tables split at one line (rows within 2 lines of it in both), the
+  characters alone and with every projectile, D's too. The line falls at 128-207, mostly 144-191. Its risks are the
+  switch's window on the three VDPs and the Hotbit's rules; its cost is about 400-700k tokens and a test on the
+  user's machines.
+- **For the main thread:** p32 is the rule cf2's review decided, at map 3's speed; the thugs at 9 sprites are the
+  user's look call; the second table is a study, not built.
