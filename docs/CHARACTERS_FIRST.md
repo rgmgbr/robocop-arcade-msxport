@@ -547,3 +547,11 @@ dumps at D's moments), I = inferred.
   HB-F1XDJ's, 2 on the C-BIOS MSX2's maps 1 and 3). Not fixed: a copy meeting the beam can show its box half
   old, half new for one picture. The long copies (4-8 ms: unions up to 92 px wide, a copy issued in the blanking
   that runs into the play field) meet it most.
+- **Item 5, the gate (V; h4 = h3, TAG=93 77e40fe2, cheat 74723114; against ref_b4d):** 20 PASS, 3 FAIL, 5 parted.
+  Every picture exact: map 1 61/61, maps 2, 3 and 5 92/92, the light 20/20, the cheat chain 8/8, the texts. The
+  VDP rules PASS: writes at once 0, S#1 least 29.1 / 34.6 us, the split's worst delay 89.3 T, Pico+ 0, audit
+  clean, R800 split shift 12 (tolerance 12). Same logic over every tick e_n3, x_n3, x_n5. Parted at bm_on, a known
+  VDP gate: e_n1 449, e_n2 390, e_n5 123, x_n1 453, x_n2 388. FAIL: speed, holds and stops, which compare walks
+  that part from b4d's. negctl on a run of h4's own (rec and play s): 51 of 53. Control 42 has no map 2 dump with
+  a gunman up high (map 2's audit). The R800 split's control fails on its unbroken run (r800cmp against
+  ref_test92: the shift went past 12 there, while it is 12 in the gate).
