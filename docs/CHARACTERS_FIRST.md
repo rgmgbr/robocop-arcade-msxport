@@ -603,3 +603,8 @@ dumps at D's moments), I = inferred.
   a picture late. The split's gate kept the job's last command (vi_later) and the job ended; the next VBL's
   cmd_kick issued it with the next picture. Fixed: pj_end waits for a gated last command (cmd_redo). On i2: the
   HB-F1XDJ's map 2, 18 of 18 exact (26 pictures), its map 3 6 of 6; D's time a command 1.874 ms (cf2h 1.869).
+- **Item 3, the gate** on i2 (c58bfa6a; cheat bf4c326c) against ref_b4d: FAIL 20 PASS, 3 FAIL (speed, holds,
+  stops: walks parting from b4d's), 5 parted at known gates (bm_on, sl_blk). Every picture exact; the VDP rules
+  PASS; the split's worst delay 65.0 T (cf2g 67.7, cf2h 89.3); the R800's split 6 ticks. negctl 52 of 53 (control
+  21 PASS against ref_b4d; 42 not run: map 2's audit). Not done: the Expert's crossing on i2v, map 1 on identical
+  courses.
