@@ -1881,6 +1881,16 @@ item 1, then item 7 (the user's yes), then the gate; items 2-6 go to the next st
      - **b4e** (BRIEF_b4d's items 2-6: weapon 2's colours, the drum's flight, the crate under the taker, T1-07, the
        checks left) launched with build/archive/m2/f5/BRIEF_b4e.md.
 
+**b4e's step (2026-11-16; report build/archive/m2/f5/b4e.md, lab build/m2/f5/b4e):**
+- **1. Weapon 2's shot colours** (W2-06; tools/msxw2.py, `make m27w2`): each line takes the fire's step of its lightest
+  part (palette 4's pens by step: white and peach -> beige 9, orange -> 12, reds -> red 11, dark reds and the rim -> 13;
+  a third of the line across, a quarter up and on the diagonals, where a line crosses each beam's core). Across: the
+  head's sprite beige on its 3 + 3 lines, the tail's 13 / 11 / 13; up: beige 11 rows, orange 5, red 3, dark 11; the
+  diagonals: beige 9 rows, then orange, red, dark. Lab (Expert, C-BIOS MSX2, every aim): 26 of 26 pictures exact.
+  Previews build/m2/f5/b4e/previews/w2_shot.png (the arcade, b4c, b4e at 3x) and w2_ingame.png (dumps before and
+  after). D never draws weapon 2's shot (msx/pvdp.asm leaves kinds 80h and 90h out), so it has no pictures to change.
+  Maps 3 and 5 never show it: the stage's start sets weapon 0 (msx/crates.asm x_cr_init) and only map 2 has solids.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:
