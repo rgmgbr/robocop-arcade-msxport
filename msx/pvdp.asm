@@ -828,6 +828,10 @@ pjs3:
         pop bc
         djnz pjs1
 pj_end:
+        ld a,(cmd_redo)         ; (cf2i) the job's last command kept by the gate (the split shut it after the
+        or a                    ; command before: msx/vdp.asm vi_later) issued and done before the job ends,
+        call nz,vdp_wait        ; not by the next VBL's cmd_kick a picture later (a box across page line 255
+                                ; torn: its part from line 0 a frame late, lab 97's poked bullet on map 2)
         ld (ix+PVF_CH),0        ; (cf2f: 1 once pv_unpark put a command's bands back)
         ld a,(ix+PVF_VDP)
         or a

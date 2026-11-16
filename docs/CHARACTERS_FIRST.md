@@ -598,3 +598,8 @@ dumps at D's moments), I = inferred.
     89.3 T in C-BIOS's keyboard read (GTSTCK and GTTRIG: 93 T with the interrupts off), cf2g's 67.7 T in kb_row
     (65 T). Fixed: read_input reads row 8 itself (kb_row, the cursor keys through GTSTCK's own table, C-BIOS
     0.31's at 1820h); kb_row and vram_ati hold the interrupts off only for their port pairs (40 and 51 T).
+- **Item 2, a box across page line 255** (lab 97, the projectiles moved by the debugger onto page line 254: lab only).
+  On i1 the Expert's map 2 showed 26 such pictures, 17 of 18 dumps exact: in one the box's part from line 0 came
+  a picture late. The split's gate kept the job's last command (vi_later) and the job ended; the next VBL's
+  cmd_kick issued it with the next picture. Fixed: pj_end waits for a gated last command (cmd_redo). On i2: the
+  HB-F1XDJ's map 2, 18 of 18 exact (26 pictures), its map 3 6 of 6; D's time a command 1.874 ms (cf2h 1.869).
