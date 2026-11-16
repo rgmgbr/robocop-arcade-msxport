@@ -23,6 +23,7 @@ j_pjc4:      jp x_pjc
 j_pv_pic4:   jp x_pv_pic         ; (cf2d: item D, the projectiles drawn by the VDP: msx/pvdp.asm)
 j_pv_run4:   jp x_pv_run
 j_pv_fix4:   jp x_pv_fix         ; (cf2e: another object's command over their boxes, msx/vdp.asm vdp_cmd_go)
+j_pv_pics4:  jp x_pv_pics        ; (cf2g: their pictures after the field's atlas: x_game_init)
         include "scrinit_far.asm"   ; (the screen's set-up, FAR2's until room r1)
         include "sprinit_far.asm"   ; (the sprite tables, FAR2's until room r1)
         include "bud_far.asm"       ; (cf2: the sprite budget's line work, characters first)

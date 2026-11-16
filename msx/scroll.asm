@@ -269,9 +269,11 @@ pv_fix_i:                       ; (cf2e) x_pv_fix once the VDP is idle (its band
         rrca
         ret c
 pv_fix_w:                       ; (cf2e) msx/pvdp.asm x_pv_fix in FAR4, the caller's banks kept (BC, DE, HL
-        push bc                 ; kept: vdp_cmd_go's HL)
-        push de
-        push hl
+        push bc                 ; kept: vdp_cmd_go's HL; cf2g: IX and IY too, every VDP object's job calls
+        push de                 ; vdp_cmd_go, maps 2-7's solids and movers with IX and IY in use: the repair's
+        push hl                 ; frame in IX made the replays of map 2 crash)
+        push ix
+        push iy
         ld hl,(sh_8)
         push hl
         ld a,FAR4_BANK
@@ -282,13 +284,17 @@ pv_fix_w:                       ; (cf2e) msx/pvdp.asm x_pv_fix in FAR4, the call
         call map8
         ld a,h
         call mapa
+        pop iy
+        pop ix
         pop hl
         pop de
         pop bc
         ret
 
 pv_run_w:                       ; (cf2d) msx/pvdp.asm x_pv_run in FAR4, the caller's banks kept
-        ld hl,(sh_8)            ; (sh_8, sh_a)
+        push ix                 ; (sh_8, sh_a; cf2g: IX and IY too)
+        push iy
+        ld hl,(sh_8)
         push hl
         ld a,FAR4_BANK
         call mapa
@@ -297,7 +303,10 @@ pv_run_w:                       ; (cf2d) msx/pvdp.asm x_pv_run in FAR4, the call
         ld a,l
         call map8
         ld a,h
-        jp mapa
+        call mapa
+        pop iy
+        pop ix
+        ret
 
 vrows_w:                        ; (far calls into msx/vscroll_far.asm)
         ld a,FAR2_BANK

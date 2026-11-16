@@ -269,8 +269,13 @@ pck_l:                          ; A = its first page line (DIY: its last): [A - 
 pck1:
         ld c,a
         ld hl,pv_ly1
+        ld a,(hl)               ; (cf2g: FFh, the boxes to the page's end: msx/pvdp.asm pv_span)
+        inc a
+        ld a,c
+        jr z,pck2
         cp (hl)
         ret nc                  ; (it starts past the boxes' end)
+pck2:
         ld a,(last_cmd+10)      ; its end, past it (over 255: they meet)
         add a,c
         jr c,pck_r
