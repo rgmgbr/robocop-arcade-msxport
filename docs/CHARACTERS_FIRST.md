@@ -716,3 +716,36 @@ V = measured (build/m2/cf/cf3a/measure.txt: dE76 to the arcade as the screen sho
   shows an entry but 1, 11 and 15. Gate: every picture exact, the VDP rules, palseq, the texts, the front and the
   light PASS; the broken copies (palseq: an edge as R3's 344, entry 8 as map 1's; texts: the edge as 344, as map 2's
   red) fail.
+
+## The main thread's review of cf3a, and B merged (2026-11-16)
+- **Accepted: B as the user approved it.** Checked on pictures 02, 06, 07, 08, 12 and 13.
+  - The thugs show orange skin and olive cloth, nearer the arcade.
+  - The tan facades read dark olive, and the FOXY LADY letters stay green.
+  - RoboCop, the HUD, ED-209's greys and the title do not change.
+  - The explosions stay red. They lose their near-black red, the cost cf1 named.
+- **The texts' edge was the main thread's call, not a look question:** the user froze the texts' look.
+  - The code was reviewed. In x_tx_on, the LD HL between the CP and the JR Z leaves the flags alone. Only
+    isr.asm's pal_of and scrinit read pal_base, and nothing compares it with pal_grades. pal_tx's high byte can
+    never be PAL_RAM's.
+  - Maps 3 and 5 also take pal_tx while the texts show: they still use stage 1's palette.
+- **Not built here: a make rule for the placeholders.** The maps that show stage 1's set (3 and 5) have their
+  sceneries made by hand with `--pal build/conv/stage1.pal`. The merge ran them as cf3a's report writes them
+  (build/m2/cf/cf3a/merge_build.sh). A make rule is due when a map's step next touches them.
+- **Asked the user (2026-11-16, pictures 07, 02 and 13 sent):** maps 3 and 5's placeholders follow R3 until their
+  own steps. Map 3 goes khaki: the area over 15 rises from 7.6 to 53.6 %. The options:
+  - accept it until map 3's step, the main thread's recommendation;
+  - an interim palette for map 3, about 100-150k tokens.
+- **Merged (66a22b7):**
+  - The make targets in MAIN (merge_build.sh) give the gate's ROMs byte for byte: 7064068b... and 07bf2b82....
+  - `make test` OK.
+  - **The gate's reference is now tools/gate/ref_cf3_omsx22.tsv** (from gate_t3). Its speed, holds and stops are
+    this run's own: the new tiles move the walks' courses from 24.4 s.
+- **Tokens:**
+  - cf3a: 554k (232 calls, the texts' follow-up of 39 calls included);
+  - this work so far: 5.01M;
+  - round 2's agents: 10.80M.
+- **Next:**
+  1. cf3b: the enemies' free layouts (tools/freelay.py) on stage 1's set and on maps 2-7's set. The goal is the
+     32-entry residual: RoboCop and two whole enemies over the table's 32 on 8 % of map 1's ticks and 24 % of
+     map 3's, and fewer projectiles sent to D.
+  2. test96.
