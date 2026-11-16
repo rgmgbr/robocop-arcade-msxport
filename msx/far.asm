@@ -15,5 +15,7 @@ j_ed_idle:   jp x_ed_idle
         include "ed209.asm"
         include "boom.asm"
         include "gren.asm"
+GC_CMD:    equ cmd_p            ; (cf2h: gncopy.asm's command and its issue)
+GC_ISSUE:  equ vdp_cmd_go
         include "gncopy.asm"
         include "ed209_tab.inc"

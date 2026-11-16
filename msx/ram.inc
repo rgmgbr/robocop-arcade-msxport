@@ -727,7 +727,9 @@ SO_LEN:    equ 16
 ; machines (the FS-A1GT's Z80 too), the lowest byte written CEFBh (build/archive/m2/cf/cf2e.md)
 ; cf2g (D on every map, its frame 160 bytes; IX and IY kept around x_pv_fix and x_pv_run): 226-254 bytes on
 ; map 1's walks and the same-logic replays of maps 1, 2, 3 and 5 (build/archive/m2/cf/cf2g.md)
-STK_DEEP:  equ 254
+; cf2h (each item's union kept in it: the frame 215 bytes): 279-303 bytes on the same-logic replays of maps 1, 2,
+; 3 and 5 on the Expert, the HB-F1XDJ and the C-BIOS MSX2, painted at the first picture (build/archive/m2/cf/cf2h.md)
+STK_DEEP:  equ 303
         if (PV_END > 0F380h) | (cmd_bh-last_cmd-18) | (STK_TOP-STK_DEEP-32 < PCM_ISR+PCM_ISR_MAX) | ((w2_col&255)+32 > 256)
         error "msx/ram.inc: the variables past F37Fh (PV_END), last_cmd .. cmd_bh not 19 bytes, under 32 bytes between the stack's deepest (STK_TOP - STK_DEEP) and PCM_ISR's routine, or w2_col across a page"
         endif

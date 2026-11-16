@@ -73,7 +73,7 @@ PVF_BQ:    equ PVF_AX+28
 PVF_RF:    equ PVF_AX+29        ; (cf2g) the job's frame: its lines are the page's less this (0 in the maps of one
 PVF_OD:    equ PVF_AX+30        ;   page; the vertical maps' r19_adj + PV_RY); (cf2g, phd_out) the old boxes copied
 PVF_IT:    equ PVF_AX+31        ; the items
-PVI:       equ 11
+PVI:       equ 17               ; (cf2h: bytes 11-16 the item's union of its two boxes, pv_un's PVF_T: pg0)
 PVF_GC:    equ PVF_IT+PVI*PV_N  ; (cf2e) gn_copy's state as the job found it (GNR+23 to GNR+35: gn_part, GN_ANY,
 PVF:       equ PVF_GC+13        ;   gn_rr, gc_*): another object's job may be half done, the job runs between
 
@@ -213,6 +213,8 @@ pv_late:                        ; (the last picture's job never ran: its project
         set 1,(hl)
 pvp_q:
         push de
+        ld hl,(pv_sh)           ; (cf2h: L pv_sh, H pv_eb as they were; the bits set below are the switch-ins)
+        push hl
         ld hl,sh_tab            ; his shots (sh_tab's rows: y, x, pattern, kind)
         ld iy,pv_slot
         ld bc,NSHOTS*256+1      ; (C: the shot's bit)
@@ -250,7 +252,6 @@ pps_v:
         ld a,(pv_sh)
         or c
         ld (pv_sh),a
-        call pv_swin
 pps9:
         ld de,4
         add hl,de
@@ -298,9 +299,6 @@ ppb_v:
         ld a,(pv_eb)
         or c
         ld (pv_eb),a
-        push ix
-        call pv_swin
-        pop ix
 ppb9:
         ld de,EB_LEN
         add ix,de
@@ -308,6 +306,21 @@ ppb9:
         add iy,de
         sla c
         djnz ppb1
+        pop hl                  ; (cf2h) E, D: the switch-ins (pv_sh's bits set now, pv_eb's), one job for all,
+        ld a,l                  ; before pv_sb moves to the new plane (their places are the picture shown's)
+        cpl
+        ld e,a
+        ld a,(pv_sh)
+        and e
+        ld e,a
+        ld a,h
+        cpl
+        ld d,a
+        ld a,(pv_eb)
+        and d
+        ld d,a
+        or e
+        call nz,pv_swin
         ld hl,(spr_base)        ; (the places' plane)
         ld (pv_sb),hl
         ld hl,pv_due
@@ -315,34 +328,49 @@ ppb9:
         pop de
         ret
 
-pv_swin:                        ; IY -> the place of a projectile left out for the first time: when its sprite
-        ld a,(iy+3)             ; stood there in the picture shown, the VDP draws it there before the new
-        inc a                   ; table is shown, under that sprite (the build parked, the Z80 waiting for
-        ret z                   ; it: a band at most); BC, HL, IY kept
-        push bc
-        push hl
-        push iy
+pv_swin:                        ; E, D = the projectiles left out for the first time (his shots', the bullets' bits):
+        push de                 ; (cf2h) one job draws each whose sprite stood in the picture shown there, before
+        ld hl,pv_slot+3         ; the new table is shown, under that sprite (the build parked, the Z80 waiting for
+        ld bc,NSHOTS*256+4      ; it: a band at most); cf2g ran a job for each. None when no sprite stood there
+psv1:                           ; (its place's kind FFh)
+        srl e
+        jr nc,psv2
+        ld a,(hl)
+        inc a
+        jr nz,psv_go
+psv2:
+        ld a,l
+        add a,c
+        ld l,a
+        jr nc,psv3
+        inc h
+psv3:
+        djnz psv1
+        ld a,d
+        or a
+        jr z,psv9
+        ld e,d
+        ld d,0
+        ld b,EB_N
+        jr psv1
+psv9:
+        pop de
+        ret
+psv_go:
+        pop de
         call pv_free
         jr nz,pv_gap
+        push de
         call pv_fixd
-        push iy
-        pop hl
-        ld de,-pv_slot
-        add hl,de
-        ld a,l
-        rrca
-        rrca
-        ld b,a                  ; (its slot)
+        pop de
+        ld b,0FEh
         call pv_job
 pvsw9:
-        pop iy
-        pop hl
-        pop bc
         ret
 pv_gap:                         ; (another object's job half done: it shows from the job after the VBL; the
         ld hl,pv_due            ; lab's count: a breakpoint here)
         set 2,(hl)
-        jr pvsw9
+        ret
 
 ; --- the picture's job (feed_step, pv_due bit 0): after its VBL, no other object's job half done
 x_pv_run:
@@ -441,6 +469,21 @@ pv_rest:                        ; (cf2f, case 1) a command parked across the job
         ld (cmd_lock),a
         ret
 
+pv_swm:                         ; (cf2h) B = a slot: NZ when the job switches it in (its bit in PVF_G, PVF_G+1;
+        push hl                 ; BC, DE, HL kept)
+        call pv_flp
+        pop hl
+        push de
+        ld e,a
+        ld a,b
+        cp NSHOTS
+        ld a,(ix+PVF_G)
+        jr c,psw1
+        ld a,(ix+PVF_G+1)
+psw1:
+        and e
+        pop de
+        ret
 pv_isvp:                        ; B = a slot: NZ when its projectile is the VDP's (C, DE, HL kept)
         push hl
         call pv_flp
@@ -556,6 +599,8 @@ pv_job:
         ld sp,hl
         push hl
         pop ix
+        ld (ix+PVF_G),e         ; (cf2h: a switch-in job's slots, B FEh; PVF_G is free till the first group)
+        ld (ix+PVF_G+1),d
         push bc                 ; (B: the job's kind)
         ld de,PVF_GC            ; (gn_copy's state kept: another job may be half done)
         add hl,de
@@ -587,39 +632,30 @@ pjf1:
         ld a,(ix+PVF_SW)
         cp 0FFh
         jr z,pj0
-        ld b,a                  ; (a switch-in: its slot's item)
-        add a,a
-        add a,a
-        ld e,a
-        ld d,0
-        ld hl,pv_slot
-        add hl,de
-        call pv_isw
-        jr z,pg1
-        inc (ix+PVF_N)
-        ld c,b                  ; (cf2f) every other projectile the VDP drew, as an item that does not change:
-        ld b,0                  ; a group its box meets takes it in (its background back, its cache taken
-        ld hl,pv_slot           ; again, its picture over: no cache ever holds another's picture)
-pjw1:
-        call pv_inext
-pjw2:
-        ld a,b
-        cp c
+        ld b,0                  ; (cf2h) the switch-ins (PVF_G: his shots' bits, PVF_G+1 the bullets'), each an
+        ld hl,pv_slot           ; item at its sprite's place when it had one; (cf2f) every other projectile the VDP
+pjw2:                           ; drew an item that does not change: a group its box meets takes it in (its
+        call pv_swm             ; background back, its cache taken again, its picture over: no cache ever holds
+        jr z,pjw4               ; another's picture)
+        inc hl
+        inc hl
+        inc hl
+        ld a,(hl)               ; (no sprite there: none)
+        dec hl
+        dec hl
+        dec hl
+        inc a
         jr z,pjw3
+        call pv_isw
+        jr pjw5
+pjw4:
         call pv_isvp
         jr z,pjw3
         call pv_istay
+pjw5:
         jr z,pjw3
         inc (ix+PVF_N)
-        inc hl
-        inc hl
-        inc hl
-        inc hl
-        inc b
-        ld a,b
-        cp PV_N
-        jr c,pjw1
-        jr pg1
+        call pv_inext
 pjw3:
         inc hl
         inc hl
@@ -629,7 +665,7 @@ pjw3:
         ld a,b
         cp PV_N
         jr c,pjw2
-        jr pg1
+        jr pg0
 pj0:
         ld a,(pv_eb)            ; the VDP's projectiles: bits 0-2 his shots, 3-8 the bullets (DE: the mask)
         ld e,a
@@ -659,13 +695,35 @@ pj8:
 pj9:
         ld a,d
         or e
-        jr z,pg1
+        jr z,pg0
         inc hl
         inc hl
         inc hl
         inc hl
         inc b
         jr pj1
+pg0:                            ; (cf2h) each item's union once (pv_un, its bytes 11-16): the groups below meet
+        call pv_items           ; and grow by them (pv_meet_g, pv_grow: cf2g made each again for every pair)
+        ld a,b
+        or a
+        jr z,pg1
+pg0a:
+        push bc
+        call pv_un
+        push iy
+        pop hl
+        ld de,11
+        add hl,de
+        ex de,hl                ; (DE -> its union)
+        push ix
+        pop hl
+        ld bc,PVF_T
+        add hl,bc
+        ld bc,6
+        ldir
+        call pv_inext
+        pop bc
+        djnz pg0a
 pg1:                            ; a group: the first item not done, then each whose union meets the group's
         call pv_items
         ld a,b
@@ -693,8 +751,7 @@ pg5:
         ld a,(iy+0)
         and 0C0h
         jr nz,pg6
-        call pv_un
-        call pv_meet_g
+        call pv_meet_g          ; (cf2h: its union made once, pg0)
         jr nc,pg6
         set 6,(iy+0)
         call pv_grow
@@ -1353,9 +1410,9 @@ ptg1:
         inc de
         djnz ptg1
         ret
-pv_meet_g:                      ; C when T meets G
-        ld l,(ix+PVF_T+0)
-        ld h,(ix+PVF_T+1)
+pv_meet_g:                      ; C when IY's union (cf2h: its bytes 11-16, pg0) meets G
+        ld l,(iy+11)
+        ld h,(iy+12)
         ld e,(ix+PVF_G+2)
         ld d,(ix+PVF_G+3)
         or a
@@ -1363,20 +1420,20 @@ pv_meet_g:                      ; C when T meets G
         ret nc
         ld l,(ix+PVF_G+0)
         ld h,(ix+PVF_G+1)
-        ld e,(ix+PVF_T+2)
-        ld d,(ix+PVF_T+3)
+        ld e,(iy+13)
+        ld d,(iy+14)
         or a
         sbc hl,de
         ret nc
-        ld a,(ix+PVF_T+4)
+        ld a,(iy+15)
         cp (ix+PVF_G+5)
         ret nc
         ld a,(ix+PVF_G+4)
-        cp (ix+PVF_T+5)
+        cp (iy+16)
         ret
-pv_grow:                        ; G := G and T's union
-        ld l,(ix+PVF_T+0)
-        ld h,(ix+PVF_T+1)
+pv_grow:                        ; G := G and IY's union (cf2h: its bytes 11-16)
+        ld l,(iy+11)
+        ld h,(iy+12)
         ld e,(ix+PVF_G+0)
         ld d,(ix+PVF_G+1)
         or a
@@ -1386,8 +1443,8 @@ pv_grow:                        ; G := G and T's union
         ld (ix+PVF_G+0),l
         ld (ix+PVF_G+1),h
 pgr1:
-        ld l,(ix+PVF_T+2)
-        ld h,(ix+PVF_T+3)
+        ld l,(iy+13)
+        ld h,(iy+14)
         ld e,(ix+PVF_G+2)
         ld d,(ix+PVF_G+3)
         or a
@@ -1397,12 +1454,12 @@ pgr1:
         ld (ix+PVF_G+2),l
         ld (ix+PVF_G+3),h
 pgr2:
-        ld a,(ix+PVF_T+4)
+        ld a,(iy+15)
         cp (ix+PVF_G+4)
         jr nc,pgr3
         ld (ix+PVF_G+4),a
 pgr3:
-        ld a,(ix+PVF_T+5)
+        ld a,(iy+16)
         cp (ix+PVF_G+5)
         ret c
         ld (ix+PVF_G+5),a
@@ -2300,8 +2357,8 @@ pv_sxy:                         ; HL = a picture's map x, C = its box's first li
         ret
 
 pv_p3:                          ; L = SX, H = SY - 768, E = DX, D = DY - 768 (page 3 both), C = NX, B = NY, A =
-        ld (cmd_p+14),a         ; the command: issued once the VDP is idle
-        push bc
+        push af                 ; the command: issued once the VDP is idle (cf2h: written into last_cmd and
+        push bc                 ; issued by pv_iss)
         push de
         push hl
         call vdp_wait
@@ -2309,29 +2366,48 @@ pv_p3:                          ; L = SX, H = SY - 768, E = DX, D = DY - 768 (pa
         pop de
         pop bc
         ld a,l
-        ld (cmd_p),a
+        ld (last_cmd),a
         ld a,h
-        ld (cmd_p+2),a
+        ld (last_cmd+2),a
         ld a,e
-        ld (cmd_p+4),a
+        ld (last_cmd+4),a
         ld a,d
-        ld (cmd_p+6),a
+        ld (last_cmd+6),a
         ld a,3
-        ld (cmd_p+3),a
-        ld (cmd_p+7),a
+        ld (last_cmd+3),a
+        ld (last_cmd+7),a
         ld a,c
-        ld (cmd_p+8),a
+        ld (last_cmd+8),a
         ld a,b
-        ld (cmd_p+10),a
+        ld (last_cmd+10),a
         xor a
-        ld (cmd_p+1),a
-        ld (cmd_p+5),a
-        ld (cmd_p+9),a
-        ld (cmd_p+11),a
-        ld (cmd_p+12),a
-        ld (cmd_p+13),a
-        ld hl,cmd_p
-        jp vdp_cmd_go
+        ld (last_cmd+1),a
+        ld (last_cmd+5),a
+        ld (last_cmd+9),a
+        ld (last_cmd+11),a
+        ld (last_cmd+12),a
+        ld (last_cmd+13),a
+        pop af
+        ld (last_cmd+14),a
+pv_iss:                         ; (cf2h) D's own command, written into last_cmd once the VDP was idle (vdp_wait:
+        ld a,1                  ; no band left, none stopped), issued as vdp_cmd_go issues one, less its copy
+        ld (cmd_lock),a         ; into last_cmd, its repair check and pv_chk's record (D's own: pv_due bit 3,
+        ld a,(last_cmd+9)       ; none due inside a job) and band_cut where no band is cut (NX under 32: 50
+        or a                    ; lines a band, LMMM 25; NY under 26)
+        jr nz,pss_b
+        ld a,(last_cmd+8)
+        cp 32
+        jr nc,pss_b
+        ld a,(last_cmd+10)
+        cp 26
+        jr c,pss_g
+pss_b:
+        call band_cut
+pss_g:
+        call vdp_issue
+        xor a
+        ld (cmd_lock),a
+        ret
 
 ; --- the repair (cf2e, F5_DESIGN 6.2 item 6 for item D): another VDP object's command that wrote onto a shown
 ; page, or read from one, where a projectile drawn by the VDP stands (msx/vdp.asm vdp_cmd_go's record: pv_due

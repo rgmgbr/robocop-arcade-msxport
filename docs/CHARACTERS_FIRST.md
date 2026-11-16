@@ -510,3 +510,19 @@ dumps at D's moments), I = inferred.
   5. the gate.
 
   Then A and D are merged.
+
+## cf2h, D's cost, the last pictures, the gate (2026-11-16; build/archive/m2/cf/cf2h.md)
+- **Item 1, D's cost (V, profiled, then cut):** a sample of the PC every 20 us inside every D job on map 1's
+  same-logic replays (b4d's records): the VDP is busy only 10-13 % of a job's time. The Z80 is the cost: the
+  interrupts (music, PCM, the split) 20-23 %, the commands' issue in the fixed code 15-17 % (vdp_cmd_go's copy
+  into last_cmd, band_cut, the OTIR), their set-up in FAR4 9-10 %, the polls 5-6 %, the job's own logic 31-38 %
+  (the groups made pair by pair, each item's union made again for every pair). Cut: each item's union made once
+  a job (PVI 17, the frame 215 bytes); D's commands written straight into last_cmd and issued without the copy,
+  the repair check and band_cut where no band is cut (pv_iss; gncopy.asm's GC_CMD and GC_ISSUE per bank); a
+  picture's switch-ins in one job, none when no sprite stood there. D's time a command -8 to -15 % on maps 1, 2,
+  3 and 5, the switch-in jobs fewer. Map 1 on identical courses (b4d -> cf2g -> cf2h): the Expert 17.09 ->
+  16.74 -> 16.56 ticks/s, 14.17 -> 14.20 pictures/s, longest tick 266 -> 301 -> 284 ms, holds 24 (14) -> 21
+  (15) -> 23 (14); the HB-F1XDJ 21.44 -> 20.72 -> 20.44 ticks/s, 16.81 -> 17.27 pictures/s, longest 116 -> 157
+  -> 138 ms; the C-BIOS MSX2 15.72 -> 14.87 -> 14.96, longest 249 -> 248 -> 236 ms, holds 22 (17) -> 19 (15) ->
+  21 (17). Not met: the longest tick on the Expert and the HB-F1XDJ (I: D's job runs inside the tick, so a tick
+  that is long already grows by it; only a job that overlaps the logic would remove that). STK_DEEP 303.

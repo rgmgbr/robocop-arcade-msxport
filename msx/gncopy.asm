@@ -1,7 +1,8 @@
 ; msx/gncopy.asm (included by msx/far.asm after msx/gren.asm, and by msx/far5.asm for msx/bikevdp.asm):
 ; gn_copy and gc_go, msx/gren.asm's copy routine, assembled into each bank that calls it (the grenades
 ; in FAR, the motorcycle in FAR5 since its move: docs/F5_DESIGN.md 6.2 step 1, vm_copy). Its state:
-; msx/gren_ram.inc.
+; msx/gren_ram.inc. (cf2h) The command is written at GC_CMD and issued by GC_ISSUE, the including bank's:
+; cmd_p and vdp_cmd_go (FAR, FAR5), last_cmd and pv_iss (FAR4: item D's own commands, msx/pvdp.asm).
 
 ; gn_copy: one HMMM between page 3 (gc_ox, gc_oy) and a page (gc_x on the map, line gc_y, gc_w x gc_h),
 ; to it (gc_dir 0) or from it (1): the page shown (gc_pg 0: the V9958's ring, the V9938's d_page) or the
@@ -157,40 +158,40 @@ gc_go:                          ; D = the page, E = the x on it, C = the width, 
         or a
         jr nz,gcg_from
         ld a,l                  ; to the page: SX page 3, DX the page
-        ld (cmd_p),a
+        ld (GC_CMD),a
         ld hl,(gc_oy)
-        ld (cmd_p+2),hl
+        ld (GC_CMD+2),hl
         ld a,e
-        ld (cmd_p+4),a
+        ld (GC_CMD+4),a
         ld a,(gc_y)
-        ld (cmd_p+6),a
+        ld (GC_CMD+6),a
         ld a,d
-        ld (cmd_p+7),a
+        ld (GC_CMD+7),a
         jr gcg_n
 gcg_from:                       ; from the page: SX the page, DX page 3
         ld a,e
-        ld (cmd_p),a
+        ld (GC_CMD),a
         ld a,(gc_y)
-        ld (cmd_p+2),a
+        ld (GC_CMD+2),a
         ld a,d
-        ld (cmd_p+3),a
+        ld (GC_CMD+3),a
         ld a,l
-        ld (cmd_p+4),a
+        ld (GC_CMD+4),a
         ld hl,(gc_oy)
-        ld (cmd_p+6),hl
+        ld (GC_CMD+6),hl
 gcg_n:
         xor a
-        ld (cmd_p+1),a
-        ld (cmd_p+5),a
-        ld (cmd_p+9),a
-        ld (cmd_p+11),a
-        ld (cmd_p+12),a
-        ld (cmd_p+13),a
+        ld (GC_CMD+1),a
+        ld (GC_CMD+5),a
+        ld (GC_CMD+9),a
+        ld (GC_CMD+11),a
+        ld (GC_CMD+12),a
+        ld (GC_CMD+13),a
         ld a,c
-        ld (cmd_p+8),a
+        ld (GC_CMD+8),a
         ld a,(gc_h)
-        ld (cmd_p+10),a
+        ld (GC_CMD+10),a
         ld a,0D0h
-        ld (cmd_p+14),a
-        ld hl,cmd_p
-        jp vdp_cmd_go
+        ld (GC_CMD+14),a
+        ld hl,GC_CMD
+        jp GC_ISSUE             ; (HL -> the command, for vdp_cmd_go)
