@@ -918,6 +918,57 @@ MSX Pico+ the SCC did not work; the C-BIOS MSX2 and MSX2+ did not behave normall
   Lesson: a change to the VDP's work is checked by the scroll's holds and the camera too, not only
   by pictures and displays a second.
 
+  **LAB 6** (cf4a, 2026-11-16; `make lab6`: msx/lab6.asm, tools/lab6.tcl, tools/lab6res.py) tests
+  the second sprite table switched at a line (docs/CHARACTERS_FIRST.md, the user's decision of
+  2026-11-16; build/archive/m2/cf/cf3b.md item 8). Table A holds the rows on lines above S+2, table
+  B those from S-2; the rows within 2 lines of S are in both. A line interrupt at S-2 writes R#5 (B),
+  the VBL writes it back (A); R#11 stays 3.
+  - **Tables:** the game's sets (set 0 R#5 DFh R#6 3Eh, set 1 D7h 3Ch), flipped every two frames at
+    the VBL as show_set does; the B tables at 1F800h (set 0, R#5 F7h) and 1FC00h (set 1, R#5 FFh),
+    colours at +0 and attributes at +200h.
+  - **The probe:** a pair of sprites in B only (A parks them under the display) whose one line
+    overlaps on line S+k, k -6..+6, at entries 0-1 or 30-31 in turn; every other sprite has IC = 1.
+    S#0's C bit, read at the VBL, says whether B was in force on line S+k; each k's share of the
+    frames gives the landing line and its jitter. openMSX models the bit on this path.
+  - **The scene:** V, one entry in both tables, red in A and green in B, on lines S-8..S+7; five
+    barcodes crossing S in both tables (a colour a row), each with the same barcode in the bitmap
+    beside it; a barcode in A only ending on S-3 and one in B only starting on S+2; a ruler (every
+    line; S-2 and S+2 yellow, S white). Lines S-1..S+1 hold 8 sprites when the pair is there.
+  - **The routine** (IM 2 from RAM): S#1 and its FH; the R#5 write 115 T (32 us) after that read,
+    with no added loop (the dispatch alone keeps the Hotbit's 21/29 us), then R#19 for the split:
+    447 T in all with the acknowledge, R#5's register byte at 221 T (about 350 T without the lab's
+    counters). The split at line 197 makes the game's writes (display off and on, R#16, sprites
+    off, colours 8-15); a split whose FH comes while the switch's routine runs counts as late, one
+    whose FH never comes as missed.
+  - **Load:** LAB 5's HMMM chains throughout (16 copies of 240 x 64 in bands of 16 lines, the last
+    checked), the main program's interrupts off for 10-60 T at random places (the game's worst,
+    idelay, is 64 T); the shown page's bands checked after each setting, the source page after
+    each run. R#18 never changes.
+  - **Settings** (at least 300 frames each; two runs, then the results stay): NO (R#5 rewritten
+    with A's own value at S-2, no flip: the control); FL (the sets flipped at the VBL: the game
+    today); SW at S 176 with 0, 1 and 2 lines of delay added before the R#5 write, R#23 still or
+    scrolling (7 lines a display, past the values that would put a row's Y at 216); SW at S 128,
+    152, 191, 196, 197 and 198; RI at S 199 and 207 (no interrupt at S-2: the split writes B first).
+
+  **LAB 6 in openMSX** (the Expert, the HB-F1XDJ and the FS-A1GT on its Z80, freshly powered with
+  random RAM; two runs, 303-309 s; the three the same within a ninth; build/m2/cf/cf4a):
+  - **Landing:** B is in force from line S+1 in every frame and already on line S in 8-9 ninths of
+    the frames, never before S. One line of added delay: from S+2 (S+1 in most frames); two: from
+    S+3 (S+2 in most). R#23 scrolling and S 128-191 the same.
+  - **Seams:** with no delay or one line, the landing stays within S..S+2: the A-only barcode ends
+    whole, the B-only one starts whole, the rows in both tables are unchanged. Two lines cross the
+    band (S+3 in some frames). openMSX models the fetch only by line.
+  - **Commands:** 0 wrong bytes in every setting, the source page 0 (openMSX does not model the
+    Hotbit's fault: the answer is the Hotbit's).
+  - **The split:** the switch's FH 2 lines above the split's (S 197) or more: no split late or
+    missed on both VDPs; 1 line (S 198): every split missed (651, 651, 644 in two runs). Riding on
+    the split (RI), B is in force on line 199 in 8-9 ninths of the frames and never on 198; the
+    sprites go off from line 200.
+  - Nothing too fast; LAB 5 builds byte for byte as before.
+
+  **LAB 6 on the Hotbit:** awaiting the user's photo of the results page.
+  **LAB 6 on the SX-2:** awaiting the user's photo of the results page.
+
 ## The game's flow (test48, 2026-11-10)
 
 The user's order after test47 (decisions delegated): the line that scratches the HUD on the MSX2
