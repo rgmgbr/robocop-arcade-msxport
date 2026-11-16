@@ -15,7 +15,7 @@ MAXSECONDS ?= 120
 
 IMG := $(BUILD)/arcade
 
-.PHONY: set verify info snap map load scene profile frame stagepal proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike mark rom lab dasm images seeds test clean film mame walk walk2
+.PHONY: set verify info snap map load scene profile frame stagepal proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike mark rom lab lab6 dasm images seeds test clean film mame walk walk2
 .PHONY: m27 m27pal m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27level
 
 # A stage's joined play field for the MSX (tools/msxlevel.py; build/conv/stage<N>.til/.map/.pal/.png):
@@ -539,6 +539,12 @@ test:
 lab:
 	@mkdir -p $(BUILD)/rom
 	$(PYTHON) -I tools/mklab.py $(BUILD)/rom/vramlab5.rom
+
+# LAB 6 for real machines: the second sprite table switched at a line (msx/lab6.asm; docs/PORT_PLAN.md
+# "Real machines", LAB 6)
+lab6:
+	@mkdir -p $(BUILD)/rom
+	$(PYTHON) -I tools/mklab.py $(BUILD)/rom/lab6.rom msx/lab6.asm
 
 clean:
 	rm -rf $(BUILD)
