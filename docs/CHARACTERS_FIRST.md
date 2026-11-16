@@ -699,3 +699,9 @@ V = measured (build/m2/cf/cf3a/measure.txt: dE76 to the arcade as the screen sho
   and 587 (x). negctl 51 of 53 (42 and 52 not run: no such dump in the run).
   Map 1 on identical courses (main's records, ticks to the parting; main / cf3a): the Expert 16.57 / 16.62
   ticks/s, longest tick 217 / 199 ms; the HB-F1XDJ (ticks 2-453) 21.34 / 21.40 ticks/s, 132 / 132 ms (cf3a.md).
+- **Item 5, the pictures** (build/m2/cf/cf3a/previews, ROBOCOP_ARCADE_cf3a_01 to 14): main's records replayed on
+  both builds, the same logic tick dumped (tr.tcl KDUMPS), rendered by tools/msxscreen.py, the arcade's scenery at
+  the same camera. **Look questions for the user:** READY?, PLAYER 1 and GAME OVER's edge (entry 11, 18 pixels)
+  turns from the dark green 010 to R3's 344 on every map (picture 12; keeping it needs map 1's palette in PAL_RAM
+  and a fixed edge colour: not built); maps 3 and 5, which show stage 1's set and palette until their own steps,
+  follow R3 (pictures 13, 14: map 3's area over 15 7.6 -> 53.6 %).
