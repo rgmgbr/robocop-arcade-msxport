@@ -38,6 +38,8 @@ SD_PBLINK: equ 192
 SD_BAR_E:  equ 8               ; a bar's energy (map 2's records: +$17 8)
 
         include "solids.inc"    ; (sd_tab: tools/mkrom.py)
+        include "gren_ram.inc"  ; (b4g: sd_meet reads the grenades' slots and the mover's box drawn)
+        include "bike_ram.inc"
 
 x_sd_init:                      ; (x_game_init, maps 2-7, FAR6 at A000h) the map's solids from its blob
         ld a,(st_map)
@@ -912,6 +914,15 @@ sdf_mine:                       ; HL -> the cell: its tile on the pages (SDO_SH)
 sdf_rok:
         push bc
         push hl
+        call sd_meet            ; (b4g) under a box drawn by the VDP, or a job of theirs half done: not now
+        pop hl
+        pop bc
+        jr z,sdf_free
+        xor a                   ; (Z, nothing issued and the job not done: feed_step goes on to its other work;
+        ret                     ; the same cell and side next time)
+sdf_free:
+        push bc
+        push hl
         ld ix,cr_strip
         ld a,(cr_js)
         call sd_fw              ; Z: that page shows it, DE = its x there, fo_pg the page
@@ -978,6 +989,146 @@ sdf_done:                       ; the state is on the pages
         ld (hl),a
         xor a
         ld (cr_jk),a
+        ret
+
+; --- (b4g) the crates' cells wait only where a VDP object's picture lies: a cell redrawn under a drawn box
+; would come back old when that object's job puts its cache back (b4e.md 3: until b4g every cell waited while any
+; grenade, explosion or mover's picture was on the pages: map 2's crates stayed whole while the taker was shown).
+; NZ when the cell (cr_strip's map x, cr_row's line, 16 x 16) meets the union of the job under way (ed_job: a
+; grenade's or the mover's), the mover's box drawn, a grenade's, the crates' explosion's (bm_on: from
+; its request to its end) or a projectile's that D drew (pv_slot, bit 15 of its x). Page lines compare modulo
+; 256 (the vertical maps' rings): a false meet only delays a cell.
+sd_meet:
+        ld a,(ED_PH+6)          ; (ed_job, msx/ed209.asm) a job under way: its union (the explosion's: its box,
+        cp 32                   ; below), whose background its cache may hold already
+        jr c,smt0
+        ld hl,gn_ux             ; (32-47: a grenade's)
+        cp 48
+        jr c,smt0u
+        ld hl,bk_ux             ; (48 on: the mover's)
+smt0u:
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        inc hl
+        ld c,(hl)
+        inc hl
+        ld b,(hl)
+        inc hl
+        ld a,(hl)
+        call smt_box
+        ret nz
+smt0:
+        ld de,(bk_dx)           ; the mover's box drawn (FFFFh: none)
+        ld a,d
+        and e
+        inc a
+        jr z,smt1
+        ld a,(bk_dw)
+        ld b,a
+        ld a,(bk_dy)
+        ld c,a
+        ld a,(bk_dh)
+        call smt_box
+        ret nz
+smt1:
+        ld ix,gn_s              ; the grenades' two slots
+        call smt_gn
+        ret nz
+        ld ix,gn_s+GS_LEN
+        call smt_gn
+        ret nz
+        ld a,(BM_ON)            ; the crates' explosion (msx/boom.asm bm_x, bm_y: ED_PH+3, +5)
+        or a
+        jr z,smt2
+        ld de,(ED_PH+3)
+        ld a,(ED_PH+5)
+        ld c,a
+        ld b,BM_W
+        ld a,BM_H
+        call smt_box
+        ret nz
+smt2:
+        ld ix,pv_slot           ; D's projectiles drawn by the VDP: map x (bit 15), first line, lines - 1 (bits 4-7)
+        ld b,PV_N
+smt3:
+        push bc
+        ld a,(ix+3)
+        inc a
+        jr z,smt4
+        bit 7,(ix+1)
+        jr z,smt4
+        ld e,(ix+0)
+        ld a,(ix+1)
+        and 07Fh
+        ld d,a
+        ld c,(ix+2)
+        ld a,(ix+3)
+        rrca
+        rrca
+        rrca
+        rrca
+        and 15
+        inc a
+        ld b,18                 ; (msx/pvdp.asm PV_BW)
+        call smt_box
+smt4:
+        pop bc
+        ret nz
+        ld de,4
+        add ix,de
+        djnz smt3
+        xor a
+        ret
+smt_gn:                         ; IX -> a grenade's slot: its box drawn (x word at +1, FFFFh none; line +3)
+        ld e,(ix+1)
+        ld d,(ix+2)
+        ld a,d
+        and e
+        inc a
+        ret z
+        ld c,(ix+3)
+        ld b,GN_BW
+        ld a,GN_BH
+smt_box:                        ; DE = a box's map x, B its width, C its first page line, A its lines (1-240): NZ
+        ld h,a                  ; when it meets the cell
+        ld a,(cr_row)
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld l,a                  ; (the cell's line)
+        ld a,c
+        sub l
+        add a,h
+        dec a
+        ld l,a                  ; (its line - the cell's + its lines - 1, modulo 256)
+        ld a,h
+        add a,15
+        cp l
+        jr c,smt_no
+        jr z,smt_no
+        ld hl,(cr_strip)        ; (its map x - the cell's + its width - 1 < 15 + its width)
+        ex de,hl
+        or a
+        sbc hl,de
+        ld e,b
+        ld d,0
+        add hl,de
+        dec hl
+        ld a,b
+        add a,15
+        ld e,a
+        ld a,0
+        adc a,a
+        ld d,a
+        or a
+        sbc hl,de
+        jr nc,smt_no
+        or 1
+        ret
+smt_no:
+        xor a
         ret
 
 sdf_tile:                       ; HL -> a cell (8000h mapped), DE = H_BLK + SDO_SH (its objects' states on the
