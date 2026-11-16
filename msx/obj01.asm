@@ -341,17 +341,26 @@ ofc1:
 
 o_gwalk:                        ; obj_ground_walk ($65CC), on the ground: a tick after landing its saved
         ld a,(en_air)           ; speed and facing back, frame 1; where the ground 4 px ahead (y + 1)
-        or a                    ; is not solid it turns back (and saves it). (Its jump at a wall, +$2D,
-        ret nz                  ; and the platforms' +$37: none in stage 1.)
-        ld a,(en_land)
-        or a
-        jr z,ogw1
+        or a                    ; is not solid it turns back (and saves it). Maps 2-7 (b4e, T1-07; map 1
+        ret nz                  ; has no walls): a wall met in its last move (+$2D) makes it jump or turn,
+        ld a,(en_land)          ; and standing on a crate or a drum (+$37 bit 0) it walks off its end
+        or a                    ; (msx/far6.asm x_ty_o1g)
+        jr z,ogw0
         ld hl,(en_svx)
         ld (en_vx),hl
         ld a,(en_svf)
         ld (en_face),a
         ld a,1
         ld (en_frame),a
+        jr ogw1                 ; (landed: +$2D cleared)
+ogw0:
+        ld c,0                  ; (b4e) a wall: A 1 it jumped, A 2 it turns, A 0 none
+        call o1_g
+        or a
+        jr z,ogw1
+        dec a
+        ret z
+        jr ogw_turn
 ogw1:
         ld de,4
         ld a,(en_vx+1)
@@ -366,6 +375,11 @@ ogw2:
         call gnd_probe
         or a
         ret nz
+        ld c,1                  ; (b4e) on a crate or a drum: A 1, it walks off
+        call o1_g
+        or a
+        ret nz
+ogw_turn:
         ld hl,(en_vx)
         call o_neg_hl
         ld (en_vx),hl
@@ -375,6 +389,19 @@ ogw2:
         ld (en_face),a
         ld (en_svf),a
         ret
+
+o1_g:                           ; (o_gwalk; b4e, T1-07) C = 0 a wall, 1 a crate's top: msx/far6.asm
+        ld a,(st_xbank)         ; x_ty_o1g's answer in A; map 1 (no type bank): A 0
+        or a
+        ret z
+        ld a,ty_o1g-FAR_AT
+        jp tyx
+o1_wall:                        ; (en_move, type $01; b4e, T1-07) maps 2-7: msx/far6.asm x_ty_o1w, the wall
+        ld a,(st_xbank)         ; probe (HL the new x, DE the step, B its sign: HL back, the x to keep)
+        or a
+        ret z
+        ld a,ty_o1w-FAR_AT
+        jp tyx
 
 o_frames:                       ; FUN_66C6: frames 1-4, 4 ticks each (+$1D) on the ground; 9 in the air
         ld a,(en_air)

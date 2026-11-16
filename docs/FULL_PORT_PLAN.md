@@ -1890,6 +1890,15 @@ item 1, then item 7 (the user's yes), then the gate; items 2-6 go to the next st
   Previews build/m2/f5/b4e/previews/w2_shot.png (the arcade, b4c, b4e at 3x) and w2_ingame.png (dumps before and
   after). D never draws weapon 2's shot (msx/pvdp.asm leaves kinds 80h and 90h out), so it has no pictures to change.
   Maps 3 and 5 never show it: the stage's start sets weapon 0 (msx/crates.asm x_cr_init) and only map 2 has solids.
+- **4. T1-07, the walkers' walls and crates** (msx/far6.asm x_ty_o1w, x_ty_o1g; hooks in msx/enemies.asm en_move and
+  msx/obj01.asm o_gwalk; REA obj_after $76AE, obj_ground_walk $65CC): in maps 2-7 (a type bank; map 1 has no walls)
+  type $01's move probes 10 px ahead a line over its new y and keeps its x at a wall (not while rising in a jump, as
+  the arcade's); on the ground at its next tick a crate's or a drum's box makes it jump (x speed halved, y speed -10),
+  another wall too if there is no ground 14 px ahead and 50 px up, else it turns; standing on a crate or a drum it
+  walks off its end. Before, the walkers walked through the crates and the drums. Lab (build/m2/f5/b4e/lab/run1
+  e_fj, a street $01 put at x 900 walking left, the cheat build): it jumps the drum at x 870, lands on it at y 431,
+  walks off its left end at 826 onto crate 7 (y 447); main's build walks it through both at y 479. No new RAM; fixed
+  code +32 bytes, FAR6 +232.
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
