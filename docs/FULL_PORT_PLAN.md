@@ -1906,6 +1906,25 @@ item 1, then item 7 (the user's yes), then the gate; items 2-6 go to the next st
 - **The gate** (build/m2/f5/b4e/gate_b4e, against ref_cf3): FAIL, 20 PASS, 4 FAIL, 4 parted. Pictures all exact; maps 1
   and 2 parted at bm_on; map 5's same logic fails at tick 439 (a $01 met a wall: T1-07's shared rule, not checked
   against MAME); e_m5's speed -16.3 % on the changed course; map 3's e_m3 3 stops more. Not ready to merge.
+- **b4e's follow-up (the main thread's order after the report):**
+  - **T1-07 against MAME** (build/m2/f5/b4e/mame, tools/mamewalk.lua runs m5r: round 7 with right held; the map 2
+    walks build/m2/arcade/walk): the arcade's walkers stand on crate 7 and the drum (r2 ticks 307-330: x 827, y 439,
+    +$37 bit 0), never inside them; the ledge walker meets the wall at x 996, y 319 and turns (+$2D, then vx 3 -> -3;
+    r2q, r3, r4, r4n, r4s, r4w); a landing tick sets +$2D (the fall's probe meets the street) and obj_ground_walk
+    clears it; on map 5 a walker stands on a crate at x 857 (+$37 bit 0). No MAME run had a walker reach a crate's
+    side or map 5's step (the pilots break the crates first). Map 5's parting (e_n5 tick 439) is at the arcade's own
+    cells: map 5's staircase at x 960-1023 (stage5.gnd from maincpu.bin: $81 at x 976-991, y 464-479 beside the
+    stairs $10, nothing solid 50 px up), where REA's rule makes the arcade's walker jump too. **Scope kept: maps
+    2-7** (map 1 has no walls).
+  - **The rule as the arcade orders it:** the first version asked the wall probe again in o_gwalk at the walker's
+    next step, a tick early (it jumped at x 964 where the arcade's walker is kept at 964 one tick, then jumps). Now
+    the move's probe (msx/obj01.asm o1_wall, fixed code, no bank switch) keeps the x and leaves +$2D and +$37 bit 1
+    in en_land bits 1-2 (o1_ai's end rewrites en_land after o_gwalk has read them); o_gwalk reads them (FAR6
+    x_ty_o1g only for a wall or a crate's top). Map 1's o_gwalk path is the old one for en_land 0.
+  - **The probe's cost** (lab build/m2/f5/b4e/lab/ab, the gate's own c_m2 and e_m3 jobs, base / first b4e / now):
+    c_m2 30-63 49 / 51 / 50 stops, 407 / 421 / 373 VBLs lost; e_m3 41-82 29 / 32 / 24 stops, 177 / 202 / 144 VBLs
+    lost, 18.0 / 17.8 / 18.5 ticks/s. Nothing measurable left (the second probe and two bank switches a tick were the
+    cost).
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
