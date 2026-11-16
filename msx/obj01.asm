@@ -341,17 +341,30 @@ ofc1:
 
 o_gwalk:                        ; obj_ground_walk ($65CC), on the ground: a tick after landing its saved
         ld a,(en_air)           ; speed and facing back, frame 1; where the ground 4 px ahead (y + 1)
-        or a                    ; is not solid it turns back (and saves it). (Its jump at a wall, +$2D,
-        ret nz                  ; and the platforms' +$37: none in stage 1.)
-        ld a,(en_land)
-        or a
-        jr z,ogw1
+        or a                    ; is not solid it turns back (and saves it). Maps 2-7 (b4e, T1-07; map 1
+        ret nz                  ; has no walls): a wall met in its last move (+$2D) makes it jump or turn,
+        ld a,(en_land)          ; and standing on a crate or a drum (+$37 bit 0) it walks off its end
+        or a                    ; (msx/far6.asm x_ty_o1g). en_land: bit 0 in the air at the last action's
+        jr z,ogw1               ; end (+$47), bits 1-2 its move's wall (o1_wall: +$2D, +$37 bit 1)
+        rrca
+        jr nc,ogw0
         ld hl,(en_svx)
         ld (en_vx),hl
         ld a,(en_svf)
         ld (en_face),a
         ld a,1
         ld (en_frame),a
+        jr ogw1                 ; (landed: +$2D cleared)
+ogw0:
+        rrca                    ; (b4e) a wall met in its last move: C 1, or 3 a crate's or a drum's box;
+        and 1                   ; x_ty_o1g: A 1 it jumped, A 2 it turns
+        add a,a
+        inc a
+        ld c,a
+        call o1_g
+        dec a
+        ret z
+        jr ogw_turn
 ogw1:
         ld de,4
         ld a,(en_vx+1)
@@ -366,6 +379,11 @@ ogw2:
         call gnd_probe
         or a
         ret nz
+        ld c,0                  ; (b4e) on a crate or a drum: A 1, it walks off
+        call o1_g
+        or a
+        ret nz
+ogw_turn:
         ld hl,(en_vx)
         call o_neg_hl
         ld (en_vx),hl
@@ -374,6 +392,95 @@ ogw2:
         xor 1
         ld (en_face),a
         ld (en_svf),a
+        ret
+
+o1_g:                           ; (o_gwalk; b4e, T1-07) C = 0 a crate's top, 1 a wall, 3 a crate's or a
+        ld a,(st_xbank)         ; drum's wall: msx/far6.asm x_ty_o1g's answer in A; map 1 (no type bank): A 0
+        or a
+        ret z
+        ld a,ty_o1g-FAR_AT
+        jp tyx
+o1_wall:                        ; (en_move, type $01; b4e, T1-07) HL = the new x, DE its step (8.8), B its sign:
+        ld a,(st_xbank)         ; in maps 2-7 (a type bank; map 1 has no walls) obj_after's wall probe ($76AE,
+        or a                    ; $7A5C's first word): moving, not dying, not rising in a jump (there the arcade
+        ret z                   ; moves x whatever it meets), the point 10 px ahead on its side, a line over its
+        ld a,d                  ; new y; solid (gnd_probe not 0): the old x kept with its fraction, en_land bit 1
+        or e                    ; (+$2D) and bit 2 for a crate's or a drum's box (+$37 bit 1), read by o_gwalk at
+        ret z                   ; its next tick (o1_ai's end rewrites en_land after it). HL back: the x to keep;
+        ld a,(en_dead)          ; DE, B kept, A and C spent
+        or a
+        ret nz
+        ld a,(en_air)
+        or a
+        jr z,ow1
+        ld a,(en_vy+1)
+        rla
+        ret c
+ow1:
+        push de
+        push hl
+        ld de,10
+        bit 7,b
+        jr z,ow2
+        ld de,-10
+ow2:
+        add hl,de
+        call o1_ny
+        push hl
+        call gnd_probe          ; (BC, DE kept)
+        or a
+        jr z,ow_no
+        ld a,h
+        pop hl
+        ld c,2
+        cp 082h
+        jr nz,ow3
+        call sd_in              ; (Z: A = the object; BC, DE, HL kept)
+        jr nz,ow3
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld de,PAL_RAM+SDR_OBJ+SO_KIND
+        add hl,de
+        ld a,(hl)
+        or a
+        jr nz,ow3
+        ld c,6
+ow3:
+        ld a,(en_land)
+        or c
+        ld (en_land),a
+        pop hl
+        pop de
+        ld a,(en_xf)
+        sub e
+        ld (en_xf),a
+        ld hl,(en_x)
+        ret
+ow_no:
+        pop hl
+        pop hl
+        pop de
+        ret
+o1_ny:                          ; DE = the new y - 1 (y + its speed, 8.8 with en_yf, as o1_phys moves it); HL kept
+        push hl
+        ld a,(en_vy+1)
+        ld e,a
+        rla
+        sbc a,a
+        ld d,a
+        ld a,(en_vy)
+        ld l,a
+        ld a,(en_yf)
+        add a,l
+        ld hl,(en_y)
+        adc hl,de
+        dec hl
+        ex de,hl
+        pop hl
         ret
 
 o_frames:                       ; FUN_66C6: frames 1-4, 4 ticks each (+$1D) on the ground; 9 in the air

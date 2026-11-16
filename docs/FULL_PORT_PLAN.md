@@ -1881,6 +1881,62 @@ item 1, then item 7 (the user's yes), then the gate; items 2-6 go to the next st
      - **b4e** (BRIEF_b4d's items 2-6: weapon 2's colours, the drum's flight, the crate under the taker, T1-07, the
        checks left) launched with build/archive/m2/f5/BRIEF_b4e.md.
 
+**b4e's step (2026-11-16; report build/archive/m2/f5/b4e.md, lab build/m2/f5/b4e):**
+- **1. Weapon 2's shot colours** (W2-06; tools/msxw2.py, `make m27w2`): each line takes the fire's step of its lightest
+  part (palette 4's pens by step: white and peach -> beige 9, orange -> 12, reds -> red 11, dark reds and the rim -> 13;
+  a third of the line across, a quarter up and on the diagonals, where a line crosses each beam's core). Across: the
+  head's sprite beige on its 3 + 3 lines, the tail's 13 / 11 / 13; up: beige 11 rows, orange 5, red 3, dark 11; the
+  diagonals: beige 9 rows, then orange, red, dark. Lab (Expert, C-BIOS MSX2, every aim): 26 of 26 pictures exact.
+  Previews build/m2/f5/b4e/previews/w2_shot.png (the arcade, b4c, b4e at 3x) and w2_ingame.png (dumps before and
+  after). D never draws weapon 2's shot (msx/pvdp.asm leaves kinds 80h and 90h out), so it has no pictures to change.
+  Maps 3 and 5 never show it: the stage's start sets weapon 0 (msx/crates.asm x_cr_init) and only map 2 has solids.
+- **4. T1-07, the walkers' walls and crates** (msx/far6.asm x_ty_o1w, x_ty_o1g; hooks in msx/enemies.asm en_move and
+  msx/obj01.asm o_gwalk; REA obj_after $76AE, obj_ground_walk $65CC): in maps 2-7 (a type bank; map 1 has no walls)
+  type $01's move probes 10 px ahead a line over its new y and keeps its x at a wall (not while rising in a jump, as
+  the arcade's); on the ground at its next tick a crate's or a drum's box makes it jump (x speed halved, y speed -10),
+  another wall too if there is no ground 14 px ahead and 50 px up, else it turns; standing on a crate or a drum it
+  walks off its end. Before, the walkers walked through the crates and the drums. Lab (build/m2/f5/b4e/lab/run1
+  e_fj, a street $01 put at x 900 walking left, the cheat build): it jumps the drum at x 870, lands on it at y 431,
+  walks off its left end at 826 onto crate 7 (y 447); main's build walks it through both at y 479. No new RAM; fixed
+  code +48 bytes, FAR6 +271.
+- **Left for the next step:** 2. the drum's flight (SO-05: map 2's VRAM has no home for a 32 x 40 picture, its cache
+  and a 44 x 46 scratch; ways in the report); 3. the crate under the taker (today the crates' redraw waits while his
+  picture is on the pages: GN_ANY holds BK_ANY; not measured); 5. the checks CS-09, W2-03, T4-05, BR-07, T1-11's solids.
+  Found: weapon 2's shot is not D's (msx/pvdp.asm leaves kinds 80h, 90h out): a tier-3 weapon 2 sprite vanishes.
+- **The gate** (build/m2/f5/b4e/gate_b4e, against ref_cf3): FAIL, 20 PASS, 4 FAIL, 4 parted. Pictures all exact; maps 1
+  and 2 parted at bm_on; map 5's same logic fails at tick 439 (a $01 met a wall: T1-07's shared rule, not checked
+  against MAME); e_m5's speed -16.3 % on the changed course; map 3's e_m3 3 stops more. Not ready to merge.
+- **b4e's follow-up (the main thread's order after the report):**
+  - **T1-07 against MAME** (build/m2/f5/b4e/mame, tools/mamewalk.lua runs m5r: round 7 with right held; the map 2
+    walks build/m2/arcade/walk): the arcade's walkers stand on crate 7 and the drum (r2 ticks 307-330: x 827, y 439,
+    +$37 bit 0), never inside them; the ledge walker meets the wall at x 996, y 319 and turns (+$2D, then vx 3 -> -3;
+    r2q, r3, r4, r4n, r4s, r4w); a landing tick sets +$2D (the fall's probe meets the street) and obj_ground_walk
+    clears it; on map 5 a walker stands on a crate at x 857 (+$37 bit 0). No MAME run had a walker reach a crate's
+    side or map 5's step (the pilots break the crates first). Map 5's parting (e_n5 tick 439) is at the arcade's own
+    cells: map 5's staircase at x 960-1023 (stage5.gnd from maincpu.bin: $81 at x 976-991, y 464-479 beside the
+    stairs $10, nothing solid 50 px up), where REA's rule makes the arcade's walker jump too. **Scope kept: maps
+    2-7** (map 1 has no walls).
+  - **The rule as the arcade orders it:** the first version asked the wall probe again in o_gwalk at the walker's
+    next step, a tick early (it jumped at x 964 where the arcade's walker is kept at 964 one tick, then jumps). Now
+    the move's probe (msx/obj01.asm o1_wall, fixed code, no bank switch) keeps the x and leaves +$2D and +$37 bit 1
+    in en_land bits 1-2 (o1_ai's end rewrites en_land after o_gwalk has read them); o_gwalk reads them (FAR6
+    x_ty_o1g only for a wall or a crate's top). Map 1's o_gwalk path is the old one for en_land 0.
+  - **The probe's cost** (lab build/m2/f5/b4e/lab/ab, the gate's own c_m2 and e_m3 jobs, base / first b4e / now):
+    c_m2 30-63 49 / 51 / 50 stops, 407 / 421 / 373 VBLs lost; e_m3 41-82 29 / 32 / 24 stops, 177 / 202 / 144 VBLs
+    lost, 18.0 / 17.8 / 18.5 ticks/s. Nothing measurable left (the second probe and two bank switches a tick were the
+    cost).
+  - **A fix found by the gate:** o_gwalk's crate-top call still passed C 1 (the first version's code), which the new
+    x_ty_o1g reads as a wall: the ledge walkers jumped off their ledges' ends (e_n2 tick 229, e_n3 357). C 0 now.
+  - **The gate** (build/m2/f5/b4e/gate_b4e3 against ref_cf3; game_t3 6ff3d94b..., cheat game_t3c afc03e66...):
+    **FAIL, 19 PASS, 5 FAIL, 4 parted.** Pictures of maps 2, 3, 5 92 of 92, the light, the cheat chain, the front, the
+    VDP rules PASS; same logic e_n3, x_n3, x_n5 PASS; e_n1 parts at tick 1365 (ED-209's known gate), x_n1 596, e_n2
+    377, x_n2 394 (bm_on). FAIL: e_n5 at tick 439 (on purpose: map 5's walker kept at its step, x 196, base 200);
+    map 1's c_m1_078 (60 of 61: a bullet's spark on the view's last lines, 29 pixels, 4 lines higher than the model:
+    map 1's course moved with the timing; not b4e's logic); the speed, holds and stops rows of the courses that
+    changed (e_m1, p_m1 earlier ends; c_m2 +4 stops after map 2's bm_on parting; e_m5 -14.8 % on map 5's changed
+    course) and c_m3's longest hold +1 pass. Not ready to merge: map 1's picture and c_m3's hold need the main
+    thread's judgement.
+
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
    - the HUD to page 3, the split writing R#2 and R#23 (the R800's split has almost no room left:

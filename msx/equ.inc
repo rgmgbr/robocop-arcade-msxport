@@ -170,6 +170,8 @@ sd_feed6:  equ FAR_AT+42
 sd_wallj6: equ FAR_AT+45
 sd_w2new6: equ FAR_AT+48
 sd_w2d6:   equ FAR_AT+51       ;   (F5's b4c) weapon 2's shot's two sprites (rs_shots' end)
+ty_o1g:    equ FAR_AT+54       ;   (b4e, T1-07) type $01's obj_ground_walk: a wall's jump or turn, a crate's
+                               ;   top (o_gwalk), maps 2-7
 scr_init:  equ FAR_AT          ; msx/far4.asm's (FAR4_BANK, the set-up bank, room r1; x_game_init calls
 spr_init:  equ FAR_AT+3        ;   them through msx/isr.asm far4_go): the screen's set-up, the sprite tables,
 map_set:   equ FAR_AT+6        ;   the map's set (its palette, its pictures' banks), the texts' entry 11
