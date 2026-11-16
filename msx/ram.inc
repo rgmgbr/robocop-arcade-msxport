@@ -702,7 +702,10 @@ pv_sb:     equ pv_slot+4*PV_N  ; word: the sprite plane's left edge (spr_base) o
 pv_ly0:    equ pv_sb+2         ; (cf2e) the page lines of the boxes drawn: the first, then the end (0: none;
 pv_ly1:    equ pv_sb+3         ;   msx/pvdp.asm pv_span: vdp_cmd_go's filter)
 pv_dy0:    equ pv_sb+4         ; word: the first band's DY of a command recorded for x_pv_fix (pv_due bit 4)
-PV_END:    equ pv_sb+6
+pv_w2k:    equ pv_sb+6         ; (b4f) the aim (0-4) of weapon 2's pictures D draws (kinds 15, 14: msx/pvw2.inc),
+                               ;   from the last job's start; FFh: no picture of weapon 2's in this map's VRAM
+                               ;   (msx/solids.asm x_sd_w2pv), its sprites left out as before
+PV_END:    equ pv_sb+7
 ; maps 2-7's solids (F5's b4b, msx/solids.asm). No new name lies over bytes the same-logic check compares
 ; (tools/gate/trram.py names bytes by labels: map 1's words lie in MAPRAM): their state is addressed from
 ; H_BLK and PAL_RAM by offsets (SDO_*, SDR_*); their count is the byte after cr_jk, cr_jk+1 (E9FFh: 0 none,
