@@ -526,3 +526,10 @@ dumps at D's moments), I = inferred.
   -> 138 ms; the C-BIOS MSX2 15.72 -> 14.87 -> 14.96, longest 249 -> 248 -> 236 ms, holds 22 (17) -> 19 (15) ->
   21 (17). Not met: the longest tick on the Expert and the HB-F1XDJ (I: D's job runs inside the tick, so a tick
   that is long already grows by it; only a job that overlaps the logic would remove that). STK_DEEP 303.
+- **Item 2, the Expert's pictures left (V):** on cf2h's code, the same replays with the same dump moments: map 3
+  26 of 26 exact (cf2g's 41.8 and 52.0 s, 1-2 pixels, and the 19 pixels at 24.7 s no longer occur: the course's
+  pictures moved with the timing). In cf2g's dumps both map 3 cases lie inside one VDP vertical bullet's box (kind
+  11, page lines 212-222, its 9th row) beside a spark sprite; their cause is not established. Map 2: 35 of 36, the
+  one (52.2 and 52.3 s, after the logic parts) is not D's: a pickup's lower 4 lines (page 1, x 153-168, lines
+  213-216) show the crate's wood for two pictures while the solids' block steps (sl_blk+6 0Bh to 0Ch); no VDP
+  command wrote there from 50 s on. It goes to map 2's audit with control 42.
