@@ -1898,7 +1898,14 @@ item 1, then item 7 (the user's yes), then the gate; items 2-6 go to the next st
   walks off its end. Before, the walkers walked through the crates and the drums. Lab (build/m2/f5/b4e/lab/run1
   e_fj, a street $01 put at x 900 walking left, the cheat build): it jumps the drum at x 870, lands on it at y 431,
   walks off its left end at 826 onto crate 7 (y 447); main's build walks it through both at y 479. No new RAM; fixed
-  code +32 bytes, FAR6 +232.
+  code +48 bytes, FAR6 +271.
+- **Left for the next step:** 2. the drum's flight (SO-05: map 2's VRAM has no home for a 32 x 40 picture, its cache
+  and a 44 x 46 scratch; ways in the report); 3. the crate under the taker (today the crates' redraw waits while his
+  picture is on the pages: GN_ANY holds BK_ANY; not measured); 5. the checks CS-09, W2-03, T4-05, BR-07, T1-11's solids.
+  Found: weapon 2's shot is not D's (msx/pvdp.asm leaves kinds 80h, 90h out): a tier-3 weapon 2 sprite vanishes.
+- **The gate** (build/m2/f5/b4e/gate_b4e, against ref_cf3): FAIL, 20 PASS, 4 FAIL, 4 parted. Pictures all exact; maps 1
+  and 2 parted at bm_on; map 5's same logic fails at tick 439 (a $01 met a wall: T1-07's shared rule, not checked
+  against MAME); e_m5's speed -16.3 % on the changed course; map 3's e_m3 3 stops more. Not ready to merge.
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
