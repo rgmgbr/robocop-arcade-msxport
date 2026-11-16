@@ -865,3 +865,25 @@ HB-F1XDJ, build/m2/cf/cf3b/gate_fl and trace), I = inferred. Lab tools in build/
 - **cf4a, LAB 6 built (2026-11-16):** build/m2/cf/cf4a/ROBOCOP_ARCADE_lab6.ROM and its notes (docs/PORT_PLAN.md,
   "LAB 6"). openMSX: B in force on line S in most frames and from S+1 always; a switch 2 lines above the HUD's split
   works, 1 line misses it. The Hotbit's and the SX-2's results decide cf4b.
+
+## The main thread's review of cf4a, LAB 6 sent (2026-11-16)
+- **Accepted (merge 17093f5):** msx/lab6.asm, `make lab6`, tools/lab6.tcl and tools/lab6res.py.
+  - Main builds the same ROM: 75976278..., 131,072 bytes.
+  - The product's ROMs are unchanged.
+  - The switch's first VDP write comes about 105 T after its S#1 read, plus the M1 waits: 32-36 us, over the
+    Hotbit's 29 us. Riding on the HUD's split it comes about 106 T after. Checked in the source.
+- **openMSX's answers** (the Expert, the HB-F1XDJ and the FS-A1GT agree within a ninth):
+  - B is in force on line S in 8-9 ninths of the frames, and from S+1 always. It never lands before S.
+  - Each line of added delay moves the landing one line later.
+  - 0 wrong bytes anywhere.
+  - The switch can come within 2 lines of the HUD's split; at 1 line every split is missed. Above S 197 the switch
+    rides on the split.
+- **Sent to the user 2026-11-16:** build/msx/ROBOCOP_ARCADE_lab6.ROM with its notes. The Hotbit's and the SX-2's
+  results pages are awaited. Those pages give cf4b its band, the FH's line, and whether the V9938 needs R#18's
+  stop-and-reissue for the switch.
+- **Tokens: cf4a 388k (36 calls), against 60-100k estimated.**
+  - The estimate counted calls at cf3b's rate (about 3k a call). This step's calls carried a 2,100-line source and
+    three 5-minute openMSX runs: about 10.8k a call.
+  - cf4b's 350-600k was estimated the same way. Measured against A's build (cf2, about 0.6M) and D's six steps
+    (3.4M), cf4b is 0.6-1.2M, likely in two steps. The user hears this before its launch.
+  - The characters-first work so far is 5.79M; round 2's agents total 11.58M.

@@ -1871,6 +1871,9 @@ item 1, then item 7 (the user's yes), then the gate; items 2-6 go to the next st
   2. test96 (A, D and B as merged). **SENT 2026-11-16** (697ce5c7, cheat c8903dc0); the results are awaited.
   3. cf4a, LAB 6, then BRIEF_b4d's items 2-6 and the rest of map 2 while the user tests it. cf4b follows LAB 6's
      results.
+     - **cf4a: done.** Merged 17093f5; LAB 6 sent 2026-11-16 (75976278). The Hotbit's and the SX-2's results pages
+       are awaited.
+     - cf4b re-estimated at 0.6-1.2M (docs/CHARACTERS_FIRST.md, the review of cf4a).
 
 **Next, in this order** (the night's list; section 3 holds the order since 2026-11-12):
 1. F4, the vertical scroll:
