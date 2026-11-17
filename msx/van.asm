@@ -60,6 +60,8 @@ vj_k:      equ VN+47
 vj_n:      equ VN+48
 vj_l:      equ VN+49            ; 24 x (van_tab's row, dx, dy, op)
 VN_LEN:    equ 49+4*24
+VC_R1:     equ 68               ; its children's first record (tools/spawnlist.py: the riders, then the eight
+                                ; passengers)
 VAN_X0:    equ 1616             ; van_spawn's place (its y: VAN_Y's page line VAN_PY on map 2's ring)
 VAN_Y:     equ 735
 VAN_PY:    equ VAN_Y&255
@@ -171,7 +173,21 @@ vi1:
         ld (vn_gd),a
         ld a,0FFh
         ld (vn_ge),a
-        ret
+        xor a
+        ld (VN_PS),a
+        ld (VN_PS+1),a
+        ld bc,1*256+VC_R1       ; its two riders (van_spawn): the first to the slot up high, the second to the
+        call vn_queue           ; street's (docs/F5_DESIGN.md 7.6), placed from the van when they come
+        ld bc,0*256+VC_R1+1
+        jp vn_queue
+
+vn_queue:                       ; C = a child's record, B = its sprite slot: into the slot's queue (sq_push,
+        push bc                 ; the camera of the moment)
+        ld c,b
+        call spq_of
+        pop bc
+        ld b,c
+        jp sq_push
 
 ; --- its life, a tick: the drive ($1D450), the gun, the wheels, its hits, its fall, its stop and door, its
 ; voice, then its picture's job when it differs from the one drawn
@@ -323,7 +339,44 @@ vd5:
         ld a,(hl)
         xor 3
         ld (hl),a
-vn_move:                        ; obj_after: x += vx (16.8)
+vn_move:                        ; obj_after: x += vx (16.8); its riders on the roof by as much (they never come
+        ld hl,(vn_x)            ; down by themselves: obj_0c_riders $1D6F0 gives them its speeds every tick)
+        push hl
+        call vn_mv
+        pop de
+        ld hl,(vn_x)
+        or a
+        sbc hl,de
+        ret z
+        ex de,hl                ; DE = the pixels moved
+        ld b,2
+        ld ix,sl_blk
+vmr1:
+        ld a,(ix+0)             ; (a live rider: $01 variant 5)
+        or a
+        jr z,vmr2
+        ld a,(ix+en_type-en_on)
+        dec a
+        jr nz,vmr2
+        ld a,(ix+en_var-en_on)
+        cp 5
+        jr nz,vmr2
+        ld a,(ix+en_dead-en_on)
+        or a
+        jr nz,vmr2
+        ld l,(ix+en_x-en_on)
+        ld h,(ix+en_x+1-en_on)
+        add hl,de
+        ld (ix+en_x-en_on),l
+        ld (ix+en_x+1-en_on),h
+vmr2:
+        push de
+        ld de,SL_LEN
+        add ix,de
+        pop de
+        djnz vmr1
+        ret
+vn_mv:
         ld hl,(vn_vx)
         ld a,h
         ld e,a
@@ -370,15 +423,135 @@ vdn_s:
         ld (vn_st),hl
         ld a,l
         cp 8
-        jr nz,vdn_t
+        jr nz,vdn_p
         ld a,h
         or a
-        jr nz,vdn_t
+        jr nz,vdn_p
         ld a,2
         ld (vn_door),a
+vdn_p:
+        call vn_unload
 vdn_t:
         call vn_smoke
         jp vn_want
+
+vn_unload:                      ; obj_0c_unload: a passenger every 33 ticks from S + 40 (van_unload_one's table,
+        ld a,(vn_np)            ; records VC_R1 + 2 on; $FFB76F counts them); then the end ($95EE): the eighth
+        cp 8                    ; made and none left in a queue or a sprite slot
+        jr nc,vu_end
+        ld hl,(vn_st)
+        ld de,-40
+        add hl,de
+        ret nc
+        ld e,a                  ; (S + 40 + 33 n)
+        ld d,0
+        ld b,33
+        ld c,0
+vun1:
+        ld a,e
+        or a
+        jr z,vun2
+        ld a,c
+        add a,b
+        ld c,a
+        dec e
+        jr vun1
+vun2:
+        ld a,h
+        or a
+        ret nz
+        ld a,l
+        cp c
+        ret nz
+        ld a,(vn_np)
+        inc a
+        ld (vn_np),a
+        add a,VC_R1+1
+        ld c,a                  ; C = its record
+        push bc
+        call sp_rec             ; (its slot by the spawner's rule: sp_slot)
+        ld a,(ix+0)
+        call sp_slot
+        ld a,c
+        pop bc
+        ret c
+        ld b,a
+        jp vn_queue
+vu_end:
+        ld a,(ED_PH)            ; (once)
+        cp 3
+        ret z
+        ld hl,VN_PS             ; a passenger's slot freed: unmarked
+        ld de,sl_blk
+        call vue_s
+        ld hl,VN_PS+1
+        ld de,sl_blk+SL_LEN
+        call vue_s
+        ld a,(VN_PS)
+        ld hl,VN_PS+1
+        or (hl)
+        ret nz
+        ld c,0                  ; none waiting in the street's queue or the one up high
+        call vue_q
+        ret nz
+        ld c,1
+        call vue_q
+        ret nz
+        ld a,3                  ; the clear (stage_clear_go $99E6; msx/far3.asm x_map_end's): the clock
+        ld (ED_PH),a            ; stopped, the music, the jingle's sequence (msx/far2.asm x_ed_clr)
+        ld a,MQ_STOP
+        ld (mus_q),a
+        ld a,1
+        call sfx
+        xor a
+        ld (t_run),a
+        ld (clr_ev),a
+        ld h,a
+        ld l,a
+        ld (clr_vt),hl
+        ld a,(vbl_count)
+        ld (clr_vl),a
+        ld a,0FFh
+        ld (h_e),a
+        ret
+vue_s:                          ; HL -> a slot's mark, DE -> its block: the mark cleared when the slot is free
+        ld a,(de)
+        or a
+        ret nz
+        ld (hl),a
+        ret
+vue_q:                          ; C = a slot: NZ when its queue holds a passenger (records VC_R1 + 2 on)
+        call spq_of
+        ld b,(hl)               ; (its count, head, records)
+        inc hl
+        ld a,(hl)
+        inc hl
+        ld e,a
+vuq1:
+        ld a,b
+        or a
+        ret z
+        push hl
+        ld a,e
+        and SP_WAIT-1
+        ld c,a
+        ld a,l
+        add a,c
+        ld l,a
+        jr nc,vuq2
+        inc h
+vuq2:
+        ld a,(hl)
+        pop hl
+        sub VC_R1+2
+        cp 8
+        jr c,vuq_yes
+        inc e
+        dec b
+        jr vuq1
+vuq_yes:
+        or 1
+        ret
 
 vn_wheels:
         ld hl,vn_wt

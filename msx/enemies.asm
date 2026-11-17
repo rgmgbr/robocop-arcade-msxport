@@ -1208,6 +1208,10 @@ spt0:
         call en_spawn
         pop bc
         pop de
+        ld a,(ix+3)             ; (F5's b6: a boss's child, placed from it: as made)
+        and (ix+2)
+        inc a
+        jr z,sp_came
         ld a,c
         or a
         jr nz,spt_up
@@ -1285,6 +1289,38 @@ spt_gone:
         ld (en_on),a
         jp sp_turn
 
+vb_spawn:                       ; (F5's b6, en_spawn, IX -> the record) in map 2's van's fight (ED_PH 2-3): a child
+        ld a,(ED_PH)            ; (trigger x FFFFh: msx/van.asm queues them) at its x, y from the van's (x,
+        cp 2                    ; 735); its sprite slot marked when it is a passenger (y - 24), unmarked when
+        ret c                   ; another enemy comes into it
+        ld a,(ix+3)
+        and (ix+2)
+        inc a
+        jr nz,vbs_m
+        ld hl,(en_x)
+        ld de,(VN_XW)
+        add hl,de
+        ld (en_x),hl
+        ld hl,(en_y)
+        ld de,735
+        add hl,de
+        ld (en_y),hl
+        ld a,(ix+8)
+        sub -24&255
+        sub 1
+        sbc a,a
+vbs_m:
+        ld c,a
+        ld a,(cur_slot)
+        cp 2
+        ret nc
+        ld e,a
+        ld d,0
+        ld hl,VN_PS
+        add hl,de
+        ld (hl),c
+        ret
+
 sp_rec:                         ; A = a record: IX -> it (the map's list, SPN or S<n>, mapped at 8000h: far
         push af                 ; code at A000h may run while a record is in hand, docs/F5_DESIGN.md 5.1;
         ld a,(st_sbank)         ; map_word and snd_far put 8000h back)
@@ -1312,6 +1348,9 @@ en_spawn:                       ; A = a record (bit 7: a gunman's replacement): 
         ld hl,en_spawn4         ; working slot (obj_spawn $2822: the object from zero, then the record's
         call f4_jp              ; fields, frame 1: msx/cold_far.asm x_en_spawn, FAR4, room r2; IX -> the
                                 ; record at 8000h), then its type's hooks
+        ld a,(st_bbank)         ; (F5's b6) in a boss's fight: a child placed from it (vb_spawn)
+        or a
+        call nz,vb_spawn
         ld a,(en_type)          ; $01: its first action (+$18 FFh: a doorway) and its wait on map 2's rules
         cp 001h                 ; (msx/far6.asm ty_o1s; none in map 1, whose st_xbank is 0)
         call z,o1_spx

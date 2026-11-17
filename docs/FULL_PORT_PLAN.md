@@ -2281,6 +2281,20 @@ it, S - D as the arcade's (20 for x 1458.75 at D + 1), the door 8 ticks after S.
 call (the union's background from FP into the scratch, the pieces LMMM, the scratch onto the shown page); tools/
 checkframe.py draws the van at its picture drawn (VN + 27) and leaves its union unchecked while its job runs.
 
+**b6 items 4 and 5, the riders, the passengers and the map's end (VN-18..21, EN-01..03; in part):** tools/spawnlist.py
+appends map 2's ten children (records 68-77: trigger x FFFFh, their x, y offsets from the van's; van_spawn's riders, then
+$9F5A's passengers); the fixed code's vb_spawn (en_spawn) places a child from the van and marks a passenger's sprite
+slot, sp_turn takes a child as made. The riders are queued at the van's spawn (the first to the slot up high, the
+second to the street's) and stay on its roof (the van moves them by its own pixels each tick, through the fall and the
+clear); the passengers are queued at S + 40 + 33 n (the slot by sp_slot's rule); the end: the eighth queued and none
+left in a queue or a sprite slot, then ED_PH 3 (the clock stopped, MQ_STOP, sfx 1, the clear's sequence of
+msx/far2.asm x_ed_clr: $4A, $4C, STAGE CLEAR, $3B, the shutter, map 3). Checked in the lab only with the sprite slots
+emptied at T + 60 (vn_free: the arena's street thug off the view's left and the ledge thrower held both slots for good
+in the run without it): riders shot (sound $49), eight passengers, the clear and map 3 on the Expert and the HB-F1XDJ.
+**Left for b6b:** the passengers' way out (obj_run_b: 16 ticks right at 2 px on y 711 behind the body, 8 falling; they
+come as their types at once, 24 px up), the slot cap against the arcade (the children wait for free sprite slots: with
+an arena enemy that never goes the map cannot end), the projectiles' and grenades' clear at C, $19 and $1A as one sound.
+
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
