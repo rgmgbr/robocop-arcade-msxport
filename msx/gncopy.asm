@@ -8,11 +8,19 @@
 ; to it (gc_dir 0) or from it (1): the page shown (gc_pg 0: the V9958's ring, the V9938's d_page) or the
 ; V9938's page being built (1, its copy made, its new column at 240 not yet). Clipped to the page; on the
 ; ring, a rectangle across a page's edge goes in two copies (gn_part 0, then 1). NC: called again for the
-; second part; C: done (a command issued, or none to issue).
+; second part; C: done (a command issued, or none to issue). (b6v) While map 2's van has its two pages (vf_on),
+; on either VDP: the page shown is d_page at d_base, the page being built the hidden one (d_page ^ 1), the copy
+; onto it left out (and kept for the van's job, msx/far4.asm vf_hcopy) when it meets the rectangle the van's
+; job draws there (GC_VF 1: the including bank's; FAR5's motorcycle never runs then).
 gn_copy:
         ld a,(is9958)
         or a
         jr z,gc38
+        if GC_VF
+        ld a,(vf_on)
+        or a
+        jr nz,gc38
+        endif
         ld a,(gc_pg)            ; V9958: the ring only
         or a
         scf
@@ -65,6 +73,16 @@ gc38:
         ld a,(d_page)
         jr gc38c
 gc38b:
+        if GC_VF
+        ld a,(vf_on)            ; (b6v) the hidden page
+        or a
+        jr z,gc38v
+        ld hl,vfh4
+        call f4_keep
+        jr nz,gc38x
+        jr gc38c
+gc38v:
+        endif
         ld a,(b_state)          ; (no page being built with its copy made: none)
         cp 2
         jr c,gc38x

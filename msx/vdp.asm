@@ -27,6 +27,15 @@ ss0:
         or a
         jr z,ss38
         call v58_regs
+        ld a,(vf_on)            ; (b6v) the van's two pages: R#26 32 x the page shown (the camera at 1024: the
+        or a                    ; ring's page 0 at R#26 0, page 1 at 32)
+        jr z,ss_go
+        ld a,(d_page)
+        rrca
+        rrca
+        rrca
+        or b
+        ld b,a
         jr ss_go
 ss38:
         call v38_regs
@@ -225,9 +234,12 @@ vi_later:
         ret
 
 pv_chk:                         ; (cf2e, vdp_cmd_go) last_cmd, the command as asked, onto a shown page (0-1)
-        ld a,(pv_ly1)           ; or from one (not page to page: a build's copies carry the pictures), its
+        ld a,(vf_own)           ; or from one (not page to page: a build's copies carry the pictures), its
         or a                    ; page lines meeting [pv_ly0, pv_ly1): recorded for x_pv_fix (pv_due bit 4,
-        ret z                   ; pv_dy0 its DY: band_cut and band_next move the rest)
+        ret nz                  ; pv_dy0 its DY: band_cut and band_next move the rest). b6v: none of the van's
+        ld a,(pv_ly1)           ; (vf_own: its job draws the hidden page and the projectiles there itself)
+        or a
+        ret z
         ld a,(last_cmd+14)
         and 0F0h
         cp 0C0h                 ; (HMMV, LMMV: a fill; HMMM, LMMM: a copy; no other kind)

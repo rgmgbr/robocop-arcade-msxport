@@ -728,6 +728,19 @@ shown page holding two job states in one frame); if any, the copy onto the shown
 VBL and goes in bands the beam never overtakes (robocop2's rule: the split or the VBL starts it,
 fb_cq and fb_mayq in robocop2/msx/field.asm), or the van uses page flipping (6.7).
 
+**As built (b6v, stage A): map 2's van on two alternating pages.** From the set-up's end (vf_on, msx/ram.inc) both
+display pages show the arena and d_page is the page shown on either VDP (the V9958's R#26 32 x d_page, its d_base the
+camera's x). Each van picture is drawn on the hidden page (msx/van.asm): the union of its box there, its box on the
+page shown and the new one restored from page 2 (one HMMM), its pieces (LMMM); then, in one feed_step call, the
+rectangles other objects left out of that page copied from the page shown, the grenades and item D's projectiles
+drawn over its rectangle there with their caches taken again from it (D through x_pv_fix: the rectangle as a write,
+page to itself, pv_due bit 5), and the flip (cur_a and nx_a's bit 5, d_page) for the next VBL. Every other VDP
+object copies onto both pages (gn_copy's and fo_where's "page being built" is the hidden page), except into the
+rectangle the van's job draws (vf_job: msx/pvdp.asm x_vf_hcopy keeps such a copy's rectangle in VF_DL). No van
+command writes the page shown: no tear. pv_chk records none of the van's commands (vf_own). On the V9938 item D's job
+parks no bands then (msx/pvdp.asm pv_vdp): no page is built, so the bands under way are the van's, and parked they
+came back with D's own band height, a band longer than a frame that the HUD split's stop (R#23) restarted for ever.
+
 ### 6.7 Map 2's VDP objects
 
 **The hostage taker $03** (a mover, class "taker", in the street slot):
@@ -858,6 +871,15 @@ picture fits one (7 to 16 rows, each drawn by one LMMM), so map 5's place is cho
 - **b6's van and boss:** from the boss point (camera x 1280, the scroll locked: the view's 61 tiles stay on the
   pages) the street actor's home (132 slots) and rows 4-5 (32); the drum is gone by then (I: b6 measures its
   pictures).
+- **As built (b6v, the two pages):** the band's background is built from the tile cache into the hidden page as
+  before, then (no street actor holding its home, no drum in flight) copied to page 2's x 32-215 of 624-727; once it
+  is there the tile cache is no longer used, so every piece goes into page 2 around it (tools/msxvan.py PLACES: the
+  body x 0-159 of 576-623 and 728-759, the gunman's frames x 160-255 of 576-607, the flash x 160-175 of 608-623, the
+  wheels x 160-255 of 728-759 and x 216-247 of 624-655, the smoke x 216-247 of 656-719 and x 0-31 of 624-687, the
+  door x 224-255 of 512-575 and x 0-31 of 688-727), the field caches (x 0-223 of 512-575) untouched. Free in page 2
+  for b6g's riders, in pieces: x 176-255 of 608-623, x 0-255 of 760-767, x 248-255 of 624-719, x 216-255 of 720-727,
+  x 16-31 of 712-727 (about 2.3 KB); the display pages' unseen lines 0-33 and 234-255 (7 KB each) are free but shown
+  if R#23 ever moved there.
 
 ### 6.9 As built (a8, 2026-11-14)
 

@@ -484,8 +484,8 @@ def main(argv: list[str]) -> int:
             df_busy.append((dq[5] | dq[6] << 8, ring_line(dq[7]), dq[8], dq[9]))
     # (F5's b6) map 2's van $0C (msx/van.asm): its pieces (tools/msxvan.py's van.npz) at the picture drawn, into the
     # background as the drum's (VN = tc_slot + 64; VN + 27: x (word, 0 none), wheels, gunman, his flash, the hit's
-    # flash: every pixel 15, smoke: its cloud at three places, door); while its final copy runs (ex_job 3-4: steps 1-2
-    # write the free page only, the shown one keeps the picture drawn; b6e) its union (VN + 43: page x, width (0: 256),
+    # flash: every pixel 15, smoke: its cloud at three places, door); before b6v's two pages, while its final copy runs
+    # (ex_job 3-4: steps 1-2 write the free page only, the shown one keeps the picture drawn; b6e) its union (VN + 43: page x, width (0: 256),
     # first page line, lines; page x 0 is map x 1024) unchecked
     vnz = Path(F["bike"]).parent / "van.npz"
     if vnz.exists() and rdq3.exists() and "ED_PH" in lab and "tc_slot" in lab and ram_b("st_map") == 2:
@@ -493,9 +493,15 @@ def main(argv: list[str]) -> int:
         rb3 = lambda a: rd3[a - 0xD000]
         vn = lab["tc_slot"] + 64
         ph, vjob = rb3(lab["ED_PH"]), rb3(lab["ED_PH"] + 19)
-        vdx = rb3(vn + 27) | rb3(vn + 28) << 8
+        # (b6v) on two alternating pages (vf_on, ED_PH + 21): the picture of the page the play field's register shows
+        # (R#2 on the V9938, R#26 on the V9958: bit 5), page 0's at VN + 27, page 1's at VN + 150; no final copy
+        vf = rb3(lab["ED_PH"] + 21) if "vf_on" in lab else 0
+        rec = vn + 27
+        if vf and ((regs[26] if v9958 else regs[2]) >> 5) & 1:
+            rec = vn + 150
+        vdx = rb3(rec) | rb3(rec + 1) << 8
         if ph in (2, 3) and vdx:
-            wh, gm, mf, hit, sm, door = (rb3(vn + 29 + i) for i in range(6))
+            wh, gm, mf, hit, sm, door = (rb3(rec + 2 + i) for i in range(6))
             vz = np.load(vnz)
             parts = ([(f"door{door}", 0, 0)] if door else []) + [("body1", 0, 0), (f"wheelL{wh}", 0, 0), (f"wheelR{wh}", 0, 0)]
             if sm:
@@ -513,7 +519,7 @@ def main(argv: list[str]) -> int:
                 if cut:
                     pp = np.where(pic > 0, 15, 0) if hit else pic
                     paste(ring_line((735 + top + ay) & 255), mx, pp[:, :cut], (pic > 0)[:, :cut])
-        if ph in (2, 3) and 3 <= vjob <= 4:
+        if ph in (2, 3) and 3 <= vjob <= 4 and not vf:
             df_busy.append((rb3(vn + 43) + 1024, ring_line(rb3(vn + 45)), rb3(vn + 44) or 256, rb3(vn + 46)))
     bk_busy = []
     bkz, rfq, rdq2 = F["bike"], Path(prefix + ".ramf"), Path(prefix + ".ramd")

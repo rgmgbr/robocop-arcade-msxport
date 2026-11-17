@@ -209,6 +209,7 @@ pv_run4:   equ FAR_AT+39       ;   and their job after its VBL (feed_step: msx/s
 pv_fix4:   equ FAR_AT+42       ;   cf2e: another object's command over their boxes repaired (msx/vdp.asm)
 pv_pics4:  equ FAR_AT+45       ;   cf2g: their pictures after the field's atlas (msx/gameinit_far.asm)
 cut4:      equ FAR_AT+48       ;   cf4b: the 32's cuts after all, no line holding a split (robo_sprites)
+vfh4:      equ FAR_AT+51       ;   b6v: gn_copy's hidden page while map 2's van has two pages (vf_on)
 SW_RAM:    equ 0D0B0h          ; (cf4b) the switch's interrupt routine (msx/isrfar.asm sw_isr_rom), the Z80's,
 SW_GAP:    equ 4               ;   after the split's and cmd_stopg's copies; its turns from S#1's read to R#5
 SB_ROWS:   equ 43              ; (cf4b) sat_buf's rows (msx/ram.inc: 173 bytes): his, the enemies', tiers 1, 2

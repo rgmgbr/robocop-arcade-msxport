@@ -458,6 +458,7 @@ v58_start:
         ld bc,00319h            ; R#25: SP2 + MSK
         call wrreg
         xor a
+        ld (d_page),a           ; (b6v: map 2's van's two pages leave it 1 at times; R#26's page bit while vf_on)
         ld (col_lo),a
         ld c,0
 v58s1:
