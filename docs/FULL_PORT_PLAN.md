@@ -2681,6 +2681,25 @@ FAIL: 21 PASS, 5 FAIL, 4 parted, each judged below.
 - Next: b6f, the user's "Van completa": item 0 D's stale projectile above, then the van on two alternating pages with
   D's projectiles and the grenades over it; then b6g, the riders.
 
+**b6f item 0 (2026-11-17): the stale projectile at map 2's crates was a grenade's, not D's.**
+- **The cause** (V, b6x's dumps x_bz_1241-1259 and the lab): the thrower $1D's two grenades in flight (eb_tab 0-1,
+  GR_FLY: msx/gren.asm's, not D's; D held no projectile: pv_sh, pv_eb 0) had boxes 4 px apart at tick 1244 (slot 0
+  at 944, line 144; slot 1 at 948, line 150). Each slot's cache holds its box's background, taken from the page
+  shown: slot 1's first job took slot 0's picture into its cache (V: its VRAM at x 146-163 of 840-855 holds slot 0's
+  pixels), and its later restore put that picture back after the grenade had gone, where the camera then stood still.
+  Likewise a picture off's copy of its cache onto the pages cut a hole in the other's picture. Any map with the
+  thrower.
+- **The fix** (msx/gren.asm, FAR +202 bytes, 46 free): a job whose union holds the other slot's picture (gn_nf bit 6)
+  puts the other's clean background from its cache over the scratch too (step 40), so the new box's background goes
+  into the cache clean, and then the other's picture back over the scratch, clipped to the union (41-42: slot 0's
+  below slot 1's, as checkframe draws them). A picture off goes through the scratch as well (its union the box, none
+  new: gn_nf bit 7, step 43 its end); steps 40-41 of the old copy-only end are gone. tools/checkframe.py: the job's
+  steps 32-43.
+- **The proof** (V, b6x's course with its punches, bx_go, build/m2/f5/b6f/l0; every picture dumped, the cheat build):
+  main's cheat build (cc208512) on the HB-F1XDJ 231 of 548 exact (305 stale pictures from tick 1247, 12 the known
+  1 px at x 8 at the ledge); the fix 536 of 548 (the same 12), the two grenades' boxes meeting in 6 pictures, all
+  exact; the Expert 635/635, the FS-A1GT 1,417/1,417 (their courses never brought the two grenades together).
+
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 

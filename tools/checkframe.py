@@ -572,8 +572,9 @@ def main(argv: list[str]) -> int:
     gnz, rfq, rdq2 = F["gren"], Path(prefix + ".ramf"), Path(prefix + ".ramd")
     if gnz.exists() and rfq.exists() and rdq2.exists() and "GNR" in lab and "ED_PH" in lab:
         # the thrower's grenades (msx/gren.asm): each slot's picture where it was drawn (its box's map x,
-        # page line, picture, offset) over the stage; while a grenade's job runs (ed_job 32-42) its union,
-        # and its old box, unchecked
+        # page line, picture, offset) over the stage, slot 1's over slot 0's; while a grenade's job runs (ed_job
+        # 32-43; b6f: 40-42 the other slot's background and picture, 43 none drawn) its union, and its old box,
+        # unchecked
         gq = rfq.read_bytes()
         gjob = rdq2.read_bytes()[lab["ED_PH"] - 0xD000 + 6]
         gpics = np.load(gnz)["pics"]
@@ -582,15 +583,15 @@ def main(argv: list[str]) -> int:
             if gx == 0xFFFF:
                 continue
             gy, gf, go = ring_line(gq[6 * sl + 3]), gq[6 * sl + 4], gq[6 * sl + 5]
-            if 32 <= gjob <= 42 and gq[12] == sl:
+            if 32 <= gjob <= 43 and gq[12] == sl:
                 gn_busy.append((gx, gy, 18, 16))
             pic = gpics[gf & 3]
             m = pic != 255
             stage = stage.copy()
             paste(gy, gx + go, pic, m)
-            if not (32 <= gjob <= 42 and gq[12] == sl):     # (its job under way: its boxes unchecked)
+            if not (32 <= gjob <= 43 and gq[12] == sl):     # (its job under way: its boxes unchecked)
                 gn_draw.append((gx + go, gy, pic))
-        if 32 <= gjob <= 39:
+        if 32 <= gjob <= 42:
             gn_busy.append((gq[18] | gq[19] << 8, ring_line(gq[20]), gq[21], gq[22]))
     pv_draw, pv_bad = [], []
     if "pv_slot" in lab and rfq.exists():
