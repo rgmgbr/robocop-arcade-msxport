@@ -2137,6 +2137,12 @@ do not animate on map 2). checkframe's model leaves the characters' pixels out w
 the HB-F1XDJ and the C-BIOS MSX2, 79 of 80 failing without the masks; the pass costs the Expert 0.5 ms a picture with
 no piece in view, 2.8 ms with two (mean), about 9 ms while RoboCop's boots and a thug's feet are masked. The VDP's
 pictures (the bike, the taker, the drum, D's projectiles) still draw over the pieces (build/archive/m2/f5/b5.md).
+- **b5's gate** (build/m2/f5/b5/gate_b5 against ref_b4h; game_b5 b9cf3242..., game_b5c 396ba520...): FAIL, 21 PASS,
+  3 FAIL, 4 parted. Every picture exact (map 1 61, maps 2/3/5 92, the light 20, the cheat chain 8), the VDP rules PASS,
+  map 2's same-logic replay on the Expert the same over its 1,528 ticks. Parted at known VDP gates (e_n1, x_n1, x_n2,
+  x_n5: the fixed code's +53 bytes). **Speed FAIL on map 2's m2 window: 5-10 % fewer ticks/s on every machine**
+  (the Expert -9.9 %, the HB-F1XDJ -5.3 % and its longest tick 10 VBLs against 8): item 1's pass. Items 2 (the
+  bike's gaps) and 3 (6.2 item 6) not done. Room: fixed 464 (441), FAR2 734, FAR7 6,485 free; ROM 181 of 256 banks.
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
