@@ -2319,6 +2319,16 @@ ledge thrower stays the whole fight (Expert, 3354). Departs from the arcade: one
 enemy holds the slot up high (the ledge thrower, record 60: no rider came in these three runs), the passengers one at a
 time, the arena's late enemies dropped at the van's spawn (build/archive/m2/f5/b6b.md).
 
+**b6b item 2, the riders (VN-18, VN-19; checked, no code):** rider 1 (lab build/m2/f5/b6b/lab1 e_r1, the slots emptied
+at T + 60 by the lab so that he comes): bursts of 4 type-2 bullets 3 ticks apart every 35 ticks, each with its sound,
+aimed by his distance; the first at T + 80 (the arcade's T + 81: a tick early, I: the script's first action counts the
+spawn tick; o1_tick is every $01's, left as it is). Rider 2 comes after rider 1's death: one type-1 bullet 16 ticks
+after he came (his 31-tick period not met: shot first). On the roof at the van's x - 40, y 655 through the drive, the
+fall, the stop, the unloading and the clear (e_w2, e_w3, x_w3: the lab keeps his energy). Shot: a $02 32 px higher
+with the hop, but 183 px on in 61 ticks and falling past the street (the arcade: about 114 px, behind the van, 56
+ticks): for the audit. Under the cheat build's INVULN his energy stayed 40 under every bullet: b6's lab ROMs lacked
+--invuln (its labrom_cmds.txt), there was no leak.
+
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
