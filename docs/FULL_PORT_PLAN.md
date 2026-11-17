@@ -2552,6 +2552,35 @@ For the next step, with b6b's "D's projectiles over the van" (build/archive/m2/f
   one cell with its core by HMMM, e_v3_vn_1863 (I: 0.6-1.0M); then b6g, the riders (the user's (c)), $19 with $1A,
   the passengers masked behind the body.
 
+**b6x item 1 (2026-11-17): test101's crash on the turbo R, sat_buf's rows past SB_ROWS over ty_idx.**
+- **The cause** (V, the main thread: build/m2/f5/b6x/crash/NOTES.md): robo_sprites' first pass gave the enemies a room
+  of 32 rows after RoboCop's. sat_buf holds SB_ROWS 43 rows (sized for one enemy: MAXEN 14 + MAXSPR 20 + EB_N 6 +
+  NSHOTS 3), and his 20 with the two slots' 14 each can pass it. With his 19 and their 25, en_emit wrote a 44th row
+  at E6ACh: x E7h over ty_idx[0] (ty_any), its pattern 78h over ty_idx[1]. On map 1 en_move's hook then mapped bank 0
+  at A000h and ran it.
+- **The fix** (6e530e3, msx/robosprites.asm rsm0): the first pass's room is min(32, SB_ROWS - n_robo), set after
+  robo_rows (which does not read b_room). +11 bytes of fixed code. The logic is the same whenever the rows fit.
+- **Proved** (V, build/m2/f5/b6x/item1; the probe is rw_on in build/m2/f5/b6x/lab/b6xlab.tcl: n_robo + n_en at
+  budget's entry, and a write watchpoint on ty_idx..+63). The user's replay test101c_fsa1gt_freeze.omr gave 627
+  ticks of keys (tr.tcl's record format). Played on a fresh FS-A1GT:
+  - test101's cheat build (b9ae64be) and main's (5e44da01): 44 rows at tick 626 (19 + 25), and en_rows' three
+    writes at E6ADh-E6AFh (E7h, 78h, 0), as in the user's session;
+  - the new build (dcae831f): 43 rows at most (19 + 24), and no write but restart's zeroing and the type hooks'
+    INC/DEC tests, which keep the value;
+  - the pictures at ticks 624-627 are exact under checkframe. Tick 626's is the same as main's (slot 0's picture
+    11, its pairs cut ffh); main crashes before tick 627's.
+- **sat_buf's other writers** (read, V): none can pass SB_ROWS, so none changed.
+  - The second pass's room (rs_room) is 32 less his rows, the marker's and SPR0 (rows_sum(r_nb) = n_robo: bud_scan
+    and robo_rows count every entry of his record), or SB_ROWS - n_robo with a split.
+  - x_pjr's tiers stay within the 32 (wl_hi). With a split, it writes only the projectiles x_sw_plan kept: pl_build's
+    C over SB_ROWS, and pl_greedy's PL_MX < SB_ROWS. A re-emission after the plan never has more rows than the plan
+    counted: cuts and a slot giving way only remove rows, and the first pass's room is never under the two slots' 28.
+  - The ITEM marker's rows are in mk_rows (BUD+212), never in sat_buf.
+  - x_shk_sat, x_bud and sat_rows read or rewrite rows in place, within the counts.
+- **Main's gate courses** (V, the probe on the gate and cheat lists of game_test93 and game_test93_cheat,
+  build/m2/f5/b6x/item1/mainrows): 40 rows at most (map 3: g_m3, x_m3), never over 43. The user's course is the only
+  one seen to pass it.
+
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
