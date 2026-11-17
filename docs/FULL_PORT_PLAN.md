@@ -2162,6 +2162,12 @@ pictures (the bike, the taker, the drum, D's projectiles) still draw over the pi
   ($89D2-$89F6: a solid of kind 0). Read against REA only: no scripted walk reaches x 1100 (m2kr, m2k to 260 s and
   m2s stop at camera 378-394, rx 770-786), so T5-01 to T5-07 are not checked at run time; T5-05 (record 67 from
   the left) not examined.
+- **b5b's gate** (build/m2/f5/b5b/gate_b5b against ref_b4h; game_b5b 25e82947..., game_b5bc 832d04b0...): FAIL, 21
+  PASS, 3 FAIL, 4 parted. **15 of 92 map 2/3/5 pictures differ**: every machine's m2 dumps at 52-56 s, RoboCop walking
+  left over piece (640, 472) near the screen's left edge, his boots' lower lines (the rewrite's fault, b5 was exact;
+  lab builds m4, m5, m8 fail them too). Map 2's m2 rows within 5 % (Expert -4.0 %, HB-F1XDJ -2.2 %, FS-A1GT -3.0 %,
+  C-BIOS MSX2 -4.2 %, MSX2+ -3.5 %); speed/stops FAIL only on moved courses as b5's gate; same logic e_n2, e_n3, e_n5,
+  x_n3 over every tick. Item 3 not started; the stack not measured. Not ready to merge (build/archive/m2/f5/b5b.md).
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
