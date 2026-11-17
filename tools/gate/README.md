@@ -90,6 +90,13 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   against ref_cf4b was FAIL (22 PASS, 4 FAIL, 2 parted), each difference judged in docs/FULL_PORT_PLAN.md, "b4f
   MERGED": map 1's x_m1_042, the ITEM marker's top row, on a course moved by timing (open: product or model); map
   2's start +50 ms (the set-up upload); holds and stops from D's VDP timing.
+  `ref_b6f_omsx22.tsv`: main's build after b6f item 0 (590cc23: two grenades' caches kept apart, the picture off
+  through the scratch; game_g0.rom 4754a7ad..., its cheat build 8097b354..., openMSX 22.0; build/archive/m2/f5/b6f.md,
+  run build/m2/f5/b6f/gate_f; report.py needs build/conv/m27/drum.npz, stage2.pieces and van.npz). Its verdict against
+  ref_b6x was FAIL (26 PASS, 3 FAIL, 1 parted), judged in docs/FULL_PORT_PLAN.md, "b6f item 0 MERGED": map 2's boss
+  frames 13 of 26 (the known class); e_m5 54-92 a hold of 6 passes at camera 454 behind the field objects' jobs (a
+  worst case of the V9938's page build that the moved course met: this row keeps it, for the perf step); x_f5 parts
+  at fo_free.
   `ref_b6x_omsx22.tsv`: main's build after b6x (82f99b8: sat_buf's rows bounded, the turbo R crash of test101; the
   camera's y never enters an empty front block, task_06's rows; game_x2.rom 087c2269..., its cheat build cc208512...,
   openMSX 22.0; build/archive/m2/f5/b6x.md, run build/m2/f5/b6x/gate_x2; report.py needs build/conv/m27/drum.npz,
@@ -213,7 +220,7 @@ them in the shell.
    and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
    glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_b6x_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_b6f_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference
