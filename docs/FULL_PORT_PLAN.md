@@ -2352,6 +2352,20 @@ saw too). Item 4 (the van's picture) not started.
   rows, holds and stops, e_m3's +50 ms: moved courses (I). Same logic: e_n2/x_n2 part at a known VDP gate (371, 401: the
   crates' explosion), e_n1 at 1224, x_n5 at 443; e_n3, x_n3, e_n5 over every tick (build/archive/m2/f5/b6b.md).
 
+**b6c item 1, map 3's standing picture (a latent fault of item D, main's code; fixed on every map):** c_m3's 9 pixels
+were the lower rows (6-10) of his up-right shot's picture, drawn by D at tick 450 (49.08 s) and never erased, then
+carried by the page builds to (27-32, 31-34). The chain (lab build/m2/f5/b6c/lab1, the commands traced): pv_vdp set
+bp_req for a page build's bands under way, the bands ended on their own and bp_req stayed set; the VBL stopped D's own
+copy to page 1 (cmd_stop, R#18) and cmd_kick's band_grow cut it into 6-line bands (cmd_left 17); D's next wait
+(vdp_busy) parked those bands as the build's (bp_sv); at the job's end pv_unpark put them back and pv_rest recorded them
+as another object's write over the box (pv_due bit 4); x_pv_fix then redid the copy's rows from D's scratch, where the
+projectile was drawn, into the box's cache; the next job restored the old box from that cache: the picture stayed.
+msx/pvdp.asm (FAR4, +11 bytes): pv_vdp clears bp_req once the VDP is idle (the request served), and pv_unpark finishes
+D's own bands before the job ends, so no park takes them for a build's. Main has the same code (pvdp.asm and vdp.asm
+unchanged on b6): its course on the same keys and seed shows no such park (0 in 7 gate scenes of main's build), the
+fault latent. Fixed build: 0 of D's commands parked, 351 of D's commands cut by the VBL none with the request set, the 16
+map 3 dumps of c_m3 and e_m3 exact (build/archive/m2/f5/b6c.md).
+
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
