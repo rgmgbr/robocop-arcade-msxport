@@ -116,7 +116,7 @@ def crates_inc(prefix: Path, out: Path, ground=None) -> None:
     out.write_text("\n".join(lines) + "\n")
 
 
-ZERO_OK = {"TAGSPR",          # the labels whose value 0 is meant (the check after the assembly)
+ZERO_OK = {"VP_BODY", "TAGSPR",          # the labels whose value 0 is meant (the check after the assembly)
     "AN_B0_38", "AN_COL", "AN_R0", "DR_ON", "FV_LO", "HC_BLANK", "HUD_P5", "HUD_POW_X", "RSPR0", "SPR0", "TAG",
     "CHEAT", "INVULN", "LAB", "SO_TYPE", "DFL_ON", "DF_R0", "DF_C0F", "PCK_R",
 }
@@ -715,7 +715,8 @@ def main(argv: list[str]) -> int:
             lines += [f"        db {mcols}             ; map {num}",
                       f"        dw {mcols * 2}, {mcols * 16 - 256}, {256 + 16 * mcols}",
                       f"        db 0, {bank_of[f'M{num}']}, {sb}, {nrec}, {st_tune[num]}, {st_min[num]}, 0",
-                      f"        db {xbank}, 0, {bank_of['EN2'] if num in en2_maps else 0}"]
+                      f"        db {xbank}, {'FAR7_BANK' if num == 2 and len(fars) >= 7 else 0}, "
+                      f"{bank_of['EN2'] if num in en2_maps else 0}"]       # (F5's b6: map 2's boss, msx/van.asm)
         else:
             lines.append(f"        ds 17, 0           ; map {num}: not converted yet")
     (out.parent / "stages.inc").write_text("\n".join(lines) + "\n")
@@ -737,6 +738,10 @@ def main(argv: list[str]) -> int:
         else:
             lines.append("        db 0\n        dw 0")
     (out.parent / "pieces.inc").write_text("\n".join(lines) + "\n")
+    for name, path, _ in blob_at:               # (F5's b6) a blob's table for a far bank (tools/msxvan.py's
+        tab = path.with_name(path.stem + "_tab.inc")   # van_tab.inc: msx/far7.asm includes it)
+        if tab.exists():
+            (out.parent / tab.name).write_text(tab.read_text())
     # st_tab2's rows (msx/gameinit_far.asm; ST2_LEN 14), maps 1-7: the rows, the flags (bit 0: the
     # vertical scroll, R#23, the HUD in page 3), the view's first line under the arcade's camera (its
     # 200 of the arcade's 240: 34, or 48 where the camera keeps his feet 240 lines down), the camera's

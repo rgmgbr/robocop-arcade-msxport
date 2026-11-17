@@ -2254,6 +2254,18 @@ pictures (the bike, the taker, the drum, D's projectiles) still draw over the pi
 - **TEST99 SENT** (build/msx/ROBOCOP_ARCADE_test99.ROM c4805584..., cheat 7f837170...; TAG=99 from 5ef1ad8).
 - Costs: b5 540k, b5b 631k, b5c 437k.
 
+**b6 item 1, the van's pictures and their home (branch b6; build/archive/m2/f5/b6.md):** tools/msxvan.py (`make m27van`,
+the blob VAN27) converts the arcade's body, wheels (each wheel its own piece: the two differ), window gunman, his flash,
+door and smoke (one cloud, drawn at its three places) at 100 %, each pixel to map 2's entry 1-14 nearest in CIELAB with
+the converters' hue weights and lightness guard (no new colour; the olive body 5a5a47 -> 221, its greys -> 222, 333);
+16 pieces, 13,696 bytes; preview build/m2/f5/b6/van.png (the arcade's beside the MSX's, 3x). Its home from the boss
+point: the display page the view does not show (the V9958's ring half, page 1; the V9938's page not shown: the camera
+never moves again) holds the job's scratch (186 x 104), the background of the van's band built from the tile cache (x
+72-255 of lines 125-228, the same place as on the shown page) and most pieces; page 2's tile rows 4-5 the body's top 32
+lines and the gunman: the street actor's home is not taken, so a motorcycle still riding keeps its own. Its code in FAR7
+(msx/van.asm, map 2's boss bank st_bbank, reached from msx/ed209.asm through the fixed code's bb_call); sounds $19 and
+$1A added to map 2's effects (tools/msxsfx.py: 57 banks).
+
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
