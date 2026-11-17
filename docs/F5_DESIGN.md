@@ -754,6 +754,13 @@ a flip, about 4 % of the fight's pictures) and three more faults the dense check
 - A command not cut into bands leaves no band height of an earlier one (msx/vdp.asm band_cut, pvdp.asm pv_iss): the
   VBL's band_grow cut D's own copies by it when the V9938's split stopped them, their rest issued after the beam.
 
+**b6w: the game's ticks in the fight.** D's job parks the van's bands as it parks a page build's (pv_vdp): b6v let
+it wait for the van's whole command (the restore's 13 bands), the Z80 idle meanwhile. A parked van command is never
+recorded for a repair when its bands come back (pv_rest): cmd_own (msx/ram.inc, the byte between last_cmd and
+cmd_left, so parked with them) is vdp_cmd_go's copy of vf_own. Recorded, the repair took the restore's clean
+background into the caches of the boxes on the page shown: holes in the van after D's next move. b6v's Expert hang
+with the park did not come back (four dense runs of the fight; item 1's band height fix is one of the differences).
+
 ### 6.7 Map 2's VDP objects
 
 **The hostage taker $03** (a mover, class "taker", in the street slot):

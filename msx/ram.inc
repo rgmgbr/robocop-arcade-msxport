@@ -89,6 +89,7 @@ isr_own:   equ VARS+151        ; 1: our interrupt routines take the interrupts (
 sh_tab:    equ VARS+152        ; NSHOTS x 4: the shots' rows (y, x, pattern, kind; y HIDE_Y: none)
                                ; (VARS+164 to +167: r_kfrom, r_kv above)
 last_cmd:  equ VARS+168        ; 15 bytes: the VDP command issued last, its band (msx/vdp.asm)
+cmd_own:   equ VARS+183        ; (b6w) 1: last_cmd is map 2's van's (vf_own as vdp_cmd_go took it; parked with it)
 cmd_left:  equ VARS+184        ; word: the lines of a cut command after the band under way
 cmd_bh:    equ VARS+186        ; its bands' lines
 cmd_gate:  equ VARS+187        ; 1: no command may start (from the split's R#18 to the VBL's writes)

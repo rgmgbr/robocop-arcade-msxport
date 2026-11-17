@@ -401,11 +401,8 @@ pv_free:                        ; Z: the job may run (cf2e: always; cf2d's waite
 pv_vdp:                         ; the VDP for the job: a page build's bands under way parked at the end of
         ld (ix+PVF_VDP),1       ; this one (vdp_busy, F5_DESIGN 6.5), the Z80 waiting for it; and idle (cf2e:
         ld a,(is9958)           ; not a command whose repair is due, nor one parked already: their bands go on)
-        or a                    ; (b6v) Nor while map 2's van has two pages (vf_on): no page is built then, the
-        jr nz,pvv1              ; bands under way are the van's (parked, they came back with D's own band height,
-        ld a,(vf_on)            ; a band over a frame long, stopped at every split for ever: the Expert's hang)
-        or a
-        jr nz,pvv1
+        or a                    ; (b6w) map 2's van's bands too (vf_on): b6v let D wait for all of them, the Z80
+        jr nz,pvv1              ; idle up to the van's whole command (its restore 13 bands)
         ld a,(pv_due)
         and 010h
         jr nz,pvv1
@@ -451,6 +448,9 @@ pv_unpark:                      ; the job's end: the build's bands back when par
         jp vdp_busy             ; (idle, cmd_left nonzero: its next band issued)
 
 pv_rest:                        ; (cf2f, case 1) a command parked across the job was not recorded (no box on
+        ld a,(cmd_own)          ; (b6w: but never map 2's van's: its last step draws the projectiles over its
+        or a                    ; rectangle itself; recorded, the repair took its restore's clean background
+        ret nz                  ; into the caches of the boxes on the page shown: holes in the van after D)
         ld a,(pv_due)           ; its lines when it was issued), but its bands to come may meet a box the job
         and 010h                ; drew since (a switch-in, a move): a read would take the projectile into its
         ret nz                  ; copy (ED-209's scratch, then its cache: a ghost), a write would cover it and
