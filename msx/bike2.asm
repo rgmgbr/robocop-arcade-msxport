@@ -1,0 +1,285 @@
+; msx/bike2.asm (included by msx/far7.asm, run from FAR7_BANK at A000h; F5's b5b): the motorcycle (type $05) in
+; maps 2-7 (MAP2_TRUTH.md 4.7, T5-01 to T5-07; REA obj_05 $85C6, its actions at $8B38: 2 $8706, 3 $86DE,
+; 5 $8A20, 6 $8988; its script $8B50: (5, FF), (6, FF)). Map 1's x_bk_ai (msx/bike.asm, RAM3) with map 2's rules;
+; the turn (action 2), the wheels, its speeds towards RoboCop and the view's edge are map 1's (msx/bike.asm bk_a2,
+; bk_anim, bk_toward, bk_edge, copied here as b2_*: RAM3's labels are not the far banks'):
+; - action 5 ($8A20): on the ground, not jumped yet, the cell 72 px ahead at its own y with $81 in its low byte
+;   (a crate's, a drum's or the bar's box, a step of the street: msx/obj01.asm gnd_probe 3) makes it jump
+;   ($8AC6, T5-01, T5-04), before the rule of RoboCop within 72 px ahead; a wall met by its move four ticks in a
+;   row (+$2D: msx/obj01.asm o1_wall, 42 px ahead, the type's probe at $7A84) is action 3 ($8B12-$8B2E);
+; - action 3 ($86DE): the script from its first step (the tick after: action 5 again, not jumped);
+; - action 6 ($8988): on the ground, the cell 72 px ahead at its y exactly $181 (a crate's or a drum's box: a
+;   solid of kind 0) makes it jump, each time ($89D2-$89F6); the tick of a jump turns no wheel ($8A18).
+; Every tick the move's wall flags are read and cleared (en_land bits 1-2: obj_after's start, $76AE).
+
+x_bk2:                          ; (msx/isr.asm bk_ai_x, type $05 in maps 2-7) its tick
+        call bk2_tick
+        ld hl,en_land
+        ld a,(hl)
+        and 0F9h
+        ld (hl),a
+        ret
+
+bk2_tick:
+        ld a,1                  ; (drawn into the play field by the VDP: msx/bikevdp.asm)
+        ld (en_hid),a
+        ld a,(en_dead)
+        or a
+        ret nz
+        ld a,(en_ticks)         ; the script's next step when its ticks run out: (5, 255), (6, 255)
+        or a
+        jr nz,bk21
+        ld a,(en_scr)
+        cp 2
+        ld a,5
+        jr c,bk20
+        ld a,6
+bk20:
+        ld (en_act),a
+        ld a,255
+        ld (en_ticks),a
+        xor a
+        ld (en_ph),a
+        ld (en_anim),a
+        ld hl,en_scr
+        inc (hl)
+        inc (hl)
+        jr bk22
+bk21:
+        inc a                   ; (255: until an action ends it)
+        jr z,bk22
+        ld hl,en_ticks
+        dec (hl)
+bk22:
+        ld a,(en_act)
+        cp 2
+        jp z,b2_a2
+        cp 3
+        jp z,bk2_a3
+        cp 6
+        jp z,bk2_a6
+bk2_a5:                         ; action 5: on its back wheel towards him, the jumps, the turn, the walls
+        ld a,(en_ph)
+        or a
+        jr nz,b25a
+        inc a
+        ld (en_ph),a
+        xor a
+        ld (en_burst),a         ; (+$3E: not jumped yet)
+        ld (en_nshot),a         ; (+$3F: the ticks blocked)
+        ld hl,0800h
+        call b2_toward
+        ld a,3
+        ld (en_frame),a
+b25a:
+        ld a,(en_air)           ; (in the air: en_move flies it)
+        or a
+        ret nz
+        call b2_edge
+        jr nz,b25b
+        ld a,2                  ; at the view's edge: the turn
+        ld (en_act),a
+        xor a
+        ld (en_ph),a
+        ret
+b25b:
+        ld a,(en_burst)
+        or a
+        jr nz,b25_anim
+        call bk2_ahead          ; ($8AA6-$8ACA) the cell 72 px ahead: $81 in its low byte
+        cp 3
+        jr z,b25_jump
+        ld hl,(en_x)            ; ($8ACC) within 72 px of him ahead (or passed)
+        ld de,(rx)
+        ld a,(en_face)
+        or a
+        jr z,b25r
+        ex de,hl                ; going left: no jump while x >= his x + 72
+        ld bc,72
+        add hl,bc
+        ex de,hl
+        or a
+        sbc hl,de
+        jr nc,b25_anim
+        jr b25_jump
+b25r:                           ; going right: no jump while x < his x - 72
+        ex de,hl
+        ld bc,-72
+        add hl,bc
+        ex de,hl
+        or a
+        sbc hl,de
+        jr c,b25_anim
+b25_jump:
+        call bk2_jump
+b25_anim:
+        call b2_anim
+        ld hl,en_nshot          ; ($8B12) a wall in its last move: four ticks in a row, action 3
+        ld a,(en_land)
+        and 2
+        jr z,b25_free
+        inc (hl)
+        ld a,(hl)
+        cp 4
+        ret c
+        ld a,3
+        ld (en_act),a
+        xor a
+        ld (en_ph),a
+b25_free:
+        ld (hl),0
+        ret
+
+bk2_a3:                         ; action 3 ($86DE): the script from its first step, its ticks run out
+        xor a
+        ld (en_ticks),a
+        ld (en_anim),a
+        ld (en_scr),a
+        ret
+
+bk2_a6:                         ; action 6: 6 px a tick towards him, a crate or a drum 72 px ahead jumped
+        ld a,(en_ph)
+        or a
+        jr nz,b26a
+        inc a
+        ld (en_ph),a
+        ld (en_frame),a
+        ld hl,0600h
+        call b2_toward
+b26a:
+        ld a,(en_air)
+        or a
+        jp nz,b2_anim
+        call bk2_ahead
+        cp 3
+        jp nz,b2_anim
+        call sd_in              ; (exactly $181: a solid's ground box there, Z, A the solid; of kind 0)
+        jp nz,b2_anim
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld de,PAL_RAM+SDR_OBJ+SO_KIND
+        add hl,de
+        ld a,(hl)
+        or a
+        jp nz,b2_anim
+bk2_jump:                       ; the jump: 9 px a tick up, sound $16
+        ld a,016h
+        call sfx
+        ld a,1
+        ld (en_air),a
+        ld (en_burst),a
+        ld hl,-0900h
+        ld (en_vy),hl
+        xor a
+        ld (en_yf),a
+        ret
+
+bk2_ahead:                      ; A = the ground (gnd_probe) at the point 72 px ahead of it on its way, at its own
+        ld hl,(en_x)            ; y; HL = that x, DE = its y
+        ld de,72
+        ld a,(en_face)
+        or a
+        jr z,bka1
+        ld de,-72
+bka1:
+        add hl,de
+        ld de,(en_y)
+        push hl
+        call gnd_probe          ; (BC, DE kept)
+        pop hl
+        ret
+
+; --- map 1's, from msx/bike.asm (RAM3)
+b2_anim:                        ; $8948: its wheels, every 3 ticks
+        ld hl,en_fire
+        inc (hl)
+        ld a,(hl)
+        cp 3
+        ret c
+        ld (hl),0
+        ld a,(en_frame)
+        dec a
+        xor 1
+        inc a
+        ld (en_frame),a
+        ret
+
+b2_a2:                          ; action 2: the turn, facing the camera; 4 ticks, then the script
+        ld a,(en_ph)
+        or a
+        jr nz,b2a_
+        ld a,040h               ; (the turn: sound $40)
+        call sfx
+        ld a,1
+        ld (en_ph),a
+        xor a
+        ld (en_nshot),a         ; (+$3C)
+        ld a,5
+        ld (en_frame),a
+        ld hl,0800h             ; 8 px a tick, its way kept
+        ld a,(en_vx+1)
+        bit 7,a
+        jr z,b2s_
+        ld hl,-0800h
+b2s_:
+        ld (en_vx),hl
+b2a_:
+        ld hl,en_nshot
+        ld a,(hl)
+        cp 4
+        jr nc,b2end_
+        inc (hl)
+        ret
+b2end_:
+        xor a
+        ld (en_ticks),a
+        ret
+
+b2_toward:                      ; HL = a speed (8.8): x speed towards him, its facing (1: left)
+        push hl
+        ld hl,(rx)
+        ld de,(en_x)
+        or a
+        sbc hl,de
+        pop hl
+        ld a,0
+        jr nc,bt1_
+        ex de,hl                ; he is left of it
+        ld hl,0
+        or a
+        sbc hl,de
+        inc a
+bt1_:
+        ld (en_vx),hl
+        ld (en_face),a
+        ret
+
+b2_edge:                        ; Z: at the view's edge in its way (left: x <= the camera + 48; right:
+        ld hl,(cam_x)           ; x > the camera + 208; the camera, the view's left edge, is cam_x + 256)
+        ld de,(en_x)
+        ld a,(en_face)
+        or a
+        jr z,be_r_
+        ld bc,256+48
+        add hl,bc
+        or a
+        sbc hl,de
+        jr c,be_no_
+        xor a
+        ret
+be_r_:
+        ld bc,256+208
+        add hl,bc
+        or a
+        sbc hl,de
+        jr nc,be_no_
+        xor a
+        ret
+be_no_:
+        or 1
+        ret
+

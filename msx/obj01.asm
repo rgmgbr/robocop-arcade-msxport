@@ -419,10 +419,18 @@ o1_wall:                        ; (en_move, type $01; b4e, T1-07) HL = the new x
 ow1:
         push de
         push hl
-        ld de,10
+        ld de,10                ; (the type's probe, $7A5C's lists: $01 10 px ahead, $05 42: b5b)
+        ld a,(en_type)
+        cp 005h
+        jr nz,ow1a
+        ld e,42
+ow1a:
         bit 7,b
         jr z,ow2
-        ld de,-10
+        ld a,e
+        neg
+        ld e,a
+        ld d,0FFh
 ow2:
         add hl,de
         call o1_ny

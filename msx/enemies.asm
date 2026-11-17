@@ -382,7 +382,10 @@ em1:
         ld hl,(en_x)
         adc hl,bc
         ld a,(en_type)          ; (b4e, T1-07) type $01 in maps 2-7: obj_after's wall probe (msx/obj01.asm
-        dec a                   ; o1_wall: HL the x to keep)
+        cp 001h                 ; o1_wall: HL the x to keep); b5b: the motorcycle's too ($05, 42 px ahead)
+        jr z,em_w
+        cp 005h
+em_w:
         call z,o1_wall
         ld (en_x),hl
         ld de,(cam_x)
