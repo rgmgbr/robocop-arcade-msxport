@@ -1117,8 +1117,31 @@ vp1:
 
 ; --- its job's steps (bb_call from msx/ed209.asm x_ed_feed, A = ex_job; the VDP idle): 1 the union's
 ; background from FP into the scratch; 2 the pieces, one a call; 3 the scratch onto the shown page; 4 its
-; end. 20 on: the set-up's background, a tile a call
+; end. 20 on: the set-up's background, a tile a call.
+; (b6d) The pump's rule (msx/isr.asm pump): a step issues VDP commands only and keeps IX. Its callers hold IX
+; across it (robo_rows his record's entries, eb_update the bullet) and may be writing a VRAM stream (ru_pat his
+; patterns, enu2 an enemy's, the HUD's cells). b6's steps broke both: vf2 left IX on vj_l (his rows read from
+; the van's list: RoboCop vanished into garbage while the van drove), and the set-up's tile step can load a
+; tile by the CPU (tc_get), moving the VRAM address of the stream under way (his patterns or an enemy's
+; written into the tile cache). So IX is kept, and the set-up's steps run from feed_step only.
 x_vb_feed:
+        cp 20
+        jr c,xvf1
+        ld hl,2                 ; (bb_call's caller's return on the stack: the pump's, pmp_fed, or feed_step's)
+        add hl,sp
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ld hl,pmp_fed
+        or a
+        sbc hl,de
+        ret z                   ; (from the pump: not now)
+xvf1:
+        push ix
+        call xvf0
+        pop ix
+        ret
+xvf0:
         cp 20
         jp nc,vq_tile
         dec a

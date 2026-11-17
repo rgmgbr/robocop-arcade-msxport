@@ -352,6 +352,7 @@ pmp_k:
         ld a,FAR_BANK
         call mapa
         call ed_feed
+pmp_fed:                        ; (b6d: msx/van.asm x_vb_feed knows the pump's call by this return address)
         pop hl
         ld a,l
         call map8

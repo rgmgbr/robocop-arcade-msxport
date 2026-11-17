@@ -2424,6 +2424,25 @@ For the next step, with b6b's "D's projectiles over the van" (build/archive/m2/f
   screen shows "TEST00", the tag's two digits).
 - Costs: b6 607k, b6b 491k, b6c 453k.
 
+**b6d item 0 (2026-11-17): RoboCop vanished into garbage in the van fight (the user's test100, an MSX2+).**
+- **The cause** (b6's msx/van.asm, its picture's job steps through the pump; msx/isr.asm pump's rule: a step issues
+  VDP commands only and keeps IX):
+  - vf2 (a piece of the van) left IX on the van's list vj_l. robo_rows holds IX on his composition's entries
+    across its pump call, so his rows were read from the van's list: off-screen or misplaced rows with wrong
+    patterns for that picture. eb_update holds IX on the bullet across its pump too (its loop then walked the
+    van's RAM);
+  - the set-up's tile step (ex_job 20 on) can load a tile by the CPU (tc_get). Through the pump it ran inside his
+    patterns' upload (ru_pat) and an enemy's (enu2) on the Expert (lab l6), moving their VRAM address: the rest
+    of the stream went into the tile cache.
+- **The fix** (FAR8 only: every other bank byte for byte main's): x_vb_feed keeps IX, and runs the set-up's steps
+  only from feed_step (the pump's call known by its return address, the new label pmp_fed: no byte of fixed code).
+  The other steps the pump runs (ED-209's, the grenades', the explosion's, the movers', the drum's) keep IX and
+  write no VRAM by the CPU (the movers' loads wait for the tick: bk_feed).
+- **Checked** (dumps at every picture from T through the fight, 400 a run, the cheat build, checkframe; lab
+  build/m2/f5/b6d/item0): pictures with RoboCop's box wrong, main -> b6d: Expert 31 -> 0, HB-F1XDJ 70 -> 0,
+  FS-A1GT 10 -> 0. Left: small strips at screen y 145-147 (D's shots under the van's copy, b6c's open pixel:
+  item 1) and, on the FS-A1GT, the set-up's pictures where checkframe draws no scenery (main's and b6d's alike).
+
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
