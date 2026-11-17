@@ -22,8 +22,8 @@ set ::GT_PICO {0xB800 0xBFFF}      ;# the MSX Pico+ rule: nothing read there whi
 set ::GT_Z80 3579545               ;# the Z80's clock every run has (Hz)
 set ::GT_BANKS {main far far2 far3 ram2 snd}
 # the far banks a build has only when its labels say so (FAR<n>_BANK: room r1 opened FAR4 and FAR5,
-# F5a's type bank is FAR6, map 2's boss FAR7); test92 and the builds before r1 have none of them
-set ::GT_FAR_OPT {far4 far5 far6 far7}
+# F5a's type bank is FAR6, map 2's scenery pieces FAR7, its boss FAR8); test92 and the builds before r1 have none of them
+set ::GT_FAR_OPT {far4 far5 far6 far7 far8}
 
 # The labels the gate reads, by labels file: main is game_<name>.labels (the fixed code, the RAM, the
 # constants: every file repeats those), the others game_<name>.<bank>.labels (that bank's code).
@@ -436,4 +436,4 @@ proc gt_scene_run {scene seed end dumps tlat tln round extra} {
     }
 }
 
-foreach f {tl probes tr cheat queue} { source [file join $::GT_DIR $f.tcl] }
+foreach f {tl probes tr cheat boss queue} { source [file join $::GT_DIR $f.tcl] }

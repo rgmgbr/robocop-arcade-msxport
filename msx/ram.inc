@@ -578,6 +578,9 @@ tc_tile:   equ tc_slot+TC_TILES ; 2 x TC_SLOTS: each slot's tile (FFFFh: none)
 clr_ev:    equ tc_slot+43      ; the stage's clear (msx/far2.asm x_ed_clr; in ED-209's object, msx/ed209.asm
 clr_vt:    equ tc_slot+49      ;   EDO): its next event, the VBLs since the silence (word), vbl_count at
 clr_vl:    equ tc_slot+51      ;   the last tick
+VN_XW:     equ tc_slot+64+2     ; (F5's b6, map 2's van: msx/van.asm VN, in the tile cache's RAM from its
+VN_PS:     equ tc_slot+64+200   ;   set-up on) its x (word); 2 bytes: sprite slot 0's, 1's crew (FFh a passenger, 1 a rider, 0 none)
+VN_WO:     equ VN_PS+3          ;   (b6b) the street slot's passenger: the ticks left of its way out (msx/van.asm x_vb_run)
 tc_ref:    equ tc_tile+2*TC_SLOTS ; TC_SLOTS: the clock's reference bits
 tc_hand:   equ tc_ref+TC_SLOTS ; the clock's hand
 fo_cur:    equ tc_hand+1       ; field.asm: the object whose job runs,
@@ -841,7 +844,10 @@ PC_T4:     equ PC_RP+8
 ; painted after the round's start; 303 on the Expert by a condition on SP over every instruction too: at the deepest
 ; the stack holds the pass's returns (pq_blk, tpa_blk2) and two frames of the line interrupt's routine (PCM_ISR) with
 ; the music driver between them (build/archive/m2/f5/b5c.md)
-STK_DEEP:  equ 303
+; b6b (map 2's boss: the van's tick and job through bb_call, FAR8): 309 bytes on the Expert, 301 on the HB-F1XDJ, the
+; bw scene from the boss point to the clear's 250th tick, painted at T (build/archive/m2/f5/b6b.md); 72 bytes still lie
+; between the deepest (CE9Ah) and PCM_ISR's routine's end (CE52h)
+STK_DEEP:  equ 309
         if (DF_ANY+1 > 0F380h) | (cmd_bh-last_cmd-18) | (STK_TOP-STK_DEEP-32 < PCM_ISR+PCM_ISR_MAX) | ((w2_col&255)+32 > 256)
         error "msx/ram.inc: the variables past F37Fh (PV_END), last_cmd .. cmd_bh not 19 bytes, under 32 bytes between the stack's deepest (STK_TOP - STK_DEEP) and PCM_ISR's routine, or w2_col across a page"
         endif

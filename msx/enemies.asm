@@ -238,6 +238,20 @@ en_step:
         bit 5,a
         ret z
         endif
+        ld a,(cur_slot)         ; (b6b) map 2's van: the street slot's passenger on its way out of the van
+        or a                    ; (VN_WO ticks: msx/van.asm x_vb_run, obj_run_b $49B0) instead of its type's
+        jr nz,et0               ; tick, its move and its hits
+        ld a,(st_bbank)
+        or a
+        jr z,et0
+        ld a,(ED_PH)
+        cp 2
+        jr c,et0
+        ld a,(VN_WO)
+        or a
+        ld hl,van_wo
+        jp nz,bb_call
+et0:
         ld hl,(en_bounce)       ; bounced off him: it only slows down (obj_run_c)
         ld a,h
         or l
@@ -1208,6 +1222,13 @@ spt0:
         call en_spawn
         pop bc
         pop de
+        ld a,(st_bbank)         ; (F5's b6: map 2's van's children, its records 68 on: placed from it, as
+        or a                    ; made; tools/spawnlist.py VAN_CHILDREN)
+        jr z,spt_n
+        ld a,b
+        cp 68
+        jr nc,sp_came
+spt_n:
         ld a,c
         or a
         jr nz,spt_up
@@ -1285,6 +1306,43 @@ spt_gone:
         ld (en_on),a
         jp sp_turn
 
+vb_spawn:                       ; (F5's b6, en_spawn, IX -> the record) in map 2's van's fight (ED_PH 2-3): a child
+        ld a,(ED_PH)            ; (trigger x FFFFh: msx/van.asm queues them) at its x, y from the van's (x,
+        cp 2                    ; 735); its sprite slot marked FFh when it is a passenger (y - 24), 1 a rider
+        ret c                   ; (b6b), 0 when an enemy of the arena comes into it
+        ld a,(ix+3)
+        and (ix+2)
+        inc a
+        ld c,0
+        jr nz,vbs_m
+        ld hl,(en_x)
+        ld de,(VN_XW)
+        add hl,de
+        ld (en_x),hl
+        ld hl,(en_y)
+        ld de,735
+        add hl,de
+        ld (en_y),hl
+        ld a,(ix+8)
+        sub -24&255
+        sub 1
+        sbc a,a
+        ld c,1
+        jr z,vbs_m
+        ld c,a                  ; (a passenger: its way out first, 25 ticks: msx/van.asm x_vb_run)
+        ld a,25
+        ld (VN_WO),a
+vbs_m:
+        ld a,(cur_slot)
+        cp 2
+        ret nc
+        ld e,a
+        ld d,0
+        ld hl,VN_PS
+        add hl,de
+        ld (hl),c
+        ret
+
 sp_rec:                         ; A = a record: IX -> it (the map's list, SPN or S<n>, mapped at 8000h: far
         push af                 ; code at A000h may run while a record is in hand, docs/F5_DESIGN.md 5.1;
         ld a,(st_sbank)         ; map_word and snd_far put 8000h back)
@@ -1312,6 +1370,9 @@ en_spawn:                       ; A = a record (bit 7: a gunman's replacement): 
         ld hl,en_spawn4         ; working slot (obj_spawn $2822: the object from zero, then the record's
         call f4_jp              ; fields, frame 1: msx/cold_far.asm x_en_spawn, FAR4, room r2; IX -> the
                                 ; record at 8000h), then its type's hooks
+        ld a,(st_bbank)         ; (F5's b6) in a boss's fight: a child placed from it (vb_spawn)
+        or a
+        call nz,vb_spawn
         ld a,(en_type)          ; $01: its first action (+$18 FFh: a doorway) and its wait on map 2's rules
         cp 001h                 ; (msx/far6.asm ty_o1s; none in map 1, whose st_xbank is 0)
         call z,o1_spx

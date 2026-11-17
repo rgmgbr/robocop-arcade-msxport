@@ -2254,6 +2254,139 @@ pictures (the bike, the taker, the drum, D's projectiles) still draw over the pi
 - **TEST99 SENT** (build/msx/ROBOCOP_ARCADE_test99.ROM c4805584..., cheat 7f837170...; TAG=99 from 5ef1ad8).
 - Costs: b5 540k, b5b 631k, b5c 437k.
 
+**b6 item 1, the van's pictures and their home (branch b6; build/archive/m2/f5/b6.md):** tools/msxvan.py (`make m27van`,
+the blob VAN27) converts the arcade's body, wheels (each wheel its own piece: the two differ), window gunman, his flash,
+door and smoke (one cloud, drawn at its three places) at 100 %, each pixel to map 2's entry 1-14 nearest in CIELAB with
+the converters' hue weights and lightness guard (no new colour; the olive body 5a5a47 -> 221, its greys -> 222, 333);
+16 pieces, 13,696 bytes; preview build/m2/f5/b6/van.png (the arcade's beside the MSX's, 3x). Its home from the boss
+point: the display page the view does not show (the V9958's ring half, page 1; the V9938's page not shown: the camera
+never moves again) holds the job's scratch (186 x 104), the background of the van's band built from the tile cache (x
+72-255 of lines 125-228, the same place as on the shown page) and most pieces; page 2's tile rows 4-5 the body's top 32
+lines and the gunman: the street actor's home is not taken, so a motorcycle still riding keeps its own. Its code in FAR7
+(msx/van.asm, map 2's boss bank st_bbank, reached from msx/ed209.asm through the fixed code's bb_call); sounds $19 and
+$1A added to map 2's effects (tools/msxsfx.py: 57 banks).
+
+**b6 items 2 and 3, the boss point and the van (BP-01..03, VN-01..17, VN-22; msx/van.asm):** the camera's x at
+st_cam_max (1280) is T: the left lock every tick from T (cam_blk bit 2: $FFB540 |= 4), MQ_FADE, the background built
+from the tiles and the pieces loaded once no column, row or page job runs (5 ticks and 17 ticks in the lab), the boss
+tune and the van at T + 63 (it waits for its set-up), its first tick T + 64; the arena's enemies and the spawner go on.
+The drive, the coin flips (a 16-bit LFSR: the port's own coin), the wheels, the gun's countdown and the window gunman's
+shell (eb_fire type 5, direction 7, from x - 80, y - 48), the voice $4D at its ages 48, 112, 240, the hits at the cab
+window only (his shots: $1D and 1, weapon 2's 4 going on; his punch: $0B and 4), its touch (his loss 1, knocked back 48,
+24 ticks between touches), the flash (TNOT then TOR: every pixel 15, two ticks), the ENEMY bar (b_hp 12, b_step 1), 1,000
+points at D, the last drive step at D + 1, the smoke for good, the roll at 1.0 to x < 1440 (S: $19, $1A, the door), the
+door open at S + 8. Checked (lab build/m2/f5/b6/lab1, the bw scene extended, the Expert): the drive against van_truth's
+algorithm tick by tick (423 ticks, 0 mismatches; the flips only at the countdown's 80, 64, 16, 0), 12 jump shots kill
+it, S - D as the arcade's (20 for x 1458.75 at D + 1), the door 8 ticks after S. Its picture: a job a command a feeder's
+call (the union's background from FP into the scratch, the pieces LMMM, the scratch onto the shown page); tools/
+checkframe.py draws the van at its picture drawn (VN + 27) and leaves its union unchecked while its job runs.
+
+**b6 items 4 and 5, the riders, the passengers and the map's end (VN-18..21, EN-01..03; in part):** tools/spawnlist.py
+appends map 2's ten children (records 68-77: trigger x FFFFh, their x, y offsets from the van's; van_spawn's riders, then
+$9F5A's passengers); the fixed code's vb_spawn (en_spawn) places a child from the van and marks a passenger's sprite
+slot, sp_turn takes a child as made. The riders are queued at the van's spawn (the first to the slot up high, the
+second to the street's) and stay on its roof (the van moves them by its own pixels each tick, through the fall and the
+clear); the passengers are queued at S + 40 + 33 n (the slot by sp_slot's rule); the end: the eighth queued and none
+left in a queue or a sprite slot, then ED_PH 3 (the clock stopped, MQ_STOP, sfx 1, the clear's sequence of
+msx/far2.asm x_ed_clr: $4A, $4C, STAGE CLEAR, $3B, the shutter, map 3). Checked in the lab only with the sprite slots
+emptied at T + 60 (vn_free: the arena's street thug off the view's left and the ledge thrower held both slots for good
+in the run without it): riders shot (sound $49), eight passengers, the clear and map 3 on the Expert and the HB-F1XDJ.
+**Left for b6b:** the passengers' way out (obj_run_b: 16 ticks right at 2 px on y 711 behind the body, 8 falling; they
+come as their types at once, 24 px up), the slot cap against the arcade (the children wait for free sprite slots: with
+an arena enemy that never goes the map cannot end), the projectiles' and grenades' clear at C, $19 and $1A as one sound.
+
+- **b6's gate** (build/m2/f5/b6/gate_b6 against ref_b5; game_b6 789f3d6b..., game_b6c 74c5ff09...): FAIL, 20 PASS, 6 FAIL,
+  2 parted. Every picture exact (61 + 92 + 20 + the cheat chain), the VDP rules PASS, map 2's m2 window as main's
+  (Expert 14.6 ticks/s, HB-F1XDJ 18.0); map 1's longest tick +3-4 VBLs, holds and stops on moved courses (I: the fixed
+  code's +95 bytes). Same logic: e_n2/x_n2 stop at tick 1 on st_sn (the children; masked: PASS over every tick);
+  x_n5's unexplained parting at 442 came from sp_turn reading the record through IX after en_spawn: the child test
+  now goes by record index (play re-run on game_b6 e2987074...: x_n5 parted at a known VDP gate). The van's picture
+  takes 300-560 ms of VDP a picture on the V9938, 360 ms on the V9958 (2-3 pictures a second while it drives) and
+  tears (100 %; page flipping not built). FAR7 34 bytes under B800h: b6b goes to FAR8 (build/archive/m2/f5/b6.md).
+
+**b6b item 1, map 2's end in plain play (EN-01; the crew's slots):** the van and its code moved to a new far bank FAR8
+(msx/far8.asm, map 2's boss bank: FAR7 keeps the pieces and the bike, 2,638 bytes free). The arcade (REA t02_map2 $95EE,
+obj_new $5C00) makes the crew in free slots of its 30 and removes nothing at the boss point; the port's two sprite slots
+cannot hold the arena, two riders and the passengers, so: at the van's spawn the arena's enemies still waiting for a
+sprite slot never come (a mover among them would start and write the tile cache's RAM, the van's: seen, the van fell
+at its third tick); the riders wait for the slot up high, one after the other; every passenger waits for the street
+slot; an arena enemy holding a slot the crew waits for goes when it is wholly out of the locked view (b6's street thug:
+it bounced off him on Hard and stands for good, vx 0, as the arcade's obj_run_c leaves it), and in the street slot also
+after the passengers have waited 200 ticks for it in the view. Checked with the cheat build's INVULN only, no slot
+emptied, no poke (build/m2/f5/b6b/lab1): the bw scene reaches the clear and map 3 on the Expert (C at tick 3402) and the
+HB-F1XDJ (3914: its thug stood 8 px into the view and went after 200 ticks), and a course without up shots where the
+ledge thrower stays the whole fight (Expert, 3354). Departs from the arcade: one rider at a time and none while an arena
+enemy holds the slot up high (the ledge thrower, record 60: no rider came in these three runs), the passengers one at a
+time, the arena's late enemies dropped at the van's spawn (build/archive/m2/f5/b6b.md).
+
+**b6b item 2, the riders (VN-18, VN-19; checked, no code):** rider 1 (lab build/m2/f5/b6b/lab1 e_r1, the slots emptied
+at T + 60 by the lab so that he comes): bursts of 4 type-2 bullets 3 ticks apart every 35 ticks, each with its sound,
+aimed by his distance; the first at T + 80 (the arcade's T + 81: a tick early, I: the script's first action counts the
+spawn tick; o1_tick is every $01's, left as it is). Rider 2 comes after rider 1's death: one type-1 bullet 16 ticks
+after he came (his 31-tick period not met: shot first). On the roof at the van's x - 40, y 655 through the drive, the
+fall, the stop, the unloading and the clear (e_w2, e_w3, x_w3: the lab keeps his energy). Shot: a $02 32 px higher
+with the hop, but 183 px on in 61 ticks and falling past the street (the arcade: about 114 px, behind the van, 56
+ticks): for the audit. Under the cheat build's INVULN his energy stayed 40 under every bullet: b6's lab ROMs lacked
+--invuln (its labrom_cmds.txt), there was no leak.
+
+**b6b item 3, the passengers' way out and the clear (VN-20, VN-21, EN-02; in part):** obj_run_b in msx/van.asm x_vb_run
+(FAR8), run by en_step for the street slot's passenger while VN_WO counts (vb_spawn sets it): ticks 1-16 right 2 px
+on y 711, frames 1-3 five ticks each and 4, hidden behind the body (en_hid; its few pixels past the body's edge in its
+last ticks not drawn), not a target, no touch; 17-24 it falls over the van, 711, 712, 714, 717, 721, 726, 732, 735;
+25 landed; its type's tick from 26 at (1511, 735): the arcade's table tick for tick (lab e_w1, e_w2: the first
+passenger made at S + 40, its first step S + 41; pictures hidden and falling exact under the model but for an 8 x 2 px
+strip at RoboCop's legs, x 1318-1326, y 700-701, that b6 saw too). At C every enemy projectile and grenade goes
+(eb_tab cleared) and none is made after (eb_fire, a boss bank's ED_PH 3: t02_map2 clears $FF8FB9 bit 0); the camera
+keeps its left lock through the clear (b6's moved 12 px left during the holster). Left: $19 and $1A together (the
+effects' one slot plays the newer; a pair row as $3F's, recorded by MAME), a mask in place of the hiding.
+
+**b6b item 5, in part:** st_sn masked in tools/gate/mask_logic.txt; the stack through the boss painted at T and read at
+the clear's 250th tick: 309 bytes on the Expert, 301 on the HB-F1XDJ (STK_DEEP 309; 72 bytes above PCM_ISR's routine).
+The boss scene is not in the gate (its dumps show an 8 x 2 px strip at RoboCop's legs, x 1318-1326, y 700-701, that b6
+saw too). Item 4 (the van's picture) not started.
+- **b6b's gate** (build/m2/f5/b6b/gate_b6b against ref_b5; game_b6b d17a192d..., game_b6bc c2a1b51c...): FAIL, 20 PASS,
+  4 FAIL, 4 parted. Map 1's pictures, the light and the cheat chain exact; maps 2, 3 and 5 85 of 92: c_m3 (C-BIOS
+  MSX2) keeps a 9-px picture on a crate at screen (27-32, 31-34) from 62 to 76 s (I: D's projectile or spark left
+  standing on a course moved by the fixed code's +55 bytes; map 3 runs no b6b code): to be found before the merge.
+  Map 2's m2 window as ref_b5's (Expert 14.7, HB-F1XDJ 17.9, FS-A1GT 28.7, C-BIOS MSX2 14.6 ticks/s); map 1's timing
+  rows, holds and stops, e_m3's +50 ms: moved courses (I). Same logic: e_n2/x_n2 part at a known VDP gate (371, 401: the
+  crates' explosion), e_n1 at 1224, x_n5 at 443; e_n3, x_n3, e_n5 over every tick (build/archive/m2/f5/b6b.md).
+
+**b6c item 1, map 3's standing picture (a latent fault of item D, main's code; fixed on every map):** c_m3's 9 pixels
+were the lower rows (6-10) of his up-right shot's picture, drawn by D at tick 450 (49.08 s) and never erased, then
+carried by the page builds to (27-32, 31-34). The chain (lab build/m2/f5/b6c/lab1, the commands traced): pv_vdp set
+bp_req for a page build's bands under way, the bands ended on their own and bp_req stayed set; the VBL stopped D's own
+copy to page 1 (cmd_stop, R#18) and cmd_kick's band_grow cut it into 6-line bands (cmd_left 17); D's next wait
+(vdp_busy) parked those bands as the build's (bp_sv); at the job's end pv_unpark put them back and pv_rest recorded them
+as another object's write over the box (pv_due bit 4); x_pv_fix then redid the copy's rows from D's scratch, where the
+projectile was drawn, into the box's cache; the next job restored the old box from that cache: the picture stayed.
+msx/pvdp.asm (FAR4, +11 bytes): pv_vdp clears bp_req once the VDP is idle (the request served), and pv_unpark finishes
+D's own bands before the job ends, so no park takes them for a build's. Main has the same code (pvdp.asm and vdp.asm
+unchanged on b6): its course on the same keys and seed shows no such park (0 in 7 gate scenes of main's build), the
+fault latent. Fixed build: 0 of D's commands parked, 351 of D's commands cut by the VBL none with the request set, the 16
+map 3 dumps of c_m3 and e_m3 exact (build/archive/m2/f5/b6c.md).
+
+**b6c item 2, the boss in the gate (SC-01 at the boss; the van's pictures):** the strip at his boots (8 x 2 px by the
+rubble, piece 11's rows 6-7) was the product's, main's code (b5's msx/pieces.asm), not checkframe's model: pq_robo read
+set_comp + PC_SET with D left by pq_far (PC_XB1's high byte, 01h at the boss point), a byte 256 on that stays the same,
+so a new composition at the same place (2 and 3 while he stands and fights) kept the set's slots unmasked (lab: PC_MS
+slots 9-10 masked for composition 2, his boots' pair 10-11 in composition 3). Fixed: `ld d,0` (FAR7 +2 bytes). The boss
+scene is in the gate: tools/gate/boss.tcl (job `bs`, in the cheat list on the Expert and the HB-F1XDJ: round 2 to the
+clear and map 3, about 400 s, 8-9 s of real time), boss.py and report.py's rows "The boss scene (map 2)" and "Frames,
+map 2's boss" (10 pictures of the van, the way out, the clear's third tick, a run). checkframe's paste now cuts a picture
+at the map's right edge (D's shot at map x 1278 crashed it). Open: one picture (the Expert's way out, 1 px at (159,
+147)): the van's copy onto the shown page is page to page, which pv_chk leaves out, so it hides D's projectile till D's
+next job and D's cache keeps the background from before it; D's restore puts that back. Recording the copy for
+x_pv_fix (lab f3c) made it worse (17 and 477 px): x_pv_fix takes a write's source on page 3, the van's is on page 1.
+For the next step, with b6b's "D's projectiles over the van" (build/archive/m2/f5/b6c.md).
+- **b6c's gate** (build/m2/f5/b6c/gate_b6c against ref_b5; game_b6c 3fe8c074..., game_b6cc 43808c38...): FAIL, 22 PASS,
+  4 FAIL, 4 parted. Maps 1, 2, 3 and 5's pictures exact (61/61, 92/92: c_m3 exact), the light and the cheat chain; the
+  boss scene reaches the clear and map 3 on both machines, its frames 25 of 26 (the open pixel above). Map 2's m2 window
+  as ref_b5's (Expert 14.8, HB-F1XDJ 17.9, FS-A1GT 28.7, C-BIOS MSX2 14.8 ticks/s); map 1's timing rows, e_m3's gap and
+  e_m5's pictures/s (ticks/s 17.4 against 14.3): moved courses (I). Same logic: e_n3, e_n5, x_n2, x_n3 over every tick;
+  e_n1 (1089), x_n1 (860), e_n2 (371), x_n5 (443) part at known VDP gates. Items 3 ($19 + $1A: MAME's gap 36 us) and 4
+  (VN-20's mask) not started.
+
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 

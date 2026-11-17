@@ -7,7 +7,8 @@ with its RAM addresses written as numbers; here every address comes from the ROM
 folders are passed in, and each analyser ends with one line, `PASS <gate>: <numbers>` or
 `FAIL <gate>: <numbers>`.
 
-- `gate.tcl` (with `tl.tcl`, `probes.tcl`, `tr.tcl`, `cheat.tcl`, `queue.tcl`): the runs, in openMSX.
+- `gate.tcl` (with `tl.tcl`, `probes.tcl`, `tr.tcl`, `cheat.tcl`, `boss.tcl`, `queue.tcl`): the runs, in openMSX.
+  `boss.py` (b6c) reads the boss scene's logs.
 - `*.py`: the analysers (stdlib; only `frames.py` runs tools/checkframe.py, in `~/.venvs/msxports`).
   `palseq.py` (the palette each map shows, from the timing logs) and `texts.py` (READY? on every map as
   on map 1, from the cheat chain's dumps) came with map 2's look (2026-11-14).
@@ -236,6 +237,7 @@ with random RAM (the seed), the Z80 at 3,579,545 Hz, unthrottled.
 | `wt` | e, x | the watchers' positive control: at 30 s a routine in RAM breaks the three rules of `checks` on purpose | the result line |
 | `fr` | as `m1` | the front with no key to 76 s: dumps at seven moments a machine (queue.tcl FRONT_AT: inside phases where VRAM's shown area holds 1.5 s or more), the title's two whole (FRONT_STILL) | dumps |
 | `ch` | e 11, x 22 | the cheat build's F5 chain; each round's PLAYER 1 READY? dumped (x_st_open + 0.6 s, at the VBL's end) | cheat, dumps `_m1 _m2 _m5 _m1b`, `_rdy1` to `_rdy5` |
+| `bs` | e 5, x 6 | (b6c, in the cheat list) map 2's boss point on the cheat build: round 2 from the start, a plan a logic tick at a time (boss.tcl BS_PLAN: b5c's scene bw, b6's fight) through the van's fight, its fall, the passengers' way out and the clear to map 3, about 400 s (10 s of real time); dumps while the van is on (the first picture of the van drawn 120 ticks or more after the last, 10 at most), at a passenger's way out (VN_WO 15, 5) and at the clear's third tick | boss (`TAG_bs.txt`'s END line: the clear and map 3 reached), Frames, map 2's boss (every dump its `TAG_dumps.txt` lists, checkframe's van model: `--conv` with van.npz) |
 | `m2s` | as `m2` | map 2 to its end without a shot, to 100 s; a dump a second at 55-99 s | as `m1` |
 | `r<map>`, `<n><map>` | e 5, x 6 | same logic: map 1 (130 s), map 2 from round 2 (100 s), map 3 from round 5 (70 s), map 5 from round 7 (85 s) | keys, st, ram header; TRACE/TAG.ram |
 
