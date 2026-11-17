@@ -2444,6 +2444,28 @@ For the next step, with b6b's "D's projectiles over the van" (build/archive/m2/f
   item 1) and, on the FS-A1GT, the set-up's pictures where checkframe draws no scenery (main's and b6d's alike).
 
 
+**b6d item 0 MERGED (78e9d9f), a fix for the user's report on test100, the main thread's review (2026-11-17):**
+- The user, on the MSX2+: "o robocop está glitchando na luta com a Van. isso é inaceitável"; "enquanto ele se move,
+  ele some e vira lixo na tela e volta novamente".
+- The cause: the van's job broke the pump's rule (a step the pump runs issues VDP commands only and keeps IX). Its
+  step vf2 left IX on the van's piece list across robo_rows' and eb_update's pump calls, and its set-up tile step
+  wrote VRAM by the CPU in the middle of ru_pat and enu2. The fix is in FAR8 only: x_vb_feed keeps IX and runs the
+  set-up steps from feed_step only. A pump call is told by its return address, `pmp_fed` in msx/isr.asm (a label, no
+  bytes).
+- The evidence (build/m2/f5/b6d/item0): every picture from T through the fight, 400 a run, the cheat build. RoboCop
+  wrong in 31 (the Expert), 70 (the HB-F1XDJ) and 10 (the FS-A1GT) pictures on main; none with the fix. The other
+  steps the pump runs were read for the same rule: none breaks it.
+- The ROMs: `make rom TAG=93` 00bc54b0..., the cheat build 29179670...; they differ from b6c's gated ROMs in bank 54
+  (FAR8) alone. `make test` OK. The gate was not run: the next step's gate runs against ref_b6.
+- **Why the gate missed it:** the boss scene dumped 13 pictures a run. A new scene's first check must dump the
+  characters at every picture, on each VDP.
+- **Open, for its own lab** (b6d.md): saving IX inside the pump itself (+29 T a pumped step) moved the HB-F1XDJ's course
+  so that map 2's V9958 ring drew columns from the wrong map rows from tick 1759 (camera 578): a latent timing fault
+  in the V9958 column work, separate from this fix (I).
+- **TEST101 SENT** (build/msx/ROBOCOP_ARCADE_test101.ROM 14abd0a1..., cheat b9ae64be...; TAG=101 from 78e9d9f, the
+  screen shows "TEST01").
+
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
