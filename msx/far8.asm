@@ -6,6 +6,7 @@
         org FAR_AT
 j_vb_tick:   jp x_vb_tick        ; (msx/ed209.asm through bb_call) the van's tick,
 j_vb_feed:   jp x_vb_feed        ;   its picture's job step (A = ex_job)
+j_van_wo:    jp x_vb_run         ; (msx/enemies.asm en_step) a passenger's way out of the van (b6b)
         include "van.asm"
         include "van_tab.inc"   ; (tools/msxvan.py, through tools/mkrom.py)
         if $ > 0B800h

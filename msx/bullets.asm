@@ -7,6 +7,13 @@ eb_fire:                        ; A = the direction (0-15), C = the type, HL = x
         ld a,(r_state)          ; in play ($FF8FB9 bit 0: not while he dies, inferred) and one is free
         cp 6
         jr z,ebf_no0
+        ld a,(st_bbank)         ; (b6b) nor after a boss bank's clear (map 2's ED_PH 3: t02_map2 $9648 clears
+        or a                    ; $FF8FB9 bit 0 at C, EN-02)
+        jr z,ebf_c
+        ld a,(ED_PH)
+        cp 3
+        jr z,ebf_no0
+ebf_c:
         push hl
         push de
         ld de,(cam_x)           ; x - the camera (cam_x + 256) in 0-255

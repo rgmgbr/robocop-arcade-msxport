@@ -123,7 +123,9 @@ x_vb_tick:
 vt_on:
         cp 3
         jr nz,vt_lock
-        call van_life           ; (the clear: the van's smoke and picture go on)
+        ld hl,cam_blk           ; (the clear: no scroll to the left still, t02_map2's every tick; the van's
+        set 2,(hl)              ; smoke and picture go on)
+        call van_life
         jp clear_far2
 vt_lock:
         ld hl,cam_blk           ; no scroll to the left
@@ -179,6 +181,7 @@ vi1:
         ld (VN_PS),a
         ld (VN_PS+1),a
         ld (VN_WT),a
+        ld (VN_WO),a
         ld (sp_q),a             ; (b6b, the crew's rule) the arena's enemies still waiting for a sprite slot
         ld (sp_q+SPQ_LEN),a     ; never come (none may start a mover: its home's hold writes the tile cache's
         ld bc,1*256+VC_R1       ; RAM, the van's); its two riders (van_spawn) wait for the slot up high, the
@@ -512,6 +515,13 @@ vu_end:
         ld c,1
         call vue_q
         ret nz
+        ld hl,eb_tab            ; (b6b, EN-02: proj_clear $2940, objs_end_clear $5EFE) every enemy projectile
+        ld de,EB_LEN            ; and grenade goes (D's and the grenades' pictures follow their bullets)
+        ld b,EB_N
+vue_e1:
+        ld (hl),0
+        add hl,de
+        djnz vue_e1
         ld a,3                  ; the clear (stage_clear_go $99E6; msx/far3.asm x_map_end's): the clock
         ld (ED_PH),a            ; stopped, the music, the jingle's sequence (msx/far2.asm x_ed_clr)
         ld a,MQ_STOP
@@ -566,6 +576,47 @@ vuq2:
         jr vuq1
 vuq_yes:
         or 1
+        ret
+
+x_vb_run:                       ; (b6b; msx/enemies.asm en_step, the street slot's passenger while VN_WO) obj_run_b
+        ld hl,VN_WO             ; $49B0 (MAP2_TRUTH.md 7.7, VN-21): its ticks 1-16 right at 2 px a tick on y 711,
+        ld a,26                 ; frames 1, 2, 3 five ticks each and 4 at the 16th, behind the van's body (list
+        sub (hl)                ; 2: it shows only past the body's edge, x + 80; hidden here, its few pixels past
+        dec (hl)                ; the edge in its last ticks not drawn); 17-24 it falls (list 5, over the van: y
+        cp 17                   ; 711, 712, 714, 717, 721, 726, 732, 735); not a target, no touch (+$27 0, 4); at
+        jr nc,vr_fall           ; 25 it has landed: its type's own tick from its start (x 1511, y 735) next tick
+        ld c,a
+        ld hl,(en_x)
+        inc hl
+        inc hl
+        ld (en_x),hl
+        xor a
+        ld (en_face),a
+        inc a
+        ld (en_hid),a
+        ld a,c
+        dec a
+        ld b,0
+vr1:
+        inc b
+        sub 5
+        jr nc,vr1
+        ld a,b
+        ld (en_frame),a
+        ret
+vr_fall:
+        cp 25
+        ret nc
+        sub 17
+        cp 7
+        jr c,vr2
+        ld a,3
+vr2:
+        ld e,a
+        ld d,0
+        ld hl,(en_y)
+        add hl,de
+        ld (en_y),hl
         ret
 
 vn_evict:                       ; (b6b) C = a sprite slot: while one of the crew waits for it, an enemy of the
