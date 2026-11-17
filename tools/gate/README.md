@@ -90,6 +90,13 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   against ref_cf4b was FAIL (22 PASS, 4 FAIL, 2 parted), each difference judged in docs/FULL_PORT_PLAN.md, "b4f
   MERGED": map 1's x_m1_042, the ITEM marker's top row, on a course moved by timing (open: product or model); map
   2's start +50 ms (the set-up upload); holds and stops from D's VDP timing.
+  `ref_b6_omsx22.tsv`: main's build after b6, b6b and b6c (43ebfce: map 2's boss point, the van, its crew and the
+  map's end; game_b6c.rom 3fe8c074..., its cheat build 43808c38..., openMSX 22.0; build/archive/m2/f5/b6.md, b6b.md
+  and b6c.md, run build/m2/f5/b6c/gate_b6c; report.py needs build/conv/m27/drum.npz, stage2.pieces and van.npz).
+  Its verdict against ref_b5 was FAIL (22 PASS, 4 FAIL, 4 parted), each difference judged in
+  docs/FULL_PORT_PLAN.md, "b6 MERGED":
+  - one boss picture (e_bs_3136_wo5) keeps 1 px of D's shot under the van's copy: known, the next step's;
+  - the time-scripted walks moved course.
   `ref_b5_omsx22.tsv`: main's build after b5, b5b and b5c (5ef1ad8: map 2's rubble and railings in front of the
   sprites, the motorcycle's map 2 rules; game_b5c.rom 32fa28f8..., its cheat build 84a0534e..., openMSX 22.0;
   build/archive/m2/f5/b5.md, b5b.md and b5c.md, run build/m2/f5/b5c/gate_b5c; report.py needs build/conv/m27/drum.npz
@@ -191,7 +198,7 @@ them in the shell.
    and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
    glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_b5_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_b6_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference

@@ -2388,6 +2388,43 @@ For the next step, with b6b's "D's projectiles over the van" (build/archive/m2/f
   (VN-20's mask) not started.
 
 
+**b6 MERGED (43ebfce), with b6b and b6c, the main thread's review (2026-11-17):**
+- Main's build after the merge: `make m27van`, `make sfx`, then `make rom TAG=93` (3fe8c074...) and the cheat build
+  (43808c38...), both the gate's ROMs byte for byte. `make test` OK after 998dcc7 (boss.tcl's labels in GT_NEED, a
+  far bank's asked for only when the build has it).
+- **What came in:**
+  - the van at 100 %: tools/msxvan.py, blob VAN27; its code msx/van.asm in FAR8;
+  - the boss point (BP-01..03); the van (VN-01..17, VN-22), its drive equal to van_truth over 423 ticks;
+  - the crew as child records (st_sn 68 -> 78, masked in tools/gate/mask_logic.txt);
+  - the map's end in plain play (b6b's rule: at T + 63 the arena's waiting enemies are dropped; an arena enemy
+    holding a crew slot goes when wholly out of view, or after 200 ticks in the street slot);
+  - the passengers' way out (VN-20/21, the arcade's table tick for tick), the clear's projectiles (EN-02);
+  - two faults of main's fixed: D's parked bands (pvdp.asm: a stale shot on map 3's c_m3) and pq_robo's D (pieces.asm:
+    his boots unmasked while his composition changed in place);
+  - the gate's boss scene (tools/gate/boss.tcl, job bs, the cheat list, the Expert and the HB-F1XDJ).
+- **The gate's FAIL rows judged** (against ref_b5: 22 PASS, 4 FAIL, 4 parted):
+  - every picture exact except one boss picture, e_bs_3136_wo5: 1 px at (159, 147). Its cause is traced: the van's
+    page-to-page copy hides D's shot and leaves D's cache stale. The fix needs room in FAR4 (6 bytes free). Accepted
+    for now; the next step fixes it;
+  - speed, holds and stops: moved courses (b6c.md, one fact each); map 2's m2 rows as ref_b5's.
+- **Departures and open items, for the next steps:**
+  - the riders need the slot up high, which the ledge thrower usually holds, so they rarely show. The user chose
+    (c) on 2026-11-17: the riders drawn by the van's VDP job, always both, as in the arcade;
+  - the van's picture: 300-560 ms on the Expert and 360 ms on the HB-F1XDJ, and its final copy (about 90 ms) tears.
+    Next: the body's opaque core by HMMM, the final copy started just behind the beam; then the riders;
+  - $19 and $1A together (a pair row, MAME: $1A 36 us after $19); the passengers masked behind the body; the shot
+    rider's hop (183 px against about 114);
+  - the texts ST-01/EN-04; the pieces over the VDP's pictures; the perf step; map 2's audit.
+- **The stack:** STK_DEEP 309 through the boss (b6b), 72 bytes above PCM_ISR's routine.
+- **Room left** (cheat build in brackets): fixed code 200 (177); FAR 248, FAR2 734, FAR3 332 (272), FAR4 6 (5), FAR5
+  52, FAR6 62, FAR7 2,636, FAR8 2,781; RAM2 21, RAM3 3, F350h-F37Fh 1, the pieces' block 139 of 140; the ROM's
+  highest bank 197.
+- The gate's reference is now tools/gate/ref_b6_omsx22.tsv. report.py needs drum.npz, stage2.pieces and van.npz.
+- **TEST100 SENT** (build/msx/ROBOCOP_ARCADE_test100.ROM 34a4188f..., cheat 12f05881...; TAG=100 from 998dcc7: the
+  screen shows "TEST00", the tag's two digits).
+- Costs: b6 607k, b6b 491k, b6c 453k.
+
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
