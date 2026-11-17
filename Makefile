@@ -91,12 +91,14 @@ m27: m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27dr
 # and, with the police car of maps 2-5 (its props drawn with the map's own palette dump: make stagepal
 # STAGE=N), .v58, .anim, .anim58 and _58.png. tools/msxlevel.py stops if the light's hand map finds no
 # colour of its own in the light's cell.
+# Map 2's scenery pieces (the rubble and the railings, $0A and $0B: F5's b5) are drawn into its tiles, their opaque
+# pixels written to .pieces (tools/levelprops.py), where msx/pieces.asm masks the sprites.
 M27_CAR = $(filter 2 3 4 5,$(STAGE))
 m27level: level
 	@mkdir -p $(M27)
 	$(if $(M27_CAR),$(VPYTHON) -I tools/levelprops.py "$(SET)" $(IMG)/maincpu.bin $(LEVEL_DUMP)/frame_pal.bin \
 		$(LEVEL_DUMP)/frame_palx.bin $(STAGE) $(BUILD)/level/stage$(STAGE)_joined.png \
-		$(BUILD)/level/stage$(STAGE)_props.png)
+		$(BUILD)/level/stage$(STAGE)_props.png $(M27)/stage$(STAGE).pieces)
 	$(VPYTHON) -I tools/msxlevel.py $(BUILD)/level/stage$(STAGE)_joined.png $(LEVEL_DUMP)/frame_pal.bin \
 		$(LEVEL_DUMP)/frame_palx.bin $(M27) stage$(STAGE) $(if $(M27_CAR),$(BUILD)/level/stage$(STAGE)_props.png \
 		$(BUILD)/level/stage$(STAGE)_props58.png) --m27 $(STAGE)
@@ -164,7 +166,7 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx fron
 		--blob GN=$(BUILD)/conv/gren.bin \
 		--blob BIKE=$(BUILD)/conv/bike.bin \
 		--blob SPN=$(BUILD)/rom/spawn1.bin \
-		--ram2 msx/ram2.asm --ramx msx/ramx.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --far msx/far4.asm --far msx/far5.asm --far msx/far6.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
+		--ram2 msx/ram2.asm --ramx msx/ramx.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --far msx/far4.asm --far msx/far5.asm --far msx/far6.asm --far msx/far7.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
 		--blobhi TITLE=$(BUILD)/conv/title.bin --blobhi STORY=$(BUILD)/conv/story.bin \
 		--blobhi BPP=$(BUILD)/conv/bp_pic.bin --blobhi BPD=$(BUILD)/conv/bp_data.bin \
 		--blobhi FILM1=$(BUILD)/conv/film1.bin --blobhi FILM2=$(BUILD)/conv/film2.bin \

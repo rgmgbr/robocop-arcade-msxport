@@ -10,7 +10,7 @@
 x_ai3:                          ; (en_ai: every type but $01, $02 and $2B) its handler
         ld a,(en_type)
         cp 005h
-        jp z,x_bk_ai
+        jp z,bk_ai_x            ; (msx/isr.asm: map 1 x_bk_ai, maps 2-7 FAR7's x_bk2)
         cp 00Eh
         jp z,x_ex_ai
         cp 006h

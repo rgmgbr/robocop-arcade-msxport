@@ -37,6 +37,13 @@ pieces that overlap, the first is in front (MXC06 draws its list backwards).
   ($3FF) and its shaft ($3FE). The bars ($11, the spawn list's records: frames 1-6 for variant 1, a cell
   more each) and the pickups (types 0, 1: weapon 1, weapon 2, 8 px under their crate) are objects;
   none of these is drawn into the layers (the engine draws them over the map's cells from its start).
+- The scenery pieces of maps 2-7 (SCENERY_STAGES; F5's b5, MAP2_TRUTH.md 4.2, SC-01/02): the spawn list's
+  rubble ($0B) and railings ($0A), the frame their variant, drawn into both layers at their places (the arcade
+  draws them with sprites in its draw list 4, in front of every sprite). The engine keeps them in front of the
+  sprites by masking the sprites' patterns where a piece is opaque (msx/pieces.asm): the optional <pieces> file
+  holds each piece's opaque pixels, "piece x0 y0 wb h HEX" lines (world x of the first column, a multiple of
+  8; world y of the first row; bytes a row; rows; the rows' bits, bit 7 the leftmost pixel), for
+  tools/mkrom.py and tools/checkframe.py.
 - Two layers: <out>.png for the V9938, <out>58.png for the V9958 (each with its _anim files). On
   the V9958 a prop may be drawn further right (the user's choice, 2026-11-08: stage 1's car 8
   pixels on). At its place the car's light, a 7 x 4-pixel spot at its left end (world x 256-262,
@@ -44,7 +51,7 @@ pieces that overlap, the first is in front (MXC06 draws its list backwards).
   arcade shows it at its screen's left edge (the arcade has only the car's front, cut there: the
   cut now lies under the mask). The V9938 shows the screen's left edge: the car stays at its place.
 
-usage: levelprops.py <set .zip> <maincpu.bin> <pal.bin> <palx.bin> <stage> <joined.png> <out.png>
+usage: levelprops.py <set .zip> <maincpu.bin> <pal.bin> <palx.bin> <stage> <joined.png> <out.png> [<pieces>]
 (numpy, Pillow)
 """
 from __future__ import annotations
@@ -72,8 +79,41 @@ CAR = 0x19                  # the police car: its light the piece 7, frames 1-4,
 CAR_STAGES = (2, 3, 4, 5)   # the other maps that open with it, at their spawn list's first $19 record
 CRATE_STAGES = (1,)         # the stages whose crates are drawn into the layers
 SOLID_STAGES = (2,)         # maps 2-7: their solids by object and cell (F5's b4b)
+SCENERY = (0x0A, 0x0B)      # the railings and the rubble (obj_scenery $8C88: the frame is the variant)
+SCENERY_STAGES = (2,)       # the maps whose scenery pieces are drawn into the layers (F5's b5)
 BAR = 0x11                  # the bar that drops (obj_11 $8D02): frame k a cell more each
 BAR_POINTS = 0x0400         # a bar destroyed: 400 points (MAP2_TRUTH.md 4.10)
+
+
+def scenery(prog: bytes, stage: int) -> list:
+    """A map's scenery pieces ($0A, $0B records of its spawn list): [(record, type, frame, x, y)]."""
+    if stage not in SCENERY_STAGES:
+        return []
+    at = struct.unpack_from(">I", prog, SPAWN_TABLE + 4 * (stage - 1))[0]
+    out = []
+    for i, r in enumerate(records(prog, at)):
+        if r["type"] in SCENERY:
+            if r["variant"] & 0x80:
+                raise SystemExit(f"stage {stage} record {i}: a mirrored scenery piece (none expected)")
+            out.append((i, r["type"], r["variant"], *r["spawn"]))
+    return out
+
+
+def front_lines(prog, cells, arc, stage, width, height) -> list:
+    """Each scenery piece's opaque pixels: "piece x0 y0 wb h HEX" (see the module's text)."""
+    lines = []
+    for rec, typ, frame, x, y in scenery(prog, stage):
+        one = np.zeros((height, width, 4), np.uint8)
+        draw(one, prog, cells, arc, typ, frame, x, y, lambda i: True)
+        ys, xs = np.nonzero(one[..., 3])
+        x0, y0 = (xs.min() // 8) * 8, ys.min()
+        wb, h = (xs.max() - x0) // 8 + 1, ys.max() - y0 + 1
+        bits = (one[y0:y0 + h, x0:x0 + 8 * wb, 3] > 0).astype(np.uint8)
+        rows = np.packbits(bits, axis=1)
+        lines.append(f"piece {x0 + WORLD_X0} {y0 + WORLD_Y0} {wb} {h} {rows.tobytes().hex()}")
+        print(f"stage {stage}: record {rec} ${typ:02X}.{frame} at {x},{y}: opaque {int(bits.sum())} px in "
+              f"x {x0 + WORLD_X0}-{x0 + WORLD_X0 + 8 * wb - 1}, y {y0 + WORLD_Y0}-{y0 + WORLD_Y0 + h - 1}")
+    return lines
 
 
 def car_record(prog: bytes, stage: int):
@@ -306,6 +346,8 @@ def layer_for(prog, cells, arc, stage, width, height, v58):
               f"animated in map cells {c0}-{c1}, {r0}-{r1}: frames {frames}, {ticks} ticks each")
     if len(anims) > 1:
         raise SystemExit("one animated prop a stage for now")
+    for _, typ, frame, x, y in scenery(prog, stage):       # the rubble and the railings, at their places
+        draw(layer, prog, cells, arc, typ, frame, x, y, lambda i: True)     # in both layers
     for x, crates in stacks(prog, stage) if stage in CRATE_STAGES else []:   # the crates, all present
         for y, t, _ in crates:                                                # (the map's first state)
             draw_solid(layer, prog, cells, arc, t, x, y)
@@ -313,7 +355,7 @@ def layer_for(prog, cells, arc, stage, width, height, v58):
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 8:
+    if len(argv) not in (8, 9):
         print(__doc__.strip().splitlines()[-1], file=sys.stderr)
         return 2
     cells = sprite_cells(Path(argv[1]))
@@ -330,6 +372,12 @@ def main(argv: list[str]) -> int:
         for box, phases in anims:
             Image.fromarray(np.concatenate(phases, axis=0), "RGBA").save(out.with_name(out.stem + "_anim.png"))
             out.with_name(out.stem + "_anim.txt").write_text(" ".join(str(v) for v in box) + "\n")
+    if len(argv) == 9:                          # the scenery pieces' opaque pixels (F5's b5)
+        front = Path(argv[8])
+        front.unlink(missing_ok=True)
+        fl = front_lines(prog, cells, arc, stage, width, height)
+        if fl:
+            front.write_text("\n".join(fl) + "\n")
     for p in (base.with_name(base.stem + "_solids.png"), base.with_name(base.stem + "_solids.txt")):
         p.unlink(missing_ok=True)
     if stage in SOLID_STAGES:

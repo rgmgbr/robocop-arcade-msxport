@@ -852,6 +852,9 @@ picture fits one (7 to 16 rows, each drawn by one LMMM), so map 5's place is cho
   holds them is x 146-211 of 896-926 (52 x 31 and 18 x 15), packed exactly.
 - **b5's rubble and railings in front of RoboCop (SC-01/02):** no VRAM place: a VDP picture lies behind every
   sprite, so pixels in front of his boots are sprites (or his patterns masked), in the pattern tables (I).
+  **As built (b5):** the 13 pieces drawn into map 2's tiles (tools/levelprops.py, +26 tiles), RoboCop's and both
+  draw blocks' sprite patterns masked where a piece is opaque (msx/pieces.asm in the new FAR7, 140 bytes of MAPRAM
+  at CB74h-CBFFh): no VRAM place, no sprite on any line.
 - **b6's van and boss:** from the boss point (camera x 1280, the scroll locked: the view's 61 tiles stay on the
   pages) the street actor's home (132 slots) and rows 4-5 (32); the drum is gone by then (I: b6 measures its
   pictures).

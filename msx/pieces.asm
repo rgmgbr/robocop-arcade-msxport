@@ -1,0 +1,1863 @@
+; msx/pieces.asm (included by msx/far7.asm, run from FAR7_BANK at A000h; F5's b5, b5b): map 2's scenery pieces
+; in front of the sprites, SC-01 and SC-02 (MAP2_TRUTH.md 4.2 and 2.9: the rubble $0B and the railings $0A are in
+; the arcade's draw list 4, in front of every sprite: the rubble covers RoboCop's boots, the thugs' and the
+; hostage's feet).
+; - The pieces are drawn into the map's tiles (tools/levelprops.py). Where a piece is opaque, the patterns of
+;   RoboCop's sprites and of both draw blocks' (the enemies, the hostage: the street slot's block) are masked in
+;   the set being written, so the tiles' piece shows through them: no sprite taken on any line, no flicker. The
+;   projectiles' and the ITEM marker's patterns are shared by several rows and stay whole; the VDP's pictures
+;   (the movers, the drum, D's projectiles, the explosion) are drawn over the pieces as before.
+; - The blob (tools/mkrom.py pieces_blob, from tools/levelprops.py's .pieces; pc_tab: its bank and address at
+;   8000h, 0 none): its count, a record a piece (PB_*), then each piece's strips: for each shift s 0-7 and byte
+;   column j -1 .. wb - 1 its rows' keep bytes (b5b: masks shifted in ROM, none at run time).
+; - Each picture (x_pc_mask, from msx/frame.asm picture after robo_sprites): the pieces in the view (again only
+;   when the camera moved), then for RoboCop and each draw block (an owner) a key a set (PCK_*: the composition
+;   or picture its slots hold, the block's cuts, the first row's world-relative x and page line):
+;   - the same key: its slots hold what this picture needs, nothing to do;
+;   - else each row in the pieces' band that meets a piece is written from its source (b5b: the pool's bytes
+;     through the fixed code's pc_get, no VRAM read, no set uploaded again), only the lines a piece meets and
+;     the lines its slot held masked before (two short runs), the pieces' keep bytes ANDed; each slot masked
+;     before and met no more gets its old lines back from its source (PC_MS: an owner's slots masked in each
+;     set and their lines); a slot masked before with no row now drops the set's picture (set_comp, DR_SETPIC:
+;     uploaded again whole when the set is next written).
+
+PB_X0:     equ 0               ; a piece's record: world x of its first column, of the column after its last,
+PB_X1:     equ 2               ;   world y of its first row, of the row after its last (words),
+PB_Y0:     equ 4
+PB_Y1:     equ 6
+PB_H:      equ 8               ;   its rows, its bytes a row,
+PB_WB:     equ 9
+PB_OFF:    equ 10              ;   its strips' offset in the blob, the last column + 1 of the pieces up to it
+PB_MX1:    equ 12              ;   (the scan's start, pq_view), a shift's strips' bytes ((wb + 1) x rows)
+PB_SS:     equ 14
+PB_LEN:    equ 16              ; (tools/mkrom.py PB_LEN)
+PV_SX:     equ 0               ; a piece in the view (PC_VIEW): its first column on the sprite plane (a word),
+PV_PL:     equ 2               ;   its first row within the view's lines (as a distance from PC_VREF), those
+PV_H:      equ 3               ;   rows, its bytes a row, its rows cut off above them, its index (its record)
+PV_WB:     equ 4
+PV_CUT:    equ 5
+PV_IDX:    equ 6
+PV_LEN:    equ 7
+PCR:       equ PAL_RAM+SDR_PC  ; (maps 2-7: msx/ram.inc PC_*)
+PF_BASE:   equ 32              ; the frame (x_pc_mask, PC_BUFP): after the row's buffer, the one near piece's strip
+PF_H:      equ 48              ;   bases for s 0-7 (the blob + its offset + CUT + s x SS, words), its rows, its
+PF_WB:     equ 49              ;   bytes a row; the row before's result for its pair's other layer (the same place:
+PF_CF:     equ 50              ;   1 written by pc_fuse with the keep bytes PF_CL, PF_CR, lines PF_CW0 on, PF_CRN of
+PF_CL:     equ 51              ;   them; 2 met none; 0 neither)
+PF_CR:     equ 53
+PF_CW0:    equ 55
+PF_CRN:    equ 56
+PF_LEN:    equ 57
+
+x_pc_init:                      ; (x_game_init, maps 2-7) no set holds masks (the keys none, PC_MS none), no view
+        ld hl,PCR+PCK_R         ; yet, the scan from the first piece
+        ld b,PCK_LEN
+        ld a,0FFh
+pqi1:
+        ld (hl),a
+        inc hl
+        djnz pqi1
+        if PC_MS-PCK_LEN
+        error "msx/pieces.asm x_pc_init: PC_MS does not follow the keys"
+        endif
+        ld b,24
+        xor a
+pqi2:
+        ld (hl),a
+        inc hl
+        djnz pqi2
+        ld (PCR+PC_FIRST),a
+        ld (PCR+PC_NV),a
+        dec a
+        ld (PCR+PC_C0),a
+        ld (PCR+PC_C0+1),a
+        ret
+
+x_pc_mask:                      ; (msx/frame.asm picture, after robo_sprites) the set being written: its patterns
+        ld a,(st_map)           ; masked where they meet a piece
+        sub 2
+        ret c
+        ld c,a
+        add a,a
+        add a,c
+        ld e,a
+        ld d,0
+        ld hl,pc_tab
+        add hl,de
+        ld a,(hl)               ; the blob's bank (0: none in this map)
+        or a
+        ret z
+        call map8
+        inc hl
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        call pq_view
+tpa_view:
+        ld a,(spr_set)
+        xor 1
+        ld (PCR+PC_SET),a
+        ld a,(PCR+PC_NV)        ; no piece in the view and no slot masked in the set: nothing to do
+        or a
+        jr nz,pqm_go
+        call pq_anym
+        ret z
+pqm_go:
+        ld hl,-PF_LEN           ; (the frame on the stack, PC_BUFP: a row's buffer, 32 bytes, then one piece's
+        add hl,sp               ; strip bases, PF_*)
+        ld sp,hl
+        ld (PCR+PC_BUFP),hl
+        call pq_robo
+tpa_robo:
+        ld a,(n_robo)           ; the enemies' rows follow his in sat_buf (msx/robosprites.asm en_emit): the
+        ld iy,db_blk+DB_LEN     ; slot up high's first, then the street slot's
+        ld hl,PCR+PCK_E+12
+        ld de,PCR+PC_MS+16
+tpb_blk1:
+        call pq_blk
+tpa_blk1:
+        ld a,(n_robo)
+        ld hl,db_blk+DB_LEN+DR_NROWS
+        add a,(hl)
+        ld iy,db_blk
+        ld hl,PCR+PCK_E
+        ld de,PCR+PC_MS+8
+tpb_blk2:
+        call pq_blk
+tpa_blk2:
+        ld hl,PF_LEN
+        add hl,sp
+        ld sp,hl
+        ret
+
+pq_anym:                        ; Z: no owner holds a slot masked in the set being written
+        ld a,(PCR+PC_SET)
+        add a,a
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,PCR+PC_MS+1
+        add hl,de
+        ld de,6
+        ld a,(hl)
+        inc hl
+        or (hl)
+        inc hl
+        or (hl)
+        add hl,de               ; (the street block's)
+        or (hl)
+        inc hl
+        or (hl)
+        inc hl
+        or (hl)
+        add hl,de               ; (the block up high's)
+        or (hl)
+        inc hl
+        or (hl)
+        inc hl
+        or (hl)
+        ret
+
+pq_view:                        ; DE -> the blob: the pieces whose box meets the sprite plane's x -32..255 and the
+        ld a,(de)               ; view's lines (16 more each side) into PC_VIEW (PC_VMAX at most), and their band
+        or a                    ; of lines; again only when the camera moved (PC_C0, PC_C3). The records are
+        jr nz,pqv0              ; sorted by x (tools/mkrom.py): the scan starts at PC_FIRST (every piece before
+        ld (PCR+PC_NV),a        ; it left of the plane) and ends at the first right of it
+        ret
+pqv0:
+        ld (PCR+PC_BLOB),de
+        ld hl,(cam_y)           ; the view's first line in world y - 16: cam_y + st_viewy - 16
+        ld a,(st_viewy)
+        ld e,a
+        ld d,0
+        add hl,de
+        ld de,-16
+        add hl,de
+        ld de,(spr_base)
+        ld a,(PCR+PC_C0)
+        cp e
+        jr nz,pqv_new
+        ld a,(PCR+PC_C0+1)
+        cp d
+        jr nz,pqv_new
+        ld a,(PCR+PC_C3)
+        cp l
+        jr nz,pqv_new
+        ld a,(PCR+PC_C3+1)
+        cp h
+        ret z
+pqv_new:
+        ld (PCR+PC_C0),de
+        ld (PCR+PC_C3),hl
+        ld (PCR+PC_T3),hl
+        ld a,l
+        sub 16
+        ld (PCR+PC_VREF),a      ; (a page line's place in the band: its distance from the view's first - 32)
+        ld de,PLAY_H+32
+        add hl,de
+        ld (PCR+PC_T4),hl
+        ld hl,(spr_base)        ; the sprite plane's x 0 in world x: spr_base + 256
+        inc h
+        ld (PCR+PC_T0),hl
+        ld de,-32
+        add hl,de
+        ld (PCR+PC_T1),hl       ; (its -32)
+        ld de,256+32
+        add hl,de
+        ld (PCR+PC_T2),hl       ; (its 256)
+        xor a
+        ld (PCR+PC_NV),a
+        ld hl,(PCR+PC_BLOB)
+        ld a,(PCR+PC_FIRST)
+        cp (hl)
+        jr c,pqv_bk
+        xor a
+pqv_bk:                         ; back while a piece before the first reaches the plane
+        ld (PCR+PC_FIRST),a
+        or a
+        jr z,pqv_fw
+        dec a
+        call pq_rec
+        call pq_mx1
+        ld a,(PCR+PC_FIRST)
+        jr nc,pqv_fw
+        dec a
+        jr pqv_bk
+pqv_fw:                         ; on while the pieces up to the first all lie left of it
+        ld hl,(PCR+PC_BLOB)
+        cp (hl)
+        jp nc,pqv_band
+        call pq_rec
+        call pq_mx1
+        ld a,(PCR+PC_FIRST)
+        jr c,pqv_scan
+        inc a
+        ld (PCR+PC_FIRST),a
+        jr pqv_fw
+pqv_scan:
+        ld hl,04000h            ; (the band of x empty. b5c: its ends start at +/-4000h, not 7FFFh/8000h: the
+        ld (PCR+PC_XB0),hl      ; min/max below and pq_far read the sign of a 16-bit difference, and against
+        ld hl,0C000h            ; 7FFFh a column left of the plane's 64 (sx - 64 < 0) overflowed and never
+        ld (PCR+PC_XB1),hl      ; lowered PC_XB0: every owner near it was skipped, SC-02's left walk)
+        ld hl,(PCR+PC_BLOB)
+        ld b,a
+        ld a,(hl)
+        sub b
+        ld b,a                  ; the pieces from the first on
+        ld hl,PCR+PC_VIEW
+pqv1:
+        push bc
+        push hl
+        ld l,(ix+PB_X0)         ; its first column right of the plane: the scan's end
+        ld h,(ix+PB_X0+1)
+        ld de,(PCR+PC_T2)
+        or a
+        sbc hl,de
+        jp p,pqv_stop
+        ld l,(ix+PB_X1)         ; its column after the last right of -32
+        ld h,(ix+PB_X1+1)
+        ld de,(PCR+PC_T1)
+        or a
+        sbc hl,de
+        jp z,pqv_no
+        jp m,pqv_no
+        ld l,(ix+PB_Y1)         ; its rows within the view's
+        ld h,(ix+PB_Y1+1)
+        ld de,(PCR+PC_T3)
+        or a
+        sbc hl,de
+        jp z,pqv_no
+        jp m,pqv_no
+        ld l,(ix+PB_Y0)
+        ld h,(ix+PB_Y0+1)
+        ld de,(PCR+PC_T4)
+        or a
+        sbc hl,de
+        jp p,pqv_no
+        pop hl
+        ld a,(PCR+PC_NV)
+        cp PC_VMAX
+        jp nc,pqv_full
+        inc a
+        ld (PCR+PC_NV),a
+        push hl
+        ld l,(ix+PB_X0)
+        ld h,(ix+PB_X0+1)
+        ld de,(PCR+PC_T0)
+        or a
+        sbc hl,de
+        ex de,hl                ; DE = its first column on the sprite plane
+        pop hl
+        ld (hl),e
+        inc hl
+        ld (hl),d
+        inc hl
+        push hl                 ; its rows within the view's (T3 .. T4): the first one's distance from PC_VREF
+        ld l,(ix+PB_Y0)         ; (T3 - 16: 16 .. 248), their count, those cut off above
+        ld h,(ix+PB_Y0+1)
+        ld de,(PCR+PC_T3)
+        or a
+        sbc hl,de
+        ld c,0                  ; C: its rows above T3 (cut off)
+        jr nc,pqv2
+        ld a,l
+        neg
+        ld c,a
+        ld hl,0
+pqv2:
+        ld a,l
+        add a,16
+        ld b,a                  ; B: the first row's distance
+        ld l,(ix+PB_Y1)
+        ld h,(ix+PB_Y1+1)
+        ld de,(PCR+PC_T4)
+        or a
+        sbc hl,de
+        ld a,(ix+PB_H)
+        jr c,pqv3
+        sub l                   ; (its rows past T4 cut off)
+pqv3:
+        sub c
+        ld e,a                  ; E: its rows within
+        pop hl
+        ld (hl),b
+        inc hl
+        ld (hl),e
+        inc hl
+        ld a,(ix+PB_WB)
+        ld (hl),a
+        inc hl
+        ld (hl),c
+        inc hl
+        push hl
+        push de
+        push ix                 ; its index: (its record - the blob - 1) / 16
+        pop hl
+        ld de,(PCR+PC_BLOB)
+        scf
+        sbc hl,de
+        ld a,l
+        srl h
+        rra
+        srl h
+        rra
+        srl h
+        rra
+        srl h
+        rra
+        pop de
+        pop hl
+        ld (hl),a
+        inc hl                  ; (the next entry: PV_LEN 7)
+        push hl                 ; the band of x near the pieces: their first column - 64 .. their last + 65
+        ld de,-PV_LEN
+        add hl,de
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ld hl,-64
+        add hl,de
+        push hl
+        ld de,(PCR+PC_XB0)
+        or a
+        sbc hl,de
+        pop hl
+        jp p,pqv4
+        ld (PCR+PC_XB0),hl
+pqv4:
+        ld a,(ix+PB_WB)
+        add a,a
+        add a,a
+        add a,a
+        ld e,a
+        ld d,0
+        add hl,de
+        ld de,128
+        add hl,de
+        push hl
+        ld de,(PCR+PC_XB1)
+        or a
+        sbc hl,de
+        pop hl
+        jp m,pqv5
+        ld (PCR+PC_XB1),hl
+pqv5:
+        pop hl
+        push hl
+pqv_no:
+        pop hl
+        ld de,PB_LEN
+        add ix,de
+        pop bc
+        dec b
+        jp nz,pqv1
+        jr pqv_band
+pqv_stop:
+        pop hl
+pqv_full:
+        pop bc
+pqv_band:
+        ret
+
+pq_rec:                         ; A = a piece's index: IX -> its record (PB_LEN 16 bytes)
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld de,(PCR+PC_BLOB)
+        add hl,de
+        inc hl
+        push hl
+        pop ix
+        ret
+
+pq_mx1:                         ; IX -> a record: C when the pieces up to it reach the plane (their last column
+        ld e,(ix+PB_MX1)        ; past its -32)
+        ld d,(ix+PB_MX1+1)
+        ld hl,(PCR+PC_T1)
+        or a
+        sbc hl,de
+        ret
+
+; --- the owners: RoboCop (pq_robo), a draw block (pq_blk); their rows in sat_buf (y, x, pattern, -), their
+; sources (PC_SRC: bank, offset (word), EC bit 7; 4 bytes a row, as the rows)
+pq_robo:                        ; RoboCop: his rows (sat_buf on, n_robo), their sources in row_src
+        ld hl,sat_buf
+        ld (PCR+PC_ROW),hl
+        ld hl,row_src
+        ld (PCR+PC_SRC),hl
+        ld a,(n_robo)
+        ld (PCR+PC_N),a
+        xor a
+        ld (PCR+PC_POOL),a
+        ld (PCR+PC_BASE),a
+        ld a,(PCR+PC_SET)
+        add a,a
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,PCR+PC_MS
+        add hl,de
+        ld (PCR+PC_MSP),hl
+        ld ix,PCR+PCK_R
+        add ix,de               ; IX -> the set's key: the composition, x (word), y
+        ld hl,(anchor16)
+        call pq_far
+        ret z
+        ld a,(PCR+PC_SET)
+        ld e,a
+        ld hl,set_comp
+        add hl,de
+        ld a,(hl)               ; the composition the set holds
+        cp (ix+0)
+        jr z,pqr1
+        ld (ix+0),a             ; uploaded since (rs_upload): its slots whole
+        call pq_clr
+        call pq_place
+        ld b,a
+        jr pqr2
+pqr1:
+        call pq_place
+        ld b,a
+        cp (ix+3)
+        jr nz,pqr2
+        ld a,l
+        cp (ix+1)
+        jr nz,pqr2
+        ld a,h
+        cp (ix+2)
+        ret z                   ; the same place: its slots hold what he needs
+pqr2:
+        ld (ix+1),l
+        ld (ix+2),h
+        ld (ix+3),b
+        push ix
+        ld hl,(anchor16)
+        call pq_own
+        pop ix
+        ret nc
+        ld (ix+0),0FFh          ; (the set's composition dropped: none)
+        ret
+
+pq_blk:                         ; IY -> a draw block, A = its first row in sat_buf, HL -> its keys (a set 6 bytes:
+        push hl                 ; picture (word, FFFFh none), cuts, x (word), y), DE -> its masked slots (PC_MS)
+        push de
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        ld de,sat_buf
+        add hl,de
+        ld (PCR+PC_ROW),hl
+        push iy
+        pop hl
+        ld de,DR_RSRC
+        add hl,de
+        ld (PCR+PC_SRC),hl
+        ld a,(iy+DR_NROWS)
+        ld (PCR+PC_N),a
+        ld a,(iy+DR_PIC+1)      ; (DR_MIR: its patterns turned the other way)
+        and 080h
+        or 1
+        ld (PCR+PC_POOL),a
+        ld a,(iy+DR_SLOT)
+        ld (PCR+PC_BASE),a
+        ld a,(PCR+PC_SET)
+        add a,a
+        add a,a
+        ld e,a
+        ld d,0
+        pop hl
+        add hl,de
+        ld (PCR+PC_MSP),hl
+        ld a,(PCR+PC_SET)
+        ld e,a
+        add a,a
+        add a,e
+        add a,a
+        ld e,a
+        pop ix
+        add ix,de               ; IX -> the set's key
+        ld l,(iy+DR_AX)
+        ld h,(iy+DR_AX+1)
+        call pq_far
+        ret z
+        push iy                 ; HL -> the picture the set's slots hold (DR_SETPIC + 2 set)
+        pop hl
+        ld de,DR_SETPIC
+        add hl,de
+        ld a,(PCR+PC_SET)
+        ld e,a
+        ld d,0
+        add hl,de
+        add hl,de
+        ld a,(hl)
+        cp (ix+0)
+        jr nz,pqb_new
+        inc hl
+        ld a,(hl)
+        dec hl
+        cp (ix+1)
+        jr z,pqb_old
+pqb_new:                        ; another picture uploaded since (en_upload): its slots whole
+        ld a,(hl)
+        ld (ix+0),a
+        inc hl
+        ld a,(hl)
+        ld (ix+1),a
+        call pq_clr
+        jr pqb_redo
+pqb_old:
+        call pq_cuts
+        cp (ix+2)
+        jr nz,pqb_redo          ; (other cuts: some slots uploaded again)
+        call pq_place
+        ld b,a
+        cp (ix+5)
+        jr nz,pqb_put
+        ld a,l
+        cp (ix+3)
+        jr nz,pqb_put
+        ld a,h
+        cp (ix+4)
+        ret z                   ; the same place: its slots hold what it needs
+        jr pqb_put
+pqb_redo:
+        call pq_place
+        ld b,a
+pqb_put:
+        ld (ix+3),l
+        ld (ix+4),h
+        ld (ix+5),b
+        call pq_cuts
+        ld (ix+2),a
+        push ix
+        ld l,(iy+DR_AX)
+        ld h,(iy+DR_AX+1)
+        call pq_own
+        pop ix
+        ret nc
+        ld (ix+0),0FFh          ; (the set's picture dropped: none)
+        ld (ix+1),0FFh
+        ret
+
+pq_far:                         ; HL = the owner's anchor's x on the plane: Z when it lies far from every piece in
+        ld a,(PCR+PC_NV)        ; the view (outside PC_XB0 .. PC_XB1) and its set holds no slot masked: nothing
+        or a                    ; to do (its key names a place where it needed none)
+        jr z,pqf1
+        push hl
+        ld de,(PCR+PC_XB0)
+        or a
+        sbc hl,de
+        pop hl
+        jp m,pqf1
+        ld de,(PCR+PC_XB1)
+        or a
+        sbc hl,de
+        jp m,pqf_no
+pqf1:
+        ld hl,(PCR+PC_MSP)
+        inc hl
+        ld a,(hl)
+        inc hl
+        or (hl)
+        inc hl
+        or (hl)
+        ret
+pqf_no:
+        or 1
+        ret
+
+pq_cuts:                        ; IY -> a draw block: A = the cuts its slots hold in the set (DR_SETCUT + set)
+        push iy
+        pop hl
+        ld de,DR_SETCUT
+        add hl,de
+        ld a,(PCR+PC_SET)
+        ld e,a
+        ld d,0
+        add hl,de
+        ld a,(hl)
+        ret
+
+pq_clr:                         ; the owner's set: no slot masked
+        ld hl,(PCR+PC_MSP)
+        xor a
+        ld (hl),a
+        inc hl
+        ld (hl),a
+        inc hl
+        ld (hl),a
+        inc hl
+        ld (hl),a
+        ret
+
+pq_place:                       ; the owner's first row: HL = its x on the plane + spr_base, A = its page line (no
+        ld a,(PCR+PC_N)         ; row: FFFFh, FFh)
+        or a
+        ld hl,0FFFFh
+        ld a,0FFh
+        ret z
+        ld hl,(PCR+PC_SRC)
+        inc hl
+        inc hl
+        inc hl
+        ld a,(hl)               ; (its EC byte)
+        ld hl,(PCR+PC_ROW)
+        inc hl
+        ld e,(hl)
+        ld d,0
+        rla
+        jr nc,ppl1
+        ld hl,-32
+        add hl,de
+        ex de,hl
+ppl1:
+        ld hl,(PCR+PC_ROW)
+        ld a,(hl)
+        ld hl,(spr_base)
+        add hl,de
+        ret
+
+pq_own:                         ; HL = the owner's anchor's x on the plane: its rows that meet a piece written
+        xor a                   ; masked, its slots masked before and met no more written back (PC_MS: the new
+        ld (PCR+PC_NB),a        ; state). C: the set's picture dropped (a slot masked before with no row now)
+        ld (PCR+PC_NB+1),a
+        ld (PCR+PC_NB+2),a
+        ld (PCR+PC_NL1),a
+        ld a,16
+        ld (PCR+PC_NL0),a
+        ld a,(PCR+PC_N)
+        or a
+        jp z,pow_rest
+        ld a,(PCR+PC_NV)
+        or a
+        jp z,pow_rest
+tpb_near:
+        call pq_near            ; (the pieces within 64 px across of its anchor, and their band)
+tpa_near:
+        jp nc,pow_rest
+        ld a,(PCR+PC_NEAR)      ; one piece near (the common case): its strip bases into the frame, PC_NEAR bit 7
+        ld c,a                  ; (pq_row1, IX -> it)
+        dec a
+        and c
+        jr nz,pow0
+        ld ix,PCR+PC_VIEW
+        ld de,PV_LEN
+pow_i:
+        srl c
+        jr c,pow_i2
+        add ix,de
+        jr pow_i
+pow_i2:
+        call pq_bases
+        ld hl,PCR+PC_NEAR
+        set 7,(hl)
+pow0:
+        ld a,(PCR+PC_VREF)      ; a tight pass over the rows: only a row whose 16 lines meet the near pieces'
+        dec a                   ; band is tested whole (pq_row); a hidden row (hide_y) lies past the band's end
+        ld c,a
+        ld hl,(PCR+PC_NB0)
+        ex de,hl                ; (E: the band's first line - 15, D: its end)
+        ld hl,(PCR+PC_ROW)
+        ld a,(PCR+PC_N)
+        ld b,a
+pow1:
+        ld a,(hl)
+        sub c                   ; (y + 1 - PC_VREF: its first line's distance)
+        cp e
+        jr c,pow2
+        cp d
+        jr nc,pow2
+        push bc
+        push de
+        push hl
+        ld a,(PCR+PC_N)         ; the other layer of the row before (its pair: the same y, x and EC): its result
+        cp b                    ; again (pq_mate)
+        jr z,pow_r
+        ld a,l
+        sub 4
+        ld e,a
+        ld d,h
+        ld a,(de)
+        cp (hl)
+        jr nz,pow_r
+        inc e
+        inc l
+        ld a,(de)
+        cp (hl)
+        dec hl                  ; (a pair's dec: the flags kept)
+        jr nz,pow_r
+        ld (PCR+PC_RP),hl
+        call pq_src
+        inc hl
+        inc hl
+        inc hl
+        ld a,(hl)
+        ld de,-4
+        add hl,de
+        xor (hl)
+        rla
+        ld hl,(PCR+PC_RP)
+        jr c,pow_r
+tpb_mate:
+        call pq_mate
+tpa_mate:
+        jr pow_x
+pow_r:
+tpb_row:
+        ld a,(PCR+PC_NEAR)
+        rla
+        call c,pq_row1
+        call nc,pq_row
+tpa_row:
+pow_x:
+        pop hl
+        pop de
+        pop bc
+pow2:
+        ld a,l                  ; (sat_buf: a page)
+        add a,4
+        ld l,a
+        djnz pow1
+pow_rest:                       ; the slots masked before and met no more: their old lines from their source
+tpb_rest:
+        ld hl,(PCR+PC_MSP)      ; (none before, none now: nothing)
+        inc hl
+        ld a,(hl)
+        inc hl
+        or (hl)
+        inc hl
+        or (hl)
+        ld hl,PCR+PC_NB
+        or (hl)
+        inc hl
+        or (hl)
+        inc hl
+        or (hl)
+        ret z
+        ld hl,(PCR+PC_MSP)
+        inc hl
+        ld de,PCR+PC_NB
+        ld c,0                  ; (the byte's first slot)
+pow4:
+        ld a,(de)
+        cpl
+        and (hl)
+        jr z,pow7
+        push bc
+        push de
+        push hl
+        ld b,a
+pow5:
+        srl b
+        jr nc,pow6
+        push bc
+        ld a,c
+        call pq_back
+        pop bc
+        jr c,pow_drop
+pow6:
+        inc c
+        ld a,b
+        or a
+        jr nz,pow5
+        pop hl
+        pop de
+        pop bc
+pow7:
+        inc hl
+        inc de
+        ld a,c
+        add a,8
+        ld c,a
+        cp 24
+        jr c,pow4
+        call pq_keep
+        or a
+        ret
+pow_drop:
+        pop hl
+        pop de
+        pop bc
+        call pq_keep
+        scf
+        ret
+
+pq_keep:                        ; the new state: the slots masked now (PC_NB) and their lines (PC_NL0 .. PC_NL1 - 1)
+        ld a,(PCR+PC_NL1)
+        dec a
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld c,a
+        ld a,(PCR+PC_NL0)
+        and 0Fh
+        or c
+        ld hl,(PCR+PC_MSP)
+        ld (hl),a
+        inc hl
+        ld de,PCR+PC_NB
+        ex de,hl
+        ldi
+        ldi
+        ldi
+tpa_rest:
+        ret
+
+pq_near:                        ; HL = the owner's anchor's x on the plane: the pieces in the view within 64 px
+        xor a                   ; across of it (64 px left of its first column .. 64 px right of its last) into
+        ld (PCR+PC_NEAR),a      ; PC_NEAR (bit i: PC_VIEW's i), their band of lines into PC_NB0 (its first - 15)
+        ld (PCR+PC_NB1),a       ; and PC_NB1 (its end); C: one at least
+        dec a
+        ld (PCR+PC_NB0),a
+        ld a,(PCR+PC_NV)
+        ld b,a
+        ld c,1
+        ld ix,PCR+PC_VIEW
+pqn1:
+        push hl
+        ld e,(ix+PV_SX)
+        ld d,(ix+PV_SX+1)
+        or a
+        sbc hl,de
+        ld de,64
+        add hl,de               ; (anchor - sx + 64: 0 .. 8 wb + 128)
+        bit 7,h
+        jr nz,pqn2
+        ld de,128
+        or a
+        sbc hl,de
+        jr c,pqn_yes
+        ld a,(ix+PV_WB)
+        add a,a
+        add a,a
+        add a,a
+        ld e,a
+        ld d,0
+        or a
+        sbc hl,de
+        jr nc,pqn2
+pqn_yes:
+        ld a,(PCR+PC_NEAR)
+        or c
+        ld (PCR+PC_NEAR),a
+        ld a,(ix+PV_PL)
+        ld hl,PCR+PC_NB0
+        cp (hl)
+        jr nc,pqn3
+        ld (hl),a
+pqn3:
+        add a,(ix+PV_H)
+        inc hl
+        cp (hl)
+        jr c,pqn2
+        ld (hl),a
+pqn2:
+        pop hl
+        ld de,PV_LEN
+        add ix,de
+        sla c
+        djnz pqn1
+        ld a,(PCR+PC_NEAR)
+        or a
+        ret z
+        ld a,(PCR+PC_NB0)
+        sub 15
+        ld (PCR+PC_NB0),a
+        scf
+        ret
+
+pq_bases:                       ; IX -> a piece in the view: its strip bases for s 0-7 (the blob + its offset + CUT +
+        push iy                 ; s x SS), its rows and its bytes a row into the frame (PF_*)
+        ld l,(ix+PV_IDX)
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld de,(PCR+PC_BLOB)
+        add hl,de
+        inc hl
+        push hl
+        pop iy                  ; IY -> its record
+        ld l,(iy+PB_OFF)
+        ld h,(iy+PB_OFF+1)
+        add hl,de
+        ld e,(ix+PV_CUT)
+        ld d,0
+        add hl,de
+        ex de,hl                ; DE: s 0's
+        ld hl,(PCR+PC_BUFP)
+        ld bc,PF_BASE
+        add hl,bc
+        ld c,(iy+PB_SS)
+        ld b,(iy+PB_SS+1)
+        ld a,8
+pbs1:
+        ld (hl),e
+        inc hl
+        ld (hl),d
+        inc hl
+        ex de,hl
+        add hl,bc
+        ex de,hl
+        dec a
+        jr nz,pbs1
+        ld a,(iy+PB_H)          ; (PF_H, PF_WB follow the bases)
+        ld (hl),a
+        inc hl
+        ld a,(iy+PB_WB)
+        ld (hl),a
+        pop iy
+        ret
+
+pq_row1:                        ; (one piece near: IX -> it, its strip bases in the frame) HL -> a row in its band:
+        ld (PCR+PC_RP),hl       ; as pq_row; C (the caller's pq_row skipped; IX kept)
+        call pq_src
+        push hl                 ; (its source entry, for pc_fuse)
+        inc hl
+        inc hl
+        inc hl
+        ld a,(hl)               ; (its EC byte: x - 32)
+        ld hl,(PCR+PC_RP)
+        inc hl
+        ld c,(hl)
+        ld b,0
+        rla
+        jr nc,pr1a
+        ld hl,-32
+        add hl,bc
+        ld b,h
+        ld c,l
+pr1a:
+        ld (PCR+PC_RX),bc
+        ld hl,(PCR+PC_RP)
+        ld a,(PCR+PC_VREF)
+        ld c,a
+        ld a,(hl)
+        inc a
+        sub c
+        ld (PCR+PC_RT),a
+        call pq_meet
+        jp nc,pr1_no
+        ld a,(PCR+PC_R0)        ; the owner's lines masked now
+        ld (PCR+PC_W0),a
+        ld hl,PCR+PC_NL0
+        cp (hl)
+        jr nc,pr1b
+        ld (hl),a
+pr1b:
+        ld hl,PCR+PC_RN
+        add a,(hl)
+        ld (PCR+PC_W1),a
+        ld hl,PCR+PC_NL1
+        cp (hl)
+        jr c,pr1c
+        ld (hl),a
+pr1c:
+        call pq_rel             ; its slot: noted masked now; masked before, its old lines written too
+        call pq_bit
+        ld hl,PCR+PC_NB
+        add hl,de
+        ld a,(hl)
+        or c
+        ld (hl),a
+        ld hl,(PCR+PC_MSP)
+        inc hl
+        add hl,de
+        ld a,(hl)
+        and c
+        jr z,pr1d
+        call pq_old
+        ld a,(PCR+PC_W0)        ; (widened: the general way)
+        ld hl,PCR+PC_R0
+        cp (hl)
+        jp nz,pr1_slow
+        ld a,(PCR+PC_W1)
+        sub (hl)
+        ld hl,PCR+PC_RN
+        cp (hl)
+        jp nz,pr1_slow
+pr1d:
+        ld a,(PCR+PC_POOL)      ; (turned: the general way)
+        rla
+        jr c,pr1_slow
+        ld hl,(PCR+PC_DX)       ; dx = 8 k + s: strip (s, k) = base s + M0 + (k + 1) x h
+        ld a,l
+        and 7
+        add a,a
+        add a,PF_BASE
+        ld e,a
+        ld d,0
+        sra h
+        rr l
+        sra h
+        rr l
+        sra h
+        rr l
+        inc l
+        ld b,l                  ; B: k + 1 (-1 .. wb)
+        ld hl,(PCR+PC_BUFP)
+        add hl,de
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ld a,(PCR+PC_M0)
+        ld l,a
+        ld h,0
+        add hl,de               ; HL -> strip (s, -1) at the line
+        push hl
+        ld hl,(PCR+PC_BUFP)
+        ld de,PF_H
+        add hl,de
+        ld e,(hl)               ; DE: h
+        inc hl
+        ld c,(hl)               ; C: wb
+        ld d,0
+        pop hl
+        ld a,b
+        or a
+        jp m,pr1_m2             ; (k -2: the left the FFh bytes, the right strip -1)
+        jr z,pr1_k2
+pr1_k1:
+        add hl,de
+        djnz pr1_k1
+pr1_k2:
+        push hl                 ; (left: strip (s, k))
+        add hl,de               ; right: strip (s, k + 1) while k + 1 < wb
+        cp c
+        jr c,pr1_r
+        ld hl,(PCR+PC_BLOB)
+        ld de,-16
+        add hl,de
+pr1_r:
+        ex (sp),hl
+        ex de,hl                ; DE: left
+        pop hl                  ; HL: right
+        jr pr1_go
+pr1_m2:
+        ex de,hl                ; DE: the strip -1 (the right)
+        ld hl,(PCR+PC_BLOB)
+        ld bc,-16
+        add hl,bc
+        ex de,hl                ; DE: the FFh bytes (the left), HL: the right
+pr1_go:
+        push ix
+        push hl
+        pop ix
+        ld a,1
+        call pq_cset
+        push de
+        call pq_va
+        pop de
+        ld a,(PCR+PC_W0)
+        ld c,a
+        ld a,(PCR+PC_RN)
+        ld b,a
+        ld a,(PCR+PC_POOL)
+        pop hl                  ; (IX the piece: pushed above the source entry)
+        ex (sp),hl              ; HL: the source entry, the piece on the stack
+tpw_fuse1:
+        call pc_fuse
+tpw_fend1:
+        pop ix
+        scf
+        ret
+pr1_slow:
+        pop hl
+        push ix
+        xor a
+        call pq_cf
+        ld a,1
+        call pq_wrow
+        pop ix
+        scf
+        ret
+pr1_no:
+        pop hl
+        ld a,2
+        call pq_cf
+        scf
+        ret
+
+pq_cset:                        ; A = the row's result for its pair's other layer (PF_CF), DE -> its left column's
+        push de                 ; keep bytes, IX -> its right's, its lines PC_W0 on, PC_RN of them (DE, IX kept)
+        ld hl,(PCR+PC_BUFP)
+        ld de,PF_CF
+        add hl,de
+        pop de
+        ld (hl),a
+        inc hl
+        ld (hl),e
+        inc hl
+        ld (hl),d
+        inc hl
+        push de
+        push ix
+        pop de
+        ld (hl),e
+        inc hl
+        ld (hl),d
+        inc hl
+        pop de
+        ld a,(PCR+PC_W0)
+        ld (hl),a
+        inc hl
+        ld a,(PCR+PC_RN)
+        ld (hl),a
+        ret
+
+pq_cf:                          ; A = PF_CF (DE kept)
+        push de
+        ld hl,(PCR+PC_BUFP)
+        ld de,PF_CF
+        add hl,de
+        ld (hl),a
+        pop de
+        ret
+
+pq_mate:                        ; HL -> the other layer of the row before (the same y, x, EC): its result again
+        ld (PCR+PC_RP),hl       ; (PF_C*); its slot noted as the row before's (IX kept: pq_row1's piece)
+        ld hl,(PCR+PC_BUFP)
+        ld de,PF_CF
+        add hl,de
+        ld a,(hl)
+        cp 2
+        ret z                   ; (met none, as the row before)
+        cp 1
+        jr z,pmt0
+        ld hl,(PCR+PC_RP)       ; (0: the row before went the general way: this one too)
+        ld a,(PCR+PC_NEAR)
+        rla
+        jp c,pq_row1
+        jp pq_row
+pmt0:
+        push ix
+        call pmt_go
+        pop ix
+        ret
+pmt_go:
+        inc hl
+        ld e,(hl)
+        inc hl
+        ld d,(hl)               ; DE: the left keep bytes
+        inc hl
+        ld c,(hl)
+        inc hl
+        ld b,(hl)               ; BC: the right's
+        inc hl
+        ld a,(hl)
+        ld (PCR+PC_W0),a
+        inc hl
+        ld (PCR+PC_RN),a        ; (overwritten below)
+        add a,(hl)
+        ld (PCR+PC_W1),a
+        ld a,(hl)
+        ld (PCR+PC_RN),a
+        push bc
+        pop ix
+        push de
+        call pq_rel             ; its slot: noted masked now; masked before, its old lines written too
+        call pq_bit
+        ld hl,PCR+PC_NB
+        add hl,de
+        ld a,(hl)
+        or c
+        ld (hl),a
+        ld hl,(PCR+PC_MSP)
+        inc hl
+        add hl,de
+        ld a,(hl)
+        and c
+        pop de
+        jr z,pmt1
+        push de
+        call pq_old             ; (widened: the general way)
+        pop de
+        ld a,(PCR+PC_W0)
+        ld hl,(PCR+PC_BUFP)
+        ld bc,PF_CW0
+        add hl,bc
+        cp (hl)
+        jr nz,pmt_slow
+        ld a,(PCR+PC_W1)
+        ld hl,PCR+PC_W0
+        sub (hl)
+        ld hl,PCR+PC_RN
+        cp (hl)
+        jr nz,pmt_slow
+pmt1:
+        push de
+        call pq_va
+        call pq_src
+        pop de
+        ld a,(PCR+PC_W0)
+        ld c,a
+        ld a,(PCR+PC_RN)
+        ld b,a
+        ld a,(PCR+PC_POOL)
+tpw_fuse2:
+        call pc_fuse
+tpw_fend2:
+        ret
+pmt_slow:
+        ld a,1
+        jp pq_wrow
+
+pq_src:                         ; HL = the row PC_RP's source entry (PC_SRC + its offset from PC_ROW; DE kept)
+        push de
+        ld hl,(PCR+PC_RP)
+        ld de,(PCR+PC_ROW)
+        or a
+        sbc hl,de
+        ld de,(PCR+PC_SRC)
+        add hl,de
+        pop de
+        ret
+
+pq_row:                         ; HL -> a row in the near pieces' band: when it meets one, its lines met (and those
+        ld (PCR+PC_RP),hl       ; its slot held masked) written from its source with the keep bytes ANDed; its slot
+        call pq_src             ; noted in PC_NB, its lines in PC_NL0 .. NL1
+        inc hl
+        inc hl
+        inc hl
+        ld a,(hl)               ; (its EC byte: x - 32)
+        ld hl,(PCR+PC_RP)
+        inc hl
+        ld c,(hl)
+        ld b,0
+        rla
+        jr nc,pw0
+        ld hl,-32
+        add hl,bc
+        ld b,h
+        ld c,l
+pw0:
+        ld (PCR+PC_RX),bc       ; its x on the plane
+        ld hl,(PCR+PC_RP)
+        ld a,(PCR+PC_VREF)
+        ld c,a
+        ld a,(hl)
+        inc a
+        sub c
+        ld (PCR+PC_RT),a        ; its first line's distance from PC_VREF (17-231 for a row in the view)
+        ld a,16
+        ld (PCR+PC_RA),a
+        xor a
+        ld (PCR+PC_RB),a
+        dec a
+        ld (PCR+PC_MC),a        ; (none met yet)
+        ld a,(PCR+PC_NEAR)
+        ld b,0                  ; (the piece's index in the view)
+        ld ix,PCR+PC_VIEW
+pw1:                            ; the near pieces: the one met (PC_MC), the lines met (their union)
+        srl a
+        jr nc,pw2
+        push af
+        push bc
+        call pq_meet
+        pop bc
+        jr nc,pw1b
+        ld a,(PCR+PC_MC)
+        inc a
+        ld a,b
+        jr z,pw1a
+        ld a,080h
+pw1a:
+        ld (PCR+PC_MC),a
+        ld a,(PCR+PC_R0)
+        ld hl,PCR+PC_RA
+        cp (hl)
+        jr nc,pw1c
+        ld (hl),a
+pw1c:
+        ld hl,PCR+PC_RN
+        add a,(hl)
+        ld hl,PCR+PC_RB
+        cp (hl)
+        jr c,pw1b
+        ld (hl),a
+pw1b:
+        pop af
+pw2:
+        jr z,pw3
+        inc b
+        ld de,PV_LEN
+        add ix,de
+        jr pw1
+pw3:
+        ld a,(PCR+PC_MC)
+        inc a
+        jr nz,pw3a
+        ld a,2                  ; (none met)
+        jp pq_cf
+pw3a:
+        ld a,(PCR+PC_RB)        ; the owner's lines masked now
+        ld (PCR+PC_W1),a
+        ld hl,PCR+PC_NL1
+        cp (hl)
+        jr c,pw4
+        ld (hl),a
+pw4:
+        ld a,(PCR+PC_RA)
+        ld (PCR+PC_W0),a
+        ld hl,PCR+PC_NL0
+        cp (hl)
+        jr nc,pw5
+        ld (hl),a
+pw5:
+        call pq_rel             ; its slot: noted masked now; masked before, its old lines written too
+        call pq_bit
+        ld hl,PCR+PC_NB
+        add hl,de
+        ld a,(hl)
+        or c
+        ld (hl),a
+        ld hl,(PCR+PC_MSP)
+        inc hl
+        add hl,de
+        ld a,(hl)
+        and c
+        call nz,pq_old
+        ld a,(PCR+PC_MC)        ; one piece, not turned, its lines the ones met: the fused write (pc_fuse)
+        cp 080h
+        jr nc,pw_slow
+        ld b,a
+        ld a,(PCR+PC_POOL)
+        rla
+        jr c,pw_slow
+        ld a,(PCR+PC_W0)
+        ld hl,PCR+PC_RA
+        cp (hl)
+        jr nz,pw_slow
+        ld a,(PCR+PC_W1)
+        inc hl
+        cp (hl)
+        jr nz,pw_slow
+        ld a,b
+        add a,a
+        add a,a
+        add a,a
+        sub b                   ; (x PV_LEN 7)
+        ld e,a
+        ld d,0
+        ld ix,PCR+PC_VIEW
+        add ix,de
+        call pq_strips          ; DE -> the left column's keep bytes, IX -> the right's
+        ld a,1
+        call pq_cset
+        push de
+        call pq_va
+        call pq_src
+        pop de
+        ld a,(PCR+PC_W0)
+        ld c,a
+        ld a,(PCR+PC_RN)
+        ld b,a
+        ld a,(PCR+PC_POOL)
+tpw_fuse:
+        call pc_fuse
+tpw_fend:
+        ret
+pw_slow:
+        xor a
+        call pq_cf
+        ld a,1
+        jp pq_wrow
+
+pq_rel:                         ; A = the row PC_RP's slot within the owner's (its pattern / 4 - PC_BASE)
+        ld hl,(PCR+PC_RP)
+        inc hl
+        inc hl
+        ld a,(hl)
+        rrca
+        rrca
+        and 03Fh
+        ld hl,PCR+PC_BASE
+        sub (hl)
+        ret
+
+pq_bit:                         ; A = a slot within the owner's: DE = its byte (0-2), C = its bit
+        ld c,a
+        rrca
+        rrca
+        rrca
+        and 01Fh
+        ld e,a
+        ld d,0
+        ld a,c
+        and 7
+        push de
+        ld e,a
+        ld hl,pq_bits
+        add hl,de
+        ld c,(hl)
+        pop de
+        ret
+pq_bits:
+        db 1,2,4,8,16,32,64,128
+
+pq_old:                         ; PC_W0 .. PC_W1 widened to the owner's lines masked before (PC_MSP: bits 0-3 the
+        ld hl,(PCR+PC_MSP)      ; first, 4-7 the last)
+        ld a,(hl)
+        and 0Fh
+        ld hl,PCR+PC_W0
+        cp (hl)
+        jr nc,pqo1
+        ld (hl),a
+pqo1:
+        ld hl,(PCR+PC_MSP)
+        ld a,(hl)
+        rrca
+        rrca
+        rrca
+        rrca
+        and 0Fh
+        inc a
+        ld hl,PCR+PC_W1
+        cp (hl)
+        ret c
+        ld (hl),a
+        ret
+
+pq_back:                        ; A = a slot masked before and met no more (within the owner's): its row's old
+        ld hl,PCR+PC_BASE       ; lines written from its source, NC; no row of it now: the set's picture dropped,
+        add a,(hl)              ; C (uploaded again whole when the set is next written)
+        add a,a
+        add a,a
+        ld c,a                  ; (its pattern)
+        ld a,(PCR+PC_N)
+        or a
+        jr z,pqk_drop
+        ld b,a
+        ld hl,(PCR+PC_ROW)
+        inc hl
+        inc hl
+pqk1:
+        ld a,(hl)
+        cp c
+        jr z,pqk2
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        djnz pqk1
+pqk_drop:
+        ld a,(PCR+PC_POOL)
+        or a
+        jr nz,pqk_e
+        ld a,(PCR+PC_SET)       ; RoboCop: set_comp FFh (rs_upload sends the composition again)
+        ld e,a
+        ld d,0
+        ld hl,set_comp
+        add hl,de
+        ld (hl),0FFh
+        scf
+        ret
+pqk_e:
+        push iy                 ; a block: DR_SETPIC FFFFh (en_upload sends the picture again)
+        pop hl
+        ld de,DR_SETPIC
+        add hl,de
+        ld a,(PCR+PC_SET)
+        ld e,a
+        ld d,0
+        add hl,de
+        add hl,de
+        ld (hl),0FFh
+        inc hl
+        ld (hl),0FFh
+        scf
+        ret
+pqk2:
+        dec hl
+        dec hl
+        ld (PCR+PC_RP),hl
+        ld hl,(PCR+PC_MSP)
+        ld a,(hl)
+        and 0Fh
+        ld (PCR+PC_W0),a
+        ld a,(hl)
+        rrca
+        rrca
+        rrca
+        rrca
+        and 0Fh
+        inc a
+        ld (PCR+PC_W1),a
+        ld a,(PCR+PC_POOL)      ; (turned: through the buffer)
+        rla
+        jr c,pqk_slow
+        call pq_va
+        call pq_n
+        ld a,(PCR+PC_W0)
+        ld c,a
+        ld hl,(PCR+PC_BLOB)     ; (keep bytes FFh both: the 16 before the blob)
+        ld de,-16
+        add hl,de
+        push hl
+        pop ix
+        ex de,hl
+        call pq_src
+        ld a,(PCR+PC_POOL)
+        call pc_fuse
+        or a
+        ret
+pqk_slow:
+        xor a
+        call pq_wrow
+        or a
+        ret
+
+pq_meet:                        ; IX -> a piece in the view, the row's PC_RX, PC_RT: C when they meet (then PC_DX:
+        ld hl,(PCR+PC_RX)       ; dx = the row's x - the piece's, -15 .. 8 wb - 1; PC_R0 the row's first line met,
+        ld e,(ix+PV_SX)         ; PC_M0 the piece's, PC_RN the lines); across first (the rows tested lie in the
+        ld d,(ix+PV_SX+1)       ; pieces' band)
+        or a
+        sbc hl,de
+        push hl
+        ld de,15
+        add hl,de
+        bit 7,h
+        jr nz,pqm_no            ; left of it
+        ld a,(ix+PV_WB)         ; (HL = dx + 15, 0 on)
+        add a,a
+        add a,a
+        add a,a
+        add a,15
+        ld e,a
+        ld d,0
+        or a
+        sbc hl,de
+        jr nc,pqm_no            ; right of it
+        ld a,(PCR+PC_RT)        ; down (the lines as distances from PC_VREF, 16-248: no wrap)
+        sub (ix+PV_PL)
+        jr c,pqm1               ; (the row's first line above the piece's)
+        cp (ix+PV_H)
+        jr nc,pqm_no
+        ld (PCR+PC_M0),a        ; the row's top within the piece: rows 0.. of the sprite, the piece's A..
+        ld c,a
+        xor a
+        ld (PCR+PC_R0),a
+        ld a,(ix+PV_H)
+        sub c                   ; rows left in the piece
+        cp 16
+        jr c,pqm3
+        ld a,16
+        jr pqm3
+pqm1:
+        neg                     ; the piece's top within the sprite's 16 lines: sprite rows A.., the piece's 0..
+        cp 16
+        jr nc,pqm_no
+        ld (PCR+PC_R0),a
+        ld c,a
+        xor a
+        ld (PCR+PC_M0),a
+        ld a,16
+        sub c                   ; the sprite's rows left
+        cp (ix+PV_H)
+        jr c,pqm3
+        ld a,(ix+PV_H)
+pqm3:
+        ld (PCR+PC_RN),a
+        pop hl
+        ld (PCR+PC_DX),hl
+        scf
+        ret
+pqm_no:
+        pop hl
+        or a
+        ret
+
+pq_wrow:                        ; the row PC_RP (its source: pq_src): its lines PC_W0 .. PC_W1 - 1 of both columns
+        ld c,a                  ; written to its pattern in the set being written, from its source (turned with
+        call pq_n               ; DR_MIR); A = 1: with the keep bytes of the pieces it meets ANDed (no line: none)
+        ret z
+        ret c
+        ld a,c
+        push af
+        call pq_src
+        ld a,(PCR+PC_W0)
+        ld c,a
+        ld de,(PCR+PC_BUFP)
+        ld a,(PCR+PC_POOL)
+        and 1
+tpw_get:
+        call pc_get             ; (the fixed code: the pool at A000h, then FAR7 back; 8000h kept)
+tpw_mir:
+        ld a,(PCR+PC_POOL)
+        rla
+        call c,pq_mir
+        pop af
+        or a
+        jr z,pwr_out
+tpw_and:
+        ld a,(PCR+PC_NV)
+        ld b,a
+        ld ix,PCR+PC_VIEW
+pwr1:
+        push bc
+        call pq_meet
+        call c,pq_and
+        ld de,PV_LEN
+        add ix,de
+        pop bc
+        djnz pwr1
+pwr_out:                        ; to VRAM: the pattern (set 0 1F000h, set 1 1E000h: A16-A14 7) + W0, then + 16 + W0
+        ld hl,(PCR+PC_RP)
+        inc hl
+        inc hl
+        ld l,(hl)
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld a,(PCR+PC_SET)
+        or a
+        ld a,030h
+        jr z,pwo1
+        ld a,020h
+pwo1:
+        add a,h
+        ld h,a
+        ld a,(PCR+PC_W0)
+        ld e,a
+        ld d,0
+        add hl,de
+        push hl
+        ld a,7
+        call vram_ati
+        ld hl,(PCR+PC_BUFP)
+        add hl,de
+        call pq_n
+        ld c,VDP_DATA
+        otir
+        pop hl
+        ld de,16
+        add hl,de
+        ld a,7
+        call vram_ati
+        ld hl,(PCR+PC_BUFP)
+        ld a,(PCR+PC_W0)
+        add a,16
+        ld e,a
+        ld d,0
+        add hl,de
+        call pq_n
+        ld c,VDP_DATA
+        otir
+tpw_end:
+        ret
+
+pq_n:                           ; B = the lines written (PC_W1 - PC_W0; Z none, C: W1 before W0)
+        ld a,(PCR+PC_W0)
+        ld b,a
+        ld a,(PCR+PC_W1)
+        sub b
+        ld b,a
+        ret
+
+pq_mir:                         ; the buffer's lines W0 .. W1 - 1 turned the other way (DR_MIR: the columns swapped,
+        ld hl,(PCR+PC_BUFP)     ; each byte's bits reversed through BITREV)
+        ld a,(PCR+PC_W0)
+        ld e,a
+        ld d,0
+        add hl,de
+        call pq_n
+pmi1:
+        push bc
+        ld e,(hl)
+        ld d,BITREV/256
+        ld a,(de)
+        ld c,a                  ; (the left byte reversed)
+        push hl
+        ld de,16
+        add hl,de
+        ld e,(hl)
+        ld d,BITREV/256
+        ld a,(de)               ; (the right one)
+        ld (hl),c
+        pop hl
+        ld (hl),a
+        inc hl
+        pop bc
+        djnz pmi1
+        ret
+
+pq_and:                         ; IX -> a piece met (pq_meet): its keep bytes ANDed into the row's buffer, the left
+        push ix                 ; column's lines R0.. and the right's 16 + R0..
+        call pq_strips
+        ld hl,(PCR+PC_BUFP)
+        ld a,(PCR+PC_R0)
+        ld c,a
+        ld b,0
+        add hl,bc
+        push hl
+        ld a,(PCR+PC_RN)
+        ld b,a
+        call pqa_col
+        pop hl
+        ld bc,16
+        add hl,bc
+        push ix
+        pop de
+        ld a,(PCR+PC_RN)
+        ld b,a
+        call pqa_col
+        pop ix
+        ret
+
+pq_strips:                      ; IX -> a piece met (PC_M0, PC_DX: dx = 8 k + s): DE -> the left column's keep bytes
+        push iy                 ; (strip (s, k) from the piece's line CUT + M0; k -2: the 16 FFh bytes before the
+        ld l,(ix+PV_IDX)        ; blob), IX -> the right's (strip (s, k + 1); k + 1 = wb: the FFh bytes)
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld de,(PCR+PC_BLOB)
+        add hl,de
+        inc hl
+        push hl
+        pop iy                  ; IY -> its record
+        ld hl,(PCR+PC_DX)
+        ld a,l
+        and 7
+        ld b,a                  ; B: s
+        sra h
+        rr l
+        sra h
+        rr l
+        sra h
+        rr l
+        inc l
+        ld c,l                  ; C: k + 1 (-1 .. wb)
+        ld l,(iy+PB_OFF)        ; strip (s, -1) at the line: the blob + its offset + s x SS + CUT + M0
+        ld h,(iy+PB_OFF+1)
+        ld de,(PCR+PC_BLOB)
+        add hl,de
+        ld e,(ix+PV_CUT)
+        ld d,0
+        add hl,de
+        ld a,(PCR+PC_M0)
+        ld e,a
+        add hl,de
+        ld e,(iy+PB_SS)
+        ld d,(iy+PB_SS+1)
+        inc b
+        jr pqs2
+pqs1:
+        add hl,de
+pqs2:
+        djnz pqs1
+        ld e,(iy+PB_H)          ; (DE: a strip's bytes)
+        ld d,0
+        ld a,c
+        or a
+        jp m,pqs_l2
+        jr z,pqs4
+        ld b,a
+pqs3:
+        add hl,de
+        djnz pqs3               ; HL -> strip (s, k)
+pqs4:
+        push hl
+        add hl,de               ; strip (s, k + 1): a right byte while k + 1 < wb
+        ld a,c
+        cp (iy+PB_WB)
+        jr c,pqs5
+        ld hl,(PCR+PC_BLOB)
+        ld de,-16
+        add hl,de
+pqs5:
+        push hl
+        pop ix
+        pop de
+        pop iy
+        ret
+pqs_l2:                         ; (k -2: the left the FFh bytes, the right strip (s, -1))
+        push hl
+        pop ix
+        ld hl,(PCR+PC_BLOB)
+        ld de,-16
+        add hl,de
+        ex de,hl
+        pop iy
+        ret
+
+pq_va:                          ; PC_VA: the VRAM address (A13-A0, A16-A14 7) of the row PC_RP's pattern's line W0
+        ld hl,(PCR+PC_RP)       ; in the set being written (set 0 1F000h, set 1 1E000h)
+        inc hl
+        inc hl
+        ld l,(hl)
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld a,(PCR+PC_SET)
+        or a
+        ld a,030h
+        jr z,pva1
+        ld a,020h
+pva1:
+        add a,h
+        ld h,a
+        ld a,(PCR+PC_W0)
+        ld e,a
+        ld d,0
+        add hl,de
+        ld (PCR+PC_VA),hl
+        ret
+
+pqa_col:                        ; DE -> a strip, HL -> the buffer's line, B lines: ANDed in
+        ld a,(de)
+        and (hl)
+        ld (hl),a
+        inc de
+        inc hl
+        djnz pqa_col
+        ret

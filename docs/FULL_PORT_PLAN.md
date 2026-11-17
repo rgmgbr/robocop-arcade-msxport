@@ -2123,6 +2123,98 @@ behind (build/archive/m2/f5/b4h.md).
   holds drum.npz (`make m27drum`).
 - **TEST98 SENT** (build/msx/ROBOCOP_ARCADE_test98.ROM 8cb8a5c2..., cheat 5ce005a5...; TAG=98 from c20d325).
 
+**b5 item 1, the rubble and the railings in front of the sprites (SC-01, SC-02), built (branch b5):** the port drew
+none of the 13 pieces (levelprops' props for map 2 were the car only). tools/levelprops.py now draws the spawn list's
+$0A/$0B records into map 2's layers (+26 tiles, 1,617 pixels changed, all inside the pieces; the palette unchanged)
+and writes their opaque pixels (stage2.pieces); tools/mkrom.py puts them in map 2's blob (pc_tab). Each picture
+msx/pieces.asm (FAR7, a new far bank: FAR2 and FAR6 full) masks the patterns of RoboCop's sprites and both draw
+blocks' (the enemies, the hostage) in the set being written where a piece is opaque, so the tiles' piece shows
+through: no sprite on any line, no flicker, no VRAM place (the way chosen over the pieces as lowest-tier sprites,
+which need 2-4 sprites a piece on the street's last 8 lines, the feet's, and would cost the characters layers there).
+Keys per set skip the work while nothing moved; RoboCop's masked slots are restored from their ROM source (his legs
+do not animate on map 2). checkframe's model leaves the characters' pixels out where a piece is opaque
+(CHECKFRAME_NOPIECES=1: the negative control). Lab (build/m2/f5/b5/lab, run9): 104 of 104 dumps exact on the Expert,
+the HB-F1XDJ and the C-BIOS MSX2, 79 of 80 failing without the masks; the pass costs the Expert 0.5 ms a picture with
+no piece in view, 2.8 ms with two (mean), about 9 ms while RoboCop's boots and a thug's feet are masked. The VDP's
+pictures (the bike, the taker, the drum, D's projectiles) still draw over the pieces (build/archive/m2/f5/b5.md).
+- **b5's gate** (build/m2/f5/b5/gate_b5 against ref_b4h; game_b5 b9cf3242..., game_b5c 396ba520...): FAIL, 21 PASS,
+  3 FAIL, 4 parted. Every picture exact (map 1 61, maps 2/3/5 92, the light 20, the cheat chain 8), the VDP rules PASS,
+  map 2's same-logic replay on the Expert the same over its 1,528 ticks. Parted at known VDP gates (e_n1, x_n1, x_n2,
+  x_n5: the fixed code's +53 bytes). **Speed FAIL on map 2's m2 window: 5-10 % fewer ticks/s on every machine**
+  (the Expert -9.9 %, the HB-F1XDJ -5.3 % and its longest tick 10 VBLs against 8): item 1's pass. Items 2 (the
+  bike's gaps) and 3 (6.2 item 6) not done. Room: fixed 464 (441), FAR2 734, FAR7 6,485 free; ROM 181 of 256 banks.
+- **b5b item 1, the pieces' pass cut (branch b5; build/archive/m2/f5/b5b.md):** measured part by part on the Expert's
+  m2 window (30-63 s, probe labels tp* in msx/pieces.asm): b5's pass 2,492 ms (view 422, RoboCop 1,369, blocks 680,
+  the shifts 114, the whole re-uploads 135). Now: the masks pre-shifted in ROM (each piece's keep strips for 8
+  shifts, tools/mkrom.py: map 2's blob 8,097 bytes, its own bank), a row met written straight from its pool to VRAM
+  by the fixed code's pc_fuse (no VRAM read, no buffer, no set uploaded again), only the lines a piece meets or met
+  (each owner's set keeps its masked slots and their lines, PC_MS), the view again only when the camera moved, the
+  owners far from every piece skipped, the near pieces' band, one near piece's strip bases in a 57-byte frame on
+  the stack, the pair's other layer reusing the row's result: 1,167 ms. The m2 window's ticks/s against ref_b4h
+  (lab run10): Expert -4.0 %, HB-F1XDJ -2.8 %, FS-A1GT -3.0 %, C-BIOS MSX2 -4.2 %, MSX2+ -3.6 % (b5: -9.9, -5.3,
+  -6.0, -10.1, -6.2): within the gate's 5 %, not the 2 % asked; the pass disabled gives the reference's 15.5 on the
+  Expert (the tiles cost nothing). 114 lab dumps exact (82 pictures). RAM: PC_* 139 of 140 bytes (CB74h-CBFEh).
+- **b5b item 2, the bike's map 2 rules (T5-01, T5-04, its restart; branch b5):** type $05 in maps 2-7 runs FAR7's
+  msx/bike2.asm (msx/isr.asm bk_ai_x from x_ai3): action 5 jumps when the cell 72 px ahead at its own y has $81 in
+  its low byte (gnd_probe 3: a crate's, a drum's or the bar's box; REA $8AA6-$8ACA) before the 72-px rule of
+  RoboCop; a wall met four ticks in a row (en_move's o1_wall now probes for $05 too, 42 px ahead: the type's list
+  at $7A84) is action 3 ($86DE: the script again); action 6 jumps a crate's or a drum's box 72 px ahead each time
+  ($89D2-$89F6: a solid of kind 0). Read against REA only: no scripted walk reaches x 1100 (m2kr, m2k to 260 s and
+  m2s stop at camera 378-394, rx 770-786), so T5-01 to T5-07 are not checked at run time; T5-05 (record 67 from
+  the left) not examined.
+- **b5b's gate** (build/m2/f5/b5b/gate_b5b against ref_b4h; game_b5b 25e82947..., game_b5bc 832d04b0...): FAIL, 21
+  PASS, 3 FAIL, 4 parted. **15 of 92 map 2/3/5 pictures differ**: every machine's m2 dumps at 52-56 s, RoboCop walking
+  left over piece (640, 472) near the screen's left edge, his boots' lower lines (the rewrite's fault, b5 was exact;
+  lab builds m4, m5, m8 fail them too). Map 2's m2 rows within 5 % (Expert -4.0 %, HB-F1XDJ -2.2 %, FS-A1GT -3.0 %,
+  C-BIOS MSX2 -4.2 %, MSX2+ -3.5 %); speed/stops FAIL only on moved courses as b5's gate; same logic e_n2, e_n3, e_n5,
+  x_n3 over every tick. Item 3 not started; the stack not measured. Not ready to merge (build/archive/m2/f5/b5b.md).
+- **b5c item 1, the left-walk fault (SC-02; branch b5; build/archive/m2/f5/b5c.md):** the cause, by a probe of the
+  pass's decisions (lab run1): RoboCop's pass ended at pq_far every picture of the left walk, PC_XB0 7FFFh and
+  PC_XB1 8000h in RAM. pq_view starts the band of x near the pieces at 7FFFh/8000h and takes its min and max by the
+  sign of a 16-bit difference: with both pieces in view left of the plane's 64 (sx -48 and 0: sx - 64 < 0) the
+  difference overflowed, PC_XB0 was never lowered, and pq_far skipped every owner near them (no slot masked yet: no
+  work). The fix: the band starts at +4000h/-4000h (no difference overflows; 2 bytes). PC_XB1 had never been raised
+  either, so owners right of every piece are now skipped as b5b meant. The lab widened (lab run2, msx/pieces.asm
+  unchanged otherwise): m2, m2s and m2k on the Expert (V9938: the plane moves with R#18) and the HB-F1XDJ (V9958),
+  a dump for each picture that writes a row while one of its classes has fewer than 6: RoboCop, the hostage, a thug;
+  pieces within 64 px of the plane's left edge, the middle, the right edge; the camera locked and moving; early-clock
+  rows; restores; the pair's other layer: 221 dumps, 220 exact (the left walk's 52, 54, 56 s on both machines
+  among them); CHECKFRAME_NOPIECES=1 fails 182. The one other picture (m2k on the Expert, 47.5-47.8 s) differs in
+  5 tile pixels at (96-98, 157-158), a 4 x 2-px VRAM rectangle away from every piece, not a pattern the pass writes:
+  open for map 2's audit.
+- **b5c item 2, the stack with the pass's 57-byte frame:** CE52h-CFCEh painted after the round's start (lab runs 5-8):
+  map 2's m2k walk 295 (Expert), 279 (HB-F1XDJ), 281 (FS-A1GT), 281 (C-BIOS MSX2); the walk to the bikes 283-303
+  (Expert), 291-293 (HB-F1XDJ). A condition on SP over every instruction gives the same deepest, 303 on the Expert
+  (the stack then holds the pass's returns and two frames of the line interrupt's routine with the music driver
+  between them) and 291 on the HB-F1XDJ; a write watchpoint on CE52h-CEABh saw none there. Within STK_DEEP 303: no
+  cut. One painted run (lab run4, the HB-F1XDJ held at x 786) read 305; two runs of the same course with exact probes
+  read 291 and no write below CEACh (not explained; I: the paint's instant). msx/ram.inc notes the measurement.
+- **b5c item 3, a scene to the bikes (T5-01 to T5-07 at run time):** scene `bw` (build/m2/f5/b5c/lab/b5clab.tcl,
+  sourced after tools/gate/gate.tcl; the cheat build's INVULN; round 2 from the start): bw_on T0 MAX PLAN drives him a
+  logic tick at a time: b4h's way past the upper floor (the bar, crate 7 crouched, its pickup, the drum at 848), right
+  off the upper floor onto the ledge at y 560, left off the ledges at 944 and 880 onto the lower floor (as MAME's walk
+  r4), then MAME's pilot (right 3, right + attack 2, crouch 1, crouch + attack 2; `{pilot face}`: turned to a bike
+  behind him). It reaches the lower street, the drum and crates at 1120-1184 (punched), both bikes and the boss point
+  (camera 1024, x 1496) by tick ~3100 (about 210 s); b6 extends the plan from there. Not in the gate: the cheat build,
+  230 s a run. Checked (Expert, HB-F1XDJ; 12 dumps at the bikes' action changes exact): T5-02 (both bikes jump when he
+  is within 72 px ahead: 1307 with him at 1240; 1361 with him at 1430), T5-03 (the turn at x <= camera + 48 / >
+  camera + 208, sound $40, 8 px a tick its way for 5 ticks, then action 6 at 6 px a tick towards him, frame 1, out of
+  the view), T5-05 (record 67 from the left behind him, +8 a tick; jumps over him 45 px up, 160 px, 20 ticks; its touch
+  the tick 11 after the jump: the bike loses 1, he is pushed back 32 px; his loss masked by INVULN), T5-06 (energy 9 on
+  Hard; his shots $1D, his punch $0B), T5-01 in part (from the right at 8 px a tick, the jump's sound $16 and 45 px:
+  the crates were broken before it came, so the crate jump from x 1271 and T5-04 were not met). T5-07 differs: the
+  kill shows the explosion's phases at D, D + 11, D + 22 (the arcade D, D + 2, D + 11, gone at D + 13), one wheel
+  object rising 12 px a tick with x fixed, none on the Expert's kill (no free slot, I): map 1's msx/bike.asm kill is
+  not the arcade's there (for b6 or map 2's audit). The 4 blocked ticks' restart was not met. The camera waited at
+  x 512 on the lower street's start for about 2,000 ticks (MAME 220: CM-02, for map 2's audit).
+- **b5c's gate** (build/m2/f5/b5c/gate_b5c against ref_b4h; game_b5c 32fa28f8..., game_b5cc 84a0534e...): FAIL, 21
+  PASS, 3 FAIL, 4 parted. **Every picture exact** (map 1 61/61, maps 2/3/5 92/92, the light 20/20, the cheat chain
+  8/8), the VDP rules PASS, same logic e_n2, e_n3, e_n5, x_n3 over every tick; parted at known VDP gates e_n1 440,
+  x_n1 562, x_n2 393, x_n5 542. **Speed FAIL on the V9938's m2 rows:** Expert 14.6 ticks/s (-5.9 %), C-BIOS MSX2 14.5
+  (-6.5 %); HB-F1XDJ -2.2 %, FS-A1GT -3.0 %, C-BIOS MSX2+ -4.3 %; the longest tick no longer. The pass now does at the
+  left edge the work the overflow skipped (b5b's -4.0 % and -4.2 % were measured with it skipped). Holds and stops
+  fail on moved courses and with the m2 speed. Not ready to merge by the speed rule (build/archive/m2/f5/b5c.md).
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
