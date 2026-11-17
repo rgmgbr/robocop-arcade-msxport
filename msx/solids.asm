@@ -918,6 +918,8 @@ sdf_rok:
         pop hl
         pop bc
         jr z,sdf_free
+        ld a,(vbl_count)        ; (fs0 tries again at the next VBL)
+        ld (sd_wv),a
         xor a                   ; (Z, nothing issued and the job not done: feed_step goes on to its other work;
         ret                     ; the same cell and side next time)
 sdf_free:

@@ -2041,7 +2041,9 @@ item 1, then item 7 (the user's yes), then the gate; items 2-6 go to the next st
   crates' redraw while any grenade, explosion or mover's picture is on the pages: msx/solids.asm sd_meet holds a
   cell only while it meets the union of the job under way (ed_job: a grenade's or the mover's), the mover's box
   drawn, a grenade's, the crates' explosion's, or a projectile's D drew (D did not hold them before: a cell redrawn
-  under D's box came back old with D's cache). Map 1 keeps its rule. Lab (build/m2/f5/b4g/lab/run1 lab4, scene sb):
+  under D's box came back old with D's cache), tried once a VBL while one is held (sd_wv); every map still waits for
+  the crates' explosion's end (the first gate run without that wait and limit: map 3's pictures 27.9 % fewer on the
+  C-BIOS MSX2+, every feed_step trying the held cell). Map 1 keeps its rule. Lab (build/m2/f5/b4g/lab/run1 lab4, scene sb):
   crate 0, its pickup and drum 2 on the Expert and the HB-F1XDJ, 30 pictures exact; their cells under crate 0's
   explosion wait for its end as before (10 and 13 ticks; base 9 and 12-13). Left: a cell under the taker's own box
   still waits for it (drum 5's cells and the second taker's box, I by their map x; 6.2 item 6's full rule).
