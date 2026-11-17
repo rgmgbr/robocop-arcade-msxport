@@ -454,6 +454,27 @@ def main(argv: list[str]) -> int:
             mover_bad.append(f"MOVER NOT AT ITS SLOT'S PLACE (picture {bdp} facing {bdf} drawn at map x {bpx}, page line "
                            f"{bline}; its slot's object at {ex},{ey}: map x {want_x}, line {want_line}; speed {vx},{vy})")
 
+    df_busy = []
+    dfz, rcq, rdq3 = Path(F["gren"]).parent / "drum.npz", Path(prefix + ".ramc"), Path(prefix + ".ramd")
+    if dfz.exists() and rcq.exists() and rdq3.exists() and "SDO_DF" in lab and "H_BLK" in lab and "ED_PH" in lab:
+        # (b4h) the flying drum (msx/drumvdp.asm), under every other VDP object: its picture's columns from the
+        # box drawn's (H_BLK + SDO_DF in the dump's .ramc: map x, page line, width, its first column | 80h for $F;
+        # tools/msxdrum.py's drum.npz); while its job runs (ed_job 64-70) its union and the box drawn unchecked
+        o = lab["H_BLK"] + lab["SDO_DF"] - 0xC100
+        dq = rcq.read_bytes()[o:o + 10]
+        djob = rdq3.read_bytes()[lab["ED_PH"] - 0xD000 + 6]
+        ddx = dq[0] | dq[1] << 8
+        if len(dq) == 10 and ddx != 0xFFFF:
+            dn = np.load(dfz)
+            pic = dn["f" if dq[4] & 0x80 else "e"]
+            r0, nr = int(dn["r0"]), int(dn["rows"])
+            part = pic[r0:r0 + nr, (dq[4] & 0x3F):(dq[4] & 0x3F) + dq[3]]
+            stage = stage.copy()
+            paste(ring_line(dq[2]), ddx, part, part > 0)
+            if 64 <= djob <= 70:
+                df_busy.append((ddx, ring_line(dq[2]), dq[3], nr))
+        if len(dq) == 10 and 64 <= djob <= 70:
+            df_busy.append((dq[5] | dq[6] << 8, ring_line(dq[7]), dq[8], dq[9]))
     bk_busy = []
     bkz, rfq, rdq2 = F["bike"], Path(prefix + ".ramf"), Path(prefix + ".ramd")
     if bkz.exists() and rfq.exists() and rdq2.exists() and "GNR" in lab and "ED_PH" in lab:
@@ -616,7 +637,7 @@ def main(argv: list[str]) -> int:
         for y in range(max(0, 16 * r0 - VIEW_Y), min(PLAY_H, 16 * (r0 + nr) - VIEW_Y)):
             for x in range(max(x_lo, 16 * c0 - cam), min(x_hi, 16 * (c0 + nc) - cam)):
                 valid[y, x] = False
-    for busy in [fo_busy_rect, bm_busy_rect] + gn_busy + bk_busy:   # (an object's, the explosion's, a grenade's or the bike's job half done at the
+    for busy in [fo_busy_rect, bm_busy_rect] + gn_busy + bk_busy + df_busy:   # (an object's, the explosion's, a grenade's or the bike's job half done at the
         if not busy:                            # dump: its rectangle unchecked)
             continue
         bmx, bpy, bw, bh = busy

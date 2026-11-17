@@ -181,6 +181,7 @@ sd_w2d6:   equ FAR_AT+51       ;   (F5's b4c) weapon 2's shot's two sprites (rs_
 ty_o1g:    equ FAR_AT+54       ;   (b4e, T1-07) type $01's obj_ground_walk: a wall's jump or turn, a crate's
                                ;   top (o_gwalk), maps 2-7
 sd_w2pv6:  equ FAR_AT+57       ;   (b4f) weapon 2's pictures for item D (x_game_init, after pv_pics4)
+df_tick6:  equ FAR_AT+60       ;   (b4h) the flying drum's job's box (msx/drumvdp.asm df_tick: msx/isr.asm f6_call)
 scr_init:  equ FAR_AT          ; msx/far4.asm's (FAR4_BANK, the set-up bank, room r1; x_game_init calls
 spr_init:  equ FAR_AT+3        ;   them through msx/isr.asm far4_go): the screen's set-up, the sprite tables,
 map_set:   equ FAR_AT+6        ;   the map's set (its palette, its pictures' banks), the texts' entry 11

@@ -56,6 +56,15 @@ bm_tick:                        ; (ed_tick, ED_PH 0) its pictures into VRAM once
         pop de
         pop hl
         ret nz
+        push hl                 ; (b4h: the flying drum's picture or job over its box: it waits, df_meet)
+        push de
+        ld a,d
+        ld b,BM_W
+        ld e,BM_H
+        call df_meet
+        pop de
+        pop hl
+        ret nz
         ld (bm_x),hl
         ld a,d
         ld (bm_y),a

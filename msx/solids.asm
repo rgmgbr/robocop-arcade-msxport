@@ -19,8 +19,8 @@
 ; - A crate or a drum (solid_punch $1A59C): his fist's box over its box (half 16 x 16) in his states 0-1:
 ;   not punching, his attack punches (close_any); punching, it breaks: sound $0B, its points; a crate's
 ;   explosion at (x, y + 24) with $25 (msx/boom.asm bm_req) and its pickup 8 px lower; a drum flies off
-;   with none. (The drum's flight, types $E and $F, is not drawn yet; their 4-tick flash is left out as
-;   map 1's.)
+;   with none: it flies (b4h, SO-05: df_start, df_fly; drawn by msx/drumvdp.asm), its 4-tick flash left out
+;   as map 1's.
 ; - A pickup (solid_pickup $1A450, solid_timer $1A694): taken when his body touches its box (half 8 x 8):
 ;   500 points, sound $0D, weapon 1 (type 0) or 2 (type 1) with 30 rounds; else from when he is within 64 x
 ;   112 px, 320 ticks, then 192 blinking (not drawn 4 ticks of 8), then gone.
@@ -45,6 +45,20 @@ x_sd_init:                      ; (x_game_init, maps 2-7, FAR6 at A000h) the map
         ld a,(st_map)
         sub 2
         ret c
+        push af                 ; (b4h) no drum flies, none drawn, no slot of its held, no picture loaded
+        ld hl,PAL_RAM+SDR_DF
+        ld b,DFL_LEN
+sdi_d:
+        ld (hl),0
+        inc hl
+        djnz sdi_d
+        ld a,0FFh
+        ld (PAL_RAM+SDR_DF+DFL_PIC),a
+        ld (H_BLK+SDO_DF),a
+        ld (H_BLK+SDO_DF+1),a
+        xor a
+        ld (DF_ANY),a
+        pop af
         ld e,a
         add a,a
         add a,e
@@ -255,6 +269,10 @@ sdh1:
         ret
 
 x_sd_tick:                      ; (frame.asm's cr_tick, maps 2-7) each tick, after the enemies (close_any):
+        call df_fly             ; (b4h: a flying drum moves first, as task_18's solid_fly in the ticks after
+        call sdt_go             ; its punch's; its box to draw from where the tick leaves it)
+        jp df_want
+sdt_go:
         ld hl,cr_tk             ; each object: his punch, his body, its time, then its drawing and its
         inc (hl)                ; marker
         xor a
@@ -292,6 +310,189 @@ sdt2:
         ld a,(cr_jk+1)
         cp c
         jr nz,sdt1
+        ret
+
+; --- (b4h) the flying drum, SO-05 (V, REA; build/archive/m2/f5/b4g.md 3): solid_draw ($19FAE) turns a broken drum
+; $C into $F when its x is left of his ($FFB238), else $E, and solid_fly ($1A1B2) moves it in the same tick: x + 12
+; ($E) or - 12 ($F), y - 6, every tick after; it never falls, meets nothing (solid_punch returns for $E and $F; no
+; probe's box: ground_probe's 14 entries end at $D) and scores nothing more; solid_gone ($1A33A) ends it when its x or
+; y is 256 px or more from the view's centre (the arcade's camera + 128: cam_x + 384, cam_y + 128). MAME (walk r4):
+; ticks 387-405 from (860, 449) to (1076, 341), gone at 406; drum 5 (1132, 705) to (1348, 597).
+df_start:                       ; IX -> the drum (C its index): it flies (IX, C kept)
+        push ix
+        ld l,(ix+SO_X)
+        ld h,(ix+SO_X+1)
+        ld e,(ix+SO_Y)
+        ld d,(ix+SO_Y+1)
+        ld ix,PAL_RAM+SDR_DF
+        ld (ix+DFL_X),l
+        ld (ix+DFL_X+1),h
+        ld (ix+DFL_Y),e
+        ld (ix+DFL_Y+1),d
+        ld (ix+DFL_OBJ),c
+        ld de,(rx)
+        or a
+        sbc hl,de
+        ld a,0
+        adc a,a                 ; (x - his: a borrow, $F)
+        ld (ix+DFL_F),a
+        ld (ix+DFL_ON),1
+        call df_move
+        pop ix
+        ret
+df_fly:                         ; (x_sd_tick's start) its move, then its end
+        ld ix,PAL_RAM+SDR_DF
+        ld a,(ix+DFL_ON)
+        or a
+        ret z
+        call df_move
+        ld l,(ix+DFL_X)         ; x - (cam_x + 384), then y - (cam_y + 128): 256 or more either way, gone
+        ld h,(ix+DFL_X+1)
+        ld de,(cam_x)
+        or a
+        sbc hl,de
+        ld de,-384
+        add hl,de
+        call dff_far
+        jr nc,dff_off
+        ld l,(ix+DFL_Y)
+        ld h,(ix+DFL_Y+1)
+        ld de,(cam_y)
+        or a
+        sbc hl,de
+        ld de,-128
+        add hl,de
+        call dff_far
+        ret c
+dff_off:
+        ld (ix+DFL_ON),0
+        ret
+dff_far:                        ; HL signed: C when -256 < HL < 256
+        bit 7,h
+        jr z,dff1
+        ld a,l
+        cpl
+        ld l,a
+        ld a,h
+        cpl
+        ld h,a
+        inc hl
+dff1:
+        ld a,h
+        cp 1
+        ret
+df_move:                        ; IX -> its state: x + 12 ($E) or - 12 ($F), y - 6
+        ld l,(ix+DFL_X)
+        ld h,(ix+DFL_X+1)
+        ld de,12
+        ld a,(ix+DFL_F)
+        or a
+        jr z,dfm1
+        ld de,-12
+dfm1:
+        add hl,de
+        ld (ix+DFL_X),l
+        ld (ix+DFL_X+1),h
+        ld l,(ix+DFL_Y)
+        ld h,(ix+DFL_Y+1)
+        ld de,-6
+        add hl,de
+        ld (ix+DFL_Y),l
+        ld (ix+DFL_Y+1),h
+        ret
+; Its box to draw (msx/drumvdp.asm df_tick reads it): the arcade's 32 x 48 picture from x - 15 and y - 23 (tools/msxdrum.py:
+; MXC06 draws the record $1B27A's columns there), its DF_H lines (from DF_R0 0) wholly in the play field's (gy_line's rule;
+; else none), its columns those of the 32 the page shown holds (the V9958's drawn columns, the V9938's d_base + 0-255:
+; at the view's edge it shows in part, as the arcade's sprites; none left, none).
+df_want:
+        ld ix,PAL_RAM+SDR_DF
+        ld (ix+DFL_NW),0
+        ld a,(ix+DFL_ON)
+        or a
+        ret z
+        ld l,(ix+DFL_Y)
+        ld h,(ix+DFL_Y+1)
+        ld de,-23
+        add hl,de
+        ld (ix+DFL_NY),l        ; (its page line: the low byte of y - 23, (y - 23 - 256) mod 256)
+        ld de,(v_eby)
+        or a
+        sbc hl,de
+        ld de,-7
+        add hl,de
+        ret nc                  ; (its top - the view's first line: from 0 to PLAY_H - DF_H)
+        ld a,h
+        or a
+        ret nz
+        ld a,l
+        cp PLAY_H-DF_H+1
+        ret nc
+        ld l,(ix+DFL_X)         ; P = x - 15 - 256: the picture's map x
+        ld h,(ix+DFL_X+1)
+        ld de,-271
+        add hl,de
+        push hl
+        ld a,(is9958)           ; DE = the page's first map x, BC = past its last
+        or a
+        jr z,dfw38
+        ld a,(col_lo)
+        call dfw_x16
+        ex de,hl
+        ld a,(col_hi)
+        inc a
+        call dfw_x16
+        ld b,h
+        ld c,l
+        jr dfw0
+dfw38:
+        ld de,(d_base)
+        ld hl,256
+        add hl,de
+        ld b,h
+        ld c,l
+dfw0:
+        pop hl                  ; HL = P
+        push hl
+        or a
+        sbc hl,de
+        add hl,de
+        jr nc,dfw1
+        ex de,hl                ; (P left of the page: from its first x)
+dfw1:
+        ex (sp),hl              ; (SP) = its left, HL = P
+        ld de,32
+        add hl,de
+        push hl
+        or a
+        sbc hl,bc
+        pop hl
+        jr c,dfw2
+        ld h,b                  ; (past the page's last: to it)
+        ld l,c
+dfw2:
+        pop de                  ; DE = its left, HL = past its right
+        or a
+        sbc hl,de
+        ret c
+        ret z
+        ld a,h
+        or a
+        ret nz
+        ld (ix+DFL_NW),l
+        ld (ix+DFL_NX),e
+        ld (ix+DFL_NX+1),d
+        ld a,e                  ; its first column: left - P = left - x + 271
+        sub (ix+DFL_X)
+        add a,15
+        ld (ix+DFL_NS),a
+        ret
+dfw_x16:                        ; HL = A x 16
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
         ret
 
 sd_st:                          ; C = an object: HL -> its state, A = it
@@ -356,7 +557,10 @@ sdp_brk:
         call sfx
         ld a,(ix+SO_TYPE)
         cp 00Ch
-        jr z,sdp_pts            ; (the drum: no explosion; it flies off: not drawn yet)
+        jr nz,sdp_crate
+        call df_start           ; (the drum: no explosion; it flies off, b4h)
+        jr sdp_pts
+sdp_crate:
         ld a,025h
         call sfx
         push bc
@@ -1008,6 +1212,9 @@ sd_meet:
         cp 48
         jr c,smt0u
         ld hl,bk_ux             ; (48 on: the mover's)
+        cp 64
+        jr c,smt0u
+        ld hl,H_BLK+SDO_DF+5    ; (b4h, 64 on: the flying drum's: msx/drumvdp.asm)
 smt0u:
         ld e,(hl)
         inc hl
@@ -1034,6 +1241,19 @@ smt0:
         call smt_box
         ret nz
 smt1:
+        ld de,(H_BLK+SDO_DF)    ; (b4h) the flying drum's box drawn (FFFFh: none)
+        ld a,d
+        and e
+        inc a
+        jr z,smt1d
+        ld a,(H_BLK+SDO_DF+3)
+        ld b,a
+        ld a,(H_BLK+SDO_DF+2)
+        ld c,a
+        ld a,DF_H
+        call smt_box
+        ret nz
+smt1d:
         ld ix,gn_s              ; the grenades' two slots
         call smt_gn
         ret nz
