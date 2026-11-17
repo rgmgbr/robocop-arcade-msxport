@@ -2529,6 +2529,30 @@ For the next step, with b6b's "D's projectiles over the van" (build/archive/m2/f
   (item 1: the crates' redraw no longer holds the explosion's start). Speed: 39 of 39 rows as ref_b6's or better.
 
 
+**b6e MERGED (0afaf59), both commits, the main thread's review (2026-11-17):**
+- Item 1's fix read: x_sd_feed returns Z while a row job runs (rj_on); feed_step's fs0b takes Z for nothing issued and
+  goes on to fs1 and the scroll's work, where the row job is; the redraw stays pending (cr_jk), nothing is dropped.
+  The livelock reached main's own gate course on the Expert (the scroll stood 1,132 ticks) and the FS-A1GT, and the
+  HB-F1XDJ under a 29 T shift: a real MSX can meet it in plain play on map 2's lower floor while crates break.
+- Item 2's stricter van model kept (the van checked while its job writes the free page; only the final copy's union
+  unchecked): it shows what the screen shows, and its new FAIL is the product's (D's projectiles under the van's
+  copy, D's stale cache), at main's rate.
+- The ROMs: `make rom TAG=93` 59af2575..., the cheat build 5e44da01..., identical to the gated game_f1 and game_f1c.
+  `make test` OK (121, 4 skipped).
+- The gate (report.py on build/m2/f5/b6e/gate_f1 against ref_b6, run again in MAIN): FAIL, 28 PASS, 1 FAIL, 1 parted.
+  - FAIL: map 2's boss frames, 17 of 26 (the class above, in the van's band); the next step's.
+  - Parted: x_n2 at tick 378 (bm_on), on purpose (item 1).
+  - Speed: 39 of 39 rows as ref_b6's or better.
+- **GATE REF NOW `ref_b6e_omsx22.tsv`.**
+- Cost: 465k tokens, 207 tool calls (item 1 and item 2's measurements; the van's picture unchanged).
+- Sent: **test102** (57c9ae6d..., cheat dc107be5...; tools/labrom.sh with TAG=102 from 0afaf59): test101 but FAR6
+  (bank 52, the fix) and the tag's digit.
+- Next (the cost asked of the user first: over the 0.6-0.9M stated for the van and its riders): b6f, the van's page
+  flip at the boss (no final copy, no tear), D's projectiles and the grenades drawn into both pictures, the body as
+  one cell with its core by HMMM, e_v3_vn_1863 (I: 0.6-1.0M); then b6g, the riders (the user's (c)), $19 with $1A,
+  the passengers masked behind the body.
+
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),

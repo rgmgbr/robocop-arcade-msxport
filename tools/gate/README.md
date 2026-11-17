@@ -90,6 +90,14 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   against ref_cf4b was FAIL (22 PASS, 4 FAIL, 2 parted), each difference judged in docs/FULL_PORT_PLAN.md, "b4f
   MERGED": map 1's x_m1_042, the ITEM marker's top row, on a course moved by timing (open: product or model); map
   2's start +50 ms (the set-up upload); holds and stops from D's VDP timing.
+  `ref_b6e_omsx22.tsv`: main's build after b6e (0afaf59: the scroll's livelock behind map 2's stale ring columns
+  fixed; checkframe's van model checks the van while its job writes the free page; game_f1.rom 59af2575..., its
+  cheat build 5e44da01..., openMSX 22.0; build/archive/m2/f5/b6e.md, run build/m2/f5/b6e/gate_f1; report.py needs
+  build/conv/m27/drum.npz, stage2.pieces and van.npz). Its verdict against ref_b6 was FAIL (28 PASS, 1 FAIL, 1
+  parted), judged in docs/FULL_PORT_PLAN.md, "b6e MERGED":
+  - map 2's boss frames, 17 of 26 under the stricter van model: D's projectiles under the van's copy and D's stale
+    cache, in the van's band (known, about 40 % of the fight's pictures on main too; the next step's);
+  - x_n2 parts at tick 378 (bm_on), on purpose: the crates' redraw no longer holds the explosion's start.
   `ref_b6_omsx22.tsv`: main's build after b6, b6b and b6c (43ebfce: map 2's boss point, the van, its crew and the
   map's end; game_b6c.rom 3fe8c074..., its cheat build 43808c38..., openMSX 22.0; build/archive/m2/f5/b6.md, b6b.md
   and b6c.md, run build/m2/f5/b6c/gate_b6c; report.py needs build/conv/m27/drum.npz, stage2.pieces and van.npz).
@@ -198,7 +206,7 @@ them in the shell.
    and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
    glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_b6_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_b6e_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference
