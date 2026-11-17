@@ -2057,6 +2057,34 @@ item 1, then item 7 (the user's yes), then the gate; items 2-6 go to the next st
   MAME); 6.2 item 6's full rule for a cell under the taker's box; the marker drawn by D if the user wants it whole.
 
 
+
+**b4g MERGED (24182ab), the main thread's review (2026-11-16):**
+- Main's build after the merge: `make m27w2`, then `make rom TAG=93` (f0e84111...) and the cheat build (a40f6bf2...),
+  both the gate's ROMs byte for byte; `make test` 121 OK.
+- The gate's three FAIL rows are moved courses, not costs:
+  - **The replays (tick-scripted):**
+    - maps 3 and 5 run tick for tick at the same times;
+    - map 2 does the same up to bm_on, 50 ms (Expert) and 33 ms (HB-F1XDJ) earlier from its shorter set-up;
+    - map 1 on the HB-F1XDJ ends one VBL later over 1,442 ticks.
+  - **p_m3** (C-BIOS MSX2+) now follows x_m3's course (HB-F1XDJ) number for number: 19.4 ticks/s, 8.5 pictures/s,
+    the same longest tick at 56.36 s. The reference's p_m3 was another course. The first gate run, without the VBL
+    limit, gave the same p_m3 numbers.
+  - **The parting at bm_on:**
+    - on map 2 it is item 4 on purpose: the crates' cells redraw sooner, so the explosion starts sooner, as the
+      arcade's does;
+    - on map 1 (e_n1, tick 452), the fixed code's change moved the VDP timing.
+  - **Map 2's time-scripted walks** run 2.6-4.1 % fewer ticks/s and 3-4.7 % fewer pictures/s, within the tolerances.
+    Their courses moved with the start, which is 2-3 VBLs shorter, and the replays show no cost up to bm_on. Map 2's
+    speed on the MSX2 is the perf step's job.
+- **x_m1_042:** the model was wrong. The marker's rows past 8 sprites a line follow the approved effects rule.
+  - Drawing the marker whole through D needs 8 bytes of F350h-F37Fh (2 are free), plus pictures on every map.
+  - Decided at map 2's audit, with its cost measured.
+- The gate's reference is now tools/gate/ref_b4g_omsx22.tsv.
+- **No test ROM for b4g alone.** The next one comes with the drum's flight.
+- **Next: b4h** (build/archive/m2/f5/BRIEF_b4h.md):
+  - the drum's flight (SO-05);
+  - 6.2 item 6's full rule for a cell under the taker's box.
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
