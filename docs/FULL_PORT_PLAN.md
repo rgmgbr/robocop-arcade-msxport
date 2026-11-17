@@ -2047,6 +2047,14 @@ item 1, then item 7 (the user's yes), then the gate; items 2-6 go to the next st
   crate 0, its pickup and drum 2 on the Expert and the HB-F1XDJ, 30 pictures exact; their cells under crate 0's
   explosion wait for its end as before (10 and 13 ticks; base 9 and 12-13). Left: a cell under the taker's own box
   still waits for it (drum 5's cells and the second taker's box, I by their map x; 6.2 item 6's full rule).
+- **The gate** (build/m2/f5/b4g/gate_b4g against ref_b4f; game_b4g f0e84111..., game_b4gc a40f6bf2...): FAIL, 22
+  PASS, 3 FAIL, 3 parted. Every picture exact (map 1 61, maps 2/3/5 92, the light 20, the cheat chain 8); the VDP
+  rules PASS. Parted at bm_on (a known VDP gate): e_n1 at tick 452, e_n2 at 376, x_n2 at 379. Speed, holds and stops
+  FAIL on the time-scripted walks whose courses moved (map 1's game over earlier; maps 3 and 5 entered later from
+  map 2's shorter start). On the same course (the replays): maps 3 and 5 tick for tick at the same times; map 2
+  50 ms (Expert) and 33 ms (HB-F1XDJ) earlier from its first tick; map 1 on the HB-F1XDJ one VBL later over 95 s.
+- **Left for b4h:** item 3, the drum's flight (its job, picture, converter, checkframe's model, the lab against
+  MAME); 6.2 item 6's full rule for a cell under the taker's box; the marker drawn by D if the user wants it whole.
 
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
