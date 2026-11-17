@@ -402,6 +402,18 @@ f6_call:                        ; (b4h, FAR5's msx/drumvdp.asm) HL = an entry of
         ld a,FAR5_BANK
         jp mapa
 
+bb_call:                        ; (F5's b6, msx/ed209.asm in FAR) HL = an entry of the map's boss bank (st_bbank):
+        push af                 ; run with it at A000h, A kept for it, then FAR back (A and the flags as the
+        ld a,(st_bbank)         ; entry left them)
+        call mapa
+        pop af
+        call jp_hl
+        push af
+        ld a,FAR_BANK
+        call mapa
+        pop af
+        ret
+
 bk_ai_x:                        ; (msx/thrower.asm x_ai3, type $05; F5's b5b) map 1: msx/bike.asm x_bk_ai (RAM3);
         ld a,(st_map)           ; maps 2-7: FAR7's msx/bike2.asm (map 2's rules: the cell 72 px ahead, the
         cp 2                    ; walls' restart), A000h left on FAR7 (as tyx leaves the type bank)

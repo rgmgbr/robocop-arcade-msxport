@@ -480,6 +480,38 @@ def main(argv: list[str]) -> int:
                 df_busy.append((ddx, ring_line(dq[2]), dq[3], nr))
         if len(dq) == 10 and 64 <= djob <= 70:
             df_busy.append((dq[5] | dq[6] << 8, ring_line(dq[7]), dq[8], dq[9]))
+    # (F5's b6) map 2's van $0C (msx/van.asm): its pieces (tools/msxvan.py's van.npz) at the picture drawn, into the
+    # background as the drum's (VN = tc_slot + 64; VN + 27: x (word, 0 none), wheels, gunman, his flash, the hit's
+    # flash: every pixel 15, smoke: its cloud at three places, door); while its job runs (ex_job 1-4) its union
+    # (VN + 43: page x, width (0: 256), first page line, lines; page x 0 is map x 1024) unchecked
+    vnz = Path(F["bike"]).parent / "van.npz"
+    if vnz.exists() and rdq3.exists() and "ED_PH" in lab and "tc_slot" in lab and ram_b("st_map") == 2:
+        rd3 = rdq3.read_bytes()
+        rb3 = lambda a: rd3[a - 0xD000]
+        vn = lab["tc_slot"] + 64
+        ph, vjob = rb3(lab["ED_PH"]), rb3(lab["ED_PH"] + 19)
+        vdx = rb3(vn + 27) | rb3(vn + 28) << 8
+        if ph in (2, 3) and vdx:
+            wh, gm, mf, hit, sm, door = (rb3(vn + 29 + i) for i in range(6))
+            vz = np.load(vnz)
+            parts = ([(f"door{door}", 0, 0)] if door else []) + [("body1", 0, 0), (f"wheelL{wh}", 0, 0), (f"wheelR{wh}", 0, 0)]
+            if sm:
+                parts += [(f"smoke{sm}", a, b) for a, b in ((0, 0), (52, 20), (68, -36))]
+            if gm:
+                parts.append((f"gunman{gm}", 0, 0))
+            if mf:
+                parts.append(("flash1", 0, 0))
+            stage = stage.copy()
+            for name, ax, ay in parts:
+                pic = vz[name]
+                left, top = (int(v) for v in vz[name + "_at"])
+                mx = vdx - 256 + left + ax
+                cut = max(0, min(pic.shape[1], stage.shape[1] - mx))
+                if cut:
+                    pp = np.where(pic > 0, 15, 0) if hit else pic
+                    paste(ring_line((735 + top + ay) & 255), mx, pp[:, :cut], (pic > 0)[:, :cut])
+        if ph in (2, 3) and 1 <= vjob <= 4:
+            df_busy.append((rb3(vn + 43) + 1024, ring_line(rb3(vn + 45)), rb3(vn + 44) or 256, rb3(vn + 46)))
     bk_busy = []
     bkz, rfq, rdq2 = F["bike"], Path(prefix + ".ramf"), Path(prefix + ".ramd")
     if bkz.exists() and rfq.exists() and rdq2.exists() and "GNR" in lab and "ED_PH" in lab:
@@ -666,11 +698,11 @@ def main(argv: list[str]) -> int:
         job = rb(lab["ED_PH"] + 19) if "ex_job" in lab else rb(lab["ED_PH"] + 6)
         ed_clear = ph >= 3
         top = rw(o + 2) - 256 + lab["ED_BOX_DY"] - VIEW_Y if ph in (2, 3) else 0
-        if ph in (2, 3) and job:
+        if ph in (2, 3) and job and ram_b("st_map") == 1:
             ux, uw = rw(o + 30), rb(o + 32)
             ed_open = (max(0, top), min(PLAY_H, top + lab["ED_BOX_H"]),
                        max(x_lo, ux - WORLD_X0 - cam), min(x_hi, ux - WORLD_X0 - cam + uw))
-        elif ph == 2 and rb(o + 29):
+        elif ph == 2 and rb(o + 29) and ram_b("st_map") == 1:     # (map 2's boss is the van: below)
             ed = np.load(F["ed209"])
             ex, ey = rw(o + 20), rw(o + 2)
             df, dface, dgf, dfl, dsm = (rb(o + 22 + i) for i in range(5))
