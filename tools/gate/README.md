@@ -89,6 +89,13 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   against ref_cf4b was FAIL (22 PASS, 4 FAIL, 2 parted), each difference judged in docs/FULL_PORT_PLAN.md, "b4f
   MERGED": map 1's x_m1_042, the ITEM marker's top row, on a course moved by timing (open: product or model); map
   2's start +50 ms (the set-up upload); holds and stops from D's VDP timing.
+  `ref_b4g_omsx22.tsv`: main's build after b4g (24182ab: the W2 pictures' OUTI upload; maps 2-7's crates wait only for
+  a picture over their cells; game_b4g.rom f0e84111..., its cheat build a40f6bf2..., openMSX 22.0;
+  build/archive/m2/f5/b4g.md, run build/m2/f5/b4g/gate_b4g). Its verdict against ref_b4f was FAIL (22 PASS, 3 FAIL,
+  3 parted), each difference judged in docs/FULL_PORT_PLAN.md, "b4g MERGED":
+  - the time-scripted walks' courses moved (map 2's start 2-3 VBLs shorter, map 1's VDP timing);
+  - the replays run tick for tick at the same times;
+  - on map 2, bm_on parts sooner on purpose.
   `ref_cf4b_omsx22.tsv`: branch cf4b at dbe74f5 (the second sprite table on maps 1 and 5; game_c2.rom b404dc0e...,
   its cheat build 981a8914..., openMSX 22.0; build/archive/m2/cf/cf4b.md "Stage 2", run build/m2/cf/cf4b/gate_c2),
   saved by the main thread as the base of the steps built on cf4b before its merge. Its verdict against ref_b4e was
@@ -169,7 +176,7 @@ them in the shell.
    and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
    glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_b4f_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_b4g_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference
