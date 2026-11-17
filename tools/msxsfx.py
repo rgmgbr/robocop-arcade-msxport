@@ -65,7 +65,7 @@ STAGE_CMDS |= ATTRACT_CMDS
 # Map 2's (F5's b2, MAP2_TRUTH.md 9): the hostage taker's voice $4D at his first tick in view and the freed
 # hostage's $4F ($47, a hostage killed, and $0F, the taker's shot, are stage 1's already); the chainsaw $13
 # (F5's b3b: asked on both ticks of each thrust, the second starting it again)
-MAP2_CMDS = {0x4D, 0x4F, 0x13}
+MAP2_CMDS = {0x4D, 0x4F, 0x13, 0x19, 0x1A}   # (F5's b6: the van's stop, $19 and $1A in one tick)
 STAGE_CMDS |= MAP2_CMDS
 # His shots by weapon (player_attack's $185E7: $07, $18, $09, $0A) at the SCC's full volume: against the
 # music every effect here is some 18 dB under the arcade's balance (2026-11-10, openMSX against MAME:

@@ -436,10 +436,18 @@ pvv1:
         call vdp_busy
         rrca
         jr c,pvv1
-        ret
+        ld (bp_req),a           ; (b6c: A = 0, vdp_busy's idle) the request served: the build's bands parked, or
+        ret                     ; done on their own. Left set, it parked the next band state vdp_busy met as the
+                                ; build's: D's own command that the VBL stopped (cmd_stop) and cmd_kick cut into
+                                ; bands, then pv_rest recorded it and x_pv_fix redid its copy from the scratch,
+                                ; the projectile drawn, into the box's cache: a picture left standing (c_m3)
 
 pv_unpark:                      ; the job's end: the build's bands back when parked for it (never left parked:
-        xor a                   ; feed_step would draw its column's cells before them); not the mover's (bp_in)
+        ld hl,(cmd_left)        ; feed_step would draw its column's cells before them); not the mover's (bp_in).
+        ld a,h                  ; (b6c) D's own bands first (a command the VBL stopped goes on as bands: cmd_kick's
+        or l                    ; band_grow): done inside the job, so that no park takes them for a build's (the
+        call nz,vdp_wait        ; next job's pv_vdp, a mover's request) and no repair copies the scratch again
+        xor a
         ld (bp_req),a
         ld a,(bp_in)
         or a

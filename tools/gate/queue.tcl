@@ -18,6 +18,7 @@
 #   {p1 ROM MACHINE TAG SEED}                                              p1_go (probes.tcl)
 #   {tr ROM MACHINE TAG SCENE SEED END MODE [REC [ROUND [TDUMPS [KDUMPS]]]]}  tr_go (tr.tcl)
 #   {ch ROM MACHINE TAG SEED}                                              ch_go (cheat.tcl)
+#   {bs ROM MACHINE TAG SEED}                                              bs_go (boss.tcl)
 #   {wt ROM MACHINE TAG}                                                   wt_go (probes.tcl)
 #   {fr ROM MACHINE TAG SEED END DUMPS STILL}                              fr_go (probes.tcl)
 set ::GQ_TIMEOUT 900
@@ -91,7 +92,7 @@ proc gq_next {} {
     set ::gq_job $job
     set ::gt_done 0
     set args [lassign $job kind]
-    set go [dict create g gt_scene p1 p1_go tr tr_go ch ch_go wt wt_go fr fr_go]
+    set go [dict create g gt_scene p1 p1_go tr tr_go ch ch_go bs bs_go wt wt_go fr fr_go]
     if {![dict exists $go $kind]} { gq_fail $job "no job kind $kind"; return }
     if {[catch {[dict get $go $kind] {*}$args} err]} { gq_fail $job $err; return }
     after realtime 0.2 [list gq_wait $job]
@@ -145,7 +146,8 @@ proc gt_seq {from to step} {
 #   extra ROM      map 2 to its end without a shot, to 100 s, a dump a second at 55-99 s, five machines
 #   probes ROM     the Expert's map 2 again with the VDP probe (31.0-31.5 s) and the starving probe
 #                  (30-62 s)
-#   cheat ROM      the cheat build's F5 chain on the Expert and the HB-F1XDJ
+#   cheat ROM      the cheat build's F5 chain on the Expert and the HB-F1XDJ; then (b6c) map 2's boss point on
+#                  both (bs_go, boss.tcl: round 2 to the clear and map 3, about 400 s each)
 #   front ROM      the front with no key on the five machines (fr_go): dumps at FRONT_AT, to FRONT_END s
 #   rec ROM        the same-logic records on the Expert and the HB-F1XDJ: map 1 (130 s), map 2 from
 #                  round 2 (100 s), map 3 from round 5 (70 s), map 5 from round 7 (85 s): <l>_r<map>
@@ -173,6 +175,7 @@ proc gt_jobs {list rom args} {
         }
         cheat {
             foreach {l m s1 s2} [lrange $::GT_MACH 0 7] { lappend jobs [list ch $rom $m ${l}_ch $s1] }
+            foreach {l m s1 s2} [lrange $::GT_MACH 0 7] { lappend jobs [list bs $rom $m ${l}_bs $s2] }
         }
         front {
             foreach {l m s1 s2} $::GT_MACH {

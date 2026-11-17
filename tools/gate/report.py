@@ -44,6 +44,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cheat  # noqa: E402
+import boss  # noqa: E402
 import checks  # noqa: E402
 import frames  # noqa: E402
 import front  # noqa: E402
@@ -347,6 +348,24 @@ class Report:
             self.skip("The cheat build's chain", "no cheat run (ch)")
             self.skip("Frames, the cheat chain", "no cheat run (ch)")
             self.skip("The texts on every map", "no cheat run (ch)")
+        # --- (b6c) map 2's boss point in the cheat build (boss.tcl, in the cheat list): the clear and map 3 reached, and
+        # every picture its runs dumped (their TAG_dumps.txt) exact under checkframe's van model
+        bs = [j for j in jobs if j["kind"] == "bs"]
+        if bs:
+            bl = self.lab(bs[0]["rom"])
+            self.add("The boss scene (map 2)", boss.run, [self.p(j["tag"] + "_bs.txt") for j in bs])
+            names = []
+            for j in bs:
+                lp = self.p(j["tag"] + "_dumps.txt")
+                if os.path.exists(lp):
+                    names += [ln.split()[0] for ln in open(lp) if ln.strip()]
+            d = [self.p(os.path.join("dumps", n)) for n in names]
+            self.add("Frames, map 2's boss", frames.run, bl, d, self.a.conv,
+                     self.p("an/%s_full.txt" % slug("Frames, map 2's boss")), len(d), 4, "frames boss", lists(bs),
+                     {n: 2 for n in names})
+        else:
+            self.skip("The boss scene (map 2)", "no boss run (bs)")
+            self.skip("Frames, map 2's boss", "no boss run (bs)")
         # --- same logic, when its runs were made: each replay against its record
         tr = {j["tag"]: j for j in jobs if j["kind"] == "tr"}
         for j in tr.values():

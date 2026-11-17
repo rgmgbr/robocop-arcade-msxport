@@ -109,6 +109,16 @@ zxt0:                           ; the stage's first tick: the crates'
         call z,bm_load
 zxt1:
         call gn_tick
+        ld a,(st_bbank)         ; (F5's b6) a map with a boss bank: its boss there (map 2's van, msx/van.asm),
+        or a                    ; the motorcycle's picture through its phases, the crates' explosion before
+        jr z,zxt2               ; them
+        call bk_tick_w
+        ld a,(ED_PH)
+        or a
+        call z,bm_tick
+        ld hl,vb_tick
+        jp bb_call
+zxt2:
         ld a,(ED_PH)
         or a
         jr z,et_w0
@@ -246,6 +256,9 @@ el_run:                         ; (ed_bud 0-32767) lines till ed_bud is spent (<
         ret
 
 x_ed_idle:                      ; (wait_tick while it waits for the VBL, ED_PH 1: msx/frame.asm) a line
+        ld a,(st_bbank)         ; (F5's b6: not a boss bank's map)
+        or a
+        ret nz
         ld a,(ed_cnt)           ; of its cells in the idle time, from count 16 (ed_init) and while
         cp 16                   ; et_come would load (no crates' cells being drawn), its bytes taken
         ret c                   ; from the schedule's credit
@@ -1376,6 +1389,11 @@ zxf1:
         ld (ed_job),a
         ret
 zxf0:                           ; A = its step 1-19
+        ld hl,st_bbank          ; (F5's b6: a boss bank's picture, msx/van.asm)
+        inc (hl)
+        dec (hl)
+        ld hl,vb_feed
+        jp nz,bb_call
         add a,a
         ld e,a
         ld d,0
