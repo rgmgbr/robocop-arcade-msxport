@@ -402,6 +402,14 @@ f6_call:                        ; (b4h, FAR5's msx/drumvdp.asm) HL = an entry of
         ld a,FAR5_BANK
         jp mapa
 
+bk_ai_x:                        ; (msx/thrower.asm x_ai3, type $05; F5's b5b) map 1: msx/bike.asm x_bk_ai (RAM3);
+        ld a,(st_map)           ; maps 2-7: FAR7's msx/bike2.asm (map 2's rules: the cell 72 px ahead, the
+        cp 2                    ; walls' restart), A000h left on FAR7 (as tyx leaves the type bank)
+        jp c,bk_ai
+        ld a,FAR7_BANK
+        call mapa
+        jp bk2_ai
+
 pc_get:                         ; (F5's b5b, FAR7's msx/pieces.asm) HL -> a row's pool entry (bank, offset), A: 0
         push de                 ; RoboCop's pool, else the enemies'; DE -> a 32-byte buffer, C = a line, B = the
         push bc                 ; lines (1-16): the pattern's bytes C.. and 16 + C.. into the buffer's C.. and

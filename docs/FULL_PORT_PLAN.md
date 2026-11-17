@@ -2154,6 +2154,14 @@ pictures (the bike, the taker, the drum, D's projectiles) still draw over the pi
   (lab run10): Expert -4.0 %, HB-F1XDJ -2.8 %, FS-A1GT -3.0 %, C-BIOS MSX2 -4.2 %, MSX2+ -3.6 % (b5: -9.9, -5.3,
   -6.0, -10.1, -6.2): within the gate's 5 %, not the 2 % asked; the pass disabled gives the reference's 15.5 on the
   Expert (the tiles cost nothing). 114 lab dumps exact (82 pictures). RAM: PC_* 139 of 140 bytes (CB74h-CBFEh).
+- **b5b item 2, the bike's map 2 rules (T5-01, T5-04, its restart; branch b5):** type $05 in maps 2-7 runs FAR7's
+  msx/bike2.asm (msx/isr.asm bk_ai_x from x_ai3): action 5 jumps when the cell 72 px ahead at its own y has $81 in
+  its low byte (gnd_probe 3: a crate's, a drum's or the bar's box; REA $8AA6-$8ACA) before the 72-px rule of
+  RoboCop; a wall met four ticks in a row (en_move's o1_wall now probes for $05 too, 42 px ahead: the type's list
+  at $7A84) is action 3 ($86DE: the script again); action 6 jumps a crate's or a drum's box 72 px ahead each time
+  ($89D2-$89F6: a solid of kind 0). Read against REA only: no scripted walk reaches x 1100 (m2kr, m2k to 260 s and
+  m2s stop at camera 378-394, rx 770-786), so T5-01 to T5-07 are not checked at run time; T5-05 (record 67 from
+  the left) not examined.
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
