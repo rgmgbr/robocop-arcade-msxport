@@ -2340,6 +2340,18 @@ strip at RoboCop's legs, x 1318-1326, y 700-701, that b6 saw too). At C every en
 keeps its left lock through the clear (b6's moved 12 px left during the holster). Left: $19 and $1A together (the
 effects' one slot plays the newer; a pair row as $3F's, recorded by MAME), a mask in place of the hiding.
 
+**b6b item 5, in part:** st_sn masked in tools/gate/mask_logic.txt; the stack through the boss painted at T and read at
+the clear's 250th tick: 309 bytes on the Expert, 301 on the HB-F1XDJ (STK_DEEP 309; 72 bytes above PCM_ISR's routine).
+The boss scene is not in the gate (its dumps show an 8 x 2 px strip at RoboCop's legs, x 1318-1326, y 700-701, that b6
+saw too). Item 4 (the van's picture) not started.
+- **b6b's gate** (build/m2/f5/b6b/gate_b6b against ref_b5; game_b6b d17a192d..., game_b6bc c2a1b51c...): FAIL, 20 PASS,
+  4 FAIL, 4 parted. Map 1's pictures, the light and the cheat chain exact; maps 2, 3 and 5 85 of 92: c_m3 (C-BIOS
+  MSX2) keeps a 9-px picture on a crate at screen (27-32, 31-34) from 62 to 76 s (I: D's projectile or spark left
+  standing on a course moved by the fixed code's +55 bytes; map 3 runs no b6b code): to be found before the merge.
+  Map 2's m2 window as ref_b5's (Expert 14.7, HB-F1XDJ 17.9, FS-A1GT 28.7, C-BIOS MSX2 14.6 ticks/s); map 1's timing
+  rows, holds and stops, e_m3's +50 ms: moved courses (I). Same logic: e_n2/x_n2 part at a known VDP gate (371, 401: the
+  crates' explosion), e_n1 at 1224, x_n5 at 443; e_n3, x_n3, e_n5 over every tick (build/archive/m2/f5/b6b.md).
+
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
