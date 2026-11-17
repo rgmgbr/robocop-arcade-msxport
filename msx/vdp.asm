@@ -194,6 +194,8 @@ vdp_cmd_go:                     ; the same, the caller having seen the VDP idle:
         call nz,pv_fix_w        ; (item D), repaired first (msx/pvdp.asm x_pv_fix; HL kept); this one
         ld a,1                  ; recorded so (pv_chk)
         ld (cmd_lock),a
+        ld a,(vf_own)           ; (b6w: whose, for msx/pvdp.asm pv_rest once its bands were parked)
+        ld (cmd_own),a
         ld de,last_cmd
         ld bc,15
         ldir
