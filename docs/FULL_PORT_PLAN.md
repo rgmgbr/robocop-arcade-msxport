@@ -2552,6 +2552,98 @@ For the next step, with b6b's "D's projectiles over the van" (build/archive/m2/f
   one cell with its core by HMMM, e_v3_vn_1863 (I: 0.6-1.0M); then b6g, the riders (the user's (c)), $19 with $1A,
   the passengers masked behind the body.
 
+**b6x item 1 (2026-11-17): test101's crash on the turbo R, sat_buf's rows past SB_ROWS over ty_idx.**
+- **The cause** (V, the main thread: build/m2/f5/b6x/crash/NOTES.md): robo_sprites' first pass gave the enemies a room
+  of 32 rows after RoboCop's. sat_buf holds SB_ROWS 43 rows (sized for one enemy: MAXEN 14 + MAXSPR 20 + EB_N 6 +
+  NSHOTS 3), and his 20 with the two slots' 14 each can pass it. With his 19 and their 25, en_emit wrote a 44th row
+  at E6ACh: x E7h over ty_idx[0] (ty_any), its pattern 78h over ty_idx[1]. On map 1 en_move's hook then mapped bank 0
+  at A000h and ran it.
+- **The fix** (6e530e3, msx/robosprites.asm rsm0): the first pass's room is min(32, SB_ROWS - n_robo), set after
+  robo_rows (which does not read b_room). +11 bytes of fixed code. The logic is the same whenever the rows fit.
+- **Proved** (V, build/m2/f5/b6x/item1; the probe is rw_on in build/m2/f5/b6x/lab/b6xlab.tcl: n_robo + n_en at
+  budget's entry, and a write watchpoint on ty_idx..+63). The user's replay test101c_fsa1gt_freeze.omr gave 627
+  ticks of keys (tr.tcl's record format). Played on a fresh FS-A1GT:
+  - test101's cheat build (b9ae64be) and main's (5e44da01): 44 rows at tick 626 (19 + 25), and en_rows' three
+    writes at E6ADh-E6AFh (E7h, 78h, 0), as in the user's session;
+  - the new build (dcae831f): 43 rows at most (19 + 24), and no write but restart's zeroing and the type hooks'
+    INC/DEC tests, which keep the value;
+  - the pictures at ticks 624-627 are exact under checkframe. Tick 626's is the same as main's (slot 0's picture
+    11, its pairs cut ffh); main crashes before tick 627's.
+- **sat_buf's other writers** (read, V): none can pass SB_ROWS, so none changed.
+  - The second pass's room (rs_room) is 32 less his rows, the marker's and SPR0 (rows_sum(r_nb) = n_robo: bud_scan
+    and robo_rows count every entry of his record), or SB_ROWS - n_robo with a split.
+  - x_pjr's tiers stay within the 32 (wl_hi). With a split, it writes only the projectiles x_sw_plan kept: pl_build's
+    C over SB_ROWS, and pl_greedy's PL_MX < SB_ROWS. A re-emission after the plan never has more rows than the plan
+    counted: cuts and a slot giving way only remove rows, and the first pass's room is never under the two slots' 28.
+  - The ITEM marker's rows are in mk_rows (BUD+212), never in sat_buf.
+  - x_shk_sat, x_bud and sat_rows read or rewrite rows in place, within the counts.
+- **Main's gate courses** (V, the probe on the gate and cheat lists of game_test93 and game_test93_cheat,
+  build/m2/f5/b6x/item1/mainrows): 40 rows at most (map 3: g_m3, x_m3), never over 43. The user's course is the only
+  one seen to pass it.
+
+**b6x item 2 (2026-11-17): RoboCop "vanishes and comes back" over map 2's crates before the van: the camera's y went
+into an empty front block, and the x cut that followed threw the view and him 254 px to the left.**
+- **Reproduced** (V, build/m2/f5/b6x/item2; the course is bx_go in build/m2/f5/b6x/lab/b6xlab.tcl, on the cheat build).
+  It follows boss.tcl's way to the lower floor, punches the drum (1120) and the stack's top crate (1152, 687), then
+  jumps right and left over crates 6 and 9 (1152, 1184); a jump on the upper floor and the ledge too.
+  - On main + item 1, RoboCop walking on crate 6's top (y 704) at x 1152-1157 is at x 1008 the next tick: 3 times on
+    the Expert, 11 on the HB-F1XDJ and the FS-A1GT. On the Expert he also went once from 1010 to 1303.
+  - The view jumps 254 px with him, and he walks back into the place he left.
+- **The cause** (V, a write watchpoint on rx: r_clamp at 5279h, called from st_ground).
+  - On the crate he stands 32 px higher, so player_camera's y goes up: map 2's L is 32, and the lock grid has no up
+    lock there (cl_g2 row 3, columns 4-7: 4).
+  - The view's top row then enters block row 0, whose columns 3 and 4 are empty (cl_b2).
+  - cx_block, task_06's x half, cut cam_x from 766 to 512, the left block's start. r_clamp then put him at the view's
+    right edge, 512 + 496 = 1008.
+- **The arcade** (REA, task_06 $4170): it stops every move, x or y, whose new column or row of the 256 x 256 view
+  would enter an empty block.
+  - The step is cut to the 16-px line: $FF8F7A = -($FF8F7E & 15) up, -$FF8F7E & 15 down.
+  - That way is locked for player_camera's next decision: $FF8FA9 bit 3 up, bit 1 down.
+  - The port had only the x half (cx_block). x_cam_yapply took y into empty blocks, and the next x cut threw the view.
+- **The fix** (msx/vscroll_far.asm cy_block, from x_cam_yapply on the new y): task_06's y half.
+  - The up and down cuts, and their locks in cam_blk, which x_cam_ydecide reads through cam_lk (bits 3 and 1).
+  - Every vertical map with blocks (maps 2 and 3). FAR2 +91 bytes (643 free).
+- **Proved** (V, the same course on the fixed cheat build cc208512..., dumps at every picture in its windows):
+  - no tick moves him more than 8 px across on the three machines (main + item 1: 3, 11, 11);
+  - the camera's y stays at 512 on the lower floor;
+  - he goes over the crates (x 1062-1345, y up to 668);
+  - RoboCop's rows are in the shown table at every picture: 643, 547 and 1417 pictures, his rows before the table's
+    end, with patterns and colours (b6x/lab/vanish.py);
+  - checkframe: the Expert 643 of 643 exact, the FS-A1GT 1417 of 1417; the HB-F1XDJ 231 of 547, from two causes that
+    are not this fix's (next item).
+- **Seen on the HB-F1XDJ, not changed** (V; D and the V9958 column are b6f's and the perf step's ground):
+  - 12 pictures, ticks 537-570, the ledge's jump: 1 px at screen x 8, y 66-67. Main + item 1 has the same 12
+    pictures (x_bo, its own run of the course: 755 of 787 exact; its other 20 failures are the teleports' 8-px
+    column, x 8-15).
+  - 304 pictures from tick 1247 to the course's end: a stale copy of a projectile that D (the VDP) draws. It is the
+    thrower $1D's throw (eb_tab 0-1 live, n_eb 0, pv_slot set): 58-137 px at x 44-58, y 114-134, under the field
+    gunmen's windows. The camera stands still there (x 904, y 512) while RoboCop jumps at crate 9, so nothing
+    redraws the place.
+    - The Expert's and the FS-A1GT's runs reach no such moment.
+    - Main reaches it only if its camera stands still there, which the teleports prevented in this course.
+    - D's stale cache is the class b6e's boss frames showed (17 of 26): b6f's.
+- **Seen, not investigated:** standing on crate 9 (y 704), RoboCop does not go left past x 1176 onto crate 6 at the
+  same height, walking or jumping. The arcade's box for a type 6 crate is to be checked.
+- **The stack** (V, CE52h-CFCEh painted under SP at 26.5 s, read at the course's end): 289 bytes on the Expert, 285
+  on the HB-F1XDJ, within STK_DEEP 309.
+
+**b6x's gate (2026-11-17):** build/m2/f5/b6x/gate_x2 against ref_b6e; game_x2 087c2269..., cheat cc208512....
+FAIL: 21 PASS, 5 FAIL, 4 parted, each judged below.
+- Every frame gate passes but the boss's: map 1 61/61, maps 2, 3 and 5 92/92, the light 20/20, the cheat chain 8/8.
+- The boss's frames, 13 of 26 (ref_b6e 17 of 26): the known class, D's projectiles in the van's band (y 145-147).
+  The course ran 12-18 ticks earlier (the clear at 2725 and 2783, against 2737 and 2801), so other moments were
+  dumped.
+- Speed, holds and stops: each failing row is a time-scripted walk that moved course before it. The first state
+  that differs is at 20.5-60 s on every scene, from the timing of item 1's 11 bytes in every tick and cy_block's on
+  maps 2 and 3. c_m3's 14.4 % fewer pictures a second is a course where RoboCop walks past map 3's stairs (y 992
+  throughout) instead of climbing them (y 880).
+- Same logic:
+  - e_n3, x_n3 and x_n1 are main's over every tick;
+  - e_n1 (tick 438), e_n2 (371) and x_n2 (397) part at bm_on, and x_n5 (443) at a field slot;
+  - e_n5's "unexplained" tick 438 is the field slot's gate too (I): two field slots are freed at tick 437; main
+    fills both at 438 (935,367 and 991,319), this build one (935,367).
+- The rows probe on this gate: 41 rows at most (e_m3, p_m3), never over 43.
+
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
