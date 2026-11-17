@@ -339,7 +339,27 @@ fgm2:
         call fo_rmeet
         jr fgm9
 fgm8:
-        xor a
+        ld a,(DF_ANY)           ; (b4h) the flying drum's picture (msx/drumvdp.asm), or its job's union while it
+        or a                    ; runs (64 on)
+        jr z,fgm9
+        ld a,(ed_job)
+        cp 64
+        jr nc,fgm_du
+        ld hl,(H_BLK+SDO_DF)
+        ld a,(H_BLK+SDO_DF+3)
+        ld b,a
+        ld e,DF_H
+        ld a,(H_BLK+SDO_DF+2)
+        jr fgm_dm
+fgm_du:
+        ld hl,(H_BLK+SDO_DF+5)
+        ld a,(H_BLK+SDO_DF+8)
+        ld b,a
+        ld a,(H_BLK+SDO_DF+9)
+        ld e,a
+        ld a,(H_BLK+SDO_DF+7)
+fgm_dm:
+        call fo_rmeet
 fgm9:
         pop iy
         ret
