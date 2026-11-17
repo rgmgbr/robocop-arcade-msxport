@@ -8,13 +8,9 @@
 j_pc_mask:   jp x_pc_mask        ; (main's picture) the set being written: its patterns masked by the pieces
 j_pc_init:   jp x_pc_init        ; (x_game_init, maps 2-7, through far_go) no set holds masks
 j_bk2_ai:    jp x_bk2            ; (b5b: msx/isr.asm bk_ai_x) the motorcycle's tick in maps 2-7
-j_vb_tick:   jp x_vb_tick        ; (F5's b6, map 2's boss bank: msx/ed209.asm through bb_call) its tick,
-j_vb_feed:   jp x_vb_feed        ;   its picture's job step (A = ex_job)
         include "pieces.inc"    ; (pc_tab: tools/mkrom.py)
         include "pieces.asm"
         include "bike2.asm"
-        include "van.asm"
-        include "van_tab.inc"   ; (tools/msxvan.py, through tools/mkrom.py)
         if $ > 0B800h
         error "msx/far7.asm: code at B800h on (the MSX Pico+ rule)"
         endif

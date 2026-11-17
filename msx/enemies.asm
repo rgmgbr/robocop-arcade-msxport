@@ -1294,11 +1294,12 @@ spt_gone:
 
 vb_spawn:                       ; (F5's b6, en_spawn, IX -> the record) in map 2's van's fight (ED_PH 2-3): a child
         ld a,(ED_PH)            ; (trigger x FFFFh: msx/van.asm queues them) at its x, y from the van's (x,
-        cp 2                    ; 735); its sprite slot marked when it is a passenger (y - 24), unmarked when
-        ret c                   ; another enemy comes into it
+        cp 2                    ; 735); its sprite slot marked FFh when it is a passenger (y - 24), 1 a rider
+        ret c                   ; (b6b), 0 when an enemy of the arena comes into it
         ld a,(ix+3)
         and (ix+2)
         inc a
+        ld c,0
         jr nz,vbs_m
         ld hl,(en_x)
         ld de,(VN_XW)
@@ -1312,8 +1313,9 @@ vb_spawn:                       ; (F5's b6, en_spawn, IX -> the record) in map 2
         sub -24&255
         sub 1
         sbc a,a
-vbs_m:
+        or 1
         ld c,a
+vbs_m:
         ld a,(cur_slot)
         cp 2
         ret nc

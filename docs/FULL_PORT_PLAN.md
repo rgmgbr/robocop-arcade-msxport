@@ -2304,6 +2304,21 @@ an arena enemy that never goes the map cannot end), the projectiles' and grenade
   takes 300-560 ms of VDP a picture on the V9938, 360 ms on the V9958 (2-3 pictures a second while it drives) and
   tears (100 %; page flipping not built). FAR7 34 bytes under B800h: b6b goes to FAR8 (build/archive/m2/f5/b6.md).
 
+**b6b item 1, map 2's end in plain play (EN-01; the crew's slots):** the van and its code moved to a new far bank FAR8
+(msx/far8.asm, map 2's boss bank: FAR7 keeps the pieces and the bike, 2,638 bytes free). The arcade (REA t02_map2 $95EE,
+obj_new $5C00) makes the crew in free slots of its 30 and removes nothing at the boss point; the port's two sprite slots
+cannot hold the arena, two riders and the passengers, so: at the van's spawn the arena's enemies still waiting for a
+sprite slot never come (a mover among them would start and write the tile cache's RAM, the van's: seen, the van fell
+at its third tick); the riders wait for the slot up high, one after the other; every passenger waits for the street
+slot; an arena enemy holding a slot the crew waits for goes when it is wholly out of the locked view (b6's street thug:
+it bounced off him on Hard and stands for good, vx 0, as the arcade's obj_run_c leaves it), and in the street slot also
+after the passengers have waited 200 ticks for it in the view. Checked with the cheat build's INVULN only, no slot
+emptied, no poke (build/m2/f5/b6b/lab1): the bw scene reaches the clear and map 3 on the Expert (C at tick 3402) and the
+HB-F1XDJ (3914: its thug stood 8 px into the view and went after 200 ticks), and a course without up shots where the
+ledge thrower stays the whole fight (Expert, 3354). Departs from the arcade: one rider at a time and none while an arena
+enemy holds the slot up high (the ledge thrower, record 60: no rider came in these three runs), the passengers one at a
+time, the arena's late enemies dropped at the van's spawn (build/archive/m2/f5/b6b.md).
+
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
