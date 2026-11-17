@@ -73,6 +73,9 @@ gi_c2:
         ld a,FAR6_BANK
         ld hl,sd_init6
         call far_go
+        ld a,FAR7_BANK          ; (F5's b5) no sprite set holds the scenery pieces' masks (msx/pieces.asm)
+        ld hl,pc_init
+        call far_go
         ld hl,BITREV
 gi_br:
         ld a,l

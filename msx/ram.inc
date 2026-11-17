@@ -762,7 +762,52 @@ SDO_DF:    equ SDO_PT+2*SD_MAX ; H_BLK + SDO_DF (C1F6h): the box drawn: map x (w
                                ;   width, its first column in the picture (bit 7: $F's); the job's union: map x
                                ;   (word, even), first page line, width, lines
 DF_H:      equ 47              ; its lines (tools/msxdrum.py DF_ROWS: msx/drumvdp.asm checks it)
-        if (H_BLK+SDO_DF+10 > MAPRAM+512) | (PAL_RAM+SDR_DF+DFL_LEN > BITREV)
+; (b5) map 2's scenery pieces in front of the sprites (msx/pieces.asm, SC-01/02), after the drum's logic at PAL_RAM +
+; SDR_PC (CB74h; maps 2-7 only: map 1's words lie there, and x_pc_mask returns at once in a map without pieces)
+SDR_PC:    equ SDR_DF+DFL_LEN
+PCK_R:     equ 0               ;   RoboCop's keys, a set 4 bytes: the composition its patterns hold masked (FFh:
+                               ;   none), the first row's x + spr_base (word) and page line
+PCK_E:     equ 8               ;   the draw blocks' keys, a block 12 bytes, a set 6: the picture (word, FFFFh: none),
+PCK_LEN:   equ 32              ;   its cuts, x (word), page line
+PC_BANK:   equ 32              ;   the blob's bank (at 8000h),
+PC_SET:    equ 33              ;   the set being written,
+PC_NV:     equ 34              ;   the pieces in the view (PC_VIEW),
+PC_BLOB:   equ 35              ;   word: the blob,
+PC_ROW:    equ 37              ;   word: the owner's first row in sat_buf, word: its EC byte, the rows,
+PC_EC:     equ 39
+PC_N:      equ 41
+PC_NEED:   equ 42              ;   FFh: a row of the owner's meets a piece,
+PC_KX:     equ 43              ;   word: its first row's x + spr_base, its page line (the key's place),
+PC_KY:     equ 45
+PC_APPLY:  equ 46              ;   1: the rows masked, 0: only tested,
+PC_RP:     equ 47              ;   word: the row, word: its EC byte, word: its x on the plane, its first line,
+PC_RE:     equ 49
+PC_RX:     equ 51
+PC_RT:     equ 53
+PC_RD:     equ 54              ;   1: its pattern in PC_BUF,
+PC_R0:     equ 55              ;   a piece met: the row's first line met, the mask's, the lines, dx (word),
+PC_M0:     equ 56              ;   dx & 7, dx >> 3, the bytes k..k+2 within the mask's row (bits 0-2),
+PC_RN:     equ 57
+PC_DX:     equ 58
+PC_S:      equ 60
+PC_K:      equ 61
+PC_IN:     equ 62
+PC_FIRST:  equ 63              ;   the view's scan: its first piece (every one before it left of the plane),
+PC_VREF:   equ 64              ;   the band's reference line (the view's first page line - 32), the band's
+PC_VB0:    equ 65              ;   first line - 15 and its end (distances from PC_VREF),
+PC_VB1:    equ 66
+PC_VIEW:   equ 67              ;   PC_VMAX pieces in the view, 7 bytes each (msx/pieces.asm PV_*),
+PC_VMAX:   equ 5               ;   (tools/mkrom.py checks that no view holds more)
+PC_BUF:    equ PC_VIEW+7*PC_VMAX ; the row's pattern (32 bytes); before, pq_view's limits (PC_T0-PC_T4, words)
+PC_T0:     equ PC_BUF
+PC_T1:     equ PC_BUF+2
+PC_T2:     equ PC_BUF+4
+PC_T3:     equ PC_BUF+6
+PC_T4:     equ PC_BUF+8
+PC_RMS:    equ PC_BUF+32       ;   RoboCop's slots masked in each set (bit s of byte s / 8; 3 bytes a set)
+PC_LEN:    equ PC_RMS+6
+PC_AX:     equ PC_RX               ; (the owner's anchor's x on the plane: pq_need's test, before PC_RX is used)
+        if (H_BLK+SDO_DF+10 > MAPRAM+512) | (PAL_RAM+SDR_PC+PC_LEN > BITREV)
         error "msx/ram.inc: the solids' state past C1FFh, or their tables past BITREV"
         endif
 ; The stack (msx/equ.inc STK_TOP, F5's b4c): from restart on under the interrupt routine, CE52h-CFCEh. Up to

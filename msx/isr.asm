@@ -402,6 +402,35 @@ f6_call:                        ; (b4h, FAR5's msx/drumvdp.asm) HL = an entry of
         ld a,FAR5_BANK
         jp mapa
 
+pc_up:                          ; (F5's b5, FAR7's msx/pieces.asm) HL = rs_upload or en_upload (IY, E): run, then
+        call jp_hl              ; FAR7 back (their pools map other banks at A000h)
+        ld a,FAR7_BANK
+        jp mapa
+
+pc_src:                         ; (F5's b5, FAR7) A = a slot of RoboCop's composition: its pattern's 32 bytes, as
+        push af                 ; rs_upload sends them, into msx/pieces.asm's PC_BUF; then FAR7 back (his record
+        ld a,(r_comp)           ; stays at 8000h)
+        call rec_of
+        inc hl
+        pop af
+        ld e,a
+        ld d,0
+        add hl,de
+        add hl,de
+        add hl,de
+        add hl,de
+        add hl,de
+        add hl,de               ; -> its entry (6 bytes)
+        inc hl
+        inc hl
+        call pool_src
+        ex de,hl
+        ld de,PAL_RAM+SDR_PC+PC_BUF
+        ld bc,32
+        ldir
+        ld a,FAR7_BANK
+        jp mapa
+
 far4_go:                        ; (FAR2's set-up, msx/gameinit_far.asm) HL = an entry of FAR4 (msx/far4.asm,
         ld a,FAR4_BANK          ; the set-up bank): run with FAR4 at A000h, then FAR2 back (A spent)
 far_go:                         ; (the same, A = the bank: the map's type bank's ty_init)
