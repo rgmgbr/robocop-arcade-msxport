@@ -1208,10 +1208,13 @@ spt0:
         call en_spawn
         pop bc
         pop de
-        ld a,(ix+3)             ; (F5's b6: a boss's child, placed from it: as made)
-        and (ix+2)
-        inc a
-        jr z,sp_came
+        ld a,(st_bbank)         ; (F5's b6: map 2's van's children, its records 68 on: placed from it, as
+        or a                    ; made; tools/spawnlist.py VAN_CHILDREN)
+        jr z,spt_n
+        ld a,b
+        cp 68
+        jr nc,sp_came
+spt_n:
         ld a,c
         or a
         jr nz,spt_up
