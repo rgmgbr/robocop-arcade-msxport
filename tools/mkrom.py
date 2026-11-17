@@ -127,16 +127,21 @@ SC_LEN = 12                     # a cell's
 SD_GROUND = {6: (16, 16), 7: (16, 16), 0x0B: (16, 16), 0x0C: (12, 24)}   # ground boxes' halves ($1B336)
 
 
-PB_LEN = 14                     # a scenery piece's record (msx/pieces.asm PB_*)
+PB_LEN = 16                     # a scenery piece's record (msx/pieces.asm PB_*)
 PC_VMAX = 5                     # the pieces a view may hold (msx/ram.inc PC_VMAX)
+PC_FF = 16                      # the FFh bytes before a pieces' blob (msx/pieces.asm pq_ff)
 
 
 def pieces_blob(path: Path) -> bytes:
-    """A map's scenery pieces in front of the sprites (tools/levelprops.py's .pieces; F5's b5, msx/pieces.asm):
+    """A map's scenery pieces in front of the sprites (tools/levelprops.py's .pieces; F5's b5, b5b: msx/pieces.asm):
     their count, a record each by x (world x of the first column and of the column after the last, world y of
-    the first row and of the row after the last, rows, bytes a row, the mask's offset in the blob, the last
-    column + 1 of the pieces up to it: little-endian words), then the masks. No view of the sprite plane's 288 columns (x -32..255) and the play field's
-    lines with 16 more each side (232) may meet more than PC_VMAX of them (x_pc_mask keeps that many)."""
+    the first row and of the row after the last, rows, bytes a row, its strips' offset from the count, the last
+    column + 1 of the pieces up to it, a shift's strips' bytes: little-endian words), then the strips. A piece's
+    strips (b5b: no shift at run time): for each shift s 0-7 and each byte column j -1 .. wb - 1, its rows'
+    keep bytes (the inverse of the opaque bits) of the row shifted right by s: a sprite byte at dx = 8 k + s from
+    the piece's first column keeps strip (s, k) (msx/pieces.asm pq_and). No view of the sprite plane's 288
+    columns (x -32..255) and the play field's lines with 16 more each side (232) may meet more than PC_VMAX of
+    them (x_pc_mask keeps that many); the blob fits a bank (its own, at 8000h)."""
     ps = []
     for line in path.read_text().splitlines():
         _, x0, y0, wb, h, hx = line.split()
@@ -155,12 +160,21 @@ def pieces_blob(path: Path) -> bytes:
     out = bytearray([len(ps)])
     off = 1 + PB_LEN * len(ps)
     mx1 = 0
+    strips = bytearray()
     for x0, y0, wb, h, m in ps:
         mx1 = max(mx1, x0 + 8 * wb)             # (the last column + 1 of the pieces up to it: its start)
-        out += struct.pack("<HHHHBBHH", x0, x0 + 8 * wb, y0, y0 + h, h, wb, off, mx1)
-        off += len(m)
-    for *_, m in ps:
-        out += m
+        ss = (wb + 1) * h
+        out += struct.pack("<HHHHBBHHH", x0, x0 + 8 * wb, y0, y0 + h, h, wb, off + len(strips), mx1, ss)
+        for s in range(8):
+            for j in range(-1, wb):
+                for r in range(h):
+                    row = m[r * wb:(r + 1) * wb]
+                    a = row[j] if 0 <= j < wb else 0
+                    b = row[j + 1] if 0 <= j + 1 < wb else 0
+                    strips.append(~((a << s) | (b >> (8 - s))) & 0xFF)
+    out = bytes([0xFF] * PC_FF) + out + strips     # (b5b: 16 FFh first, a column no piece masks: pc_tab points
+    if len(out) > BANK:                             # at the count, PC_FF bytes on)
+        raise ValueError(f"{path}: the pieces' blob is {len(out)} bytes, more than a bank")
     return bytes(out)
 
 
@@ -529,7 +543,7 @@ def main(argv: list[str]) -> int:
             if at // BANK != (at + len(pcb) - 1) // BANK:
                 words += bytes((at // BANK + 1) * BANK - at)
                 at = len(words)
-            pc_at[num] = at
+            pc_at[num] = at + PC_FF
             words += pcb
         mpath.write_bytes(bytes(words))
         blobs_hi.append((f"M{num}", mpath))

@@ -402,32 +402,95 @@ f6_call:                        ; (b4h, FAR5's msx/drumvdp.asm) HL = an entry of
         ld a,FAR5_BANK
         jp mapa
 
-pc_up:                          ; (F5's b5, FAR7's msx/pieces.asm) HL = rs_upload or en_upload (IY, E): run, then
-        call jp_hl              ; FAR7 back (their pools map other banks at A000h)
+pc_get:                         ; (F5's b5b, FAR7's msx/pieces.asm) HL -> a row's pool entry (bank, offset), A: 0
+        push de                 ; RoboCop's pool, else the enemies'; DE -> a 32-byte buffer, C = a line, B = the
+        push bc                 ; lines (1-16): the pattern's bytes C.. and 16 + C.. into the buffer's C.. and
+        or a                    ; 16 + C..; then FAR7 back at A000h (8000h kept; AF, BC, DE, HL spent)
+        jr nz,pgt_e
+        call pool_src
+        jr pgt_1
+pgt_e:
+        call pool_src_e
+pgt_1:
+        pop bc
+        ld h,0
+        ld l,c
+        add hl,de               ; HL -> the pattern's line C
+        pop de
+        ex de,hl
+        push bc
+        ld b,0
+        add hl,bc
+        ex de,hl                ; DE -> the buffer's line C
+        pop bc
+        push bc
+        push de
+        push hl
+        ld c,b
+        ld b,0
+        ldir                    ; (the left column's lines)
+        pop hl
+        ld bc,16
+        add hl,bc
+        ex de,hl
+        pop hl
+        add hl,bc
+        ex de,hl                ; (the right column's)
+        pop bc
+        ld c,b
+        ld b,0
+        ldir
         ld a,FAR7_BANK
         jp mapa
 
-pc_src:                         ; (F5's b5, FAR7) A = a slot of RoboCop's composition: its pattern's 32 bytes, as
-        push af                 ; rs_upload sends them, into msx/pieces.asm's PC_BUF; then FAR7 back (his record
-        ld a,(r_comp)           ; stays at 8000h)
-        call rec_of
-        inc hl
-        pop af
-        ld e,a
-        ld d,0
-        add hl,de
-        add hl,de
-        add hl,de
-        add hl,de
-        add hl,de
-        add hl,de               ; -> its entry (6 bytes)
-        inc hl
-        inc hl
+pc_fuse:                        ; (F5's b5b, FAR7's msx/pieces.asm) HL -> a row's pool entry, A: 0 RoboCop's pool,
+        push de                 ; else the enemies'; DE -> its left column's keep bytes, IX -> its right column's
+        push bc                 ; (8000h), C = its first line, B = the lines (1-16), PC_VA its pattern's line C in
+        or a                    ; VRAM: each line's byte ANDed with its keep byte, straight to the VDP (no buffer);
+        jr nz,pfu_e             ; then FAR7 back at A000h (AF, BC, DE, HL spent)
         call pool_src
-        ex de,hl
-        ld de,PAL_RAM+SDR_PC+PC_BUF
-        ld bc,32
-        ldir
+        jr pfu_1
+pfu_e:
+        call pool_src_e
+pfu_1:
+        pop bc
+        ld h,0
+        ld l,c
+        add hl,de               ; HL -> the pattern's line C
+        pop de
+        push bc
+        push hl
+        ld hl,(PAL_RAM+SDR_PC+PC_VA)
+        ld a,7
+        call vram_ati
+        pop hl
+        pop bc
+        push bc
+        push hl
+pfu_2:
+        ld a,(de)               ; (56 T-states a byte)
+        and (hl)
+        out (VDP_DATA),a
+        inc hl
+        inc de
+        djnz pfu_2
+        ld hl,(PAL_RAM+SDR_PC+PC_VA)
+        ld de,16
+        add hl,de
+        ld a,7
+        call vram_ati
+        pop hl
+        add hl,de               ; (the right column's)
+        pop bc
+        push ix
+        pop de
+pfu_3:
+        ld a,(de)
+        and (hl)
+        out (VDP_DATA),a
+        inc hl
+        inc de
+        djnz pfu_3
         ld a,FAR7_BANK
         jp mapa
 

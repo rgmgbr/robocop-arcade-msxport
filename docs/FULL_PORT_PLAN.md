@@ -2143,6 +2143,17 @@ pictures (the bike, the taker, the drum, D's projectiles) still draw over the pi
   x_n5: the fixed code's +53 bytes). **Speed FAIL on map 2's m2 window: 5-10 % fewer ticks/s on every machine**
   (the Expert -9.9 %, the HB-F1XDJ -5.3 % and its longest tick 10 VBLs against 8): item 1's pass. Items 2 (the
   bike's gaps) and 3 (6.2 item 6) not done. Room: fixed 464 (441), FAR2 734, FAR7 6,485 free; ROM 181 of 256 banks.
+- **b5b item 1, the pieces' pass cut (branch b5; build/archive/m2/f5/b5b.md):** measured part by part on the Expert's
+  m2 window (30-63 s, probe labels tp* in msx/pieces.asm): b5's pass 2,492 ms (view 422, RoboCop 1,369, blocks 680,
+  the shifts 114, the whole re-uploads 135). Now: the masks pre-shifted in ROM (each piece's keep strips for 8
+  shifts, tools/mkrom.py: map 2's blob 8,097 bytes, its own bank), a row met written straight from its pool to VRAM
+  by the fixed code's pc_fuse (no VRAM read, no buffer, no set uploaded again), only the lines a piece meets or met
+  (each owner's set keeps its masked slots and their lines, PC_MS), the view again only when the camera moved, the
+  owners far from every piece skipped, the near pieces' band, one near piece's strip bases in a 57-byte frame on
+  the stack, the pair's other layer reusing the row's result: 1,167 ms. The m2 window's ticks/s against ref_b4h
+  (lab run10): Expert -4.0 %, HB-F1XDJ -2.8 %, FS-A1GT -3.0 %, C-BIOS MSX2 -4.2 %, MSX2+ -3.6 % (b5: -9.9, -5.3,
+  -6.0, -10.1, -6.2): within the gate's 5 %, not the 2 % asked; the pass disabled gives the reference's 15.5 on the
+  Expert (the tiles cost nothing). 114 lab dumps exact (82 pictures). RAM: PC_* 139 of 140 bytes (CB74h-CBFEh).
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
