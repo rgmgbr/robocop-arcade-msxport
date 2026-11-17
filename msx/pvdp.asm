@@ -401,6 +401,9 @@ pv_free:                        ; Z: the job may run (cf2e: always; cf2d's waite
 pv_vdp:                         ; the VDP for the job: a page build's bands under way parked at the end of
         ld (ix+PVF_VDP),1       ; this one (vdp_busy, F5_DESIGN 6.5), the Z80 waiting for it; and idle (cf2e:
         ld a,(is9958)           ; not a command whose repair is due, nor one parked already: their bands go on)
+        or a                    ; (b6v) Nor while map 2's van has two pages (vf_on): no page is built then, the
+        jr nz,pvv1              ; bands under way are the van's (parked, they came back with D's own band height,
+        ld a,(vf_on)            ; a band over a frame long, stopped at every split for ever: the Expert's hang)
         or a
         jr nz,pvv1
         ld a,(pv_due)
@@ -2580,7 +2583,7 @@ pxf3:
         jr nc,pxf5              ; (its source off them: a write)
         ld a,d
         cp 2
-        jr c,pxf_x              ; (page to page: none; vdp_cmd_go records none)
+        jr c,pxf_pp             ; (page to page: none; vdp_cmd_go records none)
         ld (ix+PXF_RD),1        ; (a read: the page side the source: swap)
         ld b,4
         push ix
@@ -2594,6 +2597,10 @@ pxf4:
         pop ix
         ld a,(ix+PXF_PY+1)
         jr pxf6
+pxf_pp:
+        ld a,(pv_due)           ; (b6v) but the van's last step's (pv_due bit 5, msx/van.asm vf3): its rectangle
+        and 020h                ; of the hidden page, page to itself, as a write: each box's part taken into its
+        jr z,pxf_x              ; cache from there (the van's picture under it) and its picture drawn over it
 pxf5:
         ld a,(ix+PXF_PY+1)      ; a write: onto the shown pages only
         cp 2
@@ -2640,6 +2647,9 @@ pxf_box:                        ; slot PXF_S: when drawn on the page side's page
         and 07Fh
         ld h,a
         res 0,l
+        ld a,(vf_on)            ; (b6v) the van's two pages: the box on either, at d_base
+        or a
+        jr nz,pxb_vf
         ld a,(is9958)           ; its x on the page: V9958 the ring's (x mod 512, its page bit 8), V9938
         or a                    ; the page shown's (d_base) or the page being built's (b_base)
         jr z,pxb38
@@ -2665,6 +2675,10 @@ pxb38:
         ld (ix+PXF_BB),1
 pxb1b:
         ld de,(b_base)
+        jr pxb1
+pxb_vf:
+        ld (ix+PXF_BB),0
+        ld de,(d_base)
 pxb1:
         or a
         sbc hl,de
@@ -2952,4 +2966,128 @@ pxf_max:                        ; HL = the greater of HL, DE (signed)
         pop hl
         ret p
         ex de,hl
+        ret
+
+; --- (b6v) gn_copy's page being built while map 2's van has two pages (vf_on, msx/gncopy.asm): the hidden page
+; (d_page ^ 1, at d_base). Z: DE = d_base, A = that page, the copy goes on. NZ: the van's job draws the hidden page
+; within vf_ux..vf_uh (vf_job) and the copy meets that rectangle: it is left out (the scratch's background there is
+; the page shown's, not the van's picture being drawn), its part on the page kept in VF_DL as inclusive bounds (x0,
+; x1, y0, y1; the last entry grows once all are taken), and the job's last step copies it from the page shown,
+; outside its rectangle (msx/van.asm vf3). gc_* as gn_copy has them; BC, HL spent
+x_vf_hcopy:
+        ld de,(d_base)
+        ld a,(vf_job)
+        or a
+        jp z,vfh_go
+        ld hl,(gc_x)
+        or a
+        sbc hl,de               ; HL = its page x (signed)
+        push hl
+        ld a,(gc_w)
+        ld c,a
+        ld b,0
+        add hl,bc
+        dec hl                  ; its last column
+        ex (sp),hl
+        ld a,h                  ; x0 = max(its first, 0); none on the page past 255
+        or a
+        jr z,vfh1
+        jp p,vfh_pop
+        ld l,0
+vfh1:
+        ld b,l                  ; B = x0
+        pop hl
+        ld a,h                  ; x1 = min(its last, 255); none on the page before 0
+        or a
+        jr z,vfh2
+        jp m,vfh_go
+        ld l,255
+vfh2:
+        ld c,l                  ; C = x1
+        ld a,(vf_ux)            ; against the job's columns [ux, ux + uw)
+        ld e,a
+        ld a,c
+        cp e
+        jr c,vfh_go
+        ld a,(vf_uw)
+        add a,e
+        jr c,vfh3
+        ld e,a
+        ld a,b
+        cp e
+        jr nc,vfh_go
+vfh3:
+        ld a,(gc_y)             ; and its lines [uy, uy + uh): D = y0, E = y1
+        ld d,a
+        ld a,(gc_h)
+        add a,d
+        dec a
+        ld e,a
+        ld a,(vf_uy)
+        ld h,a
+        ld a,e
+        cp h
+        jr c,vfh_go
+        ld a,(vf_uh)
+        add a,h
+        ld h,a
+        ld a,d
+        cp h
+        jr nc,vfh_go
+        ld hl,vf_dn             ; (met: kept)
+        ld a,(hl)
+        cp VF_DN
+        jr nc,vfh_grow
+        inc (hl)
+        add a,a
+        add a,a
+        ld l,a
+        ld h,0
+        push de
+        ld de,VF_DL
+        add hl,de
+        pop de
+        ld (hl),b
+        inc hl
+        ld (hl),c
+        inc hl
+        ld (hl),d
+        inc hl
+        ld (hl),e
+        or 1
+        ret
+vfh_grow:
+        ld hl,VF_DL+4*VF_DN-4
+        ld a,b
+        cp (hl)
+        jr nc,vfg1
+        ld (hl),a
+vfg1:
+        inc hl
+        ld a,c
+        cp (hl)
+        jr c,vfg2
+        ld (hl),a
+vfg2:
+        inc hl
+        ld a,d
+        cp (hl)
+        jr nc,vfg3
+        ld (hl),a
+vfg3:
+        inc hl
+        ld a,e
+        cp (hl)
+        jr c,vfg4
+        ld (hl),a
+vfg4:
+        or 1
+        ret
+vfh_pop:
+        pop hl
+vfh_go:
+        ld de,(d_base)
+        ld a,(d_page)
+        xor 1
+        cp a
         ret

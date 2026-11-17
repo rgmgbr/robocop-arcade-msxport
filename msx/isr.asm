@@ -15,6 +15,8 @@ isr_vbl:                        ; the VBL (interrupts off): the effects' refill 
         push de
         ld hl,vbl_count         ; when one waits, the HUD's clock
         inc (hl)
+        xor a                   ; (b6v) the van's flip, if one waited, shown from this VBL on
+        ld (vf_win),a
         ld a,(show_pending)
         or a
         jr z,iv_regs
@@ -522,6 +524,19 @@ far_go:                         ; (the same, A = the bank: the map's type bank's
         call jp_hl
         ld a,FAR2_BANK
         jp mapa
+
+f4_keep:                        ; (b6v) HL = an entry of FAR4: run with FAR4 at A000h, then the caller's bank there
+        ld a,(sh_a)             ; again (gn_copy in any bank, msx/van.asm in the boss bank): the entry's A, flags
+        push af                 ; and DE kept (BC spent)
+        ld a,FAR4_BANK
+        call mapa
+        call jp_hl
+        pop bc
+        push af
+        ld a,b
+        call mapa
+        pop af
+        ret
 
 f4_jp:                          ; HL = an entry of FAR4's cold code (msx/cold_far.asm, room r2): jumped to
         push af                 ; with FAR4 at A000h, A and F kept; its own ret returns to the caller's

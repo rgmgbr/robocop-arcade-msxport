@@ -23,9 +23,11 @@ j_pv_run4:   jp x_pv_run
 j_pv_fix4:   jp x_pv_fix         ; (cf2e: another object's command over their boxes, msx/vdp.asm vdp_cmd_go)
 j_pv_pics4:  jp x_pv_pics        ; (cf2g: their pictures after the field's atlas: x_game_init)
 j_cut4:      jp x_cut32           ; (cf4b: the 32's cuts after all, robo_sprites' sw_plan_go)
+j_vfh4:      jp x_vf_hcopy        ; (b6v: gn_copy's hidden page while map 2's van has two pages, msx/pvdp.asm)
         include "bud_far.asm"       ; (cf2: the sprite budget's line work, characters first)
         include "gren_ram.inc"      ; (cf2d: gn_copy's state, msx/gren.asm's; its copy routine for msx/pvdp.asm)
 GC_CMD:    equ last_cmd            ; (cf2h: gncopy.asm's command and its issue)
+GC_VF:     equ 1               ; (b6v: its copies onto both of map 2's van's pages)
         include "gncopy.asm"
         include "pvdp.asm"
 GC_ISSUE:  equ pv_iss         ; (cf2h: after pvdp.asm, no forward reference)
