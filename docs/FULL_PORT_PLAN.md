@@ -2098,6 +2098,31 @@ Its job takes 52-96 ms of VDP on the V9938 and 38-59 ms on the V9958 (LMMM about
 the ticks doubled (lab 2), so its commands go one a feeder's call as every job's and its picture follows 1-3 ticks
 behind (build/archive/m2/f5/b4h.md).
 
+
+**b4h MERGED (c20d325), the main thread's review (2026-11-16):**
+- Main's build after the merge: `make m27drum`, then `make rom TAG=93` (52394077...) and the cheat build (65b76c11...),
+  both the gate's ROMs byte for byte; `make test` 121 OK.
+- **The gate's FAIL rows judged:**
+  - **e_n5** (Expert, map 5, tick 439: a field gunman's slot and en_x/en_y): VDP timing (I), from these facts:
+    - no drum flies on map 5;
+    - the masked bytes that differ just before the tick are the VDP feeder's (GC_CMD) and R#5's;
+    - x_n5 is identical over all 1,251 ticks;
+    - the drum's bytes on map 5 (CB66, DFL_PIC set to FFh at init) are its own free MAPRAM, inside ram.inc's
+      bound check.
+  - **Speed, holds and stops:** moved courses, as in b4g.
+  - **The flight's own cost:** small on the lab's plan (the Expert's mean tick 43.7 -> 44.0 ms).
+- **Accepted for now:**
+  - the drum's picture 1-3 ticks behind its flight on the V9938: its job takes 52-96 ms on the Expert, all LMMM;
+  - its first picture waits for crate 0's explosion (drum 2).
+  - Both go to the next drum step, with the HMMM caches (about 30 ms) and 6.2 item 6's full rule (the taker's box
+    and the explosion's cache).
+- **Room left:** FAR5 has 52 bytes free and FAR6 62. New code goes to FAR2 (746), FAR3, FAR, or a new far bank.
+- **The drum's sixth cell ($AAD, bottom right):** kept. It is the arcade's (MAME's snapshot matches all six cells),
+  in the approved colours (build/conv/m27/drum.png). test98 tells the user.
+- The gate's reference is now tools/gate/ref_b4h_omsx22.tsv. Run report.py from a checkout whose build/conv/m27
+  holds drum.npz (`make m27drum`).
+- **TEST98 SENT** (build/msx/ROBOCOP_ARCADE_test98.ROM 8cb8a5c2..., cheat 5ce005a5...; TAG=98 from c20d325).
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
