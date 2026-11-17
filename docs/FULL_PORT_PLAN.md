@@ -2123,6 +2123,21 @@ behind (build/archive/m2/f5/b4h.md).
   holds drum.npz (`make m27drum`).
 - **TEST98 SENT** (build/msx/ROBOCOP_ARCADE_test98.ROM 8cb8a5c2..., cheat 5ce005a5...; TAG=98 from c20d325).
 
+**b5 item 1, the rubble and the railings in front of the sprites (SC-01, SC-02), built (branch b5):** the port drew
+none of the 13 pieces (levelprops' props for map 2 were the car only). tools/levelprops.py now draws the spawn list's
+$0A/$0B records into map 2's layers (+26 tiles, 1,617 pixels changed, all inside the pieces; the palette unchanged)
+and writes their opaque pixels (stage2.pieces); tools/mkrom.py puts them in map 2's blob (pc_tab). Each picture
+msx/pieces.asm (FAR7, a new far bank: FAR2 and FAR6 full) masks the patterns of RoboCop's sprites and both draw
+blocks' (the enemies, the hostage) in the set being written where a piece is opaque, so the tiles' piece shows
+through: no sprite on any line, no flicker, no VRAM place (the way chosen over the pieces as lowest-tier sprites,
+which need 2-4 sprites a piece on the street's last 8 lines, the feet's, and would cost the characters layers there).
+Keys per set skip the work while nothing moved; RoboCop's masked slots are restored from their ROM source (his legs
+do not animate on map 2). checkframe's model leaves the characters' pixels out where a piece is opaque
+(CHECKFRAME_NOPIECES=1: the negative control). Lab (build/m2/f5/b5/lab, run9): 104 of 104 dumps exact on the Expert,
+the HB-F1XDJ and the C-BIOS MSX2, 79 of 80 failing without the masks; the pass costs the Expert 0.5 ms a picture with
+no piece in view, 2.8 ms with two (mean), about 9 ms while RoboCop's boots and a thug's feet are masked. The VDP's
+pictures (the bike, the taker, the drum, D's projectiles) still draw over the pieces (build/archive/m2/f5/b5.md).
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),

@@ -68,6 +68,9 @@ tk_go:                          ; a logic tick, Z (P7: one a picture, or 2-3 whe
 picture:                        ; the last tick's picture: RoboCop's composition, the sprites (the budget,
         call robo_frames_comp   ; the uploads, the SAT), the HUD's row, the display registers in nx_*
         call robo_sprites       ; (it feeds the VDP after the budget and after his upload too)
+        ld a,FAR7_BANK          ; (F5's b5) map 2's scenery pieces in front of the sprites: the set's
+        call mapa               ; patterns masked where a piece is opaque (msx/pieces.asm)
+        call pc_mask
         call hud_update
         call feed_step
         jp show_set
