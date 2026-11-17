@@ -38,6 +38,8 @@ SD_PBLINK: equ 192
 SD_BAR_E:  equ 8               ; a bar's energy (map 2's records: +$17 8)
 
         include "solids.inc"    ; (sd_tab: tools/mkrom.py)
+        include "gren_ram.inc"  ; (b4g: sd_meet reads the grenades' slots and the mover's box drawn)
+        include "bike_ram.inc"
 
 x_sd_init:                      ; (x_game_init, maps 2-7, FAR6 at A000h) the map's solids from its blob
         ld a,(st_map)
@@ -912,6 +914,17 @@ sdf_mine:                       ; HL -> the cell: its tile on the pages (SDO_SH)
 sdf_rok:
         push bc
         push hl
+        call sd_meet            ; (b4g) under a box drawn by the VDP, or a job of theirs half done: not now
+        pop hl
+        pop bc
+        jr z,sdf_free
+        ld a,(vbl_count)        ; (fs0 tries again at the next VBL)
+        ld (sd_wv),a
+        xor a                   ; (Z, nothing issued and the job not done: feed_step goes on to its other work;
+        ret                     ; the same cell and side next time)
+sdf_free:
+        push bc
+        push hl
         ld ix,cr_strip
         ld a,(cr_js)
         call sd_fw              ; Z: that page shows it, DE = its x there, fo_pg the page
@@ -978,6 +991,146 @@ sdf_done:                       ; the state is on the pages
         ld (hl),a
         xor a
         ld (cr_jk),a
+        ret
+
+; --- (b4g) the crates' cells wait only where a VDP object's picture lies: a cell redrawn under a drawn box
+; would come back old when that object's job puts its cache back (b4e.md 3: until b4g every cell waited while any
+; grenade, explosion or mover's picture was on the pages: map 2's crates stayed whole while the taker was shown).
+; NZ when the cell (cr_strip's map x, cr_row's line, 16 x 16) meets the union of the job under way (ed_job: a
+; grenade's or the mover's), the mover's box drawn, a grenade's, the crates' explosion's (bm_on: from
+; its request to its end) or a projectile's that D drew (pv_slot, bit 15 of its x). Page lines compare modulo
+; 256 (the vertical maps' rings): a false meet only delays a cell.
+sd_meet:
+        ld a,(ED_PH+6)          ; (ed_job, msx/ed209.asm) a job under way: its union (the explosion's: its box,
+        cp 32                   ; below), whose background its cache may hold already
+        jr c,smt0
+        ld hl,gn_ux             ; (32-47: a grenade's)
+        cp 48
+        jr c,smt0u
+        ld hl,bk_ux             ; (48 on: the mover's)
+smt0u:
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        inc hl
+        ld c,(hl)
+        inc hl
+        ld b,(hl)
+        inc hl
+        ld a,(hl)
+        call smt_box
+        ret nz
+smt0:
+        ld de,(bk_dx)           ; the mover's box drawn (FFFFh: none)
+        ld a,d
+        and e
+        inc a
+        jr z,smt1
+        ld a,(bk_dw)
+        ld b,a
+        ld a,(bk_dy)
+        ld c,a
+        ld a,(bk_dh)
+        call smt_box
+        ret nz
+smt1:
+        ld ix,gn_s              ; the grenades' two slots
+        call smt_gn
+        ret nz
+        ld ix,gn_s+GS_LEN
+        call smt_gn
+        ret nz
+        ld a,(BM_ON)            ; the crates' explosion (msx/boom.asm bm_x, bm_y: ED_PH+3, +5)
+        or a
+        jr z,smt2
+        ld de,(ED_PH+3)
+        ld a,(ED_PH+5)
+        ld c,a
+        ld b,BM_W
+        ld a,BM_H
+        call smt_box
+        ret nz
+smt2:
+        ld ix,pv_slot           ; D's projectiles drawn by the VDP: map x (bit 15), first line, lines - 1 (bits 4-7)
+        ld b,PV_N
+smt3:
+        push bc
+        ld a,(ix+3)
+        inc a
+        jr z,smt4
+        bit 7,(ix+1)
+        jr z,smt4
+        ld e,(ix+0)
+        ld a,(ix+1)
+        and 07Fh
+        ld d,a
+        ld c,(ix+2)
+        ld a,(ix+3)
+        rrca
+        rrca
+        rrca
+        rrca
+        and 15
+        inc a
+        ld b,18                 ; (msx/pvdp.asm PV_BW)
+        call smt_box
+smt4:
+        pop bc
+        ret nz
+        ld de,4
+        add ix,de
+        djnz smt3
+        xor a
+        ret
+smt_gn:                         ; IX -> a grenade's slot: its box drawn (x word at +1, FFFFh none; line +3)
+        ld e,(ix+1)
+        ld d,(ix+2)
+        ld a,d
+        and e
+        inc a
+        ret z
+        ld c,(ix+3)
+        ld b,GN_BW
+        ld a,GN_BH
+smt_box:                        ; DE = a box's map x, B its width, C its first page line, A its lines (1-240): NZ
+        ld h,a                  ; when it meets the cell
+        ld a,(cr_row)
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld l,a                  ; (the cell's line)
+        ld a,c
+        sub l
+        add a,h
+        dec a
+        ld l,a                  ; (its line - the cell's + its lines - 1, modulo 256)
+        ld a,h
+        add a,15
+        cp l
+        jr c,smt_no
+        jr z,smt_no
+        ld hl,(cr_strip)        ; (its map x - the cell's + its width - 1 < 15 + its width)
+        ex de,hl
+        or a
+        sbc hl,de
+        ld e,b
+        ld d,0
+        add hl,de
+        dec hl
+        ld a,b
+        add a,15
+        ld e,a
+        ld a,0
+        adc a,a
+        ld d,a
+        or a
+        sbc hl,de
+        jr nc,smt_no
+        or 1
+        ret
+smt_no:
+        xor a
         ret
 
 sdf_tile:                       ; HL -> a cell (8000h mapped), DE = H_BLK + SDO_SH (its objects' states on the
@@ -1297,7 +1450,10 @@ w2_kinds:                       ; by aim (code - 8): up, up-right, right, (down:
 ; its colour rows' colours (W2-06's; D draws them LMMM TIMP: no entry 0). The across aims' sprite 2 leaves out its
 ; columns 0-2, which sprite 1 covers (x_sd_w2d's offsets 13 and 3 px apart: 18 pixels of other colours), so that D
 ; shows the sprites' look with the shot's own row first, whatever order D draws them in. pv_w2k 0 then; else FFh: D
-; leaves weapon 2's sprites out (maps 1 and 3-7 have no weapon 2 today; docs/F5_DESIGN.md 6.8a)
+; leaves weapon 2's sprites out (maps 1 and 3-7 have no weapon 2 today; docs/F5_DESIGN.md 6.8a).
+; (b4g) The rows come 4 bpp from tools/msxw2.py (w2_pv.inc, in pvw2.inc's order; it checks the places and that no
+; picture crosses a 16 KB block): a picture's first row's address through vram_ati (R#14), then each row 8 OUTIs and
+; the next line's address (+128) in two writes; b4f's pixel-pair loop made map 2's start 50 ms (3 VBLs) longer.
 x_sd_w2pv:
         ld a,0FFh
         ld (pv_w2k),a
@@ -1307,103 +1463,72 @@ x_sd_w2pv:
         xor a
         ld (pv_w2k),a
         ld ix,pvw2_tab
-        ld iy,w2_tab+4          ; (aim 0's sprite 1's pattern)
-        ld c,0                  ; C: the picture, 2 aim + sprite
+        ld hl,w2_pv
+        ld c,VDP_DATA
+        ld a,10
 w2v1:
-        ld b,(ix+0)             ; B: its row
-w2v2:
-        push bc
-        ld a,b                  ; 18000h + 128 (row 0's line - 768 + row) + x / 2
+        push af                 ; (the pictures left)
+        ld a,(ix+0)             ; its first row's line - 768
         add a,(ix+3)
         ld e,a
-        rlca
-        and 1
-        add a,6
-        ld d,a                  ; (A16-A14)
-        ld a,e
         srl a
-        ld h,a                  ; (A13-A8: vram_ati drops bit 6, D has it)
+        ld d,a                  ; (D: A14-A8, the carry A7)
         ld a,0
         rra
-        ld l,a
+        ld b,a
         ld a,(ix+2)
         rrca
-        or l
-        ld l,a
+        or b
+        ld b,a                  ; (B: A7-A0)
         ld a,d
+        and 03Fh
+        or 040h
+        ld d,a                  ; D: A13-A8 with the write bit
+        ld a,e
+        rlca
+        and 1
+        add a,6                 ; A: A16-A14
+        ld e,b                  ; E: A7-A0
+        ex de,hl
         call vram_ati
-        push iy
-        pop hl
-        ld e,b
-        ld d,0
-        add hl,de               ; HL -> the row's left half
-        ld a,c
-        and 0FDh
-        dec a
-        ld a,(hl)
-        jr nz,w2v3
-        and 01Fh                ; (pictures 1 and 3: columns 0-2 left to sprite 1)
+        ex de,hl
+        ld a,(ix+1)             ; B: its bytes, 8 a row
+        add a,a
+        add a,a
+        add a,a
+        ld b,a
+w2v2:
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        jr z,w2v4               ; (B 0: its last row done)
+        ld a,e                  ; the next line's address
+        add a,128
+        ld e,a
+        jr nc,w2v3
+        inc d
 w2v3:
-        ld d,a
-        push hl
-        ld a,l
-        add a,16
-        ld l,a
-        jr nc,w2v4
-        inc h
+        di
+        out (VDP_CTRL),a
+        ld a,d
+        out (VDP_CTRL),a
+        ei
+        jr w2v2
 w2v4:
-        ld e,(hl)               ; its right half
-        pop hl
-        ld a,64                 ; its colour row: sprite 1's 64 bytes on, sprite 2's 48
-        bit 0,c
-        jr z,w2v5
-        ld a,48
-w2v5:
-        add a,l
-        ld l,a
-        jr nc,w2v6
-        inc h
-w2v6:
-        ld a,(hl)
-        and 15
-        ld c,a                  ; (C: its colour; DE its 16 pixels, the leftmost in bit 15)
-        ld b,8
-w2v7:
-        xor a
-        sla e
-        rl d
-        jr nc,w2v8
-        ld a,c
-        add a,a
-        add a,a
-        add a,a
-        add a,a
-w2v8:
-        sla e
-        rl d
-        jr nc,w2v9
-        or c
-w2v9:
-        out (VDP_DATA),a
-        djnz w2v7
-        pop bc
-        inc b
-        ld a,(ix+0)
-        add a,(ix+1)
-        cp b
-        jr nz,w2v2
         ld de,4
         add ix,de
-        ld de,32                ; (the next sprite: sprite 2's pattern, or the next aim's sprite 1)
-        bit 0,c
-        jr z,w2v10
-        ld de,W2_KLEN-32
-w2v10:
-        add iy,de
-        inc c
-        ld a,c
-        cp 10
-        jp c,w2v1
+        pop af
+        dec a
+        jr nz,w2v1
         ret
+        include "w2_pv.inc"     ; (tools/msxw2.py: w2_pv, W2PV_LEN)
+        if W2PV_LEN-8*(7+7+7+7+15+16+12+12+12+12)
+        error "msx/solids.asm: w2_pv.inc's rows are not msx/pvw2.inc's (tools/msxw2.py)"
+        endif
 pvw2_tab:
         include "pvw2.inc"      ; (D's places, msx/pvdp.asm pv_ktab's kinds 14-23)

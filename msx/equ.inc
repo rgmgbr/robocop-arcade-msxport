@@ -112,6 +112,7 @@ sd_k1s:    equ RAMX2_END-10    ;   8000h, k1's state, BC and HL (words)
 sd_tbc:    equ RAMX2_END-12
 sd_thl:    equ RAMX2_END-14
 sd_tix:    equ RAMX2_END-16    ;   (x_sd_tick's object, a word)
+sd_wv:     equ RAMX2_END-17    ;   (b4g) vbl_count's low byte when the redraw last held a cell (feed_step's fs0)
 BITREV:    equ 0CC00h          ; maps 2-7: each byte's bits reversed (x_game_init), for outm32
 LDT_HI:    equ RAMX_AT/256-1   ; maps 2-7: ldtab's page (C200h, MAPRAM+512: each byte's nibbles swapped,
                                ; x_game_init), the VDP line loader's table (msx/bikevdp.asm ld_mir; a page
