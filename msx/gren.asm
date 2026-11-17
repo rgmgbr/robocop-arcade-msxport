@@ -169,18 +169,19 @@ gtk_job:                        ; A = a slot: Z when a job started for it
 gj_no:
         or 1
         ret
-gj_off:
-        ld l,(iy+1)             ; (ED-209's picture's job over its box: it waits, test70)
-        ld h,(iy+2)
+gj_off:                         ; its picture off (its end, or a box not wholly in the view): (b6f) the job
+        ld l,(iy+1)             ; through the scratch, its union the box drawn, none new (gn_nf bit 7), the
+        ld h,(iy+2)             ; other slot's picture put back over it where it lies there (gj_go: ED-209's
+        ld (gn_ux),hl           ; picture's job over it, a field object's or the drum's: it waits)
+        ld a,(iy+3)
+        ld (gn_uy),a
         ld a,GN_BW
-        call eg_meet
-        jr nz,gj_wait
-        xor a
-        ld (gn_part),a
-        ld a,40
-        ld (ed_job),a
-        xor a
-        ret
+        ld (gn_uw),a
+        ld a,GN_BH
+        ld (gn_uh),a
+        ld a,080h
+        ld (gn_nf),a
+        jp gj_go
 gj_wait:
         or 1
         ret
@@ -356,6 +357,7 @@ gj_go:
         jp nz,gj_wait
         xor a
         ld (gn_part),a
+        call gn_omeet           ; (b6f: gn_nf bit 6, the other slot's picture in the union)
         ld a,32
         ld (ed_job),a
         xor a
@@ -402,36 +404,34 @@ giv38:
         xor a
         ret
 
-; --- its job (A = ed_job - 32): 32 the page shown under the union into the scratch; 33 the old box's
-; clean background from the cache over it; 34 the new box's into the cache; 35-36 the picture (mask AND,
-; colours TIMP); 37 onto the page being built; 38 onto the page shown; 39 drawn. 40-41 its end: the
-; cache onto the pages; 42 none drawn.
+; --- its job (A = ed_job - 32): 32 the page shown under the union into the scratch; 33 the old box's clean
+; background from its cache over it; 40 the other slot's likewise where its picture lies in the union (gn_nf
+; bit 6); 34 the new box's clean background into the cache; 35-36 slot 0's picture, 41-42 slot 1's (each the
+; job's own at its new box, or the other's clipped to the union: slot 1's over slot 0's, as tools/checkframe.py
+; draws them; the mask by LMMM AND, the colours TIMP); 37 onto the page being built; 38 onto the page shown;
+; 39 drawn, or 43 none drawn (its picture off, gj_off: the union its box, none new, gn_nf bit 7).
+; (b6f) Each slot's cache holds its box's clean background. Before, two grenades whose boxes met (a thrower's
+; two in flight: map 2's crates, b6x's 304 pictures on the HB-F1XDJ) took each other's picture into their
+; caches, and a restore left that picture on the pages after the grenade had gone (where the camera stood
+; still, for good); and the picture off's copy of the cache onto the pages cut a hole in the other's.
 x_gn_feed:
-        or a
-        jp z,gj32
-        dec a
-        jp z,gj33
-        dec a
-        jp z,gj34
-        dec a
-        jp z,gj35
-        dec a
-        jp z,gj36
-        dec a
-        jp z,gj37
-        dec a
-        jp z,gj38
-        dec a
-        jp z,gj39
-        dec a
-        jp z,gj40
-        dec a
-        jp z,gj41
-        dec a
-        jp z,gj42
+        cp 12
+        jr nc,gjf_end
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,gj_tab
+        add hl,de
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        jp (hl)
+gjf_end:
         xor a
         ld (ed_job),a
         ret
+gj_tab: dw gj32, gj33, gj34, gj35, gj36, gj37, gj38, gj39, gj40, gj41, gj42, gj43
 
 gj_union_copy:                  ; gc_* for the union and the scratch; A = the direction, C = the page
         ld (gc_dir),a
@@ -450,27 +450,6 @@ gj_union_copy:                  ; gc_* for the union and the scratch; A = the di
         ld hl,GN_SY
         ld (gc_oy),hl
         ret
-gj_old_copy:                    ; gc_* for the old box and the cache, onto page C
-        xor a
-        ld (gc_dir),a
-        ld a,c
-        ld (gc_pg),a
-        ld a,(gn_js)
-        call gn_six
-        ld l,(iy+1)
-        ld h,(iy+2)
-        ld (gc_x),hl
-        ld a,(iy+3)
-        ld (gc_y),a
-        ld a,GN_BW
-        ld (gc_w),a
-        ld a,GN_BH
-        ld (gc_h),a
-        call gj_cx
-        ld (gc_ox),a
-        ld hl,GN_Y
-        ld (gc_oy),hl
-        ret
 
 gj32:                           ; the page shown under the union into the scratch
         ld a,1
@@ -482,7 +461,7 @@ gj32:                           ; the page shown under the union into the scratc
         ld (ed_job),a
         ret
 gj33:                           ; the old box's clean background from the cache over the scratch
-        ld a,34
+        ld a,40
         ld (ed_job),a
         ld a,(gn_js)
         call gn_six
@@ -508,10 +487,28 @@ gj33:                           ; the old box's clean background from the cache 
         ld h,GN_Y-768
         ld c,GN_BW
         ld a,0D0h
-        jr gn_p3
-gj34:                           ; the new box's clean background from the scratch into the cache
+        jp gn_p3
+gj40:                           ; (b6f) the other slot's clean background (its cache, clipped to the union) over
+        ld a,34                 ; the scratch, where its picture lies in the union: the union holds no grenade's
+        ld (ed_job),a           ; picture now, the new box's background clean for the cache
+        ld hl,gn_nf
+        bit 6,(hl)
+        jr z,gj_skip
+        ld a,(gn_js)
+        xor 1
+        call gj_cxa
+        ld l,a
+        ld h,GN_Y-768
+        ld c,GN_BW
+        ld e,0
+        ld a,0D0h
+        jp gn_ocmd
+gj34:                           ; the new box's clean background from the scratch into the cache (none new: none)
         ld a,35
         ld (ed_job),a
+        ld a,(gn_nf)
+        rla
+        jr c,gj_skip
         call gj_newofs          ; L = its x in the scratch, H = its line there (page 3)
         call gj_cx
         ld e,a
@@ -519,17 +516,56 @@ gj34:                           ; the new box's clean background from the scratc
         ld c,GN_BW
         ld a,0D0h
         jr gn_p3
-gj35:                           ; the picture's mask (LMMM AND: its dark olive 0s)
-        ld a,36
-        ld (ed_job),a
-        ld b,0
-        ld a,091h
-        jr gj_pic
+gj35:                           ; slot 0's picture: its mask (LMMM AND: its dark olive 0s)
+        ld hl,36*256+0
+        ld bc,0*256+091h
+        jr gj_spic
 gj36:                           ; its colours (LMMM TIMP)
-        ld a,37
-        ld (ed_job),a
-        ld b,16
-        ld a,098h
+        ld hl,41*256+0
+        ld bc,16*256+098h
+        jr gj_spic
+gj41:                           ; (b6f) slot 1's: its mask
+        ld hl,42*256+1
+        ld bc,0*256+091h
+        jr gj_spic
+gj42:                           ; its colours
+        ld hl,37*256+1
+        ld bc,16*256+098h
+gj_spic:                        ; H = the next step, L = the slot, B = 0 (the mask) or 16 (the colours), C = the
+        ld a,h                  ; command: the job's own picture at its new box (none new: none), or the other
+        ld (ed_job),a           ; slot's clipped to the union, where it lies there (gn_nf bit 6)
+        ld a,(gn_js)
+        cp l
+        ld a,c
+        ld hl,gn_nf
+        jr nz,gsp_o
+        bit 7,(hl)
+        jr z,gj_pic
+gj_skip:                        ; (nothing to issue: the next step at once)
+        ld a,(ed_job)
+        sub 32
+        jp x_gn_feed
+gsp_o:
+        bit 6,(hl)
+        jr z,gj_skip
+gj_opic:                        ; A = the command, B = 0 (the mask) or 16 (the colours): the other slot's picture
+        push af
+        ld a,(gn_js)
+        xor 1
+        call gn_six
+        ld a,(iy+4)
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        add a,a                 ; (32 a picture)
+        add a,b
+        ld l,a
+        ld h,GN_Y-768
+        ld e,(iy+5)             ; (the picture's offset in its box)
+        ld c,16
+        pop af
+        jr gn_ocmd
 gj_pic:                         ; A = the command, B = 0 (its mask) or 16 (its colours)
         push af
         push bc
@@ -540,6 +576,7 @@ gj_pic:                         ; A = the command, B = 0 (its mask) or 16 (its c
         ld d,h
         pop bc
         ld a,(gn_nf)
+        and 3
         add a,a
         add a,a
         add a,a
@@ -551,7 +588,9 @@ gj_pic:                         ; A = the command, B = 0 (its mask) or 16 (its c
         ld c,16
         pop af
 gn_p3:                          ; HL = SX, SY (its line in page 3), DE = DX, DY (likewise), C = NX, A = the
-        ld (cmd_p+14),a         ; command; NY the box's 16, or the union's for HMMMs from the scratch
+        ld b,16                 ; command; NY the box's 16 (gn_p3n: B)
+gn_p3n:
+        ld (cmd_p+14),a
         ld a,l
         ld (cmd_p),a
         ld a,h
@@ -572,12 +611,124 @@ gn_p3:                          ; HL = SX, SY (its line in page 3), DE = DX, DY 
         ld (cmd_p+13),a
         ld a,c
         ld (cmd_p+8),a
-        ld a,16
+        ld a,b
         ld (cmd_p+10),a
         ld hl,cmd_p
         jp vdp_cmd_go
+
+gn_ocmd:                        ; (b6f) A = a command (0: the test, none issued), L = its source's x, H = its line
+        push af                 ; - 768 (page 3), C = its width (GN_BW: the other slot's cache; 16: its picture),
+        push hl                 ; E = its offset in the other slot's box: the part of that box (drawn) the union
+        ld a,(gn_js)            ; holds, from the source onto the scratch; C (flag): none (nothing issued)
+        xor 1
+        call gn_six
+        ld a,(iy+2)
+        inc a
+        jr z,gno_no2            ; (none drawn)
+        ld l,(iy+1)
+        ld h,(iy+2)
+        ld d,0
+        add hl,de
+        ld de,(gn_ux)
+        or a
+        sbc hl,de               ; (its offset from the union's x)
+        ld a,l
+        rla
+        sbc a,a
+        cp h
+        jr nz,gno_no2           ; (over 127 px away)
+        ld a,(gn_uw)
+        ld b,a
+        ld a,l
+        call gn_clip            ; (x: D in the union, E in the source, A the columns)
+        jr c,gno_no2
+        pop hl
+        ld b,a
+        ld a,l
+        add a,e
+        ld l,a                  ; (SX)
+        ld a,d
+        add a,GN_SX
+        ld e,a                  ; (DX)
+        push hl
+        push de
+        push bc
+        ld a,(gn_uh)
+        ld b,a
+        ld a,(gn_uy)
+        ld c,a
+        ld a,(iy+3)
+        sub c                   ; (its offset from the union's line, modulo 256)
+        ld c,GN_BH
+        call gn_clip            ; (y)
+        pop bc
+        jr c,gno_no3
+        ld c,b                  ; (NX)
+        ld b,a                  ; (NY)
+        ld a,d
+        add a,GN_SY-768
+        ld d,a                  ; (DY)
+        ld a,e
+        pop hl
+        ld e,l                  ; (DX)
+        pop hl
+        add a,h
+        ld h,a                  ; (SY)
+        pop af
+        or a
+        ret z                   ; (the test: NC)
+        jp gn_p3n
+gno_no3:
+        pop hl
+gno_no2:
+        pop hl
+        pop af
+        scf
+        ret
+
+gn_clip:                        ; (b6f) A = a part's offset from the union's start (signed), C = its size, B = the
+        ld e,0                  ; union's: D = its first in the union, E = its first cut off, A = the union's
+        bit 7,a                 ; part of it; C (flag): none
+        jr z,gcp1
+        neg
+        ld e,a
+        ld a,c
+        sub e
+        jr c,gcp_no
+        jr z,gcp_no
+        ld c,a
+        xor a
+gcp1:
+        ld d,a
+        ld a,b
+        sub d
+        jr c,gcp_no
+        jr z,gcp_no
+        cp c
+        jr c,gcp2
+        ld a,c
+gcp2:
+        or a
+        ret
+gcp_no:
+        scf
+        ret
+
+gn_omeet:                       ; (b6f; a job's start, its union set) gn_nf bit 6 set and NC when the other
+        ld hl,gn_nf             ; slot's picture (its box drawn) meets the union; else C
+        res 6,(hl)
+        xor a
+        ld c,GN_BW
+        ld e,a
+        call gn_ocmd
+        ret c
+        ld hl,gn_nf
+        set 6,(hl)
+        ret
+
 gj_cx:                          ; A = the job's slot's cache's x (each slot its own: two grenades can fly)
         ld a,(gn_js)
+gj_cxa:                         ; (b6f: A = a slot)
         or a
         ld a,GN_CX
         ret z
@@ -613,7 +764,12 @@ gj38:                           ; then onto the page shown
         call gj_union_copy
         call gn_copy
         ret nc
+        ld a,(gn_nf)            ; (none new: 43)
+        rla
         ld a,39
+        jr nc,gj38a
+        ld a,43
+gj38a:
         ld (ed_job),a
         ret
 gj39:                           ; (drawn: the slot shows the new box)
@@ -625,38 +781,23 @@ gj39:                           ; (drawn: the slot shows the new box)
         ld a,(gn_ny)
         ld (iy+3),a
         ld a,(gn_nf)
+        and 3
         ld (iy+4),a
         ld a,(gn_no)
         ld (iy+5),a
         xor a
         ld (ed_job),a
         ret
-gj40:                           ; its end: the cache onto the page being built
-        ld c,1
-        call gj_old_copy
-        call gn_copy
-        ret nc
-        ld a,41
-        ld (ed_job),a
-        ret
-gj41:                           ; then onto the page shown
-        ld c,0
-        call gj_old_copy
-        call gn_copy
-        ret nc
-        ld a,42
-        ld (ed_job),a
-        ret
-gj42:                           ; (none drawn; its bullet gone: the slot free)
+gj43:                           ; (none drawn; its bullet gone: the slot free)
         ld a,(gn_js)
         call gn_six
         ld (iy+1),0FFh
         ld (iy+2),0FFh
         ld a,(iy+0)
         cp 0FEh
-        jr nz,gj42a
+        jr nz,gj43a
         ld (iy+0),0FFh
-gj42a:
+gj43a:
         xor a
         ld (ed_job),a
         ret
