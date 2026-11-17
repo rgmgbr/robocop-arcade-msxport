@@ -38,8 +38,10 @@ set ::GT_NEED {
         b_state fo_busy cj_row cmd_left cmd_redo an_phase an_hi joy r_state sp_idx
         en_on en_type en_x en_y en_var en_dead en_air sl_blk fo_blk eb_tab
         r_energy lives t_min t_sec t_run ck_arm r_hurt demo mus_q
+        H_BLK SDO_ST VN_WO
     }
     far2 { x_game_init x_st_open }
+    far8 { vd_x }
     snd  { mus_cmd }
 }
 
@@ -67,7 +69,10 @@ proc gt_labels {name} {
     foreach bank [gt_far_opt] { gt_labfile $base $bank }
     rg_labels "$base.labels"
     set miss {}
+    set opt [gt_far_opt]
     foreach {bank labels} $::GT_NEED {
+        # a far bank the build has not (an older build): its labels are not asked for
+        if {$bank in $::GT_FAR_OPT && $bank ni $opt} continue
         foreach n $labels { if {![info exists ::gt_lab($bank,$n)]} { lappend miss "$n ($bank)" } }
     }
     if {[llength $miss]} { error "gate: game_$name has no label [join $miss {, }]" }
