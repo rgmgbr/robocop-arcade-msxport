@@ -145,6 +145,8 @@ st_after:  equ FAR_AT+36       ;   (maps 2-7, the tick after the round's gun dra
 pc_mask:   equ FAR_AT          ; msx/far7.asm's (FAR7_BANK, F5's b5): map 2's scenery pieces (msx/pieces.asm):
 pc_init:   equ FAR_AT+3        ;   (main's picture) the masks of the set being written; (x_game_init) none held;
 bk2_ai:    equ FAR_AT+6        ;   (b5b, msx/isr.asm bk_ai_x) the motorcycle's tick in maps 2-7 (msx/bike2.asm)
+scr_init7: equ FAR_AT+9        ;   (b6v: x_game_init through msx/isr.asm far_go; FAR4's until then) the screen's
+spr_init7: equ FAR_AT+12       ;   set-up, the sprite tables (msx/scrinit_far.asm, msx/sprinit_far.asm)
 vb_tick:   equ FAR_AT          ; msx/far8.asm's (FAR8_BANK, map 2's boss bank: st_bbank; F5's b6, moved from
 vb_feed:   equ FAR_AT+3        ;   FAR7 by b6b): the van's tick, its job's step (msx/van.asm, through bb_call),
 van_wo:    equ FAR_AT+6        ;   a passenger's way out of it (msx/enemies.asm en_step)
@@ -188,25 +190,25 @@ ty_o1g:    equ FAR_AT+54       ;   (b4e, T1-07) type $01's obj_ground_walk: a wa
                                ;   top (o_gwalk), maps 2-7
 sd_w2pv6:  equ FAR_AT+57       ;   (b4f) weapon 2's pictures for item D (x_game_init, after pv_pics4)
 df_tick6:  equ FAR_AT+60       ;   (b4h) the flying drum's job's box (msx/drumvdp.asm df_tick: msx/isr.asm f6_call)
-scr_init:  equ FAR_AT          ; msx/far4.asm's (FAR4_BANK, the set-up bank, room r1; x_game_init calls
-spr_init:  equ FAR_AT+3        ;   them through msx/isr.asm far4_go): the screen's set-up, the sprite tables,
-map_set:   equ FAR_AT+6        ;   the map's set (its palette, its pictures' banks), the texts' entry 11
-tx_on:     equ FAR_AT+9        ;   (msx/far2.asm x_st_open, fg_over: READY? and GAME OVER as on map 1)
-tx_off:    equ FAR_AT+12
-st_dying4: equ FAR_AT+15       ;   and the fixed code's cold parts (msx/cold_far.asm, room r2: through
-en_spawn4: equ FAR_AT+18       ;   msx/isr.asm f4_jp): RoboCop's death (his state 6), an enemy's spawn
-ed_first4: equ FAR_AT+21       ;   fields, a death's first step (the cry, o1_dies), the VDP's ID (restart)
-vdp_det4:  equ FAR_AT+24
-st_two4:   equ FAR_AT+27       ;   F5's b2: RoboCop's state 2 (49 ticks after a hostage's death), the
-shk_sat4:  equ FAR_AT+30       ;   sprites' rows against the scenery's shake (robo_sprites)
-bud4:      equ FAR_AT+33       ;   cf2: the sprite budget's lines and the projectiles' tiers (budget), their
-pjr4:      equ FAR_AT+36       ;   rows and their colour rows (robo_sprites: msx/bud_far.asm)
-pjc4:      equ FAR_AT+39
-pv_pic4:   equ FAR_AT+42       ;   cf2d (item D, msx/pvdp.asm): a picture's projectiles the VDP's (robo_sprites)
-pv_run4:   equ FAR_AT+45       ;   and their job after its VBL (feed_step: msx/scroll.asm pv_run_w)
-pv_fix4:   equ FAR_AT+48       ;   cf2e: another object's command over their boxes repaired (msx/vdp.asm)
-pv_pics4:  equ FAR_AT+51       ;   cf2g: their pictures after the field's atlas (msx/gameinit_far.asm)
-cut4:      equ FAR_AT+54       ;   cf4b: the 32's cuts after all, no line holding a split (robo_sprites)
+map_set:   equ FAR_AT          ; msx/far4.asm's (FAR4_BANK, the set-up bank, room r1; x_game_init calls it
+tx_on:     equ FAR_AT+3        ;   through msx/isr.asm far4_go): the map's set (its palette, its pictures'
+tx_off:    equ FAR_AT+6        ;   banks), the texts' entry 11 (msx/far2.asm x_st_open, fg_over: READY? and
+                               ;   GAME OVER as on map 1; the screen's set-up and the sprite tables FAR7's
+                               ;   since b6v)
+st_dying4: equ FAR_AT+9        ;   and the fixed code's cold parts (msx/cold_far.asm, room r2: through
+en_spawn4: equ FAR_AT+12       ;   msx/isr.asm f4_jp): RoboCop's death (his state 6), an enemy's spawn
+ed_first4: equ FAR_AT+15       ;   fields, a death's first step (the cry, o1_dies), the VDP's ID (restart)
+vdp_det4:  equ FAR_AT+18
+st_two4:   equ FAR_AT+21       ;   F5's b2: RoboCop's state 2 (49 ticks after a hostage's death), the
+shk_sat4:  equ FAR_AT+24       ;   sprites' rows against the scenery's shake (robo_sprites)
+bud4:      equ FAR_AT+27       ;   cf2: the sprite budget's lines and the projectiles' tiers (budget), their
+pjr4:      equ FAR_AT+30       ;   rows and their colour rows (robo_sprites: msx/bud_far.asm)
+pjc4:      equ FAR_AT+33
+pv_pic4:   equ FAR_AT+36       ;   cf2d (item D, msx/pvdp.asm): a picture's projectiles the VDP's (robo_sprites)
+pv_run4:   equ FAR_AT+39       ;   and their job after its VBL (feed_step: msx/scroll.asm pv_run_w)
+pv_fix4:   equ FAR_AT+42       ;   cf2e: another object's command over their boxes repaired (msx/vdp.asm)
+pv_pics4:  equ FAR_AT+45       ;   cf2g: their pictures after the field's atlas (msx/gameinit_far.asm)
+cut4:      equ FAR_AT+48       ;   cf4b: the 32's cuts after all, no line holding a split (robo_sprites)
 SW_RAM:    equ 0D0B0h          ; (cf4b) the switch's interrupt routine (msx/isrfar.asm sw_isr_rom), the Z80's,
 SW_GAP:    equ 4               ;   after the split's and cmd_stopg's copies; its turns from S#1's read to R#5
 SB_ROWS:   equ 43              ; (cf4b) sat_buf's rows (msx/ram.inc: 173 bytes): his, the enemies', tiers 1, 2
