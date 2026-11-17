@@ -2329,6 +2329,17 @@ with the hop, but 183 px on in 61 ticks and falling past the street (the arcade:
 ticks): for the audit. Under the cheat build's INVULN his energy stayed 40 under every bullet: b6's lab ROMs lacked
 --invuln (its labrom_cmds.txt), there was no leak.
 
+**b6b item 3, the passengers' way out and the clear (VN-20, VN-21, EN-02; in part):** obj_run_b in msx/van.asm x_vb_run
+(FAR8), run by en_step for the street slot's passenger while VN_WO counts (vb_spawn sets it): ticks 1-16 right 2 px
+on y 711, frames 1-3 five ticks each and 4, hidden behind the body (en_hid; its few pixels past the body's edge in its
+last ticks not drawn), not a target, no touch; 17-24 it falls over the van, 711, 712, 714, 717, 721, 726, 732, 735;
+25 landed; its type's tick from 26 at (1511, 735): the arcade's table tick for tick (lab e_w1, e_w2: the first
+passenger made at S + 40, its first step S + 41; pictures hidden and falling exact under the model but for an 8 x 2 px
+strip at RoboCop's legs, x 1318-1326, y 700-701, that b6 saw too). At C every enemy projectile and grenade goes
+(eb_tab cleared) and none is made after (eb_fire, a boss bank's ED_PH 3: t02_map2 clears $FF8FB9 bit 0); the camera
+keeps its left lock through the clear (b6's moved 12 px left during the holster). Left: $19 and $1A together (the
+effects' one slot plays the newer; a pair row as $3F's, recorded by MAME), a mask in place of the hiding.
+
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 

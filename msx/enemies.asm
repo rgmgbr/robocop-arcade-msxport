@@ -238,6 +238,20 @@ en_step:
         bit 5,a
         ret z
         endif
+        ld a,(cur_slot)         ; (b6b) map 2's van: the street slot's passenger on its way out of the van
+        or a                    ; (VN_WO ticks: msx/van.asm x_vb_run, obj_run_b $49B0) instead of its type's
+        jr nz,et0               ; tick, its move and its hits
+        ld a,(st_bbank)
+        or a
+        jr z,et0
+        ld a,(ED_PH)
+        cp 2
+        jr c,et0
+        ld a,(VN_WO)
+        or a
+        ld hl,van_wo
+        jp nz,bb_call
+et0:
         ld hl,(en_bounce)       ; bounced off him: it only slows down (obj_run_c)
         ld a,h
         or l
@@ -1313,8 +1327,11 @@ vb_spawn:                       ; (F5's b6, en_spawn, IX -> the record) in map 2
         sub -24&255
         sub 1
         sbc a,a
-        or 1
-        ld c,a
+        ld c,1
+        jr z,vbs_m
+        ld c,a                  ; (a passenger: its way out first, 25 ticks: msx/van.asm x_vb_run)
+        ld a,25
+        ld (VN_WO),a
 vbs_m:
         ld a,(cur_slot)
         cp 2
