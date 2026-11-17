@@ -116,6 +116,24 @@ def records(prog: bytes, at: int) -> list[dict]:
     return out
 
 
+VAN_CHILDREN = (    # van_spawn $9FDA (its two riders, list 3) and van_unload_one's table $9F5A (its eight passengers,
+    # list 2; MAP2_TRUTH.md 7.1, 7.7): type, variant, x, y from the van's, +$13, +$17 (Normal), +$1E, +$28
+    (0x01, 5, -40, -80, 10, 1, 2, 3), (0x01, 5, -16, -80, 10, 1, 1, 3),
+    (0x01, 1, 40, -24, 10, 1, 2, 2), (0x01, 2, 40, -24, 8, 1, 2, 2), (0x09, 1, 40, -24, 10, 8, 0, 2),
+    (0x01, 4, 40, -24, 12, 1, 2, 2), (0x09, 1, 40, -24, 10, 8, 0, 2), (0x1D, 1, 40, -24, 10, 2, 0, 2),
+    (0x01, 4, 40, -24, 12, 1, 2, 2), (0x01, 2, 40, -24, 8, 1, 2, 2))
+
+
+def children() -> list[dict]:
+    """Map 2's van's children as records after the list's own (the walk never takes them: trigger x FFFFh;
+    msx/van.asm queues them by index, 68 on, and the fixed code's vb_spawn places them from the van)."""
+    out = []
+    for t, v, dx, dy, pal, hp, gun, lst in VAN_CHILDREN:
+        rest = bytes((gun, 0, pal, hp, 0, 0, 0, lst)) + bytes(6)
+        out.append({"at": 0, "type": t, "variant": v, "trigger": (-1, 0), "spawn": (dx, dy), "rest": rest})
+    return out
+
+
 def pack(r: dict) -> bytes:
     """A record as the engine reads it (SPAWN_LEN bytes: the module's docstring has the layout)."""
     rest = r["rest"]
@@ -175,7 +193,10 @@ def main(argv: list[str]) -> int:
         at = struct.unpack_from(">I", prog, SPAWN_TABLE + 4 * (stage - 1))[0]
     else:
         at = int(argv[2], 16) if len(argv) == 3 else 0xDB28
-    recs = with_difficulty(records(prog, at), prog, diff)
+    recs = records(prog, at)
+    if stage == 2:                              # (F5's b6) the van's children (docs/F5_DESIGN.md 5.4): trigger x
+        recs += children()                      # FFFFh, their x, y offsets from the van's
+    recs = with_difficulty(recs, prog, diff)
     if inc:
         eq = difficulty(prog, diff)
         write_inc(recs, inc, at, eq)
