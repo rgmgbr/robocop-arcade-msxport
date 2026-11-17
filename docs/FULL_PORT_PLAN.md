@@ -2014,6 +2014,48 @@ item 1, then item 7 (the user's yes), then the gate; items 2-6 go to the next st
 5. The new enemy types and the bosses, map by map; the bonus rounds; the ending; the texts between
    the rounds.
 
+**b4g (2026-11-16, branch b4g on 87ffe2b; build/archive/m2/f5/b4g.md):**
+- **Item 1, map 1's x_m1_042: the model was wrong.** The dump's table holds 9 sprites on lines 156-157: RoboCop's 5
+  (entries 2-6) and the thug's 3 (17-19) on his band's lines, the ITEM marker (entry 26, the table's last) ninth; the
+  VDP leaves out its rows 0-1 there (row 1 holds the 9 pixels). That is characters first's rule for the effects
+  (docs/CHARACTERS_FIRST.md "The proposal", approved 2026-11-15: on a line past 8 the VDP leaves out the effects'
+  rows; D, approved with it, covers the shots and bullets only). tools/checkframe.py now leaves out the marker's rows
+  on a line where 8 sprites stand before its entry (marker_cut; CHECKFRAME_MKCUT=0 the old model, 9 pixels differ):
+  x_m1_042 exact. The arcade shows the marker whole: a marker that never loses rows needs D's path for it (a look
+  question for the user, in the report).
+- **Item 2, the set-up upload of weapon 2's D pictures.** tools/msxw2.py writes them as 4-bpp rows (w2_pv.inc, in
+  msx/pvw2.inc's order; it checks pvw2.inc's rows and that no picture crosses a 16 KB block); msx/solids.asm
+  x_sd_w2pv sets a picture's first address with vram_ati, then each row is 8 OUTIs and the next line's address in
+  two writes. Measured from its entry to its RET at map 2's start (lab build/m2/f5/b4g/lab/run1, w2pv_on): the
+  Expert 47.9 -> 9.2 ms, the FS-A1GT 22.1 -> 10.0 ms (its VDP waits); VRAM lines 896-926 byte for byte b4f's on
+  both. `make m27w2` makes w2_pv.inc.
+- **Item 3, the drum's flight (SO-05): not done** (the step's budget; build/archive/m2/f5/b4g.md has the arcade's
+  rules read with REA and what its job needs). REA (V): solid_draw turns a broken drum $C into $F when its x is left
+  of his ($FFB238), else $E, its flags 80h and +$11-$13 cleared (no flash in flight); solid_fly moves $E +12 and
+  $F -12 in x, both -6 in y, a tick, from the punch's own tick; solid_punch returns at once for $E and $F; ground_
+  probe's box table (solid_ground_boxes $1D08) has types 0-$D only, $E's and $F's reads fall into the code after
+  it and make boxes no probe meets (I, by their values); nothing else reads the solids' table ($FFB3D6: ground_
+  probe, obj_0f_drop, task_18, solid_spawn, and $333E): the flying drum hurts no thug, scores nothing more, never
+  falls or breaks; solid_gone ends it 256 px from the view's centre; $F is drawn mirrored.
+- **Item 4, a crate broken under the taker's box: b4e's cheap rule.** On maps 2-7 feed_step no longer holds the
+  crates' redraw while any grenade, explosion or mover's picture is on the pages: msx/solids.asm sd_meet holds a
+  cell only while it meets the union of the job under way (ed_job: a grenade's or the mover's), the mover's box
+  drawn, a grenade's, the crates' explosion's, or a projectile's D drew (D did not hold them before: a cell redrawn
+  under D's box came back old with D's cache), tried once a VBL while one is held (sd_wv); every map still waits for
+  the crates' explosion's end (the first gate run without that wait and limit: map 3's pictures 27.9 % fewer on the
+  C-BIOS MSX2+, every feed_step trying the held cell). Map 1 keeps its rule. Lab (build/m2/f5/b4g/lab/run1 lab4, scene sb):
+  crate 0, its pickup and drum 2 on the Expert and the HB-F1XDJ, 30 pictures exact; their cells under crate 0's
+  explosion wait for its end as before (10 and 13 ticks; base 9 and 12-13). Left: a cell under the taker's own box
+  still waits for it (drum 5's cells and the second taker's box, I by their map x; 6.2 item 6's full rule).
+- **The gate** (build/m2/f5/b4g/gate_b4g against ref_b4f; game_b4g f0e84111..., game_b4gc a40f6bf2...): FAIL, 22
+  PASS, 3 FAIL, 3 parted. Every picture exact (map 1 61, maps 2/3/5 92, the light 20, the cheat chain 8); the VDP
+  rules PASS. Parted at bm_on (a known VDP gate): e_n1 at tick 452, e_n2 at 376, x_n2 at 379. Speed, holds and stops
+  FAIL on the time-scripted walks whose courses moved (map 1's game over earlier; maps 3 and 5 entered later from
+  map 2's shorter start). On the same course (the replays): maps 3 and 5 tick for tick at the same times; map 2
+  50 ms (Expert) and 33 ms (HB-F1XDJ) earlier from its first tick; map 1 on the HB-F1XDJ one VBL later over 95 s.
+- **Left for b4h:** item 3, the drum's flight (its job, picture, converter, checkframe's model, the lab against
+  MAME); 6.2 item 6's full rule for a cell under the taker's box; the marker drawn by D if the user wants it whole.
+
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 

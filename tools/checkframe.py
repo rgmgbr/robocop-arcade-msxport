@@ -20,7 +20,10 @@ and builds the expected picture:
   labels have r_place (the map 1 fidelity step) the arcade's, the last entry on top (MAP2_TRUTH 2.9):
   an enemy slot holding an explosion ($0E, list 4) on top, then his shots, the bullets, RoboCop, the
   other enemies, the ITEM marker (its labels have mk_st; mark.npz beside the stage: the solids' list,
-  behind every sprite; CHECKFRAME_NOMARK=1 leaves it out of the model, a negative control); since cf2
+  behind every sprite; CHECKFRAME_NOMARK=1 leaves it out of the model, a negative control; b4g: its
+  rows on a line where 8 sprites stand before its entry are left out, as the VDP does: characters
+  first's rule for the effects, docs/CHARACTERS_FIRST.md "The proposal", D covering only the
+  projectiles; CHECKFRAME_MKCUT=0 draws every row, the old model); since cf2
   (labels with p2_place: characters first) the shots and bullets in two tiers, tier 1 (room on all
   their lines) in front of RoboCop and the enemies, tier 2 (sh_t2's bit, the bullet's +13 bit 2: room for
   their pixels' lines only) behind them, in front of the marker; in older builds the enemies, RoboCop,
@@ -233,6 +236,31 @@ def ene_find(blob: bytes, ntypes: int, typ: int, pal: int, gun: int, frame: int,
     if i is None:
         return None
     return struct.unpack_from("<H", blob, 4 * i + 2)[0] + 2 * (frame - 1) + (facing & 1), 0
+
+
+def marker_cut(vram: bytes, regs: list[int], split, lines: int, pat: int) -> set[int]:
+    """(b4g) The display lines on which the VDP leaves out the sprite whose pattern is 'pat' (the ITEM
+    marker's $165 or $166: MK_SLOT's): 8 sprites before its entry on the line, in the table shown there
+    (msxscreen.sprite_line's rule, the second table from the split's line on)."""
+    out, rg = set(), list(regs)
+    if os.environ.get("CHECKFRAME_MKCUT") == "0":
+        return out
+    for y in range(lines):
+        if split and y == split[0]:
+            rg[5] = split[1]
+        base = ((rg[11] << 15) | (rg[5] << 7)) & 0x1FC00
+        n = 0
+        for i in range(32):
+            sat = base + 512 + 4 * i
+            if vram[sat] == 216:
+                break
+            if (y - 1 + rg[23] - vram[sat]) & 0xFF >= 16:
+                continue
+            if vram[sat + 2] & 0xFC == pat and n >= 8:
+                out.add(y)
+                break
+            n += 1
+    return out
 
 
 def main(argv: list[str]) -> int:
@@ -707,6 +735,8 @@ def main(argv: list[str]) -> int:
         # blink turns (its time cr_ptm's bit 15 and cr_tk's bit 2), one at a time (the first stack's); its
         # sprites the table's last, behind every other
         mkz, rdm = F["stage"].parent / "mark.npz", Path(prefix + ".ramd")
+        mk_cut = [marker_cut(vram, regs, split, h, 4 * lab["MK_SLOT"] + 4 * j) if "MK_SLOT" in lab else set()
+                  for j in (0, 1)]       # (b4g: its rows the VDP leaves out, past 8 on their line)
         if sol_sh is not None:                  # (maps 2-7: the solids' markers, msx/solids.asm sd_mark; the
             mkz = F["stage"].parent.parent / "mark.npz" if not mkz.exists() else mkz   # cells and entry 15 stage 1's)
             if not mkz.exists() or not rdm.exists():
@@ -731,7 +761,7 @@ def main(argv: list[str]) -> int:
                 if st & 0x40 and sv("SDO_PT", on, 2) & 0x8000 and tk & 4:
                     continue
                 x, y, b = objs[on][1], objs[on][2], st & 7
-                for pic, wy in ((mk["pics"][0], y - 15 - 2 * b), (mk["pics"][1], y + 1 + 2 * b)):
+                for j, (pic, wy) in enumerate(((mk["pics"][0], y - 15 - 2 * b), (mk["pics"][1], y + 1 + 2 * b))):
                     by = wy - 256 - 1
                     if by & 255 == 216:
                         by -= 1
@@ -739,10 +769,11 @@ def main(argv: list[str]) -> int:
                     for v in range(16):
                         for u in range(16):
                             sx, sy = bx + adj + u, by + 1 - VIEW_Y + v
-                            if pic[v, u] and x_lo <= sx < x_hi and 0 <= sy < h:
+                            if pic[v, u] and x_lo <= sx < x_hi and 0 <= sy < h and sy not in mk_cut[j]:
                                 exp_idx[sy, sx] = int(mk["col"])
                                 valid[sy, sx] = True
-                snotes['mk'] = f", the ITEM marker b {b}"
+                snotes['mk'] = f", the ITEM marker b {b}" + (f" ({len(mk_cut[0]) + len(mk_cut[1])} rows past 8, left out)"
+                                                          if mk_cut[0] or mk_cut[1] else "")
                 return
             return
         if "mk_st" not in lab or not mkz.exists():
@@ -762,7 +793,7 @@ def main(argv: list[str]) -> int:
             if st & 0x40 and ptm & 0x8000 and tk & 4:
                 continue
             x, y, b = obj[0], obj[1], st & 7
-            for pic, wy in ((mk["pics"][0], y - 15 - 2 * b), (mk["pics"][1], y + 1 + 2 * b)):
+            for j, (pic, wy) in enumerate(((mk["pics"][0], y - 15 - 2 * b), (mk["pics"][1], y + 1 + 2 * b))):
                 by = wy - 256 - 1                   # (its sprite's y: its top's page line less 1, 216 a
                 if by & 255 == 216:                 # line up: msx/m1far.asm mkx_row)
                     by -= 1
@@ -770,10 +801,11 @@ def main(argv: list[str]) -> int:
                 for v in range(16):
                     for u in range(16):
                         sx, sy = bx + adj + u, by + 1 - VIEW_Y + v
-                        if pic[v, u] and x_lo <= sx < x_hi and 0 <= sy < h:
+                        if pic[v, u] and x_lo <= sx < x_hi and 0 <= sy < h and sy not in mk_cut[j]:
                             exp_idx[sy, sx] = int(mk["col"])
                             valid[sy, sx] = True
-            snotes['mk'] = f", the ITEM marker b {b}"
+            snotes['mk'] = f", the ITEM marker b {b}" + (f" ({len(mk_cut[0]) + len(mk_cut[1])} rows past 8, left out)"
+                                                          if mk_cut[0] or mk_cut[1] else "")
             return
 
     w2z = Path(F["robocop"]).parent / "w2.npz"     # weapon 2's two sprites (tools/msxw2.py; maps 2-7's set)

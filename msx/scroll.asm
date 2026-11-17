@@ -188,10 +188,25 @@ fs0:
         ld a,(cr_jk)            ; a stack of crates' cells to redraw (a broken crate goes at once), not
         or a                    ; under the crates' explosion (msx/boom.asm: its end restores what it
         jr z,fs1                ; captured; then the cells)
-        ld a,(BM_ON)            ; (or a grenade's, msx/gren.asm)
+        ld a,(BM_ON)            ; (or a grenade's, msx/gren.asm, or the mover's)
         ld hl,GN_ANY
         or (hl)
-        jr nz,fs1
+        jr z,fs0a
+        ld a,(BM_ON)            ; (b4g) maps 2-7: under a grenade's or the mover's picture only the cells it
+        or a                    ; covers wait (msx/solids.asm sd_meet), one try a VBL (sd_wv: the VBL of the
+        jr nz,fs1               ; last cell held); every map waits for the explosion's end as before
+        ld a,(st_map)
+        cp 2
+        jr c,fs1
+fs0a:
+        ld a,(st_map)
+        cp 2
+        jr c,fs0b
+        ld a,(vbl_count)
+        ld hl,sd_wv
+        cp (hl)
+        jr z,fs1
+fs0b:
         call vdp_busy
         rrca
         ret c
