@@ -741,6 +741,19 @@ command writes the page shown: no tear. pv_chk records none of the van's command
 parks no bands then (msx/pvdp.asm pv_vdp): no page is built, so the bands under way are the van's, and parked they
 came back with D's own band height, a band longer than a frame that the HUD split's stop (R#23) restarted for ever.
 
+**b6w (2026-11-17): every picture of the fight exact.** b6v's open class (D's shots missing on the page shown after
+a flip, about 4 % of the fight's pictures) and three more faults the dense checks met:
+- x_pv_fix (msx/pvdp.asm pxb_w) drew no write repair's picture since cf2f: the column check's "or a" cleared the
+  carry that its "ret nc" read (the check runs only for the V9938's page being built), so every repair took the
+  box's background into its cache and left the projectile off the page. The van's last step relies on it for D's
+  projectiles over its rectangle: they were missing until D's next job.
+- A write repair takes every box's cache before it draws any picture (two passes, as D's own job orders them): one
+  box's cache took another's picture where they meet (a bullet's over his shot: a stale strip after D's next move).
+- vf_sync's part (msx/van.asm vs_part) read B after vdp_wait, which loses it: the part went out at x 0 and 256 wide,
+  the page shown's whole lines over the van's rectangle, D's shots there into the caches.
+- A command not cut into bands leaves no band height of an earlier one (msx/vdp.asm band_cut, pvdp.asm pv_iss): the
+  VBL's band_grow cut D's own copies by it when the V9938's split stopped them, their rest issued after the beam.
+
 ### 6.7 Map 2's VDP objects
 
 **The hostage taker $03** (a mover, class "taker", in the street slot):

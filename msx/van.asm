@@ -1522,10 +1522,9 @@ vs_part:                        ; B, C, D, E: HMMM the page shown (x B, line D) 
         ld a,e
         cp d
         ret c
-        push bc
-        push de
-        push hl
-        call vdp_wait
+        push bc                 ; (b6w: no vdp_wait here, vg_go waits once cmd_p is written: vdp_wait loses B,
+        push de                 ; and B was this part's x: the copy went out as x 0 and 256 wide, the page
+        push hl                 ; shown's whole lines over the van's rectangle, D's shots there into its caches)
         ld a,b
         ld (cmd_p),a
         ld (cmd_p+4),a

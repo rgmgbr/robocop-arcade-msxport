@@ -305,6 +305,8 @@ pck_r:
 band_cut:                       ; V9938: last_cmd, a block command (HMMV, HMMM: bytes, about 6 us each;
         ld hl,0                 ; LMMV, LMMM: pixels, about 9 us) over about 5 ms: NY cut to a band of
         ld (cmd_left),hl        ; cmd_bh lines (band_fast/band_slow by NX), cmd_left the lines after it.
+        ld a,0FFh               ; (b6w: a command not cut keeps no band height of an earlier one, which
+        ld (cmd_bh),a           ; cmd_kick's band_grow cut it by when the split stopped it)
         ld a,(is9958)           ; The V9958 never changes R#18 (its scroll is R#26/R#27): no stops, no
         or a                    ; bands (cut, its motorcycle's one copy into the shown ring took longer
         ret nz                  ; and a VBL showed it half done: test46's first build)

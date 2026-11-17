@@ -2456,7 +2456,11 @@ pv_iss:                         ; (cf2h) D's own command, written into last_cmd 
         jr c,pss_g
 pss_b:
         call band_cut
-pss_g:
+        jr pss_i
+pss_g:                          ; (b6w) uncut: no band height of an earlier command left in cmd_bh, where the
+        ld a,0FFh               ; VBL's cmd_kick (band_grow) cut this one when the split stopped it, its rest
+        ld (cmd_bh),a           ; issued only after the beam had passed (msx/vdp.asm band_cut does the same)
+pss_i:
         call vdp_issue
         xor a
         ld (cmd_lock),a
@@ -2486,7 +2490,9 @@ PXF_S:     equ 23               ; the slot
 PXF_C:     equ 24               ; a command's 15 bytes
 PXF_BB:    equ PXF_C+15         ; (cf2f) 1: the page side the V9938's page being built in its column's state
 PXF_PT:    equ PXF_C+16         ; (cf2g) the box's part: 0 from its first line (2 after: a part past the vertical
-PXF:       equ PXF_C+17         ;   ring's line 255 to do), 1 that part from line 0 (pxf_y01)
+PXF_PS:    equ PXF_C+17         ;   ring's line 255 to do), 1 that part from line 0 (pxf_y01). (b6w) A write's pass:
+PXF:       equ PXF_C+18         ;   1 every box's cache, then 2 every picture (a later box's cache took an earlier
+                                ;   box's picture where they meet: map 2's bullet over his shot, a stale strip after D)
 x_pv_fix:
         ld hl,pv_due
         res 4,(hl)
@@ -2606,6 +2612,8 @@ pxf5:
         cp 2
         jr nc,pxf_x
 pxf6:
+        ld (ix+PXF_PS),1
+pxf6a:
         ld (ix+PXF_S),0
 pxf7:
         ld (ix+PXF_PT),0
@@ -2620,6 +2628,12 @@ pxf8:
         ld a,(ix+PXF_S)
         cp PV_N
         jr c,pxf7
+        bit 0,(ix+PXF_RD)       ; (b6w) a write: the pictures in a pass of their own, every cache taken first
+        jr nz,pxf_x
+        inc (ix+PXF_PS)
+        ld a,(ix+PXF_PS)
+        cp 3
+        jr c,pxf6a
 pxf_x:
         call vdp_wait
         ld hl,pv_due
@@ -2723,6 +2737,9 @@ pxb2:
         ld (ix+PXF_C+7),h
         jp pxf_go
 pxb_w:                          ; a write: its operation again from its source's part into the cache's
+        ld a,(ix+PXF_PS)        ; (b6w: pass 1 that only, pass 2 the picture only)
+        cp 2
+        jr z,pxb_pic
         ld (ix+PXF_C+4),e
         ld (ix+PXF_C+5),0
         ld a,d
@@ -2733,7 +2750,8 @@ pxb_w:                          ; a write: its operation again from its source's
         ld (ix+PXF_C+1),d
         ld (ix+PXF_C+2),l
         ld (ix+PXF_C+3),h
-        call pxf_go
+        jp pxf_go
+pxb_pic:
         ld l,(ix+PXF_BX)        ; then the picture's part over the page: its x the box's + the map x's
         ld h,(ix+PXF_BX+1)      ; parity, 16 wide
         ld a,(iy+0)
@@ -2748,8 +2766,9 @@ pxb_w:                          ; a write: its operation again from its source's
         ret nc
         ld a,(ix+PXF_BB)        ; (cf2f, case 1) the page being built in its column's state: the picture kept
         or a                    ; out of the column, as gn_copy keeps every copy there (a repair's picture in it
-        call nz,pxf_col         ; was never taken off: 3-pixel ghosts on map 1 once the page was shown)
-        ret nc
+        scf                     ; was never taken off: 3-pixel ghosts on map 1 once the page was shown). b6w: the
+        call nz,pxf_col         ; carry set first: else (BB 0) "or a" cleared it and the "ret nc" below left
+        ret nc                  ; before the picture, so no write's repair drew the projectile again since cf2f
         ld a,(iy+3)
         and 15
         call pv_kr              ; D = its first row with pixels, E = its rows
