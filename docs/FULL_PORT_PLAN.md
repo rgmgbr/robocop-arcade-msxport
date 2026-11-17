@@ -2465,6 +2465,69 @@ For the next step, with b6b's "D's projectiles over the van" (build/archive/m2/f
 - **TEST101 SENT** (build/msx/ROBOCOP_ARCADE_test101.ROM 14abd0a1..., cheat b9ae64be...; TAG=101 from 78e9d9f, the
   screen shows "TEST01").
 
+**b6e item 1 (2026-11-17): the scroll's livelock behind map 2's "wrong rows" (b6d's latent V9958 column fault).**
+- **The cause** (V, lab build/m2/f5/b6e/item1): no race in the ring's column work. A crate's redraw (cr_jk, msx/solids.asm
+  x_sd_feed) waits while a row job is on (rj_on), and said so with NZ; feed_step (msx/scroll.asm fs0b) takes NZ for a
+  command issued and returns before its scroll work, where the row job is. The two waited for each other: the row job
+  got a tile only in the VBL whose count equals sd_wv (fs0a), one in 256. A redraw held by sd_meet returns Z, feed_step
+  goes on and starts a row job: the next VBL the livelock begins. Then:
+  - the V9958 (whose camera never waits for the ring, by design since test25): no column could start, the camera went
+    on and the view showed the ring's stale slots, drawn when the camera was on the upper floor (b6d's billboard: the
+    rows 16 above, 256 px, the ring's own period);
+  - the V9938: its camera waits for its rows, so the scroll froze with RoboCop at the view's edge.
+- **Met on main's own gate course** (the boss scene's walk on map 2's lower floor, x 1008, crates breaking while the
+  camera's y settles): the Expert's row job stood 1,132 ticks (RoboCop held at x 1008, the clear at tick 3985 instead
+  of 2737), the FS-A1GT's 571 ticks and then 461 pictures with the view's columns not drawn; the HB-F1XDJ's course
+  missed it, b6d's variant A met it (678 pictures; a row job of 1,723 ticks). The gate's dumps were elsewhere.
+- **The fix** (FAR6 only, +3 bytes): x_sd_feed's wait for a row job returns Z (nothing issued, the job not done), as
+  its sd_meet hold does; feed_step goes on to the row job.
+- **The proof** (the boss scene's course, cheat build; a probe at every picture shown on map 2: the view's columns
+  within col_lo-col_hi and none the column job's in progress, the view's rows within dr0-dr1; tools in
+  build/m2/f5/b6e/lab): 0 pictures wrong on every run below. Variant A (b6d's push ix in the pump) with the fix: the
+  failed window (the lower floor, x 990-1300) exact at all 120 pictures. Variant A, 4 NOPs in the pump, 8 NOPs at
+  tk_go, 6 NOPs at isr_vbl, and the fix alone, on the HB-F1XDJ and the FS-A1GT: every 6th picture of map 2 before
+  the boss point exact (1,016 pictures in all), the longest row job 1-17 ticks; the Expert's 21.
+
+**b6e item 2 (2026-11-17): the van's picture measured part by part; not changed (the budget; what it needs below).**
+- **Measured** (V, lab build/m2/f5/b6e/item2: each VDP command's start by openMSX's probe, its end by S#2 polled every
+  ms, the van's own commands told at vdp_cmd_go, the V9938's bands and redone commands counted with theirs; the boss
+  scene's drive, the cheat build with item 1):
+
+  | | Restore | Pieces (commands) | Final copy | VDP | Waits | Period | Pictures/s | Ticks/s |
+  |---|---|---|---|---|---|---|---|---|
+  | Expert (V9938), 20 s | 31 ms | 116 ms (5.6) | 39 ms | 187 ms | 157 ms | 363 ms | 2.75 | 12.3 |
+  | HB-F1XDJ (V9958), 30 s | 33 ms | 118 ms (6.0) | 36 ms | 187 ms | 65 ms | 301 ms | 3.33 | 12.5 |
+  | main's HB-F1XDJ, 30 s | 31 ms | 111 ms (5.9) | 33 ms | 175 ms | 63 ms | 289 ms | 3.47 | 12.5 |
+
+  The union averaged 93-128 x 88 px (the van enters from the right). The waits: the job advances a command per feeder
+  call; a command's issue came 4.8 ms (median) to 25 ms (p90) after the last one's end on the HB-F1XDJ. On the Expert,
+  sampled each ms while the job waited with the VDP idle: 19 % in the VBL's sound driver, the rest spread over the
+  tick (no loop over 6 %). **Tears:** 93 of 100 pictures on the HB-F1XDJ (2.8 torn frames a picture), all 55 on the
+  Expert (6.1: its copy, stopped and reissued at the HUD split's R#23 change, spans more frames).
+- **Why no candidate went in** (I, from the measured rates: HMMM 5.9 us a byte, LMMM about 8.8 us a pixel):
+  - the body's core by HMMM (116 x 74, -50 ms of VDP) and the restore without it (-25 ms) make the body 10 commands
+    and the restore 3: +9 commands at 10-20 ms of waits each, a net loss, unless the body is one cell in VRAM (no 160 x
+    80 free at the boss: the converter's layout) or the job's short commands are chained (the Z80 waiting: ticks lost);
+  - a copy started behind the beam tears whenever it lasts over about 23 ms (the band's 104 lines): the final copy
+    takes 36-39 ms. No single-buffer copy of the van avoids the tear;
+  - the next job started at the job's end (no wait for the tick): -50 ms on the HB-F1XDJ, -13 ms on the Expert;
+  - rows left alone: the van's x moves in 93-97 % of its ticks while it drives.
+- **What the target needs:** a page flip at the boss (the camera never moves): no final copy (-36 to -39 ms, a command
+  less) and no tear; the van's cells and the clean band in page 2 (23 KB without the scratch); D's projectiles and
+  the grenades drawn into both pictures (pvdp in FAR4: 6 bytes free). Then the body as one cell with its core by
+  HMMM, and fewer feeds lost on the V9938. I: 0.6-1.0M tokens.
+- **The dense check** (every picture from T to the clear, the cheat build; checkframe's van model now checks the van
+  while its job writes the free page, ex_job 1-2, and leaves only the final copy's union, ex_job 3-4): Expert 318 of
+  548 exact, HB-F1XDJ 343 of 567, FS-A1GT 616 of 909; main's build under the same check: HB-F1XDJ 322 of 543,
+  Expert 301 of 467. The rest: 1-83 px (median 17) inside the van's band, at main's rate (D's projectiles under the
+  van's copy and D's stale cache: b6c's open pixel, not once but in about 40 % of the fight's pictures).
+- **The gate** (build/m2/f5/b6e/gate_f1 against ref_b6; game_f1 59af2575..., cheat 5e44da01...): 28 PASS, 1 FAIL, 1
+  parted. The FAIL: map 2's boss frames, 17 of 26 under the stricter van model (its dumps come at the picture after
+  the trigger, mostly with the job at step 2: now checked), 25 of 26 under ref_b6's model (x_bs_1952_wo5, 13 px at
+  y 145-147: the class of ref_b6's accepted e_bs_3136_wo5 on the moved course). The 9: strips at y 145-147 and one
+  28 px box, all in the van's band (D's shots under the van's copy). Parted: x_n2 at tick 378, bm_on, on purpose
+  (item 1: the crates' redraw no longer holds the explosion's start). Speed: 39 of 39 rows as ref_b6's or better.
+
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
