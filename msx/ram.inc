@@ -836,6 +836,11 @@ PC_T4:     equ PC_RP+8
 ; 3 and 5 on the Expert, the HB-F1XDJ and the C-BIOS MSX2, painted at the first picture (build/archive/m2/cf/cf2h.md)
 ; cf4c (the split's planner and passes in FAR, the colour writers' RAM hooks): 279-301 bytes on the same-logic
 ; replays of maps 1, 2, 3 and 5 on the Expert and the HB-F1XDJ, painted at the first tick (build/archive/m2/cf/cf4b.md)
+; b5c (map 2's pieces' pass, its frame 57 bytes, msx/pieces.asm): 279-303 bytes on map 2's m2k walk (the Expert, the
+; HB-F1XDJ, the FS-A1GT, the C-BIOS MSX2) and the walk to the bikes and the boss point (the Expert, the HB-F1XDJ),
+; painted after the round's start; 303 on the Expert by a condition on SP over every instruction too: at the deepest
+; the stack holds the pass's returns (pq_blk, tpa_blk2) and two frames of the line interrupt's routine (PCM_ISR) with
+; the music driver between them (build/archive/m2/f5/b5c.md)
 STK_DEEP:  equ 303
         if (DF_ANY+1 > 0F380h) | (cmd_bh-last_cmd-18) | (STK_TOP-STK_DEEP-32 < PCM_ISR+PCM_ISR_MAX) | ((w2_col&255)+32 > 256)
         error "msx/ram.inc: the variables past F37Fh (PV_END), last_cmd .. cmd_bh not 19 bytes, under 32 bytes between the stack's deepest (STK_TOP - STK_DEEP) and PCM_ISR's routine, or w2_col across a page"

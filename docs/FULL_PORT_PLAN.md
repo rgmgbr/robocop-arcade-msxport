@@ -2182,6 +2182,13 @@ pictures (the bike, the taker, the drum, D's projectiles) still draw over the pi
   among them); CHECKFRAME_NOPIECES=1 fails 182. The one other picture (m2k on the Expert, 47.5-47.8 s) differs in
   5 tile pixels at (96-98, 157-158), a 4 x 2-px VRAM rectangle away from every piece, not a pattern the pass writes:
   open for map 2's audit.
+- **b5c item 2, the stack with the pass's 57-byte frame:** CE52h-CFCEh painted after the round's start (lab runs 5-8):
+  map 2's m2k walk 295 (Expert), 279 (HB-F1XDJ), 281 (FS-A1GT), 281 (C-BIOS MSX2); the walk to the bikes 283-303
+  (Expert), 291-293 (HB-F1XDJ). A condition on SP over every instruction gives the same deepest, 303 on the Expert
+  (the stack then holds the pass's returns and two frames of the line interrupt's routine with the music driver
+  between them) and 291 on the HB-F1XDJ; a write watchpoint on CE52h-CEABh saw none there. Within STK_DEEP 303: no
+  cut. One painted run (lab run4, the HB-F1XDJ held at x 786) read 305; two runs of the same course with exact probes
+  read 291 and no write below CEACh (not explained; I: the paint's instant). msx/ram.inc notes the measurement.
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
