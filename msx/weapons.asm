@@ -130,7 +130,7 @@ x_w_hud:                        ; (hud_row's end) its latched values, then its c
         inc hl
         ld (hl),HC_TG_T
         inc hl
-        ld (hl),HC_TY_0+TAG/10
+        ld (hl),HC_TY_0+TAG/10-10*(TAG/100)    ; (two digits: test 100 shows 00)
         inc hl
         ld (hl),HC_TY_0+TAG-10*(TAG/10)
 wh_tag:
