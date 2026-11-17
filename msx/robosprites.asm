@@ -314,10 +314,16 @@ rs_hd:
         call mk_xy5
 rsm0:
         call bud_scan           ; his record and the enemies': their bands and their pairs
-        ld a,32                 ; (the characters' rows first, every one of them: the budget counts their
-        ld (b_room),a           ; lines from sat_buf, his first, then the enemies')
-        ld de,sat_buf
-        call robo_rows
+        ld de,sat_buf           ; (the characters' rows first, every one that sat_buf holds: the budget
+        call robo_rows          ; counts their lines from sat_buf, his first, then the enemies')
+        ld a,(n_robo)           ; the enemies' room: the table's 32, or SB_ROWS less his rows when that is
+        neg                     ; less. b6x: a room of 32 let 19 rows of his and 24 of theirs write a
+        add a,SB_ROWS           ; 44th row over ty_idx, and map 1's hooks then ran bank 0 at A000h (the
+        cp 32                   ; turbo R's crash in test101; maps 2-7 would play wrong types)
+        jr c,rs_b32
+        ld a,32
+rs_b32:
+        ld (b_room),a
         xor a
         ld (en_cut),a
         ld (en_cut+1),a

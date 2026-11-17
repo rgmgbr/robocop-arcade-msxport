@@ -346,6 +346,60 @@ cb_rows:                        ; C = a block column: NZ when used at the view's
         ld b,h
         jp cb_used
 
+cy_block:                       ; HL = the camera's new y (x_cam_yapply): task_06's rows ($4224-$42D2): a step
+        push hl                 ; up whose view's new top row, or down whose new bottom row, meets an empty front
+        call cl_ent             ; block in the view's columns stops at the 16-px line (-(cam_y & 15) up, -cam_y & 15
+        ld a,(ix+3)             ; down: the block's edge) and locks that way for the next decision (cam_blk bit 3
+        or (ix+4)               ; up, bit 1 down; the arcade's $FF8FA9). HL = the new y, cut. b6x: without it, the
+        jr z,cyb_ok             ; camera rose into map 2's empty top row by the van's crates (RoboCop on one, 32 px
+        ld a,(cam_ystep)        ; up), and cx_block's cut then threw the view, and RoboCop with it (r_clamp), 254 px
+        rla                     ; to the left: the user's "he vanishes and comes back" (test101)
+        pop hl
+        push hl
+        dec h                   ; (y - 256)
+        jr c,cyb_r              ; (up: the top row)
+        ld de,255
+        add hl,de               ; (down: the bottom row)
+cyb_r:
+        ld b,h                  ; the row
+        ld a,(cam_x+1)
+        ld c,a                  ; the view's left column
+        call cb_used
+        jr z,cyb_cut
+        ld a,(cam_x)
+        or a
+        jr z,cyb_ok             ; (one column)
+        inc c                   ; its right one
+        call cb_used
+        jr z,cyb_cut
+cyb_ok:
+        pop hl
+        ret
+cyb_cut:
+        pop hl
+        ld hl,cam_blk
+        ld a,(cam_ystep)
+        rla
+        ld a,(cam_y)
+        jr nc,cyb_dn
+        set 3,(hl)              ; up: to the line cam_y & ~15
+        and 0Fh
+        neg
+        jr cyb_st
+cyb_dn:
+        set 1,(hl)              ; down: to the next 16-px line
+        neg
+        and 0Fh
+cyb_st:
+        ld (cam_ystep),a
+        ld e,a
+        add a,a
+        sbc a,a
+        ld d,a
+        ld hl,(cam_y)
+        add hl,de
+        ret
+
 ; --- the camera's apply on the vertical maps: x (cam_x += cam_step, signed, within [0, st_cam_max],
 ; task_06's cut; the V9938's pages both ways), then y
 x_camv_apply:
@@ -559,6 +613,7 @@ cya2:
         jr c,cya3
         ex de,hl                ; (st_cymax at most)
 cya3:
+        call cy_block           ; (b6x) task_06's rows: no view in an empty front block
         push hl
         call cy_rows            ; B = the view's first row there, C = its last
         ld a,(dr0)
