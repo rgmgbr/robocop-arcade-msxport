@@ -2465,6 +2465,29 @@ For the next step, with b6b's "D's projectiles over the van" (build/archive/m2/f
 - **TEST101 SENT** (build/msx/ROBOCOP_ARCADE_test101.ROM 14abd0a1..., cheat b9ae64be...; TAG=101 from 78e9d9f, the
   screen shows "TEST01").
 
+**b6e item 1 (2026-11-17): the scroll's livelock behind map 2's "wrong rows" (b6d's latent V9958 column fault).**
+- **The cause** (V, lab build/m2/f5/b6e/item1): no race in the ring's column work. A crate's redraw (cr_jk, msx/solids.asm
+  x_sd_feed) waits while a row job is on (rj_on), and said so with NZ; feed_step (msx/scroll.asm fs0b) takes NZ for a
+  command issued and returns before its scroll work, where the row job is. The two waited for each other: the row job
+  got a tile only in the VBL whose count equals sd_wv (fs0a), one in 256. A redraw held by sd_meet returns Z, feed_step
+  goes on and starts a row job: the next VBL the livelock begins. Then:
+  - the V9958 (whose camera never waits for the ring, by design since test25): no column could start, the camera went
+    on and the view showed the ring's stale slots, drawn when the camera was on the upper floor (b6d's billboard: the
+    rows 16 above, 256 px, the ring's own period);
+  - the V9938: its camera waits for its rows, so the scroll froze with RoboCop at the view's edge.
+- **Met on main's own gate course** (the boss scene's walk on map 2's lower floor, x 1008, crates breaking while the
+  camera's y settles): the Expert's row job stood 1,132 ticks (RoboCop held at x 1008, the clear at tick 3985 instead
+  of 2737), the FS-A1GT's 571 ticks and then 461 pictures with the view's columns not drawn; the HB-F1XDJ's course
+  missed it, b6d's variant A met it (678 pictures; a row job of 1,723 ticks). The gate's dumps were elsewhere.
+- **The fix** (FAR6 only, +3 bytes): x_sd_feed's wait for a row job returns Z (nothing issued, the job not done), as
+  its sd_meet hold does; feed_step goes on to the row job.
+- **The proof** (the boss scene's course, cheat build; a probe at every picture shown on map 2: the view's columns
+  within col_lo-col_hi and none the column job's in progress, the view's rows within dr0-dr1; tools in
+  build/m2/f5/b6e/lab): 0 pictures wrong on every run below. Variant A (b6d's push ix in the pump) with the fix: the
+  failed window (the lower floor, x 990-1300) exact at all 120 pictures. Variant A, 4 NOPs in the pump, 8 NOPs at
+  tk_go, 6 NOPs at isr_vbl, and the fix alone, on the HB-F1XDJ and the FS-A1GT: every 6th picture of map 2 before
+  the boss point exact (1,016 pictures in all), the longest row job 1-17 ticks; the Expert's 21.
+
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
