@@ -2295,6 +2295,15 @@ in the run without it): riders shot (sound $49), eight passengers, the clear and
 come as their types at once, 24 px up), the slot cap against the arcade (the children wait for free sprite slots: with
 an arena enemy that never goes the map cannot end), the projectiles' and grenades' clear at C, $19 and $1A as one sound.
 
+- **b6's gate** (build/m2/f5/b6/gate_b6 against ref_b5; game_b6 789f3d6b..., game_b6c 74c5ff09...): FAIL, 20 PASS, 6 FAIL,
+  2 parted. Every picture exact (61 + 92 + 20 + the cheat chain), the VDP rules PASS, map 2's m2 window as main's
+  (Expert 14.6 ticks/s, HB-F1XDJ 18.0); map 1's longest tick +3-4 VBLs, holds and stops on moved courses (I: the fixed
+  code's +95 bytes). Same logic: e_n2/x_n2 stop at tick 1 on st_sn (the children; masked: PASS over every tick);
+  x_n5's unexplained parting at 442 came from sp_turn reading the record through IX after en_spawn: the child test
+  now goes by record index (play re-run on game_b6 e2987074...: x_n5 parted at a known VDP gate). The van's picture
+  takes 300-560 ms of VDP a picture on the V9938, 360 ms on the V9958 (2-3 pictures a second while it drives) and
+  tears (100 %; page flipping not built). FAR7 34 bytes under B800h: b6b goes to FAR8 (build/archive/m2/f5/b6.md).
+
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
