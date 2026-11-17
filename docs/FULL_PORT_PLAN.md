@@ -2266,6 +2266,21 @@ lines and the gunman: the street actor's home is not taken, so a motorcycle stil
 (msx/van.asm, map 2's boss bank st_bbank, reached from msx/ed209.asm through the fixed code's bb_call); sounds $19 and
 $1A added to map 2's effects (tools/msxsfx.py: 57 banks).
 
+**b6 items 2 and 3, the boss point and the van (BP-01..03, VN-01..17, VN-22; msx/van.asm):** the camera's x at
+st_cam_max (1280) is T: the left lock every tick from T (cam_blk bit 2: $FFB540 |= 4), MQ_FADE, the background built
+from the tiles and the pieces loaded once no column, row or page job runs (5 ticks and 17 ticks in the lab), the boss
+tune and the van at T + 63 (it waits for its set-up), its first tick T + 64; the arena's enemies and the spawner go on.
+The drive, the coin flips (a 16-bit LFSR: the port's own coin), the wheels, the gun's countdown and the window gunman's
+shell (eb_fire type 5, direction 7, from x - 80, y - 48), the voice $4D at its ages 48, 112, 240, the hits at the cab
+window only (his shots: $1D and 1, weapon 2's 4 going on; his punch: $0B and 4), its touch (his loss 1, knocked back 48,
+24 ticks between touches), the flash (TNOT then TOR: every pixel 15, two ticks), the ENEMY bar (b_hp 12, b_step 1), 1,000
+points at D, the last drive step at D + 1, the smoke for good, the roll at 1.0 to x < 1440 (S: $19, $1A, the door), the
+door open at S + 8. Checked (lab build/m2/f5/b6/lab1, the bw scene extended, the Expert): the drive against van_truth's
+algorithm tick by tick (423 ticks, 0 mismatches; the flips only at the countdown's 80, 64, 16, 0), 12 jump shots kill
+it, S - D as the arcade's (20 for x 1458.75 at D + 1), the door 8 ticks after S. Its picture: a job a command a feeder's
+call (the union's background from FP into the scratch, the pieces LMMM, the scratch onto the shown page); tools/
+checkframe.py draws the van at its picture drawn (VN + 27) and leaves its union unchecked while its job runs.
+
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
