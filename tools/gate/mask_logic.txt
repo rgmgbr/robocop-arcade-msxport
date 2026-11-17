@@ -178,3 +178,7 @@ x_end+*
 @H_BLK+118..H_BLK+127
 @PAL_RAM+614..PAL_RAM+627
 @PV_END..PV_END
+# (b5) map 2's scenery pieces in front of the sprites (msx/pieces.asm, PAL_RAM + SDR_PC, maps 2-7): the sets' masks'
+# keys, the view's pieces and the pass's work bytes: a picture's state, no logic reads them. By numbers (SDR_PC 628,
+# PC_LEN 140): b4h's ROMs have no such labels
+@PAL_RAM+628..PAL_RAM+767?st_one

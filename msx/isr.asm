@@ -402,6 +402,106 @@ f6_call:                        ; (b4h, FAR5's msx/drumvdp.asm) HL = an entry of
         ld a,FAR5_BANK
         jp mapa
 
+bk_ai_x:                        ; (msx/thrower.asm x_ai3, type $05; F5's b5b) map 1: msx/bike.asm x_bk_ai (RAM3);
+        ld a,(st_map)           ; maps 2-7: FAR7's msx/bike2.asm (map 2's rules: the cell 72 px ahead, the
+        cp 2                    ; walls' restart), A000h left on FAR7 (as tyx leaves the type bank)
+        jp c,bk_ai
+        ld a,FAR7_BANK
+        call mapa
+        jp bk2_ai
+
+pc_get:                         ; (F5's b5b, FAR7's msx/pieces.asm) HL -> a row's pool entry (bank, offset), A: 0
+        push de                 ; RoboCop's pool, else the enemies'; DE -> a 32-byte buffer, C = a line, B = the
+        push bc                 ; lines (1-16): the pattern's bytes C.. and 16 + C.. into the buffer's C.. and
+        or a                    ; 16 + C..; then FAR7 back at A000h (8000h kept; AF, BC, DE, HL spent)
+        jr nz,pgt_e
+        call pool_src
+        jr pgt_1
+pgt_e:
+        call pool_src_e
+pgt_1:
+        pop bc
+        ld h,0
+        ld l,c
+        add hl,de               ; HL -> the pattern's line C
+        pop de
+        ex de,hl
+        push bc
+        ld b,0
+        add hl,bc
+        ex de,hl                ; DE -> the buffer's line C
+        pop bc
+        push bc
+        push de
+        push hl
+        ld c,b
+        ld b,0
+        ldir                    ; (the left column's lines)
+        pop hl
+        ld bc,16
+        add hl,bc
+        ex de,hl
+        pop hl
+        add hl,bc
+        ex de,hl                ; (the right column's)
+        pop bc
+        ld c,b
+        ld b,0
+        ldir
+        ld a,FAR7_BANK
+        jp mapa
+
+pc_fuse:                        ; (F5's b5b, FAR7's msx/pieces.asm) HL -> a row's pool entry, A: 0 RoboCop's pool,
+        push de                 ; else the enemies'; DE -> its left column's keep bytes, IX -> its right column's
+        push bc                 ; (8000h), C = its first line, B = the lines (1-16), PC_VA its pattern's line C in
+        or a                    ; VRAM: each line's byte ANDed with its keep byte, straight to the VDP (no buffer);
+        jr nz,pfu_e             ; then FAR7 back at A000h (AF, BC, DE, HL spent)
+        call pool_src
+        jr pfu_1
+pfu_e:
+        call pool_src_e
+pfu_1:
+        pop bc
+        ld h,0
+        ld l,c
+        add hl,de               ; HL -> the pattern's line C
+        pop de
+        push bc
+        push hl
+        ld hl,(PAL_RAM+SDR_PC+PC_VA)
+        ld a,7
+        call vram_ati
+        pop hl
+        pop bc
+        push bc
+        push hl
+pfu_2:
+        ld a,(de)               ; (56 T-states a byte)
+        and (hl)
+        out (VDP_DATA),a
+        inc hl
+        inc de
+        djnz pfu_2
+        ld hl,(PAL_RAM+SDR_PC+PC_VA)
+        ld de,16
+        add hl,de
+        ld a,7
+        call vram_ati
+        pop hl
+        add hl,de               ; (the right column's)
+        pop bc
+        push ix
+        pop de
+pfu_3:
+        ld a,(de)
+        and (hl)
+        out (VDP_DATA),a
+        inc hl
+        inc de
+        djnz pfu_3
+        ld a,FAR7_BANK
+        jp mapa
+
 far4_go:                        ; (FAR2's set-up, msx/gameinit_far.asm) HL = an entry of FAR4 (msx/far4.asm,
         ld a,FAR4_BANK          ; the set-up bank): run with FAR4 at A000h, then FAR2 back (A spent)
 far_go:                         ; (the same, A = the bank: the map's type bank's ty_init)

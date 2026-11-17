@@ -30,6 +30,11 @@ and builds the expected picture:
   the bullets, the shots (CHECKFRAME_ORDER=old, arcade, notier (the arcade's, every projectile in
   front), behind (the tiers', tier 1 behind the characters as tier 2) or flat, the arcade's without list 4
   on top, forces one: the negative controls);
+- the scenery pieces in front of the sprites (F5's b5, labels with SDR_PC; the stage's .pieces beside its .til:
+  map 2's rubble and railings, drawn into its tiles): RoboCop's and the enemies' sprites show no pixel where a
+  piece is opaque (msx/pieces.asm masks their patterns there), the shots, the bullets and the marker do, and so
+  do the VDP's pictures; at the piece's place as the scenery shows it (with a shake's lines);
+  CHECKFRAME_NOPIECES=1 leaves the masks out of the model (a negative control);
 - item D's projectiles (cf2d, labels with pv_slot): each one the VDP drew, pasted where pv_slot says it
   was drawn (CHECKFRAME_NOPV=1 leaves them out: a negative control); since cf2e (labels with PV_FLAGS) a
   dump whose pv_due says the last picture's job never ran (the projectiles stood a picture) or a
@@ -914,12 +919,24 @@ def main(argv: list[str]) -> int:
 
         snotes['eb'] = eb_note
 
+    front = np.zeros((h, 256), bool)        # (F5's b5) the pieces' opaque pixels on the screen
+    fpath = F["stage"].with_suffix(".pieces")
+    if "SDR_PC" in lab and fpath.exists() and not os.environ.get("CHECKFRAME_NOPIECES"):
+        for line in fpath.read_text().splitlines():
+            _, fx0, fy0, fwb, fh, fhx = line.split()
+            fx0, fy0, fwb, fh = int(fx0), int(fy0), int(fwb), int(fh)
+            fm = np.unpackbits(np.frombuffer(bytes.fromhex(fhx), np.uint8)).reshape(fh, 8 * fwb).astype(bool)
+            for v, u in np.argwhere(fm):
+                x, y = fx0 + int(u) - WORLD_X0 - cam, fy0 + int(v) - 256 - VIEW_Y - shk
+                if 0 <= x < 256 and 0 <= y < h:
+                    front[y, x] = True
+
     def draw_robo():
         for v in range(hh):
             for u in range(ww):
                 c = look[v, u]
                 x, y = xa - ax + u, ya - ay + v
-                if c and x_lo <= x < x_hi and 0 <= y < h:
+                if c and x_lo <= x < x_hi and 0 <= y < h and not front[y, x]:
                     exp_idx[y, x] = c
                     valid[y, x] = True
 
@@ -997,7 +1014,7 @@ def main(argv: list[str]) -> int:
                 xe, ye = ex - WORLD_X0 - cam, line_e - VIEW_Y - eup
                 for v, u in np.argwhere(elook):
                     x, y = xe - eax + int(u), ye - eay + int(v)
-                    if x_lo <= x < x_hi and 0 <= y < h:
+                    if x_lo <= x < x_hi and 0 <= y < h and not front[y, x]:
                         exp_idx[y, x] = elook[v, u]
                         valid[y, x] = True
                 notes.append(f"slot {s}: picture {pid}{' mirrored' if mir else ''} at {ex},{ey}{' (up a line)' if eup else ''}"
