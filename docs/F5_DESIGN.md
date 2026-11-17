@@ -761,6 +761,16 @@ cmd_left, so parked with them) is vdp_cmd_go's copy of vf_own. Recorded, the rep
 background into the caches of the boxes on the page shown: holes in the van after D's next move. b6v's Expert hang
 with the park did not come back (four dense runs of the fight; item 1's band height fix is one of the differences).
 
+**b6w: the van's speed (stage B, part).** On the V9938 the van's commands go in bands (band_cut, about 3 ms each
+for its LMMM pieces) and each band waits for the next poll of the VDP (feed_step, pump, any vdp_wait): of the Expert's
+waits between the van's commands, about 79 ms a picture fell between bands, 56 ms across the HUD split's stop to the
+VBL's cmd_kick (R#23 changes there: no command may run), 15 ms before a new piece, 8 ms before the last step. While
+vf_on the VBL's band_grow grows LMMx bands too (two bands, an HMMx band's time): the Expert 3.69 pictures a second
+(period 271 ms; b6w item 2's 3.49, b6v's 3.21). Growing by three bands stalled one lab run (a band longer than the
+VBL-to-split window, stopped for ever): not kept. The V9958 has no bands (5.0 a second). 5.5 a second on the Expert
+needs the polls between bands or fewer pixels (the body's opaque core, 116 x 68 px at x 26-141 of its 160 x 80, by
+HMMM, with its odd-x copy): open.
+
 ### 6.7 Map 2's VDP objects
 
 **The hostage taker $03** (a mover, class "taker", in the street slot):

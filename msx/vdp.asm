@@ -412,7 +412,13 @@ band_grow:                      ; (cmd_kick) last_cmd stopped: an HMMx band of c
         ld a,(last_cmd+14)      ; band's too (cmd_left less them: the VBL's issue has about 15 ms before
         and 0E0h                ; the split); one over cmd_bh (a grown band stopped again) goes back to
         cp 0C0h                 ; cmd_bh, the rest into cmd_left, so that a band always ends; a last band
-        ret nz                  ; under cmd_bh as it is
+        jr z,bgr0               ; under cmd_bh as it is. (b6w) While map 2's van has two pages (vf_on), LMMx
+        cp 080h                 ; bands too: theirs are half as many lines, so two take an HMMx band's time (the
+        ret nz                  ; van's LMMx bands, about 3 ms each on the Expert, waited for the next poll
+        ld a,(vf_on)            ; between them)
+        or a
+        ret z
+bgr0:
         ld a,(cmd_bh)
         ld e,a
         ld d,0
