@@ -2207,6 +2207,13 @@ pictures (the bike, the taker, the drum, D's projectiles) still draw over the pi
   object rising 12 px a tick with x fixed, none on the Expert's kill (no free slot, I): map 1's msx/bike.asm kill is
   not the arcade's there (for b6 or map 2's audit). The 4 blocked ticks' restart was not met. The camera waited at
   x 512 on the lower street's start for about 2,000 ticks (MAME 220: CM-02, for map 2's audit).
+- **b5c's gate** (build/m2/f5/b5c/gate_b5c against ref_b4h; game_b5c 32fa28f8..., game_b5cc 84a0534e...): FAIL, 21
+  PASS, 3 FAIL, 4 parted. **Every picture exact** (map 1 61/61, maps 2/3/5 92/92, the light 20/20, the cheat chain
+  8/8), the VDP rules PASS, same logic e_n2, e_n3, e_n5, x_n3 over every tick; parted at known VDP gates e_n1 440,
+  x_n1 562, x_n2 393, x_n5 542. **Speed FAIL on the V9938's m2 rows:** Expert 14.6 ticks/s (-5.9 %), C-BIOS MSX2 14.5
+  (-6.5 %); HB-F1XDJ -2.2 %, FS-A1GT -3.0 %, C-BIOS MSX2+ -4.3 %; the longest tick no longer. The pass now does at the
+  left edge the work the overflow skipped (b5b's -4.0 % and -4.2 % were measured with it skipped). Holds and stops
+  fail on moved courses and with the m2 speed. Not ready to merge by the speed rule (build/archive/m2/f5/b5c.md).
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
