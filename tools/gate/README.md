@@ -90,6 +90,13 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   against ref_cf4b was FAIL (22 PASS, 4 FAIL, 2 parted), each difference judged in docs/FULL_PORT_PLAN.md, "b4f
   MERGED": map 1's x_m1_042, the ITEM marker's top row, on a course moved by timing (open: product or model); map
   2's start +50 ms (the set-up upload); holds and stops from D's VDP timing.
+  `ref_b6x_omsx22.tsv`: main's build after b6x (82f99b8: sat_buf's rows bounded, the turbo R crash of test101; the
+  camera's y never enters an empty front block, task_06's rows; game_x2.rom 087c2269..., its cheat build cc208512...,
+  openMSX 22.0; build/archive/m2/f5/b6x.md, run build/m2/f5/b6x/gate_x2; report.py needs build/conv/m27/drum.npz,
+  stage2.pieces and van.npz). Its verdict against ref_b6e was FAIL (21 PASS, 5 FAIL, 4 parted), judged in
+  docs/FULL_PORT_PLAN.md, "b6x MERGED": map 2's boss frames 13 of 26 (the known class, D in the van's band, other
+  moments dumped); the time-scripted walks moved course (item 1's code every tick, cy_block on maps 2 and 3); the
+  same-logic runs part at bm_on and a field slot, e_n3, x_n3 and x_n1 the same over every tick.
   `ref_b6e_omsx22.tsv`: main's build after b6e (0afaf59: the scroll's livelock behind map 2's stale ring columns
   fixed; checkframe's van model checks the van while its job writes the free page; game_f1.rom 59af2575..., its
   cheat build 5e44da01..., openMSX 22.0; build/archive/m2/f5/b6e.md, run build/m2/f5/b6e/gate_f1; report.py needs
@@ -206,7 +213,7 @@ them in the shell.
    and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
    glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_b6e_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_b6x_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference
