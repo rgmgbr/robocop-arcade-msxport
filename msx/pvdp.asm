@@ -79,25 +79,8 @@ PVF:       equ PVF_GC+13        ;   gn_rr, gc_*): another object's job may be ha
 
                                 ;   its commands (its rectangle repaired by x_pv_fix where they meet)
 
-; --- the map's start (sprites_init, the display off): no projectile the VDP's; D on (cf2g: in every map)
-x_pv_init:
-        ld hl,pv_due
-        xor a
-        ld (hl),a               ; (pv_due: off)
-        inc hl
-        ld (hl),a               ; (pv_sh)
-        inc hl
-        ld (hl),a               ; (pv_eb)
-        inc hl
-        ld b,4*PV_N
-pvi1:
-        ld (hl),0FFh            ; (no place)
-        inc hl
-        djnz pvi1
-        ld (pv_ly1),a           ; (cf2e: no box drawn)
-        ld a,080h
-        ld (pv_due),a
-        ret
+; --- the map's start: x_pv_init (no projectile the VDP's; D on), in msx/sprinit_far.asm (FAR7 since b6v: the
+; start-up code left FAR4 to give D room)
 
 ; --- (cf2g) the pictures, after the field's atlas (x_game_init: fo_init's upload covers lines 768-863): each
 ; kind's rows with pixels, 4 bpp, in its colour rows' colours, at its place (pv_ktab); IY kept
