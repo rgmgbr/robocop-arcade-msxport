@@ -2189,6 +2189,24 @@ pictures (the bike, the taker, the drum, D's projectiles) still draw over the pi
   between them) and 291 on the HB-F1XDJ; a write watchpoint on CE52h-CEABh saw none there. Within STK_DEEP 303: no
   cut. One painted run (lab run4, the HB-F1XDJ held at x 786) read 305; two runs of the same course with exact probes
   read 291 and no write below CEACh (not explained; I: the paint's instant). msx/ram.inc notes the measurement.
+- **b5c item 3, a scene to the bikes (T5-01 to T5-07 at run time):** scene `bw` (build/m2/f5/b5c/lab/b5clab.tcl,
+  sourced after tools/gate/gate.tcl; the cheat build's INVULN; round 2 from the start): bw_on T0 MAX PLAN drives him a
+  logic tick at a time: b4h's way past the upper floor (the bar, crate 7 crouched, its pickup, the drum at 848), right
+  off the upper floor onto the ledge at y 560, left off the ledges at 944 and 880 onto the lower floor (as MAME's walk
+  r4), then MAME's pilot (right 3, right + attack 2, crouch 1, crouch + attack 2; `{pilot face}`: turned to a bike
+  behind him). It reaches the lower street, the drum and crates at 1120-1184 (punched), both bikes and the boss point
+  (camera 1024, x 1496) by tick ~3100 (about 210 s); b6 extends the plan from there. Not in the gate: the cheat build,
+  230 s a run. Checked (Expert, HB-F1XDJ; 12 dumps at the bikes' action changes exact): T5-02 (both bikes jump when he
+  is within 72 px ahead: 1307 with him at 1240; 1361 with him at 1430), T5-03 (the turn at x <= camera + 48 / >
+  camera + 208, sound $40, 8 px a tick its way for 5 ticks, then action 6 at 6 px a tick towards him, frame 1, out of
+  the view), T5-05 (record 67 from the left behind him, +8 a tick; jumps over him 45 px up, 160 px, 20 ticks; its touch
+  the tick 11 after the jump: the bike loses 1, he is pushed back 32 px; his loss masked by INVULN), T5-06 (energy 9 on
+  Hard; his shots $1D, his punch $0B), T5-01 in part (from the right at 8 px a tick, the jump's sound $16 and 45 px:
+  the crates were broken before it came, so the crate jump from x 1271 and T5-04 were not met). T5-07 differs: the
+  kill shows the explosion's phases at D, D + 11, D + 22 (the arcade D, D + 2, D + 11, gone at D + 13), one wheel
+  object rising 12 px a tick with x fixed, none on the Expert's kill (no free slot, I): map 1's msx/bike.asm kill is
+  not the arcade's there (for b6 or map 2's audit). The 4 blocked ticks' restart was not met. The camera waited at
+  x 512 on the lower street's start for about 2,000 ticks (MAME 220: CM-02, for map 2's audit).
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
