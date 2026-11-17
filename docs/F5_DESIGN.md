@@ -844,6 +844,10 @@ picture fits one (7 to 16 rows, each drawn by one LMMM), so map 5's place is cho
     (1120, 711): an actor 1 is not built (6.9).
   - **Chosen:** the drum's own job with (a)'s home (the table above), in the VDP jobs' order as the grenade's (ed_job,
     6.5's rule, under every sprite and every other VDP object: their pictures put back over it as 6.2 item 6).
+- **As built (b4h):** the picture is the arcade's 32 x 47 (cells $AA8-$AAD from x - 15, y - 23): picture x 0-31 of
+  672-718 and cache x 0-31 of 719-765 (the 12 slots of rows 10-15, columns 0-1, held from the punch to its picture's
+  end), its boxes pixel-exact (the cache's copies LMMM), the scratch the street actor's whole 112 x 96 (its 42 slots
+  held by the drum while no actor holds them); $F's picture takes the same place, loaded mirrored at its punch.
 - **Weapon 2's pictures for D:** 10 pictures of 7-16 rows (107 rows of 16 px); map 2's only free page-3 rest that
   holds them is x 146-211 of 896-926 (52 x 31 and 18 x 15), packed exactly.
 - **b5's rubble and railings in front of RoboCop (SC-01/02):** no VRAM place: a VDP picture lies behind every

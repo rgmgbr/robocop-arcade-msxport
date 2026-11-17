@@ -47,6 +47,8 @@ VM_DUE:    equ 6                ; (F5's b3b) VBLs a mover's picture may stand be
                                 ; V9938 page build (bk_scroll)
 
 bk_clear:                     ; (bm_load: the stage's first tick) nothing drawn, nothing held
+        xor a                   ; (b4h: nor the flying drum's: msx/solids.asm x_sd_init clears its state)
+        ld (DF_ANY),a
         ld hl,BKR
         ld b,BKR_LEN
 bkc1:
@@ -79,6 +81,8 @@ bk_tick:
         ld a,(ed_job)
         cp 48
         jr c,bkt0
+        cp 64                   ; (b4h: 64 on, the flying drum's job: msx/drumvdp.asm)
+        jr nc,bkt0
         ld hl,bk_jt             ; (a job of its under way: one tick more)
         inc (hl)
         ret
@@ -166,10 +170,18 @@ bkt_job:
         ld a,(ed_job)
         or a
         ret nz
-        call bk_scroll          ; (the scroll's work first)
-        ret nz
         call bk_union           ; NZ: too far from the old one: that one off first
         jr nz,bkt_off
+        ld hl,(bk_ux)           ; (b4h: the flying drum's picture or job where its union is: it waits, the
+        ld a,(bk_uw)            ; fixed code's df_meet, before bk_scroll may ask a V9938 build to park)
+        ld b,a
+        ld a,(bk_uh)
+        ld e,a
+        ld a,(bk_uy)
+        call df_meet
+        ret nz
+        call bk_scroll          ; (the scroll's work first)
+        ret nz
         ld a,(bk_jt)            ; (the job's ticks: the next picture as far ahead)
         cp 4
         jr c,bkj1
@@ -929,7 +941,12 @@ bkf2:
         ret c
         call bk_step
         jr bkf1
+bks_df:
+        sub 16
+        jp df_step
 bk_step:
+        cp 16                   ; (b4h: 64 on, the flying drum's job: msx/drumvdp.asm)
+        jr nc,bks_df
         or a
         jp z,bj48
         dec a

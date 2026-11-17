@@ -7,7 +7,7 @@
 ; (B800h-BFFFh) holds for code anywhere in this bank.
         include "main_labels.inc"
         org FAR_AT
-j_bk_tick5:  jp bk_tick          ; (et_w0, ED-209's phase 0 in FAR: the motorcycle's box)
+j_bk_tick5:  jp bk_tick_d        ; (et_w0, ED-209's phase 0 in FAR: the motorcycle's box, then b4h's flying drum)
 j_bk_clear5: jp bk_clear         ; (bm_load in FAR: the stage's first tick)
 j_bk_feed5:  jp x_bk_feed        ; (x_ed_feed in FAR: the motorcycle's job, ed_job 48 on)
 j_fo_feed5:  jp fo_feed          ; (feed_step: the play-field objects' job, msx/fojob.asm)
@@ -38,3 +38,4 @@ GC_ISSUE:  equ vdp_cmd_go
         include "pground_far.asm"   ; (RoboCop on the ground of maps 2-7, FAR2's until room r1)
         include "knock.asm"     ; (RoboCop knocked back, FAR2's until room r1)
         include "m1far.asm"     ; (the ITEM marker, the grenade as a target: the map 1 fidelity step)
+        include "drumvdp.asm"   ; (b4h: the flying drum, SO-05)

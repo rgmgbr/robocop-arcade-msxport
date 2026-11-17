@@ -395,6 +395,12 @@ bk_feed_w:
         call mapa
         pop af
         jp bk_feed5
+f6_call:                        ; (b4h, FAR5's msx/drumvdp.asm) HL = an entry of FAR6: run with FAR6 at A000h, then
+        ld a,FAR6_BANK          ; FAR5 back (A spent; the flags, BC, DE, HL as the entry left them)
+        call mapa
+        call jp_hl
+        ld a,FAR5_BANK
+        jp mapa
 
 far4_go:                        ; (FAR2's set-up, msx/gameinit_far.asm) HL = an entry of FAR4 (msx/far4.asm,
         ld a,FAR4_BANK          ; the set-up bank): run with FAR4 at A000h, then FAR2 back (A spent)

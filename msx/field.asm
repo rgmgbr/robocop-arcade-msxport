@@ -202,6 +202,74 @@ fow9:
 ; runs over their box (fo_jmeet: msx/gren.asm gj_go, msx/boom.asm bm_tick): neither picture is ever
 ; taken into the other's background, nor changed under it (docs/F5_DESIGN.md 6.2's rule, its smallest
 ; form: the jobs wait instead of composing both).
+;
+; (b4h) The flying drum (msx/drumvdp.asm) is under every other VDP object: a grenade's, the explosion's and the
+; mover's jobs wait while its picture drawn, or its job's union while it runs, lies over their union (df_meet; a
+; play-field object's: msx/m1far.asm fo_gmeet), and its own job draws nothing where their pictures lie.
+df_meet:                        ; HL = a box's map x, A = its page line, B = its width, E = its lines: NZ when it
+        ld c,a                  ; meets the flying drum's picture or its job's union (DF_ANY 0, map 1: none;
+        ld a,(DF_ANY)           ; HL kept; the lines modulo 256)
+        or a
+        ret z
+        ld a,(ED_PH+6)          ; (ed_job: 64 on, the drum's job: its union, msx/ram.inc SDO_DF)
+        cp 64
+        ld a,(H_BLK+SDO_DF+2)
+        ld d,DF_H
+        jr c,dfmt1
+        ld a,(H_BLK+SDO_DF+9)
+        ld d,a
+        ld a,(H_BLK+SDO_DF+7)
+dfmt1:
+        sub c                   ; (the drum's line within the box's lines, or the box's within the drum's)
+        cp e
+        jr c,dfmt2
+        neg
+        cp d
+        jr nc,dfmt_n
+dfmt2:
+        push hl
+        ld a,(ED_PH+6)
+        cp 64
+        ld de,(H_BLK+SDO_DF)
+        ld a,(H_BLK+SDO_DF+3)
+        jr c,dfmt3
+        ld de,(H_BLK+SDO_DF+5)
+        ld a,(H_BLK+SDO_DF+8)
+dfmt3:
+        ld c,a                  ; (C: the drum's width, DE its x; B the box's)
+        or a
+        sbc hl,de
+        jr c,dfmt4
+        ld a,h
+        or a
+        jr nz,dfmt_p
+        ld a,l
+        cp c
+        jr dfmt5
+dfmt4:
+        ld a,l
+        cpl
+        ld l,a
+        ld a,h
+        cpl
+        ld h,a
+        inc hl
+        ld a,h
+        or a
+        jr nz,dfmt_p
+        ld a,l
+        cp b
+dfmt5:
+        pop hl
+        jr nc,dfmt_n
+        or 1
+        ret
+dfmt_p:
+        pop hl
+dfmt_n:
+        xor a
+        ret
+
 fo_jmeet:                       ; HL = a box's map x, A = its page line, B = its width, E = its lines: NZ
         push af                 ; while a field job runs (fo_busy) over its object's rectangle (C spoilt)
         ld a,(fo_busy)

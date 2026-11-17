@@ -34,6 +34,7 @@ j_sd_w2new6: jp x_sd_w2new      ; (shot_new, weapon 2, through msx/ramx.asm's st
 j_sd_w2d6:   jp x_sd_w2d        ; (rs_shots' end, w2_on, through msx/ramx.asm's stub) its two sprites (F5's b4c)
 j_ty_o1g:    jp x_ty_o1g        ; (o_gwalk, type $01) a wall met: a jump or a turn; a crate's top: walk off
 j_sd_w2pv6:  jp x_sd_w2pv       ; (x_game_init, after D's pictures, b4f) weapon 2's pictures for D (msx/solids.asm)
+j_df_tick6:  jp x_df_tick6      ; (b4h, msx/drumvdp.asm df_tick through f6_call) the flying drum's job's box (msx/drum6.asm)
 
 ; a record's fields
 TR_QUEUE:  equ 0                ; the spawner's queue: 0 the street, 1 up high, 2 the field slots; FFh none
@@ -1888,3 +1889,4 @@ tgk_n:
 
 ; --- maps 2-7's solids (F5's b4b)
         include "solids.asm"
+        include "drum6.asm"     ; (b4h: the flying drum's picture, slots and job's box)

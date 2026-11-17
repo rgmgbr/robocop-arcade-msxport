@@ -2085,6 +2085,19 @@ item 1, then item 7 (the user's yes), then the gate; items 2-6 go to the next st
   - the drum's flight (SO-05);
   - 6.2 item 6's full rule for a cell under the taker's box.
 
+**b4h item 1, the drum's flight (SO-05), built (branch b4h):** a punched drum $C becomes $F left of RoboCop, else $E,
+and flies 12 px a tick across and 6 up from its punch's tick until 256 px from the view's centre (msx/solids.asm
+df_start, df_fly; REA: solid_draw, solid_fly, solid_gone); its course is MAME walk r4's tick for tick (860/449 to
+1076/341). It is drawn by its own VDP job (msx/drumvdp.asm in FAR5, ed_job 64-70; msx/drum6.asm in FAR6 through the
+fixed f6_call), no sprite: the arcade's six cells $AA8-$AAD (the approved preview had five: $AAD, drawn by the arcade
+at 100 % in MAME's tick-390 snapshot, is added in the same colours), $F's 16-px columns each mirrored in place (MXC06's
+flip bit at the same dx), loaded at the punch into page 2's x 0-31 of 672-718, its cache at 719-765 (12 slots), the
+street actor's scratch (112 x 96). Under every other VDP object: not drawn where the mover's, a grenade's or the
+explosion's picture lies; their jobs wait for its picture (df_meet). checkframe's model draws it (.ramc's C1F6h on).
+Its job takes 52-96 ms of VDP on the V9938 and 38-59 ms on the V9958 (LMMM about 10 us a pixel): drawn every tick,
+the ticks doubled (lab 2), so its commands go one a feeder's call as every job's and its picture follows 1-3 ticks
+behind (build/archive/m2/f5/b4h.md).
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
