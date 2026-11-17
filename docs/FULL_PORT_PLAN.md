@@ -2645,6 +2645,43 @@ FAIL: 21 PASS, 5 FAIL, 4 parted, each judged below.
 - The rows probe on this gate: 41 rows at most (e_m3, p_m3), never over 43.
 
 
+**b6x MERGED (82f99b8), the user's two bugs in test101, the main thread's review (2026-11-17):**
+- The user: "test101: jogo travou no Turbo-R ... capture o crash"; "no mapa 2, nas caixas pouco antes de enfrentar a
+  van: se o robocop pular as caixas, ele some e volta" (the MSX2 and the MSX2+).
+- **The crash** (captured from the user's window: `reverse savereplay` and a state, build/m2/f5/b6x/crash): map 1,
+  camera 677, the FS-A1GT. robo_sprites' first pass gave the enemies a room of 32 rows after RoboCop's 19; their 25th
+  row was sat_buf's 44th (SB_ROWS 43) and wrote over ty_idx; en_move's hook then mapped bank 0 at A000h and ran it.
+  Since cf2 A (test96), on any machine at a crowded moment. The fix (6e530e3, the main thread's): the room is min(32,
+  SB_ROWS - n_robo), set after robo_rows. The proof (the agent's): the user's own keys (627 ticks) on a fresh FS-A1GT
+  reach 44 rows at tick 626 on test101's and main's builds and write ty_idx; none with the fix (43 at most); the gate's
+  courses peak at 40-41 rows. sat_buf's other writers are bounded.
+- **RoboCop over the crates:** not a vanish but a throw. On a crate he stands 32 px higher, the camera's y rose into
+  map 2's empty top block row, cx_block (task_06's x half) cut cam_x 766 -> 512 and r_clamp put him at the new edge,
+  x 1008: 254 px left with the view. The arcade's task_06 ($4170, REA) also stops a y move into an empty block (the
+  step cut to the 16-px line, that way locked); the port had only the x half. The fix: cy_block (msx/vscroll_far.asm,
+  FAR2 +91 bytes), maps 2 and 3. The proof: throws 3/11/11 (the Expert, the HB-F1XDJ, the FS-A1GT) -> 0; his rows
+  exact at every picture (643, 547, 1,417); checkframe exact 643/643 and 1,417/1,417, the HB-F1XDJ 231/547: 12 are
+  main's own 1 px at screen x 8 during the ledge's jump, 304 are **D's stale copy of the thrower $1D's projectile** at
+  x 44-58, y 114-134 from tick 1247 on (eb_tab 0-1 live, n_eb 0, pv_slot set; the camera now stands still there, and
+  main's course never did): the next step's item 0.
+- Seen, not checked: on crate 9 he does not go left onto crate 6 at the same height (map 2's audit, against the
+  arcade).
+- The ROMs: `make rom TAG=93` 087c2269..., the cheat build cc208512..., identical to the gated game_x2 and game_x2c.
+  `make test` OK.
+- The gate (build/m2/f5/b6x/gate_x2 against ref_b6e, report.py run again in MAIN): FAIL, 21 PASS, 5 FAIL, 4 parted.
+  - map 2's boss frames 13 of 26: the known class (D in the van's band), other moments dumped (the course 12-18 ticks
+    earlier);
+  - speed, holds and stops: the time-scripted walks (x_m1, c_m1, p_m1, c_m3, p_m3, x_m5) moved course at 20.5-60 s;
+    c_m3's -14.4 % is a course past map 3's stairs instead of up them;
+  - same logic: e_n3, x_n3 and x_n1 the same over every tick; e_n1, e_n2, x_n2 part at bm_on, x_n5 and e_n5 at a field
+    slot's gate.
+- **GATE REF NOW `ref_b6x_omsx22.tsv`.**
+- Cost: 432k tokens, 183 tool calls, and the main thread's capture.
+- Sent: **test103** (b1dd8c17..., cheat 5ac6652f...; TAG=103 from 82f99b8).
+- Next: b6f, the user's "Van completa": item 0 D's stale projectile above, then the van on two alternating pages with
+  D's projectiles and the grenades over it; then b6g, the riders.
+
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
