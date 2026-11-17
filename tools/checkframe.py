@@ -407,10 +407,12 @@ def main(argv: list[str]) -> int:
         return VIEW_Y + ((py - VIEW_Y) & 255) if vert else py
 
     def paste(y: int, x: int, pic, m) -> None:
-        # pic's pixels where m into the stage at (y, x), its rows past the map's last cut
+        # pic's pixels where m into the stage at (y, x), its rows past the map's last cut, and (b6c) its columns past
+        # the map's last: item D's shot at map x 1278 on map 2's boss point (its page box cut at x 255 as well)
         n = max(0, min(pic.shape[0], stage.shape[0] - y))
-        if n:
-            stage[y:y + n, x:x + pic.shape[1]][m[:n]] = pic[:n][m[:n]]
+        w = max(0, min(pic.shape[1], stage.shape[1] - x))
+        if n and w:
+            stage[y:y + n, x:x + w][m[:n, :w]] = pic[:n, :w][m[:n, :w]]
 
     def box_line(py: int) -> int:
         # a mover's page line as its map line (F5a's a8): its box lies in the rows the vertical maps' ring

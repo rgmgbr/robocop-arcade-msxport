@@ -2366,6 +2366,20 @@ unchanged on b6): its course on the same keys and seed shows no such park (0 in 
 fault latent. Fixed build: 0 of D's commands parked, 351 of D's commands cut by the VBL none with the request set, the 16
 map 3 dumps of c_m3 and e_m3 exact (build/archive/m2/f5/b6c.md).
 
+**b6c item 2, the boss in the gate (SC-01 at the boss; the van's pictures):** the strip at his boots (8 x 2 px by the
+rubble, piece 11's rows 6-7) was the product's, main's code (b5's msx/pieces.asm), not checkframe's model: pq_robo read
+set_comp + PC_SET with D left by pq_far (PC_XB1's high byte, 01h at the boss point), a byte 256 on that stays the same,
+so a new composition at the same place (2 and 3 while he stands and fights) kept the set's slots unmasked (lab: PC_MS
+slots 9-10 masked for composition 2, his boots' pair 10-11 in composition 3). Fixed: `ld d,0` (FAR7 +2 bytes). The boss
+scene is in the gate: tools/gate/boss.tcl (job `bs`, in the cheat list on the Expert and the HB-F1XDJ: round 2 to the
+clear and map 3, about 400 s, 8-9 s of real time), boss.py and report.py's rows "The boss scene (map 2)" and "Frames,
+map 2's boss" (10 pictures of the van, the way out, the clear's third tick, a run). checkframe's paste now cuts a picture
+at the map's right edge (D's shot at map x 1278 crashed it). Open: one picture (the Expert's way out, 1 px at (159,
+147)): the van's copy onto the shown page is page to page, which pv_chk leaves out, so it hides D's projectile till D's
+next job and D's cache keeps the background from before it; D's restore puts that back. Recording the copy for
+x_pv_fix (lab f3c) made it worse (17 and 477 px): x_pv_fix takes a write's source on page 3, the van's is on page 1.
+For the next step, with b6b's "D's projectiles over the van" (build/archive/m2/f5/b6c.md).
+
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 

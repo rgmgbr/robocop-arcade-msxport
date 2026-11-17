@@ -448,8 +448,9 @@ pq_robo:                        ; RoboCop: his rows (sat_buf on, n_robo), their 
         ret z
         ld a,(PCR+PC_SET)
         ld e,a
-        ld hl,set_comp
-        add hl,de
+        ld d,0                  ; (b6c: D was pq_far's, PC_XB1's high byte: a byte 256 on was read for the
+        ld hl,set_comp          ; composition, the same at each picture, so a new composition at the same place
+        add hl,de               ; kept the set's slots unmasked: the strip at his boots by the rubble, map 2's boss)
         ld a,(hl)               ; the composition the set holds
         cp (ix+0)
         jr z,pqr1
