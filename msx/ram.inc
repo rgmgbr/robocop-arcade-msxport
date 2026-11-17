@@ -579,7 +579,7 @@ clr_ev:    equ tc_slot+43      ; the stage's clear (msx/far2.asm x_ed_clr; in ED
 clr_vt:    equ tc_slot+49      ;   EDO): its next event, the VBLs since the silence (word), vbl_count at
 clr_vl:    equ tc_slot+51      ;   the last tick
 VN_XW:     equ tc_slot+64+2     ; (F5's b6, map 2's van: msx/van.asm VN, in the tile cache's RAM from its
-VN_PS:     equ tc_slot+64+200   ;   set-up on) its x (word); 2 bytes: a passenger in sprite slot 0, 1
+VN_PS:     equ tc_slot+64+200   ;   set-up on) its x (word); 2 bytes: sprite slot 0's, 1's crew (FFh a passenger, 1 a rider, 0 none)
 tc_ref:    equ tc_tile+2*TC_SLOTS ; TC_SLOTS: the clock's reference bits
 tc_hand:   equ tc_ref+TC_SLOTS ; the clock's hand
 fo_cur:    equ tc_hand+1       ; field.asm: the object whose job runs,

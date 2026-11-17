@@ -1,4 +1,4 @@
-; msx/van.asm (included by msx/far7.asm, run from FAR7_BANK at A000h; F5's b6): map 2's boss point and its
+; msx/van.asm (included by msx/far8.asm, run from FAR8_BANK at A000h; F5's b6, FAR8 since b6b): map 2's boss point and its
 ; boss, the van $0C (t02_map2 $95EE, van_spawn $9FDA, obj_0c $1D394; MAP2_TRUTH.md 1.6, 1.7 and 7;
 ; docs/F5_DESIGN.md 6.7, 6.8a, 7.6, 7.7). msx/ed209.asm (FAR) sends a map with a boss bank (st_bbank) here
 ; through the fixed code's bb_call: its tick (x_ed_tick, after the grenades, the motorcycle's picture and,
@@ -74,6 +74,8 @@ VB_X0:     equ 72               ; (the band's page x and lines: FP holds the sam
 VB_Y0:     equ 125
 VB_Y1:     equ 229
 VB_LINES:  equ 32               ; the pieces' lines loaded a tick (544 lines, 13.7 KB: 17 ticks)
+VN_WT:     equ VN_PS+2          ; (b6b) the ticks the passengers have waited for an enemy of the arena in the
+VN_WAIT:   equ 200              ;   street slot, in the view; at VN_WAIT it goes (the map's end never waits on it)
         if VN_LEN+64 > 512
         error "msx/van.asm: the van's state past tc_slot's 512 bytes"
         endif
@@ -176,10 +178,13 @@ vi1:
         xor a
         ld (VN_PS),a
         ld (VN_PS+1),a
-        ld bc,1*256+VC_R1       ; its two riders (van_spawn): the first to the slot up high, the second to the
-        call vn_queue           ; street's (docs/F5_DESIGN.md 7.6), placed from the van when they come
-        ld bc,0*256+VC_R1+1
-        jp vn_queue
+        ld (VN_WT),a
+        ld (sp_q),a             ; (b6b, the crew's rule) the arena's enemies still waiting for a sprite slot
+        ld (sp_q+SPQ_LEN),a     ; never come (none may start a mover: its home's hold writes the tile cache's
+        ld bc,1*256+VC_R1       ; RAM, the van's); its two riders (van_spawn) wait for the slot up high, the
+        call vn_queue           ; first then the second (one rider on the roof at a time; the street slot is
+        ld bc,1*256+VC_R1+1     ; the passengers': a rider there would hold it for good, the map's end with
+        jp vn_queue             ; it), placed from the van when they come
 
 vn_queue:                       ; C = a child's record, B = its sprite slot: into the slot's queue (sq_push,
         push bc                 ; the camera of the moment)
@@ -195,6 +200,21 @@ van_life:
         ld a,(vn_on)
         or a
         ret z
+        ld c,1                  ; (b6b, the crew's rule) each sprite slot the crew waits for: the slot up high,
+        call vn_evict           ; then the street slot, where the passengers (the map's end) wait VN_WT ticks
+        ld c,0                  ; at most for an enemy of the arena that stays in the view (the arcade's own:
+        call vn_evict           ; a street thug that bounced off him on Hard stands for good, vx 0; obj_run_c
+        ld hl,VN_WT             ; $59CA clears +$A at the bounce's end)
+        jr z,vl_w0
+        inc (hl)
+        ld a,(hl)
+        cp VN_WAIT
+        jr c,vl_w1
+        xor a
+        ld (sl_blk),a           ; (its en_on 0)
+vl_w0:
+        ld (hl),0
+vl_w1:
         ld hl,vn_fl             ; (the hit's flash: the damage's tick and the next)
         ld a,(hl)
         or a
@@ -467,15 +487,8 @@ vun2:
         inc a
         ld (vn_np),a
         add a,VC_R1+1
-        ld c,a                  ; C = its record
-        push bc
-        call sp_rec             ; (its slot by the spawner's rule: sp_slot)
-        ld a,(ix+0)
-        call sp_slot
-        ld a,c
-        pop bc
-        ret c
-        ld b,a
+        ld c,a                  ; C = its record, B = the street slot (every passenger, $01 v4's too: the
+        ld b,0                  ; slot up high is the riders')
         jp vn_queue
 vu_end:
         ld a,(ED_PH)            ; (once)
@@ -487,10 +500,12 @@ vu_end:
         ld hl,VN_PS+1
         ld de,sl_blk+SL_LEN
         call vue_s
-        ld a,(VN_PS)
-        ld hl,VN_PS+1
-        or (hl)
-        ret nz
+        ld a,(VN_PS)            ; (FFh a passenger, 1 a rider: msx/enemies.asm vb_spawn)
+        inc a
+        ret z
+        ld a,(VN_PS+1)
+        inc a
+        ret z
         ld c,0                  ; none waiting in the street's queue or the one up high
         call vue_q
         ret nz
@@ -551,6 +566,50 @@ vuq2:
         jr vuq1
 vuq_yes:
         or 1
+        ret
+
+vn_evict:                       ; (b6b) C = a sprite slot: while one of the crew waits for it, an enemy of the
+        call spq_of             ; arena holding it gives it up when it is wholly out of the locked view (its
+        ld a,(hl)               ; sprite's 16 px each side of its x): the arcade keeps it off the screen
+        or a                    ; (obj_after removes it 128 px out), but no slot can wait for an enemy no
+        ret z                   ; shot can reach (b6's deadlock: a street thug 23 px left of the view). NZ:
+        ld hl,VN_PS             ; one of the arena holds it in the view while the crew waits; else Z
+        ld b,0
+        add hl,bc
+        ld a,(hl)
+        or a
+        jr nz,vev_z             ; (the crew's own: a rider, a passenger)
+        ld hl,sl_blk
+        dec c
+        jr nz,vev1
+        ld hl,sl_blk+SL_LEN
+vev1:
+        ld a,(hl)               ; (en_on)
+        or a
+        ret z
+        push hl
+        ld de,SL_X
+        add hl,de
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ex de,hl                ; HL = its x
+        ld de,(cam_x)
+        or a
+        sbc hl,de               ; its x - the camera (the view: 256-511; unsigned: left of the camera is big)
+        ld de,256-16
+        sbc hl,de
+        pop de
+        jr c,vev_out            ; x + 16 left of the view's first pixel
+        ld bc,256+32
+        sbc hl,bc
+        ret c                   ; (x - 16 within the view)
+vev_out:
+        xor a
+        ld (de),a               ; (en_on 0: gone, as obj_after's removal)
+        ret
+vev_z:
+        xor a
         ret
 
 vn_wheels:

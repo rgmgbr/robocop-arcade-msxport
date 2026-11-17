@@ -23,7 +23,7 @@ BANKS = ("main", "far", "far2", "far3", "ram2", "snd")    # every build's labels
 # the far banks a build has only when its labels say so (FAR<n>_BANK, n = 4 to 7: room r1 opened FAR4
 # and FAR5 on 2026-11-14, F5a's type bank is FAR6, map 2's boss FAR7): test92 and the builds before r1
 # have none of them
-FAR_OPT = ("far4", "far5", "far6", "far7")
+FAR_OPT = ("far4", "far5", "far6", "far7", "far8")
 # the maps 2-7 code overlay (F5a's a4: tools/mkrom.py --ramx, run from MAPRAM at RAMX_AT): its code file
 # lies in RAM2's bank at RAMX_SRC - 8000h, in a build whose labels have RAMX_SRC
 RAMX = "ramx"
