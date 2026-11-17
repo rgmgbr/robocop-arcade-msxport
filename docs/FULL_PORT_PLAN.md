@@ -2700,6 +2700,37 @@ FAIL: 21 PASS, 5 FAIL, 4 parted, each judged below.
   1 px at x 8 at the ledge); the fix 536 of 548 (the same 12), the two grenades' boxes meeting in 6 pictures, all
   exact; the Expert 635/635, the FS-A1GT 1,417/1,417 (their courses never brought the two grenades together).
 
+**b6f item 0 MERGED (590cc23), the main thread's review (2026-11-17):**
+- Read: msx/gren.asm's new steps (gn_ocmd and gn_clip: the stack on every way out, the 127-px and 8-bit line
+  bounds; slot 1 drawn over slot 0, as checkframe pastes them; gn_nf's frame masked with 3 wherever it is read) and
+  checkframe's steps 32-43 (the union unchecked through 42). The picture off now costs two more box copies (the page
+  shown and the cache into the scratch), under 1 ms of the VDP's time.
+- The ROMs: `make rom TAG=93` 4754a7ad..., the cheat build (CHEAT=1 INVULN=1) 8097b354..., identical to the gated
+  game_g0 and game_g0c. `make test` OK.
+- The gate (build/m2/f5/b6f/gate_f against ref_b6x, report.py run again in MAIN): FAIL, 26 PASS, 3 FAIL, 1 parted.
+  - map 2's boss frames 13 of 26: the known class. Its cause (b6f, inferred from the code): the van's last copy goes
+    from page to page, pv_chk takes it for a page build and records nothing, so D neither redraws its shots over the
+    van nor takes their caches again.
+  - e_m5 54-92 (the Expert, map 5): one hold of 6 passes (a 401-ms tick) at camera 454, while the five field objects'
+    jobs ran one after another (fo_busy 5, 1, 2, 3, 4; b_state 2). The field objects' jobs come first in the scroll's
+    VDP feed (msx/scroll.asm 218-237), so the page the camera needed waited behind them. The course had moved (the
+    camera 4-6 px behind at 60 and 66 s, a grenade in flight at 66 s); b6f's two box copies cannot make 300 ms.
+    Judged a worst case of main's V9938 page build that this course met, not b6f's; ref_b6x holds no hold over 3
+    passes. **For the perf step: on the V9938 the page the camera needs must not wait behind the field objects' jobs.**
+  - same logic: x_f5 parts at tick 465 at fo_free (the known VDP gate); the other 7 the same over every tick.
+- **GATE REF NOW `ref_b6f_omsx22.tsv`** (e_m5's row holds that hold: the perf step must bring it down).
+- Cost: 430k tokens and 166 tool calls for item 0 alone (the brief's 0.1M; the cause was not the one b6x named, and
+  b6x's lab course had to be rebuilt).
+- **Item 1, the van on two alternating pages, not started:** b6f estimates 1.0-1.6M (the user approved 0.6-1.0M).
+  D (pvdp, FAR4) and the grenades (gren, FAR) keep one cache a box for one shown picture; on two pages the van's area
+  differs between them. What it needs: their copies onto both pages outside the van's area, inside it drawn by the
+  van's job over its picture with their caches taken again before the flip; FAR4's start-up code (scrinit_far,
+  sprinit_far) moved out first. VRAM: pieces 13,696 + the clean band 9,568 bytes, page 2's room at the boss 22.5 KB
+  (0.8 KB short; the display pages' unseen lines 0-33 and 234-255 hold 7 KB each). The user's call.
+- Open from b6x, still: the V9958's 1 px at screen x 8, y 66-67, during the ledge's jump on map 2 (12 pictures on the
+  HB-F1XDJ; main has it): for map 2's audit, with crate 9 to crate 6.
+- Sent: **test104** (TAG=104 from 590cc23).
+
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
