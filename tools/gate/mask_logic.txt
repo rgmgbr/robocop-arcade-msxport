@@ -171,3 +171,10 @@ x_end+*
 @PAL_RAM+SDR_OBJ+SO_MP+176..PAL_RAM+SDR_OBJ+SO_MP+176
 @PAL_RAM+SDR_OBJ+SO_MP+192..PAL_RAM+SDR_OBJ+SO_MP+192
 @PAL_RAM+SDR_OBJ+SO_MP+208..PAL_RAM+SDR_OBJ+SO_MP+208
+# (b4h) the flying drum's picture (msx/drumvdp.asm, msx/drum6.asm): the box drawn and the job's union at H_BLK +
+# SDO_DF, its VRAM picture's facing, its slots, its box wanted and the job's box (PAL_RAM + SDR_DF + DFL_PIC on); its
+# flight (DFL_ON .. DFL_F) is logic and stays compared. By numbers (SDO_DF 118, SDR_DF 608, DFL_PIC 6 .. DFL_JF 19;
+# DF_ANY at PV_END): b4g's ROMs have no such labels
+@H_BLK+118..H_BLK+127
+@PAL_RAM+614..PAL_RAM+627
+@PV_END..PV_END
