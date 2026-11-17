@@ -2379,6 +2379,13 @@ at the map's right edge (D's shot at map x 1278 crashed it). Open: one picture (
 next job and D's cache keeps the background from before it; D's restore puts that back. Recording the copy for
 x_pv_fix (lab f3c) made it worse (17 and 477 px): x_pv_fix takes a write's source on page 3, the van's is on page 1.
 For the next step, with b6b's "D's projectiles over the van" (build/archive/m2/f5/b6c.md).
+- **b6c's gate** (build/m2/f5/b6c/gate_b6c against ref_b5; game_b6c 3fe8c074..., game_b6cc 43808c38...): FAIL, 22 PASS,
+  4 FAIL, 4 parted. Maps 1, 2, 3 and 5's pictures exact (61/61, 92/92: c_m3 exact), the light and the cheat chain; the
+  boss scene reaches the clear and map 3 on both machines, its frames 25 of 26 (the open pixel above). Map 2's m2 window
+  as ref_b5's (Expert 14.8, HB-F1XDJ 17.9, FS-A1GT 28.7, C-BIOS MSX2 14.8 ticks/s); map 1's timing rows, e_m3's gap and
+  e_m5's pictures/s (ticks/s 17.4 against 14.3): moved courses (I). Same logic: e_n3, e_n5, x_n2, x_n3 over every tick;
+  e_n1 (1089), x_n1 (860), e_n2 (371), x_n5 (443) part at known VDP gates. Items 3 ($19 + $1A: MAME's gap 36 us) and 4
+  (VN-20's mask) not started.
 
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
