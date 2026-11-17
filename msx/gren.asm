@@ -346,6 +346,14 @@ gj_go:
         ld a,(gn_uy)
         call fo_jmeet
         jp nz,gj_wait
+        ld hl,(gn_ux)           ; (b4h: the flying drum's picture or job there: it waits, msx/field.asm df_meet)
+        ld a,(gn_uw)
+        ld b,a
+        ld a,(gn_uh)
+        ld e,a
+        ld a,(gn_uy)
+        call df_meet
+        jp nz,gj_wait
         xor a
         ld (gn_part),a
         ld a,32

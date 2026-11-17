@@ -706,6 +706,7 @@ pv_w2k:    equ pv_sb+6         ; (b4f) the aim (0-4) of weapon 2's pictures D dr
                                ;   from the last job's start; FFh: no picture of weapon 2's in this map's VRAM
                                ;   (msx/solids.asm x_sd_w2pv), its sprites left out as before
 PV_END:    equ pv_sb+7
+DF_ANY:    equ PV_END          ; (b4h) the flying drum's picture on the pages or its job under way (msx/drumvdp.asm)
 ; maps 2-7's solids (F5's b4b, msx/solids.asm). No new name lies over bytes the same-logic check compares
 ; (tools/gate/trram.py names bytes by labels: map 1's words lie in MAPRAM): their state is addressed from
 ; H_BLK and PAL_RAM by offsets (SDO_*, SDR_*); their count is the byte after cr_jk, cr_jk+1 (E9FFh: 0 none,
@@ -735,7 +736,33 @@ SO_HP:     equ 13              ;   a bar's energy,
 SO_HIT:    equ 14              ;   1: this punch has hit it,
 SO_HID:    equ 15              ;   a bar killed: its ticks hidden (its ground stays)
 SO_LEN:    equ 16
-        if (H_BLK+SDO_PT+2*SD_MAX > MAPRAM+512) | (PAL_RAM+SDR_MSK+192 > BITREV)
+; (b4h) the flying drum, SO-05 (msx/solids.asm df_start, df_fly, df_want; msx/drumvdp.asm), by offsets as the
+; solids' state: its logic at PAL_RAM + SDR_DF (not dumped), its picture drawn and its job's union at H_BLK + SDO_DF
+; (the dumps' .ramc: tools/checkframe.py draws it); DF_ANY (after item D's bytes, F37Eh): its picture on the pages
+; or its job under way (0 in map 1: df_meet's test, the fixed code's)
+SDR_DF:    equ SDR_MSK+192     ; PAL_RAM + SDR_DF (CB60h):
+DFL_ON:    equ 0               ;   1: it flies ($E or $F), else 0,
+DFL_X:     equ 1               ;   its world x and y (words),
+DFL_Y:     equ 3
+DFL_F:     equ 5               ;   0: $E (flying right), 1: $F (left, each 16-px column drawn mirrored),
+DFL_PIC:   equ 6               ;   the facing its VRAM picture holds (FFh: none),
+DFL_HOLD:  equ 7               ;   1: its tile slots held,
+DFL_OBJ:   equ 8               ;   the solid it was (its cells cleared before its first picture),
+DFL_NX:    equ 9               ;   the box wanted (df_want): its map x (word), first page line, width (0: not
+DFL_NY:    equ 11              ;   shown), its first column in the 32-px picture
+DFL_NW:    equ 12
+DFL_NS:    equ 13
+DFL_JX:    equ 14              ;   the job's box (msx/drumvdp.asm df_tick: the box wanted at its start, none
+DFL_JY:    equ 16              ;   where another VDP object's picture lies), as the box wanted, and its facing
+DFL_JW:    equ 17
+DFL_JS:    equ 18
+DFL_JF:    equ 19
+DFL_LEN:   equ 20
+SDO_DF:    equ SDO_PT+2*SD_MAX ; H_BLK + SDO_DF (C1F6h): the box drawn: map x (word, FFFFh none), first page line,
+                               ;   width, its first column in the picture (bit 7: $F's); the job's union: map x
+                               ;   (word, even), first page line, width, lines
+DF_H:      equ 47              ; its lines (tools/msxdrum.py DF_ROWS: msx/drumvdp.asm checks it)
+        if (H_BLK+SDO_DF+10 > MAPRAM+512) | (PAL_RAM+SDR_DF+DFL_LEN > BITREV)
         error "msx/ram.inc: the solids' state past C1FFh, or their tables past BITREV"
         endif
 ; The stack (msx/equ.inc STK_TOP, F5's b4c): from restart on under the interrupt routine, CE52h-CFCEh. Up to
@@ -757,7 +784,7 @@ SO_LEN:    equ 16
 ; cf4c (the split's planner and passes in FAR, the colour writers' RAM hooks): 279-301 bytes on the same-logic
 ; replays of maps 1, 2, 3 and 5 on the Expert and the HB-F1XDJ, painted at the first tick (build/archive/m2/cf/cf4b.md)
 STK_DEEP:  equ 303
-        if (PV_END > 0F380h) | (cmd_bh-last_cmd-18) | (STK_TOP-STK_DEEP-32 < PCM_ISR+PCM_ISR_MAX) | ((w2_col&255)+32 > 256)
+        if (DF_ANY+1 > 0F380h) | (cmd_bh-last_cmd-18) | (STK_TOP-STK_DEEP-32 < PCM_ISR+PCM_ISR_MAX) | ((w2_col&255)+32 > 256)
         error "msx/ram.inc: the variables past F37Fh (PV_END), last_cmd .. cmd_bh not 19 bytes, under 32 bytes between the stack's deepest (STK_TOP - STK_DEEP) and PCM_ISR's routine, or w2_col across a page"
         endif
 BM_ON:     equ ED_PH+2         ; (bm_on: 0 in ED-209's phases, its count's high byte)
