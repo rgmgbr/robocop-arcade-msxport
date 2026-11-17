@@ -2215,6 +2215,46 @@ pictures (the bike, the taker, the drum, D's projectiles) still draw over the pi
   left edge the work the overflow skipped (b5b's -4.0 % and -4.2 % were measured with it skipped). Holds and stops
   fail on moved courses and with the m2 speed. Not ready to merge by the speed rule (build/archive/m2/f5/b5c.md).
 
+**b5 MERGED (5ef1ad8), with b5b and b5c, the main thread's review (2026-11-17):**
+- Main's build after the merge: `make m27level STAGE=2`, then `make rom TAG=93` (32fa28f8...) and the cheat build
+  (84a0534e...), both the gate's ROMs byte for byte; `make test` 121 OK.
+- **What came in:**
+  - SC-01: the 13 pieces drawn into map 2's layers (stage2.pieces);
+  - SC-02: masked sprite patterns (msx/pieces.asm in the new bank FAR7, pc_fuse in fixed code, the masks pre-shifted
+    in ROM in their own bank);
+  - the motorcycle's map 2 rules (msx/bike2.asm, FAR7);
+  - the lab scene `bw`, which reaches the bikes and the boss point (build/m2/f5/b5c/lab/b5clab.tcl; the cheat build,
+    235 s a run).
+- **The gate's FAIL rows judged** (against ref_b4h: 21 PASS, 3 FAIL, 4 parted):
+  - every picture exact (61 + 92 + 20 + 8) and the VDP rules PASS; the replays as b5b's (e_n2, e_n3, e_n5 and x_n3
+    over every tick, the others part at known VDP gates);
+  - **speed, accepted for now as a debt:** map 2's m2 window runs 5.9 % fewer ticks a second on the Expert and 6.5 % on
+    the C-BIOS MSX2 (2.2-4.3 % on the others), past the gate's 5 %. The cause is the pieces' pass: with the pass off,
+    the Expert runs at 15.5, the reference's speed. It was merged so that b6 could start this night. The perf step
+    cuts it first (b5b.md, "What 2 % would take"; b5c: RoboCop's rows when two pieces are near take the general pq_row
+    path);
+  - holds and stops: the moved courses and the m2 speed.
+- **Open, for map 2's audit:**
+  - one m2k picture on the Expert (47.5-47.8 s) with 5 tile pixels wrong at (96-98, 157-158), outside the pass's
+    writes: check main's build in the same scene;
+  - the camera's wait at the lower street's start: about 2,000 ticks in the bw scene against MAME's 220 (CM-02);
+  - T5-07: the bike's kill keeps map 1's rhythm (D, D+11, D+22 against the arcade's D, D+2, D+11);
+  - T5-01's crate jump, T5-04, and the restart after 4 blocked ticks: built, but not met in a run.
+- **For b6b:** the pieces drawn over the VDP's pictures (the first taker on rubble 1, the bike's wheels, the drum, the
+  explosions, D).
+- **The stack:** 303 at most (b5c: an SP condition over every instruction; one painted HB-F1XDJ run read 305, not
+  reproduced).
+- **Room left** (cheat build in brackets):
+  - fixed code 350 (327);
+  - FAR 286, FAR2 734, FAR3 332 (272), FAR4 17 (16), FAR5 52, FAR6 62, FAR7 4,686;
+  - RAM2 21, RAM3 3, F350h-F37Fh 1, MAPRAM's pieces' block 139 of 140;
+  - the ROM 182 of 256 banks.
+- The gate's reference is now tools/gate/ref_b5_omsx22.tsv. report.py needs build/conv/m27/drum.npz and stage2.pieces
+  (`make m27drum`, `make m27level STAGE=2`).
+- **TEST99 SENT** (build/msx/ROBOCOP_ARCADE_test99.ROM c4805584..., cheat 7f837170...; TAG=99 from 5ef1ad8).
+- Costs: b5 540k, b5b 631k, b5c 437k.
+
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),

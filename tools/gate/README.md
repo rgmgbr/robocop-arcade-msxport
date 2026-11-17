@@ -89,6 +89,14 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   against ref_cf4b was FAIL (22 PASS, 4 FAIL, 2 parted), each difference judged in docs/FULL_PORT_PLAN.md, "b4f
   MERGED": map 1's x_m1_042, the ITEM marker's top row, on a course moved by timing (open: product or model); map
   2's start +50 ms (the set-up upload); holds and stops from D's VDP timing.
+  `ref_b5_omsx22.tsv`: main's build after b5, b5b and b5c (5ef1ad8: map 2's rubble and railings in front of the
+  sprites, the motorcycle's map 2 rules; game_b5c.rom 32fa28f8..., its cheat build 84a0534e..., openMSX 22.0;
+  build/archive/m2/f5/b5.md, b5b.md and b5c.md, run build/m2/f5/b5c/gate_b5c; report.py needs build/conv/m27/drum.npz
+  and stage2.pieces, from `make m27drum` and `make m27level STAGE=2`). Its verdict against ref_b4h was FAIL (21 PASS,
+  3 FAIL, 4 parted), each difference judged in docs/FULL_PORT_PLAN.md, "b5 MERGED":
+  - map 2's m2 window runs 5.9 % (the Expert) and 6.5 % (the C-BIOS MSX2) fewer ticks a second: the pieces' pass,
+    accepted until the perf step;
+  - the time-scripted walks moved course.
   `ref_b4h_omsx22.tsv`: main's build after b4h (c20d325: the drum's flight, drawn by its own VDP job; game_b4h.rom
   52394077..., its cheat build 65b76c11..., openMSX 22.0; build/archive/m2/f5/b4h.md, run build/m2/f5/b4h/gate_b4h;
   report.py needs build/conv/m27/drum.npz, from `make m27drum`). Its verdict against ref_b4g was FAIL (21 PASS,
@@ -182,7 +190,7 @@ them in the shell.
    and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
    glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_b4h_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_b5_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference
