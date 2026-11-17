@@ -2168,6 +2168,20 @@ pictures (the bike, the taker, the drum, D's projectiles) still draw over the pi
   lab builds m4, m5, m8 fail them too). Map 2's m2 rows within 5 % (Expert -4.0 %, HB-F1XDJ -2.2 %, FS-A1GT -3.0 %,
   C-BIOS MSX2 -4.2 %, MSX2+ -3.5 %); speed/stops FAIL only on moved courses as b5's gate; same logic e_n2, e_n3, e_n5,
   x_n3 over every tick. Item 3 not started; the stack not measured. Not ready to merge (build/archive/m2/f5/b5b.md).
+- **b5c item 1, the left-walk fault (SC-02; branch b5; build/archive/m2/f5/b5c.md):** the cause, by a probe of the
+  pass's decisions (lab run1): RoboCop's pass ended at pq_far every picture of the left walk, PC_XB0 7FFFh and
+  PC_XB1 8000h in RAM. pq_view starts the band of x near the pieces at 7FFFh/8000h and takes its min and max by the
+  sign of a 16-bit difference: with both pieces in view left of the plane's 64 (sx -48 and 0: sx - 64 < 0) the
+  difference overflowed, PC_XB0 was never lowered, and pq_far skipped every owner near them (no slot masked yet: no
+  work). The fix: the band starts at +4000h/-4000h (no difference overflows; 2 bytes). PC_XB1 had never been raised
+  either, so owners right of every piece are now skipped as b5b meant. The lab widened (lab run2, msx/pieces.asm
+  unchanged otherwise): m2, m2s and m2k on the Expert (V9938: the plane moves with R#18) and the HB-F1XDJ (V9958),
+  a dump for each picture that writes a row while one of its classes has fewer than 6: RoboCop, the hostage, a thug;
+  pieces within 64 px of the plane's left edge, the middle, the right edge; the camera locked and moving; early-clock
+  rows; restores; the pair's other layer: 221 dumps, 220 exact (the left walk's 52, 54, 56 s on both machines
+  among them); CHECKFRAME_NOPIECES=1 fails 182. The one other picture (m2k on the Expert, 47.5-47.8 s) differs in
+  5 tile pixels at (96-98, 157-158), a 4 x 2-px VRAM rectangle away from every piece, not a pattern the pass writes:
+  open for map 2's audit.
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 

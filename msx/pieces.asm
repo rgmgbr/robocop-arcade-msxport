@@ -235,10 +235,10 @@ pqv_fw:                         ; on while the pieces up to the first all lie le
         ld (PCR+PC_FIRST),a
         jr pqv_fw
 pqv_scan:
-        ld hl,07FFFh            ; (the band of x empty)
-        ld (PCR+PC_XB0),hl
-        inc hl
-        ld (PCR+PC_XB1),hl
+        ld hl,04000h            ; (the band of x empty. b5c: its ends start at +/-4000h, not 7FFFh/8000h: the
+        ld (PCR+PC_XB0),hl      ; min/max below and pq_far read the sign of a 16-bit difference, and against
+        ld hl,0C000h            ; 7FFFh a column left of the plane's 64 (sx - 64 < 0) overflowed and never
+        ld (PCR+PC_XB1),hl      ; lowered PC_XB0: every owner near it was skipped, SC-02's left walk)
         ld hl,(PCR+PC_BLOB)
         ld b,a
         ld a,(hl)
