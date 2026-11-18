@@ -89,6 +89,7 @@ isr_own:   equ VARS+151        ; 1: our interrupt routines take the interrupts (
 sh_tab:    equ VARS+152        ; NSHOTS x 4: the shots' rows (y, x, pattern, kind; y HIDE_Y: none)
                                ; (VARS+164 to +167: r_kfrom, r_kv above)
 last_cmd:  equ VARS+168        ; 15 bytes: the VDP command issued last, its band (msx/vdp.asm)
+cmd_own:   equ VARS+183        ; (b6w) 1: last_cmd is map 2's van's (vf_own as vdp_cmd_go took it; parked with it)
 cmd_left:  equ VARS+184        ; word: the lines of a cut command after the band under way
 cmd_bh:    equ VARS+186        ; its bands' lines
 cmd_gate:  equ VARS+187        ; 1: no command may start (from the split's R#18 to the VBL's writes)
@@ -580,6 +581,9 @@ clr_vt:    equ tc_slot+49      ;   EDO): its next event, the VBLs since the sile
 clr_vl:    equ tc_slot+51      ;   the last tick
 VN_XW:     equ tc_slot+64+2     ; (F5's b6, map 2's van: msx/van.asm VN, in the tile cache's RAM from its
 VN_PS:     equ tc_slot+64+200   ;   set-up on) its x (word); 2 bytes: sprite slot 0's, 1's crew (FFh a passenger, 1 a rider, 0 none)
+VF_DL:     equ tc_slot+64+210   ;   (b6v) VF_DN rectangles of the hidden page (page x, width, first line, lines) to copy
+VF_DN:     equ 8                ;   from the page shown before the van's flip (vf_hcopy, msx/van.asm vf3)
+vf_dn:     equ tc_slot+64+209   ;   the rectangles in VF_DL (VF_DN at most: the last one grows to hold more)
 VN_WO:     equ VN_PS+3          ;   (b6b) the street slot's passenger: the ticks left of its way out (msx/van.asm x_vb_run)
 tc_ref:    equ tc_tile+2*TC_SLOTS ; TC_SLOTS: the clock's reference bits
 tc_hand:   equ tc_ref+TC_SLOTS ; the clock's hand
@@ -623,6 +627,21 @@ ERAM_END:  equ xf_v0+1
 ED_PH:     equ ERAM_END        ; ED-209's phase (msx/ed209.asm: its state from here to RAM2_AT)
 ex_job:    equ ERAM_END+19     ; ED-209's picture's job (its steps 1-11), apart from the one job
                                ; (ED_PH+6, ed_job) since test70: the feeder takes their commands by turns
+vf_on:     equ ERAM_END+21     ; (b6v) 1: map 2's van on two alternating pages (msx/van.asm), from the set-up's
+                               ;   copy of the arena onto the page not shown to the map's end: both display
+                               ;   pages show the arena; d_page the one shown (on the V9958 too, R#26 32 x it,
+                               ;   d_base the camera's x), the other the hidden page every VDP object copies
+                               ;   onto as well (gn_copy's and fo_where's "page being built")
+vf_job:    equ ERAM_END+22     ; 1: the van's job draws the hidden page within vf_ux..vf_uh (page x, width,
+vf_ux:     equ ERAM_END+23     ;   first line, lines): another object's copy onto the hidden page that meets
+vf_uw:     equ ERAM_END+24     ;   it is left out and its rectangle kept in VF_DL (vf_hcopy), for the job's
+vf_uy:     equ ERAM_END+25     ;   last step to copy from the page shown, outside the rectangle
+vf_uh:     equ ERAM_END+26
+vf_win:    equ ERAM_END+27     ; 1 from the van's flip until the VBL shows it (msx/isr.asm clears it): the page
+                               ;   that was shown is still on screen, so the van's next job, item D's job and
+                               ;   a grenade's wait; the job's rectangle (vf_job) stays kept out of that page
+vf_own:    equ ERAM_END+28     ; 1: the van's own commands (msx/vdp.asm pv_chk records none)
+                               ; (ERAM_END+21 to +28: zeroed with ED_PH's bytes at each map's start)
 GNR:       equ 0F200h          ; the grenades' state (msx/gren.asm; F200h-F37Fh hold no stack since F5's b4c)
 GN_ANY:    equ GNR+24          ; a grenade's picture on the pages: the crates' redraw waits (feed_step)
 SNDR:      equ 0F240h          ; the sound's (msx/sound.asm; F240h-F2CFh)
@@ -691,7 +710,8 @@ pv_due:    equ W2_END          ; bit 7: D on in this map (x_pv_init); bit 0: the
                                ;   (its projectiles stood a picture), bit 2 a switch-in not drawn (checkframe
                                ;   fails a dump with either); cf2e: bit 3 D's own commands under way (none
                                ;   recorded), bit 4 another object's command recorded (it met D's boxes' lines:
-                               ;   x_pv_fix repairs them once it is done)
+                               ;   x_pv_fix repairs them once it is done); b6v: bit 5 the van's last step's
+                               ;   own repair (msx/van.asm vf3: its rectangle, page to itself, a write)
 PV_FLAGS:  equ 6
 pv_sh:     equ W2_END+1        ; bit k: his shot k drawn by the VDP for the rest of its life
 pv_eb:     equ W2_END+2        ; bit k: bullet k likewise

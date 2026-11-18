@@ -1,5 +1,5 @@
-; msx/sprinit_far.asm (included by msx/far4.asm since room r1; msx/far2.asm's until then, msx/far.asm's
-; until test70): the sprite tables at the
+; msx/sprinit_far.asm (included by msx/far7.asm since b6v; msx/far4.asm's since room r1, msx/far2.asm's until
+; then, msx/far.asm's until test70): the sprite tables at the
 ; start, a test build's tag; run once by init from the far bank (spr_init): the fixed code's room went
 ; to the sound's (2026-11-09).
 
@@ -29,6 +29,27 @@ si_db:                          ; IY -> a draw block: no picture, no rows held i
         ld de,E_SET_ROWS
         add hl,de
         ld (hl),a
+        ret
+
+; --- the map's start (sprites_init, the display off): no projectile the VDP's; D on (cf2g: in every map;
+; msx/pvdp.asm's until b6v, start-up only)
+x_pv_init:
+        ld hl,pv_due
+        xor a
+        ld (hl),a               ; (pv_due: off)
+        inc hl
+        ld (hl),a               ; (pv_sh)
+        inc hl
+        ld (hl),a               ; (pv_eb)
+        inc hl
+        ld b,4*PV_N
+pvi1:
+        ld (hl),0FFh            ; (no place)
+        inc hl
+        djnz pvi1
+        ld (pv_ly1),a           ; (cf2e: no box drawn)
+        ld a,080h
+        ld (pv_due),a
         ret
 
 sprites_init:

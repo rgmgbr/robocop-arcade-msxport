@@ -346,10 +346,13 @@ fst9:
 ; A strip's place on a page: fo_pg (V9958: the ring's page for its x; V9938: 0 the shown page, 1 the
 ; page being built), Z when the page shows it (its column drawn), DE = its x there.
 fo_where:                       ; IX -> a strip, A = 0 (the ring, or the shown page) or 1 (the build)
-        ld (fo_pg),a
-        ld a,(is9958)
-        or a
+        ld (fo_pg),a            ; (b6v: while map 2's van has two pages, vf_on, either VDP: the shown page
+        ld a,(is9958)           ; d_page, the build the hidden one, both at d_base; no field object's strip
+        or a                    ; meets the van's band, so none waits for its job)
         jr z,fwh38
+        ld a,(vf_on)
+        or a
+        jr nz,fwh38
         ld a,(fo_pg)            ; V9958: the ring only
         or a
         jr nz,fwh_n58
@@ -388,6 +391,15 @@ fwh38:
         ld (fo_pgv),a
         jr fwh_in
 fwh_b:
+        ld a,(vf_on)
+        or a
+        jr z,fwh_bv
+        ld hl,(d_base)
+        ld a,(d_page)
+        xor 1
+        ld (fo_pgv),a
+        jr fwh_in
+fwh_bv:
         ld a,(b_state)          ; the build: its copy made; its new column only once drawn
         cp 2
         jr c,fwh_no

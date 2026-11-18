@@ -6,10 +6,8 @@
 ; anywhere here.
         include "main_labels.inc"
         org FAR_AT
-j_scr_init:  jp screen_init       ; (x_game_init, FAR2, through the fixed code's far4_go: msx/isr.asm)
-j_spr_init:  jp sprites_init
-j_map_set:   jp x_map_set         ; (x_game_init: the map's set; msx/far2.asm x_st_open, fg_over: the texts'
-j_tx_on:     jp x_tx_on           ;  entry 11)
+j_map_set:   jp x_map_set         ; (x_game_init, FAR2, through the fixed code's far4_go: msx/isr.asm; the map's
+j_tx_on:     jp x_tx_on           ;  set; msx/far2.asm x_st_open, fg_over: the texts' entry 11)
 j_tx_off:    jp x_tx_off
 j_st_dying4: jp x_st_dying        ; (the fixed code's cold parts, room r2: msx/cold_far.asm, through
 j_en_spawn4: jp x_en_spawn        ;  msx/isr.asm f4_jp; restart's x_vdp_detect with FAR4 mapped first)
@@ -25,11 +23,11 @@ j_pv_run4:   jp x_pv_run
 j_pv_fix4:   jp x_pv_fix         ; (cf2e: another object's command over their boxes, msx/vdp.asm vdp_cmd_go)
 j_pv_pics4:  jp x_pv_pics        ; (cf2g: their pictures after the field's atlas: x_game_init)
 j_cut4:      jp x_cut32           ; (cf4b: the 32's cuts after all, robo_sprites' sw_plan_go)
-        include "scrinit_far.asm"   ; (the screen's set-up, FAR2's until room r1)
-        include "sprinit_far.asm"   ; (the sprite tables, FAR2's until room r1)
+j_vfh4:      jp x_vf_hcopy        ; (b6v: gn_copy's hidden page while map 2's van has two pages, msx/pvdp.asm)
         include "bud_far.asm"       ; (cf2: the sprite budget's line work, characters first)
         include "gren_ram.inc"      ; (cf2d: gn_copy's state, msx/gren.asm's; its copy routine for msx/pvdp.asm)
 GC_CMD:    equ last_cmd            ; (cf2h: gncopy.asm's command and its issue)
+GC_VF:     equ 1               ; (b6v: its copies onto both of map 2's van's pages)
         include "gncopy.asm"
         include "pvdp.asm"
 GC_ISSUE:  equ pv_iss         ; (cf2h: after pvdp.asm, no forward reference)

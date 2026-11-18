@@ -27,6 +27,15 @@ ss0:
         or a
         jr z,ss38
         call v58_regs
+        ld a,(vf_on)            ; (b6v) the van's two pages: R#26 32 x the page shown (the camera at 1024: the
+        or a                    ; ring's page 0 at R#26 0, page 1 at 32)
+        jr z,ss_go
+        ld a,(d_page)
+        rrca
+        rrca
+        rrca
+        or b
+        ld b,a
         jr ss_go
 ss38:
         call v38_regs
@@ -185,6 +194,8 @@ vdp_cmd_go:                     ; the same, the caller having seen the VDP idle:
         call nz,pv_fix_w        ; (item D), repaired first (msx/pvdp.asm x_pv_fix; HL kept); this one
         ld a,1                  ; recorded so (pv_chk)
         ld (cmd_lock),a
+        ld a,(vf_own)           ; (b6w: whose, for msx/pvdp.asm pv_rest once its bands were parked)
+        ld (cmd_own),a
         ld de,last_cmd
         ld bc,15
         ldir
@@ -225,9 +236,12 @@ vi_later:
         ret
 
 pv_chk:                         ; (cf2e, vdp_cmd_go) last_cmd, the command as asked, onto a shown page (0-1)
-        ld a,(pv_ly1)           ; or from one (not page to page: a build's copies carry the pictures), its
+        ld a,(vf_own)           ; or from one (not page to page: a build's copies carry the pictures), its
         or a                    ; page lines meeting [pv_ly0, pv_ly1): recorded for x_pv_fix (pv_due bit 4,
-        ret z                   ; pv_dy0 its DY: band_cut and band_next move the rest)
+        ret nz                  ; pv_dy0 its DY: band_cut and band_next move the rest). b6v: none of the van's
+        ld a,(pv_ly1)           ; (vf_own: its job draws the hidden page and the projectiles there itself)
+        or a
+        ret z
         ld a,(last_cmd+14)
         and 0F0h
         cp 0C0h                 ; (HMMV, LMMV: a fill; HMMM, LMMM: a copy; no other kind)
@@ -293,6 +307,8 @@ pck_r:
 band_cut:                       ; V9938: last_cmd, a block command (HMMV, HMMM: bytes, about 6 us each;
         ld hl,0                 ; LMMV, LMMM: pixels, about 9 us) over about 5 ms: NY cut to a band of
         ld (cmd_left),hl        ; cmd_bh lines (band_fast/band_slow by NX), cmd_left the lines after it.
+        ld a,0FFh               ; (b6w: a command not cut keeps no band height of an earlier one, which
+        ld (cmd_bh),a           ; cmd_kick's band_grow cut it by when the split stopped it)
         ld a,(is9958)           ; The V9958 never changes R#18 (its scroll is R#26/R#27): no stops, no
         or a                    ; bands (cut, its motorcycle's one copy into the shown ring took longer
         ret nz                  ; and a VBL showed it half done: test46's first build)
@@ -396,7 +412,13 @@ band_grow:                      ; (cmd_kick) last_cmd stopped: an HMMx band of c
         ld a,(last_cmd+14)      ; band's too (cmd_left less them: the VBL's issue has about 15 ms before
         and 0E0h                ; the split); one over cmd_bh (a grown band stopped again) goes back to
         cp 0C0h                 ; cmd_bh, the rest into cmd_left, so that a band always ends; a last band
-        ret nz                  ; under cmd_bh as it is
+        jr z,bgr0               ; under cmd_bh as it is. (b6w) While map 2's van has two pages (vf_on), LMMx
+        cp 080h                 ; bands too: theirs are half as many lines, so two take an HMMx band's time (the
+        ret nz                  ; van's LMMx bands, about 3 ms each on the Expert, waited for the next poll
+        ld a,(vf_on)            ; between them)
+        or a
+        ret z
+bgr0:
         ld a,(cmd_bh)
         ld e,a
         ld d,0

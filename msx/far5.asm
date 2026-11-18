@@ -33,6 +33,7 @@ ed_job:    equ ED_PH+6         ; (msx/ed209.asm's EDR+6: the one VDP job, shared
         include "tkpics.inc"    ; (F5's b2: the hostage taker's pictures and bank, tools/msxtaker.py via tools/mkrom.py)
 GC_CMD:    equ cmd_p            ; (cf2h: gncopy.asm's command and its issue)
 GC_ISSUE:  equ vdp_cmd_go
+GC_VF:     equ 0               ; (b6v: the motorcycle never runs with the van's two pages)
         include "gncopy.asm"    ; (its own copy of msx/gren.asm's gn_copy: F5_DESIGN's vm_copy)
         include "fojob.asm"     ; (the play-field objects' job, the fixed code's until room r1)
         include "pground_far.asm"   ; (RoboCop on the ground of maps 2-7, FAR2's until room r1)
