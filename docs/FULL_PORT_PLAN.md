@@ -3075,6 +3075,15 @@ build/archive/m2/f6/f6.md).**
   movers, the boxes, the burst, lock, hit, percent, payout, capacity and refill); the tables come from the program
   (tools/msxbonus.py's bonus_tab.inc). The picture: MAME's frame (`make bonus`) in a palette of its own, the HUD's
   four text rows in two, the targets in sprites, the gun, the crosshair and the lock box by the VDP in two pages.
+- Checked (openMSX 22, the cheat lab build, a bot): the Expert 100 % (20,000, max 40 to 60), the HB-F1XDJ 98 %, the
+  FS-A1GT 62 %, each to map 3; TIME 30-00 in 38.92 s (the arcade's 38.86); 50 dumps a machine clean, at most 8 sprites
+  a line. The pictures: a picture each 2-3 VBLs on the Z80 machines, 2 on the R800 while the crosshair moves (the
+  VDP's work); the steps keep the arcade's pace.
+- The gate (build/f6/gate/out against ref_b6p): 23 PASS, 3 FAIL, 4 parted: maps 3 and 5's same-logic replays equal
+  over every tick, the frames, the cheat chain (now F5 in the bonus round, then map 3), the boss scene, the front; the
+  FAILs are map 3's windows moved past the reference's rows (the bonus round's GT_B: a new reference to save) and maps
+  1-2 rows whose courses part at known VDP gates (ED-209's job, bm_on). Look questions: the near floor's tans, the
+  energy not carried between rounds (so the bonus's refill and +20 do not reach the next round), the picture rate.
 
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
