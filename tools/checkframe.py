@@ -519,6 +519,20 @@ def main(argv: list[str]) -> int:
                 if cut:
                     pp = np.where(pic > 0, 15, 0) if hit else pic
                     paste(ring_line((735 + top + ay) & 255), mx, pp[:, :cut], (pic > 0)[:, :cut])
+            # (b6h) its riders, drawn by its job over its parts (VN + 145: page 0's poses, VN + 158: page 1's; a byte
+            # a rider: 0 none, else rider<r>_<pose> at its place from the van's, rider_at), never flashing
+            if "rider_at" in vz.files:
+                rbase = rec + (145 - 27 if rec == vn + 27 else 158 - 150)
+                for r in (1, 2):
+                    pose = rb3(rbase + r - 1)
+                    if pose:
+                        pic = vz[f"rider{r}_{pose}"]
+                        left, top = (int(v) for v in vz[f"rider{r}_{pose}_at"])
+                        rdx, rdy = (int(v) for v in vz["rider_at"][r - 1])
+                        mx = vdx - 256 + rdx + left
+                        cut = max(0, min(pic.shape[1], stage.shape[1] - mx))
+                        if cut:
+                            paste(ring_line((735 + rdy + top) & 255), mx, pic[:, :cut], (pic > 0)[:, :cut])
         if ph in (2, 3) and 3 <= vjob <= 4 and not vf:
             df_busy.append((rb3(vn + 43) + 1024, ring_line(rb3(vn + 45)), rb3(vn + 44) or 256, rb3(vn + 46)))
     bk_busy = []

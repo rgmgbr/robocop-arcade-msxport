@@ -119,6 +119,7 @@ def crates_inc(prefix: Path, out: Path, ground=None) -> None:
 ZERO_OK = {"VP_BODY", "VP_BODY1", "TAGSPR",          # the labels whose value 0 is meant (the check after the assembly)
     "AN_B0_38", "AN_COL", "AN_R0", "DR_ON", "FV_LO", "HC_BLANK", "HUD_P5", "HUD_POW_X", "RSPR0", "SPR0", "TAG",
     "CHEAT", "INVULN", "LAB", "SO_TYPE", "DFL_ON", "DF_R0", "DF_C0F", "PCK_R",
+    "VS_H1Y",                                          # (b6h: the riders' strip's first home, line 0: tools/msxvan.py)
 }
 
 SD_MAX = 14                     # maps 2-7's solids: objects a map at most (msx/solids.asm, SD_MAX)

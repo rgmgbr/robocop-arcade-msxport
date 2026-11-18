@@ -525,11 +525,18 @@ far_go:                         ; (the same, A = the bank: the map's type bank's
         ld a,FAR2_BANK
         jp mapa
 
+fx_keep:                        ; (b6h) HL = a routine of the fixed code that may leave another bank at A000h
+        ld b,a                  ; (en_spawn's FAR4 and type bank, en_step's type bank: msx/van.asm's riders, run
+        ld a,(sh_a)             ; from the boss bank): run with A as given, then the caller's bank there again, as
+        push af                 ; f4_keep (B spent first)
+        ld a,b
+        jr fk_go
 f4_keep:                        ; (b6v) HL = an entry of FAR4: run with FAR4 at A000h, then the caller's bank there
         ld a,(sh_a)             ; again (gn_copy in any bank, msx/van.asm in the boss bank): the entry's A, flags
         push af                 ; and DE kept (BC spent)
         ld a,FAR4_BANK
         call mapa
+fk_go:
         call jp_hl
         pop bc
         push af
