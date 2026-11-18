@@ -90,6 +90,10 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   against ref_cf4b was FAIL (22 PASS, 4 FAIL, 2 parted), each difference judged in docs/FULL_PORT_PLAN.md, "b4f
   MERGED": map 1's x_m1_042, the ITEM marker's top row, on a course moved by timing (open: product or model); map
   2's start +50 ms (the set-up upload); holds and stops from D's VDP timing.
+  `ref_b6h_omsx22.tsv`: main's build after b6h (f60600c: the van's riders drawn by its job; palseq.py learns the
+  texts' colours; game_b6h.rom c039004c..., its cheat build 4ea356b9..., openMSX 22.0; build/archive/m2/f5/b6h.md, run
+  build/m2/f5/b6h/gate_h; report.py needs build/conv/m27/drum.npz, stage2.pieces and van.npz (`make m27van`), and
+  build/conv/rounds.bin). Its verdict against ref_b6g was PASS (30 of 30, none parted).
   `ref_b6g_omsx22.tsv`: main's build after b6g item 0 and the user's shot across (83bb69a: the texts between the
   rounds; game_b6g.rom b3291e67..., its cheat build a348f53f..., openMSX 22.0; build/archive/m2/f5/b6g.md, run
   build/m2/f5/b6g/gate_g; report.py needs build/conv/m27/drum.npz, stage2.pieces and van.npz, and build/conv/rounds.bin
@@ -232,7 +236,7 @@ them in the shell.
    and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
    glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_b6g_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_b6h_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference

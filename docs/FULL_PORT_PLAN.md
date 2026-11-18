@@ -2852,6 +2852,21 @@ VN-19; the user's "c, por fidelidade").** Report build/archive/m2/f5/b6h.md.
   114 px on); a shot rider is unseen when both sprite slots are held (the gate's boss scene: both); $19 with $1A; the
   passengers masked.
 
+**b6h MERGED (f60600c), the main thread's review (2026-11-18):**
+- The ROMs: `make m27van`, `make rom TAG=93` c039004c..., the cheat build 4ea356b9..., identical to the gated game_b6h
+  and game_b6hc. `make test` OK.
+- The gate (build/m2/f5/b6h/gate_h against ref_b6g, report.py run again in MAIN): **PASS, 30 of 30, none parted**; the 8
+  same-logic replays match main's over every tick; the boss frames 9 of 9.
+- **GATE REF NOW `ref_b6h_omsx22.tsv`.**
+- The preview (build/m2/f5/b6h/preview/riders_3x.png, sent as build/msx/ROBOCOP_ARCADE_riders_preview.png): the
+  riders' khaki 8e8e5a went to 321 (dE 24, a brown) and their skin 8e3801 to 421 (dE 21, the same orange-brown hue):
+  the user's look question.
+- **The van's speed with its riders: under main's before the van's work on the Expert** (2.54 pictures a second
+  against b6e's 2.75 and b6w's 3.69; the HB-F1XDJ 3.37 against 3.33 and 5.00), and the fight's ticks a second 10.17
+  and 10.68 (main before b6v: 11.32 and 11.47). Most of it: the polling waits of the riders' 11 commands a picture.
+- Cost: 635k tokens and 254 tool calls (the approved 0.4-0.6M).
+- Sent: **test106** (f0afeb6a..., cheat b3c9e4ef...; TAG=106 from f60600c).
+
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
