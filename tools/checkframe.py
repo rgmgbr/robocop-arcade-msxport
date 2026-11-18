@@ -484,6 +484,61 @@ def main(argv: list[str]) -> int:
                 df_busy.append((ddx, ring_line(dq[2]), dq[3], nr))
         if len(dq) == 10 and 64 <= djob <= 70:
             df_busy.append((dq[5] | dq[6] << 8, ring_line(dq[7]), dq[8], dq[9]))
+    lfz = Path(F["gren"]).parent / "lift.npz"
+    if lfz.exists() and rcq.exists() and rdq3.exists() and "LVD" in lab and "LF_RAM" in lab and "lf_n" in lab \
+            and ram_b("lf_n"):
+        # (F7b) map 4's lift (msx/liftvdp.asm): the picture's rows within the box drawn (LVD in the dump's .ramc: map
+        # x, page line, width, lines, +10 the picture's row 0's page line; the picture's map x the lift's x - 271;
+        # tools/msxlift.py's lift.npz), under every other VDP object; while its job runs (ed_job 72-78) its union and
+        # the box drawn unchecked. Its place: drawn, the picture's line within 16 of the lift's y - 15 (its job's lag);
+        # not drawn while the whole picture lies 16 px or more inside the view, no job under way, no scroll work and no
+        # other VDP object drawn: LIFT NOT DRAWN
+        rc = rcq.read_bytes()
+        lv = lab["LVD"] - 0xC100
+        lf = lab["LF_RAM"] - 0xC100
+        lx, ly = struct.unpack_from("<HH", rc, lf + 2)
+        ljob = rdq3.read_bytes()[lab["ED_PH"] - 0xD000 + 6]
+        if rc[lf + 1] == 0:
+            lpic = np.load(lfz)["pic"]
+            px = lx - 271
+            ldx, ldl, ldw, ldh, lpl = rc[lv] | rc[lv + 1] << 8, rc[lv + 2], rc[lv + 3], rc[lv + 4], rc[lv + 10]
+            if ldw:
+                stage = stage.copy()
+                y0 = ring_line(ldl)
+                for k in range(ldh):
+                    r = (ldl + k - lpl) & 255
+                    if r >= lpic.shape[0] or y0 + k >= stage.shape[0]:
+                        continue
+                    for mx in range(ldx, min(ldx + ldw, stage.shape[1])):
+                        c = mx - px
+                        if 0 <= c < lpic.shape[1] and lpic[r, c]:
+                            stage[y0 + k, mx] = lpic[r, c]
+            if 72 <= ljob <= 78:
+                df_busy.append((rc[lv + 5] | rc[lv + 6] << 8, ring_line(rc[lv + 7]), rc[lv + 8], rc[lv + 9]))
+                if ldw:
+                    df_busy.append((ldx, ring_line(ldl), ldw, ldh))
+            elif ldw:
+                want = (ly - 15) & 255
+                if min((lpl - want) & 255, (want - lpl) & 255) > 16:
+                    mover_bad.append(f"LIFT NOT AT ITS PLACE (its picture's row 0 drawn at page line {lpl}, the lift's "
+                                     f"y {ly}: line {want})")
+            elif ljob == 0 and not (vert and "rj_on" in lab and ram_b("rj_on")) \
+                    and (v9958 or ram_b("b_state") not in (1, 2)):
+                vtop = ram_w("v_eby") + 7
+                others = (rc[lab["H_BLK"] + lab["SDO_DF"] - 0xC100: lab["H_BLK"] + lab["SDO_DF"] - 0xC100 + 2] != b"\xff\xff"
+                          if "SDO_DF" in lab and "H_BLK" in lab else False)
+                if "bk_dx" in lab:
+                    others = others or ram_w("bk_dx") != 0xFFFF
+                if "gn_s" in lab and "GS_LEN" in lab:
+                    others = others or any(struct.unpack_from("<H", ram, lab["gn_s"] + k * lab["GS_LEN"] + 1 - 0xE000)[0]
+                                           != 0xFFFF for k in (0, 1))
+                if "ED_PH" in lab:
+                    others = others or rdq3.read_bytes()[lab["ED_PH"] - 0xD000 + 2] != 0
+                inside = (cam + 16 <= px and px + 32 + 16 <= cam + 256
+                          and vtop + 16 <= ly - 14 and ly + 16 < vtop + PLAY_H)
+                if inside and not others:
+                    mover_bad.append(f"LIFT NOT DRAWN (the lift at {lx},{ly}, inside the view: camera map x {cam}, "
+                                     f"the view's first line {vtop})")
     # (F5's b6) map 2's van $0C (msx/van.asm): its pieces (tools/msxvan.py's van.npz) at the picture drawn, into the
     # background as the drum's (VN = tc_slot + 64; VN + 27: x (word, 0 none), wheels, gunman, his flash, the hit's
     # flash: every pixel 15, smoke: its cloud at three places, door); before b6v's two pages, while its final copy runs

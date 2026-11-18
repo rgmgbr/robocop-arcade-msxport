@@ -430,6 +430,14 @@ lf_n:      equ cam_blk+1       ; the map's lifts (msx/lift_far.asm), the one he 
 lf_slot:   equ lf_n+1          ;   tick's loop index ($FFB59E)
 lf_k:      equ lf_slot+1
 LF_RAM:    equ MAPRAM+0100h    ; their 9 slots (maps 2-7: MAPRAM holds their map's row table only)
+LVD:       equ LF_RAM+98       ; C162h (F7b, msx/liftvdp.asm): the lift's picture, in slots 7-8's place (map 7 has 7 lifts,
+                               ;   map 6 6; x_lift_init zeroes it with them; in the dumps' .ramc): +0 the box drawn's map x
+                               ;   (word, even), +2 its first page line, +3 its width (0: none drawn), +4 its lines; +5 the
+                               ;   job's union: map x (word), first line, width, lines; +10 the picture's row 0's page line
+                               ;   when drawn, +11 the lines trimmed off the box drawn's top (its cache's origin: msx/
+                               ;   vscroll_far.asm lv_trim), +12 LV_ANY (its picture drawn or its job running: df_meet);
+                               ;   +13 the job's box: map x (word), line, width (0: none), lines, +18 the picture's row 0's
+                               ;   line; +19 the picture's map x (word)
 PAL_RAM:   equ MAPRAM+0900h    ; maps 2-7: the map's palette under the three grades (x_map_set; 96 bytes of
                                ;   docs/F5_DESIGN.md 1.3's C900h-CBFFh)
 HUD:       equ VARS+1024       ; E400h-E47Fh: the HUD (tools/msxhud.py's cells, HUD_* places)

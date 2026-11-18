@@ -89,7 +89,12 @@ m27drum: m27pal
 # map 2's van $0C at 100 % (F5's b6): its pieces in map 2's colours, the blob VAN27 (tools/msxvan.py)
 m27van: m27pal
 	$(VPYTHON) -I tools/msxvan.py "$(SET)" $(IMG)/maincpu.bin $(M27_DUMP)/frame_pal.bin $(M27_DUMP)/frame_palx.bin $(M27)/pal2.pal $(M27)
-m27: m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27drum m27van
+# Map 4's lift platform (tools/msxlift.py, F7b): liftpic.inc (msx/far10.asm includes it: the picture msx/liftvdp.asm
+# draws), lift.npz for the checks, lift.png (the arcade's picture beside the MSX's); from map 4's palette dump (make
+# stagepal STAGE=4) and its scenery's palette (make m27level STAGE=4)
+m27lift:
+	$(VPYTHON) -I tools/msxlift.py "$(SET)" $(BUILD)/mame/stagepal4/frame_pal.bin $(BUILD)/mame/stagepal4/frame_palx.bin $(M27)/stage4.pal $(M27)
+m27: m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27drum m27van m27lift
 # A map's scenery under its own palette (STAGE=2..7): build/conv/m27/stage<N>.til, .map, .pal, .png, .gnd
 # and, with the police car of maps 2-5 (its props drawn with the map's own palette dump: make stagepal
 # STAGE=N), .v58, .anim, .anim58 and _58.png. tools/msxlevel.py stops if the light's hand map finds no
@@ -169,7 +174,7 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx fron
 		--blob GN=$(BUILD)/conv/gren.bin \
 		--blob BIKE=$(BUILD)/conv/bike.bin \
 		--blob SPN=$(BUILD)/rom/spawn1.bin \
-		--ram2 msx/ram2.asm --ramx msx/ramx.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --far msx/far4.asm --far msx/far5.asm --far msx/far6.asm --far msx/far7.asm --far msx/far8.asm --far msx/far9.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
+		--ram2 msx/ram2.asm --ramx msx/ramx.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --far msx/far4.asm --far msx/far5.asm --far msx/far6.asm --far msx/far7.asm --far msx/far8.asm --far msx/far9.asm --far msx/far10.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
 		--blobhi TITLE=$(BUILD)/conv/title.bin --blobhi STORY=$(BUILD)/conv/story.bin \
 		--blobhi BPP=$(BUILD)/conv/bp_pic.bin --blobhi BPD=$(BUILD)/conv/bp_data.bin \
 		--blobhi FILM1=$(BUILD)/conv/film1.bin --blobhi FILM2=$(BUILD)/conv/film2.bin \

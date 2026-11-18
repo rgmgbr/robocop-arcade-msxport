@@ -623,6 +623,25 @@ cya3:
         ld a,(dr1)
         cp c
         jr c,cya_held           ; (dr1 < last)
+        ld a,(rj_on)            ; (F7b) nor while a row job draws over a row the view would show: the row its ring row
+        or a                    ; held (rj_row - 16 below dr1, + 16 above dr0) stays in dr0-dr1 until the job's end.
+        jr z,cya4               ; Map 4's lift ridden down, then up: map row 31's black cells over row 15 at the view's
+        ld a,(rj_row)           ; top while the camera turned back up
+        ld e,a
+        ld a,(dr1)
+        cp e
+        ld a,e
+        jr c,cya5
+        add a,32
+cya5:
+        sub 16                  ; A = the row leaving the ring: held when the view's first <= it <= its last
+        cp b
+        jr c,cya4
+        ld e,a
+        ld a,c
+        cp e
+        jr nc,cya_held
+cya4:
         pop hl
         ld (cam_y),hl
         jp v_lims
@@ -842,6 +861,8 @@ vrw_go:
         ret z                   ; Z: the row job waits for them, none set up yet)
         ld a,(rj_row)
         call vm_trim            ; (the movers' box drawn leaves the ring row it takes: F5a's a8)
+        ld a,(rj_row)
+        call lv_trim            ; (F7b: the lift's picture drawn too)
         xor a
         ld (rj_pass),a
         ld a,(is9958)
@@ -962,6 +983,61 @@ vtr_gone:
         ld (BK_ANY),a
         ld (vm_org),a
         ld (vm_dvt),a
+        ret
+
+; --- lv_trim (F7b): A = the row a row job is about to draw: the lift's picture drawn (msx/liftvdp.asm, LVD) leaves
+; that ring row's lines as vm_trim's box does, its cache's origin (LVD+11) moving with its top; none left: none drawn.
+; No job runs then (feed_step feeds edf before the rows).
+lv_trim:
+        and 15
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld c,a                  ; C = the ring row's first page line
+        ld a,(LVD+3)
+        or a
+        ret z                   ; (none drawn; 0 in maps without lifts)
+        ld a,(LVD+2)
+        sub c
+        cp 16
+        jr nc,ltr_b
+        neg                     ; its top in the row: 16 - (line - C) lines out at the top
+        add a,16
+        ld b,a
+        ld a,(LVD+4)
+        sub b
+        jr c,ltr_gone
+        jr z,ltr_gone
+        ld (LVD+4),a
+        ld a,(LVD+2)
+        add a,b
+        ld (LVD+2),a
+        ld a,(LVD+11)
+        add a,b
+        ld (LVD+11),a
+        ret
+ltr_b:
+        ld a,(LVD+4)            ; its last line in the row: (last - C) + 1 lines out at the bottom
+        ld b,a
+        ld a,(LVD+2)
+        add a,b
+        dec a
+        sub c
+        cp 16
+        ret nc
+        inc a
+        ld c,a
+        ld a,b
+        sub c
+        jr c,ltr_gone
+        jr z,ltr_gone
+        ld (LVD+4),a
+        ret
+ltr_gone:
+        xor a
+        ld (LVD+3),a
+        ld (LVD+12),a
         ret
 
 ; --- the field objects by rows (F5a's a9, docs/F5_DESIGN.md 6.4 items 3-4). fo_depart (vrw_go: A = the row a

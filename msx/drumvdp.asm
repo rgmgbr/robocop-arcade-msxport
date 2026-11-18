@@ -38,8 +38,10 @@ DFR:       equ PAL_RAM+SDR_DF  ; its logic and the job's box (msx/ram.inc DFL_*)
 DFD:       equ H_BLK+SDO_DF    ; the box drawn: x (word, FFFFh none), line, width, column (bit 7: $F); the union:
                                ; x (word), line, width, lines
 
-bk_tick_d:                      ; (j_bk_tick5: et_w0's bk_tick_w) the mover's tick, then the drum's
-        call bk_tick
+bk_tick_d:                      ; (j_bk_tick5: et_w0's bk_tick_w) the mover's tick, then the drum's, then (F7b)
+        call bk_tick            ; the lifts' pictures' (msx/liftvdp.asm)
+        call df_tick
+        jp lv_tick
 df_tick:                        ; (maps 2-7) its picture, slots and job's box decided in FAR6 (msx/drum6.asm
         ld a,(st_map)           ; x_df_tick6: NZ, a job's union set), then the job, as a mover's
         cp 2
@@ -141,6 +143,8 @@ df_free:                        ; its slots free (the scratch's kept while a str
 ; background from the cache over it; 66 the job's box's into the cache; 67 the picture; 68 onto the page being
 ; built; 69 onto the page shown; 70 drawn
 df_step:
+        cp 8                    ; (F7b: 72 on, the lifts' pictures: msx/liftvdp.asm)
+        jp nc,dj_lv
         or a
         jr z,dj0
         dec a
@@ -303,6 +307,9 @@ dj5:                            ; then onto the page shown
         ld a,70
         ld (ed_job),a
         ret
+dj_lv:
+        sub 8
+        jp lv_step
 dj6:                            ; drawn: the job's box (none: FFFFh), its end
         ld hl,DFR+DFL_JX
         ld de,DFD
