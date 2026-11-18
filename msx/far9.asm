@@ -3001,13 +3001,12 @@ pal_bonus:
         ld hl,PAL_AT
 pal_hl:
         ld b,32
-pal_hl0:
+pal_hl0:                        ; (the interrupts off for the whole palette: the VDP audit's rule)
         di
         xor a
         out (VDP_CTRL),a
         ld a,080h+16
         out (VDP_CTRL),a
-        ei
 pl1:
         ld a,h
         or l
@@ -3017,6 +3016,7 @@ pl1:
 pl2:
         out (VDP_PAL),a
         djnz pl1
+        ei
         ret
 pal_txb:
         ds 2*RT_R, 0

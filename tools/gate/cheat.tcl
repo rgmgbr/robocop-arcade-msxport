@@ -88,7 +88,7 @@ proc ch_poll {} {
                 ch_walk 6.0
                 gt_dump_shown 3.0 ${::gt_tag}_m2
                 ch_f5 7.0 14.0
-                after time [expr {17.0 + $::GT_H2}] {ch_note "F5 again"; ch_f5 0.0 0.15; set ::ch_tb 0.0; set ::ch_step 3}
+                after time [expr {17.0 + $::GT_H2}] {ch_note "F5 again"; ch_f5 0.0 0.15; set ::ch_tb [expr {[machine_info time] + 3.0}]; set ::ch_step 3}
             } }
         3 { if {[B st_map] == 255 && $now >= $::ch_tb} {
                 ch_note "the bonus round: F5"; ch_f5 0.0 0.15; set ::ch_tb [expr {$now + 3.0}]

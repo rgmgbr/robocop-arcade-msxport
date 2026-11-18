@@ -8,11 +8,12 @@ map, the energy never runs out. The gate, in each log:
   - in a game (a map 1-7 two seconds after it came, the clock running, not the attract's demo): the
     energy always ENERGY (the label), the lives always 3, never the dying state (6);
   - hits were taken (r_hurt seen) and the clock reached 0:00 and stayed there with no death;
-  - each F5 press ends the map at once (flow set, or the title, within 0.6 s);
+  - each F5 press ends the map at once (flow set, or the title, within 0.6 s; the bonus round, map 255: its
+    map gone, F6);
   - the F5 held through the shutter skips one map only, ck_arm 0 until it is let go;
   - the chain went to its end (the note "map 1 in play again") through the maps --maps says were in
-    play (1,2,5,1 by default: the build's maps 1, 2, 3 and 5, map 3 skipped by the held F5's second
-    press), the title after the last one;
+    play (1,2,3,5,1 by default: the build's maps 1, 2, 3 and 5; since F6 the held F5's second press ends
+    the bonus round and map 3 is played before its own F5), the title after the last one;
   - no VRAM access too fast.
 
 BASE: the cheat ROM's path without its extension (its labels beside it).
@@ -78,7 +79,8 @@ def check(path: str, energy: int, maps: list) -> tuple:
     up = [t for t, x in notes if x == "F5 up"]
     for t in f5:
         after = [r for r in rows if t <= r["t"] <= t + 0.6]
-        if not any(r["flow"] == 1 or r["map"] == 0 for r in after):
+        m0 = ([r["map"] for r in rows if r["t"] < t] or [0])[-1]
+        if not any(r["flow"] == 1 or r["map"] == 0 or (m0 == 255 and r["map"] != 255) for r in after):
             faults.append("%.2f: F5 pressed, the map did not end within 0.6 s" % t)
     for t, u in zip(f5, up):
         if u - t > 1.0:                         # the held F5: to 7 s after its release, or the next press
@@ -106,7 +108,7 @@ def check(path: str, energy: int, maps: list) -> tuple:
 
 
 def run(lab: Labels, logs: list, maps: list | None = None, gate: str = "cheat") -> tuple:
-    maps = maps or [1, 2, 5, 1]
+    maps = maps or [1, 2, 3, 5, 1]
     out, nf = [], 0
     for p in logs:
         faults, o, _ = check(p, lab("ENERGY"), maps)
