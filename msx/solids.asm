@@ -140,8 +140,9 @@ sdi_s:
         cp 1
         ld a,0
         jr nz,sdi_s0            ; (a pickup: none until its crate breaks; F7a: one of its own, SO_NEXT FEh,
-        ld a,(ix+SO_NEXT)       ; from the start: map 4's energy at x 928)
-        sub 0FEh
+        ld a,(ix+SO_NEXT)       ; from the start: map 4's energy at x 928; a crate's, FFh: 0)
+        add a,2
+        ld a,0
         jr nz,sdi_s1
         inc a
         jr sdi_s1
@@ -423,6 +424,9 @@ df_want:
         ld de,-23
         add hl,de
         ld (ix+DFL_NY),l        ; (its page line: the low byte of y - 23, (y - 23 - 256) mod 256)
+        ld a,l                  ; (F7a) never across the ring's line 255 (the vertical maps: its copies do not
+        add a,DF_H-1            ; wrap; map 4's wall-top drums fly through it): not drawn that tick, the rule of
+        ret c                   ; the bike, the grenade and the explosion (docs/FULL_PORT_PLAN.md 7)
         ld de,(v_eby)
         or a
         sbc hl,de

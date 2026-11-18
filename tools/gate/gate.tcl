@@ -289,6 +289,15 @@ proc gt_clears0 {scene} {
     }
 }
 proc gt_clear {} { debug write memory [L flow] [L FL_CLEAR] }
+# gt_skip4: (F7a) map 4, round 4, now comes after the bonus round; the time-scripted scenes and the boss scene pass over
+# it as the builds before map 4 did, so that maps 3 and 5 come at their reference's moments: when fg_next (FAR2) leaves
+# the bonus round (st_round 3), the round is set to 4 first and fg_next takes round 5 (map 3). A breakpoint costs no
+# emulated time: the run is the build's own up to there, and map 3 restarts on the reference's VBL. The cheat chain
+# plays map 4 (cheat.tcl).
+proc gt_skip4 {} {
+    set ::gt_skip4_bp [debug set_bp [L fg_next far2] "\[debug read memory [L sh_a]\] == [L FAR2_BANK] && \[debug read memory [L st_round]\] == 3" gt_skip4_hit]
+}
+proc gt_skip4_hit {} { debug write memory [L st_round] 4 }
 # gt_round_at ROUND: the game starts at ROUND: x_game_init (FAR2) takes the lives and the round a
 # next round's restart carries, st_carry's last two bytes
 # (its breakpoint must fire: gt_end makes it a fault when it did not, a run on map 1 instead)
@@ -471,6 +480,7 @@ proc gt_scene_run {scene seed end dumps tlat tln round extra} {
     rg_keys [gt_keys $scene]
     if {$round} { gt_round_at $round }
     foreach t [gt_clears $scene] { after time $t gt_clear }
+    if {[llength [gt_clears0 $scene]] >= 2} { gt_skip4 }
     set ::gt_sl [gt_open ${::gt_tag}_log.txt]
     after time 20 gt_slog
     if {$tln > 0} {
