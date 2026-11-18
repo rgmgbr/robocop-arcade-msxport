@@ -103,7 +103,7 @@ VD1R:      equ VD1+8
 VR_BLK:    equ VN+260           ; (after VG's two grenades, VN+242-255)
 VR_SLOT:   equ 5                ; (their cur_slot at the spawn; each tick a free field slot's: vr_slot)
 RIDER_DY:  equ -80              ; (their y from the van's; x - 40, x - 16: vl_rider's callers)
-        if (VR_BLK+2*SL_LEN > tc_slot+512) | (VD1R+2 > VN_PS) | (VN+242+2*VG_LEN > VR_BLK)
+        if (VR_BLK+2*SL_LEN > tc_slot+512) | (VD1R+2 > VN_PS) | (VN+242+2*VG_LEN > VR_BLK) | (VN_MK < VD1R+2) | (VN_MON >= VN_PS)
         error "msx/van.asm: the riders' state does not fit the tile cache's RAM"
         endif
 
@@ -209,6 +209,14 @@ vi1:
         ld (VN_PS+1),a
         ld (VN_WT),a
         ld (VN_WO),a
+        ld hl,VN_MK             ; (b6j) no slot of the street block masked by the body in either set
+        ld (hl),a
+        inc hl
+        ld (hl),a
+        inc hl
+        ld (hl),a
+        inc hl
+        ld (hl),a
         ld (sp_q),a             ; (b6b, the crew's rule) the arena's enemies still waiting for a sprite slot
         ld (sp_q+SPQ_LEN),a     ; never come (none may start a mover: its home's hold writes the tile cache's
         ld hl,0                 ; RAM, the van's); (b6h) its two riders (van_spawn) made at once in their blocks,
@@ -755,20 +763,18 @@ vuq_yes:
 
 x_vb_run:                       ; (b6b; msx/enemies.asm en_step, the street slot's passenger while VN_WO) obj_run_b
         ld hl,VN_WO             ; $49B0 (MAP2_TRUTH.md 7.7, VN-21): its ticks 1-16 right at 2 px a tick on y 711,
-        ld a,26                 ; frames 1, 2, 3 five ticks each and 4 at the 16th, behind the van's body (list
-        sub (hl)                ; 2: it shows only past the body's edge, x + 80; hidden here, its few pixels past
-        dec (hl)                ; the edge in its last ticks not drawn); 17-24 it falls (list 5, over the van: y
-        cp 17                   ; 711, 712, 714, 717, 721, 726, 732, 735); not a target, no touch (+$27 0, 4); at
-        jr nc,vr_fall           ; 25 it has landed: its type's own tick from its start (x 1511, y 735) next tick
-        ld c,a
+        ld a,26                 ; frames 1, 2, 3 five ticks each and 4 at the 16th, under the van's body and over
+        sub (hl)                ; its door (list 2): (b6j, VN-20) drawn, its pixels left of the body's last opaque
+        dec (hl)                ; column (x + 64) masked out by msx/pieces.asm pq_van; 17-24 it falls (list 5, over
+        cp 17                   ; the van, whole: y 711, 712, 714, 717, 721, 726, 732, 735); not a target, no touch
+        jr nc,vr_fall           ; (+$27 0, 4); at 25 it has landed: its type's own tick from its start (x 1511, y
+        ld c,a                  ; 735) next tick
         ld hl,(en_x)
         inc hl
         inc hl
         ld (en_x),hl
         xor a
         ld (en_face),a
-        inc a
-        ld (en_hid),a
         ld a,c
         dec a
         ld b,0

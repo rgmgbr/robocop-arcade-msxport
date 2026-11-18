@@ -35,6 +35,8 @@ and builds the expected picture:
   piece is opaque (msx/pieces.asm masks their patterns there), the shots, the bullets and the marker do, and so
   do the VDP's pictures; at the piece's place as the scenery shows it (with a shake's lines);
   CHECKFRAME_NOPIECES=1 leaves the masks out of the model (a negative control);
+- (b6j, VN-20) a passenger on its way out of map 2's van (VN_WO 9-25, the street slot) shows no pixel where
+  the van's body is opaque (msx/pieces.asm pq_van); CHECKFRAME_NOVANMASK=1 leaves that out (a negative control);
 - item D's projectiles (cf2d, labels with pv_slot): each one the VDP drew, pasted where pv_slot says it
   was drawn (CHECKFRAME_NOPV=1 leaves them out: a negative control); since cf2e (labels with PV_FLAGS) a
   dump whose pv_due says the last picture's job never ran (the projectiles stood a picture) or a
@@ -488,11 +490,14 @@ def main(argv: list[str]) -> int:
     # (ex_job 3-4: steps 1-2 write the free page only, the shown one keeps the picture drawn; b6e) its union (VN + 43: page x, width (0: 256),
     # first page line, lines; page x 0 is map x 1024) unchecked
     vnz = Path(F["bike"]).parent / "van.npz"
+    van_wo = None                               # (b6j, VN-20) the van's x while a passenger is on its way out
     if vnz.exists() and rdq3.exists() and "ED_PH" in lab and "tc_slot" in lab and ram_b("st_map") == 2:
         rd3 = rdq3.read_bytes()
         rb3 = lambda a: rd3[a - 0xD000]
         vn = lab["tc_slot"] + 64
         ph, vjob = rb3(lab["ED_PH"]), rb3(lab["ED_PH"] + 19)
+        if ph == 2 and "VN_WO" in lab and 9 <= rb3(lab["VN_WO"]) <= 25:
+            van_wo = rb3(vn + 2) | rb3(vn + 3) << 8
         # (b6v) on two alternating pages (vf_on, ED_PH + 21): the picture of the page the play field's register shows
         # (R#2 on the V9938, R#26 on the V9958: bit 5), page 0's at VN + 27, page 1's at VN + 150; no final copy
         vf = rb3(lab["ED_PH"] + 21) if "vf_on" in lab else 0
@@ -987,6 +992,19 @@ def main(argv: list[str]) -> int:
                 if 0 <= x < 256 and 0 <= y < h:
                     front[y, x] = True
 
+    # (b6j, VN-20; MAP2_TRUTH.md 7.7, 7.8) a passenger on its way out of the van (its ticks 1-16: VN_WO 25-9 at the
+    # picture; the street slot) is under the van's body (list 2, the body list 3): no pixel of it where the body
+    # (van.npz's body1 at the van's x, its y 735) is opaque; over the door (list 1); msx/pieces.asm pq_van masks it
+    # there. CHECKFRAME_NOVANMASK=1 leaves it out of the model (a negative control)
+    vbody = np.zeros((h, 256), bool)
+    if van_wo is not None and not os.environ.get("CHECKFRAME_NOVANMASK"):
+        vzb = np.load(vnz)
+        bl, bt = (int(v) for v in vzb["body1_at"])
+        for v, u in np.argwhere(vzb["body1"] > 0):
+            x, y = van_wo + bl + int(u) - WORLD_X0 - cam, 735 + bt + int(v) - 256 - VIEW_Y
+            if 0 <= x < 256 and 0 <= y < h:
+                vbody[y, x] = True
+
     def draw_robo():
         for v in range(hh):
             for u in range(ww):
@@ -1070,7 +1088,7 @@ def main(argv: list[str]) -> int:
                 xe, ye = ex - WORLD_X0 - cam, line_e - VIEW_Y - eup
                 for v, u in np.argwhere(elook):
                     x, y = xe - eax + int(u), ye - eay + int(v)
-                    if x_lo <= x < x_hi and 0 <= y < h and not front[y, x]:
+                    if x_lo <= x < x_hi and 0 <= y < h and not front[y, x] and not (s == 0 and vbody[y, x]):
                         exp_idx[y, x] = elook[v, u]
                         valid[y, x] = True
                 notes.append(f"slot {s}: picture {pid}{' mirrored' if mir else ''} at {ex},{ey}{' (up a line)' if eup else ''}"
