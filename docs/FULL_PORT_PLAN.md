@@ -2807,6 +2807,30 @@ troca de fases").**
 - **Not as the arcade:** the black between the clear's text and the next intro is the next round's set-up with the
   display off: 80 frames on the Expert, 77 on the HB-F1XDJ, 61 on the FS-A1GT, against MAME's 13.
 
+**b6g item 0 MERGED (83bb69a), with the user's shot across (befa2dc), the main thread's review (2026-11-17):**
+- Read: far2.asm's clear (rt_stage7 after the shutter, fx_unscroll shared with GAME OVER), gameinit_far.asm's intro
+  before st_ready, and ram.inc's rt_* bytes in tag_buf after fx_addr (with the assembler's check).
+- The ROMs: `make front`, `make rom TAG=93` b3291e67..., the cheat build a348f53f..., identical to the gated game_b6g
+  and game_b6gc. `make test` OK.
+- **The user's shot across (choice B) on screen:** 27 of the gate's dumps hold a shot across (map 1's c_m1 and e_m1,
+  map 2's boss and cheat chain), every one exact under the model, which draws it from robocop_spr.npz; e_m1_048 and
+  e_bs_1904_wo5 rendered (robocop2's tools/msxscreen.py) show the red rows, the light core and the sparks, as the
+  preview.
+- The gate (build/m2/f5/b6g/gate_g against ref_b6w, every list run): FAIL, 23 PASS, 4 FAIL, 3 parted.
+  - every frames row PASS (map 1 61/61, maps 2, 3 and 5 92/92, the boss 11/11, the cheat chain 8/8, the light
+    20/20), the boss scene, the texts on every map, the hardware rules, the front byte for byte;
+  - **the palette by map: FAIL by the checker.** Entries 13 and 14 hold the texts' colours while the texts show.
+    tools/gate/palseq.py must accept them there (and negctl.py run again): the next step's first item;
+  - speed and stops: map 2's forced clear +2.29 s, the texts' own time; e_m1 and p_m1's game over at another moment
+    (the course moved); the holds: moved courses, and map 3 starts about 4.6 s later;
+  - same logic: e_n1 and e_n2 part at bm_on (ticks 463, 390), x_n1 at fo_free (548).
+- **GATE REF NOW `ref_b6g_omsx22.tsv`.**
+- Cost: 470k tokens and 170 tool calls for the texts alone (the brief's 0.4-0.6M was for the texts and the riders).
+- Left: the riders (VN-18, VN-19), $19 with $1A, the passengers masked (VN-20); the black between the clear's text and
+  the next intro (80 frames against 13); the attack's skip, untested.
+- Sent: **test105** (9aaa671f..., cheat 88c29a9d...; TAG=105 from 83bb69a): the texts, the van on two pages, the
+  shot across.
+
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
