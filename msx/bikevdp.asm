@@ -2221,13 +2221,17 @@ VC_LEN:    equ 10              ; the other facing's slabs loaded mirrored); bit 
 HM_SLOTS:  equ 7
 HM_LEN:    equ 19
 vm_ctab:
-        db 005h                 ; the motorcycle (msx/bike.asm, the street slot's $05)
+        db VM_TY0               ; the motorcycle (msx/bike.asm, the street slot's $05)
         dw bk_pics, bk_b, bk_frame, bk_homes
         db 0
-        db 003h                 ; the hostage taker (msx/far6.asm tk_tick, the street slot's $03; F5's b2:
+        db VM_TY1               ; the hostage taker (msx/far6.asm tk_tick, the street slot's $03; F5's b2:
         dw tk_pics, tk_bank, tk_frame, tk_homes    ; the blob TK27 of tools/msxtaker.py, its tables
         db 3                    ; and its first bank in taker_tab.inc, written by tools/mkrom.py)
         db 0                    ; (the end)
+vm_ctend:
+        if vm_ctend-vm_ctab-2*VC_LEN-1
+        error "msx/bikevdp.asm: msx/van.asm vq_mover knows two movers' types (VM_TY0, VM_TY1)"
+        endif
 tk_homes:                       ; the taker's (docs/F5_DESIGN.md 6.3, map 2's): his cache at x 32-143, lines
         db TK_CX                ; 672-767 (112 x 96: the tile cache's rows 10-15, columns 2-8; his box with
         dw TK_CY                ; the HELP bubble is up to 104 x 88), the scratch's slots (rows 10-15,

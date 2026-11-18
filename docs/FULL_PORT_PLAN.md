@@ -3019,6 +3019,22 @@ later steps:
   slot up high held) and b6m's list (CM-02, T5-07, crate 9 to crate 6, the V9958's 1 px, the 5-px tile, the ITEM
   marker, the black between the texts).
 
+**b6p (2026-11-18): the van's garbage in the user's own session of test109, found and fixed.** Report
+build/archive/m2/f5/b6p.md. The user's replay (C-BIOS_MSX2+_BR, test109's cheat ROM, map 2 by F5) showed it at once:
+from the van's arrival every picture of the van restored its box from a motorcycle's pictures (bikes and riders in and
+around the van, its front, wheels and lower body gone, the fence behind it gone): page 2's band background and pieces,
+the van's only sources, 4,582 and 3,521 bytes off a clean arena's at all 311 VBLs of the capture's last 5 s.
+- **The cause:** the van's set-up gives page 2's street actor's home and the tile cache's RAM to the van at step 21 (its
+  band's copy), checking only that no mover holds that home then; vn_init's crew rule, which keeps movers out, came only
+  at T + 63. The last motorcycle (record 67), queued behind a thug at T, came 0.2 s after the copy, took its home back
+  (bk_hold) and drew its sets, scratch and cache over the van's background and pieces until it died.
+- **The fix (msx/van.asm vq_mover, FAR8 +137 bytes):** the crew rule holds from step 21 for the movers: step 21 waits
+  while the street slot holds a mover's type (msx/bike_ram.inc VM_TY0, VM_TY1, vm_ctab's) and drops the movers' records
+  still waiting in the street's queue. A first version that waited for the queued mover instead never brought the van
+  in the gate's boss scene (a $01 held the slot, the bike stayed queued): dropped.
+- **Look question for the user:** the last motorcycle, when it still waits for the street slot at the van's set-up, no
+  longer comes (in test109 it came only through that window, and broke the van).
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),

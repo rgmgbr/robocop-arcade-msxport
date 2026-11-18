@@ -52,6 +52,8 @@ vm_one:    equ BKT+14          ; the actor's class stores one facing (the taker,
 tk_lset:   equ BKT+15          ; (one facing stored) the set being loaded a few slabs a tick (FFh: none),
 tk_lsl:    equ BKT+16          ;   its next slab, and the next one's bytes (word): msx/bikevdp.asm tk_load
 tk_lptr:   equ BKT+17
+VM_TY0:    equ 005h            ; (b6p) the movers' types, vm_ctab's (msx/bikevdp.asm): the motorcycle and the
+VM_TY1:    equ 003h            ;   hostage taker; msx/van.asm vq_mover waits for them before page 2 is the van's
 SL_VX:     equ en_vx-en_on
 SL_VY:     equ en_vy-en_on
 SL_AIR:    equ en_air-en_on
