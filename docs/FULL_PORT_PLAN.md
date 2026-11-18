@@ -3214,6 +3214,8 @@ build/archive/m2/f6/f6.md).**
   - **GATE REF NOW `ref_f7b_omsx22.tsv`** (from build/f7b/gate_m).
   - negctl was not run. The harness's changes (checkframe's lift model, map 4 only; one masked byte) touch no
     control's scene. It is due with F7c's harness changes.
+- **test112 sent** (2026-11-18): build/msx/ROBOCOP_ARCADE_test112.ROM 1f9a3f11..., its cheat ROM 16bd3f89... (TAG=112:
+  only the TEST number's 2 bytes differ from TAG=93). It is map 4 with its lift; the notes list what is not in yet.
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
