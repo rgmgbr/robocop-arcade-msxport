@@ -15,7 +15,7 @@
 # OUT/TAG_bs.txt: a line at each step of the plan and every 100 ticks (the tick, the time, the step, rx, ry, energy,
 # ED_PH, vn_on, st_map, flow), then "END clear <tick> map3 <tick>" (-1: not reached). The run ends 8 s after map 3 shows,
 # or at BS_END s with a fault. EXTRA: a lab's set-up script, run after the run's own.
-set ::BS_END 480.0
+set ::BS_END 560.0                     ;# (F6: the bonus round, about 62 s, before map 3)
 set ::BS_PLAN {{bar 10} {crouch 0} {take 1} {wait 24} {punch 2} {wait 30} {ry R 560} {ry L 736} {pto 1480} {idle 30}
     {back 1330} {turn} {vfight} {turn} {shoot 5000} {idle 100000}}
 proc bs_go {rom machine tag seed {extra ""}} {

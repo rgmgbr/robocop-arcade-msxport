@@ -171,8 +171,9 @@ proc gt_jobs {list rom args} {
                 lappend jobs [list g $rom $m ${l}_m1 m1 $s1 [gt_mv 0 130] $d 0 0 0 [concat hp_on [gt_mv 0 20 130]]]
             }
             foreach {l m s1 s2} $::GT_MACH { lappend jobs [list g $rom $m ${l}_m2 m2 $s2 [gt_mv 1 63] [gt_mv 1 {*}[gt_seq 48 62 2]] [gt_mv 0 24.5] 2428 0 [concat hp_on [gt_mv 1 30 63]]] }
-            foreach {l m s1 s2} $::GT_MACH { lappend jobs [list g $rom $m ${l}_m3 m3 $s2 [gt_mv 2 82] [gt_mv 2 {*}[gt_seq 62 76 2]] [gt_mv 1 40] 2528 0 [concat hp_on [gt_mv 2 41 82]]] }
-            foreach {l m s1 s2} [lrange $::GT_MACH 0 7] { lappend jobs [list g $rom $m ${l}_m5 m5 $s2 [gt_mv 3 92] [gt_mv 3 {*}[gt_seq 60 90 6]] [gt_mv 2 52] 2428 0 [concat hp_on [gt_mv 3 54 92]]] }
+            # (map 3's log begins in the round change into map 3: after the bonus round, F6)
+            foreach {l m s1 s2} $::GT_MACH { set ::GT_B [gt_b $m]; lappend jobs [list g $rom $m ${l}_m3 m3 $s2 [gt_mv 2 82] [gt_mv 2 {*}[gt_seq 62 76 2]] [format %.1f [expr {[gt_late 40 1] + $::GT_B}]] 2528 0 [concat hp_on [gt_mv 2 41 82]]] }
+            foreach {l m s1 s2} [lrange $::GT_MACH 0 7] { set ::GT_B [gt_b $m]; lappend jobs [list g $rom $m ${l}_m5 m5 $s2 [gt_mv 3 92] [gt_mv 3 {*}[gt_seq 60 90 6]] [gt_mv 2 52] 2428 0 [concat hp_on [gt_mv 3 54 92]]] }
             foreach {l m s1 s2} $::GT_MACH { lappend jobs [list p1 $rom $m ${l}_p1 $s1] }
             foreach {l m s1 s2} [lrange $::GT_MACH 0 7] { lappend jobs [list wt $rom $m ${l}_wt] }
         }

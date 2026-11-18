@@ -71,8 +71,11 @@ GATE_SCENES = {"m1": "map 1", "m2": "maps 2, 3 and 5", "m3": "maps 2, 3 and 5", 
 VBL = 1368 * 262 / 21477270
 
 
+GT_B = 3596.72                          # (F6: the bonus round after map 2's clear, gate.tcl GT_B; the R800's 4 less)
+
+
 def moved(n: int, *spans) -> list:
-    sh = (184 + 128 * n) * VBL
+    sh = (184 + 128 * n + (GT_B if n >= 2 else 0)) * VBL
     return [(round(lo + sh, 1), round(hi + sh, 1)) for lo, hi in spans]
 
 
