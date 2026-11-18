@@ -910,6 +910,14 @@ picture fits one (7 to 16 rows, each drawn by one LMMM), so map 5's place is cho
   for b6g's riders, in pieces: x 176-255 of 608-623, x 0-255 of 760-767, x 248-255 of 624-719, x 216-255 of 720-727,
   x 16-31 of 712-727 (about 2.3 KB); the display pages' unseen lines 0-33 and 234-255 (7 KB each) are free but shown
   if R#23 ever moved there.
+- **As built (b6p, the movers kept out of page 2 from the copy on):** the copy into page 2 (step 21) is where page 2's
+  street actor's home and the tile cache's RAM become the van's, so vn_init's crew rule (no mover starts) holds from
+  there for the movers (msx/van.asm vq_mover): step 21 waits while the street slot holds a mover's type (msx/bike_ram.inc
+  VM_TY0, VM_TY1: vm_ctab's motorcycle and taker) as it waits for one holding its home, and drops the movers' records
+  still waiting in the street's queue (the others kept in their order; the map's list has ended at the boss point).
+  The user's session of test109 (2026-11-18): the last motorcycle (record 67), queued behind a thug at T, came 0.2 s
+  after the copy and drew its sets, scratch and cache over the van's background and pieces; every later picture of
+  the van restored its box from them (build/archive/m2/f5/b6p.md).
 
 ### 6.9 As built (a8, 2026-11-14)
 

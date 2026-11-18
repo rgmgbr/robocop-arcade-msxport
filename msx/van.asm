@@ -2094,9 +2094,110 @@ vf_hp:                          ; (b6v) A = the hidden page (on either VDP once 
         xor 1
         ret
 
+; (b6p) vq_mover, at step 21's start: carry while the street slot holds an object of a mover's type (msx/bike_ram.inc
+; VM_TY0, VM_TY1: msx/bikevdp.asm vm_ctab's; it takes its home in the tick it comes: bk_res); else the movers' records
+; still waiting in the street's queue are dropped from it, the others kept in their order. From step 21 page 2's street
+; actor's home holds the van's background and pieces, and the tile cache's RAM its state (VN): vn_init's crew rule (no
+; mover starts: its home's hold writes them) holds from here, for the movers. In the user's session of test109
+; (2026-11-18) the last motorcycle (record 67), queued behind a thug at T, came 0.2 s after step 21's copy and took
+; that home back (bk_hold): every later picture of the van restored its box from the motorcycle's sets, scratch and
+; cache. The queue's last records are in at T (the map's list ends before the boss point; the van's own children,
+; no movers, come after vn_init); a mover that waits now would only come if the slot freed before T + 63.
+vq_mover:
+        ld a,(sl_blk)           ; (its en_on)
+        or a
+        jr z,vqm0
+        ld a,(sl_blk+SL_TYPE)
+        call vq_mtype
+        ret c
+vqm0:
+        ld a,(sh_8)             ; (sp_rec maps the map's list at 8000h: put back after)
+        push af
+        push ix
+        ld a,(sp_q+1)
+        ld c,a                  ; C = the entry read (from the head)
+        ld e,a                  ; E = the entry written
+        ld a,(sp_q)
+        ld b,a                  ; B = the records
+        inc b
+        jr vqm4
+vqm1:
+        push bc
+        push de
+        ld a,c
+        and SP_WAIT-1
+        ld e,a
+        ld d,0
+        ld hl,sp_q+2
+        add hl,de
+        ld a,(hl)               ; a record (bit 7: a gunman's replacement, never a mover)
+        or a
+        jp m,vqm2
+        call sp_rec
+        ld a,(ix+0)             ; its type
+        call vq_mtype
+vqm2:
+        pop de
+        pop bc
+        jr c,vqm3               ; (a mover's: dropped)
+        push bc
+        push de
+        ld a,c                  ; kept: its record and camera word into the entry written
+        and SP_WAIT-1
+        ld l,a
+        ld a,e
+        and SP_WAIT-1
+        ld e,a
+        ld d,0
+        ld h,d
+        push hl
+        ld bc,sp_q+2
+        add hl,bc
+        ld a,(hl)
+        ld hl,sp_q+2
+        add hl,de
+        ld (hl),a
+        pop hl
+        add hl,hl
+        ld bc,sp_qc
+        add hl,bc
+        ex de,hl
+        add hl,hl
+        add hl,bc
+        ex de,hl
+        ldi
+        ldi
+        pop de
+        pop bc
+        inc e
+vqm3:
+        inc c
+vqm4:
+        djnz vqm1
+        ld a,(sp_q+1)           ; the records kept
+        ld b,a
+        ld a,e
+        sub b
+        ld (sp_q),a
+        pop ix
+        pop af
+        or a                    ; (NC: step 21 starts)
+        jp map8
+vq_mtype:                       ; A = a type: carry when a mover's
+        cp VM_TY0
+        jr z,vqy1
+        cp VM_TY1
+        jr z,vqy1
+        or a
+        ret
+vqy1:
+        scf
+        ret
+
 ; --- the set-up: the background (vq_tile, a job step a call: each map cell of rows VB_R0-VB_R1, columns
 ; VB_C0-79, its part inside FP's band copied from the tile cache), started when the play field's work is
-; over; (b6v) then, once no street actor holds its home, the band copied into page 2 (vq_home); the pieces'
+; over; (b6v) then, once no street actor holds its home (b6p: nor is in the street slot; the movers waiting for
+; it dropped, vq_mover), the band copied into page 2 (vq_home); the pieces'
 ; lines (vq_load, VB_LINES a tick) into page 2; then the page shown copied onto the other one and the two
 ; pages on (vq_pages)
 vq_load:
@@ -2116,6 +2217,8 @@ vq_load:
         ld hl,DF_ANY            ; holding its place at x 0-31, msx/drumvdp.asm: page 2 the van's from here)
         or (hl)
         ret nz
+        call vq_mover           ; (b6p) nor a mover in the street slot; the movers waiting for it dropped
+        ret c
         ld a,21
         jr vql1
 vq_bg:
