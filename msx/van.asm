@@ -603,7 +603,7 @@ vn_mv:
         ret
 
 vl_down:                        ; (vn_on 2-3) fallen: rolling left at 1.0, the wheels turning, till its x is
-        dec a                   ; under 1440 (S: it stops, $19 and $1A, the door), then still; its smoke for
+        dec a                   ; under 1440 (S: it stops, $1A, the door), then still; its smoke for
         jr nz,vdn_s             ; good, the door open 8 ticks after S
         ld hl,-0100h
         ld (vn_vx),hl
@@ -620,10 +620,10 @@ vdn_stop:
         ld (vn_on),a
         ld a,1
         ld (vn_door),a
-        ld a,019h
-        call sfx
-        ld a,01Ah
-        call sfx
+        ld a,01Ah               ; (b6i) the arcade asks $19, then $1A 36 us later (pc $1D5C2, $1D606); its sound
+        call sfx                ; driver keeps the last command it read, so the YM2203 plays $1A alone (MAME's
+                                ; fight run: $1A's patch and key-on F0h on FM voice 0, none of $19's on voice 1).
+                                ; One request: no VBL between two, no frame of $19 before $1A cuts it
         ld hl,0
         ld (vn_st),hl
         ld (vn_vx),hl
