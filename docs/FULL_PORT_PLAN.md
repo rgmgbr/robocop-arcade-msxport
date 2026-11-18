@@ -3140,6 +3140,17 @@ build/archive/m2/f6/f6.md).**
   Their way: a tenth far bank (banks 56-62 are free) with a forwarder from FAR6's records, or weapon 2's 856 bytes of
   pictures for D moved out of FAR6. Report: build/archive/m2/f7/f7a.md.
 
+**F7a MERGED (2026-11-18, the main thread's review): 350cbde.** F7a cost 524k tokens, 241 calls.
+- Main's builds after the merge (`make m27level STAGE=4`, `make rom TAG=93` and its cheat build) are the gate's:
+  game_test93.rom bc8a8548..., game_test93_cheat.rom 8fd7505d.... `make test` 123 OK (4 skipped).
+- The gate's three FAILs, judged: p_m3's speed and stops and e_m5's longest hold come from runs started one VBL apart.
+  The maps' set-up moved: the pickups' first-state test, measured on map 2's start; map 5's strips behind map 4's
+  (I). Then the scripted keys meet other ticks. Every same-logic replay is equal over every tick. **GATE REF NOW
+  `ref_f7a_omsx22.tsv`** (from build/f7/gate/out; the same rows as ref_f6).
+- No test build sent: the lift is ridden but not drawn. Map 4 goes to the user once its lift is drawn (F7b).
+- The review: weapon 3's pickup (type 5) has its rule in sd_pick, but nothing in this build can give it (no $0F, no
+  crate of map 4 holds it).
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
