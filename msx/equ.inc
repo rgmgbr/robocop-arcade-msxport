@@ -142,6 +142,8 @@ lift_tick: equ FAR_AT+27       ;   the lifts (msx/lift_far.asm): their tick, Rob
 lift_go:   equ FAR_AT+30
 cad_far:   equ FAR_AT+33       ;   (main, P7) a picture's ticks (msx/frame.asm cad_set)
 st_after:  equ FAR_AT+36       ;   (maps 2-7, the tick after the round's gun draw) the tune, control next
+bn_fgnext: equ FAR_AT+39       ;   (F6, msx/far9.asm's end) fg_next: the round after the bonus round
+bn_entry:  equ FAR_AT          ; msx/far9.asm's (FAR9_BANK, F6): the shooting bonus round (restart's mode 3)
 pc_mask:   equ FAR_AT          ; msx/far7.asm's (FAR7_BANK, F5's b5): map 2's scenery pieces (msx/pieces.asm):
 pc_init:   equ FAR_AT+3        ;   (main's picture) the masks of the set being written; (x_game_init) none held;
 bk2_ai:    equ FAR_AT+6        ;   (b5b, msx/isr.asm bk_ai_x) the motorcycle's tick in maps 2-7 (msx/bike2.asm)

@@ -21,6 +21,7 @@ j_lift_tick: jp x_lift_tick
 j_lift_go:   jp x_lift_go
 j_cad_far:   jp x_cad_set        ; (P7: main's picture ticks, at the bank's end)
 j_st_after:  jp x_st_after       ; (maps 2-7: the tick after the round's gun draw)
+j_bn_fgnext: jp fg_next          ; (F6: the bonus round's end, msx/far9.asm: the next round)
         include "camlocks.inc"  ; (the camera's locks by map: tools/mkrom.py)
 
         include "gameinit_far.asm"
@@ -200,13 +201,22 @@ fgd4:
         ld b,2
         call fx_waitn
         call stage_award
-fg_next:                        ; the next round (round_table): a bonus round, the ending or a map not
-        ld hl,st_round          ; converted yet passed over for now (the title after the last); a map
-        inc (hl)                ; through restart, the score, lives and round carried (st_carry)
-        ld a,(hl)
+fg_next:                        ; the next round (round_table): round 3's bonus round (F6: msx/far9.asm, the
+        ld hl,st_round          ; front's mode 3), round 6's, the ending or a map not converted yet passed over
+        inc (hl)                ; for now (the title after the last); a map through restart, the score, lives
+        ld a,(hl)               ; and round carried (st_carry)
         cp 11
         jp nc,fx_restart
         call round_map
+        inc a
+        jr nz,fgn0
+        ld a,(st_round)
+        cp 3
+        jr nz,fg_next
+        ld a,3
+        jr fgn_go
+fgn0:
+        dec a
         cp 8
         jr nc,fg_next
         ld e,a                  ; (st_tab's columns 0: not converted yet)
@@ -219,6 +229,9 @@ fgn1:
         ld a,(hl)
         or a
         jr z,fg_next
+        ld a,2                  ; (the front's mode 2: the next round)
+fgn_go:
+        push af
         ld hl,score
         ld de,st_carry
         ld bc,4
@@ -228,7 +241,7 @@ fgn1:
         inc de
         ld a,(st_round)
         ld (de),a
-        ld a,2                  ; (the front's mode 2: the next round)
+        pop af
         jp fx_restart_m
 
 stage_award:                    ; the clear's points ($3BCC: maps 1-6 10,000, 20,000, 40,000, 30,000,

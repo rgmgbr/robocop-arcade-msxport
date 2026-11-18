@@ -4,9 +4,14 @@
 -- subram.dasm: the program the 68000 uploads through the dual-port RAM, which the loader copies
 --   to the HuC6280's RAM at logical $2202 (0x3F0 bytes); listed once the game has booted.
 -- audio.dasm: the R65C02 program at $8000 (REA's 6502 is NMOS only).
+-- main_<start>.dasm: with MAMEDASM_MAIN="start,length start,length ..." (hex), those ranges of the 68000's
+--   program, for the code Ghidra holds no function for (the bonus round's jump-table targets: step F6).
 local dbg = manager.machine.debugger
 dbg:command("dasm sub.dasm,fe00,200,1,:sub")
 dbg:command("dasm audio.dasm,8000,8000,1,:audiocpu")
+for s, l in (os.getenv("MAMEDASM_MAIN") or ""):gmatch("(%x+),(%x+)") do
+  dbg:command("dasm main_" .. s .. ".dasm," .. s .. "," .. l .. ",1,:maincpu")
+end
 local frames = 0
 mamedasm_sub = emu.add_machine_frame_notifier(function()
   frames = frames + 1
