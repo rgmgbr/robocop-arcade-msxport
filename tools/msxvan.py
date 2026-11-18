@@ -74,10 +74,12 @@ SMOKE_AT = ((0, 0), (52, 20), (68, -36))   # the cloud's three places from the f
 # lines 0-15, 16-33 but the columns of record 65's window (its gunman up high is drawn there, field objects are not
 # cut to the view: x 150-207 kept out) and 246-255 (D's projectiles and the grenades are cut to the play field), and
 # page 2's free pieces (b6w). The motorcycle's slabs (page 0's lines 0-31) are not used after the van's set-up (no
-# mover starts). The strip: the band's background above the band (page lines VS_Y0-124, x VS_X0-255: the riders' heads
-# over the roof, their leftmost pixel at the van's stop), for the job's restore, in three pieces (16, 16 and 3 lines)
-# at page 0's and page 1's x 0-165 of lines 0-15 and page 2's of 760-762 (the set-up builds it with the band,
-# msx/van.asm vq_strip).
+# mover starts). The strip: the band's background above the band (page lines VS_Y0-124, x VS_X0-255), for the job's
+# restore, in three pieces (16, 16 and 3 lines) at page 0's and page 1's x 0-183 of lines 0-15 and page 2's of 760-762
+# (the set-up builds it with the band, msx/van.asm vq_strip). (b6i) VS_X0 is the band's first x, not the riders' leftmost
+# pixel: the job's rectangle reaches x VB_X0 at the van's stop, and rider 1's bullets fired across are drawn there (item
+# D's); a strip restored from x 90 only left their pixels standing at x 72-89 (riders alive at the stop: 262 of 682 of
+# the Expert's pictures, lab dense e_d3).
 RIDER_AT = ((-40, -80), (-16, -80))
 RIDER_GUN = (2, 1)
 RIDER_PAL = 10
@@ -85,11 +87,11 @@ RIDER_TYPE = 0x01
 R_CUT = 18                                  # (a body's slices: 3 a body, msx/van.asm vl_rider)
 VB_X0, VB_Y0, VAN_PY = 72, 125, 735 & 255   # (msx/van.asm: the band's page x and first line, the van's page line)
 VAN_STOP_PX = 1439 - 1280                   # (the van's least page x: its stop, MAP2_TRUTH 7.5)
-VS_X0 = 90                                  # the strip's first page x
+VS_X0 = VB_X0                               # the strip's first page x (b6i: the band's, x 72)
 VS_HOMES = ((0, 0, 16), (0, 256, 16), (0, 760, 3))   # (x, VRAM line, lines) of its three pieces, top to bottom
 FIELD_OUT = ((150, 16, 58, 18), (150, 272, 58, 18))  # record 65's window, drawn by the field job (both pages)
-R_FREE = ((166, 0, 90, 16), (166, 256, 90, 16), (0, 16, 150, 18), (208, 16, 48, 18), (0, 272, 150, 18),
-          (208, 272, 48, 18), (0, 246, 256, 10), (0, 502, 256, 10), (176, 608, 80, 16), (166, 760, 90, 3),
+R_FREE = ((184, 0, 72, 16), (184, 256, 72, 16), (0, 16, 150, 18), (208, 16, 48, 18), (0, 272, 150, 18),
+          (208, 272, 48, 18), (0, 246, 256, 10), (0, 502, 256, 10), (176, 608, 80, 16), (184, 760, 72, 3),
           (0, 763, 256, 5))
 
 
@@ -182,7 +184,7 @@ def main(argv: list[str]) -> int:
     assert all(a[1] == RIDER_AT[0][1] for a in RIDER_AT) and VB_Y0 - vs_y0 == sum(h[2] for h in VS_HOMES), \
         f"the strip: lines {vs_y0}-{VB_Y0 - 1} against its homes"
     rleft = min(min(e[1] for e in rbody.values()), min(e[1] for e in rgun.values()))
-    assert VAN_STOP_PX + min(a[0] for a in RIDER_AT) + rleft == VS_X0, "the strip's first x: the riders' leftmost"
+    assert VAN_STOP_PX + min(a[0] for a in RIDER_AT) + rleft >= VS_X0 == VB_X0, "the strip from the band's first x"
     for key, (ent, left, top) in list(rgun.items()):     # (a gun within its body's lines: the strip holds it)
         assert VAN_PY + RIDER_AT[0][1] + top >= vs_y0
     rparts = []                                 # (key, ent, dx, dy): the rows' order is van_tab's
