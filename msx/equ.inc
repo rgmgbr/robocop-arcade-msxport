@@ -24,6 +24,15 @@ VIEW_Y:    equ 34              ; R#23: the play field shows page lines 34-233 on
 PLAY_H:    equ 200             ; the HUD's strip under it (layout C, the user's choice 2026-11-08)
 HUD_Y3:    equ 1012            ; the vertical maps' strip: page 3's lines 1012-1023 (the split's R#23
 HUD_R23:   equ (HUD_Y3-PLAY_H)&255 ;   44 shows its line 244 on display line 200)
+LV_PY:     equ 864             ; (F7b) the lifts' pictures (msx/liftvdp.asm), page 3 in the field caches' lines (no
+LV_CY:     equ 880             ;   field object in map 4): the picture x 0-31 of 864-879 (its row r at LV_PY + r;
+LV_SX:     equ 40              ;   msx/far10.asm loads it), its cache x 0-33 of 880-895, the scratch x 40-79 of 864-927
+LV_SY:     equ 864
+LV_SW:     equ 40
+LV_SH:     equ 64
+LV_R0:     equ 1               ;   the picture's first row with pixels and its rows (tools/msxlift.py's LVP_R0, LVP_ROWS:
+LV_ROWS:   equ 15              ;   msx/far10.asm checks them)
+LV_JOB:    equ 72              ;   its job's first step (ed_job 72-78; the flying drum's 64-70)
 HUD_Y:     equ VIEW_Y+PLAY_H   ; the strip's page lines (234-245, in pages 0 and 1): 3 black lines (the
                                ; split's writes), the glyphs on 3-10 (tools/msxhud.py), a black line
 SPLIT_R19: equ VIEW_Y+PLAY_H-2 ; R#19: FH at the end of display line 198, the split (isr_rom)
@@ -163,15 +172,10 @@ ff_strip5: equ FAR_AT+15       ;   helpers msx/fieldnb.asm's fo_patch and fo_nbr
 fo_go5:    equ FAR_AT+18       ;   the job's steps: FAR5 is mapped then)
 fo_frame5: equ FAR_AT+21
 fo_ent5:   equ FAR_AT+24
-pg_aim:    equ FAR_AT+27       ;   RoboCop on the arcade's ground, the maps but 1 (msx/pground_far.asm,
-pg_ground: equ FAR_AT+30       ;   FAR2's until room r1: msx/robocop.asm pg_*_w),
-pg_air:    equ FAR_AT+33
-kb_hit:    equ FAR_AT+36       ;   RoboCop knocked back (msx/knock.asm, FAR2's until room r1, FAR's until
-kb_tick:   equ FAR_AT+39       ;   F4b-2): player_hit_check's part, his state 4
-mk_one5:   equ FAR_AT+42       ;   the ITEM marker (msx/m1far.asm: msx/crates.asm, robosprites.asm call
-mk_xy5:    equ FAR_AT+45       ;   them, FAR5 mapped first) and the grenade as a target (msx/thrower.asm)
-mk_col5:   equ FAR_AT+48
-gr_hit5:   equ FAR_AT+51
+mk_one5:   equ FAR_AT+27       ;   the ITEM marker (msx/m1far.asm: msx/crates.asm, robosprites.asm call
+mk_xy5:    equ FAR_AT+30       ;   them, FAR5 mapped first) and the grenade as a target (msx/thrower.asm)
+mk_col5:   equ FAR_AT+33
+gr_hit5:   equ FAR_AT+36       ;   (F7b: RoboCop on the arcade's ground and knocked back went to FAR10)
 ty_init:   equ FAR_AT          ; msx/far6.asm's (FAR6_BANK, the type bank, F5a's a7; a map's st_xbank names
 ty_queue:  equ FAR_AT+3        ;   its type bank, and a later one keeps these offsets): ty_init, the map's
 ty_spawn:  equ FAR_AT+6        ;   types into ty_idx (x_game_init, through far_go), then the hooks' entries
@@ -192,8 +196,14 @@ sd_w2new6: equ FAR_AT+48
 sd_w2d6:   equ FAR_AT+51       ;   (F5's b4c) weapon 2's shot's two sprites (rs_shots' end)
 ty_o1g:    equ FAR_AT+54       ;   (b4e, T1-07) type $01's obj_ground_walk: a wall's jump or turn, a crate's
                                ;   top (o_gwalk), maps 2-7
-sd_w2pv6:  equ FAR_AT+57       ;   (b4f) weapon 2's pictures for item D (x_game_init, after pv_pics4)
-df_tick6:  equ FAR_AT+60       ;   (b4h) the flying drum's job's box (msx/drumvdp.asm df_tick: msx/isr.asm f6_call)
+df_tick6:  equ FAR_AT+57       ;   (b4h) the flying drum's job's box (msx/drumvdp.asm df_tick: msx/isr.asm f6_call;
+                               ;   F7b: weapon 2's pictures for D went to FAR10)
+w2pv10:    equ FAR_AT          ; msx/far10.asm's (FAR10_BANK, F7b's room): (x_game_init, after pv_pics4) weapon 2's
+pg_aim:    equ FAR_AT+3        ;   pictures for item D and the lifts' pictures into VRAM; RoboCop on the arcade's
+pg_ground: equ FAR_AT+6        ;   ground, the maps but 1 (msx/pground_far.asm, FAR5's until F7b, FAR2's until
+pg_air:    equ FAR_AT+9        ;   room r1: msx/robocop.asm pg_*_w), RoboCop knocked back (msx/knock.asm, FAR5's
+kb_hit:    equ FAR_AT+12       ;   until F7b, FAR2's until room r1, FAR's until F4b-2): player_hit_check's part,
+kb_tick:   equ FAR_AT+15       ;   his state 4 (msx/robocop.asm kb_far)
 map_set:   equ FAR_AT          ; msx/far4.asm's (FAR4_BANK, the set-up bank, room r1; x_game_init calls it
 tx_on:     equ FAR_AT+3        ;   through msx/isr.asm far4_go): the map's set (its palette, its pictures'
 tx_off:    equ FAR_AT+6        ;   banks), the texts' entry 11 (msx/far2.asm x_st_open, fg_over: READY? and
