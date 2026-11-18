@@ -28,9 +28,19 @@ set ::GT_VBL [expr {1368.0 * 262 / 21477270}]   ;# a 60 Hz frame (s)
 set ::GT_H1 [expr {(4 * 30 + 64) * $::GT_VBL}]  ;# the story's 4 x 30 VBLs and the riot's 64 more: 3.071 s
 set ::GT_H2 [expr {(64 + 64) * $::GT_VBL}]      ;# a round change's two texts, 64 VBLs more each: 2.136 s
 set ::GT_H3 [expr {64 * $::GT_VBL}]             ;# a run started at round 2, 5 or 7: that round's intro too: 1.068 s
+# The shooting bonus round (F6, msx/far9.asm): round 3 now comes between map 2 and map 3, so a scene's moments after
+# its second forced clear (map 2's) come GT_B later again: the round played with no input (0 % hits: the scenes hold
+# no key in it), from the restart into it to the restart into the next round, the same VBLs on every machine
+# (msx/far9.asm aligns its start on the VBLs: BN_SETUP), measured from restart to restart (build/f6/t5): 3,596.72
+# VBLs on the Z80 machines, 3,592.70 on the turbo R's R800 (restart's RAM clear, before the round counts its VBLs,
+# is 4 VBLs quicker there). gt_scene sets the run's own; queue.tcl each job's.
+set ::GT_B_Z80 [expr {3596.72 * $::GT_VBL}]
+set ::GT_B_R8 [expr {3592.70 * $::GT_VBL}]
+proc gt_b {machine} { expr {[string match *FS-A1G* $machine] ? $::GT_B_R8 : $::GT_B_Z80} }
+set ::GT_B $::GT_B_Z80
 # gt_late T N [R]: a moment written at T s (test92's), after N of its scene's forced clears (R 1: a scene with a
 # start round, m2kr, m3t, m5t): when it comes now
-proc gt_late {t n {r 0}} { expr {$t + $::GT_H1 + $n * $::GT_H2 + $r * $::GT_H3} }
+proc gt_late {t n {r 0}} { expr {$t + $::GT_H1 + $n * $::GT_H2 + ($n >= 2 ? $::GT_B : 0) + $r * $::GT_H3} }
 set ::GT_PAGE1 0x4000              ;# the MSX's page 1: a cartridge's first bank; the BIOS is below it
 set ::GT_PICO {0xB800 0xBFFF}      ;# the MSX Pico+ rule: nothing read there while the SCC bank is mapped
 set ::GT_Z80 3579545               ;# the Z80's clock every run has (Hz)
@@ -452,6 +462,7 @@ proc gt_end {{note ""}} {
 # the seconds DUMPS (OUT/dumps/TAG_<s>), the raster timing log (tl.tcl) from TLAT s for TLN frames
 # (TLN 0: none) into TAG_tl.txt, from ROUND when not 0; EXTRA: a probe's set-up script (probes.tcl).
 proc gt_scene {rom machine tag scene seed end dumps {tlat 0} {tln 0} {round 0} {extra ""}} {
+    set ::GT_B [gt_b $machine]
     gt_begin $rom $machine $tag [list gt_scene_run $scene $seed $end $dumps $tlat $tln $round $extra]
 }
 proc gt_scene_run {scene seed end dumps tlat tln round extra} {

@@ -454,6 +454,7 @@
 0x16b0c	label	robot_poses
 0x16cf2	label	bomb_poses
 0x16eba	label	bonus_target_poses
+0x173c6	label	bonus_xhair_poses
 0x1794c	label	bonus_target_boxes
 0x17b50	function	task_1a
 0x17b7c	label	player_state_table

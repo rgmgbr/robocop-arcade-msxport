@@ -7,6 +7,8 @@
 # while the byte at NAME is 0 in a run: it counts once NAME is set in both). Every name must be a label
 # of the ROM: a mask that names none is an error (a label that was renamed would unmask silently).
 
+# (F6) the texts between the rounds' record pointer: the blob RTX's layout (RTX_BONUS and its glyphs) moves them
+rt_ptr
 # P7's cadence and the pace (how many ticks a picture: not what a tick does)
 tk_left tk_n tk_x r_flh
 # the picture: RoboCop's and the enemies' sprites, the sprite budget, the display registers

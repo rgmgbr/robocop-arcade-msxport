@@ -100,6 +100,12 @@ rs_clr:
         ld a,(front_mode)       ; (the next round: no attract, no title)
         cp 2
         jr z,rs_round
+        cp 3                    ; (F6) the shooting bonus round: msx/far9.asm, its own screen; it ends with the
+        jr nz,rs_front          ; next round's restart (msx/far2.asm fg_next)
+        ld a,FAR9_BANK
+        call mapa
+        jp bn_entry
+rs_front:
         ld a,FAR3_BANK          ; the attract, the title and the start (msx/far3.asm: it returns with
         call mapa               ; the display off, IM 1; the set-up below makes the screen the game's)
         call front

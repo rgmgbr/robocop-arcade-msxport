@@ -150,8 +150,9 @@ db28 spawns_stage1 stage 1's spawn list (40 records, end mark at $DFC0)
 12e14 bonus_s0_objs $FFB4C0 = 1 (the shooting next), $FFB4C4 = $48; bonus_obj_recs into the crosshair, gun, $FF921E and lock-box objects (x + $FF8F7C, y + $FF8F7E); $FFB4C2 = 0 (REA 2026-11-12)
 12ef0 bonus_s1 the shooting (REA 2026-11-12): $FFB4BE + 1 a tick; every $48 ticks ($FFB4C4) $FFB4D0 - 1, and past 0 $FFB4C0 = 2 (the results); else $12C84 at each $48-tick step; then each tick bonus_crosshair, bonus_movers, bonus_spawner, bonus_target_sprites, $12D22, bonus_target_colours
 13122 bonus_s2 the results state (its sub-states at $13138; the night's R2)
-16eba bonus_target_poses longs by an entry's bit 6: the targets' pose trees (bonus_target_sprites)
-1794c bonus_target_boxes longs by an entry's bit 6: a target's box (dx, dy, half w, half h; $5555 none; word 4 zero: it can be hit)
+16eba bonus_target_poses longs by family (+$A), then by frame (+$C) ($130B2), then by facing (byte 0 bit 6): a pose of pose_emit's pieces; families 0 the floor targets (16 frames), 1 the plates (6: 0, 2, 4 their faces, 1, 3, 5 edge-on), 2 the window figures (4), 3 the gun (2: idle, its flash), 4 the burst (4) (F6, MAME's dasm of $1300C)
+1794c bonus_target_boxes the same tree as bonus_target_poses (family, frame, facing): a target's box (dx, dy, half w, half h; $5555 none; word 4 zero: it can be hit) (F6)
+173c6 bonus_xhair_poses longs by family, then frame (pose_emit2: no facing): 0 the vertical line (one column, rows -96..95), 1 the horizontal one (one row, columns -128..127), 2 the lock box (frames 1-6: 17 to 97 px squares; 0 none) (F6)
 13924 bonus_stick_dirs words by the stick's nibble ($FF8DD0 & $F): the crosshair's dx, dy, 4 bytes a direction
 7aba obj_draw an object's frame (A1: count, then 6-byte pieces: Y word = flags | dy, code, X word = palette | colour | dx) into the list obj+$28 picks (table $7C2E, limits $7C42); mirrored by obj+$14 bit 0; palette from the piece or obj+$13, 15 while obj+$2B ($7BBC-$7BE4: the piece's own unless it is 15, then +$13); nothing while +$29 is 0; found by a MAME watchpoint on the list (2026-11-07)
 

@@ -550,7 +550,7 @@ class RunTests(Base):
         return self.file("c_cheat.txt", "\n".join(rows) + "\n")
 
     def test_the_cheat_chain(self):
-        ok, _, text, out = cheat.run(self.lab, [self.cheat_log()])
+        ok, _, text, out = cheat.run(self.lab, [self.cheat_log()], [1, 2, 5, 1])   # (its chain: the maps before F6, 1, 2, 5, 1)
         self.assertTrue(ok, out)
         self.assertIn("energy 40 and 3 lives throughout", text)
         for bad in (dict(energy=28), dict(tf=2), dict(deaf=True), dict(short=True)):

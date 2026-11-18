@@ -285,6 +285,12 @@ Tags are `<machine>_<run>`: `e` Gradiente_Expert20 (MSX2), `x` Sony_HB-F1XDJ_128
 Panasonic_FS-A1GT (turbo R), `c` C-BIOS_MSX2, `p` C-BIOS_MSX2+. Each run is a freshly powered machine
 with random RAM (the seed), the Z80 at 3,579,545 Hz, unthrottled.
 
+**The bonus round (F6, 2026-11-18).** Round 3, the shooting bonus round (msx/far9.asm), now comes between map 2 and
+map 3: a scene's moments after its second forced clear come GT_B later again (gate.tcl: 3,596.72 VBLs on the Z80
+machines, 3,592.70 on the turbo R; the round played with no input), map 3's log begins after it, report.py's map 3
+and 5 windows move by it; the cheat chain taps F5 in the bonus round, then on map 3 (cheat.py: maps 1, 2, 3, 5, 1);
+the boss scene's end is 560 s.
+
 **The user's longer holds (b6k, 2026-11-18).** The table gives test92's seconds; the runs now take them moved
 by the holds the user ordered for reading time (b6j, 625433c): map 1 starts 184 VBLs (3.071 s) later (the
 intro story's four pictures 30 VBLs more each, the riot's text 64 more), and a map after N forced clears N x 128
