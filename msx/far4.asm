@@ -134,13 +134,16 @@ x_tx_off:
         call ms_pal
         ld a,d
         or e
-        ld hl,22
         jr nz,txf1
         ld hl,pal_grades        ; map 1: its own grades again
         ld (pal_base),hl
         ret
 txf1:
-        add hl,de
+        ex de,hl                ; maps 2-7: their whole palette again (entry 11 READY?'s edge before; b6g's
+        ld de,PAL_RAM           ; RT_W, the next round's intro's white: msx/rtext.asm)
+        ld bc,32*GRADES
+        ldir
+        ret
 txs:                            ; HL -> a grade's entry 11: into PAL_RAM's, each grade
         ld de,PAL_RAM+22
         ld b,GRADES

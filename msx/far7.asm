@@ -10,11 +10,14 @@ j_pc_init:   jp x_pc_init        ; (x_game_init, maps 2-7, through far_go) no se
 j_bk2_ai:    jp x_bk2            ; (b5b: msx/isr.asm bk_ai_x) the motorcycle's tick in maps 2-7
 j_scr_init7: jp screen_init      ; (b6v: x_game_init, FAR2, through the fixed code's far_go) the screen's set-up,
 j_spr_init7: jp sprites_init     ;   the sprite tables (FAR4's since room r1: its room went to item D)
+j_rt_stage7: jp x_rt_stage       ; (b6g: msx/far2.asm x_flow_go, x_game_init, through far_go) the texts
+j_rt_intro7: jp x_rt_intro       ;   between the rounds (msx/rtext.asm)
         include "pieces.inc"    ; (pc_tab: tools/mkrom.py)
         include "pieces.asm"
         include "bike2.asm"
         include "scrinit_far.asm"   ; (b6v: start-up only)
         include "sprinit_far.asm"
+        include "rtext.asm"
         if $ > 0B800h
         error "msx/far7.asm: code at B800h on (the MSX Pico+ rule)"
         endif
