@@ -3086,6 +3086,23 @@ build/archive/m2/f6/f6.md).**
   energy not carried between rounds (so the bonus's refill and +20 do not reach the next round), the picture rate.
 
 
+**F6 MERGED (2026-11-18, the main thread's review): 5d496f5.**
+- Main's builds after the merge (`make rom TAG=93`, which runs `make bonus BOT=0`, `make msxbonus` and `make front`,
+  and its cheat build) are the gate's: game_test93.rom 91ed3c7a..., game_test93_cheat.rom 81de7815.... `make test`
+  123 OK (4 skipped).
+- The gate's FAILs, judged: maps 3 and 5's windows moved by the bonus round (their rows saved anew); maps 1-2's rows
+  compare other courses. Their same-logic replays are equal byte for byte up to a known VDP gate (e_n1 at tick 895,
+  ED-209's job; x_n1 at 458, e_n2 at 337, x_n2 at 343, bm_on). No code of maps 1-2 changed. The only CPU path that
+  changed before them (I, by elimination): restart's mode-3 test (msx/game.asm rs_clr, `cp 3`/`jr nz`, 21 T before
+  the title on every run from power-on), which moves the phase of the waits for the VBL for the rest of the run;
+  maps 3 and 5's windows hold no such gate and stay equal over every tick. **GATE REF NOW `ref_f6_omsx22.tsv`**
+  (from build/f6/gate/out; maps 3 and 5's rows at their new times; the turbo R's map 3 holds row not in this run).
+- The bonus's checks per machine ran on 915dc65 (before c3a4141's VBL set-up and 2a770be's palette writes); the final
+  build ran through the bonus round in the gate's boss scene (11 of 11 pictures exact) and its cheat chain.
+- Sent: **test111** (de24f31d..., cheat 7efe9fdc...; TAG=111 from 5d496f5), with ROBOCOP_ARCADE_bonus_preview.png
+  and ROBOCOP_ARCADE_bonus_moments.png. Open for the user: the near floor's olive-tans; the energy not carried
+  between rounds (the bonus's refill and +20 maximum power never reach the next round).
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
