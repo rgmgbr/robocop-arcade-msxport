@@ -78,7 +78,7 @@ PROPS = {   # stage: (type, x, y as the spawn list places it; its animated piece
 CAR = 0x19                  # the police car: its light the piece 7, frames 1-4, 4 ticks each, 8 px on
 CAR_STAGES = (2, 3, 4, 5)   # the other maps that open with it, at their spawn list's first $19 record
 CRATE_STAGES = (1,)         # the stages whose crates are drawn into the layers
-SOLID_STAGES = (2,)         # maps 2-7: their solids by object and cell (F5's b4b)
+SOLID_STAGES = (2, 4)      # maps 2-7: their solids by object and cell (F5's b4b; map 4: F7a)
 SCENERY = (0x0A, 0x0B)      # the railings and the rubble (obj_scenery $8C88: the frame is the variant)
 SCENERY_STAGES = (2,)       # the maps whose scenery pieces are drawn into the layers (F5's b5)
 BAR = 0x11                  # the bar that drops (obj_11 $8D02): frame k a cell more each
@@ -254,10 +254,12 @@ def crate_states(prog, cells, arc, stage):
 
 def solid_objects(prog: bytes, stage: int) -> list:
     """Maps 2-7's solids as objects: [(type, x, y, points, next, kind)], each crate's pickup (its "becomes"
-    under 6: weapon 1 or 2, 8 px lower) right after it, then the bars (the spawn list's $11 records)."""
+    under 6: weapon 1, 2 or 3, energy, 8 px lower) right after it, a pickup of its own (next -2: shown from
+    the start), then the bars (the spawn list's $11 records)."""
     objs = []
     for x, y, t, b in solids(prog, stage):
-        if t < 6:
+        if t < 6:                                   # (F7a) a pickup of its own (map 4's energy at x 928): shown
+            objs.append([t, x, y, points(prog, t), -2, 1])     # from the map's start (next -2: FEh)
             continue
         objs.append([t, x, y, points(prog, t), -1, 0])
         if b < 6:

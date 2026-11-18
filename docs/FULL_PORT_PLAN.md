@@ -3103,6 +3103,25 @@ build/archive/m2/f6/f6.md).**
   and ROBOCOP_ARCADE_bonus_moments.png. Open for the user: the near floor's olive-tans; the energy not carried
   between rounds (the bonus's refill and +20 maximum power never reach the next round).
 
+**F7a (2026-11-18): map 4, round 4, its first playable version (branch f7a; report build/archive/m2/f7/f7a.md).**
+- **Map 4 in the build** (Makefile MAPS 5 2 3 4, M27MAPS 2,4; tools/convsets.py BUILT): its play field under its own
+  palette, the plan's candidate (344 000 321 555 012 111 222 333 121 654 410 500 421 211 221 141: the scenery's mean dE
+  8.32, lightness moved over 20 on 0.00 %, hue over 45 degrees on 0.34 %: a grey-green turned the pale teal 344), 338
+  tiles with its solids' cells, its camera locks and lift from maps.json, its police car, tune 6 ($35), 4:00, its intro
+  text (RTX's map 4); round 4 now comes after the bonus round, then round 5 (map 3). Its spawn list is the arcade's 62
+  records; the types the engine has play ($01 v1-v4 on map 2's rules, $2B, $1D v1/v2, $05, $03 + $04, $09); the new ones
+  ($08, $0F, $12, $1A, $1B, $21) are passed over by the spawner (ty_q_x: no queue) until their steps. Its solids
+  (tools/levelprops.py SOLID_STAGES 2, 4): five drums, crates 6, 10, 11, a pickup of its own (energy + 10 at x 928, shown
+  from the start: SO_NEXT FEh) and the pickups 2, 3, 4 by solid_pickup $1A450 (energy + 10 and full to the port's
+  maximum ENERGY; 4, the maximum + 8, pays its points only: the port's maximum is fixed, the user's open question). The
+  map ends as maps 3 and 5 do until their bosses: the camera at its last x and RoboCop within 40 px of the view's right
+  edge start the clear (msx/far3.asm x_map_end); the boss set and the arrest are F7b.
+- Walked (the cheat build, INVULN, from round 4; build/f7/w4): the Expert, the HB-F1XDJ and the FS-A1GT from the start
+  to the clear and on to map 3; dumps every 12 ticks, all exact (135, 135, 141 pictures; tools/checkframe.py's marker
+  model now skips a solid 256 px or more from him, as msx/solids.asm sdt_go does). Ticks a second over the map (start to
+  clear): the Expert 14.8 (9.0 pictures, the longest gap 234 ms), the HB-F1XDJ 17.0 (8.2, 284 ms), the FS-A1GT 27.7
+  (27.5, 117 ms).
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
