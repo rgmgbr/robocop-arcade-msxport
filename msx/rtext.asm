@@ -5,7 +5,8 @@
 ; frame count is set (the arcade's $FF800A, a count of its frame waits; here vbl_count's: 2 VBLs on, 2 off);
 ; at a line's end its cursor cells are cleared in the next line's first frame; after the last line the
 ; cursor blinks 32 VBLs. An attack pressed ends a text after its fifth character, or during its 32 VBLs
-; ($FF8DD1 bit 4: the joystick's A or SPACE here, as msx/input.asm). The glyphs and records: the blob RTX
+; ($FF8DD1 bit 4, read_inputs $18A2: a new press, or one every 48 frames while it is held; b6j: the joystick's
+; A in port 1 or port 2, or SPACE). The glyphs and records: the blob RTX
 ; (tools/msxfront.py rounds; RT_W the white's entry, RT_R BONUS's red), at 8000h meanwhile (8000h's bank
 ; given back after). The glyphs go into page 0's lines rt_base + their display line, mod 256 on the vertical
 ; maps (their ring under R#23). CPU writes only, each right after a VBL: a character is whole in the frame
@@ -200,6 +201,7 @@ rt_type:                        ; HL -> a text (its line count; by line: its dis
         xor a
         ld (rt_cnt),a
         ld (rt_n),a
+        ld (rt_hold),a
         push hl
         call rt_attack          ; (attack's state now: a press held from before is no new one)
         pop hl
@@ -344,12 +346,12 @@ rtg1:
         djnz rtg1
         ret
 
-rt_attack:                      ; NZ: attack pressed since the last call (the joystick's A, SPACE)
-        ld a,15                 ; (as msx/input.asm read_input: the interrupts off for each PSG register's
-        di                      ; select and access only)
-        out (0A0h),a
+rt_attack:                      ; NZ: attack pressed since the last call, a call a VBL (the arcade's $FF8DD1 bit 4,
+        ld a,15                 ; read_inputs $18A2: a new press, or one more each 48 frames it is held, $FF8DD4):
+        di                      ; the joystick's A in port 1 or port 2, or SPACE (as msx/input.asm read_input: the
+        out (0A0h),a            ; interrupts off for each PSG register's select and access only)
         in a,(0A2h)
-        and 0BFh
+        and 0BFh                ; (port 1)
         out (0A1h),a
         ei
         ld a,14
@@ -360,6 +362,30 @@ rt_attack:                      ; NZ: attack pressed since the last call (the jo
         cpl
         and 010h
         ld c,a
+        ld a,15                 ; (b6j) port 2, as the BIOS's GTTRIG selects it: its pin 8 low (b5), b6 set
+        di
+        out (0A0h),a
+        in a,(0A2h)
+        and 0DFh
+        or 04Ch
+        out (0A1h),a
+        ei
+        ld a,14
+        di
+        out (0A0h),a
+        in a,(0A2h)
+        ei
+        cpl
+        and 010h
+        or c
+        ld c,a
+        ld a,15                 ; (port 1 again, read_input's)
+        di
+        out (0A0h),a
+        in a,(0A2h)
+        and 0BFh
+        out (0A1h),a
+        ei
         ld a,8
         call kb_row
         rrca
@@ -369,6 +395,21 @@ rta1:
         ld hl,rt_fire
         ld a,(hl)
         ld (hl),c
+        ld b,a                  ; (B: the last call's)
+        and c
+        ld hl,rt_hold
+        jr z,rta2
+        inc (hl)                ; held over both calls: a press at its 48th
+        ld a,(hl)
+        cp 48
+        jr c,rta3
+        ld (hl),0
+        or 1
+        ret
+rta2:
+        ld (hl),0
+rta3:
+        ld a,b
         cpl
         and c
         ret
