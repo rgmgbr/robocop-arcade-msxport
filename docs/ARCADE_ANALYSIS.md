@@ -1270,6 +1270,9 @@ port use Easy). The port's side: docs/FULL_PORT_PLAN.md, section 8.
   up, 16 x 32; $158-$15B diagonal, 32 x 32; palette 4). Weapon 3: $0F's drop (solid type 5, $15 = 15
   shots; corrected 2026-11-13), damage
   12, sound $0A; MAME showed its HUD counter 12, 11, 9 after the pickup in map 4.
+  Weapon 3's shots have their own handler (`shot_w3` $114E2, MAME's disassembler, F7a): a shot growing over frames
+  0-5 (kept at 5), freed at 288 px from the camera, and no ground test: unlike weapons 0 and 1, it is never spent on
+  $81 (shot_fly's ground stop is not run for it).
 
 **The map handlers, the ends and the tunes.**
 - `task_02` ($93D6) runs its map's state handler from `t02_maps` ($942A: longs by map, maps 0-1 $944A,

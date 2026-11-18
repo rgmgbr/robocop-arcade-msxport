@@ -26,6 +26,7 @@ proc bs_run {seed extra} {
     gt_checks_on
     rg_keys {6.0 A 6.3 -}
     gt_round_at 2
+    gt_skip4                            ;# (F7a: round 4, map 4, passed over: map 3 after the bonus round, as before)
     set ::bs_f [gt_open ${::gt_tag}_bs.txt]
     set ::bs_ph 0
     set ::bs_cyc 0

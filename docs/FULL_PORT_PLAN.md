@@ -3103,6 +3103,43 @@ build/archive/m2/f6/f6.md).**
   and ROBOCOP_ARCADE_bonus_moments.png. Open for the user: the near floor's olive-tans; the energy not carried
   between rounds (the bonus's refill and +20 maximum power never reach the next round).
 
+**F7a (2026-11-18): map 4, round 4, its first playable version (branch f7a; report build/archive/m2/f7/f7a.md).**
+- **Map 4 in the build** (Makefile MAPS 5 2 3 4, M27MAPS 2,4; tools/convsets.py BUILT): its play field under its own
+  palette, the plan's candidate (344 000 321 555 012 111 222 333 121 654 410 500 421 211 221 141: the scenery's mean dE
+  8.32, lightness moved over 20 on 0.00 %, hue over 45 degrees on 0.34 %: a grey-green turned the pale teal 344), 338
+  tiles with its solids' cells, its camera locks and lift from maps.json, its police car, tune 6 ($35), 4:00, its intro
+  text (RTX's map 4); round 4 now comes after the bonus round, then round 5 (map 3). Its spawn list is the arcade's 62
+  records; the types the engine has play ($01 v1-v4 on map 2's rules, $2B, $1D v1/v2, $05, $03 + $04, $09); the new ones
+  ($08, $0F, $12, $1A, $1B, $21) are passed over by the spawner (ty_q_x: no queue) until their steps. Its solids
+  (tools/levelprops.py SOLID_STAGES 2, 4): four drums, five crates (6, 10, 11), a pickup of its own (energy + 10 at x 928, shown
+  from the start: SO_NEXT FEh) and the pickups 2, 3, 4 by solid_pickup $1A450 (energy + 10 and full to the port's
+  maximum ENERGY; 4, the maximum + 8, pays its points only: the port's maximum is fixed, the user's open question). The
+  map ends as maps 3 and 5 do until their bosses: the camera at its last x and RoboCop within 40 px of the view's right
+  edge start the clear (msx/far3.asm x_map_end); the boss set and the arrest are F7b.
+- Two faults found by the checks and fixed: the pickups' first state (x_sd_init took a crate's pickup, SO_NEXT FFh, as
+  shown from the start: the gate's same-logic replays of map 2 parted at tick 1); the flying drum drawn across the
+  vertical maps' ring line 255 (map 4's wall-top drums fly through it; its copies do not wrap: a 6 x 3 remnant stayed in
+  the wall): df_want now leaves it undrawn that tick, the rule of the bike, the grenade and the explosion.
+- Walked on the final build (the cheat build, INVULN, from round 4; build/f7/w4b): the Expert, the HB-F1XDJ and the
+  FS-A1GT from the start to the clear and on to map 3; dumps every 12 ticks: 134 of 135 exact on the Expert (the one an
+  item D bullet in flight, 30 px: the known class), 135 of 135 and 141 of 141 (tools/checkframe.py's marker model now
+  skips a solid 256 px or more from him, as msx/solids.asm sdt_go does). Ticks a second over the map (start to clear):
+  the Expert 15.0 (9.2 pictures, the longest gap 234 ms), the HB-F1XDJ 17.3 (8.4, 284 ms), the FS-A1GT 27.8 (27.5,
+  100 ms).
+- The gate's harness (tools/gate/README.md, "Map 4"): the time-scripted scenes and the boss scene pass over round 4
+  (gt_skip4: map 3 restarts on the reference's VBL); the cheat chain plays map 4 (maps 1, 2, 4, 3, 5, 1).
+- The gate (build/f7/gate/out against ref_f6, the final ROMs game_a1 bc8a8548..., game_a1c 8fd7505d...): FAIL, 27 PASS,
+  3 FAIL, 0 parted. The 8 same-logic replays equal over every tick; every frames gate, the texts, the cheat chain
+  through map 4 and the boss scene pass. The FAILs (p_m3's speed and stops, e_m5's longest hold) compare other courses:
+  map 2's set-up is about 110 T-states longer (x_sd_init's pickup test), which starts map 2 one VBL later on the C-BIOS
+  MSX2+ and one earlier on the HB-F1XDJ (map 5 one later on the Expert: its strips moved behind map 4's, I); e_m3, c_m3
+  and g_m3 keep the reference's course. No reference saved.
+- **Not done in F7a** (the room: FAR6 3 bytes free, FAR5 8, the fixed code 61): weapon 3 and projectile type 3, the
+  lifts' picture (option A; the lift is ridden but not drawn), the new types $08, $0F, $12, $21, $1B, $1A. Weapon 3
+  read (MAME's disassembler): its own handler $114E2, a shot growing over frames 0-5, no ground stop, freed at 288 px.
+  Their way: a tenth far bank (banks 56-62 are free) with a forwarder from FAR6's records, or weapon 2's 856 bytes of
+  pictures for D moved out of FAR6. Report: build/archive/m2/f7/f7a.md.
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
@@ -3550,7 +3587,8 @@ passengers are gone); the ENEMY bar shows the stronger of two ($9BF6, maps 4 and
 - **Weapon 2** (map 2's pickup: 30 rounds) and **weapon 3** ($0F's drop in maps 3-6: 15 shots, damage
   12, sound $0A): weapons.asm has weapon 1 only (and gives it 48 rounds where the arcade gives 30).
   Weapons 2 and 3's shots pass through what they hit, each object once (V: obj_step3); weapon 2's
-  have no ground stop, while a weapon 0, 1 or 3 shot is spent where its point enters $81 ground (the
+  have no ground stop, nor have weapon 3's (F7a: its own handler $114E2 runs no ground test), while a weapon 0 or
+  1 shot is spent where its point enters $81 ground (the
   street's cells, a crate, a drum, a bar: V shot_fly).
 - **Armour (V: obj_step3 reads $4B74 by the type, $4B36-$4B4C).** $11, $12, $13, $17, $18, $1A, $20
   and $21 take damage only from weapon 3 and from his punch (4 a punch, MAME); weapon 0 and 1 shots

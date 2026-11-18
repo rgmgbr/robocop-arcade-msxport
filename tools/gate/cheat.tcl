@@ -8,13 +8,15 @@
 #   2  map 2 in play: a walk for 6 s, a dump at +3 s, F5 held from +7 s for 7 s (through the shutter:
 #      it must skip one map only), F5 tapped again 3 s after its release and a round change's longer
 #      texts later (GT_H2): now in the bonus round (F6), which it ends;
-#   3  the bonus round still on: F5 again every 3 s; map 3 in play: F5 tapped 2.2 s later (as before the bonus);
+#   3  the bonus round still on: F5 again every 3 s; map 4 in play (F7a: round 4): a dump at +1.5 s, F5 tapped 2.2 s
+#      later;
+#   3.7 map 3 in play: F5 tapped 2.2 s later (as before the bonus);
 #   4  map 5 in play: a walk for 5 s, a dump at +3 s, F5 tapped at +7 s (the last map: the title);
 #   5  the title for 4 s: the attack key (a new game);
 #   6  map 1 in play again: a dump at +3 s, the end at +6 s.
 # OUT/TAG_cheat.txt: a state line every 0.25 s (the round, the map, flow, his energy, lives and state,
 # the clock, ck_arm, ED-209's phase, r_hurt, demo, mus_q, t_run, the accesses too fast so far) and
-# "<time> NOTE <text>" at each step and key. Dumps: OUT/dumps/TAG_m1, _m2, _m5, _m1b; and at each round's
+# "<time> NOTE <text>" at each step and key. Dumps: OUT/dumps/TAG_m1, _m2, _m4, _m5, _m1b; and at each round's
 # PLAYER 1 READY? (x_st_open's start + 0.6 s, at the next VBL's end, iv_shpal: the play field's colours
 # written, as lines 0-199 show them; map 2's look) TAG_rdy1, _rdy2, ...: tools/gate/texts.py compares
 # them with the first one, map 1's.
@@ -92,8 +94,13 @@ proc ch_poll {} {
             } }
         3 { if {[B st_map] == 255 && $now >= $::ch_tb} {
                 ch_note "the bonus round: F5"; ch_f5 0.0 0.15; set ::ch_tb [expr {$now + 3.0}]
-            } elseif {[ch_inplay 3]} {
-                ch_note "map 3 in play"; set ::ch_step 3.5
+            } elseif {[ch_inplay 4]} {
+                ch_note "map 4 in play"; set ::ch_step 3.5
+                gt_dump_shown 1.5 ${::gt_tag}_m4
+                after time 2.2 {ch_note "F5 on map 4"; ch_f5 0.0 0.15; set ::ch_step 3.7}
+            } }
+        3.7 { if {[ch_inplay 3]} {
+                ch_note "map 3 in play"; set ::ch_step 3.8
                 after time 2.2 {ch_note "F5 on map 3"; ch_f5 0.0 0.15; set ::ch_step 4}
             } }
         4 { if {[ch_inplay 5]} {
