@@ -399,7 +399,8 @@ aeee obj_24 type $24, map 4's boss's claws (frame = variant): actions $AF34 on i
 +entry aeee
 +entry 11242
 18636 player_shot_1 fires weapon 1's shots (the table at $185F6 by weapon: 0, 2, 3 -> $185FE)
-11274 shot_fly a shot's flight (state 0 of $1126C by +$E): the move (shot_move), freed out of (camera, camera + 304] (shot_offscreen), drawn into $FFB14A; weapons 0, 1, 3: spent where ground_probe at its point gives $81 in the low byte; a spent shot stays 3 ticks
+11274 shot_fly a shot's flight (state 0 of $1126C by +$E): the move (shot_move), freed out of (camera, camera + 304] (shot_offscreen), drawn into $FFB14A; weapons 0 and 1 (and 2, which skips the test): spent where ground_probe at its point gives $81 in the low byte; a spent shot stays 3 ticks
+114e2 shot_w3 his shots of weapon 3 (shot_handlers' fourth): set up once ($11166, $11170, $11222), then by +$E $11516 (the flight: shot_move, freed out of (camera, camera + 288], frames 0-5 growing and kept at 5, drawn into $FFB14A, then $3318) or $1146A (shot_spark); no ground test: a weapon 3 shot is never spent on $81 (F7a, MAME's disassembler)
 1146a shot_spark a shot's state 1 (the handler table $1126C by +$E)
 +entry 11274
 +entry 1146a
