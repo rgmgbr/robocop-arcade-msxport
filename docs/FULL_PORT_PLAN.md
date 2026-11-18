@@ -2883,9 +2883,9 @@ VN-19; the user's "c, por fidelidade").** Report build/archive/m2/f5/b6h.md.
   | | pictures a second | the fight's ticks a second | waits a picture | torn |
   |---|---|---|---|---|
   | Expert, main | 2.54 | 10.17 (10.73) | 193 ms | 0 |
-  | Expert, b6i | 2.93 | 10.16 (10.76) | 166 ms | 0 |
+  | Expert, b6i | 2.98 | 10.09 (10.81) | 161 ms | 0 |
   | HB-F1XDJ, main | 3.37 | 10.68 (11.30) | 128 ms | 0 |
-  | HB-F1XDJ, b6i | 4.29 | 10.51 (11.09) | 88 ms | 0 |
+  | HB-F1XDJ, b6i | 4.23 | 10.47 (11.24) | 88 ms | 0 |
 
   Tried and dropped: polls also in the field slots' loop and the sprite budget (the HB-F1XDJ 4.10 pictures a second, its
   ticks -5.6 %); the van's commands in bands on the V9958 too, parked by D (3.20 pictures a second, ticks -3.3 %: each
@@ -2894,6 +2894,16 @@ VN-19; the user's "c, por fidelidade").** Report build/archive/m2/f5/b6h.md.
   steps and its synchronous last step. For the perf step: the body's opaque core by HMMM (about -40 ms of VDP a picture,
   needs an odd-x copy), the van's commands precomputed at vn_want, the V9938's split without its stop while the camera
   is locked (the HUD strip in pages 0 and 1: 11 % of the Expert's fight has the gate shut).
+- Item 2 (VN-19): in the slot up high the shot rider's fall is the arcade's (frame 3 for 11 ticks, frame 4 in the air,
+  landed 39 ticks after the shot 117 px on, frame 5 for 17 ticks, gone at 56); a rider killed with that slot held takes it
+  the first tick it is free (the rest of its fall seen); never the street slot (its 12 pattern slots, the $02's 14 rows).
+  Riders kept alive ride the van through its fall, the unloading and the clear to map 3. Their check found b6h's strip
+  restored only from x 90 while the job's rectangle reaches x 72 at the stop: rider 1's bullets left a 5 x 1 stroke there
+  (262 of 682 of the Expert's pictures); the strip's homes now start at the band's x (tools/msxvan.py VS_X0, make m27van).
+  **Not met: seen every time.** With the slot up high held through the fall (the gate's scene: the ledge thrower) the
+  fall stays unseen: a slot always there means a third enemy draw block (the sprite engine assumes two in 35 places);
+  the van's job cannot draw it (it flies over the screen's top, above the van's restorable band).
+- Item 3 (VN-20, the passengers masked): not started; the closing step's.
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
