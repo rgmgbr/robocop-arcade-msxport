@@ -126,7 +126,8 @@ rt_fire:   equ tag_buf+26
 rt_base:   equ tag_buf+27
 rt_t0:     equ tag_buf+28
 rt_8000:   equ tag_buf+29
-        if (rt_line < fx_addr+3) | (rt_8000 > tag_buf+31) | (rt_col-rt_line-1) | (rt_mode-rt_line-2) | (rt_n-rt_line-3)
+rt_hold:   equ tag_buf+30      ;   (b6j) the calls attack has been held over (the arcade's $FF8DD4)
+        if (rt_line < fx_addr+3) | (rt_hold > tag_buf+31) | (rt_col-rt_line-1) | (rt_mode-rt_line-2) | (rt_n-rt_line-3)
         error "msx/ram.inc: the texts' bytes not after fx_addr in tag_buf, or rt_line .. rt_n not the record's order"
         endif
 TXT_BUF:   equ MAPRAM          ; txt_draw's row read back (the map's RAM: the stage over by then, or the title)
