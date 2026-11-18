@@ -1481,7 +1481,7 @@ vf1b:
         jp vn_hmmn
 vf1_s:                          ; (b6h) A = vj_s 1-3: the strip's piece A (tools/msxvan.py VS_HOMES: lines from VS_Y0, VS_N1,
         ld hl,VS_H1Y            ; VS_N2, then the rest to VB_Y0 - 1, each at x 0 of its home), the union's columns from
-        ld de,VS_Y0*256+VS_N1   ; VS_X0 (none of the riders' pixels lies left of it); after the third the pieces
+        ld de,VS_Y0*256+VS_N1   ; VS_X0 (b6i: the band's first x, the union's least); after the third the pieces
         ld b,2
         dec a
         jr z,vf1s1
