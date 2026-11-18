@@ -298,11 +298,14 @@ vro1:
         or a
         jr z,vro_out
         dec b                   ; (killed in an earlier tick with no sprite slot free: its death runs on here,
-        jr z,vro_mv             ; unseen, moved as a slot's would be, till its end frees the block)
-        ld de,sl_blk+SL_LEN
-        ld a,(de)
-        or a
-        jr nz,vro2
+        jr nz,vro_h             ; moved as a slot's would be: en_step leaves a dying object of a slot from 2 on
+        ld hl,en_move           ; where it is, msx/enemies.asm ets4, the field slots' gunmen)
+        call fx_keep
+vro_h:                          ; (b6i) the slot up high takes it at its kill or the first tick it is free, its
+        ld de,sl_blk+SL_LEN     ; sprites in that tick (as fo_handover): the rest of its fall seen (VN-19). Not
+        ld a,(de)               ; the street slot: the dying $02's falling frame has 14 sprite rows, the street
+        or a                    ; slot 12 pattern slots (msx/cold_far.asm o1_dies; b6h's fallback there was never
+        jr nz,vro_out           ; met by a run)
         ld hl,en_on
         ld bc,SL_LEN
         ldir
@@ -310,24 +313,8 @@ vro1:
         ld (VN_PS+1),a
         ld hl,en_prep           ; (slot 1's draw block: cur_slot is neither 0 nor 7, msx/enemies.asm db_ptr)
         call fx_keep
-        jr vro3
-vro2:
-        ld de,sl_blk
-        ld a,(de)
-        or a
-        jr nz,vro_mv
-        ld hl,en_on
-        ld bc,SL_LEN
-        ldir
-        ld a,1
-        ld (VN_PS),a
-vro3:
         xor a
         ld (en_on),a
-        jr vro_out
-vro_mv:                         ; (en_step leaves a dying object of a slot from 2 on where it is: msx/enemies.asm
-        ld hl,en_move           ; ets4, the field slots' gunmen)
-        call fx_keep
 vro_out:
         pop de
         ld hl,en_on
