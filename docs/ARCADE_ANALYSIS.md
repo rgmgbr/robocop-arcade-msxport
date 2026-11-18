@@ -1648,6 +1648,10 @@ spawned just before her, under one trigger (obj_spawn, REA).
   bottom, $4C2 and $4C3 at dy 64; palette 14; 32 x 80, its posts 2-px uniform columns), into the list
   $FFB61E, copied before RoboCop's: in front of him. MAME: map 4 snapshot 0160, RoboCop riding the
   platform.
+  Map 4's platform's record (`lift_platform` $196C6, REA, F7b; V): no tall cell, palette word 1000h, $4CC at dx 0
+  and $4CD at dx -16, both dy 0, so the cells lie from x - 15 and x + 1, from y - 15 (y the lift's floor); row 0 of
+  both cells is empty: 15 rows with pixels, a handrail (rows 1-2) on posts (rows 3-7, hollow between them) over the
+  platform (rows 8-15).
 
 **Maps 5-7's types.**
 - **$17, the floor spike** (`obj_17` $8DCE; map 5 3 at x 727/743/759, y 479; map 6 6; map 7 1):

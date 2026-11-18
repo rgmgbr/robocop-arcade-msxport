@@ -514,6 +514,7 @@
 0x19344	function	task_1b
 0x1955a	label	lift_draw
 0x196be	label	lift_frames
+0x196c6	label	lift_platform
 0x196ea	label	player_frame_table
 0x19e3e	function	task_18
 0x19ede	label	solid_spawn

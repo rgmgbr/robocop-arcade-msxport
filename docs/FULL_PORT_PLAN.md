@@ -3168,9 +3168,12 @@ build/archive/m2/f6/f6.md).**
 - **A vertical-scroll race fixed** (msx/vscroll_far.asm x_cam_yapply): the camera's y is held while a row job draws over
   a row the view would show (that row stays in dr0-dr1 until the job's end). Riding the lift down then up, map row 31's
   black cells showed over row 15 at the view's top (6 pictures on the Expert).
-- Checked (build/f7b/lab3, the cheat build, up, down and up again, a dump at every picture near the lift): the Expert 349
-  of 349 pictures of play exact, the HB-F1XDJ 314 of 314, the FS-A1GT 601 of 601; the platform drawn within 4 px of the
-  lift's y. Map 4's speed: 15.2, 17.0 and 27.8 ticks a second (F7a's 15.0, 17.3, 27.8).
+- Checked on the final build (build/f7b/lab4, game_a1c: the cheat build, up, down and up again, a dump at every
+  picture near the lift): the Expert 356 of 356 pictures of play exact, the HB-F1XDJ 317 of 317, the FS-A1GT 601 of 601
+  (a dump each on the Expert and the FS-A1GT came at the clear, flow 1: not play); the platform drawn within 4 px of the
+  lift's y. Map 4's speed (ticks, pictures a second, the longest gap): the Expert 15.2, 8.7, 234 ms; the HB-F1XDJ 17.1,
+  7.8, 301 ms (at x 1000-1100, before the lift); the FS-A1GT 27.8, 27.5, 117 ms (F7a's 15.0, 17.3, 27.8).
+- The lift's tick runs before the drum's (bk_tick_d), so that the drum's stays a fall-through: no deeper stack.
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 

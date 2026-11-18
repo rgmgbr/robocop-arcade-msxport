@@ -2,7 +2,7 @@
 ; the play field by the VDP (option A, the user's choice of 2026-11-12), on the flying drum's pattern (msx/drumvdp.asm).
 ; Map 4's platform (a lift of look 0; tools/msxlift.py: the arcade's $4CC and $4CD in palette 1, 32 x 16, its row 0
 ; empty) at the lift's x - 15 and y - 15 (lift_draw $1955A); its logic is msx/lift_far.asm's (task_1B). The cage of maps
-; 6-7 (look 1) is not here yet. Each tick after the drum's (bk_tick_d: ED-209's phase-0 tick), the job's box (lv_want:
+; 6-7 (look 1) is not here yet. Each tick before the drum's (bk_tick_d: ED-209's phase-0 tick), the job's box (lv_want:
 ; the picture's rows with pixels at its y now, its columns widened to even sides, cut to the view's lines and to the
 ; columns the page holds, on the V9958 those within 16 px of the view; none where the mover's picture, a grenade's, the
 ; crates' explosion's or the drum's lies: the drum's rule) against the box drawn. When they differ, the job free (ed_job)
@@ -22,7 +22,7 @@
 ; state: LVD (msx/ram.inc), in the dumps' .ramc (tools/checkframe.py draws it).
 LVL:       equ LF_RAM          ; (the first lift's slot: +1 its look, +2 x, +4 y; msx/lift_far.asm)
 
-lv_tick:                        ; (bk_tick_d, after the drum's) maps whose first lift is map 4's platform
+lv_tick:                        ; (bk_tick_d, before the drum's) maps whose first lift is map 4's platform
         ld a,(lf_n)
         or a
         ret z
