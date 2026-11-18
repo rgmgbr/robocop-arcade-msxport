@@ -3116,11 +3116,18 @@ build/archive/m2/f6/f6.md).**
   maximum ENERGY; 4, the maximum + 8, pays its points only: the port's maximum is fixed, the user's open question). The
   map ends as maps 3 and 5 do until their bosses: the camera at its last x and RoboCop within 40 px of the view's right
   edge start the clear (msx/far3.asm x_map_end); the boss set and the arrest are F7b.
-- Walked (the cheat build, INVULN, from round 4; build/f7/w4): the Expert, the HB-F1XDJ and the FS-A1GT from the start
-  to the clear and on to map 3; dumps every 12 ticks, all exact (135, 135, 141 pictures; tools/checkframe.py's marker
-  model now skips a solid 256 px or more from him, as msx/solids.asm sdt_go does). Ticks a second over the map (start to
-  clear): the Expert 14.8 (9.0 pictures, the longest gap 234 ms), the HB-F1XDJ 17.0 (8.2, 284 ms), the FS-A1GT 27.7
-  (27.5, 117 ms).
+- Two faults found by the checks and fixed: the pickups' first state (x_sd_init took a crate's pickup, SO_NEXT FFh, as
+  shown from the start: the gate's same-logic replays of map 2 parted at tick 1); the flying drum drawn across the
+  vertical maps' ring line 255 (map 4's wall-top drums fly through it; its copies do not wrap: a 6 x 3 remnant stayed in
+  the wall): df_want now leaves it undrawn that tick, the rule of the bike, the grenade and the explosion.
+- Walked on the final build (the cheat build, INVULN, from round 4; build/f7/w4b): the Expert, the HB-F1XDJ and the
+  FS-A1GT from the start to the clear and on to map 3; dumps every 12 ticks: 134 of 135 exact on the Expert (the one an
+  item D bullet in flight, 30 px: the known class), 135 of 135 and 141 of 141 (tools/checkframe.py's marker model now
+  skips a solid 256 px or more from him, as msx/solids.asm sdt_go does). Ticks a second over the map (start to clear):
+  the Expert 15.0 (9.2 pictures, the longest gap 234 ms), the HB-F1XDJ 17.3 (8.4, 284 ms), the FS-A1GT 27.8 (27.5,
+  100 ms).
+- The gate's harness (tools/gate/README.md, "Map 4"): the time-scripted scenes and the boss scene pass over round 4
+  (gt_skip4: map 3 restarts on the reference's VBL); the cheat chain plays map 4 (maps 1, 2, 4, 3, 5, 1).
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
