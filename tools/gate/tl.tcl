@@ -3,8 +3,10 @@
 # gap3.py, idelay.py and r800cmp.py.
 #
 # tl_go N FILE: from now, N frames (counted by the VBL's IRQ rise) into FILE, a line a frame:
-#   "V <t> M<map>"          first: the VBL IRQ's rise (display line 212, tick 202 in openMSX 21) and the
-#                           map then (st_map: the gates check which map the log is of);
+#   "V <t> M<map> [T1]"     first: the VBL IRQ's rise (display line 212, tick 202 in openMSX 21) and the
+#                           map then (st_map: the gates check which map the log is of); T1 while the texts
+#                           between the rounds hold their palette (tl_tx_on: palseq.py accepts their colours
+#                           in entries 13 and 14 then, and only then);
 #   "H@t/<pc>/<iff>/<b8>/<ba>"  an FH IRQ's rise: the CPU's PC and IFF1 there, the banks the main program
 #                           has at 8000h and A000h (sh_8, sh_a, hex);
 #   "R<reg>=<val>@t"        a register written through port 99h or 9Bh (not R#14, R#15, R#17 nor the
@@ -47,6 +49,20 @@ proc tl_go {n file} {
     lappend ::tl_wps [debug set_watchpoint write_io 0x9A {} tl_w9a]
     lappend ::tl_wps [debug set_watchpoint write_io 0x9B {} tl_w9b]
 }
+# tl_tx_on: the texts' window, followed from the run's start (a log may begin inside a text: the next
+# round's intro of a run started at round 3 or 5): opened where msx/rtext.asm's x_rt_stage (the clear's
+# text, pal_base on TXT_BUF with RT_W and RT_R) or x_rt_intro (the next round's intro, RT_W in PAL_RAM) is
+# entered, closed by msx/far4.asm's x_tx_off (the map's own palette again, shown from the next VBL: that
+# VBL is still the window's, 2). A build without them (before b6g) has no window.
+set ::tl_tx 0
+proc tl_tx_on {} {
+    set ::tl_tx 0
+    if {![info exists ::gt_lab(far7,x_rt_stage)] || ![info exists ::gt_lab(far4,x_tx_off)]} return
+    set f7 "\[debug read memory [L sh_a]\] == [L FAR7_BANK]"
+    debug set_bp [L x_rt_stage far7] $f7 {set ::tl_tx 1}
+    debug set_bp [L x_rt_intro far7] $f7 {set ::tl_tx 1}
+    debug set_bp [L x_tx_off far4] "\[debug read memory [L sh_a]\] == [L FAR4_BANK]" {if {$::tl_tx} { set ::tl_tx 2 }}
+}
 proc tl_h {} {
     puts -nonewline $::tl_f " H@[tl_t]/[format %04x [reg pc]]/[expr {[reg iff] & 1}]/[format %02x [debug read memory $::tl_a8]]/[format %02x [debug read memory $::tl_aa]]"
 }
@@ -54,6 +70,10 @@ proc tl_v {} {
     if {$::tl_s2} { puts -nonewline $::tl_f " s$::tl_s2"; set ::tl_s2 0 }
     puts $::tl_f ""
     puts -nonewline $::tl_f "V [tl_t] M[debug read memory $::tl_map]"
+    if {$::tl_tx} {
+        puts -nonewline $::tl_f " T1"
+        if {$::tl_tx == 2} { set ::tl_tx 0 }
+    }
     incr ::tl_n -1
     if {$::tl_n == 0} { after time 0 tl_end }
 }

@@ -62,6 +62,8 @@ default); RUN itself is only read.
   43 frames      a map 2 dump whose enemy sprite's DR_MIR is flipped (the picture not its type's)
   44 palseq      one VBL write of map 2's entry 8 in e_m2's timing log as map 1's (a stale palette)
   45 texts       the cheat chain's READY? on map 2 with its entry 11 map 2's red (its edge not map 1's)
+  54 palseq      one VBL write of map 2's entry 14 in e_m2's play (no T1: the texts not shown) as the texts'
+                 white (b6h: their colours are accepted only while the texts hold the palette)
   M8 the bank lists (far4 to far7: a build has them when its labels name FAR<n>_BANK)
   40 runs        a FAR5 .bin of another build beside the ROM (the cheat build's .far5.bin, or its
                  .far3.bin when it has no FAR5 or the same one); the unbroken copy has the ROM's own
@@ -722,6 +724,28 @@ class Controls:
         self.control("palseq", "e_m2_tl.txt line %d: the VBL's entry 8 written as map 1's (%s -> %s)" % (
                      done[0] + 1, done[1].strip(), new.strip()),
                      lambda: palseq.run([tl], conv), lambda: palseq.run([w("neg_palseq_tl.txt")], conv))
+        # 54: the texts' white (entry 14, accepted only on the VBLs tl.tcl marks T1) in a play frame of map 2
+        tw = palseq.text_colours(palseq.conv_dir(conv)).get(14)
+        if tw is None:
+            raise GateError("negctl: the conv folder has no rounds.inc (the texts' colours)")
+        new = " P14=%d,%d@" % tw
+        done = None
+        with open(tl) as f:
+            lines = f.readlines()
+        for i, line in enumerate(lines):
+            m = re.search(r" P14=(\d+),(\d+)@", line)
+            p = line.split()
+            if p[:1] == ["V"] and p[2:3] == ["M2"] and "T1" not in p[3:4] and m and i > len(lines) // 2 and m.group(0) != new:
+                done = (i, m.group(0))
+                lines[i] = line.replace(m.group(0), new, 1)
+                break
+        if done is None:
+            raise GateError("negctl: e_m2_tl.txt has no VBL write of map 2's entry 14 in its second half")
+        with open(w("neg_palseq_tx.txt"), "w") as f:
+            f.writelines(lines)
+        self.control("palseq", "e_m2_tl.txt line %d: the VBL's entry 14 written as the texts' white in play (%s -> %s)" % (
+                     done[0] + 1, done[1].strip(), new.strip()),
+                     lambda: palseq.run([tl], conv), lambda: palseq.run([w("neg_palseq_tx.txt")], conv))
         rdy = sorted(glob.glob(os.path.join(self.run, "dumps", "x_ch_rdy[0-9]*.vram")))
         if len(rdy) < 2:
             raise GateError("negctl: the cheat chain made no READY? dumps (x_ch_rdy1, x_ch_rdy2)")
