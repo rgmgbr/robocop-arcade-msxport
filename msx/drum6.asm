@@ -115,6 +115,17 @@ dfo1:
         ld hl,gn_s+GS_LEN
         call dfo_gn
         jr nz,dfo_no
+        ld a,(LVD+3)            ; (F7b: the lift's picture drawn, msx/liftvdp.asm; 0 in maps without lifts)
+        or a
+        jr z,dfo2
+        ld b,a
+        ld de,(LVD)
+        ld a,(LVD+2)
+        ld c,a
+        ld a,(LVD+4)
+        call df_rm
+        jr nz,dfo_no
+dfo2:
         ld a,(ED_PH+2)          ; (bm_on, msx/boom.asm: its box at ED_PH + 3, + 5)
         or a
         ret z

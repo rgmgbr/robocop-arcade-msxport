@@ -119,6 +119,9 @@ lf_k+*
 # free RAM after pg_nojump up to e_nb (E2FAh-E2FFh up to F5a's a5, whose st_tab took three of them):
 # named pg_nojump+1.., they would meet the other build's e_nb
 pg_nojump+*
+# (F7b) LV_ANY at pg_nojump+3 (E2FFh), the lift's picture drawn or its job under way (the picture's
+# state, not logic); the builds before F7b's fix name it pg_nojump+3
+@pg_nojump+3..pg_nojump+3
 # x_end and the bytes after it: RAM2's code ends there (msx/ram2.asm), and the maps 2-7 overlay's
 # (msx/ramx.asm) carries the same name: a build whose RAM2 code changed its length names other bytes
 # x_end+n than the build before it (map 1's words in MAPRAM after the overlay's x_end), so the two would

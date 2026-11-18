@@ -67,13 +67,13 @@ clear_far2:                     ; (ED-209's phase 3, its far bank at A000h) the 
         call ed_clr
         ld a,FAR_BANK
         jp mapa
-st_knock:                       ; state 4 (player_st4 $17E2A), knocked back: msx/knock.asm, in the engine
-        ld hl,kb_tick           ; bank FAR5 (FAR2's until room r1, FAR's until F4b-2)
+st_knock:                       ; state 4 (player_st4 $17E2A), knocked back: msx/knock.asm, in FAR10 since F7b
+        ld hl,kb_tick           ; (the engine bank FAR5's until then, FAR2's until room r1, FAR's until F4b-2)
         jr kb_far
 robo_hit:
         ld hl,kb_hit
 kb_far:
-        ld a,FAR5_BANK
+        ld a,FAR10_BANK
         call mapa
         jp (hl)
 
@@ -158,16 +158,16 @@ st_after_w:                     ; (FAR2: msx/far2.asm x_st_after)
         ld a,FAR2_BANK
         call mapa
         jp st_after
-pg_aim_w:                       ; (FAR5: msx/pground_far.asm, FAR2's until room r1)
-        ld a,FAR5_BANK
+pg_aim_w:                       ; (FAR10 since F7b: msx/pground_far.asm, FAR5's until then, FAR2's until room r1)
+        ld a,FAR10_BANK
         call mapa
         jp pg_aim
 pg_ground_w:
-        ld a,FAR5_BANK
+        ld a,FAR10_BANK
         call mapa
         jp pg_ground
 pg_air_w:
-        ld a,FAR5_BANK
+        ld a,FAR10_BANK
         call mapa
         jp pg_air
 

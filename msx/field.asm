@@ -207,46 +207,62 @@ fow9:
 ; mover's jobs wait while its picture drawn, or its job's union while it runs, lies over their union (df_meet; a
 ; play-field object's: msx/m1far.asm fo_gmeet), and its own job draws nothing where their pictures lie.
 df_meet:                        ; HL = a box's map x, A = its page line, B = its width, E = its lines: NZ when it
-        ld c,a                  ; meets the flying drum's picture or its job's union (DF_ANY 0, map 1: none;
-        ld a,(DF_ANY)           ; HL kept; the lines modulo 256)
+        ld c,a                  ; meets the flying drum's picture or its job's union (DF_ANY 0, map 1: none), or (F7b)
+        ld a,(DF_ANY)           ; the lift's (msx/liftvdp.asm: LV_ANY 0, none). HL, B, C, E, IX kept; the lines
+        or a                    ; modulo 256
+        jr z,dmq_lv
+        push ix
+        ld ix,H_BLK+SDO_DF      ; (the drum's box drawn: DF_H lines; its union at +5 while its job runs, 64-70)
+        ld d,DF_H
+        ld a,(ED_PH+6)
+        sub 64
+        cp 7
+        jr nc,dmq1
+        ld ix,H_BLK+SDO_DF+5
+        ld d,(ix+4)
+dmq1:
+        call dmq_box
+        pop ix
+        ret nz
+dmq_lv:
+        ld a,(LV_ANY)
         or a
         ret z
-        ld a,(ED_PH+6)          ; (ed_job: 64 on, the drum's job: its union, msx/ram.inc SDO_DF)
-        cp 64
-        ld a,(H_BLK+SDO_DF+2)
-        ld d,DF_H
-        jr c,dfmt1
-        ld a,(H_BLK+SDO_DF+9)
-        ld d,a
-        ld a,(H_BLK+SDO_DF+7)
-dfmt1:
-        sub c                   ; (the drum's line within the box's lines, or the box's within the drum's)
+        push ix
+        ld ix,LVD               ; (the lift's box drawn, its lines at +4; its union at +5 while its job runs, 72-78)
+        ld a,(ED_PH+6)
+        sub LV_JOB
+        cp 7
+        jr nc,dmq2
+        ld ix,LVD+5
+dmq2:
+        ld d,(ix+4)
+        call dmq_box
+        pop ix
+        ret
+dmq_box:                        ; IX -> a box: map x (word), page line, width; D its lines: NZ when the box meets it
+        ld a,(ix+2)
+        sub c                   ; (its line within the box's lines, or the box's within its)
         cp e
-        jr c,dfmt2
+        jr c,dmq3
         neg
         cp d
-        jr nc,dfmt_n
-dfmt2:
+        jr nc,dmq_n
+dmq3:
         push hl
-        ld a,(ED_PH+6)
-        cp 64
-        ld de,(H_BLK+SDO_DF)
-        ld a,(H_BLK+SDO_DF+3)
-        jr c,dfmt3
-        ld de,(H_BLK+SDO_DF+5)
-        ld a,(H_BLK+SDO_DF+8)
-dfmt3:
-        ld c,a                  ; (C: the drum's width, DE its x; B the box's)
+        push de
+        ld e,(ix+0)
+        ld d,(ix+1)
         or a
         sbc hl,de
-        jr c,dfmt4
+        jr c,dmq4
         ld a,h
         or a
-        jr nz,dfmt_p
+        jr nz,dmq_p
         ld a,l
-        cp c
-        jr dfmt5
-dfmt4:
+        cp (ix+3)
+        jr dmq5
+dmq4:
         ld a,l
         cpl
         ld l,a
@@ -256,17 +272,19 @@ dfmt4:
         inc hl
         ld a,h
         or a
-        jr nz,dfmt_p
+        jr nz,dmq_p
         ld a,l
         cp b
-dfmt5:
+dmq5:
+        pop de
         pop hl
-        jr nc,dfmt_n
+        jr nc,dmq_n
         or 1
         ret
-dfmt_p:
+dmq_p:
+        pop de
         pop hl
-dfmt_n:
+dmq_n:
         xor a
         ret
 
