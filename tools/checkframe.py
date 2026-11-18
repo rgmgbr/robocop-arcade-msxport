@@ -837,8 +837,9 @@ def main(argv: list[str]) -> int:
                 return rcb[a] if n == 1 else rcb[a] | rcb[a + 1] << 8
             objs = sol[0]
             for k, o in enumerate(objs):
-                if o[5] != 0 or o[4] < 0:
-                    continue
+                if o[5] != 0 or o[4] < 0 or not -256 <= o[1] - rx < 256:
+                    continue                    # (F7a: an object 256 px or more from him across does nothing
+                                                # that tick, msx/solids.asm sdt_go: its marker neither)
                 st = sv("SDO_MK", k)
                 if not st & 0x80 or tk & 8:
                     continue
