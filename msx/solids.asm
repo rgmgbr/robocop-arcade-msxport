@@ -22,7 +22,9 @@
 ;   with none: it flies (b4h, SO-05: df_start, df_fly; drawn by msx/drumvdp.asm), its 4-tick flash left out
 ;   as map 1's.
 ; - A pickup (solid_pickup $1A450, solid_timer $1A694): taken when his body touches its box (half 8 x 8):
-;   500 points, sound $0D, weapon 1 (type 0) or 2 (type 1) with 30 rounds; else from when he is within 64 x
+;   its points, sound $0D, weapon 1 (type 0) or 2 (type 1) with 30 rounds (F7a: 5 weapon 3 with 15, 2 energy
+;   + 10, 3 full, 4 the maximum + 8: the port's is fixed); a pickup of its own shown from the start (SO_NEXT
+;   FEh: map 4's energy at x 928); else from when he is within 64 x
 ;   112 px, 320 ticks, then 192 blinking (not drawn 4 ticks of 8), then gone.
 ; - The ITEM marker (msx/m1far.asm mk_one's rule, on SDO_MK) over a crate that holds an item, then its
 ;   pickup.
@@ -137,7 +139,14 @@ sdi_s:
         ld a,(ix+SO_KIND)
         cp 1
         ld a,0
-        jr z,sdi_s1             ; (a pickup: none until its crate breaks)
+        jr nz,sdi_s0            ; (a pickup: none until its crate breaks; F7a: one of its own, SO_NEXT FEh,
+        ld a,(ix+SO_NEXT)       ; from the start: map 4's energy at x 928; a crate's, FFh: 0)
+        add a,2
+        ld a,0
+        jr nz,sdi_s1
+        inc a
+        jr sdi_s1
+sdi_s0:
         ld (ix+SO_HP),SD_BAR_E
         inc a
 sdi_s1:
@@ -415,6 +424,9 @@ df_want:
         ld de,-23
         add hl,de
         ld (ix+DFL_NY),l        ; (its page line: the low byte of y - 23, (y - 23 - 256) mod 256)
+        ld a,l                  ; (F7a) never across the ring's line 255 (the vertical maps: its copies do not
+        add a,DF_H-1            ; wrap; map 4's wall-top drums fly through it): not drawn that tick, the rule of
+        ret c                   ; the bike, the grenade and the explosion (docs/FULL_PORT_PLAN.md 7)
         ld de,(v_eby)
         or a
         sbc hl,de
@@ -642,15 +654,42 @@ sd_pick:                        ; IX -> a pickup (C its index): his body on it, 
         pop bc
         pop hl
         jr z,spk_time
-        ld (hl),0               ; taken: 500 points, sound $0D, its weapon with 30 rounds
-        ld a,00Dh
-        call sfx
-        ld a,(ix+SO_TYPE)
+        ld (hl),0               ; taken (solid_pickup $1A450): its points, sound $0D, then by its type: 0 and
+        ld a,00Dh               ; 1 weapons 1 and 2 with 30 rounds, 5 weapon 3 with 15 (F7a); 2 energy + 10
+        call sfx                ; and 3 full, to the maximum (the port's: ENERGY); 4 the maximum + 8 (the
+        ld a,(ix+SO_TYPE)       ; port's maximum is fixed: its points only)
+        cp 2
+        jr c,spk_w
+        cp 5
+        jr z,spk_w3
+        ld hl,r_energy
+        sub 3
+        jr c,spk_e10
+        jr nz,spk_p             ; (4)
+        ld (hl),ENERGY          ; (3)
+        jr spk_p
+spk_e10:
+        ld a,(hl)
+        add a,10
+        cp ENERGY+1
+        jr c,spk_e1
+        ld a,ENERGY
+spk_e1:
+        ld (hl),a
+        jr spk_p
+spk_w3:
+        ld a,3
+        ld b,015h
+        jr spk_w1
+spk_w:
         inc a
+        ld b,030h
+spk_w1:
         ld (wp_kind),a
-        ld (wp_cur),a           ; (type 0 weapon 1, type 1 weapon 2)
-        ld a,030h
+        ld (wp_cur),a           ; (type 0 weapon 1, type 1 weapon 2, type 5 weapon 3)
+        ld a,b
         ld (wp_ammo),a
+spk_p:
         call sd_pts
 spk_out:
         ld a,1

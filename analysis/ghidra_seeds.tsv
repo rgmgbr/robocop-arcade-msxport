@@ -373,6 +373,7 @@
 0x11376	label	shot_offscreen
 0x1140e	label	shot_emit
 0x1146a	function	shot_spark
+0x114e2	label	shot_w3
 0x11564	function	obj_08
 0x1158e	function	obj_08_init
 0x115b6	function	obj_08_fly
