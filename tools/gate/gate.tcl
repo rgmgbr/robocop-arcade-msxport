@@ -64,7 +64,7 @@ set ::GT_NEED {
         r_energy lives t_min t_sec t_run ck_arm r_hurt demo mus_q
         H_BLK SDO_ST VN_WO
     }
-    far2 { x_game_init x_st_open }
+    far2 { x_game_init x_st_open fg_next }
     far4 { x_tx_off }
     far7 { x_rt_stage x_rt_intro }
     far8 { vd_x }
