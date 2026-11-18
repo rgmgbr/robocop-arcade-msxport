@@ -2979,10 +2979,12 @@ build/archive/m2/f5/b6k.md.
   b6j's "writes at once in a shown line" were the checker's (the log began with the display off; tl.tcl's header).
 - **The hostage fight (map 2's start, the user's report on test108):** the Z80 waited out each command of a mover's job
   let into the V9938's page build (msx/bikevdp.asm bkf1, F5's b3b), about a tenth of its time while the hostage pair
-  walks. Now the next feed_step or pump issues the next command. Same course, map 2's first 5-15 s: the Expert 7.2-7.4 ->
-  9.6 pictures a second, ticks 9.8 -> 9.8-10.2; pictures of 7 VBLs or more 129 -> 92 (1,002 -> 640 VBLs) over map 2's
-  first 31 s; the camera now waits 24 passes there (none before). The V9958 never takes that path. Map 1's street pace
-  (19 ticks a second on the Expert, 21 on the HB-F1XDJ) is not reached: the HB-F1XDJ's 14-15 is spread work.
+  walks. On maps 2-7 the next feed_step or pump now issues the next command; map 1 keeps the wait (its bike's jobs
+  without it held the camera 22 passes more in its first 20 s). The gate's m2 course, map 2's first 31.6 s on the
+  Expert: 14.3 -> 15.3 ticks a second, 8.8 -> 10.6 pictures (map 2's 5-15 s: 7.2-7.4 -> 9.6-9.8), pictures of 7 VBLs or
+  more 129 (1,002 VBLs) -> 78 (516); the camera waits 23 passes (69 VBLs) where it waited none. The C-BIOS MSX2 the same;
+  the V9958 and the R800 never take the path (their runs as main's). Map 1's street pace (19 ticks a second on the
+  Expert, 21 on the HB-F1XDJ) is not reached: the HB-F1XDJ's 14-15 is spread work (sprites, enemies, solids, scroll).
 - **The rubble (the user's question):** a lab build without the rubble's pieces runs the hostage fight 2-9 % faster
   (both machines): not the lag's cause. Kept (SC-01/02).
 
