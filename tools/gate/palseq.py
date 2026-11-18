@@ -30,7 +30,7 @@ import sys
 from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from gatelib import REPO, GateError, run_main, short, tl_events, tl_maps, tl_texts, verdict  # noqa: E402
+from gatelib import REPO, GateError, run_main, short, tl_events, tl_maps, tl_pos, tl_texts, verdict  # noqa: E402
 sys.path.insert(0, os.path.join(REPO, "tools"))
 import convsets  # noqa: E402
 import msxhud  # noqa: E402
@@ -79,10 +79,10 @@ def text_colours(conv: str) -> dict:
 
 def analyse(path: str, conv: str, pals: dict) -> tuple:
     """(Counter of writes by kind, [faults])"""
-    evs, _, _, _ = tl_events(path)
+    evs, v0, period, _ = tl_events(path)
     evs.sort(key=lambda e: e[6])
     maps = tl_maps(path)
-    texts = tl_texts(path)
+    texts = {tl_pos(t, v0, period)[0] for t in tl_texts(path)}     # (the frames those VBLs start, as the events')
     if "texts" not in pals:
         pals["texts"] = text_colours(conv)
     hud = msxhud.hud_palette()
@@ -112,7 +112,7 @@ def analyse(path: str, conv: str, pals: dict) -> tuple:
         ok = bytes((rb, g)) == pals[m][2 * e:2 * e + 2] or (e == 11 and bytes((rb, g)) == TX_EDGE_SHOWN)
         if ok:
             c["map %d's" % m] += 1
-        elif k < len(texts) and texts[k] and pals["texts"].get(e) == (rb, g):
+        elif k in texts and pals["texts"].get(e) == (rb, g):
             c["the texts'"] += 1
         else:
             bad.append("frame %d (map %d) line %d: P%d=%d,%d, not map %d's %d,%d%s" % (
