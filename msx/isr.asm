@@ -328,7 +328,11 @@ pump:                           ; (in the tick's long loops) the motorcycle's jo
         ld b,a
         ld a,(cmd_left+1)
         or b
-        call nz,vdp_busy
+        jr z,pmp_0
+        call vdp_busy           ; (b6i: a band still running, or the next one just issued, ends the pump:
+        rrca                    ; its second poll below could only find the VDP busy too)
+        jr c,pmp_x
+pmp_0:
         ld a,(ED_PH+6)          ; (since test70 a grenade's job, 32 on, and ED-209's picture's, ex_job, too:
         cp 32                   ; theirs took a command a feed_step, 4-5 ticks a job.) Their steps issue
         jr nc,pmp_j             ; VDP commands only (no VRAM address changed): safe within a stream of
@@ -365,6 +369,27 @@ pmp_fed:                        ; (b6d: msx/van.asm x_vb_feed knows the pump's c
         pop de
 pmp_x:
         pop bc
+        pop af
+        ret
+
+vpoll:                          ; (b6i) while map 2's van fights (its two pages on, vf_on) and the VDP is idle:
+        push af                 ; the pump (the van's next band or job step); else nothing. Every register kept.
+        ld a,(vf_on)            ; msx/frame.asm tk_go calls it after en_update and before edt: the tick went
+        or a                    ; 19 ms there without a poll (the field slots, fo_tick, cr_tick) while the VDP
+        jr z,vpl_x              ; stood idle with the van's next command ready (37 % of the fight on the
+        ld a,2                  ; HB-F1XDJ). More polls (the field slots' loop, the sprite budget) cost more
+                                ; ticks than they gave pictures (b6i labs p1c, p4c)
+        di
+        out (VDP_CTRL),a
+        ld a,08Fh
+        out (VDP_CTRL),a
+        in a,(VDP_CTRL)         ; S#2 (R#15 left 2, as vdp_busy leaves it)
+        ei
+        rrca
+        jr c,vpl_x
+        pop af
+        jp pump
+vpl_x:
         pop af
         ret
 
