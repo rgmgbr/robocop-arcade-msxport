@@ -115,6 +115,20 @@ fx_addr:   equ tag_buf+15      ;   the VDP command being made (15 bytes) and a t
                                ;   first step they were E9D0h and E9E0h, on fo_mx .. fo_dy: the shutter left
                                ;   its command's bytes in the field slots' rectangles and pictures; the
                                ;   check after cr_jk below fails the build on such an overlap.)
+rt_line:   equ tag_buf+18      ; (b6g) msx/rtext.asm's texts between the rounds, in tag_buf's free bytes
+rt_col:    equ tag_buf+19      ;   (after fx_addr): the line being typed (its display line, column, mode, the
+rt_mode:   equ tag_buf+20      ;   characters left: the record's order), the record's next byte (a word),
+rt_n:      equ tag_buf+21      ;   the lines left, the characters typed, attack's last state, the page line
+rt_ptr:    equ tag_buf+22      ;   of display line 0, vbl_count at the shutter's end, 8000h's bank before
+rt_lines:  equ tag_buf+24
+rt_cnt:    equ tag_buf+25
+rt_fire:   equ tag_buf+26
+rt_base:   equ tag_buf+27
+rt_t0:     equ tag_buf+28
+rt_8000:   equ tag_buf+29
+        if (rt_line < fx_addr+3) | (rt_8000 > tag_buf+31) | (rt_col-rt_line-1) | (rt_mode-rt_line-2) | (rt_n-rt_line-3)
+        error "msx/ram.inc: the texts' bytes not after fx_addr in tag_buf, or rt_line .. rt_n not the record's order"
+        endif
 TXT_BUF:   equ MAPRAM          ; txt_draw's row read back (the map's RAM: the stage over by then, or the title)
 FR_R2:     equ MAPRAM+256      ; msx/far2.asm's front (the map's RAM, map_load fills it after): R#2 for its
 STY_PAGE:   equ MAPRAM+257      ;   VBL, the story's page shown, its step's page, the cursor's column and

@@ -412,6 +412,106 @@ def bestplayers(rom: bytes, png: Path) -> tuple[bytes, bytes, list[str]]:
     return bytes(pic), data, eq
 
 
+# The texts between the rounds (b6g; docs/ARCADE_ANALYSIS.md, "The texts between the rounds"): stage_text
+# ($1A7E4, after a clear: its records by map at $1B7D8) and intro_text ($1A6E8, before the next round's
+# PLAYER 1 READY?: by map at $1B462), read from the program. A stage_text record: a line count, then by line
+# its text-layer offset (row = offset / 64, column = its rest / 2; screen y = 8 row - 8), a type (2: a
+# character a cell, palette 5, the code in each word's high byte; 1: BONUS's tall digits, palette 3, each word
+# a tile over the tile + 1 below it; 0, 2 x 2 cells, used by no record here) and its words to FFFFh. An
+# intro_text record: the line count, then by line the offset and its words (type 2's) to FFFFh. Palette 5's
+# pens (MAME, build/m2/f5/b6g/mame/clear1 frames 5585 and 10487): 1 (230, 230, 230), 3 (208, 208, 208), 4
+# black, 0 none; palette 3's: 6 (230, 17, 56), 4 (1, 1, 1). On the MSX, opaque on black (entry 1, the
+# shutter's black): pens 1 and 3 the white entry RT_W ((230, 230, 230) and (208, 208, 208) both 6, 6, 6),
+# pen 6 the red entry RT_R, the others black. Maps 1-6's clear texts and maps 2-7's intros (round 1's is the
+# front's riot text; the bonus round's texts come with it, EN-05).
+RT_STAGE_AT, RT_INTRO_AT = 0x1B7D8, 0x1B462
+RT_W, RT_R = 14, 13                     # their entries: 8-15, which the VBL writes every frame from pal_base
+RT_CURSOR = 0x8B                        # the cursor's tile (palette 5): pen 1 on rows 5-6, 7 pixels wide
+
+
+def rounds(rom: bytes, prog: bytes) -> tuple[bytes, list[str]]:
+    """The blob RTX (msx/rtext.asm, at 8000h): 8 words by map, its clear text (0: none), 8 its intro; the
+    glyphs (32 bytes: 8 rows of 4); the texts: a line count, then by line its display line, column, mode (0 a
+    cell a character, 1 BONUS's digits: the glyph over the next one), count and glyphs."""
+    def w(a: int) -> int:
+        return (prog[a] << 8) | prog[a + 1]
+
+    def l(a: int) -> int:
+        return (w(a) << 16) | w(a + 2)
+
+    def lines_of(at: int, typed: bool) -> list[tuple[int, int, int, list[int]]]:
+        n, out = w(at), []
+        at += 2
+        for _ in range(n):
+            off = w(at)
+            kind = w(at + 2) & 0xFF if typed else 2
+            at += 4 if typed else 2
+            codes = []
+            while w(at) != 0xFFFF:
+                codes.append(w(at) if kind == 1 else w(at) >> 8)
+                at += 2
+            at += 2
+            if kind not in (1, 2):
+                raise SystemExit(f"rounds: a 2 x 2 text at {at:#x}, which no record of maps 1-7 uses")
+            out.append(((off // 64) * 8 - 8 + READY_DY, (off % 64) // 2, kind, codes))
+        return out
+    stage = {m: lines_of(l(RT_STAGE_AT + 4 * m), True) for m in range(1, 7)}
+    intro = {m: lines_of(l(RT_INTRO_AT + 4 * m), False) for m in range(2, 8)}
+    white = {1: RT_W, 3: RT_W}
+    cells = [[[BLACK] * 8 for _ in range(8)],
+             [[white.get(p, BLACK) for p in row] for row in char_pens(rom, RT_CURSOR)]]
+    glyph: dict[tuple[int, int], int] = {(5, 0x20): 0}
+
+    def g(pal: int, code: int) -> int:
+        if (pal, code) not in glyph:
+            glyph[(pal, code)] = len(cells)
+            pens = {5: white, 3: {6: RT_R}}[pal]
+            cells.append([[pens.get(p, BLACK) for p in row] for row in char_pens(rom, code)])
+        return glyph[(pal, code)]
+    texts = {}
+    for key, tl in [(("S", m), stage[m]) for m in stage] + [(("I", m), intro[m]) for m in intro]:
+        out = [len(tl)]
+        for y, col, kind, codes in tl:
+            if kind == 1:                       # (the tile over the tile + 1: two glyphs in a row)
+                gl = []
+                for c in codes:
+                    top = g(3, c)
+                    if g(3, c + 1) != top + 1:
+                        raise SystemExit("rounds: a tall digit's halves apart")
+                    gl.append(top)
+            else:
+                gl = [g(5, c) for c in codes]
+            if not (0 <= y and y + 16 <= 200) or col + len(codes) + 2 > 32:   # (its two cursor cells)
+                raise SystemExit(f"rounds: a line out of the play field ({y}, {col})")
+            out += [y, col, kind == 1, len(gl)] + gl
+        texts[key] = bytes(out)
+    head = 32
+    gl_at = head
+    body = b"".join(bytes((r[i] << 4) | r[i + 1] for r in cell for i in range(0, 8, 2)) for cell in cells)
+    at = gl_at + len(body)
+    table = [0] * 16
+    data = b""
+    for (kind, m), t in texts.items():
+        table[(8 if kind == "I" else 0) + m] = 0x8000 + at + len(data)
+        data += t
+    blob = b"".join(bytes([v & 0xFF, v >> 8]) for v in table) + body + data
+    if len(blob) > 8192:
+        raise SystemExit("rounds: the blob passes a bank")
+    levels = [round(v * 255 / 7) for v in range(8)]
+    cand = np.array([(r, gg, b) for r in range(8) for gg in range(8) for b in range(8)])
+    red = cand[int(np.argmin(dist(lab(np.array([[levels[c] for c in e] for e in cand], dtype=float)),
+                                  lab(np.array((230, 17, 56), dtype=float)))))]
+    eq = ["; generated by tools/msxfront.py: the texts between the rounds (blob RTX at 8000h: msx/rtext.asm)",
+          "RTX_STAGE: equ 08000h        ; words by map: its clear text (0: none)",
+          "RTX_INTRO: equ 08010h        ; words by map: its intro",
+          f"RTX_GLYPH: equ 08000h+{gl_at}    ; {len(cells)} glyphs of 32 bytes: 0 blank, 1 the cursor",
+          f"RT_W: equ {RT_W}             ; the white's entry, (6, 6, 6)",
+          f"RT_R: equ {RT_R}             ; BONUS's digits' red, ({red[0]}, {red[1]}, {red[2]}) for (230, 17, 56)",
+          "RT_WRB: equ 066h", "RT_WG: equ 6",
+          f"RT_RRB: equ 0{(int(red[0]) << 4) | int(red[2]):02X}h", f"RT_RG: equ {int(red[1])}"]
+    return blob, eq
+
+
 # The attract's demo (msx/far2.asm x_demo_in): the arcade's own recorded inputs. The stage's set-up
 # ($38A2, in the demo) points $FFB4B4 at the stream at $372B8: longs of an input word (the held inputs
 # in the high byte, the new presses in the low: bits up 1, down 2, left 4, right 8, attack 10h, jump
@@ -468,7 +568,11 @@ def main(argv: list[str]) -> int:
         "        db " + ",".join(f"{(r << 4) | b},{g}" for r, g, b in pal),
     ] + slines
     (out / "front.inc").write_text("\n".join(blocks) + "\n")
-    print(f"{out}/front.inc, {out}/title.bin: {len(pal)} colours, title green {t_green}; story.bin {len(sblob)} bytes")
+    rblob, req = rounds(rom, prog)
+    (out / "rounds.bin").write_bytes(rblob)
+    (out / "rounds.inc").write_text("\n".join(req) + "\n")
+    print(f"{out}/front.inc, {out}/title.bin: {len(pal)} colours, title green {t_green}; story.bin {len(sblob)} bytes;"
+          f" rounds.bin {len(rblob)} bytes")
     return 0
 
 

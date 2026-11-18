@@ -157,6 +157,14 @@ gi_go:
         or a                    ; the display on here; up to test64 the turbo R's game ran unseen, the
         ld bc,06201h            ; screen black after the intro)
         call nz,wrreg
+        ld a,(st_carry+5)       ; (b6g) the next round: its intro (intro_text, msx/rtext.asm), then in the
+        or a                    ; frame after its last PLAYER 1 READY? (MAME: none between); the first round's
+        jr z,gi_rdy             ; is the front's riot text
+        ld a,FAR7_BANK
+        ld hl,rt_intro7
+        call far_go
+        call st_ready
+gi_rdy:
         jp x_st_open            ; READY?'s time, the shutter's opening, the tune
 
 cmd_tile0:                      ; HMMM 16x16 (SX, SY, DX, DY filled in): cmd_t's start (msx/vdp.asm)

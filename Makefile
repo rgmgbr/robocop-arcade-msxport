@@ -174,7 +174,7 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx fron
 		--blobhi BPP=$(BUILD)/conv/bp_pic.bin --blobhi BPD=$(BUILD)/conv/bp_data.bin \
 		--blobhi FILM1=$(BUILD)/conv/film1.bin --blobhi FILM2=$(BUILD)/conv/film2.bin \
 		--blobhi MUS=$(BUILD)/conv/music.bin $(if $(EN2MAPS),--blobhi EN2=$(EN2BLOB) --en2 $(EN2MAPS)) \
-		$(if $(M27MAPS),$(M27BLOBS)) \
+		$(if $(M27MAPS),$(M27BLOBS)) --blobhi RTX=$(BUILD)/conv/rounds.bin \
 		$(foreach m,$(MAPS),--map $(m)=$(if $(filter $(m),$(subst $(comma), ,$(M27MAPS))),$(M27),$(BUILD)/conv)/stage$(m))
 
 # The whole port's ROM budget (tools/rombudget.py, docs/ROM_BUDGET.md): every stage's tiles and every
@@ -186,7 +186,8 @@ budget: images
 # The front end (tools/msxfront.py): the arcade's texts in its font (PLAYER 1, READY?, GAME OVER,
 # PUSH START BUTTON!), its title screen (MAME's frame 1840 of the attract: tools/mamestart.lua, no
 # coin) and its intro story (frames 306, 413, 521 and 621 with the coin at 200 and the start at 260):
-# build/conv/front.inc, title.bin, story.bin
+# build/conv/front.inc, title.bin, story.bin; rounds.bin and rounds.inc, the texts between the rounds (b6g:
+# stage_text's and intro_text's records, msx/rtext.asm)
 $(BUILD)/mame/front/title.png: tools/mamestart.lua
 	@rm -rf $(BUILD)/mame/front && mkdir -p $(BUILD)/mame/front/intro
 	cd $(BUILD)/mame/front && $(MAMEENV) MAMESTART_NOCOIN=1 MAMESTART_AT=1840 MAMESTART_SPAN=1 MAMESTART_EVERY=1 $(MAME) $(MAMEHEADLESS) \
