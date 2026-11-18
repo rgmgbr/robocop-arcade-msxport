@@ -2905,6 +2905,26 @@ VN-19; the user's "c, por fidelidade").** Report build/archive/m2/f5/b6h.md.
   the van's job cannot draw it (it flies over the screen's top, above the van's restorable band).
 - Item 3 (VN-20, the passengers masked): not started; the closing step's.
 
+**b6i MERGED (45abf2e), the main thread's review (2026-11-18):**
+- The ROMs: `make m27van`, `make rom TAG=93` ecfdd722..., the cheat build 5371a543..., identical to the gated game_b6i
+  and game_b6ic. `make test` OK.
+- The gate (build/m2/f5/b6i/gate_i against ref_b6h, report.py run again in MAIN): FAIL, 21 PASS, 3 FAIL, 6 parted.
+  Every frames row, the boss scene, the hardware rules and the palette PASS; e_n3 and x_n3 the same over every tick;
+  maps 1, 2 and 5's same-logic runs part at bm_on (the pump's shorter busy path moves the VDP's timing).
+  - Speed: c_m1 40-100 s -12.7 % ticks a second (11.9 against 13.6). The camera there is 113 px behind main's run at
+    50-60 s. The Expert's e_m1 window, the same VDP, has 12.3 against 12.1, and ref_b6h's c_m1 13.6 stood well over its
+    own e_m1 (12.1): a course that moved after the parting, not a slower V9938 path.
+  - Holds and stops: map 1's walks, and c_m3 +2 passes.
+- **GATE REF NOW `ref_b6i_omsx22.tsv`.**
+- Cost: 617k tokens and 223 tool calls (approved 0.6-0.9M).
+- Left for the closing step:
+  - the passengers masked (VN-20);
+  - the fight's ticks a second, about 10 % under main's before the van's work: the levers b6i names;
+  - the van's pictures a second: 2.98 on the Expert, 4.23 on the HB-F1XDJ;
+  - the shot rider's fall unseen while the ledge thrower holds the slot up high (a third enemy draw block: 35 places);
+  - e_d2_2713's 1 px (a lab course).
+- Sent: **test107** (bf021183..., cheat 85059e54...; TAG=107 from 45abf2e).
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
