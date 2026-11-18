@@ -208,7 +208,7 @@ fow9:
 ; play-field object's: msx/m1far.asm fo_gmeet), and its own job draws nothing where their pictures lie.
 df_meet:                        ; HL = a box's map x, A = its page line, B = its width, E = its lines: NZ when it
         ld c,a                  ; meets the flying drum's picture or its job's union (DF_ANY 0, map 1: none), or (F7b)
-        ld a,(DF_ANY)           ; the lift's (msx/liftvdp.asm: LVD+12 0, none). HL, B, C, E, IX kept; the lines
+        ld a,(DF_ANY)           ; the lift's (msx/liftvdp.asm: LV_ANY 0, none). HL, B, C, E, IX kept; the lines
         or a                    ; modulo 256
         jr z,dmq_lv
         push ix
@@ -225,7 +225,7 @@ dmq1:
         pop ix
         ret nz
 dmq_lv:
-        ld a,(LVD+12)
+        ld a,(LV_ANY)
         or a
         ret z
         push ix

@@ -31,6 +31,7 @@ gi_r:
         call v_init             ; (the camera's start, the view's rows, R#23)
         xor a                   ; the lifts (maps 2-7: msx/lift_far.asm)
         ld (lf_n),a
+        ld (LV_ANY),a           ; (F7b) the lift's picture: none (outside MAPRAM: map 1 too)
         ld a,(st_one)
         or a
         call z,x_lift_init

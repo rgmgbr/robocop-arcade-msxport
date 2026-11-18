@@ -77,7 +77,7 @@ lvj1:
         ld (gn_part),a
         ld (vm_vp),a
         inc a
-        ld (LVD+12),a
+        ld (LV_ANY),a
         ld a,LV_JOB
         ld (ed_job),a
         ret
@@ -636,7 +636,7 @@ lj6:                            ; 78: drawn: the job's box (width 0: none), the 
         ld (LVD+11),a
         ld (ed_job),a
         ld a,(LVD+3)
-        ld (LVD+12),a
+        ld (LV_ANY),a
         jp bp_out
 lj_ucopy:                       ; gc_* for the union and the scratch: A = the direction, C = the page
         ld (gc_dir),a
