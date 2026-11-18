@@ -3043,6 +3043,29 @@ the van's only sources, 4,582 and 3,521 bytes off a clean arena's at all 311 VBL
 - **Look question for the user:** the last motorcycle, when it still waits for the street slot at the van's set-up, no
   longer comes (in test109 it came only through that window, and broke the van).
 
+**b6n, b6o, b6p: test109's van garbage (2026-11-18), the main thread's review:**
+- The user: "bug na luta da van, está cheio de lixo no movimento dela", in openMSX 22.0, C-BIOS_MSX2+_BR, the cheat
+  ROM by F5.
+  - b6n (303k tokens) and b6o (203k) could not reproduce it with scripted courses.
+  - The main thread then captured the user's own session on the user's word ("capture"): build/m2/f5/b6p/capture.
+- **The cause** (b6p, 407k tokens, from that replay): map 2's last motorcycle (record 67) was still queued behind a
+  thug when the van's set-up (step 21) took page 2, the street movers' home. vn_init's rule against movers came only
+  at T + 63. The motorcycle came at T + 1.4 s and drew its sets over the van's band and pieces in page 2, so every van
+  flip showed motorcycle and rider pieces and wall bricks. The gate's boss scene shoots the bikes first and never
+  met it.
+- **The fix** (msx/van.asm vq_mover at step 21, FAR8 +137): wait while the street slot holds a mover; drop the
+  movers' records still queued.
+  - **The port's rule:** a late last motorcycle no longer comes once the van is set up (the van and a mover need the
+    same page).
+  - The proof: the user's session replayed on the fixed ROM, clean at every VBL; every picture of the boss scene on
+    the C-BIOS MSX2+ BR, the HB-F1XDJ and the Expert; lab/vancheck.py, whose sources check S fails test109 at 311
+    of 311 VBLs.
+- The ROMs: `make rom TAG=93` cc0cc97f..., the cheat build 45e0ae52..., identical to the gated game_p and game_pc.
+  The gate (build/m2/f5/b6p/gate_p against ref_b6k): PASS, 30 of 30. **GATE REF NOW `ref_b6p_omsx22.tsv`.**
+- Sent: **test110** (e9fcc31f..., cheat 045401e3...; TAG=110 from d1401b9).
+- **The lesson:** the user's replay found in one step what two scripted searches missed. A user's visual bug that does
+  not reproduce at once: ask for the capture first.
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
