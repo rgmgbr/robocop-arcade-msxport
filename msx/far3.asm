@@ -573,7 +573,8 @@ z2fs1:
         call fs_pal
         ld hl,st_riot
         call fs_type
-        ld b,8                  ; (its cursor: 2 VBLs on, 2 off)
+        ld b,3*8                ; (its cursor: 2 VBLs on, 2 off; 96 VBLs, three times the arcade's 32: the user's
+                                ; order 2026-11-18, as RT_HOLD for the texts between the maps)
 fs2:
         push bc
         call fs_curoff
