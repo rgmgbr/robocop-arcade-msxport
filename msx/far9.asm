@@ -90,6 +90,8 @@ bn_rate:   equ BV+51            ; the accumulator's step a VBL
 bn_n:      equ BV+52            ; sprites this picture
 bn_hide:   equ BV+53            ; the objects off (the states 0 and 2)
 BN_R5:     equ BV+54            ; the ISR's R#5
+bn_v0:     equ BV+55            ; the VBL count at the routine's start
+BN_SETUP:  equ 50               ; VBLs for the pictures' load (the Z80 needs about 32)
 PG:        equ 24               ; what a page holds
 D_TXT:     equ 0
 D_HIT:     equ 1                ; 2
@@ -169,7 +171,13 @@ xb2:
         ld a,080h+9
         out (VDP_CTRL),a
         call pal_black
-        ei
+        ld a,1Fh                ; (the interrupt routine from now: the VBLs counted while the pictures load)
+        ld (FR_R2),a
+        ld a,0DFh
+        ld (BN_R5),a
+        call bisr_on
+        ld a,(vbl_count)
+        ld (bn_v0),a
         ld de,0                 ; pages 0-1 black
         ld b,0
         xor a
@@ -204,11 +212,13 @@ xb2:
         call vram_ati
         ld a,216
         out (VDP_DATA),a
-        ld a,1Fh
-        ld (FR_R2),a
-        ld a,0DFh
-        ld (BN_R5),a
-        call bisr_on
+xb4:                            ; (the intro from BN_SETUP VBLs after the routine's start on every machine: the
+        ld a,(bn_v0)            ; round's length the same on the Z80 and the R800, tools/gate/gate.tcl GT_B)
+        ld b,a
+        ld a,(vbl_count)
+        sub b
+        cp BN_SETUP
+        jr c,xb4
         ld bc,06201h            ; the display on (black), 16x16 sprites
         call wrreg
         ld a,0FFh               ; (a cheat build's F5: msx/far3.asm x_cheat_keys wants a map)
@@ -359,6 +369,8 @@ bi1:
         call bi_pg
         ld ix,bn_dr+PG
         call bi_pg
+        ld a,0DFh               ; (the sprite set 0 shown with page 0 till the first picture)
+        ld (BN_R5),a
         ld a,0FFh
         ld (bn_hit2),a
         ld a,(RG9SAV)           ; (the steps' rate: the arcade's 57.44 Hz from 60 or 50 VBLs a second)
@@ -3011,9 +3023,9 @@ pal_txb:
         db RT_RRB, RT_RG, RT_WRB, RT_WG
         ds 30-2*RT_W, 0
 
-bn_up:                          ; HL = an offset in the blob BON, DE = bytes, A = R#14 (A16-A14), BC = A13-A0
-        push hl
-        push de
+bn_up:                          ; HL = an offset in the blob BON, DE = bytes, A = R#14 (A16-A14), BC = A13-A0:
+        push hl                 ; copied by OTIR, a block at most 256 and never past a bank's end (the display
+        push de                 ; off meanwhile)
         ld h,b
         ld l,c
         call vram_ati
@@ -3031,22 +3043,52 @@ bn_up:                          ; HL = an offset in the blob BON, DE = bytes, A 
         or 80h
         ld h,a
 bu1:
-        ld a,(hl)
-        out (VDP_DATA),a
-        inc hl
+        ld a,d
+        or e
+        ret z
+        ld b,0                  ; (B: the block, 0 = 256)
+        ld a,d
+        or a
+        jr nz,bu2
+        ld b,e
+bu2:
+        ld a,h                  ; (the bank's last 256 bytes: no more than to its end)
+        cp 09Fh
+        jr nz,bu4
+        ld a,l
+        neg
+        jr z,bu4
+        ld c,a
+        ld a,b
+        or a
+        jr z,bu3
+        cp c
+        jr c,bu4
+bu3:
+        ld b,c
+bu4:
+        ld a,b                  ; DE less the block
+        or a
+        jr nz,bu5
+        dec d
+        jr bu6
+bu5:
+        ld a,e
+        sub b
+        ld e,a
+        jr nc,bu6
+        dec d
+bu6:
+        ld c,VDP_DATA
+        otir
         ld a,h
         cp 0A0h
-        jr nz,bu2
+        jr nz,bu1
         ld h,80h
         ld a,(sh_8)
         inc a
         call map8
-bu2:
-        dec de
-        ld a,d
-        or e
-        jr nz,bu1
-        ret
+        jr bu1
 
 bisr_on:                        ; IM 2 with this bank's routine at ISR_RAM (msx/far3.asm fr_isr's)
         di
