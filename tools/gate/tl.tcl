@@ -2,7 +2,9 @@
 # (the HUD's split, the VBL's writes). Sourced by gate.tcl; the analysers are split.py, immscan.py,
 # gap3.py, idelay.py and r800cmp.py.
 #
-# tl_go N FILE: from now, N frames (counted by the VBL's IRQ rise) into FILE, a line a frame:
+# tl_go N FILE: from now, N frames (counted by the VBL's IRQ rise) into FILE, a line a frame, after a header
+#   "# start R1=<v>"        R#1 as it is when the log begins (immscan.py: the display bit before the first
+#                           R#1 write the log sees; b6k);
 #   "V <t> M<map> [T1]"     first: the VBL IRQ's rise (display line 212, tick 202 in openMSX 21) and the
 #                           map then (st_map: the gates check which map the log is of); T1 while the texts
 #                           between the rounds hold their palette (tl_tx_on: palseq.py accepts their colours
@@ -24,6 +26,7 @@ proc tl_t {} { expr {wide([machine_info time] * 21477270.0 + 0.5)} }
 proc tl_go {n file} {
     if {[info exists ::tl_f]} { catch {close $::tl_f} }
     set ::tl_f [open $file w]
+    puts $::tl_f "# start R1=[debug read {VDP regs} 1]"
     set ::tl_n $n
     set ::tl_latch 0
     set ::tl_b1 0

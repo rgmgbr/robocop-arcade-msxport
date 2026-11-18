@@ -6,7 +6,8 @@
 #   1  map 1 in play: a walk right with attacks for 12 s (hits), the clock set to 0:03 at +2 s (the
 #      time out must not kill), a dump at +8 s, F5 tapped at +12 s;
 #   2  map 2 in play: a walk for 6 s, a dump at +3 s, F5 held from +7 s for 7 s (through the shutter:
-#      it must skip one map only), F5 tapped again 3 s after its release;
+#      it must skip one map only), F5 tapped again 3 s after its release and a round change's longer
+#      texts later (GT_H2, gate.tcl: map 3 then in play for about 2.2 s, as before the holds);
 #   4  map 5 in play: a walk for 5 s, a dump at +3 s, F5 tapped at +7 s (the last map: the title);
 #   5  the title for 4 s: the attack key (a new game);
 #   6  map 1 in play again: a dump at +3 s, the end at +6 s.
@@ -86,7 +87,7 @@ proc ch_poll {} {
                 ch_walk 6.0
                 gt_dump_shown 3.0 ${::gt_tag}_m2
                 ch_f5 7.0 14.0
-                after time 17.0 {ch_note "F5 again"; ch_f5 0.0 0.15; set ::ch_step 4}
+                after time [expr {17.0 + $::GT_H2}] {ch_note "F5 again"; ch_f5 0.0 0.15; set ::ch_step 4}
             } }
         4 { if {[ch_inplay 5]} {
                 ch_note "map 5 in play"; set ::ch_step 4.5

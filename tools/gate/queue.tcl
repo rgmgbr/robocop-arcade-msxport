@@ -131,6 +131,13 @@ proc gt_seq {from to step} {
     for {set t $from} {$t <= $to} {incr t $step} { lappend l $t }
     return $l
 }
+# gt_mv N T...: test92's seconds T after N of the scene's forced clears, moved by the user's longer holds
+# (gate.tcl gt_late) and rounded to 0.1 s: the dumps, logs, windows and ends that follow the game's moments
+proc gt_mv {n args} {
+    set l {}
+    foreach t $args { lappend l [format %.1f [gt_late $t $n]] }
+    return $l
+}
 # gt_jobs LIST ROM [...]: a job list for gq_go. Tags are <machine letter>_<run>.
 #   gate ROM       the gate (24 runs): map 1's walk to 130 s on the five machines (13 dumps at 24-96 s;
 #                  the turbo R's 24-60, 66 and 96 s: on Hard (fid2 on) its walk ends in a game over
@@ -156,22 +163,25 @@ proc gt_jobs {list rom args} {
     set jobs {}
     switch -- $list {
         gate {
+            # (test92's seconds in the comments above, moved by the holds: gt_mv. A log that begins inside a
+            # round change starts as early as before the holds' second text and runs 128 frames longer:
+            # it ends at its old moment. The turbo R's new game after its game over shows a second story.)
             foreach {l m s1 s2} $::GT_MACH {
-                set d [expr {$l eq "g" ? [concat [gt_seq 24 60 6] {66 96}] : [gt_seq 24 96 6]}]
-                lappend jobs [list g $rom $m ${l}_m1 m1 $s1 130 $d 0 0 0 {hp_on 20 130}]
+                set d [expr {$l eq "g" ? [concat [gt_mv 0 {*}[gt_seq 24 60 6] 66] [gt_mv 0 [expr {96 + $::GT_H1}]]] : [gt_mv 0 {*}[gt_seq 24 96 6]]}]
+                lappend jobs [list g $rom $m ${l}_m1 m1 $s1 [gt_mv 0 130] $d 0 0 0 [concat hp_on [gt_mv 0 20 130]]]
             }
-            foreach {l m s1 s2} $::GT_MACH { lappend jobs [list g $rom $m ${l}_m2 m2 $s2 63 [gt_seq 48 62 2] 24.5 2300 0 {hp_on 30 63}] }
-            foreach {l m s1 s2} $::GT_MACH { lappend jobs [list g $rom $m ${l}_m3 m3 $s2 82 [gt_seq 62 76 2] 40 2400 0 {hp_on 41 82}] }
-            foreach {l m s1 s2} [lrange $::GT_MACH 0 7] { lappend jobs [list g $rom $m ${l}_m5 m5 $s2 92 [gt_seq 60 90 6] 52 2300 0 {hp_on 54 92}] }
+            foreach {l m s1 s2} $::GT_MACH { lappend jobs [list g $rom $m ${l}_m2 m2 $s2 [gt_mv 1 63] [gt_mv 1 {*}[gt_seq 48 62 2]] [gt_mv 0 24.5] 2428 0 [concat hp_on [gt_mv 1 30 63]]] }
+            foreach {l m s1 s2} $::GT_MACH { lappend jobs [list g $rom $m ${l}_m3 m3 $s2 [gt_mv 2 82] [gt_mv 2 {*}[gt_seq 62 76 2]] [gt_mv 1 40] 2528 0 [concat hp_on [gt_mv 2 41 82]]] }
+            foreach {l m s1 s2} [lrange $::GT_MACH 0 7] { lappend jobs [list g $rom $m ${l}_m5 m5 $s2 [gt_mv 3 92] [gt_mv 3 {*}[gt_seq 60 90 6]] [gt_mv 2 52] 2428 0 [concat hp_on [gt_mv 3 54 92]]] }
             foreach {l m s1 s2} $::GT_MACH { lappend jobs [list p1 $rom $m ${l}_p1 $s1] }
             foreach {l m s1 s2} [lrange $::GT_MACH 0 7] { lappend jobs [list wt $rom $m ${l}_wt] }
         }
         extra {
-            foreach {l m s1 s2} $::GT_MACH { lappend jobs [list g $rom $m ${l}_m2s m2s $s2 100 [gt_seq 55 99 1] 0 0 0 {hp_on 30 100}] }
+            foreach {l m s1 s2} $::GT_MACH { lappend jobs [list g $rom $m ${l}_m2s m2s $s2 [gt_mv 1 100] [gt_mv 1 {*}[gt_seq 55 99 1]] 0 0 0 [concat hp_on [gt_mv 1 30 100]]] }
         }
         probes {
-            lappend jobs [list g $rom Gradiente_Expert20 e_m2v m2 5 63 {} 0 0 0 {vp_on 31.0 31.5}]
-            lappend jobs [list g $rom Gradiente_Expert20 e_m2w m2 5 63 {} 0 0 0 {st_on 30 62}]
+            lappend jobs [list g $rom Gradiente_Expert20 e_m2v m2 5 [gt_mv 1 63] {} 0 0 0 [concat vp_on [gt_mv 1 31.0 31.5]]]
+            lappend jobs [list g $rom Gradiente_Expert20 e_m2w m2 5 [gt_mv 1 63] {} 0 0 0 [concat st_on [gt_mv 1 30 62]]]
         }
         cheat {
             foreach {l m s1 s2} [lrange $::GT_MACH 0 7] { lappend jobs [list ch $rom $m ${l}_ch $s1] }
@@ -184,7 +194,9 @@ proc gt_jobs {list rom args} {
         }
         rec - play {
             foreach {l m s1 s2} [lrange $::GT_MACH 0 7] {
-                foreach {map scene end round} {1 m1 130 0  2 m2kr 100 2  3 m3t 70 5  5 m5t 85 7} {
+                set e {}
+                foreach t {100 70 85} { lappend e [format %.1f [gt_late $t 0 1]] }
+                foreach {map scene end round} [list 1 m1 [gt_mv 0 130] 0  2 m2kr [lindex $e 0] 2  3 m3t [lindex $e 1] 5  5 m5t [lindex $e 2] 7] {
                     if {$list eq "rec"} {
                         lappend jobs [list tr $rom $m ${l}_r$map $scene $s2 $end rec "" $round]
                     } else {

@@ -17,6 +17,20 @@ set ::GT_REPO [file dirname [file dirname $::GT_DIR]]
 source [file join $::GT_REPO tools openmsx_game.tcl]
 source [file join $::GT_REPO tools openmsx_walk.tcl]
 
+# The user's longer holds (b6j and 625433c, 2026-11-18, reading time: a departure from the arcade): the intro
+# story's four pictures hold 45 VBLs each (the arcade's 15) and the riot's text 96 (32), so map 1 starts GT_H1
+# later than the scenes' seconds were written for (test92's); a round change's two texts (the clear's and the next
+# intro) hold 96 VBLs each (32), so a map after a forced clear starts GT_H2 later again. Every gate machine has a
+# 60 Hz VDP. A scene's inputs (keys, forced clears, the cheat chain's F5) move by these exact VBLs, so the game
+# meets them at the moments it met them before; its dumps, windows, logs and end by the same shifts rounded to
+# 0.1 s (queue.tcl gt_mv, probes.tcl, report.py WINDOWS).
+set ::GT_VBL [expr {1368.0 * 262 / 21477270}]   ;# a 60 Hz frame (s)
+set ::GT_H1 [expr {(4 * 30 + 64) * $::GT_VBL}]  ;# the story's 4 x 30 VBLs and the riot's 64 more: 3.071 s
+set ::GT_H2 [expr {(64 + 64) * $::GT_VBL}]      ;# a round change's two texts, 64 VBLs more each: 2.136 s
+set ::GT_H3 [expr {64 * $::GT_VBL}]             ;# a run started at round 2, 5 or 7: that round's intro too: 1.068 s
+# gt_late T N [R]: a moment written at T s (test92's), after N of its scene's forced clears (R 1: a scene with a
+# start round, m2kr, m3t, m5t): when it comes now
+proc gt_late {t n {r 0}} { expr {$t + $::GT_H1 + $n * $::GT_H2 + $r * $::GT_H3} }
 set ::GT_PAGE1 0x4000              ;# the MSX's page 1: a cartridge's first bank; the BIOS is below it
 set ::GT_PICO {0xB800 0xBFFF}      ;# the MSX Pico+ rule: nothing read there while the SCC bank is mapped
 set ::GT_Z80 3579545               ;# the Z80's clock every run has (Hz)
@@ -230,7 +244,18 @@ proc gt_keys {scene} {
         m5t  { set k [concat $k [gt_alt 24.0 200 0.5 RUA R]] }
         default { error "gate: no scene $scene" }
     }
-    return $k
+    # every key after the start press moves with the holds before it (gt_late)
+    set out {}
+    set r [expr {$scene in {m2kr m3t m5t}}]
+    foreach {t keys} $k {
+        if {$t > 6.3} {
+            set n 0
+            foreach c [gt_clears0 $scene] { if {$c < $t} { incr n } }
+            set t [gt_late $t $n $r]
+        }
+        lappend out $t $keys
+    }
+    return $out
 }
 # m1: map 1's shooting walk (tools/openmsx_walk.tcl). m2: map 2's drop (a walk right, left off the
 # ledge, right again). m2s: map 2 to its end without a shot (the enemies live long). m3: map 3's
@@ -238,6 +263,13 @@ proc gt_keys {scene} {
 # maps 2, 3 and 5 (shooting; up-right; standing). m2kr, m3t, m5t: with a start round (2, 5, 7), the
 # map from the game's start, no forced clear.
 proc gt_clears {scene} {
+    set out {}
+    set n 0
+    foreach c [gt_clears0 $scene] { lappend out [gt_late $c $n]; incr n }
+    return $out
+}
+# gt_clears0 SCENE: the forced clears' seconds as written (test92's, before the holds)
+proc gt_clears0 {scene} {
     switch -- $scene {
         m1 - m2kr - m3t - m5t { return {} }
         m2 - m2s - m2b - m2k - m2g { return {24} }
