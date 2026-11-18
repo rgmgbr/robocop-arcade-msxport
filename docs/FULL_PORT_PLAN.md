@@ -2868,6 +2868,43 @@ VN-19; the user's "c, por fidelidade").** Report build/archive/m2/f5/b6h.md.
 - Sent: **test106** (f0afeb6a..., cheat b3c9e4ef...; TAG=106 from f60600c).
 
 
+**b6i (2026-11-18): the van, final.** Report build/archive/m2/f5/b6i.md.
+- Item 0 (EN-01 to EN-03, VN-16): the van's stop asks `$1A` alone. MAME's own fight run with the sound CPU's chip writes
+  logged: the arcade asks `$19`, then `$1A` 36 us later, and its driver keeps the last command it read: the YM2203 gets
+  `$1A`'s patch and its key-on (FM voice 0), none of `$19`'s. The planned pair row would have played a mix the arcade never
+  makes (and `19+1a/36` recorded from the idle driver gave `$01`'s all-off writes): no PAIRS row, no `make sfx`.
+- Item 1, the van's speed: where the VDP idled (PC samples every 0.5 ms and every poll's caller, the fight's first 20 s):
+  44.6 % (Expert) and 36.9 % (HB-F1XDJ) of the time the van's next command or band was ready on an idle VDP; the polls
+  came 573 a second, but 47 % of the time lay in stretches over 10 ms without one, the longest after the enemy slots
+  (the field slots, fo_tick, cr_tick: 19 ms) and in the sprite budget (26 ms). msx/isr.asm vpoll (the pump while the
+  van's pages are on and S#2 says idle) in tk_go after en_update and before edt; the pump ends at a band's poll that
+  found the VDP busy. Measured (the cheat build, the fight's first 20 s; the same course's ticks 1300-1500 in brackets):
+
+  | | pictures a second | the fight's ticks a second | waits a picture | torn |
+  |---|---|---|---|---|
+  | Expert, main | 2.54 | 10.17 (10.73) | 193 ms | 0 |
+  | Expert, b6i | 2.98 | 10.09 (10.81) | 161 ms | 0 |
+  | HB-F1XDJ, main | 3.37 | 10.68 (11.30) | 128 ms | 0 |
+  | HB-F1XDJ, b6i | 4.23 | 10.47 (11.24) | 88 ms | 0 |
+
+  Tried and dropped: polls also in the field slots' loop and the sprite budget (the HB-F1XDJ 4.10 pictures a second, its
+  ticks -5.6 %); the van's commands in bands on the V9958 too, parked by D (3.20 pictures a second, ticks -3.3 %: each
+  band's issue costs the Z80). **Not met:** 3.69 and 5.00 pictures a second, and main's ticks before the van's work
+  (11.32, 11.47): the fight is CPU-bound (a flat profile: no routine over 5 %), and every van picture costs the Z80 its
+  steps and its synchronous last step. For the perf step: the body's opaque core by HMMM (about -40 ms of VDP a picture,
+  needs an odd-x copy), the van's commands precomputed at vn_want, the V9938's split without its stop while the camera
+  is locked (the HUD strip in pages 0 and 1: 11 % of the Expert's fight has the gate shut).
+- Item 2 (VN-19): in the slot up high the shot rider's fall is the arcade's (frame 3 for 11 ticks, frame 4 in the air,
+  landed 39 ticks after the shot 117 px on, frame 5 for 17 ticks, gone at 56); a rider killed with that slot held takes it
+  the first tick it is free (the rest of its fall seen); never the street slot (its 12 pattern slots, the $02's 14 rows).
+  Riders kept alive ride the van through its fall, the unloading and the clear to map 3. Their check found b6h's strip
+  restored only from x 90 while the job's rectangle reaches x 72 at the stop: rider 1's bullets left a 5 x 1 stroke there
+  (262 of 682 of the Expert's pictures); the strip's homes now start at the band's x (tools/msxvan.py VS_X0, make m27van).
+  **Not met: seen every time.** With the slot up high held through the fall (the gate's scene: the ledge thrower) the
+  fall stays unseen: a slot always there means a third enemy draw block (the sprite engine assumes two in 35 places);
+  the van's job cannot draw it (it flies over the screen's top, above the van's restorable band).
+- Item 3 (VN-20, the passengers masked): not started; the closing step's.
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
