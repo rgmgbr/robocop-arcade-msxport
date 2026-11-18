@@ -188,10 +188,16 @@ fgd3:                           ; most (its PCM has the effects' one slot: at 60
         djnz fgd3
 fgd4:
         call fx_nospr           ; the shutter's closing with its sound ($30, the arcade's control frame
-        ld a,030h               ; 3331), then black; the clear's points, then the next round
-        call sfx
-        call fx_close
-        ld b,30
+        ld a,030h               ; 3331), then black; the clear's text (b6g: stage_text, msx/rtext.asm, from
+        call sfx                ; the closing's frame + 6), a frame more, black (the display off at the
+        call fx_close           ; restart, at once after a VBL); the clear's points, then the next round
+        ld a,(vbl_count)
+        ld (rt_t0),a
+        call fx_unscroll
+        ld a,FAR7_BANK
+        ld hl,rt_stage7
+        call far_go
+        ld b,2
         call fx_waitn
         call stage_award
 fg_next:                        ; the next round (round_table): a bonus round, the ending or a map not
@@ -256,15 +262,7 @@ fg_over:                        ; no life left. The arcade (one life, continues 
         call fv_top             ; (the vertical maps: the play field's top line back to VIEW_Y)
         ld hl,tx_on             ; GAME OVER's edge as on map 1 (msx/far4.asm x_tx_on: the screen black)
         call far4_go
-        xor a                   ; the display unscrolled on page 0 (the VBL writes these: V9938 R#2
-        ld (cur_b),a            ; and R#18, V9958 R#26 and R#27: R#26 0, not is9958's ID 2, which put
-        ld a,(is9958)           ; GAME OVER 16 px left on the MSX2+ and the turbo R since test48)
-        or a
-        ld a,0
-        jr nz,z2fgo1
-        ld a,01Fh
-z2fgo1:
-        ld (cur_a),a
+        call fx_unscroll
         ld b,2
         call fx_waitn
         ld hl,tx_gameover
@@ -312,6 +310,10 @@ sto_v:
         call fv_prep
 sto_t:
         call vdp_wait
+        ld a,(st_carry+5)       ; (the next round: its intro first, then READY?: msx/gameinit_far.asm)
+        or a
+        ret nz
+st_ready:                       ; PLAYER 1 READY? on page 0's black
         call fx_tbase
         push de
         ld hl,tx_player1
@@ -568,6 +570,17 @@ fv_top:                         ; (fg_over, the screen black) the vertical maps:
         ld a,VIEW_Y
         ld (nx_r23),a
         ld (cur_r23),a
+        ret
+fx_unscroll:                    ; the display unscrolled on page 0 (the VBL writes these: V9938 R#2 and
+        xor a                   ; R#18, V9958 R#26 and R#27: R#26 0, not is9958's ID 2, which put GAME OVER
+        ld (cur_b),a            ; 16 px left on the MSX2+ and the turbo R since test48)
+        ld a,(is9958)
+        or a
+        ld a,0
+        jr nz,fxu1
+        ld a,01Fh
+fxu1:
+        ld (cur_a),a
         ret
 fx_tbase:                       ; DE = the page line of display line 0 for READY?'s and GAME OVER's texts
         ld de,VIEW_Y            ; (their lines 90-113): VIEW_Y; the vertical maps: cur_r23, less 256 when

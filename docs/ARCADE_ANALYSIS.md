@@ -1322,6 +1322,37 @@ port use Easy). The port's side: docs/FULL_PORT_PLAN.md, section 8.
   32 frames; an attack press after the fifth character ends it. Entries 1-7 are maps 1-7: map 3's is
   "Narcotics factory is / discovered. / Uphold the law.", map 4's "Gangsters / in junk yard. / Mop
   them up, ROBOCOP." (MAME's pictures agree: map 3 a factory, map 4 a junk yard).
+- **The texts between the rounds** (b6g, 2026-11-17; REA: `main_loop` $3762-$379C, `stage_text` $1A7E4,
+  `intro_text` $1A6E8; MAME every frame, build/m2/f5/b6g/mame/clear1, tools/mamerefute.lua's scene clear with
+  REFUTE_FRAMESNAP=1) (V):
+  - After a map's clear (maps 1-6): `shutter_close`, the palettes off and the text layer's on again, then
+    `stage_text`, then `stage_award` (the points into the score, no sound), the round + 1, `next_round`,
+    `round_carry` (sound $01, the palettes off), `stage_setup` with the next round's `intro_text`, then PLAYER 1
+    READY?.
+  - `stage_text`'s records ($1B7D8 by map; 7-9 the bonus round's ratings): a line count, then by line its
+    text-layer offset, a type and its words to FFFFh: type 2 a cell a character (palette 5, the code in the
+    high byte), type 1 BONUS's tall digits (palette 3, each word a tile over the tile + 1 below: digit d is
+    $AC + 2d), type 0 2 x 2 cells (no record uses it). Map 1: "Good Job ROBOCOP!" (row 12, column 6), BONUS
+    (14, 13), "10000" (14, 20), "Standby for next call." (17, 6); map 2: "ROBOCOP upholds the law." (8),
+    "Order is maintained." (10), BONUS (12, 13), "20000" (12, 20), "Standby for next call." (15); map 3: "A
+    heavy" (10), "blow for criminals." (12), BONUS (14, 13), "40000" (14, 19), "Standby for next" (17), "call."
+    (19); map 4: "Super! Robocop!" (10), BONUS, "30000" (12), "Protect the innocent." (15); map 5: "Well done.
+    ROBOCOP!", BONUS, "50000", "You are a Bad Dude."; map 6: "You've saved OMNI.", BONUS, "60000", "Watch out.
+    ROBOCOP!" (the same rows as map 4's).
+  - Both type a character a frame (`wait_vbl1`), spaces too; the cursor (tile $8B, palette 5: pen 1 on rows
+    5-6) goes into the next cell (BONUS's digits: the lower row's) whenever bit 1 of $FF800A (the count of
+    frame waits) is set, so 2 frames on, 2 off, the phase whatever the count holds; a line's end clears the
+    cell after it and the next, and the next line starts in the same frame; after the last line the cursor
+    blinks 32 frames. An attack press ends a text after its fifth character (a 2 x 2 text after its ninth), or
+    at once during the 32 frames.
+  - Palette 5's pens: 1 (230, 230, 230), 3 (208, 208, 208), 4 and 0 black; palette 3's: 6 (230, 17, 56), 4
+    (1, 1, 1).
+  - The frames (MAME, map 1 to map 2; map 2 to the bonus round): $30 and the closing at 5439 (10314), black
+    from 5502 (10377), the first character 6 frames later at 5508 (10383), the last at 5556 (10458), the cursor
+    5557-5588 (10459-10490), the text shown to 5589 (10491), $01 at 5588 (10490), black from 5590 (10492); the
+    intro's first character 13 frames later at 5603 (the bonus round's 10 frames later, 10502), its last at
+    5648, the cursor to 5680, PLAYER 1 READY? at 5681 (no frame between), 73 frames; the score + 10,000 (+
+    20,000) when the clear's text ends.
 
 **The palettes.**
 - `pal_load` ($116C, in the VBL) serves the request word $FF8DCA, a nibble a layer (text, sprites,
