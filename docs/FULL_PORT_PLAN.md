@@ -3032,6 +3032,14 @@ the van's only sources, 4,582 and 3,521 bytes off a clean arena's at all 311 VBL
   while the street slot holds a mover's type (msx/bike_ram.inc VM_TY0, VM_TY1, vm_ctab's) and drops the movers' records
   still waiting in the street's queue. A first version that waited for the queued mover instead never brought the van
   in the gate's boss scene (a $01 held the slot, the bike stayed queued): dropped.
+- **The proof:** the user's own inputs replayed from power-on on the fixed ROM (test109's options; the rebuilt test109
+  replays the user's session VBL for VBL): the same game until step 21, then no mover; over 2,467 VBLs from the
+  set-up's end to the capture's end the van's sources stay byte for byte a clean arena's (S 0, page 2 unchanged) and 152
+  flips change nothing outside the job's union; test109 fails that source check at 311 of 311 VBLs. The boss scene to
+  map 3 on the C-BIOS MSX2+ BR, the HB-F1XDJ and the Expert: pictures 689/689, 656/656 and 686/693 (the Expert's 7: D's
+  bullets in flight, 2-30 px, the known class), the van's VBLs clean on all three.
+- **The gate** (build/m2/f5/b6p/gate_p against ref_b6k_omsx22.tsv): **PASS, 30 of 30**, every same-logic record equal over
+  every tick (the change is reached only when a mover waits at step 21). `make test` 123 OK (8 skipped).
 - **Look question for the user:** the last motorcycle, when it still waits for the street slot at the van's set-up, no
   longer comes (in test109 it came only through that window, and broke the van).
 
