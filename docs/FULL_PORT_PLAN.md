@@ -2942,6 +2942,36 @@ VN-19; the user's "c, por fidelidade").** Report build/archive/m2/f5/b6h.md.
 - Item 1 (the black between the clear's text and the next intro, 80/77/61 frames against 13) and most of the audit's
   fixes: not done (b6j.md lists them with their costs).
 
+**b6j MERGED, the main thread's review (2026-11-18):**
+- The ROMs: `make rom TAG=93` d05276ac..., the cheat build 8d036247..., identical to the gated game_j and game_jc.
+- **The riot's text also holds 96 VBLs** (msx/far3.asm, its cursor loop 3*8 of 4 VBLs; the arcade's 32). The user's
+  order was for reading time: "tanto na introducao (depois de apertar start) quanto os textos entre os estágios mal dão
+  tempo de leitura ... isso dá tempo para uma pessoa ler o texto". The ROM differs from game_j by that byte: 882d4208...,
+  the cheat build 5cb7a57c.... `make test` OK.
+- The gate (build/m2/f5/b6j/gate_j against ref_b6i): FAIL, 17 PASS, 9 FAIL, 4 parted.
+  - maps 2, 3 and 5's frames, the boss, the boss scene, the texts, the palette, the split and the front: PASS;
+  - e_n1, e_n2, x_n1 and x_n2 part at bm_on;
+  - **the time-scripted scenes moved with the longer holds** (the story's pictures 3 x 15, the texts 3 x 32):
+    - map 1's frames 60/61 (a dump taken 5 s late);
+    - the police car's light (5 dumps during the story);
+    - the cheat chain (its fixed 17-s F5 fell in map 3's READY? on the HB-F1XDJ);
+    - speed, holds and stops.
+
+    tools/gate's fixed times (cheat.tcl, the light's scene, the walks' start) must follow the holds before a new
+    reference: **the next step's first item.**
+  - **Not explained:** "writes at once in a shown line", 4 writes of R#23, R#2 and R#25 at lines 9-13 in map 3's logs.
+    No b6j change touches them; the windows fall at other moments of map 3 now. To be checked on main at the same
+    moment (the next step).
+- **No new gate reference:** ref_b6i stays until the scenes follow the holds.
+- The stack: 309 on the Expert at the boss, b6b's STK_DEEP 309 again (ram.inc: 72 bytes between that deepest and
+  PCM_ISR's routine at b6b).
+- The audit (build/archive/m2/f5/AUDIT_map2.md): 161 IDs, 71 done, 37 partly, 3 not (CM-02, T5-07, EN-05), 50 never
+  checked. Fixed: VN-20/21 and the texts' skip. Open with their costs: crate 9 to crate 6, the V9958's 1 px at (8,
+  66-67), CM-02, T5-07, b5's 5-px tile, the ITEM marker, ST-03/04, ST-09, SN-01; the black between the texts (0.3-0.5M:
+  x_game_init restructured).
+- Cost: 524k tokens and 194 tool calls.
+- Sent: **test108** (TAG=108 from this commit).
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
