@@ -298,11 +298,14 @@ vro1:
         or a
         jr z,vro_out
         dec b                   ; (killed in an earlier tick with no sprite slot free: its death runs on here,
-        jr z,vro_mv             ; unseen, moved as a slot's would be, till its end frees the block)
-        ld de,sl_blk+SL_LEN
-        ld a,(de)
-        or a
-        jr nz,vro2
+        jr nz,vro_h             ; moved as a slot's would be: en_step leaves a dying object of a slot from 2 on
+        ld hl,en_move           ; where it is, msx/enemies.asm ets4, the field slots' gunmen)
+        call fx_keep
+vro_h:                          ; (b6i) the slot up high takes it at its kill or the first tick it is free, its
+        ld de,sl_blk+SL_LEN     ; sprites in that tick (as fo_handover): the rest of its fall seen (VN-19). Not
+        ld a,(de)               ; the street slot: the dying $02's falling frame has 14 sprite rows, the street
+        or a                    ; slot 12 pattern slots (msx/cold_far.asm o1_dies; b6h's fallback there was never
+        jr nz,vro_out           ; met by a run)
         ld hl,en_on
         ld bc,SL_LEN
         ldir
@@ -310,24 +313,8 @@ vro1:
         ld (VN_PS+1),a
         ld hl,en_prep           ; (slot 1's draw block: cur_slot is neither 0 nor 7, msx/enemies.asm db_ptr)
         call fx_keep
-        jr vro3
-vro2:
-        ld de,sl_blk
-        ld a,(de)
-        or a
-        jr nz,vro_mv
-        ld hl,en_on
-        ld bc,SL_LEN
-        ldir
-        ld a,1
-        ld (VN_PS),a
-vro3:
         xor a
         ld (en_on),a
-        jr vro_out
-vro_mv:                         ; (en_step leaves a dying object of a slot from 2 on where it is: msx/enemies.asm
-        ld hl,en_move           ; ets4, the field slots' gunmen)
-        call fx_keep
 vro_out:
         pop de
         ld hl,en_on
@@ -603,7 +590,7 @@ vn_mv:
         ret
 
 vl_down:                        ; (vn_on 2-3) fallen: rolling left at 1.0, the wheels turning, till its x is
-        dec a                   ; under 1440 (S: it stops, $19 and $1A, the door), then still; its smoke for
+        dec a                   ; under 1440 (S: it stops, $1A, the door), then still; its smoke for
         jr nz,vdn_s             ; good, the door open 8 ticks after S
         ld hl,-0100h
         ld (vn_vx),hl
@@ -620,10 +607,10 @@ vdn_stop:
         ld (vn_on),a
         ld a,1
         ld (vn_door),a
-        ld a,019h
-        call sfx
-        ld a,01Ah
-        call sfx
+        ld a,01Ah               ; (b6i) the arcade asks $19, then $1A 36 us later (pc $1D5C2, $1D606); its sound
+        call sfx                ; driver keeps the last command it read, so the YM2203 plays $1A alone (MAME's
+                                ; fight run: $1A's patch and key-on F0h on FM voice 0, none of $19's on voice 1).
+                                ; One request: no VBL between two, no frame of $19 before $1A cuts it
         ld hl,0
         ld (vn_st),hl
         ld (vn_vx),hl
@@ -1494,7 +1481,7 @@ vf1b:
         jp vn_hmmn
 vf1_s:                          ; (b6h) A = vj_s 1-3: the strip's piece A (tools/msxvan.py VS_HOMES: lines from VS_Y0, VS_N1,
         ld hl,VS_H1Y            ; VS_N2, then the rest to VB_Y0 - 1, each at x 0 of its home), the union's columns from
-        ld de,VS_Y0*256+VS_N1   ; VS_X0 (none of the riders' pixels lies left of it); after the third the pieces
+        ld de,VS_Y0*256+VS_N1   ; VS_X0 (b6i: the band's first x, the union's least); after the third the pieces
         ld b,2
         dec a
         jr z,vf1s1

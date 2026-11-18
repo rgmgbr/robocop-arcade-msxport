@@ -50,8 +50,10 @@ tk_go:                          ; a logic tick, Z (P7: one a picture, or 2-3 whe
         call eb_update          ; the play-field objects' jobs, a command at a time)
         call feed_step
         call en_update          ; the spawn list and the enemy's tick (task_07, task_19)
+        call vpoll              ; (b6i: the van's VDP work between the long stages)
         call fo_tick            ; the play-field objects whose picture changed (field.asm)
         call cr_tick            ; the crates (crates.asm, run from RAM)
+        call vpoll
         call edt                ; ED-209 (msx/ed209.asm, the far bank)
         call map_end            ; (a map without its boss yet: its end)
         call feed_step
