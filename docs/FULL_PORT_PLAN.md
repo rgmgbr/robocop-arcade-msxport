@@ -3168,11 +3168,24 @@ build/archive/m2/f6/f6.md).**
 - **A vertical-scroll race fixed** (msx/vscroll_far.asm x_cam_yapply): the camera's y is held while a row job draws over
   a row the view would show (that row stays in dr0-dr1 until the job's end). Riding the lift down then up, map row 31's
   black cells showed over row 15 at the view's top (6 pictures on the Expert).
-- Checked on the final build (build/f7b/lab4, game_a1c: the cheat build, up, down and up again, a dump at every
-  picture near the lift): the Expert 356 of 356 pictures of play exact, the HB-F1XDJ 317 of 317, the FS-A1GT 601 of 601
-  (a dump each on the Expert and the FS-A1GT came at the clear, flow 1: not play); the platform drawn within 4 px of the
-  lift's y. Map 4's speed (ticks, pictures a second, the longest gap): the Expert 15.2, 8.7, 234 ms; the HB-F1XDJ 17.1,
-  7.8, 301 ms (at x 1000-1100, before the lift); the FS-A1GT 27.8, 27.5, 117 ms (F7a's 15.0, 17.3, 27.8).
+- Checked on the final build (build/f7b/lab5, game_a1c 7e40405b...: the cheat build with INVULN, up, down and up
+  again, a dump at every picture near the lift): the Expert 364 of 364 pictures of play exact, the HB-F1XDJ 320 of 320,
+  the FS-A1GT 600 of 600 (a dump each on the Expert and the FS-A1GT came at the clear, flow 1: not play); the platform
+  drawn within 4 px of the lift's y. Map 4's speed (ticks, pictures a second, the longest gap): the Expert 15.1, 8.8,
+  250 ms; the HB-F1XDJ 17.0, 7.8, 267 ms; the FS-A1GT 27.8, 27.5, 117 ms (F7a's 15.0, 17.3, 27.8); the longest gaps
+  lie before the lift.
+- The gate (build/f7b/gate/out against ref_f7a; game_a1 f398502a..., game_a1c 7e40405b...): FAIL, 24 PASS, 4 FAIL, 2
+  parted. Every frames gate (the cheat chain's map 4 too), the front, the texts, the boss scene, the writes, the
+  splits, the S#1 reads, the R800, the tunes pass; the same-logic replays x_n1, x_n2, x_n3, x_n5 and e_n3 are equal
+  over every tick. The build's pace on those identical courses: -0.8 % to +0.9 % VBLs a tick (lv_tick's test and the
+  two-box df_meet on every map): the VBL pace differs from tick 45-210 on, so e_n1 parts at sl_blk (tick 711, a
+  picture's budget) and e_n2 at bm_on (337), and e_n5's clear moves: both runs reach ED_PH 3 at tick 780 and RoboCop's
+  state 5 comes 4 VBLs later on the arcade's time (tick 781 against 783). The speed, holds and stops FAILs compare
+  other courses: every time-scripted scene leaves F7a's from its first seconds (RoboCop 2 px apart at 24-30 s on map
+  1, the round starts moved on maps 3 and 5), but g_m3, which keeps it and passes. No reference saved.
+- **Not done in F7b** (the budget): weapon 3, projectile type 3 and $0F, then $08, $12, $21, $1A, $1B. The room for them
+  is there (FAR10 5,697 bytes, FAR6 988), but the fixed code has 24 bytes free (1 in the cheat build) for weapon 3's
+  hooks in shot_new and shot_hit: the next step makes fixed-code room first.
 - The lift's tick runs before the drum's (bk_tick_d), so that the drum's stays a fall-through: no deeper stack.
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
