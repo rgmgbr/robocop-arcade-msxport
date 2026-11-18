@@ -126,7 +126,8 @@ rt_fire:   equ tag_buf+26
 rt_base:   equ tag_buf+27
 rt_t0:     equ tag_buf+28
 rt_8000:   equ tag_buf+29
-        if (rt_line < fx_addr+3) | (rt_8000 > tag_buf+31) | (rt_col-rt_line-1) | (rt_mode-rt_line-2) | (rt_n-rt_line-3)
+rt_hold:   equ tag_buf+30      ;   (b6j) the calls attack has been held over (the arcade's $FF8DD4)
+        if (rt_line < fx_addr+3) | (rt_hold > tag_buf+31) | (rt_col-rt_line-1) | (rt_mode-rt_line-2) | (rt_n-rt_line-3)
         error "msx/ram.inc: the texts' bytes not after fx_addr in tag_buf, or rt_line .. rt_n not the record's order"
         endif
 TXT_BUF:   equ MAPRAM          ; txt_draw's row read back (the map's RAM: the stage over by then, or the title)
@@ -599,6 +600,12 @@ VF_DL:     equ tc_slot+64+210   ;   (b6v) VF_DN rectangles of the hidden page (p
 VF_DN:     equ 8                ;   from the page shown before the van's flip (vf_hcopy, msx/van.asm vf3)
 vf_dn:     equ tc_slot+64+209   ;   the rectangles in VF_DL (VF_DN at most: the last one grows to hold more)
 VN_WO:     equ VN_PS+3          ;   (b6b) the street slot's passenger: the ticks left of its way out (msx/van.asm x_vb_run)
+VN_MK:     equ tc_slot+64+160   ;   (b6j) the van's body over a passenger on its way out (msx/pieces.asm pq_van): each
+                                ;   sprite set's slots of the street block written masked (2 bytes a set), the cut on the
+VN_ME:     equ VN_MK+4          ;   sprite plane (word: the van's x + 65 - the plane's x 0), the row's keep bytes (left,
+VN_MKL:    equ VN_MK+6          ;   right), the mask on (1) or off (0); VN+160-199 free before VN_PS (msx/van.asm's check)
+VN_MKR:    equ VN_MK+7
+VN_MON:    equ VN_MK+8
 tc_ref:    equ tc_tile+2*TC_SLOTS ; TC_SLOTS: the clock's reference bits
 tc_hand:   equ tc_ref+TC_SLOTS ; the clock's hand
 fo_cur:    equ tc_hand+1       ; field.asm: the object whose job runs,
