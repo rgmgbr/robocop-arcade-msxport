@@ -2831,6 +2831,27 @@ troca de fases").**
 - Sent: **test105** (9aaa671f..., cheat 88c29a9d...; TAG=105 from 83bb69a): the texts, the van on two pages, the
   shot across.
 
+**b6h (2026-11-18): the gate's palette check learns the texts (item 0); the riders drawn by the van's job (item 1, VN-18,
+VN-19; the user's "c, por fidelidade").** Report build/archive/m2/f5/b6h.md.
+- Item 0: tl.tcl marks the VBLs T1 from msx/rtext.asm's x_rt_stage or x_rt_intro to the VBL after x_tx_off; palseq.py
+  accepts there exactly rounds.inc's RT_W white and RT_R red, nowhere else; negctl control 54.
+- Item 1: both riders made at T + 63 in blocks of their own (the tile cache's RAM, VR_BLK), run before the van each tick
+  as en_update runs a slot (en_step through the fixed code's new fx_keep), no sprite slot; their poses (frames 6-8, both
+  facings) drawn by the van's job over its parts on the hidden page: each body in three slices plus the rider's own gun
+  (tools/msxvan.py, `make m27van`: map 2's entries, no new colour), homed where nothing draws while the van fights (the
+  display pages' lines 0-15, 16-33 but record 65's window, 246-255; page 2's pieces); the restore's strip above the band
+  (lines 90-124) built by the set-up with the band, in three pieces. Killed: 200 points and $49 as before, the body to a
+  free sprite slot (the slot up high first, its sprites that tick), else its death runs on unseen. Weapon 2's
+  once-through bit: a free field slot's. checkframe draws the riders from the page's record (VN + 145, VN + 158).
+- Measured (the boss scene, cheat build): bursts at T + 81, 84, 87, 90, then every 35 ticks; the pistol at T + 112, then
+  every 31; every picture from T to map 3 exact on the HB-F1XDJ (716/716) and the FS-A1GT (1,196/1,196), the Expert
+  675/679 (the 4: D's copy re-issued at the VBL, b6w's model class). The van's pictures a second fell (Expert 3.69 ->
+  2.54, HB-F1XDJ 5.00 -> 3.37: 11 more commands a picture, their waits), the fight's ticks a second 10.75 -> 10.17 and
+  10.77 -> 10.68. Stack 303 of STK_DEEP 309.
+- Open: the shot rider's hop (55 px up, 39 px on, gone 13 ticks after the shot, against the arcade's over the top and
+  114 px on); a shot rider is unseen when both sprite slots are held (the gate's boss scene: both); $19 with $1A; the
+  passengers masked.
+
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 

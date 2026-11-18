@@ -25,7 +25,8 @@ Outputs in <out dir>:
 - van_tab.inc (msx/far7.asm's, copied next to the ROM by tools/mkrom.py): the table van_tab, a piece a row:
   the blob offset (word), the VRAM x, the VRAM line (word: 512-767, page 2's),
   its width and lines, its place from the van's (x, y) (dx, dy: signed bytes);
-- van.npz: each part frame's picture in map 2's entries (0: none) and its place, for tools/checkframe.py;
+- van.npz: each part frame's picture in map 2's entries (0: none) and its place, for tools/checkframe.py; (b6h)
+  each rider's pose as drawn (rider<r>_<p>, its place from the rider's (x, y)) and the riders' places (rider_at);
 - van.png: the arcade's van beside the MSX's (3x), alive, firing, flashing, smoking with the door open.
 
 usage: msxvan.py <set.zip> <maincpu.bin> <frame_pal.bin> <frame_palx.bin> <pal2.pal> <out dir>
@@ -42,6 +43,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import m27  # noqa: E402
 import msxenemies as me  # noqa: E402
 import vanframes as vf  # noqa: E402
+import enemy_frames as ef  # noqa: E402
 from enemy_frames import entries, pieces, render  # noqa: E402
 from levelmap import palette  # noqa: E402
 from msxbike import shown_rgb  # noqa: E402
@@ -63,6 +65,55 @@ PLACES = {
 KEEP_OUT = ((0, 512, 224, 64), (32, 624, 184, 104))  # (x, line, w, h): the field caches, the band's background
 ORDER = ("body", "wheelL", "wheelR", "smoke", "door", "gunman", "flash")
 SMOKE_AT = ((0, 0), (52, 20), (68, -36))   # the cloud's three places from the first (x - 67, y - 62)
+# (b6h) the van's two riders ($01 v5 made by van_spawn at x - 40 and x - 16, y - 80; palette 10), drawn by the van's job
+# over its parts (msx/van.asm vj_list), no sprite: $01's aim frames 6 (across), 7 (diagonal) and 8 (down) in both
+# facings, a pose p = 1 + (frame - 6) + 3 x en_face (0 right, 1 left); each body cut into its first R_CUT lines and the
+# rest (the free bands are 34 lines), then the rider's own gun drawn over it (obj_draw's second call, $66F8: rider 1 a
+# submachine gun, +$1E 2; rider 2 a pistol, +$1E 1). Their homes lie out of the play field's lines (34-233: R#23 stays
+# 34 while the van fights) and the HUD strip's (234-245), where no object draws while the van fights: the display pages'
+# lines 0-15, 16-33 but the columns of record 65's window (its gunman up high is drawn there, field objects are not
+# cut to the view: x 150-207 kept out) and 246-255 (D's projectiles and the grenades are cut to the play field), and
+# page 2's free pieces (b6w). The motorcycle's slabs (page 0's lines 0-31) are not used after the van's set-up (no
+# mover starts). The strip: the band's background above the band (page lines VS_Y0-124, x VS_X0-255: the riders' heads
+# over the roof, their leftmost pixel at the van's stop), for the job's restore, in three pieces (16, 16 and 3 lines)
+# at page 0's and page 1's x 0-165 of lines 0-15 and page 2's of 760-762 (the set-up builds it with the band,
+# msx/van.asm vq_strip).
+RIDER_AT = ((-40, -80), (-16, -80))
+RIDER_GUN = (2, 1)
+RIDER_PAL = 10
+RIDER_TYPE = 0x01
+R_CUT = 18                                  # (a body's slices: 3 a body, msx/van.asm vl_rider)
+VB_X0, VB_Y0, VAN_PY = 72, 125, 735 & 255   # (msx/van.asm: the band's page x and first line, the van's page line)
+VAN_STOP_PX = 1439 - 1280                   # (the van's least page x: its stop, MAP2_TRUTH 7.5)
+VS_X0 = 90                                  # the strip's first page x
+VS_HOMES = ((0, 0, 16), (0, 256, 16), (0, 760, 3))   # (x, VRAM line, lines) of its three pieces, top to bottom
+FIELD_OUT = ((150, 16, 58, 18), (150, 272, 58, 18))  # record 65's window, drawn by the field job (both pages)
+R_FREE = ((166, 0, 90, 16), (166, 256, 90, 16), (0, 16, 150, 18), (208, 16, 48, 18), (0, 272, 150, 18),
+          (208, 272, 48, 18), (0, 246, 256, 10), (0, 502, 256, 10), (176, 608, 80, 16), (166, 760, 90, 3),
+          (0, 763, 256, 5))
+
+
+def shelf_pack(pieces: list, regions: tuple) -> list:
+    """(key, w, h) pieces into (x, line, w, h) regions, tallest first, shelf by shelf, the first that fits:
+    {key: (x, line)}. Every one must fit."""
+    shelves = [[] for _ in regions]             # (line, h, x used) a shelf
+    used = [0] * len(regions)                   # each region's lines used by its shelves
+    at = {}
+    for key, w, h in sorted(pieces, key=lambda p: (-p[2], -p[1])):
+        for i, (rx, ry, rw, rh) in enumerate(regions):
+            spot = next(((sh, k) for k, sh in enumerate(shelves[i]) if sh[1] >= h and sh[2] + w <= rw), None)
+            if spot is None and used[i] + h <= rh and w <= rw:
+                shelves[i].append([ry + used[i], h, 0])
+                used[i] += h
+                spot = (shelves[i][-1], len(shelves[i]) - 1)
+            if spot is not None:
+                sh = spot[0]
+                at[key] = (rx + sh[2], sh[0])
+                sh[2] += w
+                break
+        else:
+            raise SystemExit(f"msxvan: rider piece {key} ({w} x {h}) fits no free place")
+    return at
 
 
 def main(argv: list[str]) -> int:
@@ -105,8 +156,54 @@ def main(argv: list[str]) -> int:
             if ent.shape[1] % 2:
                 ent = np.pad(ent, ((0, 0), (0, 1)))
             pics[(name, k)] = (ent, int(left), int(top))
+    # (b6h) the riders: each body and gun as map 2's entries, trimmed to its pixels, its place from the rider's (x, y)
+    fset = ef.frame_set(prog, RIDER_TYPE)
+
+    def trimmed(pcs, facing):
+        pens, pals, left, top = render(entries(pcs, facing, RIDER_PAL), cells)
+        idx = 256 + pals.astype(np.int32) * 16 + pens.astype(np.int32)
+        ent = np.where(pens > 0, best[idx], 0).astype(np.uint8)
+        for i in np.unique(idx[pens > 0]).tolist():
+            used.setdefault(i, [0, int(best[i])])[0] += int((idx[pens > 0] == i).sum())
+        ys, xs = np.nonzero(ent)
+        x0, y0 = int(xs.min()), int(ys.min())
+        ent = ent[y0:int(ys.max()) + 1, x0:int(xs.max()) + 1]
+        if ent.shape[1] % 2:
+            ent = np.pad(ent, ((0, 0), (0, 1)))
+        return ent, int(left) + x0, int(top) + y0
+    rbody, rgun = {}, {}
+    for p in range(1, 7):
+        fr, face = 6 + (p - 1) % 3, (p - 1) // 3
+        rbody[p] = trimmed(pieces(prog, fset[fr - 1]), bool(face))
+        for r, kind in enumerate(RIDER_GUN, 1):
+            rgun[(r, p)] = trimmed(pieces(prog, ef.gun(prog, RIDER_TYPE, fr, kind)), bool(face))
+    rtop = min(t for _, _, t in rbody.values())
+    vs_y0 = VAN_PY + RIDER_AT[0][1] + rtop
+    assert all(a[1] == RIDER_AT[0][1] for a in RIDER_AT) and VB_Y0 - vs_y0 == sum(h[2] for h in VS_HOMES), \
+        f"the strip: lines {vs_y0}-{VB_Y0 - 1} against its homes"
+    rleft = min(min(e[1] for e in rbody.values()), min(e[1] for e in rgun.values()))
+    assert VAN_STOP_PX + min(a[0] for a in RIDER_AT) + rleft == VS_X0, "the strip's first x: the riders' leftmost"
+    for key, (ent, left, top) in list(rgun.items()):     # (a gun within its body's lines: the strip holds it)
+        assert VAN_PY + RIDER_AT[0][1] + top >= vs_y0
+    rparts = []                                 # (key, ent, dx, dy): the rows' order is van_tab's
+    for p in range(1, 7):
+        ent, left, top = rbody[p]
+        assert 2 * R_CUT < ent.shape[0] <= 3 * R_CUT, "msx/van.asm vl_rider draws three slices a body"
+        for k in range(3):
+            rparts.append((("rbody", p, k), ent[k * R_CUT:(k + 1) * R_CUT], left, top + k * R_CUT))
+    for r in (1, 2):
+        for p in range(1, 7):
+            ent, left, top = rgun[(r, p)]
+            assert ent.shape[0] <= R_CUT
+            rparts.append((("rgun", r, p), ent, left, top))
+    strip = tuple((hx, hy, 256 - VS_X0, hn) for hx, hy, hn in VS_HOMES)
+    rat = shelf_pack([(q[0], q[1].shape[1], q[1].shape[0]) for q in rparts], R_FREE)
+    for (rx, ry, rw, rh) in R_FREE + strip:     # (out of the play field and the HUD's lines and of record 65's window)
+        assert ry >= 512 or ry % 256 + rh <= 34 or ry % 256 >= 246, f"{rx, ry}: a line shown"
+        for ox, oy, ow, oh in FIELD_OUT:
+            assert rx + rw <= ox or ox + ow <= rx or ry + rh <= oy or oy + oh <= ry, f"{rx, ry}: record 65's window"
     blob = bytearray()
-    rows, inc, taken = [], [], []
+    rows, inc, taken = [], [], [s_ for s_ in strip]
     for (name, k), places in PLACES.items():
         ent, left, top = pics[(name, k)]
         h, w = ent.shape
@@ -123,6 +220,20 @@ def main(argv: list[str]) -> int:
                 row = ent[r]
                 blob += bytes(((int(row[2 * i]) << 4) | int(row[2 * i + 1])) for i in range(w // 2))
             rows.append((name, k, ofs, vx, vl, w, n, left, top + l0))
+    for key, ent, dx, dy in rparts:             # (b6h) the riders' pieces after the van's: VP_RB, VP_RG
+        vx, vl = rat[key]
+        n, w = ent.shape
+        assert vx % 2 == 0 and vx + w <= 256
+        for ox, oy, ow, oh in KEEP_OUT + tuple(taken):
+            assert vx + w <= ox or ox + ow <= vx or vl + n <= oy or oy + oh <= vl, f"{key}: meets {ox, oy}"
+        taken.append((vx, vl, w, n))
+        if (len(blob) % BANK) + n * (w // 2) > BANK and any((len(blob) + r * (w // 2)) // BANK != (len(blob) + (r + 1) * (w // 2) - 1) // BANK for r in range(n)):
+            blob += bytes(BANK - len(blob) % BANK)
+        ofs = len(blob)
+        for r in range(n):
+            row = ent[r]
+            blob += bytes(((int(row[2 * i]) << 4) | int(row[2 * i + 1])) for i in range(w // 2))
+        rows.append(("_".join(str(v) for v in key), 0, ofs, vx, vl, w, n, dx, dy))
     first = {}
     for i, r in enumerate(rows):
         first.setdefault(r[0], i)
@@ -130,6 +241,18 @@ def main(argv: list[str]) -> int:
     inc.append(f"VAN_N:      equ {len(rows)}")
     for name in ORDER:
         inc.append(f"VP_{name.upper()}:    equ {first[name]}")
+    vp_rb = next(i for i, r in enumerate(rows) if r[0].startswith("rbody"))
+    vp_rg = next(i for i, r in enumerate(rows) if r[0].startswith("rgun"))
+    assert [r[0] for r in rows[vp_rb:vp_rg]] == [f"rbody_{p}_{h}" for p in range(1, 7) for h in (0, 1, 2)]
+    assert [r[0] for r in rows[vp_rg:]] == [f"rgun_{r}_{p}" for r in (1, 2) for p in range(1, 7)]
+    inc.append(f"VP_RB:      equ {vp_rb}       ; (b6h) the riders' bodies: pose p's three slices at VP_RB + 3 (p - 1)")
+    inc.append(f"VP_RG:      equ {vp_rg}       ;   their guns: rider r's at VP_RG + 6 (r - 1) + p - 1")
+    inc.append(f"VS_Y0:      equ {vs_y0}       ;   the riders' first page line (the strip: lines VS_Y0 to VB_Y0 - 1,")
+    inc.append(f"VS_X0:      equ {VS_X0}       ;   page x VS_X0-255, its three pieces' VRAM lines and lines at x 0)")
+    for k, (hx, hy, hn) in enumerate(VS_HOMES, 1):
+        assert hx == 0
+        inc.append(f"VS_H{k}Y:     equ {hy}")
+        inc.append(f"VS_N{k}:      equ {hn}")
     # (b6v) the body's and each door frame's pieces may be several (msx/van.asm vj_list draws VN_<part><frame> rows
     # from VP_<part><frame>); every other frame is one piece, its row the part's first + its order
     for (name, k), places in PLACES.items():
@@ -147,8 +270,23 @@ def main(argv: list[str]) -> int:
     (out / "van.bin").write_bytes(bytes(blob))
     (out / "van.inc").write_text("\n".join(inc) + "\n")
     (out / "van_tab.inc").write_text("\n".join(tab) + "\n")
+    rpics = {}                                  # (b6h) each rider's pose as drawn: body, then gun (tools/checkframe.py)
+    for r in (1, 2):
+        for p in range(1, 7):
+            (be, bl, bt), (ge, gl, gt) = rbody[p], rgun[(r, p)]
+            l0, t0 = min(bl, gl), min(bt, gt)
+            w = max(bl + be.shape[1], gl + ge.shape[1]) - l0
+            h = max(bt + be.shape[0], gt + ge.shape[0]) - t0
+            img = np.zeros((h, w), np.uint8)
+            for e, l, t in ((be, bl, bt), (ge, gl, gt)):
+                sub = img[t - t0:t - t0 + e.shape[0], l - l0:l - l0 + e.shape[1]]
+                sub[e > 0] = e[e > 0]
+            rpics[(r, p)] = (img, l0, t0)
     np.savez(out / "van.npz", **{f"{n}{k}": p[0] for (n, k), p in pics.items()},
-             **{f"{n}{k}_at": np.array([p[1], p[2]]) for (n, k), p in pics.items()})
+             **{f"{n}{k}_at": np.array([p[1], p[2]]) for (n, k), p in pics.items()},
+             **{f"rider{r}_{p}": v[0] for (r, p), v in rpics.items()},
+             **{f"rider{r}_{p}_at": np.array([v[1], v[2]]) for (r, p), v in rpics.items()},
+             rider_at=np.array(RIDER_AT))
     names = m27.PALETTES[2].split()
     total = sum(v[0] for v in used.values())
     print(f"msxvan: {len(rows)} pieces, {len(blob)} bytes; colours (the arcade's -> map 2's entry, px):")
