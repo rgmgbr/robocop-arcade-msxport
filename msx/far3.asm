@@ -504,7 +504,8 @@ fsp2:
 ; --- the intro story (after the start; msx/front.inc's st_*, tools/msxfront.py: MAME frame by frame):
 ; four scenes, each its palette, its picture sliding in (a step every 2 VBLs at least: its commands
 ; drawn in the page not shown, which the VBL then shows), its text typed a character a VBL behind the
-; cursor, 15 VBLs, a VBL's flash, black; then the riot's text, its cursor blinking. The arcade's frames
+; cursor, 15 VBLs (FS_HOLD, 45 since b6j: the user's departure), a VBL's flash, black; then the riot's text, its
+; cursor blinking. The arcade's frames
 ; from the start: 28 black, the scenes' black after their flash 10, 16, 13, 11.
 fr_story:
         ld hl,st_glyph
@@ -550,7 +551,7 @@ z2fs1:
         pop hl
         call fs_type
         call fs_curoff
-        ld b,15
+        ld b,FS_HOLD            ; (b6j: a finished picture and its text held FS_HOLD VBLs, the arcade's 15)
         call fx_waitn
         call fs_flash
         call fs_dark
@@ -584,6 +585,9 @@ fs2:
         pop bc
         djnz fs2
         ret
+FS_HOLD:   equ 3*15             ; (b6j, the user's order 2026-11-18: each of the four pictures, its slide and text
+                                ; done, stays three times the arcade's 15 frames before its flash; the slides, the
+                                ; typing, the flash and the black between as the arcade's)
 fs_gaps:
         db 10,16,13,11
 
