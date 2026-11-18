@@ -97,6 +97,17 @@ PAIRS = [(p, q) for p in range(1, 8) for q in range(p + 1, 8)]
 WIDE_PAIRS = [(p, q) for p in range(1, 16) for q in range(p + 1, 16)]
 GUN_TORSOS = (0x00, 0x01, 0x02, 0x03, 0x04)     # their flash: frame + 5
 SHOTS = [(0x15E, False), (0x15E, True), (0x15F, False), (0x160, False), (0x160, True)]
+# His shot across ($15E and its mirror), drawn by hand: the user's choice B (2026-11-17, from
+# build/msx/ROBOCOP_ARCADE_shot_preview.png; "os sprites dos tiros do robocop na horizontal parecem salsichas
+# voando"). The arcade's shot is 3 rows of 15 px whose colour runs along it: a near-black red tail (pens 2, 3),
+# red, orange, a white head. A sprite has one colour a line, so the line-by-line match made it a flat bar (map 1:
+# brown, brown, red). Instead: rows 7 and 9 red, with two sparks behind; row 8 a light core from the body's
+# middle out to the tip, two pixels ahead of the red; the near-black tail left out. The same sprite, rows and
+# size: no time and no layer (D draws it from these same bytes). Each row: (its part, its pixels, x 0-15).
+SHOT_ACROSS = {7: ("red", ".X.X.XXXXXXXX..."), 8: ("light", ".....XXXXXXXXXX."), 9: ("red", ".X.X.XXXXXXXX...")}
+# the parts' entries and their colours (R, G, B 0-7), stage 1's palette and maps 2-7's (m27.ALLOWED's 11 and 9)
+SHOT_ACROSS_ENTRIES = {False: {"red": (9, (5, 0, 0)), "light": (3, (5, 5, 5))},
+                       True: {"red": (11, (5, 0, 0)), "light": (9, (6, 5, 4))}}
 # the enemies' bullets after his shots, kinds 5-13 (task_14: $3893E's cells, palette 4, centred): across
 # right, left; diagonal down-right, down-left, up-left, up-right; down, up; then the hit's spark $167
 EBULLETS = [(0x169, False, False), (0x169, True, False), (0x168, False, False), (0x168, True, False),
@@ -686,6 +697,23 @@ def main(argv: list[str]) -> int:
         if flipy:
             cell = cell[::-1]
         grenade = k >= len(SHOTS) + len(EBULLETS)
+        if k < len(SHOTS) and code == 0x15E:    # his shot across: SHOT_ACROSS (by hand, the user's choice)
+            bits = np.zeros((16, 16), np.uint8)
+            cols = bytearray(16)
+            shot_look = np.zeros((16, 16), np.uint8)
+            for y, (part, row) in SHOT_ACROSS.items():
+                e, rgb = SHOT_ACROSS_ENTRIES[maps27][part]
+                if tuple(int(v) for v in msx[e]) != rgb:
+                    raise SystemExit(f"{argv[5]}: entry {e} is not {rgb}, the shot across's {part}")
+                px = np.array([ch == "X" for ch in row])
+                if mirror:
+                    px = px[::-1]
+                bits[y] = px
+                cols[y] = e
+                shot_look[y, px] = e
+            head[shots_at + 48 * k:shots_at + 48 * k + 48] = pattern_bytes(bits) + bytes(cols)
+            shot_looks.append(shot_look)
+            continue
         vp = np.where(cell > 0, (GRENADE_PAL if grenade else 4) * 16 + cell, 0)
         last = 15 if grenade else 16    # (the grenade, olive, never on entry 15: the hit flash's, shown green)
         bits = (cell > 0).astype(np.uint8)

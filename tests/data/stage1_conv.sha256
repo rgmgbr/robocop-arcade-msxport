@@ -9,9 +9,12 @@
 # the grenade (its body on 8), the motorcycle, ED-209 (their .bin and .npz) and RoboCop's blob (robocop_spr.bin and
 # .npz: 4 colour bytes of his shot up; his compositions byte for byte). The .inc files, the HUD and stage1.gnd are
 # as before.
-eb480e76f7ae93145776aeeac98ee6d05ece49fda97e3aff776d2bff37a56443  robocop_spr.bin
+# 2026-11-17, the user's choice B ("parecem salsichas voando"): his shot across drawn by hand (tools/msxsprites.py
+# SHOT_ACROSS): robocop_spr.bin's 14 bytes of the two shots across and robocop_spr.npz's shot0 and shot1; the
+# rest as before.
+338bcc7fb0fcd486a70427bc007789ea10f3569c63f8419851084618664f312f  robocop_spr.bin
 fcf4715c42793c2bd14ce7eae99cfb6020c93c0b5c93232881cba43c3ec32219  robocop_spr.inc
-3beb6841ca78788fff0488b7802a60ef23d5fb32917bc429fdd77373276de6fb  robocop_spr.npz
+93bb278d42490b2fa3ab369e97162aa121c849855f5c5aef4cf139cdb056e7d1  robocop_spr.npz
 cb1d0987daf3bb7d13be868a507ed1274d6a72bd3fca87b75be09a359c4a2750  enemies_spr.bin
 9305f64bbe5f658d1680be372320e8cd01c0ebb1c6c1f09470a8211853a9ce3f  enemies_spr.inc
 c99b856786658b6d82792881009de918f2b5d651614ff9db68cc4303d08b664d  enemies_spr.npz
