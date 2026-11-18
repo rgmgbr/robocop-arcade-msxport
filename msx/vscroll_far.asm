@@ -1037,7 +1037,7 @@ ltr_b:
 ltr_gone:
         xor a
         ld (LVD+3),a
-        ld (LVD+12),a
+        ld (LV_ANY),a
         ret
 
 ; --- the field objects by rows (F5a's a9, docs/F5_DESIGN.md 6.4 items 3-4). fo_depart (vrw_go: A = the row a

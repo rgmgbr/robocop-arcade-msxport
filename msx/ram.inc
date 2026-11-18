@@ -352,7 +352,10 @@ r_gnd:     equ st_carry+ST_CARRY   ; RoboCop on the arcade's ground (the maps bu
 r_lastx:   equ r_gnd+1         ;   the ground's cell byte ($FFB255), his x and y before the tick's moves
 r_lasty:   equ r_lastx+2       ;   (words, $FFB24E, $FFB250), the four probes' cells ($FFB272-$FFB279's
 pg_p:      equ r_lasty+2       ;   low bytes), nonzero: no jump this tick (a slope, a stair flight off
-pg_nojump: equ pg_p+4          ;   its top row); E2F3h-E2FCh (E2FDh-E2FFh free)
+pg_nojump: equ pg_p+4          ;   its top row); E2F3h-E2FCh (E2FDh-E2FEh free)
+LV_ANY:    equ pg_nojump+3     ; E2FFh (F7b) the lift's picture drawn or its job under way (msx/liftvdp.asm; the fixed
+                               ;   code's df_meet reads it on every map: outside MAPRAM, where map 1's map lies under LVD;
+                               ;   0 at every map's start, gi_go)
 ENE_SLOT0: equ 20              ; slot 0's pattern slots, 20-31 (12: the street thugs' main entries)
 ENE_SLOT1: equ 32              ; slot 1's, 32-45 (14: the gunman's); a cut pair's one-layer version
                                ; goes into its A's slot
@@ -435,7 +438,7 @@ LVD:       equ LF_RAM+98       ; C162h (F7b, msx/liftvdp.asm): the lift's pictur
                                ;   (word, even), +2 its first page line, +3 its width (0: none drawn), +4 its lines; +5 the
                                ;   job's union: map x (word), first line, width, lines; +10 the picture's row 0's page line
                                ;   when drawn, +11 the lines trimmed off the box drawn's top (its cache's origin: msx/
-                               ;   vscroll_far.asm lv_trim), +12 LV_ANY (its picture drawn or its job running: df_meet);
+                               ;   vscroll_far.asm lv_trim), +12 unused (LV_ANY's place until F7b's fix: map 1);
                                ;   +13 the job's box: map x (word), line, width (0: none), lines, +18 the picture's row 0's
                                ;   line; +19 the picture's map x (word)
 PAL_RAM:   equ MAPRAM+0900h    ; maps 2-7: the map's palette under the three grades (x_map_set; 96 bytes of
