@@ -928,13 +928,10 @@ x_bk_feed:
         ld (hl),0
         call bk_step
 bkf1:
-        call vdp_busy           ; (a command issued: the next step at the next call)
-        rrca
-        jr nc,bkf2
-        ld a,(bp_in)            ; (but inside a page build its commands one after another, the VDP never
-        or a                    ; idle in it: the build longer by the job's VDP time only, F5's b3b)
-        jr nz,bkf1
-        ret
+        call vdp_busy           ; (a command issued: the next step at the next call; b6k: inside a page build
+        rrca                    ; too, F5's b3b waited out each of its commands there, about a tenth of the
+        jr nc,bkf2              ; Z80's time at map 2's hostage pair on the V9938: the next feed_step, pump or
+        ret                     ; vpoll issues the next one, the build parked till the job's end as before)
 bkf2:
         ld a,(ed_job)
         sub 48
