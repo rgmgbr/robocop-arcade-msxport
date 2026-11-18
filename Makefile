@@ -15,7 +15,7 @@ MAXSECONDS ?= 120
 
 IMG := $(BUILD)/arcade
 
-.PHONY: set verify info snap map load scene profile frame stagepal proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike mark rom lab lab6 dasm images seeds test clean film mame walk walk2
+.PHONY: set verify info snap map load scene profile frame stagepal bonus msxbonus proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike mark rom lab lab6 dasm images seeds test clean film mame walk walk2
 .PHONY: m27 m27pal m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27drum m27van m27level
 
 # A stage's joined play field for the MSX (tools/msxlevel.py; build/conv/stage<N>.til/.map/.pal/.png):
@@ -153,7 +153,7 @@ define SPAWN_MAP
 	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin --stage $(1) --inc $(BUILD)/rom/spawn$(1).inc --diff $(DIFF)
 
 endef
-rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx front film
+rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx front film msxbonus
 	@mkdir -p $(BUILD)/rom
 	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin DB28 --inc $(BUILD)/rom/spawn1.inc --diff $(DIFF)
 	$(foreach m,$(MAPS),$(call SPAWN_MAP,$(m)))
@@ -169,12 +169,12 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx fron
 		--blob GN=$(BUILD)/conv/gren.bin \
 		--blob BIKE=$(BUILD)/conv/bike.bin \
 		--blob SPN=$(BUILD)/rom/spawn1.bin \
-		--ram2 msx/ram2.asm --ramx msx/ramx.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --far msx/far4.asm --far msx/far5.asm --far msx/far6.asm --far msx/far7.asm --far msx/far8.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
+		--ram2 msx/ram2.asm --ramx msx/ramx.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --far msx/far4.asm --far msx/far5.asm --far msx/far6.asm --far msx/far7.asm --far msx/far8.asm --far msx/far9.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
 		--blobhi TITLE=$(BUILD)/conv/title.bin --blobhi STORY=$(BUILD)/conv/story.bin \
 		--blobhi BPP=$(BUILD)/conv/bp_pic.bin --blobhi BPD=$(BUILD)/conv/bp_data.bin \
 		--blobhi FILM1=$(BUILD)/conv/film1.bin --blobhi FILM2=$(BUILD)/conv/film2.bin \
 		--blobhi MUS=$(BUILD)/conv/music.bin $(if $(EN2MAPS),--blobhi EN2=$(EN2BLOB) --en2 $(EN2MAPS)) \
-		$(if $(M27MAPS),$(M27BLOBS)) --blobhi RTX=$(BUILD)/conv/rounds.bin \
+		$(if $(M27MAPS),$(M27BLOBS)) --blobhi RTX=$(BUILD)/conv/rounds.bin --blobhi BON=$(BUILD)/conv/bonus/bonus.bin \
 		$(foreach m,$(MAPS),--map $(m)=$(if $(filter $(m),$(subst $(comma), ,$(M27MAPS))),$(M27),$(BUILD)/conv)/stage$(m))
 
 # The whole port's ROM budget (tools/rombudget.py, docs/ROM_BUDGET.md): every stage's tiles and every
@@ -468,6 +468,24 @@ stagepal:
 	cd $(BUILD)/mame/stagepal$(STAGE) && $(MAMEENV) MAMESTAGEPAL_STAGE=$(STAGE) $(MAME) $(MAMEHEADLESS) \
 		-rompath "$(CURDIR)/arcade" -nothrottle -seconds_to_run 120 \
 		-autoboot_script "$(CURDIR)/tools/mamestagepal.lua" robocop
+
+# The bonus round's screen, pictures and tables for msx/far9.asm (tools/msxbonus.py, from `make bonus BOT=0`):
+# build/conv/bonus/bonus.bin (blob BON), bonus.inc, bonus_tab.inc, bonus_preview.png
+msxbonus: $(BUILD)/mame/bonus0/bonus.txt
+	@mkdir -p $(BUILD)/conv/bonus
+	$(VPYTHON) -I tools/msxbonus.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/bonus0 $(BUILD)/conv/bonus
+$(BUILD)/mame/bonus0/bonus.txt:
+	$(MAKE) bonus BOT=0
+
+# The shooting bonus round (round 3; step F6, tools/mamebonus.lua): a game whose first stage is forced to
+# a bonus round, played with no input (BOT=0) or by a bot (BOT=1); build/mame/bonus<BOT>: snapshots, the
+# palette, a sprite-less frame and bonus.txt, a line a frame (tools/msxbonus.py reads bonus0)
+BOT ?= 0
+bonus:
+	@rm -rf $(BUILD)/mame/bonus$(BOT) && mkdir -p $(BUILD)/mame/bonus$(BOT)
+	cd $(BUILD)/mame/bonus$(BOT) && $(MAMEENV) MAMEBONUS_BOT=$(BOT) $(MAME) $(MAMEHEADLESS) \
+		-rompath "$(CURDIR)/arcade" -nothrottle -seconds_to_run 150 \
+		-autoboot_script "$(CURDIR)/tools/mamebonus.lua" robocop
 
 frame:
 	@rm -rf $(BUILD)/mame/frame && mkdir -p $(BUILD)/mame/frame

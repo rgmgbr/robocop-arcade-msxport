@@ -3066,6 +3066,17 @@ the van's only sources, 4,582 and 3,521 bytes off a clean arena's at all 311 VBL
 - **The lesson:** the user's replay found in one step what two scripted searches missed. A user's visual bug that does
   not reproduce at once: ask for the capture first.
 
+**F6 (2026-11-18): the shooting bonus round, round 3, playable as the arcade's (branch f6b; report
+build/archive/m2/f6/f6.md).**
+- After round 2's clear text, msx/far2.asm fg_next restarts in the front's mode 3: msx/far9.asm (FAR9, its own
+  screen and interrupt routine) runs the round, then fg_next again (round 4's map not in the build: map 3). Round 6's
+  bonus round is still passed over (F9).
+- The rules are the 68000's, a step an arcade frame at its 57.44 Hz (bonus_run $12B2E's states, the spawners, the
+  movers, the boxes, the burst, lock, hit, percent, payout, capacity and refill); the tables come from the program
+  (tools/msxbonus.py's bonus_tab.inc). The picture: MAME's frame (`make bonus`) in a palette of its own, the HUD's
+  four text rows in two, the targets in sprites, the gun, the crosshair and the lock box by the VDP in two pages.
+
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
