@@ -38,10 +38,9 @@ DFR:       equ PAL_RAM+SDR_DF  ; its logic and the job's box (msx/ram.inc DFL_*)
 DFD:       equ H_BLK+SDO_DF    ; the box drawn: x (word, FFFFh none), line, width, column (bit 7: $F); the union:
                                ; x (word), line, width, lines
 
-bk_tick_d:                      ; (j_bk_tick5: et_w0's bk_tick_w) the mover's tick, then the drum's, then (F7b)
-        call bk_tick            ; the lifts' pictures' (msx/liftvdp.asm)
-        call df_tick
-        jp lv_tick
+bk_tick_d:                      ; (j_bk_tick5: et_w0's bk_tick_w) the mover's tick, (F7b) the lifts' pictures'
+        call bk_tick            ; (msx/liftvdp.asm: no deeper than the drum's), then the drum's
+        call lv_tick
 df_tick:                        ; (maps 2-7) its picture, slots and job's box decided in FAR6 (msx/drum6.asm
         ld a,(st_map)           ; x_df_tick6: NZ, a job's union set), then the job, as a mover's
         cp 2
