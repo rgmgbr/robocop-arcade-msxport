@@ -346,8 +346,8 @@ def tl_frames(path: str) -> list:
     with open(path) as f:
         for line in f:
             toks = line.split()
-            if not toks:
-                continue
+            if not toks or toks[0] == "#":
+                continue                        # (the header: tl_start)
             v = None
             if toks[0] == "V":
                 v, toks = int(toks[1]), toks[2:]
@@ -364,6 +364,16 @@ def tl_frames(path: str) -> list:
                 evs.append((kind, int(num) if num.isdigit() else None, val, int(tm)))
             out.append((v, evs))
     return out
+
+
+def tl_start(path: str) -> dict:
+    """The registers tl.tcl's header gives as they were when the log began ("# start R1=<v> ..."; since b6k):
+    {register: value}; {} for an older log."""
+    with open(path) as f:
+        toks = f.readline().split()
+    if toks[:2] != ["#", "start"]:
+        return {}
+    return {int(m.group(1)): int(m.group(2)) for m in (re.fullmatch(r"R(\d+)=(\d+)", t) for t in toks[2:]) if m}
 
 
 def tl_grid(frames: list, lines: int = 262):

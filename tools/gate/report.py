@@ -65,11 +65,24 @@ from gatelib import PARTED, SCENE_MAP, GateError, Labels, run_main, sha256, stat
 
 R800 = ("Panasonic_FS-A1GT", "Panasonic_FS-A1ST")       # the machines whose split is the R800's
 GATE_SCENES = {"m1": "map 1", "m2": "maps 2, 3 and 5", "m3": "maps 2, 3 and 5", "m5": "maps 2, 3 and 5"}
-WINDOWS = {"m1": [(20, 40), (40, 100)], "m2": [(30, 63)], "m3": [(41, 82)], "m5": [(54, 92)], "m2s": [(30, 100)]}
+# The user's longer holds (2026-11-18): map 1 starts 184 VBLs later than test92's seconds, a map after N forced
+# clears N x 128 VBLs later again (gate.tcl GT_H1, GT_H2; every gate machine has a 60 Hz VDP). The windows are
+# test92's moved by them and rounded to 0.1 s, as queue.tcl's gt_mv moves the runs' own (hp_on, the dumps).
+VBL = 1368 * 262 / 21477270
+
+
+def moved(n: int, *spans) -> list:
+    sh = (184 + 128 * n) * VBL
+    return [(round(lo + sh, 1), round(hi + sh, 1)) for lo, hi in spans]
+
+
+WINDOWS = {"m1": moved(0, (20, 40), (40, 100)), "m2": moved(1, (30, 63)), "m3": moved(2, (41, 82)),
+           "m5": moved(3, (54, 92)), "m2s": moved(1, (30, 100))}
 # the turbo R's walk of map 1 ends in a game over at 63.8 s (test92: the front, then a new game at 85.5 s;
-# on Hard, fid2 on, at 72.4 s, a new game at 94.3 s): its second window ends before it (the whole run's
-# window, from RUN_FROM, holds the rest)
-WINDOWS_TAG = {"g_m1": [(20, 40), (40, 60)]}
+# on Hard, fid2 on, at 72.4 s, a new game at 94.3 s; with the holds 75.5 and 100.4 s): its second window ends
+# before it (the whole run's window, from RUN_FROM, holds the rest)
+WINDOWS_TAG = {"g_m1": moved(0, (20, 40), (40, 60))}
+P1_AT = ["%.1f" % (t + 184 * VBL) for t in (20.5, 21.5, 22.5, 24)]     # the light's dumps (probes.tcl p1_run)
 RUN_FROM = 8.0                      # s: the ticks and pictures are logged from here (gate.tcl gt_ticks_on)
 STANDARD = ("gate", "cheat", "front")   # the lists every gate is made of (README section 1)
 CHEAT_MAP = {"_m1": 1, "_m2": 2, "_m5": 5, "_m1b": 1}   # the cheat chain's dumps (cheat.tcl)
@@ -273,7 +286,7 @@ class Report:
                 self.skip("Frames, " + title, "no run of these scenes with dumps")
         p1 = [j for j in jobs if j["kind"] == "p1"]
         if p1:
-            names = lambda j: [dump_name(j["tag"], t) for t in ("20.5", "21.5", "22.5", "24")]     # noqa: E731
+            names = lambda j: [dump_name(j["tag"], t) for t in P1_AT]     # noqa: E731
             d = dumps(p1, names)
             self.add("Frames, the police car's light", frames.run, lab, d, self.a.conv,
                      self.p("an/%s_full.txt" % slug("Frames, the police car's light")), len(d), 4, "frames light", lists(p1),
