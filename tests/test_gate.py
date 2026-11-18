@@ -611,13 +611,13 @@ class PaletteTests(Base):
         self.p1 = palseq.map_palette(d, 1)
         return d
 
-    def log(self, name: str, vbl=None, n: int = 4) -> str:
+    def log(self, name: str, vbl=None, n: int = 4, tx=()) -> str:
         """n frames of map 2: the VBL's 8-15 (vbl: {frame: {entry: (rb, g)}} in place of map 2's), the
-        split's band with the HUD's 8-15 (lines 199-202)."""
+        split's band with the HUD's 8-15 (lines 199-202); the frames of tx marked T1 (the texts' palette)."""
         hud = palseq.msxhud.hud_palette()
         lines = [" R0=0@%d" % (V0 - PERIOD)]
         for k in range(n):
-            s = "V %d M2" % at(k, 212, 202)
+            s = "V %d M2" % at(k, 212, 202) + (" T1" if k in tx else "")
             for e in range(8, 16):
                 rb, g = (vbl or {}).get(k, {}).get(e, (self.p2[2 * e], self.p2[2 * e + 1]))
                 s += " P%d=%d,%d@%d" % (e, rb, g, at(k, 214, 100 * e))
@@ -650,6 +650,25 @@ class PaletteTests(Base):
         e = next(e for e in range(8, 16) if hud[2 * (e - 8):2 * (e - 8) + 2] != self.p2[2 * e:2 * e + 2])
         mixed = self.log("c_tl.txt", vbl={1: {e: (hud[2 * (e - 8)], hud[2 * (e - 8) + 1])}})
         self.assertFalse(palseq.run([mixed], conv)[0])      # (the HUD's colour in the play field)
+
+
+    def test_the_texts_colours_pass_only_while_the_texts_hold_the_palette(self):
+        conv = self.conv()
+        with open(os.path.join(conv, "rounds.inc"), "w") as f:     # (tools/msxfront.py rounds' equates)
+            f.write("RT_W: equ 14             ; the white's entry, (6, 6, 6)\nRT_R: equ 13\n"
+                    "RT_WRB: equ 066h\nRT_WG: equ 6\nRT_RRB: equ 072h\nRT_RG: equ 1\n")
+        txt = {k: {14: (0x66, 6), 13: (0x72, 1)} for k in (1, 2)}
+        ok, _, text, _ = palseq.run([self.log("a_tl.txt", vbl=txt, tx=(1, 2))], conv)
+        self.assertTrue(ok, text)
+        self.assertIn("the texts' 4", text)
+        self.assertFalse(palseq.run([self.log("b_tl.txt", vbl=txt, tx=(1,))], conv)[0])   # (frame 2 not the texts')
+        swap = {1: {14: (0x72, 1)}}                         # (the red in the white's entry)
+        self.assertFalse(palseq.run([self.log("c_tl.txt", vbl=swap, tx=(1,))], conv)[0])
+        other = {1: {12: (0x66, 6)}}                        # (the white in another entry)
+        if (self.p2[24], self.p2[25]) != (0x66, 6):
+            self.assertFalse(palseq.run([self.log("d_tl.txt", vbl=other, tx=(1,))], conv)[0])
+        os.remove(os.path.join(conv, "rounds.inc"))         # (no rounds.inc: no texts' colours)
+        self.assertFalse(palseq.run([self.log("e_tl.txt", vbl=txt, tx=(1, 2))], conv)[0])
 
 
 class TextsTests(Base):

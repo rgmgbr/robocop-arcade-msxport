@@ -301,6 +301,21 @@ def tl_maps(path: str) -> list:
     return out
 
 
+def tl_texts(path: str) -> list:
+    """Whether the texts between the rounds hold the palette at each VBL of a timing log (tl.tcl's "T1"
+    after the map: from x_rt_stage or x_rt_intro to the VBL after x_tx_off; False where an older log has
+    none)."""
+    if not os.path.exists(path):
+        raise GateError("no timing log %s" % path)
+    out = []
+    with open(path) as f:
+        for line in f:
+            p = line.split()
+            if p and p[0] == "V":
+                out.append("T1" in p[3:4])
+    return out
+
+
 def tl_map_fault(path: str, want: int) -> str | None:
     """Why a timing log is not of map `want`: from its first VBL on that map to its end every VBL must be
     on it, and that first VBL in the log's first tenth (a log may begin in the round's change)."""
