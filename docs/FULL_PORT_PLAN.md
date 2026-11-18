@@ -2925,6 +2925,23 @@ VN-19; the user's "c, por fidelidade").** Report build/archive/m2/f5/b6h.md.
   - e_d2_2713's 1 px (a lab course).
 - Sent: **test107** (bf021183..., cheat 85059e54...; TAG=107 from 45abf2e).
 
+**b6j (2026-11-18): map 2's closing, part 1.** Report build/archive/m2/f5/b6j.md, the audit AUDIT_map2.md beside it.
+- Item 0 (VN-20, VN-21): a passenger on its way out of the van is drawn under the van's body and over its door, its
+  pixels left of the body's last opaque column (x + 64) masked out of its sprite patterns (msx/pieces.asm pq_van), in
+  place of b6b's hiding; every picture from the van's stop to the clear exact on the three machines (372, 360, 520).
+- Item 2: the attack's skip of a text as the arcade's read_inputs gives it (a new press, or one every 48 frames held),
+  from joystick port 1's A, port 2's A and SPACE.
+- **A departure from the arcade on the user's order (2026-11-18, "o TEMPO DE ESPERA de uma para a próxima, só isso,
+  isso vale para o texto de transicao entre mapas"):** a fully typed text between the rounds (the clear's text and the
+  next round's intro) holds 96 frames (msx/rtext.asm RT_HOLD) where the arcade holds 32, and each of the intro story's
+  four pictures, its slide and text done, holds 45 frames before its flash (msx/far3.asm FS_HOLD) where the arcade holds
+  15. The typing (a character a frame), the cursor's blink, the slides, the flash, the black between the screens,
+  "Riot on the downtown main street!" and PLAYER 1 READY? keep the arcade's pace; the looks are unchanged. The arcade's
+  own frames (MAME with no input after the start, build/m2/f5/b6j/mame/tx1): the clear's text 82 frames, 13 black, the
+  intro 78, READY? 73.
+- Item 1 (the black between the clear's text and the next intro, 80/77/61 frames against 13) and most of the audit's
+  fixes: not done (b6j.md lists them with their costs).
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),

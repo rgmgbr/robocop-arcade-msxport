@@ -4,7 +4,9 @@
 ; between the rounds"). A frame a character, opaque on black, behind a cursor shown while bit 1 of the
 ; frame count is set (the arcade's $FF800A, a count of its frame waits; here vbl_count's: 2 VBLs on, 2 off);
 ; at a line's end its cursor cells are cleared in the next line's first frame; after the last line the
-; cursor blinks 32 VBLs. An attack pressed ends a text after its fifth character, or during its 32 VBLs
+; cursor blinks 32 VBLs in the arcade, RT_HOLD (96) here: the user's departure (2026-11-18, "o TEMPO DE ESPERA de
+; uma para a proxima": a finished text holds three times as long; nothing else slower). An attack pressed ends a
+; text after its fifth character, or during its hold
 ; ($FF8DD1 bit 4, read_inputs $18A2: a new press, or one every 48 frames while it is held; b6j: the joystick's
 ; A in port 1 or port 2, or SPACE). The glyphs and records: the blob RTX
 ; (tools/msxfront.py rounds; RT_W the white's entry, RT_R BONUS's red), at 8000h meanwhile (8000h's bank
@@ -247,8 +249,10 @@ rty3:
         cp 5
         jr c,rty1
         ret                     ; (after its fifth: ended)
-rt_blink:                       ; its cursor 32 VBLs: this VBL's the first
-        ld b,32
+RT_HOLD:   equ 3*32             ; (b6j, the user's order 2026-11-18: a typed text holds three times the arcade's
+                                ; 32 frames before the next screen; the typing and the cursor's blink as the arcade's)
+rt_blink:                       ; its cursor RT_HOLD VBLs: this VBL's the first
+        ld b,RT_HOLD
 rtb1:
         push bc
         ld a,(vbl_count)
