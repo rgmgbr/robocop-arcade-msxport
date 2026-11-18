@@ -1,4 +1,4 @@
-; msx/knock.asm (included by msx/far5.asm since room r1; msx/far2.asm's until then, msx/far.asm's until
+; msx/knock.asm (included by msx/far10.asm since F7b, msx/far5.asm's from room r1; msx/far2.asm's until then, msx/far.asm's until
 ; F4b-2): RoboCop knocked back, his
 ; state 4 (player_st4 $17E2A; docs/ARCADE_ANALYSIS.md, "Knocked back"). A touch that does not bounce
 ; off him ($585A[type] >= 0)

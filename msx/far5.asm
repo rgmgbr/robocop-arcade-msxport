@@ -16,11 +16,6 @@ j_ff_strip5: jp ff_strip         ; (fo_patch and fo_nbr, run from RAM, called fr
 j_fo_go5:    jp fo_go
 j_fo_frame5: jp fo_frame
 j_fo_ent5:   jp fo_ent
-j_pg_aim:    jp pg_aim_x         ; (msx/robocop.asm pg_*_w: RoboCop on the arcade's ground, maps 2-7)
-j_pg_ground: jp pg_ground_x
-j_pg_air:    jp pg_air_x
-j_kb_hit:    jp x_kb_hit         ; (msx/robocop.asm kb_far: RoboCop knocked back, msx/knock.asm)
-j_kb_tick:   jp x_kb_tick
 j_mk_one5:   jp mk_one           ; (msx/crates.asm x_cr_tick, run from RAM: the ITEM marker, msx/m1far.asm)
 j_mk_xy5:    jp mk_xy            ; (msx/robosprites.asm robo_sprites: its rows, its colour rows)
 j_mk_col5:   jp mk_col
@@ -36,7 +31,6 @@ GC_ISSUE:  equ vdp_cmd_go
 GC_VF:     equ 0               ; (b6v: the motorcycle never runs with the van's two pages)
         include "gncopy.asm"    ; (its own copy of msx/gren.asm's gn_copy: F5_DESIGN's vm_copy)
         include "fojob.asm"     ; (the play-field objects' job, the fixed code's until room r1)
-        include "pground_far.asm"   ; (RoboCop on the ground of maps 2-7, FAR2's until room r1)
-        include "knock.asm"     ; (RoboCop knocked back, FAR2's until room r1)
         include "m1far.asm"     ; (the ITEM marker, the grenade as a target: the map 1 fidelity step)
         include "drumvdp.asm"   ; (b4h: the flying drum, SO-05)
+        include "liftvdp.asm"   ; (F7b: the lifts' pictures, option A; RoboCop on the ground went to FAR10 for the room)
