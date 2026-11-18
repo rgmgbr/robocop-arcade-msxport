@@ -58,10 +58,10 @@ set ::tl_tx 0
 proc tl_tx_on {} {
     set ::tl_tx 0
     if {![info exists ::gt_lab(far7,x_rt_stage)] || ![info exists ::gt_lab(far4,x_tx_off)]} return
-    set f7 "\[debug read memory [L sh_a]\] == [L FAR7_BANK]"
+    set f7 "\[debug read memory [L sh_a]\] == $::gt_lab(main,FAR7_BANK)"
     debug set_bp [L x_rt_stage far7] $f7 {set ::tl_tx 1}
     debug set_bp [L x_rt_intro far7] $f7 {set ::tl_tx 1}
-    debug set_bp [L x_tx_off far4] "\[debug read memory [L sh_a]\] == [L FAR4_BANK]" {if {$::tl_tx} { set ::tl_tx 2 }}
+    debug set_bp [L x_tx_off far4] "\[debug read memory [L sh_a]\] == $::gt_lab(main,FAR4_BANK)" {if {$::tl_tx} { set ::tl_tx 2 }}
 }
 proc tl_h {} {
     puts -nonewline $::tl_f " H@[tl_t]/[format %04x [reg pc]]/[expr {[reg iff] & 1}]/[format %02x [debug read memory $::tl_a8]]/[format %02x [debug read memory $::tl_aa]]"

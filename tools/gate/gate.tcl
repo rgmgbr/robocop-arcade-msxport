@@ -41,6 +41,8 @@ set ::GT_NEED {
         H_BLK SDO_ST VN_WO
     }
     far2 { x_game_init x_st_open }
+    far4 { x_tx_off }
+    far7 { x_rt_stage x_rt_intro }
     far8 { vd_x }
     snd  { mus_cmd }
 }
