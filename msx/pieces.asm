@@ -125,9 +125,231 @@ tpa_blk1:
 tpb_blk2:
         call pq_blk
 tpa_blk2:
+        call pq_van             ; (b6j) map 2's van over a passenger on its way out
         ld hl,PF_LEN
         add hl,sp
         ld sp,hl
+        ret
+
+pq_van:                         ; (b6j, VN-20; MAP2_TRUTH.md 7.7, 7.8) a passenger on its way out of the van (the street
+        ld a,(st_bbank)         ; slot, its ticks 1-16: VN_WO 25-9 at the picture, msx/van.asm x_vb_run) is drawn under
+        or a                    ; the van's body (list 3) and over its door (list 1): only its pixels right of the
+        ret z                   ; body's last opaque column (the van's x + 64 on the passenger's lines 658-711: rows
+        ld a,(ED_PH)            ; 5-58 of tools/msxvan.py's body, opaque from x + 29, its first tick's leftmost pixel, to x + 64) show. Each of
+        cp 2                    ; the street block's rows is written from its source with the pieces' keep bytes and
+        ret c                   ; the body's (pq_wrow's way) in the set being written, its slot noted in VN_MK; a slot
+        ld a,(PCR+PC_SET)       ; noted whose row is whole again, or every one once the passenger is out, written
+        add a,a                 ; back from its source with the pieces' keep bytes only (a slot noted with no row:
+        ld e,a                  ; the set's picture dropped, uploaded again whole when the set is next written).
+        ld d,0                  ; After pq_blk (its PC_ROW, PC_SRC, PC_N, PC_POOL, PC_BASE: the street block's); the
+        ld hl,VN_MK             ; view always holds a piece at the van's place (the rubble at 1456, 728), so
+        add hl,de               ; x_pc_mask gets here
+        push hl                 ; (the set's two bytes)
+        xor a
+        ld (VN_MON),a
+        ld a,(VN_WO)
+        sub 9
+        cp 17
+        jr nc,pvn_off
+        ld a,(db_blk+DR_ON)
+        or a
+        jr z,pvn_off
+        ld hl,(VN_XW)           ; the cut on the plane (x 0: spr_base + 256): the van's x + 65
+        ld de,65-256
+        add hl,de
+        ld de,(spr_base)
+        or a
+        sbc hl,de
+        ld (VN_ME),hl
+        ld a,1
+        ld (VN_MON),a
+        jr pvn_go
+pvn_off:
+        pop hl
+        push hl
+        ld a,(hl)
+        inc hl
+        or (hl)
+        jr z,pvn_ret            ; (nothing noted, nothing on)
+pvn_go:
+        ld a,(PCR+PC_N)
+        or a
+        jr z,pvn_end
+        ld b,a
+        ld hl,(PCR+PC_ROW)
+pvn1:
+        push bc
+        push hl
+        ld (PCR+PC_RP),hl
+        call pvn_row
+        pop hl
+        pop bc
+        ld a,l                  ; (sat_buf: a page)
+        add a,4
+        ld l,a
+        djnz pvn1
+pvn_end:
+        ld a,(VN_MON)           ; out: a slot still noted has no row now
+        or a
+        jr nz,pvn_ret
+        pop hl
+        push hl
+        ld a,(hl)
+        inc hl
+        or (hl)
+        jr z,pvn_ret
+        xor a
+        ld (hl),a
+        dec hl
+        ld (hl),a
+        ld a,(PCR+PC_SET)       ; (DR_SETPIC + 2 set: none)
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,db_blk+DR_SETPIC
+        add hl,de
+        ld (hl),0FFh
+        inc hl
+        ld (hl),0FFh
+pvn_ret:
+        pop hl
+        ret
+
+pvn_row:                        ; PC_RP -> a row of the street block (the set's bits on the stack, under the
+        call pq_src             ; return addresses): its x on the plane and its first line (pq_row's), its keep
+        inc hl                  ; bytes against the cut (a pixel left of it hidden), written when they hide a pixel
+        inc hl                  ; or when its slot was noted
+        inc hl
+        ld a,(hl)               ; (its EC byte: x - 32)
+        ld hl,(PCR+PC_RP)
+        inc hl
+        ld e,(hl)
+        ld d,0
+        rla
+        jr nc,pvr1
+        ld hl,-32
+        add hl,de
+        ex de,hl
+pvr1:
+        ld (PCR+PC_RX),de
+        ld hl,(PCR+PC_RP)
+        ld a,(PCR+PC_VREF)
+        ld c,a
+        ld a,(hl)
+        inc a
+        sub c
+        ld (PCR+PC_RT),a
+        ld bc,0FFFFh            ; C, B: the left and right bytes' keep bits (all: none hidden)
+        ld a,(VN_MON)
+        or a
+        jr z,pvr_k
+        ld hl,(VN_ME)
+        or a
+        sbc hl,de               ; n = the cut - x: the row's first n pixels hidden
+        bit 7,h
+        jr nz,pvr_k             ; (n < 0: none)
+        ld a,h
+        or a
+        jr nz,pvr_0
+        ld a,l
+        cp 16
+        jr nc,pvr_0
+        cp 8
+        jr c,pvr_l
+        sub 8                   ; (8-15: the left byte hidden, the right's first n - 8)
+        call pvr_sh
+        ld b,a
+        ld c,0
+        jr pvr_k
+pvr_l:
+        call pvr_sh             ; (0-7: the left byte's first n)
+        ld c,a
+        ld b,0FFh
+        jr pvr_k
+pvr_0:
+        ld bc,0                 ; (16 or more: all)
+pvr_k:
+        ld (VN_MKL),bc          ; (VN_MKL the left, VN_MKR the right)
+        call pq_rel             ; its slot's bit in the set's bytes (HL -> its byte, A: its bit)
+        call pq_bit
+        ld hl,6                 ; (the set's bytes: under this routine's and pq_van's returns, pq_van's B, HL)
+        add hl,sp
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        add hl,de
+        ld a,(VN_MKL)
+        ld b,a
+        ld a,(VN_MKR)
+        and b
+        inc a
+        jr nz,pvr_mask          ; (a pixel hidden)
+        ld a,c                  ; whole: written back only when noted
+        and (hl)
+        ret z
+        ld a,c
+        cpl
+        and (hl)
+        ld (hl),a
+        jr pvn_w
+pvr_mask:
+        ld a,c
+        or (hl)
+        ld (hl),a
+pvn_w:                          ; its 16 lines from its source (pq_wrow's way: turned with DR_MIR), the pieces' keep
+        xor a                   ; bytes it meets and the body's (VN_MKL, VN_MKR) ANDed, to the set being written
+        ld (PCR+PC_W0),a
+        ld a,16
+        ld (PCR+PC_W1),a
+        call pq_src
+        ld bc,16*256
+        ld de,(PCR+PC_BUFP)
+        ld a,(PCR+PC_POOL)
+        and 1
+        call pc_get
+        ld a,(PCR+PC_POOL)
+        rla
+        call c,pq_mir
+        ld a,(PCR+PC_NV)
+        or a
+        jr z,pvw2
+        ld b,a
+        ld ix,PCR+PC_VIEW
+pvw1:
+        push bc
+        call pq_meet
+        call c,pq_and
+        ld de,PV_LEN
+        add ix,de
+        pop bc
+        djnz pvw1
+pvw2:
+        ld hl,(PCR+PC_BUFP)
+        ld a,(VN_MKL)
+        call pvw_col
+        ld a,(VN_MKR)
+        call pvw_col
+        jp pwr_out
+pvw_col:                        ; A = keep bits, HL -> a column's 16 lines: ANDed in (HL past them)
+        ld c,a
+        ld b,16
+pvc1:
+        ld a,(hl)
+        and c
+        ld (hl),a
+        inc hl
+        djnz pvc1
+        ret
+pvr_sh:                         ; A = n (0-7): FFh >> n, the keep bits with the left n pixels hidden (B spent)
+        ld b,a
+        inc b
+        ld a,0FFh
+        jr pvs2
+pvs1:
+        srl a
+pvs2:
+        djnz pvs1
         ret
 
 pq_anym:                        ; Z: no owner holds a slot masked in the set being written
