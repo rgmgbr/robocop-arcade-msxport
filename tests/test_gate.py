@@ -268,6 +268,25 @@ class SplitTests(Base):
         off = tl_log(self.d, "c_tl.txt", f1=dict(on=(205, 400)), f2=dict(extra=" P3=1,1@%d" % at(2, 204, 600)))
         self.assertTrue(immscan.run([off])[0])                                 # (line 204 of a frame still blanked)
 
+    def test_a_log_begun_with_the_display_off_takes_r1_from_its_header(self):
+        # (b6k: map 3's logs began inside the round change's set-up, the display off since fx_restart, before
+        # the log's first R#1 write: its R#23, R#2 and R#25 writes were counted as shown)
+        def setup_log(name, header):
+            path = os.path.join(self.d, name)
+            with open(path, "w") as f:
+                f.write(header + " R0=0@%d\n" % (V0 - PERIOD))
+                for k in range(4):
+                    f.write("V %d R23=32@%d R2=63@%d\n" % (at(k, 212, 202), at(k + 1, 18, 1108), at(k + 1, 100, 400)))
+                f.write(frame(4) + "\n" + frame(5) + "\n")
+            return path
+        self.assertEqual(gatelib.tl_start(setup_log("a_tl.txt", "# start R1=34\n")), {1: 34})
+        ok, _, text, _ = immscan.run([setup_log("a_tl.txt", "# start R1=34\n")])
+        self.assertTrue(ok, text)
+        self.assertIn("shown line, display off 8", immscan.run([setup_log("a_tl.txt", "# start R1=34\n")])[3][0])
+        self.assertFalse(immscan.run([setup_log("b_tl.txt", "# start R1=98\n")])[0])
+        self.assertFalse(immscan.run([setup_log("c_tl.txt", "")])[0])           # (an older log: the display on)
+        self.assertEqual(gatelib.tl_start(setup_log("c_tl.txt", "")), {})
+
     def test_the_hotbit_rule(self):
         ok, _, text, _ = gap3.run(self.lab, [tl_log(self.d, "a_tl.txt")])
         self.assertTrue(ok)
