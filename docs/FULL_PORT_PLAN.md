@@ -3011,6 +3011,14 @@ build/archive/m2/f5/b6k.md.
   - the van fight at about 10.1-10.2 ticks a second against a ceiling of 11.3-11.4 with no van drawn. Levers: the
     van's last step asynchronous, no split stop on the V9938 while the camera is locked, the body's core by HMMM.
 
+**MAP 2 CLOSED (2026-11-18, the user's choice "Fechar o mapa 2"): test109 is its build.** What stays open goes to two
+later steps:
+- **a general performance step of the engine**, for every map, done once: the two fights' speed (the hostage fight on
+  the V9958, the van fight) and the levers above;
+- **the general review at the game's end:** the audit's 50 IDs never checked, b6l (the shot rider's fall with the
+  slot up high held) and b6m's list (CM-02, T5-07, crate 9 to crate 6, the V9958's 1 px, the 5-px tile, the ITEM
+  marker, the black between the texts).
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
