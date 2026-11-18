@@ -2731,6 +2731,59 @@ FAIL: 21 PASS, 5 FAIL, 4 parted, each judged below.
   HB-F1XDJ; main has it): for map 2's audit, with crate 9 to crate 6.
 - Sent: **test104** (TAG=104 from 590cc23).
 
+**b6v + b6w MERGED, the van on two alternating pages (the user's "2 páginas, 2 etapas"), the main thread's review
+(2026-11-17):**
+- b6v (787k tokens, 408 calls; build/archive/m2/f5/b6v.md):
+  - item 0 (ccf86b2): FAR4's start-up code (scrinit_far, sprinit_far, x_pv_init) moved to FAR7, the same logic (8 of
+    8 replays over every tick);
+  - item 1 (61dbe3c): each van picture drawn on the hidden page from page 2 and flipped at a VBL (R#2 bit 5 on the
+    V9938, R#26 bit 5 on the V9958: the camera locked at 1024); its last step copies what the other objects left out
+    of the hidden page and draws the grenades and D's projectiles over the van there, their caches taken again; the
+    other VDP objects copy onto both pages, out of the van's rectangle; the pieces' VRAM in page 2.
+- b6w (561k, 234 calls; b6w.md):
+  - item 1 (bc9daa0): **x_pv_fix never drew a write repair's picture since cf2f** (pxb_w: `or a / call nz,pxf_col
+    / ret nc` left NC); an `scf`. Also: a bullet's cache that took his shot's picture (all caches first, then the
+    pictures); vs_part's B spent by vdp_wait (a copy at x 0, 256 wide); an uncut command's stale band height
+    (cmd_bh FFh);
+  - item 2 (027277f): D parks the van's bands as a page build's (cmd_own keeps pv_rest off them);
+  - item 3 (c33c31c): while the van's pages are on, the VBL's band_grow grows LMMx bands too, two at a time.
+- **Measured** (the boss scene, cheat build):
+
+  | | pictures a second, main -> merged | the fight's ticks a second, main -> merged | torn |
+  |---|---|---|---|
+  | Expert | 2.75 -> 3.69 (period 271 ms: restore 32, pieces 107, waits 113) | 11.32 -> 10.75 | every picture -> 0 |
+  | HB-F1XDJ | 3.33 -> 5.00 (200 ms) | 11.47 -> 10.77 | every picture -> 0 |
+
+- **Every picture from T to map 3** (dense dumps): the HB-F1XDJ 716/716, the FS-A1GT 1,277/1,277, the Expert 708/717
+  (main about 60 %). The Expert's 9: D's copy stopped by the split and issued again by the VBL's cmd_kick just
+  before the dump (last_cmd covers each one; 0.2-1.2 ms, done before the beam reaches the play field): the model's.
+  The negative control (the van drawn on the page shown; the left-out rectangles not copied) caught both.
+- **Not met:** 5.5 pictures a second on the Expert (the waits: 79 ms between bands, each waiting for the next poll;
+  56 ms from the split's stop to the VBL; the body's opaque core by HMMM, 116x68 at x 26-141, needs a 4 KB copy
+  shifted by one pixel for odd x), and the fight's ticks a second (-5 % on the Expert, -6 % on the HB-F1XDJ: the
+  van's synchronous last step, about 5 ms a picture, and D's copies onto both pages). For the closing perf step,
+  unless the user asks for them now.
+- The ROMs: `make m27van`, `make rom TAG=93` 0ab26fb9..., the cheat build 563d1d4b..., identical to the gated
+  game_b6w and game_b6wc.
+- The gate (build/m2/f5/b6w/gate_w against ref_b6f, every list run, report.py run again in MAIN): FAIL, 24 PASS, 4
+  FAIL, 2 parted.
+  - frames: map 1 61/61, maps 2, 3 and 5 92/92, map 2's boss 11/11, the boss scene, the split and the Hotbit rules,
+    the front byte for byte: PASS;
+  - same logic: maps 2 and 3 over every tick on both machines; e_n1 and x_n1 part at bm_on (ticks 438, 451);
+    e_n5 at tick 436 at a field object's gate (the gunman waiting for a field job: fo_busy and fo_pic differ in
+    that tick);
+  - speed, holds and stops: the time-scripted walks moved course. x_m1 runs faster (16.6 ticks a second against
+    15.3) and ends its map sooner; c_m1 the same rates. The Expert's map 1 20-40 s: 12 passes held against 9, 23
+    stops against 20 (+11 VBLs, about 1 % of the time); e_m5 54-92 9 passes against 6. Item 1's repairs now draw
+    their projectiles on every map: a little more of the VDP's time, and every projectile on screen.
+- **GATE REF NOW `ref_b6w_omsx22.tsv`.**
+- Room (product build): fixed code 120 (cheat 97), FAR 17, FAR2 636, FAR3 332, FAR4 242, FAR5 27, FAR6 59, FAR7
+  2,147 and FAR8 2,380 below B800h, RAM2 21, RAM3 3, the highest bank 197. **The stack's deepest is 305 of STK_DEEP
+  309:** b6g must measure it.
+- For b6g's riders: page 2 has about 2.3 KB free in five pieces; no time left on the Expert (b6e: 10-20 ms of
+  waits a rider).
+- Cost of the van so far: 1.35M tokens of the approved 1.0-1.6M.
+
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
