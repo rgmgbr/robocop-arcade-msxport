@@ -2988,6 +2988,29 @@ build/archive/m2/f5/b6k.md.
 - **The rubble (the user's question):** a lab build without the rubble's pieces runs the hostage fight 2-9 % faster
   (both machines): not the lag's cause. Kept (SC-01/02).
 
+**b6k MERGED (e18d6ed), and the user's scope for map 2 (2026-11-18), the main thread's review:**
+- **The user's orders:**
+  - "sim deixe a conferencia para revisao geral no fim": the audit's 50 IDs never checked go to a general review of
+    the whole game at its end;
+  - then "entao esqueça isso tudo, esta desperdiçando os malditos tokens. o mapa 2 só está ruim no quesito de
+    performance na luta para salvar a refem loira e a van".
+
+  **b6m (the audit's fixes) and b6l (the shot rider's fall with the slot up high held) are dropped to that general
+  review.** Map 2's remaining work is the speed of those two fights.
+- The ROMs: `make rom TAG=93` 54f69a97..., the cheat build f1e03967..., identical to the gated game_k and game_kc.
+  `make test` OK.
+- The gate (build/m2/f5/b6k/gate_k against b6k's ref_main.tsv, main's run with the scenes moved for the holds):
+  FAIL, 25 PASS, 3 FAIL, 2 parted.
+  - holds e_m2 +23 and c_m2 +22 passes: the hostage fix's trade, with the lost VBLs there about halved;
+  - map 1's walks part from main's course at 31-35 s (e_n1, e_n2 at bm_on).
+- **GATE REF NOW `ref_b6k_omsx22.tsv`.**
+- Cost: 487k tokens and 177 tool calls.
+- Sent: **test109** (b8fd52d3..., cheat 19ddd7db...; TAG=109 from e18d6ed).
+- Open for the two fights:
+  - the HB-F1XDJ's hostage fight at 14-15 ticks a second, with no single cause;
+  - the van fight at about 10.1-10.2 ticks a second against a ceiling of 11.3-11.4 with no van drawn. Levers: the
+    van's last step asynchronous, no split stop on the V9938 while the camera is locked, the body's core by HMMM.
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),

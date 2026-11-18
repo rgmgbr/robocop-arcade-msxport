@@ -1,0 +1,185 @@
+# the reference numbers of a gate run (tools/gate/report.py --save-ref): game_k.rom, SHA-256 54f69a97aa2262e6223f1ad08742baef3ab78b8a9cc5d9d299a79193357d42da
+speed	e_m1	23.1-43.1	ticks_s=18.912	pics_s=16.283	gap_ms=200.26	tick_vbl=18	tick_ms=301.07	out_s=0	end_s=0.017	tend_s=0.015
+speed	e_m1	43.1-103.1	ticks_s=12.075	pics_s=7.365	gap_ms=317.29	tick_vbl=17	tick_ms=277.97	out_s=0	end_s=0.04	tend_s=0.013
+speed	e_m1	8-133.1	ticks_s=13.9	pics_s=9.131	gap_ms=317.29	tick_vbl=18	tick_ms=301.07	out_s=0	end_s=11.232	tend_s=11.293
+speed	x_m1	23.1-43.1	ticks_s=21.211	pics_s=16.999	gap_ms=150.19	tick_vbl=8	tick_ms=131.23	out_s=0	end_s=0.012	tend_s=0.011
+speed	x_m1	43.1-103.1	ticks_s=14.951	pics_s=7.801	gap_ms=250.81	tick_vbl=12	tick_ms=195.96	out_s=0	end_s=0.051	tend_s=0.015
+speed	x_m1	8-133.1	ticks_s=16.427	pics_s=9.94	gap_ms=250.81	tick_vbl=12	tick_ms=195.96	out_s=0	end_s=24.244	tend_s=24.31
+speed	g_m1	23.1-43.1	ticks_s=28.983	pics_s=28.181	gap_ms=116.8	tick_vbl=7	tick_ms=112.11	out_s=0	end_s=0.028	tend_s=0.028
+speed	g_m1	43.1-63.1	ticks_s=27.36	pics_s=25.81	gap_ms=100.12	tick_vbl=5	tick_ms=83.67	out_s=0	end_s=0.002	tend_s=0.019
+speed	g_m1	8-133.1	ticks_s=28.502	pics_s=27.458	gap_ms=24781.67	tick_vbl=1482	tick_ms=24732.04	out_s=24.782	end_s=0.029	tend_s=0.012
+speed	c_m1	23.1-43.1	ticks_s=18.729	pics_s=16.104	gap_ms=200.03	tick_vbl=18	tick_ms=300.83	out_s=0	end_s=0.028	tend_s=0.028
+speed	c_m1	43.1-103.1	ticks_s=11.901	pics_s=7.388	gap_ms=283.91	tick_vbl=15	tick_ms=249.82	out_s=0	end_s=0.118	tend_s=0.078
+speed	c_m1	8-133.1	ticks_s=13.758	pics_s=8.924	gap_ms=283.91	tick_vbl=18	tick_ms=300.83	out_s=0	end_s=2.265	tend_s=2.325
+speed	p_m1	23.1-43.1	ticks_s=21.243	pics_s=17.034	gap_ms=167.37	tick_vbl=9	tick_ms=139.33	out_s=0	end_s=0.011	tend_s=0.01
+speed	p_m1	43.1-103.1	ticks_s=13.43	pics_s=6.991	gap_ms=317.08	tick_vbl=17	tick_ms=280.95	out_s=0	end_s=0.101	tend_s=0.077
+speed	p_m1	8-133.1	ticks_s=15.228	pics_s=9.195	gap_ms=317.08	tick_vbl=17	tick_ms=280.95	out_s=0	end_s=17.969	tend_s=18.052
+speed	e_m2	35.2-68.2	ticks_s=15.203	pics_s=10.632	gap_ms=250.17	tick_vbl=15	tick_ms=251.35	out_s=0	end_s=0.051	tend_s=0.023
+speed	e_m2	8-68.2	ticks_s=16.27	pics_s=12.16	gap_ms=9562.31	tick_vbl=571	tick_ms=9529.31	out_s=9.562	end_s=0.051	tend_s=0.023
+speed	x_m2	35.2-68.2	ticks_s=17.834	pics_s=9.664	gap_ms=216.96	tick_vbl=9	tick_ms=138.69	out_s=0	end_s=0.079	tend_s=0.05
+speed	x_m2	8-68.2	ticks_s=18.674	pics_s=11.357	gap_ms=9578.81	tick_vbl=572	tick_ms=9545.9	out_s=9.579	end_s=0.079	tend_s=0.05
+speed	g_m2	35.2-68.2	ticks_s=28.657	pics_s=28.563	gap_ms=100.12	tick_vbl=4	tick_ms=67.41	out_s=0	end_s=0.013	tend_s=0.012
+speed	g_m2	8-68.2	ticks_s=28.847	pics_s=28.736	gap_ms=9278.56	tick_vbl=553	tick_ms=9228.7	out_s=9.279	end_s=0.013	tend_s=0.012
+speed	c_m2	35.2-68.2	ticks_s=15.1	pics_s=10.785	gap_ms=266.8	tick_vbl=16	tick_ms=265.74	out_s=0	end_s=0.062	tend_s=0.036
+speed	c_m2	8-68.2	ticks_s=16.204	pics_s=12.329	gap_ms=9512.25	tick_vbl=568	tick_ms=9479.25	out_s=9.512	end_s=0.062	tend_s=0.036
+speed	p_m2	35.2-68.2	ticks_s=17.837	pics_s=9.776	gap_ms=216.95	tick_vbl=8	tick_ms=137.94	out_s=0	end_s=0.079	tend_s=0.051
+speed	p_m2	8-68.2	ticks_s=18.583	pics_s=11.364	gap_ms=9528.75	tick_vbl=569	tick_ms=9495.71	out_s=9.529	end_s=0.079	tend_s=0.051
+speed	e_m3	48.3-89.3	ticks_s=18.547	pics_s=9.037	gap_ms=250.15	tick_vbl=13	tick_ms=219.44	out_s=0	end_s=0.041	tend_s=0.02
+speed	e_m3	8-89.3	ticks_s=20.046	pics_s=12.208	gap_ms=9946.03	tick_vbl=592	tick_ms=9878.67	out_s=19.508	end_s=0.041	tend_s=0.02
+speed	x_m3	48.3-89.3	ticks_s=19.484	pics_s=8.587	gap_ms=267.02	tick_vbl=13	tick_ms=213.62	out_s=0	end_s=0.052	tend_s=0.031
+speed	x_m3	8-89.3	ticks_s=20.847	pics_s=11.873	gap_ms=9945.83	tick_vbl=592	tick_ms=9878.34	out_s=19.525	end_s=0.052	tend_s=0.031
+speed	g_m3	48.3-89.3	ticks_s=28.649	pics_s=27.843	gap_ms=117.02	tick_vbl=7	tick_ms=111.77	out_s=0	end_s=0.002	tend_s=0.018
+speed	g_m3	8-89.3	ticks_s=28.959	pics_s=28.263	gap_ms=9612.21	tick_vbl=573	tick_ms=9561.95	out_s=18.891	end_s=0.002	tend_s=0.018
+speed	c_m3	48.3-89.3	ticks_s=18.716	pics_s=8.991	gap_ms=300.38	tick_vbl=15	tick_ms=239.68	out_s=0	end_s=0.019	tend_s=0.017
+speed	c_m3	8-89.3	ticks_s=20.196	pics_s=12.191	gap_ms=9912.65	tick_vbl=590	tick_ms=9845.27	out_s=19.425	end_s=0.019	tend_s=0.017
+speed	p_m3	48.3-89.3	ticks_s=20.919	pics_s=11.076	gap_ms=234.08	tick_vbl=13	tick_ms=211.27	out_s=0	end_s=0.035	tend_s=0.02
+speed	p_m3	8-89.3	ticks_s=21.959	pics_s=13.861	gap_ms=9929.13	tick_vbl=591	tick_ms=9861.35	out_s=19.458	end_s=0.035	tend_s=0.02
+speed	e_m5	63.5-101.5	ticks_s=14.292	pics_s=11.593	gap_ms=516.61	tick_vbl=33	tick_ms=550.23	out_s=0.517	end_s=0.058	tend_s=0.058
+speed	e_m5	8-101.5	ticks_s=17.185	pics_s=14.096	gap_ms=9946.03	tick_vbl=592	tick_ms=9878.67	out_s=29.77	end_s=0.058	tend_s=0.058
+speed	x_m5	63.5-101.5	ticks_s=18.662	pics_s=10.9	gap_ms=317.02	tick_vbl=15	tick_ms=240.67	out_s=0	end_s=0.137	tend_s=0.076
+speed	x_m5	8-101.5	ticks_s=20.477	pics_s=13.583	gap_ms=9945.83	tick_vbl=592	tick_ms=9878.34	out_s=29.187	end_s=0.137	tend_s=0.076
+holds	e_m1	23.1-43.1	holds=8	passes=12	longest=2	longest_vbl=7	vbls=37	gap_ms=201.2	out_s=0	end_s=0.015
+holds	e_m1	43.1-103.1	holds=9	passes=11	longest=3	longest_vbl=9	vbls=33	gap_ms=317.7	out_s=0	end_s=0.039
+holds	x_m1	23.1-43.1	holds=0	passes=0	longest=0	longest_vbl=0	vbls=0	gap_ms=146.2	out_s=0	end_s=0.011
+holds	x_m1	43.1-103.1	holds=0	passes=0	longest=0	longest_vbl=0	vbls=0	gap_ms=251.5	out_s=0	end_s=0.049
+holds	g_m1	23.1-43.1	holds=0	passes=0	longest=0	longest_vbl=0	vbls=0	gap_ms=116.8	out_s=0	end_s=0.028
+holds	g_m1	43.1-63.1	holds=0	passes=0	longest=0	longest_vbl=0	vbls=0	gap_ms=99.5	out_s=0	end_s=0.019
+holds	c_m1	23.1-43.1	holds=9	passes=12	longest=2	longest_vbl=6	vbls=36	gap_ms=201	out_s=0	end_s=0.028
+holds	c_m1	43.1-103.1	holds=11	passes=15	longest=3	longest_vbl=9	vbls=45	gap_ms=282.5	out_s=0	end_s=0.117
+holds	p_m1	23.1-43.1	holds=0	passes=0	longest=0	longest_vbl=0	vbls=0	gap_ms=164	out_s=0	end_s=0.011
+holds	p_m1	43.1-103.1	holds=0	passes=0	longest=0	longest_vbl=0	vbls=0	gap_ms=316.7	out_s=0	end_s=0.101
+holds	e_m2	35.2-68.2	holds=13	passes=23	longest=3	longest_vbl=9	vbls=69	gap_ms=217.4	out_s=0	end_s=0.049
+holds	x_m2	35.2-68.2	holds=0	passes=0	longest=0	longest_vbl=0	vbls=0	gap_ms=215.8	out_s=0	end_s=0.077
+holds	g_m2	35.2-68.2	holds=0	passes=0	longest=0	longest_vbl=0	vbls=0	gap_ms=99.9	out_s=0	end_s=0.012
+holds	c_m2	35.2-68.2	holds=12	passes=22	longest=4	longest_vbl=12	vbls=66	gap_ms=200.2	out_s=0	end_s=0.061
+holds	p_m2	35.2-68.2	holds=0	passes=0	longest=0	longest_vbl=0	vbls=0	gap_ms=215.9	out_s=0	end_s=0.077
+holds	e_m3	48.3-89.3	holds=0	passes=0	longest=0	longest_vbl=0	vbls=0	gap_ms=242.9	out_s=0	end_s=0.039
+holds	x_m3	48.3-89.3	holds=0	passes=0	longest=0	longest_vbl=0	vbls=0	gap_ms=267.3	out_s=0	end_s=0.05
+holds	g_m3	48.3-89.3	holds=0	passes=0	longest=0	longest_vbl=0	vbls=0	gap_ms=117.2	out_s=0	end_s=0.018
+holds	c_m3	48.3-89.3	holds=0	passes=0	longest=0	longest_vbl=0	vbls=0	gap_ms=299.6	out_s=0	end_s=0.017
+holds	p_m3	48.3-89.3	holds=0	passes=0	longest=0	longest_vbl=0	vbls=0	gap_ms=236.1	out_s=0	end_s=0.034
+holds	e_m5	63.5-101.5	holds=2	passes=12	longest=9	longest_vbl=27	vbls=36	gap_ms=253.1	out_s=0	end_s=0.058
+holds	x_m5	63.5-101.5	holds=0	passes=0	longest=0	longest_vbl=0	vbls=0	gap_ms=317	out_s=0	end_s=0.136
+stops	e_m1	23.1-43.1	stops=22	lost=148	pauses=0	pause_vbls=0	end_vbls=1	pictures=322
+stops	e_m1	43.1-103.1	stops=98	lost=618	pauses=0	pause_vbls=0	end_vbls=2	pictures=441
+stops	e_m1	8-133.1	stops=120	lost=766	pauses=0	pause_vbls=0	end_vbls=673	pictures=900
+stops	x_m1	23.1-43.1	stops=6	lost=31	pauses=0	pause_vbls=0	end_vbls=1	pictures=339
+stops	x_m1	43.1-103.1	stops=17	lost=99	pauses=0	pause_vbls=0	end_vbls=3	pictures=467
+stops	x_m1	8-133.1	stops=23	lost=130	pauses=0	pause_vbls=0	end_vbls=1453	pictures=852
+stops	g_m1	23.1-43.1	stops=0	lost=0	pauses=0	pause_vbls=0	end_vbls=2	pictures=562
+stops	g_m1	43.1-63.1	stops=0	lost=0	pauses=0	pause_vbls=0	end_vbls=0	pictures=516
+stops	g_m1	8-133.1	stops=0	lost=0	pauses=1	pause_vbls=1485	end_vbls=2	pictures=2342
+stops	c_m1	23.1-43.1	stops=24	lost=158	pauses=0	pause_vbls=0	end_vbls=2	pictures=319
+stops	c_m1	43.1-103.1	stops=98	lost=637	pauses=0	pause_vbls=0	end_vbls=7	pictures=442
+stops	c_m1	8-133.1	stops=122	lost=795	pauses=0	pause_vbls=0	end_vbls=136	pictures=960
+stops	p_m1	23.1-43.1	stops=4	lost=22	pauses=0	pause_vbls=0	end_vbls=1	pictures=340
+stops	p_m1	43.1-103.1	stops=18	lost=112	pauses=0	pause_vbls=0	end_vbls=6	pictures=418
+stops	p_m1	8-133.1	stops=23	lost=139	pauses=0	pause_vbls=0	end_vbls=1077	pictures=846
+stops	e_m2	35.2-68.2	stops=39	lost=246	pauses=0	pause_vbls=0	end_vbls=3	pictures=335
+stops	e_m2	8-68.2	stops=39	lost=246	pauses=1	pause_vbls=573	end_vbls=3	pictures=429
+stops	x_m2	35.2-68.2	stops=8	lost=43	pauses=0	pause_vbls=0	end_vbls=5	pictures=304
+stops	x_m2	8-68.2	stops=8	lost=43	pauses=1	pause_vbls=574	end_vbls=5	pictures=402
+stops	g_m2	35.2-68.2	stops=0	lost=0	pauses=0	pause_vbls=0	end_vbls=1	pictures=909
+stops	g_m2	8-68.2	stops=0	lost=0	pauses=1	pause_vbls=556	end_vbls=1	pictures=1032
+stops	c_m2	35.2-68.2	stops=43	lost=265	pauses=0	pause_vbls=0	end_vbls=4	pictures=340
+stops	c_m2	8-68.2	stops=43	lost=265	pauses=1	pause_vbls=570	end_vbls=4	pictures=436
+stops	p_m2	35.2-68.2	stops=9	lost=48	pauses=0	pause_vbls=0	end_vbls=5	pictures=308
+stops	p_m2	8-68.2	stops=9	lost=48	pauses=1	pause_vbls=571	end_vbls=5	pictures=403
+stops	e_m3	48.3-89.3	stops=20	lost=121	pauses=0	pause_vbls=0	end_vbls=2	pictures=344
+stops	e_m3	8-89.3	stops=20	lost=121	pauses=2	pause_vbls=1169	end_vbls=2	pictures=567
+stops	x_m3	48.3-89.3	stops=4	lost=25	pauses=0	pause_vbls=0	end_vbls=3	pictures=327
+stops	x_m3	8-89.3	stops=4	lost=25	pauses=2	pause_vbls=1170	end_vbls=3	pictures=553
+stops	g_m3	48.3-89.3	stops=0	lost=0	pauses=0	pause_vbls=0	end_vbls=0	pictures=1071
+stops	g_m3	8-89.3	stops=0	lost=0	pauses=2	pause_vbls=1132	end_vbls=0	pictures=1340
+stops	c_m3	48.3-89.3	stops=19	lost=103	pauses=0	pause_vbls=0	end_vbls=1	pictures=343
+stops	c_m3	8-89.3	stops=19	lost=103	pauses=2	pause_vbls=1164	end_vbls=1	pictures=568
+stops	p_m3	48.3-89.3	stops=1	lost=5	pauses=0	pause_vbls=0	end_vbls=2	pictures=422
+stops	p_m3	8-89.3	stops=1	lost=5	pauses=2	pause_vbls=1166	end_vbls=2	pictures=647
+stops	e_m5	63.5-101.5	stops=40	lost=242	pauses=1	pause_vbls=31	end_vbls=3	pictures=420
+stops	e_m5	8-101.5	stops=40	lost=242	pauses=4	pause_vbls=1784	end_vbls=3	pictures=688
+stops	x_m5	63.5-101.5	stops=4	lost=22	pauses=0	pause_vbls=0	end_vbls=8	pictures=396
+stops	x_m5	8-101.5	stops=4	lost=22	pauses=3	pause_vbls=1749	end_vbls=8	pictures=666
+r800cmp	g_m2	00 R8=42	n=2366	lo=272995	med=273073	hi=273079
+r800cmp	g_m2	01 R1=34	n=2192	lo=273367	med=273445	hi=273451
+r800cmp	g_m2	01 R26	n=174	lo=273991	med=274141	hi=274153
+r800cmp	g_m2	02 R2	n=2192	lo=273850	med=273904	hi=273928
+r800cmp	g_m2	02 R27	n=174	lo=274363	med=274513	hi=274525
+r800cmp	g_m2	03 R23	n=2192	lo=274231	med=274285	hi=274309
+r800cmp	g_m2	03 R25	n=174	lo=274735	med=274885	hi=274897
+r800cmp	g_m2	04 P0	n=1	lo=275185	med=275185	hi=275185
+r800cmp	g_m2	04 P8	n=173	lo=275107	med=275257	hi=275269
+r800cmp	g_m2	04 R26	n=2192	lo=274417	med=274471	hi=274495
+r800cmp	g_m2	05 P1	n=1	lo=275557	med=275557	hi=275557
+r800cmp	g_m2	05 P9	n=173	lo=275479	med=275629	hi=275641
+r800cmp	g_m2	05 R27	n=2192	lo=274603	med=274657	hi=274681
+r800cmp	g_m2	06 P10	n=173	lo=275851	med=276001	hi=276013
+r800cmp	g_m2	06 P2	n=1	lo=275929	med=275929	hi=275929
+r800cmp	g_m2	06 R1=98	n=2192	lo=274975	med=275029	hi=275053
+r800cmp	g_m2	07 P11	n=173	lo=276223	med=276373	hi=276385
+r800cmp	g_m2	07 P3	n=1	lo=276301	med=276301	hi=276301
+r800cmp	g_m2	07 P8	n=2192	lo=275347	med=275401	hi=275425
+r800cmp	g_m2	08 P12	n=173	lo=276595	med=276745	hi=276757
+r800cmp	g_m2	08 P4	n=1	lo=276673	med=276673	hi=276673
+r800cmp	g_m2	08 P9	n=2192	lo=275719	med=275773	hi=275797
+r800cmp	g_m2	09 P10	n=2192	lo=276091	med=276145	hi=276169
+r800cmp	g_m2	09 P13	n=173	lo=276967	med=277117	hi=277129
+r800cmp	g_m2	09 P5	n=1	lo=277045	med=277045	hi=277045
+r800cmp	g_m2	10 P11	n=2192	lo=276463	med=276517	hi=276541
+r800cmp	g_m2	10 P14	n=173	lo=277339	med=277489	hi=277501
+r800cmp	g_m2	10 P6	n=1	lo=277417	med=277417	hi=277417
+r800cmp	g_m2	11 P12	n=2192	lo=276835	med=276889	hi=276913
+r800cmp	g_m2	11 P15	n=173	lo=277711	med=277861	hi=277873
+r800cmp	g_m2	11 P7	n=1	lo=277789	med=277789	hi=277789
+r800cmp	g_m2	12 P13	n=2192	lo=277207	med=277261	hi=277285
+r800cmp	g_m2	13 P14	n=2192	lo=277579	med=277633	hi=277657
+r800cmp	g_m2	14 P15	n=2192	lo=277951	med=278005	hi=278029
+r800cmp	g_m3	00 R8=42	n=2480	lo=272983	med=273061	hi=273067
+r800cmp	g_m3	01 R1=34	n=2480	lo=273355	med=273433	hi=273439
+r800cmp	g_m3	02 R2	n=2480	lo=273838	med=273892	hi=273916
+r800cmp	g_m3	03 R23	n=2480	lo=274219	med=274273	hi=274297
+r800cmp	g_m3	04 R26	n=2480	lo=274405	med=274459	hi=274483
+r800cmp	g_m3	05 R27	n=2480	lo=274591	med=274645	hi=274669
+r800cmp	g_m3	06 R1=98	n=2480	lo=274963	med=275017	hi=275041
+r800cmp	g_m3	07 P8	n=2480	lo=275335	med=275389	hi=275413
+r800cmp	g_m3	08 P9	n=2480	lo=275707	med=275761	hi=275785
+r800cmp	g_m3	09 P10	n=2480	lo=276079	med=276133	hi=276157
+r800cmp	g_m3	10 P11	n=2480	lo=276451	med=276505	hi=276529
+r800cmp	g_m3	11 P12	n=2480	lo=276823	med=276877	hi=276901
+r800cmp	g_m3	12 P13	n=2480	lo=277195	med=277249	hi=277273
+r800cmp	g_m3	13 P14	n=2480	lo=277567	med=277621	hi=277645
+r800cmp	g_m3	14 P15	n=2480	lo=277939	med=277993	hi=278017
+front	e_fr	14.5	vram=c672506c37d680b1	pic=6372c074df5f5afb
+front	e_fr	25.9	vram=fa780d0d66f1847c	pic=ed76be2effdbd7c8
+front	e_fr	35.1	vram=12d0ccb57da2ba7b	pic=5716026ecefe9b3b
+front	e_fr	38.2	vram=5423542431568852	pic=af8de08ca53a21c4
+front	e_fr	52.4	vram=c672506c37d680b1	pic=6372c074df5f5afb
+front	e_fr	63.8	vram=fa780d0d66f1847c	pic=7ac83be5ee0aae88
+front	e_fr	73	vram=12d0ccb57da2ba7b	pic=5716026ecefe9b3b
+front	x_fr	11.9	vram=c672506c37d680b1	pic=6c2a6d86df579458
+front	x_fr	23.2	vram=fa780d0d66f1847c	pic=cdbeeb257e7c56a8
+front	x_fr	32.5	vram=12d0ccb57da2ba7b	pic=5716026ecefe9b3b
+front	x_fr	35.6	vram=5423542431568852	pic=af8de08ca53a21c4
+front	x_fr	49.8	vram=c672506c37d680b1	pic=17167123a226eea3
+front	x_fr	61	vram=fa780d0d66f1847c	pic=6b5f0d9441ef64a7
+front	x_fr	70.4	vram=12d0ccb57da2ba7b	pic=5716026ecefe9b3b
+front	g_fr	14.5	vram=c672506c37d680b1	pic=6c2a6d86df579458
+front	g_fr	25.9	vram=fa780d0d66f1847c	pic=ed76be2effdbd7c8
+front	g_fr	35.1	vram=12d0ccb57da2ba7b	pic=5716026ecefe9b3b
+front	g_fr	38.2	vram=5423542431568852	pic=af8de08ca53a21c4
+front	g_fr	52	vram=c672506c37d680b1	pic=6372c074df5f5afb
+front	g_fr	63.4	vram=fa780d0d66f1847c	pic=ed76be2effdbd7c8
+front	g_fr	72.6	vram=12d0ccb57da2ba7b	pic=5716026ecefe9b3b
+front	c_fr	13.6	vram=c672506c37d680b1	pic=6c2a6d86df579458
+front	c_fr	25	vram=fa780d0d66f1847c	pic=ed76be2effdbd7c8
+front	c_fr	34.2	vram=12d0ccb57da2ba7b	pic=5716026ecefe9b3b
+front	c_fr	37.4	vram=5423542431568852	pic=111ace79e88218c6
+front	c_fr	51.5	vram=c672506c37d680b1	pic=6372c074df5f5afb
+front	c_fr	62.9	vram=fa780d0d66f1847c	pic=7ac83be5ee0aae88
+front	c_fr	72.1	vram=12d0ccb57da2ba7b	pic=5716026ecefe9b3b
+front	p_fr	13.6	vram=c672506c37d680b1	pic=6372c074df5f5afb
+front	p_fr	25	vram=fa780d0d66f1847c	pic=ed76be2effdbd7c8
+front	p_fr	34.1	vram=12d0ccb57da2ba7b	pic=5716026ecefe9b3b
+front	p_fr	37.2	vram=5423542431568852	pic=7dbb55b5e8705b60
+front	p_fr	51.4	vram=c672506c37d680b1	pic=6372c074df5f5afb
+front	p_fr	62.8	vram=fa780d0d66f1847c	pic=7ac83be5ee0aae88
+front	p_fr	72	vram=12d0ccb57da2ba7b	pic=5716026ecefe9b3b
