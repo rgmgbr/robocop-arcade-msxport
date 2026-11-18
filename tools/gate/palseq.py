@@ -10,8 +10,12 @@ the R800's 0-7, a set-up's 16 with the display off): its value must be the palet
 frame (the V line's M<map>), as the build shows it: tools/convsets.py's set for that map (stage 1's,
 or build/conv/m27's for the maps BUILT), its .show.pal or .pal under the default grade
 (tools/msxgrade.py); entry 11 may also be the texts' edge (READY?, PLAYER 1 and GAME OVER keep main's dark
-green 010 on every map, tools/convsets.py TX_EDGE: msx/far4.asm x_tx_on). A write of another map's colour, a frame mixing two maps' palettes, or the HUD's
-colours in the play field fail. The log's first frame is left out (partial: its VBL's writes were not logged); a write after the last V
+green 010 on every map, tools/convsets.py TX_EDGE: msx/far4.asm x_tx_on). While the texts between the rounds hold
+the palette (the VBLs tl.tcl marks T1: the clear's text, the next round's intro and its READY?, msx/rtext.asm),
+their entries may also hold their own colours, exactly: RT_W the white and RT_R BONUS's red, as the converter
+wrote them (DIR/rounds.inc, tools/msxfront.py rounds; none accepted without it). A write of another map's colour,
+a frame mixing two maps' palettes, the texts' colours outside the texts, or the HUD's colours in the play field
+fail. The log's first frame is left out (partial: its VBL's writes were not logged); a write after the last V
 has no map. The grade is the default one (no key 1-3 in the gate's runs).
 
 DIR: build/conv of this checkout, else the build tree tools/labrom.sh linked (.labbuild/conv).
@@ -26,7 +30,7 @@ import sys
 from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from gatelib import REPO, GateError, run_main, short, tl_events, tl_maps, verdict  # noqa: E402
+from gatelib import REPO, GateError, run_main, short, tl_events, tl_maps, tl_pos, tl_texts, verdict  # noqa: E402
 sys.path.insert(0, os.path.join(REPO, "tools"))
 import convsets  # noqa: E402
 import msxhud  # noqa: E402
@@ -54,11 +58,33 @@ def map_palette(conv: str, m: int) -> bytes:
     return grade_pal(path.read_bytes(), DEFAULT)
 
 
+def text_colours(conv: str) -> dict:
+    """{entry: (rb, g)}: the texts' white and red as tools/msxfront.py wrote them (conv/rounds.inc's RT_W,
+    RT_WRB, RT_WG, RT_R, RT_RRB, RT_RG); {} without rounds.inc (a build before b6g: no texts)."""
+    path = os.path.join(conv, "rounds.inc")
+    if not os.path.exists(path):
+        return {}
+    v = {}
+    with open(path) as f:
+        for line in f:
+            p = line.split(";")[0].split()
+            if len(p) == 3 and p[1] == "equ" and p[0].startswith("RT_") and p[0].endswith(":"):
+                t = p[2].lower()
+                v[p[0][:-1]] = int(t[:-1], 16) if t.endswith("h") else int(t)
+    try:
+        return {v["RT_W"]: (v["RT_WRB"], v["RT_WG"]), v["RT_R"]: (v["RT_RRB"], v["RT_RG"])}
+    except KeyError as e:
+        raise GateError("%s has no %s" % (path, e))
+
+
 def analyse(path: str, conv: str, pals: dict) -> tuple:
     """(Counter of writes by kind, [faults])"""
-    evs, _, _, _ = tl_events(path)
+    evs, v0, period, _ = tl_events(path)
     evs.sort(key=lambda e: e[6])
     maps = tl_maps(path)
+    texts = {tl_pos(t, v0, period)[0] for t in tl_texts(path)}     # (the frames those VBLs start, as the events')
+    if "texts" not in pals:
+        pals["texts"] = text_colours(conv)
     hud = msxhud.hud_palette()
     c, bad = Counter(), []
     band = None                         # (the frame of the split's band now open)
@@ -86,6 +112,8 @@ def analyse(path: str, conv: str, pals: dict) -> tuple:
         ok = bytes((rb, g)) == pals[m][2 * e:2 * e + 2] or (e == 11 and bytes((rb, g)) == TX_EDGE_SHOWN)
         if ok:
             c["map %d's" % m] += 1
+        elif k in texts and pals["texts"].get(e) == (rb, g):
+            c["the texts'"] += 1
         else:
             bad.append("frame %d (map %d) line %d: P%d=%d,%d, not map %d's %d,%d%s" % (
                 k, m, ln, e, rb, g, m, pals[m][2 * e], pals[m][2 * e + 1],

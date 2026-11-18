@@ -74,8 +74,9 @@ VAN_Y:     equ 735
 VAN_PY:    equ VAN_Y&255
 VAN_HP:    equ 12               ; its energy, Normal and Hard (energy_by_difficulty: Easy 6, Hardest 18)
 VAN_STOP:  equ 1440             ; the camera's x + 160: its stop
-VB_R0:     equ 23               ; the background's map rows and columns: the band y 637-740 (page lines
-VB_R1:     equ 30               ; 125-228) and x 1352-1535 (page x 72-255) at the camera's last place
+VB_R0:     equ 21               ; the background's map rows and columns: the band y 637-740 (page lines
+VB_R1:     equ 30               ; 125-228) and x 1352-1535 (page x 72-255) at the camera's last place; (b6h) built
+                                ; from the riders' first line (VS_Y0, rows 21-22 more), their strip above the band
 VB_C0:     equ 68
 VB_X0:     equ 72               ; (the band's page x and lines: FP holds the same there)
 VB_Y0:     equ 125
@@ -90,6 +91,20 @@ VN_WT:     equ VN_PS+2          ; (b6b) the ticks the passengers have waited for
 VN_WAIT:   equ 200              ;   street slot, in the view; at VN_WAIT it goes (the map's end never waits on it)
         if VN_LEN+64 > 512
         error "msx/van.asm: the van's state past tc_slot's 512 bytes"
+        endif
+; (b6h) its two riders ($01 v5, van_spawn: x - 40 and x - 16, y - 80), drawn by its job over its parts, no sprite (the
+; user's "c, por fidelidade", 2026-11-17): their blocks (the working slot's layout, SL_LEN each, run there by vr_tick),
+; the poses drawn (vd_r page 0's, VD1R page 1's, vj_r the job's, a byte a rider: 0 none, else 1 + (frame - 6) + 3 x
+; facing: tools/msxvan.py VP_RB, VP_RG) and the restore's sub-step (vj_s: 1-2 the strip above the band)
+vd_r:      equ VN+145
+vj_r:      equ VN+147
+vj_s:      equ VN+149
+VD1R:      equ VD1+8
+VR_BLK:    equ VN+260           ; (after VG's two grenades, VN+242-255)
+VR_SLOT:   equ 5                ; (their cur_slot at the spawn; each tick a free field slot's: vr_slot)
+RIDER_DY:  equ -80              ; (their y from the van's; x - 40, x - 16: vl_rider's callers)
+        if (VR_BLK+2*SL_LEN > tc_slot+512) | (VD1R+2 > VN_PS) | (VN+242+2*VG_LEN > VR_BLK)
+        error "msx/van.asm: the riders' state does not fit the tile cache's RAM"
         endif
 
 ; --- the tick (bb_call from msx/ed209.asm x_ed_tick)
@@ -163,7 +178,7 @@ vt_set:
         or a
         sbc hl,de
         jr c,vt_wait
-        jr nz,van_life
+        jp nz,van_life
         ld a,2                  ; T + 63: the boss tune and the van with its riders
         ld (ED_PH),a
         ld (mus_q),a
@@ -196,10 +211,170 @@ vi1:
         ld (VN_WO),a
         ld (sp_q),a             ; (b6b, the crew's rule) the arena's enemies still waiting for a sprite slot
         ld (sp_q+SPQ_LEN),a     ; never come (none may start a mover: its home's hold writes the tile cache's
-        ld bc,1*256+VC_R1       ; RAM, the van's); its two riders (van_spawn) wait for the slot up high, the
-        call vn_queue           ; first then the second (one rider on the roof at a time; the street slot is
-        ld bc,1*256+VC_R1+1     ; the passengers': a rider there would hold it for good, the map's end with
-        jp vn_queue             ; it), placed from the van when they come
+        ld hl,0                 ; RAM, the van's); (b6h) its two riders (van_spawn) made at once in their blocks,
+        ld (vd_r),hl            ; no sprite slot (vr_tick runs them, the job draws them); none drawn yet
+        ld (vj_r),hl
+        ld (VD1R),hl
+        ld (vj_s),a
+        ld hl,VR_BLK
+        ld c,VC_R1
+        ld a,VR_SLOT
+        call vr_make
+        ld hl,VR_BLK+SL_LEN
+        ld c,VC_R1+1
+        ld a,VR_SLOT+1
+vr_make:                        ; HL -> a rider's block, C = its record, A = its cur_slot: en_spawn in the working
+        push hl                 ; slot (the record's fields, frame 1, placed from the van: vb_spawn; the type
+        ld b,a                  ; bank's first action), then into the block
+        ld a,(cur_slot)
+        push af
+        ld a,b
+        ld (cur_slot),a
+        ld a,c
+        ld hl,en_spawn
+        call fx_keep
+        pop af
+        ld (cur_slot),a
+        pop de
+        ld hl,en_on
+        ld bc,SL_LEN
+        ldir
+        ret
+
+; --- (b6h) the riders' ticks: each as en_update runs a slot (msx/enemies.asm): its block into the working slot, its
+; flash, task_19's wait, en_step (its script: aim and fire, its move, his shots and fist, its death), close_any; then
+; its block back. Killed, it leaves the van's picture for a free sprite slot (its fall, as obj_step6 makes it): the
+; slot up high first, its sprites this tick (as msx/field.asm fo_handover); else the street slot, drawn from the next
+; tick (en_prep orders the street slot's pairs first: none added after en_update); none free, its death runs on in
+; its block, unseen, moved as a slot's would be, till its end (as a killed gunman up high whose fall finds slot 1 held,
+; msx/field.asm fo_handover). Marked a rider there (VN_PS 1): the map's end waits for the passengers only.
+vr_tick:
+        ld c,2+FO_N
+        ld hl,VR_BLK
+        call vr_slot
+        push bc
+        call vr_one
+        pop bc
+        ld hl,VR_BLK+SL_LEN
+        call vr_slot
+vr_one:                         ; HL -> a rider's block, A = its cur_slot
+        ld c,a
+        ld a,(hl)
+        or a
+        ret z
+        ld a,(cur_slot)
+        push af
+        ld a,c
+        ld (cur_slot),a
+        push hl
+        ld de,en_on
+        ld bc,SL_LEN
+        ldir
+        ld hl,en_flash
+        ld a,(hl)
+        or a
+        jr z,vro1
+        dec (hl)
+vro1:
+        xor a
+        ld (en_close),a
+        ld (en_hid),a
+        ld a,(en_dead)          ; (B: dying since an earlier tick)
+        ld b,a
+        call en_wait
+        jr nz,vro_out
+        push bc
+        ld hl,en_step
+        call fx_keep
+        pop bc
+        ld a,(en_close)
+        ld hl,close_any
+        or (hl)
+        ld (hl),a
+        ld a,(en_on)
+        or a
+        jr z,vro_out
+        ld a,(en_dead)
+        or a
+        jr z,vro_out
+        dec b                   ; (killed in an earlier tick with no sprite slot free: its death runs on here,
+        jr z,vro_mv             ; unseen, moved as a slot's would be, till its end frees the block)
+        ld de,sl_blk+SL_LEN
+        ld a,(de)
+        or a
+        jr nz,vro2
+        ld hl,en_on
+        ld bc,SL_LEN
+        ldir
+        ld a,1
+        ld (VN_PS+1),a
+        ld hl,en_prep           ; (slot 1's draw block: cur_slot is neither 0 nor 7, msx/enemies.asm db_ptr)
+        call fx_keep
+        jr vro3
+vro2:
+        ld de,sl_blk
+        ld a,(de)
+        or a
+        jr nz,vro_mv
+        ld hl,en_on
+        ld bc,SL_LEN
+        ldir
+        ld a,1
+        ld (VN_PS),a
+vro3:
+        xor a
+        ld (en_on),a
+        jr vro_out
+vro_mv:                         ; (en_step leaves a dying object of a slot from 2 on where it is: msx/enemies.asm
+        ld hl,en_move           ; ets4, the field slots' gunmen)
+        call fx_keep
+vro_out:
+        pop de
+        ld hl,en_on
+        ld bc,SL_LEN
+        ldir
+        pop af
+        ld (cur_slot),a
+        ret
+
+vr_slot:                        ; C = the field slot taken last (2 + FO_N: none yet): A = C = the next free one below,
+        push hl                 ; its cur_slot for a rider's tick (weapon 2's once-through bit, msx/enemies.asm
+vsl0:                           ; shot_hit: no live object shares it; map 2's arena fills field slot 5 at its boss);
+        dec c                   ; none free (never at map 2's boss): 7, the van's
+        ld a,c
+        cp 2
+        jr c,vsl_n
+        call sl_ptr_a
+        ld a,(hl)
+        or a
+        jr nz,vsl0
+        ld a,c
+        pop hl
+        ret
+vsl_n:
+        ld a,7
+        pop hl
+        ret
+
+vr_pose:                        ; IX -> a rider's block: A = its pose as the job draws it (0: none, or dying: its
+        xor a                   ; fall is a sprite slot's; frames 6-8 only, $01's aim, which its script never leaves
+        cp (ix+0)               ; from its first tick)
+        ret z
+        cp (ix+en_dead-en_on)
+        jr nz,vrp0
+        ld a,(ix+en_frame-en_on)
+        sub 6
+        cp 3
+        jr nc,vrp0
+        bit 0,(ix+en_face-en_on)
+        jr z,vrp1
+        add a,3
+vrp1:
+        inc a
+        ret
+vrp0:
+        xor a
+        ret
 
 vn_queue:                       ; C = a child's record, B = its sprite slot: into the slot's queue (sq_push,
         push bc                 ; the camera of the moment)
@@ -215,6 +390,7 @@ van_life:
         ld a,(vn_on)
         or a
         ret z
+        call vr_tick            ; (b6h) its riders first (b6b's order: sprite slot 1's, before the van's tick)
         ld c,1                  ; (b6b, the crew's rule) each sprite slot the crew waits for: the slot up high,
         call vn_evict           ; then the street slot, where the passengers (the map's end) wait VN_WT ticks
         ld c,0                  ; at most for an enemy of the arena that stays in the view (the arcade's own:
@@ -385,9 +561,9 @@ vn_move:                        ; obj_after: x += vx (16.8); its riders on the r
         ret z
         ex de,hl                ; DE = the pixels moved
         ld b,2
-        ld ix,sl_blk
+        ld ix,VR_BLK            ; (b6h: their blocks)
 vmr1:
-        ld a,(ix+0)             ; (a live rider: $01 variant 5)
+        ld a,(ix+0)             ; (a live rider: $01 variant 5, not dying)
         or a
         jr z,vmr2
         ld a,(ix+en_type-en_on)
@@ -904,6 +1080,12 @@ vwj1:
         inc hl
         ld a,(vn_door)
         ld (hl),a
+        ld ix,VR_BLK            ; (b6h) the riders' poses
+        call vr_pose
+        ld (vj_r),a
+        ld ix,VR_BLK+SL_LEN
+        call vr_pose
+        ld (vj_r+1),a
         ld a,(d_page)           ; (b6v) against the picture the page shown has
         call vd_rec
         ld de,vj_x
@@ -915,7 +1097,16 @@ vwj2:
         inc hl
         inc de
         djnz vwj2
-        ret
+        ld a,(d_page)
+        call vd_rr
+        ld de,(vj_r)
+        ld a,e
+        cp (hl)
+        jr nz,vwj_go
+        inc hl
+        ld a,d
+        cp (hl)
+        ret z
 vwj_go:
         call vj_union           ; the union of its boxes on both pages and the new one, in the view
         ld a,(vj_uw)
@@ -934,18 +1125,31 @@ vwj_none:                        ; (wholly out of view on both pages: nothing to
         xor a
         call vwj_set
         ld a,1
-vwj_set:                        ; A = a page: its picture the job's
+vwj_set:                        ; A = a page: its picture the job's (b6h: its riders too)
+        push af
         call vd_rec
         ex de,hl
         ld hl,vj_x
         ld bc,2+VD_N
         ldir
+        pop af
+        call vd_rr
+        ld de,(vj_r)
+        ld (hl),e
+        inc hl
+        ld (hl),d
         ret
 vd_rec:                         ; (b6v) A = a page: HL -> its picture's record (vd_x page 0's, VD1 page 1's)
         ld hl,vd_x
         or a
         ret z
         ld hl,VD1
+        ret
+vd_rr:                          ; (b6h) A = a page: HL -> its riders' poses (vd_r page 0's, VD1R page 1's)
+        ld hl,vd_r
+        or a
+        ret z
+        ld hl,VD1R
         ret
 
 vj_box:                         ; HL -> a picture's record (x, 0: none; its door last): B = its box's page x left,
@@ -1034,6 +1238,18 @@ vu2a:
 vu5:
         sub l
         ld (vj_uw),a
+        ld hl,(vd_r)            ; (b6h) a rider on either page or in the new picture: from the riders' first line
+        ld a,h                  ; (the strip above the band, VS_Y0)
+        or l
+        ld hl,(VD1R)
+        or h
+        or l
+        ld hl,(vj_r)
+        or h
+        or l
+        ld a,VS_Y0
+        ld c,VB_Y1-VS_Y0
+        jr nz,vu6
         ld a,(vd_x+2+4)
         ld hl,VD1+2+4
         or (hl)
@@ -1126,10 +1342,46 @@ vl3:
         ld c,VP_FLASH
         call vl_put0
 vl4:
+        ld a,(vj_r)             ; (b6h) the riders over its parts (their boots over the roof's edge), never flashing
+        ld de,(-40&255)*256+(RIDER_DY&255)
+        ld c,VP_RG
+        call vl_rider
+        ld a,(vj_r+1)
+        ld de,(-16&255)*256+(RIDER_DY&255)
+        ld c,VP_RG+6
+        call vl_rider
         ld a,b
         ld (vj_n),a
         xor a
         ld (vj_k),a
+        ret
+vl_rider:                       ; (b6h) A = a rider's pose (0: none), D, E = its place from the van's, C = its gun's
+        or a                    ; row for pose 1: its body's three slices, then its gun over them (TIMP)
+        ret z
+        push af
+        dec a
+        ld l,a
+        add a,a
+        add a,l
+        add a,VP_RB
+        call vlr_put
+        inc a
+        call vlr_put
+        inc a
+        call vlr_put
+        pop af
+        dec a
+        add a,c
+vlr_put:                        ; A = a row: its entry (A kept)
+        ld (ix+0),a
+        ld (ix+1),d
+        ld (ix+2),e
+        ld (ix+3),098h
+        inc ix
+        inc ix
+        inc ix
+        inc ix
+        inc b
         ret
 vl_rows:                        ; (b6v) C = a frame's first row, E = its pieces: each one entry (C kept on)
         push de
@@ -1200,12 +1452,15 @@ xvf0:
         dec a
         jr z,vf1
         dec a
-        jr z,vf2
+        jp z,vf2
         jp vf3
 vf1:                            ; HMMM the band's background (page 2) -> the hidden page (ux, uy), once the last
-        ld a,(vf_win)           ; flip is shown (that page off the screen)
+        ld a,(vf_win)           ; flip is shown (that page off the screen); (b6h) with a rider, the union starts
+        or a                    ; above the band (VS_Y0): the band's part, then the strip's from its two homes
+        ret nz                  ; (vj_s 1, 2), each a call
+        ld a,(vj_s)
         or a
-        ret nz
+        jr nz,vf1_s
         ld a,2
         ld (ex_job),a
         ld a,(vj_ux)
@@ -1213,6 +1468,14 @@ vf1:                            ; HMMM the band's background (page 2) -> the hid
         sub VB_X0-VB_HX
         ld (cmd_p),a
         ld a,(vj_uy)
+        ld c,a                  ; (C = the union's first line)
+        cp VB_Y0
+        jr nc,vf1b
+        ld a,1                  ; (the strip's next)
+        ld (vj_s),a
+        ld (ex_job),a
+        ld a,VB_Y0
+vf1b:
         ld (cmd_p+6),a
         sub VB_Y0-(VB_HY-512)
         ld (cmd_p+2),a
@@ -1223,7 +1486,64 @@ vf1:                            ; HMMM the band's background (page 2) -> the hid
         xor a
         ld (cmd_p+1),a
         ld (cmd_p+5),a
-        jp vn_hmmm
+        ld a,(cmd_p+6)          ; (its lines: the union's from the band's first)
+        sub c
+        ld c,a
+        ld a,(vj_uh)
+        sub c
+        jp vn_hmmn
+vf1_s:                          ; (b6h) A = vj_s 1-3: the strip's piece A (tools/msxvan.py VS_HOMES: lines from VS_Y0, VS_N1,
+        ld hl,VS_H1Y            ; VS_N2, then the rest to VB_Y0 - 1, each at x 0 of its home), the union's columns from
+        ld de,VS_Y0*256+VS_N1   ; VS_X0 (none of the riders' pixels lies left of it); after the third the pieces
+        ld b,2
+        dec a
+        jr z,vf1s1
+        ld hl,VS_H2Y
+        ld de,(VS_Y0+VS_N1)*256+VS_N2
+        ld b,3
+        dec a
+        jr z,vf1s1
+        ld hl,VS_H3Y
+        ld de,(VS_Y0+VS_N1+VS_N2)*256+VB_Y0-VS_Y0-VS_N1-VS_N2
+        ld a,2
+        ld (ex_job),a
+        ld b,0
+vf1s1:
+        ld a,b
+        ld (vj_s),a
+        ld (cmd_p+2),hl         ; SY: its home's line
+        ld a,(vj_ux)            ; DX = max(ux, VS_X0), SX = DX - VS_X0, NX = uw - (DX - ux)
+        ld c,a
+        cp VS_X0
+        jr nc,vf1s2
+        ld a,VS_X0
+vf1s2:
+        ld (cmd_p+4),a
+        sub c
+        ld c,a
+        ld a,(vj_uw)
+        sub c
+        ld (cmd_p+8),a
+        ld a,(cmd_p+4)
+        sub VS_X0
+        ld (cmd_p),a
+        ld a,d
+        ld (cmd_p+6),a
+        call vf_hp
+        ld (cmd_p+7),a
+        ld a,e
+vs_hmm:                         ; (A = NY; cmd_p's SX, SY, DX, DY, NX's low byte set) HMMM
+        ld (cmd_p+10),a
+        xor a
+        ld (cmd_p+1),a
+        ld (cmd_p+5),a
+        ld (cmd_p+9),a
+        ld (cmd_p+11),a
+        ld (cmd_p+12),a
+        ld (cmd_p+13),a
+        ld a,0D0h
+        ld (cmd_p+14),a
+        jp vn_go
 vf2:                            ; a piece: LMMM from its place onto the hidden page, clipped to the union
         ld a,(vj_k)
         ld hl,vj_n
@@ -1750,6 +2070,9 @@ vgp2:
         jp vg_go
 
 vn_hmmm:                        ; (cmd_p's SX, SY, DX, DY set) HMMM the union's width and lines
+        ld a,(vj_uh)
+vn_hmmn:                        ; (b6h) A lines
+        ld (cmd_p+10),a
         ld a,(vj_uw)
         ld (cmd_p+8),a
         xor a
@@ -1757,8 +2080,6 @@ vn_hmmm:                        ; (cmd_p's SX, SY, DX, DY set) HMMM the union's 
         ld (cmd_p+11),a
         ld (cmd_p+12),a
         ld (cmd_p+13),a
-        ld a,(vj_uh)
-        ld (cmd_p+10),a
         ld a,0D0h
         ld (cmd_p+14),a
 vn_go:                          ; (b6v) cmd_p issued as the van's own (msx/vdp.asm pv_chk records none)
@@ -1946,7 +2267,9 @@ vvi1:
 vq_job:                         ; (b6v) A = ex_job, 20 on: the set-up's steps
         cp 21
         jp c,vq_tile
-        jr z,vq_home
+        jp z,vq_home
+        cp 23
+        jp nc,vq_strip
 vq_pages:                       ; (22) the page shown onto the other one (the play field's lines), then the two
         ld a,(is9958)           ; pages on: the V9958's page 0 shown (R#26 0) at d_base the camera's x; the
         or a                    ; V9938's build none (the camera never moves again)
@@ -1991,6 +2314,12 @@ vqp3:
         ld (hl),0
         inc hl
         djnz vqp3
+        ld h,b                  ; (b6h) nor riders
+        ld l,b
+        ld (vd_r),hl
+        ld (VD1R),hl
+        ld a,b
+        ld (vj_s),a
         xor a
         ld (vf_job),a
         ld (vf_dn),a
@@ -2022,14 +2351,46 @@ vq_home:                        ; (21) HMMM FP's band -> page 2's (VB_HX, VB_HY)
         ld (cmd_p+11),a
         ld (cmd_p+12),a
         ld (cmd_p+13),a
-        ld (ex_job),a
-        ld (VQ_PC),a
-        ld (VQ_PL),a
         ld a,0D0h
         ld (cmd_p+14),a
+        ld a,23                 ; (b6h: the strip next)
+        ld (ex_job),a
+        jp vn_go
+vq_strip:                       ; (b6h, 23-25) HMMM FP's strip above the band (the riders' heads: lines VS_Y0 to
+        ld hl,VS_H1Y            ; VB_Y0 - 1, x VS_X0-255) into its three homes (x 0), a piece a step; then the pieces'
+        ld de,VS_Y0*256+VS_N1   ; lines (VQ_SET 2)
+        ld b,24
+        cp 23
+        jr z,vqs1
+        ld hl,VS_H2Y
+        ld de,(VS_Y0+VS_N1)*256+VS_N2
+        ld b,25
+        cp 24
+        jr z,vqs1
+        ld hl,VS_H3Y
+        ld de,(VS_Y0+VS_N1+VS_N2)*256+VB_Y0-VS_Y0-VS_N1-VS_N2
+        xor a
+        ld (VQ_PC),a
+        ld (VQ_PL),a
+        ld b,a
         ld a,2
         ld (VQ_SET),a
-        jp vn_go
+vqs1:
+        ld a,b
+        ld (ex_job),a
+        ld (cmd_p+6),hl         ; DY: its home's line, DX 0
+        xor a
+        ld (cmd_p+4),a
+        ld a,VS_X0
+        ld (cmd_p),a
+        ld a,d
+        ld (cmd_p+2),a          ; SY: FP's line
+        call vn_fp
+        ld (cmd_p+3),a
+        ld a,256-VS_X0
+        ld (cmd_p+8),a
+        ld a,e
+        jp vs_hmm
 
 vq_tile:                        ; (ex_job 20) the background's next cell: its part in FP's band from the tile
         ld a,(VQ_R)             ; cache (tc_get loads it when no slot holds it: the VDP is idle here)
@@ -2105,9 +2466,9 @@ vqt2:
         and 0F0h
         ld c,a                  ; C = its first line
         ld b,16
-        cp VB_Y0
+        cp VS_Y0
         jr nc,vqt3
-        ld a,VB_Y0              ; (the top row: from VB_Y0)
+        ld a,VS_Y0              ; (the top row: from VS_Y0, b6h)
         sub c
         ld e,a
         ld a,(cmd_p+2)
@@ -2116,7 +2477,7 @@ vqt2:
         ld a,16
         sub e
         ld b,a
-        ld c,VB_Y0
+        ld c,VS_Y0
 vqt3:
         ld a,c                  ; (the bottom row: to VB_Y1)
         add a,b

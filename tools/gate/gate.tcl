@@ -41,6 +41,8 @@ set ::GT_NEED {
         H_BLK SDO_ST VN_WO
     }
     far2 { x_game_init x_st_open }
+    far4 { x_tx_off }
+    far7 { x_rt_stage x_rt_intro }
     far8 { vd_x }
     snd  { mus_cmd }
 }
@@ -428,7 +430,10 @@ proc gt_scene_run {scene seed end dumps tlat tln round extra} {
     foreach t [gt_clears $scene] { after time $t gt_clear }
     set ::gt_sl [gt_open ${::gt_tag}_log.txt]
     after time 20 gt_slog
-    if {$tln > 0} { after time $tlat [list tl_go $tln [gt_path ${::gt_tag}_tl.txt]] }
+    if {$tln > 0} {
+        tl_tx_on
+        after time $tlat [list tl_go $tln [gt_path ${::gt_tag}_tl.txt]]
+    }
     foreach t $dumps { gt_dump_shown $t [gt_dump_name $::gt_tag $t] }
     gt_mus_on
     gt_ticks_on 8
