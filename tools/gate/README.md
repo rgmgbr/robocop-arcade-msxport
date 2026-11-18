@@ -90,6 +90,11 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   against ref_cf4b was FAIL (22 PASS, 4 FAIL, 2 parted), each difference judged in docs/FULL_PORT_PLAN.md, "b4f
   MERGED": map 1's x_m1_042, the ITEM marker's top row, on a course moved by timing (open: product or model); map
   2's start +50 ms (the set-up upload); holds and stops from D's VDP timing.
+  `ref_b6i_omsx22.tsv`: main's build after b6i (45abf2e: the van's stop $1A alone, its commands polled sooner, the
+  shot rider's fall, the riders' strip from x 72; game_b6i.rom ecfdd722..., its cheat build 5371a543..., openMSX 22.0;
+  build/archive/m2/f5/b6i.md, run build/m2/f5/b6i/gate_i; report.py needs build/conv/m27/van.npz from `make m27van`).
+  Its verdict against ref_b6h was FAIL (21 PASS, 3 FAIL, 6 parted), judged in docs/FULL_PORT_PLAN.md, "b6i MERGED":
+  the same-logic runs of maps 1, 2 and 5 part at bm_on; map 1's walks moved course after it (c_m1 40-100 s).
   `ref_b6h_omsx22.tsv`: main's build after b6h (f60600c: the van's riders drawn by its job; palseq.py learns the
   texts' colours; game_b6h.rom c039004c..., its cheat build 4ea356b9..., openMSX 22.0; build/archive/m2/f5/b6h.md, run
   build/m2/f5/b6h/gate_h; report.py needs build/conv/m27/drum.npz, stage2.pieces and van.npz (`make m27van`), and
@@ -236,7 +241,7 @@ them in the shell.
    and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
    glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_b6h_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_b6i_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference
