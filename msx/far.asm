@@ -22,6 +22,7 @@ j_satf:      jp x_sat
         include "gren.asm"
 GC_CMD:    equ cmd_p            ; (cf2h: gncopy.asm's command and its issue)
 GC_ISSUE:  equ vdp_cmd_go
+GC_VF:     equ 1               ; (b6v: its copies onto both of map 2's van's pages)
         include "gncopy.asm"
         include "swfar.asm"
         include "ed209_tab.inc"

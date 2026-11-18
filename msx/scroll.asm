@@ -170,7 +170,11 @@ feed_step:                      ; the VDP's next bit of play-field work, never w
         call nz,pv_fix_i        ; another object's command over their boxes first, once the VDP is idle)
         ld a,(pv_due)
         rrca
-        call c,pv_run_w
+        jr nc,fs_nd
+        ld a,(vf_win)           ; (b6v: not while the van's flip waits for its VBL)
+        or a
+        call z,pv_run_w
+fs_nd:
         ld a,(cj_row)           ; being drawn first (the screen's edge never waits for the column it
         cp CJ_END               ; shows next), then a play-field object's job (its next command,
         jr nc,fs0               ; field.asm), then the scroll's next work

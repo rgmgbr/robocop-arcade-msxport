@@ -11,12 +11,19 @@
 ; pieces (tools/msxvan.py, the blob VAN27) loaded into FP and page 2's tile rows 4-5. The tile cache's RAM
 ; then holds the van (VN, as ED-209's EDO). T + 63: the boss tune ($38, the MSX's 2) and the van at (1616,
 ; 735); its first tick T + 64 (its age 1), its drive, gun, hits, fall, stop and door as the arcade's.
-; Its picture (ED-209's pattern, ex_job): the old and new boxes' union's background (FP's copy) into the
-; scratch, its pieces over it (LMMM TIMP; while it flashes TNOT then TOR: every pixel 15), the scratch onto
-; the shown page in one HMMM. At 100 % (the user's "fidelity always").
+; Its picture (b6v: the van on two alternating pages, docs/F5_DESIGN.md 6.6): once the set-up has its band's
+; background and its pieces in page 2 (the street actor's home, the tile cache's rows, free from the boss point)
+; and both display pages show the arena (vf_on), each picture is drawn on the page not shown (d_page ^ 1): the
+; union of its box there, its box on the page shown and the new one restored from page 2, its pieces over it
+; (LMMM TIMP; while it flashes TNOT then TOR: every pixel 15), then, in one step, the rectangles the other
+; objects left out of that page meanwhile copied from the page shown (msx/far4.asm vf_hcopy), the grenades and
+; item D's projectiles drawn over it there with their caches taken again from it, and the flip: the page is
+; shown from the next VBL. Every other VDP object copies onto both pages (gn_copy, fo_where), never into the
+; rectangle the van's job draws. At 100 % (the user's "fidelity always").
 
 VQ_T:      equ ED_PH+3          ; word: the ticks since T (T: 0)
-VQ_SET:    equ ED_PH+5          ; the set-up: 0 the background's tiles, 1 the pieces' lines, 2 done
+VQ_SET:    equ ED_PH+5          ; the set-up: 0 the background's tiles, 1 its copy into page 2 (once the street
+                                ; actor's home is free), 2 the pieces' lines, 3 the pages (vf_on), 4 done
 VQ_R:      equ ED_PH+7          ; the background's next map row and column
 VQ_C:      equ ED_PH+8
 VQ_PC:     equ ED_PH+9          ; the loader's piece (van_tab's row) and next line
@@ -74,6 +81,11 @@ VB_X0:     equ 72               ; (the band's page x and lines: FP holds the sam
 VB_Y0:     equ 125
 VB_Y1:     equ 229
 VB_LINES:  equ 32               ; the pieces' lines loaded a tick (544 lines, 13.7 KB: 17 ticks)
+VB_HX:     equ 32               ; (b6v) the band's background in page 2 (x 32-215, lines 624-727: the street
+VB_HY:     equ 624              ;   actor's home): page x VB_X0 at VB_HX, page line VB_Y0 at VB_HY
+VD1:       equ VN+150           ; (b6v) page 1's picture (vd_x: page 0's), the same layout
+VG:        equ VN+242           ; (b6v) each grenade's part of the job's rectangle: met, its page x, line, dx,
+VG_LEN:    equ 7                ;   width, dy, lines
 VN_WT:     equ VN_PS+2          ; (b6b) the ticks the passengers have waited for an enemy of the arena in the
 VN_WAIT:   equ 200              ;   street slot, in the view; at VN_WAIT it goes (the map's end never waits on it)
         if VN_LEN+64 > 512
@@ -134,7 +146,7 @@ vt_lock:
         inc hl
         ld (VQ_T),hl
         ld a,(VQ_SET)
-        cp 2
+        cp 4
         jr z,vt_set
         call vq_load            ; (the pieces' lines, once the background is built)
         ld hl,(VQ_T)            ; (the van waits for its set-up: none before it is in VRAM)
@@ -892,7 +904,8 @@ vwj1:
         inc hl
         ld a,(vn_door)
         ld (hl),a
-        ld hl,vd_x
+        ld a,(d_page)           ; (b6v) against the picture the page shown has
+        call vd_rec
         ld de,vj_x
         ld b,2+VD_N
 vwj2:
@@ -904,39 +917,61 @@ vwj2:
         djnz vwj2
         ret
 vwj_go:
-        call vj_union           ; the union of the box drawn and the new one, in the view
+        call vj_union           ; the union of its boxes on both pages and the new one, in the view
         ld a,(vj_uw)
         or a
         jr z,vwj_none
         call vj_list
+        ld hl,vj_ux             ; (b6v) the rectangle the other objects' copies onto the hidden page keep out of
+        ld de,vf_ux
+        ld bc,4
+        ldir
         ld a,1
+        ld (vf_job),a
         ld (ex_job),a
         ret
-vwj_none:                        ; (wholly out of view: nothing to draw)
+vwj_none:                        ; (wholly out of view on both pages: nothing to draw)
+        xor a
+        call vwj_set
+        ld a,1
+vwj_set:                        ; A = a page: its picture the job's
+        call vd_rec
+        ex de,hl
         ld hl,vj_x
-        ld de,vd_x
         ld bc,2+VD_N
         ldir
         ret
+vd_rec:                         ; (b6v) A = a page: HL -> its picture's record (vd_x page 0's, VD1 page 1's)
+        ld hl,vd_x
+        or a
+        ret z
+        ld hl,VD1
+        ret
 
-vj_box:                         ; HL = a picture's x (0: none): B = its box's page x left, C = past its
-        ld a,h                  ; right, clipped to the view (B = C: none). The box: x - 87 to x + 81
-        or l                    ; (+ 97 with the door)
+vj_box:                         ; HL -> a picture's record (x, 0: none; its door last): B = its box's page x left,
+        push hl                 ; C = past its right, clipped to the view (B = C: none). The box: x - 87 to
+        ld de,2+VD_N-1          ; x + 81 (+ 97 with its door; b6v: each record's own door)
+        add hl,de
+        ld c,(hl)
+        pop hl
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        or h
         jr z,vjb_none
         ld de,-1280-87
         add hl,de               ; (the page x of x - 87; the camera at 1280: page x = world x - 1280)
         push hl
         ld de,81+87
         add hl,de
-        ex de,hl                ; DE = the right
-        pop hl
-        ld a,(vj_x+2+VD_N-1)    ; (the door: +16)
+        ld a,c                  ; (the door: +16)
         or a
-        jr z,vjb1
-        push hl
-        ld hl,16
+        jr z,vjb0
+        ld de,16
         add hl,de
-        ex de,hl
+vjb0:
+        ex de,hl                ; DE = the right
         pop hl
 vjb1:
         ld a,h                  ; clip HL to [0, 256), DE to [0, 256]
@@ -965,64 +1000,47 @@ vjb_none:
         ld bc,0
         ret
 
-vj_union:                       ; vj_ux, vj_uw: [min left, max right) of the box drawn and the new, even;
-        ld hl,(vd_x)            ; vj_uy, vj_uh: the band's lines (from y - 98 with smoke, else y - 82)
+vj_union:                       ; vj_ux, vj_uw: [min left, max right) of the boxes drawn on pages 0 and 1 and the
+        ld hl,vd_x              ; new one, even (b6v: the hidden page's box and the shown page's, which no other
+        call vj_box             ; object keeps there, and the new one); vj_uy, vj_uh: the band's lines (from y - 98
+        ld d,b                  ; with smoke in any of the three, else y - 82)
+        ld e,c                  ; (D, E: the union so far; D = E: none)
+        ld hl,VD1
+        push de
         call vj_box
-        push bc
-        ld hl,(vj_x)
+        pop de
+        call vu_add
+        ld hl,vj_x
+        push de
         call vj_box
-        pop de                  ; D, E: the old box's left and right; B, C: the new one's
+        pop de
+        call vu_add
         ld a,d
         cp e
-        jr nz,vu1
-        ld d,b                  ; (none drawn: the new one's)
-        ld e,c
-vu1:
-        ld a,b
-        cp c
-        jr nz,vu2
-        ld b,d                  ; (the new one out of view: the old one's)
-        ld c,e
-vu2:
-        ld a,b
-        cp c
         jr nz,vu2a
-        xor a                   ; (neither in view)
+        xor a                   ; (none in view)
         ld (vj_uw),a
         ret
 vu2a:
-        ld a,b                  ; left = min (B, D)
-        cp d
-        jr c,vu3
         ld a,d
-vu3:
         and 0FEh
         ld (vj_ux),a
         ld l,a
-        ld a,c                  ; right = max (C, E), 0 = 256
-        dec a
-        ld h,a
-        ld a,e
-        dec a
-        cp h
-        jr c,vu4
-        ld h,a
-vu4:
-        ld a,h                  ; (the last pixel; the width even, to 256 at most)
-        inc a
+        ld a,e                  ; (its right, 0: 256; the width even, to 256 at most)
+        or a
         jr z,vu5
         inc a
         and 0FEh
 vu5:
         sub l
         ld (vj_uw),a
+        ld a,(vd_x+2+4)
+        ld hl,VD1+2+4
+        or (hl)
+        ld hl,vj_x+2+4
+        or (hl)
         ld a,VAN_PY-82
         ld c,88
-        ld hl,vd_x+2+4
-        ld b,(hl)
-        ld a,(vj_x+2+4)
-        or b
-        ld a,VAN_PY-82
         jr z,vu6
         ld a,VAN_PY-98
         ld c,104
@@ -1031,23 +1049,50 @@ vu6:
         ld a,c
         ld (vj_uh),a
         ret
+vu_add:                         ; D, E := their union with B, C (D = E or B = C: none; C, E 0: 256)
+        ld a,b
+        cp c
+        ret z
+        ld a,d
+        cp e
+        jr nz,vua1
+        ld d,b
+        ld e,c
+        ret
+vua1:
+        ld a,b
+        cp d
+        jr nc,vua2
+        ld d,b
+vua2:
+        ld a,c                  ; (the last pixels compared: 0 - 1 = 255)
+        dec a
+        ld h,a
+        ld a,e
+        dec a
+        cp h
+        ret nc
+        ld e,c
+        ret
 
 vj_list:                        ; the pieces of the job's picture, bottom to top: (row, dx, dy, op)
         ld ix,vj_l
         ld b,0
-        ld a,(vj_x+2+5)         ; the door (list 1, under the body)
-        or a
+        ld a,(vj_x+2+5)         ; the door (list 1, under the body; b6v: each frame's pieces, VN_DOOR1 and
+        or a                    ; VN_DOOR2 of them, tools/msxvan.py)
         jr z,vl1
-        add a,VP_DOOR-1
-        ld c,a
-        call vl_put0
+        ld c,VP_DOOR1
+        ld e,VN_DOOR1
+        dec a
+        jr z,vl0
+        ld c,VP_DOOR2
+        ld e,VN_DOOR2
+vl0:
+        call vl_rows
 vl1:
-        ld c,VP_BODY            ; the body's three pieces
-        call vl_put0
-        ld c,VP_BODY+1
-        call vl_put0
-        ld c,VP_BODY+2
-        call vl_put0
+        ld c,VP_BODY1           ; the body's pieces (VN_BODY1)
+        ld e,VN_BODY1
+        call vl_rows
         ld a,(vj_wh)            ; the wheels (each wheel's own piece)
         dec a
         add a,a
@@ -1085,6 +1130,14 @@ vl4:
         ld (vj_n),a
         xor a
         ld (vj_k),a
+        ret
+vl_rows:                        ; (b6v) C = a frame's first row, E = its pieces: each one entry (C kept on)
+        push de
+        call vl_put0
+        pop de
+        inc c
+        dec e
+        jr nz,vl_rows
         ret
 vl_put0:
         ld de,0
@@ -1125,11 +1178,11 @@ vp1:
 ; tile by the CPU (tc_get), moving the VRAM address of the stream under way (his patterns or an enemy's
 ; written into the tile cache). So IX is kept, and the set-up's steps run from feed_step only.
 x_vb_feed:
-        cp 20
+        cp 3
         jr c,xvf1
         ld hl,2                 ; (bb_call's caller's return on the stack: the pump's, pmp_fed, or feed_step's)
-        add hl,sp
-        ld e,(hl)
+        add hl,sp               ; (b6v: step 3 and the set-up's steps from feed_step only: their commands one
+        ld e,(hl)               ; after another, the field objects' jobs done)
         inc hl
         ld d,(hl)
         ld hl,pmp_fed
@@ -1143,44 +1196,42 @@ xvf1:
         ret
 xvf0:
         cp 20
-        jp nc,vq_tile
+        jp nc,vq_job
         dec a
         jr z,vf1
         dec a
         jr z,vf2
-        dec a
-        jp z,vf3
-        ld hl,vj_x              ; (4) the picture drawn is the job's
-        ld de,vd_x
-        ld bc,2+VD_N
-        ldir
-        xor a
-        ld (ex_job),a
-        ret
-vf1:                            ; HMMM FP (ux, uy) -> FP scratch (0, 0)
+        jp vf3
+vf1:                            ; HMMM the band's background (page 2) -> the hidden page (ux, uy), once the last
+        ld a,(vf_win)           ; flip is shown (that page off the screen)
+        or a
+        ret nz
         ld a,2
         ld (ex_job),a
-        call vn_fp
-        ld (cmd_p+3),a
-        ld (cmd_p+7),a
         ld a,(vj_ux)
+        ld (cmd_p+4),a
+        sub VB_X0-VB_HX
         ld (cmd_p),a
+        ld a,(vj_uy)
+        ld (cmd_p+6),a
+        sub VB_Y0-(VB_HY-512)
+        ld (cmd_p+2),a
+        ld a,2
+        ld (cmd_p+3),a
+        call vf_hp
+        ld (cmd_p+7),a
         xor a
         ld (cmd_p+1),a
-        ld (cmd_p+4),a
         ld (cmd_p+5),a
-        ld (cmd_p+6),a
-        ld a,(vj_uy)
-        ld (cmd_p+2),a
         jp vn_hmmm
-vf2:                            ; a piece: LMMM from its place into the scratch, clipped to the union
+vf2:                            ; a piece: LMMM from its place onto the hidden page, clipped to the union
         ld a,(vj_k)
         ld hl,vj_n
         cp (hl)
         jr nz,vf2a
-        ld a,3                  ; (none left: the copy next)
+        ld a,3                  ; (none left: the last step next, from feed_step)
         ld (ex_job),a
-        jp vf3
+        ret
 vf2a:
         inc a
         ld (vj_k),a
@@ -1207,16 +1258,10 @@ vf2a:
         xor a
         ld (cmd_p+1),a
         inc hl
-        ld e,(hl)               ; SY (1024 + n: FP's line n)
+        ld e,(hl)               ; SY (page 2)
         inc hl
         ld d,(hl)
         inc hl
-        ld a,d
-        cp 4
-        jr c,vf2b
-        call vn_fp
-        ld d,a
-vf2b:
         ld (cmd_p+2),de
         ld a,(hl)               ; NX
         ld (cmd_p+8),a
@@ -1231,15 +1276,10 @@ vf2b:
         sbc a,a
         ld d,a
         inc hl
-        ld a,(hl)               ; its page line: VAN_PY + dy (+ the entry's dy) less the union's first
+        ld a,(hl)               ; its page line: VAN_PY + dy (+ the entry's dy)
         add a,(ix+2)
         add a,VAN_PY
-        ld c,a
-        ld a,(vj_uy)
-        ld b,a
-        ld a,c
-        sub b
-        ld (cmd_p+6),a          ; DY in the scratch
+        ld (cmd_p+6),a          ; DY
         ld hl,(vj_x)
         add hl,de
         ld de,-1280
@@ -1248,7 +1288,7 @@ vf2b:
         ld e,a
         ld d,0
         or a
-        sbc hl,de               ; HL = its x in the scratch (>= 0: the union holds the box)
+        sbc hl,de               ; HL = its x in the union (>= 0: the union holds the box)
         jp m,vf2_cutl
 vf2c:
         ld a,h                  ; (wholly past the union's right: none)
@@ -1259,6 +1299,8 @@ vf2c:
         ld a,l
         cp b
         jr nc,vf2_none
+        ld a,(vj_ux)            ; DX: the union's x + its x in it
+        add a,l
         ld (cmd_p+4),a
         ld a,(cmd_p+8)          ; past the union's right: cut
         add a,l
@@ -1277,31 +1319,436 @@ vf2e:
         ld (cmd_p+11),a
         ld (cmd_p+12),a
         ld (cmd_p+13),a
-        call vn_fp
+        call vf_hp
         ld (cmd_p+7),a
         ld a,(ix+3)
         ld (cmd_p+14),a
-        ld hl,cmd_p
-        jp vdp_cmd_go
+        jp vn_go
 vf2_cutl:                       ; (left of the union: never, its box within it)
 vf2_none:
         jp vf2
-vf3:                            ; HMMM FP scratch -> the shown page (ux, uy)
-        ld a,4
-        ld (ex_job),a
-        call vn_fp
-        ld (cmd_p+3),a
-        call vn_shown
-        ld (cmd_p+7),a
+
+; (b6v) step 3, from feed_step (a repair of item D's and the field objects' jobs done first): the rectangles left
+; out of the hidden page copied from the page shown, outside the job's; the grenades over it there (both caches
+; taken from it first: each holds its box's clean background), then item D's projectiles (msx/pvdp.asm x_pv_fix
+; for the rectangle as written, page to itself: each box's part into its cache, its picture over it); then the
+; flip: the page's picture is the job's, d_page and the shown page's register (R#2 on the V9938, R#26 on the
+; V9958: bit 5 the page) set for the next VBL. One call: no other object's job runs between them, so the
+; caches and the page shown agree from that VBL on.
+vf3:
+        ld a,(pv_due)
+        and 010h
+        ret nz
+        ld a,(fo_busy)
+        or a
+        ret nz
+        push iy
+        ld a,1
+        ld (vf_own),a
+        call vf_sync
+        call vf_gren
         xor a
-        ld (cmd_p),a
-        ld (cmd_p+1),a
-        ld (cmd_p+2),a
-        ld (cmd_p+5),a
-        ld a,(vj_ux)
-        ld (cmd_p+4),a
+        ld (vf_own),a
+        call vdp_wait
+        ld a,(vj_ux)            ; last_cmd: HMMM the rectangle of the hidden page onto itself (never issued)
+        ld (last_cmd),a
+        ld (last_cmd+4),a
         ld a,(vj_uy)
+        ld (last_cmd+2),a
+        ld (last_cmd+6),a
+        call vf_hp
+        ld (last_cmd+3),a
+        ld (last_cmd+7),a
+        ld a,(vj_uw)
+        ld (last_cmd+8),a
+        ld a,(vj_uh)
+        ld (last_cmd+10),a
+        xor a
+        ld (last_cmd+1),a
+        ld (last_cmd+5),a
+        ld (last_cmd+9),a
+        ld (last_cmd+11),a
+        ld (last_cmd+12),a
+        ld (last_cmd+13),a
+        ld a,0D0h
+        ld (last_cmd+14),a
+        ld hl,(last_cmd+6)
+        ld (pv_dy0),hl
+        ld a,(pv_due)           ; (D on in this map: its boxes repaired there)
+        rla
+        jr nc,vf3a
+        ld hl,pv_due
+        set 5,(hl)
+        ld a,(sh_8)
+        push af
+        ld hl,pv_fix4
+        call f4_keep
+        pop af
+        call map8
+        ld hl,pv_due
+        res 5,(hl)
+        call vdp_wait
+vf3a:
+        pop iy
+        call vf_hp              ; the flip: the hidden page's picture is the job's
+        push af
+        call vwj_set
+        pop af
+        ld b,a
+        rrca
+        rrca
+        rrca
+        ld c,a                  ; C = the page as bit 5
+        di
+        ld a,(cur_a)
+        and 0DFh
+        or c
+        ld (cur_a),a
+        ld a,(nx_a)
+        and 0DFh
+        or c
+        ld (nx_a),a
+        ld a,b
+        ld (d_page),a
+        ld a,1                  ; (the window to the VBL: the page that was shown keeps the job's rectangle
+        ld (vf_win),a           ; out, vf_job kept, till the next job's own)
+        ei
+        xor a
+        ld (vf_dn),a
+        ld (ex_job),a
+        jp vn_want              ; (the next picture at once when the van has moved since: no wait for its tick)
+
+vf_sync:                        ; each rectangle of VF_DL, less the job's: HMMM the page shown -> the hidden page
+        ld a,(vf_dn)
+        or a
+        ret z
+        cp VF_DN+1
+        jr c,vs0
+        ld a,VF_DN
+vs0:
+        ld b,a
+        ld hl,VF_DL
+vs1:
+        push bc
+        ld b,(hl)               ; B, C = x0, x1; D, E = y0, y1 (inclusive)
+        inc hl
+        ld c,(hl)
+        inc hl
+        ld d,(hl)
+        inc hl
+        ld e,(hl)
+        inc hl
+        push hl
+        call vs_rect
+        pop hl
+        pop bc
+        djnz vs1
+        ret
+vs_rect:                        ; B, C, D, E: a rectangle less the job's: its parts above, below, left and right
+        ld a,(vj_uy)
+        ld h,a                  ; H = uy
+        ld a,d                  ; above: y0 .. min(y1, uy - 1)
+        cp h
+        jr nc,vsr1
+        push de
+        ld a,h
+        dec a
+        cp e
+        jr nc,vsr0
+        ld e,a
+vsr0:
+        call vs_part
+        pop de
+vsr1:
+        ld a,(vj_uh)            ; below: max(y0, uy + uh) .. y1
+        add a,h
+        ld l,a                  ; L = uy + uh
+        ld a,e
+        cp l
+        jr c,vsr2
+        push de
+        ld a,d
+        cp l
+        jr nc,vsr1a
+        ld d,l
+vsr1a:
+        call vs_part
+        pop de
+vsr2:                           ; within the job's lines: max(y0, uy) .. min(y1, uy + uh - 1)
+        ld a,d
+        cp h
+        jr nc,vsr3
+        ld d,h
+vsr3:
+        ld a,l
+        dec a
+        cp e
+        jr nc,vsr4
+        ld e,a
+vsr4:
+        ld a,e
+        cp d
+        ret c
+        ld a,(vj_ux)            ; left: x0 .. min(x1, ux - 1)
+        ld h,a
+        ld a,b
+        cp h
+        jr nc,vsr5
+        push bc
+        ld a,h
+        dec a
+        cp c
+        jr nc,vsr4a
+        ld c,a
+vsr4a:
+        call vs_part
+        pop bc
+vsr5:
+        ld a,(vj_uw)            ; right: max(x0, ux + uw) .. x1 (none when the job's reaches the page's end)
+        add a,h
+        ret c
+        ld h,a
+        ld a,c
+        cp h
+        ret c
+        ld a,b
+        cp h
+        jr nc,vs_part
+        ld b,h
+vs_part:                        ; B, C, D, E: HMMM the page shown (x B, line D) -> the hidden page, C - B + 1 x
+        ld a,c                  ; E - D + 1 (none when empty); BC, DE, HL kept
+        cp b
+        ret c
+        ld a,e
+        cp d
+        ret c
+        push bc                 ; (b6w: no vdp_wait here, vg_go waits once cmd_p is written: vdp_wait loses B,
+        push de                 ; and B was this part's x: the copy went out as x 0 and 256 wide, the page
+        push hl                 ; shown's whole lines over the van's rectangle, D's shots there into its caches)
+        ld a,b
+        ld (cmd_p),a
+        ld (cmd_p+4),a
+        ld a,d
+        ld (cmd_p+2),a
         ld (cmd_p+6),a
+        ld a,(d_page)
+        ld (cmd_p+3),a
+        xor 1
+        ld (cmd_p+7),a
+        ld a,c
+        sub b
+        inc a
+        ld (cmd_p+8),a
+        ld a,e
+        sub d
+        inc a
+        ld (cmd_p+10),a
+        ld a,0D0h
+        call vg_go
+        pop hl
+        pop de
+        pop bc
+        ret
+
+vf_gren:                        ; the grenades over the job's rectangle of the hidden page: both caches' parts first
+        xor a                   ; (what is under them now: the van's picture), then slot 0's picture, slot 1's
+        call vg_rect            ; over it (as tools/checkframe.py pastes them)
+        ld a,1
+        call vg_rect
+        xor a
+        call vg_cache
+        ld a,1
+        call vg_cache
+        xor a
+        call vg_pics
+        ld a,1
+vg_pics:                        ; A = a slot: its mask (LMMM AND), then its colours (TIMP) over its part
+        push af
+        ld bc,00091h
+        call vg_pic
+        pop af
+        ld bc,01098h
+        jp vg_pic
+vg_six:                         ; A = a slot: IY -> its gn_s record, IX -> its VG
+        ld iy,gn_s
+        ld ix,VG
+        or a
+        ret z
+        ld iy,gn_s+GS_LEN
+        ld ix,VG+VG_LEN
+        ret
+vg_rect:                        ; A = a slot: VG its drawn box's part of the job's rectangle (+0 0: none). A box
+        call vg_six             ; drawn lies wholly on the page (msx/gren.asm gn_inview)
+        ld (ix+0),0
+        ld a,(iy+2)
+        and (iy+1)
+        inc a
+        ret z                   ; (none drawn)
+        ld l,(iy+1)
+        ld h,(iy+2)
+        ld de,(d_base)
+        or a
+        sbc hl,de
+        ld a,h
+        or a
+        ret nz
+        ld b,l                  ; B = its box's page x
+        ld a,(vj_ux)
+        ld c,a                  ; x0 = max(box, ux)
+        ld a,b
+        cp c
+        jr nc,vgr1
+        ld a,c
+vgr1:
+        ld d,a
+        ld a,(vj_uw)            ; its last column: min(box + 17, ux + uw - 1)
+        add a,c
+        dec a
+        ld e,a
+        ld a,b
+        add a,GN_BW-1
+        cp e
+        jr c,vgr2
+        ld a,e
+vgr2:
+        sub d
+        ret c
+        inc a
+        ld (ix+4),a             ; the width
+        ld a,d
+        ld (ix+1),a             ; its page x
+        sub b
+        ld (ix+3),a             ; dx
+        ld b,(iy+3)             ; its lines likewise: y0 = max(box, uy), the last min(box + 15, uy + uh - 1)
+        ld a,(vj_uy)
+        ld c,a
+        ld a,b
+        cp c
+        jr nc,vgr3
+        ld a,c
+vgr3:
+        ld d,a
+        ld a,(vj_uh)
+        add a,c
+        dec a
+        ld e,a
+        ld a,b
+        add a,GN_BH-1
+        cp e
+        jr c,vgr4
+        ld a,e
+vgr4:
+        sub d
+        ret c
+        inc a
+        ld (ix+6),a             ; the lines
+        ld a,d
+        ld (ix+2),a             ; its page line
+        sub b
+        ld (ix+5),a             ; dy
+        ld (ix+0),1
+        ret
+vg_cache:                       ; A = a slot: its part of the hidden page into its cache's part (x GN_CX or
+        call vg_six             ; GN_CX + GN_BW by slot, + dx; line GN_Y + dy)
+        ld a,(ix+0)
+        or a
+        ret z
+        ld a,(ix+1)
+        ld (cmd_p),a
+        ld a,(ix+2)
+        ld (cmd_p+2),a
+        call vf_hp
+        ld (cmd_p+3),a
+        push iy
+        pop hl
+        ld de,gn_s
+        or a
+        sbc hl,de
+        ld a,GN_CX
+        jr z,vgc1
+        ld a,GN_CX+GN_BW
+vgc1:
+        add a,(ix+3)
+        ld (cmd_p+4),a
+        ld e,(ix+5)
+        ld d,0
+        ld hl,GN_Y
+        add hl,de
+        ld (cmd_p+6),hl
+        ld a,(ix+4)
+        ld (cmd_p+8),a
+        ld a,(ix+6)
+        ld (cmd_p+10),a
+        ld a,0D0h
+vg_go:                          ; A = the command, cmd_p's SX, SY, DX, DY (words) and NX, NY's low bytes set: the
+        ld (cmd_p+14),a         ; rest 0, issued once the VDP is idle
+        xor a
+        ld (cmd_p+1),a
+        ld (cmd_p+5),a
+        ld (cmd_p+9),a
+        ld (cmd_p+11),a
+        ld (cmd_p+12),a
+        ld (cmd_p+13),a
+        call vdp_wait
+        ld hl,cmd_p
+        jp vdp_cmd_go
+vg_pic:                         ; A = a slot, B = 0 (its mask) or 16 (its colours), C = the command: the picture's
+        push bc                 ; part within its part [dx, dx + w): its columns [go, go + 16) of the box
+        call vg_six
+        pop bc
+        ld a,(ix+0)
+        or a
+        ret z
+        ld a,(iy+5)             ; go
+        ld e,a
+        ld a,(ix+3)
+        sub e                   ; dx - go
+        ld d,0                  ; D = the part's columns before the picture's first
+        jr nc,vgp1
+        neg
+        ld d,a
+        xor a
+vgp1:
+        ld l,a                  ; L = the picture's column at the part's left
+        ld a,(ix+4)
+        sub d
+        ret z
+        ret c
+        ld h,a
+        ld a,16
+        sub l
+        ret z
+        ret c
+        cp h
+        jr c,vgp2
+        ld a,h
+vgp2:
+        ld (cmd_p+8),a          ; NX
+        ld a,(iy+4)             ; SX = 32 x its picture + B + L, SY = GN_Y + dy
+        and 3
+        rrca
+        rrca
+        rrca
+        add a,b
+        add a,l
+        ld (cmd_p),a
+        ld a,(ix+1)             ; DX = its page x + D, DY its page line on the hidden page
+        add a,d
+        ld (cmd_p+4),a
+        ld a,(ix+2)
+        ld (cmd_p+6),a
+        call vf_hp
+        ld (cmd_p+7),a
+        ld e,(ix+5)
+        ld d,0
+        ld hl,GN_Y
+        add hl,de
+        ld (cmd_p+2),hl
+        ld a,(ix+6)
+        ld (cmd_p+10),a
+        ld a,c
+        jp vg_go
+
 vn_hmmm:                        ; (cmd_p's SX, SY, DX, DY set) HMMM the union's width and lines
         ld a,(vj_uw)
         ld (cmd_p+8),a
@@ -1314,31 +1761,50 @@ vn_hmmm:                        ; (cmd_p's SX, SY, DX, DY set) HMMM the union's 
         ld (cmd_p+10),a
         ld a,0D0h
         ld (cmd_p+14),a
+vn_go:                          ; (b6v) cmd_p issued as the van's own (msx/vdp.asm pv_chk records none)
+        ld a,1
+        ld (vf_own),a
         ld hl,cmd_p
-        jp vdp_cmd_go
+        call vdp_cmd_go
+        xor a
+        ld (vf_own),a
+        ret
 
-vn_fp:                          ; A = FP's page (its lines' high byte): the V9958's 1, the V9938's not shown
-        ld a,(is9958)
+vn_fp:                          ; A = the set-up's free page (its lines' high byte) before the two pages: the
+        ld a,(is9958)           ; V9958's 1 (the ring's half not shown), the V9938's not shown
         or a
         ld a,1
         ret nz
+vf_hp:                          ; (b6v) A = the hidden page (on either VDP once vf_on)
         ld a,(d_page)
         xor 1
-        ret
-vn_shown:                       ; A = the shown page: the V9958's 0 (the view at ring x 0-255), the V9938's
-        ld a,(is9958)
-        or a
-        ret z
-        ld a,(d_page)
         ret
 
 ; --- the set-up: the background (vq_tile, a job step a call: each map cell of rows VB_R0-VB_R1, columns
 ; VB_C0-79, its part inside FP's band copied from the tile cache), started when the play field's work is
-; over; then the pieces' lines (vq_load, VB_BUD bytes a tick)
+; over; (b6v) then, once no street actor holds its home, the band copied into page 2 (vq_home); the pieces'
+; lines (vq_load, VB_LINES a tick) into page 2; then the page shown copied onto the other one and the two
+; pages on (vq_pages)
 vq_load:
         ld a,(VQ_SET)
         or a
-        jr nz,vq_lines
+        jr z,vq_bg
+        cp 2
+        jr z,vq_lines
+        ld a,(ex_job)           ; (1, 3: the job's step, once the last is done)
+        or a
+        ret nz
+        ld a,(VQ_SET)
+        cp 3
+        ld a,22
+        jr z,vql1
+        ld a,(BKR)              ; (1: the street actor's home free, msx/bike_ram.inc bk_res, and no drum in flight
+        ld hl,DF_ANY            ; holding its place at x 0-31, msx/drumvdp.asm: page 2 the van's from here)
+        or (hl)
+        ret nz
+        ld a,21
+        jr vql1
+vq_bg:
         ld a,(ex_job)           ; (the background: its job started once no column, row or page job runs)
         or a
         ret nz
@@ -1356,13 +1822,14 @@ vq_load:
         ret nz
         ld a,(is9958)
         or a
-        jr nz,vql1
+        jr nz,vql0
         ld a,(b_state)
         dec a
         cp 2
         ret c
-vql1:
+vql0:
         ld a,20
+vql1:
         ld (ex_job),a
         ret
 vq_lines:
@@ -1379,9 +1846,8 @@ vq_line:                        ; the next piece's next line, its bytes (w / 2) 
         ld a,(VQ_PC)            ; the caller (8 a call, about); C: none left
         cp VAN_N
         jr c,vqn1
-        ld a,2
+        ld a,3
         ld (VQ_SET),a
-        call vn_vinit
         scf
         ret
 vqn1:
@@ -1429,14 +1895,8 @@ vqn3:
         ld h,a
         push hl
         push bc
-        ld e,(ix+3)             ; the VRAM line: its line + C (1024 on: FP's)
+        ld e,(ix+3)             ; the VRAM line: its line + C (page 2's)
         ld d,(ix+4)
-        ld a,d
-        cp 4
-        jr c,vqn4
-        call vn_fp
-        ld d,a
-vqn4:
         ld l,c
         ld h,0
         add hl,de               ; HL = the VRAM line
@@ -1482,6 +1942,94 @@ vvi1:
         inc hl
         djnz vvi1
         ret
+
+vq_job:                         ; (b6v) A = ex_job, 20 on: the set-up's steps
+        cp 21
+        jp c,vq_tile
+        jr z,vq_home
+vq_pages:                       ; (22) the page shown onto the other one (the play field's lines), then the two
+        ld a,(is9958)           ; pages on: the V9958's page 0 shown (R#26 0) at d_base the camera's x; the
+        or a                    ; V9938's build none (the camera never moves again)
+        jr z,vqp1
+        xor a
+        ld (d_page),a
+        ld hl,(cam_x)
+        ld (d_base),hl
+vqp1:
+        xor a
+        ld (b_state),a
+        ld (cmd_p),a
+        ld (cmd_p+1),a
+        ld (cmd_p+4),a
+        ld (cmd_p+5),a
+        ld (cmd_p+8),a
+        ld (cmd_p+11),a
+        ld (cmd_p+12),a
+        ld (cmd_p+13),a
+        inc a
+        ld (cmd_p+9),a          ; (NX 256)
+        ld a,VIEW_Y
+        ld (cmd_p+2),a
+        ld (cmd_p+6),a
+        ld a,PLAY_H
+        ld (cmd_p+10),a
+        ld a,(d_page)
+        ld (cmd_p+3),a
+        xor 1
+        ld (cmd_p+7),a
+        ld a,0D0h
+        ld (cmd_p+14),a
+        ld hl,vd_x              ; (no picture on either page)
+        ld b,2+VD_N
+vqp2:
+        ld (hl),0
+        inc hl
+        djnz vqp2
+        ld hl,VD1
+        ld b,2+VD_N
+vqp3:
+        ld (hl),0
+        inc hl
+        djnz vqp3
+        xor a
+        ld (vf_job),a
+        ld (vf_dn),a
+        ld (ex_job),a
+        inc a
+        ld (vf_on),a            ; (from this command on, every copy onto both pages)
+        ld a,4
+        ld (VQ_SET),a
+        jp vn_go
+vq_home:                        ; (21) HMMM FP's band -> page 2's (VB_HX, VB_HY): the pieces' lines next
+        call vn_fp
+        ld (cmd_p+3),a
+        ld a,VB_X0
+        ld (cmd_p),a
+        ld a,VB_Y0
+        ld (cmd_p+2),a
+        ld a,VB_HX
+        ld (cmd_p+4),a
+        ld hl,VB_HY
+        ld (cmd_p+6),hl
+        ld a,256-VB_X0
+        ld (cmd_p+8),a
+        ld a,VB_Y1-VB_Y0
+        ld (cmd_p+10),a
+        xor a
+        ld (cmd_p+1),a
+        ld (cmd_p+5),a
+        ld (cmd_p+9),a
+        ld (cmd_p+11),a
+        ld (cmd_p+12),a
+        ld (cmd_p+13),a
+        ld (ex_job),a
+        ld (VQ_PC),a
+        ld (VQ_PL),a
+        ld a,0D0h
+        ld (cmd_p+14),a
+        ld a,2
+        ld (VQ_SET),a
+        jp vn_go
 
 vq_tile:                        ; (ex_job 20) the background's next cell: its part in FP's band from the tile
         ld a,(VQ_R)             ; cache (tc_get loads it when no slot holds it: the VDP is idle here)

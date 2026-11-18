@@ -728,6 +728,49 @@ shown page holding two job states in one frame); if any, the copy onto the shown
 VBL and goes in bands the beam never overtakes (robocop2's rule: the split or the VBL starts it,
 fb_cq and fb_mayq in robocop2/msx/field.asm), or the van uses page flipping (6.7).
 
+**As built (b6v, stage A): map 2's van on two alternating pages.** From the set-up's end (vf_on, msx/ram.inc) both
+display pages show the arena and d_page is the page shown on either VDP (the V9958's R#26 32 x d_page, its d_base the
+camera's x). Each van picture is drawn on the hidden page (msx/van.asm): the union of its box there, its box on the
+page shown and the new one restored from page 2 (one HMMM), its pieces (LMMM); then, in one feed_step call, the
+rectangles other objects left out of that page copied from the page shown, the grenades and item D's projectiles
+drawn over its rectangle there with their caches taken again from it (D through x_pv_fix: the rectangle as a write,
+page to itself, pv_due bit 5), and the flip (cur_a and nx_a's bit 5, d_page) for the next VBL. Every other VDP
+object copies onto both pages (gn_copy's and fo_where's "page being built" is the hidden page), except into the
+rectangle the van's job draws (vf_job: msx/pvdp.asm x_vf_hcopy keeps such a copy's rectangle in VF_DL). No van
+command writes the page shown: no tear. pv_chk records none of the van's commands (vf_own). On the V9938 item D's job
+parks no bands then (msx/pvdp.asm pv_vdp): no page is built, so the bands under way are the van's, and parked they
+came back with D's own band height, a band longer than a frame that the HUD split's stop (R#23) restarted for ever.
+
+**b6w (2026-11-17): every picture of the fight exact.** b6v's open class (D's shots missing on the page shown after
+a flip, about 4 % of the fight's pictures) and three more faults the dense checks met:
+- x_pv_fix (msx/pvdp.asm pxb_w) drew no write repair's picture since cf2f: the column check's "or a" cleared the
+  carry that its "ret nc" read (the check runs only for the V9938's page being built), so every repair took the
+  box's background into its cache and left the projectile off the page. The van's last step relies on it for D's
+  projectiles over its rectangle: they were missing until D's next job.
+- A write repair takes every box's cache before it draws any picture (two passes, as D's own job orders them): one
+  box's cache took another's picture where they meet (a bullet's over his shot: a stale strip after D's next move).
+- vf_sync's part (msx/van.asm vs_part) read B after vdp_wait, which loses it: the part went out at x 0 and 256 wide,
+  the page shown's whole lines over the van's rectangle, D's shots there into the caches.
+- A command not cut into bands leaves no band height of an earlier one (msx/vdp.asm band_cut, pvdp.asm pv_iss): the
+  VBL's band_grow cut D's own copies by it when the V9938's split stopped them, their rest issued after the beam.
+
+**b6w: the game's ticks in the fight.** D's job parks the van's bands as it parks a page build's (pv_vdp): b6v let
+it wait for the van's whole command (the restore's 13 bands), the Z80 idle meanwhile. A parked van command is never
+recorded for a repair when its bands come back (pv_rest): cmd_own (msx/ram.inc, the byte between last_cmd and
+cmd_left, so parked with them) is vdp_cmd_go's copy of vf_own. Recorded, the repair took the restore's clean
+background into the caches of the boxes on the page shown: holes in the van after D's next move. b6v's Expert hang
+with the park did not come back (four dense runs of the fight; item 1's band height fix is one of the differences).
+
+**b6w: the van's speed (stage B, part).** On the V9938 the van's commands go in bands (band_cut, about 3 ms each
+for its LMMM pieces) and each band waits for the next poll of the VDP (feed_step, pump, any vdp_wait): of the Expert's
+waits between the van's commands, about 79 ms a picture fell between bands, 56 ms across the HUD split's stop to the
+VBL's cmd_kick (R#23 changes there: no command may run), 15 ms before a new piece, 8 ms before the last step. While
+vf_on the VBL's band_grow grows LMMx bands too (two bands, an HMMx band's time): the Expert 3.69 pictures a second
+(period 271 ms; b6w item 2's 3.49, b6v's 3.21). Growing by three bands stalled one lab run (a band longer than the
+VBL-to-split window, stopped for ever): not kept. The V9958 has no bands (5.0 a second). 5.5 a second on the Expert
+needs the polls between bands or fewer pixels (the body's opaque core, 116 x 68 px at x 26-141 of its 160 x 80, by
+HMMM, with its odd-x copy): open.
+
 ### 6.7 Map 2's VDP objects
 
 **The hostage taker $03** (a mover, class "taker", in the street slot):
@@ -858,6 +901,15 @@ picture fits one (7 to 16 rows, each drawn by one LMMM), so map 5's place is cho
 - **b6's van and boss:** from the boss point (camera x 1280, the scroll locked: the view's 61 tiles stay on the
   pages) the street actor's home (132 slots) and rows 4-5 (32); the drum is gone by then (I: b6 measures its
   pictures).
+- **As built (b6v, the two pages):** the band's background is built from the tile cache into the hidden page as
+  before, then (no street actor holding its home, no drum in flight) copied to page 2's x 32-215 of 624-727; once it
+  is there the tile cache is no longer used, so every piece goes into page 2 around it (tools/msxvan.py PLACES: the
+  body x 0-159 of 576-623 and 728-759, the gunman's frames x 160-255 of 576-607, the flash x 160-175 of 608-623, the
+  wheels x 160-255 of 728-759 and x 216-247 of 624-655, the smoke x 216-247 of 656-719 and x 0-31 of 624-687, the
+  door x 224-255 of 512-575 and x 0-31 of 688-727), the field caches (x 0-223 of 512-575) untouched. Free in page 2
+  for b6g's riders, in pieces: x 176-255 of 608-623, x 0-255 of 760-767, x 248-255 of 624-719, x 216-255 of 720-727,
+  x 16-31 of 712-727 (about 2.3 KB); the display pages' unseen lines 0-33 and 234-255 (7 KB each) are free but shown
+  if R#23 ever moved there.
 
 ### 6.9 As built (a8, 2026-11-14)
 

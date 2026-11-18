@@ -8,21 +8,22 @@ van's (x, y). Each pixel's arcade colour (its palette and pen) takes map 2's ent
 with the converters' hue weights and lightness guard (tools/msxbike.py main_m27's distance; no entry 0,
 which the VDP's TIMP copies leave out, nor 15, the hits' green): no new colour.
 
-The VRAM home (docs/F5_DESIGN.md 6.8a, b6): from the boss point the camera stays at (1280, 512), so the
-display page the view does not show (the V9958's ring half, page 1; the V9938's page not shown) is free,
-and page 2's tile rows 4-5 (lines 576-607). Places in the free page (FP, lines 0-255 of it) and page 2:
-  FP x 0-185, 0-103: the job's scratch;     FP x 72-255, 125-228: the background under the van's band
-  FP x 186-249, 0-95: the wheel and smoke frames (32 x 32 each)
-  FP x 0-159, 104-124 and 229-255: the body's lines 32-52 and 53-79;  FP x 160-175, 104-119: the flash
-  FP x 0-47, 125-188: the door's frames;    page 2 x 0-159, 576-607: the body's lines 0-31
-  page 2 x 160-255, 576-607: the gunman's frames
+The VRAM home (docs/F5_DESIGN.md 6.8a; b6v, the van on two alternating pages): from the boss point the camera
+stays at (1280, 512) and, once the set-up has built the band's background, the tile cache is no longer used, so
+page 2 holds the van but for the field caches (x 0-223 of lines 512-575): the band's background at x 32-215 of
+624-727 (the street actor's home: msx/van.asm VB_HX, VB_HY), the pieces around it (both display pages show the
+arena, so no piece lies in them):
+  x 0-159, 576-623 and 728-759: the body's lines 0-47 and 48-79;  x 160-255, 576-607: the gunman's frames
+  x 160-175, 608-623: the flash;  x 160-255, 728-759: the wheels' frames 1 and the left wheel's 2
+  x 216-247, 624-719: the right wheel's frame 2, smoke 1 and 2;  x 0-31, 624-687: smoke 3 and 4
+  x 224-255, 512-575: the door's frame 2;  x 0-31, 688-727: the door's frame 1 (its lines 0-39, then 40-63)
 
 Outputs in <out dir>:
 - van.bin (the blob VAN27): the pieces' rows one after another, 4 bpp (the left pixel in the high nibble),
   no row across an 8 KB bank's end (padded);
 - van.inc (equates, into rom.inc with the blob): VAN_N, the parts' first pieces (VP_BODY ...);
 - van_tab.inc (msx/far7.asm's, copied next to the ROM by tools/mkrom.py): the table van_tab, a piece a row:
-  the blob offset (word), the VRAM x, the VRAM line (word: 1024 + a free page line, or 512-767 in page 2),
+  the blob offset (word), the VRAM x, the VRAM line (word: 512-767, page 2's),
   its width and lines, its place from the van's (x, y) (dx, dy: signed bytes);
 - van.npz: each part frame's picture in map 2's entries (0: none) and its place, for tools/checkframe.py;
 - van.png: the arcade's van beside the MSX's (3x), alive, firing, flashing, smoking with the door open.
@@ -48,18 +49,18 @@ from msxlevel import LAB_W, lab  # noqa: E402
 from robocop_frames import sprite_cells  # noqa: E402
 
 BANK = 8192
-FP = 1024                       # a free page line's code (the loader maps 1024 + n to the free page's line n)
-# (part, frame) -> the pieces: (first source line, lines, VRAM x, VRAM line code)
+# (part, frame) -> the pieces: (first source line, lines, VRAM x, VRAM line), every one in page 2 (b6v)
 PLACES = {
-    ("body", 1): ((0, 32, 0, 576), (32, 21, 0, FP + 104), (53, 27, 0, FP + 229)),
-    ("wheelL", 1): ((0, 32, 186, FP + 0),), ("wheelR", 1): ((0, 32, 218, FP + 0),),
-    ("wheelL", 2): ((0, 32, 186, FP + 32),), ("wheelR", 2): ((0, 32, 218, FP + 32),),
-    ("smoke", 1): ((0, 32, 186, FP + 64),), ("smoke", 2): ((0, 32, 218, FP + 64),),
-    ("smoke", 3): ((0, 32, 0, FP + 189),), ("smoke", 4): ((0, 32, 32, FP + 189),),
-    ("door", 1): ((0, 64, 0, FP + 125),), ("door", 2): ((0, 64, 16, FP + 125),),
+    ("body", 1): ((0, 48, 0, 576), (48, 32, 0, 728)),
+    ("wheelL", 1): ((0, 32, 160, 728),), ("wheelR", 1): ((0, 32, 192, 728),),
+    ("wheelL", 2): ((0, 32, 224, 728),), ("wheelR", 2): ((0, 32, 216, 624),),
+    ("smoke", 1): ((0, 32, 216, 656),), ("smoke", 2): ((0, 32, 216, 688),),
+    ("smoke", 3): ((0, 32, 0, 624),), ("smoke", 4): ((0, 32, 0, 656),),
+    ("door", 1): ((0, 40, 0, 688), (40, 24, 16, 688)), ("door", 2): ((0, 64, 224, 512),),
     ("gunman", 1): ((0, 32, 160, 576),), ("gunman", 2): ((0, 32, 208, 576),),
-    ("flash", 1): ((0, 16, 160, FP + 104),),
+    ("flash", 1): ((0, 16, 160, 608),),
 }
+KEEP_OUT = ((0, 512, 224, 64), (32, 624, 184, 104))  # (x, line, w, h): the field caches, the band's background
 ORDER = ("body", "wheelL", "wheelR", "smoke", "door", "gunman", "flash")
 SMOKE_AT = ((0, 0), (52, 20), (68, -36))   # the cloud's three places from the first (x - 67, y - 62)
 
@@ -105,13 +106,16 @@ def main(argv: list[str]) -> int:
                 ent = np.pad(ent, ((0, 0), (0, 1)))
             pics[(name, k)] = (ent, int(left), int(top))
     blob = bytearray()
-    rows, inc = [], []
+    rows, inc, taken = [], [], []
     for (name, k), places in PLACES.items():
         ent, left, top = pics[(name, k)]
         h, w = ent.shape
         assert sum(p[1] for p in places) == h and w <= 256, f"{name} {k}: {w} x {h} against its places"
         for l0, n, vx, vl in places:
-            assert vx % 2 == 0
+            assert vx % 2 == 0 and 512 <= vl and vl + n <= 768 and vx + w <= 256, f"{name} {k}: off page 2"
+            for ox, oy, ow, oh in KEEP_OUT + tuple(taken):
+                assert vx + w <= ox or ox + ow <= vx or vl + n <= oy or oy + oh <= vl, f"{name} {k}: meets {ox, oy}"
+            taken.append((vx, vl, w, n))
             if (len(blob) % BANK) + n * (w // 2) > BANK and any((len(blob) + r * (w // 2)) // BANK != (len(blob) + (r + 1) * (w // 2) - 1) // BANK for r in range(n)):
                 blob += bytes(BANK - len(blob) % BANK)          # (no row across a bank's end)
             ofs = len(blob)
@@ -126,8 +130,17 @@ def main(argv: list[str]) -> int:
     inc.append(f"VAN_N:      equ {len(rows)}")
     for name in ORDER:
         inc.append(f"VP_{name.upper()}:    equ {first[name]}")
+    # (b6v) the body's and each door frame's pieces may be several (msx/van.asm vj_list draws VN_<part><frame> rows
+    # from VP_<part><frame>); every other frame is one piece, its row the part's first + its order
+    for (name, k), places in PLACES.items():
+        if name in ("body", "door"):
+            row = next(i for i, r in enumerate(rows) if r[0] == name and r[1] == k)
+            inc.append(f"VP_{name.upper()}{k}:   equ {row}")
+            inc.append(f"VN_{name.upper()}{k}:   equ {len(places)}")
+        else:
+            assert len(places) == 1, f"{name} {k}: msx/van.asm vj_list draws one piece a frame"
     tab = [f"; generated by tools/msxvan.py: van_tab (msx/far7.asm, through tools/mkrom.py)",
-           "van_tab:                        ; blob offset, VRAM x, VRAM line (1024 + n: the free page's n), w, h, dx, dy"]
+           "van_tab:                        ; blob offset, VRAM x, VRAM line (page 2), w, h, dx, dy"]
     for name, k, ofs, vx, vl, w, n, dx, dy in rows:
         assert -128 <= dx < 128 and -128 <= dy < 128
         tab.append(f"        dw {ofs}\n        db {vx}\n        dw {vl}\n        db {w}, {n}, {dx & 255}, {dy & 255}   ; {name} {k}")

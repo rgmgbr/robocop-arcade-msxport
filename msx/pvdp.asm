@@ -79,25 +79,8 @@ PVF:       equ PVF_GC+13        ;   gn_rr, gc_*): another object's job may be ha
 
                                 ;   its commands (its rectangle repaired by x_pv_fix where they meet)
 
-; --- the map's start (sprites_init, the display off): no projectile the VDP's; D on (cf2g: in every map)
-x_pv_init:
-        ld hl,pv_due
-        xor a
-        ld (hl),a               ; (pv_due: off)
-        inc hl
-        ld (hl),a               ; (pv_sh)
-        inc hl
-        ld (hl),a               ; (pv_eb)
-        inc hl
-        ld b,4*PV_N
-pvi1:
-        ld (hl),0FFh            ; (no place)
-        inc hl
-        djnz pvi1
-        ld (pv_ly1),a           ; (cf2e: no box drawn)
-        ld a,080h
-        ld (pv_due),a
-        ret
+; --- the map's start: x_pv_init (no projectile the VDP's; D on), in msx/sprinit_far.asm (FAR7 since b6v: the
+; start-up code left FAR4 to give D room)
 
 ; --- (cf2g) the pictures, after the field's atlas (x_game_init: fo_init's upload covers lines 768-863): each
 ; kind's rows with pixels, 4 bpp, in its colour rows' colours, at its place (pv_ktab); IY kept
@@ -418,8 +401,8 @@ pv_free:                        ; Z: the job may run (cf2e: always; cf2d's waite
 pv_vdp:                         ; the VDP for the job: a page build's bands under way parked at the end of
         ld (ix+PVF_VDP),1       ; this one (vdp_busy, F5_DESIGN 6.5), the Z80 waiting for it; and idle (cf2e:
         ld a,(is9958)           ; not a command whose repair is due, nor one parked already: their bands go on)
-        or a
-        jr nz,pvv1
+        or a                    ; (b6w) map 2's van's bands too (vf_on): b6v let D wait for all of them, the Z80
+        jr nz,pvv1              ; idle up to the van's whole command (its restore 13 bands)
         ld a,(pv_due)
         and 010h
         jr nz,pvv1
@@ -465,6 +448,9 @@ pv_unpark:                      ; the job's end: the build's bands back when par
         jp vdp_busy             ; (idle, cmd_left nonzero: its next band issued)
 
 pv_rest:                        ; (cf2f, case 1) a command parked across the job was not recorded (no box on
+        ld a,(cmd_own)          ; (b6w: but never map 2's van's: its last step draws the projectiles over its
+        or a                    ; rectangle itself; recorded, the repair took its restore's clean background
+        ret nz                  ; into the caches of the boxes on the page shown: holes in the van after D)
         ld a,(pv_due)           ; its lines when it was issued), but its bands to come may meet a box the job
         and 010h                ; drew since (a switch-in, a move): a read would take the projectile into its
         ret nz                  ; copy (ED-209's scratch, then its cache: a ghost), a write would cover it and
@@ -2470,7 +2456,11 @@ pv_iss:                         ; (cf2h) D's own command, written into last_cmd 
         jr c,pss_g
 pss_b:
         call band_cut
-pss_g:
+        jr pss_i
+pss_g:                          ; (b6w) uncut: no band height of an earlier command left in cmd_bh, where the
+        ld a,0FFh               ; VBL's cmd_kick (band_grow) cut this one when the split stopped it, its rest
+        ld (cmd_bh),a           ; issued only after the beam had passed (msx/vdp.asm band_cut does the same)
+pss_i:
         call vdp_issue
         xor a
         ld (cmd_lock),a
@@ -2500,7 +2490,9 @@ PXF_S:     equ 23               ; the slot
 PXF_C:     equ 24               ; a command's 15 bytes
 PXF_BB:    equ PXF_C+15         ; (cf2f) 1: the page side the V9938's page being built in its column's state
 PXF_PT:    equ PXF_C+16         ; (cf2g) the box's part: 0 from its first line (2 after: a part past the vertical
-PXF:       equ PXF_C+17         ;   ring's line 255 to do), 1 that part from line 0 (pxf_y01)
+PXF_PS:    equ PXF_C+17         ;   ring's line 255 to do), 1 that part from line 0 (pxf_y01). (b6w) A write's pass:
+PXF:       equ PXF_C+18         ;   1 every box's cache, then 2 every picture (a later box's cache took an earlier
+                                ;   box's picture where they meet: map 2's bullet over his shot, a stale strip after D)
 x_pv_fix:
         ld hl,pv_due
         res 4,(hl)
@@ -2597,7 +2589,7 @@ pxf3:
         jr nc,pxf5              ; (its source off them: a write)
         ld a,d
         cp 2
-        jr c,pxf_x              ; (page to page: none; vdp_cmd_go records none)
+        jr c,pxf_pp             ; (page to page: none; vdp_cmd_go records none)
         ld (ix+PXF_RD),1        ; (a read: the page side the source: swap)
         ld b,4
         push ix
@@ -2611,11 +2603,17 @@ pxf4:
         pop ix
         ld a,(ix+PXF_PY+1)
         jr pxf6
+pxf_pp:
+        ld a,(pv_due)           ; (b6v) but the van's last step's (pv_due bit 5, msx/van.asm vf3): its rectangle
+        and 020h                ; of the hidden page, page to itself, as a write: each box's part taken into its
+        jr z,pxf_x              ; cache from there (the van's picture under it) and its picture drawn over it
 pxf5:
         ld a,(ix+PXF_PY+1)      ; a write: onto the shown pages only
         cp 2
         jr nc,pxf_x
 pxf6:
+        ld (ix+PXF_PS),1
+pxf6a:
         ld (ix+PXF_S),0
 pxf7:
         ld (ix+PXF_PT),0
@@ -2630,6 +2628,12 @@ pxf8:
         ld a,(ix+PXF_S)
         cp PV_N
         jr c,pxf7
+        bit 0,(ix+PXF_RD)       ; (b6w) a write: the pictures in a pass of their own, every cache taken first
+        jr nz,pxf_x
+        inc (ix+PXF_PS)
+        ld a,(ix+PXF_PS)
+        cp 3
+        jr c,pxf6a
 pxf_x:
         call vdp_wait
         ld hl,pv_due
@@ -2657,6 +2661,9 @@ pxf_box:                        ; slot PXF_S: when drawn on the page side's page
         and 07Fh
         ld h,a
         res 0,l
+        ld a,(vf_on)            ; (b6v) the van's two pages: the box on either, at d_base
+        or a
+        jr nz,pxb_vf
         ld a,(is9958)           ; its x on the page: V9958 the ring's (x mod 512, its page bit 8), V9938
         or a                    ; the page shown's (d_base) or the page being built's (b_base)
         jr z,pxb38
@@ -2682,6 +2689,10 @@ pxb38:
         ld (ix+PXF_BB),1
 pxb1b:
         ld de,(b_base)
+        jr pxb1
+pxb_vf:
+        ld (ix+PXF_BB),0
+        ld de,(d_base)
 pxb1:
         or a
         sbc hl,de
@@ -2726,6 +2737,9 @@ pxb2:
         ld (ix+PXF_C+7),h
         jp pxf_go
 pxb_w:                          ; a write: its operation again from its source's part into the cache's
+        ld a,(ix+PXF_PS)        ; (b6w: pass 1 that only, pass 2 the picture only)
+        cp 2
+        jr z,pxb_pic
         ld (ix+PXF_C+4),e
         ld (ix+PXF_C+5),0
         ld a,d
@@ -2736,7 +2750,8 @@ pxb_w:                          ; a write: its operation again from its source's
         ld (ix+PXF_C+1),d
         ld (ix+PXF_C+2),l
         ld (ix+PXF_C+3),h
-        call pxf_go
+        jp pxf_go
+pxb_pic:
         ld l,(ix+PXF_BX)        ; then the picture's part over the page: its x the box's + the map x's
         ld h,(ix+PXF_BX+1)      ; parity, 16 wide
         ld a,(iy+0)
@@ -2751,8 +2766,9 @@ pxb_w:                          ; a write: its operation again from its source's
         ret nc
         ld a,(ix+PXF_BB)        ; (cf2f, case 1) the page being built in its column's state: the picture kept
         or a                    ; out of the column, as gn_copy keeps every copy there (a repair's picture in it
-        call nz,pxf_col         ; was never taken off: 3-pixel ghosts on map 1 once the page was shown)
-        ret nc
+        scf                     ; was never taken off: 3-pixel ghosts on map 1 once the page was shown). b6w: the
+        call nz,pxf_col         ; carry set first: else (BB 0) "or a" cleared it and the "ret nc" below left
+        ret nc                  ; before the picture, so no write's repair drew the projectile again since cf2f
         ld a,(iy+3)
         and 15
         call pv_kr              ; D = its first row with pixels, E = its rows
@@ -2969,4 +2985,128 @@ pxf_max:                        ; HL = the greater of HL, DE (signed)
         pop hl
         ret p
         ex de,hl
+        ret
+
+; --- (b6v) gn_copy's page being built while map 2's van has two pages (vf_on, msx/gncopy.asm): the hidden page
+; (d_page ^ 1, at d_base). Z: DE = d_base, A = that page, the copy goes on. NZ: the van's job draws the hidden page
+; within vf_ux..vf_uh (vf_job) and the copy meets that rectangle: it is left out (the scratch's background there is
+; the page shown's, not the van's picture being drawn), its part on the page kept in VF_DL as inclusive bounds (x0,
+; x1, y0, y1; the last entry grows once all are taken), and the job's last step copies it from the page shown,
+; outside its rectangle (msx/van.asm vf3). gc_* as gn_copy has them; BC, HL spent
+x_vf_hcopy:
+        ld de,(d_base)
+        ld a,(vf_job)
+        or a
+        jp z,vfh_go
+        ld hl,(gc_x)
+        or a
+        sbc hl,de               ; HL = its page x (signed)
+        push hl
+        ld a,(gc_w)
+        ld c,a
+        ld b,0
+        add hl,bc
+        dec hl                  ; its last column
+        ex (sp),hl
+        ld a,h                  ; x0 = max(its first, 0); none on the page past 255
+        or a
+        jr z,vfh1
+        jp p,vfh_pop
+        ld l,0
+vfh1:
+        ld b,l                  ; B = x0
+        pop hl
+        ld a,h                  ; x1 = min(its last, 255); none on the page before 0
+        or a
+        jr z,vfh2
+        jp m,vfh_go
+        ld l,255
+vfh2:
+        ld c,l                  ; C = x1
+        ld a,(vf_ux)            ; against the job's columns [ux, ux + uw)
+        ld e,a
+        ld a,c
+        cp e
+        jr c,vfh_go
+        ld a,(vf_uw)
+        add a,e
+        jr c,vfh3
+        ld e,a
+        ld a,b
+        cp e
+        jr nc,vfh_go
+vfh3:
+        ld a,(gc_y)             ; and its lines [uy, uy + uh): D = y0, E = y1
+        ld d,a
+        ld a,(gc_h)
+        add a,d
+        dec a
+        ld e,a
+        ld a,(vf_uy)
+        ld h,a
+        ld a,e
+        cp h
+        jr c,vfh_go
+        ld a,(vf_uh)
+        add a,h
+        ld h,a
+        ld a,d
+        cp h
+        jr nc,vfh_go
+        ld hl,vf_dn             ; (met: kept)
+        ld a,(hl)
+        cp VF_DN
+        jr nc,vfh_grow
+        inc (hl)
+        add a,a
+        add a,a
+        ld l,a
+        ld h,0
+        push de
+        ld de,VF_DL
+        add hl,de
+        pop de
+        ld (hl),b
+        inc hl
+        ld (hl),c
+        inc hl
+        ld (hl),d
+        inc hl
+        ld (hl),e
+        or 1
+        ret
+vfh_grow:
+        ld hl,VF_DL+4*VF_DN-4
+        ld a,b
+        cp (hl)
+        jr nc,vfg1
+        ld (hl),a
+vfg1:
+        inc hl
+        ld a,c
+        cp (hl)
+        jr c,vfg2
+        ld (hl),a
+vfg2:
+        inc hl
+        ld a,d
+        cp (hl)
+        jr nc,vfg3
+        ld (hl),a
+vfg3:
+        inc hl
+        ld a,e
+        cp (hl)
+        jr c,vfg4
+        ld (hl),a
+vfg4:
+        or 1
+        ret
+vfh_pop:
+        pop hl
+vfh_go:
+        ld de,(d_base)
+        ld a,(d_page)
+        xor 1
+        cp a
         ret

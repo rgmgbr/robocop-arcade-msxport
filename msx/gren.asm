@@ -335,6 +335,9 @@ gju3:
         jp nc,gj_off
         ld (gn_uh),a
 gj_go:
+        ld a,(vf_win)           ; (b6v: not while map 2's van's flip waits for its VBL)
+        or a
+        jp nz,gj_wait
         ld hl,(gn_ux)           ; (ED-209's picture's job over its union: it waits, test70)
         ld a,(gn_uw)
         call eg_meet

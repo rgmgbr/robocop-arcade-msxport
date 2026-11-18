@@ -24,8 +24,9 @@ gi_r:
         call tc_init            ; (the tile cache: tiles come in as the scroll wants them)
         ld hl,map_set           ; the map's set: its palette, its pictures' banks, the field caches' slots
         call far4_go            ; (msx/far4.asm x_map_set: after tc_init, before screen_init)
-        ld hl,scr_init          ; (msx/scrinit_far.asm, in the set-up bank FAR4 since room r1)
-        call far4_go
+        ld a,FAR7_BANK          ; (msx/scrinit_far.asm, in FAR7 since b6v: FAR4's room went to item D)
+        ld hl,scr_init7
+        call far_go
         call map_load
         call v_init             ; (the camera's start, the view's rows, R#23)
         xor a                   ; the lifts (maps 2-7: msx/lift_far.asm)
@@ -101,8 +102,9 @@ gi_lt:                          ; (msx/bikevdp.asm ld_mir; docs/F5_DESIGN.md 2.4
         error "msx/gameinit_far.asm: ldtab moved: tools/gate/mask_logic.txt masks MAPRAM+512 .. +767"
         endif
 gi_cr:
-        ld hl,spr_init          ; (the sprite tables: msx/sprinit_far.asm, in FAR4 since room r1)
-        call far4_go
+        ld a,FAR7_BANK          ; (the sprite tables: msx/sprinit_far.asm, in FAR7 since b6v)
+        ld hl,spr_init7
+        call far_go
         ld hl,cmd_tile0
         ld de,cmd_t
         ld bc,15
@@ -456,6 +458,7 @@ v58_start:
         ld bc,00319h            ; R#25: SP2 + MSK
         call wrreg
         xor a
+        ld (d_page),a           ; (b6v: map 2's van's two pages leave it 1 at times; R#26's page bit while vf_on)
         ld (col_lo),a
         ld c,0
 v58s1:
