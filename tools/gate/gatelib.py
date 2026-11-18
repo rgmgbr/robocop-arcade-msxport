@@ -302,17 +302,17 @@ def tl_maps(path: str) -> list:
 
 
 def tl_texts(path: str) -> list:
-    """Whether the texts between the rounds hold the palette at each VBL of a timing log (tl.tcl's "T1"
-    after the map: from x_rt_stage or x_rt_intro to the VBL after x_tx_off; False where an older log has
-    none)."""
+    """The times of the VBLs at which the texts between the rounds hold the palette (tl.tcl's "T1" after the
+    map: from x_rt_stage or x_rt_intro to the VBL after x_tx_off; none in an older log). A caller places
+    them with tl_pos, as the events."""
     if not os.path.exists(path):
         raise GateError("no timing log %s" % path)
     out = []
     with open(path) as f:
         for line in f:
             p = line.split()
-            if p and p[0] == "V":
-                out.append("T1" in p[3:4])
+            if p and p[0] == "V" and "T1" in p[3:4]:
+                out.append(int(p[1]))
     return out
 
 
