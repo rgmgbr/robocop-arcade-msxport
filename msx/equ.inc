@@ -147,6 +147,8 @@ pc_init:   equ FAR_AT+3        ;   (main's picture) the masks of the set being w
 bk2_ai:    equ FAR_AT+6        ;   (b5b, msx/isr.asm bk_ai_x) the motorcycle's tick in maps 2-7 (msx/bike2.asm)
 scr_init7: equ FAR_AT+9        ;   (b6v: x_game_init through msx/isr.asm far_go; FAR4's until then) the screen's
 spr_init7: equ FAR_AT+12       ;   set-up, the sprite tables (msx/scrinit_far.asm, msx/sprinit_far.asm)
+rt_stage7: equ FAR_AT+15       ;   (b6g: msx/far2.asm x_flow_go, x_game_init) the texts between the rounds:
+rt_intro7: equ FAR_AT+18       ;   the clear's, the next round's intro (msx/rtext.asm)
 vb_tick:   equ FAR_AT          ; msx/far8.asm's (FAR8_BANK, map 2's boss bank: st_bbank; F5's b6, moved from
 vb_feed:   equ FAR_AT+3        ;   FAR7 by b6b): the van's tick, its job's step (msx/van.asm, through bb_call),
 van_wo:    equ FAR_AT+6        ;   a passenger's way out of it (msx/enemies.asm en_step)

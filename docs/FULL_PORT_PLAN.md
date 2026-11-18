@@ -2784,6 +2784,29 @@ FAIL: 21 PASS, 5 FAIL, 4 parted, each judged below.
   waits a rider).
 - Cost of the van so far: 1.35M tokens of the approved 1.0-1.6M.
 
+**b6g item 0 (2026-11-17): the texts between the rounds (ST-01, EN-04; the user's "está faltando o texto entre a
+troca de fases").**
+- After a clear (maps 1-6), the arcade's `stage_text` typed on black (msx/rtext.asm in FAR7, through FAR2's
+  x_flow_go): map 1's "Good Job ROBOCOP!" / BONUS "10000" / "Standby for next call.", map 2's "ROBOCOP upholds the
+  law." / "Order is maintained." / BONUS "20000" / "Standby for next call.", maps 3-6's from the same table; BONUS's
+  tall red digits (palette 3's tiles, (230, 17, 56) as (7, 1, 2) in entry 13), the texts' white (6, 6, 6) in entry
+  14; then the clear's points; then the next round's `intro_text` (maps 2-7: map 2's "Disturbance in old town." /
+  "Restore law and order!"), and PLAYER 1 READY? in the frame after its last (x_game_init). Round 1's intro stays
+  the front's riot text. A character a VBL behind the cursor (2 VBLs on, 2 off), a line's cursor cells cleared in
+  the next line's first frame, 32 VBLs of cursor after the last line, 6 black frames after the closing; an attack
+  ends a text after its fifth character. The records and glyphs come from the program and the char ROM
+  (tools/msxfront.py rounds: build/conv/rounds.bin, the blob RTX, 2,912 bytes, bank 189; `make front`).
+- The intro's white goes into PAL_RAM's entry 14 (stage 1's set: its grades copied there first); x_tx_off now puts
+  the map's whole palette back before the shutter opens (entry 11 as before, entry 14 too: checked in play).
+- **Measured** (openMSX 22, a dump every VBL from x_flow_go to READY?, tools from build/archive/m2/f5/b6g.md; MAME
+  every frame, build/m2/f5/b6g/mame/clear1): on the Expert, the HB-F1XDJ and the FS-A1GT, map 1's text (89 frames
+  from the closing's black: MAME 5502-5590) and map 2's (116 frames: MAME 10377-10492) equal MAME's frame for frame
+  (the characters in each row, the cursor's cell; the lit pixels 40,448 of 40,448 in the full text's frame), and
+  map 2's intro to READY? (79 frames: MAME 5603-5681) too; the cursor's blink phase differs in some (the arcade's is
+  its $FF800A's, a count of all its frame waits). The score: 10,000 after map 1, 30,000 after map 2 (no shot).
+- **Not as the arcade:** the black between the clear's text and the next intro is the next round's set-up with the
+  display off: 80 frames on the Expert, 77 on the HB-F1XDJ, 61 on the FS-A1GT, against MAME's 13.
+
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
