@@ -3188,6 +3188,33 @@ build/archive/m2/f6/f6.md).**
   hooks in shot_new and shot_hit: the next step makes fixed-code room first.
 - The lift's tick runs before the drum's (bk_tick_d), so that the drum's stays a fall-through: no deeper stack.
 
+**F7b MERGED (2026-11-18, the main thread's review): 8396c48.** F7b cost 597k tokens, 261 calls.
+- **The review's fix (40be1fd):** df_meet, in the fixed code, runs on every map, and F7b's version read the lift's flag
+  at LVD+12. On map 1, LVD lies over the map's words (MAPRAM holds map 1's whole map), so the flag read 25h there.
+  Its box (map x 37, page lines 38-59, width 0) could hold a grenade's, an explosion's or the motorcycle's job while
+  their box covered that spot. The flag is now LV_ANY at pg_nojump+3 (E2FFh, free), zeroed at every map's start
+  (gi_go); the gate's logic mask leaves it out (`@pg_nojump+3..pg_nojump+3`). The ROM against F7b's gated one: 2 bytes
+  of the fixed code, FAR5's two writes, FAR2 3 bytes longer.
+- Main's builds after the merge (`make m27lift`, `make rom TAG=93` and its cheat build) are the gate's:
+  game_test93.rom 9bd6b7d4..., game_test93_cheat.rom a6794e77... (build/f7b/roms_m). `make test` 123 OK (4 skipped).
+- **The gate**, run again on the merged build (build/f7b/gate_m against ref_f7a): FAIL, 22 PASS, 3 FAIL, 5 parted.
+  Judged:
+  - The partings, all at known VDP gates: e_n1 at bm_on (tick 451), e_n2 (337) and x_n2 (343) at bm_on, e_n5 (504) and
+    x_n1 (551) at the field slot being erased. x_n3, x_n5 and e_n3 are equal over every tick. Their cause is F7b's
+    per-tick timing (lv_tick's test, the two-box df_meet), which moves the VBL phase (I).
+  - The pace on identical courses (each replay up to its parting, against the base's record): -1.1 % to +1.7 % (x_n3,
+    1,040 ticks: +1.7 %).
+  - The speed, holds and stops FAILs compare parted courses:
+    - e_m5 and x_m5: from 145 s, the reference's RoboCop stands at rx 962 while the new run's walks on and scrolls.
+      e_m5's last window is 18.4 % under in ticks a second.
+    - x_m3, 6.1 % under (the same as F7b's own run): RoboCop's place matches at most half-seconds, but the run's state
+      differs from 119.5 s (a countdown 4 apart at 139 s). The deficit lies at 138-148 s, while he stands at the map's
+      left end.
+    - The map 1 rows part at 24-30 s (2 px), as in F7b's run.
+  - **GATE REF NOW `ref_f7b_omsx22.tsv`** (from build/f7b/gate_m).
+  - negctl was not run. The harness's changes (checkframe's lift model, map 4 only; one masked byte) touch no
+    control's scene. It is due with F7c's harness changes.
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
