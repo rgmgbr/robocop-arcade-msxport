@@ -6,7 +6,10 @@ Each write is placed on the raster (gatelib's grid) and counted by where it land
   - the vertical blank (display lines 212-261) and the split's blank lines 200-202: never seen;
   - line 199 past its active area: never seen;
   - a shown line (0-198, 203-211) while R#1's display bit is off for that line (an R#1 write acts from
-    the next line: the write's own line still has the old bit): not seen;
+    the next line: the write's own line still has the old bit): not seen. The bit before the log's first
+    R#1 write is the header's (tl.tcl writes R#1 as it was when the log began; b6k: a log begun inside a
+    round change's set-up, the display off since fx_restart, had its set-up's writes counted as shown),
+    on for a log without one;
   - A SHOWN LINE WITH THE DISPLAY ON, or line 199 inside its active area: a glitch. The gate fails on
     any; the first of each log are listed (frame, line, tick, the write).
 The log's first frame is partial and left out. On a shown line the whole line counts as active.
@@ -20,7 +23,7 @@ import sys
 from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from gatelib import BLANK, PLAY_END, active, h_of, is_at_once, run_main, short, tl_events, tl_map_fault, verdict  # noqa: E402
+from gatelib import BLANK, PLAY_END, active, h_of, is_at_once, run_main, short, tl_events, tl_map_fault, tl_start, verdict  # noqa: E402
 
 SHOWN = "shown line, display on"
 PLACES = ("vblank 212-261", "blank 200-202", "line 199 past its active area", "shown line, display off", SHOWN)
@@ -30,7 +33,8 @@ def analyse(path: str) -> tuple:
     evs, _, _, _ = tl_events(path)
     evs.sort(key=lambda e: e[6])
     r18 = 0
-    bl_last, bl_prev, bl_at = 1, 1, (-1, -1)
+    bl0 = (tl_start(path).get(1, 64) >> 6) & 1
+    bl_last, bl_prev, bl_at = bl0, bl0, (-1, -1)
     c, shown = Counter(), []
     for k, ln, x, kind, num, val, _ in evs:
         if kind == "R" and num == 18:

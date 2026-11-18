@@ -8,7 +8,7 @@
 # hp_on, vp_on and st_on are a scene's EXTRA script (gt_scene): the same run, one more log.
 
 # wt_go ROM MACHINE TAG: the checks' watchers proved alive, on a Z80 machine (the turbo R's S1990
-# spaces the R800's VDP accesses itself). At 30 s (map 1 in play: the display and the sprites on) a
+# spaces the R800's VDP accesses itself). At 30 s (33.1 s with the holds: map 1 in play, the display and the sprites on) a
 # routine put in RAM at MAPRAM takes the CPU: with the sound bank mapped (BANK_8000) it reads the first
 # address of the MSX Pico+ rule; with the interrupts on it writes a port 99h pair; then, with them
 # off, it writes VRAM 1,920 times back to back (12 T-states apart: a few of each hundred come before
@@ -23,8 +23,8 @@ proc wt_run {} {
     rg_ram_random 1
     gt_checks_on
     rg_keys {6.0 A 6.3 -}
-    after time 30 wt_take
-    after time 30.3 wt_end
+    after time [gt_mv 0 30] wt_take
+    after time [gt_mv 0 30.3] wt_end
 }
 proc wt_take {} {
     set ::wt_at [L MAPRAM]
@@ -77,7 +77,8 @@ proc fr_dump {name} {
 # p1_go ROM MACHINE TAG SEED: map 1 from power-on, the game started and RoboCop standing, to 26 s, with
 # the checks. At each pass of the light's row loop (props.asm anu5) a line into TAG_light.txt: the time,
 # the bank at A000h (sha), the phase, HL (the row's source), DE (its VRAM address A13-A0), an_hi
-# (A16-A14), B (the rows left) and the AN_NB bytes the CPU sees at HL. Dumps at 20.5, 21.5, 22.5, 24 s.
+# (A16-A14), B (the rows left) and the AN_NB bytes the CPU sees at HL. Dumps at 20.5, 21.5, 22.5, 24 s
+# (test92's seconds, moved by the holds: 23.6, 24.6, 25.6, 27.1 s; the end 29.1 s).
 proc p1_go {rom machine tag seed} {
     gt_begin $rom $machine $tag [list p1_run $seed]
 }
@@ -88,8 +89,8 @@ proc p1_run {seed} {
     set ::p1_f [gt_open ${::gt_tag}_light.txt]
     set ::p1_n 0
     debug set_bp [L anu5] $::gt_code p1_hit
-    foreach t {20.5 21.5 22.5 24.0} { gt_dump_shown $t [gt_dump_name $::gt_tag $t] }
-    after time 26 {gt_must $::p1_n "pass of the light's loop (anu5)"; gt_end "light=$::p1_n"}
+    foreach t [gt_mv 0 20.5 21.5 22.5 24.0] { gt_dump_shown $t [gt_dump_name $::gt_tag $t] }
+    after time [gt_mv 0 26] {gt_must $::p1_n "pass of the light's loop (anu5)"; gt_end "light=$::p1_n"}
 }
 proc p1_hit {} {
     incr ::p1_n

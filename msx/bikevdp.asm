@@ -933,7 +933,19 @@ bkf1:
         jr nc,bkf2
         ld a,(bp_in)            ; (but inside a page build its commands one after another, the VDP never
         or a                    ; idle in it: the build longer by the job's VDP time only, F5's b3b)
-        jr nz,bkf1
+        jr nz,bkf3
+        ret
+bkf3:                           ; (b6k) on maps 2-7 no more: it took about a tenth of the Z80's time at map 2's
+        ld a,(st_map)           ; hostage pair on the V9938; the next feed_step or pump issues the next step, the
+        cp 2                    ; build parked till the job's end as before. Map 1 keeps it: its bike's jobs
+        ret nc                  ; without it held the camera 22 passes more in its first 20 s
+bkf4:
+        call vdp_busy
+        rrca
+        jr nc,bkf2
+        ld a,(bp_in)
+        or a
+        jr nz,bkf4
         ret
 bkf2:
         ld a,(ed_job)

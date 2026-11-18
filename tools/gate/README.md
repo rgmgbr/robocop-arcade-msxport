@@ -277,6 +277,22 @@ Tags are `<machine>_<run>`: `e` Gradiente_Expert20 (MSX2), `x` Sony_HB-F1XDJ_128
 Panasonic_FS-A1GT (turbo R), `c` C-BIOS_MSX2, `p` C-BIOS_MSX2+. Each run is a freshly powered machine
 with random RAM (the seed), the Z80 at 3,579,545 Hz, unthrottled.
 
+**The user's longer holds (b6k, 2026-11-18).** The table gives test92's seconds; the runs now take them moved
+by the holds the user ordered for reading time (b6j, 625433c): map 1 starts 184 VBLs (3.071 s) later (the
+intro story's four pictures 30 VBLs more each, the riot's text 64 more), and a map after N forced clears N x 128
+VBLs (2.136 s) later again (the clear's text and the next intro, 64 more each). The inputs (the keys after
+the start press, the forced clears, the cheat chain's second F5) move by these exact VBLs (gate.tcl
+`gt_late`), so the game meets them where it met them before; the dumps, windows, logs and ends by the same
+shifts rounded to 0.1 s (queue.tcl `gt_mv`, report.py `WINDOWS`): map 1's dumps at 27.1-99.1 s and its windows
+23.1-43.1 and 43.1-103.1 s, to 133.1 s (the turbo R's last dump 102.1 s: its new game's story too); map 2's
+dumps at 53.2-67.2 s, its window 35.2-68.2 s, its log from 27.6 s for 2,428 frames; map 3's 69.3-83.3 s,
+48.3-89.3 s, from 45.2 s for 2,528; map 5's 69.5-99.5 s, 63.5-101.5 s, from 59.3 s for 2,428 (a log begun
+inside a round change starts as early as before its second text and ends where it ended); the light's dumps
+at 23.6, 24.6, 25.6 and 27.1 s, to 29.1 s; the watchers at 33.1 s. A run started at round 2, 5 or 7 (the
+records' m2kr, m3t, m5t) shows that round's intro after the story too: 64 VBLs more (248 in all); the records
+end at 133.1, 104.1, 74.1 and 89.1 s. A timing log's first line gives R#1 as it was when the log began (`# start R1=<v>`): immscan.py
+takes the display bit from it until the log's first R#1 write.
+
 | Run | Machines (seeds) | What it does | Logs |
 |---|---|---|---|
 | `m1` | e 11, x 22, g 33, c 44, p 55 | map 1's shooting walk (tools/openmsx_walk.tcl) to 130 s; dumps at 24-96 s every 6 s (the turbo R: 24-60, 66, 96 s) | ticks, pics, mus, log, hold, dumps |
