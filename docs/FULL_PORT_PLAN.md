@@ -3568,6 +3568,42 @@ build/archive/m2/f7/f7g2.md).**
 - **Left:** a path that costs maps 1-2 nothing. The slab's hold on the street slot goes with $21, $1A, $1B and the
   slab's home.
 
+**F7g MERGED (2026-11-19, the main thread's review): 4fe2d1d.** Map 4's jet-pack troopers ($08) and junk slab ($12),
+and the left-edge rule on maps 3-7. The real spend, from the transcripts: F7g and F7g2 (one agent, the second a
+resume) 291 calls, output 0.29M, cache writes 1.2M, cache reads 105M; F7g3 (a fresh agent) 101 calls, output 0.13M,
+cache writes 0.22M, cache reads 13.5M. (The notifications' token figure is the agent's final context, not its spend.)
+- **The review:**
+  - msx/budget.asm en_rows: with st_ecut 20h (maps 1-2) the edge test is the merged `cp 0E0h` exactly; with 0Fh (maps
+    3-7) a box at x -16 or less, wholly left of the plane, takes no entry. +10 T an EC box, +6 T a hidden box.
+  - st_ecut at E2FEh was free (lab 94's lab_cy keeps E2FDh); stage_set writes it by st_map. The lab 77 code in
+    msx/enemies.asm is built only in that lab.
+- Main's builds after the merge (`make m27enemies`, `make rom TAG=93` and its cheat build) are F7g3's gate's:
+  game_test93.rom 00942617..., game_test93_cheat.rom e3ebec2a.... `make test` 123 OK (4 skipped). iCloud had evicted
+  899 files of build/ (dataless; the sfx step read build/mame/sfx/sound.wav as empty): `brctl download` brought them
+  back.
+- **The gate** (F7g3's run, build/f7g/g3/gate): FAIL, 23 PASS, 3 FAIL, 4 parted, judged:
+  - e_n1 (tick 444) and x_n1 (448) part at bm_on, the crates' redraw gate: the edge test's few T moved map 1's timing;
+  - e_n2 (338) is the known parting from EN2's two new entries; e_n5 (404) a gunman waiting for a field slot (map 5
+    takes the rule);
+  - the pace on the shared courses (the time to the last shared tick, new against base, from the *_st.txt logs):
+    e_n1 -0.246 %, x_n1 -0.396 %, e_n2 -0.143 %, x_n2 +0.021 %, e_n3 +0.378 %, x_n3 -0.442 %, e_n5 +0.066 %, x_n5
+    -0.498 %: maps 1 and 2 are not slower;
+  - the three FAIL rows (speed, the V9938's holds, stops) compare parted time-scripted courses (e_m1, x_m3, p_m1,
+    c_m2, e_m5).
+
+  **GATE REF NOW `ref_f7g_omsx22.tsv`** (from build/f7g/g3/gate/out).
+- **Open:**
+  - the boss fight's top lines (ex_04681, 66 px at y 0-7; the earlier gt_04985 and hb_05478): F7h1;
+  - the Expert's ex_00576 (2 px) and ex_02293 (9 px at y 0-1);
+  - weapon 3's comet at the left edge (lab 77) and ex_00519: likely checkframe reading RAM ahead of the picture shown
+    (I), not settled in play.
+- **Left for map 4:**
+  - the slab's own home (it holds the street slot 728-744 ticks while 27 street records wait);
+  - $21, $1A, $1B, and projectile type 3's comet;
+  - F7h1 (the fight: the user's tests without INVULN, the top lines, his state-3 frames, the claws in front);
+  - F7h2 (the death's explosions and the arrest);
+  - the audit and the speed.
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),

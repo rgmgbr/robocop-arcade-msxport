@@ -90,6 +90,11 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   against ref_cf4b was FAIL (22 PASS, 4 FAIL, 2 parted), each difference judged in docs/FULL_PORT_PLAN.md, "b4f
   MERGED": map 1's x_m1_042, the ITEM marker's top row, on a course moved by timing (open: product or model); map
   2's start +50 ms (the set-up upload); holds and stops from D's VDP timing.
+  `ref_f7g_omsx22.tsv`: main's build after F7g (4fe2d1d: map 4's jet-pack troopers and junk slab, the left-edge rule
+  on maps 3-7; game_a1.rom 00942617..., its cheat build e3ebec2a..., openMSX 22.0; build/archive/m2/f7/f7g.md,
+  f7g2.md and f7g3.md, run build/f7g/g3/gate/out). Its verdict against ref_f7f was FAIL (23 PASS, 3 FAIL, 4 parted),
+  judged in docs/FULL_PORT_PLAN.md, "F7g MERGED": map 1's partings at bm_on, e_n2's EN2 parting, e_n5's field slot;
+  the pace on the shared courses -0.50 % to +0.38 %; the FAIL rows compare parted courses.
   `ref_f7f_omsx22.tsv`: main's build after F7f and F7f2 (02bfd82: map 4's boss set, the boss point's eviction, map
   2's van's too; game_a1.rom f83b9e11..., its cheat build 22fc8d35..., openMSX 22.0; build/archive/m2/f7/f7f.md and
   f7f2.md, run build/f7f2/gate/out). Its verdict against ref_f7e was PASS (30 PASS, 0 FAIL, 0 parted); the gate's
@@ -285,7 +290,7 @@ them in the shell.
    and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
    glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_f7f_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_f7g_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference
