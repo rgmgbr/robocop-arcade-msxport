@@ -46,7 +46,10 @@ rc3:
         jr z,st_knock
         cp 4
         jp z,st_dying
-        ret
+        dec a                   ; (F7f) state 3 (player_st3 $17DF4): held by map 4's claws, msx/st3.asm in FAR10
+        ret nz
+        ld hl,st3_10
+        jr kb_far
 
 ; state 5 (player_st5 $190EA), the stage's end: no control, no touch; he holsters his gun, the whole-
 ; body frames $38-$47, the step r_walk ($FFB24C) set on the arcade's time by msx/ed209.asm ed_clear

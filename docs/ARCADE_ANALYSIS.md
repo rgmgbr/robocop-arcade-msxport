@@ -1792,6 +1792,46 @@ spawned just before her, under one trigger (obj_spawn, REA).
   - MAME (map 4): both groups at frame about 660; v1 drove in at 0.5 px a tick while its riders threw;
     v1 destroyed at about 1020, v2 (after a missed grab) at about 1440; the end states from 1680, $29
     at 2100.
+  - (F7f, REA: obj_22 and its actions, v22_group, v22_dead, v22_drop_arm, obj_23, v23_carry, obj_24, v24_snap,
+    v24_catch, v24_hold, boss4_spawn; the tables read) the vehicle's speeds: the drive in $AAA4 (v1 -0.5, v2 +0.5);
+    out by the cycle +$3A 1-3 $AB44 (v1 -0.5, -0.5, -1.0; v2 +0.5, +1.0, +0.5) and back $AC14 (the same, the other
+    way). Act 2 starts its turn ($FFB780 0 becomes 1), the riders' hold off (+$45 0); act 3 runs only on its turn and
+    stops 96 px from home (160 with the partner dead, its pointer cleared by v22_dead), then 64 ticks still (act 4),
+    then back (act 5) to home: the riders hold (+$45 1) and the turn passes while the partner lives. The tracks'
+    frame steps every other tick while vx is not 0. The grab ($ACEE, acts 3-5, grabs on): RoboCop within 2 px of
+    x -48 (v1) or +48 (v2): vx saved in +$3C, vx 0, +$19 2, +$3B 1 (its actions stop while +$3B).
+  - v22_group: the riders take the vehicle's speeds and +$47 = its +$45; the claws its vx and flash, and (no grab under
+    way) their action = its +$19; the arm its vx and flash, and its vy (0) unless a grab is under way or its grabs
+    are off. The arm (obj_23): 1 vy 4.0; 2 down while its y <= his y - 48 (grabs off: the vehicle's y - 40), then
+    within 4 px of his x the claws' action 3 (the catch), else 3: vy -2.0; 4 up till its y <= the vehicle's y - 88:
+    grabs on, the vehicle's vx back, +$3B 0, +$19 1; grabs off, down again (it bobs). The claws (obj_24) act only
+    on their vehicle's turn (+$14 + 1 = $FFB780): 1 and 2 the snap, 1.5 a tick ($B036: -1.5 or +1.5 by (+$14 ^
+    variant - 1); $B03E the other way) till 17 px (11 moves), then back as far, the close's first move in the open's
+    last tick; at a grab's end (action 2) claw v1 starts its arm (action 1); 3 the catch: $FFB3C6 |= 2, $FFB3C8 the
+    arm's x less his; 4 the hold: x = the arm's x + $B1AC[windows won & 3] (group 1: claw v1 +10, +15, +22, +13;
+    claw v2 -12, -16, -24, -15; group 2: -12, -17, -25, -17 and +9, +14, +21, +17), sound $0E when the index
+    changes; his escape (bit 5): +$47 1 (grabs off for good), the vehicle's vx back, the arm up, both claws
+    destroyed (obj_damage_direct).
+  - Its death: v22_dead (the riders killed by obj_damage, the claws destroyed, +$27 0, the turn the other's), then
+    the death script $50BC ($4FB8 + 4 x $22): 32 pairs (F2: an explosion, then 2, 4 or 6 ticks: 86 ticks), the arm
+    removed after the fourth pair (v22_drop_arm: +$18 4, +$1A 0). The riders ($1D v2, thrower_act2 $A912): a throw
+    stops at frame 5 while +$47 (their vehicle parked), the script still counting; riding (+$23 bit 0) obj_1d puts
+    the carrier's speeds back after the action, +$27 3 (4 when dying).
+  - RoboCop's state 3 (player_st3 $17DF4): his frames $1C (legs; $1D when $FFB244 is 4) and $19 + windows won
+    (torsos, $1911A), no shot, no move but $FFB3C8's; $17F56 at its entry: $FFB254 0, the window's ticks and
+    presses from $17FA0 by the Difficulty (32 ticks; 6 Normal, 4 Easy, 8 Hard, 10 Hardest); FUN_17FA8 each tick: a
+    window lost takes a won one back, or with none won 4 energy (his flash $FFB25C 2) or, at 4 or less, his life
+    (state 6, $FFB254 FFh); three won: bit 5 (escaped) and state 0. touch_loss ($599C by type) 4 for $22, $23, $24;
+    knock_dist ($596E) 32.
+  - (F7f2, REA read_bytes) the arm's and claws' boxes (dx, dy, half width, half height; x mirrored for v2): the arm
+    $D144 (type $23's hit boxes, $D334 + 4 x $22): (0, -8, 16, 8) and (8, -48, 8, 48); claw frame 1 $D162: (8, -16, 8,
+    16), frame 2 $D16C: (-8, -16, 8, 16). Their touch boxes ($CCD0 + 4 x $22 = $CD58) point at the same $D144. $4CC8
+    is 0 for $23 and $24: a shot of his that meets them is spent there, no damage (sound $1D by sound_class); the
+    arm touches him with them while its vehicle's grabs are off (+$27 3, the bobbing arm), loss 4, knocked 32.
+  - The hit flash's colours (map 4's palette dump, build/mame/stagepal4): object palette 15 is greens, pens 1-15
+    (0, 230, 0), (0, 208, 0), (0, 195, 0), (0, 176, 0), (0, 159, 0), (0, 142, 0), then the same steps again; by the
+    converters' rule (tools/msxbike.py colours: map 4's entries as shown, LAB_W, the lightness guard) each is
+    nearest to map 4's entry 15 (36, 182, 36), distance 49-1307, the next entry (2 or 8) 5104 or more.
 - **Map 4's end: $29** (`obj_29` $9C5C, actions $9C72): `end4_spawn29` ($9D3C, end state 4 at its
   timer's 1) puts $29 v1 at (camera + 128 -+ 176, 607), the side away from RoboCop. 0: frame 1, sound
   $31, $FFB758 = it, vx 2.0 toward him. 1: it walks (frames 1-4, every 5 ticks) to within 48 px of

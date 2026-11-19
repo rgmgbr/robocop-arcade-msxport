@@ -3038,7 +3038,9 @@ vfh2:
         ld a,c
         cp e
         jr c,vfh_go
-        ld a,(vf_uw)
+        ld a,(vf_uw)            ; (0: the whole width, 256, map 4's boss job: F7f2)
+        or a
+        jr z,vfh3
         add a,e
         jr c,vfh3
         ld e,a

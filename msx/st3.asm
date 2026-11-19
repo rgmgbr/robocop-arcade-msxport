@@ -1,0 +1,82 @@
+; msx/st3.asm (included by msx/far10.asm; F7f): RoboCop's state 3, map 4's claws holding him (msx/boss4.asm
+; c_catch asks it); its bytes ST3 (msx/ram.inc) lie in the boss set's RAM, the tile cache's, map 4's boss fight only.
+
+; --- RoboCop's state 3 (player_st3 $17DF4, $17F56, $17FA8; msx/robocop.asm st_three through FAR10's j_st3_10): held
+; by the claws, his attack's presses counted in windows of 32 ticks (8 a window on Hard: $17FA0); three windows won
+; free him (state 0, the claws let go); a window lost: one won taken back, or with none won 4 energy (x DAMAGE_X),
+; his life at the last. He stays at the arm's x; his frames as he was caught (the arcade's $1C, $19-$1B: open)
+x_st3_10:
+        ld a,(r_f237)
+        bit 7,a
+        jr nz,s3a
+        or 080h
+        ld (r_f237),a
+        xor a
+        ld (ST3_W),a
+        ld (ST3_T),a
+        ld (ST3_P),a
+        ld a,DIFF               ; (by the Difficulty: 4 Easy, 6 Normal, 8 Hard, 10 Hardest)
+        ld hl,st3_need
+        add a,l
+        ld l,a
+        jr nc,s3n
+        inc h
+s3n:
+        ld a,(hl)
+        ld (ST3_N),a
+s3a:
+        ld a,(joy_new)
+        bit 4,a
+        jr z,s3b
+        ld hl,ST3_P
+        inc (hl)
+s3b:
+        ld hl,ST3_T
+        ld a,(hl)
+        inc a
+        cp 32
+        jr nc,s3w
+        ld (hl),a
+        ret
+s3w:
+        xor a
+        ld (hl),a
+        ld hl,ST3_P
+        ld a,(hl)
+        ld (hl),0
+        ld hl,ST3_N
+        cp (hl)
+        jr nc,s3won
+        ld hl,ST3_W             ; lost: a window won taken back
+        ld a,(hl)
+        or a
+        jr z,s3loss
+        dec (hl)
+        ret
+s3loss:                         ; (his loss as a touch's, robo_loss: none in a cheat build with INVULN; his flash)
+        ld a,4*DAMAGE_X
+        call robo_loss
+        ld a,(r_energy)
+        or a
+        ret nz
+s3die:                          ; (4 or less left: his life)
+        ld a,0FFh
+        ld (ST3_W),a
+        ld a,6
+        jr s3go
+s3won:
+        ld hl,ST3_W
+        inc (hl)
+        ld a,(hl)
+        cp 3
+        ret c
+        ld a,1
+        ld (ST3_E),a
+        xor a
+s3go:
+        ld (r_next),a
+        ld hl,r_f236
+        set 6,(hl)
+        ret
+st3_need:  db 4, 6, 8, 10       ; $17FA0's presses by tools/spawnlist.py's DIFF (0 Easy, 1 Normal, 2 Hard, 3 Hardest)
+
