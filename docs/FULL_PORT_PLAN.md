@@ -3447,6 +3447,31 @@ build/archive/m2/f6/f6.md).**
   (TAG=113: one byte differs from TAG=93). It carries weapon 3, the rifle sniper and its drop, weapon 3 in D, and
   F7e's two fixes. The rifle's and weapon 3's previews go beside it.
 
+**F7f (2026-11-19): map 4's boss set, playable, its pictures not yet exact everywhere (branch f7f; report
+build/archive/m2/f7/f7f.md).**
+- **In (V, REA and the labs):** the boss point (camera x $700 with y 384, every lock), the set-up (the arena's band
+  from the tile cache into page 2, the pieces of tools/msxboss4.py into page 2 and page 3's lines free in map 4,
+  the two pages on), boss4_spawn at T + 63 with the boss tune; the two $22 with obj_22's six actions and the turn,
+  the tracks, the grab, the arm ($23: down 4.0, up 2.0, its bob with grabs off), the claws ($24: the snap, the
+  catch, the hold by the windows won), the four riders ($1D v2 run as enemy blocks: their throw, its hold at frame
+  5, their deaths through the slot up high), the cab's window hit by his shots and punch (20 each on Hard), the
+  touch (4 x DAMAGE_X, knocked back 32), 2,000 points, the claws 400 each at his escape, v22_dead and the 86-tick
+  death script (the arm gone after its fourth pair), the ENEMY bar the stronger one's. RoboCop's state 3
+  (player_st3: presses in 32-tick windows, 8 on Hard; three won free him; a window lost with none won costs 4 x
+  DAMAGE_X or his life) in msx/st3.asm (FAR10). Both vehicles gone: the clear, then map 3.
+- **Pictures:** msx/van.asm's two-page job in FAR11 (map 4's boss bank): above world y 512 the sky by HMMV, below it
+  page 2's band by HMMM, the pieces LMMM cut to the union and split at the ring's line 255; a cycle draws each group
+  its hidden page lacks, then one flip; the pieces' table in FAR10, read at 8000h. tools/checkframe.py models the
+  set from each page's record.
+- **Not in:** the explosions of the death script (the vehicle vanishes at its end), RoboCop's state-3 frames ($1C,
+  $19-$1B: he keeps the pose he was caught in), his shots stopped by the arm and the claws, the bobbing arm's
+  touch, the arrest ($29, map 4's own end states).
+- **Open faults (the labs, build/f7f/lab2 and lab3):** dense dumps exact: the Expert 632 of 664, the FS-A1GT 677 of
+  1268 (most at the view's top, x 197-208, rows 0-5, through the second vehicle's turn), with a stray arm band for
+  two pictures at the drive-in on both; on the HB-F1XDJ the set-up waited for ever: the hostage taker stood 23 px
+  past the view's right edge holding the street actor's home (BKR), which the set-up waits for as map 2's van's
+  does.
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
