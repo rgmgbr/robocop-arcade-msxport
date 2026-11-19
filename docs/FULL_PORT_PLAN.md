@@ -3533,6 +3533,24 @@ build/archive/m2/f7/f7g.md).**
   writer not read); $21, $1A, $1B and projectile type 3's comet (not started); the street slot held by a slab for a
   long stretch (record 13's followed him about 900 px in one walk: a pacing question for the user).
 
+**F7g2 (2026-11-19): f7g's pictures, stack and parting checked; not mergeable yet (report
+build/archive/m2/f7/f7g2.md).**
+- **The V9958's left edge (V):** the junk slab's two invisible boxes (x -24 with EC, x -8 under the mask) count on
+  its lines, so its box in view came 9th beside RoboCop's 4 and the thrower's 2 and was dropped. A rule leaving boxes
+  at x -16 or less out of the table (2b8817d) cleared map 4 but slowed the HB-F1XDJ's map 2 replay 0.593 % (gate2
+  FAIL, 5 partings): reverted (c2aa03e). **Open.**
+- **Lab 77's comet at the left edge:** the same with the pickup's way of giving weapon 3; weapon 3's slots 57-58, not
+  a new type's. Not settled whether play reaches it. Two Expert dumps are copies under way (R#46 D0h); ex_00519 and
+  two boss-fight top-line dumps are not explained.
+- **The stack (V):** p7's 309 replayed and caught at tick 438: the PCM line routine over the music driver under
+  snd_isr, PCM_ISR and the VBL, b5c's and b6b's known path at CE9Ah; no type bank frame. STK_DEEP unchanged.
+- **The parting (V):** e_n2's drift from tick 202 (-0.133 %, faster) is EN2's two new entries: with main's blob it
+  goes. Every other shared course 0.000 %.
+- **The cost:** on the same plan main's build runs the Expert's map 4 before the boss point at 13.3 ticks a second,
+  f7g at 14.0; the HB-F1XDJ 15.8 and 16.1 (the courses part at the first slab).
+- **The slab's hold:** record 13's slab held the street slot 45-54 s (x 656 to 1565) in every walk; records 21-59's
+  street ones waited (the report lists them). A question for the user.
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
