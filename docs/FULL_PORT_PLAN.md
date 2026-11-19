@@ -3604,6 +3604,24 @@ cache writes 0.22M, cache reads 13.5M. (The notifications' token figure is the a
   - F7h2 (the death's explosions and the arrest);
   - the audit and the speed.
 
+**F7h1 (2026-11-19): map 4's boss fight finished** (build/archive/m2/f7/f7h1.md).
+- **His state-3 frames** (player_frames_st3 $1911A, REA): legs $1C ($1D crouched, $FFB244 4 kept from the catch:
+  player_st3 calls no player_aim), torso $19 + the windows won, never mirrored (D6 $8000), both lowered by player_bob
+  (0, -1 on walk phases with bit 1, -11 crouched). tools/msxsprites.py --m27 converts the 9 (three variants) as his
+  other frames are; stage 1's blob, the delta's first two banks and maps 2-7's set unchanged byte for byte. The delta
+  gains three heads (SPD_S3: its banks 2-4), each a copy of its head with ids 252-254 (the torsos) over the head's
+  copy of the lookups, which the engine reads from stage 1's head only; msx/st3.asm s3_frame maps the variant's head
+  as spr_hb and sets r_comp (r_body $1C keeps it); tools/mkrom.py rebases the heads (SPD_S3B); tools/checkframe.py
+  models them (npz ids 252-260).
+- **No INVULN, four machines** (the Expert, the HB-F1XDJ, the FS-A1GT, the C-BIOS MSX2+; random power-on RAM): hurt by
+  the vehicle's touch, the riders' grenades and lost windows in a claw; killed in the claws, the game over, the title,
+  a new game whose map 1 starts as always (spr_hb 3, the boss's RAM cleared, map 1's tune); a fight won to map 3 on
+  each. Dense dumps exact but six: the top-lines class (ex_04681's) came back in the win runs, not fixed.
+- **The claws in front of him do not fit:** 3-4 colours a row need an OR pair a half, 9 sprites a line with his 5.
+- **Speed** (boss phase to the clear, no INVULN): the Expert 15.5 ticks/s, 5.3 pictures/s, 317 ms; the HB-F1XDJ 16.4,
+  6.1, 333 ms; the FS-A1GT 27.8, 27.4, 100 ms. Stack 295 at most. **Gate PASS** against ref_f7g (30, 0 parted; pace
+  +0.000 % on every shared course).
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
