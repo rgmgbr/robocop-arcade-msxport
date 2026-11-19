@@ -3392,6 +3392,28 @@ build/archive/m2/f6/f6.md).**
   - Still to read when it is built: obj_22's speeds per action and the touch's damage, player_st3's pictures, the end
     states $9AD0-$9B6C and the text "(I got you.)" (typed in the play field: where the MSX shows it is a look
     question), $29's sound $31 (a tune or an effect in the MSX's set).
+- **The checks (V; the cheat build 4d6b8e57..., random power-on RAM; MAIN/build/f7e/lab2).**
+  - The sniper's scene with no poke before the drop (build/f7e/scripts/w11.tcl): the sniper shot, its rifle taken
+    (tick 920), weapon 3 fired as fast as a press is taken (a press every other tick) in his five aims for 400 ticks,
+    2 rounds given back 40 ticks after each last round (his last comet beside weapon 0's shot in 19 ticks, never
+    beside two), the lift, the clear (tick 1937), map 3. Pictures exact: the Expert 580 of 581, the HB-F1XDJ 552 of
+    553, the FS-A1GT 964 of 965; each one left is the shutter's dump (not play).
+  - Weapon 3 poked from map 4's start (lab1, lab2): every failing picture is either D's copy under way at the dump
+    (R#46 D0h, F7d's artefact) or the dropped rifle lying after a comet had taken patterns 55-56 (the poke's: weapon
+    3 comes only from that drop, one sniper a map), the same on main's build in the same walk (33 of 365 against 32
+    of 368).
+  - The speed, map 4 to the clear in that walk: the Expert 15.8 ticks a second, 9.2 pictures, the longest gap 317 ms;
+    the HB-F1XDJ 17.6, 8.3, 334 ms; the FS-A1GT 28.3, 27.8, 83 ms.
+  - The stack (A5h painted at map 4's first tick, read at the clear): 301 bytes on the Expert, 285 on the HB-F1XDJ
+    and the FS-A1GT, within STK_DEEP 309; ed_clear reaches bk_tick_w by the jump et_w0 takes, at its depth.
+- **The gate** (MAIN/build/f7e/gate/out against ref_f7d_omsx22.tsv; game_a1 d18ed514..., game_a1c 4d6b8e57...,
+  game_base 5ae9344e...): FAIL, 24 PASS, 4 FAIL, 2 parted. Every frames gate, the front, the texts, the cheat chain,
+  map 2's boss scene, the writes, the splits, the S#1 reads, the palettes, the R800 and the tunes pass. Speed, holds
+  and stops fail on time-scripted courses that left F7d's run (map 1 at 23.5-30 s by 2 px, map 2 at 39 s, map 3's
+  round start at 105.5 s). Same logic: e_n1 differs in one byte, the street slot's en_hid (the motorcycle, off the
+  view, through his gun draw, ticks 309-343: 1 against 0), item 3's change, nothing else in 1360 ticks; e_n2 (338)
+  and e_n5 (251) part at bm_on; x_n1, x_n2, x_n3, x_n5 and e_n3 are equal over every tick. The pace on identical
+  courses: -1.02 % to +0.31 %. No reference saved.
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
