@@ -24,7 +24,8 @@
 ; The picture (tools/msxbonus.py): pages 0 and 1 shown in turn, page 2 the clean screen (the copies' source),
 ; page 3 the atlas (the gun, the glyphs) from line 768 and the sprite tables at 1E000h (two sets, as the game's:
 ; the attributes and colours by the shown page; the patterns shared at 1F000h, uploaded once). The targets in
-; sprites (a layer, a colour a line; the locked one green); the gun (LMMM, TIMP), the crosshair's two lines and the
+; sprites (a layer, a colour a line; the locked one green), but the plates (family 1, F6c: drawn by the VDP from the
+; atlas with all their colours, plt_off and plt_draw); the gun (LMMM, TIMP), the crosshair's two lines and the
 ; lock box drawn by the VDP into the page being built, restored from page 2 two pictures later. The texts and
 ; digits drawn into each page as it is built (each page keeps what it holds: bn_dr).
         include "main_labels.inc"
@@ -127,6 +128,22 @@ SPR_AT:    equ 08000h+BN_SPR-SPRB*8192
 BOX_AT:    equ 08000h+BN_BOX-SPRB*8192
 PAT_AT:    equ 08000h+BN_PAT-SPRB*8192
 COL_AT:    equ 08000h+BN_COL-SPRB*8192
+PT_AT:     equ 08000h+BN_PT-SPRB*8192     ; the plates' pictures (tools/msxbonus.py)
+bn_prec:   equ BV+156           ; 2 x 18 (to BN+0200h): the plates drawn in each page, 3 bytes a plate (its picture
+                                ; 0-23 or 0FFh, x, line)
+bn_dl:     equ bn_sat           ; while a picture is built, before pic_spr makes the attributes there: the dirty
+                                ; list (a count, then x0, x1, y0, y1 a rectangle: 15 at most)
+bn_pn:     equ bn_sat+61        ; 6 x 4: the plates' pictures now (picture, x, line, changed)
+bn_r:      equ bn_sat+85        ; 4: a rectangle (x0, x1, y0, y1)
+bn_s:      equ bn_sat+89        ; 2: its picture's place in the atlas (x, line)
+bn_rp:     equ bn_sat+91        ; 2
+bn_pp:     equ bn_sat+93        ; 2
+bn_px:     equ bn_sat+95
+bn_py:     equ bn_sat+96
+bn_pe:     equ bn_sat+97
+bn_pw:     equ bn_sat+98
+bn_pdy:    equ bn_sat+99
+bn_pz:     equ bn_sat+100       ; 1: no plate drawn in this page and none live (plt_draw returns at once)
 PAL_AT:    equ 08000h+BN_PAL-SPRB*8192
 ATL_Y:     equ 768              ; the atlas's first line
 GL_Y:      equ ATL_Y+48         ; its glyphs'
@@ -369,6 +386,16 @@ bi1:
         call bi_pg
         ld ix,bn_dr+PG
         call bi_pg
+        ld hl,bn_prec           ; no plate drawn in either page
+        ld b,12
+bi3:
+        ld (hl),0FFh
+        inc hl
+        ld (hl),0
+        inc hl
+        ld (hl),0
+        inc hl
+        djnz bi3
         ld a,0DFh               ; (the sprite set 0 shown with page 0 till the first picture)
         ld (BN_R5),a
         ld a,0FFh
@@ -1910,9 +1937,11 @@ bn_pic:
         jr z,bp0
         ld ix,bn_dr+PG
 bp0:
+        call plt_off            ; the plates whose picture changed, back from page 2; the dirty list
         call pic_off            ; the objects drawn two pictures ago, back from page 2
         call pic_txt
         call pic_hud
+        call plt_draw           ; the plates (behind the gun, the lines and the box: the arcade's list 4)
         ld a,(bn_hide)
         or a
         call z,pic_obj
@@ -2090,6 +2119,437 @@ po3:
         ld d,LB_S+1
         jp rect_bk
 
+; --- the plates (family 1, slots 3-8; F6c): LMMM with TIMP from their pictures in the atlas (all their colours;
+; palette 15's while locked, as bonus_target_sprites ORs $F000), behind to front as the arcade's list 1 (the floor
+; targets and the window figures stay sprites: in front, as slots 9-14 are; slots 0-2 never meet the plates' rows).
+; A page keeps its plates: one is drawn again whole when its picture or place changed (the old one restored from
+; page 2 first), and in part where a rectangle restored or drawn before it in this picture crosses it (the dirty
+; list: the lines' and the lock box's old places, the changed plates' old places and new pictures). The gun's
+; rows (160-199) and the texts in the range (HITS at 112-127, the others while the objects are off) never meet the
+; plates' (our 42-97 on the 68000's rods, x 8-248: MAME's bonus0).
+plt_off:                        ; IX = the page's record (before pic_off)
+        ld hl,bn_prec           ; (nothing to do while no plate is drawn in this page and none is live)
+        ld a,(bn_pgb)
+        or a
+        jr z,qf0
+        ld hl,bn_prec+18
+qf0:
+        ld de,3
+        ld b,6
+qf0a:
+        ld a,(hl)
+        inc a
+        jr nz,qf0c
+        add hl,de
+        djnz qf0a
+        ld a,(bn_hide)
+        or a
+        jr nz,qf0b
+        push ix
+        ld ix,bn_slot+3*SL
+        ld de,SL
+        ld b,6
+qf0d:
+        ld a,(ix+S_F)
+        and 0A0h
+        cp 080h
+        jr nz,qf0e
+        ld a,(ix+S_FAM)
+        dec a
+        jr z,qf0f
+qf0e:
+        add ix,de
+        djnz qf0d
+        pop ix
+qf0b:
+        ld a,1
+        ld (bn_pz),a
+        ret
+qf0f:
+        pop ix
+qf0c:
+        xor a
+        ld (bn_pz),a
+        ld hl,bn_dl+1
+        ld b,0
+        ld a,(ix+D_HY)          ; the horizontal line: 0-255, its line
+        cp 0FFh
+        jr z,qf1
+        ld (hl),0
+        inc hl
+        ld (hl),255
+        inc hl
+        ld (hl),a
+        inc hl
+        ld (hl),a
+        inc hl
+        inc b
+qf1:
+        ld a,(ix+D_VON)         ; the vertical line: its even column and the next, CV_Y0-199
+        or a
+        jr z,qf2
+        ld a,(ix+D_VX)
+        and 0FEh
+        ld (hl),a
+        inc hl
+        inc a
+        ld (hl),a
+        inc hl
+        ld (hl),CV_Y0
+        inc hl
+        ld (hl),199
+        inc hl
+        inc b
+qf2:
+        ld a,(ix+D_BX)          ; the lock box: LB_S + 1 columns from its even x, LB_S lines
+        cp 0FFh
+        jr z,qf3
+        and 0FEh
+        ld (hl),a
+        inc hl
+        add a,LB_S
+        ld (hl),a
+        inc hl
+        ld a,(ix+D_BY)
+        ld (hl),a
+        inc hl
+        add a,LB_S-1
+        ld (hl),a
+        inc b
+qf3:
+        ld a,b
+        ld (bn_dl),a
+        push ix
+        ld hl,bn_prec           ; this page's records
+        ld a,(bn_pgb)
+        or a
+        jr z,qf4
+        ld hl,bn_prec+18
+qf4:
+        ld (bn_rp),hl
+        ld hl,bn_pn
+        ld (bn_pp),hl
+        ld ix,bn_slot+3*SL
+        ld b,6
+qf5:
+        push bc
+        call plt_new
+        ld hl,(bn_pp)           ; the plate now: picture, x, line, unchanged
+        ld (hl),a
+        inc hl
+        ld a,(bn_px)
+        ld (hl),a
+        inc hl
+        ld a,(bn_py)
+        ld (hl),a
+        inc hl
+        ld (hl),0
+        ld hl,(bn_pp)
+        ld de,(bn_rp)
+        ld b,3
+qf6:
+        ld a,(de)
+        cp (hl)
+        jr nz,qf7
+        inc hl
+        inc de
+        djnz qf6
+        jr qf9                  ; (as the page holds it)
+qf7:
+        ld hl,(bn_pp)           ; changed: the old picture back from page 2, the record the new one
+        inc hl
+        inc hl
+        inc hl
+        ld (hl),1
+        ld hl,(bn_rp)
+        ld a,(hl)
+        cp 0FFh
+        jr z,qf8
+        inc hl
+        ld b,(hl)
+        inc hl
+        ld c,(hl)
+        call pl_rect
+        call pl_bk
+qf8:
+        ld hl,(bn_pp)
+        ld de,(bn_rp)
+        ld bc,3
+        ldir
+qf9:
+        ld hl,(bn_pp)
+        ld bc,4
+        add hl,bc
+        ld (bn_pp),hl
+        ld hl,(bn_rp)
+        ld bc,3
+        add hl,bc
+        ld (bn_rp),hl
+        ld bc,SL
+        add ix,bc
+        pop bc
+        djnz qf5
+        pop ix
+        ret
+plt_new:                        ; IX = a slot: A = its plate's picture (0-23; 0FFh: none, x and line 0), its top
+        ld a,(bn_hide)          ; left in bn_px, bn_py
+        or a
+        jr nz,qn9
+        ld a,(ix+S_F)
+        and 0A0h
+        cp 080h
+        jr nz,qn9
+        ld a,(ix+S_FAM)
+        dec a
+        jr nz,qn9
+        ld a,(ix+S_FR)
+        add a,a
+        bit 6,(ix+S_F)
+        jr z,qn1
+        inc a
+qn1:
+        bit 6,(ix+S_F1)
+        jr z,qn2
+        add a,12
+qn2:
+        ld (bn_pe),a
+        call pl_tab
+        inc hl
+        inc hl
+        ld a,(hl)               ; its width
+        ld (bn_pw),a
+        inc hl
+        inc hl
+        ld e,(hl)               ; dx, dy
+        inc hl
+        ld a,(hl)
+        ld (bn_pdy),a
+        ld a,e
+        rlca
+        sbc a,a
+        ld d,a
+        ld l,(ix+S_X)
+        ld h,(ix+S_X+1)
+        add hl,de
+        ld a,h                  ; (within 0-255: the 68000's rods keep them there)
+        or a
+        jr nz,qn9
+        ld a,(bn_pw)
+        dec a
+        add a,l
+        jr c,qn9
+        ld a,l
+        ld (bn_px),a
+        ld a,(bn_pdy)
+        ld e,a
+        rlca
+        sbc a,a
+        ld d,a
+        ld l,(ix+S_Y)
+        ld h,(ix+S_Y+1)
+        add hl,de
+        ld de,-16
+        add hl,de
+        ld a,h
+        or a
+        jr nz,qn9
+        ld a,l
+        cp 8
+        jr c,qn9
+        ld (bn_py),a
+        ld a,(bn_pe)
+        ret
+qn9:
+        xor a
+        ld (bn_px),a
+        ld (bn_py),a
+        dec a
+        ret
+pl_tab:                         ; A = a picture -> HL -> its entry (atlas x, line, width, lines, dx, dy)
+        ld l,a
+        ld h,0
+        add hl,hl
+        ld e,l
+        ld d,h
+        add hl,hl
+        add hl,de
+        ld de,PT_AT
+        add hl,de
+        ret
+pl_rect:                        ; A = a picture, B = its x, C = its line -> bn_r, bn_s
+        push bc
+        call pl_tab
+        pop bc
+        ld a,(hl)
+        ld (bn_s),a
+        inc hl
+        ld a,(hl)
+        ld (bn_s+1),a
+        inc hl
+        ld a,b
+        ld (bn_r),a
+        add a,(hl)
+        dec a
+        ld (bn_r+1),a
+        inc hl
+        ld a,c
+        ld (bn_r+2),a
+        add a,(hl)
+        dec a
+        ld (bn_r+3),a
+        ret
+pl_bk:                          ; bn_r widened to even columns, back from page 2, into the dirty list
+        ld a,(bn_r)
+        and 0FEh
+        ld (bn_r),a
+        ld b,a
+        ld a,(bn_r+1)
+        sub b
+        add a,2
+        and 0FEh
+        ld d,a                  ; its even width
+        add a,b
+        dec a
+        ld (bn_r+1),a
+        ld a,(bn_r+3)
+        ld hl,bn_r+2
+        sub (hl)
+        inc a
+        ld c,a
+        ld a,(hl)
+        call rect_bk
+dl_add:                         ; bn_r into the dirty list
+        ld a,(bn_dl)
+        ld l,a
+        inc a
+        ld (bn_dl),a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        ld de,bn_dl+1
+        add hl,de
+        ex de,hl
+        ld hl,bn_r
+        ld bc,4
+        ldir
+        ret
+plt_draw:                       ; the plates, behind to front
+        ld a,(bn_pz)
+        or a
+        ret nz
+        ld hl,bn_pn
+        ld b,6
+qd1:
+        push bc
+        ld a,(hl)
+        inc hl
+        ld b,(hl)
+        inc hl
+        ld c,(hl)
+        inc hl
+        ld e,(hl)
+        inc hl
+        push hl
+        cp 0FFh
+        jr z,qd4
+        push de
+        call pl_rect
+        pop de
+        ld a,e
+        or a
+        jr z,qd2
+        ld hl,pl_all            ; changed: whole, and into the dirty list for the plates in front
+        call pl_put
+        call dl_add
+        jr qd4
+qd2:
+        ld a,(bn_dl)            ; as the page holds it: again where a rectangle of the list crosses it
+        or a
+        jr z,qd4
+        ld b,a
+        ld hl,bn_dl+1
+qd3:
+        push bc
+        push hl
+        call pl_put
+        pop hl
+        ld bc,4
+        add hl,bc
+        pop bc
+        djnz qd3
+qd4:
+        pop hl
+        pop bc
+        djnz qd1
+        ret
+pl_all:    db 0,255,0,255
+pl_put:                         ; HL -> a rectangle: the plate (bn_r, bn_s) inside it, LMMM with TIMP
+        ld a,(bn_r)
+        cp (hl)
+        jr nc,qp1
+        ld a,(hl)
+qp1:
+        ld (bn_x),a
+        inc hl
+        ld a,(bn_r+1)
+        cp (hl)
+        jr c,qp2
+        ld a,(hl)
+qp2:
+        ld c,a
+        ld a,(bn_x)
+        ld b,a
+        ld a,c
+        sub b
+        ret c
+        inc a
+        ld (bn_nx),a
+        inc hl
+        ld a,(bn_r+2)
+        cp (hl)
+        jr nc,qp3
+        ld a,(hl)
+qp3:
+        ld (bn_y),a
+        inc hl
+        ld a,(bn_r+3)
+        cp (hl)
+        jr c,qp4
+        ld a,(hl)
+qp4:
+        ld c,a
+        ld a,(bn_y)
+        ld b,a
+        ld a,c
+        sub b
+        ret c
+        inc a
+        ld l,a
+        ld h,0
+        ld (bn_ny),hl
+        ld a,(bn_r)             ; the source: the picture's x and line, plus the part's offsets
+        ld c,a
+        ld a,(bn_x)
+        sub c
+        ld c,a
+        ld a,(bn_s)
+        add a,c
+        ld b,a
+        ld a,(bn_r+2)
+        ld c,a
+        ld a,(bn_y)
+        sub c
+        ld c,a
+        ld a,(bn_s+1)
+        add a,c
+        ld l,a
+        ld h,ATL_Y/256
+        ld a,(bn_y)
+        call pg_de
+        ld a,(bn_x)
+        ld c,a
+        ld a,98h
+        jp vc_cpy
 ; --- the objects of the shooting: the gun (LMMM, TIMP), the crosshair's two lines, the lock box
 pic_obj:
         ld a,(GUN+S_FR)         ; the gun: its frame's picture in the atlas, clipped to the range's last line
@@ -2575,7 +3035,7 @@ ph5:
         ld b,4
         push ix
         pop de
-        ld a,D_SC
+        ld a,0+D_SC             ; (F6c: z80asm read "ld a,D_SC" as "ld a,d": the record went to IX + its high byte)
         add a,e
         ld e,a
         jr nc,ph5a
@@ -3121,6 +3581,8 @@ bisr_rom:                       ; (run at ISR_RAM) a line interrupt: the effects
         push bc
         push de
         push hl
+        push ix                 ; (F6c: the effects' refill and the music may leave IX changed; the
+                                ; round's code holds a slot or a page's record in it)
         ld a,1
         out (VDP_CTRL),a
         ld a,08Fh
@@ -3155,6 +3617,7 @@ bis0:
         call pcm_vbl_go
         call snd_isr
 bis1:
+        pop ix
         pop hl
         pop de
         pop bc
