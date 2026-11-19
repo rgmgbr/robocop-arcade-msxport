@@ -16,7 +16,7 @@ MAXSECONDS ?= 120
 IMG := $(BUILD)/arcade
 
 .PHONY: set verify info snap map load scene profile frame stagepal bonus msxbonus proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike mark rom lab lab6 dasm images seeds test clean film mame walk walk2
-.PHONY: m27 m27pal m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27w3 m27drum m27van m27level
+.PHONY: m27 m27pal m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27w3 m27drum m27van m27level m27rifle
 
 # A stage's joined play field for the MSX (tools/msxlevel.py; build/conv/stage<N>.til/.map/.pal/.png):
 # SCREEN 5 tiles, map and the joint palette (RoboCop at 1-7), in robocop2's formats.
@@ -94,7 +94,7 @@ m27van: m27pal
 # stagepal STAGE=4) and its scenery's palette (make m27level STAGE=4)
 m27lift:
 	$(VPYTHON) -I tools/msxlift.py "$(SET)" $(BUILD)/mame/stagepal4/frame_pal.bin $(BUILD)/mame/stagepal4/frame_palx.bin $(M27)/stage4.pal $(M27)
-m27: m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27w3 m27drum m27van m27lift
+m27: m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27w3 m27drum m27van m27lift m27rifle
 # A map's scenery under its own palette (STAGE=2..7): build/conv/m27/stage<N>.til, .map, .pal, .png, .gnd
 # and, with the police car of maps 2-5 (its props drawn with the map's own palette dump: make stagepal
 # STAGE=N), .v58, .anim, .anim58 and _58.png. tools/msxlevel.py stops if the light's hand map finds no
@@ -112,9 +112,15 @@ m27level: level
 		$(BUILD)/level/stage$(STAGE)_props58.png) --m27 $(STAGE)
 	$(VPYTHON) -I tools/ground.py $(IMG)/maincpu.bin $(STAGE) $(M27)/stage$(STAGE).png $(M27)/stage$(STAGE)
 # Weapon 3's shot (F7c, tools/msxw3.py): frame 0's comet by direction as two sprites (msx/solids.asm x_sd_w2d, kinds 5-9):
-# w3_tab.inc, w3.npz for the checks, w3.png (the arcade's six frames by kind beside the MSX's sprites)
+# w3_tab.inc, w3.npz for the checks, w3.png (the arcade's six frames by kind beside the MSX's sprites); (F7d) item D's
+# pictures of it on map 4: pvw3.inc (msx/pvdp.asm pv_ktab's entries 24-33) and w3_pv.inc (msx/far10.asm loads them)
 m27w3: m27pal
 	$(VPYTHON) -I tools/msxw3.py "$(SET)" $(IMG)/maincpu.bin $(M27_DUMP)/frame_pal.bin $(M27_DUMP)/frame_palx.bin $(M27)/pal2.pal $(M27)
+# The rifle sniper's dropped rifle (F7d, tools/msxrifle.py): solid_frames[5], cells $95-$97 in palette 0, as three
+# sprites (msx/far10.asm x_rfxy10, x_rfcol10): rifle.inc, rifle.npz for the checks, rifle.png (the arcade's above the
+# MSX's); from map 4's palette dump (make stagepal STAGE=4) and its scenery's palette (make m27level STAGE=4)
+m27rifle:
+	$(VPYTHON) -I tools/msxrifle.py "$(SET)" $(BUILD)/mame/stagepal4/frame_pal.bin $(BUILD)/mame/stagepal4/frame_palx.bin $(M27)/stage4.pal $(M27)
 
 # The other maps in the ROM (tools/mkrom.py --map: each one's converted play field, ground and spawn
 # list, build/rom/spawn<N>.bin; maps of one 256-line page until the vertical scroll): MAPS.

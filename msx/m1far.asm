@@ -148,6 +148,13 @@ mk_col:                     ; E = the set: the ITEM marker's colour rows at its 
         ld a,(mk_n)
         or a
         ret z
+        cp 3                    ; (F7d: mk_n 3, the sniper's dropped rifle, maps 2-7: msx/far10.asm; rf_ld set,
+        ld a,rfcol10&255        ; the rifle's pattern 57 where the marker's $165 lies in a set: put back)
+        jp z,f10c
+        ld a,(rf_ld)
+        or a
+        ld a,rfbk10&255
+        call nz,f10c
         ld a,(mk_place)
         call sw_hgrp            ; (cf4b: a split's rows each at its place)
         ld l,a
@@ -189,6 +196,9 @@ mk_xy:                          ; the ITEM marker's rows (mk_one: mk_n, mk_wx, m
         ld a,(mk_n)             ; the sprite plane: y its top's page line less 1 (216 a line up: the
         or a                    ; table's end), x its x less the plane's left (-32..-1: EC and x + 32);
         ret z                   ; off the plane across: none this tick
+        cp 3                    ; (F7d: the sniper's dropped rifle, msx/far10.asm x_rfxy10)
+        ld a,rfxy10&255
+        jp z,f10c
         ld hl,(mk_wx)
         ld de,-WORLD_X0
         add hl,de

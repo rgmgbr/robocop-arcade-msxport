@@ -3281,6 +3281,47 @@ build/archive/m2/f6/f6.md).**
   so its bullet starts about 9 px ahead of the rifle's tip: scale it. The stack is to be measured again (two paths
   go 4-6 bytes deeper than their models; F7b measured a margin of 72).
 
+**F7d (2026-11-18): weapon 3 in item D, the dropped rifle, the sniper's muzzle (branch f7d; report build/archive/m2/f7/f7d.md).**
+- **Weapon 3 in item D:** tools/msxw3.py also writes D's ten pictures of weapon 3 (pvw3.inc: pv_ktab's entries 24-33 in
+  msx/pvdp.asm, page 3's x 80-159 of lines 864-895, free in map 4; w3_pv.inc: their rows, 4 bpp), msx/far10.asm loads
+  them on map 4 (pv_w2k 5: D's kinds 15 and 14 take the aim w2_k 5-9). The up-right and up-left kinds' sprite 1 has 16
+  rows, which kind 15 cannot hold: pv_w2kd gives it kind 14 there (w2_k 8, 9), its entries come sprite 2's first.
+  checkframe's D model takes w3.npz for pv_w2k 5-9.
+- **The dropped rifle** (solid_frames[5]: cells $95-$97 in palette 0, 48 x 16; tools/msxrifle.py, `make m27rifle`):
+  three sprites in the ITEM marker's rows (mk_n 3, mk_rows 3 x 4, mk_place moved to BUD+224), behind every sprite, at
+  the solid's x - 23 + 16 k and y - 7, a core colour a line; patterns 55-57 (W2_PAT's two and the marker's $165, put
+  back when a crate's marker shows: rf_ld F37Fh, 0 at each map's start), loaded into the set being written by FAR10
+  (mk_xy and mk_col send mk_n 3 there through f10c). It replaces F7c's ITEM marker over the drop. checkframe models it
+  (rifle.npz, the VDP's 8 a line by its patterns).
+- **The sniper's muzzle at 75 %:** of_muz (28, -34), (19, -15), (2, -9), EN2's scale of the arcade's (37, -45), (25,
+  -20), (2, -12).
+- **The growth (weapon 3's frames 1-5, projectile type 3's ages 1-5) measured and stopped:** item D drawing weapon 3's
+  frame 0 (two 16-line pictures) every tick (lab 95) costs the Expert 10.2 % of its ticks a second (20.26 -> 18.20)
+  and 23 % of its pictures (9.41 -> 7.25); the ball (up to 46 x 48) is about 9 times that area. Frame 0 kept.
+- **The sniper's own scene, no lab poke** (build/f7d/scripts/w10.tcl, the cheat build d78af2d5..., random power-on RAM):
+  right to x 1060, there until the sniper spawns (tick 519, on the girder), left to x 995: it walks the girder, walks
+  off its end and falls to the street (tick ~698), aims and fires (type-3 bullets on 26 logged ticks), is shot (tick
+  884); its rifle appears at tick 891 in its death hop, 45 px up (killed while bouncing off him: no type tick until
+  the bounce stops, obj_run_c), he jumps for it and takes weapon 3 (tick 920), fires it in his five aims, rides the
+  lift, clears map 4 (tick 1670) and reaches map 3. Pictures exact (a dump at every picture while the sniper, its
+  drop or a weapon 3 shot is there): the Expert 350 of 352, the HB-F1XDJ 326 of 342, the FS-A1GT 614 of 637. The
+  Expert's two: a dump at the change to map 3 (not play), and a dump taken while item D's last copy onto the shown page
+  was under way (R#46 D0h, 10 of its 16 lines done; it ends in the vertical blanking). The HB-F1XDJ's 16 and the
+  FS-A1GT's 23: after the clear, RoboCop (4) and the motorcycle $05 (6) on one line, 10 sprites (map 4's end, F7e's).
+- **Speed** (map 4 to the clear, the walk above): the Expert 15.0 ticks a second, 8.8 pictures, the longest gap 317 ms;
+  the HB-F1XDJ 17.4, 8.2, 284 ms; the FS-A1GT 28.3, 27.8, 83 ms (F7c's walk: 15.0/9.5/350, 16.7/8.0/317, 28.1/27.9/83).
+- **The stack** (A5h painted under SP at map 4's first tick, read at the clear): 285 bytes on the Expert, 297 on the
+  HB-F1XDJ, within STK_DEEP 309 (the deepest CEA6h, 84 bytes above PCM_ISR's routine).
+- **The gate** (build/f7d/gate/out against ref_f7c; game_a1 5ae9344e..., game_a1c d78af2d5..., game_base 80839c1f...):
+  FAIL, 23 PASS, 3 FAIL, 4 parted. Every frames gate, the front, the texts, the cheat chain with map 4, the boss scene,
+  the writes, the splits, the S#1 reads, the palettes, the R800 and the tunes pass; e_n3, e_n5, x_n2 and x_n5 are equal
+  over every tick. Partings at known VDP gates: e_n1 (438), e_n2 (334) and x_n1 (460) at bm_on, x_n3 (411) at sl_blk.
+  The pace on identical courses: -0.9 % to +0.6 %. Speed, holds and stops fail on time-scripted courses that left F7c's
+  run (map 1 from 23.5-33.5 s by 2 px; map 3's round start from 105.5-115 s). negctl (build/f7d/gate/neg): 52 of 54
+  controls fail as they must, 42 and 53 not run (no such scene in the run's dumps). No reference saved.
+- **Not done:** projectile type 3 keeps the pistols' bullet (its frame 0, a 31 x 16 comet, needs two rows a bullet in
+  the budget and D, and FAR4 has 10 bytes); the new types $21, $1B, $12, $1A, $08 not started (the budget).
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),

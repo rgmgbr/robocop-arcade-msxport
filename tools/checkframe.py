@@ -704,10 +704,15 @@ def main(argv: list[str]) -> int:
                 # (b4f) weapon 2's sprites 1 and 2 (kinds 15, 14) of the aim pv_w2k (msx/pvw2.inc), sprite 2 without
                 # the pixels sprite 1 covers (the sprites' look with the shot's own row first: msx/solids.asm
                 # x_sd_w2pv); w2.npz is the set's (tools/msxw2.py)
-                w2d = np.load(Path(F["robocop"]).parent / "w2.npz")
+                # (F7d) pv_w2k 5-9: weapon 3's (w3.npz, tools/msxw3.py pvw3.inc), map 4; its aims 3 and 4 (up-right,
+                # up-left) give sprite 1 kind 14 and sprite 2 kind 15 (msx/pvdp.asm pv_w2kd: 16 rows in sprite 1)
                 aim = pq[lab["pv_w2k"] - 0xF200]
-                pic = np.array(w2d[f"look{aim}"][15 - kind])
-                if kind == 14:
+                w3sel = aim >= 5
+                w2d = np.load(Path(F["robocop"]).parent / ("w3.npz" if w3sel else "w2.npz"))
+                aim = aim - 5 if w3sel else aim
+                s = (15 - kind) ^ (1 if w3sel and aim in (3, 4) else 0)
+                pic = np.array(w2d[f"look{aim}"][s])
+                if s == 1:
                     (ox0, oy0), (ox1, oy1) = (tuple(int(v) for v in o) for o in w2d[f"offs{aim}"])
                     p0 = w2d[f"look{aim}"][0]
                     for y in range(16):
@@ -919,22 +924,26 @@ def main(argv: list[str]) -> int:
                                                           if mk_cut[0] or mk_cut[1] else "")
                 return
             # (F7c) the rifle sniper's drop (msx/far10.asm x_drop10, x_dmk10): the map's objects' next one, while
-            # shown and no other marker is: the marker's two sprites over it, b 0, at the places the tick set
-            if ("cr_jk" in lab and ram[lab["cr_jk"] + 1 - 0xE000] > len(objs) and ram[lab["mk_n"] - 0xE000] == 2
-                    and not tk & 8 and "mk_wx" in lab):
+            # shown and no other marker is; (F7d) its rifle (mk_n 3: tools/msxrifle.py rifle.npz beside the stage's
+            # m27 set), three sprites at mk_wx + 16 k, mk_wy, behind every sprite, in patterns 55-57 (the VDP's 8 a line:
+            # marker_cut by each pattern)
+            rfz = Path(F["robocop"]).parent / "rifle.npz"
+            if ("cr_jk" in lab and ram[lab["cr_jk"] + 1 - 0xE000] > len(objs) and ram[lab["mk_n"] - 0xE000] == 3
+                    and "mk_wx" in lab and rfz.exists()):
+                rf = np.load(rfz)["pics"]
                 bx = struct.unpack_from("<H", ram, lab["mk_wx"] - 0xE000)[0] - WORLD_X0 - base
-                for j in (0, 1):
-                    by = struct.unpack_from("<H", ram, lab["mk_wy"] - 0xE000 + 2 * j)[0] - 256 - 1
-                    if by & 255 == 216:
-                        by -= 1
-                    pic = mk["pics"][j]
+                by = struct.unpack_from("<H", ram, lab["mk_wy"] - 0xE000)[0] - 256 - 1
+                if by & 255 == 216:
+                    by -= 1
+                for j in range(3):
+                    cut = marker_cut(vram, regs, split, h, 4 * (lab["MK_SLOT"] - 2 + j))
                     for v in range(16):
                         for u in range(16):
-                            sx, sy = bx + adj + u, by + 1 - VIEW_Y + v
-                            if pic[v, u] and x_lo <= sx < x_hi and 0 <= sy < h and sy not in mk_cut[j]:
-                                exp_idx[sy, sx] = int(mk["col"])
+                            sx, sy = bx + 16 * j + adj + u, by + 1 - VIEW_Y + v
+                            if rf[j][v, u] and x_lo <= sx < x_hi and 0 <= sy < h and sy not in cut:
+                                exp_idx[sy, sx] = int(rf[j][v, u])
                                 valid[sy, sx] = True
-                snotes['mk'] = ", the drop's ITEM marker"
+                snotes['mk'] = ", the dropped rifle"
             return
         if "mk_st" not in lab or not mkz.exists():
             return
