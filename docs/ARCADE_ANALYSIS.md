@@ -1315,6 +1315,11 @@ port use Easy). The port's side: docs/FULL_PORT_PLAN.md, section 8.
 - `task_09` ($C7E0) clears the joystick during the end and runs its map's special from $C806: map 4
   $C828 (RoboCop driven to $29; within 8 px $FFB3C6 |= $40 and the next state), map 7 $C894 (driven
   to $28; within 48 px the next state).
+  - (F7e, REA `end4_arrest` $C828) it acts while the end runs ($FFB235), bit 6 is clear, $29 lives ($FFB758) and its
+    action (+$18) is 2 (it stopped within 48 px): within 8 px of it bit 6 and the next state, else the joystick word
+    $FF8DD0 = $0400 when $29 is left of him, $0800 when right.
+- (F7e, REA $5F4C) the objects a boss's end removes ($5EFE, $5F4C[type] 1) are $1F and $27 only ($13 and $25 are 2):
+  the motorcycle $05 and the thugs stay and run on through the end states.
 - `boss_voices` ($B9DE) plays a voice every 16 ticks by the lit ENEMY cells ($BA28's tables) in maps
   1, 5, 6 and 7: MAME heard $44 and $42 in map 5; $44, $42 and $4E in map 6; $43, $44 and $42 in map
   7.

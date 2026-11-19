@@ -716,7 +716,9 @@ ths5:
         or a
         ret
 th_sboxes:                      ; IX -> a shot: NZ when one of its kind's boxes ($CB0E: shot_boxes by
-        ld e,(ix+0)             ; shot_kind3; weapon 2's shot_boxes2, F5's b4b) meets bx_b (shot_hit's test)
+        ld a,(ix+0)             ; shot_kind3; weapon 2's shot_boxes2, F5's b4b) meets bx_b (shot_hit's test)
+        and 31                  ; (F7e: weapon 3's codes 48-63 index no further; its box is sb3's, below)
+        ld e,a
         ld d,0
         ld hl,shot_kind3
         add hl,de
