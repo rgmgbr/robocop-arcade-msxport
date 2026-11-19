@@ -182,6 +182,11 @@ pvw3_tab:
 ; second round due (+$3D), en_scr the rounds near him (+$39), en_ticks the aim's count (+$1C), en_svx the drop done
 ; (+$47: msx/solids.asm sd_drop); the record's +$1E 3 (en_f1e): its shots are projectile type 3
 x_o0f10:
+        ld a,(en_type)          ; (F7g: the jet-pack trooper and the junk slab share the entry)
+        cp 008h
+        jp z,x_o08
+        cp 012h
+        jp z,x_o12
         ld a,(en_dead)          ; killed: its drop once (x_drop10), then the hop and the death script as the chainsaw
         or a                    ; thug's (msx/far6.asm sw_tick)
         jr z,ofa
@@ -551,6 +556,482 @@ of_muz:                         ; $6DD2 (obj_muzzle, +$1E 3, type $0F) frames 5-
 of_units:                       ; $70D2's units by direction (eb_vel's, msx/bullets.asm)
         db 48,0, 45,24, 34,45, 24,59, 0,64, -19,59, -34,45, -45,24
         db -48,0, -45,-24, -34,-45, -19,-59, 0,-64, 19,-59, 34,-45, 45,-24
+
+; --- (F7g) type $08, the jet-pack trooper (obj_08 $11564, REA): its states by en_act (+$38): 0 the set-up ($1158E), 1
+; the flight ($115B6), 2 the stop and its shots ($11AEE). The slot's fields: en_scr the path's step (+$3B), en_ph bit 0
+; the burst done and bit 1 right of him at the set-up (+$18), en_anim +$1C, en_burst the shots (+$3D), en_ticks the
+; stop's ticks (+$1A), en_fire the swoop's step (+$3C), en_svx v2's saved height (+$3E), en_svf bit 7 the explosion
+; asked. Its y moves here (vy: v2's swoop and climb; obj_after's move adds it, x_ty_move adds x only).
+x_o08:
+        ld a,(en_dead)
+        or a
+        jr z,o8a
+o8_dead:                        ; killed (the death script $5098: one explosion, then gone): the boom at its place,
+        ld a,1                  ; sound $25, once; hidden meanwhile (td_08 ends it)
+        ld (en_hid),a
+        ld hl,en_svf
+        bit 7,(hl)
+        ret nz
+        set 7,(hl)
+        ld a,025h
+        call sfx
+        ld a,(ED_PH)            ; (msx/ram2.asm bm_req's way, RAM2 not being in main_labels: the explosion asked
+        or a                    ; of msx/boom.asm in the first of BM_Q0 and BM_Q1 free; none while ED-209 is
+        ret nz                  ; about, none with both taken)
+        ld hl,BM_Q0
+        ld a,(hl)
+        inc hl
+        or (hl)
+        dec hl
+        jr z,o8d1
+        ld hl,BM_Q1
+        ld a,(hl)
+        inc hl
+        or (hl)
+        dec hl
+        ret nz
+o8d1:
+        ld de,(en_x)
+        ld (hl),e
+        inc hl
+        ld (hl),d
+        inc hl
+        ld a,(en_y)
+        ld (hl),a
+        ret
+o8a:
+        ld a,(en_act)
+        or a
+        jr nz,o8b
+        ld (en_scr),a           ; 0: +$18 bit 1 when his x <= its x; +$27 3, +$29 1; then 1
+        ld (en_anim),a
+        ld (en_burst),a
+        ld (en_svf),a
+        ld (en_fire),a
+        ld hl,(rx)
+        ld de,(en_x)
+        or a
+        sbc hl,de
+        ld a,0
+        jr z,o8a1
+        jr nc,o8a2
+o8a1:
+        ld a,2
+o8a2:
+        ld (en_ph),a
+        ld a,1
+        ld (en_act),a
+        ld hl,(en_y)
+        ld (en_svx),hl
+        ret
+o8b:
+        dec a
+        jp nz,o8_fire
+        call of_dir16           ; 1 ($115B6): his direction in 16 (dir16_up) gives its frame ($1163E by variant)
+        ld c,a                  ; and its facing ($1168A: left for 9-15); frame 2 for 3 when he is 64 px or more
+        ld e,a                  ; below or above it (unsigned)
+        ld d,0
+        ld hl,o8_ftab
+        ld a,(en_var)
+        cp 2
+        jr nz,o8b1
+        ld hl,o8_ftab2
+o8b1:
+        add hl,de
+        ld b,(hl)
+        ld a,b
+        dec a
+        jr z,o8b3
+        ld hl,(ry)
+        ld de,(en_y)
+        or a
+        sbc hl,de
+        ld a,h
+        or a
+        jr nz,o8b2
+        ld a,l
+        cp 64
+        jr c,o8b3
+o8b2:
+        ld b,2
+o8b3:
+        ld a,b
+        ld (en_frame),a
+        ld a,c
+        cp 9
+        ld a,0
+        jr c,o8b4
+        inc a
+o8b4:
+        ld (en_face),a
+        call o8_move
+        jp o8_my
+o8_move:                        ; the variant's move ($11632: v0, v1 $116AA; v2 $11766 by +$3B)
+        ld a,(en_var)
+        cp 2
+        jr z,o8_v2
+        call o8_word            ; $116AA: the path's word: FFh a stop, else a direction
+        cp 0FFh
+        jr z,o8_stop
+        call o8_vel
+        jr o8_step
+o8_v2:
+        ld a,(en_scr)
+        cp 2
+        jr z,o8_swoop
+        cp 4
+        jp z,o8_climb
+        call o8_word            ; $117B8: as $116AA, its height kept (+$3E) and +$1C 0
+        cp 0FFh
+        jr z,o8_stop
+        call o8_vel
+        ld hl,(en_y)
+        ld (en_svx),hl
+        xor a
+        ld (en_anim),a
+o8_step:                        ; $119CA: within 2 px of the step's distance to him ($11A16; v2 $11A2E): the next
+        ld hl,(rx)              ; step
+        ld de,(en_x)
+        or a
+        sbc hl,de
+        call abs_hl
+        ld a,(en_scr)
+        ld e,a
+        ld d,0
+        push hl
+        ld hl,o8_dist
+        ld a,(en_var)
+        cp 2
+        jr nz,o8s1
+        ld hl,o8_dist2
+o8s1:
+        add hl,de
+        ld e,(hl)
+        pop hl
+        or a
+        sbc hl,de
+        call abs_hl
+        ld de,2
+        or a
+        sbc hl,de
+        ret nc
+        ld hl,en_scr
+        inc (hl)
+        ret
+o8_stop:                        ; FFh: still, the stop (+$38 2, +$1A 64, +$18 bit 0 off)
+        ld hl,0
+        ld (en_vx),hl
+        ld (en_vy),hl
+        ld a,2
+        ld (en_act),a
+        ld a,64
+        ld (en_ticks),a
+        ld hl,en_ph
+        res 0,(hl)
+        ret
+o8_swoop:                       ; $11878: +$1C + 1, every 4 ticks +$3C + 1; past 7 the next step and the stop; else
+        ld hl,en_anim           ; the swoop's direction by +$3C ($11916 when it began left of him, $1192E right)
+        inc (hl)
+        ld a,(hl)
+        and 3
+        jr nz,o8w1
+        ld hl,en_fire
+        inc (hl)
+        ld a,(hl)
+        cp 8
+        jr c,o8w1
+        ld (hl),0
+        ld hl,en_scr
+        inc (hl)
+        xor a
+        ld (en_anim),a
+        jr o8_stop
+o8w1:
+        ld a,(en_fire)
+        ld e,a
+        ld d,0
+        ld hl,o8_swl
+        ld a,(en_ph)
+        and 2
+        jr z,o8w2
+        ld hl,o8_swr
+o8w2:
+        add hl,de
+        ld a,(hl)
+        jr o8_vel
+o8_climb:                       ; $11946: while its saved height is above it (+$3E < y) the path's direction, +$1C 0;
+        ld hl,(en_svx)          ; then the next step and the stop
+        ld de,(en_y)
+        or a
+        sbc hl,de
+        jr nc,o8c1
+        call o8_word
+        call o8_vel
+        xor a
+        ld (en_anim),a
+        ret
+o8c1:
+        ld hl,en_scr
+        inc (hl)
+        jr o8_stop
+o8_word:                        ; A = the path's word at +$3B ($11730 or $11748 by +$18 bit 1; v2 $11848, $11860)
+        ld a,(en_var)
+        cp 2
+        ld hl,o8_pl
+        jr nz,o8o1
+        ld hl,o8_pl2
+o8o1:
+        ld a,(en_ph)
+        and 2
+        jr z,o8o2
+        ld de,12
+        add hl,de
+o8o2:
+        ld a,(en_scr)
+        ld e,a
+        ld d,0
+        add hl,de
+        ld a,(hl)
+        ret
+o8_vel:                         ; A = a direction (dir16_units $11322): vx, vy = its unit x the variant's speed
+        add a,a                 ; ($11760: v1 3584, v2 4096; 8.8: the unit x 14 or 16)
+        ld e,a
+        ld d,0
+        ld hl,o8_units
+        add hl,de
+        ld a,(en_var)
+        cp 2
+        ld c,14
+        jr nz,o8v1
+        ld c,16
+o8v1:
+        ld a,(hl)
+        call o8_mul
+        ld (en_vx),de
+        inc hl
+        ld a,(hl)
+        call o8_mul
+        ld (en_vy),de
+        ret
+o8_mul:                         ; DE = A (signed) x C (B spent)
+        push hl
+        ld e,a
+        rla
+        sbc a,a
+        ld d,a
+        ld hl,0
+        ld b,c
+o8m1:
+        add hl,de
+        djnz o8m1
+        ex de,hl
+        pop hl
+        ret
+o8_my:                          ; y + vy (8.8)
+        ld de,(en_vy)
+        ld a,d
+        rla
+        sbc a,a
+        ld b,a
+        ld c,d
+        ld a,(en_yf)
+        add a,e
+        ld (en_yf),a
+        ld hl,(en_y)
+        adc hl,bc
+        ld (en_y),hl
+        ret
+o8_fire:                        ; 2 ($11AEE): +$3B < 11: a shot every 4 ticks, 4 in all; at the stop's end (64 ticks,
+        ld a,(en_scr)           ; or at once with +$3B 11) the flight again, +$3B + 1 (past 10: 0)
+        cp 11
+        jr nc,o8f3
+        ld hl,en_ph
+        bit 0,(hl)
+        jr nz,o8f2
+        ld hl,en_anim
+        inc (hl)
+        ld a,(hl)
+        and 3
+        jr nz,o8f2
+        call o8_shot
+        ld hl,en_burst
+        inc (hl)
+        ld a,(hl)
+        cp 4
+        jr nz,o8f2
+        ld hl,en_ph
+        set 0,(hl)
+o8f2:
+        ld hl,en_ticks
+        dec (hl)
+        ret nz
+o8f3:
+        ld a,1
+        ld (en_act),a
+        xor a
+        ld (en_anim),a
+        ld (en_burst),a
+        ld (en_ticks),a
+        ld hl,en_ph
+        res 0,(hl)
+        ld hl,en_scr
+        inc (hl)
+        ld a,(hl)
+        cp 11
+        ret c
+        ld (hl),0
+        ret
+o8_shot:                        ; obj_muzzle by its frame (+$1E 2: (0, -8) down, (18, -15) diagonal, (20, -29)
+        ld ix,eb_tab            ; across), projectile type 2 at 22 (EB_SPD), sound $10; none with no free record
+        ld b,EB_N
+o8h1:
+        ld a,(ix+0)
+        or a
+        jr z,o8h2
+        ld de,EB_LEN
+        add ix,de
+        djnz o8h1
+        ret
+o8h2:
+        ld a,(en_frame)
+        dec a
+        ld e,a
+        add a,a
+        add a,e
+        ld e,a
+        ld d,0
+        ld hl,o8_muz
+        add hl,de
+        call en_muzzle
+        ld a,010h
+        jp sfx
+o8_muz:
+        db 0,-8,4, 18,-15,2, 20,-29,0
+o8_ftab:                        ; $1164A (v0, v1) and $1166A (v2) by direction
+        db 3,3,3,3,2,2,2,2,1,2,2,2,2,3,3,3
+o8_ftab2:
+        db 3,3,3,3,3,2,2,2,1,2,2,2,3,3,3,3
+o8_pl:                          ; $11730 (left of him at the set-up), $11748 (right): directions, FFh the stops
+        db 4,0FFh,4,0FFh,4,0FFh,4,0FFh,12,0FFh,12,0FFh
+        db 12,0FFh,12,0FFh,12,0FFh,12,0FFh,4,0FFh,4,0FFh
+o8_pl2:                         ; $11848, $11860 (v2)
+        db 4,0FFh,0FFh,0FFh,0,0FFh,4,0FFh,12,0FFh,12,0FFh
+        db 12,0FFh,0FFh,0FFh,0,0FFh,12,0FFh,4,0FFh,4,0FFh
+o8_dist:                        ; $11A16 by +$3B
+        db 112,112,64,64,56,56,88,88,112,112,112,112
+o8_dist2:                       ; $11A2E (v2)
+        db 112,112,0,0,0,0,80,80,96,96,128,128
+o8_swl:                         ; $11916, $1192E: the swoop's directions
+        db 5,6,7,8,7,6,5,4
+o8_swr:
+        db 11,10,9,8,9,10,11,12
+o8_units:                       ; dir16_units $11322: x, y by direction (0 up, 4 right, 8 down, 12 left)
+        db 0,-64, 19,-59, 34,-45, 45,-24, 48,0, 45,24, 34,45, 24,59
+        db 0,64, -19,59, -34,45, -45,24, -48,0, -45,-24, -34,-45, -19,-59
+
+; --- (F7g) type $12, the junk slab (obj_12 $1D744, REA): en_ph bit 0 begun, bit 1 rolling, bit 2 to the right (+$3B);
+; en_svx its y speed (+$3C, 8.8); en_burst its hit classes (TF_CLASS: 0 until it rolls, then +$27's 0Bh). Waiting
+; ($1D77E) hidden until he is within 96 px; then its way toward him, kept; rolling ($1D7CE) 1.25 px a tick, its y speed
+; + 0.15625 a tick; falling ($1D800, $1D88E) onto a solid in a lower 8-px row it bounces: y speed -2.25, sound $26.
+x_o12:
+        ld a,(en_dead)
+        or a
+        jp nz,o8_dead
+        ld hl,en_ph
+        bit 0,(hl)
+        jr nz,o12a
+        set 0,(hl)
+        ld hl,0
+        ld (en_svx),hl
+        xor a
+        ld (en_burst),a
+        ld (en_svf),a
+        ld (en_act),a
+o12a:
+        ld hl,en_ph
+        bit 1,(hl)
+        jr nz,o12c
+        ld a,1
+        ld (en_hid),a
+        ld hl,(en_x)
+        ld de,(rx)
+        or a
+        sbc hl,de
+        ld a,h
+        push af
+        call abs_hl
+        ld de,97
+        or a
+        sbc hl,de
+        pop bc
+        ret nc
+        ld a,b
+        rla
+        ld a,2
+        jr nc,o12b
+        ld a,6
+o12b:
+        ld hl,en_ph
+        or (hl)
+        ld (hl),a
+        ld a,00Bh
+        ld (en_burst),a
+        xor a
+        ld (en_hid),a
+o12c:
+        ld a,(en_cool)          ; its touch on him (x_ty_hits: en_cool 24 at the touch): obj_step5 ($560E) sets +$31 bit
+        cp 24                   ; 1, the hop flag, and leaves bit 2; $1D88E then hops it (y speed -2.25, sound $26) its
+        jr nz,o12c1             ; way taken from +$31 bit 2: 0 after a touch, to the left. (The hit's hop, his shots
+        ld hl,0FDC0h            ; on its armour writing +$31, is not here.)
+        ld (en_svx),hl
+        ld hl,en_ph
+        res 2,(hl)
+        ld a,026h
+        call sfx
+o12c1:
+        ld hl,0FEC0h            ; -1.25
+        ld a,(en_ph)
+        and 4
+        jr z,o12d
+        ld hl,00140h
+o12d:
+        ld (en_vx),hl
+        ld hl,(en_svx)
+        ld de,40                ; + 0.15625
+        add hl,de
+        ld (en_svx),hl
+        ld (en_vy),hl
+        bit 7,h
+        jp nz,o8_my
+        ex de,hl                ; falling: its next y's 8-px row against its row now
+        ld hl,(en_y)
+        ld a,d
+        ld c,a
+        rla
+        sbc a,a
+        ld b,a
+        ld a,(en_yf)
+        add a,e
+        adc hl,bc               ; HL = the next y
+        ld de,(en_y)
+        ld a,l
+        xor e
+        and 0F8h
+        jr nz,o12e
+        ld a,h
+        cp d
+        jp z,o8_my
+o12e:
+        ex de,hl                ; DE = the next y
+        ld hl,(en_x)
+        call gnd_probe
+        or a
+        jp z,o8_my
+        ld hl,0FDC0h            ; a bounce: -2.25, sound $26
+        ld (en_svx),hl
+        ld (en_vy),hl
+        ld a,026h
+        jp sfx
 
 ; --- (F7c) the rifle sniper's drop (obj_0f_drop $11EA0, once: +$47; x_o0f10): a solid of type 5, weapon
 ; 3 with 15 rounds (sd_pick), at (x, y - 32) ($11F02, $11F04), the solids list's next record ($11F00: $84, in use);
