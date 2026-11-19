@@ -21,73 +21,74 @@ j_st3_10:    jp x_st3_10        ; (F7f; msx/robocop.asm st_three) RoboCop's stat
 j_vqm10:     jp x_vqm10         ; (F7f2; msx/boss4.asm through f10c) the movers dropped at the boss set's set-up
 j_b4ld10:    jp x_b4ld10        ; (F7f2; msx/boss4.asm through f10c) the boss set's pieces' lines
 b4die10:                        ; (F7h2) map 4's boss set's death script, read at 8000h by msx/boss4.asm bl_step (FAR11):
-                                ; a pair a row: its ticks ($50BC: F2,t, the explosion kind 2), the explosion's x
-                                ; offset (death_boom_offsets $5136 by type: $5206 for $22) and its y (the vehicles'
-                                ; B4_Y 607 + its offset - 8: the 2/3 explosion's middle 16 above its place, the
+                                ; a pair a row: its ticks, t + 1 ($50BC: F2,t, the explosion kind 2; obj_step6 reads the
+                                ; next pair a tick after its count reaches 0: t + 1 ticks a pair, measured in MAME by F7h3),
+                                ; the explosion's x offset (death_boom_offsets $5136 by type: $5206 for $22) and its y (the
+                                ; vehicles' B4_Y 607 + its offset - 8: the 2/3 explosion's middle 16 above its place, the
                                 ; arcade's 24, msx/bike.asm ex_at); the arcade's offsets in brackets
-        db 2
+        db 3
         dw 0, 615              ; (0, 16)
-        db 2
+        db 3
         dw 24, 607              ; (24, 8)
-        db 2
+        db 3
         dw -24, 607              ; (-24, 8)
-        db 2
+        db 3
         dw 44, 611              ; (44, 12)
-        db 4
+        db 5
         dw -44, 611              ; (-44, 12)
-        db 2
+        db 3
         dw 8, 595              ; (8, -4)
-        db 4
+        db 5
         dw -8, 595              ; (-8, -4)
-        db 2
+        db 3
         dw 16, 575              ; (16, -24)
-        db 4
+        db 5
         dw -16, 575              ; (-16, -24)
-        db 2
+        db 3
         dw 0, 615              ; (0, 16)
-        db 2
+        db 3
         dw 24, 607              ; (24, 8)
-        db 2
+        db 3
         dw -24, 607              ; (-24, 8)
-        db 2
+        db 3
         dw 44, 611              ; (44, 12)
-        db 4
+        db 5
         dw -44, 611              ; (-44, 12)
-        db 2
+        db 3
         dw 0, 567              ; (0, -32)
-        db 2
+        db 3
         dw 16, 559              ; (16, -40)
-        db 4
+        db 5
         dw -16, 559              ; (-16, -40)
-        db 2
+        db 3
         dw 8, 595              ; (8, -4)
-        db 4
+        db 5
         dw -8, 595              ; (-8, -4)
-        db 2
+        db 3
         dw 0, 551              ; (0, -48)
-        db 2
+        db 3
         dw 20, 543              ; (20, -56)
-        db 4
+        db 5
         dw -20, 543              ; (-20, -56)
-        db 2
+        db 3
         dw 16, 575              ; (16, -24)
-        db 4
+        db 5
         dw -16, 575              ; (-16, -24)
-        db 2
+        db 3
         dw 0, 535              ; (0, -64)
-        db 2
+        db 3
         dw 12, 531              ; (12, -68)
-        db 2
+        db 3
         dw -12, 531              ; (-12, -68)
-        db 2
+        db 3
         dw 28, 527              ; (28, -72)
-        db 6
+        db 7
         dw -28, 527              ; (-28, -72)
-        db 2
+        db 3
         dw 0, 567              ; (0, -32)
-        db 2
+        db 3
         dw 16, 559              ; (16, -40)
-        db 4
+        db 5
         dw -16, 559              ; (-16, -40)
         if b4die10-B4DIE_AT
         error "msx/far10.asm: the death script not at msx/equ.inc's B4DIE_AT"
