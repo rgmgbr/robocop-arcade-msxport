@@ -918,6 +918,23 @@ def main(argv: list[str]) -> int:
                 snotes['mk'] = f", the ITEM marker b {b}" + (f" ({len(mk_cut[0]) + len(mk_cut[1])} rows past 8, left out)"
                                                           if mk_cut[0] or mk_cut[1] else "")
                 return
+            # (F7c) the rifle sniper's drop (msx/far10.asm x_drop10, x_dmk10): the map's objects' next one, while
+            # shown and no other marker is: the marker's two sprites over it, b 0, at the places the tick set
+            if ("cr_jk" in lab and ram[lab["cr_jk"] + 1 - 0xE000] > len(objs) and ram[lab["mk_n"] - 0xE000] == 2
+                    and not tk & 8 and "mk_wx" in lab):
+                bx = struct.unpack_from("<H", ram, lab["mk_wx"] - 0xE000)[0] - WORLD_X0 - base
+                for j in (0, 1):
+                    by = struct.unpack_from("<H", ram, lab["mk_wy"] - 0xE000 + 2 * j)[0] - 256 - 1
+                    if by & 255 == 216:
+                        by -= 1
+                    pic = mk["pics"][j]
+                    for v in range(16):
+                        for u in range(16):
+                            sx, sy = bx + adj + u, by + 1 - VIEW_Y + v
+                            if pic[v, u] and x_lo <= sx < x_hi and 0 <= sy < h and sy not in mk_cut[j]:
+                                exp_idx[sy, sx] = int(mk["col"])
+                                valid[sy, sx] = True
+                snotes['mk'] = ", the drop's ITEM marker"
             return
         if "mk_st" not in lab or not mkz.exists():
             return
@@ -953,6 +970,8 @@ def main(argv: list[str]) -> int:
 
     w2z = Path(F["robocop"]).parent / "w2.npz"     # weapon 2's two sprites (tools/msxw2.py; maps 2-7's set)
     w2 = np.load(w2z) if w2z.exists() else None
+    w3z = Path(F["robocop"]).parent / "w3.npz"     # (F7c) weapon 3's (tools/msxw3.py): codes 48-63, the same way
+    w3 = np.load(w3z) if w3z.exists() else None
 
     def draw_shots(tier=None):
         # his shots, where the engine draws them (MAME's shown list holds his shot after his entries); since
@@ -971,15 +990,15 @@ def main(argv: list[str]) -> int:
                 continue
             x0 = struct.unpack_from("<H", ram, sh + 8 * k + 2)[0] - WORLD_X0 - base
             y0 = struct.unpack_from("<H", ram, sh + 8 * k + 5)[0] - 256
-            if 8 <= aim < 16 and w2 is not None:
+            if (8 <= aim < 16 and w2 is not None) or (aim >= 48 and w3 is not None):
                 # weapon 2 (msx/solids.asm x_sd_w2d): its first sprite in its slot's row, its second in the
-                # first free slot's
-                kd = w2_kinds[aim - 8]
+                # first free slot's; (F7c) weapon 3's, codes 48 + the aim x 2, with w3.npz's kinds
+                wz, kd = (w2, w2_kinds[aim - 8]) if aim < 16 else (w3, w2_kinds[((aim - 48) >> 1) & 7])
                 free = [j for j in range(3) if codes[j] == 0xFF]
                 parts = [(k, 0)] + ([(free[0], 1)] if free else [])
                 for row, half in parts:
-                    ox, oy = (int(v) for v in w2[f"offs{kd}"][half])
-                    rows[row] = (x0 + ox, y0 + oy - 1, w2[f"look{kd}"][half])
+                    ox, oy = (int(v) for v in wz[f"offs{kd}"][half])
+                    rows[row] = (x0 + ox, y0 + oy - 1, wz[f"look{kd}"][half])
             else:
                 rows[k] = (x0 - 8, y0 - 9, spr[f"shot{kinds[aim]}"])
         for k in (2, 1, 0):                 # the first row is in front

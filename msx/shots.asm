@@ -5,8 +5,8 @@ shot_new:                       ; a shot from the gun's muzzle ($186B2: table $1
         ld a,(wp_cur)           ; (weapon 1: its fan, msx/weapons.asm; weapon 2, maps 2-7: msx/solids.asm
         or a                    ; sd_w2new through the overlay, F5's b4b)
         jr z,sn0
-        cp 2
-        jp z,sdc_w2
+        cp 2                    ; (F7c: weapon 3 too, msx/solids.asm x_sd_w2new)
+        jp nc,sdc_w2
         jp w1_new
 sn0:
         ld hl,shots
@@ -73,9 +73,9 @@ shots_move:                     ; each shot moves, then goes once off the screen
         ld b,NSHOTS
 sm1:
         push bc
-        ld a,(ix+0)
-        cp 0FFh
-        jr z,sm_next
+        ld a,(ix+0)             ; (F7c: free, FFh, or weapon 3's, codes 48-63: moved by msx/solids.asm w3_tick)
+        cp 48
+        jr nc,sm_next
         add a,a
         add a,a
         ld e,a

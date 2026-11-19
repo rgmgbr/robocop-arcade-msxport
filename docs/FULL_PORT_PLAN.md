@@ -3217,6 +3217,28 @@ build/archive/m2/f6/f6.md).**
 - **test112 sent** (2026-11-18): build/msx/ROBOCOP_ARCADE_test112.ROM 1f9a3f11..., its cheat ROM 16bd3f89... (TAG=112:
   only the TEST number's 2 bytes differ from TAG=93). It is map 4 with its lift; the notes list what is not in yet.
 
+**F7c (2026-11-18): weapon 3, projectile type 3, the rifle sniper $0F (branch f7c; report build/archive/m2/f7/f7c.md).**
+- **Room:** cut_pair_c and eb_kind (their only callers FAR4's) from the fixed code into FAR4 (msx/bud_far.asm): the
+  fixed code 24 -> 101 bytes free before weapon 3's hooks (74 after; the cheat build 1 -> 51), FAR4 140 -> 63.
+- **Weapon 3** (shot_w3 $114E2): codes 48 + the direction (the aim x 2); shot_new's weapon 2 hook takes weapons 2 and
+  3 (msx/solids.asm w3_new: weapon 0's muzzle); shots_move leaves codes 48 on to w3_tick (FAR6, x_sd_tick's start:
+  weapon 1's speeds, $11362[7] = 14336, shot_offscreen's 288: 16 px short of weapon 0's right and bottom, no ground
+  test, the first crate or drum its box meets broken as by a punch: $3318 with $33B4, types 6-12); shot_hit's and
+  th_sboxes's box (0, 0, 24, 24) for every direction ($CC86 -> $CCC6), once through each object (sh_hit), damage 12
+  (en_hits takes A as the damage); 15 rounds, sound $0A. Its picture: frame 0's comet by direction, two sprites
+  (tools/msxw3.py, `make m27w3`; x_sd_w2d's kinds 5-9); the arcade's growth to a 46 x 48 ball (frames 1-5) is not
+  drawn (a look question).
+- **Projectile type 3:** the sniper's bullet at speed 64 (12 px a tick across: its velocity set after eb_fire, which
+  gives every type EB_SPD), his loss 30 (eb_damage), sound $0A; drawn as the pistols' bullet (the arcade's is the
+  same growing fireball, $3893E[3]: a look question).
+- **$0F, the rifle sniper** (obj_0f $11B60, REA): map 4's record 29; its record in FAR6 (the street's queue: its
+  pictures are 3 sprites a line, so it never shares a line with another enemy beside RoboCop; up high it fell to
+  the street and made 9 on a line), its states in FAR10 through msx/ramx.asm f10c: walk 1.5 px a tick, turns at
+  walls and 40 px from him, falls off ledges (TF_GRAV: o1_phys every tick), every 128 ticks the aim (dir16_up's
+  frames 5-7) and a shot at 16 when |dy| < 56 (obj_muzzle $6DD2), every second time two rounds; its drop (obj_0f_drop)
+  a pickup of type 5 at (x, y - 32), weapon 3 with 15 (sd_pick), marked by the ITEM marker's sprites (its rifle,
+  cells $95-$97, is not converted). EN2: `0f*0.75`.
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
