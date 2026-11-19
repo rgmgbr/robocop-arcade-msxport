@@ -3501,6 +3501,10 @@ continuation of the same agent, 407k.
   with the rest's cost (about 0.6-0.8M: the arrest with "(I got you.)", the death's explosions, his state-3 frames,
   the claws in front of him), which waits for their word.
 - **Left for map 4:** that rest; the five types and projectile type 3's comet (F7g); the audit and the speed.
+- **test114 sent** (2026-11-19): build/msx/ROBOCOP_ARCADE_test114.ROM 37bd06df..., its cheat ROM 409dbbb5...
+  (TAG=114: the tag's two digits differ from TAG=93). It carries map 4's boss set (F7f, F7f2), with the boss's
+  preview beside it (ROBOCOP_ARCADE_boss4_preview.png: checked by measure, the arcade's panel against the MSX's: dE
+  mean 10.6, hue shift median 7 degrees, 0.8 % of the coloured pixels over 60).
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
