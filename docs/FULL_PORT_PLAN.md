@@ -3622,6 +3622,27 @@ cache writes 0.22M, cache reads 13.5M. (The notifications' token figure is the a
   6.1, 333 ms; the FS-A1GT 27.8, 27.4, 100 ms. Stack 295 at most. **Gate PASS** against ref_f7g (30, 0 parted; pace
   +0.000 % on every shared course).
 
+**F7h1 MERGED (2026-11-19, the main thread's review): 3e4fd94.** RoboCop's frames while a claw holds him, and the
+boss fight run without INVULN on four machines (the user's tests: his hurts, his death in the fight, the game over
+and a new game with nothing of the boss left; the fight won to map 3). The real spend (a fresh agent in a local
+clone): 174 calls, output 0.17M, cache writes 0.33M, cache reads 34.4M.
+- **The review:** msx/st3.asm s3_frame maps the variant head (lift 0, lift -1, crouched) as spr_hb and sets r_comp to
+  252 + the windows won, r_body $1C; each variant bank is the delta's head with ids 252-254 written over, so the ids
+  0-251 stay the delta's after his escape; x_map_set maps the delta's head again at the next map. Built only with
+  SPD_S3B (maps 2-7's set).
+- Main's builds after the merge (`make m27sprites`, `make rom TAG=93` and its cheat build) are the gate's:
+  game_test93.rom fcf8f961..., game_test93_cheat.rom 214f7123.... `make test` 123 OK (4 skipped). The ROM budget: 207
+  of 256 banks hold data, the highest 215.
+- **The gate:** PASS, 30 of 30, against ref_f7g; the pace on every shared course +0.000 %.
+
+  **GATE REF NOW `ref_f7h1_omsx22.tsv`** (from build/f7h1/gate/out).
+- **The claws in front of him do not fit:** each half has 3-4 colours on 30-32 of its rows (a pair of sprites each),
+  4 sprites a line beside his 5 make 9. They stay behind him, as every VDP picture.
+- **Open:** the top lines in the boss fight (a leftover grenade picture at view lines 0-7; deterministic in the
+  seed-52 win run, tick 6348): F7h2's first item.
+- **The preview** ROBOCOP_ARCADE_held_preview.png went to the user (checked by measure: the same shapes, the arcade's
+  blue-greys as greys).
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
