@@ -259,22 +259,33 @@ gjc0:
 gjc4:
         add hl,de
         ld (gn_nx),hl
-gjc1:
+gjc1:                           ; (F7h2) the lines in the view's terms, from its first page line (v_eby + 7, as
+        ld a,(v_eby)            ; msx/bullets.asm gy_line): on the vertical maps' ring the page lines' raw
+        add a,7                 ; difference took the wrong way round (a grenade fallen fast to the floor: its
+        ld c,a                  ; box moved up across the view's top and round through the lines out of it,
+        ld a,(iy+3)             ; F7h1's top lines in the boss fight)
+        sub c
+        cp PLAY_H-GN_BH+1
+        jp nc,gj_off            ; (its old box not wholly in the view, the camera moved: off, drawn afresh)
+        ld b,a
         ld a,(gn_ny)
-        sub (iy+3)
-        jr c,gjc3
-        cp 17
-        jr c,gjc2               ; (0 to 16 down)
-        ld a,(iy+3)
-        add a,16
-        ld (gn_ny),a
-        jr gjc2
-gjc3:
+        sub c
+        sub b                   ; A = new - old in the view's lines (C: up)
+        ld b,16
+        jr nc,gjc3
         cp -16
         jr nc,gjc2              ; (1 to 16 up)
+        ld b,-16
+        jr gjc5
+gjc3:
+        cp 17
+        jr c,gjc2               ; (0 to 16 down)
+gjc5:
         ld a,(iy+3)
-        sub 16
+        add a,b
         ld (gn_ny),a
+        cp 256-GN_BH+1          ; (across the ring's line 255, as gy_line: off, its copies never wrap)
+        jp nc,gj_off
 gjc2:
         ld hl,(gn_nx)           ; (a union still over 32 x 32: its picture off first, drawn afresh the
         ld (gn_ux),hl           ; next time)
@@ -298,25 +309,9 @@ gjc2:
         ex de,hl
         or a
         sbc hl,de               ; HL = new - old
-        ld a,h
-        or a
-        jp nz,gj_off
-        ld a,l
+gju1:                           ; (old right of new or the same: HL = old - new; 14 at most, gjc0-gjc4: F7h2,
+        ld a,l                  ; the union's 32 columns never passed, its tests gone for FAR's room)
         add a,GN_BW
-        jp c,gj_off
-        cp 33
-        jp nc,gj_off
-        ld (gn_uw),a
-        jr gju2
-gju1:                           ; (old right of new or the same: HL = old - new)
-        ld a,h
-        or a
-        jp nz,gj_off
-        ld a,l
-        add a,GN_BW
-        jp c,gj_off
-        cp 33
-        jp nc,gj_off
         ld (gn_uw),a
 gju2:
         ld a,(gn_ny)            ; y: likewise
@@ -331,6 +326,7 @@ gju2:
         ld a,c
 gju3:
         add a,GN_BH
+        jp c,gj_off             ; (F7h2: the boxes on both sides of the ring's line 255, its copies never wrap)
         cp 33
         jp nc,gj_off
         ld (gn_uh),a

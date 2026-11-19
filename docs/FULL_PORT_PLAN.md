@@ -3645,6 +3645,24 @@ clone): 174 calls, output 0.17M, cache writes 0.33M, cache reads 34.4M.
 - **The preview** ROBOCOP_ARCADE_held_preview.png went to the user (checked by measure: the same shapes, the arcade's
   blue-greys as greys).
 
+**F7h2 (2026-11-19): map 4's end** (build/archive/m2/f7/f7h2.md).
+- **The top lines, found and fixed (V).** F7h1's t5 win run replayed exactly (the h1c1 ROM, seed 52; the FS-A1GT's
+  run had inherited the walk script's back-off counter, 24, from the run before it) with a VDP-command trace: the
+  pictures at view lines 0-7 were grenade boxes across the view's top (page line 162 in the boss fight, B4_R23). The
+  cause is msx/gren.asm gjc1: a box more than 16 lines from its grenade moves 16 lines a job towards it (since
+  test70), the way taken from the page lines' raw difference. On the vertical maps' ring a grenade fallen fast to the
+  floor (view line 174, page line 80) lay 71 page lines "above" its box (page line 151): the box went up across the
+  view's top and on round the lines out of the view (151, 135, 124, 108...), the grenade gone at the top and back
+  from the bottom. gn_inview and gy_line were right. The fix: the difference in the view's lines (from v_eby + 7, as
+  gy_line), the old box not wholly in the view taken off (the camera moved), a moved box across the ring's line 255
+  or a union on both sides of it taken off (its copies never wrap); the union's column tests, dead since the 14-px
+  clamp, removed for FAR's room (16 bytes freed). The replay's dumps around the three faults: 55 of 55 exact.
+  tools/checkframe.py's busy rectangles still take a box's top line through ring_line only (a box across the view's
+  top while its job runs); no box crosses it now.
+- **One life a death (V, a code read).** robo_loss only lowers his energy (none in states 5-6 or while r_invul); the
+  life goes in x_st_dying once, at its 16th tick, and the new life starts with INVUL ticks: two hits in one tick
+  take one life at most.
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
