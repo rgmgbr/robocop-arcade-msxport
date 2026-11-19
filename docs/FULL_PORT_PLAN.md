@@ -3662,6 +3662,18 @@ clone): 174 calls, output 0.17M, cache writes 0.33M, cache reads 34.4M.
 - **One life a death (V, a code read).** robo_loss only lowers his energy (none in states 5-6 or while r_invul); the
   life goes in x_st_dying once, at its 16th tick, and the new life starts with INVUL ticks: two hits in one tick
   take one life at most.
+- **The boss set's death explosions (V).** The death script ($50BC: 32 pairs F2,t, t 2-6; REA) now spawns its
+  explosion at each pair, the first in the kill's tick (obj_step6), at the vehicle's x and B4_Y 607 plus
+  death_boom_offsets[$22] ($5136 + 4 x $22 = $5206: (0, 16), (24, 8), (-24, 8) ... (-16, -40)), 8 higher (the 2/3
+  explosion's middle 16 above its place, the arcade's 24: msx/bike.asm ex_at), sound $25 each. The explosion is the
+  boss phase's own (msx/weapons.asm x_ex_spawn: the 2/3 sprite explosion $0E in a free sprite slot, two at most at
+  once where the arcade shows four or five; none free: none), reached from FAR11 through RAM2's new entry ex_spawn
+  (RAM2_AT+38). The pairs' ticks, offsets and y (5 bytes a pair) moved to FAR10 (B4DIE_AT, read at 8000h as b4_tab):
+  FAR11 +3 bytes (1 below B800h), FAR10 +160, RAM2 +3. The pairs keep F7f's timing (t ticks a pair, 86 in all);
+  obj_step6's decompiled loop reads a pair when its count is 0 and counts down otherwise, t + 1 ticks a pair (118):
+  to measure in MAME. The vehicle still goes at the script's end, as the arcade's (+$12 FF).
+- **Left for F7h3:** the arrest ($29, end4_arrest $C828, the end states $9AD0-$9B6C, sound $31, "(I got you.)") and its
+  previews; map 4 ends through x_map_end as before.
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 

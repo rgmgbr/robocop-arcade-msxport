@@ -213,7 +213,9 @@ rfbk10:    equ FAR_AT+30
 st3_10:    equ FAR_AT+33       ; (F7f) msx/far10.asm's: RoboCop's state 3, held by map 4's claws (msx/st3.asm, msx/robocop.asm)
 vqm10:     equ FAR_AT+36       ; (F7f2) msx/far10.asm's: the movers dropped at map 4's boss set-up (msx/vqm10.asm)
 b4ld10:    equ FAR_AT+39       ; (F7f2) msx/far10.asm's: the boss set's pieces' lines (msx/b4load10.asm)
-B4TAB_AT:  equ FAR_AT+42       ; (F7f) msx/far10.asm's data after its jump table: map 4's boss pieces' table (b4_tab), read
+B4DIE_AT:  equ FAR_AT+42       ; (F7h2) msx/far10.asm's data after its jump table: map 4's boss set's death script (5 bytes a
+                               ;   pair), read at 8000h by msx/boss4.asm bl_step; then the pieces' table
+B4TAB_AT:  equ FAR_AT+42+160   ; (F7f) msx/far10.asm's data after the death script: map 4's boss pieces' table (b4_tab), read
                                ;   at 8000h (FAR10_BANK mapped there) by msx/boss4.asm in FAR11
 map_set:   equ FAR_AT          ; msx/far4.asm's (FAR4_BANK, the set-up bank, room r1; x_game_init calls it
 tx_on:     equ FAR_AT+3        ;   through msx/isr.asm far4_go): the map's set (its palette, its pictures'
@@ -279,6 +281,7 @@ fo_nbr:    equ RAM2_AT+24
 cr_wallj:  equ RAM2_AT+27       ; (the crates' wall for msx/knock.asm: Z when it put him back)
 sw_hgrp:   equ RAM2_AT+30       ; (cf4c) the colour writers' group hook (ram2.asm; msx/swfar.asm sw_hooks)
 SW_HGA:    equ RAM2_AT+32       ;   its add's operand (0 table A, 64 table B)
+ex_spawn:  equ RAM2_AT+38       ; (F7h2) msx/weapons.asm x_ex_spawn (HL = x, DE = y: a sprite explosion, C made)
 WORLD_Y0:  equ 256             ; the arcade's world y of the page's line 0
 FLOOR_Y:   equ 480             ; stage 1's street (world y of RoboCop's feet)
 GUN_CAM:   equ 034Fh-256       ; map 1's gun draw: its state 0 (t02_map1 $952A, the tick's end) asks it
