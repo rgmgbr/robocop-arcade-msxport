@@ -1839,6 +1839,23 @@ spawned just before her, under one trigger (obj_spawn, REA).
   drives RoboCop's joystick to it. Never damaged, never hit (+$27 0). 6 distinct frames (32 x 64 or 48
   x 48), palette 11, a brown coat. MAME: he walked in from x 1766 to 1986 (RoboCop at 2032) and was
   lifted at frame 2400; the text "(I got you.)" was typed, then "(T...".
+- **Map 4's end states** (F7h3; REA and MAME's disassembler, t02_maps $94AA) (V): the boss set's death calls
+  stage_clear_go (the clock stops, $FFB235 = 1, the music silenced). State 1 ($9AC8) goes on at once (no holster, as
+  maps 2-3's $9A12 has); 2 ($9AD0) voice $4C, 45 ticks; 3 ($9AEE) text $D (STAGE CLEAR, layer $2443D6) and the jingle
+  $3B, 160 ticks; 4 ($9B24) at the timer's 1 the text off and `end4_spawn29`, then it waits; task_09's `end4_arrest`
+  ($C828), while $29's action is 2: RoboCop's joystick word $FF8DD0 $0400 or $0800 till he is within 8 px, then
+  $FFB3C6 bit 6 (the lift) and state 5 ($9B4C: $FFBD8E = 1); 6 ($9B6C) `end_talk` ($1AB20) till $FFBD8E = 2; 7 the
+  round's end (the shutter). Nothing else reads bit 6 (REA search: only $9D12 and $C832): RoboCop has no pose of his
+  own for it; he stands (task_09 clears the inputs while $FFB235 is set).
+- **The dialogue** (`talk_type` $1AB68, maps 4 and 7 only) (V): its first call draws a box into the 16-px layer
+  $24A000 (`talk_box` $1AE02: 7 rows of 14 tiles from the view's (16, 32), 224 x 112 px, tile $356B in map 4), then
+  types a character a logic tick into the text layer, the cursor (tile $8B, palette 5) after it. Map 4's script
+  ($1BC80): "(I got you.)" at text row 10, column 10 (one-cell letters, palette 5, no sound), 32 ticks with the cursor
+  blinking ($FF800A bit 0), the text cleared, "(Take me to Dick Jones.)" at row 10, column 4, then the end (a line's
+  end with the offset FFFF returns -1). The parentheses are the font's '[' and ']'; small letters are codes $90-$A9.
+- **A death script's pace** (`obj_step6`, MAME; build/archive/m2/f7/f7h3.md) (V): a pair lasts t + 1 logic ticks. Its
+  count is set to t when the pair is read and the next pair is read a tick after the count reaches 0 (a $03 thug
+  killed on map 2: its pair (pose, 16) ended 17 ticks after it began). The bosses' script $50BC: 118 ticks.
 - **Map 5: $2D; map 6: $2A v2** (`obj_2a` $BFD2, actions $C1DC):
   - `boss5_spawn` ($C22A): $2D v1 at (1856, 479), +$1E 8 (its muzzle table), energy 40 / 20, +$28 1.
     0 ($BFF0): frame 1, facing left, the bar; it waits 64 ticks (v1) or 120 (v2). 1 ($C048) walks

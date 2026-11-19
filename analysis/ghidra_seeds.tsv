@@ -264,12 +264,12 @@
 0x9abe	function
 0x9ac6	function
 0x9ac8	function	end4_states
-0x9ad0	function
-0x9aee	function
+0x9ad0	function	end4_voice
+0x9aee	function	end4_jingle
 0x9b24	function	end4_clear
-0x9b4c	function
+0x9b4c	function	end4_talk_go
 0x9b5c	function
-0x9b6c	function
+0x9b6c	function	end4_talk
 0x9b84	function	end7_wait
 0x9b9c	function
 0x9b9e	function	obj_find_type
@@ -540,6 +540,11 @@
 0x1a6e8	label	intro_text
 0x1a7e4	function	stage_text
 0x1aaf4	label	solid_clear
+0x1ab20	label	end_talk
+0x1ab68	label	talk_type
+0x1ae02	label	talk_box
+0x1ae92	label	talk_line
+0x1aeac	label	talk_clear
 0x1b01a	label	solid_lists
 0x1b16a	label	solid_frames
 0x1b336	label	solid_boxes
@@ -551,6 +556,8 @@
 0x1b7d8	label	stage_texts
 0x1b800	label	stage_text_map1
 0x1b87c	label	stage_text_map2
+0x1bc80	label	talk4
+0x1bcda	label	talk7
 0x1d394	function	obj_0c
 0x1d3ec	label	obj_0c_init
 0x1d440	label	obj_0c_hit_on
