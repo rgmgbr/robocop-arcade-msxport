@@ -3351,6 +3351,70 @@ build/archive/m2/f6/f6.md).**
   - map 4's clear: RoboCop and the motorcycle up high put 10 sprites on a line, because the budget's cuts do not run in
     the clear's states. Map 4's end, the boss and the arrest, comes in the next step.
 
+**F7e (2026-11-18/19): weapon 3's every shot, the clear's lines, map 4's end.**
+- **Weapon 3's every shot (V).** The arcade lets one weapon 3 shot fly at a time: player_attack ($184D6) fires only
+  while $FFB249 (his shots on screen) is under weapon_max[$FFB247] ($185E2: 3, 1, 1, 1), so weapon 3 waits for its
+  comet to leave the screen, as the port's x_w_room does (b 1 for weapons 1-3); the press itself is weapon 0's (3
+  ticks of $FFB24A). Two comets never fly at once, in the arcade or here (the F7d review's inference corrected). The
+  one case of a comet beside other shots is his last round's: weapon 0 is his again while it flies, and the arcade
+  fires two more weapon 0 shots beside it. There the port lost the comet's second sprite: x_w_room counted only weapon
+  2's codes for the row x_sd_w2d needs, so weapon 0 filled the three rows (V: F7e's lab, the build from main, tick
+  190: codes 52, 2, 2, the rows 80h, 0, 0). Now weapon 3's codes count as weapon 2's (msx/weapons.asm, RAM3 +1 byte):
+  weapon 0 has one shot beside the comet, its two sprites whole (V: 0 ticks of a comet beside two shots in three
+  walks). No reader of shot_kind3 indexes past code 31: rs_shots and far6.asm th_sboxes mask the code (weapon 3's
+  row is x_sd_w2d's, its box sb3's), ed209.asm ed_shot_a takes weapon 3's box sbw3. The van takes weapon 3's 12 and
+  its once-through mark (shot_hit's A 12: vh_w2). ED-209 still spends a weapon 2 or 3 shot for 1 with $1D (the
+  arcade: 4 or 12, through, silent: obj_step3 $4A40); it meets them first on maps 5-7, where its code is reworked.
+- **The clear's lines (V).** F7d's 10 sprites on a line after map 4's clear were the motorcycle shown as sprites:
+  through the clear's holster task_19 waits (en_wait: his $FFB3CA bits 0-1), its tick (bk2_tick, which keeps it off
+  the sprite plane: en_hid) did not run, en_update had cleared en_hid, and the street slot drew its EN2 frames (6 a
+  line, the grey bands the user turned down) beside his 4. Meanwhile its VDP picture stood still: on a map without a
+  boss bank the mover's tick (bk_tick_w) ran at ED_PH 0 only. Now a waiting slot keeps en_hid as its last tick left it
+  (msx/enemies.asm, fixed code +3), and ed_clear runs et_w0's pictures on maps 3-7 (the motorcycle's, the lifts', the
+  drum's; FAR +7). The lab (the motorcycle put in view at the clear): the HB-F1XDJ 0 of 257 dumps with a line over
+  8, 256 exact (the shutter's is not play); the FS-A1GT 0 of 282, 281 exact; main's build plus weapon 3's fix, the
+  same scene: 179 of 185 over 8, 6 exact.
+- **Map 4's end: not built in F7e (the budget); researched for the next step.**
+  - The order stays the arcade's: the boss set first (its death starts map 4's end states), then $29's arrest in place
+    of x_map_end. The arrest alone would end the map on a trigger the arcade does not have.
+  - The pictures (V, tools/enemy_frames.py on the program, map 4's palette dump; MAIN/build/f7e/previews/
+    boss4_arcade.png): $22 is 112 x 144, its two frames one body of 112 x 120 over two track phases; $23 32 x 96;
+    $24's two claws 32 x 32 each, one gripper; $1D v2's riders 32 x 64; a group as boss4_spawn places it covers
+    144 x 160 (x 2048-2191, y 448-607), the second its mirror image. $29: 12 frames of 32 x 64 (frame 10, lifted,
+    48 x 48).
+  - $29 in EN2 at 75 % (V, msxenemies.py `29*0.75` with map 4's dump; MAIN/build/f7e/previews/arrest29_en2.png):
+    12 pictures, at most 9 sprites a picture and 3 a line, 58 pool sprites, one bank; its pieces take their own
+    palettes (11), not the object's.
+  - The technique planned in 8.8 holds (I): at 75 % (the riders' and the EN2 thugs' scale) a group is 108 x 120, the
+    vehicle 84 x 108; the moving vehicle, its arm and claws composed by the VDP on the still camera, both facings in
+    VRAM, the parked one drawn once; the riders stand 40-48 px above the ground and share his upper lines (2 x 3 + 5
+    sprites), hence composed with the job while they ride or cut by the budget's characters' rule.
+  - Still to read when it is built: obj_22's speeds per action and the touch's damage, player_st3's pictures, the end
+    states $9AD0-$9B6C and the text "(I got you.)" (typed in the play field: where the MSX shows it is a look
+    question), $29's sound $31 (a tune or an effect in the MSX's set).
+- **The checks (V; the cheat build 4d6b8e57..., random power-on RAM; MAIN/build/f7e/lab2).**
+  - The sniper's scene with no poke before the drop (build/f7e/scripts/w11.tcl): the sniper shot, its rifle taken
+    (tick 920), weapon 3 fired as fast as a press is taken (a press every other tick) in his five aims for 400 ticks,
+    2 rounds given back 40 ticks after each last round (his last comet beside weapon 0's shot in 19 ticks, never
+    beside two), the lift, the clear (tick 1937), map 3. Pictures exact: the Expert 580 of 581, the HB-F1XDJ 552 of
+    553, the FS-A1GT 964 of 965; each one left is the shutter's dump (not play).
+  - Weapon 3 poked from map 4's start (lab1, lab2): every failing picture is either D's copy under way at the dump
+    (R#46 D0h, F7d's artefact) or the dropped rifle lying after a comet had taken patterns 55-56 (the poke's: weapon
+    3 comes only from that drop, one sniper a map), the same on main's build in the same walk (33 of 365 against 32
+    of 368).
+  - The speed, map 4 to the clear in that walk: the Expert 15.8 ticks a second, 9.2 pictures, the longest gap 317 ms;
+    the HB-F1XDJ 17.6, 8.3, 334 ms; the FS-A1GT 28.3, 27.8, 83 ms.
+  - The stack (A5h painted at map 4's first tick, read at the clear): 301 bytes on the Expert, 285 on the HB-F1XDJ
+    and the FS-A1GT, within STK_DEEP 309; ed_clear reaches bk_tick_w by the jump et_w0 takes, at its depth.
+- **The gate** (MAIN/build/f7e/gate/out against ref_f7d_omsx22.tsv; game_a1 d18ed514..., game_a1c 4d6b8e57...,
+  game_base 5ae9344e...): FAIL, 24 PASS, 4 FAIL, 2 parted. Every frames gate, the front, the texts, the cheat chain,
+  map 2's boss scene, the writes, the splits, the S#1 reads, the palettes, the R800 and the tunes pass. Speed, holds
+  and stops fail on time-scripted courses that left F7d's run (map 1 at 23.5-30 s by 2 px, map 2 at 39 s, map 3's
+  round start at 105.5 s). Same logic: e_n1 differs in one byte, the street slot's en_hid (the motorcycle, off the
+  view, through his gun draw, ticks 309-343: 1 against 0), item 3's change, nothing else in 1360 ticks; e_n2 (338)
+  and e_n5 (251) part at bm_on; x_n1, x_n2, x_n3, x_n5 and e_n3 are equal over every tick. The pace on identical
+  courses: -1.02 % to +0.31 %. No reference saved.
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),

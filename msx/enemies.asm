@@ -43,13 +43,16 @@ eu_slot:
 eu0:
         xor a
         ld (en_close),a         ; (task_19 clears $FFB3C6's bits 0-4 each tick)
+        call en_wait            ; task_19 waits while he draws his gun ($FFB3CA bits 0-1); (F7e) meanwhile
+        jr nz,eu_w              ; en_hid stays as its last tick left it: the motorcycle, drawn by the VDP,
+        xor a                   ; showed as sprites through a clear's holster (map 4's: 10 on a line)
         ld (en_hid),a
-        call en_wait            ; task_19 waits while he draws his gun ($FFB3CA bits 0-1)
         if LAB == 94            ; (lab 94, never shipped: the street slot's motorcycle stands as the lab
-        call z,lab_bike         ; puts it, off the sprite plane)
+        call lab_bike           ; puts it, off the sprite plane)
         else
-        call z,en_step
+        call en_step
         endif
+eu_w:
         ld a,(en_close)
         ld hl,close_any
         or (hl)

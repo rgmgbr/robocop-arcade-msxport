@@ -1006,7 +1006,10 @@ ebb1:
         ld (bx_b+5),a
         ret
 
-ed_shot_a:                      ; IX -> his shot: bx_a its first box (shot_kind3, shot_boxes)
+ed_shot_a:                      ; IX -> his shot: bx_a its first box (shot_kind3, shot_boxes; F7e: weapon
+        cp 48                   ; 3's codes 48-63 its one box, msx/enemies.asm sbw3: shot_kind3 holds 32)
+        ld hl,sbw3
+        jr nc,esa_b
         ld e,a
         ld d,0
         ld hl,shot_kind3
@@ -1020,6 +1023,7 @@ ed_shot_a:                      ; IX -> his shot: bx_a its first box (shot_kind3
         inc hl
         ld h,(hl)
         ld l,a
+esa_b:
         inc hl                  ; (its count; the first box)
         ld a,(hl)
         ld e,a
@@ -1119,7 +1123,10 @@ et3:
 
 ; --- the stage's clear: STAGE CLEAR in the HUD (msx/weapons.asm), the clock stopped; stage 2 is not
 ; ported: it stays there (phase 4; init again hung on the turbo R, whose game runs from its RAM)
-ed_clear:                       ; the stage's clear: msx/far2.asm x_ed_clr (this bank was full)
+ed_clear:                       ; the stage's clear: msx/far2.asm x_ed_clr (this bank was full). (F7e) Maps
+        ld a,(st_map)           ; 3-7 (x_map_end's clear, no boss bank): et_w0's pictures go on, the motorcycle's
+        dec a                   ; (it rides on after his holster), the lifts' and the drum's, as map 2's do
+        call nz,bk_tick_w
         jp clear_far2
 
 ; --- its picture: the job (ed_feed, a VDP command at a time) when its x, frame, facing, gun frame,

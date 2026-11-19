@@ -14,30 +14,29 @@
 x_w_room:                       ; (r_attack, A = his shots on screen) carry: room for a press
         push bc
         ld c,a
-        ld b,NSHOTS
+        ld b,1                  ; (weapons 1-3: none on screen, $185E2)
         ld a,(wp_cur)
         or a
-        jr z,wr0
-        ld b,1
-        jr wr1
-wr0:                            ; (F5's b4c) a shot of weapon 2 still flying (his last round's) takes two of
-        push hl                 ; the shots' three sprite rows (msx/solids.asm x_sd_w2d): weapon 0 has two
-        ld hl,shots             ; shots on screen with it, not three
-        ld a,NSHOTS
-wr2:
-        push af
+        jr nz,wr1
+        push hl                 ; (F5's b4c) a shot of weapon 2 still flying (his last round's) takes two of
+        ld hl,shots             ; the shots' three sprite rows (msx/solids.asm x_sd_w2d): weapon 0 has two
+        ld b,NSHOTS             ; shots on screen with it, not three. (F7e) Weapon 3's last comet (codes
+wr2:                            ; 48-63) the same: each counts twice
         ld a,(hl)
-        and 0F8h
+        sub 8
         cp 8
-        jr nz,wr3
-        dec b
+        jr c,wr_d               ; (8-15: weapon 2)
+        sub 40
+        cp 16
+        jr nc,wr3               ; (48-63: weapon 3)
+wr_d:
+        inc c
 wr3:
         ld a,l
         add a,SHOT_LEN
         ld l,a
-        pop af
-        dec a
-        jr nz,wr2
+        djnz wr2
+        ld b,NSHOTS
         pop hl
 wr1:
         ld a,c
