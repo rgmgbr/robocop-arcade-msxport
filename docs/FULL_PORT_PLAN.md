@@ -3415,6 +3415,35 @@ build/archive/m2/f6/f6.md).**
   and e_n5 (251) part at bm_on; x_n1, x_n2, x_n3, x_n5 and e_n3 are equal over every tick. The pace on identical
   courses: -1.02 % to +0.31 %. No reference saved.
 
+**F7e MERGED (2026-11-19, the main thread's review): 15b9d68.** F7e cost 447k tokens, 209 calls.
+- **The review:**
+  - x_w_room counts codes 8-15 and 48-63 twice. HL steps within shots, E0C8h-E0DFh.
+  - en_hid is kept while a slot waits. It is a field of the slot's own record, so the rule acts per slot.
+  - ed_clear calls bk_tick_w only on maps 3-7: st_map runs 1-7, and map 2 takes its boss bank's way, never ed_clear.
+  - ed_shot_a gets the shot's code in A at its entry.
+- **A correction of F7d's review note:** the arcade lets one weapon 3 shot fly at a time (weapon_max $185E2: 3, 1, 1,
+  1; the ledger had it). The "two weapon 3 shots" gap was an inference (I), and it was wrong. The real gap was weapon
+  0 firing beside his last comet: x_w_room counted weapon 2's codes only. It is fixed.
+- **Maps 1 and 2:** the en_hid rule acts there too. A motorcycle in the street slot stays VDP-drawn while RoboCop draws
+  or holsters his gun, instead of showing its sprite frames over its VDP picture. The rule is kept on every map, as a
+  glitch fix. The gate saw it only off the view (e_n1, ticks 309-343, one byte).
+- Main's builds after the merge (`make rom TAG=93` and its cheat build) are the gate's: game_test93.rom d18ed514...,
+  game_test93_cheat.rom 4d6b8e57.... `make test` 123 OK (4 skipped).
+- **The gate**, judged on F7e's own run (the same ROMs), as in the entry above:
+  - the time-scripted courses parted (map 1 at 23.5-30 s by 2 px, map 2 at 39 s, map 3 at 105.5-113.5 s);
+  - e_n1's one byte is the en_hid rule;
+  - e_n2 and e_n5 part at bm_on;
+  - the pace on identical courses is -1.02 % to +0.31 %.
+
+  **GATE REF NOW `ref_f7e_omsx22.tsv`** (from build/f7e/gate/out).
+- **Left for map 4:**
+  - the boss set and the arrest: researched in build/archive/m2/f7/f7e.md, with the arcade's pictures in
+    build/f7e/previews;
+  - the five types;
+  - projectile type 3's comet.
+- **Left for maps 5-7:** ED-209 spends a weapon 2 or 3 shot for a loss of 1, with $1D. The arcade takes 4 or 12, lets
+  the shot through, and plays no sound.
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),

@@ -90,6 +90,12 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   against ref_cf4b was FAIL (22 PASS, 4 FAIL, 2 parted), each difference judged in docs/FULL_PORT_PLAN.md, "b4f
   MERGED": map 1's x_m1_042, the ITEM marker's top row, on a course moved by timing (open: product or model); map
   2's start +50 ms (the set-up upload); holds and stops from D's VDP timing.
+  `ref_f7e_omsx22.tsv`: main's build after F7e (15b9d68: weapon 3's comet whole beside weapon 0, the motorcycle
+  VDP-drawn through a clear; game_a1.rom d18ed514..., its cheat build 4d6b8e57..., openMSX 22.0;
+  build/archive/m2/f7/f7e.md, run build/f7e/gate/out). Its verdict against ref_f7d was FAIL (24 PASS, 4 FAIL, 2
+  parted), judged in docs/FULL_PORT_PLAN.md, "F7e MERGED": e_n1's one byte is the motorcycle's en_hid kept while
+  he draws his gun; the partings at bm_on; the pace on identical courses -1.02 % to +0.31 %; the speed, holds and
+  stops rows compare parted courses.
   `ref_f7d_omsx22.tsv`: main's build after F7d (5a1d44a: weapon 3 in item D, the dropped rifle in sprites, the
   sniper's muzzle at 75 %; game_a1.rom 5ae9344e..., its cheat build d78af2d5..., openMSX 22.0;
   build/archive/m2/f7/f7d.md, run build/f7d/gate/out). Its verdict against ref_f7c was FAIL (23 PASS, 3 FAIL, 4
@@ -275,7 +281,7 @@ them in the shell.
    and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
    glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_f7d_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_f7e_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference
