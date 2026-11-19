@@ -17,6 +17,12 @@ j_dmk10:     jp x_dmk10         ; (F7c; msx/solids.asm x_sd_tick through f10c) i
 j_rfxy10:    jp x_rfxy10        ; (F7d; msx/m1far.asm mk_xy, mk_col through f10c) its dropped rifle's rows, colour rows,
 j_rfcol10:   jp x_rfcol10       ;   the marker's pattern back
 j_rfbk10:    jp x_rfbk10
+j_st3_10:    jp x_st3_10        ; (F7f; msx/robocop.asm st_three) RoboCop's state 3, held by map 4's claws (msx/st3.asm)
+b4tab10:                        ; (F7f) map 4's boss pieces' table (tools/msxboss4.py, through tools/mkrom.py), read at 8000h
+        include "boss4_tab.inc" ;   by msx/boss4.asm (FAR11 at A000h): msx/equ.inc B4TAB_AT
+        if b4tab10-B4TAB_AT
+        error "msx/far10.asm: b4_tab not at msx/equ.inc's B4TAB_AT"
+        endif
 
 x_w2pv10:                       ; the lifts' pictures (map 4's platform: msx/liftvdp.asm), then weapon 2's for D
         call lv_load
@@ -833,3 +839,4 @@ fhc1:
         pop af
         ld a,(hl)
         ret
+        include "st3.asm"
