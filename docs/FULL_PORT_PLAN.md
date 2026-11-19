@@ -3830,6 +3830,15 @@ msx/robosprites.asm ft_aim while weapon 3 is held. The real spend (a fresh agent
   five on the same lines, eight at most); the VDP can, as a VDP object of its own (5 pictures of 48 x 47 at 4 bpp,
   5.6 KB of page 3, a cache and a scratch), at about 50-80 ms of the V9958's VDP a flash and 70-100 ms of the
   V9938's (b3b's rates), on every picture of map 4 that shows one. Preview: build/f7r2/previews/robocop_w3flash.png.
+- **Checks (four machines, random power-on RAM, a dump at every picture):** the rifle in every aim and state on map 4
+  (393 of 396, 377 of 377, 855 of 857, 378 of 378 dumps exact: the rest F7r's known 2-10 pixels of shots and the top
+  line), aiming up with each weapon on maps 4, 2 and 1 (every dump exact); the rifle's speed as F7r's (the HB-F1XDJ
+  18.6 ticks a second, 7.4 pictures, 250 ms; the Expert's final run 18.1, 7.6, 267 ms on another course); the stack
+  303 at most. Weapon 2 fired up on map 1 hangs the game, main's build too (only the lab's poke reaches it: noted).
+- **The gate:** FAIL, 26 PASS, 2 FAIL, 2 parted, judged: e_n2 and x_n2 part at BM_ON (a known VDP gate); the V9938's
+  holds and stops on map 2's scenes compare parted courses; the pace on the shared courses 0.000 % on maps 1, 3 and
+  5, -0.133 % and -0.450 % on map 2 before its parting; none of the gate's pictures shows an aim-up composition.
+  Reference candidate build/f7r2/gate/ref_candidate.tsv.
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
