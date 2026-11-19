@@ -3238,6 +3238,24 @@ build/archive/m2/f6/f6.md).**
   frames 5-7) and a shot at 16 when |dy| < 56 (obj_muzzle $6DD2), every second time two rounds; its drop (obj_0f_drop)
   a pickup of type 5 at (x, y - 32), weapon 3 with 15 (sd_pick), marked by the ITEM marker's sprites (its rifle,
   cells $95-$97, is not converted). EN2: `0f*0.75`.
+- Checked (the cheat build b3239e31..., build/f7c/lab4, the lab walk build/f7c/scripts/w8.tcl: the sniper placed on the
+  street 140 px ahead of RoboCop at its spawn, shot, its drop taken, weapon 3 in his five aims, the lift, the clear;
+  a dump at every picture while the sniper, its drop, a weapon 3 shot or a type-3 bullet is there): the Expert 258 of
+  258 pictures exact, the HB-F1XDJ 239 of 239, the FS-A1GT 403 of 403; map 4 cleared and map 3 reached on each.
+  Map 4's speed there (ticks, pictures a second, the longest gap): the Expert 15.0, 9.5, 350 ms (at the map's end);
+  the HB-F1XDJ 16.7, 8.0, 317 ms (the sniper's scene); the FS-A1GT 28.1, 27.9, 83 ms.
+- **Left:** item D holds no pictures of weapon 3 (pv_w2k FFh outside map 2): its sprites left out at tier 3 (15 of 61
+  Expert pictures with a weapon 3 shot lost one or both rows: against "no projectile is ever lost"); then $08, $12,
+  $21, $1A, $1B; the look questions (weapon 3's growth, the sniper's fireball, the drop's rifle).
+- The gate (build/f7c/gate/out against ref_f7b; game_a1 80839c1f..., game_a1c b3239e31..., game_base 9bd6b7d4...):
+  FAIL, 23 PASS, 4 FAIL, 3 parted. Every frames gate, the texts, the front, the cheat chain with map 4, the boss scene,
+  the writes, the splits, the R800, the tunes pass; e_n2, e_n3, x_n3 and x_n5 are equal over every tick. The pace on
+  identical courses (each replay to its parting): -0.9 % to +0.7 %. Partings at known VDP gates: e_n1 (707, sl_blk),
+  x_n1 (458) and x_n2 (340) at bm_on; e_n5's tick 781 is map 5's clear on the VBL pace (F7b's own). Speed, holds and
+  stops fail on time-scripted courses that parted (e_m1 and x_m1 end their game at another moment). negctl (its own
+  OUT, build/f7c/gate/neg): 53 of 54 controls fail as they must, 42 not run (no map 2 dump with a palette-8 gunman up
+  high); tools/gate/negctl.py now takes e_m1's and map 2's dumps and the timeline's VBLs from the run (the gate's
+  scenes had moved since test92) and the R800 control's slots from the run's own log. No reference saved.
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
