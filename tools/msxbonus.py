@@ -15,29 +15,27 @@ the texts' and the objects' colours by their pixels (CIELAB, the hue weighed dou
 dist), each colour then mapped to its nearest entry within a lightness guard (|dL| <= LGUARD when one is).
 
 The objects (the 68000's pose tree bonus_target_poses $16EBA: family, frame, then facing; REA and MAME's
-dasm of $1300C): the floor targets, the window figures and the burst (families 0, 2 and 4) in sprites, a layer
-each (16x16 boxes from the pose's top left, a colour a line: its pixels' most frequent entry); the gun (family 3:
-idle, firing), the glyphs and the plates (family 1, F6c 2026-11-19: their faces' insides, up to 5 colours a line,
-were lost in one colour a line) in an atlas copied to VRAM page 3 (LMMM with TIMP: 0 is transparent), the plates
-each pose cropped to its pixels, again in palette 15 for the lock (bonus_target_sprites $1300C ORs $F000 into a
-piece's colour while +1 bit 6). The boxes
-(bonus_target_boxes $1794C, the same tree): dx, dy, half width, half height, word 4 (not 0: edge-on).
+dasm of $1300C): every target (the floor targets, the plates, the window figures and the burst: families 0, 1,
+2 and 4; F6c the plates, F6d 2026-11-19 the others: their lines have up to 7 colours, which F6's sprites, a
+colour a line, lost) drawn by the VDP from an atlas in VRAM page 3 (LMMM with TIMP: 0 is transparent), each
+pose cropped to its pixels, normal and again in palette 15 for the lock (bonus_target_sprites $1300C ORs $F000
+into a piece's colour while +1 bit 6); the gun (family 3: idle, firing) and the glyphs in the same atlas. The
+boxes (bonus_target_boxes $1794C, the same tree): dx, dy, half width, half height, word 4 (not 0: edge-on).
 
 Writes <out>/bonus.bin (the blob BON: FORMAT below), bonus.inc (its equates), bonus_tab.inc (msx/far9.asm's
 tables from the 68000 program: the spawners', the movers', the rules'), bonus_preview.png (MAME's frame
-beside our picture as the converter models it, at 3x) and bonus_plates.png (the plates' poses, the arcade's
-beside the atlas's, 4x).
+beside our picture as the converter models it, at 3x) and bonus_targets.png (every target's poses, normal
+then locked, the arcade's beside the atlas's, 3x).
 
 FORMAT (from the blob's start; banks of 8 KiB read at 8000h):
 - BN_BG: the screen, 212 lines of 128 bytes;
 - BN_ATL: the atlas, ATL_H lines of 128 bytes (the gun at (0, 0) 32x32 and (32, 0) 64x48, the glyphs from
-  line 48, 32 a row; the plates' pictures beside the gun, x 96-255 of lines 0-47);
-- BN_SPR: the pose index, a word a pose (fam base + 2 frame + facing: its record's offset from BN_SPR);
-  a record: n, then n x (dx, dy, pattern word, colour word): dx and dy the sprite's top left from the
-  object (signed), the pattern an index (32 bytes each at BN_PAT), the colour rows an index (16 bytes at
-  BN_COL; family 1's records empty); then the boxes, 6 bytes a pose of families 0-2 (dx, dy, half w, half h,
-  edge-on, 0); BN_PT: the plates' pictures, 6 bytes by 2 frame + facing, then the 12 again locked: the atlas x,
-  its line, width, lines, and dx, dy (signed: the picture's top left from the object's x and y).
+  line 48, 32 a row; the plates' pictures beside the gun, x 96-255 of lines 0-47; the other targets' from line
+  88, at most to line 191: the sprite tables' place);
+- BN_TAB (a bank of its own, read at 8000h): BN_BOX, the boxes, 6 bytes a pose of families 0-2 by pid (fam base
+  + 2 frame + facing; dx, dy, half w, half h, edge-on, 0); BN_PT, the targets' pictures, 6 bytes by pid, then
+  the 60 again locked: the atlas x, its line, width, lines, and dx, dy (signed: the picture's top left from the
+  object's x and y).
 
 usage: msxbonus.py <set .zip> <maincpu.bin> <bonus0 dir> <out dir>
 """
@@ -64,7 +62,8 @@ NPOSES = 60
 DY = 16                                         # our y = the arcade's - 16 in the range
 LGUARD = 22
 LOCK_PAL = 15                                   # the locked target's palette (the plates')
-ATL_H = 48 + 8 * 5                              # the gun, then 5 rows of glyphs
+ATL_H0 = 48 + 8 * 5                             # the gun, then 5 rows of glyphs; the targets' pictures from here
+ATL_MAX = 192                                   # to the sprite tables' line (1E000h; the round shows no sprites)
 BANK = 8192
 
 
@@ -264,7 +263,7 @@ def main(argv: list[str]) -> int:
     bg_bytes = bytes(((bgi[:, 0::2] << 4) | bgi[:, 1::2]).astype(np.uint8).ravel())
 
     # --- the atlas: the gun (family 3 frames 0, 1; facing 0), the glyphs
-    atl = np.zeros((ATL_H, 256), np.uint8)
+    atl = np.zeros((ATL_MAX, 256), np.uint8)
     gun = []
     for fr, x0 in ((0, 0), (1, 32)):
         rgb, m, left, top = poses[3, fr, 0]
@@ -281,79 +280,53 @@ def main(argv: list[str]) -> int:
             for x in range(8):
                 if t[y, x, 3]:
                     atl[gy + y, gx + x] = idx(t[y, x, :3])
-    # the plates (family 1): each pose cropped to its pixels, normal then locked, packed by height in shelves
-    # beside the gun (x 96-255 of lines 0-47)
+    # the targets (families 0, 1, 2 and 4: the plates F6c, the others F6d): each pose cropped to its pixels, normal
+    # then locked (palette 15: bonus_target_sprites ORs $F000 into a piece's colour while +1 bit 6), equal pictures
+    # merged; the plates' packed by height in shelves beside the gun (x 96-255 of lines 0-47), the others' under
+    # the glyphs (lines ATL_H0 to ATL_MAX - 1)
     imgs: list[np.ndarray] = []
-    pent: list[tuple] = []                                 # by lock, frame, facing: (picture, dx, dy)
+    pent: dict[int, tuple] = {}                            # pid + NPOSES x lock: (picture, dx, dy)
     for lock in (0, 1):
-        for fr in range(NFRAMES[1]):
-            for fc in (0, 1):
-                pens, pals, left, top = render(pieces(prog, tree(prog, POSES, 1, fr, fc)), cells)
-                pp = np.full_like(pals, LOCK_PAL) if lock else pals
-                rgb = pal[256 + pp.astype(np.int32) * 16 + pens].astype(int)
-                ys, xs = np.nonzero(pens > 0)
-                y0, x0 = ys.min(), xs.min()
-                pic = np.zeros((ys.max() + 1 - y0, xs.max() + 1 - x0), np.uint8)
-                for y, x in zip(ys, xs):
-                    pic[y - y0, x - x0] = idx(rgb[y, x])
-                k = next((i for i, q in enumerate(imgs) if q.shape == pic.shape and (q == pic).all()), None)
-                if k is None:
-                    imgs.append(pic)
-                    k = len(imgs) - 1
-                pent.append((k, left + x0, top + y0))
+        for pid in range(NPOSES):
+            fam = max(f for f, b in FAM_BASE.items() if b <= pid)
+            fr, fc = divmod(pid - FAM_BASE[fam], 2)
+            pens, pals, left, top = render(pieces(prog, tree(prog, POSES, fam, fr, fc)), cells)
+            pp = np.full_like(pals, LOCK_PAL) if lock else pals
+            rgb = pal[256 + pp.astype(np.int32) * 16 + pens].astype(int)
+            ys, xs = np.nonzero(pens > 0)
+            y0, x0 = ys.min(), xs.min()
+            pic = np.zeros((ys.max() + 1 - y0, xs.max() + 1 - x0), np.uint8)
+            for y, x in zip(ys, xs):
+                pic[y - y0, x - x0] = idx(rgb[y, x])
+            k = next((i for i, q in enumerate(imgs) if q.shape == pic.shape and (q == pic).all()), None)
+            if k is None:
+                imgs.append(pic)
+                k = len(imgs) - 1
+            pent[pid + NPOSES * lock] = (k, left + x0, top + y0)
+    plate = {k for n, (k, _, _) in pent.items() if FAM_BASE[1] <= n % NPOSES < FAM_BASE[2]}
     place = {}
-    shelves: list[list[int]] = []                          # [x free, line, height]
-    nxt = 0
-    for i in sorted(range(len(imgs)), key=lambda i: (-imgs[i].shape[0], -imgs[i].shape[1])):
-        h, w = imgs[i].shape
-        sh = next((q for q in shelves if q[2] >= h and q[0] + w <= 256), None)
-        if sh is None:
-            assert nxt + h <= 48, "the plates do not fit beside the gun"
-            sh = [96, nxt, h]
-            nxt += h
-            shelves.append(sh)
-        place[i] = (sh[0], sh[1])
-        atl[sh[1]:sh[1] + h, sh[0]:sh[0] + w] = imgs[i]
-        sh[0] += w
+    atl_h = ATL_H0
+    for plates, xa, ya, yb in ((True, 96, 0, 48), (False, 0, ATL_H0, ATL_MAX)):
+        shelves: list[list[int]] = []                      # [x free, line, height]
+        nxt = ya
+        for i in sorted((i for i in range(len(imgs)) if (i in plate) == plates),
+                        key=lambda i: (-imgs[i].shape[0], -imgs[i].shape[1])):
+            h, w = imgs[i].shape
+            sh = next((q for q in shelves if q[2] >= h and q[0] + w <= 256), None)
+            if sh is None:
+                assert nxt + h <= yb, "the targets' pictures do not fit in the atlas"
+                sh = [xa, nxt, h]
+                nxt += h
+                shelves.append(sh)
+            place[i] = (sh[0], sh[1])
+            atl[sh[1]:sh[1] + h, sh[0]:sh[0] + w] = imgs[i]
+            sh[0] += w
+        if not plates:
+            atl_h = nxt
+    ATL_H = atl_h
+    atl = atl[:ATL_H]
     atl_bytes = bytes(((atl[:, 0::2] << 4) | atl[:, 1::2]).astype(np.uint8).ravel())
 
-    # --- the targets' sprites
-    pats: list[bytes] = []
-    cols: list[bytes] = []
-    recs = []
-    worst = 0
-    for pid in range(NPOSES):
-        fam = max(f for f, b in FAM_BASE.items() if b <= pid)
-        fr, fc = divmod(pid - FAM_BASE[fam], 2)
-        if fr >= NFRAMES[fam] or fam == 1:              # (the plates: drawn by the VDP)
-            recs.append(b"\x00")
-            continue
-        rgb, m, left, top = poses[fam, fr, fc]
-        h, w = m.shape
-        sprs = []
-        for by in range(0, h, 16):
-            for bx in range(0, w, 16):
-                bm = m[by:by + 16, bx:bx + 16]
-                if not bm.any():
-                    continue
-                pat = bytearray(32)
-                col = bytearray(16)
-                for y in range(min(16, h - by)):
-                    line = [idx(rgb[by + y, bx + x]) for x in range(min(16, w - bx)) if bm[y, x]]
-                    for x in range(min(16, w - bx)):
-                        if bm[y, x]:
-                            pat[(x // 8) * 16 + y] |= 0x80 >> (x % 8)
-                    if line:
-                        vals, n = np.unique(line, return_counts=True)
-                        col[y] = int(vals[np.argmax(n)])
-                pb, cb = bytes(pat), bytes(col)
-                if pb not in pats:
-                    pats.append(pb)
-                if cb not in cols:
-                    cols.append(cb)
-                sprs.append((left + bx, top + by, pats.index(pb), cols.index(cb)))
-        worst = max(worst, len(sprs))
-        recs.append(bytes([len(sprs)]) + b"".join(struct.pack("<bbHH", dx, dy, p, c) for dx, dy, p, c in sprs))
     boxes = b""
     for pid in range(FAM_BASE[4]):
         fam = max(f for f, b in FAM_BASE.items() if b <= pid)
@@ -367,25 +340,15 @@ def main(argv: list[str]) -> int:
             boxes += bytes([0, 0, 0, 0, 1, 0])
         else:
             boxes += struct.pack("<bbBBBB", bdx, bdy, hw, hh, 1 if edge else 0, 0)
-    index = b""
-    body = b""
-    for r in recs:
-        index += struct.pack("<H", 2 * NPOSES + len(body))
-        body += r
-    spr = index + body
-    box_at = len(spr)
-    spr += boxes
-    pat_at = len(spr)
-    spr += b"".join(pats)
-    col_at = len(spr)
-    spr += b"".join(cols)
+    spr = boxes                                            # the boxes, then the pictures' table
     pt_at = len(spr)
-    spr += b"".join(struct.pack("<BBBBbb", *place[k], imgs[k].shape[1], imgs[k].shape[0], dx, dy)
-                    for k, dx, dy in pent)
+    for n in range(2 * NPOSES):
+        k, dx, dy = pent[n]
+        spr += struct.pack("<BBBBbb", *place[k], imgs[k].shape[1], imgs[k].shape[0], dx, dy)
 
     blob = bg_bytes + atl_bytes
-    blob += bytes(-len(blob) % BANK)                       # (the sprites' data in one bank: read at 8000h)
-    spr_at = len(blob)
+    blob += bytes(-len(blob) % BANK)                       # (the tables in one bank: read at 8000h)
+    tab_at = len(blob)
     blob += spr
     pal_at = len(blob)
     blob += b"".join(bytes([(int(r) << 4) | int(b), int(g)]) for r, g, b in entries)
@@ -397,11 +360,9 @@ def main(argv: list[str]) -> int:
           f"BN_BG:    equ 0             ; the screen: 212 lines of 128 bytes",
           f"BN_ATL:   equ {len(bg_bytes)}         ; the atlas: {ATL_H} lines (VRAM page 3)",
           f"ATL_H:    equ {ATL_H}",
-          f"BN_SPR:   equ {spr_at}         ; the pose index and records ({len(spr)} bytes)",
-          f"BN_BOX:   equ {spr_at + box_at}",
-          f"BN_PAT:   equ {spr_at + pat_at}         ; {len(pats)} patterns",
-          f"BN_COL:   equ {spr_at + col_at}         ; {len(cols)} colour rows",
-          f"BN_PT:    equ {spr_at + pt_at}         ; the plates' {len(imgs)} pictures",
+          f"BN_TAB:   equ {tab_at}         ; the boxes, then the pictures' table ({len(spr)} bytes)",
+          f"BN_BOX:   equ {tab_at}",
+          f"BN_PT:    equ {tab_at + pt_at}         ; the targets' {len(imgs)} pictures: 6 bytes by pid + 60 locked",
           f"BN_PAL:   equ {pal_at}",
           f"BN_LEN:   equ {len(blob)}"]
     # the crosshair's lines and the lock box (pose tree $173C6, two levels: family, frame; palette 15): the
@@ -528,28 +489,31 @@ def main(argv: list[str]) -> int:
     sheet[(720 - 636) // 2:(720 - 636) // 2 + 636, 780:] = m3
     Image.fromarray(sheet).save(out / "bonus_preview.png")
 
-    # the plates' sheet: each frame and facing, normal then locked: the arcade's (left) beside the atlas's, 4x
+    # the targets' sheet: each pose (pid order), normal then locked: the arcade's (left) beside the atlas's, 3x
     cel = []
-    for n, (k, dx, dy) in enumerate(pent):
-        lock, fr, fc = n // 12, n % 12 // 2, n % 2
-        pens, pals, left, top = render(pieces(prog, tree(prog, POSES, 1, fr, fc)), cells)
+    for n in range(2 * NPOSES):
+        pid, lock = n % NPOSES, n // NPOSES
+        fam = max(f for f, b in FAM_BASE.items() if b <= pid)
+        fr, fc = divmod(pid - FAM_BASE[fam], 2)
+        pens, pals, left, top = render(pieces(prog, tree(prog, POSES, fam, fr, fc)), cells)
         pp = np.full_like(pals, LOCK_PAL) if lock else pals
         rgb = pal[256 + pp.astype(np.int32) * 16 + pens].astype(np.uint8)
-        a = np.zeros((34, 18, 3), np.uint8)
-        b = np.zeros((34, 18, 3), np.uint8)
+        a = np.zeros((36, 36, 3), np.uint8)
+        b = np.zeros((36, 36, 3), np.uint8)
         for y, x in zip(*np.nonzero(pens > 0)):
-            a[top + y + 17, left + x + 9] = rgb[y, x]
-        q = imgs[k]
-        for y, x in zip(*np.nonzero(q)):
-            b[dy + y + 17, dx + x + 9] = [levels[c] for c in entries[q[y, x]]]
-        cel.append(np.pad(np.concatenate([a, np.full((34, 1, 3), 90, np.uint8), b], 1), ((2, 2), (3, 3), (0, 0))))
-    sheet2 = np.concatenate([np.concatenate(cel[:12], 1), np.concatenate(cel[12:], 1)], 0)
-    Image.fromarray(np.kron(sheet2, np.ones((4, 4, 1), np.uint8))).save(out / "bonus_plates.png")
+            a[top + y + 18, left + x + 18] = rgb[y, x]
+        k, dx, dy = pent[n]
+        for y, x in zip(*np.nonzero(imgs[k])):
+            b[dy + y + 18, dx + x + 18] = [levels[c] for c in entries[imgs[k][y, x]]]
+        cel.append(np.pad(np.concatenate([a, np.full((36, 1, 3), 90, np.uint8), b], 1), ((2, 2), (3, 3), (0, 0))))
+    rows = [np.concatenate(cel[i:i + 16], 1) for i in range(0, len(cel), 16)]
+    rows[-1] = np.pad(rows[-1], ((0, 0), (0, rows[0].shape[1] - rows[-1].shape[1]), (0, 0)))
+    Image.fromarray(np.kron(np.concatenate(rows, 0), np.ones((3, 3, 1), np.uint8))).save(out / "bonus_targets.png")
 
     errs = sorted(((float(dist(lab(np.array(k, float)), ent_lab[idx(k)])), k, src[k]) for k in keys), reverse=True)
     print(f"{out}/bonus.bin {len(blob)} bytes ({(len(blob) + BANK - 1) // BANK} banks): screen {len(bg_bytes)}, atlas "
-          f"{len(atl_bytes)}, sprites {len(spr)} ({len(pats)} patterns, {len(cols)} colour rows, at most {worst} a "
-          f"pose), {len(gl)} glyphs; palette " + " ".join(f"{r}{g}{b}" for r, g, b in entries))
+          f"{len(atl_bytes)} ({ATL_H} lines; {len(imgs)} target pictures), tables {len(spr)}, {len(gl)} glyphs; "
+          f"palette " + " ".join(f"{r}{g}{b}" for r, g, b in entries))
     print("the largest colour errors (dE, colour, weight):", "; ".join(f"{e:.0f} {k} {w:.0f}" for e, k, w in errs[:8]))
     print(f"preview: MAME snap {sn} (frame {sf}) beside the model")
     return 0
