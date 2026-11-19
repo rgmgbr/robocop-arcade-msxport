@@ -2215,10 +2215,31 @@ vq_load:
         cp 3
         ld a,22
         jr z,vql1
-        ld a,(BKR)              ; (1: the street actor's home free, msx/bike_ram.inc bk_res, and no drum in flight
-        ld hl,DF_ANY            ; holding its place at x 0-31, msx/drumvdp.asm: page 2 the van's from here)
+        ld a,(BKR)              ; (1: the street actor's home free, msx/bike_ram.inc bk_res, and no drum in flight)
+        ld hl,DF_ANY
         or (hl)
-        ret nz
+        jr z,vqew1
+        ld a,(DF_ANY)           ; (F7f2) a street actor out of the view gives up its home: the arcade's boss comes
+        or a                    ; whatever lives (a hostage taker past the view's edge held it for good: a softlock).
+        ret nz                  ; Its slot emptied as an enemy leaving the camera's range (msx/enemies.asm em_gone);
+        ld a,(sl_blk)           ; the mover frees its home at its next tick (msx/bikevdp.asm bkt_free)
+        or a
+        ret z
+        ld hl,(sl_blk+2)        ; (its x; the view's world x: cam_x + 256 to cam_x + 511)
+        ld de,(cam_x)
+        or a
+        sbc hl,de
+        ld de,256
+        sbc hl,de
+        jr c,vqeev
+        ld a,h
+        or a
+        ret z
+vqeev:
+        xor a
+        ld (sl_blk),a
+        ret
+vqew1:
         call vq_mover           ; (b6p) nor a mover in the street slot; the movers waiting for it dropped
         ret c
         ld a,21

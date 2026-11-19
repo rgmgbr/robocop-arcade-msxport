@@ -18,6 +18,8 @@ j_rfxy10:    jp x_rfxy10        ; (F7d; msx/m1far.asm mk_xy, mk_col through f10c
 j_rfcol10:   jp x_rfcol10       ;   the marker's pattern back
 j_rfbk10:    jp x_rfbk10
 j_st3_10:    jp x_st3_10        ; (F7f; msx/robocop.asm st_three) RoboCop's state 3, held by map 4's claws (msx/st3.asm)
+j_vqm10:     jp x_vqm10         ; (F7f2; msx/boss4.asm through f10c) the movers dropped at the boss set's set-up
+j_b4ld10:    jp x_b4ld10        ; (F7f2; msx/boss4.asm through f10c) the boss set's pieces' lines
 b4tab10:                        ; (F7f) map 4's boss pieces' table (tools/msxboss4.py, through tools/mkrom.py), read at 8000h
         include "boss4_tab.inc" ;   by msx/boss4.asm (FAR11 at A000h): msx/equ.inc B4TAB_AT
         if b4tab10-B4TAB_AT
@@ -840,3 +842,6 @@ fhc1:
         ld a,(hl)
         ret
         include "st3.asm"
+        include "bike_ram.inc"  ; (VM_TY0, VM_TY1)
+        include "vqm10.asm"
+        include "b4load10.asm"
