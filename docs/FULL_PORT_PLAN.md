@@ -3511,6 +3511,63 @@ continuation of the same agent, 407k.
   three, and the boss fight is also run without INVULN (his hurts, a lost window, his death in the fight, the game
   over and a new game).
 
+**F7g (2026-11-19): map 4's jet-pack troopers ($08) and junk slab ($12), unfinished (branch f7g; report
+build/archive/m2/f7/f7g.md).**
+- **In (V, REA and the labs):** $08 (obj_08 $11564) in the up-high queue, its three frames in EN2: the flight with
+  dir16_up's frame and facing, v1's path ($11730/$11748, 2.625 px a tick) and v2's ($11848: the swoop $11878, the
+  climb $11946, 3.0), the stops of 64 ticks with four shots of projectile type 2, each flight ended within 2 px of its
+  distance to him; killed, the boom at its place and gone. $12 (obj_12 $1D744) in the street queue, placed as
+  recorded on the pile, hidden until he is within 96 px, then rolling at 1.25 px a tick with its gravity and bounces;
+  its hop at his touch (obj_step5 $560E sets +$31 bit 1 only: the way left, V); armoured; the boom at its death. Lab
+  77 (never shipped): map 4 with only the slabs, the sniper and the troopers.
+- **Checks:** lab 77 hunted on the Expert, the HB-F1XDJ, the FS-A1GT and the C-BIOS MSX2+ (every phase: arrival,
+  flights, stops and bursts, the v2 swoop and climb, his touch and hits, two troopers killed, a slab killed by weapon
+  3): 5,579 dense dumps, one failing on each machine at the same tick (weapon 3's comet at the view's left edge after
+  the lab's poke, not a new type's sprites). The cheat build walked map 4 from its start through the boss fight to map
+  3 on the four machines: 13,835 dumps, 21 failing: on the V9958 machines the slab's sprites at the view's left edge
+  (ticks 437-452, the same ticks on each), on the Expert three small differences not explained. **Not verified glitch
+  free.**
+- **Speed** before the boss point (not F7e's course): the Expert 14.0 ticks a second (F7e 15.8), 9.4 pictures (9.2),
+  317 ms (317); the HB-F1XDJ 16.1 (17.6), 7.7 (8.3), 267 ms (334); the FS-A1GT 27.9 (28.3), 27.7 (27.8), 83 ms (83);
+  the C-BIOS MSX2+ 16.1, 7.8, 284 ms. The stack: 309 bytes on the Expert (STK_DEEP 309, the lowest byte CE9Ah as b6b's),
+  279-293 on the others.
+- **The gate** (build/f7g/gate/out against ref_f7f; game_a1 3be5f944..., game_a1c bcd7d247..., game_base
+  f83b9e11...): INCOMPLETE, 29 PASS, 0 FAIL, 1 parted: e_n2 parts at tick 338 at bm_on (the crates' explosion's start
+  waits on its VDP gate; the same logic before it); the speed rows none slower.
+- **Left:** the slab's edge fault on the V9958 and the Expert's three dumps; the slab's hop at his shots (+$31 bit 2's
+  writer not read); $21, $1A, $1B and projectile type 3's comet (not started); the street slot held by a slab for a
+  long stretch (record 13's followed him about 900 px in one walk: a pacing question for the user).
+
+**F7g2 (2026-11-19): f7g's pictures, stack and parting checked; not mergeable yet (report
+build/archive/m2/f7/f7g2.md).**
+- **The V9958's left edge (V):** the junk slab's two invisible boxes (x -24 with EC, x -8 under the mask) count on
+  its lines, so its box in view came 9th beside RoboCop's 4 and the thrower's 2 and was dropped. A rule leaving boxes
+  at x -16 or less out of the table (2b8817d) cleared map 4 but slowed the HB-F1XDJ's map 2 replay 0.593 % (gate2
+  FAIL, 5 partings): reverted (4fe1ffb). **Open.**
+- **Lab 77's comet at the left edge:** the same with the pickup's way of giving weapon 3; weapon 3's slots 57-58, not
+  a new type's. Not settled whether play reaches it. Two Expert dumps are copies under way (R#46 D0h); ex_00519 and
+  two boss-fight top-line dumps are not explained.
+- **The stack (V):** p7's 309 replayed and caught at tick 438: the PCM line routine over the music driver under
+  snd_isr, PCM_ISR and the VBL, b5c's and b6b's known path at CE9Ah; no type bank frame. STK_DEEP unchanged.
+- **The parting (V):** e_n2's drift from tick 202 (-0.133 %, faster) is EN2's two new entries: with main's blob it
+  goes. Every other shared course 0.000 %.
+- **The cost:** on the same plan main's build runs the Expert's map 4 before the boss point at 13.3 ticks a second,
+  f7g at 14.0; the HB-F1XDJ 15.8 and 16.1 (the courses part at the first slab).
+- **The slab's hold:** record 13's slab held the street slot 45-54 s (x 656 to 1565) in every walk; records 21-59's
+  street ones waited (the report lists them). A question for the user.
+
+**F7g3 (2026-11-19): the left-edge rule behind a map test; not mergeable (report build/archive/m2/f7/f7g3.md).**
+- **The rule (V):** stage_set sets st_ecut (E2FEh) to 20h on maps 1-2 (as merged) and 0Fh on maps 3-7, where a box at
+  x -16 or less takes no entry. en_rows tests it at +10 T a box at the left edge. Map 4's walks on the four machines:
+  13,730 dumps, 3 failing on the Expert, none at the edge.
+- **The gate (V): FAIL, 23 PASS, 3 FAIL, 4 parted.** Map 1's replays e_n1 and x_n1 part at bm_on (ticks 444 and 448),
+  so map 1 is not as before (I: the added T). e_n2's known parting is unchanged; maps 2 and 3 are the same. e_n5 parts
+  at a field slot.
+- **Not settled:** lab 77's comet and ex_00519 look like the dump's RAM running ahead of the shown picture (I). The
+  boss fight's top-line dumps (ex_02293, ex_04681) are not explained.
+- **Left:** a path that costs maps 1-2 nothing. The slab's hold on the street slot goes with $21, $1A, $1B and the
+  slab's home.
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),

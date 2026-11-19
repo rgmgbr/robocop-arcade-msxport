@@ -977,6 +977,10 @@ lab_skip:                       ; 911 (D1-04, T1-10) and the balconies' at 527 a
 lab_skip:                       ; has the street first, T1-10)
         db 00011000b, 11111111b, 11011011b, 00001100b, 0, 0, 0, 0, 0
         endif
+        if LAB == 77            ; (lab 77, F7g: map 4's records but 13, 21-23, 29, 45-47 off)
+lab_skip:
+        db 0FFh, 0DFh, 01Fh, 0DFh, 0FFh, 01Fh, 0FFh, 0FFh, 0
+        endif
         if LAB == 87            ; (lab 87: every record that takes the street before 38-41, the lower street's
 lab_skip:                       ; doorway (D1-04), and those around record 60 (T4-03): 3-37 but 18, 21, 33-37
         db 11111000b, 11111111b, 11011011b, 11111111b, 00000001b, 01101100b, 10001100b, 00000110b, 0  ; (props), 42, 43, 45, 46, 50, 51, 55, 57, 58
@@ -1057,9 +1061,9 @@ spawner:                        ; task_07: the records whose trigger point has c
         jr nc,spawner
 sp_l99:
         endif
-        if (LAB == 88) | (LAB == 87) | (LAB == 86)  ; (labs 88, 87, 86, never shipped: map 2's records whose bit is set in
-        ld a,(st_map)           ; lab_skip passed over, so that the unseen $01 cases and record 60 get their
-        cp 2                    ; slots: F5's b4)
+        if (LAB == 88) | (LAB == 87) | (LAB == 86) | (LAB == 77)    ; (labs 88, 87, 86, never shipped: map 2's records
+        ld a,(st_map)           ; whose bit is set in lab_skip passed over, so that the unseen $01 cases and record 60
+        cp 2+2*(LAB == 77)      ; get their slots: F5's b4; F7g's lab 77: map 4's, the new types' scenes)
         jr nz,sp_l88
         ld a,(hl)
         dec a
