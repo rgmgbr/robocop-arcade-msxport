@@ -3721,6 +3721,21 @@ calls, output 0.19M, cache writes 0.69M, cache reads 33.5M.
   75 %, map 4's end states in FAR10 from x_ed_clr, $29 never hit (eh_thug), the joystick driven through read_input,
   sound $31 converted, the dialogue's box and typed lines, and their previews.
 
+**F7h3 MERGED (2026-11-19, the main thread's review): 4d3ffb7.** The boss set's death script at the arcade's pace: each
+pair lasts t + 1 ticks (obj_step6 $4DAA reads the next pair a tick after its count's 0; measured in MAME with
+tools/mameobjtrace.lua), 118 ticks a vehicle; data only (FAR10's B4DIE_AT rows, 32 bytes). The arrest researched in
+full (build/archive/m2/f7/f7h3.md section 2: the end states, obj_29, end4_arrest, end_talk; the build plan, 2.3), not
+built. The real spend (a fresh agent in a local clone): 159 calls, output 0.13M, cache writes 0.36M, cache reads 28.5M.
+- Main's builds after the merge are the gate's: game_test93.rom 1e46f38b..., game_test93_cheat.rom 7f98bfe6....
+  `make test` 123 OK (4 skipped).
+- **The gate:** PASS, 30 of 30, against ref_f7h2; the pace on every shared course +0.000 %.
+
+  **GATE REF NOW `ref_f7h3_omsx22.tsv`** (F7h3's candidate).
+- **The main thread's decisions for the arrest (F7h4):** "(I got you.)" in the arcade's 224 x 112 box over the play
+  field, typed on both pages of the boss phase's picture with the texts' glyphs (the fallback on the black screen not
+  taken); STAGE CLEAR in the port's place (the HUD's row, as on every map) on the arcade's map 4 timing (45 ticks after
+  $4C with $3B, off when $29 comes). Two explosions at once stays for the audit.
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
