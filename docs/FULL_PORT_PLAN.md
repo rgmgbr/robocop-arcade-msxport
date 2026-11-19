@@ -3365,6 +3365,15 @@ build/archive/m2/f6/f6.md).**
   row is x_sd_w2d's, its box sb3's), ed209.asm ed_shot_a takes weapon 3's box sbw3. The van takes weapon 3's 12 and
   its once-through mark (shot_hit's A 12: vh_w2). ED-209 still spends a weapon 2 or 3 shot for 1 with $1D (the
   arcade: 4 or 12, through, silent: obj_step3 $4A40); it meets them first on maps 5-7, where its code is reworked.
+- **The clear's lines (V).** F7d's 10 sprites on a line after map 4's clear were the motorcycle shown as sprites:
+  through the clear's holster task_19 waits (en_wait: his $FFB3CA bits 0-1), its tick (bk2_tick, which keeps it off
+  the sprite plane: en_hid) did not run, en_update had cleared en_hid, and the street slot drew its EN2 frames (6 a
+  line, the grey bands the user turned down) beside his 4. Meanwhile its VDP picture stood still: on a map without a
+  boss bank the mover's tick (bk_tick_w) ran at ED_PH 0 only. Now a waiting slot keeps en_hid as its last tick left it
+  (msx/enemies.asm, fixed code +3), and ed_clear runs et_w0's pictures on maps 3-7 (the motorcycle's, the lifts', the
+  drum's; FAR +7). The lab (the motorcycle put in view at the clear): the HB-F1XDJ 0 of 257 dumps with a line over
+  8, 256 exact (the shutter's is not play); the FS-A1GT 0 of 282, 281 exact; main's build plus weapon 3's fix, the
+  same scene: 179 of 185 over 8, 6 exact.
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
