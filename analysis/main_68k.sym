@@ -923,3 +923,14 @@ cf3a van_touch_box (0, -42, 80, 42)
 39930 van_flash_frames 1 long
 946a t02_map2_states longs: $95EE, $9A12, $9A22, $9A50, $9A86, $9AA6, $9ABE, $9AC6
 +entry 3494
+3318 shot_w3_solids (F7c, REA) weapon 3's shot against the solids list ($FFB3D6, count $FFB3D5): the first in use, not yet hit (+$14 bit 0) and of a type $33B4 marks (6-12: the crates and the drum) whose box meets the shot's ($CCC6) is marked hit (+$14 bit 0); one a tick
+33b4 w3_solid_types (F7c, data) by solid type: 1 for the types weapon 3's shot breaks (6-12)
+11166 shot_clear (F7c, REA) +$B 0, +$C-$F 0 (the speed index, the age, the frame, the state)
+11170 shot_flags_set (F7c, REA) +0 from the word table $11192 by weapon (+1), by direction (+$A)
+11222 shot_speed_set (F7c, REA) +$B = shot_speed_index[weapon] ($1123A: 8, 7, 8, 7)
+113b0 shot_frame_step (F7c, REA) on an even age (+$C bit 0 clear) the frame +$D + 1; at D6 or more, D7 (weapon 3: 5, 5)
+113f8 shot_emit_if (F7c, REA) shot_emit when the list at A6 holds fewer than D6 entries (weapon 3: $FFB14A, 24)
+cc86 w3_boxes (F7c, data) weapon 3's shot boxes by direction: $CCC6 for all, one box (0, 0, 24, 24)
+1590e shot_frames_w3 (F7c, data) weapon 3's frames by direction: six 48 x 48 frames (nine cells, palette 4); frames 3-5 shared by the right half and by the left half
+3897a proj_frames_3 (F7c, data) $3893E[3] (types 3, 4, 8): by age $38BCE x2, $38BE6 x3, $38BFE (lists by direction), the growing fireball
+6dd2 muzzle_0f (F7c, data) obj_muzzle's record for +$1E 3, type $0F, by frame - 1: frames 5-7 (37, -45, 64, 0), (25, -20, 64, 2), (2, -12, 64, 4)

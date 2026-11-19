@@ -1273,6 +1273,15 @@ port use Easy). The port's side: docs/FULL_PORT_PLAN.md, section 8.
   Weapon 3's shots have their own handler (`shot_w3` $114E2, MAME's disassembler, F7a): a shot growing over frames
   0-5 (kept at 5), freed at 288 px from the camera, and no ground test: unlike weapons 0 and 1, it is never spent on
   $81 (shot_fly's ground stop is not run for it).
+  - (F7c, REA) Its frame steps on even ages ($113B0 with D6 5, D7 5: frame 0 at age 1, 1 at 2-3, ... 5 from 10). Its
+    frames (shot_frames_w3 $1590E by direction) are 48 x 48 grids of nine cells in palette 4: frame 0 a comet of
+    14-31 x 16-31 px, then a white-hot ball growing to 46 x 48 (frames 3-5 shared by every direction of a half).
+  - Its box is (0, 0, 24, 24) for every direction and frame ($CB0E[3] = $CC86 -> $CCC6).
+  - It breaks crates and drums: `shot_w3_solids` $3318, once a tick while it flies, marks the first solid in use, not
+    yet hit, of a type $33B4 lists (6-12) whose box meets its own (+$14 bit 0, the solid's hit). (I: the break then
+    runs as a punch's; the solid's own box in that test not read.)
+  - shot_offscreen ($11376): kept while camera < x < camera + D6 and the same for y (D6 304 for shot_fly, 288 here);
+    the screen's x is x - camera - 16, so weapon 0's shots go 32 px past the right edge, weapon 3's 16.
 
 **The map handlers, the ends and the tunes.**
 - `task_02` ($93D6) runs its map's state handler from `t02_maps` ($942A: longs by map, maps 0-1 $944A,
@@ -1579,7 +1588,11 @@ spawned just before her, under one trigger (obj_spawn, REA).
   - 2 ($11D36): the frame by his direction ($11E60: 5 across, 6 diagonal down, 7 down), +$1C 32; at 16
     a shot if |his y - its y| < 56: projectile type 3, speed 64 (12 px a tick across), sound $0A; at 0
     a second round or back to walking;
-  - killed (`obj_0f_drop` $11EA0, once): a solid of type 5 (weapon 3, 21 shots) at (x, y - 32) in the
+  - (F7c) its muzzle (obj_muzzle $6BB6, +$1E 3: $6DD2 by frame - 1): frame 5 (37, -45), 6 (25, -20), 7 (2, -12),
+    speed 64, directions 0, 2, 4 (projectile directions: 0 level, 4 down), mirrored by +$14. Its projectile (type 3)
+    is drawn as the growing fireball ($3893E[3] = $3897A: by age, by direction), not as the pistols' bullet. Its
+    drop (type 5) is drawn from solid_frames[5]: cells $95, $96, $97 side by side, palette 0 (a 48 x 16 rifle).
+  - killed (`obj_0f_drop` $11EA0, once): a solid of type 5 (weapon 3, 15 shots: $15) at (x, y - 32) in the
     solids list ($11F00: flags $84); the death script $50A8: (8, 5) (9, 5) (10, 5) (11, 5) (12, 16);
     the hop 3.0 / -10.0; the cry $48; 800 points. Touch: RoboCop -3, it -1 and bounces off at 12.0;
   - pictures: 12 frames ($3959C-$39702), palettes 7 and 11 (+$13 10 for palette-15 pieces), 9,118

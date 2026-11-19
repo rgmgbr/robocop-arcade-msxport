@@ -501,9 +501,9 @@ eh0:
         ld (bx_b+5),a
 eh1:                            ; 1. his shots (obj_step3): each by its kind's boxes ($CB0E), the shot spent,
         call shot_hit           ; damage 1 ($4B70); weapon 2's (F5's b4b) going on, 4, no sound; until one
-        jr z,eh_p0              ; kills it
-        cp 4
-        jr z,eh1d
+        jr z,eh_p0              ; kills it (F7c: weapon 3's, 12)
+        cp 1
+        jr nz,eh1d
         ld a,4                  ; (obj_step3: the armoured, $1D)
         call en_sfx
         ld a,1                  ; weapon 0's damage ($4B70)
@@ -643,11 +643,13 @@ rb1:
 shot_hit:                       ; bx_b: an object's box: the first of his shots on it ($CB0E's boxes by
         ld ix,shots             ; kind) is spent (weapons 0 and 1, obj_step3) and one less is on the screen:
         ld b,NSHOTS             ; NZ, A 1; weapon 2's (codes 8-15, F5's b4b) goes on, once through the
-sth1:                           ; working slot (sh_hit): NZ, A 4; none: Z
-        push bc
+sth1:                           ; working slot (sh_hit): NZ, A 4; weapon 3's (codes 48-63, F7c: $CC86's one box
+        push bc                 ; for every direction, (0, 0, 24, 24)) the same way: NZ, A 12; none: Z
         ld a,(ix+0)
         cp 0FFh
         jr z,sth5
+        cp 48
+        jr nc,sth_w3
         ld e,a
         ld d,0
         ld hl,shot_kind3
@@ -670,6 +672,7 @@ sth1b:
         inc hl
         ld h,(hl)
         ld l,a
+sth_b:
         ld b,(hl)
         inc hl
 sth2:
@@ -721,9 +724,18 @@ sth5:
         djnz sth1
         xor a
         ret
+sth_w3:                         ; (F7c) weapon 3: once through this slot, its one box
+        call w2_bit
+        and (hl)
+        jr nz,sth5
+        ld hl,sbw3
+        jr sth_b
 sth3:
         pop bc
         ld a,(ix+0)
+        cp 48
+        ld c,12                 ; (F7c: weapon 3, damage 12)
+        jr nc,sth_w2c
         and 0F8h
         cp 8
         jr z,sth_w2
@@ -738,10 +750,12 @@ sth4:
         or a
         ret
 sth_w2:
-        call w2_bit             ; weapon 2: this slot marked, the shot goes on
+        ld c,4
+sth_w2c:
+        call w2_bit             ; weapons 2 and 3: this slot marked, the shot goes on
         or (hl)
         ld (hl),a
-        ld a,4
+        ld a,c
         or a
         ret
 w2_bit:                         ; IX -> shot k: HL -> sh_hit + k, A = the working slot's bit (DE kept)
@@ -984,6 +998,8 @@ sb2_upr:
         db 2, 4,-4,8,8, -4,4,8,8
 sb2_upl:
         db 2, 4,4,8,8, -4,-4,8,8
+sbw3:                           ; (F7c) weapon 3's ($CC86 by direction: $CCC6 for all; shot_hit, msx/far6.asm th_sboxes)
+        db 1, 0,0,24,24
 
 spawner:                        ; task_07: the records whose trigger point has come into view (x in [the
         ld a,(r_state)          ; (none from the stage's end on: RoboCop's state 5)
