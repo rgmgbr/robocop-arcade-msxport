@@ -90,6 +90,10 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   against ref_cf4b was FAIL (22 PASS, 4 FAIL, 2 parted), each difference judged in docs/FULL_PORT_PLAN.md, "b4f
   MERGED": map 1's x_m1_042, the ITEM marker's top row, on a course moved by timing (open: product or model); map
   2's start +50 ms (the set-up upload); holds and stops from D's VDP timing.
+  `ref_f7h2_omsx22.tsv`: main's build after F7h2 (538bed4: the grenade box's catch-up in the view's lines, the boss set's
+  death explosions; game_a1.rom 9be46f36..., its cheat build 513ee6cb..., openMSX 22.0; build/archive/m2/f7/f7h2.md,
+  run build/f7h2/gate/out, saved by the agent before its dumps were deleted). Its verdict against ref_f7h1 was
+  INCOMPLETE (29 PASS, 0 FAIL, 1 parted: e_n5 at bm_on, faster).
   `ref_f7h1_omsx22.tsv`: main's build after F7h1 (3e4fd94: RoboCop's frames while held; game_a1.rom fcf8f961..., its
   cheat build 214f7123..., openMSX 22.0; build/archive/m2/f7/f7h1.md, run build/f7h1/gate/out). Its verdict against
   ref_f7g was PASS (30 PASS, 0 FAIL, 0 parted; the pace on every shared course +0.000 %).
@@ -293,7 +297,7 @@ them in the shell.
    and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
    glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_f7h1_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_f7h2_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference
