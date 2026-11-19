@@ -3506,6 +3506,33 @@ continuation of the same agent, 407k.
   preview beside it (ROBOCOP_ARCADE_boss4_preview.png: checked by measure, the arcade's panel against the MSX's: dE
   mean 10.6, hue shift median 7 degrees, 0.8 % of the coloured pixels over 60).
 
+**F7g (2026-11-19): map 4's jet-pack troopers ($08) and junk slab ($12), unfinished (branch f7g; report
+build/archive/m2/f7/f7g.md).**
+- **In (V, REA and the labs):** $08 (obj_08 $11564) in the up-high queue, its three frames in EN2: the flight with
+  dir16_up's frame and facing, v1's path ($11730/$11748, 2.625 px a tick) and v2's ($11848: the swoop $11878, the
+  climb $11946, 3.0), the stops of 64 ticks with four shots of projectile type 2, each flight ended within 2 px of its
+  distance to him; killed, the boom at its place and gone. $12 (obj_12 $1D744) in the street queue, placed as
+  recorded on the pile, hidden until he is within 96 px, then rolling at 1.25 px a tick with its gravity and bounces;
+  its hop at his touch (obj_step5 $560E sets +$31 bit 1 only: the way left, V); armoured; the boom at its death. Lab
+  77 (never shipped): map 4 with only the slabs, the sniper and the troopers.
+- **Checks:** lab 77 hunted on the Expert, the HB-F1XDJ, the FS-A1GT and the C-BIOS MSX2+ (every phase: arrival,
+  flights, stops and bursts, the v2 swoop and climb, his touch and hits, two troopers killed, a slab killed by weapon
+  3): 5,579 dense dumps, one failing on each machine at the same tick (weapon 3's comet at the view's left edge after
+  the lab's poke, not a new type's sprites). The cheat build walked map 4 from its start through the boss fight to map
+  3 on the four machines: 13,835 dumps, 21 failing: on the V9958 machines the slab's sprites at the view's left edge
+  (ticks 437-452, the same ticks on each), on the Expert three small differences not explained. **Not verified glitch
+  free.**
+- **Speed** before the boss point (not F7e's course): the Expert 14.0 ticks a second (F7e 15.8), 9.4 pictures (9.2),
+  317 ms (317); the HB-F1XDJ 16.1 (17.6), 7.7 (8.3), 267 ms (334); the FS-A1GT 27.9 (28.3), 27.7 (27.8), 83 ms (83);
+  the C-BIOS MSX2+ 16.1, 7.8, 284 ms. The stack: 309 bytes on the Expert (STK_DEEP 309, the lowest byte CE9Ah as b6b's),
+  279-293 on the others.
+- **The gate** (build/f7g/gate/out against ref_f7f; game_a1 3be5f944..., game_a1c bcd7d247..., game_base
+  f83b9e11...): INCOMPLETE, 29 PASS, 0 FAIL, 1 parted: e_n2 parts at tick 338 at bm_on (the crates' explosion's start
+  waits on its VDP gate; the same logic before it); the speed rows none slower.
+- **Left:** the slab's edge fault on the V9958 and the Expert's three dumps; the slab's hop at his shots (+$31 bit 2's
+  writer not read); $21, $1A, $1B and projectile type 3's comet (not started); the street slot held by a slab for a
+  long stretch (record 13's followed him about 900 px in one walk: a pacing question for the user).
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
