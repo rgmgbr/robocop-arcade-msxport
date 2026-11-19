@@ -932,5 +932,5 @@ cf3a van_touch_box (0, -42, 80, 42)
 113f8 shot_emit_if (F7c, REA) shot_emit when the list at A6 holds fewer than D6 entries (weapon 3: $FFB14A, 24)
 cc86 w3_boxes (F7c, data) weapon 3's shot boxes by direction: $CCC6 for all, one box (0, 0, 24, 24)
 1590e shot_frames_w3 (F7c, data) weapon 3's frames by direction: six 48 x 48 frames (nine cells, palette 4); frames 3-5 shared by the right half and by the left half
-3897a proj_frames_3 (F7c, data) $3893E[3] (types 3, 4, 8): by age $38BCE x2, $38BE6 x3, $38BFE (lists by direction), the growing fireball
+3897a proj_frames_3 (F7c, data; F7d, REA task_14 $7410) $3893E[3] (types 3, 4, 8): by +$12 (proj_dirs' picture: 1 across, 2-4 the slopes, 5 vertical) $38BCE, $38BE6 x3, $38BFE, each a list by +$22 (the age frame, task_17 $72A8: + 1 every 3 ticks to 5; type 6 every 2): ages 0-2 by direction, 3-5 the round ball ($38CAC, $38CD2, $38D0A), the growing fireball
 6dd2 muzzle_0f (F7c, data) obj_muzzle's record for +$1E 3, type $0F, by frame - 1: frames 5-7 (37, -45, 64, 0), (25, -20, 64, 2), (2, -12, 64, 4)

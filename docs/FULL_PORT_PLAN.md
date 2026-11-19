@@ -3281,6 +3281,24 @@ build/archive/m2/f6/f6.md).**
   so its bullet starts about 9 px ahead of the rifle's tip: scale it. The stack is to be measured again (two paths
   go 4-6 bytes deeper than their models; F7b measured a margin of 72).
 
+**F7d (2026-11-18): weapon 3 in item D, the dropped rifle, the sniper's muzzle (branch f7d; report build/archive/m2/f7/f7d.md).**
+- **Weapon 3 in item D:** tools/msxw3.py also writes D's ten pictures of weapon 3 (pvw3.inc: pv_ktab's entries 24-33 in
+  msx/pvdp.asm, page 3's x 80-159 of lines 864-895, free in map 4; w3_pv.inc: their rows, 4 bpp), msx/far10.asm loads
+  them on map 4 (pv_w2k 5: D's kinds 15 and 14 take the aim w2_k 5-9). The up-right and up-left kinds' sprite 1 has 16
+  rows, which kind 15 cannot hold: pv_w2kd gives it kind 14 there (w2_k 8, 9), its entries come sprite 2's first.
+  checkframe's D model takes w3.npz for pv_w2k 5-9.
+- **The dropped rifle** (solid_frames[5]: cells $95-$97 in palette 0, 48 x 16; tools/msxrifle.py, `make m27rifle`):
+  three sprites in the ITEM marker's rows (mk_n 3, mk_rows 3 x 4, mk_place moved to BUD+224), behind every sprite, at
+  the solid's x - 23 + 16 k and y - 7, a core colour a line; patterns 55-57 (W2_PAT's two and the marker's $165, put
+  back when a crate's marker shows: rf_ld F37Fh, 0 at each map's start), loaded into the set being written by FAR10
+  (mk_xy and mk_col send mk_n 3 there through f10c). It replaces F7c's ITEM marker over the drop. checkframe models it
+  (rifle.npz, the VDP's 8 a line by its patterns).
+- **The sniper's muzzle at 75 %:** of_muz (28, -34), (19, -15), (2, -9), EN2's scale of the arcade's (37, -45), (25,
+  -20), (2, -12).
+- **The growth (weapon 3's frames 1-5, projectile type 3's ages 1-5) measured and stopped:** item D drawing weapon 3's
+  frame 0 (two 16-line pictures) every tick (lab 95) costs the Expert 10.2 % of its ticks a second (20.26 -> 18.20)
+  and 23 % of its pictures (9.41 -> 7.25); the ball (up to 46 x 48) is about 9 times that area. Frame 0 kept.
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),

@@ -1696,6 +1696,9 @@ w3b9:
 ; w2_col (msx/bullets.asm sh_colours: kinds 80h and 90h). A sprite off the plane's 256 columns is left out,
 ; as rs_shots leaves out a shot.
 W2_PAT:    equ 55
+        if W2_PAT+2-MK_SLOT
+        error "msx/solids.asm: W2_PAT is not MK_SLOT - 2 (msx/far10.asm's rifle takes 55-57: RF_PAT)"
+        endif
 x_sd_w2d:                       ; (rs_shots' end, w2_on: msx/ramx.asm's stub) IX, DE, B spent
         ld ix,shots
         ld de,sh_tab
