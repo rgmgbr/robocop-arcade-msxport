@@ -888,6 +888,8 @@ def main(argv: list[str]) -> int:
                     exp_idx[sy, sx] = part[v, u]
 
     comp = ram_b("r_comp")
+    if comp >= 252 and lab.get("SPD_S3B"):      # (F7h1) state 3: ids 252-254 in the head spr_hb maps, its variant
+        comp += 3 * (ram_b("spr_hb") - lab["SPD_S3B"])     # (tools/msxsprites.py ST3_VARIANTS: npz ids 252-260)
     look = spr[f"look{comp}"].copy()
     if "cut_mask" in lab:                # his pairs cut to their one-layer versions this picture
         cut = ram_w("cut_mask")

@@ -3604,6 +3604,16 @@ cache writes 0.22M, cache reads 13.5M. (The notifications' token figure is the a
   - F7h2 (the death's explosions and the arrest);
   - the audit and the speed.
 
+**F7h1 (2026-11-19): map 4's boss fight finished** (build/archive/m2/f7/f7h1.md).
+- **His state-3 frames** (player_frames_st3 $1911A, REA): legs $1C ($1D crouched, $FFB244 4 kept from the catch:
+  player_st3 calls no player_aim), torso $19 + the windows won, never mirrored (D6 $8000), both lowered by player_bob
+  (0, -1 on walk phases with bit 1, -11 crouched). tools/msxsprites.py --m27 converts the 9 (three variants) as his
+  other frames are; stage 1's blob, the delta's first two banks and maps 2-7's set unchanged byte for byte. The delta
+  gains three heads (SPD_S3: its banks 2-4), each a copy of its head with ids 252-254 (the torsos) over the head's
+  copy of the lookups, which the engine reads from stage 1's head only; msx/st3.asm s3_frame maps the variant's head
+  as spr_hb and sets r_comp (r_body $1C keeps it); tools/mkrom.py rebases the heads (SPD_S3B); tools/checkframe.py
+  models them (npz ids 252-260).
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
