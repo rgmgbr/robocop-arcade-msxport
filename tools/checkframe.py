@@ -890,6 +890,9 @@ def main(argv: list[str]) -> int:
     comp = ram_b("r_comp")
     if comp >= 252 and lab.get("SPD_S3B"):      # (F7h1) state 3: ids 252-254 in the head spr_hb maps, its variant
         comp += 3 * (ram_b("spr_hb") - lab["SPD_S3B"])     # (tools/msxsprites.py ST3_VARIANTS: npz ids 252-260)
+    elif lab.get("SPD_W3B") and ram_b("spr_hb") == lab["SPD_W3B"] and "w3map" in spr.files \
+            and spr["w3map"][comp] >= 0:        # (F7r) the rifle's head: its gun ids give the rifle's compositions
+        comp = int(spr["w3map"][comp])
     look = spr[f"look{comp}"].copy()
     if "cut_mask" in lab:                # his pairs cut to their one-layer versions this picture
         cut = ram_w("cut_mask")
