@@ -74,7 +74,7 @@ c7e0 task_09 a stage's special by map (task09_specials $C806: map 4 $C828 the ar
 17e2a player_st4 state 4: knocked back by $FFB3C7 until moved $FFB256 px
 190ea player_st5 state 5: $FFB237 bit 0, player_anchor, $18EAA (lift 0), then player_frames_st2's tail with D0 $21 (player_bob, player_put_frame); the holster at a stage's end is not this state but state 0's scripted sequence ($FFB3CA bit 1: MAME build/mame/endfx, $FFB240 0 through it)
 17e80 player_st6 state 6: dying (sound $3E), then $FFB234 bit 0
-18036 player_aim the move direction $FFB244 (table $180E4) and the aim $FFB245 (tables $18164, $18174) from the joystick
+18036 player_aim the move direction $FFB244 (table $180E4: row 0, or by $FFB255: $10 row 1, $11 row 2, negative $180D4[its low nibble]) and the aim $FFB245 (table $18164, FFh keeps it) from the joystick; crouched (direction 4) with aim 0 it sets aim 2 first ($18098-$180A6), so he never crouches aiming up (F7r2)
 18290 player_move position += speed table $18350 by direction x $FFB246; keeps the last position in $FFB24E/$FFB250
 182ba player_move_by D0 = direction, D1 = speed: x, y += $18350[direction] x speed x 256 (16.16; $FFB3C8/$FFB3C9 replace them when set)
 17f06 player_knock_setup state 4's set up: $FFB254 = 2 or 6 by the sign of $FFB3C7, $FFB256 = its size, $FFB255 = 9, $FFB25A = x, $FFB258 = 0, $FFB3C7 = 0
@@ -97,7 +97,7 @@ c7e0 task_09 a stage's special by map (task09_specials $C806: map 4 $C828 the ar
 1914a player_frames_st4 the frames of state 4 (knocked back)
 19174 player_frames_st6 the frames of state 6 (dying): $22 + $FFB24A
 18eec player_torso the torso: the punch's frames while punching ($15 + phase), $48 without the gun, else $18FE4[aim] (+ $24 with weapon 3: the rifle's $24-$28, F7r), never mirrored (D6 $8000), plus the muzzle flash while shooting ($FFB24A >= 2)
-18ff4 player_walk_anim the legs: $12 while he aims up (aim 0; never mirrored, the walk not advanced), $13 crouched ($FFB244 4), else $0A + $FFB24C ($FFB24C += 1 every second frame while moving), mirrored for the aims 4-7 (F7r)
+18ff4 player_walk_anim the legs: $12 while he aims up (aim 0, tested first: any direction; never mirrored, the walk not advanced), the walk frame kept while he stands (direction 8), $13 crouched ($FFB244 4), else $0A + $FFB24C ($FFB24C += 1 every second frame while moving, not while $FFB237 bit 0), mirrored for the aims 4-7 (F7r, F7r2)
 19060 player_bob $FFB252: -11 crouched, else -1 on walk phases with bit 1
 191c0 player_put_frame adds frame D0 (table $196EA) to the list at $FFB080; D6 = the entry's flags (mirror $2000)
 196ea player_frame_table 73 longs: RoboCop's frame records
@@ -948,3 +948,7 @@ cc86 w3_boxes (F7c, data) weapon 3's shot boxes by direction: $CCC6 for all, one
 
 18fe4 gun_torso_table bytes by aim: the gun's torso (4, 1, 0, 0, 0, 2, 2, 3); weapon 3's is it + $24
 18fec w3_flash_table bytes by aim: weapon 3's flash less $2A (4, 2, 0, 0, 0, 0, 0, 2)
+180d4 aim_row_table bytes by $FFB255's low nibble (when $FFB255 is negative): the row of $180E4 player_aim reads (F7r2)
+180e4 dir_table 8 rows of 16 bytes by the joystick: the move direction $FFB244 (0 up, 2 right, 4 crouched, 6 left, 8 none, the odd ones diagonal moves); row 0 the plain ground's (F7r2)
+18164 aim_table 16 bytes by the joystick: the aim $FFB245, FFh keeps it (F7r2)
+18174 aim_table_copy 16 bytes, the same as $18164's (F7r2: player_aim reads $18164 only)

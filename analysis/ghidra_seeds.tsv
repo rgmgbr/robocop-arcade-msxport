@@ -481,6 +481,10 @@
 0x17e80	function	player_st6
 0x17f06	label	player_knock_setup
 0x18036	function	player_aim
+0x180d4	label	aim_row_table
+0x180e4	label	dir_table
+0x18164	label	aim_table
+0x18174	label	aim_table_copy
 0x18184	label	player_hit_check
 0x181de	label	player_hit_table
 0x181f2	function	player_state_check
@@ -509,6 +513,8 @@
 0x18ee0	function	player_frames_st0
 0x18eec	function	player_torso
 0x18f98	label	player_flash
+0x18fe4	label	gun_torso_table
+0x18fec	label	w3_flash_table
 0x18ff4	function	player_walk_anim
 0x19060	function	player_bob
 0x19086	label	robo_script_step
