@@ -3447,8 +3447,8 @@ build/archive/m2/f6/f6.md).**
   (TAG=113: one byte differs from TAG=93). It carries weapon 3, the rifle sniper and its drop, weapon 3 in D, and
   F7e's two fixes. The rifle's and weapon 3's previews go beside it.
 
-**F7f (2026-11-19): map 4's boss set, playable, its pictures not yet exact everywhere (branch f7f; report
-build/archive/m2/f7/f7f.md).**
+**F7f (2026-11-19): map 4's boss set, playable, its pictures exact on the three machines after F7f2 (branch f7f;
+reports build/archive/m2/f7/f7f.md and f7f2.md).**
 - **In (V, REA and the labs):** the boss point (camera x $700 with y 384, every lock), the set-up (the arena's band
   from the tile cache into page 2, the pieces of tools/msxboss4.py into page 2 and page 3's lines free in map 4,
   the two pages on), boss4_spawn at T + 63 with the boss tune; the two $22 with obj_22's six actions and the turn,
@@ -3464,13 +3464,18 @@ build/archive/m2/f7/f7f.md).**
   its hidden page lacks, then one flip; the pieces' table in FAR10, read at 8000h. tools/checkframe.py models the
   set from each page's record.
 - **Not in:** the explosions of the death script (the vehicle vanishes at its end), RoboCop's state-3 frames ($1C,
-  $19-$1B: he keeps the pose he was caught in), his shots stopped by the arm and the claws, the bobbing arm's
-  touch, the arrest ($29, map 4's own end states).
-- **Open faults (the labs, build/f7f/lab2 and lab3):** dense dumps exact: the Expert 632 of 664, the FS-A1GT 677 of
-  1268 (most at the view's top, x 197-208, rows 0-5, through the second vehicle's turn), with a stray arm band for
-  two pictures at the drive-in on both; on the HB-F1XDJ the set-up waited for ever: the hostage taker stood 23 px
-  past the view's right edge holding the street actor's home (BKR), which the set-up waits for as map 2's van's
-  does.
+  $19-$1B: he keeps the pose he was caught in), the claws in front of him, the arrest ($29, map 4's own end states),
+  the five new types ($21, $1B, $12, $1A, $08).
+- **F7f2 (the same day):** at the boss point a street actor out of the view gives up its home (the HB-F1XDJ's hostage
+  taker held it and the set-up waited for ever), map 2's van's set-up the same; his shots spent on the arm's and
+  claws' boxes ($4CC8 0) and the bobbing arm's touch. The job: every group the pages differ in drawn in one job, its
+  union up to the whole width (the page shown's older picture of the other group was copied into the hidden one: the
+  Expert's flashing arm strip, the HB-F1XDJ's tracks), a piece 256 columns left of the union none (the stray band at
+  the drive-in), the grenades' boxes across the page's edges or the view's top kept in part, the deferred copies
+  across the view's top or wrapped kept. checkframe pastes a grenade row by row on the ring (negative control in
+  build/f7f2/negctl). Dense dumps of the whole fight: the Expert 1894, the HB-F1XDJ 1894, the FS-A1GT 4739, every one
+  exact; the stack 295 bytes at most over map 4 (the 381 read after map 3's set-up was the restart's RAM clear);
+  the flash stays on entry 15 (the converters' rule's nearest to the arcade's palette 15). Gate PASS against ref_f7e.
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
