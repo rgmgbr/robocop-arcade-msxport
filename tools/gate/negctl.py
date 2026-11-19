@@ -354,10 +354,27 @@ class Controls:
         self.lines += ["%d %s: %s" % (self.n, title, what), "    -> NOT RUN: " + why]
         print("\n".join(self.lines[-2:]))
 
+    def _first(self, tag, t):
+        # (F7c) TAG's dump at T s or the first after it, from the run's TAG_dumps.txt: the gate's dumps have moved
+        # since test92's e_m1_030, e_m2_048 and x_m2_048 (e_m1_027.1, e_m1_033.1, ...; e_m2_053.2, ...)
+        with open(os.path.join(self.run, tag + "_dumps.txt")) as f:
+            names = [l.split() for l in f if l.strip()]
+        return next((n[0] for n in names if float(n[1]) >= t), names[0][0])
+
+    def _tln(self, tag):
+        # (F7c) the VBLs TAG's job asks of its timeline log (its TLN in the run's gate_jobs.txt: 2,428 since the
+        # gate's scenes moved; test92's job asked 2,300)
+        with open(os.path.join(self.run, "gate_jobs.txt")) as f:
+            line = next(l for l in f if (" %s " % tag) in l)
+        return int(re.search(r"\} (\S+) (\d+) ", line).group(2))
+
+    def _e1(self):
+        return self._first("e_m1", 30)
+
     def all(self):
         lab, w, src = self.lab, self.w, self.src
         # 1 frames: a byte of the shown page, display line 100, x 200-201
-        dump = "e_m1_030"
+        dump = self._e1()
         for ext in ("vram", "regs", "pal", "ram", "ramd", "ramf"):
             shutil.copy(src("dumps/%s.%s" % (dump, ext)), w("neg_frame.%s" % ext))
         with open(w("neg_frame.regs")) as f:
@@ -458,21 +475,24 @@ class Controls:
         """M1: the split counted frame by frame (the Expert's map 2 log, its job's 2,300 VBLs; the turbo R's)."""
         w, src = self.w, self.src
         tl = src("e_m2_tl.txt")
-        asked = {tl: 2300}
+        n = self._tln("e_m2")
+        asked = {tl: n}
         for fn, out in ((no_split, "neg_nosplit_tl.txt"), (early_split, "neg_early_tl.txt"), (no_on, "neg_noon_tl.txt"),
                         (band, "neg_band_tl.txt")):
             what = edit_tl(tl, w(out), fn)
             self.control("split", what, lambda: split.run([tl], frames=asked, maps={tl: 2}),
-                         lambda o=out: split.run([w(o)], frames={w(o): 2300}, maps={w(o): 2}))
+                         lambda o=out: split.run([w(o)], frames={w(o): n}, maps={w(o): 2}))
         with open(tl) as f, open(w("neg_half_tl.txt"), "w") as g:
             lines = f.readlines()
             g.writelines(lines[:len(lines) // 2])
         self.control("split", "the log cut in half (%d of its lines)" % (len(lines) // 2),
-                     lambda: split.run([tl], frames=asked), lambda: split.run([w("neg_half_tl.txt")], frames={w("neg_half_tl.txt"): 2300}))
+                     lambda: split.run([tl], frames=asked), lambda: split.run([w("neg_half_tl.txt")], frames={w("neg_half_tl.txt"): n}))
         g8 = src("g_m2_tl.txt")
         what = edit_tl(g8, w("neg_r800_tl.txt"), r800_no_split)
-        self.control("r800cmp", what, lambda: r800cmp.run([], runs=[("g_m2", g8)], ref=self.a.ref or self.ref_r800(g8)),
-                     lambda: r800cmp.run([], runs=[("g_m2", w("neg_r800_tl.txt"))], ref=self.a.ref or self.ref_r800(g8)))
+        # (F7c) the run's own write slots as the reference: the frame without its split is what must fail (--ref,
+        # test92's slots, lie 84 VDP ticks from today's builds' and failed the unbroken log)
+        self.control("r800cmp", what, lambda: r800cmp.run([], runs=[("g_m2", g8)], ref=self.ref_r800(g8)),
+                     lambda: r800cmp.run([], runs=[("g_m2", w("neg_r800_tl.txt"))], ref=self.ref_r800(g8)))
         with open(tl) as f, open(w("neg_nor1_tl.txt"), "w") as g:
             for line in f:
                 g.write(re.sub(r" R1=\d+@\d+", "", line))
@@ -488,23 +508,24 @@ class Controls:
     def m2(self):
         """M2: a dump, a scene's tunes, a window and a trace of another map or moment."""
         lab, w, src, conv = self.lab, self.w, self.src, self.a.conv
-        good = os.path.join(self.run, "dumps", "e_m2_048")
+        e2 = self._first("e_m2", 48)
+        good = os.path.join(self.run, "dumps", e2)
         lst = src("e_m2_dumps.txt")
         with open(lst) as f:
-            line48 = next(l for l in f if l.startswith("e_m2_048 "))
+            line48 = next(l for l in f if l.startswith(e2 + " "))
         copy_dump(good, w("neg_m2map_048"))
         poke(w("neg_m2map_048.ram"), lab("st_map") - lab("VARS"), 1)
         with open(w("neg_m2map_dumps.txt"), "w") as f:
-            f.write(line48.replace("e_m2_048", "neg_m2map_048").replace(" map 2 ", " map 1 "))
+            f.write(line48.replace(e2, "neg_m2map_048").replace(" map 2 ", " map 1 "))
         self.control("frames", "e_m2_048 whose RAM and list say map 1 (scene m2)",
-                     lambda: frames.run(lab, [good], conv, index=[lst], want={"e_m2_048": 2}),
+                     lambda: frames.run(lab, [good], conv, index=[lst], want={e2: 2}),
                      lambda: frames.run(lab, [w("neg_m2map_048")], conv, index=[w("neg_m2map_dumps.txt")], want={"neg_m2map_048": 2}))
         copy_dump(good, w("neg_late_048"))
         made = float(line48.split()[1])
         with open(w("neg_late_dumps.txt"), "w") as f:
-            f.write(line48.replace("e_m2_048", "neg_late_048").replace(line48.split()[1], "%.3f" % (made + 2.0), 1))
+            f.write(line48.replace(e2, "neg_late_048").replace(line48.split()[1], "%.3f" % (made + 2.0), 1))
         self.control("frames", "e_m2_048 made at %.3f s, 2 s after its second" % (made + 2.0),
-                     lambda: frames.run(lab, [good], conv, index=[lst], want={"e_m2_048": 2}),
+                     lambda: frames.run(lab, [good], conv, index=[lst], want={e2: 2}),
                      lambda: frames.run(lab, [w("neg_late_048")], conv, index=[w("neg_late_dumps.txt")], want={"neg_late_048": 2}))
         mus = src("e_m2_mus.txt")
         with open(mus) as f, open(w("neg_mus.txt"), "w") as g:
@@ -535,8 +556,8 @@ class Controls:
     def m3(self):
         """M3: what checkframe compares now (a V9938 dump of map 1, a V9958 one of map 2)."""
         lab, w, conv = self.lab, self.w, self.a.conv
-        e1 = os.path.join(self.run, "dumps", "e_m1_030")
-        x2 = os.path.join(self.run, "dumps", "x_m2_048")
+        e1 = os.path.join(self.run, "dumps", self._e1())
+        x2 = os.path.join(self.run, "dumps", self._first("x_m2", 48))
         copy_dump(e1, w("neg_hud"))
         at = lab("split_list") - lab("VARS") + 8 + 2 * 7
         old = poke(w("neg_hud.ram"), at, 0x07)
@@ -794,7 +815,7 @@ class Controls:
                          % os.path.basename(pvd), lambda: frames.run(lab, [pvd], conv),
                          lambda: with_env({"CHECKFRAME_NOPV": "1"}, frames.run, lab, [pvd], conv))
         # 47: a 9th sprite on a line
-        e1 = os.path.join(self.run, "dumps", "e_m1_030")
+        e1 = os.path.join(self.run, "dumps", self._e1())
         what = ninth(e1, w("neg_ninth"))
         if what is None:
             self.not_run("frames", "a 9th sprite on a line", "e_m1_030: no line where a sprite in front leaves a layer out")
