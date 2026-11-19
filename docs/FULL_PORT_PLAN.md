@@ -3806,6 +3806,31 @@ msx/robosprites.asm ft_aim while weapon 3 is held. The real spend (a fresh agent
   $12 aiming up with every weapon (the arcade's; the port keeps the walk frame); the aim after up then down (the
   arcade's table gives FFh).
 
+**F7r2 (2026-11-19): the legs aiming up, every weapon; the rifle's flash measured** (build/archive/m2/f7/f7r2.md).
+- **The legs $12 while he aims up (built).** player_walk_anim ($18FF4) tests aim 0 first: the legs $12, never
+  mirrored, the walk not advanced, with any weapon; the torso lowered as the walk frame he stopped on lowers it
+  (player_bob $19060). tools/msxsprites.py now draws the legs $12 under the gun's torso $04 on the ground in stage
+  1's set and in maps 2-7's: 18 compositions (ids 10, 11, 28, 29, ..., 154, 155: the pose and its flash for nine
+  rows of the lookup, whose row is the walk frame: the lift); the rifle's head had them since F7r; in the air $14
+  as before. No engine change for it: stage 1's blob (banks 3-14, SPR_POOL 1341 -> 1331, its digests in
+  tests/data/stage1_conv.sha256) and the delta (170-178) change; maps 1 and 2 and the bonus round change only while
+  he aims up.
+- **The aim after up then down (checked, nothing to change).** player_aim ($18036) sets aim 2 when he crouches with
+  aim 0 ($18098-$180A6), before the aim table $18164, whose FFh for down then keeps that 2: msx/robocop.asm do_aim
+  does the same in the same order. F7r's "two ticks" were its harness's input tick. analysis/main_68k.sym: the
+  tables $180D4, $180E4, $18164, $18174.
+- **A fault of F7r's found and fixed:** msx/bullets.asm rs_upload uploads his patterns when r_comp changes, so a
+  weapon taken or spent while his composition held kept the old head's sprites (the pistol's torso with the rifle
+  held: 30 pictures of each MSX2/MSX2+ run that switched weapon 2 to 3 aiming up, 61 on the FS-A1GT). ft_aim now
+  marks both sets' compositions stale when it changes spr_hb (12 bytes of fixed code: 27 free, 4 in the cheat
+  build).
+- **The rifle's flash (not built: the user's word first).** $2A, $2C and $2E are a blast of 46 x 47 pixels (1,131 to
+  1,202 pixels, eight pens, which the conversion turns into the colours 9, 11 and 3), not a muzzle flash. No sprite
+  layout shows it whole beside his layers (two layers a 16-pixel column: up to six sprites a line for it alone, his
+  five on the same lines, eight at most); the VDP can, as a VDP object of its own (5 pictures of 48 x 47 at 4 bpp,
+  5.6 KB of page 3, a cache and a scratch), at about 50-80 ms of the V9958's VDP a flash and 70-100 ms of the
+  V9938's (b3b's rates), on every picture of map 4 that shows one. Preview: build/f7r2/previews/robocop_w3flash.png.
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),

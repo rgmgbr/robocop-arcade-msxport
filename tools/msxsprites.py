@@ -622,7 +622,7 @@ def main(argv: list[str]) -> int:
         img, ax, ay = compose(parts, cells)
         conv.wide = wide
         lay = conv.layout(img, ay) if like is None else conv.layout_like(img, ax, ay, comps[like])
-        comps.append({"key": key, "img": img, "ax": ax, "ay": ay, "lay": lay})
+        comps.append({"key": key, "img": img, "ax": ax, "ay": ay, "lay": lay, "like": like})
         conv.wide = False
         return len(comps) - 1
     look = {}
@@ -633,11 +633,16 @@ def main(argv: list[str]) -> int:
                 if left and t in (0x00, 0x01, 0x04) or not left and t in (0x02, 0x03):
                     continue    # the gun's torsos: $00, $01, $04 face right, $02, $03 left
                 grey = GUN_GREY.get(t) if not left else None
+                # (F7r2) while he aims up (the gun's torso $04, aim 0) the legs $12 on the ground, never
+                # mirrored, the walk not advanced (player_walk_anim $18FF4: aim 0 before the crouch and
+                # the walk); the torso lowered as the walk frame he stopped on lowers it (player_bob
+                # $19060), so the lookup's row (r_legs, that frame) gives the lift; in the air $14
+                lg = 0x12 if t == 0x04 and legs != 0x14 else legs
                 look[(legs, t, left)] = add(("pose", legs, t, left),
-                                            [(frs[legs], 0, left), (frs[t], lift(legs), left, grey)])
+                                            [(frs[lg], 0, left), (frs[t], lift(legs), left, grey)])
                 if t in GUN_TORSOS:     # firing: the flash over the torso, never mirrored
                     flash[(legs, t, left)] = add(("flash", legs, t, left),
-                                                 [(frs[legs], 0, left), (frs[t], lift(legs), left, grey),
+                                                 [(frs[lg], 0, left), (frs[t], lift(legs), left, grey),
                                                   (frs[t + 5], lift(legs), False)], wide=True,
                                                  like=look[(legs, t, left)])
     body = {}
@@ -1033,7 +1038,7 @@ def main(argv: list[str]) -> int:
         for c in w3:                            # that the MSX shows, by the gun's torso slot
             if c["key"][0] != "w3flash":
                 continue
-            q = pose_of[c["key"][1:]]
+            q = comps[c["like"]]          # (F7r2: its own pose, the lift included)
             h, w = c["img"].shape
             pq = np.zeros_like(c["img"])
             oy, ox = c["ay"] - q["ay"], c["ax"] - q["ax"]
@@ -1047,6 +1052,58 @@ def main(argv: list[str]) -> int:
             r = [b / a for k, a, b in shown if k == t and a]
             print(f"  the rifle's flash with the gun's torso ${t:02X}: its pixels shown {100 * min(r):.0f}-"
                   f"{100 * max(r):.0f} % (mean {100 * sum(r) / len(r):.0f} %)")
+    def panels(items, name, ncol=4):
+        """(F7r2) a preview twice the size: each item (label, [(pens, palette), ...], ax, ay) a cell of
+        panels side by side, his anchor at the same place in each panel."""
+        pw, ph = 2 * 170, 2 * 150
+        cw, chh = max(len(q) for _, q, _, _ in items) * pw + 12, ph + 20
+        sheet = np.full((-(-len(items) // ncol) * chh, ncol * cw, 3), 48, np.uint8)
+        for i, (_, pans, ax, ay) in enumerate(items):
+            oy, ox = (i // ncol) * chh + 2 * 128, (i % ncol) * cw + 2 * 60
+            for j, (src, pal) in enumerate(pans):
+                for y, x in zip(*np.nonzero(src)):
+                    yy, xx = oy + 2 * (y - ay), ox + j * pw + 2 * (x - ax)
+                    if 0 <= yy and yy + 2 <= sheet.shape[0] and 0 <= xx and xx + 2 <= sheet.shape[1]:
+                        sheet[yy:yy + 2, xx:xx + 2] = pal[src[y, x]]
+        im = Image.fromarray(sheet)
+        dr = ImageDraw.Draw(im)
+        for i, (label, _, _, _) in enumerate(items):
+            dr.text(((i % ncol) * cw + 6, (i // ncol) * chh + 4), label, fill=(255, 255, 255))
+        im.save(out / name)
+    # (F7r2) aiming up with the gun (torso $04, weapons 0-2): the legs $12, arcade | MSX, by the walk frame he
+    # stopped on (the lookup's row: the lift); in the air $14
+    up = [c for c in comps if c["key"][0] in ("pose", "flash") and c["key"][2] == 0x04]
+    panels([(f"{c['key'][0]}: lookup row ${c['key'][1]:02X} (lift {lift(c['key'][1])}) | MSX",
+             [(c["img"], rgb_arc), (c["msx"], rgb_msx)], c["ax"], c["ay"]) for c in up], "robocop_up.png")
+    if w3:                              # (F7r2) the rifle's flash: arcade | MSX now (cut) | MSX whole (its pens
+        own, pairs = {}, {}             # in the colours the conversion gives them where it shows them)
+        for k, c in enumerate(w3):
+            if c["key"][0] != "w3flash":
+                continue
+            q = comps[c["like"]]          # (F7r2: its own pose, the lift included)
+            h, w = c["img"].shape
+            pq = np.zeros_like(c["img"])
+            oy, ox = c["ay"] - q["ay"], c["ax"] - q["ax"]
+            ys, xs = np.mgrid[0:q["img"].shape[0], 0:q["img"].shape[1]]
+            ok = (0 <= ys + oy) & (ys + oy < h) & (0 <= xs + ox) & (xs + ox < w)
+            pq[ys[ok] + oy, xs[ok] + ox] = q["img"][ok]
+            own[k] = (c["img"] > 0) & (c["img"] != pq)
+            for pen, col in zip(c["img"][own[k] & (c["msx"] > 0)], c["msx"][own[k] & (c["msx"] > 0)]):
+                pairs[(int(pen), int(col))] = pairs.get((int(pen), int(col)), 0) + 1
+        cmap = np.zeros(256, np.uint8)
+        for pen in sorted({pn for pn, _ in pairs}):
+            cmap[pen] = max((n, col) for (pn, col), n in pairs.items() if pn == pen)[1]
+        items = []
+        for k, m in own.items():
+            c = w3[k]
+            whole = c["msx"].copy()
+            whole[m] = cmap[c["img"][m]]
+            items.append((f"legs ${c['key'][1]:02X} torso ${c['key'][2] + 0x24:02X}"
+                          f"{' left' if c['key'][3] else ''}: {100 * int((m & (c['msx'] > 0)).sum()) // int(m.sum())} % shown"
+                          f" | MSX now | MSX whole", [(c["img"], rgb_arc), (c["msx"], rgb_msx), (whole, rgb_msx)],
+                          c["ax"], c["ay"]))
+        panels(items, "robocop_w3flash.png", ncol=3)
+        print(f"the rifle's flash, whole: its pens to the MSX's colours {[(p, int(cmap[p])) for p in sorted({pn for pn, _ in pairs})]}")
     s3 = [c for c in comps if c["key"][0] == "st3"]
     if s3:                              # (F7h1) state 3's compositions: arcade | MSX, a row a variant, x3
         sh3 = np.full((-(-len(s3) // 3) * ch, 3 * cw, 3), 48, np.uint8)

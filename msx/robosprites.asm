@@ -120,7 +120,13 @@ ft_aim:
         ld b,SPD_W3B
 ft_w3b:
         ld a,b
-        ld (spr_hb),a
+        ld hl,spr_hb
+        cp (hl)
+        jr z,ft_w3
+        ld (hl),a               ; (F7r2) a new head with the same id (a weapon taken or spent while his
+        ld a,0FFh               ; composition holds): his patterns uploaded again in both sets (rs_upload
+        ld (set_comp),a         ; keys them by r_comp alone; the rifle's torso stayed the pistol's)
+        ld (set_comp+1),a
 ft_w3:
         endif
         ld a,(r_aim)            ; the gun's torso by aim ($18FE4), never mirrored

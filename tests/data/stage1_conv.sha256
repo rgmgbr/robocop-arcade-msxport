@@ -12,11 +12,15 @@
 # 2026-11-17, the user's choice B ("parecem salsichas voando"): his shot across drawn by hand (tools/msxsprites.py
 # SHOT_ACROSS): robocop_spr.bin's 14 bytes of the two shots across and robocop_spr.npz's shot0 and shot1; the
 # rest as before.
-338bcc7fb0fcd486a70427bc007789ea10f3569c63f8419851084618664f312f  robocop_spr.bin
-fcf4715c42793c2bd14ce7eae99cfb6020c93c0b5c93232881cba43c3ec32219  robocop_spr.inc
+# F7r2 (2026-11-19): while he aims up (the gun's torso $04, aim 0) the legs are the arcade's $12 on the ground
+# (player_walk_anim $18FF4), not the walk frame he stopped on: robocop_spr.bin, .inc (SPR_POOL 1341 -> 1331) and
+# .npz change in those 18 compositions (ids 10, 11, 28, 29, ..., 154, 155: the pose and its flash for nine
+# rows of the lookup); every other composition is drawn the same.
+74893783f862e54f197de3656a88e95388532545814375ad99c49f8fe6641efd  robocop_spr.bin
+2ad42e9aa2676207499c3aece8c3f369ce98072226d3aef82090810ca8be0a97  robocop_spr.inc
 # F7r (2026-11-19): robocop_spr.npz gained the array w3map (the rifle's compositions by id, for checkframe);
 # robocop_spr.bin and .inc, stage 1's sprite data in the ROM, are unchanged byte for byte.
-085a6634a6124b98818b2adb9fbf3ea3f1d5910cfc5283fce23458b3b090a022  robocop_spr.npz
+bcf0e6efce67e4bbc0515c23c7498a3a442592c0b6107cf13f06ad66e43d7404  robocop_spr.npz
 cb1d0987daf3bb7d13be868a507ed1274d6a72bd3fca87b75be09a359c4a2750  enemies_spr.bin
 9305f64bbe5f658d1680be372320e8cd01c0ebb1c6c1f09470a8211853a9ce3f  enemies_spr.inc
 c99b856786658b6d82792881009de918f2b5d651614ff9db68cc4303d08b664d  enemies_spr.npz
