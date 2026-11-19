@@ -3538,7 +3538,7 @@ build/archive/m2/f7/f7g2.md).**
 - **The V9958's left edge (V):** the junk slab's two invisible boxes (x -24 with EC, x -8 under the mask) count on
   its lines, so its box in view came 9th beside RoboCop's 4 and the thrower's 2 and was dropped. A rule leaving boxes
   at x -16 or less out of the table (2b8817d) cleared map 4 but slowed the HB-F1XDJ's map 2 replay 0.593 % (gate2
-  FAIL, 5 partings): reverted (c2aa03e). **Open.**
+  FAIL, 5 partings): reverted (4fe1ffb). **Open.**
 - **Lab 77's comet at the left edge:** the same with the pickup's way of giving weapon 3; weapon 3's slots 57-58, not
   a new type's. Not settled whether play reaches it. Two Expert dumps are copies under way (R#46 D0h); ex_00519 and
   two boss-fight top-line dumps are not explained.
