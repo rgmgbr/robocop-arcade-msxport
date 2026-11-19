@@ -3755,6 +3755,8 @@ agent in a local clone): 148 calls, output 0.22M, cache writes 0.36M, cache read
   **GATE REF NOW `ref_f6c_omsx22.tsv`** (F6c's candidate).
 - **Open (a look question for the user):** a locked plate is a solid green silhouette: the arcade's palette 15 shades
   all map to the round's one green.
+- **test115 sent** (2026-11-19): build/msx/ROBOCOP_ARCADE_test115.ROM 10f7822c..., its cheat ROM 26dedbcb... (TAG=115:
+  the tag's two digits differ from TAG=93). It carries F7g, F7h1-F7h3 and F6c, with the plates' previews.
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
