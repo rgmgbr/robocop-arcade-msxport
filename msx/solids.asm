@@ -278,8 +278,11 @@ sdh1:
         ret
 
 x_sd_tick:                      ; (frame.asm's cr_tick, maps 2-7) each tick, after the enemies (close_any):
+        call w3_tick            ; (F7c: weapon 3's shot)
         call df_fly             ; (b4h: a flying drum moves first, as task_18's solid_fly in the ticks after
         call sdt_go             ; its punch's; its box to draw from where the tick leaves it)
+        ld a,dmk10&255          ; (F7c: a dropped pickup's marker, msx/far10.asm x_dmk10)
+        call f10c
         jp df_want
 sdt_go:
         ld hl,cr_tk             ; each object: his punch, his body, its time, then its drawing and its
@@ -897,6 +900,12 @@ ssh1:
 ssh2:
         ld hl,H_BLK+SDO_SH
         call sd_hlc
+        ld a,(ix+SO_GW)         ; (F7c: a dropped pickup, SO_GW FFh, has no cells: no redraw)
+        inc a
+        jr nz,ssh3
+        ld (hl),b
+        ret
+ssh3:
         ld a,(hl)
         cp b
         ret z
@@ -1509,6 +1518,9 @@ swj1:
         ret
 
 x_sd_w2new:                     ; (shot_new, weapon 2: wp_cur 2) its shot (MAP2_TRUTH.md 4.9, 2.11): weapon 0's
+        ld a,(wp_cur)           ; (F7c: weapon 3's, w3_new)
+        cp 3
+        jr z,w3_new
         xor a                   ; from the gun's muzzle with weapon 0's speeds, its code 8 + aim (RAM3's
         ld (wp_cur),a           ; shot_vel3; its two sprites: x_sd_w2d, F5's b4c; its own boxes,
         ld a,(r_nshots)         ; shot_boxes2), its slots' marks cleared (sh_hit: it goes through each
@@ -1524,6 +1536,7 @@ x_sd_w2new:                     ; (shot_new, weapon 2: wp_cur 2) its shot (MAP2_
         ld a,(ix+0)
         add a,8
         ld (ix+0),a
+w2n_on:
         ld a,1                  ; (its picture: x_sd_w2d from the next picture on)
         ld (w2_on),a
         call w2_bit
@@ -1537,6 +1550,142 @@ x_sd_w2new:                     ; (shot_new, weapon 2: wp_cur 2) its shot (MAP2_
         ld (wp_cur),a
         ld a,080h
         ld (wp_ammo),a
+        ret
+
+w3_new:                         ; (F7c; shot_new, wp_cur 3: player_attack's $185EE takes player_shot_0 $185FE for
+        xor a                   ; weapon 3 too) weapon 0's shot from the gun's muzzle, its code 48 + its direction
+        ld (wp_cur),a           ; (the aim x 2, shot_w3's +$A): RAM3's shot_vel3 at 16 + the direction holds weapon
+        ld a,(r_nshots)         ; 1's speeds, $11362[7] = 14336, weapon 3's ($11222); moved by w3_tick, drawn by
+        ld b,a                  ; x_sd_w2d (kinds 5-9), once through each object (sh_hit); one round of its 15;
+        push bc                 ; its sound $0A (r_attack: 60h + 3)
+        call shot_new
+        pop bc
+        ld a,3
+        ld (wp_cur),a
+        ld a,(r_nshots)
+        cp b
+        ret z
+        ld a,(ix+0)
+        add a,a
+        add a,48
+        ld (ix+0),a
+        jr w2n_on
+
+; --- (F7c) weapon 3's shot each tick (shot_w3 $114E2, state 0; x_sd_tick's start: after the enemies' hits, as
+; shots_move comes after them): its age + 1 (+$C), x and y + its speed (shot_move: weapon 1's, by its direction),
+; gone off the view by shot_offscreen with 288 against weapon 0's 304 (here shots_move's bounds, 16 px short on the
+; right and at the bottom), no ground test (shot_fly's is not run), then $3318: the first crate or drum whose box
+; (half 16 x 16, sd_punch's) its box (0, 0, 24, 24) meets is broken as by his punch (+$14 bit 0, then solid_punch's
+; break: inferred from $33B4, types 6-12, the crates and the drum)
+w3_tick:
+        ld ix,shots
+        ld b,NSHOTS
+w3t1:
+        ld a,(ix+0)
+        cp 0FFh
+        jr z,w3t9
+        cp 48
+        jr c,w3t9
+        push bc
+        inc (ix+7)
+        and 31
+        add a,a
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,shot_vel3
+        add hl,de
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        inc hl
+        push hl
+        push ix
+        pop hl
+        inc hl
+        call add_88             ; x
+        pop hl
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        push ix
+        pop hl
+        ld bc,4
+        add hl,bc
+        call add_88             ; y
+        ld l,(ix+2)
+        ld h,(ix+3)
+        ld de,(cam_x)
+        or a
+        sbc hl,de
+        ld de,WORLD_X0+8
+        or a
+        sbc hl,de
+        jr c,w3_kill
+        ld de,256-16
+        sbc hl,de
+        jr nc,w3_kill
+        ld l,(ix+5)
+        ld h,(ix+6)
+        ld de,(v_shy)
+        or a
+        sbc hl,de
+        jr c,w3_kill
+        ld de,256-16
+        sbc hl,de
+        jr nc,w3_kill
+        call w3_box
+        jr w3t8
+w3_kill:
+        ld (ix+0),0FFh
+        ld hl,r_nshots
+        dec (hl)
+w3t8:
+        pop bc
+w3t9:
+        ld de,SHOT_LEN
+        add ix,de
+        djnz w3t1
+        ret
+w3_box:                         ; IX -> weapon 3's shot: the first intact crate or drum its box meets, broken
+        ld a,(cr_jk+1)
+        or a
+        ret z
+        ld l,(ix+2)
+        ld h,(ix+3)
+        ld (bx_a),hl
+        ld l,(ix+5)
+        ld h,(ix+6)
+        ld (bx_a+2),hl
+        ld hl,24*256+24
+        ld (bx_a+4),hl
+        push ix
+        ld c,0
+        ld ix,PAL_RAM+SDR_OBJ
+w3b1:
+        ld a,(ix+SO_KIND)
+        or a
+        jr nz,w3b8
+        call sd_st
+        or a
+        jr z,w3b8
+        ld de,0
+        ld a,16
+        ld b,a
+        call sd_box
+        call box_hit
+        jr z,w3b8
+        call sdp_brk
+        jr w3b9
+w3b8:
+        ld de,SO_LEN
+        add ix,de
+        inc c
+        ld a,(cr_jk+1)
+        cp c
+        jr nz,w3b1
+w3b9:
+        pop ix
         ret
 
 ; --- weapon 2's shot as two sprites (F5's b4c, W2-06; tools/msxw2.py: w2_tab). rs_shots made a row a shot,
@@ -1553,9 +1702,14 @@ x_sd_w2d:                       ; (rs_shots' end, w2_on: msx/ramx.asm's stub) IX
         ld b,NSHOTS
 w2d1:
         ld a,(ix+0)
-        and 0F8h                ; (a free slot's FFh: F8h)
+        cp 0FFh
+        jr z,w2d_n
+        cp 48                   ; (F7c: weapon 3's, codes 48-63, kinds 5-9: w3_tab after w2_tab)
+        jr nc,w2d_got
+        and 0F8h
         cp 8
         jr z,w2d_got
+w2d_n:
         push bc
         ld bc,SHOT_LEN
         add ix,bc
@@ -1571,12 +1725,19 @@ w2d1:
 w2d_got:
         push de                 ; its row
         ld a,(ix+0)
+        ld c,0
+        cp 48
+        jr c,w2dg1
+        rrca                    ; (weapon 3: its aim, (code - 48) / 2; its kinds 5-9)
+        ld c,5
+w2dg1:
         and 7
         ld e,a
         ld d,0
         ld hl,w2_kinds
         add hl,de
         ld a,(hl)               ; its kind: x W2_KLEN into w2_tab
+        add a,c
         ld (w2_k),a
         ld e,a
         add a,a
@@ -1707,6 +1868,10 @@ w2r_off:
 w2_kinds:                       ; by aim (code - 8): up, up-right, right, (down: none), left, up-left
         db 2, 3, 0, 0, 0, 0, 1, 4
         include "w2_tab.inc"    ; (tools/msxw2.py, build/conv/m27: W2_KLEN, w2_tab)
+        include "w3_tab.inc"    ; (F7c, tools/msxw3.py: weapon 3's kinds 5-9, right after w2_tab)
+        if w3_tab-w2_tab-5*W2_KLEN
+        error "msx/solids.asm: w3_tab does not follow w2_tab's five kinds"
+        endif
         if W2_KLEN-100
         error "msx/solids.asm: w2_tab's records are not 100 bytes (tools/msxw2.py)"
         endif

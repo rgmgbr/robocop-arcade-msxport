@@ -297,7 +297,22 @@ hx_out:
 
 ; (h_step's entry at the overlay's last 3 bytes, RAMX_END - 3: an entry added to the table above would
 ; move every label after it, and the same-logic check names map 1's words in MAPRAM by them)
-        ds RAMX_END-3-$, 0
+        ds RAMX_END-28-$, 0
+j_f10c:                         ; (F7c) FAR10's entries from FAR6 (the rifle sniper's states): A = the entry's low
+        ld (f10_j+1),a          ; byte in FAR10's table; run there with BC, DE, HL as given, then the caller's bank
+        ld a,(sh_a)             ; at A000h back (A and F as it leaves them)
+        ld (f10_b+1),a
+        ld a,FAR10_BANK
+        call mapa
+f10_j:  call FAR_AT
+        push af
+f10_b:  ld a,0
+        call mapa
+        pop af
+        ret
+        if $-RAMX_END+3
+        error "msx/ramx.asm: j_f10c is not 25 bytes before h_step (msx/equ.inc f10c)"
+        endif
 j_h_step:    jp x_h_step
 x_end:
 

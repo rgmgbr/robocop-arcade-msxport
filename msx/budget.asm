@@ -292,34 +292,6 @@ bud_core:                       ; (cf2: characters first) the lines and the proj
         call mapa               ; characters' rows in sat_buf)
         jp bud4
 
-cut_pair_c:                     ; C = an enemy band's first line: its uncut pair that gains least goes to
-        ld hl,e_tl              ; its one-layer version (en_cut; the band a row less, on its lines too):
-        ld a,(e_m)              ; NZ when there was one
-        ld b,a
-        ld de,(en_cut)
-        call pick_pair
-        cp 0FFh
-        ret z
-        call bit_of
-        ld de,(en_cut)
-        ld a,e
-        or l
-        ld e,a
-        ld a,d
-        or h
-        ld d,a
-        ld (en_cut),de
-        push ix
-        ld ix,e_nb
-        ld a,c
-        call band_dec
-        pop ix
-        ld a,c
-        ld c,0FFh
-        call add_iv
-        or 1
-        ret
-
 up_rule:                        ; C = the anchor's line, IX -> bands: A = 1 when a band's rows would
         ld a,(ix+0)             ; have y 216, else 0
         or a

@@ -100,6 +100,7 @@ RAMX_SRC:  equ 08000h+RAM2_END-RAM2_AT+RAM3_END-RAM3_AT ; RAM3's room there, in 
                                ; words lie there: only code behind a test of a byte outside MAPRAM calls it
 outm32:    equ RAMX_AT         ; its entry points (ramx.asm's jump table, in this order)
 en2_rec:   equ RAMX_AT+3
+f10c:      equ RAMX_END-28     ;   (F7c) FAR10's entries from FAR6: A = the entry's low byte (msx/ramx.asm)
 h_step:    equ RAMX_END-3      ;   (F5's b2) the hostage's slot H, after the street slot's step: the
                                ;   overlay's last entry, at its end (msx/ramx.asm)
 RAMX2_END: equ 0C700h          ; (F5's b4b) the overlay's second part, RAMX_END on: maps 2-7's solids
@@ -204,6 +205,8 @@ pg_ground: equ FAR_AT+6        ;   ground, the maps but 1 (msx/pground_far.asm, 
 pg_air:    equ FAR_AT+9        ;   room r1: msx/robocop.asm pg_*_w), RoboCop knocked back (msx/knock.asm, FAR5's
 kb_hit:    equ FAR_AT+12       ;   until F7b, FAR2's until room r1, FAR's until F4b-2): player_hit_check's part,
 kb_tick:   equ FAR_AT+15       ;   his state 4 (msx/robocop.asm kb_far)
+o0f10:     equ FAR_AT+18       ;   (F7c) the rifle sniper's states (msx/far6.asm o0f_tick, through f10c) and
+dmk10:     equ FAR_AT+21       ;   its drop's marker (msx/solids.asm x_sd_tick)
 map_set:   equ FAR_AT          ; msx/far4.asm's (FAR4_BANK, the set-up bank, room r1; x_game_init calls it
 tx_on:     equ FAR_AT+3        ;   through msx/isr.asm far4_go): the map's set (its palette, its pictures'
 tx_off:    equ FAR_AT+6        ;   banks), the texts' entry 11 (msx/far2.asm x_st_open, fg_over: READY? and

@@ -310,22 +310,6 @@ epl9:
         djnz epl1
         ret
 
-eb_kind:                        ; IX -> a bullet: A = its sprite kind (tools/msxsprites.py: 5-12 by its
-        ld a,(ix+12)            ; direction, 13 the spark)
-        or a
-        ld a,13
-        ret nz
-        push hl
-        push de
-        ld e,(ix+1)
-        ld d,0
-        ld hl,eb_kinds
-        add hl,de
-        ld a,(hl)
-        pop de
-        pop hl
-        ret
-
 ; (the bullets' and his shots' rows and colour rows: msx/bud_far.asm x_pjr, x_pjc since cf2)
 
 eb_vel:                         ; by direction: vx, vy in 8.8: EB_SPD x $70D2's units (their low words, all

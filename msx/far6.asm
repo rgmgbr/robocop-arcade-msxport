@@ -51,6 +51,8 @@ TFB_WALL:  equ 4                ;   solid, its x kept and en_nshot 1 (+$2D: its 
 TF_OWNY:   equ 32               ;   its tick may take it off obj_after's probes and gravity (en_scr bit 0: the
 TFB_OWNY:  equ 5                ;   chainsaw thug's high leap, +$27 3): the move adds vy alone, no wall probe;
                                 ;   a touch in the air sets en_ph bit 0 (obj_step5's +$3D bit 0 for $09)
+TF_GRAV:   equ 64               ;   (F7c) obj_after's gravity and ground probes on the ground too (+$27 bit 2: the
+TFB_GRAV:  equ 6                ;   vertical maps run tm_air every tick, not only in the air): the rifle sniper
 TR_TICK:   equ 2                ; word: its tick (ty_ai jumps there; the fixed code or this bank)
 TR_SPAWN:  equ 4                ; word: its own set-up at its spawn (0: none)
 TR_HITS:   equ 6                ; word: its hit boxes ($D334): words by frame - 1, each -> a list (count, then
@@ -353,6 +355,9 @@ tm1:
         jr nc,tm_y
         ld a,(en_air)
         or a
+        jr nz,tm_ga
+        bit TFB_GRAV,(iy+TR_FLAGS)
+tm_ga:
         call nz,tm_air
 tm_y:
         ld hl,(en_y)
@@ -720,6 +725,8 @@ th_sboxes:                      ; IX -> a shot: NZ when one of its kind's boxes 
         ld e,a
         ld a,(ix+0)
         call th_wpn
+        cp 3                    ; (F7c: weapon 3's one box, sb3)
+        jr z,tsb_w3
         cp 2
         ld hl,shot_boxes
         jr nz,tsb0
@@ -730,6 +737,7 @@ tsb0:
         inc hl
         ld h,(hl)
         ld l,a
+tsb_b:
         ld b,(hl)
         inc hl
 tsb1:
@@ -772,6 +780,9 @@ tsb1:
         djnz tsb1
         xor a
         ret
+tsb_w3:                         ; (F7c) weapon 3: its one box
+        ld hl,sbw3
+        jr tsb_b
 th_hit:                         ; IX -> his shot on it: its weapon (th_wpn)
         ld a,(ix+0)
         call th_wpn
@@ -1774,15 +1785,53 @@ td_2b:
         db 6,1, 7,5, 8,16, 0FFh,0FFh
         else
 ty_maps:                        ; by map 1-7: its (type, record index + 1) pairs, 0 the end (map 2: the
-        dw ty_m0, ty_m2, ty_m0, ty_m2, ty_m0, ty_m0, ty_m0      ; hostage pairs, F5's b2; map 4 the same
-                                                                ; types, F7a)
+        dw ty_m0, ty_m2, ty_m0, ty_m4, ty_m0, ty_m0, ty_m0      ; hostage pairs, F5's b2; map 4 the same
+                                                                ; types, F7a, and the sniper, F7c)
 ty_m0:
         db 0
 ty_m2:
         db 003h, 1, 004h, 2, 009h, 3, 0
+ty_m4:                          ; (F7c) map 4: map 2's types and the rifle sniper
+        db 003h, 1, 004h, 2, 009h, 3, 00Fh, 4, 0
 ty_rp:                          ; the records by index (TR_*)
-        dw tr_03, tr_04, tr_09
+        dw tr_03, tr_04, tr_09, tr_0f
         endif
+
+; --- (F7c) type $0F, the rifle sniper (obj_0f $11B60, REA; maps 3-6, one each: map 4's record 29 at (1159, 623) on
+; the girder): the street's queue (the cap's first slot: its pictures are 3 sprites a line at 75 %, single layers,
+; so it shares no line with the street's enemy and RoboCop, 4 + 3 + 2 > 8: the up-high slot's enemies stand on
+; the ledges; F7c's lab, 9 sprites on a line when it fell to the street from the up-high slot), always a target
+; (+$27 7: his shots, its touch, gravity and the ground probes), turned at walls (+$2D), falling off ledges
+; (o1_phys every tick: TF_GRAV); energy 8 (its record; 12 on hard),
+; 800 points; its touch: his loss 3, its own 1, it bounces off at 12.0 ($2B's); killed: the hop 3.0 / -10.0, the
+; death script $50A8 and its drop (msx/solids.asm sd_drop). Its states run in FAR10 (msx/far10.asm x_o0f10).
+tr_0f:
+        db 0, TF_WALL|TF_GRAV
+        dw o0f_tick, 0
+        dw tb_0f, 0             ; its boxes by frame ($D334 for $0F: the thugs' $D3E8), touching with them
+        db 12                   ; frames
+        db 3*DAMAGE_X, 1, 0     ; his loss 3, its own 1, no knock-back
+        dw 0C00h                ; it bounces at 12.0
+        dw td_0f
+        dw 00300h, 0F600h       ; its hop: 3.0 across, -10.0 up
+        dw 00800h               ; 800 points
+        dw 128, 128             ; the margins
+        if $-tr_0f-TR_LEN
+        error "msx/far6.asm: tr_0f is not TR_LEN bytes"
+        endif
+tb_0f:                          ; $D3E8 by frame: 5 the low box (the thugs' crouch), 9 the air's
+        dw tbf_s, tbf_s, tbf_s, tbf_s, tbf_c, tbf_s, tbf_s, tbf_s, tbf_a, tbf_s, tbf_s, tbf_s
+tbf_s:
+        db 1, 0,-30,8,30
+tbf_c:
+        db 1, 0,-17,8,17
+tbf_a:
+        db 1, 0,-24,8,24
+td_0f:                          ; $50A8
+        db 8,5, 9,5, 10,5, 11,5, 12,16, 0FFh,0FFh
+o0f_tick:                       ; its tick in FAR10 (msx/far10.asm x_o0f10, through msx/ramx.asm f10c)
+        ld a,o0f10&255
+        jp f10c
 
 ; --- type $01's walls and crates (b4e, T1-07; MAP2_TRUTH.md 2.3 and 4.3, REA obj_after $76AE, obj_ground_walk
 ; $65CC): in maps 2-7 a walker meeting a wall jumps it (a crate or a drum always; another wall when there is no
