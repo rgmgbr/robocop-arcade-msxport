@@ -3257,6 +3257,30 @@ build/archive/m2/f6/f6.md).**
   high); tools/gate/negctl.py now takes e_m1's and map 2's dumps and the timeline's VBLs from the run (the gate's
   scenes had moved since test92) and the R800 control's slots from the run's own log. No reference saved.
 
+**F7c MERGED (2026-11-18, the main thread's review): ffa7934.** F7c cost 673k tokens, 310 calls.
+- **The review:** the fixed code's changes leave map 1 as it was. Shot codes 48-63 never existed before (weapon 0 0-7,
+  weapon 2 8-15, weapon 1 16-31). shots_move and shot_hit treat them only when weapon 3 fired. The new code (the
+  overlay's w3_tick and drop, FAR6, FAR10, j_f10c in RAMX) runs on maps 2-7 only. A latent gap, not met: van.asm
+  still treats any result but 4 as weapon 0's (a loss of 1, sound $1D). Weapon 3 never meets the van in a round's
+  order.
+- Main's builds after the merge (`make m27enemies`, `make m27w3`, `make rom TAG=93` and its cheat build) are the
+  gate's: game_test93.rom 80839c1f..., game_test93_cheat.rom b3239e31.... `make test` 123 OK (4 skipped).
+- **The gate**, judged on F7c's own run (the same ROMs):
+  - The FAILs compare parted courses: the speed, holds and stops rows are time-scripted walks whose course moved.
+    - e_m1 and x_m1 end their game at another moment.
+    - p_m3's 108.4-149.4 s window (19.0 ticks a second, 8.3 pictures) is the course that x_m3 and p_m3 took before
+      (19.4, 8.5). The reference's p_m3 (20.8, 10.8) was the other course (F7a's note: runs one VBL apart).
+    - e_n5's tick 781 is map 5's clear landing on another VBL.
+  - The per-tick cost F7c adds (w3_tick's loop over three slots, one f10c call, one compare a live shot in shot_hit)
+    is a few hundred T-states in ~188,000 a tick (I). The pace on identical courses, -0.9 % to +0.7 %, agrees.
+  - **GATE REF NOW `ref_f7c_omsx22.tsv`** (from build/f7c/gate/out).
+- negctl: 53 of 54. Control 42 waits for a run whose map 2 dumps show a palette-8 gunman up high.
+- **Not a test build:** weapon 3's sprites are left out at tier 3 (item D has no pictures of it). The arcade's looks
+  are not drawn yet: weapon 3's growth, the sniper's fireball, the dropped rifle. These are fidelity items for the
+  next step, with previews of the new pictures, not questions. The sniper's muzzle keeps the arcade's 37 px at 75 %,
+  so its bullet starts about 9 px ahead of the rifle's tip: scale it. The stack is to be measured again (two paths
+  go 4-6 bytes deeper than their models; F7b measured a margin of 72).
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
