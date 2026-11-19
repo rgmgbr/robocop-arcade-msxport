@@ -270,6 +270,13 @@ stage_set:
         ld de,st_cols
         ld bc,ST_LEN
         ldir
+        ld a,(st_map)           ; (F7g3) en_rows' left edge (msx/budget.asm): 100h - the first L of x -256..-1 whose
+        cp 3                    ; box takes an entry, with EC. Maps 1 and 2 as merged: 20h, a box at x -32..-1; maps
+        ld a,20h                ; 3-7: 0Fh, x -15..-1 only. A box at x -16 or less is wholly left of the plane but
+        jr c,ss_cut             ; took one of its lines' 8 sprites: map 4's junk slab, 3 a line at the view's left
+        ld a,0Fh                ; edge, left its one box in view as the 9th (build/f7g/p7, ticks 437-452). (The bonus
+ss_cut:                         ; round, st_map FFh, draws no enemy rows; 0, before a map: no entry at x < 0.)
+        ld (st_ecut),a
         ld a,(st_ebank)
         or a
         jr nz,ss_eb
