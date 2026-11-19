@@ -798,9 +798,9 @@ enr_dx:
         inc a
         jr nz,enr_hide
         ld a,l
-        cp 0F1h                 ; (F7g: -16 or less, the box wholly left of the plane: no entry, so that it takes
-        jr c,enr_hide           ; none of a line's 8: map 4's junk slab, 3 a line at the view's left edge, left its
-        add a,32                ; one box in view as the 9th, ticks 437-452 of build/f7g/p7)
+        cp 0E0h
+        jr c,enr_hide
+        add a,32
         ld l,a
         ld b,080h               ; -32..-1: EC
         jr enr_x
