@@ -3477,6 +3477,31 @@ reports build/archive/m2/f7/f7f.md and f7f2.md).**
   exact; the stack 295 bytes at most over map 4 (the 381 read after map 3's set-up was the restart's RAM clear);
   the flash stays on entry 15 (the converters' rule's nearest to the arcade's palette 15). Gate PASS against ref_f7e.
 
+**F7f MERGED (2026-11-19, the main thread's review): 02bfd82.** F7f cost 899k tokens and 308 calls; F7f2, a
+continuation of the same agent, 407k.
+- **The review:**
+  - msx/robocop.asm's dispatch holds the state - 2 in A there: state 3 goes to FAR10's st3 through kb_far; the other
+    states as before.
+  - The eviction (msx/boss4.asm's set-up and msx/van.asm vq_load): with no drum in flight and the street slot on,
+    its x against the view's world x (cam_x + 256 to cam_x + 511); the slot emptied when its x lies outside, waited
+    for when inside, so it never holds the set-up for good. (I) Where the x is the actor's centre, an actor with less
+    than half of it in view can be emptied in sight: one for map 4's audit.
+  - msx/pvdp.asm x_vf_hcopy: a union width 0 now means the whole width. No union of the van's or ED-209's is that
+    wide (I, F7f2); the gate's map 1 and 2 boss scenes pass.
+- Main's builds after the merge (`make m27boss4`, `make rom TAG=93` and its cheat build) are the gate's:
+  game_test93.rom f83b9e11..., game_test93_cheat.rom 22fc8d35.... The ROM budget: 204 of 256 banks hold data. `make
+  test` 123 OK (4 skipped).
+- **The gate:** PASS, 30 of 30, against ref_f7e; the same-logic replays equal over every tick. The gate's scenes never
+  reach map 4's boss point: the fight's checks are F7f2's dense dumps.
+
+  **GATE REF NOW `ref_f7f_omsx22.tsv`** (from build/f7f2/gate/out).
+- **The fight's speed** (ticks a second, pictures a second, the longest gap): the Expert 16.5, 5.8, 317 ms; the
+  HB-F1XDJ 16.4, 5.8, 317 ms; the FS-A1GT 28.1, 27.8, 83 ms. For map 4's speed step.
+- **The cost:** F7f was planned as the boss set and the arrest for 0.9-1.0M; the arrest is left. The user was told,
+  with the rest's cost (about 0.6-0.8M: the arrest with "(I got you.)", the death's explosions, his state-3 frames,
+  the claws in front of him), which waits for their word.
+- **Left for map 4:** that rest; the five types and projectile type 3's comet (F7g); the audit and the speed.
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
