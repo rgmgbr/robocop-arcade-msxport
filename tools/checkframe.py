@@ -595,6 +595,52 @@ def main(argv: list[str]) -> int:
                             paste(ring_line((735 + rdy + top) & 255), mx, pic[:, :cut], (pic > 0)[:, :cut])
         if ph in (2, 3) and 3 <= vjob <= 4 and not vf:
             df_busy.append((rb3(vn + 43) + 1024, ring_line(rb3(vn + 45)), rb3(vn + 44) or 256, rb3(vn + 46)))
+    # (F7f) map 4's boss set (msx/boss4.asm): two groups ($22, its arm $23, claws $24, riders $1D v2) drawn by its job on
+    # two alternating pages as map 2's van: the record of the page the play field's register shows (B4 = tc_slot + 64;
+    # page 0's at B4 + 98, page 1's at B4 + 114; 8 bytes a group: the vehicle's x (0: none), its tracks' frame (bit 7:
+    # flashing, every opaque pixel 15 but the riders'), the arm's y less 607 (80h: none), each claw's x less the
+    # vehicle's (80h: none), each rider's pose (0: none; 1-5 frames 4-8, 6-10 the same facing left)); its pieces
+    # (tools/msxboss4.py's boss4.npz: pic<i>, meta (dx, dy up, VRAM x, line), names <part>_<facing>) as the job lists them
+    b4z = Path(F["bike"]).parent / "boss4.npz"
+    if b4z.exists() and rdq3.exists() and "ED_PH" in lab and "tc_slot" in lab and ram_b("st_map") == 4:
+        rd3 = rdq3.read_bytes()
+        rb3 = lambda a: rd3[a - 0xD000]
+        if rb3(lab["ED_PH"]) >= 2 and rb3(lab["ED_PH"] + 21):
+            bz = np.load(b4z)
+            names = [str(n) for n in bz["names"]]
+            first = {}
+            for i, n in enumerate(names):
+                first.setdefault(n, i)
+            nof = {n: names.count(n) for n in first}
+            rec = lab["tc_slot"] + 64 + 98 + (16 if ((regs[26] if v9958 else regs[2]) >> 5) & 1 else 0)
+            stage = stage.copy()
+
+            def b4_put(part, fc, ax, ay, flash):
+                key = f"{part}_{fc}"
+                for i in range(first[key], first[key] + nof[key]):
+                    pic = bz[f"pic{i}"]
+                    dx, dyu = int(bz["meta"][i][0]), int(bz["meta"][i][1])
+                    pp = np.where(pic > 0, 15, 0) if flash else pic
+                    for r in range(pic.shape[0]):
+                        paste(ring_line((ay - dyu + r) & 255), ax + dx - 256, pp[r:r + 1], (pic > 0)[r:r + 1])
+            for g in (0, 1):
+                a = rec + 8 * g
+                gx = rb3(a) | rb3(a + 1) << 8
+                if not gx:
+                    continue
+                trk, ay, c0, c1, r0, r1 = (rb3(a + 2 + k) for k in range(6))
+                fl = trk & 0x80
+                b4_put("body", g, gx, 607, fl)
+                b4_put(f"trk{trk & 3}", g, gx, 607, fl)
+                if ay != 0x80:
+                    sy = 607 + (ay - 256 if ay > 127 else ay)
+                    b4_put("arm", g, gx + (48 if g else -48), sy, fl)
+                    for c, cd in ((0, c0), (1, c1)):
+                        if cd != 0x80:
+                            b4_put(f"claw{c + 1}", g, gx + (cd - 256 if cd > 127 else cd), sy + 16, fl)
+                for (rdx, rdy), pose in zip(((0, -40), (-40 if g else 40, -48)), (r0, r1)):
+                    if pose:
+                        b4_put(f"r{3 + (pose - 1) % 5 + 1}", (pose - 1) // 5, gx + rdx, 607 + rdy, 0)
     bk_busy = []
     bkz, rfq, rdq2 = F["bike"], Path(prefix + ".ramf"), Path(prefix + ".ramd")
     if bkz.exists() and rfq.exists() and rdq2.exists() and "GNR" in lab and "ED_PH" in lab:
@@ -662,13 +708,15 @@ def main(argv: list[str]) -> int:
             gx = gq[6 * sl + 1] | gq[6 * sl + 2] << 8
             if gx == 0xFFFF:
                 continue
-            gy, gf, go = ring_line(gq[6 * sl + 3]), gq[6 * sl + 4], gq[6 * sl + 5]
+            gl = gq[6 * sl + 3]
+            gy, gf, go = ring_line(gl), gq[6 * sl + 4], gq[6 * sl + 5]
             if 32 <= gjob <= 43 and gq[12] == sl:
                 gn_busy.append((gx, gy, 18, 16))
             pic = gpics[gf & 3]
             m = pic != 255
             stage = stage.copy()
-            paste(gy, gx + go, pic, m)
+            for r in range(pic.shape[0]):   # (F7f2) row by row on the ring: a box across the view's top keeps the rows
+                paste(ring_line((gl + r) & 255), gx + go, pic[r:r + 1], m[r:r + 1])    # in it (were 256 lines down)
             if not (32 <= gjob <= 43 and gq[12] == sl):     # (its job under way: its boxes unchecked)
                 gn_draw.append((gx + go, gy, pic))
         if 32 <= gjob <= 42:
@@ -1214,7 +1262,7 @@ def main(argv: list[str]) -> int:
     expected = rgb[exp_idx]
     bad = valid & (expected != shown).any(-1)
     if os.environ.get("CHECKFRAME_DUMP"):      # (debugging: the expected indices and the picture shown)
-        np.savez(prefix + "_cmp.npz", exp_idx=exp_idx, shown=shown, valid=valid)
+        np.savez(prefix + "_cmp.npz", exp_idx=exp_idx, shown=shown, valid=valid, bad=bad)
     hb, note = check_hud(vram, regs, pal, ram, lab, v9958, F["hud"], ed_clear)
     bad[PLAY_H:PLAY_H + hb.shape[0]] |= hb
     hud_note = ", " + note

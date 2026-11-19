@@ -116,7 +116,7 @@ def crates_inc(prefix: Path, out: Path, ground=None) -> None:
     out.write_text("\n".join(lines) + "\n")
 
 
-ZERO_OK = {"VP_BODY", "VP_BODY1", "TAGSPR",          # the labels whose value 0 is meant (the check after the assembly)
+ZERO_OK = {"VP_BODY", "VP_BODY1", "TAGSPR", "B4P_BODY_0",          # the labels whose value 0 is meant (the check after the assembly)
     "AN_B0_38", "AN_COL", "AN_R0", "DR_ON", "FV_LO", "HC_BLANK", "HUD_P5", "HUD_POW_X", "RSPR0", "SPR0", "TAG",
     "CHEAT", "INVULN", "LAB", "SO_TYPE", "DFL_ON", "DF_R0", "DF_C0F", "PCK_R",
     "VS_H1Y",                                          # (b6h: the riders' strip's first home, line 0: tools/msxvan.py)
@@ -717,8 +717,8 @@ def main(argv: list[str]) -> int:
             lines += [f"        db {mcols}             ; map {num}",
                       f"        dw {mcols * 2}, {mcols * 16 - 256}, {256 + 16 * mcols}",
                       f"        db 0, {bank_of[f'M{num}']}, {sb}, {nrec}, {st_tune[num]}, {st_min[num]}, 0",
-                      f"        db {xbank}, {'FAR8_BANK' if num == 2 and len(fars) >= 8 else 0}, "
-                      f"{bank_of['EN2'] if num in en2_maps else 0}"]       # (F5's b6: map 2's boss, msx/van.asm in FAR8, b6b)
+                      f"        db {xbank}, {'FAR8_BANK' if num == 2 and len(fars) >= 8 else 'FAR11_BANK' if num == 4 and len(fars) >= 11 else 0}, "
+                      f"{bank_of['EN2'] if num in en2_maps else 0}"]       # (F5's b6: map 2's boss, msx/van.asm in FAR8, b6b; F7f: map 4's, msx/boss4.asm in FAR11)
         else:
             lines.append(f"        ds 17, 0           ; map {num}: not converted yet")
     (out.parent / "stages.inc").write_text("\n".join(lines) + "\n")
