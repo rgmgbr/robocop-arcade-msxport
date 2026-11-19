@@ -3374,6 +3374,24 @@ build/archive/m2/f6/f6.md).**
   drum's; FAR +7). The lab (the motorcycle put in view at the clear): the HB-F1XDJ 0 of 257 dumps with a line over
   8, 256 exact (the shutter's is not play); the FS-A1GT 0 of 282, 281 exact; main's build plus weapon 3's fix, the
   same scene: 179 of 185 over 8, 6 exact.
+- **Map 4's end: not built in F7e (the budget); researched for the next step.**
+  - The order stays the arcade's: the boss set first (its death starts map 4's end states), then $29's arrest in place
+    of x_map_end. The arrest alone would end the map on a trigger the arcade does not have.
+  - The pictures (V, tools/enemy_frames.py on the program, map 4's palette dump; MAIN/build/f7e/previews/
+    boss4_arcade.png): $22 is 112 x 144, its two frames one body of 112 x 120 over two track phases; $23 32 x 96;
+    $24's two claws 32 x 32 each, one gripper; $1D v2's riders 32 x 64; a group as boss4_spawn places it covers
+    144 x 160 (x 2048-2191, y 448-607), the second its mirror image. $29: 12 frames of 32 x 64 (frame 10, lifted,
+    48 x 48).
+  - $29 in EN2 at 75 % (V, msxenemies.py `29*0.75` with map 4's dump; MAIN/build/f7e/previews/arrest29_en2.png):
+    12 pictures, at most 9 sprites a picture and 3 a line, 58 pool sprites, one bank; its pieces take their own
+    palettes (11), not the object's.
+  - The technique planned in 8.8 holds (I): at 75 % (the riders' and the EN2 thugs' scale) a group is 108 x 120, the
+    vehicle 84 x 108; the moving vehicle, its arm and claws composed by the VDP on the still camera, both facings in
+    VRAM, the parked one drawn once; the riders stand 40-48 px above the ground and share his upper lines (2 x 3 + 5
+    sprites), hence composed with the job while they ride or cut by the budget's characters' rule.
+  - Still to read when it is built: obj_22's speeds per action and the touch's damage, player_st3's pictures, the end
+    states $9AD0-$9B6C and the text "(I got you.)" (typed in the play field: where the MSX shows it is a look
+    question), $29's sound $31 (a tune or an effect in the MSX's set).
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
