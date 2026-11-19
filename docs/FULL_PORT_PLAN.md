@@ -3505,6 +3505,11 @@ continuation of the same agent, 407k.
   (TAG=114: the tag's two digits differ from TAG=93). It carries map 4's boss set (F7f, F7f2), with the boss's
   preview beside it (ROBOCOP_ARCADE_boss4_preview.png: checked by measure, the arcade's panel against the MSX's: dE
   mean 10.6, hue shift median 7 degrees, 0.8 % of the coloured pixels over 60).
+- **The user's word (2026-11-19, after test114):** "Sim continue com o port. Nao terei tempo de testar muita coisa hoje
+  então faça os testes necessários". The rest of map 4's end goes on (the cost was told: about 0.6-0.8M), after F7g.
+  The agents' checks stand in for the user's tests: the C-BIOS MSX2+ machine (the user's openMSX machine) joins the
+  three, and the boss fight is also run without INVULN (his hurts, a lost window, his death in the fight, the game
+  over and a new game).
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
