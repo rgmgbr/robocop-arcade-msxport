@@ -1006,7 +1006,10 @@ ebb1:
         ld (bx_b+5),a
         ret
 
-ed_shot_a:                      ; IX -> his shot: bx_a its first box (shot_kind3, shot_boxes)
+ed_shot_a:                      ; IX -> his shot: bx_a its first box (shot_kind3, shot_boxes; F7e: weapon
+        cp 48                   ; 3's codes 48-63 its one box, msx/enemies.asm sbw3: shot_kind3 holds 32)
+        ld hl,sbw3
+        jr nc,esa_b
         ld e,a
         ld d,0
         ld hl,shot_kind3
@@ -1020,6 +1023,7 @@ ed_shot_a:                      ; IX -> his shot: bx_a its first box (shot_kind3
         inc hl
         ld h,(hl)
         ld l,a
+esa_b:
         inc hl                  ; (its count; the first box)
         ld a,(hl)
         ld e,a

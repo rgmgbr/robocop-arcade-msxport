@@ -924,6 +924,8 @@ vn_hits:
         jr z,vh_punch
         cp 4
         jr z,vh_w2
+        cp 12                   ; (F7e: weapon 3, a loss of 12, through it once: obj_step3's +$2A)
+        jr z,vh_w2
         ld a,01Dh               ; (weapons 0 and 1: $1D, a loss of 1)
         call sfx
         ld a,1
