@@ -3840,6 +3840,27 @@ msx/robosprites.asm ft_aim while weapon 3 is held. The real spend (a fresh agent
   5, -0.133 % and -0.450 % on map 2 before its parting; none of the gate's pictures shows an aim-up composition.
   Reference candidate build/f7r2/gate/ref_candidate.tsv.
 
+**F7r2 MERGED (2026-11-19, the main thread's review): 8bab5e2.** The legs $12 while RoboCop aims up, with every weapon
+on every map ($18FF4, the arcade's; 18 compositions in stage 1's set and maps 2-7's, stage 1's digests updated on
+purpose: maps 1 and 2 change only while he aims up, none of the gate's pictures shows it); the aim after up then down
+already the arcade's (player_aim's crouch rule before $18164; F7r's reading was its harness's input delay); F7r's
+stale torso fixed (a weapon change while his composition held left the old head's sprites: ft_aim marks set_comp FFh
+when spr_hb changes). The real spend (a fresh agent in a local clone): 128 calls, output 0.16M, cache writes 0.60M,
+cache reads 24.3M.
+- Main's builds after the merge are the gate's: game_test93.rom d56f5d56..., game_test93_cheat.rom 1a88421c....
+  `make test` 123 OK (4 skipped).
+- **The gate:** FAIL, 26 PASS, 2 FAIL, 2 parted, judged: e_n2 and x_n2 part at BM_ON; the 2 FAIL rows (the V9938's
+  holds and stops) are map 2's scenes on courses that part the same way; the pace on the shared courses 0.000 % on
+  maps 1, 3 and 5, -0.133 % and -0.450 % on map 2's.
+
+  **GATE REF NOW `ref_f7r2_omsx22.tsv`** (F7r2's candidate).
+- **The rifle's flash, for the user:** $2A/$2C/$2E is a 46 x 47 blast (1,131-1,202 pixels, 8 pens). Sprites show
+  22-100 % of it, in blocks; whole, it is a VDP object of about 50-100 ms of VDP time a shot (about one picture in five
+  on the Expert), on a map already too slow. Its core is grey on the MSX (map 4's palette has no white).
+  build/f7r2/previews/robocop_w3flash.png: the arcade, the MSX now, the MSX whole.
+- **Found, not fixed (also in main before):** weapon 2 fired up on map 1 hangs the game; only a lab's weapon poke
+  reaches it (no weapon 2 on map 1 in play). To check on map 5's code path when map 5 is ported.
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
