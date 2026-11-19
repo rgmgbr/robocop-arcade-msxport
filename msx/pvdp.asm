@@ -597,6 +597,7 @@ pv_ktab:                        ; (cf2g) by kind: its first row with pixels, its
         db 4,11,212,68
         db 1,13,146,55
         include "pvw2.inc"      ; (b4f) kinds 14-23: weapon 2's pictures (pv_kp)
+        include "pvw3.inc"      ; (F7d, tools/msxw3.py) entries 24-33: weapon 3's (pv_w2k 5-9), map 4's
 
 pv_w2kd:                        ; (b4f) A = a shot row's kind, weapon 2's 80h or 90h: A = 15 or 14, NC; C when
         and 010h                ; this map holds no picture of weapon 2's for D (pv_w2k FFh: left out). Sprite
@@ -609,8 +610,17 @@ pv_w2kd:                        ; (b4f) A = a shot row's kind, weapon 2's 80h or
         push hl
         ld hl,pv_w2k
         bit 7,(hl)
+        jr nz,pwk_no
+        ld hl,w2_k              ; (F7d) weapon 3's up-right and up-left (w2_k 8, 9): their sprite 1's picture has
+        bit 3,(hl)              ; 16 rows, kind 14's; their sprite 2 kind 15 (tools/msxw3.py pvw3.inc)
+        jr z,pwk_ok
+        xor 1
+pwk_ok:
         pop hl
-        ret z
+        or a
+        ret
+pwk_no:
+        pop hl
         scf
         ret
 

@@ -1590,8 +1590,16 @@ spawned just before her, under one trigger (obj_spawn, REA).
     a second round or back to walking;
   - (F7c) its muzzle (obj_muzzle $6BB6, +$1E 3: $6DD2 by frame - 1): frame 5 (37, -45), 6 (25, -20), 7 (2, -12),
     speed 64, directions 0, 2, 4 (projectile directions: 0 level, 4 down), mirrored by +$14. Its projectile (type 3)
-    is drawn as the growing fireball ($3893E[3] = $3897A: by age, by direction), not as the pistols' bullet. Its
-    drop (type 5) is drawn from solid_frames[5]: cells $95, $96, $97 side by side, palette 0 (a 48 x 16 rifle).
+    is drawn as the growing fireball ($3893E[3] = $3897A), not as the pistols' bullet. (F7d, REA task_14 $7410 and
+    task_17 $72A8) $3897A is indexed by +$12, the direction's picture from proj_dirs (1 across, 2-4 the slopes, 5
+    vertical), then by +$22, its age frame (+ 1 every 3 ticks through +$23 = 2, kept at 5): ages 0-2 a comet by
+    direction (31 x 16 across at age 0, as weapon 3's frame 0), ages 3-5 the ball (40 x 42 to 46 x 48), the same
+    for every direction; F7c's "by age, then by direction" had the indices swapped. Its
+    drop (type 5) is drawn from solid_frames[5] ($1B1DC): cells $95, $96, $97 side by side, palette 0 (a 48 x 16
+    rifle; F7d: their pieces' dy -8, dx 8, -8, -24, so x - 23 to x + 24 and y - 7 to y + 8 of the solid). obj_0f
+    ($11B60) calls obj_0f_drop while +$16 bit 0 is set; the port (msx/enemies.asm et0) runs no type tick while a
+    bounce slides it (obj_run_c), so a sniper killed while bouncing off him drops its rifle a few ticks later, in its
+    hop: 45 px up in F7d's walk (I: the arcade's order of obj_run_c and the handler not read).
   - killed (`obj_0f_drop` $11EA0, once): a solid of type 5 (weapon 3, 15 shots: $15) at (x, y - 32) in the
     solids list ($11F00: flags $84); the death script $50A8: (8, 5) (9, 5) (10, 5) (11, 5) (12, 16);
     the hop 3.0 / -10.0; the cry $48; 800 points. Touch: RoboCop -3, it -1 and bounces off at 12.0;
