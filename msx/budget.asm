@@ -797,12 +797,13 @@ enr_dx:
         jr z,enr_x
         inc a
         jr nz,enr_hide
+        ld a,(st_ecut)          ; (F7g3) x -256..-1: an entry with EC from L 100h - st_ecut on (maps 1-2: -32..-1;
+        add a,l                 ; maps 3-7: -15..-1, a box at -16 or less wholly left of the plane takes none of its
+        jr nc,enr_hide          ; lines' 8: msx/gameinit_far.asm stage_set)
         ld a,l
-        cp 0E0h
-        jr c,enr_hide
         add a,32
         ld l,a
-        ld b,080h               ; -32..-1: EC
+        ld b,080h               ; EC
         jr enr_x
 enr_hide:                       ; (off the plane or the play field's lines: no row, so no entry of the table
         jr enr_skip             ; and no line of the budget's: cf2)
