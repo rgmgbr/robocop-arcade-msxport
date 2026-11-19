@@ -83,7 +83,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import m27  # noqa: E402
@@ -154,6 +154,8 @@ POOL_PER_BANK = BANK // 48
 ST3_VARIANTS = [(0x1C, 0), (0x1C, -1), (0x1D, -11)]
 ST3_TORSOS = (0x19, 0x1A, 0x1B)
 ST3_ID0 = 252
+W3_FLASH = {0x00: (0x2A, False), 0x01: (0x2C, False), 0x02: (0x2A, True), 0x03: (0x2C, True),
+            0x04: (0x2E, False)}      # (F7r) the rifle's flash by the gun's torso: frame, mirrored
 
 
 def lift(legs: int) -> int:
@@ -413,6 +415,26 @@ class Converter:
                 n -= 1
                 self.dropped += 1
             out.append((y, boxes))
+        cap = getattr(self, "total_cap", None)  # (F7r) the rifle's flash: MAXSPR sprites in all; the flash's
+        if cap:                                 # own pairs go first (least gain), then its smallest boxes
+            def count() -> int:
+                return sum(len(bs) + sum(1 for b in bs if b["has_b"]) for _, bs in out)
+            for b in sorted((b for _, bs in out for b in bs if b["has_b"] and b["kind"] == 2),
+                            key=lambda b: b["gain"]):
+                if count() <= cap:
+                    break
+                b.update({"A": b["A1"], "cA": b["cA1"], "B": np.zeros_like(b["B"]),
+                          "cB": np.zeros_like(b["cB"]), "look": b["look1"], "has_b": False, "gain": 0.0})
+                self.cut_total += 1
+            while count() > cap:
+                own = [(int(b["A"].sum()), k, i) for k, (_, bs) in enumerate(out) for i, b in enumerate(bs)
+                       if b["kind"] == 2]
+                if not own:
+                    break
+                _, k, i = min(own)
+                del out[k][1][i]
+                self.dropped += 1
+                self.drop_total += 1
         return out
 
     def paint_flash(self, b: dict, img: np.ndarray, flash_px: np.ndarray, y: int) -> dict:
@@ -595,6 +617,7 @@ def main(argv: list[str]) -> int:
     conv = Converter(dpen)
 
     comps: list[dict] = []
+    w3map = np.full(256, -1, np.int32)     # (F7r) an id's rifle composition in the rifle's head (-1: none)
     def add(key, parts, wide=False, like=None):
         img, ax, ay = compose(parts, cells)
         conv.wide = wide
@@ -869,13 +892,92 @@ def main(argv: list[str]) -> int:
         (out / "robocop_delta.bin").write_bytes(delta)
         inc = (out / "robocop_delta.inc").read_text().replace(f"SPD_BANKS:  equ {s3_at}\n",
                                                                  f"SPD_BANKS:  equ {len(delta) // BANK}\n")
+        inc += f"SPD_S3:     equ {s3_at}            ; (F7h1) state 3's three heads: the delta's banks from it\n"
+        # (F7r) weapon 3, the rifle (REA: player_torso $18EEC, player_flash $18F98, player_walk_anim $18FF4; MAME:
+        # build/archive/m2/f7/f7r.md): the torso $24 + $18FE4[aim] where the gun's is $00 + $18FE4[aim]; its flash
+        # $18FEC[aim] + $29 + 1 ($FFB24A is 2 on the one tick the flash shows: $2A, $2C, $2E), mirrored for the
+        # aims 4-7 (its records allow it); while he aims up (aim 0) the legs $12, never mirrored, the torso lowered
+        # as the legs' phase or the crouch lowers it (player_bob $19060). A head of its own (SPD_W3): a copy of the
+        # delta's whose gun ids (the lookup's slots of $00-$04, with and without the flash) give the rifle's
+        # records, in the banks after it; msx/robosprites.asm maps it as spr_hb while weapon 3 is held.
+        w3_at = len(delta) // BANK
+        w3_banks = [bytearray(BANK)]
+        w3_banks[0][:head_len] = delta[:head_len]
+        cur = [0, head_len]
+        def w3_alloc(size: int, align: int = 1) -> tuple[int, int]:
+            b, p = cur[0], -(-cur[1] // align) * align
+            if p + size > BANK:
+                w3_banks.append(bytearray(BANK))
+                b, p = len(w3_banks) - 1, 0
+            cur[0], cur[1] = b, p + size
+            return rel + w3_at + b, p
+        w3c: dict = {}
+        w3cut: dict = {}
+        w3ids: dict = {}
+        for kind, table in (("pose", look), ("flash", flash)):
+            for (legs, t, left), i in table.items():
+                if t not in GUN_TORSOS:
+                    continue
+                lg = 0x12 if t == 0x04 and legs != 0x14 else legs
+                key = (kind, lg, t, lift(legs), left)
+                if key not in w3c:
+                    parts = [(frs[lg], 0, left), (frs[t + 0x24], lift(legs), left)]
+                    if kind == "flash":
+                        fl, fm = W3_FLASH[t]
+                        parts.append((frs[fl], lift(legs), fm))
+                        conv.total_cap, conv.cut_total, conv.drop_total = 20, 0, 0
+                        w3c[key] = add(("w3flash", lg, t, left), parts, wide=True,
+                                       like=w3c[("pose", lg, t, lift(legs), left)])
+                        conv.total_cap = None
+                        w3cut[w3c[key]] = (conv.cut_total, conv.drop_total)
+                    else:
+                        w3c[key] = add(("w3pose", lg, t, left), parts)
+                w3ids[i] = w3c[key]
+        recw = {}
+        conv.total_cap = None
+        for ci in sorted(set(w3c.values())):
+            sp, tl = one(comps[ci])
+            if len(sp) > 20:
+                raise SystemExit(f"the rifle's composition {comps[ci]['key']}: {len(sp)} sprites, over MAXSPR")
+            recw[ci] = ([(dy, dx, entries[e], link) for dy, dx, e, link in sp],
+                        [(entries[e], band, rank) for e, band, rank in tl])
+        neww = [e for e in sprblob.first_use(list(recw.values())) if e not in where]
+        for e in neww:
+            bank, pos = w3_alloc(48, 16)
+            where[e] = (bank, pos)
+            w3_banks[bank - rel - w3_at][pos:pos + 48] = e
+        rec_at = {}
+        for ci, (sp, tl) in recw.items():
+            r = bytearray([len(sp), len(tl)])
+            for dy, dx, e, link in sp:
+                r += struct.pack("<bbBHB", dy, dx, *where[e], link)
+            for e, band, rank in tl:
+                r += struct.pack("<BHbB", *where[e], band, rank)
+            bank, pos = w3_alloc(len(r))
+            w3_banks[bank - rel - w3_at][pos:pos + len(r)] = r
+            rec_at[ci] = (bank, pos)
+        for i, ci in w3ids.items():
+            struct.pack_into("<BH", w3_banks[0], 3 * i, *rec_at[ci])
+            w3map[i] = ci
+        delta = delta + b"".join(bytes(b) for b in w3_banks)
+        if sprblob.delta_rebase(delta, nids, rel, rel, s3_at, w3_at) != delta:
+            raise SystemExit("the rifle's head: the rebase in place changes it")
+        for ci, (cu, dr) in sorted(w3cut.items()):
+            if cu or dr:
+                print(f"  the rifle's flash {comps[ci]['key']}: {len(recw[ci][0])} sprites, {cu} pairs cut to one "
+                      f"layer, {dr} boxes left out (MAXSPR)")
+        print(f"the rifle's head (F7r): {len(w3ids)} ids, {len(recw)} compositions, {len(neww)} new sprites, "
+              f"sprites {min(len(r[0]) for r in recw.values())}-{max(len(r[0]) for r in recw.values())}, "
+              f"{len(w3_banks)} banks")
+        (out / "robocop_delta.bin").write_bytes(delta)
         (out / "robocop_delta.inc").write_text(
-            inc + f"SPD_S3:     equ {s3_at}            ; (F7h1) state 3's three heads: the delta's banks from it\n")
+            inc.replace(f"SPD_BANKS:  equ {s3_at + 3}\n", f"SPD_BANKS:  equ {len(delta) // BANK}\n")
+            + f"SPD_W3:     equ {w3_at}            ; (F7r) the rifle's head: the delta's bank (its records after it)\n")
     else:
         (out / "robocop_spr.bin").write_bytes(data)
         (out / "robocop_spr.inc").write_text(inc_text)
 
-    np.savez_compressed(out / "robocop_spr.npz", **{f"look{i}": c["msx"] for i, c in enumerate(comps)},
+    np.savez_compressed(out / "robocop_spr.npz", w3map=w3map, **{f"look{i}": c["msx"] for i, c in enumerate(comps)},
                         **{f"dys{i}": np.array(c["dys"]) for i, c in enumerate(comps)},
                         **{f"a1{i}": c["a1"] for i, c in enumerate(comps)},
                         **{f"a1pos{i}": c["a1pos"] for i, c in enumerate(comps)},
@@ -899,6 +1001,52 @@ def main(argv: list[str]) -> int:
                     if src[y, x] and 0 <= oy + y < sheet.shape[0] and 0 <= ox + dx + x < sheet.shape[1]:
                         sheet[oy + y, ox + dx + x] = pal[src[y, x]]
     Image.fromarray(sheet).save(out / "robocop_spr.png")
+    w3 = [c for c in comps if c["key"][0] in ("w3pose", "w3flash")]
+    if w3:                                      # (F7r) the rifle's: arcade | MSX, twice the size, a row a legs frame
+        cw, ch, per_row = 2 * 2 * 170 + 24, 2 * 150 + 20, 4
+        rows = -(-len(w3) // per_row)
+        sheet = np.full((rows * ch, per_row * cw, 3), 48, np.uint8)
+        errs = []
+        for i, c in enumerate(w3):
+            img, ml = c["img"], c["msx"]
+            m = img > 0
+            errs.append((float(np.sqrt(dpen[img[m], ml[m]]).mean()), c["key"]))
+            oy, ox = (i // per_row) * ch + 2 * 128, (i % per_row) * cw + 2 * 60
+            for src, pal, dx in ((img, rgb_arc, 0), (ml, rgb_msx, 2 * 170)):
+                for y, x in zip(*np.nonzero(src)):
+                    yy, xx = oy + 2 * (y - c["ay"]), ox + dx + 2 * (x - c["ax"])
+                    if 0 <= yy and yy + 2 <= sheet.shape[0] and 0 <= xx and xx + 2 <= sheet.shape[1]:
+                        sheet[yy:yy + 2, xx:xx + 2] = pal[src[y, x]]
+        im = Image.fromarray(sheet)
+        dr = ImageDraw.Draw(im)
+        for i, c in enumerate(w3):
+            k = c["key"]
+            dr.text(((i % per_row) * cw + 6, (i // per_row) * ch + 4),
+                    f"{k[0]} legs ${k[1]:02X} torso ${k[2] + 0x24:02X}{' left' if k[3] else ''} | MSX", fill=(255, 255, 255))
+        im.save(out / "robocop_w3.png")
+        for kind in ("w3pose", "w3flash"):
+            ek = sorted((e for e in errs if e[1][0] == kind), reverse=True)
+            print(f"the rifle's {kind[2:]}s: {len(ek)}, mean CIELAB error {sum(e for e, _ in ek) / len(ek):.2f}, "
+                  f"worst " + ", ".join(f"{e:.0f} {k[1:]}" for e, k in ek[:2]))
+        pose_of = {c["key"][1:]: c for c in w3 if c["key"][0] == "w3pose"}
+        shown = []                              # the flash's own pixels (where it changes the arcade's pose)
+        for c in w3:                            # that the MSX shows, by the gun's torso slot
+            if c["key"][0] != "w3flash":
+                continue
+            q = pose_of[c["key"][1:]]
+            h, w = c["img"].shape
+            pq = np.zeros_like(c["img"])
+            oy, ox = c["ay"] - q["ay"], c["ax"] - q["ax"]
+            ph, pw = q["img"].shape
+            ys, xs = np.mgrid[0:ph, 0:pw]
+            ok = (0 <= ys + oy) & (ys + oy < h) & (0 <= xs + ox) & (xs + ox < w)
+            pq[ys[ok] + oy, xs[ok] + ox] = q["img"][ok]
+            fl = (c["img"] > 0) & (c["img"] != pq)
+            shown.append((c["key"][2], int(fl.sum()), int((fl & (c["msx"] > 0)).sum())))
+        for t in sorted({k for k, _, _ in shown}):
+            r = [b / a for k, a, b in shown if k == t and a]
+            print(f"  the rifle's flash with the gun's torso ${t:02X}: its pixels shown {100 * min(r):.0f}-"
+                  f"{100 * max(r):.0f} % (mean {100 * sum(r) / len(r):.0f} %)")
     s3 = [c for c in comps if c["key"][0] == "st3"]
     if s3:                              # (F7h1) state 3's compositions: arcade | MSX, a row a variant, x3
         sh3 = np.full((-(-len(s3) // 3) * ch, 3 * cw, 3), 48, np.uint8)

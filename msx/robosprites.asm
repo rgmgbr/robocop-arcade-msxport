@@ -109,6 +109,20 @@ ft_arms:
         ld (r_flash),a
         ld (r_flh),a            ; (P7: held for the picture, whichever of its ticks fired)
 ft_aim:
+        if SPD_W3B
+        ld a,(spr_hb)           ; (F7r) weapon 3 on a map that shows maps 2-7's set (stage 1's head: SPR_BANK):
+        cp SPR_BANK             ; the rifle's head, whose gun ids give the rifle's torsos $24-$28 ($18EEC: $24 +
+        jr z,ft_w3              ; $18FE4[aim]), its flash ($18F98: $2A, $2C, $2E) and the legs $12 aiming up
+        ld b,SPD_BANK           ; ($18FF4; tools/msxsprites.py SPD_W3); else the delta's own head (after state
+        ld a,(wp_cur)           ; 3's, msx/st3.asm, too: its ids 0-251 are the delta's)
+        cp 3
+        jr nz,ft_w3b
+        ld b,SPD_W3B
+ft_w3b:
+        ld a,b
+        ld (spr_hb),a
+ft_w3:
+        endif
         ld a,(r_aim)            ; the gun's torso by aim ($18FE4), never mirrored
         ld e,a
         ld d,0

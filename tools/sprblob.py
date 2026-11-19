@@ -489,16 +489,21 @@ def pool_where(base: bytes, delta: bytes, n: int, rel: int) -> dict[bytes, tuple
     return where
 
 
-def delta_rebase(delta: bytes, n: int, rel: int, new_rel: int, s3_at: int | None = None) -> bytes:
+def delta_rebase(delta: bytes, n: int, rel: int, new_rel: int, s3_at: int | None = None,
+                 w3_at: int | None = None) -> bytes:
     """The delta for another place in the ROM: its first bank new_rel banks after stage 1's first
     instead of rel (tools/mkrom.py may call this once it has placed the blobs). s3_at (F7h1): the delta's
-    banks from it are state 3's heads (tools/msxsprites.py), each an index of n + 3 ids like bank 0's."""
+    banks from it are state 3's heads (tools/msxsprites.py), each an index of n + 3 ids like bank 0's.
+    w3_at (F7r): the rifle's head, an index of n ids like bank 0's (state 3's heads end before it); the
+    banks after it hold its records and sprites.""" 
     banks = len(delta) // BANK
     if new_rel + banks > 256 or new_rel < 0:
         raise ValueError(f"the delta's {banks} banks at {new_rel} pass a byte's bank numbers")
     data = bytearray(delta)
     done = set()
-    heads = [(0, n)] + ([(h, n + 3) for h in range(s3_at, banks)] if s3_at is not None else [])
+    s3_end = w3_at if w3_at is not None else banks
+    heads = ([(0, n)] + ([(h, n + 3) for h in range(s3_at, s3_end)] if s3_at is not None else [])
+             + ([(w3_at, n)] if w3_at is not None else []))
     for h, i, (bank, off) in [(h, i, e) for h, k in heads for i, e in enumerate(index(delta, h * BANK, k))]:
         if bank < rel:
             continue

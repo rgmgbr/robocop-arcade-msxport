@@ -3758,6 +3758,25 @@ agent in a local clone): 148 calls, output 0.22M, cache writes 0.36M, cache read
 - **test115 sent** (2026-11-19): build/msx/ROBOCOP_ARCADE_test115.ROM 10f7822c..., its cheat ROM 26dedbcb... (TAG=115:
   the tag's two digits differ from TAG=93). It carries F7g, F7h1-F7h3 and F6c, with the plates' previews.
 
+**F7r (2026-11-19): RoboCop holding the rifle** (build/archive/m2/f7/f7r.md; the user's report on test114).
+- **The arcade (V: REA player_torso $18EEC, player_flash $18F98, player_walk_anim $18FF4; MAME, the gun timeline with
+  weapon 3):** with weapon 3 the torso is $24 + $18FE4[aim] ($24 right, $25 up-right, $26 left, $27 up-left, $28 up)
+  where the gun's is $00-$04, never mirrored; the flash $2A, $2C or $2E ($18FEC[aim] + $29 + 1: $FFB24A is 2 on its
+  one tick), mirrored for the left aims; the legs as with any weapon ($12 while he aims up, $13 crouched, $14 in the
+  air, else the walk). Only $FFB247 = 3 is tested in his frame code: weapons 1 and 2 draw the gun's pictures.
+- **The MSX:** tools/msxsprites.py --m27 converts the 88 compositions (44 poses, 44 firing) as his others, into a head
+  of their own (SPD_W3: the delta's bank 5, 4 banks, 305 new sprites) whose 100 gun ids give them (aim up: the legs
+  $12); msx/robosprites.asm ft_aim maps it as spr_hb while weapon 3 is held on a map with maps 2-7's set (22 bytes of
+  fixed code); tools/sprblob.py delta_rebase and tools/mkrom.py (SPD_W3B) place it, tools/checkframe.py models it
+  (the npz's w3map). Stage 1's blob and the delta's first five banks are unchanged byte for byte.
+- **The flash within MAXSPR 20 and 5 sprites a line:** its own pairs go first, then its smallest boxes; of its pixels
+  the MSX shows 93-100 % aiming up, 60-96 % on the diagonals, 22-75 % across (the least crouched). A look question.
+- **Checks (cheat build, random power-on RAM, four machines):** every state and aim with the rifle, firing in each;
+  2,478 dumps, 2,472 exact; the six others are weapon 3's shot's line at the play field's top or edge (5) and the
+  enemies' bullets on the pistol's run (1), none his frames. Map 4's speed with the rifle / without: the Expert 18.4 /
+  18.4 ticks/s, 7.5 / 8.1 pictures/s, 267 / 234 ms; the HB-F1XDJ and the C-BIOS MSX2+ 18.6 / 18.6, 7.4 / 7.8, 250 /
+  250 ms; the FS-A1GT 28.7 / 28.8, 28.3 / 28.6, 117 / 67 ms. Stack 299 at most (STK_DEEP 311).
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
