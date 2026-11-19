@@ -1465,9 +1465,9 @@ gd2:
         ld a,(ix+GHP)
         or a
         ret nz
-        ld (ix+GON),2           ; (its death script $50BC: 32 pairs, the arm gone after the fourth)
-        ld (ix+GDS),0
-        ld (ix+GDT),2
+        ld (ix+GON),2           ; (its death script $50BC: 32 pairs, the arm gone after the fourth; its first
+        ld (ix+GDS),-5          ; pair's explosion in the kill's tick, as obj_step6's)
+        call bl_step
         call v22_dead
         ld de,02000h
         jp score_de
@@ -1522,30 +1522,50 @@ vdd2:
         ret
 
 bl_dying:                       ; its death script: the pairs' ticks ($50BC); after the fourth its arm goes
-        ld a,(ix+GDT)           ; (v22_drop_arm $B5D8); after the last it is gone
-        dec a
-        ld (ix+GDT),a
+        dec (ix+GDT)            ; (v22_drop_arm $B5D8); after the last it is gone
         ret nz
-        ld a,(ix+GDS)
-        inc a
-        ld (ix+GDS),a
-        cp 4
+bl_step:                        ; (F7h2) the next pair (GDS: 5 x the pair, FAR10's B4DIE_AT row): its ticks and
+        ld a,(ix+GDS)           ; its explosion ($F2: explosion_spawn at the vehicle's place + death_boom_offsets,
+        add a,5                 ; sound $25), a sprite one as the boss phase's (msx/weapons.asm x_ex_spawn: two at
+        ld (ix+GDS),a           ; most at once, the arcade's four or five)
+        cp 20
         jr nz,bld1
         ld (ix+AON),0
 bld1:
-        cp 32
+        cp 160
         jr c,bld2
         ld (ix+GON),3
         ret
 bld2:
         ld e,a
         ld d,0
-        ld hl,death_t
+        ld hl,B4DIE_AT-2000h
         add hl,de
+        ld a,(sh_8)
+        push af
+        ld a,FAR10_BANK
+        call map8
         ld a,(hl)
         ld (ix+GDT),a
-        ret
-death_t:   db 2,2,2,2,4,2,4,2,4,2,2,2,2,4,2,2,4,2,4,2,2,4,2,4,2,2,2,2,6,2,2,4
+        inc hl
+        ld c,(hl)
+        inc hl
+        ld b,(hl)               ; BC = its x offset
+        inc hl
+        ld e,(hl)
+        inc hl
+        ld d,(hl)               ; DE = its y
+        pop af
+        call map8
+        ld l,(ix+GX)
+        ld h,(ix+GX+1)
+        add hl,bc
+        push ix
+        call ex_spawn           ; (msx/weapons.asm x_ex_spawn, the boss phase's sprite one: msx/ram2.asm bm_reqc;
+                                ; none free: none; its sound as the arcade's, which had room)
+        pop ix
+        ld a,025h
+        jp sfx
 
 ; --- the picture wanted now, a group at a time: the one that differs from the page shown (the job draws it there)
 b4_want:                        ; (also from the flip's step, feed_step's, which may run inside a group's tick: the

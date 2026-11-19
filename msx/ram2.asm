@@ -22,6 +22,7 @@ shg_a:  add a,0                 ; place + the pass's 64 (table B's indices, SW_I
         ld (SW_V),a
         pop af
         ret
+j_ex_spawn:  jp x_ex_spawn      ; (F7h2: map 4's boss set's death, msx/boss4.asm in FAR11) the sprite explosion
 
         include "crates.asm"
         include "fieldnb.asm"

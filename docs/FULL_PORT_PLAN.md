@@ -3645,6 +3645,45 @@ clone): 174 calls, output 0.17M, cache writes 0.33M, cache reads 34.4M.
 - **The preview** ROBOCOP_ARCADE_held_preview.png went to the user (checked by measure: the same shapes, the arcade's
   blue-greys as greys).
 
+**F7h2 (2026-11-19): map 4's end** (build/archive/m2/f7/f7h2.md).
+- **The top lines, found and fixed (V).** F7h1's t5 win run replayed exactly (the h1c1 ROM, seed 52; the FS-A1GT's
+  run had inherited the walk script's back-off counter, 24, from the run before it) with a VDP-command trace: the
+  pictures at view lines 0-7 were grenade boxes across the view's top (page line 162 in the boss fight, B4_R23). The
+  cause is msx/gren.asm gjc1: a box more than 16 lines from its grenade moves 16 lines a job towards it (since
+  test70), the way taken from the page lines' raw difference. On the vertical maps' ring a grenade fallen fast to the
+  floor (view line 174, page line 80) lay 71 page lines "above" its box (page line 151): the box went up across the
+  view's top and on round the lines out of the view (151, 135, 124, 108...), the grenade gone at the top and back
+  from the bottom. gn_inview and gy_line were right. The fix: the difference in the view's lines (from v_eby + 7, as
+  gy_line), the old box not wholly in the view taken off (the camera moved), a moved box across the ring's line 255
+  or a union on both sides of it taken off (its copies never wrap); the union's column tests, dead since the 14-px
+  clamp, removed for FAR's room (16 bytes freed). The replay's dumps around the three faults: 55 of 55 exact.
+  tools/checkframe.py's busy rectangles still take a box's top line through ring_line only (a box across the view's
+  top while its job runs); no box crosses it now.
+- **One life a death (V, a code read).** robo_loss only lowers his energy (none in states 5-6 or while r_invul); the
+  life goes in x_st_dying once, at its 16th tick, and the new life starts with INVUL ticks: two hits in one tick
+  take one life at most.
+- **The boss set's death explosions (V).** The death script ($50BC: 32 pairs F2,t, t 2-6; REA) now spawns its
+  explosion at each pair, the first in the kill's tick (obj_step6), at the vehicle's x and B4_Y 607 plus
+  death_boom_offsets[$22] ($5136 + 4 x $22 = $5206: (0, 16), (24, 8), (-24, 8) ... (-16, -40)), 8 higher (the 2/3
+  explosion's middle 16 above its place, the arcade's 24: msx/bike.asm ex_at), sound $25 each. The explosion is the
+  boss phase's own (msx/weapons.asm x_ex_spawn: the 2/3 sprite explosion $0E in a free sprite slot, two at most at
+  once where the arcade shows four or five; none free: none), reached from FAR11 through RAM2's new entry ex_spawn
+  (RAM2_AT+38). The pairs' ticks, offsets and y (5 bytes a pair) moved to FAR10 (B4DIE_AT, read at 8000h as b4_tab):
+  FAR11 +3 bytes (1 below B800h), FAR10 +160, RAM2 +3. The pairs keep F7f's timing (t ticks a pair, 86 in all);
+  obj_step6's decompiled loop reads a pair when its count is 0 and counts down otherwise, t + 1 ticks a pair (118):
+  to measure in MAME. The vehicle still goes at the script's end, as the arcade's (+$12 FF).
+- **Checks (V):** the seed-52 win runs on the cheat build without INVULN, random power-on RAM, a dump at every
+  picture from the boss's phase to map 3: the FS-A1GT 5094 of 5094 exact (map 3 at tick 6375, as F7h1's), the
+  HB-F1XDJ 2904 of 2904, the C-BIOS MSX2+ 3050 of 3050, the Expert 2024 of 2024; 64 explosions each. The stack, read
+  before the restart's clear: 281, 289, 293 and 311 bytes (the Expert): STK_DEEP 311 (msx/ram.inc; 70 bytes still
+  above PCM_ISR's routine).
+- **The gate:** 29 PASS, 0 FAIL, 1 parted against ref_f7h1 (INCOMPLETE): e_n5 parts at tick 254 at the known VDP gate
+  bm_on (the crates' explosion's start waits for the job), the new build 0.84 % faster to it (x_n5 0.66 %, its logic
+  equal over all 1200 ticks); the other replays equal over every tick at +0.000 %. Reference candidate:
+  build/f7h2/gate/ref_candidate.tsv.
+- **Left for F7h3:** the arrest ($29, end4_arrest $C828, the end states $9AD0-$9B6C, sound $31, "(I got you.)") and its
+  previews; map 4 ends through x_map_end as before.
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),

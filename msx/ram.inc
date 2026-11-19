@@ -909,7 +909,11 @@ PC_T4:     equ PC_RP+8
 ; b6b (map 2's boss: the van's tick and job through bb_call, FAR8): 309 bytes on the Expert, 301 on the HB-F1XDJ, the
 ; bw scene from the boss point to the clear's 250th tick, painted at T (build/archive/m2/f5/b6b.md); 72 bytes still lie
 ; between the deepest (CE9Ah) and PCM_ISR's routine's end (CE52h)
-STK_DEEP:  equ 309
+; F7h2 (map 4's boss set's death explosions through RAM2's ex_spawn): 311 bytes on the Expert (281-293 on the FS-A1GT,
+; the HB-F1XDJ, the C-BIOS MSX2+), the seed-52 win runs from the boss point to map 3, painted at map 4's first tick and
+; read before the restart's clear (build/archive/m2/f7/f7h2.md); 70 bytes still lie between the deepest (CE98h) and
+; PCM_ISR's routine's end (CE52h)
+STK_DEEP:  equ 311
         if (rf_ld+1 > 0F380h) | (cmd_bh-last_cmd-18) | (STK_TOP-STK_DEEP-32 < PCM_ISR+PCM_ISR_MAX) | ((w2_col&255)+32 > 256)
         error "msx/ram.inc: the variables past F37Fh (PV_END), last_cmd .. cmd_bh not 19 bytes, under 32 bytes between the stack's deepest (STK_TOP - STK_DEEP) and PCM_ISR's routine, or w2_col across a page"
         endif
