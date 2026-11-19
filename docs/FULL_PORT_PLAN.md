@@ -3776,6 +3776,13 @@ agent in a local clone): 148 calls, output 0.22M, cache writes 0.36M, cache read
   enemies' bullets on the pistol's run (1), none his frames. Map 4's speed with the rifle / without: the Expert 18.4 /
   18.4 ticks/s, 7.5 / 8.1 pictures/s, 267 / 234 ms; the HB-F1XDJ and the C-BIOS MSX2+ 18.6 / 18.6, 7.4 / 7.8, 250 /
   250 ms; the FS-A1GT 28.7 / 28.8, 28.3 / 28.6, 117 / 67 ms. Stack 299 at most (STK_DEEP 311).
+- **Gate FAIL** against ref_f6c (22 PASS, 4 FAIL, 4 parted; every run ok; reference candidate
+  MAIN/build/f7r/gate/ref_candidate.tsv). ft_aim's T-states on every tick move the timing: e_n1, e_n2, x_n2 part at
+  BM_ON, x_n1 at ex_str; e_n5 FAILs "unexplained" at tick 403 (map 5's crowd spawns differently, wp_cur 0 and spr_hb
+  SPR_BANK in both runs, the masked VDP queue bytes differing just before: a VDP gate gates_logic.txt lacks, I);
+  speed, holds and stops FAIL on map 1-3 scenes whose courses moved. Pace -1.958 % to +0.893 %. Not merged: the
+  main thread's judgement first. A discrepancy for every weapon (not built): aiming up, the arcade draws the legs
+  $12; the pistol's up-aim keeps the walk frame.
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
