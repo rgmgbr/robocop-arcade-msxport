@@ -53,21 +53,13 @@ s3w:
         jr z,s3loss
         dec (hl)
         ret
-s3loss:
+s3loss:                         ; (his loss as a touch's, robo_loss: none in a cheat build with INVULN; his flash)
+        ld a,4*DAMAGE_X
+        call robo_loss
         ld a,(r_energy)
-        if INVULN
-        ret
-        endif
-        cp 4*DAMAGE_X+1
-        jr c,s3die
-        sub 4*DAMAGE_X
-        ld (r_energy),a
-        ld a,8
-        ld (r_hurt),a
-        ret
-s3die:
-        xor a
-        ld (r_energy),a
+        or a
+        ret nz
+s3die:                          ; (4 or less left: his life)
         ld a,0FFh
         ld (ST3_W),a
         ld a,6
