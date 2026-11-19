@@ -4269,3 +4269,16 @@ ledger's "Map 2's truth"). Applied in 1, 8.7, 8.8 and 8.10 above and in docs/F5_
 - **Texts.** After map 2's clear: "ROBOCOP upholds the law." / "Order is maintained." / BONUS 20000
   / "Standby for next call."; map 1's is "Good Job ROBOCOP!" / BONUS 10000 / "Standby for next
   call." (the ledger's "Good Jo" was that text cut by an attack press).
+
+**F6c (2026-11-19): the bonus round's plates drawn as the arcade's (branch f6c; report
+build/archive/m2/f6/f6c.md).** The user's report after test114: the plates' insides were wrong. F6 drew every target
+in sprites, a layer each with a colour a line: a plate's face has up to 5 colours a line, so 40-51 % of each plate
+frame's pixels showed the wrong colour (the edge-on frames lost one of their two columns' colours). Now the plates
+(family 1) are drawn by the VDP from their pictures in the atlas (LMMM with TIMP, palette 15's while locked),
+behind the gun, the lines and the box, restored from page 2; a page keeps its plates and draws one again only where
+it changed or where a restored or redrawn rectangle crosses it. The floor targets, the window figures, the lock and
+the burst stay F6's sprites. Two F6 faults fixed on the way: pic_hud's `ld a,D_SC` (z80asm read it as `ld a,d`: the
+score's record went into the sprite attributes' buffer, the score redrawn every picture) and the bonus round's
+interrupt routine now keeps IX (the effects' code may leave it changed). The round's speed with the bot on the four
+machines: 23.32, 23.81, 28.43, 23.32 pictures a second (main's 23.48, 23.83, 28.64, 23.48: the runs part at the
+bot's hits), the longest gap 7, 8, 5, 7 VBLs (main's 9, 8, 5, 9); 141 plates in 400 dumps the atlas's exactly.
