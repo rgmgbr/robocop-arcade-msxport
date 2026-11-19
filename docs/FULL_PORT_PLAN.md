@@ -3684,6 +3684,23 @@ clone): 174 calls, output 0.17M, cache writes 0.33M, cache reads 34.4M.
 - **Left for F7h3:** the arrest ($29, end4_arrest $C828, the end states $9AD0-$9B6C, sound $31, "(I got you.)") and its
   previews; map 4 ends through x_map_end as before.
 
+**F7h2 MERGED (2026-11-19, the main thread's review): 538bed4.** The boss fight's top lines fixed (msx/gren.asm gjc1: the
+grenade box's catch-up in the view's lines, not the ring's page lines), and the boss set's death explosions ($50BC's
+32, at death_boom_offsets $5206, through RAM2's new ex_spawn entry). One life a death confirmed by a code read
+(robo_loss lowers energy only; x_st_dying takes the life once). The real spend (a fresh agent in a local clone): 174
+calls, output 0.19M, cache writes 0.69M, cache reads 33.5M.
+- **The review:** gjc1 takes the lines from v_eby + 7, as gy_line; an old box out of the view, or a box or union
+  across the ring's line 255, is taken off; the union's 32-column tests were dead (14 at most) and are gone (FAR +16).
+  STK_DEEP 311: the Expert's deepest CE98h, 70 bytes above PCM_ISR's end (CE52h).
+- Main's builds after the merge (`make rom TAG=93` and its cheat build) are the gate's: game_test93.rom 9be46f36...,
+  game_test93_cheat.rom 513ee6cb.... `make test` 123 OK (4 skipped).
+- **The gate:** INCOMPLETE, 29 PASS, 0 FAIL, 1 parted, judged: e_n5 (map 5) parts at tick 254 at bm_on, a timing
+  parting (its pace to tick 253 -0.840 %, faster); every other shared course +0.000 % but x_n5 -0.655 %.
+
+  **GATE REF NOW `ref_f7h2_omsx22.tsv`** (F7h2's candidate, saved before its dumps were deleted).
+- **Open:** two explosions at once where the arcade shows four or five (the audit); each pair's length, t or t+1
+  ticks (F7h3 measures it in MAME); the arrest (F7h3).
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
