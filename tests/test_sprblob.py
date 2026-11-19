@@ -193,11 +193,16 @@ class DeltaTests(unittest.TestCase):
         self.assertEqual(len(own), dq["SPD_RECS"])
         if "SPD_S3" in dq:      # (F7h1) state 3's heads: their ids 0 to n - 1 bank 0's; rebased there and back
             s3 = dq["SPD_S3"]
-            for h in range(s3, len(delta) // sb.BANK):
+            for h in range(s3, dq.get("SPD_W3", len(delta) // sb.BANK)):
                 self.assertEqual(delta[h * sb.BANK:h * sb.BANK + 3 * n], delta[:3 * n])
-            moved = sb.delta_rebase(delta, n, dq["SPD_REL"], dq["SPD_REL"] + 7, s3)
+            if "SPD_W3" in dq:  # (F7r) the rifle's head: bank 0's ids but the gun's, which name the rifle's records
+                w = dq["SPD_W3"] * sb.BANK
+                diff = [i for i in range(n) if delta[w + 3 * i:w + 3 * i + 3] != delta[3 * i:3 * i + 3]]
+                self.assertTrue(0 < len(diff) <= 100, len(diff))
+            w3 = dq.get("SPD_W3")
+            moved = sb.delta_rebase(delta, n, dq["SPD_REL"], dq["SPD_REL"] + 7, s3, w3)
             self.assertNotEqual(moved, delta)
-            self.assertEqual(sb.delta_rebase(moved, n, dq["SPD_REL"] + 7, dq["SPD_REL"], s3), delta)
+            self.assertEqual(sb.delta_rebase(moved, n, dq["SPD_REL"] + 7, dq["SPD_REL"], s3, w3), delta)
 
 
 class En2Tests(unittest.TestCase):

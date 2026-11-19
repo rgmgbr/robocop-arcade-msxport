@@ -14,7 +14,9 @@
 # rest as before.
 338bcc7fb0fcd486a70427bc007789ea10f3569c63f8419851084618664f312f  robocop_spr.bin
 fcf4715c42793c2bd14ce7eae99cfb6020c93c0b5c93232881cba43c3ec32219  robocop_spr.inc
-93bb278d42490b2fa3ab369e97162aa121c849855f5c5aef4cf139cdb056e7d1  robocop_spr.npz
+# F7r (2026-11-19): robocop_spr.npz gained the array w3map (the rifle's compositions by id, for checkframe);
+# robocop_spr.bin and .inc, stage 1's sprite data in the ROM, are unchanged byte for byte.
+085a6634a6124b98818b2adb9fbf3ea3f1d5910cfc5283fce23458b3b090a022  robocop_spr.npz
 cb1d0987daf3bb7d13be868a507ed1274d6a72bd3fca87b75be09a359c4a2750  enemies_spr.bin
 9305f64bbe5f658d1680be372320e8cd01c0ebb1c6c1f09470a8211853a9ce3f  enemies_spr.inc
 c99b856786658b6d82792881009de918f2b5d651614ff9db68cc4303d08b664d  enemies_spr.npz
