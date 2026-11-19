@@ -1612,7 +1612,7 @@ jb_more:                        ; JM's groups: their job set (NZ; ex_job 1), or 
         xor a
         ld (JM),a
         call jo_union
-        ld a,(JUW)
+        ld a,(JUH)
         or a
         jr nz,jm2
         xor a
@@ -1762,9 +1762,9 @@ wgn1:
 ; --- the job's union: its group's box on page 0, on page 1 and in the job's picture; [JUX, JUX + JUW) even, in the
 ; view, and its lines [JUY, B4_Y + 1)
 jo_union:
-        xor a                   ; (none so far: left = right)
-        ld (jb_u),a
-        ld (jb_u+1),a
+        ld hl,0                 ; (none so far: the top line 0. F7f2: left = right is also the whole width,
+        ld (jb_u),hl            ;  x 0 to 256, when one job draws both groups; JUW 0 is 256 then)
+        ld (jb_u+2),hl
         ld a,(JG)
         rrca
         jr nc,jou1
@@ -1777,14 +1777,16 @@ jou1:
         ld a,1
         call ju_grp
 jou2:
-        ld bc,(jb_u)            ; B = left, C = right (0: 256), D, E: none when B = C
-        ld a,b
-        cp c
+        ld hl,(jb_u+2)          ; (none: JUH 0)
+        ld a,h
+        or l
         jr nz,ju1
-        xor a
         ld (JUW),a
+        ld (JUH),a
         ret
 ju1:
+        ld bc,(jb_u)            ; B = left, C = right (0: 256)
+        ld a,b
         and 0FEh
         ld (JUX),a
         ld l,a
@@ -1819,9 +1821,10 @@ ju_add:                         ; jb_u := its union with B, C (columns) and DE (
         ld a,b
         cp c
         ret z
-        ld hl,(jb_u)
+        ld hl,(jb_u+2)
         ld a,h
-        cp l
+        or l
+        ld hl,(jb_u)
         jr nz,jua1
         ld (jb_u),bc
         ld (jb_u+2),de
@@ -1849,6 +1852,13 @@ jua3:
         ld (jb_u+2),de
         ret
 
+ju_nxh:                         ; A = NX's high byte for the union's width (F7f2: JUW 0 is the whole width, 256)
+        ld a,(JUW)
+        or a
+        ld a,0
+        ret nz
+        inc a
+        ret
 jb_of:                          ; HL -> a page's record: its group jb_g's box: B = left page x, C = right (0: 256),
         ld a,(jb_g)             ; clipped to the view (B = C: none); DE = its top line (world y)
         or a
@@ -2237,10 +2247,11 @@ bf1:                            ; the union's background on the hidden page, onc
         ld (cmd_p+8),a
         xor a
         ld (cmd_p+5),a
-        ld (cmd_p+9),a
         ld (cmd_p+11),a
         ld (cmd_p+12),a
         ld (cmd_p+13),a
+        call ju_nxh
+        ld (cmd_p+9),a
         ld a,0C0h
         ld (cmd_p+14),a
         jp b4_go
@@ -2273,10 +2284,11 @@ bf1c:
         xor a
         ld (cmd_p+1),a
         ld (cmd_p+5),a
-        ld (cmd_p+9),a
         ld (cmd_p+11),a
         ld (cmd_p+12),a
         ld (cmd_p+13),a
+        call ju_nxh
+        ld (cmd_p+9),a
         ld a,0D0h
         ld (cmd_p+14),a
         jp b4_go
@@ -2363,21 +2375,25 @@ bf2b:
         ld b,a
         ld hl,0
 bcl1:
-        ld a,(JUW)              ; (HL = its first column in the union)
+        ld a,(JUW)              ; (HL = its first column in the union; JUW 0: 256)
         ld c,a
         ld a,h
         or a
         jp nz,bf2a
+        or c
+        jr z,bcl1w
         ld a,l
         cp c
         jp nc,bf2a
+bcl1w:
         ld a,(pc_w)
         sub b
         jp c,bf2a
         jp z,bf2a
         ld d,a                  ; D = its width left
         ld a,c
-        sub l                   ; (the union's columns from it)
+        sub l                   ; (the union's columns from it; 0: 256)
+        jr z,bcl2
         cp d
         jr nc,bcl2
         ld d,a
@@ -2609,10 +2625,11 @@ bf3_fix:                        ; A = a page line, C = lines: item D's boxes the
         ld (last_cmd+8),a
         ld a,c
         ld (last_cmd+10),a
+        call ju_nxh
+        ld (last_cmd+9),a
         xor a
         ld (last_cmd+1),a
         ld (last_cmd+5),a
-        ld (last_cmd+9),a
         ld (last_cmd+11),a
         ld (last_cmd+12),a
         ld (last_cmd+13),a
@@ -2669,7 +2686,33 @@ vs1:
         ld e,a
         inc hl
         push hl
+        ld a,d                  ; (F7f2) view lines 200-255 are the ring's lines out of the view: a rectangle
+        cp 200                  ; across the view's top keeps its lines in it (it was dropped whole: a grenade's
+        jr c,vs1a               ; old picture left at the top of the hidden page, the FS-A1GT's x 112-123, rows
+        ld a,e                  ; 0-6), one wholly out of it none
+        cp 200
+        jr nc,vs2
+        ld d,0
+        jr vs1b
+vs1a:
+        ld a,e
+        cp 200
+        jr c,vs1b
+        ld e,199
+vs1b:
+        ld a,e
+        cp d
+        jr nc,vs1c
+        push bc                 ; (D past E: VF_DL's last entry grown over page lines that wrap at the view's
+        push de                 ;  first: its view lines D to 199, then 0 to E; it was dropped whole, a grenade's
+        ld e,199                ;  rows below the floor lost at a flip, the FS-A1GT's x 75-86, rows 190-193)
         call vs_rect
+        pop de
+        pop bc
+        ld d,0
+vs1c:
+        call vs_rect
+vs2:
         pop hl
         pop bc
         djnz vs1
@@ -2734,6 +2777,8 @@ vsr4a:
         pop bc
 vsr5:
         ld a,(JUW)
+        or a
+        ret z                   ; (the whole width: nothing right of it)
         add a,h
         ret c
         ld h,a
