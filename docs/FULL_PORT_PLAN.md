@@ -3351,6 +3351,21 @@ build/archive/m2/f6/f6.md).**
   - map 4's clear: RoboCop and the motorcycle up high put 10 sprites on a line, because the budget's cuts do not run in
     the clear's states. Map 4's end, the boss and the arrest, comes in the next step.
 
+**F7e (2026-11-18/19): weapon 3's every shot, the clear's lines, map 4's end.**
+- **Weapon 3's every shot (V).** The arcade lets one weapon 3 shot fly at a time: player_attack ($184D6) fires only
+  while $FFB249 (his shots on screen) is under weapon_max[$FFB247] ($185E2: 3, 1, 1, 1), so weapon 3 waits for its
+  comet to leave the screen, as the port's x_w_room does (b 1 for weapons 1-3); the press itself is weapon 0's (3
+  ticks of $FFB24A). Two comets never fly at once, in the arcade or here (the F7d review's inference corrected). The
+  one case of a comet beside other shots is his last round's: weapon 0 is his again while it flies, and the arcade
+  fires two more weapon 0 shots beside it. There the port lost the comet's second sprite: x_w_room counted only weapon
+  2's codes for the row x_sd_w2d needs, so weapon 0 filled the three rows (V: F7e's lab, the build from main, tick
+  190: codes 52, 2, 2, the rows 80h, 0, 0). Now weapon 3's codes count as weapon 2's (msx/weapons.asm, RAM3 +1 byte):
+  weapon 0 has one shot beside the comet, its two sprites whole (V: 0 ticks of a comet beside two shots in three
+  walks). No reader of shot_kind3 indexes past code 31: rs_shots and far6.asm th_sboxes mask the code (weapon 3's
+  row is x_sd_w2d's, its box sb3's), ed209.asm ed_shot_a takes weapon 3's box sbw3. The van takes weapon 3's 12 and
+  its once-through mark (shot_hit's A 12: vh_w2). ED-209 still spends a weapon 2 or 3 shot for 1 with $1D (the
+  arcade: 4 or 12, through, silent: obj_step3 $4A40); it meets them first on maps 5-7, where its code is reworked.
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),

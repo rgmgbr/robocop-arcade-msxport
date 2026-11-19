@@ -264,7 +264,8 @@ rs_s2:
         ld (de),a
         inc de
         ld a,(ix+0)
-        ld c,a
+        and 31                  ; (F7e: weapon 3's codes 48-63 read 16-31, weapon 1's kinds; x_sd_w2d then puts
+        ld c,a                  ; its comet in this row: shot_kind3 has 32 entries)
         ld b,0
         ld hl,shot_kind3
         add hl,bc
