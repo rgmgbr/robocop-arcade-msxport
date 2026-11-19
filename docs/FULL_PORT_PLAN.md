@@ -3860,6 +3860,9 @@ cache reads 24.3M.
   build/f7r2/previews/robocop_w3flash.png: the arcade, the MSX now, the MSX whole.
 - **Found, not fixed (also in main before):** weapon 2 fired up on map 1 hangs the game; only a lab's weapon poke
   reaches it (no weapon 2 on map 1 in play). To check on map 5's code path when map 5 is ported.
+- **test116 sent** (2026-11-19): build/msx/ROBOCOP_ARCADE_test116.ROM 49b8c70b..., its cheat ROM 272c314f... (TAG=116:
+  the tag's two digits differ from TAG=93). It carries F7r and F7r2, with the rifle's and aim-up previews and the
+  flash question.
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
