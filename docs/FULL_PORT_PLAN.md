@@ -3443,6 +3443,9 @@ build/archive/m2/f6/f6.md).**
   - projectile type 3's comet.
 - **Left for maps 5-7:** ED-209 spends a weapon 2 or 3 shot for a loss of 1, with $1D. The arcade takes 4 or 12, lets
   the shot through, and plays no sound.
+- **test113 sent** (2026-11-19): build/msx/ROBOCOP_ARCADE_test113.ROM 082a8586..., its cheat ROM 316cf469...
+  (TAG=113: one byte differs from TAG=93). It carries weapon 3, the rifle sniper and its drop, weapon 3 in D, and
+  F7e's two fixes. The rifle's and weapon 3's previews go beside it.
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
