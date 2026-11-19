@@ -475,18 +475,38 @@ def delta_apply(base: bytes, delta: bytes, n: int, head_len: int, rel: int) -> b
     return pack(delta[:head_len], 0, recs)
 
 
-def delta_rebase(delta: bytes, n: int, rel: int, new_rel: int) -> bytes:
+def pool_where(base: bytes, delta: bytes, n: int, rel: int) -> dict[bytes, tuple[int, int]]:
+    """(F7h1) Every pool entry maps 2-7's records use: entry -> (bank, offset), banks counted from stage 1's
+    first (stage 1's blob under rel, the delta's from it)."""
+    def src(bank: int, off: int):
+        return (delta, (bank - rel) * BANK + off) if bank >= rel else (base, bank * BANK + off)
+    where = {}
+    for bank, off in index(delta, 0, n):
+        main, tail = raw_record(*src(bank, off))
+        for b, o in [(m[2], m[3]) for m in main] + [(t[0], t[1]) for t in tail]:
+            blob, at = src(b, o)
+            where.setdefault(bytes(blob[at:at + ENTRY]), (b, o))
+    return where
+
+
+def delta_rebase(delta: bytes, n: int, rel: int, new_rel: int, s3_at: int | None = None) -> bytes:
     """The delta for another place in the ROM: its first bank new_rel banks after stage 1's first
-    instead of rel (tools/mkrom.py may call this once it has placed the blobs)."""
+    instead of rel (tools/mkrom.py may call this once it has placed the blobs). s3_at (F7h1): the delta's
+    banks from it are state 3's heads (tools/msxsprites.py), each an index of n + 3 ids like bank 0's."""
     banks = len(delta) // BANK
     if new_rel + banks > 256 or new_rel < 0:
         raise ValueError(f"the delta's {banks} banks at {new_rel} pass a byte's bank numbers")
     data = bytearray(delta)
-    for i, (bank, off) in enumerate(index(delta, 0, n)):
+    done = set()
+    heads = [(0, n)] + ([(h, n + 3) for h in range(s3_at, banks)] if s3_at is not None else [])
+    for h, i, (bank, off) in [(h, i, e) for h, k in heads for i, e in enumerate(index(delta, h * BANK, k))]:
         if bank < rel:
             continue
-        data[3 * i] = bank - rel + new_rel
+        data[h * BANK + 3 * i] = bank - rel + new_rel
         at = (bank - rel) * BANK + off
+        if at in done:
+            continue
+        done.add(at)
         main, tail = raw_record(delta, at)
         for k, (_dy, _dx, b, _o, _l) in enumerate(main):
             if b >= rel:

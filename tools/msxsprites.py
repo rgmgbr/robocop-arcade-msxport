@@ -150,6 +150,10 @@ BODIES = list(range(0x1E, 0x29)) + list(range(0x2F, 0x48))
 BODY_M27 = {0x20: (0x0A, 0x20)}
 BANK = 0x2000
 POOL_PER_BANK = BANK // 48
+# (F7h1) state 3 (player_frames_st3 $1911A): the variants (legs, lift), each a head; ids ST3_ID0.. its torsos
+ST3_VARIANTS = [(0x1C, 0), (0x1C, -1), (0x1D, -11)]
+ST3_TORSOS = (0x19, 0x1A, 0x1B)
+ST3_ID0 = 252
 
 
 def lift(legs: int) -> int:
@@ -634,7 +638,7 @@ def main(argv: list[str]) -> int:
             pool[blob] = len(entries)
             entries.append(blob)
         return pool[blob]
-    for c in comps:
+    def one(c):
         sprites, tail = [], []
         a1_looks, a1_pos = [], []
         ax, ay = c["ax"], c["ay"]
@@ -674,6 +678,9 @@ def main(argv: list[str]) -> int:
         c["msx"] = msx_look
         m = c["img"] > 0
         err.append(float(np.sqrt(dpen[c["img"][m], msx_look[m]]).mean()) if m.any() else 0.0)
+        return sprites, tail
+    for c in comps:
+        one(c)
 
     # layout of the data
     assert max(nspr) <= 20, "a composition over msx/game.asm's MAXSPR sprites"
@@ -813,6 +820,57 @@ def main(argv: list[str]) -> int:
         used = max(i for i, v in enumerate(delta) if v) + 1
         print(f"maps 2-7's delta beside stage 1's blob: {len(own)} of {nids} records, {new_pool} new sprites, "
               f"{used} bytes in {len(delta) // BANK} banks at {rel} banks from SPR's first")
+        # (F7h1) state 3's frames, held by map 4's claws (player_frames_st3 $1911A, REA): legs $1C ($1D while
+        # $FFB244 is 4, crouched) and torso $19 + the windows won, never mirrored (D6 $8000: bit 13 clear), both
+        # lowered by $FFB252 (player_bob $19060: -11 crouched, else -1 on walk phases with bit 1; the legs take the
+        # lift the tick before left, the same while he is held). A head a variant (ST3_VARIANTS), each a copy of the
+        # delta's whose ids 252-254 are the torsos $19-$1B: their index entries lie over the head's copy of the
+        # lookups, which the engine reads from stage 1's head only (msx/robosprites.asm robo_frames_comp), so ids
+        # 0-251 are the delta's in every head (msx/st3.asm maps one as spr_hb while he is held).
+        assert nids == ST3_ID0 and 3 * (ST3_ID0 + 3) <= look_at + 9
+        where = sprblob.pool_where(base, delta, nids, rel)
+        s3 = bytearray()
+        for v, (legs, lft) in enumerate(ST3_VARIANTS):
+            hb = bytearray(BANK)
+            hb[:head_len] = delta[:head_len]
+            bank = rel + len(delta) // BANK + v
+            pos = head_len
+            recs3 = []
+            for k, t in enumerate(ST3_TORSOS):
+                ci = add(("st3", legs, lft, t), [(frs[legs], lft, False), (frs[t], lft, False)])
+                sp, tl = one(comps[ci])
+                recs3.append(([(dy, dx, entries[e], link) for dy, dx, e, link in sp],
+                              [(entries[e], band, rank) for e, band, rank in tl]))
+            new = [e for e in sprblob.first_use(recs3) if e not in where]
+            rsize = sum(2 + 6 * len(sp) + 5 * len(tl) for sp, tl in recs3)
+            ppos = -(-(pos + rsize) // 16) * 16
+            if ppos + 48 * len(new) > BANK:
+                raise SystemExit(f"state 3's head {v}: {len(new)} new sprites do not fit its bank")
+            for e in new:
+                where[e] = (bank, ppos)
+                hb[ppos:ppos + 48] = e
+                ppos += 48
+            for k, (sp, tl) in enumerate(recs3):
+                r = bytearray([len(sp), len(tl)])
+                for dy, dx, e, link in sp:
+                    r += struct.pack("<bbBHB", dy, dx, *where[e], link)
+                for e, band, rank in tl:
+                    r += struct.pack("<BHbB", *where[e], band, rank)
+                hb[pos:pos + len(r)] = r
+                struct.pack_into("<BH", hb, 3 * (ST3_ID0 + k), bank, pos)
+                pos += len(r)
+            s3 += hb
+            print(f"state 3's head {v} (legs ${legs:02X}, lift {lft}): {len(new)} new sprites, "
+                  f"sprites {[len(sp) for sp, _ in recs3]}, {ppos} bytes")
+        s3_at = len(delta) // BANK
+        delta = delta + bytes(s3)
+        if sprblob.delta_rebase(delta, nids, rel, rel, s3_at) != delta:
+            raise SystemExit("state 3's heads: the rebase in place changes them")
+        (out / "robocop_delta.bin").write_bytes(delta)
+        inc = (out / "robocop_delta.inc").read_text().replace(f"SPD_BANKS:  equ {s3_at}\n",
+                                                                 f"SPD_BANKS:  equ {len(delta) // BANK}\n")
+        (out / "robocop_delta.inc").write_text(
+            inc + f"SPD_S3:     equ {s3_at}            ; (F7h1) state 3's three heads: the delta's banks from it\n")
     else:
         (out / "robocop_spr.bin").write_bytes(data)
         (out / "robocop_spr.inc").write_text(inc_text)
@@ -841,6 +899,18 @@ def main(argv: list[str]) -> int:
                     if src[y, x] and 0 <= oy + y < sheet.shape[0] and 0 <= ox + dx + x < sheet.shape[1]:
                         sheet[oy + y, ox + dx + x] = pal[src[y, x]]
     Image.fromarray(sheet).save(out / "robocop_spr.png")
+    s3 = [c for c in comps if c["key"][0] == "st3"]
+    if s3:                              # (F7h1) state 3's compositions: arcade | MSX, a row a variant, x3
+        sh3 = np.full((-(-len(s3) // 3) * ch, 3 * cw, 3), 48, np.uint8)
+        for i, c in enumerate(s3):
+            img, ml = c["img"], c["msx"]
+            oy, ox = (i // 3) * ch + 100 - c["ay"], (i % 3) * cw + 40 - c["ax"]
+            for src, pal, dx in ((img, rgb_arc, 0), (ml, rgb_msx, 84)):
+                for y in range(img.shape[0]):
+                    for x in range(img.shape[1]):
+                        if src[y, x] and 0 <= oy + y < sh3.shape[0] and 0 <= ox + dx + x < sh3.shape[1]:
+                            sh3[oy + y, ox + dx + x] = pal[src[y, x]]
+        Image.fromarray(sh3.repeat(3, 0).repeat(3, 1)).save(out / "robocop_st3.png")
     print(f"{nids} compositions ({len(look)} poses, {len(flash)} firing, {len(body)} whole-body), {len(entries)} distinct "
           f"sprites in the pool; sprites a composition: max {max(nspr)}, mean {np.mean(nspr):.1f}; "
           f"most on a line {max(per_line)}; data {len(data)} bytes = {banks} banks")
