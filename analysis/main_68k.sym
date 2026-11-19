@@ -125,7 +125,7 @@ a772 obj_1d type $1D, the bald thrower: (stage 1, twice: triggers 1487 and 1663,
 4a40 obj_step3 his shots on an object (task_19): with +$27 & $0B and y >= camera y; each live shot's box (shot_boxes) against its hit boxes: weapons 0, 1: the shot spent, sound $1D for sound_class 2; weapons 2, 3: the shot goes on, +$2A = its slot + 1 (once while they overlap); armour_table: only weapon 3 damages; else obj_damage weapon_damage
 54f2 obj_step4 his punch on an object (task_19): punch_ok types with +$27 & $0B, not while he aims up: his fist's box against its hit boxes: not punching: $FFB3C6 bit 2; punching, once a punch: sound $3F (thug_class 1) or $0B, obj_damage 4
 560e obj_step5 its touch (task_19): nothing while $FFB3CA & 3; +$36 (the 24-tick pause) cleared while +$27 bit 1 is clear, not counted in his state 4 or during its bounce; its touch boxes ($CCD0) against his body: +$36 = 24, its own loss 1 by $4D24 (type $09 skipped; in the air its +$3D bit 0), player_loss touch_loss, then its bounce ($585A < 0) or his knock-back $FFB3C7 (not while $FFB54F), both at 0
-4daa obj_step6 the death script (task_19; also in the kill's tick): death_scripts by type; a dying $01's first step: on $81 the cry $48, else y - 32, type $02 v1, the cry $49; $Fx poses spawn explosions (death_boom_offsets)
+4daa obj_step6 the death script (task_19; also in the kill's tick): death_scripts by type; a dying $01's first step: on $81 the cry $48, else y - 32, type $02 v1, the cry $49; $Fx poses spawn explosions (death_boom_offsets); a pair lasts t + 1 ticks (its count set to t, read again a tick after it reaches 0: MAME, F7h3)
 27bc task_07 the spawner, once a tick: the record at $FF8DCC is taken (obj_spawn) when camera x <= its trigger x <= camera x + 256 and camera y <= its trigger y <= camera y + 256, then the next one; the first that fails holds the walk (the third test at $27F6, against camera y - 48, cannot fail with a camera y of 48 or more: every map's); a type $FF is passed over
 2822 obj_spawn copies a 24-byte spawn record into a free object of $FF8FC8 (+$13 from the record's byte 12 at $2870; a $03 increments $FF9838 into its +$26 and a $04 takes the current $FF9838: the hostage pairs), then energy_by_difficulty
 db28 spawns_stage1 stage 1's spawn list (40 records, end mark at $DFC0)
@@ -604,8 +604,19 @@ db0c spawn_lists longs by map - 1: the spawn lists $DB28, $DFD8, $E650, $F160, $
 9a50 end_clear state 3: text $D, jingle $3B, 160 ticks
 9a86 end_wait state 4: then $FFBD8E = 1
 9aa6 end_shutter state 5: $1AB20 until $FFBD8E = 2
-9ac8 end4_states map 4's own end states ($9AC8-$9B6C): $4C at once, $3B, state 4 waits for $29 ($9B24)
+1ab20 end_talk $FFBD8E 1: maps 4 and 7 type their dialogue ($1AB68) until it returns -1, the others none; then $FFBD8E = 2
+1ab68 talk_type a character a call (task_02: a logic tick) behind the cursor (tile $8B, palette 5) in the text layer: FFFF a line's end (the next line's layer offset and mode, then its sound unless mode 1; an offset FFFF ends it: -1), FFFE 32 ticks (the cursor blinking on $FF800A bit 0), the text cleared ($1AEAC), the next line; FFFD 32 ticks then the end; mode 0 2 x 2 cells, 1 1 x 2, 2 one cell (the code in the high byte, palette 5). Its first call draws the box ($1AE02)
+1ae02 talk_box the dialogue's box in the 16-px layer $24A000: 7 rows of 14 tiles from the view's (16, 32) (224 x 112 px), tile $356B in map 4, $256C in map 7
+1ae92 talk_line A0 -> a line's header: $FFBD9A = $244000 + its offset, $FFBD98 = its mode
+1aeac talk_clear the text layer cleared from $244184, 14 rows of 28 cells
+1bc80 talk4 map 4's dialogue: "(I got you.)" at text row 10, column 10, 32 ticks, "(Take me to Dick Jones.)" at row 10, column 4, the end (mode 2, no sound)
+1bcda talk7 map 7's dialogue
+9ac8 end4_states map 4's own end states (t02_maps $94AA: 1 $9AC8 at once 2 (no holster), 2 $9AD0, 3 $9AEE, 4 $9B24, 5 $9B4C, 6 $9B6C, 7 $9AC6 the round's end)
+9ad0 end4_voice map 4's state 2: voice $4C at once, $FFB53A = 45
+9aee end4_jingle map 4's state 3: after the 45, text $D (STAGE CLEAR, layer $2443D6) and the jingle $3B, $FFB53A = 160
 9b24 end4_clear map 4's state 4: 160 ticks; at 1 the text off and $9D3C ($29)
+9b4c end4_talk_go map 4's state 5 (end4_arrest's lift): $FFBD8E = 1, state 6
+9b6c end4_talk map 4's state 6: $1AB20 (the dialogue) until $FFBD8E = 2, then state 7 (the round ends)
 9b84 end7_wait map 7's state 3: 45 ticks, no jingle; state 4 ($9B9C) waits for task_09's rescue
 9c5c obj_29 type $29, map 4's end (a man in a brown coat): sound $31 at its first tick; walks to RoboCop at 2.0, stops within 48 px (frame 9), lifted at $FFB3C6 bit 6 (vy -4, frame 10)
 9d3c end4_spawn29 $29 v1 at camera x + 128 -+ 176 (away from RoboCop), y 607

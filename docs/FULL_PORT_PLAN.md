@@ -3701,6 +3701,26 @@ calls, output 0.19M, cache writes 0.69M, cache reads 33.5M.
 - **Open:** two explosions at once where the arcade shows four or five (the audit); each pair's length, t or t+1
   ticks (F7h3 measures it in MAME); the arrest (F7h3).
 
+**F7h3 (2026-11-19): map 4's end, the death script's pace and the arrest's research** (build/archive/m2/f7/f7h3.md).
+- **The death script's pace (V, MAME).** obj_step6 sets a pair's count to t and reads the next pair a tick after the
+  count reaches 0: a pair lasts t + 1 logic ticks (a $03 thug killed on map 2, tools/mameobjtrace.lua pair_kill: its
+  (pose, 16) pair ended 17 ticks after it began). msx/far10.asm's B4DIE_AT rows now hold t + 1: the boss set's 32
+  explosions take 118 ticks a vehicle (86 before). Data only: the product ROM differs from the base in those 32 bytes.
+- **The arrest, researched (V, REA and MAME's disassembler; docs/ARCADE_ANALYSIS.md, analysis/main_68k.sym):** map 4's
+  end states (t02_maps $94AA), end4_arrest, and the dialogue $1AB68 with its box $1AE02 and map 4's script $1BC80
+  ("(I got you.)", 32 ticks, "(Take me to Dick Jones.)"). $29 through EN2 at 75 % measured: 12 pictures, at most 9
+  sprites a picture and 3 a line; EN2 grows from 10 banks to 11.
+- **Checks (V):** F7h2's seed-52 win runs on the cheat build without INVULN (c1 caba2e06...), random power-on RAM, a
+  dump at every picture from the boss's phase to map 3: the FS-A1GT 5143 of 5143 exact (map 3 at tick 6407, F7h2's
+  6375 + 32), the HB-F1XDJ 2905 of 2905 (9293), the C-BIOS MSX2+ 3093 of 3093 (9825), the Expert 1900 of 1900 (6306);
+  64 explosions each, every vehicle's spaced t + 1. The stack 311 at most (the Expert): STK_DEEP 311 holds.
+- **The gate:** PASS, 30 PASS, 0 FAIL, 0 parted, against ref_f7h2_omsx22.tsv (lists gate 24, cheat 4, front 5, rec 8 on
+  the base, play 8: every run ok); the pace +0.000 % on all eight shared courses. Reference candidate:
+  build/f7h3/gate/ref_candidate.tsv. ROMs a1 1e46f38b..., a1c 7f98bfe6... (CHEAT=1 INVULN=1). `make test` 123 OK.
+- **Left (not built: the budget):** the arrest, as section 2.3 of build/archive/m2/f7/f7h3.md plans it: EN2 with $29 at
+  75 %, map 4's end states in FAR10 from x_ed_clr, $29 never hit (eh_thug), the joystick driven through read_input,
+  sound $31 converted, the dialogue's box and typed lines, and their previews.
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
