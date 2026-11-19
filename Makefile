@@ -48,7 +48,7 @@ M27_IN = "$(SET)" $(IMG)/maincpu.bin $(M27_DUMP)/frame_pal.bin $(M27_DUMP)/frame
 # of a $01 killed on a ledge: palette 12 too), $2B, the thrower $1D (stored facing left: the facing the
 # arcade shows), the motorcycle $05 (shown as sprites on the ticks its own routine does not run), its
 # explosions $0E and its wheels $06, the hostages $04 and the chainsaw thug $09 at 75 % (F5's b3b)
-M27_TYPES := 01:8 01:12 01:any 02:8 02:12 02:any 2b:any 1d@1 05 0e 06 04:9 04:10 09*0.75 0f*0.75
+M27_TYPES := 01:8 01:12 01:any 02:8 02:12 02:any 2b:any 1d@1 05 0e 06 04:9 04:10 09*0.75 0f*0.75 08 12
 m27pal:
 	@mkdir -p $(M27)
 	$(PYTHON) -I tools/m27.py pal 2 $(M27)/pal2.pal

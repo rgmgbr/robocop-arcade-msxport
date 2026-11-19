@@ -1793,10 +1793,10 @@ ty_m0:
         db 0
 ty_m2:
         db 003h, 1, 004h, 2, 009h, 3, 0
-ty_m4:                          ; (F7c) map 4: map 2's types and the rifle sniper
-        db 003h, 1, 004h, 2, 009h, 3, 00Fh, 4, 0
+ty_m4:                          ; (F7c) map 4: map 2's types and the rifle sniper; (F7g) the jet-pack troopers, the
+        db 003h, 1, 004h, 2, 009h, 3, 00Fh, 4, 008h, 5, 012h, 6, 0      ; junk slab
 ty_rp:                          ; the records by index (TR_*)
-        dw tr_03, tr_04, tr_09, tr_0f
+        dw tr_03, tr_04, tr_09, tr_0f, tr_08, tr_12
         endif
 
 ; --- (F7c) type $0F, the rifle sniper (obj_0f $11B60, REA; maps 3-6, one each: map 4's record 29 at (1159, 623) on
@@ -1834,6 +1834,54 @@ td_0f:                          ; $50A8
 o0f_tick:                       ; its tick in FAR10 (msx/far10.asm x_o0f10, through msx/ramx.asm f10c)
         ld a,o0f10&255
         jp f10c
+
+; --- (F7g) type $08, the jet-pack trooper (obj_08 $11564, REA; map 4's records 45-47 at y 575, v2 and v1): the up-high
+; slot's queue (its pictures 3 sprites a line at most: tools/msxenemies.py), always a target for his shots, never for
+; his punch (+$27 3), its touch: his loss 1, it dies of it, no knock-back; energy 2 (its record), 500 points; killed:
+; one explosion (the boom, msx/boom.asm) and gone ($5098: no hop). The thugs' boxes ($D3E8 for its frames 1-3: the
+; sniper's table's first three). Its states run in FAR10 (msx/far10.asm x_o08), through o0f_tick's entry.
+tr_08:
+        db 1, TF_NOPUNCH
+        dw o0f_tick, 0
+        dw tb_0f, 0
+        db 3                    ; frames
+        db 1*DAMAGE_X, 99, 0    ; his loss 1, its own all of its energy, no knock-back
+        dw 0
+        dw td_08
+        dw 0, 0                 ; no hop
+        dw 00500h               ; 500 points
+        dw 128, 128             ; the margins
+        if $-tr_08-TR_LEN
+        error "msx/far6.asm: tr_08 is not TR_LEN bytes"
+        endif
+; --- (F7g) type $12, the junk slab (obj_12 $1D744, REA; map 4's records 13 and 21-23): the street's queue (its picture
+; 3 sprites a line, one band), hidden and no target until he is within 96 px ($1D77E: then +$27 |= $0B, its class in
+; en_burst), armoured (weapon 3 alone damages it), its touch: his loss 10, knocked back 32; energy 1, 600 points;
+; killed: one explosion and gone. Its box (0, -8, 24, 8) ($D334 for $12). Its tick in FAR10 (msx/far10.asm x_o12).
+tr_12:
+        db 0, TF_CLASS|TF_ARMOUR
+        dw o0f_tick, sp_12
+        dw tb_12, 0
+        db 1                    ; frames
+        db 10*DAMAGE_X, 0, 32   ; his loss 10, none of its own, knocked back 32
+        dw 0
+        dw td_08
+        dw 0, 0                 ; no hop
+        dw 00600h               ; 600 points
+        dw 128, 128             ; the margins
+        if $-tr_12-TR_LEN
+        error "msx/far6.asm: tr_12 is not TR_LEN bytes"
+        endif
+tb_12:
+        dw tbx12
+tbx12:
+        db 1, 0,-8,24,8
+sp_12:                          ; (its spawn) action FFh: the street's queue places it as recorded, on the junk pile
+        ld a,0FFh               ; (msx/enemies.asm sp_turn: a doorway's thug's way), not from the view's edge; its
+        ld (en_act),a           ; first tick puts 0 back
+        ret
+td_08:                          ; (F7g) $08's and $12's: hidden by their tick while the explosion shows, then gone
+        db 1,2, 0FFh,0FFh
 
 ; --- type $01's walls and crates (b4e, T1-07; MAP2_TRUTH.md 2.3 and 4.3, REA obj_after $76AE, obj_ground_walk
 ; $65CC): in maps 2-7 a walker meeting a wall jumps it (a crate or a drum always; another wall when there is no
