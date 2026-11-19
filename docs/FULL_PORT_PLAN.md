@@ -3736,6 +3736,26 @@ built. The real spend (a fresh agent in a local clone): 159 calls, output 0.13M,
   taken); STAGE CLEAR in the port's place (the HUD's row, as on every map) on the arcade's map 4 timing (45 ticks after
   $4C with $3B, off when $29 comes). Two explosions at once stays for the audit.
 
+**F6c MERGED (2026-11-19, the main thread's review): 24b8b88.** The user's report on test114 ("o desenho do alvo esta
+totalmente distorcido", then narrowed: "somente os desenhos das placas (dentro delas)"): F6 drew every target in
+sprites with one colour a line, and a plate's face has 5-7 colours (up to 5 on a line). The plates are now drawn by
+the VDP from the atlas (LMMM TIMP, restored from page 2, redrawn only where they change), with all their colours; the
+other families unchanged. Two F6 faults fixed on the way: pic_hud's `ld a,D_SC` assembled as `ld a,d` (the score
+redrawn every picture; now `ld a,0+D_SC`), and the round's interrupt routine now saves IX. The real spend (a fresh
+agent in a local clone): 148 calls, output 0.22M, cache writes 0.36M, cache reads 32.9M.
+- Main's builds after the merge (`make msxbonus`, `make rom TAG=93` and its cheat build) are the gate's:
+  game_test93.rom bcd5782f..., game_test93_cheat.rom a2894531.... `make test` 123 OK (4 skipped).
+- The round's speed (pictures a second, main to F6c): the HB-F1XDJ 23.48 to 23.32, the Expert 23.83 to 23.81, the
+  FS-A1GT 28.64 to 28.43; the longest gaps equal or shorter.
+- **The gate:** FAIL as printed, 27 PASS, 3 FAIL, 0 parted, judged: every frames row exact, the front byte for byte,
+  the eight same-logic replays equal over every tick with the same time at their last shared tick; the three FAIL rows
+  (speed and holds on e_m5, stops on e_m3) are the Expert's whole-course runs after the bonus round, whose course
+  splits there (the round's pictures differ now).
+
+  **GATE REF NOW `ref_f6c_omsx22.tsv`** (F6c's candidate).
+- **Open (a look question for the user):** a locked plate is a solid green silhouette: the arcade's palette 15 shades
+  all map to the round's one green.
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
