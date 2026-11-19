@@ -3217,6 +3217,46 @@ build/archive/m2/f6/f6.md).**
 - **test112 sent** (2026-11-18): build/msx/ROBOCOP_ARCADE_test112.ROM 1f9a3f11..., its cheat ROM 16bd3f89... (TAG=112:
   only the TEST number's 2 bytes differ from TAG=93). It is map 4 with its lift; the notes list what is not in yet.
 
+**F7c (2026-11-18): weapon 3, projectile type 3, the rifle sniper $0F (branch f7c; report build/archive/m2/f7/f7c.md).**
+- **Room:** cut_pair_c and eb_kind (their only callers FAR4's) from the fixed code into FAR4 (msx/bud_far.asm): the
+  fixed code 24 -> 101 bytes free before weapon 3's hooks (74 after; the cheat build 1 -> 51), FAR4 140 -> 63.
+- **Weapon 3** (shot_w3 $114E2): codes 48 + the direction (the aim x 2); shot_new's weapon 2 hook takes weapons 2 and
+  3 (msx/solids.asm w3_new: weapon 0's muzzle); shots_move leaves codes 48 on to w3_tick (FAR6, x_sd_tick's start:
+  weapon 1's speeds, $11362[7] = 14336, shot_offscreen's 288: 16 px short of weapon 0's right and bottom, no ground
+  test, the first crate or drum its box meets broken as by a punch: $3318 with $33B4, types 6-12); shot_hit's and
+  th_sboxes's box (0, 0, 24, 24) for every direction ($CC86 -> $CCC6), once through each object (sh_hit), damage 12
+  (en_hits takes A as the damage); 15 rounds, sound $0A. Its picture: frame 0's comet by direction, two sprites
+  (tools/msxw3.py, `make m27w3`; x_sd_w2d's kinds 5-9); the arcade's growth to a 46 x 48 ball (frames 1-5) is not
+  drawn (a look question).
+- **Projectile type 3:** the sniper's bullet at speed 64 (12 px a tick across: its velocity set after eb_fire, which
+  gives every type EB_SPD), his loss 30 (eb_damage), sound $0A; drawn as the pistols' bullet (the arcade's is the
+  same growing fireball, $3893E[3]: a look question).
+- **$0F, the rifle sniper** (obj_0f $11B60, REA): map 4's record 29; its record in FAR6 (the street's queue: its
+  pictures are 3 sprites a line, so it never shares a line with another enemy beside RoboCop; up high it fell to
+  the street and made 9 on a line), its states in FAR10 through msx/ramx.asm f10c: walk 1.5 px a tick, turns at
+  walls and 40 px from him, falls off ledges (TF_GRAV: o1_phys every tick), every 128 ticks the aim (dir16_up's
+  frames 5-7) and a shot at 16 when |dy| < 56 (obj_muzzle $6DD2), every second time two rounds; its drop (obj_0f_drop)
+  a pickup of type 5 at (x, y - 32), weapon 3 with 15 (sd_pick), marked by the ITEM marker's sprites (its rifle,
+  cells $95-$97, is not converted). EN2: `0f*0.75`.
+- Checked (the cheat build b3239e31..., build/f7c/lab4, the lab walk build/f7c/scripts/w8.tcl: the sniper placed on the
+  street 140 px ahead of RoboCop at its spawn, shot, its drop taken, weapon 3 in his five aims, the lift, the clear;
+  a dump at every picture while the sniper, its drop, a weapon 3 shot or a type-3 bullet is there): the Expert 258 of
+  258 pictures exact, the HB-F1XDJ 239 of 239, the FS-A1GT 403 of 403; map 4 cleared and map 3 reached on each.
+  Map 4's speed there (ticks, pictures a second, the longest gap): the Expert 15.0, 9.5, 350 ms (at the map's end);
+  the HB-F1XDJ 16.7, 8.0, 317 ms (the sniper's scene); the FS-A1GT 28.1, 27.9, 83 ms.
+- **Left:** item D holds no pictures of weapon 3 (pv_w2k FFh outside map 2): its sprites left out at tier 3 (15 of 61
+  Expert pictures with a weapon 3 shot lost one or both rows: against "no projectile is ever lost"); then $08, $12,
+  $21, $1A, $1B; the look questions (weapon 3's growth, the sniper's fireball, the drop's rifle).
+- The gate (build/f7c/gate/out against ref_f7b; game_a1 80839c1f..., game_a1c b3239e31..., game_base 9bd6b7d4...):
+  FAIL, 23 PASS, 4 FAIL, 3 parted. Every frames gate, the texts, the front, the cheat chain with map 4, the boss scene,
+  the writes, the splits, the R800, the tunes pass; e_n2, e_n3, x_n3 and x_n5 are equal over every tick. The pace on
+  identical courses (each replay to its parting): -0.9 % to +0.7 %. Partings at known VDP gates: e_n1 (707, sl_blk),
+  x_n1 (458) and x_n2 (340) at bm_on; e_n5's tick 781 is map 5's clear on the VBL pace (F7b's own). Speed, holds and
+  stops fail on time-scripted courses that parted (e_m1 and x_m1 end their game at another moment). negctl (its own
+  OUT, build/f7c/gate/neg): 53 of 54 controls fail as they must, 42 not run (no map 2 dump with a palette-8 gunman up
+  high); tools/gate/negctl.py now takes e_m1's and map 2's dumps and the timeline's VBLs from the run (the gate's
+  scenes had moved since test92) and the R800 control's slots from the run's own log. No reference saved.
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),

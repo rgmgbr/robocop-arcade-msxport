@@ -874,3 +874,49 @@ pjc_w2:
         ld l,a
         ld h,w2_col/256
         jr pjc_o
+
+; --- (F7c, the fixed code's room) moved here from msx/budget.asm and msx/bullets.asm: their only callers are this
+; bank's (msx/bud_far.asm, msx/pvdp.asm)
+cut_pair_c:                     ; C = an enemy band's first line: its uncut pair that gains least goes to
+        ld hl,e_tl              ; its one-layer version (en_cut; the band a row less, on its lines too):
+        ld a,(e_m)              ; NZ when there was one
+        ld b,a
+        ld de,(en_cut)
+        call pick_pair
+        cp 0FFh
+        ret z
+        call bit_of
+        ld de,(en_cut)
+        ld a,e
+        or l
+        ld e,a
+        ld a,d
+        or h
+        ld d,a
+        ld (en_cut),de
+        push ix
+        ld ix,e_nb
+        ld a,c
+        call band_dec
+        pop ix
+        ld a,c
+        ld c,0FFh
+        call add_iv
+        or 1
+        ret
+
+eb_kind:                        ; IX -> a bullet: A = its sprite kind (tools/msxsprites.py: 5-12 by its
+        ld a,(ix+12)            ; direction, 13 the spark)
+        or a
+        ld a,13
+        ret nz
+        push hl
+        push de
+        ld e,(ix+1)
+        ld d,0
+        ld hl,eb_kinds
+        add hl,de
+        ld a,(hl)
+        pop de
+        pop hl
+        ret

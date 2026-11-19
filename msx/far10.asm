@@ -12,6 +12,8 @@ j_pg_ground: jp pg_ground_x
 j_pg_air:    jp pg_air_x
 j_kb_hit:    jp x_kb_hit        ; (msx/robocop.asm kb_far: RoboCop knocked back, msx/knock.asm)
 j_kb_tick:   jp x_kb_tick
+j_o0f10:     jp x_o0f10         ; (F7c; msx/far6.asm o0f_tick through msx/ramx.asm f10c) the rifle sniper's states
+j_dmk10:     jp x_dmk10         ; (F7c; msx/solids.asm x_sd_tick through f10c) its drop's marker
 
 x_w2pv10:                       ; the lifts' pictures (map 4's platform: msx/liftvdp.asm), then weapon 2's for D
         call lv_load
@@ -149,3 +151,507 @@ pvw2_tab:
 ; --- RoboCop on the arcade's ground and knocked back (FAR5's until F7b: the room for the lifts' pictures there)
         include "pground_far.asm"
         include "knock.asm"
+
+; --- (F7c) type $0F, the rifle sniper (obj_0f $11B60, REA): its states by en_act (+$38): 0 the set-up ($11B96), 1 the
+; walk ($11C60), 2 the aim and the shots ($11D36). The slot's fields: en_fire +$1A's low byte (its ticks, from the
+; spawn record's: en_ticks at its set-up), en_svf its direction (+$3A: $11322's, 4 right, 12 left, 0 none), en_anim
+; the walk's phase (+$3B), en_ph bit 0 the rounds' toggle (+$3C) and bit 7 the aim begun (+$18 bit 7), en_burst a
+; second round due (+$3D), en_scr the rounds near him (+$39), en_ticks the aim's count (+$1C), en_svx the drop done
+; (+$47: msx/solids.asm sd_drop); the record's +$1E 3 (en_f1e): its shots are projectile type 3
+x_o0f10:
+        ld a,(en_dead)          ; killed: its drop once (x_drop10), then the hop and the death script as the chainsaw
+        or a                    ; thug's (msx/far6.asm sw_tick)
+        jr z,ofa
+        call x_drop10
+        xor a
+        ld (en_scr),a
+        jp dh
+ofa:
+        ld hl,en_fire
+        inc (hl)
+        ld a,(en_act)
+        or a
+        jr z,of_init
+        dec a
+        jr z,of_walk
+        jp of_fire
+of_init:                        ; 0: +$39 0, frame 5, its direction toward him (obj_sides, side_dirs $11BD2), then 1
+        ld a,(en_ticks)
+        inc a
+        ld (en_fire),a
+        xor a
+        ld (en_scr),a
+        ld (en_svx),a
+        ld (en_anim),a
+        ld (en_ph),a
+        ld (en_burst),a
+        ld a,3
+        ld (en_f1e),a
+        ld a,5
+        ld (en_frame),a
+        ld a,1
+        ld (en_act),a
+        call of_side
+        ld (en_svf),a
+        ret
+of_walk:                        ; 1: at 16 of every 128 ticks the aim (+$3C toggled: every second time two rounds),
+        ld a,(en_fire)          ; still; else turned at a wall (+$2D) or 40 px from him, 1.5 px a tick its way
+        and 07Fh                ; ($11322's x unit x $800), a walk frame every 4 ticks (1-4, $11D2A), facing its way
+        cp 010h
+        jr nz,ofw1
+        ld a,2
+        ld (en_act),a
+        ld a,(en_ph)
+        inc a
+        and 1
+        ld (en_ph),a
+        ld (en_burst),a
+        ld hl,0
+        ld (en_vx),hl
+        ld (en_vy),hl
+        ret
+ofw1:
+        ld a,(en_nshot)
+        or a
+        jr nz,ofw_t
+        ld hl,(rx)
+        ld de,(en_x)
+        or a
+        sbc hl,de
+        call abs_hl
+        ld de,40
+        or a
+        sbc hl,de
+        jr nz,ofw2
+ofw_t:
+        ld a,(en_svf)
+        neg
+        and 15
+        ld (en_svf),a
+ofw2:
+        ld a,(en_svf)
+        ld hl,00180h
+        cp 4
+        jr z,ofw3
+        ld hl,0FE80h
+        cp 12
+        jr z,ofw3
+        ld hl,0
+ofw3:
+        ld (en_vx),hl
+        ld a,(en_fire)
+        and 3
+        jr nz,ofw4
+        ld hl,en_anim
+        inc (hl)
+ofw4:
+        ld a,(en_anim)
+        cp 5
+        jr c,ofw5
+        ld a,1
+        ld (en_anim),a
+ofw5:
+        ld e,a
+        ld d,0
+        ld hl,of_wtab
+        add hl,de
+        ld a,(hl)
+        ld (en_frame),a
+of_facev:
+        ld a,(en_svf)
+        and 8
+        rrca
+        rrca
+        rrca
+        ld (en_face),a
+        ret
+of_wtab:
+        db 5, 1, 2, 3, 4
+of_fire:                        ; 2: at its first tick the frame and the facing by his direction ($11E60, $11E80; dir16_up),
+        ld hl,en_ph             ; +$1C 32; at 16 a shot when |his y - its y| < 56 (obj_muzzle +$1E 3, by the frame:
+        bit 7,(hl)              ; $6DD2; projectile type 3 at speed 64, sound $0A); at 0 a second round or the walk
+        jr nz,off1
+        set 7,(hl)
+        call of_dir16
+        ld e,a
+        ld d,0
+        ld hl,of_ftab
+        add hl,de
+        ld a,(hl)
+        ld (en_frame),a
+        ld a,e
+        cp 9
+        ld a,0
+        jr c,off0
+        inc a
+off0:
+        ld (en_face),a
+        ld a,32
+        ld (en_ticks),a
+off1:
+        ld a,(en_ticks)
+        cp 16
+        jr nz,off2
+        ld hl,(ry)
+        ld de,(en_y)
+        or a
+        sbc hl,de
+        call abs_hl
+        ld de,56
+        or a
+        sbc hl,de
+        call c,of_shot
+off2:
+        ld hl,en_ticks
+        dec (hl)
+        ret nz
+        ld hl,en_ph
+        res 7,(hl)
+        ld a,(en_burst)
+        or a
+        jr z,off3
+        dec a
+        ld (en_burst),a
+        ld hl,0
+        ld (en_vx),hl
+        ld (en_vy),hl
+        ret
+off3:
+        ld a,1                  ; the walk again: frame 1, obj_sides; more than 111 px from him toward him, +$39 1;
+        ld (en_act),a           ; else +$39 + 1, turned at 3 and at 5 (then 1)
+        ld (en_frame),a
+        call of_side
+        ld b,a
+        ld hl,(rx)
+        ld de,(en_x)
+        or a
+        sbc hl,de
+        call abs_hl
+        ld de,070h
+        or a
+        sbc hl,de
+        jr c,off4
+        ld a,b
+        ld (en_svf),a
+        ld a,1
+        ld (en_scr),a
+        ret
+off4:
+        ld hl,en_scr
+        inc (hl)
+        ld a,(hl)
+        cp 3
+        jr z,off_t
+        cp 5
+        jp c,of_facev
+        ld (hl),1
+off_t:
+        ld a,(en_svf)
+        neg
+        and 15
+        ld (en_svf),a
+        jp of_facev
+of_ftab:
+        db 5,5,5,5,5,5,6,6,7,6,6,5,5,5,5,5
+of_side:                        ; obj_sides across: facing him (kept at his x), A = side_dirs' way to him (4, 12, 0)
+        ld hl,(rx)
+        ld de,(en_x)
+        or a
+        sbc hl,de
+        ld a,h
+        or l
+        ret z
+        ld c,0
+        ld a,4
+        bit 7,h
+        jr z,osd1
+        inc c
+        ld a,12
+osd1:
+        ld b,a
+        ld a,c
+        ld (en_face),a
+        ld a,b
+        ret
+of_dir16:                       ; dir16_up $11A46: A = his way from it in 16 (0 up, 4 right, 8 down, 12 left) by
+        ld hl,(ry)              ; |dy| x 256 / |dx| against 50, 171, 383, 1287 (his place and its: their x, y)
+        ld de,(en_y)
+        or a
+        sbc hl,de
+        ld a,h
+        push af                 ; (S: he is above)
+        call abs_hl
+        ex de,hl                ; DE = |dy|
+        ld hl,(rx)
+        ld bc,(en_x)
+        or a
+        sbc hl,bc
+        ld a,h
+        push af                 ; (S: he is left)
+        call abs_hl
+        ld b,h
+        ld c,l                  ; BC = |dx|
+        ld a,4
+        inc d
+        dec d
+        jr nz,odr_k             ; (|dy| 256 or more, or |dx| 0: k 4)
+        ld a,b
+        or c
+        ld a,4
+        jr z,odr_k
+        ld h,e                  ; HL = |dy| x 256; Q = HL / BC
+        ld l,0
+        ld de,0
+        ld a,16
+odr1:
+        add hl,hl
+        rl e
+        rl d
+        ex de,hl
+        or a
+        sbc hl,bc
+        jr nc,odr2
+        add hl,bc
+        ex de,hl
+        jr odr3
+odr2:
+        ex de,hl
+        inc l
+odr3:
+        dec a
+        jr nz,odr1              ; (HL = the quotient)
+        ld a,0
+        ld de,50
+        call odr_lt
+        ld de,171
+        call odr_lt
+        ld de,383
+        call odr_lt
+        ld de,1287
+        call odr_lt
+odr_k:
+        ld c,a                  ; C = k (0 level, 4 straight up or down)
+        pop af                  ; (left?)
+        ld b,4
+        jp p,odr4
+        ld b,12
+odr4:
+        pop af                  ; (above?)
+        ld a,b
+        jp m,odr_up
+        cp 4                    ; below: right 4 + k, left 12 - k
+        ld a,b
+        jr nz,odr5
+        add a,c
+        ret
+odr5:
+        sub c
+        ret
+odr_up:
+        cp 4                    ; above: right 4 - k, left 12 + k (16: 0)
+        jr nz,odr6
+        sub c
+        ret
+odr6:
+        add a,c
+        and 15
+        ret
+odr_lt:                         ; HL = the quotient, A = k: k + 1 when HL >= DE (HL kept)
+        push hl
+        or a
+        sbc hl,de
+        pop hl
+        ret c
+        inc a
+        ret
+of_shot:                        ; obj_muzzle and proj_spawn: the bullet from the frame's muzzle (en_muzzle: the facing
+        ld a,(en_frame)         ; mirrors it), then its speed 64 (eb_fire gives every type EB_SPD): the free record
+        sub 5                   ; eb_fire takes, its first
+        cp 3
+        ret nc
+        ld e,a
+        add a,a
+        add a,e
+        ld e,a
+        ld d,0
+        ld hl,of_muz
+        add hl,de
+        ld ix,eb_tab
+        ld b,EB_N
+ofs1:
+        ld a,(ix+0)
+        or a
+        jr z,ofs2
+        ld de,EB_LEN
+        add ix,de
+        djnz ofs1
+        ret
+ofs2:
+        push ix
+        call en_muzzle
+        pop ix
+        ld a,(ix+0)
+        cp 3
+        ret nz                  ; (not made)
+        ld a,(ix+1)             ; its direction: 64 x $70D2's unit (8.8)
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,of_units
+        add hl,de
+        ld a,(hl)
+        call of_x64
+        ld (ix+8),e
+        ld (ix+9),d
+        inc hl
+        ld a,(hl)
+        call of_x64
+        ld (ix+10),e
+        ld (ix+11),d
+        ret
+of_x64:                         ; DE = A (signed) x 64
+        ld e,a
+        rla
+        sbc a,a
+        ld d,a
+        ld a,6
+ox1:
+        sla e
+        rl d
+        dec a
+        jr nz,ox1
+        ret
+of_muz:                         ; $6DD2 (obj_muzzle, +$1E 3, type $0F) frames 5-7: dx, dy, the direction (0 level, 2
+        db 37,-45,0, 25,-20,2, 2,-12,4      ; down at 45 degrees, 4 down; eb_vel's)
+of_units:                       ; $70D2's units by direction (eb_vel's, msx/bullets.asm)
+        db 48,0, 45,24, 34,45, 24,59, 0,64, -19,59, -34,45, -45,24
+        db -48,0, -45,-24, -34,-45, -19,-59, 0,-64, 19,-59, 34,-45, 45,-24
+
+; --- (F7c) the rifle sniper's drop (obj_0f_drop $11EA0, once: +$47; x_o0f10): a solid of type 5, weapon
+; 3 with 15 rounds (sd_pick), at (x, y - 32) ($11F02, $11F04), the solids list's next record ($11F00: $84, in use);
+; none when the map's list is full (SD_MAX). Here the map's objects' next one: SO_GW FFh marks it (no ground box, no
+; cells: sd_show takes its state as shown), its points 0 (the record's +$A-$13 are 0: inferred), shown at once,
+; its time as a pickup's (sd_pick: from when he is near, 320 ticks, then 192 blinking). Its picture: the ITEM
+; marker's two sprites over it (x_dmk10; the arcade's rifle, cells $95-$97 in palette 0, 48 x 16, is not converted)
+x_drop10:
+        ld a,(en_svx)           ; (the drop's flag: en_svx, unused by $0F)
+        or a
+        ret nz
+        inc a
+        ld (en_svx),a
+        ld a,(cr_jk+1)
+        cp SD_MAX
+        ret nc
+        ld c,a
+        inc a
+        ld (cr_jk+1),a
+        call f10_ix
+        push ix
+        pop hl
+        ld b,SO_LEN
+sdd1:
+        ld (hl),0
+        inc hl
+        djnz sdd1
+        ld (ix+SO_TYPE),5
+        ld (ix+SO_KIND),1
+        ld (ix+SO_NEXT),0FFh
+        ld (ix+SO_GW),0FFh
+        ld hl,(en_x)
+        ld (ix+SO_X),l
+        ld (ix+SO_X+1),h
+        ld hl,(en_y)
+        ld de,-32
+        add hl,de
+        ld (ix+SO_Y),l
+        ld (ix+SO_Y+1),h
+        call f10_st
+        ld (hl),1
+        ld hl,H_BLK+SDO_SH
+        call f10_hlc
+        ld (hl),1
+        ld hl,H_BLK+SDO_MK
+        call f10_hlc
+        ld (hl),0
+        ld hl,H_BLK+SDO_PT
+        call f10_hlc
+        call f10_hlc
+        xor a
+        ld (hl),a
+        inc hl
+        ld (hl),a
+        ret
+x_dmk10:                        ; (msx/solids.asm x_sd_tick, after sdt_go, through msx/ramx.asm f10c) the dropped
+        ld a,(mk_n)             ; pickup shown (not taken, not on its blink's off turns) while no ITEM marker is:
+        or a                    ; the marker's two sprites over it, on the marker's turns (cr_tk bit 3 clear: sd_mark)
+        ret nz
+        ld a,(cr_tk)
+        and 8
+        ret nz
+        ld a,(cr_jk+1)
+        or a
+        ret z
+        dec a
+        ld c,a
+        call f10_ix
+        ld a,(ix+SO_GW)
+        inc a
+        ret nz
+        call f10_st
+        or a
+        ret z
+        ld hl,H_BLK+SDO_PT+1
+        call f10_hlc
+        call f10_hlc
+        bit 7,(hl)
+        jr z,sdm1
+        ld a,(cr_tk)
+        and 4
+        ret nz
+sdm1:
+        ld l,(ix+SO_X)          ; (mk_one's places with b 0: $165 at (x - 7, y - 15), $166 at (x - 7, y + 1))
+        ld h,(ix+SO_X+1)
+        ld de,-7
+        add hl,de
+        ld (mk_wx),hl
+        ld l,(ix+SO_Y)
+        ld h,(ix+SO_Y+1)
+        ld de,-15
+        add hl,de
+        ld (mk_wy),hl
+        ld de,16
+        add hl,de
+        ld (mk_wy+2),hl
+        ld a,2
+        ld (mk_n),a
+        ret
+
+f10_ix:                         ; (msx/solids.asm sd_ix's) C = an object: IX -> it (BC, DE, HL kept)
+        push hl
+        push de
+        ld l,c
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld de,PAL_RAM+SDR_OBJ
+        add hl,de
+        push hl
+        pop ix
+        pop de
+        pop hl
+        ret
+f10_st:                         ; (sd_st's) C = an object: HL -> its state, A = it
+        ld hl,H_BLK+SDO_ST
+f10_hlc:                        ; HL += C, A = (HL)
+        push af
+        ld a,l
+        add a,c
+        ld l,a
+        jr nc,fhc1
+        inc h
+fhc1:
+        pop af
+        ld a,(hl)
+        ret
