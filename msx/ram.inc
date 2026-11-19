@@ -553,8 +553,9 @@ mk_st:     equ BUD+201         ; 4: each stack's ITEM marker (msx/weapons.asm x_
 mk_n:      equ BUD+205         ; the marker's sprites this tick (0 or 2)
 mk_wx:     equ BUD+206         ; word: their left x (world), then each one's top y (words: $165's, $166's)
 mk_wy:     equ BUD+208
-mk_rows:   equ BUD+212         ; 2 x 4: their rows (y, x, pattern, EC 80h): msx/robosprites.asm mk_xy
-mk_place:  equ BUD+220         ; their first attribute (the table's last rows: behind every sprite)
+mk_rows:   equ BUD+212         ; 2 x 4: their rows (y, x, pattern, EC 80h): msx/robosprites.asm mk_xy; (F7d) 3 x 4
+                               ;   for the sniper's dropped rifle (mk_n 3, msx/far10.asm x_rfxy10)
+mk_place:  equ BUD+224         ; their first attribute (the table's last rows: behind every sprite; BUD+220 until F7d)
 MK_PTYPE:  equ 5               ; (msx/m1far.asm mk_one's offsets in a stack's record: msx/crates.asm's
 MK_BX:     equ 10              ;   CR_PTYPE, CR_BX, CR_BY, CR_PX, CR_PY, which it checks)
 MK_BY:     equ 12
@@ -762,6 +763,8 @@ pv_w2k:    equ pv_sb+6         ; (b4f) the aim (0-4) of weapon 2's pictures D dr
                                ;   (msx/solids.asm x_sd_w2pv), its sprites left out as before
 PV_END:    equ pv_sb+7
 DF_ANY:    equ PV_END          ; (b4h) the flying drum's picture on the pages or its job under way (msx/drumvdp.asm)
+rf_ld:     equ DF_ANY+1        ; (F7d) bit k: sprite set k's patterns 55-57 hold the dropped rifle's (msx/far10.asm
+                               ;   rf_load; 0 at each map's start, msx/sprinit_far.asm, with the marker's patterns)
 ; maps 2-7's solids (F5's b4b, msx/solids.asm). No new name lies over bytes the same-logic check compares
 ; (tools/gate/trram.py names bytes by labels: map 1's words lie in MAPRAM): their state is addressed from
 ; H_BLK and PAL_RAM by offsets (SDO_*, SDR_*); their count is the byte after cr_jk, cr_jk+1 (E9FFh: 0 none,
@@ -900,7 +903,7 @@ PC_T4:     equ PC_RP+8
 ; bw scene from the boss point to the clear's 250th tick, painted at T (build/archive/m2/f5/b6b.md); 72 bytes still lie
 ; between the deepest (CE9Ah) and PCM_ISR's routine's end (CE52h)
 STK_DEEP:  equ 309
-        if (DF_ANY+1 > 0F380h) | (cmd_bh-last_cmd-18) | (STK_TOP-STK_DEEP-32 < PCM_ISR+PCM_ISR_MAX) | ((w2_col&255)+32 > 256)
+        if (rf_ld+1 > 0F380h) | (cmd_bh-last_cmd-18) | (STK_TOP-STK_DEEP-32 < PCM_ISR+PCM_ISR_MAX) | ((w2_col&255)+32 > 256)
         error "msx/ram.inc: the variables past F37Fh (PV_END), last_cmd .. cmd_bh not 19 bytes, under 32 bytes between the stack's deepest (STK_TOP - STK_DEEP) and PCM_ISR's routine, or w2_col across a page"
         endif
 BM_ON:     equ ED_PH+2         ; (bm_on: 0 in ED-209's phases, its count's high byte)

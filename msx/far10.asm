@@ -14,6 +14,9 @@ j_kb_hit:    jp x_kb_hit        ; (msx/robocop.asm kb_far: RoboCop knocked back,
 j_kb_tick:   jp x_kb_tick
 j_o0f10:     jp x_o0f10         ; (F7c; msx/far6.asm o0f_tick through msx/ramx.asm f10c) the rifle sniper's states
 j_dmk10:     jp x_dmk10         ; (F7c; msx/solids.asm x_sd_tick through f10c) its drop's marker
+j_rfxy10:    jp x_rfxy10        ; (F7d; msx/m1far.asm mk_xy, mk_col through f10c) its dropped rifle's rows, colour rows,
+j_rfcol10:   jp x_rfcol10       ;   the marker's pattern back
+j_rfbk10:    jp x_rfbk10
 
 x_w2pv10:                       ; the lifts' pictures (map 4's platform: msx/liftvdp.asm), then weapon 2's for D
         call lv_load
@@ -69,16 +72,25 @@ lvl1:
 ; (b4g) The rows come 4 bpp from tools/msxw2.py (w2_pv.inc, in pvw2.inc's order; it checks the places and that no
 ; picture crosses a 16 KB block): a picture's first row's address through vram_ati (R#14), then each row 8 OUTIs and
 ; the next line's address (+128) in two writes; b4f's pixel-pair loop made map 2's start 50 ms (3 VBLs) longer.
+; (F7d) Map 4: weapon 3's ten pictures likewise (tools/msxw3.py: pvw3.inc's places, page 3's x 80-159 of 864-895,
+; free in map 4; w3_pv.inc's rows), pv_w2k 5 (weapon 3's kinds 5-9, msx/pvdp.asm pv_kp's entries 24-33).
 w2pv:
         ld a,0FFh
         ld (pv_w2k),a
         ld a,(st_map)
+        ld ix,pvw3_tab
+        ld hl,w3_pv
+        ld b,5
+        cp 4
+        jr z,w2v0
         cp 2
         ret nz
-        xor a
-        ld (pv_w2k),a
         ld ix,pvw2_tab
         ld hl,w2_pv
+        ld b,0
+w2v0:
+        ld a,b
+        ld (pv_w2k),a
         ld c,VDP_DATA
         ld a,10
 w2v1:
@@ -147,6 +159,9 @@ w2v4:
         endif
 pvw2_tab:
         include "pvw2.inc"      ; (D's places, msx/pvdp.asm pv_ktab's kinds 14-23)
+pvw3_tab:
+        include "pvw3.inc"      ; (F7d: weapon 3's, pv_ktab's entries 24-33)
+        include "w3_pv.inc"     ; (tools/msxw3.py: w3_pv, W3PV_LEN)
 
 ; --- RoboCop on the arcade's ground and knocked back (FAR5's until F7b: the room for the lifts' pictures there)
         include "pground_far.asm"
@@ -522,7 +537,9 @@ ox1:
         jr nz,ox1
         ret
 of_muz:                         ; $6DD2 (obj_muzzle, +$1E 3, type $0F) frames 5-7: dx, dy, the direction (0 level, 2
-        db 37,-45,0, 25,-20,2, 2,-12,4      ; down at 45 degrees, 4 down; eb_vel's)
+        db 28,-34,0, 19,-15,2, 2,-9,4       ; down at 45 degrees, 4 down; eb_vel's). (F7d) The arcade's (37, -45), (25,
+                                ; -20), (2, -12) at EN2's 75 % (tools/msxenemies.py scaled: about the object's
+                                ; place), so that the shot leaves the scaled rifle's tip
 of_units:                       ; $70D2's units by direction (eb_vel's, msx/bullets.asm)
         db 48,0, 45,24, 34,45, 24,59, 0,64, -19,59, -34,45, -45,24
         db -48,0, -45,-24, -34,-45, -19,-59, 0,-64, 19,-59, 34,-45, 45,-24
@@ -581,12 +598,18 @@ sdd1:
         inc hl
         ld (hl),a
         ret
+; --- (F7d) the dropped rifle (the arcade's solid_frames[5]: cells $95, $96, $97 in palette 0, 48 x 16, their pieces' dy
+; -8 and dx 8, -8, -24; tools/msxrifle.py: rifle.inc), in place of F7c's ITEM marker over the drop: three sprites in
+; the marker's rows (mk_n 3: msx/m1far.asm mk_xy and mk_col come here through f10c), the table's last, behind every
+; sprite (the arcade's solids' list), at the solid's x - 23 + 16 k and y - 7, a colour a line (RF_COL). Their patterns
+; 55-57: W2_PAT's two (no weapon 2 or 3 shot while the drop lies there: the weapons are reset at each map's start, and
+; weapon 3 comes from this drop) and the ITEM marker's $165 (put back by x_rfbk10 when a crate's marker shows), loaded
+; into the set being written (mk_col's E) when rf_ld's bit for it is clear; w2_set's byte for it then 0, so that a
+; later shot of weapon 3 loads its own.
+RF_PAT:    equ MK_SLOT-2           ; (msx/solids.asm W2_PAT, 55: the grenade's kinds 14-15, never shown)
 x_dmk10:                        ; (msx/solids.asm x_sd_tick, after sdt_go, through msx/ramx.asm f10c) the dropped
-        ld a,(mk_n)             ; pickup shown (not taken, not on its blink's off turns) while no ITEM marker is:
-        or a                    ; the marker's two sprites over it, on the marker's turns (cr_tk bit 3 clear: sd_mark)
-        ret nz
-        ld a,(cr_tk)
-        and 8
+        ld a,(mk_n)             ; pickup shown (not taken, not on its blink's off turns) while no ITEM marker is: its
+        or a                    ; rifle, mk_n 3
         ret nz
         ld a,(cr_jk+1)
         or a
@@ -609,22 +632,177 @@ x_dmk10:                        ; (msx/solids.asm x_sd_tick, after sdt_go, throu
         and 4
         ret nz
 sdm1:
-        ld l,(ix+SO_X)          ; (mk_one's places with b 0: $165 at (x - 7, y - 15), $166 at (x - 7, y + 1))
+        ld l,(ix+SO_X)          ; (the pieces' left edges at x - 15 - dx, their top at y - 15 - dy)
         ld h,(ix+SO_X+1)
-        ld de,-7
+        ld de,-23
         add hl,de
         ld (mk_wx),hl
         ld l,(ix+SO_Y)
         ld h,(ix+SO_Y+1)
-        ld de,-15
+        ld de,-7
         add hl,de
         ld (mk_wy),hl
-        ld de,16
-        add hl,de
-        ld (mk_wy+2),hl
-        ld a,2
+        ld a,3
         ld (mk_n),a
         ret
+
+x_rfxy10:                       ; (msx/m1far.asm mk_xy, mk_n 3) the rifle's rows in mk_rows: y its top's page line
+        ld hl,(mk_wx)           ; less 1 (216 a line up), x on the plane (-32..-1: EC and x + 32), a sprite off the
+        ld de,-WORLD_X0         ; plane's columns hidden (hide_y)
+        add hl,de
+        ld de,(spr_base)
+        or a
+        sbc hl,de
+        ld a,(mk_wy)
+        dec a
+        cp 216
+        jr nz,rfx1
+        dec a
+rfx1:
+        ld c,a
+        ld ix,mk_rows
+        ld b,4*RF_PAT
+        call rfx_row
+        ld b,4*RF_PAT+4
+        call rfx_row
+        ld b,4*RF_PAT+8
+rfx_row:                        ; HL = the sprite's x on the plane (16 bits), C = y, B = its pattern x 4: its row at
+        ld e,l                  ; IX; IX + 4, HL + 16
+        ld d,0
+        ld a,h
+        or a
+        jr z,rfr1
+        inc a
+        jr nz,rfr_off
+        ld a,l
+        cp 0E0h
+        jr c,rfr_off
+        add a,32
+        ld e,a
+        ld d,080h
+rfr1:
+        ld (ix+0),c
+        jr rfr2
+rfr_off:
+        ld a,(hide_y)
+        ld (ix+0),a
+        ld e,0
+rfr2:
+        ld (ix+1),e
+        ld (ix+2),b
+        ld (ix+3),d
+        ld de,4
+        add ix,de
+        ld de,16
+        add hl,de
+        ret
+
+x_rfcol10:                      ; (msx/m1far.asm mk_col, mk_n 3) E = the set being written: the rifle's patterns there
+        call rf_load            ; (rf_ld), then its colour rows at mk_place (each line's RF_COL with the row's EC)
+        ld a,(mk_place)
+        call sw_hgrp            ; (cf4b: a split's rows each at its place)
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld a,e
+        or a
+        ld bc,02C00h            ; 1EC00h
+        jr z,rfc0
+        ld bc,02800h            ; 1E800h
+rfc0:
+        add hl,bc
+        ld a,7
+        call vram_ati
+        ld hl,mk_rows+3         ; each row's EC byte
+        ld de,RF_COL
+        ld b,3
+rfc1:
+        call sw_hrow            ; (C: not in this pass's table, cf4c)
+        jr c,rfc3
+        push bc
+        ld c,(hl)
+        ld b,16
+rfc2:
+        ld a,(de)
+        or c
+        out (VDP_DATA),a
+        inc de
+        djnz rfc2
+        pop bc
+        jr rfc4
+rfc3:
+        ld a,e
+        add a,16
+        ld e,a
+        jr nc,rfc4
+        inc d
+rfc4:
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        djnz rfc1
+        ret
+
+rf_load:                        ; E = a set: the rifle's three patterns into its 55-57 unless rf_ld's bit says they are
+        ld a,e                  ; there (DE kept)
+        inc a
+        ld b,a
+        ld hl,rf_ld
+        and (hl)
+        ret nz
+        ld a,(hl)
+        or b
+        ld (hl),a
+        ld hl,w2_set
+        ld d,0
+        add hl,de
+        ld (hl),d
+        ld a,e
+        or a
+        ld hl,03000h+RF_PAT*32  ; 1F000h + 55 x 32 (set 0), 1E000h + (set 1)
+        jr z,rfl1
+        ld hl,02000h+RF_PAT*32
+rfl1:
+        ld a,7
+        call vram_ati
+        ld hl,RF_PATS
+        ld bc,96*256+VDP_DATA
+rfl2:
+        outi
+        jr nz,rfl2
+        ret
+
+x_rfbk10:                       ; (msx/m1far.asm mk_col, a crate's marker, rf_ld set) E = the set being written: its
+        ld a,e                  ; pattern 57 back to the marker's $165 where the rifle's lies (DE kept)
+        inc a
+        ld b,a
+        ld hl,rf_ld
+        and (hl)
+        ret z
+        ld a,b
+        cpl
+        and (hl)
+        ld (hl),a
+        ld a,e
+        or a
+        ld hl,03000h+MK_SLOT*32
+        jr z,rfb1
+        ld hl,02000h+MK_SLOT*32
+rfb1:
+        ld a,7
+        call vram_ati
+        ld hl,MK_PAT
+        ld bc,32*256+VDP_DATA
+rfb2:
+        outi
+        jr nz,rfb2
+        ret
+        include "mark_pat.inc"  ; (tools/msxmark.py: MK_PAT, $165's pattern first)
+        include "rifle.inc"     ; (tools/msxrifle.py: RF_PATS, RF_COL)
 
 f10_ix:                         ; (msx/solids.asm sd_ix's) C = an object: IX -> it (BC, DE, HL kept)
         push hl

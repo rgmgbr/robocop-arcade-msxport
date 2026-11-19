@@ -117,6 +117,8 @@ si_eb:
         call si_mark
         ld hl,02000h+MK_SLOT*32
         call si_mark
+        xor a                   ; (F7d: no set holds the dropped rifle's patterns, msx/far10.asm rf_ld)
+        ld (rf_ld),a
         ld hl,02E00h            ; set 0 attributes
         call si_sat
         ld hl,02A00h            ; set 1
