@@ -3551,6 +3551,18 @@ build/archive/m2/f7/f7g2.md).**
 - **The slab's hold:** record 13's slab held the street slot 45-54 s (x 656 to 1565) in every walk; records 21-59's
   street ones waited (the report lists them). A question for the user.
 
+**F7g3 (2026-11-19): the left-edge rule behind a map test; not mergeable (report build/archive/m2/f7/f7g3.md).**
+- **The rule (V):** stage_set sets st_ecut (E2FEh) to 20h on maps 1-2 (as merged) and 0Fh on maps 3-7, where a box at
+  x -16 or less takes no entry. en_rows tests it at +10 T a box at the left edge. Map 4's walks on the four machines:
+  13,730 dumps, 3 failing on the Expert, none at the edge.
+- **The gate (V): FAIL, 23 PASS, 3 FAIL, 4 parted.** Map 1's replays e_n1 and x_n1 part at bm_on (ticks 444 and 448),
+  so map 1 is not as before (I: the added T). e_n2's known parting is unchanged; maps 2 and 3 are the same. e_n5 parts
+  at a field slot.
+- **Not settled:** lab 77's comet and ex_00519 look like the dump's RAM running ahead of the shown picture (I). The
+  boss fight's top-line dumps (ex_02293, ex_04681) are not explained.
+- **Left:** a path that costs maps 1-2 nothing. The slab's hold on the street slot goes with $21, $1A, $1B and the
+  slab's home.
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),

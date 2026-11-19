@@ -352,7 +352,8 @@ r_gnd:     equ st_carry+ST_CARRY   ; RoboCop on the arcade's ground (the maps bu
 r_lastx:   equ r_gnd+1         ;   the ground's cell byte ($FFB255), his x and y before the tick's moves
 r_lasty:   equ r_lastx+2       ;   (words, $FFB24E, $FFB250), the four probes' cells ($FFB272-$FFB279's
 pg_p:      equ r_lasty+2       ;   low bytes), nonzero: no jump this tick (a slope, a stair flight off
-pg_nojump: equ pg_p+4          ;   its top row); E2F3h-E2FCh (E2FDh-E2FEh free)
+pg_nojump: equ pg_p+4          ;   its top row); E2F3h-E2FCh (E2FDh free: lab 94's lab_cy)
+st_ecut:   equ pg_nojump+2     ; E2FEh (F7g3) en_rows' left edge by map (msx/gameinit_far.asm stage_set, msx/budget.asm)
 LV_ANY:    equ pg_nojump+3     ; E2FFh (F7b) the lift's picture drawn or its job under way (msx/liftvdp.asm; the fixed
                                ;   code's df_meet reads it on every map: outside MAPRAM, where map 1's map lies under LVD;
                                ;   0 at every map's start, gi_go)
@@ -535,7 +536,7 @@ fo_dep:    equ BUD+123
 vm_pics:   equ BUD+124
 vm_rdr:    equ BUD+126
         if LAB == 94
-lab_cy:    equ VARS+02FDh      ; (lab 94, never shipped: the camera's y target, 0 none; E2FDh-E2FEh free)
+lab_cy:    equ VARS+02FDh      ; (lab 94, never shipped: the camera's y target, 0 none; E2FEh: st_ecut)
         endif
         if (vm_cy-vm_cx-1) | (vm_cw-vm_cx-3) | (vm_ch-vm_cx-4) | (vm_by-vm_cx-5) | (fo_ers < vm_oh+1) | (vm_pics < fo_dep+1) | (vm_rdr+1 > BUD+127)
         error "msx/ram.inc: vm_cx .. vm_by not a home record's first 7 bytes, or the mover's past BUD+127"
