@@ -3784,6 +3784,28 @@ agent in a local clone): 148 calls, output 0.22M, cache writes 0.36M, cache read
   main thread's judgement first. A discrepancy for every weapon (not built): aiming up, the arcade draws the legs
   $12; the pistol's up-aim keeps the walk frame.
 
+**F7r MERGED (2026-11-19, the main thread's review): 8b2c727.** The user's report on test114 ("ao pegar o fuzil nao
+existia nenhum sprite com ele segurando o fuzil. lembre-se de manter a fidelidade do arcade"): RoboCop with weapon 3
+takes the arcade's torsos $24-$28 and flashes $2A/$2C/$2E (player_torso $18EEC, player_flash $18F98; weapons 1 and 2
+draw the pistol's, as the arcade's), 88 compositions in a head of their own (SPD_W3, the delta's banks 5-8), mapped by
+msx/robosprites.asm ft_aim while weapon 3 is held. The real spend (a fresh agent in a local clone): 132 calls, output
+0.15M, cache writes 0.50M, cache reads 23.8M.
+- **MAIN's `make test` caught two tests the agent's clone skipped** (its build tree lacked the conversions): the
+  delta's check took the rifle's head for a state-3 head, and stage 1's robocop_spr.npz gained the array w3map
+  (robocop_spr.bin and .inc, the ROM's stage 1 sprites, unchanged byte for byte). Both tests fixed on main; `make
+  test` 123 OK (4 skipped). Briefs now ask for MAIN's 4 skips at most.
+- Main's builds after the merge (`make m27sprites`, `make rom TAG=93` and its cheat build) are the gate's:
+  game_test93.rom 334cd5a9..., game_test93_cheat.rom 1cb4ed66.... The ROM budget: 211 of 256 banks hold data.
+- **The gate:** FAIL, 22 PASS, 4 FAIL, 4 parted, judged: ft_aim's test runs every tick on every map (32 T on map 1),
+  so the courses part at known VDP gates (BM_ON for e_n1, e_n2, x_n2; ex_str for x_n1) and e_n5 at a field slot's
+  wait (fo_blk, as F7g3's e_n5); the speed, holds and stops rows compare parted courses; the pace on the shared
+  courses -1.96 % to +0.89 %, inside the band earlier merges took.
+
+  **GATE REF NOW `ref_f7r_omsx22.tsv`** (F7r's candidate).
+- **Left (F7r2, next):** the rifle's flash is cut by the sprite limits (22-100 % of its pixels, in blocks); the legs
+  $12 aiming up with every weapon (the arcade's; the port keeps the walk frame); the aim after up then down (the
+  arcade's table gives FFh).
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
