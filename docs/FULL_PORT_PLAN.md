@@ -3635,7 +3635,9 @@ clone): 174 calls, output 0.17M, cache writes 0.33M, cache reads 34.4M.
   of 256 banks hold data, the highest 215.
 - **The gate:** PASS, 30 of 30, against ref_f7g; the pace on every shared course +0.000 %.
 
-  **GATE REF NOW `ref_f7h1_omsx22.tsv`** (from build/f7h1/gate/out).
+  **GATE REF NOW `ref_f7h1_omsx22.tsv`**: ref_f7g's rows under F7h1's ROM. The re-run for --save-ref came after the
+  run's dumps were deleted and lost the front's 35 rows; the front and every number are unchanged (F7h1's gate passed
+  them against ref_f7g).
 - **The claws in front of him do not fit:** each half has 3-4 colours on 30-32 of its rows (a pair of sprites each),
   4 sprites a line beside his 5 make 9. They stay behind him, as every VDP picture.
 - **Open:** the top lines in the boss fight (a leftover grenade picture at view lines 0-7; deterministic in the
