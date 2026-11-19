@@ -1260,7 +1260,7 @@ def main(argv: list[str]) -> int:
     expected = rgb[exp_idx]
     bad = valid & (expected != shown).any(-1)
     if os.environ.get("CHECKFRAME_DUMP"):      # (debugging: the expected indices and the picture shown)
-        np.savez(prefix + "_cmp.npz", exp_idx=exp_idx, shown=shown, valid=valid)
+        np.savez(prefix + "_cmp.npz", exp_idx=exp_idx, shown=shown, valid=valid, bad=bad)
     hb, note = check_hud(vram, regs, pal, ram, lab, v9958, F["hud"], ed_clear)
     bad[PLAY_H:PLAY_H + hb.shape[0]] |= hb
     hud_note = ", " + note

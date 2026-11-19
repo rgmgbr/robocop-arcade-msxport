@@ -211,7 +211,9 @@ rfxy10:    equ FAR_AT+24       ;   colour rows and the ITEM marker's pattern put
 rfcol10:   equ FAR_AT+27
 rfbk10:    equ FAR_AT+30
 st3_10:    equ FAR_AT+33       ; (F7f) msx/far10.asm's: RoboCop's state 3, held by map 4's claws (msx/st3.asm, msx/robocop.asm)
-B4TAB_AT:  equ FAR_AT+36       ; (F7f) msx/far10.asm's data after its jump table: map 4's boss pieces' table (b4_tab), read
+vqm10:     equ FAR_AT+36       ; (F7f2) msx/far10.asm's: the movers dropped at map 4's boss set-up (msx/vqm10.asm)
+b4ld10:    equ FAR_AT+39       ; (F7f2) msx/far10.asm's: the boss set's pieces' lines (msx/b4load10.asm)
+B4TAB_AT:  equ FAR_AT+42       ; (F7f) msx/far10.asm's data after its jump table: map 4's boss pieces' table (b4_tab), read
                                ;   at 8000h (FAR10_BANK mapped there) by msx/boss4.asm in FAR11
 map_set:   equ FAR_AT          ; msx/far4.asm's (FAR4_BANK, the set-up bank, room r1; x_game_init calls it
 tx_on:     equ FAR_AT+3        ;   through msx/isr.asm far4_go): the map's set (its palette, its pictures'

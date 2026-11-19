@@ -1823,6 +1823,15 @@ spawned just before her, under one trigger (obj_spawn, REA).
     window lost takes a won one back, or with none won 4 energy (his flash $FFB25C 2) or, at 4 or less, his life
     (state 6, $FFB254 FFh); three won: bit 5 (escaped) and state 0. touch_loss ($599C by type) 4 for $22, $23, $24;
     knock_dist ($596E) 32.
+  - (F7f2, REA read_bytes) the arm's and claws' boxes (dx, dy, half width, half height; x mirrored for v2): the arm
+    $D144 (type $23's hit boxes, $D334 + 4 x $22): (0, -8, 16, 8) and (8, -48, 8, 48); claw frame 1 $D162: (8, -16, 8,
+    16), frame 2 $D16C: (-8, -16, 8, 16). Their touch boxes ($CCD0 + 4 x $22 = $CD58) point at the same $D144. $4CC8
+    is 0 for $23 and $24: a shot of his that meets them is spent there, no damage (sound $1D by sound_class); the
+    arm touches him with them while its vehicle's grabs are off (+$27 3, the bobbing arm), loss 4, knocked 32.
+  - The hit flash's colours (map 4's palette dump, build/mame/stagepal4): object palette 15 is greens, pens 1-15
+    (0, 230, 0), (0, 208, 0), (0, 195, 0), (0, 176, 0), (0, 159, 0), (0, 142, 0), then the same steps again; by the
+    converters' rule (tools/msxbike.py colours: map 4's entries as shown, LAB_W, the lightness guard) each is
+    nearest to map 4's entry 15 (36, 182, 36), distance 49-1307, the next entry (2 or 8) 5104 or more.
 - **Map 4's end: $29** (`obj_29` $9C5C, actions $9C72): `end4_spawn29` ($9D3C, end state 4 at its
   timer's 1) puts $29 v1 at (camera + 128 -+ 176, 607), the side away from RoboCop. 0: frame 1, sound
   $31, $FFB758 = it, vx 2.0 toward him. 1: it walks (frames 1-4, every 5 ticks) to within 48 px of

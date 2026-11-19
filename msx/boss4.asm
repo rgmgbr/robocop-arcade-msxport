@@ -1215,6 +1215,7 @@ bhz_w:
         cp 1
         ret nz
 bhz_punch:
+        call b4_shield          ; (F7f2) the arm and the claws stop his shots ($4CC8 0)
         ld a,(r_f236)           ; his punch (obj_step4): $0B, a loss of 4, once a punch
         bit 1,a
         jr z,bhz_pno
@@ -1282,7 +1283,36 @@ bhz_t1:
         ld bc,40*256+16
         call g_boxm
         call box_hit
+        jr nz,bhz_t2
+        bit 0,(ix+GOFF)         ; (F7f2) its arm, its grabs off (+$27 3): its boxes touch him too ($CCD0's are its
+        ret z                   ; hit boxes; touch_loss and knock_dist $23: 4, 32)
+        bit 0,(ix+AON)
         ret z
+        call arm_anc
+        call robo_body
+        ld hl,0
+        ld de,-8
+        ld bc,16*256+8
+        call pt_box
+        call box_hit
+        jr nz,bhz_ta
+        call robo_body
+        ld hl,8
+        call mir_hl
+        ld de,-48
+        ld bc,8*256+48
+        call pt_box
+        call box_hit
+        ret z
+bhz_ta:
+        ld (ix+GCOOL),24
+        ld a,4*DAMAGE_X
+        call robo_loss
+        ld hl,(b4_ax)
+        ld (r_kfrom),hl
+        ld a,32
+        ld (r_knock),a
+        ret
 bhz_t2:
         ld (ix+GCOOL),24
         ld a,4*DAMAGE_X
@@ -1310,6 +1340,101 @@ g_box:                          ; HL = dx, DE = dy, B = half w, C = half h: bx_b
         add hl,bc
         ld (bx_b),hl
         ld hl,B4_Y
+        add hl,de
+        ld (bx_b+2),hl
+        pop bc
+        ld a,b
+        ld (bx_b+4),a
+        ld a,c
+        ld (bx_b+5),a
+        ret
+b4_shield:                      ; (F7f2) his shots meeting the arm's boxes ($D144: (0, -8, 16, 8), (8, -48, 8, 48)) or a
+        bit 0,(ix+AON)          ; claw's ($D162: (8, -16, 8, 16), $D16C: (-8, -16, 8, 16)), mirrored for v2, are
+        ret z                   ; spent (weapons 0 and 1, sound $1D); weapons 2 and 3 go through (shot_hit's once)
+        call arm_anc
+        ld hl,0
+        ld de,-8
+        ld bc,16*256+8
+        call sh_box
+        ld hl,8
+        call mir_hl
+        ld de,-48
+        ld bc,8*256+48
+        call sh_box
+        ld iy,C0
+        ld hl,8
+        call sh_claw
+        ld iy,C0+CL_LEN
+        ld hl,-8
+sh_claw:                        ; IY -> a claw's offset in the group, HL = its box's dx: its box at (x + its dx, arm y + 16)
+        push iy
+        pop de
+        push ix
+        pop bc
+        ex de,hl
+        add hl,bc
+        ex de,hl
+        push de
+        pop iy
+        bit 0,(iy+CON)
+        ret z
+        call mir_hl
+        push hl
+        ld l,(ix+GX)
+        ld h,(ix+GX+1)
+        ld e,(iy+CDX)
+        ld d,(iy+CDX+1)
+        add hl,de
+        ld (b4_ax),hl
+        ld l,(ix+AY)
+        ld h,(ix+AY+1)
+        ld de,16
+        add hl,de
+        ld (b4_ay),hl
+        pop hl
+        ld de,-16
+        ld bc,8*256+16
+sh_box:                         ; HL, DE, B, C: a box at (b4_ax, b4_ay): a shot of his on it spent ($1D for 0 and 1)
+        call pt_box
+        ld a,(cur_slot)
+        push af
+        ld a,7
+        ld (cur_slot),a
+        push ix
+        call shot_hit
+        pop ix
+        pop bc
+        push af
+        ld a,b
+        ld (cur_slot),a
+        pop af
+        ret z
+        cp 1
+        ret nz
+        ld a,01Dh
+        jp sfx
+arm_anc:                        ; (b4_ax, b4_ay) = the arm's x and y
+        call arm_x
+        ld (b4_ax),hl
+        ld l,(ix+AY)
+        ld h,(ix+AY+1)
+        ld (b4_ay),hl
+        ret
+mir_hl:                         ; HL = -HL for v2
+        ld a,(b4_g)
+        or a
+        ret z
+        ex de,hl
+        ld hl,0
+        or a
+        sbc hl,de
+        ret
+pt_box:                          ; HL = dx, DE = dy, B, C = half w, h: bx_b at (b4_ax + dx, b4_ay + dy)
+        push bc
+        ld bc,(b4_ax)
+        add hl,bc
+        ld (bx_b),hl
+        ld hl,(b4_ay)
         add hl,de
         ld (bx_b+2),hl
         pop bc
@@ -1451,13 +1576,13 @@ bw0:
         ld b,2*RG_LEN
         call cmp_n
         ret z
-        call vf_hp              ; the groups the hidden page lacks (JG: bit 0 group 0, bit 1 group 1); every
-        call rd_rec             ; group its page lacks is drawn, so that both pages hold the groups' last pictures
-        ld de,RJ
-        ld b,RG_LEN
-        call cmp_n
-        ld c,0
-        jr z,bw1
+        call vf_hp              ; the groups the hidden page lacks (JG: bit 0 group 0, bit 1 group 1), and (F7f2)
+        call rd_rec             ; those the two pages differ in: one job draws them all, so that the pages differ
+        ld de,RJ                ; only inside its union, as the van's job has them (the other objects' copies onto
+        ld b,RG_LEN             ; the hidden page outside it come from the page shown: msx/pvdp.asm x_vf_hcopy,
+        call cmp_n              ; vf_sync. A group a job left the other group's older picture on the page shown
+        ld c,0                  ; to be copied into the hidden one: the Expert's flashing arm strip, the
+        jr z,bw1                ; HB-F1XDJ's tracks at the drive-in, build/archive/m2/f7/f7f2.md)
         inc c
 bw1:
         ld b,RG_LEN
@@ -1465,26 +1590,27 @@ bw1:
         jr z,bw2
         set 1,c
 bw2:
-        ld a,c
-        or a
-        jr nz,bw3
-        ld a,3                  ; (the hidden page has it already: both drawn again, then the flip)
+        ld hl,RD0
+        ld de,RD1
+        ld b,RG_LEN
+        call cmp_n
+        jr z,bw3
+        set 0,c
 bw3:
+        ld b,RG_LEN
+        call cmp_n
+        jr z,bw4
+        set 1,c
+bw4:
+        ld a,c                  ; (never 0: the page shown differs from the picture wanted)
         ld (JM),a
-jb_more:                        ; the next group of JM: its job set (NZ; ex_job 1), or none left (Z). A group wholly out
-        ld a,(JM)               ; of view takes the job's record on both pages, undrawn. The groups of a cycle are
-        or a                    ; drawn one after another on the hidden page, then one flip (msx/boss4.asm bf3)
+jb_more:                        ; JM's groups: their job set (NZ; ex_job 1), or none left (Z). Wholly out of view
+        ld a,(JM)               ; they take the job's record on both pages, undrawn. One job a cycle, then the
+        or a                    ; flip (msx/boss4.asm bf3)
         ret z
-        ld c,1
-        rrca
-        jr c,jm1
-        inc c
-jm1:
-        ld a,(JM)
-        xor c
-        ld (JM),a
-        ld a,c
         ld (JG),a
+        xor a
+        ld (JM),a
         call jo_union
         ld a,(JUW)
         or a
@@ -1493,7 +1619,8 @@ jm1:
         call bw_set
         ld a,1
         call bw_set
-        jr jb_more
+        xor a
+        ret
 jm2:
         call jo_list
         ld a,(JUX)              ; (the rectangle the other objects' copies onto the hidden page keep out of: its
@@ -2231,7 +2358,8 @@ bf2b:
         inc h                   ; (more than 255 left of it: none)
         jp nz,bf2a
         ld a,l
-        neg
+        neg                     ; (F7f2) 256 left of it: none too (L 0: B was 0, the piece drawn whole at the
+        jp z,bf2a               ;  union's left, the Expert's stray band at the drive-in: build/archive/m2/f7/f7f2.md)
         ld b,a
         ld hl,0
 bcl1:
@@ -2691,25 +2819,36 @@ vg_rect:                        ; A = a slot: VG its drawn box's part of the uni
         ld h,(iy+2)
         ld de,(d_base)
         or a
-        sbc hl,de
+        sbc hl,de               ; HL = its page x, signed: (F7f2) a box across the page's left or right edge has
+        ld a,(JUX)              ; its part on the page (gn_copy draws it so; left out, its cache kept the page's
+        ld c,a                  ; old background: the V9958's sky at x 8-13 over v2)
         ld a,h
         or a
-        ret nz
-        ld b,l
-        ld a,(JUX)
-        ld c,a
-        ld a,b
+        jr z,vgrx
+        inc a
+        ret nz                  ; (right of the page, or far left: none)
+        ld a,c                  ; (left of the page: x0 = ux)
+        jr vgr1
+vgrx:
+        ld a,l
         cp c
         jr nc,vgr1
         ld a,c
 vgr1:
-        ld d,a
+        ld d,a                  ; D = x0
         ld a,(JUW)
         add a,c
         dec a
-        ld e,a
-        ld a,b
-        add a,GN_BW-1
+        ld e,a                  ; E = the union's last column
+        ld bc,GN_BW-1
+        add hl,bc               ; HL = its last column
+        ld a,h
+        inc a
+        ret z                   ; (wholly left of the page)
+        dec a
+        ld a,e
+        jr nz,vgr2              ; (past the page's right edge: x1 = E)
+        ld a,l
         cp e
         jr c,vgr2
         ld a,e
@@ -2720,14 +2859,25 @@ vgr2:
         ld (ix+4),a
         ld a,d
         ld (ix+1),a
-        sub b
+        sub l                   ; (x0 - x: L is x + GN_BW - 1)
+        add a,GN_BW-1
         ld (ix+3),a
-        ld a,(iy+3)             ; its lines (view lines here: the grenades never cross the ring's line 255)
-        sub B4_R23
+        ld a,(iy+3)             ; its lines (view lines here: the grenades never cross the ring's line 255);
+        sub B4_R23              ; (F7f2) its top above the view's (200-255): its part in the view
         ld b,a
+        add a,GN_BH-1
+        ld l,a                  ; L = its last line
         ld a,(vs_v0)
         ld c,a
         ld a,b
+        cp 200
+        jr c,vgr3n
+        ld a,l
+        cp b
+        ret nc                  ; (wholly above the view)
+        ld a,c
+        jr vgr3
+vgr3n:
         cp c
         jr nc,vgr3
         ld a,c
@@ -2736,8 +2886,7 @@ vgr3:
         ld a,(vs_v1)
         dec a
         ld e,a
-        ld a,b
-        add a,GN_BH-1
+        ld a,l
         cp e
         jr c,vgr4
         ld a,e
@@ -2910,11 +3059,33 @@ b4_load:
         cp 3
         ld a,22
         jr z,bql1
-        ld a,(BKR)
+        ld a,(BKR)              ; (1: the street actor's home free, msx/bike_ram.inc bk_res, and no drum in flight)
         ld hl,DF_ANY
         or (hl)
-        ret nz
-        call vq_mover
+        jr z,bqew1
+        ld a,(DF_ANY)           ; (F7f2) a street actor out of the view gives up its home: the arcade's boss comes
+        or a                    ; whatever lives (a hostage taker past the view's edge held it for good: a softlock).
+        ret nz                  ; Its slot emptied as an enemy leaving the camera's range (msx/enemies.asm em_gone);
+        ld a,(sl_blk)           ; the mover frees its home at its next tick (msx/bikevdp.asm bkt_free)
+        or a
+        ret z
+        ld hl,(sl_blk+2)        ; (its x; the view's world x: cam_x + 256 to cam_x + 511)
+        ld de,(cam_x)
+        or a
+        sbc hl,de
+        ld de,256
+        sbc hl,de
+        jr c,bqeev
+        ld a,h
+        or a
+        ret z
+bqeev:
+        xor a
+        ld (sl_blk),a
+        ret
+bqew1:
+        ld a,vqm10-FAR_AT       ; (msx/van.asm's vq_mover, FAR10's: msx/ramx.asm f10c)
+        call f10c
         ret c
         ld a,21
         jr bql1
@@ -2946,97 +3117,9 @@ bql0:
 bql1:
         ld (ex_job),a
         ret
-bq_lines:
-        ld b,32
-bq_ln:
-        push bc
-        call b4_line
-        pop bc
-        ret c
-        djnz bq_ln
-        ret
-
-b4_line:                        ; the next piece's next line by the CPU; C: none left
-        ld a,(B4Q_PC)
-        cp B4_N
-        jr c,bln1
-        ld a,3
-        ld (B4Q_SET),a
-        scf
-        ret
-bln1:
-        call tab_row
-        ld ix,b4_row
-        ld a,(B4Q_PL)
-        ld c,a
-        ld l,(ix+0)
-        ld h,(ix+1)
-        ld a,(ix+5)
-        srl a
-        ld b,a
-        ld e,a
-        ld d,0
-        ld a,c
-        or a
-        jr z,bln3
-bln2:
-        add hl,de
-        dec a
-        jr nz,bln2
-bln3:
-        push hl
-        ld a,h
-        rlca
-        rlca
-        rlca
-        and 7
-        add a,BS4_BANK
-        call map8
-        pop hl
-        ld a,h
-        and 01Fh
-        or 080h
-        ld h,a
-        push hl
-        push bc
-        ld e,(ix+3)
-        ld d,(ix+4)
-        ld l,c
-        ld h,0
-        add hl,de
-        ld a,l
-        rla
-        ld a,h
-        rla
-        ld b,a
-        ld a,l
-        and 127
-        srl a
-        ld h,a
-        ld a,0
-        rra
-        ld l,a
-        ld a,(ix+2)
-        srl a
-        or l
-        ld l,a
-        ld a,b
-        call vram_ati
-        pop bc
-        pop hl
-        ld c,VDP_DATA
-        call outi_b
-        ld hl,B4Q_PL
-        inc (hl)
-        ld a,(ix+6)
-        cp (hl)
-        jr nz,bln5
-        ld (hl),0
-        ld hl,B4Q_PC
-        inc (hl)
-bln5:
-        or a
-        ret
+bq_lines:                       ; (the pieces' lines, 32 a tick: FAR10's msx/b4load10.asm through f10c)
+        ld a,b4ld10-FAR_AT
+        jp f10c
 
 b4_sjob:                        ; A = ex_job, 20 on: the set-up's steps
         cp 21
@@ -3202,99 +3285,6 @@ bt2:
         ld hl,cmd_p
         jp vdp_cmd_go
 
-; (msx/van.asm vq_mover, b6p) at step 21's start: carry while the street slot holds a mover's type; else the movers'
-; records still waiting in the street's queue are dropped from it, the others kept in their order
-vq_mover:
-        ld a,(sl_blk)
-        or a
-        jr z,vqm0
-        ld a,(sl_blk+SL_TYPE)
-        call vq_mtype
-        ret c
-vqm0:
-        ld a,(sh_8)
-        push af
-        push ix
-        ld a,(sp_q+1)
-        ld c,a
-        ld e,a
-        ld a,(sp_q)
-        ld b,a
-        inc b
-        jr vqm4
-vqm1:
-        push bc
-        push de
-        ld a,c
-        and SP_WAIT-1
-        ld e,a
-        ld d,0
-        ld hl,sp_q+2
-        add hl,de
-        ld a,(hl)
-        or a
-        jp m,vqm2
-        call sp_rec
-        ld a,(ix+0)
-        call vq_mtype
-vqm2:
-        pop de
-        pop bc
-        jr c,vqm3
-        push bc
-        push de
-        ld a,c
-        and SP_WAIT-1
-        ld l,a
-        ld a,e
-        and SP_WAIT-1
-        ld e,a
-        ld d,0
-        ld h,d
-        push hl
-        ld bc,sp_q+2
-        add hl,bc
-        ld a,(hl)
-        ld hl,sp_q+2
-        add hl,de
-        ld (hl),a
-        pop hl
-        add hl,hl
-        ld bc,sp_qc
-        add hl,bc
-        ex de,hl
-        add hl,hl
-        add hl,bc
-        ex de,hl
-        ldi
-        ldi
-        pop de
-        pop bc
-        inc e
-vqm3:
-        inc c
-vqm4:
-        djnz vqm1
-        ld a,(sp_q+1)
-        ld b,a
-        ld a,e
-        sub b
-        ld (sp_q),a
-        pop ix
-        pop af
-        or a
-        jp map8
-vq_mtype:
-        cp VM_TY0
-        jr z,vqy1
-        cp VM_TY1
-        jr z,vqy1
-        or a
-        ret
-vqy1:
-        scf
-        ret
-
 ; the job's scratch (the tile cache's RAM past VF_DL: B4+242 on, tc_slot+306)
 b4_g:      equ B4+242           ; the group being run (0 v1, 1 v2)
 b4_rh:     equ B4+243           ; a rider's vehicle's hold
@@ -3310,6 +3300,8 @@ vs_v0:     equ B4+259
 vs_v1:     equ B4+260
 b4_row:    equ B4+262           ; 9: a row of b4_tab
 b4_cp:     equ B4+271           ; 15: a split piece's command (its second part)
+b4_ax:     equ B4+286           ; words: an arm's or a claw's anchor (the shield, the arm's touch)
+b4_ay:     equ B4+288
 pc_sx:     equ JL+JL_N*JL_LEN   ; a piece's source x, line (word), width, lines, page x (word), top (word), lines
 pc_sy:     equ pc_sx+1
 pc_w:      equ pc_sx+3
@@ -3317,6 +3309,6 @@ pc_h:      equ pc_sx+4
 pc_x:      equ pc_sx+5
 pc_y:      equ pc_sx+7
 pc_n:      equ pc_sx+9
-        if (b4_cp+15 > tc_slot+512) | (VF_DL+4*VF_DN > b4_g)
+        if (b4_ay+2 > tc_slot+512) | (VF_DL+4*VF_DN > b4_g)
         error "msx/boss4.asm: the job's scratch over VF_DL or past tc_slot's 512 bytes"
         endif
