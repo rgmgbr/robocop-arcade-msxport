@@ -191,6 +191,13 @@ class DeltaTests(unittest.TestCase):
         self.assertEqual(full, (M27 / "robocop_spr.bin").read_bytes())
         _recs, own = sb.delta_records(base, delta, n, dq["SPD_REL"])
         self.assertEqual(len(own), dq["SPD_RECS"])
+        if "SPD_S3" in dq:      # (F7h1) state 3's heads: their ids 0 to n - 1 bank 0's; rebased there and back
+            s3 = dq["SPD_S3"]
+            for h in range(s3, len(delta) // sb.BANK):
+                self.assertEqual(delta[h * sb.BANK:h * sb.BANK + 3 * n], delta[:3 * n])
+            moved = sb.delta_rebase(delta, n, dq["SPD_REL"], dq["SPD_REL"] + 7, s3)
+            self.assertNotEqual(moved, delta)
+            self.assertEqual(sb.delta_rebase(moved, n, dq["SPD_REL"] + 7, dq["SPD_REL"], s3), delta)
 
 
 class En2Tests(unittest.TestCase):
