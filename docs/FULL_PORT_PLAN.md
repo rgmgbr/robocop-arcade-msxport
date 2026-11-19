@@ -3322,6 +3322,35 @@ build/archive/m2/f6/f6.md).**
 - **Not done:** projectile type 3 keeps the pistols' bullet (its frame 0, a 31 x 16 comet, needs two rows a bullet in
   the budget and D, and FAR4 has 10 bytes); the new types $21, $1B, $12, $1A, $08 not started (the budget).
 
+**F7d MERGED (2026-11-18, the main thread's review): 5a1d44a.** F7d cost 603k tokens, 250 calls.
+- **The review:**
+  - Map 1: mk_col and mk_xy (msx/m1far.asm, every map) call f10c only for mk_n 3 (maps 2-7) or a nonzero rf_ld. rf_ld
+    is F37Fh, outside MAPRAM, zeroed at every map's start (msx/sprinit_far.asm si_eb). mk_place moved into BUD+224,
+    which was free.
+  - The checks: lab2's 12 Expert diff images (e_s2 890-909) come from the CHECKFRAME_NOMARK control, where the rifle
+    is left out of the model on purpose. The walk's count, 350 of 352, holds.
+- **A gap found in the review: two weapon 3 shots at once.**
+  - rs_shots draws every live shot by shot_kind3[code], whose 32 entries stop at code 31. Codes 48-62 read
+    j_shot_vel3's bytes, all 0 there: weapon 0's right-pointing bullet.
+  - x_sd_w2d draws only the first shot of weapon 2 or 3, and D holds one kind (pv_w2k).
+  - lab2's walk never had two in flight (V: 1,131 dumps, at most one).
+  - The arcade fires weapon 3 through player_shot_0, weapon 0's, which allows several shots at once (I).
+  - Two more readers of shot_kind3 by code: ed209.asm ed_shot_a, if a later map's ED-209 meets weapon 3, and van.asm
+    (F7c's note).
+- Main's builds after the merge (`make m27w3`, `make m27rifle`, `make rom TAG=93` and its cheat build) are the gate's:
+  game_test93.rom 5ae9344e..., game_test93_cheat.rom d78af2d5.... `make test` 123 OK (4 skipped).
+- **The gate**, judged on F7d's own run (the same ROMs): the partings are at bm_on and sl_blk. Their cause is the
+  marker hooks' few T-states on every map. The pace on identical courses is -0.9 % to +0.6 %. The speed, holds and
+  stops FAILs are time-scripted courses that parted (map 1's games end at other moments; x_m3's 301 ms hold at 127 s
+  is the other map 3 course, as p_m3's before). **GATE REF NOW `ref_f7d_omsx22.tsv`** (from build/f7d/gate/out).
+- **Weapon 3's growth, measured:** item D drawing frame 0 every tick costs the Expert 10.2 % of its ticks a second and
+  23 % of its pictures. The 46 x 48 ball covers about 9 times that area, so the comet (frame 0) stays: a departure
+  from the arcade, for the docs and the user.
+- **Before a test build (test113):**
+  - weapon 3's second and third shots drawn as weapon 3's, in sprites and in D;
+  - map 4's clear: RoboCop and the motorcycle up high put 10 sprites on a line, because the budget's cuts do not run in
+    the clear's states. Map 4's end, the boss and the arrest, comes in the next step.
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
