@@ -708,13 +708,15 @@ def main(argv: list[str]) -> int:
             gx = gq[6 * sl + 1] | gq[6 * sl + 2] << 8
             if gx == 0xFFFF:
                 continue
-            gy, gf, go = ring_line(gq[6 * sl + 3]), gq[6 * sl + 4], gq[6 * sl + 5]
+            gl = gq[6 * sl + 3]
+            gy, gf, go = ring_line(gl), gq[6 * sl + 4], gq[6 * sl + 5]
             if 32 <= gjob <= 43 and gq[12] == sl:
                 gn_busy.append((gx, gy, 18, 16))
             pic = gpics[gf & 3]
             m = pic != 255
             stage = stage.copy()
-            paste(gy, gx + go, pic, m)
+            for r in range(pic.shape[0]):   # (F7f2) row by row on the ring: a box across the view's top keeps the rows
+                paste(ring_line((gl + r) & 255), gx + go, pic[r:r + 1], m[r:r + 1])    # in it (were 256 lines down)
             if not (32 <= gjob <= 43 and gq[12] == sl):     # (its job under way: its boxes unchecked)
                 gn_draw.append((gx + go, gy, pic))
         if 32 <= gjob <= 42:
