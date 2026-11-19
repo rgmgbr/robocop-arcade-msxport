@@ -3672,6 +3672,15 @@ clone): 174 calls, output 0.17M, cache writes 0.33M, cache reads 34.4M.
   FAR11 +3 bytes (1 below B800h), FAR10 +160, RAM2 +3. The pairs keep F7f's timing (t ticks a pair, 86 in all);
   obj_step6's decompiled loop reads a pair when its count is 0 and counts down otherwise, t + 1 ticks a pair (118):
   to measure in MAME. The vehicle still goes at the script's end, as the arcade's (+$12 FF).
+- **Checks (V):** the seed-52 win runs on the cheat build without INVULN, random power-on RAM, a dump at every
+  picture from the boss's phase to map 3: the FS-A1GT 5094 of 5094 exact (map 3 at tick 6375, as F7h1's), the
+  HB-F1XDJ 2904 of 2904, the C-BIOS MSX2+ 3050 of 3050, the Expert 2024 of 2024; 64 explosions each. The stack, read
+  before the restart's clear: 281, 289, 293 and 311 bytes (the Expert): STK_DEEP 311 (msx/ram.inc; 70 bytes still
+  above PCM_ISR's routine).
+- **The gate:** 29 PASS, 0 FAIL, 1 parted against ref_f7h1 (INCOMPLETE): e_n5 parts at tick 254 at the known VDP gate
+  bm_on (the crates' explosion's start waits for the job), the new build 0.84 % faster to it (x_n5 0.66 %, its logic
+  equal over all 1200 ticks); the other replays equal over every tick at +0.000 %. Reference candidate:
+  build/f7h2/gate/ref_candidate.tsv.
 - **Left for F7h3:** the arrest ($29, end4_arrest $C828, the end states $9AD0-$9B6C, sound $31, "(I got you.)") and its
   previews; map 4 ends through x_map_end as before.
 
