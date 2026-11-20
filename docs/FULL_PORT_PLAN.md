@@ -4490,3 +4490,12 @@ reference there: caused by F6d's build, mechanism not found; for the main thread
   Expert (pv_slot 6 marked drawn), figure-like pixels at the street thug's place on the FS-A1GT. Cause not found.
 - **Gate (once, ref_f6d_omsx22.tsv): FAIL, 25 PASS, 3 FAIL, 2 parted, as F7j's;** candidate build/f7j2/gate/ref_candidate.tsv.
 
+**F7j3 (2026-11-20): the sniper step's picture faults traced** (build/archive/m2/f7/f7j3.md; no code change).
+- **The FS-A1GT's 787 (V):** not a bitmap fault. The picture needs 33 sprite rows (RoboCop 20 with weapon 3, the up-high
+  thrower 6 and the street thug 7, every enemy pair cut); the table holds 32, the budget has nothing left to cut and no
+  split table runs on map 4, so the thug's last row is not written. Fix pending a decision: the split table on map 4, or
+  which element gives way.
+- **The FS-A1GT's 811:** 28 rows, not the same cause; not traced. **The Expert's 514 (V):** pv_slot 6 says drawn at page
+  line 194, but no VDP command wrote there (ticks 511-515); the cause in msx/pvdp.asm is not pinned.
+- **Gate:** not run (the build is F7j2's, byte for byte); make test 123, OK, 4 skipped.
+
