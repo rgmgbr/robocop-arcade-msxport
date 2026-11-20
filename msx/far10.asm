@@ -20,6 +20,11 @@ j_rfbk10:    jp x_rfbk10
 j_st3_10:    jp x_st3_10        ; (F7f; msx/robocop.asm st_three) RoboCop's state 3, held by map 4's claws (msx/st3.asm)
 j_vqm10:     jp x_vqm10         ; (F7f2; msx/boss4.asm through f10c) the movers dropped at the boss set's set-up
 j_b4ld10:    jp x_b4ld10        ; (F7f2; msx/boss4.asm through f10c) the boss set's pieces' lines
+j_q_push10:  jp x_q_push10      ; (F7j; msx/enemies.asm's spawner through msx/ramx.asm f10c) map 4's queues
+j_q_turn10:  jp x_q_turn10      ; (F7j; msx/enemies.asm sp_turn through f10c) the street slot's turn
+        if j_q_turn10-q_turn10
+        error "msx/far10.asm: j_q_turn10 is not msx/equ.inc's q_turn10"
+        endif
 b4die10:                        ; (F7h2) map 4's boss set's death script, read at 8000h by msx/boss4.asm bl_step (FAR11):
                                 ; a pair a row: its ticks, t + 1 ($50BC: F2,t, the explosion kind 2; obj_step6 reads the
                                 ; next pair a tick after its count reaches 0: t + 1 ticks a pair, measured in MAME by F7h3),
@@ -1399,3 +1404,239 @@ fhc1:
         include "bike_ram.inc"  ; (VM_TY0, VM_TY1)
         include "vqm10.asm"
         include "b4load10.asm"
+
+; --- (F7j) map 4's queues (a map whose type bank plays the rifle sniper $0F: ty_idx + $0F). In the arcade every record
+; spawns as its trigger comes into view; the port's street slot holds one actor, so the others wait. Here none of the
+; street's records is dropped nor left to expire, and the sniper never waits (the user, 2026-11-19: "ele deve ser o
+; primeiro na fila do jogo. o resto vai aparecendo na ordem"). The state, zeroed at each map's start, is msx/ram.inc's
+; q_dat (RAMX): q_pri, q_taken, q_ndef, q_def, q_park.
+; - The street's queue (SP_WAIT) full, or records already waiting beyond it: a record waits beyond it (its bit in
+;   q_def, by index), moved into the queue, lowest index first, as the queue frees (x_q_turn10), its camera word its
+;   trigger x - 512 (the camera when its trigger came into view): it comes from its edge as a queued one does.
+; - The bike ($05): at the queue's head, the others kept behind it (the fixed code's sq_head drops them).
+; - The sniper: when the spawner reads its record it comes at once (q_pri); the street slot's actor, if any (not a
+;   hostage's taker, h_on, nor the bike, whose picture is the VDP's: then the sniper comes the moment the slot frees),
+;   is parked whole (q_park) and back as it was the moment the slot frees again, before the queue.
+x_q_push10:                     ; (the spawner: IX -> the record at 8000h, C its queue, HL -> that queue, sp_idx its
+        ld a,(ix+0)             ; index + 1) NC: done (the spawner reads on)
+        cp 00Fh
+        jr z,qp_sn
+        ld a,c
+        or a
+        jr nz,qp_push           ; (the up-high and field queues as before)
+        ld a,(ix+0)
+        cp 005h
+        jr z,qp_bike
+        ld a,(q_ndef)
+        or a
+        jr nz,qp_def
+        ld a,(hl)
+        cp SP_WAIT
+        jr nc,qp_def
+qp_push:
+        ld a,(sp_idx)
+        dec a
+        ld b,a
+        call sq_push
+        or a
+        ret
+qp_def:                         ; beyond the queue: its bit (records 0-63: q_def's 8 bytes; map 4 has 62)
+        ld a,(sp_idx)
+        dec a
+        cp 64
+        jr nc,qp_push
+        call qd_bit
+        or (hl)
+        ld (hl),a
+        ld hl,q_ndef
+        inc (hl)
+        or a
+        ret
+qp_bike:                        ; (the queue full: its newest waits beyond it first, lower than any there)
+        ld a,(hl)
+        cp SP_WAIT
+        jr c,qpb1
+        push hl
+        inc hl
+        ld a,(hl)
+        add a,SP_WAIT-1
+        and SP_WAIT-1
+        inc hl
+        ld e,a
+        ld d,0
+        add hl,de
+        ld a,(hl)
+        call qd_bit
+        or (hl)
+        ld (hl),a
+        ld hl,q_ndef
+        inc (hl)
+        pop hl
+        dec (hl)
+qpb1:
+        inc (hl)                ; count + 1, head - 1: its entry the head, its camera now
+        inc hl
+        ld a,(hl)
+        dec a
+        and SP_WAIT-1
+        ld (hl),a
+        inc hl
+        ld e,a
+        ld d,0
+        add hl,de
+        ld a,(sp_idx)
+        dec a
+        ld (hl),a
+        ld a,e
+        ld c,0
+        call spc_of
+        ld de,(cam_x)
+        ld (hl),e
+        inc hl
+        ld (hl),d
+        or a
+        ret
+qp_sn:                          ; the sniper's record: once
+        ld a,(sp_idx)
+        ld hl,q_taken
+        cp (hl)
+        ret z
+        ld (hl),a
+        ld (q_pri),a
+        ld a,(sl_blk)           ; (the street slot's block, out: its en_on)
+        or a
+        ret z
+        ld a,(h_on)
+        or a
+        ret nz
+        ld a,(sl_blk+en_type-en_on)
+        cp 005h
+        jr z,qps1
+        ld hl,sl_blk
+        ld de,q_park
+        ld bc,SL_LEN
+        ldir
+        ld hl,(cam_x)
+        ld (q_pcam),hl
+        xor a
+        ld (sl_blk),a
+        ret
+qps1:
+        or a
+        ret
+
+x_q_turn10:                     ; (sp_turn, the street slot free: its block in at en_on, C = 0) carry: record B now, DE
+        ld a,(q_pri)            ; = cam_x (its own place); Z, NC: the slot holds its parked actor again; NZ, NC: the
+        or a                    ; queue as before (C = 0)
+        jr z,qt1
+        dec a
+        ld b,a
+        xor a
+        ld (q_pri),a
+        ld c,a
+        ld de,(cam_x)
+        scf
+        ret
+qt1:
+        ld a,(q_park)
+        or a
+        jr z,qt2
+        ld hl,q_park
+        ld de,en_on
+        ld bc,SL_LEN
+        ldir
+        ld hl,(cam_x)           ; at the place in the view it had (its x moved by the camera's move since, as a
+        ld de,(q_pcam)          ; queued street enemy's: msx/enemies.asm sp_turn)
+        or a
+        sbc hl,de
+        ld de,(en_x)
+        add hl,de
+        ld (en_x),hl
+        xor a
+        ld (q_park),a
+        ld c,a
+        ret
+qt2:
+        ld a,(q_ndef)           ; the lowest waiting beyond the queue into it, while it has room
+        or a
+        jr z,qt9
+        ld a,(sp_q)
+        cp SP_WAIT
+        jr nc,qt9
+        call qd_first
+        ld hl,q_ndef
+        dec (hl)
+        ld b,a
+        push bc
+        call sp_rec             ; (IX -> its record at 8000h)
+        pop bc
+        ld c,0
+        ld hl,sp_q
+        call sq_push            ; HL -> its camera word's high byte
+        push hl
+        ld l,(ix+2)
+        ld h,(ix+3)
+        ld de,-512
+        add hl,de
+        ex de,hl
+        pop hl
+        ld (hl),d
+        dec hl
+        ld (hl),e
+qt9:
+        ld c,0
+        ld a,1
+        or a
+        ret
+
+qd_bit:                         ; A = a record's index: HL -> its byte in q_def, A its bit (BC kept)
+        push bc
+        ld c,a
+        srl a
+        srl a
+        srl a
+        ld e,a
+        ld d,0
+        ld hl,q_def
+        add hl,de
+        ld a,c
+        and 7
+        ld b,a
+        ld a,1
+        jr z,qdb2
+qdb1:
+        add a,a
+        djnz qdb1
+qdb2:
+        pop bc
+        ret
+qd_first:                       ; A = the lowest index whose bit is set in q_def: its bit cleared
+        ld hl,q_def
+        ld c,0
+qdf1:
+        ld a,(hl)
+        or a
+        jr nz,qdf2
+        inc hl
+        ld a,c
+        add a,8
+        ld c,a
+        cp 64
+        jr c,qdf1
+        xor a
+        ret
+qdf2:
+        ld b,1
+qdf3:
+        rrca
+        jr c,qdf4
+        inc c
+        sla b
+        jr qdf3
+qdf4:
+        ld a,b
+        cpl
+        and (hl)
+        ld (hl),a
+        ld a,c
+        ret

@@ -203,14 +203,17 @@ ldi8:   macro                   ; (eight LDIs)
         ldi
         ldi
         endm
-sl_copy:                        ; 48 LDIs: HL -> DE, entered SL_LEN from the end (16 T a byte against
-        ldi8                    ; LDIR's 21; SL_LEN <= 48: tools/mkrom.py checks it)
+sl_copy:                        ; SL_LEN LDIs: HL -> DE, entered SL_LEN from the end (16 T a byte against
+        ldi8                    ; LDIR's 21; SL_LEN <= 48: tools/mkrom.py checks it; F7j: 41, the 7 LDIs
+        ldi8                    ; never run before it taken out for the fixed code's room)
         ldi8
         ldi8
         ldi8
-        ldi8
-        ldi8
+        ldi
 slc_end:
+        if SL_LEN-41
+        error "msx/enemies.asm: sl_copy holds 41 LDIs, SL_LEN differs"
+        endif
         ret
 sl_in:
         call sl_ptr
@@ -1092,6 +1095,9 @@ sp_l88:
         call sp_slot            ; others, events too, are passed over for now)
         jr c,spawner
         call spq_of             ; into its slot's queue; the motorcycle at its head (msx/bike.asm)
+        ld a,(ty_idx+00Fh)      ; (F7j) a map whose type bank plays the rifle sniper (map 4): its queues' rules in
+        or a                    ; FAR10 (msx/ramx.asm qx_push, msx/far10.asm x_q_push10: no record dropped, the
+        call nz,qx_push         ; sniper at once), then the next record
         ld a,(ix+0)
         cp 005h
         jp z,sq_head
@@ -1215,6 +1221,9 @@ sp_turn:                        ; the current slot free: the oldest enemy waitin
         ld a,(h_on)
         or a
         ret nz
+        ld a,(ty_idx+00Fh)      ; (F7j) map 4: the sniper first, then the actor it displaced, then the queue (msx/
+        or a                    ; ramx.asm qx_turn, msx/far10.asm x_q_turn10)
+        call nz,qx_turn
 spt0:
         call spq_of
         ld a,(hl)
@@ -1236,6 +1245,7 @@ spt0:
         ld e,(hl)
         inc hl
         ld d,(hl)
+spt_rec:
         ld hl,(cam_x)
         or a
         sbc hl,de               ; the camera's move since its record came into view
@@ -1255,10 +1265,8 @@ spt_n:
         ld a,c
         or a
         jr nz,spt_up
-        ld hl,256               ; on the street: dropped when the camera has moved a screen since its
-        or a                    ; record came into view (its screen is gone)
-        sbc hl,de
-        jp c,spt_gone
+        call q_exp              ; on the street: dropped when the camera has moved a screen since its
+        jp c,spt_gone           ; record came into view (its screen is gone; F7j: never on map 4, msx/ram2.asm)
         ld a,(en_act)           ; (a doorway's thug, +$18 FFh on map 2's rules: at its doorway, as recorded)
         inc a
         jr z,sp_came

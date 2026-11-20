@@ -4456,3 +4456,22 @@ FAIL, 0 parted; every same-logic replay equal over every tick. FAIL: Speed and S
 after the bonus round (108.4-149.4 s, as F6c's), and the R800's split in the turbo R's map 3 run: every write 18
 VDP ticks later than the reference (tolerance 12; the split in every frame), while main's test116 matches the
 reference there: caused by F6d's build, mechanism not found; for the main thread to judge before a merge.
+
+**F7j (2026-11-19): map 4's street queue, the rifle sniper first** (build/archive/m2/f7/f7j.md).
+- **The cause (V, main's code: its cheat lab ROM is game_test93_cheat.rom byte for byte; four machines, the same walk):**
+  the street queue holds SP_WAIT 8 and drops its oldest when full. While the junk slabs 21 and 22 held the street slot,
+  records 23-26, 29 (the sniper, at tick 520), 31, 34, 35, 38, 41 and 42 were dropped; records 11-13 expired (the 256 px
+  rule). The sniper never came.
+- **Done (map 4 only: a map whose type bank plays $0F):** no street record is dropped nor expires. Past the queue's 8 a
+  record waits by index (q_def), moved into the queue lowest first as it frees, its camera word its trigger x - 512 (it
+  comes from its edge). The bike goes to the head and keeps the others behind it. The sniper comes at once when its
+  record is read; the street slot's actor (not a hostage's taker, not the bike) is parked whole and comes back at its
+  place in the view the moment the slot frees, before the queue. The fixed code: two gated calls into RAMX shims
+  (msx/ramx.asm qx_push, qx_turn; FAR10 x_q_push10, x_q_turn10), the expiry's test moved into RAM2's last 11 bytes
+  (q_exp), sl_copy trimmed to the 41 LDIs it runs (14 bytes; no T-state changed).
+- **Not done: the slab's own home.** A sprite home cannot hold 8 a line (RoboCop 4, a street enemy 3, the slab 3); it
+  needs a VDP mover of its own (picture, VRAM, job, the other VDP objects): a step of its own.
+- **Checks:** the Expert, the HB-F1XDJ, the FS-A1GT, the C-BIOS MSX2+ (random power-on RAM, no pokes): the sniper came at
+  tick 389 in every walk, fired, was shot, and RoboCop took weapon 3; nothing dropped or expired; 579 dense dumps, 576
+  exact, 3 not (11, 79 and 127 pixels, not explained). The slabs, now in their order behind thugs 10-12, did not roll
+  before x 1490 in these walks.
