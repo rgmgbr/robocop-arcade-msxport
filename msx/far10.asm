@@ -1669,19 +1669,19 @@ x_tip10:                        ; (robo_sprites, D = r_place + n_robo) the other
         ld (t_place),a
         ld a,(SW_SV)
         or a
-        jp nz,xtp_pl
+        jp nz,xtp_no
         ld a,(spr_hb)
         cp SPD_W3B
-        jp nz,xtp_pl
+        jp nz,xtp_no
         ld a,(db_blk+DR_NROWS)
         or a
-        jp z,xtp_pl
+        jp z,xtp_no
         ld a,(db_blk+DB_LEN+DR_NROWS)
         or a
-        jp z,xtp_pl
+        jp z,xtp_no
         ld a,(n_robo)
         cp 2
-        jp c,xtp_pl
+        jp c,xtp_no
         ld a,(r_comp)
         call rec_of             ; B = n, HL -> m (his record at 8000h)
         inc hl                  ; -> the first entry: dy, dx, bank, offset, link
@@ -1728,7 +1728,7 @@ xtp3:
         ld a,d
         sub e
         cp 16
-        jr c,xtp_pl             ; another entry within its 16 columns: none
+        jp c,xtp_no             ; another entry within its 16 columns: none
         ld a,(t_place)
         ld c,a
         add a,a
@@ -1740,7 +1740,7 @@ xtp3:
         add hl,de
         ld a,(hl)
         or a
-        jr nz,xtp_pl            ; (a pair's: none)
+        jp nz,xtp_no            ; (a pair's: none)
         ld a,c
         add a,a
         add a,a
@@ -1748,11 +1748,11 @@ xtp3:
         ld h,sat_buf/256
         ld a,(hl)               ; its row's y
         call cp_hide
-        jr z,xtp_pl
+        jp z,xtp_no
         inc a                   ; its first line
         call band_max           ; the most sprites on its 16 lines (0: under 9 on each)
         cp 9
-        jr c,xtp_pl
+        jp c,xtp_no
         ld a,(t_place)
         ld c,a
         ld a,(n_robo)
@@ -1789,6 +1789,17 @@ xtp_pl:
         ld d,a
         ld a,FAR_BANK
         jp mapa
+xtp_no:                         ; (F7j6) the rule does not fire: robo_sprites' own `ld bc,0 / call en_passf`, exactly
+        xor a                   ; as before F7j5 (en_pass's B 0, FAR's code): t_place 0 again, D = r_place + n_robo
+        ld (t_place),a          ; again, FAR mapped and en_pass jumped to (msx/robocop.asm kb_map); en_pass returns
+        ld a,(r_place)          ; to robo_sprites
+        ld hl,n_robo
+        add a,(hl)
+        ld d,a
+        ld bc,0
+        ld hl,en_passf
+        ld a,FAR_BANK
+        jp kb_map
 xtp_s:
         cp 00Eh
         ret z

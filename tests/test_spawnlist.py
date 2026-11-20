@@ -1,5 +1,6 @@
 """The spawn record (tools/spawnlist.py, F5a's a6: docs/F5_DESIGN.md 5.1): its 17 bytes, the format check of
 tools/mkrom.py, and the Makefile making every map's list."""
+import os
 import struct
 import subprocess
 import sys
@@ -109,9 +110,9 @@ class SpawnRecordTests(unittest.TestCase):
         self.assertTrue(mk and "--diff hard" in mk[0])
 
     def test_the_arcades_lists(self):
-        prog = ROOT / "build" / "arcade" / "maincpu.bin"
-        if not prog.exists():
-            self.skipTest("no build/arcade/maincpu.bin (the arcade's program is never committed)")
+        prog = Path(os.environ.get("BUILD") or ROOT / "build") / "arcade" / "maincpu.bin"
+        if not prog.exists():                           # (the build tree's, BUILD else build/, like the conversions)
+            self.skipTest("no arcade/maincpu.bin in the build tree (the arcade's program is never committed)")
         data = prog.read_bytes()
         for stage in range(1, 8):
             at = struct.unpack_from(">I", data, spawnlist.SPAWN_TABLE + 4 * (stage - 1))[0]
