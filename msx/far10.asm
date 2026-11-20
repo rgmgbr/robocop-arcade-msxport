@@ -25,6 +25,10 @@ j_q_turn10:  jp x_q_turn10      ; (F7j; msx/enemies.asm sp_turn through f10c) th
         if j_q_turn10-q_turn10
         error "msx/far10.asm: j_q_turn10 is not msx/equ.inc's q_turn10"
         endif
+j_flg10:     jp x_flg10         ; (F7j4; msx/robosprites.asm rs_rm through kb_far) the effects give way first
+        if j_flg10-flg10
+        error "msx/far10.asm: j_flg10 is not msx/equ.inc's flg10"
+        endif
 b4die10:                        ; (F7h2) map 4's boss set's death script, read at 8000h by msx/boss4.asm bl_step (FAR11):
                                 ; a pair a row: its ticks, t + 1 ($50BC: F2,t, the explosion kind 2; obj_step6 reads the
                                 ; next pair a tick after its count reaches 0: t + 1 ticks a pair, measured in MAME by F7h3),
@@ -1639,4 +1643,56 @@ qdf4:
         and (hl)
         ld (hl),a
         ld a,c
+        ret
+
+; --- (F7j4) the table's 32: the effects give way before a character's row (the user's decision, 2026-11-20)
+x_flg10:                        ; (robo_sprites rs_rm, b_room set) the enemies' rows after the budget's cuts over
+        ld ix,e_nb              ; b_room (bud32 had no pair left to cut, no split holds them): his muzzle flash
+        call rows_sum           ; goes first (his composition without it: the rifle's flash is up to 9 rows), then
+        ld hl,b_room            ; a slot that holds an effect (the wheels, an explosion: x_en_room's kinds), each
+        cp (hl)                 ; time with his rows, the budget and the room made again (robo_sprites rsm0); then
+        jr z,xfg_en             ; x_en_room as before (a dying enemy gives way for rows that still do not fit). The
+        jr c,xfg_en             ; projectiles have item D. A picture within the 32 never comes here (maps 1 and 2:
+        ld a,(r_flh)            ; only where a character's row would be lost)
+        or a
+        jr z,xfg_fx
+        xor a
+        ld (r_flh),a            ; (the picture's flash latch: x_cad_set clears it at the next burst)
+        call robo_frames_comp
+xfg_re:
+        xor a                   ; (one table again, as at robo_sprites' start)
+        ld (SW_SV),a
+        ld (SW_MODE),a
+        ld (SW_PASS),a
+        pop hl                  ; (rs_rm's return: robo_sprites goes on from rsm0)
+        jp rsm0
+xfg_fx:
+        ld hl,sl_blk+SL_LEN     ; slot 1, then slot 0 (or the hostage's owner: x_en_room's order)
+        ld de,db_blk+DB_LEN
+        call xfg_one
+        jr z,xfg_re
+        ld hl,(db_own0)
+        ld de,db_blk
+        call xfg_one
+        jr z,xfg_re
+xfg_en:
+        jp en_room
+xfg_one:                        ; HL -> a slot's block, DE -> its draw block: Z when it held an effect (now gone,
+        ld a,(hl)               ; as x_en_room lets one go)
+        or a
+        jr z,xfg_no
+        inc hl
+        ld a,(hl)               ; (en_type)
+        dec hl
+        cp 006h
+        jr z,xfg_yes
+        cp 00Eh
+        jr nz,xfg_no
+xfg_yes:
+        xor a
+        ld (hl),a
+        ld (de),a
+        ret
+xfg_no:
+        or 1
         ret

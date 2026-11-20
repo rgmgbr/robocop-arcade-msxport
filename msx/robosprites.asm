@@ -368,7 +368,8 @@ rs_room:
         add a,SB_ROWS
         ld (b_room),a
 rs_rm:
-        call en_room            ; (a dying enemy gives way when the rows cannot all be drawn: ram2.asm)
+        ld hl,flg10             ; (F7j4) over the 32: the effects give way first (msx/far10.asm x_flg10; it ends
+        call kb_far             ; in en_room: a dying enemy gives way when the rows cannot all be drawn, ram2.asm)
         call sw_plan_go         ; (cf4b) the split's line; NZ: none, the 32's cuts made: the room again
         jr nz,rs_room
         ld hl,(en_cut)          ; the enemies' rows again when a pair was cut, a slot gave way or they pass
