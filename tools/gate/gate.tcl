@@ -408,7 +408,40 @@ proc gt_shown {name} {
     debug remove_bp $::gt_bps($name)
     unset ::gt_bps($name)
     rg_dump [file join $::GT_OUT dumps $name]
+    gt_cmd_end [file join $::GT_OUT dumps $name]
     lappend ::gt_dumped "$name [format %.3f [machine_info time]] map [B st_map] round [B st_round] flow [B flow]"
+}
+# (F7j4) An HMMM running at vh_applied is one the VBL's handler stopped and issued again (R#18/R#23 never change while
+# a command runs: msx/vdp.asm cmd_stop). It ends in the blanking, long before the beam reaches the play field, so the
+# picture shown holds its result: the dump's VRAM gets it (the copy from R#32-R#45 as they read now: the rows still
+# to do, or all of them again; a copy is the same either way). F7j4 traced the Expert's picture 514 (seed 31): the
+# PV job's copy onto the page shown, caught half done at the VBL, its bullet's 7 lines not yet written.
+proc gt_cmd_end {prefix} {
+    if {!([debug read "VDP status regs" 2] & 1)} return
+    set r {}
+    for {set k 32} {$k <= 46} {incr k} { lappend r [debug read "VDP regs" $k] }
+    gt_cmd_apply $prefix $r
+}
+proc gt_cmd_apply {prefix r} {
+    lassign $r sxl sxh syl syh dxl dxh dyl dyh nxl nxh nyl nyh clr arg cmd
+    if {($cmd & 0xF0) != 0xD0 || ($arg & 0x0C)} return
+    set sx [expr {$sxl | ($sxh & 1) << 8}]; set sy [expr {$syl | ($syh & 3) << 8}]
+    set dx [expr {$dxl | ($dxh & 1) << 8}]; set dy [expr {$dyl | ($dyh & 3) << 8}]
+    set nx [expr {$nxl | ($nxh & 1) << 8}]; set ny [expr {$nyl | ($nyh & 3) << 8}]
+    if {$nx == 0} { set nx 512 }
+    if {$ny == 0} { set ny 1024 }
+    set n $nx
+    if {$n > 256 - $sx} { set n [expr {256 - $sx}] }
+    if {$n > 256 - $dx} { set n [expr {256 - $dx}] }
+    set n [expr {$n / 2}]
+    if {$n <= 0} return
+    set f [open $prefix.vram rb]; set v [read $f]; close $f
+    for {set j 0} {$j < $ny} {incr j} {
+        set s [expr {(($sy + $j) & 1023) * 128 + $sx / 2}]
+        set d [expr {(($dy + $j) & 1023) * 128 + $dx / 2}]
+        set v [string replace $v $d [expr {$d + $n - 1}] [string range $v $s [expr {$s + $n - 1}]]]
+    }
+    set f [open $prefix.vram wb]; puts -nonewline $f $v; close $f
 }
 proc gt_dump_name {tag t} {
     if {$t == int($t)} { return "${tag}_[format %03d [expr {int($t)}]]" }

@@ -4522,3 +4522,15 @@ reference there: caused by F6d's build, mechanism not found; for the main thread
   line 194, but no VDP command wrote there (ticks 511-515); the cause in msx/pvdp.asm is not pinned.
 - **Gate:** not run (the build is F7j2's, byte for byte); make test 123, OK, 4 skipped.
 
+
+**F7j4 (2026-11-20): the three one-picture faults** (build/archive/m2/f7/f7j4.md).
+- **The table's 32: the effects give way first (V; the user's decision of 2026-11-20).** msx/far10.asm x_flg10 (from
+  robo_sprites' rs_rm through kb_far, before en_room): when the enemies' rows after every cut still pass the room, his
+  muzzle flash goes first (his composition without it, his rows, the budget and the room made again from rsm0), then a
+  slot that holds an effect (the wheels, an explosion), then x_en_room as before. Every map; a picture within the 32
+  never comes there. The FS-A1GT's 787 (seed 33): main 20 + 12 of 13 rows (the thug's last lost), now 13 + 14, exact.
+- **The Expert's 514 (V): no fault in msx/pvdp.asm.** The PV job for that picture ran at tick 516, just before the VBL;
+  its last copy (the scratch onto the page about to be shown, 48x22) was stopped by the VBL's handler (R#18/R#23 rule)
+  and issued again, so the dump at vh_applied caught its bullet's 7 lines unwritten (F7j3's trace window ended at 515).
+  The copy ends in the blanking. tools/gate/gate.tcl gt_cmd_end puts a running HMMM's copy into the dump's VRAM; the
+  dump completed so is exact.
