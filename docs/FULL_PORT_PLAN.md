@@ -4563,5 +4563,8 @@ reference there: caused by F6d's build, mechanism not found; for the main thread
 - tests/test_spawnlist.py test_the_arcades_lists reads the build tree's arcade/maincpu.bin (BUILD, else build/), as
   the conversions' tests do: make test 123 OK, 4 skipped with python3 (the numpy tests, as on main), none with the
   shared venv.
-- The gate against ref_f7j: gate 23 ok and x_m5 ERROR (no end after 900 s: the HB-F1XDJ's run never reached map 5),
-  cheat 4, front 5, rec base 8, play a1 n 8 ok; report.py cannot judge (no x_m5 holds log). Not judged.
+- The gate against ref_f7j: x_m5 stalled once (no end after 900 s: the emulation stopped at 89 s in the bonus
+  round, its log identical to a second run's that ended ok, now in OUT); all lists ok. report.py: 21 PASS, 4 FAIL,
+  5 parted at known VDP gates. Map 1: p_m1_051.1 shows an enemy bullet the model draws (tier 2) and the table lacks,
+  the same kind as F7j5's c_m1_075.1; cause not found. The FS-A1GT window walk: 280 of 280 exact; the stack 277
+  bytes deep (STK_DEEP 311). Not merged.
