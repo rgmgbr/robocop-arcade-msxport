@@ -825,7 +825,8 @@ xst1:
         call sat_rows
         ld a,216
         out (VDP_DATA),a
-        ret
+        ld hl,tipc10            ; (F7j5) the rifle's tip's colour rows at its place (msx/far10.asm x_tipc10)
+        jp kb_far
 
 sat_rows:                       ; the table's rows in its order, by sat_seg (to the VDP, or a split's modes)
         ld bc,0E01h             ; the explosions' rows
@@ -849,6 +850,11 @@ sat_rows:                       ; the table's rows in its order, by sat_seg (to 
         call sat_seg
         ld bc,1                 ; the other enemies'
         call en_pass
+        ld a,(r_tip)            ; (F7j5) his rifle's tip after them: the characters' last row (msx/far10.asm x_tip10)
+        ld l,e
+        ld h,sat_buf/256
+        ld c,VDP_DATA
+        call sat_seg
         pop hl
         ld a,(n_s1)             ; tier 2's
         ld b,a

@@ -190,3 +190,7 @@ x_end+*
 # (b6) map 2's record count st_sn (68 -> 78: the van's ten children, records 68-77 of tools/spawnlist.py VAN_CHILDREN,
 # taken by msx/van.asm only): the list's length, on purpose; the walk itself (sp_idx) stays compared
 st_sn
+
+# (F7j5) the rifle's tip's state and place (msx/far10.asm x_tip10): set again each picture before its writers read them
+# (r_tip and t_place: ck_arm+1, ck_arm+2, free bytes until F7j5)
+@ck_arm+1..ck_arm+2
