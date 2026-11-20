@@ -557,14 +557,15 @@ sdi1:
         ld a,b
         or c
         jp z,sdi_none
-        ld de,SO_LEN
+        ld de,SO_LEN            ; (F7s1: the next set bit found in registers, 47 T a clear bit against
+        ld a,(sdi_k+1)          ; 92: BC is not 0, so a set bit ends the walk)
+sdi1z:
         add ix,de
-        ld hl,sdi_k+1
-        inc (hl)
+        inc a
         srl b
         rr c
-        jr nc,sdi1
-        ld a,(sdi_k+1)          ; its state
+        jr nc,sdi1z
+        ld (sdi_k+1),a          ; its state
         ld hl,H_BLK+SDO_ST
         add a,l
         ld l,a
