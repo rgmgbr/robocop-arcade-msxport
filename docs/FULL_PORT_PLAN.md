@@ -3864,6 +3864,25 @@ cache reads 24.3M.
   the tag's two digits differ from TAG=93). It carries F7r and F7r2, with the rifle's and aim-up previews and the
   flash question.
 
+**F6d MERGED (2026-11-19, the main thread's review): e76cea7.** The user's report on test116 ("somente os alvos
+superiores ficaram desenhados. todos os outros ficaram bugados"; F6c had been narrowed to the plates by my misreading
+of "placas"): every target in slots 0-14 is drawn by the VDP from the atlas with all its colours (F6c's method
+extended); F6's sprites were one colour a line, the floor targets 37 % of their pixels wrong (the "blue blocks"), the
+window figures 48 %, the burst 44 %. Sprites are off in the round (R#8); the atlas holds 73 pictures in 138 lines; BON
+keeps its 6 banks. The real spend: 145 calls, output 0.19M, cache writes 2.33M (a 6.3-hour run), cache reads 27.2M.
+- Main's builds after the merge are the gate's: game_test93.rom 9557fa42..., game_test93_cheat.rom 678ddab9....
+  `make test` 123 OK (4 skipped).
+- The round's speed, the same course (the random value forced, no shooting): the Expert 19.44 to 19.22 pictures a
+  second, the HB-F1XDJ 19.45 to 19.17; the longest gaps unchanged.
+- **The gate:** FAIL, 27 PASS, 3 FAIL, 0 parted, judged: every frames row exact, the eight same-logic replays equal
+  with the same times; speed and stops on map 3's whole-course runs after the bonus round (as F6c's); **open: the
+  FS-A1GT's map 3 split writes 18 VDP ticks later than ref_f7r2's (tolerance 12)**, not seen in main's test116 on the
+  same run, the split present in every frame, its mechanism not found: F6e.
+
+  **GATE REF NOW `ref_f6d_omsx22.tsv`** (F6d's candidate; its turbo R map 3 split rows carry the open shift: F6e
+  compares them with ref_f7r2's).
+- **Open (look):** a locked target is the round's flat green silhouette (the arcade's shades of green all map to one).
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
