@@ -4432,3 +4432,8 @@ one course for both ROMs (the random word forced, no shots): the Expert 19.44 to
 HB-F1XDJ 19.45 to 19.17, the longest gap 6 VBLs in both; with shots (the runs part at the hits) the Expert 22.90 to
 22.15, the HB-F1XDJ 21.64 to 22.03, the FS-A1GT 28.65 to 28.88, C-BIOS MSX2+ 21.64 to 22.03, the longest gap 9-10
 to 7 VBLs on the Z80 machines. The repacked build: 0 of 710 dumps differ on the four machines (3,488 targets).
+F6d's gate (a085225, against ref_f7r2_omsx22.tsv; report build/archive/m2/f6/f6d.md): FAIL as printed, 27 PASS, 3
+FAIL, 0 parted; every same-logic replay equal over every tick. FAIL: Speed and Stops on the full courses' map 3
+after the bonus round (108.4-149.4 s, as F6c's), and the R800's split in the turbo R's map 3 run: every write 18
+VDP ticks later than the reference (tolerance 12; the split in every frame), while main's test116 matches the
+reference there: caused by F6d's build, mechanism not found; for the main thread to judge before a merge.
