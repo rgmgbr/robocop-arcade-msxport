@@ -4475,3 +4475,8 @@ reference there: caused by F6d's build, mechanism not found; for the main thread
   tick 389 in every walk, fired, was shot, and RoboCop took weapon 3; nothing dropped or expired; 579 dense dumps, 576
   exact, 3 not (11, 79 and 127 pixels, not explained). The slabs, now in their order behind thugs 10-12, did not roll
   before x 1490 in these walks.
+- **Gate (once, against ref_f6d_omsx22.tsv, base game_test93.rom 9557fa42 and its cheat build 678ddab9): FAIL, 25 PASS,
+  3 FAIL (speed, the V9938's holds, stops), 2 parted** (e_n1 at tick 440 at bm_on, x_n1 at 557 at sp_q+20): every list
+  ran ok. Same logic holds wherever compared (map 1-3 and 5 replays); the hooks' few T-states move the VBL phase: e_n1
+  +0.43 % to its parting, e_n3 +3.11 % (the same ticks to 844, then 2 VBLs more every other tick), x_n5 +0.56 %, the
+  others within +-0.25 %. Not judged mergeable here: build/f7j/gate/ref_candidate.tsv saved for the main thread.
