@@ -3885,6 +3885,25 @@ keeps its 6 banks. The real spend: 145 calls, output 0.19M, cache writes 2.33M (
 - **test117 sent** (2026-11-19): build/msx/ROBOCOP_ARCADE_test117.ROM 28868e54..., its cheat ROM acb33f30... (TAG=117:
   the tag's two digits differ from TAG=93), with the targets' previews.
 
+**F7j MERGED (2026-11-20, the main thread's review): d726ecc.** The user's report on test116 ("o inimigo com o fuzil nao
+apareceu no mapa 4. ele precisa aparecer de qualquer jeito") and rule ("ele deve ser o primeiro na fila do jogo. o
+resto vai aparecendo na ordem"). The cause (V): the street queue held 8 and dropped its oldest (sq_push), and records
+expired at 256 px; while a slab held the street slot the sniper's record 29 was dropped. Now, on map 4, no street
+record is dropped or expires, the sniper comes at once into the street slot (the actor it displaces is parked and
+comes back), the bike goes to the queue's head. The sniper came at tick 389 and gave the rifle on all four machines.
+F7j, F7j2 and F7j3 (three fresh agents): 116 + 88 + 72 calls.
+- **Accepted:** the hooks' T-states (sp_turn's gated call, 30 T a tick the street slot is free) move the gate's
+  courses on maps 1, 3 and 5 (e_n1 +0.430 %, e_n3 +3.108 % from tick 844 by the cadence, x_n5 +0.560 %); F7j2's build
+  without them (k3) gives 0.000 % on all eight. Map 1's shift lies in the band earlier merges took; map 3 is a stand-in.
+- **Known, to fix (F7j4, decided):** the sprite table full with the rifle and both enemy slots (33 rows for 32: a
+  thug's row lost for a picture; in main since F7r): the effects give way first, never a character's row; an item D
+  bullet recorded as drawn but not drawn (the Expert, one picture); the FS-A1GT's picture 811 (cause unknown).
+- **Not done:** the slab's own home (a VDP mover); the slabs now come in their order behind the thugs.
+- Main's builds after the merge are F7j2's gate's: game_test93.rom 99bf8966..., game_test93_cheat.rom 14460278....
+  `make test` 123 OK (4 skipped).
+
+  **GATE REF NOW `ref_f7j_omsx22.tsv`** (F7j2's candidate).
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
