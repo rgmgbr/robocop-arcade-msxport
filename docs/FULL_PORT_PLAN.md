@@ -4458,3 +4458,46 @@ FAIL, 0 parted; every same-logic replay equal over every tick. FAIL: Speed and S
 after the bonus round (108.4-149.4 s, as F6c's), and the R800's split in the turbo R's map 3 run: every write 18
 VDP ticks later than the reference (tolerance 12; the split in every frame), while main's test116 matches the
 reference there: caused by F6d's build, mechanism not found; for the main thread to judge before a merge.
+
+**F7j (2026-11-19): map 4's street queue, the rifle sniper first** (build/archive/m2/f7/f7j.md).
+- **The cause (V, main's code: its cheat lab ROM is game_test93_cheat.rom byte for byte; four machines, the same walk):**
+  the street queue holds SP_WAIT 8 and drops its oldest when full. While the junk slabs 21 and 22 held the street slot,
+  records 23-26, 29 (the sniper, at tick 520), 31, 34, 35, 38, 41 and 42 were dropped; records 11-13 expired (the 256 px
+  rule). The sniper never came.
+- **Done (map 4 only: a map whose type bank plays $0F):** no street record is dropped nor expires. Past the queue's 8 a
+  record waits by index (q_def), moved into the queue lowest first as it frees, its camera word its trigger x - 512 (it
+  comes from its edge). The bike goes to the head and keeps the others behind it. The sniper comes at once when its
+  record is read; the street slot's actor (not a hostage's taker, not the bike) is parked whole and comes back at its
+  place in the view the moment the slot frees, before the queue. The fixed code: two gated calls into RAMX shims
+  (msx/ramx.asm qx_push, qx_turn; FAR10 x_q_push10, x_q_turn10), the expiry's test moved into RAM2's last 11 bytes
+  (q_exp), sl_copy trimmed to the 41 LDIs it runs (14 bytes; no T-state changed).
+- **Not done: the slab's own home.** A sprite home cannot hold 8 a line (RoboCop 4, a street enemy 3, the slab 3); it
+  needs a VDP mover of its own (picture, VRAM, job, the other VDP objects): a step of its own.
+- **Checks:** the Expert, the HB-F1XDJ, the FS-A1GT, the C-BIOS MSX2+ (random power-on RAM, no pokes): the sniper came at
+  tick 389 in every walk, fired, was shot, and RoboCop took weapon 3; nothing dropped or expired; 579 dense dumps, 576
+  exact, 3 not (11, 79 and 127 pixels, not explained). The slabs, now in their order behind thugs 10-12, did not roll
+  before x 1490 in these walks.
+- **Gate (once, against ref_f6d_omsx22.tsv, base game_test93.rom 9557fa42 and its cheat build 678ddab9): FAIL, 25 PASS,
+  3 FAIL (speed, the V9938's holds, stops), 2 parted** (e_n1 at tick 440 at bm_on, x_n1 at 557 at sp_q+20): every list
+  ran ok. Same logic holds wherever compared (map 1-3 and 5 replays); the hooks' few T-states move the VBL phase: e_n1
+  +0.43 % to its parting, e_n3 +3.11 % (the same ticks to 844, then 2 VBLs more every other tick), x_n5 +0.56 %, the
+  others within +-0.25 %. Not judged mergeable here: build/f7j/gate/ref_candidate.tsv saved for the main thread.
+
+**F7j2 (2026-11-20): F7j's open items** (build/archive/m2/f7/f7j2.md; no code change).
+- **The timing on maps 1, 2, 3 and 5 (V):** F7j with only its three fixed-code sites put back to main's instructions
+  replays all 8 same-logic records with the base's time at every tick (e_n1 and x_n1 no longer part), so the gate's pace
+  shift is the hooks' T-states alone (sp_turn's 30 T every tick the street slot is free). Not made free: an equal-T
+  sp_turn block needs 9 fixed-code bytes more than the cheat build has, and the push and q_exp need their own.
+- **The three inexact dumps:** all bitmap pixels (unchanged with the sprites off): a VDP-drawn bullet missing on the
+  Expert (pv_slot 6 marked drawn), figure-like pixels at the street thug's place on the FS-A1GT. Cause not found.
+- **Gate (once, ref_f6d_omsx22.tsv): FAIL, 25 PASS, 3 FAIL, 2 parted, as F7j's;** candidate build/f7j2/gate/ref_candidate.tsv.
+
+**F7j3 (2026-11-20): the sniper step's picture faults traced** (build/archive/m2/f7/f7j3.md; no code change).
+- **The FS-A1GT's 787 (V):** not a bitmap fault. The picture needs 33 sprite rows (RoboCop 20 with weapon 3, the up-high
+  thrower 6 and the street thug 7, every enemy pair cut); the table holds 32, the budget has nothing left to cut and no
+  split table runs on map 4, so the thug's last row is not written. Fix pending a decision: the split table on map 4, or
+  which element gives way.
+- **The FS-A1GT's 811:** 28 rows, not the same cause; not traced. **The Expert's 514 (V):** pv_slot 6 says drawn at page
+  line 194, but no VDP command wrote there (ticks 511-515); the cause in msx/pvdp.asm is not pinned.
+- **Gate:** not run (the build is F7j2's, byte for byte); make test 123, OK, 4 skipped.
+
