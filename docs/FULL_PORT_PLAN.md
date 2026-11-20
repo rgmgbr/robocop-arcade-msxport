@@ -4568,3 +4568,9 @@ reference there: caused by F6d's build, mechanism not found; for the main thread
   5 parted at known VDP gates. Map 1: p_m1_051.1 shows an enemy bullet the model draws (tier 2) and the table lacks,
   the same kind as F7j5's c_m1_075.1; cause not found. The FS-A1GT window walk: 280 of 280 exact; the stack 277
   bytes deep (STK_DEEP 311). Not merged.
+- F7j4's flash rule only with the rifle (the main thread's decision): msx/far10.asm x_flg10 first tests spr_hb against
+  SPD_W3B and otherwise jumps to en_room, rs_rm's path before F7j4. It had fired 21 times on p_m1's map 1 course
+  with weapon 1, the first 3 ticks before p_m1_051.1. On the gated build: map 1's frames 61 of 61 exact, every
+  frames row passes; the FS-A1GT walk 280 of 280 exact (787's flash, 805-813's tip); the gate 23 PASS, 3 FAIL
+  (speed, holds, stops: rows of courses parted from the reference), 4 parted at bm_on; the stack 281 bytes deep.
+  FAR10 7,793 (399 free); the fixed code unchanged.
