@@ -22,11 +22,11 @@
 ; size), TARGET's and PERFECT SHOOTER!'s colour cycles (static).
 ;
 ; The picture (tools/msxbonus.py): pages 0 and 1 shown in turn, page 2 the clean screen (the copies' source),
-; page 3 the atlas (the gun, the glyphs) from line 768 and the sprite tables at 1E000h (two sets, as the game's:
-; the attributes and colours by the shown page; the patterns shared at 1F000h, uploaded once). The targets in
-; sprites (a layer, a colour a line; the locked one green), but the plates (family 1, F6c: drawn by the VDP from the
-; atlas with all their colours, plt_off and plt_draw); the gun (LMMM, TIMP), the crosshair's two lines and the
-; lock box drawn by the VDP into the page being built, restored from page 2 two pictures later. The texts and
+; page 3 the atlas from line 768 (the gun, the glyphs, the targets' pictures; tools/msxbonus.py) and the sprite
+; tables at 1E000h, unused: the sprites are off (R#8). Every target (the floor targets, the plates, the window
+; figures, the burst: F6c the plates, F6d the others) drawn by the VDP from the atlas with all its colours, palette
+; 15's while locked (tg_off, tg_draw); the gun (LMMM, TIMP), the crosshair's two lines and the lock box drawn by the
+; VDP into the page being built, restored from page 2 two pictures later.
 ; digits drawn into each page as it is built (each page keeps what it holds: bn_dr).
         include "main_labels.inc"
         org FAR_AT
@@ -88,7 +88,6 @@ bn_end:    equ BV+47            ; 1: the round over ($FFB235)
 bn_hon:    equ BV+48            ; HITS shown
 bn_hit2:   equ BV+49            ; page 2's HITS (2)
 bn_rate:   equ BV+51            ; the accumulator's step a VBL
-bn_n:      equ BV+52            ; sprites this picture
 bn_hide:   equ BV+53            ; the objects off (the states 0 and 2)
 BN_R5:     equ BV+54            ; the ISR's R#5
 bn_v0:     equ BV+55            ; the VBL count at the routine's start
@@ -113,8 +112,23 @@ D_BX:      equ 21               ; the lock box (0FFh none)
 D_BY:      equ 22
 bn_dr:     equ BV+56            ; 2 x PG
 bn_cmd:    equ BV+140           ; 15: a VDP command (BV+140 .. 154)
-bn_sat:    equ BN+0200h         ; 129: the attributes being built
-bn_scl:    equ BN+0280h         ; 512: their colours
+NT:        equ 15               ; the targets' slots (0-14)
+bn_dl:     equ BN+0200h         ; 161: while a picture is built, the dirty list (a count, then x0, x1, y0, y1 a
+                                ; rectangle: 40 at most; 34 at most in use: the gun, the lines, the box, 2 x 15)
+bn_pn:     equ BN+02A4h         ; 15 x 5: the targets now (picture, x, x's high, line, changed)
+bn_prec:   equ BN+02F0h         ; 2 x 15 x 4: the targets drawn in each page (picture or 0FFh, x, x's high, line)
+bn_r:      equ BN+0368h         ; 4: a rectangle (x0, x1, y0, y1)
+bn_s:      equ BN+036Ch         ; 2: its picture's place in the atlas (x, line)
+bn_rp:     equ BN+036Eh         ; 2
+bn_pp:     equ BN+0370h         ; 2
+bn_px:     equ BN+0372h
+bn_pxh:    equ BN+0373h
+bn_py:     equ BN+0374h
+bn_pe:     equ BN+0375h
+bn_pw:     equ BN+0376h
+bn_ph:     equ BN+0377h
+bn_pdy:    equ BN+0378h
+bn_pz:     equ BN+0379h         ; 1: no target drawn in this page and none live (tg_draw returns at once)
 TX_PLAYER: equ 1
 TX_READY:  equ 2
 TX_GO:     equ 4
@@ -123,28 +137,10 @@ TX_TGT:    equ 16               ; TARGET nn% HIT, with its digits
 TX_PTS:    equ 32               ; BONUS POINTS =, with the points
 TX_PERF:   equ 64
 TX_TGTH:   equ 128              ; the HUD's TARGET
-SPRB:      equ BN_SPR/8192      ; the sprites' bank in the blob, read at 8000h
-SPR_AT:    equ 08000h+BN_SPR-SPRB*8192
-BOX_AT:    equ 08000h+BN_BOX-SPRB*8192
-PAT_AT:    equ 08000h+BN_PAT-SPRB*8192
-COL_AT:    equ 08000h+BN_COL-SPRB*8192
-PT_AT:     equ 08000h+BN_PT-SPRB*8192     ; the plates' pictures (tools/msxbonus.py)
-bn_prec:   equ BV+156           ; 2 x 18 (to BN+0200h): the plates drawn in each page, 3 bytes a plate (its picture
-                                ; 0-23 or 0FFh, x, line)
-bn_dl:     equ bn_sat           ; while a picture is built, before pic_spr makes the attributes there: the dirty
-                                ; list (a count, then x0, x1, y0, y1 a rectangle: 15 at most)
-bn_pn:     equ bn_sat+61        ; 6 x 4: the plates' pictures now (picture, x, line, changed)
-bn_r:      equ bn_sat+85        ; 4: a rectangle (x0, x1, y0, y1)
-bn_s:      equ bn_sat+89        ; 2: its picture's place in the atlas (x, line)
-bn_rp:     equ bn_sat+91        ; 2
-bn_pp:     equ bn_sat+93        ; 2
-bn_px:     equ bn_sat+95
-bn_py:     equ bn_sat+96
-bn_pe:     equ bn_sat+97
-bn_pw:     equ bn_sat+98
-bn_pdy:    equ bn_sat+99
-bn_pz:     equ bn_sat+100       ; 1: no plate drawn in this page and none live (plt_draw returns at once)
-PAL_AT:    equ 08000h+BN_PAL-SPRB*8192
+TABB:      equ BN_TAB/8192      ; the tables' bank in the blob (the boxes, the pictures), read at 8000h
+BOX_AT:    equ 08000h+BN_BOX-TABB*8192
+PT_AT:     equ 08000h+BN_PT-TABB*8192     ; the targets' pictures (tools/msxbonus.py)
+PAL_AT:    equ 08000h+BN_PAL-TABB*8192
 ATL_Y:     equ 768              ; the atlas's first line
 GL_Y:      equ ATL_Y+48         ; its glyphs'
 GREEN2:    equ BN_GREEN*17
@@ -204,7 +200,7 @@ xb2:
         xor a
         call vc_clr
         call bn_idle
-        ld hl,BN_BG             ; page 2: the screen; page 3: the atlas; the patterns
+        ld hl,BN_BG             ; page 2: the screen; page 3: the atlas
         ld de,212*128
         ld a,4
         ld bc,0
@@ -213,11 +209,6 @@ xb2:
         ld de,ATL_H*128
         ld a,6
         ld bc,0
-        call bn_up
-        ld hl,BN_PAT
-        ld de,BN_COL-BN_PAT
-        ld a,7
-        ld bc,03000h
         call bn_up
         ld a,7                  ; both attribute tables empty
         ld hl,02E00h
@@ -351,7 +342,7 @@ bn_type:                        ; HL -> RTX_BONUS's word: its text typed on page
         xor a
         call vc_clr
         call bn_idle
-        ld a,BON_BANK+SPRB
+        ld a,BON_BANK+TABB
         jp map8
 
 bn_init:                        ; the round's start (bonus_run's set-up: msx/far9.asm's state 0.0 does the rest)
@@ -386,10 +377,12 @@ bi1:
         call bi_pg
         ld ix,bn_dr+PG
         call bi_pg
-        ld hl,bn_prec           ; no plate drawn in either page
-        ld b,12
+        ld hl,bn_prec           ; no target drawn in either page
+        ld b,2*NT
 bi3:
         ld (hl),0FFh
+        inc hl
+        ld (hl),0
         inc hl
         ld (hl),0
         inc hl
@@ -412,7 +405,7 @@ bi2:
         ld (bn_hon),a
         ld a,(vbl_count)
         ld (bn_lv),a
-        ld a,BON_BANK+SPRB
+        ld a,BON_BANK+TABB
         jp map8
 bi_pg:
         xor a
@@ -1937,15 +1930,14 @@ bn_pic:
         jr z,bp0
         ld ix,bn_dr+PG
 bp0:
-        call plt_off            ; the plates whose picture changed, back from page 2; the dirty list
+        call tg_off             ; the targets whose picture changed, back from page 2; the dirty list
         call pic_off            ; the objects drawn two pictures ago, back from page 2
         call pic_txt
         call pic_hud
-        call plt_draw           ; the plates (behind the gun, the lines and the box: the arcade's list 4)
+        call tg_draw            ; the targets (behind the gun, the lines and the box: the arcade's list 4)
         ld a,(bn_hide)
         or a
         call z,pic_obj
-        call pic_spr
         ld a,(bn_pgb)
         ld (bn_pg),a
         or a
@@ -2119,23 +2111,26 @@ po3:
         ld d,LB_S+1
         jp rect_bk
 
-; --- the plates (family 1, slots 3-8; F6c): LMMM with TIMP from their pictures in the atlas (all their colours;
-; palette 15's while locked, as bonus_target_sprites ORs $F000), behind to front as the arcade's list 1 (the floor
-; targets and the window figures stay sprites: in front, as slots 9-14 are; slots 0-2 never meet the plates' rows).
-; A page keeps its plates: one is drawn again whole when its picture or place changed (the old one restored from
-; page 2 first), and in part where a rectangle restored or drawn before it in this picture crosses it (the dirty
-; list: the lines' and the lock box's old places, the changed plates' old places and new pictures). The gun's
-; rows (160-199) and the texts in the range (HITS at 112-127, the others while the objects are off) never meet the
-; plates' (our 42-97 on the 68000's rods, x 8-248: MAME's bonus0).
-plt_off:                        ; IX = the page's record (before pic_off)
-        ld hl,bn_prec           ; (nothing to do while no plate is drawn in this page and none is live)
+; --- the targets (slots 0-14: the window figures 0-2, the plates 3-8, the floor targets 9-14, the burst in a hit
+; target's slot; F6c the plates, F6d the others: F6's sprites kept one colour a line of their 4-7): LMMM with TIMP
+; from their pictures in the atlas (all their colours; palette 15's while locked, as bonus_target_sprites ORs
+; $F000), clipped to the range (x 0-255, lines 8-199: the floor targets leave it at the left and at the bottom),
+; behind to front in the slots' order (slot 14 in front, as F6's sprites; MAME's captures bonus0 and bonus1 never
+; show two families crossing), before the gun, the crosshair's lines and the lock box (the arcade's list 4 is in
+; front). A page keeps its targets: one is drawn again whole when its picture or place changed (the old one
+; restored from page 2 first), and in part where a rectangle restored or drawn before it in this picture crosses
+; it (the dirty list: the gun's, the lines' and the lock box's old places, the changed targets' old places and new
+; pictures). HITS (x 24-39, lines 112-127) is never crossed by a target in those captures; the other texts in the
+; range come only while the objects are off.
+tg_off:                         ; IX = the page's record (before pic_off)
+        ld hl,bn_prec           ; (nothing to do while no target is drawn in this page and none is live)
         ld a,(bn_pgb)
         or a
         jr z,qf0
-        ld hl,bn_prec+18
+        ld hl,bn_prec+4*NT
 qf0:
-        ld de,3
-        ld b,6
+        ld de,4
+        ld b,NT
 qf0a:
         ld a,(hl)
         inc a
@@ -2145,28 +2140,20 @@ qf0a:
         ld a,(bn_hide)
         or a
         jr nz,qf0b
-        push ix
-        ld ix,bn_slot+3*SL
+        ld hl,bn_slot+S_F
         ld de,SL
-        ld b,6
+        ld b,NT
 qf0d:
-        ld a,(ix+S_F)
+        ld a,(hl)
         and 0A0h
         cp 080h
-        jr nz,qf0e
-        ld a,(ix+S_FAM)
-        dec a
-        jr z,qf0f
-qf0e:
-        add ix,de
+        jr z,qf0c
+        add hl,de
         djnz qf0d
-        pop ix
 qf0b:
         ld a,1
         ld (bn_pz),a
         ret
-qf0f:
-        pop ix
 qf0c:
         xor a
         ld (bn_pz),a
@@ -2203,7 +2190,7 @@ qf1:
 qf2:
         ld a,(ix+D_BX)          ; the lock box: LB_S + 1 columns from its even x, LB_S lines
         cp 0FFh
-        jr z,qf3
+        jr z,qf2a
         and 0FEh
         ld (hl),a
         inc hl
@@ -2215,6 +2202,29 @@ qf2:
         inc hl
         add a,LB_S-1
         ld (hl),a
+        inc hl
+        inc b
+qf2a:
+        ld a,(ix+D_GW)          ; the gun: D_GW columns from D_GX, D_GH lines from D_GY (the floor targets
+        or a                    ; reach its lines)
+        jr z,qf3
+        ld c,a
+        ld a,(ix+D_GX)
+        ld (hl),a
+        inc hl
+        dec c
+        add a,c
+        jr nc,qf2b
+        ld a,255
+qf2b:
+        ld (hl),a
+        inc hl
+        ld a,(ix+D_GY)
+        ld (hl),a
+        inc hl
+        add a,(ix+D_GH)
+        dec a
+        ld (hl),a
         inc b
 qf3:
         ld a,b
@@ -2224,20 +2234,23 @@ qf3:
         ld a,(bn_pgb)
         or a
         jr z,qf4
-        ld hl,bn_prec+18
+        ld hl,bn_prec+4*NT
 qf4:
         ld (bn_rp),hl
         ld hl,bn_pn
         ld (bn_pp),hl
-        ld ix,bn_slot+3*SL
-        ld b,6
+        ld ix,bn_slot
+        ld b,NT
 qf5:
         push bc
-        call plt_new
-        ld hl,(bn_pp)           ; the plate now: picture, x, line, unchanged
+        call tg_new
+        ld hl,(bn_pp)           ; the target now: picture, x, x's high, line, unchanged
         ld (hl),a
         inc hl
         ld a,(bn_px)
+        ld (hl),a
+        inc hl
+        ld a,(bn_pxh)
         ld (hl),a
         inc hl
         ld a,(bn_py)
@@ -2246,7 +2259,7 @@ qf5:
         ld (hl),0
         ld hl,(bn_pp)
         ld de,(bn_rp)
-        ld b,3
+        ld b,4
 qf6:
         ld a,(de)
         cp (hl)
@@ -2257,32 +2270,27 @@ qf6:
         jr qf9                  ; (as the page holds it)
 qf7:
         ld hl,(bn_pp)           ; changed: the old picture back from page 2, the record the new one
-        inc hl
-        inc hl
-        inc hl
+        ld de,4
+        add hl,de
         ld (hl),1
         ld hl,(bn_rp)
         ld a,(hl)
         cp 0FFh
         jr z,qf8
-        inc hl
-        ld b,(hl)
-        inc hl
-        ld c,(hl)
-        call pl_rect
+        call tg_rect
         call pl_bk
 qf8:
         ld hl,(bn_pp)
         ld de,(bn_rp)
-        ld bc,3
+        ld bc,4
         ldir
 qf9:
         ld hl,(bn_pp)
-        ld bc,4
+        ld bc,5
         add hl,bc
         ld (bn_pp),hl
         ld hl,(bn_rp)
-        ld bc,3
+        ld bc,4
         add hl,bc
         ld (bn_rp),hl
         ld bc,SL
@@ -2291,34 +2299,38 @@ qf9:
         djnz qf5
         pop ix
         ret
-plt_new:                        ; IX = a slot: A = its plate's picture (0-23; 0FFh: none, x and line 0), its top
-        ld a,(bn_hide)          ; left in bn_px, bn_py
-        or a
-        jr nz,qn9
+tg_new:                         ; IX = a slot: A = its target's picture (pid + 60 while locked; 0FFh: none, the
+        ld a,(bn_hide)          ; rest 0), its top left in bn_px, bn_pxh (1: x - 256, a picture crossing the left
+        or a                    ; edge) and bn_py (a line of the range, its top maybe above line 8)
+        jp nz,qn9
         ld a,(ix+S_F)
         and 0A0h
         cp 080h
-        jr nz,qn9
-        ld a,(ix+S_FAM)
-        dec a
-        jr nz,qn9
+        jp nz,qn9
+        ld e,(ix+S_FAM)
+        ld d,0
+        ld hl,fam_base
+        add hl,de
         ld a,(ix+S_FR)
         add a,a
+        add a,(hl)
         bit 6,(ix+S_F)
         jr z,qn1
         inc a
 qn1:
         bit 6,(ix+S_F1)
         jr z,qn2
-        add a,12
+        add a,60
 qn2:
         ld (bn_pe),a
         call pl_tab
         inc hl
         inc hl
-        ld a,(hl)               ; its width
+        ld a,(hl)               ; its width, its lines
         ld (bn_pw),a
         inc hl
+        ld a,(hl)
+        ld (bn_ph),a
         inc hl
         ld e,(hl)               ; dx, dy
         inc hl
@@ -2331,15 +2343,20 @@ qn2:
         ld l,(ix+S_X)
         ld h,(ix+S_X+1)
         add hl,de
-        ld a,h                  ; (within 0-255: the 68000's rods keep them there)
-        or a
-        jr nz,qn9
-        ld a,(bn_pw)
-        dec a
-        add a,l
-        jr c,qn9
         ld a,l
         ld (bn_px),a
+        ld a,h
+        or a
+        jr z,qn3                ; (0-255)
+        inc a
+        jr nz,qn9               ; (right of 255, or left of -256)
+        ld a,(bn_pw)            ; (x - 256: seen while its right edge reaches column 0)
+        dec a
+        add a,l
+        jr nc,qn9
+        ld a,1
+qn3:
+        ld (bn_pxh),a
         ld a,(bn_pdy)
         ld e,a
         rlca
@@ -2354,14 +2371,20 @@ qn2:
         or a
         jr nz,qn9
         ld a,l
-        cp 8
-        jr c,qn9
+        cp 200
+        jr nc,qn9               ; (under the range)
         ld (bn_py),a
+        ld a,(bn_ph)
+        dec a
+        add a,l
+        cp 8
+        jr c,qn9                ; (above the range)
         ld a,(bn_pe)
         ret
 qn9:
         xor a
         ld (bn_px),a
+        ld (bn_pxh),a
         ld (bn_py),a
         dec a
         ret
@@ -2376,26 +2399,66 @@ pl_tab:                         ; A = a picture -> HL -> its entry (atlas x, lin
         ld de,PT_AT
         add hl,de
         ret
-pl_rect:                        ; A = a picture, B = its x, C = its line -> bn_r, bn_s
+tg_rect:                        ; HL -> a record (picture, x, x's high, line) -> bn_r: its rectangle within the
+        ld a,(hl)               ; range (x 0-255, lines 8-199), bn_s: the atlas's place of its top left
+        inc hl
+        ld b,(hl)
+        inc hl
+        ld c,(hl)
+        inc hl
+        ld e,(hl)
+        push de
         push bc
         call pl_tab
         pop bc
+        pop de
         ld a,(hl)
         ld (bn_s),a
         inc hl
         ld a,(hl)
         ld (bn_s+1),a
         inc hl
+        ld d,(hl)               ; D = its width, then its lines
+        inc hl
+        dec c
+        jr nz,qr1
+        ld a,(bn_s)             ; crossing the left edge (x - 256): from column 0, the source 256 - x further
+        sub b
+        ld (bn_s),a
+        xor a
+        ld (bn_r),a
+        ld a,b
+        add a,d
+        dec a
+        jr qr2
+qr1:
         ld a,b
         ld (bn_r),a
-        add a,(hl)
+        add a,d
         dec a
+        jr nc,qr2
+        ld a,255                ; (past column 255)
+qr2:
         ld (bn_r+1),a
-        inc hl
-        ld a,c
-        ld (bn_r+2),a
+        ld d,(hl)
+        ld a,e
+        cp 8
+        jr nc,qr3
+        ld a,8                  ; (above line 8: the source further down)
+        sub e
+        ld hl,bn_s+1
         add a,(hl)
+        ld (hl),a
+        ld a,8
+qr3:
+        ld (bn_r+2),a
+        ld a,e
+        add a,d
         dec a
+        cp 200
+        jr c,qr4
+        ld a,199                ; (past line 199)
+qr4:
         ld (bn_r+3),a
         ret
 pl_bk:                          ; bn_r widened to even columns, back from page 2, into the dirty list
@@ -2433,39 +2496,34 @@ dl_add:                         ; bn_r into the dirty list
         ld bc,4
         ldir
         ret
-plt_draw:                       ; the plates, behind to front
+tg_draw:                        ; the targets, behind to front
         ld a,(bn_pz)
         or a
         ret nz
         ld hl,bn_pn
-        ld b,6
+        ld b,NT
 qd1:
         push bc
         ld a,(hl)
-        inc hl
-        ld b,(hl)
-        inc hl
-        ld c,(hl)
-        inc hl
-        ld e,(hl)
-        inc hl
-        push hl
         cp 0FFh
         jr z,qd4
-        push de
-        call pl_rect
-        pop de
-        ld a,e
+        push hl
+        call tg_rect
+        pop hl
+        push hl
+        ld bc,4
+        add hl,bc
+        ld a,(hl)
         or a
         jr z,qd2
-        ld hl,pl_all            ; changed: whole, and into the dirty list for the plates in front
+        ld hl,pl_all            ; changed: whole, and into the dirty list for the targets in front
         call pl_put
         call dl_add
-        jr qd4
+        jr qd3a
 qd2:
         ld a,(bn_dl)            ; as the page holds it: again where a rectangle of the list crosses it
         or a
-        jr z,qd4
+        jr z,qd3a
         ld b,a
         ld hl,bn_dl+1
 qd3:
@@ -2477,8 +2535,11 @@ qd3:
         add hl,bc
         pop bc
         djnz qd3
-qd4:
+qd3a:
         pop hl
+qd4:
+        ld bc,5
+        add hl,bc
         pop bc
         djnz qd1
         ret
@@ -3219,228 +3280,6 @@ hdo1:
         ld c,0D0h
         jp gl_put
 
-; --- the targets in sprites, into the set of the page built (its attributes and colours)
-pic_spr:
-        ld hl,bn_sat
-        ld de,bn_scl
-        ld a,(bn_hide)          ; (none outside the shooting, as the arcade's bonus_target_sprites)
-        or a
-        jr nz,ps_end
-        ld ix,bn_slot+14*SL
-        ld c,0                  ; (C: the sprites)
-        ld b,15
-ps1:
-        push bc
-        ld a,(ix+S_F)
-        and 0A0h
-        cp 080h
-        call z,spr_one
-        ld bc,-SL
-        add ix,bc
-        pop bc
-        ld a,(bn_n)
-        ld c,a
-        djnz ps1
-ps_end:
-        ld (hl),216             ; (the list's end)
-        ld a,(bn_pgb)           ; the colours (16 a sprite), then the attributes
-        or a
-        ld hl,02C00h
-        jr z,ps2
-        ld hl,02800h
-ps2:
-        push hl
-        ld a,7
-        call vram_ati
-        ld a,(bn_n)
-        or a
-        jr z,ps3
-        ld b,a
-        ld hl,bn_scl
-ps2a:
-        push bc
-        ld bc,16*256+VDP_DATA
-        otir
-        pop bc
-        djnz ps2a
-ps3:
-        pop hl
-        ld de,0200h
-        add hl,de
-        ld a,7
-        call vram_ati
-        ld a,(bn_n)
-        add a,a
-        add a,a
-        inc a
-        ld b,a
-        ld hl,bn_sat
-        ld c,VDP_DATA
-        otir
-        xor a
-        ld (bn_n),a
-        ret
-spr_one:                        ; IX = a slot: its pose's sprites (HL -> bn_sat's next, DE -> bn_scl's next)
-        ld (bn_satp),hl
-        ld (bn_sclp),de
-        ld a,(ix+S_FAM)         ; the pose's record
-        ld e,a
-        ld d,0
-        ld hl,fam_base
-        add hl,de
-        ld a,(ix+S_FR)
-        add a,a
-        add a,(hl)
-        bit 6,(ix+S_F)
-        jr z,so1
-        inc a
-so1:
-        ld l,a
-        ld h,0
-        add hl,hl
-        ld de,SPR_AT
-        add hl,de
-        ld a,(hl)
-        inc hl
-        ld h,(hl)
-        ld l,a
-        add hl,de               ; HL -> its record: n, then n x (dx, dy, pattern word, colour word)
-        ld b,(hl)
-        inc hl
-        inc b
-        dec b
-        jr z,so9
-so2:
-        push bc
-        ld a,(bn_n)
-        cp 32
-        jr nc,so8
-        ld e,(hl)               ; x + dx (16 bits)
-        inc hl
-        ld a,e
-        rlca
-        sbc a,a
-        ld d,a
-        push hl
-        ld l,(ix+S_X)
-        ld h,(ix+S_X+1)
-        add hl,de
-        ld (bn_sx),hl
-        pop hl
-        ld e,(hl)               ; y - 16 + dy
-        inc hl
-        ld a,e
-        rlca
-        sbc a,a
-        ld d,a
-        push hl
-        ld l,(ix+S_Y)
-        ld h,(ix+S_Y+1)
-        add hl,de
-        ld de,-16
-        add hl,de
-        ld (bn_sy),hl
-        pop hl
-        ld c,(hl)               ; the pattern
-        inc hl
-        inc hl
-        ld e,(hl)               ; the colour rows
-        inc hl
-        ld d,(hl)
-        inc hl
-        push hl
-        call spr_put
-        pop hl
-so8:
-        pop bc
-        djnz so2
-so9:
-        ld hl,(bn_satp)
-        ld de,(bn_sclp)
-        ret
-bn_satp:   equ BV+122
-bn_sclp:   equ BV+124
-bn_sx:     equ BV+126
-bn_sy:     equ BV+128
-spr_put:                        ; C = the pattern, DE = the colour rows: one sprite at (bn_sx, bn_sy) if seen
-        ld hl,(bn_sy)           ; (lines -15 .. 199)
-        ld a,h
-        or a
-        jr z,sp1
-        inc a
-        ret nz                  ; (far above)
-        ld a,l
-        cp 0F1h
-        ret c
-        jr sp2
-sp1:
-        ld a,l
-        cp 200
-        ret nc
-sp2:
-        ld hl,(bn_sx)           ; (x -32 .. 255; under 0 with EC)
-        ld b,0
-        ld a,h
-        or a
-        jr z,sp3
-        inc a
-        ret nz
-        ld a,l
-        cp 0E0h
-        ret c
-        add a,32
-        ld l,a
-        ld b,80h
-sp3:
-        push bc
-        push de
-        ld hl,(bn_satp)
-        ld a,(bn_sy)
-        dec a
-        ld (hl),a
-        inc hl
-        ld a,(bn_sx)
-        bit 7,b
-        jr z,sp4
-        add a,32
-sp4:
-        ld (hl),a
-        inc hl
-        ld a,c
-        add a,a
-        add a,a
-        ld (hl),a
-        inc hl
-        ld (hl),0
-        inc hl
-        ld (bn_satp),hl
-        pop hl                  ; HL = the colour rows' index: COL_AT + 16 x
-        add hl,hl
-        add hl,hl
-        add hl,hl
-        add hl,hl
-        ld de,COL_AT
-        add hl,de
-        ld de,(bn_sclp)
-        pop bc
-        ld c,16
-sp5:
-        ld a,(hl)
-        bit 6,(ix+S_F1)         ; (locked: green, the arcade's palette 15)
-        jr z,sp6
-        ld a,BN_GREEN
-sp6:
-        or b
-        ld (de),a
-        inc hl
-        inc de
-        dec c
-        jr nz,sp5
-        ld (bn_sclp),de
-        ld hl,bn_n
-        inc (hl)
-        ret
-
 ; --- the screen's helpers
 bn_vbl:                         ; the next VBL (the interrupt routine counts them)
         ld a,(vbl_count)
@@ -3631,7 +3470,7 @@ bn_regs:                        ; R#n value pairs (the port's order: value, 80h 
         db 006h,080h            ; G4 (SCREEN 5), no line interrupt (bisr_on: IE1)
         db 01Fh,082h            ; page 0
         db 000h,087h            ; border colour 0
-        db 008h,088h            ; sprites on, 64K chips
+        db 00Ah,088h            ; sprites off (every target drawn by the VDP), 64K chips
         db 0DFh,085h            ; the sprite set 0: attributes 1EE00h (colours 1EC00h)
         db 003h,08Bh
         db 03Eh,086h            ; the patterns at 1F000h (both sets)
