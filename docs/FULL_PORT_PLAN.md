@@ -3903,6 +3903,8 @@ F7j, F7j2 and F7j3 (three fresh agents): 116 + 88 + 72 calls.
   `make test` 123 OK (4 skipped).
 
   **GATE REF NOW `ref_f7j_omsx22.tsv`** (F7j2's candidate).
+- **test118 sent** (2026-11-20): build/msx/ROBOCOP_ARCADE_test118.ROM 9ea3dba8..., its cheat ROM c20e43e9... (TAG=118:
+  the tag's two digits differ from TAG=93), with the known one-picture faults in its notes.
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
