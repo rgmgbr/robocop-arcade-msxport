@@ -219,9 +219,11 @@ qx_turn:   equ f10c-14         ; (F7j) msx/ramx.asm's, before j_f10c: map 4's st
 qx_push:   equ qx_turn-9       ;   (msx/enemies.asm spawner, sp_turn), and their state (msx/ram.inc q_dat) before them
 q_exp:     equ RAM2_END-11     ; (F7j) msx/ram2.asm's last bytes: sp_turn's expiry of a waiting street enemy (none on map 4)
 flg10:     equ FAR_AT+48       ; (F7j4) msx/far10.asm's: over the table's 32, the effects give way first (robo_sprites rs_rm)
-B4DIE_AT:  equ FAR_AT+51       ; (F7h2) msx/far10.asm's data after its jump table: map 4's boss set's death script (5 bytes a
+tip10:     equ FAR_AT+51       ; (F7j5) msx/far10.asm's: the rifle's tip last where a line holds over 8 (robo_sprites)
+tipc10:    equ FAR_AT+54       ; (F7j5) its colour rows at its place (msx/swfar.asm x_sat's end)
+B4DIE_AT:  equ FAR_AT+57       ; (F7h2) msx/far10.asm's data after its jump table: map 4's boss set's death script (5 bytes a
                                ;   pair), read at 8000h by msx/boss4.asm bl_step; then the pieces' table
-B4TAB_AT:  equ FAR_AT+51+160   ; (F7f) msx/far10.asm's data after the death script: map 4's boss pieces' table (b4_tab), read
+B4TAB_AT:  equ FAR_AT+57+160   ; (F7f) msx/far10.asm's data after the death script: map 4's boss pieces' table (b4_tab), read
                                ;   at 8000h (FAR10_BANK mapped there) by msx/boss4.asm in FAR11
 map_set:   equ FAR_AT          ; msx/far4.asm's (FAR4_BANK, the set-up bank, room r1; x_game_init calls it
 tx_on:     equ FAR_AT+3        ;   through msx/isr.asm far4_go): the map's set (its palette, its pictures'
