@@ -165,6 +165,9 @@ SHOT_SLOT: equ 59              ; the shots' patterns (5, tools/msxsprites.py SHO
 spr_base:  equ VARS+229        ; word: the sprite plane's left edge (cam_x; V9938: d_base)
 n_sh:      equ VARS+231        ; the shots drawn this tick
 ck_arm:    equ VARS+232        ; a cheat build (tools/mkrom.py --cheat): 1 once F5 is seen up (msx/far3.asm)
+r_tip:     equ VARS+233        ; (F7j5) 1: his rifle's tip after the other enemies' rows this picture (msx/far10.asm
+                               ;   x_tip10: a line of it over 8 sprites), its row the characters' last in sat_buf
+t_place:   equ VARS+234        ;   and its place (the attribute; its pool entry parked at row_src + 4 n_robo)
 grade:     equ VARS+236        ; the colour grade shown (pal.inc, tools/msxgrade.py)
 pal_pending: equ VARS+237      ; 1: the VBL writes that grade's palette with the next display
 anchor16:  equ VARS+238        ; word: his anchor's x on the sprite plane, 16 bits (it may leave 0-255)

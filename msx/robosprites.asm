@@ -426,8 +426,8 @@ rs_pj:
         ld hl,n_robo
         add a,(hl)
         ld d,a
-        ld bc,0
-        call en_passf
+        ld hl,tip10             ; (F7j5) the other enemies' places (en_pass's B 0), his rifle's tip after them where
+        call kb_far             ; a line of it holds over 8 (msx/far10.asm x_tip10; FAR mapped again)
         ld a,d
         ld (p2_place),a
         ld hl,n_sh

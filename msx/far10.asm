@@ -29,6 +29,11 @@ j_flg10:     jp x_flg10         ; (F7j4; msx/robosprites.asm rs_rm through kb_fa
         if j_flg10-flg10
         error "msx/far10.asm: j_flg10 is not msx/equ.inc's flg10"
         endif
+j_tip10:     jp x_tip10         ; (F7j5; msx/robosprites.asm, in place of en_passf's B 0, through kb_far) the rifle's tip
+j_tipc10:    jp x_tipc10        ; (F7j5; msx/swfar.asm x_sat's end through kb_far) its colour rows
+        if (j_tip10-tip10) | (j_tipc10-tipc10)
+        error "msx/far10.asm: j_tip10, j_tipc10 are not msx/equ.inc's tip10, tipc10"
+        endif
 b4die10:                        ; (F7h2) map 4's boss set's death script, read at 8000h by msx/boss4.asm bl_step (FAR11):
                                 ; a pair a row: its ticks, t + 1 ($50BC: F2,t, the explosion kind 2; obj_step6 reads the
                                 ; next pair a tick after its count reaches 0: t + 1 ticks a pair, measured in MAME by F7h3),
@@ -1643,6 +1648,270 @@ qdf4:
         and (hl)
         ld (hl),a
         ld a,c
+        ret
+
+
+; --- (F7j5) The ninth sprite on a line (the FS-A1GT's pictures 805-813, F7j4 fault 3): his 5 (CAP 5, his pairs never
+; cut), the up-high slot's and the street slot's with every pair of theirs cut still make 9 on a line, and the VDP
+; leaves out the ninth, a body's row. The main thread's decision (an accessory gives way before a body, the rule of
+; F7j4's flash): his sprite that carries only the rifle's tip goes after the other enemies' rows, so the VDP leaves it
+; out there instead. The tip: weapon 3 held (the rifle's head), the entry farthest on the aim's side (aim 4-7: the
+; left), a box of one layer (link 0) whose 16 columns no other entry of his reaches. Its row moves only when one of
+; its 16 lines holds over 8 sprites after the budget's cuts (bcnt, both enemy slots drawn; none while a split is
+; planned: bcnt holds its lists then). The tip's row becomes the characters' last in sat_buf (n_robo less one, n_en
+; one more: the tiers' rows stay where pjr4 put them), its pool entry is parked after his rows in row_src, and its
+; place follows the other enemies' (tier 2's one later). msx/swfar.asm sat_rows writes its row after the other
+; enemies', x_tipc10 its colour rows; tools/checkframe.py models it (the tip behind the other enemies, left out on
+; the lines where 8 sprites stand before it).
+x_tip10:                        ; (robo_sprites, D = r_place + n_robo) the other enemies' places (DR_PLACE: msx/swfar.asm
+        xor a                   ; en_pass, B 0), the tip's (t_place), D past them; FAR mapped again at the end
+        ld (r_tip),a
+        ld (t_place),a
+        ld a,(SW_SV)
+        or a
+        jp nz,xtp_pl
+        ld a,(spr_hb)
+        cp SPD_W3B
+        jp nz,xtp_pl
+        ld a,(db_blk+DR_NROWS)
+        or a
+        jp z,xtp_pl
+        ld a,(db_blk+DB_LEN+DR_NROWS)
+        or a
+        jp z,xtp_pl
+        ld a,(n_robo)
+        cp 2
+        jp c,xtp_pl
+        ld a,(r_comp)
+        call rec_of             ; B = n, HL -> m (his record at 8000h)
+        inc hl                  ; -> the first entry: dy, dx, bank, offset, link
+        ld a,(r_aim)
+        cp 4
+        sbc a,a
+        cpl
+        ld c,a                  ; 0: the right, FFh: the left (dx complemented: the order reversed)
+        push hl
+        ld a,b
+        push af
+        ld de,0                 ; D: the farthest (dx ^ 80h, unsigned), E: the next farthest of the others
+xtp1:
+        inc hl
+        ld a,(hl)
+        dec hl
+        xor c
+        xor 080h
+        cp d
+        jr c,xtp2
+        jr z,xtp2b
+        ld e,d
+        ld d,a
+        pop af
+        push af
+        sub b
+        ld (t_place),a          ; (its index, for now)
+        jr xtp3
+xtp2b:
+        ld e,a                  ; (a pair's other half or another box on its columns)
+        jr xtp3
+xtp2:
+        cp e
+        jr c,xtp3
+        ld e,a
+xtp3:
+        push bc
+        ld bc,6
+        add hl,bc
+        pop bc
+        djnz xtp1
+        pop af
+        pop hl
+        ld a,d
+        sub e
+        cp 16
+        jr c,xtp_pl             ; another entry within its 16 columns: none
+        ld a,(t_place)
+        ld c,a
+        add a,a
+        add a,c
+        add a,a
+        add a,5
+        ld e,a
+        ld d,0
+        add hl,de
+        ld a,(hl)
+        or a
+        jr nz,xtp_pl            ; (a pair's: none)
+        ld a,c
+        add a,a
+        add a,a
+        ld l,a
+        ld h,sat_buf/256
+        ld a,(hl)               ; its row's y
+        call cp_hide
+        jr z,xtp_pl
+        inc a                   ; its first line
+        call band_max           ; the most sprites on its 16 lines (0: under 9 on each)
+        cp 9
+        jr c,xtp_pl
+        ld a,(t_place)
+        ld c,a
+        ld a,(n_robo)
+        ld hl,n_en
+        add a,(hl)
+        ld h,sat_buf/256
+        call xtp_rot            ; sat_buf: its row the characters' last
+        ld a,(t_place)
+        ld c,a
+        ld a,(n_robo)
+        ld h,row_src/256
+        call xtp_rot            ; row_src: its pool entry after his others
+        ld hl,n_robo
+        dec (hl)
+        ld hl,n_en
+        inc (hl)
+        ld a,1
+        ld (r_tip),a
+xtp_pl:
+        ld a,(r_place)          ; the other enemies' places after his rows (an explosion's slot, list 4: on top)
+        ld hl,n_robo
+        add a,(hl)
+        ld d,a
+        ld iy,db_blk+DB_LEN
+        ld a,(sl_blk+SL_LEN+1)
+        call xtp_s
+        ld iy,db_blk
+        ld a,(sl_blk+1)
+        call xtp_s
+        ld a,d
+        ld (t_place),a          ; the tip's place, tier 2's after it
+        ld hl,r_tip
+        add a,(hl)
+        ld d,a
+        ld a,FAR_BANK
+        jp mapa
+xtp_s:
+        cp 00Eh
+        ret z
+        ld (iy+DR_PLACE),d
+        ld a,(iy+DR_NROWS)
+        add a,d
+        ld d,a
+        ret
+
+xtp_rot:                        ; H = a table's page (rows of 4 bytes from its start), A = its rows, C = the tip's
+        ld b,a                  ; index: its row moved to the last place, the rows after it one place up
+        ld a,c
+        add a,a
+        add a,a
+        ld l,a
+        ld e,(hl)
+        inc l
+        ld d,(hl)
+        inc l
+        push de
+        ld e,(hl)
+        inc l
+        ld d,(hl)
+        inc l
+        push de
+        ld a,b
+        dec a
+        sub c
+        add a,a
+        add a,a
+        jr z,xtr1               ; (the last already)
+        push bc
+        ld c,a
+        ld b,0
+        ld d,h
+        ld a,l
+        sub 4
+        ld e,a
+        ldir
+        ex de,hl
+        pop bc
+        jr xtr2
+xtr1:
+        ld a,l
+        sub 4
+        ld l,a
+xtr2:
+        inc l
+        inc l
+        inc l
+        pop de
+        ld (hl),d
+        dec l
+        ld (hl),e
+        dec l
+        pop de
+        ld (hl),d
+        dec l
+        ld (hl),e
+        ret
+
+x_tipc10:                       ; (msx/swfar.asm x_sat's end, each pass) the tip's 16 colour rows at t_place in the
+        ld a,(r_tip)            ; set being written (ru_col's way: its EC bit, a hit's flash; a split's pass through
+        or a                    ; the hooks), from its pool entry read at 8000h (this bank is at A000h)
+        ret z
+        ld a,(t_place)
+        call sw_hgrp
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld a,(spr_set)
+        xor 1
+        ld bc,02C00h            ; 1EC00h
+        jr z,xtc1
+        ld bc,02800h            ; 1E800h
+xtc1:
+        add hl,bc
+        ld a,7
+        call vram_ati
+        call sw_hrow            ; (C: not in this pass's table)
+        ret c
+        ld a,(n_robo)
+        add a,a
+        add a,a
+        ld l,a
+        ld h,row_src/256
+        ld a,(hl)
+        add a,SPR_BANK
+        call map8
+        inc l
+        ld e,(hl)
+        inc l
+        ld a,(hl)
+        add a,080h
+        ld d,a
+        inc l
+        ld c,(hl)               ; its EC bit
+        ld hl,32
+        add hl,de               ; its colour bytes
+        ld b,16
+        ld a,(r_hurt)
+        or a
+        jr z,xtc3
+        ld a,c
+        or FLASH_COL
+        ld c,a
+xtc2:
+        ld a,(hl)
+        and 040h
+        or c
+        out (VDP_DATA),a
+        inc hl
+        djnz xtc2
+        ret
+xtc3:
+        ld a,(hl)
+        or c
+        out (VDP_DATA),a
+        inc hl
+        djnz xtc3
         ret
 
 ; --- (F7j4) the table's 32: the effects give way before a character's row (the user's decision, 2026-11-20)

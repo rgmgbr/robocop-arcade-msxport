@@ -4534,3 +4534,20 @@ reference there: caused by F6d's build, mechanism not found; for the main thread
   and issued again, so the dump at vh_applied caught its bullet's 7 lines unwritten (F7j3's trace window ended at 515).
   The copy ends in the blanking. tools/gate/gate.tcl gt_cmd_end puts a running HMMM's copy into the dump's VRAM; the
   dump completed so is exact.
+
+**F7j5 (2026-11-20): the ninth sprite on a line; F7j4's gate finished** (build/archive/m2/f7/f7j5.md).
+- **The rifle's tip gives way (V; the main thread's decision of 2026-11-20: an accessory before a body).** msx/far10.asm
+  x_tip10 (from robo_sprites in place of en_passf's B 0, through kb_far): weapon 3 held (the rifle's head), both enemy
+  slots drawn, no split planned; his entry farthest on the aim's side, of one layer, whose 16 columns no other entry of
+  his reaches, goes after the other enemies' rows when one of its 16 lines holds over 8 sprites after the budget's cuts
+  (bcnt): its row the characters' last in sat_buf (n_robo less one, n_en one more), its pool entry parked after his in
+  row_src, its place after the other enemies' (tier 2's one later). msx/swfar.asm sat_rows writes its row, x_tipc10 its
+  colour rows (x_sat's end). 20 of the 88 rifle records have such a tip; the others keep the old way (the VDP leaves out
+  the line's last row). tools/checkframe.py models it (the tip behind the other enemies, left out where 8 sprites stand
+  before it; CHECKFRAME_TIP=0 the old model: it fails the FS-A1GT's 811, the negative control). r_tip and t_place take
+  VARS+233-234 (free); tools/gate/mask_logic.txt masks them (per-picture state).
+- Checks: the four machines' sniper walks and F7j4's two rifle walks, dense dumps: 1,370 of 1,370 exact; the FS-A1GT's
+  811 with the tip moved (left out on 16 lines), exact. Gate against ref_f7j: 22 PASS, 4 FAIL (map 1's frames 60 of 61,
+  one dump without a verdict; speed, holds and stops on map 1, as in F7j4's gate on its own build), 4 replays parted
+  at a known VDP gate, 4 same logic.
+- Room: fixed code 16,357 (27 free), cheat 16,380 (4 free); FAR 8,189 (3 free); FAR10 7,758 (434 free).
