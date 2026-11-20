@@ -1927,6 +1927,9 @@ xtc3:
 
 ; --- (F7j4) the table's 32: the effects give way before a character's row (the user's decision, 2026-11-20)
 x_flg10:                        ; (robo_sprites rs_rm, b_room set) the enemies' rows after the budget's cuts over
+        ld a,(spr_hb)           ; (F7j6, the main thread's decision) only while weapon 3 is held (the rifle: his 20
+        cp SPD_W3B              ; rows are the only case over the 32; x_tip10's test); with any other weapon rs_rm's
+        jp nz,en_room           ; own en_room as before F7j4 (maps 1 and 2 keep their merged behaviour)
         ld ix,e_nb              ; b_room (bud32 had no pair left to cut, no split holds them): his muzzle flash
         call rows_sum           ; goes first (his composition without it: the rifle's flash is up to 9 rows), then
         ld hl,b_room            ; a slot that holds an effect (the wheels, an explosion: x_en_room's kinds), each
