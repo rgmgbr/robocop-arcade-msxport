@@ -838,6 +838,15 @@ cs_two:
         or a
         jr nz,cs_set
         endif
+        if CAD_B4 < 3
+        ld a,(st_map)           ; (F7s1) map 4's boss fight (ED_PH on): at most CAD_B4 (2), so that no
+        cp 4                    ; picture waits for three of its long ticks
+        jr nz,cs_nb4
+        ld a,(ED_PH)
+        or a
+        jr nz,cs_set
+cs_nb4:
+        endif
         ld e,CAD_ADAPT
         ld a,(RG9SAV)           ; (bit 1: a 50 Hz VDP, as msx/hud.asm t_second)
         and 2

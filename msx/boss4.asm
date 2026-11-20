@@ -290,8 +290,7 @@ bi_rider:                       ; IY -> a rider's block (then the next), HL, DE 
         push iy
         pop de
         ld hl,en_on
-        ld bc,SL_LEN
-        ldir
+        call sl_copyb           ; (F7s1: SL_LEN LDIs, 16 T a byte against LDIR's 21)
         ld de,SL_LEN
         add iy,de
         ret
@@ -1094,8 +1093,7 @@ bro0:
         pop hl
         push hl
         ld de,en_on
-        ld bc,SL_LEN
-        ldir
+        call sl_copyb           ; (F7s1: SL_LEN LDIs, 16 T a byte against LDIR's 21)
         ld hl,en_flash
         ld a,(hl)
         or a
@@ -1162,8 +1160,7 @@ bro_h:
         or a
         jr nz,bro_out
         ld hl,en_on
-        ld bc,SL_LEN
-        ldir
+        call sl_copyb           ; (F7s1: SL_LEN LDIs, 16 T a byte against LDIR's 21)
         ld hl,en_prep
         call fx_keep
         xor a
@@ -1171,8 +1168,7 @@ bro_h:
 bro_out:
         pop de
         ld hl,en_on
-        ld bc,SL_LEN
-        ldir
+        call sl_copyb           ; (F7s1: SL_LEN LDIs, 16 T a byte against LDIR's 21)
         pop af
         ld (cur_slot),a
         ret
@@ -1497,8 +1493,7 @@ vdd1:
         pop hl
         push hl
         ld de,en_on
-        ld bc,SL_LEN
-        ldir
+        call sl_copyb           ; (F7s1: SL_LEN LDIs, 16 T a byte against LDIR's 21)
         ld a,(cur_slot)
         push af
         ld a,B4_RSLOT
@@ -1512,8 +1507,7 @@ vdd1:
         ld (cur_slot),a
         pop de
         ld hl,en_on
-        ld bc,SL_LEN
-        ldir
+        call sl_copyb           ; (F7s1: SL_LEN LDIs, 16 T a byte against LDIR's 21)
 vdd2:
         ld de,SL_LEN
         add iy,de
