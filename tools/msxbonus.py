@@ -30,9 +30,9 @@ then locked, the arcade's beside the atlas's, 3x).
 FORMAT (from the blob's start; banks of 8 KiB read at 8000h):
 - BN_BG: the screen, 212 lines of 128 bytes;
 - BN_ATL: the atlas, ATL_H lines of 128 bytes (the gun at (0, 0) 32x32 and (32, 0) 64x48, the glyphs from
-  line 48, 32 a row; the plates' pictures beside the gun, x 96-255 of lines 0-47; the other targets' from line
-  88, at most to line 191: the sprite tables' place);
-- BN_TAB (a bank of its own, read at 8000h): BN_BOX, the boxes, 6 bytes a pose of families 0-2 by pid (fam base
+  line 48, 32 a row; the plates' pictures beside the gun, x 96-255 of lines 0-47; the other targets' under the
+  glyphs' last row, at most to line 191: the sprite tables' place);
+- BN_TAB (within one bank, with the palette after it: read at 8000h): BN_BOX, the boxes, 6 bytes a pose of families 0-2 by pid (fam base
   + 2 frame + facing; dx, dy, half w, half h, edge-on, 0); BN_PT, the targets' pictures, 6 bytes by pid, then
   the 60 again locked: the atlas x, its line, width, lines, and dx, dy (signed: the picture's top left from the
   object's x and y).
@@ -62,7 +62,7 @@ NPOSES = 60
 DY = 16                                         # our y = the arcade's - 16 in the range
 LGUARD = 22
 LOCK_PAL = 15                                   # the locked target's palette (the plates')
-ATL_H0 = 48 + 8 * 5                             # the gun, then 5 rows of glyphs; the targets' pictures from here
+GL_ROWS = 5                                     # the glyphs' rows at most (32 a row, from line 48)
 ATL_MAX = 192                                   # to the sprite tables' line (1E000h; the round shows no sprites)
 BANK = 8192
 
@@ -282,8 +282,8 @@ def main(argv: list[str]) -> int:
                     atl[gy + y, gx + x] = idx(t[y, x, :3])
     # the targets (families 0, 1, 2 and 4: the plates F6c, the others F6d): each pose cropped to its pixels, normal
     # then locked (palette 15: bonus_target_sprites ORs $F000 into a piece's colour while +1 bit 6), equal pictures
-    # merged; the plates' packed by height in shelves beside the gun (x 96-255 of lines 0-47), the others' under
-    # the glyphs (lines ATL_H0 to ATL_MAX - 1)
+    # merged; the plates' packed by height in shelves beside the gun (x 96-255 of lines 0-47) as F6c's, the others'
+    # in the atlas's first free place, line by line (beside the last glyphs, under them), tallest first
     imgs: list[np.ndarray] = []
     pent: dict[int, tuple] = {}                            # pid + NPOSES x lock: (picture, dx, dy)
     for lock in (0, 1):
@@ -304,25 +304,41 @@ def main(argv: list[str]) -> int:
                 k = len(imgs) - 1
             pent[pid + NPOSES * lock] = (k, left + x0, top + y0)
     plate = {k for n, (k, _, _) in pent.items() if FAM_BASE[1] <= n % NPOSES < FAM_BASE[2]}
+    assert len(gl) <= 32 * GL_ROWS
+    y0 = 48 + 8 * ((len(gl) + 31) // 32)
     place = {}
-    atl_h = ATL_H0
-    for plates, xa, ya, yb in ((True, 96, 0, 48), (False, 0, ATL_H0, ATL_MAX)):
-        shelves: list[list[int]] = []                      # [x free, line, height]
-        nxt = ya
-        for i in sorted((i for i in range(len(imgs)) if (i in plate) == plates),
-                        key=lambda i: (-imgs[i].shape[0], -imgs[i].shape[1])):
-            h, w = imgs[i].shape
-            sh = next((q for q in shelves if q[2] >= h and q[0] + w <= 256), None)
-            if sh is None:
-                assert nxt + h <= yb, "the targets' pictures do not fit in the atlas"
-                sh = [xa, nxt, h]
-                nxt += h
-                shelves.append(sh)
-            place[i] = (sh[0], sh[1])
-            atl[sh[1]:sh[1] + h, sh[0]:sh[0] + w] = imgs[i]
-            sh[0] += w
-        if not plates:
-            atl_h = nxt
+    shelves: list[list[int]] = []                          # the plates: [x free, line, height]
+    nxt = 0
+    for i in sorted((i for i in range(len(imgs)) if i in plate), key=lambda i: (-imgs[i].shape[0], -imgs[i].shape[1])):
+        h, w = imgs[i].shape
+        sh = next((q for q in shelves if q[2] >= h and q[0] + w <= 256), None)
+        if sh is None:
+            assert nxt + h <= 48, "the plates do not fit beside the gun"
+            sh = [96, nxt, h]
+            nxt += h
+            shelves.append(sh)
+        place[i] = (sh[0], sh[1])
+        sh[0] += w
+    occ = np.zeros((ATL_MAX, 256), bool)                   # the others: the first free place, line by line, of
+    occ[:48, :96] = True                                   # the atlas's free cells (the gun, the glyphs and the
+    occ[:y0 - 8, :] = True                                 # plates kept where they were), tallest first
+    occ[y0 - 8:y0, :8 * (len(gl) - 32 * ((len(gl) - 1) // 32))] = True
+    occ[:48, 96:] = False
+    for i, (x, y) in place.items():
+        occ[y:y + imgs[i].shape[0], x:x + imgs[i].shape[1]] = True
+    for i in sorted((i for i in range(len(imgs)) if i not in plate), key=lambda i: (-imgs[i].shape[0], -imgs[i].shape[1])):
+        h, w = imgs[i].shape
+        sat = np.zeros((ATL_MAX + 1, 257), np.int32)
+        sat[1:, 1:] = occ.cumsum(0).cumsum(1)
+        win = sat[h:, w:] - sat[:-h, w:] - sat[h:, :-w] + sat[:-h, :-w]
+        ys, xs = np.nonzero(win == 0)
+        assert len(ys), "the targets' pictures do not fit in the atlas"
+        y, x = int(ys[0]), int(xs[0])
+        place[i] = (x, y)
+        occ[y:y + h, x:x + w] = True
+    for i, (x, y) in place.items():
+        atl[y:y + imgs[i].shape[0], x:x + imgs[i].shape[1]] = imgs[i]
+    atl_h = max(y + imgs[i].shape[0] for i, (x, y) in place.items())
     ATL_H = atl_h
     atl = atl[:ATL_H]
     atl_bytes = bytes(((atl[:, 0::2] << 4) | atl[:, 1::2]).astype(np.uint8).ravel())
@@ -347,7 +363,8 @@ def main(argv: list[str]) -> int:
         spr += struct.pack("<BBBBbb", *place[k], imgs[k].shape[1], imgs[k].shape[0], dx, dy)
 
     blob = bg_bytes + atl_bytes
-    blob += bytes(-len(blob) % BANK)                       # (the tables in one bank: read at 8000h)
+    if len(blob) // BANK != (len(blob) + len(spr) + 32 - 1) // BANK:
+        blob += bytes(-len(blob) % BANK)                   # (the tables and the palette in one bank: read at 8000h)
     tab_at = len(blob)
     blob += spr
     pal_at = len(blob)

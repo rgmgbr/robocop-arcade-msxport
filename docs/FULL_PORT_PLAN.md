@@ -4417,15 +4417,18 @@ The floor targets, the window figures and the burst were still F6's sprites, a c
 4 to 7 colours: 3,258 of the floor targets' 8,920 pixels (every frame and facing), 276 of the window figures' 580 and
 550 of the burst's 1,248 showed the wrong colour (the shapes right; the locked frames the round's green in both).
 Now every target (families 0, 1, 2 and 4 in slots 0-14) is drawn by the VDP from its picture in the atlas (73
-pictures; the new ones in page 3's lines 88-184; LMMM with TIMP, palette 15's while locked), clipped to the range
+pictures in 138 lines of page 3: the new ones packed in the free places beside the plates, the last glyphs and under
+them; LMMM with TIMP, palette 15's while locked), clipped to the range
 (x 0-255, lines 8-199: the floor targets leave it at the left and at the bottom), behind to front in the slots'
 order, before the gun, the lines and the box; a page keeps its targets as F6c's plates, and the gun's old place
 joins the dirty list (the floor targets reach its lines). The sprites are off in the round (R#8 0Ah): their
-records, patterns, buffers and code are gone (FAR9 7,464 bytes, 728 free; the blob BON 8 banks, was 6). Checks
+records, patterns, buffers and code are gone (FAR9 7,464 bytes, 728 free; the blob BON 45,864 bytes, was 44,156,
+in its 6 banks: nothing after it moved; a first build's 8 banks moved 8 banks' data and shifted the turbo R's split
+writes in maps 2 and 3 by up to 18 VDP ticks). Checks
 (the bot's rounds, random power-on RAM): every 6th picture on the four machines, 577 dumps, 2,810 targets (941
 floor, 583 plates, 1,235 windows, 51 bursts; 98 locked, 168 clipped), and every picture of the Expert's first 400
 (1,550 targets): each shown page equals page 2 with the RAM's targets and the gun drawn from the atlas. Speed on
 one course for both ROMs (the random word forced, no shots): the Expert 19.44 to 19.22 pictures a second, the
 HB-F1XDJ 19.45 to 19.17, the longest gap 6 VBLs in both; with shots (the runs part at the hits) the Expert 22.90 to
 22.15, the HB-F1XDJ 21.64 to 22.03, the FS-A1GT 28.65 to 28.88, C-BIOS MSX2+ 21.64 to 22.03, the longest gap 9-10
-to 7 VBLs on the Z80 machines.
+to 7 VBLs on the Z80 machines. The repacked build: 0 of 710 dumps differ on the four machines (3,488 targets).
