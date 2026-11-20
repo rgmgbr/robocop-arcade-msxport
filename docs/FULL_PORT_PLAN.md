@@ -4480,3 +4480,13 @@ reference there: caused by F6d's build, mechanism not found; for the main thread
   ran ok. Same logic holds wherever compared (map 1-3 and 5 replays); the hooks' few T-states move the VBL phase: e_n1
   +0.43 % to its parting, e_n3 +3.11 % (the same ticks to 844, then 2 VBLs more every other tick), x_n5 +0.56 %, the
   others within +-0.25 %. Not judged mergeable here: build/f7j/gate/ref_candidate.tsv saved for the main thread.
+
+**F7j2 (2026-11-20): F7j's open items** (build/archive/m2/f7/f7j2.md; no code change).
+- **The timing on maps 1, 2, 3 and 5 (V):** F7j with only its three fixed-code sites put back to main's instructions
+  replays all 8 same-logic records with the base's time at every tick (e_n1 and x_n1 no longer part), so the gate's pace
+  shift is the hooks' T-states alone (sp_turn's 30 T every tick the street slot is free). Not made free: an equal-T
+  sp_turn block needs 9 fixed-code bytes more than the cheat build has, and the push and q_exp need their own.
+- **The three inexact dumps:** all bitmap pixels (unchanged with the sprites off): a VDP-drawn bullet missing on the
+  Expert (pv_slot 6 marked drawn), figure-like pixels at the street thug's place on the FS-A1GT. Cause not found.
+- **Gate (once, ref_f6d_omsx22.tsv): FAIL, 25 PASS, 3 FAIL, 2 parted, as F7j's;** candidate build/f7j2/gate/ref_candidate.tsv.
+
