@@ -4522,3 +4522,55 @@ reference there: caused by F6d's build, mechanism not found; for the main thread
   line 194, but no VDP command wrote there (ticks 511-515); the cause in msx/pvdp.asm is not pinned.
 - **Gate:** not run (the build is F7j2's, byte for byte); make test 123, OK, 4 skipped.
 
+
+**F7j4 (2026-11-20): the three one-picture faults** (build/archive/m2/f7/f7j4.md).
+- **The table's 32: the effects give way first (V; the user's decision of 2026-11-20).** msx/far10.asm x_flg10 (from
+  robo_sprites' rs_rm through kb_far, before en_room): when the enemies' rows after every cut still pass the room, his
+  muzzle flash goes first (his composition without it, his rows, the budget and the room made again from rsm0), then a
+  slot that holds an effect (the wheels, an explosion), then x_en_room as before. Every map; a picture within the 32
+  never comes there. The FS-A1GT's 787 (seed 33): main 20 + 12 of 13 rows (the thug's last lost), now 13 + 14, exact.
+- **The Expert's 514 (V): no fault in msx/pvdp.asm.** The PV job for that picture ran at tick 516, just before the VBL;
+  its last copy (the scratch onto the page about to be shown, 48x22) was stopped by the VBL's handler (R#18/R#23 rule)
+  and issued again, so the dump at vh_applied caught its bullet's 7 lines unwritten (F7j3's trace window ended at 515).
+  The copy ends in the blanking. tools/gate/gate.tcl gt_cmd_end puts a running HMMM's copy into the dump's VRAM; the
+  dump completed so is exact.
+
+**F7j5 (2026-11-20): the ninth sprite on a line; F7j4's gate finished** (build/archive/m2/f7/f7j5.md).
+- **The rifle's tip gives way (V; the main thread's decision of 2026-11-20: an accessory before a body).** msx/far10.asm
+  x_tip10 (from robo_sprites in place of en_passf's B 0, through kb_far): weapon 3 held (the rifle's head), both enemy
+  slots drawn, no split planned; his entry farthest on the aim's side, of one layer, whose 16 columns no other entry of
+  his reaches, goes after the other enemies' rows when one of its 16 lines holds over 8 sprites after the budget's cuts
+  (bcnt): its row the characters' last in sat_buf (n_robo less one, n_en one more), its pool entry parked after his in
+  row_src, its place after the other enemies' (tier 2's one later). msx/swfar.asm sat_rows writes its row, x_tipc10 its
+  colour rows (x_sat's end). 20 of the 88 rifle records have such a tip; the others keep the old way (the VDP leaves out
+  the line's last row). tools/checkframe.py models it (the tip behind the other enemies, left out where 8 sprites stand
+  before it; CHECKFRAME_TIP=0 the old model: it fails the FS-A1GT's 811, the negative control). r_tip and t_place take
+  VARS+233-234 (free); tools/gate/mask_logic.txt masks them (per-picture state).
+- Checks: the four machines' sniper walks and F7j4's two rifle walks, dense dumps: 1,370 of 1,370 exact; the FS-A1GT's
+  811 with the tip moved (left out on 16 lines), exact. Gate against ref_f7j: 22 PASS, 4 FAIL (map 1's frames 60 of 61,
+  one dump without a verdict; speed, holds and stops on map 1, as in F7j4's gate on its own build), 4 replays parted
+  at a known VDP gate, 4 same logic.
+- Room: fixed code 16,357 (27 free), cheat 16,380 (4 free); FAR 8,189 (3 free); FAR10 7,758 (434 free).
+
+
+**F7j6 (2026-11-20): the rifle-tip rule leaves every other picture as it was** (build/archive/m2/f7/f7j6.md).
+- msx/far10.asm x_tip10: where a test of the rule fails (any map, any picture where the tip does not move), xtp_no
+  runs robo_sprites' own `ld bc,0 / call en_passf` as before F7j5 (t_place 0, D = r_place + n_robo, FAR mapped
+  through msx/robocop.asm kb_map and en_pass jumped to); xtp_pl's places only where the tip moves. Room: FAR10 7,785
+  (407 free); the fixed code (27 free), the cheat build (4) and FAR (3) unchanged.
+- The cheat chain's map 1 (c_m1, 13 dumps, c_m1_075.1 among them): 13 of 13 exact. The FS-A1GT window (804-813,
+  seed 33) was not run again.
+- tests/test_spawnlist.py test_the_arcades_lists reads the build tree's arcade/maincpu.bin (BUILD, else build/), as
+  the conversions' tests do: make test 123 OK, 4 skipped with python3 (the numpy tests, as on main), none with the
+  shared venv.
+- The gate against ref_f7j: x_m5 stalled once (no end after 900 s: the emulation stopped at 89 s in the bonus
+  round, its log identical to a second run's that ended ok, now in OUT); all lists ok. report.py: 21 PASS, 4 FAIL,
+  5 parted at known VDP gates. Map 1: p_m1_051.1 shows an enemy bullet the model draws (tier 2) and the table lacks,
+  the same kind as F7j5's c_m1_075.1; cause not found. The FS-A1GT window walk: 280 of 280 exact; the stack 277
+  bytes deep (STK_DEEP 311). Not merged.
+- F7j4's flash rule only with the rifle (the main thread's decision): msx/far10.asm x_flg10 first tests spr_hb against
+  SPD_W3B and otherwise jumps to en_room, rs_rm's path before F7j4. It had fired 21 times on p_m1's map 1 course
+  with weapon 1, the first 3 ticks before p_m1_051.1. On the gated build: map 1's frames 61 of 61 exact, every
+  frames row passes; the FS-A1GT walk 280 of 280 exact (787's flash, 805-813's tip); the gate 23 PASS, 3 FAIL
+  (speed, holds, stops: rows of courses parted from the reference), 4 parted at bm_on; the stack 281 bytes deep.
+  FAR10 7,793 (399 free); the fixed code unchanged.

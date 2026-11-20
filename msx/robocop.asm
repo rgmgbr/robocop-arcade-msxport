@@ -77,6 +77,7 @@ robo_hit:
         ld hl,kb_hit
 kb_far:
         ld a,FAR10_BANK
+kb_map:                         ; (F7j6, A = a bank: msx/far10.asm xtp_no maps FAR and jumps to en_passf here)
         call mapa
         jp (hl)
 

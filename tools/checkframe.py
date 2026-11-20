@@ -917,6 +917,16 @@ def main(argv: list[str]) -> int:
     xa = rx - WORLD_X0 - cam
     ya = line_a - VIEW_Y - up
     hh, ww = look.shape
+    tip_box, tip_cut, tip_note = None, set(), ""     # (F7j5) his rifle's tip after the other enemies' rows (msx/far10.asm
+    if "r_tip" in lab and ram_b("r_tip") and os.environ.get("CHECKFRAME_TIP") != "0":   # x_tip10): its 16 x 16 box
+        nr, ne = ram_b("n_robo"), ram_b("n_en")     # in the look (its row against his anchor), drawn behind the other
+        r0 = lab["sat_buf"] - 0xE000 + 4 * (nr + ne - 1)     # enemies, left out on the lines where 8 sprites stand
+        ty, tx, tp = ram[r0], ram[r0 + 1], ram[r0 + 2]       # before it (the VDP's rule, marker_cut's);
+        ec = 32 if ram[lab["row_src"] - 0xE000 + 4 * nr + 3] & 0x80 else 0  # CHECKFRAME_TIP=0: him whole, the old model
+        tdx, tdy = (tx - ec - ram_b("anchor_x")) & 255, (ty + 1 - ram_b("anchor_y")) & 255
+        tip_box = (ax + tdx - 256 * (tdx > 127), ay + tdy - 256 * (tdy > 127) + up)
+        tip_cut = marker_cut(vram, regs, split, h, tp & 0xFC)
+        tip_note = f", the rifle's tip last (pattern {tp}, left out on {len(tip_cut)} lines)"
 
     # The sprites, as the attribute table orders them (a later row is behind an earlier one): since the
     # map 1 fidelity step (its labels have r_place) the arcade's order, the last entry on top
@@ -1142,11 +1152,18 @@ def main(argv: list[str]) -> int:
             if 0 <= x < 256 and 0 <= y < h:
                 vbody[y, x] = True
 
-    def draw_robo():
+    def draw_robo(part=None):           # (F7j5) part 'tip': the rifle's tip's box alone, 'rest': the others
+        if part == 'tip' and tip_box is None:
+            return
         for v in range(hh):
             for u in range(ww):
                 c = look[v, u]
+                if part and tip_box is not None and \
+                        (tip_box[0] <= u < tip_box[0] + 16 and tip_box[1] <= v < tip_box[1] + 16) != (part == 'tip'):
+                    continue
                 x, y = xa - ax + u, ya - ay + v
+                if part == 'tip' and y in tip_cut:
+                    continue
                 if c and x_lo <= x < x_hi and 0 <= y < h and not front[y, x]:
                     exp_idx[y, x] = c
                     valid[y, x] = True
@@ -1246,8 +1263,8 @@ def main(argv: list[str]) -> int:
     order = ((draw_marker,), (draw_enemies, False), (draw_robo,), (draw_bullets,), (draw_shots,), (draw_enemies, True)) \
         if arcade_order else ((draw_shots,), (draw_bullets,), (draw_robo,), (draw_enemies,))
     if tiers:                                       # back to front: the marker, tier 2 (behind the characters),
-        order = ((draw_marker,), (draw_bullets, 2), (draw_shots, 2), (draw_enemies, False), (draw_robo,),
-                 (draw_bullets, 1), (draw_shots, 1), (draw_enemies, True))  # the enemies, him, tier 1, list 4
+        order = ((draw_marker,), (draw_bullets, 2), (draw_shots, 2), (draw_robo, 'tip'), (draw_enemies, False),
+                 (draw_robo, 'rest'), (draw_bullets, 1), (draw_shots, 1), (draw_enemies, True))  # the enemies, him, tier 1, list 4
     if tiers and force == "behind":
         order = ((draw_marker,), (draw_bullets, 2), (draw_shots, 2), (draw_bullets, 1), (draw_shots, 1),
                  (draw_enemies, False), (draw_robo,), (draw_enemies, True))
@@ -1257,7 +1274,7 @@ def main(argv: list[str]) -> int:
         order = tuple(o for o in order if o[0] is not draw_marker)
     for draw, *arg in order:
         draw(*arg)
-    eb_note, enemy_note = snotes['eb'], snotes['en'] + snotes['mk']
+    eb_note, enemy_note = snotes['eb'], snotes['en'] + snotes['mk'] + tip_note
     if lab["TAGSPR"]:                    # (a test build's tag drawn with sprites: its box left out)
         x0, y0, x1, y1 = TAG_BOX
         valid[y0:y1, x0:x1] = False
