@@ -4551,3 +4551,17 @@ reference there: caused by F6d's build, mechanism not found; for the main thread
   one dump without a verdict; speed, holds and stops on map 1, as in F7j4's gate on its own build), 4 replays parted
   at a known VDP gate, 4 same logic.
 - Room: fixed code 16,357 (27 free), cheat 16,380 (4 free); FAR 8,189 (3 free); FAR10 7,758 (434 free).
+
+
+**F7j6 (2026-11-20): the rifle-tip rule leaves every other picture as it was** (build/archive/m2/f7/f7j6.md).
+- msx/far10.asm x_tip10: where a test of the rule fails (any map, any picture where the tip does not move), xtp_no
+  runs robo_sprites' own `ld bc,0 / call en_passf` as before F7j5 (t_place 0, D = r_place + n_robo, FAR mapped
+  through msx/robocop.asm kb_map and en_pass jumped to); xtp_pl's places only where the tip moves. Room: FAR10 7,785
+  (407 free); the fixed code (27 free), the cheat build (4) and FAR (3) unchanged.
+- The cheat chain's map 1 (c_m1, 13 dumps, c_m1_075.1 among them): 13 of 13 exact. The FS-A1GT window (804-813,
+  seed 33) was not run again.
+- tests/test_spawnlist.py test_the_arcades_lists reads the build tree's arcade/maincpu.bin (BUILD, else build/), as
+  the conversions' tests do: make test 123 OK, 4 skipped with python3 (the numpy tests, as on main), none with the
+  shared venv.
+- The gate against ref_f7j: gate 23 ok and x_m5 ERROR (no end after 900 s: the HB-F1XDJ's run never reached map 5),
+  cheat 4, front 5, rec base 8, play a1 n 8 ok; report.py cannot judge (no x_m5 holds log). Not judged.
