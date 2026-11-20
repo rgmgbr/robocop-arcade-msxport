@@ -3882,6 +3882,8 @@ keeps its 6 banks. The real spend: 145 calls, output 0.19M, cache writes 2.33M (
   **GATE REF NOW `ref_f6d_omsx22.tsv`** (F6d's candidate; its turbo R map 3 split rows carry the open shift: F6e
   compares them with ref_f7r2's).
 - **Open (look):** a locked target is the round's flat green silhouette (the arcade's shades of green all map to one).
+- **test117 sent** (2026-11-19): build/msx/ROBOCOP_ARCADE_test117.ROM 28868e54..., its cheat ROM acb33f30... (TAG=117:
+  the tag's two digits differ from TAG=93), with the targets' previews.
 
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
