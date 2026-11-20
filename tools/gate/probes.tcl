@@ -182,7 +182,7 @@ proc ps_on {t0 dt mark} {
 proc ps_tick {} {
     if {$::gt_done} return
     set p [expr {([W cmd_left] | [B cmd_redo] | ([B cj_row] < [L CJ_END])) ? 1 : 0}]
-    if {[catch {puts $::ps_f "[format %04x [reg pc]] [debug read $::ps_dbg 0xA000] [debug read $::ps_dbg 0x8000]\
+    if {[catch {puts $::ps_f "[format %04x [reg pc]] [debug read $::ps_dbg [L FAR_AT]] [debug read $::ps_dbg [L SND_AT]]\
  [format %.4f [machine_info time]] [expr {[debug read {VDP status regs} 2] & 1}] [uplevel #0 $::ps_mark] [B ED_PH] $p"}]} return
     after time $::ps_dt ps_tick
 }
