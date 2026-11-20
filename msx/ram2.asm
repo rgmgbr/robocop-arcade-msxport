@@ -153,9 +153,18 @@ wh2:
         ld (en_frame),a
         ret
 
+        ds q_exp-$              ; (F7j) its last bytes: msx/equ.inc q_exp
+x_q_exp:                        ; (sp_turn, a waiting street enemy come, DE = the camera's move since its record came
+        ld a,(ty_idx+00Fh)      ; into view) carry: gone (256 px or more), but never on map 4 (the rifle sniper's
+        or a                    ; type bank: msx/far10.asm x_q_push10)
+        ret nz
+        ld hl,256
+        sbc hl,de
+        ret
 x_end:
-
-        ds RAM2_END-$           ; RAM2's room filled: RAM3's code follows it in the bank (cr_init)
+        if x_end-RAM2_END
+        error "msx/ram2.asm: q_exp is not RAM2's last 11 bytes"
+        endif
 
         org RAM3_AT
 j_bk_ai:     jp x_bk_ai

@@ -297,7 +297,26 @@ hx_out:
 
 ; (h_step's entry at the overlay's last 3 bytes, RAMX_END - 3: an entry added to the table above would
 ; move every label after it, and the same-logic check names map 1's words in MAPRAM by them)
-        ds RAMX_END-28-$, 0
+        ds q_dat-$, 0
+        ds qx_push-q_dat, 0     ; (F7j) map 4's queues' state (msx/ram.inc q_dat: zero at each map's start)
+x_qx_push:                      ; (F7j; msx/enemies.asm's spawner, map 4) its push in FAR10 (msx/far10.asm x_q_push10),
+        pop af                  ; then the next record
+        ld a,q_push10&255
+        call f10c
+        jp spawner
+x_qx_turn:                      ; (F7j; msx/enemies.asm sp_turn, map 4's street slot free) FAR10's x_q_turn10: carry,
+        ld a,q_turn10&255       ; record B now (DE = cam_x, its own place); Z, the slot holds its parked actor again
+        call f10c               ; (sp_turn returns); else the queue as before
+        jr c,qxt1
+        ret nz
+        pop af
+        ret
+qxt1:
+        pop af
+        jp spt_rec
+        if (x_qx_push-qx_push) | (x_qx_turn-qx_turn)
+        error "msx/ramx.asm: qx_push or qx_turn not at msx/equ.inc's"
+        endif
 j_f10c:                         ; (F7c) FAR10's entries from FAR6 (the rifle sniper's states): A = the entry's low
         ld (f10_j+1),a          ; byte in FAR10's table; run there with BC, DE, HL as given, then the caller's bank
         ld a,(sh_a)             ; at A000h back (A and F as it leaves them)
