@@ -3906,6 +3906,27 @@ F7j, F7j2 and F7j3 (three fresh agents): 116 + 88 + 72 calls.
 - **test118 sent** (2026-11-20): build/msx/ROBOCOP_ARCADE_test118.ROM 9ea3dba8..., its cheat ROM c20e43e9... (TAG=118:
   the tag's two digits differ from TAG=93), with the known one-picture faults in its notes.
 
+**F7j4-F7j6 MERGED (2026-11-20, the main thread's review): 5b1997d.** The one-picture faults F7j exposed:
+- **Over the 32 rows** (RoboCop with the rifle 20 rows, the two enemies 13 with every pair cut): the rifle's flash gives
+  way first (msx/far10.asm x_flg10: his composition without it, robo_sprites redone from rsm0), then an effect slot,
+  then en_room. **Only while weapon 3 is held** (spr_hb SPD_W3B): on maps 1 and 2 it had fired with weapon 1 (21 times
+  in p_m1) and its restart lost an enemy bullet for a picture (the 7 x 7 marks of c_m1_075.1 and p_m1_051.1).
+- **Over 8 sprites on a line** (RoboCop 5, a thrower 2, the thug 2): the rifle's tip, his farthest one-layer entry,
+  goes last in the table so the VDP drops it, not a body (x_tip10, x_tipc10; r_tip and t_place at VARS+233/234).
+  Where the rule does not fire, the original `ld bc,0 / call en_passf` runs.
+- **Item D's "missing" bullet** was the dump's: a copy straddling the VBL finishes before the beam reaches its line;
+  tools/gate/gate.tcl gt_shown now completes it (gt_cmd_end).
+- The x_m5 stall (no end after 900 s) was the emulator's or the harness's: alone, the same job ended with identical
+  logs. tests/test_spawnlist.py's arcade list now reads BUILD's arcade/maincpu.bin.
+- Main's builds after the merge are the gate's (build/f7j6/gate2): game_test93.rom f23c0d3a...,
+  game_test93_cheat.rom 2100ce96.... `make test` 123 OK (4 skipped). Every frames row of the gate passes (map 1 61 of
+  61); the FS-A1GT's rifle walk 280 of 280 (787's flash given way, 805-813's tip).
+- **The gate:** FAIL, 23 PASS, 3 FAIL, 4 parted, judged: the four partings at bm_on (timing); speed, holds and stops
+  compare courses that part from the reference (the one speed row that keeps its course, g_m1 23.1-43.1, equals the
+  reference: 28.98 ticks a second).
+
+  **GATE REF NOW `ref_f7j6_omsx22.tsv`** (build/f7j6/gate2's candidate).
+
 ## 7. F4, the vertical scroll (2026-11-12 night)
 
 **VRAM.** Sprite set 0's colours and attributes moved below its patterns (1EC00h, 1EE00h; R#5 DFh),
