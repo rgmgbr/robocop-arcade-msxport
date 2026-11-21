@@ -113,7 +113,10 @@ ar_due:                         ; DE = a VBL after the silence: carry while clr_
         sbc hl,de
         ret
 ar_clr:                         ; A = ED_PH: 3 STAGE CLEAR in the HUD's row (msx/weapons.asm), 2 the row as in the
-        ld (ED_PH),a            ; fight; the row made again
+        ld (ED_PH),a            ; fight; the row made again. b_on 0 with STAGE CLEAR, as ED-209's clear on map 1
+        sub 3                   ; (msx/ed209.asm): x_w_hud writes STAGE CLEAR only while ENEMY is off (F7h7: the row
+        neg                     ; kept ENEMY, no STAGE CLEAR); 1 again with the fight's row (ENEMY, its bar empty)
+        ld (b_on),a
         ld a,0FFh
         ld (h_e),a
         ret

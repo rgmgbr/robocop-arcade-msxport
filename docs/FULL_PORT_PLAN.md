@@ -4747,3 +4747,15 @@ boss start's safety are in main. The gate: PASS, 30 of 30, against ref_f7s1 (bui
   | CHEAT=1 | 537cd9b76e3f533f02eb7a1f6e1ff2c40a9f10af1f6a51a8ffcddd8f6c0d1d3d |
 
   **GATE REF NOW `ref_f7h6_omsx22.tsv`** (build/f7h6/gate's candidate).
+
+**F7h7 (2026-11-21): STAGE CLEAR on map 4, and test119's candidate** (build/archive/m2/f7/f7h7.md).
+- STAGE CLEAR never showed on map 4: the boss set's ENEMY bar (b_on 1 from its start) stays on through the end
+  states, and msx/weapons.asm x_w_hud writes STAGE CLEAR only while ENEMY is off (it returns on h_bon). The seed-52
+  win run on the FS-A1GT (main's CHEAT=1 build, dumps at every picture of ticks 5960-6060): at ED_PH 3 (5968-6047)
+  h_row held "ENEMY" and an empty bar, h_shown equal, and the VRAM strip (page 3, lines 1015-1022) held those cells'
+  glyphs; the split's bytes are prev.py's model (R#2 7Fh, R#23 2Ch), so F7h6's preview showed the real strip. The fix
+  (msx/far12.asm ar_clr): b_on 0 with STAGE CLEAR, as ED-209's clear on map 1, and 1 again when $29 comes (the
+  fight's row, as before). The same run on the fix: STAGE CLEAR in cells 21-31 from $3B (5968) to $29 (6048), then
+  the fight's row; RAM and VRAM agree at every picture. Map 4's own bank only: no gate.
+- Found on the way, not changed (map 2 is frozen): map 2's van clear (msx/van.asm vu_end) leaves b_on 1 too; F7h6's
+  gate dumps of it (e_bs_2616_clr, x_bs_2612_clr) show ENEMY and no STAGE CLEAR.
