@@ -669,7 +669,8 @@ epr4:
 
 en_rows:                        ; IY -> a slot's draw block, DE -> its first row: its rows (DR_NROWS; n_en
         ld (iy+DR_NROWS),0       ; counts both slots'), en_cut's pairs as their one-layer versions (in
-        ld a,(n_en)             ; their A's pattern slot), within b_room; DE -> after them
+        ld hl,n_en              ; their A's pattern slot), within b_room; DE -> after them
+        ld a,(hl)
         add a,SPR0
         ld (iy+DR_PLACE),a       ; (its first attribute: after the rows before it)
         ld a,(iy+DR_ON)
@@ -677,167 +678,189 @@ en_rows:                        ; IY -> a slot's draw block, DE -> its first row
         ret z
         ld a,(iy+DR_BANK)
         call map8
-        ld l,(iy+DR_MAIN)
-        ld h,(iy+DR_MAIN+1)
-        push hl
-        pop ix
         xor a
         ld (en_last),a
+        push de
+        call cut_local          ; its own pairs' cut bits (bit t), shifted out at each pair's A
+        ld e,a                  ; (F7s2: the loop's state in registers; no routine run by an interrupt
+        ld a,(b_room)           ; uses the second set, EXX. Second set: B the entries left, C the
+        sub (hl)                ; entry's pattern, D the rows b_room still takes (b_room - n_en: n_en
+        ld d,a                  ; is never over it; HL kept by map8 and cut_local), E the cut bits, HL
+                                ; -> its next row's source. First set: IX -> the entry, HL -> the row,
+                                ; BC = the anchor's x, DE free)
         push iy
         pop hl
         ld bc,DR_RSRC
         add hl,bc
-        ld (rs_ptr),hl
-        push de
-        call cut_local          ; its own pairs' cut bits (bit t), shifted out at each pair's A
-        pop de
-        ld (enu_cutv),a
+        ld a,(iy+DR_SLOT)
+        add a,a
+        add a,a
+        ld c,a
+        ld b,(iy+DR_N)
+        exx
+        pop hl
         ld a,(iy+DR_AY)         ; its rows' y: the anchor's line - the 216 rule - 1 + dy
         sub (iy+DR_UP)
         dec a
         ld (ey_base),a
-        ld a,(iy+DR_N)
-        ld b,a
-        ld c,0                  ; the entry's index: its pattern slot
-enr1:
-        push bc
-        ld a,(ix+5)             ; its link
-        cp 040h
-        jr nz,enr2
-        ld a,(en_last)          ; a pair's B: left out with its pair cut
-        or a
-        jp nz,enr_skip
-        jr enr_own
-enr2:
-        bit 7,a
-        jr z,enr_own            ; a box of one layer
-        and 07Fh
-        ld b,a                  ; t
-        ld hl,enu_cutv          ; (the pairs come in order: t's bit is bit 0 now)
-        srl (hl)
+        ld c,(iy+DR_AX)
+        ld b,(iy+DR_AX+1)
+        ld e,(iy+DR_MAIN)
+        ld d,(iy+DR_MAIN+1)
+        push de
+        pop ix
+        jr enr1
+enr_a:
+        ld e,a                  ; (2t)
+        exx
+        srl e                   ; (the pairs come in order: t's bit is bit 0 now)
+        exx
         sbc a,a
         ld (en_last),a          ; (nonzero: cut)
         jr z,enr_own
-        push de                 ; its one-layer version: the tail's t
-        ld l,b
-        ld h,0
-        ld e,l
-        ld d,h
-        add hl,hl
-        add hl,hl
-        add hl,de               ; 5 t
-        ld e,(iy+DR_TAIL)
-        ld d,(iy+DR_TAIL+1)
+        ld d,0                  ; its one-layer version: the tail's t, 5 bytes each
+        push hl
+        ld l,(iy+DR_TAIL)
+        ld h,(iy+DR_TAIL+1)
         add hl,de
-        ld de,(rs_ptr)
-        ld bc,3
-        ldir
+        add hl,de
+        srl e
+        add hl,de
+        exx                     ; (its 3 bytes to the second set's HL; BC, the anchor's x, as it was)
+        push hl
+        exx
         pop de
-        jr enr_emit
-enr_own:
-        push de
-        push ix
-        pop hl
-        inc hl
-        inc hl
-        ld de,(rs_ptr)
-        ld bc,3
-        ldir
-        pop de
-enr_emit:
-        pop bc
         push bc
-        ld a,c                  ; its pattern: the entry's own slot
-        add a,(iy+DR_SLOT)
+        ldi
+        ldi
+        ldi
+        pop bc
+        pop hl
+        push de
+        exx
+        pop hl
+        jr enr_emit
+enr1:
+        ld a,(ix+5)             ; its link
+        cp 040h
+        jr z,enr_b              ; a pair's B
         add a,a
-        add a,a
-        ld (rs_pat),a
-        ld a,(n_en)
-        ld hl,b_room
-        cp (hl)
-        jr nc,enr_skip
+        jr c,enr_a              ; a pair's A (A = t x 2); else a box of one layer
+enr_own:
+        exx
+        ld a,(ix+2)             ; its source, 3 bytes
+        ld (hl),a
+        inc hl
+        ld a,(ix+3)
+        ld (hl),a
+        inc hl
+        ld a,(ix+4)
+        ld (hl),a
+        inc hl
+enr_emit:                       ; (second set) within b_room
+        dec d
+        jp m,enr_hid
         ld a,(st_flags)         ; (the vertical maps: a row off the play field's lines hidden, F4)
         rrca
-        jr nc,enr_y
-        ld a,(ix+0)
-        ld l,a
-        rla
-        sbc a,a
-        ld h,a
-        ld c,(iy+DR_SY)
-        ld b,(iy+DR_SY+1)
-        add hl,bc
-        ld b,0                  ; (no EC bit)
-        ld a,h
-        or a
-        jr nz,enr_hide
-        ld a,l
-        cp PLAY_H+15
-        jr nc,enr_hide
+        jr c,enr_v
+        exx
 enr_y:
         ld a,(ey_base)
         add a,(ix+0)
-        ld (de),a               ; y
+        ld (hl),a               ; y
         ld a,(ix+1)             ; dx
         bit 7,(iy+DR_PIC+1)     ; (DR_MIR: the mirrored box's left, -dx - 14: x to 1 - x about the
         jr z,enr_dx             ; anchor, a box 16 px wide; docs/F5_DESIGN.md 2.1)
         cpl
         sub 13
 enr_dx:
-        ld l,a
+        ld e,a
         rla
         sbc a,a
-        ld h,a
-        ld c,(iy+DR_AX)
-        ld b,(iy+DR_AX+1)
+        ld d,a
+        ex de,hl
         add hl,bc               ; x, 16 bits
-        ld b,0
-        ld a,h
+        ex de,hl
+        ld a,d
         or a
-        jr z,enr_x
-        inc a
-        jr nz,enr_hide
-        ld a,(st_ecut)          ; (F7g3) x -256..-1: an entry with EC from L 100h - st_ecut on (maps 1-2: -32..-1;
-        add a,l                 ; maps 3-7: -15..-1, a box at -16 or less wholly left of the plane takes none of its
-        jr nc,enr_hide          ; lines' 8: msx/gameinit_far.asm stage_set)
-        ld a,l
-        add a,32
-        ld l,a
-        ld b,080h               ; EC
-        jr enr_x
-enr_hide:                       ; (off the plane or the play field's lines: no row, so no entry of the table
-        jr enr_skip             ; and no line of the budget's: cf2)
-enr_x:
-        push hl
-        ld hl,(rs_ptr)
+        jr nz,enr_ec
+        exx
+        ld (hl),a               ; its EC bit: none
+enr_put:                        ; (second set) the row
         inc hl
+        ld a,c
+        exx
         inc hl
+        ld (hl),e               ; x
         inc hl
-        ld (hl),b               ; its EC bit
+        ld (hl),a               ; pattern
         inc hl
-        ld (rs_ptr),hl
-        pop hl
-        inc de
-        ld a,l
-        ld (de),a               ; x
-        inc de
-        ld a,(rs_pat)
-        ld (de),a               ; pattern
-        inc de
-        xor a
-        ld (de),a
-        inc de
-        inc (iy+DR_NROWS)
-        ld hl,n_en
-        inc (hl)
-enr_skip:
-        ld bc,6
-        add ix,bc
-        pop bc
-        inc c
+        ld (hl),0
+        inc hl
+enr_next:
+        ld de,6
+        add ix,de
+        exx
+        ld a,c
+        add a,4
+        ld c,a
         dec b
+        exx
         jp nz,enr1
+        ex de,hl                ; n_en: b_room less the rows it could still take; its rows: those
+        ld hl,n_en              ; made
+        ld a,(b_room)
+        exx
+        sub d
+        exx
+        ld c,a
+        sub (hl)
+        ld (iy+DR_NROWS),a
+        ld (hl),c
         ret
+enr_b:
+        ld a,(en_last)          ; a pair's B: left out with its pair cut
+        or a
+        jr z,enr_own
+        jr enr_next
+enr_v:                          ; (second set)
+        exx
+        ld a,(ix+0)
+        ld e,a
+        rla
+        sbc a,a
+        ld d,a
+        ld a,(iy+DR_SY)
+        add a,e
+        ld e,a
+        ld a,(iy+DR_SY+1)
+        adc a,d
+        jr nz,enr_xh
+        ld a,e
+        cp PLAY_H+15
+        jr c,enr_y
+        jr enr_xh
+enr_ec:                         ; x -256..-1: an entry with EC from L 100h - st_ecut on (F7g3; maps 1-2:
+        inc a                   ; -32..-1; maps 3-7: -15..-1, a box at -16 or less wholly left of the
+        jr nz,enr_xh            ; plane takes none of its lines' 8: msx/gameinit_far.asm stage_set)
+        ld a,(st_ecut)
+        add a,e
+        jr nc,enr_xh
+        ld a,e
+        add a,32
+        ld e,a
+        exx
+        ld (hl),080h            ; EC
+        jr enr_put
+enr_xh:                         ; (off the plane or the play field's lines: no row, so no entry of the
+        exx                     ; table and no line of the budget's: cf2; its y written, as before)
+enr_hid:                        ; (second set) the row not taken: b_room's count and its source back
+        inc d
+        dec hl
+        dec hl
+        dec hl
+        exx
+        jr enr_next
 
 en_upload:                      ; IY -> a slot's draw block, E = the set: its patterns when its picture is
         ld a,e                  ; new to the set (its main entries from DR_SLOT), its pairs' A slots as

@@ -4815,3 +4815,19 @@ differs from main's 9aa3f1a5 only in bank 58 (FAR12, map 4's end), so the f7h6 r
   build's map 2 run on the Expert (the gate's bs walk, seed 5, a dump every 4 ticks from the clear): STAGE CLEAR in
   cells 21-31 from the clear (tick 2611) to map 3 (2874), b_on and h_bon 0, h_shown equal to h_row and the VRAM
   strip the font's glyphs at all 71 dumps.
+- en_rows (msx/budget.asm, every map's enemy rows) in registers: the loop's state in the second set (EXX: the
+  entries left, the pattern, the rows b_room still takes, the cut bits, the next row's source; no interrupt routine
+  uses it), the anchor's x in BC, the SAT row in HL; no IY-indexed fields, LDIRs of 3 bytes nor rs_ptr round trips
+  in the loop; n_en and DR_NROWS once at the end. A row about 460 T against about 790. Outputs as before: the rows,
+  their sources and EC bytes, the y written for a row hidden by its x, the source copied before the room's test.
+  298 bytes (299). Measured (w14's win walk, CHEAT=1, seed 1, base 42f5b93 against f7s2): en_rows' share of the
+  street 6.0 to 4.4 % (Expert), 5.2 to 3.9 % (HB-F1XDJ); the Expert's street 12.30 to 13.26 ticks/s and 8.96 to
+  10.01 pictures/s (12.33/9.04 to 12.69/9.23 in the CAD=3,8,4,2,2 pair), the HB-F1XDJ's 16.16/8.45 to 16.55/8.76;
+  the troopers and the boss within the runs' noise. Pictures: a fixed cadence (CAD=1,5,4,1,1) pair per machine, VRAM
+  1E000h-1FFFFh (both sets' patterns, colours and tables A and B) at every picture shown: byte for byte the base's
+  through the street, the lift and the troopers (1,130 pictures each on the Expert and the HB-F1XDJ) but the HUD's
+  clock; from the boss set's VDP gate on (tick 1130) some differ, as they do between the base and the base with a
+  5 % faster Z80 (77 pictures). checkframe exact on every dump of the four machines (the Expert, the HB-F1XDJ, the
+  FS-A1GT, the C-BIOS MSX2+). ps_refill's LDIRs left as they are: a copy is 17-32 bytes, and a jump into an LDI
+  chain costs about 100 T against 5 T saved a byte (PCM_ISR keeps no IY). Fixed code: 16,359 bytes (product),
+  16,382 (CHEAT=1 INVULN=1).
