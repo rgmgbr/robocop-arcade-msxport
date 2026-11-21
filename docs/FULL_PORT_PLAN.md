@@ -4879,3 +4879,14 @@ differs from main's 9aa3f1a5 only in bank 58 (FAR12, map 4's end), so the f7h6 r
   | cheat build (a1c) | d630893bbe6189164ff38de768f4808edf2979036b8417ab8842c24fcff270f6 |
 
   **GATE REF NOW `ref_f7s2_omsx22.tsv`** (build/f7s2/gate's candidate).
+
+**F7s3 (2026-11-21): the cadence's rhythm, room in the fixed code, robo_rows in registers, the gate**
+(build/archive/m2/f7/f7s3.md).
+- robo_rows (msx/robosprites.asm, RoboCop's rows on every map) in registers, as en_rows: HL the entry, DE the
+  attribute row, B the count, C the pattern; the second set (EXX, which no interrupt routine uses) holds row_src's
+  row, the anchor's x and the row's x with its EC bit. No IX- or IY-indexed fields, no rs_pat and no n_robo
+  increments in the loop (n_robo set once). About 314 T a row against about 490; 20 bytes smaller. Outputs as
+  before: his attribute rows and row_src's rows, logged after every call on fixed-cadence pairs (CAD=1,5,4,1,1,
+  w14's win walk), equal at all 1,328 ticks on the Expert and up to tick 1,129 on the HB-F1XDJ, where the base also
+  parts from itself 5 % faster (the boss set's VDP gate). Its share of map 4's street 2.1 to 1.4 % (Expert), 1.8
+  to 1.3 % (HB-F1XDJ). rs_upload and en_upload unchanged: their time is the OUTI transfers.
