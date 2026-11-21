@@ -60,6 +60,15 @@ game.
   them with robocop2's `tools/msxscreen.py`, which follows openMSX's sprite logic (stage 4,
   docs/MSX_FEASIBILITY.md).
 
+## Deadlines
+- Every wait has a deadline (the user's order, 2026-11-21). An agent had sat idle for a day, waiting
+  on a gate list that had never started. The rules:
+  - gate queues are waited for only with `tools/gate/gqwait.py` (tools/gate/README.md);
+  - shell waits carry a cap;
+  - the main thread runs `tools/agentwatch.py` in the background beside each agent, on the agent's
+    transcript, its clone and its gate folder. Thirty minutes with no change wakes the main thread,
+    which stops an idle agent and its openMSX.
+
 ## Conventions
 - Names and comments: `analysis/*.sym` → `analysis/ghidra_seeds.tsv`. REA_GHIDRA_SEED_FILE points
   at it while this is the current game.
