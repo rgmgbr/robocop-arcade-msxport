@@ -4808,3 +4808,74 @@ differs from main's 9aa3f1a5 only in bank 58 (FAR12, map 4's end), so the f7h6 r
     static solids, ps_refill's LDIs);
   - map 2's STAGE CLEAR;
   - the gate.
+
+**F7s2 (2026-11-21): map 2's STAGE CLEAR, map 4's sprite rows faster, the gate** (build/archive/m2/f7/f7s2.md).
+- Map 2's STAGE CLEAR (a fault): the van's clear (msx/van.asm vu_end) now sets b_on 0, as ED-209's clear does, so
+  x_w_hud writes STAGE CLEAR in the HUD's row (b_on is read only by hud_update: the bar and the row). The cheat
+  build's map 2 run on the Expert (the gate's bs walk, seed 5, a dump every 4 ticks from the clear): STAGE CLEAR in
+  cells 21-31 from the clear (tick 2611) to map 3 (2874), b_on and h_bon 0, h_shown equal to h_row and the VRAM
+  strip the font's glyphs at all 71 dumps.
+- en_rows (msx/budget.asm, every map's enemy rows) in registers: the loop's state in the second set (EXX: the
+  entries left, the pattern, the rows b_room still takes, the cut bits, the next row's source; no interrupt routine
+  uses it), the anchor's x in BC, the SAT row in HL; no IY-indexed fields, LDIRs of 3 bytes nor rs_ptr round trips
+  in the loop; n_en and DR_NROWS once at the end. A row about 460 T against about 790. Outputs as before: the rows,
+  their sources and EC bytes, the y written for a row hidden by its x, the source copied before the room's test.
+  298 bytes (299). Measured (w14's win walk, CHEAT=1, seed 1, base 42f5b93 against f7s2): en_rows' share of the
+  street 6.0 to 4.4 % (Expert), 5.2 to 3.9 % (HB-F1XDJ); the Expert's street 12.30 to 13.26 ticks/s and 8.96 to
+  10.01 pictures/s (12.33/9.04 to 12.69/9.23 in the CAD=3,8,4,2,2 pair), the HB-F1XDJ's 16.16/8.45 to 16.55/8.76;
+  the troopers and the boss within the runs' noise. Pictures: a fixed cadence (CAD=1,5,4,1,1) pair per machine, VRAM
+  1E000h-1FFFFh (both sets' patterns, colours and tables A and B) at every picture shown: byte for byte the base's
+  through the street, the lift and the troopers (1,130 pictures each on the Expert and the HB-F1XDJ) but the HUD's
+  clock; from the boss set's VDP gate on (tick 1130) some differ, as they do between the base and the base with a
+  5 % faster Z80 (77 pictures). checkframe exact on every dump of the four machines (the Expert, the HB-F1XDJ, the
+  FS-A1GT, the C-BIOS MSX2+). ps_refill's LDIRs left as they are: a copy is 17-32 bytes, and a jump into an LDI
+  chain costs about 100 T against 5 T saved a byte (PCM_ISR keeps no IY). Fixed code: 16,359 bytes (product),
+  16,382 (CHEAT=1 INVULN=1).
+- The gate against ref_f7h6 (build/f7s2/gate; ROMs game_a1 947cda8c..., game_a1c d630893b..., base 8263420e...):
+  FAIL, 23 PASS, 3 FAIL, 4 parted. Every frame exact (193 dumps, map 2's van clear with STAGE CLEAR); the front byte
+  for byte; same logic over every tick on e_n3, e_n5, x_n3, x_n5; e_n1, e_n2, x_n2 parted at bm_on and x_n1 at ex_f
+  (known VDP gates). Speed, holds and stops fail on the timed scenes: keyed by seconds, they play other games within
+  90 ticks of a build faster on every map. The pace on the shared courses: the Expert +1.6, +1.0, -1.9, +1.1 % (maps
+  1, 2, 3, 5), the HB-F1XDJ +0.8, +2.0, +1.5, +1.0 %. Reference candidate: build/f7s2/gate/ref_candidate.tsv.
+
+**F7s2 MERGED (2026-11-21, the main thread's review).** Map 2's STAGE CLEAR and en_rows in registers are in main.
+- **The code reviewed:**
+  - vu_end sets b_on 0 at the van's clear (3 bytes in FAR8). Only hud_update reads b_on.
+  - en_rows keeps the loop's state in the second register set.
+    - EXX appears only in msx/budget.asm.
+    - The interrupt code uses only `ex af,af'` (msx/isr.asm), so BC', DE' and HL' are safe.
+    - The calls (map8, cut_local) come before the first EXX.
+- **The gate: FAIL (23 PASS, 3 FAIL, 4 parted), judged.**
+  - Every frames row is exact (193 pictures).
+  - The front is the reference's byte for byte.
+  - The same logic holds on e_n3, e_n5, x_n3 and x_n5.
+  - The partings come at known VDP gates (bm_on, ex_f).
+  - Speed, holds and stops are the timed scenes' other courses.
+- **The Expert's map 3 pace (−1.9 %) comes from the cadence, not en_rows.** The main thread checked
+  e_n3_st.txt against e_r3_st.txt:
+  - over the first nine tenths of the 977 shared ticks, f7s2 is 0.49 s ahead;
+  - in the last tenth (ticks 879-977, RoboCop standing), the base keeps 33.4 ms a tick (2 VBLs, map 1's full pace)
+    and f7s2 takes 47.9 ms. No tick in either run exceeds 54 ms.
+  - The adaptive cadence settles into another rhythm there. For F7s3: why, and whether the cadence should hold the
+    2-VBL tick while a picture fits.
+- **The street's speed** (w14's win walk, CHEAT=1):
+
+  | Machine | Ticks/s | Pictures/s | Longest gap |
+  |---|---|---|---|
+  | Expert | 12.30 → 13.26 | 8.96 → 10.01 | 334 → 234 ms |
+  | HB-F1XDJ | 16.16 → 16.55 | 8.45 → 8.76 | — |
+
+- **The real spend:**
+
+  | Step | Calls | Output | Cache writes | Cache reads |
+  |---|---|---|---|---|
+  | F7s2 | 140 | 0.203M | 1.19M | 26.7M |
+
+- **Main's builds (TAG=93):**
+
+  | Build | SHA-256 |
+  |---|---|
+  | product | 947cda8c3c7599837944731c1d4c5236d4ed95f2a22692294d1fca1c6de2bc85 |
+  | cheat build (a1c) | d630893bbe6189164ff38de768f4808edf2979036b8417ab8842c24fcff270f6 |
+
+  **GATE REF NOW `ref_f7s2_omsx22.tsv`** (build/f7s2/gate's candidate).
