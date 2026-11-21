@@ -4675,3 +4675,14 @@ reference there: caused by F6d's build, mechanism not found; for the main thread
   en_step through msx/far11.asm j_van_wo, FAR11 now full): its picture showed the frame of the tick before
   (checkframe at every frame change). tools/checkframe.py models the dialogue (the box, the lines, the cursor, the
   white entry).
+- Checks (h6c: CHEAT=1 without INVULN, F7h5's hanging configuration; seed 52, random power-on RAM, a dump at every
+  picture from the boss set's last death script to map 3): the FS-A1GT, the HB-F1XDJ, the Expert and the C-BIOS
+  MSX2+ each reach map 3 through every event (the explosions, $4C, STAGE CLEAR with $3B, $29's arrival with the
+  tune, RoboCop driven, the lift, both lines, the round's end); tf=0, no Pico+ read; checkframe exact on 421 of 422,
+  209/210, 197/198 and 202/203 dumps, the one picture each machine fails the clear's first (x_flow_go's fx_nospr takes
+  the sprites off before the shutter: every map's clear, not modelled). The watchpoints over ISR8_AT's and PCM_ISR's
+  routines and the stack's floor fired only on the restart's path (snd_init, the clear, the next map's copies). The
+  deepest stack 281, 297, 287 and 279 bytes (STK_DEEP 311).
+- The gate (build/f7h6/gate, against ref_f7s1_omsx22.tsv; base d7a5b59's eb953e6b and cc141ede): PASS, 30 PASS, 0
+  FAIL, 0 parted; every same-logic replay equal over every tick, the pace on every shared course +0.000 %.
+  Reference candidate: build/f7h6/gate/ref_candidate.tsv.
