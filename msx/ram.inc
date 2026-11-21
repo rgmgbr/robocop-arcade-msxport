@@ -927,6 +927,11 @@ PC_T4:     equ PC_RP+8
 ; the HB-F1XDJ, the C-BIOS MSX2+), the seed-52 win runs from the boss point to map 3, painted at map 4's first tick and
 ; read before the restart's clear (build/archive/m2/f7/f7h2.md); 70 bytes still lie between the deepest (CE98h) and
 ; PCM_ISR's routine's end (CE52h)
+; F7h5 (F7j's map 4 queue rules: the records waiting beyond the queue dropped at the boss point, msx/far10.asm qt_boss):
+; 303 bytes on the Expert, 281 on the FS-A1GT, 275 on the HB-F1XDJ, 279 on the C-BIOS MSX2+, the seed-52 win runs
+; (CHEAT=1) from map 4's first tick to map 3, painted at map 4's first tick and read before the restart's clear, no
+; write under CE98h before it (build/archive/m2/f7/f7h5.md). Main's d7a5b59 went to 381 and hung (the FS-A1GT, tick
+; 2082): not a deeper call chain, but FFh written into ISR8_AT's routine, whose RST 38h nested every interrupt
 STK_DEEP:  equ 311
         if (rf_ld+1 > 0F380h) | (cmd_bh-last_cmd-18) | (STK_TOP-STK_DEEP-32 < PCM_ISR+PCM_ISR_MAX) | ((w2_col&255)+32 > 256)
         error "msx/ram.inc: the variables past F37Fh (PV_END), last_cmd .. cmd_bh not 19 bytes, under 32 bytes between the stack's deepest (STK_TOP - STK_DEEP) and PCM_ISR's routine, or w2_col across a page"

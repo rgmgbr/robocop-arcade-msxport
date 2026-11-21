@@ -4642,3 +4642,18 @@ reference there: caused by F6d's build, mechanism not found; for the main thread
 - Open with the user: CAD_B4 (recommended: yes, CAD=3,8,4,2,2 for the next test ROM).
 
   **GATE REF NOW `ref_f7s1_omsx22.tsv`** (build/f7s1/gate3's candidate).
+
+**F7h5 (2026-11-21): the hang in map 4's boss fight, found and fixed** (build/archive/m2/f7/f7h5.md).
+- The cause (main's d7a5b59, CHEAT=1, the FS-A1GT, seed 52, tick 2082): F7j's queue rules kept 17 of map 4's street
+  records waiting beyond the queue (q_def) at the boss point, past the boss set's spawn, which empties only the queues
+  (b4_init). In the fight x_q_turn10 moved one into the street slot: a motorcycle. Its first tick held its home's
+  slots (msx/bikevdp.asm bk_hold) and read the tile cache's tables, which hold the boss set's state in this fight (B4,
+  R_BLK, JL), as tile numbers. It wrote FFh at tc_slot + FF0Bh to FF12h, into ISR8_AT's routine: its RRCA became an
+  RST 38h, every interrupt then nested in it, and the stack ran down through PCM_ISR's routine. The call chains were
+  never deeper than before.
+- The fix (msx/far10.asm qt_boss, 24 bytes in FAR10): from the boss point on (ED_PH 1) x_q_turn10 drops the records
+  waiting beyond the queue, the sniper's call and a parked actor, and leaves the queue as before (b4_init empties it).
+  The fixed code and FAR11 are unchanged.
+- Checks: the seed-52 win runs (CHEAT=1, random power-on RAM) through the fight to map 3 on the FS-A1GT, the
+  HB-F1XDJ, the Expert and the C-BIOS MSX2+: all ok, no too-fast tick, no Pico+ read. The deepest stack: 281, 275,
+  303 and 279 bytes (STK_DEEP 311 kept). A write watchpoint over CE52h-CE97h fired only at the restart's clear.
