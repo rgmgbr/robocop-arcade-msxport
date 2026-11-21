@@ -4662,3 +4662,16 @@ reference there: caused by F6d's build, mechanism not found; for the main thread
 **F7h6 (2026-11-21): map 4's arrest on the fixed main, checked** (build/archive/m2/f7/f7h6.md).
 - The merge: f7h4 (5e638d9, the arrest) onto f7h5 (523eba1, the boss point's queue fix), no conflict. The builds
   (TAG=93): 213 of 256 banks hold data, the fixed code 16,360 bytes (16,383 CHEAT=1 INVULN=1, 16,379 CHEAT=1).
+- The boss start's other door (an actor already in the street slot): closed since F7f2. msx/boss4.asm b4_load's step 1
+  starts the band's copy (step 21, from which the tile cache's RAM is the boss set's) only with no street actor's home
+  held (BKR), no drum in flight (DF_ANY) and no object of a mover's type in the street slot (msx/vqm10.asm x_vqm10,
+  which drops the movers still queued); a mover out of the view is taken out of its slot and frees its home at its
+  next tick. In the seed-52 runs no bk_hold or df_hold ran from the boss point on.
+- The looks: the letters white (the arcade's palette 5) in entry 15, which no other pixel of the play field shows from
+  $29's arrival to the round's end (the dumps of four machines), written into PAL_RAM's grades at the lift (the VBL
+  writes 8-15 every frame; the next map's palette replaces it); the hold one constant (msx/far12.asm AR_HOLD, the
+  arcade's 32; 96 matches the texts between the rounds); the HUD's row around STAGE CLEAR kept (no arcade picture of
+  those moments); $29 through EN2 at 75 % as before. $29's walk and lift moved into its own tick (msx/enemies.asm
+  en_step through msx/far11.asm j_van_wo, FAR11 now full): its picture showed the frame of the tick before
+  (checkframe at every frame change). tools/checkframe.py models the dialogue (the box, the lines, the cursor, the
+  white entry).
