@@ -1534,8 +1534,11 @@ qps1:
         ret
 
 x_q_turn10:                     ; (sp_turn, the street slot free: its block in at en_on, C = 0) carry: record B now, DE
-        ld a,(q_pri)            ; = cam_x (its own place); Z, NC: the slot holds its parked actor again; NZ, NC: the
-        or a                    ; queue as before (C = 0)
+        ld a,(ED_PH)            ; = cam_x (its own place); Z, NC: the slot holds its parked actor again; NZ, NC: the
+        or a                    ; queue as before (C = 0). From the boss point on (ED_PH 1): qt_boss
+        jr nz,qt_boss
+        ld a,(q_pri)
+        or a
         jr z,qt1
         dec a
         ld b,a
@@ -1595,6 +1598,17 @@ qt9:
         ld a,1
         or a
         ret
+qt_boss:                        ; (F7h5) from the boss point on (msx/boss4.asm x_b4_tick: ED_PH 1) the records waiting
+        xor a                   ; beyond the queue, the sniper's call and a parked actor are dropped, as the boss set's
+        ld (q_pri),a            ; spawn (b4_init, ED_PH 2) empties the queues: none comes into the fight. One did on
+        ld (q_park),a           ; main's d7a5b59 (the FS-A1GT, seed 52, tick 2082), a motorcycle: its bk_hold (msx/
+        ld hl,q_ndef            ; bikevdp.asm) read the boss set's RAM, the tile cache's, as its slots' tiles and
+        ld b,9                  ; wrote FFh through them into ISR8_AT's routine, whose RRCA became an RST 38h: every
+qtb1:                           ; interrupt then nested in it down to the stack's end (q_ndef and q_def's 8 bytes)
+        ld (hl),a
+        inc hl
+        djnz qtb1
+        jr qt9
 
 qd_bit:                         ; A = a record's index: HL -> its byte in q_def, A its bit (BC kept)
         push bc

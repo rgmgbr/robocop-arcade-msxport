@@ -74,6 +74,14 @@ lfi1:
 ; --- the tick (task_1B, before RoboCop's: task_1A): each lift's call-down, checkpoints, ride and
 ; clamps, its call-down move
 x_lift_tick:
+        ld a,(ar_joy)           ; (F7h4) map 4's arrest drives his joystick (msx/far12.asm; task_09 clears the
+        or a                    ; inputs while the end runs, end4_arrest $C828 writes $FF8DD0): read_input's
+        jr z,lt_go              ; values replaced before his tick, no new press
+        and 00Fh
+        ld (joy),a
+        xor a
+        ld (joy_new),a
+lt_go:
         ld a,(lf_n)
         or a
         ret z
