@@ -4622,6 +4622,7 @@ reference there: caused by F6d's build, mechanism not found; for the main thread
     play lists and the report.
   - Builds: game_a1.rom eb953e6b..., its cheat build cc141ede..., base f23c0d3a....
   - The agent's `make test`: 123 OK (4 skipped).
+- F7h4 (2026-11-21): map 4's own end, the arrest, built (not yet checked through a whole run): $29 in EN2 at 75 % (its eleventh bank), FAR12 (bank 58) with the end states on the arcade's time (the voice $4C, STAGE CLEAR in the HUD's row with the jingle $3B 45 ticks on, taken off when $29 comes 160 ticks later with the attract's tune $31), $29 in the street slot passed to the boss bank's van_wo (never hit, never touching), RoboCop's joystick driven through msx/lift_far.asm, the lift, the dialogue typed in its box over the play field (tools/msxtalk.py), then the round's end.
 - **The gate:** FAIL, 28 PASS, 1 FAIL, 1 parted. Judged:
   - x_n2 parts at tick 354 at bm_on, a known VDP gate: the explosion's start waits for the crates' redraw and
     ED-209's job.
