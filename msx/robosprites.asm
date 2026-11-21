@@ -546,83 +546,75 @@ rr0:
         ld a,(r_comp)
         call rec_of             ; B = n (his record at 8000h again: the enemy's took the window)
         inc hl                  ; -> the first main entry (6 bytes each)
-        push hl
-        pop ix
         pop de
         xor a
         ld (last_cut),a
         ld (n_robo),a
         push de                 ; his first row, for the 216 rule
-        ld iy,row_src
         call pump
-        ld c,0                  ; the entry's index: its pattern slot
-rs_y:                           ; (his pairs are never cut: every entry is a row of its own)
-        push bc
-rs_own:
-        ld a,(ix+2)
-        ld (iy+0),a
-        ld a,(ix+3)
-        ld (iy+1),a
-        ld a,(ix+4)
-        ld (iy+2),a
-        pop bc
-        push bc
-        ld a,c                  ; slot i
-rs_emit:
-        add a,a
-        add a,a
-        ld (rs_pat),a           ; its pattern: slot x 4
+        ld a,b                  ; (his pairs are never cut: every entry is a row of its own)
+        ld (n_robo),a
+        exx                     ; (F7s3: the loop in registers, as en_rows: HL the entry, DE the row, B
+        ld hl,row_src           ; the count, C the pattern; HL' row_src's row, BC' the anchor's x, DE'
+        ld bc,(anchor16)        ; the row's x and D' its EC bit; the second set is free, msx/budget.asm
+        exx                     ; en_rows)
+        ld c,0                  ; slot 0's pattern
+rr_y:
         ld a,(anchor_y)
-        add a,(ix+0)
+        add a,(hl)
         dec a
         ld (de),a               ; y
-        ld a,(ix+1)             ; dx
-        ld l,a
+        inc hl
+        ld a,(hl)               ; dx
+        inc hl
+        exx
+        ld e,a
         rla
         sbc a,a
-        ld h,a
-        ld bc,(anchor16)
-        add hl,bc               ; x, 16 bits
-        ld b,0                  ; its EC bit
-        ld a,h
+        ld d,a
+        ex de,hl
+        add hl,bc
+        ex de,hl                ; DE' = x, 16 bits
+        ld a,d
         or a
-        jr z,rs_x               ; 0-255
-        inc a
-        jr nz,rs_hide           ; 256 on, or far left
-        ld a,l
-        cp 0E0h
-        jr c,rs_hide            ; left of -32
-        add a,32
-        ld l,a
-        ld b,080h               ; -32..-1: EC draws it 32 px to the left
-        jr rs_x
-rs_hide:
-        ld a,(hide_y)
-        ld (de),a
-        ld l,0
-rs_x:
-        ld (iy+3),b
+        jr nz,rr_edge           ; (0-255: D' 0, no EC bit)
+        ld a,e
+rr_x:
+        exx
         inc de
-        ld a,l
         ld (de),a               ; x
         inc de
-        ld a,(rs_pat)
-        ld (de),a
+        ld a,c
+        ld (de),a               ; its pattern: slot x 4
         inc de
         xor a
         ld (de),a
         inc de
-        ld bc,4
-        add iy,bc
-        ld hl,n_robo
-        inc (hl)
-rs_skip:
-        ld bc,6
-        add ix,bc
-        pop bc
-        inc c
-        dec b
-        jp nz,rs_y
+        ld a,(hl)               ; its pool entry's 3 bytes and the EC bit into row_src
+        inc hl
+        exx
+        ld (hl),a
+        inc hl
+        exx
+        ld a,(hl)
+        inc hl
+        exx
+        ld (hl),a
+        inc hl
+        exx
+        ld a,(hl)
+        inc hl
+        inc hl
+        exx
+        ld (hl),a
+        inc hl
+        ld (hl),d
+        inc hl
+        exx
+        ld a,c
+        add a,4
+        ld c,a
+        djnz rr_y
         pop hl                  ; no row of his may hold y 216 (it ends the table): then the whole
         ld a,(n_robo)           ; of him moves up a line
         or a
@@ -652,4 +644,21 @@ rr3:
         inc hl
         djnz rr3
         ret
+rr_edge:                        ; (robo_rows) 256 on or far left: hidden; -32..-1: EC draws it 32 px to
+        inc d                   ; the left
+        jr nz,rr_hide
+        ld a,e
+        cp 0E0h
+        jr c,rr_hide            ; left of -32
+        add a,32
+        ld d,080h
+        jr rr_x
+rr_hide:
+        exx
+        ld a,(hide_y)
+        ld (de),a
+        exx
+        xor a                   ; x 0, no EC bit
+        ld d,a
+        jr rr_x
 
