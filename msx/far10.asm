@@ -1523,8 +1523,7 @@ qp_sn:                          ; the sniper's record: once
         jr z,qps1
         ld hl,sl_blk
         ld de,q_park
-        ld bc,SL_LEN
-        ldir
+        call sl_copyb           ; (F7s1: SL_LEN LDIs, 16 T a byte against LDIR's 21)
         ld hl,(cam_x)
         ld (q_pcam),hl
         xor a
@@ -1552,8 +1551,7 @@ qt1:
         jr z,qt2
         ld hl,q_park
         ld de,en_on
-        ld bc,SL_LEN
-        ldir
+        call sl_copyb           ; (F7s1: SL_LEN LDIs, 16 T a byte against LDIR's 21)
         ld hl,(cam_x)           ; at the place in the view it had (its x moved by the camera's move since, as a
         ld de,(q_pcam)          ; queued street enemy's: msx/enemies.asm sp_turn)
         or a

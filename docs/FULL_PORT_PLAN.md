@@ -4595,3 +4595,21 @@ reference there: caused by F6d's build, mechanism not found; for the main thread
   frames row passes; the FS-A1GT walk 280 of 280 exact (787's flash, 805-813's tip); the gate 23 PASS, 3 FAIL
   (speed, holds, stops: rows of courses parted from the reference), 4 parted at bm_on; the stack 281 bytes deep.
   FAR10 7,793 (399 free); the fixed code unchanged.
+**F7s1 (2026-11-20): map 4's speed, the profile and the first wins** (build/archive/m2/f7/f7s1.md).
+- The profile (tools/msxprof.py: FAR to FAR11 and maps 2-7's RAMX overlay, windows by a mark; tools/gate/probes.tcl
+  ps_on: a sample a ms with the mapper's banks, the VDP's CE bit, the window and the VDP's pending work) on w14's win
+  walk, CHEAT=1, the Expert and the HB-F1XDJ, base 2a79c92, from map 4's first tick: the street (Expert 12.3 ticks/s,
+  9.0 pictures/s, 317 ms; HB-F1XDJ 16.4, 8.5, 234 ms), the troopers (15.4, 10.8, 300 ms; 18.1, 9.6, 183 ms), the boss
+  (15.2, 5.3, 350 ms; 14.8, 5.0, 301 ms). The Z80 is the bound (the VDP busy 5-40 %, idle with work waiting ~23 % on
+  the street): the street's time goes 41-51 % to the ticks (31-34 ms each), 40-49 % to the pictures (48-54 ms), 8-10 %
+  to the wait for the picture's VBL; the boss's 75 % to its ticks (49-51 ms each). The profile is flat: the sound and
+  its PCM refills 14-16 %, the interrupts 7-8 %, the sprites' budget and uploads 16-25 % of the street, the solids'
+  probes about 10 % of the ticks, the boss set 16 % and the enemies' code 13 % of the boss; no routine over 6 %.
+- Two Z80 wins, logic and pictures as they were: x_sd_in's walk to the row's next solid in registers (47 T a clear
+  bit against 92); the slot copies of the boss set (msx/boss4.asm, msx/far10.asm, 8 sites) by sl_copyb (a new entry
+  before sl_copy: LD BC,SL_LEN and 41 LDIs, 16 T a byte against LDIR's 21, two bytes less a site: FAR11 had one free).
+  Measured together: the Expert's boss tick 49.6 to 49.1 ms (-1 %); the rest within the runs' noise.
+- A cadence option, off by default: `CAD=MAX,ADAPT,DOWN,ONE,BOSS4` (tools/mkrom.py, msx/far2.asm x_cad_set
+  CAD_B4): map 4's boss fight (ED_PH on) at most BOSS4 ticks a picture. With CAD=3,8,4,2,2 the boss: the Expert
+  14.3 ticks/s, 7.1 pictures/s (5.4 before), longest gap 250 ms (334), gaps over 200 ms 22 of 280 (91 of 210); the
+  HB-F1XDJ 13.8, 6.9 (4.9), 234 ms (350), 16 of 269 (105 of 193). A change the player sees: the user's question.

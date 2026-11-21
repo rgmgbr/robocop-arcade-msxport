@@ -38,7 +38,8 @@ st_dying; msx/shots.asm r_jumpcheck). Their code is assembled only in such build
 
 P7 (msx/far2.asm x_cad_set, robocop2's D2): --cad MAX,ADAPT,DOWN,ONE sets the logic ticks a picture may
 run when the pictures are slow: at most MAX (1-3); 2 from 4 VBLs a picture (after a picture of 2-3
-ticks, from DOWN), MAX from ADAPT VBLs at 60 Hz (a VBL less at 50 Hz); map 1 at most ONE. The default
+ticks, from DOWN), MAX from ADAPT VBLs at 60 Hz (a VBL less at 50 Hz); map 1 at most ONE; map 4's boss
+fight (ED_PH on) at most BOSS4 (F7s1; MAX when left out). The default
 3,8,4,2 is robocop2's plain rule; 3,8,5,2 keeps the light scenes at a tick a picture (the hysteresis);
 1,8,5,1 runs a tick a picture through the same code (the control build).
 
@@ -50,7 +51,7 @@ A test build (--tag N) shows "TEST N" in hardware sprites (tag.inc: the text in 
 lightest entry over a bar in its darkest), so that a photo of a real machine tells which build it runs. The image must not hold "OPLL": the MSX Pico+ firmware
 then takes a Konami SCC ROM for an FM-PAC game (robocop2, 2026-10-22).
 
-usage: mkrom.py <level prefix, e.g. build/conv/stage1> <cols> <asm> <out.rom> [--tag N [--cheat [--invuln]]] [--damage N] [--energy N] [--diff NAME] [--cad MAX,ADAPT,DOWN,ONE] [--blob NAME=file ...] [--ram2 asm] [--ramx asm] [--far asm ...] [--snd asm] [--sfx blob] [--blobhi NAME=file ...] [--en2 MAPS] [--m27 MAPS] [--map N=prefix ...] [--lab N]
+usage: mkrom.py <level prefix, e.g. build/conv/stage1> <cols> <asm> <out.rom> [--tag N [--cheat [--invuln]]] [--damage N] [--energy N] [--diff NAME] [--cad MAX,ADAPT,DOWN,ONE[,BOSS4]] [--blob NAME=file ...] [--ram2 asm] [--ramx asm] [--far asm ...] [--snd asm] [--sfx blob] [--blobhi NAME=file ...] [--en2 MAPS] [--m27 MAPS] [--map N=prefix ...] [--lab N]
 (the prefix's .til, .map and .pal come from tools/msxlevel.py; z80asm assembles the code)
 """
 from __future__ import annotations
@@ -410,10 +411,12 @@ def main(argv: list[str]) -> int:
         i = argv.index("--cad")
         cad = tuple(int(v) for v in argv[i + 1].split(","))
         argv = argv[:i] + argv[i + 2:]
-    if len(cad) != 4 or not (1 <= cad[0] <= 3 and cad[1] >= 5 and 4 <= cad[2] <= cad[1]
-                             and min(2, cad[0]) <= cad[3] <= cad[0]):
-        print("--cad MAX,ADAPT,DOWN,ONE: 1 <= MAX <= 3, ADAPT >= 5, 4 <= DOWN <= ADAPT, min(2, MAX) <= ONE <= MAX",
-              file=sys.stderr)
+    if len(cad) == 4:                           # (F7s1) BOSS4, map 4's boss fight's most: MAX unless given
+        cad += (cad[0],)
+    if len(cad) != 5 or not (1 <= cad[0] <= 3 and cad[1] >= 5 and 4 <= cad[2] <= cad[1]
+                             and min(2, cad[0]) <= cad[3] <= cad[0] and min(2, cad[0]) <= cad[4] <= cad[0]):
+        print("--cad MAX,ADAPT,DOWN,ONE[,BOSS4]: 1 <= MAX <= 3, ADAPT >= 5, 4 <= DOWN <= ADAPT, "
+              "min(2, MAX) <= ONE, BOSS4 <= MAX", file=sys.stderr)
         return 2
     ram2 = None
     if "--ram2" in argv:                        # the code run from RAM (msx/ram2.asm), after the main
@@ -831,6 +834,7 @@ def main(argv: list[str]) -> int:
         f"CAD_ADAPT:  equ {cad[1]}",
         f"CAD_DOWN:   equ {cad[2]}",
         f"CAD_ONE:    equ {cad[3]}",
+        f"CAD_B4:     equ {cad[4]}",
         f"TAG_FG:     equ {lightest_darkest(pal)[0]}",
         f"TAG_BG:     equ {lightest_darkest(pal)[1]}",
         f"RAM2_BANK:  equ {ram2_bank}",

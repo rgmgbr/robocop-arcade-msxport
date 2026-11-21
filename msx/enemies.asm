@@ -203,6 +203,8 @@ ldi8:   macro                   ; (eight LDIs)
         ldi
         ldi
         endm
+sl_copyb:                       ; (F7s1) LDIR's SL_LEN bytes from HL to DE as LDIs, BC 0 at the end as LDIR's
+        ld bc,SL_LEN
 sl_copy:                        ; SL_LEN LDIs: HL -> DE, entered SL_LEN from the end (16 T a byte against
         ldi8                    ; LDIR's 21; SL_LEN <= 48: tools/mkrom.py checks it; F7j: 41, the 7 LDIs
         ldi8                    ; never run before it taken out for the fixed code's room)
