@@ -4747,3 +4747,50 @@ boss start's safety are in main. The gate: PASS, 30 of 30, against ref_f7s1 (bui
   | CHEAT=1 | 537cd9b76e3f533f02eb7a1f6e1ff2c40a9f10af1f6a51a8ffcddd8f6c0d1d3d |
 
   **GATE REF NOW `ref_f7h6_omsx22.tsv`** (build/f7h6/gate's candidate).
+
+**F7h7 (2026-11-21): STAGE CLEAR on map 4, and test119's candidate** (build/archive/m2/f7/f7h7.md).
+- STAGE CLEAR never showed on map 4: the boss set's ENEMY bar (b_on 1 from its start) stays on through the end
+  states, and msx/weapons.asm x_w_hud writes STAGE CLEAR only while ENEMY is off (it returns on h_bon). The seed-52
+  win run on the FS-A1GT (main's CHEAT=1 build, dumps at every picture of ticks 5960-6060): at ED_PH 3 (5968-6047)
+  h_row held "ENEMY" and an empty bar, h_shown equal, and the VRAM strip (page 3, lines 1015-1022) held those cells'
+  glyphs; the split's bytes are prev.py's model (R#2 7Fh, R#23 2Ch), so F7h6's preview showed the real strip. The fix
+  (msx/far12.asm ar_clr): b_on 0 with STAGE CLEAR, as ED-209's clear on map 1, and 1 again when $29 comes (the
+  fight's row, as before). The same run on the fix: STAGE CLEAR in cells 21-31 from $3B (5968) to $29 (6048), then
+  the fight's row; RAM and VRAM agree at every picture. Map 4's own bank only: no gate.
+- Found on the way, not changed (map 2 is frozen): map 2's van clear (msx/van.asm vu_end) leaves b_on 1 too; F7h6's
+  gate dumps of it (e_bs_2616_clr, x_bs_2612_clr) show ENEMY and no STAGE CLEAR.
+- test119's candidate (TAG=119, CAD=3,8,4,2,2: the boss fight at most 2 ticks a picture; 213 of 256 banks, the fixed
+  code 16,360 bytes, 16,383 CHEAT=1 INVULN=1). The TAG=93 product build differs from main's only in FAR12's bank.
+  - The arrest under the cap (the CHEAT=1 INVULN=1 twin, F7h6's seed-52 chain on the HB-F1XDJ, random power-on RAM,
+    a dump at every picture from the boss set's last death script to map 3): map 3 at tick 6529 through every event
+    ($4C, STAGE CLEAR with $3B at 6310 and off at $29's 6388, the walk, the lift, both lines, the round's end); tf=0,
+    no Pico+ read, no hold; the watchpoints only on the restart's path; the deepest stack 289 bytes; checkframe exact
+    on 210 of 211 (the clear's first picture, fx_nospr, as on every map). The fight: 7.23 pictures a second at 14.45
+    ticks a second (2.0 ticks a picture), against F7h6's HB-F1XDJ run's 5.37 at 15.58.
+  - The product on freshly powered machines (the Expert, the C-BIOS MSX2+): the title and the attract, 14 moments
+    each the reference's byte for byte (front.py against ref_f7h6, the title's stills whole); a game started and map
+    1's first seconds (p1, 4 dumps each): checkframe exact on all 8, the HUD's row "TEST 19" in RAM and VRAM.
+  - tools/msxhud.py: a test build's number as the ROM draws it, its last two digits (checkframe failed on TAG=119).
+
+**F7h7 MERGED (2026-11-21, the main thread's review).** STAGE CLEAR on map 4 is in main. No gate: the TAG=93 product
+differs from main's 9aa3f1a5 only in bank 58 (FAR12, map 4's end), so the f7h6 reference stands.
+- **The code reviewed:**
+  - ar_clr's two callers pass ED_PH 3 and 2, and `sub 3 / neg` turns them into b_on 0 and 1. From $29 on, the state
+    is the one before the fix (b_on 1, the fight's row).
+  - tools/msxhud.py now takes a test number's last two digits.
+- **Map 2's gap is a fault, to be fixed next with the gate.**
+  - The arcade's end states for maps 1-3 show STAGE CLEAR: $9A12, then $9A50 with text $D and the jingle $3B
+    (docs/ARCADE_ANALYSIS.md). So map 2's van clear must show it too.
+  - Maps 1-2 are frozen, but fixes are allowed.
+  - The gate's van-clear dumps (e_bs_2616_clr, x_bs_2612_clr) will change.
+- **test119** is F7h7's candidate (62cdf94, TAG=119, CAD=3,8,4,2,2):
+  - game_test119.rom 22da0859…;
+  - its CHEAT=1 INVULN=1 twin aa19187e…;
+  - both in build/f7h7/roms, with SHA256SUMS.txt.
+- **The real spend:**
+
+  | Step | Calls | Output | Cache writes | Cache reads |
+  |---|---|---|---|---|
+  | F7h7 | 99 | 0.085M | 0.49M | 12.2M |
+
+  **GATE REF STAYS `ref_f7h6_omsx22.tsv`.**

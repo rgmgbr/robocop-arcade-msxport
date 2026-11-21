@@ -238,10 +238,10 @@ def hud_row(lay: dict[str, int], points: int, tmin: int, tsec: int, score: bytes
             if shown:
                 row[lay["SC_X"] + k] = "SC_" + ch
         if tag and "TAG_X" not in lay:          # (test28: a test build's number in 1UP's place)
-            row[lay["UP_X"]], row[lay["UP_X"] + 1] = f"TY_{tag // 10}", f"TY_{tag % 10}"
+            row[lay["UP_X"]], row[lay["UP_X"] + 1] = f"TY_{tag // 10 % 10}", f"TY_{tag % 10}"
         elif tag and not any(score):            # a test build: TEST and its number while the score is 0
-            row[lay["TAG_X"]:lay["TAG_X"] + 6] = ["TG_T", "TG_E", "TG_S", "TG_T", f"TY_{tag // 10}",
-                                                  f"TY_{tag % 10}"]
+            row[lay["TAG_X"]:lay["TAG_X"] + 6] = ["TG_T", "TG_E", "TG_S", "TG_T", f"TY_{tag // 10 % 10}",
+                                                  f"TY_{tag % 10}"]  # (two digits, as msx/weapons.asm: 119 shows 19)
         if clear:                               # the stage cleared (msx/weapons.asm x_w_hud, ED_PH >= 3)
             row[21:32] = ["TG_S", "TG_T", "TG_A", "TG_G", "TG_E", "BLANK", "TG_C", "TG_L", "TG_E", "TG_A", "TG_R"]
             return row
