@@ -47,8 +47,9 @@ M27_IN = "$(SET)" $(IMG)/maincpu.bin $(M27_DUMP)/frame_pal.bin $(M27_DUMP)/frame
 # the thugs $01 in the object palettes 8, 12 and 10, the gunman $02 (the fall of one killed up high, and
 # of a $01 killed on a ledge: palette 12 too), $2B, the thrower $1D (stored facing left: the facing the
 # arcade shows), the motorcycle $05 (shown as sprites on the ticks its own routine does not run), its
-# explosions $0E and its wheels $06, the hostages $04 and the chainsaw thug $09 at 75 % (F5's b3b)
-M27_TYPES := 01:8 01:12 01:any 02:8 02:12 02:any 2b:any 1d@1 05 0e 06 04:9 04:10 09*0.75 0f*0.75 08 12
+# explosions $0E and its wheels $06, the hostages $04 and the chainsaw thug $09 at 75 % (F5's b3b); map 4's end:
+# $29, the man RoboCop arrests (F7h4: at 75 %, EN2's eleventh bank)
+M27_TYPES := 01:8 01:12 01:any 02:8 02:12 02:any 2b:any 1d@1 05 0e 06 04:9 04:10 09*0.75 0f*0.75 08 12 29*0.75
 m27pal:
 	@mkdir -p $(M27)
 	$(PYTHON) -I tools/m27.py pal 2 $(M27)/pal2.pal
@@ -174,7 +175,7 @@ define SPAWN_MAP
 	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin --stage $(1) --inc $(BUILD)/rom/spawn$(1).inc --diff $(DIFF)
 
 endef
-rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx front film msxbonus
+rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx front film msxbonus talk
 	@mkdir -p $(BUILD)/rom
 	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin DB28 --inc $(BUILD)/rom/spawn1.inc --diff $(DIFF)
 	$(foreach m,$(MAPS),$(call SPAWN_MAP,$(m)))
@@ -190,7 +191,7 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx fron
 		--blob GN=$(BUILD)/conv/gren.bin \
 		--blob BIKE=$(BUILD)/conv/bike.bin \
 		--blob SPN=$(BUILD)/rom/spawn1.bin \
-		--ram2 msx/ram2.asm --ramx msx/ramx.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --far msx/far4.asm --far msx/far5.asm --far msx/far6.asm --far msx/far7.asm --far msx/far8.asm --far msx/far9.asm --far msx/far10.asm --far msx/far11.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
+		--ram2 msx/ram2.asm --ramx msx/ramx.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --far msx/far4.asm --far msx/far5.asm --far msx/far6.asm --far msx/far7.asm --far msx/far8.asm --far msx/far9.asm --far msx/far10.asm --far msx/far11.asm --far msx/far12.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
 		--blobhi TITLE=$(BUILD)/conv/title.bin --blobhi STORY=$(BUILD)/conv/story.bin \
 		--blobhi BPP=$(BUILD)/conv/bp_pic.bin --blobhi BPD=$(BUILD)/conv/bp_data.bin \
 		--blobhi FILM1=$(BUILD)/conv/film1.bin --blobhi FILM2=$(BUILD)/conv/film2.bin \
@@ -260,6 +261,11 @@ $(BUILD)/mame/sfx/sound.txt: tools/mamesound.lua
 		-wavwrite sound.wav -seconds_to_run 3600 -autoboot_script "$(CURDIR)/tools/mamesound.lua" robocop > run.log 2>&1
 sfx: $(BUILD)/mame/sfx/sound.txt
 	$(VPYTHON) -I tools/msxsfx.py build $(BUILD)/mame/sfx $(BUILD)/conv
+
+# Map 4's arrest dialogue (tools/msxtalk.py, F7h4): talk.inc, the two lines of talk4 at the arcade's row and
+# columns and their glyphs (the arcade's font in map 4's palette entries); msx/far12.asm types them
+talk:
+	$(VPYTHON) -I tools/msxtalk.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/conv
 
 # The HUD (tools/msxhud.py, layout C): the arcade's text-layer characters it prints, as SCREEN 5 cells
 # in the HUD's colours: build/conv/hud.bin, .inc and a preview (hud.png); its bar's length from ENERGY
