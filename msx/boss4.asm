@@ -181,8 +181,11 @@ x_b4_tick:
         ld (col_lo),a
         jr bt_lock
 bt_on:
-        cp 3
-        jr nz,bt_lock
+        cp 2                    ; (F7h4) the clear (the arrest, msx/far12.asm through msx/far2.asm x_ed_clr): ED_PH
+        jr c,bt_lock            ; 2 or 3 there, STAGE CLEAR shown on 3 only (msx/weapons.asm); AR_ST read from
+        ld a,(AR_ST)            ; phase 2 on (b4_init cleared it: in the set-up the tile cache's RAM still holds
+        or a                    ; its tiles' slots there)
+        jr z,bt_lock
         ld a,0Fh                ; (the clear: the locks still; the pictures go on)
         ld hl,cam_blk
         or (hl)
@@ -341,8 +344,8 @@ ble1:
         ld (hl),0
         add hl,de
         djnz ble1
-        ld a,3
-        ld (ED_PH),a
+        ld a,1                  ; (F7h4: ED_PH stays 2, STAGE CLEAR waits for $4C + 45 ticks: msx/far12.asm)
+        ld (AR_ST),a
         ld a,MQ_STOP
         ld (mus_q),a
         ld a,1

@@ -7,7 +7,9 @@
         org FAR_AT
 j_vb_tick:   jp x_b4_tick        ; (msx/ed209.asm through bb_call) the boss set's tick,
 j_vb_feed:   jp x_b4_feed        ;   its picture's job step (A = ex_job)
-j_van_wo:    ret                 ; (map 2's van only: VN_WO stays 0 here)
+j_van_wo:    ld a,FAR12_BANK     ; (map 2's van's VN_WO; here map 4's arrest sets it, F7h6) $29's own tick in FAR12,
+             ld hl,ar_29         ;   FAR back after it (msx/isr.asm bb_call): msx/far12.asm x_ar_29
+             jp kb_map
         include "gren_ram.inc"  ; (the grenades' slots, drawn over the boss's picture)
         include "bike_ram.inc"  ; (bk_res, the street actor's home held; the movers' types)
         include "boss4.asm"     ; (its pieces' table b4_tab: FAR10's, msx/equ.inc B4TAB_AT)

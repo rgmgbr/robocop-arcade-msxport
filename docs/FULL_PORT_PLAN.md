@@ -4622,6 +4622,7 @@ reference there: caused by F6d's build, mechanism not found; for the main thread
     play lists and the report.
   - Builds: game_a1.rom eb953e6b..., its cheat build cc141ede..., base f23c0d3a....
   - The agent's `make test`: 123 OK (4 skipped).
+- F7h4 (2026-11-21): map 4's own end, the arrest, built (not yet checked through a whole run): $29 in EN2 at 75 % (its eleventh bank), FAR12 (bank 58) with the end states on the arcade's time (the voice $4C, STAGE CLEAR in the HUD's row with the jingle $3B 45 ticks on, taken off when $29 comes 160 ticks later with the attract's tune $31), $29 in the street slot passed to the boss bank's van_wo (never hit, never touching), RoboCop's joystick driven through msx/lift_far.asm, the lift, the dialogue typed in its box over the play field (tools/msxtalk.py), then the round's end.
 - **The gate:** FAIL, 28 PASS, 1 FAIL, 1 parted. Judged:
   - x_n2 parts at tick 354 at bm_on, a known VDP gate: the explosion's start waits for the crates' redraw and
     ED-209's job.
@@ -4671,3 +4672,78 @@ reference there: caused by F6d's build, mechanism not found; for the main thread
   - F7h5: the hang, found by a watchpoint on the stack's floor and fixed. Its brief is BRIEF_f7h5.md.
   - Then F7h6: f7h4 merged on the fix; the arrest checked on four machines; the previews; the gate against
     ref_f7s1; test119.
+
+**F7h5 (2026-11-21): the hang in map 4's boss fight, found and fixed** (build/archive/m2/f7/f7h5.md).
+- The cause (main's d7a5b59, CHEAT=1, the FS-A1GT, seed 52, tick 2082): F7j's queue rules kept 17 of map 4's street
+  records waiting beyond the queue (q_def) at the boss point, past the boss set's spawn, which empties only the queues
+  (b4_init). In the fight x_q_turn10 moved one into the street slot: a motorcycle. Its first tick held its home's
+  slots (msx/bikevdp.asm bk_hold) and read the tile cache's tables, which hold the boss set's state in this fight (B4,
+  R_BLK, JL), as tile numbers. It wrote FFh at tc_slot + FF0Bh to FF12h, into ISR8_AT's routine: its RRCA became an
+  RST 38h, every interrupt then nested in it, and the stack ran down through PCM_ISR's routine. The call chains were
+  never deeper than before.
+- The fix (msx/far10.asm qt_boss, 24 bytes in FAR10): from the boss point on (ED_PH 1) x_q_turn10 drops the records
+  waiting beyond the queue, the sniper's call and a parked actor, and leaves the queue as before (b4_init empties it).
+  The fixed code and FAR11 are unchanged.
+- Checks: the seed-52 win runs (CHEAT=1, random power-on RAM) through the fight to map 3 on the FS-A1GT, the
+  HB-F1XDJ, the Expert and the C-BIOS MSX2+: all ok, no too-fast tick, no Pico+ read. The deepest stack: 281, 275,
+  303 and 279 bytes (STK_DEEP 311 kept). A write watchpoint over CE52h-CE97h fired only at the restart's clear.
+
+**F7h6 (2026-11-21): map 4's arrest on the fixed main, checked** (build/archive/m2/f7/f7h6.md).
+- The merge: f7h4 (5e638d9, the arrest) onto f7h5 (523eba1, the boss point's queue fix), no conflict. The builds
+  (TAG=93): 213 of 256 banks hold data, the fixed code 16,360 bytes (16,383 CHEAT=1 INVULN=1, 16,379 CHEAT=1).
+- The boss start's other door (an actor already in the street slot): closed since F7f2. msx/boss4.asm b4_load's step 1
+  starts the band's copy (step 21, from which the tile cache's RAM is the boss set's) only with no street actor's home
+  held (BKR), no drum in flight (DF_ANY) and no object of a mover's type in the street slot (msx/vqm10.asm x_vqm10,
+  which drops the movers still queued); a mover out of the view is taken out of its slot and frees its home at its
+  next tick. In the seed-52 runs no bk_hold or df_hold ran from the boss point on.
+- The looks: the letters white (the arcade's palette 5) in entry 15, which no other pixel of the play field shows from
+  $29's arrival to the round's end (the dumps of four machines), written into PAL_RAM's grades at the lift (the VBL
+  writes 8-15 every frame; the next map's palette replaces it); the hold one constant (msx/far12.asm AR_HOLD, the
+  arcade's 32; 96 matches the texts between the rounds); the HUD's row around STAGE CLEAR kept (no arcade picture of
+  those moments); $29 through EN2 at 75 % as before. $29's walk and lift moved into its own tick (msx/enemies.asm
+  en_step through msx/far11.asm j_van_wo, FAR11 now full): its picture showed the frame of the tick before
+  (checkframe at every frame change). tools/checkframe.py models the dialogue (the box, the lines, the cursor, the
+  white entry).
+- Checks (h6c: CHEAT=1 without INVULN, F7h5's hanging configuration; seed 52, random power-on RAM, a dump at every
+  picture from the boss set's last death script to map 3): the FS-A1GT, the HB-F1XDJ, the Expert and the C-BIOS
+  MSX2+ each reach map 3 through every event (the explosions, $4C, STAGE CLEAR with $3B, $29's arrival with the
+  tune, RoboCop driven, the lift, both lines, the round's end); tf=0, no Pico+ read; checkframe exact on 421 of 422,
+  209/210, 197/198 and 202/203 dumps, the one picture each machine fails the clear's first (x_flow_go's fx_nospr takes
+  the sprites off before the shutter: every map's clear, not modelled). The watchpoints over ISR8_AT's and PCM_ISR's
+  routines and the stack's floor fired only on the restart's path (snd_init, the clear, the next map's copies). The
+  deepest stack 281, 297, 287 and 279 bytes (STK_DEEP 311).
+- The gate (build/f7h6/gate, against ref_f7s1_omsx22.tsv; base d7a5b59's eb953e6b and cc141ede): PASS, 30 PASS, 0
+  FAIL, 0 parted; every same-logic replay equal over every tick, the pace on every shared course +0.000 %.
+  Reference candidate: build/f7h6/gate/ref_candidate.tsv.
+
+**F7h4-F7h6 MERGED (2026-11-21, the main thread's review).** The arrest, the boss point's queue fix (the hang) and the
+boss start's safety are in main. The gate: PASS, 30 of 30, against ref_f7s1 (build/f7h6/gate/gate.md).
+- **The code reviewed:**
+  - qt_boss: the 9 bytes from q_ndef are q_ndef and q_def's 8, and q_pcam follows them;
+  - the white entry: 77h and 07h in each grade, 32 bytes apart;
+  - x_ar_29.
+- **The previews looked at** (build/f7h6/previews):
+  - the box and both lines in white;
+  - $29's arrival and the lift;
+  - the HUD's strip is the same before and after entry 15 turns white (0 pixels differ).
+- **Open from the review:**
+  - msx_stage_clear.png (tick 6000, ED_PH 3) shows the HUD's row without STAGE CLEAR. It is checked on a run
+    (F7h7) before test119.
+  - The clear's first picture has no sprites (fx_nospr before the shutter, on every map). It goes to the audit: the
+    arcade's shutter covers its sprites.
+- **The real spend:**
+
+  | Step | Calls | Output | Cache writes | Cache reads |
+  |---|---|---|---|---|
+  | F7h5 | 95 | 0.11M | 0.43M | 12.4M |
+  | F7h6 | 159 | 0.16M | 0.31M | 30.1M |
+
+- **Main's builds (TAG=93):**
+
+  | Build | SHA-256 |
+  |---|---|
+  | product | 9aa3f1a5903ad9225ba23b6fb38bca4bfc1939338d0bf33be2c101fa3da7ba3a |
+  | CHEAT=1 INVULN=1 | abfffb096f83fd0c85eb2f86532b4f67ee94e88f8d0586398fd33c159b9d0452 |
+  | CHEAT=1 | 537cd9b76e3f533f02eb7a1f6e1ff2c40a9f10af1f6a51a8ffcddd8f6c0d1d3d |
+
+  **GATE REF NOW `ref_f7h6_omsx22.tsv`** (build/f7h6/gate's candidate).
