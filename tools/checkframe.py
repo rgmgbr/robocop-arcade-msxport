@@ -887,6 +887,75 @@ def main(argv: list[str]) -> int:
                 if part[v, u] and x_lo <= sx < x_hi and valid[sy, sx]:
                     exp_idx[sy, sx] = part[v, u]
 
+    # (F7h6) map 4's arrest: the dialogue's box and lines (msx/far12.asm, from the lift on: AR_ST 6), drawn into
+    # pages 0 and 1 under the sprites; its glyphs, lines and places from tools/msxtalk.py's talk.inc beside the
+    # HUD's conversion, its steps (AR_TD) and the cursor's blink (AR_BL) from the dump's .ramd, the hold from the
+    # build's FAR12 labels (AR_HOLD); entry TK_W is white meanwhile (the palette's check below)
+    talk_w = None
+    tkp, rdq4 = Path(F["hud"]).parent / "talk.inc", Path(prefix + ".ramd")
+    if "AR_ST" in lab and "AR_TD" in lab and tkp.exists() and rdq4.exists() and ram_b("st_map") == 4:
+        rq4 = rdq4.read_bytes()
+        def d4(n: str) -> int:
+            return rq4[lab[n] - 0xD000]
+        if d4("ED_PH") >= 2 and d4("AR_ST") >= 6:
+            eq, dbs, cur = {}, {}, None
+            for t in tkp.read_text().splitlines():
+                t = t.split(";")[0].rstrip()
+                m = re.match(r"^(\w+):\s*(?:equ\s+(\S+)|db\s+(.*))?$", t.strip()) if not t.startswith(" ") else None
+                if m:
+                    cur = m.group(1)
+                    if m.group(2) is not None:
+                        eq[cur] = int(m.group(2))
+                        continue
+                    dbs[cur] = []
+                    t = ("db " + m.group(3)) if m.group(3) else ""
+                if t.strip().startswith("db") and cur in dbs:
+                    dbs[cur] += [int(v[:-1], 16) if v.endswith("h") else int(v) for v in t.strip()[2:].replace(" ", "").split(",")]
+            hold = eq["TK_HOLD"]
+            f12 = Path(argv[2][:-len(".labels")] + ".far12.labels")
+            if f12.exists():
+                hold = labels(f12).get("AR_HOLD", hold)
+            n1, n2, x1, x2 = eq["TK_N1"], eq["TK_N2"], eq["TK_X1"], eq["TK_X2"]
+            s_hold = n1 + 1
+            s_clear = s_hold + hold
+            s_end = s_clear + n2 + 1
+            td, bl = d4("AR_TD"), d4("AR_BL")
+            cells = {}
+            if td < s_clear:
+                for i in range(min(td, n1)):
+                    cells[x1 + 8 * i] = dbs["tk_line1"][i]
+                if 0 < td <= s_hold:
+                    cells[x1 + 8 * min(td, n1)] = 1
+                elif td > s_hold:
+                    cells[x1 + 8 * n1] = bl & 1
+            elif s_clear < td < s_end:
+                m2 = td - s_clear
+                for i in range(m2):
+                    cells[x2 + 8 * i] = dbs["tk_line2"][i]
+                cells[x2 + 8 * m2] = 1
+            elif td >= s_end:
+                for i in range(n2):
+                    cells[x2 + 8 * i] = dbs["tk_line2"][i]
+            glyph = dbs["tk_glyph"]
+            r23b, tky = 162, (eq["TK_DY"] + 162) & 255          # (msx/boss4.asm B4_R23: the box's page lines)
+            hs, adjt = 8 * (regs[26] & 0x1F), ((regs[18] & 15) ^ 7) - 7
+            for y in range(PLAY_H):
+                ly = (regs[23] + y) & 255
+                if not (ly >= r23b or ly < (110 + r23b) - 256):
+                    continue
+                for x in range(x_lo, x_hi):
+                    if not valid[y, x]:
+                        continue
+                    px = (hs + x - adjt - (regs[27] & 7)) & 255
+                    if not 16 <= px < 240:
+                        continue
+                    c = TALK_K = eq["TK_K"]
+                    if tky <= ly < tky + 8 and (px & ~7) in cells:
+                        g = cells[px & ~7]
+                        b = glyph[32 * g + 4 * (ly - tky) + (px & 7) // 2]
+                        c = (b >> 4) if px % 2 == 0 else (b & 15)
+                    exp_idx[y, x] = c
+            talk_w = eq["TK_W"]
     comp = ram_b("r_comp")
     if comp >= 252 and lab.get("SPD_S3B"):      # (F7h1) state 3: ids 252-254 in the head spr_hb maps, its variant
         comp += 3 * (ram_b("spr_hb") - lab["SPD_S3B"])     # (tools/msxsprites.py ST3_VARIANTS: npz ids 252-260)
@@ -1293,7 +1362,10 @@ def main(argv: list[str]) -> int:
     g = ram_b("grade")                      # not called exact: a guard against the model's own holes)
     show = F["stage"].with_suffix(".show.pal")          # as shown (tools/msxlevel.py's SHOW_SET)
     plain = (show if show.exists() else F["stage"].with_suffix(".pal")).read_bytes()
-    pal_bad = g >= len(GRADES) or bytes(pal) != grade_pal(plain, g)
+    want = bytearray(grade_pal(plain, g)) if g < len(GRADES) else None
+    if want is not None and talk_w is not None:     # (F7h6) the dialogue's letters: entry TK_W white
+        want[2 * talk_w:2 * talk_w + 2] = b"\x77\x07"
+    pal_bad = want is None or bytes(pal) != bytes(want)
     pal_note = f", palette {'NOT ' if pal_bad else ''}grade {g + 1}"
     reg_bad = list(dict.fromkeys(pic_bad))  # (registers whose effect no pixel of the dump may show: the
     if regs[7] & 15 != BORDER:              # border around the picture, the mask)

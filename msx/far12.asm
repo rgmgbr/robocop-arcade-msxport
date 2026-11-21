@@ -22,6 +22,10 @@ j_ar_tick:   jp x_ar_tick       ; (msx/far2.asm x_ed_clr on map 4, through kb_ma
         if j_ar_tick-ar_tick
         error "msx/far12.asm: j_ar_tick is not msx/equ.inc's ar_tick"
         endif
+j_ar_29:     jp x_ar_29         ; (F7h6; msx/enemies.asm en_step through msx/far11.asm j_van_wo) $29's own tick
+        if j_ar_29-ar_29
+        error "msx/far12.asm: j_ar_29 is not msx/equ.inc's ar_29"
+        endif
 
         include "talk.inc"
 
@@ -32,12 +36,17 @@ AR_ECL:    equ AR_E4C+45        ;   STAGE CLEAR and $3B (state 3, 45 ticks on),
 AR_E29:    equ AR_ECL+159       ;   $29 (state 4, at the timer's 1 of 160)
 AR_TUNE:   equ 5                ; the MSX's tune 5: the attract's $31 (tools/msxmusic.py MUSIC)
 TK_PY:     equ (TK_DY+AR_R23)&255   ; the lines' page line
+AR_HOLD:   equ 32               ; (F7h6) the hold between the dialogue's lines (ticks, the cursor blinking): the arcade's
+                                ;   32 (talk_type's FFFE, tools/msxtalk.py TK_HOLD); the texts between the rounds hold 96
 S_HOLD:    equ TK_N1+1          ; the dialogue's steps: 1-12 line 1's characters, 13 FFFE (the hold), 14-44 the hold,
-S_CLEAR:   equ S_HOLD+TK_HOLD   ;   45 the text cleared and line 2's head, 46-69 its characters, 70 FFFF: the
+S_CLEAR:   equ S_HOLD+AR_HOLD   ;   45 the text cleared and line 2's head, 46-69 its characters, 70 FFFF: the
 S_END:     equ S_CLEAR+TK_N2+1  ;   cursor's cell cleared, the end
 SL0:       equ sl_blk-en_on     ; (the street slot's record: SL0 + en_x is its x)
         if TK_PY+8 > 256
         error "msx/far12.asm: the dialogue's lines across the page's end"
+        endif
+        if (TK_W < 8) | (S_END > 255)
+        error "msx/far12.asm: the letters' entry not one the VBL writes (8-15), or the dialogue past 255 VBLs"
         endif
 
 x_ar_tick:
@@ -59,7 +68,7 @@ x_ar_tick:
         dec a
         jr z,ar_s3
         dec a
-        jp z,ar_s4
+        ret z                   ; (state 4: $29's walk, in its own tick: x_ar_29)
         dec a
         jp z,ar_s5
         jp ar_talk
@@ -151,36 +160,54 @@ as_set:
         ld (VN_WO),a            ; move and its hits)
         ret
 
+x_ar_29:                        ; (F7h6) $29's tick (msx/enemies.asm en_step: the street slot's, VN_WO set), on the
+        ld a,(AR_ST)            ; working copy before en_prep reads it, so its picture shows the frame in RAM: state 4
+        cp 4                    ; its walk; state 6's first tick the lift (obj_29's action 2: vy -4.0 one tick, frame 10)
+        jr z,ar_s4
+        cp 6
+        ret nz
+        ld hl,en_frame
+        ld a,(hl)
+        cp 10
+        ret z
+        ld (hl),10
+        ld hl,(en_y)
+        ld de,-4
+        add hl,de
+        ld (en_y),hl
+        ret
 ar_s4:                          ; (state 4) obj_29's action 1: 2 px a tick toward him, frames 1-4 a frame every 5
-        ld hl,(SL0+en_x)        ; ticks; within 48 px of him frame 9 and its action 2
-        ld a,(SL0+en_face)
+        ld hl,(en_x)            ; ticks; within 48 px of him frame 9 and its action 2
+        ld a,(en_face)
         rrca
         ld de,2
         jr nc,aw1
         ld de,-2
 aw1:
         add hl,de
-        ld (SL0+en_x),hl
+        ld (en_x),hl
         ld hl,AR_AN
         inc (hl)
         ld a,(hl)
         cp 5
         jr c,aw2
         ld (hl),0
-        ld hl,SL0+en_frame
+        ld hl,en_frame
         ld a,(hl)
         and 3
         inc a                   ; 1, 2, 3, 4, 1, ...
         ld (hl),a
 aw2:
-        call ar_dist
+        ld hl,(en_x)
+        call ar_dhl
         cp 48
         ret nc
         ld a,9
-        ld (SL0+en_frame),a
+        ld (en_frame),a
         jp ar_next
-ar_dist:                        ; A = |$29's x - his x|, 255 at most
+ar_dist:                        ; A = |$29's x - his x|, 255 at most (ar_dhl: HL = $29's x)
         ld hl,(SL0+en_x)
+ar_dhl:
         ld de,(rx)
         or a
         sbc hl,de
@@ -214,12 +241,16 @@ a5j:
 ar_lift:
         ld a,080h
         ld (ar_joy),a
-        ld hl,(SL0+en_y)
-        ld de,-4
+        ld hl,PAL_RAM+2*TK_W    ; (F7h6) the letters' white (the arcade's palette 5): entry TK_W, which nothing else
+        ld de,32                ; on the play field shows from here (build/archive/m2/f7/f7h6.md), white in each grade
+        ld b,GRADES             ; to the map's end (the next map's x_map_set writes PAL_RAM again; the VBL writes
+alw1:                           ; 8-15 every frame from it: msx/isr.asm). $29's lift: x_ar_29 at its next tick
+        ld (hl),077h
+        inc hl
+        ld (hl),07h
         add hl,de
-        ld (SL0+en_y),hl
-        ld a,10
-        ld (SL0+en_frame),a
+        dec hl
+        djnz alw1
         ld hl,(clr_vt)          ; (states 5 and 6: end_talk from here, its box at once)
         ld (AR_T0),hl
         xor a

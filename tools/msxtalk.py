@@ -13,7 +13,8 @@ the cursor (tile $8B) in the next cell.
 The MSX's lines stand at the arcade's rows and columns: display line = row x 8 - VIEW_Y (the play field
 shows the arcade's view lines 34-233), x = column x 8. The glyphs are the arcade's text-layer font,
 pens 1 and 3 in white and the rest black as the texts between the rounds (tools/msxfront.py rounds),
-in map 4's palette entries: TK_W (5, 5, 5), its lightest grey (map 4 has no white), on TK_K (0, 0, 0).
+in map 4's palette entries: TK_W, white (7, 7, 7) from the lift on (msx/far12.asm writes it into entry 15,
+which no other pixel of the play field shows while the dialogue is up: F7h6), on TK_K (0, 0, 0).
 
   python tools/msxtalk.py <set.zip> <maincpu.bin> <out dir>       talk.inc
 """
@@ -27,7 +28,8 @@ from msxhud import char_ROM, char_pens  # noqa: E402
 
 TALK4 = 0x1BC80              # map 4's script (talk_type's talk4)
 CURSOR = 0x8B                # the cursor's tile (palette 5)
-TK_W, TK_K = 3, 1            # map 4's entries: (5, 5, 5) and (0, 0, 0)
+TK_W, TK_K = 15, 1           # map 4's entries: 15 white while the dialogue shows (msx/far12.asm ar_lift: nothing
+                             # else on the play field shows it then, F7h6) and 1 (0, 0, 0)
 VIEW_Y = 34                  # msx/equ.inc VIEW_Y
 HOLD = 0x20                  # FFFE's hold (talk_type: 0x4020)
 
