@@ -4794,3 +4794,17 @@ differs from main's 9aa3f1a5 only in bank 58 (FAR12, map 4's end), so the f7h6 r
   | F7h7 | 99 | 0.085M | 0.49M | 12.2M |
 
   **GATE REF STAYS `ref_f7h6_omsx22.tsv`.**
+
+**test119 sent (2026-11-21).**
+- **The files:** build/msx/ROBOCOP_ARCADE_test119.ROM (22da0859…) and its _cheat.ROM (aa19187e…), with notes and six
+  previews (the arrest, STAGE CLEAR).
+- **The build:** main 9b4b226, TAG=119, CAD=3,8,4,2,2.
+- **Asked of the user:**
+  - the arrest;
+  - the boss fight's pace under CAD_B4=2;
+  - the lines' hold, 32 or 96.
+- **Next, F7s2:**
+  - map 4's deeper speed steps (F7s1 section 3, items 1-3: the sprites' rows and uploads, a per-row index of the
+    static solids, ps_refill's LDIs);
+  - map 2's STAGE CLEAR;
+  - the gate.
