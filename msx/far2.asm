@@ -33,6 +33,13 @@ j_bn_fgnext: jp fg_next          ; (F6: the bonus round's end, msx/far9.asm: the
 ; --- the stage's clear (msx/ed209.asm's phase 3, through msx/robocop.asm clear_far2), from the silence
 ; after ED-209 has gone: RoboCop's state 5 (he holsters his gun), the sounds, the shutter
 x_ed_clr:                       ; on the arcade's time, whatever the ticks (an MSX2 runs some 20 a second
+        ld a,(st_map)           ; (F7h4) map 4: its own end, the arrest (msx/far12.asm), FAR12 at A000h; its
+        cp 4                    ; return goes to clear_far2's caller, which maps FAR back
+        jr nz,ecl_m
+        ld hl,ar_tick
+        ld a,FAR12_BANK
+        jp kb_map
+ecl_m:
         ld a,(vbl_count)        ; here): clr_vt the VBLs since the silence, the events of ecl_tab in
         ld hl,clr_vl             ; turn (clr_ev the next)
         ld b,(hl)
