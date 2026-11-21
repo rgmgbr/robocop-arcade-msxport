@@ -4831,3 +4831,9 @@ differs from main's 9aa3f1a5 only in bank 58 (FAR12, map 4's end), so the f7h6 r
   FS-A1GT, the C-BIOS MSX2+). ps_refill's LDIRs left as they are: a copy is 17-32 bytes, and a jump into an LDI
   chain costs about 100 T against 5 T saved a byte (PCM_ISR keeps no IY). Fixed code: 16,359 bytes (product),
   16,382 (CHEAT=1 INVULN=1).
+- The gate against ref_f7h6 (build/f7s2/gate; ROMs game_a1 947cda8c..., game_a1c d630893b..., base 8263420e...):
+  FAIL, 23 PASS, 3 FAIL, 4 parted. Every frame exact (193 dumps, map 2's van clear with STAGE CLEAR); the front byte
+  for byte; same logic over every tick on e_n3, e_n5, x_n3, x_n5; e_n1, e_n2, x_n2 parted at bm_on and x_n1 at ex_f
+  (known VDP gates). Speed, holds and stops fail on the timed scenes: keyed by seconds, they play other games within
+  90 ticks of a build faster on every map. The pace on the shared courses: the Expert +1.6, +1.0, -1.9, +1.1 % (maps
+  1, 2, 3, 5), the HB-F1XDJ +0.8, +2.0, +1.5, +1.0 %. Reference candidate: build/f7s2/gate/ref_candidate.tsv.
