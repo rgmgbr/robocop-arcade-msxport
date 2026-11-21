@@ -3,6 +3,7 @@
 #   hp_on   the V9938's holds: every pass of `tick` and of tk_go over a window (holds.py)
 #   vp_on   the VDP's command state every 4 ms over a window (a page build seen from the VDP's side)
 #   st_on   where the Z80 is while the VDP has work waiting and stands idle, every 1 ms
+#   ps_on   the profile's sampler (tools/msxprof.py): the PC, the banks, the VDP's state, every DT s
 #   wt_go   the three watchers of every run seen to fire (a positive control: they are silent otherwise)
 #   fr_go   the front with no key: the title and the attract cycle dumped at fixed seconds (front.py)
 # hp_on, vp_on and st_on are a scene's EXTRA script (gt_scene): the same run, one more log.
@@ -165,4 +166,23 @@ proc st_sample {} {
         }
     }
     after time 0.001 st_sample
+}
+
+# ps_on T0 DT MARK: the profile's sampler (tools/msxprof.py), from T0 s every DT s to the run's end: a line into
+# TAG_ps.txt: the PC, the banks mapped at A000h and 8000h (the mapper's, not the shadows), the time, the VDP's
+# CE bit (S#2 bit 0), the value of the command MARK (a window: a walk's plan step), ED_PH and the VDP's pending
+# work (st_on's test: cmd_left, cmd_redo or a page build's rows left). A run's whole time, a window per MARK.
+proc ps_on {t0 dt mark} {
+    set ::ps_dt $dt
+    set ::ps_mark $mark
+    set ::ps_f [gt_open ${::gt_tag}_ps.txt]
+    set ::ps_dbg [gt_romdbg]
+    after time $t0 ps_tick
+}
+proc ps_tick {} {
+    if {$::gt_done} return
+    set p [expr {([W cmd_left] | [B cmd_redo] | ([B cj_row] < [L CJ_END])) ? 1 : 0}]
+    if {[catch {puts $::ps_f "[format %04x [reg pc]] [debug read $::ps_dbg [L FAR_AT]] [debug read $::ps_dbg [L SND_AT]]\
+ [format %.4f [machine_info time]] [expr {[debug read {VDP status regs} 2] & 1}] [uplevel #0 $::ps_mark] [B ED_PH] $p"}]} return
+    after time $::ps_dt ps_tick
 }
