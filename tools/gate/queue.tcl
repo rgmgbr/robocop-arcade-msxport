@@ -10,10 +10,15 @@
 #                       the jobs as given (report.py reads them: what was run, on what);
 #   OUT/NAME_prog.txt   a line as each job ends: the seconds so far and its result line (gt_end);
 #   OUT/NAME_res.txt    the result lines, each ending "rom=<SHA-256> machine=<machine> list=NAME", and
-#                       a last line "END NAME: <n> jobs, the queue finished", written when all is done:
-#                       the file to wait for (`until [ -f OUT/NAME_res.txt ]; do sleep 2; done`).
+#                       a last line "END NAME: <n> jobs, the queue finished", written when all is done
+#                       ("END NAME: ABORTED {why}" when an error stopped the queue itself: gq_safe);
+#   OUT/NAME_pid.txt    openMSX's process id, written before the first job: what tools/gate/gqwait.py
+#                       stops when the queue goes silent.
+# Wait for a queue only with tools/gate/gqwait.py (README, "Running a gate"): every wait has a deadline.
+# A bare `until [ -f OUT/NAME_res.txt ]` waited a day on 2026-11-20 for lists that had never started.
 # A job that cannot start, whose machine fails, or that has not ended after GQ_TIMEOUT s of real time
-# gets "TAG ERROR {why}" as its result and the queue goes on. A job:
+# gets "TAG ERROR {why}" as its result and the queue goes on. One queue at a time in a session: gq_go
+# refuses a second while one runs (a second gq_go would take over the first one's state). A job:
 #   {g ROM MACHINE TAG SCENE SEED END DUMPS [TLAT TLN [ROUND [EXTRA]]]}    gt_scene (gate.tcl)
 #   {p1 ROM MACHINE TAG SEED}                                              p1_go (probes.tcl)
 #   {tr ROM MACHINE TAG SCENE SEED END MODE [REC [ROUND [TDUMPS [KDUMPS]]]]}  tr_go (tr.tcl)
@@ -21,7 +26,7 @@
 #   {bs ROM MACHINE TAG SEED}                                              bs_go (boss.tcl)
 #   {wt ROM MACHINE TAG}                                                   wt_go (probes.tcl)
 #   {fr ROM MACHINE TAG SEED END DUMPS STILL}                              fr_go (probes.tcl)
-set ::GQ_TIMEOUT 900
+set ::GQ_TIMEOUT 600
 set ::GQ_LISTS {gate extra probes cheat front}
 # the front's moments (s from power-on, no key), by machine, and its end: each in the middle of a phase
 # where VRAM's shown area holds for 1.5 s or more (test92, sampled every 0.25 s: on the Expert 12.75-16.25 s,
@@ -41,6 +46,11 @@ set ::FRONT_AT {
 set ::FRONT_STILL {e {35.1 73.0} x {70.4} g {35.1 72.6} c {34.2 72.1} p {34.1 72.0}}
 
 proc gq_go {name jobs} {
+    if {[info exists ::gq_done] && !$::gq_done} {
+        error "the queue $::gq_name is still running: one queue at a time (wait for it, or start a fresh openMSX)"
+    }
+    # first of all, so that a gq_go that fails below leaves no earlier run's result for a waiter to take
+    file delete [gt_path ${name}_res.txt] [gt_path ${name}_prog.txt] [gt_path ${name}_pid.txt] [gt_path ${name}_stall.txt]
     set roms {}
     foreach job $jobs { if {[lsearch -exact $roms [lindex $job 1]] < 0} { lappend roms [lindex $job 1] } }
     array unset ::gq_sha
@@ -62,10 +72,27 @@ proc gq_go {name jobs} {
     set ::gq_res {}
     set ::gq_done 0
     set ::gq_t0 [clock seconds]
-    file delete [gt_path ${name}_res.txt] [gt_path ${name}_prog.txt]
+    gt_write ${name}_pid.txt [list [pid]]
     gt_write ${name}_jobs.txt [concat [list "# list $name $kind: [join $head {; }]"] $jobs]
     gq_line "start 0s [llength $jobs] jobs"
     gq_next
+}
+# gq_seq {NAME JOBS NAME JOBS ...}: the lists one after the other, each its own queue (its own files, as if
+# gq_go had been called for it when the one before ended); `gqwait.py OUT NAME NAME ...` waits for them
+# all. A list that cannot start gets "END NAME: ABORTED {why}" and the lists after it are not run.
+proc gq_seq {lists} {
+    if {[llength $lists] % 2 || ![llength $lists]} { error "gq_seq: pairs of a name and its jobs" }
+    set ::gq_after [lrange $lists 2 end]
+    if {[catch {gq_go [lindex $lists 0] [lindex $lists 1]} err]} { set ::gq_after {}; error $err }
+}
+proc gq_seqnext {} {
+    if {![info exists ::gq_after] || ![llength $::gq_after]} { return }
+    lassign $::gq_after n j
+    set ::gq_after [lrange $::gq_after 2 end]
+    if {[catch {gq_go $n $j} err]} {
+        set ::gq_after {}
+        catch {gt_write ${n}_res.txt [list "END $n: ABORTED {gq_go: $err}"]}
+    }
 }
 # gq_clean TAG: what an earlier run of TAG left: OUT/TAG_*, OUT/dumps/TAG_*, TRACE/TAG.ram (a folder used
 # twice must not mix two runs)
@@ -84,6 +111,7 @@ proc gq_next {} {
         gq_line "end [expr {[clock seconds] - $::gq_t0}]s"
         gt_write ${::gq_name}_res.txt [concat $::gq_res [list "END $::gq_name: [llength $::gq_all] jobs, the queue finished"]]
         set ::gq_done 1
+        gq_seqnext
         return
     }
     set job [lindex $::gq_jobs 0]
@@ -95,13 +123,13 @@ proc gq_next {} {
     set go [dict create g gt_scene p1 p1_go tr tr_go ch ch_go bs bs_go wt wt_go fr fr_go]
     if {![dict exists $go $kind]} { gq_fail $job "no job kind $kind"; return }
     if {[catch {[dict get $go $kind] {*}$args} err]} { gq_fail $job $err; return }
-    after realtime 0.2 [list gq_wait $job]
+    after realtime 0.2 [list gq_safe [list gq_wait $job]]
 }
 proc gq_wait {job} {
     if {$::gt_done} { gq_done1 $::gt_res; return }
     if {[info exists ::rg_error]} { gq_fail $job "machine: $::rg_error"; return }
     if {[clock seconds] - $::gq_tj > $::GQ_TIMEOUT} { gq_fail $job "no end after $::GQ_TIMEOUT s"; return }
-    after realtime 0.2 [list gq_wait $job]
+    after realtime 0.2 [list gq_safe [list gq_wait $job]]
 }
 proc gq_fail {job why} {
     catch {gt_clean}
@@ -113,7 +141,21 @@ proc gq_done1 {result} {
     append result " rom=[expr {[info exists ::gq_sha($rom)] ? $::gq_sha($rom) : {none}}] machine=[lindex $::gq_job 2] list=$::gq_name"
     lappend ::gq_res $result
     gq_line "[expr {[clock seconds] - $::gq_t0}]s $result"
-    after realtime 0.3 gq_next
+    after realtime 0.3 [list gq_safe gq_next]
+}
+# gq_safe CMD: the queue's timers run through it. An error in a timer would end the chain of timers and
+# leave the queue silent for ever, with no result file; it ends the queue instead, with a result file
+# whose last line says why (report.py then fails the list: no end line for its jobs).
+proc gq_safe {cmd} {
+    if {[catch {uplevel #0 $cmd} err] == 1} { gq_abort "$cmd: $err" }
+}
+proc gq_abort {why} {
+    set ::gq_after {}
+    catch {gt_clean}
+    set ::pause on
+    set ::gq_done 1
+    catch {gq_line "abort [expr {[clock seconds] - $::gq_t0}]s $why"}
+    catch {gt_write ${::gq_name}_res.txt [concat $::gq_res [list "END $::gq_name: ABORTED {$why}"]]}
 }
 
 # --- the standard lists (gates89's scenes and seeds, kept since: the same game on every gate)

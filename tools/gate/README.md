@@ -276,38 +276,57 @@ them in the shell.
 2. Start openMSX, headless: MSX-AI `msx_local_boot` with `window=false profile=basic
    config_mode=isolated`. One session, one process; the machines are switched inside it.
 
-3. Queue the runs (`msx_local_cmd`). `gq_go` checks the labels of every ROM it is given (and that they
-   are that ROM's: the build's `.bin` files must be its banks), takes each ROM's SHA-256, removes what
-   an earlier run of the same tags left in OUT, returns at once, and the runs go on by themselves:
+3. Queue the runs (`msx_local_cmd`). `gq_go NAME JOBS` runs one list; `gq_seq {NAME JOBS ...}` runs
+   several, one after the other, each its own queue with its own files. Each list checks the labels of
+   every ROM it is given (and that they are that ROM's: the build's `.bin` files must be its banks),
+   takes each ROM's SHA-256 and removes what an earlier run of the same tags left in OUT. The call
+   returns at once and the runs go on by themselves. One queue at a time in a session: a second
+   `gq_go` while one runs is refused.
 
        source {<checkout>/tools/gate/gate.tcl}
        gt_init {OUT} {ROMS} {TRACE}
-       gq_go gate [gt_jobs gate a1]
+       gq_seq [list gate [gt_jobs gate a1] cheat [gt_jobs cheat a1c] front [gt_jobs front a1]]
 
-4. Wait from the shell for the result file, then look at the progress file. Never chain sleeps, never
-   `vwait`:
+   The gate is these three lists, each run whole: the job file's header says `whole` when its jobs
+   are `gt_jobs`'s own. report.py fails a list run in part, and calls a list not run INCOMPLETE.
 
-       until [ -f "$OUT/gate_res.txt" ]; do sleep 2; done; cat "$OUT/gate_prog.txt"
+4. Wait only with `tools/gate/gqwait.py`. Every wait has a deadline: a bare
+   `until [ -f "$OUT/gate_res.txt" ]` waited a day on 2026-11-20 for two lists that had never
+   started. Start it right after `gq_seq`/`gq_go` has returned, in the background (the Bash tool's
+   `run_in_background`), naming the lists in their order. It always exits, and you act on its exit:
 
-   24 runs take about 75 s. Every line must say `ok`; a line with `ERROR {...}` is a run the harness
-   could not make or that measured nothing (a label, a machine, a dump not made, a breakpoint that
-   never fired, a start round never applied, a timeout) and fails the gate. Each result line ends
-   with `rom=<SHA-256> machine=<machine> list=<queue>`, and the file's last line is `END <queue>: <n>
-   jobs, the queue finished`. If the wait does not end: the progress file's last line is the last run
-   that ended, `msx_local_status` says whether openMSX is still there.
+       python3 tools/gate/gqwait.py "$OUT" gate cheat front
 
-5. The other two standard lists, the same way: the cheat chain with the cheat ROM, and the front:
+   - Exit 0: every list finished. It prints a line as each list ends, with the job lines that are
+     not `ok` (an `ERROR {...}` is a run the harness could not make or that measured nothing: a label,
+     a machine, a dump not made, a breakpoint that never fired, a start round never applied, a
+     timeout; it fails the gate). Each result line in OUT/NAME_res.txt ends with
+     `rom=<SHA-256> machine=<machine> list=<queue>`, and the file's last line is
+     `END <queue>: <n> jobs, the queue finished`.
+   - Exit 4: a deadline. Possible causes:
+     - a list did not start within 90 s (its `gq_go` failed: the call's reply says why);
+     - no job ended for 660 s (queue.tcl ends a job after GQ_TIMEOUT, 600 s, so a silent queue is
+       dead);
+     - a list ran over 3600 s;
+     - 3 job ERRORs came in a row;
+     - openMSX is gone;
+     - a list ended `ABORTED`;
+     - the files are an earlier run's.
 
-       gq_go cheat [gt_jobs cheat a1c]
-       until [ -f "$OUT/cheat_res.txt" ]; do sleep 2; done
-       gq_go front [gt_jobs front a1]
-       until [ -f "$OUT/front_res.txt" ]; do sleep 2; done
+     It has stopped the queue's own openMSX: only the process named in OUT/NAME_pid.txt, and only
+     while it is openMSX. It has written OUT/NAME_stall.txt: why, the jobs ended and left, and the
+     lists not run. Then `msx_local_shutdown` (it releases the stopped openMSX) and `msx_local_boot`
+     a fresh one. Run the stalled list and the lists after it again, once, whole. A second stall ends
+     the gate there: report it as STALL with the stall file and go on with the step's other work.
+     Never wait again without a deadline.
 
-   The gate is these three lists, each run whole (the job file's header says `whole` when its jobs are
-   `gt_jobs`'s own: report.py fails a list run in part, and calls a list not run INCOMPLETE).
+   The three lists take 1-11 minutes: 24 + 4 + 5 runs, a few seconds each. A run's first machine
+   start can take longer.
 
-6. When the step asks for them (each its own `gq_go NAME ...` and its own wait on
-   `OUT/NAME_res.txt`):
+5. Lists run alone, the same way: `gq_go NAME JOBS`, then `gqwait.py "$OUT" NAME`.
+
+6. When the step asks for them (each its own `gq_go NAME ...`, or several in one `gq_seq`, and a
+   `gqwait.py` of their names):
 
    | Jobs | What |
    |---|---|
