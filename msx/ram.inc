@@ -552,6 +552,8 @@ vm_rdr:    equ BUD+126
         if LAB == 94
 lab_cy:    equ VARS+02FDh      ; (lab 94, never shipped: the camera's y target, 0 none; E2FEh: st_ecut)
         endif
+ar_joy:    equ VARS+02FDh      ; (F7h4) RoboCop's joystick driven in map 4's arrest (msx/lift_far.asm x_lift_tick, before
+                               ;   his tick): bit 7 driven, bits 0-3 its directions; 0 on every other map (restart zeroes it)
         if (vm_cy-vm_cx-1) | (vm_cw-vm_cx-3) | (vm_ch-vm_cx-4) | (vm_by-vm_cx-5) | (fo_ers < vm_oh+1) | (vm_pics < fo_dep+1) | (vm_rdr+1 > BUD+127)
         error "msx/ram.inc: vm_cx .. vm_by not a home record's first 7 bytes, or the mover's past BUD+127"
         endif
@@ -627,6 +629,12 @@ VF_DL:     equ tc_slot+64+210   ;   (b6v) VF_DN rectangles of the hidden page (p
 VF_DN:     equ 8                ;   from the page shown before the van's flip (vf_hcopy, msx/van.asm vf3)
 vf_dn:     equ tc_slot+64+209   ;   the rectangles in VF_DL (VF_DN at most: the last one grows to hold more)
 VN_WO:     equ VN_PS+3          ;   (b6b) the street slot's passenger: the ticks left of its way out (msx/van.asm x_vb_run)
+AR_ST:     equ VN_PS+2          ; (F7h4) map 4's end, the arrest (msx/far12.asm), in the boss set's RAM (B4+202, 0 from
+                                ;   msx/boss4.asm b4_init): its state, 0 not begun (msx/boss4.asm bt_on: the clear's tick)
+AR_AN:     equ VN_PS+4          ;   B4+204: $29's frame count (a frame every 5 ticks)
+AR_TD:     equ VN_PS+5          ;   B4+205: the dialogue's steps done (talk_type's ticks)
+AR_T0:     equ VN_PS+6          ;   B4+206, word: clr_vt at the dialogue's start
+AR_BL:     equ VN_PS+8          ;   B4+208: the cursor's blink (bit 0)
 VN_MK:     equ tc_slot+64+160   ;   (b6j) the van's body over a passenger on its way out (msx/pieces.asm pq_van): each
                                 ;   sprite set's slots of the street block written masked (2 bytes a set), the cut on the
 VN_ME:     equ VN_MK+4          ;   sprite plane (word: the van's x + 65 - the plane's x 0), the row's keep bytes (left,
