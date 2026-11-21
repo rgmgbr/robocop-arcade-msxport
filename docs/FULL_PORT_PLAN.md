@@ -4613,3 +4613,32 @@ reference there: caused by F6d's build, mechanism not found; for the main thread
   CAD_B4): map 4's boss fight (ED_PH on) at most BOSS4 ticks a picture. With CAD=3,8,4,2,2 the boss: the Expert
   14.3 ticks/s, 7.1 pictures/s (5.4 before), longest gap 250 ms (334), gaps over 200 ms 22 of 280 (91 of 210); the
   HB-F1XDJ 13.8, 6.9 (4.9), 234 ms (350), 16 of 269 (105 of 193). A change the player sees: the user's question.
+- The step stalled on 2026-11-20 at 11:15Z. Its agent waited with a bare until-loop for the cheat and front
+  lists, which had never started, and sat idle for a day; it was stopped on 2026-11-21. Since f6808bc every
+  wait has a deadline (tools/gate/gqwait.py, tools/agentwatch.py, CLAUDE.md "Deadlines"). The main thread ran
+  the four lists left with them: cheat, front, rec and play, 70 s, no ERROR.
+- **F7s1 MERGED (2026-11-21, d224133).**
+  - Runs: build/f7s1/gate holds the gate list (24 of 24 ok); build/f7s1/gate3 holds the cheat, front, rec and
+    play lists and the report.
+  - Builds: game_a1.rom eb953e6b..., its cheat build cc141ede..., base f23c0d3a....
+  - The agent's `make test`: 123 OK (4 skipped).
+- **The gate:** FAIL, 28 PASS, 1 FAIL, 1 parted. Judged:
+  - x_n2 parts at tick 354 at bm_on, a known VDP gate: the explosion's start waits for the crates' redraw and
+    ED-209's job.
+  - The FAIL is c_m2's holds: 3 passes held more, 23 against 20, longest 4 as before. It is on map 2, where
+    the courses part from the reference.
+  - Map 2's speed moves both ways, ticks and pictures against the reference:
+
+    | Machine | Ticks | Pictures |
+    |---|---|---|
+    | Expert | +2.0 % | +5.9 % |
+    | HB-F1XDJ | +1.1 % | -1.0 % |
+    | FS-A1GT | -0.3 % | -0.3 % |
+    | C-BIOS MSX2 | -2.6 % | -3.8 % |
+    | C-BIOS MSX2+ | 0 | 0 |
+
+  - The Expert's map 2 keeps the same logic over the whole record (e_n2 PASS) and is faster there.
+  - Maps 1, 3 and 5 equal the reference on every row.
+- Open with the user: CAD_B4 (recommended: yes, CAD=3,8,4,2,2 for the next test ROM).
+
+  **GATE REF NOW `ref_f7s1_omsx22.tsv`** (build/f7s1/gate3's candidate).
