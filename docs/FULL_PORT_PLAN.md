@@ -4642,3 +4642,32 @@ reference there: caused by F6d's build, mechanism not found; for the main thread
 - Open with the user: CAD_B4 (recommended: yes, CAD=3,8,4,2,2 for the next test ROM).
 
   **GATE REF NOW `ref_f7s1_omsx22.tsv`** (build/f7s1/gate3's candidate).
+
+**F7h4 (2026-11-21): map 4's arrest built, not yet checked; main hangs in map 4's boss fight**
+(build/archive/m2/f7/f7h4.md; branch f7h4, 5e638d9).
+- **What was built:**
+  - $29 through EN2 at 75 %;
+  - the arrest in FAR12, a new bank (58), reached from x_ed_clr on map 4;
+  - the end states on the arcade's VBL timing: $4C, then STAGE CLEAR with $3B, then $29 with the tune $31 (the
+    attract's tune, the MSX's tune 5);
+  - $29 is never hit and never touching;
+  - RoboCop is driven through ar_joy;
+  - "(I got you.)" is typed in the arcade's box (tools/msxtalk.py → talk.inc).
+- **Not checked:** no run got past the boss fight.
+- **A fault in main (V):** d7a5b59's CHEAT=1 build stops at tick 2082 on the FS-A1GT (w14's win plan, seed 52).
+  - At that tick, a grenade's explosion reaches x_ex_spawn with HL FEBDh and DE D16Dh, and the stack is written down
+    to the end of PCM_ISR's routine: 381 bytes deep, against STK_DEEP 311.
+  - On the HB-F1XDJ and the Expert, F7h4's build hung in the fight too.
+- **The real spend:** 213 calls; output 0.22M; cache writes 0.76M; cache reads 46.3M.
+- **The main thread's decisions on F7h4's look questions:**
+  - **The letters' colour:** the arcade's, where a palette entry can show it while the dialogue is up without
+    changing any other pixel on screen. Otherwise the closest colour that exists, now map 4's grey (5,5,5).
+  - **The HUD's row around STAGE CLEAR:** what the arcade shows at those moments, checked in MAME.
+  - **The dialogue's hold:** the arcade's 32 ticks. The user's order of 2026-11-18 (a hold three times as long) covers
+    the texts between the rounds. The user is asked with the test build.
+  - **$29 at 75 %:** as EN2's other characters, shown in the previews.
+  - **Two explosions at once:** left for map 4's audit.
+- **Next:**
+  - F7h5: the hang, found by a watchpoint on the stack's floor and fixed. Its brief is BRIEF_f7h5.md.
+  - Then F7h6: f7h4 merged on the fix; the arrest checked on four machines; the previews; the gate against
+    ref_f7s1; test119.
