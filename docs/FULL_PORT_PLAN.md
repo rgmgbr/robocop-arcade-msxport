@@ -4808,3 +4808,10 @@ differs from main's 9aa3f1a5 only in bank 58 (FAR12, map 4's end), so the f7h6 r
     static solids, ps_refill's LDIs);
   - map 2's STAGE CLEAR;
   - the gate.
+
+**F7s2 (2026-11-21): map 2's STAGE CLEAR, map 4's sprite rows faster, the gate** (build/archive/m2/f7/f7s2.md).
+- Map 2's STAGE CLEAR (a fault): the van's clear (msx/van.asm vu_end) now sets b_on 0, as ED-209's clear does, so
+  x_w_hud writes STAGE CLEAR in the HUD's row (b_on is read only by hud_update: the bar and the row). The cheat
+  build's map 2 run on the Expert (the gate's bs walk, seed 5, a dump every 4 ticks from the clear): STAGE CLEAR in
+  cells 21-31 from the clear (tick 2611) to map 3 (2874), b_on and h_bon 0, h_shown equal to h_row and the VRAM
+  strip the font's glyphs at all 71 dumps.

@@ -712,6 +712,7 @@ vue_e1:
         ld a,1
         call sfx
         xor a
+        ld (b_on),a             ; (ENEMY off: STAGE CLEAR in the HUD's row, msx/weapons.asm x_w_hud, as ED-209's clear)
         ld (t_run),a
         ld (clr_ev),a
         ld h,a
