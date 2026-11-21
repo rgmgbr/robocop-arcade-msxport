@@ -22,6 +22,7 @@ j_lift_go:   jp x_lift_go
 j_cad_far:   jp x_cad_set        ; (P7: main's picture ticks, at the bank's end)
 j_st_after:  jp x_st_after       ; (maps 2-7: the tick after the round's gun draw)
 j_bn_fgnext: jp fg_next          ; (F6: the bonus round's end, msx/far9.asm: the next round)
+j_rs_clr:    jp x_rs_clr         ; (F7s3: restart's clear, msx/game.asm)
         include "camlocks.inc"  ; (the camera's locks by map: tools/mkrom.py)
 
         include "gameinit_far.asm"
@@ -897,3 +898,34 @@ cs_pl:  add a,8-PACE_D
 cs_px:  ld a,c
         ld (tk_x),a
         ret
+
+; --- restart's clear (msx/game.asm restart; moved here by F7s3 for the fixed code's room): A = cpu_r8 + 2 x
+; the front's mode, the stack empty at STK_TOP. The game's RAM (C000h-F37Fh) zeroed: a real machine powers on
+; with anything there (the Hotbit's HUD showed STAGE CLEAR from a stray ED_PH, hud_init running before its
+; clear; on C-BIOS test43's pump ran a stray motorcycle job): no state is ever read unset. The front's mode 2
+; (A 4-5, the next round) keeps st_carry (the score, lives and round: msx/far2.asm x_flow_go). The stack's
+; own bytes are zeroed too, so the return address is taken off it first and jumped to at the end.
+x_rs_clr:
+        pop ix
+        ld hl,0C000h            ; (the Hotbit's HUD showed STAGE CLEAR from a stray ED_PH, hud_init
+        ld de,0C001h            ; running before its clear; on C-BIOS test43's pump ran a stray
+        ld bc,0F37Fh-0C000h     ; motorcycle job): no state is ever read unset
+        cp 4                    ; (the front's mode 2, A 4-5: the next round; all but st_carry, the
+        jr c,xr_clr             ; score, lives and round it carries: msx/far2.asm x_flow_go)
+        ld bc,st_carry-0C000h-1
+        ld (hl),0
+        ldir
+        ld hl,st_carry+ST_CARRY
+        ld de,st_carry+ST_CARRY+1
+        ld bc,0F37Fh-st_carry-ST_CARRY
+xr_clr:
+        ld (hl),0
+        ldir
+        ld b,a
+        and 1
+        ld (cpu_r8),a
+        ld a,b
+        rrca
+        and 07Fh
+        ld (front_mode),a
+        jp (ix)

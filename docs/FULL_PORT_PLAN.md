@@ -4890,3 +4890,7 @@ differs from main's 9aa3f1a5 only in bank 58 (FAR12, map 4's end), so the f7h6 r
   w14's win walk), equal at all 1,328 ticks on the Expert and up to tick 1,129 on the HB-F1XDJ, where the base also
   parts from itself 5 % faster (the boss set's VDP gate). Its share of map 4's street 2.1 to 1.4 % (Expert), 1.8
   to 1.3 % (HB-F1XDJ). rs_upload and en_upload unchanged: their time is the OUTI transfers.
+- Room: restart's clear of the game's RAM (msx/game.asm) moved into FAR2 (msx/far2.asm x_rs_clr, entry rs_clr at
+  FAR_AT+42): it takes its return address off the stack before the clear zeroes the stack's own bytes, and jumps
+  back. 36 bytes. The fixed code, with robo_rows': product 16,303, CHEAT=1 16,322, CHEAT=1 INVULN=1 16,326 bytes of
+  16,384 (from 16,359, 16,378 and 16,382); FAR2 146 bytes free (from 199).
