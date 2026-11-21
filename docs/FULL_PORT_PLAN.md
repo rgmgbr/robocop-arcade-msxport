@@ -4759,3 +4759,15 @@ boss start's safety are in main. The gate: PASS, 30 of 30, against ref_f7s1 (bui
   the fight's row; RAM and VRAM agree at every picture. Map 4's own bank only: no gate.
 - Found on the way, not changed (map 2 is frozen): map 2's van clear (msx/van.asm vu_end) leaves b_on 1 too; F7h6's
   gate dumps of it (e_bs_2616_clr, x_bs_2612_clr) show ENEMY and no STAGE CLEAR.
+- test119's candidate (TAG=119, CAD=3,8,4,2,2: the boss fight at most 2 ticks a picture; 213 of 256 banks, the fixed
+  code 16,360 bytes, 16,383 CHEAT=1 INVULN=1). The TAG=93 product build differs from main's only in FAR12's bank.
+  - The arrest under the cap (the CHEAT=1 INVULN=1 twin, F7h6's seed-52 chain on the HB-F1XDJ, random power-on RAM,
+    a dump at every picture from the boss set's last death script to map 3): map 3 at tick 6529 through every event
+    ($4C, STAGE CLEAR with $3B at 6310 and off at $29's 6388, the walk, the lift, both lines, the round's end); tf=0,
+    no Pico+ read, no hold; the watchpoints only on the restart's path; the deepest stack 289 bytes; checkframe exact
+    on 210 of 211 (the clear's first picture, fx_nospr, as on every map). The fight: 7.23 pictures a second at 14.45
+    ticks a second (2.0 ticks a picture), against F7h6's HB-F1XDJ run's 5.37 at 15.58.
+  - The product on freshly powered machines (the Expert, the C-BIOS MSX2+): the title and the attract, 14 moments
+    each the reference's byte for byte (front.py against ref_f7h6, the title's stills whole); a game started and map
+    1's first seconds (p1, 4 dumps each): checkframe exact on all 8, the HUD's row "TEST 19" in RAM and VRAM.
+  - tools/msxhud.py: a test build's number as the ROM draws it, its last two digits (checkframe failed on TAG=119).
