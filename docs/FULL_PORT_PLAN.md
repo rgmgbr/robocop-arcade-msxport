@@ -5878,3 +5878,19 @@ branch is f7t1f, at 861cc2d, with the magnets behind lab 85.
   starved. Briefs now say: never hold the lock on an uncapped wait.
 - **F7t1g launched:** the magnet by deltas (the head, the background behind it, the chain cells passed), with a 5 %
   target, then into the game.
+
+**HF1 MERGED; test122 SENT (ecb9bd0, 2026-11-22, the main thread).** The report is build/archive/m2/hf/hf1.md; about
+156 tool uses.
+- **The shutter:** it uses bcnt+0..247 only; the lists for lines 248-255 are in FC_HX (sat_buf+128). It reads the
+  tables the VDP shows, table B included.
+- **The pieces' frame:** off the stack, in PC_FRM, F4EAh-F55Ch at KBUF's end. The deepest stack on maps 2 and 3 is
+  283 bytes. STK_DEEP stays 311 (map 4's).
+- **What is shown** (V, reading R#5, R#6 and R#11):
+  - 16 clears and game overs on three machines;
+  - 54 of 54 steps each, 0 faults, no hang.
+  - test121 reproduces both faults: R#5 = FFh at map 1's game over, and a hang at step 23 of map 4's game over.
+- **checkframe** takes table B from the register; a wrong R#5 or R#11 is a fault.
+- **test122:** build/msx/ROBOCOP_ARCADE_test122.ROM (39cc25a5…) and its _cheat.ROM (0122b160…), with notes.
+  - It is test121's content plus map 5's look.
+  - It booted on freshly powered machines.
+  - The user was told to use it instead of test121.
