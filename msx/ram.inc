@@ -151,6 +151,9 @@ FILM_T:     equ MAPRAM+318      ;   the VBL count its time has reached
 NZ_ADR:     equ MAPRAM+320      ; msx/far3.asm: the static's noise written so far (page 2, a word),
 NZ_RND:     equ MAPRAM+322      ;   its generator (a word, never 0)
 FR_PEND:    equ MAPRAM+324      ; a sound to start when the effect playing ends (fr_wait; 0: none)
+FR_PQN:     equ MAPRAM+325      ; (F13c) a palette write queued for the next VBL (msx/far3.asm fr_pq, fisr_rom): its
+FR_PQI:     equ MAPRAM+326      ;   bytes (0: none, set last), its first entry, the bytes (32 at most)
+FR_PQB:     equ MAPRAM+327
 shots:     equ VARS+200        ; 3 shots ($FFB286): aim (FFh: free), x (fraction, word), y (the same), age
 SHOT_LEN:  equ 8
 NSHOTS:    equ 3               ; weapon 0: three on screen at most ($185E2)
