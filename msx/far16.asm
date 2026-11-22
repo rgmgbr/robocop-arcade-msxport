@@ -8,6 +8,8 @@
 j_pm_load16: jp x_pm_load       ; map 4's presses' pictures into page 3 (msx/pressvdp.asm)
 j_pm_need16: jp x_pm_need16     ; (F7t3c) what a press wants: NZ, a job (msx/press16.asm)
 j_pm_band16: jp pm_band         ; (F7t3c) the press's job's next band: C, one; NC, none left (msx/press16.asm)
+j_pm_bmc16:  jp x_pm_bmc16      ; (F7t3e) a band into the crates' explosion's cache: C, cmd_p's LMMM set (msx/press16.asm)
+j_pm_bmr16:  jp x_pm_bmr16      ; (F7t3e) the crates' explosion's job step back at a press's job's end (msx/press16.asm)
         include "press_ram.inc"
         include "press16.asm"
 
