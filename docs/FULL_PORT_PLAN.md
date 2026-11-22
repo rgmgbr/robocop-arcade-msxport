@@ -5595,3 +5595,23 @@ branch is room1, at e9a872e.
   - Its reference is ref_room1_omsx22.
 - **The merge into main stopped** on conflicts with F13b's FAR15, in the Makefile and mkrom.py. INT2 does it, with the
   integration gate and BEST PLAYERS' checks.
+
+**M6a ENDED, partly (2026-11-22, the main thread).** The report is build/archive/m2/f11/m6a.md; about 155 tool uses.
+The branch is m6a, at 77132c3 + room1.
+- **Map 6 is in the ROM:**
+  - MAPS 5 2 3 4 6 and M27MAPS 2,4,6, under palette (a);
+  - round 8 reaches it;
+  - the cheat route is F2 with F5.
+  - FAR2 was full, so mkrom now packs the lock tables. FAR2 has 16 bytes left.
+- **The camera** (V): no camera gate exists. The dossier's unknown 1 was a teleport in MAME's run.
+- **The lifts** (V): all six can be ridden, stopping at 1144, 1016, 888, 760, 632 and 488.
+  - **Their cage is not drawn:** it is opaque, 32 x 80, and often two are in view.
+  - The proposal, M6a2: an opaque-cage drawer in FAR21, using page 2's free lines from 144 on.
+- **The spawn list:** 14 of 82 records spawn. The 68 skipped wait for M6b: $1F x34, $1C x16, $11 x6, $17 x6, $18 x6.
+- **The checks:**
+  - checkframe 90 of 90 on the Expert and the HB-F1XDJ;
+  - 23.9 and 27.9 ticks a second;
+  - longest gaps 217 and 100 ms.
+- **Not merged:** invisible lifts must never reach a build. tools/gate/cheat.tcl must expect map 6 after map 5.
+- **F7t3b launched**, from room1: map 4's press and magnet drawn with the design that fits, and the nine-sprite line in
+  bud_far.asm.
