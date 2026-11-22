@@ -1,11 +1,12 @@
 ; --- (F7t2a) map 4's car-lift presses ($1A, obj_1a $903C; docs/dossiers/F7t2_map4_rest.md 4.1), in FAR12 (msx/far12.asm), from
 ; msx/solids.asm x_sd_tick through FAR10's x_prs10 (msx/ramx.asm f10c, its bank patched) each tick in map 4.
-; Not solids: map 4's 13 solids and the rifle sniper's drop fill SD_MAX, and its state arrays end at C1FFh and BITREV
-; (msx/ram.inc's guard). Their state: PRS (msx/equ.inc), in the lift slots map 4 leaves free (its one lift), cleared
+; (F7t2a2) Each also a solid of kind 4 (msx/solids.asm; SD_MAX 16): its ground box for sd_in (spr_sol), its gantry its
+; cells' present state, gone with it. Their state: PRS (msx/equ.inc), in the lift slots map 4 leaves free (its one lift), cleared
 ; by x_lift_init at the map's start and set up here on the first tick (PR_ON). Their gantries are in the map's tiles
-; (tools/levelprops.py), present for the whole map (the arcade's go with the press: a departure). Their ground box
-; (0, -4, 40, 4) both ends in ($21FC): ground_objects' $381 for RoboCop only (msx/pground_far.asm pg_cell, prs_in);
-; the walkers, the bullets and the shots do not meet it (a departure).
+; (tools/levelprops.py: the solid's cells), gone when the press is freed, as the arcade's. Their ground box (0, -4,
+; 40, 4) both ends in ($21FC): ground_objects' $381, for RoboCop through msx/pground_far.asm pg_cell's prs_in; for
+; the walkers, the bullets, his shots and the pickups through sd_in (x - 40 to x + 39, y - 7 to y: sd_in's half-open
+; box, a pixel short at two ends: I).
 ; - Spawned when its record's trigger point (x - 56, its y) comes into view, as task_07's (msx/enemies.asm spawner):
 ;   x - 56 <= the camera + 256, its y within [cam_y, cam_y + 256]; the set-up's tick does not move it.
 ; - Each tick, the state's test, then the move ($903C's handlers, then the move by +$20's speed): 1, down 2.5 px
@@ -46,11 +47,72 @@ prt0b:
         djnz prt0b
         pop bc
         djnz prt0
+        ld a,0FFh               ; (F7t2a2) their solids: the map's objects of type $1A, in order (kind 4)
+        ld (PRS+PR_O),a
+        ld (PRS+PR_LEN+PR_O),a
+        ld hl,PRS+PR_O
+        ld iy,PAL_RAM+SDR_OBJ
+        ld c,0
+prt0c:
+        ld a,(cr_jk+1)
+        cp c
+        jr z,prt1
+        ld a,(iy+SO_TYPE)
+        cp 01Ah
+        jr nz,prt0d
+        ld (hl),c
+        ld de,PR_LEN
+        add hl,de
+prt0d:
+        ld de,SO_LEN
+        add iy,de
+        inc c
+        jr prt0c
 prt1:
         call prs_w3
         ld ix,PRS
-        call sd_press
+        call spr_one
         ld ix,PRS+PR_LEN
+spr_one:                        ; IX -> a press: its tick, then its solid's ground box from where it leaves it
+        push ix
+        call sd_press
+        pop ix
+spr_sol:                        ; (F7t2a2) its solid (kind 4): the ground box (0, -4, 40, 4) at its y in states 1-4
+        ld a,(ix+PR_O)          ; (SO_Y y - 4, SO_GH 4; msx/ramx.asm sd_in, for the walkers, the bullets, his
+        cp 0FFh                 ; shots and the pickups), none before its spawn; gone (5), its state 0: the cells
+        ret z                   ; take the gantry's "without" tiles (msx/solids.asm sd_show) and the box goes
+        ld c,a
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld de,PAL_RAM+SDR_OBJ
+        add hl,de
+        push hl
+        pop iy
+        ld a,(ix+0)
+        or a
+        jr z,sps_none
+        cp 5
+        jr nc,sps_gone
+        ld l,(ix+PR_Y)
+        ld h,(ix+PR_Y+1)
+        ld de,-4
+        add hl,de
+        ld (iy+SO_Y),l
+        ld (iy+SO_Y+1),h
+        ld (iy+SO_GH),4
+        ret
+sps_gone:
+        ld hl,H_BLK+SDO_ST
+        ld b,0
+        add hl,bc
+        ld (hl),0
+sps_none:
+        ld (iy+SO_GH),0
+        ret
 sd_press:                       ; IX -> a press
         ld a,(ix+0)
         or a

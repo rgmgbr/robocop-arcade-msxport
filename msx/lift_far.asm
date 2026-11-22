@@ -12,7 +12,7 @@ LF_LEN:    equ 14
 x_lift_init:                    ; (the map's start) FUN_192CA: the map's records into the slots
         ld hl,LF_RAM
         ld de,LF_RAM+1
-        ld bc,9*LF_LEN-1
+        ld bc,9*LF_LEN-2        ; (F7t2a2: the last byte is H_BLK's first, C17Dh)
         ld (hl),0
         ldir
         xor a

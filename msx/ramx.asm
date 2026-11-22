@@ -600,7 +600,7 @@ sdi1z:
         ld e,(ix+SO_GH)
         ld l,(ix+SO_Y)
         ld h,(ix+SO_Y+1)
-        jr c,sdb1
+        jr nz,sdb1              ; (F7t2a2: every kind's box but a bar's; was jr c: kind 4, a press, as a crate's)
 sdi_f:  ld a,0                  ; a bar in frame k: (0, -56 + 8k, 8, 8k): y - 56 < y' <= y - 56 + 16k
         add a,a
         add a,a
