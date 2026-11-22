@@ -5117,3 +5117,80 @@ arcade's (the user's report on test119).
 - **The gate** (ref_f7s3_omsx22, base main's build in the same tree): FAIL, 21 PASS, 7 FAIL, 2 parted. The frames
   and palette FAILs are all maps 3 and 5 (the regenerated conversions); speed, holds and stops are map 2's and 3's
   (e_m2 20 % under the reference, a 500 ms gap at 56 s), not judged; x_n5 differs at tick 509 (unexplained).
+
+**F7t1b ENDED, f7t1 not merged (2026-11-22, the main thread's review).** The branch f7t1 is at ceecafc
+(build/archive/m2/f7/f7t1b.md).
+- **The real spend:**
+
+  | Step | Calls | Output | Cache writes | Cache reads |
+  |---|---|---|---|---|
+  | F7t1b | 138 | 0.154M | 1.74M | 23.0M |
+
+  With F7t1's 144, the two types have taken 282 calls against about 150 planned: a cost overrun. The chain stops for
+  the user.
+- **The rollers turn in the arcade's order** (V: 89 pictures decoded from VRAM on the Expert; 5.06 ticks a step).
+  - Five pictures show the one solid's cells in two frames, a tear. checkframe called them exact.
+  - The cadence makes the steps 1 to 9 ticks apart.
+- **Map 5's logic differs at tick 509** between f7t1 and main (x_n5: en_x, en_y, en_frame and others), with no
+  explanation found. F7t1's solids change (sd_hook, sdf_tile) is the suspect. Both faults block the merge.
+- **The magnet** (V: drop 17 ticks at 12 px, rise 25-26 at 8, sound $12 at each drop; drawn behind RoboCop).
+  - It is converted for a VDP mover: tools/msxmagnet.py maps its 9 greys onto map 4's 4.
+  - The preview is build/msx/ROBOCOP_ARCADE_map4_magnet_preview.png. It is not built.
+- **Today's tools convert maps 3 and 5 differently from the shipped builds.**
+  - They add the police car to stage3/5's .pal, .til and .map. The shipped data date from 2026-11-16, seeded from
+    MAIN/build.
+  - So every regenerated tree fails ref_f7s3's frames and palettes on maps 3 and 5.
+  - A canonical regenerated build of main and a new reference are needed, after checking the police car against the
+    arcade.
+- **The cadence's two stable states hit map 2.**
+  - In this gate, the Expert's map 2 ran 20.4 % under the reference: 11.9 ticks/s at 1.06 ticks a picture, with a
+    500 ms gap at 56.35 s.
+  - Small timing changes flip the cadence into one tick a picture (F7s3's finding). The cadence must hold the game's
+    pace.
+- **rom.inc's mix-up:** the file the brief named was T120's held-back build, now build/t120/rom_t120_heldback.inc.
+  T120b's is build/t120/t120b/rom_t120.inc.
+
+**F7u launched (2026-11-22, the main thread): a clean base.** The user said to go on with the port. The plan is the
+clean base first, then F7t1c (the rollers, map 5 and the magnet).
+- **The brief:** build/archive/m2/f7/BRIEF_f7u.md. The branch is f7u, from 220b203.
+- **The work:**
+  - every conversion regenerated;
+  - the police car on maps 3 and 5, checked against the arcade, with previews;
+  - whether map 5's parting at tick 509 comes from the new maps;
+  - a cadence that holds the game's pace (the Expert's map 2 at −20 %), measured on the four machines;
+  - the gate, and a new reference, ref_f7u.
+- **The budget:** about 120 calls.
+
+**F7u 1, the tree (2026-11-22).** Every conversion regenerated with make (SP/f7u/bt). Against test120's tree only
+stage3/5's files differ (the police car: .pal, .til, .map, .png, a new .anim, .anim58, .v58). But no make target wrote
+build/conv/maps.json (tools/mapinfo.py), and tools/mkrom.py read a missing one as "no map": the regenerated ROMs had no
+camera locks and no lift (F7t1b's base, abf5e01c, was such a build). Now `make mapinfo` (a prerequisite of rom) writes
+it, byte for byte test120's, and mkrom refuses to build without it. With the locks back, FAR2 was 30 bytes over (maps 3
+and 5's car data, 163 bytes): anim.inc keeps a light's phases once when both VDPs' bytes are the same (map 1's and map
+5's, 72 bytes); FAR2 8,150 bytes (test120 8,059). The base pair's rom.inc differs from test120's only in TAG and CAD_B4.
+probes.tcl cd_on and tools/gate/cadlog.py log and read the cadence, a line a pass of main.
+
+**F7u 4, the cadence (2026-11-22).** Measured first (cd_on, a line a pass of main): with the camera locks back the
+Expert's map 2 runs at the reference's pace (15.01 ticks/s against ref_f7s3's 14.99); F7t1b's −20 % was the missing
+maps.json (11.81 without it, the same course). The rest of the lost pace: tk_more's cuts while the V9938 builds a page
+(kept: their purpose), and the old rule's thresholds (1 tick under 4 VBLs, 2 under CAD_ADAPT): a picture of 3 VBLs ran
+1 tick, of 6-7 ran 2. The new rule (msx/far2.asm x_cad_set): a tick per 2 VBLs, the odd VBL carried while the bursts
+run their plans out, under the caps (CAD_MAX, CAD_ONE, CAD_B4); tk_n holds the carried VBL (game.asm no longer counts
+ticks). Pace on the 20 map runs (e, x, g, p; maps 1-5): +0 to +27 %, but p's map 1 −2 %; pictures a second down to
+−25 % (3-tick bursts); holds at a page's edge fewer (the Expert's map 2: 86 → 65 VBLs held). The other candidate (the
+odd VBL carried, 3 ticks only from CAD_ADAPT) gained −4 to +8 %. FAR2 8,150 → 8,139 bytes, the fixed code 16,303 →
+16,299.
+
+**F7u 2, the police car on maps 3 and 5 (2026-11-22).** The arcade opens both with the car (REA: each spawn list's
+first record, type $19 at x 295, y 991 on map 3 ($E650) and y 479 on map 5 ($F748); MAME's stagepal snapshots).
+test120's files (2026-11-16) were converted against stage1.pal with the scenery alone (msxlevel.py --pal, no props):
+no car. `make msxlevel STAGE=3|5` fitted each map's own palette, which the ROM never loads (maps 3 and 5 are shown
+under stage 1's palette, the set st1): every map 3/5 frame of F7t1b's and F7u's first gate failed its palette grade.
+Now the Makefile converts maps 3 and 5 against stage1.pal with their props: stage3/5.pal = stage1.pal, and their
+pictures differ from test120's only at the car (x 256-330, map 3 y 944-991, map 5 y 432-479).
+
+**F7u 5, the gate and ref_f7u (2026-11-22).** f7u's builds against ref_f7s3 (build/f7u/gate): 23 PASS, 3 FAIL (speed,
+holds, stops: the new cadence), 4 parted at known VDP gates (bm_on: e_n1, x_n1, x_n2, x_n5); every frame exact, maps 3
+and 5 included; the palette by map PASS; e_n5 the same as the base over every tick. Map 5's parting at tick 509 in
+F7t1b's gate does not come from the maps (F7t1b's base and f7t1 had the same tree): f7t1's code stays the suspect, to be
+run again on a base with maps.json. tools/gate/ref_f7u_omsx22.tsv is this run's reference (README, step 8).

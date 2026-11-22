@@ -601,7 +601,7 @@ wl_g:      equ BUD+253         ; word: the slot up high's lines, then 1 when bot
 n_t2:      equ BUD+255         ; the projectiles of tier 2 this tick (0: x_pjr and x_pjc pass it by)
 flip_wait: equ VARS+240        ; V9938: 1 from a page flip until the VBL shows it
 tk_left:   equ VARS+241        ; P7 (msx/game.asm main): the ticks this picture may still run,
-tk_n:      equ VARS+242        ;   the ticks it has run (msx/far2.asm x_cad_set's next rule),
+tk_n:      equ VARS+242        ;   the odd VBL carried to the next picture (msx/far2.asm x_cad_set, F7u),
 r_flh:     equ VARS+243        ;   1: a muzzle flash in one of its ticks (the picture shows it)
 tk_x:      equ VARS+244        ;   1: the next picture a VBL later (msx/far2.asm x_cad_set's pace)
 rp_tab:    equ VARS+245        ; 2 x (record + 1, ticks): a killed gunman's replacement to come (obj_02_again
