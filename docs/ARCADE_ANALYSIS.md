@@ -1668,7 +1668,9 @@ spawned just before her, under one trigger (obj_spawn, REA).
     about 41 ticks a cycle (MAME: 523 to 707 and back). `obj_20` ($91F4) is the same with a 3 px a
     tick climb and no sound (not in maps 3-4);
   - armoured, energy 1; touch box (0, -4, 8, 4) at its bottom's middle: RoboCop -20, knock-back 32;
-    killed, an explosion, 500 points;
+    killed, one explosion (death script $50FE: F2,1 FF) and **1,000 points** (F7t1e, REA: score code $21 + $30,
+    $1DBA + 4 x $51 = $1EFE: 00001000h; 500 was wrong); its hit box is the same ($D334 -> $D11C -> $D120), weapon 0
+    and 1 shots spent on it with $1D (sound class $4C90 + $21 = 2);
   - drawn by $9332 through `obj_draw_clip` ($7ED0: obj_draw with an unsigned dy, the pieces above the
     view skipped): one 32 x 240 frame, the magnet ($6A2/$6A3, 32 x 16) under one chain cell ($6A4, 6
     px wide) repeated 14 times (tools/enemy_frames.py reads dy signed: wrong for this type).
