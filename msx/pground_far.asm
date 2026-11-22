@@ -5,7 +5,7 @@
 ; 2 px a tick each way), player_ground ($188BA) and the landing of $18B1E, over the map's ground cells
 ; (tools/mkrom.py --map: a cell's byte in its map word's bits 9-15). The night's spec:
 ; build/archive/night/spec_movement.md. Not yet: the solids ($181: map 1's crates only), the shutters
-; ($11, $281) and the lifts ($1A, $381; the lift task: maps 4, 6, 7).
+; ($11, $281) and the lifts (the lift task: maps 4, 6, 7). F7t2a: map 4's presses ($1A, $381: prs_in, pg_gh, pg_up, pg_down).
 
 ; HL = world x, DE = world y: A = the ground cell's byte there ($FFB254's low byte; 0 outside the map's
 ; 16 rows). BC kept.
@@ -63,6 +63,10 @@ pg_cell:
         pop bc
         ret
 pgc_air:
+        ld a,(st_map)           ; (F7t2a) map 4's presses' ground boxes first (ground_objects' $381)
+        cp 4
+        call z,prs_in
+        jr z,pgc_p
         ld a,(cr_jk+1)
         or a
         jr z,pgc_no
@@ -75,6 +79,56 @@ pgc_no:
         xor a
 pgc_out:
         pop bc
+        ret
+pgc_p:
+        ld a,081h
+        jr pgc_out
+
+prs_in:                         ; (F7t2a) pg_cell's point ((lf_k+1), (gp_y)) in a press's ground box (states 1-4: x -
+        push ix                 ; 40 to x + 40, y - 8 to y, both ends in, $21FC): Z
+        ld ix,PRS
+        call pri1
+        jr z,pri_out
+        ld ix,PRS+PR_LEN
+        call pri1
+pri_out:
+        pop ix
+        ret
+pri1:
+        ld a,(ix+0)
+        dec a
+        cp 4
+        jr nc,pri_nz
+        ld hl,(lf_k+1)
+        ld e,(ix+PR_X)
+        ld d,(ix+PR_X+1)
+        or a
+        sbc hl,de
+        ld de,40
+        add hl,de
+        ld a,h
+        or a
+        jr nz,pri_nz
+        ld a,l
+        cp 81
+        jr nc,pri_nz
+        ld hl,(gp_y)
+        ld e,(ix+PR_Y)
+        ld d,(ix+PR_Y+1)
+        or a
+        sbc hl,de
+        ld de,8
+        add hl,de
+        ld a,h
+        or a
+        jr nz,pri_nz
+        ld a,l
+        cp 9
+        jr nc,pri_nz
+        xor a
+        ret
+pri_nz:
+        or 1
         ret
 
 pg_class:                       ; A = a ground byte: A = its class for player_aim (0-7): a solid by
@@ -271,7 +325,12 @@ pgg_gen:
         xor a
         ld (rx_f),a
         jp pgg_jb
-pgg_fall:                       ; (no lifts yet) state 1: the fall
+pgg_fall:                       ; state 1: the fall (F7t2a: on a press's box, the first of the 7 lines down whose
+        call pg_on3             ; point below is ground first, $18958)
+        jr nz,pgg_f1
+        call pg_down
+        jp z,pgg_jb
+pgg_f1:
         ld hl,r_f236
         set 6,(hl)
         ld a,1
@@ -288,6 +347,8 @@ pgg_h:                          ; the centre probe's cell: his height
         jp pgg_jb
 pgh1:
         ld (r_gnd),a
+        call pg_gh              ; (F7t2a) $FFB254's high byte
+        ld a,(r_gnd)
         cp 010h
         ld c,0Fh
         jr z,pgh_sl
@@ -302,6 +363,11 @@ pgh1:
         cp 089h
         ld b,32
         jr z,pgh_st
+        call pg_on3             ; (F7t2a) a press's box ($3xx): up to its top ($189F8)
+        jr nz,pgh_top
+        call pg_up
+        jr pgg_jb
+pgh_top:
         ld a,(ry)               ; else: the cell's top (y & ~7)
         and 0F8h
         ld (ry),a
@@ -418,11 +484,18 @@ pga1:
         bit 7,a
         ret z
         ld (r_gnd),a            ; he lands
+        call pg_gh              ; (F7t2a: on a press's box, up to its top, $18BA8)
+        call pg_on3
+        jr nz,pga2
+        call pg_up
+        jr pga3
+pga2:
         ld a,(ry)
         and 0F8h
         ld (ry),a
         xor a
         ld (ry_f),a
+pga3:
         ld hl,r_f236
         set 6,(hl)
         xor a
@@ -441,6 +514,68 @@ pg_dir:                         ; $180E4: the direction by class (16 a class) an
         db 8, 0, 4, 8, 6, 8, 5, 8, 1, 1, 8, 8, 8, 8, 8, 8
         db 8, 0, 4, 8, 7, 7, 8, 8, 2, 8, 3, 8, 8, 8, 8, 8
         db 8, 0, 4, 8, 6, 6, 6, 8, 2, 2, 2, 8, 8, 8, 8, 8
+pg_gh:                          ; (F7t2a, map 4) r_gh: 3 when the centre probe's point, (x, y) on the ground and
+        ld a,(st_map)           ; falling, lies in a press's box (the arcade's $381: its cell 0 there, I), else 0
+        cp 4
+        ret nz
+        ld hl,(rx)
+        ld (lf_k+1),hl
+        ld hl,(ry)
+        ld (gp_y),hl
+        call prs_in
+        ld a,3
+        jr z,pgh3
+        xor a
+pgh3:
+        ld (r_gh),a
+        ret
+
+pg_on3:                         ; (F7t2a) Z when he stands on a press's box (map 4, r_gh 3)
+        ld a,(st_map)
+        cp 4
+        ret nz
+        ld a,(r_gh)
+        cp 3
+        ret
+
+pg_up:                          ; (F7t2a, $189F8) on a press's box: his y up while the point above it is ground;
+        ld hl,(ry)              ; the fraction 0
+pgu1:
+        ld (ry),hl
+        dec hl
+        push hl
+        ex de,hl
+        ld hl,(rx)
+        call pg_cell
+        pop hl
+        or a
+        jr nz,pgu1
+        ld (ry_f),a
+        ret
+
+pg_down:                        ; (F7t2a, $18958) off a press's box: Z at the first of y .. y + 6 whose point below
+        ld hl,(ry)              ; is ground (the fraction 0); none: NZ, y + 6
+        ld b,7
+pgd1:
+        ld (ry),hl
+        inc hl
+        push hl
+        push bc
+        ex de,hl
+        ld hl,(rx)
+        call pg_cell
+        pop bc
+        pop hl
+        or a
+        jr nz,pgd2
+        djnz pgd1
+        inc a                   ; (NZ)
+        ret
+pgd2:
+        xor a
+        ld (ry_f),a
+        ret
+
 pg_mv:                          ; $18350 x 8: (dx, dy) in px by direction 0-8
         db 0, 0, 2, -2, 2, 0, 2, 2, 0, 0, -2, 2, -2, 0, -2, -2, 0, 0
 pg_set:                         ; $18B14: the ground probes' set by direction (5-7: set 1)
