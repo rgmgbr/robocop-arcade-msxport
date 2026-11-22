@@ -50,6 +50,15 @@ LV_SH:     equ 64
 LV_R0:     equ 1               ;   the picture's first row with pixels and its rows (tools/msxlift.py's LVP_R0, LVP_ROWS:
 LV_ROWS:   equ 15              ;   msx/far10.asm checks them)
 LV_JOB:    equ 72              ;   its job's first step (ed_job 72-78; the flying drum's 64-70)
+PM_JOB:    equ 80              ; (F7t3b) map 4's presses' moving parts (msx/pressvdp.asm), their job (ed_job 80 on), in
+PM_SX:     equ 80              ;   page 3 before the boss point: the scratch x 80-159 of 896-927 (80 x 32), the
+PM_SY:     equ 896             ;   platform's halves x 160-199 of 896-911 and 912-927, a rod's column x 200-215 of
+PM_PX:     equ 160             ;   896-918 (rows 9-31: the cap, then the rod), a post's three cells x 160-207 of
+PM_PY:     equ 896             ;   864-879 (msx/far16.asm loads them at the map's start: tools/msxpress.py's
+PM_CX:     equ 200             ;   presspic.inc). Left for the magnets: x 208-215 of 864-895, x 160-215 of 880-895,
+PM_CY:     equ 896             ;   x 200-215 of 919-927, x 216-255 of 920-927, x 252-255 of 856-919
+PM_OX:     equ 160
+PM_OY:     equ 864
 HUD_Y:     equ VIEW_Y+PLAY_H   ; the strip's page lines (234-245, in pages 0 and 1): 3 black lines (the
                                ; split's writes), the glyphs on 3-10 (tools/msxhud.py), a black line
 SPLIT_R19: equ VIEW_Y+PLAY_H-2 ; R#19: FH at the end of display line 198, the split (isr_rom)
@@ -192,6 +201,9 @@ bt_start:  equ FAR_AT+6        ;   record, then restart; a game's start (msx/far
 bt_rows:   equ FAR_AT+9        ;   the attract's rows (msx/far3.asm bp_screen); the name entry (msx/far3.asm x_front,
 bt_entry:  equ FAR_AT+12       ;   the front's mode 4)
 nd_entry:  equ FAR_AT          ; msx/far13.asm's (FAR13_BANK, F13a): the ending (round 10, mode 3 via msx/far9.asm)
+pm_load16: equ FAR_AT          ; msx/far16.asm's (FAR16_BANK, F7t3b): the presses' pictures into page 3 (map 4's start)
+pm_need16: equ FAR_AT+3        ;   (F7t3c, msx/press16.asm from msx/pressvdp.asm) what a press wants, its job's bands
+pm_band16: equ FAR_AT+6
 mg_tick:   equ FAR_AT          ; msx/far14.asm's (FAR14_BANK, F7t1e): map 4's magnets (msx/magnet.asm; lab 85 only)
 pc_mask:   equ FAR_AT          ; msx/far7.asm's (FAR7_BANK, F5's b5): map 2's scenery pieces (msx/pieces.asm):
 pc_init:   equ FAR_AT+3        ;   (main's picture) the masks of the set being written; (x_game_init) none held;
@@ -211,6 +223,7 @@ ar_29:     equ FAR_AT+3        ;   $29's own tick (F7h6: msx/enemies.asm en_step
 bk_tick5:  equ FAR_AT          ; msx/far5.asm's (FAR5_BANK, the engine bank, room r1): the motorcycle's
 bk_clear5: equ FAR_AT+3        ;   VDP picture (msx/bikevdp.asm): its tick, its clear, its job's step
 bk_feed5:  equ FAR_AT+6        ;   (through msx/isr.asm bk_tick_w, bk_clear_w, bk_feed_w);
+pm_tick5:  equ FAR_AT+9        ;   (F7t3c) map 4's presses' tick (msx/pressvdp.asm) from msx/press.asm pm_early (FAR12)
                                ;   (ROOM1: the play-field objects' job and the ITEM marker went to FAR18)
 ty_init:   equ FAR_AT          ; msx/far6.asm's (FAR6_BANK, the type bank, F5a's a7; a map's st_xbank names
 ty_queue:  equ FAR_AT+3        ;   its type bank, and a later one keeps these offsets): ty_init, the map's
