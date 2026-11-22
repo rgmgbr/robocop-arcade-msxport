@@ -4972,3 +4972,7 @@ main. The cadence's rule is kept.
   480, 704, 1232) and its phase (y - 239) mod 16 is 0, 4, 8 or 12: the 4-phase cells hold. Not built (the budget):
   the magnet's 2 sprites need their own pattern and SAT rows and the budget's last tier; the preview
   (build/f7t1/previews/f7t1_magnet_proposal.png) shows one colour a line flattening its shading: a look question.
+- **Checks and gate (V):** map 4's walk with a dump at every picture over the rollers, exact on the four machines
+  (Expert 270, HB-F1XDJ 189, FS-A1GT 345, C-BIOS MSX2+ 189). The gate against ref_f7s3: FAIL, 23 PASS, 3 FAIL, 4 parted.
+  The partings are all at known VDP gates (e_n2, x_n2 bm_on; e_n3 sl_blk; x_n5 a field slot), and the FAILs
+  compare parted courses. Reference candidate: build/f7t1/gate/ref_candidate.tsv.
