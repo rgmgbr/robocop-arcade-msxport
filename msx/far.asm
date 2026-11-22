@@ -16,6 +16,10 @@ j_en_passf:  jp en_pass        ; (cf4c: the attribute table's writers, FAR's sin
 j_sw_prepf:  jp x_sw_prep
 j_sw_nextf:  jp x_sw_next
 j_satf:      jp x_sat
+j_bm_tickf:  jp bm_tick        ; (F7t3g, msx/far16.asm x_edt16)
+        if j_bm_tickf-bm_tickf
+        error "msx/far.asm: j_bm_tickf is not msx/equ.inc's bm_tickf"
+        endif
         include "bike_ram.inc"  ; (the motorcycle's state: msx/gren.asm reads BK_ANY; its code is FAR5's)
         include "ed209.asm"
         include "boom.asm"

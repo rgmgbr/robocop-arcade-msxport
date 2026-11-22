@@ -10,8 +10,58 @@ j_pm_need16: jp x_pm_need16     ; (F7t3c) what a press wants: NZ, a job (msx/pre
 j_pm_band16: jp pm_band         ; (F7t3c) the press's job's next band: C, one; NC, none left (msx/press16.asm)
 j_pm_bmc16:  jp x_pm_bmc16      ; (F7t3e) a band into the crates' explosion's cache: C, cmd_p's LMMM set (msx/press16.asm)
 j_pm_bmr16:  jp x_pm_bmr16      ; (F7t3e) the crates' explosion's job step back at a press's job's end (msx/press16.asm)
+j_edt16:     jp x_edt16         ; (F7t3g) msx/ed209.asm x_ed_tick's first steps (below)
         include "press_ram.inc"
         include "press16.asm"
+
+x_edt16:                        ; (F7t3g, from msx/ed209.asm x_ed_tick, every map, every tick) a hostage's death's shake
+        ld hl,shk_t             ; counts its ticks (msx/cold_far.asm x_shk_sat, F5's b2); the round's first tick is
+        ld a,(hl)               ; over: the objects, run once in it, wait for his gun's draw from the next (maps 2-7:
+        or a                    ; msx/enemies.asm en_wait, msx/gameinit_far.asm robo_init)
+        jr z,xet1
+        dec (hl)
+xet1:
+        ld hl,st_step
+        ld a,(hl)
+        cp 3
+        jr nz,xet2
+        dec (hl)
+xet2:                           ; then the crates' explosion before the grenades: ed_tick runs gn_tick before bm_tick,
+        ld a,(ED_PH)            ; and a grenade that moves takes each tick's free job, so while the bald thrower's
+        or a                    ; grenades flew a grenade's own explosion (bm_reqc) waited unshown 126 ticks and more
+        ret nz                  ; on map 1 (F7t3g's lab; F7t3f's kill lab on map 4: a step kept 200 ticks). (Its
+        ld a,(ED_PH+1)          ; bytes are ED-209's once it comes; nothing before its pictures are in VRAM)
+        or a
+        ret z
+        ld a,(ED_PH+6)          ; (ed_job)
+        or a
+        ret nz
+        ld a,(ED_PH+2)          ; (bm_on)
+        or a
+        jr nz,xet_st
+        ld a,(GNR)              ; (a grenade's end first, its slot FEh: its cache not yet back on the pages; the
+        cp 0FEh                 ; explosion's capture took the grenade's last picture into its box: 2-11 px on map 1,
+        ret z                   ; F7t3g's lab)
+        ld a,(GNR+6)
+        cp 0FEh
+        ret z
+        ld hl,(BM_Q0)           ; (none: a request takes the job now, as bm_tick's own start; its first picture's tick
+        ld a,h                  ; counted as bm_tick counts it, which runs again later in this tick)
+        or l
+        ret z
+        ld a,FAR_BANK
+        ld hl,bm_tickf
+        call fx_far
+        ld a,(ED_PH+2)
+        cp 2
+        ret nz
+        ld hl,ED_PH+8           ; (bm_t)
+        inc (hl)
+        ret
+xet_st:                         ; (a step: msx/press.asm bm_first, FAR12)
+        ld a,FAR12_BANK
+        ld hl,bmf12
+        jp fx_far
 
 x_pm_load:                      ; (map 4) tools/msxpress.py's presspic.inc at msx/equ.inc's PM_* places
         ld a,(st_map)
