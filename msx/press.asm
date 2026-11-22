@@ -12,7 +12,7 @@
 ; - Each tick, the state's test, then the move ($903C's handlers, then the move by +$20's speed): 1, down 2.5 px
 ;   until y >= its spawn y + 80 (then up; that tick's move still down); 2, up 1 px until y + 80 < its spawn y + 80
 ;   (then still: the index + 1 mod 4, the wait from $9146 (v1: 15, 30, 30, 75) or $914E (v2: 15, 30, 15, 75)); 3,
-;   the wait counted down, then down again (no move that tick).
+;   the wait counted down to 0, then down again in the next tick (state 1 and its move).
 ; - His punch (his fist over its hit box (0, -8, 24, 8) while punching) or weapon 3's shot kills it (energy 1;
 ;   armour 1: weapon 2 passes; weapons 0 and 1 are not spent on it here, a departure): 2,000 points, then its death
 ;   script ($5102): an explosion every 2 ticks at (16, -32), (-16, -32), (32, 16), (-32, 16) ($528A) with $25
@@ -123,6 +123,7 @@ sd_press:                       ; IX -> a press
         cp 2
         jr z,spr_up
         jr nc,spr_wait
+spr_s1:
         ld hl,PR_BOT-1          ; 1: down until y >= PR_BOT
         call spr_yc
         jr c,spr_dn
@@ -167,10 +168,15 @@ spr_up1:
         ld (ix+PR_Y),l
         ld (ix+PR_Y+1),h
         jr spr_hit
-spr_wait:                       ; 3: the wait, then down (that tick still)
+spr_wait:                       ; 3: the wait (+$1C ticks counted down to 0, still), then down at once: state 1 and
+        ld a,(ix+PR_C)          ; its move in the tick after the count's 0 (F7t2a2: MAME's ride trace, state 3 through
+        or a                    ; the wait's last tick; was state 1 that tick, the same y)
+        jr z,spr_w0
         dec (ix+PR_C)
-        jr nz,spr_hit
+        jr spr_hit
+spr_w0:
         ld (ix+0),1
+        jr spr_s1
 spr_hit:                        ; his punch, then its underside
         ld de,-8
         ld a,8
