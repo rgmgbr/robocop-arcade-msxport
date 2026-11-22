@@ -5725,3 +5725,20 @@ branch is f7t3c, at 87bba93.
   - F7t3d: the press exact, within 4 % of main, in the game;
   - F7t1f: the magnet drawn, in FAR14.
   The lane holds four agents for this push.
+
+**F13c MERGED (ffbb18e, 2026-11-22, the main thread).** The report is build/archive/m2/f13/f13c.md; about 160 tool
+uses.
+- **The palette tear** (V) was BEST PLAYERS' own palette, written as soon as its picture loaded.
+  - The front's interrupt routine now writes a queued palette at the VBL, and the display comes on after a VBL.
+  - Four machines, game over and ending: 0 mid-frame writes.
+- **The entry's rows** are drawn 6 lines lower than the attract's, so TIME sits on line 0 and every row keeps the
+  arcade's distance (MAME's snapshot). The attract is unchanged.
+- **The play time** had no over-count. The +1.8 % was the expected time's error. The rate is exact at 50 and 60 Hz;
+  about 1 s a game is not counted, while interrupts are off at the start.
+- **Tune $3D** was 27 % too fast. It is now resampled to the VBL: 261 of 266 notes match MAME's pitch track. Its volume
+  balance is for the user's ear.
+- **F7t2c launched** (map 4's leftovers, FAR24):
+  - the nine-sprite line;
+  - the shutter keeping the sprites;
+  - the fireball;
+  - the booms.
