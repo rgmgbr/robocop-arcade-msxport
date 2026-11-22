@@ -5524,3 +5524,34 @@ about 167 tool uses. The branch is f8a5.
   - a design workflow for map 3's masks and t236: three independent designs and a judge, read-only, into
     build/archive/m2/f8/f8a6_design.md;
   - then F8a6 to build the chosen design.
+
+**F7t3a ENDED, nothing drawn (2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t3a.md; about 141
+tool uses. The branch is f7t3a, at d7a976a: f7t2a3, f7t1e and main merged.
+- **Map 4's VRAM plan** is in msx/equ.inc: 3.3 KB of page 3 free before the boss.
+  - The cache designs need about 7 KB, so they do not fit.
+  - The design that fits: draw the moving parts from the map's own tiles in ROM, through the gantry's openings, in
+    about 1.6 KB for the press and 0.8 KB for the magnet. Its CPU cost is not measured.
+- **The blockers were room:**
+  - FAR5 has 86 bytes left and holds every mover's routines;
+  - FAR4 has 7 left and holds the sprite budget, where the nine-sprite fix belongs, since en_room is never reached
+    there.
+- **The main thread's call:** room comes first. Three steps stopped on it, and a bank split before them would have
+  saved those calls.
+- **ROOM1 launched** (build/archive/m2/room/BRIEF_room1.md):
+  - merge f7t3a, with the presses gated to lab 85 as the magnet is;
+  - a general far-to-far call;
+  - FAR4, FAR5, FAR10 and FAR11 split into FAR18 and up, each with 1,500 bytes free;
+  - a logic-neutral proof against ref_int1.
+
+**F8s MERGED (8f5256c, 2026-11-22, the main thread).** The report is build/archive/m2/f8/f8s.md; about 103 tool uses.
+- **The fix:** RoboCop's rows off the plane take no entry of the 32 (robo_rows); rs_room counts the rows he uses;
+  x_tip10 finds the rifle tip's row by its pattern.
+- **The fault it fixes** (V): map 2's record e_r2 on the Expert was 7 of 37 exact on main. It is 37 of 37 now.
+  - x_r2 is 40 of 40 on the HB-F1XDJ and the C-BIOS MSX2+.
+  - The rifle's flash is right in every aim (61 of 61 on two machines).
+- **The gate:**
+  - every picture exact;
+  - partings only at bm_on;
+  - the speed rows on courses that drift 2 px apart in map 1, since his edge rows cost less.
+- **The gate's new reference:** tools/gate/ref_f8s_omsx22.tsv (12fac19).
+- **FAR10 is full now** (8,192 bytes). ROOM1 merges main and splits it.
