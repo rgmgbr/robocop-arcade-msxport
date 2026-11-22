@@ -11,9 +11,29 @@ j_pm_band16: jp pm_band         ; (F7t3c) the press's job's next band: C, one; N
 j_pm_bmc16:  jp x_pm_bmc16      ; (F7t3e) a band into the crates' explosion's cache: C, cmd_p's LMMM set (msx/press16.asm)
 j_pm_bmr16:  jp x_pm_bmr16      ; (F7t3e) the crates' explosion's job step back at a press's job's end (msx/press16.asm)
 j_edt16:     jp x_edt16         ; (F7t3g) msx/ed209.asm x_ed_tick's first steps (below)
+j_pm_bmo16:  jp x_pm_bmo16      ; (F7t3h) the explosion's picture over a press's band: C, cmd_p's LMMM set (msx/press16.asm)
+j_bmq16:     jp x_bmq16         ; (F7t3h) msx/boom.asm bm_tick: may a request be taken now (below)
         include "press_ram.inc"
         include "press16.asm"
 
+x_bmq16:                        ; (F7t3h, from msx/boom.asm bm_tick) NZ when no request may be taken now: the crate's
+        ld a,(cr_jk)            ; cells not yet on the pages, a job under way, or a grenade's end pending (its slot FEh:
+        or a                    ; the explosion's capture would take the grenade's last picture into its box). x_edt16's
+        ret nz                  ; rule, which bm_tick's own start lacked: a grenade that landed in the tick's gn_tick
+        ld a,(ED_PH+6)          ; and asked for its explosion had it taken in the same tick (F7t3g's 2-26 px at y 163
+        or a                    ; on map 4, the grenade's picture under the explosion's)
+        ret nz
+        ld a,(GNR)
+        cp 0FEh
+        jr z,bq_no
+        ld a,(GNR+6)
+        cp 0FEh
+        jr z,bq_no
+        xor a
+        ret
+bq_no:
+        or a
+        ret
 x_edt16:                        ; (F7t3g, from msx/ed209.asm x_ed_tick, every map, every tick) a hostage's death's shake
         ld hl,shk_t             ; counts its ticks (msx/cold_far.asm x_shk_sat, F5's b2); the round's first tick is
         ld a,(hl)               ; over: the objects, run once in it, wait for his gun's draw from the next (maps 2-7:

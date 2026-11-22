@@ -287,10 +287,8 @@ x_sd_tick:                      ; (frame.asm's cr_tick, maps 2-7) each tick, aft
         call sdt_go             ; its punch's; its box to draw from where the tick leaves it)
         ld a,an10&255           ; (F7t1: the animated scenery, msx/far10.asm x_an10)
         call f10c
-        if LAB == 85            ; (ROOM1: lab 85 only until their moving part is drawn glitch-free; F7t3b: drawn by
-        ld a,prs10&255          ; msx/pressvdp.asm, not yet exact on every frame) (F7t2a: map 4's presses, msx/
-        call f10c               ; press.asm in FAR12 through FAR10's x_prs10)
-        endif
+        ld a,prs10&255          ; (F7t2a: map 4's presses, msx/press.asm in FAR12 through FAR10's x_prs10; their moving
+        call f10c               ; part drawn by msx/pressvdp.asm since F7t3b; lab 85 only until F7t3h)
         ld a,dmk10&255          ; (F7c: a dropped pickup's marker, msx/far10.asm x_dmk10)
         call f10c
         jp df_want
