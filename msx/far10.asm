@@ -1982,6 +1982,10 @@ xan_n:
 ; its request to its end) or a projectile's that D drew (pv_slot, bit 15 of its x). Page lines compare modulo
 ; 256 (the vertical maps' rings): a false meet only delays a cell.
 sd_meet:
+        ld a,FAR14_BANK         ; (F7t1f) under a magnet's picture drawn or its job (msx/magvdp.asm x_mv_meet)
+        ld hl,mv_meet14
+        call fx_far
+        ret nz
         ld a,(ED_PH+6)          ; (ed_job, msx/ed209.asm) a job under way: its union (the explosion's: its box,
         cp 32                   ; below), whose background its cache may hold already
         jr c,smt0
