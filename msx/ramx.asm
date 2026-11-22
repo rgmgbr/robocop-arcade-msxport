@@ -321,7 +321,7 @@ j_f10c:                         ; (F7c) FAR10's entries from FAR6 (the rifle sni
         ld (f10_j+1),a          ; byte in FAR10's table; run there with BC, DE, HL as given, then the caller's bank
         ld a,(sh_a)             ; at A000h back (A and F as it leaves them)
         ld (f10_b+1),a
-        ld a,FAR10_BANK
+        ld a,FAR10_BANK         ; (F7t2a: msx/far10.asm x_prs10 patches this operand, + 10, and f10_b's, + 19)
         call mapa
 f10_j:  call FAR_AT
         push af
@@ -331,6 +331,9 @@ f10_b:  ld a,0
         ret
         if $-RAMX_END+3
         error "msx/ramx.asm: j_f10c is not 25 bytes before h_step (msx/equ.inc f10c)"
+        endif
+        if (f10_j-4-j_f10c-10) | (f10_b+1-j_f10c-19)
+        error "msx/ramx.asm: j_f10c's bank and return operands not at + 10 and + 19 (msx/far10.asm x_prs10)"
         endif
 j_h_step:    jp x_h_step
 x_end:
@@ -372,10 +375,10 @@ sdc_b:  ld a,0
 
 x_sd_fw:                        ; (FAR6's sd_feed, IX -> a strip, A the side) fo_where with FAR5 at A000h, then
         push af                 ; FAR6 back
-        ld a,FAR5_BANK
+        ld a,FAR18_BANK
         call mapa
         pop af
-        call fo_where5
+        call fo_where18
         push af
         ld a,FAR6_BANK
         call mapa
@@ -597,7 +600,7 @@ sdi1z:
         ld e,(ix+SO_GH)
         ld l,(ix+SO_Y)
         ld h,(ix+SO_Y+1)
-        jr c,sdb1
+        jr nz,sdb1              ; (F7t2a2: every kind's box but a bar's; was jr c: kind 4, a press, as a crate's)
 sdi_f:  ld a,0                  ; a bar in frame k: (0, -56 + 8k, 8, 8k): y - 56 < y' <= y - 56 + 16k
         add a,a
         add a,a
@@ -645,6 +648,6 @@ sdi_rix: ld ix,0
         ret
 sdi_k:  ld a,0                  ; (the object's index, its operand)
 
-        ds RAMX2_END-17-$, 0    ; (F7t1: 5 bytes) (msx/equ.inc: sd_wv, sd_tix, sd_thl, sd_tbc, sd_k1s, sd_s8, mw_row, sd_bank,
-        ds 17, 0                ; sd_cell, sd_nc, gp_y)
+        ds RAMX2_END-18-$, 0    ; (F7t1: 5 bytes; F7t1c: 4) (msx/equ.inc: sd_rb, sd_wv, sd_tix, sd_thl, sd_tbc, sd_k1s, sd_s8,
+        ds 18, 0                ; mw_row, sd_bank, sd_cell, sd_nc, gp_y)
 x2_end:

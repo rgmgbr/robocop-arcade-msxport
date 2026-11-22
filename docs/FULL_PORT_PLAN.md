@@ -4975,6 +4975,29 @@ main. The cadence's rule is kept.
   - the audit, then test120.
   - The structural speed items come after, measured on the whole map.
 
+**F7t1 (2026-11-21): map 4's animated scenery ($1B) built; the magnet ($21) researched and proposed, not built**
+(build/archive/m2/f7/f7t1.md).
+- **$1B (V, REA obj_1b $918A, $91EA `00 00 01 04 05 08 09 0C 0D 10`):** a variant's four frames, +$1C 4 to 0 (a frame
+  every 5 ticks; the first tick turns at once); no hits, no ground, no sound. Map 4: v1 (567, 719) frames 1-4 and v2
+  (679, 719) frames 5-8, the conveyor deck's end rollers, 16 x 16 pieces at world x 512, 608, 624 and 720, row 28.
+  Built as one solid of kind 3 (tools/levelprops.py anim_records: SD_MAX 14 holds map 4's 13 and it; the two turn
+  together, a course the arcade also takes when the camera's 112 px between their triggers take a multiple of 20
+  ticks), its 4 cells' four frames over the scenery (16 tiles, one strip more); msx/far10.asm x_an10 turns it wherever
+  he is and asks sd_show's redraw (the job skips the cells no page shows); a one-object cell's tile is its object's
+  state (sd_hook, sdf_tile, checkframe's model). Map 5's dial (v3, v4: frames 9-16, wholly opaque) comes with map 5
+  (F10): map 5 has no solids yet.
+- **$21 (V, REA obj_21 $927C, obj_21_sound $930A, draw_20_21 $9332):** at its spawn +$38 = y (its top) and +$3A =
+  +$1A (16); then down at 12.0 a tick for 16 ticks with +$27 3 (shots and touch) and sound $12 when x is within camera
+  - 32 to camera + 288, then up at 8.0 with +$27 1 (no touch while it rises) until y <= its top, and again. Records
+  3, 16, 33 at (487, 511), (711, 495), (1239, 511), triggers (x, 512). Its chain cell column is tile-aligned (world x
+  480, 704, 1232) and its phase (y - 239) mod 16 is 0, 4, 8 or 12: the 4-phase cells hold. Not built (the budget):
+  the magnet's 2 sprites need their own pattern and SAT rows and the budget's last tier; the preview
+  (build/f7t1/previews/f7t1_magnet_proposal.png) shows one colour a line flattening its shading: a look question.
+- **Checks and gate (V):** map 4's walk with a dump at every picture over the rollers, exact on the four machines
+  (Expert 270, HB-F1XDJ 189, FS-A1GT 345, C-BIOS MSX2+ 189). The gate against ref_f7s3: FAIL, 23 PASS, 3 FAIL, 4 parted.
+  The partings are all at known VDP gates (e_n2, x_n2 bm_on; e_n3 sl_blk; x_n5 a field slot), and the FAILs
+  compare parted courses. Reference candidate: build/f7t1/gate/ref_candidate.tsv.
+
 **The user's report on test119 (2026-11-21).**
 - **Their words:** "o mapa de bonus ainda continua com um pequeno bug que deve ser corrigido, os alvos do meio estao
   desalinhados. estao aparecendo fora do frame. fora isso está perfeito"; map 4 not yet tested to its end.
@@ -5068,6 +5091,33 @@ arcade's (the user's report on test119).
   - the gate;
   - then the merge.
 
+**F7t1b (2026-11-22): the rollers decoded from VRAM; the magnet measured, converted and previewed, not built**
+(build/archive/m2/f7/f7t1b.md).
+- **The tree:** every conversion regenerated with make. Against test120's tree it differs in F7t1's stage4.solids
+  and .til, and in maps 3 and 5 (stage3/stage5 .pal, .til, .map): today's levelprops and msxlevel add the police car's
+  props there, and MAIN/build/conv's files date from 2026-11-16. F7t1's own tree had the stale EN2 (no $29).
+- **The rollers (V, 89 pictures of the Expert, ticks 134-238, each cell's tile found pixel for pixel in the picture
+  rendered from VRAM):** the arcade's order, 18 steps in 91 ticks (5.06 a step; MAME: frames 1-2-3-4, a step every
+  5 ticks). But the steps show 1 to 9 ticks apart, a frame is sometimes skipped, and 5 pictures show the one solid's
+  cells in two frames (v2's two ends among them). checkframe's model called them exact. MAME never showed v2 (RoboCop
+  held at x 434 in both walks): the arcade's phase between the two is REA's (a +$1C counter each, from its spawn).
+- **The magnet (V):**
+  - MAME's cycle: down 17 ticks at 12 px, up 26 or 25 ticks at 8 px, its top alternating 511 and 507 (43 + 42
+    ticks); sound $12 at each drop's start; y mod 8 is 3 or 7.
+  - Behind RoboCop: its records' +$28 is 1 (list 1), and MAME's shown sprite list has its cells ($6A2-$6A4) before
+    his.
+  - The frame: the magnet 32 x 16 ($6A3, $6A2), the chain $6A4 fourteen times, 16 px wide (x - 7 to x + 8).
+- **The choice:** a VDP mover on the lift's pattern (msx/liftvdp.asm) for the magnet, since the scenery behind it
+  changes from row to row (composed cells would take hundreds a magnet), and the chain as 4-phase cells.
+  tools/msxmagnet.py (make m27magnet): the 9 arcade greys onto map 4's 4 (entries 1, 6, 7, 3; worst dE 17), shaded
+  across its width; previews in build/f7t1b/previews.
+- **Not built** (the budget): the mover, the chain's cells, the logic (touch, weapon 3, points, explosion), the model.
+- **The w14 walk** stops at x 1084 on main's and f7t1's cheat builds alike (map 4 not ended in 700 s): the earlier
+  walks ran on the stale EN2.
+- **The gate** (ref_f7s3_omsx22, base main's build in the same tree): FAIL, 21 PASS, 7 FAIL, 2 parted. The frames
+  and palette FAILs are all maps 3 and 5 (the regenerated conversions); speed, holds and stops are map 2's and 3's
+  (e_m2 20 % under the reference, a 500 ms gap at 56 s), not judged; x_n5 differs at tick 509 (unexplained).
+
 **F7t1b ENDED, f7t1 not merged (2026-11-22, the main thread's review).** The branch f7t1 is at ceecafc
 (build/archive/m2/f7/f7t1b.md).
 - **The real spend:**
@@ -5144,3 +5194,515 @@ holds, stops: the new cadence), 4 parted at known VDP gates (bm_on: e_n1, x_n1, 
 and 5 included; the palette by map PASS; e_n5 the same as the base over every tick. Map 5's parting at tick 509 in
 F7t1b's gate does not come from the maps (F7t1b's base and f7t1 had the same tree): f7t1's code stays the suspect, to be
 run again on a base with maps.json. tools/gate/ref_f7u_omsx22.tsv is this run's reference (README, step 8).
+
+**F7u MERGED (d238fdf, 2026-11-22, the main thread).** The report is build/archive/m2/f7/f7u.md; the step took about
+171 tool uses.
+- **The base's three faults, all fixed:**
+  - No make target wrote maps.json, so a regenerated tree had no camera locks and no lift. That, not the cadence,
+    was the Expert's map 2 at −20 %.
+  - Maps 3 and 5 now convert against stage1.pal, with their police car.
+  - FAR2 had overrun by 30 bytes.
+- **The cadence:** a tick per 2 VBLs, with the odd VBL carried, under the caps.
+  - The pace went up 0 to 27 % on maps 1-5 of the four machines; the C-BIOS MSX2+'s map 1 went down 2 %.
+  - Pictures a second went down by up to 25 %. The longest gap was worse on 5 of 20 runs, by up to 7 VBLs.
+  - The main thread keeps it: it is D2's own rule, a slow machine keeping the game's pace with fewer pictures. The
+    user's test notes will say so.
+- **The gate's new reference** is tools/gate/ref_f7u_omsx22.tsv: 23 PASS, and 3 FAIL from the cadence.
+- **Map 5's parting at tick 509** does not come from the new maps. f7t1's code stays the suspect.
+
+**The user's order (2026-11-22): "Vamos acelerar o port sem perder qualidade: a ideia é finalizar tudo até amanhã.
+Você tem orçamento".** The main thread's answer: the whole port by tomorrow is not realistic with today's quality. It
+parallelises all it can.
+- **Dossiers** (docs/dossiers/, 4958fc1): six research agents, each checked by a second reader against REA and MAME.
+  - They cover map 4's rest, maps 3, 5, 6 and 7, and the second bonus round with the ending.
+  - The readers found 2-10 wrong claims in each and corrected them in place.
+  - The estimates: map 4's rest about 430 calls, map 3 about 510, map 5 about 620, map 6 about 480, map 7 about 470,
+    the bonus round, the ending and the release about 320-430.
+- **One openMSX lane:** tools/emulock.py (505395b) lets parallel agents share msx_local_*. AGENT_RULES.md has a new
+  section, "## Parallel agents". The rules there:
+  - REA is shared, and no agent opens or closes its binary;
+  - agents write no plan entries;
+  - the main thread runs integration gates.
+- **Running in parallel,** each in its own clone (briefs in build/archive/m2/f7, f8, f10 and lk):
+  - F7t1c: the rollers without tears, map 5's parting, the magnet built;
+  - F7t2a: the car-lift press $1A;
+  - F8a: map 3's palette and its front scenery;
+  - F10a: map 5's palette, solids and animation;
+  - LK67: previews of maps 6 and 7, their robots, $2D and the ending.
+
+**LK67 MERGED (9f0ef9d, 2026-11-22, the main thread).** `make look67` makes the previews (report:
+build/archive/m2/lk/lk67.md, about 90 calls).
+- **Map 6's palette:** option (a) is recommended; (b) turns the shafts' dark green to grey.
+- **The robots:**
+  - $2C reuses map 1's ED-209 set through a colour table at load time, at no extra banks;
+  - $2A needs its own olive set, 4 banks a facing at 80 %;
+  - $2D's frames are $2A's records.
+  - Map 5's $2D and map 7's president take a fight colour in entry 8, from the boss point: 021 and 123.
+- **The ending's picture:** the tile route matches MAME pixel for pixel, and the credits decode all 169 rows.
+  - The main thread held the 16-colour preview back. RoboCop's helmet greys fall to black and one dark grey. F13a
+    must give the helmet 3-4 greys before it goes to the user.
+- **Sent to the user** (build/msx/ROBOCOP_ARCADE_preview_*.png):
+  - map 6's scenery under (a) and (b);
+  - map 6's robots at 80 % and 2/3;
+  - $2D with and without its fight green;
+  - $25;
+  - $27 and $28.
+
+**The user's rule on the robots' size (2026-11-22): "Lembre-se que os ed-209 deve obedecer a regra de tamanho que ja foi
+feito no mapa 1".**
+- Every ED-209 is drawn at 80 %, as map 1's (the user's choice of 2026-11-09):
+  - map 5's $2D;
+  - map 6's $2A v2 and $2C v2;
+  - map 7's $25.
+- This answers section 5's question 11, and question 10 for map 6: both robots at 80 % on every machine. On the V9938
+  that means one frame slot each; F11 must keep any lag out of their walk.
+- The 2/3 and 100 % options are dropped.
+
+**F7t1c ENDED, not merged (2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t1c.md; about 140 tool
+uses. The branch is f7t1c, at c13099e.
+- **Map 5's parting is gone** (V): e_n5 and x_n5 replay main's records byte for byte. The old partings came from F7t1b's
+  tree, which had no maps.json (I).
+- **The rollers now redraw in one burst.**
+  - Mixed pictures (V): 0 on the HB-F1XDJ, the FS-A1GT and the C-BIOS MSX2+; 2 of 146 on the Expert, against 38
+    before.
+  - Each step advances one frame, 5.0 ticks apart, as the arcade's.
+  - In the Expert's two, the last cell is new on the page being built and old on the shown one, while the camera
+    scrolls. Zero glitches is the bar, so the branch does not merge.
+- **The room:**
+  - sd_meet moved to FAR10, which has 27 bytes left;
+  - FAR6 has 137 bytes more.
+- **The magnet is not built.**
+- **Next, F7t1d** (BRIEF_f7t1d.md): the Expert's last cell, then the magnet in FAR7, FAR8, FAR11 or FAR12.
+
+**F10a ENDED, not merged (2026-11-22, the main thread).** The report is build/archive/m2/f10/f10a.md; about 145 tool
+uses. The branch is f10a, at a0ca7de.
+- **The palette:** map 5 has its own, 8.6's candidate, with the shared sprite entries kept; M27MAPS is 2,4,3,5.
+  - The scenery's mean dE is 4.0. The worst shift is the water's navy, dE 29.9 over 1.4 % of the area.
+  - The dial's magenta would turn blue (dE 72): a hue swap the user's rule forbids. It must be fixed before the dials
+    show.
+  - The preview went to the user: build/msx/ROBOCOP_ARCADE_preview_map5_palette.png.
+- **Done:**
+  - the solids: crate 7 and two crate 8s. Crate 7 loses a 16-px edge where three objects share one cell;
+  - the three $1B, on f7t1's kind-3 solids, cherry-picked as 14064d0, from before F7t1c's burst;
+  - the stair flights, from f8a's mirrored pieces (merged).
+- **Not checked:** RoboCop stops at the crates on every course, so the flights, the dials, the second crate 8 and
+  the arena were never seen running. How walk1 passes crate 7 is open.
+- **The pace:** 4-10 % fewer ticks a second than main over map 5's first 8 s (I: the $1B redraws).
+- **Next:** F10a2, after f8a and f7t1d merge. It must:
+  - rebase onto main and drop the cherry-pick for f7t1d's burst;
+  - pass the crates as walk1 does;
+  - fix the dial's colour and the pace;
+  - check the whole map.
+
+**F7t2a ENDED, unfinished (2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t2a.md; about 134 tool
+uses. The branch is f7t2a, at efa82e6.
+- **In:**
+  - the press's logic in FAR12 (msx/press.asm): the cycle, the waits, the kill, four explosions, the underside's 128;
+  - the ride (msx/pground_far.asm, from REA $189F8, $18958, $18BA8);
+  - the gantries in map 4's tiles;
+  - tools/msxpress.py.
+- **Not in:**
+  - the moving part's picture;
+  - every lab: the agent never got openMSX in 8 minutes of capped waits.
+- **The departures it took:**
+  - The presses are not solids (SD_MAX 14), so only RoboCop sees their box, and the gantry stays after the kill.
+  - Both parts are behind him.
+  - The main thread's call: the user's layer rule of 2026-11-13 says the arcade's layers. So the press goes in front
+    through pieces.asm's masks (about 1.5 KB), and the solids get room. That is F7t2a2.
+- **The preview went to the user** (build/msx/ROBOCOP_ARCADE_preview_map4_press.png). The gantry's orange shows as
+  rust brown: map 4's palette has no orange, as for the yard's other orange pieces.
+- **The lane's contention:** with four agents holding the openMSX lane in turns, a step can starve. From now on, at most
+  three agents that need openMSX run at once.
+- **The order of map 4:** F7t1d (the rollers, the magnet), its merge, then F7t2a2 on top.
+
+**F8a ENDED, not merged (2026-11-22, the main thread).** The report is build/archive/m2/f8/f8a.md; about 139 tool
+uses. The branch is f8a, at dad92cd.
+- **The palette:** map 3 has its own. Mean dE 5.2, with 4.3 % of the area over 15; stage 1's had 23.7 %.
+  - The walls are a darker green than the arcade's.
+  - A beige turns grey over 0.8 % of the area.
+  - The preview went to the user: build/msx/ROBOCOP_ARCADE_preview_map3_palette.png.
+- **The front pieces:**
+  - levelprops draws the mirrored ones (811e88f, which F10a took);
+  - the strips are shared by shape, in 9 banks of their own;
+  - the maps' palettes moved into each map's blob (0cd4c88), since FAR4 was 89 bytes over;
+  - the ROM went from 213 to 222 banks.
+- **The checks:** 1,175 of 1,176 pictures exact on the four machines. The blockers:
+  - a thug loses his right boot at x_w3 ticks 882-884, every time;
+  - the masks cost 12 % of the ticks a second on map 3;
+  - flights 29, 59, 68 and 79 were never walked.
+- **F8a2 launched** (BRIEF_f8a2.md): the boot, the masks' cost (within 3 % of the control, map 2 too), the four
+  flights, and the car against MAME.
+
+**F7t1d MERGED (e3219b2, 2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t1d.md; about 116 tool
+uses.
+- **The Expert's last roller cell:**
+  - The cause (V): a tile-cache miss mapped a tile strip at 8000h in the middle of the burst. The burst then read its
+    next cell from the wrong blob and ended early.
+  - The fix: x_sd_feed maps the solids' blob again before each command (sdf_again).
+- **Mixed pictures (V):** 0 on every machine:
+  - the Expert, 2 runs of 146;
+  - the HB-F1XDJ, 2 runs of 140;
+  - the FS-A1GT, 380;
+  - the C-BIOS MSX2+, 140.
+- **Same logic as main**, parting only at the known gates.
+- **Map 4's rollers ($1B)** are in the game, a frame every 5 ticks, as the arcade's.
+- **Still to do:** the magnet ($21), about 150 calls, in FAR7, FAR8 or FAR11. Before that comes the press, F7t2a2
+  (BRIEF_f7t2a2.md):
+  - the merge with the rollers;
+  - the moving part's picture;
+  - the press as a solid that goes after the kill;
+  - the labs;
+  - in front of RoboCop, after F8a2's masks.
+
+**F13a MERGED (cdbc5a9, 2026-11-22, the main thread).** The report is build/archive/m2/f13/f13a.md; about 128 tool
+uses. The Makefile conflict was resolved by keeping both sides.
+- **Where it lives:** FAR13 (msx/far13.asm, 3,769 bytes), with the blob END (6 banks).
+- **What it does:**
+  - $1C4C0's six states, with fades;
+  - the tunes $33, then $01;
+  - +270,000 to the score;
+  - then the attract.
+- **The picture** (V): 16 colours, with the helmet's 4 greys and mean dE 4.4. The credits are coloured by pen; 48 of
+  48 match MAME.
+- **The checks** (V):
+  - the states' timing within 0.2 %;
+  - every dump exact on the four machines;
+  - the title unchanged.
+- **The skyline's slide:** a picture takes 84 ms on the V9938 with the Z80, against the arcade's 66.7 ms. So the slide
+  goes 4 px a picture there, and 2 px on the turbo R. The user chooses.
+- **Hooks:**
+  - nd_after, for F13b's name entry;
+  - ENDING_PORTLINE, off: the port's own line, the user's call.
+  - The cheat builds reach round 10 with F3 held while pressing F5.
+- **The preview went to the user:** build/msx/ROBOCOP_ARCADE_preview_ending.png.
+- **INT1 launched** (build/archive/m2/int/BRIEF_int1.md): the integration gate over the rollers and the ending.
+
+**F8a2 ENDED, unfinished (2026-11-22, the main thread).** The report is build/archive/m2/f8/f8a2.md; about 154 tool
+uses. The branch is f8a2, at 26f14f5.
+- **The boot glitch at t882 was not a mask** (V). The sprite table's 32 entries were full: RoboCop's 3 off-screen rows
+  took entries.
+  - They now take none, and the enemies' room counts only the rows he uses.
+  - Every stair walk is exact: 359 of 359 on the HB-F1XDJ, 372 of 372 on the Expert.
+  - This changes robosprites for every map, so the integration gate must cover it when f8a merges.
+- **The masks' cost** (V): a span test by shape cut map 3's loss from 11.6 % to 9.8 % on the Expert. The HB-F1XDJ
+  stays at 12.8 %, against the target of 3 %. Maps 1, 2 and 5 are within 1 %.
+- **Open:**
+  - the Expert's m3t replay is 190 px wrong at tick 236, where F8a's build was exact;
+  - the flights need a walked course;
+  - the car has not been compared with MAME;
+  - same logic has not been run with trram.
+- **Next, F8a3** (an owner-level span reject, and the span test where several pieces are near), after map 4's magnet
+  and press: map 4 comes first.
+- **F7t1e launched** (BRIEF_f7t1e.md): map 4's magnet, built.
+
+**INT1 MERGED (48433df, 2026-11-22, the main thread).** The report is build/archive/m2/int/int1.md; about 93 tool
+uses. Main's cdbc5a9 is sound.
+- **The tree:** regenerated whole. Against F7u's tree it differs only in ending/ and map 4's stage4.til and .solids.
+- **rom.inc:** only FAR13 and END are new (6 banks). The fixed code is 16,299 bytes, and FAR10 has 27 bytes free.
+- **The gate:** 24 PASS, 3 FAIL and 3 parted, with every frame exact and the front byte for byte.
+  - The partings are at bm_on and sl_blk.
+  - The FAILs are map 3's speed, holds and stops, on courses that parted. The scripted runs drift by microseconds in
+    map 2 from 36.66 s on (I: the rollers' code).
+- **The pace on shared courses:** map 2 −0.6 % to −2.0 % on the Z80 machines, map 1 equal.
+- **The ending** by the cheat route on the Expert and the HB-F1XDJ: 353 pictures exact, +270,000, then the attract.
+- **Fresh boots:** the title and map 1 equal to F7u's.
+- **The gate's reference** is now tools/gate/ref_int1_omsx22.tsv.
+- **F8a3 launched** (BRIEF_f8a3.md): map 3's t236, the masks' cost, walked flights, the car against MAME, and the
+  sprite-table fix checked on every map.
+
+**F7t2a2 ENDED, unfinished (2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t2a2.md; about 148
+tool uses. The branch is f7t2a2, at 5017621.
+- **The merge with the rollers:** FAR10 overflowed, so st3.asm and vqm10.asm moved to FAR12 behind FAR10 stubs.
+- **The presses are solids (kind 4), with SD_MAX 16.**
+  - Their gantries now sit in their cells and go when the press is freed.
+  - Their ground box reaches the walkers, bullets, shots and pickups.
+  - RAM moved: H_BLK goes to C17Dh, SDR_RIX to C700h.
+- **The cycle** (V): 0 differences against MAME's ride trace on the Expert, over 1,295 and 1,258 ticks.
+- **A fault found on main:** map 4's solids table has been full (14 of 14) since the rollers merged, so the rifle
+  sniper's weapon-3 drop gets no slot. It must be fixed before the next test build.
+- **Not done:** the moving part's picture, the kill, ride and crush labs, the four machines, and in front of RoboCop.
+- **F7t2a3 launched** (BRIEF_f7t2a3.md): the sniper's drop, the picture, the labs, and the masks if F8a3's are pushed.
+
+**F8a3 ENDED, unfinished (2026-11-22, the main thread).** The report is build/archive/m2/f8/f8a3.md; about 138 tool
+uses. The branch is f8a3, at 546154b; main merged without conflicts.
+- **The masks' cost** (V): an owner-level span reject brought it to −9.0 % on the Expert and −10.6 % on the HB-F1XDJ,
+  against −1.2 % and −0.9 % for the control.
+  - The floor: every camera move re-masks every owner.
+  - Map 2 stays exact at +0.2 % and 0.0 %.
+- **t236:** the Expert only. The picture after a 0.26 s hold shows colour 0 where a flight's stringer should cover a
+  falling $2B. The masks are complete there; the inference is a page-build mismatch.
+- **The flights:** tools/gate/steer.tcl steers real walks up flights b, a and c, and reaches d. Every walk stopped at
+  x 738.
+  - RoboCop's legs over flight a's mesh were a multi-piece write fault, fixed in 546154b but not yet checked in the
+    emulator.
+- **The sprite-table fix** (V): maps 1, 2 and 4 part only at bm_on, and map 5 passes. Their pictures are exact.
+- **The room:** FAR10 is full after the merge (8,192 bytes).
+- **F8a4 launched** (BRIEF_f8a4.md):
+  - masks that survive a camera move (cached by the owner's world place, its frame and the pieces near it);
+  - t236's page build;
+  - flights e and f;
+  - the car against MAME.
+
+**F7t1e ENDED (the magnet's logic) and F7t2a3 ENDED (the sniper's drop) (2026-11-22, the main thread).** Neither is
+merged.
+- **F7t1e** (build/archive/m2/f7/f7t1e.md, about 155 tool uses; branch f7t1e, at fce2644).
+  - The arcade's facts (V REA and MAME):
+    - the drop is 16 + 1 ticks at +12 px, then the rise at −8;
+    - sound $12;
+    - the hit box at $D120;
+    - points 1,000, not 500 (corrected in ARCADE_ANALYSIS.md);
+    - death script $50FE, one explosion.
+  - msx/magnet.asm is in a new FAR14, gated to lab 85. On the Expert its cycle equals MAME's (282 of 282 y values),
+    with the hit and the weapon-3 kill.
+  - No picture yet. The only free VRAM is page 3, lines 864-927 at x 80-255, and the press needs it too.
+- **F7t2a3** (build/archive/m2/f7/f7t2a3.md, about 164 tool uses; branch f7t2a3, at 0476a01).
+  - The sniper's drop has a slot again (SD_CAP 17): weapon 3 with 15 rounds.
+  - The press:
+    - the kill gives 2,000 points;
+    - the ride's heights equal MAME's;
+    - the crush costs a life.
+  - No picture of the moving part yet.
+  - **A finding:** a thug riding the press beside RoboCop makes 9 sprites on a line, and the VDP drops one of the
+    thug's.
+- **Two steps each ran out before drawing** (labs and merges took the budget). So F7t3a does both pictures, the press
+  and the magnet, in one step: a VRAM plan first, a call limit per item, and short checks. It also fixes the 9 sprites
+  on a line.
+- **F7t2b launched:** the sniper's growing fireball, the explosions' count (the arcade's 4 at once), and the clear's
+  first picture.
+
+**F8a4 ENDED, unfinished (2026-11-22, the main thread).** The report is build/archive/m2/f8/f8a4.md; about 149 tool
+uses. The branch is f8a4, at c2c510b, with no game code changed.
+- **546154b** (V): the masks are fixed, and the steered walks are exact.
+  - But map 2 is 8 of 40 on the HB-F1XDJ: from tick 300 a VDP-drawn bullet stays in page 0. Main is exact on the same
+    record.
+  - I: a latent erase fault on the V9958, exposed by the timing. It blocks the merge and threatens main.
+- **The masks** (V): their keys are already world-relative.
+  - The masks are redone because the pictures animate. The camera moved in only 16 of 378 pictures.
+  - Mirrored rows take the slow general write: 64 % of the masking time on the Expert.
+  - Map 3 runs 7.9 % and 9.8 % under the no-pieces control.
+- **t236:** a saved background is restored over a stringer (I).
+- **Flights e and f:** RoboCop stops at x 728-738 with no camera lock (I: a wall or the floor's end).
+- **F8a5 launched:**
+  - map 2's V9958 bullet erase, with a fix for main if it applies;
+  - a fast mirrored write;
+  - t236;
+  - flights e and f, read from MAME;
+  - the car.
+
+**F7t2b ENDED, docs only (2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t2b.md; about 106 tool
+uses. The branch is f7t2b, at c2c3751.
+- **The fireball:** the port already has its speed and its 4-tick hold.
+  - Its frames by age are missing, and all 64 sprite patterns are taken.
+  - Frames 3-5 are up to 46 x 48 px.
+  - So it needs pattern slots or a VDP drawing.
+- **The explosions** (V, MAME): the press's kill shows 2-3 at once; the boss set's would show 4-5 (I). More than 2
+  needs a VDP boom.
+- **The clear's first picture** (V REA and MAME): the arcade keeps its sprites. shutter_close $2A1A never touches the
+  sprite list, and the shutter's rows cover them.
+  - So checkframe's fx_nospr exception models a port error.
+  - A fix is drafted: build/f7t2b/fx_close_sprites.patch. It overflows FAR2.
+- **An incident:** F7t2b's tree had MAIN/build/mame linked, so make rewrote MAIN's tunes, sfx and front captures.
+  - The main thread compared them with INT1's copy: identical.
+  - The rule is now in AGENT_RULES.md: MAIN/build/mame is read-only.
+- **Room:** banks by owner (AGENT_RULES.md): FAR15 for F13b, FAR16 for map 4's leftovers, FAR17 for map 3.
+- **F13b launched** (BEST PLAYERS live, with the name entry).
+
+**F8a5 ENDED; its fix MERGED (7d5d6c3, 2026-11-22, the main thread).** The report is build/archive/m2/f8/f8a5.md;
+about 167 tool uses. The branch is f8a5.
+- **Map 2's ghost on the V9958 was main's fault** (V).
+  - The cause: msx/pvdp.asm pxf_box repaired a box only on its own page. RoboCop's shot across the ring's edge went
+    into the motorcycle's saved background, which then wrote it back after the shot was gone.
+  - The fix (6 bytes, FAR4) is merged. x_r2 is 40 of 40 on the HB-F1XDJ and the C-BIOS MSX2+, on main and on a3.
+- **Main also fails the Expert's e_r2** (30 of 37). F8a2's sprite-table fix makes it 37 of 37. F8s brings that fix to
+  main alone.
+- **Turned rows** now write in one pass (pq_fw). Map 3 against the no-pieces control: −6.9 % on the Expert, −9.1 % on
+  the HB-F1XDJ. Map 2 is unchanged.
+- **t236:** no background is restored there; the dead $2B's pattern is all zero (I: masks over-applied during the
+  hold).
+- **Next:**
+  - F8s (the sprite-table fix on main);
+  - a design workflow for map 3's masks and t236: three independent designs and a judge, read-only, into
+    build/archive/m2/f8/f8a6_design.md;
+  - then F8a6 to build the chosen design.
+
+**F7t3a ENDED, nothing drawn (2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t3a.md; about 141
+tool uses. The branch is f7t3a, at d7a976a: f7t2a3, f7t1e and main merged.
+- **Map 4's VRAM plan** is in msx/equ.inc: 3.3 KB of page 3 free before the boss.
+  - The cache designs need about 7 KB, so they do not fit.
+  - The design that fits: draw the moving parts from the map's own tiles in ROM, through the gantry's openings, in
+    about 1.6 KB for the press and 0.8 KB for the magnet. Its CPU cost is not measured.
+- **The blockers were room:**
+  - FAR5 has 86 bytes left and holds every mover's routines;
+  - FAR4 has 7 left and holds the sprite budget, where the nine-sprite fix belongs, since en_room is never reached
+    there.
+- **The main thread's call:** room comes first. Three steps stopped on it, and a bank split before them would have
+  saved those calls.
+- **ROOM1 launched** (build/archive/m2/room/BRIEF_room1.md):
+  - merge f7t3a, with the presses gated to lab 85 as the magnet is;
+  - a general far-to-far call;
+  - FAR4, FAR5, FAR10 and FAR11 split into FAR18 and up, each with 1,500 bytes free;
+  - a logic-neutral proof against ref_int1.
+
+**F8s MERGED (8f5256c, 2026-11-22, the main thread).** The report is build/archive/m2/f8/f8s.md; about 103 tool uses.
+- **The fix:** RoboCop's rows off the plane take no entry of the 32 (robo_rows); rs_room counts the rows he uses;
+  x_tip10 finds the rifle tip's row by its pattern.
+- **The fault it fixes** (V): map 2's record e_r2 on the Expert was 7 of 37 exact on main. It is 37 of 37 now.
+  - x_r2 is 40 of 40 on the HB-F1XDJ and the C-BIOS MSX2+.
+  - The rifle's flash is right in every aim (61 of 61 on two machines).
+- **The gate:**
+  - every picture exact;
+  - partings only at bm_on;
+  - the speed rows on courses that drift 2 px apart in map 1, since his edge rows cost less.
+- **The gate's new reference:** tools/gate/ref_f8s_omsx22.tsv (12fac19).
+- **FAR10 is full now** (8,192 bytes). ROOM1 merges main and splits it.
+
+**F13b MERGED (2026-11-22, the main thread).** The report is build/archive/m2/f13/f13b.md; about 160 tool uses.
+- **The table:** the arcade's 10 records sit in KBUF (F41Fh), out of restart's clear, with a signature and sum. Random
+  power-on RAM gives the ROM's defaults ($F0A).
+- **Play time:** counted in the arcade's 58-frame seconds.
+- **The name entry** ($1DEBA): front mode 4, after a qualifying GAME OVER and after the ending (nd_after). The row cycles
+  green, blue, white and yellow every 4 frames ($1E0EE).
+- **Tune $3D:** converted as tune 10; tunes 1-9 are byte-identical.
+- **The checks** (V):
+  - the entry "MSX" after the ending: 280,000, AL;
+  - a low score gives no entry; ranks are right over two games;
+  - the attract's rows decoded on the four machines;
+  - the title byte for byte.
+- **Open:**
+  - no dense dumps of the entry;
+  - +1.8 % play time over a 9.5-minute idle game;
+  - $3D not heard;
+  - TIME's row sits 6 lines lower than the arcade's (a look question).
+- **Not yet built together:** main now joins F13b, F8s and the V9958 fix. The next integration gate covers them.
+
+**ROOM1 ENDED (2026-11-22, the main thread).** The report is build/archive/m2/room/room1.md; about 178 tool uses. The
+branch is room1, at e9a872e.
+- **The merge:** f7t3a and F8s merged into it. The presses and the magnets tick only in lab 85; the sniper's drop is on
+  in every build.
+- **A general far call:** fx_far in msx/isr.asm, 11 bytes of fixed code, about 250 T. It nests, and switches through
+  mapa.
+- **The moves:**
+  - FAR18 (bank 232): bud_far.asm, fojob.asm, m1far.asm;
+  - FAR19 (bank 233): cold_far.asm and FAR10's map-start pictures.
+  - Free now: FAR4 1,981 bytes, FAR5 2,181, FAR10 2,424.
+  - FAR11 is still full: boss4.asm cannot be split cheaply.
+  - The fixed code is 16,315 bytes.
+- **The proof:**
+  - every frame exact;
+  - same logic, apart from the known gates;
+  - the pace −0.71 % to +0.64 %.
+  - The speed rows fail against ref_f8s from f7t3a's merge itself.
+  - Its reference is ref_room1_omsx22.
+- **The merge into main stopped** on conflicts with F13b's FAR15, in the Makefile and mkrom.py. INT2 does it, with the
+  integration gate and BEST PLAYERS' checks.
+
+**M6a ENDED, partly (2026-11-22, the main thread).** The report is build/archive/m2/f11/m6a.md; about 155 tool uses.
+The branch is m6a, at 77132c3 + room1.
+- **Map 6 is in the ROM:**
+  - MAPS 5 2 3 4 6 and M27MAPS 2,4,6, under palette (a);
+  - round 8 reaches it;
+  - the cheat route is F2 with F5.
+  - FAR2 was full, so mkrom now packs the lock tables. FAR2 has 16 bytes left.
+- **The camera** (V): no camera gate exists. The dossier's unknown 1 was a teleport in MAME's run.
+- **The lifts** (V): all six can be ridden, stopping at 1144, 1016, 888, 760, 632 and 488.
+  - **Their cage is not drawn:** it is opaque, 32 x 80, and often two are in view.
+  - The proposal, M6a2: an opaque-cage drawer in FAR21, using page 2's free lines from 144 on.
+- **The spawn list:** 14 of 82 records spawn. The 68 skipped wait for M6b: $1F x34, $1C x16, $11 x6, $17 x6, $18 x6.
+- **The checks:**
+  - checkframe 90 of 90 on the Expert and the HB-F1XDJ;
+  - 23.9 and 27.9 ticks a second;
+  - longest gaps 217 and 100 ms.
+- **Not merged:** invisible lifts must never reach a build. tools/gate/cheat.tcl must expect map 6 after map 5.
+- **F7t3b launched**, from room1: map 4's press and magnet drawn with the design that fits, and the nine-sprite line in
+  bud_far.asm.
+
+**F8a6 ENDED, ready to merge (2026-11-22, the main thread).** The report is build/archive/m2/f8/f8a6.md; about 125 tool
+uses. The branch f8a6 is at 4d5f037; f8a6grid is not to be merged.
+- **t236** (V): pq_own's restore loop left at the first dropped slot. A flag now lets the loop finish (PC_DROP).
+  m3t, m2kr and the m3f walks are exact on both machines.
+- **The world grid** (V) works, with its CHECK counter at 0, but it is 0.1-2.4 % slower than F8a5's analysis in every
+  form tried. Kept on f8a6grid only.
+- **The masks' cost** (V): map 3 runs 7.5 % (Expert) and 8.3 % (HB-F1XDJ) under the no-pieces control. Map 2 is
+  unchanged.
+- **The main thread's call:** map 3 keeps the arcade's layer order, with the stair flights in front, at this cost. It
+  goes to the user as a choice:
+  - the flights in front, as the arcade's, at about 8 % on map 3;
+  - or behind RoboCop, at no cost.
+- **Not walked yet:** flights e and f, and the car against MAME. F8b's full walks cover them.
+- **The merge:** INT2 was asked to take f8a6 into its integration gate, if that gate had not started.
+
+**INT2 MERGED (cd8c3fe, 2026-11-22, the main thread).** The report is build/archive/m2/int/int2.md; about 129 tool
+uses.
+- **ROOM1 is in main,** with F13b. The far list is FAR13, FAR14, FAR15 (real), FAR16 and FAR17 (reserved), FAR18 and
+  FAR19. mkrom now stops on two banks with one name.
+- **rom.inc** differs from ROOM1's only in BPD_*, and from F13b's only in the far banks.
+- **The gate** (V): every picture exact, the front byte for byte, the split, palette and timing checks pass.
+  - The speed rows fail on courses that drift. F13b's play-time counter adds about 120 T at each VBL (I).
+  - The partings are at the known gates.
+  - Map 2's sprite-cache keys differ, as in ROOM1.
+- **The cheat chain** took the ending's name entry for the title. cheat.tcl is fixed, and both chains pass.
+- **The gate's reference:** ref_int2_omsx22.
+- **An open fault, before any test build:** at the end of the name entry, the palette goes black from line 38 (Expert)
+  or 188 (HB-F1XDJ) of a shown frame.
+- **MAME's tunes capture** now includes $3D: the main thread copied F13b's into MAIN/build/mame/tunes. The old one is in
+  build/archive/mame_tunes_pre3d.
+- **INT3 launched:** map 3's look (f8a6) into main, with the gate.
+
+**F7t3b ENDED: the press drawn, not yet exact (2026-11-22, the main thread).** The report is
+build/archive/m2/f7/f7t3b.md; about 232 tool uses. The branch is f7t3b, at d4e23b2.
+- **The picture:** msx/pressvdp.asm, in FAR5, composes each band in page 3's scratch, in this order:
+  - the map's tiles;
+  - the moving part;
+  - the posts' cells over it, so the gantry stays in front.
+  `make m27press` makes the pictures, and FAR16 holds them and their loader. checkframe models the presses.
+- **Four engine bugs fixed** (V):
+  - IX and IY were not kept;
+  - map x and row were the arcade's minus 256;
+  - a chunk offset was overwritten;
+  - an empty chunk sent a 1,024-line command.
+- **Exact** (V): Expert 168 of 186, HB-F1XDJ 94 of 114. The rest differ in the press's region:
+  - the busy mask;
+  - a cap one line off on the Expert;
+  - 7-965 px on the HB-F1XDJ.
+- **The presses stay in lab 85.** FAR5 has 142 bytes left.
+- **F7t3c launched:**
+  - the busy mask;
+  - the differences;
+  - the four machines and the cost, then the gate lifted;
+  - the logic to FAR16;
+  - the magnet;
+  - the nine-sprite line.
+
+**M6a2 ENDED (2026-11-22, the main thread).** The report is build/archive/m2/f11/m6a2.md; about 157 tool uses. The
+branch m6a2 is at 91e84d6, on m6a.
+- **The cages** are drawn on both VDPs (msx/cagevdp.asm, FAR21).
+  - A cage is a frame: 1,652 of its 2,560 pixels are transparent. So it is built in scratch and copied, as map 4's
+    platform is.
+  - It takes page 2, lines 656-767, from the tile cache, and gives them back at the boss point.
+- **The checks** (V):
+  - checkframe exact: Expert 161 of 170, HB-F1XDJ 170 of 170, FS-A1GT 24 of 24, C-BIOS MSX2+ 24 of 24.
+  - A ridden cage lags its place by 6.2 lines on average on the Expert, −27 to +8. The Expert's 9 misses are 17-23
+    lines off.
+  - The pace: 22.8 and 26.9 ticks a second (M6a: 23.9, 27.9).
+- **The main thread's call:** the lag is a quality fault. Fix it in map 6's next step, before map 6 is called done.
+- **Not merged:** map 6 waits for map 5's types ($1F, $1C, $17) and its boss. Merging it would put an unfinished map in
+  round 8. It merges once map 6 is gated off in the product build, or done.
+- **F13c launched:** the name entry's palette tear, BEST PLAYERS' TIME row (6 lines low), and the play time.
+
+**INT3 MERGED (a884208, 2026-11-22, the main thread).** The report is build/archive/m2/int/int3.md; about 115 tool
+uses.
+- **Map 3's look is in main:**
+  - its own palette;
+  - the stair flights in front through the masks;
+  - t236's fix.
+  - Its code lives in FAR7, so FAR17 stays reserved. Map 3 takes banks 225-235.
+- **The gate** (V): every picture exact, map 2's pieces and the front byte for byte.
+  - Map 3's pace is 10.5-12.5 % lower: its set plus the masks.
+  - Map 1's ticks drift by up to 0.05 ms from tick 3, with its code unchanged. The cause is not found; it is harmless.
+- **The gate's reference:** ref_int3_omsx22.
+- **make test** had failed on main: cheat.tcl read front_mode, which the gate's label list lacked. Fixed (052072f).
+- **A finding: iCloud's duplicates** in MAIN/build/mame gave INT2's tree wrong story slides.
+  - test120's story is right (V).
+  - The main thread deleted the 700 identical copies and set the rule in AGENT_RULES.md.
+- **The user's choice on map 3:** the flights in front, as the arcade's, at about 11 % on map 3, or behind him at no
+  cost.

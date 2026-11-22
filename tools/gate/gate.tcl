@@ -56,14 +56,16 @@ set ::GT_NEED {
     main {
         init SND_AT SND_BANK BANK_8000 FAR_AT FAR_BANK FAR2_BANK FAR3_BANK RAM2_BANK ISR_RAM ERAM MAPRAM IM2_TAB VARS RAM3_AT RAM2_AT
         GNR ed_vc
+        set_comp spr_base SDR_PC r_comp PC_POOL PAL_RAM
         cad_set mn_pic tk_left tk_x d_base cam_step
         FL_CLEAR ST_CARRY SL_LEN SL_TABN FO_N EB_LEN EB_N AN_NB CJ_END
         tick tk_go vh_applied anu5 iv_shpal
         vbl_count st_map st_round st_carry flow cam_x cam_y rx ry cur_r23 d_page cur_b ED_PH sh_8 sh_a
         b_state fo_busy cj_row cmd_left cmd_redo an_phase an_hi joy r_state sp_idx
         en_on en_type en_x en_y en_var en_dead en_air sl_blk fo_blk eb_tab
-        r_energy lives t_min t_sec t_run ck_arm r_hurt demo mus_q
+        r_energy lives t_min t_sec t_run ck_arm r_hurt demo mus_q front_mode
         H_BLK SDO_ST VN_WO
+        pv_due pv_sh pv_eb pv_slot last_cmd vdp_issue
     }
     far2 { x_game_init x_st_open fg_next }
     far4 { x_tx_off }
@@ -251,14 +253,18 @@ proc gt_keys {scene} {
         m3b  { set k [concat $k [gt_alt 44.0 60 0.6 RU RA] [gt_alt 60.0 200 0.6 LA L]] }
         m3s  { lappend k 44.0 R }
         m3t  { set k [concat $k [gt_alt 26.0 42 0.5 RUA R] {42.0 L}] }
+        m3w  { set k [concat $k [gt_alt 26.0 42 0.5 RUA R] [gt_alt 42.0 60 0.5 LUA LU] [gt_alt 60.0 78 0.5 RUA RU] \
+                   [gt_alt 78.0 96 0.5 LUA LU] [gt_alt 96.0 200 0.5 RUA RU]] }
         m5b  { set k [concat $k [gt_alt 53.0 200 0.4 RA RU]] }
         m5c  { set k [concat $k [gt_alt 53.0 200 0.6 DA R]] }
         m5t  { set k [concat $k [gt_alt 24.0 200 0.5 RUA R]] }
+        m4t  { set k [concat $k [gt_alt 26.0 200 0.5 RUA R]] }
+        m3f  { }
         default { error "gate: no scene $scene" }
     }
     # every key after the start press moves with the holds before it (gt_late)
     set out {}
-    set r [expr {$scene in {m2kr m3t m5t}}]
+    set r [expr {$scene in {m2kr m3t m3w m5t m4t m3f}}]
     foreach {t keys} $k {
         if {$t > 6.3} {
             set n 0
@@ -273,8 +279,10 @@ proc gt_keys {scene} {
 # ledge, right again). m2s: map 2 to its end without a shot (the enemies live long). m3: map 3's
 # stairs, aiming up and shooting. m5: map 5, the same. m5c (F10a): map 5 ducking to shoot, then walking: its crates
 # break (since F10a they stop him). m2b, m2k, m2g, m3b, m3s, m5b: other walks of
-# maps 2, 3 and 5 (shooting; up-right; standing). m2kr, m3t, m5t: with a start round (2, 5, 7), the
-# map from the game's start, no forced clear.
+# maps 2, 3 and 5 (shooting; up-right; standing). m2kr, m3t, m3w, m5t: with a start round (2, 5, 7), the
+# map from the game's start, no forced clear. (F8a3, lab scenes) m4t: map 4 from round 4, walking right and
+# shooting (map 4's same-logic record); m3f: map 3 from round 5 with no keys after the start: its course is steered
+# tick by tick by a lab controller (tools/gate/steer.tcl), real inputs from the joystick port.
 proc gt_clears {scene} {
     set out {}
     set n 0
@@ -284,7 +292,7 @@ proc gt_clears {scene} {
 # gt_clears0 SCENE: the forced clears' seconds as written (test92's, before the holds)
 proc gt_clears0 {scene} {
     switch -- $scene {
-        m1 - m2kr - m3t - m5t { return {} }
+        m1 - m2kr - m3t - m3w - m5t - m4t - m3f { return {} }
         m2 - m2s - m2b - m2k - m2g { return {24} }
         m3 - m3b - m3s { return {24 36} }
         m5 - m5b - m5c { return {24 36 48} }

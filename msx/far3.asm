@@ -291,6 +291,13 @@ fr3:
         ld a,1
         call txt_draw
         call fr_isr             ; the VBL's routine (its count, the music's player)
+        ld a,(front_mode)       ; (F13b) mode 4: the name entry (msx/far15.asm bt_entry, page 1 black and shown),
+        cp 4                    ; then the attract (front_mode 0)
+        jr nz,fe0
+        ld a,FAR15_BANK
+        ld hl,bt_entry
+        call kb_map
+fe0:
         ld bc,06201h
         call wrreg              ; the display on
         ld a,(front_mode)       ; (a press in the demo: the story at once)
@@ -401,6 +408,9 @@ cm_go:
                                 ; plays one from its frame 2193, its recorded inputs did not fit the
                                 ; port's enemies and one found on the port did not convince)
 fr_go:
+        ld a,FAR15_BANK         ; (F13b) the play time from 0 (msx/far15.asm bt_start: the arcade's $1586 from the
+        ld hl,bt_start          ; start)
+        call kb_map
         call fs_dark            ; (the story's pictures again: the attract's film takes pages 2 and 3)
         call fr_spic
         call fr_story           ; the arcade's intro story
@@ -844,7 +854,9 @@ bps3:
         ld c,3
         call bp_type
         ret nz
-        ld hl,BPD_ROWS
+        ld a,FAR15_BANK         ; (F13b) the table's rows from RAM (msx/far15.asm bt_rows: HL -> their text)
+        ld hl,bt_rows
+        call kb_map
         ld c,1
         call bp_type
         ret nz
@@ -1548,6 +1560,13 @@ xck2:
         ld a,(flow)             ; (none once an end is asked: a game over stays one)
         or a
         ret nz
+        ld a,6                  ; (F13a) F3 held with F5: the round's end leads to the ending (round 10 next:
+        call kb_row             ; msx/far2.asm fg_next), the checks' route; row 6 bit 7 F3 (0: pressed)
+        rlca
+        jr c,xck3
+        ld a,9
+        ld (st_round),a
+xck3:
         ld a,MQ_STOP            ; (the music and the effects silent at once, as at a map's end: msx/frame.asm
         ld (mus_q),a            ; map_end; then the shutter's sound $30 is never refused for a voice)
         ld a,1

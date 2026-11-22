@@ -330,9 +330,9 @@ rs_hd:
         ld a,(mk_n)             ; the ITEM marker's rows (FAR5: msx/m1far.asm)
         or a
         jr z,rsm0
-        ld a,FAR5_BANK
+        ld a,FAR18_BANK
         call mapa
-        call mk_xy5
+        call mk_xy18
 rsm0:
         call bud_scan           ; his record and the enemies': their bands and their pairs
         ld de,sat_buf           ; (the characters' rows first, every one that sat_buf holds: the budget
@@ -352,8 +352,10 @@ rs_b32:
         call budget             ; the projectiles' tiers, the pairs the characters' 8 or the table's 32 cut
         call feed_step
 rs_room:
-        ld ix,r_nb              ; the room for the enemies' rows: the table's 32 less the tag, his rows and
-        call rows_sum           ; the marker's (the budget keeps within it; never more than fits)
+        ld a,(n_robo)           ; the room for the enemies' rows: the table's 32 less the tag, his rows and
+                                ; the marker's (the budget keeps within it; never more than fits). F8a2: his
+                                ; rows in sat_buf (n_robo, as bud32 counts them), not his record's bands: a row
+                                ; off the plane takes no entry (robo_rows rr_hide)
         ld hl,mk_n
         add a,(hl)
         add a,SPR0
@@ -407,9 +409,9 @@ rs_pj:
         add a,a
         ld e,a
         ld d,sat_buf/256
-        ld a,FAR4_BANK
+        ld a,FAR18_BANK
         call mapa
-        call pjr4
+        call pjr18
         ld a,FAR_BANK           ; (cf4c: en_pass is FAR's)
         call mapa
         ld d,SPR0               ; the places, front to back: the explosions' (list 4), tier 1's (his shots,
@@ -442,8 +444,8 @@ rs_pj:
         ld a,(shk_t)            ; (a hostage killed: this picture's shake, every row's y with it, so that the
         ld hl,shk_y             ; sprites stay where they are while the scenery shakes: msx/cold_far.asm
         or (hl)                 ; x_shk_sat, F5's b2)
-        ld hl,shk_sat4
-        call nz,f4_jp
+        ld hl,shk_sat19
+        call nz,cold_jp
         call sw_prep            ; (cf4b) a split: each row's index in its tables; table A's pass first
         call rs_upload          ; his patterns and colour rows into the set being written: E = the set
         push de
@@ -464,9 +466,11 @@ rs_pass:
         call satf
         pop de
         push de
-        ld a,FAR4_BANK          ; the shots' and bullets' colour rows, at their places
+        ld a,FAR18_BANK          ; the shots' and bullets' colour rows, at their places
         call mapa
-        call pjc4
+        call pjc18
+        ld a,FAR4_BANK          ; (ROOM1: msx/bud_far.asm in FAR18, msx/pvdp.asm still FAR4's)
+        call mapa
         ld a,(SW_PASS)          ; (cf2d: the projectiles left out the VDP's, msx/pvdp.asm; DE kept; once)
         or a
         call z,pv_pic4
@@ -474,9 +478,9 @@ rs_pass:
         ld a,(mk_n)             ; the ITEM marker's colour rows (FAR5: msx/m1far.asm)
         or a
         jr z,rs_mk
-        ld a,FAR5_BANK
+        ld a,FAR18_BANK
         call mapa
-        call mk_col5
+        call mk_col18
 rs_mk:
         call sw_next            ; (cf4b) Z: table B's pass
         ret nz
@@ -512,9 +516,9 @@ sw_plan_go:                     ; (after x_en_room) SW_SV 1: the line planned (F
         xor a
         ret
 c4s1:
-        ld a,FAR4_BANK
+        ld a,FAR18_BANK
         call mapa
-        call cut4
+        call cut18
         or 1
         ret
 
@@ -611,6 +615,7 @@ rr_x:
         ld (hl),d
         inc hl
         exx
+rr_nx:
         ld a,c
         add a,4
         ld c,a
@@ -653,12 +658,14 @@ rr_edge:                        ; (robo_rows) 256 on or far left: hidden; -32..-
         add a,32
         ld d,080h
         jr rr_x
-rr_hide:
-        exx
-        ld a,(hide_y)
-        ld (de),a
-        exx
-        xor a                   ; x 0, no EC bit
-        ld d,a
-        jr rr_x
+rr_hide:                        ; (F8a2) off the plane: no row at all, his count one less. A hidden row (y hide_y)
+        exx                     ; took one of the table's 32 for nothing: with a street thug and a gunman beside
+        inc hl                  ; him at the plane's edge every pair of theirs was cut and the thug's last row,
+        inc hl                  ; his boot, still lost (map 3's stairs, x_w3 tick 882). Its pattern slot stays
+        inc hl                  ; the entry's (C), so his rows keep their patterns; row_src follows sat_buf;
+        inc hl                  ; msx/far10.asm x_tip10 finds the tip's row by its pattern
+        ld a,(n_robo)
+        dec a
+        ld (n_robo),a
+        jr rr_nx
 

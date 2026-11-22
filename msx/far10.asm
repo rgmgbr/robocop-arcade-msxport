@@ -5,6 +5,7 @@
 ; gameinit_far.asm). Nothing here maps A000h, nor the sound's bank 3Fh at 8000h itself (sfx and the fixed routines put
 ; back what they map): the MSX Pico+ rule (B800h-BFFFh) holds for code anywhere in this bank.
         include "main_labels.inc"
+        include "gren_ram.inc"  ; (F7t1c: the grenades' slots, for sd_meet)
         org FAR_AT
 j_w2pv10:    jp x_w2pv10        ; (x_game_init, after D's pictures) weapon 2's pictures for D, the lifts' pictures
 j_pg_aim:    jp pg_aim_x        ; (msx/robocop.asm pg_*_w: RoboCop on the arcade's ground, maps 2-7)
@@ -17,8 +18,8 @@ j_dmk10:     jp x_dmk10         ; (F7c; msx/solids.asm x_sd_tick through f10c) i
 j_rfxy10:    jp x_rfxy10        ; (F7d; msx/m1far.asm mk_xy, mk_col through f10c) its dropped rifle's rows, colour rows,
 j_rfcol10:   jp x_rfcol10       ;   the marker's pattern back
 j_rfbk10:    jp x_rfbk10
-j_st3_10:    jp x_st3_10        ; (F7f; msx/robocop.asm st_three) RoboCop's state 3, held by map 4's claws (msx/st3.asm)
-j_vqm10:     jp x_vqm10         ; (F7f2; msx/boss4.asm through f10c) the movers dropped at the boss set's set-up
+j_st3_10:    jp x_st3_10        ; (F7f; msx/robocop.asm st_three) RoboCop's state 3, held by map 4's claws (msx/st3.asm, FAR12)
+j_vqm10:     jp x_vqm10         ; (F7f2; msx/boss4.asm through f10c) the movers dropped at the boss set's set-up (FAR12)
 j_b4ld10:    jp x_b4ld10        ; (F7f2; msx/boss4.asm through f10c) the boss set's pieces' lines
 j_q_push10:  jp x_q_push10      ; (F7j; msx/enemies.asm's spawner through msx/ramx.asm f10c) map 4's queues
 j_q_turn10:  jp x_q_turn10      ; (F7j; msx/enemies.asm sp_turn through f10c) the street slot's turn
@@ -37,6 +38,14 @@ j_tipc10:    jp x_tipc10        ; (F7j5; msx/swfar.asm x_sat's end through kb_fa
 j_an10:      jp x_an10          ; (F7t1; msx/solids.asm x_sd_tick through f10c) the animated scenery's frames
         if j_an10-an10
         error "msx/far10.asm: j_an10 is not msx/equ.inc's an10"
+        endif
+j_mt10:      jp sd_meet         ; (F7t1c; msx/solids.asm sdf_rok through f10c) a cell under a VDP object's picture
+        if j_mt10-mt10
+        error "msx/far10.asm: j_mt10 is not msx/equ.inc's mt10"
+        endif
+j_prs10:     jp x_prs10         ; (F7t2a; msx/solids.asm x_sd_tick through f10c) map 4's presses, in FAR12
+        if j_prs10-prs10
+        error "msx/far10.asm: j_prs10 is not msx/equ.inc's prs10"
         endif
 b4die10:                        ; (F7h2) map 4's boss set's death script, read at 8000h by msx/boss4.asm bl_step (FAR11):
                                 ; a pair a row: its ticks, t + 1 ($50BC: F2,t, the explosion kind 2; obj_step6 reads the
@@ -117,152 +126,45 @@ b4tab10:                        ; (F7f) map 4's boss pieces' table (tools/msxbos
         error "msx/far10.asm: b4_tab not at msx/equ.inc's B4TAB_AT"
         endif
 
-x_w2pv10:                       ; the lifts' pictures (map 4's platform: msx/liftvdp.asm), then weapon 2's for D
-        call lv_load
-        jp w2pv
-
-; --- (F7b) the lifts' pictures into VRAM at the map's start: a map whose lifts are map 4's platform (look 0) has its
-; picture (tools/msxlift.py's liftpic.inc: rows LVP_R0 on, 16 bytes each) at x 0-31 of page 3's lines LV_PY + LVP_R0
-; on (msx/equ.inc LV_*); the screen is off, the VDP idle (x_game_init, before the first picture)
-        include "liftpic.inc"
-        if LVP_R0-LV_R0
-        error "msx/far10.asm: liftpic.inc's first row is not msx/equ.inc's LV_R0 (tools/msxlift.py)"
-        endif
-        if LVP_ROWS-LV_ROWS
-        error "msx/far10.asm: liftpic.inc's rows are not msx/equ.inc's LV_ROWS (tools/msxlift.py)"
-        endif
-        if (LV_PY+LV_R0)/128 - (LV_PY+LV_R0+LV_ROWS-1)/128
-        error "msx/far10.asm: the lift's picture crosses a 16 KB block"
-        endif
-lv_load:
-        ld a,(lf_n)
-        or a
-        ret z
-        ld a,(LF_RAM+1)         ; (the first lift's look: 0 map 4's platform; the cage of maps 6-7 not yet)
-        or a
-        ret nz
-        ld hl,lv_pic
-        ld de,(LV_PY+LV_R0)*128-(LV_PY+LV_R0)/128*16384
-        ld b,LV_ROWS
-lvl1:
-        push bc
-        ex de,hl
-        ld a,(LV_PY+LV_R0)/128
-        call vram_ati
-        ex de,hl
-        ld bc,16*256+VDP_DATA
-        otir
-        push hl
-        ld hl,128
-        add hl,de
-        ex de,hl
-        pop hl
-        pop bc
-        djnz lvl1
-        ret
-
-; --- (b4f; msx/solids.asm's in FAR6 until F7b) weapon 2's ten pictures for item D (x_game_init, after msx/pvdp.asm's
-; own: the atlases are in VRAM). On
-; map 2 each sprite of each aim (w2_tab) goes into page 3 at msx/pvw2.inc's place, its rows with pixels, 4 bpp in
-; its colour rows' colours (W2-06's; D draws them LMMM TIMP: no entry 0). The across aims' sprite 2 leaves out its
-; columns 0-2, which sprite 1 covers (x_sd_w2d's offsets 13 and 3 px apart: 18 pixels of other colours), so that D
-; shows the sprites' look with the shot's own row first, whatever order D draws them in. pv_w2k 0 then; else FFh: D
-; leaves weapon 2's sprites out (maps 1 and 3-7 have no weapon 2 today; docs/F5_DESIGN.md 6.8a).
-; (b4g) The rows come 4 bpp from tools/msxw2.py (w2_pv.inc, in pvw2.inc's order; it checks the places and that no
-; picture crosses a 16 KB block): a picture's first row's address through vram_ati (R#14), then each row 8 OUTIs and
-; the next line's address (+128) in two writes; b4f's pixel-pair loop made map 2's start 50 ms (3 VBLs) longer.
-; (F7d) Map 4: weapon 3's ten pictures likewise (tools/msxw3.py: pvw3.inc's places, page 3's x 80-159 of 864-895,
-; free in map 4; w3_pv.inc's rows), pv_w2k 5 (weapon 3's kinds 5-9, msx/pvdp.asm pv_kp's entries 24-33).
-w2pv:
-        ld a,0FFh
-        ld (pv_w2k),a
-        ld a,(st_map)
-        ld ix,pvw3_tab
-        ld hl,w3_pv
-        ld b,5
-        cp 4
-        jr z,w2v0
-        cp 2
-        ret nz
-        ld ix,pvw2_tab
-        ld hl,w2_pv
-        ld b,0
-w2v0:
-        ld a,b
-        ld (pv_w2k),a
-        ld c,VDP_DATA
-        ld a,10
-w2v1:
-        push af                 ; (the pictures left)
-        ld a,(ix+0)             ; its first row's line - 768
-        add a,(ix+3)
-        ld e,a
-        srl a
-        ld d,a                  ; (D: A14-A8, the carry A7)
-        ld a,0
-        rra
-        ld b,a
-        ld a,(ix+2)
-        rrca
-        or b
-        ld b,a                  ; (B: A7-A0)
-        ld a,d
-        and 03Fh
-        or 040h
-        ld d,a                  ; D: A13-A8 with the write bit
-        ld a,e
-        rlca
-        and 1
-        add a,6                 ; A: A16-A14
-        ld e,b                  ; E: A7-A0
-        ex de,hl
-        call vram_ati
-        ex de,hl
-        ld a,(ix+1)             ; B: its bytes, 8 a row
-        add a,a
-        add a,a
-        add a,a
-        ld b,a
-w2v2:
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        outi
-        jr z,w2v4               ; (B 0: its last row done)
-        ld a,e                  ; the next line's address
-        add a,128
-        ld e,a
-        jr nc,w2v3
-        inc d
-w2v3:
-        di
-        out (VDP_CTRL),a
-        ld a,d
-        out (VDP_CTRL),a
-        ei
-        jr w2v2
-w2v4:
-        ld de,4
-        add ix,de
-        pop af
-        dec a
-        jr nz,w2v1
-        ret
-        include "w2_pv.inc"     ; (tools/msxw2.py: w2_pv, W2PV_LEN)
-        if W2PV_LEN-8*(7+7+7+7+15+16+12+12+12+12)
-        error "msx/far10.asm: w2_pv.inc's rows are not msx/pvw2.inc's (tools/msxw2.py)"
-        endif
-pvw2_tab:
-        include "pvw2.inc"      ; (D's places, msx/pvdp.asm pv_ktab's kinds 14-23)
-pvw3_tab:
-        include "pvw3.inc"      ; (F7d: weapon 3's, pv_ktab's entries 24-33)
-        include "w3_pv.inc"     ; (tools/msxw3.py: w3_pv, W3PV_LEN)
+x_w2pv10:                       ; (ROOM1) the lifts' pictures, then weapon 2's and 3's for D: msx/pvload_far.asm in
+        ld a,FAR19_BANK         ; FAR19, through the far-to-far call (FAR10 back after it, then x_game_init's far_go
+        ld hl,w2pv19            ; maps FAR2)
+        jp fx_far
 
 ; --- RoboCop on the arcade's ground and knocked back (FAR5's until F7b: the room for the lifts' pictures there)
+x_prs10:                        ; (F7t2a) map 4's presses: msx/press.asm in FAR12
+        ld a,(st_map)
+        cp 4
+        ret nz
+        ld a,prs12&255
+        jr f12go
+x_vqm10:                        ; (F7t2a2) msx/vqm10.asm, moved to FAR12 for this bank's room (carry kept)
+        ld a,vqm12&255
+f12go:                          ; (F7t2a2) A = an entry of FAR12's table, called from FAR10 while msx/ramx.asm f10c
+        push hl                 ; runs (FAR6's or FAR11's call): f10c again with its bank operand (+ 10) FAR12's,
+        ld hl,(f10c+18)         ; then FAR10's, and the outer call's bank (f10c + 19, which the inner call rewrites)
+        ex (sp),hl              ; back. BC, DE, HL go in as given; AF, HL come back as the entry leaves them
+        push af
+        ld a,FAR12_BANK
+        ld (f10c+10),a
+        pop af
+        call f10c
+        push af
+        ld a,FAR10_BANK
+        ld (f10c+10),a
+        pop af
+        ex (sp),hl              ; (H: the outer call's bank)
+        push af
+        ld a,h
+        ld (f10c+19),a
+        pop af
+        pop hl
+        ret
+x_st3_10:                       ; (F7t2a2) msx/st3.asm, moved to FAR12: jumped to by msx/robocop.asm st_three (kb_far)
+        ld a,FAR12_BANK
+        ld hl,st3_12
+        jp kb_map
+
         include "pground_far.asm"
         include "knock.asm"
 
@@ -1126,7 +1028,7 @@ o12e:
 
 ; --- (F7c) the rifle sniper's drop (obj_0f_drop $11EA0, once: +$47; x_o0f10): a solid of type 5, weapon
 ; 3 with 15 rounds (sd_pick), at (x, y - 32) ($11F02, $11F04), the solids list's next record ($11F00: $84, in use);
-; none when the map's list is full (SD_MAX). Here the map's objects' next one: SO_GW FFh marks it (no ground box, no
+; (F7t2a3) the slot after the map's objects, kept for it (SD_CAP: map 4 fills its 16). SO_GW FFh marks it (no ground box, no
 ; cells: sd_show takes its state as shown), its points 0 (the record's +$A-$13 are 0: inferred), shown at once,
 ; its time as a pickup's (sd_pick: from when he is near, 320 ticks, then 192 blinking). Its picture: the ITEM
 ; marker's two sprites over it (x_dmk10; the arcade's rifle, cells $95-$97 in palette 0, 48 x 16, is not converted)
@@ -1137,7 +1039,7 @@ x_drop10:
         inc a
         ld (en_svx),a
         ld a,(cr_jk+1)
-        cp SD_MAX
+        cp SD_CAP               ; (F7t2a3: SD_CAP, the slot kept for it: a map has 16 at most)
         ret nc
         ld c,a
         inc a
@@ -1413,9 +1315,7 @@ fhc1:
         pop af
         ld a,(hl)
         ret
-        include "st3.asm"
         include "bike_ram.inc"  ; (VM_TY0, VM_TY1)
-        include "vqm10.asm"
         include "b4load10.asm"
 
 ; --- (F7j) map 4's queues (a map whose type bank plays the rifle sniper $0F: ty_idx + $0F). In the arcade every record
@@ -1757,11 +1657,30 @@ xtp3:
         ld a,(hl)
         or a
         jp nz,xtp_no            ; (a pair's: none)
+        ld a,c                  ; (F8a2) its row: the one with its pattern (the entry's slot x 4; his rows off the
+        add a,a                 ; plane take no row, msx/robosprites.asm rr_hide); none: off the plane
+        add a,a
+        ld e,a
+        ld a,(n_robo)
+        ld b,a
+        ld hl,sat_buf+2
+        ld c,0
+xtp_f:
+        ld a,(hl)
+        cp e
+        jr z,xtp_f2
+        inc l
+        inc l
+        inc l
+        inc l
+        inc c
+        djnz xtp_f
+        jp xtp_no
+xtp_f2:
         ld a,c
-        add a,a
-        add a,a
-        ld l,a
-        ld h,sat_buf/256
+        ld (t_place),a          ; (its row's index, for now)
+        dec l
+        dec l
         ld a,(hl)               ; its row's y
         call cp_hide
         jp z,xtp_no
@@ -2053,4 +1972,163 @@ xan_n:
         add ix,de
         inc c
         djnz xan1
+        ret
+
+; --- (b4g; F7t1c: moved from msx/solids.asm, FAR6, for room) the crates' cells wait only where a VDP object's picture lies: a cell redrawn under a drawn box
+; would come back old when that object's job puts its cache back (b4e.md 3: until b4g every cell waited while any
+; grenade, explosion or mover's picture was on the pages: map 2's crates stayed whole while the taker was shown).
+; NZ when the cell (cr_strip's map x, cr_row's line, 16 x 16) meets the union of the job under way (ed_job: a
+; grenade's or the mover's), the mover's box drawn, a grenade's, the crates' explosion's (bm_on: from
+; its request to its end) or a projectile's that D drew (pv_slot, bit 15 of its x). Page lines compare modulo
+; 256 (the vertical maps' rings): a false meet only delays a cell.
+sd_meet:
+        ld a,(ED_PH+6)          ; (ed_job, msx/ed209.asm) a job under way: its union (the explosion's: its box,
+        cp 32                   ; below), whose background its cache may hold already
+        jr c,smt0
+        ld hl,gn_ux             ; (32-47: a grenade's)
+        cp 48
+        jr c,smt0u
+        ld hl,bk_ux             ; (48 on: the mover's)
+        cp 64
+        jr c,smt0u
+        ld hl,H_BLK+SDO_DF+5    ; (b4h, 64 on: the flying drum's: msx/drumvdp.asm)
+        cp LV_JOB
+        jr c,smt0u
+        ld hl,LVD+5             ; (F7b, 72 on: the lift's: msx/liftvdp.asm)
+smt0u:
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        inc hl
+        ld c,(hl)
+        inc hl
+        ld b,(hl)
+        inc hl
+        ld a,(hl)
+        call smt_box
+        ret nz
+smt0:
+        ld de,(bk_dx)           ; the mover's box drawn (FFFFh: none)
+        ld a,d
+        and e
+        inc a
+        jr z,smt1
+        ld a,(bk_dw)
+        ld b,a
+        ld a,(bk_dy)
+        ld c,a
+        ld a,(bk_dh)
+        call smt_box
+        ret nz
+smt1:
+        ld de,(H_BLK+SDO_DF)    ; (b4h) the flying drum's box drawn (FFFFh: none)
+        ld a,d
+        and e
+        inc a
+        jr z,smt1d
+        ld a,(H_BLK+SDO_DF+3)
+        ld b,a
+        ld a,(H_BLK+SDO_DF+2)
+        ld c,a
+        ld a,DF_H
+        call smt_box
+        ret nz
+smt1d:
+        ld ix,gn_s              ; the grenades' two slots
+        call smt_gn
+        ret nz
+        ld ix,gn_s+GS_LEN
+        call smt_gn
+        ret nz
+        ld a,(BM_ON)            ; the crates' explosion (msx/boom.asm bm_x, bm_y: ED_PH+3, +5)
+        or a
+        jr z,smt2
+        ld de,(ED_PH+3)
+        ld a,(ED_PH+5)
+        ld c,a
+        ld b,BM_W
+        ld a,BM_H
+        call smt_box
+        ret nz
+smt2:
+        ld ix,pv_slot           ; D's projectiles drawn by the VDP: map x (bit 15), first line, lines - 1 (bits 4-7)
+        ld b,PV_N
+smt3:
+        push bc
+        ld a,(ix+3)
+        inc a
+        jr z,smt4
+        bit 7,(ix+1)
+        jr z,smt4
+        ld e,(ix+0)
+        ld a,(ix+1)
+        and 07Fh
+        ld d,a
+        ld c,(ix+2)
+        ld a,(ix+3)
+        rrca
+        rrca
+        rrca
+        rrca
+        and 15
+        inc a
+        ld b,18                 ; (msx/pvdp.asm PV_BW)
+        call smt_box
+smt4:
+        pop bc
+        ret nz
+        ld de,4
+        add ix,de
+        djnz smt3
+        xor a
+        ret
+smt_gn:                         ; IX -> a grenade's slot: its box drawn (x word at +1, FFFFh none; line +3)
+        ld e,(ix+1)
+        ld d,(ix+2)
+        ld a,d
+        and e
+        inc a
+        ret z
+        ld c,(ix+3)
+        ld b,GN_BW
+        ld a,GN_BH
+smt_box:                        ; DE = a box's map x, B its width, C its first page line, A its lines (1-240): NZ
+        ld h,a                  ; when it meets the cell
+        ld a,(cr_row)
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld l,a                  ; (the cell's line)
+        ld a,c
+        sub l
+        add a,h
+        dec a
+        ld l,a                  ; (its line - the cell's + its lines - 1, modulo 256)
+        ld a,h
+        add a,15
+        cp l
+        jr c,smt_no
+        jr z,smt_no
+        ld hl,(cr_strip)        ; (its map x - the cell's + its width - 1 < 15 + its width)
+        ex de,hl
+        or a
+        sbc hl,de
+        ld e,b
+        ld d,0
+        add hl,de
+        dec hl
+        ld a,b
+        add a,15
+        ld e,a
+        ld a,0
+        adc a,a
+        ld d,a
+        or a
+        sbc hl,de
+        jr nc,smt_no
+        or 1
+        ret
+smt_no:
+        xor a
         ret

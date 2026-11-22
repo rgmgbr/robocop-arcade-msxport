@@ -15,8 +15,8 @@ MAXSECONDS ?= 120
 
 IMG := $(BUILD)/arcade
 
-.PHONY: set verify info snap map load scene profile frame stagepal bonus msxbonus mapinfo proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike mark rom lab lab6 dasm images seeds test clean film mame walk walk2
-.PHONY: m27 m27pal m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27w3 m27drum m27van m27level m27rifle
+.PHONY: ending look67 look67robots look67props look67ending look67scenery set verify info snap map load scene profile frame stagepal bonus msxbonus mapinfo proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike mark rom lab lab6 dasm images seeds test clean film mame walk walk2
+.PHONY: m27magnet m27 m27pal m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27w3 m27drum m27van m27level m27rifle
 
 # A stage's joined play field for the MSX (tools/msxlevel.py; build/conv/stage<N>.til/.map/.pal/.png):
 # SCREEN 5 tiles, map and the joint palette (RoboCop at 1-7), in robocop2's formats.
@@ -105,6 +105,43 @@ m27boss4:
 m27lift:
 	$(VPYTHON) -I tools/msxlift.py "$(SET)" $(BUILD)/mame/stagepal4/frame_pal.bin $(BUILD)/mame/stagepal4/frame_palx.bin $(M27)/stage4.pal $(M27)
 m27: m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27w3 m27drum m27van m27lift m27rifle m27boss4
+# LK67's look previews of maps 5-7 and the ending: pictures and reports in LOOK67, nothing the ROM reads. The robots of
+# maps 5-7 at their scales and with other maps' sets reused (tools/msxrobots.py), maps 6-7's cage, laser $18, missile
+# $26, kidnapper $27 and president $28 (tools/msxprops67.py), the ending's picture, skyline strip and credits
+# (tools/msxending.py), maps 6 and 7's scenery under their palette candidates (tools/scenecmp.py). They read make
+# stagepal STAGE=5, 6 and 7's dumps (and make frame's), make level STAGE=6 and 7's pictures and the dossiers' MAME
+# captures (DOSSIER: build/dossier, docs/dossiers).
+LOOK67 := $(BUILD)/lk67
+DOSSIER ?= $(BUILD)/dossier
+ENDING_CAP = $(DOSSIER)/F9F13_bonus2_ending/ending
+look67robots: images
+	$(VPYTHON) -I tools/msxrobots.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame "$(LOOK67)" --snaps "$(DOSSIER)"
+look67props: images
+	$(VPYTHON) -I tools/msxprops67.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame "$(LOOK67)" --snaps "$(DOSSIER)"
+look67ending: images
+	$(VPYTHON) -I tools/msxending.py "$(SET)" $(IMG)/maincpu.bin "$(ENDING_CAP)/pal_1200.bin" "$(ENDING_CAP)/palx_1200.bin" \
+		"$(ENDING_CAP)/snap/robocop" "$(LOOK67)"
+# a map's scenery under a candidate: $(1) the map, $(2) a or b (tools/m27.py opt), $(3) its folder's tag, $(4) overrides
+define LOOK67_SCENE
+	$(PYTHON) -I tools/m27.py opt $(1) $(2) "$(LOOK67)/m$(3)/m$(3).pal" $(4)
+	$(VPYTHON) -I tools/msxlevel.py $(BUILD)/level/stage$(1)_joined.png $(BUILD)/mame/stagepal$(1)/frame_pal.bin \
+		$(BUILD)/mame/stagepal$(1)/frame_palx.bin "$(LOOK67)/m$(3)" stage$(1) --pal "$(LOOK67)/m$(3)/m$(3).pal"
+endef
+# map 6 under (a) and (b); map 7 under (a), and with entry 8 = 123 (the president's blue: tools/msxprops67.py's search)
+look67scenery:
+	$(MAKE) level STAGE=6
+	$(MAKE) level STAGE=7
+	$(call LOOK67_SCENE,6,a,6a,)
+	$(call LOOK67_SCENE,6,b,6b,)
+	$(call LOOK67_SCENE,7,a,7a,)
+	$(call LOOK67_SCENE,7,a,7a8,8=123)
+	$(VPYTHON) -I tools/scenecmp.py $(BUILD)/level/stage6_joined.png "$(LOOK67)/scenery6.png" \
+		"Map 6: (a) the dark green 010 kept, (b) the lamps' blue 245 kept (1:1)" \
+		"(a)=$(LOOK67)/m6a/stage6.png" "(b)=$(LOOK67)/m6b/stage6.png"
+	$(VPYTHON) -I tools/scenecmp.py $(BUILD)/level/stage7_joined.png "$(LOOK67)/scenery7.png" \
+		"Map 7: (a), and (a) with entry 8 = 123 for the president's suit (1:1)" \
+		"(a)=$(LOOK67)/m7a/stage7.png" "(a), 8 as 123=$(LOOK67)/m7a8/stage7.png"
+look67: look67robots look67props look67ending look67scenery
 # A map's scenery under its own palette (STAGE=2..7): build/conv/m27/stage<N>.til, .map, .pal, .png, .gnd
 # and, with the police car of maps 2-5 (its props drawn with the map's own palette dump: make stagepal
 # STAGE=N), .v58, .anim, .anim58 and _58.png. tools/msxlevel.py stops if the light's hand map finds no
@@ -131,6 +168,11 @@ m27w3: m27pal
 # MSX's); from map 4's palette dump (make stagepal STAGE=4) and its scenery's palette (make m27level STAGE=4)
 m27rifle:
 	$(VPYTHON) -I tools/msxrifle.py "$(SET)" $(BUILD)/mame/stagepal4/frame_pal.bin $(BUILD)/mame/stagepal4/frame_palx.bin $(M27)/stage4.pal $(M27)
+# Map 4's magnet ($21) as a picture of the play field (F7t1b, tools/msxmagnet.py): its frame in map 4's scenery
+# palette and the chain's four phase cells (magnet.npz, magnet.txt), and a preview (magnet.png; with MAGSNAPS, a
+# folder of tools/mamewalk.lua snapshots, and MAGTRACE, its trace.txt, MAME's pictures beside the model)
+m27magnet:
+	$(VPYTHON) -I tools/msxmagnet.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/stagepal4/frame_pal.bin $(BUILD)/mame/stagepal4/frame_palx.bin $(M27)/stage4 $(M27) $(MAGSNAPS) $(MAGTRACE)
 
 # The other maps in the ROM (tools/mkrom.py --map: each one's converted play field, ground and spawn
 # list, build/rom/spawn<N>.bin; maps of one 256-line page until the vertical scroll): MAPS.
@@ -183,7 +225,19 @@ endef
 mapinfo: images
 	$(PYTHON) -I tools/mapinfo.py $(IMG)/maincpu.bin $(BUILD)/conv/maps.json
 
-rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx front film msxbonus talk mapinfo
+# The ending (tools/msxending.py, F13a; msx/far13.asm): the picture, the skyline strip, the palette, the credits' rows
+# and glyphs: build/conv/ending/ending.bin (blob END) and ending_tab.inc, from the dossier's MAME capture (its palette
+# dump at frame 1200 and its snapshots, the checks'); ENDING_PORTLINE, rows of the port's own after the credits
+# ("A|B", 12 characters a row): off by default, the user's call
+ENDING_PORTLINE ?=
+ending: images
+	$(VPYTHON) -I tools/msxending.py "$(SET)" $(IMG)/maincpu.bin "$(ENDING_CAP)/pal_1200.bin" "$(ENDING_CAP)/palx_1200.bin" \
+		"$(ENDING_CAP)/snap/robocop" $(BUILD)/conv/ending --rom $(BUILD)/conv/ending $(if $(ENDING_PORTLINE),--portline "$(ENDING_PORTLINE)")
+
+# (ROOM1, INT2) The far banks in order: FAR15 is F13b's (BEST PLAYERS); FAR16 and FAR17 kept as `--far -` (map 4's
+# leftovers, map 3) until those steps merge; FAR18 (the sprite budget, the play-field objects' job, map 1's ITEM marker) and FAR19 (cold
+# code) go after the blobs (tools/mkrom.py: the banks past the sound's bank 3Fh)
+rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx front film msxbonus talk mapinfo ending
 	@mkdir -p $(BUILD)/rom
 	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin DB28 --inc $(BUILD)/rom/spawn1.inc --diff $(DIFF)
 	$(foreach m,$(MAPS),$(call SPAWN_MAP,$(m)))
@@ -199,12 +253,12 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx fron
 		--blob GN=$(BUILD)/conv/gren.bin \
 		--blob BIKE=$(BUILD)/conv/bike.bin \
 		--blob SPN=$(BUILD)/rom/spawn1.bin \
-		--ram2 msx/ram2.asm --ramx msx/ramx.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --far msx/far4.asm --far msx/far5.asm --far msx/far6.asm --far msx/far7.asm --far msx/far8.asm --far msx/far9.asm --far msx/far10.asm --far msx/far11.asm --far msx/far12.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
+		--ram2 msx/ram2.asm --ramx msx/ramx.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --far msx/far4.asm --far msx/far5.asm --far msx/far6.asm --far msx/far7.asm --far msx/far8.asm --far msx/far9.asm --far msx/far10.asm --far msx/far11.asm --far msx/far12.asm --far msx/far13.asm --far msx/far14.asm --far msx/far15.asm --far - --far - --far msx/far18.asm --far msx/far19.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
 		--blobhi TITLE=$(BUILD)/conv/title.bin --blobhi STORY=$(BUILD)/conv/story.bin \
 		--blobhi BPP=$(BUILD)/conv/bp_pic.bin --blobhi BPD=$(BUILD)/conv/bp_data.bin \
 		--blobhi FILM1=$(BUILD)/conv/film1.bin --blobhi FILM2=$(BUILD)/conv/film2.bin \
 		--blobhi MUS=$(BUILD)/conv/music.bin $(if $(EN2MAPS),--blobhi EN2=$(EN2BLOB) --en2 $(EN2MAPS)) \
-		$(if $(M27MAPS),$(M27BLOBS)) --blobhi RTX=$(BUILD)/conv/rounds.bin --blobhi BON=$(BUILD)/conv/bonus/bonus.bin \
+		$(if $(M27MAPS),$(M27BLOBS)) --blobhi RTX=$(BUILD)/conv/rounds.bin --blobhi BON=$(BUILD)/conv/bonus/bonus.bin --blobhi END=$(BUILD)/conv/ending/ending.bin \
 		$(foreach m,$(MAPS),--map $(m)=$(if $(filter $(m),$(subst $(comma), ,$(M27MAPS))),$(M27),$(BUILD)/conv)/stage$(m))
 
 # The whole port's ROM budget (tools/rombudget.py, docs/ROM_BUDGET.md): every stage's tiles and every
@@ -249,7 +303,7 @@ front: $(BUILD)/mame/front/title.png
 # for 300 s, ED-209's $38 for 150 s, ...; then the other maps' $35 and $37, the bonus round's $3A and
 # map 7's $39), onto the SCC and the PSG: build/conv/music.bin (9 tunes in 10 banks, blob MUS after the
 # effects: --blobhi), music_tab.inc. tools/mkrom.py's st_tune gives each map its tune.
-TUNELIST := 33:300,38:150,3b:8,3c:6,32:11,31:60,35:300,37:300,3a:120,39:120
+TUNELIST := 33:300,38:150,3b:8,3c:6,32:11,31:60,35:300,37:300,3a:120,39:120,3d:30
 $(BUILD)/mame/tunes/sound.txt: tools/mamesound.lua
 	@rm -rf $(BUILD)/mame/tunes && mkdir -p $(BUILD)/mame/tunes
 	cd $(BUILD)/mame/tunes && $(MAMEENV) MAMESOUND_LIST="$(TUNELIST)" $(MAME) $(MAMEHEADLESS) -rompath "$(CURDIR)/arcade" -nothrottle \

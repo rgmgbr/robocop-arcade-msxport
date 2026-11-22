@@ -91,6 +91,9 @@ BACKS = (0x15,)             # the still scenery behind the sprites, drawn into t
 BACK_STAGES = (3,)          # the maps whose BACKS are drawn into the layers (map 3's girder rail: F8a)
 BAR = 0x11                  # the bar that drops (obj_11 $8D02): frame k a cell more each
 BAR_POINTS = 0x0400         # a bar destroyed: 400 points (MAP2_TRUTH.md 4.10)
+PRESS = 0x1A                # (F7t2a) map 4's car-lift presses (obj_1a $903C): their gantries ($3A100, drawn by
+PRESS_GANTRY = 0x3A100      # draw_1a at x and the spawn y + 80); F7t2a2: each press a solid of kind 4, its gantry
+PRESS_STAGES = (4,)         # its cells' present state (gone with the press, as the arcade's), its ground box ($381)
 ANIM = 0x1B                 # (F7t1) the animated scenery (obj_1b $918A, REA): its variant's four frames from
 ANIM_FIRST = (0, 1, 5, 9, 13)   # $91EA's first one, 5 ticks each (+$1C 4 to 0); no hits, no ground, no sound
 ANIM_STAGES = (4, 5)        # the maps whose $1B records are solids of kind 3 (map 4's rollers; map 5's dial
@@ -291,7 +294,22 @@ def solid_objects(prog: bytes, stage: int) -> list:
     anims = anim_records(prog, stage)
     if anims:                                       # (F7t1) one object of kind 3 for all of them (SD_MAX:
         objs.append([ANIM, anims[0][0], anims[0][1], 0, 0, 3])  # their frames change together)
+    if stage in PRESS_STAGES:                       # (F7t2a2) the presses, kind 4: x, the spawn y (msx/press.asm
+        for r in records(prog, at):                 # moves their ground box; their cells hold the gantry)
+            if r["type"] == PRESS:
+                objs.append([PRESS, r["spawn"][0], r["spawn"][1], 0x2000, -1, 4])
     return [tuple(o) for o in objs]
+
+
+def gantry(lay, prog, cells, arc, x, y, x0, y0) -> None:
+    """(F7t2a2) A press's gantry ($3A100, obj_draw_at at x and the spawn y + 80) into an RGBA layer whose (0, 0) is
+    the world's (x0, y0), as draw()'s."""
+    pens, pals, left, top = render(entries(pieces(prog, PRESS_GANTRY), False), cells)
+    for v, u in zip(*np.nonzero(pens)):
+        yy, xx = y + top + v - y0, x + left + u - x0
+        if 0 <= yy < lay.shape[0] and 0 <= xx < lay.shape[1]:
+            lay[yy, xx, :3] = arc[256 + 16 * int(pals[v, u]) + int(pens[v, u])]
+            lay[yy, xx, 3] = 255
 
 
 def anim_records(prog: bytes, stage: int) -> list:
@@ -320,6 +338,8 @@ def solid_cells(prog, cells, arc, stage):
         elif kind == 3:
             for k in range(4):
                 anim_frame(lay, prog, cells, arc, stage, k, 0, 0)
+        elif kind == 4:                             # (F7t2a2) a press's gantry at x and the spawn y + 80
+            gantry(lay, prog, cells, arc, x, y + 80, 0, 0)
         else:
             draw_solid(lay, prog, cells, arc, t, x, y, 0, 0)
         pics.append(lay)
