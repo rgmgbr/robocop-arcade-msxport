@@ -5207,3 +5207,19 @@ feito no mapa 1".**
 - This answers section 5's question 11, and question 10 for map 6: both robots at 80 % on every machine. On the V9938
   that means one frame slot each; F11 must keep any lag out of their walk.
 - The 2/3 and 100 % options are dropped.
+
+**F7t1c ENDED, not merged (2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t1c.md; about 140 tool
+uses. The branch is f7t1c, at c13099e.
+- **Map 5's parting is gone** (V): e_n5 and x_n5 replay main's records byte for byte. The old partings came from F7t1b's
+  tree, which had no maps.json (I).
+- **The rollers now redraw in one burst.**
+  - Mixed pictures (V): 0 on the HB-F1XDJ, the FS-A1GT and the C-BIOS MSX2+; 2 of 146 on the Expert, against 38
+    before.
+  - Each step advances one frame, 5.0 ticks apart, as the arcade's.
+  - In the Expert's two, the last cell is new on the page being built and old on the shown one, while the camera
+    scrolls. Zero glitches is the bar, so the branch does not merge.
+- **The room:**
+  - sd_meet moved to FAR10, which has 27 bytes left;
+  - FAR6 has 137 bytes more.
+- **The magnet is not built.**
+- **Next, F7t1d** (BRIEF_f7t1d.md): the Expert's last cell, then the magnet in FAR7, FAR8, FAR11 or FAR12.
