@@ -5688,3 +5688,21 @@ branch m6a2 is at 91e84d6, on m6a.
 - **Not merged:** map 6 waits for map 5's types ($1F, $1C, $17) and its boss. Merging it would put an unfinished map in
   round 8. It merges once map 6 is gated off in the product build, or done.
 - **F13c launched:** the name entry's palette tear, BEST PLAYERS' TIME row (6 lines low), and the play time.
+
+**INT3 MERGED (a884208, 2026-11-22, the main thread).** The report is build/archive/m2/int/int3.md; about 115 tool
+uses.
+- **Map 3's look is in main:**
+  - its own palette;
+  - the stair flights in front through the masks;
+  - t236's fix.
+  - Its code lives in FAR7, so FAR17 stays reserved. Map 3 takes banks 225-235.
+- **The gate** (V): every picture exact, map 2's pieces and the front byte for byte.
+  - Map 3's pace is 10.5-12.5 % lower: its set plus the masks.
+  - Map 1's ticks drift by up to 0.05 ms from tick 3, with its code unchanged. The cause is not found; it is harmless.
+- **The gate's reference:** ref_int3_omsx22.
+- **make test** had failed on main: cheat.tcl read front_mode, which the gate's label list lacked. Fixed (052072f).
+- **A finding: iCloud's duplicates** in MAIN/build/mame gave INT2's tree wrong story slides.
+  - test120's story is right (V).
+  - The main thread deleted the 700 identical copies and set the rule in AGENT_RULES.md.
+- **The user's choice on map 3:** the flights in front, as the arcade's, at about 11 % on map 3, or behind him at no
+  cost.
