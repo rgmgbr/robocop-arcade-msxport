@@ -5894,3 +5894,20 @@ branch is f7t1f, at 861cc2d, with the magnets behind lab 85.
   - It is test121's content plus map 5's look.
   - It booted on freshly powered machines.
   - The user was told to use it instead of test121.
+
+**F7t1g ENDED (2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t1g.md; about 146 tool uses. The
+branch is f7t1g, at 3e84c46, with the magnets behind lab 85.
+- **Deltas:** each tick draws only the chain rows that changed and the magnets' old and new lines, built in scratch and
+  copied in one go.
+  - The chain's links stand still. In the arcade they slide with the magnet: a look question.
+  - A merge fault was fixed: MGR sat on PM_BMS (C133h).
+- **The cost** (V, Expert): the 75 s course gives 492 ticks against main's 652 (−24.5 %); standing by a magnet, +53 % a
+  tick. The magnets' logic alone costs +7.7 %. The 5 % target cannot be met this way.
+- **The checks:** every decoded picture is consistent. On the four machines the misses are lags of 3 ticks or more.
+  The rollers are at 0 mixed. The hit costs 20; the weapon-3 kill gives +1,000.
+- **Next:** a design workflow, three independent designs and a judge, read-only, into
+  build/archive/m2/f7/f7t1h_design.md:
+  - the VDP tuned (a pre-composed strip, the links sliding by its y mod 16);
+  - sprites;
+  - a hybrid with cheaper logic.
+  Then F7t1h builds the chosen one.
