@@ -5469,3 +5469,22 @@ merged.
   on a line.
 - **F7t2b launched:** the sniper's growing fireball, the explosions' count (the arcade's 4 at once), and the clear's
   first picture.
+
+**F8a4 ENDED, unfinished (2026-11-22, the main thread).** The report is build/archive/m2/f8/f8a4.md; about 149 tool
+uses. The branch is f8a4, at c2c510b, with no game code changed.
+- **546154b** (V): the masks are fixed, and the steered walks are exact.
+  - But map 2 is 8 of 40 on the HB-F1XDJ: from tick 300 a VDP-drawn bullet stays in page 0. Main is exact on the same
+    record.
+  - I: a latent erase fault on the V9958, exposed by the timing. It blocks the merge and threatens main.
+- **The masks** (V): their keys are already world-relative.
+  - The masks are redone because the pictures animate. The camera moved in only 16 of 378 pictures.
+  - Mirrored rows take the slow general write: 64 % of the masking time on the Expert.
+  - Map 3 runs 7.9 % and 9.8 % under the no-pieces control.
+- **t236:** a saved background is restored over a stringer (I).
+- **Flights e and f:** RoboCop stops at x 728-738 with no camera lock (I: a wall or the floor's end).
+- **F8a5 launched:**
+  - map 2's V9958 bullet erase, with a fix for main if it applies;
+  - a fast mirrored write;
+  - t236;
+  - flights e and f, read from MAME;
+  - the car.
