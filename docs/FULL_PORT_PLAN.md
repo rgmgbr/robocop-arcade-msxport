@@ -5138,3 +5138,9 @@ no car. `make msxlevel STAGE=3|5` fitted each map's own palette, which the ROM n
 under stage 1's palette, the set st1): every map 3/5 frame of F7t1b's and F7u's first gate failed its palette grade.
 Now the Makefile converts maps 3 and 5 against stage1.pal with their props: stage3/5.pal = stage1.pal, and their
 pictures differ from test120's only at the car (x 256-330, map 3 y 944-991, map 5 y 432-479).
+
+**F7u 5, the gate and ref_f7u (2026-11-22).** f7u's builds against ref_f7s3 (build/f7u/gate): 23 PASS, 3 FAIL (speed,
+holds, stops: the new cadence), 4 parted at known VDP gates (bm_on: e_n1, x_n1, x_n2, x_n5); every frame exact, maps 3
+and 5 included; the palette by map PASS; e_n5 the same as the base over every tick. Map 5's parting at tick 509 in
+F7t1b's gate does not come from the maps (F7t1b's base and f7t1 had the same tree): f7t1's code stays the suspect, to be
+run again on a base with maps.json. tools/gate/ref_f7u_omsx22.tsv is this run's reference (README, step 8).
