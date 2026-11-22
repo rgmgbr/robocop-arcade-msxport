@@ -65,6 +65,7 @@ set ::GT_NEED {
         en_on en_type en_x en_y en_var en_dead en_air sl_blk fo_blk eb_tab
         r_energy lives t_min t_sec t_run ck_arm r_hurt demo mus_q
         H_BLK SDO_ST VN_WO
+        pv_due pv_sh pv_eb pv_slot last_cmd vdp_issue
     }
     far2 { x_game_init x_st_open fg_next }
     far4 { x_tx_off }

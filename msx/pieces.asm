@@ -1316,10 +1316,7 @@ pr1c:
         cp (hl)
         jp nz,pr1_slow
 pr1d:
-        ld a,(PCR+PC_POOL)      ; (turned: the general way)
-        rla
-        jp c,pr1_slow
-        ld hl,(PCR+PC_DX)       ; dx = 8 k + s: strip (s, k) = base s + M0 + (k + 1) x h
+        ld hl,(PCR+PC_DX)       ; (F8a5: turned rows too, pq_fw's own way)       ; dx = 8 k + s: strip (s, k) = base s + M0 + (k + 1) x h
         ld a,l
         and 7
         ld e,a
@@ -1400,7 +1397,7 @@ pr1_go:
         pop hl                  ; (IX the piece: pushed above the source entry)
         ex (sp),hl              ; HL: the source entry, the piece on the stack
 tpw_fuse1:
-        call pc_fuse
+        call pq_fw
 tpw_fend1:
         pop ix
         scf
@@ -1816,12 +1813,61 @@ pmt1:
         ld b,a
         ld a,(PCR+PC_POOL)
 tpw_fuse2:
-        call pc_fuse
+        call pq_fw
 tpw_fend2:
         ret
 pmt_slow:
         ld a,1
         jp pq_wrow
+
+pq_fw:                          ; (F8a5) pc_fuse's call (HL -> the row's pool entry, A = PC_POOL, DE -> the left
+        bit 7,a                 ; column's keep bytes, IX -> the right's, C = the first line, B = the lines, PC_VA):
+        jp z,pc_fuse            ; a turned row (DR_MIR) as fast: its lines into the buffer (pc_get, 8000h kept),
+        push de                 ; then each output column's byte from the other column's, its bits reversed
+        push bc                 ; (BITREV), ANDed with its keep byte, straight to the VDP (pq_wrow's pq_mir, pq_and
+        ld de,(PCR+PC_BUFP)     ; and OTIRs in one pass); IX, IY kept
+        and 1
+        call pc_get
+        ld hl,(PCR+PC_VA)
+        ld a,7
+        call vram_ati
+        pop bc
+        pop de
+        push bc
+        ld a,c
+        add a,16                ; (the left column: the right's bytes)
+        call pfw_col
+        ld hl,(PCR+PC_VA)
+        ld de,16
+        add hl,de
+        ld a,7
+        call vram_ati
+        pop bc
+        push ix
+        pop de
+        ld a,c                  ; (the right column: the left's)
+pfw_col:                        ; A = the buffer's line, DE -> the keep bytes, B lines (IX kept)
+        push iy
+        push de
+        pop iy
+        ld hl,(PCR+PC_BUFP)
+        add a,l
+        ld e,a
+        adc a,h
+        sub e
+        ld d,a                  ; DE -> the buffer's line
+        ld h,BITREV/256
+pfw1:
+        ld a,(de)               ; (87 T-states a byte)
+        ld l,a
+        ld a,(hl)
+        and (iy+0)
+        out (VDP_DATA),a
+        inc de
+        inc iy
+        djnz pfw1
+        pop iy
+        ret
 
 pq_src:                         ; HL = the row PC_RP's source entry (PC_SRC + its offset from PC_ROW; DE kept)
         push de
@@ -1939,13 +1985,10 @@ pw5:
         ld a,(hl)
         and c
         call nz,pq_old
-        ld a,(PCR+PC_MC)        ; one piece, not turned, its lines the ones met: the fused write (pc_fuse)
+        ld a,(PCR+PC_MC)        ; one piece, its lines the ones met: the fused write (pq_fw; F8a5: turned too)
         cp 080h
         jr nc,pw_slow
         ld b,a
-        ld a,(PCR+PC_POOL)
-        rla
-        jr c,pw_slow
         ld a,(PCR+PC_W0)
         ld hl,PCR+PC_RA
         cp (hl)
@@ -1977,7 +2020,7 @@ pw5:
         ld b,a
         ld a,(PCR+PC_POOL)
 tpw_fuse:
-        call pc_fuse
+        call pq_fw
 tpw_fend:
         ret
 pw_slow:
