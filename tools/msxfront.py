@@ -355,7 +355,7 @@ def to3(v: int) -> int:
     return max(0, min(7, round(v * 7 / 255)))
 
 
-def bestplayers(rom: bytes, png: Path) -> tuple[bytes, bytes, list[str]]:
+def bestplayers(rom: bytes, png: Path, prog: bytes) -> tuple[bytes, bytes, list[str]]:
     img = np.asarray(Image.open(png).convert("RGB")).astype(int)
     shade = {v: 7 - i for i, v in enumerate(reversed(BP_LEVELS[1:]))}    # 104 -> 7 ... 1 -> 1
     pic = bytearray()
@@ -388,6 +388,13 @@ def bestplayers(rom: bytes, png: Path) -> tuple[bytes, bytes, list[str]]:
             glyphs.append([[pens[colour].get(p, 0) for p in row] for row in char_pens(rom, ord(ch))])
         return index[key]
 
+    def g8(ch: str, colour: str) -> int:
+        key = (ch, colour)
+        if key not in index:
+            index[key] = len(glyphs)
+            glyphs.append([[pens[colour].get(p, 0) for p in row] for row in char_pens(rom, ord(ch))])
+        return index[key]
+
     def text(parts) -> bytes:
         out = bytearray()
         for row, col, segs in parts:
@@ -397,18 +404,50 @@ def bestplayers(rom: bytes, png: Path) -> tuple[bytes, bytes, list[str]]:
         return bytes(out + b"\xff")
     title = text([(16 + DY, 10, [("BEST PLAYERS", "red")])])
     head = text([(40 + DY, 6, [("NAME     SCORE  RD  TIME", "yellow")])])
-    rows = text([(56 + 16 * k + DY, 3 - len(rank), [(rank + " ", "green"), (name.ljust(12), "white"),
-                                                    (f"{score} {rd} 00:00", "green")])
-                 for k, (rank, name, score, rd) in enumerate(BP_TABLE)])
+    # (F13b) the table is live (msx/far15.asm types its rows from RAM): the defaults' rows only fix the glyphs' order
+    text([(56 + 16 * k + DY, 3 - len(rank), [(rank + " ", "green"), (name.ljust(12), "white"),
+                                             (f"{score} {rd} 00:00", "green")])
+          for k, (rank, name, score, rd) in enumerate(BP_TABLE)])
+    # The name entry's screen ($1DCC4 and $1DEBA; build/dossier/F9F13_bonus2_ending/entry, run 3's snaps 53-58): the
+    # arcade's text layer 8 pixels right of the attract's but the title; TIME n green at the arcade's line 8, above our
+    # screen (DY), so on our line 0. Every row green (its palette 0), the edited row in pens 6 and 7, cycled by
+    # $1E0EE through green, blue, white and yellow (palettes 0, 4, 5, 6) every 4 frames. Its edges as the snaps show
+    # them: 208 for white and yellow, (0, 71, 221) for blue.
+    ehead = text([(40 + DY, 7, [("NAME     SCORE  RD  TIME", "yellow")])])
+    etime = text([(0, 24, [("TIME", "green")])])
+    pens["edit"] = {1: 6, 3: 7}
+    sets = {"white": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-", "green": "0123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZ.-",
+            "edit": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-:\x8b\x8c\x8d"}
+    maps = b""
+    for colour, chars in sets.items():           # a glyph by character, 20h-5Fh ($8B-$8D at 5Bh-5Dh: the entry's
+        m = bytearray(64)                          # space, rub out and end), 0: none
+        for c in chars:
+            m[(ord(c) if ord(c) < 0x80 else ord(c) - 0x30) - 0x20] = g(c, colour) if ord(c) < 0x80 else g8(c, colour)
+        maps += bytes(m)
+    ecyc = [(34, 195, 90, 0, 123, 34), (0, 0, 230, 0, 71, 221), (230, 230, 230, 208, 208, 208),
+            (230, 230, 0, 208, 208, 0)]
+    ecycle = b"".join(bytes([(to3(r) << 4) | to3(b), to3(g_), (to3(r2) << 4) | to3(b2), to3(g2)])
+                      for r, g_, b, r2, g2, b2 in ecyc)
+    epal = bytearray(full)
+    epal[11 * 2:11 * 2 + 2] = bytes([(to3(208) << 4) | 0, to3(208)])     # the header's edge (the snaps: 208)
+    epal[6 * 2:8 * 2] = ecycle[:4]
+    defaults = prog[0xF0A:0xF0A + 160]          # the table at power-on ($EF2-$F04 copies it to $FF8ED8)
+    for k, (rank, name, score, rd) in enumerate(BP_TABLE):
+        rec = defaults[16 * k:16 * k + 16]
+        assert rec[:8].decode().rstrip() == name and f"{int(rec[8:12].hex()):d}" == score, (k, rec)
+        assert rec[12:14].hex()[-2:] == rd and rec[14:16] == bytes(2), (k, rec)
     gl = b"".join(bytes((r[i] << 4) | r[i + 1] for r in cell for i in range(0, 8, 2)) for cell in glyphs)
-    parts = [("BPD_WAVE", wave), ("BPD_PALS", pals), ("BPD_PAL", full), ("BPD_GLYPH", gl), ("BPD_TITLE", title),
-             ("BPD_HEAD", head), ("BPD_ROWS", rows)]
+    parts = [("BPD_WAVE", wave), ("BPD_PALS", pals), ("BPD_PAL", full), ("BPD_TITLE", title),
+             ("BPD_HEAD", head), ("BPD_EHEAD", ehead), ("BPD_ETIME", etime), ("BPD_MAPS", maps), ("BPD_EPAL", bytes(epal)),
+             ("BPD_ECYC", ecycle), ("BPD_DEF", defaults), ("BPD_GLYPH", gl)]
     data, eq, at = b"", [], 0
     for name, d in parts:
         eq.append(f"{name}: equ 08000h+{at}")
         data += d
         at += len(d)
-    eq += [f"BPD_CYCLE: equ {len(wave)}", f"BP_TOP: equ {BP_TOP}", f"BP_LINES: equ {BP_BOTTOM - BP_TOP}"]
+    assert len(data) <= 8192 and len(glyphs) <= 256, (len(data), len(glyphs))
+    eq += [f"BPD_CYCLE: equ {len(wave)}", f"BP_TOP: equ {BP_TOP}", f"BP_LINES: equ {BP_BOTTOM - BP_TOP}",
+           "BPD_GW: equ BPD_MAPS", "BPD_GG: equ BPD_MAPS+64", "BPD_GE: equ BPD_MAPS+128"]
     return bytes(pic), data, eq
 
 
@@ -535,7 +574,7 @@ def main(argv: list[str]) -> int:
     prog = Path(argv[5]).read_bytes()
     out = Path(argv[6])
     out.mkdir(parents=True, exist_ok=True)
-    bpic, bdata, beq = bestplayers(rom, Path(argv[4]))
+    bpic, bdata, beq = bestplayers(rom, Path(argv[4]), prog)
     (out / "bp_pic.bin").write_bytes(bpic)
     (out / "bp_data.bin").write_bytes(bdata)
     (out / "bp_data.inc").write_text("; generated by tools/msxfront.py: BEST PLAYERS' data (blob BPD at 8000h)\n"
