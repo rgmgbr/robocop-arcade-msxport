@@ -38,6 +38,7 @@ j_vqm12:     jp x_vqm10         ;   state 3; the boss set's movers dropped (msx/
         endif
 
         include "talk.inc"
+        include "press_ram.inc" ; (F7t3c: PMS, the presses' pictures' state)
         include "press.asm"     ; (F7t2a)
         include "st3.asm"       ; (F7t2a2: FAR10's until then)
         include "bike_ram.inc"  ; (VM_TY0, VM_TY1)

@@ -202,6 +202,8 @@ bt_rows:   equ FAR_AT+9        ;   the attract's rows (msx/far3.asm bp_screen); 
 bt_entry:  equ FAR_AT+12       ;   the front's mode 4)
 nd_entry:  equ FAR_AT          ; msx/far13.asm's (FAR13_BANK, F13a): the ending (round 10, mode 3 via msx/far9.asm)
 pm_load16: equ FAR_AT          ; msx/far16.asm's (FAR16_BANK, F7t3b): the presses' pictures into page 3 (map 4's start)
+pm_need16: equ FAR_AT+3        ;   (F7t3c, msx/press16.asm from msx/pressvdp.asm) what a press wants, its job's bands
+pm_band16: equ FAR_AT+6
 mg_tick:   equ FAR_AT          ; msx/far14.asm's (FAR14_BANK, F7t1e): map 4's magnets (msx/magnet.asm; lab 85 only)
 pc_mask:   equ FAR_AT          ; msx/far7.asm's (FAR7_BANK, F5's b5): map 2's scenery pieces (msx/pieces.asm):
 pc_init:   equ FAR_AT+3        ;   (main's picture) the masks of the set being written; (x_game_init) none held;
@@ -221,6 +223,7 @@ ar_29:     equ FAR_AT+3        ;   $29's own tick (F7h6: msx/enemies.asm en_step
 bk_tick5:  equ FAR_AT          ; msx/far5.asm's (FAR5_BANK, the engine bank, room r1): the motorcycle's
 bk_clear5: equ FAR_AT+3        ;   VDP picture (msx/bikevdp.asm): its tick, its clear, its job's step
 bk_feed5:  equ FAR_AT+6        ;   (through msx/isr.asm bk_tick_w, bk_clear_w, bk_feed_w);
+pm_tick5:  equ FAR_AT+9        ;   (F7t3c) map 4's presses' tick (msx/pressvdp.asm) from msx/press.asm pm_early (FAR12)
                                ;   (ROOM1: the play-field objects' job and the ITEM marker went to FAR18)
 ty_init:   equ FAR_AT          ; msx/far6.asm's (FAR6_BANK, the type bank, F5a's a7; a map's st_xbank names
 ty_queue:  equ FAR_AT+3        ;   its type bank, and a later one keeps these offsets): ty_init, the map's

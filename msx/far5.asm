@@ -10,6 +10,7 @@
 j_bk_tick5:  jp bk_tick_d        ; (et_w0, ED-209's phase 0 in FAR: the motorcycle's box, then b4h's flying drum)
 j_bk_clear5: jp bk_clear         ; (bm_load in FAR: the stage's first tick)
 j_bk_feed5:  jp x_bk_feed        ; (x_ed_feed in FAR: the motorcycle's job, ed_job 48 on)
+j_pm_tick5:  jp pm_tick          ; (F7t3c: msx/press.asm pm_early in FAR12 through fx_far) a lagging press's job first
                                 ; (ROOM1: the play-field objects' job, msx/fojob.asm, and the ITEM marker and the
                                 ; grenade as a target, msx/m1far.asm, went to FAR18 with their entries)
 ed_job:    equ ED_PH+6         ; (msx/ed209.asm's EDR+6: the one VDP job, shared with ED-209's, the crates'

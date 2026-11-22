@@ -73,6 +73,8 @@ prt1:
         ld ix,PRS
         call spr_one
         ld ix,PRS+PR_LEN
+        call spr_one
+        jp pm_early             ; (F7t3c)
 spr_one:                        ; IX -> a press: its tick, then its solid's ground box from where it leaves it
         push ix
         call sd_press
@@ -378,3 +380,58 @@ spr_waits:                      ; $9146 (v0, v1) and $914E (v2) by the index
 spr_booms:                      ; $528A: the explosions' (dx, dy)
         db 16, -32, -16, -32, 32, 16, -32, 16
 
+; --- (F7t3c) the press first when its picture lags: the grenades' tick (msx/gren.asm gn_tick, ed_tick's) runs before
+; msx/pressvdp.asm pm_tick (bk_tick_d) and takes the tick's VDP job each tick a grenade moves, so the press's picture
+; stood still through a grenade's whole flight (F7t3b's HB-F1XDJ run: 20 ticks, 25 px off), and the Expert never drew
+; press 0 at all. Now a standing press not drawn yet, or drawn PM_LAG px or more from its y, asks for its job here,
+; before the grenades (pm_tick through fx_far: it takes the job
+; only when none runs, and keeps its own rules: what stands over the region, the scroll's work first); under PM_LAG
+; the grenades go first, as before
+PM_LAG:    equ 8
+pm_early:
+        ld ix,PRS
+        ld hl,PMS
+        call pml_one
+        jr nz,pml_go
+        ld ix,PRS+PR_LEN
+        ld hl,PMS+5
+        call pml_one
+        ret z
+pml_go:
+        ld a,FAR5_BANK
+        ld hl,pm_tick5
+        jp fx_far
+pml_one:                        ; IX -> a press, HL -> its picture's state (PMS): NZ when it stands (states 1-4),
+        ld a,(ix+0)             ; none of it drawn, or drawn PM_LAG px or more from its y
+        dec a
+        cp 4
+        jr nc,pml_no
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        inc hl
+        ld a,(hl)
+        or a
+        jr z,pml_yes            ; (none drawn yet: the grenades' jobs kept the Expert from ever drawing press 0)
+        ld l,(ix+PR_Y)
+        ld h,(ix+PR_Y+1)
+        or a
+        sbc hl,de
+        jr nc,pml1
+        ex de,hl                ; (its y above the y drawn: the distance)
+        ld hl,0
+        or a
+        sbc hl,de
+pml1:
+        ld de,PM_LAG
+        or a
+        sbc hl,de
+        sbc a,a                 ; (FFh: under PM_LAG)
+        inc a
+        ret
+pml_no:
+        xor a
+        ret
+pml_yes:
+        or 1
+        ret

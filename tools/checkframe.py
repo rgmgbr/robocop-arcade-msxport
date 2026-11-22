@@ -566,6 +566,15 @@ def main(argv: list[str]) -> int:
                 # loop takes map lines, as ring_line gives them; 544 & 255, a page line, missed the view on map 4)
                 df_busy.append((x0, 544 - 256, 80, 208))
                 continue
+            if 1 <= pst <= 4 and VIEW_Y < 495 and VIEW_Y + PLAY_H > 288 + 32:
+                # (F7t3c) a standing press whose tile column lies whole 32 px or more inside the view, its rows in
+                # view, not drawn there: PRESS NOT DRAWN (the Expert never drew press 0 while the camera scrolled:
+                # PMS empty, the tiles shown, and the model above took the tiles as right)
+                for c in range(5):
+                    cx = x0 + 16 * c
+                    if cam + 32 <= cx and cx + 16 <= cam + 224 and not pmc >> c & 1:
+                        mover_bad.append(f"PRESS NOT DRAWN (press {k}: its column {c} at map x {cx}, the camera at {cam})")
+                        break
             if not pmc:
                 continue
             stage = stage.copy()
