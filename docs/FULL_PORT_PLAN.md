@@ -5488,3 +5488,89 @@ uses. The branch is f8a4, at c2c510b, with no game code changed.
   - t236;
   - flights e and f, read from MAME;
   - the car.
+
+**F7t2b ENDED, docs only (2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t2b.md; about 106 tool
+uses. The branch is f7t2b, at c2c3751.
+- **The fireball:** the port already has its speed and its 4-tick hold.
+  - Its frames by age are missing, and all 64 sprite patterns are taken.
+  - Frames 3-5 are up to 46 x 48 px.
+  - So it needs pattern slots or a VDP drawing.
+- **The explosions** (V, MAME): the press's kill shows 2-3 at once; the boss set's would show 4-5 (I). More than 2
+  needs a VDP boom.
+- **The clear's first picture** (V REA and MAME): the arcade keeps its sprites. shutter_close $2A1A never touches the
+  sprite list, and the shutter's rows cover them.
+  - So checkframe's fx_nospr exception models a port error.
+  - A fix is drafted: build/f7t2b/fx_close_sprites.patch. It overflows FAR2.
+- **An incident:** F7t2b's tree had MAIN/build/mame linked, so make rewrote MAIN's tunes, sfx and front captures.
+  - The main thread compared them with INT1's copy: identical.
+  - The rule is now in AGENT_RULES.md: MAIN/build/mame is read-only.
+- **Room:** banks by owner (AGENT_RULES.md): FAR15 for F13b, FAR16 for map 4's leftovers, FAR17 for map 3.
+- **F13b launched** (BEST PLAYERS live, with the name entry).
+
+**F8a5 ENDED; its fix MERGED (7d5d6c3, 2026-11-22, the main thread).** The report is build/archive/m2/f8/f8a5.md;
+about 167 tool uses. The branch is f8a5.
+- **Map 2's ghost on the V9958 was main's fault** (V).
+  - The cause: msx/pvdp.asm pxf_box repaired a box only on its own page. RoboCop's shot across the ring's edge went
+    into the motorcycle's saved background, which then wrote it back after the shot was gone.
+  - The fix (6 bytes, FAR4) is merged. x_r2 is 40 of 40 on the HB-F1XDJ and the C-BIOS MSX2+, on main and on a3.
+- **Main also fails the Expert's e_r2** (30 of 37). F8a2's sprite-table fix makes it 37 of 37. F8s brings that fix to
+  main alone.
+- **Turned rows** now write in one pass (pq_fw). Map 3 against the no-pieces control: −6.9 % on the Expert, −9.1 % on
+  the HB-F1XDJ. Map 2 is unchanged.
+- **t236:** no background is restored there; the dead $2B's pattern is all zero (I: masks over-applied during the
+  hold).
+- **Next:**
+  - F8s (the sprite-table fix on main);
+  - a design workflow for map 3's masks and t236: three independent designs and a judge, read-only, into
+    build/archive/m2/f8/f8a6_design.md;
+  - then F8a6 to build the chosen design.
+
+**F7t3a ENDED, nothing drawn (2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t3a.md; about 141
+tool uses. The branch is f7t3a, at d7a976a: f7t2a3, f7t1e and main merged.
+- **Map 4's VRAM plan** is in msx/equ.inc: 3.3 KB of page 3 free before the boss.
+  - The cache designs need about 7 KB, so they do not fit.
+  - The design that fits: draw the moving parts from the map's own tiles in ROM, through the gantry's openings, in
+    about 1.6 KB for the press and 0.8 KB for the magnet. Its CPU cost is not measured.
+- **The blockers were room:**
+  - FAR5 has 86 bytes left and holds every mover's routines;
+  - FAR4 has 7 left and holds the sprite budget, where the nine-sprite fix belongs, since en_room is never reached
+    there.
+- **The main thread's call:** room comes first. Three steps stopped on it, and a bank split before them would have
+  saved those calls.
+- **ROOM1 launched** (build/archive/m2/room/BRIEF_room1.md):
+  - merge f7t3a, with the presses gated to lab 85 as the magnet is;
+  - a general far-to-far call;
+  - FAR4, FAR5, FAR10 and FAR11 split into FAR18 and up, each with 1,500 bytes free;
+  - a logic-neutral proof against ref_int1.
+
+**F8s MERGED (8f5256c, 2026-11-22, the main thread).** The report is build/archive/m2/f8/f8s.md; about 103 tool uses.
+- **The fix:** RoboCop's rows off the plane take no entry of the 32 (robo_rows); rs_room counts the rows he uses;
+  x_tip10 finds the rifle tip's row by its pattern.
+- **The fault it fixes** (V): map 2's record e_r2 on the Expert was 7 of 37 exact on main. It is 37 of 37 now.
+  - x_r2 is 40 of 40 on the HB-F1XDJ and the C-BIOS MSX2+.
+  - The rifle's flash is right in every aim (61 of 61 on two machines).
+- **The gate:**
+  - every picture exact;
+  - partings only at bm_on;
+  - the speed rows on courses that drift 2 px apart in map 1, since his edge rows cost less.
+- **The gate's new reference:** tools/gate/ref_f8s_omsx22.tsv (12fac19).
+- **FAR10 is full now** (8,192 bytes). ROOM1 merges main and splits it.
+
+**F13b MERGED (2026-11-22, the main thread).** The report is build/archive/m2/f13/f13b.md; about 160 tool uses.
+- **The table:** the arcade's 10 records sit in KBUF (F41Fh), out of restart's clear, with a signature and sum. Random
+  power-on RAM gives the ROM's defaults ($F0A).
+- **Play time:** counted in the arcade's 58-frame seconds.
+- **The name entry** ($1DEBA): front mode 4, after a qualifying GAME OVER and after the ending (nd_after). The row cycles
+  green, blue, white and yellow every 4 frames ($1E0EE).
+- **Tune $3D:** converted as tune 10; tunes 1-9 are byte-identical.
+- **The checks** (V):
+  - the entry "MSX" after the ending: 280,000, AL;
+  - a low score gives no entry; ranks are right over two games;
+  - the attract's rows decoded on the four machines;
+  - the title byte for byte.
+- **Open:**
+  - no dense dumps of the entry;
+  - +1.8 % play time over a 9.5-minute idle game;
+  - $3D not heard;
+  - TIME's row sits 6 lines lower than the arcade's (a look question).
+- **Not yet built together:** main now joins F13b, F8s and the V9958 fix. The next integration gate covers them.
