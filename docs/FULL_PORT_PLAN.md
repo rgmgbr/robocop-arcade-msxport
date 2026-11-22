@@ -5973,3 +5973,19 @@ uses. The branch is f8b2, at d6ddfd2.
 - **The no-drop bitmap** now covers records 0-127 (code only).
 - **Not done:** the clamps. Open: the FS-A1GT's missing slab, and an ITEM marker piece checkframe does not draw.
 - **F8b3 launched:** the missing slab, the ITEM marker, the bitmap run, then the clamps.
+
+**The magnet's design; F7t1h launched (2026-11-22, the main thread).** Three independent designs and a judge
+(build/archive/m2/f7/f7t1h_design.md).
+- **The choice:** the bitmap head behind RoboCop, made cheap:
+  - one scan a tick;
+  - a compiled job;
+  - no polling;
+  - fewer band bytes.
+  The links stay static. No sprites, so the worst line keeps 8.
+- **No design reaches 5 %.** The estimate is −9 to −11 % on the Expert's course, against −24.5 % today. A sprite head
+  would put 11 sprites on common lines.
+- **Found:** sound $12, the magnet's drop, has no sample in the port. F7t1h converts it.
+- **User questions:**
+  - static or sliding links (about −2.5 points more);
+  - accept about −10 % on the magnets' stretch.
+- **An iCloud fault in git:** ".git/refs/heads/main 2" broke every clone. Moved to build/archive/git_icloud_dups.
