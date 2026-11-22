@@ -112,6 +112,10 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   maps.json made by `make mapinfo` (the camera's locks and lifts), maps 3 and 5 against stage1.pal with their police
   car; the new cadence (a tick per 2 VBLs, the odd VBL carried). Against ref_f7s3 (made from a stale tree): 23 PASS,
   3 FAIL (speed, holds, stops: the cadence), 4 parted at known VDP gates (bm_on); every frame exact.
+  `ref_f8s_omsx22.tsv`: the build of F8s on main's 7d5d6c3 (the sprite table's fix: RoboCop's rows off the plane take
+  no entry; game_a1.rom e7534acdb749a282..., openMSX 22.0; build/archive/m2/f8/f8s.md, run build/f8s), from a tree
+  regenerated with make. Against ref_int1: every picture exact; e_n1, x_n1 and e_n2 parted at bm_on only; speed, holds
+  and stops on courses where the scripted walks drift 2 px apart from 24-36 s into map 1 (his edge rows cost less).
   `ref_int1_omsx22.tsv`: the integration gate INT1 on main's cdbc5a9 (F7u, the rollers of F7t1d, the ending of F13a;
   game_a1.rom ae12281d9f550795..., its cheat build 6dd8fde24e1df164..., openMSX 22.0; build/archive/m2/int/int1.md, run
   build/int1/gate), from a tree regenerated with make. Against ref_f7u: 24 PASS, 3 FAIL (map 3's speed, holds and stops,
@@ -365,7 +369,7 @@ them in the shell.
    and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
    glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_int1_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_f8s_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference
