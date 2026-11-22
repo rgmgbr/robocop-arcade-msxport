@@ -5488,3 +5488,21 @@ uses. The branch is f8a4, at c2c510b, with no game code changed.
   - t236;
   - flights e and f, read from MAME;
   - the car.
+
+**F7t2b ENDED, docs only (2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t2b.md; about 106 tool
+uses. The branch is f7t2b, at c2c3751.
+- **The fireball:** the port already has its speed and its 4-tick hold.
+  - Its frames by age are missing, and all 64 sprite patterns are taken.
+  - Frames 3-5 are up to 46 x 48 px.
+  - So it needs pattern slots or a VDP drawing.
+- **The explosions** (V, MAME): the press's kill shows 2-3 at once; the boss set's would show 4-5 (I). More than 2
+  needs a VDP boom.
+- **The clear's first picture** (V REA and MAME): the arcade keeps its sprites. shutter_close $2A1A never touches the
+  sprite list, and the shutter's rows cover them.
+  - So checkframe's fx_nospr exception models a port error.
+  - A fix is drafted: build/f7t2b/fx_close_sprites.patch. It overflows FAR2.
+- **An incident:** F7t2b's tree had MAIN/build/mame linked, so make rewrote MAIN's tunes, sfx and front captures.
+  - The main thread compared them with INT1's copy: identical.
+  - The rule is now in AGENT_RULES.md: MAIN/build/mame is read-only.
+- **Room:** banks by owner (AGENT_RULES.md): FAR15 for F13b, FAR16 for map 4's leftovers, FAR17 for map 3.
+- **F13b launched** (BEST PLAYERS live, with the name entry).
