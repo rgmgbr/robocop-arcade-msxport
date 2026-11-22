@@ -5725,3 +5725,38 @@ branch is f7t3c, at 87bba93.
   - F7t3d: the press exact, within 4 % of main, in the game;
   - F7t1f: the magnet drawn, in FAR14.
   The lane holds four agents for this push.
+
+**F13c MERGED (ffbb18e, 2026-11-22, the main thread).** The report is build/archive/m2/f13/f13c.md; about 160 tool
+uses.
+- **The palette tear** (V) was BEST PLAYERS' own palette, written as soon as its picture loaded.
+  - The front's interrupt routine now writes a queued palette at the VBL, and the display comes on after a VBL.
+  - Four machines, game over and ending: 0 mid-frame writes.
+- **The entry's rows** are drawn 6 lines lower than the attract's, so TIME sits on line 0 and every row keeps the
+  arcade's distance (MAME's snapshot). The attract is unchanged.
+- **The play time** had no over-count. The +1.8 % was the expected time's error. The rate is exact at 50 and 60 Hz;
+  about 1 s a game is not counted, while interrupts are off at the start.
+- **Tune $3D** was 27 % too fast. It is now resampled to the VBL: 261 of 266 notes match MAME's pitch track. Its volume
+  balance is for the user's ear.
+- **F7t2c launched** (map 4's leftovers, FAR24):
+  - the nine-sprite line;
+  - the shutter keeping the sprites;
+  - the fireball;
+  - the booms.
+
+**F7t3d MERGED (2483a0f, 2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t3d.md; about 181 tool
+uses. The presses stay behind lab 85.
+- **The Expert's stale caps** (V): pm_cp1 ran into pm_cp0, so the copy onto the shown page was issued while the copy
+  onto the page being built still ran. Both now go back to pm_step's loop, which waits for the VDP. The Expert is at
+  201 of 206, and no pixel differs on any machine.
+- **The spawn lag:**
+  - the first sweep stops at the press's bottom;
+  - the arcade too spawns the press mid-screen (V MAME).
+  - Press 1 is missing for 1-12 frames when the crates' explosion holds the job.
+- **The cost:** +8.7 % on the Expert over x 700-1150; the press code is about 4.6 % of the CPU.
+- **Exact:** Expert 194 of 198, HB-F1XDJ 135 of 136, FS-A1GT 200 of 212, C-BIOS MSX2+ 133 of 138. Every miss is press
+  1 not drawn or not at its place.
+- **F7t3e launched:**
+  - the spawn lag (a press never drawn takes the job first);
+  - one structural cut of the cost (target 5 %);
+  - the ride, crush and kill labs;
+  - then the presses into the game.

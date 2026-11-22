@@ -831,8 +831,10 @@ bps3:
         jr nz,bps1
         ld a,BPD_BANK
         call map8
-        ld hl,BPD_PAL
-        call fs_pal
+        ld hl,BPD_PAL           ; (F13c: at the next VBL, before bp_wait's first bp_pulse. Written at once till F13c, it
+        ld b,32                 ; landed mid-frame, on line 38 of the Expert's shown frame after the name entry; only
+        xor a                   ; pens 8-15 changed, none of them on the page yet)
+        call fr_pq
         ld a,03Fh
         ld (FR_R2),a
         ld hl,BPD_GLYPH
@@ -1430,6 +1432,8 @@ fr_isr:                         ; IM 2 with the front's routine at ISR_RAM (the 
         im 2
         ld a,1                  ; (ours: vdp_busy leaves R#15 at 2, fisr_rom sets it first)
         ld (isr_own),a
+        xor a                   ; (F13c: no palette write queued; the map's RAM held a game's)
+        ld (FR_PQN),a
         ld a,FR_R19S            ; R#19: the effects' last refill (msx/sound.asm pcm_schf)
         out (VDP_CTRL),a
         ld a,080h+19
@@ -1470,6 +1474,20 @@ fis0:
         out (VDP_CTRL),a
         ld a,080h+2
         out (VDP_CTRL),a
+        ld a,(FR_PQN)           ; (F13c) a palette write queued (fr_pq): made here, in the blank, never mid-frame
+        or a
+        jr z,fis2
+        ld b,a
+        ld a,(FR_PQI)
+        out (VDP_CTRL),a
+        ld a,080h+16
+        out (VDP_CTRL),a
+        ld hl,FR_PQB
+        ld c,VDP_PAL
+        otir
+        xor a
+        ld (FR_PQN),a
+fis2:
         ld hl,vbl_count
         inc (hl)
         call pcm_vbl_go
@@ -1482,6 +1500,26 @@ fis1:
         ei
         reti
 FISR_LEN:  equ $-fisr_rom
+        if ISR_RAM+FISR_LEN > SW_RAM
+        error "msx/far3.asm: fisr_rom past SW_RAM"
+        endif
+fr_pq:                          ; (F13c) HL -> B palette bytes (B <= 32) for the entries from A: written by fisr_rom at
+        push af                 ; the next VBL, in the blank (after a write still waiting)
+fpq1:
+        ld a,(FR_PQN)
+        or a
+        jr nz,fpq1
+        ld de,FR_PQB
+        ld c,b
+        push bc
+        ld b,0
+        ldir
+        pop bc
+        pop af
+        ld (FR_PQI),a
+        ld a,b
+        ld (FR_PQN),a
+        ret
 
         include "front.inc"
         include "film.inc"

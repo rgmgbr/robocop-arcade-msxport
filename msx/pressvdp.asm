@@ -53,6 +53,32 @@ pm_need:                        ; A = a press: NZ when its job started (F7t3c: w
         call lv_page
         ld (PMB),de
         ld (PMB+2),bc
+        call pm_ixy             ; (F7t3d, the cost: "skip a press out of view") none of it drawn, and not standing
+        ld a,(iy+2)             ; (0: not spawned, 5: gone) or its region (x - 39, 80 px) outside the page's map x:
+        or a                    ; no job, without FAR16's work
+        jr nz,pmn1
+        ld a,(ix+0)
+        dec a
+        cp 4
+        jr nc,pmn_no
+        ld l,(ix+PR_X)
+        ld h,(ix+PR_X+1)
+        ld de,-39-256+80
+        add hl,de               ; (past its right)
+        ld de,(PMB)
+        or a
+        sbc hl,de
+        jr c,pmn_no
+        jr z,pmn_no
+        ld de,-80
+        add hl,de               ; (its left - the page's first)
+        ld de,(PMB)
+        add hl,de
+        ld de,(PMB+2)
+        or a
+        sbc hl,de
+        jr nc,pmn_no
+pmn1:
         ld a,FAR16_BANK
         ld hl,pm_need16
         call fx_far             ; (NZ: a job wanted; IX, IY its press's)
@@ -73,6 +99,9 @@ pms1:
         or a
         ret
 PM_OLD:    equ 12              ; (F7t3c) pm_sch: px off its y that make a press's picture old at once
+pmn_no:
+        xor a                   ; (Z: none)
+        ret
 pm_sch:                         ; (F7t3c) bksc_h with the press's own picture's age: on the V9938, while a page build
         ld a,(iy+2)             ; runs, a job runs between its bands once its picture has stood VM_DUE VBLs (vm_tj);
         or a                    ; vm_tj is the last job's end of any object, and the grenades' and the others' jobs
@@ -610,8 +639,9 @@ pm_cp1:                         ; 4: the scratch onto the V9938's page being bui
         ld c,1
         call pm_gc
 pcp1x:
-        call vm_copy
-        ret nc
+        call vm_copy            ; (F7t3d) done: back to pm_step's loop, which waits for the VDP. Going on to step 5
+        ret nc                  ; at once issued its copy over this one while it ran: the V9938 dropped the rest of
+        jp pm_next              ; the copy onto the page being built (the Expert's stale caps and rods after a flip)
 pm_nx2:
         call pm_next
         jp pm_one
@@ -624,9 +654,9 @@ pm_cp0:                         ; 5: onto the page shown
         ld c,0
         call pm_gc
 pcp0x:
-        call vm_copy
-        ret nc
-        jr pm_nx2
+        call vm_copy            ; (F7t3d) done: the next band or the job's end once the VDP is idle (bp_out puts the
+        ret nc                  ; build's band into last_cmd, which the split's stop issues again: never while this
+        jp pm_next              ; copy runs)
 pm_gc:                          ; gc_* for the band (C = the page): the scratch's columns of the band onto it
         xor a
         ld (gc_dir),a

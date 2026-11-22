@@ -257,50 +257,79 @@ pcl2:
         ret
 
 pm_rows:                        ; HL = the map rows 34-46 the view's lines meet (bit k: row 34 + k), row 40 never
-        ld hl,(v_eby)           ; (PMB spent)
-        ld de,7
-        add hl,de
-        ld (PMB),hl             ; the view's first line
+        ld hl,(v_eby)           ; (F7t3d, the cost: the rows of the view's first and last lines, not a test of
+        ld de,7                 ; each row; it was 0.9 % of the Expert's CPU on the presses' stretch)
+        add hl,de               ; the view's first line
+        push hl
         ld de,PLAY_H-1
-        add hl,de
-        ld (PMB+2),hl           ; its last
-        ld a,13
-        ld (PMB+4),a
-        ld hl,16*46
-        ld de,0
-prw1:
-        ex de,hl
+        add hl,de               ; its last
+        call prw_r
+        ld c,a                  ; C = the last's row index
+        pop hl
+        call prw_r
+        ld b,a                  ; B = the first's
+        ld hl,0
+        bit 7,c
+        ret nz                  ; (the view above row 34: none)
+        ld a,c
+        cp 13
+        jr c,prr1
+        ld c,12
+prr1:
+        bit 7,b
+        jr z,prr2
+        ld b,0
+prr2:
+        ld a,c
+        sub b
+        ret c                   ; (the view below row 46: none)
+        inc a
+        ld e,a                  ; E = the rows
+        inc b
+        ld hl,1
+prr3:
+        dec b
+        jr z,prr4
         add hl,hl
-        ex de,hl
-        push de
-        push hl
-        ld de,15
-        add hl,de
-        ld de,(PMB)
-        or a
-        sbc hl,de               ; (the row's last line before the view's first: C)
-        pop hl
-        jr c,prw2
-        push hl
-        ex de,hl
-        ld hl,(PMB+2)
-        or a
-        sbc hl,de               ; (the view's last before the row's first: C)
-        pop hl
-        jr c,prw2
-        pop de
-        inc e
-        push de
-prw2:
-        pop de
-        ld bc,-16
-        add hl,bc
-        ld a,(PMB+4)
-        dec a
-        ld (PMB+4),a
-        jr nz,prw1
-        ex de,hl
+        jr prr3
+prr4:                           ; HL = the first's bit
+        ld bc,0
+prr5:
+        ld a,c
+        or l
+        ld c,a
+        ld a,b
+        or h
+        ld b,a
+        add hl,hl
+        dec e
+        jr nz,prr5
+        ld h,b
+        ld l,c
         res 6,l                 ; (row 40)
+        ret
+prw_r:                          ; HL = a map line: A = its row - 34 (FFh above row 34, 13 under row 46)
+        srl h
+        rr l
+        srl h
+        rr l
+        srl h
+        rr l
+        srl h
+        rr l
+        ld a,h
+        or a
+        jr nz,prw_big
+        ld a,l
+        sub 34
+        jr c,prw_up
+        cp 13
+        ret c
+prw_big:
+        ld a,13
+        ret
+prw_up:
+        ld a,0FFh
         ret
 
 pm_in:                          ; C = a column, HL -> a first and a last column: C when outside them
@@ -409,10 +438,10 @@ pk2:
         push bc
         call pm_bit
         pop bc
-        jr z,pk_skip
+        jp z,pk_skip
         ld a,d                  ; (a cap's rows: from the cap's row down)
         cp 0FFh
-        jr z,pk3
+        jr z,pk2c
         push de
         call pm_ixy             ; (the higher of the y drawn, if any, and the job's: the old cap's rows too)
         ld hl,(PMJ+1)
@@ -442,6 +471,17 @@ pk2a:
         add a,34                ; (this row)
         cp h                    ; (the cap's: (y - 118) / 16)
         jr c,pk_skip
+        jr pk3
+pk2c:                           ; (F7t3d) rows 41-46: none under the press's bottom (its y, and the y drawn if any):
+        push bc                 ; no part of it lies there, the tiles shown are its picture (the first sweep of a
+        push de                 ; press just spawned at its top, y 671, drew rows 42-46 for nothing: the lag after
+        ld a,c                  ; it first appears)
+        sub b
+        add a,e
+        call pk_low
+        pop de
+        pop bc
+        jp c,pk_end
 pk3:
         ld a,c                  ; the band: this row, and the next if swept and in the group
         sub b
@@ -500,6 +540,32 @@ pk_end:
         ld a,18
         ld (PMJ+12),a
         or a
+        ret
+
+pk_low:                         ; (F7t3d) A = a row index (row 34 + A): C when its first line lies under the press's
+        add a,34                ; bottom (the larger of PMJ's y and the y drawn, if any; IY: its state)
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        push hl
+        ld hl,(PMJ+1)
+        ld a,(iy+2)
+        or a
+        jr z,pkl1
+        ld e,(iy+0)
+        ld d,(iy+1)
+        or a
+        sbc hl,de
+        add hl,de
+        jr nc,pkl1
+        ex de,hl
+pkl1:
+        pop de
+        or a
+        sbc hl,de               ; (C: the bottom above the row's first line)
         ret
 
 pb_span:                        ; DE, BC = a part's first line and past its last from y: PMB = the lines from the
