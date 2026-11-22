@@ -5848,3 +5848,20 @@ and both are in test121:
   - checkframe made to read the tables from them;
   - test122's candidate.
   It has the lane's priority.
+
+**F7t3f ENDED without a run (2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t3f.md; about 137 tool
+uses. The branch is f7t3f, at 4403ce3. The agent never got the lane: F7t1f held it for about an hour, and HF1 took
+priority.
+- **The kill's fault** (V from F7t3e's dumps):
+  - a moving grenade takes every tick's job, so the press's last explosion stood 200+ ticks;
+  - the rollers' cells waited, and held cr_jk;
+  - checkframe dropped the gantry's mask in state 5.
+  - Built, not run: a waiting explosion goes before the grenades; a gone press redraws every cell it drew; checkframe
+    follows.
+  - I: the starvation is older and can hit maps 1-2. FAR has 3 bytes free there.
+- **The one-frame misses:**
+  - a press never drawn skips tk_x (V9938) and v58_need's margin (V9958). Built, not run.
+  - The FS-A1GT's 18 px is diagnosed: press 1's first sweep takes 8 ticks.
+- **The crush** matches the arcade (V): energy 34 → 0, a life lost.
+- **Next, F7t3g, after HF1:** run chain1.tcl (the kill, the four machines), the FS-A1GT's sweep, then into the game.
+- **The lane is the bottleneck:** agents now wait for an hour or more. While HF1 runs, no new lane agent starts.
