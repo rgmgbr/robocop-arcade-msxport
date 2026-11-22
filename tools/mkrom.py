@@ -133,8 +133,6 @@ SD_GROUND = {6: (16, 16), 7: (16, 16), 0x0B: (16, 16), 0x0C: (12, 24)}   # groun
 PB_LEN = 16                     # a scenery piece's record (msx/pieces.asm PB_*)
 PC_VMAX = 5                     # the pieces a view may hold (msx/ram.inc PC_VMAX)
 PC_FF = 16                      # the FFh bytes before a pieces' blob (msx/pieces.asm pq_ff)
-MS_OWN = (0, 8, 10)             # (F10a) a map 2-7's own palette entries (option A): mapset.inc keeps them by map, the
-                                # rest once (ms_core; msx/far4.asm x_map_set, ms_own's offsets)
 
 
 def pieces_blob(path: Path) -> bytes:
@@ -708,22 +706,8 @@ def main(argv: list[str]) -> int:
         recs = sp.read_bytes() if sp.exists() else b""
         two = any(recs[k] == 0x02 and recs[k + 10] == 8 for k in range(0, len(recs), spawnlist.SPAWN_LEN))
         ms.append(f"        db {1 | (2 if two else 0)}\n        dw ms_pal{num}")
-        graded = [list(grade_pal(raw, g)) for g in range(len(GRADES))]
-        if not pals:                            # (F10a: FAR4's room) the first map's grades are the shared
-            pals.append("ms_core:  ; maps 2-7's shared entries under each grade (map "     # entries' (all but 0,
-                        f"{num}'s; tools/msxgrade.py, from {mp.name})\n"                     # 8 and 10: m27.py
-                        + "".join("        db " + ",".join(str(b) for b in gp) + "\n" for gp in graded))   # option A)
-            core = graded
-        bad = [(g, k) for g in range(len(GRADES)) for k in range(32)
-               if k // 2 not in MS_OWN and graded[g][k] != core[g][k]]
-        if bad:
-            print(f"map {num}'s palette: graded entries {sorted({k // 2 for _, k in bad})} differ from ms_core's",
-                  file=sys.stderr)
-            return 1
-        pals.append(f"ms_pal{num}:  ; map {num}'s entries {', '.join(map(str, MS_OWN))} under each grade, entry by "
-                    f"entry (tools/msxgrade.py, from {mp.name})\n        db "
-                    + ",".join(str(graded[g][2 * e + i]) for e in MS_OWN for g in range(len(GRADES)) for i in (0, 1))
-                    + "\n")
+        pals.append(f"ms_pal{num}:  ; map {num}'s 16 colours under each grade (tools/msxgrade.py, from {mp.name})\n"
+                    + "".join("        db " + ",".join(str(b) for b in grade_pal(raw, g)) + "\n" for g in range(len(GRADES))))
     ms += pals
     # each map's tune: stage_tune_table $3BC4 by map ($33 maps 1, 3, 5; $35 maps 2, 4, 6; $37 map 7) as
     # the MSX's numbers (tools/msxmusic.py MUSIC + MUSIC_MAPS: tune 1 $33, 6 $35, 7 $37); the clock ($2348)
