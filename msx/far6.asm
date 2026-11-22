@@ -163,7 +163,7 @@ x_ty_spawn:                     ; (en_spawn's end, IX -> its record at 8000h, B 
 ; --- type $01 on map 2's rules (F5's b1; docs/F5_DESIGN.md 7.5; MAP2_TRUTH.md 4.3, 7.6): o1_maps by map
 ; 1-7 (1: o1_new; maps 3 and 5 keep stage 1's ways until their own steps)
 o1_maps:
-        db 0, 1, 0, 1, 0, 0, 0          ; (F7a: map 4 on map 2's rules)
+        db 0, 1, 0, 1, 0, 1, 0          ; (F7a: map 4 on map 2's rules; M6a: map 6, its doorways' thugs)
 x_ty_o1s:                       ; (en_spawn, IX -> its record at 8000h) a first action FFh (a doorway, +$18)
         ld a,(o1_new)           ; with its wait (+$1A's low byte, +$1B) as its action and ticks
         or a
@@ -1787,7 +1787,7 @@ td_2b:
         db 6,1, 7,5, 8,16, 0FFh,0FFh
         else
 ty_maps:                        ; by map 1-7: its (type, record index + 1) pairs, 0 the end (map 2: the
-        dw ty_m0, ty_m2, ty_m0, ty_m4, ty_m0, ty_m0, ty_m0      ; hostage pairs, F5's b2; map 4 the same
+        dw ty_m0, ty_m2, ty_m0, ty_m4, ty_m0, ty_m6, ty_m0      ; hostage pairs, F5's b2; map 4 the same
                                                                 ; types, F7a, and the sniper, F7c)
 ty_m0:
         db 0
@@ -1795,6 +1795,8 @@ ty_m2:
         db 003h, 1, 004h, 2, 009h, 3, 0
 ty_m4:                          ; (F7c) map 4: map 2's types and the rifle sniper; (F7g) the jet-pack troopers, the
         db 003h, 1, 004h, 2, 009h, 3, 00Fh, 4, 008h, 5, 012h, 6, 0      ; junk slab
+ty_m6:                          ; (M6a) map 6: the rifle sniper (its record 17 at (607, 1247), F7c's type); its own types
+        db 00Fh, 4, 0           ; come with M6b ($1F, $1C, $17, $18, $11: not queued until then, sp_slot)
 ty_rp:                          ; the records by index (TR_*)
         dw tr_03, tr_04, tr_09, tr_0f, tr_08, tr_12
         endif
