@@ -4894,3 +4894,15 @@ differs from main's 9aa3f1a5 only in bank 58 (FAR12, map 4's end), so the f7h6 r
   FAR_AT+42): it takes its return address off the stack before the clear zeroes the stack's own bytes, and jumps
   back. 36 bytes. The fixed code, with robo_rows': product 16,303, CHEAT=1 16,322, CHEAT=1 INVULN=1 16,326 bytes of
   16,384 (from 16,359, 16,378 and 16,382); FAR2 146 bytes free (from 199).
+- The cadence: unchanged. x_cad_set (msx/far2.asm) is bistable where a one-tick picture takes 3 VBLs and a two-tick
+  one 4: one tick stays (3 under 4), two stay (4 from CAD_DOWN). In map 3's last tenth on the Expert (F7s2's
+  e_r3/e_n3 course) F7s2's base kept two ticks (29.8 ticks/s, 15.1 pictures/s) and main's faster pictures one (20.9,
+  19.6). Two ticks after a one-tick picture of 3 VBLs held that tenth's pace (the course 49.38 to 47.93 s) but drew
+  fewer pictures where the base drew them: map 1's opening on the HB-F1XDJ 20.0 to 17.9 pictures/s, map 4's street on
+  the Expert 13.29 to 12.49 ticks/s and 10.03 to 9.18 pictures/s (more holds). The same rule only while cam_step is
+  0 never reached that tenth. The trade cannot be had (build/f7s3/lab/verdicts.txt).
+- The gate (build/f7s3/gate, against ref_f7s2): FAIL, 22 PASS, 3 FAIL, 5 parted, judged: every frames row exact, the
+  front byte for byte, the same logic on e_n3, e_n5, x_n3; partings at known VDP gates (ex_str, bm_on, fo_free);
+  speed, holds and stops are the timed scenes' other courses. The pace to the last shared tick: Expert +0.5 (slower
+  only after its parting), -0.9, -0.1, -1.8 %; HB-F1XDJ -0.5, -0.6, +0.4, -0.7 % (maps 1, 2, 3, 5). Reference
+  candidate build/f7s3/gate/ref_candidate.tsv. Builds (TAG=93): product 5995200c..., cheat build (a1c) a24d1b7f....
