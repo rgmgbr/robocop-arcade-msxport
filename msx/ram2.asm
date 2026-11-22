@@ -65,10 +65,6 @@ xer_go:
         ret z
         ld hl,(db_own0)         ; slot 0 (or the hostage, when she drew through its block: en_update)
         ld de,db_blk
-        call xer_one
-        ret z
-        jp edge10               ; (F7t3a) msx/far10.asm x_edge10 (FAR10 mapped: x_flg10's): an enemy at the
-                                ; view's edge gives way (slot 1's first)
 xer_one:                        ; HL -> a slot's block, DE -> its draw block: Z when it gave way
         ld a,(hl)
         or a
