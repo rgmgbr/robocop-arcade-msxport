@@ -5179,3 +5179,21 @@ parallelises all it can.
   - F8a: map 3's palette and its front scenery;
   - F10a: map 5's palette, solids and animation;
   - LK67: previews of maps 6 and 7, their robots, $2D and the ending.
+
+**LK67 MERGED (9f0ef9d, 2026-11-22, the main thread).** `make look67` makes the previews (report:
+build/archive/m2/lk/lk67.md, about 90 calls).
+- **Map 6's palette:** option (a) is recommended; (b) turns the shafts' dark green to grey.
+- **The robots:**
+  - $2C reuses map 1's ED-209 set through a colour table at load time, at no extra banks;
+  - $2A needs its own olive set, 4 banks a facing at 80 %;
+  - $2D's frames are $2A's records.
+  - Map 5's $2D and map 7's president take a fight colour in entry 8, from the boss point: 021 and 123.
+- **The ending's picture:** the tile route matches MAME pixel for pixel, and the credits decode all 169 rows.
+  - The main thread held the 16-colour preview back. RoboCop's helmet greys fall to black and one dark grey. F13a
+    must give the helmet 3-4 greys before it goes to the user.
+- **Sent to the user** (build/msx/ROBOCOP_ARCADE_preview_*.png):
+  - map 6's scenery under (a) and (b);
+  - map 6's robots at 80 % and 2/3;
+  - $2D with and without its fight green;
+  - $25;
+  - $27 and $28.
