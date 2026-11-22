@@ -630,7 +630,7 @@ VF_DN:     equ 8                ;   from the page shown before the van's flip (v
 vf_dn:     equ tc_slot+64+209   ;   the rectangles in VF_DL (VF_DN at most: the last one grows to hold more)
 VN_WO:     equ VN_PS+3          ;   (b6b) the street slot's passenger: the ticks left of its way out (msx/van.asm x_vb_run)
 AR_ST:     equ VN_PS+2          ; (F7h4) map 4's end, the arrest (msx/far12.asm), in the boss set's RAM (B4+202, 0 from
-                                ;   msx/boss4.asm b4_init): its state, 0 not begun (msx/boss4.asm bt_on: the clear's tick)
+                                ;   msx/boss4.asm b4_init): its state, 0 not begun (msx/boss4.asm hs_on: the clear's tick)
 AR_AN:     equ VN_PS+4          ;   B4+204: $29's frame count (a frame every 5 ticks)
 AR_TD:     equ VN_PS+5          ;   B4+205: the dialogue's steps done (talk_type's ticks)
 AR_T0:     equ VN_PS+6          ;   B4+206, word: clr_vt at the dialogue's start
@@ -905,6 +905,26 @@ PC_T4:     equ PC_RP+8
         if (H_BLK+SDO_DF+10 > MAPRAM+512) | (PAL_RAM+SDR_PC+PC_LEN > BITREV)
         error "msx/ram.inc: the solids' state past C1FFh, or their tables past BITREV"
         endif
+; (F13b) BEST PLAYERS, kept from power-on (msx/far15.asm): in the BIOS's KBUF (F41Fh-F55Ch, BASIC's crunch buffer; no
+; BASIC runs once the cartridge has started, and no BIOS routine the game calls uses it), above restart's clear
+; (C000h-F37Fh). msx/far15.asm bt_valid checks its signature and sum at each use: random power-on RAM, or a BIOS that
+; wrote it, gives the ROM's defaults.
+BT_RAM:    equ 0F41Fh
+hs_tab:    equ BT_RAM          ; the arcade's $FF8ED8: 10 records of 16 bytes, rank 1 first: name 8, score 4 (BCD, highest
+                               ; first), RD a word (the map, $FFB218; 8: "AL"), the play time's minutes and seconds (BCD)
+hs_sig:    equ BT_RAM+160      ; BT_SIG (a word) when valid, then the 160 bytes' sum (a word)
+hs_sum:    equ BT_RAM+162
+hs_on:     equ BT_RAM+164      ; 1: the play time runs (msx/sound.asm bt_vbl, at every VBL)
+hs_acc:    equ BT_RAM+165      ; the arcade's frames x 256 into the second (a word: 58 x 256 a second)
+hs_sec:    equ BT_RAM+167      ; the play time ($FFB21C, $FFB21B): seconds, minutes, BCD (hs_sec first: one word)
+hs_min:    equ BT_RAM+168
+hs_rank:   equ BT_RAM+169      ; the new record's rank (0-9), for the entry after restart
+hs_rd:     equ BT_RAM+170      ; its RD
+BT_END:    equ BT_RAM+171
+        if BT_END > 0F55Dh
+        error "msx/ram.inc: BEST PLAYERS past KBUF"
+        endif
+
 ; The stack (msx/equ.inc STK_TOP, F5's b4c): from restart on under the interrupt routine, CE52h-CFCEh. Up to
 ; b4c it began at F380h, over these variables: its deepest calls (the HB-F1XDJ's BIOS interrupt routine in
 ; a set-up's IM 1, under col_now's tile loads: 92 bytes) wrote F324h-F327h, the hold's last four bytes.
