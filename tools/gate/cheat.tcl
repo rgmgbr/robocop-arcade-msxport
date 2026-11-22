@@ -12,7 +12,9 @@
 #      later;
 #   3.7 map 3 in play: F5 tapped 2.2 s later (as before the bonus);
 #   4  map 5 in play: a walk for 5 s, a dump at +3 s, F5 tapped at +7 s (the last map: the title);
-#   5  the title for 4 s: the attack key (a new game);
+#   5  the title for 4 s: the attack key (a new game). (INT2) The title is st_map 0 held for 4 s with front_mode not 4:
+#      st_map passes 0 before the ending (ROOM1's x_ch race), and the ending's qualifying score brings F13b's
+#      name entry (front_mode 4, st_map 0), which the chain lets run out (its TIME) instead of pressing in it;
 #   6  map 1 in play again: a dump at +3 s, the end at +6 s.
 # OUT/TAG_cheat.txt: a state line every 0.25 s (the round, the map, flow, his energy, lives and state,
 # the clock, ck_arm, ED-209's phase, r_hurt, demo, mus_q, t_run, the accesses too fast so far) and
@@ -110,10 +112,10 @@ proc ch_poll {} {
                 ch_f5 7.0 7.15
                 after time 7.1 {set ::ch_step 5; set ::ch_t0 -1}
             } }
-        5 { if {[B st_map] == 0} {
+        5 { if {[B st_map] == 0 && [B front_mode] != 4} {
                 if {$::ch_t0 < 0} { set ::ch_t0 $now; ch_note "the title" }
                 if {$now - $::ch_t0 >= 4.0} { rg_keys {0.05 A 0.35 -}; ch_note "A"; set ::ch_step 6 }
-            } }
+            } elseif {$::ch_t0 >= 0} { set ::ch_t0 -1; ch_note "not the title yet: st_map [B st_map], front_mode [B front_mode]" } }
         6 { if {[ch_inplay 1]} {
                 ch_note "map 1 in play again"; set ::ch_step 7
                 gt_dump_shown 3.0 ${::gt_tag}_m1b
