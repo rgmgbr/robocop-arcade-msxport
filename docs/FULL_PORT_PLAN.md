@@ -5144,3 +5144,38 @@ holds, stops: the new cadence), 4 parted at known VDP gates (bm_on: e_n1, x_n1, 
 and 5 included; the palette by map PASS; e_n5 the same as the base over every tick. Map 5's parting at tick 509 in
 F7t1b's gate does not come from the maps (F7t1b's base and f7t1 had the same tree): f7t1's code stays the suspect, to be
 run again on a base with maps.json. tools/gate/ref_f7u_omsx22.tsv is this run's reference (README, step 8).
+
+**F7u MERGED (d238fdf, 2026-11-22, the main thread).** The report is build/archive/m2/f7/f7u.md; the step took about
+171 tool uses.
+- **The base's three faults, all fixed:**
+  - No make target wrote maps.json, so a regenerated tree had no camera locks and no lift. That, not the cadence,
+    was the Expert's map 2 at −20 %.
+  - Maps 3 and 5 now convert against stage1.pal, with their police car.
+  - FAR2 had overrun by 30 bytes.
+- **The cadence:** a tick per 2 VBLs, with the odd VBL carried, under the caps.
+  - The pace went up 0 to 27 % on maps 1-5 of the four machines; the C-BIOS MSX2+'s map 1 went down 2 %.
+  - Pictures a second went down by up to 25 %. The longest gap was worse on 5 of 20 runs, by up to 7 VBLs.
+  - The main thread keeps it: it is D2's own rule, a slow machine keeping the game's pace with fewer pictures. The
+    user's test notes will say so.
+- **The gate's new reference** is tools/gate/ref_f7u_omsx22.tsv: 23 PASS, and 3 FAIL from the cadence.
+- **Map 5's parting at tick 509** does not come from the new maps. f7t1's code stays the suspect.
+
+**The user's order (2026-11-22): "Vamos acelerar o port sem perder qualidade: a ideia é finalizar tudo até amanhã.
+Você tem orçamento".** The main thread's answer: the whole port by tomorrow is not realistic with today's quality. It
+parallelises all it can.
+- **Dossiers** (docs/dossiers/, 4958fc1): six research agents, each checked by a second reader against REA and MAME.
+  - They cover map 4's rest, maps 3, 5, 6 and 7, and the second bonus round with the ending.
+  - The readers found 2-10 wrong claims in each and corrected them in place.
+  - The estimates: map 4's rest about 430 calls, map 3 about 510, map 5 about 620, map 6 about 480, map 7 about 470,
+    the bonus round, the ending and the release about 320-430.
+- **One openMSX lane:** tools/emulock.py (505395b) lets parallel agents share msx_local_*. AGENT_RULES.md has a new
+  section, "## Parallel agents". The rules there:
+  - REA is shared, and no agent opens or closes its binary;
+  - agents write no plan entries;
+  - the main thread runs integration gates.
+- **Running in parallel,** each in its own clone (briefs in build/archive/m2/f7, f8, f10 and lk):
+  - F7t1c: the rollers without tears, map 5's parting, the magnet built;
+  - F7t2a: the car-lift press $1A;
+  - F8a: map 3's palette and its front scenery;
+  - F10a: map 5's palette, solids and animation;
+  - LK67: previews of maps 6 and 7, their robots, $2D and the ending.
