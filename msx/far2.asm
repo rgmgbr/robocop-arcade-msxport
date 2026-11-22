@@ -209,18 +209,15 @@ fgd4:                           ; (F7t2b: the sprites stay, fx_close takes their
         ld b,2
         call fx_waitn
         call stage_award
-fg_next:                        ; the next round (round_table): round 3's bonus round (F6: msx/far9.asm, the
-        ld hl,st_round          ; front's mode 3), round 6's, the ending or a map not converted yet passed over
-        inc (hl)                ; for now (the title after the last); a map through restart, the score, lives
-        ld a,(hl)               ; and round carried (st_carry)
+fg_next:                        ; the next round (round_table): rounds 3 and 6, the bonus rounds (F6, F9:
+        ld hl,st_round          ; msx/far9.asm, the front's mode 3), the ending, or a map not converted yet passed
+        inc (hl)                ; over for now (the title after the last); a map through restart, the score,
+        ld a,(hl)               ; lives and round carried (st_carry)
         cp 11
         jp nc,fx_restart
         call round_map
-        inc a
-        jr nz,fgn0
-        ld a,(st_round)
-        cp 3
-        jr nz,fg_next
+        inc a                   ; (F9) map FFh: rounds 3 and 6 only (round_table $3EE2), both the same bonus
+        jr nz,fgn0              ; round, round 3's code and data (the arcade's $12B2E reads no round byte)
 fgn_b:
         ld a,3
         jr fgn_go
@@ -240,9 +237,9 @@ fgn1:
         or a
         jr z,fg_next
         ld a,2                  ; (the front's mode 2: the next round)
-fgn_go:
-        push af
-        ld hl,score
+fgn_go:                         ; (not yet, the user's answer awaited: the arcade also carries the energy and
+        push af                 ; the maximum here, $3BF8 $FFB242/3 -> $FFB219/A, and the POWER bar grows with
+        ld hl,score             ; the maximum: two more st_carry bytes, docs/dossiers/F9F13_bonus2_ending.md)
         ld de,st_carry
         ld bc,4
         ldir
