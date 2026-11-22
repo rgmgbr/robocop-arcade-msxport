@@ -5574,3 +5574,24 @@ tool uses. The branch is f7t3a, at d7a976a: f7t2a3, f7t1e and main merged.
   - $3D not heard;
   - TIME's row sits 6 lines lower than the arcade's (a look question).
 - **Not yet built together:** main now joins F13b, F8s and the V9958 fix. The next integration gate covers them.
+
+**ROOM1 ENDED (2026-11-22, the main thread).** The report is build/archive/m2/room/room1.md; about 178 tool uses. The
+branch is room1, at e9a872e.
+- **The merge:** f7t3a and F8s merged into it. The presses and the magnets tick only in lab 85; the sniper's drop is on
+  in every build.
+- **A general far call:** fx_far in msx/isr.asm, 11 bytes of fixed code, about 250 T. It nests, and switches through
+  mapa.
+- **The moves:**
+  - FAR18 (bank 232): bud_far.asm, fojob.asm, m1far.asm;
+  - FAR19 (bank 233): cold_far.asm and FAR10's map-start pictures.
+  - Free now: FAR4 1,981 bytes, FAR5 2,181, FAR10 2,424.
+  - FAR11 is still full: boss4.asm cannot be split cheaply.
+  - The fixed code is 16,315 bytes.
+- **The proof:**
+  - every frame exact;
+  - same logic, apart from the known gates;
+  - the pace −0.71 % to +0.64 %.
+  - The speed rows fail against ref_f8s from f7t3a's merge itself.
+  - Its reference is ref_room1_omsx22.
+- **The merge into main stopped** on conflicts with F13b's FAR15, in the Makefile and mkrom.py. INT2 does it, with the
+  integration gate and BEST PLAYERS' checks.
