@@ -352,8 +352,10 @@ rs_b32:
         call budget             ; the projectiles' tiers, the pairs the characters' 8 or the table's 32 cut
         call feed_step
 rs_room:
-        ld ix,r_nb              ; the room for the enemies' rows: the table's 32 less the tag, his rows and
-        call rows_sum           ; the marker's (the budget keeps within it; never more than fits)
+        ld a,(n_robo)           ; the room for the enemies' rows: the table's 32 less the tag, his rows and
+                                ; the marker's (the budget keeps within it; never more than fits). F8a2: his
+                                ; rows in sat_buf (n_robo, as bud32 counts them), not his record's bands: a row
+                                ; off the plane takes no entry (robo_rows rr_hide)
         ld hl,mk_n
         add a,(hl)
         add a,SPR0
@@ -611,6 +613,7 @@ rr_x:
         ld (hl),d
         inc hl
         exx
+rr_nx:
         ld a,c
         add a,4
         ld c,a
@@ -653,12 +656,14 @@ rr_edge:                        ; (robo_rows) 256 on or far left: hidden; -32..-
         add a,32
         ld d,080h
         jr rr_x
-rr_hide:
-        exx
-        ld a,(hide_y)
-        ld (de),a
-        exx
-        xor a                   ; x 0, no EC bit
-        ld d,a
-        jr rr_x
+rr_hide:                        ; (F8a2) off the plane: no row at all, his count one less. A hidden row (y hide_y)
+        exx                     ; took one of the table's 32 for nothing: with a street thug and a gunman beside
+        inc hl                  ; him at the plane's edge every pair of theirs was cut and the thug's last row,
+        inc hl                  ; his boot, still lost (map 3's stairs, x_w3 tick 882). Its pattern slot stays
+        inc hl                  ; the entry's (C), so his rows keep their patterns; row_src follows sat_buf;
+        inc hl                  ; msx/far10.asm x_tip10 finds the tip's row by its pattern
+        ld a,(n_robo)
+        dec a
+        ld (n_robo),a
+        jr rr_nx
 
