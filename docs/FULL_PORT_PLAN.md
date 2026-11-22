@@ -5376,3 +5376,21 @@ uses. The Makefile conflict was resolved by keeping both sides.
   - The cheat builds reach round 10 with F3 held while pressing F5.
 - **The preview went to the user:** build/msx/ROBOCOP_ARCADE_preview_ending.png.
 - **INT1 launched** (build/archive/m2/int/BRIEF_int1.md): the integration gate over the rollers and the ending.
+
+**F8a2 ENDED, unfinished (2026-11-22, the main thread).** The report is build/archive/m2/f8/f8a2.md; about 154 tool
+uses. The branch is f8a2, at 26f14f5.
+- **The boot glitch at t882 was not a mask** (V). The sprite table's 32 entries were full: RoboCop's 3 off-screen rows
+  took entries.
+  - They now take none, and the enemies' room counts only the rows he uses.
+  - Every stair walk is exact: 359 of 359 on the HB-F1XDJ, 372 of 372 on the Expert.
+  - This changes robosprites for every map, so the integration gate must cover it when f8a merges.
+- **The masks' cost** (V): a span test by shape cut map 3's loss from 11.6 % to 9.8 % on the Expert. The HB-F1XDJ
+  stays at 12.8 %, against the target of 3 %. Maps 1, 2 and 5 are within 1 %.
+- **Open:**
+  - the Expert's m3t replay is 190 px wrong at tick 236, where F8a's build was exact;
+  - the flights need a walked course;
+  - the car has not been compared with MAME;
+  - same logic has not been run with trram.
+- **Next, F8a3** (an owner-level span reject, and the span test where several pieces are near), after map 4's magnet
+  and press: map 4 comes first.
+- **F7t1e launched** (BRIEF_f7t1e.md): map 4's magnet, built.
