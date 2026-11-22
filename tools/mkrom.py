@@ -378,7 +378,7 @@ def strips(til: bytes) -> bytes:
 def far_name(path, n: int) -> str:
     """A far bank's name: FARk for msx/fark.asm (F13b: FAR15 holds its name on a branch without FAR14), else
     FAR<its place in the --far list> (FAR, FAR2, ...)."""
-    m = re.fullmatch(r"far(\d+)", Path(path).stem)
+    m = re.fullmatch(r"far(\d+)", Path(path).stem) if path is not None else None     # (ROOM1's "-": by place)
     return f"FAR{m.group(1)}" if m else ("FAR" if n == 0 else f"FAR{n + 1}")
 
 
