@@ -275,6 +275,16 @@ sbw1:
         ld d,0
         ld iy,SB_W
         add iy,de               ; IY -> its wanted entry
+        ld a,(ed_job)           ; (F8b2) a slab the job under way moves keeps the job's wanted picture until the job's
+        cp SB_JOB               ; end (sb_done makes it the one drawn): taken anew each tick, it recorded as drawn a
+        jr nz,sbw1a             ; place the job never drew, and the next job left the picture drawn behind (the walks'
+        pop af                  ; trails)
+        push af
+        call sb_bit
+        ld hl,SBJ_M
+        and (hl)
+        jr nz,sbw2
+sbw1a:
         ld (iy+0),0FFh
         ld (iy+1),0FFh
         pop af
@@ -824,12 +834,12 @@ sbs_one:
         jp z,sbs_cp1
         dec a
         jp z,sbs_cp0
-        xor a                   ; 4: the end (its last copy done)
-        ld (ed_job),a
+        call sb_done            ; 4: the end (its last copy done): (F8b2) the pictures' state first, then the job's end, so
+        xor a                   ; that no VBL between them sees the new pictures with no job and the old state (the
+        ld (ed_job),a           ; HB-F1XDJ's walk, tick 224: the slab 3 px off its drawn place in RAM)
         ld a,FAR5_BANK
         ld hl,bpout5
         call fx_far
-        call sb_done
         jp sb_region
 sbs_next:
         ld hl,SBJ_ST
