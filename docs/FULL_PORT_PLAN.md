@@ -5197,3 +5197,13 @@ build/archive/m2/lk/lk67.md, about 90 calls).
   - $2D with and without its fight green;
   - $25;
   - $27 and $28.
+
+**The user's rule on the robots' size (2026-11-22): "Lembre-se que os ed-209 deve obedecer a regra de tamanho que ja foi
+feito no mapa 1".**
+- Every ED-209 is drawn at 80 %, as map 1's (the user's choice of 2026-11-09):
+  - map 5's $2D;
+  - map 6's $2A v2 and $2C v2;
+  - map 7's $25.
+- This answers section 5's question 11, and question 10 for map 6: both robots at 80 % on every machine. On the V9938
+  that means one frame slot each; F11 must keep any lag out of their walk.
+- The 2/3 and 100 % options are dropped.
