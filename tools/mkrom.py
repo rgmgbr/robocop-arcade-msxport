@@ -61,6 +61,7 @@ from __future__ import annotations
 import json
 import struct
 import subprocess
+import re
 import sys
 from pathlib import Path
 
@@ -374,6 +375,13 @@ def strips(til: bytes) -> bytes:
     return bytes(out)
 
 
+def far_name(path, n: int) -> str:
+    """A far bank's name: FARk for msx/fark.asm (F13b: FAR15 holds its name on a branch without FAR14), else
+    FAR<its place in the --far list> (FAR, FAR2, ...)."""
+    m = re.fullmatch(r"far(\d+)", Path(path).stem) if path else None     # (ROOM1: None, a reserved bank)
+    return f"FAR{m.group(1)}" if m else ("FAR" if n == 0 else f"FAR{n + 1}")
+
+
 def main(argv: list[str]) -> int:
     tag = 0
     if "--tag" in argv:
@@ -674,6 +682,10 @@ def main(argv: list[str]) -> int:
             nb += 1
         far_banks.append(nb)
         nb += 1
+    far_names = [far_name(f, n) for n, f in enumerate(fars)]     # (INT2) a farK.asm named by its file must not
+    if len(set(far_names)) != len(far_names):                  # take another bank's name by its place
+        print(f"two far banks with one name: {' '.join(far_names)}", file=sys.stderr)
+        return 1
     if far_banks and max(far_banks) > 254:
         print(f"the far banks reach bank {max(far_banks)}: past 2 MB less the guard's bank", file=sys.stderr)
         return 1
@@ -865,7 +877,7 @@ def main(argv: list[str]) -> int:
         f"TAG_BG:     equ {lightest_darkest(pal)[1]}",
         f"RAM2_BANK:  equ {ram2_bank}",
         f"FAR_BANK:   equ {far_bank}",
-    ] + [f"FAR{n + 1}_BANK:  equ {far_banks[n]}" for n in range(1, len(fars))] + [
+    ] + [f"{far_name(f, n)}_BANK:  equ {far_banks[n]}" for n, f in enumerate(fars) if n] + [
         f"SFX_BANK:   equ {SFX_BANK}",
         f"SPD_S3B:    equ {spd_s3b}            ; (F7h1) state 3's first head (0: none; msx/st3.asm)",
         f"SPD_W3B:    equ {spd_w3b}            ; (F7r) the rifle's head (0: none; msx/robosprites.asm)",

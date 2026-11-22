@@ -5555,3 +5555,120 @@ tool uses. The branch is f7t3a, at d7a976a: f7t2a3, f7t1e and main merged.
   - the speed rows on courses that drift 2 px apart in map 1, since his edge rows cost less.
 - **The gate's new reference:** tools/gate/ref_f8s_omsx22.tsv (12fac19).
 - **FAR10 is full now** (8,192 bytes). ROOM1 merges main and splits it.
+
+**F13b MERGED (2026-11-22, the main thread).** The report is build/archive/m2/f13/f13b.md; about 160 tool uses.
+- **The table:** the arcade's 10 records sit in KBUF (F41Fh), out of restart's clear, with a signature and sum. Random
+  power-on RAM gives the ROM's defaults ($F0A).
+- **Play time:** counted in the arcade's 58-frame seconds.
+- **The name entry** ($1DEBA): front mode 4, after a qualifying GAME OVER and after the ending (nd_after). The row cycles
+  green, blue, white and yellow every 4 frames ($1E0EE).
+- **Tune $3D:** converted as tune 10; tunes 1-9 are byte-identical.
+- **The checks** (V):
+  - the entry "MSX" after the ending: 280,000, AL;
+  - a low score gives no entry; ranks are right over two games;
+  - the attract's rows decoded on the four machines;
+  - the title byte for byte.
+- **Open:**
+  - no dense dumps of the entry;
+  - +1.8 % play time over a 9.5-minute idle game;
+  - $3D not heard;
+  - TIME's row sits 6 lines lower than the arcade's (a look question).
+- **Not yet built together:** main now joins F13b, F8s and the V9958 fix. The next integration gate covers them.
+
+**ROOM1 ENDED (2026-11-22, the main thread).** The report is build/archive/m2/room/room1.md; about 178 tool uses. The
+branch is room1, at e9a872e.
+- **The merge:** f7t3a and F8s merged into it. The presses and the magnets tick only in lab 85; the sniper's drop is on
+  in every build.
+- **A general far call:** fx_far in msx/isr.asm, 11 bytes of fixed code, about 250 T. It nests, and switches through
+  mapa.
+- **The moves:**
+  - FAR18 (bank 232): bud_far.asm, fojob.asm, m1far.asm;
+  - FAR19 (bank 233): cold_far.asm and FAR10's map-start pictures.
+  - Free now: FAR4 1,981 bytes, FAR5 2,181, FAR10 2,424.
+  - FAR11 is still full: boss4.asm cannot be split cheaply.
+  - The fixed code is 16,315 bytes.
+- **The proof:**
+  - every frame exact;
+  - same logic, apart from the known gates;
+  - the pace −0.71 % to +0.64 %.
+  - The speed rows fail against ref_f8s from f7t3a's merge itself.
+  - Its reference is ref_room1_omsx22.
+- **The merge into main stopped** on conflicts with F13b's FAR15, in the Makefile and mkrom.py. INT2 does it, with the
+  integration gate and BEST PLAYERS' checks.
+
+**M6a ENDED, partly (2026-11-22, the main thread).** The report is build/archive/m2/f11/m6a.md; about 155 tool uses.
+The branch is m6a, at 77132c3 + room1.
+- **Map 6 is in the ROM:**
+  - MAPS 5 2 3 4 6 and M27MAPS 2,4,6, under palette (a);
+  - round 8 reaches it;
+  - the cheat route is F2 with F5.
+  - FAR2 was full, so mkrom now packs the lock tables. FAR2 has 16 bytes left.
+- **The camera** (V): no camera gate exists. The dossier's unknown 1 was a teleport in MAME's run.
+- **The lifts** (V): all six can be ridden, stopping at 1144, 1016, 888, 760, 632 and 488.
+  - **Their cage is not drawn:** it is opaque, 32 x 80, and often two are in view.
+  - The proposal, M6a2: an opaque-cage drawer in FAR21, using page 2's free lines from 144 on.
+- **The spawn list:** 14 of 82 records spawn. The 68 skipped wait for M6b: $1F x34, $1C x16, $11 x6, $17 x6, $18 x6.
+- **The checks:**
+  - checkframe 90 of 90 on the Expert and the HB-F1XDJ;
+  - 23.9 and 27.9 ticks a second;
+  - longest gaps 217 and 100 ms.
+- **Not merged:** invisible lifts must never reach a build. tools/gate/cheat.tcl must expect map 6 after map 5.
+- **F7t3b launched**, from room1: map 4's press and magnet drawn with the design that fits, and the nine-sprite line in
+  bud_far.asm.
+
+**F8a6 ENDED, ready to merge (2026-11-22, the main thread).** The report is build/archive/m2/f8/f8a6.md; about 125 tool
+uses. The branch f8a6 is at 4d5f037; f8a6grid is not to be merged.
+- **t236** (V): pq_own's restore loop left at the first dropped slot. A flag now lets the loop finish (PC_DROP).
+  m3t, m2kr and the m3f walks are exact on both machines.
+- **The world grid** (V) works, with its CHECK counter at 0, but it is 0.1-2.4 % slower than F8a5's analysis in every
+  form tried. Kept on f8a6grid only.
+- **The masks' cost** (V): map 3 runs 7.5 % (Expert) and 8.3 % (HB-F1XDJ) under the no-pieces control. Map 2 is
+  unchanged.
+- **The main thread's call:** map 3 keeps the arcade's layer order, with the stair flights in front, at this cost. It
+  goes to the user as a choice:
+  - the flights in front, as the arcade's, at about 8 % on map 3;
+  - or behind RoboCop, at no cost.
+- **Not walked yet:** flights e and f, and the car against MAME. F8b's full walks cover them.
+- **The merge:** INT2 was asked to take f8a6 into its integration gate, if that gate had not started.
+
+**INT2 MERGED (cd8c3fe, 2026-11-22, the main thread).** The report is build/archive/m2/int/int2.md; about 129 tool
+uses.
+- **ROOM1 is in main,** with F13b. The far list is FAR13, FAR14, FAR15 (real), FAR16 and FAR17 (reserved), FAR18 and
+  FAR19. mkrom now stops on two banks with one name.
+- **rom.inc** differs from ROOM1's only in BPD_*, and from F13b's only in the far banks.
+- **The gate** (V): every picture exact, the front byte for byte, the split, palette and timing checks pass.
+  - The speed rows fail on courses that drift. F13b's play-time counter adds about 120 T at each VBL (I).
+  - The partings are at the known gates.
+  - Map 2's sprite-cache keys differ, as in ROOM1.
+- **The cheat chain** took the ending's name entry for the title. cheat.tcl is fixed, and both chains pass.
+- **The gate's reference:** ref_int2_omsx22.
+- **An open fault, before any test build:** at the end of the name entry, the palette goes black from line 38 (Expert)
+  or 188 (HB-F1XDJ) of a shown frame.
+- **MAME's tunes capture** now includes $3D: the main thread copied F13b's into MAIN/build/mame/tunes. The old one is in
+  build/archive/mame_tunes_pre3d.
+- **INT3 launched:** map 3's look (f8a6) into main, with the gate.
+
+**F7t3b ENDED: the press drawn, not yet exact (2026-11-22, the main thread).** The report is
+build/archive/m2/f7/f7t3b.md; about 232 tool uses. The branch is f7t3b, at d4e23b2.
+- **The picture:** msx/pressvdp.asm, in FAR5, composes each band in page 3's scratch, in this order:
+  - the map's tiles;
+  - the moving part;
+  - the posts' cells over it, so the gantry stays in front.
+  `make m27press` makes the pictures, and FAR16 holds them and their loader. checkframe models the presses.
+- **Four engine bugs fixed** (V):
+  - IX and IY were not kept;
+  - map x and row were the arcade's minus 256;
+  - a chunk offset was overwritten;
+  - an empty chunk sent a 1,024-line command.
+- **Exact** (V): Expert 168 of 186, HB-F1XDJ 94 of 114. The rest differ in the press's region:
+  - the busy mask;
+  - a cap one line off on the Expert;
+  - 7-965 px on the HB-F1XDJ.
+- **The presses stay in lab 85.** FAR5 has 142 bytes left.
+- **F7t3c launched:**
+  - the busy mask;
+  - the differences;
+  - the four machines and the cost, then the gate lifted;
+  - the logic to FAR16;
+  - the magnet;
+  - the nine-sprite line.

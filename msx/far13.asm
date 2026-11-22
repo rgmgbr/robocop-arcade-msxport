@@ -270,10 +270,10 @@ nd_over:                        ; (state 6's end, the arcade's frame 4010) score
         ld de,score
         ld bc,4
         ldir
-nd_after:                       ; the arcade's next: the BEST PLAYERS entry (tune $3D; F13b's, from the carried
-        ld a,FAR2_BANK          ; score); until it is built, fg_next: round 11, the attract
-        ld hl,bn_fgnext         ; (msx/far2.asm's j_bn_fgnext)
-        jp far_go
+nd_after:                       ; the arcade's next: the BEST PLAYERS entry (F13b: msx/far15.asm bt_end, the score
+        ld a,FAR15_BANK         ; in score, RD "AL"; the record if it qualifies, its name entry, then the attract)
+        ld hl,bt_end
+        jp kb_map
 
 ; --- a step of $1C4C0's states (an arcade frame)
 nd_step:
