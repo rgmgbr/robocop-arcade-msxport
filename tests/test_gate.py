@@ -531,7 +531,8 @@ class RunTests(Base):
 
         def play(rnd, m, secs, f5=None, clock="2:59"):
             nonlocal t
-            rows.append("%.2f NOTE map %d in play" % (t, m) if m else "%.2f NOTE the title" % t)
+            if m != 255:                                    # (the bonus rounds: no note)
+                rows.append("%.2f NOTE map %d in play" % (t, m) if m else "%.2f NOTE the title" % t)
             for k in range(int(secs * 4)):
                 e = bad.get("energy", 40) if (m == 2 and k == 12) else 40
                 rows.append(st % (t, rnd, m, 0, e, clock, 1 if k == 9 else 0, bad.get("tf", 0) if m == 5 else 0))
@@ -543,6 +544,9 @@ class RunTests(Base):
                 t += 0.25
         play(1, 1, 5, f5=True, clock="0:00")
         play(2, 2, 5, f5=True)
+        play(3, 255, 2, f5=True)
+        if not bad.get("nob6"):
+            play(6, 255, 2, f5=True)
         play(7, 5, 5, f5=True)
         play(0, 0, 2)
         if not bad.get("short"):
@@ -553,7 +557,7 @@ class RunTests(Base):
         ok, _, text, out = cheat.run(self.lab, [self.cheat_log()], [1, 2, 5, 1])   # (its chain: the maps before F6, 1, 2, 5, 1)
         self.assertTrue(ok, out)
         self.assertIn("energy 40 and 3 lives throughout", text)
-        for bad in (dict(energy=28), dict(tf=2), dict(deaf=True), dict(short=True)):
+        for bad in (dict(energy=28), dict(tf=2), dict(deaf=True), dict(short=True), dict(nob6=True)):
             self.assertFalse(cheat.run(self.lab, [self.cheat_log(**bad)])[0], bad)
         self.assertFalse(cheat.run(self.lab, [self.cheat_log()], [1, 2, 3, 5, 1])[0])
 
