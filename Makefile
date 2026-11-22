@@ -15,7 +15,7 @@ MAXSECONDS ?= 120
 
 IMG := $(BUILD)/arcade
 
-.PHONY: set verify info snap map load scene profile frame stagepal bonus msxbonus proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike mark rom lab lab6 dasm images seeds test clean film mame walk walk2
+.PHONY: set verify info snap map load scene profile frame stagepal bonus msxbonus mapinfo proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike mark rom lab lab6 dasm images seeds test clean film mame walk walk2
 .PHONY: m27 m27pal m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27w3 m27drum m27van m27level m27rifle
 
 # A stage's joined play field for the MSX (tools/msxlevel.py; build/conv/stage<N>.til/.map/.pal/.png):
@@ -175,7 +175,12 @@ define SPAWN_MAP
 	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin --stage $(1) --inc $(BUILD)/rom/spawn$(1).inc --diff $(DIFF)
 
 endef
-rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx front film msxbonus talk
+# The maps' facts (tools/mapinfo.py, from the 68000 program): build/conv/maps.json, the camera's locks and the
+# lifts tools/mkrom.py builds (F7u: a tree regenerated with make had none, and mkrom built no locks and no lift).
+mapinfo: images
+	$(PYTHON) -I tools/mapinfo.py $(IMG)/maincpu.bin $(BUILD)/conv/maps.json
+
+rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx front film msxbonus talk mapinfo
 	@mkdir -p $(BUILD)/rom
 	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin DB28 --inc $(BUILD)/rom/spawn1.inc --diff $(DIFF)
 	$(foreach m,$(MAPS),$(call SPAWN_MAP,$(m)))

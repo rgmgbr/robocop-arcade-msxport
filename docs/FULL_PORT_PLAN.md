@@ -5110,3 +5110,12 @@ clean base first, then F7t1c (the rollers, map 5 and the magnet).
   - a cadence that holds the game's pace (the Expert's map 2 at −20 %), measured on the four machines;
   - the gate, and a new reference, ref_f7u.
 - **The budget:** about 120 calls.
+
+**F7u 1, the tree (2026-11-22).** Every conversion regenerated with make (SP/f7u/bt). Against test120's tree only
+stage3/5's files differ (the police car: .pal, .til, .map, .png, a new .anim, .anim58, .v58). But no make target wrote
+build/conv/maps.json (tools/mapinfo.py), and tools/mkrom.py read a missing one as "no map": the regenerated ROMs had no
+camera locks and no lift (F7t1b's base, abf5e01c, was such a build). Now `make mapinfo` (a prerequisite of rom) writes
+it, byte for byte test120's, and mkrom refuses to build without it. With the locks back, FAR2 was 30 bytes over (maps 3
+and 5's car data, 163 bytes): anim.inc keeps a light's phases once when both VDPs' bytes are the same (map 1's and map
+5's, 72 bytes); FAR2 8,150 bytes (test120 8,059). The base pair's rom.inc differs from test120's only in TAG and CAD_B4.
+probes.tcl cd_on and tools/gate/cadlog.py log and read the cadence, a line a pass of main.

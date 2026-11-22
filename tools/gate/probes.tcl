@@ -186,3 +186,32 @@ proc ps_tick {} {
  [format %.4f [machine_info time]] [expr {[debug read {VDP status regs} 2] & 1}] [uplevel #0 $::ps_mark] [B ED_PH] $p"}]} return
     after time $::ps_dt ps_tick
 }
+
+# cd_on T0 T1 (F7u): the cadence's log, a line each pass of main (msx/game.asm) from T0 to T1 s into TAG_cd.txt:
+# the time, the VBLs the pass took (cad_set's A), the ticks planned (tk_left after x_cad_set), the ticks run
+# (tk_n), the burst's end (P the plan run out, M tk_more's cut, F the flow, H tick held: no tick, no picture),
+# tk_x, b_state and cam_step at the end. tools/gate/cadlog.py reads it.
+proc cd_on {t0 t1} {
+    set ::cd_buf {}
+    set ::cd_pl 0
+    set ::cd_why H
+    set ::cd_st "0 0 0"
+    set c "$::gt_code && \[machine_info time\] >= $t0"
+    debug set_bp [L cad_set] $c cd_set
+    debug set_bp [L tick] $c cd_tick
+    debug set_bp [L mn_pic] $c cd_pic
+    after time $t1 { gt_write ${::gt_tag}_cd.txt $::cd_buf }
+}
+proc cd_set {} {
+    lappend ::cd_buf "[format %.4f [machine_info time]] [reg a] $::cd_pl [B tk_n] $::cd_why $::cd_st"
+    set ::cd_why H
+    set ::cd_pl 0
+}
+proc cd_tick {} {
+    set ::cd_pl [B tk_left]
+    set ::cd_st "[B tk_x] [B b_state] [B cam_step]"
+}
+proc cd_pic {} {
+    if {[B flow]} { set ::cd_why F } elseif {[B tk_left] == 0} { set ::cd_why P } else { set ::cd_why M }
+    set ::cd_st "[B tk_x] [B b_state] [B cam_step]"
+}
