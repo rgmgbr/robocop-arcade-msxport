@@ -187,14 +187,15 @@ def solids_of(prefix: Path):
 def solid_tile(objs, cell, states) -> int:
     """A solid's cell's tile by its objects' states (msx/ramx.asm sd_hook's rule): one object absent 0,
     present 1; two none 0, k1 1, k2 2, both 3; a bar's cell i (from its frame 1's, y - 55) in frame f:
-    f <= i its background, f = i + 1 its foot, else its shaft."""
+    f <= i its background, f = i + 1 its foot, else its shaft. One object: its state (0, 1; F7t1: the animated
+    scenery's frame 0-3)."""
     c, r, k1, k2, ts = cell
     if objs[k1][5] == 2:
         i = r - (objs[k1][2] - 55 - 256) // 16
         f = states[k1]
         return ts[0 if f <= i else 1 if f == i + 1 else 2]
     if k2 < 0:
-        return ts[1 if states[k1] else 0]
+        return ts[states[k1]]
     return ts[(1 if states[k1] else 0) + (2 if states[k2] else 0)]
 
 

@@ -2109,3 +2109,10 @@ its maker's), palette 4, list 4 (the front), sound $25.
   - ED-209's type-5 shells look like the turrets' red streaks ($38992), not growing fireballs (the
     ledger's ED-209 entry contradicted: to recheck on an ED-209 capture).
   - (Settled 2026-11-13: the Difficulty table, "Shared tables and rules" above.)
+
+**Map 4's magnet $21, run time (F7t1b, 2026-11-22; MAME tools/mameobjtrace.lua and tools/mamewalk.lua, V).** Record 3
+(x 487): the drop starts at its spawn (y 511), 17 ticks at +12 (to 715), then 26 ticks at -8 (to 507), then 17 down
+(to 711) and 25 up (to 511): a 43 + 42 tick cycle, y mod 8 always 3 or 7. Sound $12 ($932C) at each drop's start.
++$27 is 3 down, 1 up. Its records' +$28 is 1, and the shown sprite list puts its cells $6A2-$6A4 before RoboCop's:
+it is behind him. The rollers $1B (v1, x 567): frames 1, 2, 3, 4 in turn, a step every 5 logic ticks (once 6 in
+the walk), the first at its spawn's tick.

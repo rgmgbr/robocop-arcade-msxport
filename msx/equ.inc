@@ -134,6 +134,7 @@ r_gh:      equ PRS+2*PR_LEN    ;   (msx/pground_far.asm, map 4 only) the ground 
                                ;   3 a press's box, ground_objects' $381; else 0)
 sd_thl:    equ RAMX2_END-14
 sd_tix:    equ RAMX2_END-16    ;   (x_sd_tick's object, a word)
+sd_rb:     equ RAMX2_END-18    ;   (F7t1c) the animated scenery's burst: 0 none, 1 its dry pass, 2 its real pass (msx/solids.asm sdf_go)
 sd_wv:     equ RAMX2_END-17    ;   (b4g) vbl_count's low byte when the redraw last held a cell (feed_step's fs0)
 BITREV:    equ 0CC00h          ; maps 2-7: each byte's bits reversed (x_game_init), for outm32
 LDT_HI:    equ RAMX_AT/256-1   ; maps 2-7: ldtab's page (C200h, MAPRAM+512: each byte's nibbles swapped,
@@ -179,6 +180,8 @@ vb_feed:   equ FAR_AT+3        ;   FAR7 by b6b): the van's tick, its job's step 
 van_wo:    equ FAR_AT+6        ;   a passenger's way out of it (msx/enemies.asm en_step)
 ar_tick:   equ FAR_AT          ; msx/far12.asm's (FAR12_BANK, F7h4): map 4's end, the arrest (msx/far2.asm x_ed_clr)
 prs12:     equ FAR_AT+6        ; (F7t2a) map 4's presses' tick (msx/press.asm, from msx/far10.asm x_prs10)
+st3_12:    equ FAR_AT+9        ; (F7t2a2: FAR10's room) RoboCop's state 3 (msx/st3.asm; msx/far10.asm j_st3_10 through kb_map)
+vqm12:     equ FAR_AT+12       ; (F7t2a2) the boss set's movers dropped (msx/vqm10.asm; msx/far10.asm j_vqm10, f12go)
 ar_29:     equ FAR_AT+3        ;   $29's own tick (F7h6: msx/enemies.asm en_step through msx/far11.asm j_van_wo)
 bk_tick5:  equ FAR_AT          ; msx/far5.asm's (FAR5_BANK, the engine bank, room r1): the motorcycle's
 bk_clear5: equ FAR_AT+3        ;   VDP picture (msx/bikevdp.asm): its tick, its clear, its job's step
@@ -237,10 +240,12 @@ q_exp:     equ RAM2_END-11     ; (F7j) msx/ram2.asm's last bytes: sp_turn's expi
 flg10:     equ FAR_AT+48       ; (F7j4) msx/far10.asm's: over the table's 32, the effects give way first (robo_sprites rs_rm)
 tip10:     equ FAR_AT+51       ; (F7j5) msx/far10.asm's: the rifle's tip last where a line holds over 8 (robo_sprites)
 tipc10:    equ FAR_AT+54       ; (F7j5) its colour rows at its place (msx/swfar.asm x_sat's end)
-prs10:     equ FAR_AT+57       ; (F7t2a) msx/far10.asm's: map 4's presses (msx/solids.asm x_sd_tick through f10c)
-B4DIE_AT:  equ FAR_AT+60       ; (F7h2) msx/far10.asm's data after its jump table: map 4's boss set's death script (5 bytes a
+an10:      equ FAR_AT+57       ; (F7t1) msx/far10.asm's: the animated scenery's frames (msx/solids.asm x_sd_tick, f10c)
+mt10:      equ FAR_AT+60       ; (F7t1c) msx/far10.asm's: sd_meet, the solids' cells' wait under a VDP object (msx/solids.asm sdf_rok, f10c)
+prs10:     equ FAR_AT+63       ; (F7t2a) msx/far10.asm's: map 4's presses (msx/solids.asm x_sd_tick through f10c)
+B4DIE_AT:  equ FAR_AT+66       ; (F7h2) msx/far10.asm's data after its jump table: map 4's boss set's death script (5 bytes a
                                ;   pair), read at 8000h by msx/boss4.asm bl_step; then the pieces' table
-B4TAB_AT:  equ FAR_AT+60+160   ; (F7f) msx/far10.asm's data after the death script: map 4's boss pieces' table (b4_tab), read
+B4TAB_AT:  equ FAR_AT+66+160   ; (F7f) msx/far10.asm's data after the death script: map 4's boss pieces' table (b4_tab), read
                                ;   at 8000h (FAR10_BANK mapped there) by msx/boss4.asm in FAR11
 map_set:   equ FAR_AT          ; msx/far4.asm's (FAR4_BANK, the set-up bank, room r1; x_game_init calls it
 tx_on:     equ FAR_AT+3        ;   through msx/isr.asm far4_go): the map's set (its palette, its pictures'

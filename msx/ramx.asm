@@ -466,11 +466,8 @@ sdh_k1:
         jr z,sdh_t
         inc a
         jr sdh_t
-sdh_one:                        ; one object: absent 0, present 1
-        ld a,c
-        or a
-        jr z,sdh_t
-        ld a,1
+sdh_one:                        ; one object: its state, absent 0, present 1 (F7t1: the animated scenery's frame,
+        ld a,c                  ; 0-3)
 sdh_t:
         add a,a                 ; its tile
         ld e,a
@@ -651,6 +648,6 @@ sdi_rix: ld ix,0
         ret
 sdi_k:  ld a,0                  ; (the object's index, its operand)
 
-        ds RAMX2_END-17-$, 0    ; (msx/equ.inc: sd_wv, sd_tix, sd_thl, sd_tbc, sd_k1s, sd_s8, mw_row, sd_bank,
-        ds 17, 0                ; sd_cell, sd_nc, gp_y)
+        ds RAMX2_END-18-$, 0    ; (F7t1: 5 bytes; F7t1c: 4) (msx/equ.inc: sd_rb, sd_wv, sd_tix, sd_thl, sd_tbc, sd_k1s, sd_s8,
+        ds 18, 0                ; mw_row, sd_bank, sd_cell, sd_nc, gp_y)
 x2_end:
