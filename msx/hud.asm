@@ -165,8 +165,8 @@ hr1:
         jr nc,hr2
         ld c,HC_BR_0
 hr2:
-        ld b,HUD_BAR_N
-hr3:
+        ld b,HUD_BAR_N          ; (not yet, the user's answer awaited: the arcade's bar is the maximum's length,
+hr3:                            ; 40 -> 60 -> 80 after perfect bonus rounds, msx/far9.asm bn_init)
         ld a,d
         cp 8
         jr c,hr4

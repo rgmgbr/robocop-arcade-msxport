@@ -449,6 +449,14 @@ round to 4 first, so fg_next takes round 5 and map 3 restarts on the reference's
 scene's end stay as they were. The cheat chain plays map 4: after the bonus round, map 4 in play, a dump at +1.5 s
 (`_m4`), F5 at +2.2 s, then map 3 as before (cheat.py: maps 1, 2, 4, 3, 5, 1); its READY? dumps are one more.
 
+**Round 6 (F9, 2026-11-22).** Round 6, the second bonus round (round 3's code and data), now comes between map 3
+(round 5) and map 5 (round 7). The time-scripted scenes and the boss scene pass over it as over round 4: gt_skip4 also
+sets round 5 to 6 when fg_next leaves map 3, so map 5 restarts on the reference's VBL. The cheat chain plays it: after
+F5 on map 3 it waits for round 6 on map 255 (a fault if map 5 comes first), taps F5 there every 3 s from 3 s after
+it came, then map 5 as before; cheat.py checks that the bonus rounds seen (rounds 1-9 on map 255) are 3 and 6
+(--bonus). The same-logic runs (tr.tcl) do not pass over it: a course that clears map 3 differs from a reference
+made before F9.
+
 **The user's longer holds (b6k, 2026-11-18).** The table gives test92's seconds; the runs now take them moved
 by the holds the user ordered for reading time (b6j, 625433c): map 1 starts 184 VBLs (3.071 s) later (the
 intro story's four pictures 30 VBLs more each, the riot's text 64 more), and a map after N forced clears N x 128
