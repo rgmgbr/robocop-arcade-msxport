@@ -444,7 +444,13 @@ lvu_r:                          ; HL = a map x, A = a width: DE = past its right
         ret
 
 ; --- its job (A = ed_job - 72, from df_step)
+lv_sb:
+        ld a,FAR17_BANK
+        ld hl,sb_step17
+        jp fx_far
 lv_step:
+        cp SB_JOB-72            ; (F8b: 96 on, map 3's slabs: msx/far17.asm)
+        jr nc,lv_sb
         cp PM_JOB-72            ; (F7t3b: 80 on, map 4's presses: msx/pressvdp.asm)
         jp nc,pm_step
         or a
