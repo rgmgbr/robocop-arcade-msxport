@@ -5243,3 +5243,24 @@ uses. The branch is f10a, at a0ca7de.
   - pass the crates as walk1 does;
   - fix the dial's colour and the pace;
   - check the whole map.
+
+**F7t2a ENDED, unfinished (2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t2a.md; about 134 tool
+uses. The branch is f7t2a, at efa82e6.
+- **In:**
+  - the press's logic in FAR12 (msx/press.asm): the cycle, the waits, the kill, four explosions, the underside's 128;
+  - the ride (msx/pground_far.asm, from REA $189F8, $18958, $18BA8);
+  - the gantries in map 4's tiles;
+  - tools/msxpress.py.
+- **Not in:**
+  - the moving part's picture;
+  - every lab: the agent never got openMSX in 8 minutes of capped waits.
+- **The departures it took:**
+  - The presses are not solids (SD_MAX 14), so only RoboCop sees their box, and the gantry stays after the kill.
+  - Both parts are behind him.
+  - The main thread's call: the user's layer rule of 2026-11-13 says the arcade's layers. So the press goes in front
+    through pieces.asm's masks (about 1.5 KB), and the solids get room. That is F7t2a2.
+- **The preview went to the user** (build/msx/ROBOCOP_ARCADE_preview_map4_press.png). The gantry's orange shows as
+  rust brown: map 4's palette has no orange, as for the yard's other orange pieces.
+- **The lane's contention:** with four agents holding the openMSX lane in turns, a step can starve. From now on, at most
+  three agents that need openMSX run at once.
+- **The order of map 4:** F7t1d (the rollers, the magnet), its merge, then F7t2a2 on top.
