@@ -673,3 +673,149 @@ pcp5:
 pcp_no:
         or a                    ; (NC: no lines left)
         ret
+
+x_pm_bmc16:                     ; (F7t3e, from msx/pressvdp.asm pm_bmc) the band into the crates' explosion's cache where it
+        ld a,(ED_PH+2)          ; meets its box (msx/boom.asm: the cache at BM_CX of BM_Y, the box at bm_x, bm_y), so
+        or a                    ; that its pictures over the cache, and the cache put back at its end, hold the press:
+        ret z                   ; C with cmd_p's LMMM set but its command (NC: none)
+        ld a,(PMB)              ; the lines: the band's first page line - the box's
+        ld hl,ED_PH+5
+        sub (hl)
+        ld c,a
+        ld a,(PMB+2)
+        ld d,a
+        ld e,BM_H
+        call pm_ov
+        ret nc
+        ld (cmd_p+10),a         ; NY
+        ld a,h
+        add a,PM_SY&255
+        ld (cmd_p+2),a
+        ld a,PM_SY/256
+        ld (cmd_p+3),a
+        ld a,l
+        ld bc,BM_Y
+        add a,c
+        ld (cmd_p+6),a
+        ld a,b
+        adc a,0
+        ld (cmd_p+7),a
+        call pm_ixy             ; the columns: the band's first map x - the box's (within -128..127, else apart)
+        ld a,(PMB+3)
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld e,a
+        ld d,0
+        ld l,(ix+PR_X)
+        ld h,(ix+PR_X+1)
+        add hl,de
+        ld de,-39-256
+        add hl,de
+        ld de,(ED_PH+3)
+        or a
+        sbc hl,de
+        ld a,l
+        add a,128
+        ld a,h
+        adc a,0
+        jp nz,pbc_no
+        ld c,l
+        ld a,(PMB+3)
+        ld b,a
+        ld a,(PMB+4)
+        sub b
+        inc a
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld d,a
+        ld e,BM_W
+        call pm_ov
+        ret nc
+        ld (cmd_p+8),a          ; NX
+        ld a,BM_CX
+        add a,l
+        ld (cmd_p+4),a          ; DX
+        ld a,(PMB+3)
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        add a,PM_SX
+        add a,h
+        ld (cmd_p),a            ; SX
+        ld hl,PM_BMS
+        set 7,(hl)
+        scf
+        ret
+pbc_no:
+        or a
+        ret
+pm_ov:                          ; (F7t3e) C = A's start - B's start (mod 256), D = A's length, E = B's (both under 128):
+        ld a,c                  ; C when they meet, with H = the first place met in A, L = in B, A = the length met
+        cp e
+        jr nc,pmo1
+        ld h,0                  ; (A starts inside B)
+        ld l,c
+        ld a,e
+        sub c
+        cp d
+        ret c
+        ld a,d
+        scf
+        ret
+pmo1:
+        neg                     ; (B starts inside A, or none)
+        cp d
+        ret nc
+        ld h,a
+        ld l,0
+        ld a,d
+        sub h
+        cp e
+        ret c
+        ld a,e
+        scf
+        ret
+x_pm_bmr16:                     ; (F7t3e, from msx/pressvdp.asm pm_end) the crates' explosion's job step back (PM_BMS); when a band went into its cache,
+        ld hl,PM_BMS            ; its picture made again over it: from the cache into the scratch (17) while shown, or
+        ld a,(hl)               ; the cache back onto the pages (24) while being taken off
+        ld (hl),0
+        bit 7,a
+        jr z,pbr_set
+        and 7Fh
+        ld b,a
+        cp 32
+        jr c,pbr_bm
+        ld a,(ED_PH+2)          ; (a grenade's step: the explosion's own tick makes its picture again, bm_df 0)
+        cp 2
+        jr nz,pbr_g
+        xor a
+        ld (ED_PH+9),a
+pbr_g:
+        ld a,b
+        jr pbr_set
+pbr_bm:
+        ld a,(ED_PH+2)          ; (bm_on: 2 shown, 3 being taken off)
+        cp 3
+        ld a,24
+        jr z,pbr_set
+        ld a,b
+        or a
+        jr z,pbr_new
+        cp 18                   ; (16, the capture, and 17 as they were; 18-21: from 17 again)
+        jr c,pbr_set
+        ld a,17
+        jr pbr_set
+pbr_new:
+        ld a,(ED_PH+7)          ; (no step was under way: bm_f, its picture now, unless over: its end comes next)
+        cp 7
+        ret nc
+        ld (ED_PH+10),a         ; (bm_jf)
+        ld a,17
+pbr_set:
+        ld (ED_PH+6),a          ; (ed_job)
+        ret
