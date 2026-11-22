@@ -5829,3 +5829,22 @@ uses.
     MSX2+.
   - Asked of the user: map 3's flights, front or behind; the ending's colours, slide and fan-port line; the bonus
     objects.
+
+**Review of today's merges; HF1 launched (2026-11-22, the main thread).** A read-only workflow ran four reviewers (banks,
+VDP, RAM, logic), with a skeptic on each finding. Two faults were confirmed (build/archive/m2/hf/review_findings.json),
+and both are in test121:
+- **High: msx/far24.asm x_fc_ys** (the shutter) fills bcnt's whole page with FFh, the ISR's live bytes 248-255
+  included.
+  - From the next VBL, R#5 = FFh at every VBL, so the VDP reads the sprites from 1FE00h.
+  - At every clear and game over the real sprites vanish at once, and others may show.
+  - On the vertical maps, fc_hide may walk LAST_R19 as a list head and loop forever.
+  - The gate and F7t2c's line-by-line check passed it: they assumed the tables' addresses instead of reading R#5.
+    This is a verify-the-verifier gap.
+- **Medium: pieces.asm's stack frame** grew from 57 to 115 bytes with STK_DEEP unchanged. The deepest path comes about
+  20 bytes above PCM_ISR's routine, under the 32-byte guard.
+- **HF1** (build/archive/m2/hf/BRIEF_hf1.md):
+  - both fixes;
+  - checks of what is shown, from the VDP's registers;
+  - checkframe made to read the tables from them;
+  - test122's candidate.
+  It has the lane's priority.
