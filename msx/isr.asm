@@ -550,6 +550,15 @@ far_go:                         ; (the same, A = the bank: the map's type bank's
         ld a,FAR2_BANK
         jp mapa
 
+        if LAB == 86
+mg_w:                           ; (F7t1e, lab 86: their picture not drawn yet; msx/frame.asm after en_update) map 4's
+        ld a,(sh_a)             ; magnets (msx/far14.asm x_mg_tick), the bank at A000h kept (f4_keep's way)
+        push af
+        ld a,FAR14_BANK
+        call mapa
+        ld hl,mg_tick
+        jr fk_go
+        endif
 fx_keep:                        ; (b6h) HL = a routine of the fixed code that may leave another bank at A000h
         ld b,a                  ; (en_spawn's FAR4 and type bank, en_step's type bank: msx/van.asm's riders, run
         ld a,(sh_a)             ; from the boss bank): run with A as given, then the caller's bank there again, as
