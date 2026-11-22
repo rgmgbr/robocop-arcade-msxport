@@ -342,37 +342,67 @@ def main(argv):
         g = np.array(char_pens(rom, ord(ch)))
         atlas[8 * (k // 16):8 * (k // 16) + 8, 8 * (k % 16):8 * (k % 16) + 8] = np.vectorize(pen_e.get)(g)
 
-    # the copies: slabs of the window rows (the skyline by HMMM, the car over it by LMMM TIMP), by a least-cost
-    # partition: a slab's rectangle holds every window pixel of its rows (x rounded to even: HMMM's bytes)
-    wr = [(int(np.nonzero(win[y])[0].min()) & ~1, (int(np.nonzero(win[y])[0].max()) + 2) & ~1) for y in win_rows]
+    # the copies (F13a, measured on openMSX's V9938, display on, sprites off: HMMM 4.6 us a byte, LMMM 6.3 us a
+    # pixel; the Z80's set-up of a skyline copy about 280 us, of a car copy 110 us, a precomputed block): the skyline by HMMM in rectangles of window pixels (x even: bytes), then
+    # the car's pixels those rectangles cover by LMMM TIMP; the rows in bands by a least-time partition, each
+    # band's rectangles the union of its rows' window runs (gaps under GAP pixels bridged)
+    US_B, US_P, US_C, US_T, GAP = 4.6, 6.3, 280.0, 110.0, 6
     y_lo = int(win_rows.min())
-    assert list(win_rows) == list(range(y_lo, y_lo + len(win_rows))), "the window rows in one band"
-    OVER = 700                                  # (a slab's cost in pixels: about 3 commands' set-up)
-    nr = len(wr)
+    nr = int(win_rows.max()) + 1 - y_lo
+    assert list(win_rows) == list(range(y_lo, y_lo + nr)), "the window rows in one band"
+
+    def spans(cols, gap):
+        """Column intervals [a, b) of the True columns, gaps under gap bridged."""
+        xs = np.nonzero(cols)[0]
+        out = []
+        for x in xs:
+            if out and x - out[-1][1] < gap:
+                out[-1][1] = x + 1
+            else:
+                out.append([x, x + 1])
+        return out
+
+    def band(i, j):
+        """The rows i..j-1 (of the window band): (time in us, sky rects, car rects)."""
+        rows_ = slice(y_lo + i, y_lo + j)
+        sky_r, car_r, t = [], [], 0.0
+        for a, b in spans(win[rows_].any(0), GAP):
+            a, b = a & ~1, min(144, (b + 1) & ~1)
+            sky_r.append((a, y_lo + i, b - a, j - i))
+            t += US_C + (b - a) * (j - i) / 2 * US_B
+            inside = car_m[rows_, a:b]
+            for c0, c1 in spans(inside.any(0), GAP):
+                ys = np.nonzero(inside[:, c0:c1].any(1))[0]
+                car_r.append((a + c0, y_lo + i + int(ys.min()), c1 - c0, int(ys.max()) + 1 - int(ys.min())))
+                t += US_T + (c1 - c0) * (ys.max() + 1 - ys.min()) * US_P
+        return t, sky_r, car_r
     best_c = [0.0] + [float("inf")] * nr
     cut = [0] * (nr + 1)
     for j in range(1, nr + 1):
-        x0, x1 = 256, 0
-        for i in range(j - 1, -1, -1):
-            x0, x1 = min(x0, wr[i][0]), max(x1, wr[i][1])
-            c_ = best_c[i] + (x1 - x0) * (j - i) * 1.5 + OVER     # (HMMM half a byte a pixel, LMMM a pixel)
+        for i in range(max(0, j - 48), j):
+            c_ = best_c[i] + band(i, j)[0]
             if c_ < best_c[j]:
                 best_c[j], cut[j] = c_, i
-    slabs, j = [], nr
+    sky_ops, car_ops, j = [], [], nr
     while j:
-        i = cut[j]
-        x0 = min(w_[0] for w_ in wr[i:j])
-        x1 = max(w_[1] for w_ in wr[i:j])
-        slabs.append((x0, y_lo + i, x1 - x0, j - i))
-        j = i
-    slabs.reverse()
-    sky_b = sum(w_ * h_ // 2 for _, _, w_, h_ in slabs)
-    timp = sum(w_ * h_ for _, _, w_, h_ in slabs)
-    rep.append(f"the slide's copies: {len(slabs)} slabs over rows {y_lo}-{y_lo + nr - 1}: the skyline {sky_b} bytes "
-               f"(HMMM, one more copy where the strip wraps), the car {timp} pixels (LMMM TIMP); the credits' window "
-               f"{WIN_H} x {4 * CW} bytes (HMMM from the ring)")
-    for x0, y0, w_, h_ in slabs:
-        assert not ((win[y0:y0 + h_, :x0]).any() or (win[y0:y0 + h_, x0 + w_:]).any())
+        _, a_, b_ = band(cut[j], j)
+        sky_ops[:0], car_ops[:0] = a_, b_
+        j = cut[j]
+    cover = np.zeros_like(win)
+    for x0, y0, w_, h_ in sky_ops:
+        cover[y0:y0 + h_, x0:x0 + w_] = True
+    fixed = np.zeros_like(win)
+    for x0, y0, w_, h_ in car_ops:
+        fixed[y0:y0 + h_, x0:x0 + w_] = True
+    assert not (win & ~cover).any() and not (cover & car_m & ~fixed).any(), "the copies' cover"
+    assert all(w_ <= 144 and w_ % 2 == 0 and x0 % 2 == 0 for x0, _, w_, _ in sky_ops)
+    sky_b = sum(w_ * h_ // 2 for _, _, w_, h_ in sky_ops)
+    timp = sum(w_ * h_ for _, _, w_, h_ in car_ops)
+    est = best_c[nr] / 1000 + (US_C * 2 + WIN_H * 4 * CW * US_B) / 1000
+    rep.append(f"the slide's copies: {len(sky_ops)} skyline rectangles over rows {y_lo}-{y_lo + nr - 1}, {sky_b} bytes "
+               f"(HMMM; a second copy where the strip's x crosses 256 or 512), {len(car_ops)} car rectangles, {timp} "
+               f"pixels (LMMM TIMP); the credits' window {WIN_H} x {4 * CW} bytes (HMMM from the ring): about "
+               f"{est:.1f} ms a picture on the V9938 (I: openMSX's measured rates)")
 
     # the MSX's frames (what the ROM shows at frame f: the picture with the skyline at sx, the column at s)
     def msx_frame(f):
@@ -413,12 +443,17 @@ def main(argv):
         gi = {ch: k for k, ch in enumerate(glyphs)}
         L_ = ["; generated by tools/msxending.py: the ending's tables (msx/far13.asm)",
               f"EN_CARB:   equ {32768}            ; the car and the atlas in blob END: 160 lines of 72 bytes",
-              f"EN_SLABS:  equ {len(slabs)}",
+              f"EN_SKY:    equ {len(sky_ops)}",
+              f"EN_CARR:   equ {len(car_ops)}",
               f"EN_ROWS:   equ {len(rows)}",
               "nd_pal:                 ; the palette: (R << 4 | B, G) an entry",
               "        db " + ",".join(f"{r << 4 | b},{g}" for r, g, b in entries),
-              "nd_slab:                ; the slabs: x, line (of the picture), width, lines",
-              ] + [f"        db {x0},{y0},{w_},{h_}" for x0, y0, w_, h_ in slabs] + [
+              "nd_slab:                ; the skyline's rectangles: x, line (of the picture), width, lines",
+              ] + [f"        db {x0},{y0},{w_},{h_}" for x0, y0, w_, h_ in sky_ops] + [
+              "nd_carb:                ; the car's: LMMM TIMP's R#32-R#46 from page 3 into page 0 (DY's high byte + the page)",
+              ] + [f"        dw {x0},{768 + y0},{x0},{42 + y0},{w_},{h_}\n        db 0,0,098h" for x0, y0, w_, h_ in car_ops] + [
+              "nd_txt:                 ; each row: 1 with text",
+              "        db " + ",".join("1" if any(ch != " " for ch in t) else "0" for t, _ in rows),
               "nd_rowt:                ; the credits' rows: n glyphs, then n (x, the atlas index) pairs"]
         for t, _ in rows:
             g = [(8 * j, gi[ch]) for j, ch in enumerate(t) if ch != " "]
