@@ -313,9 +313,11 @@ def main(argv: list[str]) -> int:
         VIEW_Y = ram_w("cam_y") - 256 + ram_b("st_viewy")
     vert = "st_flags" in lab and bool(ram_b("st_flags") & 1)
     split, split_bad = None, []                 # (cf4b: a second sprite table from the switch's line on: the
+    if regs[5] not in (0xD7, 0xDF) or regs[11] != 3:    # (HF1) the tables are the registers', never assumed: R#5
+        split_bad.append(f"R#5 {regs[5]:02X} R#11 {regs[11]:02X}: not a sprite set's table A (D7h, DFh; R#11 3)")
     if "CUR_SW" in lab and ram_b("CUR_SW"):     # band's lines must show the same sprites in both tables)
         s = ((ram_b("CUR_SW") + 2 - regs[23]) & 255)
-        r5b = ram_b("CUR_R5") ^ 0x28
+        r5b = regs[5] ^ 0x28                    # (HF1: table B from the register, not from RAM's CUR_R5)
         if regs[5] != ram_b("CUR_R5"):
             split_bad.append(f"R#5 {regs[5]:02X} is not table A's {ram_b('CUR_R5'):02X}")
         band = split_band(vram, regs, s, r5b)
@@ -577,6 +579,10 @@ def main(argv: list[str]) -> int:
                         break
             if not pmc:
                 continue
+            # (F7t3f) the gantry in front of what is drawn while its "with" tiles are on the pages: states 1-4, and a gone
+            # press (5) whose cells are still drawn (msx/press.asm sps_gone keeps the gantry until its gone job is done)
+            po = rc[pa + lab["PR_O"]] if "PR_O" in lab else 0xFF
+            gan_on = 1 <= pst <= 4 or (pst == 5 and (sol_sh is None or po >= len(sol_sh) or sol_sh[po] != 0))
             stage = stage.copy()
             for i in range(13):
                 if not pmr >> i & 1:
@@ -595,7 +601,7 @@ def main(argv: list[str]) -> int:
                             m = pmov[mr, 16 * c + u]
                             if not m or mx >= stage.shape[1]:
                                 continue
-                            if 1 <= pst <= 4 and 0 <= gr < 112 and pgan[gr, 16 * c + u]:
+                            if gan_on and 0 <= gr < 112 and pgan[gr, 16 * c + u]:
                                 continue
                             stage[ring_line(ln & 255), mx] = m
             if 1 <= pst <= 4 and abs(yd - py) > 16:

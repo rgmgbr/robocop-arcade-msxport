@@ -5878,3 +5878,114 @@ branch is f7t1f, at 861cc2d, with the magnets behind lab 85.
   starved. Briefs now say: never hold the lock on an uncapped wait.
 - **F7t1g launched:** the magnet by deltas (the head, the background behind it, the chain cells passed), with a 5 %
   target, then into the game.
+
+**HF1 MERGED; test122 SENT (ecb9bd0, 2026-11-22, the main thread).** The report is build/archive/m2/hf/hf1.md; about
+156 tool uses.
+- **The shutter:** it uses bcnt+0..247 only; the lists for lines 248-255 are in FC_HX (sat_buf+128). It reads the
+  tables the VDP shows, table B included.
+- **The pieces' frame:** off the stack, in PC_FRM, F4EAh-F55Ch at KBUF's end. The deepest stack on maps 2 and 3 is
+  283 bytes. STK_DEEP stays 311 (map 4's).
+- **What is shown** (V, reading R#5, R#6 and R#11):
+  - 16 clears and game overs on three machines;
+  - 54 of 54 steps each, 0 faults, no hang.
+  - test121 reproduces both faults: R#5 = FFh at map 1's game over, and a hang at step 23 of map 4's game over.
+- **checkframe** takes table B from the register; a wrong R#5 or R#11 is a fault.
+- **test122:** build/msx/ROBOCOP_ARCADE_test122.ROM (39cc25a5…) and its _cheat.ROM (0122b160…), with notes.
+  - It is test121's content plus map 5's look.
+  - It booted on freshly powered machines.
+  - The user was told to use it instead of test121.
+
+**F7t1g ENDED (2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t1g.md; about 146 tool uses. The
+branch is f7t1g, at 3e84c46, with the magnets behind lab 85.
+- **Deltas:** each tick draws only the chain rows that changed and the magnets' old and new lines, built in scratch and
+  copied in one go.
+  - The chain's links stand still. In the arcade they slide with the magnet: a look question.
+  - A merge fault was fixed: MGR sat on PM_BMS (C133h).
+- **The cost** (V, Expert): the 75 s course gives 492 ticks against main's 652 (−24.5 %); standing by a magnet, +53 % a
+  tick. The magnets' logic alone costs +7.7 %. The 5 % target cannot be met this way.
+- **The checks:** every decoded picture is consistent. On the four machines the misses are lags of 3 ticks or more.
+  The rollers are at 0 mixed. The hit costs 20; the weapon-3 kill gives +1,000.
+- **Next:** a design workflow, three independent designs and a judge, read-only, into
+  build/archive/m2/f7/f7t1h_design.md:
+  - the VDP tuned (a pre-composed strip, the links sliding by its y mod 16);
+  - sprites;
+  - a hybrid with cheaper logic.
+  Then F7t1h builds the chosen one.
+
+**F9 MERGED (2026-11-22, the main thread).** The report is build/archive/m2/f9/f9.md; about 106 tool uses.
+- **Round 6** now plays the second shooting bonus round: round 3's code and data. Then map 5 follows. FAR2 −7 bytes.
+- **The checks** (V):
+  - the cheat chain passes on two machines, the bonus rounds seen being 3 and 6;
+  - round 6's dense dumps, 0 differ on four machines;
+  - round 3 is unchanged.
+- **Left for the user's answer:** the energy carried between rounds and the POWER bar's growth. The notes mark where
+  they go.
+- **The gate:** cheat.tcl expects round 6. The next integration gate needs a new reference.
+
+**F8b ENDED, unfinished (2026-11-22, the main thread).** The report is build/archive/m2/f8/f8b.md; about 173 tool uses.
+The branch is f8b, at 271db03.
+- **Built:**
+  - ty_m3: $03, $04, $09, $0F and $12 play on map 3;
+  - map 3's 15 solids, the bar v2 included;
+  - the slabs three at a time: map 4's logic each, drawn by a VDP job behind the sprites in FAR17;
+  - the spawner's mirrored rule.
+- **Not built:** the clamps (only the preview).
+- **The checks fail:**
+  - the full map 3 walks are 0 of 298 and 0 of 315 exact, every dump off by 893 px (cause unknown);
+  - same logic against main differs on maps 1, 2, 4 and 5 (I: the new per-tick hook).
+- **The fixed code** went from 16,315 to 16,350 bytes.
+- **F8b2 launched:**
+  1. the other maps' differences, first;
+  2. the 893 px;
+  3. the slabs' numbers;
+  4. the clamps;
+  5. the no-drop bitmap over 117 records.
+
+**F7t3g MERGED (f0ef5f7, 2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t3g.md; about 168 tool
+uses. The presses stay behind lab 85.
+- **The kill** is exact on four machines; F7t3e's 874 px are gone.
+- **A press 12 px or more behind** takes the job before the explosion. pm_end chains the next job; the FS-A1GT's 18 px
+  are gone.
+- **Map 1's starved explosion** (V): a grenade's explosion stayed undrawn for 126+ ticks while grenades flew.
+  x_ed_tick's first steps are now in FAR16 (x_edt16): a waiting explosion takes the job before the grenades. It waits
+  2-4 ticks, and map 1 is 224 of 224 exact.
+- **Left, with the presses on:**
+  - press 1's spawn frame on the V9958s;
+  - grenade pixel misses of 2-26 px;
+  - one frame of 293 px and one of 35 px.
+- **Same logic:** maps 1 and 5 part at bm_on. On maps 2 and 3 the PCR list's order moves one slot (I: scan timing).
+- **INT5 launched** (the integration gate over HF1, F9, F10a2 and F7t3e-g; test123's candidate).
+- **F7t3h launched** (press 1's spawn, the misses, the presses into the game).
+
+**F8b2 ENDED, unfinished (2026-11-22, the main thread).** The report is build/archive/m2/f8/f8b2.md; about 153 tool
+uses. The branch is f8b2, at d6ddfd2.
+- **The other maps** (V): F8b's mirrored up-high rule removed a gunman rising into view, then looped forever. Fixed.
+  Against main's records:
+  - maps 1 and 5 part only at bm_on;
+  - map 4 on the Expert passes;
+  - map 2 and map 4 on the HB-F1XDJ differ only in the drum's job box and PCR's order.
+  The main thread's call: both are VDP-timing fields, to be masked (INT5).
+- **The walks' 893 px:**
+  - the walk ROM's labels were wrong;
+  - the real fault was the slabs' job drawing places it never recorded, which left rust trails.
+  - Walks: Expert 293 of 296, HB-F1XDJ 312 of 315 (F8b: 0).
+- **The slabs' numbers** match the dossier; at most 8 sprites a line.
+- **The no-drop bitmap** now covers records 0-127 (code only).
+- **Not done:** the clamps. Open: the FS-A1GT's missing slab, and an ITEM marker piece checkframe does not draw.
+- **F8b3 launched:** the missing slab, the ITEM marker, the bitmap run, then the clamps.
+
+**The magnet's design; F7t1h launched (2026-11-22, the main thread).** Three independent designs and a judge
+(build/archive/m2/f7/f7t1h_design.md).
+- **The choice:** the bitmap head behind RoboCop, made cheap:
+  - one scan a tick;
+  - a compiled job;
+  - no polling;
+  - fewer band bytes.
+  The links stay static. No sprites, so the worst line keeps 8.
+- **No design reaches 5 %.** The estimate is −9 to −11 % on the Expert's course, against −24.5 % today. A sprite head
+  would put 11 sprites on common lines.
+- **Found:** sound $12, the magnet's drop, has no sample in the port. F7t1h converts it.
+- **User questions:**
+  - static or sliding links (about −2.5 points more);
+  - accept about −10 % on the magnets' stretch.
+- **An iCloud fault in git:** ".git/refs/heads/main 2" broke every clone. Moved to build/archive/git_icloud_dups.

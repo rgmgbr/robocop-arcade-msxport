@@ -929,8 +929,13 @@ hs_rank:   equ BT_RAM+169      ; the new record's rank (0-9), for the entry afte
 hs_rd:     equ BT_RAM+170      ; its RD
 hs_fr:     equ BT_RAM+171      ; (F13c) the arcade's frames into the second (0-57)
 BT_END:    equ BT_RAM+172
-        if BT_END > 0F55Dh
-        error "msx/ram.inc: BEST PLAYERS past KBUF"
+; (HF1) the pieces' frame (msx/pieces.asm x_pc_mask, PF_LEN 115 bytes: PC_BUFP), KBUF's last 115 bytes: F8a2's frame of
+; 115 bytes on the stack broke the 32 bytes' rule under STK_DEEP (b5c's 303 + 58 = 361). x_pc_mask runs once a picture
+; from main's, never from an interrupt, and writes the frame before it reads it; maps 2-7's overlay (CBD0h-CBFFh before
+; BITREV) holds 48 bytes only. KBUF (BASIC's crunch buffer) is used by no BIOS routine the game calls (F13b above)
+PC_FRM:    equ 0F55Dh-115
+        if BT_END > PC_FRM
+        error "msx/ram.inc: BEST PLAYERS past KBUF (PC_FRM)"
         endif
 
 ; The stack (msx/equ.inc STK_TOP, F5's b4c): from restart on under the interrupt routine, CE52h-CFCEh. Up to
@@ -968,6 +973,11 @@ BT_END:    equ BT_RAM+172
 ; (CHEAT=1) from map 4's first tick to map 3, painted at map 4's first tick and read before the restart's clear, no
 ; write under CE98h before it (build/archive/m2/f7/f7h5.md). Main's d7a5b59 went to 381 and hung (the FS-A1GT, tick
 ; 2082): not a deeper call chain, but FFh written into ISR8_AT's routine, whose RST 38h nested every interrupt
+; HF1 (F8a2's 115-byte frame of the pieces' pass had stayed on the stack: b5c's path then about 361 bytes, under the
+; 32 bytes' rule; the frame now at PC_FRM, KBUF): 279 bytes on the HB-F1XDJ, 283 on the Expert (lowest byte written
+; CEB8h, CEB4h), map 2's walk right with attacks from round 2 and map 3's up-right walk from round 5, 60 s each, painted
+; at play + 1 s, the pass seen running (PC_BUFP F4EAh); F7h2's 311 (map 4) stays the deepest measured
+; (build/archive/m2/hf/hf1.md)
 STK_DEEP:  equ 311
         if (rf_ld+1 > 0F380h) | (cmd_bh-last_cmd-18) | (STK_TOP-STK_DEEP-32 < PCM_ISR+PCM_ISR_MAX) | ((w2_col&255)+32 > 256)
         error "msx/ram.inc: the variables past F37Fh (PV_END), last_cmd .. cmd_bh not 19 bytes, under 32 bytes between the stack's deepest (STK_TOP - STK_DEEP) and PCM_ISR's routine, or w2_col across a page"

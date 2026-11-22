@@ -203,7 +203,7 @@ pmn_no:
 pm_sch:                         ; (F7t3c) bksc_h with the press's own picture's age: on the V9938, while a page build
         ld a,(iy+2)             ; runs, a job runs between its bands once its picture has stood VM_DUE VBLs (vm_tj);
         or a                    ; vm_tj is the last job's end of any object, and the grenades' and the others' jobs
-        jr z,psc_old            ; kept it young: the Expert never drew press 0 while the camera scrolled (F7t3b's run
+        jr z,psc_new            ; kept it young: the Expert never drew press 0 while the camera scrolled (F7t3b's run
         ld l,(ix+PR_Y)          ; and F7t3c's first). The press's age: PMJ+13, vbl_count at its last job's end; a
         ld h,(ix+PR_Y+1)        ; press none of it drawn, or drawn PM_OLD px or more from its y, as old as VM_DUE
         ld e,(iy+0)
@@ -221,6 +221,9 @@ psc1:
         sbc hl,de
         ld a,(PMJ+13)
         jr c,psc_set
+        ld a,(is9958)           ; (F7t3g) a press PM_OLD px or more behind: on the V9958 only the ring's columns in view
+        or a                    ; hold it back, as at its spawn (v58_need's margin columns kept press 1 drawn 17 px
+        jr nz,psc_v58           ; behind on the FS-A1GT while the camera scrolled)
 psc_old:
         ld a,(vbl_count)
         sub VM_DUE
@@ -233,6 +236,44 @@ psc_set:
         pop bc
         ld a,b
         ld (vm_tj),a
+        ret
+psc_new:                        ; (F7t3f) a press none of it drawn (its spawn, mid-screen as the arcade's): the frame
+        ld a,(is9958)           ; after its spawn showed the gantry without it. On the V9958 only the ring's columns
+        or a                    ; in view hold it back (v58_need asks one more each side: press 1 missed a frame); on
+        jr nz,psc_v58           ; the V9938 the scroll's pace rule (tk_x, bksc_c) does not (press 0 missed a frame)
+        ld hl,tk_x
+        ld b,(hl)
+        ld (hl),0
+        push bc
+        call psc_old
+        pop bc
+        ld a,b
+        ld (tk_x),a
+        ret
+psc_v58:                        ; NZ when the ring lacks a column of [cx, cx + 16] (the view's)
+        call cx_of
+        ld l,a
+        add a,16
+        ld h,a
+        ld a,(st_cols)
+        dec a
+        cp h
+        jr c,pv5
+        ld a,h
+pv5:
+        ld b,a
+        ld a,(col_hi)
+        cp b
+        jr c,pv5y
+        ld a,(col_lo)
+        cp l
+        jr z,pv5n
+        jr c,pv5n
+pv5y:
+        or 1
+        ret
+pv5n:
+        xor a
         ret
 pm_band:                        ; the job's next band (msx/press16.asm, FAR16): C when one, NC when none is left
         ld a,FAR16_BANK         ; (IX, IY: the press's, from pm_ixy there)
@@ -305,7 +346,27 @@ pm_end:                         ; the job's end: the press's state
         call bp_out
         ld a,FAR16_BANK         ; (F7t3e) the crates' explosion's job step back (msx/press16.asm pm_bmr)
         ld hl,pm_bmr16
-        jp fx_far
+        call fx_far
+        ld a,(ed_job)           ; (F7t3g) no step given back: the job's press, standing, whose y moved while the job ran
+        or a                    ; takes its next job at once (the FS-A1GT's first sweep of press 1 ran 8 ticks and ended
+        ret nz                  ; 18 px behind; the frame before the next tick's pm_tick showed it there)
+        call pm_ixy
+        ld a,(ix+0)
+        dec a
+        cp 4
+        jr nc,pme_no
+        ld a,(ix+PR_Y)
+        cp (iy+0)
+        jr nz,pme_go
+        ld a,(ix+PR_Y+1)
+        cp (iy+1)
+        jr z,pme_no
+pme_go:
+        ld a,(PMJ)
+        call pm_need
+pme_no:
+        xor a
+        ret
 pm_end0:
         ld a,(vbl_count)        ; (F7t3c: the press's picture's age from here, pm_sch)
         ld (PMJ+13),a

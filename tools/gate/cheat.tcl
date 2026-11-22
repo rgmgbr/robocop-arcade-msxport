@@ -11,7 +11,9 @@
 #   3  the bonus round still on: F5 again every 3 s; map 4 in play (F7a: round 4): a dump at +1.5 s, F5 tapped 2.2 s
 #      later;
 #   3.7 map 3 in play: F5 tapped 2.2 s later (as before the bonus);
-#   4  map 5 in play: a walk for 5 s, a dump at +3 s, F5 tapped at +7 s (the last map: the title);
+#   3.9 (F9) round 6, the second bonus round, must come (a fault if map 5 comes first): F5 every 3 s from 3 s
+#      after it came;
+#   4  map 5 in play (round 7): a walk for 5 s, a dump at +3 s, F5 tapped at +7 s (the last map: the title);
 #   5  the title for 4 s: the attack key (a new game). (INT2) The title is st_map 0 held for 4 s with front_mode not 4:
 #      st_map passes 0 before the ending (ROOM1's x_ch race), and the ending's qualifying score brings F13b's
 #      name entry (front_mode 4, st_map 0), which the chain lets run out (its TIME) instead of pressing in it;
@@ -103,9 +105,16 @@ proc ch_poll {} {
             } }
         3.7 { if {[ch_inplay 3]} {
                 ch_note "map 3 in play"; set ::ch_step 3.8
-                after time 2.2 {ch_note "F5 on map 3"; ch_f5 0.0 0.15; set ::ch_step 4}
+                after time 2.2 {ch_note "F5 on map 3"; ch_f5 0.0 0.15; set ::ch_step 3.9}
             } }
-        4 { if {[ch_inplay 5]} {
+        3.9 { if {[B st_map] == 255 && [B st_round] == 6} {
+                ch_note "round 6: the bonus round"; set ::ch_tb [expr {$now + 3.0}]; set ::ch_step 4
+            } elseif {[ch_inplay 5]} {
+                gt_fault "round 6 passed over: map 5 after map 3"; set ::ch_step 4
+            } }
+        4 { if {[B st_map] == 255 && $now >= $::ch_tb} {
+                ch_note "the bonus round: F5"; ch_f5 0.0 0.15; set ::ch_tb [expr {$now + 3.0}]
+            } elseif {[ch_inplay 5]} {
                 ch_note "map 5 in play"; set ::ch_step 4.5
                 ch_walk 5.0
                 gt_dump_shown 3.0 ${::gt_tag}_m5
