@@ -5332,3 +5332,24 @@ uses. The branch is f8a, at dad92cd.
   - flights 29, 59, 68 and 79 were never walked.
 - **F8a2 launched** (BRIEF_f8a2.md): the boot, the masks' cost (within 3 % of the control, map 2 too), the four
   flights, and the car against MAME.
+
+**F7t1d MERGED (e3219b2, 2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t1d.md; about 116 tool
+uses.
+- **The Expert's last roller cell:**
+  - The cause (V): a tile-cache miss mapped a tile strip at 8000h in the middle of the burst. The burst then read its
+    next cell from the wrong blob and ended early.
+  - The fix: x_sd_feed maps the solids' blob again before each command (sdf_again).
+- **Mixed pictures (V):** 0 on every machine:
+  - the Expert, 2 runs of 146;
+  - the HB-F1XDJ, 2 runs of 140;
+  - the FS-A1GT, 380;
+  - the C-BIOS MSX2+, 140.
+- **Same logic as main**, parting only at the known gates.
+- **Map 4's rollers ($1B)** are in the game, a frame every 5 ticks, as the arcade's.
+- **Still to do:** the magnet ($21), about 150 calls, in FAR7, FAR8 or FAR11. Before that comes the press, F7t2a2
+  (BRIEF_f7t2a2.md):
+  - the merge with the rollers;
+  - the moving part's picture;
+  - the press as a solid that goes after the kill;
+  - the labs;
+  - in front of RoboCop, after F8a2's masks.
