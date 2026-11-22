@@ -12,7 +12,7 @@ map, the energy never runs out. The gate, in each log:
     map gone, F6);
   - the F5 held through the shutter skips one map only, ck_arm 0 until it is let go;
   - the chain went to its end (the note "map 1 in play again") through the maps --maps says were in
-    play (1,2,4,3,5,1 by default: the build's maps 1, 2, 4, 3 and 5; since F6 the held F5's second press ends
+    play (1,2,4,3,5,6,1 by default: the build's maps 1, 2, 4, 3, 5 and 6 (M6a2: map 6, round 8); since F6 the held F5's second press ends
     the bonus round; since F7a map 4, round 4, comes next, then map 3, each played before its own F5), the title
     after the last one;
   - no VRAM access too fast.
@@ -109,7 +109,7 @@ def check(path: str, energy: int, maps: list) -> tuple:
 
 
 def run(lab: Labels, logs: list, maps: list | None = None, gate: str = "cheat") -> tuple:
-    maps = maps or [1, 2, 4, 3, 5, 1]
+    maps = maps or [1, 2, 4, 3, 5, 6, 1]
     out, nf = [], 0
     for p in logs:
         faults, o, _ = check(p, lab("ENERGY"), maps)

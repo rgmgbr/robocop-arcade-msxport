@@ -1,0 +1,977 @@
+; msx/cagevdp.asm (included by msx/far21.asm, run from FAR21 at A000h; M6a2, 2026-11-22): the lifts' cage of maps 6-7
+; (look 1) drawn into the play field by the VDP, as map 4's platform (msx/liftvdp.asm, option A) and with its job.
+; The arcade (V, REA lift_draw $1955A; tools/msxcage.py): a 32 x 80 frame (roof, two bars, floor, 2-px sides; 1,652 of
+; its 2,560 pixels pen 0), its column 0 at the lift's x - 15, its row 0 at y - 79; drawn behind RoboCop (his sprites
+; stand in front of it on the MSX). Up to two cages are in view (one shaft's lifts lie 128 px apart; the shafts 448).
+; Two blocks: the one in LVD (msx/ram.inc: the box drawn, the job's union and box, the picture's lines) and CG2 (lift
+; slot 6: the box drawn, the picture's line, the cache's origin, the block's lift and cache; msx/ram.inc). Each tick
+; with no VDP job (lv_tick's place, before the drum's): each block keeps its lift while that cage is in view or still
+; drawn, a free block takes a cage come into view; then the other block is swapped into LVD and its job's box (cg_want:
+; the picture's rows cut to the view's lines, its columns to those the page holds) is set against its box drawn; when
+; they differ its job starts, else the first block's is tried (so two moving cages take turns). The job is the lift's
+; (ed_job 72-78, df_step -> msx/liftvdp.asm lv_step -> x_cg_step here), on page 2 (msx/equ.inc CG_*: the tile cache's
+; rows 9-15 x 0-143, held from the map's start): 72 the page shown under the union into the scratch (only the union's
+; lines outside the box drawn when that has the union's columns: 73 covers it); 73 the box drawn's background from
+; its block's cache; 74 the job's box's background into the cache; 75 the picture (LMMM TIMP); 76 onto the V9938's
+; page being built (bp_skip); 77 onto the page shown; 78 drawn. Unlike the platform a box may cross the ring's line
+; 255 (vm_copy splits the page's copies at the vertical maps' seam; the scratch and caches never wrap). The other
+; VDP objects meet only the block in LVD (the fixed code's df_meet; far10's smt0u): the other block is static then.
+; The boss point (M6c): CG2+13 set stops the drawer; a cage drawn stays in the page (on the V9958 the arena plane
+; keeps it), and page 2's lines 656-767 are free for the robots (docs: build/archive/m2/f11/m6a2.md).
+CG_OFF:    equ CG2+13
+
+x_cg_load:                      ; (lv_load: the map's start, the screen off, the VDP idle) the picture at x 0-31 of
+        ld hl,cg_pic            ; page 2's lines CG_PY on, the slots held, the blocks free
+        ld de,CG_PY*128-(CG_PY/128)*16384
+        ld b,CG_ROWS
+cgl1:
+        push bc
+        ex de,hl
+        ld a,CG_PY/128
+        call vram_ati
+        ex de,hl
+        ld bc,16*256+VDP_DATA
+        otir
+        push hl
+        ld hl,128
+        add hl,de
+        ex de,hl
+        pop hl
+        pop bc
+        djnz cgl1
+        ld hl,tc_ref+144        ; the tile cache's rows 9-15, columns 0-8: held (tc_ref 2, the clock passes them)
+        ld c,7
+cgl2:
+        ld b,9
+cgl3:
+        ld (hl),2
+        inc hl
+        djnz cgl3
+        ld de,7
+        add hl,de
+        dec c
+        jr nz,cgl2
+        ld hl,CG2
+        ld b,14
+        xor a
+cgl4:
+        ld (hl),a
+        inc hl
+        djnz cgl4
+        ld a,0Fh                ; (no lift; LVD's cache CG_CX0, CG2's CG_CX1)
+        ld (LVD+12),a
+        or 80h
+        ld (CG2+12),a
+        ret
+
+x_cg_tick:
+        ld a,(ed_job)
+        or a
+        ret nz
+        ld a,(CG_OFF)
+        or a
+        ret nz
+        push iy
+        call cg_assign
+        call cg_swap            ; the other block first
+        call cg_try
+        jr nz,cgt9
+        call cg_swap
+        call cg_try
+cgt9:
+        pop iy
+        ret
+
+cg_swap:                        ; LVD's +0-+4, +10-+12 and CG2's exchanged
+        ld hl,LVD
+        ld de,CG2
+        ld b,5
+        call cgs1
+        ld hl,LVD+10
+        ld de,CG2+10
+        ld b,3
+cgs1:
+        ld c,(hl)
+        ld a,(de)
+        ld (hl),a
+        ld a,c
+        ld (de),a
+        inc hl
+        inc de
+        djnz cgs1
+        ret
+
+cg_lift:                        ; A = a lift's slot (0-8): IY -> it
+        ld c,a
+        add a,a                 ; (LF_LEN 14)
+        add a,a
+        add a,a
+        sub c
+        add a,a
+        ld c,a
+        ld b,0
+        ld iy,LF_RAM
+        add iy,bc
+        ret
+
+cg_view:                        ; A = a lift's slot: NZ when its cage lies in view (cg_want's box not none; LVD+13
+        call cg_lift            ; on spent: no job runs)
+        call cg_want
+        ld a,(LVD+16)
+        or a
+        ret
+
+cg_assign:                      ; a block whose lift's cage is out of view and not drawn is free; each cage in view
+        ld hl,LVD+12            ; with no block takes a free one
+        ld de,LVD+3
+        call cga_free
+        ld hl,CG2+12
+        ld de,CG2+3
+        call cga_free
+        ld a,(lf_n)
+        ld b,a
+        xor a
+cga1:
+        push bc
+        push af
+        ld c,a
+        ld a,(LVD+12)
+        and 0Fh
+        cp c
+        jr z,cga3
+        ld a,(CG2+12)
+        and 0Fh
+        cp c
+        jr z,cga3
+        ld a,c
+        call cg_view
+        jr z,cga3
+        pop af
+        push af
+        ld hl,LVD+12
+        call cga_take
+        jr z,cga3
+        pop af
+        push af
+        ld hl,CG2+12
+        call cga_take
+cga3:
+        pop af
+        pop bc
+        inc a
+        djnz cga1
+        ret
+cga_take:                       ; HL -> a block's lift byte, A = a lift: Z when the block was free and took it
+        ld c,a
+        ld a,(hl)
+        and 0Fh
+        cp 0Fh
+        ret nz
+        ld a,(hl)
+        and 80h
+        or c
+        ld (hl),a
+        xor a
+        ret
+cga_free:                       ; HL -> a block's lift byte, DE -> its box drawn's width
+        ld a,(de)
+        or a
+        ret nz                  ; (drawn: kept till its job takes it off)
+        ld a,(hl)
+        and 0Fh
+        cp 0Fh
+        ret z
+        push hl
+        call cg_view
+        pop hl
+        ret nz
+        ld a,(hl)
+        or 0Fh
+        ld (hl),a
+        ret
+
+cg_try:                         ; the block in LVD: NZ when its job started (or the scroll's work goes first)
+        ld a,(LVD+12)
+        and 0Fh
+        cp 0Fh
+        jr z,cgr_none
+        call cg_lift
+        call cg_want
+        ld a,(LVD+16)
+        or a
+        call nz,cv_obst
+        jr cgr1
+cgr_none:
+        xor a
+        ld (LVD+16),a
+cgr1:
+        ld a,(LVD+3)            ; the job's box against the one drawn (width 0: none)
+        or a
+        jr nz,cgr2
+        ld a,(LVD+16)
+        or a
+        ret z                   ; (none drawn, none wanted)
+        jr cg_job
+cgr2:
+        ld a,(LVD+16)
+        or a
+        jr z,cg_job             ; (drawn, none wanted: its end)
+        ld hl,LVD
+        ld de,LVD+13
+        ld b,5                  ; x (word), line, width, lines
+cgr3:
+        ld a,(de)
+        cp (hl)
+        jr nz,cg_job
+        inc hl
+        inc de
+        djnz cgr3
+        ld a,(LVD+18)           ; and the picture's line
+        ld hl,LVD+10
+        cp (hl)
+        ret z
+cg_job:
+        call cv_union           ; NZ: over the scratch: the picture drawn off first
+        jr z,cgj1
+        xor a
+        ld (LVD+16),a
+        call cv_union
+cgj1:
+        ld a,FAR5_BANK          ; (the scroll's work first, as the platform's: msx/liftvdp.asm lv_job)
+        ld hl,x5_bksc
+        call fx_far
+        jr z,cgj2
+        or 1
+        ret
+cgj2:
+        xor a
+        ld (gn_part),a
+        ld (vm_vp),a
+        inc a
+        ld (LV_ANY),a
+        ld a,LV_JOB
+        ld (ed_job),a
+        or a
+        ret
+
+cg_want:                        ; IY -> the block's lift: the job's box (LVD+13 on), width 0 when none
+        xor a
+        ld (LVD+16),a
+        ld l,(iy+4)             ; the picture's row 0: y - CG_DY (its page line the low byte)
+        ld h,(iy+5)
+        ld de,-CG_DY
+        add hl,de
+        ld a,l
+        ld (LVD+18),a
+        ld de,(v_eby)           ; its rows cut to the view's lines, v_eby + 7 to + PLAY_H - 1
+        ld bc,7
+        ex de,hl
+        add hl,bc
+        ex de,hl                ; DE = the view's first line, HL = its first row (row 0 has pixels)
+        or a
+        sbc hl,de
+        add hl,de
+        jr nc,cgw1
+        ld h,d
+        ld l,e
+cgw1:
+        push hl                 ; (SP) = its first line
+        ld hl,PLAY_H
+        add hl,de
+        ex de,hl                ; DE = past the view's last line
+        ld l,(iy+4)
+        ld h,(iy+5)
+        inc hl                  ; HL = past its last row (y + 1)
+        or a
+        sbc hl,de
+        add hl,de
+        jr c,cgw2
+        ex de,hl
+cgw2:
+        pop de                  ; DE = its first line, HL = past its last
+        or a
+        sbc hl,de
+        ret c
+        ret z
+        ld a,h
+        or a
+        ret nz
+        ld a,l
+        ld (LVD+17),a
+        ld a,e                  ; (across the ring's line 255 too: vm_copy splits)
+        ld (LVD+15),a
+        ld l,(iy+2)             ; its columns: from the picture's map x (x - 15 - 256), even sides
+        ld h,(iy+3)
+        ld de,-271
+        add hl,de
+        ld (LVD+19),hl
+        push hl
+        ld de,33
+        add hl,de
+        res 0,l
+        ex (sp),hl              ; (SP) = past its right, even
+        res 0,l
+        push hl                 ; (SP) = its left, even
+        call cv_page            ; DE = the first map x the page holds for it, BC = past the last
+        pop hl
+        or a
+        sbc hl,de
+        add hl,de
+        jr nc,cgw3
+        ex de,hl
+cgw3:
+        ex (sp),hl              ; (SP) = the left, HL = past the right
+        or a
+        sbc hl,bc
+        add hl,bc
+        jr c,cgw4
+        ld h,b
+        ld l,c
+cgw4:
+        pop de
+        or a
+        sbc hl,de
+        ret c
+        ret z
+        ld a,h
+        or a
+        ret nz
+        ld (LVD+13),de
+        ld a,l
+        ld (LVD+16),a
+        ret
+cv_page:                        ; DE = the page's first map x for the lift, BC = past its last: the V9938's page
+        ld a,(is9958)           ; shown; the V9958's columns drawn within [cx - 1, cx + 17], v58_columns' range
+        or a
+        jr z,cvp38
+        call cx_of
+        ld c,a
+        add a,17
+        ld b,a
+        ld a,c
+        or a
+        jr z,cvp1
+        dec a
+cvp1:
+        ld c,a                  ; C = cx - 1, B = cx + 17
+        ld a,(col_lo)
+        cp c
+        jr c,cvp2
+        ld c,a
+cvp2:
+        ld a,(col_hi)
+        cp b
+        jr nc,cvp3
+        ld b,a
+cvp3:
+        ld a,c
+        call cv_x16
+        ex de,hl
+        ld a,b
+        inc a
+        call cv_x16
+        ld b,h
+        ld c,l
+        ret
+cvp38:
+        ld de,(d_base)
+        ld hl,256
+        add hl,de
+        ld b,h
+        ld c,l
+        ret
+cv_x16:                         ; HL = A x 16
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ret
+
+cv_obst:                        ; the job's box none when it meets the mover's picture drawn, a grenade's, the crates'
+        ld de,(bk_dx)           ; explosion's or the flying drum's (msx/liftvdp.asm lv_obst, msx/drum6.asm df_obst)
+        ld a,d
+        and e
+        inc a
+        jr z,cvo1
+        ld a,(bk_dw)
+        ld b,a
+        ld a,(bk_dy)
+        ld c,a
+        ld a,(bk_dh)
+        call cv_rm
+        jr nz,cvo_no
+cvo1:
+        ld hl,gn_s
+        call cvo_gn
+        jr nz,cvo_no
+        ld hl,gn_s+GS_LEN
+        call cvo_gn
+        jr nz,cvo_no
+        ld a,(ED_PH+2)          ; (bm_on, msx/boom.asm: its box at ED_PH + 3, + 5)
+        or a
+        jr z,cvo2
+        ld de,(ED_PH+3)
+        ld a,(ED_PH+5)
+        ld c,a
+        ld b,BM_W
+        ld a,BM_H
+        call cv_rm
+        jr nz,cvo_no
+cvo2:
+        ld a,(DF_ANY)           ; (the drum's picture drawn: H_BLK + SDO_DF)
+        or a
+        ret z
+        ld de,(H_BLK+SDO_DF)
+        ld a,d
+        and e
+        inc a
+        ret z
+        ld a,(H_BLK+SDO_DF+3)
+        ld b,a
+        ld a,(H_BLK+SDO_DF+2)
+        ld c,a
+        ld a,DF_H
+        call cv_rm
+        ret z
+cvo_no:
+        xor a
+        ld (LVD+16),a
+        ret
+cvo_gn:                         ; HL -> a grenade's slot: NZ when its box drawn meets the job's box
+        inc hl
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        inc hl
+        ld a,d
+        and e
+        inc a
+        ret z
+        ld c,(hl)
+        ld b,GN_BW
+        ld a,GN_BH
+cv_rm:                          ; DE = a box's map x, B its width, C its first page line, A its lines: NZ when it
+        ld h,a                  ; meets the job's box (lines modulo 256)
+        ld a,(LVD+17)
+        ld l,a
+        ld a,(LVD+15)
+        neg
+        add a,c                 ; (its line - the job's)
+        cp l
+        jr c,cvr_x
+        neg
+        cp h
+        jr nc,cvr_no
+cvr_x:
+        ld hl,(LVD+13)
+        or a
+        sbc hl,de
+        jr c,cvr_l
+        ld a,h                  ; (the job's box right of its x: within its width?)
+        or a
+        jr nz,cvr_no
+        ld a,l
+        cp b
+        jr cvr_c
+cvr_l:
+        ld a,l                  ; (left of it: its x within the job's box?)
+        cpl
+        ld l,a
+        ld a,h
+        cpl
+        ld h,a
+        inc hl
+        ld a,h
+        or a
+        jr nz,cvr_no
+        ld a,(LVD+16)
+        ld h,a
+        ld a,l
+        cp h
+cvr_c:
+        jr nc,cvr_no
+        or 1
+        ret
+cvr_no:
+        xor a
+        ret
+
+cv_union:                       ; the job's union (LVD+5 on) of the box drawn and the job's box (width 0: none): NZ
+        ld a,(LVD+3)            ; when over the scratch
+        or a
+        jr nz,cvu_d
+        ld hl,(LVD+13)          ; (none drawn: the job's box)
+        ld a,(LVD+16)
+        ld b,a
+        ld a,(LVD+15)
+        ld c,a
+        ld a,(LVD+17)
+        jr cvu_set
+cvu_d:
+        ld a,(LVD+16)
+        or a
+        jr nz,cvu_two
+        ld hl,(LVD)             ; (none wanted: the box drawn)
+        ld a,(LVD+3)
+        ld b,a
+        ld a,(LVD+2)
+        ld c,a
+        ld a,(LVD+4)
+cvu_set:                        ; HL = its map x, B its width, C its first line, A its lines
+        ld (LVD+5),hl
+        ld e,a
+        ld a,c
+        ld (LVD+7),a
+        ld a,b
+        ld (LVD+8),a
+        jr cvu_chk
+cvu_two:
+        ld hl,(LVD)             ; the right: the farther of the two
+        ld a,(LVD+3)
+        call cvu_r
+        push de
+        ld hl,(LVD+13)
+        ld a,(LVD+16)
+        call cvu_r
+        pop hl
+        or a
+        sbc hl,de
+        add hl,de
+        jr nc,cvu1
+        ex de,hl
+cvu1:
+        push hl                 ; (SP) = past the right
+        ld hl,(LVD)             ; the left: the nearer
+        ld de,(LVD+13)
+        or a
+        sbc hl,de
+        add hl,de
+        jr c,cvu2
+        ex de,hl
+cvu2:
+        ld (LVD+5),hl
+        ex de,hl
+        pop hl
+        or a
+        sbc hl,de
+        ld a,h
+        or a
+        jr nz,cvu_big
+        ld a,l
+        ld (LVD+8),a
+        ld a,(LVD+2)            ; the lines: from the higher box's line (modulo 256) to the lower end
+        ld b,a
+        ld a,(LVD+15)
+        sub b                   ; (the job's line - the drawn's)
+        cp 128
+        jr c,cvu3
+        neg                     ; (the job's higher: the drawn's end from its line)
+        ld b,a
+        ld a,(LVD+4)
+        add a,b
+        jr c,cvu_big
+        ld c,a
+        ld a,(LVD+17)           ; (the job's end)
+        ld hl,LVD+15
+        jr cvu4
+cvu3:
+        ld b,a                  ; (the drawn's higher or level: the job's end from its line)
+        ld a,(LVD+17)
+        add a,b
+        jr c,cvu_big
+        ld c,a
+        ld a,(LVD+4)            ; (the drawn's end)
+        ld hl,LVD+2
+cvu4:
+        cp c                    ; the union's lines: the farther end
+        jr nc,cvu5
+        ld a,c
+cvu5:
+        ld e,a
+        ld a,(hl)               ; its first line: the higher box's
+        ld (LVD+7),a
+cvu_chk:                        ; E = the lines
+        ld a,e
+        ld (LVD+9),a
+        cp CG_SH+1
+        jr nc,cvu_big
+        ld a,(LVD+8)
+        cp CG_SW+1
+        jr nc,cvu_big
+        xor a
+        ret
+cvu_big:
+        or 1
+        ret
+cvu_r:                          ; HL = a map x, A = a width: DE = past its right
+        ld e,a
+        ld d,0
+        add hl,de
+        ex de,hl
+        ret
+
+; --- its job (C = ed_job - 72, from msx/liftvdp.asm lv_step through fx_far)
+x_cg_step:
+        ld a,c
+        or a
+        jr z,cj0
+        dec a
+        jr z,cj1
+        dec a
+        jp z,cj2
+        dec a
+        jp z,cj3
+        dec a
+        jp z,cj4
+        dec a
+        jp z,cj5
+        jp cj6
+cj0:                            ; 72: the page shown under the union into the scratch
+        ld a,1
+        ld c,0
+        call cj_ucopy
+        call cj0_cut            ; Z: no line outside the box drawn
+        jr z,cj0n
+        call cg_copy
+        ret nc
+cj0n:
+        ld a,LV_JOB+1
+        ld (ed_job),a
+        ret
+cj0_cut:                        ; the box drawn with the union's columns: gc_y, gc_h, gc_oy cut to the union's lines
+        ld a,(LVD+3)            ; outside it, Z when none (73 lays its cache over the box drawn); the whole union
+        or a                    ; when the job's box sticks out both above and below it
+        jr z,cjc_all
+        ld hl,LVD+8
+        cp (hl)
+        jr nz,cjc_all
+        ld hl,(LVD)
+        ld de,(LVD+5)
+        or a
+        sbc hl,de
+        jr nz,cjc_all
+        ld a,(LVD+7)            ; t = the drawn's line - the union's, b = the union's lines - t - the drawn's lines
+        ld b,a
+        ld a,(LVD+2)
+        sub b
+        ld c,a                  ; C = t
+        ld a,(LVD+4)
+        add a,c
+        ld b,a                  ; B = t + the drawn's lines
+        ld a,(LVD+9)
+        sub b                   ; A = b
+        jr z,cjc_top
+        ld e,a
+        ld a,c
+        or a
+        jr nz,cjc_all           ; (both)
+        ld a,(LVD+7)            ; (below it: from the union's line + B, the scratch's line CG_SY + B)
+        add a,b
+        ld (gc_y),a
+        ld a,e
+        ld (gc_h),a
+        ld c,b
+        ld b,0
+        ld hl,CG_SY
+        add hl,bc
+        ld (gc_oy),hl
+        or 1
+        ret
+cjc_top:
+        ld a,c                  ; (above it: the union's first t lines; none: Z)
+        or a
+        ret z
+        ld (gc_h),a
+        ret
+cjc_all:
+        or 1
+        ret
+cj1:                            ; 73: the box drawn's background from its cache over it (HMMM: even sides)
+        ld a,LV_JOB+2
+        ld (ed_job),a
+        ld a,(LVD+3)
+        or a
+        ret z
+        ld hl,(LVD)
+        ld a,(LVD+2)
+        call cj_sxy
+        ld a,(LVD+11)           ; (the cache's line: its origin's, lines trimmed off the top skipped)
+        add a,CG_CY-512
+        ld h,a
+        call cg_cx
+        ld l,a
+        ld a,(LVD+3)
+        ld c,a
+        ld a,(LVD+4)
+        ld b,a
+        ld a,0D0h               ; (HMMM)
+        jp cv_cmd
+cj2:                            ; 74: the job's box's background into the cache
+        ld a,LV_JOB+3
+        ld (ed_job),a
+        ld a,(LVD+16)
+        or a
+        jr nz,cj2a
+        ld a,LV_JOB+4           ; (none wanted: no picture)
+        ld (ed_job),a
+        ret
+cj2a:
+        ld hl,(LVD+13)
+        ld a,(LVD+15)
+        call cj_sxy
+        ex de,hl
+        call cg_cx
+        ld e,a
+        ld d,CG_CY-512
+        ld a,(LVD+16)
+        ld c,a
+        ld a,(LVD+17)
+        ld b,a
+        ld a,0D0h
+        jr cv_cmd
+cj3:                            ; 75: the picture (LMMM TIMP), its columns within the job's box
+        ld a,LV_JOB+4
+        ld (ed_job),a
+        ld hl,(LVD+13)          ; the first column: the farther of the box's left and the picture's
+        ld de,(LVD+19)
+        or a
+        sbc hl,de
+        add hl,de
+        jr nc,cj3a
+        ex de,hl
+cj3a:
+        push hl
+        ld hl,(LVD+19)          ; past the last: the nearer of the box's right and the picture's
+        ld de,32
+        add hl,de
+        ex de,hl
+        ld hl,(LVD+13)
+        ld a,(LVD+16)
+        ld c,a
+        ld b,0
+        add hl,bc
+        or a
+        sbc hl,de
+        add hl,de
+        jr c,cj3b
+        ex de,hl
+cj3b:
+        pop de                  ; DE = its first column's map x, HL = past its last
+        or a
+        sbc hl,de
+        ret c
+        ret z
+        ld c,l                  ; C = its width
+        ex de,hl
+        push hl
+        ld de,(LVD+19)
+        or a
+        sbc hl,de
+        ld b,l                  ; B = its first column in the picture
+        pop hl
+        ld a,(LVD+15)
+        call cj_sxy
+        ld a,(LVD+18)           ; its first row: the job's line - the picture's row 0's
+        neg
+        ld hl,LVD+15
+        add a,(hl)
+        add a,CG_PY-512
+        ld h,a
+        ld l,b
+        ld a,(LVD+17)
+        ld b,a
+        ld a,098h               ; (LMMM TIMP)
+cv_cmd:                         ; page 2 to page 2: L = SX, H = SY - 512, E = DX, D = DY - 512, C = NX, B = NY, A = the
+        ld (cmd_p+14),a         ; command
+        ld a,l
+        ld (cmd_p),a
+        ld a,h
+        ld (cmd_p+2),a
+        ld a,e
+        ld (cmd_p+4),a
+        ld a,d
+        ld (cmd_p+6),a
+        ld a,c
+        ld (cmd_p+8),a
+        ld a,b
+        ld (cmd_p+10),a
+        ld a,2
+        ld (cmd_p+3),a
+        ld (cmd_p+7),a
+        xor a
+        ld (cmd_p+1),a
+        ld (cmd_p+5),a
+        ld (cmd_p+9),a
+        ld (cmd_p+11),a
+        ld (cmd_p+12),a
+        ld (cmd_p+13),a
+        ld hl,cmd_p
+        jp vdp_cmd_go
+cg_cx:                          ; A = the block's cache x (LVD+12 bit 7)
+        ld a,(LVD+12)
+        rlca
+        ld a,CG_CX0
+        ret nc
+        ld a,CG_CX1
+        ret
+cj_sxy:                         ; HL = a box's map x, A = its page line: E = its x in the scratch, D = its line - 512
+        push bc                 ; (BC kept)
+        ld c,a
+        ld de,(LVD+5)
+        or a
+        sbc hl,de
+        ld a,l
+        add a,CG_SX
+        ld e,a
+        ld a,(LVD+7)
+        neg
+        add a,c
+        add a,CG_SY-512
+        ld d,a
+        pop bc
+        ret
+cj4:                            ; 76: the scratch onto the page being built (none when the build is parked before
+        ld a,(LVD+9)            ; the union's lines: its bands to come copy them from the page shown)
+        ld c,a
+        ld a,(LVD+7)
+        ld e,a
+        ld a,FAR5_BANK
+        ld hl,x5_bpskip
+        call fx_far
+        jr c,cj4s
+        xor a
+        ld c,1
+        call cj_ucopy
+        call cg_copy
+        ret nc
+cj4s:
+        ld a,LV_JOB+5
+        ld (ed_job),a
+        ret
+cj5:                            ; 77: then onto the page shown
+        xor a
+        ld c,0
+        call cj_ucopy
+        call cg_copy
+        ret nc
+        ld a,LV_JOB+6
+        ld (ed_job),a
+        ret
+cj6:                            ; 78: drawn: the job's box (width 0: none), the picture's line, the cache's origin 0
+        ld hl,LVD+13
+        ld de,LVD
+        ld bc,5
+        ldir
+        ld a,(LVD+18)
+        ld (LVD+10),a
+        xor a
+        ld (LVD+11),a
+        ld (ed_job),a
+        call cg_any
+        ld a,FAR5_BANK
+        ld hl,x5_bpout
+        jp fx_far
+cg_any:                         ; LV_ANY: a block's picture drawn (no job runs)
+        ld a,(CG2+3)
+        ld hl,LVD+3
+        or (hl)
+        ld (LV_ANY),a
+        ret
+cg_copy:                        ; FAR5's vm_copy (gc_*): NC called again for its next part
+        ld a,FAR5_BANK
+        ld hl,x5_copy
+        jp fx_far
+cj_ucopy:                       ; gc_* for the union and the scratch: A = the direction, C = the page
+        ld (gc_dir),a
+        ld a,c
+        ld (gc_pg),a
+        ld hl,(LVD+5)
+        ld (gc_x),hl
+        ld a,(LVD+7)
+        ld (gc_y),a
+        ld a,(LVD+8)
+        ld (gc_w),a
+        ld a,(LVD+9)
+        ld (gc_h),a
+        ld a,CG_SX
+        ld (gc_ox),a
+        ld hl,CG_SY
+        ld (gc_oy),hl
+        ret
+
+; --- x_cg_trim (msx/vscroll_far.asm lv_trim, every map; C = the row a row job is about to draw): each lift's box drawn
+; (LVD; map 6's CG2 too) leaves that ring row's lines, its cache's origin (+11) moving with its top; none left: none
+; drawn. No job runs then (feed_step feeds edf before the rows)
+x_cg_trim:
+        ld a,c
+        and 15
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld c,a                  ; C = the ring row's first page line
+        push ix
+        ld ix,LVD
+        call ctr_one
+        ld a,(lf_n)             ; (maps 6-7's cages: the other block; lf_n 0: LF_RAM+1 means nothing)
+        or a
+        jr z,ctr9
+        ld a,(LF_RAM+1)
+        dec a
+        jr nz,ctr9
+        ld ix,CG2
+        call ctr_one
+        pop ix
+        jp cg_any
+ctr9:
+        pop ix
+        ld a,(LVD+3)
+        or a
+        ret nz
+        ld (LV_ANY),a           ; (none drawn: none, as before M6a2)
+        ret
+ctr_one:                        ; IX -> a block's box drawn, C = the row's first line (kept)
+        ld a,(ix+3)
+        or a
+        ret z                   ; (none drawn; 0 in maps without lifts)
+        ld a,(ix+2)
+        sub c
+        cp 16
+        jr nc,ctr_b
+        neg                     ; its top in the row: 16 - (line - C) lines out at the top
+        add a,16
+        ld b,a
+        ld a,(ix+4)
+        sub b
+        jr c,ctr_gone
+        jr z,ctr_gone
+        ld (ix+4),a
+        ld a,(ix+2)
+        add a,b
+        ld (ix+2),a
+        ld a,(ix+11)
+        add a,b
+        ld (ix+11),a
+        ret
+ctr_b:
+        ld a,(ix+4)             ; its last line in the row: (last - C) + 1 lines out at the bottom
+        ld b,a
+        ld a,(ix+2)
+        add a,b
+        dec a
+        sub c
+        cp 16
+        ret nc
+        inc a
+        ld e,a
+        ld a,b
+        sub e
+        jr c,ctr_gone
+        jr z,ctr_gone
+        ld (ix+4),a
+        ret
+ctr_gone:
+        ld (ix+3),0
+        ret
