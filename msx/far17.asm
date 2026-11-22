@@ -15,7 +15,7 @@
 ;   block of its own (the field slots' blocks, free in map 3, which has no gunman up high: fo_blk + 1 + 41 k, en_type
 ;   to en_land; its en_on in SB_ON, so that the field slots' loop never sees one), run each tick through the fixed
 ;   code's en_step as the slot H runs (msx/ramx.asm h_step: cur_slot 7, the working block saved and put back), after
-;   en_update (from bk_tick_d: ED-209's phase 0 of the tick). His punch's reach (en_close) goes into gr_close, which
+;   en_update (from bk_tick_d: ED-209's phase 0 of the tick; cur_slot 4 + k, its own bit in sh_hit). His punch's reach (en_close) goes into gr_close, which
 ;   the next tick's en_update reads (one tick late).
 ; - Their pictures (tools/msxslab.py's slabpic.inc: 50 x 14, both facings) are drawn into the play field by the VDP,
 ;   behind RoboCop's sprites (the arcade's list 4 is in front: a written difference), with no cache of the page: a
@@ -217,7 +217,9 @@ sbt1:
         ld de,en_type
         ld bc,SL_LEN-1
         ldir
-        ld a,7
+        pop af                  ; (cur_slot 4 + k: the field slots' numbers, free in map 3, so that each slab has its
+        push af                 ; own bit in sh_hit, a shot's slots already hit; the hostage's is 7)
+        add a,4
         ld (cur_slot),a
         ld a,(en_flash)         ; a hit's flash ticks
         or a
