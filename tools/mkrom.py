@@ -135,7 +135,9 @@ PC_VMAX = 5                     # the pieces a view may hold (msx/ram.inc PC_VMA
 PC_FF = 16                      # the FFh bytes before a pieces' blob (msx/pieces.asm pq_ff)
 
 
-PC_TAB = 24                     # a shape's table: for each shift s 0-7 its bank (from the blob's) and offset (word)
+PC_TAB = 26                     # a shape's table: for each shift s 0-7 its bank (from the blob's) and offset (word),
+                                # then its spans' offset from the count (F8a2, msx/pieces.asm pq_opq)
+PC_GMAX = 24                    # a shape's 8-line groups at most (msx/pieces.asm PF_SP: 2 bytes each in the frame)
 PC_BANKS = 12                   # the banks a map's pieces may take (F8a: map 3's flights take 9)
 
 
@@ -172,7 +174,17 @@ def pieces_blob(path: Path) -> bytes:
     for _, _, wb, h, m in ps:
         if (wb, h, m) not in shapes:
             shapes.append((wb, h, m))
-    head = 1 + PB_LEN * len(ps) + PC_TAB * len(shapes)
+    spans = []                                  # (F8a2) each shape's 8-line groups: the first opaque column and
+    for wb, h, m in shapes:                     # the last + 1 (pixels from its first column; none: 255, 0)
+        if (h + 7) // 8 > PC_GMAX:
+            raise ValueError(f"{path}: a piece of {h} rows: more than {PC_GMAX} groups of 8 (msx/pieces.asm PF_SP)")
+        sp = bytearray()
+        for g in range(0, h, 8):
+            cols = [8 * j + b for r in range(g, min(h, g + 8)) for j in range(wb) for b in range(8)
+                    if m[r * wb + j] & (0x80 >> b)]
+            sp += bytes((min(cols), max(cols) + 1)) if cols else bytes((255, 0))
+        spans.append(bytes(sp))
+    head = 1 + PB_LEN * len(ps) + PC_TAB * len(shapes) + sum(len(sp) for sp in spans)
     blocks = []                                 # (shape, s, the shift's strips)
     for k, (wb, h, m) in enumerate(shapes):
         for s in range(8):
@@ -213,6 +225,9 @@ def pieces_blob(path: Path) -> bytes:
         for s in range(8):
             i, off = place[(k, s)]
             out += struct.pack("<BH", i, off)
+        out += struct.pack("<H", 1 + PB_LEN * len(ps) + PC_TAB * len(shapes) + sum(len(sp) for sp in spans[:k]))
+    for sp in spans:
+        out += sp
     for (k, s), (i, off) in sorted(place.items(), key=lambda t: t[1]):
         b = next(bb for kk, ss, bb in blocks if (kk, ss) == (k, s))
         if len(banks[i]) != PC_FF + off:
