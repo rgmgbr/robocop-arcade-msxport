@@ -929,8 +929,13 @@ hs_rank:   equ BT_RAM+169      ; the new record's rank (0-9), for the entry afte
 hs_rd:     equ BT_RAM+170      ; its RD
 hs_fr:     equ BT_RAM+171      ; (F13c) the arcade's frames into the second (0-57)
 BT_END:    equ BT_RAM+172
-        if BT_END > 0F55Dh
-        error "msx/ram.inc: BEST PLAYERS past KBUF"
+; (HF1) the pieces' frame (msx/pieces.asm x_pc_mask, PF_LEN 115 bytes: PC_BUFP), KBUF's last 115 bytes: F8a2's frame of
+; 115 bytes on the stack broke the 32 bytes' rule under STK_DEEP (b5c's 303 + 58 = 361). x_pc_mask runs once a picture
+; from main's, never from an interrupt, and writes the frame before it reads it; maps 2-7's overlay (CBD0h-CBFFh before
+; BITREV) holds 48 bytes only. KBUF (BASIC's crunch buffer) is used by no BIOS routine the game calls (F13b above)
+PC_FRM:    equ 0F55Dh-115
+        if BT_END > PC_FRM
+        error "msx/ram.inc: BEST PLAYERS past KBUF (PC_FRM)"
         endif
 
 ; The stack (msx/equ.inc STK_TOP, F5's b4c): from restart on under the interrupt routine, CE52h-CFCEh. Up to

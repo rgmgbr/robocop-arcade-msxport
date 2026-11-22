@@ -634,16 +634,10 @@ fc_hide:
         ld hl,fc_hide24
         jp fx_far
 
-fx_nospr:                       ; no sprite shown: both sets' first attribute y 216 (the tick has stopped)
-        ld hl,02E00h            ; (1EE00h)
-        call fns1
-        ld hl,02A00h            ; (1EA00h)
-fns1:                           ; (vram_ati: the split's interrupt not held, F4b-1)
-        ld a,7
-        call vram_ati
-        ld a,216
-        out (VDP_DATA),a
-        ret
+fx_nospr:                       ; no sprite shown: both sets' first attribute y 216, and the shown set's table B's
+        ld a,FAR24_BANK         ; while the switch runs (the tick has stopped; HF1: msx/far24.asm x_fc_nospr)
+        ld hl,fc_nospr24
+        jp fx_far
 
 ; --- helpers
 fx_vbl:                         ; the next VBL (the interrupt routine counts them); the V9938's bands
