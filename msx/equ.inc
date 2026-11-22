@@ -206,16 +206,7 @@ ar_29:     equ FAR_AT+3        ;   $29's own tick (F7h6: msx/enemies.asm en_step
 bk_tick5:  equ FAR_AT          ; msx/far5.asm's (FAR5_BANK, the engine bank, room r1): the motorcycle's
 bk_clear5: equ FAR_AT+3        ;   VDP picture (msx/bikevdp.asm): its tick, its clear, its job's step
 bk_feed5:  equ FAR_AT+6        ;   (through msx/isr.asm bk_tick_w, bk_clear_w, bk_feed_w);
-fo_feed5:  equ FAR_AT+9        ;   the play-field objects' job (msx/fojob.asm, the fixed code's until room
-fo_where5: equ FAR_AT+12       ;   r1): fo_feed (feed_step), fo_where (msx/crates.asm x_cr_feed), and the
-ff_strip5: equ FAR_AT+15       ;   helpers msx/fieldnb.asm's fo_patch and fo_nbr call (run from RAM, from
-fo_go5:    equ FAR_AT+18       ;   the job's steps: FAR5 is mapped then)
-fo_frame5: equ FAR_AT+21
-fo_ent5:   equ FAR_AT+24
-mk_one5:   equ FAR_AT+27       ;   the ITEM marker (msx/m1far.asm: msx/crates.asm, robosprites.asm call
-mk_xy5:    equ FAR_AT+30       ;   them, FAR5 mapped first) and the grenade as a target (msx/thrower.asm)
-mk_col5:   equ FAR_AT+33
-gr_hit5:   equ FAR_AT+36       ;   (F7b: RoboCop on the arcade's ground and knocked back went to FAR10)
+                               ;   (ROOM1: the play-field objects' job and the ITEM marker went to FAR18)
 ty_init:   equ FAR_AT          ; msx/far6.asm's (FAR6_BANK, the type bank, F5a's a7; a map's st_xbank names
 ty_queue:  equ FAR_AT+3        ;   its type bank, and a later one keeps these offsets): ty_init, the map's
 ty_spawn:  equ FAR_AT+6        ;   types into ty_idx (x_game_init, through far_go), then the hooks' entries
@@ -272,21 +263,34 @@ tx_on:     equ FAR_AT+3        ;   through msx/isr.asm far4_go): the map's set (
 tx_off:    equ FAR_AT+6        ;   banks), the texts' entry 11 (msx/far2.asm x_st_open, fg_over: READY? and
                                ;   GAME OVER as on map 1; the screen's set-up and the sprite tables FAR7's
                                ;   since b6v)
-st_dying4: equ FAR_AT+9        ;   and the fixed code's cold parts (msx/cold_far.asm, room r2: through
-en_spawn4: equ FAR_AT+12       ;   msx/isr.asm f4_jp): RoboCop's death (his state 6), an enemy's spawn
-ed_first4: equ FAR_AT+15       ;   fields, a death's first step (the cry, o1_dies), the VDP's ID (restart)
-vdp_det4:  equ FAR_AT+18
-st_two4:   equ FAR_AT+21       ;   F5's b2: RoboCop's state 2 (49 ticks after a hostage's death), the
-shk_sat4:  equ FAR_AT+24       ;   sprites' rows against the scenery's shake (robo_sprites)
-bud4:      equ FAR_AT+27       ;   cf2: the sprite budget's lines and the projectiles' tiers (budget), their
-pjr4:      equ FAR_AT+30       ;   rows and their colour rows (robo_sprites: msx/bud_far.asm)
-pjc4:      equ FAR_AT+33
-pv_pic4:   equ FAR_AT+36       ;   cf2d (item D, msx/pvdp.asm): a picture's projectiles the VDP's (robo_sprites)
-pv_run4:   equ FAR_AT+39       ;   and their job after its VBL (feed_step: msx/scroll.asm pv_run_w)
-pv_fix4:   equ FAR_AT+42       ;   cf2e: another object's command over their boxes repaired (msx/vdp.asm)
-pv_pics4:  equ FAR_AT+45       ;   cf2g: their pictures after the field's atlas (msx/gameinit_far.asm)
-cut4:      equ FAR_AT+48       ;   cf4b: the 32's cuts after all, no line holding a split (robo_sprites)
-vfh4:      equ FAR_AT+51       ;   b6v: gn_copy's hidden page while map 2's van has two pages (vf_on)
+                               ;   (ROOM1: the cold parts went to FAR19, the budget's line work to FAR18)
+pv_pic4:   equ FAR_AT+9        ;   cf2d (item D, msx/pvdp.asm): a picture's projectiles the VDP's (robo_sprites)
+pv_run4:   equ FAR_AT+12       ;   and their job after its VBL (feed_step: msx/scroll.asm pv_run_w)
+pv_fix4:   equ FAR_AT+15       ;   cf2e: another object's command over their boxes repaired (msx/vdp.asm)
+pv_pics4:  equ FAR_AT+18       ;   cf2g: their pictures after the field's atlas (msx/gameinit_far.asm)
+vfh4:      equ FAR_AT+21       ;   b6v: gn_copy's hidden page while map 2's van has two pages (vf_on)
+bud18:     equ FAR_AT          ; msx/far18.asm's (FAR18_BANK, ROOM1): cf2's sprite budget's lines and the projectiles'
+pjr18:     equ FAR_AT+3        ;   tiers (budget), their rows and colour rows (robo_sprites: msx/bud_far.asm, FAR4's
+pjc18:     equ FAR_AT+6        ;   until ROOM1), cf4b's cuts after all
+cut18:     equ FAR_AT+9
+fo_feed18: equ FAR_AT+12       ;   the play-field objects' job (msx/fojob.asm, FAR5's from room r1 until ROOM1):
+fo_where18: equ FAR_AT+15      ;   fo_feed (feed_step), fo_where (msx/crates.asm x_cr_feed, msx/ramx.asm x_sd_fw),
+ff_strip18: equ FAR_AT+18      ;   and the helpers msx/fieldnb.asm's fo_patch and fo_nbr call (run from RAM, from the
+fo_go18:   equ FAR_AT+21       ;   job's steps: FAR18 is mapped then)
+fo_frame18: equ FAR_AT+24
+fo_ent18:  equ FAR_AT+27
+mk_one18:  equ FAR_AT+30       ;   the ITEM marker (msx/m1far.asm, FAR5's until ROOM1: msx/crates.asm, robosprites.asm
+mk_xy18:   equ FAR_AT+33       ;   call them, FAR18 mapped first) and the grenade as a target (msx/thrower.asm)
+mk_col18:  equ FAR_AT+36
+gr_hit18:  equ FAR_AT+39
+st_dying19: equ FAR_AT         ; msx/far19.asm's (FAR19_BANK, ROOM1): the fixed code's cold parts (msx/cold_far.asm,
+en_spawn19: equ FAR_AT+3       ;   FAR4's from room r2 until ROOM1, through msx/isr.asm cold_jp): RoboCop's death (his
+ed_first19: equ FAR_AT+6       ;   state 6), an enemy's spawn fields, a death's first step (the cry, o1_dies), the
+vdp_det19: equ FAR_AT+9        ;   VDP's ID (restart), F5's b2: RoboCop's state 2 (49 ticks after a hostage's death),
+st_two19:  equ FAR_AT+12       ;   the sprites' rows against the scenery's shake (robo_sprites)
+shk_sat19: equ FAR_AT+15
+w2pv19:    equ FAR_AT+18       ;   the map's start's pictures (msx/pvload_far.asm, FAR10's until ROOM1: its x_w2pv10's
+                               ;   stub through msx/isr.asm fx_far)
 SW_RAM:    equ 0D0B0h          ; (cf4b) the switch's interrupt routine (msx/isrfar.asm sw_isr_rom), the Z80's,
 SW_GAP:    equ 4               ;   after the split's and cmd_stopg's copies; its turns from S#1's read to R#5
 SB_ROWS:   equ 43              ; (cf4b) sat_buf's rows (msx/ram.inc: 173 bytes): his, the enemies', tiers 1, 2

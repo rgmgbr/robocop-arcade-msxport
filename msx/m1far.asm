@@ -1,7 +1,8 @@
-; msx/m1far.asm (included by msx/far5.asm): the map 1 fidelity step's code that runs with FAR5 at A000h
+; msx/m1far.asm (included by msx/far18.asm since ROOM1, msx/far5.asm's until then): the map 1 fidelity step's code
+; that runs with FAR18 at A000h
 ; (2026-11-14): the ITEM marker (mk_one from msx/crates.asm x_cr_tick, mk_xy and mk_col from
 ; msx/robosprites.asm robo_sprites) and the grenade as a target (gr_hit from msx/thrower.asm x_gr_tick).
-; Its callers map FAR5 themselves; nothing here maps A000h.
+; Its callers map FAR18 themselves; nothing here maps A000h but its calls of FAR10 through msx/ramx.asm f10c.
         include "mark.inc"      ; (tools/msxmark.py: MK_COL)
 ; --- the ITEM marker (solid_near $1A1EC, solid_draw $19FAE, solid_item_mark $1A2BC; the map 1 fidelity
 ; step, 2026-11-14): over a stack's crate that holds an item (its pickup's type under 6: crate types 6
