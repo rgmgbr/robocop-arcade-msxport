@@ -896,7 +896,8 @@ PC_NB1:    equ 101
 PC_VIEW:   equ 102             ;   PC_VMAX pieces in the view, 7 bytes each (msx/pieces.asm PV_*),
 PC_VMAX:   equ 5               ;   (tools/mkrom.py checks that no view holds more)
 PC_XB1:    equ PC_VIEW+7*PC_VMAX ; (word)
-PC_LEN:    equ PC_XB1+2
+PC_DROP:   equ PC_XB1+2        ;   (F8a6) pq_own: a slot dropped (its index + 1; 0 none)
+PC_LEN:    equ PC_DROP+1
 PC_T0:     equ PC_RP           ; (pq_view's limits, words, over a row's bytes)
 PC_T1:     equ PC_RP+2
 PC_T2:     equ PC_RP+4

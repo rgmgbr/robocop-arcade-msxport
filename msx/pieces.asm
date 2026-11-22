@@ -900,6 +900,7 @@ ppl1:
 pq_own:                         ; HL = the owner's anchor's x on the plane: its rows that meet a piece written
         xor a                   ; masked, its slots masked before and met no more written back (PC_MS: the new
         ld (PCR+PC_NB),a        ; state). C: the set's picture dropped (a slot masked before with no row now)
+        ld (PCR+PC_DROP),a
         ld (PCR+PC_NB+1),a
         ld (PCR+PC_NB+2),a
         ld (PCR+PC_NL1),a
@@ -1038,7 +1039,11 @@ pow5:
         ld a,c
         call pq_back
         pop bc
-        jr c,pow_drop
+        jr nc,pow6
+pow_dr:
+        ld a,c                  ; (F8a6, t236: a slot with no row drops the set's picture, and the loop goes on: the
+        inc a                   ; later slots masked before still get their lines back in this picture. It left
+        ld (PCR+PC_DROP),a      ; at the first drop, and their masks stayed in the set shown: m3t's tick 236)
 pow6:
         inc c
         ld a,b
@@ -1056,14 +1061,8 @@ pow7:
         cp 24
         jr c,pow4
         call pq_keep
-        or a
-        ret
-pow_drop:
-        pop hl
-        pop de
-        pop bc
-        call pq_keep
-        scf
+        ld a,(PCR+PC_DROP)      ; (C: one dropped at least; PC_DROP holds its slot + 1, 0 none)
+        neg
         ret
 
 pq_keep:                        ; the new state: the slots masked now (PC_NB) and their lines (PC_NL0 .. PC_NL1 - 1)
