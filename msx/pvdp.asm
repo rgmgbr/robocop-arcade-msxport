@@ -2680,8 +2680,12 @@ pxf_box:                        ; slot PXF_S: when drawn on the page side's page
         ld a,h
         and 1
         cp (ix+PXF_PY+1)
-        ret nz
         ld h,0
+        jr z,pxb2
+        ld a,l                  ; (F8a5) on the other page: its part past its page's right edge, at x 0 of
+        cp 256-PV_BW+1          ; the next (the ring's edge, gn_copy's second copy) is on the side's page at
+        ret c                   ; x - 256 (signed); before, a box across the edge never had that part repaired:
+        dec h                   ; the motorcycle's read took his shot into its background, a ghost left on map 2)
         jr pxb2
 pxb38:
         ld (ix+PXF_BB),0
