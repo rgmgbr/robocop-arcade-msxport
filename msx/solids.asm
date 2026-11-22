@@ -172,6 +172,9 @@ sd_rows:                        ; IX -> an object (C its index): its bit in the 
         ld a,(ix+SO_KIND)
         or a
         jr z,sdr_c
+        cp 4                    ; (F7t2a2) a press: its travel's rows, half 47 around the blob's y (tools/mkrom.py)
+        ld e,47
+        jr z,sdr_c1
         ld de,-55
         add hl,de
         push hl
@@ -187,6 +190,7 @@ sd_rows:                        ; IX -> an object (C its index): its bit in the 
         jr sdr_go
 sdr_c:
         ld e,(ix+SO_GH)
+sdr_c1:
         ld d,0
         push hl
         or a

@@ -129,7 +129,8 @@ PR_ON:     equ 6
 PR_F:      equ 7
 PR_I:      equ 8
 PR_C:      equ 9
-PR_LEN:    equ 10
+PR_O:      equ 10              ;   (F7t2a2) its solid's index (msx/solids.asm: kind 4; FFh none)
+PR_LEN:    equ 11
 r_gh:      equ PRS+2*PR_LEN    ;   (msx/pground_far.asm, map 4 only) the ground he stands on's high byte ($FFB254's:
                                ;   3 a press's box, ground_objects' $381; else 0)
 sd_thl:    equ RAMX2_END-14
