@@ -445,6 +445,8 @@ lvu_r:                          ; HL = a map x, A = a width: DE = past its right
 
 ; --- its job (A = ed_job - 72, from df_step)
 lv_step:
+        cp PM_JOB-72            ; (F7t3b: 80 on, map 4's presses: msx/pressvdp.asm)
+        jp nc,pm_step
         or a
         jr z,lj0
         dec a
