@@ -5647,3 +5647,28 @@ uses.
 - **MAME's tunes capture** now includes $3D: the main thread copied F13b's into MAIN/build/mame/tunes. The old one is in
   build/archive/mame_tunes_pre3d.
 - **INT3 launched:** map 3's look (f8a6) into main, with the gate.
+
+**F7t3b ENDED: the press drawn, not yet exact (2026-11-22, the main thread).** The report is
+build/archive/m2/f7/f7t3b.md; about 232 tool uses. The branch is f7t3b, at d4e23b2.
+- **The picture:** msx/pressvdp.asm, in FAR5, composes each band in page 3's scratch, in this order:
+  - the map's tiles;
+  - the moving part;
+  - the posts' cells over it, so the gantry stays in front.
+  `make m27press` makes the pictures, and FAR16 holds them and their loader. checkframe models the presses.
+- **Four engine bugs fixed** (V):
+  - IX and IY were not kept;
+  - map x and row were the arcade's minus 256;
+  - a chunk offset was overwritten;
+  - an empty chunk sent a 1,024-line command.
+- **Exact** (V): Expert 168 of 186, HB-F1XDJ 94 of 114. The rest differ in the press's region:
+  - the busy mask;
+  - a cap one line off on the Expert;
+  - 7-965 px on the HB-F1XDJ.
+- **The presses stay in lab 85.** FAR5 has 142 bytes left.
+- **F7t3c launched:**
+  - the busy mask;
+  - the differences;
+  - the four machines and the cost, then the gate lifted;
+  - the logic to FAR16;
+  - the magnet;
+  - the nine-sprite line.
