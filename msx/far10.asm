@@ -47,6 +47,10 @@ j_prs10:     jp x_prs10         ; (F7t2a; msx/solids.asm x_sd_tick through f10c)
         if j_prs10-prs10
         error "msx/far10.asm: j_prs10 is not msx/equ.inc's prs10"
         endif
+j_edge10:    jp x_edge10        ; (F7t3a; msx/ram2.asm x_en_room's end, FAR10 mapped by x_flg10) the edge's rule
+        if j_edge10-edge10
+        error "msx/far10.asm: j_edge10 is not msx/equ.inc's edge10"
+        endif
 b4die10:                        ; (F7h2) map 4's boss set's death script, read at 8000h by msx/boss4.asm bl_step (FAR11):
                                 ; a pair a row: its ticks, t + 1 ($50BC: F2,t, the explosion kind 2; obj_step6 reads the
                                 ; next pair a tick after its count reaches 0: t + 1 ticks a pair, measured in MAME by F7h3),
@@ -272,6 +276,31 @@ pvw3_tab:
         include "w3_pv.inc"     ; (tools/msxw3.py: w3_pv, W3PV_LEN)
 
 ; --- RoboCop on the arcade's ground and knocked back (FAR5's until F7b: the room for the lifts' pictures there)
+x_edge10:                       ; (F7t3a) x_en_room's end, no dying enemy to give way: the lines still over 8 or the
+                                ; table's 32 passed, an enemy whose anchor is off the plane (at the view's edge, a
+                                ; column or two in sight: map 4's slot 1 beside a thug riding a press by him, F7t2a3)
+        ld hl,db_blk+DB_LEN     ; is not drawn this tick, slot 1's first,
+        ld a,(db_blk+DB_LEN+DR_AX+1) ; rather than a whole enemy in sight losing its last row (the VDP's 9th)
+        call xe_one
+        ret z
+        ld hl,db_blk
+        ld a,(db_blk+DR_AX+1)
+xe_one:                         ; HL -> a draw block, A = its anchor x's high byte: Z when it gave way
+        or a
+        jr z,xe_no
+        ld a,(hl)               ; (DR_ON)
+        or a
+        jr z,xe_no
+        xor a
+        ld (hl),a
+        ret
+xe_no:
+        or 1
+        ret
+        if DR_ON
+        error "msx/far10.asm: xe_one takes DR_ON at a draw block's first byte"
+        endif
+
 x_prs10:                        ; (F7t2a) map 4's presses: msx/press.asm in FAR12
         ld a,(st_map)
         cp 4
