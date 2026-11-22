@@ -5099,3 +5099,14 @@ arcade's (the user's report on test119).
     pace.
 - **rom.inc's mix-up:** the file the brief named was T120's held-back build, now build/t120/rom_t120_heldback.inc.
   T120b's is build/t120/t120b/rom_t120.inc.
+
+**F7u launched (2026-11-22, the main thread): a clean base.** The user said to go on with the port. The plan is the
+clean base first, then F7t1c (the rollers, map 5 and the magnet).
+- **The brief:** build/archive/m2/f7/BRIEF_f7u.md. The branch is f7u, from 220b203.
+- **The work:**
+  - every conversion regenerated;
+  - the police car on maps 3 and 5, checked against the arcade, with previews;
+  - whether map 5's parting at tick 509 comes from the new maps;
+  - a cadence that holds the game's pace (the Expert's map 2 at −20 %), measured on the four machines;
+  - the gate, and a new reference, ref_f7u.
+- **The budget:** about 120 calls.
