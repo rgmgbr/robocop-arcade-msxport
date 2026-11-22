@@ -4963,3 +4963,32 @@ main. The cadence's rule is kept.
 - **The gate has no row for the bonus round,** and F6d checked the figures against the port's own model, so the fault
   escaped.
 - **Next:** F6f (build/archive/m2/f6/BRIEF_f6f.md), right after F7t1, before every other step; then test120.
+
+**F7t1 ENDED, not merged (2026-11-21, the main thread's review).** The branch f7t1 is at ac2ab02
+(build/archive/m2/f7/f7t1.md).
+- **$1B, the rollers, is built, but its merge waits for one check.**
+  - Its gate is FAIL (23 PASS, 3 FAIL, 4 parted), judged: the frames are exact, the partings come at known VDP gates,
+    and the FAILs are the courses after them.
+  - Its dumps are exact on four machines.
+  - That the rollers turn on screen is only inferred, since no dump's state was decoded. checkframe's model was
+    extended with the game's own rule, so exact frames do not show it ("verify the verifier").
+  - B4DIE_AT and B4TAB_AT moved 3 bytes for the new jump entry. far10.asm's asserts hold them, so that is safe.
+  - x_an10 returns at once on maps without the rollers (cr_jk+1 zero).
+- **$21, the magnet, is researched but not built.**
+  - The arcade draws a cylinder whose shading varies across its width.
+  - As sprites (one colour a line), it becomes two flat greys (previews/f7t1_magnet_proposal.png). Sprites cannot
+    show a horizontal gradient at any count.
+  - **The main thread's decision (fidelity):** the magnet becomes a picture, either a VDP mover like the slab's or
+    tile-cache cells with its two vertical phases. Which one depends on the arcade's priority against RoboCop and on
+    the cost. The chain stays as 4-phase cells. The preview goes to the user before a test build.
+- **The real spend:**
+
+  | Step | Calls | Output | Cache writes | Cache reads |
+  |---|---|---|---|---|
+  | F7t1 | 144 | 0.146M | 1.19M | 27.4M |
+
+- **The order:**
+  1. F6f, the user's bonus report;
+  2. test120: the bonus fix, map 2's STAGE CLEAR, F7s2-F7s3;
+  3. F7t1b: the rollers' turning shown from decoded dumps, the magnet as a picture, and the merge;
+  4. F7t2, the press.
