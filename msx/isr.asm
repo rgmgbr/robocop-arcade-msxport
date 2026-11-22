@@ -550,8 +550,8 @@ far_go:                         ; (the same, A = the bank: the map's type bank's
         ld a,FAR2_BANK
         jp mapa
 
-        if LAB == 86
-mg_w:                           ; (F7t1e, lab 86: their picture not drawn yet; msx/frame.asm after en_update) map 4's
+        if LAB == 85
+mg_w:                           ; (F7t1e, lab 85: their picture not drawn yet; msx/frame.asm after en_update) map 4's
         ld a,(sh_a)             ; magnets (msx/far14.asm x_mg_tick), the bank at A000h kept (f4_keep's way)
         push af
         ld a,FAR14_BANK
