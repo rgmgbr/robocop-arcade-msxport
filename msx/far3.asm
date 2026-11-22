@@ -1550,9 +1550,14 @@ xck2:
         ret nz
         ld a,6                  ; (F13a) F3 held with F5: the round's end leads to the ending (round 10 next:
         call kb_row             ; msx/far2.asm fg_next), the checks' route; row 6 bit 7 F3 (0: pressed)
+        ld c,9
+        rlca
+        jr nc,xck4
+        ld c,7                  ; (M6a) F2 held with F5 (row 6 bit 6): to map 6, round 8 next, the checks' route
         rlca
         jr c,xck3
-        ld a,9
+xck4:
+        ld a,c
         ld (st_round),a
 xck3:
         ld a,MQ_STOP            ; (the music and the effects silent at once, as at a map's end: msx/frame.asm
