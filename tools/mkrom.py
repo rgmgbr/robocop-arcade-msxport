@@ -130,7 +130,10 @@ ZERO_OK = {"VP_BODY", "VP_BODY1", "TAGSPR", "B4P_BODY_0",          # the labels 
 SD_MAX = 16                     # maps 2-7's solids: objects a map at most (msx/solids.asm, SD_MAX)
 SO_ROM = 11                     # an object's bytes in the blob (msx/solids.asm SO_*)
 SC_LEN = 12                     # a cell's
-SD_GROUND = {6: (16, 16), 7: (16, 16), 0x0B: (16, 16), 0x0C: (12, 24)}   # ground boxes' halves ($1B336)
+SD_GROUND = {6: (16, 16), 7: (16, 16), 8: (16, 16), 9: (16, 16), 0x0B: (16, 16), 0x0C: (12, 24), 0x0D: (8, 56)}
+# the ground boxes' halves (solid_ground_boxes $1D08, REA: types 6-$B 16 x 16, $C 12 x 24, $D 8 x 56, 0-5 none);
+# F10a2 added 8 (map 5's crate 8s: walk1's player stands on them, ticks 266-276), 9 and $D (no map's yet); map 4's
+# type $A crate still has none here (its map's step decides)
 
 
 PB_LEN = 16                     # a scenery piece's record (msx/pieces.asm PB_*)
@@ -257,10 +260,12 @@ def solids_blob(path: Path, mrows: int) -> bytes:
     if len(objs) > SD_MAX or len(cells) > 255:
         raise SystemExit(f"{path}: {len(objs)} objects (SD_MAX {SD_MAX}), {len(cells)} cells (255)")
     out = bytearray([len(objs), len(cells)])
-    for t, x, y, pts, nxt, kind in objs:
+    for i, (t, x, y, pts, nxt, kind) in enumerate(objs):
         gw, gh = (8, 0) if kind == 2 else SD_GROUND.get(t, (0, 0))
         if kind == 3:                           # (F7t1) the animated scenery: no ground; y 0 keeps x_sd_init's rows
-            y = 0                               # (a bar's rule) to row 0, never probed
+            y = 0                               # (a bar's rule) to row 0, never probed; (F10a2) for points (it has
+            cs = [c[0] for c in cells if i in (c[2], c[3])]     # none) its cells' first and last map column (msx/
+            pts = min(cs) | max(cs) << 8 if cs else 0xFF00      # far10.asm xan_far: no redraw off every page)
         if kind == 4:                           # (F7t2a2) a press: half width 40, no box until msx/press.asm sets
             gw, gh, y = 40, 0, y + 37           # it (y - 4, 4); y + 37: x_sd_init's rows over its travel (y - 9
                                                 # to y + 84, half 47: map rows 25-31 for both of map 4's)
