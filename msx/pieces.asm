@@ -51,7 +51,9 @@ PF_CR:     equ 61              ;   none; 0 neither); the blob's bank (F8a: its r
 PF_CW0:    equ 63              ;   map's pieces may go on in banks of their own, tools/mkrom.py pieces_blob)
 PF_CRN:    equ 64
 PF_MB:     equ 65
-PF_LEN:    equ 66
+PF_SP:     equ 66              ;   (F8a2) the one near piece's spans (tools/mkrom.py: each 8-line group's first opaque
+PF_PI:     equ 114             ;   column and last + 1, 24 groups at most), the piece whose bases and spans the frame
+PF_LEN:    equ 115             ;   holds (its PV_IDX; FFh none: pq_bases once a piece a picture)
 
 x_pc_init:                      ; (x_game_init, maps 2-7) no set holds masks (the keys none, PC_MS none), no view
         ld hl,PCR+PCK_R         ; yet, the scan from the first piece
@@ -115,6 +117,9 @@ pqm_go:
         add hl,de
         ld a,(sh_8)
         ld (hl),a
+        ld de,PF_PI-PF_MB       ; (F8a2: no piece's bases yet)
+        add hl,de
+        ld (hl),0FFh
         call pq_robo
 tpa_robo:
         ld a,(n_robo)           ; the enemies' rows follow his in sat_buf (msx/robosprites.asm en_emit): the
@@ -1143,8 +1148,15 @@ pqn2:
         ret
 
 pq_bases:                       ; IX -> a piece in the view: its strip bases for s 0-7 (the blob + its shape's offset
-        push iy                 ; for s + CUT) and their banks (the blob's + the table's), its rows and its bytes a
-        call pq_main            ; row into the frame (PF_*; F8a: the blob's bank mapped first; IX kept)
+        ld hl,(PCR+PC_BUFP)     ; for s + CUT) and their banks (the blob's + the table's), its rows and its bytes a
+        ld de,PF_PI             ; row into the frame (PF_*; F8a: the blob's bank mapped first; IX kept); F8a2: its
+        add hl,de               ; spans too (PF_SP), and nothing again for the piece the frame holds (PF_PI: the
+        ld a,(ix+PV_IDX)        ; blob's bank mapped, as after its bases)
+        cp (hl)
+        jp z,pq_main
+        ld (hl),a
+        push iy
+        call pq_main
         ld l,(ix+PV_IDX)
         ld h,0
         add hl,hl
@@ -1191,6 +1203,26 @@ pbs1:
         inc ix
         inc ix
         djnz pbs1
+        push hl                 ; (F8a2) its spans into the frame: ((h + 7) / 8) x 2 bytes from the blob + the
+        ld e,(ix+0)             ; offset after the table's bases
+        ld d,(ix+1)
+        ld hl,(PCR+PC_BLOB)
+        add hl,de
+        push hl
+        ld hl,(PCR+PC_BUFP)
+        ld de,PF_SP
+        add hl,de
+        ex de,hl
+        pop hl
+        ld a,(iy+PB_H)
+        add a,7
+        rrca
+        rrca
+        and 03Eh
+        ld c,a
+        ld b,0
+        ldir
+        pop hl
         pop de
         pop ix
         ld a,(iy+PB_H)          ; (PF_H, PF_WB follow the bases)
@@ -1236,6 +1268,10 @@ pr1a:
         sub c
         ld (PCR+PC_RT),a
         call pq_meet
+        jp nc,pr1_no
+tpb_opq:
+        call pq_opq             ; (F8a2) its columns against the piece's opaque span on its lines: none, not met
+tpa_opq:
         jp nc,pr1_no
         ld a,(PCR+PC_R0)        ; the owner's lines masked now
         ld (PCR+PC_W0),a
@@ -1380,6 +1416,68 @@ pr1_no:
         ld a,2
         call pq_cf
         scf
+        ret
+
+pq_opq:                         ; (F8a2; one piece near, pq_row1: IX -> it, its spans in the frame) after pq_meet: C
+        ld a,(PCR+PC_M0)        ; when the row's 16 columns (dx .. dx + 15 from the piece's first) meet the opaque
+        add a,(ix+PV_CUT)       ; columns' span of the piece's 8-line groups its lines meet (tools/mkrom.py spans);
+        ld c,a                  ; NC: they miss it (the box met where the piece is clear: the slot is not masked for
+        ld a,(PCR+PC_RN)        ; it, pq_own's rest gives a slot masked before its lines back). Map 3's flights are
+        dec a                   ; boxes 176 x 160 opaque on a diagonal band, 27 % of their pixels: most rows in a
+        add a,c                 ; box miss it, and the test costs less than pq_meet (F8a2's profile: the masks'
+        rrca                    ; time went to the rows tested, not to the bytes written)
+        rrca
+        rrca
+        and 01Fh
+        ld b,a                  ; B: the last group
+        ld a,c
+        rrca
+        rrca
+        rrca
+        and 01Fh
+        ld c,a                  ; C: the first
+        ld a,b
+        sub c
+        inc a
+        ld b,a
+        ld a,c
+        add a,a
+        add a,PF_SP
+        ld e,a
+        ld d,0
+        ld hl,(PCR+PC_BUFP)
+        add hl,de
+        ld de,000FFh            ; D: the last column + 1 (0), E: the first (FFh)
+poq1:
+        ld a,(hl)
+        cp e
+        jr nc,poq2
+        ld e,a
+poq2:
+        inc hl
+        ld a,(hl)
+        cp d
+        jr c,poq3
+        ld d,a
+poq3:
+        inc hl
+        djnz poq1
+        ld hl,(PCR+PC_DX)       ; (-15 .. 8 wb - 1)
+        ld a,h
+        or a
+        ld a,l
+        jr nz,poq4              ; (dx < 0: left of every column)
+        cp d
+        ret nc                  ; dx at or past the last + 1: NC
+poq4:
+        add a,16
+        cp e
+        jr c,poq_no             ; dx + 16 at or left of the first
+        jr z,poq_no
+        scf
+        ret
+poq_no:
+        or a
         ret
 
 pq_cset:                        ; A = the row's result for its pair's other layer (PF_CF), DE -> its left column's
