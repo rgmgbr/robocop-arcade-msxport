@@ -204,6 +204,8 @@ nd_entry:  equ FAR_AT          ; msx/far13.asm's (FAR13_BANK, F13a): the ending 
 pm_load16: equ FAR_AT          ; msx/far16.asm's (FAR16_BANK, F7t3b): the presses' pictures into page 3 (map 4's start)
 pm_need16: equ FAR_AT+3        ;   (F7t3c, msx/press16.asm from msx/pressvdp.asm) what a press wants, its job's bands
 pm_band16: equ FAR_AT+6
+pm_bmc16:  equ FAR_AT+9        ;   (F7t3e) a band into the crates' explosion's cache, its job step back
+pm_bmr16:  equ FAR_AT+12
 mg_tick:   equ FAR_AT          ; msx/far14.asm's (FAR14_BANK, F7t1e): map 4's magnets (msx/magnet.asm; lab 85 only)
 pc_mask:   equ FAR_AT          ; msx/far7.asm's (FAR7_BANK, F5's b5): map 2's scenery pieces (msx/pieces.asm):
 pc_init:   equ FAR_AT+3        ;   (main's picture) the masks of the set being written; (x_game_init) none held;
