@@ -5814,3 +5814,129 @@ uses. The presses stay behind lab 85.
   - 9 sprites on a line in 5 of 272 dumps: one is the ITEM marker, four are unidentified. They predate F7t2c's
     nine-sprite fix; the next gate checks them.
 - **For map 4:** its crate type $A lacks its ground box too. That goes to map 4's audit.
+
+**INT4 MERGED; test121 SENT (2026-11-22, the main thread).** The report is build/archive/m2/int/int4.md; about 144 tool
+uses.
+- **The build:** a tree regenerated whole, and make test passing.
+- **rom.inc:** FAR20-24 in banks 243-247; F13c's BPD_* moved; EN2 is 11 banks and 21 entries.
+- **The gate:** 20 PASS, 7 FAIL, 3 parted; every picture exact and the front byte for byte.
+  - The shutter takes one VBL a step on six runs, with no sprite pixel on a black line.
+  - The FAILs are courses that drift, and same-logic rows at known classes (the PCR keys, fo_busy).
+- **A finding:** the clear's text starts 1-6 VBLs later on the Z80 machines (I: FAR24). Not traced; it is in the notes.
+- **The gate's reference:** ref_int4_omsx22.
+- **test121:** build/msx/ROBOCOP_ARCADE_test121.ROM (4ce67bce…) and its _cheat.ROM (28bf4294…), with notes.
+  - The build is commit 1292624, TAG=121, CAD=3,8,4,2,2. It booted with random RAM on the Expert and the C-BIOS
+    MSX2+.
+  - Asked of the user: map 3's flights, front or behind; the ending's colours, slide and fan-port line; the bonus
+    objects.
+
+**Review of today's merges; HF1 launched (2026-11-22, the main thread).** A read-only workflow ran four reviewers (banks,
+VDP, RAM, logic), with a skeptic on each finding. Two faults were confirmed (build/archive/m2/hf/review_findings.json),
+and both are in test121:
+- **High: msx/far24.asm x_fc_ys** (the shutter) fills bcnt's whole page with FFh, the ISR's live bytes 248-255
+  included.
+  - From the next VBL, R#5 = FFh at every VBL, so the VDP reads the sprites from 1FE00h.
+  - At every clear and game over the real sprites vanish at once, and others may show.
+  - On the vertical maps, fc_hide may walk LAST_R19 as a list head and loop forever.
+  - The gate and F7t2c's line-by-line check passed it: they assumed the tables' addresses instead of reading R#5.
+    This is a verify-the-verifier gap.
+- **Medium: pieces.asm's stack frame** grew from 57 to 115 bytes with STK_DEEP unchanged. The deepest path comes about
+  20 bytes above PCM_ISR's routine, under the 32-byte guard.
+- **HF1** (build/archive/m2/hf/BRIEF_hf1.md):
+  - both fixes;
+  - checks of what is shown, from the VDP's registers;
+  - checkframe made to read the tables from them;
+  - test122's candidate.
+  It has the lane's priority.
+
+**F7t3f ENDED without a run (2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t3f.md; about 137 tool
+uses. The branch is f7t3f, at 4403ce3. The agent never got the lane: F7t1f held it for about an hour, and HF1 took
+priority.
+- **The kill's fault** (V from F7t3e's dumps):
+  - a moving grenade takes every tick's job, so the press's last explosion stood 200+ ticks;
+  - the rollers' cells waited, and held cr_jk;
+  - checkframe dropped the gantry's mask in state 5.
+  - Built, not run: a waiting explosion goes before the grenades; a gone press redraws every cell it drew; checkframe
+    follows.
+  - I: the starvation is older and can hit maps 1-2. FAR has 3 bytes free there.
+- **The one-frame misses:**
+  - a press never drawn skips tk_x (V9938) and v58_need's margin (V9958). Built, not run.
+  - The FS-A1GT's 18 px is diagnosed: press 1's first sweep takes 8 ticks.
+- **The crush** matches the arcade (V): energy 34 → 0, a life lost.
+- **Next, F7t3g, after HF1:** run chain1.tcl (the kill, the four machines), the FS-A1GT's sweep, then into the game.
+- **The lane is the bottleneck:** agents now wait for an hour or more. While HF1 runs, no new lane agent starts.
+
+**F7t1f ENDED (2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t1f.md; about 175 tool uses. The
+branch is f7t1f, at 861cc2d, with the magnets behind lab 85.
+- **The magnets are drawn** (msx/magvdp.asm, FAR14): each row is composed from the map's tiles, the chain and the
+  magnet. checkframe models them.
+- **Exact:** HB-F1XDJ 169 of 169, C-BIOS MSX2+ 120 of 120, Expert 229 of 232, FS-A1GT 167 of 177. The misses are a
+  1-tick lag.
+- **The weapon-3 kill:** +1,000 points.
+- **The cost:** −36 % of the Expert's pace over 75 s (416 ticks against 650). It cannot go in the game like that.
+- **A process fault:** it held the lane idle for 40 minutes, waiting on a done file pr_chain never writes. F7t3f
+  starved. Briefs now say: never hold the lock on an uncapped wait.
+- **F7t1g launched:** the magnet by deltas (the head, the background behind it, the chain cells passed), with a 5 %
+  target, then into the game.
+
+**HF1 MERGED; test122 SENT (ecb9bd0, 2026-11-22, the main thread).** The report is build/archive/m2/hf/hf1.md; about
+156 tool uses.
+- **The shutter:** it uses bcnt+0..247 only; the lists for lines 248-255 are in FC_HX (sat_buf+128). It reads the
+  tables the VDP shows, table B included.
+- **The pieces' frame:** off the stack, in PC_FRM, F4EAh-F55Ch at KBUF's end. The deepest stack on maps 2 and 3 is
+  283 bytes. STK_DEEP stays 311 (map 4's).
+- **What is shown** (V, reading R#5, R#6 and R#11):
+  - 16 clears and game overs on three machines;
+  - 54 of 54 steps each, 0 faults, no hang.
+  - test121 reproduces both faults: R#5 = FFh at map 1's game over, and a hang at step 23 of map 4's game over.
+- **checkframe** takes table B from the register; a wrong R#5 or R#11 is a fault.
+- **test122:** build/msx/ROBOCOP_ARCADE_test122.ROM (39cc25a5…) and its _cheat.ROM (0122b160…), with notes.
+  - It is test121's content plus map 5's look.
+  - It booted on freshly powered machines.
+  - The user was told to use it instead of test121.
+
+**F7t1g ENDED (2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t1g.md; about 146 tool uses. The
+branch is f7t1g, at 3e84c46, with the magnets behind lab 85.
+- **Deltas:** each tick draws only the chain rows that changed and the magnets' old and new lines, built in scratch and
+  copied in one go.
+  - The chain's links stand still. In the arcade they slide with the magnet: a look question.
+  - A merge fault was fixed: MGR sat on PM_BMS (C133h).
+- **The cost** (V, Expert): the 75 s course gives 492 ticks against main's 652 (−24.5 %); standing by a magnet, +53 % a
+  tick. The magnets' logic alone costs +7.7 %. The 5 % target cannot be met this way.
+- **The checks:** every decoded picture is consistent. On the four machines the misses are lags of 3 ticks or more.
+  The rollers are at 0 mixed. The hit costs 20; the weapon-3 kill gives +1,000.
+- **Next:** a design workflow, three independent designs and a judge, read-only, into
+  build/archive/m2/f7/f7t1h_design.md:
+  - the VDP tuned (a pre-composed strip, the links sliding by its y mod 16);
+  - sprites;
+  - a hybrid with cheaper logic.
+  Then F7t1h builds the chosen one.
+
+**F9 MERGED (2026-11-22, the main thread).** The report is build/archive/m2/f9/f9.md; about 106 tool uses.
+- **Round 6** now plays the second shooting bonus round: round 3's code and data. Then map 5 follows. FAR2 −7 bytes.
+- **The checks** (V):
+  - the cheat chain passes on two machines, the bonus rounds seen being 3 and 6;
+  - round 6's dense dumps, 0 differ on four machines;
+  - round 3 is unchanged.
+- **Left for the user's answer:** the energy carried between rounds and the POWER bar's growth. The notes mark where
+  they go.
+- **The gate:** cheat.tcl expects round 6. The next integration gate needs a new reference.
+
+**F8b ENDED, unfinished (2026-11-22, the main thread).** The report is build/archive/m2/f8/f8b.md; about 173 tool uses.
+The branch is f8b, at 271db03.
+- **Built:**
+  - ty_m3: $03, $04, $09, $0F and $12 play on map 3;
+  - map 3's 15 solids, the bar v2 included;
+  - the slabs three at a time: map 4's logic each, drawn by a VDP job behind the sprites in FAR17;
+  - the spawner's mirrored rule.
+- **Not built:** the clamps (only the preview).
+- **The checks fail:**
+  - the full map 3 walks are 0 of 298 and 0 of 315 exact, every dump off by 893 px (cause unknown);
+  - same logic against main differs on maps 1, 2, 4 and 5 (I: the new per-tick hook).
+- **The fixed code** went from 16,315 to 16,350 bytes.
+- **F8b2 launched:**
+  1. the other maps' differences, first;
+  2. the 893 px;
+  3. the slabs' numbers;
+  4. the clamps;
+  5. the no-drop bitmap over 117 records.
