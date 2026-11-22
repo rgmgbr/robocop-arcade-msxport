@@ -180,7 +180,7 @@ x_end+*
 # SDO_DF, its VRAM picture's facing, its slots, its box wanted and the job's box (PAL_RAM + SDR_DF + DFL_PIC on); its
 # flight (DFL_ON .. DFL_F) is logic and stays compared. By numbers (SDO_DF 118, SDR_DF 608, DFL_PIC 6 .. DFL_JF 19;
 # DF_ANY at PV_END): b4g's ROMs have no such labels
-@H_BLK+118..H_BLK+127
+@H_BLK+SDO_DF..H_BLK+SDO_DF+9
 @PAL_RAM+614..PAL_RAM+627
 @PV_END..PV_END
 # (b5) map 2's scenery pieces in front of the sprites (msx/pieces.asm, PAL_RAM + SDR_PC, maps 2-7): the sets' masks'

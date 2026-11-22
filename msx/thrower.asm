@@ -435,9 +435,9 @@ grt_roll:
         jr z,grt_boom
         call grt_frame
 grt_touch:
-        ld a,FAR5_BANK          ; his shots, his punch, its touch (msx/m1far.asm gr_hit): NZ, it ends
+        ld a,FAR18_BANK          ; his shots, his punch, its touch (msx/m1far.asm gr_hit): NZ, it ends
         call mapa
-        call gr_hit5
+        call gr_hit18
         jr z,grt9
 grt_boom:
         ld a,025h               ; (its death's explosion, explosion_spawn: sound $25)
