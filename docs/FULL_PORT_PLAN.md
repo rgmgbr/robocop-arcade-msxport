@@ -5921,3 +5921,22 @@ branch is f7t1g, at 3e84c46, with the magnets behind lab 85.
 - **Left for the user's answer:** the energy carried between rounds and the POWER bar's growth. The notes mark where
   they go.
 - **The gate:** cheat.tcl expects round 6. The next integration gate needs a new reference.
+
+**F8b ENDED, unfinished (2026-11-22, the main thread).** The report is build/archive/m2/f8/f8b.md; about 173 tool uses.
+The branch is f8b, at 271db03.
+- **Built:**
+  - ty_m3: $03, $04, $09, $0F and $12 play on map 3;
+  - map 3's 15 solids, the bar v2 included;
+  - the slabs three at a time: map 4's logic each, drawn by a VDP job behind the sprites in FAR17;
+  - the spawner's mirrored rule.
+- **Not built:** the clamps (only the preview).
+- **The checks fail:**
+  - the full map 3 walks are 0 of 298 and 0 of 315 exact, every dump off by 893 px (cause unknown);
+  - same logic against main differs on maps 1, 2, 4 and 5 (I: the new per-tick hook).
+- **The fixed code** went from 16,315 to 16,350 bytes.
+- **F8b2 launched:**
+  1. the other maps' differences, first;
+  2. the 893 px;
+  3. the slabs' numbers;
+  4. the clamps;
+  5. the no-drop bitmap over 117 records.
