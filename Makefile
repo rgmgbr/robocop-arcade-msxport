@@ -16,7 +16,7 @@ MAXSECONDS ?= 120
 IMG := $(BUILD)/arcade
 
 .PHONY: look67 look67robots look67props look67ending look67scenery set verify info snap map load scene profile frame stagepal bonus msxbonus mapinfo proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike mark rom lab lab6 dasm images seeds test clean film mame walk walk2
-.PHONY: m27 m27pal m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27w3 m27drum m27van m27level m27rifle
+.PHONY: m27magnet m27 m27pal m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27w3 m27drum m27van m27level m27rifle
 
 # A stage's joined play field for the MSX (tools/msxlevel.py; build/conv/stage<N>.til/.map/.pal/.png):
 # SCREEN 5 tiles, map and the joint palette (RoboCop at 1-7), in robocop2's formats.
@@ -167,6 +167,11 @@ m27w3: m27pal
 # MSX's); from map 4's palette dump (make stagepal STAGE=4) and its scenery's palette (make m27level STAGE=4)
 m27rifle:
 	$(VPYTHON) -I tools/msxrifle.py "$(SET)" $(BUILD)/mame/stagepal4/frame_pal.bin $(BUILD)/mame/stagepal4/frame_palx.bin $(M27)/stage4.pal $(M27)
+# Map 4's magnet ($21) as a picture of the play field (F7t1b, tools/msxmagnet.py): its frame in map 4's scenery
+# palette and the chain's four phase cells (magnet.npz, magnet.txt), and a preview (magnet.png; with MAGSNAPS, a
+# folder of tools/mamewalk.lua snapshots, and MAGTRACE, its trace.txt, MAME's pictures beside the model)
+m27magnet:
+	$(VPYTHON) -I tools/msxmagnet.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/stagepal4/frame_pal.bin $(BUILD)/mame/stagepal4/frame_palx.bin $(M27)/stage4 $(M27) $(MAGSNAPS) $(MAGTRACE)
 
 # The other maps in the ROM (tools/mkrom.py --map: each one's converted play field, ground and spawn
 # list, build/rom/spawn<N>.bin; maps of one 256-line page until the vertical scroll): MAPS.
