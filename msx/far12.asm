@@ -27,7 +27,21 @@ j_ar_29:     jp x_ar_29         ; (F7h6; msx/enemies.asm en_step through msx/far
         error "msx/far12.asm: j_ar_29 is not msx/equ.inc's ar_29"
         endif
 
+j_prs12:     jp x_prs12         ; (F7t2a; msx/far10.asm x_prs10 through msx/ramx.asm f10c) map 4's presses' tick
+        if j_prs12-prs12
+        error "msx/far12.asm: j_prs12 is not msx/equ.inc's prs12"
+        endif
+j_st3_12:    jp x_st3_10        ; (F7t2a2: moved from FAR10 for its room; msx/far10.asm j_st3_10 through kb_map) RoboCop's
+j_vqm12:     jp x_vqm10         ;   state 3; the boss set's movers dropped (msx/far10.asm j_vqm10 through f12go)
+        if (j_st3_12-st3_12) | (j_vqm12-vqm12)
+        error "msx/far12.asm: j_st3_12, j_vqm12 are not msx/equ.inc's st3_12, vqm12"
+        endif
+
         include "talk.inc"
+        include "press.asm"     ; (F7t2a)
+        include "st3.asm"       ; (F7t2a2: FAR10's until then)
+        include "bike_ram.inc"  ; (VM_TY0, VM_TY1)
+        include "vqm10.asm"
 
 AR_Y:      equ 607              ; $29's y (end4_spawn29: the ground, msx/boss4.asm B4_Y)
 AR_R23:    equ 162              ; R#23 in the boss phase (msx/boss4.asm B4_R23): a page line = the display line + 162

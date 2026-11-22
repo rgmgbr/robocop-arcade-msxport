@@ -82,11 +82,11 @@ kb_map:                         ; (F7j6, A = a bank: msx/far10.asm xtp_no maps F
         jp (hl)
 
 st_two:                         ; state 2 (player_st2 $17D9E: a hostage killed, F5's b2): 49 ticks still, head
-        ld hl,st_two4           ; down, msx/cold_far.asm x_st_two in FAR4
-        jp f4_jp
+        ld hl,st_two19           ; down, msx/cold_far.asm x_st_two in FAR4
+        jp cold_jp
 st_dying:                       ; state 6 (player_st6 $17E80): his death, msx/cold_far.asm x_st_dying in the
-        ld hl,st_dying4         ; set-up bank FAR4 (room r2: the fixed code's until then)
-        jp f4_jp
+        ld hl,st_dying19         ; set-up bank FAR4 (room r2: the fixed code's until then)
+        jp cold_jp
 
 robo_loss:                      ; A = his loss (FUN_735E): none while a new life's, nor while he dies
         ld c,a                  ; ($FF8FB9 bit 0 clear, inferred); energy less it, 0 at least; the hit's
