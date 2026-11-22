@@ -5119,3 +5119,14 @@ it, byte for byte test120's, and mkrom refuses to build without it. With the loc
 and 5's car data, 163 bytes): anim.inc keeps a light's phases once when both VDPs' bytes are the same (map 1's and map
 5's, 72 bytes); FAR2 8,150 bytes (test120 8,059). The base pair's rom.inc differs from test120's only in TAG and CAD_B4.
 probes.tcl cd_on and tools/gate/cadlog.py log and read the cadence, a line a pass of main.
+
+**F7u 4, the cadence (2026-11-22).** Measured first (cd_on, a line a pass of main): with the camera locks back the
+Expert's map 2 runs at the reference's pace (15.01 ticks/s against ref_f7s3's 14.99); F7t1b's −20 % was the missing
+maps.json (11.81 without it, the same course). The rest of the lost pace: tk_more's cuts while the V9938 builds a page
+(kept: their purpose), and the old rule's thresholds (1 tick under 4 VBLs, 2 under CAD_ADAPT): a picture of 3 VBLs ran
+1 tick, of 6-7 ran 2. The new rule (msx/far2.asm x_cad_set): a tick per 2 VBLs, the odd VBL carried while the bursts
+run their plans out, under the caps (CAD_MAX, CAD_ONE, CAD_B4); tk_n holds the carried VBL (game.asm no longer counts
+ticks). Pace on the 20 map runs (e, x, g, p; maps 1-5): +0 to +27 %, but p's map 1 −2 %; pictures a second down to
+−25 % (3-tick bursts); holds at a page's edge fewer (the Expert's map 2: 86 → 65 VBLs held). The other candidate (the
+odd VBL carried, 3 ticks only from CAD_ADAPT) gained −4 to +8 %. FAR2 8,150 → 8,139 bytes, the fixed code 16,303 →
+16,299.

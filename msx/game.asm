@@ -7,8 +7,8 @@
 ; enemies and decides the next step. A picture shows the last of 1-3 ticks (P7, robocop2's D2): it
 ; writes the sprites into the sprite tables' back buffer, updates the HUD and leaves the display
 ; registers in nx_*: the VBL sets them all at once, scroll and sprite tables together. The ticks a
-; picture come from the VBLs the last one took (msx/far2.asm x_cad_set: 1 under 4 VBLs, 2 from 4, 3
-; from CAD_ADAPT at 60 Hz and a VBL less at 50 Hz, map 1 at most 2; tools/mkrom.py --cad): a slow
+; picture come from the VBLs the last one took (msx/far2.asm x_cad_set: a tick per 2 VBLs, the odd one
+; carried, at most CAD_MAX (3), map 1 at most 2; tools/mkrom.py --cad): a slow
 ; machine keeps the game's pace with fewer pictures; due ticks beyond them are lost, as the arcade's
 ; late frames. A burst ends early at a stage's or the game's end, or when the next tick's camera step
 ; could not be shown (tk_more). Between pictures the main loop feeds the VDP (one tile command at a
@@ -105,8 +105,6 @@ main:
         call tick               ; its first: NZ held (the V9938's page being built): no tick, no
         jr nz,main              ; picture
 mn_tk:
-        ld hl,tk_n
-        inc (hl)
         ld a,(flow)             ; (the stage's end or the game's: this tick's picture, then the flow)
         or a
         jr nz,mn_pic
