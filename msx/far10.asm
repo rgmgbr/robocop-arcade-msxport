@@ -18,8 +18,8 @@ j_dmk10:     jp x_dmk10         ; (F7c; msx/solids.asm x_sd_tick through f10c) i
 j_rfxy10:    jp x_rfxy10        ; (F7d; msx/m1far.asm mk_xy, mk_col through f10c) its dropped rifle's rows, colour rows,
 j_rfcol10:   jp x_rfcol10       ;   the marker's pattern back
 j_rfbk10:    jp x_rfbk10
-j_st3_10:    jp x_st3_10        ; (F7f; msx/robocop.asm st_three) RoboCop's state 3, held by map 4's claws (msx/st3.asm)
-j_vqm10:     jp x_vqm10         ; (F7f2; msx/boss4.asm through f10c) the movers dropped at the boss set's set-up
+j_st3_10:    jp x_st3_10        ; (F7f; msx/robocop.asm st_three) RoboCop's state 3, held by map 4's claws (msx/st3.asm, FAR12)
+j_vqm10:     jp x_vqm10         ; (F7f2; msx/boss4.asm through f10c) the movers dropped at the boss set's set-up (FAR12)
 j_b4ld10:    jp x_b4ld10        ; (F7f2; msx/boss4.asm through f10c) the boss set's pieces' lines
 j_q_push10:  jp x_q_push10      ; (F7j; msx/enemies.asm's spawner through msx/ramx.asm f10c) map 4's queues
 j_q_turn10:  jp x_q_turn10      ; (F7j; msx/enemies.asm sp_turn through f10c) the street slot's turn
@@ -42,6 +42,10 @@ j_an10:      jp x_an10          ; (F7t1; msx/solids.asm x_sd_tick through f10c) 
 j_mt10:      jp sd_meet         ; (F7t1c; msx/solids.asm sdf_rok through f10c) a cell under a VDP object's picture
         if j_mt10-mt10
         error "msx/far10.asm: j_mt10 is not msx/equ.inc's mt10"
+        endif
+j_prs10:     jp x_prs10         ; (F7t2a; msx/solids.asm x_sd_tick through f10c) map 4's presses, in FAR12
+        if j_prs10-prs10
+        error "msx/far10.asm: j_prs10 is not msx/equ.inc's prs10"
         endif
 b4die10:                        ; (F7h2) map 4's boss set's death script, read at 8000h by msx/boss4.asm bl_step (FAR11):
                                 ; a pair a row: its ticks, t + 1 ($50BC: F2,t, the explosion kind 2; obj_step6 reads the
@@ -268,6 +272,39 @@ pvw3_tab:
         include "w3_pv.inc"     ; (tools/msxw3.py: w3_pv, W3PV_LEN)
 
 ; --- RoboCop on the arcade's ground and knocked back (FAR5's until F7b: the room for the lifts' pictures there)
+x_prs10:                        ; (F7t2a) map 4's presses: msx/press.asm in FAR12
+        ld a,(st_map)
+        cp 4
+        ret nz
+        ld a,prs12&255
+        jr f12go
+x_vqm10:                        ; (F7t2a2) msx/vqm10.asm, moved to FAR12 for this bank's room (carry kept)
+        ld a,vqm12&255
+f12go:                          ; (F7t2a2) A = an entry of FAR12's table, called from FAR10 while msx/ramx.asm f10c
+        push hl                 ; runs (FAR6's or FAR11's call): f10c again with its bank operand (+ 10) FAR12's,
+        ld hl,(f10c+18)         ; then FAR10's, and the outer call's bank (f10c + 19, which the inner call rewrites)
+        ex (sp),hl              ; back. BC, DE, HL go in as given; AF, HL come back as the entry leaves them
+        push af
+        ld a,FAR12_BANK
+        ld (f10c+10),a
+        pop af
+        call f10c
+        push af
+        ld a,FAR10_BANK
+        ld (f10c+10),a
+        pop af
+        ex (sp),hl              ; (H: the outer call's bank)
+        push af
+        ld a,h
+        ld (f10c+19),a
+        pop af
+        pop hl
+        ret
+x_st3_10:                       ; (F7t2a2) msx/st3.asm, moved to FAR12: jumped to by msx/robocop.asm st_three (kb_far)
+        ld a,FAR12_BANK
+        ld hl,st3_12
+        jp kb_map
+
         include "pground_far.asm"
         include "knock.asm"
 
@@ -1131,7 +1168,7 @@ o12e:
 
 ; --- (F7c) the rifle sniper's drop (obj_0f_drop $11EA0, once: +$47; x_o0f10): a solid of type 5, weapon
 ; 3 with 15 rounds (sd_pick), at (x, y - 32) ($11F02, $11F04), the solids list's next record ($11F00: $84, in use);
-; none when the map's list is full (SD_MAX). Here the map's objects' next one: SO_GW FFh marks it (no ground box, no
+; (F7t2a3) the slot after the map's objects, kept for it (SD_CAP: map 4 fills its 16). SO_GW FFh marks it (no ground box, no
 ; cells: sd_show takes its state as shown), its points 0 (the record's +$A-$13 are 0: inferred), shown at once,
 ; its time as a pickup's (sd_pick: from when he is near, 320 ticks, then 192 blinking). Its picture: the ITEM
 ; marker's two sprites over it (x_dmk10; the arcade's rifle, cells $95-$97 in palette 0, 48 x 16, is not converted)
@@ -1142,7 +1179,7 @@ x_drop10:
         inc a
         ld (en_svx),a
         ld a,(cr_jk+1)
-        cp SD_MAX
+        cp SD_CAP               ; (F7t2a3: SD_CAP, the slot kept for it: a map has 16 at most)
         ret nc
         ld c,a
         inc a
@@ -1418,9 +1455,7 @@ fhc1:
         pop af
         ld a,(hl)
         ret
-        include "st3.asm"
         include "bike_ram.inc"  ; (VM_TY0, VM_TY1)
-        include "vqm10.asm"
         include "b4load10.asm"
 
 ; --- (F7j) map 4's queues (a map whose type bank plays the rifle sniper $0F: ty_idx + $0F). In the arcade every record

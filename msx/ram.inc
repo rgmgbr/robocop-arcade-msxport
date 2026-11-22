@@ -231,7 +231,7 @@ o1_new:    equ VARS+06F5h      ; E6F5h: 1 where type $01 plays map 2's rules (ms
 ; the street slot's draw block this tick: sl_blk, or H_BLK when she drew there while he is drawn by the
 ; VDP: the budget's anchors, x_en_room, tools/checkframe.py), st2_t (RoboCop's state 2: its ticks left),
 ; shk_t (the scenery's shake after her death: its ticks left) and shk_y (this picture's offset)
-H_BLK:     equ MAPRAM+384      ; C180h: SL_LEN
+H_BLK:     equ MAPRAM+376      ; C178h (F7t2a3; F7t2a2 C17Dh, C180h before: lift slot 8's last bytes, after LVD, which no map uses): SL_LEN
 h_on:      equ VARS+06EDh      ; E6EDh
 h_rec:     equ VARS+06EEh      ; E6EEh
 db_own0:   equ VARS+06EFh      ; E6EFh: word
@@ -799,15 +799,18 @@ rf_ld:     equ DF_ANY+1        ; (F7d) bit k: sprite set k's patterns 55-57 hold
 ; H_BLK and PAL_RAM by offsets (SDO_*, SDR_*); their count is the byte after cr_jk, cr_jk+1 (E9FFh: 0 none,
 ; written at every map's start; masked with cr_jk), gnd_probe's x the two after lf_k, lf_k+1 (E8FDh: masked
 ; with lf_k); the rest lives in the overlay (msx/equ.inc mw_row, sd_bank, sd_cell, sd_nc, gp_y).
-SD_MAX:    equ 14              ; objects a map at most (tools/mkrom.py SD_MAX)
-SDO_ST:    equ 48              ; H_BLK + SDO_ST (C1B0h, in the dumps' .ramc): SD_MAX bytes, each object's state
+SD_MAX:    equ 16              ; objects a map at most (tools/mkrom.py SD_MAX; F7t2a2: 14 until map 4's presses)
+SD_CAP:    equ SD_MAX+1        ; (F7t2a3) the slots: the map's, then one kept for the rifle sniper's drop (msx/far10.asm
+                               ;   x_drop10: one sniper a map; map 4 fills its 16), never in a row's mask (no ground box)
+SDO_ST:    equ 41              ; H_BLK + SDO_ST (C1A1h, in the dumps' .ramc; right after SL_LEN): SD_CAP bytes, each object's state
                                ;   (0 none; a crate, a drum, a pickup 1; a bar its frame 1-6),
-SDO_SH:    equ SDO_ST+SD_MAX   ;   the state its cells show on the pages (the checks draw it),
-SDO_MK:    equ SDO_SH+SD_MAX   ;   its ITEM marker (msx/m1far.asm mk_st's bits),
-SDO_PT:    equ SDO_MK+SD_MAX   ;   SD_MAX words: a pickup's ticks (0 not started; 8000h on: blinking)
-SDR_RIX:   equ 96              ; PAL_RAM + SDR_RIX (C960h): each map row's first cell in the blob (FFh none),
-SDR_OBJ:   equ SDR_RIX+96      ;   the objects (SO_LEN bytes each: the blob's SO_ROM, then their own state),
-SDR_MSK:   equ SDR_OBJ+SD_MAX*16 ;   each map row's objects whose ground box meets it (a word: bit k)
+SDO_SH:    equ SDO_ST+SD_CAP   ;   the state its cells show on the pages (the checks draw it),
+SDO_MK:    equ SDO_SH+SD_CAP   ;   its ITEM marker (msx/m1far.asm mk_st's bits),
+SDO_PT:    equ SDO_MK+SD_CAP   ;   SD_CAP words: a pickup's ticks (0 not started; 8000h on: blinking)
+SDR_RIX:   equ 0C700h-PAL_RAM  ; PAL_RAM + SDR_RIX (C700h, F7t2a2: C960h until SD_MAX 16): each map row's first cell in the
+                               ;   blob (FFh none), 96 bytes; C700h-C8FFh holds nothing else in maps 2-7 (no label, no reference),
+SDR_OBJ:   equ 96              ;   PAL_RAM + SDR_OBJ (C960h): the objects (SO_LEN bytes each: the blob's SO_ROM, then their own state),
+SDR_MSK:   equ SDR_OBJ+SD_CAP*16 ;   each map row's objects whose ground box meets it (a word: bit k)
 SO_TYPE:   equ 0               ; an object: its type,
 SO_KIND:   equ 1               ;   kind (0 a crate or a drum, 1 a pickup, 2 a bar, 3 the animated scenery: F7t1),
 SO_NEXT:   equ 2               ;   what it becomes (a crate's pickup, FFh none; a bar: its last frame),
@@ -827,7 +830,7 @@ SO_LEN:    equ 16
 ; solids' state: its logic at PAL_RAM + SDR_DF (not dumped), its picture drawn and its job's union at H_BLK + SDO_DF
 ; (the dumps' .ramc: tools/checkframe.py draws it); DF_ANY (after item D's bytes, F37Eh): its picture on the pages
 ; or its job under way (0 in map 1: df_meet's test, the fixed code's)
-SDR_DF:    equ SDR_MSK+192     ; PAL_RAM + SDR_DF (CB60h):
+SDR_DF:    equ SDR_MSK+192     ; PAL_RAM + SDR_DF (CB30h, F7t2a3):
 DFL_ON:    equ 0               ;   1: it flies ($E or $F), else 0,
 DFL_X:     equ 1               ;   its world x and y (words),
 DFL_Y:     equ 3
@@ -845,12 +848,12 @@ DFL_JW:    equ 17
 DFL_JS:    equ 18
 DFL_JF:    equ 19
 DFL_LEN:   equ 20
-SDO_DF:    equ SDO_PT+2*SD_MAX ; H_BLK + SDO_DF (C1F6h): the box drawn: map x (word, FFFFh none), first page line,
+SDO_DF:    equ SDO_PT+2*SD_CAP ; H_BLK + SDO_DF (C1F6h, its last byte C1FFh): the box drawn: map x (word, FFFFh none), first page line,
                                ;   width, its first column in the picture (bit 7: $F's); the job's union: map x
                                ;   (word, even), first page line, width, lines
 DF_H:      equ 47              ; its lines (tools/msxdrum.py DF_ROWS: msx/drumvdp.asm checks it)
 ; (b5) map 2's scenery pieces in front of the sprites (msx/pieces.asm, SC-01/02), after the drum's logic at PAL_RAM +
-; SDR_PC (CB74h; maps 2-7 only: map 1's words lie there, and x_pc_mask returns at once in a map without pieces)
+; SDR_PC (CB44h, F7t2a3; maps 2-7 only: map 1's words lie there, and x_pc_mask returns at once in a map without pieces)
 SDR_PC:    equ SDR_DF+DFL_LEN
 PCK_R:     equ 0               ;   RoboCop's keys, a set 4 bytes: the composition its patterns hold (FFh: none),
                                ;   the first row's x + spr_base (word) and page line (FFFFh, FFh: no row)
@@ -902,7 +905,7 @@ PC_T1:     equ PC_RP+2
 PC_T2:     equ PC_RP+4
 PC_T3:     equ PC_RP+6
 PC_T4:     equ PC_RP+8
-        if (H_BLK+SDO_DF+10 > MAPRAM+512) | (PAL_RAM+SDR_PC+PC_LEN > BITREV)
+        if (H_BLK+SDO_DF+10 > MAPRAM+512) | (PAL_RAM+SDR_PC+PC_LEN > BITREV) | (H_BLK < LVD+21) | (SDO_ST < SL_LEN) | (PAL_RAM+SDR_RIX+96 > PAL_RAM)
         error "msx/ram.inc: the solids' state past C1FFh, or their tables past BITREV"
         endif
 ; The stack (msx/equ.inc STK_TOP, F5's b4c): from restart on under the interrupt routine, CE52h-CFCEh. Up to
