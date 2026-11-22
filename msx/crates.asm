@@ -102,9 +102,9 @@ xct1:
         pop bc
         push bc
         call cr_ix
-        ld a,FAR5_BANK
+        ld a,FAR18_BANK
         call mapa
-        call mk_one5
+        call mk_one18
         pop bc
         inc c
         jr xct1
@@ -428,7 +428,7 @@ xcf3:
         ld (cr_row),a
         ld ix,cr_strip
         ld a,(cr_js)
-        call fo_where5          ; Z: that page shows it, DE = its x there, fo_pg the page
+        call fo_where18          ; Z: that page shows it, DE = its x there, fo_pg the page
         jr nz,xcf_side
         ld (cr_cb+4),de         ; DX
         ld a,(cr_row)

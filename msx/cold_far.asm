@@ -1,8 +1,9 @@
-; msx/cold_far.asm (included by msx/far4.asm, the set-up bank FAR4; room r2, 2026-11-14): the fixed
+; msx/cold_far.asm (included by msx/far19.asm since ROOM1; msx/far4.asm, the set-up bank FAR4, from room r2,
+; 2026-11-14): the fixed
 ; code's cold parts, moved without a change of code: what runs at an event, never every tick of play
 ; (RoboCop's death, an enemy's spawn, a death's first step) and at the start (the VDP's detection).
-; The fixed code reaches them through msx/isr.asm f4_jp (FAR4 mapped at A000h, A kept, the entry
-; jumped to: its own ret returns to the stub's caller) and leaves FAR4 mapped, as every far call of
+; The fixed code reaches them through msx/isr.asm cold_jp (FAR19 mapped at A000h, A kept, the entry
+; jumped to: its own ret returns to the stub's caller) and leaves FAR19 mapped, as every far call of
 ; the tick leaves its bank (a call into a far bank maps its own bank first). They call only fixed code
 ; that keeps A000h (sfx, time_init, sp_rec, en_sfx, gnd_probe) and never a type bank's hook (tyx:
 ; msx/enemies.asm en_spawn keeps those in the fixed code).

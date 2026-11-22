@@ -12,7 +12,7 @@
 ; Each call issues at most one VDP command (the VDP idle: fo_feed's caller saw it). NZ: one issued.
 
 x_fo_patch:                     ; state 1, the strip fo_si just captured: its parts in the others' caches
-        call ff_strip5          ; IX -> the strip
+        call ff_strip18          ; IX -> the strip
         ld a,(fo_pj)
         dec a                   ; the next object to try
 xfp1:
@@ -91,7 +91,7 @@ xfp4:
         sub b
         ld (fo_cb+10),a         ; NY = FO_H - |d|
         ld a,0D0h
-        call fo_go5
+        call fo_go18
         or 1
         ret
 
@@ -106,14 +106,14 @@ x_fo_nbr:                       ; state 3: the next frame onto the scratch (fo_n
         ld (fo_nj),a
         xor a
         ld (fo_si),a
-        call fo_frame5
+        call fo_frame18
         jr nc,x_fo_nbr
         ld a,098h
-        call fo_go5
+        call fo_go18
         or 1
         ret
 xfn_other:
-        call ff_strip5          ; IX -> our strip fo_si
+        call ff_strip18          ; IX -> our strip fo_si
         jr c,xfn_s
         ld hl,fo_nj             ; our strips done: the next object
         inc (hl)
@@ -129,7 +129,7 @@ xfn_s:
         call xf_lmmm
         jr nc,x_fo_nbr
         ld a,098h
-        call fo_go5
+        call fo_go18
         or 1
         ret
 xfn_done:
@@ -251,7 +251,7 @@ xf_lmmm:
         ld hl,fo_pic
         add hl,bc
         ld a,(hl)
-        call fo_ent5            ; IY -> its frame's entry
+        call fo_ent18            ; IY -> its frame's entry
         jp z,xfl_no
         ld hl,(xf_mx)           ; its frame's x: its rectangle's + the frame's place in it
         ld e,(iy+5)

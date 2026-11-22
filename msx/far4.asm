@@ -1,6 +1,7 @@
 ; msx/far4.asm: the fourth far bank (FAR4_BANK: tools/mkrom.py's fourth --far), the set-up bank: code
-; that runs once a game or a map, and since room r2 the fixed code's cold parts (code run at an event,
-; never every tick of play: msx/cold_far.asm), mapped at A000h while it runs as msx/far.asm's. Its jump
+; that runs once a game or a map, and item D's projectiles drawn by the VDP (msx/pvdp.asm), mapped at A000h
+; while it runs as msx/far.asm's (ROOM1: the fixed code's cold parts, msx/cold_far.asm, went to FAR19, the sprite
+; budget's line work, msx/bud_far.asm, to FAR18). Its jump
 ; table first, in msx/equ.inc's order (mkrom checks it). Its only sound path is en_sfx (snd_far, which
 ; maps 8000h back before it returns) and sfx's queue: the MSX Pico+ rule (B800h-BFFFh) holds for code
 ; anywhere here.
@@ -9,30 +10,18 @@
 j_map_set:   jp x_map_set         ; (x_game_init, FAR2, through the fixed code's far4_go: msx/isr.asm; the map's
 j_tx_on:     jp x_tx_on           ;  set; msx/far2.asm x_st_open, fg_over: the texts' entry 11)
 j_tx_off:    jp x_tx_off
-j_st_dying4: jp x_st_dying        ; (the fixed code's cold parts, room r2: msx/cold_far.asm, through
-j_en_spawn4: jp x_en_spawn        ;  msx/isr.asm f4_jp; restart's x_vdp_detect with FAR4 mapped first)
-j_ed_first4: jp x_ed_first
-j_vdp_det4:  jp x_vdp_detect
-j_st_two4:   jp x_st_two          ; (F5's b2: RoboCop's state 2 after a hostage's death, the sprites' rows
-j_shk_sat4:  jp x_shk_sat         ;  against the scenery's shake)
-j_bud4:      jp x_bud             ; (cf2: the sprite budget's lines, the projectiles' tiers: msx/bud_far.asm;
-j_pjr4:      jp x_pjr             ;  their rows and colour rows, robo_sprites)
-j_pjc4:      jp x_pjc
 j_pv_pic4:   jp x_pv_pic         ; (cf2d: item D, the projectiles drawn by the VDP: msx/pvdp.asm)
 j_pv_run4:   jp x_pv_run
 j_pv_fix4:   jp x_pv_fix         ; (cf2e: another object's command over their boxes, msx/vdp.asm vdp_cmd_go)
 j_pv_pics4:  jp x_pv_pics        ; (cf2g: their pictures after the field's atlas: x_game_init)
-j_cut4:      jp x_cut32           ; (cf4b: the 32's cuts after all, robo_sprites' sw_plan_go)
 j_vfh4:      jp x_vf_hcopy        ; (b6v: gn_copy's hidden page while map 2's van has two pages, msx/pvdp.asm)
-        include "bud_far.asm"       ; (cf2: the sprite budget's line work, characters first)
+        include "ebkind.asm"        ; (ROOM1: msx/bud_far.asm went to FAR18; its eb_kind for msx/pvdp.asm)
         include "gren_ram.inc"      ; (cf2d: gn_copy's state, msx/gren.asm's; its copy routine for msx/pvdp.asm)
 GC_CMD:    equ last_cmd            ; (cf2h: gncopy.asm's command and its issue)
 GC_VF:     equ 1               ; (b6v: its copies onto both of map 2's van's pages)
         include "gncopy.asm"
         include "pvdp.asm"
 GC_ISSUE:  equ pv_iss         ; (cf2h: after pvdp.asm, no forward reference)
-        include "cold_far.asm"      ; (the fixed code's cold parts: RoboCop's death, an enemy's spawn, a
-                                    ;  death's first step, the VDP's ID; room r2)
 
 ; --- the map's set (docs/FULL_PORT_PLAN.md 8.6, map 2's look): stage 1's pictures and palette in map 1
 ; (and in the maps whose step has not come: tools/convsets.py BUILT), maps 2-7's set in the others
