@@ -546,22 +546,25 @@ def main(argv: list[str]) -> int:
         # (F7t3b) map 4's presses' moving parts (msx/pressvdp.asm): each press's cells drawn (PMS = LF_RAM + 80 in the
         # dump's .ramc, 5 bytes a press: the y drawn, the tile columns, the map rows 34-46 drawn) hold its moving part
         # at that y (tools/msxpress.py's press.npz, from (x - 39, y - 127)) behind its gantry (the gantry's opaque
-        # pixels, while it stands: states 1-4, keep the tiles'). While their job runs (ed_job 80-87) the press's region
-        # is unchecked. Its place: the y drawn within 16 of the press's y (the job's lag): PRESS NOT AT ITS PLACE
+        # pixels, while it stands: states 1-4, keep the tiles'). While its job runs (ed_job 80-87, PMJ's press) the press's
+        # region is unchecked. Its place: the y drawn within 16 of the press's y (the job's lag): PRESS NOT AT ITS PLACE
         rc = rcq.read_bytes()
         pz = np.load(prz)
         pmov, pgan = pz["moving"], pz["gantry"]
         pjob = rdq3.read_bytes()[lab["ED_PH"] - 0xD000 + 6]
         base = lab["PRS"] - 0xC100
         pms = lab["LF_RAM"] - 0xC100 + 80
+        pmj = lab["LF_RAM"] - 0xC100 + 14
         for k in (0, 1):
             pa = base + k * lab["PR_LEN"]
             pst = rc[pa]
             px, py = struct.unpack_from("<HH", rc, pa + 1)
             yd, pmc, pmr = struct.unpack_from("<HBH", rc, pms + 5 * k)
             x0 = px - 39 - 256                  # (the map's x)
-            if 80 <= pjob <= 87:
-                df_busy.append((x0, 544 & 255, 80, 208))
+            if 80 <= pjob <= 87 and rc[pmj] == k:
+                # (F7t3c) only the job's press (PMJ + 0, LF_RAM + 14); the region's map lines: rows 34-46 are arcade lines 544-751, map lines 288-495 (the busy
+                # loop takes map lines, as ring_line gives them; 544 & 255, a page line, missed the view on map 4)
+                df_busy.append((x0, 544 - 256, 80, 208))
                 continue
             if not pmc:
                 continue
