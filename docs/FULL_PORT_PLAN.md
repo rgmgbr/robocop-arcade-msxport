@@ -5672,3 +5672,56 @@ build/archive/m2/f7/f7t3b.md; about 232 tool uses. The branch is f7t3b, at d4e23
   - the logic to FAR16;
   - the magnet;
   - the nine-sprite line.
+
+**M6a2 ENDED (2026-11-22, the main thread).** The report is build/archive/m2/f11/m6a2.md; about 157 tool uses. The
+branch m6a2 is at 91e84d6, on m6a.
+- **The cages** are drawn on both VDPs (msx/cagevdp.asm, FAR21).
+  - A cage is a frame: 1,652 of its 2,560 pixels are transparent. So it is built in scratch and copied, as map 4's
+    platform is.
+  - It takes page 2, lines 656-767, from the tile cache, and gives them back at the boss point.
+- **The checks** (V):
+  - checkframe exact: Expert 161 of 170, HB-F1XDJ 170 of 170, FS-A1GT 24 of 24, C-BIOS MSX2+ 24 of 24.
+  - A ridden cage lags its place by 6.2 lines on average on the Expert, −27 to +8. The Expert's 9 misses are 17-23
+    lines off.
+  - The pace: 22.8 and 26.9 ticks a second (M6a: 23.9, 27.9).
+- **The main thread's call:** the lag is a quality fault. Fix it in map 6's next step, before map 6 is called done.
+- **Not merged:** map 6 waits for map 5's types ($1F, $1C, $17) and its boss. Merging it would put an unfinished map in
+  round 8. It merges once map 6 is gated off in the product build, or done.
+- **F13c launched:** the name entry's palette tear, BEST PLAYERS' TIME row (6 lines low), and the play time.
+
+**INT3 MERGED (a884208, 2026-11-22, the main thread).** The report is build/archive/m2/int/int3.md; about 115 tool
+uses.
+- **Map 3's look is in main:**
+  - its own palette;
+  - the stair flights in front through the masks;
+  - t236's fix.
+  - Its code lives in FAR7, so FAR17 stays reserved. Map 3 takes banks 225-235.
+- **The gate** (V): every picture exact, map 2's pieces and the front byte for byte.
+  - Map 3's pace is 10.5-12.5 % lower: its set plus the masks.
+  - Map 1's ticks drift by up to 0.05 ms from tick 3, with its code unchanged. The cause is not found; it is harmless.
+- **The gate's reference:** ref_int3_omsx22.
+- **make test** had failed on main: cheat.tcl read front_mode, which the gate's label list lacked. Fixed (052072f).
+- **A finding: iCloud's duplicates** in MAIN/build/mame gave INT2's tree wrong story slides.
+  - test120's story is right (V).
+  - The main thread deleted the 700 identical copies and set the rule in AGENT_RULES.md.
+- **The user's choice on map 3:** the flights in front, as the arcade's, at about 11 % on map 3, or behind him at no
+  cost.
+
+**F7t3c ENDED (2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t3c.md; about 191 tool uses. The
+branch is f7t3c, at 87bba93.
+- **checkframe:**
+  - its busy mask now masks only the job's press;
+  - a new verdict, PRESS NOT DRAWN, ends a false pass.
+- **Three causes fixed:**
+  - the grenades starved the press's job (pm_early);
+  - the Expert never drew press 0 (pm_sch, its own age);
+  - checkframe's pass of an undrawn press.
+- **Exact with the presses on:** Expert 172 of 205, FS-A1GT 191 of 197, C-BIOS MSX2+ 141 of 145, HB-F1XDJ 137 of 141.
+  - Open: stale caps and rods after the Expert's page flips, and a lag of 17-25 px when a press first appears.
+- **The cost:** the Expert's ticks are about 10 % longer over x 700-1150.
+- **Room:** the press's logic is in FAR16; FAR5 has 1 KB back.
+- **Not done:** the magnet, and the nine-sprite fix (a draft patch is in build/f7t3c/bud_edge.patch).
+- **Map 4 now gets two agents in parallel:**
+  - F7t3d: the press exact, within 4 % of main, in the game;
+  - F7t1f: the magnet drawn, in FAR14.
+  The lane holds four agents for this push.
