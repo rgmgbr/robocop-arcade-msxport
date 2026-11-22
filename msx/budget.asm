@@ -288,9 +288,9 @@ chc2:
         ret
 
 bud_core:                       ; (cf2: characters first) the lines and the projectiles' tiers, the table's
-        ld a,FAR4_BANK          ; 32: msx/bud_far.asm x_bud, FAR4 at A000h (robo_sprites has put the
+        ld a,FAR18_BANK          ; 32: msx/bud_far.asm x_bud, FAR4 at A000h (robo_sprites has put the
         call mapa               ; characters' rows in sat_buf)
-        jp bud4
+        jp bud18
 
 up_rule:                        ; C = the anchor's line, IX -> bands: A = 1 when a band's rows would
         ld a,(ix+0)             ; have y 216, else 0

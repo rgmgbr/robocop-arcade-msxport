@@ -1,4 +1,4 @@
-; msx/bud_far.asm (included by msx/far4.asm, run from FAR4 at A000h: msx/budget.asm bud_core and msx/
+; msx/bud_far.asm (included by msx/far18.asm, run from FAR18 at A000h since ROOM1, FAR4's until then: msx/budget.asm bud_core and msx/
 ; robosprites.asm robo_sprites map it): the sprite budget's line work and the projectiles' rows since cf2,
 ; characters first (docs/CHARACTERS_FIRST.md, the user's decisions of 2026-11-15).
 ;
@@ -905,18 +905,4 @@ cut_pair_c:                     ; C = an enemy band's first line: its uncut pair
         or 1
         ret
 
-eb_kind:                        ; IX -> a bullet: A = its sprite kind (tools/msxsprites.py: 5-12 by its
-        ld a,(ix+12)            ; direction, 13 the spark)
-        or a
-        ld a,13
-        ret nz
-        push hl
-        push de
-        ld e,(ix+1)
-        ld d,0
-        ld hl,eb_kinds
-        add hl,de
-        ld a,(hl)
-        pop de
-        pop hl
-        ret
+        include "ebkind.asm"    ; (ROOM1: its own file, FAR4 holds a copy for msx/pvdp.asm)

@@ -330,9 +330,9 @@ rs_hd:
         ld a,(mk_n)             ; the ITEM marker's rows (FAR5: msx/m1far.asm)
         or a
         jr z,rsm0
-        ld a,FAR5_BANK
+        ld a,FAR18_BANK
         call mapa
-        call mk_xy5
+        call mk_xy18
 rsm0:
         call bud_scan           ; his record and the enemies': their bands and their pairs
         ld de,sat_buf           ; (the characters' rows first, every one that sat_buf holds: the budget
@@ -409,9 +409,9 @@ rs_pj:
         add a,a
         ld e,a
         ld d,sat_buf/256
-        ld a,FAR4_BANK
+        ld a,FAR18_BANK
         call mapa
-        call pjr4
+        call pjr18
         ld a,FAR_BANK           ; (cf4c: en_pass is FAR's)
         call mapa
         ld d,SPR0               ; the places, front to back: the explosions' (list 4), tier 1's (his shots,
@@ -444,8 +444,8 @@ rs_pj:
         ld a,(shk_t)            ; (a hostage killed: this picture's shake, every row's y with it, so that the
         ld hl,shk_y             ; sprites stay where they are while the scenery shakes: msx/cold_far.asm
         or (hl)                 ; x_shk_sat, F5's b2)
-        ld hl,shk_sat4
-        call nz,f4_jp
+        ld hl,shk_sat19
+        call nz,cold_jp
         call sw_prep            ; (cf4b) a split: each row's index in its tables; table A's pass first
         call rs_upload          ; his patterns and colour rows into the set being written: E = the set
         push de
@@ -466,9 +466,11 @@ rs_pass:
         call satf
         pop de
         push de
-        ld a,FAR4_BANK          ; the shots' and bullets' colour rows, at their places
+        ld a,FAR18_BANK          ; the shots' and bullets' colour rows, at their places
         call mapa
-        call pjc4
+        call pjc18
+        ld a,FAR4_BANK          ; (ROOM1: msx/bud_far.asm in FAR18, msx/pvdp.asm still FAR4's)
+        call mapa
         ld a,(SW_PASS)          ; (cf2d: the projectiles left out the VDP's, msx/pvdp.asm; DE kept; once)
         or a
         call z,pv_pic4
@@ -476,9 +478,9 @@ rs_pass:
         ld a,(mk_n)             ; the ITEM marker's colour rows (FAR5: msx/m1far.asm)
         or a
         jr z,rs_mk
-        ld a,FAR5_BANK
+        ld a,FAR18_BANK
         call mapa
-        call mk_col5
+        call mk_col18
 rs_mk:
         call sw_next            ; (cf4b) Z: table B's pass
         ret nz
@@ -514,9 +516,9 @@ sw_plan_go:                     ; (after x_en_room) SW_SV 1: the line planned (F
         xor a
         ret
 c4s1:
-        ld a,FAR4_BANK
+        ld a,FAR18_BANK
         call mapa
-        call cut4
+        call cut18
         or 1
         ret
 

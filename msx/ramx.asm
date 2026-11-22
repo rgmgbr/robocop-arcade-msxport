@@ -375,10 +375,10 @@ sdc_b:  ld a,0
 
 x_sd_fw:                        ; (FAR6's sd_feed, IX -> a strip, A the side) fo_where with FAR5 at A000h, then
         push af                 ; FAR6 back
-        ld a,FAR5_BANK
+        ld a,FAR18_BANK
         call mapa
         pop af
-        call fo_where5
+        call fo_where18
         push af
         ld a,FAR6_BANK
         call mapa
