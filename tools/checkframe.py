@@ -579,6 +579,10 @@ def main(argv: list[str]) -> int:
                         break
             if not pmc:
                 continue
+            # (F7t3f) the gantry in front of what is drawn while its "with" tiles are on the pages: states 1-4, and a gone
+            # press (5) whose cells are still drawn (msx/press.asm sps_gone keeps the gantry until its gone job is done)
+            po = rc[pa + lab["PR_O"]] if "PR_O" in lab else 0xFF
+            gan_on = 1 <= pst <= 4 or (pst == 5 and (sol_sh is None or po >= len(sol_sh) or sol_sh[po] != 0))
             stage = stage.copy()
             for i in range(13):
                 if not pmr >> i & 1:
@@ -597,7 +601,7 @@ def main(argv: list[str]) -> int:
                             m = pmov[mr, 16 * c + u]
                             if not m or mx >= stage.shape[1]:
                                 continue
-                            if 1 <= pst <= 4 and 0 <= gr < 112 and pgan[gr, 16 * c + u]:
+                            if gan_on and 0 <= gr < 112 and pgan[gr, 16 * c + u]:
                                 continue
                             stage[ring_line(ln & 255), mx] = m
             if 1 <= pst <= 4 and abs(yd - py) > 16:

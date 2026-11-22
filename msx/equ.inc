@@ -177,6 +177,7 @@ en_passf:  equ FAR_AT+12       ; (cf4c, robo_sprites) the places of the slots' r
 sw_prepf:  equ FAR_AT+15       ; (robo_sprites) a split's indices, table A's pass
 sw_nextf:  equ FAR_AT+18       ; (robo_sprites) a split's next pass
 satf:      equ FAR_AT+21       ; (cf4c, robo_sprites) a pass's attribute table (msx/swfar.asm x_sat)
+bm_tickf:  equ FAR_AT+24       ; (F7t3g, msx/far16.asm x_edt16) msx/boom.asm bm_tick: a request taken before the grenades
 front:     equ FAR_AT          ; (msx/far3.asm, FAR3_BANK) the attract, the title and the start; then
 map_end_far: equ FAR_AT+3      ;   (the tick, a map without its boss yet: msx/frame.asm map_end) its end;
 cheat_keys: equ FAR_AT+6       ;   (a cheat build, the tick: msx/far3.asm's third slot) F5 and F4;
@@ -206,6 +207,7 @@ pm_need16: equ FAR_AT+3        ;   (F7t3c, msx/press16.asm from msx/pressvdp.asm
 pm_band16: equ FAR_AT+6
 pm_bmc16:  equ FAR_AT+9        ;   (F7t3e) a band into the crates' explosion's cache, its job step back
 pm_bmr16:  equ FAR_AT+12
+edt16:     equ FAR_AT+15       ;   (F7t3g) msx/ed209.asm x_ed_tick's first steps, the explosion before the grenades
 mg_tick:   equ FAR_AT          ; msx/far14.asm's (FAR14_BANK, F7t1e): map 4's magnets (msx/magnet.asm; lab 85 only)
 pc_mask:   equ FAR_AT          ; msx/far7.asm's (FAR7_BANK, F5's b5): map 2's scenery pieces (msx/pieces.asm):
 pc_init:   equ FAR_AT+3        ;   (main's picture) the masks of the set being written; (x_game_init) none held;
@@ -221,6 +223,7 @@ ar_tick:   equ FAR_AT          ; msx/far12.asm's (FAR12_BANK, F7h4): map 4's end
 prs12:     equ FAR_AT+6        ; (F7t2a) map 4's presses' tick (msx/press.asm, from msx/far10.asm x_prs10)
 st3_12:    equ FAR_AT+9        ; (F7t2a2: FAR10's room) RoboCop's state 3 (msx/st3.asm; msx/far10.asm j_st3_10 through kb_map)
 vqm12:     equ FAR_AT+12       ; (F7t2a2) the boss set's movers dropped (msx/vqm10.asm; msx/far10.asm j_vqm10, f12go)
+bmf12:     equ FAR_AT+15       ; (F7t3g) msx/press.asm bm_first, from msx/far16.asm x_edt16 (every map)
 ar_29:     equ FAR_AT+3        ;   $29's own tick (F7h6: msx/enemies.asm en_step through msx/far11.asm j_van_wo)
 bk_tick5:  equ FAR_AT          ; msx/far5.asm's (FAR5_BANK, the engine bank, room r1): the motorcycle's
 bk_clear5: equ FAR_AT+3        ;   VDP picture (msx/bikevdp.asm): its tick, its clear, its job's step
