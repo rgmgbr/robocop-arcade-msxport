@@ -196,7 +196,7 @@ x_sb_tick:
         or (hl)
         inc hl
         or (hl)
-        jr z,sbt_w
+        jp z,sbt_w
         ld hl,en_on
         ld de,SB_SAV
         ld bc,SL_LEN
