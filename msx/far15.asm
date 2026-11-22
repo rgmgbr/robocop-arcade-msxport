@@ -583,6 +583,12 @@ q15_bcl2:
         out (VDP_PAL),a
         djnz q15_bcl2
         ei
+        ld hl,st_carry          ; (mode 4 kept the last round's score, lives and round: the next game starts anew,
+        ld b,ST_CARRY           ; as after restart's mode 0)
+q15_bcl3:
+        ld (hl),0
+        inc hl
+        djnz q15_bcl3
         xor a
         ld (front_mode),a
         ld a,FAR3_BANK
