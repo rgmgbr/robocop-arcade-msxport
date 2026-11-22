@@ -120,6 +120,18 @@ gp_y:      equ RAMX2_END-3
 sd_s8:     equ RAMX2_END-9     ;   msx/solids.asm's job's temporaries (FAR6: not on the stack): the bank at
 sd_k1s:    equ RAMX2_END-10    ;   8000h, k1's state, BC and HL (words)
 sd_tbc:    equ RAMX2_END-12
+PRS:       equ 0C100h+2*14     ; (F7t2a) map 4's two presses (msx/solids.asm x_prs_tick): LF_RAM + 2 x LF_LEN, the
+                               ;   lift slots its one lift leaves free (cleared by x_lift_init at the map's start):
+PR_X:      equ 1               ;   state (0 not spawned, 1 down, 2 up, 3 waiting, 4 dying, 5 gone), x, y (words),
+PR_Y:      equ 3               ;   the variant, set up (1), y's fraction (0, 80h), the waits' index (+$3C), the
+PR_V:      equ 5               ;   wait's or the death's ticks
+PR_ON:     equ 6
+PR_F:      equ 7
+PR_I:      equ 8
+PR_C:      equ 9
+PR_LEN:    equ 10
+r_gh:      equ PRS+2*PR_LEN    ;   (msx/pground_far.asm, map 4 only) the ground he stands on's high byte ($FFB254's:
+                               ;   3 a press's box, ground_objects' $381; else 0)
 sd_thl:    equ RAMX2_END-14
 sd_tix:    equ RAMX2_END-16    ;   (x_sd_tick's object, a word)
 sd_wv:     equ RAMX2_END-17    ;   (b4g) vbl_count's low byte when the redraw last held a cell (feed_step's fs0)
@@ -166,6 +178,7 @@ vb_tick:   equ FAR_AT          ; msx/far8.asm's (FAR8_BANK, map 2's boss bank: s
 vb_feed:   equ FAR_AT+3        ;   FAR7 by b6b): the van's tick, its job's step (msx/van.asm, through bb_call),
 van_wo:    equ FAR_AT+6        ;   a passenger's way out of it (msx/enemies.asm en_step)
 ar_tick:   equ FAR_AT          ; msx/far12.asm's (FAR12_BANK, F7h4): map 4's end, the arrest (msx/far2.asm x_ed_clr)
+prs12:     equ FAR_AT+6        ; (F7t2a) map 4's presses' tick (msx/press.asm, from msx/far10.asm x_prs10)
 ar_29:     equ FAR_AT+3        ;   $29's own tick (F7h6: msx/enemies.asm en_step through msx/far11.asm j_van_wo)
 bk_tick5:  equ FAR_AT          ; msx/far5.asm's (FAR5_BANK, the engine bank, room r1): the motorcycle's
 bk_clear5: equ FAR_AT+3        ;   VDP picture (msx/bikevdp.asm): its tick, its clear, its job's step
@@ -224,9 +237,10 @@ q_exp:     equ RAM2_END-11     ; (F7j) msx/ram2.asm's last bytes: sp_turn's expi
 flg10:     equ FAR_AT+48       ; (F7j4) msx/far10.asm's: over the table's 32, the effects give way first (robo_sprites rs_rm)
 tip10:     equ FAR_AT+51       ; (F7j5) msx/far10.asm's: the rifle's tip last where a line holds over 8 (robo_sprites)
 tipc10:    equ FAR_AT+54       ; (F7j5) its colour rows at its place (msx/swfar.asm x_sat's end)
-B4DIE_AT:  equ FAR_AT+57       ; (F7h2) msx/far10.asm's data after its jump table: map 4's boss set's death script (5 bytes a
+prs10:     equ FAR_AT+57       ; (F7t2a) msx/far10.asm's: map 4's presses (msx/solids.asm x_sd_tick through f10c)
+B4DIE_AT:  equ FAR_AT+60       ; (F7h2) msx/far10.asm's data after its jump table: map 4's boss set's death script (5 bytes a
                                ;   pair), read at 8000h by msx/boss4.asm bl_step; then the pieces' table
-B4TAB_AT:  equ FAR_AT+57+160   ; (F7f) msx/far10.asm's data after the death script: map 4's boss pieces' table (b4_tab), read
+B4TAB_AT:  equ FAR_AT+60+160   ; (F7f) msx/far10.asm's data after the death script: map 4's boss pieces' table (b4_tab), read
                                ;   at 8000h (FAR10_BANK mapped there) by msx/boss4.asm in FAR11
 map_set:   equ FAR_AT          ; msx/far4.asm's (FAR4_BANK, the set-up bank, room r1; x_game_init calls it
 tx_on:     equ FAR_AT+3        ;   through msx/isr.asm far4_go): the map's set (its palette, its pictures'

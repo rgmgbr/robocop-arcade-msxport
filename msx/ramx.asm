@@ -321,7 +321,7 @@ j_f10c:                         ; (F7c) FAR10's entries from FAR6 (the rifle sni
         ld (f10_j+1),a          ; byte in FAR10's table; run there with BC, DE, HL as given, then the caller's bank
         ld a,(sh_a)             ; at A000h back (A and F as it leaves them)
         ld (f10_b+1),a
-        ld a,FAR10_BANK
+        ld a,FAR10_BANK         ; (F7t2a: msx/far10.asm x_prs10 patches this operand, + 10, and f10_b's, + 19)
         call mapa
 f10_j:  call FAR_AT
         push af
@@ -331,6 +331,9 @@ f10_b:  ld a,0
         ret
         if $-RAMX_END+3
         error "msx/ramx.asm: j_f10c is not 25 bytes before h_step (msx/equ.inc f10c)"
+        endif
+        if (f10_j-4-j_f10c-10) | (f10_b+1-j_f10c-19)
+        error "msx/ramx.asm: j_f10c's bank and return operands not at + 10 and + 19 (msx/far10.asm x_prs10)"
         endif
 j_h_step:    jp x_h_step
 x_end:

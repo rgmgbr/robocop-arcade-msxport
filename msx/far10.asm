@@ -34,6 +34,10 @@ j_tipc10:    jp x_tipc10        ; (F7j5; msx/swfar.asm x_sat's end through kb_fa
         if (j_tip10-tip10) | (j_tipc10-tipc10)
         error "msx/far10.asm: j_tip10, j_tipc10 are not msx/equ.inc's tip10, tipc10"
         endif
+j_prs10:     jp x_prs10         ; (F7t2a; msx/solids.asm x_sd_tick through f10c) map 4's presses, in FAR12
+        if j_prs10-prs10
+        error "msx/far10.asm: j_prs10 is not msx/equ.inc's prs10"
+        endif
 b4die10:                        ; (F7h2) map 4's boss set's death script, read at 8000h by msx/boss4.asm bl_step (FAR11):
                                 ; a pair a row: its ticks, t + 1 ($50BC: F2,t, the explosion kind 2; obj_step6 reads the
                                 ; next pair a tick after its count reaches 0: t + 1 ticks a pair, measured in MAME by F7h3),
@@ -259,6 +263,22 @@ pvw3_tab:
         include "w3_pv.inc"     ; (tools/msxw3.py: w3_pv, W3PV_LEN)
 
 ; --- RoboCop on the arcade's ground and knocked back (FAR5's until F7b: the room for the lifts' pictures there)
+x_prs10:                        ; (F7t2a) map 4's presses: msx/press.asm in FAR12, through f10c with its bank
+        ld a,(st_map)           ; patched (msx/ramx.asm j_f10c's operands: its bank's, f10c + 10, and the caller's,
+        cp 4                    ; f10c + 19: the outer call's, FAR6, kept)
+        ret nz
+        ld a,(f10c+19)
+        push af
+        ld a,FAR12_BANK
+        ld (f10c+10),a
+        ld a,prs12&255
+        call f10c
+        ld a,FAR10_BANK
+        ld (f10c+10),a
+        pop af
+        ld (f10c+19),a
+        ret
+
         include "pground_far.asm"
         include "knock.asm"
 

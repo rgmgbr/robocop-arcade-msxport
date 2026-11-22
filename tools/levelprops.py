@@ -83,6 +83,9 @@ SCENERY = (0x0A, 0x0B)      # the railings and the rubble (obj_scenery $8C88: th
 SCENERY_STAGES = (2,)       # the maps whose scenery pieces are drawn into the layers (F5's b5)
 BAR = 0x11                  # the bar that drops (obj_11 $8D02): frame k a cell more each
 BAR_POINTS = 0x0400         # a bar destroyed: 400 points (MAP2_TRUTH.md 4.10)
+PRESS = 0x1A                # (F7t2a) map 4's car-lift presses (obj_1a $903C): their gantries ($3A100, drawn by
+PRESS_GANTRY = 0x3A100      # draw_1a at x and the spawn y + 80) drawn into the layers, present for the whole map
+PRESS_STAGES = (4,)         # (the arcade's go with a press killed: msx/press.asm's departure, no solid slot left)
 
 
 def scenery(prog: bytes, stage: int) -> list:
@@ -348,6 +351,17 @@ def layer_for(prog, cells, arc, stage, width, height, v58):
               f"animated in map cells {c0}-{c1}, {r0}-{r1}: frames {frames}, {ticks} ticks each")
     if len(anims) > 1:
         raise SystemExit("one animated prop a stage for now")
+    if stage in PRESS_STAGES:                   # (F7t2a) the presses' gantries, at x and the spawn y + 80
+        at = struct.unpack_from(">I", prog, SPAWN_TABLE + 4 * (stage - 1))[0]
+        pens, pals, left, top = render(entries(pieces(prog, PRESS_GANTRY), False), cells)
+        for r in records(prog, at):
+            if r["type"] != PRESS:
+                continue
+            x, y = r["spawn"][0] - WORLD_X0, r["spawn"][1] + 80 - WORLD_Y0
+            for v, u in zip(*np.nonzero(pens)):
+                layer[y + top + v, x + left + u, :3] = arc[256 + 16 * int(pals[v, u]) + int(pens[v, u])]
+                layer[y + top + v, x + left + u, 3] = 255
+            print(f"stage {stage}: a press's gantry at {x + WORLD_X0},{y + WORLD_Y0} into the layers")
     for _, typ, frame, x, y in scenery(prog, stage):       # the rubble and the railings, at their places
         draw(layer, prog, cells, arc, typ, frame, x, y, lambda i: True)     # in both layers
     for x, crates in stacks(prog, stage) if stage in CRATE_STAGES else []:   # the crates, all present
