@@ -548,6 +548,8 @@ class RunTests(Base):
         if not bad.get("nob6"):
             play(6, 255, 2, f5=True)
         play(7, 5, 5, f5=True)
+        play(0, 255, 1)                                     # (a restart's round 0, then the ending: not bonus rounds)
+        play(10, 255, 2)
         play(0, 0, 2)
         if not bad.get("short"):
             play(1, 1, 3)
