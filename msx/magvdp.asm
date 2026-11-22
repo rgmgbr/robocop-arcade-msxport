@@ -8,8 +8,8 @@
 ; The arcade's frame (tools/msxmagnet.py, magnetpic.inc): the magnet 32 x 16 at (x - 15, y - 15), the chain's 14 cells
 ; of 16 x 16 above it at x - 7, tile-aligned (the map's column C = (x - 263) / 16), its pixels within x 4-11 of the
 ; column. The map's x and lines are the arcade's less 256.
-; A band is a row of the magnet's (the picture drawn's or the new one's): its columns C - 1 to C + 1 the page holds
-; whole; else the chain's 8 px alone (x 4-11 of column C). Each magnet's state: MG_DY, MG_DC (msx/magnet.asm) and
+; A band is a row of the magnet's (the picture drawn's or the new one's): its x - 15 to x + 16 (column C - 1's x 8 to
+; column C + 1's x 7), cut to the columns the page holds whole; else the chain's 8 px alone (x 4-11 of column C). Each magnet's state: MG_DY, MG_DC (msx/magnet.asm) and
 ; MGR (its rows drawn): those rows by those columns hold the picture at that y (the chain, the magnet, the tiles
 ; elsewhere). Each tick the state is cut to the page's columns (msx/liftvdp.asm lv_page) and the view's rows (the
 ; scroll's row and column jobs draw the tiles alone), then the magnet that lags most (moved, came in, or gone: its
@@ -543,9 +543,8 @@ mv_next:                        ; the next step
         ld (MGJ+5),a
         ret
 
-mv_bg:                          ; 0: the tiles, a column a command (MGJ+5: the next column + 1; 0 the first)
-        ld a,(MGJ+7)
-        ld b,a
+mv_bg:                          ; 0: the tiles, a column a command (MGJ+5: the next column + 1; 0 the first), each
+        ld a,(MGJ+7)            ; cut to the band's x (mv_se)
         and 3
         ld c,a
         ld a,(MGJ+5)
@@ -554,7 +553,7 @@ mv_bg:                          ; 0: the tiles, a column a command (MGJ+5: the n
         dec a
         ld c,a                  ; C = the column (0-2)
 mvb1:
-        ld a,b
+        ld a,(MGJ+7)
         rrca
         rrca
         and 3
@@ -580,45 +579,82 @@ mvb1:
         ld d,a
         call tc_get             ; A = its slot
         pop bc
-        ld e,a
-        and 15                  ; SX = 16 (slot mod 16), SY = 512 + 16 (slot / 16)
-        rlca
-        rlca
-        rlca
-        rlca
-        ld (cmd_p),a
-        ld a,e
-        and 0F0h
+        ld l,a
+        and 0F0h                ; SY = 512 + 16 (slot / 16)
         ld (cmd_p+2),a
         ld a,2
         ld (cmd_p+3),a
-        ld a,c                  ; DX = the scratch's x for the column
+        push hl
+        call mv_se              ; D, E: the band's x
+        ld a,c                  ; B = the column's first x in the band (16 k), its part: the greater of it and D to
+        rlca                    ; the lesser of 16 k + 16 and E
         rlca
         rlca
         rlca
-        rlca
-        add a,PM_SX
-        ld (cmd_p+4),a
-        ld a,16
-        bit 7,b
-        jr z,mvb2
-        ld hl,cmd_p             ; (the chain's 8 px alone: x 4-11)
-        ld a,(hl)
-        add a,4
-        ld (hl),a
-        ld hl,cmd_p+4
-        ld a,(hl)
-        add a,4
-        ld (hl),a
-        ld a,8
+        ld b,a
+        cp d
+        jr nc,mvb2
+        ld a,d
 mvb2:
-        ld (cmd_p+8),a
+        ld c,a                  ; C = the part's first x
+        ld a,b
+        add a,16
+        cp e
+        jr c,mvb3
+        ld a,e
+mvb3:
+        sub c
+        ld (cmd_p+8),a          ; NX
+        ld a,c
+        add a,PM_SX
+        ld (cmd_p+4),a          ; DX
+        pop hl
+        ld a,l
+        and 15                  ; SX = 16 (slot mod 16) + the part's x in the tile
+        rlca
+        rlca
+        rlca
+        rlca
+        add a,c
+        sub b
+        ld (cmd_p),a
         ld a,16
         ld (cmd_p+10),a
         ld a,PM_SY&255
         ld (cmd_p+6),a
         ld a,0D0h               ; (HMMM)
         jp mv_iss
+mv_se:                          ; the row's band (MGJ+7): D = its first x, E = past its last, from column C - 1's x 0:
+        ld a,(MGJ+7)            ; the chain's 8 px x 20-27; else the magnet's x 8-39 cut to the page's columns
+        bit 7,a
+        jr z,mse1
+        ld de,20*256+28
+        ret
+mse1:
+        ld b,a
+        and 3
+        ld d,8
+        jr z,mse2
+        rlca
+        rlca
+        rlca
+        rlca
+        ld d,a
+mse2:
+        ld a,b
+        rrca
+        rrca
+        and 3
+        ld e,40
+        cp 2
+        ret z
+        inc a
+        rlca
+        rlca
+        rlca
+        rlca
+        ld e,a
+        ret
 
 mv_d:                           ; HL = d, the y drawn's map line less the row's first (FF00h: none drawn)
         ld a,(ix+MG_DY)
@@ -826,52 +862,28 @@ mv_line:                        ; A = the row's page line
         rlca
         and 0F0h
         ret
-mv_gc:                          ; C = the page: gc_* for the row's band (the scratch's columns onto it)
+mv_gc:                          ; C = the page: gc_* for the row's band (the scratch's x D to E onto it: mv_se)
         xor a
         ld (gc_dir),a
         ld (gn_part),a
         ld (vm_vp),a
         ld a,c
         ld (gc_pg),a
-        ld a,(MGJ+7)
-        ld b,a
-        and 3
-        ld c,a
+        call mv_se
         ld l,(ix+MG_X)
         ld h,(ix+MG_X+1)
-        ld de,-279
-        add hl,de
-        ld a,c
-        rlca
-        rlca
-        rlca
-        rlca
-        ld e,a
-        ld d,0
-        add hl,de
+        ld bc,-279
+        add hl,bc
+        ld c,d
+        ld b,0
+        add hl,bc
+        ld (gc_x),hl
+        ld a,d
         add a,PM_SX
         ld (gc_ox),a
-        ld a,b
-        rrca
-        rrca
-        and 3
-        sub c
-        inc a
-        rlca
-        rlca
-        rlca
-        rlca
-        bit 7,b
-        jr z,mvg3
-        ld de,4
-        add hl,de
-        ld a,(gc_ox)
-        add a,4
-        ld (gc_ox),a
-        ld a,8
-mvg3:
+        ld a,e
+        sub d
         ld (gc_w),a
-        ld (gc_x),hl
         call mv_line
         ld (gc_y),a
         ld a,16
