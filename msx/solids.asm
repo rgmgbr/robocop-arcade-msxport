@@ -287,8 +287,10 @@ x_sd_tick:                      ; (frame.asm's cr_tick, maps 2-7) each tick, aft
         call sdt_go             ; its punch's; its box to draw from where the tick leaves it)
         ld a,an10&255           ; (F7t1: the animated scenery, msx/far10.asm x_an10)
         call f10c
-        ld a,prs10&255          ; (F7t2a: map 4's presses, msx/press.asm in FAR12 through FAR10's x_prs10)
-        call f10c
+        if LAB == 85            ; (ROOM1: lab 85 only until their moving part is drawn, as the magnets; without
+        ld a,prs10&255          ; their tick PRS stays clear: no ground box, no touch, the gantries stay) (F7t2a: map
+        call f10c               ; 4's presses, msx/press.asm in FAR12 through FAR10's x_prs10)
+        endif
         ld a,dmk10&255          ; (F7c: a dropped pickup's marker, msx/far10.asm x_dmk10)
         call f10c
         jp df_want
