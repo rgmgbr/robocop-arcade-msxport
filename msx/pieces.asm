@@ -8,8 +8,11 @@
 ;   projectiles' and the ITEM marker's patterns are shared by several rows and stay whole; the VDP's pictures
 ;   (the movers, the drum, D's projectiles, the explosion) are drawn over the pieces as before.
 ; - The blob (tools/mkrom.py pieces_blob, from tools/levelprops.py's .pieces; pc_tab: its bank and address at
-;   8000h, 0 none): its count, a record a piece (PB_*), then each piece's strips: for each shift s 0-7 and byte
-;   column j -1 .. wb - 1 its rows' keep bytes (b5b: masks shifted in ROM, none at run time).
+;   8000h, 0 none): its count, a record a piece (PB_*), its shapes' tables (F8a: pieces of one shape share their
+;   strips; a bank and an offset for each shift), then the strips: for each shift s 0-7 and byte column
+;   j -1 .. wb - 1 their rows' keep bytes (b5b: masks shifted in ROM, none at run time). F8a: a shift's strips lie
+;   in one bank, the blob's or one after it (map 3's flights: 65 KB); each such bank starts as the blob's (16 FFh
+;   bytes, the strips at the count's address), and the strips' bank is mapped at 8000h while they are read.
 ; - Each picture (x_pc_mask, from msx/frame.asm picture after robo_sprites): the pieces in the view (again only
 ;   when the camera moved), then for RoboCop and each draw block (an owner) a key a set (PCK_*: the composition
 ;   or picture its slots hold, the block's cuts, the first row's world-relative x and page line):
@@ -27,7 +30,7 @@ PB_Y0:     equ 4
 PB_Y1:     equ 6
 PB_H:      equ 8               ;   its rows, its bytes a row,
 PB_WB:     equ 9
-PB_OFF:    equ 10              ;   its strips' offset in the blob, the last column + 1 of the pieces up to it
+PB_OFF:    equ 10              ;   its shape's table's offset in the blob (F8a), the last column + 1 of the pieces up to it
 PB_MX1:    equ 12              ;   (the scan's start, pq_view), a shift's strips' bytes ((wb + 1) x rows)
 PB_SS:     equ 14
 PB_LEN:    equ 16              ; (tools/mkrom.py PB_LEN)
@@ -40,14 +43,15 @@ PV_IDX:    equ 6
 PV_LEN:    equ 7
 PCR:       equ PAL_RAM+SDR_PC  ; (maps 2-7: msx/ram.inc PC_*)
 PF_BASE:   equ 32              ; the frame (x_pc_mask, PC_BUFP): after the row's buffer, the one near piece's strip
-PF_H:      equ 48              ;   bases for s 0-7 (the blob + its offset + CUT + s x SS, words), its rows, its
-PF_WB:     equ 49              ;   bytes a row; the row before's result for its pair's other layer (the same place:
-PF_CF:     equ 50              ;   1 written by pc_fuse with the keep bytes PF_CL, PF_CR, lines PF_CW0 on, PF_CRN of
-PF_CL:     equ 51              ;   them; 2 met none; 0 neither)
-PF_CR:     equ 53
-PF_CW0:    equ 55
-PF_CRN:    equ 56
-PF_LEN:    equ 57
+PF_H:      equ 56              ;   bases for s 0-7 (F8a: 3 bytes each, the blob + its shape's offset for s + CUT, a
+PF_WB:     equ 57              ;   word, and the bank they lie in), its rows, its bytes a row; the row before's result
+PF_CF:     equ 58              ;   for its pair's other layer (the same place: 1 written by pc_fuse with the keep bytes
+PF_CL:     equ 59              ;   PF_CL, PF_CR, lines PF_CW0 on, PF_CRN of them, in the bank still mapped; 2 met
+PF_CR:     equ 61              ;   none; 0 neither); the blob's bank (F8a: its records and tables; the strips of a
+PF_CW0:    equ 63              ;   map's pieces may go on in banks of their own, tools/mkrom.py pieces_blob)
+PF_CRN:    equ 64
+PF_MB:     equ 65
+PF_LEN:    equ 66
 
 x_pc_init:                      ; (x_game_init, maps 2-7) no set holds masks (the keys none, PC_MS none), no view
         ld hl,PCR+PCK_R         ; yet, the scan from the first piece
@@ -107,6 +111,10 @@ pqm_go:
         add hl,sp               ; strip bases, PF_*)
         ld sp,hl
         ld (PCR+PC_BUFP),hl
+        ld de,PF_MB             ; (F8a: the blob's bank, mapped since pc_tab's)
+        add hl,de
+        ld a,(sh_8)
+        ld (hl),a
         call pq_robo
 tpa_robo:
         ld a,(n_robo)           ; the enemies' rows follow his in sat_buf (msx/robosprites.asm en_emit): the
@@ -1134,8 +1142,9 @@ pqn2:
         scf
         ret
 
-pq_bases:                       ; IX -> a piece in the view: its strip bases for s 0-7 (the blob + its offset + CUT +
-        push iy                 ; s x SS), its rows and its bytes a row into the frame (PF_*)
+pq_bases:                       ; IX -> a piece in the view: its strip bases for s 0-7 (the blob + its shape's offset
+        push iy                 ; for s + CUT) and their banks (the blob's + the table's), its rows and its bytes a
+        call pq_main            ; row into the frame (PF_*; F8a: the blob's bank mapped first; IX kept)
         ld l,(ix+PV_IDX)
         ld h,0
         add hl,hl
@@ -1147,29 +1156,43 @@ pq_bases:                       ; IX -> a piece in the view: its strip bases for
         inc hl
         push hl
         pop iy                  ; IY -> its record
+        push ix
+        ld l,(ix+PV_CUT)
+        ld h,0
+        add hl,de
+        push hl                 ; (the blob + CUT)
         ld l,(iy+PB_OFF)
         ld h,(iy+PB_OFF+1)
         add hl,de
-        ld e,(ix+PV_CUT)
-        ld d,0
-        add hl,de
-        ex de,hl                ; DE: s 0's
+        push hl
+        pop ix                  ; IX -> its shape's table (PC_TAB: a bank and an offset for each s)
+        ld a,(sh_8)
+        ld c,a                  ; C: the blob's bank
         ld hl,(PCR+PC_BUFP)
-        ld bc,PF_BASE
-        add hl,bc
-        ld c,(iy+PB_SS)
-        ld b,(iy+PB_SS+1)
-        ld a,8
+        ld de,PF_BASE
+        add hl,de
+        ld b,8
 pbs1:
-        ld (hl),e
+        pop de
+        push de
+        ld a,(ix+1)
+        add a,e
+        ld (hl),a
         inc hl
-        ld (hl),d
+        ld a,(ix+2)
+        adc a,d
+        ld (hl),a
         inc hl
-        ex de,hl
-        add hl,bc
-        ex de,hl
-        dec a
-        jr nz,pbs1
+        ld a,(ix+0)
+        add a,c
+        ld (hl),a
+        inc hl
+        inc ix
+        inc ix
+        inc ix
+        djnz pbs1
+        pop de
+        pop ix
         ld a,(iy+PB_H)          ; (PF_H, PF_WB follow the bases)
         ld (hl),a
         inc hl
@@ -1177,6 +1200,13 @@ pbs1:
         ld (hl),a
         pop iy
         ret
+
+pq_main:                        ; (F8a) the blob's bank at 8000h again, for its records and tables (A, DE, HL spent)
+        ld hl,(PCR+PC_BUFP)
+        ld de,PF_MB
+        add hl,de
+        ld a,(hl)
+        jp map8
 
 pq_row1:                        ; (one piece near: IX -> it, its strip bases in the frame) HL -> a row in its band:
         ld (PCR+PC_RP),hl       ; as pq_row; C (the caller's pq_row skipped; IX kept)
@@ -1248,11 +1278,13 @@ pr1c:
 pr1d:
         ld a,(PCR+PC_POOL)      ; (turned: the general way)
         rla
-        jr c,pr1_slow
+        jp c,pr1_slow
         ld hl,(PCR+PC_DX)       ; dx = 8 k + s: strip (s, k) = base s + M0 + (k + 1) x h
         ld a,l
         and 7
+        ld e,a
         add a,a
+        add a,e
         add a,PF_BASE
         ld e,a
         ld d,0
@@ -1269,6 +1301,9 @@ pr1d:
         ld e,(hl)
         inc hl
         ld d,(hl)
+        inc hl
+        ld a,(hl)
+        call map8               ; (F8a: the bank s's strips lie in)
         ld a,(PCR+PC_M0)
         ld l,a
         ld h,0
@@ -1976,8 +2011,9 @@ pq_and:                         ; IX -> a piece met (pq_meet): its keep bytes AN
 
 pq_strips:                      ; IX -> a piece met (PC_M0, PC_DX: dx = 8 k + s): DE -> the left column's keep bytes
         push iy                 ; (strip (s, k) from the piece's line CUT + M0; k -2: the 16 FFh bytes before the
-        ld l,(ix+PV_IDX)        ; blob), IX -> the right's (strip (s, k + 1); k + 1 = wb: the FFh bytes)
-        ld h,0
+        call pq_main            ; blob), IX -> the right's (strip (s, k + 1); k + 1 = wb: the FFh bytes); F8a: the
+        ld l,(ix+PV_IDX)        ; record and the table read in the blob's bank, then the bank s's strips lie in
+        ld h,0                  ; mapped (each starts with the 16 FFh bytes)
         add hl,hl
         add hl,hl
         add hl,hl
@@ -1999,9 +2035,22 @@ pq_strips:                      ; IX -> a piece met (PC_M0, PC_DX: dx = 8 k + s)
         rr l
         inc l
         ld c,l                  ; C: k + 1 (-1 .. wb)
-        ld l,(iy+PB_OFF)        ; strip (s, -1) at the line: the blob + its offset + s x SS + CUT + M0
+        ld l,(iy+PB_OFF)
         ld h,(iy+PB_OFF+1)
-        ld de,(PCR+PC_BLOB)
+        add hl,de               ; HL -> its shape's table (DE: the blob)
+        ld e,b
+        ld d,0
+        add hl,de
+        add hl,de
+        add hl,de               ; HL -> s's entry: its bank (from the blob's), its offset
+        ld a,(sh_8)
+        add a,(hl)
+        push af
+        inc hl
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ld hl,(PCR+PC_BLOB)     ; strip (s, -1) at the line: the blob + its offset + CUT + M0
         add hl,de
         ld e,(ix+PV_CUT)
         ld d,0
@@ -2009,29 +2058,23 @@ pq_strips:                      ; IX -> a piece met (PC_M0, PC_DX: dx = 8 k + s)
         ld a,(PCR+PC_M0)
         ld e,a
         add hl,de
-        ld e,(iy+PB_SS)
-        ld d,(iy+PB_SS+1)
-        inc b
-        jr pqs2
-pqs1:
-        add hl,de
-pqs2:
-        djnz pqs1
         ld e,(iy+PB_H)          ; (DE: a strip's bytes)
-        ld d,0
+        ld b,(iy+PB_WB)         ; (B: wb)
+        pop af
+        call map8               ; (the record no more read)
         ld a,c
         or a
         jp m,pqs_l2
         jr z,pqs4
-        ld b,a
 pqs3:
         add hl,de
-        djnz pqs3               ; HL -> strip (s, k)
+        dec a
+        jr nz,pqs3              ; HL -> strip (s, k)
 pqs4:
         push hl
         add hl,de               ; strip (s, k + 1): a right byte while k + 1 < wb
         ld a,c
-        cp (iy+PB_WB)
+        cp b
         jr c,pqs5
         ld hl,(PCR+PC_BLOB)
         ld de,-16

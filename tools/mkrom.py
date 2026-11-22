@@ -135,16 +135,24 @@ PC_VMAX = 5                     # the pieces a view may hold (msx/ram.inc PC_VMA
 PC_FF = 16                      # the FFh bytes before a pieces' blob (msx/pieces.asm pq_ff)
 
 
+PC_TAB = 24                     # a shape's table: for each shift s 0-7 its bank (from the blob's) and offset (word)
+PC_BANKS = 12                   # the banks a map's pieces may take (F8a: map 3's flights take 9)
+
+
 def pieces_blob(path: Path) -> bytes:
-    """A map's scenery pieces in front of the sprites (tools/levelprops.py's .pieces; F5's b5, b5b: msx/pieces.asm):
+    """A map's scenery pieces in front of the sprites (tools/levelprops.py's .pieces; F5's b5, b5b, F8a: msx/pieces.asm):
     their count, a record each by x (world x of the first column and of the column after the last, world y of
-    the first row and of the row after the last, rows, bytes a row, its strips' offset from the count, the last
-    column + 1 of the pieces up to it, a shift's strips' bytes: little-endian words), then the strips. A piece's
-    strips (b5b: no shift at run time): for each shift s 0-7 and each byte column j -1 .. wb - 1, its rows'
-    keep bytes (the inverse of the opaque bits) of the row shifted right by s: a sprite byte at dx = 8 k + s from
-    the piece's first column keeps strip (s, k) (msx/pieces.asm pq_and). No view of the sprite plane's 288
-    columns (x -32..255) and the play field's lines with 16 more each side (232) may meet more than PC_VMAX of
-    them (x_pc_mask keeps that many); the blob fits a bank (its own, at 8000h)."""
+    the first row and of the row after the last, rows, bytes a row, its shape's table's offset from the count, the
+    last column + 1 of the pieces up to it, a shift's strips' bytes: little-endian words), the shapes' tables, then
+    the strips. A piece's strips (b5b: no shift at run time): for each shift s 0-7 and each byte column j -1 .. wb - 1,
+    its rows' keep bytes (the inverse of the opaque bits) of the row shifted right by s: a sprite byte at dx = 8 k + s
+    from the piece's first column keeps strip (s, k) (msx/pieces.asm pq_and). F8a: pieces of the same shape (the
+    same bytes, rows and opaque bits: map 3's four mirrored flights) share their strips through one table, PC_TAB
+    bytes (each shift's bank, counted from the blob's, and its strips' offset from the count in that bank). A shift's
+    strips lie in one bank; when they do not all fit the blob's bank they go on in banks of their own, each one
+    starting as the blob's does (PC_FF bytes FFh, the strips at the count's address: the blob then starts a bank).
+    No view of the sprite plane's 288 columns (x -32..255) and the play field's lines with 16 more each side (232)
+    may meet more than PC_VMAX of them (x_pc_mask keeps that many)."""
     ps = []
     for line in path.read_text().splitlines():
         _, x0, y0, wb, h, hx = line.split()
@@ -160,25 +168,59 @@ def pieces_blob(path: Path) -> bytes:
             if n > PC_VMAX:
                 raise ValueError(f"{path}: {n} pieces meet the view at {vx},{vy} (msx/ram.inc PC_VMAX {PC_VMAX})")
     ps.sort(key=lambda p: p[0])                 # (by x: x_pc_mask's scan stops at the first right of the view)
-    out = bytearray([len(ps)])
-    off = 1 + PB_LEN * len(ps)
-    mx1 = 0
-    strips = bytearray()
-    for x0, y0, wb, h, m in ps:
-        mx1 = max(mx1, x0 + 8 * wb)             # (the last column + 1 of the pieces up to it: its start)
-        ss = (wb + 1) * h
-        out += struct.pack("<HHHHBBHHH", x0, x0 + 8 * wb, y0, y0 + h, h, wb, off + len(strips), mx1, ss)
+    shapes = []                                 # (wb, h, m) in their first piece's order
+    for _, _, wb, h, m in ps:
+        if (wb, h, m) not in shapes:
+            shapes.append((wb, h, m))
+    head = 1 + PB_LEN * len(ps) + PC_TAB * len(shapes)
+    blocks = []                                 # (shape, s, the shift's strips)
+    for k, (wb, h, m) in enumerate(shapes):
         for s in range(8):
+            b = bytearray()
             for j in range(-1, wb):
                 for r in range(h):
                     row = m[r * wb:(r + 1) * wb]
                     a = row[j] if 0 <= j < wb else 0
-                    b = row[j + 1] if 0 <= j + 1 < wb else 0
-                    strips.append(~((a << s) | (b >> (8 - s))) & 0xFF)
-    out = bytes([0xFF] * PC_FF) + out + strips     # (b5b: 16 FFh first, a column no piece masks: pc_tab points
-    if len(out) > BANK:                             # at the count, PC_FF bytes on)
-        raise ValueError(f"{path}: the pieces' blob is {len(out)} bytes, more than a bank")
-    return bytes(out)
+                    c = row[j + 1] if 0 <= j + 1 < wb else 0
+                    b.append(~((a << s) | (c >> (8 - s))) & 0xFF)
+            blocks.append((k, s, bytes(b)))
+    room = BANK - PC_FF
+    if max(len(b) for *_, b in blocks) > room:
+        raise ValueError(f"{path}: a shift's strips are more than a bank")
+    fill = [head]                               # each bank's bytes from the count on; first fit, the largest first
+    place = {}
+    for k, s, b in sorted(blocks, key=lambda t: -len(t[2])):
+        for i, used in enumerate(fill):
+            if used + len(b) <= room:
+                break
+        else:
+            i = len(fill)
+            fill.append(0)
+        place[(k, s)] = (i, fill[i])
+        fill[i] += len(b)
+    if len(fill) > PC_BANKS:
+        raise ValueError(f"{path}: the pieces' blob takes {len(fill)} banks, more than {PC_BANKS}")
+    banks = [bytearray([0xFF] * PC_FF) for _ in fill]
+    out = banks[0]
+    out.append(len(ps))
+    mx1 = 0
+    for x0, y0, wb, h, m in ps:
+        mx1 = max(mx1, x0 + 8 * wb)             # (the last column + 1 of the pieces up to it: its start)
+        k = shapes.index((wb, h, m))
+        out += struct.pack("<HHHHBBHHH", x0, x0 + 8 * wb, y0, y0 + h, h, wb, 1 + PB_LEN * len(ps) + PC_TAB * k,
+                           mx1, (wb + 1) * h)
+    for k in range(len(shapes)):
+        for s in range(8):
+            i, off = place[(k, s)]
+            out += struct.pack("<BH", i, off)
+    for (k, s), (i, off) in sorted(place.items(), key=lambda t: t[1]):
+        b = next(bb for kk, ss, bb in blocks if (kk, ss) == (k, s))
+        if len(banks[i]) != PC_FF + off:
+            raise ValueError(f"{path}: the pieces' strips out of place")
+        banks[i] += b
+    if len(banks) == 1:
+        return bytes(banks[0])
+    return b"".join(bytes(bk) + bytes(BANK - len(bk)) for bk in banks[:-1]) + bytes(banks[-1])
 
 
 def solids_blob(path: Path, mrows: int) -> bytes:
@@ -469,6 +511,7 @@ def main(argv: list[str]) -> int:
     st_rows = {}
     sd_at = {}                                  # map -> its solids' offset in its blob M<n> (msx/solids.asm)
     pc_at = {}                                  # map -> its scenery pieces' offset in M<n> (msx/pieces.asm)
+    pal_at = {}                                 # map -> its palette's grades' offset in M<n> (msx/far4.asm ms_cpy)
     cars = {}                                   # map -> its police car's prefix and the V9958's row patch
     map_strips = {}                             # map -> its tile strips (2 KiB each), placed in slots
     for num, mprefix in maps:                   # each map's blobs (after the effects, as --blobhi's)
@@ -547,11 +590,21 @@ def main(argv: list[str]) -> int:
                 print(e, file=sys.stderr)
                 return 1
             at = len(words)
-            if at // BANK != (at + len(pcb) - 1) // BANK:
-                words += bytes((at // BANK + 1) * BANK - at)
+            if at // BANK != (at + len(pcb) - 1) // BANK or (len(pcb) > BANK and at % BANK):
+                words += bytes((at // BANK + 1) * BANK - at)        # (F8a: a blob of several banks starts one)
                 at = len(words)
             pc_at[num] = at + PC_FF
             words += pcb
+        if num in m27_maps:                     # (F8a) its palette under each grade, which x_map_set copies into
+            raw = (mprefix.with_suffix(".show.pal") if mprefix.with_suffix(".show.pal").exists()   # PAL_RAM: in
+                   else mprefix.with_suffix(".pal")).read_bytes()                                    # its blob,
+            pgb = b"".join(bytes(grade_pal(raw, g)) for g in range(len(GRADES)))                     # not FAR4's
+            at = len(words)
+            if at // BANK != (at + len(pgb) - 1) // BANK:
+                words += bytes((at // BANK + 1) * BANK - at)
+                at = len(words)
+            pal_at[num] = at
+            words += pgb
         mpath.write_bytes(bytes(words))
         blobs_hi.append((f"M{num}", mpath))
         nrec = 0
@@ -687,12 +740,12 @@ def main(argv: list[str]) -> int:
         ms.append("ms_b27:     db SPD_BANK, BM27_BANK, GN27_BANK, FL27_BANK, FL28_BANK, BK27_BANK   ; maps 2-7's banks")
     else:
         ms.append("ms_b27:     db SPR_BANK, BM_BANK, GN_BANK, FLD_BANK, 0, BIKE_BANK  ; (no maps 2-7 set: stage 1's)")
-    ms.append("ms_tab:     ; by map 1-7: its set (bit 0 maps 2-7's, bit 1 the gunman's second atlas, palette 8), its palette (0: pal_grades)")
-    pals = []
+    ms.append("ms_tab:     ; by map 1-7: its set (bit 0 maps 2-7's, bit 1 the gunman's second atlas, palette 8), its palette's"
+              " bank and address at 8000h (its grades in its blob M<n>; 0: pal_grades)")
     prefix_of = dict(maps)
     for num in range(1, 8):
         if num not in m27_maps:
-            ms.append("        db 0\n        dw 0")
+            ms.append("        db 0, 0\n        dw 0")
             continue
         mp = prefix_of[num]
         raw = (mp.with_suffix(".show.pal") if mp.with_suffix(".show.pal").exists() else mp.with_suffix(".pal")).read_bytes()
@@ -703,10 +756,8 @@ def main(argv: list[str]) -> int:
         sp = out.parent / f"spawn{num}.bin"
         recs = sp.read_bytes() if sp.exists() else b""
         two = any(recs[k] == 0x02 and recs[k + 10] == 8 for k in range(0, len(recs), spawnlist.SPAWN_LEN))
-        ms.append(f"        db {1 | (2 if two else 0)}\n        dw ms_pal{num}")
-        pals.append(f"ms_pal{num}:  ; map {num}'s 16 colours under each grade (tools/msxgrade.py, from {mp.name})\n"
-                    + "".join("        db " + ",".join(str(b) for b in grade_pal(raw, g)) + "\n" for g in range(len(GRADES))))
-    ms += pals
+        ms.append(f"        db {1 | (2 if two else 0)}, {bank_of[f'M{num}'] + pal_at[num] // BANK}   ; map {num}: its grades"
+                  f" from {mp.name}\n        dw {0x8000 + pal_at[num] % BANK}")
     # each map's tune: stage_tune_table $3BC4 by map ($33 maps 1, 3, 5; $35 maps 2, 4, 6; $37 map 7) as
     # the MSX's numbers (tools/msxmusic.py MUSIC + MUSIC_MAPS: tune 1 $33, 6 $35, 7 $37); the clock ($2348)
     st_tune = {2: 6, 3: 1, 4: 6, 5: 1, 6: 6, 7: 7}
