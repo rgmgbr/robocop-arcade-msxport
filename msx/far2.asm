@@ -195,9 +195,9 @@ fgd3:                           ; most (its PCM has the effects' one slot: at 60
         call fx_vbl
         pop bc
         djnz fgd3
-fgd4:
-        call fx_nospr           ; the shutter's closing with its sound ($30, the arcade's control frame
-        ld a,030h               ; 3331), then black; the clear's text (b6g: stage_text, msx/rtext.asm, from
+fgd4:                           ; (F7t2b: the sprites stay, fx_close takes their rows with the shutter's)
+        ld a,030h               ; the shutter's closing with its sound ($30, the arcade's control frame
+                                ; 3331), then black; the clear's text (b6g: stage_text, msx/rtext.asm, from
         call sfx                ; the closing's frame + 6), a frame more, black (the display off at the
         call fx_close           ; restart, at once after a VBL); the clear's points, then the next round
         ld a,(vbl_count)
@@ -482,9 +482,12 @@ foc2:
         jp fx_hmmm
 
 fx_close:
+        call fc_ys              ; (F7t2b) the sprites shown, their rows going with the shutter's lines
         ld c,104
         call fc_phase
         ld c,105
+        call fc_phase
+        jp fx_nospr
 fc_phase:                       ; C = the set's line above the centre (the last to go; from C mod 2 up)
         ld a,c
         ld (fx_src),a
@@ -536,6 +539,7 @@ fcv1:
         add hl,de
         ex de,hl
 fcv2:
+        call fc_hide
         push de
         ld bc,1*256+011h
         call fx_hmmv
@@ -618,6 +622,17 @@ fx_tbase:                       ; DE = the page line of display line 0 for READY
         ret c
         dec d
         ret
+
+; (F7t2c) The shutter over the sprites shown (F7t2b's finding, the arcade's shutter_close $2A1A): fc_ys and fc_hide
+; run in FAR24 (msx/far24.asm, FAR2 is full) through msx/isr.asm fx_far (FAR2 back after each; DE kept by both).
+fc_ys:
+        ld a,FAR24_BANK
+        ld hl,fc_ys24
+        jp fx_far
+fc_hide:
+        ld a,FAR24_BANK
+        ld hl,fc_hide24
+        jp fx_far
 
 fx_nospr:                       ; no sprite shown: both sets' first attribute y 216 (the tick has stopped)
         ld hl,02E00h            ; (1EE00h)
