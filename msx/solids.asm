@@ -1065,15 +1065,16 @@ x_sd_feed:                      ; (feed_step's cr_feed, the VDP idle) the redraw
         xor a                   ; waiting: a row job pending (its row's tiles come from map_word). b6e: the
         ret                     ; wait said NZ until b6e, and feed_step, taking NZ for a command issued,
 sdf_in:                         ; never reached the row job behind it: the row job and the redraw waited for
-        ld a,(cr_jk)            ; each other (a row a 256 VBLs, at fs0a's sd_wv), the scroll stood still: the
-        dec a                   ; V9958's ring showed stale columns, the V9938's camera held. Its
-        ld c,a                  ; temporaries are the overlay's (sd_s8, sd_tbc, sd_thl, sd_k1s), not the
-        ld a,(sh_8)             ; stack: feed_step's callers are deep, and the VBL's sound under them
-                                ; reaches F32Ah on the C-BIOS MSX2, 3 bytes over vm_rq
-        ld (sd_s8),a
-        ld a,(sd_bank)
-        call map8
-        call sdf_go
+        ld a,(sh_8)             ; each other (a row a 256 VBLs, at fs0a's sd_wv), the scroll stood still: the
+        ld (sd_s8),a            ; V9958's ring showed stale columns, the V9938's camera held. Its
+sdf_again:                      ; temporaries are the overlay's (sd_s8, sd_tbc, sd_thl, sd_k1s), not the
+        ld a,(cr_jk)            ; stack: feed_step's callers are deep, and the VBL's sound under them
+        dec a                   ; reaches F32Ah on the C-BIOS MSX2, 3 bytes over vm_rq
+        ld c,a
+        ld a,(sd_bank)          ; (F7t1d: mapped again before each of a burst's commands, C set: tc_get's load,
+        call map8               ; tc_load, maps its strip at 8000h; the burst read its next cell from that
+        call sdf_go             ; strip, found no cell of the object and ended, its last cell's other copy
+        jr c,sdf_again          ; never made: the Expert's last roller cell old on the shown page)
         push af
         ld a,(sd_s8)
         call map8
@@ -1272,10 +1273,8 @@ sdf_cw:
         call vdp_busy
         rrca
         jr c,sdf_cw
-        ld a,(cr_jk)            ; (C, the object, again: vdp_cmd_go spends BC)
-        dec a
-        ld c,a
-        jp sdf_go
+        scf                     ; (C: x_sd_feed maps the blob again, sets C, the object, and comes back)
+        ret
 sdf_c1:
         or 1
         ret
