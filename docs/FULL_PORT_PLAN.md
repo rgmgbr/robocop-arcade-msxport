@@ -5814,3 +5814,18 @@ uses. The presses stay behind lab 85.
   - 9 sprites on a line in 5 of 272 dumps: one is the ITEM marker, four are unidentified. They predate F7t2c's
     nine-sprite fix; the next gate checks them.
 - **For map 4:** its crate type $A lacks its ground box too. That goes to map 4's audit.
+
+**INT4 MERGED; test121 SENT (2026-11-22, the main thread).** The report is build/archive/m2/int/int4.md; about 144 tool
+uses.
+- **The build:** a tree regenerated whole, and make test passing.
+- **rom.inc:** FAR20-24 in banks 243-247; F13c's BPD_* moved; EN2 is 11 banks and 21 entries.
+- **The gate:** 20 PASS, 7 FAIL, 3 parted; every picture exact and the front byte for byte.
+  - The shutter takes one VBL a step on six runs, with no sprite pixel on a black line.
+  - The FAILs are courses that drift, and same-logic rows at known classes (the PCR keys, fo_busy).
+- **A finding:** the clear's text starts 1-6 VBLs later on the Z80 machines (I: FAR24). Not traced; it is in the notes.
+- **The gate's reference:** ref_int4_omsx22.
+- **test121:** build/msx/ROBOCOP_ARCADE_test121.ROM (4ce67bce…) and its _cheat.ROM (28bf4294…), with notes.
+  - The build is commit 1292624, TAG=121, CAD=3,8,4,2,2. It booted with random RAM on the Expert and the C-BIOS
+    MSX2+.
+  - Asked of the user: map 3's flights, front or behind; the ending's colours, slide and fan-port line; the bonus
+    objects.
