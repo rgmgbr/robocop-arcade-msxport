@@ -7,3 +7,6 @@ PMJ:       equ LF_RAM+14       ; C10Eh (lift slot 1; map 4 has one lift): the jo
                                ;   (word), +3 its parts (bit 0 the moving part, bit 1 the posts' cells), +4 its kind,
                                ;   +5 and +6 its first and last columns, +7 the rows to sweep (word), +9 the columns
                                ;   and +10 the rows (word) drawn at its end, +12 its cursor, +13 (F7t3c) vbl_count at the last job's end
+PM_BMS:    equ LF_RAM+51       ; C133h (F7t3e): the crates' explosion's job step a press's first job took ed_job from (0:
+                               ;   none), bit 7 set once a band went into its cache (msx/pressvdp.asm pm_tick, pm_bmc,
+                               ;   pm_bmr); between r_gh and the magnets' slots, cleared by x_lift_init

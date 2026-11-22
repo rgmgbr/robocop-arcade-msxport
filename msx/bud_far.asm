@@ -64,7 +64,10 @@ xb0:
         endif
         call br_rows            ; the characters' rows on their lines
         pop af
-        call nz,bud_chars       ; (both enemies on his lines: the characters' own 8)
+        jr z,xb_c
+        call bud_edge           ; (F7t2c, both enemies on his lines) over 8: an enemy at the view's edge gives way,
+        call bud_chars          ; before any pair is cut; then the characters' own 8 (F7t2c: after bud_chars' cut
+xb_c:                           ; the count said 8 where the table still had 9: HB-F1XDJ k1S, tick 356)
         call bud_tiers          ; each shot's and bullet's place
         jr bud32
 xb_t:
@@ -386,6 +389,74 @@ bch3:
         pop bc
         djnz bch1
         ret
+
+bud_edge:                       ; (F7t3c, F7t2c) a line over 8 before bud_chars (F7t2a3's thug
+        ld a,(e_nb)             ; riding a press by RoboCop, slot 1's column at the view's edge the 9th; the VDP
+        or a                    ; left out a row of the whole enemy in sight): an enemy whose anchor is off the
+        ret z                   ; plane gives way this tick (x_en_room's rule, F7t3a's try there never ran: its
+        ld b,a                  ; rows parked, off their lines' counts, DR_ON 0 as x_en_room's), slot 1's first
+        ld ix,e_bands
+bde1:
+        push bc
+        ld a,(ix+0)
+        call band_max
+        pop bc
+        cp 9
+        jr nc,bde_go
+        inc ix
+        inc ix
+        djnz bde1
+        ret
+bde_go:
+        ld a,(n_robo)
+        add a,a
+        add a,a
+        ld l,a
+        ld h,sat_buf/256        ; (slot 1's rows first, then slot 0's)
+        ld a,(db_blk+DB_LEN+DR_AX+1)
+        or a
+        jr z,bde_s0
+        ld ix,db_blk+DB_LEN
+        jr bde_park
+bde_s0:
+        ld a,(db_blk+DR_AX+1)
+        or a
+        ret z
+        ld a,(db_blk+DB_LEN+DR_NROWS)
+        add a,a
+        add a,a
+        add a,l
+        ld l,a
+        ld ix,db_blk
+bde_park:                       ; HL -> the slot's rows, IX -> its draw block
+        ld a,(ix+DR_ON)
+        or a
+        ret z
+        ld b,(ix+DR_NROWS)
+        ld (ix+DR_ON),0
+bdp1:
+        ld a,b
+        or a
+        ret z
+        ld a,(hl)
+        call cp_hide
+        jr z,bdp2
+        push bc
+        push hl
+        inc a                   ; (its first line, as br_rows counts it)
+        ld c,0FFh
+        call add_iv
+        pop hl
+        pop bc
+        ld a,(hide_y)
+        ld (hl),a
+bdp2:
+        inc l
+        inc l
+        inc l
+        inc l
+        dec b
+        jr bdp1
 
 bud_tiers:                      ; each shot on the plane, then each bullet: tier 1 when its 16 lines have room
         xor a                   ; (a sprite before the characters), else tier 2 when the lines of its pixels
