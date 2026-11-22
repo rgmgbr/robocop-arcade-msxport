@@ -602,6 +602,9 @@ ps_init:    db 2,0,0,004h           ; (PS_CH, PS_VOL, PS_PH, PS_OWN of the slot)
 x_pcm_vbl:                      ; (the VBL, interrupts off) the VBL's refill first (the waveforms run
         push de                 ; on it), then the requests: a new effect starts at the next line
         push ix                 ; interrupt of theirs
+        ld a,(hs_on)            ; (F13b) the play time (msx/far15.asm), every VBL of every mode while it runs
+        or a
+        call nz,bt_vbl
         ld a,(pcm_on)
         or a
         ld a,0
@@ -749,6 +752,37 @@ xpp3:
 ; A = the event (0 the VBL, 1-4 the line interrupts, 5 the split): the starting slots restarted, each
 ; slot's samples due by the next event, then R#19 and ISR_RAM's head for the next line interrupt (the
 ; split's when none plays; after the split the VBL comes first, through the split's routine)
+bt_vbl:                         ; (F13b) the play time, a VBL: the arcade's frames (245/256 a VBL at 60 Hz, 294/256
+        ld hl,(hs_acc)          ; at 50 Hz) x 256, a second each 58 ($1586-$15A4: $39 + 1), BCD seconds, minutes at
+        ld de,245               ; 60 (msx/far15.asm)
+        ld a,(RG9SAV)           ; (bit 1: a PAL VDP)
+        and 2
+        jr z,btv1
+        ld de,294
+btv1:
+        add hl,de
+        ld de,58*256
+        or a
+        sbc hl,de
+        jr nc,btv2
+        add hl,de
+        ld (hs_acc),hl
+        ret
+btv2:
+        ld (hs_acc),hl
+        ld a,(hs_sec)
+        add a,1
+        daa
+        cp 060h
+        jr c,btv3
+        ld a,(hs_min)
+        add a,1
+        daa
+        ld (hs_min),a
+        xor a
+btv3:
+        ld (hs_sec),a
+        ret
 pcm_sync:
         ld e,a
         inc a
