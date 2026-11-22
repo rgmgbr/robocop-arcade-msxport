@@ -5989,3 +5989,17 @@ uses. The branch is f8b2, at d6ddfd2.
   - static or sliding links (about −2.5 points more);
   - accept about −10 % on the magnets' stretch.
 - **An iCloud fault in git:** ".git/refs/heads/main 2" broke every clone. Moved to build/archive/git_icloud_dups.
+
+**INT5 MERGED (2f4c0e9, 2026-11-22, the main thread).** The report is build/archive/m2/int/int5.md; about 120 tool
+uses.
+- **rom.inc:** map 5's own set takes 4 more banks; against test122, only TAG and CAD_B4 differ.
+- **The gate:** 22 PASS, 5 FAIL, 3 parted; every picture exact, the front byte for byte, round 6 in the chain.
+  - The scenery pieces' mask was stale: PCR is now masked by label, with the drum's job box DFR+14..17.
+  - Maps 2-3 replay INT4's records tick for tick. The pace on identical courses is −1.6 % to +0.3 %.
+- **Map 5:** 4.3 % (Expert) and 7.7 % (HB-F1XDJ) slower over its first 300 ticks (I: its own set).
+- **A fault, in the product:** on map 4's F7t3g scene, on the three V9958 machines, a 31 px grenade remnant stays in
+  the scenery for about 70 ticks. INT4's build is exact there, so it came in with F7t3e-g.
+  - test123 (841b8672…) is held back (NOT_CLEAN.txt).
+  - F7t3h has it as its first item.
+- **The solid types 8, 9 and $D:** none on maps 2 and 4, so only map 5's crates changed.
+- **The gate's reference:** ref_int5_omsx22.
