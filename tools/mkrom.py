@@ -9,7 +9,9 @@ Layout (8 KB banks):
 - then the map: MAP_COLS x MAP_ROWS little-endian words, the tile index of each cell, row by row;
 - then each --blob NAME=file, from a bank boundary (e.g. RoboCop's sprites, tools/msxsprites.py);
 - then the code run from RAM (--ram2) and the far banks (--far, once per bank: FAR_BANK, FAR2_BANK,
-  ... in the order given), each mapped at A000h while its code runs; the maps 2-7 code overlay
+  ... in the order given), each mapped at A000h while its code runs; `--far -` keeps a bank's number for a
+  step whose bank is not merged yet (ROOM1: FAR15-FAR17 in a branch that adds FAR18); the banks that do not fit
+  below the sound's bank (3Fh) go after the last blob and the tile strips' banks (ROOM1), so no other bank moves; the maps 2-7 code overlay
   (--ramx: msx/ramx.asm, run from MAPRAM at RAMX_AT) in RAM2's bank at RAMX_SRC, after RAM3's room;
 - bank 3Fh: the sound (--snd; the Konami SCC mapper shows the SCC's registers with that bank only);
 - from bank SFX_BANK (64: the image is then 1 MB at least): the effects' PCM (--sfx, tools/msxsfx.py);
@@ -125,7 +127,7 @@ ZERO_OK = {"VP_BODY", "VP_BODY1", "TAGSPR", "B4P_BODY_0",          # the labels 
     "BN_BG", "GUN0_X",                                 # (F6: the bonus's screen first in its blob, the gun's atlas x)
 }
 
-SD_MAX = 14                     # maps 2-7's solids: objects a map at most (msx/solids.asm, SD_MAX)
+SD_MAX = 16                     # maps 2-7's solids: objects a map at most (msx/solids.asm, SD_MAX)
 SO_ROM = 11                     # an object's bytes in the blob (msx/solids.asm SO_*)
 SC_LEN = 12                     # a cell's
 SD_GROUND = {6: (16, 16), 7: (16, 16), 0x0B: (16, 16), 0x0C: (12, 24)}   # ground boxes' halves ($1B336)
@@ -202,6 +204,9 @@ def solids_blob(path: Path, mrows: int) -> bytes:
         gw, gh = (8, 0) if kind == 2 else SD_GROUND.get(t, (0, 0))
         if kind == 3:                           # (F7t1) the animated scenery: no ground; y 0 keeps x_sd_init's rows
             y = 0                               # (a bar's rule) to row 0, never probed
+        if kind == 4:                           # (F7t2a2) a press: half width 40, no box until msx/press.asm sets
+            gw, gh, y = 40, 0, y + 37           # it (y - 4, 4); y + 37: x_sd_init's rows over its travel (y - 9
+                                                # to y + 84, half 47: map rows 25-31 for both of map 4's)
         out += struct.pack("<BBBBBHHH", t, kind, nxt & 255, gw, gh, x, y, pts)
     rix = [255] * mrows
     for i, (c, r, k1, k2, *ts) in enumerate(cells):
@@ -238,6 +243,8 @@ def lightest_darkest(pal: bytes) -> tuple[int, int]:
     return max(range(16), key=luma.__getitem__), min(range(16), key=luma.__getitem__)
 CODE_BANKS = 2
 ROM_MIN = 128 * 1024
+SND_BANK = 0x3F                 # (ROOM1) msx/equ.inc's SND_BANK, the sound's bank: the far banks keep below it or go
+                                # after the blobs (checked against the labels)
 SFX_BANK = 64                   # the effects' PCM, past the sound's bank 3Fh
 GUARD_AT = 0x1FF0               # msx/guard.asm rom_guard's tag in the last bank (bank 255: a 2 MB image)
 GUARD_TAG = b"RCABANK\xff"
@@ -371,7 +378,7 @@ def strips(til: bytes) -> bytes:
 def far_name(path, n: int) -> str:
     """A far bank's name: FARk for msx/fark.asm (F13b: FAR15 holds its name on a branch without FAR14), else
     FAR<its place in the --far list> (FAR, FAR2, ...)."""
-    m = re.fullmatch(r"far(\d+)", Path(path).stem)
+    m = re.fullmatch(r"far(\d+)", Path(path).stem) if path else None     # (ROOM1: None, a reserved bank)
     return f"FAR{m.group(1)}" if m else ("FAR" if n == 0 else f"FAR{n + 1}")
 
 
@@ -443,7 +450,7 @@ def main(argv: list[str]) -> int:
     fars = []
     while "--far" in argv:                      # code run from a ROM bank mapped at A000h (msx/far.asm,
         i = argv.index("--far")                 # msx/far2.asm), after the main code, with its labels
-        fars.append(Path(argv[i + 1]))
+        fars.append(None if argv[i + 1] == "-" else Path(argv[i + 1]))   # (ROOM1: "-" a reserved bank)
         argv = argv[:i] + argv[i + 2:]
     snd = None
     if "--snd" in argv:                         # the sound (msx/sound.asm): ROM bank 3Fh at 8000h, where the
@@ -666,6 +673,22 @@ def main(argv: list[str]) -> int:
                                                for i in range(0, len(strip_at[num]), 8)) for num in sorted(strip_at))
         + "st_stab:\n        dw " + ",".join(f"st_strip{n}" if n in strip_at else "0" for n in range(1, 8)) + "\n")
     print(f"tile strips: {need} in free slots ({len(slots)} slots left)")
+    far_banks, nb = [], fresh                   # (ROOM1) the far banks: in a row from far_bank below the
+    for n in range(len(fars)):                  # sound's bank; the others after the last blob and the
+        if far_bank + n < SND_BANK:             # strips' fresh banks (none of them moves), never in a bank
+            far_banks.append(far_bank + n)      # whose low 6 bits are 3Fh nor in the guard's bank 255
+            continue
+        while nb & 0x3F == 0x3F:
+            nb += 1
+        far_banks.append(nb)
+        nb += 1
+    far_names = [far_name(f, n) for n, f in enumerate(fars)]     # (INT2) a farK.asm named by its file must not
+    if len(set(far_names)) != len(far_names):                  # take another bank's name by its place
+        print(f"two far banks with one name: {' '.join(far_names)}", file=sys.stderr)
+        return 1
+    if far_banks and max(far_banks) > 254:
+        print(f"the far banks reach bank {max(far_banks)}: past 2 MB less the guard's bank", file=sys.stderr)
+        return 1
     bank_of = {name: b for name, _, b in blob_at}
     # maps 2-7's set (--m27; tools/convsets.py, docs/FULL_PORT_PLAN.md 8.6): its blobs, RoboCop's delta made
     # for the place it got (tools/sprblob.py delta_rebase: its records' banks counted from SPR_BANK), and
@@ -854,7 +877,7 @@ def main(argv: list[str]) -> int:
         f"TAG_BG:     equ {lightest_darkest(pal)[1]}",
         f"RAM2_BANK:  equ {ram2_bank}",
         f"FAR_BANK:   equ {far_bank}",
-    ] + [f"{far_name(f, n)}_BANK:  equ {far_bank + n}" for n, f in enumerate(fars) if n] + [
+    ] + [f"{far_name(f, n)}_BANK:  equ {far_banks[n]}" for n, f in enumerate(fars) if n] + [
         f"SFX_BANK:   equ {SFX_BANK}",
         f"SPD_S3B:    equ {spd_s3b}            ; (F7h1) state 3's first head (0: none; msx/st3.asm)",
         f"SPD_W3B:    equ {spd_w3b}            ; (F7r) the rifle's head (0: none; msx/robosprites.asm)",
@@ -982,6 +1005,9 @@ def main(argv: list[str]) -> int:
             return 1
     fbs = []
     for n, far in enumerate(fars):
+        if far is None:                         # (ROOM1: a reserved bank, left empty)
+            fbs.append(b"")
+            continue
         (out.parent / "main_labels.inc").write_text(out.with_suffix(".labels").read_text())
         sfx_n = ".far" if n == 0 else f".far{n + 1}"
         fbin = out.with_suffix(sfx_n + ".bin")
@@ -1030,7 +1056,7 @@ def main(argv: list[str]) -> int:
         if bad:
             print(f"{snd}'s jump table: {' '.join(bad)} not at msx/equ.inc's address", file=sys.stderr)
             return 1
-        if far_bank + max(len(fars) - 1, 0) >= labels["SND_BANK"]:
+        if labels["SND_BANK"] in far_banks or labels["SND_BANK"] != SND_BANK:
             print(f"the banks reach SND_BANK ({labels['SND_BANK']})", file=sys.stderr)
             return 1
     if labels["SL_LEN"] > 48 or labels["SL_TABN"] != 2 + labels["FO_N"]:
@@ -1049,8 +1075,9 @@ def main(argv: list[str]) -> int:
         image = image.ljust(ram2_bank * BANK, b"\0") + r2
     if rx:
         image = image.ljust(ram2_bank * BANK + labels["RAMX_SRC"] - 0x8000, b"\0") + rx
-    for n, fb in enumerate(fbs):
-        image = image.ljust((far_bank + n) * BANK, b"\0") + fb
+    for n, fb in enumerate(fbs):                # (the banks below the sound's; those after the blobs below)
+        if far_banks[n] < SND_BANK:
+            image = image.ljust(far_banks[n] * BANK, b"\0") + fb
     if sb:
         image = image.ljust(labels["SND_BANK"] * BANK, b"\0") + sb
     if sfx:
@@ -1061,10 +1088,16 @@ def main(argv: list[str]) -> int:
     for name, path, b in blob_at:
         if (name, path) in blobs_hi:
             image = image.ljust(b * BANK, b"\0") + replace.get(name, path.read_bytes())
+    hi_far = [(far_banks[n], fb) for n, fb in enumerate(fbs) if far_banks[n] >= SND_BANK]
     size = ROM_MIN
-    while size < len(image):
+    while size < max([len(image)] + [(b + 1) * BANK for b, _ in hi_far]):
         size *= 2
     image = image.ljust(size, b"\xff")
+    for b, fb in hi_far:                        # (ROOM1) the far banks after the blobs: into empty banks
+        if any(v not in (0x00, 0xFF) for v in image[b * BANK:(b + 1) * BANK]):
+            print(f"far bank {b}: not empty", file=sys.stderr)
+            return 1
+        image[b * BANK:b * BANK + len(fb)] = fb
     for num, places in strip_at.items():        # (E1: each strip into its slot, found empty)
         for i, (b, o) in enumerate(places):
             at = b * BANK + o
@@ -1097,7 +1130,7 @@ def main(argv: list[str]) -> int:
           + (f", RAM code {len(r2)} bytes in bank {ram2_bank}" if r2 else "")
           + (f", the maps 2-7 overlay {len(rx)} bytes there" if rx else "")
           + (f", lab {lab}" if lab else "")
-          + "".join(f", far code {len(fb)} bytes in bank {far_bank + n}" for n, fb in enumerate(fbs))
+          + "".join(f", far code {len(fb)} bytes in bank {far_banks[n]}" for n, fb in enumerate(fbs))
           + (f", sound {len(sb)} bytes in bank {labels['SND_BANK']}" if sb else "")
           + (f", effects in banks {SFX_BANK}-{SFX_BANK + (sfx.stat().st_size - 1) // BANK}" if sfx else ""))
     return 0

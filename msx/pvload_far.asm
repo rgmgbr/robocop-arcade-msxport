@@ -1,0 +1,148 @@
+; msx/pvload_far.asm (included by msx/far19.asm, run from FAR19 at A000h; FAR10's until ROOM1, moved whole): at the
+; map's start (x_game_init through msx/far10.asm j_w2pv10's stub and msx/isr.asm fx_far), the screen off and the VDP
+; idle: the lifts' pictures (map 4's platform), then weapon 2's pictures for item D and weapon 3's (map 4) into page 3.
+; It calls only the fixed code (vram_ati); its error checks name msx/far10.asm, its home until ROOM1.
+x_w2pv19:                       ; the lifts' pictures (map 4's platform: msx/liftvdp.asm), then weapon 2's for D
+        call lv_load
+        jp w2pv
+
+; --- (F7b) the lifts' pictures into VRAM at the map's start: a map whose lifts are map 4's platform (look 0) has its
+; picture (tools/msxlift.py's liftpic.inc: rows LVP_R0 on, 16 bytes each) at x 0-31 of page 3's lines LV_PY + LVP_R0
+; on (msx/equ.inc LV_*); the screen is off, the VDP idle (x_game_init, before the first picture)
+        include "liftpic.inc"
+        if LVP_R0-LV_R0
+        error "msx/far10.asm: liftpic.inc's first row is not msx/equ.inc's LV_R0 (tools/msxlift.py)"
+        endif
+        if LVP_ROWS-LV_ROWS
+        error "msx/far10.asm: liftpic.inc's rows are not msx/equ.inc's LV_ROWS (tools/msxlift.py)"
+        endif
+        if (LV_PY+LV_R0)/128 - (LV_PY+LV_R0+LV_ROWS-1)/128
+        error "msx/far10.asm: the lift's picture crosses a 16 KB block"
+        endif
+lv_load:
+        ld a,(lf_n)
+        or a
+        ret z
+        ld a,(LF_RAM+1)         ; (the first lift's look: 0 map 4's platform; the cage of maps 6-7 not yet)
+        or a
+        ret nz
+        ld hl,lv_pic
+        ld de,(LV_PY+LV_R0)*128-(LV_PY+LV_R0)/128*16384
+        ld b,LV_ROWS
+lvl1:
+        push bc
+        ex de,hl
+        ld a,(LV_PY+LV_R0)/128
+        call vram_ati
+        ex de,hl
+        ld bc,16*256+VDP_DATA
+        otir
+        push hl
+        ld hl,128
+        add hl,de
+        ex de,hl
+        pop hl
+        pop bc
+        djnz lvl1
+        ret
+
+; --- (b4f; msx/solids.asm's in FAR6 until F7b) weapon 2's ten pictures for item D (x_game_init, after msx/pvdp.asm's
+; own: the atlases are in VRAM). On
+; map 2 each sprite of each aim (w2_tab) goes into page 3 at msx/pvw2.inc's place, its rows with pixels, 4 bpp in
+; its colour rows' colours (W2-06's; D draws them LMMM TIMP: no entry 0). The across aims' sprite 2 leaves out its
+; columns 0-2, which sprite 1 covers (x_sd_w2d's offsets 13 and 3 px apart: 18 pixels of other colours), so that D
+; shows the sprites' look with the shot's own row first, whatever order D draws them in. pv_w2k 0 then; else FFh: D
+; leaves weapon 2's sprites out (maps 1 and 3-7 have no weapon 2 today; docs/F5_DESIGN.md 6.8a).
+; (b4g) The rows come 4 bpp from tools/msxw2.py (w2_pv.inc, in pvw2.inc's order; it checks the places and that no
+; picture crosses a 16 KB block): a picture's first row's address through vram_ati (R#14), then each row 8 OUTIs and
+; the next line's address (+128) in two writes; b4f's pixel-pair loop made map 2's start 50 ms (3 VBLs) longer.
+; (F7d) Map 4: weapon 3's ten pictures likewise (tools/msxw3.py: pvw3.inc's places, page 3's x 80-159 of 864-895,
+; free in map 4; w3_pv.inc's rows), pv_w2k 5 (weapon 3's kinds 5-9, msx/pvdp.asm pv_kp's entries 24-33).
+w2pv:
+        ld a,0FFh
+        ld (pv_w2k),a
+        ld a,(st_map)
+        ld ix,pvw3_tab
+        ld hl,w3_pv
+        ld b,5
+        cp 4
+        jr z,w2v0
+        cp 2
+        ret nz
+        ld ix,pvw2_tab
+        ld hl,w2_pv
+        ld b,0
+w2v0:
+        ld a,b
+        ld (pv_w2k),a
+        ld c,VDP_DATA
+        ld a,10
+w2v1:
+        push af                 ; (the pictures left)
+        ld a,(ix+0)             ; its first row's line - 768
+        add a,(ix+3)
+        ld e,a
+        srl a
+        ld d,a                  ; (D: A14-A8, the carry A7)
+        ld a,0
+        rra
+        ld b,a
+        ld a,(ix+2)
+        rrca
+        or b
+        ld b,a                  ; (B: A7-A0)
+        ld a,d
+        and 03Fh
+        or 040h
+        ld d,a                  ; D: A13-A8 with the write bit
+        ld a,e
+        rlca
+        and 1
+        add a,6                 ; A: A16-A14
+        ld e,b                  ; E: A7-A0
+        ex de,hl
+        call vram_ati
+        ex de,hl
+        ld a,(ix+1)             ; B: its bytes, 8 a row
+        add a,a
+        add a,a
+        add a,a
+        ld b,a
+w2v2:
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        jr z,w2v4               ; (B 0: its last row done)
+        ld a,e                  ; the next line's address
+        add a,128
+        ld e,a
+        jr nc,w2v3
+        inc d
+w2v3:
+        di
+        out (VDP_CTRL),a
+        ld a,d
+        out (VDP_CTRL),a
+        ei
+        jr w2v2
+w2v4:
+        ld de,4
+        add ix,de
+        pop af
+        dec a
+        jr nz,w2v1
+        ret
+        include "w2_pv.inc"     ; (tools/msxw2.py: w2_pv, W2PV_LEN)
+        if W2PV_LEN-8*(7+7+7+7+15+16+12+12+12+12)
+        error "msx/far10.asm: w2_pv.inc's rows are not msx/pvw2.inc's (tools/msxw2.py)"
+        endif
+pvw2_tab:
+        include "pvw2.inc"      ; (D's places, msx/pvdp.asm pv_ktab's kinds 14-23)
+pvw3_tab:
+        include "pvw3.inc"      ; (F7d: weapon 3's, pv_ktab's entries 24-33)
+        include "w3_pv.inc"     ; (tools/msxw3.py: w3_pv, W3PV_LEN)
