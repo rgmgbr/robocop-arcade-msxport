@@ -5442,3 +5442,30 @@ uses. The branch is f8a3, at 546154b; main merged without conflicts.
   - t236's page build;
   - flights e and f;
   - the car against MAME.
+
+**F7t1e ENDED (the magnet's logic) and F7t2a3 ENDED (the sniper's drop) (2026-11-22, the main thread).** Neither is
+merged.
+- **F7t1e** (build/archive/m2/f7/f7t1e.md, about 155 tool uses; branch f7t1e, at fce2644).
+  - The arcade's facts (V REA and MAME):
+    - the drop is 16 + 1 ticks at +12 px, then the rise at −8;
+    - sound $12;
+    - the hit box at $D120;
+    - points 1,000, not 500 (corrected in ARCADE_ANALYSIS.md);
+    - death script $50FE, one explosion.
+  - msx/magnet.asm is in a new FAR14, gated to lab 85. On the Expert its cycle equals MAME's (282 of 282 y values),
+    with the hit and the weapon-3 kill.
+  - No picture yet. The only free VRAM is page 3, lines 864-927 at x 80-255, and the press needs it too.
+- **F7t2a3** (build/archive/m2/f7/f7t2a3.md, about 164 tool uses; branch f7t2a3, at 0476a01).
+  - The sniper's drop has a slot again (SD_CAP 17): weapon 3 with 15 rounds.
+  - The press:
+    - the kill gives 2,000 points;
+    - the ride's heights equal MAME's;
+    - the crush costs a life.
+  - No picture of the moving part yet.
+  - **A finding:** a thug riding the press beside RoboCop makes 9 sprites on a line, and the VDP drops one of the
+    thug's.
+- **Two steps each ran out before drawing** (labs and merges took the budget). So F7t3a does both pictures, the press
+  and the magnet, in one step: a VRAM plan first, a call limit per item, and short checks. It also fixes the 9 sprites
+  on a line.
+- **F7t2b launched:** the sniper's growing fireball, the explosions' count (the arcade's 4 at once), and the clear's
+  first picture.
