@@ -156,6 +156,7 @@ COMMAND = [(2, 160 + 8 * k, t) for k, t in enumerate(["COMMAND.COM", "LOAD BIOS"
 # (text, "end")
 TYPE_SOUNDS = {("pd_text", 1, 0): 0x41, ("pd_text", "end"): 0x2F, ("cm_text", "end"): 0x2F}
 DY = -14                                  # our line from the arcade's row
+EDY = -8                                  # (F13c) the name entry's: TIME at the arcade's line 8 on our 0
 PIC_Y = [512, 608, 768, 864]             # each picture's copy (VRAM lines: pages 2 and 3)
 
 
@@ -409,12 +410,15 @@ def bestplayers(rom: bytes, png: Path, prog: bytes) -> tuple[bytes, bytes, list[
                                              (f"{score} {rd} 00:00", "green")])
           for k, (rank, name, score, rd) in enumerate(BP_TABLE)])
     # The name entry's screen ($1DCC4 and $1DEBA; build/dossier/F9F13_bonus2_ending/entry, run 3's snaps 53-58): the
-    # arcade's text layer 8 pixels right of the attract's but the title; TIME n green at the arcade's line 8, above our
-    # screen (DY), so on our line 0. Every row green (its palette 0), the edited row in pens 6 and 7, cycled by
-    # $1E0EE through green, blue, white and yellow (palettes 0, 4, 5, 6) every 4 frames. Its edges as the snaps show
-    # them: 208 for white and yellow, (0, 71, 221) for blue.
-    ehead = text([(40 + DY, 7, [("NAME     SCORE  RD  TIME", "yellow")])])
-    etime = text([(0, 24, [("TIME", "green")])])
+    # arcade's text layer 8 pixels right of the attract's but the title. Its rows span the arcade's lines 8-206 (TIME n
+    # green at line 8, above the attract's window DY), so the entry shows them at EDY, 6 lines lower than the attract:
+    # TIME on our line 0 and every other row at the arcade's distance from it (F13c; msx/far15.asm BT_EDY). Every row
+    # green (its palette 0), the edited row in pens 6 and 7, cycled by $1E0EE through green, blue, white and yellow
+    # (palettes 0, 4, 5, 6) every 4 frames. Its edges as the snaps show them: 208 for white and yellow, (0, 71, 221)
+    # for blue.
+    etitle = text([(16 + EDY, 10, [("BEST PLAYERS", "red")])])
+    ehead = text([(40 + EDY, 7, [("NAME     SCORE  RD  TIME", "yellow")])])
+    etime = text([(8 + EDY, 24, [("TIME", "green")])])
     pens["edit"] = {1: 6, 3: 7}
     sets = {"white": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-", "green": "0123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZ.-",
             "edit": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-:\x8b\x8c\x8d"}
@@ -438,7 +442,7 @@ def bestplayers(rom: bytes, png: Path, prog: bytes) -> tuple[bytes, bytes, list[
         assert rec[12:14].hex()[-2:] == rd and rec[14:16] == bytes(2), (k, rec)
     gl = b"".join(bytes((r[i] << 4) | r[i + 1] for r in cell for i in range(0, 8, 2)) for cell in glyphs)
     parts = [("BPD_WAVE", wave), ("BPD_PALS", pals), ("BPD_PAL", full), ("BPD_TITLE", title),
-             ("BPD_HEAD", head), ("BPD_EHEAD", ehead), ("BPD_ETIME", etime), ("BPD_MAPS", maps), ("BPD_EPAL", bytes(epal)),
+             ("BPD_HEAD", head), ("BPD_ETITLE", etitle), ("BPD_EHEAD", ehead), ("BPD_ETIME", etime), ("BPD_MAPS", maps), ("BPD_EPAL", bytes(epal)),
              ("BPD_ECYC", ecycle), ("BPD_DEF", defaults), ("BPD_GLYPH", gl)]
     data, eq, at = b"", [], 0
     for name, d in parts:

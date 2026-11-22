@@ -151,6 +151,9 @@ FILM_T:     equ MAPRAM+318      ;   the VBL count its time has reached
 NZ_ADR:     equ MAPRAM+320      ; msx/far3.asm: the static's noise written so far (page 2, a word),
 NZ_RND:     equ MAPRAM+322      ;   its generator (a word, never 0)
 FR_PEND:    equ MAPRAM+324      ; a sound to start when the effect playing ends (fr_wait; 0: none)
+FR_PQN:     equ MAPRAM+325      ; (F13c) a palette write queued for the next VBL (msx/far3.asm fr_pq, fisr_rom): its
+FR_PQI:     equ MAPRAM+326      ;   bytes (0: none, set last), its first entry, the bytes (32 at most)
+FR_PQB:     equ MAPRAM+327
 shots:     equ VARS+200        ; 3 shots ($FFB286): aim (FFh: free), x (fraction, word), y (the same), age
 SHOT_LEN:  equ 8
 NSHOTS:    equ 3               ; weapon 0: three on screen at most ($185E2)
@@ -919,12 +922,13 @@ hs_tab:    equ BT_RAM          ; the arcade's $FF8ED8: 10 records of 16 bytes, r
 hs_sig:    equ BT_RAM+160      ; BT_SIG (a word) when valid, then the 160 bytes' sum (a word)
 hs_sum:    equ BT_RAM+162
 hs_on:     equ BT_RAM+164      ; 1: the play time runs (msx/sound.asm bt_vbl, at every VBL)
-hs_acc:    equ BT_RAM+165      ; the arcade's frames x 256 into the second (a word: 58 x 256 a second)
+hs_acc:    equ BT_RAM+165      ; the arcade's frame's fraction x 65536 (a word; F13c: 8.8 till then)
 hs_sec:    equ BT_RAM+167      ; the play time ($FFB21C, $FFB21B): seconds, minutes, BCD (hs_sec first: one word)
 hs_min:    equ BT_RAM+168
 hs_rank:   equ BT_RAM+169      ; the new record's rank (0-9), for the entry after restart
 hs_rd:     equ BT_RAM+170      ; its RD
-BT_END:    equ BT_RAM+171
+hs_fr:     equ BT_RAM+171      ; (F13c) the arcade's frames into the second (0-57)
+BT_END:    equ BT_RAM+172
         if BT_END > 0F55Dh
         error "msx/ram.inc: BEST PLAYERS past KBUF"
         endif

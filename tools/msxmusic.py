@@ -735,9 +735,10 @@ def convert(path, code):
         shared.append(last if last is not None else states[4][k][2])
     # a voice 4 note before voice 3 ever played: its own until then
     loop = tune.loop
-    ratio = period / VBL_NTSC                   # a slow tune ($32: 36.9 ms a tick) resampled to the
-    if ratio > 1.5:                             # 60 Hz VBL, the player's tick (one a VBL; at 50 Hz
-        n = len(states[0])                      # the header's step adds the rest)
+    ratio = period / VBL_NTSC                   # a slow tune ($32: 36.9 ms a tick; F13c: the entry's $3D,
+    if ratio > 1.2:                             # 21.1 ms, played 27 % quick before) resampled to the
+        n = len(states[0])                      # 60 Hz VBL, the player's tick (one a VBL; at 50 Hz the
+                                                # header's step adds the rest). The others lie within 5 %
         idx = [min(n - 1, int(j / ratio)) for j in range(int(n * ratio))]
         states = [[st[i] for i in idx] for st in states]
         shared = [shared[i] for i in idx]
