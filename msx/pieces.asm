@@ -915,6 +915,10 @@ tpb_near:
         call pq_near            ; (the pieces within 64 px across of its anchor, and their band)
 tpa_near:
         jp nc,pow_rest
+tpb_obox:
+        call pq_obox            ; (F8a3) the owner's box against the near pieces' opaque spans: none met, no row
+tpa_obox:                       ; tested (its slots masked before get their lines back)
+        jp nc,pow_rest
         ld a,(PCR+PC_NEAR)      ; one piece near (the common case): its strip bases into the frame, PC_NEAR bit 7
         ld c,a                  ; (pq_row1, IX -> it)
         dec a
@@ -1462,7 +1466,8 @@ poq2:
 poq3:
         inc hl
         djnz poq1
-        ld hl,(PCR+PC_DX)       ; (-15 .. 8 wb - 1)
+pq_dxin:                        ; (F8a3) E = an opaque span's first column, D its last + 1: C when the row's 16
+        ld hl,(PCR+PC_DX)       ; columns from dx (-15 .. 8 wb - 1) meet it
         ld a,h
         or a
         ld a,l
@@ -1477,6 +1482,231 @@ poq4:
         scf
         ret
 poq_no:
+        or a
+        ret
+
+pq_mspn:                        ; (F8a3; several pieces near, pq_row: IX -> one met, after pq_meet) C when the
+        ld a,(PCR+PC_M0)        ; row's 16 columns meet the piece's opaque span on the lines met, NC when they
+        ld c,a                  ; miss it (pq_opq's test, the spans read from the blob: IX kept)
+        ld hl,PCR+PC_RN
+        add a,(hl)
+        dec a
+        ld b,a
+        call pq_gsp
+        jr pq_dxin
+
+pq_gsp:                         ; (F8a3) IX -> a piece in the view, C = its first line met, B = its last (from its
+        ld a,b                  ; first row in the view): E = the first opaque column of the 8-line groups those
+        add a,(ix+PV_CUT)       ; lines meet, D = their last + 1 (E FFh, D 0: none); the blob's bank mapped (IX
+        rrca                    ; kept, IY untouched)
+        rrca
+        rrca
+        and 01Fh
+        ld b,a                  ; B: the last group
+        ld a,c
+        add a,(ix+PV_CUT)
+        rrca
+        rrca
+        rrca
+        and 01Fh
+        ld c,a                  ; C: the first
+        ld a,b
+        sub c
+        inc a
+        ld b,a                  ; B: the groups
+        call pq_main
+        ld l,(ix+PV_IDX)
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld de,(PCR+PC_BLOB)
+        add hl,de
+        ld de,1+PB_OFF          ; (its record's PB_OFF: its shape's table's offset)
+        add hl,de
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ld hl,24                ; (the table's spans offset, after its 8 bases)
+        add hl,de
+        ld de,(PCR+PC_BLOB)
+        add hl,de
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        add hl,de               ; HL -> its spans
+        ld e,c
+        ld d,0
+        add hl,de
+        add hl,de
+        ld de,000FFh
+pgs1:
+        ld a,(hl)
+        cp e
+        jr nc,pgs2
+        ld e,a
+pgs2:
+        inc hl
+        ld a,(hl)
+        cp d
+        jr c,pgs3
+        ld d,a
+pgs3:
+        inc hl
+        djnz pgs1
+        ret
+
+pq_obox:                        ; (F8a3; pq_own, after pq_near) the owner's rows in the near pieces' band: their
+        push iy                 ; box (the first lines' least and most distance T0, T1; the x bytes' least and
+        exx                     ; most X0, X1: the second set's B, C, D, E in the pass, then the row's buffer)
+        ld bc,0FF00h            ; against each near piece's opaque spans on the lines it covers. NC: it misses
+        ld de,0FF00h            ; them all, so no row of it is masked (map 3's flights: boxes 176 x 160 opaque on
+        exx                     ; a diagonal band; F8a2's profile: the time went to the rows tested, most of them
+        ld a,(PCR+PC_VREF)      ; met where the piece is clear). (The second set: scratch, as in en_rows)
+        dec a
+        ld c,a
+        ld hl,(PCR+PC_NB0)
+        ex de,hl                ; (E: the band's first line - 15, D: its end)
+        ld hl,(PCR+PC_ROW)
+        ld a,(PCR+PC_N)
+        ld b,a
+pob1:
+        ld a,(hl)
+        sub c
+        cp e
+        jr c,pob4
+        cp d
+        jr nc,pob4
+        exx
+        cp b
+        jr nc,pob2
+        ld b,a
+pob2:
+        cp c
+        jr c,pob3
+        ld c,a
+pob3:
+        exx
+        inc l
+        ld a,(hl)
+        dec l
+        exx
+        cp d
+        jr nc,pob3a
+        ld d,a
+pob3a:
+        cp e
+        jr c,pob3b
+        ld e,a
+pob3b:
+        exx
+pob4:
+        ld a,l                  ; (sat_buf: a page)
+        add a,4
+        ld l,a
+        djnz pob1
+        exx
+        ld iy,(PCR+PC_BUFP)
+        ld (iy+0),b
+        ld (iy+1),c
+        ld (iy+2),d
+        ld (iy+3),e
+        ld a,c
+        cp b
+        exx
+        jp c,pob_out            ; (no row in the band)
+        ld a,(PCR+PC_NEAR)
+        ld ix,PCR+PC_VIEW
+pob_l:
+        srl a
+        jp nc,pob_n2
+        push af
+        ld a,(ix+PV_PL)         ; its lines PL .. PL + H - 1 against the owner's T0 .. T1 + 15
+        sub (iy+1)
+        jr c,pob_q1
+        cp 16
+        jr nc,pob_next          ; (PL - T1 16 on: the owner above it)
+pob_q1:
+        ld a,(iy+0)
+        sub (ix+PV_PL)
+        jr nc,pob_q2
+        xor a
+pob_q2:
+        cp (ix+PV_H)
+        jr nc,pob_next          ; (below it)
+        ld c,a                  ; C: the first line met
+        ld a,(iy+1)
+        sub (ix+PV_PL)
+        jr c,pob_q3             ; (T1 - PL -15 .. -1: + 15 fits)
+        cp 240
+        jr nc,pob_q4
+pob_q3:
+        add a,15
+        cp (ix+PV_H)
+        jr c,pob_q5
+pob_q4:
+        ld a,(ix+PV_H)
+        dec a
+pob_q5:
+        ld b,a                  ; B: the last
+        call pq_gsp
+        ld a,e
+        cp d
+        jr nc,pob_next          ; (no opaque column on those lines)
+        ld l,(iy+2)             ; X0 - SX against D (X0 < 32: maybe an EC row, x - 32 then)
+        ld h,0
+        ld a,l
+        cp 32
+        jr nc,pob_x0
+        ld bc,-32
+        add hl,bc
+pob_x0:
+        ld c,(ix+PV_SX)
+        ld b,(ix+PV_SX+1)
+        or a
+        sbc hl,bc
+        bit 7,h
+        jr nz,pob_x1
+        ld a,h
+        or a
+        jr nz,pob_next          ; (right of its last opaque column)
+        ld a,l
+        cp d
+        jr nc,pob_next
+pob_x1:
+        ld l,(iy+3)             ; X1 + 16 - SX against E
+        ld h,0
+        ld bc,16
+        add hl,bc
+        ld c,(ix+PV_SX)
+        ld b,(ix+PV_SX+1)
+        or a
+        sbc hl,bc
+        bit 7,h
+        jr nz,pob_next          ; (left of its first column)
+        ld a,h
+        or a
+        jr nz,pob_hit
+        ld a,l
+        cp e
+        jr z,pob_next
+        jr c,pob_next           ; (at or left of its first opaque column)
+pob_hit:
+        pop af
+        pop iy
+        scf
+        ret
+pob_next:
+        pop af
+pob_n2:
+        jr z,pob_out
+        ld de,PV_LEN
+        add ix,de
+        jp pob_l
+pob_out:
+        pop iy
         or a
         ret
 
@@ -1656,6 +1886,7 @@ pw1:                            ; the near pieces: the one met (PC_MC), the line
         push af
         push bc
         call pq_meet
+        call c,pq_mspn          ; (F8a3) met where the piece is clear on those lines: not met
         pop bc
         jr nc,pw1b
         ld a,(PCR+PC_MC)
