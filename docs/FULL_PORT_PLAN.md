@@ -5067,3 +5067,35 @@ arcade's (the user's report on test119).
   - the magnet as a picture;
   - the gate;
   - then the merge.
+
+**F7t1b ENDED, f7t1 not merged (2026-11-22, the main thread's review).** The branch f7t1 is at ceecafc
+(build/archive/m2/f7/f7t1b.md).
+- **The real spend:**
+
+  | Step | Calls | Output | Cache writes | Cache reads |
+  |---|---|---|---|---|
+  | F7t1b | 138 | 0.154M | 1.74M | 23.0M |
+
+  With F7t1's 144, the two types have taken 282 calls against about 150 planned: a cost overrun. The chain stops for
+  the user.
+- **The rollers turn in the arcade's order** (V: 89 pictures decoded from VRAM on the Expert; 5.06 ticks a step).
+  - Five pictures show the one solid's cells in two frames, a tear. checkframe called them exact.
+  - The cadence makes the steps 1 to 9 ticks apart.
+- **Map 5's logic differs at tick 509** between f7t1 and main (x_n5: en_x, en_y, en_frame and others), with no
+  explanation found. F7t1's solids change (sd_hook, sdf_tile) is the suspect. Both faults block the merge.
+- **The magnet** (V: drop 17 ticks at 12 px, rise 25-26 at 8, sound $12 at each drop; drawn behind RoboCop).
+  - It is converted for a VDP mover: tools/msxmagnet.py maps its 9 greys onto map 4's 4.
+  - The preview is build/msx/ROBOCOP_ARCADE_map4_magnet_preview.png. It is not built.
+- **Today's tools convert maps 3 and 5 differently from the shipped builds.**
+  - They add the police car to stage3/5's .pal, .til and .map. The shipped data date from 2026-11-16, seeded from
+    MAIN/build.
+  - So every regenerated tree fails ref_f7s3's frames and palettes on maps 3 and 5.
+  - A canonical regenerated build of main and a new reference are needed, after checking the police car against the
+    arcade.
+- **The cadence's two stable states hit map 2.**
+  - In this gate, the Expert's map 2 ran 20.4 % under the reference: 11.9 ticks/s at 1.06 ticks a picture, with a
+    500 ms gap at 56.35 s.
+  - Small timing changes flip the cadence into one tick a picture (F7s3's finding). The cadence must hold the game's
+    pace.
+- **rom.inc's mix-up:** the file the brief named was T120's held-back build, now build/t120/rom_t120_heldback.inc.
+  T120b's is build/t120/t120b/rom_t120.inc.
