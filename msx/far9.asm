@@ -147,6 +147,12 @@ GREEN2:    equ BN_GREEN*17
 
 x_bonus:                        ; (restart, the front's mode 3: interrupts off, IM 1, the RAM cleared but st_carry)
         di                      ; (under B800h: snd_init maps bank 3Fh at 9000h, the MSX Pico+ rule)
+        ld a,(st_carry+5)       ; (F13a) round 10: the ending (msx/far13.asm, its own bank)
+        cp 10
+        jr nz,xb0
+        ld a,FAR13_BANK
+        ld hl,nd_entry
+        jp far_go
 xb0:
         ld a,2                  ; (no command running before R#18 and R#23 are written: the Hotbit's rule)
         out (VDP_CTRL),a
