@@ -840,8 +840,9 @@ mvq0:
         ld c,1
         call mv_gc
 mvq1:
-        call gn_copy
-        ret nc
+        call gn_copy            ; (done: back to x_mv_step's loop, which waits for the VDP before the next copy: F7t3d's
+        ret nc                  ; fix, one issued over the other while it ran lost the rest of the first on the V9938)
+        jp mv_next
 mvq_nx:
         call mv_next
         jp mv_one
