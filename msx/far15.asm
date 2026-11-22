@@ -29,7 +29,7 @@ j_bt_rows:   jp x_bt_rows
 j_bt_entry:  jp x_bt_entry
 
 BT_SIG:    equ 0B7A5h          ; hs_sig when the table is valid
-BT_TUNE:   equ 0               ; the entry's tune $3D (msx/sound.asm's number; 0: none yet)
+BT_TUNE:   equ 10              ; the entry's tune $3D (msx/sound.asm's number: tools/msxmusic.py MUSIC_MAPS)
 ; --- RAM of the front's mode 4 (restart has cleared it: maps 2-7's code overlay's room, unused by the front)
 BT_W:      equ 0C400h
 bt_txt:    equ BT_W            ; the rows' text: 10 x at most 36 bytes, then FFh
