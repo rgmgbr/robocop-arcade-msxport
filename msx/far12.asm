@@ -27,7 +27,13 @@ j_ar_29:     jp x_ar_29         ; (F7h6; msx/enemies.asm en_step through msx/far
         error "msx/far12.asm: j_ar_29 is not msx/equ.inc's ar_29"
         endif
 
+j_prs12:     jp x_prs12         ; (F7t2a; msx/far10.asm x_prs10 through msx/ramx.asm f10c) map 4's presses' tick
+        if j_prs12-prs12
+        error "msx/far12.asm: j_prs12 is not msx/equ.inc's prs12"
+        endif
+
         include "talk.inc"
+        include "press.asm"     ; (F7t2a)
 
 AR_Y:      equ 607              ; $29's y (end4_spawn29: the ground, msx/boss4.asm B4_Y)
 AR_R23:    equ 162              ; R#23 in the boss phase (msx/boss4.asm B4_R23): a page line = the display line + 162
