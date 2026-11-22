@@ -281,6 +281,8 @@ x_sd_tick:                      ; (frame.asm's cr_tick, maps 2-7) each tick, aft
         call w3_tick            ; (F7c: weapon 3's shot)
         call df_fly             ; (b4h: a flying drum moves first, as task_18's solid_fly in the ticks after
         call sdt_go             ; its punch's; its box to draw from where the tick leaves it)
+        ld a,an10&255           ; (F7t1: the animated scenery, msx/far10.asm x_an10)
+        call f10c
         ld a,dmk10&255          ; (F7c: a dropped pickup's marker, msx/far10.asm x_dmk10)
         call f10c
         jp df_want
@@ -1063,21 +1065,49 @@ x_sd_feed:                      ; (feed_step's cr_feed, the VDP idle) the redraw
         xor a                   ; waiting: a row job pending (its row's tiles come from map_word). b6e: the
         ret                     ; wait said NZ until b6e, and feed_step, taking NZ for a command issued,
 sdf_in:                         ; never reached the row job behind it: the row job and the redraw waited for
-        ld a,(cr_jk)            ; each other (a row a 256 VBLs, at fs0a's sd_wv), the scroll stood still: the
-        dec a                   ; V9958's ring showed stale columns, the V9938's camera held. Its
-        ld c,a                  ; temporaries are the overlay's (sd_s8, sd_tbc, sd_thl, sd_k1s), not the
-        ld a,(sh_8)             ; stack: feed_step's callers are deep, and the VBL's sound under them
-                                ; reaches F32Ah on the C-BIOS MSX2, 3 bytes over vm_rq
-        ld (sd_s8),a
-        ld a,(sd_bank)
-        call map8
-        call sdf_go
+        ld a,(sh_8)             ; each other (a row a 256 VBLs, at fs0a's sd_wv), the scroll stood still: the
+        ld (sd_s8),a            ; V9958's ring showed stale columns, the V9938's camera held. Its
+sdf_again:                      ; temporaries are the overlay's (sd_s8, sd_tbc, sd_thl, sd_k1s), not the
+        ld a,(cr_jk)            ; stack: feed_step's callers are deep, and the VBL's sound under them
+        dec a                   ; reaches F32Ah on the C-BIOS MSX2, 3 bytes over vm_rq
+        ld c,a
+        ld a,(sd_bank)          ; (F7t1d: mapped again before each of a burst's commands, C set: tc_get's load,
+        call map8               ; tc_load, maps its strip at 8000h; the burst read its next cell from that
+        call sdf_go             ; strip, found no cell of the object and ended, its last cell's other copy
+        jr c,sdf_again          ; never made: the Expert's last roller cell old on the shown page)
         push af
         ld a,(sd_s8)
         call map8
         pop af
         ret
 sdf_go:                         ; C = the object, the blob at 8000h
+        ld a,(sd_rb)            ; (F7t1c) the animated scenery's cells change in one picture, as the arcade's: at
+        or a                    ; its job's start, with no picture waiting (show_pending: the VBL would show the
+        jr nz,sdf_g0            ; cells half drawn), a dry pass (sd_rb 1: every cell free of the VDP objects'
+        ld a,(cr_js)            ; pictures, sd_meet), then the real one (2), each command issued as the last
+        dec a                   ; ends (sdf_cmd), the main program held till the job is done: no picture comes
+        ld b,a                  ; between (F7t1b: 5 of 89 pictures showed the rollers' cells in two frames)
+        ld a,(cr_jc)
+        or b
+        jr nz,sdf_g0
+        ld a,c
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld l,a
+        ld h,0
+        ld de,PAL_RAM+SDR_OBJ+SO_KIND
+        add hl,de
+        ld a,(hl)
+        cp 3
+        jr nz,sdf_g0
+        ld a,(show_pending)
+        or a
+        jp nz,sdf_wait
+        inc a
+        ld (sd_rb),a
+sdf_g0:
         ld a,(cr_jc)
         ld b,a                  ; B = the cell, HL -> it
         ld l,a
@@ -1160,25 +1190,38 @@ sdf_mine:                       ; HL -> the cell: its tile on the pages (SDO_SH)
         ex de,hl
         cp (hl)
         ex de,hl
-        jr c,sdf_side
+        jp c,sdf_side
         ld de,dr1
         ex de,hl
         cp (hl)
         ex de,hl
         jr z,sdf_rok
-        jr nc,sdf_side
+        jp nc,sdf_side
 sdf_rok:
         push bc
         push hl
-        call sd_meet            ; (b4g) under a box drawn by the VDP, or a job of theirs half done: not now
+        ld a,mt10&255           ; (b4g) under a box drawn by the VDP, or a job of theirs half done: not now
+        call f10c               ; (msx/far10.asm sd_meet; F7t1c)
         pop hl
         pop bc
         jr z,sdf_free
+        ld a,(sd_rb)            ; (F7t1c: a burst's pass starts again from its first cell)
+        or a
+        jr z,sdf_wait
+        xor a
+        ld (sd_rb),a
+        ld (cr_jc),a
+        inc a
+        ld (cr_js),a
+sdf_wait:
         ld a,(vbl_count)        ; (fs0 tries again at the next VBL)
         ld (sd_wv),a
         xor a                   ; (Z, nothing issued and the job not done: feed_step goes on to its other work;
         ret                     ; the same cell and side next time)
 sdf_free:
+        ld a,(sd_rb)            ; (F7t1c: the dry pass issues nothing)
+        dec a
+        jr z,sdf_side
         push bc
         push hl
         ld ix,cr_strip
@@ -1223,6 +1266,16 @@ sdf_free:
         ld hl,cr_cb
 sdf_cmd:
         call vdp_cmd_go
+        ld a,(sd_rb)            ; (F7t1c: the burst's real pass: the next command once this one ends)
+        or a
+        jr z,sdf_c1
+sdf_cw:
+        call vdp_busy
+        rrca
+        jr c,sdf_cw
+        scf                     ; (C: x_sd_feed maps the blob again, sets C, the object, and comes back)
+        ret
+sdf_c1:
         or 1
         ret
 sdf_side:                       ; not on that page: the next side, else the next cell
@@ -1241,6 +1294,19 @@ sda1:
         inc (hl)
         ret
 sdf_done:                       ; the state is on the pages
+        ld a,(sd_rb)            ; (F7t1c) a dry pass done: every cell free, the real pass at once
+        dec a
+        jr nz,sdd1
+        ld a,2
+        ld (sd_rb),a
+        xor a
+        ld (cr_jc),a
+        inc a
+        ld (cr_js),a
+        jp sdf_go
+sdd1:
+        xor a
+        ld (sd_rb),a
         ld hl,H_BLK+SDO_SH
         call sd_hlc
         ld a,(cr_jst)
@@ -1249,164 +1315,8 @@ sdf_done:                       ; the state is on the pages
         ld (cr_jk),a
         ret
 
-; --- (b4g) the crates' cells wait only where a VDP object's picture lies: a cell redrawn under a drawn box
-; would come back old when that object's job puts its cache back (b4e.md 3: until b4g every cell waited while any
-; grenade, explosion or mover's picture was on the pages: map 2's crates stayed whole while the taker was shown).
-; NZ when the cell (cr_strip's map x, cr_row's line, 16 x 16) meets the union of the job under way (ed_job: a
-; grenade's or the mover's), the mover's box drawn, a grenade's, the crates' explosion's (bm_on: from
-; its request to its end) or a projectile's that D drew (pv_slot, bit 15 of its x). Page lines compare modulo
-; 256 (the vertical maps' rings): a false meet only delays a cell.
-sd_meet:
-        ld a,(ED_PH+6)          ; (ed_job, msx/ed209.asm) a job under way: its union (the explosion's: its box,
-        cp 32                   ; below), whose background its cache may hold already
-        jr c,smt0
-        ld hl,gn_ux             ; (32-47: a grenade's)
-        cp 48
-        jr c,smt0u
-        ld hl,bk_ux             ; (48 on: the mover's)
-        cp 64
-        jr c,smt0u
-        ld hl,H_BLK+SDO_DF+5    ; (b4h, 64 on: the flying drum's: msx/drumvdp.asm)
-        cp LV_JOB
-        jr c,smt0u
-        ld hl,LVD+5             ; (F7b, 72 on: the lift's: msx/liftvdp.asm)
-smt0u:
-        ld e,(hl)
-        inc hl
-        ld d,(hl)
-        inc hl
-        ld c,(hl)
-        inc hl
-        ld b,(hl)
-        inc hl
-        ld a,(hl)
-        call smt_box
-        ret nz
-smt0:
-        ld de,(bk_dx)           ; the mover's box drawn (FFFFh: none)
-        ld a,d
-        and e
-        inc a
-        jr z,smt1
-        ld a,(bk_dw)
-        ld b,a
-        ld a,(bk_dy)
-        ld c,a
-        ld a,(bk_dh)
-        call smt_box
-        ret nz
-smt1:
-        ld de,(H_BLK+SDO_DF)    ; (b4h) the flying drum's box drawn (FFFFh: none)
-        ld a,d
-        and e
-        inc a
-        jr z,smt1d
-        ld a,(H_BLK+SDO_DF+3)
-        ld b,a
-        ld a,(H_BLK+SDO_DF+2)
-        ld c,a
-        ld a,DF_H
-        call smt_box
-        ret nz
-smt1d:
-        ld ix,gn_s              ; the grenades' two slots
-        call smt_gn
-        ret nz
-        ld ix,gn_s+GS_LEN
-        call smt_gn
-        ret nz
-        ld a,(BM_ON)            ; the crates' explosion (msx/boom.asm bm_x, bm_y: ED_PH+3, +5)
-        or a
-        jr z,smt2
-        ld de,(ED_PH+3)
-        ld a,(ED_PH+5)
-        ld c,a
-        ld b,BM_W
-        ld a,BM_H
-        call smt_box
-        ret nz
-smt2:
-        ld ix,pv_slot           ; D's projectiles drawn by the VDP: map x (bit 15), first line, lines - 1 (bits 4-7)
-        ld b,PV_N
-smt3:
-        push bc
-        ld a,(ix+3)
-        inc a
-        jr z,smt4
-        bit 7,(ix+1)
-        jr z,smt4
-        ld e,(ix+0)
-        ld a,(ix+1)
-        and 07Fh
-        ld d,a
-        ld c,(ix+2)
-        ld a,(ix+3)
-        rrca
-        rrca
-        rrca
-        rrca
-        and 15
-        inc a
-        ld b,18                 ; (msx/pvdp.asm PV_BW)
-        call smt_box
-smt4:
-        pop bc
-        ret nz
-        ld de,4
-        add ix,de
-        djnz smt3
-        xor a
-        ret
-smt_gn:                         ; IX -> a grenade's slot: its box drawn (x word at +1, FFFFh none; line +3)
-        ld e,(ix+1)
-        ld d,(ix+2)
-        ld a,d
-        and e
-        inc a
-        ret z
-        ld c,(ix+3)
-        ld b,GN_BW
-        ld a,GN_BH
-smt_box:                        ; DE = a box's map x, B its width, C its first page line, A its lines (1-240): NZ
-        ld h,a                  ; when it meets the cell
-        ld a,(cr_row)
-        add a,a
-        add a,a
-        add a,a
-        add a,a
-        ld l,a                  ; (the cell's line)
-        ld a,c
-        sub l
-        add a,h
-        dec a
-        ld l,a                  ; (its line - the cell's + its lines - 1, modulo 256)
-        ld a,h
-        add a,15
-        cp l
-        jr c,smt_no
-        jr z,smt_no
-        ld hl,(cr_strip)        ; (its map x - the cell's + its width - 1 < 15 + its width)
-        ex de,hl
-        or a
-        sbc hl,de
-        ld e,b
-        ld d,0
-        add hl,de
-        dec hl
-        ld a,b
-        add a,15
-        ld e,a
-        ld a,0
-        adc a,a
-        ld d,a
-        or a
-        sbc hl,de
-        jr nc,smt_no
-        or 1
-        ret
-smt_no:
-        xor a
-        ret
+; --- (b4g) sd_meet, the cells' wait under a VDP object's picture: msx/far10.asm (F7t1c moved it there for room;
+; msx/solids.asm calls it through f10c, entry mt10).
 
 sdf_tile:                       ; HL -> a cell (8000h mapped), DE = H_BLK + SDO_SH (its objects' states on the
         inc hl                  ; pages) or 0 (their states in the map's words, SO_MP): DE = its tile (BC, HL
@@ -1449,11 +1359,8 @@ sft_k1:
         jr z,sft_t
         inc a
         jr sft_t
-sft_one:
-        ld a,(sd_k1s)
-        or a
-        jr z,sft_t
-        ld a,1
+sft_one:                        ; (one object: its state, absent 0, present 1; F7t1: the animated scenery's frame
+        ld a,(sd_k1s)           ; 0-3)
 sft_t:
         add a,a
         ld c,a

@@ -1548,6 +1548,13 @@ xck2:
         ld a,(flow)             ; (none once an end is asked: a game over stays one)
         or a
         ret nz
+        ld a,6                  ; (F13a) F3 held with F5: the round's end leads to the ending (round 10 next:
+        call kb_row             ; msx/far2.asm fg_next), the checks' route; row 6 bit 7 F3 (0: pressed)
+        rlca
+        jr c,xck3
+        ld a,9
+        ld (st_round),a
+xck3:
         ld a,MQ_STOP            ; (the music and the effects silent at once, as at a map's end: msx/frame.asm
         ld (mus_q),a            ; map_end; then the shutter's sound $30 is never refused for a voice)
         ld a,1

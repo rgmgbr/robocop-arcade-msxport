@@ -5,6 +5,7 @@
 ; gameinit_far.asm). Nothing here maps A000h, nor the sound's bank 3Fh at 8000h itself (sfx and the fixed routines put
 ; back what they map): the MSX Pico+ rule (B800h-BFFFh) holds for code anywhere in this bank.
         include "main_labels.inc"
+        include "gren_ram.inc"  ; (F7t1c: the grenades' slots, for sd_meet)
         org FAR_AT
 j_w2pv10:    jp x_w2pv10        ; (x_game_init, after D's pictures) weapon 2's pictures for D, the lifts' pictures
 j_pg_aim:    jp pg_aim_x        ; (msx/robocop.asm pg_*_w: RoboCop on the arcade's ground, maps 2-7)
@@ -33,6 +34,14 @@ j_tip10:     jp x_tip10         ; (F7j5; msx/robosprites.asm, in place of en_pas
 j_tipc10:    jp x_tipc10        ; (F7j5; msx/swfar.asm x_sat's end through kb_far) its colour rows
         if (j_tip10-tip10) | (j_tipc10-tipc10)
         error "msx/far10.asm: j_tip10, j_tipc10 are not msx/equ.inc's tip10, tipc10"
+        endif
+j_an10:      jp x_an10          ; (F7t1; msx/solids.asm x_sd_tick through f10c) the animated scenery's frames
+        if j_an10-an10
+        error "msx/far10.asm: j_an10 is not msx/equ.inc's an10"
+        endif
+j_mt10:      jp sd_meet         ; (F7t1c; msx/solids.asm sdf_rok through f10c) a cell under a VDP object's picture
+        if j_mt10-mt10
+        error "msx/far10.asm: j_mt10 is not msx/equ.inc's mt10"
         endif
 b4die10:                        ; (F7h2) map 4's boss set's death script, read at 8000h by msx/boss4.asm bl_step (FAR11):
                                 ; a pair a row: its ticks, t + 1 ($50BC: F2,t, the explosion kind 2; obj_step6 reads the
@@ -2009,4 +2018,222 @@ xfg_yes:
         ret
 xfg_no:
         or 1
+        ret
+
+; --- (F7t1) the map's animated scenery, $1B (obj_1b $918A, REA; docs/ARCADE_ANALYSIS.md): map 4's rollers at the ends
+; of its conveyor deck (v1 at x 567, frames 1-4; v2 at 679, frames 5-8), one solid of kind 3 whose state 0-3 is their
+; frame (tools/levelprops.py anim_records; its cells' four tiles, msx/ramx.asm sd_hook's one object). +$1C: 4 to 0,
+; then the next frame, a frame every 5 ticks; no hits, no ground, no sound. Wherever he is (the rollers lie 168 px
+; apart, and x_sd_tick's objects run within 256 px of him): its redraw is asked here as msx/solids.asm sd_show asks it,
+; the job leaving out the cells no page shows (the scroll draws them from the map's words).
+x_an10:                         ; (FAR6's x_sd_tick through f10c, FAR10 at A000h) BC, DE, HL, IX spent
+        ld a,(cr_jk+1)
+        or a
+        ret z
+        ld b,a
+        ld c,0
+        ld ix,PAL_RAM+SDR_OBJ
+xan1:
+        ld a,(ix+SO_KIND)
+        cp 3
+        jr nz,xan_n
+        ld hl,H_BLK+SDO_ST
+        ld e,c
+        ld d,0
+        add hl,de
+        ld a,(ix+SO_T)          ; (its count: over 4 only from power-on RAM)
+        cp 5
+        jr c,xan2
+        ld a,4
+xan2:
+        sub 1
+        jr nc,xan3
+        ld a,(hl)
+        inc a
+        and 3
+        ld (hl),a
+        ld a,4
+xan3:
+        ld (ix+SO_T),a
+        ld a,(cr_jk)            ; sd_show's redraw: when its state differs from the pages' and no other is
+        or a                    ; under way
+        jr nz,xan_n
+        ld a,(hl)
+        ld de,SDO_SH-SDO_ST
+        add hl,de
+        cp (hl)
+        jr z,xan_n
+        ld (ix+SO_MP),a         ; (the map's words take it at once: sd_hook)
+        ld (cr_jst),a
+        ld a,c
+        inc a
+        ld (cr_jk),a
+        xor a
+        ld (cr_jc),a
+        inc a
+        ld (cr_js),a
+xan_n:
+        ld de,SO_LEN
+        add ix,de
+        inc c
+        djnz xan1
+        ret
+
+; --- (b4g; F7t1c: moved from msx/solids.asm, FAR6, for room) the crates' cells wait only where a VDP object's picture lies: a cell redrawn under a drawn box
+; would come back old when that object's job puts its cache back (b4e.md 3: until b4g every cell waited while any
+; grenade, explosion or mover's picture was on the pages: map 2's crates stayed whole while the taker was shown).
+; NZ when the cell (cr_strip's map x, cr_row's line, 16 x 16) meets the union of the job under way (ed_job: a
+; grenade's or the mover's), the mover's box drawn, a grenade's, the crates' explosion's (bm_on: from
+; its request to its end) or a projectile's that D drew (pv_slot, bit 15 of its x). Page lines compare modulo
+; 256 (the vertical maps' rings): a false meet only delays a cell.
+sd_meet:
+        ld a,(ED_PH+6)          ; (ed_job, msx/ed209.asm) a job under way: its union (the explosion's: its box,
+        cp 32                   ; below), whose background its cache may hold already
+        jr c,smt0
+        ld hl,gn_ux             ; (32-47: a grenade's)
+        cp 48
+        jr c,smt0u
+        ld hl,bk_ux             ; (48 on: the mover's)
+        cp 64
+        jr c,smt0u
+        ld hl,H_BLK+SDO_DF+5    ; (b4h, 64 on: the flying drum's: msx/drumvdp.asm)
+        cp LV_JOB
+        jr c,smt0u
+        ld hl,LVD+5             ; (F7b, 72 on: the lift's: msx/liftvdp.asm)
+smt0u:
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        inc hl
+        ld c,(hl)
+        inc hl
+        ld b,(hl)
+        inc hl
+        ld a,(hl)
+        call smt_box
+        ret nz
+smt0:
+        ld de,(bk_dx)           ; the mover's box drawn (FFFFh: none)
+        ld a,d
+        and e
+        inc a
+        jr z,smt1
+        ld a,(bk_dw)
+        ld b,a
+        ld a,(bk_dy)
+        ld c,a
+        ld a,(bk_dh)
+        call smt_box
+        ret nz
+smt1:
+        ld de,(H_BLK+SDO_DF)    ; (b4h) the flying drum's box drawn (FFFFh: none)
+        ld a,d
+        and e
+        inc a
+        jr z,smt1d
+        ld a,(H_BLK+SDO_DF+3)
+        ld b,a
+        ld a,(H_BLK+SDO_DF+2)
+        ld c,a
+        ld a,DF_H
+        call smt_box
+        ret nz
+smt1d:
+        ld ix,gn_s              ; the grenades' two slots
+        call smt_gn
+        ret nz
+        ld ix,gn_s+GS_LEN
+        call smt_gn
+        ret nz
+        ld a,(BM_ON)            ; the crates' explosion (msx/boom.asm bm_x, bm_y: ED_PH+3, +5)
+        or a
+        jr z,smt2
+        ld de,(ED_PH+3)
+        ld a,(ED_PH+5)
+        ld c,a
+        ld b,BM_W
+        ld a,BM_H
+        call smt_box
+        ret nz
+smt2:
+        ld ix,pv_slot           ; D's projectiles drawn by the VDP: map x (bit 15), first line, lines - 1 (bits 4-7)
+        ld b,PV_N
+smt3:
+        push bc
+        ld a,(ix+3)
+        inc a
+        jr z,smt4
+        bit 7,(ix+1)
+        jr z,smt4
+        ld e,(ix+0)
+        ld a,(ix+1)
+        and 07Fh
+        ld d,a
+        ld c,(ix+2)
+        ld a,(ix+3)
+        rrca
+        rrca
+        rrca
+        rrca
+        and 15
+        inc a
+        ld b,18                 ; (msx/pvdp.asm PV_BW)
+        call smt_box
+smt4:
+        pop bc
+        ret nz
+        ld de,4
+        add ix,de
+        djnz smt3
+        xor a
+        ret
+smt_gn:                         ; IX -> a grenade's slot: its box drawn (x word at +1, FFFFh none; line +3)
+        ld e,(ix+1)
+        ld d,(ix+2)
+        ld a,d
+        and e
+        inc a
+        ret z
+        ld c,(ix+3)
+        ld b,GN_BW
+        ld a,GN_BH
+smt_box:                        ; DE = a box's map x, B its width, C its first page line, A its lines (1-240): NZ
+        ld h,a                  ; when it meets the cell
+        ld a,(cr_row)
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld l,a                  ; (the cell's line)
+        ld a,c
+        sub l
+        add a,h
+        dec a
+        ld l,a                  ; (its line - the cell's + its lines - 1, modulo 256)
+        ld a,h
+        add a,15
+        cp l
+        jr c,smt_no
+        jr z,smt_no
+        ld hl,(cr_strip)        ; (its map x - the cell's + its width - 1 < 15 + its width)
+        ex de,hl
+        or a
+        sbc hl,de
+        ld e,b
+        ld d,0
+        add hl,de
+        dec hl
+        ld a,b
+        add a,15
+        ld e,a
+        ld a,0
+        adc a,a
+        ld d,a
+        or a
+        sbc hl,de
+        jr nc,smt_no
+        or 1
+        ret
+smt_no:
+        xor a
         ret
