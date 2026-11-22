@@ -24,3 +24,4 @@ GC_VF:     equ 0               ; (b6v: the motorcycle never runs with the van's 
         include "gncopy.asm"    ; (its own copy of msx/gren.asm's gn_copy: F5_DESIGN's vm_copy)
         include "drumvdp.asm"   ; (b4h: the flying drum, SO-05)
         include "liftvdp.asm"   ; (F7b: the lifts' pictures, option A; RoboCop on the ground went to FAR10 for the room)
+        include "pressvdp.asm"  ; (F7t3b: map 4's presses' moving parts, ed_job 80 on)

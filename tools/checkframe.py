@@ -540,6 +540,54 @@ def main(argv: list[str]) -> int:
                 if inside and not others:
                     mover_bad.append(f"LIFT NOT DRAWN (the lift at {lx},{ly}, inside the view: camera map x {cam}, "
                                      f"the view's first line {vtop})")
+    prz = Path(F["gren"]).parent / "press.npz"
+    if prz.exists() and rcq.exists() and rdq3.exists() and "PRS" in lab and "LF_RAM" in lab and "PR_LEN" in lab \
+            and ram_b("st_map") == 4:
+        # (F7t3b) map 4's presses' moving parts (msx/pressvdp.asm): each press's cells drawn (PMS = LF_RAM + 80 in the
+        # dump's .ramc, 5 bytes a press: the y drawn, the tile columns, the map rows 34-46 drawn) hold its moving part
+        # at that y (tools/msxpress.py's press.npz, from (x - 39, y - 127)) behind its gantry (the gantry's opaque
+        # pixels, while it stands: states 1-4, keep the tiles'). While their job runs (ed_job 80-87) the press's region
+        # is unchecked. Its place: the y drawn within 16 of the press's y (the job's lag): PRESS NOT AT ITS PLACE
+        rc = rcq.read_bytes()
+        pz = np.load(prz)
+        pmov, pgan = pz["moving"], pz["gantry"]
+        pjob = rdq3.read_bytes()[lab["ED_PH"] - 0xD000 + 6]
+        base = lab["PRS"] - 0xC100
+        pms = lab["LF_RAM"] - 0xC100 + 80
+        for k in (0, 1):
+            pa = base + k * lab["PR_LEN"]
+            pst = rc[pa]
+            px, py = struct.unpack_from("<HH", rc, pa + 1)
+            yd, pmc, pmr = struct.unpack_from("<HBH", rc, pms + 5 * k)
+            x0 = px - 39 - 256                  # (the map's x)
+            if 80 <= pjob <= 87:
+                df_busy.append((x0, 544 & 255, 80, 208))
+                continue
+            if not pmc:
+                continue
+            stage = stage.copy()
+            for i in range(13):
+                if not pmr >> i & 1:
+                    continue
+                for c in range(5):
+                    if not pmc >> c & 1:
+                        continue
+                    for v in range(16):
+                        ln = 16 * (34 + i) + v
+                        mr = ln - (yd - 127)
+                        if not 0 <= mr < 128:
+                            continue
+                        gr = ln - 640
+                        for u in range(16):
+                            mx = x0 + 16 * c + u
+                            m = pmov[mr, 16 * c + u]
+                            if not m or mx >= stage.shape[1]:
+                                continue
+                            if 1 <= pst <= 4 and 0 <= gr < 112 and pgan[gr, 16 * c + u]:
+                                continue
+                            stage[ring_line(ln & 255), mx] = m
+            if 1 <= pst <= 4 and abs(yd - py) > 16:
+                mover_bad.append(f"PRESS NOT AT ITS PLACE (press {k} drawn at y {yd}, its y {py})")
     # (F5's b6) map 2's van $0C (msx/van.asm): its pieces (tools/msxvan.py's van.npz) at the picture drawn, into the
     # background as the drum's (VN = tc_slot + 64; VN + 27: x (word, 0 none), wheels, gunman, his flash, the hit's
     # flash: every pixel 15, smoke: its cloud at three places, door); before b6v's two pages, while its final copy runs
@@ -1353,6 +1401,9 @@ def main(argv: list[str]) -> int:
         valid[ed_open[0]:ed_open[1], ed_open[2]:ed_open[3]] = False
     expected = rgb[exp_idx]
     bad = valid & (expected != shown).any(-1)
+    if os.environ.get("CHECKFRAME_DIFF"):     # (F7t3b) the model and the dump side by side, a debugging aid
+        from PIL import Image as PImage
+        PImage.fromarray(np.concatenate([expected, shown], 1).astype(np.uint8)).save(os.environ["CHECKFRAME_DIFF"])
     if os.environ.get("CHECKFRAME_DUMP"):      # (debugging: the expected indices and the picture shown)
         np.savez(prefix + "_cmp.npz", exp_idx=exp_idx, shown=shown, valid=valid, bad=bad)
     hb, note = check_hud(vram, regs, pal, ram, lab, v9958, F["hud"], ed_clear)

@@ -41,6 +41,7 @@ DFD:       equ H_BLK+SDO_DF    ; the box drawn: x (word, FFFFh none), line, widt
 bk_tick_d:                      ; (j_bk_tick5: et_w0's bk_tick_w) the mover's tick, (F7b) the lifts' pictures'
         call bk_tick            ; (msx/liftvdp.asm: no deeper than the drum's), then the drum's
         call lv_tick
+        call pm_tick            ; (F7t3b: map 4's presses, msx/pressvdp.asm)
 df_tick:                        ; (maps 2-7) its picture, slots and job's box decided in FAR6 (msx/drum6.asm
         ld a,(st_map)           ; x_df_tick6: NZ, a job's union set), then the job, as a mover's
         cp 2

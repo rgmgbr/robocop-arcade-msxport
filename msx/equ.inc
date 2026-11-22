@@ -50,6 +50,15 @@ LV_SH:     equ 64
 LV_R0:     equ 1               ;   the picture's first row with pixels and its rows (tools/msxlift.py's LVP_R0, LVP_ROWS:
 LV_ROWS:   equ 15              ;   msx/far10.asm checks them)
 LV_JOB:    equ 72              ;   its job's first step (ed_job 72-78; the flying drum's 64-70)
+PM_JOB:    equ 80              ; (F7t3b) map 4's presses' moving parts (msx/pressvdp.asm), their job (ed_job 80 on), in
+PM_SX:     equ 80              ;   page 3 before the boss point: the scratch x 80-159 of 896-927 (80 x 32), the
+PM_SY:     equ 896             ;   platform's halves x 160-199 of 896-911 and 912-927, a rod's column x 200-215 of
+PM_PX:     equ 160             ;   896-918 (rows 9-31: the cap, then the rod), a post's three cells x 160-207 of
+PM_PY:     equ 896             ;   864-879 (msx/far16.asm loads them at the map's start: tools/msxpress.py's
+PM_CX:     equ 200             ;   presspic.inc). Left for the magnets: x 208-215 of 864-895, x 160-215 of 880-895,
+PM_CY:     equ 896             ;   x 200-215 of 919-927, x 216-255 of 920-927, x 252-255 of 856-919
+PM_OX:     equ 160
+PM_OY:     equ 864
 HUD_Y:     equ VIEW_Y+PLAY_H   ; the strip's page lines (234-245, in pages 0 and 1): 3 black lines (the
                                ; split's writes), the glyphs on 3-10 (tools/msxhud.py), a black line
 SPLIT_R19: equ VIEW_Y+PLAY_H-2 ; R#19: FH at the end of display line 198, the split (isr_rom)
@@ -187,6 +196,7 @@ bn_fgnext: equ FAR_AT+39       ;   (F6, msx/far9.asm's end) fg_next: the round a
 rs_clr:    equ FAR_AT+42       ;   (restart, msx/game.asm) its clear of the game's RAM (F7s3: room)
 bn_entry:  equ FAR_AT          ; msx/far9.asm's (FAR9_BANK, F6): the shooting bonus round (restart's mode 3)
 nd_entry:  equ FAR_AT          ; msx/far13.asm's (FAR13_BANK, F13a): the ending (round 10, mode 3 via msx/far9.asm)
+pm_load16: equ FAR_AT          ; msx/far16.asm's (FAR16_BANK, F7t3b): the presses' pictures into page 3 (map 4's start)
 mg_tick:   equ FAR_AT          ; msx/far14.asm's (FAR14_BANK, F7t1e): map 4's magnets (msx/magnet.asm; lab 85 only)
 pc_mask:   equ FAR_AT          ; msx/far7.asm's (FAR7_BANK, F5's b5): map 2's scenery pieces (msx/pieces.asm):
 pc_init:   equ FAR_AT+3        ;   (main's picture) the masks of the set being written; (x_game_init) none held;
