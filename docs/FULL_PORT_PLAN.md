@@ -5353,3 +5353,72 @@ uses.
   - the press as a solid that goes after the kill;
   - the labs;
   - in front of RoboCop, after F8a2's masks.
+
+**F13a MERGED (cdbc5a9, 2026-11-22, the main thread).** The report is build/archive/m2/f13/f13a.md; about 128 tool
+uses. The Makefile conflict was resolved by keeping both sides.
+- **Where it lives:** FAR13 (msx/far13.asm, 3,769 bytes), with the blob END (6 banks).
+- **What it does:**
+  - $1C4C0's six states, with fades;
+  - the tunes $33, then $01;
+  - +270,000 to the score;
+  - then the attract.
+- **The picture** (V): 16 colours, with the helmet's 4 greys and mean dE 4.4. The credits are coloured by pen; 48 of
+  48 match MAME.
+- **The checks** (V):
+  - the states' timing within 0.2 %;
+  - every dump exact on the four machines;
+  - the title unchanged.
+- **The skyline's slide:** a picture takes 84 ms on the V9938 with the Z80, against the arcade's 66.7 ms. So the slide
+  goes 4 px a picture there, and 2 px on the turbo R. The user chooses.
+- **Hooks:**
+  - nd_after, for F13b's name entry;
+  - ENDING_PORTLINE, off: the port's own line, the user's call.
+  - The cheat builds reach round 10 with F3 held while pressing F5.
+- **The preview went to the user:** build/msx/ROBOCOP_ARCADE_preview_ending.png.
+- **INT1 launched** (build/archive/m2/int/BRIEF_int1.md): the integration gate over the rollers and the ending.
+
+**F8a2 ENDED, unfinished (2026-11-22, the main thread).** The report is build/archive/m2/f8/f8a2.md; about 154 tool
+uses. The branch is f8a2, at 26f14f5.
+- **The boot glitch at t882 was not a mask** (V). The sprite table's 32 entries were full: RoboCop's 3 off-screen rows
+  took entries.
+  - They now take none, and the enemies' room counts only the rows he uses.
+  - Every stair walk is exact: 359 of 359 on the HB-F1XDJ, 372 of 372 on the Expert.
+  - This changes robosprites for every map, so the integration gate must cover it when f8a merges.
+- **The masks' cost** (V): a span test by shape cut map 3's loss from 11.6 % to 9.8 % on the Expert. The HB-F1XDJ
+  stays at 12.8 %, against the target of 3 %. Maps 1, 2 and 5 are within 1 %.
+- **Open:**
+  - the Expert's m3t replay is 190 px wrong at tick 236, where F8a's build was exact;
+  - the flights need a walked course;
+  - the car has not been compared with MAME;
+  - same logic has not been run with trram.
+- **Next, F8a3** (an owner-level span reject, and the span test where several pieces are near), after map 4's magnet
+  and press: map 4 comes first.
+- **F7t1e launched** (BRIEF_f7t1e.md): map 4's magnet, built.
+
+**INT1 MERGED (48433df, 2026-11-22, the main thread).** The report is build/archive/m2/int/int1.md; about 93 tool
+uses. Main's cdbc5a9 is sound.
+- **The tree:** regenerated whole. Against F7u's tree it differs only in ending/ and map 4's stage4.til and .solids.
+- **rom.inc:** only FAR13 and END are new (6 banks). The fixed code is 16,299 bytes, and FAR10 has 27 bytes free.
+- **The gate:** 24 PASS, 3 FAIL and 3 parted, with every frame exact and the front byte for byte.
+  - The partings are at bm_on and sl_blk.
+  - The FAILs are map 3's speed, holds and stops, on courses that parted. The scripted runs drift by microseconds in
+    map 2 from 36.66 s on (I: the rollers' code).
+- **The pace on shared courses:** map 2 −0.6 % to −2.0 % on the Z80 machines, map 1 equal.
+- **The ending** by the cheat route on the Expert and the HB-F1XDJ: 353 pictures exact, +270,000, then the attract.
+- **Fresh boots:** the title and map 1 equal to F7u's.
+- **The gate's reference** is now tools/gate/ref_int1_omsx22.tsv.
+- **F8a3 launched** (BRIEF_f8a3.md): map 3's t236, the masks' cost, walked flights, the car against MAME, and the
+  sprite-table fix checked on every map.
+
+**F7t2a2 ENDED, unfinished (2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t2a2.md; about 148
+tool uses. The branch is f7t2a2, at 5017621.
+- **The merge with the rollers:** FAR10 overflowed, so st3.asm and vqm10.asm moved to FAR12 behind FAR10 stubs.
+- **The presses are solids (kind 4), with SD_MAX 16.**
+  - Their gantries now sit in their cells and go when the press is freed.
+  - Their ground box reaches the walkers, bullets, shots and pickups.
+  - RAM moved: H_BLK goes to C17Dh, SDR_RIX to C700h.
+- **The cycle** (V): 0 differences against MAME's ride trace on the Expert, over 1,295 and 1,258 ticks.
+- **A fault found on main:** map 4's solids table has been full (14 of 14) since the rollers merged, so the rifle
+  sniper's weapon-3 drop gets no slot. It must be fixed before the next test build.
+- **Not done:** the moving part's picture, the kill, ride and crush labs, the four machines, and in front of RoboCop.
+- **F7t2a3 launched** (BRIEF_f7t2a3.md): the sniper's drop, the picture, the labs, and the masks if F8a3's are pushed.

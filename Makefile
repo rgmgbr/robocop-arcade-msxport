@@ -15,7 +15,7 @@ MAXSECONDS ?= 120
 
 IMG := $(BUILD)/arcade
 
-.PHONY: look67 look67robots look67props look67ending look67scenery set verify info snap map load scene profile frame stagepal bonus msxbonus mapinfo proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike mark rom lab lab6 dasm images seeds test clean film mame walk walk2
+.PHONY: ending look67 look67robots look67props look67ending look67scenery set verify info snap map load scene profile frame stagepal bonus msxbonus mapinfo proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike mark rom lab lab6 dasm images seeds test clean film mame walk walk2
 .PHONY: m27magnet m27 m27pal m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27w3 m27drum m27van m27level m27rifle
 
 # A stage's joined play field for the MSX (tools/msxlevel.py; build/conv/stage<N>.til/.map/.pal/.png):
@@ -224,7 +224,16 @@ endef
 mapinfo: images
 	$(PYTHON) -I tools/mapinfo.py $(IMG)/maincpu.bin $(BUILD)/conv/maps.json
 
-rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx front film msxbonus talk mapinfo
+# The ending (tools/msxending.py, F13a; msx/far13.asm): the picture, the skyline strip, the palette, the credits' rows
+# and glyphs: build/conv/ending/ending.bin (blob END) and ending_tab.inc, from the dossier's MAME capture (its palette
+# dump at frame 1200 and its snapshots, the checks'); ENDING_PORTLINE, rows of the port's own after the credits
+# ("A|B", 12 characters a row): off by default, the user's call
+ENDING_PORTLINE ?=
+ending: images
+	$(VPYTHON) -I tools/msxending.py "$(SET)" $(IMG)/maincpu.bin "$(ENDING_CAP)/pal_1200.bin" "$(ENDING_CAP)/palx_1200.bin" \
+		"$(ENDING_CAP)/snap/robocop" $(BUILD)/conv/ending --rom $(BUILD)/conv/ending $(if $(ENDING_PORTLINE),--portline "$(ENDING_PORTLINE)")
+
+rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx front film msxbonus talk mapinfo ending
 	@mkdir -p $(BUILD)/rom
 	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin DB28 --inc $(BUILD)/rom/spawn1.inc --diff $(DIFF)
 	$(foreach m,$(MAPS),$(call SPAWN_MAP,$(m)))
@@ -240,12 +249,12 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx fron
 		--blob GN=$(BUILD)/conv/gren.bin \
 		--blob BIKE=$(BUILD)/conv/bike.bin \
 		--blob SPN=$(BUILD)/rom/spawn1.bin \
-		--ram2 msx/ram2.asm --ramx msx/ramx.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --far msx/far4.asm --far msx/far5.asm --far msx/far6.asm --far msx/far7.asm --far msx/far8.asm --far msx/far9.asm --far msx/far10.asm --far msx/far11.asm --far msx/far12.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
+		--ram2 msx/ram2.asm --ramx msx/ramx.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --far msx/far4.asm --far msx/far5.asm --far msx/far6.asm --far msx/far7.asm --far msx/far8.asm --far msx/far9.asm --far msx/far10.asm --far msx/far11.asm --far msx/far12.asm --far msx/far13.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
 		--blobhi TITLE=$(BUILD)/conv/title.bin --blobhi STORY=$(BUILD)/conv/story.bin \
 		--blobhi BPP=$(BUILD)/conv/bp_pic.bin --blobhi BPD=$(BUILD)/conv/bp_data.bin \
 		--blobhi FILM1=$(BUILD)/conv/film1.bin --blobhi FILM2=$(BUILD)/conv/film2.bin \
 		--blobhi MUS=$(BUILD)/conv/music.bin $(if $(EN2MAPS),--blobhi EN2=$(EN2BLOB) --en2 $(EN2MAPS)) \
-		$(if $(M27MAPS),$(M27BLOBS)) --blobhi RTX=$(BUILD)/conv/rounds.bin --blobhi BON=$(BUILD)/conv/bonus/bonus.bin \
+		$(if $(M27MAPS),$(M27BLOBS)) --blobhi RTX=$(BUILD)/conv/rounds.bin --blobhi BON=$(BUILD)/conv/bonus/bonus.bin --blobhi END=$(BUILD)/conv/ending/ending.bin \
 		$(foreach m,$(MAPS),--map $(m)=$(if $(filter $(m),$(subst $(comma), ,$(M27MAPS))),$(M27),$(BUILD)/conv)/stage$(m))
 
 # The whole port's ROM budget (tools/rombudget.py, docs/ROM_BUDGET.md): every stage's tiles and every
