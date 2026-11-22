@@ -34,6 +34,10 @@ j_tipc10:    jp x_tipc10        ; (F7j5; msx/swfar.asm x_sat's end through kb_fa
         if (j_tip10-tip10) | (j_tipc10-tipc10)
         error "msx/far10.asm: j_tip10, j_tipc10 are not msx/equ.inc's tip10, tipc10"
         endif
+j_an10:      jp x_an10          ; (F7t1; msx/solids.asm x_sd_tick through f10c) the animated scenery's frames
+        if j_an10-an10
+        error "msx/far10.asm: j_an10 is not msx/equ.inc's an10"
+        endif
 b4die10:                        ; (F7h2) map 4's boss set's death script, read at 8000h by msx/boss4.asm bl_step (FAR11):
                                 ; a pair a row: its ticks, t + 1 ($50BC: F2,t, the explosion kind 2; obj_step6 reads the
                                 ; next pair a tick after its count reaches 0: t + 1 ticks a pair, measured in MAME by F7h3),
@@ -1990,4 +1994,63 @@ xfg_yes:
         ret
 xfg_no:
         or 1
+        ret
+
+; --- (F7t1) the map's animated scenery, $1B (obj_1b $918A, REA; docs/ARCADE_ANALYSIS.md): map 4's rollers at the ends
+; of its conveyor deck (v1 at x 567, frames 1-4; v2 at 679, frames 5-8), one solid of kind 3 whose state 0-3 is their
+; frame (tools/levelprops.py anim_records; its cells' four tiles, msx/ramx.asm sd_hook's one object). +$1C: 4 to 0,
+; then the next frame, a frame every 5 ticks; no hits, no ground, no sound. Wherever he is (the rollers lie 168 px
+; apart, and x_sd_tick's objects run within 256 px of him): its redraw is asked here as msx/solids.asm sd_show asks it,
+; the job leaving out the cells no page shows (the scroll draws them from the map's words).
+x_an10:                         ; (FAR6's x_sd_tick through f10c, FAR10 at A000h) BC, DE, HL, IX spent
+        ld a,(cr_jk+1)
+        or a
+        ret z
+        ld b,a
+        ld c,0
+        ld ix,PAL_RAM+SDR_OBJ
+xan1:
+        ld a,(ix+SO_KIND)
+        cp 3
+        jr nz,xan_n
+        ld hl,H_BLK+SDO_ST
+        ld e,c
+        ld d,0
+        add hl,de
+        ld a,(ix+SO_T)          ; (its count: over 4 only from power-on RAM)
+        cp 5
+        jr c,xan2
+        ld a,4
+xan2:
+        sub 1
+        jr nc,xan3
+        ld a,(hl)
+        inc a
+        and 3
+        ld (hl),a
+        ld a,4
+xan3:
+        ld (ix+SO_T),a
+        ld a,(cr_jk)            ; sd_show's redraw: when its state differs from the pages' and no other is
+        or a                    ; under way
+        jr nz,xan_n
+        ld a,(hl)
+        ld de,SDO_SH-SDO_ST
+        add hl,de
+        cp (hl)
+        jr z,xan_n
+        ld (ix+SO_MP),a         ; (the map's words take it at once: sd_hook)
+        ld (cr_jst),a
+        ld a,c
+        inc a
+        ld (cr_jk),a
+        xor a
+        ld (cr_jc),a
+        inc a
+        ld (cr_js),a
+xan_n:
+        ld de,SO_LEN
+        add ix,de
+        inc c
+        djnz xan1
         ret

@@ -281,6 +281,8 @@ x_sd_tick:                      ; (frame.asm's cr_tick, maps 2-7) each tick, aft
         call w3_tick            ; (F7c: weapon 3's shot)
         call df_fly             ; (b4h: a flying drum moves first, as task_18's solid_fly in the ticks after
         call sdt_go             ; its punch's; its box to draw from where the tick leaves it)
+        ld a,an10&255           ; (F7t1: the animated scenery, msx/far10.asm x_an10)
+        call f10c
         ld a,dmk10&255          ; (F7c: a dropped pickup's marker, msx/far10.asm x_dmk10)
         call f10c
         jp df_want
@@ -1449,11 +1451,8 @@ sft_k1:
         jr z,sft_t
         inc a
         jr sft_t
-sft_one:
-        ld a,(sd_k1s)
-        or a
-        jr z,sft_t
-        ld a,1
+sft_one:                        ; (one object: its state, absent 0, present 1; F7t1: the animated scenery's frame
+        ld a,(sd_k1s)           ; 0-3)
 sft_t:
         add a,a
         ld c,a
