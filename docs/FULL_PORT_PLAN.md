@@ -5742,3 +5742,21 @@ uses.
   - the shutter keeping the sprites;
   - the fireball;
   - the booms.
+
+**F7t3d MERGED (2483a0f, 2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t3d.md; about 181 tool
+uses. The presses stay behind lab 85.
+- **The Expert's stale caps** (V): pm_cp1 ran into pm_cp0, so the copy onto the shown page was issued while the copy
+  onto the page being built still ran. Both now go back to pm_step's loop, which waits for the VDP. The Expert is at
+  201 of 206, and no pixel differs on any machine.
+- **The spawn lag:**
+  - the first sweep stops at the press's bottom;
+  - the arcade too spawns the press mid-screen (V MAME).
+  - Press 1 is missing for 1-12 frames when the crates' explosion holds the job.
+- **The cost:** +8.7 % on the Expert over x 700-1150; the press code is about 4.6 % of the CPU.
+- **Exact:** Expert 194 of 198, HB-F1XDJ 135 of 136, FS-A1GT 200 of 212, C-BIOS MSX2+ 133 of 138. Every miss is press
+  1 not drawn or not at its place.
+- **F7t3e launched:**
+  - the spawn lag (a press never drawn takes the job first);
+  - one structural cut of the cost (target 5 %);
+  - the ride, crush and kill labs;
+  - then the presses into the game.
