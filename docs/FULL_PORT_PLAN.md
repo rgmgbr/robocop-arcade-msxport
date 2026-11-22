@@ -5911,3 +5911,13 @@ branch is f7t1g, at 3e84c46, with the magnets behind lab 85.
   - sprites;
   - a hybrid with cheaper logic.
   Then F7t1h builds the chosen one.
+
+**F9 MERGED (2026-11-22, the main thread).** The report is build/archive/m2/f9/f9.md; about 106 tool uses.
+- **Round 6** now plays the second shooting bonus round: round 3's code and data. Then map 5 follows. FAR2 −7 bytes.
+- **The checks** (V):
+  - the cheat chain passes on two machines, the bonus rounds seen being 3 and 6;
+  - round 6's dense dumps, 0 differ on four machines;
+  - round 3 is unchanged.
+- **Left for the user's answer:** the energy carried between rounds and the POWER bar's growth. The notes mark where
+  they go.
+- **The gate:** cheat.tcl expects round 6. The next integration gate needs a new reference.
