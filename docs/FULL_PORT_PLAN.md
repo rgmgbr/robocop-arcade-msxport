@@ -5194,3 +5194,82 @@ holds, stops: the new cadence), 4 parted at known VDP gates (bm_on: e_n1, x_n1, 
 and 5 included; the palette by map PASS; e_n5 the same as the base over every tick. Map 5's parting at tick 509 in
 F7t1b's gate does not come from the maps (F7t1b's base and f7t1 had the same tree): f7t1's code stays the suspect, to be
 run again on a base with maps.json. tools/gate/ref_f7u_omsx22.tsv is this run's reference (README, step 8).
+
+**F7u MERGED (d238fdf, 2026-11-22, the main thread).** The report is build/archive/m2/f7/f7u.md; the step took about
+171 tool uses.
+- **The base's three faults, all fixed:**
+  - No make target wrote maps.json, so a regenerated tree had no camera locks and no lift. That, not the cadence,
+    was the Expert's map 2 at −20 %.
+  - Maps 3 and 5 now convert against stage1.pal, with their police car.
+  - FAR2 had overrun by 30 bytes.
+- **The cadence:** a tick per 2 VBLs, with the odd VBL carried, under the caps.
+  - The pace went up 0 to 27 % on maps 1-5 of the four machines; the C-BIOS MSX2+'s map 1 went down 2 %.
+  - Pictures a second went down by up to 25 %. The longest gap was worse on 5 of 20 runs, by up to 7 VBLs.
+  - The main thread keeps it: it is D2's own rule, a slow machine keeping the game's pace with fewer pictures. The
+    user's test notes will say so.
+- **The gate's new reference** is tools/gate/ref_f7u_omsx22.tsv: 23 PASS, and 3 FAIL from the cadence.
+- **Map 5's parting at tick 509** does not come from the new maps. f7t1's code stays the suspect.
+
+**The user's order (2026-11-22): "Vamos acelerar o port sem perder qualidade: a ideia é finalizar tudo até amanhã.
+Você tem orçamento".** The main thread's answer: the whole port by tomorrow is not realistic with today's quality. It
+parallelises all it can.
+- **Dossiers** (docs/dossiers/, 4958fc1): six research agents, each checked by a second reader against REA and MAME.
+  - They cover map 4's rest, maps 3, 5, 6 and 7, and the second bonus round with the ending.
+  - The readers found 2-10 wrong claims in each and corrected them in place.
+  - The estimates: map 4's rest about 430 calls, map 3 about 510, map 5 about 620, map 6 about 480, map 7 about 470,
+    the bonus round, the ending and the release about 320-430.
+- **One openMSX lane:** tools/emulock.py (505395b) lets parallel agents share msx_local_*. AGENT_RULES.md has a new
+  section, "## Parallel agents". The rules there:
+  - REA is shared, and no agent opens or closes its binary;
+  - agents write no plan entries;
+  - the main thread runs integration gates.
+- **Running in parallel,** each in its own clone (briefs in build/archive/m2/f7, f8, f10 and lk):
+  - F7t1c: the rollers without tears, map 5's parting, the magnet built;
+  - F7t2a: the car-lift press $1A;
+  - F8a: map 3's palette and its front scenery;
+  - F10a: map 5's palette, solids and animation;
+  - LK67: previews of maps 6 and 7, their robots, $2D and the ending.
+
+**LK67 MERGED (9f0ef9d, 2026-11-22, the main thread).** `make look67` makes the previews (report:
+build/archive/m2/lk/lk67.md, about 90 calls).
+- **Map 6's palette:** option (a) is recommended; (b) turns the shafts' dark green to grey.
+- **The robots:**
+  - $2C reuses map 1's ED-209 set through a colour table at load time, at no extra banks;
+  - $2A needs its own olive set, 4 banks a facing at 80 %;
+  - $2D's frames are $2A's records.
+  - Map 5's $2D and map 7's president take a fight colour in entry 8, from the boss point: 021 and 123.
+- **The ending's picture:** the tile route matches MAME pixel for pixel, and the credits decode all 169 rows.
+  - The main thread held the 16-colour preview back. RoboCop's helmet greys fall to black and one dark grey. F13a
+    must give the helmet 3-4 greys before it goes to the user.
+- **Sent to the user** (build/msx/ROBOCOP_ARCADE_preview_*.png):
+  - map 6's scenery under (a) and (b);
+  - map 6's robots at 80 % and 2/3;
+  - $2D with and without its fight green;
+  - $25;
+  - $27 and $28.
+
+**The user's rule on the robots' size (2026-11-22): "Lembre-se que os ed-209 deve obedecer a regra de tamanho que ja foi
+feito no mapa 1".**
+- Every ED-209 is drawn at 80 %, as map 1's (the user's choice of 2026-11-09):
+  - map 5's $2D;
+  - map 6's $2A v2 and $2C v2;
+  - map 7's $25.
+- This answers section 5's question 11, and question 10 for map 6: both robots at 80 % on every machine. On the V9938
+  that means one frame slot each; F11 must keep any lag out of their walk.
+- The 2/3 and 100 % options are dropped.
+
+**F7t1c ENDED, not merged (2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t1c.md; about 140 tool
+uses. The branch is f7t1c, at c13099e.
+- **Map 5's parting is gone** (V): e_n5 and x_n5 replay main's records byte for byte. The old partings came from F7t1b's
+  tree, which had no maps.json (I).
+- **The rollers now redraw in one burst.**
+  - Mixed pictures (V): 0 on the HB-F1XDJ, the FS-A1GT and the C-BIOS MSX2+; 2 of 146 on the Expert, against 38
+    before.
+  - Each step advances one frame, 5.0 ticks apart, as the arcade's.
+  - In the Expert's two, the last cell is new on the page being built and old on the shown one, while the camera
+    scrolls. Zero glitches is the bar, so the branch does not merge.
+- **The room:**
+  - sd_meet moved to FAR10, which has 27 bytes left;
+  - FAR6 has 137 bytes more.
+- **The magnet is not built.**
+- **Next, F7t1d** (BRIEF_f7t1d.md): the Expert's last cell, then the magnet in FAR7, FAR8, FAR11 or FAR12.
