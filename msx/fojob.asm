@@ -1,8 +1,8 @@
-; msx/fojob.asm (included by msx/far5.asm, run from the engine bank FAR5 since room r1; the fixed
-; code's msx/field.asm until then): the play-field objects' job (msx/field.asm's header), verbatim. Its
-; callers: feed_step (msx/scroll.asm: FAR5 mapped, fo_feed5), x_cr_feed (msx/crates.asm, run from RAM:
-; fo_where5, FAR5 mapped by feed_step before cr_feed) and fo_patch, fo_nbr (msx/fieldnb.asm, run from
-; RAM, called from here: ff_strip5, fo_go5, fo_frame5, fo_ent5), through FAR5's jump table.
+; msx/fojob.asm (included by msx/far18.asm, run from FAR18 since ROOM1, from the engine bank FAR5 from room r1;
+; the fixed code's msx/field.asm until then): the play-field objects' job (msx/field.asm's header), verbatim. Its
+; callers: feed_step (msx/scroll.asm: FAR18 mapped, fo_feed18), x_cr_feed (msx/crates.asm, run from RAM:
+; fo_where18, FAR18 mapped by feed_step before cr_feed) and fo_patch, fo_nbr (msx/fieldnb.asm, run from
+; RAM, called from here: ff_strip18, fo_go18, fo_frame18, fo_ent18), through FAR18's jump table.
 
 ; fo_feed (the feeder, the VDP idle): the object job's next command, one a call: its strips' captures
 ; (fo_st 1), the scratch's background (2) and frame (3), the copies onto the page being built (4),
