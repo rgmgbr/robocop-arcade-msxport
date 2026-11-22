@@ -5394,3 +5394,18 @@ uses. The branch is f8a2, at 26f14f5.
 - **Next, F8a3** (an owner-level span reject, and the span test where several pieces are near), after map 4's magnet
   and press: map 4 comes first.
 - **F7t1e launched** (BRIEF_f7t1e.md): map 4's magnet, built.
+
+**INT1 MERGED (48433df, 2026-11-22, the main thread).** The report is build/archive/m2/int/int1.md; about 93 tool
+uses. Main's cdbc5a9 is sound.
+- **The tree:** regenerated whole. Against F7u's tree it differs only in ending/ and map 4's stage4.til and .solids.
+- **rom.inc:** only FAR13 and END are new (6 banks). The fixed code is 16,299 bytes, and FAR10 has 27 bytes free.
+- **The gate:** 24 PASS, 3 FAIL and 3 parted, with every frame exact and the front byte for byte.
+  - The partings are at bm_on and sl_blk.
+  - The FAILs are map 3's speed, holds and stops, on courses that parted. The scripted runs drift by microseconds in
+    map 2 from 36.66 s on (I: the rollers' code).
+- **The pace on shared courses:** map 2 −0.6 % to −2.0 % on the Z80 machines, map 1 equal.
+- **The ending** by the cheat route on the Expert and the HB-F1XDJ: 353 pictures exact, +270,000, then the attract.
+- **Fresh boots:** the title and map 1 equal to F7u's.
+- **The gate's reference** is now tools/gate/ref_int1_omsx22.tsv.
+- **F8a3 launched** (BRIEF_f8a3.md): map 3's t236, the masks' cost, walked flights, the car against MAME, and the
+  sprite-table fix checked on every map.
