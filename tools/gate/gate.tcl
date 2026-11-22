@@ -56,6 +56,7 @@ set ::GT_NEED {
     main {
         init SND_AT SND_BANK BANK_8000 FAR_AT FAR_BANK FAR2_BANK FAR3_BANK RAM2_BANK ISR_RAM ERAM MAPRAM IM2_TAB VARS RAM3_AT RAM2_AT
         GNR ed_vc
+        set_comp spr_base SDR_PC r_comp PC_POOL PAL_RAM
         cad_set mn_pic tk_left tk_x d_base cam_step
         FL_CLEAR ST_CARRY SL_LEN SL_TABN FO_N EB_LEN EB_N AN_NB CJ_END
         tick tk_go vh_applied anu5 iv_shpal
