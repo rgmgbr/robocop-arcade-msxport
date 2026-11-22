@@ -5672,3 +5672,19 @@ build/archive/m2/f7/f7t3b.md; about 232 tool uses. The branch is f7t3b, at d4e23
   - the logic to FAR16;
   - the magnet;
   - the nine-sprite line.
+
+**M6a2 ENDED (2026-11-22, the main thread).** The report is build/archive/m2/f11/m6a2.md; about 157 tool uses. The
+branch m6a2 is at 91e84d6, on m6a.
+- **The cages** are drawn on both VDPs (msx/cagevdp.asm, FAR21).
+  - A cage is a frame: 1,652 of its 2,560 pixels are transparent. So it is built in scratch and copied, as map 4's
+    platform is.
+  - It takes page 2, lines 656-767, from the tile cache, and gives them back at the boss point.
+- **The checks** (V):
+  - checkframe exact: Expert 161 of 170, HB-F1XDJ 170 of 170, FS-A1GT 24 of 24, C-BIOS MSX2+ 24 of 24.
+  - A ridden cage lags its place by 6.2 lines on average on the Expert, −27 to +8. The Expert's 9 misses are 17-23
+    lines off.
+  - The pace: 22.8 and 26.9 ticks a second (M6a: 23.9, 27.9).
+- **The main thread's call:** the lag is a quality fault. Fix it in map 6's next step, before map 6 is called done.
+- **Not merged:** map 6 waits for map 5's types ($1F, $1C, $17) and its boss. Merging it would put an unfinished map in
+  round 8. It merges once map 6 is gated off in the product build, or done.
+- **F13c launched:** the name entry's palette tear, BEST PLAYERS' TIME row (6 lines low), and the play time.
