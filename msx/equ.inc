@@ -24,6 +24,23 @@ VIEW_Y:    equ 34              ; R#23: the play field shows page lines 34-233 on
 PLAY_H:    equ 200             ; the HUD's strip under it (layout C, the user's choice 2026-11-08)
 HUD_Y3:    equ 1012            ; the vertical maps' strip: page 3's lines 1012-1023 (the split's R#23
 HUD_R23:   equ (HUD_Y3-PLAY_H)&255 ;   44 shows its line 244 on display line 200)
+; (F7t3a) Map 4's page 3 (lines of 128 bytes; from msx/pvdp.asm, msx/far10.asm, msx/liftvdp.asm, tools/msxboss4.py):
+;   768-839  item D's pictures and caches (pv_ktab, pv_ctab x 236-253 of 768-799), the street actors' slabs around them
+;   840-855  the grenades' pictures and two caches (x 0-163)
+;   856-919  item D's caches: x 236-253 of 856-887, x 216-251 of 888-919, slot 8 x 216-233 of 856-871
+;   864-927  the lift (LV_*: x 0-31 of 864-879, its cache x 0-33 of 880-895, its scratch x 40-79 of 864-927);
+;            weapon 3's ten pictures x 80-159 of 864-895 (msx/far10.asm pvw3_tab)
+;   928-959  the explosion's and the grenades' scratch; 960-1007 the sprite tables; 1008-1011 sprite set 1's
+;            colours; 1012-1023 the HUD strip (HUD_Y3)
+;   From the boss set-up on (no press, no magnet in view then): x 0-145 of 896-927 and x 160-215 of 864-895 hold
+;   boss4's pieces.
+; Free before the boss point: x 160-215 of 864-895 (56 x 32), x 80-215 of 896-927 (136 x 32), x 216-255 of
+; 920-927 (40 x 8), x 252-255 of 856-919: 3.3 KB. F7t1e's "x 80-255 of 864-927" holds weapon 3's pictures and
+; item D's caches. The presses' and the magnets' moving pictures share it (docs: build/archive/m2/f7/f7t3a.md):
+; with their backgrounds taken from the map's tiles in ROM (HMMC into a scratch, no cache of the page), the press
+; needs about 1.6 KB (its scratch 80 x 20, the platform 80 x 14, the caps, the rod, the base's overlay) and the
+; magnet about 0.8 KB (its picture 32 x 16, the chain cell 16 x 16, its scratch); with page caches (F7t2a2's and
+; F7t1e's designs) they need about 4.4 KB and 2.6 KB plus 144 tiles (map 4 has 380 of TC_TILES 512): no fit.
 LV_PY:     equ 864             ; (F7b) the lifts' pictures (msx/liftvdp.asm), page 3 in the field caches' lines (no
 LV_CY:     equ 880             ;   field object in map 4): the picture x 0-31 of 864-879 (its row r at LV_PY + r;
 LV_SX:     equ 40              ;   msx/far10.asm loads it), its cache x 0-33 of 880-895, the scratch x 40-79 of 864-927
@@ -246,9 +263,10 @@ tipc10:    equ FAR_AT+54       ; (F7j5) its colour rows at its place (msx/swfar.
 an10:      equ FAR_AT+57       ; (F7t1) msx/far10.asm's: the animated scenery's frames (msx/solids.asm x_sd_tick, f10c)
 mt10:      equ FAR_AT+60       ; (F7t1c) msx/far10.asm's: sd_meet, the solids' cells' wait under a VDP object (msx/solids.asm sdf_rok, f10c)
 prs10:     equ FAR_AT+63       ; (F7t2a) msx/far10.asm's: map 4's presses (msx/solids.asm x_sd_tick through f10c)
-B4DIE_AT:  equ FAR_AT+66       ; (F7h2) msx/far10.asm's data after its jump table: map 4's boss set's death script (5 bytes a
+edge10:    equ FAR_AT+66       ; (F7t3a) msx/far10.asm's: x_en_room's end (msx/ram2.asm), an enemy at the view's edge gives way
+B4DIE_AT:  equ FAR_AT+69       ; (F7h2) msx/far10.asm's data after its jump table: map 4's boss set's death script (5 bytes a
                                ;   pair), read at 8000h by msx/boss4.asm bl_step; then the pieces' table
-B4TAB_AT:  equ FAR_AT+66+160   ; (F7f) msx/far10.asm's data after the death script: map 4's boss pieces' table (b4_tab), read
+B4TAB_AT:  equ FAR_AT+69+160   ; (F7f) msx/far10.asm's data after the death script: map 4's boss pieces' table (b4_tab), read
                                ;   at 8000h (FAR10_BANK mapped there) by msx/boss4.asm in FAR11
 map_set:   equ FAR_AT          ; msx/far4.asm's (FAR4_BANK, the set-up bank, room r1; x_game_init calls it
 tx_on:     equ FAR_AT+3        ;   through msx/isr.asm far4_go): the map's set (its palette, its pictures'
