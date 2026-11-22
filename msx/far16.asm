@@ -1,10 +1,15 @@
 ; msx/far16.asm: the sixteenth far bank (FAR16_BANK: tools/mkrom.py's sixteenth --far; map 4's leftovers, F7t3b), mapped
-; at A000h while its code runs. Its jump table first, in msx/equ.inc's order (mkrom checks it). Its caller: msx/
-; pvload_far.asm x_w2pv19 (FAR19) through msx/isr.asm fx_far at the map's start, the screen off and the VDP idle.
+; at A000h while its code runs. Its jump table first, in msx/equ.inc's order (mkrom checks it). Its callers, through
+; msx/isr.asm fx_far: msx/pvload_far.asm x_w2pv19 (FAR19) at the map's start, the screen off and the VDP idle; (F7t3c)
+; msx/pressvdp.asm (FAR5) each tick of map 4 with no VDP job, and at each band of a press's job.
 ; Nothing here maps A000h; the code ends below B800h (the MSX Pico+ rule).
         include "main_labels.inc"
         org FAR_AT
 j_pm_load16: jp x_pm_load       ; map 4's presses' pictures into page 3 (msx/pressvdp.asm)
+j_pm_need16: jp x_pm_need16     ; (F7t3c) what a press wants: NZ, a job (msx/press16.asm)
+j_pm_band16: jp pm_band         ; (F7t3c) the press's job's next band: C, one; NC, none left (msx/press16.asm)
+        include "press_ram.inc"
+        include "press16.asm"
 
 x_pm_load:                      ; (map 4) tools/msxpress.py's presspic.inc at msx/equ.inc's PM_* places
         ld a,(st_map)
