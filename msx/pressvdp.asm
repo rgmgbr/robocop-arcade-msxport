@@ -203,7 +203,7 @@ pmn_no:
 pm_sch:                         ; (F7t3c) bksc_h with the press's own picture's age: on the V9938, while a page build
         ld a,(iy+2)             ; runs, a job runs between its bands once its picture has stood VM_DUE VBLs (vm_tj);
         or a                    ; vm_tj is the last job's end of any object, and the grenades' and the others' jobs
-        jr z,psc_old            ; kept it young: the Expert never drew press 0 while the camera scrolled (F7t3b's run
+        jr z,psc_new            ; kept it young: the Expert never drew press 0 while the camera scrolled (F7t3b's run
         ld l,(ix+PR_Y)          ; and F7t3c's first). The press's age: PMJ+13, vbl_count at its last job's end; a
         ld h,(ix+PR_Y+1)        ; press none of it drawn, or drawn PM_OLD px or more from its y, as old as VM_DUE
         ld e,(iy+0)
@@ -233,6 +233,44 @@ psc_set:
         pop bc
         ld a,b
         ld (vm_tj),a
+        ret
+psc_new:                        ; (F7t3f) a press none of it drawn (its spawn, mid-screen as the arcade's): the frame
+        ld a,(is9958)           ; after its spawn showed the gantry without it. On the V9958 only the ring's columns
+        or a                    ; in view hold it back (v58_need asks one more each side: press 1 missed a frame); on
+        jr nz,psc_v58           ; the V9938 the scroll's pace rule (tk_x, bksc_c) does not (press 0 missed a frame)
+        ld hl,tk_x
+        ld b,(hl)
+        ld (hl),0
+        push bc
+        call psc_old
+        pop bc
+        ld a,b
+        ld (tk_x),a
+        ret
+psc_v58:                        ; NZ when the ring lacks a column of [cx, cx + 16] (the view's)
+        call cx_of
+        ld l,a
+        add a,16
+        ld h,a
+        ld a,(st_cols)
+        dec a
+        cp h
+        jr c,pv5
+        ld a,h
+pv5:
+        ld b,a
+        ld a,(col_hi)
+        cp b
+        jr c,pv5y
+        ld a,(col_lo)
+        cp l
+        jr z,pv5n
+        jr c,pv5n
+pv5y:
+        or 1
+        ret
+pv5n:
+        xor a
         ret
 pm_band:                        ; the job's next band (msx/press16.asm, FAR16): C when one, NC when none is left
         ld a,FAR16_BANK         ; (IX, IY: the press's, from pm_ixy there)
