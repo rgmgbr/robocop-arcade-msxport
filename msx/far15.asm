@@ -7,8 +7,9 @@
 ; it. The arcade copies them at each boot ($EF2-$F04); here they last from power-on to power-off (a reset keeps them
 ; where the BIOS leaves the buffer alone).
 ; The play time ($1586-$15A4): msx/sound.asm x_pcm_vbl counts every VBL while hs_on is set, the arcade's frames
-; (245/256 a VBL at 60 Hz, 294/256 at 50 Hz) into seconds of 58 frames, BCD, minutes after 60; from the start
-; (msx/far3.asm fr_go: bt_start) to the record (GAME OVER's end or the ending's).
+; (57.444853 Hz against the VBL's 59.9227 or 50.1589, in 8.16 fixed point since F13c) into seconds of 58 frames,
+; BCD, minutes after 60; from the start (msx/far3.asm fr_go: bt_start) to the record (GAME OVER's end or the
+; ending's). VBLs with the interrupts off (the map's loads: 56 at a game's start) are not counted.
 ; The record ($1DC2E): a score at least the tenth's takes the tenth's place (name 0, score, RD = the map,
 ; $FFB218, 8 after the ending: "AL", the time) and goes up while it is at least the one above ($1DC84-$1DCA6);
 ; then restart's front mode 4 (msx/far3.asm x_front): the name entry ($1DEBA, bt_entry) before the attract.
@@ -55,6 +56,8 @@ bt_gn:     equ BT_W+404        ; bt_mkrows: this row's maps, the name's and the 
 bt_go:     equ BT_W+406        ;   digits left to skip
 bt_skip:   equ BT_W+408
 BT_ROWY:   equ 42              ; the rows' first line (the arcade's 56 + DY), 16 lines apart
+BT_EDY:    equ 6               ; (F13c) the entry's rows that much lower (tools/msxfront.py EDY - DY): TIME at the
+                               ; arcade's line 8 on our line 0, every row at the arcade's distance from it
 
 ; --- the record: GAME OVER's end (the map's RD) or the ending's ("AL"); then restart
 x_bt_over:
@@ -244,6 +247,7 @@ x_bt_start:
         ld hl,0
         ld (hs_acc),hl
         ld (hs_sec),hl          ; (hs_sec and hs_min)
+        ld (hs_fr),a
         inc a
         ld (hs_on),a
         ld a,FAR3_BANK
@@ -280,6 +284,13 @@ q15_bmr1:
         add a,a
         add a,a
         add a,BT_ROWY
+        ld b,a
+        ld a,(bt_cofs)          ; (F13c: the entry's, bt_cofs 1, BT_EDY lower)
+        or a
+        ld a,b
+        jr z,q15_bmr0
+        add a,BT_EDY
+q15_bmr0:
         ld (de),a
         inc de
         ld a,(bt_erank)         ; (the edited row: every cell in the entry's pens)
@@ -477,7 +488,7 @@ x_bt_entry:
         call bt_valid
         ld hl,BPD_EPAL          ; (the entry's colours: pens 6 and 7 the edited row's, green first)
         call bt_pal
-        ld hl,BPD_TITLE
+        ld hl,BPD_ETITLE
         call bt_text
         ld hl,BPD_EHEAD
         call bt_text
@@ -509,7 +520,7 @@ x_bt_entry:
         add a,a
         add a,a
         add a,a
-        add a,BT_ROWY
+        add a,BT_ROWY+BT_EDY
         ld (be_y),a
         ld a,5                  ; (the name's first cell, the entry's columns)
         ld (be_cx),a
@@ -541,6 +552,11 @@ x_bt_entry:
         ld bc,BPD_GE
         call bt_gl
         call be_cell
+        ld hl,vbl_count         ; (F13c) the display on right after a VBL, never mid-frame (INT2's raster log: line
+        ld a,(hl)               ; 89 of the Expert's first frame). The VBL is counted by be_due, be_vbl kept
+q15_bdo1:
+        cp (hl)
+        jr z,q15_bdo1
         ld bc,06201h            ; the display on
         call wrreg
         if BT_TUNE
@@ -571,18 +587,19 @@ q15_bcl1:
         call bt_seal
         ld a,MQ_STOP
         ld (mus_q),a
-        call bt_vbl1            ; (the palette black at a VBL: the attract builds its picture unseen)
-        di
-        xor a
-        out (VDP_CTRL),a
-        ld a,080h+16
-        out (VDP_CTRL),a
+        call bt_pqw             ; (the palette black at a VBL: the attract builds its picture unseen. F13c: written by
+        ld hl,FR_PQB            ; the front's routine in the blank, msx/far3.asm fisr_rom, as bp_screen's palette
+        ld de,FR_PQB+1          ; after it, which INT2's raster log had on line 38 of a shown frame)
+        ld bc,31
+        ld (hl),0
+        ldir
         xor a
         ld b,32
+        call bt_pqs
 q15_bcl2:
-        out (VDP_PAL),a
-        djnz q15_bcl2
-        ei
+        ld a,(FR_PQN)           ; (written: at the next VBL)
+        or a
+        jr nz,q15_bcl2
         ld hl,st_carry          ; (mode 4 kept the last round's score, lives and round: the next game starts anew,
         ld b,ST_CARRY           ; as after restart's mode 0)
 q15_bcl3:
@@ -740,14 +757,21 @@ be_blink:                       ; ($1E0EE) the edited row's pens 6 and 7: green,
         ld d,0
         ld hl,BPD_ECYC
         add hl,de
-        di
+        call bt_pqw             ; (F13c: pens 6 and 7 written at the next VBL by the front's routine, never mid-frame:
+        ld de,FR_PQB            ; INT2's raster log had them on lines 5, 34 and 0 when a sound's start held up the
+        ld bc,4                 ; main program; the edited row may lie on any line 48-199)
+        ldir
         ld a,6
-        out (VDP_CTRL),a
-        ld a,080h+16
-        out (VDP_CTRL),a
-        ld bc,00400h+VDP_PAL
-        otir
-        ei
+        ld b,4
+bt_pqs:                         ; (F13c) FR_PQB's first B bytes into the palette from entry A, by msx/far3.asm fisr_rom
+        ld (FR_PQI),a           ; at the next VBL: in the blank, never mid-frame (the count last: the routine reads it
+        ld a,b                  ; first)
+        ld (FR_PQN),a
+        ret
+bt_pqw:                         ; (F13c) till the palette write waiting is made (FR_PQB free); BC, DE, HL kept
+        ld a,(FR_PQN)
+        or a
+        jr nz,bt_pqw
         ret
 be_due:                         ; the next arcade frame (57.44 Hz) from the VBLs: 245/256 a VBL at 60 Hz, 294/256 at
         ld hl,(be_acc)          ; 50 Hz (msx/far9.asm's rule)
