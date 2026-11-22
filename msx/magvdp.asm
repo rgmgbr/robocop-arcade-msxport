@@ -8,32 +8,29 @@
 ; The arcade's frame (tools/msxmagnet.py, magnetpic.inc): the magnet 32 x 16 at (x - 15, y - 15), the chain's 14 cells
 ; of 16 x 16 above it at x - 7, tile-aligned (the map's column C = (x - 263) / 16), its pixels within x 4-11 of the
 ; column. The map's x and lines are the arcade's less 256.
-; A band is a row of the magnet's (the picture drawn's or the new one's): its x - 15 to x + 16 (column C - 1's x 8 to
-; column C + 1's x 7), cut to the columns the page holds whole; else the chain's 8 px alone (x 4-11 of column C). Each magnet's state: MG_DY, MG_DC (msx/magnet.asm) and
-; MGR (its rows drawn): those rows by those columns hold the picture at that y (the chain, the magnet, the tiles
-; elsewhere). Each tick the state is cut to the page's columns (msx/liftvdp.asm lv_page) and the view's rows (the
-; scroll's row and column jobs draw the tiles alone), then the magnet that lags most (moved, came in, or gone: its
-; rows back to the tiles) takes the job, unless the region meets another VDP picture (lv_obst) or the scroll's work
-; comes first (bksc_h, F7t3c's pm_sch rule: a picture MG_LAG px off counts as old at once). The job draws the rows
-; of the old picture and the new one in view, top to bottom.
-; Its turn (F7t3c's pm_early rule): x_mg_tick's end (before the grenades' and the presses' ticks) when a magnet lags
-; MG_LAG px or more (a tick missed, or none drawn); else after the presses' (msx/drumvdp.asm bk_tick_d), when no job
-; runs. So the grenades and the presses go first while the magnets' pictures keep up, and a magnet never misses two
-; ticks in a row for them.
-MGR:       equ LF_RAM+51       ; C133h: each magnet's last row drawn (a map row), after r_gh (C132h, map 4's: msx/equ.inc);
+; (F7t1g) The chain is drawn as the map's cells: a map line L shows the cell's row L mod 16 (the arcade's (L - y - 1)
+; mod 16 at y = the start y, 511 or 495: y = 15 mod 16), so the links above the magnet stay as they are while it moves
+; and its joint shows the cell's row (y + 1) mod 16 (y moves by 12 and 8: 4 phases); the arcade's chain slides with it.
+; Each tick only the change is drawn (mv_dok, mv_rowset): the rows of the chain's top that it left or reached, and the
+; rows of the old and new magnet (its lines y - 15 to y of both, the chain's cells it passed with them), each band cut
+; to the changed lines (MGL); the rest of the chain stays. A whole picture is drawn only when one is wanted where none
+; is, when the page or the view brings in columns or rows not drawn, or when it goes.
+MGR:       equ LF_RAM+52       ; C134h: each magnet's last row drawn (a map row), after PM_BMS (C133h, F7t3e's; r_gh C132h);
                                ; MG_DC holds the columns drawn (bits 5-7: C - 1, C, C + 1) and the first row (bits 0-4:
                                ; map 4's map is 512 lines, rows 0-31)
 MGJ:       equ PMB             ; the job (the presses' band: theirs only while their job runs, scratch otherwise): +0
                                ;   the magnet, +1 the y drawn before it (MG_DY's), +2 the row, +3 the last row, +4 the
                                ;   step, +5 its counter, +6 the page's columns (MG_DC's bits), +7 the row's band: bits
                                ;   0-1 its first column, 2-3 its last, bit 7 the chain's 8 px alone (FFh: none)
+MGL:       equ LF_RAM+55       ; C137h (F7t1g): the job's band lines (bits 4-7 the first, 0-3 the last; 0Fh a whole row);
+                               ;   between mv_dok and the job's start, 80h when only the change is drawn
 MV_PX:     equ PM_OX           ; the pictures (mv_load): the magnet x 160-191 of 880-895, the chain's cell x 192-207
 MV_PY:     equ PM_OY+16        ;   (msx/equ.inc: the magnets' share of page 3, beside the presses' pictures)
 MV_CX:     equ MV_PX+32
 MG_LAG:    equ 16              ; px off its y: the job before the grenades', and old at once for bksc_h
 VM_DUE:    equ 6               ; (msx/bikevdp.asm's, FAR5: VBLs a picture stands before its job runs inside a build)
-        if (MGR+3 > MGS) | (r_gh+1-MGR)
-        error "msx/magvdp.asm: MGR is not the 3 bytes after r_gh before the magnets' slots"
+        if (MGR+3-MGL) | (MGL+1-MGS) | (PM_BMS+1-MGR)
+        error "msx/magvdp.asm: MGR and MGL are not the 4 bytes between PM_BMS and the magnets' slots"
         endif
 
 ; --- the tick's want
@@ -261,6 +258,8 @@ mv_go:                          ; B = the magnet (mv_scan's): its job, unless so
         call mv_want            ; (D, E again; C its lag)
         ld a,c
         ld (MGJ+7),a
+        call mv_dok             ; (F7t1g) only the change, or the whole picture (MGL until the job starts)
+        ld (MGL),a
         ld hl,00FFh             ; H = the last row, L = the first: the new picture's rows and the old one's in view
         ld a,e
         call mv_rr
@@ -347,10 +346,53 @@ mvg2:
         ld (MGJ+5),a
         ld a,MG_JOB
         ld (ed_job),a
+        ld a,(MGL)              ; (F7t1g) only the change: MGJ+6 bit 7 (the rows L to H hold the old picture's rows
+        or a                    ; and the new one's: the rows between the two changes are passed over, mv_rowset)
+        jp z,mv_rowset
+        ld hl,MGJ+6
+        set 7,(hl)
         jp mv_rowset
 mvg_no:
         pop hl
         pop de
+        ret
+
+mv_dok:                         ; (F7t1g) IX, IY, D, E as mv_want leaves them: A = 80h when only the change needs
+        ld a,(ix+MG_DY)         ; drawing (a picture drawn, a new y in view, every column the page holds drawn, every
+        or a                    ; row of the old picture in view drawn), else 0 (the whole picture)
+        jr z,mvk_f
+        ld b,a
+        ld a,e
+        or a
+        jr z,mvk_f              ; (gone, or out of view)
+        cp b
+        jr z,mvk_f              ; (the same y: columns or rows to add)
+        ld a,(ix+MG_DC)
+        rlca
+        rlca
+        rlca
+        and 7
+        cpl
+        and d
+        jr nz,mvk_f             ; (a column the page holds not drawn)
+        push de
+        ld hl,00FFh
+        ld a,(ix+MG_DY)
+        call mv_rr              ; (L to H: the old picture's rows in view)
+        pop de
+        ld a,(ix+MG_DC)
+        and 1Fh
+        ld b,a
+        ld a,l
+        cp b
+        jr c,mvk_f              ; (a row of it before the first drawn)
+        ld a,(iy+0)
+        cp h
+        jr c,mvk_f              ; (past the last drawn)
+        ld a,80h
+        ret
+mvk_f:
+        xor a
         ret
 
 mv_rr:                          ; A = a y drawn (0: none): L = the lesser of L and its first row in view, H = the
@@ -421,8 +463,116 @@ mvx1:
         djnz mvx1
         ret
 
-mv_rowset:                      ; MGJ+7 for the row MGJ+2: the band's columns, or the chain's 8 px alone, or none
-        call mv_ix
+mv_rowset:                      ; MGJ+7 for the row MGJ+2: the band's columns, or the chain's 8 px alone, or none; MGL
+        call mv_ix              ; its lines. (F7t1g) The whole picture: the row's lines less the head band's (mv_hb,
+        ld a,0Fh                ; drawn apart once the rows reach it); only the change (MGJ+6 bit 7): the row's lines
+        ld (MGL),a              ; in the chain's top change, else (no head band) in the magnets' change; between the
+        ld a,(MGJ+6)            ; two, on to the magnets' change's first row
+        rlca
+        jp c,mvr_dl
+        call mv_hbok
+        jp nc,mvr_f
+        call mv_hb              ; (cut with this row as the first: the same lines in it)
+        ld a,b
+        or a
+        jp z,mvr_f
+        ld a,(MGJ+2)
+        call mv_x16
+        or a
+        sbc hl,de               ; HL = its first line less the row's
+        ld a,b
+        dec a
+        ld c,a                  ; C = its lines - 1
+        bit 7,h
+        jr nz,mvh_lo            ; (it starts before the row)
+        ld a,h
+        or a
+        jp nz,mvr_f
+        ld a,l
+        cp 16
+        jp nc,mvr_f             ; (it starts past the row)
+        or a
+        jr z,mvh_lo
+        dec a                   ; (the row's lines before it)
+        ld (MGL),a
+        jp mvr_f
+mvh_lo:                         ; (it starts at the row's first line or before: the row's lines after its last)
+        ld e,c
+        ld d,0
+        add hl,de
+        bit 7,h
+        jp nz,mvr_f             ; (it ends before the row)
+        ld a,h
+        or a
+        jp nz,mvr_none
+        ld a,l
+        cp 15
+        jp nc,mvr_none          ; (it covers the row)
+        inc a
+        rlca
+        rlca
+        rlca
+        rlca
+        or 15
+        ld (MGL),a
+        jp mvr_f
+mvr_dl:
+        call mv_mm
+        push bc
+        ld l,c                  ; the top's change: lines min - 239 to max - 240 (the map's: y drawn + 224 + k)
+        ld h,0
+        ld de,-16
+        add hl,de
+        ex de,hl
+        ld l,b
+        ld h,0
+        ld bc,-15
+        add hl,bc
+        ld a,(MGJ+2)
+        ld c,a
+        call mv_seg
+        jr c,mvr_dk
+        call mv_hbok            ; (the magnets' change in the head band: not here)
+        pop bc
+        push bc
+        jr c,mvr_dj
+        ld l,c                  ; the magnets' change: lines min - 15 to max
+        ld h,0
+        ld de,224
+        add hl,de
+        ex de,hl
+        ld l,b
+        ld h,0
+        ld bc,209
+        add hl,bc
+        ld a,(MGJ+2)
+        ld c,a
+        call mv_seg
+        jr c,mvr_dk
+mvr_dj:
+        pop bc
+        ld l,b
+        ld h,0
+        ld de,209
+        add hl,de
+        call mv_row16           ; (none: before the magnets' change, on to its first row, if the job reaches it)
+        ld hl,MGJ+2
+        cp (hl)
+        jr c,mvr_none
+        jr z,mvr_none
+        ld (hl),a
+        inc hl
+        cp (hl)
+        jp c,mv_rowset
+        jp z,mv_rowset
+mvr_none:
+        ld a,0FFh
+        ld (MGJ+7),a
+        ret
+mvr_dk:
+        pop bc
+        ld (MGL),a
+mvr_f:
         ld a,(MGJ+2)
         ld c,a
         ld a,(ix+MG_DY)
@@ -440,10 +590,13 @@ mvr_s:
         ld (MGJ+7),a
         ret
 mvr_w:
-        ld a,(MGJ+6)            ; (a magnet's row: the page's columns, the first to the last)
-        or a
+        call mvr_cols           ; (a magnet's row: the page's columns, the first to the last)
+        jr mvr_s
+mvr_cols:                       ; A = the page's columns of the three as a band (bits 0-1 the first, 2-3 the last; FFh
+        ld a,(MGJ+6)            ; none)
+        and 7
         ld a,0FFh
-        jr z,mvr_s
+        ret z
         ld a,(MGJ+6)
         ld b,0
         rrca
@@ -466,7 +619,262 @@ mvw_k2:
         rlca
         rlca
         or b
-        jr mvr_s
+        ret
+
+; (F7t1g) The head band: the old and new magnets' lines (min - 15 to max, 32 at most: the two within 16 px; one of
+; them when the other is none), cut to the view (the rows MGJ+2 to MGJ+3). When the rows reach its first row it is
+; drawn apart (MGJ+6 bit 6 once; its rows in MGJ+7 bit 6, the row's offset k in MGJ+4 bits 4-5): each row's part into
+; the scratch at its place in the band (mv_sb), then the band onto the pages in one copy (two across page line 255),
+; so no picture shows half the old magnet and half the new one.
+mv_hbok:                        ; C (carry) when the head band applies (IX the job's magnet)
+        call mv_mm2
+        ld a,c
+        sub b
+        cp 17
+        ret
+mv_mm2:                         ; B, C as mv_mm, one of them none: the other
+        call mv_mm
+        ld a,b
+        or a
+        ret nz
+        ld b,c
+        ret
+mv_hb:                          ; HL = the head band's first map line, B = its lines (0: none in view)
+        call mv_mm2
+        ld l,c
+        ld h,0
+        ld de,224
+        add hl,de
+        push hl                 ; (its last)
+        ld l,b
+        ld h,0
+        ld de,209
+        add hl,de
+        ld a,(MGJ+2)
+        call mv_x16
+        call mv_max
+        ex (sp),hl
+        ld a,(MGJ+3)
+        call mv_x16
+        ld a,e
+        or 15
+        ld e,a
+        call mv_min
+        pop de
+        or a
+        sbc hl,de
+        ld b,0
+        ex de,hl
+        ret c
+        ld a,e
+        inc a
+        ld b,a
+        ret
+mv_x16:                         ; DE = A x 16 (A a row, 0-31)
+        rlca
+        rlca
+        rlca
+        rlca
+        ld e,a
+        and 0Fh
+        ld d,a
+        ld a,e
+        and 0F0h
+        ld e,a
+        ret
+mv_max:                         ; HL = the greater of HL and DE
+        or a
+        sbc hl,de
+        add hl,de
+        ret nc
+        ex de,hl
+        ret
+mv_min:                         ; HL = the lesser of HL and DE
+        or a
+        sbc hl,de
+        add hl,de
+        ret c
+        ex de,hl
+        ret
+mv_hbrow:                       ; the head band's row MGJ+2 + k: MGL its lines in the band, MGJ+7 its columns + 40h
+        call mv_ix
+        call mv_hb
+        ld a,b
+        dec a
+        ld e,a
+        ld d,0
+        ex de,hl
+        add hl,de
+        ex de,hl                ; (HL its first line, DE its last)
+        ld a,40h
+        ld (MGJ+7),a            ; (mv_row's k)
+        call mv_row
+        ld c,a
+        call mv_seg
+        jp nc,mvr_none
+        ld (MGL),a
+        call mvr_cols
+        cp 0FFh
+        jp z,mvr_none
+        or 40h
+        ld (MGJ+7),a
+        ret
+mv_row:                         ; A = the row composed: MGJ+2, + k in the head band (HL kept)
+        ld a,(MGJ+7)
+        cp 0FFh
+        jr z,mvrw0
+        and 40h
+        jr z,mvrw0
+        ld a,(MGJ+4)
+        rrca
+        rrca
+        rrca
+        rrca
+        and 3
+        push hl
+        ld hl,MGJ+2
+        add a,(hl)
+        pop hl
+        ret
+mvrw0:
+        ld a,(MGJ+2)
+        ret
+mv_sb:                          ; A = the scratch line of the row's line 0: 0, in the head band 16 R - its first line
+        ld a,(MGJ+7)
+        and 40h
+        ret z
+        push hl
+        push de
+        push bc
+        call mv_hb
+        call mv_row
+        call mv_x16
+        ex de,hl
+        or a
+        sbc hl,de
+        ld a,l
+        pop bc
+        pop de
+        pop hl
+        ret
+mv_hbmid:                       ; C (carry) in the head band before its last row (its copies after its last row's part)
+        ld a,(MGJ+7)
+        and 40h
+        ret z
+        call mv_hb
+        ld a,b
+        dec a
+        ld e,a
+        ld d,0
+        add hl,de
+        call mv_row16
+        ld c,a
+        call mv_row
+        cp c
+        ret
+mv_cband:                       ; the band's copy: HL = its first map line, A = its first scratch line, B = its lines
+        ld a,(MGJ+7)
+        and 40h
+        jr z,mcb_row
+        call mv_hb
+        xor a
+        ret
+mcb_row:
+        ld a,(MGJ+2)
+        call mv_x16
+        call mv_e0
+        ld l,a
+        ld h,0
+        add hl,de
+        call mv_n
+        ld b,a
+        jp mv_e0
+mv_mm:                          ; (F7t1g) B = the lesser of the y drawn before the job (MGJ+1) and its new one (MG_DY),
+        ld a,(MGJ+1)            ; C = the greater (less 480)
+        ld b,(ix+MG_DY)
+        cp b
+        ld c,a
+        ret nc
+        ld c,b
+        ld b,a
+        ret
+mv_seg:                         ; (F7t1g) HL = a change's first map line, DE = its last, C = a row: C (carry) and A =
+        push hl                 ; the row's lines in it (bits 4-7 the first, 0-3 the last); NC none
+        call mv_row16
+        pop hl
+        cp c
+        jr z,msg1
+        jr nc,msg_no            ; (it starts past the row)
+        ld b,0
+        jr msg2
+msg1:
+        ld a,l
+        and 15
+        ld b,a
+msg2:
+        ex de,hl
+        push hl
+        call mv_row16
+        pop hl
+        cp c
+        jr c,msg_no             ; (it ends before the row)
+        ld a,15
+        jr nz,msg3
+        ld a,l
+        and 15
+msg3:
+        ld e,a
+        ld a,b
+        rlca
+        rlca
+        rlca
+        rlca
+        or e
+        scf
+        ret
+msg_no:
+        or a
+        ret
+mv_e0:                          ; (F7t1g) A = the band's first line (MGL)
+        ld a,(MGL)
+        rrca
+        rrca
+        rrca
+        rrca
+        and 15
+        ret
+mv_n:                           ; (F7t1g) A = the band's lines (MGL; B kept)
+        push bc
+        call mv_e0
+        ld b,a
+        ld a,(MGL)
+        and 15
+        sub b
+        inc a
+        pop bc
+        ret
+mv_cut:                         ; (F7t1g) E = a part's first band line, D = its last: cut to the band's lines (MGL);
+        call mv_e0              ; NC none; else C, E its first, B its lines (C, HL kept)
+        cp e
+        jr c,mcu1
+        ld e,a
+mcu1:
+        ld a,(MGL)
+        and 15
+        cp d
+        jr nc,mcu2
+        ld d,a
+mcu2:
+        ld a,d
+        sub e
+        jr c,mcu_no
+        inc a
+        ld b,a
+        scf
+        ret
+mcu_no:
+        or a
+        ret
 mv_inm:                         ; A = a y drawn (0: none), C = a row: Z when the row meets the magnet's lines
         or a
         jr z,mvi_no
@@ -527,19 +935,58 @@ mv_one:
         jr z,mv_nrow            ; (a row with no band)
         call mv_ix
         ld a,(MGJ+4)
-        or a
+        and 0Fh                 ; (bits 4-5: the head band's row)
         jp z,mv_bg
         dec a
         jp z,mv_ch1
         dec a
-        jp z,mv_ch2
+        jp z,mv_next2           ; (F7t1g: the chain is one part)
         dec a
         jp z,mv_mag
         dec a
         jp z,mv_cp1
         dec a
         jp z,mv_cp0
-mv_nrow:                        ; 6: the next row, or the job's end
+mv_nrow:                        ; 6: the next row (the head band's, then the rows'), or the job's end
+        call mv_ix
+        ld a,(MGJ+7)
+        cp 0FFh
+        jr z,mvn_rows
+        and 40h
+        jr z,mvn_rows
+        call mv_hbmid           ; (in the head band: its next row, or its end)
+        jr nc,mvn_hbe
+        ld a,(MGJ+4)
+        add a,10h
+        and 30h
+        ld (MGJ+4),a
+        xor a
+        ld (MGJ+5),a
+        jp mv_hbrow
+mvn_hbe:
+        ld a,0FFh
+        ld (MGJ+7),a
+mvn_rows:                       ; (the head band when the rows reach its first row: once)
+        ld a,(MGJ+6)
+        and 40h
+        jr nz,mvn_r1
+        call mv_hbok
+        jr nc,mvn_r1
+        call mv_hb
+        ld a,b
+        or a
+        jr z,mvn_r1
+        call mv_row16
+        ld hl,MGJ+2
+        cp (hl)
+        jr nz,mvn_r1
+        ld hl,MGJ+6
+        set 6,(hl)
+        xor a
+        ld (MGJ+4),a
+        ld (MGJ+5),a
+        jp mv_hbrow
+mvn_r1:
         ld hl,MGJ+2
         ld a,(hl)
         inc a
@@ -560,7 +1007,9 @@ mv_end:
         ld hl,bp_out5
         jp fx_far
 mv_next2:                       ; (no chain on the row) to the magnet's step
-        ld a,3
+        ld a,(MGJ+4)
+        and 30h
+        or 3
         ld (MGJ+4),a
         xor a
         ld (MGJ+5),a
@@ -601,7 +1050,7 @@ mvb1:
         add a,a
         ld c,a
         ld b,0
-        ld a,(MGJ+2)
+        call mv_row
         call map_word           ; DE = the cell's word (A = the map's row, BC = its column x 2)
         ld a,d
         and 1
@@ -609,7 +1058,10 @@ mvb1:
         call tc_get             ; A = its slot
         pop bc
         ld l,a
-        and 0F0h                ; SY = 512 + 16 (slot / 16)
+        and 0F0h                ; SY = 512 + 16 (slot / 16) + the band's first line
+        ld b,a
+        call mv_e0
+        add a,b
         ld (cmd_p+2),a
         ld a,2
         ld (cmd_p+3),a
@@ -647,9 +1099,13 @@ mvb3:
         add a,c
         sub b
         ld (cmd_p),a
-        ld a,16
+        call mv_n               ; (the band's lines)
         ld (cmd_p+10),a
-        ld a,PM_SY&255
+        call mv_sb
+        ld b,a
+        call mv_e0
+        add a,b
+        add a,PM_SY&255
         ld (cmd_p+6),a
         ld a,0D0h               ; (HMMM)
         jp mv_iss
@@ -694,21 +1150,14 @@ mv_d:                           ; HL = d, the y drawn's map line less the row's 
         ld h,0
         ld de,224
         add hl,de
-        push hl
-        ld a,(MGJ+2)
-        ld l,a
-        ld h,0
-        add hl,hl
-        add hl,hl
-        add hl,hl
-        add hl,hl
-        ex de,hl
-        pop hl
+        call mv_row
+        call mv_x16
         or a
         sbc hl,de
         ret
 mv_dch:                         ; C when the chain meets the row (its lines d - 239 to d - 16): E = its first line in
-        call mv_d               ; the band, B = its lines, D = the cell's row there
+        call mv_d               ; the band, B = its lines, D = the cell's row there (F7t1g: the band's line, the map's
+                                ; cells; cut to the band's lines, MGL)
         ld a,h
         or a
         jr nz,mvd_no
@@ -729,47 +1178,20 @@ mvd1:
         jr c,mvd2
         ld a,15
 mvd2:
-        sub e
-        inc a
-        ld b,a
-        ld a,e
-        sub c
-        dec a
-        and 15
         ld d,a
-        scf
+        call mv_cut
+        ret nc
+        ld d,e
         ret
 mvd_no:
         or a
         ret
-mv_ch1:                         ; 1: the chain's first part (the cell from its row D on)
+mv_ch1:                         ; 1: the chain (F7t1g: one part, the cell's rows the band's lines)
         call mv_dch
         jp nc,mv_next2
-        ld a,16
-        sub d
-        cp b
-        jr c,mvc1
-        ld a,b
-mvc1:
-        ld c,a
+        ld c,b
         ld a,d
         ld h,e
-        jr mv_chc
-mv_ch2:                         ; 2: its second part (the cell's row 0 on), when the first reached the cell's end
-        call mv_dch
-        jp nc,mv_next
-        ld a,16
-        sub d
-        cp b
-        jp nc,mv_next
-        ld c,a
-        ld a,e
-        add a,c
-        ld h,a
-        ld a,b
-        sub c
-        ld c,a
-        xor a
 mv_chc:                         ; A = the cell's row, H = the band's line, C = lines: the chain's 8 px LMMM TIMP
         add a,MV_PY&255
         ld (cmd_p+2),a
@@ -779,14 +1201,15 @@ mv_chc:                         ; A = the cell's row, H = the band's line, C = l
         ld (cmd_p),a
         ld a,PM_SX+16+4
         ld (cmd_p+4),a
-        ld a,h
+        call mv_sb
+        add a,h
         add a,PM_SY&255
         ld (cmd_p+6),a
         ld a,8
         ld (cmd_p+8),a
         ld a,c
         ld (cmd_p+10),a
-        call mv_next
+        call mv_next2
         ld a,98h                ; (LMMM TIMP)
         jp mv_iss
 mv_mag:                         ; 3: the magnet (its lines d - 15 to d)
@@ -808,8 +1231,10 @@ mvm1:
         jr c,mvm2
         ld a,15
 mvm2:
-        sub e
-        inc a
+        ld d,a
+        call mv_cut             ; (C kept: d)
+        jp nc,mv_next
+        ld a,b
         ld (cmd_p+10),a
         ld a,e
         sub c
@@ -821,7 +1246,8 @@ mvm2:
         ld (cmd_p),a
         ld a,PM_SX+8
         ld (cmd_p+4),a
-        ld a,e
+        call mv_sb
+        add a,e
         add a,PM_SY&255
         ld (cmd_p+6),a
         ld a,32
@@ -843,23 +1269,29 @@ mv_iss:                         ; A = the command: cmd_p's other bytes (SY's set
         ld hl,cmd_p
         jp vdp_cmd_go
 
-mv_cp1:                         ; 4: onto the V9938's page being built (none when its build is parked before the row:
-        ld a,(MGJ+5)            ; its bands to come copy it; msx/bikevdp.asm bp_skip's rule; none on the V9958)
+mv_cp1:                         ; 4: onto the V9938's page being built (none when its build is parked before the band:
+        call mv_hbmid           ; its bands to come copy it; msx/bikevdp.asm bp_skip's rule; none on the V9958; F7t1g:
+        jp c,mv_nrow            ; none when no build runs, b_state 0: the next build copies the page shown); in the
+        ld a,(MGJ+5)            ; head band before its last row, no copy yet
         or a
-        jr nz,mvq1
+        jr nz,mvq1              ; (under way)
         ld a,(is9958)
         or a
         jr nz,mvq_nx
-        inc a
-        ld (MGJ+5),a
         ld a,(bp_pk)
         or a
-        jr z,mvq0
-        call mv_line
-        ld e,a
-        add a,16
+        jr nz,mvk0
+        ld a,(b_state)
+        or a
+        jr z,mvq_nx
+        jr mvq1
+mvk0:
+        call mv_cband           ; (the band's first page line and its lines)
+        ld e,l
+        ld a,l
+        add a,b
         jr nc,mvk1
-        jr nz,mvq0
+        jr nz,mvq1
 mvk1:
         ld a,(bp_sv+6)          ; (the build's last band: DY's line + NY, the next band's first line)
         ld hl,bp_sv+10
@@ -868,40 +1300,77 @@ mvk1:
         ld a,e
         cp b
         jr nc,mvq_nx
-mvq0:
-        ld c,1
-        call mv_gc
 mvq1:
-        call gn_copy            ; (done: back to x_mv_step's loop, which waits for the VDP before the next copy: F7t3d's
-        ret nc                  ; fix, one issued over the other while it ran lost the rest of the first on the V9938)
-        jp mv_next
+        ld c,1
+        jr mv_cpy
 mvq_nx:
         call mv_next
         jp mv_one
 mv_cp0:                         ; 5: onto the page shown
-        ld a,(MGJ+5)
-        or a
-        jr nz,mvq1
-        inc a
-        ld (MGJ+5),a
         ld c,0
+mv_cpy:                         ; C = the page: the band's copy, in two parts across page line 255 (MGJ+5: 0 the first
+        ld a,(MGJ+5)            ; to start, 1 under way, 2 the second to start, 3 under way, 4 done); after a command
+        cp 4                    ; issued, back to x_mv_step's loop, which waits for the VDP before the next (F7t3d's
+        jp nc,mv_next           ; fix: one issued over the other while it ran lost the rest of the first on the V9938)
+        rrca
+        jr c,mvy_go
+        and 1
+        ld b,a
+        push bc
         call mv_gc
-        jr mvq1
-mv_line:                        ; A = the row's page line
-        ld a,(MGJ+2)
-        rlca
-        rlca
-        rlca
-        rlca
-        and 0F0h
+        pop bc
+        jr c,mvy_st
+        ld a,(MGJ+5)            ; (none: on to the next part)
+        add a,2
+        ld (MGJ+5),a
+        jr mv_cpy
+mvy_st:
+        ld hl,MGJ+5
+        inc (hl)
+mvy_go:
+        call gn_copy
+        ret nc                  ; (gn_copy's second part next)
+        ld hl,MGJ+5
+        inc (hl)
         ret
-mv_gc:                          ; C = the page: gc_* for the row's band (the scratch's x D to E onto it: mv_se)
+mv_gc:                          ; C = the page, B = the part (0, 1): gc_* for the band's copy (the scratch's x D to E onto
+        push bc                 ; it: mv_se; its lines from page line 255's past at page line 0); NC: none
+        call mv_cband
+        pop de                  ; (D the part, E the page)
+        ld c,a                  ; C = its first scratch line
+        ld a,l
+        ld (gc_y),a
+        neg
+        jr z,mgc1
+        cp b
+        jr c,mgc2
+mgc1:
+        ld a,b
+mgc2:
+        ld (gc_h),a             ; (its lines before page line 256)
+        bit 0,d
+        jr z,mgc3
+        ld h,a
+        ld a,b
+        sub h
+        ret z                   ; (no second part: NC)
+        ld (gc_h),a
+        ld a,c
+        add a,h
+        ld c,a
+        xor a
+        ld (gc_y),a
+mgc3:
+        ld a,e
+        ld (gc_pg),a
+        ld b,0
+        ld hl,PM_SY
+        add hl,bc
+        ld (gc_oy),hl
         xor a
         ld (gc_dir),a
         ld (gn_part),a
         ld (vm_vp),a
-        ld a,c
-        ld (gc_pg),a
         call mv_se
         ld l,(ix+MG_X)
         ld h,(ix+MG_X+1)
@@ -917,12 +1386,7 @@ mv_gc:                          ; C = the page: gc_* for the row's band (the scr
         ld a,e
         sub d
         ld (gc_w),a
-        call mv_line
-        ld (gc_y),a
-        ld a,16
-        ld (gc_h),a
-        ld hl,PM_SY
-        ld (gc_oy),hl
+        scf
         ret
 
 ; --- the pictures into page 3 at the map's start (msx/pvload_far.asm x_w2pv19 through fx_far: the screen off, the
@@ -1005,16 +1469,19 @@ mvm_x:
         pop iy
         pop ix
         ret
-mvm_one:                        ; IX -> a slot: NZ when the cell meets column C - 1 to C + 1 over the rows drawn (or
-        ld a,(ix+MG_DC)         ; the job's, while it runs on this one)
-        and 0E0h
-        jr nz,mvo1
-        ld a,(ed_job)
-        cp MG_JOB
-        jr nz,mvo_no
+mvm_one:                        ; IX -> a slot, B its number: NZ when the cell meets column C - 1 to C + 1 over the rows
+        ld a,(ed_job)           ; drawn while its job runs; else (F7t1g: the rest of the chain is not drawn again) the
+        cp MG_JOB               ; picture's own pixels there: the magnet's rows by the three columns, the chain's rows
+        jr nz,mvo0              ; by its 8 px (x 4-11 of column C); the tiles elsewhere in the rows drawn are free
         ld a,(MGJ)
         cp b
-        jr nz,mvo_no
+        ld c,1
+        jr z,mvo1
+mvo0:
+        ld a,(ix+MG_DC)
+        and 0E0h
+        jr z,mvo_no
+        ld c,0
 mvo1:
         ld l,(ix+MG_X)
         ld h,(ix+MG_X+1)
@@ -1032,16 +1499,48 @@ mvo1:
         ld a,l
         cp 48+15
         jr nc,mvo_no
+        ld e,a                  ; (E: that + 15)
         ld a,(ix+MG_DC)         ; (its map row within the rows drawn)
         and 1Fh
-        ld c,a
+        ld d,a
         ld a,(cr_row)
-        cp c
+        cp d
         jr c,mvo_no
-        ld c,a
+        ld d,a
         ld a,(iy+0)
+        cp d
+        jr c,mvo_no
+        dec c
+        jr z,mvo_yes            ; (its job runs)
+        ld c,d
+        push de
+        ld a,(ix+MG_DY)
+        call mv_inm             ; (the magnet's lines meet the row)
+        pop de
+        jr z,mvo_yes
+        ld a,e                  ; (the chain's 8 px: the cell's x - column C's within -11 to 11)
+        sub 20
+        cp 23
+        jr nc,mvo_no
+        ld a,(ix+MG_DY)
+        push af
+        push de
+        ld de,-15
+        call mv_rw              ; (its chain's first row)
+        pop de
+        ld c,a
+        pop af
+        ld a,d
         cp c
         jr c,mvo_no
+        ld a,(ix+MG_DY)
+        push de
+        ld de,208
+        call mv_rw              ; (its last: y - 16)
+        pop de
+        cp d
+        jr c,mvo_no
+mvo_yes:
         or 1
         ret
 mvo_no:

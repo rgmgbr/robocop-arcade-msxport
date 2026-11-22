@@ -602,13 +602,15 @@ def main(argv: list[str]) -> int:
                 mover_bad.append(f"PRESS NOT AT ITS PLACE (press {k} drawn at y {yd}, its y {py})")
     mgz = Path(F["gren"]).parent / "magnet.npz"
     if mgz.exists() and rcq.exists() and rdq3.exists() and "LF_RAM" in lab and "ED_PH" in lab and ram_b("st_map") == 4:
-        # (F7t1f) map 4's magnets (msx/magvdp.asm): each one's rows drawn (MG_DC's bits 0-4 the first, MGR = LF_RAM + 51 + k
+        # (F7t1f) map 4's magnets (msx/magvdp.asm): each one's rows drawn (MG_DC's bits 0-4 the first, MGR = LF_RAM + 52 + k
         # the last) by its columns drawn (MG_DC, its slot + 7: bits 5-7 column C - 1, the chain's C, C + 1; the slots at
-        # LF_RAM + 56, 8 bytes each) hold the chain (lines y - 239 to y - 16 of the map's, column C; a line L's cell row
-        # (L - y - 1) mod 16) and the magnet (lines y - 15 to y, x - 15 to x + 16) at the y drawn (MG_DY + 480, slot + 6;
+        # LF_RAM + 56, 8 bytes each) hold the chain (lines y - 239 to y - 16 of the map's, column C; F7t1g: a line L's
+        # cell row L mod 16, the map's cells) and the magnet (lines y - 15 to y, x - 15 to x + 16) at the y drawn (MG_DY + 480, slot + 6;
         # the map's y is the arcade's less 256), over the tiles (tools/msxmagnet.py's magnet.npz). While its job runs
         # (ed_job 88, MGJ = LF_RAM + 90 the magnet) its three columns are unchecked. A live magnet (states 1-2) in view
-        # drawn more than 24 px from its y, or not at all: MAGNET NOT AT ITS PLACE.
+        # drawn more than 24 px from its y, or not at all: MAGNET NOT AT ITS PLACE. (F7t1g) CHECKFRAME_MAGJOB=old or new
+        # models a magnet whose job runs at the y drawn before it (MGJ + 1) or at its new one, over the job's rows: a
+        # picture shown in the middle of the job must be one or the other (no tear).
         rc = rcq.read_bytes()
         mz = np.load(mgz)
         mmag, mchn = mz["magnet"], mz["chain"]
@@ -619,11 +621,17 @@ def main(argv: list[str]) -> int:
             mst = rc[sa]
             my, mxx = struct.unpack_from("<HH", rc, sa + 2)
             mdy, mdc = rc[sa + 6], rc[sa + 7] >> 5
-            r0, r1 = rc[sa + 7] & 31, rc[base + 51 + k]
+            r0, r1 = rc[sa + 7] & 31, rc[base + 52 + k]
             x0 = mxx - 279                      # (column C - 1's map x)
             if mjob == 88 and rc[base + 90] == k:
-                df_busy.append((x0, VIEW_Y, 48, PLAY_H))
-                continue
+                mj = os.environ.get("CHECKFRAME_MAGJOB")
+                if mj not in ("old", "new"):
+                    df_busy.append((x0, VIEW_Y, 48, PLAY_H))
+                    continue
+                if mj == "old":
+                    mdy = rc[base + 91]
+                if not mdc:
+                    mdc = (rc[base + 96] & 7)       # (MGJ + 6: the page's columns)
             if mst in (1, 2) and my - 256 - 239 < VIEW_Y + PLAY_H and my - 256 >= VIEW_Y and \
                     cam <= x0 + 16 and x0 + 32 <= cam + 256 and (not mdy or abs(mdy + 480 - my) > 24):
                 mover_bad.append(f"MAGNET NOT AT ITS PLACE (magnet {k} drawn at y {mdy + 480 if mdy else '-'}, its y {my})")
@@ -640,7 +648,7 @@ def main(argv: list[str]) -> int:
                         for u in range(16):
                             px = 0
                             if c == 1 and ym - 239 <= ln <= ym - 16:
-                                px = mchn[(ln - ym - 1) % 16, u]
+                                px = mchn[ln % 16, u]
                             mu = 16 * c + u - 8
                             if ym - 15 <= ln <= ym and 0 <= mu < 32 and mmag[ln - ym + 15, mu]:
                                 px = mmag[ln - ym + 15, mu]
