@@ -263,10 +263,9 @@ tipc10:    equ FAR_AT+54       ; (F7j5) its colour rows at its place (msx/swfar.
 an10:      equ FAR_AT+57       ; (F7t1) msx/far10.asm's: the animated scenery's frames (msx/solids.asm x_sd_tick, f10c)
 mt10:      equ FAR_AT+60       ; (F7t1c) msx/far10.asm's: sd_meet, the solids' cells' wait under a VDP object (msx/solids.asm sdf_rok, f10c)
 prs10:     equ FAR_AT+63       ; (F7t2a) msx/far10.asm's: map 4's presses (msx/solids.asm x_sd_tick through f10c)
-edge10:    equ FAR_AT+66       ; (F7t3a) msx/far10.asm's: x_en_room's end (msx/ram2.asm), an enemy at the view's edge gives way
-B4DIE_AT:  equ FAR_AT+69       ; (F7h2) msx/far10.asm's data after its jump table: map 4's boss set's death script (5 bytes a
+B4DIE_AT:  equ FAR_AT+66       ; (F7h2) msx/far10.asm's data after its jump table: map 4's boss set's death script (5 bytes a
                                ;   pair), read at 8000h by msx/boss4.asm bl_step; then the pieces' table
-B4TAB_AT:  equ FAR_AT+69+160   ; (F7f) msx/far10.asm's data after the death script: map 4's boss pieces' table (b4_tab), read
+B4TAB_AT:  equ FAR_AT+66+160   ; (F7f) msx/far10.asm's data after the death script: map 4's boss pieces' table (b4_tab), read
                                ;   at 8000h (FAR10_BANK mapped there) by msx/boss4.asm in FAR11
 map_set:   equ FAR_AT          ; msx/far4.asm's (FAR4_BANK, the set-up bank, room r1; x_game_init calls it
 tx_on:     equ FAR_AT+3        ;   through msx/isr.asm far4_go): the map's set (its palette, its pictures'
