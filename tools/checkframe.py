@@ -600,6 +600,52 @@ def main(argv: list[str]) -> int:
                             stage[ring_line(ln & 255), mx] = m
             if 1 <= pst <= 4 and abs(yd - py) > 16:
                 mover_bad.append(f"PRESS NOT AT ITS PLACE (press {k} drawn at y {yd}, its y {py})")
+    mgz = Path(F["gren"]).parent / "magnet.npz"
+    if mgz.exists() and rcq.exists() and rdq3.exists() and "LF_RAM" in lab and "ED_PH" in lab and ram_b("st_map") == 4:
+        # (F7t1f) map 4's magnets (msx/magvdp.asm): each one's rows drawn (MGR = LF_RAM + 50: its first and last map row)
+        # by its columns drawn (MG_DC, its slot + 7: bit 0 column C - 1, bit 1 the chain's C, bit 2 C + 1; the slots at
+        # LF_RAM + 56, 8 bytes each) hold the chain (lines y - 239 to y - 16 of the map's, column C; a line L's cell row
+        # (L - y - 1) mod 16) and the magnet (lines y - 15 to y, x - 15 to x + 16) at the y drawn (MG_DY + 480, slot + 6;
+        # the map's y is the arcade's less 256), over the tiles (tools/msxmagnet.py's magnet.npz). While its job runs
+        # (ed_job 88, MGJ = LF_RAM + 90 the magnet) its three columns are unchecked. A live magnet (states 1-2) in view
+        # drawn more than 24 px from its y, or not at all: MAGNET NOT AT ITS PLACE.
+        rc = rcq.read_bytes()
+        mz = np.load(mgz)
+        mmag, mchn = mz["magnet"], mz["chain"]
+        mjob = rdq3.read_bytes()[lab["ED_PH"] - 0xD000 + 6]
+        base = lab["LF_RAM"] - 0xC100
+        for k in range(3):
+            sa = base + 56 + 8 * k
+            mst = rc[sa]
+            my, mxx = struct.unpack_from("<HH", rc, sa + 2)
+            mdy, mdc = rc[sa + 6], rc[sa + 7]
+            r0, r1 = rc[base + 50 + 2 * k], rc[base + 51 + 2 * k]
+            x0 = mxx - 279                      # (column C - 1's map x)
+            if mjob == 88 and rc[base + 90] == k:
+                df_busy.append((x0, VIEW_Y, 48, PLAY_H))
+                continue
+            if mst in (1, 2) and my - 256 - 239 < VIEW_Y + PLAY_H and my - 256 >= VIEW_Y and \
+                    cam <= x0 + 16 and x0 + 32 <= cam + 256 and (not mdy or abs(mdy + 480 - my) > 24):
+                mover_bad.append(f"MAGNET NOT AT ITS PLACE (magnet {k} drawn at y {mdy + 480 if mdy else '-'}, its y {my})")
+            if not mdy or not mdc:
+                continue
+            ym = mdy + 224
+            stage = stage.copy()
+            for r in range(r0, r1 + 1):
+                for c in range(3):
+                    if not mdc >> c & 1:
+                        continue
+                    for v in range(16):
+                        ln = 16 * r + v
+                        for u in range(16):
+                            px = 0
+                            if c == 1 and ym - 239 <= ln <= ym - 16:
+                                px = mchn[(ln - ym - 1) % 16, u]
+                            mu = 16 * c + u - 8
+                            if ym - 15 <= ln <= ym and 0 <= mu < 32 and mmag[ln - ym + 15, mu]:
+                                px = mmag[ln - ym + 15, mu]
+                            if px and x0 + 16 * c + u < stage.shape[1]:
+                                stage[ring_line(ln & 255), x0 + 16 * c + u] = px
     # (F5's b6) map 2's van $0C (msx/van.asm): its pieces (tools/msxvan.py's van.npz) at the picture drawn, into the
     # background as the drum's (VN = tc_slot + 64; VN + 27: x (word, 0 none), wheels, gunman, his flash, the hit's
     # flash: every pixel 15, smoke: its cloud at three places, door); before b6v's two pages, while its final copy runs
