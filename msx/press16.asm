@@ -14,17 +14,15 @@ x_pm_need16:                    ; PMJ = a press, PMB, PMB+2 its page's map x: NZ
         dec a
         cp 4
         jr c,pn_live
-        ld a,(iy+2)             ; (not spawned, or gone: its caps' rows drawn back to the tiles alone)
-        or a
-        ret z
-        and 11h
-        jr z,pn_none
+        ld a,(iy+2)             ; (not spawned, or gone: every cell drawn back to the tiles alone; F7t3f: the gantry's
+        or a                    ; rows too, from its "with" tiles, msx/press.asm sps_gone: its cells' job copies only
+        ret z                   ; the cells whose tile changes, and the platform in the open middle stayed)
         ld b,a
-        ld a,(iy+3)
-        and 03Fh
+        ld l,(iy+3)
+        ld h,(iy+4)
+        ld a,l
+        or h
         jr z,pn_none
-        ld l,a
-        ld h,0
         ld (PMJ+7),hl
         ld a,b
         call pm_hull
@@ -419,10 +417,7 @@ pb_k0:                          ; kind 0, the sweep. Its cursor: 0-5 column 0's 
         ld b,12
         ld e,7
         ld d,0FFh
-        ld a,(PMJ+3)            ; (the tiles alone: the gantry's rows are its cells')
-        or a
-        jp z,pk_end
-        jr pk2
+        jr pk2                  ; (F7t3f: the tiles alone too, a gone press's)
 pk1:
         push bc
         ld c,d                  ; (a cap's column in the job's?)

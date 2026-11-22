@@ -1,7 +1,8 @@
 ; msx/far9.asm: the ninth far bank (FAR9_BANK: tools/mkrom.py's ninth --far), mapped at A000h while its code
-; runs: the shooting bonus round, round 3 (step F6; build/archive/night/spec_bonus_ending.md). restart (msx/game.asm)
-; comes here in the front's mode 3, which msx/far2.asm fg_next asks after round 2's clear text; the round ends
-; through fg_next again (the next round of round_table that the build holds). Its own interrupt routine (the
+; runs: the shooting bonus round, rounds 3 and 6 (steps F6 and F9; build/archive/night/spec_bonus_ending.md). restart
+; (msx/game.asm) comes here in the front's mode 3, which msx/far2.asm fg_next asks after round 2's and round 5's clear
+; texts (round 6 is round 3's code and data: the arcade's $12B2E reads no round byte); the round ends through fg_next
+; again (the next round of round_table that the build holds). Its own interrupt routine (the
 ; front's, msx/far3.asm fisr_rom, with R#5 beside R#2), its own screen, its own copy of msx/rtext.asm's typing.
 ;
 ; The rules are the 68000's (REA and MAME's dasm; analysis/main_68k.sym), one step an arcade frame:
@@ -318,7 +319,7 @@ bn_over:                        ; ($FFB235: main_loop's rating, stage_text 7, 8 
 bov1:
         ex de,hl
         call bn_type
-bn_next:                        ; the next round: msx/far2.asm fg_next (round 4's map not in the build: the next one)
+bn_next:                        ; the next round: msx/far2.asm fg_next (round 4 or 7; a map not in the build: the next one)
         ld a,FAR2_BANK
         ld hl,bn_fgnext         ; (msx/far2.asm's j_bn_fgnext)
         jp far_go
@@ -365,7 +366,10 @@ bn_init:                        ; the round's start (bonus_run's set-up: msx/far
         ld (lives),a
         ld a,(st_carry+5)
         ld (st_round),a
-        ld a,ENERGY             ; (the port's energy at each round's start: the arcade carries it, $3BF8)
+        ld a,ENERGY             ; (the port's energy at each round's start. Not yet, the user's answer awaited: the
+                                ; arcade carries energy and maximum, $3BF8, reloaded here by $9DDC/$9DE6 from
+                                ; $FFB219/A: st_carry's two more bytes, msx/far2.asm fgn_go; the gain of +20 at 100 %
+                                ; then grows the POWER bar, msx/hud.asm HUD_BAR_N, 40 -> 60 -> 80)
         ld (bn_en),a
         ld (bn_max),a
         ld a,(vbl_count)        ; (the random byte's seed)

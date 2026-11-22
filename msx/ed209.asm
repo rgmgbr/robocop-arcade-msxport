@@ -88,18 +88,10 @@ ED_Y:      equ 479
 ; (the port's Hard since 2026-11-14, the user's choice), Hardest 33
 ED_TOP:    equ ED_Y-256+ED_BOX_DY  ; its box's top line on a page
 ED_SX:     equ ED_BOX_W        ; the scratch's x in page 2 (the cache's 0), both at line ED_CY
-x_ed_tick:                      ; (the tick, after the enemies) a hostage's death's shake counts its ticks
-        ld hl,shk_t             ; (msx/cold_far.asm x_shk_sat, F5's b2); the round's first tick is over: the
-        ld a,(hl)               ; objects, run once in it, wait for his gun's draw from the next (maps 2-7:
-        or a                    ; msx/enemies.asm en_wait, msx/gameinit_far.asm robo_init)
-        jr z,zxt_s
-        dec (hl)
-zxt_s:
-        ld hl,st_step
-        ld a,(hl)               ; msx/enemies.asm en_wait, msx/gameinit_far.asm robo_init)
-        cp 3
-        jr nz,zxt0
-        dec (hl)
+x_ed_tick:                      ; (the tick, after the enemies) (F7t3g: FAR's room) in FAR16, msx/far16.asm x_edt16:
+        ld a,FAR16_BANK         ; a hostage's death's shake counts its ticks, the round's first tick ends (st_step),
+        ld hl,edt16             ; and the crates' explosion, a request or a step kept waiting, takes a free job
+        call fx_far             ; before the grenades' tick below
 zxt0:                           ; the stage's first tick: the crates'
         ld a,(ED_PH)            ; explosion's pictures and the grenades' (msx/boom.asm, msx/gren.asm);
         or a                    ; the grenades every tick; then its phase
