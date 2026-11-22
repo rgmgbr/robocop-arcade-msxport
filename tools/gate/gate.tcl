@@ -239,6 +239,14 @@ proc gt_alt {t0 t1 step a b} {
     for {set t $t0} {$t < $t1} {set t [expr {$t + $step}]} { lappend k $t $a [expr {$t + $step / 2.0}] $b }
     return $k
 }
+# gt_cyc T0 T1 CYCLE: the keys of CYCLE ({SECONDS KEYS ...}) over and over from T0 to T1
+proc gt_cyc {t0 t1 cyc} {
+    set k {}
+    for {set t $t0} {$t < $t1} {} {
+        foreach {d keys} $cyc { lappend k $t $keys; set t [expr {$t + $d}] }
+    }
+    return $k
+}
 proc gt_keys {scene} {
     set k {6.0 A 6.3 -}
     switch -- $scene {
@@ -258,13 +266,14 @@ proc gt_keys {scene} {
         m5b  { set k [concat $k [gt_alt 53.0 200 0.4 RA RU]] }
         m5c  { set k [concat $k [gt_alt 53.0 200 0.6 DA R]] }
         m5t  { set k [concat $k [gt_alt 24.0 200 0.5 RUA R]] }
+        m5j  { set k [concat $k [gt_cyc 24.0 200 {0.3 R 0.1 RA 0.2 RJ 0.1 R 0.15 DA 0.1 RA}]] }
         m4t  { set k [concat $k [gt_alt 26.0 200 0.5 RUA R]] }
         m3f  { }
         default { error "gate: no scene $scene" }
     }
     # every key after the start press moves with the holds before it (gt_late)
     set out {}
-    set r [expr {$scene in {m2kr m3t m3w m5t m4t m3f}}]
+    set r [expr {$scene in {m2kr m3t m3w m5t m5j m4t m3f}}]
     foreach {t keys} $k {
         if {$t > 6.3} {
             set n 0
@@ -280,7 +289,9 @@ proc gt_keys {scene} {
 # stairs, aiming up and shooting. m5: map 5, the same. m5c (F10a): map 5 ducking to shoot, then walking: its crates
 # break (since F10a they stop him). m2b, m2k, m2g, m3b, m3s, m5b: other walks of
 # maps 2, 3 and 5 (shooting; up-right; standing). m2kr, m3t, m3w, m5t: with a start round (2, 5, 7), the
-# map from the game's start, no forced clear. (F8a3, lab scenes) m4t: map 4 from round 4, walking right and
+# map from the game's start, no forced clear. (F10a2) m5j: map 5 from round 7 on walk1's keys (MAME's walk, a
+# cycle of R, RA, RJ, R, DA, RA in its ticks' proportions at 20 ticks a second): he jumps onto crate 7 as the arcade's
+# player did (walk1 ticks 238-258) and on to the boss arena. (F8a3, lab scenes) m4t: map 4 from round 4, walking right and
 # shooting (map 4's same-logic record); m3f: map 3 from round 5 with no keys after the start: its course is steered
 # tick by tick by a lab controller (tools/gate/steer.tcl), real inputs from the joystick port.
 proc gt_clears {scene} {
@@ -292,7 +303,7 @@ proc gt_clears {scene} {
 # gt_clears0 SCENE: the forced clears' seconds as written (test92's, before the holds)
 proc gt_clears0 {scene} {
     switch -- $scene {
-        m1 - m2kr - m3t - m3w - m5t - m4t - m3f { return {} }
+        m1 - m2kr - m3t - m3w - m5t - m5j - m4t - m3f { return {} }
         m2 - m2s - m2b - m2k - m2g { return {24} }
         m3 - m3b - m3s { return {24 36} }
         m5 - m5b - m5c { return {24 36 48} }
