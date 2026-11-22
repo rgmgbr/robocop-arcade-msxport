@@ -23,8 +23,10 @@
 ; page 3 the car and RoboCop (144 x 128 at lines 768-895, the windows 0), the glyph atlas (lines 896-927, 16
 ; glyphs a line, in their colours) and the credits' ring (x 152-247 over page 3's 256 lines: the column's line n
 ; at ring line n mod 256, each row typed there before it reaches the window). A picture is built each time the
-; skyline's x reaches a new even pixel (HMMM moves bytes: two pixels), about every 4 VBLs: the skyline's slabs
-; from the strip (HMMM, a second copy where the strip wraps or crosses its halves), the car over them (LMMM TIMP),
+; skyline's x reaches a new multiple of 4 pixels (the Z80: the dossier's fallback, about every 8 VBLs; a picture
+; takes about 78 ms on the V9938) or of 2 (the R800: the arcade's speed, about every 4 VBLs): the skyline's
+; rectangles from the strip (HMMM, a second copy where the strip wraps or crosses its halves; tools/msxending.py's
+; least-time cover of the windows), the car's pixels they cover (LMMM TIMP, precomputed commands),
 ; the credits' window (HMMM from the ring, a second copy at its wrap): the arcade's lines outside 64-191 hidden
 ; by its per-line scroll become the copy's clean window. The palette is written by the interrupt routine at the
 ; VBL, never in mid-picture.
@@ -54,7 +56,15 @@ nd_hb:     equ ND+41            ; the built page's first VRAM line's high byte (
 nd_t:      equ ND+42            ; 8: a slab's x, line, width, lines; the source x (word); a copy's width
 ND_PALQ:   equ ND+50            ; 1: the interrupt routine writes ND_PALB at the next VBL
 ND_PALB:   equ ND+51            ; 32: the palette to show
-ND_LEN:    equ 83
+nd_po:     equ ND+83            ; word: nd_col's line of the column as the page held it
+nd_pn:     equ ND+85            ; word: its line now
+nd_rs:     equ ND+87            ; the open run's first line (FFh: none)
+nd_L:      equ ND+88            ; the window's line
+nd_mask:   equ ND+89            ; the skyline's x in a picture: x AND nd_mask (x_ending: ND_MASK8 or ND_MASKR)
+ND_LEN:    equ 90
+ND_MASK8:  equ 0FCh             ; the Z80: a picture each 4 pixels, about every 8 VBLs (the dossier's fallback: a
+                                ; picture takes 78 ms on the V9938, more than 4 VBLs; F13a's measure)
+ND_MASKR:  equ 0FEh             ; the R800: a picture each 2 pixels (the arcade's speed), about every 4 VBLs
 
 PIC_Y:     equ 42               ; the picture's and the column's first line (MAME's line 56, 240 lines -> 212)
 TXT_X:     equ 152              ; the credits' text: x 152-247, 96 pixels (V)
@@ -115,6 +125,13 @@ xe2:
         ld a,38                 ; (294 - 256: a step a VBL more, nd_loop)
 xe3:
         ld (nd_rate),a
+        ld a,(cpu_r8)           ; (the picture's step: msx/turbor.asm's R800 flag)
+        or a
+        ld a,ND_MASK8
+        jr z,xe3b
+        ld a,ND_MASKR
+xe3b:
+        ld (nd_mask),a
         ld de,0                 ; the four pages black
 xe4:
         push de
@@ -226,7 +243,9 @@ nl4:
         add hl,de
         ld a,(nd_sx)
         xor (hl)
-        and 0FEh
+        ld c,a
+        ld a,(nd_mask)
+        and c
         jr nz,nl5
         inc hl
         ld a,(nd_sx+1)
@@ -511,14 +530,17 @@ nd_sky:                         ; nd_hp's page: the slabs at nd_sx (its even pix
         inc hl
         ld (hl),d
         ld hl,nd_slab
-        ld b,EN_SLABS
+        ld b,EN_SKY
 nsk1:
         push bc
         ld de,nd_t
         ld bc,4
         ldir
         push hl
-        ld hl,(nd_sx)           ; the source's x: (sx + x0) mod 512, even
+        ld hl,(nd_sx)           ; the source's x: (sx + x0) mod 512, sx to ND_MASK, x0 even
+        ld a,(nd_mask)
+        and l
+        ld l,a
         ld a,(nd_t)
         ld e,a
         ld d,0
@@ -557,32 +579,27 @@ nsk2:
         ld a,(nd_t+2)
         ld (nd_t+6),a
         call nsk_hmmm
-        ld a,(nd_t)             ; (back to the slab's own x0 and width for the car)
-        sub c
-        ld (nd_t),a
-        ld a,(nd_t+2)
-        add a,c
-        ld (nd_t+2),a
 nsk3:
-        ld a,(nd_t)             ; the car over the slab: LMMM TIMP from page 3
-        ld (nd_cmd+0),a
-        ld (nd_cmd+4),a
-        xor a
-        ld (nd_cmd+1),a
-        ld (nd_cmd+5),a
-        ld a,(nd_t+1)
-        ld hl,CAR_L
-        call nd_addl
-        ld (nd_cmd+2),hl
-        call nsk_dy
-        ld a,(nd_t+2)
-        ld (nd_cmd+8),a
-        ld a,098h
-        call nd_wh
         pop hl
         pop bc
         dec b
         jp nz,nsk1
+        ld hl,nd_carb           ; then the car's pixels those rectangles cover: LMMM TIMP from page 3, each a
+        ld b,EN_CARR            ; command's 15 bytes as the converter made them for page 0
+nsk4:
+        push bc
+        ld de,nd_cmd
+        ld bc,15
+        ldir
+        push hl
+        ld a,(nd_hb)
+        ld hl,nd_cmd+7
+        add a,(hl)
+        ld (hl),a
+        call nd_go
+        pop hl
+        pop bc
+        djnz nsk4
         ret
 nsk_hmmm:                       ; HMMM (nd_t+4: the source x, its half) -> the slab's x0 and line, nd_t+6 wide
         push bc
@@ -748,52 +765,109 @@ nt2:
         inc (hl)
         jp nd_type
 
-nd_col:                         ; the column's window in the page built: 128 lines from ring line s mod 256
-        ld a,(nd_hp)
+nd_col:                         ; the column's window in the page built: its lines where a text row shows now or
+        ld a,(nd_hp)            ; showed in the page's last picture, from the ring (HMMM, a run of lines a copy)
         add a,a
         ld e,a
         ld d,0
         ld hl,nd_ls
         add hl,de
-        ld de,(nd_s)
-        ld a,(hl)
+        ld e,(hl)
+        inc hl
+        ld d,(hl)               ; DE = the page's s, HL -> its high byte
+        ld bc,(nd_s)
+        ld a,c
         cp e
         jr nz,ncl0
-        inc hl
-        ld a,(hl)
-        dec hl
+        ld a,b
         cp d
         ret z
 ncl0:
-        ld (hl),e
-        inc hl
-        ld (hl),d
-        ld a,e                  ; the ring's line
-        ld (nd_t+1),a
-        neg                     ; the first copy's lines: to the ring's end, at most 128
-        jr z,ncl1
-        cp 128
-        jr c,ncl2
-ncl1:
-        ld a,128
-ncl2:
-        ld (nd_t+3),a
-        ld c,a
-        ld a,(nd_hb)
-        ld h,a
-        ld l,PIC_Y
-        call nd_ccopy
-        ld a,128
-        sub c
-        ret z
-        ld (nd_t+3),a           ; the rest from ring line 0
+        ld (hl),b
+        dec hl
+        ld (hl),c
+        ld (nd_po),de
+        ld (nd_pn),bc
+        ld a,0FFh
+        ld (nd_rs),a
         xor a
+        ld (nd_L),a
+ncl1:
+        ld a,(nd_pn)            ; (the ring's wrap: a run ends there)
+        or a
+        call z,ncl_cut
+        ld hl,(nd_pn)
+        call nd_tx
+        ld b,a
+        push bc
+        ld hl,(nd_po)
+        call nd_tx
+        pop bc
+        or b
+        jr z,ncl3
+        ld a,(nd_rs)            ; a text line now or then: a run starts unless one is open
+        inc a
+        jr nz,ncl4
+        ld a,(nd_L)
+        ld (nd_rs),a
+        jr ncl4
+ncl3:
+        call ncl_cut            ; empty now and then: the open run ends
+ncl4:
+        ld hl,(nd_pn)
+        inc hl
+        ld (nd_pn),hl
+        ld hl,(nd_po)
+        inc hl
+        ld (nd_po),hl
+        ld hl,nd_L
+        inc (hl)
+        ld a,(hl)
+        cp 128
+        jr nz,ncl1
+ncl_cut:                        ; the open run copied, from its first line to nd_L's; none open after
+        ld a,(nd_rs)
+        cp 0FFh
+        ret z
+        ld b,a
+        ld a,0FFh
+        ld (nd_rs),a
+        ld a,(nd_L)
+        sub b
+        ret z
+        ld (nd_t+3),a           ; the lines
+        ld c,a
+        ld a,(nd_pn)            ; the first's ring line: (s + L) mod 256 less the lines
+        sub c
         ld (nd_t+1),a
         ld a,(nd_hb)
         ld h,a
-        ld a,PIC_Y
-        add a,c
+        ld a,b
+        add a,PIC_Y
         ld l,a
+        jp nd_ccopy
+nd_tx:                          ; HL = a column's line (signed): A = its row's text flag (0 outside the table)
+        bit 7,h
+        jr nz,ntx0
+        ld de,-8*EN_ROWS
+        add hl,de
+        jr c,ntx0
+        ld de,8*EN_ROWS
+        add hl,de
+        srl h
+        rr l
+        srl h
+        rr l
+        srl h
+        rr l
+        ld de,nd_txt
+        add hl,de
+        ld a,(hl)
+        or a
+        ret
+ntx0:
+        xor a
+        ret
 nd_ccopy:                        ; HL = the destination line; nd_t+1 the ring line, nd_t+3 the lines
         push bc
         ld (nd_cmd+6),hl
@@ -815,7 +889,19 @@ nd_ccopy:                        ; HL = the destination line; nd_t+1 the ring li
         ret
 
 ; --- the VDP
-nd_idle0:                       ; (interrupts off) no command running
+nd_idle0:                       ; (interrupts off: the set-up's start) no command running
+        call nd_s2
+        rrc b
+        jr c,nd_idle0
+        ret
+nd_idle:                        ; no command running (the interrupts on between the polls: no VBL lost)
+        di
+        call nd_s2
+        ei
+        rrc b
+        jr c,nd_idle
+        ret
+nd_s2:                          ; B = S#2 (the interrupts off)
         ld a,2
         out (VDP_CTRL),a
         ld a,08Fh
@@ -826,13 +912,6 @@ nd_idle0:                       ; (interrupts off) no command running
         out (VDP_CTRL),a
         ld a,08Fh
         out (VDP_CTRL),a
-        rrc b
-        jr c,nd_idle0
-        ret
-nd_idle:
-        di
-        call nd_idle0
-        ei
         ret
 nd_go:                          ; nd_cmd's 15 bytes to R#32-R#46, once the last command ended
         call nd_idle
