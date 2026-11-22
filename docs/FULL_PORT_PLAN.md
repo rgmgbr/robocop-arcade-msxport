@@ -5777,3 +5777,24 @@ uses. The presses stay behind lab 85.
   - the booms.
 - **The merge:** the Makefile's far list was resolved by hand (FAR16 real, FAR24 real). INT4 builds it, gates it, and
   makes a test candidate.
+
+**F7t3e MERGED (a4185b0, 2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t3e.md; about 175 tool
+uses. The presses stay behind lab 85.
+- **The spawn lag** (V):
+  - a press never drawn takes ed_job between an explosion's steps (PM_BMS);
+  - the press's bands go into the explosion's cache;
+  - on the V9938 the grenades give way.
+  - Exact: Expert 203 of 204, HB-F1XDJ 138 of 139, FS-A1GT 213 of 214, C-BIOS MSX2+ 137 of 138.
+  - One miss is left on each machine.
+- **The cost:** +9.3 % on the Expert over x 700-1150. One more cut gave nothing.
+  - **The main thread's decision:** the arcade's press is kept at that cost (about +9 % on the MSX2 there), and the
+    user's notes say so.
+- **The labs:**
+  - a kill gives 2,000 points with the press gone, but 874 px are wrong across its region afterwards;
+  - a ride is exact apart from 3 and 2 frames;
+  - a crush likewise.
+- **F7t3f launched:**
+  - the kill's fault;
+  - the one-frame misses;
+  - the crush's numbers;
+  - the presses into the game.
