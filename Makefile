@@ -15,7 +15,7 @@ MAXSECONDS ?= 120
 
 IMG := $(BUILD)/arcade
 
-.PHONY: set verify info snap map load scene profile frame stagepal bonus msxbonus proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike mark rom lab lab6 dasm images seeds test clean film mame walk walk2
+.PHONY: set verify info snap map load scene profile frame stagepal bonus msxbonus mapinfo proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike mark rom lab lab6 dasm images seeds test clean film mame walk walk2
 .PHONY: m27magnet m27 m27pal m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27w3 m27drum m27van m27level m27rifle
 
 # A stage's joined play field for the MSX (tools/msxlevel.py; build/conv/stage<N>.til/.map/.pal/.png):
@@ -23,13 +23,15 @@ IMG := $(BUILD)/arcade
 # (build/msx is the iCloud-synced folder for the files sent to the user: candidates only.)
 # The stage's still objects (tools/levelprops.py: stage 1's police car; a layer for each VDP) go into its tiles.
 # This is stage 1's rule (its palette fitted and frozen); maps 2-7 are converted by m27level, below.
+# (F7u) maps 3 and 5 are shown under stage 1's palette (the set st1, tools/convsets.py; tools/mkrom.py loads no
+# palette of theirs) until their own step: their scenery and police car are converted against stage1.pal.
 msxlevel: level
 	$(VPYTHON) -I tools/levelprops.py "$(SET)" $(IMG)/maincpu.bin $(LEVEL_DUMP)/frame_pal.bin \
 		$(LEVEL_DUMP)/frame_palx.bin $(STAGE) $(BUILD)/level/stage$(STAGE)_joined.png \
 		$(BUILD)/level/stage$(STAGE)_props.png
 	$(VPYTHON) -I tools/msxlevel.py $(BUILD)/level/stage$(STAGE)_joined.png $(LEVEL_DUMP)/frame_pal.bin \
 		$(LEVEL_DUMP)/frame_palx.bin $(BUILD)/conv stage$(STAGE) $(BUILD)/level/stage$(STAGE)_props.png \
-		$(BUILD)/level/stage$(STAGE)_props58.png
+		$(BUILD)/level/stage$(STAGE)_props58.png $(if $(filter 1,$(STAGE)),,--pal $(BUILD)/conv/stage1.pal)
 	$(VPYTHON) -I tools/ground.py $(IMG)/maincpu.bin $(STAGE) $(BUILD)/conv/stage$(STAGE).png $(BUILD)/conv/stage$(STAGE)
 
 # Maps 2-7's look (tools/m27.py; docs/FULL_PORT_PLAN.md 8.6: option A with red), in build/conv/m27: the
@@ -180,7 +182,12 @@ define SPAWN_MAP
 	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin --stage $(1) --inc $(BUILD)/rom/spawn$(1).inc --diff $(DIFF)
 
 endef
-rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx front film msxbonus talk
+# The maps' facts (tools/mapinfo.py, from the 68000 program): build/conv/maps.json, the camera's locks and the
+# lifts tools/mkrom.py builds (F7u: a tree regenerated with make had none, and mkrom built no locks and no lift).
+mapinfo: images
+	$(PYTHON) -I tools/mapinfo.py $(IMG)/maincpu.bin $(BUILD)/conv/maps.json
+
+rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx front film msxbonus talk mapinfo
 	@mkdir -p $(BUILD)/rom
 	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin DB28 --inc $(BUILD)/rom/spawn1.inc --diff $(DIFF)
 	$(foreach m,$(MAPS),$(call SPAWN_MAP,$(m)))

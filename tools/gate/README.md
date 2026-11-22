@@ -108,6 +108,10 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   `ref_f7s3_omsx22.tsv`: the build of F7s3: robo_rows in registers, restart's RAM clear in FAR2 (game_a1.rom
   5995200c..., its cheat build a24d1b7f..., openMSX 22.0; build/archive/m2/f7/f7s3.md; runs in build/f7s3/gate). Its
   verdict against ref_f7s2 was FAIL (22 PASS, 3 FAIL, 5 parted), judged in docs/FULL_PORT_PLAN.md, "F7s3 MERGED".
+  `ref_f7u_omsx22.tsv`: the build of F7u (game_a1.rom, SHA-256 0aa4b5eaf4637736...), from a tree regenerated with make:
+  maps.json made by `make mapinfo` (the camera's locks and lifts), maps 3 and 5 against stage1.pal with their police
+  car; the new cadence (a tick per 2 VBLs, the odd VBL carried). Against ref_f7s3 (made from a stale tree): 23 PASS,
+  3 FAIL (speed, holds, stops: the cadence), 4 parted at known VDP gates (bm_on); every frame exact.
   `ref_f7j_omsx22.tsv`: main's build after F7j (d726ecc: the sniper first in map 4's street queue; game_a1.rom 99bf8966...,
   its cheat build 14460278..., openMSX 22.0; build/archive/m2/f7/f7j.md to f7j3.md, run build/f7j2/gate/out). Its
   verdict against ref_f6d was FAIL (25 PASS, 3 FAIL, 2 parted): the hooks' T-states move maps 1, 3 and 5's courses
@@ -356,7 +360,7 @@ them in the shell.
    and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
    glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_f7s3_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_f7u_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference
