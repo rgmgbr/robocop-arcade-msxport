@@ -7,8 +7,9 @@
 ; it. The arcade copies them at each boot ($EF2-$F04); here they last from power-on to power-off (a reset keeps them
 ; where the BIOS leaves the buffer alone).
 ; The play time ($1586-$15A4): msx/sound.asm x_pcm_vbl counts every VBL while hs_on is set, the arcade's frames
-; (245/256 a VBL at 60 Hz, 294/256 at 50 Hz) into seconds of 58 frames, BCD, minutes after 60; from the start
-; (msx/far3.asm fr_go: bt_start) to the record (GAME OVER's end or the ending's).
+; (57.444853 Hz against the VBL's 59.9227 or 50.1589, in 8.16 fixed point since F13c) into seconds of 58 frames,
+; BCD, minutes after 60; from the start (msx/far3.asm fr_go: bt_start) to the record (GAME OVER's end or the
+; ending's). VBLs with the interrupts off (the map's loads: 56 at a game's start) are not counted.
 ; The record ($1DC2E): a score at least the tenth's takes the tenth's place (name 0, score, RD = the map,
 ; $FFB218, 8 after the ending: "AL", the time) and goes up while it is at least the one above ($1DC84-$1DCA6);
 ; then restart's front mode 4 (msx/far3.asm x_front): the name entry ($1DEBA, bt_entry) before the attract.
@@ -246,6 +247,7 @@ x_bt_start:
         ld hl,0
         ld (hs_acc),hl
         ld (hs_sec),hl          ; (hs_sec and hs_min)
+        ld (hs_fr),a
         inc a
         ld (hs_on),a
         ld a,FAR3_BANK

@@ -752,24 +752,29 @@ xpp3:
 ; A = the event (0 the VBL, 1-4 the line interrupts, 5 the split): the starting slots restarted, each
 ; slot's samples due by the next event, then R#19 and ISR_RAM's head for the next line interrupt (the
 ; split's when none plays; after the split the VBL comes first, through the split's routine)
-bt_vbl:                         ; (F13b) the play time, a VBL: the arcade's frames (245/256 a VBL at 60 Hz, 294/256
-        ld hl,(hs_acc)          ; at 50 Hz) x 256, a second each 58 ($1586-$15A4: $39 + 1), BCD seconds, minutes at
-        ld de,245               ; 60 (msx/far15.asm)
-        ld a,(RG9SAV)           ; (bit 1: a PAL VDP)
-        and 2
+bt_vbl:                         ; (F13b) the play time, a VBL: the arcade's frames, a second each 58 ($155A, from irq6_vbl
+        push bc                 ; at each of its 57.444853 Hz frames: $39 + 1), BCD seconds, minutes at 60
+        ld hl,(hs_acc)          ; (msx/far15.asm). F13c: the frames due a VBL in 8.16 fixed point (hs_fr, hs_acc):
+        ld a,(RG9SAV)           ; 57.444853 / 59.9227 at 60 Hz, 1 + 9,520 / 65,536 = 57.444853 / 50.1589 at 50 Hz
+        and 2                   ; (bit 1: a PAL VDP). F13b's 245/256 and 294/256 were 0.17 % slow and 0.28 % quick
+        ld de,62826
+        ld b,0
         jr z,btv1
-        ld de,294
+        ld de,9520
+        inc b
 btv1:
         add hl,de
-        ld de,58*256
-        or a
-        sbc hl,de
-        jr nc,btv2
-        add hl,de
         ld (hs_acc),hl
+        ld a,(hs_fr)
+        adc a,b
+        pop bc
+        cp 58
+        jr nc,btv2
+        ld (hs_fr),a
         ret
 btv2:
-        ld (hs_acc),hl
+        sub 58
+        ld (hs_fr),a
         ld a,(hs_sec)
         add a,1
         daa
