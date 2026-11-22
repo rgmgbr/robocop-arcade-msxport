@@ -14,7 +14,7 @@
 ;   loss 20 (x DAMAGE_X), knocked back 32 (the thugs' touch rule: msx/enemies.asm eh_touch).
 ; - Killed: 1,000 points ($1DBA + 4 x $51, the score code type + $30: 00001000h), its death script $50FE (F2,1 FF: one
 ;   explosion, the pair 2 ticks, then gone): the crates' explosion at (x, y + 8) (msx/boom.asm through bm_req) with $25.
-; - The picture is not drawn yet (F7t1e: msx/frame.asm runs this tick in lab 86 only; build/archive/m2/f7/f7t1e.md).
+; - The picture is not drawn yet (F7t1e: msx/frame.asm runs this tick in lab 85 only; build/archive/m2/f7/f7t1e.md).
 MGS:       equ LF_RAM+56       ; C138h: 3 slots of MG_LEN in the lifts' slots 4-5 map 4 leaves free (msx/lift_far.asm
 MG_LEN:    equ 8               ;   x_lift_init clears them at the map's start)
 MG_ST:     equ 0               ; 0 not spawned, 1 down, 2 up, 3 dying, 4 gone
