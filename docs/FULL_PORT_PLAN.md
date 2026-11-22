@@ -5706,3 +5706,22 @@ uses.
   - The main thread deleted the 700 identical copies and set the rule in AGENT_RULES.md.
 - **The user's choice on map 3:** the flights in front, as the arcade's, at about 11 % on map 3, or behind him at no
   cost.
+
+**F7t3c ENDED (2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t3c.md; about 191 tool uses. The
+branch is f7t3c, at 87bba93.
+- **checkframe:**
+  - its busy mask now masks only the job's press;
+  - a new verdict, PRESS NOT DRAWN, ends a false pass.
+- **Three causes fixed:**
+  - the grenades starved the press's job (pm_early);
+  - the Expert never drew press 0 (pm_sch, its own age);
+  - checkframe's pass of an undrawn press.
+- **Exact with the presses on:** Expert 172 of 205, FS-A1GT 191 of 197, C-BIOS MSX2+ 141 of 145, HB-F1XDJ 137 of 141.
+  - Open: stale caps and rods after the Expert's page flips, and a lag of 17-25 px when a press first appears.
+- **The cost:** the Expert's ticks are about 10 % longer over x 700-1150.
+- **Room:** the press's logic is in FAR16; FAR5 has 1 KB back.
+- **Not done:** the magnet, and the nine-sprite fix (a draft patch is in build/f7t3c/bud_edge.patch).
+- **Map 4 now gets two agents in parallel:**
+  - F7t3d: the press exact, within 4 % of main, in the game;
+  - F7t1f: the magnet drawn, in FAR14.
+  The lane holds four agents for this push.
