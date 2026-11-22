@@ -31,10 +31,11 @@ pieces that overlap, the first is in front (MXC06 draws its list backwards).
   object and by cell, for the engine's solids (msx/solids.asm): their boxes overlap (a crate's picture
   is drawn from x - 15, one pixel into the next cell), so a cell's picture depends on every object over
   it. <out>_solids.txt: "obj type x y points next kind" lines (kind 0 a crate or a drum, 1 a pickup, 2 a
-  bar; next: the object it becomes, the pickup, or -1), then "cell col row k1 k2 n" lines (k2 -1: one
+  bar, 3 the map's animated scenery ($1B records, F7t1: one object, their frames in turn); next: the object it becomes, the pickup, or -1),
+  then "cell col row k1 k2 n" lines (k2 -1: one
   object), the cell's n pictures in <out>_solids.png, 16 px each, one under another: one object, absent
   and present; two, none, k1, k2, both; a bar's cell (one object, kind 2), its background, its foot
-  ($3FF) and its shaft ($3FE). The bars ($11, the spawn list's records: frames 1-6 for variant 1, a cell
+  ($3FF) and its shaft ($3FE); an animated scenery's cell, its four frames. The bars ($11, the spawn list's records: frames 1-6 for variant 1, a cell
   more each) and the pickups (types 0, 1: weapon 1, weapon 2, 8 px under their crate) are objects;
   none of these is drawn into the layers (the engine draws them over the map's cells from its start).
 - The scenery pieces of maps 2-7 (SCENERY_STAGES; F5's b5, MAP2_TRUTH.md 4.2, SC-01/02): the spawn list's
@@ -83,6 +84,10 @@ SCENERY = (0x0A, 0x0B)      # the railings and the rubble (obj_scenery $8C88: th
 SCENERY_STAGES = (2,)       # the maps whose scenery pieces are drawn into the layers (F5's b5)
 BAR = 0x11                  # the bar that drops (obj_11 $8D02): frame k a cell more each
 BAR_POINTS = 0x0400         # a bar destroyed: 400 points (MAP2_TRUTH.md 4.10)
+ANIM = 0x1B                 # (F7t1) the animated scenery (obj_1b $918A, REA): its variant's four frames from
+ANIM_FIRST = (0, 1, 5, 9, 13)   # $91EA's first one, 5 ticks each (+$1C 4 to 0); no hits, no ground, no sound
+ANIM_STAGES = (4,)          # the maps whose $1B records are solids of kind 3 (map 4's rollers; map 5's dial
+                            # comes with its map, F10)
 
 
 def scenery(prog: bytes, stage: int) -> list:
@@ -257,7 +262,7 @@ def solid_objects(prog: bytes, stage: int) -> list:
     under 6: weapon 1, 2 or 3, energy, 8 px lower) right after it, a pickup of its own (next -2: shown from
     the start), then the bars (the spawn list's $11 records)."""
     objs = []
-    for x, y, t, b in solids(prog, stage):
+    for x, y, t, b in (solids(prog, stage) if stage in SOLID_STAGES else []):
         if t < 6:                                   # (F7a) a pickup of its own (map 4's energy at x 928): shown
             objs.append([t, x, y, points(prog, t), -2, 1])     # from the map's start (next -2: FEh)
             continue
@@ -267,9 +272,26 @@ def solid_objects(prog: bytes, stage: int) -> list:
             objs.append([b, x, y + 8, points(prog, b), -1, 1])
     at = struct.unpack_from(">I", prog, SPAWN_TABLE + 4 * (stage - 1))[0]
     for r in records(prog, at):
-        if r["type"] == BAR:
+        if r["type"] == BAR and stage in SOLID_STAGES:
             objs.append([BAR, r["spawn"][0], r["spawn"][1], BAR_POINTS, 6 if r["variant"] == 1 else 5, 2])
+    anims = anim_records(prog, stage)
+    if anims:                                       # (F7t1) one object of kind 3 for all of them (SD_MAX:
+        objs.append([ANIM, anims[0][0], anims[0][1], 0, 0, 3])  # their frames change together)
     return [tuple(o) for o in objs]
+
+
+def anim_records(prog: bytes, stage: int) -> list:
+    """(F7t1) The map's $1B records: [(x, y, first frame)]."""
+    if stage not in ANIM_STAGES:
+        return []
+    at = struct.unpack_from(">I", prog, SPAWN_TABLE + 4 * (stage - 1))[0]
+    return [(r["spawn"][0], r["spawn"][1], ANIM_FIRST[r["variant"]]) for r in records(prog, at) if r["type"] == ANIM]
+
+
+def anim_frame(lay, prog, cells, arc, stage, k, x0, y0) -> None:
+    """(F7t1) Every $1B of the map at its frame first + k."""
+    for x, y, f0 in anim_records(prog, stage):
+        draw(lay, prog, cells, arc, ANIM, f0 + k, x, y, lambda i: True, x0, y0)
 
 
 def solid_cells(prog, cells, arc, stage):
@@ -281,6 +303,9 @@ def solid_cells(prog, cells, arc, stage):
         lay = np.zeros((1024, 2048, 4), np.uint8)
         if kind == 2:
             draw(lay, prog, cells, arc, BAR, nxt, x, y, lambda i: True, 0, 0)
+        elif kind == 3:
+            for k in range(4):
+                anim_frame(lay, prog, cells, arc, stage, k, 0, 0)
         else:
             draw_solid(lay, prog, cells, arc, t, x, y, 0, 0)
         pics.append(lay)
@@ -293,8 +318,9 @@ def solid_cells(prog, cells, arc, stage):
                     cover.setdefault((r, c), []).append(k)
     out = []
     for (r, c), ks in sorted(cover.items()):
-        if len(ks) > 2 or (len(ks) == 2 and 2 in (objs[ks[0]][5], objs[ks[1]][5])):
-            raise SystemExit(f"stage {stage}: map cell {c},{r} under objects {ks} (two at most, no bar among two)")
+        if len(ks) > 2 or (len(ks) == 2 and {2, 3} & {objs[ks[0]][5], objs[ks[1]][5]}):
+            raise SystemExit(f"stage {stage}: map cell {c},{r} under objects {ks} (two at most, no bar or "
+                             f"animated scenery among two)")
         y0, x0 = WORLD_Y0 + 16 * r, WORLD_X0 + 16 * c
 
         def part(k):
@@ -313,6 +339,13 @@ def solid_cells(prog, cells, arc, stage):
             for f in (i + 1, i + 2):                # the cell's foot in frame i + 1, its shaft in i + 2 on
                 lay = np.zeros((16, 16, 4), np.uint8)
                 draw(lay, prog, cells, arc, BAR, min(f, nxt), x, y, lambda j: True, x0, y0)
+                ps.append(lay)
+            out.append((c, r, ks[0], -1, ps))
+        elif len(ks) == 1 and objs[ks[0]][5] == 3:  # (F7t1) animated scenery: its four frames in turn
+            ps = []
+            for k in range(4):
+                lay = np.zeros((16, 16, 4), np.uint8)
+                anim_frame(lay, prog, cells, arc, stage, k, x0, y0)
                 ps.append(lay)
             out.append((c, r, ks[0], -1, ps))
         elif len(ks) == 1:
@@ -382,7 +415,7 @@ def main(argv: list[str]) -> int:
             front.write_text("\n".join(fl) + "\n")
     for p in (base.with_name(base.stem + "_solids.png"), base.with_name(base.stem + "_solids.txt")):
         p.unlink(missing_ok=True)
-    if stage in SOLID_STAGES:
+    if stage in SOLID_STAGES or stage in ANIM_STAGES:
         objs, scs = solid_cells(prog, cells, arc, stage)
         lines = ["obj " + " ".join(str(v) for v in o) for o in objs]
         lines += [f"cell {c} {r} {k1} {k2} {len(ps)}" for c, r, k1, k2, ps in scs]

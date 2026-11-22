@@ -809,7 +809,7 @@ SDR_RIX:   equ 96              ; PAL_RAM + SDR_RIX (C960h): each map row's first
 SDR_OBJ:   equ SDR_RIX+96      ;   the objects (SO_LEN bytes each: the blob's SO_ROM, then their own state),
 SDR_MSK:   equ SDR_OBJ+SD_MAX*16 ;   each map row's objects whose ground box meets it (a word: bit k)
 SO_TYPE:   equ 0               ; an object: its type,
-SO_KIND:   equ 1               ;   kind (0 a crate or a drum, 1 a pickup, 2 a bar),
+SO_KIND:   equ 1               ;   kind (0 a crate or a drum, 1 a pickup, 2 a bar, 3 the animated scenery: F7t1),
 SO_NEXT:   equ 2               ;   what it becomes (a crate's pickup, FFh none; a bar: its last frame),
 SO_GW:     equ 3               ;   its ground box's half width and height (a bar's by its frame),
 SO_GH:     equ 4
@@ -818,7 +818,7 @@ SO_Y:      equ 7
 SO_PTS:    equ 9               ;   its points (a BCD word),
 SO_ROM:    equ 11              ;   (the blob's part)
 SO_MP:     equ 11              ;   the state its cells take in the map's words (msx/ramx.asm sd_hook),
-SO_T:      equ 12              ;   a bar's ticks since it dropped,
+SO_T:      equ 12              ;   a bar's ticks since it dropped (kind 3: its ticks to its next frame),
 SO_HP:     equ 13              ;   a bar's energy,
 SO_HIT:    equ 14              ;   1: this punch has hit it,
 SO_HID:    equ 15              ;   a bar killed: its ticks hidden (its ground stays)
