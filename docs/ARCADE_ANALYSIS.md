@@ -197,6 +197,10 @@ The title screen's text, which is the credit line the port must keep:
   - word 2: bits 15-12 palette, bit 11 flash, bits 8-0 X.
 
   A cell sits at x = 240 − X − 16·column, y = 240 − Y − 16·row.
+  That y is the bitmap's line; MAME's frames (snapshots) show lines 8..247, so a cell's row in a captured frame
+  is y − 8. Verified 2026-11-22 (F6f): tools/msxbonus.py placed the bonus round's objects with the frame's
+  mapping and drew every one of them 8 lines below MAME's (the floor targets, the plates and the window figures
+  fit MAME's snapshots at 0, −8; the crosshair's line on line 191 against 183).
 - **Tile maps** (`decbac06.cpp`): one word per tile, with bits 15-12 the palette and bits 11-0 the
   tile.
   - Control register 0 bit 0 selects 8×8 tiles; register 3 is the shape (0 = 4×1, 1 = 2×2,
