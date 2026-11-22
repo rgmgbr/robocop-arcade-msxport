@@ -4953,3 +4953,13 @@ main. The cadence's rule is kept.
   - then the sniper's fireball, the slab's home, the explosions' count, and the clear's sprites;
   - the audit, then test120.
   - The structural speed items come after, measured on the whole map.
+
+**The user's report on test119 (2026-11-21).**
+- **Their words:** "o mapa de bonus ainda continua com um pequeno bug que deve ser corrigido, os alvos do meio estao
+  desalinhados. estao aparecendo fora do frame. fora isso está perfeito"; map 4 not yet tested to its end.
+- **The main thread's reading, restated to the user:**
+  - The window figures (the targets that rise in the back wall's three windows) show out of their windows' frames.
+  - The plates and the floor targets are right.
+- **The gate has no row for the bonus round,** and F6d checked the figures against the port's own model, so the fault
+  escaped.
+- **Next:** F6f (build/archive/m2/f6/BRIEF_f6f.md), right after F7t1, before every other step; then test120.
