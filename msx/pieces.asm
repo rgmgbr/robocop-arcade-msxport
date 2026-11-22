@@ -1560,11 +1560,12 @@ pgs3:
 
 pq_obox:                        ; (F8a3; pq_own, after pq_near) the owner's rows in the near pieces' band: their
         push iy                 ; box (the first lines' least and most distance T0, T1; the x bytes' least and
-        exx                     ; most X0, X1: the second set's B, C, D, E in the pass, then the row's buffer)
-        ld bc,0FF00h            ; against each near piece's opaque spans on the lines it covers. NC: it misses
-        ld de,0FF00h            ; them all, so no row of it is masked (map 3's flights: boxes 176 x 160 opaque on
-        exx                     ; a diagonal band; F8a2's profile: the time went to the rows tested, most of them
-        ld a,(PCR+PC_VREF)      ; met where the piece is clear). (The second set: scratch, as in en_rows)
+        ld iy,(PCR+PC_BUFP)     ; most X0, X1, in the row's buffer) against each near piece's opaque spans on
+        ld (iy+0),0FFh          ; the lines it covers. NC: it misses them all, so no row of it is masked (map 3's
+        ld (iy+1),0             ; flights: boxes 176 x 160 opaque on a diagonal band; F8a2's profile: the time
+        ld (iy+2),0FFh          ; went to the rows tested, most of them met where the piece is clear). (Not the
+        ld (iy+3),0             ; second register set: the V9938's picture keeps it, map 2 parted on the Expert)
+        ld a,(PCR+PC_VREF)
         dec a
         ld c,a
         ld hl,(PCR+PC_NB0)
@@ -1579,43 +1580,31 @@ pob1:
         jr c,pob4
         cp d
         jr nc,pob4
-        exx
-        cp b
+        cp (iy+0)
         jr nc,pob2
-        ld b,a
+        ld (iy+0),a
 pob2:
-        cp c
+        cp (iy+1)
         jr c,pob3
-        ld c,a
+        ld (iy+1),a
 pob3:
-        exx
         inc l
         ld a,(hl)
         dec l
-        exx
-        cp d
+        cp (iy+2)
         jr nc,pob3a
-        ld d,a
+        ld (iy+2),a
 pob3a:
-        cp e
-        jr c,pob3b
-        ld e,a
-pob3b:
-        exx
+        cp (iy+3)
+        jr c,pob4
+        ld (iy+3),a
 pob4:
         ld a,l                  ; (sat_buf: a page)
         add a,4
         ld l,a
         djnz pob1
-        exx
-        ld iy,(PCR+PC_BUFP)
-        ld (iy+0),b
-        ld (iy+1),c
-        ld (iy+2),d
-        ld (iy+3),e
-        ld a,c
-        cp b
-        exx
+        ld a,(iy+1)
+        cp (iy+0)
         jp c,pob_out            ; (no row in the band)
         ld a,(PCR+PC_NEAR)
         ld ix,PCR+PC_VIEW
@@ -1974,7 +1963,8 @@ pw5:
         ld d,0
         ld ix,PCR+PC_VIEW
         add ix,de
-        call pq_strips          ; DE -> the left column's keep bytes, IX -> the right's
+        call pq_meet            ; (F8a3: its PC_DX, PC_M0, PC_RN again: a piece after it may have been met
+        call pq_strips          ; where it is clear, pq_mspn) DE -> the left column's keep bytes, IX -> the right's
         ld a,1
         call pq_cset
         push de
