@@ -36,7 +36,7 @@ BINS = (("code", None), ("far", "FAR_BANK"), ("far2", "FAR2_BANK"), ("far3", "FA
     (b, b.upper() + "_BANK") for b in FAR_OPT) + (("ram2", "RAM2_BANK"), (RAMX, "RAM2_BANK"), ("snd", "SND_BANK"))
 # the map each scene shows (tools/gate/gate.tcl gt_keys, gt_clears; the same-logic scenes by their round)
 SCENE_MAP = {"m1": 1, "m2": 2, "m2s": 2, "m2b": 2, "m2k": 2, "m2g": 2, "m2kr": 2, "m3": 3, "m3b": 3, "m3s": 3, "m3t": 3,
-             "m5": 5, "m5b": 5, "m5t": 5}
+             "m5": 5, "m5b": 5, "m5c": 5, "m5t": 5, "m5j": 5}
 
 
 class GateError(Exception):

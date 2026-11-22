@@ -23,9 +23,9 @@ IMG := $(BUILD)/arcade
 # (build/msx is the iCloud-synced folder for the files sent to the user: candidates only.)
 # The stage's still objects (tools/levelprops.py: stage 1's police car; a layer for each VDP) go into its tiles.
 # This is stage 1's rule (its palette fitted and frozen); maps 2-7 are converted by m27level, below.
-# (F7u) map 5 is shown under stage 1's palette (the set st1, tools/convsets.py; tools/mkrom.py loads no palette
-# of its) until its own step: its scenery and police car are converted against stage1.pal (map 3's too, here,
-# though since F8a the ROM shows map 3 from m27level under its own palette: M27MAPS).
+# (F7u) maps 3 and 5 were shown under stage 1's palette (the set st1) until their own steps; this rule still
+# converts them against stage1.pal, but the ROM shows both from m27level under their own palettes (M27MAPS:
+# map 3 since F8a, map 5 since F10a).
 msxlevel: level
 	$(VPYTHON) -I tools/levelprops.py "$(SET)" $(IMG)/maincpu.bin $(LEVEL_DUMP)/frame_pal.bin \
 		$(LEVEL_DUMP)/frame_palx.bin $(STAGE) $(BUILD)/level/stage$(STAGE)_joined.png \
@@ -208,7 +208,7 @@ LAB ?=
 # comma list: their scenery from build/conv/m27 under their own palette (`make m27level STAGE=N`), RoboCop's
 # delta, the gunman's atlases, the explosion, the grenade and the bike's colours (`make m27`: tools/mkrom.py
 # --m27, msx/far4.asm x_map_set); the others show stage 1's set and palette until their own step
-M27MAPS ?= 2,4,3
+M27MAPS ?= 2,4,3,5
 # The maps whose enemies' pictures come from the blob EN2 (tools/mkrom.py --en2: st_tab's st_ebank;
 # F5a a5), and the blob (tools/msxenemies.py --en2): the maps that show maps 2-7's set
 EN2MAPS ?= $(M27MAPS)
@@ -240,7 +240,8 @@ ending: images
 
 # (ROOM1, INT2) The far banks in order: FAR15 is F13b's (BEST PLAYERS); FAR16 and FAR17 kept as `--far -` (map 4's
 # leftovers, map 3) until those steps merge; FAR18 (the sprite budget, the play-field objects' job, map 1's ITEM marker) and FAR19 (cold
-# code) go after the blobs (tools/mkrom.py: the banks past the sound's bank 3Fh)
+# code) go after the blobs; FAR20-FAR23 kept as `--far -` (ROOM1's splits, maps 6, 7, 5); FAR24 (F7t2c: map 4's second
+# leftovers, msx/far24.asm) (tools/mkrom.py: the banks past the sound's bank 3Fh)
 rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx front film msxbonus talk mapinfo ending
 	@mkdir -p $(BUILD)/rom
 	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin DB28 --inc $(BUILD)/rom/spawn1.inc --diff $(DIFF)
@@ -257,7 +258,7 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx fron
 		--blob GN=$(BUILD)/conv/gren.bin \
 		--blob BIKE=$(BUILD)/conv/bike.bin \
 		--blob SPN=$(BUILD)/rom/spawn1.bin \
-		--ram2 msx/ram2.asm --ramx msx/ramx.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --far msx/far4.asm --far msx/far5.asm --far msx/far6.asm --far msx/far7.asm --far msx/far8.asm --far msx/far9.asm --far msx/far10.asm --far msx/far11.asm --far msx/far12.asm --far msx/far13.asm --far msx/far14.asm --far msx/far15.asm --far msx/far16.asm --far - --far msx/far18.asm --far msx/far19.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
+		--ram2 msx/ram2.asm --ramx msx/ramx.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --far msx/far4.asm --far msx/far5.asm --far msx/far6.asm --far msx/far7.asm --far msx/far8.asm --far msx/far9.asm --far msx/far10.asm --far msx/far11.asm --far msx/far12.asm --far msx/far13.asm --far msx/far14.asm --far msx/far15.asm --far msx/far16.asm --far - --far msx/far18.asm --far msx/far19.asm --far - --far - --far - --far - --far msx/far24.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
 		--blobhi TITLE=$(BUILD)/conv/title.bin --blobhi STORY=$(BUILD)/conv/story.bin \
 		--blobhi BPP=$(BUILD)/conv/bp_pic.bin --blobhi BPD=$(BUILD)/conv/bp_data.bin \
 		--blobhi FILM1=$(BUILD)/conv/film1.bin --blobhi FILM2=$(BUILD)/conv/film2.bin \
