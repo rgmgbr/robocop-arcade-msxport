@@ -163,7 +163,7 @@ x_ty_spawn:                     ; (en_spawn's end, IX -> its record at 8000h, B 
 ; --- type $01 on map 2's rules (F5's b1; docs/F5_DESIGN.md 7.5; MAP2_TRUTH.md 4.3, 7.6): o1_maps by map
 ; 1-7 (1: o1_new; maps 3 and 5 keep stage 1's ways until their own steps)
 o1_maps:
-        db 0, 1, 0, 1, 0, 0, 0          ; (F7a: map 4 on map 2's rules)
+        db 0, 1, 0, 1, 1, 0, 0          ; (F7a: map 4 on map 2's rules; F10a: map 5)
 x_ty_o1s:                       ; (en_spawn, IX -> its record at 8000h) a first action FFh (a doorway, +$18)
         ld a,(o1_new)           ; with its wait (+$1A's low byte, +$1B) as its action and ticks
         or a

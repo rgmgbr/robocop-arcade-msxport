@@ -313,9 +313,11 @@ def main(argv: list[str]) -> int:
         VIEW_Y = ram_w("cam_y") - 256 + ram_b("st_viewy")
     vert = "st_flags" in lab and bool(ram_b("st_flags") & 1)
     split, split_bad = None, []                 # (cf4b: a second sprite table from the switch's line on: the
+    if regs[5] not in (0xD7, 0xDF) or regs[11] != 3:    # (HF1) the tables are the registers', never assumed: R#5
+        split_bad.append(f"R#5 {regs[5]:02X} R#11 {regs[11]:02X}: not a sprite set's table A (D7h, DFh; R#11 3)")
     if "CUR_SW" in lab and ram_b("CUR_SW"):     # band's lines must show the same sprites in both tables)
         s = ((ram_b("CUR_SW") + 2 - regs[23]) & 255)
-        r5b = ram_b("CUR_R5") ^ 0x28
+        r5b = regs[5] ^ 0x28                    # (HF1: table B from the register, not from RAM's CUR_R5)
         if regs[5] != ram_b("CUR_R5"):
             split_bad.append(f"R#5 {regs[5]:02X} is not table A's {ram_b('CUR_R5'):02X}")
         band = split_band(vram, regs, s, r5b)

@@ -109,10 +109,8 @@ tpa_view:
         call pq_anym
         ret z
 pqm_go:
-        ld hl,-PF_LEN           ; (the frame on the stack, PC_BUFP: a row's buffer, 32 bytes, then one piece's
-        add hl,sp               ; strip bases, PF_*)
-        ld sp,hl
-        ld (PCR+PC_BUFP),hl
+        ld hl,PC_FRM            ; (the frame, PC_BUFP: a row's buffer, 32 bytes, then one piece's strip bases,
+        ld (PCR+PC_BUFP),hl     ; PF_*; HF1: in KBUF's end, msx/ram.inc PC_FRM, no longer on the stack)
         ld de,PF_MB             ; (F8a: the blob's bank, mapped since pc_tab's)
         add hl,de
         ld a,(sh_8)
@@ -138,11 +136,10 @@ tpa_blk1:
 tpb_blk2:
         call pq_blk
 tpa_blk2:
-        call pq_van             ; (b6j) map 2's van over a passenger on its way out
-        ld hl,PF_LEN
-        add hl,sp
-        ld sp,hl
-        ret
+        jp pq_van               ; (b6j) map 2's van over a passenger on its way out
+        if PC_FRM+PF_LEN > 0F55Dh
+        error "msx/pieces.asm: the frame (PC_FRM, PF_LEN) past KBUF's end"
+        endif
 
 pq_van:                         ; (b6j, VN-20; MAP2_TRUTH.md 7.7, 7.8) a passenger on its way out of the van (the street
         ld a,(st_bbank)         ; slot, its ticks 1-16: VN_WO 25-9 at the picture, msx/van.asm x_vb_run) is drawn under
