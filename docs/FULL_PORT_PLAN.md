@@ -5035,3 +5035,18 @@ arcade's (the user's report on test119).
   | F6f | 92 | 0.120M | 0.38M | 13.2M |
 
 - **Next:** test120, built and checked by a small step (T120), with TAG=120 and CAD=3,8,4,2,2 as test119.
+
+**T120 held back, T120b launched (2026-11-22, the main thread).**
+- **T120's check:** T120 built test120 and passed every check (49 calls, 0.063M output, 5.2M cache reads).
+- **What the main thread found:**
+  - The ROM had 6 used banks fewer than test119's.
+  - Its rom.inc showed EN2_BANKS 10 and EN2_ENTRIES 20, against 11 and 21.
+- **The cause:** T120's tree was copied from MAIN/build, whose conv/m27/enemies2.* predate F7h4. So $29, the arrest's
+  man, was missing.
+  - A hash of every file against test119's tree differs only there and in conv/bonus/* (F6f's, expected).
+  - checkframe passed the arrest because it reads the ROM's own data.
+- **The rule now** (build/archive/m2/AGENT_RULES.md, "## Build trees"):
+  - never seed converted data from MAIN/build;
+  - regenerate it with make;
+  - diff rom.inc against the last sent build before a ROM leaves a step.
+- **T120b:** it rebuilds test120 with the regenerated EN2 and checks $29's picture decoded from VRAM.
