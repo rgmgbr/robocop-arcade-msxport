@@ -14,7 +14,10 @@ user's rule (tools/look67.py match: CIELAB, hue weighed, lightness guarded), as 
 
 Outputs in <out dir>:
 - cagepic.inc (msx/far21.asm includes it): CGP_W, CGP_H and cg_pic: 80 rows of 16 bytes (32 px, 4 bpp, the left
-  pixel in the high nibble), entry 0 where the arcade has pen 0 (the job draws it LMMM TIMP);
+  pixel in the high nibble), entry 0 where the arcade has pen 0; CGP_N and cg_pcs: the picture's pixels as CGP_N
+  rectangles (row, rows, column, columns) that cover them and no pen 0 (the full-height columns, then the rows full
+  between them), which the job draws LMMM TIMP one by one: 908 pixels instead of 2,560 (the whole picture's one
+  rectangle when no such cover exists);
 - cage.npz: the 80 x 32 picture as map 6's entries (0: none) and its anchor (dx -15, dy -79), for tools/checkframe.py;
 - cage.png: the arcade's picture beside the MSX's, x4.
 usage: msxcage.py <set.zip> <frame_pal.bin> <frame_palx.bin> <stage6.pal> <out dir>
@@ -29,6 +32,33 @@ from enemy_frames import render  # noqa: E402
 from levelmap import palette  # noqa: E402
 import look67  # noqa: E402
 from msxprops67 import CAGE  # noqa: E402
+
+
+def pieces(m: np.ndarray) -> list:
+    """Rectangles (row, rows, column, columns) covering exactly the True pixels of m: its full-height column runs,
+    then for the other columns the row runs full across each of their column runs; [whole] when that misses."""
+    h, w = m.shape
+
+    def runs(v):
+        out, k = [], 0
+        while k < len(v):
+            if v[k]:
+                j = k
+                while j < len(v) and v[j]:
+                    j += 1
+                out.append((k, j - k))
+                k = j
+            else:
+                k += 1
+        return out
+    full = m.all(axis=0)
+    rects = [(0, h, c, n) for c, n in runs(full)]
+    for c, n in runs(~full):
+        rects += [(r, k, c, n) for r, k in runs(m[:, c:c + n].all(axis=1))]
+    cover = np.zeros_like(m)
+    for r, k, c, n in rects:
+        cover[r:r + k, c:c + n] = True
+    return rects if (cover == m).all() else [(0, h, 0, w)]
 
 
 def main(argv):
@@ -53,6 +83,9 @@ def main(argv):
              "cg_pic:"]
     for r in range(80):
         lines.append("        db " + ",".join(str(int(pic[r, 2 * i]) << 4 | int(pic[r, 2 * i + 1])) for i in range(16)))
+    pcs = pieces(pic > 0)
+    lines += [f"CGP_N:     equ {len(pcs)}               ; the rectangles of its pixels (row, rows, column, columns)", "cg_pcs:"]
+    lines += [f"        db {r},{k},{c},{n}" for r, k, c, n in pcs]
     (out / "cagepic.inc").write_text("\n".join(lines) + "\n")
     np.savez(out / "cage.npz", pic=pic, dx=-15, dy=-79)
     a = look67.arc_rgb(virt, arc)
@@ -60,7 +93,8 @@ def main(argv):
     both = np.concatenate([a, np.full((80, 4, 3), 40, np.uint8), m], 1)
     Image.fromarray(both).resize((both.shape[1] * 4, 80 * 4), Image.NEAREST).save(out / "cage.png")
     used = sorted(set(virt[virt > 0].tolist()))
-    print(f"cage: 32 x 80, {int((pic > 0).sum())} pixels drawn, pens {[v & 15 for v in used]} -> entries "
+    print(f"cage: 32 x 80, {int((pic > 0).sum())} pixels drawn in {len(pcs)} rectangles "
+          f"({sum(k * n for _, k, _, n in pcs)} px), pens {[v & 15 for v in used]} -> entries "
           f"{[int(ent[v]) for v in used]}")
 
 
