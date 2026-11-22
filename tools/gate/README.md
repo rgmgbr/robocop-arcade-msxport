@@ -112,6 +112,37 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   maps.json made by `make mapinfo` (the camera's locks and lifts), maps 3 and 5 against stage1.pal with their police
   car; the new cadence (a tick per 2 VBLs, the odd VBL carried). Against ref_f7s3 (made from a stale tree): 23 PASS,
   3 FAIL (speed, holds, stops: the cadence), 4 parted at known VDP gates (bm_on); every frame exact.
+  `ref_room1_omsx22.tsv`: ROOM1's build (f7t3a merged, its presses in lab 85 only; whole modules into FAR18 and FAR19,
+  msx/isr.asm fx_far; game_a1.rom ad22dd0813a3b30b..., its cheat build 089c2c35..., openMSX 22.0;
+  build/archive/m2/room/room1.md, run build/room1/gate), from a tree regenerated with make. Against ref_f8s: every
+  picture exact but g_m1_069.1 (a dump at a new game's start after map 1's game over, in both builds); speed, holds
+  and stops on courses that drift with f7t3a's merge (its own build: build/room1/gate_s1); x_ch's step 5 takes a
+  passing st_map 0 between map 5 and the ending for the title (f7t3a's merge, not ROOM1's moves). Same logic against
+  main differs from tick 1 at f7t3a's moved RAM (H_BLK, the solids' tables from CB36h); against f7t3a's merge (gate_s1) the
+  same apart from known VDP gates and map 2's PCR keys (the sprite sets' cache), the pace -0.71 % to +0.64 %.
+  `ref_int2_omsx22.tsv`: INT2's build (ROOM1 merged with F13b's FAR15, BEST PLAYERS; game_a1.rom af86e837cf4eb11a...,
+  its cheat build 05d3c2d95b02679a..., openMSX 22.0; build/archive/m2/int/int2.md, run build/int2/gate), from a tree
+  regenerated with make. Against ref_room1: every picture exact, the front byte for byte; speed, holds and stops on
+  courses that drift (F13b's play time counts at every VBL in the ISR, about 120 T); same logic against ROOM1's build
+  parts at known VDP gates, e_n5 at the field objects' slot wait (fo_busy, fo_pic) with an enemy's bytes in the same
+  tick, map 2's PCR keys as ROOM1's. cheat.tcl's step 5 waits for st_map 0 held 4 s with front_mode not 4 (the
+  ending's name entry).
+  `ref_int3_omsx22.tsv`: INT3's build (F8a6 merged into INT2's main: map 3 under its own palette, its stair flights
+  in front through pieces.asm's masks; game_a1.rom e85b91baa30faf7c..., its cheat build 27c57723802458fc..., openMSX
+  22.0; build/archive/m2/int/int3.md, run build/int3/gate), from a tree regenerated with make. Against ref_int2: every
+  picture exact (map 3's under its own set), the front byte for byte, the palette by map clean; map 3's pace 10-13 %
+  lower (its set and the masks); same logic: map 3 differs from tick 1 at ms_set (its own set), map 2 at its PCR keys,
+  map 1 parts at bm_on. Map 1's ticks run up to 0.05 ms apart from tick 3 on, with its code unchanged (FAR2's code 26
+  bytes lower): open, so map 1's speed, holds and stops rows drift (INT2's base ROM still gives ref_int2's numbers).
+  `ref_f8s_omsx22.tsv`: the build of F8s on main's 7d5d6c3 (the sprite table's fix: RoboCop's rows off the plane take
+  no entry; game_a1.rom e7534acdb749a282..., openMSX 22.0; build/archive/m2/f8/f8s.md, run build/f8s), from a tree
+  regenerated with make. Against ref_int1: every picture exact; e_n1, x_n1 and e_n2 parted at bm_on only; speed, holds
+  and stops on courses where the scripted walks drift 2 px apart from 24-36 s into map 1 (his edge rows cost less).
+  `ref_int1_omsx22.tsv`: the integration gate INT1 on main's cdbc5a9 (F7u, the rollers of F7t1d, the ending of F13a;
+  game_a1.rom ae12281d9f550795..., its cheat build 6dd8fde24e1df164..., openMSX 22.0; build/archive/m2/int/int1.md, run
+  build/int1/gate), from a tree regenerated with make. Against ref_f7u: 24 PASS, 3 FAIL (map 3's speed, holds and stops,
+  on courses parted in map 2 at 36.66 s by FAR6's solids timing), 3 parted at known VDP gates (bm_on 345/355, sl_blk
+  246); every frame exact, the front byte for byte.
   `ref_f7j_omsx22.tsv`: main's build after F7j (d726ecc: the sniper first in map 4's street queue; game_a1.rom 99bf8966...,
   its cheat build 14460278..., openMSX 22.0; build/archive/m2/f7/f7j.md to f7j3.md, run build/f7j2/gate/out). Its
   verdict against ref_f6d was FAIL (25 PASS, 3 FAIL, 2 parted): the hooks' T-states move maps 1, 3 and 5's courses
@@ -360,7 +391,7 @@ them in the shell.
    and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
    glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_f7u_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_int3_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference

@@ -1668,7 +1668,9 @@ spawned just before her, under one trigger (obj_spawn, REA).
     about 41 ticks a cycle (MAME: 523 to 707 and back). `obj_20` ($91F4) is the same with a 3 px a
     tick climb and no sound (not in maps 3-4);
   - armoured, energy 1; touch box (0, -4, 8, 4) at its bottom's middle: RoboCop -20, knock-back 32;
-    killed, an explosion, 500 points;
+    killed, one explosion (death script $50FE: F2,1 FF) and **1,000 points** (F7t1e, REA: score code $21 + $30,
+    $1DBA + 4 x $51 = $1EFE: 00001000h; 500 was wrong); its hit box is the same ($D334 -> $D11C -> $D120), weapon 0
+    and 1 shots spent on it with $1D (sound class $4C90 + $21 = 2);
   - drawn by $9332 through `obj_draw_clip` ($7ED0: obj_draw with an unsigned dy, the pieces above the
     view skipped): one 32 x 240 frame, the magnet ($6A2/$6A3, 32 x 16) under one chain cell ($6A4, 6
     px wide) repeated 14 times (tools/enemy_frames.py reads dy signed: wrong for this type).
@@ -2109,3 +2111,10 @@ its maker's), palette 4, list 4 (the front), sound $25.
   - ED-209's type-5 shells look like the turrets' red streaks ($38992), not growing fireballs (the
     ledger's ED-209 entry contradicted: to recheck on an ED-209 capture).
   - (Settled 2026-11-13: the Difficulty table, "Shared tables and rules" above.)
+
+**Map 4's magnet $21, run time (F7t1b, 2026-11-22; MAME tools/mameobjtrace.lua and tools/mamewalk.lua, V).** Record 3
+(x 487): the drop starts at its spawn (y 511), 17 ticks at +12 (to 715), then 26 ticks at -8 (to 507), then 17 down
+(to 711) and 25 up (to 511): a 43 + 42 tick cycle, y mod 8 always 3 or 7. Sound $12 ($932C) at each drop's start.
++$27 is 3 down, 1 up. Its records' +$28 is 1, and the shown sprite list puts its cells $6A2-$6A4 before RoboCop's:
+it is behind him. The rollers $1B (v1, x 567): frames 1, 2, 3, 4 in turn, a step every 5 logic ticks (once 6 in
+the walk), the first at its spawn's tick.

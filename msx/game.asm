@@ -77,9 +77,9 @@ restart:                        ; (A = cpu_r8 + 2 x the front's mode: 0 the attr
         call mapa
         ld a,b
         call rs_clr
-        ld a,FAR4_BANK          ; (the VDP's ID: msx/cold_far.asm x_vdp_detect, FAR4 since room r2)
+        ld a,FAR19_BANK          ; (the VDP's ID: msx/cold_far.asm x_vdp_detect, FAR4 since room r2)
         call mapa
-        call vdp_det4
+        call vdp_det19
         ld a,(front_mode)       ; (the next round: no attract, no title)
         cp 2
         jr z,rs_round

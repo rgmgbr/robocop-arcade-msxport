@@ -25,6 +25,8 @@ holds; the converters read this module in their --m27 mode. Nothing here comes f
 - BIKE_REMAP: the motorcycle's VDP pictures are stage 1's, recoloured while loading (tools/msxbike.py).
 
 usage: m27.py pal <map 2-7> <out .pal>   the map's palette as a file (V9938 format: R << 4 | B, G)
+       m27.py opt <map> <a|b> <out .pal> [N=RGB ...]   a candidate as a file, for previews: a the chosen
+                                         palette, b the other (OPTIONS), entries N overridden
        m27.py show                       the palettes with their status
 """
 from __future__ import annotations
@@ -270,6 +272,20 @@ def main(argv: list[str]) -> int:
         out.write_bytes(pal_bytes(int(argv[2])))
         print(f"{out}: map {argv[2]}'s palette ({STATUS[int(argv[2])]}): {PALETTES[int(argv[2])]}")
         return 0
+    if len(argv) >= 5 and argv[1] == "opt" and argv[3] in ("a", "b"):
+        n, out = int(argv[2]), Path(argv[4])
+        table = PALETTES if argv[3] == "a" else OPTIONS
+        if n not in table:
+            raise SystemExit(f"map {n}: no candidate {argv[3]} (tools/m27.py PALETTES, OPTIONS)")
+        cols = parse(table[n])
+        for o in argv[5:]:
+            e, _, v = o.partition("=")
+            cols[int(e)] = parse(" ".join([v] * 16))[0]
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(to_bytes(cols))
+        print(f"{out}: map {n}'s candidate {argv[3]}{' with ' + ' '.join(argv[5:]) if argv[5:] else ''}: "
+              + " ".join("".join(map(str, c)) for c in cols))
+        return 0
     if len(argv) == 2 and argv[1] == "show":
         for n, text in PALETTES.items():
             print(f"map {n} ({STATUS[n]}): {text}")
@@ -277,7 +293,7 @@ def main(argv: list[str]) -> int:
             print(f"map {n}, the other candidate: {text}")
         print("the core: " + " ".join(f"{e}:{c}" for e, c in CORE.items()))
         return 0
-    print("\n".join(__doc__.strip().splitlines()[-2:]), file=sys.stderr)
+    print("\n".join(__doc__.strip().splitlines()[-4:]), file=sys.stderr)
     return 2
 
 

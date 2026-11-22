@@ -221,11 +221,13 @@ fg_next:                        ; the next round (round_table): round 3's bonus 
         ld a,(st_round)
         cp 3
         jr nz,fg_next
+fgn_b:
         ld a,3
         jr fgn_go
 fgn0:
         dec a
-        cp 8
+        cp 8                    ; (F13a) map 8, round 10: the ending (msx/far13.asm), in the front's mode 3 too
+        jr z,fgn_b
         jr nc,fg_next
         ld e,a                  ; (st_tab's columns 0: not converted yet)
         ld d,0
@@ -290,9 +292,11 @@ fg_over:                        ; no life left. The arcade (one life, continues 
         ld de,VIEW_Y
         xor a
         call txt_draw
-        ld b,240
-        call fx_waitn
-        jp fx_restart
+        ld b,240                ; (F13b) then the record if the score is at least the tenth's, its name entry
+        call fx_waitn           ; and the title, or the title (msx/far15.asm bt_over: the arcade's $3CA2)
+        ld a,FAR15_BANK
+        ld hl,bt_over
+        jp kb_map
 
 ; --- PLAYER 1 READY? and the shutter's opening. The arcade (build/mame/startfx, its frames from
 ; power-on with the coin at 200 and the start at 260): READY? shown 777-849, black, the stage's clock

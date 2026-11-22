@@ -930,8 +930,8 @@ en_death:                       ; obj_step6: it stands where it fell (a bounce s
         ld a,(en_dtick)
         or a
         jr nz,ed_dec
-        ld hl,ed_first4         ; (a pose's start: at the first its cry, type $01 on the street $48, else
-        call f4_jp              ; $49, $02 $49; type $01 off the street a falling type $02: msx/cold_far.asm
+        ld hl,ed_first19         ; (a pose's start: at the first its cry, type $01 on the street $48, else
+        call cold_jp              ; $49, $02 $49; type $01 off the street a falling type $02: msx/cold_far.asm
         ld a,(en_dstep)         ; x_ed_first, FAR4, room r2)
         add a,a
         ld e,a
@@ -1400,8 +1400,8 @@ sp_rec:                         ; A = a record: IX -> it (the map's list, SPN or
         ret
 
 en_spawn:                       ; A = a record (bit 7: a gunman's replacement): the enemy from it in the
-        ld hl,en_spawn4         ; working slot (obj_spawn $2822: the object from zero, then the record's
-        call f4_jp              ; fields, frame 1: msx/cold_far.asm x_en_spawn, FAR4, room r2; IX -> the
+        ld hl,en_spawn19         ; working slot (obj_spawn $2822: the object from zero, then the record's
+        call cold_jp              ; fields, frame 1: msx/cold_far.asm x_en_spawn, FAR4, room r2; IX -> the
                                 ; record at 8000h), then its type's hooks
         ld a,(st_bbank)         ; (F5's b6) in a boss's fight: a child placed from it (vb_spawn)
         or a
