@@ -4501,6 +4501,27 @@ after the bonus round (108.4-149.4 s, as F6c's), and the R800's split in the tur
 VDP ticks later than the reference (tolerance 12; the split in every frame), while main's test116 matches the
 reference there: caused by F6d's build, mechanism not found; for the main thread to judge before a merge.
 
+**F6f (2026-11-22): the bonus round's window figures in their windows (branch f6f; report
+build/archive/m2/f6/f6f.md).** The user's report on test119: "os alvos do meio estao desalinhados. estao aparecendo
+fora do frame". Measured against MAME 0.289 (a round with the crosshair parked, every figure frame in the three
+windows), the MSX drew each window figure 8 lines below the arcade's: frames 0-3 on lines 118-121, 114-121, 110-120
+and 106-120 against MAME's 109-113, 106-113, 102-113 and 98-113, under the windows' lower frames. The cause:
+tools/msxbonus.py maps the poses' rows (tools/obj_frames.py, the MXC06's, from the bitmap's line 0) with the screen's
+DY 16, while MAME's frame, the screen's source, starts at the bitmap's line 8. Every object of the round (the floor
+targets, the plates, the figures, the crosshair and the lock box) is 8 lines lower than the arcade's against the
+screen; only the windows' frames show it. The fix keeps the plates and the floor targets as they are (the brief, the
+user's "fora isso esta perfeito"): the figures' records bt_rec2 carry y - 8 (WIN_DY, 122 for 130), so their
+pictures, their bursts and their hit boxes move together to the arcade's places, and the crosshair, 8 lines low as
+the rest, locks them where they show, on the arcade's lines. The ROM differs in 3 bytes of FAR9. Checks (openMSX
+22.0, random power-on RAM, the cheat ROM, the course forced): each figure frame on MAME's lines in every window on
+the Expert, the HB-F1XDJ, the FS-A1GT and the C-BIOS MSX2+; every dump exact against the RAM's targets (F6d's
+check, 1,516-2,005 targets a machine, 0 differ); against the base's same course, the shown pages equal outside the
+windows (205-255 pairs a machine, 0 pixels) and the targets 3-14 equal on all four; a bot locking and hitting the
+figures (HB-F1XDJ): the lock box and the burst in the window. tests/test_bonus_windows.py holds MAME's table (each
+figure frame's lines and columns) and fails on the base's tables. Open for the user: the plates, the floor targets,
+the crosshair and the lock box stay 8 lines below the arcade's (a global fix: the objects' DY 24 in msxbonus.py
+and far9.asm).
+
 **F7j (2026-11-19): map 4's street queue, the rifle sniper first** (build/archive/m2/f7/f7j.md).
 - **The cause (V, main's code: its cheat lab ROM is game_test93_cheat.rom byte for byte; four machines, the same walk):**
   the street queue holds SP_WAIT 8 and drops its oldest when full. While the junk slabs 21 and 22 held the street slot,
@@ -4976,3 +4997,96 @@ main. The cadence's rule is kept.
   (Expert 270, HB-F1XDJ 189, FS-A1GT 345, C-BIOS MSX2+ 189). The gate against ref_f7s3: FAIL, 23 PASS, 3 FAIL, 4 parted.
   The partings are all at known VDP gates (e_n2, x_n2 bm_on; e_n3 sl_blk; x_n5 a field slot), and the FAILs
   compare parted courses. Reference candidate: build/f7t1/gate/ref_candidate.tsv.
+
+**The user's report on test119 (2026-11-21).**
+- **Their words:** "o mapa de bonus ainda continua com um pequeno bug que deve ser corrigido, os alvos do meio estao
+  desalinhados. estao aparecendo fora do frame. fora isso está perfeito"; map 4 not yet tested to its end.
+- **The main thread's reading, restated to the user:**
+  - The window figures (the targets that rise in the back wall's three windows) show out of their windows' frames.
+  - The plates and the floor targets are right.
+- **The gate has no row for the bonus round,** and F6d checked the figures against the port's own model, so the fault
+  escaped.
+- **Next:** F6f (build/archive/m2/f6/BRIEF_f6f.md), right after F7t1, before every other step; then test120.
+
+**F7t1 ENDED, not merged (2026-11-21, the main thread's review).** The branch f7t1 is at ac2ab02
+(build/archive/m2/f7/f7t1.md).
+- **$1B, the rollers, is built, but its merge waits for one check.**
+  - Its gate is FAIL (23 PASS, 3 FAIL, 4 parted), judged: the frames are exact, the partings come at known VDP gates,
+    and the FAILs are the courses after them.
+  - Its dumps are exact on four machines.
+  - That the rollers turn on screen is only inferred, since no dump's state was decoded. checkframe's model was
+    extended with the game's own rule, so exact frames do not show it ("verify the verifier").
+  - B4DIE_AT and B4TAB_AT moved 3 bytes for the new jump entry. far10.asm's asserts hold them, so that is safe.
+  - x_an10 returns at once on maps without the rollers (cr_jk+1 zero).
+- **$21, the magnet, is researched but not built.**
+  - The arcade draws a cylinder whose shading varies across its width.
+  - As sprites (one colour a line), it becomes two flat greys (previews/f7t1_magnet_proposal.png). Sprites cannot
+    show a horizontal gradient at any count.
+  - **The main thread's decision (fidelity):** the magnet becomes a picture, either a VDP mover like the slab's or
+    tile-cache cells with its two vertical phases. Which one depends on the arcade's priority against RoboCop and on
+    the cost. The chain stays as 4-phase cells. The preview goes to the user before a test build.
+- **The real spend:**
+
+  | Step | Calls | Output | Cache writes | Cache reads |
+  |---|---|---|---|---|
+  | F7t1 | 144 | 0.146M | 1.19M | 27.4M |
+
+- **The order:**
+  1. F6f, the user's bonus report;
+  2. test120: the bonus fix, map 2's STAGE CLEAR, F7s2-F7s3;
+  3. F7t1b: the rollers' turning shown from decoded dumps, the magnet as a picture, and the merge;
+  4. F7t2, the press.
+
+**F6f MERGED (2026-11-22, the main thread's review).** The bonus round's window figures sit in their windows, as the
+arcade's (the user's report on test119).
+- **The code reviewed:** tools/msxbonus.py gives bt_rec2's y word −8 (WIN_DY), and only the window figures' records
+  carry it.
+  - Their pictures, bursts and hit boxes move together.
+  - The ROM differs from main's only in 3 bytes of FAR9.
+- **The preview checked** (build/f6f/previews/windows_top.png: MAME, before, after): the figures now sit inside the
+  windows' frames, as MAME's.
+- **The cause:** the poses' rows count from the bitmap's line 0, and MAME's captured frame from line 8. So every object
+  of the round is 8 lines lower than the arcade's: the plates, the floor targets, the crosshair and the lock box too.
+  - The user called those perfect, so they were not moved.
+  - Moving them (DY 24, far9.asm's −16s, WIN_DY 0) is a question for the user in test120's notes.
+- **The gate's gap:** tests/test_bonus_windows.py holds MAME's table of the figures' lines. A gate row that plays
+  the shooting would cost about 20-30 calls (not done).
+- **The real spend:**
+
+  | Step | Calls | Output | Cache writes | Cache reads |
+  |---|---|---|---|---|
+  | F6f | 92 | 0.120M | 0.38M | 13.2M |
+
+- **Next:** test120, built and checked by a small step (T120), with TAG=120 and CAD=3,8,4,2,2 as test119.
+
+**T120 held back, T120b launched (2026-11-22, the main thread).**
+- **T120's check:** T120 built test120 and passed every check (49 calls, 0.063M output, 5.2M cache reads).
+- **What the main thread found:**
+  - The ROM had 6 used banks fewer than test119's.
+  - Its rom.inc showed EN2_BANKS 10 and EN2_ENTRIES 20, against 11 and 21.
+- **The cause:** T120's tree was copied from MAIN/build, whose conv/m27/enemies2.* predate F7h4. So $29, the arrest's
+  man, was missing.
+  - A hash of every file against test119's tree differs only there and in conv/bonus/* (F6f's, expected).
+  - checkframe passed the arrest because it reads the ROM's own data.
+- **The rule now** (build/archive/m2/AGENT_RULES.md, "## Build trees"):
+  - never seed converted data from MAIN/build;
+  - regenerate it with make;
+  - diff rom.inc against the last sent build before a ROM leaves a step.
+- **T120b:** it rebuilds test120 with the regenerated EN2 and checks $29's picture decoded from VRAM.
+
+**test120 sent (2026-11-22).**
+- **T120b** (45 calls, 0.089M output, 5.4M cache reads) regenerated enemies2 with make.
+  - EN2 has 11 banks and 21 entries again.
+  - The conv tree equals test119's except bonus/*.
+  - rom.inc differs from test119's only by TAG.
+  - The used banks are test119's 226; banks 0-1, 46-58 and 63 differ.
+  - $29, decoded from VRAM, matches his converted frames.
+- **The files:** build/msx/ROBOCOP_ARCADE_test120.ROM (23d3b049…) and its _cheat.ROM (119653cb…), with notes.
+- **The build:** main c300f6c, TAG=120, CAD=3,8,4,2,2.
+- **Asked of the user:** move the bonus round's other objects 8 lines up, to the arcade's lines (preview first)? The
+  questions from test119 also stand.
+- **Next, F7t1b** (build/archive/m2/f7/BRIEF_f7t1b.md):
+  - the rollers' turning, shown from decoded dumps;
+  - the magnet as a picture;
+  - the gate;
+  - then the merge.
