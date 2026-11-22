@@ -199,6 +199,7 @@ cad_far:   equ FAR_AT+33       ;   (main, P7) a picture's ticks (msx/frame.asm c
 st_after:  equ FAR_AT+36       ;   (maps 2-7, the tick after the round's gun draw) the tune, control next
 bn_fgnext: equ FAR_AT+39       ;   (F6, msx/far9.asm's end) fg_next: the round after the bonus round
 rs_clr:    equ FAR_AT+42       ;   (restart, msx/game.asm) its clear of the game's RAM (F7s3: room)
+vr_need2:  equ FAR_AT+45       ;   (M6a2, msx/vscroll_far.asm x_vr_need) NZ while a row job runs or the view wants a row
 bn_entry:  equ FAR_AT          ; msx/far9.asm's (FAR9_BANK, F6): the shooting bonus round (restart's mode 3)
 nd_entry:  equ FAR_AT          ; msx/far13.asm's (FAR13_BANK, F13a): the ending (round 10, mode 3 via msx/far9.asm)
 mg_tick:   equ FAR_AT          ; msx/far14.asm's (FAR14_BANK, F7t1e): map 4's magnets (msx/magnet.asm; lab 85 only)

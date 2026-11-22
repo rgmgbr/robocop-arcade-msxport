@@ -12,13 +12,14 @@
 ; (ed_job 72-78, df_step -> msx/liftvdp.asm lv_step -> x_cg_step here), on page 2 (msx/equ.inc CG_*: the tile cache's
 ; rows 9-15 x 0-143, held from the map's start): 72 the page shown under the union into the scratch (only the union's
 ; lines outside the box drawn when that has the union's columns: 73 covers it); 73 the box drawn's background from
-; its block's cache; 74 the job's box's background into the cache; 75 the picture (LMMM TIMP); 76 onto the V9938's
+; its block's cache; 74 the job's box's background into the cache; 75 the picture (LMMM TIMP by rectangles); 76 onto the V9938's
 ; page being built (bp_skip); 77 onto the page shown; 78 drawn. Unlike the platform a box may cross the ring's line
 ; 255 (vm_copy splits the page's copies at the vertical maps' seam; the scratch and caches never wrap). The other
 ; VDP objects meet only the block in LVD (the fixed code's df_meet; far10's smt0u): the other block is static then.
 ; The boss point (M6c): CG2+13 set stops the drawer; a cage drawn stays in the page (on the V9958 the arena plane
 ; keeps it), and page 2's lines 656-767 are free for the robots (docs: build/archive/m2/f11/m6a2.md).
 CG_OFF:    equ CG2+13
+CG_Y:      equ CG2+5           ; (word) the y cg_want draws at (CG2+5-+8: step 75's while a job runs)
 
 x_cg_load:                      ; (lv_load: the map's start, the screen off, the VDP idle) the picture at x 0-31 of
         ld hl,cg_pic            ; page 2's lines CG_PY on, the slots held, the blocks free
@@ -116,6 +117,9 @@ cg_lift:                        ; A = a lift's slot (0-8): IY -> it
 
 cg_view:                        ; A = a lift's slot: NZ when its cage lies in view (cg_want's box not none; LVD+13
         call cg_lift            ; on spent: no job runs)
+        ld l,(iy+4)
+        ld h,(iy+5)
+        ld (CG_Y),hl
         call cg_want
         ld a,(LVD+16)
         or a
@@ -196,6 +200,7 @@ cg_try:                         ; the block in LVD: NZ when its job started (or 
         cp 0Fh
         jr z,cgr_none
         call cg_lift
+        call cg_pred
         call cg_want
         ld a,(LVD+16)
         or a
@@ -231,6 +236,10 @@ cgr3:
         cp (hl)
         ret z
 cg_job:
+        ld a,FAR2_BANK          ; (the camera's rows first: msx/vscroll_far.asm x_vr_need)
+        ld hl,vr_need2
+        call fx_far
+        ret nz
         call cv_union           ; NZ: over the scratch: the picture drawn off first
         jr z,cgj1
         xor a
@@ -254,11 +263,66 @@ cgj2:
         or a
         ret
 
-cg_want:                        ; IY -> the block's lift: the job's box (LVD+13 on), width 0 when none
+cg_pred:                        ; IY -> the block's lift: CG_Y = its y and the move since its last try (+12, the slot's
+        ld l,(iy+4)             ; spare word: x_lift_init sets it to its y), at most 12 px, within its stops. A job takes
+        ld h,(iy+5)             ; 3-7 VBLs on the Expert (2-3 ticks) and the next starts at a tick: drawn where it was, a
+        ld e,(iy+12)            ; ridden cage trailed RoboCop by 11 px on average (2-32); drawn where it will be when
+        ld d,(iy+13)            ; the job's picture shows, 1.5 times the last period's move, it stays about him
+        ld (iy+12),l
+        ld (iy+13),h
+        push hl
+        or a
+        sbc hl,de
+        ld a,h
+        inc a
+        jr z,cgp_m              ; (up)
+        dec a
+        jr nz,cgp_0             ; (far: a teleport)
+        ld a,l
+        cp 13
+        jr c,cgp_ok
+        ld l,12
+        jr cgp_ok
+cgp_m:
+        ld a,l
+        cp 0F4h
+        jr nc,cgp_ok
+        ld l,0F4h
+        jr cgp_ok
+cgp_0:
+        ld hl,0
+cgp_ok:
+        ld d,h                  ; (x 1.5: drawn at the job's end, it shows till the next one's, about a period on)
+        ld e,l
+        sra d
+        rr e
+        add hl,de
+        pop de
+        add hl,de               ; HL = the y it will have
+        ld e,(iy+8)             ; not above its top
+        ld d,(iy+9)
+        or a
+        sbc hl,de
+        add hl,de
+        jr nc,cgp1
+        ex de,hl
+cgp1:
+        ld e,(iy+6)             ; nor below its bottom
+        ld d,(iy+7)
+        ex de,hl
+        or a
+        sbc hl,de
+        add hl,de
+        jr c,cgp2
+        ex de,hl
+cgp2:
+        ld (CG_Y),hl
+        ret
+
+cg_want:                        ; IY -> the block's lift, CG_Y its y: the job's box (LVD+13 on), width 0 when none
         xor a
         ld (LVD+16),a
-        ld l,(iy+4)             ; the picture's row 0: y - CG_DY (its page line the low byte)
-        ld h,(iy+5)
+        ld hl,(CG_Y)            ; the picture's row 0: y - CG_DY (its page line the low byte)
         ld de,-CG_DY
         add hl,de
         ld a,l
@@ -279,8 +343,7 @@ cgw1:
         ld hl,PLAY_H
         add hl,de
         ex de,hl                ; DE = past the view's last line
-        ld l,(iy+4)
-        ld h,(iy+5)
+        ld hl,(CG_Y)
         inc hl                  ; HL = past its last row (y + 1)
         or a
         sbc hl,de
@@ -709,6 +772,8 @@ cj1:                            ; 73: the box drawn's background from its cache 
         ld a,0D0h               ; (HMMM)
         jp cv_cmd
 cj2:                            ; 74: the job's box's background into the cache
+        xor a                   ; (75's first piece next)
+        ld (gn_part),a
         ld a,LV_JOB+3
         ld (ed_job),a
         ld a,(LVD+16)
@@ -730,10 +795,10 @@ cj2a:
         ld a,(LVD+17)
         ld b,a
         ld a,0D0h
-        jr cv_cmd
-cj3:                            ; 75: the picture (LMMM TIMP), its columns within the job's box
-        ld a,LV_JOB+4
-        ld (ed_job),a
+        jp cv_cmd
+cj3:                            ; 75: the picture by its rectangles (cg_pcs, tools/msxcage.py: 908 of its 2,560 pixels),
+        ld a,LV_JOB+4           ; one LMMM TIMP a call (gn_part: the next), each cut to the job's box (CG2+5-+8, map 6's
+        ld (ed_job),a           ; free bytes there: its picture rows and columns, from and past)
         ld hl,(LVD+13)          ; the first column: the farther of the box's left and the picture's
         ld de,(LVD+19)
         or a
@@ -761,28 +826,113 @@ cj3b:
         pop de                  ; DE = its first column's map x, HL = past its last
         or a
         sbc hl,de
-        ret c
-        ret z
+        jp c,cj3e
+        jp z,cj3e
         ld c,l                  ; C = its width
         ex de,hl
-        push hl
         ld de,(LVD+19)
         or a
         sbc hl,de
-        ld b,l                  ; B = its first column in the picture
-        pop hl
-        ld a,(LVD+15)
-        call cj_sxy
+        ld a,l                  ; its first column in the picture
+        ld (CG2+7),a
+        add a,c
+        ld (CG2+8),a
         ld a,(LVD+18)           ; its first row: the job's line - the picture's row 0's
         neg
         ld hl,LVD+15
         add a,(hl)
-        add a,CG_PY-512
-        ld h,a
-        ld l,b
-        ld a,(LVD+17)
+        ld (CG2+5),a
+        ld hl,LVD+17
+        add a,(hl)
+        ld (CG2+6),a
+cj3n:
+        ld a,(gn_part)          ; the next rectangle with pixels in the box
+        cp CGP_N
+        jr nc,cj3e
+        inc a
+        ld (gn_part),a
+        dec a
+        add a,a
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,cg_pcs
+        add hl,de
+        ld a,(CG2+5)            ; its rows: from the farther first, to the nearer end
+        ld b,(hl)
+        cp b
+        jr nc,cj3r1
+        ld a,b
+cj3r1:
+        ld e,a                  ; E = the first row
+        inc hl
+        ld a,b
+        add a,(hl)
         ld b,a
+        ld a,(CG2+6)
+        cp b
+        jr c,cj3r2
+        ld a,b
+cj3r2:
+        sub e
+        jr c,cj3n
+        jr z,cj3n
+        ld d,a                  ; D = the rows
+        inc hl
+        ld a,(CG2+7)            ; its columns likewise
+        ld b,(hl)
+        cp b
+        jr nc,cj3c1
+        ld a,b
+cj3c1:
+        ld c,a                  ; C = the first column
+        inc hl
+        ld a,b
+        add a,(hl)
+        ld b,a
+        ld a,(CG2+8)
+        cp b
+        jr c,cj3c2
+        ld a,b
+cj3c2:
+        sub c
+        jr c,cj3n
+        jr z,cj3n
+        push af                 ; (the columns)
+        push de                 ; (the rows, the first row)
+        push bc                 ; (the first column)
+        ld l,c
+        ld h,0
+        ld de,(LVD+19)
+        add hl,de               ; HL = its map x
+        pop bc
+        pop de
+        push de
+        push bc
+        ld a,(LVD+18)
+        add a,e                 ; A = its page line
+        call cj_sxy
+        pop bc
+        pop hl                  ; H = the rows, L = the first row
+        ld a,l
+        add a,CG_PY-512
+        ld b,h
+        ld h,a
+        ld l,c
+        pop af
+        ld c,a
+        ld a,(gn_part)          ; (rectangles left: 75 again, the empty ones passed then)
+        cp CGP_N
+        jr nc,cj3x
+        ld a,LV_JOB+3
+        ld (ed_job),a
+cj3x:
         ld a,098h               ; (LMMM TIMP)
+        jr cv_cmd
+cj3e:
+        xor a                   ; (done: 76 next, gn_part 0 for its copy)
+        ld (gn_part),a
+        ret
 cv_cmd:                         ; page 2 to page 2: L = SX, H = SY - 512, E = DX, D = DY - 512, C = NX, B = NY, A = the
         ld (cmd_p+14),a         ; command
         ld a,l
