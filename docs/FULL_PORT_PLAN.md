@@ -5223,3 +5223,23 @@ uses. The branch is f7t1c, at c13099e.
   - FAR6 has 137 bytes more.
 - **The magnet is not built.**
 - **Next, F7t1d** (BRIEF_f7t1d.md): the Expert's last cell, then the magnet in FAR7, FAR8, FAR11 or FAR12.
+
+**F10a ENDED, not merged (2026-11-22, the main thread).** The report is build/archive/m2/f10/f10a.md; about 145 tool
+uses. The branch is f10a, at a0ca7de.
+- **The palette:** map 5 has its own, 8.6's candidate, with the shared sprite entries kept; M27MAPS is 2,4,3,5.
+  - The scenery's mean dE is 4.0. The worst shift is the water's navy, dE 29.9 over 1.4 % of the area.
+  - The dial's magenta would turn blue (dE 72): a hue swap the user's rule forbids. It must be fixed before the dials
+    show.
+  - The preview went to the user: build/msx/ROBOCOP_ARCADE_preview_map5_palette.png.
+- **Done:**
+  - the solids: crate 7 and two crate 8s. Crate 7 loses a 16-px edge where three objects share one cell;
+  - the three $1B, on f7t1's kind-3 solids, cherry-picked as 14064d0, from before F7t1c's burst;
+  - the stair flights, from f8a's mirrored pieces (merged).
+- **Not checked:** RoboCop stops at the crates on every course, so the flights, the dials, the second crate 8 and
+  the arena were never seen running. How walk1 passes crate 7 is open.
+- **The pace:** 4-10 % fewer ticks a second than main over map 5's first 8 s (I: the $1B redraws).
+- **Next:** F10a2, after f8a and f7t1d merge. It must:
+  - rebase onto main and drop the cherry-pick for f7t1d's burst;
+  - pass the crates as walk1 does;
+  - fix the dial's colour and the pace;
+  - check the whole map.
