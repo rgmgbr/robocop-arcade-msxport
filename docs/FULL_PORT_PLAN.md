@@ -4879,3 +4879,77 @@ differs from main's 9aa3f1a5 only in bank 58 (FAR12, map 4's end), so the f7h6 r
   | cheat build (a1c) | d630893bbe6189164ff38de768f4808edf2979036b8417ab8842c24fcff270f6 |
 
   **GATE REF NOW `ref_f7s2_omsx22.tsv`** (build/f7s2/gate's candidate).
+
+**F7s3 (2026-11-21): the cadence's rhythm, room in the fixed code, robo_rows in registers, the gate**
+(build/archive/m2/f7/f7s3.md).
+- robo_rows (msx/robosprites.asm, RoboCop's rows on every map) in registers, as en_rows: HL the entry, DE the
+  attribute row, B the count, C the pattern; the second set (EXX, which no interrupt routine uses) holds row_src's
+  row, the anchor's x and the row's x with its EC bit. No IX- or IY-indexed fields, no rs_pat and no n_robo
+  increments in the loop (n_robo set once). About 314 T a row against about 490; 20 bytes smaller. Outputs as
+  before: his attribute rows and row_src's rows, logged after every call on fixed-cadence pairs (CAD=1,5,4,1,1,
+  w14's win walk), equal at all 1,328 ticks on the Expert and up to tick 1,129 on the HB-F1XDJ, where the base also
+  parts from itself 5 % faster (the boss set's VDP gate). Its share of map 4's street 2.1 to 1.4 % (Expert), 1.8
+  to 1.3 % (HB-F1XDJ). rs_upload and en_upload unchanged: their time is the OUTI transfers.
+- Room: restart's clear of the game's RAM (msx/game.asm) moved into FAR2 (msx/far2.asm x_rs_clr, entry rs_clr at
+  FAR_AT+42): it takes its return address off the stack before the clear zeroes the stack's own bytes, and jumps
+  back. 36 bytes. The fixed code, with robo_rows': product 16,303, CHEAT=1 16,322, CHEAT=1 INVULN=1 16,326 bytes of
+  16,384 (from 16,359, 16,378 and 16,382); FAR2 146 bytes free (from 199).
+- The cadence: unchanged. x_cad_set (msx/far2.asm) is bistable where a one-tick picture takes 3 VBLs and a two-tick
+  one 4: one tick stays (3 under 4), two stay (4 from CAD_DOWN). In map 3's last tenth on the Expert (F7s2's
+  e_r3/e_n3 course) F7s2's base kept two ticks (29.8 ticks/s, 15.1 pictures/s) and main's faster pictures one (20.9,
+  19.6). Two ticks after a one-tick picture of 3 VBLs held that tenth's pace (the course 49.38 to 47.93 s) but drew
+  fewer pictures where the base drew them: map 1's opening on the HB-F1XDJ 20.0 to 17.9 pictures/s, map 4's street on
+  the Expert 13.29 to 12.49 ticks/s and 10.03 to 9.18 pictures/s (more holds). The same rule only while cam_step is
+  0 never reached that tenth. The trade cannot be had (build/f7s3/lab/verdicts.txt).
+- The gate (build/f7s3/gate, against ref_f7s2): FAIL, 22 PASS, 3 FAIL, 5 parted, judged: every frames row exact, the
+  front byte for byte, the same logic on e_n3, e_n5, x_n3; partings at known VDP gates (ex_str, bm_on, fo_free);
+  speed, holds and stops are the timed scenes' other courses. The pace to the last shared tick: Expert +0.5 (slower
+  only after its parting), -0.9, -0.1, -1.8 %; HB-F1XDJ -0.5, -0.6, +0.4, -0.7 % (maps 1, 2, 3, 5). Reference
+  candidate build/f7s3/gate/ref_candidate.tsv. Builds (TAG=93): product 5995200c..., cheat build (a1c) a24d1b7f....
+
+**F7s3 MERGED (2026-11-21, the main thread's review).** robo_rows in registers and 56 bytes of fixed-code room are in
+main. The cadence's rule is kept.
+- **The code reviewed:**
+  - restart (msx/game.asm): `di`, SP set, FAR2 mapped by mapa (A kept in B: mapa writes only sh_a and the mapper),
+    then rs_clr (FAR2's j_rs_clr at FAR_AT+42).
+  - x_rs_clr takes its return address into IX before clearing C000h-F37Fh (the stack included), and returns with
+    `jp (ix)`. cpu_r8 and front_mode are set as before.
+  - The clear zeroes sh_a while FAR2 is mapped, with interrupts off, until FAR4's mapa. Before, the clear came first,
+    so the state is the same.
+- **No speed gain shows.**
+  - robo_rows' share of the Expert's street fell from 2.1 to 1.4 %.
+  - On the same logic up to tick 434, the Expert's street went from 13.68 to 13.53 ticks/s and from 10.06 to 9.80
+    pictures/s.
+  - The gate's pace is −0.1 to −1.8 % on six of the eight shared courses.
+  - With work cut in a tick and no other change, the likeliest cause is the VBL's quantisation (I). A picture whose
+    work now ends just past a VBL waits a whole frame, and the cadence has two stable states (F7s3 item 1).
+  - So T-state savings below about a frame no longer show. Map 4's speed needs the structural items:
+    - the next burst's tick over the VBL wait (F7s1 section 3 item 5);
+    - the VDP fed more often (item 4);
+    - the static solids' index (item 3);
+    - a cadence that holds the pace.
+- **The gate: FAIL (22 PASS, 3 FAIL, 5 parted), judged.**
+  - Every frames row is exact, and the front is byte for byte.
+  - The same logic holds on e_n3, e_n5 and x_n3.
+  - The partings come at known VDP gates (ex_str, bm_on, fo_free).
+  - The FAILs are the timed scenes' other courses.
+- **The real spend:**
+
+  | Step | Calls | Output | Cache writes | Cache reads |
+  |---|---|---|---|---|
+  | F7s3 | 131 | 0.191M | 1.21M | 24.1M |
+
+- **Main's builds (TAG=93):**
+
+  | Build | SHA-256 |
+  |---|---|
+  | product | 5995200c3a3eb5e8e2355bb5b9e790554a4fc16bd35867bf150f194e2e94b441 |
+  | cheat build (a1c) | a24d1b7f4db0f367d1afafb35e4436f870669766d18a02fb9f8053608dce51ef |
+
+  **GATE REF NOW `ref_f7s3_omsx22.tsv`** (build/f7s3/gate's candidate).
+- **Next:** map 4's missing elements, "sem faltar nenhum elemento" (the user's standard since map 2):
+  - F7t1: $21, the magnet, and $1B, the animated scenery;
+  - F7t2: $1A, the car-lift press;
+  - then the sniper's fireball, the slab's home, the explosions' count, and the clear's sprites;
+  - the audit, then test120.
+  - The structural speed items come after, measured on the whole map.

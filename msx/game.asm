@@ -71,29 +71,12 @@ init:
         ld a,(cpu_r8)
 restart:                        ; (A = cpu_r8 + 2 x the front's mode: 0 the attract, 1 the start at
         di                      ; once; interrupts off, IM 1, no line interrupt: the game's end,
-                                ; msx/far2.asm, comes back here for the title) the game's RAM
-        ld sp,STK_TOP           ; (C000h-F37Fh) zeroed: a real machine powers on with anything there
-        ld hl,0C000h            ; (the Hotbit's HUD showed STAGE CLEAR from a stray ED_PH, hud_init
-        ld de,0C001h            ; running before its clear; on C-BIOS test43's pump ran a stray
-        ld bc,0F37Fh-0C000h     ; motorcycle job): no state is ever read unset
-        cp 4                    ; (the front's mode 2, A 4-5: the next round; all but st_carry, the
-        jr c,rs_clr             ; score, lives and round it carries: msx/far2.asm x_flow_go)
-        ld bc,st_carry-0C000h-1
-        ld (hl),0
-        ldir
-        ld hl,st_carry+ST_CARRY
-        ld de,st_carry+ST_CARRY+1
-        ld bc,0F37Fh-st_carry-ST_CARRY
-rs_clr:
-        ld (hl),0
-        ldir
-        ld b,a
-        and 1
-        ld (cpu_r8),a
+        ld sp,STK_TOP           ; msx/far2.asm, comes back here for the title) the game's RAM zeroed,
+        ld b,a                  ; cpu_r8 and front_mode set: msx/far2.asm x_rs_clr (F7s3: in FAR2 for
+        ld a,FAR2_BANK          ; the fixed code's room)
+        call mapa
         ld a,b
-        rrca
-        and 07Fh
-        ld (front_mode),a
+        call rs_clr
         ld a,FAR4_BANK          ; (the VDP's ID: msx/cold_far.asm x_vdp_detect, FAR4 since room r2)
         call mapa
         call vdp_det4
