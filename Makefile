@@ -237,8 +237,8 @@ ending: images
 	$(VPYTHON) -I tools/msxending.py "$(SET)" $(IMG)/maincpu.bin "$(ENDING_CAP)/pal_1200.bin" "$(ENDING_CAP)/palx_1200.bin" \
 		"$(ENDING_CAP)/snap/robocop" $(BUILD)/conv/ending --rom $(BUILD)/conv/ending $(if $(ENDING_PORTLINE),--portline "$(ENDING_PORTLINE)")
 
-# (ROOM1) The far banks in order: FAR15-FAR17 kept as `--far -` (their steps' banks: F13b's, map 4's leftovers, map 3)
-# until those steps merge; FAR18 (the sprite budget, the play-field objects' job, map 1's ITEM marker) and FAR19 (cold
+# (ROOM1, INT2) The far banks in order: FAR15 is F13b's (BEST PLAYERS); FAR16 and FAR17 kept as `--far -` (map 4's
+# leftovers, map 3) until those steps merge; FAR18 (the sprite budget, the play-field objects' job, map 1's ITEM marker) and FAR19 (cold
 # code) go after the blobs (tools/mkrom.py: the banks past the sound's bank 3Fh)
 rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx front film msxbonus talk mapinfo ending
 	@mkdir -p $(BUILD)/rom
@@ -256,7 +256,7 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx fron
 		--blob GN=$(BUILD)/conv/gren.bin \
 		--blob BIKE=$(BUILD)/conv/bike.bin \
 		--blob SPN=$(BUILD)/rom/spawn1.bin \
-		--ram2 msx/ram2.asm --ramx msx/ramx.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --far msx/far4.asm --far msx/far5.asm --far msx/far6.asm --far msx/far7.asm --far msx/far8.asm --far msx/far9.asm --far msx/far10.asm --far msx/far11.asm --far msx/far12.asm --far msx/far13.asm --far msx/far14.asm --far - --far msx/far16.asm --far - --far msx/far18.asm --far msx/far19.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
+		--ram2 msx/ram2.asm --ramx msx/ramx.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --far msx/far4.asm --far msx/far5.asm --far msx/far6.asm --far msx/far7.asm --far msx/far8.asm --far msx/far9.asm --far msx/far10.asm --far msx/far11.asm --far msx/far12.asm --far msx/far13.asm --far msx/far14.asm --far msx/far15.asm --far msx/far16.asm --far - --far msx/far18.asm --far msx/far19.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
 		--blobhi TITLE=$(BUILD)/conv/title.bin --blobhi STORY=$(BUILD)/conv/story.bin \
 		--blobhi BPP=$(BUILD)/conv/bp_pic.bin --blobhi BPD=$(BUILD)/conv/bp_data.bin \
 		--blobhi FILM1=$(BUILD)/conv/film1.bin --blobhi FILM2=$(BUILD)/conv/film2.bin \
@@ -306,7 +306,7 @@ front: $(BUILD)/mame/front/title.png
 # for 300 s, ED-209's $38 for 150 s, ...; then the other maps' $35 and $37, the bonus round's $3A and
 # map 7's $39), onto the SCC and the PSG: build/conv/music.bin (9 tunes in 10 banks, blob MUS after the
 # effects: --blobhi), music_tab.inc. tools/mkrom.py's st_tune gives each map its tune.
-TUNELIST := 33:300,38:150,3b:8,3c:6,32:11,31:60,35:300,37:300,3a:120,39:120
+TUNELIST := 33:300,38:150,3b:8,3c:6,32:11,31:60,35:300,37:300,3a:120,39:120,3d:30
 $(BUILD)/mame/tunes/sound.txt: tools/mamesound.lua
 	@rm -rf $(BUILD)/mame/tunes && mkdir -p $(BUILD)/mame/tunes
 	cd $(BUILD)/mame/tunes && $(MAMEENV) MAMESOUND_LIST="$(TUNELIST)" $(MAME) $(MAMEHEADLESS) -rompath "$(CURDIR)/arcade" -nothrottle \
