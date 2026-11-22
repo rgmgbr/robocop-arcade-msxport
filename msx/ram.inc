@@ -921,12 +921,13 @@ hs_tab:    equ BT_RAM          ; the arcade's $FF8ED8: 10 records of 16 bytes, r
 hs_sig:    equ BT_RAM+160      ; BT_SIG (a word) when valid, then the 160 bytes' sum (a word)
 hs_sum:    equ BT_RAM+162
 hs_on:     equ BT_RAM+164      ; 1: the play time runs (msx/sound.asm bt_vbl, at every VBL)
-hs_acc:    equ BT_RAM+165      ; the arcade's frames x 256 into the second (a word: 58 x 256 a second)
+hs_acc:    equ BT_RAM+165      ; the arcade's frame's fraction x 65536 (a word; F13c: 8.8 till then)
 hs_sec:    equ BT_RAM+167      ; the play time ($FFB21C, $FFB21B): seconds, minutes, BCD (hs_sec first: one word)
 hs_min:    equ BT_RAM+168
 hs_rank:   equ BT_RAM+169      ; the new record's rank (0-9), for the entry after restart
 hs_rd:     equ BT_RAM+170      ; its RD
-BT_END:    equ BT_RAM+171
+hs_fr:     equ BT_RAM+171      ; (F13c) the arcade's frames into the second (0-57)
+BT_END:    equ BT_RAM+172
         if BT_END > 0F55Dh
         error "msx/ram.inc: BEST PLAYERS past KBUF"
         endif
