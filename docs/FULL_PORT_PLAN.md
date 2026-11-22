@@ -5050,3 +5050,20 @@ arcade's (the user's report on test119).
   - regenerate it with make;
   - diff rom.inc against the last sent build before a ROM leaves a step.
 - **T120b:** it rebuilds test120 with the regenerated EN2 and checks $29's picture decoded from VRAM.
+
+**test120 sent (2026-11-22).**
+- **T120b** (45 calls, 0.089M output, 5.4M cache reads) regenerated enemies2 with make.
+  - EN2 has 11 banks and 21 entries again.
+  - The conv tree equals test119's except bonus/*.
+  - rom.inc differs from test119's only by TAG.
+  - The used banks are test119's 226; banks 0-1, 46-58 and 63 differ.
+  - $29, decoded from VRAM, matches his converted frames.
+- **The files:** build/msx/ROBOCOP_ARCADE_test120.ROM (23d3b049…) and its _cheat.ROM (119653cb…), with notes.
+- **The build:** main c300f6c, TAG=120, CAD=3,8,4,2,2.
+- **Asked of the user:** move the bonus round's other objects 8 lines up, to the arcade's lines (preview first)? The
+  questions from test119 also stand.
+- **Next, F7t1b** (build/archive/m2/f7/BRIEF_f7t1b.md):
+  - the rollers' turning, shown from decoded dumps;
+  - the magnet as a picture;
+  - the gate;
+  - then the merge.
