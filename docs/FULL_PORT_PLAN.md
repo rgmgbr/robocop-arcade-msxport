@@ -5353,3 +5353,26 @@ uses.
   - the press as a solid that goes after the kill;
   - the labs;
   - in front of RoboCop, after F8a2's masks.
+
+**F13a MERGED (cdbc5a9, 2026-11-22, the main thread).** The report is build/archive/m2/f13/f13a.md; about 128 tool
+uses. The Makefile conflict was resolved by keeping both sides.
+- **Where it lives:** FAR13 (msx/far13.asm, 3,769 bytes), with the blob END (6 banks).
+- **What it does:**
+  - $1C4C0's six states, with fades;
+  - the tunes $33, then $01;
+  - +270,000 to the score;
+  - then the attract.
+- **The picture** (V): 16 colours, with the helmet's 4 greys and mean dE 4.4. The credits are coloured by pen; 48 of
+  48 match MAME.
+- **The checks** (V):
+  - the states' timing within 0.2 %;
+  - every dump exact on the four machines;
+  - the title unchanged.
+- **The skyline's slide:** a picture takes 84 ms on the V9938 with the Z80, against the arcade's 66.7 ms. So the slide
+  goes 4 px a picture there, and 2 px on the turbo R. The user chooses.
+- **Hooks:**
+  - nd_after, for F13b's name entry;
+  - ENDING_PORTLINE, off: the port's own line, the user's call.
+  - The cheat builds reach round 10 with F3 held while pressing F5.
+- **The preview went to the user:** build/msx/ROBOCOP_ARCADE_preview_ending.png.
+- **INT1 launched** (build/archive/m2/int/BRIEF_int1.md): the integration gate over the rollers and the ending.
