@@ -5940,3 +5940,19 @@ The branch is f8b, at 271db03.
   3. the slabs' numbers;
   4. the clamps;
   5. the no-drop bitmap over 117 records.
+
+**F7t3g MERGED (f0ef5f7, 2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t3g.md; about 168 tool
+uses. The presses stay behind lab 85.
+- **The kill** is exact on four machines; F7t3e's 874 px are gone.
+- **A press 12 px or more behind** takes the job before the explosion. pm_end chains the next job; the FS-A1GT's 18 px
+  are gone.
+- **Map 1's starved explosion** (V): a grenade's explosion stayed undrawn for 126+ ticks while grenades flew.
+  x_ed_tick's first steps are now in FAR16 (x_edt16): a waiting explosion takes the job before the grenades. It waits
+  2-4 ticks, and map 1 is 224 of 224 exact.
+- **Left, with the presses on:**
+  - press 1's spawn frame on the V9958s;
+  - grenade pixel misses of 2-26 px;
+  - one frame of 293 px and one of 35 px.
+- **Same logic:** maps 1 and 5 part at bm_on. On maps 2 and 3 the PCR list's order moves one slot (I: scan timing).
+- **INT5 launched** (the integration gate over HF1, F9, F10a2 and F7t3e-g; test123's candidate).
+- **F7t3h launched** (press 1's spawn, the misses, the presses into the game).
