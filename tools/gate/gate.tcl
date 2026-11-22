@@ -252,6 +252,7 @@ proc gt_keys {scene} {
         m3s  { lappend k 44.0 R }
         m3t  { set k [concat $k [gt_alt 26.0 42 0.5 RUA R] {42.0 L}] }
         m5b  { set k [concat $k [gt_alt 53.0 200 0.4 RA RU]] }
+        m5c  { set k [concat $k [gt_alt 53.0 200 0.6 DA R]] }
         m5t  { set k [concat $k [gt_alt 24.0 200 0.5 RUA R]] }
         default { error "gate: no scene $scene" }
     }
@@ -270,7 +271,8 @@ proc gt_keys {scene} {
 }
 # m1: map 1's shooting walk (tools/openmsx_walk.tcl). m2: map 2's drop (a walk right, left off the
 # ledge, right again). m2s: map 2 to its end without a shot (the enemies live long). m3: map 3's
-# stairs, aiming up and shooting. m5: map 5, the same. m2b, m2k, m2g, m3b, m3s, m5b: other walks of
+# stairs, aiming up and shooting. m5: map 5, the same. m5c (F10a): map 5 ducking to shoot, then walking: its crates
+# break (since F10a they stop him). m2b, m2k, m2g, m3b, m3s, m5b: other walks of
 # maps 2, 3 and 5 (shooting; up-right; standing). m2kr, m3t, m5t: with a start round (2, 5, 7), the
 # map from the game's start, no forced clear.
 proc gt_clears {scene} {
@@ -285,7 +287,7 @@ proc gt_clears0 {scene} {
         m1 - m2kr - m3t - m5t { return {} }
         m2 - m2s - m2b - m2k - m2g { return {24} }
         m3 - m3b - m3s { return {24 36} }
-        m5 - m5b { return {24 36 48} }
+        m5 - m5b - m5c { return {24 36 48} }
         default { error "gate: no scene $scene" }
     }
 }
