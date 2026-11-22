@@ -185,8 +185,8 @@ def solids_blob(path: Path, mrows: int) -> bytes:
     """Maps 2-7's solids (tools/msxlevel.py's .solids; F5's b4b, msx/solids.asm): the objects' count, the
     cells' count, the objects (type, kind, next, the ground box's half width and height, x, y, the points
     as a BCD word), the cells (column, row, k1, k2: FFh none, a bar's cell 80h + its index from the bar's
-    top; its tiles, words: one object absent, present; two none, k1, k2, both; a bar's background, foot,
-    shaft), then each map row's first cell (FFh: none), the cells sorted by row and column."""
+    top; its tiles, words: one object absent, present (by its state: an animated scenery's frames 0-3); two none, k1, k2, both; a bar's background, foot,
+    shaft; an animated scenery's four frames), then each map row's first cell (FFh: none), the cells sorted by row and column."""
     objs, cells = [], []
     for line in path.read_text().splitlines():
         f = line.split()
@@ -199,6 +199,8 @@ def solids_blob(path: Path, mrows: int) -> bytes:
     out = bytearray([len(objs), len(cells)])
     for t, x, y, pts, nxt, kind in objs:
         gw, gh = (8, 0) if kind == 2 else SD_GROUND.get(t, (0, 0))
+        if kind == 3:                           # (F7t1) the animated scenery: no ground; y 0 keeps x_sd_init's rows
+            y = 0                               # (a bar's rule) to row 0, never probed
         out += struct.pack("<BBBBBHHH", t, kind, nxt & 255, gw, gh, x, y, pts)
     rix = [255] * mrows
     for i, (c, r, k1, k2, *ts) in enumerate(cells):
