@@ -5956,3 +5956,20 @@ uses. The presses stay behind lab 85.
 - **Same logic:** maps 1 and 5 part at bm_on. On maps 2 and 3 the PCR list's order moves one slot (I: scan timing).
 - **INT5 launched** (the integration gate over HF1, F9, F10a2 and F7t3e-g; test123's candidate).
 - **F7t3h launched** (press 1's spawn, the misses, the presses into the game).
+
+**F8b2 ENDED, unfinished (2026-11-22, the main thread).** The report is build/archive/m2/f8/f8b2.md; about 153 tool
+uses. The branch is f8b2, at d6ddfd2.
+- **The other maps** (V): F8b's mirrored up-high rule removed a gunman rising into view, then looped forever. Fixed.
+  Against main's records:
+  - maps 1 and 5 part only at bm_on;
+  - map 4 on the Expert passes;
+  - map 2 and map 4 on the HB-F1XDJ differ only in the drum's job box and PCR's order.
+  The main thread's call: both are VDP-timing fields, to be masked (INT5).
+- **The walks' 893 px:**
+  - the walk ROM's labels were wrong;
+  - the real fault was the slabs' job drawing places it never recorded, which left rust trails.
+  - Walks: Expert 293 of 296, HB-F1XDJ 312 of 315 (F8b: 0).
+- **The slabs' numbers** match the dossier; at most 8 sprites a line.
+- **The no-drop bitmap** now covers records 0-127 (code only).
+- **Not done:** the clamps. Open: the FS-A1GT's missing slab, and an ITEM marker piece checkframe does not draw.
+- **F8b3 launched:** the missing slab, the ITEM marker, the bitmap run, then the clamps.
