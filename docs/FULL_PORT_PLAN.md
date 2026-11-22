@@ -5630,3 +5630,20 @@ uses. The branch f8a6 is at 4d5f037; f8a6grid is not to be merged.
   - or behind RoboCop, at no cost.
 - **Not walked yet:** flights e and f, and the car against MAME. F8b's full walks cover them.
 - **The merge:** INT2 was asked to take f8a6 into its integration gate, if that gate had not started.
+
+**INT2 MERGED (cd8c3fe, 2026-11-22, the main thread).** The report is build/archive/m2/int/int2.md; about 129 tool
+uses.
+- **ROOM1 is in main,** with F13b. The far list is FAR13, FAR14, FAR15 (real), FAR16 and FAR17 (reserved), FAR18 and
+  FAR19. mkrom now stops on two banks with one name.
+- **rom.inc** differs from ROOM1's only in BPD_*, and from F13b's only in the far banks.
+- **The gate** (V): every picture exact, the front byte for byte, the split, palette and timing checks pass.
+  - The speed rows fail on courses that drift. F13b's play-time counter adds about 120 T at each VBL (I).
+  - The partings are at the known gates.
+  - Map 2's sprite-cache keys differ, as in ROOM1.
+- **The cheat chain** took the ending's name entry for the title. cheat.tcl is fixed, and both chains pass.
+- **The gate's reference:** ref_int2_omsx22.
+- **An open fault, before any test build:** at the end of the name entry, the palette goes black from line 38 (Expert)
+  or 188 (HB-F1XDJ) of a shown frame.
+- **MAME's tunes capture** now includes $3D: the main thread copied F13b's into MAIN/build/mame/tunes. The old one is in
+  build/archive/mame_tunes_pre3d.
+- **INT3 launched:** map 3's look (f8a6) into main, with the gate.
