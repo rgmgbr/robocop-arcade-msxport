@@ -5090,3 +5090,30 @@ arcade's (the user's report on test119).
   - the magnet as a picture;
   - the gate;
   - then the merge.
+
+**F7t1b (2026-11-22): the rollers decoded from VRAM; the magnet measured, converted and previewed, not built**
+(build/archive/m2/f7/f7t1b.md).
+- **The tree:** every conversion regenerated with make. Against test120's tree it differs in F7t1's stage4.solids
+  and .til, and in maps 3 and 5 (stage3/stage5 .pal, .til, .map): today's levelprops and msxlevel add the police car's
+  props there, and MAIN/build/conv's files date from 2026-11-16. F7t1's own tree had the stale EN2 (no $29).
+- **The rollers (V, 89 pictures of the Expert, ticks 134-238, each cell's tile found pixel for pixel in the picture
+  rendered from VRAM):** the arcade's order, 18 steps in 91 ticks (5.06 a step; MAME: frames 1-2-3-4, a step every
+  5 ticks). But the steps show 1 to 9 ticks apart, a frame is sometimes skipped, and 5 pictures show the one solid's
+  cells in two frames (v2's two ends among them). checkframe's model called them exact. MAME never showed v2 (RoboCop
+  held at x 434 in both walks): the arcade's phase between the two is REA's (a +$1C counter each, from its spawn).
+- **The magnet (V):**
+  - MAME's cycle: down 17 ticks at 12 px, up 26 or 25 ticks at 8 px, its top alternating 511 and 507 (43 + 42
+    ticks); sound $12 at each drop's start; y mod 8 is 3 or 7.
+  - Behind RoboCop: its records' +$28 is 1 (list 1), and MAME's shown sprite list has its cells ($6A2-$6A4) before
+    his.
+  - The frame: the magnet 32 x 16 ($6A3, $6A2), the chain $6A4 fourteen times, 16 px wide (x - 7 to x + 8).
+- **The choice:** a VDP mover on the lift's pattern (msx/liftvdp.asm) for the magnet, since the scenery behind it
+  changes from row to row (composed cells would take hundreds a magnet), and the chain as 4-phase cells.
+  tools/msxmagnet.py (make m27magnet): the 9 arcade greys onto map 4's 4 (entries 1, 6, 7, 3; worst dE 17), shaded
+  across its width; previews in build/f7t1b/previews.
+- **Not built** (the budget): the mover, the chain's cells, the logic (touch, weapon 3, points, explosion), the model.
+- **The w14 walk** stops at x 1084 on main's and f7t1's cheat builds alike (map 4 not ended in 700 s): the earlier
+  walks ran on the stale EN2.
+- **The gate** (ref_f7s3_omsx22, base main's build in the same tree): FAIL, 21 PASS, 7 FAIL, 2 parted. The frames
+  and palette FAILs are all maps 3 and 5 (the regenerated conversions); speed, holds and stops are map 2's and 3's
+  (e_m2 20 % under the reference, a 500 ms gap at 56 s), not judged; x_n5 differs at tick 509 (unexplained).
