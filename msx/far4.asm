@@ -46,14 +46,12 @@ x_map_set:
         call ms_pal             ; HL -> its row: its set, DE -> its palette's grades (0: stage 1's)
         ld a,(hl)
         ld (ms_set),a
-        ld hl,pal_grades
         ld a,d
         or e
+        ld hl,pal_grades
         jr z,mss1
-        ex de,hl
-        ld de,PAL_RAM
-        ld bc,32*GRADES
-        ldir
+        call ms_pal             ; (HL -> its row again)
+        call ms_cpy
         ld hl,PAL_RAM
 mss1:
         ld (pal_base),hl
@@ -96,23 +94,35 @@ mss3a:
 mss4:
         ld (fc_y),hl
         ret
-ms_pal:                         ; HL -> the map's ms_tab row, DE -> its palette's grades (0: pal_grades)
-        ld a,(st_map)
+ms_pal:                         ; HL -> the map's ms_tab row, DE -> its palette's grades at 8000h in the row's bank
+        ld a,(st_map)           ; (0: pal_grades; F8a: they lie in the map's blob M<n>, FAR4 had no room for map 3's)
         dec a
-        ld l,a
         add a,a
-        add a,l                 ; x 3
+        add a,a                 ; x 4
         ld l,a
         ld h,0
         ld de,ms_tab
         add hl,de
         push hl
         inc hl
+        inc hl
         ld e,(hl)
         inc hl
         ld d,(hl)
         pop hl
         ret
+ms_cpy:                         ; (F8a) HL -> the map's ms_tab row, DE -> its grades: copied into PAL_RAM, their bank
+        inc hl                  ; at 8000h meanwhile (the caller's back after)
+        ld a,(sh_8)
+        push af
+        ld a,(hl)
+        call map8
+        ex de,hl
+        ld de,PAL_RAM
+        ld bc,32*GRADES
+        ldir
+        pop af
+        jp map8
 ms_b1:     db SPR_BANK, BM_BANK, GN_BANK, FLD_BANK, 0, BIKE_BANK  ; stage 1's banks (fld8_b 0: no second atlas)
 
 ; --- READY?, PLAYER 1 and GAME OVER (msx/far2.asm) draw their edge in entry 11. Their look is frozen: the
@@ -139,11 +149,8 @@ x_tx_off:
         ld (pal_base),hl
         ret
 txf1:
-        ex de,hl                ; maps 2-7: their whole palette again (entry 11 READY?'s edge before; b6g's
-        ld de,PAL_RAM           ; RT_W, the next round's intro's white: msx/rtext.asm)
-        ld bc,32*GRADES
-        ldir
-        ret
+        jp ms_cpy               ; maps 2-7: their whole palette again (entry 11 READY?'s edge before; b6g's
+                                ; RT_W, the next round's intro's white: msx/rtext.asm)
 txs:                            ; HL -> a grade's entry 11: into PAL_RAM's, each grade
         ld de,PAL_RAM+22
         ld b,GRADES
