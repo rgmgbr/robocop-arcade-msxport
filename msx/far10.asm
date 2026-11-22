@@ -1762,11 +1762,30 @@ xtp3:
         ld a,(hl)
         or a
         jp nz,xtp_no            ; (a pair's: none)
+        ld a,c                  ; (F8a2) its row: the one with its pattern (the entry's slot x 4; his rows off the
+        add a,a                 ; plane take no row, msx/robosprites.asm rr_hide); none: off the plane
+        add a,a
+        ld e,a
+        ld a,(n_robo)
+        ld b,a
+        ld hl,sat_buf+2
+        ld c,0
+xtp_f:
+        ld a,(hl)
+        cp e
+        jr z,xtp_f2
+        inc l
+        inc l
+        inc l
+        inc l
+        inc c
+        djnz xtp_f
+        jp xtp_no
+xtp_f2:
         ld a,c
-        add a,a
-        add a,a
-        ld l,a
-        ld h,sat_buf/256
+        ld (t_place),a          ; (its row's index, for now)
+        dec l
+        dec l
         ld a,(hl)               ; its row's y
         call cp_hide
         jp z,xtp_no
