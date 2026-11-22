@@ -23,9 +23,9 @@ IMG := $(BUILD)/arcade
 # (build/msx is the iCloud-synced folder for the files sent to the user: candidates only.)
 # The stage's still objects (tools/levelprops.py: stage 1's police car; a layer for each VDP) go into its tiles.
 # This is stage 1's rule (its palette fitted and frozen); maps 2-7 are converted by m27level, below.
-# (F7u) map 3 is shown under stage 1's palette (the set st1, tools/convsets.py; tools/mkrom.py loads no palette
-# of its) until its own step: its scenery and police car are converted against stage1.pal. (F10a: map 5 is
-# converted by m27level, under its own palette.)
+# (F7u) maps 3 and 5 were shown under stage 1's palette (the set st1) until their own steps; this rule still
+# converts them against stage1.pal, but the ROM shows both from m27level under their own palettes (M27MAPS:
+# map 3 since F8a, map 5 since F10a).
 msxlevel: level
 	$(VPYTHON) -I tools/levelprops.py "$(SET)" $(IMG)/maincpu.bin $(LEVEL_DUMP)/frame_pal.bin \
 		$(LEVEL_DUMP)/frame_palx.bin $(STAGE) $(BUILD)/level/stage$(STAGE)_joined.png \
@@ -162,7 +162,7 @@ LAB ?=
 # comma list: their scenery from build/conv/m27 under their own palette (`make m27level STAGE=N`), RoboCop's
 # delta, the gunman's atlases, the explosion, the grenade and the bike's colours (`make m27`: tools/mkrom.py
 # --m27, msx/far4.asm x_map_set); the others show stage 1's set and palette until their own step
-M27MAPS ?= 2,4,5
+M27MAPS ?= 2,4,3,5
 # The maps whose enemies' pictures come from the blob EN2 (tools/mkrom.py --en2: st_tab's st_ebank;
 # F5a a5), and the blob (tools/msxenemies.py --en2): the maps that show maps 2-7's set
 EN2MAPS ?= $(M27MAPS)
