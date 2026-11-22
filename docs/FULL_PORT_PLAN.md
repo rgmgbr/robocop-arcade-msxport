@@ -5409,3 +5409,16 @@ uses. Main's cdbc5a9 is sound.
 - **The gate's reference** is now tools/gate/ref_int1_omsx22.tsv.
 - **F8a3 launched** (BRIEF_f8a3.md): map 3's t236, the masks' cost, walked flights, the car against MAME, and the
   sprite-table fix checked on every map.
+
+**F7t2a2 ENDED, unfinished (2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t2a2.md; about 148
+tool uses. The branch is f7t2a2, at 5017621.
+- **The merge with the rollers:** FAR10 overflowed, so st3.asm and vqm10.asm moved to FAR12 behind FAR10 stubs.
+- **The presses are solids (kind 4), with SD_MAX 16.**
+  - Their gantries now sit in their cells and go when the press is freed.
+  - Their ground box reaches the walkers, bullets, shots and pickups.
+  - RAM moved: H_BLK goes to C17Dh, SDR_RIX to C700h.
+- **The cycle** (V): 0 differences against MAME's ride trace on the Expert, over 1,295 and 1,258 ticks.
+- **A fault found on main:** map 4's solids table has been full (14 of 14) since the rollers merged, so the rifle
+  sniper's weapon-3 drop gets no slot. It must be fixed before the next test build.
+- **Not done:** the moving part's picture, the kill, ride and crush labs, the four machines, and in front of RoboCop.
+- **F7t2a3 launched** (BRIEF_f7t2a3.md): the sniper's drop, the picture, the labs, and the masks if F8a3's are pushed.
