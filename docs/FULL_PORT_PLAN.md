@@ -5865,3 +5865,16 @@ priority.
 - **The crush** matches the arcade (V): energy 34 → 0, a life lost.
 - **Next, F7t3g, after HF1:** run chain1.tcl (the kill, the four machines), the FS-A1GT's sweep, then into the game.
 - **The lane is the bottleneck:** agents now wait for an hour or more. While HF1 runs, no new lane agent starts.
+
+**F7t1f ENDED (2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t1f.md; about 175 tool uses. The
+branch is f7t1f, at 861cc2d, with the magnets behind lab 85.
+- **The magnets are drawn** (msx/magvdp.asm, FAR14): each row is composed from the map's tiles, the chain and the
+  magnet. checkframe models them.
+- **Exact:** HB-F1XDJ 169 of 169, C-BIOS MSX2+ 120 of 120, Expert 229 of 232, FS-A1GT 167 of 177. The misses are a
+  1-tick lag.
+- **The weapon-3 kill:** +1,000 points.
+- **The cost:** −36 % of the Expert's pace over 75 s (416 ticks against 650). It cannot go in the game like that.
+- **A process fault:** it held the lane idle for 40 minutes, waiting on a done file pr_chain never writes. F7t3f
+  starved. Briefs now say: never hold the lock on an uncapped wait.
+- **F7t1g launched:** the magnet by deltas (the head, the background behind it, the chain cells passed), with a 5 %
+  target, then into the game.
