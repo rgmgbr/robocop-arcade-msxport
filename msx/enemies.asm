@@ -1284,8 +1284,10 @@ spt_s1:
         ld (en_x),hl
         jr sp_came
 spt_up:
-        bit 7,d                 ; (F8b) the camera gone left since its record came into view (map 3's leftward legs):
-        jr nz,spt_upl           ; the rule mirrored
+        ld hl,32                ; (F8b) the camera gone left 33 px or more since its record came into view (map 3's
+        add hl,de               ; leftward legs; map 1's camera wavers by a few px): the rule mirrored
+        bit 7,h
+        jr nz,spt_upl
         ld hl,(en_x)
         ld de,(cam_x)
         or a

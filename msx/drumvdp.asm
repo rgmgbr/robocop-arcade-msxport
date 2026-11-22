@@ -43,6 +43,7 @@ bk_tick_d:                      ; (j_bk_tick5: et_w0's bk_tick_w) the mover's ti
         call lv_tick
         call pm_tick            ; (F7t3b: map 4's presses, msx/pressvdp.asm)
         call sb_tickf           ; (F8b: map 3's slabs, msx/far17.asm)
+        jr df_tick
 sb_tickf:                       ; (F8b) map 3: the slabs' ticks and their job (msx/far17.asm)
         ld a,(st_map)
         cp 3
