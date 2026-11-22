@@ -5506,3 +5506,21 @@ uses. The branch is f7t2b, at c2c3751.
   - The rule is now in AGENT_RULES.md: MAIN/build/mame is read-only.
 - **Room:** banks by owner (AGENT_RULES.md): FAR15 for F13b, FAR16 for map 4's leftovers, FAR17 for map 3.
 - **F13b launched** (BEST PLAYERS live, with the name entry).
+
+**F8a5 ENDED; its fix MERGED (7d5d6c3, 2026-11-22, the main thread).** The report is build/archive/m2/f8/f8a5.md;
+about 167 tool uses. The branch is f8a5.
+- **Map 2's ghost on the V9958 was main's fault** (V).
+  - The cause: msx/pvdp.asm pxf_box repaired a box only on its own page. RoboCop's shot across the ring's edge went
+    into the motorcycle's saved background, which then wrote it back after the shot was gone.
+  - The fix (6 bytes, FAR4) is merged. x_r2 is 40 of 40 on the HB-F1XDJ and the C-BIOS MSX2+, on main and on a3.
+- **Main also fails the Expert's e_r2** (30 of 37). F8a2's sprite-table fix makes it 37 of 37. F8s brings that fix to
+  main alone.
+- **Turned rows** now write in one pass (pq_fw). Map 3 against the no-pieces control: −6.9 % on the Expert, −9.1 % on
+  the HB-F1XDJ. Map 2 is unchanged.
+- **t236:** no background is restored there; the dead $2B's pattern is all zero (I: masks over-applied during the
+  hold).
+- **Next:**
+  - F8s (the sprite-table fix on main);
+  - a design workflow for map 3's masks and t236: three independent designs and a judge, read-only, into
+    build/archive/m2/f8/f8a6_design.md;
+  - then F8a6 to build the chosen design.
