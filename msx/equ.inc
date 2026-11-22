@@ -50,6 +50,20 @@ LV_SH:     equ 64
 LV_R0:     equ 1               ;   the picture's first row with pixels and its rows (tools/msxlift.py's LVP_R0, LVP_ROWS:
 LV_ROWS:   equ 15              ;   msx/far10.asm checks them)
 LV_JOB:    equ 72              ;   its job's first step (ed_job 72-78; the flying drum's 64-70)
+; (M6a2) Maps 6-7's cage (msx/cagevdp.asm, FAR21): page 2's rows 9-15 x 0-143 (lines 656-767), 63 tile slots held
+;   from the tile cache from the map's start (tc_ref 2; map 6 draws from 126 tiles, the cache keeps 192 slots): the
+;   picture x 0-31 of 656-735 (tools/msxcage.py), the two blocks' caches x 32-65 and x 66-99 of 656-735, the scratch
+;   x 100-139 of 656-767; free x 0-99 of 736-767. Its job is the lift's (ed_job 72-78)
+CG_PY:     equ 656             ; the picture's first line (its row r at CG_PY + r, its column c at x c)
+CG_CY:     equ 656             ; the caches' first line
+CG_CX0:    equ 32              ; block 0's cache x (LVD+12 / CG2+12 bit 7 clear), block 1's
+CG_CX1:    equ 66
+CG_SX:     equ 100             ; the scratch
+CG_SY:     equ 656
+CG_SW:     equ 40
+CG_SH:     equ 112
+CG_ROWS:   equ 80              ; the picture's rows (row 0 at the lift's y - CG_DY) and columns (column 0 at x - 15)
+CG_DY:     equ 79
 HUD_Y:     equ VIEW_Y+PLAY_H   ; the strip's page lines (234-245, in pages 0 and 1): 3 black lines (the
                                ; split's writes), the glyphs on 3-10 (tools/msxhud.py), a black line
 SPLIT_R19: equ VIEW_Y+PLAY_H-2 ; R#19: FH at the end of display line 198, the split (isr_rom)
@@ -206,6 +220,10 @@ ar_29:     equ FAR_AT+3        ;   $29's own tick (F7h6: msx/enemies.asm en_step
 bk_tick5:  equ FAR_AT          ; msx/far5.asm's (FAR5_BANK, the engine bank, room r1): the motorcycle's
 bk_clear5: equ FAR_AT+3        ;   VDP picture (msx/bikevdp.asm): its tick, its clear, its job's step
 bk_feed5:  equ FAR_AT+6        ;   (through msx/isr.asm bk_tick_w, bk_clear_w, bk_feed_w);
+x5_copy:   equ FAR_AT+9        ;   (M6a2) its helpers for msx/cagevdp.asm (FAR21, through msx/isr.asm fx_far): vm_copy,
+x5_bksc:   equ FAR_AT+12       ;   bksc_h, bp_skip (E = the rectangle's first line, C its lines) and bp_out
+x5_bpskip: equ FAR_AT+15
+x5_bpout:  equ FAR_AT+18
                                ;   (ROOM1: the play-field objects' job and the ITEM marker went to FAR18)
 ty_init:   equ FAR_AT          ; msx/far6.asm's (FAR6_BANK, the type bank, F5a's a7; a map's st_xbank names
 ty_queue:  equ FAR_AT+3        ;   its type bank, and a later one keeps these offsets): ty_init, the map's
@@ -291,6 +309,10 @@ st_two19:  equ FAR_AT+12       ;   the sprites' rows against the scenery's shake
 shk_sat19: equ FAR_AT+15
 w2pv19:    equ FAR_AT+18       ;   the map's start's pictures (msx/pvload_far.asm, FAR10's until ROOM1: its x_w2pv10's
                                ;   stub through msx/isr.asm fx_far)
+cg_load:   equ FAR_AT          ; msx/far21.asm's (FAR21_BANK, M6a2: map 6's), through msx/isr.asm fx_far: the cage's
+cg_tick:   equ FAR_AT+3        ;   picture and blocks at the map's start (msx/pvload_far.asm lv_load), its tick and its
+cg_step:   equ FAR_AT+6        ;   job's steps (msx/liftvdp.asm lv_tick, lv_step: the first lift's look 1), the lifts'
+cg_trim:   equ FAR_AT+9        ;   boxes drawn against a row job (msx/vscroll_far.asm lv_trim: every map, C = the row)
 SW_RAM:    equ 0D0B0h          ; (cf4b) the switch's interrupt routine (msx/isrfar.asm sw_isr_rom), the Z80's,
 SW_GAP:    equ 4               ;   after the split's and cmd_stopg's copies; its turns from S#1's read to R#5
 SB_ROWS:   equ 43              ; (cf4b) sat_buf's rows (msx/ram.inc: 173 bytes): his, the enemies', tiers 1, 2

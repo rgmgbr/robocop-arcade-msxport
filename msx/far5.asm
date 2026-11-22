@@ -10,6 +10,10 @@
 j_bk_tick5:  jp bk_tick_d        ; (et_w0, ED-209's phase 0 in FAR: the motorcycle's box, then b4h's flying drum)
 j_bk_clear5: jp bk_clear         ; (bm_load in FAR: the stage's first tick)
 j_bk_feed5:  jp x_bk_feed        ; (x_ed_feed in FAR: the motorcycle's job, ed_job 48 on)
+j_x5_copy:   jp vm_copy          ; (M6a2) helpers for maps 6-7's cage (msx/cagevdp.asm in FAR21, through fx_far)
+j_x5_bksc:   jp bksc_h
+j_x5_bpskip: jp x5_bpsk
+j_x5_bpout:  jp bp_out
                                 ; (ROOM1: the play-field objects' job, msx/fojob.asm, and the ITEM marker and the
                                 ; grenade as a target, msx/m1far.asm, went to FAR18 with their entries)
 ed_job:    equ ED_PH+6         ; (msx/ed209.asm's EDR+6: the one VDP job, shared with ED-209's, the crates'
@@ -23,4 +27,7 @@ GC_ISSUE:  equ vdp_cmd_go
 GC_VF:     equ 0               ; (b6v: the motorcycle never runs with the van's two pages)
         include "gncopy.asm"    ; (its own copy of msx/gren.asm's gn_copy: F5_DESIGN's vm_copy)
         include "drumvdp.asm"   ; (b4h: the flying drum, SO-05)
+x5_bpsk:                        ; (M6a2) bp_skip with the rectangle's first line in E (fx_far brings the bank in A)
+        ld a,e
+        jp bp_skip
         include "liftvdp.asm"   ; (F7b: the lifts' pictures, option A; RoboCop on the ground went to FAR10 for the room)

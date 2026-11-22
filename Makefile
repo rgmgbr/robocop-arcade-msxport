@@ -103,7 +103,12 @@ m27boss4:
 	$(VPYTHON) -I tools/msxboss4.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/stagepal4/frame_pal.bin $(BUILD)/mame/stagepal4/frame_palx.bin $(M27)/stage4.pal $(M27)
 m27lift:
 	$(VPYTHON) -I tools/msxlift.py "$(SET)" $(BUILD)/mame/stagepal4/frame_pal.bin $(BUILD)/mame/stagepal4/frame_palx.bin $(M27)/stage4.pal $(M27)
-m27: m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27w3 m27drum m27van m27lift m27rifle m27boss4
+# Maps 6-7's lift cage (tools/msxcage.py, M6a2): cagepic.inc (msx/far21.asm includes it: the picture msx/cagevdp.asm
+# draws), cage.npz for the checks, cage.png (the arcade's picture beside the MSX's); from map 6's palette dump (make
+# stagepal STAGE=6) and its scenery's palette (make m27level STAGE=6)
+m27cage:
+	$(VPYTHON) -I tools/msxcage.py "$(SET)" $(BUILD)/mame/stagepal6/frame_pal.bin $(BUILD)/mame/stagepal6/frame_palx.bin $(M27)/stage6.pal $(M27)
+m27: m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27w3 m27drum m27van m27lift m27rifle m27boss4 m27cage
 # LK67's look previews of maps 5-7 and the ending: pictures and reports in LOOK67, nothing the ROM reads. The robots of
 # maps 5-7 at their scales and with other maps' sets reused (tools/msxrobots.py), maps 6-7's cage, laser $18, missile
 # $26, kidnapper $27 and president $28 (tools/msxprops67.py), the ending's picture, skyline strip and credits
@@ -235,7 +240,8 @@ ending: images
 
 # (ROOM1) The far banks in order: FAR15-FAR17 kept as `--far -` (their steps' banks: F13b's, map 4's leftovers, map 3)
 # until those steps merge; FAR18 (the sprite budget, the play-field objects' job, map 1's ITEM marker) and FAR19 (cold
-# code) go after the blobs (tools/mkrom.py: the banks past the sound's bank 3Fh)
+# code) go after the blobs (tools/mkrom.py: the banks past the sound's bank 3Fh); FAR20 kept as `--far -` (ROOM1's),
+# FAR21 map 6's (M6a2: the lifts' cage, msx/cagevdp.asm)
 rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx front film msxbonus talk mapinfo ending
 	@mkdir -p $(BUILD)/rom
 	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin DB28 --inc $(BUILD)/rom/spawn1.inc --diff $(DIFF)
@@ -252,7 +258,7 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx fron
 		--blob GN=$(BUILD)/conv/gren.bin \
 		--blob BIKE=$(BUILD)/conv/bike.bin \
 		--blob SPN=$(BUILD)/rom/spawn1.bin \
-		--ram2 msx/ram2.asm --ramx msx/ramx.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --far msx/far4.asm --far msx/far5.asm --far msx/far6.asm --far msx/far7.asm --far msx/far8.asm --far msx/far9.asm --far msx/far10.asm --far msx/far11.asm --far msx/far12.asm --far msx/far13.asm --far msx/far14.asm --far - --far - --far - --far msx/far18.asm --far msx/far19.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
+		--ram2 msx/ram2.asm --ramx msx/ramx.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --far msx/far4.asm --far msx/far5.asm --far msx/far6.asm --far msx/far7.asm --far msx/far8.asm --far msx/far9.asm --far msx/far10.asm --far msx/far11.asm --far msx/far12.asm --far msx/far13.asm --far msx/far14.asm --far - --far - --far - --far msx/far18.asm --far msx/far19.asm --far - --far msx/far21.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
 		--blobhi TITLE=$(BUILD)/conv/title.bin --blobhi STORY=$(BUILD)/conv/story.bin \
 		--blobhi BPP=$(BUILD)/conv/bp_pic.bin --blobhi BPD=$(BUILD)/conv/bp_data.bin \
 		--blobhi FILM1=$(BUILD)/conv/film1.bin --blobhi FILM2=$(BUILD)/conv/film2.bin \

@@ -416,7 +416,7 @@ scenes with two forced clears or more (m3, m5 and their kin) and the boss scene 
 did: when fg_next leaves the bonus round (st_round 3), gate.tcl's gt_skip4 (a breakpoint, no emulated time) sets the
 round to 4 first, so fg_next takes round 5 and map 3 restarts on the reference's VBL; their windows and the boss
 scene's end stay as they were. The cheat chain plays map 4: after the bonus round, map 4 in play, a dump at +1.5 s
-(`_m4`), F5 at +2.2 s, then map 3 as before (cheat.py: maps 1, 2, 4, 3, 5, 1); its READY? dumps are one more.
+(`_m4`), F5 at +2.2 s, then map 3 as before (cheat.py: maps 1, 2, 4, 3, 5, 1; since M6a2 map 6 after map 5: 1, 2, 4, 3, 5, 6, 1); its READY? dumps are one more.
 
 **The user's longer holds (b6k, 2026-11-18).** The table gives test92's seconds; the runs now take them moved
 by the holds the user ordered for reading time (b6j, 625433c): map 1 starts 184 VBLs (3.071 s) later (the
