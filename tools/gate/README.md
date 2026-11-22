@@ -127,6 +127,13 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   parts at known VDP gates, e_n5 at the field objects' slot wait (fo_busy, fo_pic) with an enemy's bytes in the same
   tick, map 2's PCR keys as ROOM1's. cheat.tcl's step 5 waits for st_map 0 held 4 s with front_mode not 4 (the
   ending's name entry).
+  `ref_int3_omsx22.tsv`: INT3's build (F8a6 merged into INT2's main: map 3 under its own palette, its stair flights
+  in front through pieces.asm's masks; game_a1.rom e85b91baa30faf7c..., its cheat build 27c57723802458fc..., openMSX
+  22.0; build/archive/m2/int/int3.md, run build/int3/gate), from a tree regenerated with make. Against ref_int2: every
+  picture exact (map 3's under its own set), the front byte for byte, the palette by map clean; map 3's pace 10-13 %
+  lower (its set and the masks); same logic: map 3 differs from tick 1 at ms_set (its own set), map 2 at its PCR keys,
+  map 1 parts at bm_on. Map 1's ticks run up to 0.05 ms apart from tick 3 on, with its code unchanged (FAR2's code 26
+  bytes lower): open, so map 1's speed, holds and stops rows drift (INT2's base ROM still gives ref_int2's numbers).
   `ref_f8s_omsx22.tsv`: the build of F8s on main's 7d5d6c3 (the sprite table's fix: RoboCop's rows off the plane take
   no entry; game_a1.rom e7534acdb749a282..., openMSX 22.0; build/archive/m2/f8/f8s.md, run build/f8s), from a tree
   regenerated with make. Against ref_int1: every picture exact; e_n1, x_n1 and e_n2 parted at bm_on only; speed, holds
@@ -384,7 +391,7 @@ them in the shell.
    and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
    glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_int2_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_int3_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference
