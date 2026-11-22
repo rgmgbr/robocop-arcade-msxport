@@ -315,11 +315,13 @@ proc gt_clear {} { debug write memory [L flow] [L FL_CLEAR] }
 # it as the builds before map 4 did, so that maps 3 and 5 come at their reference's moments: when fg_next (FAR2) leaves
 # the bonus round (st_round 3), the round is set to 4 first and fg_next takes round 5 (map 3). A breakpoint costs no
 # emulated time: the run is the build's own up to there, and map 3 restarts on the reference's VBL. The cheat chain
-# plays map 4 (cheat.tcl).
+# plays map 4 (cheat.tcl). (F9) Round 6, the second bonus round, after map 3 (round 5), is passed over the same way:
+# when fg_next leaves round 5, the round is set to 6 first and fg_next takes round 7 (map 5), as before F9; the cheat
+# chain plays round 6.
 proc gt_skip4 {} {
-    set ::gt_skip4_bp [debug set_bp [L fg_next far2] "\[debug read memory [L sh_a]\] == [L FAR2_BANK] && \[debug read memory [L st_round]\] == 3" gt_skip4_hit]
+    set ::gt_skip4_bp [debug set_bp [L fg_next far2] "\[debug read memory [L sh_a]\] == [L FAR2_BANK] && (\[debug read memory [L st_round]\] == 3 || \[debug read memory [L st_round]\] == 5)" gt_skip4_hit]
 }
-proc gt_skip4_hit {} { debug write memory [L st_round] 4 }
+proc gt_skip4_hit {} { debug write memory [L st_round] [expr {[debug read memory [L st_round]] + 1}] }
 # gt_round_at ROUND: the game starts at ROUND: x_game_init (FAR2) takes the lives and the round a
 # next round's restart carries, st_carry's last two bytes
 # (its breakpoint must fire: gt_end makes it a fault when it did not, a run on map 1 instead)

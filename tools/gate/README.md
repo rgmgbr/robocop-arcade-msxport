@@ -134,6 +134,15 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   lower (its set and the masks); same logic: map 3 differs from tick 1 at ms_set (its own set), map 2 at its PCR keys,
   map 1 parts at bm_on. Map 1's ticks run up to 0.05 ms apart from tick 3 on, with its code unchanged (FAR2's code 26
   bytes lower): open, so map 1's speed, holds and stops rows drift (INT2's base ROM still gives ref_int2's numbers).
+  `ref_int4_omsx22.tsv`: INT4's build (F13c, the front's palette at the VBL; F7t3d, the presses, still behind lab 85;
+  F7t2c, the nine-sprite line and the shutter keeping the sprites in FAR24; game_a1.rom 774f44cbee6aac4f..., its cheat
+  build 2a77cf48d9e5bfe7..., openMSX 22.0; build/archive/m2/int/int4.md, run build/int4/gate), from a tree regenerated
+  with make. Against ref_int3: every picture exact, the front byte for byte (its 35 rows unchanged); the clear's
+  shutter keeps the sprites (54 steps of one VBL each, maps 1 and 4 on four machines), and the text after it comes
+  1-6 VBLs later on the Z80 machines (C-BIOS MSX2 6); same logic against INT3's build: map 2 and the HB-F1XDJ's map 3
+  at the PCR keys, the Expert's map 5 at the field objects' slot wait (fo_busy), map 1 and the HB-F1XDJ's map 5 at
+  bm_on and ED-209's gate. Map 1's walks part by a pixel at 27-32 s (its ticks up to 0.1 s apart before), the
+  C-BIOS MSX2+'s map 3 walk misses the stairs 2 px behind, so those speed, holds and stops rows drift.
   `ref_f8s_omsx22.tsv`: the build of F8s on main's 7d5d6c3 (the sprite table's fix: RoboCop's rows off the plane take
   no entry; game_a1.rom e7534acdb749a282..., openMSX 22.0; build/archive/m2/f8/f8s.md, run build/f8s), from a tree
   regenerated with make. Against ref_int1: every picture exact; e_n1, x_n1 and e_n2 parted at bm_on only; speed, holds
@@ -391,7 +400,7 @@ them in the shell.
    and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
    glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_int3_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_int4_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference
@@ -439,6 +448,14 @@ did: when fg_next leaves the bonus round (st_round 3), gate.tcl's gt_skip4 (a br
 round to 4 first, so fg_next takes round 5 and map 3 restarts on the reference's VBL; their windows and the boss
 scene's end stay as they were. The cheat chain plays map 4: after the bonus round, map 4 in play, a dump at +1.5 s
 (`_m4`), F5 at +2.2 s, then map 3 as before (cheat.py: maps 1, 2, 4, 3, 5, 1); its READY? dumps are one more.
+
+**Round 6 (F9, 2026-11-22).** Round 6, the second bonus round (round 3's code and data), now comes between map 3
+(round 5) and map 5 (round 7). The time-scripted scenes and the boss scene pass over it as over round 4: gt_skip4 also
+sets round 5 to 6 when fg_next leaves map 3, so map 5 restarts on the reference's VBL. The cheat chain plays it: after
+F5 on map 3 it waits for round 6 on map 255 (a fault if map 5 comes first), taps F5 there every 3 s from 3 s after
+it came, then map 5 as before; cheat.py checks that the bonus rounds seen (rounds 1-9 on map 255) are 3 and 6
+(--bonus). The same-logic runs (tr.tcl) do not pass over it: a course that clears map 3 differs from a reference
+made before F9.
 
 **The user's longer holds (b6k, 2026-11-18).** The table gives test92's seconds; the runs now take them moved
 by the holds the user ordered for reading time (b6j, 625433c): map 1 starts 184 VBLs (3.071 s) later (the
