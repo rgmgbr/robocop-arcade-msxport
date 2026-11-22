@@ -79,15 +79,15 @@ PROPS = {   # stage: (type, x, y as the spawn list places it; its animated piece
 CAR = 0x19                  # the police car: its light the piece 7, frames 1-4, 4 ticks each, 8 px on
 CAR_STAGES = (2, 3, 4, 5)   # the other maps that open with it, at their spawn list's first $19 record
 CRATE_STAGES = (1,)         # the stages whose crates are drawn into the layers
-SOLID_STAGES = (2, 4)      # maps 2-7: their solids by object and cell (F5's b4b; map 4: F7a)
+SOLID_STAGES = (2, 4, 5)   # maps 2-7: their solids by object and cell (F5's b4b; map 4: F7a; map 5: F10a)
 SCENERY = (0x0A, 0x0B)      # the railings and the rubble (obj_scenery $8C88: the frame is the variant)
 SCENERY_STAGES = (2,)       # the maps whose scenery pieces are drawn into the layers (F5's b5)
 BAR = 0x11                  # the bar that drops (obj_11 $8D02): frame k a cell more each
 BAR_POINTS = 0x0400         # a bar destroyed: 400 points (MAP2_TRUTH.md 4.10)
 ANIM = 0x1B                 # (F7t1) the animated scenery (obj_1b $918A, REA): its variant's four frames from
 ANIM_FIRST = (0, 1, 5, 9, 13)   # $91EA's first one, 5 ticks each (+$1C 4 to 0); no hits, no ground, no sound
-ANIM_STAGES = (4,)          # the maps whose $1B records are solids of kind 3 (map 4's rollers; map 5's dial
-                            # comes with its map, F10)
+ANIM_STAGES = (4, 5)        # the maps whose $1B records are solids of kind 3 (map 4's rollers; map 5's dial
+                            # and lamps, F10a)
 
 
 def scenery(prog: bytes, stage: int) -> list:
@@ -316,6 +316,15 @@ def solid_cells(prog, cells, arc, stage):
             for r in range((ys.min() - WORLD_Y0) // 16, (ys.max() - WORLD_Y0) // 16 + 1):
                 if lay[WORLD_Y0 + 16 * r:WORLD_Y0 + 16 * r + 16, WORLD_X0 + 16 * c:WORLD_X0 + 16 * c + 16, 3].any():
                     cover.setdefault((r, c), []).append(k)
+    for (r, c), ks in cover.items():                # (F10a) a cell under three objects (map 5's crate 7 at x 864
+        if len(ks) > 2:                             # spills its right edge, one pixel column, into the cell of
+            def npx(k):                             # crate 8 and its pickup): a crate's spill of at most 16
+                return int(np.count_nonzero(pics[k][WORLD_Y0 + 16 * r:WORLD_Y0 + 16 * r + 16,
+                                                     WORLD_X0 + 16 * c:WORLD_X0 + 16 * c + 16, 3]))
+            k = min((k for k in ks if objs[k][5] == 0), key=npx, default=None)   # pixels is left out there
+            if k is not None and npx(k) <= 16:      # (the engine's cells take two objects)
+                print(f"stage {stage}: map cell {c},{r}: object {k}'s {npx(k)} pixels left out (three objects)")
+                ks.remove(k)
     out = []
     for (r, c), ks in sorted(cover.items()):
         if len(ks) > 2 or (len(ks) == 2 and {2, 3} & {objs[ks[0]][5], objs[ks[1]][5]}):

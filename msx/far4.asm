@@ -50,10 +50,18 @@ x_map_set:
         ld a,d
         or e
         jr z,mss1
-        ex de,hl
-        ld de,PAL_RAM
+        push de                 ; (F10a: FAR4's room) maps 2-7's shared entries under each grade (ms_core), then
+        ld hl,ms_core           ; the map's own (tools/mkrom.py MS_OWN: entries 0, 8, 10), entry by entry, each
+        ld de,PAL_RAM           ; under each grade
         ld bc,32*GRADES
         ldir
+        pop hl
+        ld e,0
+        call mso
+        ld e,16
+        call mso
+        ld e,20
+        call mso
         ld hl,PAL_RAM
 mss1:
         ld (pal_base),hl
@@ -96,6 +104,25 @@ mss3a:
 mss4:
         ld (fc_y),hl
         ret
+mso:                            ; (F10a) HL -> an entry's 2 bytes under each grade, E its offset in a grade: into
+        ld d,PAL_RAM/256        ; PAL_RAM's grades (HL past them; A, B, DE spent)
+        ld b,GRADES
+mso1:
+        ld a,(hl)
+        ld (de),a
+        inc hl
+        inc e
+        ld a,(hl)
+        ld (de),a
+        inc hl
+        ld a,e
+        add a,31
+        ld e,a
+        djnz mso1
+        ret
+        if PAL_RAM&255
+        error "msx/far4.asm mso: PAL_RAM is not 256-aligned"
+        endif
 ms_pal:                         ; HL -> the map's ms_tab row, DE -> its palette's grades (0: pal_grades)
         ld a,(st_map)
         dec a
