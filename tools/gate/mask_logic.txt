@@ -183,10 +183,15 @@ x_end+*
 @H_BLK+SDO_DF..H_BLK+SDO_DF+9
 @PAL_RAM+614..PAL_RAM+627
 @PV_END..PV_END
-# (b5) map 2's scenery pieces in front of the sprites (msx/pieces.asm, PAL_RAM + SDR_PC, maps 2-7): the sets' masks'
-# keys, the view's pieces and the pass's work bytes: a picture's state, no logic reads them. By numbers (SDR_PC 628,
-# PC_LEN 140): b4h's ROMs have no such labels
-@PAL_RAM+628..PAL_RAM+767?st_one
+# (b5) map 2's scenery pieces in front of the sprites (msx/pieces.asm PCR, PAL_RAM + SDR_PC, maps 2-7): the sets' masks'
+# keys, the view's pieces and the pass's work bytes: a picture's state, no logic reads them (only msx/pieces.asm names
+# PCR). (INT5) By label: F7t2a3 moved them to CB44h (SDR_PC 580, PC_LEN 140), and b4h's numbers (628-767) had left
+# PCR+0..47 (the keys, the masked slots) compared since; their order follows the scan's timing (a record a slot later),
+# so map 2's and map 3's replays failed there from ROOM1 to INT5 (F8b2's finding as well)
+@PCR..PCR+PC_LEN-1?st_one
+# (INT5) the drum's job box (msx/drumvdp.asm df_tick: DFL_JX to DFL_JW, the box wanted at the job's start, none where
+# another VDP object's picture lies): its place follows the VDP's jobs, not the logic (F8b2's finding on maps 2 and 4)
+@DFR+DFL_JX..DFR+DFL_JW?st_one
 # (b6) map 2's record count st_sn (68 -> 78: the van's ten children, records 68-77 of tools/spawnlist.py VAN_CHILDREN,
 # taken by msx/van.asm only): the list's length, on purpose; the walk itself (sp_idx) stays compared
 st_sn
