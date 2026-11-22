@@ -911,6 +911,12 @@ mvp1:
         ld a,(ed_job)
         or a
         jr z,mvp2p
+        call vdp_busy
+        rrca
+        jr nc,mvp4              ; (none issued, or done)
+        ld a,(cmd_p+8)          ; (F7t1g) a long one (wider than 16 px: the magnet, a band's copy) runs while the game
+        cp 17                   ; goes on: its next at the next pump
+        jr nc,mvp2p
         ld b,24                 ; (its commands are short: a few polls of the VDP, then the next one now rather than at
 mvp3:                           ; the next pump; a longer one at the next)
         push bc
