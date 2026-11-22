@@ -5760,3 +5760,20 @@ uses. The presses stay behind lab 85.
   - one structural cut of the cost (target 5 %);
   - the ride, crush and kill labs;
   - then the presses into the game.
+
+**F7t2c MERGED, items 1-2 (1292624, 2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t2c.md; about
+178 tool uses.
+- **The nine-sprite line** (V). At the HB-F1XDJ's tick 356, bud_chars cut a pair and counted 8, while the table still
+  held 9.
+  - bud_edge now runs before bud_chars: the enemy whose anchor is off the plane gives way for that picture.
+  - At most 8 a line on all four machines; every dump is exact.
+  - A look note: that edge enemy's one visible column is missing for the picture.
+- **The shutter keeps the sprites** (FAR24, through fx_far): the sprites are listed by line, so every shutter step
+  keeps one VBL.
+  - Map 1 and map 4's clears are right line by line.
+  - Map 4's arrest was not run.
+- **Not built:**
+  - the fireball: a preview exists, reusing weapon 3's VDP pictures;
+  - the booms.
+- **The merge:** the Makefile's far list was resolved by hand (FAR16 real, FAR24 real). INT4 builds it, gates it, and
+  makes a test candidate.
