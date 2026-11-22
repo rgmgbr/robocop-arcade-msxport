@@ -58,6 +58,10 @@ pm_pre:                         ; (F7t3e, the spawn lag) a job of the crates' ex
 ppg:
         cp 44
         ret nc
+        ld a,(is9958)           ; (the V9938's only: there a grenade's job waits out the page build holding ed_job;
+        or a                    ; on the V9958 the attempts only spent the Z80's time)
+        ret nz
+        ld a,(ed_job)
         cp 32
         jr z,ppr0               ; (its first step not issued yet: nothing of it under way)
         ld a,(gn_part)          ; (a copy's second part pending: it goes on first; its union must not meet the press's
@@ -159,7 +163,7 @@ pmn1:
         jr z,pms1
         xor a
         ret
-pm_obst:                        ; (F7t3e) lv_obst; for a press none of it drawn, without the crates' explosion's box: its
+pm_obst:                        ; (F7t3e) lv_obst without the crates' explosion's box: its
         ld a,(PM_BMS)           ; bands go into the explosion's cache where they meet the box (pm_bmc), and the
         cp 33                   ; explosion's picture is made again over them at the job's end (pm_bmr). A grenade's
         jr c,pob1               ; job under way (pm_pre) keeps the press out while its union meets the press's region
@@ -175,10 +179,8 @@ pm_obst:                        ; (F7t3e) lv_obst; for a press none of it drawn,
         ld (LVD+16),a
         ret
 pob1:
-        ld a,(iy+2)
-        or a
-        jp nz,lv_obst
-        ld hl,ED_PH+2           ; (bm_on, msx/boom.asm)
+        ld hl,ED_PH+2           ; (bm_on, msx/boom.asm; every press's job: a press drawn under the box kept still
+        xor a                   ; behind it, 22-35 px off on the V9958s, while the explosion ran)
         ld b,(hl)
         ld (hl),a
         push bc
