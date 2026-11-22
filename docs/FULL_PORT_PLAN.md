@@ -5798,3 +5798,19 @@ uses. The presses stay behind lab 85.
   - the one-frame misses;
   - the crush's numbers;
   - the presses into the game.
+
+**F10a2 MERGED (2026-11-22, the main thread).** The report is build/archive/m2/f10/f10a2.md; about 192 tool uses.
+- **The crates** (V MAME walk1): the arcade's player jumps onto crate 7 and walks over crate 8.
+  - Crate 8 had no ground box. Solid types 8, 9 and $D now take theirs, from the arcade's table at $1D08.
+  - This touches every map with those types: the next integration gate must judge it.
+- **The dial's colour** (V): the magenta was map 4's rollers'. Map 5's dial keeps its hue (dE 21.9 at most).
+- **The pace** (V): the $1B redraw was asked every 5 ticks wherever he was. It is now skipped while the cells are off
+  every page. Map 5 runs 2-11 % above main.
+- **The checks:**
+  - Expert 115 of 115 over the whole map;
+  - the openings exact on the FS-A1GT and the C-BIOS MSX2+;
+  - the HB-F1XDJ 81 of 99. The 18 misses are at the boss point's stand-in STAGE CLEAR, where an explosion freezes and
+    the $1B redraw waits. F10d's boss replaces it.
+  - 9 sprites on a line in 5 of 272 dumps: one is the ITEM marker, four are unidentified. They predate F7t2c's
+    nine-sprite fix; the next gate checks them.
+- **For map 4:** its crate type $A lacks its ground box too. That goes to map 4's audit.
