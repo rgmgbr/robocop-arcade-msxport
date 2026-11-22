@@ -5615,3 +5615,18 @@ The branch is m6a, at 77132c3 + room1.
 - **Not merged:** invisible lifts must never reach a build. tools/gate/cheat.tcl must expect map 6 after map 5.
 - **F7t3b launched**, from room1: map 4's press and magnet drawn with the design that fits, and the nine-sprite line in
   bud_far.asm.
+
+**F8a6 ENDED, ready to merge (2026-11-22, the main thread).** The report is build/archive/m2/f8/f8a6.md; about 125 tool
+uses. The branch f8a6 is at 4d5f037; f8a6grid is not to be merged.
+- **t236** (V): pq_own's restore loop left at the first dropped slot. A flag now lets the loop finish (PC_DROP).
+  m3t, m2kr and the m3f walks are exact on both machines.
+- **The world grid** (V) works, with its CHECK counter at 0, but it is 0.1-2.4 % slower than F8a5's analysis in every
+  form tried. Kept on f8a6grid only.
+- **The masks' cost** (V): map 3 runs 7.5 % (Expert) and 8.3 % (HB-F1XDJ) under the no-pieces control. Map 2 is
+  unchanged.
+- **The main thread's call:** map 3 keeps the arcade's layer order, with the stair flights in front, at this cost. It
+  goes to the user as a choice:
+  - the flights in front, as the arcade's, at about 8 % on map 3;
+  - or behind RoboCop, at no cost.
+- **Not walked yet:** flights e and f, and the car against MAME. F8b's full walks cover them.
+- **The merge:** INT2 was asked to take f8a6 into its integration gate, if that gate had not started.
