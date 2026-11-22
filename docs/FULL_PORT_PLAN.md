@@ -5264,3 +5264,21 @@ uses. The branch is f7t2a, at efa82e6.
 - **The lane's contention:** with four agents holding the openMSX lane in turns, a step can starve. From now on, at most
   three agents that need openMSX run at once.
 - **The order of map 4:** F7t1d (the rollers, the magnet), its merge, then F7t2a2 on top.
+
+**F8a ENDED, not merged (2026-11-22, the main thread).** The report is build/archive/m2/f8/f8a.md; about 139 tool
+uses. The branch is f8a, at dad92cd.
+- **The palette:** map 3 has its own. Mean dE 5.2, with 4.3 % of the area over 15; stage 1's had 23.7 %.
+  - The walls are a darker green than the arcade's.
+  - A beige turns grey over 0.8 % of the area.
+  - The preview went to the user: build/msx/ROBOCOP_ARCADE_preview_map3_palette.png.
+- **The front pieces:**
+  - levelprops draws the mirrored ones (811e88f, which F10a took);
+  - the strips are shared by shape, in 9 banks of their own;
+  - the maps' palettes moved into each map's blob (0cd4c88), since FAR4 was 89 bytes over;
+  - the ROM went from 213 to 222 banks.
+- **The checks:** 1,175 of 1,176 pictures exact on the four machines. The blockers:
+  - a thug loses his right boot at x_w3 ticks 882-884, every time;
+  - the masks cost 12 % of the ticks a second on map 3;
+  - flights 29, 59, 68 and 79 were never walked.
+- **F8a2 launched** (BRIEF_f8a2.md): the boot, the masks' cost (within 3 % of the control, map 2 too), the four
+  flights, and the car against MAME.
