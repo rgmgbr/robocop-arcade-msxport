@@ -550,6 +550,24 @@ far_go:                         ; (the same, A = the bank: the map's type bank's
         ld a,FAR2_BANK
         jp mapa
 
+        if LAB == 85
+mg_w:                           ; (F7t1e, lab 85: their picture not drawn yet; msx/frame.asm after en_update) map 4's
+        ld a,(sh_a)             ; magnets (msx/far14.asm x_mg_tick), the bank at A000h kept (f4_keep's way)
+        push af
+        ld a,FAR14_BANK
+        call mapa
+        ld hl,mg_tick
+        jr fk_go
+        endif
+fx_far:                         ; (ROOM1) the far-to-far call: A = a far bank, HL = an entry there, called from code
+        ld b,a                  ; in another far bank (or anywhere): run with that bank at A000h, then the caller's
+        ld a,(sh_a)             ; bank back. C, DE, HL, IX, IY go in as given, A = the bank (B spent); A, F, DE, HL,
+        push af                 ; IX, IY come back as the entry leaves them (BC spent: fk_go). The caller's bank is
+        ld a,b                  ; read from sh_a and kept on the stack, so calls nest; every switch is mapa's (sh_a
+        call mapa               ; written before the bank register: the VBL's sound saves and maps back sh_8, sh_a,
+        jr fk_go                ; pcm_back maps sh_a's bank). Its cost: 233 T from the caller's call to its return,
+                                ; besides the entry's own code (+21 M1 waits on the MSX); 250 T with the caller's
+                                ; ld a and ld hl (a call within one bank: 17 T)
 fx_keep:                        ; (b6h) HL = a routine of the fixed code that may leave another bank at A000h
         ld b,a                  ; (en_spawn's FAR4 and type bank, en_step's type bank: msx/van.asm's riders, run
         ld a,(sh_a)             ; from the boss bank): run with A as given, then the caller's bank there again, as
@@ -570,9 +588,9 @@ fk_go:
         pop af
         ret
 
-f4_jp:                          ; HL = an entry of FAR4's cold code (msx/cold_far.asm, room r2): jumped to
-        push af                 ; with FAR4 at A000h, A and F kept; its own ret returns to the caller's
-        ld a,FAR4_BANK          ; caller, FAR4 left mapped (a call into a far bank maps its own bank first:
+cold_jp:                        ; HL = an entry of the cold code (msx/cold_far.asm: room r2's FAR4, FAR19 since ROOM1):
+        push af                 ; jumped to with FAR19 at A000h, A and F kept; its own ret returns to the caller's
+        ld a,FAR19_BANK         ; caller, FAR19 left mapped (a call into a far bank maps its own bank first:
         call mapa               ; the callers are the tick's, whose next far call maps its own)
         pop af
         jp (hl)
