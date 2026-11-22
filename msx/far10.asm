@@ -1168,7 +1168,7 @@ o12e:
 
 ; --- (F7c) the rifle sniper's drop (obj_0f_drop $11EA0, once: +$47; x_o0f10): a solid of type 5, weapon
 ; 3 with 15 rounds (sd_pick), at (x, y - 32) ($11F02, $11F04), the solids list's next record ($11F00: $84, in use);
-; none when the map's list is full (SD_MAX). Here the map's objects' next one: SO_GW FFh marks it (no ground box, no
+; (F7t2a3) the slot after the map's objects, kept for it (SD_CAP: map 4 fills its 16). SO_GW FFh marks it (no ground box, no
 ; cells: sd_show takes its state as shown), its points 0 (the record's +$A-$13 are 0: inferred), shown at once,
 ; its time as a pickup's (sd_pick: from when he is near, 320 ticks, then 192 blinking). Its picture: the ITEM
 ; marker's two sprites over it (x_dmk10; the arcade's rifle, cells $95-$97 in palette 0, 48 x 16, is not converted)
@@ -1179,7 +1179,7 @@ x_drop10:
         inc a
         ld (en_svx),a
         ld a,(cr_jk+1)
-        cp SD_MAX
+        cp SD_CAP               ; (F7t2a3: SD_CAP, the slot kept for it: a map has 16 at most)
         ret nc
         ld c,a
         inc a

@@ -79,12 +79,12 @@ sdi_d:
         push de
         ld hl,PAL_RAM+SDR_OBJ   ; the objects' and the rows' tables cleared
         ld de,PAL_RAM+SDR_OBJ+1
-        ld bc,SD_MAX*SO_LEN+192-1
+        ld bc,SD_CAP*SO_LEN+192-1
         ld (hl),0
         ldir
         ld hl,H_BLK+SDO_ST      ; their states
         ld de,H_BLK+SDO_ST+1
-        ld bc,SDO_PT+2*SD_MAX-SDO_ST-1
+        ld bc,SDO_PT+2*SD_CAP-SDO_ST-1
         ld (hl),0
         ldir
         pop hl
