@@ -1307,6 +1307,7 @@ spt_in:
         jr nz,sp_came
         ld a,1                  ; in the view: the gunman rises
         ld (en_var),a
+        jr sp_came              ; (F8b2: F8b's spt_upl had come between, so a rising gunman fell into it and looped)
 spt_upl:                        ; (F8b) mirrored: left of the view (its sprite out of it) as recorded, ahead of the
         ld hl,(en_x)            ; camera; right of it gone, behind; in the view as above
         ld de,(cam_x)
