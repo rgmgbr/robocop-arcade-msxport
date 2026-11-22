@@ -20,7 +20,9 @@
 ; MG_LAG px or more (a tick missed, or none drawn); else after the presses' (msx/drumvdp.asm bk_tick_d), when no job
 ; runs. So the grenades and the presses go first while the magnets' pictures keep up, and a magnet never misses two
 ; ticks in a row for them.
-MGR:       equ LF_RAM+50       ; C132h: each magnet's rows drawn (first, last: map rows), after the presses' (PRS)
+MGR:       equ LF_RAM+51       ; C133h: each magnet's last row drawn (a map row), after r_gh (C132h, map 4's: msx/equ.inc);
+                               ; MG_DC holds the columns drawn (bits 5-7: C - 1, C, C + 1) and the first row (bits 0-4:
+                               ; map 4's map is 512 lines, rows 0-31)
 MGJ:       equ PMB             ; the job (the presses' band: theirs only while their job runs, scratch otherwise): +0
                                ;   the magnet, +1 the y drawn before it (MG_DY's), +2 the row, +3 the last row, +4 the
                                ;   step, +5 its counter, +6 the page's columns (MG_DC's bits), +7 the row's band: bits
@@ -30,8 +32,8 @@ MV_PY:     equ PM_OY+16        ;   (msx/equ.inc: the magnets' share of page 3, b
 MV_CX:     equ MV_PX+32
 MG_LAG:    equ 16              ; px off its y: the job before the grenades', and old at once for bksc_h
 VM_DUE:    equ 6               ; (msx/bikevdp.asm's, FAR5: VBLs a picture stands before its job runs inside a build)
-        if (MGR+6-MGS) | (PRS+2*PR_LEN-MGR)
-        error "msx/magvdp.asm: MGR is not the 6 bytes between the presses' logic and the magnets' slots"
+        if (MGR+3 > MGS) | (r_gh+1-MGR)
+        error "msx/magvdp.asm: MGR is not the 3 bytes after r_gh before the magnets' slots"
         endif
 
 ; --- the tick's want
@@ -60,9 +62,9 @@ mv_scan:                        ; NZ when a magnet wants a job: B = the one lagg
         jr nz,mvs_no
         ld a,FAR5_BANK          ; the page's map x (msx/liftvdp.asm lv_page): DE its first, BC past its last
         ld hl,lv_page5
-        call fx_far
+        call fx_far             ; (FAR5's mg_lvp5: past its last in HL)
         ld (MGJ),de
-        ld (MGJ+2),bc
+        ld (MGJ+2),hl
         ld hl,(v_eby)           ; the view's rows (msx/press16.asm pm_rows' lines less 256: the map's)
         ld de,7-256
         add hl,de
@@ -96,7 +98,6 @@ mvs1:
 mvs2:
         ld de,MG_LEN
         add ix,de
-        inc iy
         inc iy
         pop bc
         inc b
@@ -147,21 +148,34 @@ mvw2:
         and 7
         ld d,a                  ; D = the page's columns
         ld a,(ix+MG_DC)         ; the cut: the columns drawn the page still holds, the rows drawn in view
+        rlca
+        rlca
+        rlca
+        and 7
         and d
-        ld (ix+MG_DC),a
         jr z,mvw_clr
+        rrca
+        rrca
+        rrca
+        ld c,a                  ; (the columns, bits 5-7)
+        ld a,(ix+MG_DC)
+        and 1Fh
+        ld b,a                  ; (the first row)
         ld a,(MGJ+4)
-        cp (iy+0)
+        cp b
         jr c,mvw3
-        ld (iy+0),a
+        ld b,a
 mvw3:
+        ld a,b
+        or c
+        ld (ix+MG_DC),a
         ld a,(MGJ+5)
-        cp (iy+1)
-        jr nc,mvw4
-        ld (iy+1),a
-mvw4:
-        ld a,(iy+1)
         cp (iy+0)
+        jr nc,mvw4
+        ld (iy+0),a
+mvw4:
+        ld a,(iy+0)
+        cp b
         jr nc,mvw5
 mvw_clr:
         xor a
@@ -214,6 +228,10 @@ mvw6:
         or a
         ret z                   ; (none, none drawn)
         ld a,(ix+MG_DC)         ; (the same y: columns the page holds now not drawn)
+        rlca
+        rlca
+        rlca
+        and 7
         cpl
         and d
         ret z
@@ -308,10 +326,9 @@ mvg1:
         ld (MGJ+1),a
         ld a,l
         ld (MGJ+2),a
-        ld (iy+0),a
         ld a,h
         ld (MGJ+3),a
-        ld (iy+1),a
+        ld (iy+0),a
         ld a,d
         ld (MGJ+6),a
         ld (ix+MG_DY),e         ; (its state: the picture at the y wanted once the job ends)
@@ -319,7 +336,11 @@ mvg1:
         or a
         jr z,mvg2
         ld a,d
+        rrca
+        rrca
+        rrca
 mvg2:
+        or l                    ; (the columns in bits 5-7, the first row in 0-4)
         ld (ix+MG_DC),a
         xor a
         ld (MGJ+4),a
@@ -396,7 +417,6 @@ mv_ixb:                         ; B = a magnet: IX -> its slot, IY -> its MGR
         ld de,MG_LEN
 mvx1:
         add ix,de
-        inc iy
         inc iy
         djnz mvx1
         ret
@@ -480,13 +500,22 @@ x_mv_step:                      ; (IX and IY kept: the feeder runs from pump, in
 mvp1:
         push bc
         call mv_one
-        pop bc
         ld a,(ed_job)
         or a
-        jr z,mvp2
+        jr z,mvp2p
+        ld b,24                 ; (its commands are short: a few polls of the VDP, then the next one now rather than at
+mvp3:                           ; the next pump; a longer one at the next)
+        push bc
         call vdp_busy
+        pop bc
         rrca
-        jr c,mvp2
+        jr nc,mvp4
+        djnz mvp3
+mvp2p:
+        pop bc
+        jr mvp2
+mvp4:
+        pop bc
         djnz mvp1
 mvp2:
         pop iy
@@ -815,9 +844,12 @@ mv_iss:                         ; A = the command: cmd_p's other bytes (SY's set
         jp vdp_cmd_go
 
 mv_cp1:                         ; 4: onto the V9938's page being built (none when its build is parked before the row:
-        ld a,(MGJ+5)            ; its bands to come copy it; msx/bikevdp.asm bp_skip's rule)
+        ld a,(MGJ+5)            ; its bands to come copy it; msx/bikevdp.asm bp_skip's rule; none on the V9958)
         or a
         jr nz,mvq1
+        ld a,(is9958)
+        or a
+        jr nz,mvq_nx
         inc a
         ld (MGJ+5),a
         ld a,(bp_pk)
@@ -975,7 +1007,7 @@ mvm_x:
         ret
 mvm_one:                        ; IX -> a slot: NZ when the cell meets column C - 1 to C + 1 over the rows drawn (or
         ld a,(ix+MG_DC)         ; the job's, while it runs on this one)
-        or a
+        and 0E0h
         jr nz,mvo1
         ld a,(ed_job)
         cp MG_JOB
@@ -1000,11 +1032,14 @@ mvo1:
         ld a,l
         cp 48+15
         jr nc,mvo_no
-        ld a,(cr_row)           ; (its map row within the rows drawn)
-        cp (iy+0)
+        ld a,(ix+MG_DC)         ; (its map row within the rows drawn)
+        and 1Fh
+        ld c,a
+        ld a,(cr_row)
+        cp c
         jr c,mvo_no
         ld c,a
-        ld a,(iy+1)
+        ld a,(iy+0)
         cp c
         jr c,mvo_no
         or 1

@@ -22,7 +22,7 @@ MG_C:      equ 1               ; the drop's count (+$1A), the death's ticks
 MG_Y:      equ 2               ; y (word, the arcade's world)
 MG_X:      equ 4               ; x (word)
 MG_DY:     equ 6               ; (F7t1f) its picture: the y drawn less 480 (0: none; msx/magvdp.asm)
-MG_DC:     equ 7               ;   the columns drawn (bit 0 column C - 1, 1 the chain's C, 2 C + 1)
+MG_DC:     equ 7               ;   the columns drawn (bits 5-7: column C - 1, the chain's C, C + 1), the first row (0-4)
                                ; (its start y, the records' +$38, is mg_tab's)
 MG_DROP:   equ 16              ; the records' +$1A
         if MGS+3*MG_LEN > LVD
