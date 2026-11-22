@@ -5130,3 +5130,11 @@ ticks). Pace on the 20 map runs (e, x, g, p; maps 1-5): +0 to +27 %, but p's map
 −25 % (3-tick bursts); holds at a page's edge fewer (the Expert's map 2: 86 → 65 VBLs held). The other candidate (the
 odd VBL carried, 3 ticks only from CAD_ADAPT) gained −4 to +8 %. FAR2 8,150 → 8,139 bytes, the fixed code 16,303 →
 16,299.
+
+**F7u 2, the police car on maps 3 and 5 (2026-11-22).** The arcade opens both with the car (REA: each spawn list's
+first record, type $19 at x 295, y 991 on map 3 ($E650) and y 479 on map 5 ($F748); MAME's stagepal snapshots).
+test120's files (2026-11-16) were converted against stage1.pal with the scenery alone (msxlevel.py --pal, no props):
+no car. `make msxlevel STAGE=3|5` fitted each map's own palette, which the ROM never loads (maps 3 and 5 are shown
+under stage 1's palette, the set st1): every map 3/5 frame of F7t1b's and F7u's first gate failed its palette grade.
+Now the Makefile converts maps 3 and 5 against stage1.pal with their props: stage3/5.pal = stage1.pal, and their
+pictures differ from test120's only at the car (x 256-330, map 3 y 944-991, map 5 y 432-479).

@@ -23,13 +23,15 @@ IMG := $(BUILD)/arcade
 # (build/msx is the iCloud-synced folder for the files sent to the user: candidates only.)
 # The stage's still objects (tools/levelprops.py: stage 1's police car; a layer for each VDP) go into its tiles.
 # This is stage 1's rule (its palette fitted and frozen); maps 2-7 are converted by m27level, below.
+# (F7u) maps 3 and 5 are shown under stage 1's palette (the set st1, tools/convsets.py; tools/mkrom.py loads no
+# palette of theirs) until their own step: their scenery and police car are converted against stage1.pal.
 msxlevel: level
 	$(VPYTHON) -I tools/levelprops.py "$(SET)" $(IMG)/maincpu.bin $(LEVEL_DUMP)/frame_pal.bin \
 		$(LEVEL_DUMP)/frame_palx.bin $(STAGE) $(BUILD)/level/stage$(STAGE)_joined.png \
 		$(BUILD)/level/stage$(STAGE)_props.png
 	$(VPYTHON) -I tools/msxlevel.py $(BUILD)/level/stage$(STAGE)_joined.png $(LEVEL_DUMP)/frame_pal.bin \
 		$(LEVEL_DUMP)/frame_palx.bin $(BUILD)/conv stage$(STAGE) $(BUILD)/level/stage$(STAGE)_props.png \
-		$(BUILD)/level/stage$(STAGE)_props58.png
+		$(BUILD)/level/stage$(STAGE)_props58.png $(if $(filter 1,$(STAGE)),,--pal $(BUILD)/conv/stage1.pal)
 	$(VPYTHON) -I tools/ground.py $(IMG)/maincpu.bin $(STAGE) $(BUILD)/conv/stage$(STAGE).png $(BUILD)/conv/stage$(STAGE)
 
 # Maps 2-7's look (tools/m27.py; docs/FULL_PORT_PLAN.md 8.6: option A with red), in build/conv/m27: the
