@@ -816,57 +816,54 @@ line_addr:                      ; DE = a page line (0-1023), C = x / 2 -> A = A1
         include "isrfar.asm"
 
 
-; --- P7 (docs/FULL_PORT_PLAN.md 8.4, robocop2's D2): a picture's ticks, from main's wait_tick: A = the
-; VBLs the last picture took (2 on; a tick is 2 VBLs at 50 and 60 Hz, the odd one lost as ever). tk_left
-; = 1 under 4 VBLs; 2 from 4 (after a picture of 2-3 ticks, from CAD_DOWN); CAD_MAX (3) from CAD_ADAPT
-; VBLs at 60 Hz and a VBL less at 50 Hz (the same 133-140 ms), but CAD_ONE (2) in map 1 (robocop2's
-; level-1 rule); tools/mkrom.py --cad MAX,ADAPT,DOWN,ONE. The burst's latches cleared: the muzzle flash
-; held for its picture (r_flh, msx/robosprites.asm), the enemies' hit flashes (DR_FLASH, ORed by
-; msx/budget.asm en_prep). CAD 1,8,5,1 runs a tick a picture through this code (the control build).
+; --- P7 (docs/FULL_PORT_PLAN.md 8.4, robocop2's D2; F7u): a picture's ticks, from main's wait_tick: A = the
+; VBLs the last pass took (2 on). A tick is 2 VBLs at 50 and 60 Hz: tk_left = the VBLs / 2, so that a machine
+; whose pictures take N VBLs runs the game at its full pace with pictures of N/2 ticks. The odd VBL is carried
+; (tk_n) while the bursts run their plans out: pictures of 3 VBLs alternate 1 and 2 ticks (the old rule, 1 under
+; 4 VBLs and 2 from 4, held them at one: two thirds of the pace, F7s3). A burst cut by tk_more (the camera's
+; step or the V9938's page build), held by tick or ended by the flow drops it. The caps: CAD_MAX (3), CAD_ONE (2)
+; in map 1 (robocop2's level-1 rule), CAD_B4 in map 4's boss fight; ticks over a cap are lost, as the arcade's
+; late frames. tools/mkrom.py --cad MAX,ADAPT,DOWN,ONE[,B4] (ADAPT and DOWN unused since F7u). wait_tick waits 2
+; VBLs at least: A >= 2, a tick at least. The burst's latches cleared: the muzzle flash held for its picture
+; (r_flh, msx/robosprites.asm), the enemies' hit flashes (DR_FLASH, ORed by msx/budget.asm en_prep). CAD 1,8,5,1
+; runs a tick a picture through this code (the control build).
 x_cad_set:
         ld c,a
-        ld b,1
-        ld hl,tk_n
-        ld a,(hl)
-        ld (hl),0
-        cp 2
+        ld hl,tk_n              ; (the odd VBL carried)
+        ld a,(tk_left)          ; (0: the last burst ran its plan out; OR clears the carry)
+        or a
         ld a,c
-        jr c,cs_one
-        cp CAD_DOWN             ; (the last picture ran 2-3 ticks)
-        jr cs_two
-cs_one:
-        cp 4                    ; (it ran 1)
-cs_two:
-        jr c,cs_set
-        if CAD_MAX > 1
-        inc b
-        if CAD_MAX > 2
-        if CAD_ONE < 3
+        jr nz,cs_half
+        add a,(hl)              ; (9 bits: RRA takes the carry in)
+cs_half:
+        rra                     ; the ticks due; the odd VBL into the carry
+        ld b,a
+        ld a,0
+        rla
+        ld (hl),a
+        ld c,CAD_MAX
+        if CAD_ONE < CAD_MAX
         ld a,(st_one)           ; (map 1)
         or a
-        jr nz,cs_set
+        jr z,cs_n1
+        ld c,CAD_ONE
+cs_n1:
         endif
-        if CAD_B4 < 3
+        if CAD_B4 < CAD_MAX
         ld a,(st_map)           ; (F7s1) map 4's boss fight (ED_PH on): at most CAD_B4 (2), so that no
         cp 4                    ; picture waits for three of its long ticks
         jr nz,cs_nb4
         ld a,(ED_PH)
         or a
-        jr nz,cs_set
+        jr z,cs_nb4
+        ld c,CAD_B4
 cs_nb4:
         endif
-        ld e,CAD_ADAPT
-        ld a,(RG9SAV)           ; (bit 1: a 50 Hz VDP, as msx/hud.asm t_second)
-        and 2
-        jr z,cs_60
-        dec e
-cs_60:
-        ld a,c
-        cp e
-        jr c,cs_set
-        inc b
-        endif
-        endif
+        ld a,b
+        cp c
+        jr c,cs_lo
+        ld b,c
+cs_lo:
 cs_set:
         ld a,b
         ld (tk_left),a
