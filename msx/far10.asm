@@ -1959,6 +1959,13 @@ xan3:
         cp (hl)
         jr z,xan_n
         ld (ix+SO_MP),a         ; (the map's words take it at once: sd_hook)
+        ld d,a
+        call xan_far            ; (F10a2) its cells off every page: the pages' state taken at once, no job (the
+        ld a,d                  ; scroll draws them from the map's words). The job, every 5 ticks wherever he was,
+        jr z,xan_ask            ; waited for the picture shown and walked its cells twice (msx/solids.asm sdf_go's
+        ld (hl),a               ; dry pass) for no command: map 5's first 8 s ran 4-10 % fewer ticks than main's
+        jr xan_n
+xan_ask:
         ld (cr_jst),a
         ld a,c
         inc a
@@ -1972,6 +1979,39 @@ xan_n:
         add ix,de
         inc c
         djnz xan1
+        ret
+xan_far:                        ; (F10a2) IX -> the object: NZ when its cells (SO_PTS: its first and last map column,
+        ld a,(st_flags)         ; tools/mkrom.py) lie over 17 columns left of the screen or over 33 right of its left
+        rrca                    ; edge, out of every page (the V9958's ring: 32 columns about the screen; the V9938's
+        jr c,xaf_on             ; pages: the screen's, built from cam_x); Z otherwise, and on the vertical maps. E
+        ld a,(cam_x+1)          ; spent
+        rlca
+        rlca
+        rlca
+        rlca
+        and 0F0h
+        ld e,a
+        ld a,(cam_x)
+        rrca
+        rrca
+        rrca
+        rrca
+        and 0Fh
+        or e
+        ld e,a                  ; E = cam_x / 16, the screen's first column
+        ld a,(ix+SO_PTS+1)
+        add a,17
+        cp e
+        jr c,xaf_off
+        ld a,e
+        add a,33
+        cp (ix+SO_PTS)
+        jr c,xaf_off
+xaf_on:
+        xor a
+        ret
+xaf_off:
+        or 1
         ret
 
 ; --- (b4g; F7t1c: moved from msx/solids.asm, FAR6, for room) the crates' cells wait only where a VDP object's picture lies: a cell redrawn under a drawn box
