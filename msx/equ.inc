@@ -122,6 +122,7 @@ sd_k1s:    equ RAMX2_END-10    ;   8000h, k1's state, BC and HL (words)
 sd_tbc:    equ RAMX2_END-12
 sd_thl:    equ RAMX2_END-14
 sd_tix:    equ RAMX2_END-16    ;   (x_sd_tick's object, a word)
+sd_rb:     equ RAMX2_END-18    ;   (F7t1c) the animated scenery's burst: 0 none, 1 its dry pass, 2 its real pass (msx/solids.asm sdf_go)
 sd_wv:     equ RAMX2_END-17    ;   (b4g) vbl_count's low byte when the redraw last held a cell (feed_step's fs0)
 BITREV:    equ 0CC00h          ; maps 2-7: each byte's bits reversed (x_game_init), for outm32
 LDT_HI:    equ RAMX_AT/256-1   ; maps 2-7: ldtab's page (C200h, MAPRAM+512: each byte's nibbles swapped,
@@ -155,6 +156,7 @@ st_after:  equ FAR_AT+36       ;   (maps 2-7, the tick after the round's gun dra
 bn_fgnext: equ FAR_AT+39       ;   (F6, msx/far9.asm's end) fg_next: the round after the bonus round
 rs_clr:    equ FAR_AT+42       ;   (restart, msx/game.asm) its clear of the game's RAM (F7s3: room)
 bn_entry:  equ FAR_AT          ; msx/far9.asm's (FAR9_BANK, F6): the shooting bonus round (restart's mode 3)
+nd_entry:  equ FAR_AT          ; msx/far13.asm's (FAR13_BANK, F13a): the ending (round 10, mode 3 via msx/far9.asm)
 pc_mask:   equ FAR_AT          ; msx/far7.asm's (FAR7_BANK, F5's b5): map 2's scenery pieces (msx/pieces.asm):
 pc_init:   equ FAR_AT+3        ;   (main's picture) the masks of the set being written; (x_game_init) none held;
 bk2_ai:    equ FAR_AT+6        ;   (b5b, msx/isr.asm bk_ai_x) the motorcycle's tick in maps 2-7 (msx/bike2.asm)
@@ -224,9 +226,11 @@ q_exp:     equ RAM2_END-11     ; (F7j) msx/ram2.asm's last bytes: sp_turn's expi
 flg10:     equ FAR_AT+48       ; (F7j4) msx/far10.asm's: over the table's 32, the effects give way first (robo_sprites rs_rm)
 tip10:     equ FAR_AT+51       ; (F7j5) msx/far10.asm's: the rifle's tip last where a line holds over 8 (robo_sprites)
 tipc10:    equ FAR_AT+54       ; (F7j5) its colour rows at its place (msx/swfar.asm x_sat's end)
-B4DIE_AT:  equ FAR_AT+57       ; (F7h2) msx/far10.asm's data after its jump table: map 4's boss set's death script (5 bytes a
+an10:      equ FAR_AT+57       ; (F7t1) msx/far10.asm's: the animated scenery's frames (msx/solids.asm x_sd_tick, f10c)
+mt10:      equ FAR_AT+60       ; (F7t1c) msx/far10.asm's: sd_meet, the solids' cells' wait under a VDP object (msx/solids.asm sdf_rok, f10c)
+B4DIE_AT:  equ FAR_AT+63       ; (F7h2) msx/far10.asm's data after its jump table: map 4's boss set's death script (5 bytes a
                                ;   pair), read at 8000h by msx/boss4.asm bl_step; then the pieces' table
-B4TAB_AT:  equ FAR_AT+57+160   ; (F7f) msx/far10.asm's data after the death script: map 4's boss pieces' table (b4_tab), read
+B4TAB_AT:  equ FAR_AT+63+160   ; (F7f) msx/far10.asm's data after the death script: map 4's boss pieces' table (b4_tab), read
                                ;   at 8000h (FAR10_BANK mapped there) by msx/boss4.asm in FAR11
 map_set:   equ FAR_AT          ; msx/far4.asm's (FAR4_BANK, the set-up bank, room r1; x_game_init calls it
 tx_on:     equ FAR_AT+3        ;   through msx/isr.asm far4_go): the map's set (its palette, its pictures'

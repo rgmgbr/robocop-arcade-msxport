@@ -221,11 +221,13 @@ fg_next:                        ; the next round (round_table): round 3's bonus 
         ld a,(st_round)
         cp 3
         jr nz,fg_next
+fgn_b:
         ld a,3
         jr fgn_go
 fgn0:
         dec a
-        cp 8
+        cp 8                    ; (F13a) map 8, round 10: the ending (msx/far13.asm), in the front's mode 3 too
+        jr z,fgn_b
         jr nc,fg_next
         ld e,a                  ; (st_tab's columns 0: not converted yet)
         ld d,0
