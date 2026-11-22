@@ -4953,3 +4953,22 @@ main. The cadence's rule is kept.
   - then the sniper's fireball, the slab's home, the explosions' count, and the clear's sprites;
   - the audit, then test120.
   - The structural speed items come after, measured on the whole map.
+
+**F7t1 (2026-11-21): map 4's animated scenery ($1B) built; the magnet ($21) researched and proposed, not built**
+(build/archive/m2/f7/f7t1.md).
+- **$1B (V, REA obj_1b $918A, $91EA `00 00 01 04 05 08 09 0C 0D 10`):** a variant's four frames, +$1C 4 to 0 (a frame
+  every 5 ticks; the first tick turns at once); no hits, no ground, no sound. Map 4: v1 (567, 719) frames 1-4 and v2
+  (679, 719) frames 5-8, the conveyor deck's end rollers, 16 x 16 pieces at world x 512, 608, 624 and 720, row 28.
+  Built as one solid of kind 3 (tools/levelprops.py anim_records: SD_MAX 14 holds map 4's 13 and it; the two turn
+  together, a course the arcade also takes when the camera's 112 px between their triggers take a multiple of 20
+  ticks), its 4 cells' four frames over the scenery (16 tiles, one strip more); msx/far10.asm x_an10 turns it wherever
+  he is and asks sd_show's redraw (the job skips the cells no page shows); a one-object cell's tile is its object's
+  state (sd_hook, sdf_tile, checkframe's model). Map 5's dial (v3, v4: frames 9-16, wholly opaque) comes with map 5
+  (F10): map 5 has no solids yet.
+- **$21 (V, REA obj_21 $927C, obj_21_sound $930A, draw_20_21 $9332):** at its spawn +$38 = y (its top) and +$3A =
+  +$1A (16); then down at 12.0 a tick for 16 ticks with +$27 3 (shots and touch) and sound $12 when x is within camera
+  - 32 to camera + 288, then up at 8.0 with +$27 1 (no touch while it rises) until y <= its top, and again. Records
+  3, 16, 33 at (487, 511), (711, 495), (1239, 511), triggers (x, 512). Its chain cell column is tile-aligned (world x
+  480, 704, 1232) and its phase (y - 239) mod 16 is 0, 4, 8 or 12: the 4-phase cells hold. Not built (the budget):
+  the magnet's 2 sprites need their own pattern and SAT rows and the budget's last tier; the preview
+  (build/f7t1/previews/f7t1_magnet_proposal.png) shows one colour a line flattening its shading: a look question.
