@@ -5409,3 +5409,36 @@ uses. Main's cdbc5a9 is sound.
 - **The gate's reference** is now tools/gate/ref_int1_omsx22.tsv.
 - **F8a3 launched** (BRIEF_f8a3.md): map 3's t236, the masks' cost, walked flights, the car against MAME, and the
   sprite-table fix checked on every map.
+
+**F7t2a2 ENDED, unfinished (2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t2a2.md; about 148
+tool uses. The branch is f7t2a2, at 5017621.
+- **The merge with the rollers:** FAR10 overflowed, so st3.asm and vqm10.asm moved to FAR12 behind FAR10 stubs.
+- **The presses are solids (kind 4), with SD_MAX 16.**
+  - Their gantries now sit in their cells and go when the press is freed.
+  - Their ground box reaches the walkers, bullets, shots and pickups.
+  - RAM moved: H_BLK goes to C17Dh, SDR_RIX to C700h.
+- **The cycle** (V): 0 differences against MAME's ride trace on the Expert, over 1,295 and 1,258 ticks.
+- **A fault found on main:** map 4's solids table has been full (14 of 14) since the rollers merged, so the rifle
+  sniper's weapon-3 drop gets no slot. It must be fixed before the next test build.
+- **Not done:** the moving part's picture, the kill, ride and crush labs, the four machines, and in front of RoboCop.
+- **F7t2a3 launched** (BRIEF_f7t2a3.md): the sniper's drop, the picture, the labs, and the masks if F8a3's are pushed.
+
+**F8a3 ENDED, unfinished (2026-11-22, the main thread).** The report is build/archive/m2/f8/f8a3.md; about 138 tool
+uses. The branch is f8a3, at 546154b; main merged without conflicts.
+- **The masks' cost** (V): an owner-level span reject brought it to −9.0 % on the Expert and −10.6 % on the HB-F1XDJ,
+  against −1.2 % and −0.9 % for the control.
+  - The floor: every camera move re-masks every owner.
+  - Map 2 stays exact at +0.2 % and 0.0 %.
+- **t236:** the Expert only. The picture after a 0.26 s hold shows colour 0 where a flight's stringer should cover a
+  falling $2B. The masks are complete there; the inference is a page-build mismatch.
+- **The flights:** tools/gate/steer.tcl steers real walks up flights b, a and c, and reaches d. Every walk stopped at
+  x 738.
+  - RoboCop's legs over flight a's mesh were a multi-piece write fault, fixed in 546154b but not yet checked in the
+    emulator.
+- **The sprite-table fix** (V): maps 1, 2 and 4 part only at bm_on, and map 5 passes. Their pictures are exact.
+- **The room:** FAR10 is full after the merge (8,192 bytes).
+- **F8a4 launched** (BRIEF_f8a4.md):
+  - masks that survive a camera move (cached by the owner's world place, its frame and the pieces near it);
+  - t236's page build;
+  - flights e and f;
+  - the car against MAME.
