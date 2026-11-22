@@ -5555,3 +5555,22 @@ tool uses. The branch is f7t3a, at d7a976a: f7t2a3, f7t1e and main merged.
   - the speed rows on courses that drift 2 px apart in map 1, since his edge rows cost less.
 - **The gate's new reference:** tools/gate/ref_f8s_omsx22.tsv (12fac19).
 - **FAR10 is full now** (8,192 bytes). ROOM1 merges main and splits it.
+
+**F13b MERGED (2026-11-22, the main thread).** The report is build/archive/m2/f13/f13b.md; about 160 tool uses.
+- **The table:** the arcade's 10 records sit in KBUF (F41Fh), out of restart's clear, with a signature and sum. Random
+  power-on RAM gives the ROM's defaults ($F0A).
+- **Play time:** counted in the arcade's 58-frame seconds.
+- **The name entry** ($1DEBA): front mode 4, after a qualifying GAME OVER and after the ending (nd_after). The row cycles
+  green, blue, white and yellow every 4 frames ($1E0EE).
+- **Tune $3D:** converted as tune 10; tunes 1-9 are byte-identical.
+- **The checks** (V):
+  - the entry "MSX" after the ending: 280,000, AL;
+  - a low score gives no entry; ranks are right over two games;
+  - the attract's rows decoded on the four machines;
+  - the title byte for byte.
+- **Open:**
+  - no dense dumps of the entry;
+  - +1.8 % play time over a 9.5-minute idle game;
+  - $3D not heard;
+  - TIME's row sits 6 lines lower than the arcade's (a look question).
+- **Not yet built together:** main now joins F13b, F8s and the V9958 fix. The next integration gate covers them.
