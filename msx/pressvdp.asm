@@ -221,6 +221,9 @@ psc1:
         sbc hl,de
         ld a,(PMJ+13)
         jr c,psc_set
+        ld a,(is9958)           ; (F7t3g) a press PM_OLD px or more behind: on the V9958 only the ring's columns in view
+        or a                    ; hold it back, as at its spawn (v58_need's margin columns kept press 1 drawn 17 px
+        jr nz,psc_v58           ; behind on the FS-A1GT while the camera scrolled)
 psc_old:
         ld a,(vbl_count)
         sub VM_DUE
@@ -343,7 +346,27 @@ pm_end:                         ; the job's end: the press's state
         call bp_out
         ld a,FAR16_BANK         ; (F7t3e) the crates' explosion's job step back (msx/press16.asm pm_bmr)
         ld hl,pm_bmr16
-        jp fx_far
+        call fx_far
+        ld a,(ed_job)           ; (F7t3g) no step given back: the job's press, standing, whose y moved while the job ran
+        or a                    ; takes its next job at once (the FS-A1GT's first sweep of press 1 ran 8 ticks and ended
+        ret nz                  ; 18 px behind; the frame before the next tick's pm_tick showed it there)
+        call pm_ixy
+        ld a,(ix+0)
+        dec a
+        cp 4
+        jr nc,pme_no
+        ld a,(ix+PR_Y)
+        cp (iy+0)
+        jr nz,pme_go
+        ld a,(ix+PR_Y+1)
+        cp (iy+1)
+        jr z,pme_no
+pme_go:
+        ld a,(PMJ)
+        call pm_need
+pme_no:
+        xor a
+        ret
 pm_end0:
         ld a,(vbl_count)        ; (F7t3c: the press's picture's age from here, pm_sch)
         ld (PMJ+13),a

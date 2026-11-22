@@ -36,6 +36,10 @@ j_vqm12:     jp x_vqm10         ;   state 3; the boss set's movers dropped (msx/
         if (j_st3_12-st3_12) | (j_vqm12-vqm12)
         error "msx/far12.asm: j_st3_12, j_vqm12 are not msx/equ.inc's st3_12, vqm12"
         endif
+j_bmf12:     jp bm_first        ; (F7t3g; msx/far16.asm x_edt16, every map) the crates' explosion's step before the grenades
+        if j_bmf12-bmf12
+        error "msx/far12.asm: j_bmf12 is not msx/equ.inc's bmf12"
+        endif
 
         include "talk.inc"
         include "press_ram.inc" ; (F7t3c: PMS, the presses' pictures' state)

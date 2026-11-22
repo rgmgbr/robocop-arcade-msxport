@@ -401,24 +401,33 @@ spr_booms:                      ; $528A: the explosions' (dx, dy)
 ; only when none runs, and keeps its own rules: what stands over the region, the scroll's work first); under PM_LAG
 ; the grenades go first, as before
 PM_LAG:    equ 8
-pm_early:
+pm_early:                       ; (F7t3g) a standing press PM_FAR px or more behind (or none of it drawn) first, then
+        ld b,PM_FAR             ; the explosion kept waiting (bm_first), then a press PM_LAG px behind or gone with
+        call pml_two            ; cells drawn: the explosion's steps had kept press 1 17-30 px behind for 4 ticks
+        jr nz,pml_go            ; (the C-BIOS MSX2+, F7t3g's R runs: PRESS NOT AT ITS PLACE)
         call bm_first           ; (F7t3f)
-        ld ix,PRS
-        ld hl,PMS
-        call pml_one
-        jr nz,pml_go
-        ld ix,PRS+PR_LEN
-        ld hl,PMS+5
-        call pml_one
+        ld b,PM_LAG
+        call pml_two
         ret z
 pml_go:
         ld a,FAR5_BANK
         ld hl,pm_tick5
         jp fx_far
-pml_one:                        ; IX -> a press, HL -> its picture's state (PMS): NZ when it stands (states 1-4),
-        ld a,(ix+0)             ; none of it drawn, or drawn PM_LAG px or more from its y; (F7t3f) or gone (5) with
+PM_FAR:    equ 12
+pml_two:                        ; B = the px: NZ when either press asks (pml_one)
+        ld ix,PRS
+        ld hl,PMS
+        call pml_one
+        ret nz
+        ld ix,PRS+PR_LEN
+        ld hl,PMS+5
+pml_one:                        ; IX -> a press, HL -> its picture's state (PMS), B = the px: NZ when it stands (states
+        ld a,(ix+0)             ; 1-4), none of it drawn, or drawn B px or more from its y; (F7t3f) or gone (5) with
         cp 5                    ; cells drawn: its gone job before the grenades' (they took every tick's job while
-        jr nz,pml0              ; one flew, and their boxes lay over the region: the press stayed after the kill)
+        jr nz,pml0              ; one flew, and their boxes lay over the region: the press stayed after the kill);
+        ld a,b                  ; (F7t3g) the gone job not before the explosion (B = PM_LAG only)
+        cp PM_LAG
+        jr nz,pml_no
         inc hl
         inc hl
         ld a,(hl)
@@ -445,7 +454,8 @@ pml0:
         or a
         sbc hl,de
 pml1:
-        ld de,PM_LAG
+        ld e,b
+        ld d,0
         or a
         sbc hl,de
         sbc a,a                 ; (FFh: under PM_LAG)
