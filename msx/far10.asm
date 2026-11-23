@@ -1970,8 +1970,11 @@ xan_ask:
         ld a,c
         inc a
         ld (cr_jk),a
+        ld a,(cr_tk)            ; (F5x2: its first tick, as msx/solids.asm ssh3's, for tools/checkframe.py's lag)
+        ld (sd_jt),a
         xor a
         ld (cr_jc),a
+        ld (sd_mst),a
         inc a
         ld (cr_js),a
 xan_n:
