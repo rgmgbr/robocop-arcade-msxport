@@ -475,7 +475,9 @@ FF_COOL:   equ FF_K+1          ;   ticks to the spikes' next touch,
 FF_REC:    equ FF_COOL+1       ;   word: the fighter's record in ff_tab (msx/far23.asm, while its tick runs),
 FF_S:      equ FF_REC+2        ;   FF_MAX x FF_LEN: each fighter's logic (msx/far23.asm FS_*)
 FF_LEN:    equ 5
-        if (FF_S+FF_MAX*FF_LEN > MAPRAM+256) | ((FF_MP+2*FF_MAX-1)/256-FF_MP/256)
+FF_AGE:    equ FF_S+FF_MAX*FF_LEN ; (F10c) EB_N bytes: each bullet's age while it is a flame (type 6: task_17's +$20,
+                               ;   msx/far23.asm fa_tick; set 0 by x_pj_fire)
+        if (FF_AGE+EB_N > MAPRAM+256) | ((FF_MP+2*FF_MAX-1)/256-FF_MP/256)
         error "msx/ram.inc: the fixed fighters past the row table's tail, or FF_MP across a page"
         endif
 MG_WANT:   equ LVD+12          ; (F7t1h, map 4) the magnets' want this tick (msx/magvdp.asm mv_want1 sets it, x_mv_tick

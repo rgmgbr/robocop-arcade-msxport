@@ -18,6 +18,8 @@ j_ff_tick23: jp x_ff_tick       ; (msx/solids.asm x_sd_tick) their tick and thei
 j_pj_fire23: jp x_pj_fire       ; A = the direction, C = the type, HL = x, DE = y, B = the speed (before the Difficulty)
 j_ff_hook23: jp x_ff_hook       ; (F10b2: msx/scroll.asm sdh_ff, through fx_far) C = 40h + a fighter, DE -> its cell's words
 j_ff_job23: jp x_ff_job         ; (F10b4: msx/solids.asm sdf_go, through fx_far) the fighters' solid's job
+j_sh01_23: jp x_sh01           ; (F10c: msx/obj01.asm o1_shoot) type $01's shot
+j_sh02_23: jp x_sh02           ; (F10c: msx/enemies.asm gm_shoot) the gunman's shot
 
         include "ff_tab.inc"    ; (tools/mkrom.py ff_table: by map 2-7, the fighters' records)
 
@@ -420,6 +422,9 @@ x_ff_tick:                      ; (x_sd_tick) each fighter's tick while task_19 
 fft0:
         call en_wait
         jr nz,ff_pic
+        push hl
+        call fa_tick            ; (F10c) the flames' ages (maps 5 and 7: their flamethrowers)
+        pop hl
         ld b,(hl)
         inc hl
         ld ix,FF_S
@@ -1390,6 +1395,8 @@ pjf2:
         ld a,(ix+0)
         cp c
         ret nz                  ; (not made)
+        cp 6
+        call z,fa_zero          ; (F10c) a flame: its age 0
         ld e,b
         ld a,c
         cp 7
@@ -1455,3 +1462,146 @@ pjm3:
 pj_units:                       ; $70D2's units by direction (msx/bullets.asm eb_vel's)
         db 48,0, 45,24, 34,45, 24,59, 0,64, -19,59, -34,45, -45,24
         db -48,0, -45,-24, -34,-45, -19,-59, 0,-64, 19,-59, 34,-45, 45,-24
+
+; --- (F10c) the enemies' shots by +$1E and frame (obj_muzzle $6BB6, REA read_bytes; the fixed code's o1_shoot and
+; gm_shoot until F10c), and the flamethrower (+$1E 6, maps 5 and 7: obj_01_fire's one projectile of type +$1E). Its
+; flame is projectile type 6: its muzzle records $6EAE -> $6EB6 (type $01: frames 1-8, speed 32) and $6ED6 (type $02:
+; frames 1-2, speed 22); his loss 10 and sound $11 by type (msx/bullets.asm eb_damage, proj_sounds); the HuC6280's box
+; (0, 0, 16, 16) in every direction (msx/bullets.asm eb_box6); task_17 ($7192) counts its +$20 each tick and removes it
+; past 15 (fa_tick: 15 moves), and never stops it on the ground (map 5's flames end above the street: I). walk1: 2 at
+; speed 32 from the $01s' frame 6 ((826, 479) -> (770, 431)), 11 at 22 from the $02 v2s' frames 1 and 2 ((991, 319) ->
+; (959, 343) and (991, 349)). Its picture (task_14's $3893E[6] = $389AA by direction and age: 48 x 16 to 48 x 48,
+; palette 4) is not drawn yet: the bullet's sprite shows it (docs: the big projectiles' VDP picture, map 4's fireball's).
+x_sh01:                         ; type $01: its frame's muzzle (5 kneeling, 6-8 aiming; none in the others)
+        ld a,(en_frame)
+        sub 5
+        cp 4
+        ret nc
+        ld e,a
+        add a,a
+        add a,e
+        ld e,a
+        ld d,0
+        ld a,(en_f1e)
+        ld hl,s1_m6
+        cp 6
+        jr z,xs1f
+        ld hl,s1_m2
+        cp 2
+        jr z,xs1a
+        ld hl,s1_m1
+xs1a:
+        add hl,de
+        jp en_muzzle            ; (type +$1E at 22: msx/enemies.asm)
+xs1f:
+        add hl,de
+        ld b,32
+        jr sh_flame
+x_sh02:                         ; the gunman ($02): frame 1 or 2's muzzle ($6BB6's +$1E 1 for odd +$1E, 2 for even)
+        ld a,(en_frame)
+        dec a
+        and 1
+        ld e,a
+        add a,a
+        add a,e
+        ld e,a
+        ld d,0
+        ld a,(en_f1e)
+        ld hl,s2_m6
+        cp 6
+        jr z,xs2f
+        ld hl,s2_m1
+        dec a
+        and 1
+        jr z,xs2a
+        ld hl,s2_m2
+xs2a:
+        add hl,de
+        jp en_muzzle
+xs2f:
+        add hl,de
+        ld b,22
+sh_flame:                       ; HL -> dx, dy, the direction (en_muzzle's: dx and the direction mirrored when it faces
+        ld d,b                  ; left), B = the speed: a flame (type 6) from there, at that speed (x_pj_fire)
+        ld c,(hl)
+        inc hl
+        ld b,(hl)
+        inc hl
+        ld e,(hl)
+        ld a,(en_face)
+        or a
+        jr z,shf1
+        ld a,c
+        neg
+        ld c,a
+        ld a,8
+        sub e
+        and 0Fh
+        ld e,a
+shf1:
+        push de
+        ld hl,(en_x)
+        ld a,c
+        call ff_sxa
+        push hl
+        ld hl,(en_y)
+        ld a,b
+        call ff_sxa
+        ex de,hl
+        pop hl
+        pop bc
+        ld a,c
+        ld c,6
+        jp x_pj_fire
+fa_zero:                        ; IX -> a bullet: its age 0
+        call fa_at
+        ld (hl),0
+        ret
+fa_at:                          ; IX -> a bullet: HL -> its age (A spent)
+        push ix
+        pop hl
+        ld a,l
+        sub eb_tab&255
+        rrca
+        rrca
+        rrca
+        rrca
+        and 0Fh
+        add a,FF_AGE&255
+        ld l,a
+        ld h,FF_AGE/256
+        ret
+fa_tick:                        ; each flame's age + 1; past 15 gone ($71EE, before task_17's move: 15 moves)
+        ld a,(r_seq)            ; (not while he draws his gun: task_17 waits, msx/bullets.asm eb_update)
+        and 3
+        ret nz
+        ld ix,eb_tab
+        ld b,EB_N
+fat1:
+        ld a,(ix+0)
+        cp 6
+        jr nz,fat2
+        call fa_at
+        inc (hl)
+        ld a,(hl)
+        cp 16
+        jr c,fat2
+fat_gone:
+        ld (ix+0),0
+fat2:
+        ld de,EB_LEN
+        add ix,de
+        djnz fat1
+        ret
+s1_m1:                          ; $6BB6 for type $01 (dx, dy, the direction): +$1E 1 frames 5-8, speed 22
+        db 19,256-20,0, 27,256-48,0, 15,256-25,2, 1,256-10,4
+s1_m2:                          ; +$1E 2
+        db 22,256-20,0, 30,256-48,0, 18,256-22,2, 1,256-13,4
+s1_m6:                          ; +$1E 6 ($6EB6's frames 5-8; speed 32)
+        db 19,256-20,0, 56,256-48,0, 24,256-18,2, 1,14,4
+s2_m1:                          ; type $02: +$1E 1 frames 1, 2 (speed 22)
+        db 15,7,2, 1,22,4
+s2_m2:                          ; +$1E 2
+        db 18,10,2, 0,19,4
+s2_m6:                          ; +$1E 6 ($6ED6; speed 22)
+        db 32,24,2, 0,30,4

@@ -1649,24 +1649,11 @@ gma2:
         ld (en_frame),a
         ret
 
-gm_shoot:                       ; FUN_6B4A + FUN_6FB2: a bullet from his muzzle ($6BB6 by +$1E and
-        ld a,(en_f1e)           ; frame: dx and the direction mirrored when he faces left), of type
-        dec a                   ; +$1E, speed 22
-        and 1
-        add a,a
-        add a,a
-        add a,a                 ; 8 bytes a +$1E: frames 1 and 2 (dx, dy, direction, -)
-        ld e,a
-        ld a,(en_frame)
-        dec a
-        and 1
-        add a,a
-        add a,a
-        add a,e
-        ld e,a
-        ld d,0
-        ld hl,gm_muzzle
-        add hl,de
+gm_shoot:                       ; (F10c) FUN_6B4A + FUN_6FB2: his frame's muzzle ($6BB6 by +$1E and frame) and his shot,
+        ld hl,sh02_23           ; msx/far23.asm x_sh02 (+$1E 6, the flame, $6ED6); o1_shoot's too
+sh_far:
+        ld a,FAR23_BANK
+        jp fx_far
 en_muzzle:                      ; HL -> a muzzle's dx, dy, direction: a bullet of type +$1E from there
         ld c,(hl)               ; dx
         inc hl
@@ -1708,8 +1695,6 @@ gs1:
         pop af
         jp eb_fire
 
-gm_muzzle:                      ; $6BB6 for type 2: +$1E 1 frame 1, frame 2; +$1E 2 frame 1, frame 2
-        db 15,7,2,0, 1,22,4,0, 18,10,2,0, 0,19,4,0
 
 en_dir16:                       ; A = his direction from it in 16 steps (FUN_7E2A: 0 right, 4 down, 8 left,
         ld hl,(rx)              ; 12 up): k = the thresholds at $7EC2 that |dy| x 256 / |dx| passes, then

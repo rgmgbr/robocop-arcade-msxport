@@ -271,29 +271,9 @@ ofi5:
         ret nc
         inc a
         ld (en_nshot),a
-o1_shoot:                       ; its muzzle (obj_muzzle $6BB6: by +$1E and the frame: 5 kneeling, 6-8
-        ld a,(en_frame)         ; aiming)
-        sub 5
-        cp 4
-        ret nc
-        ld e,a
-        add a,a
-        add a,e
-        ld e,a
-        ld a,(en_f1e)
-        cp 2
-        ld a,e
-        jr nz,osh1
-        add a,12
-osh1:
-        ld e,a
-        ld d,0
-        ld hl,o1_muzzle
-        add hl,de
-        jp en_muzzle
-o1_muzzle:                      ; dx, dy, direction (speed 22): +$1E 1 frames 5, 6, 7, 8; +$1E 2 the same
-        db 19,256-20,0, 27,256-48,0, 15,256-25,2, 1,256-10,4
-        db 22,256-20,0, 30,256-48,0, 18,256-22,2, 1,256-13,4
+o1_shoot:                       ; (F10c) its muzzle (obj_muzzle $6BB6 by +$1E and the frame) and its shot: msx/far23.asm
+        ld hl,sh01_23           ; x_sh01 (+$1E 6, the flamethrower: speed 32, type 6)
+        jp sh_far
 
 o1_jump:                        ; 6 ($64D2): y speed -12, in the air, frame 9; landed, it ends
         ld a,(en_anim)
