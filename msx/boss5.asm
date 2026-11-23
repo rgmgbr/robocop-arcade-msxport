@@ -5,13 +5,16 @@
 ; Python, exact tick for tick against MAME's walk1 (786 of 786 ticks, 24 of 24 shots and lobs); its docstring names
 ; the routines.
 ;
-; Not here yet (F10d2): the boss point and its set-up (the locks, the tune, the arena), its picture on boss4's
-; page-flip job (msx/boss4.asm; the blob BS5, tools/msxboss5.py: the left facing mirrored while loading), his shots'
-; hits and its touch (ED-209's at 80 %), the ENEMY bar (hud_enemy_init, b_step) and map 1's end states. Map 5's
-; st_bbank stays 0 until then (tools/mkrom.py), so nothing reaches this bank in play.
+; F10d2: the boss point, the locks, the fade, the tune and the spawn at T + 63, its hits, its touch, the ENEMY bar,
+; entry 10's dark green, the kill (the clock, the points), the death script and the clear (x_b5_vt, at the end). Not
+; here yet (F10d3): its picture on boss4's page-flip job (msx/boss4.asm; the blob BS5, tools/msxboss5.py: the left
+; facing mirrored while loading). Map 5's st_bbank is FAR26 in lab 83's builds only (tools/mkrom.py), 0 in the
+; product until the picture is in.
 ;
-; ED-209's object: the same places as msx/ed209.asm's ex_* (keep them in step: ED's code hits it)
-B5O:       equ tc_slot
+; ED-209's object's layout (msx/ed209.asm ex_*), at tc_slot + 448 (F10d2): tile numbers 448-511 are none of map 5's
+; (331 tiles), so a tile drawn in the fight (a crate broken, msx/solids.asm through tc_get) never writes over it, nor
+; it over the tile cache's table (ED's EDO, tc_slot + 0-62, holds tiles 0-62's slots)
+B5O:       equ tc_slot+448
 b5_x:      equ B5O             ; word: world x (its feet)
 b5_y:      equ B5O+2           ; word: world y
 b5_f:      equ B5O+4           ; its body's frame 1-8 (+$12)
@@ -22,6 +25,10 @@ b5_str:    equ B5O+9           ; the ticks to its next stride (+$1C)
 b5_x0:     equ B5O+10          ; word: where its walk began (+$3A)
 b5_hp:     equ B5O+15          ; its energy (+$17; 0: its death script)
 b5_vx:     equ B5O+18          ; this tick's stride (-16, 0, +16; +$A's whole pixels)
+b5_ph:     equ B5O+16          ; (F10d2) 1: this punch of his has hit it
+b5_cool:   equ B5O+17          ; ticks before its touch costs him again
+b5_fl:     equ B5O+19          ; its hit's flash: ticks left (FUN_4BA2's +$2B)
+b5_gt:     equ B5O+20          ; the ticks since it went (b5_die FFh): the clear 5 ticks after (walk1 1597, 1602)
 ; its own (past ED's EDO_LEN, 58)
 b5_var:    equ B5O+58          ; its variant (+$01: 1 map 5's, 2 map 6's $2A v2)
 b5_die:    equ B5O+59          ; 0 alive; else its death script's next pair + 1 (FFh: gone)
@@ -29,6 +36,10 @@ b5_dw:     equ B5O+60          ; the pair's ticks left
 b5_vc:     equ B5O+61          ; its voice's count ($FFB554, from its first tick)
 b5_bst:    equ B5O+62          ; the ENEMY bar's cell (hud_enemy_init's $FFB578: the energy >> 3, 1 at least)
 B5_END:    equ B5O+63
+        if B5_END > tc_slot+TC_TILES
+        error "msx/boss5.asm: B5O past the tile cache's tc_slot"
+        endif
+B5Q_T:     equ ED_PH+3          ; word: the ticks since T (the boss point)
 B5_X0:     equ 1856            ; boss5_spawn: v1 at (1856, 479)
 B5_Y:      equ 479
 
@@ -527,3 +538,358 @@ b5_vtab:                        ; ($BA28's tables: 0, 1, 2, 3 full cells, then 4
         db 0,043h,0,0,0,0,043h,0,0,0,0,043h,0,0,0,0
         db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
         db 0,044h,0,0,042h,0,0,0,0,0,04Eh,0,0,0,0,0
+
+; --- the boss point and the fight (F10d2; bb_call from msx/ed209.asm x_ed_tick through j_vb_tick): t02_map5 $977A,
+; walk1 (docs/dossiers/F10_map5.md 2, 5). The camera at its last x (1536, tick 629) is T: every lock ($FF8FA9 0F),
+; the tune's fade; T + 63 (692): the boss tune ($38: the MSX's 2), boss5_spawn, the ENEMY bar (hud_enemy_init) and
+; entry 10's dark green (PAL_RAM's grades, as msx/crane.asm cr_pal). The kill (1479): the clock stopped ($FF8FB9 0),
+; 4,000 points, every enemy projectile gone (proj_clear) and the death script from that tick (its first explosion
+; then); it is gone after its 32nd pair (1597); 5 ticks later (1602) stage_clear_go: the silence and map 1's clear
+; (msx/far2.asm x_ed_clr through clear_far2), entry 10 the map's own again.
+x_b5_vt:
+        ld a,(ED_PH)
+        or a
+        jr nz,b5v_on
+        ld hl,(cam_x)           ; (phase 0) the boss point
+        ld de,(st_cam_max)
+        or a
+        sbc hl,de
+        ret c
+        ld a,1
+        ld (ED_PH),a
+        ld a,MQ_FADE
+        ld (mus_q),a
+        ld hl,0
+        ld (B5Q_T),hl
+        jr b5v_lock
+b5v_on:
+        cp 3
+        jr nz,b5v_lock
+        ld a,0Fh                ; (the clear: the locks still)
+        ld hl,cam_blk
+        or (hl)
+        ld (hl),a
+        jp clear_far2
+b5v_lock:
+        ld a,0Fh                ; every lock
+        ld hl,cam_blk
+        or (hl)
+        ld (hl),a
+        ld hl,(B5Q_T)
+        inc hl
+        ld (B5Q_T),hl
+        ld de,63
+        or a
+        sbc hl,de
+        ret c
+        jr nz,b5_fight
+        ld a,2                  ; T + 63: the boss tune and boss5_spawn (its first tick T + 64)
+        ld (ED_PH),a
+        ld (mus_q),a
+        ld hl,b5_e10            ; entry 10 the fight's 021
+        call b5_pal
+        ld a,B5_HP
+        ld c,1
+        call x_b5_init
+        xor a
+        ld (b5_ph),a
+        ld (b5_cool),a
+        ld (b5_fl),a
+        ld (b5_gt),a
+        inc a
+        ld (b_on),a             ; (hud_enemy_init: the bar, its cell the energy >> 3)
+        ld a,(b5_bst)
+        ld (b_step),a
+        ld a,(b5_hp)
+        ld (b_hp),a
+        ret
+b5_fight:
+        ld hl,b5_fl
+        ld a,(hl)
+        or a
+        jr z,b5g0
+        dec (hl)
+b5g0:
+        ld a,(b5_die)
+        or a
+        jr nz,b5f_die
+        call x_b5_tick          ; its logic and its voice
+        call b5_hits
+        ld a,(b5_hp)
+        or a
+        ret nz
+        ld (t_run),a            ; the kill: the clock stopped, proj_clear, its points, the script's first pair
+        ld hl,eb_tab
+        ld de,EB_LEN
+        ld b,EB_N
+b5f1:
+        ld (hl),0
+        add hl,de
+        djnz b5f1
+        ld de,04000h
+        call score_de
+        jp x_b5_tick
+b5f_die:
+        inc a
+        jp nz,x_b5_tick         ; (its death script)
+        ld hl,b5_gt             ; (gone) stage_clear_go 5 ticks after
+        inc (hl)
+        ld a,(hl)
+        cp 5
+        ret c
+b5_end:                         ; the clear (msx/crane.asm cr_end's): the clock stopped, the music, the jingle's sequence
+        ld a,(ED_PH)
+        cp 3
+        ret z
+        ld hl,b5_e10+2*B5_NG    ; entry 10 the map's own again
+        call b5_pal
+        ld hl,eb_tab
+        ld de,EB_LEN
+        ld b,EB_N
+b5e1:
+        ld (hl),0
+        add hl,de
+        djnz b5e1
+        ld a,3
+        ld (ED_PH),a
+        ld a,MQ_STOP
+        ld (mus_q),a
+        ld a,1
+        call sfx
+        xor a
+        ld (b_on),a
+        ld (t_run),a
+        ld (clr_ev),a
+        ld h,a
+        ld l,a
+        ld (clr_vt),hl
+        ld a,(vbl_count)
+        ld (clr_vl),a
+        ld a,0FFh
+        ld (h_e),a
+        ret
+
+b5_pal:                         ; HL -> entry 10 under each grade: into PAL_RAM's grades (the VBL writes entries 8-15
+        ld de,PAL_RAM+20        ; from pal_base each frame: a one-off write to the VDP would be lost)
+        ld a,B5_NG
+b5pl0:
+        ldi
+        ldi
+        ex de,hl
+        ld bc,30
+        add hl,bc
+        ex de,hl
+        dec a
+        jr nz,b5pl0
+        ret
+B5_NG:     equ 3                ; the grades (tools/msxgrade.py GRADES: PAL_RAM's 32 bytes each)
+b5_e10:                         ; entry 10 under each grade (tools/msxgrade.py grade_pal): the fight's 021, then map 5's
+        db 01h,02h, 01h,03h, 01h,03h    ; own 015 (tools/m27.py PALETTES[5]; tools/msxboss5.py GREEN)
+        db 05h,01h, 06h,01h, 07h,01h
+
+        if DIFF = 0             ; (energy_by_difficulty $5E18, class 2: 20, 40, 40, 60; DIFF 0-3 Easy-Hardest)
+B5_HP:     equ 20
+        endif
+        if DIFF = 1
+B5_HP:     equ 40
+        endif
+        if DIFF = 2
+B5_HP:     equ 40
+        endif
+        if DIFF = 3
+B5_HP:     equ 60
+        endif
+
+; --- its hits (obj_step3-5) with ED-209's boxes at 80 % (msx/ed209.asm ed_hits, ed_touch; the $2D's own boxes are
+; not read yet: I): his shots on its head and body (1 a shot, weapon 2's 4, weapon 3's 12; sound $1D), his punch on
+; its body (4, sound $0B, once a punch: walk1's kill at 1479 was a punch), its touch (his loss 10, knock-back 32 px,
+; its loss 1, 24 ticks apart, not while he is knocked back); a hit flashes it 2 ticks (b5_fl, for its picture)
+b5_hits:
+        ld hl,b5_bhd
+        ld b,2
+b5h1:
+        push bc
+        push hl
+        call b5_boxb
+        call b5_hshot
+        jr z,b5h3
+        cp 4
+        jr z,b5h2
+        cp 12
+        jr z,b5h2
+        ld a,01Dh
+        call sfx
+        ld a,1
+b5h2:
+        call b5_damage
+        ld a,(b5_hp)
+        or a
+        jr nz,b5h3
+        pop hl
+        pop bc
+        ret
+b5h3:
+        pop hl
+        pop bc
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        djnz b5h1
+        ld a,(r_f236)           ; his punch (obj_step4)
+        bit 1,a
+        jr z,b5p_no
+        ld a,(r_state)
+        cp 2
+        jr nc,b5p_no
+        ld a,(r_aim)
+        or a
+        jr z,b5p_no
+        call fist_box
+        ld hl,b5_bhd+4
+        call b5_boxb
+        call box_hit
+        jr z,b5_touch
+        ld a,(b5_ph)
+        or a
+        jr nz,b5_touch
+        inc a
+        ld (b5_ph),a
+        ld a,00Bh
+        call sfx
+        ld a,4
+        call b5_damage
+        ld a,(b5_hp)
+        or a
+        ret z
+        jr b5_touch
+b5p_no:
+        xor a
+        ld (b5_ph),a
+b5_touch:
+        ld a,(r_seq)
+        and 3
+        ret nz
+        ld a,(r_state)
+        cp 4
+        ret z
+        cp 6
+        ret z
+        ld a,(b5_cool)
+        or a
+        jr z,b5t1
+        dec a
+        ld (b5_cool),a
+        ret
+b5t1:
+        call robo_body
+        ld hl,b5_tch
+        ld b,3
+b5t2:
+        push bc
+        push hl
+        ld c,0
+        call b5_boxc
+        call box_hit
+        pop hl
+        pop bc
+        jr nz,b5t3
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        djnz b5t2
+        ret
+b5t3:
+        ld a,24
+        ld (b5_cool),a
+        ld a,10*DAMAGE_X
+        call robo_loss
+        ld hl,(b5_x)
+        ld (r_kfrom),hl
+        ld a,32
+        ld (r_knock),a
+        ld a,1
+b5_damage:                      ; A = the loss: its energy less it (the bar reads b_hp), its flash 2 ticks
+        ld c,a
+        ld a,(b5_hp)
+        or a
+        ret z
+        sub c
+        jr nc,b5dm1
+        xor a
+b5dm1:
+        ld (b5_hp),a
+        ld (b_hp),a
+        ld a,2
+        ld (b5_fl),a
+        ret
+b5_hshot:                       ; bx_b: his shots on it (msx/crane.asm cn_shot's: weapon 2's once-through mark, slot
+        ld a,(cur_slot)         ; "7"); A, flags as shot_hit
+        push af
+        ld a,7
+        ld (cur_slot),a
+        call shot_hit
+        pop bc
+        push af
+        ld a,b
+        ld (cur_slot),a
+        pop af
+        ret
+b5_boxb:                        ; HL -> a box (dx facing right, dy, half w, h): bx_b at its x, y, its frame's bob added
+        push hl
+        ld a,(b5_f)
+        dec a
+        and 7
+        ld e,a
+        ld d,0
+        ld hl,b5_bob
+        add hl,de
+        ld c,(hl)
+        pop hl
+b5_boxc:                        ; (C added to its dy)
+        ld a,(hl)
+        ld e,a
+        ld a,(b5_face)
+        or a
+        ld a,e
+        jr z,b5bb1
+        neg
+b5bb1:
+        ld e,a
+        rla
+        sbc a,a
+        ld d,a
+        push hl
+        ld hl,(b5_x)
+        add hl,de
+        ld (bx_b),hl
+        pop hl
+        inc hl
+        ld a,(hl)
+        add a,c
+        ld e,a
+        rla
+        sbc a,a
+        ld d,a
+        push hl
+        ld hl,(b5_y)
+        add hl,de
+        ld (bx_b+2),hl
+        pop hl
+        inc hl
+        ld a,(hl)
+        ld (bx_b+4),a
+        inc hl
+        ld a,(hl)
+        ld (bx_b+5),a
+        ret
+b5_bhd:                         ; its head and body (ED-209's $D71A at 80 %: ed209_tab.inc ed_box_hd): dx, dy, half w, h
+        db 2,-69,13,10
+        db 6,-59,16,13
+b5_bob:                         ; by body frame 1-8: the boxes' dy from frame 1's (ed209_tab.inc ed_bobs)
+        db 0,-2,-5,-5,0,-2,-5,-5
+b5_tch:                         ; its touch (ED-209's $D176 at 80 %: ed209_tab.inc ed_touch_boxes): dx, dy, half w, h
+        db 6,-10,29,10
+        db -13,-38,10,38
+        db 0,-67,19,10
