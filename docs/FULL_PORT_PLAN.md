@@ -6360,3 +6360,18 @@ uses. The branch is f8c2, at 17da333.
   - the chain;
   - the sprites a line;
   - a final preview for the user.
+
+**The ROM's room (2026-11-23, the main thread).** A read-only workflow made a census and a plan, and a skeptic rebuilt
+the ROMs to check its numbers. The plan is docs/ROM_ROOM_PLAN.md.
+- **Today:** 246 of 254 usable banks are taken (V).
+  - After the open branches (the crane, map 5's turrets, map 6) it would be 250. That fits only if the blobs are
+    reordered.
+- **Still to come:** maps 5-7's pieces, the fireball, and the new sounds. The shortfall is about 11-23 banks (I).
+- **The way, with no content cut:**
+  - A2: the bike sets, three to a bank: −8 (V);
+  - A5: the spawn lists into their map banks: −4 (V);
+  - C1: the pictures loaded once (story, ending, bonus, BEST PLAYERS) packed with ZX0: −14 (V).
+  That is 26 banks. Map 6's own sets, if needed, would also take the films and the bosses packed at their cuts.
+- **FAR6:** main + f10b3 overflows by 62 B, and the two open branches together by about 128 B. F5x3 frees at least 300 B
+  into FAR18/FAR19.
+- **R12 launched** (A1 the blob order, A2 the bike sets) and **R6 launched** (the ZX0 depacker, C1).
