@@ -270,8 +270,8 @@ def main(argv):
                 if 0 <= yy < H and 0 <= xx < W:
                     img[yy, xx] = rgb[y, x] if rgbmode else msx_f[pic[y, x]]
         vis, ol, ot, opic, orgb = ops[pose]
-        put(opic, orgb, ol + OP_AT[0], ot + OP_AT[1])
         put(cab, cab_rgb, cl, ct)
+        put(opic, orgb, ol + OP_AT[0], ot + OP_AT[1])     # (F8c3) in front of the cab, as the job draws him
         px, py = -36, -102
         bx, by = px - 30, py + 116
         r = int(np.hypot(bx - px, by - py))
