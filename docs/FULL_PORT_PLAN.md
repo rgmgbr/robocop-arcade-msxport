@@ -6807,3 +6807,48 @@ tool uses. The branch is f10d, at bd1b5da (in its clone; bundle build/archive/m2
   - the colours, and maybe a second green;
   - the boss in the game: the page-flip picture, the hits, the bar, the end;
   - the checks.
+
+**CR1 and INT9 MERGED (19499cd, 2026-11-23, the main thread).** The report is build/archive/m2/int/cr1.md; about 100
+tool uses.
+- **The cause of the crash (V):** o13_free (FAR17) called en_damage directly. en_damage's score and hop hooks map FAR6 at
+  A000h and leave it there.
+  - Its return ran FAR6's bytes at $B734, in the weapon 3 shot loop, which wrote RAM at random (st_map 8 from add_88 at
+    PC 5496h), and the machine fell into the BIOS.
+  - INT9's "vbl_count corrupt" was a misread: a byte read as a word.
+- **The fix (a1587ef):** `ld hl,en_damage / call fx_keep`, as FAR17's own header says. +3 B.
+- **Which ROMs crashed:**
+  - test125 (INT9's pair) crashed at every clamp escape or death;
+  - **test124 did not.** Its wrong return landed on a RET P that is always taken. The only trace is ST3_E left set,
+    with no effect found (I).
+- **The checks:**
+  - the course passes the clamps and kills the crane, on the cheat builds;
+  - the product passes the clamps;
+  - the clamp runs are exact on two machines;
+  - same logic on maps 1, 2, 4 and 5;
+  - the boots match ref_int9;
+  - make test: 152 OK.
+- **test125's candidate:** build/cr1/candidate, 8626537b… with its cheat twin 714faec3…. Its notes are being drafted
+  and checked by a workflow.
+
+**The crash's review, and LINT1 launched (2026-11-23, the main thread).** The read-only hunt
+(build/archive/m2/int/cr1_suspects.json) confirmed CR1's cause on its own.
+- **Without the cheat:** a death in the grip leaves CL_G set into his new life, which reaches o13_free as well.
+- **A remaining risk (I):** the escape depends on the blocks' order.
+- **The bank rule:** code in one far bank must never call a tyx-ending fixed routine directly.
+- **LINT1 launched:**
+  - tools/banklint.py, run in make test, with CR1's old line as its negative control;
+  - fixes for any other hits;
+  - the clamps' block order.
+
+**F10d2 ENDED in part, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f10/f10d2.md; about
+135 tool uses. The branch is f10d2, at 9e5c19a (fetched into MAIN).
+- **The boss's logic in the game, dormant behind lab 83:**
+  - the boss point, the locks, the tune at T + 63;
+  - the spawn, the bar, the hits;
+  - the kill (4,000 points), the 32 explosions, the clear 123 ticks after it, as in walk1.
+- **Entry 10 = 021** covers 0.05 % of the arena.
+- **The second green (13 = 132) is rejected** by the main thread: it would turn every trooper's dark shading green (dE
+  54).
+- **Not done:** the picture, $2D's own boxes, and the explosions' sounds (2 of 32 sounded).
+- **Not merged:** it predates main's CR1/INT9 merge.
+- **F10d3 launched:** the picture, the boxes, the sounds, live in the product, and the checks.

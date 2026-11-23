@@ -127,7 +127,8 @@ ZERO_OK = {"CP_CAB", "CAB_B",                         # (F8c: msx/crane.asm, too
     "CHEAT", "INVULN", "LAB", "SO_TYPE", "DFL_ON", "DF_R0", "DF_C0F", "PCK_R",
     "VS_H1Y",                                          # (b6h: the riders' strip's first home, line 0: tools/msxvan.py)
     "BN_BG", "GUN0_X",                                 # (F6: the bonus's screen first in its blob, the gun's atlas x)
-}
+    "STZ_0", "BPZ_0", "ENZ_0", "BN_TAB", "BN_BOX",     # (R6, tools/zxpics.py: a packed blob's first stream; BON's tables
+}                                                      #  plain at its packed blob's start)
 
 SD_MAX = 16                     # maps 2-7's solids: objects a map at most (msx/solids.asm, SD_MAX)
 SO_ROM = 11                     # an object's bytes in the blob (msx/solids.asm SO_*)
