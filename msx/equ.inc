@@ -245,6 +245,8 @@ bmf12:     equ FAR_AT+15       ; (F7t3g) msx/press.asm bm_first, from msx/far16.
 ar_29:     equ FAR_AT+3        ;   $29's own tick (F7h6: msx/enemies.asm en_step through msx/far11.asm j_van_wo)
 e25_init:  equ FAR_AT+9        ; msx/far22.asm's (FAR22_BANK, F12b0): $25 spawned (F12b: from $27's action 2); tools/mkrom.py
                                ;   checks every j_ entry of a far bank against this file (F8c6: main's build stopped there)
+b5_init:   equ FAR_AT+9        ; msx/far26.asm's (FAR26_BANK, F10d): $2D spawned (A its energy, C its variant) and its
+b5_tick:   equ FAR_AT+12       ;   tick (logic, voice, death script), from map 5's boss bank's own tick (F10d2)
 bk_tick5:  equ FAR_AT          ; msx/far5.asm's (FAR5_BANK, the engine bank, room r1): the motorcycle's
 bk_clear5: equ FAR_AT+3        ;   VDP picture (msx/bikevdp.asm): its tick, its clear, its job's step
 bk_feed5:  equ FAR_AT+6        ;   (through msx/isr.asm bk_tick_w, bk_clear_w, bk_feed_w);
