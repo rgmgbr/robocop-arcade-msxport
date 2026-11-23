@@ -6436,3 +6436,16 @@ about 184 tool uses. The branch is f8c3, at e2665e1.
   - the operator's colours (preview 3);
   - the chain;
   - the checks.
+
+**R12 ENDED offline, not merged (2026-11-23, the main thread).** The report is build/archive/m2/room/r12.md; about 90
+tool uses. The branch is r12, at 5233903 (in its clone; bundle build/archive/m2/room/r12.bundle).
+- **A1:** the blobs are ordered TK27, VAN27, DF27, BK27, BS4, so banks 186-190 are used.
+- **A2:** tools/msxbike.py packs three set-facings a bank. BIKE and BK27 take 2 banks each instead of 6.
+  - bikevdp's bk_seta reads an 18-byte table, bk_dir.
+  - FAR5 grows by 36 B, to 7,895.
+- **Verified offline:**
+  - all 39 blobs and 109 strips are byte-equal at their new banks;
+  - the 12 set-facings are equal;
+  - make test: 138 OK.
+- **The census:** 234 banks hold data, and 16 are free in one run (239-254); main had 8.
+- **Not run in openMSX:** the lane was busy. **R12b launched** to run R12's prepared batch and merge main.
