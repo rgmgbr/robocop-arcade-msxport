@@ -1007,8 +1007,17 @@ sdf_mine:                       ; HL -> the cell: its tile on the pages (SDO_SH)
 sdf_rok:
         push bc
         push hl
+        ld a,(sd_rb)            ; (F10b4) a burst's real pass: its dry pass, in this x_sd_feed call, found every cell
+        cp 2                    ; free (nothing between changes a box), so only the mover's test is made again, for
+        jr z,sdf_rmo            ; sd_mo (msx/mcell_far.asm x_mb19: Z)
         ld a,mt10&255           ; (b4g) under a box drawn by the VDP, or a job of theirs half done: not now
         call f10c               ; (msx/far10.asm sd_meet; F7t1c)
+        jr sdf_rk2
+sdf_rmo:
+        ld a,FAR19_BANK
+        ld hl,mb19
+        call fx_far
+sdf_rk2:
         pop hl
         pop bc
         jr z,sdf_free
@@ -1027,9 +1036,9 @@ sdf_wait:
         ld (sd_mst),a           ; the same cell and side next time, from its start: F5x's sd_mst)
         ret
 sdf_free:
-        ld a,(sd_rb)            ; (F7t1c: the dry pass issues nothing)
-        dec a
-        jp z,sdf_side
+        ld a,(sd_rb)            ; (F7t1c: the dry pass issues nothing; F10b4: it tests a cell once, on one side:
+        dec a                   ; sd_meet reads only cr_strip and cr_row)
+        jp z,sdf_dn
         ld a,(sd_mo)            ; (F5x) under the mover's box drawn and nothing else: its part into the mover's
         or a                    ; cache, the rest onto the pages (msx/mcell_far.asm)
         jr nz,sdf_mc
@@ -1107,6 +1116,9 @@ sdm1:
         pop bc
         jp nz,sdf_ci
         jp sdf_go
+sdf_dn:
+        ld hl,cr_js
+        ld (hl),0
 sdf_side:                       ; not on that page: the next side, else the next cell
         call sdf_adv
         jp sdf_go
