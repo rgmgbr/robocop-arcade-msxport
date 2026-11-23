@@ -280,6 +280,7 @@ ffw_ns:
         ld a,(cr_js)
         sub 1
         jr nc,ffw_sd
+        jp ff_fop               ; (F10d4) the cell into the field caches that hold it, then on
 ffw_nj:
         ld hl,sd_k1s
         inc (hl)
@@ -606,6 +607,171 @@ ffp_rq:
         xor a
         ld (cr_jc),a
         ret
+
+ff_fop:                         ; (F10d4, from ffw_walk after a cell's copies, its stack as at ffw_nj) the cell (cr_strip: its
+        ld a,(st_flags)         ; map x; cr_row, cr_tile) into each field object's cache whose rectangle holds part of it,
+        rrca                    ; in a strip captured already (msx/field.asm: a strip's background is captured once). Else
+        jp c,ffw_nj             ; the object's next picture put the cell's old state back (map 5's boss arena: a fighter's
+        xor a                   ; 2 px at x 14-15 under a gunman's rectangle). Not drawn again here: a redraw would cover
+ffo_k:                          ; the boss where its rectangle lies under him (lab a). The vertical maps are left as they were.
+        ld (cr_cb+12),a         ; k (R#44: HMMM does not read it)
+        ld e,a
+        ld d,0
+        ld hl,fo_cap
+        add hl,de
+        ld a,(hl)
+        or a
+        jp z,ffo_nx
+        ld b,a                  ; B = its strips captured
+        ld hl,fo_mx
+        add hl,de
+        add hl,de
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        ld c,a                  ; C = its map x's low byte
+        ex de,hl
+        ld hl,(cr_strip)
+        or a
+        sbc hl,de
+        ld de,16
+        add hl,de               ; HL = the cell's x - its x + 16: 1 to FO_W + 15 when they meet
+        ld a,h
+        or a
+        jp nz,ffo_nx
+        ld a,l
+        or a
+        jp z,ffo_nx
+        cp FO_W+16
+        jp nc,ffo_nx
+        sub 16
+        ld h,a                  ; H = dx (-15 to FO_W - 1)
+        ld a,c
+        and 15
+        add a,h                 ; (dx + its x mod 16) / 16: the strip
+        rrca
+        rrca
+        rrca
+        rrca
+        and 15
+        jr z,ffo_s1
+ffo_s0:
+        srl b
+        dec a
+        jr nz,ffo_s0
+ffo_s1:
+        bit 0,b
+        jp z,ffo_nx             ; (not captured: its capture will take the pages, the cell on them)
+        ld a,h
+        or a
+        jp m,ffo_xn
+        ld l,0                  ; L = the cell's first column taken, E = its column in the rectangle, A = the width
+        ld e,a
+        ld a,FO_W
+        sub h
+        cp 16
+        jr c,ffo_w
+        ld a,16
+        jr ffo_w
+ffo_xn:
+        neg
+        ld l,a
+        ld e,0
+        ld a,16
+        sub l
+ffo_w:
+        ld (cr_cb+8),a          ; NX
+        ld a,l
+        ld (cr_cb),a            ; (SX: the slot's x added below)
+        ld a,(cr_cb+12)
+        ld b,a
+        inc b
+        ld a,e
+        jr ffo_d1
+ffo_d0:
+        add a,FO_W
+ffo_d1:
+        djnz ffo_d0
+        ld (cr_cb+4),a          ; DX = FO_W k + its column
+        ld a,(cr_cb+12)
+        ld e,a
+        ld d,0
+        ld hl,fo_py
+        add hl,de
+        ld a,(cr_row)
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        sub (hl)                ; the cell's page line less the rectangle's
+        jr c,ffo_yn
+        cp FO_H
+        jp nc,ffo_nx
+        ld e,a                  ; E = its line in the rectangle, D = the cell's first line taken, A = the height
+        ld d,0
+        ld a,FO_H
+        sub e
+        cp 16
+        jr c,ffo_h
+        ld a,16
+        jr ffo_h
+ffo_yn:
+        cp 241
+        jp c,ffo_nx
+        neg
+        ld d,a
+        ld e,0
+        ld a,16
+        sub d
+ffo_h:
+        ld (cr_cb+10),a         ; NY
+        ld hl,(fc_y)
+        ld a,e
+        add a,l
+        ld l,a
+        adc a,h
+        sub l
+        ld h,a
+        ld (cr_cb+6),hl         ; DY = the caches' line + its line
+        push de
+        ld de,(cr_tile)
+        call tc_get             ; A = its slot (the copies just took it)
+        pop de
+        ld c,a
+        and 0F0h
+        add a,d
+        ld (cr_cb+2),a          ; SY = 512 + 16 (slot / 16) + its first line
+        ld a,2
+        ld (cr_cb+3),a
+        ld a,c
+        and 15
+        rlca
+        rlca
+        rlca
+        rlca
+        ld hl,cr_cb
+        add a,(hl)
+        ld (hl),a               ; SX = 16 (slot mod 16) + its first column
+        xor a
+        ld (cr_cb+1),a
+        ld (cr_cb+5),a
+        ld (cr_cb+9),a
+        ld (cr_cb+11),a
+        ld (cr_cb+13),a
+        ld a,0D0h
+        ld (cr_cb+14),a
+        call vdp_cmd_go
+ffo_bz:
+        call vdp_busy
+        rrca
+        jr c,ffo_bz
+ffo_nx:
+        ld a,(cr_cb+12)
+        inc a
+        cp FO_N
+        jp c,ffo_k
+        jp ffw_nj
 
 ff_meet:                        ; (F10b3) HL -> a record, B = the state wanted, DE -> its FF_MP (FF_SH next): NZ when
         inc de                  ; a cell that changes (place j below the larger of the two states: the turret's one, a
