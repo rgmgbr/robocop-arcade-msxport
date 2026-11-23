@@ -1,0 +1,19 @@
+; msx/far22.asm: the twenty-second far bank (FAR22_BANK: tools/mkrom.py's twenty-second --far; F12b0, 2026-11-23),
+; mapped at A000h while its code runs: map 7's (docs/ROM_ROOM_PLAN.md 4: ty_m7, $25 and the rescue). Here $25, ED-209
+; with a missile pod, and its homing missile $26 (msx/ed25.asm). Its jump table first, at the boss banks' places
+; (msx/far8.asm's order: map 7's boss bank once F12a sets its st_bbank), then its own. Nothing here maps A000h; its
+; code ends below B800h (the MSX Pico+ rule: sfx may map the SCC's bank 3Fh at 9000h).
+        include "main_labels.inc"
+        org FAR_AT
+j_vb_tick:   jp x_e25_tick       ; (msx/ed209.asm through bb_call) $25's and the missiles' tick
+j_vb_feed:   ret                 ; (F12b: its picture's job step, ED-209's cells)
+             nop
+             nop
+j_van_wo:    ret                 ; (map 2's van's passengers: none here)
+             nop
+             nop
+j_e25_init:  jp x_e25_init       ; (F12b: from $27's action 2) $25 spawned, A = its energy
+        include "ed25.asm"
+        if $ > 0B800h
+        error "msx/far22.asm: code at B800h on (the MSX Pico+ rule)"
+        endif
