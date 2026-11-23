@@ -6852,3 +6852,51 @@ tool uses.
 - **Not done:** the picture, $2D's own boxes, and the explosions' sounds (2 of 32 sounded).
 - **Not merged:** it predates main's CR1/INT9 merge.
 - **F10d3 launched:** the picture, the boxes, the sounds, live in the product, and the checks.
+
+**test125 SENT (2026-11-23, the main thread).** The files are build/msx/ROBOCOP_ARCADE_test125.ROM (8626537b…), its
+_cheat.ROM (714faec3…) and .txt. The build is CR1's a1587ef (main 19499cd).
+- **The notes** were drafted and checked by a workflow (build/archive/m2/int/test125_notes_workflow.json). The skeptic
+  fixed map 5's pace baseline: against test124 it is −10 % over 38 s.
+- **New:**
+  - map 3's crane boss with its chain;
+  - map 5's turrets and spikes;
+  - the clamps' fix;
+  - the packed pictures, with the same black time.
+- **Asked of the user:** a bonus round's start on the Hotbit (VRAM writes during the HMMV clear, which openMSX does not
+  model).
+- **Known pace issues for the pace step:**
+  - map 5's freezes on the MSX2: 27 in 38 s, against 10;
+  - map 3 on the C-BIOS MSX2+: −8 %, with 40 freezes against 15.
+
+**The second pace plan, and PACE1 launched (2026-11-23, the main thread).** A read-only workflow ran: two designers
+(the shared fixed code; map 5's own costs) and a skeptical judge. The plan is build/archive/m2/f10/map5_pace_plan2.md.
+- **Six cuts accepted:**
+  1. the PCM line events' fast path (every map, while effects play);
+  2. shot_hit's x prefilter, bundled with cuts 3-5 (net −4 to −7 fixed bytes);
+  3. sd_meet's fast exits, with the pv_ly1 guard;
+  4. tc_load's R#14 once a tile, and the music walk;
+  5. FAR23's loops;
+  6. B3, each object's cell range.
+  Cut 7, the troopers' prefilters, goes with F10c3.
+- **Rejected:** the cell copies without item D's record (a shell could vanish for a frame).
+- **The expected result:** +4.5 to 7 % on every map's shared work.
+  - Map 5 would come within 0-9 % of its old pace without its fighters.
+  - The crowd would run 13.3-15.3 ticks a second, against the arcade's own 14-15 there.
+  - Two troopers at once add 4-7 ms more. That needs the sprite pipeline (budget.asm, the uploads) and the bank
+    switching (1.7 ms a tick).
+- **PACE1 launched:** the six cuts, each verified, with a pace table against main.
+
+**LINT1 MERGED (2026-11-23, the main thread).** The report is build/archive/m2/int/lint1.md; about 76 tool uses.
+- **The lint:** tools/banklint.py models what is mapped at A000h through the fixed code, RAM2/RAMX and the 23 far
+  banks. It flags any far-bank call that does not come back with its bank.
+  - It runs first in `make test`, with CR1's old line as its negative control.
+  - Main has 0 hits in the product, cheat and lab builds.
+  - 19 of the 22 fx_keep calls are flagged when made plain; the other 3 never change A000h.
+- **The clamps' block order** is safe, from the code: a pair is spawned variant 1 first, into the lowest free blocks.
+- **The ROMs** equal test125's byte for byte.
+
+**M6a4 launched (2026-11-23, the main thread).** Its scope:
+- map 6's robots, offline first: FAR20, a model against w2, $2C at 80 % from map 1's ED set, and $2A remapped from
+  BS5, with previews;
+- then the cages to target (F2's late try, F3 if needed, step 77, df_meet);
+- then the checks.
