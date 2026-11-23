@@ -903,8 +903,11 @@ sdf_go:                         ; C = the object, the blob at 8000h
         sub 2                   ; (F5x: the bars too, kind 2: a bar's frame never shown half drawn)
         cp 2
         jr c,sdf_g3
-        cp 3                    ; (F10b: the fixed fighters' cells too, kind 5: msx/far23.asm)
-        jr nz,sdf_g0
+        cp 3                    ; (F10b4: the fixed fighters, kind 5: their own job, msx/far23.asm x_ff_job, which
+        jr nz,sdf_g0            ; draws only the changed fighters' cells, each tested once; F10b's walk here took two
+        ld a,FAR23_BANK         ; sdf_tile and four sd_meet a cell)
+        ld hl,ff_job23
+        jp fx_far
 sdf_g3:
         ld a,(show_pending)
         or a
@@ -950,25 +953,9 @@ sdf_next:
         ld a,1
         ld (cr_js),a
         jr sdf1
-sdf_m2:                         ; (HL -> k1)
-        inc hl
-        ld a,(hl)               ; k2
+sdf_m2:                         ; (HL -> k1; F10b4: the fighters' cells never come here, msx/far23.asm x_ff_job)
         dec hl
         dec hl
-        dec hl
-        sub 040h                ; (F10b2) a fixed fighter's cell (k2 40h + i) whose state on the pages (FF_SH) is the
-        cp 040h                 ; map words' (FF_MP): the same tile, not copied (two sdf_tile a cell of every
-        jr nc,sdf_mine          ; fighter, the job's pass twice: map 5's ticks -17 %)
-        push hl
-        add a,a
-        add a,FF_MP&255
-        ld l,a
-        ld h,FF_MP/256
-        ld a,(hl)
-        inc l
-        cp (hl)
-        pop hl
-        jr z,sdf_next
 sdf_mine:                       ; HL -> the cell: its tile on the pages (SDO_SH) and in the map's words (SO_MP)
         ld (sd_tbc),bc
         ld (sd_thl),hl
@@ -1173,8 +1160,6 @@ sdf_tile:                       ; HL -> a cell (8000h mapped), DE = H_BLK + SDO_
         inc hl
         cp 0FFh
         jr z,sft_one
-        bit 6,a                 ; (F10b) 40h + a fixed fighter (msx/far23.asm)
-        jr nz,sft_ff
         bit 7,a
         jr z,sft_two
         and 07Fh                ; a bar's cell i: f <= i its background, f = i + 1 its foot, else its shaft
@@ -1214,35 +1199,6 @@ sft_t:
         ld e,(hl)
         inc hl
         ld d,(hl)
-        ret
-sft_ff:                         ; (F10b) a fixed fighter's cell (msx/ramx.asm sd_hook's rule): its state on the pages
-        and 03Fh                ; (FF_SH) or in the map's words (FF_MP, DE 0) (F10b2: the two interleaved; F10b3: 6
-        add a,a                 ; bytes less, FAR6's room: FF_MP's pair lies in one page, msx/ram.inc checks)
-        add a,FF_MP&255
-        ld c,a
-        ld a,d
-        or e
-        jr z,sff1
-        inc c                   ; (FF_SH)
-sff1:
-        ld b,FF_MP/256
-        ld a,(bc)
-        push hl
-        ld bc,4
-        add hl,bc
-        sub (hl)
-        pop hl
-        jr z,sft_bg
-        jr c,sft_bg
-        dec a
-        inc hl
-        inc hl
-        add a,(hl)
-        ld e,a
-        inc hl
-        ld a,(hl)
-        adc a,0
-        ld d,a
         ret
 sdf_state:                      ; A = an object, DE = the states' array or 0 (SO_MP): A = its state (HL, DE
         ld c,a                  ; kept; BC spent)
