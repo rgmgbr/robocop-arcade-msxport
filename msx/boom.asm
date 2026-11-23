@@ -33,16 +33,14 @@ bm_tick:                        ; (ed_tick, ED_PH 0) its pictures into VRAM once
         cp 2
         jr z,bmt_step
         ret nc                  ; (3: being taken off)
-        ld hl,(BM_Q0)           ; none: the next request, once the crate's cells are on the pages
+        ld a,FAR16_BANK         ; none: the next request, once the crate's cells are on the pages, no job under way and
+        ld hl,bmq16             ; no grenade's end pending (F7t3h: msx/far16.asm x_bmq16)
+        call fx_far
+        ret nz
+        ld hl,(BM_Q0)
         ld a,h
         or l
         ret z
-        ld a,(cr_jk)
-        or a
-        ret nz
-        ld a,(ed_job)
-        or a
-        ret nz
         ld de,BM_DX-WORLD_X0    ; its box: its map x (even), its page line
         add hl,de
         res 0,l

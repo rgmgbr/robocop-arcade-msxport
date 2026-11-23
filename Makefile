@@ -112,7 +112,7 @@ m27press:
 # slab.png; from map 3's palette dump and its scenery's palette
 m27slab:
 	$(VPYTHON) -I tools/msxslab.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/stagepal3/frame_pal.bin $(BUILD)/mame/stagepal3/frame_palx.bin $(M27)/stage3.pal $(M27)
-m27: m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27w3 m27drum m27van m27lift m27rifle m27boss4 m27press m27slab
+m27: m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27w3 m27drum m27van m27lift m27rifle m27boss4 m27press m27magnet m27slab
 # LK67's look previews of maps 5-7 and the ending: pictures and reports in LOOK67, nothing the ROM reads. The robots of
 # maps 5-7 at their scales and with other maps' sets reused (tools/msxrobots.py), maps 6-7's cage, laser $18, missile
 # $26, kidnapper $27 and president $28 (tools/msxprops67.py), the ending's picture, skyline strip and credits

@@ -213,7 +213,14 @@ pm_band16: equ FAR_AT+6
 pm_bmc16:  equ FAR_AT+9        ;   (F7t3e) a band into the crates' explosion's cache, its job step back
 pm_bmr16:  equ FAR_AT+12
 edt16:     equ FAR_AT+15       ;   (F7t3g) msx/ed209.asm x_ed_tick's first steps, the explosion before the grenades
+pm_bmo16:  equ FAR_AT+18       ;   (F7t3h) the explosion's picture over a press's band
+bmq16:     equ FAR_AT+21       ;   (F7t3h) msx/boom.asm bm_tick's request: not while a grenade's end is pending
 mg_tick:   equ FAR_AT          ; msx/far14.asm's (FAR14_BANK, F7t1e): map 4's magnets (msx/magnet.asm; lab 85 only)
+mv_step14: equ FAR_AT+3        ;   (F7t1f, msx/magvdp.asm) their picture's job's step, its want after the presses',
+mv_tick14: equ FAR_AT+6        ;   their pictures' load at the map's start, a solid's cell under them (sd_meet)
+mv_load14: equ FAR_AT+9
+mv_meet14: equ FAR_AT+12
+MG_JOB:    equ 88              ; (F7t1f) map 4's magnets' job (ed_job; FAR5's lv_step sends it to FAR14)
 pc_mask:   equ FAR_AT          ; msx/far7.asm's (FAR7_BANK, F5's b5): map 2's scenery pieces (msx/pieces.asm):
 pc_init:   equ FAR_AT+3        ;   (main's picture) the masks of the set being written; (x_game_init) none held;
 bk2_ai:    equ FAR_AT+6        ;   (b5b, msx/isr.asm bk_ai_x) the motorcycle's tick in maps 2-7 (msx/bike2.asm)
@@ -234,10 +241,11 @@ bk_tick5:  equ FAR_AT          ; msx/far5.asm's (FAR5_BANK, the engine bank, roo
 bk_clear5: equ FAR_AT+3        ;   VDP picture (msx/bikevdp.asm): its tick, its clear, its job's step
 bk_feed5:  equ FAR_AT+6        ;   (through msx/isr.asm bk_tick_w, bk_clear_w, bk_feed_w);
 pm_tick5:  equ FAR_AT+9        ;   (F7t3c) map 4's presses' tick (msx/pressvdp.asm) from msx/press.asm pm_early (FAR12)
-bksc5:     equ FAR_AT+12       ;   (F8b, from msx/far17.asm through fx_far) bksc_h, msx/liftvdp.asm lv_obst, vm_copy and
-lvob5:     equ FAR_AT+15       ;   bp_out for map 3's slabs' job
-vmcp5:     equ FAR_AT+18
-bpout5:    equ FAR_AT+21
+lv_page5:  equ FAR_AT+12       ;   (F7t1f) for map 4's magnets (msx/magvdp.asm, FAR14, through fx_far): the page's map
+lv_obst5:  equ FAR_AT+15       ;   x (msx/liftvdp.asm lv_page), what stands over a job's box (lv_obst), the scroll's
+bksc_h5:   equ FAR_AT+18       ;   work first (msx/bikevdp.asm bksc_h), a job's end (bp_out); (F8b) map 3's slabs'
+bp_out5:   equ FAR_AT+21       ;   job (msx/far17.asm) takes lv_obst5, bksc_h5, bp_out5 and vm_copy5
+vm_copy5:  equ FAR_AT+24
                                ;   (ROOM1: the play-field objects' job and the ITEM marker went to FAR18)
 ty_init:   equ FAR_AT          ; msx/far6.asm's (FAR6_BANK, the type bank, F5a's a7; a map's st_xbank names
 ty_queue:  equ FAR_AT+3        ;   its type bank, and a later one keeps these offsets): ty_init, the map's

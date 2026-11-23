@@ -67,6 +67,10 @@ STAGE_CMDS |= ATTRACT_CMDS
 # (F5's b3b: asked on both ticks of each thrust, the second starting it again)
 MAP2_CMDS = {0x4D, 0x4F, 0x13, 0x19, 0x1A}   # (F5's b6: the van's stop, $19 and $1A in one tick)
 STAGE_CMDS |= MAP2_CMDS
+# Map 4's (F7t1h): the magnet's drop $12 (obj_21_sound $930A: at each drop's start near the camera; msx/magnet.asm
+# mg_sound asks for it), silent in the port until then
+MAP4_CMDS = {0x12}
+STAGE_CMDS |= MAP4_CMDS
 # His shots by weapon (player_attack's $185E7: $07, $18, $09, $0A) at the SCC's full volume: against the
 # music every effect here is some 18 dB under the arcade's balance (2026-11-10, openMSX against MAME:
 # one SCC voice at full is the ceiling), and the user asked for his gun louder. At 15 weapons 1-3 come
