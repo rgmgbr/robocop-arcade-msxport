@@ -6512,3 +6512,12 @@ _cheat.ROM (3840fe18…) and .txt.
   - map 2's bar fixed;
   - the ITEM sign on the vertical maps.
 - **The open questions:** carried over, plus the crane's look.
+
+**R12/R12b MERGED (208f0b1, 2026-11-23, the main thread).** The reports are build/archive/m2/room/r12.md and r12b.md.
+- **The layout:** the blobs are ordered TK27, VAN27, DF27, BK27, BS4, CRN3 (the main thread resolved the Makefile with
+  the crane's CRN3 last), and the bike sets are three a bank. 16 banks are free (V on R12's own tree).
+- **Checked in openMSX:** map 1's bike loads equal the base's VRAM bands; maps 1 and 2 pictures are exact; same logic
+  passes on map 2, and map 1 parts at bm_on.
+- **For INT9:**
+  - map 2's bikes (BK27) were not reached: run the cheat build's bs scene;
+  - redo the census on the merged tree with the crane.
