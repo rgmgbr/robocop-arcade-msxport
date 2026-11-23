@@ -34,6 +34,13 @@ class AnimSpanTests(unittest.TestCase):
         self.assertEqual(objs[1][7], 1280)                     # a pickup's points as they were
         self.assertEqual(objs[0][7], 0)
 
+    def test_ground_boxes(self):
+        # (F7t2d) solid_ground_boxes $1D08's halves for every crate type: map 4's $A as its neighbours 6-9 and $B
+        text = "".join(f"obj {t} {100 + 40 * k} 607 0 -1 0\n" for k, t in enumerate((6, 8, 10, 11, 12, 13, 5)))
+        b = self.blob(text)
+        boxes = [OBJ.unpack_from(b, 2 + OBJ.size * k)[3:5] for k in range(7)]
+        self.assertEqual(boxes, [(16, 16), (16, 16), (16, 16), (16, 16), (12, 24), (8, 56), (0, 0)])
+
 
 if __name__ == "__main__":
     unittest.main()
