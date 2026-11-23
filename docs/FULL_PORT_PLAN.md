@@ -6653,3 +6653,40 @@ uses. Map 5's wall turrets ($1F) and floor spikes ($17) are in main.
   - $2D at 80 %;
   - the boss.
   Then map 6.
+
+**F10c and F10d launched (2026-11-23, the main thread).**
+- **F10c, map 5's crowd** (FAR23):
+  - the flamethrower;
+  - $1C on the mover, with its bombs (blob DM57, shared with maps 6-7);
+  - the $08 squadron, with the cap as a build option and a table of the three options for the user's choice.
+- **F10d, map 5's boss $2D:** at 80 %, in FAR26 and blob BS5, on boss4's page-flip job, with a Python model matched
+  against walk1's fight.
+- **Both briefs require** make rom and make test on the head after the last merge of main.
+
+**The maps 6 and 7 prep (2026-11-23, the main thread).** A read-only workflow ran, with a skeptic on the palette. The
+outputs are build/archive/m2/f11/map6_status_m6a3_draft.md and build/archive/m2/f12/map7_palette_proposal.md.
+- **Map 6:**
+  - 14 of its 82 records spawn;
+  - the robots have no code yet;
+  - the cage lags because cg_pred resets its lead at every refused try, and the jobs come only every 6 ticks.
+  The fixes are F1 (the lead), F2 (the rate) and F3 (a band job, if needed). **M6a3 launched** on that draft.
+- **Map 7's palette: kept as (a)** (the main thread's decision).
+  - The arcade's flame has no yellow: its "yellow" is orange 630 and cream.
+  - Giving entry 10 to 630 during the fight would cost the top floor's architecture: every pillar, beam and frame
+    would flatten into the wall. The skeptic rejected it.
+  - The missile improves only from dE 11.3 to 11.0. So the missile stays red with a grey core.
+- **For F12a:** a palette entry changed for a time must be patched in PAL_RAM's grades, as map 3's crane does
+  (cr_pal). The VBL rewrites entries 8-15 every frame.
+
+**R6c ENDED, ready to merge (2026-11-23, the main thread).** The report is build/archive/m2/room/r6c.md; about 105 tool
+uses. The branch is r6c, at 7c95362 (bundle build/archive/m2/room/r6c.bundle), on main c82cfef.
+- **The black is back to the plain build's on every load** (V, the Expert and the FS-A1GT): story 20, BEST PLAYERS 15,
+  bonus 50 (BN_SETUP back to 50), ending 49.
+- **How:** BEST PLAYERS and the bonus atlas are zero-run streams sent by OTIR, and the bonus clear runs while the
+  pictures unpack.
+- **13 banks saved.** VRAM and palette are byte for byte the plain build's on four freshly powered machines with random
+  RAM.
+- **Open:** openMSX does not model VRAM writes during the bonus clear, so a real V9938 test is advised.
+- **The merge goes through INT9,** which merges it on today's main and builds it.
+
+**The second lane:** the user reloads the window now. build/archive/m2/RESUME_after_reload.md lists what to relaunch.
