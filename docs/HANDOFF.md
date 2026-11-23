@@ -65,7 +65,9 @@ The mode:
 - steps of at most about 100 calls, Opus only where the work is hard (engine, VDP, crashes), Sonnet for mechanical or
   offline work (previews, notes, merges, conversions);
 - no workflows unless the user asks;
-- a fresh conversation when the main thread's context passes about 300k;
+- /compact, run by the user, when the main thread's context passes about 250k:
+  - on 2026-11-23 it cut the context from 705k to 80k, and a call from about 0.085 W to about 0.01 W plus output;
+  - unlike a fresh conversation, it keeps the running agents attached;
 - each step's spend reported to the user.
 Target: at most about 6 W an hour, about 30 W per 5-hour window. The user's meter (2026-11-23) puts the 5-hour
 window at about 200 W and the week at about 600 W: the WEEKLY cap binds, so about 70 W a day at most. Ask the user
