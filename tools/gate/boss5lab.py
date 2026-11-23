@@ -45,7 +45,8 @@ def gen(walk: Path, lab: Path, out: Path, log: str) -> int:
     L = labels(lab)
     ticks, inp = inputs(walk)
     inp += [(inp[-1][0], 0)] * 140             # the death script's end
-    stub = L["tc_slot"] + 0x200
+    stub = L["tc_slot"] + 0x100                # (F10d2: B5O at tc_slot + 448, msx/boss5.asm)
+    b5o = L["tc_slot"] + 448
     j_tick = L["FAR_AT"] + 12                  # msx/far26.asm: j_vb_tick, j_vb_feed, j_van_wo, j_b5_init, j_b5_tick
     code = [0xF3, 0x3E, L["FAR26_BANK"], 0x21, j_tick & 255, j_tick >> 8, 0xCD, L["fx_far"] & 255,
             L["fx_far"] >> 8, 0x18, 0xFE]
@@ -57,10 +58,10 @@ def gen(walk: Path, lab: Path, out: Path, log: str) -> int:
          "proc b5_hex {a n} { binary scan [debug read_block memory $a $n] H* h; return $h }",
          "proc b5_setup {} {",
          f"  debug write_block memory {stub} [binary format c* {{{' '.join(str(b - 256 if b > 127 else b) for b in code)}}}]",
-         f"  debug write_block memory {L['tc_slot']} [binary format x64]",
-         f"  b5_w16 {L['tc_slot']} 1856; b5_w16 {L['tc_slot'] + 2} 479",
-         f"  debug write memory {L['tc_slot'] + 15} 40; debug write memory {L['tc_slot'] + 58} 1",
-         f"  debug write memory {L['tc_slot'] + 62} 5; debug write memory {L['tc_slot'] + 61} 1",
+         f"  debug write_block memory {b5o} [binary format x64]",
+         f"  b5_w16 {b5o} 1856; b5_w16 {b5o + 2} 479",
+         f"  debug write memory {b5o + 15} 40; debug write memory {b5o + 58} 1",
+         f"  debug write memory {b5o + 62} 5; debug write memory {b5o + 61} 1",
          f"  set ::b5_bp1 [debug set_bp {stub + 9} {{}} b5_after]",
          f"  set ::b5_bp2 [debug set_bp {L['sfx']} {{}} {{puts $::b5_log \"snd [expr {{$::b5_t0 + $::b5_i}}] [reg a]\"}}]",
          f"  set ::b5_bp3 [debug set_bp {L['ex_spawn']} {{}} {{puts $::b5_log \"boom [expr {{$::b5_t0 + $::b5_i}}] [reg hl] [reg de]\"}}]",
@@ -69,12 +70,12 @@ def gen(walk: Path, lab: Path, out: Path, log: str) -> int:
          "  lassign [lindex $::b5_in $::b5_i] rx hp",
          f"  b5_w16 {L['rx']} $rx; b5_w16 {L['cam_x']} 1280; b5_w16 {L['cam_y']} 256; "
          f"debug write memory {L['r_state']} 1",
-         f"  if {{[debug read memory {L['tc_slot'] + 59}] == 0 && $hp < [debug read memory {L['tc_slot'] + 15}]}} "
-         f"{{ debug write memory {L['tc_slot'] + 15} $hp }}",
+         f"  if {{[debug read memory {b5o + 59}] == 0 && $hp < [debug read memory {b5o + 15}]}} "
+         f"{{ debug write memory {b5o + 15} $hp }}",
          f"  debug write_block memory {L['eb_tab']} [binary format x{L['EB_N'] * L['EB_LEN']}]",
          f"  reg pc {stub}", "}",
          "proc b5_after {} {",
-         f"  puts $::b5_log \"tick [expr {{$::b5_t0 + $::b5_i}}] [b5_hex {L['tc_slot']} 64] "
+         f"  puts $::b5_log \"tick [expr {{$::b5_t0 + $::b5_i}}] [b5_hex {b5o} 64] "
          f"[b5_hex {L['eb_tab']} {L['EB_N'] * L['EB_LEN']}]\"",
          "  incr ::b5_i",
          "  if {$::b5_i >= [llength $::b5_in]} {",

@@ -893,8 +893,8 @@ def main(argv: list[str]) -> int:
             lines += [f"        db {mcols}             ; map {num}",
                       f"        dw {mcols * 2}, {mcols * 16 - 256}, {256 + 16 * mcols}",
                       f"        db 0, {bank_of[f'M{num}']}, {sb}, {nrec}, {st_tune[num]}, {st_min[num]}, 0",
-                      f"        db {xbank}, {'FAR8_BANK' if num == 2 and len(fars) >= 8 else 'FAR11_BANK' if num == 4 and len(fars) >= 11 else 'FAR25_BANK' if num == 3 and len(fars) >= 25 and fars[24] != '-' else 0}, "
-                      f"{bank_of['EN2'] if num in en2_maps else 0}"]       # (F5's b6: map 2's boss, msx/van.asm in FAR8, b6b; F7f: map 4's, msx/boss4.asm in FAR11; F8c: map 3's, msx/crane.asm in FAR25)
+                      f"        db {xbank}, {'FAR8_BANK' if num == 2 and len(fars) >= 8 else 'FAR11_BANK' if num == 4 and len(fars) >= 11 else 'FAR25_BANK' if num == 3 and len(fars) >= 25 and fars[24] != '-' else 'FAR26_BANK' if num == 5 and lab == 83 and len(fars) >= 26 and fars[25] != '-' else 0}, "
+                      f"{bank_of['EN2'] if num in en2_maps else 0}"]       # (F5's b6: map 2's boss, msx/van.asm in FAR8, b6b; F7f: map 4's, msx/boss4.asm in FAR11; F8c: map 3's, msx/crane.asm in FAR25; F10d2: map 5's, msx/boss5.asm in FAR26, lab 83 only until its picture)
         else:
             lines.append(f"        ds 17, 0           ; map {num}: not converted yet")
     (out.parent / "stages.inc").write_text("\n".join(lines) + "\n")
