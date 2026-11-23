@@ -6595,3 +6595,41 @@ uses. The branch is f10b4, at d9d386c.
 - **Found:** test_stage1_frozen fails on main since R12. bike.bin's layout changed with the same bytes per set-facing,
   and the digest was not updated.
 - **F10b5 launched:** the open checks, cuts 4 and 5, the HB-F1XDJ's gap, the digest.
+
+**R6b ENDED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/room/r6b.md; about 125 tool
+uses. The branch is r6b, at 18ccc5d (in its clone; bundle build/archive/m2/room/r6b.bundle).
+- **The depacker unpacks in slices** up to a VBL deadline (far15.asm zj_*), in each screen's own black.
+- **The black, in VBLs on the Expert** (plain → R6 → R6b):
+
+  | Screen | Plain | R6 | R6b |
+  |---|---|---|---|
+  | Story | 20 | 91 | 20 (V; four streams) |
+  | Ending | 49 | | 45, with the constant now 49 (I) |
+  | BEST PLAYERS | 15 | | 35 |
+  | Bonus set-up | 28 | | 74 |
+
+- **14 banks saved.** VRAM is byte for byte the plain build's, and the story's timing is equal.
+- **R6c launched:** the merged build, BEST PLAYERS, the bonus set-up (BN_SETUP back to 50), and the checks.
+
+**The second lane (2026-11-23, the main thread).** The user restarted the msx-ai MCP server; there is no claude CLI
+here.
+- **The setup:** msxports/.mcp.json adds the project-scoped server msx-ai-b (the same launcher, MSX_AI_STATE_DIR
+  ~/.msx-ai-b). It loads at the next session start.
+- **emulock.py** knows two lanes (7ff46e1), and AGENT_RULES.md has "## Two lanes".
+- **The user reloads the VS Code window** once the running agents are done. The main thread says when.
+
+**F8c5/F8c6 MERGED (b4a66e8, 2026-11-23, the main thread).** The report is build/archive/m2/f8/f8c6.md; about 118 tool
+uses.
+- **The crane's chain:** in sprites (F8c5).
+- **The green block (V):** vf3 re-cached a bullet's box from the hidden page, and item D's job then restored it before
+  the deferred flip. Now vf3 waits for the logic tick (ch_pic, pv_due bit 0).
+  - The Expert's fight is 367/367 exact.
+  - The Expert idle, the HB-F1XDJ and the FS-A1GT are 184/184.
+- **The course** (steer.tcl's rules, the gate's `course` list): unfinished.
+  - The cheat build went from the map's start to the crane's death.
+  - The product build reached the crane with its clock at 0:00.
+  - 6 map 3 pictures fail in open play (one has sprites over 8 on the 752 floor), not studied.
+- **Main's build was broken from 622068e to b4a66e8.** F12b0 had been merged with its FAR22 assembled only, and its
+  j_e25_init had no `e25_init` line in msx/equ.inc. F8c6's line fixes it.
+  - **The main thread's rule from now on:** merge only a branch whose head built the full product ROM, with make test,
+    after its last merge of main.
