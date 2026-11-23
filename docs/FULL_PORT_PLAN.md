@@ -6150,3 +6150,18 @@ uses. The branch is f7t1i, at 685eb94. The sprite head is no clear gain.
 - **The magnets stay behind lab 85.** The choice is the user's: about −19 % on their stretch on the MSX2 with the
   arcade's magnets, or none until a better idea comes.
 - **F7t2d launched:** crate $A's ground box, the sniper's fireball, the booms.
+
+**F10b2 ENDED, not merged; a fault of main fixed (7b5b688, 2026-11-23, the main thread).** The report is
+build/archive/m2/f10/f10b2.md; about 202 tool uses. The branch is f10b2.
+- **A fault in main** since F7t1h's merge: msx/magvdp.asm x_mv_meet answered "wait" on every map but 4, so every solids
+  job on maps 2, 3 and 5 never ended.
+  - checkframe passed those frames: it models the pages' states, which never changed. That is another gap of the
+    verifier.
+  - The fix is cherry-picked to main, and INT7 was told to take it before test124.
+  - test121-123 predate magvdp.asm. F10b2 also cites INT6's e_m2 holding the job: a read-only check of test123's tree
+    is under way.
+- **Map 5:**
+  - sdh_ff is now a 10-byte stub, and the fixed code is 16,362 bytes;
+  - the fighters' RAM is C080h-C0E0h (the row table's end), so it fits maps 5-7.
+  - The pace stays 9-21 % under main; the cell copies and the turrets' shells cost most of it.
+  - Pictures after the fix: 151 of 182 and 132 of 172, not yet analysed.
