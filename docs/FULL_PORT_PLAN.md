@@ -6633,3 +6633,23 @@ uses.
   j_e25_init had no `e25_init` line in msx/equ.inc. F8c6's line fixes it.
   - **The main thread's rule from now on:** merge only a branch whose head built the full product ROM, with make test,
     after its last merge of main.
+
+**F10b5 MERGED (ca8522f, 2026-11-23, the main thread).** The report is build/archive/m2/f10/f10b5.md; about 100 tool
+uses. Map 5's wall turrets ($1F) and floor spikes ($17) are in main.
+- **The pictures:** exact (189/189 dense on the Expert and the HB-F1XDJ; 4/4 on the C-BIOS MSX2+ and the FS-A1GT),
+  and cr_jk ends at 0.
+- **The checks:**
+  - map 5 has no mover (V);
+  - the deepest stack is 297 B, with 84 B to spare;
+  - same logic: maps 1 and 3 pass, and maps 2 and 4 part at bm_on.
+- **The cuts kept:** cuts 1, 2, 4 (dir16, checked exhaustively) and 5 (the shot prefilter).
+- **The pace** against main, m5t at 8 s / 24 s: Expert −6 / −13 %, HB-F1XDJ −16 / −12 %.
+  - The fighters add about the same Z80 time on both machines. The HB-F1XDJ loses a larger share because its base tick
+    is shorter.
+  - What remains is the arcade's own work. The main thread accepts it (fidelity first), and test125's notes will say so.
+- **The frozen stage's digests** were updated for R12's layout: bike.bin and bike_tab.inc, with the same set-facings.
+- **Next for map 5:**
+  - its other types ($1C, $08 with the cap question);
+  - $2D at 80 %;
+  - the boss.
+  Then map 6.
