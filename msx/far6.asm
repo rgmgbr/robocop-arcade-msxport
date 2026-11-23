@@ -1793,11 +1793,23 @@ tbx_a:
 td_2b:
         db 6,1, 7,5, 8,16, 0FFh,0FFh
         else
+M5_CAP:    equ 0                ; (F10c) map 5's troopers: below, at ty_m5
 ty_maps:                        ; by map 1-7: its (type, record index + 1) pairs, 0 the end (map 2: the
-        dw ty_m0, ty_m2, ty_m3, ty_m4, ty_m0, ty_m0, ty_m0      ; hostage pairs, F5's b2; map 4 the same
+        if M5_CAP
+        dw ty_m0, ty_m2, ty_m3, ty_m4, ty_m5, ty_m0, ty_m0      ; hostage pairs, F5's b2; map 4 the same
+        else
+        dw ty_m0, ty_m2, ty_m3, ty_m4, ty_m0, ty_m0, ty_m0
+        endif
                                                                 ; types, F7a, and the sniper, F7c)
 ty_m0:
         db 0
+; (F10c) map 5's jet-pack troopers $08 (26 records; docs/dossiers/F10_map5.md 7.1, the user's question): M5_CAP 0 none
+; (as before F10c), 1 the cap's option (a), one at a time in the up-high slot's sprites (build/archive/m2/f10/f10c.md:
+; map 5's pace -9 to -20 %, one picture of 189 off by 5 px on the Expert). Options (b) and (c) are not built.
+        if M5_CAP
+ty_m5:
+        db 008h, 5, 0
+        endif
 ty_m2:
         db 003h, 1, 004h, 2, 009h, 3, 0
 ty_m4:                          ; (F7c) map 4: map 2's types and the rifle sniper; (F7g) the jet-pack troopers, the
