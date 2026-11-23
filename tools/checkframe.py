@@ -495,15 +495,26 @@ def main(argv: list[str]) -> int:
         # the tiles; while their job runs (ed_job 96) their region (LVD + 0-4: the pictures drawn and the job's box) is
         # unchecked. (F8b3) On the vertical maps each row at its own map line: its page line's low byte put a slab 256
         # lines above the ring's rows (the FS-A1GT's opening, cam_y 752) on the view, where the engine rightly drew none
+        # (F8b5) five entries at LF_RAM + 5 + 5 k: 0-2 the slabs, 3-4 the clamp pair; the kind byte (+4) bit 0 the facing,
+        # bits 1-2 the picture (0 a slab, 1 a clamp's frame 1, 2 its frame 2: tools/msxclamp.py's clamp.npz pic0-pic3)
         rc = rcq.read_bytes()
         sz = np.load(sbz)
+        cpz = Path(F["gren"]).parent / "clamp.npz"
+        cz = np.load(cpz) if cpz.exists() else None
         lf = lab["LF_RAM"] - 0xC100
         stage = stage.copy()
-        for k in range(3):
-            sx, sy = struct.unpack_from("<hH", rc, lf + 3 + 5 * k)
+        for k in range(5):
+            sx, sy = struct.unpack_from("<hH", rc, lf + 5 + 5 * k)
             if sx == -1:                # (FFFFh: none; F8b4: x signed, a slab rolling off the map's left edge
                 continue                # shows its columns right of it, as the engine draws them)
-            spic = sz["pic1" if rc[lf + 7 + 5 * k] & 1 else "pic0"]
+            kind = rc[lf + 9 + 5 * k]
+            if kind >= 2:
+                if cz is None:
+                    print("clamp.npz missing: NOT graded")
+                    continue
+                spic = cz[f"pic{kind - 2}"]
+            else:
+                spic = sz["pic1" if kind & 1 else "pic0"]
             for r in range(spic.shape[0]):
                 yy = sy + r if vert else ring_line((sy + r) & 255)
                 if not 0 <= yy < stage.shape[0]:
