@@ -233,7 +233,7 @@ comma := ,
 M27BLOBS = --m27 $(M27MAPS) --blobhi SPD=$(M27)/robocop_delta.bin --blobhi FL27=$(M27)/field.bin \
 		--blobhi FL28=$(M27)/field8.bin --blobhi BM27=$(M27)/boom.bin --blobhi GN27=$(M27)/gren.bin \
 		--blobhi TK27=$(M27)/taker.bin --blobhi VAN27=$(M27)/van.bin \
-		--blobhi DF27=$(M27)/drum.bin --blobhi BK27=$(M27)/bike.bin --blobhi BS4=$(M27)/boss4.bin --blobhi BS5=$(M27)/boss5.bin \
+		--blobhi DF27=$(M27)/drum.bin --blobhi BK27=$(M27)/bike.bin --blobhi BS4=$(M27)/boss4.bin \
 		--blobhi CRN3=$(M27)/crane.bin
 # each map's spawn list (tools/spawnlist.py: map 1's the blob SPN, the others' build/rom/spawn<N>.bin), one
 # recipe line a map (tools/labrom.sh reads them one by one); mkrom refuses a list in an older format
@@ -283,6 +283,7 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx fron
 		--blobhi FILM1=$(BUILD)/conv/film1.bin --blobhi FILM2=$(BUILD)/conv/film2.bin \
 		--blobhi MUS=$(BUILD)/conv/music.bin $(if $(EN2MAPS),--blobhi EN2=$(EN2BLOB) --en2 $(EN2MAPS)) \
 		$(if $(M27MAPS),$(M27BLOBS)) --blobhi RTX=$(BUILD)/conv/rounds.bin --blobhi BON=$(BUILD)/conv/bonus/bonus_z.bin --blobhi END=$(BUILD)/conv/ending/ending_z.bin \
+		$(if $(M27MAPS),--blobhi BS5=$(M27)/boss5.bin) \
 		$(foreach m,$(MAPS),--map $(m)=$(if $(filter $(m),$(subst $(comma), ,$(M27MAPS))),$(M27),$(BUILD)/conv)/stage$(m))
 
 # The whole port's ROM budget (tools/rombudget.py, docs/ROM_BUDGET.md): every stage's tiles and every

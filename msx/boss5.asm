@@ -123,7 +123,10 @@ b5d2:
         inc hl
         ld b,(hl)
         call b5_place0
-        jp ex_spawn             ; (msx/weapons.asm x_ex_spawn: a sprite explosion; sound $25 there)
+        call ex_spawn           ; (msx/weapons.asm x_ex_spawn: a sprite explosion in slot 0 or 1; its first picture
+        ret c                   ; sounds $25, msx/bike.asm ex_first)
+        ld a,025h               ; (F10d3) none free (the arcade had room for all 32: walk1's 32 $25 at 1479-1592; the
+        jp sfx                  ; lab's 2 of 32 were the two slots'): its sound all the same, as the crane's
 
 b5_dtab:                        ; $50BC's t by pair (F2, t; the explosion kind 2 each), t + 1 ticks
         db 2,2,2,2,4,2,4,2,4,2,2,2,2,4,2,2,4,2,4,2,2,4,2,4,2,2,2,2,6,2,2,4

@@ -1007,6 +1007,26 @@ def main(argv: list[str]) -> int:
                 for (rdx, rdy), pose in zip(((0, -40), (-40 if g else 40, -48)), (r0, r1)):
                     if pose:
                         b4_put(f"r{3 + (pose - 1) % 5 + 1}", (pose - 1) // 5, gx + rdx, 607 + rdy, 0)
+    # (F10d3) map 5's boss $2D (msx/boss5.asm): its body drawn by its job on two alternating pages as map 4's set: the
+    # record of the page the play field's register shows (tc_slot + 384, page 1's at + 389: its x (word, 0 none), body
+    # 1-8, facing (1 left), flash (every opaque pixel 15)); tools/msxboss5.py's boss5.npz: c<facing>_<body - 1> and its
+    # anchors (the feet at y 479)
+    b5z = Path(F["bike"]).parent / "boss5.npz"
+    if b5z.exists() and rdq3.exists() and "ED_PH" in lab and "tc_slot" in lab and ram_b("st_map") == 5:
+        rd3 = rdq3.read_bytes()
+        rb3 = lambda a: rd3[a - 0xD000]
+        if rb3(lab["ED_PH"]) >= 1 and rb3(lab["ED_PH"] + 21):
+            rec = lab["tc_slot"] + 384 + (5 if ((regs[26] if v9958 else regs[2]) >> 5) & 1 else 0)
+            b5x = rb3(rec) | rb3(rec + 1) << 8
+            if b5x:
+                bz = np.load(b5z)
+                k, fc, fl = rb3(rec + 2), rb3(rec + 3), rb3(rec + 4)
+                pic = bz[f"c{fc}_{k - 1}"]
+                ax, ay = (int(v) for v in bz["anchors"][fc][k - 1])
+                pp = np.where(pic > 0, 15, 0) if fl else pic
+                stage = stage.copy()
+                for r in range(pic.shape[0]):
+                    paste(ring_line((479 - ay + r) & 255), b5x - 256 - ax, pp[r:r + 1], (pic > 0)[r:r + 1])
     bk_busy = []
     bkz, rfq, rdq2 = F["bike"], Path(prefix + ".ramf"), Path(prefix + ".ramd")
     if bkz.exists() and rfq.exists() and rdq2.exists() and "GNR" in lab and "ED_PH" in lab:
