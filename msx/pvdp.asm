@@ -520,9 +520,9 @@ pv_cache:                       ; A = a slot: E = its cache's x, D = its line - 
         cp 8
         jr c,pvc1
         ld de,128*256+146       ; (slot 8 in map 2: x 146, line 896; its second atlas holds x 216-235 to 887)
-        ld a,(fld8_b)
-        or a
-        ret nz
+        ld a,(ms_set)           ; (F10d4) map 2's layout only (msx/far4.asm x_map_set: its field caches in page 2, ms_set
+        and 2                   ; bit 1). fld8_b is FL28_BANK on every map 2-7; on maps 3-7 x 146-163 of 896-911 is field
+        ret nz                  ; cache 4's (FC_Y): map 5's slot-8 boxes wrote their backgrounds into its gunman's cache
         ld a,8
 pvc1:
         push hl
