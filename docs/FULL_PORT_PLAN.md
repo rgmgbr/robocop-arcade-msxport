@@ -6690,3 +6690,27 @@ uses. The branch is r6c, at 7c95362 (bundle build/archive/m2/room/r6c.bundle), o
 - **The merge goes through INT9,** which merges it on today's main and builds it.
 
 **The second lane:** the user reloads the window now. build/archive/m2/RESUME_after_reload.md lists what to relaunch.
+
+**M6a3 ENDED in part, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f11/m6a3.md; about 135
+tool uses. The branch is m6a3, at eaffd3d.
+- **The merge:** main is merged, with 11 conflicts. The cheat chain runs 1, 2, 4, 3, 5, 6, 1. make rom and make test
+  pass, and map 6 adds 2 banks.
+- **The cages:**
+  - refusals are logged;
+  - F1 (the lead from the move and the running means) is unbiased;
+  - F2 is in part: the ridden cage goes first and the boxes are cut to the ring's rows. The late second try needs the
+    fixed code.
+
+  | Machine | Mean \|lag\| | Range | checkframe |
+  |---|---|---|---|
+  | Expert | 3.96 | −19..9 | 169/170 |
+  | HB-F1XDJ | 3.61 | | 170/170 |
+  | FS-A1GT | 2.89 | | 170/170 |
+
+  The targets are missed. The camera's row jobs cause most refusals.
+- **Not done:**
+  - F3, step 77's beam timing, df_meet for both blocks;
+  - the robots;
+  - map 6's $1F/$17 (40 fighters against FF_MAX 13).
+- **A fault of main (V):** the CHEAT=1 INVULN=1 build is 1 byte over the fixed code (16,385), so no cheat ROM is
+  written. INT9 must free fixed-code bytes.
