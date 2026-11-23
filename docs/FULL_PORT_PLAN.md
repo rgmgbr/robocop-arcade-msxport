@@ -6165,3 +6165,15 @@ build/archive/m2/f10/f10b2.md; about 202 tool uses. The branch is f10b2.
   - the fighters' RAM is C080h-C0E0h (the row table's end), so it fits maps 5-7.
   - The pace stays 9-21 % under main; the cell copies and the turrets' shells cost most of it.
   - Pictures after the fix: 151 of 182 and 132 of 172, not yet analysed.
+
+**An old fault of map 2, found (2026-11-23, the main thread).** A read-only check of INT6's dumps found it; it has been
+there since test120 (ref_f7s3's e_m2 shows it too).
+- **What happens:** map 2's first dropping bar waits for ever on its cell at column 33, row 10, while the hostage
+  taker's VDP picture box covers it (sd_meet's mover clause).
+- **The player sees** the bar without its foot. Every other solid's job waits behind it, so a crate broken then would
+  stay whole (I).
+- **checkframe** leaves the redrawn object's cells unchecked (lines 966-970), so it passed.
+- **F5x launched** (build/archive/m2/f5/BRIEF_f5x.md):
+  - the cell goes into the mover's background cache instead of waiting;
+  - bars are redrawn in one burst;
+  - checkframe flags a drawn state that lags its logic.
