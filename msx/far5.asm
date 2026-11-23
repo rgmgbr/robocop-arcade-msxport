@@ -11,10 +11,11 @@ j_bk_tick5:  jp bk_tick_d        ; (et_w0, ED-209's phase 0 in FAR: the motorcyc
 j_bk_clear5: jp bk_clear         ; (bm_load in FAR: the stage's first tick)
 j_bk_feed5:  jp x_bk_feed        ; (x_ed_feed in FAR: the motorcycle's job, ed_job 48 on)
 j_pm_tick5:  jp pm_tick          ; (F7t3c: msx/press.asm pm_early in FAR12 through fx_far) a lagging press's job first
-j_bksc5:     jp bksc_h           ; (F8b: map 3's slabs' job, msx/far17.asm through fx_far) the scroll's work first,
-j_lvob5:     jp lv_obst          ;   the other VDP pictures, the copies, a job's end
-j_vmcp5:     jp vm_copy
-j_bpout5:    jp bp_out
+j_lv_page5:  jp mg_lvp5          ; (F7t1f) for map 4's magnets (msx/magvdp.asm in FAR14, through fx_far)
+j_lv_obst5:  jp lv_obst          ;   (F8b: lv_obst, bksc_h, bp_out and vm_copy for map 3's slabs' job, msx/far17.asm)
+j_bksc_h5:   jp bksc_h
+j_bp_out5:   jp bp_out
+j_vm_copy5:  jp vm_copy
                                 ; (ROOM1: the play-field objects' job, msx/fojob.asm, and the ITEM marker and the
                                 ; grenade as a target, msx/m1far.asm, went to FAR18 with their entries)
 ed_job:    equ ED_PH+6         ; (msx/ed209.asm's EDR+6: the one VDP job, shared with ED-209's, the crates'
@@ -30,3 +31,25 @@ GC_VF:     equ 0               ; (b6v: the motorcycle never runs with the van's 
         include "drumvdp.asm"   ; (b4h: the flying drum, SO-05)
         include "liftvdp.asm"   ; (F7b: the lifts' pictures, option A; RoboCop on the ground went to FAR10 for the room)
         include "pressvdp.asm"  ; (F7t3b: map 4's presses' moving parts, ed_job 80 on)
+mg_lvp5:                        ; (F7t1f) lv_page for FAR14: past its last in HL (fx_far spends BC)
+        call lv_page
+        ld h,b
+        ld l,c
+        ret
+mg_late5:                       ; (F7t1f, msx/drumvdp.asm bk_tick_d after the presses') map 4's magnets' job's want
+        ld a,(st_map)           ; (msx/magvdp.asm x_mv_tick, FAR14; IX, IY kept); F7t1h: only on map 4, when x_mg_tick
+        cp 4                    ; left a want (MG_WANT) and no job runs
+        ret nz
+        ld a,(MG_WANT)
+        or a
+        ret z
+        ld a,(ed_job)
+        or a
+        ret nz
+        ld a,FAR14_BANK
+        ld hl,mv_tick14
+        jp fx_far
+mg_step5:                       ; (F7t1f, msx/liftvdp.asm lv_step: ed_job MG_JOB) their job's step (x_mv_step)
+        ld a,FAR14_BANK
+        ld hl,mv_step14
+        jp fx_far

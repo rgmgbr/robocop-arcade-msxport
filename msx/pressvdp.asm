@@ -41,14 +41,31 @@ pm_tick:                        ; (bk_tick_d) map 4: the presses' next job, if a
         jr nz,pm_pre
         push ix
         push iy
-        xor a
+        call pm_first           ; (F7t3h) press 1 first at its spawn (pm_first)
+        push af
         call pm_need
-        ld a,1
-        call z,pm_need
+        pop bc                  ; (B = the press asked; F as pm_need left it)
+        jr nz,pmt1
+        ld a,b
+        xor 1
+        call pm_need
+pmt1:
         pop iy
         pop ix
         ret
-pm_pre:                         ; (F7t3e, the spawn lag) a job of the crates' explosion (ed_job 16-26) or of a grenade (32-43)
+pm_first:                       ; (F7t3h) A = 1 when press 1 stands (states 1-4) with none of it drawn, else 0: its spawn's
+        ld a,(PMS+5+2)          ; job goes before press 0's (on the V9958s press 0's job, asked first in the same tick,
+        or a                    ; kept press 1 undrawn 1-2 frames after its spawn: F7t3g's 382/383)
+        jr nz,pf0
+        ld a,(PRS+PR_LEN)
+        dec a
+        cp 4
+        ld a,1
+        ret c
+pf0:
+        xor a
+        ret
+pm_pre:                        ; (F7t3e, the spawn lag) a job of the crates' explosion (ed_job 16-26) or of a grenade (32-43)
         cp 32                   ; gives ed_job, between two of its steps, to a standing press none of it drawn: press 1
         jr nc,ppg               ; spawns mid-screen, as the arcade's does, while the explosion's job runs (it was missing
         sub 16                  ; 4-12 frames), press 0 while a grenade's waits for the V9938's page build. A grenade's
@@ -75,9 +92,15 @@ ppr0:
         ld (PM_BMS),a
         xor a
         ld (ed_job),a
+        call pm_first
+        push af
         call pm_nw
-        ld a,1
-        call z,pm_nw
+        pop bc
+        jr nz,ppr2
+        ld a,b
+        xor 1
+        call pm_nw
+ppr2:
         ld a,(ed_job)
         or a
         jr nz,ppr1
@@ -140,8 +163,8 @@ pm_need:                        ; A = a press: NZ when its job started (F7t3c: w
         ld de,(PMB)
         or a
         sbc hl,de
-        jr c,pmn_no
-        jr z,pmn_no
+        jp c,pmn_no
+        jp z,pmn_no
         ld de,-80
         add hl,de               ; (its left - the page's first)
         ld de,(PMB)
@@ -178,17 +201,27 @@ pm_obst:                        ; (F7t3e) lv_obst without the crates' explosion'
         xor a
         ld (LVD+16),a
         ret
-pob1:
-        ld hl,ED_PH+2           ; (bm_on, msx/boom.asm; every press's job: a press drawn under the box kept still
-        xor a                   ; behind it, 22-35 px off on the V9958s, while the explosion ran)
-        ld b,(hl)
-        ld (hl),a
-        push bc
-        call lv_obst
-        pop bc
-        ld a,b
-        ld (ED_PH+2),a
-        ret
+pob1:                           ; (bm_on, msx/boom.asm: not checked; every press's job: a press drawn under the box kept
+        ld de,(bk_dx)           ; still behind it, 22-35 px off on the V9958s, while the explosion ran) lv_obst without
+        ld a,d                  ; the explosion's box (F7t3i: it was cleared in RAM while lv_obst ran, and a VBL there
+        and e                   ; showed the checks no explosion: the C-BIOS MSX2+'s 390, its picture taken as wrong)
+        inc a
+        jr z,pob2
+        ld a,(bk_dw)
+        ld b,a
+        ld a,(bk_dy)
+        ld c,a
+        ld a,(bk_dh)
+        call lv_rm
+        jp nz,lvo_no
+pob2:
+        ld hl,gn_s
+        call lvo_gn
+        jp nz,lvo_no
+        ld hl,gn_s+GS_LEN
+        call lvo_gn
+        jp nz,lvo_no
+        jp lvo2
 pms1:
         call pm_band            ; its first band (none: the state set at once)
         jp nc,pm_end0
@@ -303,6 +336,15 @@ pm_in:                          ; C = a column, HL -> a first and a last column:
 ; --- its job (A = ed_job - PM_JOB, from lv_step): a band's commands, a command a call (one that issues none goes
 ; on to the next at once), then the next band; the job's end sets the press's state
 pm_step:                        ; (IX and IY kept: the feeder runs from pump, inside other objects' slot loops)
+        ld a,(is9958)           ; (F7t3i) V9958: a column the ring lacks (v58_need: [cx - 1, cx + 17]) starts first,
+        or a                    ; between two of the job's steps; feed_step draws it (feed_one) before the job goes on,
+        jr z,pst0               ; and pump leaves the job while it is drawn. Jobs one after another (pm_end's chain)
+        ld a,(cj_row)           ; kept v58_columns from running: the FS-A1GT's newest column shown undrawn (388-390).
+        cp CJ_END               ; The new column's ring slot holds a column 14 or more left of the view, never one of
+        jr c,pst0               ; the job's (lv_page: within [cx - 1, cx + 17])
+        call v58_need
+        jp nz,v58_columns
+pst0:
         push ix
         push iy
         ld b,40                 ; (at most so many steps without a command)
@@ -331,18 +373,19 @@ pm_one:
         jp z,pm_plt
         dec a
         jp z,pm_ovl
+        dec a                   ; (F7t3h: the band into the explosion's cache first, then its picture over the band,
+        jp z,pm_bmc             ; then the band onto the pages)
+        dec a
+        jp z,pm_bmo
         dec a
         jp z,pm_cp1
         dec a
         jp z,pm_cp0
-        dec a
-        jp z,pm_bmc
-        call pm_band            ; (7: the band done)
+        call pm_band            ; (8: the band done)
         ret c
 pm_end:                         ; the job's end: the press's state
-        xor a
-        ld (ed_job),a
-        call pm_end0
+        call pm_end0            ; (F7t3i: its state first, then ed_job: a VBL between the two showed the checks the
+        ld (ed_job),a           ; band drawn at the new y with the old y in PMS and no job: the Expert's 417; A = 0)
         call bp_out
         ld a,FAR16_BANK         ; (F7t3e) the crates' explosion's job step back (msx/press16.asm pm_bmr)
         ld hl,pm_bmr16
@@ -350,6 +393,21 @@ pm_end:                         ; the job's end: the press's state
         ld a,(ed_job)           ; (F7t3g) no step given back: the job's press, standing, whose y moved while the job ran
         or a                    ; takes its next job at once (the FS-A1GT's first sweep of press 1 ran 8 ticks and ended
         ret nz                  ; 18 px behind; the frame before the next tick's pm_tick showed it there)
+        ld a,(PMJ)              ; (F7t3h) press 1 spawned while press 0's job ran: its job at once, before the chain
+        push af
+        call pm_first
+        or a
+        call nz,pm_need
+        pop bc
+        ret nz
+        push bc                 ; (F7t3i) then the other press: the chain kept the job's press's jobs one after another
+        ld a,b                  ; while the other stood drawn out of the ring (the HB-F1XDJ's and the C-BIOS MSX2+'s
+        xor 1                   ; press 0 drawn at y 715 while its y went to 681: PRESS NOT AT ITS PLACE, 398-419,
+        call pm_need            ; once the scroll's columns went first)
+        pop bc
+        ret nz
+        ld a,b
+        ld (PMJ),a
         call pm_ixy
         ld a,(ix+0)
         dec a
@@ -390,13 +448,21 @@ pm_next:                        ; the next phase
         ld (PMB+7),a
         ret
 
-pm_bmc:                         ; 6 (F7t3e): the band, on the pages now, into the crates' explosion's cache where it meets
-        call pm_next            ; its box (msx/press16.asm pm_bmc: C, cmd_p set)
+pm_bmc:                         ; 4 (F7t3e): the band into the crates' explosion's cache where it meets its box (msx/press16.asm
+        call pm_next            ; pm_bmc: C, cmd_p set; F7t3h: before the explosion's picture goes over the band)
         ld a,FAR16_BANK
         ld hl,pm_bmc16
         call fx_far
         jp nc,pm_one
         ld a,090h               ; (LMMM, IMP: any x)
+        jp pm_go
+pm_bmo:                         ; 5 (F7t3h): the explosion's picture on the pages over the band where it meets its box
+        call pm_next            ; (msx/press16.asm pm_bmo16: C, cmd_p set)
+        ld a,FAR16_BANK
+        ld hl,pm_bmo16
+        call fx_far
+        jp nc,pm_one
+        ld a,098h               ; (LMMM, TIMP)
         jp pm_go
 
 pm_rpart:                       ; PMB+6 = a row of the band (0, 1, 2): C when it is one, with B = its map row, C = its
@@ -798,7 +864,7 @@ pov_nx:
         inc (hl)
         ret
 
-pm_cp1:                         ; 4: the scratch onto the V9938's page being built (none when its build is parked
+pm_cp1:                         ; 6: the scratch onto the V9938's page being built (none when its build is parked
         ld a,(PMB+6)            ; before the band's lines: its bands to come copy them from the page shown)
         or a
         jr nz,pcp1x
@@ -818,7 +884,7 @@ pcp1x:
 pm_nx2:
         call pm_next
         jp pm_one
-pm_cp0:                         ; 5: onto the page shown
+pm_cp0:                         ; 7: onto the page shown
         ld a,(PMB+6)
         or a
         jr nz,pcp0x

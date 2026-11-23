@@ -5973,3 +5973,115 @@ uses. The branch is f8b2, at d6ddfd2.
 - **The no-drop bitmap** now covers records 0-127 (code only).
 - **Not done:** the clamps. Open: the FS-A1GT's missing slab, and an ITEM marker piece checkframe does not draw.
 - **F8b3 launched:** the missing slab, the ITEM marker, the bitmap run, then the clamps.
+
+**The magnet's design; F7t1h launched (2026-11-22, the main thread).** Three independent designs and a judge
+(build/archive/m2/f7/f7t1h_design.md).
+- **The choice:** the bitmap head behind RoboCop, made cheap:
+  - one scan a tick;
+  - a compiled job;
+  - no polling;
+  - fewer band bytes.
+  The links stay static. No sprites, so the worst line keeps 8.
+- **No design reaches 5 %.** The estimate is −9 to −11 % on the Expert's course, against −24.5 % today. A sprite head
+  would put 11 sprites on common lines.
+- **Found:** sound $12, the magnet's drop, has no sample in the port. F7t1h converts it.
+- **User questions:**
+  - static or sliding links (about −2.5 points more);
+  - accept about −10 % on the magnets' stretch.
+- **An iCloud fault in git:** ".git/refs/heads/main 2" broke every clone. Moved to build/archive/git_icloud_dups.
+
+**INT5 MERGED (2f4c0e9, 2026-11-22, the main thread).** The report is build/archive/m2/int/int5.md; about 120 tool
+uses.
+- **rom.inc:** map 5's own set takes 4 more banks; against test122, only TAG and CAD_B4 differ.
+- **The gate:** 22 PASS, 5 FAIL, 3 parted; every picture exact, the front byte for byte, round 6 in the chain.
+  - The scenery pieces' mask was stale: PCR is now masked by label, with the drum's job box DFR+14..17.
+  - Maps 2-3 replay INT4's records tick for tick. The pace on identical courses is −1.6 % to +0.3 %.
+- **Map 5:** 4.3 % (Expert) and 7.7 % (HB-F1XDJ) slower over its first 300 ticks (I: its own set).
+- **A fault, in the product:** on map 4's F7t3g scene, on the three V9958 machines, a 31 px grenade remnant stays in
+  the scenery for about 70 ticks. INT4's build is exact there, so it came in with F7t3e-g.
+  - test123 (841b8672…) is held back (NOT_CLEAN.txt).
+  - F7t3h has it as its first item.
+- **The solid types 8, 9 and $D:** none on maps 2 and 4, so only map 5's crates changed.
+- **The gate's reference:** ref_int5_omsx22.
+
+**F7t3h MERGED (5b68197, 2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t3h.md; about 151 tool
+uses. The presses stay behind lab 85.
+- **The product's grenade remnant** (V): a grenade's end asked for its explosion, and x_edt16 took it before gn_tick
+  marked the slot FEh, so the explosion's capture kept the grenade. xet_end marks it first.
+  - The scene is exact on four machines: Expert 197, HB-F1XDJ 195, FS-A1GT 1,085, C-BIOS MSX2+ 195.
+  - Map 1's thrower run: 227 of 227.
+- **Fixed with the presses on:**
+  - press 1 is asked first at the spawn;
+  - the explosion goes over each press band.
+- **Left:** 8 frames with the presses on (the Expert's grenade at press 0's spawn; the FS-A1GT's and the C-BIOS
+  MSX2+'s newest column).
+- **The pace with the presses on:** 600 ticks against main's 611 over 72 s on the Expert (−1.8 %).
+- **INT6** (the gate, test123's candidate) and **F7t3i** (the last frames, the presses into the game) launched.
+
+**The user's decision (2026-11-22): "Ok limite a duas instâncias por vez do openmsx headless".** A second headless
+lane is allowed, driven by our own script outside the MCP, with never more than two openMSX instances at once.
+- **LANE2 launched** (build/archive/m2/lane/BRIEF_lane2.md):
+  - tools/omsx2.py, lane B: serve, cmd, machine, stop and status, with an idle exit and a 4 h cap;
+  - tools/emulock.py with two lanes (--lane any);
+  - the gate on lane B;
+  - a proof: the front list byte for byte, one same-logic replay.
+
+**LANE2 ENDED; a second lane needs the user's config (2026-11-22, the main thread).** The user added: "E usando o MCP
+obviamente": the second instance must run through the MCP too. The script-driven lane was stopped, with no code and no
+openMSX started. The report is build/archive/m2/lane/lane2.md.
+- **One MSX-AI server has one local slot** (V, msx_mcp_server.py): msx_local_boot and msx_local_attach are refused
+  while it is taken. msx_tcp_bench_start needs both slots and refuses raw Tcl.
+- **The way:** a second server entry, for example `claude mcp add --scope user msx-ai-b -- /opt/homebrew/bin/msx-ai-mcp`
+  (the same command as msx-ai's), then a restart of Claude Code. Its tools, mcp__msx-ai-b__msx_local_*, would form lane
+  B. emulock then needs --lane A|B|any (about 50-60 calls with the proof).
+- **Asked of the user:** add the entry and restart when the main thread says the agents are at a quiet point.
+
+**F7t1h MERGED, the magnets behind lab 85 (2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t1h.md;
+about 147 tool uses.
+- **The cost on the Expert's 75 s course** (V; main 636 ticks):
+  - F7t1g 483 ticks (−24.1 %);
+  - step 1, committed: 515 ticks (−19.0 %);
+  - step 5, the job only at a burst's last tick: −10.4 %, but walking pictures lost the magnet (74 of 121 exact), so
+    it was reverted.
+  - The three-part magnet and the tile skip bought nothing.
+- **Sound $12,** the magnets' drop, is converted (1.21 s, its pitch as MAME's). The effects take 2 more banks.
+- **The checks:** standing pictures are consistent, with lags of 3 ticks; the hit and the kill are right.
+- **The magnet on the V9938 stays too dear:** about −19 % on its stretch.
+  - Map 4's fidelity needs the magnets.
+  - The user decides: accept that cost on the MSX2, or wait for another design round (a sprite head with a bitmap
+    fallback).
+
+**F7t3i MERGED (3c37441, 2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t3i.md; about 137 tool
+uses. The presses stay behind lab 85.
+- **Fixed:**
+  - checkframe now treats a parked grenade job as under way (the Expert's 310-312 were the checker's);
+  - pm_end writes the state before ed_job = 0;
+  - pm_obst keeps bm_on;
+  - on the V9958 a missing ring column goes before the press job's next step.
+- **With the presses on:** the Expert, the HB-F1XDJ and the C-BIOS MSX2+ are exact. The FS-A1GT is 789 of 790 and 165
+  of 167: press 1 is undrawn at its spawn.
+- **The pace:** 597 ticks against main's 610 over 72 s (−2.1 %).
+- **F7t3j launched:** the FS-A1GT's two frames, the rollers, and the presses into the game.
+
+**INT6 MERGED; test123 SENT (6f1fa45, 2026-11-22, the main thread).** The report is build/archive/m2/int/int6.md;
+about 93 tool uses.
+- **The gate:** 21 PASS, 4 FAIL, 5 parted; every picture exact and the front byte for byte.
+  - The grenade scene is exact on four machines, and map 1's thrower run is 227 of 227.
+  - Map 5 runs about 2.4 % slower.
+  - The cheat chain's one fault is a sampler race in cheat.py (I).
+- **The gate's reference:** ref_int6_omsx22.
+- **test123:** build/msx/ROBOCOP_ARCADE_test123.ROM (64974953…) and its _cheat.ROM (adb1ece3…), with notes.
+  - It is test122 plus round 6, the explosions' turn, and the grenade remnant's fix.
+  - The presses and the magnets are still off.
+
+**F8b3 ENDED, unfinished (2026-11-22, the main thread).** The report is build/archive/m2/f8/f8b3.md; about 178 tool
+uses, 55 minutes of them waiting for the lane. The branch is f8b3, at b6d244d.
+- **The FS-A1GT's missing slab was checkframe's fault:** it placed slab rows by their low byte on the vertical maps.
+  - checkframe is fixed; the openings are 233 of 233 and 114 of 114.
+  - Fixed under it in the engine: a slab cut to the page's held cells is redrawn when the scroll adds more.
+- **The ITEM marker** 64 lines below the view wrapped to its top on the vertical maps. mkx_row hides it now. The rifle
+  drop has the same wrap, not fixed yet: FAR10 is full.
+- **The no-drop bitmap:** the walks fill the queue with no drops; records 64-127 are checked in the code only.
+- **The clamps:** not built. Their logic is decompiled (build/f8b3/clamps_logic.txt).
+- **The walks** are exact until tick 962/986; after that, 34-81 px differ beside a broken crate's pickup.
+- **F8b4 launched:** the walks to the end, the rifle drop's wrap, the clamps.

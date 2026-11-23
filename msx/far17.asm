@@ -487,13 +487,13 @@ sbj5:
         ld a,(SBJ_NL)
         ld (LVD+17),a
         ld a,FAR5_BANK
-        ld hl,lvob5
+        ld hl,lv_obst5
         call fx_far
         ld a,(LVD+16)
         or a
         ret z                   ; (one lies there: the next tick)
         ld a,FAR5_BANK
-        ld hl,bksc5
+        ld hl,bksc_h5
         call fx_far
         ret nz                  ; (the scroll's work first)
         call sb_eset            ; (F8b3) the cells its slabs get: the page's at its start
@@ -1065,7 +1065,7 @@ sbs_one:
         xor a                   ; that no VBL between them sees the new pictures with no job and the old state (the
         ld (ed_job),a           ; HB-F1XDJ's walk, tick 224: the slab 3 px off its drawn place in RAM)
         ld a,FAR5_BANK
-        ld hl,bpout5
+        ld hl,bp_out5
         call fx_far
         jp sb_region
 sbs_next:
@@ -1320,7 +1320,7 @@ sbs_adv:
         ret
 sb_vmcp:
         ld a,FAR5_BANK
-        ld hl,vmcp5
+        ld hl,vm_copy5
         jp fx_far
 sb_gc:                          ; C = the page (0 shown, 1 being built): gc_* for the band's copy
         xor a

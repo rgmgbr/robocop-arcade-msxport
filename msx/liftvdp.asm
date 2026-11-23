@@ -451,6 +451,8 @@ lv_sb:
 lv_step:
         cp SB_JOB-72            ; (F8b: 96 on, map 3's slabs: msx/far17.asm)
         jr nc,lv_sb
+        cp MG_JOB-72            ; (F7t1f: 88 on, map 4's magnets: msx/magvdp.asm in FAR14)
+        jp nc,mg_step5
         cp PM_JOB-72            ; (F7t3b: 80 on, map 4's presses: msx/pressvdp.asm)
         jp nc,pm_step
         or a
