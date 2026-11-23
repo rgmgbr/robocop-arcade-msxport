@@ -1970,8 +1970,11 @@ xan_ask:
         ld a,c
         inc a
         ld (cr_jk),a
+        ld a,(cr_tk)            ; (F5x2: its first tick, as msx/solids.asm ssh3's, for tools/checkframe.py's lag)
+        ld (sd_jt),a
         xor a
         ld (cr_jc),a
+        ld (sd_mst),a
         inc a
         ld (cr_js),a
 xan_n:
@@ -2051,20 +2054,7 @@ smt0u:
         ld a,(hl)
         call smt_box
         ret nz
-smt0:
-        ld de,(bk_dx)           ; the mover's box drawn (FFFFh: none)
-        ld a,d
-        and e
-        inc a
-        jr z,smt1
-        ld a,(bk_dw)
-        ld b,a
-        ld a,(bk_dy)
-        ld c,a
-        ld a,(bk_dh)
-        call smt_box
-        ret nz
-smt1:
+smt0:                           ; (F5x: the mover's box drawn is the last test, msx/mcell_far.asm x_mb19)
         ld de,(H_BLK+SDO_DF)    ; (b4h) the flying drum's box drawn (FFFFh: none)
         ld a,d
         and e
@@ -2124,8 +2114,9 @@ smt4:
         ld de,4
         add ix,de
         djnz smt3
-        xor a
-        ret
+        ld a,FAR19_BANK         ; (F5x) the mover's box drawn, nothing else: Z, sd_mo 1 (msx/solids.asm sdf_free
+        ld hl,mb19              ; puts the cell's part under it into the mover's cache, msx/mcell_far.asm)
+        jp fx_far
 smt_gn:                         ; IX -> a grenade's slot: its box drawn (x word at +1, FFFFh none; line +3)
         ld e,(ix+1)
         ld d,(ix+2)
