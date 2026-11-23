@@ -445,6 +445,8 @@ lvu_r:                          ; HL = a map x, A = a width: DE = past its right
 
 ; --- its job (A = ed_job - 72, from df_step)
 lv_step:
+        cp MG_JOB-72            ; (F7t1f: 88 on, map 4's magnets: msx/magvdp.asm in FAR14)
+        jp nc,mg_step5
         cp PM_JOB-72            ; (F7t3b: 80 on, map 4's presses: msx/pressvdp.asm)
         jp nc,pm_step
         or a

@@ -6,7 +6,19 @@
         include "main_labels.inc"
         org FAR_AT
 j_mg_tick:   jp x_mg_tick       ; map 4's magnets $21 (msx/magnet.asm)
+j_mv_step14: jp x_mv_step       ; (F7t1f) their picture's job (msx/magvdp.asm; FAR5's lv_step through mg_step5)
+j_mv_tick14: jp x_mv_tick       ;   its want after the presses' (msx/drumvdp.asm bk_tick_d through FAR5's mg_late5)
+j_mv_load14: jp x_mv_load       ;   their pictures into page 3 at the map's start (msx/pvload_far.asm x_w2pv19)
+j_mv_meet14: jp x_mv_meet       ;   a solid's cell under their picture waits (msx/far10.asm sd_meet)
+ed_job:    equ ED_PH+6         ; (msx/ed209.asm's EDR+6: the one VDP job, msx/far5.asm's)
+        include "press_ram.inc" ; (PMB: the magnets' job borrows the presses' band, msx/magvdp.asm MGJ)
+        include "gren_ram.inc"  ; (gn_copy's state)
         include "magnet.asm"
+        include "magvdp.asm"
+GC_CMD:    equ cmd_p            ; (gncopy.asm's command and its issue: msx/far5.asm's)
+GC_ISSUE:  equ vdp_cmd_go
+GC_VF:     equ 0               ; (map 4: never the van's two pages)
+        include "gncopy.asm"
         if $ > 0B800h
         error "msx/far14.asm: code at B800h on (the MSX Pico+ rule)"
         endif

@@ -14,14 +14,16 @@
 ;   loss 20 (x DAMAGE_X), knocked back 32 (the thugs' touch rule: msx/enemies.asm eh_touch).
 ; - Killed: 1,000 points ($1DBA + 4 x $51, the score code type + $30: 00001000h), its death script $50FE (F2,1 FF: one
 ;   explosion, the pair 2 ticks, then gone): the crates' explosion at (x, y + 8) (msx/boom.asm through bm_req) with $25.
-; - The picture is not drawn yet (F7t1e: msx/frame.asm runs this tick in lab 85 only; build/archive/m2/f7/f7t1e.md).
+; - The picture: msx/magvdp.asm (F7t1f).
 MGS:       equ LF_RAM+56       ; C138h: 3 slots of MG_LEN in the lifts' slots 4-5 map 4 leaves free (msx/lift_far.asm
 MG_LEN:    equ 8               ;   x_lift_init clears them at the map's start)
 MG_ST:     equ 0               ; 0 not spawned, 1 down, 2 up, 3 dying, 4 gone
 MG_C:      equ 1               ; the drop's count (+$1A), the death's ticks
 MG_Y:      equ 2               ; y (word, the arcade's world)
 MG_X:      equ 4               ; x (word)
-MG_Y0:     equ 6               ; its start y (+$38, word)
+MG_DY:     equ 6               ; (F7t1f) its picture: the y drawn less 480 (0: none; msx/magvdp.asm)
+MG_DC:     equ 7               ;   the columns drawn (bits 5-7: column C - 1, the chain's C, C + 1), the first row (0-4)
+                               ; (its start y, the records' +$38, is mg_tab's)
 MG_DROP:   equ 16              ; the records' +$1A
         if MGS+3*MG_LEN > LVD
         error "msx/magnet.asm: the magnets' slots reach the lift's picture (LVD)"
@@ -45,7 +47,7 @@ mgt1:
         add ix,de
         pop bc
         djnz mgt1
-        ret
+        jp mv_want1             ; (F7t1h) the tick's want for mg_late5 (msx/magvdp.asm)
 
 mg_tab:                         ; record index, x, y (spawnlist.py, map 4)
         db 2
@@ -73,8 +75,6 @@ mg_one:                         ; IX -> a slot, HL -> its mg_tab entry
         ld e,(hl)
         inc hl
         ld d,(hl)
-        ld (ix+MG_Y0),e
-        ld (ix+MG_Y0+1),d
         ld (ix+MG_Y),e
         ld (ix+MG_Y+1),d
         jr mo_drop              ; (its first update: the drop at once)
@@ -94,8 +94,13 @@ mo_rise:
         ld de,-8
         jr mo_move
 mo_up:
-        ld l,(ix+MG_Y0)         ; 2: up while its start y < y
-        ld h,(ix+MG_Y0+1)
+        inc hl                  ; 2: up while its start y (mg_tab's) < y
+        inc hl
+        inc hl
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
         ld e,(ix+MG_Y)
         ld d,(ix+MG_Y+1)
         or a
@@ -113,6 +118,8 @@ mo_move:
         add hl,de
         ld (ix+MG_Y),l
         ld (ix+MG_Y+1),h
+        call mg_near            ; (F7t1h) off the screen no shot, punch or touch reaches it
+        ret nc
         call mg_shots
         ret c
         call mg_punch
@@ -143,6 +150,19 @@ mg_sound:                       ; $930A: $12 when x is within (camera - 32, came
         ret nc
         ld a,012h
         jp sfx
+
+mg_near:                        ; (F7t1h) C when its x is within 48 px of the screen (cam_x + 256 to + 511)
+        ld l,(ix+MG_X)
+        ld h,(ix+MG_X+1)
+        ld de,(cam_x)
+        or a
+        sbc hl,de
+        ld de,-(256-48)
+        add hl,de               ; (x - cam_x - 208: 0 to 351 near)
+        ld de,352
+        or a
+        sbc hl,de
+        ret
 
 mg_box:                         ; bx_b = its box ($D120): centre (x, y - 4), half 8 x 4
         ld l,(ix+MG_X)
@@ -207,6 +227,19 @@ ms0:
         ld a,(iy+0)
         cp 0FFh
         jr z,ms9
+        ld l,(iy+2)             ; (F7t1h) a shot 40 px or more off its x: no box of it reaches the magnet's (weapon
+        ld h,(iy+3)             ; 3's half width 24 + its 8 the widest)
+        ld e,(ix+MG_X)
+        ld d,(ix+MG_X+1)
+        or a
+        sbc hl,de
+        ld de,40
+        add hl,de
+        ld de,80
+        or a
+        sbc hl,de
+        jr nc,ms9
+        ld a,(iy+0)
         call mg_wpn
         cp 2
         jr z,ms9
