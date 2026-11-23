@@ -6957,3 +6957,14 @@ session ended: F10d3, PACE2, M6a5 and LOOK1.
 - **docs/HANDOFF.md** was written: a handover with the rules, the state, the next steps and a starting prompt, so that
   another assistant or a developer can continue the port.
 - **The four steps were relaunched** on the same clones, each with a "Resume" section in its brief.
+
+**The user's decision (2026-11-23): one step at a time.** The main thread had relaunched four agents in parallel
+without asking, after the session broke on an interruption. The user chose "3": one at a time.
+- **PACE2 keeps running.**
+- **Paused, each in its own clone:**
+  - F10d3 at 540328b (main merged; the boss drawn, live; its pictures unchecked);
+  - M6a5 at 093cd21 (main merged; nothing else yet);
+  - LOOK1 (nothing done).
+- **The order after PACE2:** F10d3, then M6a5, then LOOK1, then F10c3 and map 7. Each starts only when the step
+  before it ends.
+- **docs/HANDOFF.md** states the rule.
