@@ -1049,9 +1049,45 @@ ff_near:                        ; (F10b2) C when bx_b's x lies within 48 px of t
         ret
 ff_shots:                       ; bx_b set: the first of his shots on it spent (msx/enemies.asm shot_hit, through slot
         call ff_near            ; 7 for weapon 2's once-a-slot bits, as msx/boss4.asm sh_box): NZ and A its damage
-        jr c,ffh1               ; (1 weapons 0 and 1, 4 weapon 2, 12 weapon 3), Z none (F10b2: none off the screen)
+        jr c,ffh0               ; (1 weapons 0 and 1, 4 weapon 2, 12 weapon 3), Z none (F10b2: none off the screen)
+ffh_no:
         xor a
         ret
+ffh0:                           ; (F10b5) shot_hit only when a shot's x lies within its half width + 33 px of the
+        ld a,(bx_b+4)           ; box's: a shot's boxes reach 24 px from its x at most (shot_boxes, shot_boxes2,
+        add a,33                ; weapon 3's 24), and shot_hit changes nothing without a hit
+        ld c,a
+        ld hl,shots
+        ld b,NSHOTS
+ffh_s:
+        ld a,(hl)
+        inc a
+        jr z,ffh_n              ; (free)
+        push hl
+        inc hl
+        inc hl
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ld hl,(bx_b)
+        or a
+        sbc hl,de
+        call abs_hl
+        ld a,h
+        or a
+        jr nz,ffh_f
+        ld a,l
+        cp c
+        jr nc,ffh_f
+        pop hl
+        jr ffh1
+ffh_f:
+        pop hl
+ffh_n:
+        ld de,SHOT_LEN
+        add hl,de
+        djnz ffh_s
+        jr ffh_no
 ffh1:
         ld a,(cur_slot)
         push af
