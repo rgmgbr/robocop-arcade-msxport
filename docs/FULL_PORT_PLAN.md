@@ -6085,3 +6085,14 @@ uses, 55 minutes of them waiting for the lane. The branch is f8b3, at b6d244d.
 - **The clamps:** not built. Their logic is decompiled (build/f8b3/clamps_logic.txt).
 - **The walks** are exact until tick 962/986; after that, 34-81 px differ beside a broken crate's pickup.
 - **F8b4 launched:** the walks to the end, the rifle drop's wrap, the clamps.
+
+**F7t3j MERGED (630e120, 2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t3j.md; about 85 tool
+uses. The presses stay behind lab 85.
+- **pm_pree:** a standing press 1 with nothing drawn takes the job from press 0's unstarted one. The FS-A1GT's RT
+  382-383 are exact.
+- **The trade:** press 0 now ends 17 px behind for a few frames (RT 388-389, KT 316). The checker's tolerance is 16.
+- **The main thread's decision:** the presses are moving platforms drawn by VDP jobs, as map 4's lift is. The lift's
+  platform may lag the ride by up to 18 px (liftvdp.asm 72-75, accepted since F7b), and the presses take the same
+  rule.
+  - "PRESS NOT DRAWN" stays a fault.
+- **F7t3k launched:** the 18 px rule, the rollers, the presses into the game.
