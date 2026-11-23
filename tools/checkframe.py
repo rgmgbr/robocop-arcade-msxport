@@ -898,7 +898,7 @@ def main(argv: list[str]) -> int:
                 bk_busy.append((bdx, bdy, bdw, bdh))
         if 48 <= bjob <= 62:
             bk_busy.append((bq[20] | bq[21] << 8, box_line(bq[22]), bq[23], bq[24]))
-    bm_busy_rect = None
+    bm_busy_rect, bm_drawn = None, None
     bmz, rdq = F["boom"], Path(prefix + ".ramd")
     if bmz.exists() and rdq.exists() and "ED_PH" in lab:
         # the crates' explosion (msx/boom.asm): its picture drawn (bm_df) in its box (bm_x, bm_y) over the
@@ -916,6 +916,7 @@ def main(argv: list[str]) -> int:
                 stage = stage.copy()
                 bm = bfr[bdf - 1] > 0
                 paste(bby, bbx, bfr[bdf - 1], bm)
+                bm_drawn = (bby, bbx, bfr[bdf - 1], bm)
     gn_busy, gn_draw = [], []
     gnz, rfq, rdq2 = F["gren"], Path(prefix + ".ramf"), Path(prefix + ".ramd")
     if gnz.exists() and rfq.exists() and rdq2.exists() and "GNR" in lab and "ED_PH" in lab:
@@ -951,6 +952,18 @@ def main(argv: list[str]) -> int:
                 gn_draw.append((gx + go, gy, pic))
         if 32 <= gjob <= 42:
             gn_busy.append((gq[18] | gq[19] << 8, ring_line(gq[20]), gq[21], gq[22]))
+    gn_under = {}
+    if bm_drawn and gn_draw:
+        # (INT7) a grenade lying in the explosion's box: the engine draws each in its own job's turn, the last drawn on
+        # top (the crush run's 434-440: grenade B lay still beside A's explosion, which was drawn over it, and B was
+        # back when the explosion's box was restored at its end). Where both pictures are opaque either one passes;
+        # every other pixel of both is checked as before
+        keep = stage
+        stage = stage.copy()
+        paste(*bm_drawn)
+        for ln, mx in zip(*np.nonzero(stage != keep)):
+            gn_under[(int(ln), int(mx))] = (int(keep[ln, mx]), int(stage[ln, mx]))
+        stage = keep
     pv_draw, pv_bad = [], []
     if "pv_slot" in lab and rfq.exists():
         # item D (cf2d, msx/pvdp.asm): the shots and bullets drawn by the VDP, pasted into the play field where
@@ -1031,6 +1044,11 @@ def main(argv: list[str]) -> int:
         for x in list(range(0, x_lo)) + list(range(x_hi, 256)):    # (the border the display uncovers: the
             exp_idx[y, x] = BORDER                                  # V9958's masked columns, the V9938's
             valid[y, x] = True                                      # R#18 shift)
+    gn_alt = {}                                 # (INT7: a grenade's pixel under the explosion, as the screen shows it)
+    for (ln, mx), (gv, bv) in gn_under.items():
+        y, x = ln - VIEW_Y - shk, mx - cam
+        if 0 <= y < min(h, PLAY_H) and x_lo <= x < x_hi and stage[ln, mx] == gv:
+            gn_alt[(y, x)] = (gv, bv)
     jk_boxes = []
     if sol_sh is not None:                      # (maps 2-7, F5x: the cell under way only; under a box whose picture
         jk_boxes = list(jk_skip)                # is not yet drawn again, the solids' cells there)
@@ -1590,6 +1608,9 @@ def main(argv: list[str]) -> int:
         valid[ed_open[0]:ed_open[1], ed_open[2]:ed_open[3]] = False
     expected = rgb[exp_idx]
     bad = valid & (expected != shown).any(-1)
+    for (y, x), (gv, bv) in gn_alt.items():     # (INT7: the explosion drawn over a grenade lying in its box)
+        if bad[y, x] and exp_idx[y, x] == gv and (rgb[bv] == shown[y, x]).all():
+            bad[y, x] = False
     if os.environ.get("CHECKFRAME_DIFF"):     # (F7t3b) the model and the dump side by side, a debugging aid
         from PIL import Image as PImage
         PImage.fromarray(np.concatenate([expected, shown], 1).astype(np.uint8)).save(os.environ["CHECKFRAME_DIFF"])
