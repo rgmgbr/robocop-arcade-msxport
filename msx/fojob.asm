@@ -234,6 +234,7 @@ ffc1:
         ld hl,(fc_y)
         ld (fo_cb+2),hl
         call fo_nxny
+        call fo_vclip           ; (F10d5) its lines above the view left out
         ld a,0D0h
         call fo_go
         ld hl,fo_si
@@ -486,6 +487,31 @@ fo_nxny:                        ; NX = the strip's width, NY = FO_H; CLR, ARG 0
         ld (fo_cb+12),a
         ld (fo_cb+13),a
         ld a,FO_H
+        ld (fo_cb+10),a
+        ret
+
+fo_vclip:                       ; (F10d5) a copy onto a page (fo_cb: DY's page line below VIEW_Y): its lines above
+        ld a,(st_flags)         ; the view left out, the horizontal maps only (R#23 VIEW_Y: page lines 0 to
+        rrca                    ; VIEW_Y - 1 never shown). Map 5's boss keeps bodies' strips there (msx/boss5.asm,
+        ret c                   ; tools/msxboss5.py HOMES5: pages 0-1's lines 0-31); the arena's gunmen up high
+        ld a,(fo_cb+6)          ; (fo_py 16) copied their cache's lines 16-33 over them, captured before the
+        cp VIEW_Y               ; strips were loaded: strip 85's home lost x 92-113, and body 8 facing left
+        ret nc                  ; showed without its line 138-145 strip (F10d4: FS-A1GT t875, C-BIOS MSX2+ t850)
+        ld b,a
+        ld a,VIEW_Y
+        sub b
+        cp FO_H
+        ret nc                  ; (a rectangle wholly above the view: never drawn, as before)
+        ld b,a                  ; B = the lines cut
+        ld a,VIEW_Y
+        ld (fo_cb+6),a
+        ld hl,(fo_cb+2)         ; SY: the scratch's line below them
+        ld e,b
+        ld d,0
+        add hl,de
+        ld (fo_cb+2),hl
+        ld a,(fo_cb+10)         ; NY
+        sub b
         ld (fo_cb+10),a
         ret
 
