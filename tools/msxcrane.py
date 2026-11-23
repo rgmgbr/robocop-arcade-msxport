@@ -263,6 +263,11 @@ def main(argv):
     lmask = (link[ys.min():ys.max() + 1, xs.min():xs.max() + 1] > 0).astype(np.uint8)
     inc.append(f"LINK_L:     equ {int(xs.min()) - 15}        ; the link's mask's left and top from its draw place (cell $424)")
     inc.append(f"LINK_T:     equ {int(ys.min()) - 15}")
+    assert lmask.shape[1] <= 8 and lmask.shape[0] <= 9, lmask.shape   # (F8c5: msx/crane.asm ch_col's 9 rows)
+    lrows = [int("".join(str(int(v)) for v in r).ljust(8, "0"), 2) for r in lmask]
+    lrows += [0] * (9 - len(lrows))
+    tab.append("ch_link:                        ; (F8c5) the link's mask: 9 rows, bit 7 its left (msx/crane.asm ch_col)")
+    tab.append("        db " + ", ".join(str(v) for v in lrows))
     tab.append("cr_e10:                         ; (F8c3) entry 10 under each grade: the fight's (420), then the map's own")
     for k in (0, 1):
         tab.append("        db " + ", ".join(str(b) for q in e10[k] for b in q))
@@ -274,7 +279,7 @@ def main(argv):
     (out / "crane.inc").write_text("\n".join(inc) + "\n")
     (out / "crane_tab.inc").write_text("\n".join(tab) + "\n")
     np.savez(out / "crane.npz", cab=cab, cab_at=np.array([cl, ct]), ball=ball, ball_at=np.array([bl, bt]),
-             link=lmask, link_col=link_col, op_at=np.array(OP_AT), e10=np.array(E10_FIGHT),
+             link=lmask, link_col=link_col, link_lt=np.array([int(xs.min()) - 15, int(ys.min()) - 15]), sin=np.array(sin), op_at=np.array(OP_AT), e10=np.array(E10_FIGHT),
              **{f"op{p}": v[0] for p, v in ops.items()}, **{f"op{p}_at": np.array(v[1:3]) for p, v in ops.items()})
     total = sum(used.values())
     print(f"msxcrane: {len(rows)} pieces ({n_cab} the cab's), {len(blob)} bytes; the link's colour {link_col}; colours:")

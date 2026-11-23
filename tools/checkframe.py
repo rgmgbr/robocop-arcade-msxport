@@ -290,6 +290,29 @@ def marker_cut(vram: bytes, regs: list[int], split, lines: int, pat: int) -> set
     return out
 
 
+def chain_cut(vram: bytes, regs: list[int], split, lines: int, first: int, n: int) -> list[set[int]]:
+    """(F8c5) For each of the n entries from 'first' (map 3's chain: msx/crane.asm x_ch), the display lines on which
+    the VDP leaves it out: 8 sprites before it on the line, in the table shown there (marker_cut's rule)."""
+    out, rg = [set() for _ in range(n)], list(regs)
+    if os.environ.get("CHECKFRAME_MKCUT") == "0" or not n:
+        return out
+    for y in range(lines):
+        if split and y == split[0]:
+            rg[5] = split[1]
+        base = ((rg[11] << 15) | (rg[5] << 7)) & 0x1FC00
+        k = 0
+        for i in range(32):
+            sat = base + 512 + 4 * i
+            if vram[sat] == 216:
+                break
+            if (y - 1 + rg[23] - vram[sat]) & 0xFF >= 16:
+                continue
+            if k >= 8 and first <= i < first + n:
+                out[i - first].add(y)
+            k += 1
+    return out
+
+
 def main(argv: list[str]) -> int:
     auto = len(argv) == 5 and argv[3] == "auto"
     if len(argv) not in (5, 6):
@@ -906,6 +929,7 @@ def main(argv: list[str]) -> int:
     # (every opaque pixel 15, TNOT then TOR), the ball's x (word, 0 none), its page line (world y - 256), the operator's
     # pose (0 none)); tools/msxcrane.py's crane.npz: cab, ball, op<p> with their (left, top); the cab at y 431, the
     # operator at the cab's (x - 8, y - 24). The chain's links are not drawn yet (f8c2.md)
+    crane_ch = None
     crz = Path(F["bike"]).parent / "crane.npz"
     if crz.exists() and rdq3.exists() and "ED_PH" in lab and "tc_slot" in lab and ram_b("st_map") == 3:
         rd3 = rdq3.read_bytes()
@@ -927,6 +951,16 @@ def main(argv: list[str]) -> int:
                     cr_put(cz[f"op{opp}"], *(int(v) for v in cz[f"op{opp}_at"]), cx - 8, 431 - 24)
             if bx:
                 cr_put(cz["ball"], *(int(v) for v in cz["ball_at"]), bx, bln)
+            # (F8c5) the chain (draw_14 $A13E; msx/crane.asm x_ch): that page's chain record (VN + 80, page 1's VN + 83:
+            # the pivot's x - 1568, the angle, the radius): a link every 8 px while d < r - 8 at the pivot (y 329) +
+            # (floor(sin d / 256), floor(cos d / 256)), in sprites: draw_marker draws them (the table's last rows)
+            ch = lab["tc_slot"] + 64 + (83 if rec == lab["tc_slot"] + 64 + 47 else 80)
+            if bx and "sin" in cz.files:
+                T = [int(v) for v in cz["sin"]]
+                cpx, cang, crad = 1568 + rb3(ch), rb3(ch + 1), rb3(ch + 2)
+                d6 = cang if cang < 64 else 128 - cang
+                sx_, sy_ = (T[64 - d6] if cang < 64 else -T[64 - d6]), T[d6]
+                crane_ch = (cz, [(cpx + ((sx_ * d) >> 8), 329 + ((sy_ * d) >> 8)) for d in range(0, crad - 8, 8)])
     # (F7f) map 4's boss set (msx/boss4.asm): two groups ($22, its arm $23, claws $24, riders $1D v2) drawn by its job on
     # two alternating pages as map 2's van: the record of the page the play field's register shows (B4 = tc_slot + 64;
     # page 0's at B4 + 98, page 1's at B4 + 114; 8 bytes a group: the vehicle's x (0: none), its tracks' frame (bit 7:
@@ -1383,6 +1417,30 @@ def main(argv: list[str]) -> int:
         # y - 15 - 2b), $166 at (x - 7, y + 1 + 2b), shown when cr_tk's bit 3 is clear and not on a pickup's
         # blink turns (its time cr_ptm's bit 15 and cr_tk's bit 2), one at a time (the first stack's); its
         # sprites the table's last, behind every other
+        if crane_ch is not None:            # (F8c5) map 3's crane: the chain's links, one sprite each (MK_SLOT + 1),
+            cz, links = crane_ch            # the table's last rows from mk_place, at most mk_n (the table's room)
+            lk, (ll, lt), lcol = cz["link"], (int(v) for v in cz["link_lt"]), int(cz["link_col"])
+            rows = []
+            for x, y in links:
+                sx0 = x + ll - WORLD_X0 - base
+                if -32 <= sx0 < 256:
+                    by = (y + lt - 256 - 1) & 255
+                    rows.append((sx0, by - 1 if by == 216 else by))
+            rows = rows[:ram_b("mk_n")]
+            cuts = chain_cut(vram, regs, split, h, ram_b("mk_place"), len(rows))
+            for j, (sx0, by) in enumerate(rows):
+                for v in range(lk.shape[0]):
+                    sy = by + 1 - VIEW_Y + v
+                    if not 0 <= sy < h or sy in cuts[j]:
+                        continue
+                    for u in range(lk.shape[1]):
+                        sx = sx0 + adj + u
+                        if lk[v, u] and x_lo <= sx < x_hi:
+                            exp_idx[sy, sx] = lcol
+                            valid[sy, sx] = True
+            ncut = sum(len(c) for c in cuts)
+            snotes['mk'] = f", the chain's {len(rows)} links" + (f" ({ncut} rows past 8, left out)" if ncut else "")
+            return
         mkz, rdm = F["stage"].parent / "mark.npz", Path(prefix + ".ramd")
         mk_cut = [marker_cut(vram, regs, split, h, 4 * lab["MK_SLOT"] + 4 * j) if "MK_SLOT" in lab else set()
                   for j in (0, 1)]       # (b4g: its rows the VDP leaves out, past 8 on their line)
