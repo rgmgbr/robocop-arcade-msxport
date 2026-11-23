@@ -6204,3 +6204,15 @@ uses.
 - **Same logic:** 8 of 8 on maps 1, 2, 3 and 5.
 - **Map 4 still lacks** the magnets (the user's decision), the growing fireball, several booms at once, and the
   audit.
+
+**F8b5 ENDED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f8/f8b5.md; about 158 tool
+uses. The branch is f8b5, at 548d5bd.
+- **The clamps $13 are built:**
+  - x_o13 in FAR17 ports obj_13 $48C0 and obj_13_act $1D8CC: the trigger, the closing, the push, the grip, the escape;
+  - tr_13 in FAR6;
+  - the pictures (tools/msxclamp.py, 15 cells in the tile cache's row 7), drawn behind RoboCop;
+  - ST3 moved to MAPRAM+0E0h.
+- **Same logic** against main's base: maps 1, 2, 4 and 5 pass on the Expert and the HB-F1XDJ.
+- **Not checked:** the grip in play. No run reached the clamps.
+- **F8b6 launched** for that: a course to the clamps, the grip, the escape and a death in play against MAME, then the
+  pictures.
