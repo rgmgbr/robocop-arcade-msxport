@@ -731,10 +731,24 @@ bk_seta:                        ; A = 2 x set + facing: its bank at 8000h, IY ->
         ld hl,vm_one            ; then BK_SLAB a slab: tools/msxbike.py); its class's blob's first bank (the
         bit 0,(hl)              ; motorcycle's bk_b: stage 1's BIKE or maps 2-7's BK27, msx/far4.asm x_map_set)
         jr nz,bks_1
-        ld hl,vm_bk
+        push de                 ; (R12: three set-facings a bank; bike_tab.inc bk_dir, 3 bytes a set and
+        ld e,a                  ; facing: its bank from the blob's first, its table's offset in it; A, HL
+        add a,a                 ; spent, DE kept)
+        add a,e
+        ld e,a
+        ld d,0
+        ld hl,bk_dir
+        add hl,de
+        ld a,(vm_bk)
         add a,(hl)
         call map8
+        inc hl
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
         ld iy,08000h
+        add iy,de
+        pop de
         ret
 bks_1:                          ; (one facing stored, the taker: the set's own bank, the facing's table at
         srl a                   ; 8000h or 8200h: tools/msxtaker.py)
