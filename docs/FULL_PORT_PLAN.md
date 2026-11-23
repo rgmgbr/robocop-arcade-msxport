@@ -6653,3 +6653,12 @@ uses. Map 5's wall turrets ($1F) and floor spikes ($17) are in main.
   - $2D at 80 %;
   - the boss.
   Then map 6.
+
+**F10c and F10d launched (2026-11-23, the main thread).**
+- **F10c, map 5's crowd** (FAR23):
+  - the flamethrower;
+  - $1C on the mover, with its bombs (blob DM57, shared with maps 6-7);
+  - the $08 squadron, with the cap as a build option and a table of the three options for the user's choice.
+- **F10d, map 5's boss $2D:** at 80 %, in FAR26 and blob BS5, on boss4's page-flip job, with a Python model matched
+  against walk1's fight.
+- **Both briefs require** make rom and make test on the head after the last merge of main.
