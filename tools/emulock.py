@@ -63,8 +63,9 @@ def headless_openmsx(lane=None):
     pids = []
     for line in out.splitlines():
         parts = line.split(None, 3)
-        if len(parts) == 4 and "openmsx" in parts[3].lower() and "-control" in parts[3] \
-                and not parts[2].startswith("Z"):
+        if len(parts) == 4 and os.path.basename(parts[3].split()[0]).lower() == "openmsx" \
+                and "-control" in parts[3] and not parts[2].startswith("Z"):   # the program itself, not a shell
+            #                                                                    line that names it
             if lane is None or lane_of(int(parts[1])) == lane:
                 pids.append(int(parts[0]))
     return pids

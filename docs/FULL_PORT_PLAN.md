@@ -6900,3 +6900,60 @@ _cheat.ROM (714faec3…) and .txt. The build is CR1's a1587ef (main 19499cd).
   BS5, with previews;
 - then the cages to target (F2's late try, F3 if needed, step 77, df_meet);
 - then the checks.
+
+**PACE1 ENDED in part, not merged (2026-11-23, the main thread).** The report is build/archive/m2/pace/pace1.md; about
+158 tool uses. The branch is pace1, at 388e543.
+- **The cuts:**
+  - done: cut 1 (PCM fast path), cut 2 (the fixed-code bundle) and cut 4 (tc_load, the music walk);
+  - cut 3: (a) and (c) kept. (b) was dropped: the likely cause of 189 stale pixels on the Expert's map 2.
+- **The pace,** on identical per-tick inputs: map 5 +7.1/+7.3 %, map 4 +4.9 %, maps 1-3 +2.0 to +4.3 %.
+- **The freezes** on the Expert: m5t 20 → 15, m5j 75 → 67, m3t 49 → 40.
+- **The checks:**
+  - the PCM writes are identical at 60 and 50 Hz;
+  - same logic passes, or parts at the known gates;
+  - make test passes, with banklint at 0.
+- **The fixed code** is unchanged at 16,138.
+- **Open:** the head (without 3(b)) was never run, and cuts 5 and 6 were not done.
+- **PACE2 launched:** the head's pictures, cuts 5 and 6, the pace table.
+
+**The study of the side shot and the chainsaw thug (2026-11-23, the main thread).** A read-only workflow ran, each study
+checked by a skeptic. The result is build/archive/m2/shot_chainsaw_study.json.
+- **The side shot:** in sprite mode 2 each sprite line has one colour.
+  - The up shot's colours change line by line. Turned on its side they would run along each line, which one sprite
+    cannot show: the literal turn is a flat red bar.
+  - Two layers (a body and a head) keep the look, at a sprite cost: more shots go to item D, and the RAM tables grow.
+  - The preview was not fit to show the user.
+- **The chainsaw thug ($09):**
+  - **His size:** he is drawn at 75 %, from the old 16-line bands, while every other thug is at 100 %. He is 64 % of
+    RoboCop's height, against the arcade's 86 %. His hit boxes are already 100 %, so the saw touches 12 px beyond
+    what is drawn.
+  - **"Loses colours":** each frame's layout was annealed alone. 15 % of the pixels the arcade keeps between frames
+    shown in a row change colour, and 46 % in the attack's alternating frames 11/12.
+  - **His suit's highlight** maps to orange (L +24).
+  - Neither proposal (100 %, 87.5 %) was valid as drawn.
+- **LOOK1 launched (offline):** valid previews and change lists for both, with the questions for the user.
+
+**M6a4 ENDED in part, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f11/m6a4.md; about 140
+tool uses. The branch is m6a4, at 5b601a7 (in its clone; bundle build/archive/m2/f11/m6a4.bundle).
+- **Map 6's robots:**
+  - tools/boss6sim.py is exact against w2 (2,516 of 2,516 ticks a robot, 94 of 94 projectiles);
+  - their logic is in FAR20 (1,368 B), dormant;
+  - the lab is exact on the Expert and the HB-F1XDJ.
+- **The colours (the main thread's decision):** $2A through BS5 is a flat grey, and $2C through map 1's ED set is
+  greyish. Both get their own sets, converted straight to map 6's palette.
+- **The cages:** F2's late try started no job. The lag is still 3.96 on the Expert, against a target of 3.
+- **Map 6 merges only behind a product flag** (M6_ON 0) until it is finished.
+- **M6a5 launched:** the robots' sets, the flag, the cages' F3/77/df_meet.
+
+**The session's interruption (2026-11-23, about 13:30-13:50, the main thread).** Four steps stopped early when their
+session ended: F10d3, PACE2, M6a5 and LOOK1.
+- **Nothing was lost:** the clones and the scratch folders survived. PACE2's dead lock was cleared.
+- **What they had done:**
+  - F10d3 had committed the boss's picture and boxes, live (9e382cb). Its last lab run is 14 of 262 exact.
+  - PACE2 had run h2's dense checks: maps 3-5 exact, map 2's Expert 23/25.
+  - M6a5 and LOOK1 had not started.
+- **The second MCP server, msx-ai-b, is live:** lane b was checked by a boot. emulock now counts only the openMSX
+  program itself (efba6ab).
+- **docs/HANDOFF.md** was written: a handover with the rules, the state, the next steps and a starting prompt, so that
+  another assistant or a developer can continue the port.
+- **The four steps were relaunched** on the same clones, each with a "Resume" section in its brief.
