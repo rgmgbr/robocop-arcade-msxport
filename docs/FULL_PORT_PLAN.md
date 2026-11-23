@@ -6995,3 +6995,33 @@ build/archive/m2/pace/pace2.md.
   stopped agents' 1.3 W.
 - **The order from here, one step at a time:** F10d3, then F10c3, so that map 5 is finished before map 6. Then M6a5,
   LOOK1 and map 7.
+
+### F10d3-F10d6 merged: map 5's boss $2D, live and exact (2026-11-23)
+Branch f10d3 is merged into main as 830fb8a. The reports are build/archive/m2/f10/f10d3.md to f10d6.md.
+- **F10d3:** the "NOT grade" lines were checkframe's own error. During the fight, boss5's b5_pal sets entry 10 to 021,
+  and the checker now expects it (f099f15).
+- **F10d4 (bd6218f), two causes of stray pixels:**
+  - **Projectile slot 8's background:** it was kept at page 3 (146,896), a spot that is free only on map 2. On maps 3-7
+    that spot lies inside the arena gunman's cache. pv_cache now takes it only with map 2's layout.
+  - **The gunmen's caches:** a fixed fighter's cell under a gunman's rectangle went stale in his cache. ff_fop now
+    copies each cell it draws into any gunman cache over it.
+- **F10d5 (6894fbf):**
+  - **sprlines:** it read only the split's first sprite table, and it counted lines that are never shown. It now reads
+    table B and counts the 212 shown lines.
+  - **No character layer is lost.** The lost layers were the ITEM marker's: an effect, which gives way by design.
+  - **The boss's strip 85:** the arena gunmen up high copied their cached background over page 1's lines 16-33, where
+    that strip lives. fo_vclip now leaves out the lines above the view.
+- **F10d6 (830fb8a):** the projectiles' picture job ran between a grenade's two copies, and built its box from the old
+  picture on the shown page. pv_gnhalf makes the job wait while ed_job is 38.
+- **The checks on 830fb8a:**
+  - the lab's 428 dumps on the Expert, the HB-F1XDJ, the FS-A1GT and the C-BIOS MSX2+ are exact, and sprlines passes;
+  - trram on maps 1-4 against main b685db7: maps 3 and 4 PASS on both machines and map 2 on the HB-F1XDJ. The rest
+    PART at known gates;
+  - make rom, make test and banklint are clean.
+- **The fight's pace on the Expert:** a tick takes 161.6 ms, against 84.1 ms on map 5's walk (1.92 times).
+- **Open (I):**
+  - psv_go's switch-ins do not wait;
+  - the other jobs that copy twice were not checked for the same gap: the crates' explosion, the motorcycle and the
+    bosses' ex_job.
+- **The spend:** F10d3 2.6 W, F10d4 3.3, F10d5 4.7, F10d6 1.7 (12.3 W in all).
+- **Next:** INT10 and test126, because the user asked when the next test build comes. Then F10c3.
