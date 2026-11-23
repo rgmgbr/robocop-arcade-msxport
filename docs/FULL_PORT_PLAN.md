@@ -6035,3 +6035,18 @@ openMSX started. The report is build/archive/m2/lane/lane2.md.
   (the same command as msx-ai's), then a restart of Claude Code. Its tools, mcp__msx-ai-b__msx_local_*, would form lane
   B. emulock then needs --lane A|B|any (about 50-60 calls with the proof).
 - **Asked of the user:** add the entry and restart when the main thread says the agents are at a quiet point.
+
+**F7t1h MERGED, the magnets behind lab 85 (2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t1h.md;
+about 147 tool uses.
+- **The cost on the Expert's 75 s course** (V; main 636 ticks):
+  - F7t1g 483 ticks (−24.1 %);
+  - step 1, committed: 515 ticks (−19.0 %);
+  - step 5, the job only at a burst's last tick: −10.4 %, but walking pictures lost the magnet (74 of 121 exact), so
+    it was reverted.
+  - The three-part magnet and the tile skip bought nothing.
+- **Sound $12,** the magnets' drop, is converted (1.21 s, its pitch as MAME's). The effects take 2 more banks.
+- **The checks:** standing pictures are consistent, with lags of 3 ticks; the hit and the kill are right.
+- **The magnet on the V9938 stays too dear:** about −19 % on its stretch.
+  - Map 4's fidelity needs the magnets.
+  - The user decides: accept that cost on the MSX2, or wait for another design round (a sprite head with a bitmap
+    fallback).
