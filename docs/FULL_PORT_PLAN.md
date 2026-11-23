@@ -6283,3 +6283,26 @@ uses. The branch is f8c, at 2cc4e73.
 - **The ROM:** 244 of 256 banks with the crane. A read-only census of the room, with a plan for maps 5-7 within 256
   banks, was launched as a workflow.
 - **F8c2 launched:** the lab start, the fight in openMSX against the model, the colours (a new preview), the chain.
+
+**F8b7 MERGED (7e510d8, 2026-11-23, the main thread).** The report is build/archive/m2/f8/f8b7.md; about 115 tool
+uses. Map 3's clamp pair $13 is in main, with F8b5's build and F8b6's checks and fixes, including x_sb_new's block
+fault.
+- **The cause of the lag (V):**
+  - sb_job always scanned from entry 0, so the left clamp took every job, and the right one stayed parked at its
+    spawn place from tick 41 to 194.
+  - F8b6's four failing pictures were checkframe's: a job box above the view was wrapped 256 lines down.
+- **The fix:**
+  - the clamps are served in turn;
+  - in the grip, at frame changes and when a picture goes, the pair is drawn back to back, in one picture;
+  - checkframe was fixed for the wrapped boxes.
+- **The cost:** the Expert's clamp stretch runs at 17.7 ticks a second instead of 19.8, now drawing both clamps.
+- **The checks:**
+  - every escape, death, lost-won-death and walk picture exact on both machines;
+  - at most 5 sprites a line in the clamp runs;
+  - maps 1, 2, 4 and 5: same logic;
+  - make test: 138 OK.
+- **A documented difference:** the arcade's re-grip during the continue's gun draw (0ed9312).
+- **The room:** FAR17 has 64 bytes left.
+- **The merge:** the branch was fetched from F8b7's clone. Pushes from the clones to MAIN's repository are now refused
+  by the permission check.
+- **Open:** HB-F1XDJ's map 3 walk (x_w3, 73.8 s) showed 9 sprites on one line. **F8d launched.**
