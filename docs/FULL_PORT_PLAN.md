@@ -6107,3 +6107,19 @@ uses. Map 3's street types are in main.
 - **Same logic:** maps 2 and 5 pass, map 1 parts at bm_on, map 4 passes on the Expert. The drum job's bytes are masked
   (mask_logic.txt).
 - **Not built:** the clamps $13. **F8b5 launched** for them.
+
+**F10b ENDED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f10/f10b.md; about 171 tool
+uses. The branch is f10b, at c987101.
+- **The turrets $1F and the spikes $17:**
+  - drawn as one kind-5 solid, each cell picking its tile by the fighter's state;
+  - the scroll's tile through sdh_ff, 36 bytes of fixed code;
+  - their logic in FAR23 (obj_1f $12A36; the spike's timer as walk1);
+  - a speed per projectile type.
+- **Verified:** the turrets' bursts (3 shells 4 ticks apart, every 132 ticks), the spikes' cycles (118/88/58), at most
+  3 shells, same logic on maps 1-3.
+- **It fails:**
+  - map 5 runs 16-22 % fewer ticks a second;
+  - checkframe was never run right;
+  - the fixed code would pass 16,384 bytes with main's;
+  - the RAM uses the lift slots, which maps 6 and 7 need.
+- **F10b2 launched:** the fixed code, the pace (5 % target), the pictures, a RAM home for maps 5-7.
