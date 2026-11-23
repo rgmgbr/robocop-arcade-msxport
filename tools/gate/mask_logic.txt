@@ -4,7 +4,8 @@
 # A word is: NAME (every byte named by that label: its own and those after it up to the next label);
 # PREFIX* (the labels that start so); NAME+* (the bytes after the label's own); @A..B (the addresses
 # from A to B, both in: sums of labels and numbers, a label at least); @A..B?NAME (that range only
-# while the byte at NAME is 0 in a run: it counts once NAME is set in both). Every name must be a label
+# while the byte at NAME is 0 in a run: it counts once NAME is set in both); @A..B?NAME=V (F5x3: that range
+# only while the byte at NAME is V in either run). Every name must be a label
 # of the ROM: a mask that names none is an error (a label that was renamed would unmask silently).
 
 # (F6) the texts between the rounds' record pointer: the blob RTX's layout (RTX_BONUS and its glyphs) moves them
@@ -207,3 +208,22 @@ st_sn
 # (F7j5) the rifle's tip's state and place (msx/far10.asm x_tip10): set again each picture before its writers read them
 # (r_tip and t_place: ck_arm+1, ck_arm+2, free bytes until F7j5)
 @ck_arm+1..ck_arm+2
+# (F5x3) map 3's slabs' VDP job (msx/far17.asm, SBR = LF_RAM on map 3): the pictures drawn and wanted (SB_D, SB_W),
+# the job's state and its unions (SBJ, SBU), the cells drawn (SB_E) and the temporaries (SBT), SBR+5 to SBR+97. Only
+# the job's routines read them (sb_job and its steps, sb_done, sb_eset, sb_shrink, sb_region, sb_b2b; sbt_w keeps a
+# moved entry's SB_W till the job's end), so they follow when the job runs, as ed_job does: F5x2's sb_job wait for a
+# row job (rj_on) parted main 4e1c860's map 3 replay on them at tick 229 (Expert), the job's gates (GC_CMD, DFD)
+# differing just before. The blocks' en_on (SBR+0..4) stays compared. The region is other code's on other maps
+# (map 4's presses and magnets, the front, the bonus rounds): masked on map 3 only. So are the region the job writes
+# for the other VDP objects' jobs from them (sb_region: LVD + 0-4 and LV_ANY; lv_obst's box, LVD + 13-17), which only
+# those jobs read (the drum's df_meet, sd_meet, the field objects' wait): the same replay parted on LVD at tick 230.
+@LF_RAM+5..LF_RAM+97?st_map=3
+@LVD..LVD+4?st_map=3
+@LVD+13..LVD+17?st_map=3
+@LV_ANY..LV_ANY?st_map=3
+# (F5x3) map 4's presses' band and the magnets' job (PMB = MGJ, msx/press_ram.inc, msx/magvdp.asm: the band's lines,
+# columns, the step's phase and counters), read and written only by the VDP's code (msx/pressvdp.asm, msx/press16.asm's
+# bands, msx/magvdp.asm): the HB-F1XDJ's map 4 replay of main 4e1c860 on F5x's build parted on PMB+2 alone at tick
+# 123, the drum's job (DFD, DFR) and the command log differing the tick before. Masked on map 4 only (the lifts' slots).
+@PMB..PMB+7?st_map=4
+
