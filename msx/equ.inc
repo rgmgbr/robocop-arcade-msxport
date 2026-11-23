@@ -341,6 +341,7 @@ w2pv19:    equ FAR_AT+18       ;   the map's start's pictures (msx/pvload_far.as
 mb19:      equ FAR_AT+21       ;   (F5x, msx/mcell_far.asm) a solid's cell under the mover's box drawn: sd_meet's last test
 mc19:      equ FAR_AT+24       ;   (msx/far10.asm) and its commands (msx/solids.asm sdf_free)
 sd_init19: equ FAR_AT+27       ;   (F5x3, msx/sdinit_far.asm) maps 2-7's solids at the map's start (FAR6's until F5x3)
+e25_init:  equ FAR_AT+9        ; msx/far22.asm's (FAR22_BANK, F12b0): $25 spawned, A its energy (F12b: from $27's action 2)
 ff_init23: equ FAR_AT          ; msx/far23.asm's (FAR23_BANK, F10b): map 5's fixed fighters (the turrets $1F, the spikes
 ff_tick23: equ FAR_AT+3        ;   $17) set up, their tick, and a projectile at a speed of its type (pj_fire23: A the
 pj_fire23: equ FAR_AT+6        ;   direction, C the type, HL x, DE y, B the speed before the Difficulty's)
