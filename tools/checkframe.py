@@ -109,6 +109,7 @@ import msxhud  # noqa: E402
 
 VIEW_Y = 34
 PLAY_H = 200
+PRESS_LAG = 18                  # (F7t3k) map 4's presses: the y drawn may lag the press's by this, the lift's rule
 WORLD_X0 = 256
 TAG_BOX = (0, 0, 96, 20)        # x0, y0, x1, y1 of a test build's tag (its text and his energy; up to 8 px
                                 # further right on the V9938, R#18 moving the sprites) while TAGSPR draws it
@@ -549,7 +550,10 @@ def main(argv: list[str]) -> int:
         # dump's .ramc, 5 bytes a press: the y drawn, the tile columns, the map rows 34-46 drawn) hold its moving part
         # at that y (tools/msxpress.py's press.npz, from (x - 39, y - 127)) behind its gantry (the gantry's opaque
         # pixels, while it stands: states 1-4, keep the tiles'). While its job runs (ed_job 80-87, PMJ's press) the press's
-        # region is unchecked. Its place: the y drawn within 16 of the press's y (the job's lag): PRESS NOT AT ITS PLACE
+        # region is unchecked. Its place: the y drawn within 18 of the press's y (the job's lag): PRESS NOT AT ITS PLACE.
+        # (F7t3k) 18 px, the lift's rule: the presses are a moving platform drawn by VDP jobs, as map 4's lift is, whose
+        # platform may lag RoboCop's ride by up to 18 px (msx/liftvdp.asm lvj1's comment), accepted since F7b. A press
+        # missing from a picture is never accepted: PRESS NOT DRAWN stays a fault
         rc = rcq.read_bytes()
         pz = np.load(prz)
         pmov, pgan = pz["moving"], pz["gantry"]
@@ -604,7 +608,7 @@ def main(argv: list[str]) -> int:
                             if gan_on and 0 <= gr < 112 and pgan[gr, 16 * c + u]:
                                 continue
                             stage[ring_line(ln & 255), mx] = m
-            if 1 <= pst <= 4 and abs(yd - py) > 16:
+            if 1 <= pst <= 4 and abs(yd - py) > PRESS_LAG:
                 mover_bad.append(f"PRESS NOT AT ITS PLACE (press {k} drawn at y {yd}, its y {py})")
     mgz = Path(F["gren"]).parent / "magnet.npz"
     if mgz.exists() and rcq.exists() and rdq3.exists() and "LF_RAM" in lab and "ED_PH" in lab and ram_b("st_map") == 4:
