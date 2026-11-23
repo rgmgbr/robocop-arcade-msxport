@@ -138,14 +138,14 @@ sdc_feed:  equ RAMX_END+13
 sdc_w2:    equ RAMX_END+17     ;   (shot_new's weapon 2)
 sdc_w2d:   equ RAMX_END+21     ;   (rs_shots' end, w2_on: F5's b4c) weapon 2's shot's two sprites
 sdc_wallj: equ RAMX_END+25
-mw_row:    equ RAMX2_END-8     ;   its variables, the overlay's last bytes (maps 2-7 only): map_word's row,
-sd_bank:   equ RAMX2_END-7     ;   the solids' blob's bank (tools/mkrom.py sd_tab) and its cells' address at
-sd_cell:   equ RAMX2_END-6     ;   8000h (a word), their count, pg_cell's y (a word)
-sd_nc:     equ RAMX2_END-4
-gp_y:      equ RAMX2_END-3
-sd_s8:     equ RAMX2_END-9     ;   msx/solids.asm's job's temporaries (FAR6: not on the stack): the bank at
-sd_k1s:    equ RAMX2_END-10    ;   8000h, k1's state, BC and HL (words)
-sd_tbc:    equ RAMX2_END-12
+mw_row:    equ RAMX2_END-7     ;   its variables, the overlay's last bytes (maps 2-7 only): map_word's row,
+sd_bank:   equ RAMX2_END-6     ;   the solids' blob's bank (tools/mkrom.py sd_tab) and its cells' address at
+sd_cell:   equ RAMX2_END-5     ;   8000h (a word), their count, pg_cell's y (a word)
+sd_nc:     equ RAMX2_END-3
+gp_y:      equ RAMX2_END-2
+sd_s8:     equ RAMX2_END-8     ;   msx/solids.asm's job's temporaries (FAR6: not on the stack): the bank at
+sd_k1s:    equ RAMX2_END-9    ;   8000h, k1's state, BC and HL (words)
+sd_tbc:    equ RAMX2_END-11
 PRS:       equ 0C100h+2*14     ; (F7t2a) map 4's two presses (msx/solids.asm x_prs_tick): LF_RAM + 2 x LF_LEN, the
                                ;   lift slots its one lift leaves free (cleared by x_lift_init at the map's start):
 PR_X:      equ 1               ;   state (0 not spawned, 1 down, 2 up, 3 waiting, 4 dying, 5 gone), x, y (words),
@@ -159,10 +159,10 @@ PR_O:      equ 10              ;   (F7t2a2) its solid's index (msx/solids.asm: k
 PR_LEN:    equ 11
 r_gh:      equ PRS+2*PR_LEN    ;   (msx/pground_far.asm, map 4 only) the ground he stands on's high byte ($FFB254's:
                                ;   3 a press's box, ground_objects' $381; else 0)
-sd_thl:    equ RAMX2_END-14
-sd_tix:    equ RAMX2_END-16    ;   (x_sd_tick's object, a word)
-sd_rb:     equ RAMX2_END-18    ;   (F7t1c) the animated scenery's burst: 0 none, 1 its dry pass, 2 its real pass (msx/solids.asm sdf_go)
-sd_wv:     equ RAMX2_END-17    ;   (b4g) vbl_count's low byte when the redraw last held a cell (feed_step's fs0)
+sd_thl:    equ RAMX2_END-13
+sd_tix:    equ RAMX2_END-15    ;   (x_sd_tick's object, a word)
+sd_rb:     equ RAMX2_END-17    ;   (F7t1c) the animated scenery's burst: 0 none, 1 its dry pass, 2 its real pass (msx/solids.asm sdf_go)
+sd_wv:     equ RAMX2_END-16    ;   (b4g) vbl_count's low byte when the redraw last held a cell (feed_step's fs0)
 BITREV:    equ 0CC00h          ; maps 2-7: each byte's bits reversed (x_game_init), for outm32
 LDT_HI:    equ RAMX_AT/256-1   ; maps 2-7: ldtab's page (C200h, MAPRAM+512: each byte's nibbles swapped,
                                ; x_game_init), the VDP line loader's table (msx/bikevdp.asm ld_mir; a page
@@ -325,6 +325,9 @@ st_two19:  equ FAR_AT+12       ;   the sprites' rows against the scenery's shake
 shk_sat19: equ FAR_AT+15
 w2pv19:    equ FAR_AT+18       ;   the map's start's pictures (msx/pvload_far.asm, FAR10's until ROOM1: its x_w2pv10's
                                ;   stub through msx/isr.asm fx_far)
+ff_init23: equ FAR_AT          ; msx/far23.asm's (FAR23_BANK, F10b): map 5's fixed fighters (the turrets $1F, the spikes
+ff_tick23: equ FAR_AT+3        ;   $17) set up, their tick, and a projectile at a speed of its type (pj_fire23: A the
+pj_fire23: equ FAR_AT+6        ;   direction, C the type, HL x, DE y, B the speed before the Difficulty's)
 fc_ys24:   equ FAR_AT          ; msx/far24.asm's (FAR24_BANK, F7t2c): the clear's shutter over the sprites shown
 fc_hide24: equ FAR_AT+3        ;   (msx/far2.asm fx_close's stubs through msx/isr.asm fx_far)
 fc_nospr24: equ FAR_AT+6       ;   (HF1) msx/far2.asm fx_nospr's: both sets' and table B's sprites hidden

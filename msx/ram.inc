@@ -459,6 +459,22 @@ LVD:       equ LF_RAM+98       ; C162h (F7b, msx/liftvdp.asm): the lift's pictur
                                ;   vscroll_far.asm lv_trim), +12 unused (LV_ANY's place until F7b's fix: map 1);
                                ;   +13 the job's box: map x (word), line, width (0: none), lines, +18 the picture's row 0's
                                ;   line; +19 the picture's map x (word)
+; (F10b) map 5's fixed fighters (msx/far23.asm: the turrets $1F, the spikes $17) in the lifts' slots, which map 5 does
+; not use (no lift: lf_n 0; x_lift_init zeroes them, then msx/solids.asm sd_init's ff_init writes these); in the dumps'
+; .ramc (tools/checkframe.py reads FF_SH). Maps 6 and 7 have lifts: their fighters need a home of their own (F11, F12)
+FF_MAX:    equ 13              ; fighters a map at most here (map 5: 10 turrets, 3 spikes; tools/mkrom.py checks)
+FF_MP:     equ LF_RAM          ; FF_MAX bytes: each fighter's state in the map's words (msx/ramx.asm sd_hook: its
+                               ;   frame, 0 none),
+FF_SH:     equ FF_MP+FF_MAX    ;   the state its cells show on the pages,
+FF_JOB:    equ FF_SH+FF_MAX    ;   1: the solids' job draws FF_MP's states (msx/solids.asm x_sd_feed),
+FF_K:      equ FF_JOB+1        ;   the fighters' solid (kind 5: its index),
+FF_COOL:   equ FF_K+1          ;   ticks to the spikes' next touch,
+FF_REC:    equ FF_COOL+1       ;   word: the fighter's record in ff_tab (msx/far23.asm, while its tick runs),
+FF_S:      equ FF_REC+2        ;   FF_MAX x FF_LEN: each fighter's logic (msx/far23.asm FS_*)
+FF_LEN:    equ 5
+        if (FF_S+FF_MAX*FF_LEN > LVD) | ((FF_MP+FF_MAX-1)/256-FF_MP/256) | ((FF_SH+FF_MAX-1)/256-FF_SH/256)
+        error "msx/ram.inc: the fixed fighters past the lifts' slots, or FF_MP, FF_SH across a page"
+        endif
 MG_WANT:   equ LVD+12          ; (F7t1h, map 4) the magnets' want this tick (msx/magvdp.asm mv_want1 sets it, x_mv_tick
                                ;   clears it; FAR5's mg_late5 tests it): LVD's unused +12, zeroed at the map's start
 PAL_RAM:   equ MAPRAM+0900h    ; maps 2-7: the map's palette under the three grades (x_map_set; 96 bytes of
