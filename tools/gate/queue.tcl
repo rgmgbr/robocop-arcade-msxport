@@ -226,6 +226,13 @@ proc gt_jobs {list rom args} {
             lappend jobs [list g $rom Gradiente_Expert20 e_m2v m2 5 [gt_mv 1 63] {} 0 0 0 [concat vp_on [gt_mv 1 31.0 31.5]]]
             lappend jobs [list g $rom Gradiente_Expert20 e_m2w m2 5 [gt_mv 1 63] {} 0 0 0 [concat st_on [gt_mv 1 30 62]]]
         }
+        course {
+            # (F8c6) map 3 from its start to the crane's death on the Expert, steered tick by tick by rules
+            # (steer.tcl's SR_M3, sr_on): ROM the cheat build (INVULN=1: no life lost on the way); a picture
+            # every 6 ticks; its keys in OUT/e_c3_keys.txt, a record the other machines can replay (MODE play)
+            lappend jobs [list tr $rom Gradiente_Expert20 e_c3 m3f 5 [format %.1f [gt_late 380 0 1]] rec "" 5 {} \
+                [gt_seq 6 4800 6] [list sr_on $::SR_M3 rules]]
+        }
         cheat {
             foreach {l m s1 s2} [lrange $::GT_MACH 0 7] { lappend jobs [list ch $rom $m ${l}_ch $s1] }
             foreach {l m s1 s2} [lrange $::GT_MACH 0 7] { lappend jobs [list bs $rom $m ${l}_bs $s2] }
@@ -248,7 +255,7 @@ proc gt_jobs {list rom args} {
                 }
             }
         }
-        default { error "gate: no job list $list (gate, extra, probes, cheat, front, rec, play)" }
+        default { error "gate: no job list $list (gate, extra, probes, course, cheat, front, rec, play)" }
     }
     return $jobs
 }
