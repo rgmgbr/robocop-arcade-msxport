@@ -6852,3 +6852,18 @@ tool uses.
 - **Not done:** the picture, $2D's own boxes, and the explosions' sounds (2 of 32 sounded).
 - **Not merged:** it predates main's CR1/INT9 merge.
 - **F10d3 launched:** the picture, the boxes, the sounds, live in the product, and the checks.
+
+**test125 SENT (2026-11-23, the main thread).** The files are build/msx/ROBOCOP_ARCADE_test125.ROM (8626537b…), its
+_cheat.ROM (714faec3…) and .txt. The build is CR1's a1587ef (main 19499cd).
+- **The notes** were drafted and checked by a workflow (build/archive/m2/int/test125_notes_workflow.json). The skeptic
+  fixed map 5's pace baseline: against test124 it is −10 % over 38 s.
+- **New:**
+  - map 3's crane boss with its chain;
+  - map 5's turrets and spikes;
+  - the clamps' fix;
+  - the packed pictures, with the same black time.
+- **Asked of the user:** a bonus round's start on the Hotbit (VRAM writes during the HMMV clear, which openMSX does not
+  model).
+- **Known pace issues for the pace step:**
+  - map 5's freezes on the MSX2: 27 in 38 s, against 10;
+  - map 3 on the C-BIOS MSX2+: −8 %, with 40 freezes against 15.
