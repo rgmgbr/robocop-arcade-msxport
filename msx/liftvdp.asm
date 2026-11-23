@@ -450,7 +450,17 @@ lvu_r:                          ; HL = a map x, A = a width: DE = past its right
         ret
 
 ; --- its job (A = ed_job - 72, from df_step)
+lv_sb:
+        ld a,FAR17_BANK
+        ld hl,sb_step17
+        jp fx_far
 lv_step:
+        cp SB_JOB-72            ; (F8b: 96 on, map 3's slabs: msx/far17.asm)
+        jr nc,lv_sb
+        cp MG_JOB-72            ; (F7t1f: 88 on, map 4's magnets: msx/magvdp.asm in FAR14)
+        jp nc,mg_step5
+        cp PM_JOB-72            ; (F7t3b: 80 on, map 4's presses: msx/pressvdp.asm)
+        jp nc,pm_step
         ld c,a
         ld a,(LVL+1)            ; (M6a2: maps 6-7's cage, C = the step)
         or a

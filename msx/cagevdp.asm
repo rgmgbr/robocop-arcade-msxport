@@ -247,7 +247,7 @@ cg_job:
         call cv_union
 cgj1:
         ld a,FAR5_BANK          ; (the scroll's work first, as the platform's: msx/liftvdp.asm lv_job)
-        ld hl,x5_bksc
+        ld hl,bksc_h5
         call fx_far
         jr z,cgj2
         or 1
@@ -1021,7 +1021,7 @@ cj6:                            ; 78: drawn: the job's box (width 0: none), the 
         ld (ed_job),a
         call cg_any
         ld a,FAR5_BANK
-        ld hl,x5_bpout
+        ld hl,bp_out5
         jp fx_far
 cg_any:                         ; LV_ANY: a block's picture drawn (no job runs)
         ld a,(CG2+3)
@@ -1031,7 +1031,7 @@ cg_any:                         ; LV_ANY: a block's picture drawn (no job runs)
         ret
 cg_copy:                        ; FAR5's vm_copy (gc_*): NC called again for its next part
         ld a,FAR5_BANK
-        ld hl,x5_copy
+        ld hl,vm_copy5
         jp fx_far
 cj_ucopy:                       ; gc_* for the union and the scratch: A = the direction, C = the page
         ld (gc_dir),a

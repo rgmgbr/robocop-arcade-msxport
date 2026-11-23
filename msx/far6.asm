@@ -26,7 +26,7 @@ j_ty_pts:    jp x_ty_pts        ; (score_add's end) its points
 j_ty_o1:     jp x_ty_o1         ; (o1_ai, map 2's rules) type $01's doorway and the van's riders
 j_ty_o1s:    jp x_ty_o1s        ; (en_spawn, type $01) its first action
 j_ty_o1k:    jp x_ty_o1k        ; (o1_ai's action 7) the kneel
-j_sd_init6:  jp x_sd_init       ; (x_game_init, maps 2-7) the map's solids (msx/solids.asm, F5's b4b)
+sd_spare6:   ds 3,0C9h          ; (F5x3) spare: the solids' set-up went to FAR19 (msx/sdinit_far.asm, sd_init19)
 j_sd_tick6:  jp x_sd_tick       ; (msx/ramx.asm's stubs: RAM2's cr_tick, cr_feed, cr_wallj in maps 2-7)
 j_sd_feed6:  jp x_sd_feed
 j_sd_wallj6: jp x_sd_wallj
@@ -145,7 +145,14 @@ tyq1:
         ld a,(hl)               ; (TR_QUEUE)
         ld c,a
         cp 3
+        jr z,tyq_sb
         ccf
+        ret
+tyq_sb:                         ; (F8b) queue 3: map 3's slabs, three at once (msx/far17.asm), none in a queue
+        ld a,FAR17_BANK
+        ld hl,sb_new17
+        call fx_far
+        scf
         ret
 
 x_ty_spawn:                     ; (en_spawn's end, IX -> its record at 8000h, B the record as queued) its
@@ -163,7 +170,7 @@ x_ty_spawn:                     ; (en_spawn's end, IX -> its record at 8000h, B 
 ; --- type $01 on map 2's rules (F5's b1; docs/F5_DESIGN.md 7.5; MAP2_TRUTH.md 4.3, 7.6): o1_maps by map
 ; 1-7 (1: o1_new; maps 3 and 5 keep stage 1's ways until their own steps)
 o1_maps:
-        db 0, 1, 0, 1, 0, 1, 0          ; (F7a: map 4 on map 2's rules; M6a: map 6, its doorways' thugs)
+        db 0, 1, 0, 1, 1, 1, 0          ; (F7a: map 4 on map 2's rules; F10a: map 5; M6a: map 6, its doorways' thugs)
 x_ty_o1s:                       ; (en_spawn, IX -> its record at 8000h) a first action FFh (a doorway, +$18)
         ld a,(o1_new)           ; with its wait (+$1A's low byte, +$1B) as its action and ticks
         or a
@@ -1787,7 +1794,7 @@ td_2b:
         db 6,1, 7,5, 8,16, 0FFh,0FFh
         else
 ty_maps:                        ; by map 1-7: its (type, record index + 1) pairs, 0 the end (map 2: the
-        dw ty_m0, ty_m2, ty_m0, ty_m4, ty_m0, ty_m6, ty_m0      ; hostage pairs, F5's b2; map 4 the same
+        dw ty_m0, ty_m2, ty_m3, ty_m4, ty_m0, ty_m6, ty_m0      ; hostage pairs, F5's b2; map 4 the same
                                                                 ; types, F7a, and the sniper, F7c)
 ty_m0:
         db 0
@@ -1797,8 +1804,10 @@ ty_m4:                          ; (F7c) map 4: map 2's types and the rifle snipe
         db 003h, 1, 004h, 2, 009h, 3, 00Fh, 4, 008h, 5, 012h, 6, 0      ; junk slab
 ty_m6:                          ; (M6a) map 6: the rifle sniper (its record 17 at (607, 1247), F7c's type); its own types
         db 00Fh, 4, 0           ; come with M6b ($1F, $1C, $17, $18, $11: not queued until then, sp_slot)
+ty_m3:                          ; (F8b) map 3: the hostage pair, $09, the rifle sniper, the slabs three at once (tr_12s),
+        db 003h, 1, 004h, 2, 009h, 3, 00Fh, 4, 012h, 7, 013h, 8, 0       ; (F8b5) the clamp pair (tr_13)
 ty_rp:                          ; the records by index (TR_*)
-        dw tr_03, tr_04, tr_09, tr_0f, tr_08, tr_12
+        dw tr_03, tr_04, tr_09, tr_0f, tr_08, tr_12, tr_12s, tr_13
         endif
 
 ; --- (F7c) type $0F, the rifle sniper (obj_0f $11B60, REA; maps 3-6, one each: map 4's record 29 at (1159, 623) on
@@ -1874,6 +1883,49 @@ tr_12:
         if $-tr_12-TR_LEN
         error "msx/far6.asm: tr_12 is not TR_LEN bytes"
         endif
+tr_12s:                         ; (F8b) map 3's slabs: tr_12's numbers, queue 3 (x_ty_queue: msx/far17.asm's blocks)
+        db 3, TF_CLASS|TF_ARMOUR
+        dw o0f_tick, sp_12
+        dw tb_12, 0
+        db 1
+        db 10*DAMAGE_X, 0, 32
+        dw 0
+        dw td_08
+        dw 0, 0
+        dw 00600h
+        dw 128, 128
+        if $-tr_12s-TR_LEN
+        error "msx/far6.asm: tr_12s is not TR_LEN bytes"
+        endif
+; --- (F8b5) type $13, the clamp pair (obj_13 $48C0, obj_13_act $1D8CC, REA; map 3's two pairs, v1 left, v2 right): queue
+; 3 (msx/far17.asm's blocks 3-4, drawn by the VDP with the slabs), armoured (weapon 3 alone of the shots; his punch 4),
+; energy 28 (its records), its touch: his loss 8, knocked back 32 (touch_bounce $585A: I, not rechecked); killed: one
+; explosion and gone, 600 points; its boxes by frame ($D334 and $CCD0 for $13, the same: frame 1 four along the arm,
+; frame 2 (0, -40, 4, 40)). Its tick in FAR17 (msx/far17.asm x_o13: the grip, his state 3, the push).
+tr_13:
+        db 3, TF_ARMOUR
+        dw o13_tick, 0
+        dw tb_13, 0
+        db 2                    ; frames
+        db 8*DAMAGE_X, 0, 32    ; his loss 8, none of its own, knocked back 32
+        dw 0
+        dw td_08
+        dw 0, 0                 ; no hop
+        dw 00600h               ; 600 points
+        dw 128, 128             ; the margins
+        if $-tr_13-TR_LEN
+        error "msx/far6.asm: tr_13 is not TR_LEN bytes"
+        endif
+tb_13:
+        dw tbx13a, tbx13b
+tbx13a:
+        db 4, 12,-8,8,8, -28,-16,8,16, -44,-32,8,16, -52,-48,8,16
+tbx13b:
+        db 1, 0,-40,4,40
+o13_tick:                       ; its tick in FAR17 (msx/far17.asm x_o13, through the far-to-far call)
+        ld a,FAR17_BANK
+        ld hl,o13_17
+        jp fx_far
 tb_12:
         dw tbx12
 tbx12:

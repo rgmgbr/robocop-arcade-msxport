@@ -1284,6 +1284,10 @@ spt_s1:
         ld (en_x),hl
         jr sp_came
 spt_up:
+        ld hl,32                ; (F8b) the camera gone left 33 px or more since its record came into view (map 3's
+        add hl,de               ; leftward legs; map 1's camera wavers by a few px): the rule mirrored
+        bit 7,h
+        jr nz,spt_upl
         ld hl,(en_x)
         ld de,(cam_x)
         or a
@@ -1295,6 +1299,7 @@ spt_up:
         ld de,256+16
         sbc hl,de
         jr nc,sp_came           ; right of the view (its sprite out of it): as recorded
+spt_in:
         ld a,(en_type)
         cp 001h
         jr z,spt_walk
@@ -1302,6 +1307,20 @@ spt_up:
         jr nz,sp_came
         ld a,1                  ; in the view: the gunman rises
         ld (en_var),a
+        jr sp_came              ; (F8b2: F8b's spt_upl had come between, so a rising gunman fell into it and looped)
+spt_upl:                        ; (F8b) mirrored: left of the view (its sprite out of it) as recorded, ahead of the
+        ld hl,(en_x)            ; camera; right of it gone, behind; in the view as above
+        ld de,(cam_x)
+        or a
+        sbc hl,de
+        ld de,256-16
+        or a
+        sbc hl,de               ; its x - the view's left edge + 16
+        jr c,sp_came
+        ld de,256+16
+        sbc hl,de
+        jr nc,spt_gone
+        jr spt_in
 sp_came:                        ; (an enemy has come: the checks' label)
         call en_ywin            ; (out of the camera's y window it goes at once, as obj_after removes it,
         jr nc,spt_gone          ; and the next waiting one comes: the vertical maps, F4b-2)

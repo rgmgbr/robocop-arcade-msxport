@@ -109,6 +109,7 @@ import msxhud  # noqa: E402
 
 VIEW_Y = 34
 PLAY_H = 200
+PRESS_LAG = 18                  # (F7t3k) map 4's presses: the y drawn may lag the press's by this, the lift's rule
 WORLD_X0 = 256
 TAG_BOX = (0, 0, 96, 20)        # x0, y0, x1, y1 of a test build's tag (its text and his energy; up to 8 px
                                 # further right on the V9938, R#18 moving the sprites) while TAGSPR draws it
@@ -175,13 +176,28 @@ def solids_of(prefix: Path):
     if not sfile.exists():
         return None
     objs, cells = [], []
+    FF_ROWS.clear()
     for line in sfile.read_text().splitlines():
         f = line.split()
-        if f[0] == "obj":
+        if f[0] == "ff":                        # (F10b) a fixed fighter: its column's lowest row (y - 15)
+            FF_ROWS.append((int(f[5]) - 15 - 256) // 16)
+        elif f[0] == "obj":
             objs.append(tuple(int(v) for v in f[1:]))
         elif f[0] == "cell":
             cells.append(tuple(int(v) for v in f[1:5]) + ([int(v) for v in f[5:]],))
     return objs, cells
+
+
+LAG_TICKS = int(os.environ.get("CHECKFRAME_LAG", "12"))     # (F5x) a solid's redraw may lag its state so long
+
+
+def rdb_b(prefix: str, lab: dict, name: str) -> int:
+    """A byte of RAM2 (D000h-D6FFh: cr_tk, cr_jc, cr_jst) from the dump's .ramd."""
+    return Path(prefix + ".ramd").read_bytes()[lab[name] - 0xD000]
+
+
+FF_ROWS: list = []      # (F10b) solids_of's fixed fighters' lowest rows
+FF_SH: list = []        # (F10b) their states on the pages (FF_SH in the dump's .ramc)
 
 
 def solid_tile(objs, cell, states) -> int:
@@ -190,6 +206,9 @@ def solid_tile(objs, cell, states) -> int:
     f <= i its background, f = i + 1 its foot, else its shaft. One object: its state (0, 1; F7t1: the animated
     scenery's frame 0-3)."""
     c, r, k1, k2, ts = cell
+    if k2 >= 64:                                # (F10b) a fixed fighter's cell (msx/scroll.asm sdh_ff's rule)
+        st, j = FF_SH[k2 - 64], FF_ROWS[k2 - 64] - r
+        return ts[0] if st <= j else ts[1] + st - j - 1
     if objs[k1][5] == 2:
         i = r - (objs[k1][2] - 55 - 256) // 16
         f = states[k1]
@@ -271,6 +290,29 @@ def marker_cut(vram: bytes, regs: list[int], split, lines: int, pat: int) -> set
     return out
 
 
+def chain_cut(vram: bytes, regs: list[int], split, lines: int, first: int, n: int) -> list[set[int]]:
+    """(F8c5) For each of the n entries from 'first' (map 3's chain: msx/crane.asm x_ch), the display lines on which
+    the VDP leaves it out: 8 sprites before it on the line, in the table shown there (marker_cut's rule)."""
+    out, rg = [set() for _ in range(n)], list(regs)
+    if os.environ.get("CHECKFRAME_MKCUT") == "0" or not n:
+        return out
+    for y in range(lines):
+        if split and y == split[0]:
+            rg[5] = split[1]
+        base = ((rg[11] << 15) | (rg[5] << 7)) & 0x1FC00
+        k = 0
+        for i in range(32):
+            sat = base + 512 + 4 * i
+            if vram[sat] == 216:
+                break
+            if (y - 1 + rg[23] - vram[sat]) & 0xFF >= 16:
+                continue
+            if k >= 8 and first <= i < first + n:
+                out[i - first].add(y)
+            k += 1
+    return out
+
+
 def main(argv: list[str]) -> int:
     auto = len(argv) == 5 and argv[3] == "auto"
     if len(argv) not in (5, 6):
@@ -313,9 +355,11 @@ def main(argv: list[str]) -> int:
         VIEW_Y = ram_w("cam_y") - 256 + ram_b("st_viewy")
     vert = "st_flags" in lab and bool(ram_b("st_flags") & 1)
     split, split_bad = None, []                 # (cf4b: a second sprite table from the switch's line on: the
+    if regs[5] not in (0xD7, 0xDF) or regs[11] != 3:    # (HF1) the tables are the registers', never assumed: R#5
+        split_bad.append(f"R#5 {regs[5]:02X} R#11 {regs[11]:02X}: not a sprite set's table A (D7h, DFh; R#11 3)")
     if "CUR_SW" in lab and ram_b("CUR_SW"):     # band's lines must show the same sprites in both tables)
         s = ((ram_b("CUR_SW") + 2 - regs[23]) & 255)
-        r5b = ram_b("CUR_R5") ^ 0x28
+        r5b = regs[5] ^ 0x28                    # (HF1: table B from the register, not from RAM's CUR_R5)
         if regs[5] != ram_b("CUR_R5"):
             split_bad.append(f"R#5 {regs[5]:02X} is not table A's {ram_b('CUR_R5'):02X}")
         band = split_band(vram, regs, s, r5b)
@@ -340,7 +384,130 @@ def main(argv: list[str]) -> int:
             return 2
         rcb = rc.read_bytes()
         sol_sh = [rcb[lab["H_BLK"] + lab["SDO_SH"] - 0xC100 + k] for k in range(len(sol[0]))]
+        if FF_ROWS:                             # (F10b) the fixed fighters' states on the pages
+            if "FF_SH" not in lab:
+                print(f"{prefix}: the check cannot judge: the fixed fighters' states (label FF_SH)")
+                return 2
+            ffa, ffs = lab["FF_SH"], lab.get("FF_STEP", 1)
+            if ffa >= 0xC100:
+                ffb, ffo = rcb, 0xC100
+            else:                               # (F10b2) the row table's tail: the dump's .ram8 (C000h-C0FFh)
+                r8 = Path(prefix + ".ram8")
+                if not r8.exists():
+                    print(f"{prefix}: the check cannot judge: the fixed fighters' states (.ram8 missing)")
+                    return 2
+                ffb, ffo = r8.read_bytes(), 0xC000
+            FF_SH[:] = [ffb[ffa - ffo + ffs * k] for k in range(len(FF_ROWS))]
+            if "FF_JOB" in lab and ffb[lab["FF_JOB"] - ffo] and ram_b("cr_jk") != ffb[lab["FF_K"] - ffo] + 1:
+                # (F10b3) the fighters' job asked (FF_JOB) and no longer under way (cr_jk not theirs: no other
+                # job starts while it runs): it has ended, the pages show FF_MP; msx/far23.asm ff_pic copies
+                # FF_MP into FF_SH only at a later tick with no job under way (a4's failing pictures: F10b3)
+                FF_SH[:] = [ffb[lab["FF_MP"] - ffo + ffs * k] for k in range(len(FF_ROWS))]
         sol_cells = [(c[0], c[1], solid_tile(sol[0], c, sol_sh)) for c in sol[1]]
+    # (F5x) the redrawn object's cells (cr_jk - 1, until F5x unchecked): each must show its tile in the state on the
+    # pages (SDO_SH) or in the state the job draws (cr_jst), whichever the picture's pixels match more; the one under
+    # way (cr_jc, its command may be running at the dump) unchecked. A cell still old once the job is older than
+    # LAG_TICKS ticks (cr_tk - sd_jt, the dump's .ramx) is a fault. And a cell's part put into the mover's cache whose
+    # picture is not yet drawn again (sd_mrq, msx/mcell_far.asm): the solids' cells under the box drawn unchecked.
+    sol_bad, jk_skip, jk_pend, jk_note = [], [], None, ""
+    rxp = Path(prefix + ".ramx")
+    rxb = rxp.read_bytes() if rxp.exists() else None
+    if sol_sh is not None and rxb is not None and "sd_mrq" in lab and rxb[lab["sd_mrq"] - 0xC500] \
+            and Path(prefix + ".ramf").exists() and "GNR" in lab:
+        bq0 = Path(prefix + ".ramf").read_bytes()[36:64]
+        if bq0[2] | bq0[3] << 8 != 0xFFFF:
+            py0 = bq0[4]
+            if vert and "dr0" in lab:
+                py0 = 16 * ram_b("dr0") + ((py0 - 16 * ram_b("dr0")) & 255)
+            jk_pend = (bq0[2] | bq0[3] << 8, py0, bq0[5], bq0[6])
+    mv_cover = None
+    if sol_sh is not None and 0 < ram_b("cr_jk") <= len(sol[0]) and Path(prefix + ".ramf").exists() and "GNR" in lab:
+        # (INT8) the mover's own opaque pixels as drawn (its box's part of its picture, as pasted below) are no
+        # witnesses of a redrawn cell's tile: on e_m2 at 54.2 s, 56 of the taker's pixels against 8 voted the bar's cell
+        # (33,12) new while the only stage pixels that tell its two tiles apart (2, in his clear pixels) showed the old
+        # one, the cell 4 ticks into its wait for the mover's cache (msx/mcell_far.asm), within LAG_TICKS
+        mq = Path(prefix + ".ramf").read_bytes()[36:64]
+        mdx, mline, mdw, mdh, mdp, mdf = mq[2] | mq[3] << 8, mq[4], mq[5], mq[6], mq[7], mq[8] & 1
+        mkz = Path(F["bike"])
+        if "vm_cls" in lab and ram_b("vm_cls") == 2:
+            mkz = Path(F.get("taker") or Path(argv[3]).parent / "m27" / "taker.npz")
+        if mdx != 0xFFFF and mkz.exists() and f"p{mdp}_{mdf}" in np.load(mkz).files:
+            mpic = np.load(mkz)[f"p{mdp}_{mdf}"]
+            mpx = mq[9] | mq[10] << 8
+            if vert and "dr0" in lab:           # (box_line's map line, below)
+                mline = 16 * ram_b("dr0") + ((mline - 16 * ram_b("dr0")) & 255)
+            elif vert:
+                mline = VIEW_Y + ((mline - VIEW_Y) & 255)
+            mvt = ram_b("vm_dvt") if "vm_dvt" in lab else 0
+            mu0, mu1 = max(0, mdx - mpx), min(mpic.shape[1], mdx + mdw - mpx)
+            mpart = mpic[mvt:mvt + mdh, mu0:mu1] > 0
+            mn = max(0, min(mpart.shape[0], stage.shape[0] - mline))
+            mw = max(0, min(mpart.shape[1], stage.shape[1] - mpx - mu0))
+            if mn and mw:
+                mv_cover = np.zeros(stage.shape[:2], bool)
+                mv_cover[mline:mline + mn, mpx + mu0:mpx + mu0 + mw] = mpart[:mn, :mw]
+    if sol_sh is not None and 0 < ram_b("cr_jk") <= len(sol[0]):
+        jk = ram_b("cr_jk") - 1
+        st_new = list(sol_sh)
+        st_new[jk] = rdb_b(prefix, lab, "cr_jst")
+        new_cells = [(c[0], c[1], solid_tile(sol[0], c, st_new)) for c in sol[1]]
+        redraw = [i for i, c in enumerate(sol[1]) if jk in (c[2], c[3]) and new_cells[i][2] != sol_cells[i][2]]
+        if redraw:
+            s_old = stage_indices(F["stage"], v9958, cr_drawn, sol_cells)
+            s_new = stage_indices(F["stage"], v9958, cr_drawn, new_cells)
+            cam0 = ram_w("cam_x")
+            shown_pf = shown[:PLAY_H]
+            lag, chosen = [], list(sol_cells)
+            shk0 = 0                            # (F5x2: the vertical maps' shake moves the scenery, as below)
+            if "shk_y" in lab and vert:
+                shk0 = ram_b("shk_y")
+                shk0 = shk0 - 256 if shk0 >= 128 else shk0
+            if v9958:                           # (the border columns the display uncovers: no witness there)
+                bx_lo, bx_hi = 8, 256
+            else:
+                adj0 = ((regs[18] & 15) ^ 7) - 7
+                bx_lo, bx_hi = max(0, adj0), min(256, 256 + adj0)
+            jc_run = rdb_b(prefix, lab, "cr_jc") if "cr_jc" in lab else None
+            if jc_run is not None and "cr_js" in lab and rdb_b(prefix, lab, "cr_js"):
+                # (F5x2) sdf_free steps the cell before it issues a command: with cr_js 1 the command under way
+                # (its shown side) is the object's cell before cr_jc; with cr_js 0, cr_jc's own (its page built)
+                prev = [k for k, c in enumerate(sol[1]) if k < jc_run and jk in (c[2], c[3])]
+                jc_run = prev[-1] if prev else None
+            for i in redraw:
+                c0, r0 = sol[1][i][0], sol[1][i][1]
+                ys = np.arange(16 * r0, 16 * r0 + 16)
+                xs = np.arange(16 * c0, 16 * c0 + 16)
+                sy, sx = ys - VIEW_Y - shk0, xs - cam0
+                ok_y, ok_x = (sy >= 0) & (sy < min(h, PLAY_H)), (sx >= bx_lo) & (sx < min(w, bx_hi))
+                if not ok_y.any() or not ok_x.any():
+                    continue
+                ys, sy, xs, sx = ys[ok_y], sy[ok_y], xs[ok_x], sx[ok_x]
+                m = np.ones((len(ys), len(xs)), bool)
+                if jk_pend:                     # (the box's part may be in the cache only: not a witness)
+                    bx, by, bw, bh = jk_pend
+                    m &= ~(((ys >= by) & (ys < by + bh))[:, None] & ((xs >= bx) & (xs < bx + bw))[None, :])
+                if mv_cover is not None:        # (INT8: the mover's own pixels vote for neither tile)
+                    m &= ~mv_cover[np.ix_(ys, xs)]
+                sh = shown_pf[sy][:, sx]
+                n_old = int(((rgb[s_old[np.ix_(ys, xs)]] == sh).all(-1) & m).sum())
+                n_new = int(((rgb[s_new[np.ix_(ys, xs)]] == sh).all(-1) & m).sum())
+                if os.environ.get("CHECKFRAME_JKDEBUG"):
+                    print(f"  redraw cell {i} (column {c0}, row {r0}): {n_old} px as its old tile, {n_new} as its new")
+                if n_new > n_old:
+                    chosen[i] = new_cells[i]
+                elif n_old > n_new:
+                    lag.append(i)
+                if i == jc_run:
+                    jk_skip.append((c0, r0, 1, 1))
+            sol_cells = chosen
+            age = None
+            if rxb is not None and "sd_jt" in lab:
+                age = (rdb_b(prefix, lab, "cr_tk") - rxb[lab["sd_jt"] - 0xC500]) & 255
+            jk_note = f", object {jk}'s redraw: {len(redraw) - len(lag)} of {len(redraw)} cells new" + \
+                (f", {age} ticks" if age is not None else "")
+            if lag and age is not None and age > LAG_TICKS:
+                sol_bad.append(f"SOLID LAG: object {jk}'s cells {[sol[1][i][:2] for i in lag]} still drawn in state "
+                               f"{sol_sh[jk]}, its logic's {st_new[jk]}, {age} ticks after its redraw began")
     stage = stage_indices(F["stage"], v9958, cr_drawn, sol_cells)
     cam = ram_w("cam_x")
     exp_idx = np.zeros((h, w), np.int16)
@@ -485,6 +652,44 @@ def main(argv: list[str]) -> int:
                 df_busy.append((ddx, ring_line(dq[2]), dq[3], nr))
         if len(dq) == 10 and 64 <= djob <= 70:
             df_busy.append((dq[5] | dq[6] << 8, ring_line(dq[7]), dq[8], dq[9]))
+    sbz = Path(F["gren"]).parent / "slab.npz"
+    if sbz.exists() and rcq.exists() and rdq3.exists() and "LF_RAM" in lab and "LVD" in lab and "st_map" in lab \
+            and ram_b("st_map") == 3:
+        # (F8b) map 3's slabs (msx/far17.asm): each one drawn (LF_RAM + 3 + 5 k in the dump's .ramc: the picture's map x,
+        # its top's map line, its facing; FFFFh none) shows tools/msxslab.py's picture there, behind the sprites, over
+        # the tiles; while their job runs (ed_job 96) their region (LVD + 0-4: the pictures drawn and the job's box) is
+        # unchecked. (F8b3) On the vertical maps each row at its own map line: its page line's low byte put a slab 256
+        # lines above the ring's rows (the FS-A1GT's opening, cam_y 752) on the view, where the engine rightly drew none
+        # (F8b5) five entries at LF_RAM + 5 + 5 k: 0-2 the slabs, 3-4 the clamp pair; the kind byte (+4) bit 0 the facing,
+        # bits 1-2 the picture (0 a slab, 1 a clamp's frame 1, 2 its frame 2: tools/msxclamp.py's clamp.npz pic0-pic3)
+        rc = rcq.read_bytes()
+        sz = np.load(sbz)
+        cpz = Path(F["gren"]).parent / "clamp.npz"
+        cz = np.load(cpz) if cpz.exists() else None
+        lf = lab["LF_RAM"] - 0xC100
+        stage = stage.copy()
+        for k in range(5):
+            sx, sy = struct.unpack_from("<hH", rc, lf + 5 + 5 * k)
+            if sx == -1:                # (FFFFh: none; F8b4: x signed, a slab rolling off the map's left edge
+                continue                # shows its columns right of it, as the engine draws them)
+            kind = rc[lf + 9 + 5 * k]
+            if kind >= 2:
+                if cz is None:
+                    print("clamp.npz missing: NOT graded")
+                    continue
+                spic = cz[f"pic{kind - 2}"]
+            else:
+                spic = sz["pic1" if kind & 1 else "pic0"]
+            for r in range(spic.shape[0]):
+                yy = sy + r if vert else ring_line((sy + r) & 255)
+                if not 0 <= yy < stage.shape[0]:
+                    continue
+                for c in range(spic.shape[1]):
+                    if spic[r, c] and 0 <= sx + c < stage.shape[1]:
+                        stage[yy, sx + c] = spic[r, c]
+        if rdq3.read_bytes()[lab["ED_PH"] - 0xD000 + 6] == 96:
+            lv = lab["LVD"] - 0xC100
+            df_busy.append((rc[lv] | rc[lv + 1] << 8, ring_line(rc[lv + 2]), rc[lv + 3], rc[lv + 4]))
     lfz = Path(F["gren"]).parent / "lift.npz"
     if lfz.exists() and rcq.exists() and rdq3.exists() and "LVD" in lab and "LF_RAM" in lab and "lf_n" in lab \
             and ram_b("lf_n"):
@@ -605,6 +810,128 @@ def main(argv: list[str]) -> int:
                 if inside and not others and k not in drawn_lifts:
                     mover_bad.append(f"CAGE NOT DRAWN (lift {k} at {cx},{cy}, inside the view: camera map x {cam}, "
                                      f"the view's first line {vtop})")
+    prz = Path(F["gren"]).parent / "press.npz"
+    if prz.exists() and rcq.exists() and rdq3.exists() and "PRS" in lab and "LF_RAM" in lab and "PR_LEN" in lab \
+            and ram_b("st_map") == 4:
+        # (F7t3b) map 4's presses' moving parts (msx/pressvdp.asm): each press's cells drawn (PMS = LF_RAM + 80 in the
+        # dump's .ramc, 5 bytes a press: the y drawn, the tile columns, the map rows 34-46 drawn) hold its moving part
+        # at that y (tools/msxpress.py's press.npz, from (x - 39, y - 127)) behind its gantry (the gantry's opaque
+        # pixels, while it stands: states 1-4, keep the tiles'). While its job runs (ed_job 80-87, PMJ's press) the press's
+        # region is unchecked. Its place: the y drawn within 18 of the press's y (the job's lag): PRESS NOT AT ITS PLACE.
+        # (F7t3k) 18 px, the lift's rule: the presses are a moving platform drawn by VDP jobs, as map 4's lift is, whose
+        # platform may lag RoboCop's ride by up to 18 px (msx/liftvdp.asm lvj1's comment), accepted since F7b. A press
+        # missing from a picture is never accepted: PRESS NOT DRAWN stays a fault
+        rc = rcq.read_bytes()
+        pz = np.load(prz)
+        pmov, pgan = pz["moving"], pz["gantry"]
+        pjob = rdq3.read_bytes()[lab["ED_PH"] - 0xD000 + 6]
+        base = lab["PRS"] - 0xC100
+        pms = lab["LF_RAM"] - 0xC100 + 80
+        pmj = lab["LF_RAM"] - 0xC100 + 14
+        for k in (0, 1):
+            pa = base + k * lab["PR_LEN"]
+            pst = rc[pa]
+            px, py = struct.unpack_from("<HH", rc, pa + 1)
+            yd, pmc, pmr = struct.unpack_from("<HBH", rc, pms + 5 * k)
+            x0 = px - 39 - 256                  # (the map's x)
+            if 80 <= pjob <= 87 and rc[pmj] == k:
+                # (F7t3c) only the job's press (PMJ + 0, LF_RAM + 14); the region's map lines: rows 34-46 are arcade lines 544-751, map lines 288-495 (the busy
+                # loop takes map lines, as ring_line gives them; 544 & 255, a page line, missed the view on map 4)
+                df_busy.append((x0, 544 - 256, 80, 208))
+                continue
+            if 1 <= pst <= 4 and VIEW_Y < 495 and VIEW_Y + PLAY_H > 288 + 32:
+                # (F7t3c) a standing press whose tile column lies whole 32 px or more inside the view, its rows in
+                # view, not drawn there: PRESS NOT DRAWN (the Expert never drew press 0 while the camera scrolled:
+                # PMS empty, the tiles shown, and the model above took the tiles as right)
+                for c in range(5):
+                    cx = x0 + 16 * c
+                    if cam + 32 <= cx and cx + 16 <= cam + 224 and not pmc >> c & 1:
+                        mover_bad.append(f"PRESS NOT DRAWN (press {k}: its column {c} at map x {cx}, the camera at {cam})")
+                        break
+            if not pmc:
+                continue
+            # (F7t3f) the gantry in front of what is drawn while its "with" tiles are on the pages: states 1-4, and a gone
+            # press (5) whose cells are still drawn (msx/press.asm sps_gone keeps the gantry until its gone job is done)
+            po = rc[pa + lab["PR_O"]] if "PR_O" in lab else 0xFF
+            gan_on = 1 <= pst <= 4 or (pst == 5 and (sol_sh is None or po >= len(sol_sh) or sol_sh[po] != 0))
+            stage = stage.copy()
+            for i in range(13):
+                if not pmr >> i & 1:
+                    continue
+                for c in range(5):
+                    if not pmc >> c & 1:
+                        continue
+                    for v in range(16):
+                        ln = 16 * (34 + i) + v
+                        mr = ln - (yd - 127)
+                        if not 0 <= mr < 128:
+                            continue
+                        gr = ln - 640
+                        for u in range(16):
+                            mx = x0 + 16 * c + u
+                            m = pmov[mr, 16 * c + u]
+                            if not m or mx >= stage.shape[1]:
+                                continue
+                            if gan_on and 0 <= gr < 112 and pgan[gr, 16 * c + u]:
+                                continue
+                            stage[ring_line(ln & 255), mx] = m
+            if 1 <= pst <= 4 and abs(yd - py) > PRESS_LAG:
+                mover_bad.append(f"PRESS NOT AT ITS PLACE (press {k} drawn at y {yd}, its y {py})")
+    mgz = Path(F["gren"]).parent / "magnet.npz"
+    if mgz.exists() and rcq.exists() and rdq3.exists() and "LF_RAM" in lab and "ED_PH" in lab and ram_b("st_map") == 4:
+        # (F7t1f) map 4's magnets (msx/magvdp.asm): each one's rows drawn (MG_DC's bits 0-4 the first, MGR = LF_RAM + 52 + k
+        # the last) by its columns drawn (MG_DC, its slot + 7: bits 5-7 column C - 1, the chain's C, C + 1; the slots at
+        # LF_RAM + 56, 8 bytes each) hold the chain (lines y - 239 to y - 16 of the map's, column C; F7t1g: a line L's
+        # cell row L mod 16, the map's cells) and the magnet (lines y - 15 to y, x - 15 to x + 16) at the y drawn (MG_DY + 480, slot + 6;
+        # the map's y is the arcade's less 256), over the tiles (tools/msxmagnet.py's magnet.npz). While its job runs
+        # (ed_job 88, MGJ = LF_RAM + 90 the magnet) its three columns are unchecked. A live magnet (states 1-2) in view
+        # drawn more than 24 px from its y, or not at all: MAGNET NOT AT ITS PLACE. (F7t1g) CHECKFRAME_MAGJOB=old or new
+        # models a magnet whose job runs at the y drawn before it (MGJ + 1) or at its new one, over the job's rows: a
+        # picture shown in the middle of the job must be one or the other (no tear).
+        rc = rcq.read_bytes()
+        mz = np.load(mgz)
+        mmag, mchn = mz["magnet"], mz["chain"]
+        mjob = rdq3.read_bytes()[lab["ED_PH"] - 0xD000 + 6]
+        base = lab["LF_RAM"] - 0xC100
+        for k in range(3):
+            sa = base + 56 + 8 * k
+            mst = rc[sa]
+            my, mxx = struct.unpack_from("<HH", rc, sa + 2)
+            mdy, mdc = rc[sa + 6], rc[sa + 7] >> 5
+            r0, r1 = rc[sa + 7] & 31, rc[base + 52 + k]
+            x0 = mxx - 279                      # (column C - 1's map x)
+            if mjob == 88 and rc[base + 90] == k:
+                mj = os.environ.get("CHECKFRAME_MAGJOB")
+                if mj not in ("old", "new"):
+                    df_busy.append((x0, VIEW_Y, 48, PLAY_H))
+                    continue
+                if mj == "old":
+                    mdy = rc[base + 91]
+                if not mdc:
+                    mdc = (rc[base + 96] & 7)       # (MGJ + 6: the page's columns)
+            if mst in (1, 2) and my - 256 - 239 < VIEW_Y + PLAY_H and my - 256 >= VIEW_Y and \
+                    cam <= x0 + 16 and x0 + 32 <= cam + 256 and (not mdy or abs(mdy + 480 - my) > 24):
+                mover_bad.append(f"MAGNET NOT AT ITS PLACE (magnet {k} drawn at y {mdy + 480 if mdy else '-'}, its y {my})")
+            if not mdy or not mdc:
+                continue
+            ym = mdy + 224
+            stage = stage.copy()
+            for r in range(r0, r1 + 1):
+                for c in range(3):
+                    if not mdc >> c & 1:
+                        continue
+                    for v in range(16):
+                        ln = 16 * r + v
+                        for u in range(16):
+                            px = 0
+                            if c == 1 and ym - 239 <= ln <= ym - 16:
+                                px = mchn[ln % 16, u]
+                            mu = 16 * c + u - 8
+                            if ym - 15 <= ln <= ym and 0 <= mu < 32 and mmag[ln - ym + 15, mu]:
+                                px = mmag[ln - ym + 15, mu]
+                            yy = ring_line(ln & 255)
+                            if px and x0 + 16 * c + u < stage.shape[1] and 0 <= yy < stage.shape[0]:
+                                stage[yy, x0 + 16 * c + u] = px
     # (F5's b6) map 2's van $0C (msx/van.asm): its pieces (tools/msxvan.py's van.npz) at the picture drawn, into the
     # background as the drum's (VN = tc_slot + 64; VN + 27: x (word, 0 none), wheels, gunman, his flash, the hit's
     # flash: every pixel 15, smoke: its cloud at three places, door); before b6v's two pages, while its final copy runs
@@ -661,6 +988,44 @@ def main(argv: list[str]) -> int:
                             paste(ring_line((735 + rdy + top) & 255), mx, pic[:, :cut], (pic > 0)[:, :cut])
         if ph in (2, 3) and 3 <= vjob <= 4 and not vf:
             df_busy.append((rb3(vn + 43) + 1024, ring_line(rb3(vn + 45)), rb3(vn + 44) or 256, rb3(vn + 46)))
+    # (F8c2) map 3's crane (msx/crane.asm): the cab $16, its operator ($01 v5, his pixels the cab leaves visible) and the
+    # ball $14 drawn by its job on two alternating pages as map 2's van: the record of the page the play field's register
+    # shows (VN = tc_slot + 64; page 0's at VN + 40, page 1's at VN + 47; 7 bytes: the cab's x (word, 0 none), its flash
+    # (every opaque pixel 15, TNOT then TOR), the ball's x (word, 0 none), its page line (world y - 256), the operator's
+    # pose (0 none)); tools/msxcrane.py's crane.npz: cab, ball, op<p> with their (left, top); the cab at y 431, the
+    # operator at the cab's (x - 8, y - 24). The chain's links are not drawn yet (f8c2.md)
+    crane_ch = None
+    crz = Path(F["bike"]).parent / "crane.npz"
+    if crz.exists() and rdq3.exists() and "ED_PH" in lab and "tc_slot" in lab and ram_b("st_map") == 3:
+        rd3 = rdq3.read_bytes()
+        rb3 = lambda a: rd3[a - 0xD000]
+        if rb3(lab["ED_PH"]) >= 2 and rb3(lab["ED_PH"] + 21):
+            cz = np.load(crz)
+            rec = lab["tc_slot"] + 64 + (47 if ((regs[26] if v9958 else regs[2]) >> 5) & 1 else 40)
+            cx, cfl, bx, bln, opp = (rb3(rec) | rb3(rec + 1) << 8, rb3(rec + 2), rb3(rec + 3) | rb3(rec + 4) << 8,
+                                     rb3(rec + 5), rb3(rec + 6))
+            stage = stage.copy()
+
+            def cr_put(pic, left, top, wx, wy, flash=False):
+                pp = np.where(pic > 0, 15, 0) if flash else pic
+                for r in range(pic.shape[0]):
+                    paste(ring_line((wy + top + r) & 255), wx - 256 + left, pp[r:r + 1], (pic > 0)[r:r + 1])
+            if cx:
+                cr_put(cz["cab"], *(int(v) for v in cz["cab_at"]), cx, 431, cfl)
+                if opp:
+                    cr_put(cz[f"op{opp}"], *(int(v) for v in cz[f"op{opp}_at"]), cx - 8, 431 - 24)
+            if bx:
+                cr_put(cz["ball"], *(int(v) for v in cz["ball_at"]), bx, bln)
+            # (F8c5) the chain (draw_14 $A13E; msx/crane.asm x_ch): that page's chain record (VN + 80, page 1's VN + 83:
+            # the pivot's x - 1568, the angle, the radius): a link every 8 px while d < r - 8 at the pivot (y 329) +
+            # (floor(sin d / 256), floor(cos d / 256)), in sprites: draw_marker draws them (the table's last rows)
+            ch = lab["tc_slot"] + 64 + (83 if rec == lab["tc_slot"] + 64 + 47 else 80)
+            if bx and "sin" in cz.files:
+                T = [int(v) for v in cz["sin"]]
+                cpx, cang, crad = 1568 + rb3(ch), rb3(ch + 1), rb3(ch + 2)
+                d6 = cang if cang < 64 else 128 - cang
+                sx_, sy_ = (T[64 - d6] if cang < 64 else -T[64 - d6]), T[d6]
+                crane_ch = (cz, [(cpx + ((sx_ * d) >> 8), 329 + ((sy_ * d) >> 8)) for d in range(0, crad - 8, 8)])
     # (F7f) map 4's boss set (msx/boss4.asm): two groups ($22, its arm $23, claws $24, riders $1D v2) drawn by its job on
     # two alternating pages as map 2's van: the record of the page the play field's register shows (B4 = tc_slot + 64;
     # page 0's at B4 + 98, page 1's at B4 + 114; 8 bytes a group: the vehicle's x (0: none), its tracks' frame (bit 7:
@@ -742,7 +1107,7 @@ def main(argv: list[str]) -> int:
                 bk_busy.append((bdx, bdy, bdw, bdh))
         if 48 <= bjob <= 62:
             bk_busy.append((bq[20] | bq[21] << 8, box_line(bq[22]), bq[23], bq[24]))
-    bm_busy_rect = None
+    bm_busy_rect, bm_drawn = None, None
     bmz, rdq = F["boom"], Path(prefix + ".ramd")
     if bmz.exists() and rdq.exists() and "ED_PH" in lab:
         # the crates' explosion (msx/boom.asm): its picture drawn (bm_df) in its box (bm_x, bm_y) over the
@@ -760,6 +1125,7 @@ def main(argv: list[str]) -> int:
                 stage = stage.copy()
                 bm = bfr[bdf - 1] > 0
                 paste(bby, bbx, bfr[bdf - 1], bm)
+                bm_drawn = (bby, bbx, bfr[bdf - 1], bm)
     gn_busy, gn_draw = [], []
     gnz, rfq, rdq2 = F["gren"], Path(prefix + ".ramf"), Path(prefix + ".ramd")
     if gnz.exists() and rfq.exists() and rdq2.exists() and "GNR" in lab and "ED_PH" in lab:
@@ -769,6 +1135,14 @@ def main(argv: list[str]) -> int:
         # unchecked
         gq = rfq.read_bytes()
         gjob = rdq2.read_bytes()[lab["ED_PH"] - 0xD000 + 6]
+        if 80 <= gjob <= 87 and ram_b("st_map") == 4 and "LF_RAM" in lab and rcq.exists():
+            # (F7t3i) map 4: a press's job that took the turn from a grenade's (msx/pressvdp.asm pm_pre) holds that
+            # job's step in PM_BMS (LF_RAM + 51, msx/press_ram.inc) until its end: the grenade's job is still under
+            # way, as when it waits for the V9938's page build in ed_job (the Expert's 310-312: the built page
+            # flipped in without the ended grenade, its job parked; the same frames without the presses unchecked)
+            pbms = rcq.read_bytes()[lab["LF_RAM"] + 51 - 0xC100]
+            if 32 <= pbms <= 43:
+                gjob = pbms
         gpics = np.load(gnz)["pics"]
         for sl in range(2):
             gx = gq[6 * sl + 1] | gq[6 * sl + 2] << 8
@@ -787,6 +1161,18 @@ def main(argv: list[str]) -> int:
                 gn_draw.append((gx + go, gy, pic))
         if 32 <= gjob <= 42:
             gn_busy.append((gq[18] | gq[19] << 8, ring_line(gq[20]), gq[21], gq[22]))
+    gn_under = {}
+    if bm_drawn and gn_draw:
+        # (INT7) a grenade lying in the explosion's box: the engine draws each in its own job's turn, the last drawn on
+        # top (the crush run's 434-440: grenade B lay still beside A's explosion, which was drawn over it, and B was
+        # back when the explosion's box was restored at its end). Where both pictures are opaque either one passes;
+        # every other pixel of both is checked as before
+        keep = stage
+        stage = stage.copy()
+        paste(*bm_drawn)
+        for ln, mx in zip(*np.nonzero(stage != keep)):
+            gn_under[(int(ln), int(mx))] = (int(keep[ln, mx]), int(stage[ln, mx]))
+        stage = keep
     pv_draw, pv_bad = [], []
     if "pv_slot" in lab and rfq.exists():
         # item D (cf2d, msx/pvdp.asm): the shots and bullets drawn by the VDP, pasted into the play field where
@@ -867,10 +1253,23 @@ def main(argv: list[str]) -> int:
         for x in list(range(0, x_lo)) + list(range(x_hi, 256)):    # (the border the display uncovers: the
             exp_idx[y, x] = BORDER                                  # V9958's masked columns, the V9938's
             valid[y, x] = True                                      # R#18 shift)
+    gn_alt = {}                                 # (INT7: a grenade's pixel under the explosion, as the screen shows it)
+    for (ln, mx), (gv, bv) in gn_under.items():
+        y, x = ln - VIEW_Y - shk, mx - cam
+        if 0 <= y < min(h, PLAY_H) and x_lo <= x < x_hi and stage[ln, mx] == gv:
+            gn_alt[(y, x)] = (gv, bv)
     jk_boxes = []
-    if sol_sh is not None:                      # (maps 2-7: an object's cells being redrawn: unchecked)
-        if 0 < ram_b("cr_jk") <= len(sol[0]):
-            jk_boxes = [(c[0], c[1], 1, 1) for c in sol[1] if ram_b("cr_jk") - 1 in (c[2], c[3])]
+    if sol_sh is not None:                      # (maps 2-7, F5x: the cell under way only; under a box whose picture
+        jk_boxes = list(jk_skip)                # is not yet drawn again, the solids' cells there)
+        if jk_pend:
+            bx, by, bw, bh = jk_pend
+            for c in sol[1]:
+                if 16 * c[0] < bx + bw and bx < 16 * c[0] + 16 and 16 * c[1] < by + bh and by < 16 * c[1] + 16:
+                    x0, x1 = max(bx, 16 * c[0]), min(bx + bw, 16 * c[0] + 16)
+                    y0, y1 = max(by, 16 * c[1]), min(by + bh, 16 * c[1] + 16)
+                    for y in range(max(0, y0 - VIEW_Y), min(PLAY_H, y1 - VIEW_Y)):
+                        for x in range(max(x_lo, x0 - cam), min(x_hi, x1 - cam)):
+                            valid[y, x] = False
     elif "cr_jk" in lab and 0 < ram_b("cr_jk") <= len(boxes):   # (a stack's cells being redrawn: unchecked)
         jk_boxes = [boxes[ram_b("cr_jk") - 1]]
     for c0, r0, nc, nr in jk_boxes:
@@ -881,9 +1280,13 @@ def main(argv: list[str]) -> int:
         if not busy:                            # dump: its rectangle unchecked)
             continue
         bmx, bpy, bw, bh = busy
-        for y in range(max(0, bpy - VIEW_Y), min(PLAY_H, bpy - VIEW_Y + bh)):
-            for x in range(max(x_lo, bmx - cam), min(x_hi, bmx - cam + bw)):
-                valid[y, x] = False
+        # (F8b7) on the vertical maps a box whose top lies above the view's first line (ring_line puts it 256 lines on)
+        # wraps into the view: its lines past the ring's end are the view's first ones (map 3's clamp pair, its
+        # frame 2's top 16 lines above the view: the job's last picture, drawn while ed_job is still 96, was checked)
+        for wrap in ((0, 256) if vert else (0,)):
+            for y in range(max(0, bpy - wrap - VIEW_Y), min(PLAY_H, bpy - wrap - VIEW_Y + bh)):
+                for x in range(max(x_lo, bmx - cam), min(x_hi, bmx - cam + bw)):
+                    valid[y, x] = False
 
     # ED-209 (msx/ed209.asm): its body, gun and smoke drawn into the play field at its drawn state (its
     # state from PREFIX.ramd, D000h-D6FFh: the object at tc_slot, ed209.asm's ex_* offsets); a flashing
@@ -1079,6 +1482,30 @@ def main(argv: list[str]) -> int:
         # y - 15 - 2b), $166 at (x - 7, y + 1 + 2b), shown when cr_tk's bit 3 is clear and not on a pickup's
         # blink turns (its time cr_ptm's bit 15 and cr_tk's bit 2), one at a time (the first stack's); its
         # sprites the table's last, behind every other
+        if crane_ch is not None:            # (F8c5) map 3's crane: the chain's links, one sprite each (MK_SLOT + 1),
+            cz, links = crane_ch            # the table's last rows from mk_place, at most mk_n (the table's room)
+            lk, (ll, lt), lcol = cz["link"], (int(v) for v in cz["link_lt"]), int(cz["link_col"])
+            rows = []
+            for x, y in links:
+                sx0 = x + ll - WORLD_X0 - base
+                if -32 <= sx0 < 256:
+                    by = (y + lt - 256 - 1) & 255
+                    rows.append((sx0, by - 1 if by == 216 else by))
+            rows = rows[:ram_b("mk_n")]
+            cuts = chain_cut(vram, regs, split, h, ram_b("mk_place"), len(rows))
+            for j, (sx0, by) in enumerate(rows):
+                for v in range(lk.shape[0]):
+                    sy = by + 1 - VIEW_Y + v
+                    if not 0 <= sy < h or sy in cuts[j]:
+                        continue
+                    for u in range(lk.shape[1]):
+                        sx = sx0 + adj + u
+                        if lk[v, u] and x_lo <= sx < x_hi:
+                            exp_idx[sy, sx] = lcol
+                            valid[sy, sx] = True
+            ncut = sum(len(c) for c in cuts)
+            snotes['mk'] = f", the chain's {len(rows)} links" + (f" ({ncut} rows past 8, left out)" if ncut else "")
+            return
         mkz, rdm = F["stage"].parent / "mark.npz", Path(prefix + ".ramd")
         mk_cut = [marker_cut(vram, regs, split, h, 4 * lab["MK_SLOT"] + 4 * j) if "MK_SLOT" in lab else set()
                   for j in (0, 1)]       # (b4g: its rows the VDP leaves out, past 8 on their line)
@@ -1387,7 +1814,7 @@ def main(argv: list[str]) -> int:
 
         snotes['en'] += enemy_note
 
-    pic_bad = list(mover_bad) + pv_bad + split_bad   # (a picture the logic does not make, a set not the map's, a mover
+    pic_bad = list(mover_bad) + pv_bad + split_bad + sol_bad   # (a picture the logic does not make, a set not the map's, a mover
                                          # not at its slot's place)
     arcade_order = "r_place" in lab
     tiers = "p2_place" in lab                       # (cf2: characters first, the projectiles in two tiers)
@@ -1418,11 +1845,17 @@ def main(argv: list[str]) -> int:
         valid[ed_open[0]:ed_open[1], ed_open[2]:ed_open[3]] = False
     expected = rgb[exp_idx]
     bad = valid & (expected != shown).any(-1)
+    for (y, x), (gv, bv) in gn_alt.items():     # (INT7: the explosion drawn over a grenade lying in its box)
+        if bad[y, x] and exp_idx[y, x] == gv and (rgb[bv] == shown[y, x]).all():
+            bad[y, x] = False
+    if os.environ.get("CHECKFRAME_DIFF"):     # (F7t3b) the model and the dump side by side, a debugging aid
+        from PIL import Image as PImage
+        PImage.fromarray(np.concatenate([expected, shown], 1).astype(np.uint8)).save(os.environ["CHECKFRAME_DIFF"])
     if os.environ.get("CHECKFRAME_DUMP"):      # (debugging: the expected indices and the picture shown)
         np.savez(prefix + "_cmp.npz", exp_idx=exp_idx, shown=shown, valid=valid, bad=bad)
     hb, note = check_hud(vram, regs, pal, ram, lab, v9958, F["hud"], ed_clear)
     bad[PLAY_H:PLAY_H + hb.shape[0]] |= hb
-    hud_note = ", " + note
+    hud_note = ", " + note + jk_note
     n = int(bad.sum())
     cover = float(valid[:PLAY_H].mean())    # (a picture checked over less than 60 % of the play field is
     g = ram_b("grade")                      # not called exact: a guard against the model's own holes)
@@ -1431,6 +1864,12 @@ def main(argv: list[str]) -> int:
     want = bytearray(grade_pal(plain, g)) if g < len(GRADES) else None
     if want is not None and talk_w is not None:     # (F7h6) the dialogue's letters: entry TK_W white
         want[2 * talk_w:2 * talk_w + 2] = b"\x77\x07"
+    crz = Path(F["bike"]).parent / "crane.npz"     # (F8c3) map 3's crane: entry 10 the fight's (msx/crane.asm cr_pal:
+    rd_d = rdq3.read_bytes() if rdq3.exists() else None   # (both in D000h-DFFFh: the dump's .ramd)
+    if want is not None and crz.exists() and rd_d and "vf_on" in lab and ram_b("st_map") == 3 \
+            and rd_d[lab["vf_on"] - 0xD000] and rd_d[lab["ED_PH"] - 0xD000] < 3:   # the pages on to the clear, ED_PH 3)
+        e = [int(v) for v in np.load(crz)["e10"]]
+        want[20:22] = grade_pal(bytes((e[0] << 4 | e[2], e[1])), g)
     pal_bad = want is None or bytes(pal) != bytes(want)
     pal_note = f", palette {'NOT ' if pal_bad else ''}grade {g + 1}"
     reg_bad = list(dict.fromkeys(pic_bad))  # (registers whose effect no pixel of the dump may show: the

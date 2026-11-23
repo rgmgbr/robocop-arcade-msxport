@@ -196,9 +196,9 @@ fgd3:                           ; most (its PCM has the effects' one slot: at 60
         call fx_vbl
         pop bc
         djnz fgd3
-fgd4:
-        call fx_nospr           ; the shutter's closing with its sound ($30, the arcade's control frame
-        ld a,030h               ; 3331), then black; the clear's text (b6g: stage_text, msx/rtext.asm, from
+fgd4:                           ; (F7t2b: the sprites stay, fx_close takes their rows with the shutter's)
+        ld a,030h               ; the shutter's closing with its sound ($30, the arcade's control frame
+                                ; 3331), then black; the clear's text (b6g: stage_text, msx/rtext.asm, from
         call sfx                ; the closing's frame + 6), a frame more, black (the display off at the
         call fx_close           ; restart, at once after a VBL); the clear's points, then the next round
         ld a,(vbl_count)
@@ -210,18 +210,15 @@ fgd4:
         ld b,2
         call fx_waitn
         call stage_award
-fg_next:                        ; the next round (round_table): round 3's bonus round (F6: msx/far9.asm, the
-        ld hl,st_round          ; front's mode 3), round 6's, the ending or a map not converted yet passed over
-        inc (hl)                ; for now (the title after the last); a map through restart, the score, lives
-        ld a,(hl)               ; and round carried (st_carry)
+fg_next:                        ; the next round (round_table): rounds 3 and 6, the bonus rounds (F6, F9:
+        ld hl,st_round          ; msx/far9.asm, the front's mode 3), the ending, or a map not converted yet passed
+        inc (hl)                ; over for now (the title after the last); a map through restart, the score,
+        ld a,(hl)               ; lives and round carried (st_carry)
         cp 11
         jp nc,fx_restart
         call round_map
-        inc a
-        jr nz,fgn0
-        ld a,(st_round)
-        cp 3
-        jr nz,fg_next
+        inc a                   ; (F9) map FFh: rounds 3 and 6 only (round_table $3EE2), both the same bonus
+        jr nz,fgn0              ; round, round 3's code and data (the arcade's $12B2E reads no round byte)
 fgn_b:
         ld a,3
         jr fgn_go
@@ -241,9 +238,9 @@ fgn1:
         or a
         jr z,fg_next
         ld a,2                  ; (the front's mode 2: the next round)
-fgn_go:
-        push af
-        ld hl,score
+fgn_go:                         ; (not yet, the user's answer awaited: the arcade also carries the energy and
+        push af                 ; the maximum here, $3BF8 $FFB242/3 -> $FFB219/A, and the POWER bar grows with
+        ld hl,score             ; the maximum: two more st_carry bytes, docs/dossiers/F9F13_bonus2_ending.md)
         ld de,st_carry
         ld bc,4
         ldir
@@ -293,9 +290,11 @@ fg_over:                        ; no life left. The arcade (one life, continues 
         ld de,VIEW_Y
         xor a
         call txt_draw
-        ld b,240
-        call fx_waitn
-        jp fx_restart
+        ld b,240                ; (F13b) then the record if the score is at least the tenth's, its name entry
+        call fx_waitn           ; and the title, or the title (msx/far15.asm bt_over: the arcade's $3CA2)
+        ld a,FAR15_BANK
+        ld hl,bt_over
+        jp kb_map
 
 ; --- PLAYER 1 READY? and the shutter's opening. The arcade (build/mame/startfx, its frames from
 ; power-on with the coin at 200 and the start at 260): READY? shown 777-849, black, the stage's clock
@@ -481,9 +480,12 @@ foc2:
         jp fx_hmmm
 
 fx_close:
+        call fc_ys              ; (F7t2b) the sprites shown, their rows going with the shutter's lines
         ld c,104
         call fc_phase
         ld c,105
+        call fc_phase
+        jp fx_nospr
 fc_phase:                       ; C = the set's line above the centre (the last to go; from C mod 2 up)
         ld a,c
         ld (fx_src),a
@@ -535,6 +537,7 @@ fcv1:
         add hl,de
         ex de,hl
 fcv2:
+        call fc_hide
         push de
         ld bc,1*256+011h
         call fx_hmmv
@@ -618,16 +621,21 @@ fx_tbase:                       ; DE = the page line of display line 0 for READY
         dec d
         ret
 
-fx_nospr:                       ; no sprite shown: both sets' first attribute y 216 (the tick has stopped)
-        ld hl,02E00h            ; (1EE00h)
-        call fns1
-        ld hl,02A00h            ; (1EA00h)
-fns1:                           ; (vram_ati: the split's interrupt not held, F4b-1)
-        ld a,7
-        call vram_ati
-        ld a,216
-        out (VDP_DATA),a
-        ret
+; (F7t2c) The shutter over the sprites shown (F7t2b's finding, the arcade's shutter_close $2A1A): fc_ys and fc_hide
+; run in FAR24 (msx/far24.asm, FAR2 is full) through msx/isr.asm fx_far (FAR2 back after each; DE kept by both).
+fc_ys:
+        ld a,FAR24_BANK
+        ld hl,fc_ys24
+        jp fx_far
+fc_hide:
+        ld a,FAR24_BANK
+        ld hl,fc_hide24
+        jp fx_far
+
+fx_nospr:                       ; no sprite shown: both sets' first attribute y 216, and the shown set's table B's
+        ld a,FAR24_BANK         ; while the switch runs (the tick has stopped; HF1: msx/far24.asm x_fc_nospr)
+        ld hl,fc_nospr24
+        jp fx_far
 
 ; --- helpers
 fx_vbl:                         ; the next VBL (the interrupt routine counts them); the V9938's bands

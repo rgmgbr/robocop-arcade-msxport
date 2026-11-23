@@ -59,6 +59,7 @@ usage: mkrom.py <level prefix, e.g. build/conv/stage1> <cols> <asm> <out.rom> [-
 from __future__ import annotations
 
 import json
+import os
 import struct
 import subprocess
 import re
@@ -120,7 +121,8 @@ def crates_inc(prefix: Path, out: Path, ground=None) -> None:
     out.write_text("\n".join(lines) + "\n")
 
 
-ZERO_OK = {"VP_BODY", "VP_BODY1", "TAGSPR", "B4P_BODY_0",          # the labels whose value 0 is meant (the check after the assembly)
+ZERO_OK = {"CP_CAB", "CAB_B",                         # (F8c: msx/crane.asm, tools/msxcrane.py: its first piece, its box's bottom)
+           "VP_BODY", "VP_BODY1", "TAGSPR", "B4P_BODY_0",          # the labels whose value 0 is meant (the check after the assembly)
     "AN_B0_38", "AN_COL", "AN_R0", "DR_ON", "FV_LO", "HC_BLANK", "HUD_P5", "HUD_POW_X", "RSPR0", "SPR0", "TAG",
     "CHEAT", "INVULN", "LAB", "SO_TYPE", "DFL_ON", "DF_R0", "DF_C0F", "PCK_R",
     "VS_H1Y",                                          # (b6h: the riders' strip's first home, line 0: tools/msxvan.py)
@@ -130,7 +132,11 @@ ZERO_OK = {"VP_BODY", "VP_BODY1", "TAGSPR", "B4P_BODY_0",          # the labels 
 SD_MAX = 16                     # maps 2-7's solids: objects a map at most (msx/solids.asm, SD_MAX)
 SO_ROM = 11                     # an object's bytes in the blob (msx/solids.asm SO_*)
 SC_LEN = 12                     # a cell's
-SD_GROUND = {6: (16, 16), 7: (16, 16), 0x0B: (16, 16), 0x0C: (12, 24)}   # ground boxes' halves ($1B336)
+SD_GROUND = {6: (16, 16), 7: (16, 16), 8: (16, 16), 9: (16, 16), 0x0A: (16, 16), 0x0B: (16, 16), 0x0C: (12, 24),
+             0x0D: (8, 56)}
+# the ground boxes' halves (solid_ground_boxes $1D08, REA: types 6-$B 16 x 16, $C 12 x 24, $D 8 x 56, 0-5 none);
+# F10a2 added 8 (map 5's crate 8s: walk1's player stands on them, ticks 266-276), 9 and $D (no map's yet); F7t2d
+# added $A (map 4's crate on the girders at x 1328, beside the $B at 1424: the table's words $10, $10)
 
 
 PB_LEN = 16                     # a scenery piece's record (msx/pieces.asm PB_*)
@@ -138,16 +144,26 @@ PC_VMAX = 5                     # the pieces a view may hold (msx/ram.inc PC_VMA
 PC_FF = 16                      # the FFh bytes before a pieces' blob (msx/pieces.asm pq_ff)
 
 
+PC_TAB = 26                     # a shape's table: for each shift s 0-7 its bank (from the blob's) and offset (word),
+                                # then its spans' offset from the count (F8a2, msx/pieces.asm pq_opq)
+PC_GMAX = 24                    # a shape's 8-line groups at most (msx/pieces.asm PF_SP: 2 bytes each in the frame)
+PC_BANKS = 12                   # the banks a map's pieces may take (F8a: map 3's flights take 9)
+
+
 def pieces_blob(path: Path) -> bytes:
-    """A map's scenery pieces in front of the sprites (tools/levelprops.py's .pieces; F5's b5, b5b: msx/pieces.asm):
+    """A map's scenery pieces in front of the sprites (tools/levelprops.py's .pieces; F5's b5, b5b, F8a: msx/pieces.asm):
     their count, a record each by x (world x of the first column and of the column after the last, world y of
-    the first row and of the row after the last, rows, bytes a row, its strips' offset from the count, the last
-    column + 1 of the pieces up to it, a shift's strips' bytes: little-endian words), then the strips. A piece's
-    strips (b5b: no shift at run time): for each shift s 0-7 and each byte column j -1 .. wb - 1, its rows'
-    keep bytes (the inverse of the opaque bits) of the row shifted right by s: a sprite byte at dx = 8 k + s from
-    the piece's first column keeps strip (s, k) (msx/pieces.asm pq_and). No view of the sprite plane's 288
-    columns (x -32..255) and the play field's lines with 16 more each side (232) may meet more than PC_VMAX of
-    them (x_pc_mask keeps that many); the blob fits a bank (its own, at 8000h)."""
+    the first row and of the row after the last, rows, bytes a row, its shape's table's offset from the count, the
+    last column + 1 of the pieces up to it, a shift's strips' bytes: little-endian words), the shapes' tables, then
+    the strips. A piece's strips (b5b: no shift at run time): for each shift s 0-7 and each byte column j -1 .. wb - 1,
+    its rows' keep bytes (the inverse of the opaque bits) of the row shifted right by s: a sprite byte at dx = 8 k + s
+    from the piece's first column keeps strip (s, k) (msx/pieces.asm pq_and). F8a: pieces of the same shape (the
+    same bytes, rows and opaque bits: map 3's four mirrored flights) share their strips through one table, PC_TAB
+    bytes (each shift's bank, counted from the blob's, and its strips' offset from the count in that bank). A shift's
+    strips lie in one bank; when they do not all fit the blob's bank they go on in banks of their own, each one
+    starting as the blob's does (PC_FF bytes FFh, the strips at the count's address: the blob then starts a bank).
+    No view of the sprite plane's 288 columns (x -32..255) and the play field's lines with 16 more each side (232)
+    may meet more than PC_VMAX of them (x_pc_mask keeps that many)."""
     ps = []
     for line in path.read_text().splitlines():
         _, x0, y0, wb, h, hx = line.split()
@@ -163,25 +179,72 @@ def pieces_blob(path: Path) -> bytes:
             if n > PC_VMAX:
                 raise ValueError(f"{path}: {n} pieces meet the view at {vx},{vy} (msx/ram.inc PC_VMAX {PC_VMAX})")
     ps.sort(key=lambda p: p[0])                 # (by x: x_pc_mask's scan stops at the first right of the view)
-    out = bytearray([len(ps)])
-    off = 1 + PB_LEN * len(ps)
-    mx1 = 0
-    strips = bytearray()
-    for x0, y0, wb, h, m in ps:
-        mx1 = max(mx1, x0 + 8 * wb)             # (the last column + 1 of the pieces up to it: its start)
-        ss = (wb + 1) * h
-        out += struct.pack("<HHHHBBHHH", x0, x0 + 8 * wb, y0, y0 + h, h, wb, off + len(strips), mx1, ss)
+    shapes = []                                 # (wb, h, m) in their first piece's order
+    for _, _, wb, h, m in ps:
+        if (wb, h, m) not in shapes:
+            shapes.append((wb, h, m))
+    spans = []                                  # (F8a2) each shape's 8-line groups: the first opaque column and
+    for wb, h, m in shapes:                     # the last + 1 (pixels from its first column; none: 255, 0)
+        if (h + 7) // 8 > PC_GMAX:
+            raise ValueError(f"{path}: a piece of {h} rows: more than {PC_GMAX} groups of 8 (msx/pieces.asm PF_SP)")
+        sp = bytearray()
+        for g in range(0, h, 8):
+            cols = [8 * j + b for r in range(g, min(h, g + 8)) for j in range(wb) for b in range(8)
+                    if m[r * wb + j] & (0x80 >> b)]
+            sp += bytes((min(cols), max(cols) + 1)) if cols else bytes((255, 0))
+        spans.append(bytes(sp))
+    head = 1 + PB_LEN * len(ps) + PC_TAB * len(shapes) + sum(len(sp) for sp in spans)
+    blocks = []                                 # (shape, s, the shift's strips)
+    for k, (wb, h, m) in enumerate(shapes):
         for s in range(8):
+            b = bytearray()
             for j in range(-1, wb):
                 for r in range(h):
                     row = m[r * wb:(r + 1) * wb]
                     a = row[j] if 0 <= j < wb else 0
-                    b = row[j + 1] if 0 <= j + 1 < wb else 0
-                    strips.append(~((a << s) | (b >> (8 - s))) & 0xFF)
-    out = bytes([0xFF] * PC_FF) + out + strips     # (b5b: 16 FFh first, a column no piece masks: pc_tab points
-    if len(out) > BANK:                             # at the count, PC_FF bytes on)
-        raise ValueError(f"{path}: the pieces' blob is {len(out)} bytes, more than a bank")
-    return bytes(out)
+                    c = row[j + 1] if 0 <= j + 1 < wb else 0
+                    b.append(~((a << s) | (c >> (8 - s))) & 0xFF)
+            blocks.append((k, s, bytes(b)))
+    room = BANK - PC_FF
+    if max(len(b) for *_, b in blocks) > room:
+        raise ValueError(f"{path}: a shift's strips are more than a bank")
+    fill = [head]                               # each bank's bytes from the count on; first fit, the largest first
+    place = {}
+    for k, s, b in sorted(blocks, key=lambda t: -len(t[2])):
+        for i, used in enumerate(fill):
+            if used + len(b) <= room:
+                break
+        else:
+            i = len(fill)
+            fill.append(0)
+        place[(k, s)] = (i, fill[i])
+        fill[i] += len(b)
+    if len(fill) > PC_BANKS:
+        raise ValueError(f"{path}: the pieces' blob takes {len(fill)} banks, more than {PC_BANKS}")
+    banks = [bytearray([0xFF] * PC_FF) for _ in fill]
+    out = banks[0]
+    out.append(len(ps))
+    mx1 = 0
+    for x0, y0, wb, h, m in ps:
+        mx1 = max(mx1, x0 + 8 * wb)             # (the last column + 1 of the pieces up to it: its start)
+        k = shapes.index((wb, h, m))
+        out += struct.pack("<HHHHBBHHH", x0, x0 + 8 * wb, y0, y0 + h, h, wb, 1 + PB_LEN * len(ps) + PC_TAB * k,
+                           mx1, (wb + 1) * h)
+    for k in range(len(shapes)):
+        for s in range(8):
+            i, off = place[(k, s)]
+            out += struct.pack("<BH", i, off)
+        out += struct.pack("<H", 1 + PB_LEN * len(ps) + PC_TAB * len(shapes) + sum(len(sp) for sp in spans[:k]))
+    for sp in spans:
+        out += sp
+    for (k, s), (i, off) in sorted(place.items(), key=lambda t: t[1]):
+        b = next(bb for kk, ss, bb in blocks if (kk, ss) == (k, s))
+        if len(banks[i]) != PC_FF + off:
+            raise ValueError(f"{path}: the pieces' strips out of place")
+        banks[i] += b
+    if len(banks) == 1:
+        return bytes(banks[0])
+    return b"".join(bytes(bk) + bytes(BANK - len(bk)) for bk in banks[:-1]) + bytes(banks[-1])
 
 
 def solids_blob(path: Path, mrows: int) -> bytes:
@@ -190,20 +253,27 @@ def solids_blob(path: Path, mrows: int) -> bytes:
     as a BCD word), the cells (column, row, k1, k2: FFh none, a bar's cell 80h + its index from the bar's
     top; its tiles, words: one object absent, present (by its state: an animated scenery's frames 0-3); two none, k1, k2, both; a bar's background, foot,
     shaft; an animated scenery's four frames), then each map row's first cell (FFh: none), the cells sorted by row and column."""
-    objs, cells = [], []
+    objs, cells, ffs = [], [], []
+    ffc: dict = {}                              # (F10b4) each fighter's cells: place j -> (own tile, run's first)
     for line in path.read_text().splitlines():
         f = line.split()
-        if f[0] == "obj":
+        if f[0] == "ff":                        # (F10b) a fixed fighter: i type variant x y trigger x, y energy
+            ffs.append([int(v) for v in f[1:]])
+        elif f[0] == "obj":
             objs.append([int(v) for v in f[1:]])
         elif f[0] == "cell":
             cells.append([int(v) for v in f[1:5]] + [int(v) for v in f[5:]])
     if len(objs) > SD_MAX or len(cells) > 255:
         raise SystemExit(f"{path}: {len(objs)} objects (SD_MAX {SD_MAX}), {len(cells)} cells (255)")
     out = bytearray([len(objs), len(cells)])
-    for t, x, y, pts, nxt, kind in objs:
+    for i, (t, x, y, pts, nxt, kind) in enumerate(objs):
         gw, gh = (8, 0) if kind == 2 else SD_GROUND.get(t, (0, 0))
         if kind == 3:                           # (F7t1) the animated scenery: no ground; y 0 keeps x_sd_init's rows
-            y = 0                               # (a bar's rule) to row 0, never probed
+            y = 0                               # (a bar's rule) to row 0, never probed; (F10a2) for points (it has
+            cs = [c[0] for c in cells if i in (c[2], c[3])]     # none) its cells' first and last map column (msx/
+            pts = min(cs) | max(cs) << 8 if cs else 0xFF00      # far10.asm xan_far: no redraw off every page)
+        if kind == 5:                           # (F10b) the fixed fighters: no ground, no state of its own (y 0
+            y, pts = 0, 0                       # as the animated scenery's)
         if kind == 4:                           # (F7t2a2) a press: half width 40, no box until msx/press.asm sets
             gw, gh, y = 40, 0, y + 37           # it (y - 4, 4); y + 37: x_sd_init's rows over its travel (y - 9
                                                 # to y + 84, half 47: map rows 25-31 for both of map 4's)
@@ -212,12 +282,66 @@ def solids_blob(path: Path, mrows: int) -> bytes:
     for i, (c, r, k1, k2, *ts) in enumerate(cells):
         if rix[r] == 255:
             rix[r] = i
+        if k2 >= 64:                            # (F10b) a fixed fighter's cell: 40h + the fighter; its words the
+            i = k2 - 64                         # map's own tile, its run's first, its place in the column (from
+            j = (ffs[i][4] - 15 - 256) // 16 - r     # the lowest, at y - 15), 0 (msx/ramx.asm sd_hook)
+            if i > 63 or not 0 <= j < 5 or len(ts) != 2:
+                raise SystemExit(f"{path}: fighter cell {c},{r}: fighter {i}, place {j}, {len(ts)} tiles")
+            ffc.setdefault(i, {})[j] = (ts[0], ts[1])
+            k2, ts = 0x40 | i, ts + [j]
         if objs[k1][5] == 2:                     # a bar's cell: its index from the bar's top (its frame 1's
             k2 = 0x80 | (r - (objs[k1][2] - 55 - 256) // 16)    # cell, y - 55)
         out += struct.pack("<BBBB", c, r, k1, k2 & 255) + b"".join(struct.pack("<H", t) for t in (ts + [0] * 4)[:4])
     if [(c[1], c[0]) for c in cells] != sorted((c[1], c[0]) for c in cells):
         raise SystemExit(f"{path}: the cells not sorted by row and column")
+    FF_MAPS[path] = ffs
+    FF_CELLS[path] = ffc
     return bytes(out + bytes(rix))
+
+
+FF_MAPS: dict = {}                              # (F10b) solids_blob's fixed fighters by .solids file
+FF_CELLS: dict = {}                             # (F10b4) and their cells' tiles (msx/far23.asm x_ff_job)
+FF_CSTEP = 20                                   # a fighter's cells in ff_ct<m>: five places x (own tile, run's first)
+FF_CLASS = {0x1F: 1, 0x17: 0}                   # their difficulty_class ($5ED0, REA): the turret 1, the spike 0
+FF_ROM = 13                                     # a fighter's bytes in ff_tab.inc (msx/far23.asm FR_*)
+
+
+def ff_table(by_map: dict, diff: str | None, cells_by_map: dict | None = None) -> str:
+    """(F10b) ff_tab.inc (msx/far23.asm): by map 2-7 a word, its fighters' table (0: none); a table: the count, then
+    each fighter's type, variant, x, y, trigger x, trigger y (words), its energy by the Difficulty (energy_by_difficulty
+    $5E18 by its class), its first column (x - 7) / 16 - 16 and its column's top row (y - 15) / 16 - 16 less its cells
+    (the turret 1, the spike 5). (F10b4) ff_ctab: by map 2-7 a word, its fighters' cells (0: none): FF_CSTEP bytes a
+    fighter, its places 0-4 from the lowest cell up, each the map's own tile and its run's first (words; 0 past its
+    cells), the solids blob's own words (msx/far23.asm x_ff_job draws them without walking the blob)."""
+    from spawnlist import energy_by_difficulty
+    lines = ["; generated by tools/mkrom.py (F10b): the fixed fighters ($1F, $17) by map 2-7 (msx/far23.asm)",
+             f"FF_ROM:    equ {FF_ROM}", "ff_tab:"]
+    lines += [f"        dw {'ff_m%d' % m if by_map.get(m) else 0}" for m in range(2, 8)]
+    for m in range(2, 8):
+        if not by_map.get(m):
+            continue
+        if len(by_map[m]) > 13:                 # (msx/ram.inc FF_MAX)
+            raise SystemExit(f"map {m}: {len(by_map[m])} fixed fighters (FF_MAX 13)")
+        lines.append(f"ff_m{m}:  db {len(by_map[m])}")
+        for i, t, v, x, y, tx, ty, e in by_map[m]:
+            en = energy_by_difficulty(FF_CLASS[t], e, diff or "normal")
+            lines.append(f"        db {t}, {v}\n        dw {x}, {y}, {tx}, {ty}\n        db {en}, "
+                         f"{(x - 7 - 256) // 16}, {(y - 15 - 256) // 16 - (4 if t == 0x17 else 0)}")
+    lines += [f"FF_CSTEP:  equ {FF_CSTEP}", "ff_ctab:"]
+    lines += [f"        dw {'ff_ct%d' % m if by_map.get(m) else 0}" for m in range(2, 8)]
+    for m in range(2, 8):
+        if not by_map.get(m):
+            continue
+        cm = (cells_by_map or {}).get(m, {})
+        lines.append(f"ff_ct{m}:")
+        for i, (_, t, *_r) in enumerate(by_map[m]):
+            n = 1 if t == 0x1F else 5
+            got = cm.get(i, {})
+            if sorted(got) != list(range(n)):
+                raise SystemExit(f"map {m}: fighter {i} (${t:02X}) has cells at places {sorted(got)}, not 0-{n - 1}")
+            words = [w for j in range(5) for w in (got.get(j, (0, 0)))]
+            lines.append("        dw " + ", ".join(str(w) for w in words))
+    return "\n".join(lines) + "\n"
 
 
 def tag_patterns(text: str) -> bytes:
@@ -378,7 +502,7 @@ def strips(til: bytes) -> bytes:
 def far_name(path, n: int) -> str:
     """A far bank's name: FARk for msx/fark.asm (F13b: FAR15 holds its name on a branch without FAR14), else
     FAR<its place in the --far list> (FAR, FAR2, ...)."""
-    m = re.fullmatch(r"far(\d+)", Path(path).stem) if path is not None else None     # (ROOM1's "-": by place)
+    m = re.fullmatch(r"far(\d+)", Path(path).stem) if path else None     # (ROOM1: None, a reserved bank)
     return f"FAR{m.group(1)}" if m else ("FAR" if n == 0 else f"FAR{n + 1}")
 
 
@@ -484,8 +608,9 @@ def main(argv: list[str]) -> int:
         return 2
     prefix, cols, asm, out = Path(argv[1]), int(argv[2]), Path(argv[3]), Path(argv[4])
     st_rows = {}
-    sd_at = {}                                  # map -> its solids' offset in its blob M<n> (msx/solids.asm)
+    sd_at, ff_src = {}, {}                                # map -> its solids' offset in its blob M<n> (msx/solids.asm)
     pc_at = {}                                  # map -> its scenery pieces' offset in M<n> (msx/pieces.asm)
+    pal_at = {}                                 # map -> its palette's grades' offset in M<n> (msx/far4.asm ms_cpy)
     cars = {}                                   # map -> its police car's prefix and the V9958's row patch
     map_strips = {}                             # map -> its tile strips (2 KiB each), placed in slots
     for num, mprefix in maps:                   # each map's blobs (after the effects, as --blobhi's)
@@ -550,6 +675,7 @@ def main(argv: list[str]) -> int:
         sdp = mprefix.with_suffix(".solids")    # its solids (F5's b4b, msx/solids.asm): after its rows,
         if sdp.exists():                        # within one bank
             sdb = solids_blob(sdp, mrows)
+            ff_src[num] = sdp
             at = len(words)
             if at // BANK != (at + len(sdb) - 1) // BANK:
                 words += bytes((at // BANK + 1) * BANK - at)
@@ -564,11 +690,21 @@ def main(argv: list[str]) -> int:
                 print(e, file=sys.stderr)
                 return 1
             at = len(words)
-            if at // BANK != (at + len(pcb) - 1) // BANK:
-                words += bytes((at // BANK + 1) * BANK - at)
+            if at // BANK != (at + len(pcb) - 1) // BANK or (len(pcb) > BANK and at % BANK):
+                words += bytes((at // BANK + 1) * BANK - at)        # (F8a: a blob of several banks starts one)
                 at = len(words)
             pc_at[num] = at + PC_FF
             words += pcb
+        if num in m27_maps:                     # (F8a) its palette under each grade, which x_map_set copies into
+            raw = (mprefix.with_suffix(".show.pal") if mprefix.with_suffix(".show.pal").exists()   # PAL_RAM: in
+                   else mprefix.with_suffix(".pal")).read_bytes()                                    # its blob,
+            pgb = b"".join(bytes(grade_pal(raw, g)) for g in range(len(GRADES)))                     # not FAR4's
+            at = len(words)
+            if at // BANK != (at + len(pgb) - 1) // BANK:
+                words += bytes((at // BANK + 1) * BANK - at)
+                at = len(words)
+            pal_at[num] = at
+            words += pgb
         mpath.write_bytes(bytes(words))
         blobs_hi.append((f"M{num}", mpath))
         nrec = 0
@@ -682,6 +818,10 @@ def main(argv: list[str]) -> int:
             nb += 1
         far_banks.append(nb)
         nb += 1
+    far_names = [far_name(f, n) for n, f in enumerate(fars)]     # (INT2) a farK.asm named by its file must not
+    if len(set(far_names)) != len(far_names):                  # take another bank's name by its place
+        print(f"two far banks with one name: {' '.join(far_names)}", file=sys.stderr)
+        return 1
     if far_banks and max(far_banks) > 254:
         print(f"the far banks reach bank {max(far_banks)}: past 2 MB less the guard's bank", file=sys.stderr)
         return 1
@@ -716,12 +856,12 @@ def main(argv: list[str]) -> int:
         ms.append("ms_b27:     db SPD_BANK, BM27_BANK, GN27_BANK, FL27_BANK, FL28_BANK, BK27_BANK   ; maps 2-7's banks")
     else:
         ms.append("ms_b27:     db SPR_BANK, BM_BANK, GN_BANK, FLD_BANK, 0, BIKE_BANK  ; (no maps 2-7 set: stage 1's)")
-    ms.append("ms_tab:     ; by map 1-7: its set (bit 0 maps 2-7's, bit 1 the gunman's second atlas, palette 8), its palette (0: pal_grades)")
-    pals = []
+    ms.append("ms_tab:     ; by map 1-7: its set (bit 0 maps 2-7's, bit 1 the gunman's second atlas, palette 8), its palette's"
+              " bank and address at 8000h (its grades in its blob M<n>; 0: pal_grades)")
     prefix_of = dict(maps)
     for num in range(1, 8):
         if num not in m27_maps:
-            ms.append("        db 0\n        dw 0")
+            ms.append("        db 0, 0\n        dw 0")
             continue
         mp = prefix_of[num]
         raw = (mp.with_suffix(".show.pal") if mp.with_suffix(".show.pal").exists() else mp.with_suffix(".pal")).read_bytes()
@@ -732,10 +872,8 @@ def main(argv: list[str]) -> int:
         sp = out.parent / f"spawn{num}.bin"
         recs = sp.read_bytes() if sp.exists() else b""
         two = any(recs[k] == 0x02 and recs[k + 10] == 8 for k in range(0, len(recs), spawnlist.SPAWN_LEN))
-        ms.append(f"        db {1 | (2 if two else 0)}\n        dw ms_pal{num}")
-        pals.append(f"ms_pal{num}:  ; map {num}'s 16 colours under each grade (tools/msxgrade.py, from {mp.name})\n"
-                    + "".join("        db " + ",".join(str(b) for b in grade_pal(raw, g)) + "\n" for g in range(len(GRADES))))
-    ms += pals
+        ms.append(f"        db {1 | (2 if two else 0)}, {bank_of[f'M{num}'] + pal_at[num] // BANK}   ; map {num}: its grades"
+                  f" from {mp.name}\n        dw {0x8000 + pal_at[num] % BANK}")
     # each map's tune: stage_tune_table $3BC4 by map ($33 maps 1, 3, 5; $35 maps 2, 4, 6; $37 map 7) as
     # the MSX's numbers (tools/msxmusic.py MUSIC + MUSIC_MAPS: tune 1 $33, 6 $35, 7 $37); the clock ($2348)
     st_tune = {2: 6, 3: 1, 4: 6, 5: 1, 6: 6, 7: 7}
@@ -749,7 +887,8 @@ def main(argv: list[str]) -> int:
              "; --far: msx/far6.asm), the boss bank, EN2's first bank (0: ENE)); 0s: a map not converted yet"]
     xbank = "FAR6_BANK" if len(fars) >= 6 else "0"
     far_names = {far_name(f, n) for n, f in enumerate(fars)}
-    boss_bank = {2: "FAR8", 4: "FAR11"}     # each map's boss bank (map 6: FAR21, M6a's bank, joins it with M6c's robots)
+    boss_bank = {2: "FAR8", 4: "FAR11", 3: "FAR25"}     # each map's boss bank (F8c: map 3's crane, FAR25; M6c: map 6's robots, FAR20)
+    boss_real = {far_name(f, n) for n, f in enumerate(fars) if f}    # (a reserved bank, "-", holds no boss)
     for num in range(2, 8):
         if num in st_rows:
             mcols, nrec, has_s, mrows = st_rows[num]
@@ -757,12 +896,12 @@ def main(argv: list[str]) -> int:
             lines += [f"        db {mcols}             ; map {num}",
                       f"        dw {mcols * 2}, {mcols * 16 - 256}, {256 + 16 * mcols}",
                       f"        db 0, {bank_of[f'M{num}']}, {sb}, {nrec}, {st_tune[num]}, {st_min[num]}, 0",
-                      f"        db {xbank}, {boss_bank.get(num, 'X') + '_BANK' if boss_bank.get(num) in far_names else 0}, "
+                      f"        db {xbank}, {boss_bank.get(num, 'X') + '_BANK' if boss_bank.get(num) in boss_real else 0}, "
                       f"{bank_of['EN2'] if num in en2_maps else 0}"]       # (F5's b6: map 2's boss, msx/van.asm in FAR8, b6b; F7f: map 4's, msx/boss4.asm in FAR11)
         else:
             lines.append(f"        ds 17, 0           ; map {num}: not converted yet")
     (out.parent / "stages.inc").write_text("\n".join(lines) + "\n")
-    # sd_tab (msx/solids.asm sd_init): maps 2-7's solids, their bank and address at 8000h (0: none)
+    # sd_tab (msx/sdinit_far.asm x_sd_init, in FAR19 since F5x3): maps 2-7's solids, their bank and address at 8000h (0: none)
     lines = ["; generated by tools/mkrom.py: sd_tab, maps 2-7's solids (msx/solids.asm): bank, address; 0 none",
              "sd_tab:"]
     for num in range(2, 8):
@@ -771,6 +910,11 @@ def main(argv: list[str]) -> int:
         else:
             lines.append("        db 0\n        dw 0")
     (out.parent / "solids.inc").write_text("\n".join(lines) + "\n")
+    for num, p in ff_src.items():               # (F10b2) the fighters' RAM (msx/ram.inc FF_RAM) is the row table's tail
+        if FF_MAPS.get(p) and num in st_rows and st_rows[num][3] > 64:
+            raise SystemExit(f"map {num}: {st_rows[num][3]} rows with fixed fighters (msx/ram.inc FF_RAM: 64 at most)")
+    (out.parent / "ff_tab.inc").write_text(ff_table({n: FF_MAPS.get(p, []) for n, p in ff_src.items()}, diff,
+                                                    {n: FF_CELLS.get(p, {}) for n, p in ff_src.items()}))
     # pc_tab (msx/pieces.asm x_pc_mask): maps 2-7's scenery pieces, their bank and address at 8000h (0: none)
     lines = ["; generated by tools/mkrom.py: pc_tab, maps 2-7's scenery pieces (msx/pieces.asm): bank, address; 0 none",
              "pc_tab:"]
@@ -792,6 +936,9 @@ def main(argv: list[str]) -> int:
     starts = {1: (384, 480, 256, 256, 0x20), 2: (384, 480, 256, 256, 0x20), 3: (384, 992, 256, 752, 0x10),
               4: (384, 736, 256, 512, 0x20), 5: (384, 480, 256, 256, 0x10), 6: (384, 1248, 256, 1008, 0x10),
               7: (384, 1760, 256, 1520, 0x10)}
+    if os.environ.get("LAB_START3"):            # (F8c, lab builds only, never the product's: map 3 started elsewhere,
+        starts[3] = tuple(int(v) for v in os.environ["LAB_START3"].split(",")) + (0x10,)   # its boss: 1700,480,1536,256
+        print(f"LAB_START3: map 3 starts at {starts[3][:4]} (a lab build)", file=sys.stderr)
     lines = ["; generated by tools/mkrom.py: st_tab2's rows for maps 1-7 (msx/gameinit_far.asm; ST2_LEN 14:",
              "; rows, flags, the view's first line, L, RoboCop's start x, y, the camera's start x, y, its",
              "; last y); 0s: a map not converted yet"]

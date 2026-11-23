@@ -175,6 +175,24 @@ Differences known today:
   - A VDP mover of its own (48 x 14, one frame, never mirrored) frees it (plan line 4537).
 - **The explosions' count:** 4 slots in x_ex_spawn, within the sprite budget, or a VDP boom for 3-4 (I).
 
+### 5.1 F7t2d findings (2026-11-23)
+- **Crate $A's ground box** (V): solid_ground_boxes $1D08 gives type $A the halves $10, $10, as 6-9 and $B. Map 4's one
+  $A (x 1328, y 607) sits on the girders. MAME, RoboCop put at x 1328, y 560: he lands at y 592 on its top, walks on
+  it to x 1356, drops from 1358 and lands on the deck at y 624 at x 1383. The port now does the same, tick for tick
+  on that fall (Expert, HB-F1XDJ); main fell through it to the deck.
+- **The fireball's frames** (V, weapon 3's list $1590E, direction 4): 0 31 x 16, 1 35 x 24, 2 38 x 34, 3 40 x 42,
+  4 and 5 46 x 48 px. Only frame 0 exists in the port, as sprites and as item D's ten 16 x 16 VDP pictures
+  (tools/msxw3.py w3_pv). F7t2c's preview shows the arcade's frames converted, not pictures in the ROM.
+  - Frames 1-5 need new pictures: frames 0-2 by side and 3-5 once, about 5.7 KB at 4 bpp, plus their masks.
+  - They also need a VDP mover for boxes up to 58 x 48: 46 px and 12 px a tick. gren.asm's scratch holds 32 x 32
+    and pvdp.asm's boxes are 18 px wide.
+- **The press's booms** (V, labs kA/kF, lab 85, pit at x 862, both Z80 machines and the FS-A1GT):
+  - at both presses' kills, the two enemy slots held $2B and $1D;
+  - a slot freed by force at the kill was retaken by a $2B in the next tick;
+  - so a sprite explosion beside msx/boom.asm's never finds a slot on map 4.
+  - 2-3 at once need boom.asm to draw two or more at a time: a second state, cache and scratch, and its turns in
+    ed_job.
+
 ## 6. MAME reference (build/dossier/F7t2_map4_rest/)
 
 - **presstrace.lua:** tools/mameobjtrace.lua plus:

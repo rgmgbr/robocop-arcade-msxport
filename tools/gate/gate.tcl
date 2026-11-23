@@ -56,16 +56,19 @@ set ::GT_NEED {
     main {
         init SND_AT SND_BANK BANK_8000 FAR_AT FAR_BANK FAR2_BANK FAR3_BANK RAM2_BANK ISR_RAM ERAM MAPRAM IM2_TAB VARS RAM3_AT RAM2_AT
         GNR ed_vc
+        set_comp spr_base SDR_PC r_comp PC_POOL PAL_RAM
         cad_set mn_pic tk_left tk_x d_base cam_step
         FL_CLEAR ST_CARRY SL_LEN SL_TABN FO_N EB_LEN EB_N AN_NB CJ_END
         tick tk_go vh_applied anu5 iv_shpal
-        vbl_count st_map st_round st_carry flow cam_x cam_y rx ry cur_r23 d_page cur_b ED_PH sh_8 sh_a
+        vbl_count st_map st_round st_carry front_mode flow cam_x cam_y rx ry cur_r23 d_page cur_b ED_PH sh_8 sh_a
         b_state fo_busy cj_row cmd_left cmd_redo an_phase an_hi joy r_state sp_idx
         en_on en_type en_x en_y en_var en_dead en_air sl_blk fo_blk eb_tab
-        r_energy lives t_min t_sec t_run ck_arm r_hurt demo mus_q
+        r_energy lives t_min t_sec t_run ck_arm r_hurt demo mus_q front_mode
         H_BLK SDO_ST VN_WO
+        pv_due pv_sh pv_eb pv_slot last_cmd vdp_issue
+        col_lo col_hi is9958 tc_slot b_base ENERGY
     }
-    far2 { x_game_init x_st_open fg_next }
+    far2 { x_game_init x_st_open fg_next v_init v58_start v38_start hud_init }
     far4 { x_tx_off }
     far7 { x_rt_stage x_rt_intro }
     far8 { vd_x }
@@ -237,6 +240,14 @@ proc gt_alt {t0 t1 step a b} {
     for {set t $t0} {$t < $t1} {set t [expr {$t + $step}]} { lappend k $t $a [expr {$t + $step / 2.0}] $b }
     return $k
 }
+# gt_cyc T0 T1 CYCLE: the keys of CYCLE ({SECONDS KEYS ...}) over and over from T0 to T1
+proc gt_cyc {t0 t1 cyc} {
+    set k {}
+    for {set t $t0} {$t < $t1} {} {
+        foreach {d keys} $cyc { lappend k $t $keys; set t [expr {$t + $d}] }
+    }
+    return $k
+}
 proc gt_keys {scene} {
     set k {6.0 A 6.3 -}
     switch -- $scene {
@@ -251,13 +262,20 @@ proc gt_keys {scene} {
         m3b  { set k [concat $k [gt_alt 44.0 60 0.6 RU RA] [gt_alt 60.0 200 0.6 LA L]] }
         m3s  { lappend k 44.0 R }
         m3t  { set k [concat $k [gt_alt 26.0 42 0.5 RUA R] {42.0 L}] }
+        m3w  { set k [concat $k [gt_alt 26.0 42 0.5 RUA R] [gt_alt 42.0 60 0.5 LUA LU] [gt_alt 60.0 78 0.5 RUA RU] \
+                   [gt_alt 78.0 96 0.5 LUA LU] [gt_alt 96.0 200 0.5 RUA RU]] }
         m5b  { set k [concat $k [gt_alt 53.0 200 0.4 RA RU]] }
+        m5c  { set k [concat $k [gt_alt 53.0 200 0.6 DA R]] }
         m5t  { set k [concat $k [gt_alt 24.0 200 0.5 RUA R]] }
+        m5j  { set k [concat $k [gt_cyc 24.0 200 {0.3 R 0.1 RA 0.2 RJ 0.1 R 0.15 DA 0.1 RA}]] }
+        m4t  { set k [concat $k [gt_alt 26.0 200 0.5 RUA R]] }
+        m3f  { }
+        m4f  { }
         default { error "gate: no scene $scene" }
     }
     # every key after the start press moves with the holds before it (gt_late)
     set out {}
-    set r [expr {$scene in {m2kr m3t m5t}}]
+    set r [expr {$scene in {m2kr m3t m3w m5t m5j m4t m3f m4f}}]
     foreach {t keys} $k {
         if {$t > 6.3} {
             set n 0
@@ -270,9 +288,16 @@ proc gt_keys {scene} {
 }
 # m1: map 1's shooting walk (tools/openmsx_walk.tcl). m2: map 2's drop (a walk right, left off the
 # ledge, right again). m2s: map 2 to its end without a shot (the enemies live long). m3: map 3's
-# stairs, aiming up and shooting. m5: map 5, the same. m2b, m2k, m2g, m3b, m3s, m5b: other walks of
-# maps 2, 3 and 5 (shooting; up-right; standing). m2kr, m3t, m5t: with a start round (2, 5, 7), the
-# map from the game's start, no forced clear.
+# stairs, aiming up and shooting. m5: map 5, the same. m5c (F10a): map 5 ducking to shoot, then walking: its crates
+# break (since F10a they stop him). m2b, m2k, m2g, m3b, m3s, m5b: other walks of
+# maps 2, 3 and 5 (shooting; up-right; standing). m2kr, m3t, m3w, m5t: with a start round (2, 5, 7), the
+# map from the game's start, no forced clear. (F10a2) m5j: map 5 from round 7 on walk1's keys (MAME's walk, a
+# cycle of R, RA, RJ, R, DA, RA in its ticks' proportions at 20 ticks a second): he jumps onto crate 7 as the arcade's
+# player did (walk1 ticks 238-258) and on to the boss arena. (F8a3, lab scenes) m4t: map 4 from round 4, walking right and
+# shooting (map 4's same-logic record); m3f: map 3 from round 5 with no keys after the start: its course is steered
+# tick by tick by a lab controller (tools/gate/steer.tcl sr_on), real inputs from the joystick port; (F8c6) the list
+# course: m3f steered by steer.tcl's SR_M3 from the map's start to the crane's death.
+# (F8b4) m4f: map 4 from round 4 the same way (the rifle sniper's drop).
 proc gt_clears {scene} {
     set out {}
     set n 0
@@ -282,10 +307,10 @@ proc gt_clears {scene} {
 # gt_clears0 SCENE: the forced clears' seconds as written (test92's, before the holds)
 proc gt_clears0 {scene} {
     switch -- $scene {
-        m1 - m2kr - m3t - m5t { return {} }
+        m1 - m2kr - m3t - m3w - m5t - m5j - m4t - m3f - m4f { return {} }
         m2 - m2s - m2b - m2k - m2g { return {24} }
         m3 - m3b - m3s { return {24 36} }
-        m5 - m5b { return {24 36 48} }
+        m5 - m5b - m5c { return {24 36 48} }
         default { error "gate: no scene $scene" }
     }
 }
@@ -294,11 +319,13 @@ proc gt_clear {} { debug write memory [L flow] [L FL_CLEAR] }
 # it as the builds before map 4 did, so that maps 3 and 5 come at their reference's moments: when fg_next (FAR2) leaves
 # the bonus round (st_round 3), the round is set to 4 first and fg_next takes round 5 (map 3). A breakpoint costs no
 # emulated time: the run is the build's own up to there, and map 3 restarts on the reference's VBL. The cheat chain
-# plays map 4 (cheat.tcl).
+# plays map 4 (cheat.tcl). (F9) Round 6, the second bonus round, after map 3 (round 5), is passed over the same way:
+# when fg_next leaves round 5, the round is set to 6 first and fg_next takes round 7 (map 5), as before F9; the cheat
+# chain plays round 6.
 proc gt_skip4 {} {
-    set ::gt_skip4_bp [debug set_bp [L fg_next far2] "\[debug read memory [L sh_a]\] == [L FAR2_BANK] && \[debug read memory [L st_round]\] == 3" gt_skip4_hit]
+    set ::gt_skip4_bp [debug set_bp [L fg_next far2] "\[debug read memory [L sh_a]\] == [L FAR2_BANK] && (\[debug read memory [L st_round]\] == 3 || \[debug read memory [L st_round]\] == 5)" gt_skip4_hit]
 }
-proc gt_skip4_hit {} { debug write memory [L st_round] 4 }
+proc gt_skip4_hit {} { debug write memory [L st_round] [expr {[debug read memory [L st_round]] + 1}] }
 # gt_round_at ROUND: the game starts at ROUND: x_game_init (FAR2) takes the lives and the round a
 # next round's restart carries, st_carry's last two bytes
 # (its breakpoint must fire: gt_end makes it a fault when it did not, a run on map 1 instead)
@@ -533,4 +560,4 @@ proc gt_scene_run {scene seed end dumps tlat tln round extra} {
     }
 }
 
-foreach f {tl probes tr cheat boss queue} { source [file join $::GT_DIR $f.tcl] }
+foreach f {tl probes tr cheat boss queue steer} { source [file join $::GT_DIR $f.tcl] }

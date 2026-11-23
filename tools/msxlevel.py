@@ -548,9 +548,10 @@ def main(argv: list[str]) -> int:
     if stxt and stxt.exists():      # maps 2-7's solids: each cell's pictures over the scenery, converted alike
         strip = np.asarray(Image.open(stxt.with_suffix(".png")).convert("RGBA"))
         at, n0 = 0, len(order)
+        runs = {}                   # (F10b) a fixed fighter's run (k2 64 on): its pictures' tiles in a row
         for line in stxt.read_text().splitlines():
             f = line.split()
-            if f[0] == "obj":
+            if f[0] in ("obj", "ff"):
                 solid_lines.append(line)
                 continue
             c, r, n = int(f[1]), int(f[2]), int(f[5])
@@ -561,10 +562,19 @@ def main(argv: list[str]) -> int:
                 at += 16
                 sidx = solid_idx(lay, base, pal_g)
                 t = packed(sidx, 0, 0)
+                if int(f[4]) >= 64 and ts:          # (F10b) a run: its own tiles, shared only as a whole run
+                    ts.append(t)
+                    continue
                 if t not in tiles:
                     tiles[t] = len(order)
                     order.append(t)
                 ts.append(tiles[t])
+            if int(f[4]) >= 64:                     # (F10b) the map's own tile, then the run's first tile
+                key = tuple(ts[1:])
+                if key not in runs:
+                    runs[key] = len(order)
+                    order.extend(key)
+                ts = ts[:1] + [runs[key]]
             solid_lines.append(" ".join(f[:5] + [str(t) for t in ts]))
         print(f"{name}.solids: {sum(1 for l in solid_lines if l.startswith('obj'))} objects, "
               f"{sum(1 for l in solid_lines if l.startswith('cell'))} cells, {len(order) - n0} more tiles")
