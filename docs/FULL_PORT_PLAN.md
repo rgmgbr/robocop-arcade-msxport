@@ -7083,3 +7083,24 @@ F10c3 merged f10c2 into main (cce76f0), but it did not build a third sprite slot
 - **The user chose 1.** Option 2 comes back in the speed stage, above all for the turbo R.
 - **The boss arena:** F10c3 also found that the merge breaks the boss arena's pictures (b5x 1 of 161). F10c4 fixes
   that before the merge.
+
+### F10c3-F10c4b merged: map 5's troopers one at a time, its rifle sniper, the flamethrower's logic (2026-11-23)
+main is bdf2087. The reports are f10c3.md, f10c4.md and f10c4b.md (build/archive/m2/f10/).
+- **F10c3:** f10c2 merged into main. There is no third slot (see the user's decision above).
+- **F10c4, the boss arena:** pq_van (map 2's van mask) also ran on map 5, because st_bbank is 231 there. It left a
+  $2B's boots unmasked over map 5's piece. pq_van now runs on map 2 alone (msx/pieces.asm, FAR7 +6 bytes).
+- **F10c4b (2026-11-23).** The HB-F1XDJ's last m5j glitch: a race between map 5's fighters' cells and a play-field
+  object's job.
+  - The fighters' job (FAR23 x_ff_job) drew a fighter's new cell under a field object whose job was under way.
+    - That job's scratch, composed before, then put 2 px of the old tile back (VRAM watch, tools/gate/vw_lab.tcl).
+  - **The fix:** the fighters' dry pass waits while a field job runs over the cell (fo_jmeet), as the grenades' and the
+    explosion's jobs do. bdf2087, FAR23 +18 bytes.
+  - **Results:**
+    - m5j 167/168 on both machines (main 166 and 167);
+    - m5t 189/189 on both machines;
+    - b5x 161/161;
+    - the failures left are object 6's SOLID LAG, a kind main has;
+    - trram on maps 1-4 against main: PASS or PARTED at known gates.
+- **The spend:** F10c3 1.6 W, F10c4 2.0, F10c4b 2.0.
+- **Next:** F10e, the flame as a VDP picture; then F10f, the dome robots ($1C).
+
