@@ -309,17 +309,18 @@ sbn2:
         ld hl,en_spawn
         call fx_keep
         pop bc
-        ld a,c
-        call sb_blk
+        push bc                 ; (F8b6) the block kept: the copy's BC left C 0, so that every new slab or clamp turned
+        ld a,c                  ; block 0 on (a clamp pair on map 3's start: block 0 empty, type 0, its tick a jump to
+        call sb_blk             ; 0000h; a second or third slab at once never shown)
         ex de,hl
         ld hl,en_type
         ld bc,SL_LEN-1
         ldir
-        ld a,(en_on)
-        ld b,a
+        pop bc
         ld a,c
         call sb_on
-        ld (hl),b
+        ld a,(en_on)
+        ld (hl),a
         xor a                   ; (the working block free again)
         ld (en_on),a
 sbn_out:
@@ -330,6 +331,24 @@ sbn_out:
 ; --- each tick (bk_tick_d, map 3): each slab's tick in the working block (msx/ramx.asm h_step's way), its wanted
 ; picture, then a job when one moved and the VDP's job is free
 x_sb_tick:
+        ld a,(CL_P)             ; (F8b6) the clamps' push of the last tick ($FFB3C8, one byte) replaces this tick's x step
+        or a                    ; (player_move_by; MAME's push run: x = his last x + the push, his walk's step lost) on
+        jr z,sbt_p              ; the ground or in the air; used once
+        ld e,a
+        xor a
+        ld (CL_P),a
+        ld a,(r_state)
+        cp 2
+        jr nc,sbt_p
+        ld a,e
+        ld l,a
+        rla
+        sbc a,a
+        ld h,a
+        ld de,(r_lastx)
+        add hl,de
+        ld (rx),hl
+sbt_p:
         push ix
         push iy
         ld hl,SB_ON
@@ -1840,8 +1859,8 @@ o13v1:
 o13d:
         ld a,(en_ph)            ; $1DAFE: bit 1 and |ry - y| <= 64: the push ($1DB32 facing 0: 0 <= rx - x < 16 gives
         bit 1,a                 ; 16 - (rx - x); $1DB5A facing 1: -16 <= rx - x < 0 gives -(rx - x + 16)) replaces his
-        jr z,o13e               ; x step (player_move_by $182BA: on the ground or in the air, I): his x this tick his
-        ld a,(r_state)          ; place before its moves + the push (I: the order of the push and his move)
+        jr z,o13e               ; x step (player_move_by $182BA) in his next tick (F8b6, MAME: the push computed from his
+        ld a,(r_state)          ; moved x and the clamp's x before its move, stored in CL_P; x_sb_tick applies it)
         cp 2
         jr nc,o13e
         call o13_dy
@@ -1876,13 +1895,7 @@ o13p1:
         jr z,o13e               ; (0: no push)
         neg
 o13p:
-        ld l,a
-        rla
-        sbc a,a
-        ld h,a
-        ld de,(r_lastx)
-        add hl,de
-        ld (rx),hl
+        ld (CL_P),a             ; (F8b6, MAME: the push this tick, his next tick's x step: x_sb_tick)
 o13e:
         ld a,(en_ph)            ; $1DA64: closed, his state 3, |ry - y| <= 32: its x his - T[windows won] (facing 0) or
         bit 2,a                 ; + T (facing 1) at once (T $1DAFA: 16, 21, 28); sound $0E when the windows won
@@ -1897,12 +1910,18 @@ o13e:
         jr nc,o13f
         ld a,(ST3_W)
         cp 3
-        jr nc,o13f              ; (FFh: his death asked)
+        jr c,o13w
+        inc a                   ; (F8b6) FFh, his death asked: T's byte 255, $1DBF9's 54 (REA; MAME's death run: the pair
+        jr nz,o13f              ; at his x -+ 54 on his last tick in state 3, sound $0E)
+        ld de,54
+        jr o13w1
+o13w:
         ld e,a
         ld d,0
         ld hl,o13_tab
         add hl,de
         ld e,(hl)
+o13w1:
         ld hl,(rx)
         or a
         sbc hl,de
@@ -1922,6 +1941,7 @@ o13g:
         or a
         jr nz,o13f
         ld a,(ST3_W)
+        and 07Fh                ; (F8b6: FFh kept as 7Fh, bit 7 the explosion's flag)
         ld hl,en_svf
         cp (hl)
         jr z,o13f

@@ -655,6 +655,7 @@ ST3_P:     equ ST3+2
 ST3_N:     equ ST3+3
 ST3_E:     equ ST3+4
 CL_G:      equ ST3+5            ; (F8b5) map 3: the clamps grip him ($FFB3C6 bit 1; msx/far17.asm x_o13)
+CL_P:      equ ST3+6            ; (F8b6) map 3: the clamps' push for his next tick ($FFB3C8's byte; msx/far17.asm x_sb_tick)
 tc_ref:    equ tc_tile+2*TC_SLOTS ; TC_SLOTS: the clock's reference bits
 tc_hand:   equ tc_ref+TC_SLOTS ; the clock's hand
 fo_cur:    equ tc_hand+1       ; field.asm: the object whose job runs,
