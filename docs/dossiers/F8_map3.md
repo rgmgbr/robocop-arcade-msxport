@@ -114,6 +114,24 @@ open play with the push, $12 three at a time, the mirrored stair flights, $15, t
   The push $FFB3C8 ($1DAFE) is ported nowhere (V, grep).
 - **Risks:** VDP pictures are behind him where the arcade's list 4 is in front (as map 4's claws, F7h1: look
   question 2); state 3's RAM on a scrolling map.
+- **Port (F8b5):** msx/far17.asm x_o13 (the type bank's tr_13, queue 3, blocks 3-4 of the slabs' five entries);
+  the pictures as 15 cells in the tile cache's row 7 (held on map 3), drawn by the slabs' job (its scratch x 50-209 of
+  page 3's 864-927, folded to 5 cells by 128 lines for the arm up); ST3 at MAPRAM + 0E0h. The push is applied at the
+  clamp's tick as his x before the tick's moves + the push (I: the order of the push and his move).
+- **Checked in play (F8b6; build/f8b6):** a lab start beside the pair (RoboCop 545 -> 529, 624; camera y 512; sp_idx 60,
+  MAME's BC_SPAWN ebf0), Expert and HB-F1XDJ alike (V):
+  - trigger at his first tick in 527 +-16; frame 2 and the closing 24 ticks later; closed after 118 ticks (MAME 118); the
+    grip, state 3 the next tick, the pair at his x -+ 16, then -+ 21, -+ 28; three windows won free him 96 ticks after
+    the grip with both clamps dead (MAME 95 and 96);
+  - a window lost with none won: 4 energy; with one won: that one taken back; no presses: 4 a window to his death.
+  - **The push (MAME, V):** computed from his moved x and the clamp's x before its move, it replaces his next tick's x
+    step (msx/far17.asm CL_P, x_sb_tick). F8b5's inference (the same tick) was wrong.
+  - **His death in the grip (REA $1DA64 + MAME, V):** $FFB254 FFh reads T's byte 255 ($1DBF9: 54): the pair at his
+    x -+ 54 and sound $0E on his last tick in state 3.
+  - **His next life (MAME's continue, V):** the grip comes back (state 3, x -+ 16, bit 5 set) and the pair dies when the
+    objects run again after the continue's gun draw (35 ticks). The port has no draw at a new life (the user's answer 5):
+    the pair dies at once, he never shows the re-grip. **A documented difference (F8b7)**, not a look question: it
+    follows from the user's decision on the gun draw.
 
 ### 4.5 $11 v2 (V: obj_11 $8D02, msx/solids.asm sd_bar)
 - **Map 3's bar (V):** v2 grows to frame 5 (80 px, not v1's 96); its top is at y 417, 1 px off the 16-px grid (I: not confirmed by verification; v2's last frame 5 is V by main_68k.sym obj_11 $8D02).

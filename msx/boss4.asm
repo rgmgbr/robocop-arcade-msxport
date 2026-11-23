@@ -98,14 +98,14 @@ JM:        equ JG+12            ; the groups still to draw in this cycle (bit 0 
 ; (B4+160-168: VN_MK..VN_MON, the van's, stay 0)
 VG:        equ B4+170           ; each grenade's part of the job's rectangle (msx/van.asm's VG layout)
 VG_LEN:    equ 7
-; (B4+184-188: ST3, RoboCop's state 3, msx/ram.inc: msx/st3.asm in FAR10 counts his presses there)
+; (B4+184-188: free since F8b5 moved ST3, RoboCop's state 3, to MAPRAM + 0E0h: msx/ram.inc)
 ; (B4+200-203: VN_PS..VN_WO, the van's, stay 0; vf_dn at B4+209, VF_DL from B4+210)
 B4_END:    equ B4+209           ; (b4_init clears B4 to here: the van's bytes the shared code reads stay 0)
 R_BLK:     equ tc_slot+512      ; the riders' blocks (4 x SL_LEN: group 0's two, then group 1's)
 JL:        equ R_BLK+4*SL_LEN   ; the job's pieces: (row, x word, y word, op) a piece
 JL_LEN:    equ 6
 JL_N:      equ 48
-        if (JM+1 > B4+160) | (ST3+6 > B4+200) | (VG+VG_LEN*2 > ST3) | (JL+JL_N*JL_LEN+10 > tc_slot+512+2*TC_SLOTS)
+        if (JM+1 > B4+160) | (VG+VG_LEN*2 > B4+184) | (JL+JL_N*JL_LEN+10 > tc_slot+512+2*TC_SLOTS)
         error "msx/boss4.asm: the boss set's state does not fit the tile cache's RAM"
         endif
 

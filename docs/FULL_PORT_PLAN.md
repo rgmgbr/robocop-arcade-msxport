@@ -6216,3 +6216,93 @@ uses. The branch is f8b5, at 548d5bd.
 - **Not checked:** the grip in play. No run reached the clamps.
 - **F8b6 launched** for that: a course to the clamps, the grip, the escape and a death in play against MAME, then the
   pictures.
+
+**F5x ENDED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f5/f5x.md; about 112 tool
+uses. The branch is f5x, at 3f03307.
+- **Map 2's bar behind the hostage taker** (fb7d18e): a solid's cell covered only by the mover's box no longer waits.
+  - Its part under the box goes into the mover's cache (msx/mcell_far.asm, FAR19), and the rest onto the pages.
+  - sd_mrq makes bk_tick redraw the mover over it.
+  - The bars take the rollers' dry-pass burst.
+  - Verified: map 2's bar reaches frame 6 and the solids' job ends by 55 s, every picture exact on both machines.
+- **checkframe checks the redrawn object's cells** (3f03307): a cell still old after 12 ticks fails as SOLID LAG. As a
+  control, the old wait fails map 2 from 55 s.
+- **Open:** map 3 on the Expert fails 7 of 10 pictures from 135 s, a box beside the barrels, and the old wait's build
+  fails the same way.
+- **F5x2 launched** to find it: old or new, its cause, the checks. A read-only review of F5x's diff and dumps runs
+  beside it.
+
+**F8b6 ENDED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f8/f8b6.md; about 120 tool
+uses. The branch is f8b6, at c2f7e40.
+- **Where the branch lives:** only in F8b6's clone, because the push to MAIN's repository was refused by the
+  permission check. Its bundle is build/archive/m2/f8/f8b6.bundle.
+- **The clamps were checked in play against MAME and REA,** on the Expert and the HB-F1XDJ: the trigger, the closing
+  (118 ticks), the grip at his x -+16/21/28, the windows (-4 energy, or one won taken back), the escape after 96 ticks,
+  the death, the next life.
+- **Fixed:**
+  - main's x_sb_new (since 47c5abc) turned block 0 on for every new slab, because the LDIR left C at 0. A clamp pair
+    jumped to 0000h, and a second or third slab at once was never shown.
+  - the push now applies at his next tick (MAME);
+  - at his death the pair stands at his x -+54, with sound $0E.
+- **Same logic:** maps 1, 2, 4 and 5 pass on both machines.
+- **Open:** the left clamp's redraw lags one picture after the pair's jumps. Three pictures fail.
+- **A documented difference:** MAME's continue re-grips him for 35 ticks during its gun draw. The port has no gun draw
+  (the user's decision), so the clamps die at once.
+- **F8b7 launched** for the lag. F5x2 was told of the slab fault, a likely cause of its map 3 box.
+
+**A read-only review of F5x (2026-11-23, the main thread).** A workflow of three readers ran, each finding checked by
+a skeptic. The result is build/archive/m2/f5/f5x_review.json.
+- **The Expert's map 3 box is an older fault,** from F8b's 47c5abc, and not F5x's (V).
+  - sb_job (far17.asm) starts the slabs' band job through bksc_h, which skips bk_scroll's rj_on test.
+  - A slab job started while a row job is under way copies the departing row's tiles over the new row's first
+    columns. The row job never redraws them.
+  - checkframe's model is right there.
+- **F5x's code:**
+  - sd_mst's bit 7 can leak to the next cell (rare);
+  - a bar's frame under the taker can show across two pictures.
+- **The checker:**
+  - xan_ask (kind-3 jobs) does not set sd_jt, so the job's age is stale;
+  - the cell skipped is cr_jc, though on side 0 the cell being written is cr_jc-1;
+  - the shake's shk_y is ignored on the vertical maps.
+- **Refuted:**
+  - the same race in the press's and the magnet's bands;
+  - lv_trim on the slabs' region.
+- All the findings went to F5x2.
+
+**F8c ENDED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f8/f8c.md; about 170 tool
+uses. The branch is f8c, at 2cc4e73.
+- **Map 3's crane is coded in FAR25** (4,724 bytes; 1,420 free):
+  - obj_16 (the cab), crane_pump and obj_14 (the ball), ported from REA. A Python model matches longboss's capture on
+    all 702 ticks up to the cab's death.
+  - Also coded: the hits, the touches, energy 15, 2,500 points, the 32 explosions, the ENEMY bar, the end.
+  - It is drawn by the job with the van's page flipping.
+  - The pictures are in blob CRN3 (5,264 bytes); the operator is spawn record 117.
+- **Not run in openMSX:** the lab start leaves the camera at 0.
+- **Not built:** the chain.
+- **The preview's colours:** the operator lost his red shirt, and the ball's centre turns light grey. The preview was
+  sent to the user, with a note that the colours are being improved.
+- **The ROM:** 244 of 256 banks with the crane. A read-only census of the room, with a plan for maps 5-7 within 256
+  banks, was launched as a workflow.
+- **F8c2 launched:** the lab start, the fight in openMSX against the model, the colours (a new preview), the chain.
+
+**F8b7 MERGED (7e510d8, 2026-11-23, the main thread).** The report is build/archive/m2/f8/f8b7.md; about 115 tool
+uses. Map 3's clamp pair $13 is in main, with F8b5's build and F8b6's checks and fixes, including x_sb_new's block
+fault.
+- **The cause of the lag (V):**
+  - sb_job always scanned from entry 0, so the left clamp took every job, and the right one stayed parked at its
+    spawn place from tick 41 to 194.
+  - F8b6's four failing pictures were checkframe's: a job box above the view was wrapped 256 lines down.
+- **The fix:**
+  - the clamps are served in turn;
+  - in the grip, at frame changes and when a picture goes, the pair is drawn back to back, in one picture;
+  - checkframe was fixed for the wrapped boxes.
+- **The cost:** the Expert's clamp stretch runs at 17.7 ticks a second instead of 19.8, now drawing both clamps.
+- **The checks:**
+  - every escape, death, lost-won-death and walk picture exact on both machines;
+  - at most 5 sprites a line in the clamp runs;
+  - maps 1, 2, 4 and 5: same logic;
+  - make test: 138 OK.
+- **A documented difference:** the arcade's re-grip during the continue's gun draw (0ed9312).
+- **The room:** FAR17 has 64 bytes left.
+- **The merge:** the branch was fetched from F8b7's clone. Pushes from the clones to MAIN's repository are now refused
+  by the permission check.
+- **Open:** HB-F1XDJ's map 3 walk (x_w3, 73.8 s) showed 9 sprites on one line. **F8d launched.**
