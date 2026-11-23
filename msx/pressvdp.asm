@@ -163,8 +163,8 @@ pm_need:                        ; A = a press: NZ when its job started (F7t3c: w
         ld de,(PMB)
         or a
         sbc hl,de
-        jr c,pmn_no
-        jr z,pmn_no
+        jp c,pmn_no
+        jp z,pmn_no
         ld de,-80
         add hl,de               ; (its left - the page's first)
         ld de,(PMB)
@@ -201,17 +201,27 @@ pm_obst:                        ; (F7t3e) lv_obst without the crates' explosion'
         xor a
         ld (LVD+16),a
         ret
-pob1:
-        ld hl,ED_PH+2           ; (bm_on, msx/boom.asm; every press's job: a press drawn under the box kept still
-        xor a                   ; behind it, 22-35 px off on the V9958s, while the explosion ran)
-        ld b,(hl)
-        ld (hl),a
-        push bc
-        call lv_obst
-        pop bc
-        ld a,b
-        ld (ED_PH+2),a
-        ret
+pob1:                           ; (bm_on, msx/boom.asm: not checked; every press's job: a press drawn under the box kept
+        ld de,(bk_dx)           ; still behind it, 22-35 px off on the V9958s, while the explosion ran) lv_obst without
+        ld a,d                  ; the explosion's box (F7t3i: it was cleared in RAM while lv_obst ran, and a VBL there
+        and e                   ; showed the checks no explosion: the C-BIOS MSX2+'s 390, its picture taken as wrong)
+        inc a
+        jr z,pob2
+        ld a,(bk_dw)
+        ld b,a
+        ld a,(bk_dy)
+        ld c,a
+        ld a,(bk_dh)
+        call lv_rm
+        jp nz,lvo_no
+pob2:
+        ld hl,gn_s
+        call lvo_gn
+        jp nz,lvo_no
+        ld hl,gn_s+GS_LEN
+        call lvo_gn
+        jp nz,lvo_no
+        jp lvo2
 pms1:
         call pm_band            ; its first band (none: the state set at once)
         jp nc,pm_end0
@@ -326,6 +336,15 @@ pm_in:                          ; C = a column, HL -> a first and a last column:
 ; --- its job (A = ed_job - PM_JOB, from lv_step): a band's commands, a command a call (one that issues none goes
 ; on to the next at once), then the next band; the job's end sets the press's state
 pm_step:                        ; (IX and IY kept: the feeder runs from pump, inside other objects' slot loops)
+        ld a,(is9958)           ; (F7t3i) V9958: a column the ring lacks (v58_need: [cx - 1, cx + 17]) starts first,
+        or a                    ; between two of the job's steps; feed_step draws it (feed_one) before the job goes on,
+        jr z,pst0               ; and pump leaves the job while it is drawn. Jobs one after another (pm_end's chain)
+        ld a,(cj_row)           ; kept v58_columns from running: the FS-A1GT's newest column shown undrawn (388-390).
+        cp CJ_END               ; The new column's ring slot holds a column 14 or more left of the view, never one of
+        jr c,pst0               ; the job's (lv_page: within [cx - 1, cx + 17])
+        call v58_need
+        jp nz,v58_columns
+pst0:
         push ix
         push iy
         ld b,40                 ; (at most so many steps without a command)
@@ -365,9 +384,8 @@ pm_one:
         call pm_band            ; (8: the band done)
         ret c
 pm_end:                         ; the job's end: the press's state
-        xor a
-        ld (ed_job),a
-        call pm_end0
+        call pm_end0            ; (F7t3i: its state first, then ed_job: a VBL between the two showed the checks the
+        ld (ed_job),a           ; band drawn at the new y with the old y in PMS and no job: the Expert's 417; A = 0)
         call bp_out
         ld a,FAR16_BANK         ; (F7t3e) the crates' explosion's job step back (msx/press16.asm pm_bmr)
         ld hl,pm_bmr16
@@ -380,6 +398,12 @@ pm_end:                         ; the job's end: the press's state
         call pm_first
         or a
         call nz,pm_need
+        pop bc
+        ret nz
+        push bc                 ; (F7t3i) then the other press: the chain kept the job's press's jobs one after another
+        ld a,b                  ; while the other stood drawn out of the ring (the HB-F1XDJ's and the C-BIOS MSX2+'s
+        xor 1                   ; press 0 drawn at y 715 while its y went to 681: PRESS NOT AT ITS PLACE, 398-419,
+        call pm_need            ; once the scroll's columns went first)
         pop bc
         ret nz
         ld a,b
