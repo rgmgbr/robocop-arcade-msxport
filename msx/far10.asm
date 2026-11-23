@@ -1473,7 +1473,7 @@ qt1:
 qt2:
         ld a,(q_ndef)           ; the lowest waiting beyond the queue into it, while it has room
         or a
-        jr z,qt9
+        jr z,qt8
         ld a,(sp_q)
         cp SP_WAIT
         jr nc,qt9
@@ -1513,6 +1513,25 @@ qtb1:                           ; interrupt then nested in it down to the stack'
         inc hl
         djnz qtb1
         jr qt9
+        if M5_CAP == 2          ; (F10c2) map 5, option (b): nothing of the street's waits; the up-high queue's next
+qt8:                            ; trooper may come in the street slot (msx/far23.asm x_m5q)
+        ld a,(st_map)
+        cp 5
+        jr nz,qt9
+        ld a,(sp_q)
+        or a
+        jr nz,qt9
+        ld a,FAR23_BANK
+        ld hl,m5q23
+        call fx_far
+        jr nc,qt9
+        ld b,a
+        ld c,0
+        scf
+        ret
+        else
+qt8:       equ qt9
+        endif
 
 qd_bit:                         ; A = a record's index: HL -> its byte in q_def, A its bit (BC kept)
         push bc
