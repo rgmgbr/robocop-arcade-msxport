@@ -136,7 +136,12 @@ tpa_blk1:
 tpb_blk2:
         call pq_blk
 tpa_blk2:
-        jp pq_van               ; (b6j) map 2's van over a passenger on its way out
+        ld a,(st_map)           ; (b6j) map 2's van over a passenger on its way out. F10c4: on map 2 alone. Map 5
+        cp 2                    ; has a boss bank too (st_bbank), and from its boss's spawn (ED_PH 2) pq_van read
+        ret nz                  ; the tile cache's FFh bytes at VN_MK as slots noted: it dropped the street block's
+        jp pq_van               ; set picture (DR_SETPIC FFFFh) but not the pieces' key, so the $2B left in the arena
+                                ; was uploaded again whole and never masked again by the piece at 1440 (its boots
+                                ; over the piece at x 3-14: b5x 1/161, m5j from the arena on)
         if PC_FRM+PF_LEN > 0F55Dh
         error "msx/pieces.asm: the frame (PC_FRM, PF_LEN) past KBUF's end"
         endif
