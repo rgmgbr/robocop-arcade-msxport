@@ -1,5 +1,5 @@
 ; msx/st3.asm (included by msx/far10.asm; F7f): RoboCop's state 3, map 4's claws holding him (msx/boss4.asm
-; c_catch asks it); its bytes ST3 (msx/ram.inc) lie in the boss set's RAM, the tile cache's, map 4's boss fight only.
+; c_catch asks it; F8b5: map 3's clamps, msx/far17.asm x_o13); its bytes ST3 (msx/ram.inc) at MAPRAM + 0E0h.
 
 ; --- RoboCop's state 3 (player_st3 $17DF4, $17F56, $17FA8; msx/robocop.asm st_three through FAR10's j_st3_10): held
 ; by the claws, his attack's presses counted in windows of 32 ticks (8 a window on Hard: $17FA0); three windows won

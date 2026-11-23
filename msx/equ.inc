@@ -163,6 +163,11 @@ sd_thl:    equ RAMX2_END-13
 sd_tix:    equ RAMX2_END-15    ;   (x_sd_tick's object, a word)
 sd_rb:     equ RAMX2_END-17    ;   (F7t1c) the animated scenery's burst: 0 none, 1 its dry pass, 2 its real pass (msx/solids.asm sdf_go)
 sd_wv:     equ RAMX2_END-16    ;   (b4g) vbl_count's low byte when the redraw last held a cell (feed_step's fs0)
+sd_mo:     equ RAMX2_END-18    ;   (F5x) 1: sd_meet found the mover's box drawn the only thing over the cell (msx/mcell_far.asm),
+sd_mst:    equ RAMX2_END-19    ;   the cell's work under it (bit 7 its part in the mover's cache, bits 0-2 the next strip),
+sd_jt:     equ RAMX2_END-20    ;   cr_tk at the redraw job's start (tools/checkframe.py: the job's age; the dumps' .ramx)
+sd_mrq:    equ RAMX2_END-21    ;   1: a cell's part went into the mover's cache, its picture not yet asked again (msx/bikevdp.asm
+                               ;   bk_tick starts its job and clears it, on maps 2-7 only: map 1's words lie here)
 BITREV:    equ 0CC00h          ; maps 2-7: each byte's bits reversed (x_game_init), for outm32
 LDT_HI:    equ RAMX_AT/256-1   ; maps 2-7: ldtab's page (C200h, MAPRAM+512: each byte's nibbles swapped,
                                ; x_game_init), the VDP line loader's table (msx/bikevdp.asm ld_mir; a page
@@ -206,6 +211,7 @@ sb_load17: equ FAR_AT          ; msx/far17.asm's (FAR17_BANK, F8b: map 3): the s
 sb_new17:  equ FAR_AT+3        ;   slab's record (msx/far6.asm x_ty_queue), their tick (msx/drumvdp.asm bk_tick_d), their
 sb_tick17: equ FAR_AT+6        ;   job's step (msx/liftvdp.asm lv_step)
 sb_step17: equ FAR_AT+9
+o13_17:    equ FAR_AT+12       ;   (F8b5) the clamp pair's tick (msx/far6.asm tr_13's o13_tick)
 SB_JOB:    equ 96              ; (F8b) map 3's slabs' job (ed_job 96)
 pm_load16: equ FAR_AT          ; msx/far16.asm's (FAR16_BANK, F7t3b): the presses' pictures into page 3 (map 4's start)
 pm_need16: equ FAR_AT+3        ;   (F7t3c, msx/press16.asm from msx/pressvdp.asm) what a press wants, its job's bands
@@ -259,8 +265,9 @@ ty_pts:    equ FAR_AT+24
 ty_o1:     equ FAR_AT+27       ;   F5's b1, type $01 on map 2's rules (o1_new): its doorway and the van's
 ty_o1s:    equ FAR_AT+30       ;   riders (msx/obj01.asm o1_x), its first action at its spawn (en_spawn), the
 ty_o1k:    equ FAR_AT+33       ;   kneel (action 7)
-sd_init6:  equ FAR_AT+36       ; msx/solids.asm's (in FAR6, F5's b4b): maps 2-7's solids at the map's start,
-sd_tick6:  equ FAR_AT+39       ;   each tick, the redraw job, the knock-back's wall (msx/ramx.asm's stubs)
+                               ; FAR_AT+36: spare (F5x3: the solids' set-up went to FAR19, sd_init19)
+sd_tick6:  equ FAR_AT+39       ; msx/solids.asm's (in FAR6, F5's b4b): maps 2-7's solids each tick,
+                               ;   the redraw job, the knock-back's wall (msx/ramx.asm's stubs)
 sd_feed6:  equ FAR_AT+42
 sd_wallj6: equ FAR_AT+45
 sd_w2new6: equ FAR_AT+48
@@ -331,6 +338,9 @@ st_two19:  equ FAR_AT+12       ;   the sprites' rows against the scenery's shake
 shk_sat19: equ FAR_AT+15
 w2pv19:    equ FAR_AT+18       ;   the map's start's pictures (msx/pvload_far.asm, FAR10's until ROOM1: its x_w2pv10's
                                ;   stub through msx/isr.asm fx_far)
+mb19:      equ FAR_AT+21       ;   (F5x, msx/mcell_far.asm) a solid's cell under the mover's box drawn: sd_meet's last test
+mc19:      equ FAR_AT+24       ;   (msx/far10.asm) and its commands (msx/solids.asm sdf_free)
+sd_init19: equ FAR_AT+27       ;   (F5x3, msx/sdinit_far.asm) maps 2-7's solids at the map's start (FAR6's until F5x3)
 ff_init23: equ FAR_AT          ; msx/far23.asm's (FAR23_BANK, F10b): map 5's fixed fighters (the turrets $1F, the spikes
 ff_tick23: equ FAR_AT+3        ;   $17) set up, their tick, and a projectile at a speed of its type (pj_fire23: A the
 pj_fire23: equ FAR_AT+6        ;   direction, C the type, HL x, DE y, B the speed before the Difficulty's)

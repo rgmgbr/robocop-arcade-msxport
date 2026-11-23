@@ -188,6 +188,14 @@ def solids_of(prefix: Path):
     return objs, cells
 
 
+LAG_TICKS = int(os.environ.get("CHECKFRAME_LAG", "12"))     # (F5x) a solid's redraw may lag its state so long
+
+
+def rdb_b(prefix: str, lab: dict, name: str) -> int:
+    """A byte of RAM2 (D000h-D6FFh: cr_tk, cr_jc, cr_jst) from the dump's .ramd."""
+    return Path(prefix + ".ramd").read_bytes()[lab[name] - 0xD000]
+
+
 FF_ROWS: list = []      # (F10b) solids_of's fixed fighters' lowest rows
 FF_SH: list = []        # (F10b) their states on the pages (FF_SH in the dump's .ramc)
 
@@ -373,6 +381,110 @@ def main(argv: list[str]) -> int:
                 # FF_MP into FF_SH only at a later tick with no job under way (a4's failing pictures: F10b3)
                 FF_SH[:] = [ffb[lab["FF_MP"] - ffo + ffs * k] for k in range(len(FF_ROWS))]
         sol_cells = [(c[0], c[1], solid_tile(sol[0], c, sol_sh)) for c in sol[1]]
+    # (F5x) the redrawn object's cells (cr_jk - 1, until F5x unchecked): each must show its tile in the state on the
+    # pages (SDO_SH) or in the state the job draws (cr_jst), whichever the picture's pixels match more; the one under
+    # way (cr_jc, its command may be running at the dump) unchecked. A cell still old once the job is older than
+    # LAG_TICKS ticks (cr_tk - sd_jt, the dump's .ramx) is a fault. And a cell's part put into the mover's cache whose
+    # picture is not yet drawn again (sd_mrq, msx/mcell_far.asm): the solids' cells under the box drawn unchecked.
+    sol_bad, jk_skip, jk_pend, jk_note = [], [], None, ""
+    rxp = Path(prefix + ".ramx")
+    rxb = rxp.read_bytes() if rxp.exists() else None
+    if sol_sh is not None and rxb is not None and "sd_mrq" in lab and rxb[lab["sd_mrq"] - 0xC500] \
+            and Path(prefix + ".ramf").exists() and "GNR" in lab:
+        bq0 = Path(prefix + ".ramf").read_bytes()[36:64]
+        if bq0[2] | bq0[3] << 8 != 0xFFFF:
+            py0 = bq0[4]
+            if vert and "dr0" in lab:
+                py0 = 16 * ram_b("dr0") + ((py0 - 16 * ram_b("dr0")) & 255)
+            jk_pend = (bq0[2] | bq0[3] << 8, py0, bq0[5], bq0[6])
+    mv_cover = None
+    if sol_sh is not None and 0 < ram_b("cr_jk") <= len(sol[0]) and Path(prefix + ".ramf").exists() and "GNR" in lab:
+        # (INT8) the mover's own opaque pixels as drawn (its box's part of its picture, as pasted below) are no
+        # witnesses of a redrawn cell's tile: on e_m2 at 54.2 s, 56 of the taker's pixels against 8 voted the bar's cell
+        # (33,12) new while the only stage pixels that tell its two tiles apart (2, in his clear pixels) showed the old
+        # one, the cell 4 ticks into its wait for the mover's cache (msx/mcell_far.asm), within LAG_TICKS
+        mq = Path(prefix + ".ramf").read_bytes()[36:64]
+        mdx, mline, mdw, mdh, mdp, mdf = mq[2] | mq[3] << 8, mq[4], mq[5], mq[6], mq[7], mq[8] & 1
+        mkz = Path(F["bike"])
+        if "vm_cls" in lab and ram_b("vm_cls") == 2:
+            mkz = Path(F.get("taker") or Path(argv[3]).parent / "m27" / "taker.npz")
+        if mdx != 0xFFFF and mkz.exists() and f"p{mdp}_{mdf}" in np.load(mkz).files:
+            mpic = np.load(mkz)[f"p{mdp}_{mdf}"]
+            mpx = mq[9] | mq[10] << 8
+            if vert and "dr0" in lab:           # (box_line's map line, below)
+                mline = 16 * ram_b("dr0") + ((mline - 16 * ram_b("dr0")) & 255)
+            elif vert:
+                mline = VIEW_Y + ((mline - VIEW_Y) & 255)
+            mvt = ram_b("vm_dvt") if "vm_dvt" in lab else 0
+            mu0, mu1 = max(0, mdx - mpx), min(mpic.shape[1], mdx + mdw - mpx)
+            mpart = mpic[mvt:mvt + mdh, mu0:mu1] > 0
+            mn = max(0, min(mpart.shape[0], stage.shape[0] - mline))
+            mw = max(0, min(mpart.shape[1], stage.shape[1] - mpx - mu0))
+            if mn and mw:
+                mv_cover = np.zeros(stage.shape[:2], bool)
+                mv_cover[mline:mline + mn, mpx + mu0:mpx + mu0 + mw] = mpart[:mn, :mw]
+    if sol_sh is not None and 0 < ram_b("cr_jk") <= len(sol[0]):
+        jk = ram_b("cr_jk") - 1
+        st_new = list(sol_sh)
+        st_new[jk] = rdb_b(prefix, lab, "cr_jst")
+        new_cells = [(c[0], c[1], solid_tile(sol[0], c, st_new)) for c in sol[1]]
+        redraw = [i for i, c in enumerate(sol[1]) if jk in (c[2], c[3]) and new_cells[i][2] != sol_cells[i][2]]
+        if redraw:
+            s_old = stage_indices(F["stage"], v9958, cr_drawn, sol_cells)
+            s_new = stage_indices(F["stage"], v9958, cr_drawn, new_cells)
+            cam0 = ram_w("cam_x")
+            shown_pf = shown[:PLAY_H]
+            lag, chosen = [], list(sol_cells)
+            shk0 = 0                            # (F5x2: the vertical maps' shake moves the scenery, as below)
+            if "shk_y" in lab and vert:
+                shk0 = ram_b("shk_y")
+                shk0 = shk0 - 256 if shk0 >= 128 else shk0
+            if v9958:                           # (the border columns the display uncovers: no witness there)
+                bx_lo, bx_hi = 8, 256
+            else:
+                adj0 = ((regs[18] & 15) ^ 7) - 7
+                bx_lo, bx_hi = max(0, adj0), min(256, 256 + adj0)
+            jc_run = rdb_b(prefix, lab, "cr_jc") if "cr_jc" in lab else None
+            if jc_run is not None and "cr_js" in lab and rdb_b(prefix, lab, "cr_js"):
+                # (F5x2) sdf_free steps the cell before it issues a command: with cr_js 1 the command under way
+                # (its shown side) is the object's cell before cr_jc; with cr_js 0, cr_jc's own (its page built)
+                prev = [k for k, c in enumerate(sol[1]) if k < jc_run and jk in (c[2], c[3])]
+                jc_run = prev[-1] if prev else None
+            for i in redraw:
+                c0, r0 = sol[1][i][0], sol[1][i][1]
+                ys = np.arange(16 * r0, 16 * r0 + 16)
+                xs = np.arange(16 * c0, 16 * c0 + 16)
+                sy, sx = ys - VIEW_Y - shk0, xs - cam0
+                ok_y, ok_x = (sy >= 0) & (sy < min(h, PLAY_H)), (sx >= bx_lo) & (sx < min(w, bx_hi))
+                if not ok_y.any() or not ok_x.any():
+                    continue
+                ys, sy, xs, sx = ys[ok_y], sy[ok_y], xs[ok_x], sx[ok_x]
+                m = np.ones((len(ys), len(xs)), bool)
+                if jk_pend:                     # (the box's part may be in the cache only: not a witness)
+                    bx, by, bw, bh = jk_pend
+                    m &= ~(((ys >= by) & (ys < by + bh))[:, None] & ((xs >= bx) & (xs < bx + bw))[None, :])
+                if mv_cover is not None:        # (INT8: the mover's own pixels vote for neither tile)
+                    m &= ~mv_cover[np.ix_(ys, xs)]
+                sh = shown_pf[sy][:, sx]
+                n_old = int(((rgb[s_old[np.ix_(ys, xs)]] == sh).all(-1) & m).sum())
+                n_new = int(((rgb[s_new[np.ix_(ys, xs)]] == sh).all(-1) & m).sum())
+                if os.environ.get("CHECKFRAME_JKDEBUG"):
+                    print(f"  redraw cell {i} (column {c0}, row {r0}): {n_old} px as its old tile, {n_new} as its new")
+                if n_new > n_old:
+                    chosen[i] = new_cells[i]
+                elif n_old > n_new:
+                    lag.append(i)
+                if i == jc_run:
+                    jk_skip.append((c0, r0, 1, 1))
+            sol_cells = chosen
+            age = None
+            if rxb is not None and "sd_jt" in lab:
+                age = (rdb_b(prefix, lab, "cr_tk") - rxb[lab["sd_jt"] - 0xC500]) & 255
+            jk_note = f", object {jk}'s redraw: {len(redraw) - len(lag)} of {len(redraw)} cells new" + \
+                (f", {age} ticks" if age is not None else "")
+            if lag and age is not None and age > LAG_TICKS:
+                sol_bad.append(f"SOLID LAG: object {jk}'s cells {[sol[1][i][:2] for i in lag]} still drawn in state "
+                               f"{sol_sh[jk]}, its logic's {st_new[jk]}, {age} ticks after its redraw began")
     stage = stage_indices(F["stage"], v9958, cr_drawn, sol_cells)
     cam = ram_w("cam_x")
     exp_idx = np.zeros((h, w), np.int16)
@@ -525,15 +637,26 @@ def main(argv: list[str]) -> int:
         # the tiles; while their job runs (ed_job 96) their region (LVD + 0-4: the pictures drawn and the job's box) is
         # unchecked. (F8b3) On the vertical maps each row at its own map line: its page line's low byte put a slab 256
         # lines above the ring's rows (the FS-A1GT's opening, cam_y 752) on the view, where the engine rightly drew none
+        # (F8b5) five entries at LF_RAM + 5 + 5 k: 0-2 the slabs, 3-4 the clamp pair; the kind byte (+4) bit 0 the facing,
+        # bits 1-2 the picture (0 a slab, 1 a clamp's frame 1, 2 its frame 2: tools/msxclamp.py's clamp.npz pic0-pic3)
         rc = rcq.read_bytes()
         sz = np.load(sbz)
+        cpz = Path(F["gren"]).parent / "clamp.npz"
+        cz = np.load(cpz) if cpz.exists() else None
         lf = lab["LF_RAM"] - 0xC100
         stage = stage.copy()
-        for k in range(3):
-            sx, sy = struct.unpack_from("<hH", rc, lf + 3 + 5 * k)
+        for k in range(5):
+            sx, sy = struct.unpack_from("<hH", rc, lf + 5 + 5 * k)
             if sx == -1:                # (FFFFh: none; F8b4: x signed, a slab rolling off the map's left edge
                 continue                # shows its columns right of it, as the engine draws them)
-            spic = sz["pic1" if rc[lf + 7 + 5 * k] & 1 else "pic0"]
+            kind = rc[lf + 9 + 5 * k]
+            if kind >= 2:
+                if cz is None:
+                    print("clamp.npz missing: NOT graded")
+                    continue
+                spic = cz[f"pic{kind - 2}"]
+            else:
+                spic = sz["pic1" if kind & 1 else "pic0"]
             for r in range(spic.shape[0]):
                 yy = sy + r if vert else ring_line((sy + r) & 255)
                 if not 0 <= yy < stage.shape[0]:
@@ -777,6 +900,33 @@ def main(argv: list[str]) -> int:
                             paste(ring_line((735 + rdy + top) & 255), mx, pic[:, :cut], (pic > 0)[:, :cut])
         if ph in (2, 3) and 3 <= vjob <= 4 and not vf:
             df_busy.append((rb3(vn + 43) + 1024, ring_line(rb3(vn + 45)), rb3(vn + 44) or 256, rb3(vn + 46)))
+    # (F8c2) map 3's crane (msx/crane.asm): the cab $16, its operator ($01 v5, his pixels the cab leaves visible) and the
+    # ball $14 drawn by its job on two alternating pages as map 2's van: the record of the page the play field's register
+    # shows (VN = tc_slot + 64; page 0's at VN + 40, page 1's at VN + 47; 7 bytes: the cab's x (word, 0 none), its flash
+    # (every opaque pixel 15, TNOT then TOR), the ball's x (word, 0 none), its page line (world y - 256), the operator's
+    # pose (0 none)); tools/msxcrane.py's crane.npz: cab, ball, op<p> with their (left, top); the cab at y 431, the
+    # operator at the cab's (x - 8, y - 24). The chain's links are not drawn yet (f8c2.md)
+    crz = Path(F["bike"]).parent / "crane.npz"
+    if crz.exists() and rdq3.exists() and "ED_PH" in lab and "tc_slot" in lab and ram_b("st_map") == 3:
+        rd3 = rdq3.read_bytes()
+        rb3 = lambda a: rd3[a - 0xD000]
+        if rb3(lab["ED_PH"]) >= 2 and rb3(lab["ED_PH"] + 21):
+            cz = np.load(crz)
+            rec = lab["tc_slot"] + 64 + (47 if ((regs[26] if v9958 else regs[2]) >> 5) & 1 else 40)
+            cx, cfl, bx, bln, opp = (rb3(rec) | rb3(rec + 1) << 8, rb3(rec + 2), rb3(rec + 3) | rb3(rec + 4) << 8,
+                                     rb3(rec + 5), rb3(rec + 6))
+            stage = stage.copy()
+
+            def cr_put(pic, left, top, wx, wy, flash=False):
+                pp = np.where(pic > 0, 15, 0) if flash else pic
+                for r in range(pic.shape[0]):
+                    paste(ring_line((wy + top + r) & 255), wx - 256 + left, pp[r:r + 1], (pic > 0)[r:r + 1])
+            if cx:
+                cr_put(cz["cab"], *(int(v) for v in cz["cab_at"]), cx, 431, cfl)
+                if opp:
+                    cr_put(cz[f"op{opp}"], *(int(v) for v in cz[f"op{opp}_at"]), cx - 8, 431 - 24)
+            if bx:
+                cr_put(cz["ball"], *(int(v) for v in cz["ball_at"]), bx, bln)
     # (F7f) map 4's boss set (msx/boss4.asm): two groups ($22, its arm $23, claws $24, riders $1D v2) drawn by its job on
     # two alternating pages as map 2's van: the record of the page the play field's register shows (B4 = tc_slot + 64;
     # page 0's at B4 + 98, page 1's at B4 + 114; 8 bytes a group: the vehicle's x (0: none), its tracks' frame (bit 7:
@@ -1010,9 +1160,17 @@ def main(argv: list[str]) -> int:
         if 0 <= y < min(h, PLAY_H) and x_lo <= x < x_hi and stage[ln, mx] == gv:
             gn_alt[(y, x)] = (gv, bv)
     jk_boxes = []
-    if sol_sh is not None:                      # (maps 2-7: an object's cells being redrawn: unchecked)
-        if 0 < ram_b("cr_jk") <= len(sol[0]):
-            jk_boxes = [(c[0], c[1], 1, 1) for c in sol[1] if ram_b("cr_jk") - 1 in (c[2], c[3])]
+    if sol_sh is not None:                      # (maps 2-7, F5x: the cell under way only; under a box whose picture
+        jk_boxes = list(jk_skip)                # is not yet drawn again, the solids' cells there)
+        if jk_pend:
+            bx, by, bw, bh = jk_pend
+            for c in sol[1]:
+                if 16 * c[0] < bx + bw and bx < 16 * c[0] + 16 and 16 * c[1] < by + bh and by < 16 * c[1] + 16:
+                    x0, x1 = max(bx, 16 * c[0]), min(bx + bw, 16 * c[0] + 16)
+                    y0, y1 = max(by, 16 * c[1]), min(by + bh, 16 * c[1] + 16)
+                    for y in range(max(0, y0 - VIEW_Y), min(PLAY_H, y1 - VIEW_Y)):
+                        for x in range(max(x_lo, x0 - cam), min(x_hi, x1 - cam)):
+                            valid[y, x] = False
     elif "cr_jk" in lab and 0 < ram_b("cr_jk") <= len(boxes):   # (a stack's cells being redrawn: unchecked)
         jk_boxes = [boxes[ram_b("cr_jk") - 1]]
     for c0, r0, nc, nr in jk_boxes:
@@ -1023,9 +1181,13 @@ def main(argv: list[str]) -> int:
         if not busy:                            # dump: its rectangle unchecked)
             continue
         bmx, bpy, bw, bh = busy
-        for y in range(max(0, bpy - VIEW_Y), min(PLAY_H, bpy - VIEW_Y + bh)):
-            for x in range(max(x_lo, bmx - cam), min(x_hi, bmx - cam + bw)):
-                valid[y, x] = False
+        # (F8b7) on the vertical maps a box whose top lies above the view's first line (ring_line puts it 256 lines on)
+        # wraps into the view: its lines past the ring's end are the view's first ones (map 3's clamp pair, its
+        # frame 2's top 16 lines above the view: the job's last picture, drawn while ed_job is still 96, was checked)
+        for wrap in ((0, 256) if vert else (0,)):
+            for y in range(max(0, bpy - wrap - VIEW_Y), min(PLAY_H, bpy - wrap - VIEW_Y + bh)):
+                for x in range(max(x_lo, bmx - cam), min(x_hi, bmx - cam + bw)):
+                    valid[y, x] = False
 
     # ED-209 (msx/ed209.asm): its body, gun and smoke drawn into the play field at its drawn state (its
     # state from PREFIX.ramd, D000h-D6FFh: the object at tc_slot, ed209.asm's ex_* offsets); a flashing
@@ -1529,7 +1691,7 @@ def main(argv: list[str]) -> int:
 
         snotes['en'] += enemy_note
 
-    pic_bad = list(mover_bad) + pv_bad + split_bad   # (a picture the logic does not make, a set not the map's, a mover
+    pic_bad = list(mover_bad) + pv_bad + split_bad + sol_bad   # (a picture the logic does not make, a set not the map's, a mover
                                          # not at its slot's place)
     arcade_order = "r_place" in lab
     tiers = "p2_place" in lab                       # (cf2: characters first, the projectiles in two tiers)
@@ -1570,7 +1732,7 @@ def main(argv: list[str]) -> int:
         np.savez(prefix + "_cmp.npz", exp_idx=exp_idx, shown=shown, valid=valid, bad=bad)
     hb, note = check_hud(vram, regs, pal, ram, lab, v9958, F["hud"], ed_clear)
     bad[PLAY_H:PLAY_H + hb.shape[0]] |= hb
-    hud_note = ", " + note
+    hud_note = ", " + note + jk_note
     n = int(bad.sum())
     cover = float(valid[:PLAY_H].mean())    # (a picture checked over less than 60 % of the play field is
     g = ram_b("grade")                      # not called exact: a guard against the model's own holes)
@@ -1579,6 +1741,12 @@ def main(argv: list[str]) -> int:
     want = bytearray(grade_pal(plain, g)) if g < len(GRADES) else None
     if want is not None and talk_w is not None:     # (F7h6) the dialogue's letters: entry TK_W white
         want[2 * talk_w:2 * talk_w + 2] = b"\x77\x07"
+    crz = Path(F["bike"]).parent / "crane.npz"     # (F8c3) map 3's crane: entry 10 the fight's (msx/crane.asm cr_pal:
+    rd_d = rdq3.read_bytes() if rdq3.exists() else None   # (both in D000h-DFFFh: the dump's .ramd)
+    if want is not None and crz.exists() and rd_d and "vf_on" in lab and ram_b("st_map") == 3 \
+            and rd_d[lab["vf_on"] - 0xD000] and rd_d[lab["ED_PH"] - 0xD000] < 3:   # the pages on to the clear, ED_PH 3)
+        e = [int(v) for v in np.load(crz)["e10"]]
+        want[20:22] = grade_pal(bytes((e[0] << 4 | e[2], e[1])), g)
     pal_bad = want is None or bytes(pal) != bytes(want)
     pal_note = f", palette {'NOT ' if pal_bad else ''}grade {g + 1}"
     reg_bad = list(dict.fromkeys(pic_bad))  # (registers whose effect no pixel of the dump may show: the

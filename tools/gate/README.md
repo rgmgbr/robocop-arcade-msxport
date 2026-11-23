@@ -162,6 +162,16 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   +1.64 %. The time-scripted walks take other courses, so the speed, holds and stops rows drift. The cheat chain's one
   fault (the Expert) is a state line caught between st_round 7 and st_map 5 after round 6 (map 255, round 7): the
   sampler's race, not a third bonus round.
+  `ref_int8_omsx22.tsv`: INT8's build on main af9a9eb (the presses in the game, crate $A, map 3's clamps and the slab
+  block fix, map 2's bar behind the taker, the slab job waiting for a row job, x_sd_init in FAR19; game_a1.rom
+  ede2814bc1436589..., its cheat build f3c64f8ecb7a507b..., openMSX 22.0; build/archive/m2/int/int8.md, run
+  build/int8/gate), from a tree regenerated with make. Against ref_int6: every picture exact (61, 92, 20, 10, 8), the
+  front byte for byte. Same logic against INT6's build: the names q_taken and q_def moved (F8b2: q_pcam gone, q_def 16
+  bytes; on map 1 those addresses are MAPRAM's map 1 data, the same bytes in both builds), map 3 has solids since INT6
+  (sd_tab's map 3 entry was 0), maps 2 and 5 lost q_pcam; with map 1's moved names masked x_n1 is the same over all
+  1331 ticks and e_n1 parts at bm_on (tick 456), e_n2/x_n2 part at a known gate (343/354). The time-scripted walks part
+  2 px apart 25-31 s into map 1, so its speed, holds and stops rows compare other courses; map 3's holds grow with its
+  clamps (108-149 s: 368-434 ms against 251-301), map 2's with the bar redrawn in one burst (e_m2 317 ms at 54.7 s).
   `ref_f8s_omsx22.tsv`: the build of F8s on main's 7d5d6c3 (the sprite table's fix: RoboCop's rows off the plane take
   no entry; game_a1.rom e7534acdb749a282..., openMSX 22.0; build/archive/m2/f8/f8s.md, run build/f8s), from a tree
   regenerated with make. Against ref_int1: every picture exact; e_n1, x_n1 and e_n2 parted at bm_on only; speed, holds
@@ -419,7 +429,7 @@ them in the shell.
    and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
    glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_int6_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_int8_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference
@@ -518,6 +528,7 @@ tools/checkframe.py reads).
 
     python3 tools/gate/frames.py --labels "$ROMS/game_a1" --map 1 --index "$OUT/e_m1_dumps.txt" "$OUT/dumps/e_m1_0*.vram"
     python3 tools/gate/front.py --ref tools/gate/ref_test92.tsv --still 35.1,73 --run e_fr "$OUT"/dumps/e_fr_*.vram
+    python3 tools/gate/sprlines.py --labels "$ROMS/game_a1" "$OUT/dumps/e_m3_*.vram"
     python3 tools/gate/split.py --frames 2300 --map 2 "$OUT"/[excp]_m2_tl.txt
     python3 tools/gate/immscan.py "$OUT"/[excp]_m[235]_tl.txt
     python3 tools/gate/gap3.py --labels "$ROMS/game_a1" "$OUT"/[excp]_m[235]_tl.txt

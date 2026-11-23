@@ -13,7 +13,7 @@
 ;   $768A, but for type 7): msx/bullets.asm eb_fire gives every type EB_SPD (22's); this rescales the record it makes.
         include "main_labels.inc"
         org FAR_AT
-j_ff_init23: jp x_ff_init       ; (msx/solids.asm x_sd_init's end) the map's fighters
+j_ff_init23: jp x_ff_init       ; (msx/sdinit_far.asm x_sd_init's end) the map's fighters
 j_ff_tick23: jp x_ff_tick       ; (msx/solids.asm x_sd_tick) their tick and their pictures' requests
 j_pj_fire23: jp x_pj_fire       ; A = the direction, C = the type, HL = x, DE = y, B = the speed (before the Difficulty)
 j_ff_hook23: jp x_ff_hook       ; (F10b2: msx/scroll.asm sdh_ff, through fx_far) C = 40h + a fighter, DE -> its cell's words

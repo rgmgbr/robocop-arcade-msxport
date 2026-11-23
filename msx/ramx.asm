@@ -444,18 +444,15 @@ sdh_hit:
         bit 7,a
         jr z,sdh_two
         and 07Fh                ; a bar's cell i, f its frame: f <= i its background, f = i + 1 its foot,
-        ld b,a                  ; else its shaft
+        ld b,a                  ; else its shaft (F10b4: f - i clamped to 0-2, 4 bytes less)
         ld a,c
         sub b
-        jr z,sdh_t
-        jr c,sdh_bg
-        dec a
-        ld a,1
-        jr z,sdh_t
-        inc a
-        jr sdh_t
-sdh_bg:
+        jr nc,sdh_bp
         xor a
+sdh_bp:
+        cp 2
+        jr c,sdh_t
+        ld a,2
         jr sdh_t
 sdh_two:                        ; two objects: none 0, k1 1, k2 2, both 3
         call sd_mp
@@ -651,6 +648,6 @@ sdi_rix: ld ix,0
         ret
 sdi_k:  ld a,0                  ; (the object's index, its operand)
 
-        ds RAMX2_END-17-$, 0    ; (F7t1: 5 bytes; F7t1c: 4; F10b: 0, its last byte unused before) (msx/equ.inc: sd_rb, sd_wv, sd_tix, sd_thl, sd_tbc, sd_k1s, sd_s8,
-        ds 17, 0                ; mw_row, sd_bank, sd_cell, sd_nc, gp_y)
+        ds RAMX2_END-21-$, 0    ; (F7t1: 5 bytes; F7t1c: 4; F5x: 0; F10b: 0) (msx/equ.inc: sd_mrq, sd_jt, sd_mst, sd_mo, sd_rb,
+        ds 21, 0                ; sd_wv, sd_tix, sd_thl, sd_tbc, sd_k1s, sd_s8, mw_row, sd_bank, sd_cell, sd_nc, gp_y)
 x2_end:
