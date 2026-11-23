@@ -2423,7 +2423,9 @@ vqp1:
         ld (cmd_p+13),a
         inc a
         ld (cmd_p+9),a          ; (NX 256)
-        ld a,VIEW_Y
+        ld a,(cam_y)            ; (the view's first page line: map 3's view is the arcade's lines 48-247, st_viewy)
+        ld hl,st_viewy
+        add a,(hl)
         ld (cmd_p+2),a
         ld (cmd_p+6),a
         ld a,PLAY_H
