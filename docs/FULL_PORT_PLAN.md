@@ -6248,3 +6248,22 @@ uses. The branch is f8b6, at c2f7e40.
 - **A documented difference:** MAME's continue re-grips him for 35 ticks during its gun draw. The port has no gun draw
   (the user's decision), so the clamps die at once.
 - **F8b7 launched** for the lag. F5x2 was told of the slab fault, a likely cause of its map 3 box.
+
+**A read-only review of F5x (2026-11-23, the main thread).** A workflow of three readers ran, each finding checked by
+a skeptic. The result is build/archive/m2/f5/f5x_review.json.
+- **The Expert's map 3 box is an older fault,** from F8b's 47c5abc, and not F5x's (V).
+  - sb_job (far17.asm) starts the slabs' band job through bksc_h, which skips bk_scroll's rj_on test.
+  - A slab job started while a row job is under way copies the departing row's tiles over the new row's first
+    columns. The row job never redraws them.
+  - checkframe's model is right there.
+- **F5x's code:**
+  - sd_mst's bit 7 can leak to the next cell (rare);
+  - a bar's frame under the taker can show across two pictures.
+- **The checker:**
+  - xan_ask (kind-3 jobs) does not set sd_jt, so the job's age is stale;
+  - the cell skipped is cr_jc, though on side 0 the cell being written is cr_jc-1;
+  - the shake's shk_y is ignored on the vertical maps.
+- **Refuted:**
+  - the same race in the press's and the magnet's bands;
+  - lv_trim on the slabs' region.
+- All the findings went to F5x2.
