@@ -114,6 +114,10 @@ open play with the push, $12 three at a time, the mirrored stair flights, $15, t
   The push $FFB3C8 ($1DAFE) is ported nowhere (V, grep).
 - **Risks:** VDP pictures are behind him where the arcade's list 4 is in front (as map 4's claws, F7h1: look
   question 2); state 3's RAM on a scrolling map.
+- **Port (F8b5):** msx/far17.asm x_o13 (the type bank's tr_13, queue 3, blocks 3-4 of the slabs' five entries);
+  the pictures as 15 cells in the tile cache's row 7 (held on map 3), drawn by the slabs' job (its scratch x 50-209 of
+  page 3's 864-927, folded to 5 cells by 128 lines for the arm up); ST3 at MAPRAM + 0E0h. The push is applied at the
+  clamp's tick as his x before the tick's moves + the push (I: the order of the push and his move).
 
 ### 4.5 $11 v2 (V: obj_11 $8D02, msx/solids.asm sd_bar)
 - **Map 3's bar (V):** v2 grows to frame 5 (80 px, not v1's 96); its top is at y 417, 1 px off the 16-px grid (I: not confirmed by verification; v2's last frame 5 is V by main_68k.sym obj_11 $8D02).

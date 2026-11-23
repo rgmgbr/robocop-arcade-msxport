@@ -1643,6 +1643,13 @@ spawned just before her, under one trigger (obj_spawn, REA).
     arm up); palette 12; v2 shows v1's frames mirrored;
   - MAME (map 3): both raised their arms and closed in (v1 439 to 507 in 117 ticks); v2 was punched to
     death (28 to 0 in steps of 4, RoboCop holding weapon 0); sound $19 45 times.
+  - (F8b5, REA) gripping, a clamp's x is his x - T (v1) or + T (v2), T = $1DAFA[windows won] = 16, 21, 28, set at
+    once as a whole-pixel speed; the push ($1DB32, $1DB5A) is read by `player_move_by` ($182BA): a nonzero
+    $FFB3C8 replaces his x step (whole pixels), $FFB3C9 his y step; $3ABE clears it with its neighbours. `obj_13`:
+    v1 closed with v2 closed sets $FFB3C6 bit 1; bit 5 set: v1 takes 64 (`obj_damage`), v2 takes 64 and clears
+    bit 5; no partner then: bit 1 cleared; a dead clamp with bit 1 set clears it and asks his state 0. Boxes
+    ($D334 = $CCD0 for $13, words, the count less one first): frame 1 (12, -8, 8, 8), (-28, -16, 8, 16), (-44, -32,
+    8, 16), (-52, -48, 8, 16); frame 2 (0, -40, 4, 40).
 - **$1A, the car-lift press** (`obj_1a` $903C, `draw_1a` $9156; map 4 (807, 671) v1 and (919, 671)
   v2; palette 10, +$28 4, energy 1):
   - set-up: +$19 1, +$29 1, frame 1, its gantry's anchor and its bottom (+$38, +$3A = x, y + 80);
