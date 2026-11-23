@@ -12,7 +12,7 @@ colours: each arcade colour goes to the nearest of map 4's palette (m27/stage4.p
 usage: msxmagnet.py SET MAINCPU FRAME_PAL FRAME_PALX STAGE4 OUT [SNAPS TRACE]
   STAGE4 the scenery's prefix (build/conv/m27/stage4: .pal, .png); SNAPS a folder of MAME walk snapshots
   (tools/mamewalk.lua snap/tNNNNN.png) and TRACE its trace.txt, for the preview's arcade side.
-Writes OUT/magnet.npz (magnet: 16 x 32 palette indices, 0 transparent; chain: 16 x 16 indices; phases: the four
+Writes OUT/magnetpic.inc (the pictures msx/magvdp.asm loads), OUT/magnet.npz (magnet: 16 x 32 palette indices, 0 transparent; chain: 16 x 16 indices; phases: the four
 chain cells over the sky, cell 0), OUT/magnet.txt (the colour map) and OUT/magnet.png (the preview: the arcade's
 pictures from MAME beside the MSX's model at the same heights, then the four chain phases).
 """
@@ -100,6 +100,13 @@ def main(argv: list[str]) -> int:
         cell = np.roll(chain, p, axis=0)
         phases.append(np.where(cell[..., None] > 0, mpal[cell], sky))
     np.savez(out / "magnet.npz", magnet=magnet, chain=chain, phases=np.array(phases, np.uint8), left=left, top=top)
+    def nib(rows) -> list[str]:
+        return ["        db " + ", ".join(f"0{int(r[i]) << 4 | int(r[i + 1]):02X}h" for i in range(0, len(r), 2))
+                for r in rows]
+    inc = ["; map 4's magnet $21 (tools/msxmagnet.py; msx/magvdp.asm x_mv_load into page 3): the magnet, 16 rows of 32 px",
+           "; from (x + MGP_LEFT, y - 15), then the chain's cell, 16 rows of 16 px (its row 0 at the chain's top line)",
+           f"MGP_LEFT:  equ {int(left)}", "mgp_mag:"] + nib(magnet) + ["mgp_chn:"] + nib(chain) + ["mgp_end:"]
+    (out / "magnetpic.inc").write_text("\n".join(inc) + "\n")
     lines = [f"$21 frame 1: {w} x {h}, left {left}, top {top}; {len(cols)} arcade colours -> MSX entries "
              f"{sorted({k for k, _ in near})}"]
     for c, (k, d) in zip(cols, near):
