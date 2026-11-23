@@ -6779,3 +6779,18 @@ The branch is int9, at 9722577.
 A read-only study workflow was launched: the shot (the rotated up shot, with a preview) and the chainsaw thug (his
 scale against the arcade, his drawing, the cause of the colour loss, with a preview), each checked by a skeptic. The fix
 steps follow CR1 (the crash), after the user has seen the previews.
+
+**F10c2 ENDED in part, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f10/f10c2.md; about
+135 tool uses. The branch is f10c2, at 161751b (in F10c's clone; bundle build/archive/m2/f10/f10c2.bundle).
+- **Option (b) is the default (M5_CAP 2), but it never shows two at once.** The street slot is never free on map 5's
+  crowd, so it plays as (a). Two at once needs a third sprite slot in the fixed code (I). INT9 freed 224 B there,
+  not yet in main.
+- **The troopers cost 11-19 %,** mostly in budget.asm (6.3-8.8 % of the samples).
+  - m5j (the crowd), (b): Expert 16.12/12.71, HB-F1XDJ 18.88/14.25 ticks a second, against the arcade's 14-15.
+  - Of the 26: Expert 10 came (6 late), 8 dropped, 8 never came.
+- **Pictures:**
+  - m5t is exact;
+  - m5j is 139/149 and 123/128, not attributed (a 1-px bullet, a solid lag, an 18x13 patch).
+- **Sprite lines:** no character over 8. The losses are the ITEM marker's bottom row, the lowest tier.
+- **$0F is in on map 5.**
+- **Next:** F10c3 (the third slot, budget.asm's cost, m5j's pictures), after CR1's merge and the pace design.
