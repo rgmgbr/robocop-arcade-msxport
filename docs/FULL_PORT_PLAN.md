@@ -6394,3 +6394,26 @@ uses. The branch is f10b3, at dadf4d4.
 - **Same logic:** map 3 on the Expert (tick 225) and map 4 on the HB-F1XDJ (tick 123) part on the presses' and the
   page-x bytes. VDP timing is a guess, not proven.
 - **The merge** needs F5x3's FAR6 move first. **F10b4** (the pace, and the proof of the partings) follows F5x3's merge.
+
+**F5x3 MERGED (af9a9eb, 2026-11-23, the main thread).** The report is build/archive/m2/f5/f5x3.md; about 130 tool
+uses.
+- **What reached main:**
+  - F5x: map 2's bar behind the taker;
+  - F5x2: map 3's slab job waits for a row job, and the review's fixes;
+  - F5x3: x_sd_init moved whole from FAR6 to FAR19 (sdinit_far.asm, run once a map).
+- **The room:** FAR6 has 305 B free, FAR19 is 3,809 B, and FAR17 has 53 B left.
+- **The checks (V):**
+  - map 3's walks and F8b7's clamp runs are exact on both machines;
+  - map 2 is exact but for e_m2 at 54.2 s;
+  - map 5 is exact;
+  - make test: 138 OK.
+- **Same logic:** map 3's slab job bytes and map 4's press band (PMB+2) are masked by map (trram's `?NAME=V`).
+- **Open:** e_m2 at 54.2 s, 2 px of olive inside the taker's outline. It goes to INT8.
+- **INT8 launched,** with the lane's priority:
+  - a regenerated tree;
+  - the gate against ref_int6, judged on an SP copy (INT7's was read from evicted files);
+  - the 2 px;
+  - the press ride;
+  - fresh boots;
+  - ref_int8;
+  - test124's candidate.
