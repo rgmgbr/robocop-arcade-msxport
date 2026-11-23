@@ -4,7 +4,8 @@
 # A word is: NAME (every byte named by that label: its own and those after it up to the next label);
 # PREFIX* (the labels that start so); NAME+* (the bytes after the label's own); @A..B (the addresses
 # from A to B, both in: sums of labels and numbers, a label at least); @A..B?NAME (that range only
-# while the byte at NAME is 0 in a run: it counts once NAME is set in both). Every name must be a label
+# while the byte at NAME is 0 in a run: it counts once NAME is set in both); @A..B?NAME=V (F5x3: that range
+# only while the byte at NAME is V in either run). Every name must be a label
 # of the ROM: a mask that names none is an error (a label that was renamed would unmask silently).
 
 # (F6) the texts between the rounds' record pointer: the blob RTX's layout (RTX_BONUS and its glyphs) moves them
@@ -183,10 +184,23 @@ x_end+*
 @H_BLK+SDO_DF..H_BLK+SDO_DF+9
 @PAL_RAM+614..PAL_RAM+627
 @PV_END..PV_END
-# (b5) map 2's scenery pieces in front of the sprites (msx/pieces.asm, PAL_RAM + SDR_PC, maps 2-7): the sets' masks'
-# keys, the view's pieces and the pass's work bytes: a picture's state, no logic reads them. By numbers (SDR_PC 628,
-# PC_LEN 140): b4h's ROMs have no such labels
-@PAL_RAM+628..PAL_RAM+767?st_one
+# (b5) map 2's scenery pieces in front of the sprites (msx/pieces.asm PCR, PAL_RAM + SDR_PC, maps 2-7): the sets' masks'
+# keys, the view's pieces and the pass's work bytes: a picture's state, no logic reads them (only msx/pieces.asm names
+# PCR). (INT5) By label: F7t2a3 moved them to CB44h (SDR_PC 580, PC_LEN 140), and b4h's numbers (628-767) had left
+# PCR+0..47 (the keys, the masked slots) compared since; their order follows the scan's timing (a record a slot later),
+# so map 2's and map 3's replays failed there from ROOM1 to INT5 (F8b2's finding as well)
+@PCR..PCR+PC_LEN-1?st_one
+# (INT5) the drum's job box (msx/drumvdp.asm df_tick: DFL_JX to DFL_JW, the box wanted at the job's start, none where
+# another VDP object's picture lies): its place follows the VDP's jobs, not the logic (F8b2's finding on maps 2 and 4)
+@DFR+DFL_JX..DFR+DFL_JW?st_one
+# (F8b4) the drum's box wanted (msx/solids.asm df_want: DFL_NX to DFL_NS): its columns are those the page holds
+# (d_base on the V9938, col_lo and col_hi on the V9958, masked above), so it follows the page builds' timing; only
+# msx/drum6.asm's copy into the job's box reads it (map 4's HB-F1XDJ replays parted at DFR+9 and +12, F8b3)
+@DFR+DFL_NX..DFR+DFL_NS?st_one
+# (F8b4) the drum's picture in VRAM and its tile slots held (DFL_PIC, DFL_HOLD): set by its job's start and freed once
+# its picture is off the pages (msx/drumvdp.asm df_hold, df_free), read only by its picture's load (msx/drum6.asm) and
+# its job; with the box above masked, map 4's HB-F1XDJ replay differed here at tick 134, then parted at bm_on (140)
+@DFR+DFL_PIC..DFR+DFL_HOLD?st_one
 # (b6) map 2's record count st_sn (68 -> 78: the van's ten children, records 68-77 of tools/spawnlist.py VAN_CHILDREN,
 # taken by msx/van.asm only): the list's length, on purpose; the walk itself (sp_idx) stays compared
 st_sn
@@ -194,3 +208,26 @@ st_sn
 # (F7j5) the rifle's tip's state and place (msx/far10.asm x_tip10): set again each picture before its writers read them
 # (r_tip and t_place: ck_arm+1, ck_arm+2, free bytes until F7j5)
 @ck_arm+1..ck_arm+2
+# (F5x3) map 3's slabs' VDP job (msx/far17.asm, SBR = LF_RAM on map 3): the pictures drawn and wanted (SB_D, SB_W),
+# the job's state and its unions (SBJ, SBU), the cells drawn (SB_E) and the temporaries (SBT), SBR+5 to SBR+97. Only
+# the job's routines read them (sb_job and its steps, sb_done, sb_eset, sb_shrink, sb_region, sb_b2b; sbt_w keeps a
+# moved entry's SB_W till the job's end), so they follow when the job runs, as ed_job does: F5x2's sb_job wait for a
+# row job (rj_on) parted main 4e1c860's map 3 replay on them at tick 229 (Expert), the job's gates (GC_CMD, DFD)
+# differing just before. The blocks' en_on (SBR+0..4) stays compared. The region is other code's on other maps
+# (map 4's presses and magnets, the front, the bonus rounds): masked on map 3 only. So are the region the job writes
+# for the other VDP objects' jobs from them (sb_region: LVD + 0-4 and LV_ANY; lv_obst's box, LVD + 13-17), which only
+# those jobs read (the drum's df_meet, sd_meet, the field objects' wait): the same replay parted on LVD at tick 230.
+@LF_RAM+5..LF_RAM+97?st_map=3
+@LVD..LVD+4?st_map=3
+@LVD+13..LVD+17?st_map=3
+@LV_ANY..LV_ANY?st_map=3
+# (F10b4) and the lift's picture's line and its cache's origin (LVD+10, +11: msx/liftvdp.asm lj6 at its job's end,
+# msx/vscroll_far.asm's ring trim with the ring's top): the HB-F1XDJ's map 3 replay of main 1c413e0 on F10b4's builds
+# parted there alone (ticks 228, 261); masked, it parts at the known gates after (sl_blk, the camera's y).
+@LVD+10..LVD+11?st_map=3
+# (F5x3) map 4's presses' band and the magnets' job (PMB = MGJ, msx/press_ram.inc, msx/magvdp.asm: the band's lines,
+# columns, the step's phase and counters), read and written only by the VDP's code (msx/pressvdp.asm, msx/press16.asm's
+# bands, msx/magvdp.asm): the HB-F1XDJ's map 4 replay of main 4e1c860 on F5x's build parted on PMB+2 alone at tick
+# 123, the drum's job (DFD, DFR) and the command log differing the tick before. Masked on map 4 only (the lifts' slots).
+@PMB..PMB+7?st_map=4
+

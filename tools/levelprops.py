@@ -39,12 +39,17 @@ pieces that overlap, the first is in front (MXC06 draws its list backwards).
   more each) and the pickups (types 0, 1: weapon 1, weapon 2, 8 px under their crate) are objects;
   none of these is drawn into the layers (the engine draws them over the map's cells from its start).
 - The scenery pieces of maps 2-7 (SCENERY_STAGES; F5's b5, MAP2_TRUTH.md 4.2, SC-01/02): the spawn list's
-  rubble ($0B) and railings ($0A), the frame their variant, drawn into both layers at their places (the arcade
-  draws them with sprites in its draw list 4, in front of every sprite). The engine keeps them in front of the
+  rubble ($0B) and railings ($0A), the frame their variant & $7F, drawn into both layers at their places (the
+  arcade draws them with sprites in its draw list 4, in front of every sprite). A variant's bit 7 mirrors the
+  piece (draw_scenery $8C90 sets the facing +$14: map 3's stair flights v133, frame 5 mirrored; map 5's v135),
+  drawn as obj_draw draws a left-facing object (tools/enemy_frames.py entries). The engine keeps them in front of the
   sprites by masking the sprites' patterns where a piece is opaque (msx/pieces.asm): the optional <pieces> file
   holds each piece's opaque pixels, "piece x0 y0 wb h HEX" lines (world x of the first column, a multiple of
   8; world y of the first row; bytes a row; rows; the rows' bits, bit 7 the leftmost pixel), for
   tools/mkrom.py and tools/checkframe.py.
+- The still scenery behind the sprites (BACK_STAGES; F8a): map 3's girder rail $15 (draw_big $84FA, one frame,
+  palette 1; its record's +$28 is 1, the draw list behind RoboCop: docs/dossiers/F8_map3.md 4.2), drawn into both
+  layers at its place with no opaque pixels written to <pieces>: the sprites pass in front of it, as the arcade's.
 - Two layers: <out>.png for the V9938, <out>58.png for the V9958 (each with its _anim files). On
   the V9958 a prop may be drawn further right (the user's choice, 2026-11-08: stage 1's car 8
   pixels on). At its place the car's light, a 7 x 4-pixel spot at its left end (world x 256-262,
@@ -79,9 +84,11 @@ PROPS = {   # stage: (type, x, y as the spawn list places it; its animated piece
 CAR = 0x19                  # the police car: its light the piece 7, frames 1-4, 4 ticks each, 8 px on
 CAR_STAGES = (2, 3, 4, 5)   # the other maps that open with it, at their spawn list's first $19 record
 CRATE_STAGES = (1,)         # the stages whose crates are drawn into the layers
-SOLID_STAGES = (2, 4)      # maps 2-7: their solids by object and cell (F5's b4b; map 4: F7a)
+SOLID_STAGES = (2, 3, 4, 5)  # maps 2-7: their solids by object and cell (F5's b4b; map 4: F7a; map 5: F10a; map 3: F8b)
 SCENERY = (0x0A, 0x0B)      # the railings and the rubble (obj_scenery $8C88: the frame is the variant)
-SCENERY_STAGES = (2,)       # the maps whose scenery pieces are drawn into the layers (F5's b5)
+SCENERY_STAGES = (2, 3, 5)  # the maps whose scenery pieces are drawn into the layers (F5's b5; map 3: F8a; map 5: F10a)
+BACKS = (0x15,)             # the still scenery behind the sprites, drawn into the tiles (obj_scenery, draw_big)
+BACK_STAGES = (3,)          # the maps whose BACKS are drawn into the layers (map 3's girder rail: F8a)
 BAR = 0x11                  # the bar that drops (obj_11 $8D02): frame k a cell more each
 BAR_POINTS = 0x0400         # a bar destroyed: 400 points (MAP2_TRUTH.md 4.10)
 PRESS = 0x1A                # (F7t2a) map 4's car-lift presses (obj_1a $903C): their gantries ($3A100, drawn by
@@ -89,37 +96,50 @@ PRESS_GANTRY = 0x3A100      # draw_1a at x and the spawn y + 80); F7t2a2: each p
 PRESS_STAGES = (4,)         # its cells' present state (gone with the press, as the arcade's), its ground box ($381)
 ANIM = 0x1B                 # (F7t1) the animated scenery (obj_1b $918A, REA): its variant's four frames from
 ANIM_FIRST = (0, 1, 5, 9, 13)   # $91EA's first one, 5 ticks each (+$1C 4 to 0); no hits, no ground, no sound
-ANIM_STAGES = (4,)          # the maps whose $1B records are solids of kind 3 (map 4's rollers; map 5's dial
-                            # comes with its map, F10)
+ANIM_STAGES = (4, 5)        # the maps whose $1B records are solids of kind 3 (map 4's rollers; map 5's dial
+                            # and lamps, F10a)
+TURRET = 0x1F               # (F10b) the fixed fighters, one solid of kind 5 for all of a map's (msx/far23.asm): the
+SPIKE = 0x17                # wall turret (obj_1f $12A36: frames 1-7, one 16 x 16 cell at (x - 7, y - 15)) and the
+FIGHTERS = (TURRET, SPIKE)  # floor spike (obj_17 $8DCE: frame f its column's top 16f lines with its lowest row on y,
+FIGHTER_STAGES = (5, 6, 7)  # five cells, the lowest at (x - 7, y - 15)); each cell's pictures: the map's own, then
+FIGHTER_FRAMES = {TURRET: 7, SPIKE: 5}  # a run, one a state above the cell's place in the column (msx/ramx.asm
+FIGHTER_CELLS = {TURRET: 1, SPIKE: 5}   # sd_hook: state s, place j: s <= j the map's tile, else run[s - j - 1])
 
 
 def scenery(prog: bytes, stage: int) -> list:
-    """A map's scenery pieces ($0A, $0B records of its spawn list): [(record, type, frame, x, y)]."""
+    """A map's scenery pieces ($0A, $0B records of its spawn list): [(record, type, frame, x, y, mirrored)]."""
     if stage not in SCENERY_STAGES:
         return []
     at = struct.unpack_from(">I", prog, SPAWN_TABLE + 4 * (stage - 1))[0]
     out = []
     for i, r in enumerate(records(prog, at)):
         if r["type"] in SCENERY:
-            if r["variant"] & 0x80:
-                raise SystemExit(f"stage {stage} record {i}: a mirrored scenery piece (none expected)")
-            out.append((i, r["type"], r["variant"], *r["spawn"]))
+            out.append((i, r["type"], r["variant"] & 0x7F, *r["spawn"], bool(r["variant"] & 0x80)))
     return out
+
+
+def backs(prog: bytes, stage: int) -> list:
+    """A map's still scenery behind the sprites (BACKS records of its spawn list): [(record, type, frame, x, y)]."""
+    if stage not in BACK_STAGES:
+        return []
+    at = struct.unpack_from(">I", prog, SPAWN_TABLE + 4 * (stage - 1))[0]
+    return [(i, r["type"], r["variant"] & 0x7F, *r["spawn"]) for i, r in enumerate(records(prog, at))
+            if r["type"] in BACKS]
 
 
 def front_lines(prog, cells, arc, stage, width, height) -> list:
     """Each scenery piece's opaque pixels: "piece x0 y0 wb h HEX" (see the module's text)."""
     lines = []
-    for rec, typ, frame, x, y in scenery(prog, stage):
+    for rec, typ, frame, x, y, mir in scenery(prog, stage):
         one = np.zeros((height, width, 4), np.uint8)
-        draw(one, prog, cells, arc, typ, frame, x, y, lambda i: True)
+        draw(one, prog, cells, arc, typ, frame, x, y, lambda i: True, facing=mir)
         ys, xs = np.nonzero(one[..., 3])
         x0, y0 = (xs.min() // 8) * 8, ys.min()
         wb, h = (xs.max() - x0) // 8 + 1, ys.max() - y0 + 1
         bits = (one[y0:y0 + h, x0:x0 + 8 * wb, 3] > 0).astype(np.uint8)
         rows = np.packbits(bits, axis=1)
         lines.append(f"piece {x0 + WORLD_X0} {y0 + WORLD_Y0} {wb} {h} {rows.tobytes().hex()}")
-        print(f"stage {stage}: record {rec} ${typ:02X}.{frame} at {x},{y}: opaque {int(bits.sum())} px in "
+        print(f"stage {stage}: record {rec} ${typ:02X}.{frame}{' mirrored' if mir else ''} at {x},{y}: opaque {int(bits.sum())} px in "
               f"x {x0 + WORLD_X0}-{x0 + WORLD_X0 + 8 * wb - 1}, y {y0 + WORLD_Y0}-{y0 + WORLD_Y0 + h - 1}")
     return lines
 
@@ -144,9 +164,9 @@ def props_of(prog: bytes, stage: int) -> list:
 
 
 def draw(layer: np.ndarray, prog: bytes, cells: np.ndarray, arc: np.ndarray, typ: int, frame: int,
-         x: int, y: int, keep, x0: int = WORLD_X0, y0: int = WORLD_Y0) -> None:
+         x: int, y: int, keep, x0: int = WORLD_X0, y0: int = WORLD_Y0, facing: bool = False) -> None:
     """The pieces of a frame that keep(index) takes, into an RGBA layer whose top left corner is world
-    (x0, y0) (256, 256 by default)."""
+    (x0, y0) (256, 256 by default); facing: mirrored, as obj_draw draws a left-facing object (+$14 bit 0)."""
     pcs = pieces(prog, frame_set(prog, typ)[frame - 1])
     h, w = layer.shape[:2]
     for i in reversed(range(len(pcs))):     # the first piece in front: drawn last
@@ -155,7 +175,7 @@ def draw(layer: np.ndarray, prog: bytes, cells: np.ndarray, arc: np.ndarray, typ
             continue
         if (pc[0] >> 9) & 3:
             raise SystemExit(f"type {typ:02x}: a wide piece (drawn one at a time here)")
-        r = render(entries([pc], False), cells)
+        r = render(entries([pc], facing), cells)
         if r is None:
             continue
         pens, pals, left, top = r
@@ -280,6 +300,9 @@ def solid_objects(prog: bytes, stage: int) -> list:
     anims = anim_records(prog, stage)
     if anims:                                       # (F7t1) one object of kind 3 for all of them (SD_MAX:
         objs.append([ANIM, anims[0][0], anims[0][1], 0, 0, 3])  # their frames change together)
+    if fighter_records(prog, stage):                # (F10b) the fixed fighters: one object of kind 5 (no ground, no
+        f0 = fighter_records(prog, stage)[0]        # state of its own: msx/far23.asm keeps each fighter's)
+        objs.append([TURRET, f0["spawn"][0], f0["spawn"][1], 0, 0, 5])
     if stage in PRESS_STAGES:                       # (F7t2a2) the presses, kind 4: x, the spawn y (msx/press.asm
         for r in records(prog, at):                 # moves their ground box; their cells hold the gantry)
             if r["type"] == PRESS:
@@ -296,6 +319,49 @@ def gantry(lay, prog, cells, arc, x, y, x0, y0) -> None:
         if 0 <= yy < lay.shape[0] and 0 <= xx < lay.shape[1]:
             lay[yy, xx, :3] = arc[256 + 16 * int(pals[v, u]) + int(pens[v, u])]
             lay[yy, xx, 3] = 255
+
+
+FF_LINES: list = []         # (F10b) solid_cells' fixed fighters, for the .txt
+
+
+def fighter_records(prog: bytes, stage: int) -> list:
+    """(F10b) The map's $1F and $17 records in the list's order (spawnlist.records' dicts)."""
+    if stage not in FIGHTER_STAGES:
+        return []
+    at = struct.unpack_from(">I", prog, SPAWN_TABLE + 4 * (stage - 1))[0]
+    return [r for r in records(prog, at) if r["type"] in FIGHTERS]
+
+
+def fighter_cells(prog, cells, arc, stage) -> tuple:
+    """(F10b) The fixed fighters ("ff i type variant x y trigger-x trigger-y energy" lines) and their cells
+    [(col, row, i, [the map's own (empty), run...])]: a turret's run its frames 1-7, a spike cell's at place j (0
+    the lowest) its pictures in frames j + 1 to 5 (empty in frames 1 to j: checked)."""
+    ffl, out = [], []
+    for i, r in enumerate(fighter_records(prog, stage)):
+        t, (x, y) = r["type"], r["spawn"]
+        ffl.append(f"ff {i} {t} {r['variant']} {x} {y} {r['trigger'][0]} {r['trigger'][1]} {r['rest'][3]}")
+        c0, r0 = (x - 7 - WORLD_X0) // 16, (y - 15 - WORLD_Y0) // 16
+        if (x - 7 - WORLD_X0) % 16 or (y - 15 - WORLD_Y0) % 16:
+            raise SystemExit(f"stage {stage}: fighter {i} (type {t:02x}) at ({x}, {y}) off the 16-px grid")
+        nc, nf = FIGHTER_CELLS[t], FIGHTER_FRAMES[t]
+        x0, y0 = WORLD_X0 + 16 * c0, WORLD_Y0 + 16 * (r0 - nc + 1)
+        frames = []
+        for f in range(1, nf + 1):
+            lay = np.zeros((16 * nc, 16, 4), np.uint8)
+            draw(lay, prog, cells, arc, t, f, x, y, lambda k: True, x0, y0)
+            probe = np.zeros((16 * nc + 64, 80, 4), np.uint8)
+            draw(probe, prog, cells, arc, t, f, x, y, lambda k: True, x0 - 32, y0 - 32)
+            if np.count_nonzero(probe[..., 3]) != np.count_nonzero(lay[..., 3]):
+                raise SystemExit(f"stage {stage}: fighter {i} (type {t:02x}) frame {f} outside its cells")
+            frames.append(lay)
+        for j in range(nc):                         # place j: the cell nc - 1 - j rows from the column's top
+            band = slice(16 * (nc - 1 - j), 16 * (nc - j))
+            for f in range(1, j + 1):
+                if frames[f - 1][band, :, 3].any():
+                    raise SystemExit(f"stage {stage}: fighter {i} frame {f} in its cell {j} (the rule wants it empty)")
+            run = [frames[f - 1][band] for f in range(j + 1, nf + 1)]
+            out.append((c0, r0 - j, i, [np.zeros((16, 16, 4), np.uint8)] + run))
+    return ffl, out
 
 
 def anim_records(prog: bytes, stage: int) -> list:
@@ -326,16 +392,29 @@ def solid_cells(prog, cells, arc, stage):
                 anim_frame(lay, prog, cells, arc, stage, k, 0, 0)
         elif kind == 4:                             # (F7t2a2) a press's gantry at x and the spawn y + 80
             gantry(lay, prog, cells, arc, x, y + 80, 0, 0)
+        elif kind == 5:                             # (F10b) the fixed fighters: their cells from fighter_cells
+            pass
         else:
             draw_solid(lay, prog, cells, arc, t, x, y, 0, 0)
         pics.append(lay)
     cover = {}
     for k, lay in enumerate(pics):
         ys, xs = np.nonzero(lay[..., 3])
+        if not len(xs):
+            continue
         for c in range((xs.min() - WORLD_X0) // 16, (xs.max() - WORLD_X0) // 16 + 1):
             for r in range((ys.min() - WORLD_Y0) // 16, (ys.max() - WORLD_Y0) // 16 + 1):
                 if lay[WORLD_Y0 + 16 * r:WORLD_Y0 + 16 * r + 16, WORLD_X0 + 16 * c:WORLD_X0 + 16 * c + 16, 3].any():
                     cover.setdefault((r, c), []).append(k)
+    for (r, c), ks in cover.items():                # (F10a) a cell under three objects (map 5's crate 7 at x 864
+        if len(ks) > 2:                             # spills its right edge, one pixel column, into the cell of
+            def npx(k):                             # crate 8 and its pickup): a crate's spill of at most 16
+                return int(np.count_nonzero(pics[k][WORLD_Y0 + 16 * r:WORLD_Y0 + 16 * r + 16,
+                                                     WORLD_X0 + 16 * c:WORLD_X0 + 16 * c + 16, 3]))
+            k = min((k for k in ks if objs[k][5] == 0), key=npx, default=None)   # pixels is left out there
+            if k is not None and npx(k) <= 16:      # (the engine's cells take two objects)
+                print(f"stage {stage}: map cell {c},{r}: object {k}'s {npx(k)} pixels left out (three objects)")
+                ks.remove(k)
     out = []
     for (r, c), ks in sorted(cover.items()):
         if len(ks) > 2 or (len(ks) == 2 and {2, 3} & {objs[ks[0]][5], objs[ks[1]][5]}):
@@ -373,6 +452,16 @@ def solid_cells(prog, cells, arc, stage):
         else:
             out.append((c, r, ks[0], ks[1], [np.zeros((16, 16, 4), np.uint8), part(ks[0]), part(ks[1]),
                                              over(ks[0], ks[1])]))
+    kf = next((k for k, o in enumerate(objs) if o[5] == 5), None)
+    if kf is not None:                              # (F10b) the fixed fighters' cells: k2 64 + the fighter
+        ffl, fcs = fighter_cells(prog, cells, arc, stage)
+        taken = {(c, r) for c, r, *_ in out}
+        for c, r, i, ps in fcs:
+            if (c, r) in taken:
+                raise SystemExit(f"stage {stage}: map cell {c},{r} under a solid and fighter {i}")
+            out.append((c, r, kf, 64 + i, ps))
+        out.sort(key=lambda e: (e[1], e[0]))
+        FF_LINES[:] = ffl
     print(f"stage {stage}: {len(objs)} solid objects over {len(out)} map cells "
           f"({sum(1 for o in out if o[3] >= 0)} under two)")
     return objs, out
@@ -401,8 +490,11 @@ def layer_for(prog, cells, arc, stage, width, height, v58):
               f"animated in map cells {c0}-{c1}, {r0}-{r1}: frames {frames}, {ticks} ticks each")
     if len(anims) > 1:
         raise SystemExit("one animated prop a stage for now")
-    for _, typ, frame, x, y in scenery(prog, stage):       # the rubble and the railings, at their places
-        draw(layer, prog, cells, arc, typ, frame, x, y, lambda i: True)     # in both layers
+    for rec, typ, frame, x, y in backs(prog, stage):       # the girder rail, behind the sprites
+        draw(layer, prog, cells, arc, typ, frame, x, y, lambda i: True)
+        print(f"stage {stage}: record {rec} ${typ:02X}.{frame} at {x},{y} into the tiles, behind the sprites")
+    for _, typ, frame, x, y, mir in scenery(prog, stage):  # the rubble and the railings, at their places
+        draw(layer, prog, cells, arc, typ, frame, x, y, lambda i: True, facing=mir)     # in both layers
     for x, crates in stacks(prog, stage) if stage in CRATE_STAGES else []:   # the crates, all present
         for y, t, _ in crates:                                                # (the map's first state)
             draw_solid(layer, prog, cells, arc, t, x, y)
@@ -439,6 +531,7 @@ def main(argv: list[str]) -> int:
         objs, scs = solid_cells(prog, cells, arc, stage)
         lines = ["obj " + " ".join(str(v) for v in o) for o in objs]
         lines += [f"cell {c} {r} {k1} {k2} {len(ps)}" for c, r, k1, k2, ps in scs]
+        lines += FF_LINES                       # (F10b) the fixed fighters' records
         Image.fromarray(np.concatenate([p for *_, ps in scs for p in ps]), "RGBA").save(
             base.with_name(base.stem + "_solids.png"))
         base.with_name(base.stem + "_solids.txt").write_text("\n".join(lines) + "\n")

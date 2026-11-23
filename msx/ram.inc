@@ -151,6 +151,9 @@ FILM_T:     equ MAPRAM+318      ;   the VBL count its time has reached
 NZ_ADR:     equ MAPRAM+320      ; msx/far3.asm: the static's noise written so far (page 2, a word),
 NZ_RND:     equ MAPRAM+322      ;   its generator (a word, never 0)
 FR_PEND:    equ MAPRAM+324      ; a sound to start when the effect playing ends (fr_wait; 0: none)
+FR_PQN:     equ MAPRAM+325      ; (F13c) a palette write queued for the next VBL (msx/far3.asm fr_pq, fisr_rom): its
+FR_PQI:     equ MAPRAM+326      ;   bytes (0: none, set last), its first entry, the bytes (32 at most)
+FR_PQB:     equ MAPRAM+327
 shots:     equ VARS+200        ; 3 shots ($FFB286): aim (FFh: free), x (fraction, word), y (the same), age
 SHOT_LEN:  equ 8
 NSHOTS:    equ 3               ; weapon 0: three on screen at most ($185E2)
@@ -301,15 +304,15 @@ en_land:   equ en_svf+1        ; in the air at the last tick's end (+$47)
 SL_LEN:     equ en_land+1-en_on
 ; (F7j) map 4's queues' state, in RAMX's padding before f10c (msx/ramx.asm, zeroed at each map's start; msx/far10.asm
 ; x_q_push10): the rifle sniper's record + 1 to come at once into the street slot (q_pri) and once taken (q_taken); the
-; street's records waiting beyond its queue's SP_WAIT (q_ndef, the bitmap q_def by index, records 0-63); the street
-; slot's actor the sniper displaced (q_park, its block whole; its en_on 0: none) and the camera then (q_pcam)
-q_dat:     equ qx_push-13-SL_LEN
+; street's records waiting beyond its queue's SP_WAIT (q_ndef, the bitmap q_def by index, records 0-127: F8b2, map 3
+; has 117); the street slot's actor the sniper displaced (q_park, its block whole, its en_x then relative to the camera,
+; F8b2: q_pcam's 2 bytes went to q_def; its en_on 0: none)
+q_dat:     equ qx_push-19-SL_LEN
 q_pri:     equ q_dat
 q_taken:   equ q_dat+1
 q_ndef:    equ q_dat+2
 q_def:     equ q_dat+3
-q_pcam:    equ q_dat+11
-q_park:    equ q_dat+13
+q_park:    equ q_dat+19
 SL_X:       equ en_x-en_on
 SL_Y:       equ en_y-en_on
 sl_blk:    equ en_land+1       ; 2 x SL_LEN: the slots' logic
@@ -460,6 +463,27 @@ LVD:       equ LF_RAM+98       ; C162h (F7b, msx/liftvdp.asm): the lift's pictur
 CG2:       equ LF_RAM+84       ; C154h (M6a2, msx/cagevdp.asm): map 6's second cage block in lift slot 6 (map 6 has 6
                                ;   lifts; map 7's seventh needs another place): LVD's +0-+4, +10-+12 at the same offsets
                                ;   (the block not in LVD: msx/cagevdp.asm swaps them), +13 cg_off (M6c: the drawer stops)
+; (F10b) the fixed fighters of maps 5-7 (msx/far23.asm: the turrets $1F, the spikes $17). (F10b2) In the row table's
+; tail, MAPRAM + 128 on: map_load's table takes a word a row, and a map with fighters has 64 rows at most
+; (tools/mkrom.py checks; map 5 16, map 6 64), so maps 6 and 7 keep their lifts' slots (F10b had them in map 5's
+; unused lift slots). Written only on a map with fighters (msx/solids.asm sd_init's ff_init); in the dumps' .ram8
+; (tools/openmsx_game.tcl rg_dump; tools/checkframe.py reads FF_SH there).
+FF_MAX:    equ 13              ; fighters a map at most here (map 5: 10 turrets, 3 spikes; tools/mkrom.py checks)
+FF_RAM:    equ MAPRAM+128
+FF_MP:     equ FF_RAM          ; FF_MAX x 2 bytes, interleaved: each fighter's state in the map's words (msx/scroll.asm
+FF_SH:     equ FF_MP+1         ;   sdh_ff, msx/far23.asm x_ff_hook: its frame, 0 none), then the state its cells show
+FF_STEP:   equ 2               ;   on the pages (FF_SH: msx/solids.asm sdf_m2 compares the two: one page's bytes)
+FF_JOB:    equ FF_MP+2*FF_MAX  ; 1: the solids' job draws FF_MP's states (msx/solids.asm x_sd_feed),
+FF_K:      equ FF_JOB+1        ;   the fighters' solid (kind 5: its index),
+FF_COOL:   equ FF_K+1          ;   ticks to the spikes' next touch,
+FF_REC:    equ FF_COOL+1       ;   word: the fighter's record in ff_tab (msx/far23.asm, while its tick runs),
+FF_S:      equ FF_REC+2        ;   FF_MAX x FF_LEN: each fighter's logic (msx/far23.asm FS_*)
+FF_LEN:    equ 5
+        if (FF_S+FF_MAX*FF_LEN > MAPRAM+256) | ((FF_MP+2*FF_MAX-1)/256-FF_MP/256)
+        error "msx/ram.inc: the fixed fighters past the row table's tail, or FF_MP across a page"
+        endif
+MG_WANT:   equ LVD+12          ; (F7t1h, map 4) the magnets' want this tick (msx/magvdp.asm mv_want1 sets it, x_mv_tick
+                               ;   clears it; FAR5's mg_late5 tests it): LVD's unused +12, zeroed at the map's start
 PAL_RAM:   equ MAPRAM+0900h    ; maps 2-7: the map's palette under the three grades (x_map_set; 96 bytes of
                                ;   docs/F5_DESIGN.md 1.3's C900h-CBFFh)
 HUD:       equ VARS+1024       ; E400h-E47Fh: the HUD (tools/msxhud.py's cells, HUD_* places)
@@ -634,7 +658,7 @@ VF_DN:     equ 8                ;   from the page shown before the van's flip (v
 vf_dn:     equ tc_slot+64+209   ;   the rectangles in VF_DL (VF_DN at most: the last one grows to hold more)
 VN_WO:     equ VN_PS+3          ;   (b6b) the street slot's passenger: the ticks left of its way out (msx/van.asm x_vb_run)
 AR_ST:     equ VN_PS+2          ; (F7h4) map 4's end, the arrest (msx/far12.asm), in the boss set's RAM (B4+202, 0 from
-                                ;   msx/boss4.asm b4_init): its state, 0 not begun (msx/boss4.asm bt_on: the clear's tick)
+                                ;   msx/boss4.asm b4_init): its state, 0 not begun (msx/boss4.asm hs_on: the clear's tick)
 AR_AN:     equ VN_PS+4          ;   B4+204: $29's frame count (a frame every 5 ticks)
 AR_TD:     equ VN_PS+5          ;   B4+205: the dialogue's steps done (talk_type's ticks)
 AR_T0:     equ VN_PS+6          ;   B4+206, word: clr_vt at the dialogue's start
@@ -645,12 +669,16 @@ VN_ME:     equ VN_MK+4          ;   sprite plane (word: the van's x + 65 - the p
 VN_MKL:    equ VN_MK+6          ;   right), the mask on (1) or off (0); VN+160-199 free before VN_PS (msx/van.asm's check)
 VN_MKR:    equ VN_MK+7
 VN_MON:    equ VN_MK+8
-ST3:       equ tc_slot+64+184   ; (F7f) RoboCop's state 3 (msx/st3.asm; map 4's boss fight, msx/boss4.asm B4's RAM): windows
+ST3:       equ MAPRAM+0E0h      ; (F7f; F8b5 out of the tile cache's RAM, for map 3's open play: MAPRAM's row table
+                                ;   ends at MAPRAM + 2 x st_rows, 96 bytes on map 3, 64 on map 4) RoboCop's state 3
+                                ;   (msx/st3.asm; map 4's claws, map 3's clamps): windows
 ST3_W:     equ ST3              ;   won ($FFB254), the window's ticks ($FFB255), its presses ($FFB256), the presses it needs
 ST3_T:     equ ST3+1            ;   ($FFB259), his escape ($FFB3C6 bit 5)
 ST3_P:     equ ST3+2
 ST3_N:     equ ST3+3
 ST3_E:     equ ST3+4
+CL_G:      equ ST3+5            ; (F8b5) map 3: the clamps grip him ($FFB3C6 bit 1; msx/far17.asm x_o13)
+CL_P:      equ ST3+6            ; (F8b6) map 3: the clamps' push for his next tick ($FFB3C8's byte; msx/far17.asm x_sb_tick)
 tc_ref:    equ tc_tile+2*TC_SLOTS ; TC_SLOTS: the clock's reference bits
 tc_hand:   equ tc_ref+TC_SLOTS ; the clock's hand
 fo_cur:    equ tc_hand+1       ; field.asm: the object whose job runs,
@@ -903,15 +931,42 @@ PC_NB1:    equ 101
 PC_VIEW:   equ 102             ;   PC_VMAX pieces in the view, 7 bytes each (msx/pieces.asm PV_*),
 PC_VMAX:   equ 5               ;   (tools/mkrom.py checks that no view holds more)
 PC_XB1:    equ PC_VIEW+7*PC_VMAX ; (word)
-PC_LEN:    equ PC_XB1+2
+PC_DROP:   equ PC_XB1+2        ;   (F8a6) pq_own: a slot dropped (its index + 1; 0 none)
+PC_LEN:    equ PC_DROP+1
 PC_T0:     equ PC_RP           ; (pq_view's limits, words, over a row's bytes)
 PC_T1:     equ PC_RP+2
 PC_T2:     equ PC_RP+4
 PC_T3:     equ PC_RP+6
 PC_T4:     equ PC_RP+8
-        if (H_BLK+SDO_DF+10 > MAPRAM+512) | (PAL_RAM+SDR_PC+PC_LEN > BITREV) | (H_BLK < LVD+21) | (SDO_ST < SL_LEN) | (PAL_RAM+SDR_RIX+96 > PAL_RAM)
+        if (H_BLK+SDO_DF+10 > MAPRAM+512) | (PAL_RAM+SDR_PC+PC_LEN > BITREV) | (H_BLK < LVD+22) | (SDO_ST < SL_LEN) | (PAL_RAM+SDR_RIX+96 > PAL_RAM)
         error "msx/ram.inc: the solids' state past C1FFh, or their tables past BITREV"
         endif
+; (F13b) BEST PLAYERS, kept from power-on (msx/far15.asm): in the BIOS's KBUF (F41Fh-F55Ch, BASIC's crunch buffer; no
+; BASIC runs once the cartridge has started, and no BIOS routine the game calls uses it), above restart's clear
+; (C000h-F37Fh). msx/far15.asm bt_valid checks its signature and sum at each use: random power-on RAM, or a BIOS that
+; wrote it, gives the ROM's defaults.
+BT_RAM:    equ 0F41Fh
+hs_tab:    equ BT_RAM          ; the arcade's $FF8ED8: 10 records of 16 bytes, rank 1 first: name 8, score 4 (BCD, highest
+                               ; first), RD a word (the map, $FFB218; 8: "AL"), the play time's minutes and seconds (BCD)
+hs_sig:    equ BT_RAM+160      ; BT_SIG (a word) when valid, then the 160 bytes' sum (a word)
+hs_sum:    equ BT_RAM+162
+hs_on:     equ BT_RAM+164      ; 1: the play time runs (msx/sound.asm bt_vbl, at every VBL)
+hs_acc:    equ BT_RAM+165      ; the arcade's frame's fraction x 65536 (a word; F13c: 8.8 till then)
+hs_sec:    equ BT_RAM+167      ; the play time ($FFB21C, $FFB21B): seconds, minutes, BCD (hs_sec first: one word)
+hs_min:    equ BT_RAM+168
+hs_rank:   equ BT_RAM+169      ; the new record's rank (0-9), for the entry after restart
+hs_rd:     equ BT_RAM+170      ; its RD
+hs_fr:     equ BT_RAM+171      ; (F13c) the arcade's frames into the second (0-57)
+BT_END:    equ BT_RAM+172
+; (HF1) the pieces' frame (msx/pieces.asm x_pc_mask, PF_LEN 115 bytes: PC_BUFP), KBUF's last 115 bytes: F8a2's frame of
+; 115 bytes on the stack broke the 32 bytes' rule under STK_DEEP (b5c's 303 + 58 = 361). x_pc_mask runs once a picture
+; from main's, never from an interrupt, and writes the frame before it reads it; maps 2-7's overlay (CBD0h-CBFFh before
+; BITREV) holds 48 bytes only. KBUF (BASIC's crunch buffer) is used by no BIOS routine the game calls (F13b above)
+PC_FRM:    equ 0F55Dh-115
+        if BT_END > PC_FRM
+        error "msx/ram.inc: BEST PLAYERS past KBUF (PC_FRM)"
+        endif
+
 ; The stack (msx/equ.inc STK_TOP, F5's b4c): from restart on under the interrupt routine, CE52h-CFCEh. Up to
 ; b4c it began at F380h, over these variables: its deepest calls (the HB-F1XDJ's BIOS interrupt routine in
 ; a set-up's IM 1, under col_now's tile loads: 92 bytes) wrote F324h-F327h, the hold's last four bytes.
@@ -947,6 +1002,11 @@ PC_T4:     equ PC_RP+8
 ; (CHEAT=1) from map 4's first tick to map 3, painted at map 4's first tick and read before the restart's clear, no
 ; write under CE98h before it (build/archive/m2/f7/f7h5.md). Main's d7a5b59 went to 381 and hung (the FS-A1GT, tick
 ; 2082): not a deeper call chain, but FFh written into ISR8_AT's routine, whose RST 38h nested every interrupt
+; HF1 (F8a2's 115-byte frame of the pieces' pass had stayed on the stack: b5c's path then about 361 bytes, under the
+; 32 bytes' rule; the frame now at PC_FRM, KBUF): 279 bytes on the HB-F1XDJ, 283 on the Expert (lowest byte written
+; CEB8h, CEB4h), map 2's walk right with attacks from round 2 and map 3's up-right walk from round 5, 60 s each, painted
+; at play + 1 s, the pass seen running (PC_BUFP F4EAh); F7h2's 311 (map 4) stays the deepest measured
+; (build/archive/m2/hf/hf1.md)
 STK_DEEP:  equ 311
         if (rf_ld+1 > 0F380h) | (cmd_bh-last_cmd-18) | (STK_TOP-STK_DEEP-32 < PCM_ISR+PCM_ISR_MAX) | ((w2_col&255)+32 > 256)
         error "msx/ram.inc: the variables past F37Fh (PV_END), last_cmd .. cmd_bh not 19 bytes, under 32 bytes between the stack's deepest (STK_TOP - STK_DEEP) and PCM_ISR's routine, or w2_col across a page"

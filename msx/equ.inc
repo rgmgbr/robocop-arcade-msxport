@@ -64,6 +64,15 @@ CG_SW:     equ 40
 CG_SH:     equ 112
 CG_ROWS:   equ 80              ; the picture's rows (row 0 at the lift's y - CG_DY) and columns (column 0 at x - 15)
 CG_DY:     equ 79
+PM_JOB:    equ 80              ; (F7t3b) map 4's presses' moving parts (msx/pressvdp.asm), their job (ed_job 80 on), in
+PM_SX:     equ 80              ;   page 3 before the boss point: the scratch x 80-159 of 896-927 (80 x 32), the
+PM_SY:     equ 896             ;   platform's halves x 160-199 of 896-911 and 912-927, a rod's column x 200-215 of
+PM_PX:     equ 160             ;   896-918 (rows 9-31: the cap, then the rod), a post's three cells x 160-207 of
+PM_PY:     equ 896             ;   864-879 (msx/far16.asm loads them at the map's start: tools/msxpress.py's
+PM_CX:     equ 200             ;   presspic.inc). Left for the magnets: x 208-215 of 864-895, x 160-215 of 880-895,
+PM_CY:     equ 896             ;   x 200-215 of 919-927, x 216-255 of 920-927, x 252-255 of 856-919
+PM_OX:     equ 160
+PM_OY:     equ 864
 HUD_Y:     equ VIEW_Y+PLAY_H   ; the strip's page lines (234-245, in pages 0 and 1): 3 black lines (the
                                ; split's writes), the glyphs on 3-10 (tools/msxhud.py), a black line
 SPLIT_R19: equ VIEW_Y+PLAY_H-2 ; R#19: FH at the end of display line 198, the split (isr_rom)
@@ -143,14 +152,14 @@ sdc_feed:  equ RAMX_END+13
 sdc_w2:    equ RAMX_END+17     ;   (shot_new's weapon 2)
 sdc_w2d:   equ RAMX_END+21     ;   (rs_shots' end, w2_on: F5's b4c) weapon 2's shot's two sprites
 sdc_wallj: equ RAMX_END+25
-mw_row:    equ RAMX2_END-8     ;   its variables, the overlay's last bytes (maps 2-7 only): map_word's row,
-sd_bank:   equ RAMX2_END-7     ;   the solids' blob's bank (tools/mkrom.py sd_tab) and its cells' address at
-sd_cell:   equ RAMX2_END-6     ;   8000h (a word), their count, pg_cell's y (a word)
-sd_nc:     equ RAMX2_END-4
-gp_y:      equ RAMX2_END-3
-sd_s8:     equ RAMX2_END-9     ;   msx/solids.asm's job's temporaries (FAR6: not on the stack): the bank at
-sd_k1s:    equ RAMX2_END-10    ;   8000h, k1's state, BC and HL (words)
-sd_tbc:    equ RAMX2_END-12
+mw_row:    equ RAMX2_END-7     ;   its variables, the overlay's last bytes (maps 2-7 only): map_word's row,
+sd_bank:   equ RAMX2_END-6     ;   the solids' blob's bank (tools/mkrom.py sd_tab) and its cells' address at
+sd_cell:   equ RAMX2_END-5     ;   8000h (a word), their count, pg_cell's y (a word)
+sd_nc:     equ RAMX2_END-3
+gp_y:      equ RAMX2_END-2
+sd_s8:     equ RAMX2_END-8     ;   msx/solids.asm's job's temporaries (FAR6: not on the stack): the bank at
+sd_k1s:    equ RAMX2_END-9    ;   8000h, k1's state, BC and HL (words)
+sd_tbc:    equ RAMX2_END-11
 PRS:       equ 0C100h+2*14     ; (F7t2a) map 4's two presses (msx/solids.asm x_prs_tick): LF_RAM + 2 x LF_LEN, the
                                ;   lift slots its one lift leaves free (cleared by x_lift_init at the map's start):
 PR_X:      equ 1               ;   state (0 not spawned, 1 down, 2 up, 3 waiting, 4 dying, 5 gone), x, y (words),
@@ -164,10 +173,15 @@ PR_O:      equ 10              ;   (F7t2a2) its solid's index (msx/solids.asm: k
 PR_LEN:    equ 11
 r_gh:      equ PRS+2*PR_LEN    ;   (msx/pground_far.asm, map 4 only) the ground he stands on's high byte ($FFB254's:
                                ;   3 a press's box, ground_objects' $381; else 0)
-sd_thl:    equ RAMX2_END-14
-sd_tix:    equ RAMX2_END-16    ;   (x_sd_tick's object, a word)
-sd_rb:     equ RAMX2_END-18    ;   (F7t1c) the animated scenery's burst: 0 none, 1 its dry pass, 2 its real pass (msx/solids.asm sdf_go)
-sd_wv:     equ RAMX2_END-17    ;   (b4g) vbl_count's low byte when the redraw last held a cell (feed_step's fs0)
+sd_thl:    equ RAMX2_END-13
+sd_tix:    equ RAMX2_END-15    ;   (x_sd_tick's object, a word)
+sd_rb:     equ RAMX2_END-17    ;   (F7t1c) the animated scenery's burst: 0 none, 1 its dry pass, 2 its real pass (msx/solids.asm sdf_go)
+sd_wv:     equ RAMX2_END-16    ;   (b4g) vbl_count's low byte when the redraw last held a cell (feed_step's fs0)
+sd_mo:     equ RAMX2_END-18    ;   (F5x) 1: sd_meet found the mover's box drawn the only thing over the cell (msx/mcell_far.asm),
+sd_mst:    equ RAMX2_END-19    ;   the cell's work under it (bit 7 its part in the mover's cache, bits 0-2 the next strip),
+sd_jt:     equ RAMX2_END-20    ;   cr_tk at the redraw job's start (tools/checkframe.py: the job's age; the dumps' .ramx)
+sd_mrq:    equ RAMX2_END-21    ;   1: a cell's part went into the mover's cache, its picture not yet asked again (msx/bikevdp.asm
+                               ;   bk_tick starts its job and clears it, on maps 2-7 only: map 1's words lie here)
 BITREV:    equ 0CC00h          ; maps 2-7: each byte's bits reversed (x_game_init), for outm32
 LDT_HI:    equ RAMX_AT/256-1   ; maps 2-7: ldtab's page (C200h, MAPRAM+512: each byte's nibbles swapped,
                                ; x_game_init), the VDP line loader's table (msx/bikevdp.asm ld_mir; a page
@@ -182,6 +196,7 @@ en_passf:  equ FAR_AT+12       ; (cf4c, robo_sprites) the places of the slots' r
 sw_prepf:  equ FAR_AT+15       ; (robo_sprites) a split's indices, table A's pass
 sw_nextf:  equ FAR_AT+18       ; (robo_sprites) a split's next pass
 satf:      equ FAR_AT+21       ; (cf4c, robo_sprites) a pass's attribute table (msx/swfar.asm x_sat)
+bm_tickf:  equ FAR_AT+24       ; (F7t3g, msx/far16.asm x_edt16) msx/boom.asm bm_tick: a request taken before the grenades
 front:     equ FAR_AT          ; (msx/far3.asm, FAR3_BANK) the attract, the title and the start; then
 map_end_far: equ FAR_AT+3      ;   (the tick, a map without its boss yet: msx/frame.asm map_end) its end;
 cheat_keys: equ FAR_AT+6       ;   (a cheat build, the tick: msx/far3.asm's third slot) F5 and F4;
@@ -201,8 +216,32 @@ bn_fgnext: equ FAR_AT+39       ;   (F6, msx/far9.asm's end) fg_next: the round a
 rs_clr:    equ FAR_AT+42       ;   (restart, msx/game.asm) its clear of the game's RAM (F7s3: room)
 vr_need2:  equ FAR_AT+45       ;   (M6a2, msx/vscroll_far.asm x_vr_need) NZ while a row job runs or the view wants a row
 bn_entry:  equ FAR_AT          ; msx/far9.asm's (FAR9_BANK, F6): the shooting bonus round (restart's mode 3)
+bt_over:   equ FAR_AT          ; msx/far15.asm's (FAR15_BANK, F13b): BEST PLAYERS live, each through kb_map: GAME
+bt_end:    equ FAR_AT+3        ;   OVER's end (msx/far2.asm fg_over) and the ending's (msx/far13.asm nd_after): the
+bt_start:  equ FAR_AT+6        ;   record, then restart; a game's start (msx/far3.asm fr_go): the play time from 0;
+bt_rows:   equ FAR_AT+9        ;   the attract's rows (msx/far3.asm bp_screen); the name entry (msx/far3.asm x_front,
+bt_entry:  equ FAR_AT+12       ;   the front's mode 4)
 nd_entry:  equ FAR_AT          ; msx/far13.asm's (FAR13_BANK, F13a): the ending (round 10, mode 3 via msx/far9.asm)
+sb_load17: equ FAR_AT          ; msx/far17.asm's (FAR17_BANK, F8b: map 3): the slabs' pictures at the map's start, a
+sb_new17:  equ FAR_AT+3        ;   slab's record (msx/far6.asm x_ty_queue), their tick (msx/drumvdp.asm bk_tick_d), their
+sb_tick17: equ FAR_AT+6        ;   job's step (msx/liftvdp.asm lv_step)
+sb_step17: equ FAR_AT+9
+o13_17:    equ FAR_AT+12       ;   (F8b5) the clamp pair's tick (msx/far6.asm tr_13's o13_tick)
+SB_JOB:    equ 96              ; (F8b) map 3's slabs' job (ed_job 96)
+pm_load16: equ FAR_AT          ; msx/far16.asm's (FAR16_BANK, F7t3b): the presses' pictures into page 3 (map 4's start)
+pm_need16: equ FAR_AT+3        ;   (F7t3c, msx/press16.asm from msx/pressvdp.asm) what a press wants, its job's bands
+pm_band16: equ FAR_AT+6
+pm_bmc16:  equ FAR_AT+9        ;   (F7t3e) a band into the crates' explosion's cache, its job step back
+pm_bmr16:  equ FAR_AT+12
+edt16:     equ FAR_AT+15       ;   (F7t3g) msx/ed209.asm x_ed_tick's first steps, the explosion before the grenades
+pm_bmo16:  equ FAR_AT+18       ;   (F7t3h) the explosion's picture over a press's band
+bmq16:     equ FAR_AT+21       ;   (F7t3h) msx/boom.asm bm_tick's request: not while a grenade's end is pending
 mg_tick:   equ FAR_AT          ; msx/far14.asm's (FAR14_BANK, F7t1e): map 4's magnets (msx/magnet.asm; lab 85 only)
+mv_step14: equ FAR_AT+3        ;   (F7t1f, msx/magvdp.asm) their picture's job's step, its want after the presses',
+mv_tick14: equ FAR_AT+6        ;   their pictures' load at the map's start, a solid's cell under them (sd_meet)
+mv_load14: equ FAR_AT+9
+mv_meet14: equ FAR_AT+12
+MG_JOB:    equ 88              ; (F7t1f) map 4's magnets' job (ed_job; FAR5's lv_step sends it to FAR14)
 pc_mask:   equ FAR_AT          ; msx/far7.asm's (FAR7_BANK, F5's b5): map 2's scenery pieces (msx/pieces.asm):
 pc_init:   equ FAR_AT+3        ;   (main's picture) the masks of the set being written; (x_game_init) none held;
 bk2_ai:    equ FAR_AT+6        ;   (b5b, msx/isr.asm bk_ai_x) the motorcycle's tick in maps 2-7 (msx/bike2.asm)
@@ -217,14 +256,21 @@ ar_tick:   equ FAR_AT          ; msx/far12.asm's (FAR12_BANK, F7h4): map 4's end
 prs12:     equ FAR_AT+6        ; (F7t2a) map 4's presses' tick (msx/press.asm, from msx/far10.asm x_prs10)
 st3_12:    equ FAR_AT+9        ; (F7t2a2: FAR10's room) RoboCop's state 3 (msx/st3.asm; msx/far10.asm j_st3_10 through kb_map)
 vqm12:     equ FAR_AT+12       ; (F7t2a2) the boss set's movers dropped (msx/vqm10.asm; msx/far10.asm j_vqm10, f12go)
+bmf12:     equ FAR_AT+15       ; (F7t3g) msx/press.asm bm_first, from msx/far16.asm x_edt16 (every map)
 ar_29:     equ FAR_AT+3        ;   $29's own tick (F7h6: msx/enemies.asm en_step through msx/far11.asm j_van_wo)
+e25_init:  equ FAR_AT+9        ; msx/far22.asm's (FAR22_BANK, F12b0): $25 spawned (F12b: from $27's action 2); tools/mkrom.py
+                               ;   checks every j_ entry of a far bank against this file (F8c6: main's build stopped there)
 bk_tick5:  equ FAR_AT          ; msx/far5.asm's (FAR5_BANK, the engine bank, room r1): the motorcycle's
 bk_clear5: equ FAR_AT+3        ;   VDP picture (msx/bikevdp.asm): its tick, its clear, its job's step
 bk_feed5:  equ FAR_AT+6        ;   (through msx/isr.asm bk_tick_w, bk_clear_w, bk_feed_w);
-x5_copy:   equ FAR_AT+9        ;   (M6a2) its helpers for msx/cagevdp.asm (FAR21, through msx/isr.asm fx_far): vm_copy,
-x5_bksc:   equ FAR_AT+12       ;   bksc_h, bp_skip (E = the rectangle's first line, C its lines) and bp_out
-x5_bpskip: equ FAR_AT+15
-x5_bpout:  equ FAR_AT+18
+pm_tick5:  equ FAR_AT+9        ;   (F7t3c) map 4's presses' tick (msx/pressvdp.asm) from msx/press.asm pm_early (FAR12)
+lv_page5:  equ FAR_AT+12       ;   (F7t1f) for map 4's magnets (msx/magvdp.asm, FAR14, through fx_far): the page's map
+lv_obst5:  equ FAR_AT+15       ;   x (msx/liftvdp.asm lv_page), what stands over a job's box (lv_obst), the scroll's
+bksc_h5:   equ FAR_AT+18       ;   work first (msx/bikevdp.asm bksc_h), a job's end (bp_out); (F8b) map 3's slabs'
+bp_out5:   equ FAR_AT+21       ;   job (msx/far17.asm) takes lv_obst5, bksc_h5, bp_out5 and vm_copy5
+vm_copy5:  equ FAR_AT+24
+x5_bpskip: equ FAR_AT+27       ;   (M6a2) bp_skip with the rectangle's first line in E, for maps 6-7's cage (msx/cagevdp.asm,
+                               ;   FAR21, which also takes bksc_h5, bp_out5 and vm_copy5)
                                ;   (ROOM1: the play-field objects' job and the ITEM marker went to FAR18)
 ty_init:   equ FAR_AT          ; msx/far6.asm's (FAR6_BANK, the type bank, F5a's a7; a map's st_xbank names
 ty_queue:  equ FAR_AT+3        ;   its type bank, and a later one keeps these offsets): ty_init, the map's
@@ -238,8 +284,9 @@ ty_pts:    equ FAR_AT+24
 ty_o1:     equ FAR_AT+27       ;   F5's b1, type $01 on map 2's rules (o1_new): its doorway and the van's
 ty_o1s:    equ FAR_AT+30       ;   riders (msx/obj01.asm o1_x), its first action at its spawn (en_spawn), the
 ty_o1k:    equ FAR_AT+33       ;   kneel (action 7)
-sd_init6:  equ FAR_AT+36       ; msx/solids.asm's (in FAR6, F5's b4b): maps 2-7's solids at the map's start,
-sd_tick6:  equ FAR_AT+39       ;   each tick, the redraw job, the knock-back's wall (msx/ramx.asm's stubs)
+                               ; FAR_AT+36: spare (F5x3: the solids' set-up went to FAR19, sd_init19)
+sd_tick6:  equ FAR_AT+39       ; msx/solids.asm's (in FAR6, F5's b4b): maps 2-7's solids each tick,
+                               ;   the redraw job, the knock-back's wall (msx/ramx.asm's stubs)
 sd_feed6:  equ FAR_AT+42
 sd_wallj6: equ FAR_AT+45
 sd_w2new6: equ FAR_AT+48
@@ -314,6 +361,17 @@ cg_load:   equ FAR_AT          ; msx/far21.asm's (FAR21_BANK, M6a2: map 6's), th
 cg_tick:   equ FAR_AT+3        ;   picture and blocks at the map's start (msx/pvload_far.asm lv_load), its tick and its
 cg_step:   equ FAR_AT+6        ;   job's steps (msx/liftvdp.asm lv_tick, lv_step: the first lift's look 1), the lifts'
 cg_trim:   equ FAR_AT+9        ;   boxes drawn against a row job (msx/vscroll_far.asm lv_trim: every map, C = the row)
+mb19:      equ FAR_AT+21       ;   (F5x, msx/mcell_far.asm) a solid's cell under the mover's box drawn: sd_meet's last test
+mc19:      equ FAR_AT+24       ;   (msx/far10.asm) and its commands (msx/solids.asm sdf_free)
+sd_init19: equ FAR_AT+27       ;   (F5x3, msx/sdinit_far.asm) maps 2-7's solids at the map's start (FAR6's until F5x3)
+ff_init23: equ FAR_AT          ; msx/far23.asm's (FAR23_BANK, F10b): map 5's fixed fighters (the turrets $1F, the spikes
+ff_tick23: equ FAR_AT+3        ;   $17) set up, their tick, and a projectile at a speed of its type (pj_fire23: A the
+pj_fire23: equ FAR_AT+6        ;   direction, C the type, HL x, DE y, B the speed before the Difficulty's)
+ff_hook23: equ FAR_AT+9        ;   (F10b2) msx/ramx.asm sd_hook's fighter cell: its tile (msx/scroll.asm sdh_ff's stub)
+ff_job23:  equ FAR_AT+12       ;   (F10b4) the fighters' solid's job (msx/solids.asm sdf_go, through fx_far)
+fc_ys24:   equ FAR_AT          ; msx/far24.asm's (FAR24_BANK, F7t2c): the clear's shutter over the sprites shown
+fc_hide24: equ FAR_AT+3        ;   (msx/far2.asm fx_close's stubs through msx/isr.asm fx_far)
+fc_nospr24: equ FAR_AT+6       ;   (HF1) msx/far2.asm fx_nospr's: both sets' and table B's sprites hidden
 SW_RAM:    equ 0D0B0h          ; (cf4b) the switch's interrupt routine (msx/isrfar.asm sw_isr_rom), the Z80's,
 SW_GAP:    equ 4               ;   after the split's and cmd_stopg's copies; its turns from S#1's read to R#5
 SB_ROWS:   equ 43              ; (cf4b) sat_buf's rows (msx/ram.inc: 173 bytes): his, the enemies', tiers 1, 2

@@ -73,6 +73,8 @@ prt1:
         ld ix,PRS
         call spr_one
         ld ix,PRS+PR_LEN
+        call spr_one
+        jp pm_early             ; (F7t3c)
 spr_one:                        ; IX -> a press: its tick, then its solid's ground box from where it leaves it
         push ix
         call sd_press
@@ -105,7 +107,20 @@ spr_sol:                        ; (F7t2a2) its solid (kind 4): the ground box (0
         ld (iy+SO_Y+1),h
         ld (iy+SO_GH),4
         ret
-sps_gone:
+sps_gone:                       ; (F7t3f) the gantry's "without" tiles only once the moving part is off the
+        push ix                 ; pages (PMS's columns 0: pm_need16's gone job, which draws the "with" tiles over
+        pop hl                  ; every cell drawn): the cells' job (sd_show) copies only the cells whose tile
+        ld de,-PRS              ; changes, so the platform drawn in the open middle (rows 41-46) stayed after the
+        add hl,de               ; kill; and until then the gantry stays in front of what is drawn
+        ld a,l
+        or a
+        ld hl,PMS+2
+        jr z,spg1
+        ld hl,PMS+7
+spg1:
+        ld a,(hl)
+        or a
+        jr nz,sps_none
         ld hl,H_BLK+SDO_ST
         ld b,0
         add hl,bc
@@ -378,3 +393,111 @@ spr_waits:                      ; $9146 (v0, v1) and $914E (v2) by the index
 spr_booms:                      ; $528A: the explosions' (dx, dy)
         db 16, -32, -16, -32, 32, 16, -32, 16
 
+; --- (F7t3c) the press first when its picture lags: the grenades' tick (msx/gren.asm gn_tick, ed_tick's) runs before
+; msx/pressvdp.asm pm_tick (bk_tick_d) and takes the tick's VDP job each tick a grenade moves, so the press's picture
+; stood still through a grenade's whole flight (F7t3b's HB-F1XDJ run: 20 ticks, 25 px off), and the Expert never drew
+; press 0 at all. Now a standing press not drawn yet, or drawn PM_LAG px or more from its y, asks for its job here,
+; before the grenades (pm_tick through fx_far: it takes the job
+; only when none runs, and keeps its own rules: what stands over the region, the scroll's work first); under PM_LAG
+; the grenades go first, as before
+PM_LAG:    equ 8
+pm_early:                       ; (F7t3g) a standing press PM_FAR px or more behind (or none of it drawn) first, then
+        ld b,PM_FAR             ; the explosion kept waiting (bm_first), then a press PM_LAG px behind or gone with
+        call pml_two            ; cells drawn: the explosion's steps had kept press 1 17-30 px behind for 4 ticks
+        jr nz,pml_go            ; (the C-BIOS MSX2+, F7t3g's R runs: PRESS NOT AT ITS PLACE)
+        call bm_first           ; (F7t3f)
+        ld b,PM_LAG
+        call pml_two
+        ret z
+pml_go:
+        ld a,FAR5_BANK
+        ld hl,pm_tick5
+        jp fx_far
+PM_FAR:    equ 12
+pml_two:                        ; B = the px: NZ when either press asks (pml_one)
+        ld ix,PRS
+        ld hl,PMS
+        call pml_one
+        ret nz
+        ld ix,PRS+PR_LEN
+        ld hl,PMS+5
+pml_one:                        ; IX -> a press, HL -> its picture's state (PMS), B = the px: NZ when it stands (states
+        ld a,(ix+0)             ; 1-4), none of it drawn, or drawn B px or more from its y; (F7t3f) or gone (5) with
+        cp 5                    ; cells drawn: its gone job before the grenades' (they took every tick's job while
+        jr nz,pml0              ; one flew, and their boxes lay over the region: the press stayed after the kill);
+        ld a,b                  ; (F7t3g) the gone job not before the explosion (B = PM_LAG only)
+        cp PM_LAG
+        jr nz,pml_no
+        inc hl
+        inc hl
+        ld a,(hl)
+        or a
+        ret
+pml0:
+        dec a
+        cp 4
+        jr nc,pml_no
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        inc hl
+        ld a,(hl)
+        or a
+        jr z,pml_yes            ; (none drawn yet: the grenades' jobs kept the Expert from ever drawing press 0)
+        ld l,(ix+PR_Y)
+        ld h,(ix+PR_Y+1)
+        or a
+        sbc hl,de
+        jr nc,pml1
+        ex de,hl                ; (its y above the y drawn: the distance)
+        ld hl,0
+        or a
+        sbc hl,de
+pml1:
+        ld e,b
+        ld d,0
+        or a
+        sbc hl,de
+        sbc a,a                 ; (FFh: under PM_LAG)
+        inc a
+        ret
+pml_no:
+        xor a
+        ret
+pml_yes:
+        or 1
+        ret
+
+; --- (F7t3f) the crates' explosion's turn before the grenades' (map 4: the press's death explosions, msx/boom.asm).
+; ed_tick runs gn_tick before bm_tick, and a grenade that moves takes the tick's job each tick: while the thugs' grenades
+; flew one after another, bm_tick never found ed_job free, and the press's last explosion stood on the pages (bm_on 2,
+; its picture 5, 200 ticks and more in F7t3e's kill lab). The crates' cells' job then waited under its box (msx/far10.asm
+; sd_meet: the rollers' cells, cr_jk held), and with it the gantry's. Here, before the grenades' tick, an explosion
+; behind (its picture not the one drawn, or over and not taken off) takes the free job as bmt_want and bmt_off would:
+; only an explosion a grenade kept waiting acts here (otherwise bm_tick takes its job in the tick its picture changes).
+bm_first:
+        ld a,(ED_PH)            ; (the explosion's bytes are ED-209's once it comes)
+        or a
+        ret nz
+        ld a,(ED_PH+6)
+        or a
+        ret nz
+        ld a,(ED_PH+2)          ; (bm_on: 2 shown and stepping)
+        cp 2
+        ret nz
+        ld a,(ED_PH+7)          ; (bm_f; 7: over)
+        cp 7
+        jr nc,bmf_off
+        ld hl,ED_PH+9           ; (bm_df: the picture on the pages)
+        cp (hl)
+        ret z
+        ld (ED_PH+10),a         ; (bm_jf)
+        ld a,17
+        ld (ED_PH+6),a
+        ret
+bmf_off:
+        ld a,3                  ; (bm_on 3: being taken off, its cache back)
+        ld (ED_PH+2),a
+        ld a,24
+        ld (ED_PH+6),a
+        ret

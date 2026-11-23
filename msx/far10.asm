@@ -1353,10 +1353,10 @@ qp_push:
         call sq_push
         or a
         ret
-qp_def:                         ; beyond the queue: its bit (records 0-63: q_def's 8 bytes; map 4 has 62)
+qp_def:                         ; beyond the queue: its bit (records 0-127: q_def's 16 bytes; map 4 has 62, map 3 117)
         ld a,(sp_idx)
         dec a
-        cp 64
+        cp 128
         jr nc,qp_push
         call qd_bit
         or (hl)
@@ -1428,8 +1428,11 @@ qp_sn:                          ; the sniper's record: once
         ld hl,sl_blk
         ld de,q_park
         call sl_copyb           ; (F7s1: SL_LEN LDIs, 16 T a byte against LDIR's 21)
-        ld hl,(cam_x)
-        ld (q_pcam),hl
+        ld hl,(q_park+en_x-en_on)       ; (F8b2) its x relative to the camera (q_def took q_pcam's bytes)
+        ld de,(cam_x)
+        or a
+        sbc hl,de
+        ld (q_park+en_x-en_on),hl
         xor a
         ld (sl_blk),a
         ret
@@ -1460,11 +1463,8 @@ qt1:
         ld de,en_on
         call sl_copyb           ; (F7s1: SL_LEN LDIs, 16 T a byte against LDIR's 21)
         ld hl,(cam_x)           ; at the place in the view it had (its x moved by the camera's move since, as a
-        ld de,(q_pcam)          ; queued street enemy's: msx/enemies.asm sp_turn)
-        or a
-        sbc hl,de
-        ld de,(en_x)
-        add hl,de
+        ld de,(en_x)            ; queued street enemy's: msx/enemies.asm sp_turn; F8b2: its en_x kept relative to
+        add hl,de               ; the camera at the park)
         ld (en_x),hl
         xor a
         ld (q_park),a
@@ -1507,8 +1507,8 @@ qt_boss:                        ; (F7h5) from the boss point on (msx/boss4.asm x
         ld (q_pri),a            ; spawn (b4_init, ED_PH 2) empties the queues: none comes into the fight. One did on
         ld (q_park),a           ; main's d7a5b59 (the FS-A1GT, seed 52, tick 2082), a motorcycle: its bk_hold (msx/
         ld hl,q_ndef            ; bikevdp.asm) read the boss set's RAM, the tile cache's, as its slots' tiles and
-        ld b,9                  ; wrote FFh through them into ISR8_AT's routine, whose RRCA became an RST 38h: every
-qtb1:                           ; interrupt then nested in it down to the stack's end (q_ndef and q_def's 8 bytes)
+        ld b,17                 ; wrote FFh through them into ISR8_AT's routine, whose RRCA became an RST 38h: every
+qtb1:                           ; interrupt then nested in it down to the stack's end (q_ndef and q_def's 16 bytes)
         ld (hl),a
         inc hl
         djnz qtb1
@@ -1546,7 +1546,7 @@ qdf1:
         ld a,c
         add a,8
         ld c,a
-        cp 64
+        cp 128
         jr c,qdf1
         xor a
         ret
@@ -1959,12 +1959,22 @@ xan3:
         cp (hl)
         jr z,xan_n
         ld (ix+SO_MP),a         ; (the map's words take it at once: sd_hook)
+        ld d,a
+        call xan_far            ; (F10a2) its cells off every page: the pages' state taken at once, no job (the
+        ld a,d                  ; scroll draws them from the map's words). The job, every 5 ticks wherever he was,
+        jr z,xan_ask            ; waited for the picture shown and walked its cells twice (msx/solids.asm sdf_go's
+        ld (hl),a               ; dry pass) for no command: map 5's first 8 s ran 4-10 % fewer ticks than main's
+        jr xan_n
+xan_ask:
         ld (cr_jst),a
         ld a,c
         inc a
         ld (cr_jk),a
+        ld a,(cr_tk)            ; (F5x2: its first tick, as msx/solids.asm ssh3's, for tools/checkframe.py's lag)
+        ld (sd_jt),a
         xor a
         ld (cr_jc),a
+        ld (sd_mst),a
         inc a
         ld (cr_js),a
 xan_n:
@@ -1972,6 +1982,39 @@ xan_n:
         add ix,de
         inc c
         djnz xan1
+        ret
+xan_far:                        ; (F10a2) IX -> the object: NZ when its cells (SO_PTS: its first and last map column,
+        ld a,(st_flags)         ; tools/mkrom.py) lie over 17 columns left of the screen or over 33 right of its left
+        rrca                    ; edge, out of every page (the V9958's ring: 32 columns about the screen; the V9938's
+        jr c,xaf_on             ; pages: the screen's, built from cam_x); Z otherwise, and on the vertical maps. E
+        ld a,(cam_x+1)          ; spent
+        rlca
+        rlca
+        rlca
+        rlca
+        and 0F0h
+        ld e,a
+        ld a,(cam_x)
+        rrca
+        rrca
+        rrca
+        rrca
+        and 0Fh
+        or e
+        ld e,a                  ; E = cam_x / 16, the screen's first column
+        ld a,(ix+SO_PTS+1)
+        add a,17
+        cp e
+        jr c,xaf_off
+        ld a,e
+        add a,33
+        cp (ix+SO_PTS)
+        jr c,xaf_off
+xaf_on:
+        xor a
+        ret
+xaf_off:
+        or 1
         ret
 
 ; --- (b4g; F7t1c: moved from msx/solids.asm, FAR6, for room) the crates' cells wait only where a VDP object's picture lies: a cell redrawn under a drawn box
@@ -1982,6 +2025,14 @@ xan_n:
 ; its request to its end) or a projectile's that D drew (pv_slot, bit 15 of its x). Page lines compare modulo
 ; 256 (the vertical maps' rings): a false meet only delays a cell.
 sd_meet:
+        ld a,(st_map)           ; (F10b4) map 4 only: x_mv_meet says Z on the others (233 T of fx_far a test saved)
+        cp 4
+        jr nz,smt_m4
+        ld a,FAR14_BANK         ; (F7t1f) under a magnet's picture drawn or its job (msx/magvdp.asm x_mv_meet)
+        ld hl,mv_meet14
+        call fx_far
+        ret nz
+smt_m4:
         ld a,(ED_PH+6)          ; (ed_job, msx/ed209.asm) a job under way: its union (the explosion's: its box,
         cp 32                   ; below), whose background its cache may hold already
         jr c,smt0
@@ -2007,20 +2058,7 @@ smt0u:
         ld a,(hl)
         call smt_box
         ret nz
-smt0:
-        ld de,(bk_dx)           ; the mover's box drawn (FFFFh: none)
-        ld a,d
-        and e
-        inc a
-        jr z,smt1
-        ld a,(bk_dw)
-        ld b,a
-        ld a,(bk_dy)
-        ld c,a
-        ld a,(bk_dh)
-        call smt_box
-        ret nz
-smt1:
+smt0:                           ; (F5x: the mover's box drawn is the last test, msx/mcell_far.asm x_mb19)
         ld de,(H_BLK+SDO_DF)    ; (b4h) the flying drum's box drawn (FFFFh: none)
         ld a,d
         and e
@@ -2051,6 +2089,9 @@ smt1d:
         call smt_box
         ret nz
 smt2:
+        ld a,(pv_ly1)           ; (F10b4) no projectile's box drawn (msx/pvdp.asm pv_span's pv_ly1 0, run after each
+        or a                    ; slot's bit 15 set; a slot cleared leaves it high: the loop below, as before)
+        jr z,smt5
         ld ix,pv_slot           ; D's projectiles drawn by the VDP: map x (bit 15), first line, lines - 1 (bits 4-7)
         ld b,PV_N
 smt3:
@@ -2080,8 +2121,10 @@ smt4:
         ld de,4
         add ix,de
         djnz smt3
-        xor a
-        ret
+smt5:
+        ld a,FAR19_BANK         ; (F5x) the mover's box drawn, nothing else: Z, sd_mo 1 (msx/solids.asm sdf_free
+        ld hl,mb19              ; puts the cell's part under it into the mover's cache, msx/mcell_far.asm)
+        jp fx_far
 smt_gn:                         ; IX -> a grenade's slot: its box drawn (x word at +1, FFFFh none; line +3)
         ld e,(ix+1)
         ld d,(ix+2)

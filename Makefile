@@ -16,15 +16,16 @@ MAXSECONDS ?= 120
 IMG := $(BUILD)/arcade
 
 .PHONY: ending look67 look67robots look67props look67ending look67scenery set verify info snap map load scene profile frame stagepal bonus msxbonus mapinfo proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike mark rom lab lab6 dasm images seeds test clean film mame walk walk2
-.PHONY: m27magnet m27 m27pal m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27w3 m27drum m27van m27level m27rifle
+.PHONY: ed25 missile26 m27magnet m27 m27pal m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27w3 m27drum m27van m27level m27rifle
 
 # A stage's joined play field for the MSX (tools/msxlevel.py; build/conv/stage<N>.til/.map/.pal/.png):
 # SCREEN 5 tiles, map and the joint palette (RoboCop at 1-7), in robocop2's formats.
 # (build/msx is the iCloud-synced folder for the files sent to the user: candidates only.)
 # The stage's still objects (tools/levelprops.py: stage 1's police car; a layer for each VDP) go into its tiles.
 # This is stage 1's rule (its palette fitted and frozen); maps 2-7 are converted by m27level, below.
-# (F7u) maps 3 and 5 are shown under stage 1's palette (the set st1, tools/convsets.py; tools/mkrom.py loads no
-# palette of theirs) until their own step: their scenery and police car are converted against stage1.pal.
+# (F7u) maps 3 and 5 were shown under stage 1's palette (the set st1) until their own steps; this rule still
+# converts them against stage1.pal, but the ROM shows both from m27level under their own palettes (M27MAPS:
+# map 3 since F8a, map 5 since F10a).
 msxlevel: level
 	$(VPYTHON) -I tools/levelprops.py "$(SET)" $(IMG)/maincpu.bin $(LEVEL_DUMP)/frame_pal.bin \
 		$(LEVEL_DUMP)/frame_palx.bin $(STAGE) $(BUILD)/level/stage$(STAGE)_joined.png \
@@ -103,12 +104,28 @@ m27boss4:
 	$(VPYTHON) -I tools/msxboss4.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/stagepal4/frame_pal.bin $(BUILD)/mame/stagepal4/frame_palx.bin $(M27)/stage4.pal $(M27)
 m27lift:
 	$(VPYTHON) -I tools/msxlift.py "$(SET)" $(BUILD)/mame/stagepal4/frame_pal.bin $(BUILD)/mame/stagepal4/frame_palx.bin $(M27)/stage4.pal $(M27)
+# Map 4's presses (tools/msxpress.py, F7t2a; F7t3b): presspic.inc (msx/far16.asm includes it: the pictures
+# msx/pressvdp.asm composes), press.npz for the checks, press.png; from map 4's palette dump and its scenery's palette
+m27press:
+	$(VPYTHON) -I tools/msxpress.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/stagepal4/frame_pal.bin $(BUILD)/mame/stagepal4/frame_palx.bin $(M27)/stage4.pal $(M27)
+# Map 3's falling slabs (tools/msxslab.py, F8b): slabpic.inc (msx/far17.asm includes it), slab.npz for the checks,
+# slab.png; from map 3's palette dump and its scenery's palette
+# Map 3's boss (tools/msxcrane.py, F8c): the cab, the ball and the operator as VDP pieces (the blob CRN3, crane.inc,
+# crane_tab.inc: msx/far25.asm includes it), crane.npz for the checks, crane.png (the preview beside MAME's picture)
+m27crane:
+	$(VPYTHON) -I tools/msxcrane.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/stagepal3/frame_pal.bin $(BUILD)/mame/stagepal3/frame_palx.bin $(M27)/stage3.pal $(M27)
+m27slab:
+	$(VPYTHON) -I tools/msxslab.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/stagepal3/frame_pal.bin $(BUILD)/mame/stagepal3/frame_palx.bin $(M27)/stage3.pal $(M27)
+# Map 3's clamp pair (tools/msxclamp.py, F8b5): clamppic.inc (msx/far17.asm includes it), clamp.npz for the checks,
+# clamp.png; from map 3's palette dump and its scenery's palette
+m27clamp:
+	$(VPYTHON) -I tools/msxclamp.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/stagepal3/frame_pal.bin $(BUILD)/mame/stagepal3/frame_palx.bin $(M27)/stage3.pal $(M27)
 # Maps 6-7's lift cage (tools/msxcage.py, M6a2): cagepic.inc (msx/far21.asm includes it: the picture msx/cagevdp.asm
 # draws), cage.npz for the checks, cage.png (the arcade's picture beside the MSX's); from map 6's palette dump (make
 # stagepal STAGE=6) and its scenery's palette (make m27level STAGE=6)
 m27cage:
 	$(VPYTHON) -I tools/msxcage.py "$(SET)" $(BUILD)/mame/stagepal6/frame_pal.bin $(BUILD)/mame/stagepal6/frame_palx.bin $(M27)/stage6.pal $(M27)
-m27: m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27w3 m27drum m27van m27lift m27rifle m27boss4 m27cage
+m27: m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27w3 m27drum m27van m27lift m27rifle m27boss4 m27press m27magnet m27slab m27clamp m27crane m27cage
 # LK67's look previews of maps 5-7 and the ending: pictures and reports in LOOK67, nothing the ROM reads. The robots of
 # maps 5-7 at their scales and with other maps' sets reused (tools/msxrobots.py), maps 6-7's cage, laser $18, missile
 # $26, kidnapper $27 and president $28 (tools/msxprops67.py), the ending's picture, skyline strip and credits
@@ -208,16 +225,21 @@ LAB ?=
 # comma list: their scenery from build/conv/m27 under their own palette (`make m27level STAGE=N`), RoboCop's
 # delta, the gunman's atlases, the explosion, the grenade and the bike's colours (`make m27`: tools/mkrom.py
 # --m27, msx/far4.asm x_map_set); the others show stage 1's set and palette until their own step
-M27MAPS ?= 2,4,6
+M27MAPS ?= 2,4,3,5,6
 # The maps whose enemies' pictures come from the blob EN2 (tools/mkrom.py --en2: st_tab's st_ebank;
 # F5a a5), and the blob (tools/msxenemies.py --en2): the maps that show maps 2-7's set
 EN2MAPS ?= $(M27MAPS)
 EN2BLOB ?= $(BUILD)/conv/m27/enemies2.bin
 comma := ,
+# (R12, docs/ROM_ROOM_PLAN.md A1) the blobs' order is their banks' (tools/mkrom.py: a blob never takes a bank whose
+# low 6 bits are 3Fh, so one that would straddle bank 191 or 255 starts past it and leaves a hole): blobs of 5
+# banks or fewer go before any blob that would straddle 191 or 255. TK27 (2) and VAN27 (3) fill 186-190, which BK27
+# left empty when it came first; the far banks go last
 M27BLOBS = --m27 $(M27MAPS) --blobhi SPD=$(M27)/robocop_delta.bin --blobhi FL27=$(M27)/field.bin \
 		--blobhi FL28=$(M27)/field8.bin --blobhi BM27=$(M27)/boom.bin --blobhi GN27=$(M27)/gren.bin \
-		--blobhi BK27=$(M27)/bike.bin --blobhi TK27=$(M27)/taker.bin \
-		--blobhi DF27=$(M27)/drum.bin --blobhi VAN27=$(M27)/van.bin --blobhi BS4=$(M27)/boss4.bin
+		--blobhi TK27=$(M27)/taker.bin --blobhi VAN27=$(M27)/van.bin \
+		--blobhi DF27=$(M27)/drum.bin --blobhi BK27=$(M27)/bike.bin --blobhi BS4=$(M27)/boss4.bin \
+		--blobhi CRN3=$(M27)/crane.bin
 # each map's spawn list (tools/spawnlist.py: map 1's the blob SPN, the others' build/rom/spawn<N>.bin), one
 # recipe line a map (tools/labrom.sh reads them one by one); mkrom refuses a list in an older format
 define SPAWN_MAP
@@ -238,10 +260,12 @@ ending: images
 	$(VPYTHON) -I tools/msxending.py "$(SET)" $(IMG)/maincpu.bin "$(ENDING_CAP)/pal_1200.bin" "$(ENDING_CAP)/palx_1200.bin" \
 		"$(ENDING_CAP)/snap/robocop" $(BUILD)/conv/ending --rom $(BUILD)/conv/ending $(if $(ENDING_PORTLINE),--portline "$(ENDING_PORTLINE)")
 
-# (ROOM1) The far banks in order: FAR15-FAR17 kept as `--far -` (their steps' banks: F13b's, map 4's leftovers, map 3)
-# until those steps merge; FAR18 (the sprite budget, the play-field objects' job, map 1's ITEM marker) and FAR19 (cold
-# code) go after the blobs (tools/mkrom.py: the banks past the sound's bank 3Fh); FAR20 kept as `--far -` (ROOM1's),
-# FAR21 map 6's (M6a2: the lifts' cage, msx/cagevdp.asm)
+# (ROOM1, INT2) The far banks in order: FAR15 is F13b's (BEST PLAYERS); FAR16 and FAR17 kept as `--far -` (map 4's
+# leftovers, map 3) until those steps merge; FAR18 (the sprite budget, the play-field objects' job, map 1's ITEM marker) and FAR19 (cold
+# code) go after the blobs; FAR20 kept as `--far -` (map 6's robots, M6c);
+# FAR21 map 6's (M6a2: the lifts' cage, msx/cagevdp.asm); FAR22 map 7's
+# (F12b0: msx/far22.asm, $25 and $26's logic); FAR23 (F10b: map 5's fixed fighters, msx/far23.asm); FAR24 (F7t2c: map 4's second
+# leftovers, msx/far24.asm) (tools/mkrom.py: the banks past the sound's bank 3Fh)
 rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx front film msxbonus talk mapinfo ending
 	@mkdir -p $(BUILD)/rom
 	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin DB28 --inc $(BUILD)/rom/spawn1.inc --diff $(DIFF)
@@ -258,7 +282,7 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx fron
 		--blob GN=$(BUILD)/conv/gren.bin \
 		--blob BIKE=$(BUILD)/conv/bike.bin \
 		--blob SPN=$(BUILD)/rom/spawn1.bin \
-		--ram2 msx/ram2.asm --ramx msx/ramx.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --far msx/far4.asm --far msx/far5.asm --far msx/far6.asm --far msx/far7.asm --far msx/far8.asm --far msx/far9.asm --far msx/far10.asm --far msx/far11.asm --far msx/far12.asm --far msx/far13.asm --far msx/far14.asm --far - --far - --far - --far msx/far18.asm --far msx/far19.asm --far - --far msx/far21.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
+		--ram2 msx/ram2.asm --ramx msx/ramx.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --far msx/far4.asm --far msx/far5.asm --far msx/far6.asm --far msx/far7.asm --far msx/far8.asm --far msx/far9.asm --far msx/far10.asm --far msx/far11.asm --far msx/far12.asm --far msx/far13.asm --far msx/far14.asm --far msx/far15.asm --far msx/far16.asm --far msx/far17.asm --far msx/far18.asm --far msx/far19.asm --far - --far msx/far21.asm --far msx/far22.asm --far msx/far23.asm --far msx/far24.asm --far msx/far25.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
 		--blobhi TITLE=$(BUILD)/conv/title.bin --blobhi STORY=$(BUILD)/conv/story.bin \
 		--blobhi BPP=$(BUILD)/conv/bp_pic.bin --blobhi BPD=$(BUILD)/conv/bp_data.bin \
 		--blobhi FILM1=$(BUILD)/conv/film1.bin --blobhi FILM2=$(BUILD)/conv/film2.bin \
@@ -308,7 +332,7 @@ front: $(BUILD)/mame/front/title.png
 # for 300 s, ED-209's $38 for 150 s, ...; then the other maps' $35 and $37, the bonus round's $3A and
 # map 7's $39), onto the SCC and the PSG: build/conv/music.bin (9 tunes in 10 banks, blob MUS after the
 # effects: --blobhi), music_tab.inc. tools/mkrom.py's st_tune gives each map its tune.
-TUNELIST := 33:300,38:150,3b:8,3c:6,32:11,31:60,35:300,37:300,3a:120,39:120
+TUNELIST := 33:300,38:150,3b:8,3c:6,32:11,31:60,35:300,37:300,3a:120,39:120,3d:30
 $(BUILD)/mame/tunes/sound.txt: tools/mamesound.lua
 	@rm -rf $(BUILD)/mame/tunes && mkdir -p $(BUILD)/mame/tunes
 	cd $(BUILD)/mame/tunes && $(MAMEENV) MAMESOUND_LIST="$(TUNELIST)" $(MAME) $(MAMEHEADLESS) -rompath "$(CURDIR)/arcade" -nothrottle \
@@ -366,6 +390,16 @@ field: images
 ed209: images
 	$(VPYTHON) -I tools/msxed209.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/frame/frame_pal.bin \
 		$(BUILD)/mame/frame/frame_palx.bin $(BUILD)/conv/stage1.pal $(BUILD)/conv
+
+# Map 7's ED-209 with a missile pod ($25, tools/msxed25.py; F12b0): build/conv/ed25.bin (the blob ED7: one facing's
+# 15 cells, the other mirrored while loading), ed25.inc, ed25_tab.inc, ed25.npz and a sheet (map 1's ED-209 first:
+# the remap check reads its cells)
+ed25: ed209
+	$(VPYTHON) -I tools/msxed25.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame $(BUILD)/conv $(BUILD)/conv
+
+# $25's homing missile $26 and its launch flash in sprites (tools/msxmiss26.py; F12b0): build/conv/miss26.bin, .inc
+missile26: images
+	$(VPYTHON) -I tools/msxmiss26.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame $(BUILD)/conv
 
 # The thrower's grenade for the play field (tools/msxgren.py): build/conv/gren.bin, .inc, .npz
 gren: images

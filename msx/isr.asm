@@ -550,7 +550,7 @@ far_go:                         ; (the same, A = the bank: the map's type bank's
         ld a,FAR2_BANK
         jp mapa
 
-        if LAB == 85
+        if (LAB == 85) | (LAB == 84)    ; (F7t1h: lab 84 the magnets without the presses)
 mg_w:                           ; (F7t1e, lab 85: their picture not drawn yet; msx/frame.asm after en_update) map 4's
         ld a,(sh_a)             ; magnets (msx/far14.asm x_mg_tick), the bank at A000h kept (f4_keep's way)
         push af
@@ -565,8 +565,9 @@ fx_far:                         ; (ROOM1) the far-to-far call: A = a far bank, H
         push af                 ; IX, IY come back as the entry leaves them (BC spent: fk_go). The caller's bank is
         ld a,b                  ; read from sh_a and kept on the stack, so calls nest; every switch is mapa's (sh_a
         call mapa               ; written before the bank register: the VBL's sound saves and maps back sh_8, sh_a,
-        jr fk_go                ; msx/isr.asm's pcm_back maps sh_a's bank). 233 T over the entry's own code and ret
-                                ; from the caller's call on (+21 M1 waits on the MSX), 250 T with the caller's ld a, ld hl
+        jr fk_go                ; pcm_back maps sh_a's bank). Its cost: 233 T from the caller's call to its return,
+                                ; besides the entry's own code (+21 M1 waits on the MSX); 250 T with the caller's
+                                ; ld a and ld hl (a call within one bank: 17 T)
 fx_keep:                        ; (b6h) HL = a routine of the fixed code that may leave another bank at A000h
         ld b,a                  ; (en_spawn's FAR4 and type bank, en_step's type bank: msx/van.asm's riders, run
         ld a,(sh_a)             ; from the boss bank): run with A as given, then the caller's bank there again, as

@@ -112,6 +112,66 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   maps.json made by `make mapinfo` (the camera's locks and lifts), maps 3 and 5 against stage1.pal with their police
   car; the new cadence (a tick per 2 VBLs, the odd VBL carried). Against ref_f7s3 (made from a stale tree): 23 PASS,
   3 FAIL (speed, holds, stops: the cadence), 4 parted at known VDP gates (bm_on); every frame exact.
+  `ref_room1_omsx22.tsv`: ROOM1's build (f7t3a merged, its presses in lab 85 only; whole modules into FAR18 and FAR19,
+  msx/isr.asm fx_far; game_a1.rom ad22dd0813a3b30b..., its cheat build 089c2c35..., openMSX 22.0;
+  build/archive/m2/room/room1.md, run build/room1/gate), from a tree regenerated with make. Against ref_f8s: every
+  picture exact but g_m1_069.1 (a dump at a new game's start after map 1's game over, in both builds); speed, holds
+  and stops on courses that drift with f7t3a's merge (its own build: build/room1/gate_s1); x_ch's step 5 takes a
+  passing st_map 0 between map 5 and the ending for the title (f7t3a's merge, not ROOM1's moves). Same logic against
+  main differs from tick 1 at f7t3a's moved RAM (H_BLK, the solids' tables from CB36h); against f7t3a's merge (gate_s1) the
+  same apart from known VDP gates and map 2's PCR keys (the sprite sets' cache), the pace -0.71 % to +0.64 %.
+  `ref_int2_omsx22.tsv`: INT2's build (ROOM1 merged with F13b's FAR15, BEST PLAYERS; game_a1.rom af86e837cf4eb11a...,
+  its cheat build 05d3c2d95b02679a..., openMSX 22.0; build/archive/m2/int/int2.md, run build/int2/gate), from a tree
+  regenerated with make. Against ref_room1: every picture exact, the front byte for byte; speed, holds and stops on
+  courses that drift (F13b's play time counts at every VBL in the ISR, about 120 T); same logic against ROOM1's build
+  parts at known VDP gates, e_n5 at the field objects' slot wait (fo_busy, fo_pic) with an enemy's bytes in the same
+  tick, map 2's PCR keys as ROOM1's. cheat.tcl's step 5 waits for st_map 0 held 4 s with front_mode not 4 (the
+  ending's name entry).
+  `ref_int3_omsx22.tsv`: INT3's build (F8a6 merged into INT2's main: map 3 under its own palette, its stair flights
+  in front through pieces.asm's masks; game_a1.rom e85b91baa30faf7c..., its cheat build 27c57723802458fc..., openMSX
+  22.0; build/archive/m2/int/int3.md, run build/int3/gate), from a tree regenerated with make. Against ref_int2: every
+  picture exact (map 3's under its own set), the front byte for byte, the palette by map clean; map 3's pace 10-13 %
+  lower (its set and the masks); same logic: map 3 differs from tick 1 at ms_set (its own set), map 2 at its PCR keys,
+  map 1 parts at bm_on. Map 1's ticks run up to 0.05 ms apart from tick 3 on, with its code unchanged (FAR2's code 26
+  bytes lower): open, so map 1's speed, holds and stops rows drift (INT2's base ROM still gives ref_int2's numbers).
+  `ref_int4_omsx22.tsv`: INT4's build (F13c, the front's palette at the VBL; F7t3d, the presses, still behind lab 85;
+  F7t2c, the nine-sprite line and the shutter keeping the sprites in FAR24; game_a1.rom 774f44cbee6aac4f..., its cheat
+  build 2a77cf48d9e5bfe7..., openMSX 22.0; build/archive/m2/int/int4.md, run build/int4/gate), from a tree regenerated
+  with make. Against ref_int3: every picture exact, the front byte for byte (its 35 rows unchanged); the clear's
+  shutter keeps the sprites (54 steps of one VBL each, maps 1 and 4 on four machines), and the text after it comes
+  1-6 VBLs later on the Z80 machines (C-BIOS MSX2 6); same logic against INT3's build: map 2 and the HB-F1XDJ's map 3
+  at the PCR keys, the Expert's map 5 at the field objects' slot wait (fo_busy), map 1 and the HB-F1XDJ's map 5 at
+  bm_on and ED-209's gate. Map 1's walks part by a pixel at 27-32 s (its ticks up to 0.1 s apart before), the
+  C-BIOS MSX2+'s map 3 walk misses the stairs 2 px behind, so those speed, holds and stops rows drift.
+  `ref_int5_omsx22.tsv`: INT5's build (HF1, the shutter and the pieces' frame; F10a2, map 5 under its own set and the
+  ground boxes of solid types 8, 9 and $D; F9, round 6; F7t3e-g, the presses still behind lab 85 and x_edt16, the
+  explosion's turn before the grenades; game_a1.rom 23dfc86a8c98a232..., its cheat build be2e11a95a298cf3..., openMSX 22.0;
+  build/archive/m2/int/int5.md, run build/int5/gate), from a tree regenerated with make. Against ref_int4: every picture
+  exact (map 5's under its own set), the front byte for byte, the palette by map clean, round 6 in the cheat chain. Same
+  logic against INT4's build, with mask_logic.txt's pieces' range by label (PCR) and the drum's job box masked (INT5):
+  maps 2 and 3 the same over every tick but the Expert's map 2, which parts at bm_on like map 1 (x_edt16); map 5 differs
+  from tick 1 at its set (ms_set, the overlay). The time-scripted walks drift 2-3 px from 25-40 s into maps 1-3 and map 5
+  starts on another course, so the speed, holds and stops rows drift; on the replays' identical courses the pace is
+  -1.6 % to +0.3 % on maps 1-3 and -4.3 % (Expert) / -7.7 % (HB-F1XDJ) over map 5's first 300 ticks.
+  `ref_int6_omsx22.tsv`: INT6's build (F7t3h: xet_end marks a grenade's slot before its explosion's capture, bm_tick's
+  request through FAR16's x_bmq16, the presses still behind lab 85; game_a1.rom 17981317d3327a99..., its cheat build
+  f619790d4ef59457..., openMSX 22.0; build/archive/m2/int/int6.md, run build/int6/gate), from a tree regenerated with make.
+  Against ref_int5: every picture exact, the front byte for byte (its 35 rows unchanged), the palette by map clean. Same
+  logic against INT5's build: maps 2 and 3 the same over every tick on the HB-F1XDJ and map 3 on the Expert; e_n1, e_n2,
+  e_n5 and x_n5 part at bm_on (bm_tick's far call), x_n1 at fo_free; on those identical courses the pace is -0.84 % to
+  +1.64 %. The time-scripted walks take other courses, so the speed, holds and stops rows drift. The cheat chain's one
+  fault (the Expert) is a state line caught between st_round 7 and st_map 5 after round 6 (map 255, round 7): the
+  sampler's race, not a third bonus round.
+  `ref_int8_omsx22.tsv`: INT8's build on main af9a9eb (the presses in the game, crate $A, map 3's clamps and the slab
+  block fix, map 2's bar behind the taker, the slab job waiting for a row job, x_sd_init in FAR19; game_a1.rom
+  ede2814bc1436589..., its cheat build f3c64f8ecb7a507b..., openMSX 22.0; build/archive/m2/int/int8.md, run
+  build/int8/gate), from a tree regenerated with make. Against ref_int6: every picture exact (61, 92, 20, 10, 8), the
+  front byte for byte. Same logic against INT6's build: the names q_taken and q_def moved (F8b2: q_pcam gone, q_def 16
+  bytes; on map 1 those addresses are MAPRAM's map 1 data, the same bytes in both builds), map 3 has solids since INT6
+  (sd_tab's map 3 entry was 0), maps 2 and 5 lost q_pcam; with map 1's moved names masked x_n1 is the same over all
+  1331 ticks and e_n1 parts at bm_on (tick 456), e_n2/x_n2 part at a known gate (343/354). The time-scripted walks part
+  2 px apart 25-31 s into map 1, so its speed, holds and stops rows compare other courses; map 3's holds grow with its
+  clamps (108-149 s: 368-434 ms against 251-301), map 2's with the bar redrawn in one burst (e_m2 317 ms at 54.7 s).
   `ref_f8s_omsx22.tsv`: the build of F8s on main's 7d5d6c3 (the sprite table's fix: RoboCop's rows off the plane take
   no entry; game_a1.rom e7534acdb749a282..., openMSX 22.0; build/archive/m2/f8/f8s.md, run build/f8s), from a tree
   regenerated with make. Against ref_int1: every picture exact; e_n1, x_n1 and e_n2 parted at bm_on only; speed, holds
@@ -359,6 +419,7 @@ them in the shell.
    |---|---|
    | `[gt_jobs extra a1]` | map 2 to its end without a shot, a dump a second (5 runs, 225 frames) |
    | `[gt_jobs probes a1]` | the Expert's map 2 with the VDP probe (`e_m2v_vp.txt`) and the starving probe (`e_m2w_st.txt`) |
+| `[gt_jobs course a1c]` | (F8c6) map 3 from its start to the crane's death on the Expert, steered by rules (steer.tcl's `SR_M3`), the cheat build, a dump every 6 ticks (`e_c3_steer.txt`: the rules met; `e_c3_keys.txt`: a record to replay) |
    | `[gt_jobs rec base]` | the same-logic records on the build the step started from (8 runs) |
    | `[gt_jobs play a1 n]` | their replays on the new build, tags `<l>_n<map>`; `rec` must be in OUT first |
 
@@ -369,7 +430,7 @@ them in the shell.
    and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
    glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_f8s_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_int8_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference
@@ -418,6 +479,14 @@ round to 4 first, so fg_next takes round 5 and map 3 restarts on the reference's
 scene's end stay as they were. The cheat chain plays map 4: after the bonus round, map 4 in play, a dump at +1.5 s
 (`_m4`), F5 at +2.2 s, then map 3 as before (cheat.py: maps 1, 2, 4, 3, 5, 1; since M6a2 map 6 after map 5: 1, 2, 4, 3, 5, 6, 1); its READY? dumps are one more.
 
+**Round 6 (F9, 2026-11-22).** Round 6, the second bonus round (round 3's code and data), now comes between map 3
+(round 5) and map 5 (round 7). The time-scripted scenes and the boss scene pass over it as over round 4: gt_skip4 also
+sets round 5 to 6 when fg_next leaves map 3, so map 5 restarts on the reference's VBL. The cheat chain plays it: after
+F5 on map 3 it waits for round 6 on map 255 (a fault if map 5 comes first), taps F5 there every 3 s from 3 s after
+it came, then map 5 as before; cheat.py checks that the bonus rounds seen (rounds 1-9 on map 255) are 3 and 6
+(--bonus). The same-logic runs (tr.tcl) do not pass over it: a course that clears map 3 differs from a reference
+made before F9.
+
 **The user's longer holds (b6k, 2026-11-18).** The table gives test92's seconds; the runs now take them moved
 by the holds the user ordered for reading time (b6j, 625433c): map 1 starts 184 VBLs (3.071 s) later (the
 intro story's four pictures 30 VBLs more each, the riot's text 64 more), and a map after N forced clears N x 128
@@ -460,6 +529,7 @@ tools/checkframe.py reads).
 
     python3 tools/gate/frames.py --labels "$ROMS/game_a1" --map 1 --index "$OUT/e_m1_dumps.txt" "$OUT/dumps/e_m1_0*.vram"
     python3 tools/gate/front.py --ref tools/gate/ref_test92.tsv --still 35.1,73 --run e_fr "$OUT"/dumps/e_fr_*.vram
+    python3 tools/gate/sprlines.py --labels "$ROMS/game_a1" "$OUT/dumps/e_m3_*.vram"
     python3 tools/gate/split.py --frames 2300 --map 2 "$OUT"/[excp]_m2_tl.txt
     python3 tools/gate/immscan.py "$OUT"/[excp]_m[235]_tl.txt
     python3 tools/gate/gap3.py --labels "$ROMS/game_a1" "$OUT"/[excp]_m[235]_tl.txt

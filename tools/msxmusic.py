@@ -97,6 +97,12 @@ class Tune:
 # alone, make sound with masks; 2026-11-09; the voices moved to the PSG's C 2026-11-10), toward their
 # median. (Voices 6-8 alone gave levels that never decayed, the masking's artefact: theirs stay 0.)
 TUNES = {
+    # (F13b) The name entry's ($3D at $1DC04, 21.1 ms a tick; the Makefile's capture 30 s, longer than the entry's
+    # 24 s: played once, then silence as $3C): opl0 the melody (32 notes, MIDI 65-84), opl1 a second
+    # line in its range (31), opl3 (12, MIDI 48-77) and opl2 (7) held chords, opl4 a figure of 176 notes (MIDI 53-56),
+    # opl5 and opl6 the bass (MIDI 36-50); the YM2203 has writes but no notes. A first conversion: its voices and
+    # gains not yet weighed against MAME's (calibrate) nor heard by the user.
+    0x3D: Tune("entry", ["opl0", "opl1", None, "opl3", "opl2"], ["opl5", "opl6", "opl4"], 16, tail=64),
     0x33: Tune("stage1", ["opl0", "opl6", None, "opl4", "opl5"], ["opl7:noise", "opl8", "opl3"], 2496,
                {"opl0": 1.5, "opl6": 2.2, "opl3": -6.5, "opl4": -1.4, "opl5": -2.5}),
     0x38: Tune("ed209", ["opl4", "opl0", None, "opl1", "opl2"], ["opl6:noise", "opl7", "opl3"], 624,
@@ -729,9 +735,10 @@ def convert(path, code):
         shared.append(last if last is not None else states[4][k][2])
     # a voice 4 note before voice 3 ever played: its own until then
     loop = tune.loop
-    ratio = period / VBL_NTSC                   # a slow tune ($32: 36.9 ms a tick) resampled to the
-    if ratio > 1.5:                             # 60 Hz VBL, the player's tick (one a VBL; at 50 Hz
-        n = len(states[0])                      # the header's step adds the rest)
+    ratio = period / VBL_NTSC                   # a slow tune ($32: 36.9 ms a tick; F13c: the entry's $3D,
+    if ratio > 1.2:                             # 21.1 ms, played 27 % quick before) resampled to the
+        n = len(states[0])                      # 60 Hz VBL, the player's tick (one a VBL; at 50 Hz the
+                                                # header's step adds the rest). The others lie within 5 %
         idx = [min(n - 1, int(j / ratio)) for j in range(int(n * ratio))]
         states = [[st[i] for i in idx] for st in states]
         shared = [shared[i] for i in idx]
@@ -943,7 +950,7 @@ PAGE = 6144                   # the bytes of a bank the music uses: A000h-B7FFh.
                               # registers at B800h-BFFFh too (robocop2's docs/PICO_CACHE.md): its tunes
                               # read there came out as the SCC's bytes (test36-39)
 MUSIC = [0x33, 0x38, 0x32, 0x3C, 0x31]    # the MSX's tunes 1, 2, ... (msx/sound.asm: mus_q)
-MUSIC_MAPS = [0x35, 0x37, 0x3A, 0x39]     # tunes 6-9 after them (`build --maps`): maps 2, 4 and 6, map 7,
+MUSIC_MAPS = [0x35, 0x37, 0x3A, 0x39, 0x3D]   # tunes 6-10 after them (10: F13b's name entry, $3D) (`build --maps`): maps 2, 4 and 6, map 7,
                                           # the bonus round, map 7's $39. They need the Makefile's TUNELIST
                                           # with 35:300,37:300,3a:120,39:120 after 31:60 (tunes 1-5's
                                           # capture and bytes stay the same) and room for the blob's 10

@@ -15,6 +15,7 @@ map, the energy never runs out. The gate, in each log:
     play (1,2,4,3,5,6,1 by default: the build's maps 1, 2, 4, 3, 5 and 6 (M6a2: map 6, round 8); since F6 the held F5's second press ends
     the bonus round; since F7a map 4, round 4, comes next, then map 3, each played before its own F5), the title
     after the last one;
+  - (F9) both bonus rounds seen (map 255): round 3 after map 2, round 6 after map 3 (--bonus);
   - no VRAM access too fast.
 
 BASE: the cheat ROM's path without its extension (its labels beside it).
@@ -30,6 +31,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gatelib import GateError, Labels, run_main, short, verdict  # noqa: E402
 
 LIVES, DYING = 3, 6
+BONUS = [3, 6]                                  # (F9) the bonus rounds the chain must pass through
 INTS = ("round", "map", "flow", "energy", "lives", "state", "arm", "ed", "hurt", "demo", "musq", "run", "tf")
 
 
@@ -55,7 +57,7 @@ def parse(path: str) -> tuple:
     return rows, notes
 
 
-def check(path: str, energy: int, maps: list) -> tuple:
+def check(path: str, energy: int, maps: list, bonus: list = BONUS) -> tuple:
     rows, notes = parse(path)
     faults, seq, hurt, played = [], [], 0, []
     last, t_change = None, 0.0
@@ -76,6 +78,9 @@ def check(path: str, energy: int, maps: list) -> tuple:
         if r["tf"]:
             faults.append("%.2f: %d VRAM accesses too fast" % (r["t"], r["tf"]))
     played = [int(x.split()[1]) for _, x in notes if x.startswith("map ") and "in play" in x]
+    seen = sorted({rd for _, rd, m in seq if m == 255 and 1 <= rd <= 9})   # (map 255 also: round 0 at a restart, 10 the ending)
+    if seen != bonus:
+        faults.append("the bonus rounds seen were %s, not %s" % (seen, bonus))
     f5 = [t for t, x in notes if x.startswith("F5 down")]
     up = [t for t, x in notes if x == "F5 up"]
     for t in f5:
@@ -108,15 +113,17 @@ def check(path: str, energy: int, maps: list) -> tuple:
     return faults, out, dict(rows=len(rows), hurt=hurt, zero=zero, f5=len(f5))
 
 
-def run(lab: Labels, logs: list, maps: list | None = None, gate: str = "cheat") -> tuple:
+def run(lab: Labels, logs: list, maps: list | None = None, gate: str = "cheat", bonus: list | None = None) -> tuple:
     maps = maps or [1, 2, 4, 3, 5, 6, 1]
+    bonus = BONUS if bonus is None else bonus
     out, nf = [], 0
     for p in logs:
-        faults, o, _ = check(p, lab("ENERGY"), maps)
+        faults, o, _ = check(p, lab("ENERGY"), maps, bonus)
         out += o
         nf += len(faults)
-    text = "%d chains through maps %s: energy %d and %d lives throughout, each F5 one map, the title, a new game; " \
-           "%d faults" % (len(logs), ", ".join(map(str, maps)), lab("ENERGY"), LIVES, nf)
+    text = "%d chains through maps %s and bonus rounds %s: energy %d and %d lives throughout, each F5 one map, the " \
+           "title, a new game; %d faults" % (len(logs), ", ".join(map(str, maps)), ", ".join(map(str, bonus)),
+                                             lab("ENERGY"), LIVES, nf)
     return bool(logs) and nf == 0, gate, text, out
 
 
@@ -124,9 +131,11 @@ def main(argv: list) -> bool:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--labels", required=True)
     ap.add_argument("--maps", help="the maps in play, in order (1,2,5,1)")
+    ap.add_argument("--bonus", help="the bonus rounds seen (3,6)")
     ap.add_argument("logs", nargs="+")
     a = ap.parse_args(argv)
-    ok, gate, text, out = run(Labels(a.labels), a.logs, [int(x) for x in a.maps.split(",")] if a.maps else None)
+    ok, gate, text, out = run(Labels(a.labels), a.logs, [int(x) for x in a.maps.split(",")] if a.maps else None,
+                              bonus=[int(x) for x in a.bonus.split(",")] if a.bonus else None)
     print("\n".join(out))
     verdict(ok, gate, text)
     return ok
