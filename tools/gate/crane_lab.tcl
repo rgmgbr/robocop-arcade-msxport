@@ -51,8 +51,11 @@ proc cr_ring {} {
     set cx [lindex $::cr_st 3]
     set d [expr {$cx / 16}]
     if {[B is9958]} {
+        # (F8c4) col_hi two columns short: the start's last two columns (16 and 17 of the ring, drawn by col_now with
+        # A moved) came out black (colour 1) at a start of 1024 (lab1's x_walk: x 8-31 of every picture at 1280); the
+        # scroll then draws them itself, as it draws every column past the start's in a game from cam_x 0
         debug write memory [L col_lo] [expr {[B col_lo] + $d}]
-        debug write memory [L col_hi] [expr {[B col_hi] + $d}]
+        debug write memory [L col_hi] [expr {[B col_hi] + $d - 2}]
     } else {
         cr_w16 d_base [expr {[W d_base] + $cx}]
         cr_w16 b_base [expr {[W b_base] + $cx}]
