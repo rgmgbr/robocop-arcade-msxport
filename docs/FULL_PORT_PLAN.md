@@ -6521,3 +6521,20 @@ _cheat.ROM (3840fe18…) and .txt.
 - **For INT9:**
   - map 2's bikes (BK27) were not reached: run the cheat build's bs scene;
   - redo the census on the merged tree with the crane.
+
+**Map 5's pace: a judged plan (2026-11-23, the main thread).** A read-only workflow ran: two designers (the Z80, the
+VDP) and a skeptical judge who read the code. The plan is build/archive/m2/f10/map5_pace_plan.md.
+- **The five cuts accepted, in order:**
+  1. sd_meet's fast exits (also faster on main's map 5);
+  2. the fighters' burst moved into FAR23;
+  3. a burst's cell tested once;
+  4. FAR23's division;
+  5. a shot prefilter.
+  Together about 4.6-6.4 ms of wall time a tick.
+- **Rejected:** starting the burst at the request, overlapping the copies (a glitch risk), and holding the turrets'
+  tiles.
+- **Deferred:** the dial's own cell list.
+- **The likely result:** about −7 to −12 % against main at 24 s.
+  - Main's map 5 lacks the arcade's 13 turrets and spikes, so its pace is not a faithful baseline.
+  - What remains is the faithful work itself. Cutting it (half-rate fighters, fewer shells) is off the table.
+- **F10b4 launched:** merge main into f10b3, the five cuts measured one by one, the checks, ready to merge.
