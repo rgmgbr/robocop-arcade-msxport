@@ -109,6 +109,7 @@ import msxhud  # noqa: E402
 
 VIEW_Y = 34
 PLAY_H = 200
+PRESS_LAG = 18                  # (F7t3k) map 4's presses: the y drawn may lag the press's by this, the lift's rule
 WORLD_X0 = 256
 TAG_BOX = (0, 0, 96, 20)        # x0, y0, x1, y1 of a test build's tag (its text and his energy; up to 8 px
                                 # further right on the V9938, R#18 moving the sprites) while TAGSPR draws it
@@ -587,7 +588,10 @@ def main(argv: list[str]) -> int:
         # dump's .ramc, 5 bytes a press: the y drawn, the tile columns, the map rows 34-46 drawn) hold its moving part
         # at that y (tools/msxpress.py's press.npz, from (x - 39, y - 127)) behind its gantry (the gantry's opaque
         # pixels, while it stands: states 1-4, keep the tiles'). While its job runs (ed_job 80-87, PMJ's press) the press's
-        # region is unchecked. Its place: the y drawn within 16 of the press's y (the job's lag): PRESS NOT AT ITS PLACE
+        # region is unchecked. Its place: the y drawn within 18 of the press's y (the job's lag): PRESS NOT AT ITS PLACE.
+        # (F7t3k) 18 px, the lift's rule: the presses are a moving platform drawn by VDP jobs, as map 4's lift is, whose
+        # platform may lag RoboCop's ride by up to 18 px (msx/liftvdp.asm lvj1's comment), accepted since F7b. A press
+        # missing from a picture is never accepted: PRESS NOT DRAWN stays a fault
         rc = rcq.read_bytes()
         pz = np.load(prz)
         pmov, pgan = pz["moving"], pz["gantry"]
@@ -642,7 +646,7 @@ def main(argv: list[str]) -> int:
                             if gan_on and 0 <= gr < 112 and pgan[gr, 16 * c + u]:
                                 continue
                             stage[ring_line(ln & 255), mx] = m
-            if 1 <= pst <= 4 and abs(yd - py) > 16:
+            if 1 <= pst <= 4 and abs(yd - py) > PRESS_LAG:
                 mover_bad.append(f"PRESS NOT AT ITS PLACE (press {k} drawn at y {yd}, its y {py})")
     mgz = Path(F["gren"]).parent / "magnet.npz"
     if mgz.exists() and rcq.exists() and rdq3.exists() and "LF_RAM" in lab and "ED_PH" in lab and ram_b("st_map") == 4:
@@ -836,7 +840,7 @@ def main(argv: list[str]) -> int:
                 bk_busy.append((bdx, bdy, bdw, bdh))
         if 48 <= bjob <= 62:
             bk_busy.append((bq[20] | bq[21] << 8, box_line(bq[22]), bq[23], bq[24]))
-    bm_busy_rect = None
+    bm_busy_rect, bm_drawn = None, None
     bmz, rdq = F["boom"], Path(prefix + ".ramd")
     if bmz.exists() and rdq.exists() and "ED_PH" in lab:
         # the crates' explosion (msx/boom.asm): its picture drawn (bm_df) in its box (bm_x, bm_y) over the
@@ -854,6 +858,7 @@ def main(argv: list[str]) -> int:
                 stage = stage.copy()
                 bm = bfr[bdf - 1] > 0
                 paste(bby, bbx, bfr[bdf - 1], bm)
+                bm_drawn = (bby, bbx, bfr[bdf - 1], bm)
     gn_busy, gn_draw = [], []
     gnz, rfq, rdq2 = F["gren"], Path(prefix + ".ramf"), Path(prefix + ".ramd")
     if gnz.exists() and rfq.exists() and rdq2.exists() and "GNR" in lab and "ED_PH" in lab:
@@ -889,6 +894,18 @@ def main(argv: list[str]) -> int:
                 gn_draw.append((gx + go, gy, pic))
         if 32 <= gjob <= 42:
             gn_busy.append((gq[18] | gq[19] << 8, ring_line(gq[20]), gq[21], gq[22]))
+    gn_under = {}
+    if bm_drawn and gn_draw:
+        # (INT7) a grenade lying in the explosion's box: the engine draws each in its own job's turn, the last drawn on
+        # top (the crush run's 434-440: grenade B lay still beside A's explosion, which was drawn over it, and B was
+        # back when the explosion's box was restored at its end). Where both pictures are opaque either one passes;
+        # every other pixel of both is checked as before
+        keep = stage
+        stage = stage.copy()
+        paste(*bm_drawn)
+        for ln, mx in zip(*np.nonzero(stage != keep)):
+            gn_under[(int(ln), int(mx))] = (int(keep[ln, mx]), int(stage[ln, mx]))
+        stage = keep
     pv_draw, pv_bad = [], []
     if "pv_slot" in lab and rfq.exists():
         # item D (cf2d, msx/pvdp.asm): the shots and bullets drawn by the VDP, pasted into the play field where
@@ -969,6 +986,11 @@ def main(argv: list[str]) -> int:
         for x in list(range(0, x_lo)) + list(range(x_hi, 256)):    # (the border the display uncovers: the
             exp_idx[y, x] = BORDER                                  # V9958's masked columns, the V9938's
             valid[y, x] = True                                      # R#18 shift)
+    gn_alt = {}                                 # (INT7: a grenade's pixel under the explosion, as the screen shows it)
+    for (ln, mx), (gv, bv) in gn_under.items():
+        y, x = ln - VIEW_Y - shk, mx - cam
+        if 0 <= y < min(h, PLAY_H) and x_lo <= x < x_hi and stage[ln, mx] == gv:
+            gn_alt[(y, x)] = (gv, bv)
     jk_boxes = []
     if sol_sh is not None:                      # (maps 2-7: an object's cells being redrawn: unchecked)
         if 0 < ram_b("cr_jk") <= len(sol[0]):
@@ -1520,6 +1542,9 @@ def main(argv: list[str]) -> int:
         valid[ed_open[0]:ed_open[1], ed_open[2]:ed_open[3]] = False
     expected = rgb[exp_idx]
     bad = valid & (expected != shown).any(-1)
+    for (y, x), (gv, bv) in gn_alt.items():     # (INT7: the explosion drawn over a grenade lying in its box)
+        if bad[y, x] and exp_idx[y, x] == gv and (rgb[bv] == shown[y, x]).all():
+            bad[y, x] = False
     if os.environ.get("CHECKFRAME_DIFF"):     # (F7t3b) the model and the dump side by side, a debugging aid
         from PIL import Image as PImage
         PImage.fromarray(np.concatenate([expected, shown], 1).astype(np.uint8)).save(os.environ["CHECKFRAME_DIFF"])

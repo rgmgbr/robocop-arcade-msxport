@@ -1516,7 +1516,10 @@ mvl_rect:                       ; HL -> rows of C bytes, B rows, DE = the VRAM a
 x_mv_meet:
         ld a,(st_map)
         cp 4
-        ret nz
+        jr z,mvm_4
+        xor a                   ; (F10b2) Z on the other maps: their NZ held every solid's job for ever (map 2's
+        ret                     ; cr_jk 11 from 50 s in INT6's e_m2 dumps; map 5's fighters' from their first)
+mvm_4:
         push ix
         push iy
         ld b,0

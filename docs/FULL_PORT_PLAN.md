@@ -6096,3 +6096,111 @@ uses. The presses stay behind lab 85.
   rule.
   - "PRESS NOT DRAWN" stays a fault.
 - **F7t3k launched:** the 18 px rule, the rollers, the presses into the game.
+
+**F8b4 MERGED (8460464, 2026-11-22, the main thread).** The report is build/archive/m2/f8/f8b4.md; about 190 tool
+uses. Map 3's street types are in main.
+- **Map 3's walks are exact:** Expert 281 of 281, HB-F1XDJ 292 of 292.
+  - The tick-962 fault was the explosion's capture, fixed by F7t3h's x_bmq16.
+  - A slab rolling off the map's left edge got band column FFh; fixed in FAR17.
+- **The rifle drop and the ITEM marker** are hidden when none of their lines is on the vertical maps' play field
+  (mk_vis, FAR18).
+- **Same logic:** maps 2 and 5 pass, map 1 parts at bm_on, map 4 passes on the Expert. The drum job's bytes are masked
+  (mask_logic.txt).
+- **Not built:** the clamps $13. **F8b5 launched** for them.
+
+**F10b ENDED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f10/f10b.md; about 171 tool
+uses. The branch is f10b, at c987101.
+- **The turrets $1F and the spikes $17:**
+  - drawn as one kind-5 solid, each cell picking its tile by the fighter's state;
+  - the scroll's tile through sdh_ff, 36 bytes of fixed code;
+  - their logic in FAR23 (obj_1f $12A36; the spike's timer as walk1);
+  - a speed per projectile type.
+- **Verified:** the turrets' bursts (3 shells 4 ticks apart, every 132 ticks), the spikes' cycles (118/88/58), at most
+  3 shells, same logic on maps 1-3.
+- **It fails:**
+  - map 5 runs 16-22 % fewer ticks a second;
+  - checkframe was never run right;
+  - the fixed code would pass 16,384 bytes with main's;
+  - the RAM uses the lift slots, which maps 6 and 7 need.
+- **F10b2 launched:** the fixed code, the pace (5 % target), the pictures, a RAM home for maps 5-7.
+
+**F7t3k MERGED (e182934, 2026-11-23, the main thread).** The report is build/archive/m2/f7/f7t3k.md; about 91 tool
+uses.
+- **checkframe's press tolerance** is the lift's 18 px; "PRESS NOT DRAWN" stays a fault.
+- **With the presses on** (V):
+  - every frame of their stretch is exact on four machines;
+  - the rollers are at 0 mixed;
+  - the ride's heights equal MAME's; the kill gives +2,000; the crush costs the life;
+  - the pace is 581 ticks against main's 586;
+  - same logic on maps 1, 2, 3 and 5.
+- **One failure:** the crush run's ticks 434-440, a grenade's explosion beside press 0 drawn one frame late (19-56 px).
+- **INT7 launched:**
+  - the presses' gate lifted (build/f7t3k/k1_gate_lift.patch);
+  - the crush frames judged;
+  - the integration gate;
+  - test124's candidate with the presses.
+
+**F7t1i STOPPED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f7/f7t1i.md; about 142 tool
+uses. The branch is f7t1i, at 685eb94. The sprite head is no clear gain.
+- **The pattern slots:** all 64 have an owner on map 4. The head could borrow 55-58 only in pictures without the
+  weapon shot, the rifle or the marker. Its picture would fall back in 30-41 % of the pictures with a head in view.
+- **The cost on the Expert:** main 542 ticks, the bitmap magnet 441 (−18.6 %), the sprite head 475 (−12.4 %, a best
+  case with no fallback). With the fallback, between −12 % and −19 %.
+- **A RAM note:** its MGH_SET used C177h, which is PM_CP (F7t3j) on main.
+- **The magnets stay behind lab 85.** The choice is the user's: about −19 % on their stretch on the MSX2 with the
+  arcade's magnets, or none until a better idea comes.
+- **F7t2d launched:** crate $A's ground box, the sniper's fireball, the booms.
+
+**F10b2 ENDED, not merged; a fault of main fixed (7b5b688, 2026-11-23, the main thread).** The report is
+build/archive/m2/f10/f10b2.md; about 202 tool uses. The branch is f10b2.
+- **A fault in main** since F7t1h's merge: msx/magvdp.asm x_mv_meet answered "wait" on every map but 4, so every solids
+  job on maps 2, 3 and 5 never ended.
+  - checkframe passed those frames: it models the pages' states, which never changed. That is another gap of the
+    verifier.
+  - The fix is cherry-picked to main, and INT7 was told to take it before test124.
+  - test121-123 predate magvdp.asm. F10b2 also cites INT6's e_m2 holding the job: a read-only check of test123's tree
+    is under way.
+- **Map 5:**
+  - sdh_ff is now a 10-byte stub, and the fixed code is 16,362 bytes;
+  - the fighters' RAM is C080h-C0E0h (the row table's end), so it fits maps 5-7.
+  - The pace stays 9-21 % under main; the cell copies and the turrets' shells cost most of it.
+  - Pictures after the fix: 151 of 182 and 132 of 172, not yet analysed.
+
+**An old fault of map 2, found (2026-11-23, the main thread).** A read-only check of INT6's dumps found it; it has been
+there since test120 (ref_f7s3's e_m2 shows it too).
+- **What happens:** map 2's first dropping bar waits for ever on its cell at column 33, row 10, while the hostage
+  taker's VDP picture box covers it (sd_meet's mover clause).
+- **The player sees** the bar without its foot. Every other solid's job waits behind it, so a crate broken then would
+  stay whole (I).
+- **checkframe** leaves the redrawn object's cells unchecked (lines 966-970), so it passed.
+- **F5x launched** (build/archive/m2/f5/BRIEF_f5x.md):
+  - the cell goes into the mover's background cache instead of waiting;
+  - bars are redrawn in one burst;
+  - checkframe flags a drawn state that lags its logic.
+
+**INT7 MERGED, partly (2026-11-23, the main thread).** The report is build/archive/m2/int/int7.md; about 149 tool uses.
+- **Map 4's presses are in the game** (F7t3k's gate lift).
+- **The crush frames 434-440 were the checker's:** the game draws the explosion over a still grenade. checkframe now
+  does too, and the crush run is 175 of 175.
+- **Main's sd_meet fix** is in: map 3's solids job no longer sticks, and the cheat chain reaches map 3.
+- **Map 2's solids job still sticks** from about 55 s. The Expert shows 21 px wrong under the spiral column at 61 and
+  67 s. This is the bar held behind the hostage taker; F5x fixes it.
+- **Not done:**
+  - the gate is not judged: iCloud evicted the ROMs and the dumps, with the disk at 92 %;
+  - no reference was saved;
+  - the HB-F1XDJ's ride.
+- **Disk:** the main thread deleted 78 finished clones and their trees (80 GB down to 8 GB; the disk is at 71 %). A
+  "## Disk" rule is in AGENT_RULES.md.
+- **test124 waits** for F5x and an integration gate run on local files.
+
+**F7t2d MERGED, item 1 (2026-11-23, the main thread).** The report is build/archive/m2/f7/f7t2d.md; about 155 tool
+uses.
+- **Crate $A's ground box** comes from $1D08. RoboCop lands at y 592 and walks on it as in MAME, tick for tick; 72 of
+  72 frames exact. Main used to fall through it.
+- **The fireball is not built.** Map 4 holds weapon 3's frame 0 only. Frames 1-5 grow to 46 x 48: about 5.7 KB of VRAM
+  pictures and a VDP mover, a design step.
+- **The booms are not built.** Both enemy slots are full at every press kill. More booms at once need boom.asm to draw
+  several.
+- **Same logic:** 8 of 8 on maps 1, 2, 3 and 5.
+- **Map 4 still lacks** the magnets (the user's decision), the growing fireball, several booms at once, and the
+  audit.
