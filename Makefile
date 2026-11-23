@@ -16,7 +16,7 @@ MAXSECONDS ?= 120
 IMG := $(BUILD)/arcade
 
 .PHONY: ending look67 look67robots look67props look67ending look67scenery set verify info snap map load scene profile frame stagepal bonus msxbonus mapinfo proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike mark rom lab lab6 dasm images seeds test clean film mame walk walk2
-.PHONY: m27magnet m27 m27pal m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27w3 m27drum m27van m27level m27rifle
+.PHONY: ed25 missile26 m27magnet m27 m27pal m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27w3 m27drum m27van m27level m27rifle
 
 # A stage's joined play field for the MSX (tools/msxlevel.py; build/conv/stage<N>.til/.map/.pal/.png):
 # SCREEN 5 tiles, map and the joint palette (RoboCop at 1-7), in robocop2's formats.
@@ -379,6 +379,16 @@ field: images
 ed209: images
 	$(VPYTHON) -I tools/msxed209.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/frame/frame_pal.bin \
 		$(BUILD)/mame/frame/frame_palx.bin $(BUILD)/conv/stage1.pal $(BUILD)/conv
+
+# Map 7's ED-209 with a missile pod ($25, tools/msxed25.py; F12b0): build/conv/ed25.bin (the blob ED7: one facing's
+# 15 cells, the other mirrored while loading), ed25.inc, ed25_tab.inc, ed25.npz and a sheet (map 1's ED-209 first:
+# the remap check reads its cells)
+ed25: ed209
+	$(VPYTHON) -I tools/msxed25.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame $(BUILD)/conv $(BUILD)/conv
+
+# $25's homing missile $26 and its launch flash in sprites (tools/msxmiss26.py; F12b0): build/conv/miss26.bin, .inc
+missile26: images
+	$(VPYTHON) -I tools/msxmiss26.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame $(BUILD)/conv
 
 # The thrower's grenade for the play field (tools/msxgren.py): build/conv/gren.bin, .inc, .npz
 gren: images
