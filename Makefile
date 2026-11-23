@@ -697,7 +697,12 @@ snap:
 		-rompath "$(CURDIR)/arcade" -nothrottle -seconds_to_run $(MAXSECONDS) \
 		-autoboot_script "$(CURDIR)/tools/mamesnap.lua" robocop
 
-test:
+# (LINT1) The far banks' bank safety (tools/banklint.py): no far bank calls a fixed routine that leaves another
+# bank at A000h (map 3's crash, CR1); tests/test_banklint.py runs it too, with CR1's line as its negative control
+banklint:
+	$(PYTHON) -I tools/banklint.py
+
+test: banklint
 	$(PYTHON) -I -m unittest discover -s tests -v
 
 # VRAM LAB 5 for real machines (msx/lab.asm, tools/mklab.py; docs/PORT_PLAN.md "Real machines")
