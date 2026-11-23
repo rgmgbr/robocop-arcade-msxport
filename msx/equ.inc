@@ -265,8 +265,9 @@ ty_pts:    equ FAR_AT+24
 ty_o1:     equ FAR_AT+27       ;   F5's b1, type $01 on map 2's rules (o1_new): its doorway and the van's
 ty_o1s:    equ FAR_AT+30       ;   riders (msx/obj01.asm o1_x), its first action at its spawn (en_spawn), the
 ty_o1k:    equ FAR_AT+33       ;   kneel (action 7)
-sd_init6:  equ FAR_AT+36       ; msx/solids.asm's (in FAR6, F5's b4b): maps 2-7's solids at the map's start,
-sd_tick6:  equ FAR_AT+39       ;   each tick, the redraw job, the knock-back's wall (msx/ramx.asm's stubs)
+                               ; FAR_AT+36: spare (F5x3: the solids' set-up went to FAR19, sd_init19)
+sd_tick6:  equ FAR_AT+39       ; msx/solids.asm's (in FAR6, F5's b4b): maps 2-7's solids each tick,
+                               ;   the redraw job, the knock-back's wall (msx/ramx.asm's stubs)
 sd_feed6:  equ FAR_AT+42
 sd_wallj6: equ FAR_AT+45
 sd_w2new6: equ FAR_AT+48
@@ -339,6 +340,7 @@ w2pv19:    equ FAR_AT+18       ;   the map's start's pictures (msx/pvload_far.as
                                ;   stub through msx/isr.asm fx_far)
 mb19:      equ FAR_AT+21       ;   (F5x, msx/mcell_far.asm) a solid's cell under the mover's box drawn: sd_meet's last test
 mc19:      equ FAR_AT+24       ;   (msx/far10.asm) and its commands (msx/solids.asm sdf_free)
+sd_init19: equ FAR_AT+27       ;   (F5x3, msx/sdinit_far.asm) maps 2-7's solids at the map's start (FAR6's until F5x3)
 fc_ys24:   equ FAR_AT          ; msx/far24.asm's (FAR24_BANK, F7t2c): the clear's shutter over the sprites shown
 fc_hide24: equ FAR_AT+3        ;   (msx/far2.asm fx_close's stubs through msx/isr.asm fx_far)
 fc_nospr24: equ FAR_AT+6       ;   (HF1) msx/far2.asm fx_nospr's: both sets' and table B's sprites hidden

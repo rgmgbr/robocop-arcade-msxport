@@ -47,7 +47,7 @@ VM_DUE:    equ 6                ; (F5's b3b) VBLs a mover's picture may stand be
                                 ; V9938 page build (bk_scroll)
 
 bk_clear:                     ; (bm_load: the stage's first tick) nothing drawn, nothing held
-        xor a                   ; (b4h: nor the flying drum's: msx/solids.asm x_sd_init clears its state)
+        xor a                   ; (b4h: nor the flying drum's: msx/sdinit_far.asm x_sd_init clears its state)
         ld (DF_ANY),a
         ld hl,BKR
         ld b,BKR_LEN
