@@ -6139,3 +6139,14 @@ uses.
   - the crush frames judged;
   - the integration gate;
   - test124's candidate with the presses.
+
+**F7t1i STOPPED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f7/f7t1i.md; about 142 tool
+uses. The branch is f7t1i, at 685eb94. The sprite head is no clear gain.
+- **The pattern slots:** all 64 have an owner on map 4. The head could borrow 55-58 only in pictures without the
+  weapon shot, the rifle or the marker. Its picture would fall back in 30-41 % of the pictures with a head in view.
+- **The cost on the Expert:** main 542 ticks, the bitmap magnet 441 (−18.6 %), the sprite head 475 (−12.4 %, a best
+  case with no fallback). With the fallback, between −12 % and −19 %.
+- **A RAM note:** its MGH_SET used C177h, which is PM_CP (F7t3j) on main.
+- **The magnets stay behind lab 85.** The choice is the user's: about −19 % on their stretch on the MSX2 with the
+  arcade's magnets, or none until a better idea comes.
+- **F7t2d launched:** crate $A's ground box, the sniper's fireball, the booms.
