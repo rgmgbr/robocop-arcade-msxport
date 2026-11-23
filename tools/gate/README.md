@@ -162,6 +162,17 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   +1.64 %. The time-scripted walks take other courses, so the speed, holds and stops rows drift. The cheat chain's one
   fault (the Expert) is a state line caught between st_round 7 and st_map 5 after round 6 (map 255, round 7): the
   sampler's race, not a third bonus round.
+  `ref_int10_omsx22.tsv`: INT10's build on main 390314a (PACE1 and PACE2's cuts in the shared code; map 5's boss $2D live
+  in FAR26 with F10d3-F10d6's fixes; game_a1.rom 3c449cfcae4c8c59..., its cheat build 21cd8cbc2dba9bd1..., openMSX 22.0;
+  build/archive/m2/int/int10.md, run build/int10/gate), from a tree regenerated with make. Against ref_int9: every
+  picture exact (61, 92, 20, 10, 9), the front byte for byte. The base build f1 (test125's code, CR1) run again on this
+  harness passes ref_int9's failing rows (e/x/c/p m1, e/x m3). Same logic against f1: maps 2 and 3 on both machines and
+  map 5 on the HB-F1XDJ over every tick; e_n1, x_n1 and e_n5 part at bm_on; on those identical inputs the new build is
+  1.0-3.3 % faster a tick on the Expert and 2.7-7.2 % on the HB-F1XDJ, its longest ticks no longer. The time-scripted
+  walks meet the faster game at other ticks: map 1's courses part at 27.3 s, so its games end earlier (Expert 116.4 s
+  against 120.2 s) and the V9938's map 1 window holds 10 passes more (the pace there unchanged, 18.9 ticks/s). Map 5's
+  window: Expert 13.4 -> 14.5 ticks/s, HB-F1XDJ 14.9 -> 16.3. The cheat chain's one fault (the Expert) is the sampler's
+  race again, a state line between st_round 4 and st_map 4 after round 3.
   `ref_int9_omsx22.tsv`: INT9's build on main 66b9adf with R6c merged and fld_tab in FAR18 (map 3's crane, map 5's
   turrets and spikes, R12's blob order and bike sets, F12b0's FAR22; game_a1.rom 66a4d14b827ab08e..., its cheat build
   47ae68b639139482..., openMSX 22.0; build/archive/m2/int/int9.md, run build/int9/gate), from a tree regenerated with
@@ -436,7 +447,7 @@ them in the shell.
    and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
    glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_int9_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_int10_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference
