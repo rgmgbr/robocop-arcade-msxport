@@ -32,3 +32,6 @@ ed_job:    equ ED_PH+6         ; (msx/ed209.asm's EDR+6: the one VDP job, msx/fa
         include "bud_far.asm"   ; (cf2; FAR4's until ROOM1)
         include "fojob.asm"     ; (room r1; FAR5's until ROOM1)
         include "m1far.asm"     ; (the map 1 fidelity step; FAR5's until ROOM1)
+        include "field_tab.inc" ; (INT9: fld_tab, the play-field objects' atlas table, 168 bytes, out of the fixed
+                                ; code: its only reader is fo_ent, in this bank, and msx/fieldnb.asm reads (IY) right
+                                ; after fo_ent18 with this bank still mapped)

@@ -221,6 +221,11 @@ bt_end:    equ FAR_AT+3        ;   OVER's end (msx/far2.asm fg_over) and the end
 bt_start:  equ FAR_AT+6        ;   record, then restart; a game's start (msx/far3.asm fr_go): the play time from 0;
 bt_rows:   equ FAR_AT+9        ;   the attract's rows (msx/far3.asm bp_screen); the name entry (msx/far3.asm x_front,
 bt_entry:  equ FAR_AT+12       ;   the front's mode 4)
+zj_new:    equ FAR_AT+15       ; (R6b) the packed pictures' jobs (msx/far15.asm x_zj_*, through fx_far): C = a job, queued;
+zj_run:    equ FAR_AT+18       ;   C = a VBL count: unpacked till vbl_count reaches it; C = streams: unpacked till no
+zj_need:   equ FAR_AT+21       ;   more are unfinished. A = the streams unfinished (tools/zxpics.py)
+zj_id:     equ RAMX_AT-19      ; (R6b) the last job queued (zj_new; restart's clear: 0), its streams unfinished:
+ZJ_N:      equ RAMX_AT-3       ;   msx/far3.asm bp_screen's picture unpacked already
 nd_entry:  equ FAR_AT          ; msx/far13.asm's (FAR13_BANK, F13a): the ending (round 10, mode 3 via msx/far9.asm)
 sb_load17: equ FAR_AT          ; msx/far17.asm's (FAR17_BANK, F8b: map 3): the slabs' pictures at the map's start, a
 sb_new17:  equ FAR_AT+3        ;   slab's record (msx/far6.asm x_ty_queue), their tick (msx/drumvdp.asm bk_tick_d), their
