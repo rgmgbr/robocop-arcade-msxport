@@ -6558,3 +6558,15 @@ uses.
   comes first, in F12a.
 - **The previews:** build/msx/ROBOCOP_ARCADE_map7_*_preview.png. The upload to the user failed (network); they are
   in build/msx.
+
+**F8c5 ENDED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f8/f8c5.md; about 130 tool
+uses. The branch is f8c5, at 9e47b6c.
+- **The crane's chain in sprites:** one sprite a link, in the ITEM marker's rows, with at most two on a line.
+  - The links match draw_14's formula in 611 dumps on three machines.
+  - The flip happens just before the sprite set shows, so the links and the ball change together.
+  - checkframe and sprlines model the chain, and sprlines passes on 919 dumps.
+- **The pictures:**
+  - the HB-F1XDJ, the FS-A1GT and the Expert at idle are 184 of 184;
+  - in the Expert's fight, 6 of 367 fail with a green block. Item D's projectile is the suspect.
+- **The room:** FAR25 +569 B (786 free), FAR18 +35.
+- **F8c6 launched:** the green block, the steered course to the boss, the checks.
