@@ -297,9 +297,9 @@ ff_xy:                          ; HL = its x, DE = its y
         ret
 
 ff_spawn:                       ; task_07's rule (msx/enemies.asm spawner): spawned when its trigger lies in the view,
-        ld hl,(FF_REC)          ; x in [cam_x, cam_x + 256], y in [cam_y, cam_y + 256] (the map's records come in their
-        ld de,FR_TX             ; triggers' order: one out of the view holds none of these)
-        add hl,de
+        ld hl,(FF_REC)          ; x in [the camera, + 256] (the arcade's camera x: cam_x + 256), y in [cam_y, cam_y +
+        ld de,FR_TX             ; 256] (the map's records come in their triggers' order: one out of the view holds
+        add hl,de               ; none of these)
         ld e,(hl)
         inc hl
         ld d,(hl)
@@ -309,6 +309,7 @@ ff_spawn:                       ; task_07's rule (msx/enemies.asm spawner): spaw
         ld de,(cam_x)
         or a
         sbc hl,de
+        dec h                   ; (less 256)
         pop de
         ret c
         ld a,h
@@ -464,7 +465,8 @@ ff_spike:
         push de
         ld de,(cam_x)
         or a
-        sbc hl,de               ; x - cam_x in -15 .. 272
+        sbc hl,de
+        dec h                   ; x less the arcade's camera x (cam_x + 256) in -15 .. 272
         ld de,16
         add hl,de
         dec hl                  ; x - cam_x + 15 in 0 .. 287
