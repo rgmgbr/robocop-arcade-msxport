@@ -6003,3 +6003,17 @@ uses.
   - F7t3h has it as its first item.
 - **The solid types 8, 9 and $D:** none on maps 2 and 4, so only map 5's crates changed.
 - **The gate's reference:** ref_int5_omsx22.
+
+**F7t3h MERGED (5b68197, 2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t3h.md; about 151 tool
+uses. The presses stay behind lab 85.
+- **The product's grenade remnant** (V): a grenade's end asked for its explosion, and x_edt16 took it before gn_tick
+  marked the slot FEh, so the explosion's capture kept the grenade. xet_end marks it first.
+  - The scene is exact on four machines: Expert 197, HB-F1XDJ 195, FS-A1GT 1,085, C-BIOS MSX2+ 195.
+  - Map 1's thrower run: 227 of 227.
+- **Fixed with the presses on:**
+  - press 1 is asked first at the spawn;
+  - the explosion goes over each press band.
+- **Left:** 8 frames with the presses on (the Expert's grenade at press 0's spawn; the FS-A1GT's and the C-BIOS
+  MSX2+'s newest column).
+- **The pace with the presses on:** 600 ticks against main's 611 over 72 s on the Expert (−1.8 %).
+- **INT6** (the gate, test123's candidate) and **F7t3i** (the last frames, the presses into the game) launched.
