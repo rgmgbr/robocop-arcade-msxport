@@ -6677,3 +6677,16 @@ outputs are build/archive/m2/f11/map6_status_m6a3_draft.md and build/archive/m2/
   - The missile improves only from dE 11.3 to 11.0. So the missile stays red with a grey core.
 - **For F12a:** a palette entry changed for a time must be patched in PAL_RAM's grades, as map 3's crane does
   (cr_pal). The VBL rewrites entries 8-15 every frame.
+
+**R6c ENDED, ready to merge (2026-11-23, the main thread).** The report is build/archive/m2/room/r6c.md; about 105 tool
+uses. The branch is r6c, at 7c95362 (bundle build/archive/m2/room/r6c.bundle), on main c82cfef.
+- **The black is back to the plain build's on every load** (V, the Expert and the FS-A1GT): story 20, BEST PLAYERS 15,
+  bonus 50 (BN_SETUP back to 50), ending 49.
+- **How:** BEST PLAYERS and the bonus atlas are zero-run streams sent by OTIR, and the bonus clear runs while the
+  pictures unpack.
+- **13 banks saved.** VRAM and palette are byte for byte the plain build's on four freshly powered machines with random
+  RAM.
+- **Open:** openMSX does not model VRAM writes during the bonus clear, so a real V9938 test is advised.
+- **The merge goes through INT9,** which merges it on today's main and builds it.
+
+**The second lane:** the user reloads the window now. build/archive/m2/RESUME_after_reload.md lists what to relaunch.
