@@ -1199,7 +1199,9 @@ bld0:
         cp 2
         ld bc,1
         jr c,bld1
-        call b5_fb
+        ld a,(b5_f)
+        or a
+        jr z,bld1               ; (its first tick not run yet: body 1 facing left too)
         dec a
         ld b,a
         ld a,(b5_face)
@@ -1214,6 +1216,15 @@ bldc:
         add a,b
         and 7
         ld l,a
+        ld a,(ex_job)           ; (never the body the job is drawing: its steps 1-2)
+        dec a
+        cp 2
+        jr nc,bldc1
+        ld a,(b5_rj+2)
+        dec a
+        cp l
+        jr z,bldc2
+bldc1:
         ld h,0
         push de
         ld de,b5_lf
@@ -1222,6 +1233,7 @@ bldc:
         ld a,(hl)
         cp c
         jr nz,bld_new
+bldc2:
         inc e
         ld a,e
         cp 8
@@ -1263,7 +1275,7 @@ bld_line:
         ld (hl),a
         ld a,0FFh
         ld (b5_lb),a
-        jr bld0
+        jp bld0
 bld2:
         call b5_srec            ; IX -> the strip
         ld l,(ix+1)             ; its line's VRAM line
