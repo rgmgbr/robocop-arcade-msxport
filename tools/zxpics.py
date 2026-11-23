@@ -21,6 +21,11 @@ may cross its banks, read at 8000h).
                  BN_ATL the streams', BN_TAB to BN_LEN less BN_TAB), so msx/far9.asm keeps its names
 
 Every stream is checked: tools/zx0.py unpack gives its plain bytes back. Prints each stream's sizes.
+
+Speed: a copy costs x_zx_unz about 300-480 T-states besides its bytes, a literal byte about 60, so short copies
+are slower than literals. Each blob is packed with the largest copy penalty of PENS (bits added to every copy's
+cost in tools/zx0.py's parse: fewer, longer copies) that keeps it in its banks (BANKS: the ROM room plan's C1
+count), and the penalty is printed.
 """
 from __future__ import annotations
 
@@ -32,6 +37,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import zx0  # noqa: E402
 
 MAX_OFF = 256                       # msx/far15.asm zx_unz: its ring holds the last 256 bytes
+PENS = (64, 48, 32, 24, 16, 8, 0)   # the copy penalties tried, the fastest first
+BANKS = {"story": 2, "bpp": 1, "ending": 2, "bonus": 2}
 STORY_HALF = 24576
 BPP_LINE = 128
 END_STRIP = 32768
@@ -40,12 +47,21 @@ END_CAR_LINES = 160
 END_CAR_W = 72
 
 
-def stream(plain: bytes, label: str) -> bytes:
-    z = zx0.pack(plain, 128, None, MAX_OFF)
+def stream(plain: bytes, label: str, pen: int = 0) -> bytes:
+    z = zx0.pack(plain, 128, pen, MAX_OFF)
     if zx0.unpack(z) != plain:
         raise SystemExit(f"zxpics.py: {label} does not unpack to its plain bytes")
-    print(f"  {label}: {len(plain)} -> {len(z)} bytes")
+    print(f"  {label}: {len(plain)} -> {len(z)} bytes (penalty {pen})")
     return z
+
+
+def fit(parts: list[tuple[str, bytes]], budget: int) -> list[bytes]:
+    """parts' streams with the largest penalty of PENS whose streams together take at most budget bytes."""
+    for pen in PENS:
+        zs = [zx0.pack(d, 128, pen, MAX_OFF) for _, d in parts]
+        if sum(map(len, zs)) <= budget or pen == PENS[-1]:
+            return [stream(d, label, pen) for label, d in parts]
+    raise AssertionError
 
 
 def write(out: Path, parts: list[tuple[str, bytes]], head: str, extra: list[str] | None = None,
@@ -65,15 +81,15 @@ def do_story(src: Path, out: Path) -> None:
     d = src.read_bytes()
     if len(d) != 2 * STORY_HALF:
         raise SystemExit(f"zxpics.py: {src} is {len(d)} bytes, not {2 * STORY_HALF}")
-    write(out, [("STZ_0", stream(d[:STORY_HALF], "story 0")),
-                ("STZ_1", stream(d[STORY_HALF:], "story 1"))], "blob STORY packed (msx/far3.asm fr_spic)")
+    z0, z1 = fit([("story 0", d[:STORY_HALF]), ("story 1", d[STORY_HALF:])], BANKS["story"] * 8192)
+    write(out, [("STZ_0", z0), ("STZ_1", z1)], "blob STORY packed (msx/far3.asm fr_spic)")
 
 
 def do_bpp(src: Path, out: Path) -> None:
     d = src.read_bytes()
     if len(d) % BPP_LINE:
         raise SystemExit(f"zxpics.py: {src} is not whole lines of {BPP_LINE} bytes")
-    write(out, [("BPZ_0", stream(d, "BEST PLAYERS"))], "blob BPP packed (msx/far3.asm bp_screen)",
+    write(out, [("BPZ_0", fit([("BEST PLAYERS", d)], BANKS["bpp"] * 8192)[0])], "blob BPP packed (msx/far3.asm bp_screen)",
           [f"BPZ_LEN: equ {len(d)}            ; the plain bytes"])
 
 
@@ -85,7 +101,7 @@ def do_ending(src: Path, out: Path) -> None:
     for n in range(END_CAR_LINES):
         row = d[END_CARB + n * END_CAR_W:END_CARB + (n + 1) * END_CAR_W]
         plain += row + bytes(128 - END_CAR_W)
-    write(out, [("ENZ_0", stream(bytes(plain), "ending"))], "blob END packed (msx/far13.asm x_ending)",
+    write(out, [("ENZ_0", fit([("ending", bytes(plain))], BANKS["ending"] * 8192)[0])], "blob END packed (msx/far13.asm x_ending)",
           [f"ENZ_LEN: equ {len(plain)}           ; the plain bytes: VRAM 10000h on"])
 
 
@@ -108,8 +124,7 @@ def do_bonus(src: Path, inc: Path, out: Path) -> None:
     lead = d[tab:end]
     if len(lead) > 8192:
         raise SystemExit("zxpics.py: the bonus round's tables pass a bank")
-    z_bg = stream(d[bg:atl], "bonus screen")
-    z_atl = stream(d[atl:tab], "bonus atlas")
+    z_bg, z_atl = fit([("bonus screen", d[bg:atl]), ("bonus atlas", d[atl:tab])], BANKS["bonus"] * 8192 - len(lead))
     moved = {"BN_BG": len(lead), "BN_ATL": len(lead) + len(z_bg)}
     lines = []
     for line in text.splitlines()[1:]:
