@@ -6335,3 +6335,28 @@ uses. The branch is f5x2, at 42eaaba, in its clone; its bundle is build/archive/
   they should.
 - **The checks:** map 3's walks (x_w3 297/297, e_w3 306/306) and map 2's e_m2/x_m2 are exact, and sprlines passes.
 - **The game's code:** unchanged.
+
+**F8c2 ENDED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f8/f8c2.md; about 150 tool
+uses. The branch is f8c2, at 17da333.
+- **A lab start at the boss** (tools/gate/crane_lab.tcl): it moves the camera, the ring and the pages, and adds no ROM
+  code.
+- **Checked against longboss** over 819 ticks: the cab's x and energy on every tick, the ball while it exists, the
+  death, the clear, and map 5's start (V).
+- **Fixed:** the cab's knock-back is 32, not 48.
+- **The pictures:** the Expert is 205 of 205 exact, but the HB-F1XDJ is 0 of 185. Lower rows and a block are missing
+  there; the cause is not found.
+- **The pace:** the fight runs at 19 ticks a second, against 10.5 for the van's.
+- **The operator stands whole, in front of the cab, in the arcade.** F8c cut him, and whole poses need 7.8 kpx more of
+  page 2.
+- **The "red shirt"** is the cab's driver.
+- **The colours:** the ball is in greys. For map 3's entry 10 during the fight, the main thread decided 420, the lower
+  CIELAB error.
+- **The chain:** designed as sprites, at most 2 a line; not built.
+- **Sprites:** 18 of 205 dumps have a line wanting 9.
+- **F8c3 launched:**
+  - the HB-F1XDJ's pictures;
+  - the operator whole;
+  - entry 10 and the ball's light;
+  - the chain;
+  - the sprites a line;
+  - a final preview for the user.
