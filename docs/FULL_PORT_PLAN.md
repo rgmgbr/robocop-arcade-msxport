@@ -6885,3 +6885,12 @@ _cheat.ROM (714faec3…) and .txt. The build is CR1's a1587ef (main 19499cd).
   - Two troopers at once add 4-7 ms more. That needs the sprite pipeline (budget.asm, the uploads) and the bank
     switching (1.7 ms a tick).
 - **PACE1 launched:** the six cuts, each verified, with a pace table against main.
+
+**LINT1 MERGED (2026-11-23, the main thread).** The report is build/archive/m2/int/lint1.md; about 76 tool uses.
+- **The lint:** tools/banklint.py models what is mapped at A000h through the fixed code, RAM2/RAMX and the 23 far
+  banks. It flags any far-bank call that does not come back with its bank.
+  - It runs first in `make test`, with CR1's old line as its negative control.
+  - Main has 0 hits in the product, cheat and lab builds.
+  - 19 of the 22 fx_keep calls are flagged when made plain; the other 3 never change A000h.
+- **The clamps' block order** is safe, from the code: a pair is spawned variant 1 first, into the lowest free blocks.
+- **The ROMs** equal test125's byte for byte.
