@@ -54,6 +54,39 @@ class RuleTests(unittest.TestCase):
         self.assertIn(0x20, {v for t, v in sounds})
 
 
+def asm_rows(label: str, kind: str = "db") -> list[int]:
+    """The numbers of msx/ed25.asm's db (or dw) rows under a label, to the next label."""
+    out, on = [], False
+    for ln in (ROOT / "msx" / "ed25.asm").read_text().splitlines():
+        t = ln.split(";")[0].rstrip()
+        if t.startswith(label + ":"):
+            on = True
+            continue
+        if on and t and not t.startswith(" "):
+            break
+        if on and t.strip().startswith(kind + " "):
+            out += [int(v) for v in t.strip()[3:].split(",")]
+    return out
+
+
+class Z80TableTests(unittest.TestCase):
+    """msx/ed25.asm's tables: the model's (the program's), at 80 % where its picture is (tools/msxed209.py sc)."""
+
+    def test_tables(self):
+        sc = lambda v: int(round(v * 0.8))
+        self.assertEqual(asm_rows("e5_aims"), [v for row in ed25sim.AIM for v in row + (0,)])
+        self.assertEqual(asm_rows("e5_gun_at"), [sc(v) for p in ed25sim.GUN_AT for v in p])
+        self.assertEqual(asm_rows("e5_muzzle"), [sc(v) for p in ed25sim.MUZZLE for v in p])
+        self.assertEqual(asm_rows("e5_tubes"), [sc(v) for p in ed25sim.TUBES for v in p])
+        self.assertEqual(asm_rows("e5_dtab"), ed25sim.DEATH)
+        self.assertEqual(asm_rows("m26_vtab", "dw"), [v * ed25sim.SPEED26 // 256 for p in ed25sim.DIRS for v in p])
+        boom = [(0, 16), (24, 8), (-24, 8), (44, 12), (-44, 12), (8, -4), (-8, -4), (16, -24), (-16, -24), (0, 16),
+                (24, 8), (-24, 8), (44, 12), (-44, 12), (0, -32), (16, -40), (-16, -40), (8, -4), (-8, -4), (0, -48),
+                (20, -56), (-20, -56), (16, -24), (-16, -24), (0, -64), (12, -68), (-12, -68), (28, -72), (-28, -72),
+                (0, -32), (16, -40), (-16, -40)]     # $5206 (death_boom_offsets by type: $25's and $22's)
+        self.assertEqual(asm_rows("e5_boom"), [sc(v) for p in boom for v in p])
+
+
 @unittest.skipUnless(MAINCPU.exists(), "no build/arcade/maincpu.bin")
 class TableTests(unittest.TestCase):
     def test_tables_match_the_program(self):
