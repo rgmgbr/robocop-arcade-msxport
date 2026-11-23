@@ -130,7 +130,9 @@ sdi_s1:
         cp b
         jr nz,sdi_s
         ld (cr_jk+1),a
-        ret
+        ld a,FAR23_BANK         ; (F10b) map 5's fixed fighters (msx/far23.asm)
+        ld hl,ff_init23
+        jp fx_far
 
 sd_rows:                        ; IX -> an object (C its index): its bit in the rows its ground box meets
         ld l,(ix+SO_Y)          ; (a crate's, a drum's: y - h + 1 to y + h; a bar's in its last frame: y - 55

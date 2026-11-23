@@ -98,6 +98,12 @@ ANIM = 0x1B                 # (F7t1) the animated scenery (obj_1b $918A, REA): i
 ANIM_FIRST = (0, 1, 5, 9, 13)   # $91EA's first one, 5 ticks each (+$1C 4 to 0); no hits, no ground, no sound
 ANIM_STAGES = (4, 5)        # the maps whose $1B records are solids of kind 3 (map 4's rollers; map 5's dial
                             # and lamps, F10a)
+TURRET = 0x1F               # (F10b) the fixed fighters, one solid of kind 5 for all of a map's (msx/far23.asm): the
+SPIKE = 0x17                # wall turret (obj_1f $12A36: frames 1-7, one 16 x 16 cell at (x - 7, y - 15)) and the
+FIGHTERS = (TURRET, SPIKE)  # floor spike (obj_17 $8DCE: frame f its column's top 16f lines with its lowest row on y,
+FIGHTER_STAGES = (5, 6, 7)  # five cells, the lowest at (x - 7, y - 15)); each cell's pictures: the map's own, then
+FIGHTER_FRAMES = {TURRET: 7, SPIKE: 5}  # a run, one a state above the cell's place in the column (msx/ramx.asm
+FIGHTER_CELLS = {TURRET: 1, SPIKE: 5}   # sd_hook: state s, place j: s <= j the map's tile, else run[s - j - 1])
 
 
 def scenery(prog: bytes, stage: int) -> list:
@@ -294,6 +300,9 @@ def solid_objects(prog: bytes, stage: int) -> list:
     anims = anim_records(prog, stage)
     if anims:                                       # (F7t1) one object of kind 3 for all of them (SD_MAX:
         objs.append([ANIM, anims[0][0], anims[0][1], 0, 0, 3])  # their frames change together)
+    if fighter_records(prog, stage):                # (F10b) the fixed fighters: one object of kind 5 (no ground, no
+        f0 = fighter_records(prog, stage)[0]        # state of its own: msx/far23.asm keeps each fighter's)
+        objs.append([TURRET, f0["spawn"][0], f0["spawn"][1], 0, 0, 5])
     if stage in PRESS_STAGES:                       # (F7t2a2) the presses, kind 4: x, the spawn y (msx/press.asm
         for r in records(prog, at):                 # moves their ground box; their cells hold the gantry)
             if r["type"] == PRESS:
@@ -310,6 +319,49 @@ def gantry(lay, prog, cells, arc, x, y, x0, y0) -> None:
         if 0 <= yy < lay.shape[0] and 0 <= xx < lay.shape[1]:
             lay[yy, xx, :3] = arc[256 + 16 * int(pals[v, u]) + int(pens[v, u])]
             lay[yy, xx, 3] = 255
+
+
+FF_LINES: list = []         # (F10b) solid_cells' fixed fighters, for the .txt
+
+
+def fighter_records(prog: bytes, stage: int) -> list:
+    """(F10b) The map's $1F and $17 records in the list's order (spawnlist.records' dicts)."""
+    if stage not in FIGHTER_STAGES:
+        return []
+    at = struct.unpack_from(">I", prog, SPAWN_TABLE + 4 * (stage - 1))[0]
+    return [r for r in records(prog, at) if r["type"] in FIGHTERS]
+
+
+def fighter_cells(prog, cells, arc, stage) -> tuple:
+    """(F10b) The fixed fighters ("ff i type variant x y trigger-x trigger-y energy" lines) and their cells
+    [(col, row, i, [the map's own (empty), run...])]: a turret's run its frames 1-7, a spike cell's at place j (0
+    the lowest) its pictures in frames j + 1 to 5 (empty in frames 1 to j: checked)."""
+    ffl, out = [], []
+    for i, r in enumerate(fighter_records(prog, stage)):
+        t, (x, y) = r["type"], r["spawn"]
+        ffl.append(f"ff {i} {t} {r['variant']} {x} {y} {r['trigger'][0]} {r['trigger'][1]} {r['rest'][3]}")
+        c0, r0 = (x - 7 - WORLD_X0) // 16, (y - 15 - WORLD_Y0) // 16
+        if (x - 7 - WORLD_X0) % 16 or (y - 15 - WORLD_Y0) % 16:
+            raise SystemExit(f"stage {stage}: fighter {i} (type {t:02x}) at ({x}, {y}) off the 16-px grid")
+        nc, nf = FIGHTER_CELLS[t], FIGHTER_FRAMES[t]
+        x0, y0 = WORLD_X0 + 16 * c0, WORLD_Y0 + 16 * (r0 - nc + 1)
+        frames = []
+        for f in range(1, nf + 1):
+            lay = np.zeros((16 * nc, 16, 4), np.uint8)
+            draw(lay, prog, cells, arc, t, f, x, y, lambda k: True, x0, y0)
+            probe = np.zeros((16 * nc + 64, 80, 4), np.uint8)
+            draw(probe, prog, cells, arc, t, f, x, y, lambda k: True, x0 - 32, y0 - 32)
+            if np.count_nonzero(probe[..., 3]) != np.count_nonzero(lay[..., 3]):
+                raise SystemExit(f"stage {stage}: fighter {i} (type {t:02x}) frame {f} outside its cells")
+            frames.append(lay)
+        for j in range(nc):                         # place j: the cell nc - 1 - j rows from the column's top
+            band = slice(16 * (nc - 1 - j), 16 * (nc - j))
+            for f in range(1, j + 1):
+                if frames[f - 1][band, :, 3].any():
+                    raise SystemExit(f"stage {stage}: fighter {i} frame {f} in its cell {j} (the rule wants it empty)")
+            run = [frames[f - 1][band] for f in range(j + 1, nf + 1)]
+            out.append((c0, r0 - j, i, [np.zeros((16, 16, 4), np.uint8)] + run))
+    return ffl, out
 
 
 def anim_records(prog: bytes, stage: int) -> list:
@@ -340,12 +392,16 @@ def solid_cells(prog, cells, arc, stage):
                 anim_frame(lay, prog, cells, arc, stage, k, 0, 0)
         elif kind == 4:                             # (F7t2a2) a press's gantry at x and the spawn y + 80
             gantry(lay, prog, cells, arc, x, y + 80, 0, 0)
+        elif kind == 5:                             # (F10b) the fixed fighters: their cells from fighter_cells
+            pass
         else:
             draw_solid(lay, prog, cells, arc, t, x, y, 0, 0)
         pics.append(lay)
     cover = {}
     for k, lay in enumerate(pics):
         ys, xs = np.nonzero(lay[..., 3])
+        if not len(xs):
+            continue
         for c in range((xs.min() - WORLD_X0) // 16, (xs.max() - WORLD_X0) // 16 + 1):
             for r in range((ys.min() - WORLD_Y0) // 16, (ys.max() - WORLD_Y0) // 16 + 1):
                 if lay[WORLD_Y0 + 16 * r:WORLD_Y0 + 16 * r + 16, WORLD_X0 + 16 * c:WORLD_X0 + 16 * c + 16, 3].any():
@@ -396,6 +452,16 @@ def solid_cells(prog, cells, arc, stage):
         else:
             out.append((c, r, ks[0], ks[1], [np.zeros((16, 16, 4), np.uint8), part(ks[0]), part(ks[1]),
                                              over(ks[0], ks[1])]))
+    kf = next((k for k, o in enumerate(objs) if o[5] == 5), None)
+    if kf is not None:                              # (F10b) the fixed fighters' cells: k2 64 + the fighter
+        ffl, fcs = fighter_cells(prog, cells, arc, stage)
+        taken = {(c, r) for c, r, *_ in out}
+        for c, r, i, ps in fcs:
+            if (c, r) in taken:
+                raise SystemExit(f"stage {stage}: map cell {c},{r} under a solid and fighter {i}")
+            out.append((c, r, kf, 64 + i, ps))
+        out.sort(key=lambda e: (e[1], e[0]))
+        FF_LINES[:] = ffl
     print(f"stage {stage}: {len(objs)} solid objects over {len(out)} map cells "
           f"({sum(1 for o in out if o[3] >= 0)} under two)")
     return objs, out
@@ -465,6 +531,7 @@ def main(argv: list[str]) -> int:
         objs, scs = solid_cells(prog, cells, arc, stage)
         lines = ["obj " + " ".join(str(v) for v in o) for o in objs]
         lines += [f"cell {c} {r} {k1} {k2} {len(ps)}" for c, r, k1, k2, ps in scs]
+        lines += FF_LINES                       # (F10b) the fixed fighters' records
         Image.fromarray(np.concatenate([p for *_, ps in scs for p in ps]), "RGBA").save(
             base.with_name(base.stem + "_solids.png"))
         base.with_name(base.stem + "_solids.txt").write_text("\n".join(lines) + "\n")

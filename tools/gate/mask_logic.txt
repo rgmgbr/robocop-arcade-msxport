@@ -221,6 +221,10 @@ st_sn
 @LVD..LVD+4?st_map=3
 @LVD+13..LVD+17?st_map=3
 @LV_ANY..LV_ANY?st_map=3
+# (F10b4) and the lift's picture's line and its cache's origin (LVD+10, +11: msx/liftvdp.asm lj6 at its job's end,
+# msx/vscroll_far.asm's ring trim with the ring's top): the HB-F1XDJ's map 3 replay of main 1c413e0 on F10b4's builds
+# parted there alone (ticks 228, 261); masked, it parts at the known gates after (sl_blk, the camera's y).
+@LVD+10..LVD+11?st_map=3
 # (F5x3) map 4's presses' band and the magnets' job (PMB = MGJ, msx/press_ram.inc, msx/magvdp.asm: the band's lines,
 # columns, the step's phase and counters), read and written only by the VDP's code (msx/pressvdp.asm, msx/press16.asm's
 # bands, msx/magvdp.asm): the HB-F1XDJ's map 4 replay of main 4e1c860 on F5x's build parted on PMB+2 alone at tick

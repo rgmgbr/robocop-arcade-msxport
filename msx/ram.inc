@@ -459,6 +459,25 @@ LVD:       equ LF_RAM+98       ; C162h (F7b, msx/liftvdp.asm): the lift's pictur
                                ;   vscroll_far.asm lv_trim), +12 unused (LV_ANY's place until F7b's fix: map 1);
                                ;   +13 the job's box: map x (word), line, width (0: none), lines, +18 the picture's row 0's
                                ;   line; +19 the picture's map x (word)
+; (F10b) the fixed fighters of maps 5-7 (msx/far23.asm: the turrets $1F, the spikes $17). (F10b2) In the row table's
+; tail, MAPRAM + 128 on: map_load's table takes a word a row, and a map with fighters has 64 rows at most
+; (tools/mkrom.py checks; map 5 16, map 6 64), so maps 6 and 7 keep their lifts' slots (F10b had them in map 5's
+; unused lift slots). Written only on a map with fighters (msx/solids.asm sd_init's ff_init); in the dumps' .ram8
+; (tools/openmsx_game.tcl rg_dump; tools/checkframe.py reads FF_SH there).
+FF_MAX:    equ 13              ; fighters a map at most here (map 5: 10 turrets, 3 spikes; tools/mkrom.py checks)
+FF_RAM:    equ MAPRAM+128
+FF_MP:     equ FF_RAM          ; FF_MAX x 2 bytes, interleaved: each fighter's state in the map's words (msx/scroll.asm
+FF_SH:     equ FF_MP+1         ;   sdh_ff, msx/far23.asm x_ff_hook: its frame, 0 none), then the state its cells show
+FF_STEP:   equ 2               ;   on the pages (FF_SH: msx/solids.asm sdf_m2 compares the two: one page's bytes)
+FF_JOB:    equ FF_MP+2*FF_MAX  ; 1: the solids' job draws FF_MP's states (msx/solids.asm x_sd_feed),
+FF_K:      equ FF_JOB+1        ;   the fighters' solid (kind 5: its index),
+FF_COOL:   equ FF_K+1          ;   ticks to the spikes' next touch,
+FF_REC:    equ FF_COOL+1       ;   word: the fighter's record in ff_tab (msx/far23.asm, while its tick runs),
+FF_S:      equ FF_REC+2        ;   FF_MAX x FF_LEN: each fighter's logic (msx/far23.asm FS_*)
+FF_LEN:    equ 5
+        if (FF_S+FF_MAX*FF_LEN > MAPRAM+256) | ((FF_MP+2*FF_MAX-1)/256-FF_MP/256)
+        error "msx/ram.inc: the fixed fighters past the row table's tail, or FF_MP across a page"
+        endif
 MG_WANT:   equ LVD+12          ; (F7t1h, map 4) the magnets' want this tick (msx/magvdp.asm mv_want1 sets it, x_mv_tick
                                ;   clears it; FAR5's mg_late5 tests it): LVD's unused +12, zeroed at the map's start
 PAL_RAM:   equ MAPRAM+0900h    ; maps 2-7: the map's palette under the three grades (x_map_set; 96 bytes of

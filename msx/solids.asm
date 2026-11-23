@@ -79,6 +79,9 @@ x_sd_tick:                      ; (frame.asm's cr_tick, maps 2-7) each tick, aft
         call f10c               ; since F7t3k, drawn within the lift's 18 px lag on the five machines' frames)
         ld a,dmk10&255          ; (F7c: a dropped pickup's marker, msx/far10.asm x_dmk10)
         call f10c
+        ld a,FAR23_BANK         ; (F10b) map 5's fixed fighters (msx/far23.asm)
+        ld hl,ff_tick23
+        call fx_far
         jp df_want
 sdt_go:
         ld hl,cr_tk             ; each object: his punch, his body, its time, then its drawing and its
@@ -899,7 +902,13 @@ sdf_go:                         ; C = the object, the blob at 8000h
         ld a,(hl)
         sub 2                   ; (F5x: the bars too, kind 2: a bar's frame never shown half drawn)
         cp 2
-        jr nc,sdf_g0
+        jr c,sdf_g3
+        cp 3                    ; (F10b4: the fixed fighters, kind 5: their own job, msx/far23.asm x_ff_job, which
+        jr nz,sdf_g0            ; draws only the changed fighters' cells, each tested once; F10b's walk here took two
+        ld a,FAR23_BANK         ; sdf_tile and four sd_meet a cell)
+        ld hl,ff_job23
+        jp fx_far
+sdf_g3:
         ld a,(show_pending)
         or a
         jp nz,sdf_wait
@@ -944,7 +953,7 @@ sdf_next:
         ld a,1
         ld (cr_js),a
         jr sdf1
-sdf_m2:
+sdf_m2:                         ; (HL -> k1; F10b4: the fighters' cells never come here, msx/far23.asm x_ff_job)
         dec hl
         dec hl
 sdf_mine:                       ; HL -> the cell: its tile on the pages (SDO_SH) and in the map's words (SO_MP)
@@ -1169,10 +1178,9 @@ sft_bg:
         jr sft_t
 sft_two:
         call sdf_state
-        or a
-        ld a,0
-        jr z,sft_k1
-        ld a,2
+        neg                     ; (F10b2: 2 bytes less) k2 present: 2
+        sbc a,a
+        and 2
 sft_k1:
         ld b,a
         ld a,(sd_k1s)
