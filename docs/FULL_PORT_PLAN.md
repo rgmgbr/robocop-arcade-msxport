@@ -6770,3 +6770,12 @@ The branch is int9, at 9722577.
   - the fix;
   - a rebuilt test125.
   A read-only hunt for suspects runs beside it.
+
+**The user's two complaints after test124 (2026-11-23), "para ajustar depois":**
+1. **RoboCop's horizontal shot** is still not good. The user's way: take the up shot's sprite, which is well drawn, and
+   rotate it to the side he fires, left or right, in code.
+2. **The chainsaw thug** is far too small ("like a dwarf"), badly drawn, and loses colours all the time.
+
+A read-only study workflow was launched: the shot (the rotated up shot, with a preview) and the chainsaw thug (his
+scale against the arcade, his drawing, the cause of the colour loss, with a preview), each checked by a skeptic. The fix
+steps follow CR1 (the crash), after the user has seen the previews.
