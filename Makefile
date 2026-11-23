@@ -15,7 +15,7 @@ MAXSECONDS ?= 120
 
 IMG := $(BUILD)/arcade
 
-.PHONY: ending look67 look67robots look67props look67ending look67scenery set verify info snap map load scene profile frame stagepal bonus msxbonus mapinfo proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike mark rom lab lab6 dasm images seeds test clean film mame walk walk2
+.PHONY: ending look67 look67robots look67props look67ending look67scenery set verify info snap map load scene profile frame stagepal bonus msxbonus mapinfo proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike mark rom lab lab6 dasm images seeds test banklint clean film mame walk walk2
 .PHONY: ed25 missile26 m27magnet m27 m27pal m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27w3 m27drum m27van m27level m27rifle
 
 # A stage's joined play field for the MSX (tools/msxlevel.py; build/conv/stage<N>.til/.map/.pal/.png):
@@ -690,7 +690,12 @@ snap:
 		-rompath "$(CURDIR)/arcade" -nothrottle -seconds_to_run $(MAXSECONDS) \
 		-autoboot_script "$(CURDIR)/tools/mamesnap.lua" robocop
 
-test:
+# (LINT1) The far banks' bank safety (tools/banklint.py): no far bank calls a fixed routine that leaves another
+# bank at A000h (map 3's crash, CR1); tests/test_banklint.py runs it too, with CR1's line as its negative control
+banklint:
+	$(PYTHON) -I tools/banklint.py
+
+test: banklint
 	$(PYTHON) -I -m unittest discover -s tests -v
 
 # VRAM LAB 5 for real machines (msx/lab.asm, tools/mklab.py; docs/PORT_PLAN.md "Real machines")
