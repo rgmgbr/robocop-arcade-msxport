@@ -7,9 +7,8 @@
         org FAR_AT
 j_vb_tick:   jp x_vb_tick        ; (msx/ed209.asm through bb_call) the crane's tick,
 j_vb_feed:   jp x_vb_feed        ;   its picture's job step (A = ex_job)
-j_van_wo:    ret                 ; (map 2's van's passengers: none here)
-             nop
-             nop
+j_van_wo:    jp x_ch             ; (msx/enemies.asm en_step, the operator's slot with VN_WO set: a ret; F8c5) the
+                                 ;   chain's sprites: msx/m1far.asm mk_xy (A 0F0h) and mk_col (A 0F1h, E the set)
         include "gren_ram.inc"  ; (the grenades' slots, drawn over the crane's picture; gn_copy's state)
         include "bike_ram.inc"  ; (bk_res, the street actor's home held)
         include "crane.asm"

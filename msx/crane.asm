@@ -79,6 +79,15 @@ ur_x0:     equ VN+76            ; a union being made: x0, x1, y0, y1 (inclusive)
 ur_x1:     equ VN+77
 ur_y0:     equ VN+78
 ur_y1:     equ VN+79
+ch_0:      equ VN+80            ; (F8c5) the chain of each picture: page 0's, page 1's, the job's: its pivot's x
+ch_1:      equ VN+83            ;   less 1568 (CAM_PX + CH_PX), the ball's angle (bl_ang + 1), its radius; ball x 0 in the
+ch_j:      equ VN+86            ;   picture's record (cd_0, cd_1): no chain (tools/checkframe.py reads them)
+ch_dn:     equ VN+89            ; vf_dn at vf3's end (more by the flip: vf3 again)
+ch_fs:     equ VN+90            ; x_ch's flip: spr_set + 80h then (0: shown)
+CH_ROWS:   equ VN+91            ; the links' rows (y, x, pattern, EC), CH_MAX at most
+CH_MAX:    equ 16
+CH_PX:     equ 32               ; (the record's pivot x less CAM_PX + CH_PX: the pivot's x 1592-1821 in a byte)
+CH_END:    equ CH_ROWS+4*CH_MAX
 VG:        equ VN+242           ; (the van's) each grenade's part of the job's rectangle: met, its page x, line, dx, width, dy, lines
 VG_LEN:    equ 7
 VN_WT:     equ VN_PS+2
@@ -86,7 +95,7 @@ VR_BLK:    equ VN+260           ; the operator's block (the working slot's layou
 VR_SLOT:   equ 5                ; (his cur_slot at the spawn; each tick a free field slot's: vr_slot)
 vj_l:      equ VR_BLK+SL_LEN    ; the job's pieces: (crane_tab's row, page x word, page line, op) a piece
 VJ_MAX:    equ 2*CN_CAB+2
-        if (vj_l+5*VJ_MAX > tc_slot+512) | (VN+80 > VN_MK) | (VN_PS+4 > VR_BLK) | (VF_DL+4*VF_DN > VR_BLK)
+        if (vj_l+5*VJ_MAX > tc_slot+512) | (CH_END > VN_MK) | (VN_PS+4 > VR_BLK) | (VF_DL+4*VF_DN > VR_BLK)
         error "msx/crane.asm: the crane's state does not fit the tile cache's RAM"
         endif
 CR_REC:    equ 117              ; the operator's record (tools/spawnlist.py CRANE_CHILDREN: after map 3's 117)
@@ -105,6 +114,12 @@ CR_C0:     equ (CAM_PX-256)/16
 
 ; --- the tick (bb_call from msx/ed209.asm x_ed_tick)
 x_vb_tick:
+        ld a,(ED_PH)            ; (F8c5) from T + 63 the ITEM marker's sprites are the chain's: mk_n 0FFh, its
+        cp 2                    ; rows made by msx/m1far.asm mk_xy through x_ch (msx/crane.asm's end)
+        jr c,vt_mk
+        ld a,0FFh
+        ld (mk_n),a
+vt_mk:
         ld a,(ED_PH)
         or a
         jr nz,vt_on
@@ -179,7 +194,7 @@ vt_set:
 
 kr_init:                        ; boss3_spawn: the cab, the ball, the operator in his block
         ld hl,VN
-        ld b,80
+        ld b,CH_END-VN          ; (F8c5: the chain's records and rows too)
 ci1:
         ld (hl),0
         inc hl
@@ -1078,14 +1093,45 @@ cw3:
         ld ix,VR_BLK            ; the operator's pose
         call vr_pose
         ld (cj_p+6),a
+        ld hl,ch_j              ; (F8c5) the chain: the pivot's page x, the angle, the radius (0s with no ball)
+        ld a,(cj_p+3)
+        ld b,a
+        ld a,(cj_p+4)
+        or b
+        jr z,cw3c
+        ld a,(bl_px)
+        sub (CAM_PX+CH_PX)&255
+        ld (hl),a
+        inc hl
+        ld a,(bl_ang+1)
+        ld (hl),a
+        inc hl
+        ld a,(bl_r)
+        jr cw3d
+cw3c:
+        ld (hl),a
+        inc hl
+        ld (hl),a
+        inc hl
+cw3d:
+        ld (hl),a
         ld a,(d_page)           ; against the page shown's
         call cd_rec
         ld de,cj_p
         ld b,CD_N
-cw4:
+        call cw4
+        jr nz,cw_go
+        ld a,(d_page)           ; (F8c5) and the chain's
+        call ch_rec
+        ld de,ch_j
+        ld b,3
+        call cw4
+        jr nz,cw_go
+        ret
+cw4:                            ; NZ: the B bytes at DE and HL differ
         ld a,(de)
         cp (hl)
-        jr nz,cw_go
+        ret nz
         inc hl
         inc de
         djnz cw4
@@ -1110,11 +1156,18 @@ cw_none:                        ; (nothing in view on either page)
         xor a
         call cw_set
         ld a,1
-cw_set:                         ; A = a page: its picture the job's
+cw_set:                         ; A = a page: its picture the job's (F8c5: its chain's too)
+        push af
         call cd_rec
         ex de,hl
         ld hl,cj_p
         ld bc,CD_N
+        ldir
+        pop af
+        call ch_rec
+        ex de,hl
+        ld hl,ch_j
+        ld bc,3
         ldir
         ret
 cd_rec:                         ; A = a page: HL -> its picture's record
@@ -1122,6 +1175,12 @@ cd_rec:                         ; A = a page: HL -> its picture's record
         or a
         ret z
         ld hl,cd_1
+        ret
+ch_rec:                         ; (F8c5) A = a page: HL -> its chain's record
+        ld hl,ch_0
+        or a
+        ret z
+        ld hl,ch_1
         ret
 
 cr_union:                       ; the cab's rectangle (its boxes on both pages and the new one: x CAB_L to CAB_R from
@@ -1409,11 +1468,25 @@ xvf0:
         jr z,vf1
         dec a
         jp z,vf2
-        jp vf3
+        dec a
+        jp z,vf3
+        ret                     ; (F8c5: 4, the flip waits for the chain's rows, x_ch)
 vf1:                            ; HMMM a rectangle's background (page 2's band: the page line + 510) -> the hidden page,
         ld a,(vf_win)           ; once the last flip is shown: the cab's, then the ball's
         or a
         ret nz
+        ld a,(ch_fs)            ; (F8c5) the flip made in x_ch: shown once show_set has taken it (spr_set
+        or a                    ; changed) and its VBL has passed (show_pending 0)
+        jr z,vf1w
+        and 1
+        ld hl,spr_set
+        cp (hl)
+        ret z
+        ld a,(show_pending)
+        or a
+        ret nz
+        ld (ch_fs),a
+vf1w:
         ld hl,vj_s
         ld a,(hl)
         inc (hl)
@@ -1578,33 +1651,11 @@ vf3:
         ld hl,bu_x
         call vf3_d
         pop iy
-        call vf_hp              ; the flip: the hidden page's picture is the job's
-        push af
-        call cw_set
-        pop af
-        ld b,a
-        rrca
-        rrca
-        rrca
-        ld c,a                  ; C = the page as bit 5
-        di
-        ld a,(cur_a)
-        and 0DFh
-        or c
-        ld (cur_a),a
-        ld a,(nx_a)
-        and 0DFh
-        or c
-        ld (nx_a),a
-        ld a,b
-        ld (d_page),a
-        ld a,1                  ; (the window to the VBL: the page that was shown keeps the job's rectangle
-        ld (vf_win),a           ; out, vf_job kept, till the next job's own)
-        ei
-        xor a
-        ld (vf_dn),a
+        ld a,(vf_dn)            ; (F8c5) the flip is x_ch's, with the chain's rows of the picture flipped to
+        ld (ch_dn),a            ; (the left-out rectangles now: more by then, and vf3 runs again)
+        ld a,4
         ld (ex_job),a
-        jp cr_want              ; (the next picture at once when it has changed since)
+        ret
 vf3_d:                          ; HL -> a rectangle (x, w, y, h): item D's boxes there repaired (msx/van.asm vf3's)
         inc hl
         ld a,(hl)
@@ -2602,3 +2653,316 @@ vqt4:
 vqt5:
         ld hl,cmd_p
         jp vdp_cmd_go
+
+; --- (F8c5) the chain (draw_14 $A13E): a link every 8 px from the ball's pivot while d < r - 8, at the pivot +
+; (floor(sin d / 256), floor(cos d / 256)) (sin_cos $A456 from the ball's angle, as bt's place), cell $424: one
+; sprite a link (its 8 x 9 mask, tools/msxcrane.py ch_link, at LINK_L, LINK_T from its place; pattern slot
+; MK_SLOT + 1, the ITEM marker's $166, never shown from T + 63) in the ITEM marker's rows: the table's last, behind
+; every sprite, so the VDP leaves a link out, on the line that is over 8 only, before any other sprite (the links are
+; 6-8 lines apart: two a line at most, V on longboss's 709 ticks). The links are those of the picture the page shown
+; holds (ch_0, ch_1), so they move in the same picture as the ball: the job's flip is made here (x_ch from
+; msx/robosprites.asm's mk_xy), before show_set takes d_page into nx_a, and the VBL that shows the sprite set
+; shows the page (vf3 only readies it, ex_job 4). x_ch: A 0F0h (mk_xy) the flip and the rows, mk_n; A 0F1h (mk_col,
+; E the set being written) the link's pattern, the rows and their colour rows into that set.
+CH_PY:     equ CN_Y-102         ; the pivot's y (obj_16: the cab's y - 102)
+ch_bx:     equ VN+170           ; word: the first link's sprite x on the plane
+ch_ax:     equ VN+172           ; words: sin d, cos d (d = 8 k), their steps (8 sin, 8 cos)
+ch_ay:     equ VN+174
+ch_sx:     equ VN+176
+ch_sy:     equ VN+178
+ch_nl:     equ VN+180           ; the links still to place
+ch_ng:     equ VN+181           ; FFh: the angle past 64 (x to the left)
+ch_room:   equ VN+182           ; the rows that fit in the table
+        if (ch_room >= VN_PS) | (VN_MON >= ch_bx)
+        error "msx/crane.asm: the chain's work past VN+169-199"
+        endif
+
+x_ch:                           ; (A 0F0h mk_xy's, 0F1h mk_col's; else msx/enemies.asm en_step's van_wo for the
+        cp 0F1h                 ; operator's slot, VN_WO 25: a ret in place of his type's tick, as before)
+        jp z,ch_col
+        cp 0F0h
+        ret nz
+        push ix
+        push iy
+        call ch_flip
+        call ch_rows
+        pop iy
+        pop ix
+        ret
+
+ch_flip:                        ; the job's picture ready (ex_job 4): the flip, unless more was left out of the hidden
+        ld a,(ex_job)           ; page since vf3 or item D's or a play-field object's job is due (vf3 again)
+        cp 4
+        ret nz
+        ld a,(vf_dn)
+        ld hl,ch_dn
+        cp (hl)
+        jr nz,xcf_re
+        ld a,(pv_due)
+        and 010h
+        jr nz,xcf_re
+        ld a,(fo_busy)
+        or a
+        jr nz,xcf_re
+        call vf_hp              ; the hidden page's picture is the job's; d_page goes to nx_a with show_set
+        push af
+        call cw_set
+        pop af
+        ld (d_page),a
+        ld a,(spr_set)          ; (vf1 waits till it is shown)
+        or 080h
+        ld (ch_fs),a
+        ld a,1                  ; (the window to the VBL, as vf3's was)
+        ld (vf_win),a
+        xor a
+        ld (vf_dn),a
+        ld (ex_job),a
+        jp cr_want              ; (the next picture at once when it has changed since)
+xcf_re:
+        ld a,3
+        ld (ex_job),a
+        ret
+
+ch_rows:                        ; mk_n = the links' sprites, their rows at CH_ROWS (the page shown's chain)
+        xor a
+        ld (mk_n),a
+        ld a,(d_page)
+        call cd_rec
+        inc hl
+        inc hl
+        inc hl
+        ld a,(hl)
+        inc hl
+        or (hl)
+        ret z                   ; (no ball, no chain)
+        ld a,(d_page)
+        call ch_rec
+        push hl
+        ld e,(hl)
+        ld d,0
+        ld hl,CAM_PX+CH_PX+LINK_L-WORLD_X0
+        add hl,de
+        ld de,(spr_base)
+        or a
+        sbc hl,de
+        ld (ch_bx),hl
+        pop hl
+        inc hl
+        ld b,(hl)               ; B = the angle
+        inc hl
+        ld a,(hl)
+        rrca
+        rrca
+        rrca
+        and 01Fh
+        dec a
+        ld (ch_nl),a            ; r / 8 - 1 links (r a multiple of 8)
+        ld a,b
+        cp 64
+        jr c,xcr1
+        ld a,128
+        sub b
+xcr1:
+        ld c,a                  ; C = D6
+        ld a,b
+        sub 64
+        sbc a,a
+        cpl
+        ld (ch_ng),a
+        ld a,64
+        sub c
+        call ch_t8
+        ld (ch_sx),hl
+        ld a,c
+        call ch_t8
+        ld (ch_sy),hl
+        ld hl,0
+        ld (ch_ax),hl
+        ld (ch_ay),hl
+        ld a,32-SPR0            ; the room: the table's 32 less his rows, the shots', the bullets'
+        ld hl,n_robo
+        sub (hl)
+        ld hl,n_sh
+        sub (hl)
+        ld hl,n_eb
+        sub (hl)
+        jr nc,xcr2
+        xor a
+xcr2:
+        cp CH_MAX+1
+        jr c,xcr2b
+        ld a,CH_MAX
+xcr2b:
+        ld b,a
+        ld a,(shk_y)            ; (a hostage's shake moves the marker's rows at mk_rows: 3 at most then)
+        or a
+        jr z,xcr2c
+        ld a,b
+        cp 4
+        jr c,xcr2c
+        ld b,3
+xcr2c:
+        ld a,b
+        or a
+        ret z
+        ld (ch_room),a
+        ld ix,CH_ROWS
+xcr3:
+        ld a,(ch_ng)
+        or a
+        ld hl,(ch_ax)
+        jr z,xcr4
+        ld de,255               ; (left: -floor(-(sin d) / 256) rounds up)
+        add hl,de
+        ld e,h
+        ld d,0
+        ld hl,(ch_bx)
+        or a
+        sbc hl,de
+        jr xcr5
+xcr4:
+        ld e,h
+        ld d,0
+        ld hl,(ch_bx)
+        add hl,de
+xcr5:                           ; HL = its sprite x: -32..-1 with EC, off the plane across: none
+        ld c,0
+        ld a,h
+        or a
+        jr z,xcr6
+        inc a
+        jr nz,xcr_nx
+        ld a,l
+        cp 0E0h
+        jr c,xcr_nx
+        add a,32
+        ld l,a
+        ld c,080h
+xcr6:
+        ld a,(ch_ay+1)          ; its top's page line less 1 (216 a line up)
+        add a,CH_PY-256+LINK_T-1
+        cp 216
+        jr nz,xcr7
+        dec a
+xcr7:
+        ld (ix+0),a
+        ld (ix+1),l
+        ld (ix+2),4*MK_SLOT+4
+        ld (ix+3),c
+        inc ix
+        inc ix
+        inc ix
+        inc ix
+        ld hl,mk_n
+        inc (hl)
+        ld a,(ch_room)
+        cp (hl)
+        ret z
+xcr_nx:
+        ld hl,(ch_ax)
+        ld de,(ch_sx)
+        add hl,de
+        ld (ch_ax),hl
+        ld hl,(ch_ay)
+        ld de,(ch_sy)
+        add hl,de
+        ld (ch_ay),hl
+        ld hl,ch_nl
+        dec (hl)
+        jr nz,xcr3
+        ret
+
+ch_t8:                          ; A = an index 0-64: HL = 8 x cr_sin[A]
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,cr_sin
+        add hl,de
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ret
+
+ch_col:                         ; E = the set being written: the link's pattern (slot MK_SLOT + 1), the rows at
+        push de                 ; mk_place, their colour rows (LINK_COL, EC)
+        ld a,e
+        or a
+        ld hl,03000h+(MK_SLOT+1)*32
+        jr z,xcc1
+        ld hl,02000h+(MK_SLOT+1)*32
+xcc1:
+        ld a,7
+        call vram_ati
+        ld hl,ch_link
+        ld b,9
+xcc2:
+        ld a,(hl)
+        out (VDP_DATA),a
+        inc hl
+        djnz xcc2
+        xor a
+        ld b,32-9
+xcc3:
+        out (VDP_DATA),a
+        djnz xcc3
+        pop de
+        push de
+        ld a,(mk_place)
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        ld a,e
+        or a
+        ld bc,02E00h            ; the attribute tables: 1EE00h, 1EA00h
+        jr z,xcc4
+        ld bc,02A00h
+xcc4:
+        add hl,bc
+        ld a,7
+        call vram_ati
+        ld hl,CH_ROWS
+        ld a,(mk_n)
+        add a,a
+        add a,a
+        ld b,a
+        ld c,VDP_DATA
+        call outi_b
+        pop de
+        ld a,(mk_place)
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld a,e
+        or a
+        ld bc,02C00h            ; the colour tables: 1EC00h, 1E800h
+        jr z,xcc5
+        ld bc,02800h
+xcc5:
+        add hl,bc
+        ld a,7
+        call vram_ati
+        ld hl,CH_ROWS+3
+        ld a,(mk_n)
+        ld b,a
+xcc6:
+        ld a,(hl)
+        or LINK_COL
+        ld c,16
+xcc7:
+        out (VDP_DATA),a
+        dec c
+        jr nz,xcc7
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        djnz xcc6
+        ret
