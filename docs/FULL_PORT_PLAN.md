@@ -6017,3 +6017,11 @@ uses. The presses stay behind lab 85.
   MSX2+'s newest column).
 - **The pace with the presses on:** 600 ticks against main's 611 over 72 s on the Expert (−1.8 %).
 - **INT6** (the gate, test123's candidate) and **F7t3i** (the last frames, the presses into the game) launched.
+
+**The user's decision (2026-11-22): "Ok limite a duas instâncias por vez do openmsx headless".** A second headless
+lane is allowed, driven by our own script outside the MCP, with never more than two openMSX instances at once.
+- **LANE2 launched** (build/archive/m2/lane/BRIEF_lane2.md):
+  - tools/omsx2.py, lane B: serve, cmd, machine, stop and status, with an idle exit and a 4 h cap;
+  - tools/emulock.py with two lanes (--lane any);
+  - the gate on lane B;
+  - a proof: the front list byte for byte, one same-logic replay.
