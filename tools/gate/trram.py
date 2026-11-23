@@ -145,7 +145,10 @@ class Mask:
         for d in lab.by.values():
             known.update(d)
         self.masked = [False] * names.rec
-        self.cond = {}                          # index -> (the index of the byte that makes it count, V or None)
+        self.cond = {}                          # index -> [(the index of the byte that makes it count, V or None)]: masked
+                                                # when any holds (F10b4: one condition a byte until then, the file's last
+                                                # winning: map 4's @PMB..PMB+7?st_map=4 unmasked those bytes of map 3's
+                                                # @LF_RAM+5..LF_RAM+97?st_map=3, its slab job's)
         hit = Counter()
         for w in words:
             if w.startswith("@"):
@@ -166,7 +169,7 @@ class Mask:
                         if ci is None:
                             self.masked[i] = True
                         else:
-                            self.cond[i] = ci
+                            self.cond.setdefault(i, []).append(ci)
                 continue
             base = w[:-2] if w.endswith("+*") else w[:-1] if w.endswith("*") else w
             if not w.endswith("*") or w.endswith("+*"):
@@ -188,14 +191,14 @@ class Mask:
     def is_masked(self, i: int, x: bytes, y: bytes, map_b) -> bool:
         if self.masked[i]:
             return True
-        c = self.cond.get(i)
-        if c is None:
-            return False
-        ci, v = c
-        cb = map_b[ci]
-        if v is not None:                       # (F5x3) masked while the byte is V in either run
-            return x[ci] == v or (cb is not None and y[cb] == v)
-        return not (x[ci] and cb is not None and y[cb])
+        for ci, v in self.cond.get(i, ()):
+            cb = map_b[ci]
+            if v is not None:                   # (F5x3) masked while the byte is V in either run
+                if x[ci] == v or (cb is not None and y[cb] == v):
+                    return True
+            elif not (x[ci] and cb is not None and y[cb]):
+                return True
+        return False
 
 
 def gates(path: str, lab: Labels | None = None) -> list:
