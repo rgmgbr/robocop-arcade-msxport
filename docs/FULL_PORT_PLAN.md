@@ -6829,3 +6829,13 @@ tool uses.
   - make test: 152 OK.
 - **test125's candidate:** build/cr1/candidate, 8626537b… with its cheat twin 714faec3…. Its notes are being drafted
   and checked by a workflow.
+
+**The crash's review, and LINT1 launched (2026-11-23, the main thread).** The read-only hunt
+(build/archive/m2/int/cr1_suspects.json) confirmed CR1's cause on its own.
+- **Without the cheat:** a death in the grip leaves CL_G set into his new life, which reaches o13_free as well.
+- **A remaining risk (I):** the escape depends on the blocks' order.
+- **The bank rule:** code in one far bank must never call a tyx-ending fixed routine directly.
+- **LINT1 launched:**
+  - tools/banklint.py, run in make test, with CR1's old line as its negative control;
+  - fixes for any other hits;
+  - the clamps' block order.
