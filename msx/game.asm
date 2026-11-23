@@ -149,4 +149,5 @@ mn_pic:
         include "tag.inc"
         endif
         include "ground.inc"
-        include "field_tab.inc"
+                                ; (field_tab.inc, the play-field objects' fld_tab: msx/far18.asm since INT9,
+                                ;  beside its only reader, msx/fojob.asm fo_ent)
