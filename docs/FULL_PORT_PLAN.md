@@ -6932,3 +6932,15 @@ checked by a skeptic. The result is build/archive/m2/shot_chainsaw_study.json.
   - **His suit's highlight** maps to orange (L +24).
   - Neither proposal (100 %, 87.5 %) was valid as drawn.
 - **LOOK1 launched (offline):** valid previews and change lists for both, with the questions for the user.
+
+**M6a4 ENDED in part, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f11/m6a4.md; about 140
+tool uses. The branch is m6a4, at 5b601a7 (in its clone; bundle build/archive/m2/f11/m6a4.bundle).
+- **Map 6's robots:**
+  - tools/boss6sim.py is exact against w2 (2,516 of 2,516 ticks a robot, 94 of 94 projectiles);
+  - their logic is in FAR20 (1,368 B), dormant;
+  - the lab is exact on the Expert and the HB-F1XDJ.
+- **The colours (the main thread's decision):** $2A through BS5 is a flat grey, and $2C through map 1's ED set is
+  greyish. Both get their own sets, converted straight to map 6's palette.
+- **The cages:** F2's late try started no job. The lag is still 3.96 on the Expert, against a target of 3.
+- **Map 6 merges only behind a product flag** (M6_ON 0) until it is finished.
+- **M6a5 launched:** the robots' sets, the flag, the cages' F3/77/df_meet.
