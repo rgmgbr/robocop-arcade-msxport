@@ -36,7 +36,16 @@ mg_lvp5:                        ; (F7t1f) lv_page for FAR14: past its last in HL
         ld l,c
         ret
 mg_late5:                       ; (F7t1f, msx/drumvdp.asm bk_tick_d after the presses') map 4's magnets' job's want
-        ld a,FAR14_BANK         ; (msx/magvdp.asm x_mv_tick, FAR14; IX, IY kept)
+        ld a,(st_map)           ; (msx/magvdp.asm x_mv_tick, FAR14; IX, IY kept); F7t1h: only on map 4, when x_mg_tick
+        cp 4                    ; left a want (MG_WANT) and no job runs
+        ret nz
+        ld a,(MG_WANT)
+        or a
+        ret z
+        ld a,(ed_job)
+        or a
+        ret nz
+        ld a,FAR14_BANK
         ld hl,mv_tick14
         jp fx_far
 mg_step5:                       ; (F7t1f, msx/liftvdp.asm lv_step: ed_job MG_JOB) their job's step (x_mv_step)

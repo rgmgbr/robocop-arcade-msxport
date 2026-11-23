@@ -459,6 +459,8 @@ LVD:       equ LF_RAM+98       ; C162h (F7b, msx/liftvdp.asm): the lift's pictur
                                ;   vscroll_far.asm lv_trim), +12 unused (LV_ANY's place until F7b's fix: map 1);
                                ;   +13 the job's box: map x (word), line, width (0: none), lines, +18 the picture's row 0's
                                ;   line; +19 the picture's map x (word)
+MG_WANT:   equ LVD+12          ; (F7t1h, map 4) the magnets' want this tick (msx/magvdp.asm mv_want1 sets it, x_mv_tick
+                               ;   clears it; FAR5's mg_late5 tests it): LVD's unused +12, zeroed at the map's start
 PAL_RAM:   equ MAPRAM+0900h    ; maps 2-7: the map's palette under the three grades (x_map_set; 96 bytes of
                                ;   docs/F5_DESIGN.md 1.3's C900h-CBFFh)
 HUD:       equ VARS+1024       ; E400h-E47Fh: the HUD (tools/msxhud.py's cells, HUD_* places)
