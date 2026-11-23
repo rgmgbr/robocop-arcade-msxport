@@ -6915,3 +6915,20 @@ _cheat.ROM (714faec3…) and .txt. The build is CR1's a1587ef (main 19499cd).
 - **The fixed code** is unchanged at 16,138.
 - **Open:** the head (without 3(b)) was never run, and cuts 5 and 6 were not done.
 - **PACE2 launched:** the head's pictures, cuts 5 and 6, the pace table.
+
+**The study of the side shot and the chainsaw thug (2026-11-23, the main thread).** A read-only workflow ran, each study
+checked by a skeptic. The result is build/archive/m2/shot_chainsaw_study.json.
+- **The side shot:** in sprite mode 2 each sprite line has one colour.
+  - The up shot's colours change line by line. Turned on its side they would run along each line, which one sprite
+    cannot show: the literal turn is a flat red bar.
+  - Two layers (a body and a head) keep the look, at a sprite cost: more shots go to item D, and the RAM tables grow.
+  - The preview was not fit to show the user.
+- **The chainsaw thug ($09):**
+  - **His size:** he is drawn at 75 %, from the old 16-line bands, while every other thug is at 100 %. He is 64 % of
+    RoboCop's height, against the arcade's 86 %. His hit boxes are already 100 %, so the saw touches 12 px beyond
+    what is drawn.
+  - **"Loses colours":** each frame's layout was annealed alone. 15 % of the pixels the arcade keeps between frames
+    shown in a row change colour, and 46 % in the attack's alternating frames 11/12.
+  - **His suit's highlight** maps to orange (L +24).
+  - Neither proposal (100 %, 87.5 %) was valid as drawn.
+- **LOOK1 launched (offline):** valid previews and change lists for both, with the questions for the user.
