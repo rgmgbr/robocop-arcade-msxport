@@ -185,6 +185,14 @@ def solids_of(prefix: Path):
     return objs, cells
 
 
+LAG_TICKS = int(os.environ.get("CHECKFRAME_LAG", "12"))     # (F5x) a solid's redraw may lag its state so long
+
+
+def rdb_b(prefix: str, lab: dict, name: str) -> int:
+    """A byte of RAM2 (D000h-D6FFh: cr_tk, cr_jc, cr_jst) from the dump's .ramd."""
+    return Path(prefix + ".ramd").read_bytes()[lab[name] - 0xD000]
+
+
 def solid_tile(objs, cell, states) -> int:
     """A solid's cell's tile by its objects' states (msx/ramx.asm sd_hook's rule): one object absent 0,
     present 1; two none 0, k1 1, k2 2, both 3; a bar's cell i (from its frame 1's, y - 55) in frame f:
@@ -344,6 +352,67 @@ def main(argv: list[str]) -> int:
         rcb = rc.read_bytes()
         sol_sh = [rcb[lab["H_BLK"] + lab["SDO_SH"] - 0xC100 + k] for k in range(len(sol[0]))]
         sol_cells = [(c[0], c[1], solid_tile(sol[0], c, sol_sh)) for c in sol[1]]
+    # (F5x) the redrawn object's cells (cr_jk - 1, until F5x unchecked): each must show its tile in the state on the
+    # pages (SDO_SH) or in the state the job draws (cr_jst), whichever the picture's pixels match more; the one under
+    # way (cr_jc, its command may be running at the dump) unchecked. A cell still old once the job is older than
+    # LAG_TICKS ticks (cr_tk - sd_jt, the dump's .ramx) is a fault. And a cell's part put into the mover's cache whose
+    # picture is not yet drawn again (sd_mrq, msx/mcell_far.asm): the solids' cells under the box drawn unchecked.
+    sol_bad, jk_skip, jk_pend, jk_note = [], [], None, ""
+    rxp = Path(prefix + ".ramx")
+    rxb = rxp.read_bytes() if rxp.exists() else None
+    if sol_sh is not None and rxb is not None and "sd_mrq" in lab and rxb[lab["sd_mrq"] - 0xC500] \
+            and Path(prefix + ".ramf").exists() and "GNR" in lab:
+        bq0 = Path(prefix + ".ramf").read_bytes()[36:64]
+        if bq0[2] | bq0[3] << 8 != 0xFFFF:
+            py0 = bq0[4]
+            if vert and "dr0" in lab:
+                py0 = 16 * ram_b("dr0") + ((py0 - 16 * ram_b("dr0")) & 255)
+            jk_pend = (bq0[2] | bq0[3] << 8, py0, bq0[5], bq0[6])
+    if sol_sh is not None and 0 < ram_b("cr_jk") <= len(sol[0]):
+        jk = ram_b("cr_jk") - 1
+        st_new = list(sol_sh)
+        st_new[jk] = rdb_b(prefix, lab, "cr_jst")
+        new_cells = [(c[0], c[1], solid_tile(sol[0], c, st_new)) for c in sol[1]]
+        redraw = [i for i, c in enumerate(sol[1]) if jk in (c[2], c[3]) and new_cells[i][2] != sol_cells[i][2]]
+        if redraw:
+            s_old = stage_indices(F["stage"], v9958, cr_drawn, sol_cells)
+            s_new = stage_indices(F["stage"], v9958, cr_drawn, new_cells)
+            cam0 = ram_w("cam_x")
+            shown_pf = shown[:PLAY_H]
+            lag, chosen = [], list(sol_cells)
+            for i in redraw:
+                c0, r0 = sol[1][i][0], sol[1][i][1]
+                ys = np.arange(16 * r0, 16 * r0 + 16)
+                xs = np.arange(16 * c0, 16 * c0 + 16)
+                sy, sx = ys - VIEW_Y, xs - cam0
+                ok_y, ok_x = (sy >= 0) & (sy < min(h, PLAY_H)), (sx >= 0) & (sx < w)
+                if not ok_y.any() or not ok_x.any():
+                    continue
+                ys, sy, xs, sx = ys[ok_y], sy[ok_y], xs[ok_x], sx[ok_x]
+                m = np.ones((len(ys), len(xs)), bool)
+                if jk_pend:                     # (the box's part may be in the cache only: not a witness)
+                    bx, by, bw, bh = jk_pend
+                    m &= ~(((ys >= by) & (ys < by + bh))[:, None] & ((xs >= bx) & (xs < bx + bw))[None, :])
+                sh = shown_pf[sy][:, sx]
+                n_old = int(((rgb[s_old[np.ix_(ys, xs)]] == sh).all(-1) & m).sum())
+                n_new = int(((rgb[s_new[np.ix_(ys, xs)]] == sh).all(-1) & m).sum())
+                if os.environ.get("CHECKFRAME_JKDEBUG"):
+                    print(f"  redraw cell {i} (column {c0}, row {r0}): {n_old} px as its old tile, {n_new} as its new")
+                if n_new > n_old:
+                    chosen[i] = new_cells[i]
+                elif n_old > n_new:
+                    lag.append(i)
+                if "cr_jc" in lab and i == rdb_b(prefix, lab, "cr_jc"):
+                    jk_skip.append((c0, r0, 1, 1))
+            sol_cells = chosen
+            age = None
+            if rxb is not None and "sd_jt" in lab:
+                age = (rdb_b(prefix, lab, "cr_tk") - rxb[lab["sd_jt"] - 0xC500]) & 255
+            jk_note = f", object {jk}'s redraw: {len(redraw) - len(lag)} of {len(redraw)} cells new" + \
+                (f", {age} ticks" if age is not None else "")
+            if lag and age is not None and age > LAG_TICKS:
+                sol_bad.append(f"SOLID LAG: object {jk}'s cells {[sol[1][i][:2] for i in lag]} still drawn in state "
+                               f"{sol_sh[jk]}, its logic's {st_new[jk]}, {age} ticks after its redraw began")
     stage = stage_indices(F["stage"], v9958, cr_drawn, sol_cells)
     cam = ram_w("cam_x")
     exp_idx = np.zeros((h, w), np.int16)
@@ -963,9 +1032,17 @@ def main(argv: list[str]) -> int:
             exp_idx[y, x] = BORDER                                  # V9958's masked columns, the V9938's
             valid[y, x] = True                                      # R#18 shift)
     jk_boxes = []
-    if sol_sh is not None:                      # (maps 2-7: an object's cells being redrawn: unchecked)
-        if 0 < ram_b("cr_jk") <= len(sol[0]):
-            jk_boxes = [(c[0], c[1], 1, 1) for c in sol[1] if ram_b("cr_jk") - 1 in (c[2], c[3])]
+    if sol_sh is not None:                      # (maps 2-7, F5x: the cell under way only; under a box whose picture
+        jk_boxes = list(jk_skip)                # is not yet drawn again, the solids' cells there)
+        if jk_pend:
+            bx, by, bw, bh = jk_pend
+            for c in sol[1]:
+                if 16 * c[0] < bx + bw and bx < 16 * c[0] + 16 and 16 * c[1] < by + bh and by < 16 * c[1] + 16:
+                    x0, x1 = max(bx, 16 * c[0]), min(bx + bw, 16 * c[0] + 16)
+                    y0, y1 = max(by, 16 * c[1]), min(by + bh, 16 * c[1] + 16)
+                    for y in range(max(0, y0 - VIEW_Y), min(PLAY_H, y1 - VIEW_Y)):
+                        for x in range(max(x_lo, x0 - cam), min(x_hi, x1 - cam)):
+                            valid[y, x] = False
     elif "cr_jk" in lab and 0 < ram_b("cr_jk") <= len(boxes):   # (a stack's cells being redrawn: unchecked)
         jk_boxes = [boxes[ram_b("cr_jk") - 1]]
     for c0, r0, nc, nr in jk_boxes:
@@ -1482,7 +1559,7 @@ def main(argv: list[str]) -> int:
 
         snotes['en'] += enemy_note
 
-    pic_bad = list(mover_bad) + pv_bad + split_bad   # (a picture the logic does not make, a set not the map's, a mover
+    pic_bad = list(mover_bad) + pv_bad + split_bad + sol_bad   # (a picture the logic does not make, a set not the map's, a mover
                                          # not at its slot's place)
     arcade_order = "r_place" in lab
     tiers = "p2_place" in lab                       # (cf2: characters first, the projectiles in two tiers)
@@ -1520,7 +1597,7 @@ def main(argv: list[str]) -> int:
         np.savez(prefix + "_cmp.npz", exp_idx=exp_idx, shown=shown, valid=valid, bad=bad)
     hb, note = check_hud(vram, regs, pal, ram, lab, v9958, F["hud"], ed_clear)
     bad[PLAY_H:PLAY_H + hb.shape[0]] |= hb
-    hud_note = ", " + note
+    hud_note = ", " + note + jk_note
     n = int(bad.sum())
     cover = float(valid[:PLAY_H].mean())    # (a picture checked over less than 60 % of the play field is
     g = ram_b("grade")                      # not called exact: a guard against the model's own holes)
