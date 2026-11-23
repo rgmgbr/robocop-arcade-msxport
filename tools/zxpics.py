@@ -25,7 +25,7 @@ Every stream is checked: tools/zx0.py unpack gives its plain bytes back. Prints 
 Speed: a copy costs x_zx_unz about 300-480 T-states besides its bytes, a literal byte about 60, so short copies
 are slower than literals. Each blob is packed with the largest copy penalty of PENS (bits added to every copy's
 cost in tools/zx0.py's parse: fewer, longer copies) that keeps it in its banks (BANKS: the ROM room plan's C1
-count), and the penalty is printed.
+count) less KEEP, and the penalty is printed.
 """
 from __future__ import annotations
 
@@ -39,6 +39,8 @@ import zx0  # noqa: E402
 MAX_OFF = 256                       # msx/far15.asm zx_unz: its ring holds the last 256 bytes
 PENS = (64, 48, 32, 24, 16, 8, 0)   # the copy penalties tried, the fastest first
 BANKS = {"story": 2, "bpp": 1, "ending": 2, "bonus": 2}
+KEEP = 2048                         # each blob's last bank keeps a 2 KiB strip slot free (tools/mkrom.py tail_slots):
+                                    # the ROM's free slots no fewer than the plain blobs left
 STORY_HALF = 24576
 BPP_LINE = 128
 END_STRIP = 32768
@@ -81,7 +83,7 @@ def do_story(src: Path, out: Path) -> None:
     d = src.read_bytes()
     if len(d) != 2 * STORY_HALF:
         raise SystemExit(f"zxpics.py: {src} is {len(d)} bytes, not {2 * STORY_HALF}")
-    z0, z1 = fit([("story 0", d[:STORY_HALF]), ("story 1", d[STORY_HALF:])], BANKS["story"] * 8192)
+    z0, z1 = fit([("story 0", d[:STORY_HALF]), ("story 1", d[STORY_HALF:])], BANKS["story"] * 8192 - KEEP)
     write(out, [("STZ_0", z0), ("STZ_1", z1)], "blob STORY packed (msx/far3.asm fr_spic)")
 
 
@@ -89,7 +91,7 @@ def do_bpp(src: Path, out: Path) -> None:
     d = src.read_bytes()
     if len(d) % BPP_LINE:
         raise SystemExit(f"zxpics.py: {src} is not whole lines of {BPP_LINE} bytes")
-    write(out, [("BPZ_0", fit([("BEST PLAYERS", d)], BANKS["bpp"] * 8192)[0])], "blob BPP packed (msx/far3.asm bp_screen)",
+    write(out, [("BPZ_0", fit([("BEST PLAYERS", d)], BANKS["bpp"] * 8192 - KEEP)[0])], "blob BPP packed (msx/far3.asm bp_screen)",
           [f"BPZ_LEN: equ {len(d)}            ; the plain bytes"])
 
 
@@ -101,7 +103,7 @@ def do_ending(src: Path, out: Path) -> None:
     for n in range(END_CAR_LINES):
         row = d[END_CARB + n * END_CAR_W:END_CARB + (n + 1) * END_CAR_W]
         plain += row + bytes(128 - END_CAR_W)
-    write(out, [("ENZ_0", fit([("ending", bytes(plain))], BANKS["ending"] * 8192)[0])], "blob END packed (msx/far13.asm x_ending)",
+    write(out, [("ENZ_0", fit([("ending", bytes(plain))], BANKS["ending"] * 8192 - KEEP)[0])], "blob END packed (msx/far13.asm x_ending)",
           [f"ENZ_LEN: equ {len(plain)}           ; the plain bytes: VRAM 10000h on"])
 
 
@@ -124,7 +126,7 @@ def do_bonus(src: Path, inc: Path, out: Path) -> None:
     lead = d[tab:end]
     if len(lead) > 8192:
         raise SystemExit("zxpics.py: the bonus round's tables pass a bank")
-    z_bg, z_atl = fit([("bonus screen", d[bg:atl]), ("bonus atlas", d[atl:tab])], BANKS["bonus"] * 8192 - len(lead))
+    z_bg, z_atl = fit([("bonus screen", d[bg:atl]), ("bonus atlas", d[atl:tab])], BANKS["bonus"] * 8192 - KEEP - len(lead))
     moved = {"BN_BG": len(lead), "BN_ATL": len(lead) + len(z_bg)}
     lines = []
     for line in text.splitlines()[1:]:
