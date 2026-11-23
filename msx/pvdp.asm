@@ -371,6 +371,8 @@ x_pv_run:
         jr z,pvr9               ; (none the VDP's: no job)
         call pv_free
         ret nz
+        call pv_gnhalf          ; (F10d6) nor while a grenade's union is half copied
+        ret nz
         call pv_fixd
 pv_go:                          ; (the lab's count of jobs: a breakpoint here)
         ld b,0FFh
@@ -397,6 +399,22 @@ pv_fixd:                        ; (cf2e) a repair due (pv_due bit 4): the comman
 pv_free:                        ; Z: the job may run (cf2e: always; cf2d's waited while another VDP object's
         xor a                   ; job was half done. Now the job runs between that job's commands, gn_copy's
         ret                     ; state kept in its frame, and x_pv_fix repairs what their commands meet)
+
+pv_gnhalf:                      ; (F10d6) NZ while a grenade's job has copied its union onto the page being built
+        ld a,(ed_job)           ; and not yet onto the page shown (ed_job 38: gj37 made, gj38 due; msx/gren.asm).
+        cp 38                   ; A group's union is read from the page shown, which still holds the grenade's
+        jr nz,pgh0              ; old picture there; its copy put that onto the page being built, over the
+        ld a,(vf_on)            ; grenade's new union (the Expert's stray in map 5's fight, t764-t804, 3 x 6 px
+        or a                    ; at x 177-179). The picture's job waits for gj38, the next ED feed (pv_due bit 0
+        ret nz                  ; kept). The V9958 makes no copy onto a page being built, save while map 2's van
+        ld a,(is9958)           ; has its two pages (gn_copy). A switch-in (psv_go) does not wait: pv_gap would
+        or a                    ; leave its projectile out of a picture
+        jr nz,pgh0
+        inc a
+        ret
+pgh0:
+        xor a
+        ret
 
 pv_vdp:                         ; the VDP for the job: a page build's bands under way parked at the end of
         ld (ix+PVF_VDP),1       ; this one (vdp_busy, F5_DESIGN 6.5), the Z80 waiting for it; and idle (cf2e:
