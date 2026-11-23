@@ -479,37 +479,26 @@ ft3:
         dec e
         jr nz,z2ft1
         ret
-fr_spic:                        ; the story's pictures (blob STORY: VRAM lines 512-703, then 768-959)
-        di
+fr_spic:                        ; the story's pictures (blob STORY, packed since R6: tools/zxpics.py's two streams,
+        di                      ; VRAM lines 512-703, then 768-959; msx/far15.asm x_zx_unz)
         ld a,4                  ; (10000h: line 512)
         ld hl,0
         call vram_at
         ei
-        ld a,STORY_BANK
+        ld de,STZ_0
         call fsp0
         di
         ld a,6                  ; (18000h: line 768)
         ld hl,0
         call vram_at
         ei
-        ld a,STORY_BANK+3
+        ld de,STZ_1
 fsp0:
-        ld e,3
-fsp1:
-        push af
-        call map8
-        ld hl,08000h
-        ld d,32
-        ld bc,VDP_DATA
-fsp2:
-        otir
-        dec d
-        jr nz,fsp2
-        pop af
-        inc a
-        dec e
-        jr nz,fsp1
-        ret
+        ld c,STORY_BANK
+zx_far:                         ; (R6) C = a packed blob's first bank, DE = a stream's offset: unpacked to VRAM
+        ld a,FAR15_BANK         ; (msx/far15.asm x_zx_unz, FAR3 mapped back by fx_far)
+        ld hl,zx_unz
+        jp fx_far
 
 ; --- the intro story (after the start; msx/front.inc's st_*, tools/msxfront.py: MAME frame by frame):
 ; four scenes, each its palette, its picture sliding in (a step every 2 VBLs at least: its commands
@@ -808,27 +797,9 @@ bp_screen:
         ld hl,(08000h+128*BP_TOP)&03FFFh
         call vram_at
         ei
-        ld a,BPP_BANK
-        ld e,3
-bps1:
-        push af
-        call map8
-        ld hl,08000h
-        ld d,32
-        ld a,e
-        dec a
-        jr nz,bps2
-        ld d,BP_LINES*128/256-64    ; (the last bank's blocks)
-bps2:
-        ld bc,VDP_DATA
-bps3:
-        otir
-        dec d
-        jr nz,bps3
-        pop af
-        inc a
-        dec e
-        jr nz,bps1
+        ld c,BPP_BANK           ; (R6: blob BPP packed, BP_LINES lines: tools/zxpics.py)
+        ld de,BPZ_0
+        call zx_far
         ld a,BPD_BANK
         call map8
         ld hl,BPD_PAL           ; (F13c: at the next VBL, before bp_wait's first bp_pulse. Written at once till F13c, it

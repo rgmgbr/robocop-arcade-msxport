@@ -138,7 +138,8 @@ TX_TGT:    equ 16               ; TARGET nn% HIT, with its digits
 TX_PTS:    equ 32               ; BONUS POINTS =, with the points
 TX_PERF:   equ 64
 TX_TGTH:   equ 128              ; the HUD's TARGET
-TABB:      equ BN_TAB/8192      ; the tables' bank in the blob (the boxes, the pictures), read at 8000h
+TABB:      equ BN_TAB/8192      ; the tables' bank in the blob (the boxes, the pictures), read at 8000h (R6: 0, the
+                                ; tables plain at the packed blob's start)
 BOX_AT:    equ 08000h+BN_BOX-TABB*8192
 PT_AT:     equ 08000h+BN_PT-TABB*8192     ; the targets' pictures (tools/msxbonus.py)
 PAL_AT:    equ 08000h+BN_PAL-TABB*8192
@@ -207,16 +208,16 @@ xb2:
         xor a
         call vc_clr
         call bn_idle
-        ld hl,BN_BG             ; page 2: the screen; page 3: the atlas
-        ld de,212*128
-        ld a,4
-        ld bc,0
-        call bn_up
-        ld hl,BN_ATL
-        ld de,ATL_H*128
+        ld a,4                  ; page 2: the screen; page 3: the atlas (R6: blob BON's two ZX0 streams after its
+        ld hl,0                 ; tables, tools/zxpics.py; msx/far15.asm x_zx_unz)
+        call vram_ati
+        ld de,BN_BG
+        call bn_unz
         ld a,6
-        ld bc,0
-        call bn_up
+        ld hl,0
+        call vram_ati
+        ld de,BN_ATL
+        call bn_unz
         ld a,7                  ; both attribute tables empty
         ld hl,02E00h
         call vram_ati
@@ -3332,72 +3333,11 @@ pal_txb:
         db RT_RRB, RT_RG, RT_WRB, RT_WG
         ds 30-2*RT_W, 0
 
-bn_up:                          ; HL = an offset in the blob BON, DE = bytes, A = R#14 (A16-A14), BC = A13-A0:
-        push hl                 ; copied by OTIR, a block at most 256 and never past a bank's end (the display
-        push de                 ; off meanwhile)
-        ld h,b
-        ld l,c
-        call vram_ati
-        pop de
-        pop hl
-        ld a,h
-        rlca
-        rlca
-        rlca
-        and 7
-        add a,BON_BANK
-        call map8
-        ld a,h
-        and 1Fh
-        or 80h
-        ld h,a
-bu1:
-        ld a,d
-        or e
-        ret z
-        ld b,0                  ; (B: the block, 0 = 256)
-        ld a,d
-        or a
-        jr nz,bu2
-        ld b,e
-bu2:
-        ld a,h                  ; (the bank's last 256 bytes: no more than to its end)
-        cp 09Fh
-        jr nz,bu4
-        ld a,l
-        neg
-        jr z,bu4
-        ld c,a
-        ld a,b
-        or a
-        jr z,bu3
-        cp c
-        jr c,bu4
-bu3:
-        ld b,c
-bu4:
-        ld a,b                  ; DE less the block
-        or a
-        jr nz,bu5
-        dec d
-        jr bu6
-bu5:
-        ld a,e
-        sub b
-        ld e,a
-        jr nc,bu6
-        dec d
-bu6:
-        ld c,VDP_DATA
-        otir
-        ld a,h
-        cp 0A0h
-        jr nz,bu1
-        ld h,80h
-        ld a,(sh_8)
-        inc a
-        call map8
-        jr bu1
+bn_unz:                         ; (R6) DE = a stream's offset in blob BON: unpacked to VRAM (FAR9 mapped back)
+        ld c,BON_BANK
+        ld a,FAR15_BANK
+        ld hl,zx_unz
+        jp fx_far
 
 bisr_on:                        ; IM 2 with this bank's routine at ISR_RAM (msx/far3.asm fr_isr's)
         di

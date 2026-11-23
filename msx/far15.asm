@@ -28,6 +28,7 @@ j_bt_end:    jp x_bt_end
 j_bt_start:  jp x_bt_start
 j_bt_rows:   jp x_bt_rows
 j_bt_entry:  jp x_bt_entry
+j_zx_unz:    jp x_zx_unz
 
 BT_SIG:    equ 0B7A5h          ; hs_sig when the table is valid
 BT_TUNE:   equ 10              ; the entry's tune $3D (msx/sound.asm's number: tools/msxmusic.py MUSIC_MAPS)
@@ -905,3 +906,183 @@ q15_bcx2:
 
 bt_chars:                       ; the entry's 39 characters ($1E010): A-Z, 0-9, a space, $8C rub out, $8D end
         db "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ", 08Ch, 08Dh
+
+; --- (R6) the pictures loaded once, packed (docs/ROM_ROOM_PLAN.md C1; tools/zxpics.py, tools/zx0.py): ZX0 (version 2,
+; dzx0_standard's forward streams) with offsets of at most 256, unpacked to port 98h. robocop2's msx/photo.asm pho_unz,
+; read at 8000h here (a far bank's code runs at A000h) and with its byte loops on DJNZ. Its RAM: a 256-byte ring of the
+; last bytes written (a copy reads its bytes there, never from VRAM) and the last offset, in the maps 2-7 code
+; overlay's room (MAPRAM + 300h): free on every screen that loads a packed picture (the front's story and BEST
+; PLAYERS, the bonus round, the ending: each after restart's clear, which the next map's x_game_init follows with its
+; overlay; the front's own RAM is MAPRAM + 0-167h, the name entry's, the bonus round's and the ending's from
+; MAPRAM + 400h). The interrupt routines (msx/far3.asm fisr_rom, msx/far9.asm bisr_rom, msx/far13.asm nisr_rom, the
+; music and the effects) keep AF' and never touch the VRAM's address: the bit buffer lives in A'.
+ZX_RING:   equ RAMX_AT         ; 256 bytes, page-aligned: the ring (E its next place)
+ZX_OFF:    equ RAMX_AT-1       ; the last offset's low byte (256: 0)
+        if ZX_RING & 0FFh
+        error "msx/far15.asm: ZX_RING not on a page"
+        endif
+
+x_zx_unz:                       ; (through fx_far) C = a packed blob's first bank, DE = a stream's offset in it, the
+        ld a,(sh_8)             ; VRAM's write address set (vram_at): the stream unpacked to port 98h, the bank at
+        push af                 ; 8000h then mapped back. AF, BC, DE, HL, AF' spent
+        ld a,d
+        rlca
+        rlca
+        rlca
+        and 7
+        add a,c
+        call map8               ; the stream's bank at 8000h
+        ld a,d
+        and 1Fh
+        or 80h
+        ld h,a
+        ld l,e                  ; HL -> the stream
+        ld de,ZX_RING
+        call zx_run
+        pop af
+        jp map8
+
+zx_run:
+        ld a,080h
+        ex af,af'               ; (the bit buffer: empty)
+        ld a,1
+        ld (ZX_OFF),a           ; (the last offset: 1)
+zu_lit:
+        call zx_elias           ; BC = the literals
+        call zx_cnt
+zl1:
+        ld a,(hl)
+        out (VDP_DATA),a
+        ld (de),a
+        inc e
+        inc l
+        jr z,zl3                ; (HL's next page)
+zl2:
+        djnz zl1
+        dec c
+        jr nz,zl1
+        ex af,af'
+        add a,a
+        call z,zx_rl
+        jr c,zu_new             ; 1: a copy from a new offset
+        ex af,af'
+        call zx_elias           ; 0: a copy from the last offset, BC = its length
+        call zx_cp
+        ex af,af'
+        add a,a
+        call z,zx_rl
+        jr c,zu_new
+        ex af,af'
+        jr zu_lit
+zl3:
+        call zx_page
+        jr zl2
+zu_new:                         ; (AF' in use) the offset's high part + 1, its data bits inverted
+        ld bc,1
+zm1:
+        add a,a
+        call z,zx_rl
+        jr c,zm2
+        add a,a
+        call z,zx_rl
+        ccf
+        rl c
+        rl b
+        jr zm1
+zm2:
+        ex af,af'
+        dec b
+        ret z                   ; (256: the end)
+        ld a,c
+        and 1
+        rrca
+        ld c,a                  ; C = (v x 128) & 255 (v 1 or 2: offsets up to 256)
+        ld a,(hl)               ; the low byte: (127 - (offset - 1) % 128) x 2 + the length's first bit
+        inc l
+        call z,zx_page
+        srl a
+        push af
+        ld b,a
+        ld a,c
+        sub b
+        ld (ZX_OFF),a           ; the offset's low byte (256: 0)
+        pop af
+        ld bc,1
+        jr c,zn2                ; (that bit 1: the length - 1 is 1)
+        ex af,af'
+        add a,a
+        call z,zx_rl
+        rl c
+        rl b
+        call ze1                ; (the rest of the Elias code)
+zn2:
+        inc bc                  ; BC = the length
+        call zx_cp
+        ex af,af'
+        add a,a
+        call z,zx_rl
+        jr c,zu_new
+        ex af,af'
+        jr zu_lit
+
+zx_elias:                       ; BC = an interlaced Elias gamma value (ze1: AF' in use, BC the value so far)
+        ld bc,1
+        ex af,af'
+ze1:
+        add a,a
+        call z,zx_rl
+        jr c,ze2
+        add a,a
+        call z,zx_rl
+        rl c
+        rl b
+        jr ze1
+ze2:
+        ex af,af'
+        ret
+
+zx_rl:                          ; (AF' in use, the carry the marker that left A) A = the stream's next byte shifted
+        ld a,(hl)               ; up, the marker in bit 0, the carry its top bit
+        rla
+        inc l
+        ret nz
+zx_page:                        ; L passed FFh: HL's next page, past 9FFFh the stream's next bank at 8000h (HL =
+        inc h                   ; 8000h); keeps AF, BC, DE
+        bit 5,h
+        ret z
+        push af
+        ld a,(sh_8)
+        inc a
+        call map8
+        ld h,080h
+        pop af
+        ret
+
+zx_cnt:                         ; BC (1-65535) -> B its low byte (0: 256), C the 256s it begins plus 1: the bytes of
+        ld a,c                  ; DJNZ over B, then dec C
+        dec bc
+        inc b
+        ld c,b
+        ld b,a
+        ret
+
+zx_cp:                          ; a copy of BC bytes (1 or more) from the last offset back (1-256): from the ring to
+        push hl                 ; port 98h and the ring
+        call zx_cnt
+        ld a,(ZX_OFF)
+        ld l,a
+        ld a,e
+        sub l
+        ld l,a
+        ld h,d
+zc1:
+        ld a,(hl)
+        out (VDP_DATA),a
+        ld (de),a
+        inc l
+        inc e
+        djnz zc1
+        dec c
+        jr nz,zc1
+        pop hl
+        ret

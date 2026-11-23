@@ -144,37 +144,14 @@ xe4:
         cp 4
         jr nz,xe4
         call nd_idle
-        ld hl,0                 ; page 2: the strip
-        ld de,32768
-        ld a,4
-        ld bc,0
-        call nd_up
-        ld hl,EN_CARB           ; page 3: the car and the atlas, 160 lines of 72 bytes at 18000h + 128 x line
-        ld de,08000h            ; (DE: the VRAM address less 10000h)
-xe5:
-        push hl
-        push de
-        ld a,d
-        rlca
-        rlca
-        and 3
-        add a,4                 ; (A16-A14)
-        ld b,d
-        res 7,b
-        res 6,b
-        ld c,e
-        ld de,72
-        call nd_up
-        pop de
-        ld hl,128
-        add hl,de
-        ex de,hl
-        pop hl
-        ld bc,72
-        add hl,bc
-        ld a,d
-        cp 0D0h                 ; (8000h + 160 x 128)
-        jr nz,xe5
+        ld a,4                  ; (R6) VRAM 10000h on: page 2, the strip; page 3, the car and the atlas (lines
+        ld hl,0                 ; 768-927, each 72 bytes and the 0 of its other 56, the page black already): blob END
+        call vram_ati           ; packed, one stream (tools/zxpics.py, msx/far15.asm x_zx_unz)
+        ld c,END_BANK
+        ld de,ENZ_0
+        ld a,FAR15_BANK
+        ld hl,zx_unz
+        call fx_far
         ld hl,256*0+PIC_Y       ; the first picture in both pages: the car (its windows 0), the skyline at x 0
         call nd_car
         ld hl,256*1+PIC_Y
@@ -945,73 +922,6 @@ nvb1:
         cp b
         jr z,nvb1
         ret
-
-nd_up:                          ; HL = an offset in the blob END, DE = bytes, A = R#14 (A16-A14), BC = A13-A0:
-        push hl                 ; copied by OTIR, a block at most 256 and never past a bank's end (the display
-        push de                 ; off meanwhile; msx/far9.asm bn_up's)
-        ld h,b
-        ld l,c
-        call vram_ati
-        pop de
-        pop hl
-        ld a,h
-        rlca
-        rlca
-        rlca
-        and 7
-        add a,END_BANK
-        call map8
-        ld a,h
-        and 1Fh
-        or 80h
-        ld h,a
-nu1:
-        ld a,d
-        or e
-        ret z
-        ld b,0
-        ld a,d
-        or a
-        jr nz,nu2
-        ld b,e
-nu2:
-        ld a,h
-        cp 09Fh
-        jr nz,nu4
-        ld a,l
-        neg
-        jr z,nu4
-        ld c,a
-        ld a,b
-        or a
-        jr z,nu3
-        cp c
-        jr c,nu4
-nu3:
-        ld b,c
-nu4:
-        ld a,b
-        or a
-        jr nz,nu5
-        dec d
-        jr nu6
-nu5:
-        ld a,e
-        sub b
-        ld e,a
-        jr nc,nu6
-        dec d
-nu6:
-        ld c,VDP_DATA
-        otir
-        ld a,h
-        cp 0A0h
-        jr nz,nu1
-        ld h,80h
-        ld a,(sh_8)
-        inc a
-        call map8
-        jr nu1
 
 ; --- the interrupt routine: msx/far9.asm bisr_rom's, with the palette asked (ND_PALQ) written at the VBL
 nisr_on:
