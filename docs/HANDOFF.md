@@ -1,0 +1,142 @@
+# Continuing the port: a handover (2026-11-23)
+
+For an AI assistant or a developer who picks this port up in another tool. Read it whole before acting.
+
+## 1. What this is
+- **The port:** ROBOCOP (Data East 1988), the arcade game, to the MSX2, MSX2+ and MSX turbo R, on a 2 MiB Konami
+  SCC MegaROM. Preservation is the goal: the arcade's logic and pictures as far as the MSX allows, with every
+  difference documented.
+- **The repository:** this folder (msxports/robocop-arcade), github.com/rgmgbr/robocop-arcade-msxport (private).
+  The sibling folder ../robocop2 is a finished port, a read-only reference.
+- **Read first, in this order:**
+  1. ../CLAUDE.md, the workspace's rules;
+  2. CLAUDE.md, this game's rules;
+  3. docs/FULL_PORT_PLAN.md, the log of every step: its last 700 lines are the current state;
+  4. build/archive/m2/AGENT_RULES.md, how steps work and share the emulators;
+  5. docs/ROM_ROOM_PLAN.md, the ROM's banks;
+  6. docs/dossiers/*.md, each map's facts from the arcade;
+  7. docs/ARCADE_ANALYSIS.md, the findings ledger.
+
+## 2. The user's rules (binding)
+- **Language:** talk to the user in Brazilian Portuguese. Code, comments, docs and commits are in English.
+- **Git:**
+  - commit every finished step as `git -c user.name=rgmgbr -c user.email=350658240+rgmgbr@users.noreply.github.com`;
+  - push main to origin (HTTPS);
+  - never commit ROMs, build/, data extracted from the arcade, or the MSX2 Technical Handbook;
+  - never mention account changes, history rewrites or push orders in anything public.
+- **Fidelity:**
+  - the arcade's behaviour is implemented without asking;
+  - new art goes to the user as a preview first;
+  - characters first: RoboCop's and the enemies' sprite layers are never lost, with at most 8 sprites a line;
+  - zero glitches: a pixel the arcade keeps between frames shown in a row must not change on the MSX;
+  - the colour rule: CIELAB with hue weighted and a lightness guard. Never beige to pink, green to black, or tan skin
+    to dark brown;
+  - every ED-209 kind is drawn at 80 % of the arcade's size.
+- **Frozen, never changed unasked:** the title screen, the HUD, READY?, the bonus round's look.
+- **Hardware:** the MSX2 (V9938) is the baseline. The V9958 and the turbo R's R800 are used when detected.
+- **Tools:**
+  - the arcade's 68000 code: the REA MCP (Ghidra, raw binary);
+  - the arcade's run time: MAME headless through the Makefile and tools/*.lua, every run with -seconds_to_run;
+  - the MSX: headless openMSX only through the MSX-AI MCP (msx_local_*), at most two instances (servers msx-ai and
+    msx-ai-b, the lanes a and b of tools/emulock.py), never the user's own openMSX window, only the installed machines
+    (Gradiente Expert = V9938, Sony HB-F1XDJ = V9958, Panasonic FS-A1GT = turbo R, C-BIOS MSX2/MSX2+).
+- **One step at a time** (the user, 2026-11-23): one working agent at a time; no parallel fan-outs unless the user
+  asks.
+- **Every wait has a deadline:** gate lists only through tools/gate/gqwait.py; capped runs.
+- **Test builds:**
+  - `make rom TAG=1NN CAD=3,8,4,2,2`, and the same with `CHEAT=1 INVULN=1`;
+  - boot each on a freshly powered machine;
+  - only the exact files sent go into build/msx (iCloud-synced), with a .txt of notes and the SHA-256;
+  - the user tests on real machines (an SX-2 MSX2+ FPGA, an MSX Pico+, a Hotbit V9938);
+  - merging into a release, tagging and publishing happen only on the user's order.
+- **Merges:** merge into main only a branch whose head built the full product ROM (make rom, make test with banklint
+  at 0 hits) after its last merge of main.
+
+## 2b. The efficiency mode (measured 2026-11-23)
+Measured as W = input + 1.25 x cache writes + 0.1 x cache reads + 5 x output, in millions of tokens (API price
+ratios), from the session's transcripts (build/archive/meta/spend.py):
+- **A step** (one agent): about 4 W, 150 calls, about an hour.
+- **The two-day workflows:** 91 W, as much as about 20 steps.
+- **The main thread at 690k of context:** 0.06-0.09 W a call, against about 0.03 for an agent's call.
+- **The full parallel pace of 2026-11-22/23:** 20-40 W an hour.
+
+The mode:
+- one agent at a time;
+- steps of at most about 100 calls, Opus only where the work is hard (engine, VDP, crashes), Sonnet for mechanical or
+  offline work (previews, notes, merges, conversions);
+- no workflows unless the user asks;
+- /compact on the main thread, which the user's setup runs automatically after 60 minutes of inactivity:
+  - on 2026-11-23 it cut the context from 705k to 80k, and a call from about 0.085 W to about 0.01 W plus output;
+  - unlike a fresh conversation, it keeps the running agents attached;
+  - it keeps only a summary, so the state goes into the repository's docs as it happens;
+- each step's spend reported to the user.
+Target: at most about 6 W an hour, about 30 W per 5-hour window. The user's meter (2026-11-23) puts the 5-hour
+window at about 200 W and the week at about 600 W: the WEEKLY cap binds, so about 70 W a day at most. Ask the user
+for one meter reading a day to recalibrate.
+
+## 3. Building and checking
+- **`make rom`** builds the product. The fixed code is 16,138 of 16,384 bytes, so new code goes into far banks
+  (FAR*.asm), reached through fx_far or fx_keep.
+- **`make test`** runs the unit tests and tools/banklint.py. banklint flags any far-bank call that comes back with
+  another bank mapped: that was map 3's crash.
+- **The gate** (tools/gate/README.md):
+  - lists gate, cheat, front, rec/play, course; the reference is tools/gate/ref_int9_omsx22.tsv;
+  - checkframe.py compares each picture with a model of what should show;
+  - sprlines.py counts sprites a line as the VDP shows them;
+  - trram.py replays the same inputs on two builds (masks in mask_logic.txt).
+- **openMSX lanes:** `python3 tools/emulock.py acquire LABEL --lane any --wait 3600`, run in the background; it says
+  which lane you hold. Call `msx_local_shutdown`, then `release LABEL --lane <a|b>`.
+
+## 4. Where things stand
+- **main:** efba6ab or later. The last test build sent is test125 (8626537b…; notes in
+  build/msx/ROBOCOP_ARCADE_test125.txt).
+- **Merged:**
+  - maps 1-4, with map 4's presses, crate and rollers;
+  - map 3: its street types, slabs, clamps, and the crane boss with its chain;
+  - map 5: its look, wall turrets and floor spikes;
+  - round 6's bonus, the ending, BEST PLAYERS;
+  - the packed pictures (28 banks free), the bank lint.
+- **In progress,** each on a branch. Clones live in the session's scratchpad; when a branch is not in the repo, its
+  bundle is under build/archive/m2/**/*.bundle (`git fetch <bundle> <branch>:<branch>`).
+  - **Map 5's boss $2D,** branch f10d3: drawn on two pages and live. Its last lab run matched 14 of 262 pictures,
+    unexplained.
+  - **The shared code's speed,** branch pace1 (in the repo): cuts 1, 2, 4 and 3(a,c).
+    - Its checks: maps 3-5 exact; map 2 on the Expert 23/25.
+    - Cuts 5 and 6 are to do (build/archive/m2/f10/map5_pace_plan2.md).
+  - **Map 5's flamethrower, $0F and troopers:** bundles f10c and f10c2. The user chose two troopers at a time, which
+    needs a third sprite slot.
+  - **Map 6:** bundle m6a4. The robots' logic is exact but dormant; the cages' lag is 3.96 lines against a target of 3.
+    Next (M6a5): the robots' own colour sets, an M6_ON flag, the cages' band job.
+  - **Map 7:** $25/$26's logic is merged, dormant. Map 7 is not in the ROM yet (F12a).
+  - **The user's complaints:** RoboCop's side shot, and the chainsaw thug (too small, flickering colours). The study
+    is build/archive/m2/shot_chainsaw_study.json; valid previews come next (LOOK1).
+- **Open questions for the user** (test125's notes):
+  - the magnets on or off (−19 % on the MSX2);
+  - map 3's stair flights in front or behind;
+  - the ending's colours, its skyline's slide, and a fan-port line;
+  - the bonus objects 8 lines up;
+  - the energy carried between rounds;
+  - the crane's look;
+  - map 5's boss colours;
+  - the ITEM sign's bottom row giving way.
+
+## 5. The next steps, in order
+1. **PACE2:** finish pace1's checks, then cuts 5 and 6, then merge.
+2. **F10d3:** map 5's boss pictures exact, then merge.
+3. **M6a5,** then map 6's other types (M6b), behind M6_ON until map 6 is whole.
+4. **LOOK1:** previews for the side shot and the chainsaw thug, then the user's choice, then the fix.
+5. **F10c3:** the troopers' third slot (after PACE2), map 5's $1C robot and the flamethrower's flame picture.
+6. **Map 7:** F12a (into the ROM), F12b, F12c, F12d.
+7. **Map 4:** the fireball, and several explosions at once.
+8. **An integration gate,** then the next test build with notes, then the release, on the user's order.
+
+Each step has a brief (build/archive/m2/<area>/BRIEF_<step>.md) with its order, checks and budget, a report beside
+it, and an entry in docs/FULL_PORT_PLAN.md.
+
+## 6. A prompt to start with
+> You are continuing an MSX2 port of the arcade game ROBOCOP (Data East 1988). The repository is
+> msxports/robocop-arcade. Read, in order: ../CLAUDE.md, CLAUDE.md, docs/HANDOFF.md, the last 700 lines of
+> docs/FULL_PORT_PLAN.md, and build/archive/m2/AGENT_RULES.md. Talk to me in Brazilian Portuguese; write code and docs
+> in English. Follow HANDOFF.md's rules strictly: fidelity to the arcade, previews before new art, zero glitches, two
+> headless openMSX at most through the MSX-AI MCP, every wait with a deadline, commits as rgmgbr. Start with step 1 of
+> HANDOFF.md section 5, and report each finished step to me before the next.
