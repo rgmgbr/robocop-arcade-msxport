@@ -1005,9 +1005,13 @@ def main(argv: list[str]) -> int:
         if not busy:                            # dump: its rectangle unchecked)
             continue
         bmx, bpy, bw, bh = busy
-        for y in range(max(0, bpy - VIEW_Y), min(PLAY_H, bpy - VIEW_Y + bh)):
-            for x in range(max(x_lo, bmx - cam), min(x_hi, bmx - cam + bw)):
-                valid[y, x] = False
+        # (F8b7) on the vertical maps a box whose top lies above the view's first line (ring_line puts it 256 lines on)
+        # wraps into the view: its lines past the ring's end are the view's first ones (map 3's clamp pair, its
+        # frame 2's top 16 lines above the view: the job's last picture, drawn while ed_job is still 96, was checked)
+        for wrap in ((0, 256) if vert else (0,)):
+            for y in range(max(0, bpy - wrap - VIEW_Y), min(PLAY_H, bpy - wrap - VIEW_Y + bh)):
+                for x in range(max(x_lo, bmx - cam), min(x_hi, bmx - cam + bw)):
+                    valid[y, x] = False
 
     # ED-209 (msx/ed209.asm): its body, gun and smoke drawn into the play field at its drawn state (its
     # state from PREFIX.ramd, D000h-D6FFh: the object at tc_slot, ed209.asm's ex_* offsets); a flashing
