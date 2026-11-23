@@ -1650,6 +1650,10 @@ spawned just before her, under one trigger (obj_spawn, REA).
     bit 5; no partner then: bit 1 cleared; a dead clamp with bit 1 set clears it and asks his state 0. Boxes
     ($D334 = $CCD0 for $13, words, the count less one first): frame 1 (12, -8, 8, 8), (-28, -16, 8, 16), (-44, -32,
     8, 16), (-52, -48, 8, 16); frame 2 (0, -40, 4, 40).
+  - (F8b6, MAME's continue, V) at his next life the grip comes back for 35 ticks (state 3, the pair at his x -+ 16)
+    while the continue's gun draw runs; the pair dies when the objects run again. **Port (F8b7): a documented
+    difference.** The port has no gun draw at a new life (the user's decision), so the pair dies at once and the
+    re-grip is never shown.
 - **$1A, the car-lift press** (`obj_1a` $903C, `draw_1a` $9156; map 4 (807, 671) v1 and (919, 671)
   v2; palette 10, +$28 4, energy 1):
   - set-up: +$19 1, +$29 1, frame 1, its gantry's anchor and its bottom (+$38, +$3A = x, y + 80);
