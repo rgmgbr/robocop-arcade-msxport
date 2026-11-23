@@ -271,6 +271,12 @@ b5f0:
         ld a,(b5_act)
         cp 1
         jr nz,b5_lob
+        push de                 ; proj_spawn's view gate on the arcade's place (x +- 58: the 80 % muzzle may be
+        ld bc,58                ; in the view where the arcade's is not, at its right edge: 5 shots more in
+        call b5_place0          ; walk1's fight, the lab's first run)
+        call b5_out
+        pop de
+        ret c
         ld hl,b5_shot
         add hl,de
         ld c,(hl)
@@ -285,6 +291,18 @@ b5f0:
         ld b,64
         jr b5_pj
 b5_lob:
+        push de                 ; (the view gate on the arcade's place: x +- ($BE06's 35 - 40) + the stride)
+        ld bc,-5 & 0FFh
+        call b5_place0
+        ld a,(b5_vx)
+        ld e,a
+        rla
+        sbc a,a
+        ld d,a
+        add hl,de
+        call b5_out
+        pop de
+        ret c
         ld hl,b5_lobt
         add hl,de
         ld c,(hl)
@@ -404,6 +422,20 @@ b5m3:
 b5_units:                       ; $70D2's units by direction (msx/bullets.asm eb_vel's)
         db 48,0, 45,24, 34,45, 24,59, 0,64, -19,59, -34,45, -45,24
         db -48,0, -45,-24, -34,-45, -19,-59, 0,-64, 19,-59, 34,-45, 45,-24
+
+b5_out:                         ; HL = a world x: carry when it lies out of the camera's view (cam_x + 256, 256 px)
+        ld de,(cam_x)
+        or a
+        sbc hl,de
+        ld de,256
+        or a
+        sbc hl,de
+        ret c
+        ld a,h
+        or a
+        ret z
+        scf
+        ret
 
 b5_place0:                      ; C = dx (facing right), B = dy: HL = x +- dx, DE = y + dy
         ld a,(b5_face)
