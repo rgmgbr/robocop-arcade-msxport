@@ -6867,3 +6867,21 @@ _cheat.ROM (714faec3…) and .txt. The build is CR1's a1587ef (main 19499cd).
 - **Known pace issues for the pace step:**
   - map 5's freezes on the MSX2: 27 in 38 s, against 10;
   - map 3 on the C-BIOS MSX2+: −8 %, with 40 freezes against 15.
+
+**The second pace plan, and PACE1 launched (2026-11-23, the main thread).** A read-only workflow ran: two designers
+(the shared fixed code; map 5's own costs) and a skeptical judge. The plan is build/archive/m2/f10/map5_pace_plan2.md.
+- **Six cuts accepted:**
+  1. the PCM line events' fast path (every map, while effects play);
+  2. shot_hit's x prefilter, bundled with cuts 3-5 (net −4 to −7 fixed bytes);
+  3. sd_meet's fast exits, with the pv_ly1 guard;
+  4. tc_load's R#14 once a tile, and the music walk;
+  5. FAR23's loops;
+  6. B3, each object's cell range.
+  Cut 7, the troopers' prefilters, goes with F10c3.
+- **Rejected:** the cell copies without item D's record (a shell could vanish for a frame).
+- **The expected result:** +4.5 to 7 % on every map's shared work.
+  - Map 5 would come within 0-9 % of its old pace without its fighters.
+  - The crowd would run 13.3-15.3 ticks a second, against the arcade's own 14-15 there.
+  - Two troopers at once add 4-7 ms more. That needs the sprite pipeline (budget.asm, the uploads) and the bank
+    switching (1.7 ms a tick).
+- **PACE1 launched:** the six cuts, each verified, with a pace table against main.
