@@ -130,7 +130,8 @@ open play with the push, $12 three at a time, the mirrored stair flights, $15, t
     x -+ 54 and sound $0E on his last tick in state 3.
   - **His next life (MAME's continue, V):** the grip comes back (state 3, x -+ 16, bit 5 set) and the pair dies when the
     objects run again after the continue's gun draw (35 ticks). The port has no draw at a new life (the user's answer 5):
-    the pair dies at once, he never shows the re-grip (a look question).
+    the pair dies at once, he never shows the re-grip. **A documented difference (F8b7)**, not a look question: it
+    follows from the user's decision on the gun draw.
 
 ### 4.5 $11 v2 (V: obj_11 $8D02, msx/solids.asm sd_bar)
 - **Map 3's bar (V):** v2 grows to frame 5 (80 px, not v1's 96); its top is at y 417, 1 px off the 16-px grid (I: not confirmed by verification; v2's last frame 5 is V by main_68k.sym obj_11 $8D02).
