@@ -281,7 +281,10 @@ sb_on:                          ; A = a slab: HL -> its SB_ON byte
         ret
 
 ; --- a slab's record (the spawner, sp_idx its index + 1, the working block free): spawned into a free block (none
-; free: passed over, as the arcade's object list never is short of slots: I)
+; free: passed over, as the arcade's object list never is short of slots: I). (LINT1) A clamp pair's records share
+; their trigger and come in one spawner pass, variant 1 first (sp_slot's carry loops), so variant 1 takes the lower
+; free block and variant 2 never sits in block 3 below it: x_sb_tick runs block 3 first, and x_o13's escape (v2
+; clears ST3_E) finds both. A spawner taking one record a tick would break that.
 x_sb_new:
         push ix
         push iy
@@ -2066,9 +2069,10 @@ o13f1:
         ld hl,r_f236
         set 6,(hl)
         ret
-o13_free:
-        ld a,64
-        call en_damage
+o13_free:                       ; (CR1) through fx_keep: at its death en_damage's score_add and hop map the type bank
+        ld a,64                 ; (FAR6) at A000h and leave it there (msx/enemies.asm tyx); a plain call returned into
+        ld hl,en_damage         ; FAR6's bytes at this address (its weapon 3 loop: RAM written at random, the crash
+        call fx_keep            ; on map 3's course at tick 1118)
         ld a,(en_var)
         cp 1
         jr z,o13r1

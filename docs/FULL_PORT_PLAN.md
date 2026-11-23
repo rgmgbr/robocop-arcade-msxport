@@ -6662,3 +6662,241 @@ uses. Map 5's wall turrets ($1F) and floor spikes ($17) are in main.
 - **F10d, map 5's boss $2D:** at 80 %, in FAR26 and blob BS5, on boss4's page-flip job, with a Python model matched
   against walk1's fight.
 - **Both briefs require** make rom and make test on the head after the last merge of main.
+
+**The maps 6 and 7 prep (2026-11-23, the main thread).** A read-only workflow ran, with a skeptic on the palette. The
+outputs are build/archive/m2/f11/map6_status_m6a3_draft.md and build/archive/m2/f12/map7_palette_proposal.md.
+- **Map 6:**
+  - 14 of its 82 records spawn;
+  - the robots have no code yet;
+  - the cage lags because cg_pred resets its lead at every refused try, and the jobs come only every 6 ticks.
+  The fixes are F1 (the lead), F2 (the rate) and F3 (a band job, if needed). **M6a3 launched** on that draft.
+- **Map 7's palette: kept as (a)** (the main thread's decision).
+  - The arcade's flame has no yellow: its "yellow" is orange 630 and cream.
+  - Giving entry 10 to 630 during the fight would cost the top floor's architecture: every pillar, beam and frame
+    would flatten into the wall. The skeptic rejected it.
+  - The missile improves only from dE 11.3 to 11.0. So the missile stays red with a grey core.
+- **For F12a:** a palette entry changed for a time must be patched in PAL_RAM's grades, as map 3's crane does
+  (cr_pal). The VBL rewrites entries 8-15 every frame.
+
+**R6c ENDED, ready to merge (2026-11-23, the main thread).** The report is build/archive/m2/room/r6c.md; about 105 tool
+uses. The branch is r6c, at 7c95362 (bundle build/archive/m2/room/r6c.bundle), on main c82cfef.
+- **The black is back to the plain build's on every load** (V, the Expert and the FS-A1GT): story 20, BEST PLAYERS 15,
+  bonus 50 (BN_SETUP back to 50), ending 49.
+- **How:** BEST PLAYERS and the bonus atlas are zero-run streams sent by OTIR, and the bonus clear runs while the
+  pictures unpack.
+- **13 banks saved.** VRAM and palette are byte for byte the plain build's on four freshly powered machines with random
+  RAM.
+- **Open:** openMSX does not model VRAM writes during the bonus clear, so a real V9938 test is advised.
+- **The merge goes through INT9,** which merges it on today's main and builds it.
+
+**The second lane:** the user reloads the window now. build/archive/m2/RESUME_after_reload.md lists what to relaunch.
+
+**M6a3 ENDED in part, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f11/m6a3.md; about 135
+tool uses. The branch is m6a3, at eaffd3d.
+- **The merge:** main is merged, with 11 conflicts. The cheat chain runs 1, 2, 4, 3, 5, 6, 1. make rom and make test
+  pass, and map 6 adds 2 banks.
+- **The cages:**
+  - refusals are logged;
+  - F1 (the lead from the move and the running means) is unbiased;
+  - F2 is in part: the ridden cage goes first and the boxes are cut to the ring's rows. The late second try needs the
+    fixed code.
+
+  | Machine | Mean \|lag\| | Range | checkframe |
+  |---|---|---|---|
+  | Expert | 3.96 | −19..9 | 169/170 |
+  | HB-F1XDJ | 3.61 | | 170/170 |
+  | FS-A1GT | 2.89 | | 170/170 |
+
+  The targets are missed. The camera's row jobs cause most refusals.
+- **Not done:**
+  - F3, step 77's beam timing, df_meet for both blocks;
+  - the robots;
+  - map 6's $1F/$17 (40 fighters against FF_MAX 13).
+- **A fault of main (V):** the CHEAT=1 INVULN=1 build is 1 byte over the fixed code (16,385), so no cheat ROM is
+  written. INT9 must free fixed-code bytes.
+
+**INT9 launched (2026-11-23, the main thread),** with the lane's priority. Its items:
+- R6c merged;
+- at least 32 B freed in the fixed code, for the cheat build;
+- a regenerated tree, with every test passing;
+- the gate against ref_int8, map 2's bikes, and map 3's open play;
+- fresh boots;
+- ref_int9;
+- test125's candidate.
+
+**F10c ENDED in part, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f10/f10c.md; about 150
+tool uses. The branch is f10c, at 872cf97 (in its clone; bundle build/archive/m2/f10/f10c.bundle).
+- **The flamethrower's logic** (type 6, from $6EAE) is done and checked. Its 48 x 48 flame needs a VDP picture, like
+  map 4's fireball, and still shows as the bullet's sprite.
+- **Map 5's 26 troopers ($08) never came,** because its type list was empty: a fidelity gap in main. M5_CAP 1 (option a,
+  one at a time) brings them in.
+
+  | Option | Pace against main | Lost / late of 25 (walk1 model) |
+  |---|---|---|
+  | (a) one at a time | −11 to −19 % | 20 / 3 |
+  | (b) two | not built | 17 / 5 |
+  | (c) six | not built | 4 / 12 |
+
+  The arcade itself runs at 14-15 ticks a second in the crowd. The user chooses; the default stays 0.
+- **$1C:** preview only. Its dark red dome turns near black.
+- **$0F** is missing on map 5 too.
+- **sprlines fails** on the HB-F1XDJ: 1 character over 8.
+- **The room:** fixed code −70 B, FAR23 +264.
+- **F10c2 launched:** the sprite lines, options (b) and (c) built and measured, and $0F.
+- **The previews:** build/msx/ROBOCOP_ARCADE_map5_1c_preview.png and _flame_preview.png.
+
+**The user's decisions (2026-11-23):** "o mapa 5 já está lerdo demais. vamos deixar dois por vez".
+- **Map 5's troopers ($08):** two at a time, option (b). F10c2 was told: (b) is the default, (c) is not built, and
+  (b)'s cost is to be kept as low as possible.
+- **Map 5 is too slow:** a second read-only pace design was launched for shared-code speedups that help every map (the
+  hot fixed routines, the fighters' cell ranges, the shells, the troopers). No fidelity cut.
+
+**INT9 ENDED in part (2026-11-23, the main thread).** The report is build/archive/m2/int/int9.md; about 165 tool uses.
+The branch is int9, at 9722577.
+- **R6c is merged,** and make test passes 152 tests, test_stage1_frozen included.
+- **The fixed code's room:** fld_tab (224 B) moved into FAR18, beside its only reader. The cheat build fits again:
+  16,161 B (the product 16,138).
+- **The census:** 28 banks free, 15 strip slots.
+- **The gate against ref_int8:** 22 PASS, 3 FAIL, 5 PARTED, all explained. The FAILs are the crane's pace (−8.3 %), map
+  5's fighters (−10.1 %), and maps 1-2's courses parting. ref_int9 is saved.
+- **Map 2's bikes:** the bs scene loads no bike, so this is not checked.
+- **A CRASH on map 3:** the cheat build's steered course crashes at tick 1118, at the clamps (x 533, y 624).
+  - vbl_count is corrupt at 119 s, then RAM reads FF and the PC is in the BIOS.
+  - main plus the room change crashes the same way.
+- **test125** (734bc05e…) is built but HELD.
+- **CR1 launched** (top priority, the lane's priority):
+  - which ROMs crash, test124's included;
+  - the cause, with watchpoints;
+  - the fix;
+  - a rebuilt test125.
+  A read-only hunt for suspects runs beside it.
+
+**The user's two complaints after test124 (2026-11-23), "para ajustar depois":**
+1. **RoboCop's horizontal shot** is still not good. The user's way: take the up shot's sprite, which is well drawn, and
+   rotate it to the side he fires, left or right, in code.
+2. **The chainsaw thug** is far too small ("like a dwarf"), badly drawn, and loses colours all the time.
+
+A read-only study workflow was launched: the shot (the rotated up shot, with a preview) and the chainsaw thug (his
+scale against the arcade, his drawing, the cause of the colour loss, with a preview), each checked by a skeptic. The fix
+steps follow CR1 (the crash), after the user has seen the previews.
+
+**F10c2 ENDED in part, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f10/f10c2.md; about
+135 tool uses. The branch is f10c2, at 161751b (in F10c's clone; bundle build/archive/m2/f10/f10c2.bundle).
+- **Option (b) is the default (M5_CAP 2), but it never shows two at once.** The street slot is never free on map 5's
+  crowd, so it plays as (a). Two at once needs a third sprite slot in the fixed code (I). INT9 freed 224 B there,
+  not yet in main.
+- **The troopers cost 11-19 %,** mostly in budget.asm (6.3-8.8 % of the samples).
+  - m5j (the crowd), (b): Expert 16.12/12.71, HB-F1XDJ 18.88/14.25 ticks a second, against the arcade's 14-15.
+  - Of the 26: Expert 10 came (6 late), 8 dropped, 8 never came.
+- **Pictures:**
+  - m5t is exact;
+  - m5j is 139/149 and 123/128, not attributed (a 1-px bullet, a solid lag, an 18x13 patch).
+- **Sprite lines:** no character over 8. The losses are the ITEM marker's bottom row, the lowest tier.
+- **$0F is in on map 5.**
+- **Next:** F10c3 (the third slot, budget.asm's cost, m5j's pictures), after CR1's merge and the pace design.
+
+**F10d ENDED in part, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f10/f10d.md; about 160
+tool uses. The branch is f10d, at bd1b5da (in its clone; bundle build/archive/m2/f10/f10d.bundle).
+- **The pictures:** BS5 holds $2D's 8 bodies at 80 % in 4 banks.
+- **The model,** tools/boss5sim.py, is exact against walk1: 786/786 ticks, 24/24 shots, 35/35 stomps, 32/32
+  explosions.
+- **The code:** FAR26 holds the logic (990 B), dormant. A lab run on the Expert matched the model.
+- **The colours (the main thread's decision):** map 5's palette has no dark green, so 52 % of the boss's pixels would
+  turn olive. Entry 10 (about 0.1 % of the arena) becomes 021 from the boss point. The preview went to the user.
+- **F10d2 launched:**
+  - the colours, and maybe a second green;
+  - the boss in the game: the page-flip picture, the hits, the bar, the end;
+  - the checks.
+
+**CR1 and INT9 MERGED (19499cd, 2026-11-23, the main thread).** The report is build/archive/m2/int/cr1.md; about 100
+tool uses.
+- **The cause of the crash (V):** o13_free (FAR17) called en_damage directly. en_damage's score and hop hooks map FAR6 at
+  A000h and leave it there.
+  - Its return ran FAR6's bytes at $B734, in the weapon 3 shot loop, which wrote RAM at random (st_map 8 from add_88 at
+    PC 5496h), and the machine fell into the BIOS.
+  - INT9's "vbl_count corrupt" was a misread: a byte read as a word.
+- **The fix (a1587ef):** `ld hl,en_damage / call fx_keep`, as FAR17's own header says. +3 B.
+- **Which ROMs crashed:**
+  - test125 (INT9's pair) crashed at every clamp escape or death;
+  - **test124 did not.** Its wrong return landed on a RET P that is always taken. The only trace is ST3_E left set,
+    with no effect found (I).
+- **The checks:**
+  - the course passes the clamps and kills the crane, on the cheat builds;
+  - the product passes the clamps;
+  - the clamp runs are exact on two machines;
+  - same logic on maps 1, 2, 4 and 5;
+  - the boots match ref_int9;
+  - make test: 152 OK.
+- **test125's candidate:** build/cr1/candidate, 8626537b… with its cheat twin 714faec3…. Its notes are being drafted
+  and checked by a workflow.
+
+**The crash's review, and LINT1 launched (2026-11-23, the main thread).** The read-only hunt
+(build/archive/m2/int/cr1_suspects.json) confirmed CR1's cause on its own.
+- **Without the cheat:** a death in the grip leaves CL_G set into his new life, which reaches o13_free as well.
+- **A remaining risk (I):** the escape depends on the blocks' order.
+- **The bank rule:** code in one far bank must never call a tyx-ending fixed routine directly.
+- **LINT1 launched:**
+  - tools/banklint.py, run in make test, with CR1's old line as its negative control;
+  - fixes for any other hits;
+  - the clamps' block order.
+
+**F10d2 ENDED in part, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f10/f10d2.md; about
+135 tool uses. The branch is f10d2, at 9e5c19a (fetched into MAIN).
+- **The boss's logic in the game, dormant behind lab 83:**
+  - the boss point, the locks, the tune at T + 63;
+  - the spawn, the bar, the hits;
+  - the kill (4,000 points), the 32 explosions, the clear 123 ticks after it, as in walk1.
+- **Entry 10 = 021** covers 0.05 % of the arena.
+- **The second green (13 = 132) is rejected** by the main thread: it would turn every trooper's dark shading green (dE
+  54).
+- **Not done:** the picture, $2D's own boxes, and the explosions' sounds (2 of 32 sounded).
+- **Not merged:** it predates main's CR1/INT9 merge.
+- **F10d3 launched:** the picture, the boxes, the sounds, live in the product, and the checks.
+
+**test125 SENT (2026-11-23, the main thread).** The files are build/msx/ROBOCOP_ARCADE_test125.ROM (8626537b…), its
+_cheat.ROM (714faec3…) and .txt. The build is CR1's a1587ef (main 19499cd).
+- **The notes** were drafted and checked by a workflow (build/archive/m2/int/test125_notes_workflow.json). The skeptic
+  fixed map 5's pace baseline: against test124 it is −10 % over 38 s.
+- **New:**
+  - map 3's crane boss with its chain;
+  - map 5's turrets and spikes;
+  - the clamps' fix;
+  - the packed pictures, with the same black time.
+- **Asked of the user:** a bonus round's start on the Hotbit (VRAM writes during the HMMV clear, which openMSX does not
+  model).
+- **Known pace issues for the pace step:**
+  - map 5's freezes on the MSX2: 27 in 38 s, against 10;
+  - map 3 on the C-BIOS MSX2+: −8 %, with 40 freezes against 15.
+
+**The second pace plan, and PACE1 launched (2026-11-23, the main thread).** A read-only workflow ran: two designers
+(the shared fixed code; map 5's own costs) and a skeptical judge. The plan is build/archive/m2/f10/map5_pace_plan2.md.
+- **Six cuts accepted:**
+  1. the PCM line events' fast path (every map, while effects play);
+  2. shot_hit's x prefilter, bundled with cuts 3-5 (net −4 to −7 fixed bytes);
+  3. sd_meet's fast exits, with the pv_ly1 guard;
+  4. tc_load's R#14 once a tile, and the music walk;
+  5. FAR23's loops;
+  6. B3, each object's cell range.
+  Cut 7, the troopers' prefilters, goes with F10c3.
+- **Rejected:** the cell copies without item D's record (a shell could vanish for a frame).
+- **The expected result:** +4.5 to 7 % on every map's shared work.
+  - Map 5 would come within 0-9 % of its old pace without its fighters.
+  - The crowd would run 13.3-15.3 ticks a second, against the arcade's own 14-15 there.
+  - Two troopers at once add 4-7 ms more. That needs the sprite pipeline (budget.asm, the uploads) and the bank
+    switching (1.7 ms a tick).
+- **PACE1 launched:** the six cuts, each verified, with a pace table against main.
+
+**LINT1 MERGED (2026-11-23, the main thread).** The report is build/archive/m2/int/lint1.md; about 76 tool uses.
+- **The lint:** tools/banklint.py models what is mapped at A000h through the fixed code, RAM2/RAMX and the 23 far
+  banks. It flags any far-bank call that does not come back with its bank.
+  - It runs first in `make test`, with CR1's old line as its negative control.
+  - Main has 0 hits in the product, cheat and lab builds.
+  - 19 of the 22 fx_keep calls are flagged when made plain; the other 3 never change A000h.
+- **The clamps' block order** is safe, from the code: a pair is spawned variant 1 first, into the lowest free blocks.
+- **The ROMs** equal test125's byte for byte.
+
+**M6a4 launched (2026-11-23, the main thread).** Its scope:
+- map 6's robots, offline first: FAR20, a model against w2, $2C at 80 % from map 1's ED set, and $2A remapped from
+  BS5, with previews;
+- then the cages to target (F2's late try, F3 if needed, step 77, df_meet);
+- then the checks.
