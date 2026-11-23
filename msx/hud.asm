@@ -316,32 +316,34 @@ hsd2:
 hud_draw:                       ; the cells whose number changed, into the strip
         ld a,HUD_BANK
         call map8
-        ld hl,h_row
+        ld hl,h_row             ; (PACE1: h_row at a page's start, both rows in one page: L the column)
         ld de,h_shown
-        ld b,0
+        ld b,32
 hd1:
         ld a,(de)
         cp (hl)
-        jr z,hd2
+        jr nz,hd3
+hd2:
+        inc l
+        inc e
+        djnz hd1
+        ret
+hd3:
         ld a,(hl)
         ld (de),a
         push hl
         push de
         push bc
-        ld e,b
+        ld e,l
         call hud_cell
         call pump
         pop bc
         pop de
         pop hl
-hd2:
-        inc hl
-        inc de
-        inc b
-        ld a,b
-        cp 32
-        jr c,hd1
-        ret
+        jr hd2
+        if (h_row&255) | ((h_shown&255)+32 > 256)
+        error "msx/hud.asm: h_row not at a page's start or h_shown crosses one (hud_draw)"
+        endif
 
 hud_cell:                       ; A = a cell, E = its column: its 8 lines of 4 bytes into the strip,
         ld l,a                  ; page 0, and page 1 on the V9938. V9958: the strip's left 8 px masked as
