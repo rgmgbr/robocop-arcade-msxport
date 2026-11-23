@@ -6794,3 +6794,16 @@ steps follow CR1 (the crash), after the user has seen the previews.
 - **Sprite lines:** no character over 8. The losses are the ITEM marker's bottom row, the lowest tier.
 - **$0F is in on map 5.**
 - **Next:** F10c3 (the third slot, budget.asm's cost, m5j's pictures), after CR1's merge and the pace design.
+
+**F10d ENDED in part, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f10/f10d.md; about 160
+tool uses. The branch is f10d, at bd1b5da (in its clone; bundle build/archive/m2/f10/f10d.bundle).
+- **The pictures:** BS5 holds $2D's 8 bodies at 80 % in 4 banks.
+- **The model,** tools/boss5sim.py, is exact against walk1: 786/786 ticks, 24/24 shots, 35/35 stomps, 32/32
+  explosions.
+- **The code:** FAR26 holds the logic (990 B), dormant. A lab run on the Expert matched the model.
+- **The colours (the main thread's decision):** map 5's palette has no dark green, so 52 % of the boss's pixels would
+  turn olive. Entry 10 (about 0.1 % of the arena) becomes 021 from the boss point. The preview went to the user.
+- **F10d2 launched:**
+  - the colours, and maybe a second green;
+  - the boss in the game: the page-flip picture, the hits, the bar, the end;
+  - the checks.
