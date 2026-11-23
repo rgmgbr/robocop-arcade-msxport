@@ -91,9 +91,10 @@ class Zxpics(unittest.TestCase):
             (t / "story.bin").write_bytes(picture(384, 7))
             zxpics.do_story(t / "story.bin", t / "story_z.bin")
             z = (t / "story_z.bin").read_bytes()
-            off1 = int(next(ln.split()[2] for ln in (t / "story_z.inc").read_text().splitlines()
-                            if ln.startswith("STZ_1:")))
-            self.assertEqual(zx0.unpack(z[:off1]) + zx0.unpack(z[off1:]), (t / "story.bin").read_bytes())
+            offs = [int(next(ln.split()[2] for ln in (t / "story_z.inc").read_text().splitlines()
+                             if ln.startswith(f"STZ_{k}:"))) for k in range(4)] + [len(z)]
+            self.assertEqual(b"".join(zx0.unpack(z[offs[k]:offs[k + 1]]) for k in range(4)),
+                             (t / "story.bin").read_bytes())     # (R6b: a stream a picture of 96 lines)
             strip, car = picture(256, 8), picture(160, 9)[:160 * 72]
             (t / "ending.bin").write_bytes(strip + car)
             zxpics.do_ending(t / "ending.bin", t / "ending_z.bin")
