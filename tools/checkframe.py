@@ -748,6 +748,33 @@ def main(argv: list[str]) -> int:
                             paste(ring_line((735 + rdy + top) & 255), mx, pic[:, :cut], (pic > 0)[:, :cut])
         if ph in (2, 3) and 3 <= vjob <= 4 and not vf:
             df_busy.append((rb3(vn + 43) + 1024, ring_line(rb3(vn + 45)), rb3(vn + 44) or 256, rb3(vn + 46)))
+    # (F8c2) map 3's crane (msx/crane.asm): the cab $16, its operator ($01 v5, his pixels the cab leaves visible) and the
+    # ball $14 drawn by its job on two alternating pages as map 2's van: the record of the page the play field's register
+    # shows (VN = tc_slot + 64; page 0's at VN + 40, page 1's at VN + 47; 7 bytes: the cab's x (word, 0 none), its flash
+    # (every opaque pixel 15, TNOT then TOR), the ball's x (word, 0 none), its page line (world y - 256), the operator's
+    # pose (0 none)); tools/msxcrane.py's crane.npz: cab, ball, op<p> with their (left, top); the cab at y 431, the
+    # operator at the cab's (x - 8, y - 24). The chain's links are not drawn yet (f8c2.md)
+    crz = Path(F["bike"]).parent / "crane.npz"
+    if crz.exists() and rdq3.exists() and "ED_PH" in lab and "tc_slot" in lab and ram_b("st_map") == 3:
+        rd3 = rdq3.read_bytes()
+        rb3 = lambda a: rd3[a - 0xD000]
+        if rb3(lab["ED_PH"]) >= 2 and rb3(lab["ED_PH"] + 21):
+            cz = np.load(crz)
+            rec = lab["tc_slot"] + 64 + (47 if ((regs[26] if v9958 else regs[2]) >> 5) & 1 else 40)
+            cx, cfl, bx, bln, opp = (rb3(rec) | rb3(rec + 1) << 8, rb3(rec + 2), rb3(rec + 3) | rb3(rec + 4) << 8,
+                                     rb3(rec + 5), rb3(rec + 6))
+            stage = stage.copy()
+
+            def cr_put(pic, left, top, wx, wy, flash=False):
+                pp = np.where(pic > 0, 15, 0) if flash else pic
+                for r in range(pic.shape[0]):
+                    paste(ring_line((wy + top + r) & 255), wx - 256 + left, pp[r:r + 1], (pic > 0)[r:r + 1])
+            if cx:
+                cr_put(cz["cab"], *(int(v) for v in cz["cab_at"]), cx, 431, cfl)
+                if opp:
+                    cr_put(cz[f"op{opp}"], *(int(v) for v in cz[f"op{opp}_at"]), cx - 8, 431 - 24)
+            if bx:
+                cr_put(cz["ball"], *(int(v) for v in cz["ball_at"]), bx, bln)
     # (F7f) map 4's boss set (msx/boss4.asm): two groups ($22, its arm $23, claws $24, riders $1D v2) drawn by its job on
     # two alternating pages as map 2's van: the record of the page the play field's register shows (B4 = tc_slot + 64;
     # page 0's at B4 + 98, page 1's at B4 + 114; 8 bytes a group: the vehicle's x (0: none), its tracks' frame (bit 7:
