@@ -162,6 +162,12 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   +1.64 %. The time-scripted walks take other courses, so the speed, holds and stops rows drift. The cheat chain's one
   fault (the Expert) is a state line caught between st_round 7 and st_map 5 after round 6 (map 255, round 7): the
   sampler's race, not a third bonus round.
+  `ref_int9_omsx22.tsv`: INT9's build on main 66b9adf with R6c merged and fld_tab in FAR18 (map 3's crane, map 5's
+  turrets and spikes, R12's blob order and bike sets, F12b0's FAR22; game_a1.rom 66a4d14b827ab08e..., its cheat build
+  47ae68b639139482..., openMSX 22.0; build/archive/m2/int/int9.md, run build/int9/gate), from a tree regenerated with
+  make. Against ref_int8: every picture exact (61, 92, 20, 10, 29), the front byte for byte; speed, holds and stops
+  differ where the courses part (the Expert's map 1 starts 1 VBL earlier: R6c's story; R12's bike loads), on map 3's
+  crane window (C-BIOS MSX2+ -8.3 %) and map 5's fighters (Expert -10.1 %).
   `ref_int8_omsx22.tsv`: INT8's build on main af9a9eb (the presses in the game, crate $A, map 3's clamps and the slab
   block fix, map 2's bar behind the taker, the slab job waiting for a row job, x_sd_init in FAR19; game_a1.rom
   ede2814bc1436589..., its cheat build f3c64f8ecb7a507b..., openMSX 22.0; build/archive/m2/int/int8.md, run
@@ -430,7 +436,7 @@ them in the shell.
    and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
    glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_int8_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_int9_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference
