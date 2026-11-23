@@ -927,6 +927,7 @@ ssh3:
         ld (sd_jt),a
         xor a
         ld (cr_jc),a
+        ld (sd_mst),a           ; (F5x2)
         inc a
         ld (cr_js),a
         ret
@@ -1323,6 +1324,8 @@ sda1:
         inc (hl)
         ld hl,cr_jc
         inc (hl)
+        xor a                   ; (F5x2) the next cell: nothing of it in the mover's cache yet (msx/mcell_far.asm
+        ld (sd_mst),a           ; sd_mst; a cell left through sdf_side kept bit 7 for the next one)
         ret
 sdf_done:                       ; the state is on the pages
         ld a,(sd_rb)            ; (F7t1c) a dry pass done: every cell free, the real pass at once

@@ -508,6 +508,13 @@ sbj6:
         ld a,(LVD+16)
         or a
         ret z                   ; (one lies there: the next tick)
+        ld a,(st_flags)         ; (F5x2) the vertical maps: none while a row job is under way, as a mover's (bk_scroll):
+        rrca                    ; dr0-dr1 change only at its end, so a band cut to them took the departing row's tiles
+        jr nc,sbj7              ; and put them over the new row's columns drawn so far, which stayed so (the Expert's
+        ld a,(rj_on)            ; map 3, 135 s: map x 288-383 of lines 723-742 showed lines 467-486)
+        or a
+        ret nz
+sbj7:
         ld a,FAR5_BANK
         ld hl,bksc_h5
         call fx_far
