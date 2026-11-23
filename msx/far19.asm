@@ -17,5 +17,9 @@ j_vdp_det19:  jp x_vdp_detect   ; (msx/game.asm's restart, this bank mapped firs
 j_st_two19:   jp x_st_two       ; (msx/robocop.asm st_two) RoboCop's state 2 after a hostage's death
 j_shk_sat19:  jp x_shk_sat      ; (robo_sprites) the sprites' rows against the scenery's shake
 j_w2pv19:     jp x_w2pv19       ; (msx/far10.asm x_w2pv10 through fx_far) the lifts' and the weapons' pictures
+j_mb19:       jp x_mb19         ; (F5x: msx/far10.asm sd_meet's end through fx_far) a solid's cell under the mover's box
+j_mc19:       jp x_mc19         ; (msx/solids.asm sdf_free through fx_far) its commands: the cache, the strips around
         include "cold_far.asm"  ; (room r2; FAR4's until ROOM1)
         include "pvload_far.asm" ; (F7b, b4f, F7d; FAR10's until ROOM1)
+        include "bike_ram.inc"  ; (F5x: the mover's box drawn, bk_dx .. bk_df)
+        include "mcell_far.asm" ; (F5x)

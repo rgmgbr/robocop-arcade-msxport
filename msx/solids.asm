@@ -925,6 +925,8 @@ ssh3:
         ld a,c
         inc a
         ld (cr_jk),a
+        ld a,(cr_tk)            ; (F5x: its first tick, for tools/checkframe.py's lag)
+        ld (sd_jt),a
         xor a
         ld (cr_jc),a
         inc a
@@ -1108,8 +1110,9 @@ sdf_go:                         ; C = the object, the blob at 8000h
         ld de,PAL_RAM+SDR_OBJ+SO_KIND
         add hl,de
         ld a,(hl)
-        cp 3
-        jr nz,sdf_g0
+        sub 2                   ; (F5x: the bars too, kind 2: a bar's frame never shown half drawn)
+        cp 2
+        jr nc,sdf_g0
         ld a,(show_pending)
         or a
         jp nz,sdf_wait
@@ -1225,11 +1228,15 @@ sdf_wait:
         ld a,(vbl_count)        ; (fs0 tries again at the next VBL)
         ld (sd_wv),a
         xor a                   ; (Z, nothing issued and the job not done: feed_step goes on to its other work;
-        ret                     ; the same cell and side next time)
+        ld (sd_mst),a           ; the same cell and side next time, from its start: F5x's sd_mst)
+        ret
 sdf_free:
         ld a,(sd_rb)            ; (F7t1c: the dry pass issues nothing)
         dec a
-        jr z,sdf_side
+        jp z,sdf_side
+        ld a,(sd_mo)            ; (F5x) under the mover's box drawn and nothing else: its part into the mover's
+        or a                    ; cache, the rest onto the pages (msx/mcell_far.asm)
+        jr nz,sdf_mc
         push bc
         push hl
         ld ix,cr_strip
@@ -1237,7 +1244,7 @@ sdf_free:
         call sd_fw              ; Z: that page shows it, DE = its x there, fo_pg the page
         pop hl
         pop bc
-        jr nz,sdf_side
+        jp nz,sdf_side
         ld (cr_cb+4),de         ; DX
         ld a,(cr_row)
         add a,a
@@ -1274,6 +1281,7 @@ sdf_free:
         ld hl,cr_cb
 sdf_cmd:
         call vdp_cmd_go
+sdf_ci:
         ld a,(sd_rb)            ; (F7t1c: the burst's real pass: the next command once this one ends)
         or a
         jr z,sdf_c1
@@ -1286,6 +1294,23 @@ sdf_cw:
 sdf_c1:
         or 1
         ret
+sdf_mc:
+        push bc
+        ld ix,cr_strip          ; (as below: Z, that page shows the cell, DE its x there, fo_pg the page; given to
+        ld a,(cr_js)            ; FAR19 in cr_cb+4..7, +7 FFh when not shown: msx/ramx.asm sd_fw maps FAR6 back)
+        call sd_fw
+        ld (cr_cb+4),de
+        ld a,(fo_pg)
+        jr z,sdm1
+        ld a,0FFh
+sdm1:
+        ld (cr_cb+7),a
+        ld a,FAR19_BANK
+        ld hl,mc19
+        call fx_far             ; (NZ: a command issued; Z: none, the next side or cell set)
+        pop bc
+        jp nz,sdf_ci
+        jp sdf_go
 sdf_side:                       ; not on that page: the next side, else the next cell
         call sdf_adv
         jp sdf_go
