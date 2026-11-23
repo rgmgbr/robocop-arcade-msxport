@@ -6449,3 +6449,23 @@ tool uses. The branch is r12, at 5233903 (in its clone; bundle build/archive/m2/
   - make test: 138 OK.
 - **The census:** 234 banks hold data, and 16 are free in one run (239-254); main had 8.
 - **Not run in openMSX:** the lane was busy. **R12b launched** to run R12's prepared batch and merge main.
+
+**INT8 MERGED (edfa3fe, 2026-11-23, the main thread).** The report is build/archive/m2/int/int8.md; about 125 tool
+uses.
+- **The tree:** regenerated with make, with no iCloud duplicates. a1 (ede2814b) is byte for byte F5x3's build.
+  make test: 138 OK.
+- **The gate on af9a9eb:** 19 PASS, 11 FAIL, each FAIL traced to a cause.
+  - Every frames row is exact, and the front matches byte for byte.
+  - **Same logic:** map 1's q_taken/q_def moved 6 bytes, and with those masked x_n1 is equal over 1,331 ticks. Map 3
+    has had solids since INT6, and q_pcam is gone.
+  - **The holds:**
+    - map 3's grow by 70-180 ms with the clamps (V);
+    - map 2's by 50 ms where the bar redraws;
+    - map 1's walks part 2 px apart at 25-31 s, so its longer holds are inferred, not profiled.
+- **Map 2's 2 px were the checker's:** the taker's own pixels counted in the cell's vote. Fixed in 9c78317, and e_m2 is
+  22/22.
+- **The press ride** on the HB-F1XDJ: 217 of 217 pictures exact.
+- **The boots:** fresh boots exact, and the title equals test123's.
+- **The new reference:** tools/gate/ref_int8_omsx22.tsv.
+- **test124's candidate:** build/int8/candidate: b6148ea6… and its cheat twin 3840fe18…, hashes checked. Its notes
+  are drafted and checked by a workflow before sending.
