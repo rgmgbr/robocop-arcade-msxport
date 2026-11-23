@@ -6538,3 +6538,23 @@ VDP) and a skeptical judge who read the code. The plan is build/archive/m2/f10/m
   - Main's map 5 lacks the arcade's 13 turrets and spikes, so its pace is not a faithful baseline.
   - What remains is the faithful work itself. Cutting it (half-rate fighters, fewer shells) is off the table.
 - **F10b4 launched:** merge main into f10b3, the five cuts measured one by one, the checks, ready to merge.
+
+**F12b0 MERGED (622068e, 2026-11-23, the main thread).** The report is build/archive/m2/f12/f12b0.md; about 88 tool
+uses.
+- **Map 7's ED-209 with the missile pod ($25):**
+  - blob ED7: 32,034 B in 4 banks, at 80 %, one facing mirrored at load, with its own gun cells;
+  - the logic in FAR22 (1,210 B).
+- **The homing missile ($26):** 3,072 B of 2-layer sprites, 9 directions x 2 flames plus the launch flash.
+- **The model, tools/ed25sim.py, matches MAME exactly:**
+  - $25's walk over 3,571 and 602 ticks;
+  - every gun, stomp, missile and lob sound;
+  - the missiles' track;
+  - the death.
+- **Not run:** map 7 is not in MAPS yet.
+- **Look questions:**
+  - map 7's palette turns $25's blue-grey to teal (3.9 % of its pixels);
+  - the missile's flame loses its yellow and white.
+  The main thread proposes that a scenery entry of map 7's palette gives way to a yellow (characters first). A preview
+  comes first, in F12a.
+- **The previews:** build/msx/ROBOCOP_ARCADE_map7_*_preview.png. The upload to the user failed (network); they are
+  in build/msx.
