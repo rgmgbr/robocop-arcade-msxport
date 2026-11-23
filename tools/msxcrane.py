@@ -14,7 +14,8 @@ sprites (the link's 8 x 9 mask and one colour). The colours: each pen to map 3's
 hue weighed double (tools/msxfront.py's dist), as tools/msxslab.py; no entry 0 (TIMP leaves it out) nor 15 (the hits'
 green: the cab's flash is TNOT then TOR, every pixel 15, no VRAM of its own). (F8c3) Entry 10 (210, no pixel of the boss
 view) is 420 during the fight (msx/crane.asm cr_pal: the main thread's choice, the cab's lower CIELAB error), so the
-cab and the link take it; the operator keeps the thugs' entries (m27.ALLOWED). The ball keeps the arcade's light: its
+cab and the link take it; the operator keeps the thugs' entries (m27.ALLOWED) at the thugs' own costs (F8c4: tools/
+msxenemies.py base_converter, the entries as the screen shows them, a lightness guard). The ball keeps the arcade's light: its
 lightness (CIELAB L, scaled by BALL_L so the arcade's brightest pen meets entry 3's) over map 3's greys BALL_E with a
 4 x 4 ordered dither between the two nearest, its highlight at the top left as the arcade's.
 
@@ -48,6 +49,8 @@ from levelmap import palette  # noqa: E402
 from msxfront import lab, dist  # noqa: E402
 import enemy_frames as ef  # noqa: E402
 import m27  # noqa: E402
+import msxenemies  # noqa: E402
+from msxgrade import DEFAULT as GRADE_DEFAULT, grade_pal  # noqa: E402
 
 BANK = 8192
 CAB, BALL, OP = 0x16, 0x14, 0x01
@@ -98,6 +101,14 @@ def main(argv):
     msx_f = msx.copy()
     msx_f[10] = np.array(E10_FIGHT) * 255 // 7
     mlab = lab(msx_f[1:15].astype(float))     # the fight's colours (entry 10 420)
+    g = grade_pal(bytes(raw[:20]) + bytes((E10_FIGHT[0] << 4 | E10_FIGHT[2], E10_FIGHT[1])) + bytes(raw[22:32]),
+                  GRADE_DEFAULT)
+    shown_f = np.array([[(g[2 * i] >> 4) & 7, g[2 * i + 1] & 7, g[2 * i] & 7] for i in range(16)]) * 255 // 7
+    # (F8c4) the operator's pens take the thugs' own costs (tools/msxenemies.py base_converter: palette 10's pens
+    # against the entries as the screen shows them under the default grade, LAB_W's hue weight, a lightness move past
+    # LIGHT_TOL costed). F8c3's plain hue-double match took 221 for the fatigues' light fold (8e8e5a, L 58: shown
+    # L 30), 222/333 for their grey-blues and 421 for the skin's dark rim (5a0100): he came out darker than the thugs
+    op_dpen = msxenemies.base_converter(arc, raw, True)[1]["dpen"]
     used = {}
 
     def conv(pens, pals, ents=tuple(range(1, 15))):
@@ -110,6 +121,17 @@ def main(argv):
             rgb[y, x] = c
             k = (int(pals[y, x]), int(pens[y, x]), int(pic[y, x]))
             used[k] = used.get(k, 0) + 1
+        return pic, rgb
+
+    def op_conv(pens, pals):
+        pic = np.zeros(pens.shape, np.uint8)
+        rgb = np.zeros(pens.shape + (3,), np.uint8)
+        for y, x in zip(*np.nonzero(pens)):
+            k = 16 * int(pals[y, x]) + int(pens[y, x])
+            e = int(np.argmin(op_dpen[k]))
+            assert e in m27.ALLOWED
+            pic[y, x], rgb[y, x] = e, arc[256 + k]
+            used[(k >> 4, k & 15, e)] = used.get((k >> 4, k & 15, e), 0) + 1
         return pic, rgb
 
     def frame(typ, at_pal, facing=False, rec=None):
@@ -143,7 +165,7 @@ def main(argv):
         g = ef.gun(prog, OP, fr, OP_GUN)
         pcs = pcs + (ef.pieces(prog, g) if g is not None else [])
         pens, pals, left, top = ef.render(ef.entries(pcs, face, OP_PAL), cells)
-        pic, rgb = conv(pens, pals, m27.ALLOWED)
+        pic, rgb = op_conv(pens, pals)
         ox, oy = left + OP_AT[0], top + OP_AT[1]          # its place from the cab's (x, y)
         ops[p] = (pic, left, top, pic, rgb)     # (F8c3) whole, in front of the cab (the arcade's list 2 after it)
     # the pieces: (key, picture, dx, dy from its object's (x, y)), widths even and lefts even
@@ -200,7 +222,7 @@ def main(argv):
     assert 431 - 256 + cab_box[2] >= BAND_Y0 and 431 - 256 + cab_box[3] <= BAND_Y1
     assert 1630 - 1536 + cab_box[0] >= BAND_X0, "the cab's box left of the band's narrow part"
     assert 396 - 256 + ball_box[2] >= BAND_YA and 448 - 256 + ball_box[3] <= BAND_Y1, "the ball's lines (longboss)"
-    from msxgrade import GRADES, grade_pal
+    from msxgrade import GRADES
     pairs = lambda c: bytes((c[0] << 4 | c[2], c[1]))
     e10m = bytes(raw[20:22])
     e10 = [grade_pal(pairs(E10_FIGHT), g) for g in range(len(GRADES))], [grade_pal(e10m, g) for g in range(len(GRADES))]
@@ -268,7 +290,7 @@ def main(argv):
             for y, x in zip(*np.nonzero(pic)):
                 yy, xx = Y0 + top + y, X0 + left + x
                 if 0 <= yy < H and 0 <= xx < W:
-                    img[yy, xx] = rgb[y, x] if rgbmode else msx_f[pic[y, x]]
+                    img[yy, xx] = rgb[y, x] if rgbmode else shown_f[pic[y, x]]     # (F8c4) as the screen shows it
         vis, ol, ot, opic, orgb = ops[pose]
         put(cab, cab_rgb, cl, ct)
         put(opic, orgb, ol + OP_AT[0], ot + OP_AT[1])     # (F8c3) in front of the cab, as the job draws him
