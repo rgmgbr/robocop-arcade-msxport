@@ -88,22 +88,20 @@ for one meter reading a day to recalibrate.
   which lane you hold. Call `msx_local_shutdown`, then `release LABEL --lane <a|b>`.
 
 ## 4. Where things stand
-- **main:** efba6ab or later. The last test build sent is test125 (8626537b…; notes in
+- **main:** 82d2754 or later (PACE2 merged). The last test build sent is test125 (8626537b…; notes in
   build/msx/ROBOCOP_ARCADE_test125.txt).
 - **Merged:**
   - maps 1-4, with map 4's presses, crate and rollers;
   - map 3: its street types, slabs, clamps, and the crane boss with its chain;
   - map 5: its look, wall turrets and floor spikes;
   - round 6's bonus, the ending, BEST PLAYERS;
-  - the packed pictures (28 banks free), the bank lint.
+  - the packed pictures (28 banks free), the bank lint;
+  - the shared code's speed (PACE1 and PACE2, 82d2754): map 5 from 73.6 to 67.3 ms a tick on the Expert, map 4 about
+    10 % faster, maps 1-3 1-4 % faster.
 - **In progress,** each on a branch. Clones live in the session's scratchpad; when a branch is not in the repo, its
   bundle is under build/archive/m2/**/*.bundle (`git fetch <bundle> <branch>:<branch>`).
   - **Map 5's boss $2D,** branch f10d3: drawn on two pages and live. Its last lab run matched 14 of 262 pictures,
-    unexplained.
-  - **The shared code's speed,** branch pace1 (in the repo): cuts 1, 2, 4 and 3(a,c).
-    - Its checks: maps 3-5 exact; map 2 on the Expert 23/25.
-    - Cuts 5 and 6 are to do (build/archive/m2/f10/map5_pace_plan2.md).
-  - **Map 5's flamethrower, $0F and troopers:** bundles f10c and f10c2. The user chose two troopers at a time, which
+    unexplained.  - **Map 5's flamethrower, $0F and troopers:** bundles f10c and f10c2. The user chose two troopers at a time, which
     needs a third sprite slot.
   - **Map 6:** bundle m6a4. The robots' logic is exact but dormant; the cages' lag is 3.96 lines against a target of 3.
     Next (M6a5): the robots' own colour sets, an M6_ON flag, the cages' band job.
@@ -121,14 +119,14 @@ for one meter reading a day to recalibrate.
   - the ITEM sign's bottom row giving way.
 
 ## 5. The next steps, in order
-1. **PACE2:** finish pace1's checks, then cuts 5 and 6, then merge.
-2. **F10d3:** map 5's boss pictures exact, then merge.
+1. **F10d3:** map 5's boss pictures exact, then merge.
+2. **F10c3:** the troopers two at a time (a third sprite slot), map 5's $1C robot and the flamethrower's flame
+   picture. Map 5 is finished before map 6.
 3. **M6a5,** then map 6's other types (M6b), behind M6_ON until map 6 is whole.
 4. **LOOK1:** previews for the side shot and the chainsaw thug, then the user's choice, then the fix.
-5. **F10c3:** the troopers' third slot (after PACE2), map 5's $1C robot and the flamethrower's flame picture.
-6. **Map 7:** F12a (into the ROM), F12b, F12c, F12d.
-7. **Map 4:** the fireball, and several explosions at once.
-8. **An integration gate,** then the next test build with notes, then the release, on the user's order.
+5. **Map 7:** F12a (into the ROM), F12b, F12c, F12d.
+6. **Map 4:** the fireball, and several explosions at once.
+7. **An integration gate,** then the next test build with notes, then the release, on the user's order.
 
 Each step has a brief (build/archive/m2/<area>/BRIEF_<step>.md) with its order, checks and budget, a report beside
 it, and an entry in docs/FULL_PORT_PLAN.md.
