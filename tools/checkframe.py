@@ -825,6 +825,14 @@ def main(argv: list[str]) -> int:
         # unchecked
         gq = rfq.read_bytes()
         gjob = rdq2.read_bytes()[lab["ED_PH"] - 0xD000 + 6]
+        if 80 <= gjob <= 87 and ram_b("st_map") == 4 and "LF_RAM" in lab and rcq.exists():
+            # (F7t3i) map 4: a press's job that took the turn from a grenade's (msx/pressvdp.asm pm_pre) holds that
+            # job's step in PM_BMS (LF_RAM + 51, msx/press_ram.inc) until its end: the grenade's job is still under
+            # way, as when it waits for the V9938's page build in ed_job (the Expert's 310-312: the built page
+            # flipped in without the ended grenade, its job parked; the same frames without the presses unchecked)
+            pbms = rcq.read_bytes()[lab["LF_RAM"] + 51 - 0xC100]
+            if 32 <= pbms <= 43:
+                gjob = pbms
         gpics = np.load(gnz)["pics"]
         for sl in range(2):
             gx = gq[6 * sl + 1] | gq[6 * sl + 2] << 8
