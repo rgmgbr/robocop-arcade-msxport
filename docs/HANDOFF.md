@@ -67,7 +67,9 @@ The mode:
 - no workflows unless the user asks;
 - a fresh conversation when the main thread's context passes about 300k;
 - each step's spend reported to the user.
-Target: at most about 6 W an hour, about 30 W per 5-hour window.
+Target: at most about 6 W an hour, about 30 W per 5-hour window. The user's meter (2026-11-23) puts the 5-hour
+window at about 200 W and the week at about 600 W: the WEEKLY cap binds, so about 70 W a day at most. Ask the user
+for one meter reading a day to recalibrate.
 
 ## 3. Building and checking
 - **`make rom`** builds the product. The fixed code is 16,138 of 16,384 bytes, so new code goes into far banks
