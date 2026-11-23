@@ -145,7 +145,14 @@ tyq1:
         ld a,(hl)               ; (TR_QUEUE)
         ld c,a
         cp 3
+        jr z,tyq_sb
         ccf
+        ret
+tyq_sb:                         ; (F8b) queue 3: map 3's slabs, three at once (msx/far17.asm), none in a queue
+        ld a,FAR17_BANK
+        ld hl,sb_new17
+        call fx_far
+        scf
         ret
 
 x_ty_spawn:                     ; (en_spawn's end, IX -> its record at 8000h, B the record as queued) its
@@ -1787,7 +1794,7 @@ td_2b:
         db 6,1, 7,5, 8,16, 0FFh,0FFh
         else
 ty_maps:                        ; by map 1-7: its (type, record index + 1) pairs, 0 the end (map 2: the
-        dw ty_m0, ty_m2, ty_m0, ty_m4, ty_m0, ty_m0, ty_m0      ; hostage pairs, F5's b2; map 4 the same
+        dw ty_m0, ty_m2, ty_m3, ty_m4, ty_m0, ty_m0, ty_m0      ; hostage pairs, F5's b2; map 4 the same
                                                                 ; types, F7a, and the sniper, F7c)
 ty_m0:
         db 0
@@ -1795,8 +1802,10 @@ ty_m2:
         db 003h, 1, 004h, 2, 009h, 3, 0
 ty_m4:                          ; (F7c) map 4: map 2's types and the rifle sniper; (F7g) the jet-pack troopers, the
         db 003h, 1, 004h, 2, 009h, 3, 00Fh, 4, 008h, 5, 012h, 6, 0      ; junk slab
+ty_m3:                          ; (F8b) map 3: the hostage pair, $09, the rifle sniper, the slabs three at once (tr_12s)
+        db 003h, 1, 004h, 2, 009h, 3, 00Fh, 4, 012h, 7, 0
 ty_rp:                          ; the records by index (TR_*)
-        dw tr_03, tr_04, tr_09, tr_0f, tr_08, tr_12
+        dw tr_03, tr_04, tr_09, tr_0f, tr_08, tr_12, tr_12s
         endif
 
 ; --- (F7c) type $0F, the rifle sniper (obj_0f $11B60, REA; maps 3-6, one each: map 4's record 29 at (1159, 623) on
@@ -1871,6 +1880,20 @@ tr_12:
         dw 128, 128             ; the margins
         if $-tr_12-TR_LEN
         error "msx/far6.asm: tr_12 is not TR_LEN bytes"
+        endif
+tr_12s:                         ; (F8b) map 3's slabs: tr_12's numbers, queue 3 (x_ty_queue: msx/far17.asm's blocks)
+        db 3, TF_CLASS|TF_ARMOUR
+        dw o0f_tick, sp_12
+        dw tb_12, 0
+        db 1
+        db 10*DAMAGE_X, 0, 32
+        dw 0
+        dw td_08
+        dw 0, 0
+        dw 00600h
+        dw 128, 128
+        if $-tr_12s-TR_LEN
+        error "msx/far6.asm: tr_12s is not TR_LEN bytes"
         endif
 tb_12:
         dw tbx12

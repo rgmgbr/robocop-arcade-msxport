@@ -12,9 +12,10 @@ j_bk_clear5: jp bk_clear         ; (bm_load in FAR: the stage's first tick)
 j_bk_feed5:  jp x_bk_feed        ; (x_ed_feed in FAR: the motorcycle's job, ed_job 48 on)
 j_pm_tick5:  jp pm_tick          ; (F7t3c: msx/press.asm pm_early in FAR12 through fx_far) a lagging press's job first
 j_lv_page5:  jp mg_lvp5          ; (F7t1f) for map 4's magnets (msx/magvdp.asm in FAR14, through fx_far)
-j_lv_obst5:  jp lv_obst
+j_lv_obst5:  jp lv_obst          ;   (F8b: lv_obst, bksc_h, bp_out and vm_copy for map 3's slabs' job, msx/far17.asm)
 j_bksc_h5:   jp bksc_h
 j_bp_out5:   jp bp_out
+j_vm_copy5:  jp vm_copy
                                 ; (ROOM1: the play-field objects' job, msx/fojob.asm, and the ITEM marker and the
                                 ; grenade as a target, msx/m1far.asm, went to FAR18 with their entries)
 ed_job:    equ ED_PH+6         ; (msx/ed209.asm's EDR+6: the one VDP job, shared with ED-209's, the crates'

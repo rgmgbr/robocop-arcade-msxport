@@ -202,6 +202,11 @@ bt_start:  equ FAR_AT+6        ;   record, then restart; a game's start (msx/far
 bt_rows:   equ FAR_AT+9        ;   the attract's rows (msx/far3.asm bp_screen); the name entry (msx/far3.asm x_front,
 bt_entry:  equ FAR_AT+12       ;   the front's mode 4)
 nd_entry:  equ FAR_AT          ; msx/far13.asm's (FAR13_BANK, F13a): the ending (round 10, mode 3 via msx/far9.asm)
+sb_load17: equ FAR_AT          ; msx/far17.asm's (FAR17_BANK, F8b: map 3): the slabs' pictures at the map's start, a
+sb_new17:  equ FAR_AT+3        ;   slab's record (msx/far6.asm x_ty_queue), their tick (msx/drumvdp.asm bk_tick_d), their
+sb_tick17: equ FAR_AT+6        ;   job's step (msx/liftvdp.asm lv_step)
+sb_step17: equ FAR_AT+9
+SB_JOB:    equ 96              ; (F8b) map 3's slabs' job (ed_job 96)
 pm_load16: equ FAR_AT          ; msx/far16.asm's (FAR16_BANK, F7t3b): the presses' pictures into page 3 (map 4's start)
 pm_need16: equ FAR_AT+3        ;   (F7t3c, msx/press16.asm from msx/pressvdp.asm) what a press wants, its job's bands
 pm_band16: equ FAR_AT+6
@@ -238,8 +243,9 @@ bk_feed5:  equ FAR_AT+6        ;   (through msx/isr.asm bk_tick_w, bk_clear_w, b
 pm_tick5:  equ FAR_AT+9        ;   (F7t3c) map 4's presses' tick (msx/pressvdp.asm) from msx/press.asm pm_early (FAR12)
 lv_page5:  equ FAR_AT+12       ;   (F7t1f) for map 4's magnets (msx/magvdp.asm, FAR14, through fx_far): the page's map
 lv_obst5:  equ FAR_AT+15       ;   x (msx/liftvdp.asm lv_page), what stands over a job's box (lv_obst), the scroll's
-bksc_h5:   equ FAR_AT+18       ;   work first (msx/bikevdp.asm bksc_h), a job's end (bp_out)
-bp_out5:   equ FAR_AT+21
+bksc_h5:   equ FAR_AT+18       ;   work first (msx/bikevdp.asm bksc_h), a job's end (bp_out); (F8b) map 3's slabs'
+bp_out5:   equ FAR_AT+21       ;   job (msx/far17.asm) takes lv_obst5, bksc_h5, bp_out5 and vm_copy5
+vm_copy5:  equ FAR_AT+24
                                ;   (ROOM1: the play-field objects' job and the ITEM marker went to FAR18)
 ty_init:   equ FAR_AT          ; msx/far6.asm's (FAR6_BANK, the type bank, F5a's a7; a map's st_xbank names
 ty_queue:  equ FAR_AT+3        ;   its type bank, and a later one keeps these offsets): ty_init, the map's

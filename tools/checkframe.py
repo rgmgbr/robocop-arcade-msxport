@@ -487,6 +487,33 @@ def main(argv: list[str]) -> int:
                 df_busy.append((ddx, ring_line(dq[2]), dq[3], nr))
         if len(dq) == 10 and 64 <= djob <= 70:
             df_busy.append((dq[5] | dq[6] << 8, ring_line(dq[7]), dq[8], dq[9]))
+    sbz = Path(F["gren"]).parent / "slab.npz"
+    if sbz.exists() and rcq.exists() and rdq3.exists() and "LF_RAM" in lab and "LVD" in lab and "st_map" in lab \
+            and ram_b("st_map") == 3:
+        # (F8b) map 3's slabs (msx/far17.asm): each one drawn (LF_RAM + 3 + 5 k in the dump's .ramc: the picture's map x,
+        # its top's map line, its facing; FFFFh none) shows tools/msxslab.py's picture there, behind the sprites, over
+        # the tiles; while their job runs (ed_job 96) their region (LVD + 0-4: the pictures drawn and the job's box) is
+        # unchecked. (F8b3) On the vertical maps each row at its own map line: its page line's low byte put a slab 256
+        # lines above the ring's rows (the FS-A1GT's opening, cam_y 752) on the view, where the engine rightly drew none
+        rc = rcq.read_bytes()
+        sz = np.load(sbz)
+        lf = lab["LF_RAM"] - 0xC100
+        stage = stage.copy()
+        for k in range(3):
+            sx, sy = struct.unpack_from("<hH", rc, lf + 3 + 5 * k)
+            if sx == -1:                # (FFFFh: none; F8b4: x signed, a slab rolling off the map's left edge
+                continue                # shows its columns right of it, as the engine draws them)
+            spic = sz["pic1" if rc[lf + 7 + 5 * k] & 1 else "pic0"]
+            for r in range(spic.shape[0]):
+                yy = sy + r if vert else ring_line((sy + r) & 255)
+                if not 0 <= yy < stage.shape[0]:
+                    continue
+                for c in range(spic.shape[1]):
+                    if spic[r, c] and 0 <= sx + c < stage.shape[1]:
+                        stage[yy, sx + c] = spic[r, c]
+        if rdq3.read_bytes()[lab["ED_PH"] - 0xD000 + 6] == 96:
+            lv = lab["LVD"] - 0xC100
+            df_busy.append((rc[lv] | rc[lv + 1] << 8, ring_line(rc[lv + 2]), rc[lv + 3], rc[lv + 4]))
     lfz = Path(F["gren"]).parent / "lift.npz"
     if lfz.exists() and rcq.exists() and rdq3.exists() and "LVD" in lab and "LF_RAM" in lab and "lf_n" in lab \
             and ram_b("lf_n"):
