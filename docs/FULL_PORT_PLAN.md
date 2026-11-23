@@ -6062,3 +6062,14 @@ uses. The presses stay behind lab 85.
   of 167: press 1 is undrawn at its spawn.
 - **The pace:** 597 ticks against main's 610 over 72 s (−2.1 %).
 - **F7t3j launched:** the FS-A1GT's two frames, the rollers, and the presses into the game.
+
+**INT6 MERGED; test123 SENT (6f1fa45, 2026-11-22, the main thread).** The report is build/archive/m2/int/int6.md;
+about 93 tool uses.
+- **The gate:** 21 PASS, 4 FAIL, 5 parted; every picture exact and the front byte for byte.
+  - The grenade scene is exact on four machines, and map 1's thrower run is 227 of 227.
+  - Map 5 runs about 2.4 % slower.
+  - The cheat chain's one fault is a sampler race in cheat.py (I).
+- **The gate's reference:** ref_int6_omsx22.
+- **test123:** build/msx/ROBOCOP_ARCADE_test123.ROM (64974953…) and its _cheat.ROM (adb1ece3…), with notes.
+  - It is test122 plus round 6, the explosions' turn, and the grenade remnant's fix.
+  - The presses and the magnets are still off.
