@@ -358,6 +358,7 @@ x_ff_init:                      ; (x_sd_init's end, the solids set up) each figh
         ret z                   ; edge; the spike's 0: hidden), on the pages and in the map's words; the solid of
         ld b,(hl)               ; kind 5 found
         inc hl
+        ld (FF_LOR),hl          ; (PACE2) x_ff_tick's first fighter: the map's first
         ld ix,FF_S
         ld de,FF_MP
 ffi1:
@@ -392,6 +393,11 @@ ffi2:
         xor a
         ld (FF_JOB),a
         ld (FF_COOL),a
+        ld (FF_LON),a           ; (PACE2) none skipped yet (x_ff_tick's head), and
+        ld hl,FF_S
+        ld (FF_LOX),hl
+        inc a
+        ld (FF_DIRTY),a         ;   ff_pic's compare due
         ld a,(cr_jk+1)          ; the solid of kind 5
         ld b,a
         ld c,0
@@ -420,9 +426,28 @@ x_ff_tick:                      ; (x_sd_tick) each fighter's tick while task_19 
 fft0:
         call en_wait
         jr nz,ff_pic
-        ld b,(hl)
-        inc hl
-        ld ix,FF_S
+        ld a,(FF_LON)           ; (PACE2) the leading dead fighters are skipped: dead stays dead till x_ff_init, and
+        ld c,a                  ; a dead fighter's tick does nothing. FF_LON of them, FF_LOR and FF_LOX the next one's
+        ld a,(hl)               ; record and logic
+        sub c
+        jr z,ff_pic
+        ld b,a
+        ld hl,(FF_LOR)
+        ld ix,(FF_LOX)
+fft_h:
+        bit 3,(ix+FS_F)         ; (the head dead now: skipped from now on)
+        jr z,fft1
+        ld de,FR_LEN
+        add hl,de
+        ld (FF_LOR),hl
+        ld de,FF_LEN
+        add ix,de
+        ld (FF_LOX),ix
+        ld a,(FF_LON)
+        inc a
+        ld (FF_LON),a
+        djnz fft_h
+        jr ff_pic
 fft1:
         push bc
         ld (FF_REC),hl
@@ -483,7 +508,12 @@ ffp0:
         pop bc
         pop hl
 ffp1:                           ; (F10b3) the fast path, a fighter whose picture is the pages': ~90 T (was ~225, map
-        ld c,0                  ; 5's 13 fighters every tick)
+        ld a,(FF_DIRTY)         ; 5's 13 fighters every tick). (PACE2) Not at all while no FS_FR was written since a
+        or a                    ; compare that left none waiting (ffc_m): then every FS_FR equals its FF_SH, the job
+        ret z                   ; having copied FF_MP there
+        xor a
+        ld (FF_DIRTY),a
+        ld c,a
         push hl                 ; (the map's first record)
         ld de,FF_MP+1           ; DE -> its FF_SH (FF_MP's pairs lie in one page: msx/ram.inc)
         ld hl,FF_S+FS_FR        ; HL -> its picture wanted
@@ -542,7 +572,7 @@ ffc2:
         pop bc
         pop hl
         pop de
-        jr nz,ffc_n             ; (met: it waits, alone)
+        jr nz,ffc_m             ; (met: it waits, alone)
         dec e
         ld a,b
         ld (de),a               ; FF_MP: the map's words take it at once, the job copies its cells
@@ -559,6 +589,10 @@ ffc_off:
 ffc_n:
         pop bc
         jr ffp_nx
+ffc_m:
+        ld a,1                  ; (PACE2) it waits: the compare again next time
+        ld (FF_DIRTY),a
+        jr ffc_n
 ffp_rq:
         ld a,c
         or a
@@ -837,6 +871,8 @@ ftu_aim:
         add hl,de
         ld a,(hl)
         ld (ix+FS_FR),a
+        ld hl,FF_DIRTY          ; (PACE2) every FS_FR write sets FF_DIRTY (ff_pic's compare); H is not 0
+        ld (hl),h
         ld (ix+FS_C),3
         jr ftu_hit
 ftu_2:
@@ -885,6 +921,8 @@ ftu_hit:                        ; his shots and his punch on its box (0, -8, 8, 
         ex de,hl
         ld bc,8*256+8
         call ff_box
+        call ff_near            ; (PACE2) one near test (ff_shots' and ff_punch's: bx_b and cam_x stay till both are
+        jp nc,ff_unp            ; done); off the screen only ff_punch's side effect is left
         call ff_shots
         jr z,fth1
         call ff_dmg             ; (A: 1 for weapons 0 and 1, 4 weapon 2, 12 weapon 3)
@@ -950,6 +988,8 @@ fsp1:
         add hl,de
         ld b,(hl)
         ld (ix+FS_FR),b
+        ld hl,FF_DIRTY          ; (PACE2: as ftu_aim)
+        ld (hl),h
         ld c,2
         or a
         jr nz,fsp2
@@ -983,6 +1023,8 @@ fsp_box:
         ld d,a
         ld b,8
         call ff_box
+        call ff_near            ; (PACE2: as ftu_hit)
+        jr nc,fsb_f
         call ff_shots           ; armoured: weapon 3's shots alone damage it; 0 and 1's are spent on it ($1D)
         jr z,fsb1
         cp 12
@@ -1002,7 +1044,10 @@ fsb1:
         call ff_dmg
         bit 3,(ix+FS_F)
         ret nz
-fsb2:                           ; its touch (obj_step5): not during the gun's draw, nor his states 4 and 6; 24 ticks
+        jr fsb2
+fsb_f:
+        call ff_unp
+fsb2:                          ; its touch (obj_step5): not during the gun's draw, nor his states 4 and 6; 24 ticks
         ld a,(FF_COOL)          ; between touches
         or a
         ret nz
@@ -1047,13 +1092,11 @@ ff_near:                        ; (F10b2) C when bx_b's x lies within 48 px of t
         or a
         sbc hl,de
         ret
-ff_shots:                       ; bx_b set: the first of his shots on it spent (msx/enemies.asm shot_hit, through slot
-        call ff_near            ; 7 for weapon 2's once-a-slot bits, as msx/boss4.asm sh_box): NZ and A its damage
-        jr c,ffh0               ; (1 weapons 0 and 1, 4 weapon 2, 12 weapon 3), Z none (F10b2: none off the screen)
-ffh_no:
-        xor a
-        ret
-ffh0:                           ; (F10b5) shot_hit only when a shot's x lies within its half width + 33 px of the
+ff_shots:                       ; bx_b set, near (ff_near's C: the callers test it, PACE2): the first of his shots on it
+                                ; spent (msx/enemies.asm shot_hit, through slot 7 for weapon 2's once-a-slot bits, as
+                                ; msx/boss4.asm sh_box): NZ and A its damage (1 weapons 0 and 1, 4 weapon 2, 12 weapon
+                                ; 3), Z none (F10b2: none off the screen)
+                                ; (F10b5) shot_hit only when a shot's x lies within its half width + 33 px of the
         ld a,(bx_b+4)           ; box's: a shot's boxes reach 24 px from its x at most (shot_boxes, shot_boxes2,
         add a,33                ; weapon 3's 24), and shot_hit changes nothing without a hit
         ld c,a
@@ -1087,7 +1130,8 @@ ffh_n:
         ld de,SHOT_LEN
         add hl,de
         djnz ffh_s
-        jr ffh_no
+        xor a
+        ret
 ffh1:
         ld a,(cur_slot)
         push af
@@ -1114,9 +1158,8 @@ fpu1:
         ld a,(r_aim)
         or a
         jr z,fpu_no
-        call ff_near            ; (F10b2) off the screen, or its box 64 px or more from him across: his fist (19 px
-        jr nc,fpu_no            ; ahead, half width 11) cannot meet it (half width 8): the boxes not built
-        ld hl,(bx_b)
+        ld hl,(bx_b)            ; (F10b2) its box 64 px or more from him across (off the screen: ff_unp, PACE2): his
+                                ; fist (19 px ahead, half width 11) cannot meet it (half width 8): the boxes not built
         ld de,(rx)
         or a
         sbc hl,de
@@ -1144,6 +1187,12 @@ fpu2:
         set 6,(ix+FS_F)
         or 1
         ret
+ff_unp:                         ; (PACE2) ff_punch on a box off the screen (ff_near NC): its one side effect, Z
+        ld a,(r_f236)
+        bit 1,a
+        jr nz,fpu_no
+        res 6,(ix+FS_F)
+        jr fpu_no
 ff_dmg:                         ; A = the damage: its energy less it; at 0 dead (state 3, hidden: the map's own
         ld c,a                  ; tile), its points, its explosion (msx/boom.asm, the crates' request) with $25
         ld a,(ix+FS_E)
@@ -1159,6 +1208,8 @@ fdm1:
         ld (ix+FS_F),a
         ld b,(ix+FS_FR)         ; (B: the frame it had: the spike's explosion at its middle)
         ld (ix+FS_FR),0
+        ld hl,FF_DIRTY          ; (PACE2: as ftu_aim)
+        ld (hl),h
         call ff_rec
         ld a,(hl)
         ld de,0400h
