@@ -6050,3 +6050,15 @@ about 147 tool uses.
   - Map 4's fidelity needs the magnets.
   - The user decides: accept that cost on the MSX2, or wait for another design round (a sprite head with a bitmap
     fallback).
+
+**F7t3i MERGED (3c37441, 2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t3i.md; about 137 tool
+uses. The presses stay behind lab 85.
+- **Fixed:**
+  - checkframe now treats a parked grenade job as under way (the Expert's 310-312 were the checker's);
+  - pm_end writes the state before ed_job = 0;
+  - pm_obst keeps bm_on;
+  - on the V9958 a missing ring column goes before the press job's next step.
+- **With the presses on:** the Expert, the HB-F1XDJ and the C-BIOS MSX2+ are exact. The FS-A1GT is 789 of 790 and 165
+  of 167: press 1 is undrawn at its spawn.
+- **The pace:** 597 ticks against main's 610 over 72 s (−2.1 %).
+- **F7t3j launched:** the FS-A1GT's two frames, the rollers, and the presses into the game.
