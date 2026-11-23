@@ -78,6 +78,8 @@ def check(pre: str, lab) -> dict:
     for i, (y, x, p) in enumerate(ents):
         for k in range(h):
             on[(y + 1 + k - r[23]) & 255].append(i)
+    for j in range(212 if r[9] & 0x80 else 192, 256):   # (F10c2) only the lines shown: an entry parked at hide_y
+        on[j] = []                              # (R#23 + 216, msx/ram.inc) lies on display line 217, in the border
     pg = (r[6] & 0x3F) << 11
     col = sat - 512
     lost, ch_lost = [], []

@@ -20,6 +20,7 @@ j_ff_hook23: jp x_ff_hook       ; (F10b2: msx/scroll.asm sdh_ff, through fx_far)
 j_ff_job23: jp x_ff_job         ; (F10b4: msx/solids.asm sdf_go, through fx_far) the fighters' solid's job
 j_sh01_23: jp x_sh01           ; (F10c: msx/obj01.asm o1_shoot) type $01's shot
 j_sh02_23: jp x_sh02           ; (F10c: msx/enemies.asm gm_shoot) the gunman's shot
+j_m5q23:   jp x_m5q            ; (F10c2: msx/far10.asm x_q_turn10, M5_CAP 2) a trooper into the street slot
 
         include "ff_tab.inc"    ; (tools/mkrom.py ff_table: by map 2-7, the fighters' records)
 
@@ -1605,3 +1606,42 @@ s2_m2:                          ; +$1E 2
         db 18,10,2, 0,19,4
 s2_m6:                          ; +$1E 6 ($6ED6; speed 22)
         db 32,24,2, 0,30,4
+
+; --- (F10c2) M5_CAP 2, the cap's option (b): two jet-pack troopers $08 at once in sprites (docs/dossiers/F10_map5.md
+; 7.1). Map 5's troopers wait in the up-high queue (msx/far6.asm tr_08: queue 1) for the up-high slot, one at a time
+; (option (a)). With (b), when the street slot is free and nothing of the street's waits (its queue, the sniper's
+; call, a parked actor, the records beyond its queue: msx/far10.asm x_q_turn10 has taken those first), and the
+; up-high slot is busy, the next waiting trooper comes in the street slot instead. Its camera word goes with it, so
+; it comes where a waiting street enemy comes (msx/enemies.asm spt_rec: its place moved by the camera's move since its
+; record came into view; map 5 drops none: msx/ram2.asm q_exp). A street enemy coming meanwhile waits in the street's
+; queue for the trooper to leave. The sprite budget (msx/bud_far.asm) treats it as the street slot's enemy: behind
+; the up-high slot's, its pairs cut where the characters pass 8 on a line.
+x_m5q:                          ; carry: A = the record taken out of the up-high queue, DE = its camera word; NC: none
+        ld a,(sp_q+SPQ_LEN)     ; (the up-high queue empty)
+        or a
+        ret z
+        ld a,(sl_blk+SL_LEN)    ; (the up-high slot free: its own turn takes it)
+        or a
+        ret z
+        ld hl,sp_q+SPQ_LEN
+        dec (hl)
+        inc hl
+        ld a,(hl)               ; its head: the oldest entry
+        ld c,a
+        inc a
+        and SP_WAIT-1
+        ld (hl),a
+        inc hl
+        ld e,c
+        ld d,0
+        add hl,de
+        ld b,(hl)               ; B = its record
+        ld a,c
+        ld c,1
+        call spc_of             ; HL -> its camera word (DE spoilt)
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ld a,b
+        scf
+        ret
