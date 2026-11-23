@@ -380,12 +380,27 @@ def main(argv: list[str]) -> int:
             cam0 = ram_w("cam_x")
             shown_pf = shown[:PLAY_H]
             lag, chosen = [], list(sol_cells)
+            shk0 = 0                            # (F5x2: the vertical maps' shake moves the scenery, as below)
+            if "shk_y" in lab and vert:
+                shk0 = ram_b("shk_y")
+                shk0 = shk0 - 256 if shk0 >= 128 else shk0
+            if v9958:                           # (the border columns the display uncovers: no witness there)
+                bx_lo, bx_hi = 8, 256
+            else:
+                adj0 = ((regs[18] & 15) ^ 7) - 7
+                bx_lo, bx_hi = max(0, adj0), min(256, 256 + adj0)
+            jc_run = rdb_b(prefix, lab, "cr_jc") if "cr_jc" in lab else None
+            if jc_run is not None and "cr_js" in lab and rdb_b(prefix, lab, "cr_js"):
+                # (F5x2) sdf_free steps the cell before it issues a command: with cr_js 1 the command under way
+                # (its shown side) is the object's cell before cr_jc; with cr_js 0, cr_jc's own (its page built)
+                prev = [k for k, c in enumerate(sol[1]) if k < jc_run and jk in (c[2], c[3])]
+                jc_run = prev[-1] if prev else None
             for i in redraw:
                 c0, r0 = sol[1][i][0], sol[1][i][1]
                 ys = np.arange(16 * r0, 16 * r0 + 16)
                 xs = np.arange(16 * c0, 16 * c0 + 16)
-                sy, sx = ys - VIEW_Y, xs - cam0
-                ok_y, ok_x = (sy >= 0) & (sy < min(h, PLAY_H)), (sx >= 0) & (sx < w)
+                sy, sx = ys - VIEW_Y - shk0, xs - cam0
+                ok_y, ok_x = (sy >= 0) & (sy < min(h, PLAY_H)), (sx >= bx_lo) & (sx < min(w, bx_hi))
                 if not ok_y.any() or not ok_x.any():
                     continue
                 ys, sy, xs, sx = ys[ok_y], sy[ok_y], xs[ok_x], sx[ok_x]
@@ -402,7 +417,7 @@ def main(argv: list[str]) -> int:
                     chosen[i] = new_cells[i]
                 elif n_old > n_new:
                     lag.append(i)
-                if "cr_jc" in lab and i == rdb_b(prefix, lab, "cr_jc"):
+                if i == jc_run:
                     jk_skip.append((c0, r0, 1, 1))
             sol_cells = chosen
             age = None
