@@ -42,11 +42,13 @@ from robocop_frames import sprite_cells  # noqa: E402
 from levelmap import palette  # noqa: E402
 from msxfront import lab, dist  # noqa: E402
 import enemy_frames as ef  # noqa: E402
+import m27  # noqa: E402
 
 BANK = 8192
 CAB, BALL, OP = 0x16, 0x14, 0x01
 LINK_CELL, LINK_PAL = 0x424, 2
 OP_PAL, OP_GUN = 10, 2
+BALL_E = (1, 3, 5, 6, 7, 8)        # (F8c2) the ball's entries: its greens to map 3's greys and pale teal, never a brown
 OP_AT = (-8, -24)                   # the operator from the cab (boss3_spawn; longboss f728: 1844,407 against 1852,431)
 CAB_Y = 431                         # the cab's y (boss3_spawn $A518), the ball's pivot (x - 36, y - 102)
 BAND_Y0, BAND_Y1 = 66, 207          # page lines (world y - 256): the cab's top (431 - 109) to the ball's bottom (448 + 15)
@@ -88,12 +90,13 @@ def main(argv):
     mlab = lab(msx[1:15].astype(float))
     used = {}
 
-    def conv(pens, pals):
+    def conv(pens, pals, ents=tuple(range(1, 15))):
         pic = np.zeros(pens.shape, np.uint8)
         rgb = np.zeros(pens.shape + (3,), np.uint8)
+        el = mlab[[e - 1 for e in ents]]
         for y, x in zip(*np.nonzero(pens)):
             c = arc[256 + 16 * int(pals[y, x]) + int(pens[y, x])]
-            pic[y, x] = 1 + int(np.argmin(dist(mlab, lab(c.astype(float)))))
+            pic[y, x] = ents[int(np.argmin(dist(el, lab(c.astype(float)))))]
             rgb[y, x] = c
             k = (int(pals[y, x]), int(pens[y, x]), int(pic[y, x]))
             used[k] = used.get(k, 0) + 1
@@ -106,7 +109,7 @@ def main(argv):
     cab_p, cab_g, cl, ct = frame(CAB, 10)
     cab, cab_rgb = conv(cab_p, cab_g)
     ball_p, ball_g, bl, bt = frame(BALL, 10)
-    ball, ball_rgb = conv(ball_p, ball_g)
+    ball, ball_rgb = conv(ball_p, ball_g, BALL_E)
     link = cells[LINK_CELL]
     lk_pic, lk_rgb = conv(link, np.full(link.shape, LINK_PAL))
     vals, cnt = np.unique(lk_pic[lk_pic > 0], return_counts=True)
@@ -120,9 +123,9 @@ def main(argv):
         g = ef.gun(prog, OP, fr, OP_GUN)
         pcs = pcs + (ef.pieces(prog, g) if g is not None else [])
         pens, pals, left, top = ef.render(ef.entries(pcs, face, OP_PAL), cells)
-        pic, rgb = conv(pens, pals)
+        pic, rgb = conv(pens, pals, m27.ALLOWED)
         ox, oy = left + OP_AT[0], top + OP_AT[1]          # its place from the cab's (x, y)
-        vis = pic.copy()
+        vis = pic.copy()        # (F8c2: the arcade draws him in front, list 2 after the cab: open, the VRAM, f8c2.md)
         for y, x in zip(*np.nonzero(pic)):
             cy, cx = oy + y - ct, ox + x - cl
             if 0 <= cy < cab.shape[0] and 0 <= cx < cab.shape[1] and cab[cy, cx]:

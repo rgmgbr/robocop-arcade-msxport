@@ -897,7 +897,7 @@ cht4:
         call robo_loss
         ld hl,(cn_x)
         ld (r_kfrom),hl
-        ld a,48
+        ld a,32                 ; (F8c2: 32, as longboss: each cab touch moves him 33 px over 17 ticks, f838-f872)
         ld (r_knock),a
         ld a,1
 cn_damage:                      ; A = the loss: its energy less it, its flash 2 ticks (the bar reads b_hp); at 0:
