@@ -17,6 +17,7 @@ j_ff_init23: jp x_ff_init       ; (msx/sdinit_far.asm x_sd_init's end) the map's
 j_ff_tick23: jp x_ff_tick       ; (msx/solids.asm x_sd_tick) their tick and their pictures' requests
 j_pj_fire23: jp x_pj_fire       ; A = the direction, C = the type, HL = x, DE = y, B = the speed (before the Difficulty)
 j_ff_hook23: jp x_ff_hook       ; (F10b2: msx/scroll.asm sdh_ff, through fx_far) C = 40h + a fighter, DE -> its cell's words
+j_ff_job23: jp x_ff_job         ; (F10b4: msx/solids.asm sdf_go, through fx_far) the fighters' solid's job
 
         include "ff_tab.inc"    ; (tools/mkrom.py ff_table: by map 2-7, the fighters' records)
 
@@ -73,6 +74,264 @@ fhk_t:
         adc a,0
         ld d,a
         or h                    ; (HL in the blob at 8000h: NZ)
+        ret
+
+x_ff_job:                       ; (F10b4: msx/solids.asm sdf_go, through fx_far, at the fighters' solid's job's start: cr_jc
+        ld a,(show_pending)     ; 0, cr_js 1, the VDP idle; FAR6's 46-cell walk until F10b4) the cells that change of the
+        or a                    ; fighters whose FF_MP differs from FF_SH, in one picture as FAR6's burst (F7t1c): nothing
+        jr nz,ffj_wait          ; while a picture waits; a dry pass (sd_meet once a cell: none may lie under a box the VDP
+        inc a                   ; drew), then each cell's copies (the page being built, then the shown one or the ring),
+        call ffj_walk           ; each issued as the last ends. Z, NC: the job done (cr_jk 0), or waiting (sd_wv: feed_step's
+        jr nz,ffj_wait          ; fs0 tries again at the next VBL; cr_jc and cr_js kept). FAR6's job temporaries (sd_tbc,
+        ld a,2                  ; sd_thl, sd_k1s) and one word on the stack hold the walk
+        call ffj_walk
+        xor a
+        ld (sd_rb),a
+        ld a,(FF_K)
+        add a,(H_BLK+SDO_SH)&255
+        ld l,a
+        adc a,(H_BLK+SDO_SH)/256
+        sub l
+        ld h,a
+        ld a,(cr_jst)           ; (the solid's state on the pages, as sdd1)
+        ld (hl),a
+        xor a
+        ld (cr_jk),a
+        ret
+ffj_wait:                       ; (as sdf_wait)
+        xor a
+        ld (sd_rb),a
+        ld (sd_mst),a
+        ld a,(vbl_count)
+        ld (sd_wv),a
+        xor a
+        ret
+
+ffj_walk:                       ; A = the pass, 1 dry (NZ: a cell meets a box drawn) or 2 the copies: each fighter whose
+        ld (sd_rb),a            ; FF_MP differs from FF_SH, its places j below the larger state (at most its cells, as
+        call ff_map             ; ff_meet), each whose tile differs (sdf_mine's test)
+        ret z
+        ld b,(hl)
+        inc hl
+        ld (FF_REC),hl
+        ld c,0
+        ld (sd_tbc),bc          ; (B the fighters left, C the index)
+        ld a,(st_map)
+        add a,a
+        add a,(ff_ctab-4)&255
+        ld l,a
+        adc a,(ff_ctab-4)/256
+        sub l
+        ld h,a
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        ld (sd_thl),hl          ; (its cells' tiles: tools/mkrom.py ff_ctab)
+ffw_f:
+        ld a,c
+        add a,a
+        add a,FF_MP&255
+        ld l,a
+        ld h,FF_MP/256
+        ld a,(hl)
+        inc l
+        cp (hl)
+        jp z,ffw_nf
+        jr nc,ffw_mx
+        ld a,(hl)
+ffw_mx:
+        ld e,a                  ; E = the larger state
+        ld hl,(FF_REC)
+        ld d,1                  ; D = its cells (tools/levelprops.py FIGHTER_CELLS: $1F 1, $17 5)
+        ld a,(hl)
+        cp 01Fh
+        jr z,ffw_n1
+        ld d,5
+ffw_n1:
+        ld a,d
+        cp e
+        jr nc,ffw_pl
+        ld e,a
+ffw_pl:
+        push de                 ; (D the cells, E the places, while its places are walked)
+        xor a
+        ld (sd_k1s),a           ; (j)
+ffw_j:
+        add a,a
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,(sd_thl)
+        add hl,de               ; HL -> place j's tiles
+        ld a,(sd_tbc)
+        add a,a
+        add a,FF_MP&255
+        ld e,a
+        ld d,FF_MP/256
+        ld a,(de)
+        call ffj_tile
+        push bc
+        inc e
+        ld a,(de)
+        call ffj_tile
+        pop hl
+        or a
+        sbc hl,bc
+        jp z,ffw_nj             ; (the same tile on the pages: not copied)
+        add hl,bc
+        ld (cr_tile),hl
+        ld hl,(FF_REC)
+        ld de,FR_COL
+        add hl,de
+        ld a,(hl)               ; its column: the cell's strip (sdf_mine's: map x, 16, column)
+        ld (cr_strip+3),a
+        ld e,a
+        ld d,0
+        ex de,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld (cr_strip),hl
+        ex de,hl
+        ld a,16
+        ld (cr_strip+2),a
+        inc hl
+        pop de
+        push de
+        ld a,d
+        add a,(hl)              ; its top row + its cells - 1 - j
+        dec a
+        ld hl,sd_k1s
+        sub (hl)
+        ld (cr_row),a
+        ld a,(st_flags)         ; (the vertical maps: its row drawn, dr0 to dr1; else its row's job draws it)
+        rrca
+        jr nc,ffw_rok
+        ld a,(cr_row)
+        ld hl,dr0
+        cp (hl)
+        jp c,ffw_nj
+        ld hl,dr1
+        cp (hl)
+        jr z,ffw_rok
+        jp nc,ffw_nj
+ffw_rok:
+        ld a,(sd_rb)
+        dec a
+        jr nz,ffw_cp
+        ld a,mt10&255           ; the dry pass: under a box drawn by the VDP, or a job of theirs half done (msx/far10.asm
+        call f10c               ; sd_meet): the job waits
+        jr nz,ffw_met
+        ld a,(sd_mo)            ; (F5x: the mover's box drawn alone over it: FAR6's mover's cache is not taken here, the
+        or a                    ; job waits as before F5x)
+        jp z,ffw_nj
+ffw_met:
+        pop de
+        ret
+ffw_cp:
+        ld a,1                  ; the copies: side 1 (the page being built), then 0 (the shown one or the ring)
+ffw_sd:
+        ld (cr_js),a
+        ld ix,cr_strip
+        ld hl,sd_fw             ; (msx/ramx.asm x_sd_fw maps FAR6 after fo_where: fx_keep maps this bank back)
+        call fx_keep            ; Z: that page shows it, DE = its x there, fo_pg the page
+        jr nz,ffw_ns
+        ld (cr_cb+4),de         ; DX (sdf_free's command)
+        ld a,(cr_row)
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld (cr_cb+6),a          ; DY = 16 row, on its page
+        ld a,(fo_pg)
+        ld (cr_cb+7),a
+        ld de,(cr_tile)
+        call tc_get             ; A = its slot in the tile cache
+        ld e,a
+        and 15
+        rlca
+        rlca
+        rlca
+        rlca
+        ld (cr_cb),a            ; SX = 16 (slot mod 16)
+        ld a,e
+        and 0F0h
+        ld (cr_cb+2),a          ; SY = 512 + 16 (slot / 16)
+        ld a,2
+        ld (cr_cb+3),a
+        ld hl,16
+        ld (cr_cb+8),hl
+        ld (cr_cb+10),hl
+        xor a
+        ld (cr_cb+1),a
+        ld (cr_cb+12),a
+        ld (cr_cb+13),a
+        ld a,0D0h
+        ld (cr_cb+14),a
+        ld hl,cr_cb
+        call vdp_cmd_go
+ffw_w:
+        call vdp_busy           ; (the next command once this one ends)
+        rrca
+        jr c,ffw_w
+ffw_ns:
+        ld a,(cr_js)
+        sub 1
+        jr nc,ffw_sd
+ffw_nj:
+        ld hl,sd_k1s
+        inc (hl)
+        pop de
+        ld a,e
+        cp (hl)
+        ld a,(hl)
+        push de
+        jp nz,ffw_j
+        pop de
+ffw_nf:
+        ld hl,(FF_REC)
+        ld de,FR_LEN
+        add hl,de
+        ld (FF_REC),hl
+        ld hl,(sd_thl)
+        ld de,FF_CSTEP
+        add hl,de
+        ld (sd_thl),hl
+        ld bc,(sd_tbc)
+        inc c
+        dec b
+        ld (sd_tbc),bc
+        jp nz,ffw_f
+        xor a
+        ret
+
+ffj_tile:                       ; A = a state s, HL -> place j's words (sd_k1s j): BC = its tile, s <= j the map's own,
+        push hl                 ; else the run's first + s - j - 1 (x_ff_hook's rule; A spent, DE, HL kept)
+        ld b,a
+        ld a,(sd_k1s)
+        ld c,a
+        ld a,b
+        sub c
+        jr z,fjt_own
+        jr c,fjt_own
+        dec a
+        inc hl
+        inc hl
+        add a,(hl)
+        ld c,a
+        inc hl
+        ld a,(hl)
+        adc a,0
+        ld b,a
+        pop hl
+        ret
+fjt_own:
+        ld c,(hl)
+        inc hl
+        ld b,(hl)
+        pop hl
         ret
 
 ff_map:                         ; HL -> the map's table (count, records), Z: none (A, DE spent)
