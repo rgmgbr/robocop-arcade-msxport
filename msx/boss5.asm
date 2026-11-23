@@ -6,10 +6,8 @@
 ; the routines.
 ;
 ; F10d2: the boss point, the locks, the fade, the tune and the spawn at T + 63, its hits, its touch, the ENEMY bar,
-; entry 10's dark green, the kill (the clock, the points), the death script and the clear (x_b5_vt, at the end). Not
-; here yet (F10d3): its picture on boss4's page-flip job (msx/boss4.asm; the blob BS5, tools/msxboss5.py: the left
-; facing mirrored while loading). Map 5's st_bbank is FAR26 in lab 83's builds only (tools/mkrom.py), 0 in the
-; product until the picture is in.
+; entry 10's dark green, the kill (the clock, the points), the death script and the clear (x_b5_vt, at the end).
+; F10d3: its picture (at the file's end), its own boxes (b5_hits).
 ;
 ; ED-209's object's layout (msx/ed209.asm ex_*), at tc_slot + 448 (F10d2): tile numbers 448-511 are none of map 5's
 ; (331 tiles), so a tile drawn in the fight (a crate broken, msx/solids.asm through tc_get) never writes over it, nor
@@ -561,14 +559,43 @@ x_b5_vt:
         ld (mus_q),a
         ld hl,0
         ld (B5Q_T),hl
+        ld hl,B5J               ; (F10d3) the picture's state: no set-up step yet, no picture, no body in VRAM
+        ld b,B5J_END-B5J
+b5z0:
+        ld (hl),0
+        inc hl
+        djnz b5z0
+        ld hl,b5_lf
+        ld b,9
+b5z1:
+        ld (hl),0FFh
+        inc hl
+        djnz b5z1
+        ld a,B5_BR0
+        ld (b5_br),a
+        ld a,B5_BC0
+        ld (b5_bc),a
+        ld hl,(st_cam_max)      ; (the V9958's ring left of the view given up, as the crane's)
+        srl h
+        rr l
+        srl h
+        rr l
+        srl h
+        rr l
+        srl h
+        rr l
+        dec l
+        ld a,l
+        ld (col_lo),a
         jr b5v_lock
 b5v_on:
         cp 3
         jr nz,b5v_lock
-        ld a,0Fh                ; (the clear: the locks still)
+        ld a,0Fh                ; (the clear: the locks still; the picture goes on)
         ld hl,cam_blk
         or (hl)
         ld (hl),a
+        call b5_pic
         jp clear_far2
 b5v_lock:
         ld a,0Fh                ; every lock
@@ -578,11 +605,28 @@ b5v_lock:
         ld hl,(B5Q_T)
         inc hl
         ld (B5Q_T),hl
+        ld a,(b5_set)           ; (F10d3) the boss waits for its set-up (the crane's way)
+        cp 4
+        jr z,b5v_set
+        call b5_load
+        ld hl,(B5Q_T)
         ld de,63
         or a
         sbc hl,de
         ret c
-        jr nz,b5_fight
+        ld hl,62
+        ld (B5Q_T),hl
+        ret
+b5v_set:
+        call b5v_t
+        jp b5_pic
+b5v_t:
+        ld hl,(B5Q_T)
+        ld de,63
+        or a
+        sbc hl,de
+        ret c
+        jp nz,b5_fight
         ld a,2                  ; T + 63: the boss tune and boss5_spawn (its first tick T + 64)
         ld (ED_PH),a
         ld (mus_q),a
@@ -700,12 +744,14 @@ B5_HP:     equ 40
 B5_HP:     equ 60
         endif
 
-; --- its hits (obj_step3-5) with ED-209's boxes at 80 % (msx/ed209.asm ed_hits, ed_touch; the $2D's own boxes are
-; not read yet: I): his shots on its head and body (1 a shot, weapon 2's 4, weapon 3's 12; sound $1D), his punch on
+; --- its hits (obj_step3-5) with its own boxes at 80 % (F10d3, V by REA: obj_step2 reads hit_boxes $D334 at (type - 1)
+; x 4 and the frame's (+$12 - 1) long; $2D's entry is ED-209's $D71A: $D73A frames 1/5, $D74C 2/6, $D75E 3/4/7/8; its
+; touch table $CCD0's is ED-209's $D176: $D196, $D1B0, $D1CA, $D1EC by frame 1-4 and 5-8; a list's first word is its
+; boxes less 1): his shots on its head and body (1 a shot, weapon 2's 4, weapon 3's 12; sound $1D), his punch on
 ; its body (4, sound $0B, once a punch: walk1's kill at 1479 was a punch), its touch (his loss 10, knock-back 32 px,
 ; its loss 1, 24 ticks apart, not while he is knocked back); a hit flashes it 2 ticks (b5_fl, for its picture)
 b5_hits:
-        ld hl,b5_bhd
+        call b5_hbx
         ld b,2
 b5h1:
         push bc
@@ -746,7 +792,9 @@ b5h3:
         or a
         jr z,b5p_no
         call fist_box
-        ld hl,b5_bhd+4
+        call b5_hbx
+        ld de,4
+        add hl,de
         call b5_boxb
         call box_hit
         jr z,b5_touch
@@ -783,8 +831,16 @@ b5_touch:
         ret
 b5t1:
         call robo_body
+        call b5_fg
+        ld e,a
+        ld d,0
+        ld hl,b5_tchi
+        add hl,de
+        ld e,(hl)
         ld hl,b5_tch
-        ld b,3
+        add hl,de
+        ld b,(hl)
+        inc hl
 b5t2:
         push bc
         push hl
@@ -836,17 +892,8 @@ b5_hshot:                       ; bx_b: his shots on it (msx/crane.asm cn_shot's
         ld (cur_slot),a
         pop af
         ret
-b5_boxb:                        ; HL -> a box (dx facing right, dy, half w, h): bx_b at its x, y, its frame's bob added
-        push hl
-        ld a,(b5_f)
-        dec a
-        and 7
-        ld e,a
-        ld d,0
-        ld hl,b5_bob
-        add hl,de
-        ld c,(hl)
-        pop hl
+b5_boxb:                        ; HL -> a box (dx facing right, dy, half w, h): bx_b at its x, y
+        ld c,0
 b5_boxc:                        ; (C added to its dy)
         ld a,(hl)
         ld e,a
@@ -884,12 +931,1071 @@ b5bb1:
         ld a,(hl)
         ld (bx_b+5),a
         ret
-b5_bhd:                         ; its head and body (ED-209's $D71A at 80 %: ed209_tab.inc ed_box_hd): dx, dy, half w, h
-        db 2,-69,13,10
-        db 6,-59,16,13
-b5_bob:                         ; by body frame 1-8: the boxes' dy from frame 1's (ed209_tab.inc ed_bobs)
-        db 0,-2,-5,-5,0,-2,-5,-5
-b5_tch:                         ; its touch (ED-209's $D176 at 80 %: ed209_tab.inc ed_touch_boxes): dx, dy, half w, h
-        db 6,-10,29,10
-        db -13,-38,10,38
-        db 0,-67,19,10
+b5_fg:                          ; A = its frame's group 0-3 (frames 1/5, 2/6, 3/7, 4/8; frame 0 as 1)
+        ld a,(b5_f)
+        dec a
+        jp p,b5fg1
+        xor a
+b5fg1:
+        and 3
+        ret
+b5_hbx:                         ; HL -> its frame's head and body boxes (b5_bhd's group: 3 and 4 share $D75E)
+        call b5_fg
+        cp 3
+        jr c,b5hx1
+        dec a
+b5hx1:
+        rlca
+        rlca
+        rlca
+        ld e,a
+        ld d,0
+        ld hl,b5_bhd
+        add hl,de
+        ret
+b5_bhd:                         ; its head and body by frame group ($D73A, $D74C, $D75E at 80 %): dx, dy, half w, h
+        db 2,-69,13,10, 6,-59,16,13
+        db 2,-71,13,10, 6,-62,16,13
+        db 2,-74,13,10, 6,-64,16,13
+b5_tchi:                        ; its touch list's offset by frame group
+        db 0,13,26,43
+b5_tch:                         ; its touch by frame group ($D196, $D1B0, $D1CA, $D1EC at 80 %): boxes, then dx, dy,
+        db 3, 6,-10,29,10, -13,-38,10,38, 0,-67,19,10              ; half w, h each
+        db 3, 0,10,29,10, -26,-38,13,38, -6,-67,26,10
+        db 4, 6,-6,6,6, -6,-19,6,13, -16,-51,10,13, 3,-70,16,10
+        db 4, -3,-19,10,19, 0,-22,19,10, -10,-38,10,26, 3,-70,16,10
+
+; --- (F10d3) its picture: boss4's and the crane's page-flip job (msx/boss4.asm, msx/crane.asm), for one body.
+; The set-up (from the boss point; the spawn waits for it): the band behind it (map rows 8-13, columns 82-95: page lines
+; 128-223, x 32-255) from the tile cache into the free page (b5_tile), its x B5_BAND_X-255 of lines B5_TOP-223 copied to
+; page 2's lines B5_BAND_L on (b5_home); every tile slot of page 2's rows 4-15 held empty (b5_hold: the band and the
+; strips live there); the page shown copied onto the other one (lines 34-233) and the two pages on (vf_on).
+; The bodies (tools/msxboss5.py: BS5's strips of 8 lines and their homes, boss5_tab.inc): one facing's 8 in VRAM, a
+; turn's body loaded first (b5_ldr: B5_CHUNK bytes a tick, the left facing a line read backwards with its nibbles
+; swapped); a picture waits while its body is not in VRAM (the page shown keeps the last one).
+; The picture (b5_want, then its job b5_feed): the union of its box on both pages and the new one (lines B5_TOP-223:
+; every body's) restored from the band on the hidden page (HMMM), the body's strips drawn there (LMMM TIMP; its hit's
+; flash every opaque pixel 15: TNOT then TOR), then the other objects' rectangles copied from the page shown outside the
+; union (vf_sync), item D's boxes in it repaired (x_pv_fix), and the flip.
+B5J:       equ tc_slot+384      ; (tiles 384-447: none of map 5's 331, as B5O's)
+b5_r0:     equ B5J              ; page 0's picture: x (word, 0 none), body 1-8, facing, flash (tools/checkframe.py)
+b5_r1:     equ B5J+5            ; page 1's
+b5_rj:     equ B5J+10           ; the job's
+b5_ux:     equ B5J+15           ; the union: page x, width (b5_want: its last x)
+b5_uw:     equ B5J+16
+b5_jk:     equ B5J+17           ; the job's next strip, its last + 1, the flash's second pass due
+b5_jn:     equ B5J+18
+b5_jf:     equ B5J+19
+b5_set:    equ B5J+20           ; the set-up: 0 the band's tiles, 1 its home, 2 the slots held, 3 the pages, 4 done
+b5_br:     equ B5J+21           ; the band's next map row and column
+b5_bc:     equ B5J+22
+b5_bud:    equ B5J+23           ; word: the loader's bytes left this tick
+b5_lf:     equ B5J+25           ; 8: the facing each body's home holds (0 right, 1 left, FFh none or under way)
+b5_lb:     equ B5J+33           ; the body being loaded (FFh none), its facing, its strip, past its last, its line
+b5_lfc:    equ B5J+34
+b5_ls:     equ B5J+35
+b5_le:     equ B5J+36
+b5_ll:     equ B5J+37
+B5J_END:   equ B5J+38
+        if B5J_END > B5O
+        error "msx/boss5.asm: the picture's state over B5O"
+        endif
+B5_CAMX:   equ 1536             ; the view's first world x at the boss point (maps.json: camera x 256-1536)
+B5_FEET:   equ B5_Y-256         ; its feet's page line (223)
+B5_TOP:    equ B5_FEET+B5_BOX_DY ; every body's lines: 130-223
+B5_LINES:  equ B5_BOX_H
+B5_R23:    equ VIEW_Y           ; the play field: page lines 34-233
+B5_BAND_X: equ 44               ; the band: page x 44-255 (its least x 1632 - 50 - 1536 = 46)
+B5_BAND_L: equ 576              ; its home: page 2's lines 576-669 (tools/msxboss5.py HOMES5)
+B5_BR0:    equ 8                ; its map rows (world y 384-479) and columns (page x 32-255)
+B5_BR1:    equ 13
+B5_BC0:    equ (B5_CAMX-256)/16+2
+B5_CHUNK:  equ 768              ; the bytes loaded a tick
+
+b5_pic:                         ; the tick's part: the bodies' loads, then the picture wanted
+        call b5_ldr
+b5_want:
+        ld a,(ex_job)
+        or a
+        ret nz
+        ld a,(vf_on)
+        or a
+        ret z
+        ld hl,0                 ; x: none before the spawn and once gone
+        ld a,(ED_PH)
+        cp 2
+        jr c,bw1
+        ld a,(b5_die)
+        inc a
+        jr z,bw1
+        ld hl,(b5_x)
+bw1:
+        ld (b5_rj),hl
+        xor a
+        ld (b5_rj+2),a
+        ld (b5_rj+3),a
+        ld (b5_rj+4),a
+        ld a,h
+        or l
+        jr z,bw3
+        call b5_fb
+        ld (b5_rj+2),a
+        ld a,(b5_face)
+        ld (b5_rj+3),a
+        ld a,(b5_fl)
+        or a
+        jr z,bw2
+        ld a,1
+        ld (b5_rj+4),a
+bw2:
+        ld a,(b5_rj+2)          ; its body in VRAM in that facing? else not yet
+        dec a
+        ld e,a
+        ld d,0
+        ld hl,b5_lf
+        add hl,de
+        ld a,(b5_rj+3)
+        cp (hl)
+        ret nz
+bw3:
+        ld a,(d_page)           ; against the page shown's
+        call b5_rec
+        ld de,b5_rj
+        ld b,5
+bw4:
+        ld a,(de)
+        cp (hl)
+        jr nz,bw_go
+        inc hl
+        inc de
+        djnz bw4
+        ret
+bw_go:
+        ld a,0FFh               ; the union: its least x (FFh none), its last x
+        ld (b5_ux),a
+        xor a
+        ld (b5_uw),a
+        ld hl,b5_r0
+        call b5_ub
+        ld hl,b5_r1
+        call b5_ub
+        ld hl,b5_rj
+        call b5_ub
+        ld a,(b5_ux)
+        inc a
+        jr nz,bw5
+        xor a                   ; (none in view on either page: both pages' records the job's)
+        call b5_set1
+        ld a,1
+        jp b5_set1
+bw5:
+        ld a,(b5_ux)
+        ld c,a
+        ld (vf_ux),a
+        ld a,(b5_uw)
+        sub c
+        inc a
+        ld (b5_uw),a
+        ld (vf_uw),a
+        ld a,B5_TOP
+        ld (vf_uy),a
+        ld a,B5_LINES
+        ld (vf_uh),a
+        ld hl,(b5_rj)           ; its strips (none: none)
+        ld a,h
+        or l
+        ld b,a
+        jr z,bw6
+        ld a,(b5_rj+2)
+        dec a
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,b5_sb
+        add hl,de
+        ld a,(hl)
+        inc hl
+        ld b,(hl)
+bw6:
+        ld (b5_jk),a
+        add a,b
+        ld (b5_jn),a
+        xor a
+        ld (b5_jf),a
+        inc a
+        ld (vf_job),a
+        ld (ex_job),a
+        ret
+b5_ub:                          ; HL -> a picture's record: its box (in view) into the union
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ld a,d
+        or e
+        ret z
+        inc hl
+        inc hl
+        ld a,(hl)
+        ld hl,B5_BXR-B5_CAMX
+        or a
+        jr z,bub1
+        ld hl,B5_BXL-B5_CAMX
+bub1:
+        add hl,de
+        ld a,h
+        or a
+        ret nz                  ; (wholly right of the view)
+        ld a,(b5_ux)
+        cp l
+        jr c,bub2
+        ld a,l
+        ld (b5_ux),a
+bub2:
+        ld a,l
+        add a,B5_BOX_W-1
+        jr nc,bub3
+        ld a,255
+bub3:
+        ld hl,b5_uw
+        cp (hl)
+        ret c
+        ld (hl),a
+        ret
+b5_rec:                         ; A = a page: HL -> its picture's record
+        ld hl,b5_r0
+        or a
+        ret z
+        ld hl,b5_r1
+        ret
+b5_set1:                        ; A = a page: its record the job's
+        call b5_rec
+        ex de,hl
+        ld hl,b5_rj
+        ld bc,5
+        ldir
+        ret
+b5_fb:                          ; A = its body 1-8 (frame 0: 1)
+        ld a,(b5_f)
+        or a
+        ret nz
+        inc a
+        ret
+
+; the loader: B5_CHUNK bytes a tick of the body wanted first, then the others of its facing in its walk's order
+b5_ldr:
+        ld a,(b5_set)
+        cp 4
+        ret nz
+        ld hl,B5_CHUNK
+        ld (b5_bud),hl
+bld0:
+        ld a,(b5_lb)
+        inc a
+        jr nz,bld_line
+        ld a,(ED_PH)            ; B = the body wanted (0-7), C = its facing (before the spawn: body 1 facing left)
+        cp 2
+        ld bc,1
+        jr c,bld1
+        call b5_fb
+        dec a
+        ld b,a
+        ld a,(b5_face)
+        ld c,a
+bld1:
+        ld e,0
+bldc:
+        ld hl,b5_ord
+        ld d,0
+        add hl,de
+        ld a,(hl)
+        add a,b
+        and 7
+        ld l,a
+        ld h,0
+        push de
+        ld de,b5_lf
+        add hl,de
+        pop de
+        ld a,(hl)
+        cp c
+        jr nz,bld_new
+        inc e
+        ld a,e
+        cp 8
+        jr c,bldc
+        ret                     ; (the 8 in that facing)
+bld_new:
+        ld (hl),0FFh
+        ld de,b5_lf
+        or a
+        sbc hl,de
+        ld a,l
+        ld (b5_lb),a
+        ld a,c
+        ld (b5_lfc),a
+        ld a,l
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,b5_sb
+        add hl,de
+        ld a,(hl)
+        ld (b5_ls),a
+        inc hl
+        add a,(hl)
+        ld (b5_le),a
+        xor a
+        ld (b5_ll),a
+bld_line:
+        ld a,(b5_ls)
+        ld hl,b5_le
+        cp (hl)
+        jr c,bld2
+        ld a,(b5_lb)            ; (the body done)
+        ld e,a
+        ld d,0
+        ld hl,b5_lf
+        add hl,de
+        ld a,(b5_lfc)
+        ld (hl),a
+        ld a,0FFh
+        ld (b5_lb),a
+        jr bld0
+bld2:
+        call b5_srec            ; IX -> the strip
+        ld l,(ix+1)             ; its line's VRAM line
+        ld h,(ix+2)
+        ld a,(b5_ll)
+        ld e,a
+        ld d,0
+        add hl,de
+        ld a,l                  ; A16-A14: the line >> 7
+        rla
+        ld a,h
+        rla
+        push af
+        ld a,l                  ; A13-A0: (line mod 128) x 128 + x / 2
+        and 127
+        srl a
+        ld h,a
+        ld a,(ix+0)
+        rra
+        ld l,a
+        pop af
+        call vram_ati
+        ld a,(ix+3)             ; its bytes a line
+        srl a
+        ld e,a
+        ld d,0
+        ld hl,(b5_bud)
+        or a
+        sbc hl,de
+        ld (b5_bud),hl
+        ld l,(ix+8)             ; its line's bytes in BS5
+        ld h,(ix+9)
+        ld a,(b5_ll)
+        or a
+        jr z,bls1
+bls0:
+        add hl,de
+        dec a
+        jr nz,bls0
+bls1:
+        ld a,h
+        rlca
+        rlca
+        rlca
+        and 7
+        add a,BS5_BANK
+        ld c,a
+        ld a,h
+        and 01Fh
+        or 080h
+        ld h,a
+        ld a,(b5_lfc)
+        or a
+        jr z,bls2
+        add hl,de               ; (the left facing: from its last byte back)
+        dec hl
+bls2:
+        ld b,e
+        ld a,(sh_8)
+        push af
+        ld a,c
+        call map8
+        ld c,VDP_DATA
+        ld a,(b5_lfc)
+        or a
+        jr nz,bls3
+        otir
+        jr bls4
+bls3:
+        ld a,(hl)
+        dec hl
+        rrca
+        rrca
+        rrca
+        rrca
+        out (c),a
+        djnz bls3
+bls4:
+        pop af
+        call map8
+        ld hl,b5_ll             ; its next line
+        inc (hl)
+        ld a,(hl)
+        cp (ix+4)
+        jr c,bld5
+        ld (hl),0
+        ld hl,b5_ls
+        inc (hl)
+bld5:
+        ld hl,(b5_bud)
+        bit 7,h
+        ret nz
+        ld a,h
+        or l
+        ret z
+        jp bld_line
+b5_srec:                        ; IX -> strip b5_ls's record
+        ld a,(b5_ls)
+b5_sx:                          ; IX -> strip A's record (B5_SL 10 bytes)
+        ld l,a
+        ld h,0
+        add hl,hl
+        ld e,l
+        ld d,h
+        add hl,hl
+        add hl,hl
+        add hl,de
+        ld de,b5_st
+        add hl,de
+        push hl
+        pop ix
+        ret
+b5_ord: db 0,1,7,2,6,3,5,4      ; the loads' order from the body wanted
+
+; the set-up's steps from the tick: a job step a call (ex_job 20-22), the slots held by the CPU
+b5_load:
+        ld a,(b5_set)
+        or a
+        jr z,bl_bg
+        cp 2
+        jr z,b5_hold
+        ld a,(ex_job)
+        or a
+        ret nz
+        ld a,(b5_set)
+        cp 3
+        ld a,22
+        jr z,bl_go
+        ld a,(BKR)              ; (1) no street actor holding its home nor a drum in flight (boss4's b4_load)
+        ld hl,DF_ANY
+        or (hl)
+        jr z,blw1
+        ld a,(DF_ANY)
+        or a
+        ret nz
+        ld a,(sl_blk)
+        or a
+        ret z
+        ld hl,(sl_blk+2)
+        ld de,(cam_x)
+        or a
+        sbc hl,de
+        ld de,256
+        sbc hl,de
+        jr c,bleev
+        ld a,h
+        or a
+        ret z
+bleev:
+        xor a
+        ld (sl_blk),a
+        ret
+blw1:
+        ld a,vqm10-FAR_AT       ; (the movers waiting dropped: msx/van.asm's vq_mover, FAR10's)
+        call f10c
+        ret c
+        ld a,21
+        jr bl_go
+bl_bg:                          ; (0) once the play field's work is over
+        ld a,(ex_job)
+        or a
+        ret nz
+        ld a,(cj_row)
+        cp CJ_END
+        ret c
+        ld a,(rj_on)
+        or a
+        ret nz
+        ld a,(cr_jk)
+        or a
+        ret nz
+        ld a,(cam_rem)
+        or a
+        ret nz
+        ld a,(is9958)
+        or a
+        jr nz,bl0
+        ld a,(b_state)
+        dec a
+        cp 2
+        ret c
+bl0:
+        ld a,20
+bl_go:
+        ld (ex_job),a
+        ret
+b5_hold:                        ; (2) page 2's rows 4-15 (slots 64-254): held (tc_ref 2) and empty
+        ld c,64
+bh1:
+        ld b,0
+        ld hl,tc_ref
+        add hl,bc
+        ld (hl),2
+        ld hl,tc_tile
+        add hl,bc
+        add hl,bc
+        ld e,(hl)
+        ld (hl),0FFh
+        inc hl
+        ld d,(hl)
+        ld (hl),0FFh
+        ld a,d
+        and e
+        inc a
+        jr z,bh2
+        ld hl,tc_slot
+        add hl,de
+        ld (hl),0FFh
+bh2:
+        inc c
+        ld a,c
+        cp TC_SLOTS
+        jr c,bh1
+        ld a,3
+        ld (b5_set),a
+        ret
+
+; --- its job's steps (bb_call from msx/ed209.asm x_ed_feed, A = ex_job; the VDP idle): 1 the union from the band,
+; 2 a strip a call, 3 the sync, item D's, the flip (from feed_step only); 20-22 the set-up's
+x_b5_feed:
+        cp 3
+        jr c,xbf1
+        ld hl,2                 ; (bb_call's caller's return: the pump's, pmp_fed, or feed_step's)
+        add hl,sp
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ld hl,pmp_fed
+        or a
+        sbc hl,de
+        ret z
+xbf1:
+        push ix
+        push iy
+        call xbf0
+        pop iy
+        pop ix
+        ret
+xbf0:
+        cp 20
+        jp nc,b5_sjob
+        dec a
+        jr z,bf1
+        dec a
+        jr z,bf2
+        dec a
+        jp z,bf3
+        ret
+bf1:                            ; HMMM the band -> the hidden page, once the last flip is shown
+        ld a,(vf_win)
+        or a
+        ret nz
+        ld a,2
+        ld (ex_job),a
+        ld a,(b5_ux)
+        ld (cmd_p),a
+        ld (cmd_p+4),a
+        ld a,B5_BAND_L&255
+        ld (cmd_p+2),a
+        ld a,B5_BAND_L/256
+        ld (cmd_p+3),a
+        ld a,B5_TOP
+        ld (cmd_p+6),a
+        call vf_hp
+        ld (cmd_p+7),a
+        ld a,(b5_uw)
+        ld (cmd_p+8),a
+        ld a,B5_LINES
+        ld (cmd_p+10),a
+        ld a,0D0h
+        jp b5_go
+bf2:                            ; a strip: LMMM from its home onto the hidden page, cut at the page's right
+        ld a,(b5_jk)
+        ld hl,b5_jn
+        cp (hl)
+        jr c,bf2a
+        ld a,3
+        ld (ex_job),a
+        ret
+bf2a:
+        call b5_sx
+        ld c,(ix+5)
+        ld a,(b5_rj+3)
+        or a
+        jr z,bf2b
+        ld c,(ix+6)
+bf2b:
+        ld a,c
+        ld e,a
+        rla
+        sbc a,a
+        ld d,a
+        ld hl,(b5_rj)
+        add hl,de
+        ld de,-B5_CAMX
+        add hl,de
+        ld a,h
+        or a
+        jr z,bf2c
+        ld hl,b5_jk             ; (out of the page: none of it)
+        inc (hl)
+        jr bf2
+bf2c:
+        ld a,l
+        ld (cmd_p+4),a
+        ld b,(ix+3)
+        add a,b
+        jr nc,bf2d
+        jr z,bf2d
+        ld a,l
+        neg
+        ld b,a
+bf2d:
+        ld a,b
+        ld (cmd_p+8),a
+        ld a,(ix+0)
+        ld (cmd_p),a
+        ld a,(ix+1)
+        ld (cmd_p+2),a
+        ld a,(ix+2)
+        ld (cmd_p+3),a
+        ld a,(ix+4)
+        ld (cmd_p+10),a
+        ld a,(ix+7)
+        add a,B5_FEET
+        ld (cmd_p+6),a
+        call vf_hp
+        ld (cmd_p+7),a
+        ld a,(b5_rj+4)
+        or a
+        ld a,098h               ; LMMM TIMP
+        jr z,bf2n
+        ld hl,b5_jf             ; (the flash: TNOT, then TOR)
+        ld a,(hl)
+        xor 1
+        ld (hl),a
+        ld a,09Ch
+        jr nz,b5_go
+        ld a,09Ah
+bf2n:
+        ld hl,b5_jk
+        inc (hl)
+b5_go:                          ; A = the command; cmd_p's SX, SY, DX, DY (words but DX's), NX, NY's low bytes set
+        ld (cmd_p+14),a
+        xor a
+        ld (cmd_p+9),a
+b5_go9:
+        xor a
+        ld (cmd_p+1),a
+        ld (cmd_p+5),a
+        ld (cmd_p+11),a
+        ld (cmd_p+12),a
+        ld (cmd_p+13),a
+        inc a
+        ld (vf_own),a
+        ld hl,cmd_p
+        call vdp_cmd_go
+        xor a
+        ld (vf_own),a
+        ret
+bf3:                            ; the sync, item D's boxes, the flip
+        ld a,(pv_due)
+        and 010h
+        ret nz
+        ld a,(fo_busy)
+        or a
+        ret nz
+        ld a,1
+        ld (vf_own),a
+        call vf_sync
+        xor a
+        ld (vf_own),a
+        call vdp_wait
+        call b5_dfix
+        call vf_hp
+        push af
+        call b5_set1
+        pop bc
+        ld a,b
+        rrca
+        rrca
+        rrca
+        ld c,a
+        di
+        ld a,(cur_a)
+        and 0DFh
+        or c
+        ld (cur_a),a
+        ld a,(nx_a)
+        and 0DFh
+        or c
+        ld (nx_a),a
+        ld a,b
+        ld (d_page),a
+        ld a,1
+        ld (vf_win),a
+        ei
+        xor a
+        ld (vf_dn),a
+        ld (ex_job),a
+        ld (vf_job),a
+        ret
+b5_dfix:                        ; item D's boxes in the union repaired (x_pv_fix: last_cmd an HMMM of the union, the
+        ld a,(pv_due)           ; hidden page onto itself, never issued)
+        rla
+        ret nc
+        ld a,(b5_ux)
+        ld (last_cmd),a
+        ld (last_cmd+4),a
+        ld a,B5_TOP
+        ld (last_cmd+2),a
+        ld (last_cmd+6),a
+        call vf_hp
+        ld (last_cmd+3),a
+        ld (last_cmd+7),a
+        ld a,(b5_uw)
+        ld (last_cmd+8),a
+        ld a,B5_LINES
+        ld (last_cmd+10),a
+        xor a
+        ld (last_cmd+1),a
+        ld (last_cmd+5),a
+        ld (last_cmd+9),a
+        ld (last_cmd+11),a
+        ld (last_cmd+12),a
+        ld (last_cmd+13),a
+        ld a,0D0h
+        ld (last_cmd+14),a
+        ld hl,(last_cmd+6)
+        ld (pv_dy0),hl
+        ld hl,pv_due
+        set 5,(hl)
+        ld a,(sh_8)
+        push af
+        ld hl,pv_fix4
+        call f4_keep
+        pop af
+        call map8
+        ld hl,pv_due
+        res 5,(hl)
+        jp vdp_wait
+vf_sync:                        ; each rectangle of VF_DL, less the union: HMMM the page shown -> the hidden page
+        ld a,(vf_dn)            ; (msx/boss4.asm's, view lines: the page line - 34)
+        or a
+        ret z
+        cp VF_DN+1
+        jr c,vs0
+        ld a,VF_DN
+vs0:
+        ld b,a
+        ld hl,VF_DL
+vs1:
+        push bc
+        ld b,(hl)
+        inc hl
+        ld c,(hl)
+        inc hl
+        ld a,(hl)
+        sub B5_R23
+        ld d,a
+        inc hl
+        ld a,(hl)
+        sub B5_R23
+        ld e,a
+        inc hl
+        push hl
+        ld a,d
+        cp 200
+        jr c,vs1a
+        ld a,e
+        cp 200
+        jr nc,vs2
+        ld d,0
+        jr vs1b
+vs1a:
+        ld a,e
+        cp 200
+        jr c,vs1b
+        ld e,199
+vs1b:
+        ld a,e
+        cp d
+        jr nc,vs1c
+        push bc
+        push de
+        ld e,199
+        call vs_rect
+        pop de
+        pop bc
+        ld d,0
+vs1c:
+        call vs_rect
+vs2:
+        pop hl
+        pop bc
+        djnz vs1
+        ret
+vs_rect:                        ; B, C, D, E (view lines): its parts above, below, left and right of the union
+        ld h,B5_TOP-B5_R23
+        ld a,d
+        cp h
+        jr nc,vsr1
+        push de
+        ld a,h
+        dec a
+        cp e
+        jr nc,vsr0
+        ld e,a
+vsr0:
+        call vs_part
+        pop de
+vsr1:
+        ld l,B5_TOP-B5_R23+B5_LINES
+        ld a,e
+        cp l
+        jr c,vsr2
+        push de
+        ld a,d
+        cp l
+        jr nc,vsr1a
+        ld d,l
+vsr1a:
+        call vs_part
+        pop de
+vsr2:
+        ld a,d
+        cp h
+        jr nc,vsr3
+        ld d,h
+vsr3:
+        ld a,l
+        dec a
+        cp e
+        jr nc,vsr4
+        ld e,a
+vsr4:
+        ld a,e
+        cp d
+        ret c
+        ld a,(b5_ux)
+        ld h,a
+        ld a,b
+        cp h
+        jr nc,vsr5
+        push bc
+        ld a,h
+        dec a
+        cp c
+        jr nc,vsr4a
+        ld c,a
+vsr4a:
+        call vs_part
+        pop bc
+vsr5:
+        ld a,(b5_uw)
+        add a,h
+        ret c
+        ld h,a
+        ld a,c
+        cp h
+        ret c
+        ld a,b
+        cp h
+        jr nc,vs_part
+        ld b,h
+vs_part:                        ; B, C, D, E (view lines): HMMM the page shown -> the hidden page; BC, DE, HL kept
+        ld a,c
+        cp b
+        ret c
+        ld a,e
+        cp d
+        ret c
+        push bc
+        push de
+        push hl
+        ld a,b
+        ld (cmd_p),a
+        ld (cmd_p+4),a
+        ld a,d
+        add a,B5_R23
+        ld (cmd_p+2),a
+        ld (cmd_p+6),a
+        ld a,(d_page)
+        ld (cmd_p+3),a
+        xor 1
+        ld (cmd_p+7),a
+        ld a,c
+        sub b
+        inc a
+        ld (cmd_p+8),a
+        ld a,e
+        sub d
+        inc a
+        ld (cmd_p+10),a
+        call vdp_wait
+        ld a,0D0h
+        call b5_go
+        pop hl
+        pop de
+        pop bc
+        ret
+vf_hp:                          ; A = the hidden page
+        ld a,(d_page)
+        xor 1
+        ret
+b5_fp:                          ; A = the set-up's free page: the V9958's 1 (the ring's half not shown), the V9938's
+        ld a,(is9958)           ; not shown
+        or a
+        ld a,1
+        ret nz
+        jr vf_hp
+
+b5_sjob:                        ; A = ex_job, 20 on: the set-up's steps
+        cp 21
+        jp c,b5_tile
+        jp z,b5_home
+        ld a,(is9958)           ; (22) the page shown onto the other one (lines 34-233), then the two pages on
+        or a
+        jr z,bp1
+        xor a
+        ld (d_page),a
+        ld hl,(cam_x)
+        ld (d_base),hl
+bp1:
+        xor a
+        ld (b_state),a
+        ld (cmd_p),a
+        ld (cmd_p+4),a
+        ld (cmd_p+8),a
+        ld (ex_job),a
+        ld (vf_job),a
+        ld (vf_dn),a
+        ld hl,b5_r0
+        ld b,10
+bp2:
+        ld (hl),a
+        inc hl
+        djnz bp2
+        ld a,B5_R23
+        ld (cmd_p+2),a
+        ld (cmd_p+6),a
+        ld a,PLAY_H
+        ld (cmd_p+10),a
+        ld a,(d_page)
+        ld (cmd_p+3),a
+        xor 1
+        ld (cmd_p+7),a
+        ld a,1
+        ld (cmd_p+9),a          ; (NX 256)
+        ld (vf_on),a            ; (from this command on, every copy onto both pages)
+        ld a,4
+        ld (b5_set),a
+        ld a,0D0h
+        ld (cmd_p+14),a
+        jp b5_go9
+b5_home:                        ; (21) HMMM the free page's band -> page 2's lines B5_BAND_L on
+        call b5_fp
+        ld (cmd_p+3),a
+        ld a,B5_BAND_X
+        ld (cmd_p),a
+        ld (cmd_p+4),a
+        ld a,B5_TOP
+        ld (cmd_p+2),a
+        ld a,B5_BAND_L&255
+        ld (cmd_p+6),a
+        ld a,B5_BAND_L/256
+        ld (cmd_p+7),a
+        ld a,256-B5_BAND_X
+        ld (cmd_p+8),a
+        ld a,B5_LINES
+        ld (cmd_p+10),a
+        xor a
+        ld (ex_job),a
+        ld a,2
+        ld (b5_set),a
+        ld a,0D0h
+        jp b5_go
+b5_tile:                        ; (20) the band's next cell into the free page from the tile cache (tc_get loads it
+        ld a,(b5_br)            ; when no slot holds it: the VDP is idle here)
+        cp B5_BR1+1
+        jr c,bt1
+        xor a
+        ld (ex_job),a
+        inc a
+        ld (b5_set),a
+        ret
+bt1:
+        ld a,(b5_bc)
+        add a,a
+        ld c,a
+        ld b,0
+        ld a,(b5_br)
+        call map_word
+        ld a,d
+        and 1
+        ld d,a
+        call tc_get
+        ld e,a
+        and 15
+        rlca
+        rlca
+        rlca
+        rlca
+        ld (cmd_p),a            ; SX = 16 (slot mod 16)
+        ld a,e
+        and 0F0h
+        ld (cmd_p+2),a          ; SY = 512 + 16 (slot / 16)
+        ld a,2
+        ld (cmd_p+3),a
+        ld a,(b5_bc)            ; DX = 16 (c - 80)
+        sub (B5_CAMX-256)/16
+        rlca
+        rlca
+        rlca
+        rlca
+        ld (cmd_p+4),a
+        ld a,(b5_br)            ; DY = 16 r
+        rlca
+        rlca
+        rlca
+        rlca
+        ld (cmd_p+6),a
+        call b5_fp
+        ld (cmd_p+7),a
+        ld a,16
+        ld (cmd_p+8),a
+        ld (cmd_p+10),a
+        ld hl,b5_bc
+        inc (hl)
+        ld a,(hl)
+        cp B5_BC0+14
+        jr c,bt2
+        ld (hl),B5_BC0
+        ld hl,b5_br
+        inc (hl)
+bt2:
+        ld a,0D0h
+        jp b5_go

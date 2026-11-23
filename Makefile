@@ -233,7 +233,7 @@ comma := ,
 M27BLOBS = --m27 $(M27MAPS) --blobhi SPD=$(M27)/robocop_delta.bin --blobhi FL27=$(M27)/field.bin \
 		--blobhi FL28=$(M27)/field8.bin --blobhi BM27=$(M27)/boom.bin --blobhi GN27=$(M27)/gren.bin \
 		--blobhi TK27=$(M27)/taker.bin --blobhi VAN27=$(M27)/van.bin \
-		--blobhi DF27=$(M27)/drum.bin --blobhi BK27=$(M27)/bike.bin --blobhi BS4=$(M27)/boss4.bin \
+		--blobhi DF27=$(M27)/drum.bin --blobhi BK27=$(M27)/bike.bin --blobhi BS4=$(M27)/boss4.bin --blobhi BS5=$(M27)/boss5.bin \
 		--blobhi CRN3=$(M27)/crane.bin
 # each map's spawn list (tools/spawnlist.py: map 1's the blob SPN, the others' build/rom/spawn<N>.bin), one
 # recipe line a map (tools/labrom.sh reads them one by one); mkrom refuses a list in an older format
@@ -391,7 +391,7 @@ ed209: images
 
 # Map 5's boss $2D (tools/msxboss5.py; F10d): $(M27)/boss5.bin (the blob BS5: the right facing's 8 bodies at 80 %, the
 # left mirrored while loading), boss5.inc, boss5_tab.inc, boss5.npz and a sheet; the preview with BOSS5_PREVIEW=PNG
-# (walk1's snapshots beside it). Not in the ROM yet: its picture's job is F10d2's (msx/far26.asm)
+# (walk1's snapshots beside it); msx/far26.asm draws it (F10d3)
 BOSS5_SNAP ?= $(BUILD)/dossier/F10_map5/walk1/snap
 boss5: images
 	$(VPYTHON) -I tools/msxboss5.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame $(M27) $(if $(BOSS5_PREVIEW),--preview $(BOSS5_PREVIEW) --snap $(BOSS5_SNAP)/t00800.png$(comma)$(BOSS5_SNAP)/t01000.png)
