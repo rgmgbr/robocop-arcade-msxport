@@ -6025,3 +6025,13 @@ lane is allowed, driven by our own script outside the MCP, with never more than 
   - tools/emulock.py with two lanes (--lane any);
   - the gate on lane B;
   - a proof: the front list byte for byte, one same-logic replay.
+
+**LANE2 ENDED; a second lane needs the user's config (2026-11-22, the main thread).** The user added: "E usando o MCP
+obviamente": the second instance must run through the MCP too. The script-driven lane was stopped, with no code and no
+openMSX started. The report is build/archive/m2/lane/lane2.md.
+- **One MSX-AI server has one local slot** (V, msx_mcp_server.py): msx_local_boot and msx_local_attach are refused
+  while it is taken. msx_tcp_bench_start needs both slots and refuses raw Tcl.
+- **The way:** a second server entry, for example `claude mcp add --scope user msx-ai-b -- /opt/homebrew/bin/msx-ai-mcp`
+  (the same command as msx-ai's), then a restart of Claude Code. Its tools, mcp__msx-ai-b__msx_local_*, would form lane
+  B. emulock then needs --lane A|B|any (about 50-60 calls with the proof).
+- **Asked of the user:** add the entry and restart when the main thread says the agents are at a quiet point.
