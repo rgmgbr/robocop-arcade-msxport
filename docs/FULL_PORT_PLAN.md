@@ -6500,3 +6500,15 @@ The branch is r6, at 9ab38eb (in its clone; bundle build/archive/m2/room/r6.bund
 - the pictures at 80 %, with previews;
 - the REA port into FAR22;
 - a Python model against MAME's run4 and run6.
+
+**test124 SENT (2026-11-23, the main thread).** The files are build/msx/ROBOCOP_ARCADE_test124.ROM (b6148ea6…), its
+_cheat.ROM (3840fe18…) and .txt.
+- **The build:** INT8's candidate from af9a9eb, hashes checked.
+- **The notes:** drafted by a workflow from the plan and the commits since test123, and every line checked by a skeptic
+  (build/archive/m2/int/test124_notes_workflow.json).
+- **What is new since test123:**
+  - map 4's presses (ride, crush, kill) and crate $A;
+  - map 3's street enemies, slabs and clamps;
+  - map 2's bar fixed;
+  - the ITEM sign on the vertical maps.
+- **The open questions:** carried over, plus the crane's look.
