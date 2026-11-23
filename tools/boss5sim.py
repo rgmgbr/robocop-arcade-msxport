@@ -143,7 +143,7 @@ class Boss:
 def load_trace(path: Path):
     """Per tick: RoboCop's x, the camera, and the type-7/8 projectiles as (slot, type, start x, start y, dir, speed)."""
     out = {}
-    for line in path.open():
+    for line in path.read_text().splitlines(True):
         if not line.startswith("T "):
             continue
         parts = line.rstrip("\n").split(" | ")
@@ -164,7 +164,7 @@ def load_trace(path: Path):
 def load_raw(path: Path):
     """Per tick: $2D's record (72 bytes) or None."""
     out = {}
-    for line in path.open():
+    for line in path.read_text().splitlines(True):
         if not line.startswith("T "):
             continue
         parts = line.rstrip("\n").split(" | ")
@@ -179,7 +179,7 @@ def load_raw(path: Path):
 
 def load_sound(path: Path):
     out = []
-    for line in path.open():
+    for line in path.read_text().splitlines(True):
         if line.startswith("#"):
             continue
         f = line.split()
