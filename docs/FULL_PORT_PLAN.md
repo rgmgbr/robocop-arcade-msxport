@@ -6714,3 +6714,12 @@ tool uses. The branch is m6a3, at eaffd3d.
   - map 6's $1F/$17 (40 fighters against FF_MAX 13).
 - **A fault of main (V):** the CHEAT=1 INVULN=1 build is 1 byte over the fixed code (16,385), so no cheat ROM is
   written. INT9 must free fixed-code bytes.
+
+**INT9 launched (2026-11-23, the main thread),** with the lane's priority. Its items:
+- R6c merged;
+- at least 32 B freed in the fixed code, for the cheat build;
+- a regenerated tree, with every test passing;
+- the gate against ref_int8, map 2's bikes, and map 3's open play;
+- fresh boots;
+- ref_int9;
+- test125's candidate.
