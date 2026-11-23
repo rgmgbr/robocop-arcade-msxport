@@ -321,13 +321,10 @@ sfx_x:
 pump:                           ; (in the tick's long loops) the motorcycle's job (msx/bikevdp.asm): its
         push af                 ; next command when the VDP is idle and no column is being drawn, every
         push bc                 ; register but IX and the caller's banks kept. The feeder runs between the
-        ld a,(cmd_redo)         ; tick's stages only: the VDP waited for it up to 17 ms at a time (test42).
-        ld b,a                  ; First a stopped command or a cut one's next band (msx/vdp.asm vdp_busy
-        ld a,(cmd_left)         ; issues them), from here too since test46
-        or b
-        ld b,a
-        ld a,(cmd_left+1)
-        or b
+        ld bc,(cmd_left)        ; tick's stages only: the VDP waited for it up to 17 ms at a time (test42).
+        ld a,(cmd_redo)         ; First a stopped command or a cut one's next band (msx/vdp.asm vdp_busy
+        or b                    ; issues them), from here too since test46
+        or c
         jr z,pmp_0
         call vdp_busy           ; (b6i: a band still running, or the next one just issued, ends the pump:
         rrca                    ; its second poll below could only find the VDP busy too)

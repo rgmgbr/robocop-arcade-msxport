@@ -176,23 +176,25 @@ rpa2:
 
 sl_ptr:                         ; HL -> the current slot's block (sl_tab; DE kept)
         ld a,(cur_slot)
-sl_ptr_a:                       ; (A = a slot)
-        push de
+sl_ptr_a:                       ; (A = a slot; PACE1: DE untouched, the flags not kept)
         add a,a
-        ld e,a
-        ld d,0
-        ld hl,sl_tab
-        add hl,de
+        add a,sl_tab&255
+        ld l,a
+        adc a,sl_tab/256
+        sub l
+        ld h,a
         ld a,(hl)
         inc hl
         ld h,(hl)
         ld l,a
-        pop de
         ret
 sl_tab:                         ; the slots' blocks: the sprites' two, the field slots' FO_N
         dw sl_blk,sl_blk+SL_LEN
         dw fo_blk,fo_blk+SL_LEN,fo_blk+2*SL_LEN,fo_blk+3*SL_LEN,fo_blk+4*SL_LEN
 SL_TABN:   equ ($-sl_tab)/2    ; (2 + FO_N: tools/mkrom.py checks it)
+        if (sh_hit&255)+NSHOTS > 256
+        error "msx/enemies.asm: sh_hit crosses a page (w2_bit)"
+        endif
 ldi8:   macro                   ; (eight LDIs)
         ldi
         ldi
@@ -655,7 +657,23 @@ sth1:                           ; working slot (sh_hit): NZ, A 4; weapon 3's (co
         push bc                 ; for every direction, (0, 0, 24, 24)) the same way: NZ, A 12; none: Z
         ld a,(ix+0)
         cp 0FFh
-        jr z,sth5
+        jp z,sth5               ; (PACE1: the loop's body past a relative jump's reach)
+        ld b,a                  ; (PACE1) out of reach: |box x - shot x| >= its half width + 33 (every shot
+        ld e,(ix+2)             ; box has |dx| + w <= 24), the shot passed over; a miss leaves nothing
+        ld d,(ix+3)             ; behind (no caller reads bx_a after a Z return)
+        ld hl,(bx_b)
+        or a
+        sbc hl,de
+        call abs_hl
+        ld a,(bx_b+4)
+        add a,33
+        ld e,a
+        ld a,0
+        adc a,a                 ; (any half width: DE = w + 33 whole, CF 0)
+        ld d,a
+        sbc hl,de
+        jr nc,sth5
+        ld a,b
         cp 48
         jr nc,sth_w3
         ld e,a
@@ -685,8 +703,9 @@ sth_b:
         inc hl
 sth2:
         push bc
-        push hl
         ld a,(hl)               ; dx
+        inc hl
+        push hl
         ld e,a
         rla
         sbc a,a
@@ -696,9 +715,9 @@ sth2:
         add hl,de
         ld (bx_a),hl
         pop hl
-        push hl
-        inc hl
         ld a,(hl)               ; dy
+        inc hl
+        push hl
         ld e,a
         rla
         sbc a,a
@@ -708,28 +727,23 @@ sth2:
         add hl,de
         ld (bx_a+2),hl
         pop hl
+        ld e,(hl)               ; half w, h
+        inc hl
+        ld d,(hl)
+        inc hl                  ; (HL -> the next box)
+        ld (bx_a+4),de
         push hl
-        inc hl
-        inc hl
-        ld a,(hl)
-        ld (bx_a+4),a
-        inc hl
-        ld a,(hl)
-        ld (bx_a+5),a
         call box_hit
         pop hl
         pop bc
         jr nz,sth3
-        inc hl
-        inc hl
-        inc hl
-        inc hl
         djnz sth2
 sth5:
         ld de,SHOT_LEN
         add ix,de
         pop bc
-        djnz sth1
+        dec b
+        jp nz,sth1
         xor a
         ret
 sth_w3:                         ; (F7c) weapon 3: once through this slot, its one box
@@ -770,16 +784,14 @@ w2_bit:                         ; IX -> shot k: HL -> sh_hit + k, A = the workin
         push de
         push ix
         pop hl
-        ld de,-shots
-        add hl,de
         ld a,l
+        sub shots&255
         rrca
         rrca
         rrca
-        ld e,a
-        ld d,0
-        ld hl,sh_hit
-        add hl,de
+        add a,sh_hit&255        ; (sh_hit in one page: asserted below)
+        ld l,a
+        ld h,sh_hit/256
         ld a,(cur_slot)
         inc a
         ld e,a

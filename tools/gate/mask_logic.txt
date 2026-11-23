@@ -148,6 +148,10 @@ x_end+*
 # V9958's car rows pointed at their copies since map 2's look): the build's layout, not logic (up to 96
 # rows); map 1's words there are compared
 @MAPRAM..MAPRAM+191?st_one
+# (PACE2) maps 5-7: the fighters' block's tail (msx/ram.inc FF_DIRTY, FF_LON, FF_LOR, FF_LOX: MAPRAM + 224 to
+# + 229): ff_pic's compare flag and x_ff_tick's skip of the leading dead fighters, the loops' bookkeeping, not
+# logic (the fighters' own states, FS_*, are compared); map 1's words there are compared
+@MAPRAM+224..MAPRAM+229?st_one
 # maps 2-7: the set-up's table in MAPRAM (msx/far4.asm x_map_set, map 2's look): PAL_RAM (the map's palette
 # under the grades, C900h-C95Fh): a constant, not logic; map 1's words there are compared
 @MAPRAM+2304..MAPRAM+2399?st_one

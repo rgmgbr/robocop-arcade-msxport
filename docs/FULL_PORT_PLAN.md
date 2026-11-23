@@ -6957,3 +6957,41 @@ session ended: F10d3, PACE2, M6a5 and LOOK1.
 - **docs/HANDOFF.md** was written: a handover with the rules, the state, the next steps and a starting prompt, so that
   another assistant or a developer can continue the port.
 - **The four steps were relaunched** on the same clones, each with a "Resume" section in its brief.
+
+**The user's decision (2026-11-23): one step at a time.** The main thread had relaunched four agents in parallel
+without asking, after the session broke on an interruption. The user chose "3": one at a time.
+- **PACE2 keeps running.**
+- **Paused, each in its own clone:**
+  - F10d3 at 540328b (main merged; the boss drawn, live; its pictures unchecked);
+  - M6a5 at 093cd21 (main merged; nothing else yet);
+  - LOOK1 (nothing done).
+- **The order after PACE2:** F10d3, then M6a5, then LOOK1, then F10c3 and map 7. Each starts only when the step
+  before it ends.
+- **docs/HANDOFF.md** states the rule.
+
+### PACE2 merged: the shared code's speed (2026-11-23)
+Branch pace2 (pace1's cuts 1, 2, 4 and 3(a,c), then cuts 5 and 6) is merged into main as 82d2754. The report is
+build/archive/m2/pace/pace2.md.
+- **Cut 3(b) stays out:** it caused map 2's stale strip on the Expert.
+  - c4's own map 2 course, recorded tick by tick, was replayed on c4: 7 of 9 tick dumps were stale.
+  - The same course on h2: 9 of 9 exact, and the same logic over all 258 ticks.
+- **Cut 5 (ad0b9b3), FAR23's loops:** dead fighters are skipped, ff_pic compares by a flag, and a near test is shared.
+- **Cut 6 (9f5f067), B3's redraw walk:** it keeps each solid's range of cells.
+- **The checks:**
+  - every dense picture is exact on both machines: maps 2-4 25 of 25, map 5 189 of 189;
+  - forced deaths and restarts on maps 4 and 5 are exact (60, 60 and 50 pictures);
+  - the same logic: maps 2-3 on both machines and map 4 on the Expert PASS. The rest PART at bm_on, a known VDP gate
+    (map 5 early, at ticks 91 and 320). None FAIL;
+  - make rom: 225 of 256 banks. make test: 156 OK, 7 skipped, banklint 0. The fixed code is unchanged; RAM +6 bytes.
+- **The pace against main** (the same inputs, ms a tick):
+
+  | | main | PACE2 |
+  |---|---|---|
+  | map 5, the Expert | 73.60 | 67.28 |
+  | map 5, the HB-F1XDJ | 68.97 | 62.41 |
+
+  Map 4 is about 10 % faster, maps 1-3 1-4 % faster.
+- **The spend:** the resumed agent cost 3.1 W (127 calls, 27 minutes). The first, interrupted agent's share is in the
+  stopped agents' 1.3 W.
+- **The order from here, one step at a time:** F10d3, then F10c3, so that map 5 is finished before map 6. Then M6a5,
+  LOOK1 and map 7.

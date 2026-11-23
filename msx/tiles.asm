@@ -141,11 +141,8 @@ tc_load:                        ; DE = a tile, C = a slot: its 16 lines of 8 byt
         add a,l
         ld l,a                  ; + 8 (slot mod 16)
         ex de,hl                ; DE = the slot's first line's offset in 10000h-1FFFFh, HL -> the ROM
-        ld b,16
-tcl1:
-        push bc
-        ld a,d
-        rlca
+        ld a,d                  ; (PACE1: once a tile, its 16 lines lying in one 2 KB block; no interrupt
+        rlca                    ; routine writes R#14)
         rlca
         and 3
         or 4                    ; A16-A14
@@ -154,7 +151,10 @@ tcl1:
         ld a,08Eh
         out (VDP_CTRL),a
         ei                      ; (each pair alone with the interrupts off, msx/vdp.asm vram_ati: the
-        ld a,e                  ; split's interrupt waits no longer than one)
+        ld b,16                 ; split's interrupt waits no longer than one)
+tcl1:
+        push bc
+        ld a,e
         di
         out (VDP_CTRL),a
         ld a,d
