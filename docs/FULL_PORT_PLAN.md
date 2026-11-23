@@ -6375,3 +6375,22 @@ the ROMs to check its numbers. The plan is docs/ROM_ROOM_PLAN.md.
 - **FAR6:** main + f10b3 overflows by 62 B, and the two open branches together by about 128 B. F5x3 frees at least 300 B
   into FAR18/FAR19.
 - **R12 launched** (A1 the blob order, A2 the bike sets) and **R6 launched** (the ZX0 depacker, C1).
+
+**F10b3 ENDED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f10/f10b3.md; about 122 tool
+uses. The branch is f10b3, at dadf4d4.
+- **The pictures are exact** (V): 182/182 on the Expert and 177/177 on the HB-F1XDJ in the dense run, and 4/4 each on
+  the C-BIOS MSX2+ and the FS-A1GT.
+  - a4's failures were checkframe's: FF_SH is updated a tick after the fighters' job ends.
+- **The jobs end:** cr_jk returns to 0. A grenade on a spike's column held every fighter for 3.2 s; that fighter now
+  waits alone (ff_meet). One wait of 2 s remains on the HB-F1XDJ.
+- **The pace is still under main's true baseline** (main with x_mv_meet fixed, over 8 s / 24 s):
+
+  | Machine | Main | f10b3 | Loss |
+  |---|---|---|---|
+  | Expert | 22.25 / 16.58 | 20.62 / 13.83 | −7 / −17 % |
+  | HB-F1XDJ | 26.62 / 19.42 | 23.00 / 15.79 | −14 / −19 % |
+
+  The solids' job tests each cell four times (+3.6-4.5 %), and the next cuts need FAR6 bytes.
+- **Same logic:** map 3 on the Expert (tick 225) and map 4 on the HB-F1XDJ (tick 123) part on the presses' and the
+  page-x bytes. VDP timing is a guess, not proven.
+- **The merge** needs F5x3's FAR6 move first. **F10b4** (the pace, and the proof of the partings) follows F5x3's merge.
