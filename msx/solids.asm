@@ -75,8 +75,12 @@ x_sd_tick:                      ; (frame.asm's cr_tick, maps 2-7) each tick, aft
         call sdt_go             ; its punch's; its box to draw from where the tick leaves it)
         ld a,an10&255           ; (F7t1: the animated scenery, msx/far10.asm x_an10)
         call f10c
+        ld a,(st_map)           ; (PACE1: x_prs10 returns at once off map 4)
+        cp 4
+        jr nz,sdt_np
         ld a,prs10&255          ; (F7t2a: map 4's presses, msx/press.asm in FAR12 through FAR10's x_prs10; in the game
         call f10c               ; since F7t3k, drawn within the lift's 18 px lag on the five machines' frames)
+sdt_np:
         ld a,dmk10&255          ; (F7c: a dropped pickup's marker, msx/far10.asm x_dmk10)
         call f10c
         ld a,FAR23_BANK         ; (F10b) map 5's fixed fighters (msx/far23.asm)
