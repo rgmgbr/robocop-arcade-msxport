@@ -131,6 +131,7 @@ ZERO_OK = {"CP_CAB", "CAB_B",                         # (F8c: msx/crane.asm, too
 }                                                      #  plain at its packed blob's start)
 
 SD_MAX = 16                     # maps 2-7's solids: objects a map at most (msx/solids.asm, SD_MAX)
+SD_CAP = SD_MAX + 1             # (PACE2) their slots, the rifle sniper's drop's kept one too (msx/ram.inc SD_CAP)
 SO_ROM = 11                     # an object's bytes in the blob (msx/solids.asm SO_*)
 SC_LEN = 12                     # a cell's
 SD_GROUND = {6: (16, 16), 7: (16, 16), 8: (16, 16), 9: (16, 16), 0x0A: (16, 16), 0x0B: (16, 16), 0x0C: (12, 24),
@@ -280,6 +281,7 @@ def solids_blob(path: Path, mrows: int) -> bytes:
                                                 # to y + 84, half 47: map rows 25-31 for both of map 4's)
         out += struct.pack("<BBBBBHHH", t, kind, nxt & 255, gw, gh, x, y, pts)
     rix = [255] * mrows
+    cb = bytearray()                            # (PACE2) the cells' bytes (12 each: msx/solids.asm SC_LEN)
     for i, (c, r, k1, k2, *ts) in enumerate(cells):
         if rix[r] == 255:
             rix[r] = i
@@ -292,12 +294,24 @@ def solids_blob(path: Path, mrows: int) -> bytes:
             k2, ts = 0x40 | i, ts + [j]
         if objs[k1][5] == 2:                     # a bar's cell: its index from the bar's top (its frame 1's
             k2 = 0x80 | (r - (objs[k1][2] - 55 - 256) // 16)    # cell, y - 55)
-        out += struct.pack("<BBBB", c, r, k1, k2 & 255) + b"".join(struct.pack("<H", t) for t in (ts + [0] * 4)[:4])
+        cb += struct.pack("<BBBB", c, r, k1, k2 & 255) + b"".join(struct.pack("<H", t) for t in (ts + [0] * 4)[:4])
     if [(c[1], c[0]) for c in cells] != sorted((c[1], c[0]) for c in cells):
         raise SystemExit(f"{path}: the cells not sorted by row and column")
+    # (PACE2, B3) before the cells, SD_CAP pairs: each slot's cells' range for the redraw walk, its first cell and
+    # its end (msx/solids.asm sdf_rng; 0, 0: none, the slots past the map's objects too). The check: no cell outside
+    # a range passes sdf1's test for that slot (k1 or k2 equal to it), so the walk copies the same cells
+    keys = [(cb[12 * k + 2], cb[12 * k + 3]) for k in range(len(cells))]     # (k1, k2 as the ROM holds them)
+    rng = bytearray()
+    for o in range(SD_CAP):
+        mine = [k for k, kk in enumerate(keys) if o in kk]
+        first, end = (mine[0], mine[-1] + 1) if mine else (0, 0)
+        bad = [k for k, kk in enumerate(keys) if o in kk and not first <= k < end]
+        if bad or end > 255:
+            raise SystemExit(f"{path}: object {o}'s cells {bad} outside its range {first}-{end}")
+        rng += bytes([first, end])
     FF_MAPS[path] = ffs
     FF_CELLS[path] = ffc
-    return bytes(out + bytes(rix))
+    return bytes(out + rng + cb + bytes(rix))
 
 
 FF_MAPS: dict = {}                              # (F10b) solids_blob's fixed fighters by .solids file
