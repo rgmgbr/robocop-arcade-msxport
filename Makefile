@@ -222,10 +222,14 @@ M27MAPS ?= 2,4,3,5
 EN2MAPS ?= $(M27MAPS)
 EN2BLOB ?= $(BUILD)/conv/m27/enemies2.bin
 comma := ,
+# (R12, docs/ROM_ROOM_PLAN.md A1) the blobs' order is their banks' (tools/mkrom.py: a blob never takes a bank whose
+# low 6 bits are 3Fh, so one that would straddle bank 191 or 255 starts past it and leaves a hole): blobs of 5
+# banks or fewer go before any blob that would straddle 191 or 255. TK27 (2) and VAN27 (3) fill 186-190, which BK27
+# left empty when it came first; the far banks go last
 M27BLOBS = --m27 $(M27MAPS) --blobhi SPD=$(M27)/robocop_delta.bin --blobhi FL27=$(M27)/field.bin \
 		--blobhi FL28=$(M27)/field8.bin --blobhi BM27=$(M27)/boom.bin --blobhi GN27=$(M27)/gren.bin \
-		--blobhi BK27=$(M27)/bike.bin --blobhi TK27=$(M27)/taker.bin \
-		--blobhi DF27=$(M27)/drum.bin --blobhi VAN27=$(M27)/van.bin --blobhi BS4=$(M27)/boss4.bin
+		--blobhi TK27=$(M27)/taker.bin --blobhi VAN27=$(M27)/van.bin \
+		--blobhi DF27=$(M27)/drum.bin --blobhi BK27=$(M27)/bike.bin --blobhi BS4=$(M27)/boss4.bin
 # each map's spawn list (tools/spawnlist.py: map 1's the blob SPN, the others' build/rom/spawn<N>.bin), one
 # recipe line a map (tools/labrom.sh reads them one by one); mkrom refuses a list in an older format
 define SPAWN_MAP
