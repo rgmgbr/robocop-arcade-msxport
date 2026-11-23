@@ -16,7 +16,7 @@ MAXSECONDS ?= 120
 IMG := $(BUILD)/arcade
 
 .PHONY: ending look67 look67robots look67props look67ending look67scenery set verify info snap map load scene profile frame stagepal bonus msxbonus mapinfo proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike mark rom lab lab6 dasm images seeds test clean film mame walk walk2
-.PHONY: ed25 missile26 m27magnet m27 m27pal m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27w3 m27drum m27van m27level m27rifle
+.PHONY: ed25 boss5 missile26 m27magnet m27 m27pal m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27w3 m27drum m27van m27level m27rifle
 
 # A stage's joined play field for the MSX (tools/msxlevel.py; build/conv/stage<N>.til/.map/.pal/.png):
 # SCREEN 5 tiles, map and the joint palette (RoboCop at 1-7), in robocop2's formats.
@@ -276,7 +276,7 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx fron
 		--blob GN=$(BUILD)/conv/gren.bin \
 		--blob BIKE=$(BUILD)/conv/bike.bin \
 		--blob SPN=$(BUILD)/rom/spawn1.bin \
-		--ram2 msx/ram2.asm --ramx msx/ramx.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --far msx/far4.asm --far msx/far5.asm --far msx/far6.asm --far msx/far7.asm --far msx/far8.asm --far msx/far9.asm --far msx/far10.asm --far msx/far11.asm --far msx/far12.asm --far msx/far13.asm --far msx/far14.asm --far msx/far15.asm --far msx/far16.asm --far msx/far17.asm --far msx/far18.asm --far msx/far19.asm --far - --far - --far msx/far22.asm --far msx/far23.asm --far msx/far24.asm --far msx/far25.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
+		--ram2 msx/ram2.asm --ramx msx/ramx.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --far msx/far4.asm --far msx/far5.asm --far msx/far6.asm --far msx/far7.asm --far msx/far8.asm --far msx/far9.asm --far msx/far10.asm --far msx/far11.asm --far msx/far12.asm --far msx/far13.asm --far msx/far14.asm --far msx/far15.asm --far msx/far16.asm --far msx/far17.asm --far msx/far18.asm --far msx/far19.asm --far - --far - --far msx/far22.asm --far msx/far23.asm --far msx/far24.asm --far msx/far25.asm --far msx/far26.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
 		--blobhi TITLE=$(BUILD)/conv/title.bin --blobhi STORY=$(BUILD)/conv/story.bin \
 		--blobhi BPP=$(BUILD)/conv/bp_pic.bin --blobhi BPD=$(BUILD)/conv/bp_data.bin \
 		--blobhi FILM1=$(BUILD)/conv/film1.bin --blobhi FILM2=$(BUILD)/conv/film2.bin \
@@ -384,6 +384,13 @@ field: images
 ed209: images
 	$(VPYTHON) -I tools/msxed209.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/frame/frame_pal.bin \
 		$(BUILD)/mame/frame/frame_palx.bin $(BUILD)/conv/stage1.pal $(BUILD)/conv
+
+# Map 5's boss $2D (tools/msxboss5.py; F10d): $(M27)/boss5.bin (the blob BS5: the right facing's 8 bodies at 80 %, the
+# left mirrored while loading), boss5.inc, boss5_tab.inc, boss5.npz and a sheet; the preview with BOSS5_PREVIEW=PNG
+# (walk1's snapshots beside it). Not in the ROM yet: its picture's job is F10d2's (msx/far26.asm)
+BOSS5_SNAP ?= $(BUILD)/dossier/F10_map5/walk1/snap
+boss5: images
+	$(VPYTHON) -I tools/msxboss5.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame $(M27) $(if $(BOSS5_PREVIEW),--preview $(BOSS5_PREVIEW) --snap $(BOSS5_SNAP)/t00800.png$(comma)$(BOSS5_SNAP)/t01000.png)
 
 # Map 7's ED-209 with a missile pod ($25, tools/msxed25.py; F12b0): build/conv/ed25.bin (the blob ED7: one facing's
 # 15 cells, the other mirrored while loading), ed25.inc, ed25_tab.inc, ed25.npz and a sheet (map 1's ED-209 first:
