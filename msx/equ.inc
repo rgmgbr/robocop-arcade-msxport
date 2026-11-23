@@ -208,6 +208,8 @@ pm_band16: equ FAR_AT+6
 pm_bmc16:  equ FAR_AT+9        ;   (F7t3e) a band into the crates' explosion's cache, its job step back
 pm_bmr16:  equ FAR_AT+12
 edt16:     equ FAR_AT+15       ;   (F7t3g) msx/ed209.asm x_ed_tick's first steps, the explosion before the grenades
+pm_bmo16:  equ FAR_AT+18       ;   (F7t3h) the explosion's picture over a press's band
+bmq16:     equ FAR_AT+21       ;   (F7t3h) msx/boom.asm bm_tick's request: not while a grenade's end is pending
 mg_tick:   equ FAR_AT          ; msx/far14.asm's (FAR14_BANK, F7t1e): map 4's magnets (msx/magnet.asm; lab 85 only)
 pc_mask:   equ FAR_AT          ; msx/far7.asm's (FAR7_BANK, F5's b5): map 2's scenery pieces (msx/pieces.asm):
 pc_init:   equ FAR_AT+3        ;   (main's picture) the masks of the set being written; (x_game_init) none held;

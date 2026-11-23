@@ -673,8 +673,50 @@ x_pm_bmc16:                     ; (F7t3e, from msx/pressvdp.asm pm_bmc) the band
         ld a,(ED_PH+2)          ; meets its box (msx/boom.asm: the cache at BM_CX of BM_Y, the box at bm_x, bm_y), so
         or a                    ; that its pictures over the cache, and the cache put back at its end, hold the press:
         ret z                   ; C with cmd_p's LMMM set but its command (NC: none)
-        ld a,(PMB)              ; the lines: the band's first page line - the box's
-        ld hl,ED_PH+5
+        call pm_bmbox
+        ret nc
+        ld hl,PM_BMS
+        set 7,(hl)
+        scf
+        ret
+x_pm_bmo16:                     ; (F7t3h, from msx/pressvdp.asm pm_bmo) the explosion's picture on the pages (bm_df 1-6)
+        ld a,(ED_PH+2)          ; over the band in the scratch where they meet, after the band went into its cache
+        cp 2                    ; (pm_bmc) and before the band goes onto the pages: a press's job no longer takes the
+        jp nz,pbc_no            ; explosion off the pages until its end (F7t3g's 293 px: press 0's gone job, 5 ticks
+        ld a,(ED_PH+9)          ; over the kill's explosion on the HB-F1XDJ). C with cmd_p's LMMM set but its command
+        dec a                   ; (TIMP): from the picture's part to the scratch
+        cp 6
+        jp nc,pbc_no
+        push af
+        call pm_bmbox
+        pop bc                  ; (B = bm_df - 1; F as pm_bmbox left it)
+        ret nc
+        ld a,(cmd_p+4)          ; (the cache's x: BM_CX + the box's column; the picture's: (bm_df - 1) * BM_W + it)
+        sub BM_CX
+        ld c,a
+        ld a,b
+        or a
+        ld a,0
+        jr z,pbo2
+pbo1:
+        add a,BM_W
+        djnz pbo1
+pbo2:
+        add a,c
+        ld b,a
+        ld a,(cmd_p)            ; (DX: the scratch's x)
+        ld (cmd_p+4),a
+        ld a,b
+        ld (cmd_p),a
+        ld hl,(cmd_p+2)         ; (SY <-> DY: the picture and the cache share BM_Y's lines)
+        ld de,(cmd_p+6)
+        ld (cmd_p+2),de
+        ld (cmd_p+6),hl
+        scf
+        ret
+pm_bmbox:                       ; (F7t3h: x_pm_bmc16's) C when the band meets the explosion's box: cmd_p's SX, SY (the
+        ld a,(PMB)              ; scratch), DX, DY (the cache), NX, NY. The lines: the band's first page line -
+        ld hl,ED_PH+5           ; the box's
         sub (hl)
         ld c,a
         ld a,(PMB+2)
@@ -742,8 +784,6 @@ x_pm_bmc16:                     ; (F7t3e, from msx/pressvdp.asm pm_bmc) the band
         add a,PM_SX
         add a,h
         ld (cmd_p),a            ; SX
-        ld hl,PM_BMS
-        set 7,(hl)
         scf
         ret
 pbc_no:
