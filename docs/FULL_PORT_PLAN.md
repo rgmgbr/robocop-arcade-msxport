@@ -6744,3 +6744,9 @@ tool uses. The branch is f10c, at 872cf97 (in its clone; bundle build/archive/m2
 - **The room:** fixed code −70 B, FAR23 +264.
 - **F10c2 launched:** the sprite lines, options (b) and (c) built and measured, and $0F.
 - **The previews:** build/msx/ROBOCOP_ARCADE_map5_1c_preview.png and _flame_preview.png.
+
+**The user's decisions (2026-11-23):** "o mapa 5 já está lerdo demais. vamos deixar dois por vez".
+- **Map 5's troopers ($08):** two at a time, option (b). F10c2 was told: (b) is the default, (c) is not built, and
+  (b)'s cost is to be kept as low as possible.
+- **Map 5 is too slow:** a second read-only pace design was launched for shared-code speedups that help every map (the
+  hot fixed routines, the fighters' cell ranges, the shells, the troopers). No fidelity cut.
