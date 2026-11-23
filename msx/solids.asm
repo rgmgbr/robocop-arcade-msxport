@@ -1402,29 +1402,22 @@ sft_t:
         ld d,(hl)
         ret
 sft_ff:                         ; (F10b) a fixed fighter's cell (msx/ramx.asm sd_hook's rule): its state on the pages
-        and 03Fh                ; (FF_SH) or in the map's words (FF_MP, DE 0) (F10b2: the two interleaved)
-        add a,a
+        and 03Fh                ; (FF_SH) or in the map's words (FF_MP, DE 0) (F10b2: the two interleaved; F10b3: 6
+        add a,a                 ; bytes less, FAR6's room: FF_MP's pair lies in one page, msx/ram.inc checks)
+        add a,FF_MP&255
         ld c,a
-        ld b,0
         ld a,d
         or e
-        ld de,FF_MP
         jr z,sff1
-        inc de                  ; (FF_SH)
+        inc c                   ; (FF_SH)
 sff1:
-        ex de,hl
+        ld b,FF_MP/256
+        ld a,(bc)
+        push hl
+        ld bc,4
         add hl,bc
-        ld a,(hl)
-        ex de,hl
-        inc hl
-        inc hl
-        inc hl
-        inc hl
         sub (hl)
-        dec hl
-        dec hl
-        dec hl
-        dec hl
+        pop hl
         jr z,sft_bg
         jr c,sft_bg
         dec a
