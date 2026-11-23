@@ -6829,3 +6829,59 @@ tool uses.
   - make test: 152 OK.
 - **test125's candidate:** build/cr1/candidate, 8626537b… with its cheat twin 714faec3…. Its notes are being drafted
   and checked by a workflow.
+
+**The crash's review, and LINT1 launched (2026-11-23, the main thread).** The read-only hunt
+(build/archive/m2/int/cr1_suspects.json) confirmed CR1's cause on its own.
+- **Without the cheat:** a death in the grip leaves CL_G set into his new life, which reaches o13_free as well.
+- **A remaining risk (I):** the escape depends on the blocks' order.
+- **The bank rule:** code in one far bank must never call a tyx-ending fixed routine directly.
+- **LINT1 launched:**
+  - tools/banklint.py, run in make test, with CR1's old line as its negative control;
+  - fixes for any other hits;
+  - the clamps' block order.
+
+**F10d2 ENDED in part, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f10/f10d2.md; about
+135 tool uses. The branch is f10d2, at 9e5c19a (fetched into MAIN).
+- **The boss's logic in the game, dormant behind lab 83:**
+  - the boss point, the locks, the tune at T + 63;
+  - the spawn, the bar, the hits;
+  - the kill (4,000 points), the 32 explosions, the clear 123 ticks after it, as in walk1.
+- **Entry 10 = 021** covers 0.05 % of the arena.
+- **The second green (13 = 132) is rejected** by the main thread: it would turn every trooper's dark shading green (dE
+  54).
+- **Not done:** the picture, $2D's own boxes, and the explosions' sounds (2 of 32 sounded).
+- **Not merged:** it predates main's CR1/INT9 merge.
+- **F10d3 launched:** the picture, the boxes, the sounds, live in the product, and the checks.
+
+**test125 SENT (2026-11-23, the main thread).** The files are build/msx/ROBOCOP_ARCADE_test125.ROM (8626537b…), its
+_cheat.ROM (714faec3…) and .txt. The build is CR1's a1587ef (main 19499cd).
+- **The notes** were drafted and checked by a workflow (build/archive/m2/int/test125_notes_workflow.json). The skeptic
+  fixed map 5's pace baseline: against test124 it is −10 % over 38 s.
+- **New:**
+  - map 3's crane boss with its chain;
+  - map 5's turrets and spikes;
+  - the clamps' fix;
+  - the packed pictures, with the same black time.
+- **Asked of the user:** a bonus round's start on the Hotbit (VRAM writes during the HMMV clear, which openMSX does not
+  model).
+- **Known pace issues for the pace step:**
+  - map 5's freezes on the MSX2: 27 in 38 s, against 10;
+  - map 3 on the C-BIOS MSX2+: −8 %, with 40 freezes against 15.
+
+**The second pace plan, and PACE1 launched (2026-11-23, the main thread).** A read-only workflow ran: two designers
+(the shared fixed code; map 5's own costs) and a skeptical judge. The plan is build/archive/m2/f10/map5_pace_plan2.md.
+- **Six cuts accepted:**
+  1. the PCM line events' fast path (every map, while effects play);
+  2. shot_hit's x prefilter, bundled with cuts 3-5 (net −4 to −7 fixed bytes);
+  3. sd_meet's fast exits, with the pv_ly1 guard;
+  4. tc_load's R#14 once a tile, and the music walk;
+  5. FAR23's loops;
+  6. B3, each object's cell range.
+  Cut 7, the troopers' prefilters, goes with F10c3.
+- **Rejected:** the cell copies without item D's record (a shell could vanish for a frame).
+- **The expected result:** +4.5 to 7 % on every map's shared work.
+  - Map 5 would come within 0-9 % of its old pace without its fighters.
+  - The crowd would run 13.3-15.3 ticks a second, against the arcade's own 14-15 there.
+  - Two troopers at once add 4-7 ms more. That needs the sprite pipeline (budget.asm, the uploads) and the bank
+    switching (1.7 ms a tick).
+- **PACE1 launched:** the six cuts, each verified, with a pace table against main.
