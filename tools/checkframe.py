@@ -1825,6 +1825,10 @@ def main(argv: list[str]) -> int:
             and rd_d[lab["vf_on"] - 0xD000] and rd_d[lab["ED_PH"] - 0xD000] < 3:   # the pages on to the clear, ED_PH 3)
         e = [int(v) for v in np.load(crz)["e10"]]
         want[20:22] = grade_pal(bytes((e[0] << 4 | e[2], e[1])), g)
+    if want is not None and rd_d and ram_b("st_map") == 5 and rd_d[lab["ED_PH"] - 0xD000] == 2:
+        # (F10d3) map 5's boss: entry 10 the fight's dark green 021 from T + 63 (ED_PH 2) to the clear (ED_PH 3,
+        # the map's own again): msx/boss5.asm b5_e10 through b5_pal, PAL_RAM's grades
+        want[20:22] = grade_pal(b"\x01\x02", g)
     pal_bad = want is None or bytes(pal) != bytes(want)
     pal_note = f", palette {'NOT ' if pal_bad else ''}grade {g + 1}"
     reg_bad = list(dict.fromkeys(pic_bad))  # (registers whose effect no pixel of the dump may show: the
