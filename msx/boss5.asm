@@ -973,7 +973,8 @@ b5_tch:                         ; its touch by frame group ($D196, $D1B0, $D1CA,
 ; 128-223, x 32-255) from the tile cache into the free page (b5_tile), its x B5_BAND_X-255 of lines B5_TOP-223 copied to
 ; page 2's lines B5_BAND_L on (b5_home); every tile slot of page 2's rows 4-15 held empty (b5_hold: the band and the
 ; strips live there); the page shown copied onto the other one (lines 34-233) and the two pages on (vf_on).
-; The bodies (tools/msxboss5.py: BS5's strips of 8 lines and their homes, boss5_tab.inc): one facing's 8 in VRAM, a
+; The bodies (tools/msxboss5.py: BS5's strips of 8 lines and their homes in page 2 and pages 0-1's lines 0-31 and
+; 246-253, never the HUD's 234-245; boss5_tab.inc): one facing's 8 in VRAM, a
 ; turn's body loaded first (b5_ldr: B5_CHUNK bytes a tick, the left facing a line read backwards with its nibbles
 ; swapped); a picture waits while its body is not in VRAM (the page shown keeps the last one).
 ; The picture (b5_want, then its job b5_feed): the union of its box on both pages and the new one (lines B5_TOP-223:
@@ -1881,24 +1882,27 @@ vf_hp:                          ; A = the hidden page
         ld a,(d_page)
         xor 1
         ret
-b5_fp:                          ; A = the set-up's free page: the V9958's 1 (the ring's half not shown), the V9938's
-        ld a,(is9958)           ; not shown
+b5_fp:                          ; A = the set-up's free page: the V9958's ring half not shown (the camera at 1280:
+        ld a,(is9958)           ; page 0, msx/crane.asm vn_fp), the V9938's page not shown
         or a
-        ld a,1
-        ret nz
-        jr vf_hp
+        jr z,vf_hp
+        ld a,(cam_x+1)
+        cpl
+        and 1
+        ret
 
 b5_sjob:                        ; A = ex_job, 20 on: the set-up's steps
         cp 21
         jp c,b5_tile
         jp z,b5_home
-        ld a,(is9958)           ; (22) the page shown onto the other one (lines 34-233), then the two pages on
-        or a
-        jr z,bp1
-        xor a
-        ld (d_page),a
+        ld a,(is9958)           ; (22) the page shown onto the other one (lines 34-233), then the two pages on: the
+        or a                    ; V9958's ring half shown at d_base the camera's x (msx/crane.asm vq_pages: page 1
+        jr z,bp1                ; at the camera's 1280, R#26 32)
         ld hl,(cam_x)
         ld (d_base),hl
+        ld a,h
+        and 1
+        ld (d_page),a
 bp1:
         xor a
         ld (b_state),a

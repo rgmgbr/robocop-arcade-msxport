@@ -58,9 +58,10 @@ GREEN = (10, "021")     # (entry, RGB) written at the boss point
 STRIP = 8
 # (F10d3) the strips' VRAM homes from the boss set-up on (msx/boss5.asm): shelves of STRIP lines (page x, VRAM line,
 # width). Page 2's lines 576-669 hold the band (x B5_BAND_X-255, the view's lines 130-223) and, left of it, x 0-43;
-# its lines 670-765; pages 0 and 1's lines 0-31 and 234-249, which the play field (R#23 34, lines 34-233) never shows
+# its lines 670-765; pages 0 and 1's lines 0-31 and 246-253, which the display (R#23 34: the play field's lines 34-233,
+# the HUD's 234-245) never shows
 HOMES5 = ([(0, 576 + STRIP * i, 44) for i in range(11)] + [(0, 670 + STRIP * i, 256) for i in range(12)]
-          + [(0, 256 * p + l, 256) for p in (0, 1) for l in (0, 8, 16, 24, 234, 242)])
+          + [(0, 256 * p + l, 256) for p in (0, 1) for l in (0, 8, 16, 24, 246)])
 
 
 def cut_strips(bodies, sets):
