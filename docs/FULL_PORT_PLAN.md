@@ -7049,3 +7049,20 @@ The user finds maps 3 and 4 far too slow on the MSX2 and the MSX2+; the turbo R 
   - replace the PCM;
   - caps the user chooses in play, each one measured: map 4's magnets (−19 % on their stretch), scenery animations at
     half rate, fewer explosions at once, and fewer enemies at once in the heaviest stretches.
+
+### INT10 merged and test126 sent (2026-11-23)
+- **The gate against ref_int9:** 23 PASS, 4 FAIL, 3 PARTED, all explained (build/archive/m2/int/int10.md).
+  - Every picture is exact, and the front is the same byte for byte.
+  - test125's code, run on the same harness, passes every row that fails here.
+  - The FAILs are timed walks that take other courses at the new pace, and the cheat chain's sampler race.
+  - ref_int10 is the new reference (b1662c1).
+- **The boss fight:** 478 of 478 pictures exact, sprlines PASS, no hang. After the clear come the ending, then the
+  title. A fight tick takes 70.6 ms, against 79.5 ms on the walk. F10d6's "1.92 times" was a measurement artifact.
+- **test126:** badcb24b… (the cheat twin b9270265…), sent with its notes (build/msx/ROBOCOP_ARCADE_test126.txt).
+- **The spend:** INT10 cost 3.0 W.
+- **A correction to the speed entry above:**
+  - Its shares assume the arcade's 28.7 ticks a second everywhere, but the arcade itself slows down in heavy scenes. On
+    map 5's m5t and m5j stretches it runs 14-15 a second (F10c2).
+  - The true share of each stretch needs the arcade's own rate there, from its records. That is the speed step's first
+    measurement.
+- **Next:** F10c3, map 5's troopers two at a time.

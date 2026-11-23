@@ -88,8 +88,8 @@ for one meter reading a day to recalibrate.
   which lane you hold. Call `msx_local_shutdown`, then `release LABEL --lane <a|b>`.
 
 ## 4. Where things stand
-- **main:** 830fb8a or later (PACE2 and map 5's boss merged). The last test build sent is test125 (8626537b…; notes in
-  build/msx/ROBOCOP_ARCADE_test125.txt).
+- **main:** 6402b6f or later (PACE2, map 5's boss and INT10 merged). The last test build sent is test126 (badcb24b…; notes in
+  build/msx/ROBOCOP_ARCADE_test126.txt).
 - **Merged:**
   - maps 1-4, with map 4's presses, crate and rollers;
   - map 3: its street types, slabs, clamps, and the crane boss with its chain;
@@ -120,9 +120,9 @@ for one meter reading a day to recalibrate.
   - the ITEM sign's bottom row giving way.
 
 ## 5. The next steps, in order
-1. **INT10:** the integration gate and test126 (map 5's boss, PACE2's speed).
-2. **F10c3:** the troopers two at a time (a third sprite slot), map 5's $1C robot and the flamethrower's flame
-   picture. Map 5 is finished before map 6.
+1. **F10c3:** map 5's troopers two at a time (a third sprite slot), on today's main, with f10c and f10c2 merged.
+2. **F10c4-F10c5:** map 5's $1C robot, the rifle sniper and the flamethrower's flame picture. Map 5 is finished
+   before map 6.
 3. **M6a5,** then map 6's other types (M6b), behind M6_ON until map 6 is whole.
 4. **LOOK1:** previews for the side shot and the chainsaw thug, then the user's choice, then the fix.
 5. **Map 7:** F12a (into the ROM), F12b, F12c, F12d.
