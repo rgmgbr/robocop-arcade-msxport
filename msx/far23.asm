@@ -223,52 +223,84 @@ ffp0:
         djnz ffp0
         pop bc
         pop hl
-ffp1:
-        ld ix,FF_S
-        ld de,FF_MP
-        ld c,0                  ; C: a job wanted
+ffp1:                           ; (F10b3) the fast path, a fighter whose picture is the pages': ~90 T (was ~225, map
+        ld c,0                  ; 5's 13 fighters every tick)
+        push hl                 ; (the map's first record)
+        ld de,FF_MP+1           ; DE -> its FF_SH (FF_MP's pairs lie in one page: msx/ram.inc)
+        ld hl,FF_S+FS_FR        ; HL -> its picture wanted
 ffp2:
-        push bc
-        push hl
-        ld h,d                  ; (HL -> its FF_SH)
-        ld l,e
-        inc l
-        ld a,(ix+FS_FR)
+        ld a,(de)
         cp (hl)
-        jr z,ffp_n
-        ld (de),a               ; the map's words take it at once
-        ld b,a
-        ex (sp),hl
+        jr nz,ffp_ch
+ffp_nx:
+        inc e
+        inc e
+        ld a,FF_LEN
+        add a,l
+        ld l,a
+        adc a,h
+        sub l
+        ld h,a
+        djnz ffp2
+        pop hl
+        jr ffp_rq
+ffp_ch:                         ; a picture wanted that differs from the pages': its record (by its index), then
+        push bc                 ; off every page FF_MP and FF_SH take it at once, else FF_MP when none of its cells
+        push de                 ; that change meets a box the VDP drew (ff_meet), and the job is asked
         push hl
-        push de
+        ld b,(hl)               ; B = the state wanted
+        ld a,e
+        sub (FF_MP+1)&255
+        rrca                    ; A = its index
+        ld hl,6
+        add hl,sp
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ex de,hl                ; HL -> the first record
+        ld de,FR_LEN
+        inc a
+ffc1:
+        dec a
+        jr z,ffc2
+        add hl,de
+        jr ffc1
+ffc2:
+        ld (FF_REC),hl
         ld de,FR_COL
         add hl,de
         ld e,(hl)               ; its column
         call ff_far
+        pop hl
         pop de
+        jr nz,ffc_off
+        push de
+        push hl
+        push bc
+        dec e                   ; (DE -> its FF_MP)
+        ld hl,(FF_REC)
+        call ff_meet
+        pop bc
         pop hl
-        ex (sp),hl
-        jr z,ffp_on
-        ld (hl),b               ; off every page: the pages' state taken at once
-        jr ffp_n
-ffp_on:
-        pop hl
+        pop de
+        jr nz,ffc_n             ; (met: it waits, alone)
+        dec e
+        ld a,b
+        ld (de),a               ; FF_MP: the map's words take it at once, the job copies its cells
+        inc e
         pop bc
         ld c,1
-        push bc
-        push hl
-ffp_n:
-        pop hl
-        ld bc,FR_LEN
-        add hl,bc
-        inc de
-        inc de
-        push de
-        ld de,FF_LEN
-        add ix,de
-        pop de
+        jr ffp_nx
+ffc_off:
+        ld a,b
+        ld (de),a               ; off every page: the pages' state and the map's words take it at once
+        dec e
+        ld (de),a
+        inc e
+ffc_n:
         pop bc
-        djnz ffp2
+        jr ffp_nx
+ffp_rq:
         ld a,c
         or a
         ret z
@@ -280,6 +312,62 @@ ffp_n:
         ld (cr_jk),a
         xor a
         ld (cr_jc),a
+        ret
+
+ff_meet:                        ; (F10b3) HL -> a record, B = the state wanted, DE -> its FF_MP (FF_SH next): NZ when
+        inc de                  ; a cell that changes (place j below the larger of the two states: the turret's one, a
+        ld a,(de)               ; spike's up to 5) meets a box the VDP drew (msx/far10.asm sd_meet, through f10c: a
+        cp b                    ; grenade's, the mover's, an explosion's, a projectile's), Z when none does (BC, DE,
+        jr nc,fme1              ; HL spent; IX kept). The job's dry pass held every fighter's cells till such a box
+        ld a,b                  ; had gone, and walked the solids' cells again each VBL meanwhile (a4/b1: a grenade
+fme1:                           ; on a spike's column held the job 3.2 s on the Expert; map 5's ticks)
+        ld b,a                  ; B = the places that change
+        ld c,1                  ; C = its cells (tools/levelprops.py FIGHTER_CELLS: $1F 1, $17 5)
+        ld a,(hl)
+        cp 01Fh
+        jr z,fme2
+        ld c,5
+fme2:
+        ld a,b
+        cp c
+        jr c,fme3
+        ld b,c
+fme3:
+        ld a,b
+        or a
+        ret z
+        ld de,FR_COL
+        add hl,de
+        ld a,(hl)               ; its column: the cells' strip (sdf_mine's: map x, 16, column)
+        ld (cr_strip+3),a
+        ld e,a
+        ld d,0
+        ex de,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld (cr_strip),hl
+        ex de,hl
+        ld a,16
+        ld (cr_strip+2),a
+        inc hl
+        ld a,(hl)               ; its top row + its cells - 1: place 0's row
+        add a,c
+        dec a
+fme4:
+        ld (cr_row),a
+        push bc
+        push ix
+        ld a,mt10&255
+        call f10c
+        pop ix
+        pop bc
+        ret nz
+        ld a,(cr_row)
+        dec a
+        djnz fme4
+        xor a
         ret
 
 ff_far:                         ; E = a column: NZ when it lies over 17 columns left of the screen or over 33 right of
