@@ -102,8 +102,8 @@ for one meter reading a day to recalibrate.
     A fight tick takes 1.92 times a walk tick on the Expert (161.6 against 84.1 ms).
 - **In progress,** each on a branch. Clones live in the session's scratchpad; when a branch is not in the repo, its
   bundle is under build/archive/m2/**/*.bundle (`git fetch <bundle> <branch>:<branch>`).
-  - **Map 5's flamethrower, $0F and troopers:** bundles f10c and f10c2. The user chose two troopers at a time, which
-    needs a third sprite slot.
+  - **Map 5's flamethrower, $0F and troopers:** bundles f10c and f10c2. The troopers come one at a time (the user's
+    choice, 2026-11-23: a third sprite slot has no room in the pattern table).
   - **Map 6:** bundle m6a4. The robots' logic is exact but dormant; the cages' lag is 3.96 lines against a target of 3.
     Next (M6a5): the robots' own colour sets, an M6_ON flag, the cages' band job.
   - **Map 7:** $25/$26's logic is merged, dormant. Map 7 is not in the ROM yet (F12a).
@@ -120,7 +120,7 @@ for one meter reading a day to recalibrate.
   - the ITEM sign's bottom row giving way.
 
 ## 5. The next steps, in order
-1. **F10c3:** map 5's troopers two at a time (a third sprite slot), on today's main, with f10c and f10c2 merged.
+1. **F10c4:** f10c and f10c2 merged into today's main without breaking the boss arena; the troopers one at a time.
 2. **F10c4-F10c5:** map 5's $1C robot, the rifle sniper and the flamethrower's flame picture. Map 5 is finished
    before map 6.
 3. **M6a5,** then map 6's other types (M6b), behind M6_ON until map 6 is whole.
@@ -128,7 +128,7 @@ for one meter reading a day to recalibrate.
 5. **Map 7:** F12a (into the ROM), F12b, F12c, F12d.
 6. **Map 4:** the fireball, and several explosions at once.
 7. **The MSX2/MSX2+ speed,** after the whole port (the user's order, 2026-11-23): see FULL_PORT_PLAN's entry of that
-   day for the diagnosis and the proposals.
+   day for the diagnosis and the proposals. Also two troopers at once on map 5, with a dynamic pattern scheme.
 8. **An integration gate,** then the next test build with notes, then the release, on the user's order.
 
 Each step has a brief (build/archive/m2/<area>/BRIEF_<step>.md) with its order, checks and budget, a report beside
