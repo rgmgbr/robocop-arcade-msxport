@@ -6538,3 +6538,60 @@ VDP) and a skeptical judge who read the code. The plan is build/archive/m2/f10/m
   - Main's map 5 lacks the arcade's 13 turrets and spikes, so its pace is not a faithful baseline.
   - What remains is the faithful work itself. Cutting it (half-rate fighters, fewer shells) is off the table.
 - **F10b4 launched:** merge main into f10b3, the five cuts measured one by one, the checks, ready to merge.
+
+**F12b0 MERGED (622068e, 2026-11-23, the main thread).** The report is build/archive/m2/f12/f12b0.md; about 88 tool
+uses.
+- **Map 7's ED-209 with the missile pod ($25):**
+  - blob ED7: 32,034 B in 4 banks, at 80 %, one facing mirrored at load, with its own gun cells;
+  - the logic in FAR22 (1,210 B).
+- **The homing missile ($26):** 3,072 B of 2-layer sprites, 9 directions x 2 flames plus the launch flash.
+- **The model, tools/ed25sim.py, matches MAME exactly:**
+  - $25's walk over 3,571 and 602 ticks;
+  - every gun, stomp, missile and lob sound;
+  - the missiles' track;
+  - the death.
+- **Not run:** map 7 is not in MAPS yet.
+- **Look questions:**
+  - map 7's palette turns $25's blue-grey to teal (3.9 % of its pixels);
+  - the missile's flame loses its yellow and white.
+  The main thread proposes that a scenery entry of map 7's palette gives way to a yellow (characters first). A preview
+  comes first, in F12a.
+- **The previews:** build/msx/ROBOCOP_ARCADE_map7_*_preview.png. The upload to the user failed (network); they are
+  in build/msx.
+
+**F8c5 ENDED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f8/f8c5.md; about 130 tool
+uses. The branch is f8c5, at 9e47b6c.
+- **The crane's chain in sprites:** one sprite a link, in the ITEM marker's rows, with at most two on a line.
+  - The links match draw_14's formula in 611 dumps on three machines.
+  - The flip happens just before the sprite set shows, so the links and the ball change together.
+  - checkframe and sprlines model the chain, and sprlines passes on 919 dumps.
+- **The pictures:**
+  - the HB-F1XDJ, the FS-A1GT and the Expert at idle are 184 of 184;
+  - in the Expert's fight, 6 of 367 fail with a green block. Item D's projectile is the suspect.
+- **The room:** FAR25 +569 B (786 free), FAR18 +35.
+- **F8c6 launched:** the green block, the steered course to the boss, the checks.
+
+**F10b4 ENDED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f10/f10b4.md; about 136 tool
+uses. The branch is f10b4, at d9d386c.
+- **The merge:** map 5's fighters are merged onto main. x_sd_init calls ff_init23, and FAR6 has 287 B free.
+- **The cuts:**
+  - kept: cut 1 (sd_meet's fast exits) and cut 2 (the fighters' job in FAR23);
+  - reverted: cut 3 (no measurable gain);
+  - not done: cuts 4 and 5.
+- **The pace on m5t,** ticks a second at 8 s / 24 s:
+
+  | Machine | Main | f10b4 | Loss |
+  |---|---|---|---|
+  | Expert | 22.25 / 16.54 | 20.88 / 14.79 | −6 / −11 % |
+  | HB-F1XDJ | 26.62 / 19.21 | 22.62 / 16.58 | −15 / −14 % |
+
+- **The pictures:** map 5's dense run is 189/189 exact on both machines, and cr_jk ends at 0.
+- **trram:** a bug let map 4's mask cancel map 3's on shared bytes; fixed.
+- **Open:**
+  - is there a mover on map 5 (cut 2's wait)?
+  - the stack depth;
+  - same logic on the head;
+  - the HB-F1XDJ's larger loss.
+- **Found:** test_stage1_frozen fails on main since R12. bike.bin's layout changed with the same bytes per set-facing,
+  and the digest was not updated.
+- **F10b5 launched:** the open checks, cuts 4 and 5, the HB-F1XDJ's gap, the digest.
