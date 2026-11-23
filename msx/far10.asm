@@ -2025,10 +2025,14 @@ xaf_off:
 ; its request to its end) or a projectile's that D drew (pv_slot, bit 15 of its x). Page lines compare modulo
 ; 256 (the vertical maps' rings): a false meet only delays a cell.
 sd_meet:
+        ld a,(st_map)           ; (F10b4) map 4 only: x_mv_meet says Z on the others (233 T of fx_far a test saved)
+        cp 4
+        jr nz,smt_m4
         ld a,FAR14_BANK         ; (F7t1f) under a magnet's picture drawn or its job (msx/magvdp.asm x_mv_meet)
         ld hl,mv_meet14
         call fx_far
         ret nz
+smt_m4:
         ld a,(ED_PH+6)          ; (ed_job, msx/ed209.asm) a job under way: its union (the explosion's: its box,
         cp 32                   ; below), whose background its cache may hold already
         jr c,smt0
@@ -2085,6 +2089,9 @@ smt1d:
         call smt_box
         ret nz
 smt2:
+        ld a,(pv_ly1)           ; (F10b4) no projectile's box drawn (msx/pvdp.asm pv_span's pv_ly1 0, run after each
+        or a                    ; slot's bit 15 set; a slot cleared leaves it high: the loop below, as before)
+        jr z,smt5
         ld ix,pv_slot           ; D's projectiles drawn by the VDP: map x (bit 15), first line, lines - 1 (bits 4-7)
         ld b,PV_N
 smt3:
@@ -2114,6 +2121,7 @@ smt4:
         ld de,4
         add ix,de
         djnz smt3
+smt5:
         ld a,FAR19_BANK         ; (F5x) the mover's box drawn, nothing else: Z, sd_mo 1 (msx/solids.asm sdf_free
         ld hl,mb19              ; puts the cell's part under it into the mover's cache, msx/mcell_far.asm)
         jp fx_far
