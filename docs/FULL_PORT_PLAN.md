@@ -6230,3 +6230,21 @@ uses. The branch is f5x, at 3f03307.
   fails the same way.
 - **F5x2 launched** to find it: old or new, its cause, the checks. A read-only review of F5x's diff and dumps runs
   beside it.
+
+**F8b6 ENDED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f8/f8b6.md; about 120 tool
+uses. The branch is f8b6, at c2f7e40.
+- **Where the branch lives:** only in F8b6's clone, because the push to MAIN's repository was refused by the
+  permission check. Its bundle is build/archive/m2/f8/f8b6.bundle.
+- **The clamps were checked in play against MAME and REA,** on the Expert and the HB-F1XDJ: the trigger, the closing
+  (118 ticks), the grip at his x -+16/21/28, the windows (-4 energy, or one won taken back), the escape after 96 ticks,
+  the death, the next life.
+- **Fixed:**
+  - main's x_sb_new (since 47c5abc) turned block 0 on for every new slab, because the LDIR left C at 0. A clamp pair
+    jumped to 0000h, and a second or third slab at once was never shown.
+  - the push now applies at his next tick (MAME);
+  - at his death the pair stands at his x -+54, with sound $0E.
+- **Same logic:** maps 1, 2, 4 and 5 pass on both machines.
+- **Open:** the left clamp's redraw lags one picture after the pair's jumps. Three pictures fail.
+- **A documented difference:** MAME's continue re-grips him for 35 ticks during its gun draw. The port has no gun draw
+  (the user's decision), so the clamps die at once.
+- **F8b7 launched** for the lag. F5x2 was told of the slab fault, a likely cause of its map 3 box.
