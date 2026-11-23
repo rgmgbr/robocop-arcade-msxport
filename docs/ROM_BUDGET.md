@@ -317,7 +317,7 @@ look/look.md): 148 -> 169 of 256 banks hold data (TAG=93 lab build l2).
 | SPD | 2 | RoboCop's delta, its records' banks rebased by mkrom for the place it got |
 | FL27, FL28 | 2 + 2 | the gunman's atlases, object palettes 10 and 8 (two blobs: each from a bank's start; their tails hold E1's strips) |
 | BM27, GN27 | 1 + 1 | the explosion, the grenade |
-| BK27 | 6 | the motorcycle's own conversion (the rider in olive: the option closest to the arcade's map 2; the recolour table's 0 banks left a grey rider) |
+| BK27 | 2 (6 until R12: three set-facings a bank since) | the motorcycle's own conversion (the rider in olive: the option closest to the arcade's map 2; the recolour table's 0 banks left a grey rider) |
 | map 2's scenery | 0 | 19 strips with the car (18 before) in E1's free slots (43 left) |
 | **In all** | **+21** | |
 
