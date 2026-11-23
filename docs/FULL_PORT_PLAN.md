@@ -6944,3 +6944,16 @@ tool uses. The branch is m6a4, at 5b601a7 (in its clone; bundle build/archive/m2
 - **The cages:** F2's late try started no job. The lag is still 3.96 on the Expert, against a target of 3.
 - **Map 6 merges only behind a product flag** (M6_ON 0) until it is finished.
 - **M6a5 launched:** the robots' sets, the flag, the cages' F3/77/df_meet.
+
+**The session's interruption (2026-11-23, about 13:30-13:50, the main thread).** Four steps stopped early when their
+session ended: F10d3, PACE2, M6a5 and LOOK1.
+- **Nothing was lost:** the clones and the scratch folders survived. PACE2's dead lock was cleared.
+- **What they had done:**
+  - F10d3 had committed the boss's picture and boxes, live (9e382cb). Its last lab run is 14 of 262 exact.
+  - PACE2 had run h2's dense checks: maps 3-5 exact, map 2's Expert 23/25.
+  - M6a5 and LOOK1 had not started.
+- **The second MCP server, msx-ai-b, is live:** lane b was checked by a boot. emulock now counts only the openMSX
+  program itself (efba6ab).
+- **docs/HANDOFF.md** was written: a handover with the rules, the state, the next steps and a starting prompt, so that
+  another assistant or a developer can continue the port.
+- **The four steps were relaunched** on the same clones, each with a "Resume" section in its brief.
