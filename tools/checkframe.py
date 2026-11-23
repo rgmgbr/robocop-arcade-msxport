@@ -368,6 +368,32 @@ def main(argv: list[str]) -> int:
             if vert and "dr0" in lab:
                 py0 = 16 * ram_b("dr0") + ((py0 - 16 * ram_b("dr0")) & 255)
             jk_pend = (bq0[2] | bq0[3] << 8, py0, bq0[5], bq0[6])
+    mv_cover = None
+    if sol_sh is not None and 0 < ram_b("cr_jk") <= len(sol[0]) and Path(prefix + ".ramf").exists() and "GNR" in lab:
+        # (INT8) the mover's own opaque pixels as drawn (its box's part of its picture, as pasted below) are no
+        # witnesses of a redrawn cell's tile: on e_m2 at 54.2 s, 56 of the taker's pixels against 8 voted the bar's cell
+        # (33,12) new while the only stage pixels that tell its two tiles apart (2, in his clear pixels) showed the old
+        # one, the cell 4 ticks into its wait for the mover's cache (msx/mcell_far.asm), within LAG_TICKS
+        mq = Path(prefix + ".ramf").read_bytes()[36:64]
+        mdx, mline, mdw, mdh, mdp, mdf = mq[2] | mq[3] << 8, mq[4], mq[5], mq[6], mq[7], mq[8] & 1
+        mkz = Path(F["bike"])
+        if "vm_cls" in lab and ram_b("vm_cls") == 2:
+            mkz = Path(F.get("taker") or Path(argv[3]).parent / "m27" / "taker.npz")
+        if mdx != 0xFFFF and mkz.exists() and f"p{mdp}_{mdf}" in np.load(mkz).files:
+            mpic = np.load(mkz)[f"p{mdp}_{mdf}"]
+            mpx = mq[9] | mq[10] << 8
+            if vert and "dr0" in lab:           # (box_line's map line, below)
+                mline = 16 * ram_b("dr0") + ((mline - 16 * ram_b("dr0")) & 255)
+            elif vert:
+                mline = VIEW_Y + ((mline - VIEW_Y) & 255)
+            mvt = ram_b("vm_dvt") if "vm_dvt" in lab else 0
+            mu0, mu1 = max(0, mdx - mpx), min(mpic.shape[1], mdx + mdw - mpx)
+            mpart = mpic[mvt:mvt + mdh, mu0:mu1] > 0
+            mn = max(0, min(mpart.shape[0], stage.shape[0] - mline))
+            mw = max(0, min(mpart.shape[1], stage.shape[1] - mpx - mu0))
+            if mn and mw:
+                mv_cover = np.zeros(stage.shape[:2], bool)
+                mv_cover[mline:mline + mn, mpx + mu0:mpx + mu0 + mw] = mpart[:mn, :mw]
     if sol_sh is not None and 0 < ram_b("cr_jk") <= len(sol[0]):
         jk = ram_b("cr_jk") - 1
         st_new = list(sol_sh)
@@ -408,6 +434,8 @@ def main(argv: list[str]) -> int:
                 if jk_pend:                     # (the box's part may be in the cache only: not a witness)
                     bx, by, bw, bh = jk_pend
                     m &= ~(((ys >= by) & (ys < by + bh))[:, None] & ((xs >= bx) & (xs < bx + bw))[None, :])
+                if mv_cover is not None:        # (INT8: the mover's own pixels vote for neither tile)
+                    m &= ~mv_cover[np.ix_(ys, xs)]
                 sh = shown_pf[sy][:, sx]
                 n_old = int(((rgb[s_old[np.ix_(ys, xs)]] == sh).all(-1) & m).sum())
                 n_new = int(((rgb[s_new[np.ix_(ys, xs)]] == sh).all(-1) & m).sum())
