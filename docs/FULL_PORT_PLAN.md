@@ -6165,3 +6165,54 @@ build/archive/m2/f10/f10b2.md; about 202 tool uses. The branch is f10b2.
   - the fighters' RAM is C080h-C0E0h (the row table's end), so it fits maps 5-7.
   - The pace stays 9-21 % under main; the cell copies and the turrets' shells cost most of it.
   - Pictures after the fix: 151 of 182 and 132 of 172, not yet analysed.
+
+**An old fault of map 2, found (2026-11-23, the main thread).** A read-only check of INT6's dumps found it; it has been
+there since test120 (ref_f7s3's e_m2 shows it too).
+- **What happens:** map 2's first dropping bar waits for ever on its cell at column 33, row 10, while the hostage
+  taker's VDP picture box covers it (sd_meet's mover clause).
+- **The player sees** the bar without its foot. Every other solid's job waits behind it, so a crate broken then would
+  stay whole (I).
+- **checkframe** leaves the redrawn object's cells unchecked (lines 966-970), so it passed.
+- **F5x launched** (build/archive/m2/f5/BRIEF_f5x.md):
+  - the cell goes into the mover's background cache instead of waiting;
+  - bars are redrawn in one burst;
+  - checkframe flags a drawn state that lags its logic.
+
+**INT7 MERGED, partly (2026-11-23, the main thread).** The report is build/archive/m2/int/int7.md; about 149 tool uses.
+- **Map 4's presses are in the game** (F7t3k's gate lift).
+- **The crush frames 434-440 were the checker's:** the game draws the explosion over a still grenade. checkframe now
+  does too, and the crush run is 175 of 175.
+- **Main's sd_meet fix** is in: map 3's solids job no longer sticks, and the cheat chain reaches map 3.
+- **Map 2's solids job still sticks** from about 55 s. The Expert shows 21 px wrong under the spiral column at 61 and
+  67 s. This is the bar held behind the hostage taker; F5x fixes it.
+- **Not done:**
+  - the gate is not judged: iCloud evicted the ROMs and the dumps, with the disk at 92 %;
+  - no reference was saved;
+  - the HB-F1XDJ's ride.
+- **Disk:** the main thread deleted 78 finished clones and their trees (80 GB down to 8 GB; the disk is at 71 %). A
+  "## Disk" rule is in AGENT_RULES.md.
+- **test124 waits** for F5x and an integration gate run on local files.
+
+**F7t2d MERGED, item 1 (2026-11-23, the main thread).** The report is build/archive/m2/f7/f7t2d.md; about 155 tool
+uses.
+- **Crate $A's ground box** comes from $1D08. RoboCop lands at y 592 and walks on it as in MAME, tick for tick; 72 of
+  72 frames exact. Main used to fall through it.
+- **The fireball is not built.** Map 4 holds weapon 3's frame 0 only. Frames 1-5 grow to 46 x 48: about 5.7 KB of VRAM
+  pictures and a VDP mover, a design step.
+- **The booms are not built.** Both enemy slots are full at every press kill. More booms at once need boom.asm to draw
+  several.
+- **Same logic:** 8 of 8 on maps 1, 2, 3 and 5.
+- **Map 4 still lacks** the magnets (the user's decision), the growing fireball, several booms at once, and the
+  audit.
+
+**F8b5 ENDED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f8/f8b5.md; about 158 tool
+uses. The branch is f8b5, at 548d5bd.
+- **The clamps $13 are built:**
+  - x_o13 in FAR17 ports obj_13 $48C0 and obj_13_act $1D8CC: the trigger, the closing, the push, the grip, the escape;
+  - tr_13 in FAR6;
+  - the pictures (tools/msxclamp.py, 15 cells in the tile cache's row 7), drawn behind RoboCop;
+  - ST3 moved to MAPRAM+0E0h.
+- **Same logic** against main's base: maps 1, 2, 4 and 5 pass on the Expert and the HB-F1XDJ.
+- **Not checked:** the grip in play. No run reached the clamps.
+- **F8b6 launched** for that: a course to the clamps, the grip, the escape and a death in play against MAME, then the
+  pictures.
