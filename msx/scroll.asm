@@ -684,3 +684,9 @@ ca38_wait:                      ; not built yet: the camera waits at the page's 
         ld (cam_x),hl
         ret
 
+sdh_ff:                         ; (F10b; msx/ramx.asm sd_hook's: the overlay has no room; F10b2: its work in FAR23, 10
+        ex de,hl                ; bytes here) A = 40h + a fixed fighter, HL -> its cell's words: DE = its tile, NZ
+        ld c,a                  ; (msx/far23.asm x_ff_hook through fx_far: BC spent, sd_hook's fighter path restores
+        ld hl,ff_hook23         ; it)
+        ld a,FAR23_BANK
+        jp fx_far

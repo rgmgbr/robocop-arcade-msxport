@@ -176,9 +176,12 @@ def solids_of(prefix: Path):
     if not sfile.exists():
         return None
     objs, cells = [], []
+    FF_ROWS.clear()
     for line in sfile.read_text().splitlines():
         f = line.split()
-        if f[0] == "obj":
+        if f[0] == "ff":                        # (F10b) a fixed fighter: its column's lowest row (y - 15)
+            FF_ROWS.append((int(f[5]) - 15 - 256) // 16)
+        elif f[0] == "obj":
             objs.append(tuple(int(v) for v in f[1:]))
         elif f[0] == "cell":
             cells.append(tuple(int(v) for v in f[1:5]) + ([int(v) for v in f[5:]],))
@@ -193,12 +196,19 @@ def rdb_b(prefix: str, lab: dict, name: str) -> int:
     return Path(prefix + ".ramd").read_bytes()[lab[name] - 0xD000]
 
 
+FF_ROWS: list = []      # (F10b) solids_of's fixed fighters' lowest rows
+FF_SH: list = []        # (F10b) their states on the pages (FF_SH in the dump's .ramc)
+
+
 def solid_tile(objs, cell, states) -> int:
     """A solid's cell's tile by its objects' states (msx/ramx.asm sd_hook's rule): one object absent 0,
     present 1; two none 0, k1 1, k2 2, both 3; a bar's cell i (from its frame 1's, y - 55) in frame f:
     f <= i its background, f = i + 1 its foot, else its shaft. One object: its state (0, 1; F7t1: the animated
     scenery's frame 0-3)."""
     c, r, k1, k2, ts = cell
+    if k2 >= 64:                                # (F10b) a fixed fighter's cell (msx/scroll.asm sdh_ff's rule)
+        st, j = FF_SH[k2 - 64], FF_ROWS[k2 - 64] - r
+        return ts[0] if st <= j else ts[1] + st - j - 1
     if objs[k1][5] == 2:
         i = r - (objs[k1][2] - 55 - 256) // 16
         f = states[k1]
@@ -374,6 +384,25 @@ def main(argv: list[str]) -> int:
             return 2
         rcb = rc.read_bytes()
         sol_sh = [rcb[lab["H_BLK"] + lab["SDO_SH"] - 0xC100 + k] for k in range(len(sol[0]))]
+        if FF_ROWS:                             # (F10b) the fixed fighters' states on the pages
+            if "FF_SH" not in lab:
+                print(f"{prefix}: the check cannot judge: the fixed fighters' states (label FF_SH)")
+                return 2
+            ffa, ffs = lab["FF_SH"], lab.get("FF_STEP", 1)
+            if ffa >= 0xC100:
+                ffb, ffo = rcb, 0xC100
+            else:                               # (F10b2) the row table's tail: the dump's .ram8 (C000h-C0FFh)
+                r8 = Path(prefix + ".ram8")
+                if not r8.exists():
+                    print(f"{prefix}: the check cannot judge: the fixed fighters' states (.ram8 missing)")
+                    return 2
+                ffb, ffo = r8.read_bytes(), 0xC000
+            FF_SH[:] = [ffb[ffa - ffo + ffs * k] for k in range(len(FF_ROWS))]
+            if "FF_JOB" in lab and ffb[lab["FF_JOB"] - ffo] and ram_b("cr_jk") != ffb[lab["FF_K"] - ffo] + 1:
+                # (F10b3) the fighters' job asked (FF_JOB) and no longer under way (cr_jk not theirs: no other
+                # job starts while it runs): it has ended, the pages show FF_MP; msx/far23.asm ff_pic copies
+                # FF_MP into FF_SH only at a later tick with no job under way (a4's failing pictures: F10b3)
+                FF_SH[:] = [ffb[lab["FF_MP"] - ffo + ffs * k] for k in range(len(FF_ROWS))]
         sol_cells = [(c[0], c[1], solid_tile(sol[0], c, sol_sh)) for c in sol[1]]
     # (F5x) the redrawn object's cells (cr_jk - 1, until F5x unchecked): each must show its tile in the state on the
     # pages (SDO_SH) or in the state the job draws (cr_jst), whichever the picture's pixels match more; the one under
