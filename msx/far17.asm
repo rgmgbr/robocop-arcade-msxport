@@ -309,6 +309,12 @@ sbw1a:
         ld h,(ix+OFS_X+1)
         ld de,SBP_L-256
         add hl,de
+        ld a,h                  ; (F8b4) x -1 is FFFFh, "none": a slab rolling off the map's left edge would vanish
+        and l                   ; for that tick; it is drawn at -2 then (one pixel left, one tick; checkframe reads
+        inc a                   ; the place drawn)
+        jr nz,sbw1b
+        dec hl
+sbw1b:
         ld (iy+0),l
         ld (iy+1),h
         ld l,(ix+OFS_Y)
@@ -449,6 +455,16 @@ sbj5:
         ld a,l
         ld (SBJ_NL),a
         ld (SBJ_Y0),de
+        ld hl,(SBU)             ; (F8b4) the map's left edge: a slab rolling off it (x < 0) cut to column 0. Its column
+        bit 7,h                 ; -1 (FFh) gave a copy at map x 4080, none of it in the page, so the job's slabs were
+        jr z,sbj6               ; recorded drawn while their old picture stayed (the Expert's walk from tick 488)
+        ld hl,(SBU+2)
+        dec hl
+        bit 7,h
+        jp nz,sb_dn0            ; (all of it left of the map: their state only)
+        ld hl,0
+        ld (SBU),hl
+sbj6:
         ld hl,(SBU)             ; the cells: x0 / 16 to (x1 - 1) / 16
         call sb_d16
         ld (SBJ_C0),a
