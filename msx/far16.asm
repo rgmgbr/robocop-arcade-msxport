@@ -16,6 +16,42 @@ j_bmq16:     jp x_bmq16         ; (F7t3h) msx/boom.asm bm_tick: may a request be
         include "press_ram.inc"
         include "press16.asm"
 
+xet_end:                        ; (F7t3h, msx/gren.asm gtk_end's test) A = a slot: FEh when its bullet is no longer a
+        push ix                 ; grenade in flight or rolling (IX, IY kept)
+        push iy
+        call xen0
+        pop iy
+        pop ix
+        ret
+xen0:
+        ld iy,GNR
+        or a
+        jr z,xen1
+        ld iy,GNR+6
+xen1:
+        ld a,(iy+0)
+        cp EB_N
+        ret nc
+        ld ix,eb_tab
+        ld de,EB_LEN
+        or a
+        jr z,xen3
+xen2:
+        add ix,de
+        dec a
+        jr nz,xen2
+xen3:
+        ld a,(ix+0)
+        cp GR_FLY
+        jr c,xen_end
+        cp GR_ROLL+19
+        jr nc,xen_end
+        ld a,(ix+12)
+        or a
+        ret z
+xen_end:
+        ld (iy+0),0FEh
+        ret
 x_bmq16:                        ; (F7t3h, from msx/boom.asm bm_tick) NZ when no request may be taken now: the crate's
         ld a,(cr_jk)            ; cells not yet on the pages, a job under way, or a grenade's end pending (its slot FEh:
         or a                    ; the explosion's capture would take the grenade's last picture into its box). x_edt16's
@@ -59,6 +95,10 @@ xet2:                           ; then the crates' explosion before the grenades
         ld a,(ED_PH+2)          ; (bm_on)
         or a
         jr nz,xet_st
+        xor a                   ; (F7t3h) each slot whose bullet is no longer a grenade marked FEh now, as gn_tick's
+        call xet_end            ; gtk_end does later in the tick: the bullet's end asked for its explosion in this
+        ld a,1                  ; tick's eb_update, before gn_tick, and the request was taken here with the slot not
+        call xet_end            ; yet FEh (the product's 2-31 px grenade remnants at y 163 on map 4, INT5, F7t3g)
         ld a,(GNR)              ; (a grenade's end first, its slot FEh: its cache not yet back on the pages; the
         cp 0FEh                 ; explosion's capture took the grenade's last picture into its box: 2-11 px on map 1,
         ret z                   ; F7t3g's lab)
