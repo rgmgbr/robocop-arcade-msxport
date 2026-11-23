@@ -176,13 +176,15 @@ rpa2:
 
 sl_ptr:                         ; HL -> the current slot's block (sl_tab; DE kept)
         ld a,(cur_slot)
-sl_ptr_a:                       ; (A = a slot; PACE1: sl_tab in one page, asserted below; flags not kept)
+sl_ptr_a:                       ; (A = a slot; PACE1: DE untouched, the flags not kept)
         add a,a
         add a,sl_tab&255
         ld l,a
-        ld h,sl_tab/256
+        adc a,sl_tab/256
+        sub l
+        ld h,a
         ld a,(hl)
-        inc l
+        inc hl
         ld h,(hl)
         ld l,a
         ret
@@ -190,9 +192,6 @@ sl_tab:                         ; the slots' blocks: the sprites' two, the field
         dw sl_blk,sl_blk+SL_LEN
         dw fo_blk,fo_blk+SL_LEN,fo_blk+2*SL_LEN,fo_blk+3*SL_LEN,fo_blk+4*SL_LEN
 SL_TABN:   equ ($-sl_tab)/2    ; (2 + FO_N: tools/mkrom.py checks it)
-        if (sl_tab&255)+2*SL_TABN > 256
-        error "msx/enemies.asm: sl_tab crosses a page (sl_ptr_a)"
-        endif
         if (sh_hit&255)+NSHOTS > 256
         error "msx/enemies.asm: sh_hit crosses a page (w2_bit)"
         endif
