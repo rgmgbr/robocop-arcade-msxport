@@ -6417,3 +6417,35 @@ uses.
   - fresh boots;
   - ref_int8;
   - test124's candidate.
+
+**F8c3 ENDED at its budget, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f8/f8c3.md;
+about 184 tool uses. The branch is f8c3, at e2665e1.
+- **The V9958:** the crane's camera stops at 1280, where the V9958 shows page 1 (R#26 32).
+  - msx/vdp.asm OR-ed 32 into R#26. F8c3 changed `or b` to `nop` in the fixed code, at the same size.
+  - The HB-F1XDJ and the FS-A1GT still differ by about 16.4 kpx. The lab start's ring is suspected (I).
+- **The operator stands whole, in front of the cab:** page 2's lines 512-575, and a blob of 7,648 B. The Expert is
+  185 of 185 exact.
+- **The colours:**
+  - entry 10 is 420 during the fight;
+  - the ball is dithered, with its light at the top left.
+  - The preview went to the user. The operator reads too dark (his tan skin as dark brown), which F8c4 fixes.
+- **Not done:** the chain, the fight's sprites a line, and the same logic.
+- **F8c4 launched:**
+  - prove vdp.asm's change on the V9958's horizontal maps;
+  - the crane's V9958 pictures;
+  - the operator's colours (preview 3);
+  - the chain;
+  - the checks.
+
+**R12 ENDED offline, not merged (2026-11-23, the main thread).** The report is build/archive/m2/room/r12.md; about 90
+tool uses. The branch is r12, at 5233903 (in its clone; bundle build/archive/m2/room/r12.bundle).
+- **A1:** the blobs are ordered TK27, VAN27, DF27, BK27, BS4, so banks 186-190 are used.
+- **A2:** tools/msxbike.py packs three set-facings a bank. BIKE and BK27 take 2 banks each instead of 6.
+  - bikevdp's bk_seta reads an 18-byte table, bk_dir.
+  - FAR5 grows by 36 B, to 7,895.
+- **Verified offline:**
+  - all 39 blobs and 109 strips are byte-equal at their new banks;
+  - the 12 set-facings are equal;
+  - make test: 138 OK.
+- **The census:** 234 banks hold data, and 16 are free in one run (239-254); main had 8.
+- **Not run in openMSX:** the lane was busy. **R12b launched** to run R12's prepared batch and merge main.
