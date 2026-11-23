@@ -6360,3 +6360,60 @@ uses. The branch is f8c2, at 17da333.
   - the chain;
   - the sprites a line;
   - a final preview for the user.
+
+**The ROM's room (2026-11-23, the main thread).** A read-only workflow made a census and a plan, and a skeptic rebuilt
+the ROMs to check its numbers. The plan is docs/ROM_ROOM_PLAN.md.
+- **Today:** 246 of 254 usable banks are taken (V).
+  - After the open branches (the crane, map 5's turrets, map 6) it would be 250. That fits only if the blobs are
+    reordered.
+- **Still to come:** maps 5-7's pieces, the fireball, and the new sounds. The shortfall is about 11-23 banks (I).
+- **The way, with no content cut:**
+  - A2: the bike sets, three to a bank: −8 (V);
+  - A5: the spawn lists into their map banks: −4 (V);
+  - C1: the pictures loaded once (story, ending, bonus, BEST PLAYERS) packed with ZX0: −14 (V).
+  That is 26 banks. Map 6's own sets, if needed, would also take the films and the bosses packed at their cuts.
+- **FAR6:** main + f10b3 overflows by 62 B, and the two open branches together by about 128 B. F5x3 frees at least 300 B
+  into FAR18/FAR19.
+- **R12 launched** (A1 the blob order, A2 the bike sets) and **R6 launched** (the ZX0 depacker, C1).
+
+**F10b3 ENDED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f10/f10b3.md; about 122 tool
+uses. The branch is f10b3, at dadf4d4.
+- **The pictures are exact** (V): 182/182 on the Expert and 177/177 on the HB-F1XDJ in the dense run, and 4/4 each on
+  the C-BIOS MSX2+ and the FS-A1GT.
+  - a4's failures were checkframe's: FF_SH is updated a tick after the fighters' job ends.
+- **The jobs end:** cr_jk returns to 0. A grenade on a spike's column held every fighter for 3.2 s; that fighter now
+  waits alone (ff_meet). One wait of 2 s remains on the HB-F1XDJ.
+- **The pace is still under main's true baseline** (main with x_mv_meet fixed, over 8 s / 24 s):
+
+  | Machine | Main | f10b3 | Loss |
+  |---|---|---|---|
+  | Expert | 22.25 / 16.58 | 20.62 / 13.83 | −7 / −17 % |
+  | HB-F1XDJ | 26.62 / 19.42 | 23.00 / 15.79 | −14 / −19 % |
+
+  The solids' job tests each cell four times (+3.6-4.5 %), and the next cuts need FAR6 bytes.
+- **Same logic:** map 3 on the Expert (tick 225) and map 4 on the HB-F1XDJ (tick 123) part on the presses' and the
+  page-x bytes. VDP timing is a guess, not proven.
+- **The merge** needs F5x3's FAR6 move first. **F10b4** (the pace, and the proof of the partings) follows F5x3's merge.
+
+**F5x3 MERGED (af9a9eb, 2026-11-23, the main thread).** The report is build/archive/m2/f5/f5x3.md; about 130 tool
+uses.
+- **What reached main:**
+  - F5x: map 2's bar behind the taker;
+  - F5x2: map 3's slab job waits for a row job, and the review's fixes;
+  - F5x3: x_sd_init moved whole from FAR6 to FAR19 (sdinit_far.asm, run once a map).
+- **The room:** FAR6 has 305 B free, FAR19 is 3,809 B, and FAR17 has 53 B left.
+- **The checks (V):**
+  - map 3's walks and F8b7's clamp runs are exact on both machines;
+  - map 2 is exact but for e_m2 at 54.2 s;
+  - map 5 is exact;
+  - make test: 138 OK.
+- **Same logic:** map 3's slab job bytes and map 4's press band (PMB+2) are masked by map (trram's `?NAME=V`).
+- **Open:** e_m2 at 54.2 s, 2 px of olive inside the taker's outline. It goes to INT8.
+- **INT8 launched,** with the lane's priority:
+  - a regenerated tree;
+  - the gate against ref_int6, judged on an SP copy (INT7's was read from evicted files);
+  - the 2 px;
+  - the press ride;
+  - fresh boots;
+  - ref_int8;
+  - test124's candidate.

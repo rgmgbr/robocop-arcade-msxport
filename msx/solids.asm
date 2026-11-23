@@ -37,221 +37,9 @@
 SC_LEN:    equ 12              ; a cell in the blob (tools/mkrom.py SC_LEN)
 SD_PWAIT:  equ 320             ; (solid_timer: $140 ticks, then $C0 blinking)
 SD_PBLINK: equ 192
-SD_BAR_E:  equ 8               ; a bar's energy (map 2's records: +$17 8)
 
-        include "solids.inc"    ; (sd_tab: tools/mkrom.py)
         include "gren_ram.inc"  ; (b4g: sd_meet reads the grenades' slots and the mover's box drawn)
         include "bike_ram.inc"
-
-x_sd_init:                      ; (x_game_init, maps 2-7, FAR6 at A000h) the map's solids from its blob
-        ld a,(st_map)
-        sub 2
-        ret c
-        push af                 ; (b4h) no drum flies, none drawn, no slot of its held, no picture loaded
-        ld hl,PAL_RAM+SDR_DF
-        ld b,DFL_LEN
-sdi_d:
-        ld (hl),0
-        inc hl
-        djnz sdi_d
-        ld a,0FFh
-        ld (PAL_RAM+SDR_DF+DFL_PIC),a
-        ld (H_BLK+SDO_DF),a
-        ld (H_BLK+SDO_DF+1),a
-        xor a
-        ld (DF_ANY),a
-        pop af
-        ld e,a
-        add a,a
-        add a,e
-        ld e,a
-        ld d,0
-        ld hl,sd_tab
-        add hl,de
-        ld a,(hl)               ; its bank (0: none, sd_n stays 0)
-        or a
-        ret z
-        ld (sd_bank),a
-        inc hl
-        ld e,(hl)
-        inc hl
-        ld d,(hl)
-        push de
-        ld hl,PAL_RAM+SDR_OBJ   ; the objects' and the rows' tables cleared
-        ld de,PAL_RAM+SDR_OBJ+1
-        ld bc,SD_CAP*SO_LEN+192-1
-        ld (hl),0
-        ldir
-        ld hl,H_BLK+SDO_ST      ; their states
-        ld de,H_BLK+SDO_ST+1
-        ld bc,SDO_PT+2*SD_CAP-SDO_ST-1
-        ld (hl),0
-        ldir
-        pop hl
-        ld a,(sh_8)
-        push af
-        ld a,(sd_bank)
-        call map8
-        ld b,(hl)               ; B = the objects, C = the cells
-        inc hl
-        ld c,(hl)
-        inc hl
-        push bc
-        ld de,PAL_RAM+SDR_OBJ
-sdi_o:
-        push bc
-        push de
-        ld bc,SO_ROM
-        ldir
-        ex (sp),hl
-        ld bc,SO_LEN
-        add hl,bc
-        ex de,hl
-        pop hl
-        pop bc
-        djnz sdi_o
-        ld (sd_cell),hl
-        pop bc
-        push bc
-        ld a,c
-        ld (sd_nc),a
-        ld l,c                  ; the rows' first cells, after the cells
-        ld h,0
-        add hl,hl
-        add hl,hl
-        ld e,l
-        ld d,h
-        add hl,hl
-        add hl,de
-        ld de,(sd_cell)
-        add hl,de
-        ld de,PAL_RAM+SDR_RIX
-        ld a,(st_rows)
-        ld c,a
-        ld b,0
-        ldir
-        pop bc
-        pop af
-        call map8
-        ld c,0                  ; each object: its state, the rows its ground box meets
-sdi_s:
-        call sd_ix
-        ld a,(ix+SO_KIND)
-        cp 1
-        ld a,0
-        jr nz,sdi_s0            ; (a pickup: none until its crate breaks; F7a: one of its own, SO_NEXT FEh,
-        ld a,(ix+SO_NEXT)       ; from the start: map 4's energy at x 928; a crate's, FFh: 0)
-        add a,2
-        ld a,0
-        jr nz,sdi_s1
-        inc a
-        jr sdi_s1
-sdi_s0:
-        ld (ix+SO_HP),SD_BAR_E
-        inc a
-sdi_s1:
-        ld (ix+SO_MP),a
-        ld hl,H_BLK+SDO_ST
-        call sd_hlc
-        ld (hl),a
-        ld hl,H_BLK+SDO_SH
-        call sd_hlc
-        ld (hl),a
-        or a
-        call nz,sd_rows
-        inc c
-        ld a,c
-        cp b
-        jr nz,sdi_s
-        ld (cr_jk+1),a
-        ret
-
-sd_rows:                        ; IX -> an object (C its index): its bit in the rows its ground box meets
-        ld l,(ix+SO_Y)          ; (a crate's, a drum's: y - h + 1 to y + h; a bar's in its last frame: y - 55
-        ld h,(ix+SO_Y+1)        ; to y - 56 + 16 x its last)
-        ld a,(ix+SO_KIND)
-        or a
-        jr z,sdr_c
-        cp 4                    ; (F7t2a2) a press: its travel's rows, half 47 around the blob's y (tools/mkrom.py)
-        ld e,47
-        jr z,sdr_c1
-        ld de,-55
-        add hl,de
-        push hl
-        ld a,(ix+SO_NEXT)
-        add a,a
-        add a,a
-        add a,a
-        add a,a
-        dec a
-        ld e,a
-        ld d,0
-        add hl,de               ; its bottom
-        jr sdr_go
-sdr_c:
-        ld e,(ix+SO_GH)
-sdr_c1:
-        ld d,0
-        push hl
-        or a
-        sbc hl,de
-        inc hl
-        ex (sp),hl              ; (stack: its top)
-        add hl,de               ; its bottom
-sdr_go:                         ; HL = its bottom, (SP) its top
-        call sdr_row
-        pop hl
-        push af
-        call sdr_row            ; A = its first row, D = its last
-        pop de
-        ld e,a
-sdr1:
-        push de
-        ld l,e                  ; row E's word: bit C
-        ld h,0
-        add hl,hl
-        ld de,PAL_RAM+SDR_MSK
-        add hl,de
-        call sd_bit
-        ld a,(hl)
-        or e
-        ld (hl),a
-        inc hl
-        ld a,(hl)
-        or d
-        ld (hl),a
-        pop de
-        ld a,e
-        cp d
-        ret z
-        inc e
-        jr sdr1
-sdr_row:                        ; HL = a y: A = its map row, (y - 256) / 16 (0 above the map)
-        ld de,-256
-        add hl,de
-        ld a,0
-        ret nc
-        ld a,l
-        srl h
-        rra
-        srl h
-        rra
-        srl h
-        rra
-        srl h
-        rra
-        ret
-sd_bit:                         ; C = an object: DE = 1 << C (HL kept)
-        ld de,1
-        ld a,c
-        or a
-        ret z
-sdb1:
-        sla e
-        rl d
-        dec a
-        jr nz,sdb1
-        ret
 
 sd_ix:                          ; C = an object: IX -> it (BC, DE, HL kept)
         push hl
@@ -923,8 +711,11 @@ ssh3:
         ld a,c
         inc a
         ld (cr_jk),a
+        ld a,(cr_tk)            ; (F5x: its first tick, for tools/checkframe.py's lag)
+        ld (sd_jt),a
         xor a
         ld (cr_jc),a
+        ld (sd_mst),a           ; (F5x2)
         inc a
         ld (cr_js),a
         ret
@@ -1106,8 +897,9 @@ sdf_go:                         ; C = the object, the blob at 8000h
         ld de,PAL_RAM+SDR_OBJ+SO_KIND
         add hl,de
         ld a,(hl)
-        cp 3
-        jr nz,sdf_g0
+        sub 2                   ; (F5x: the bars too, kind 2: a bar's frame never shown half drawn)
+        cp 2
+        jr nc,sdf_g0
         ld a,(show_pending)
         or a
         jp nz,sdf_wait
@@ -1223,11 +1015,15 @@ sdf_wait:
         ld a,(vbl_count)        ; (fs0 tries again at the next VBL)
         ld (sd_wv),a
         xor a                   ; (Z, nothing issued and the job not done: feed_step goes on to its other work;
-        ret                     ; the same cell and side next time)
+        ld (sd_mst),a           ; the same cell and side next time, from its start: F5x's sd_mst)
+        ret
 sdf_free:
         ld a,(sd_rb)            ; (F7t1c: the dry pass issues nothing)
         dec a
-        jr z,sdf_side
+        jp z,sdf_side
+        ld a,(sd_mo)            ; (F5x) under the mover's box drawn and nothing else: its part into the mover's
+        or a                    ; cache, the rest onto the pages (msx/mcell_far.asm)
+        jr nz,sdf_mc
         push bc
         push hl
         ld ix,cr_strip
@@ -1235,7 +1031,7 @@ sdf_free:
         call sd_fw              ; Z: that page shows it, DE = its x there, fo_pg the page
         pop hl
         pop bc
-        jr nz,sdf_side
+        jp nz,sdf_side
         ld (cr_cb+4),de         ; DX
         ld a,(cr_row)
         add a,a
@@ -1272,6 +1068,7 @@ sdf_free:
         ld hl,cr_cb
 sdf_cmd:
         call vdp_cmd_go
+sdf_ci:
         ld a,(sd_rb)            ; (F7t1c: the burst's real pass: the next command once this one ends)
         or a
         jr z,sdf_c1
@@ -1284,6 +1081,23 @@ sdf_cw:
 sdf_c1:
         or 1
         ret
+sdf_mc:
+        push bc
+        ld ix,cr_strip          ; (as below: Z, that page shows the cell, DE its x there, fo_pg the page; given to
+        ld a,(cr_js)            ; FAR19 in cr_cb+4..7, +7 FFh when not shown: msx/ramx.asm sd_fw maps FAR6 back)
+        call sd_fw
+        ld (cr_cb+4),de
+        ld a,(fo_pg)
+        jr z,sdm1
+        ld a,0FFh
+sdm1:
+        ld (cr_cb+7),a
+        ld a,FAR19_BANK
+        ld hl,mc19
+        call fx_far             ; (NZ: a command issued; Z: none, the next side or cell set)
+        pop bc
+        jp nz,sdf_ci
+        jp sdf_go
 sdf_side:                       ; not on that page: the next side, else the next cell
         call sdf_adv
         jp sdf_go
@@ -1298,6 +1112,8 @@ sda1:
         inc (hl)
         ld hl,cr_jc
         inc (hl)
+        xor a                   ; (F5x2) the next cell: nothing of it in the mover's cache yet (msx/mcell_far.asm
+        ld (sd_mst),a           ; sd_mst; a cell left through sdf_side kept bit 7 for the next one)
         ret
 sdf_done:                       ; the state is on the pages
         ld a,(sd_rb)            ; (F7t1c) a dry pass done: every cell free, the real pass at once

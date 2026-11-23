@@ -72,8 +72,8 @@ gi_c2:
         ld (cr_feed+1),hl
         ld hl,sdc_wallj
         ld (cr_wallj+1),hl
-        ld a,FAR6_BANK
-        ld hl,sd_init6
+        ld a,FAR19_BANK         ; (F5x3: the set-up in FAR19, msx/sdinit_far.asm)
+        ld hl,sd_init19
         call far_go
         ld a,FAR7_BANK          ; (F5's b5) no sprite set holds the scenery pieces' masks (msx/pieces.asm)
         ld hl,pc_init
