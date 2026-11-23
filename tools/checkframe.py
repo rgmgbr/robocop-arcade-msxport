@@ -496,15 +496,26 @@ def main(argv: list[str]) -> int:
         # the tiles; while their job runs (ed_job 96) their region (LVD + 0-4: the pictures drawn and the job's box) is
         # unchecked. (F8b3) On the vertical maps each row at its own map line: its page line's low byte put a slab 256
         # lines above the ring's rows (the FS-A1GT's opening, cam_y 752) on the view, where the engine rightly drew none
+        # (F8b5) five entries at LF_RAM + 5 + 5 k: 0-2 the slabs, 3-4 the clamp pair; the kind byte (+4) bit 0 the facing,
+        # bits 1-2 the picture (0 a slab, 1 a clamp's frame 1, 2 its frame 2: tools/msxclamp.py's clamp.npz pic0-pic3)
         rc = rcq.read_bytes()
         sz = np.load(sbz)
+        cpz = Path(F["gren"]).parent / "clamp.npz"
+        cz = np.load(cpz) if cpz.exists() else None
         lf = lab["LF_RAM"] - 0xC100
         stage = stage.copy()
-        for k in range(3):
-            sx, sy = struct.unpack_from("<hH", rc, lf + 3 + 5 * k)
+        for k in range(5):
+            sx, sy = struct.unpack_from("<hH", rc, lf + 5 + 5 * k)
             if sx == -1:                # (FFFFh: none; F8b4: x signed, a slab rolling off the map's left edge
                 continue                # shows its columns right of it, as the engine draws them)
-            spic = sz["pic1" if rc[lf + 7 + 5 * k] & 1 else "pic0"]
+            kind = rc[lf + 9 + 5 * k]
+            if kind >= 2:
+                if cz is None:
+                    print("clamp.npz missing: NOT graded")
+                    continue
+                spic = cz[f"pic{kind - 2}"]
+            else:
+                spic = sz["pic1" if kind & 1 else "pic0"]
             for r in range(spic.shape[0]):
                 yy = sy + r if vert else ring_line((sy + r) & 255)
                 if not 0 <= yy < stage.shape[0]:
@@ -1021,9 +1032,13 @@ def main(argv: list[str]) -> int:
         if not busy:                            # dump: its rectangle unchecked)
             continue
         bmx, bpy, bw, bh = busy
-        for y in range(max(0, bpy - VIEW_Y), min(PLAY_H, bpy - VIEW_Y + bh)):
-            for x in range(max(x_lo, bmx - cam), min(x_hi, bmx - cam + bw)):
-                valid[y, x] = False
+        # (F8b7) on the vertical maps a box whose top lies above the view's first line (ring_line puts it 256 lines on)
+        # wraps into the view: its lines past the ring's end are the view's first ones (map 3's clamp pair, its
+        # frame 2's top 16 lines above the view: the job's last picture, drawn while ed_job is still 96, was checked)
+        for wrap in ((0, 256) if vert else (0,)):
+            for y in range(max(0, bpy - wrap - VIEW_Y), min(PLAY_H, bpy - wrap - VIEW_Y + bh)):
+                for x in range(max(x_lo, bmx - cam), min(x_hi, bmx - cam + bw)):
+                    valid[y, x] = False
 
     # ED-209 (msx/ed209.asm): its body, gun and smoke drawn into the play field at its drawn state (its
     # state from PREFIX.ramd, D000h-D6FFh: the object at tc_slot, ed209.asm's ex_* offsets); a flashing
