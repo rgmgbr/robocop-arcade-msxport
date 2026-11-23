@@ -88,7 +88,7 @@ for one meter reading a day to recalibrate.
   which lane you hold. Call `msx_local_shutdown`, then `release LABEL --lane <a|b>`.
 
 ## 4. Where things stand
-- **main:** 6402b6f or later (PACE2, map 5's boss and INT10 merged). The last test build sent is test126 (badcb24b…; notes in
+- **main:** bdf2087 or later (map 5's boss, troopers and rifle sniper merged). The last test build sent is test126 (badcb24b…; notes in
   build/msx/ROBOCOP_ARCADE_test126.txt).
 - **Merged:**
   - maps 1-4, with map 4's presses, crate and rollers;
@@ -99,11 +99,11 @@ for one meter reading a day to recalibrate.
   - the shared code's speed (PACE1 and PACE2, 82d2754): map 5 from 73.6 to 67.3 ms a tick on the Expert, map 4 about
     10 % faster, maps 1-3 1-4 % faster;
   - map 5's boss $2D, drawn on two pages and live (F10d3-F10d6, 830fb8a): the 428 lab pictures are exact on 4 machines.
-    A fight tick takes 1.92 times a walk tick on the Expert (161.6 against 84.1 ms).
+    A fight tick takes 70.6 ms, against 79.5 on the walk (INT10);
+  - map 5's troopers one at a time (the user's choice), its rifle sniper $0F and the flamethrower's logic
+    (F10c-F10c4b, bdf2087).
 - **In progress,** each on a branch. Clones live in the session's scratchpad; when a branch is not in the repo, its
   bundle is under build/archive/m2/**/*.bundle (`git fetch <bundle> <branch>:<branch>`).
-  - **Map 5's flamethrower, $0F and troopers:** bundles f10c and f10c2. The troopers come one at a time (the user's
-    choice, 2026-11-23: a third sprite slot has no room in the pattern table).
   - **Map 6:** bundle m6a4. The robots' logic is exact but dormant; the cages' lag is 3.96 lines against a target of 3.
     Next (M6a5): the robots' own colour sets, an M6_ON flag, the cages' band job.
   - **Map 7:** $25/$26's logic is merged, dormant. Map 7 is not in the ROM yet (F12a).
@@ -120,9 +120,8 @@ for one meter reading a day to recalibrate.
   - the ITEM sign's bottom row giving way.
 
 ## 5. The next steps, in order
-1. **F10c4:** f10c and f10c2 merged into today's main without breaking the boss arena; the troopers one at a time.
-2. **F10c4-F10c5:** map 5's $1C robot, the rifle sniper and the flamethrower's flame picture. Map 5 is finished
-   before map 6.
+1. **F10e:** map 5's flamethrower's flame as a VDP picture, built so that map 4's fireball can reuse it.
+2. **F10f:** map 5's dome robots ($1C), which maps 6 and 7 reuse. Map 5 is finished before map 6.
 3. **M6a5,** then map 6's other types (M6b), behind M6_ON until map 6 is whole.
 4. **LOOK1:** previews for the side shot and the chainsaw thug, then the user's choice, then the fix.
 5. **Map 7:** F12a (into the ROM), F12b, F12c, F12d.
