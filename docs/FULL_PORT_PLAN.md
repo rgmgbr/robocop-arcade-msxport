@@ -6900,3 +6900,18 @@ _cheat.ROM (714faec3…) and .txt. The build is CR1's a1587ef (main 19499cd).
   BS5, with previews;
 - then the cages to target (F2's late try, F3 if needed, step 77, df_meet);
 - then the checks.
+
+**PACE1 ENDED in part, not merged (2026-11-23, the main thread).** The report is build/archive/m2/pace/pace1.md; about
+158 tool uses. The branch is pace1, at 388e543.
+- **The cuts:**
+  - done: cut 1 (PCM fast path), cut 2 (the fixed-code bundle) and cut 4 (tc_load, the music walk);
+  - cut 3: (a) and (c) kept. (b) was dropped: the likely cause of 189 stale pixels on the Expert's map 2.
+- **The pace,** on identical per-tick inputs: map 5 +7.1/+7.3 %, map 4 +4.9 %, maps 1-3 +2.0 to +4.3 %.
+- **The freezes** on the Expert: m5t 20 → 15, m5j 75 → 67, m3t 49 → 40.
+- **The checks:**
+  - the PCM writes are identical at 60 and 50 Hz;
+  - same logic passes, or parts at the known gates;
+  - make test passes, with banklint at 0.
+- **The fixed code** is unchanged at 16,138.
+- **Open:** the head (without 3(b)) was never run, and cuts 5 and 6 were not done.
+- **PACE2 launched:** the head's pictures, cuts 5 and 6, the pace table.
