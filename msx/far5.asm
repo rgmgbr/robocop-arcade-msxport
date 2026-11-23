@@ -45,9 +45,6 @@ mg_late5:                       ; (F7t1f, msx/drumvdp.asm bk_tick_d after the pr
         ld a,(ed_job)
         or a
         ret nz
-        ld a,(tk_left)          ; (F7t1h) once a picture: at its burst's last tick (msx/game.asm main, P7)
-        cp 2
-        ret nc
         ld a,FAR14_BANK
         ld hl,mv_tick14
         jp fx_far
