@@ -351,20 +351,22 @@ mus_adv:
         ld c,a                  ; C = the ticks since the last walk
         ld ix,mus_v
         ld b,8
+        ld de,MV_SIZE           ; (PACE1: HL -> mus_cd from the head; mv_rec keeps DE)
 ma1:
         ld a,(ix+MV_LEFT)
         or a
         jr z,ma2                ; (no record: left alone, as before)
         sub c
         ld (ix+MV_LEFT),a
-        call z,mv_rec           ; (B, C kept)
-        ld a,(ix+MV_LEFT)
+        jr nz,ma1b
+        call mv_rec             ; (B, C kept)
         ld hl,mus_cd
+        ld a,(ix+MV_LEFT)
+ma1b:
         cp (hl)
         jr nc,ma2
         ld (hl),a
 ma2:
-        ld de,MV_SIZE
         add ix,de
         djnz ma1
         ld a,(mus_cd)
