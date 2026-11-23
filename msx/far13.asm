@@ -61,7 +61,12 @@ nd_pn:     equ ND+85            ; word: its line now
 nd_rs:     equ ND+87            ; the open run's first line (FFh: none)
 nd_L:      equ ND+88            ; the window's line
 nd_mask:   equ ND+89            ; the skyline's x in a picture: x AND nd_mask (x_ending: ND_MASK8 or ND_MASKR)
-ND_LEN:    equ 90
+nd_zp:     equ ND+90            ; (R6b) 1: the first pictures not built yet (job 2 unpacking in state 1: nd_vblz)
+nd_v0:     equ ND+91            ; (R6b) the VBL count at x_ending's start
+ND_LEN:    equ 92
+ND_LOAD:   equ 49               ; (R6b) the plain build's VBLs from x_ending to the display on (R6b's logs: the Expert,
+ND_LOAD8:  equ 53               ;   the HB-F1XDJ and the C-BIOS MSX2+ 49, the FS-A1GT's R800 53; 50 Hz: 5/6 of 49)
+ND_LOAD50: equ 41
 ND_MASK8:  equ 0FCh             ; the Z80: a picture each 4 pixels, about every 8 VBLs (the dossier's fallback: a
                                 ; picture takes 78 ms on the V9938, more than 4 VBLs; F13a's measure)
 ND_MASKR:  equ 0FEh             ; the R800: a picture each 2 pixels (the arcade's speed), about every 4 VBLs
@@ -105,6 +110,8 @@ xe2:
         ld (hl),0
         ldir
         call nd_palset          ; (all black: ND_PALB zeroed, written now)
+        ld a,(vbl_count)        ; (R6b: the load's VBLs from here)
+        ld (nd_v0),a
         ld a,1Fh                ; page 0 shown
         ld (FR_R2),a
         call nisr_on
@@ -144,31 +151,33 @@ xe4:
         cp 4
         jr nz,xe4
         call nd_idle
-        ld a,4                  ; (R6) VRAM 10000h on: page 2, the strip; page 3, the car and the atlas (lines
-        ld hl,0                 ; 768-927, each 72 bytes and the 0 of its other 56, the page black already): blob END
-        call vram_ati           ; packed, one stream (tools/zxpics.py, msx/far15.asm x_zx_unz)
-        ld c,END_BANK
-        ld de,ENZ_0
-        ld a,FAR15_BANK
-        ld hl,zx_unz
-        call fx_far
-        ld hl,256*0+PIC_Y       ; the first picture in both pages: the car (its windows 0), the skyline at x 0
-        call nd_car
-        ld hl,256*1+PIC_Y
-        call nd_car
-        xor a
-        ld (nd_hp),a
-        call nd_sky
+        ld c,2                  ; (R6b) blob END packed (one stream, VRAM 10000h-1CFFFh: page 2, the strip; page 3,
+        ld hl,zj_new            ; the car and the atlas, lines 768-927, each 72 bytes and the 0 of its other 56, the
+        call nd_zj              ; page black already; tools/zxpics.py) as msx/far15.asm's job 2: unpacked till the
+        ld a,(nd_v0)            ; plain build's display on (ND_LOAD), then in state 1's black (nd_vblz), the first
+        ld e,a                  ; pictures built (nd_pics0) once it ends
+        ld a,(cpu_r8)
+        or a
+        ld a,ND_LOAD8
+        jr nz,xe5
+        ld a,(RG9SAV)
+        and 2
+        ld a,ND_LOAD50
+        jr nz,xe5
+        ld a,ND_LOAD
+xe5:
+        add a,e
+        ld c,a
+        push bc
+        ld hl,zj_run
+        call nd_zj
+        pop bc
+xe6:
+        ld a,(vbl_count)
+        sub c
+        jp m,xe6
         ld a,1
-        ld (nd_hp),a
-        call nd_sky
-        ld hl,S_START
-        ld (nd_s),hl
-        ld (nd_ls),hl
-        ld (nd_ls+2),hl
-        ld hl,nd_rowt
-        ld (nd_rp),hl
-        call nd_idle
+        ld (nd_zp),a
         ld a,1                  ; state 1, 78 steps
         ld hl,78
         call nd_new
@@ -178,7 +187,7 @@ xe4:
         call wrreg
 
 nd_loop:
-        call nd_vbl
+        call nd_vblz
         ld a,(vbl_count)        ; the steps due: the VBLs since the last pass, each worth nd_rate/256
         ld hl,nd_lv
         ld b,(hl)
@@ -281,6 +290,7 @@ ns1:                            ; 1: black; its last step sends tune $33 (the MS
         ld a,h
         or l
         ret nz
+        call nd_need
         ld a,1
         ld (mus_q),a
         xor a
@@ -914,6 +924,57 @@ nd_clr:                         ; D = a page: its 256 lines black (HMMV)
         ld a,0C0h
         ld (nd_cmd+14),a
         jp nd_go
+nd_pics0:                       ; (R6b) the first picture in both pages, once job 2 ended (x_ending's till R6)
+        ld hl,256*0+PIC_Y       ; the first picture in both pages: the car (its windows 0), the skyline at x 0
+        call nd_car
+        ld hl,256*1+PIC_Y
+        call nd_car
+        xor a
+        ld (nd_hp),a
+        call nd_sky
+        ld a,1
+        ld (nd_hp),a
+        call nd_sky
+        ld hl,S_START
+        ld (nd_s),hl
+        ld (nd_ls),hl
+        ld (nd_ls+2),hl
+        ld hl,nd_rowt
+        ld (nd_rp),hl
+        call nd_idle
+        xor a
+        ld (nd_zp),a
+        ret
+nd_zj:                          ; (R6b) HL = msx/far15.asm zj_new, zj_run or zj_need, C its argument
+        ld a,FAR15_BANK
+        jp fx_far
+nd_vblz:                        ; (R6b) nd_vbl; till the first pictures are built (state 1's black), job 2 unpacked till
+        ld a,(nd_zp)            ; the next VBL starts, the pictures built when it ends
+        or a
+        jr z,nd_vbl
+        ld a,(vbl_count)
+        ld b,a
+        push bc
+        inc a
+        ld c,a
+        ld hl,zj_run
+        call nd_zj
+        or a
+        call z,nd_pics0
+        pop bc
+nvz1:
+        ld a,(vbl_count)
+        cp b
+        jr z,nvz1
+        ret
+nd_need:                        ; (R6b) state 1's end: the first pictures built if they are not yet
+        ld a,(nd_zp)
+        or a
+        ret z
+        ld c,0
+        ld hl,zj_need
+        call nd_zj
+        jr nd_pics0
 nd_vbl:                         ; the next VBL (the interrupt routine counts them)
         ld a,(vbl_count)
         ld b,a

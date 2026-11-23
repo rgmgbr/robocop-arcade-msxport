@@ -401,9 +401,16 @@ cm_go:
         ld de,256               ; (page 1 black again)
         ld bc,212*256+000h
         call fx_hmmv
+        ld c,1                  ; (R6b) BEST PLAYERS' picture unpacked meanwhile into page 1 (black, its pens 1-7
+        ld hl,zj_new            ; black in pd_pal) once the clear is done: bp_screen then only waits
+        call zj_far
         ld b,34
-        call fr_wait
+fc_pre:
+        push bc
+        call fr_waitz
+        pop bc
         jp nz,fr_go
+        djnz fc_pre
         jp fr_cycle             ; the attract again: no demo (the user's choice, 2026-11-11; the arcade
                                 ; plays one from its frame 2193, its recorded inputs did not fit the
                                 ; port's enemies and one found on the port did not convince)
@@ -479,26 +486,61 @@ ft3:
         dec e
         jr nz,z2ft1
         ret
-fr_spic:                        ; the story's pictures (blob STORY, packed since R6: tools/zxpics.py's two streams,
-        di                      ; VRAM lines 512-703, then 768-959; msx/far15.asm x_zx_unz)
-        ld a,4                  ; (10000h: line 512)
-        ld hl,0
-        call vram_at
-        ei
-        ld de,STZ_0
-        call fsp0
-        di
-        ld a,6                  ; (18000h: line 768)
-        ld hl,0
-        call vram_at
-        ei
-        ld de,STZ_1
-fsp0:
-        ld c,STORY_BANK
-zx_far:                         ; (R6) C = a packed blob's first bank, DE = a stream's offset: unpacked to VRAM
-        ld a,FAR15_BANK         ; (msx/far15.asm x_zx_unz, FAR3 mapped back by fx_far)
-        ld hl,zx_unz
+fr_spic:                        ; (R6b) the story's pictures (blob STORY packed: tools/zxpics.py's four streams, a picture
+        ld c,0                  ; each at VRAM lines 512, 608, 768 and 864) as msx/far15.asm's job 0: unpacked in the
+        ld hl,zj_new            ; plain build's load time (ST_LOAD: its OTIR's VBLs, so the story starts at the same
+        call zj_far             ; VBL after the start) and then in the story's waits (fs_waitz), each scene waiting
+        ld a,ST_LOAD            ; only for its own picture (fr_story)
+        ld bc,ST_LOAD8*256+ST_LOAD50
+        call zj_slot
+        ld hl,vbl_count
+        add a,(hl)
+        ld c,a
+zj_end:                         ; (C = a VBL count: the job unpacked till vbl_count reaches it, then that VBL waited for
+        push bc                 ; if the job ended first)
+        ld hl,zj_run
+        call zj_far
+        pop bc
+zje1:
+        ld a,(vbl_count)
+        sub c
+        ret p
+        push bc
+        call vdp_busy
+        pop bc
+        jr zje1
+zj_slot:                        ; A = a load's VBLs on the Z80 at 60 Hz, B the R800's, C the Z80's at 50 Hz (the plain
+        ld e,a                  ; build's OTIR on the Expert, the FS-A1GT, 5/6 of the Expert's): A = the machine's
+        ld a,(cpu_r8)           ; (D kept)
+        or a
+        ld a,b
+        ret nz
+        ld a,(RG9SAV)
+        and 2
+        ld a,c
+        ret nz
+        ld a,e
+        ret
+zj_far:                         ; (R6b) HL = msx/far15.asm zj_new, zj_run or zj_need, C its argument
+        ld a,FAR15_BANK
         jp fx_far
+fs_waitz:                       ; (R6b) B VBLs as fx_waitn, the story's job unpacked meanwhile (msx/far15.asm zj_run)
+        ld a,(vbl_count)        ; till the last of them starts
+        add a,b
+        dec a
+        ld c,a
+        push bc
+        ld hl,zj_run
+        call zj_far
+        pop bc
+        inc c
+        jr zje1
+ST_LOAD:   equ 20               ; (R6b) the story's load: the plain build's VBLs from fr_spic to fr_story (R6's logs:
+ST_LOAD8:  equ 26               ; the Expert, the HB-F1XDJ and the C-BIOS MSX2+ 20, the FS-A1GT 26; 50 Hz 5/6 of 20.7)
+ST_LOAD50: equ 17
+BP_LOAD:   equ 13               ; (R6b) BEST PLAYERS' load: the plain build's VBLs from bp_screen to its palette (R6's
+BP_LOAD8:  equ 16               ; logs after the attract's wait: the Expert and the C-BIOS MSX2+ 13, the FS-A1GT 16)
+BP_LOAD50: equ 11
 
 ; --- the intro story (after the start; msx/front.inc's st_*, tools/msxfront.py: MAME frame by frame):
 ; four scenes, each its palette, its picture sliding in (a step every 2 VBLs at least: its commands
@@ -511,14 +553,20 @@ fr_story:
         ld (STY_GT),hl
         call fs_dark
         ld b,11                 ; (the arcade: the story's tune $32 11 frames after the start, the first
-        call fx_waitn           ; picture 28)
+        call fs_waitz           ; picture 28)
         ld a,3                  ; (tune 3: tools/msxmusic.py MUSIC)
         ld (mus_q),a
         ld b,17
-        call fx_waitn
+        call fs_waitz
         xor a
         ld (STY_N),a
 z2fs1:
+        ld a,(STY_N)            ; (R6b) the scene's picture unpacked: no more than 3 - n streams unfinished
+        cpl
+        add a,4
+        ld c,a
+        ld hl,zj_need
+        call zj_far
         ld a,(STY_N)
         add a,a
         add a,a
@@ -551,7 +599,7 @@ z2fs1:
         call fs_type
         call fs_curoff
         ld b,FS_HOLD            ; (b6j: a finished picture and its text held FS_HOLD VBLs, the arcade's 15)
-        call fx_waitn
+        call fs_waitz
         call fs_flash
         call fs_dark
         ld a,(STY_N)
@@ -560,7 +608,7 @@ z2fs1:
         ld hl,fs_gaps
         add hl,de
         ld b,(hl)
-        call fx_waitn
+        call fs_waitz
         ld hl,STY_N
         inc (hl)
         ld a,(hl)
@@ -751,9 +799,31 @@ pdt2:
         pop hl
         ret nz
         jr pd_type
+fr_waitz:                       ; (R6b) fr_wait for one VBL, the job unpacked till it starts if the VDP is idle (the
+        ld b,1                  ; inputs read after the job's slice: at most a quarter of a frame late)
+        push bc
+        ld a,(vbl_count)
+        ld c,a
+        push bc
+        call vdp_busy
+        rrca
+        jr c,frz1
+        pop bc
+        push bc
+        inc c
+        ld hl,zj_run
+        call zj_far
+frz1:
+        pop bc
+frz2:
+        ld a,(vbl_count)
+        cp c
+        jr z,frz2
+        jr frw_go
 fr_wait:                        ; B VBLs (0: 256), the inputs read at each: NZ when attack or jump starts
         push bc
         call fx_vbl
+frw_go:
         ld a,(FR_PEND)          ; (a sound waiting for the effects' slot: msx/sound.asm pcm_on)
         or a
         jr z,frw1
@@ -788,18 +858,33 @@ bp_screen:
         ld (NZ_RND),hl
         ld a,1
         ld (STY_PAGE),a
+        ld a,(vbl_count)        ; (R6b: the load's VBLs counted from here, BP_LOAD as the plain build's)
+        push af
+        ld a,(zj_id)            ; (the picture unpacked already in the attract's last wait: fr_cycle)
+        dec a
+        ld hl,ZJ_N
+        or (hl)
+        jr z,bps0
         ld de,256               ; (page 1 black, then the picture from line BP_TOP; an NY of 0 would be
         ld bc,212*256+000h      ; 1,024 lines: test54 lost the title and the story's pictures so)
         call fx_hmmv
         call vdp_wait
-        di
-        ld a,2                  ; (8000h + 128 BP_TOP: page 1's line BP_TOP)
-        ld hl,(08000h+128*BP_TOP)&03FFFh
-        call vram_at
-        ei
-        ld c,BPP_BANK           ; (R6: blob BPP packed, BP_LINES lines: tools/zxpics.py)
-        ld de,BPZ_0
-        call zx_far
+        ld c,1                  ; (R6: blob BPP packed, BP_LINES lines: tools/zxpics.py; R6b: msx/far15.asm's job 1)
+        ld hl,zj_new
+        call zj_far
+bps0:
+        ld a,0FFh
+        ld (zj_id),a
+        pop de                  ; (D: the screen's first VBL)
+        ld a,BP_LOAD
+        ld bc,BP_LOAD8*256+BP_LOAD50
+        call zj_slot
+        add a,d
+        ld c,a
+        call zj_end             ; (the job, if any, till the plain build's load ends)
+        ld c,0                  ; (the rest: at power-on and after the name entry, with no wait before)
+        ld hl,zj_need
+        call zj_far
         ld a,BPD_BANK
         call map8
         ld hl,BPD_PAL           ; (F13c: at the next VBL, before bp_wait's first bp_pulse. Written at once till F13c, it
