@@ -6570,3 +6570,28 @@ uses. The branch is f8c5, at 9e47b6c.
   - in the Expert's fight, 6 of 367 fail with a green block. Item D's projectile is the suspect.
 - **The room:** FAR25 +569 B (786 free), FAR18 +35.
 - **F8c6 launched:** the green block, the steered course to the boss, the checks.
+
+**F10b4 ENDED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f10/f10b4.md; about 136 tool
+uses. The branch is f10b4, at d9d386c.
+- **The merge:** map 5's fighters are merged onto main. x_sd_init calls ff_init23, and FAR6 has 287 B free.
+- **The cuts:**
+  - kept: cut 1 (sd_meet's fast exits) and cut 2 (the fighters' job in FAR23);
+  - reverted: cut 3 (no measurable gain);
+  - not done: cuts 4 and 5.
+- **The pace on m5t,** ticks a second at 8 s / 24 s:
+
+  | Machine | Main | f10b4 | Loss |
+  |---|---|---|---|
+  | Expert | 22.25 / 16.54 | 20.88 / 14.79 | −6 / −11 % |
+  | HB-F1XDJ | 26.62 / 19.21 | 22.62 / 16.58 | −15 / −14 % |
+
+- **The pictures:** map 5's dense run is 189/189 exact on both machines, and cr_jk ends at 0.
+- **trram:** a bug let map 4's mask cancel map 3's on shared bytes; fixed.
+- **Open:**
+  - is there a mover on map 5 (cut 2's wait)?
+  - the stack depth;
+  - same logic on the head;
+  - the HB-F1XDJ's larger loss.
+- **Found:** test_stage1_frozen fails on main since R12. bike.bin's layout changed with the same bytes per set-facing,
+  and the digest was not updated.
+- **F10b5 launched:** the open checks, cuts 4 and 5, the HB-F1XDJ's gap, the digest.
