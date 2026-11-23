@@ -92,7 +92,8 @@ bn_rate:   equ BV+51            ; the accumulator's step a VBL
 bn_hide:   equ BV+53            ; the objects off (the states 0 and 2)
 BN_R5:     equ BV+54            ; the ISR's R#5
 bn_v0:     equ BV+55            ; the VBL count at the routine's start
-BN_SETUP:  equ 50               ; VBLs for the pictures' load (the Z80 needs about 32)
+BN_SETUP:  equ 80               ; VBLs for the pictures' load (the Z80: 28 plain; 72 since R6 unpacks them, the
+                                ; Expert at 60 Hz, tools/zxpics.py's streams: 50 till R6)
 PG:        equ 24               ; what a page holds
 D_TXT:     equ 0
 D_HIT:     equ 1                ; 2
