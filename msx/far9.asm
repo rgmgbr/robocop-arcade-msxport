@@ -92,8 +92,9 @@ bn_rate:   equ BV+51            ; the accumulator's step a VBL
 bn_hide:   equ BV+53            ; the objects off (the states 0 and 2)
 BN_R5:     equ BV+54            ; the ISR's R#5
 bn_v0:     equ BV+55            ; the VBL count at the routine's start
-BN_SETUP:  equ 80               ; VBLs for the pictures' load (the Z80: 28 plain; 72 since R6 unpacks them, the
-                                ; Expert at 60 Hz, tools/zxpics.py's streams: 50 till R6)
+BN_SETUP:  equ 50               ; VBLs for the pictures' load (the Z80: 28 plain; 72 since R6 unpacks them, the
+                                ; Expert at 60 Hz, tools/zxpics.py's streams: 50 till R6, 80 in R6 and R6b; R6c: the
+                                ; atlas a zero-run stream, the clear run beside the unpacking: 50 again)
 PG:        equ 24               ; what a page holds
 D_TXT:     equ 0
 D_HIT:     equ 1                ; 2
@@ -200,21 +201,22 @@ xb2:
         call bisr_on
         ld a,(vbl_count)
         ld (bn_v0),a
-        ld de,0                 ; pages 0-1 black
-        ld b,0
-        xor a
-        call vc_clr
-        ld de,256
-        ld b,0
-        xor a
-        call vc_clr
-        call bn_idle
+        xor a                   ; pages 0-1 black (R6c: one clear of 512 lines, which the VDP runs while the
+        ld (bn_clr),a           ; pictures unpack into pages 2 and 3 through port 98h; nothing meanwhile changes R#18
+        ld (bn_nx),a            ; or R#23)
+        ld c,a
+        ld hl,512
+        ld (bn_ny),hl
+        ld de,0
+        ld a,0C0h
+        call vc_fill
         ld c,3                  ; page 2: the screen; page 3: the atlas (R6: blob BON's two ZX0 streams after its
-        ld hl,zj_new            ; tables, tools/zxpics.py; R6b: msx/far15.asm's job 3, unpacked at once)
-        call bn_zj
+        ld hl,zj_new            ; tables, tools/zxpics.py; R6b: msx/far15.asm's job 3, unpacked at once; R6c: the
+        call bn_zj              ; atlas a zero-run stream, by OTIR)
         ld c,0
         ld hl,zj_need
         call bn_zj
+        call bn_idle            ; (R6c: the clear done before the attribute tables, in page 0, are written)
         ld a,7                  ; both attribute tables empty
         ld hl,02E00h
         call vram_ati

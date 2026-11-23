@@ -34,8 +34,8 @@ set ::GT_H3 [expr {64 * $::GT_VBL}]             ;# a run started at round 2, 5 o
 # (msx/far9.asm aligns its start on the VBLs: BN_SETUP), measured from restart to restart (build/f6/t5): 3,596.72
 # VBLs on the Z80 machines, 3,592.70 on the turbo R's R800 (restart's RAM clear, before the round counts its VBLs,
 # is 4 VBLs quicker there). gt_scene sets the run's own; queue.tcl each job's.
-set ::GT_B_Z80 [expr {3626.72 * $::GT_VBL}]   ;# (R6: BN_SETUP 50 -> 80, the packed pictures' load: +30 VBLs)
-set ::GT_B_R8 [expr {3622.70 * $::GT_VBL}]
+set ::GT_B_Z80 [expr {3596.72 * $::GT_VBL}]   ;# (R6: BN_SETUP 50 -> 80, +30 VBLs; R6c: 50 again)
+set ::GT_B_R8 [expr {3592.70 * $::GT_VBL}]
 proc gt_b {machine} { expr {[string match *FS-A1G* $machine] ? $::GT_B_R8 : $::GT_B_Z80} }
 set ::GT_B $::GT_B_Z80
 # gt_late T N [R]: a moment written at T s (test92's), after N of its scene's forced clears (R 1: a scene with a

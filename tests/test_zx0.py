@@ -1,4 +1,4 @@
-"""tools/zx0.py and tools/zxpics.py (R6): ZX0 streams with offsets of at most 256 unpack to their input, and the
+"""tools/zx0.py and tools/zxpics.py (R6; R6c: the zero-run streams): ZX0 streams with offsets of at most 256 unpack to their input, and the
 packed blobs keep what msx/far15.asm x_zx_unz and msx/far9.asm need (the bonus round's tables plain at 8000h)."""
 import random
 import sys
@@ -50,6 +50,16 @@ def far_offsets(z: bytes) -> list[int]:
             offs.append(msb * 128 - (lsb >> 1))
             elias(first=lsb & 1)
             state = "new" if bit() else "lit"
+
+
+def sparse(lines: int, seed: int) -> bytes:
+    """(R6c) an atlas-like picture: zero runs of every length between short pieces."""
+    rnd = random.Random(seed)
+    out = bytearray()
+    while len(out) < lines * 128:
+        out += bytes(rnd.choice((1, 2, 3, 7, 40, 200)))
+        out += bytes(rnd.randrange(1, 256) for _ in range(rnd.choice((1, 3, 20, 150))))
+    return bytes(out[:lines * 128])
 
 
 def picture(lines: int, seed: int) -> bytes:
@@ -107,7 +117,7 @@ class Zxpics(unittest.TestCase):
     def test_bonus_tables_plain_first(self):
         with tempfile.TemporaryDirectory() as t:
             t = Path(t)
-            bg, atl, tab = picture(212, 1), picture(138, 2), bytes(range(256)) * 4 + bytes(40)
+            bg, atl, tab = picture(212, 1), sparse(138, 2), bytes(range(256)) * 4 + bytes(40)
             (t / "bonus.bin").write_bytes(bg + atl + tab)
             a, b = len(bg), len(bg) + len(atl)
             (t / "bonus.inc").write_text(
@@ -122,7 +132,28 @@ class Zxpics(unittest.TestCase):
                              (0, 0, 312, 1032, len(tab)))
             self.assertEqual((eq["BN_GREEN"], eq["ATL_H"]), (9, 138))
             self.assertEqual(zx0.unpack(z[eq["BN_BG"]:eq["BN_ATL"]]), bg)
-            self.assertEqual(zx0.unpack(z[eq["BN_ATL"]:]), atl)
+            self.assertEqual(zxpics.zr_unpack(z[eq["BN_ATL"]:], eq["BN_ATL"]), atl)   # (R6c: zero runs)
+
+
+class ZeroRuns(unittest.TestCase):
+    """(R6c) zxpics.zr_pack: zero runs and literal runs, the literals never across a bank's end."""
+    def test_round_trip_at_every_bank_phase(self):
+        d = sparse(138, 3)
+        for at in (0, 1, 8190, 8191, 5000, 16383):
+            z = zxpics.zr_pack(d, at)
+            self.assertEqual(zxpics.zr_unpack(z, at), d)
+            self.assertEqual(z[-1], 0)
+
+    def test_edges(self):
+        for d in (bytes(1), bytes(300), b"\x01", bytes([1, 0, 0, 2]), bytes([5]) * 400, bytes(2) + b"\x07" + bytes(2)):
+            self.assertEqual(zxpics.zr_unpack(zxpics.zr_pack(d, 0)), d)
+
+    def test_the_bank_cut(self):
+        d = bytes([9]) * 300
+        z = zxpics.zr_pack(d, 8100)                 # the literals reach the bank's end at 8192
+        self.assertEqual(zxpics.zr_unpack(z, 8100), d)
+        with self.assertRaises(ValueError):
+            zxpics.zr_unpack(bytes([100]) + d[:100] + bytes(1), 8150)
 
 
 if __name__ == "__main__":
