@@ -6216,3 +6216,17 @@ uses. The branch is f8b5, at 548d5bd.
 - **Not checked:** the grip in play. No run reached the clamps.
 - **F8b6 launched** for that: a course to the clamps, the grip, the escape and a death in play against MAME, then the
   pictures.
+
+**F5x ENDED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f5/f5x.md; about 112 tool
+uses. The branch is f5x, at 3f03307.
+- **Map 2's bar behind the hostage taker** (fb7d18e): a solid's cell covered only by the mover's box no longer waits.
+  - Its part under the box goes into the mover's cache (msx/mcell_far.asm, FAR19), and the rest onto the pages.
+  - sd_mrq makes bk_tick redraw the mover over it.
+  - The bars take the rollers' dry-pass burst.
+  - Verified: map 2's bar reaches frame 6 and the solids' job ends by 55 s, every picture exact on both machines.
+- **checkframe checks the redrawn object's cells** (3f03307): a cell still old after 12 ticks fails as SOLID LAG. As a
+  control, the old wait fails map 2 from 55 s.
+- **Open:** map 3 on the Expert fails 7 of 10 pictures from 135 s, a box beside the barrels, and the old wait's build
+  fails the same way.
+- **F5x2 launched** to find it: old or new, its cause, the checks. A read-only review of F5x's diff and dumps runs
+  beside it.
