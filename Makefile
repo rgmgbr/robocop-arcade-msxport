@@ -16,7 +16,7 @@ MAXSECONDS ?= 120
 IMG := $(BUILD)/arcade
 
 .PHONY: ending look67 look67robots look67props look67ending look67scenery set verify info snap map load scene profile frame stagepal bonus msxbonus mapinfo proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike mark rom lab lab6 dasm images seeds test clean film mame walk walk2
-.PHONY: ed25 boss5 missile26 m27magnet m27 m27pal m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27w3 m27drum m27van m27level m27rifle
+.PHONY: ed25 boss5 missile26 m27magnet m27 m27pal m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27w3 m27drum m27van m27level m27rifle m27bpj
 
 # A stage's joined play field for the MSX (tools/msxlevel.py; build/conv/stage<N>.til/.map/.pal/.png):
 # SCREEN 5 tiles, map and the joint palette (RoboCop at 1-7), in robocop2's formats.
@@ -179,6 +179,15 @@ m27level: level
 # pictures of it on map 4: pvw3.inc (msx/pvdp.asm pv_ktab's entries 24-33) and w3_pv.inc (msx/far10.asm loads them)
 m27w3: m27pal
 	$(VPYTHON) -I tools/msxw3.py "$(SET)" $(IMG)/maincpu.bin $(M27_DUMP)/frame_pal.bin $(M27_DUMP)/frame_palx.bin $(M27)/pal2.pal $(M27)
+# The big projectiles' VDP pictures (F10e, tools/msxbigproj.py): a projectile type's frames by direction and age
+# ($3893E[type], proj_dirs $70D2) for a VDP mover of the play field, too wide for sprites: map 5's flame (type 6,
+# BPJ_STAGE 5), later map 4's growing fireball (BPJ_TYPE=3 BPJ_STAGE=4). bpj<type>.bin (the blob), .inc (its layout),
+# .npz (the pictures in MSX entries, for the checks), .png (the arcade over the MSX); from the map's palette dump
+# (make stagepal STAGE=N) and its scenery's palette (make m27level STAGE=N), palette 4's hand map. Not in the ROM yet.
+BPJ_TYPE ?= 6
+BPJ_STAGE ?= 5
+m27bpj:
+	$(VPYTHON) -I tools/msxbigproj.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/stagepal$(BPJ_STAGE) $(M27)/stage$(BPJ_STAGE).pal $(BPJ_TYPE) $(M27)
 # The rifle sniper's dropped rifle (F7d, tools/msxrifle.py): solid_frames[5], cells $95-$97 in palette 0, as three
 # sprites (msx/far10.asm x_rfxy10, x_rfcol10): rifle.inc, rifle.npz for the checks, rifle.png (the arcade's above the
 # MSX's); from map 4's palette dump (make stagepal STAGE=4) and its scenery's palette (make m27level STAGE=4)
