@@ -6073,3 +6073,15 @@ about 93 tool uses.
 - **test123:** build/msx/ROBOCOP_ARCADE_test123.ROM (64974953…) and its _cheat.ROM (adb1ece3…), with notes.
   - It is test122 plus round 6, the explosions' turn, and the grenade remnant's fix.
   - The presses and the magnets are still off.
+
+**F8b3 ENDED, unfinished (2026-11-22, the main thread).** The report is build/archive/m2/f8/f8b3.md; about 178 tool
+uses, 55 minutes of them waiting for the lane. The branch is f8b3, at b6d244d.
+- **The FS-A1GT's missing slab was checkframe's fault:** it placed slab rows by their low byte on the vertical maps.
+  - checkframe is fixed; the openings are 233 of 233 and 114 of 114.
+  - Fixed under it in the engine: a slab cut to the page's held cells is redrawn when the scroll adds more.
+- **The ITEM marker** 64 lines below the view wrapped to its top on the vertical maps. mkx_row hides it now. The rifle
+  drop has the same wrap, not fixed yet: FAR10 is full.
+- **The no-drop bitmap:** the walks fill the queue with no drops; records 64-127 are checked in the code only.
+- **The clamps:** not built. Their logic is decompiled (build/f8b3/clamps_logic.txt).
+- **The walks** are exact until tick 962/986; after that, 34-81 px differ beside a broken crate's pickup.
+- **F8b4 launched:** the walks to the end, the rifle drop's wrap, the clamps.
