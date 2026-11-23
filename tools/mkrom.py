@@ -130,10 +130,11 @@ ZERO_OK = {"VP_BODY", "VP_BODY1", "TAGSPR", "B4P_BODY_0",          # the labels 
 SD_MAX = 16                     # maps 2-7's solids: objects a map at most (msx/solids.asm, SD_MAX)
 SO_ROM = 11                     # an object's bytes in the blob (msx/solids.asm SO_*)
 SC_LEN = 12                     # a cell's
-SD_GROUND = {6: (16, 16), 7: (16, 16), 8: (16, 16), 9: (16, 16), 0x0B: (16, 16), 0x0C: (12, 24), 0x0D: (8, 56)}
+SD_GROUND = {6: (16, 16), 7: (16, 16), 8: (16, 16), 9: (16, 16), 0x0A: (16, 16), 0x0B: (16, 16), 0x0C: (12, 24),
+             0x0D: (8, 56)}
 # the ground boxes' halves (solid_ground_boxes $1D08, REA: types 6-$B 16 x 16, $C 12 x 24, $D 8 x 56, 0-5 none);
-# F10a2 added 8 (map 5's crate 8s: walk1's player stands on them, ticks 266-276), 9 and $D (no map's yet); map 4's
-# type $A crate still has none here (its map's step decides)
+# F10a2 added 8 (map 5's crate 8s: walk1's player stands on them, ticks 266-276), 9 and $D (no map's yet); F7t2d
+# added $A (map 4's crate on the girders at x 1328, beside the $B at 1424: the table's words $10, $10)
 
 
 PB_LEN = 16                     # a scenery piece's record (msx/pieces.asm PB_*)
