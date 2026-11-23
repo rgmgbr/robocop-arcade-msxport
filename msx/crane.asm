@@ -84,6 +84,7 @@ ch_1:      equ VN+83            ;   less 1568 (CAM_PX + CH_PX), the ball's angle
 ch_j:      equ VN+86            ;   picture's record (cd_0, cd_1): no chain (tools/checkframe.py reads them)
 ch_dn:     equ VN+89            ; vf_dn at vf3's end (more by the flip: vf3 again)
 ch_fs:     equ VN+90            ; x_ch's flip: spr_set + 80h then (0: shown)
+ch_pic:    equ VN+183           ; (F8c6) 1 from a picture's mk_xy (x_ch) to the next logic tick (x_vb_tick): vf3 waits
 CH_ROWS:   equ VN+91            ; the links' rows (y, x, pattern, EC), CH_MAX at most
 CH_MAX:    equ 16
 CH_PX:     equ 32               ; (the record's pivot x less CAM_PX + CH_PX: the pivot's x 1592-1821 in a byte)
@@ -119,7 +120,9 @@ x_vb_tick:
         jr c,vt_mk
         ld a,0FFh
         ld (mk_n),a
-vt_mk:
+        xor a                   ; (F8c6) a logic tick: the last picture's mk_xy is past (vf3 may run, ch_pic). Only
+        ld (ch_pic),a           ; from T + 63: before the set-up VN is the tile cache's (a write there each tick of
+vt_mk:                          ; the open play broke a 16 x 16 tile on the street, F8c6's course)
         ld a,(ED_PH)
         or a
         jr nz,vt_on
@@ -1632,9 +1635,12 @@ vf2e:
 ; two; the grenades over the bounding one there; item D's projectiles fixed in each of the two (msx/pvdp.asm x_pv_fix);
 ; then the flip
 vf3:
-        ld a,(pv_due)
-        and 010h
-        ret nz
+        ld a,(ch_pic)           ; (F8c6) only between a logic tick and the next picture's mk_xy, and with item D's
+        or a                    ; job of the picture shown done (pv_due bit 0): no D job then comes between vf3 and
+        ret nz                  ; the flip (x_ch). One did (t169, the Expert's fight): its bullet's box, repaired
+        ld a,(pv_due)           ; by vf3_d on the hidden page with its cache taken there, was restored on the page
+        and 011h                ; shown from that cache (the cab's pixels: a 6 x 7 block), its copies onto the
+        ret nz                  ; hidden page left out (VF_DL: vf3 again at each flip, the picture held 15 ticks)
         ld a,(fo_busy)
         or a
         ret nz
@@ -2673,7 +2679,7 @@ ch_sy:     equ VN+178
 ch_nl:     equ VN+180           ; the links still to place
 ch_ng:     equ VN+181           ; FFh: the angle past 64 (x to the left)
 ch_room:   equ VN+182           ; the rows that fit in the table
-        if (ch_room >= VN_PS) | (VN_MON >= ch_bx)
+        if (ch_pic >= VN_PS) | (VN_MON >= ch_bx) | (ch_room >= ch_pic)
         error "msx/crane.asm: the chain's work past VN+169-199"
         endif
 
@@ -2682,6 +2688,8 @@ x_ch:                           ; (A 0F0h mk_xy's, 0F1h mk_col's; else msx/enemi
         jp z,ch_col
         cp 0F0h
         ret nz
+        ld a,1                  ; (F8c6) from here to the next logic tick, item D's job of this picture to come:
+        ld (ch_pic),a           ; no vf3 (its repair of D's boxes on the hidden page holds only up to the flip)
         push ix
         push iy
         call ch_flip

@@ -295,7 +295,8 @@ proc gt_keys {scene} {
 # cycle of R, RA, RJ, R, DA, RA in its ticks' proportions at 20 ticks a second): he jumps onto crate 7 as the arcade's
 # player did (walk1 ticks 238-258) and on to the boss arena. (F8a3, lab scenes) m4t: map 4 from round 4, walking right and
 # shooting (map 4's same-logic record); m3f: map 3 from round 5 with no keys after the start: its course is steered
-# tick by tick by a lab controller (tools/gate/steer.tcl), real inputs from the joystick port.
+# tick by tick by a lab controller (tools/gate/steer.tcl sr_on), real inputs from the joystick port; (F8c6) the list
+# course: m3f steered by steer.tcl's SR_M3 from the map's start to the crane's death.
 # (F8b4) m4f: map 4 from round 4 the same way (the rifle sniper's drop).
 proc gt_clears {scene} {
     set out {}
@@ -559,4 +560,4 @@ proc gt_scene_run {scene seed end dumps tlat tln round extra} {
     }
 }
 
-foreach f {tl probes tr cheat boss queue} { source [file join $::GT_DIR $f.tcl] }
+foreach f {tl probes tr cheat boss queue steer} { source [file join $::GT_DIR $f.tcl] }
