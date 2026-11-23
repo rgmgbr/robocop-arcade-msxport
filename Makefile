@@ -238,13 +238,14 @@ mapinfo: images
 	$(PYTHON) -I tools/mapinfo.py $(IMG)/maincpu.bin $(BUILD)/conv/maps.json
 
 # The ending (tools/msxending.py, F13a; msx/far13.asm): the picture, the skyline strip, the palette, the credits' rows
-# and glyphs: build/conv/ending/ending.bin (blob END) and ending_tab.inc, from the dossier's MAME capture (its palette
+# and glyphs: build/conv/ending/ending.bin (blob END: ending_z.bin, packed by tools/zxpics.py) and ending_tab.inc, from the dossier's MAME capture (its palette
 # dump at frame 1200 and its snapshots, the checks'); ENDING_PORTLINE, rows of the port's own after the credits
 # ("A|B", 12 characters a row): off by default, the user's call
 ENDING_PORTLINE ?=
 ending: images
 	$(VPYTHON) -I tools/msxending.py "$(SET)" $(IMG)/maincpu.bin "$(ENDING_CAP)/pal_1200.bin" "$(ENDING_CAP)/palx_1200.bin" \
 		"$(ENDING_CAP)/snap/robocop" $(BUILD)/conv/ending --rom $(BUILD)/conv/ending $(if $(ENDING_PORTLINE),--portline "$(ENDING_PORTLINE)")
+	$(PYTHON) -I tools/zxpics.py ending $(BUILD)/conv/ending/ending.bin $(BUILD)/conv/ending/ending_z.bin
 
 # (ROOM1, INT2) The far banks in order: FAR15 is F13b's (BEST PLAYERS); FAR16 and FAR17 kept as `--far -` (map 4's
 # leftovers, map 3) until those steps merge; FAR18 (the sprite budget, the play-field objects' job, map 1's ITEM marker) and FAR19 (cold
@@ -267,11 +268,11 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx fron
 		--blob BIKE=$(BUILD)/conv/bike.bin \
 		--blob SPN=$(BUILD)/rom/spawn1.bin \
 		--ram2 msx/ram2.asm --ramx msx/ramx.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --far msx/far4.asm --far msx/far5.asm --far msx/far6.asm --far msx/far7.asm --far msx/far8.asm --far msx/far9.asm --far msx/far10.asm --far msx/far11.asm --far msx/far12.asm --far msx/far13.asm --far msx/far14.asm --far msx/far15.asm --far msx/far16.asm --far msx/far17.asm --far msx/far18.asm --far msx/far19.asm --far - --far - --far - --far - --far msx/far24.asm --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
-		--blobhi TITLE=$(BUILD)/conv/title.bin --blobhi STORY=$(BUILD)/conv/story.bin \
-		--blobhi BPP=$(BUILD)/conv/bp_pic.bin --blobhi BPD=$(BUILD)/conv/bp_data.bin \
+		--blobhi TITLE=$(BUILD)/conv/title.bin --blobhi STORY=$(BUILD)/conv/story_z.bin \
+		--blobhi BPP=$(BUILD)/conv/bpp_z.bin --blobhi BPD=$(BUILD)/conv/bp_data.bin \
 		--blobhi FILM1=$(BUILD)/conv/film1.bin --blobhi FILM2=$(BUILD)/conv/film2.bin \
 		--blobhi MUS=$(BUILD)/conv/music.bin $(if $(EN2MAPS),--blobhi EN2=$(EN2BLOB) --en2 $(EN2MAPS)) \
-		$(if $(M27MAPS),$(M27BLOBS)) --blobhi RTX=$(BUILD)/conv/rounds.bin --blobhi BON=$(BUILD)/conv/bonus/bonus.bin --blobhi END=$(BUILD)/conv/ending/ending.bin \
+		$(if $(M27MAPS),$(M27BLOBS)) --blobhi RTX=$(BUILD)/conv/rounds.bin --blobhi BON=$(BUILD)/conv/bonus/bonus_z.bin --blobhi END=$(BUILD)/conv/ending/ending_z.bin \
 		$(foreach m,$(MAPS),--map $(m)=$(if $(filter $(m),$(subst $(comma), ,$(M27MAPS))),$(M27),$(BUILD)/conv)/stage$(m))
 
 # The whole port's ROM budget (tools/rombudget.py, docs/ROM_BUDGET.md): every stage's tiles and every
@@ -284,7 +285,8 @@ budget: images
 # PUSH START BUTTON!), its title screen (MAME's frame 1840 of the attract: tools/mamestart.lua, no
 # coin) and its intro story (frames 306, 413, 521 and 621 with the coin at 200 and the start at 260):
 # build/conv/front.inc, title.bin, story.bin; rounds.bin and rounds.inc, the texts between the rounds (b6g:
-# stage_text's and intro_text's records, msx/rtext.asm)
+# stage_text's and intro_text's records, msx/rtext.asm); story.bin and bp_pic.bin packed (tools/zxpics.py, R6: blobs
+# STORY and BPP from story_z.bin and bpp_z.bin)
 $(BUILD)/mame/front/title.png: tools/mamestart.lua
 	@rm -rf $(BUILD)/mame/front && mkdir -p $(BUILD)/mame/front/intro
 	cd $(BUILD)/mame/front && $(MAMEENV) MAMESTART_NOCOIN=1 MAMESTART_AT=1840 MAMESTART_SPAN=1 MAMESTART_EVERY=1 $(MAME) $(MAMEHEADLESS) \
@@ -311,6 +313,8 @@ film: $(BUILD)/mame/attract3/snap/robocop/0679.png
 front: $(BUILD)/mame/front/title.png
 	$(VPYTHON) -I tools/msxfront.py arcade/robocop.zip $(BUILD)/mame/front/title.png $(BUILD)/mame/front/intro \
 		$(BUILD)/mame/front/bestplayers.png $(IMG)/maincpu.bin $(BUILD)/conv
+	$(PYTHON) -I tools/zxpics.py story $(BUILD)/conv/story.bin $(BUILD)/conv/story_z.bin
+	$(PYTHON) -I tools/zxpics.py bpp $(BUILD)/conv/bp_pic.bin $(BUILD)/conv/bpp_z.bin
 
 # The tunes (tools/msxmusic.py): the arcade's, each alone in MAME (tools/mamesound.lua: stage 1's $33
 # for 300 s, ED-209's $38 for 150 s, ...; then the other maps' $35 and $37, the bonus round's $3A and
@@ -572,10 +576,11 @@ stagepal:
 		-autoboot_script "$(CURDIR)/tools/mamestagepal.lua" robocop
 
 # The bonus round's screen, pictures and tables for msx/far9.asm (tools/msxbonus.py, from `make bonus BOT=0`):
-# build/conv/bonus/bonus.bin (blob BON), bonus.inc, bonus_tab.inc, bonus_preview.png
+# build/conv/bonus/bonus.bin (blob BON: bonus_z.bin, packed by tools/zxpics.py), bonus.inc, bonus_tab.inc, bonus_preview.png
 msxbonus: $(BUILD)/mame/bonus0/bonus.txt
 	@mkdir -p $(BUILD)/conv/bonus
 	$(VPYTHON) -I tools/msxbonus.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/bonus0 $(BUILD)/conv/bonus
+	$(PYTHON) -I tools/zxpics.py bonus $(BUILD)/conv/bonus/bonus.bin $(BUILD)/conv/bonus/bonus.inc $(BUILD)/conv/bonus/bonus_z.bin
 $(BUILD)/mame/bonus0/bonus.txt:
 	$(MAKE) bonus BOT=0
 
