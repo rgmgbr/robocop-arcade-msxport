@@ -6326,3 +6326,12 @@ uses. The branch is f5x2, at 42eaaba, in its clone; its bundle is build/archive/
   - the merged build's checks;
   - the two leftovers.
   It has the lane's priority, through the next-file (AGENT_RULES.md).
+
+**F8d MERGED (2026-11-23, the main thread).** The report is build/archive/m2/f8/f8d.md; about 70 tool uses.
+- **The verdict:** map 3's "nine sprites on a line" (x_w3 at 73.8 s) is cf2's tier 2 working as designed (V).
+  - The ninth entry is a second bullet, and its pixels lie on rows where it is the eighth.
+  - On the line in question its rows are empty, so the VDP drops it there and no pixel is lost.
+- **The checker:** tools/gate/sprlines.py counts sprites the way the VDP shows them, and two negative controls fail as
+  they should.
+- **The checks:** map 3's walks (x_w3 297/297, e_w3 306/306) and map 2's e_m2/x_m2 are exact, and sprlines passes.
+- **The game's code:** unchanged.
