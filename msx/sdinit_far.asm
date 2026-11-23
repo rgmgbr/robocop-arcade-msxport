@@ -76,6 +76,8 @@ sdi_o:
         pop hl
         pop bc
         djnz sdi_o
+        ld de,2*SD_CAP          ; (PACE2, B3) the objects' cells' ranges (msx/solids.asm sdf_rng), then the cells
+        add hl,de
         ld (sd_cell),hl
         pop bc
         push bc

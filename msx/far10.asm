@@ -2122,6 +2122,14 @@ smt4:
         add ix,de
         djnz smt3
 smt5:
+        ld hl,(bk_dx)           ; (PACE1) no mover's box drawn (bk_dx FFFFh): x_mb19's own result, sd_mo 0, A 0,
+        ld a,h                  ; Z, NC, without fx_far
+        and l
+        inc a
+        jr nz,smt5m
+        ld (sd_mo),a
+        ret
+smt5m:
         ld a,FAR19_BANK         ; (F5x) the mover's box drawn, nothing else: Z, sd_mo 1 (msx/solids.asm sdf_free
         ld hl,mb19              ; puts the cell's part under it into the mover's cache, msx/mcell_far.asm)
         jp fx_far

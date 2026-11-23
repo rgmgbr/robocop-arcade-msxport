@@ -40,6 +40,8 @@ For an AI assistant or a developer who picks this port up in another tool. Read 
   - the MSX: headless openMSX only through the MSX-AI MCP (msx_local_*), at most two instances (servers msx-ai and
     msx-ai-b, the lanes a and b of tools/emulock.py), never the user's own openMSX window, only the installed machines
     (Gradiente Expert = V9938, Sony HB-F1XDJ = V9958, Panasonic FS-A1GT = turbo R, C-BIOS MSX2/MSX2+).
+- **One step at a time** (the user, 2026-11-23): one working agent at a time; no parallel fan-outs unless the user
+  asks.
 - **Every wait has a deadline:** gate lists only through tools/gate/gqwait.py; capped runs.
 - **Test builds:**
   - `make rom TAG=1NN CAD=3,8,4,2,2`, and the same with `CHEAT=1 INVULN=1`;
@@ -49,6 +51,28 @@ For an AI assistant or a developer who picks this port up in another tool. Read 
   - merging into a release, tagging and publishing happen only on the user's order.
 - **Merges:** merge into main only a branch whose head built the full product ROM (make rom, make test with banklint
   at 0 hits) after its last merge of main.
+
+## 2b. The efficiency mode (measured 2026-11-23)
+Measured as W = input + 1.25 x cache writes + 0.1 x cache reads + 5 x output, in millions of tokens (API price
+ratios), from the session's transcripts (build/archive/meta/spend.py):
+- **A step** (one agent): about 4 W, 150 calls, about an hour.
+- **The two-day workflows:** 91 W, as much as about 20 steps.
+- **The main thread at 690k of context:** 0.06-0.09 W a call, against about 0.03 for an agent's call.
+- **The full parallel pace of 2026-11-22/23:** 20-40 W an hour.
+
+The mode:
+- one agent at a time;
+- steps of at most about 100 calls, Opus only where the work is hard (engine, VDP, crashes), Sonnet for mechanical or
+  offline work (previews, notes, merges, conversions);
+- no workflows unless the user asks;
+- /compact on the main thread, which the user's setup runs automatically after 60 minutes of inactivity:
+  - on 2026-11-23 it cut the context from 705k to 80k, and a call from about 0.085 W to about 0.01 W plus output;
+  - unlike a fresh conversation, it keeps the running agents attached;
+  - it keeps only a summary, so the state goes into the repository's docs as it happens;
+- each step's spend reported to the user.
+Target: at most about 6 W an hour, about 30 W per 5-hour window. The user's meter (2026-11-23) puts the 5-hour
+window at about 200 W and the week at about 600 W: the WEEKLY cap binds, so about 70 W a day at most. Ask the user
+for one meter reading a day to recalibrate.
 
 ## 3. Building and checking
 - **`make rom`** builds the product. The fixed code is 16,138 of 16,384 bytes, so new code goes into far banks
@@ -64,22 +88,20 @@ For an AI assistant or a developer who picks this port up in another tool. Read 
   which lane you hold. Call `msx_local_shutdown`, then `release LABEL --lane <a|b>`.
 
 ## 4. Where things stand
-- **main:** efba6ab or later. The last test build sent is test125 (8626537b…; notes in
+- **main:** 82d2754 or later (PACE2 merged). The last test build sent is test125 (8626537b…; notes in
   build/msx/ROBOCOP_ARCADE_test125.txt).
 - **Merged:**
   - maps 1-4, with map 4's presses, crate and rollers;
   - map 3: its street types, slabs, clamps, and the crane boss with its chain;
   - map 5: its look, wall turrets and floor spikes;
   - round 6's bonus, the ending, BEST PLAYERS;
-  - the packed pictures (28 banks free), the bank lint.
+  - the packed pictures (28 banks free), the bank lint;
+  - the shared code's speed (PACE1 and PACE2, 82d2754): map 5 from 73.6 to 67.3 ms a tick on the Expert, map 4 about
+    10 % faster, maps 1-3 1-4 % faster.
 - **In progress,** each on a branch. Clones live in the session's scratchpad; when a branch is not in the repo, its
   bundle is under build/archive/m2/**/*.bundle (`git fetch <bundle> <branch>:<branch>`).
   - **Map 5's boss $2D,** branch f10d3: drawn on two pages and live. Its last lab run matched 14 of 262 pictures,
-    unexplained.
-  - **The shared code's speed,** branch pace1 (in the repo): cuts 1, 2, 4 and 3(a,c).
-    - Its checks: maps 3-5 exact; map 2 on the Expert 23/25.
-    - Cuts 5 and 6 are to do (build/archive/m2/f10/map5_pace_plan2.md).
-  - **Map 5's flamethrower, $0F and troopers:** bundles f10c and f10c2. The user chose two troopers at a time, which
+    unexplained.  - **Map 5's flamethrower, $0F and troopers:** bundles f10c and f10c2. The user chose two troopers at a time, which
     needs a third sprite slot.
   - **Map 6:** bundle m6a4. The robots' logic is exact but dormant; the cages' lag is 3.96 lines against a target of 3.
     Next (M6a5): the robots' own colour sets, an M6_ON flag, the cages' band job.
@@ -97,14 +119,14 @@ For an AI assistant or a developer who picks this port up in another tool. Read 
   - the ITEM sign's bottom row giving way.
 
 ## 5. The next steps, in order
-1. **PACE2:** finish pace1's checks, then cuts 5 and 6, then merge.
-2. **F10d3:** map 5's boss pictures exact, then merge.
+1. **F10d3:** map 5's boss pictures exact, then merge.
+2. **F10c3:** the troopers two at a time (a third sprite slot), map 5's $1C robot and the flamethrower's flame
+   picture. Map 5 is finished before map 6.
 3. **M6a5,** then map 6's other types (M6b), behind M6_ON until map 6 is whole.
 4. **LOOK1:** previews for the side shot and the chainsaw thug, then the user's choice, then the fix.
-5. **F10c3:** the troopers' third slot (after PACE2), map 5's $1C robot and the flamethrower's flame picture.
-6. **Map 7:** F12a (into the ROM), F12b, F12c, F12d.
-7. **Map 4:** the fireball, and several explosions at once.
-8. **An integration gate,** then the next test build with notes, then the release, on the user's order.
+5. **Map 7:** F12a (into the ROM), F12b, F12c, F12d.
+6. **Map 4:** the fireball, and several explosions at once.
+7. **An integration gate,** then the next test build with notes, then the release, on the user's order.
 
 Each step has a brief (build/archive/m2/<area>/BRIEF_<step>.md) with its order, checks and budget, a report beside
 it, and an entry in docs/FULL_PORT_PLAN.md.

@@ -475,7 +475,11 @@ FF_COOL:   equ FF_K+1          ;   ticks to the spikes' next touch,
 FF_REC:    equ FF_COOL+1       ;   word: the fighter's record in ff_tab (msx/far23.asm, while its tick runs),
 FF_S:      equ FF_REC+2        ;   FF_MAX x FF_LEN: each fighter's logic (msx/far23.asm FS_*)
 FF_LEN:    equ 5
-        if (FF_S+FF_MAX*FF_LEN > MAPRAM+256) | ((FF_MP+2*FF_MAX-1)/256-FF_MP/256)
+FF_DIRTY:  equ FF_S+FF_MAX*FF_LEN ; (PACE2) not 0: an FS_FR written since ff_pic's last compare, or one waiting
+FF_LON:    equ FF_DIRTY+1      ;   (PACE2) x_ff_tick's leading dead fighters, skipped (msx/far23.asm),
+FF_LOR:    equ FF_LON+1        ;   word: the next one's record,
+FF_LOX:    equ FF_LOR+2        ;   word: its logic (FF_S + its index x FF_LEN)
+        if (FF_LOX+2 > MAPRAM+256) | ((FF_MP+2*FF_MAX-1)/256-FF_MP/256)
         error "msx/ram.inc: the fixed fighters past the row table's tail, or FF_MP across a page"
         endif
 MG_WANT:   equ LVD+12          ; (F7t1h, map 4) the magnets' want this tick (msx/magvdp.asm mv_want1 sets it, x_mv_tick
