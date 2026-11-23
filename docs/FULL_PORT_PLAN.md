@@ -7066,3 +7066,20 @@ The user finds maps 3 and 4 far too slow on the MSX2 and the MSX2+; the turbo R 
   - The true share of each stretch needs the arcade's own rate there, from its records. That is the speed step's first
     measurement.
 - **Next:** F10c3, map 5's troopers two at a time.
+
+### The user's decision: map 5's troopers one at a time (2026-11-23)
+F10c3 merged f10c2 into main (cce76f0), but it did not build a third sprite slot.
+- **Why no third slot:**
+  - the sprite pattern table is fully allotted (64 of 64, only 55-56 spare);
+  - the two slots are hard-wired at about 50 places in 14 files;
+  - each trooper picture has 3 two-layer pairs.
+- **The troopers come one at a time,** in the up-high slot. On m5j, 14-15 of 26 came, 11 of them late; the arcade
+  brings all 26 on time.
+- **f10c2's troopers cost 10-16 % of map 5's pace** against main.
+- **The options put to the user:**
+  1. one at a time, as built;
+  2. two at once with a dynamic pattern scheme, keeping every layer (1-2 steps);
+  3. two at once with one layer each while both are up, which breaks "characters first".
+- **The user chose 1.** Option 2 comes back in the speed stage, above all for the turbo R.
+- **The boss arena:** F10c3 also found that the merge breaks the boss arena's pictures (b5x 1 of 161). F10c4 fixes
+  that before the merge.
