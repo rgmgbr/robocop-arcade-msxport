@@ -911,7 +911,7 @@ PC_T1:     equ PC_RP+2
 PC_T2:     equ PC_RP+4
 PC_T3:     equ PC_RP+6
 PC_T4:     equ PC_RP+8
-        if (H_BLK+SDO_DF+10 > MAPRAM+512) | (PAL_RAM+SDR_PC+PC_LEN > BITREV) | (H_BLK < LVD+21) | (SDO_ST < SL_LEN) | (PAL_RAM+SDR_RIX+96 > PAL_RAM)
+        if (H_BLK+SDO_DF+10 > MAPRAM+512) | (PAL_RAM+SDR_PC+PC_LEN > BITREV) | (H_BLK < LVD+22) | (SDO_ST < SL_LEN) | (PAL_RAM+SDR_RIX+96 > PAL_RAM)
         error "msx/ram.inc: the solids' state past C1FFh, or their tables past BITREV"
         endif
 ; (F13b) BEST PLAYERS, kept from power-on (msx/far15.asm): in the BIOS's KBUF (F41Fh-F55Ch, BASIC's crunch buffer; no
