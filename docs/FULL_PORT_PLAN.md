@@ -6123,3 +6123,19 @@ uses. The branch is f10b, at c987101.
   - the fixed code would pass 16,384 bytes with main's;
   - the RAM uses the lift slots, which maps 6 and 7 need.
 - **F10b2 launched:** the fixed code, the pace (5 % target), the pictures, a RAM home for maps 5-7.
+
+**F7t3k MERGED (e182934, 2026-11-23, the main thread).** The report is build/archive/m2/f7/f7t3k.md; about 91 tool
+uses.
+- **checkframe's press tolerance** is the lift's 18 px; "PRESS NOT DRAWN" stays a fault.
+- **With the presses on** (V):
+  - every frame of their stretch is exact on four machines;
+  - the rollers are at 0 mixed;
+  - the ride's heights equal MAME's; the kill gives +2,000; the crush costs the life;
+  - the pace is 581 ticks against main's 586;
+  - same logic on maps 1, 2, 3 and 5.
+- **One failure:** the crush run's ticks 434-440, a grenade's explosion beside press 0 drawn one frame late (19-56 px).
+- **INT7 launched:**
+  - the presses' gate lifted (build/f7t3k/k1_gate_lift.patch);
+  - the crush frames judged;
+  - the integration gate;
+  - test124's candidate with the presses.
