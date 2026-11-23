@@ -1,0 +1,893 @@
+; msx/far23.asm: the twenty-third far bank (FAR23_BANK: tools/mkrom.py's twenty-third --far; F10b, 2026-11-22), mapped
+; at A000h while its code runs: map 5's fixed fighters, the wall turret $1F and the floor spike $17 (the brief's FAR23).
+; - Their pictures are cells of the map (tools/levelprops.py fighter_cells): one solid of kind 5 holds them all; each
+;   cell names its fighter (k2 40h + i) and its place j in the fighter's column, and takes, in the map's words, the
+;   fighter's state in FF_MP (msx/ramx.asm sd_hook: s <= j the map's own tile, else its run's s - j - 1), and on the
+;   pages the state in FF_SH (msx/solids.asm sdf_tile). A state wanted that differs from FF_SH takes FF_MP at once
+;   and the solids' job copies the cells that change (in one picture: the burst of the animated scenery's, kind 5),
+;   or, when the fighter's column lies off every page, FF_SH too (the scroll draws it from the map's words).
+; - Their logic runs from msx/solids.asm x_sd_tick (after the enemies, as task_18's solids), reached through
+;   msx/isr.asm fx_far; nothing here maps A000h nor plays from the sound's bank itself: the MSX Pico+ rule
+;   (B800h-BFFFh) holds for code anywhere in this bank. It lies after the blobs (tools/mkrom.py).
+; - pj_fire: a projectile at a speed of its own (proj_spawn $6FB2: the muzzle record's speed through proj_speed_by_dip
+;   $768A, but for type 7): msx/bullets.asm eb_fire gives every type EB_SPD (22's); this rescales the record it makes.
+        include "main_labels.inc"
+        org FAR_AT
+j_ff_init23: jp x_ff_init       ; (msx/solids.asm x_sd_init's end) the map's fighters
+j_ff_tick23: jp x_ff_tick       ; (msx/solids.asm x_sd_tick) their tick and their pictures' requests
+j_pj_fire23: jp x_pj_fire       ; A = the direction, C = the type, HL = x, DE = y, B = the speed (before the Difficulty)
+
+        include "ff_tab.inc"    ; (tools/mkrom.py ff_table: by map 2-7, the fighters' records)
+
+FR_TYPE:   equ 0                ; a record (tools/mkrom.py FF_ROM): its type ($1F, $17),
+FR_VAR:    equ 1                ;   variant,
+FR_X:      equ 2                ;   x, y (words: the spawn list's, trigger + offset),
+FR_Y:      equ 4
+FR_TX:     equ 6                ;   its trigger's x, y (words),
+FR_TY:     equ 8
+FR_E:      equ 10               ;   its energy by the Difficulty,
+FR_COL:    equ 11               ;   its column (x - 7 - 256) / 16,
+FR_ROW:    equ 12               ;   its column's top row
+FR_LEN:    equ 13
+FS_F:      equ 0                ; its logic (FF_S): bits 0-1 the turret's state (+$38), bit 2 spawned, bit 3 dead, bits
+FS_T:      equ 1                ;   4-5 its ticks (+$3A) & 3, bit 6 this punch has hit it; the turret's +$1C, the spike's
+FS_C:      equ 2                ;   step ticks (+$1C); the turret's shots to fire (+$3C), the spike's step (+$19); the
+FS_FR:     equ 3                ;   picture wanted (its frame while drawn, 0 none); its energy
+FS_E:      equ 4
+        if FR_LEN-FF_ROM
+        error "msx/far23.asm: FR_LEN is not tools/mkrom.py's FF_ROM"
+        endif
+
+ff_map:                         ; HL -> the map's table (count, records), Z: none (A, DE spent)
+        ld a,(st_map)
+        sub 2
+        jr c,ffm_no
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,ff_tab
+        add hl,de
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        or h
+        ret
+ffm_no:
+        xor a
+        ret
+
+x_ff_init:                      ; (x_sd_init's end, the solids set up) each fighter not spawned, its picture state
+        call ff_map             ; the arcade's first frame (the turret's 1: drawn from its spawn, off the view's right
+        ret z                   ; edge; the spike's 0: hidden), on the pages and in the map's words; the solid of
+        ld b,(hl)               ; kind 5 found
+        inc hl
+        ld ix,FF_S
+        ld de,FF_MP
+ffi1:
+        push bc
+        xor a
+        ld (ix+FS_F),a
+        ld (ix+FS_T),a
+        ld (ix+FS_C),a
+        ld a,(hl)               ; FR_TYPE
+        cp 01Fh
+        ld a,1
+        jr z,ffi2
+        xor a
+ffi2:
+        ld (ix+FS_FR),a
+        ld (de),a
+        push hl
+        ld hl,FF_SH-FF_MP
+        add hl,de
+        ld (hl),a
+        pop hl
+        inc de
+        push de
+        ld de,FR_E
+        add hl,de
+        ld a,(hl)
+        ld (ix+FS_E),a
+        ld de,FR_LEN-FR_E
+        add hl,de
+        ld de,FF_LEN
+        add ix,de
+        pop de
+        pop bc
+        djnz ffi1
+        xor a
+        ld (FF_JOB),a
+        ld (FF_COOL),a
+        ld a,(cr_jk+1)          ; the solid of kind 5
+        ld b,a
+        ld c,0
+        ld hl,PAL_RAM+SDR_OBJ+SO_KIND
+        ld de,SO_LEN
+ffi3:
+        ld a,(hl)
+        cp 5
+        jr z,ffi4
+        add hl,de
+        inc c
+        djnz ffi3
+ffi4:
+        ld a,c
+        ld (FF_K),a
+        ret
+
+x_ff_tick:                      ; (x_sd_tick) each fighter's tick while task_19 runs the objects (en_wait: not while
+        call ff_map             ; he draws his gun), then the pictures
+        ret z
+        ld a,(FF_COOL)
+        or a
+        jr z,fft0
+        dec a
+        ld (FF_COOL),a
+fft0:
+        call en_wait
+        jr nz,ff_pic
+        ld b,(hl)
+        inc hl
+        ld ix,FF_S
+fft1:
+        push bc
+        ld (FF_REC),hl
+        bit 3,(ix+FS_F)         ; (dead: nothing)
+        jr nz,fft_n
+        bit 2,(ix+FS_F)
+        call z,ff_spawn
+        bit 2,(ix+FS_F)
+        jr z,fft_n
+        ld hl,(FF_REC)
+        ld a,(hl)
+        cp 01Fh
+        jr nz,fft_s
+        call ff_turret
+        jr fft_n
+fft_s:
+        call ff_spike
+fft_n:
+        ld hl,(FF_REC)
+        ld de,FR_LEN
+        add hl,de
+        ld de,FF_LEN
+        add ix,de
+        pop bc
+        djnz fft1
+                                ; (falls into ff_pic)
+ff_pic:                         ; the pictures: a job of ours ended (no job under way): the pages show FF_MP; then
+        ld a,(cr_jk)            ; each picture wanted that differs from the pages' into FF_MP, and the solids' job
+        or a                    ; asked for those whose column a page may show (msx/far10.asm xan_far's rule), else
+        ret nz                  ; into FF_SH at once
+        call ff_map
+        ret z
+        ld b,(hl)
+        inc hl
+        ld a,(FF_JOB)
+        or a
+        jr z,ffp1
+        xor a
+        ld (FF_JOB),a
+        push hl
+        push bc
+        ld hl,FF_MP
+        ld de,FF_SH
+        ld c,b
+        ld b,0
+        ldir
+        pop bc
+        pop hl
+ffp1:
+        ld ix,FF_S
+        ld de,FF_MP
+        ld c,0                  ; C: a job wanted
+ffp2:
+        push bc
+        push hl
+        ld hl,FF_SH-FF_MP
+        add hl,de
+        ld a,(ix+FS_FR)
+        cp (hl)
+        jr z,ffp_n
+        ld (de),a               ; the map's words take it at once
+        ld b,a
+        ex (sp),hl
+        push hl
+        push de
+        ld de,FR_COL
+        add hl,de
+        ld e,(hl)               ; its column
+        call ff_far
+        pop de
+        pop hl
+        ex (sp),hl
+        jr z,ffp_on
+        ld (hl),b               ; off every page: the pages' state taken at once
+        jr ffp_n
+ffp_on:
+        pop hl
+        pop bc
+        ld c,1
+        push bc
+        push hl
+ffp_n:
+        pop hl
+        ld bc,FR_LEN
+        add hl,bc
+        inc de
+        push de
+        ld de,FF_LEN
+        add ix,de
+        pop de
+        pop bc
+        djnz ffp2
+        ld a,c
+        or a
+        ret z
+        ld (FF_JOB),a           ; the solids' job for the fighters' solid (msx/solids.asm sd_show's request; its
+        ld (cr_jst),a           ; state stays 1, as x_sd_init set it)
+        ld (cr_js),a
+        ld a,(FF_K)
+        inc a
+        ld (cr_jk),a
+        xor a
+        ld (cr_jc),a
+        ret
+
+ff_far:                         ; E = a column: NZ when it lies over 17 columns left of the screen or over 33 right of
+        ld a,(st_flags)         ; its left edge (msx/far10.asm xan_far: out of every page), Z otherwise and on the
+        rrca                    ; vertical maps (A, D spent)
+        jr c,ffr_on
+        ld a,(cam_x+1)
+        rlca
+        rlca
+        rlca
+        rlca
+        and 0F0h
+        ld d,a
+        ld a,(cam_x)
+        rrca
+        rrca
+        rrca
+        rrca
+        and 0Fh
+        or d
+        ld d,a                  ; D = cam_x / 16
+        ld a,e
+        add a,17
+        cp d
+        jr c,ffr_off
+        ld a,d
+        add a,33
+        cp e
+        jr c,ffr_off
+ffr_on:
+        xor a
+        ret
+ffr_off:
+        or 1
+        ret
+
+ff_sxa:                         ; HL += A, signed (DE kept)
+        push de
+        ld e,a
+        rla
+        sbc a,a
+        ld d,a
+        add hl,de
+        pop de
+        ret
+ff_rec:                         ; HL -> the fighter's record (FF_REC)
+        ld hl,(FF_REC)
+        ret
+ff_xy:                          ; HL = its x, DE = its y
+        ld hl,(FF_REC)
+        inc hl
+        inc hl
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        inc hl
+        push de
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        pop hl
+        ret
+
+ff_spawn:                       ; task_07's rule (msx/enemies.asm spawner): spawned when its trigger lies in the view,
+        ld hl,(FF_REC)          ; x in [cam_x, cam_x + 256], y in [cam_y, cam_y + 256] (the map's records come in their
+        ld de,FR_TX             ; triggers' order: one out of the view holds none of these)
+        add hl,de
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        inc hl
+        push hl
+        ex de,hl
+        ld de,(cam_x)
+        or a
+        sbc hl,de
+        pop de
+        ret c
+        ld a,h
+        dec a
+        jr nz,ffs1
+        ld a,l                  ; (256 itself)
+        or a
+        ret nz
+        jr ffs2
+ffs1:
+        inc a
+        ret nz
+ffs2:
+        ex de,hl
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ex de,hl
+        ld de,(cam_y)
+        or a
+        sbc hl,de
+        ret c
+        ld a,h
+        dec a
+        jr nz,ffs3
+        ld a,l
+        or a
+        ret nz
+        jr ffs4
+ffs3:
+        inc a
+        ret nz
+ffs4:
+        set 2,(ix+FS_F)
+        ret
+
+; --- the wall turret (obj_1f $12A36, REA): each tick +$3A + 1 (its tick count; bits 4-5 of FS_F hold it & 3), then by
+; its state (+$38): 0 ($12A7A) +$1C 120, state 1; 1 ($12A88) +$1C - 1: at 0 state 2 and the aim, else the aim when +$3A
+; & 3 is 0; the aim: his direction from it in 16 (dir16_up $11A46, 0 up) gives its frame (turret_frames $12ADA: 4 5 6
+; 7 7 7 6 5 4 3 2 1 1 1 2 3), +$3C 3; 2 ($12AFA) when +$3A & 3 is 0, a shot (obj_muzzle by its frame, turret_muzzles
+; $6E92: dx, dy, speed 16, direction 7-1; proj_spawn: type 5, its sound $28) and +$3C - 1: at 0 state 0; 3 (dead)
+; hidden. walk1: a burst 123-124 ticks after its spawn, its shots 4 ticks apart (records 36, 41, 43). It never touches
+; him (+$27 bit 0 alone: a target of his shots and his punch); energy 2 (class 1); 400 points.
+ff_turret:
+        ld a,(ix+FS_F)          ; +$3A + 1
+        ld b,a
+        add a,010h
+        xor b
+        and 030h
+        xor b
+        ld (ix+FS_F),a
+        and 3
+        jr z,ftu_0
+        dec a
+        jr z,ftu_1
+        dec a
+        jr z,ftu_2
+        ret
+ftu_0:
+        ld (ix+FS_T),120
+        inc (ix+FS_F)           ; (state 1)
+        jr ftu_hit
+ftu_1:
+        dec (ix+FS_T)
+        jr nz,ftu_1a
+        inc (ix+FS_F)           ; (state 2) and the aim
+        jr ftu_aim
+ftu_1a:
+        ld a,(ix+FS_F)
+        and 030h
+        jr nz,ftu_hit
+ftu_aim:
+        call ff_xy
+        call ff_dir16
+        ld e,a
+        ld d,0
+        ld hl,tu_frames
+        add hl,de
+        ld a,(hl)
+        ld (ix+FS_FR),a
+        ld (ix+FS_C),3
+        jr ftu_hit
+ftu_2:
+        ld a,(ix+FS_F)
+        and 030h
+        jr nz,ftu_hit
+        call ff_xy              ; its muzzle by its frame
+        push de
+        ld a,(ix+FS_FR)
+        dec a
+        ld c,a
+        add a,a
+        add a,c
+        ld c,a
+        ld b,0
+        push hl
+        ld hl,tu_muz
+        add hl,bc
+        ld b,h
+        ld c,l                  ; BC -> dx, dy, the direction
+        pop hl
+        ld a,(bc)
+        call ff_sxa             ; HL = x + dx
+        ex (sp),hl
+        inc bc
+        ld a,(bc)
+        call ff_sxa             ; HL = y + dy
+        ex de,hl
+        inc bc
+        ld a,(bc)               ; A = the direction
+        pop hl
+        ld bc,16*256+5          ; (speed 16, type 5)
+        push ix
+        call x_pj_fire
+        pop ix
+        dec (ix+FS_C)
+        jr nz,ftu_hit
+        ld a,(ix+FS_F)          ; (state 0)
+        and 0FCh
+        ld (ix+FS_F),a
+ftu_hit:                        ; his shots and his punch on its box (0, -8, 8, 8 by every frame: $D334's for $1F)
+        call ff_xy
+        ld bc,-8
+        ex de,hl
+        add hl,bc
+        ex de,hl
+        ld bc,8*256+8
+        call ff_box
+        call ff_shots
+        jr z,fth1
+        call ff_dmg             ; (A: 1 for weapons 0 and 1, 4 weapon 2, 12 weapon 3)
+        bit 3,(ix+FS_F)
+        ret nz
+fth1:
+        call ff_punch
+        ret z
+        ld a,4
+        jp ff_dmg
+
+tu_frames:                      ; turret_frames ($12ADA) by direction 0-15 (0 up, 4 right)
+        db 4,5,6,7,7,7,6,5,4,3,2,1,1,1,2,3
+tu_muz:                         ; turret_muzzles ($6E92) by frame 1-7: dx, dy, the direction (speed 16 each)
+        db -6,-4,7, -4,-2,6, -2,-2,5, 2,0,4, 2,-3,3, 5,-2,2, 8,-4,1
+
+; --- the floor spike (obj_17 $8DCE, REA): frozen unless obj_in_view_low ($939A: cam_x - 16 < x <= cam_x + 272, cam_y
+; - 16 < y <= cam_y + 336); +$1C counts down: at 0 the next step (+$19, 0-9) and +$1C its time (spike_times $8E86: the
+; variant's wait, v1 90, v2 60, v3 30, then 2 a step), sound $29 as it leaves step 0; its frame spike_frames[step]
+; ($8ED2: 0 1 2 3 4 5 4 3 2 1), drawn (+$29) and a target that touches him (+$27 3) in steps 1-9. walk1: v1, v2, v3
+; rise at ticks 126, 132, 138 (their first ticks in view), then every 118, 88 and 58 ticks. Armoured ($4B74: weapon 3
+; and his punch only); touch -10 (no knock-back); energy 1 (class 0); 1,000 points; boxes (0, -8f, 8, 8f) in frame f.
+ff_spike:
+        call ff_xy              ; obj_in_view_low
+        push de
+        ld de,(cam_x)
+        or a
+        sbc hl,de               ; x - cam_x in -15 .. 272
+        ld de,16
+        add hl,de
+        dec hl                  ; x - cam_x + 15 in 0 .. 287
+        ld de,288
+        or a
+        sbc hl,de
+        pop hl
+        ret nc
+        ld de,(cam_y)
+        or a
+        sbc hl,de
+        ld de,15
+        add hl,de               ; y - cam_y + 15 in 0 .. 351
+        ld de,352
+        or a
+        sbc hl,de
+        ret nc
+        ld a,(ix+FS_T)
+        or a
+        jr z,fsp_step
+        dec (ix+FS_T)
+        jr fsp_box
+fsp_step:
+        ld a,(ix+FS_C)          ; the next step
+        inc a
+        cp 10
+        jr c,fsp1
+        xor a
+fsp1:
+        ld (ix+FS_C),a
+        ld e,a
+        ld d,0
+        ld hl,sp_frames
+        add hl,de
+        ld b,(hl)
+        ld (ix+FS_FR),b
+        ld c,2
+        or a
+        jr nz,fsp2
+        call ff_rec             ; step 0: the variant's wait
+        inc hl
+        ld e,(hl)
+        ld d,0
+        ld hl,sp_wait-1
+        add hl,de
+        ld c,(hl)
+fsp2:
+        ld (ix+FS_T),c
+        dec a
+        jr nz,fsp_box
+        ld a,029h               ; (step 1: sound $29)
+        call sfx
+fsp_box:
+        ld a,(ix+FS_FR)         ; drawn: its box (0, -8f, 8, 8f)
+        or a
+        ret z
+        add a,a
+        add a,a
+        add a,a
+        ld c,a                  ; C = 8f
+        call ff_xy
+        ld a,e
+        sub c
+        ld e,a
+        ld a,d
+        sbc a,0
+        ld d,a
+        ld b,8
+        call ff_box
+        call ff_shots           ; armoured: weapon 3's shots alone damage it; 0 and 1's are spent on it ($1D)
+        jr z,fsb1
+        cp 12
+        jr nz,fsb0
+        call ff_dmg
+        bit 3,(ix+FS_F)
+        ret nz
+        jr fsb1
+fsb0:
+        dec a
+        ld a,01Dh
+        call z,sfx
+fsb1:
+        call ff_punch
+        jr z,fsb2
+        ld a,4
+        call ff_dmg
+        bit 3,(ix+FS_F)
+        ret nz
+fsb2:                           ; its touch (obj_step5): not during the gun's draw, nor his states 4 and 6; 24 ticks
+        ld a,(FF_COOL)          ; between touches
+        or a
+        ret nz
+        ld a,(r_seq)
+        and 3
+        ret nz
+        ld a,(r_state)
+        cp 4
+        ret z
+        cp 6
+        ret z
+        call robo_body
+        call box_hit
+        ret z
+        ld a,24
+        ld (FF_COOL),a
+        ld a,10*DAMAGE_X        ; ($599C: 10)
+        jp robo_loss
+
+sp_wait:                        ; spike_times ($8E86) step 0 by variant 1-3 (the step's +$1C: its ticks less 1)
+        db 90,60,30
+sp_frames:                      ; spike_frames ($8ED2) by step 0-9
+        db 0,1,2,3,4,5,4,3,2,1
+
+; --- hits
+ff_box:                         ; HL = x, DE = y, B, C = half w, h: bx_b
+        ld (bx_b),hl
+        ld (bx_b+2),de
+        ld a,b
+        ld (bx_b+4),a
+        ld a,c
+        ld (bx_b+5),a
+        ret
+ff_shots:                       ; bx_b set: the first of his shots on it spent (msx/enemies.asm shot_hit, through slot
+        ld a,(cur_slot)         ; 7 for weapon 2's once-a-slot bits, as msx/boss4.asm sh_box): NZ and A its damage
+        push af                 ; (1 weapons 0 and 1, 4 weapon 2, 12 weapon 3), Z none
+        ld a,7
+        ld (cur_slot),a
+        push ix
+        call shot_hit
+        pop ix
+        pop bc
+        push af
+        ld a,b
+        ld (cur_slot),a
+        pop af
+        ret
+ff_punch:                       ; bx_b set: NZ when his punch strikes it now (once a punch: FS_F bit 6); when his fist
+        ld a,(r_f236)           ; meets it and he is not punching, his attack punches (close_any: msx/solids.asm
+        bit 1,a                 ; sd_punch's rule)
+        jr nz,fpu1
+        res 6,(ix+FS_F)
+fpu1:
+        ld a,(r_state)          ; (his states 2 on, or aiming up: no fist)
+        cp 2
+        jr nc,fpu_no
+        ld a,(r_aim)
+        or a
+        jr z,fpu_no
+        call fist_box
+        call box_hit
+        jr z,fpu_no
+        ld a,(r_f236)
+        bit 1,a
+        jr nz,fpu2
+        ld a,1
+        ld (close_any),a
+fpu_no:
+        xor a
+        ret
+fpu2:
+        bit 6,(ix+FS_F)
+        jr nz,fpu_no
+        set 6,(ix+FS_F)
+        or 1
+        ret
+ff_dmg:                         ; A = the damage: its energy less it; at 0 dead (state 3, hidden: the map's own
+        ld c,a                  ; tile), its points, its explosion (msx/boom.asm, the crates' request) with $25
+        ld a,(ix+FS_E)
+        sub c
+        jr z,fdm1
+        jr c,fdm1
+        ld (ix+FS_E),a
+        ret
+fdm1:
+        ld (ix+FS_E),0
+        ld a,(ix+FS_F)
+        or 00Bh                 ; (dead, state 3)
+        ld (ix+FS_F),a
+        ld b,(ix+FS_FR)         ; (B: the frame it had: the spike's explosion at its middle)
+        ld (ix+FS_FR),0
+        call ff_rec
+        ld a,(hl)
+        ld de,0400h
+        cp 01Fh
+        jr z,fdm2
+        ld de,1000h
+fdm2:
+        push bc
+        call score_de
+        ld a,025h
+        call sfx
+        pop bc
+        call ff_rec             ; the explosion 24 px under its box's centre (the crates'): the turret's y - 8, the
+        ld a,(hl)               ; spike's y - 8f
+        ld c,8
+        cp 01Fh
+        jr z,fdm3
+        ld a,b
+        add a,a
+        add a,a
+        add a,a
+        ld c,a
+fdm3:
+        call ff_xy
+        ld a,e
+        sub c
+        ld e,a
+        ld a,d
+        sbc a,0
+        ld d,a
+        ex de,hl
+        ld bc,24
+        add hl,bc
+        ex de,hl
+        push hl                 ; (msx/solids.asm sd_bmreq: the first of BM_Q0 and BM_Q1 free; none free, none)
+        ld hl,(BM_Q0)
+        ld a,h
+        or l
+        ld hl,BM_Q0
+        jr z,fdm4
+        ld hl,(BM_Q1)
+        ld a,h
+        or l
+        ld hl,BM_Q1
+        jr z,fdm4
+        pop hl
+        ret
+fdm4:
+        pop bc
+        ld (hl),c
+        inc hl
+        ld (hl),b
+        inc hl
+        ld (hl),e
+        ret
+
+; --- dir16_up ($11A46; msx/far10.asm of_dir16's, there on the working slot): HL = its x, DE = its y: A = his way
+; from it in 16 (0 up, 4 right, 8 down, 12 left) by |dy| x 256 / |dx| against 50, 171, 383, 1287
+ff_dir16:
+        push hl
+        ld hl,(ry)
+        or a
+        sbc hl,de
+        ld a,h
+        pop de                  ; DE = its x
+        push af                 ; (S: he is above)
+        call abs_hl
+        push hl                 ; |dy|
+        ld hl,(rx)
+        or a
+        sbc hl,de
+        ld a,h
+        pop de                  ; DE = |dy|
+        push af                 ; (S: he is left)
+        call abs_hl
+        ld b,h
+        ld c,l                  ; BC = |dx|
+        ld a,4
+        inc d
+        dec d
+        jr nz,fdr_k             ; (|dy| 256 or more, or |dx| 0: k 4)
+        ld a,b
+        or c
+        ld a,4
+        jr z,fdr_k
+        ld h,e                  ; HL = |dy| x 256; Q = HL / BC
+        ld l,0
+        ld de,0
+        ld a,16
+fdr1:
+        add hl,hl
+        rl e
+        rl d
+        ex de,hl
+        or a
+        sbc hl,bc
+        jr nc,fdr2
+        add hl,bc
+        ex de,hl
+        jr fdr3
+fdr2:
+        ex de,hl
+        inc l
+fdr3:
+        dec a
+        jr nz,fdr1              ; (HL = the quotient)
+        ld a,0
+        ld de,50
+        call fdr_lt
+        ld de,171
+        call fdr_lt
+        ld de,383
+        call fdr_lt
+        ld de,1287
+        call fdr_lt
+fdr_k:
+        ld c,a                  ; C = k (0 level, 4 straight up or down)
+        pop af                  ; (left?)
+        ld b,4
+        jp p,fdr4
+        ld b,12
+fdr4:
+        pop af                  ; (above?)
+        ld a,b
+        jp m,fdr_up
+        cp 4                    ; below: right 4 + k, left 12 - k
+        ld a,b
+        jr nz,fdr5
+        add a,c
+        ret
+fdr5:
+        sub c
+        ret
+fdr_up:
+        cp 4                    ; above: right 4 - k, left 12 + k (16: 0)
+        jr nz,fdr6
+        sub c
+        ret
+fdr6:
+        add a,c
+        and 15
+        ret
+fdr_lt:                         ; HL = the quotient, A = k: k + 1 when HL >= DE (HL kept)
+        push hl
+        or a
+        sbc hl,de
+        pop hl
+        ret c
+        inc a
+        ret
+
+; --- a projectile at its own speed
+x_pj_fire:                      ; A = the direction, C = the type, HL = x, DE = y, B = the speed: eb_fire's record (the
+        push af                 ; first free one: none, none), then its speed: B through proj_speed_by_dip ($768A:
+        push hl                 ; Hard + a quarter, Hardest + a half, asr.b each; not for type 7) x the direction's
+        ld ix,eb_tab            ; unit ($70D2), 8.8
+        ld hl,EB_LEN
+        ex de,hl
+        ld a,EB_N
+pjf1:
+        inc (ix+0)
+        dec (ix+0)
+        jr z,pjf2
+        add ix,de
+        dec a
+        jr nz,pjf1
+        pop hl
+        pop af
+        ret
+pjf2:
+        ex de,hl
+        pop hl
+        pop af
+        push ix
+        push bc
+        call eb_fire
+        pop bc
+        pop ix
+        ld a,(ix+0)
+        cp c
+        ret nz                  ; (not made)
+        ld e,b
+        ld a,c
+        cp 7
+        jr z,pjf3
+        if DIFF == 2
+        srl b
+        srl b
+        ld a,e
+        add a,b
+        ld e,a
+        endif
+        if DIFF == 3
+        srl b
+        ld a,e
+        add a,b
+        ld e,a
+        endif
+pjf3:
+        ld d,0                  ; DE = the speed
+        ld a,(ix+1)
+        add a,a
+        ld c,a
+        ld b,0
+        ld hl,pj_units
+        add hl,bc
+        ld a,(hl)
+        inc hl
+        push hl
+        call pj_mul
+        ld (ix+8),l
+        ld (ix+9),h
+        pop hl
+        ld a,(hl)
+        call pj_mul
+        ld (ix+10),l
+        ld (ix+11),h
+        ret
+pj_mul:                         ; HL = A (signed) x DE (DE kept)
+        or a
+        push af
+        jp p,pjm1
+        neg
+pjm1:
+        ld hl,0
+        ld b,8
+pjm2:
+        add hl,hl
+        rla
+        jr nc,pjm3
+        add hl,de
+pjm3:
+        djnz pjm2
+        pop af
+        ret p
+        ld a,h
+        cpl
+        ld h,a
+        ld a,l
+        cpl
+        ld l,a
+        inc hl
+        ret
+pj_units:                       ; $70D2's units by direction (msx/bullets.asm eb_vel's)
+        db 48,0, 45,24, 34,45, 24,59, 0,64, -19,59, -34,45, -45,24
+        db -48,0, -45,-24, -34,-45, -19,-59, 0,-64, 19,-59, 34,-45, 45,-24

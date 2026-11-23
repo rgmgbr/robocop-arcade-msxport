@@ -175,13 +175,20 @@ def solids_of(prefix: Path):
     if not sfile.exists():
         return None
     objs, cells = [], []
+    FF_ROWS.clear()
     for line in sfile.read_text().splitlines():
         f = line.split()
-        if f[0] == "obj":
+        if f[0] == "ff":                        # (F10b) a fixed fighter: its column's lowest row (y - 15)
+            FF_ROWS.append((int(f[5]) - 15 - 256) // 16)
+        elif f[0] == "obj":
             objs.append(tuple(int(v) for v in f[1:]))
         elif f[0] == "cell":
             cells.append(tuple(int(v) for v in f[1:5]) + ([int(v) for v in f[5:]],))
     return objs, cells
+
+
+FF_ROWS: list = []      # (F10b) solids_of's fixed fighters' lowest rows
+FF_SH: list = []        # (F10b) their states on the pages (FF_SH in the dump's .ramc)
 
 
 def solid_tile(objs, cell, states) -> int:
@@ -190,6 +197,9 @@ def solid_tile(objs, cell, states) -> int:
     f <= i its background, f = i + 1 its foot, else its shaft. One object: its state (0, 1; F7t1: the animated
     scenery's frame 0-3)."""
     c, r, k1, k2, ts = cell
+    if k2 >= 64:                                # (F10b) a fixed fighter's cell (msx/scroll.asm sdh_ff's rule)
+        st, j = FF_SH[k2 - 64], FF_ROWS[k2 - 64] - r
+        return ts[0] if st <= j else ts[1] + st - j - 1
     if objs[k1][5] == 2:
         i = r - (objs[k1][2] - 55 - 256) // 16
         f = states[k1]
@@ -342,6 +352,11 @@ def main(argv: list[str]) -> int:
             return 2
         rcb = rc.read_bytes()
         sol_sh = [rcb[lab["H_BLK"] + lab["SDO_SH"] - 0xC100 + k] for k in range(len(sol[0]))]
+        if FF_ROWS:                             # (F10b) the fixed fighters' states on the pages
+            if "FF_SH" not in lab:
+                print(f"{prefix}: the check cannot judge: the fixed fighters' states (label FF_SH)")
+                return 2
+            FF_SH[:] = [rcb[lab["FF_SH"] - 0xC100 + k] for k in range(len(FF_ROWS))]
         sol_cells = [(c[0], c[1], solid_tile(sol[0], c, sol_sh)) for c in sol[1]]
     stage = stage_indices(F["stage"], v9958, cr_drawn, sol_cells)
     cam = ram_w("cam_x")

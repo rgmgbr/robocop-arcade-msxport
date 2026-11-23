@@ -164,7 +164,9 @@ sdi_s1:
         cp b
         jr nz,sdi_s
         ld (cr_jk+1),a
-        ret
+        ld a,FAR23_BANK         ; (F10b) map 5's fixed fighters (msx/far23.asm)
+        ld hl,ff_init23
+        jp fx_far
 
 sd_rows:                        ; IX -> an object (C its index): its bit in the rows its ground box meets
         ld l,(ix+SO_Y)          ; (a crate's, a drum's: y - h + 1 to y + h; a bar's in its last frame: y - 55
@@ -293,6 +295,9 @@ x_sd_tick:                      ; (frame.asm's cr_tick, maps 2-7) each tick, aft
         endif
         ld a,dmk10&255          ; (F7c: a dropped pickup's marker, msx/far10.asm x_dmk10)
         call f10c
+        ld a,FAR23_BANK         ; (F10b) map 5's fixed fighters (msx/far23.asm)
+        ld hl,ff_tick23
+        call fx_far
         jp df_want
 sdt_go:
         ld hl,cr_tk             ; each object: his punch, his body, its time, then its drawing and its
@@ -1109,7 +1114,10 @@ sdf_go:                         ; C = the object, the blob at 8000h
         add hl,de
         ld a,(hl)
         cp 3
+        jr z,sdf_g3
+        cp 5                    ; (F10b: the fixed fighters' cells too, msx/far23.asm)
         jr nz,sdf_g0
+sdf_g3:
         ld a,(show_pending)
         or a
         jp nz,sdf_wait
@@ -1337,6 +1345,8 @@ sdf_tile:                       ; HL -> a cell (8000h mapped), DE = H_BLK + SDO_
         inc hl
         cp 0FFh
         jr z,sft_one
+        bit 6,a                 ; (F10b) 40h + a fixed fighter (msx/far23.asm)
+        jr nz,sft_ff
         bit 7,a
         jr z,sft_two
         and 07Fh                ; a bar's cell i: f <= i its background, f = i + 1 its foot, else its shaft
@@ -1377,6 +1387,41 @@ sft_t:
         ld e,(hl)
         inc hl
         ld d,(hl)
+        ret
+sft_ff:                         ; (F10b) a fixed fighter's cell (msx/ramx.asm sd_hook's rule): its state on the pages
+        and 03Fh                ; (FF_SH) or in the map's words (FF_MP, DE 0)
+        ld c,a
+        ld b,0
+        ld a,d
+        or e
+        ld de,FF_MP
+        jr z,sff1
+        ld de,FF_SH
+sff1:
+        ex de,hl
+        add hl,bc
+        ld a,(hl)
+        ex de,hl
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        sub (hl)
+        dec hl
+        dec hl
+        dec hl
+        dec hl
+        jr z,sft_bg
+        jr c,sft_bg
+        dec a
+        inc hl
+        inc hl
+        add a,(hl)
+        ld e,a
+        inc hl
+        ld a,(hl)
+        adc a,0
+        ld d,a
         ret
 sdf_state:                      ; A = an object, DE = the states' array or 0 (SO_MP): A = its state (HL, DE
         ld c,a                  ; kept; BC spent)
