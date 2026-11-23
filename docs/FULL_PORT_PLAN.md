@@ -6894,3 +6894,9 @@ _cheat.ROM (714faec3…) and .txt. The build is CR1's a1587ef (main 19499cd).
   - 19 of the 22 fx_keep calls are flagged when made plain; the other 3 never change A000h.
 - **The clamps' block order** is safe, from the code: a pair is spawned variant 1 first, into the lowest free blocks.
 - **The ROMs** equal test125's byte for byte.
+
+**M6a4 launched (2026-11-23, the main thread).** Its scope:
+- map 6's robots, offline first: FAR20, a model against w2, $2C at 80 % from map 1's ED set, and $2A remapped from
+  BS5, with previews;
+- then the cages to target (F2's late try, F3 if needed, step 77, df_meet);
+- then the checks.
