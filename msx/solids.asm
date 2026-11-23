@@ -1162,9 +1162,25 @@ sdf_next:
         ld a,1
         ld (cr_js),a
         jr sdf1
-sdf_m2:
+sdf_m2:                         ; (HL -> k1)
+        inc hl
+        ld a,(hl)               ; k2
         dec hl
         dec hl
+        dec hl
+        sub 040h                ; (F10b2) a fixed fighter's cell (k2 40h + i) whose state on the pages (FF_SH) is the
+        cp 040h                 ; map words' (FF_MP): the same tile, not copied (two sdf_tile a cell of every
+        jr nc,sdf_mine          ; fighter, the job's pass twice: map 5's ticks -17 %)
+        push hl
+        add a,a
+        add a,FF_MP&255
+        ld l,a
+        ld h,FF_MP/256
+        ld a,(hl)
+        inc l
+        cp (hl)
+        pop hl
+        jr z,sdf_next
 sdf_mine:                       ; HL -> the cell: its tile on the pages (SDO_SH) and in the map's words (SO_MP)
         ld (sd_tbc),bc
         ld (sd_thl),hl
@@ -1365,10 +1381,9 @@ sft_bg:
         jr sft_t
 sft_two:
         call sdf_state
-        or a
-        ld a,0
-        jr z,sft_k1
-        ld a,2
+        neg                     ; (F10b2: 2 bytes less) k2 present: 2
+        sbc a,a
+        and 2
 sft_k1:
         ld b,a
         ld a,(sd_k1s)
@@ -1389,14 +1404,15 @@ sft_t:
         ld d,(hl)
         ret
 sft_ff:                         ; (F10b) a fixed fighter's cell (msx/ramx.asm sd_hook's rule): its state on the pages
-        and 03Fh                ; (FF_SH) or in the map's words (FF_MP, DE 0)
+        and 03Fh                ; (FF_SH) or in the map's words (FF_MP, DE 0) (F10b2: the two interleaved)
+        add a,a
         ld c,a
         ld b,0
         ld a,d
         or e
         ld de,FF_MP
         jr z,sff1
-        ld de,FF_SH
+        inc de                  ; (FF_SH)
 sff1:
         ex de,hl
         add hl,bc

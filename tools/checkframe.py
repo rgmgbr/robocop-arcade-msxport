@@ -356,7 +356,16 @@ def main(argv: list[str]) -> int:
             if "FF_SH" not in lab:
                 print(f"{prefix}: the check cannot judge: the fixed fighters' states (label FF_SH)")
                 return 2
-            FF_SH[:] = [rcb[lab["FF_SH"] - 0xC100 + k] for k in range(len(FF_ROWS))]
+            ffa, ffs = lab["FF_SH"], lab.get("FF_STEP", 1)
+            if ffa >= 0xC100:
+                ffb, ffo = rcb, 0xC100
+            else:                               # (F10b2) the row table's tail: the dump's .ram8 (C000h-C0FFh)
+                r8 = Path(prefix + ".ram8")
+                if not r8.exists():
+                    print(f"{prefix}: the check cannot judge: the fixed fighters' states (.ram8 missing)")
+                    return 2
+                ffb, ffo = r8.read_bytes(), 0xC000
+            FF_SH[:] = [ffb[ffa - ffo + ffs * k] for k in range(len(FF_ROWS))]
         sol_cells = [(c[0], c[1], solid_tile(sol[0], c, sol_sh)) for c in sol[1]]
     stage = stage_indices(F["stage"], v9958, cr_drawn, sol_cells)
     cam = ram_w("cam_x")

@@ -684,35 +684,9 @@ ca38_wait:                      ; not built yet: the camera waits at the page's 
         ld (cam_x),hl
         ret
 
-sdh_ff:                         ; (F10b; msx/ramx.asm sd_hook's: the overlay has no room) A = 40h + a fixed fighter
-        and 03Fh                ; (msx/far23.asm), HL -> its cell's words (the map's own tile, its run's first, its
-        add a,FF_MP&255         ; place j in its column): DE = its tile by its state s in the map's words (FF_MP):
-        ld e,a                  ; s <= j the map's own, else the run's first + s - j - 1; NZ (BC kept)
-        ld d,FF_MP/256
-        ld a,(de)
-        inc hl
-        inc hl
-        inc hl
-        inc hl
-        sub (hl)
-        dec hl
-        dec hl
-        dec hl
-        dec hl
-        jr z,shf_t
-        jr nc,shf_run
-        xor a
-        jr shf_t
-shf_run:
-        dec a
-        inc hl
-        inc hl
-shf_t:
-        add a,(hl)
-        ld e,a
-        inc hl
-        ld a,(hl)
-        adc a,0
-        ld d,a
-        or h                    ; (HL in the blob at 8000h: NZ)
-        ret
+sdh_ff:                         ; (F10b; msx/ramx.asm sd_hook's: the overlay has no room; F10b2: its work in FAR23, 10
+        ex de,hl                ; bytes here) A = 40h + a fixed fighter, HL -> its cell's words: DE = its tile, NZ
+        ld c,a                  ; (msx/far23.asm x_ff_hook through fx_far: BC spent, sd_hook's fighter path restores
+        ld hl,ff_hook23         ; it)
+        ld a,FAR23_BANK
+        jp fx_far

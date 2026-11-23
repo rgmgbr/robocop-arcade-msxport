@@ -16,6 +16,7 @@
 j_ff_init23: jp x_ff_init       ; (msx/solids.asm x_sd_init's end) the map's fighters
 j_ff_tick23: jp x_ff_tick       ; (msx/solids.asm x_sd_tick) their tick and their pictures' requests
 j_pj_fire23: jp x_pj_fire       ; A = the direction, C = the type, HL = x, DE = y, B = the speed (before the Difficulty)
+j_ff_hook23: jp x_ff_hook       ; (F10b2: msx/scroll.asm sdh_ff, through fx_far) C = 40h + a fighter, DE -> its cell's words
 
         include "ff_tab.inc"    ; (tools/mkrom.py ff_table: by map 2-7, the fighters' records)
 
@@ -37,6 +38,42 @@ FS_E:      equ 4
         if FR_LEN-FF_ROM
         error "msx/far23.asm: FR_LEN is not tools/mkrom.py's FF_ROM"
         endif
+
+x_ff_hook:                      ; (F10b2: msx/ramx.asm sd_hook, through msx/scroll.asm sdh_ff's fx_far; the fixed code
+        ex de,hl                ; had no room) C = 40h + a fixed fighter, DE -> its cell's words (the map's own tile,
+        ld a,c                  ; its run's first, its place j in its column; in the blob at 8000h): DE = its tile by
+        and 03Fh                ; its state s in the map's words (FF_MP): s <= j the map's own, else the run's first
+        add a,a                 ; + s - j - 1; NZ
+        add a,FF_MP&255
+        ld e,a
+        ld d,FF_MP/256
+        ld a,(de)
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        sub (hl)
+        dec hl
+        dec hl
+        dec hl
+        dec hl
+        jr z,fhk_t
+        jr nc,fhk_run
+        xor a
+        jr fhk_t
+fhk_run:
+        dec a
+        inc hl
+        inc hl
+fhk_t:
+        add a,(hl)
+        ld e,a
+        inc hl
+        ld a,(hl)
+        adc a,0
+        ld d,a
+        or h                    ; (HL in the blob at 8000h: NZ)
+        ret
 
 ff_map:                         ; HL -> the map's table (count, records), Z: none (A, DE spent)
         ld a,(st_map)
@@ -77,12 +114,9 @@ ffi1:
         xor a
 ffi2:
         ld (ix+FS_FR),a
+        ld (de),a               ; (FF_MP, then FF_SH: F10b2's interleaved pair)
+        inc de
         ld (de),a
-        push hl
-        ld hl,FF_SH-FF_MP
-        add hl,de
-        ld (hl),a
-        pop hl
         inc de
         push de
         ld de,FR_E
@@ -136,17 +170,26 @@ fft1:
         bit 3,(ix+FS_F)         ; (dead: nothing)
         jr nz,fft_n
         bit 2,(ix+FS_F)
-        call z,ff_spawn
+        jr nz,fft_go
+        call ff_spawn
         bit 2,(ix+FS_F)
-        jr z,fft_n
+        jr nz,fft_go
+        call ff_right           ; (F10b2) its trigger right of the view: the rest wait too (the map's records come in
+        jr nc,fft_n             ; their triggers' order), their tests not made
+        pop bc
+        jr ff_pic
+fft_go:
         ld hl,(FF_REC)
         ld a,(hl)
         cp 01Fh
         jr nz,fft_s
         call ff_turret
-        jr fft_n
+        jr fft_x
 fft_s:
         call ff_spike
+fft_x:
+        bit 3,(ix+FS_F)         ; (killed this tick)
+        call z,ff_gone
 fft_n:
         ld hl,(FF_REC)
         ld de,FR_LEN
@@ -171,11 +214,13 @@ ff_pic:                         ; the pictures: a job of ours ended (no job unde
         ld (FF_JOB),a
         push hl
         push bc
-        ld hl,FF_MP
-        ld de,FF_SH
-        ld c,b
-        ld b,0
-        ldir
+        ld hl,FF_MP             ; (each FF_MP into its FF_SH)
+ffp0:
+        ld a,(hl)
+        inc l
+        ld (hl),a
+        inc l
+        djnz ffp0
         pop bc
         pop hl
 ffp1:
@@ -185,8 +230,9 @@ ffp1:
 ffp2:
         push bc
         push hl
-        ld hl,FF_SH-FF_MP
-        add hl,de
+        ld h,d                  ; (HL -> its FF_SH)
+        ld l,e
+        inc l
         ld a,(ix+FS_FR)
         cp (hl)
         jr z,ffp_n
@@ -215,6 +261,7 @@ ffp_n:
         pop hl
         ld bc,FR_LEN
         add hl,bc
+        inc de
         inc de
         push de
         ld de,FF_LEN
@@ -344,6 +391,59 @@ ffs3:
         ret nz
 ffs4:
         set 2,(ix+FS_F)
+        ret
+
+ff_right:                       ; (F10b2) C: the fighter's trigger lies right of the view, past the arcade's camera x
+        ld a,(st_flags)         ; + 256 (cam_x + 512); NC otherwise and on the vertical maps (BC, DE, HL spent)
+        rrca
+        ccf
+        ret nc
+        ld hl,(FF_REC)
+        ld de,FR_TX
+        add hl,de
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ld hl,(cam_x)
+        ld bc,513
+        add hl,bc
+        or a
+        sbc hl,de
+        ret
+
+ff_gone:                        ; (F10b2) obj_after's removal ($76AE; obj_margins $78EA, read in REA: $1F x 128, y 256,
+        call ff_xy              ; $17 x 128, y 128): gone at x <= camera - 128 or x > camera + 384 (the arcade's camera
+        push de                 ; x: cam_x + 256), y <= cam_y - my or y > cam_y + 256 + my: dead (bit 3) with nothing
+        ld de,(cam_x)           ; more, its picture left as it is (128 px or more off the view)
+        or a
+        sbc hl,de
+        ld de,-129
+        add hl,de               ; x - cam_x - 129: 0 .. 511 kept
+        pop de
+        ld a,h
+        cp 2
+        jr nc,ffg_out
+        ld hl,(cam_y)
+        ex de,hl
+        or a
+        sbc hl,de               ; y - cam_y
+        ld bc,255               ; the turret's y + 255: 0 .. 767 kept
+        ld e,3
+        push hl                 ; (its type)
+        ld hl,(FF_REC)
+        ld a,(hl)
+        pop hl
+        cp 01Fh
+        jr z,ffg_y
+        ld bc,127               ; the spike's y + 127: 0 .. 511 kept
+        dec e
+ffg_y:
+        add hl,bc
+        ld a,h
+        cp e
+        ret c
+ffg_out:
+        set 3,(ix+FS_F)
         ret
 
 ; --- the wall turret (obj_1f $12A36, REA): each tick +$3A + 1 (its tick count; bits 4-5 of FS_F hold it & 3), then by
@@ -589,9 +689,25 @@ ff_box:                         ; HL = x, DE = y, B, C = half w, h: bx_b
         ld a,c
         ld (bx_b+5),a
         ret
+ff_near:                        ; (F10b2) C when bx_b's x lies within 48 px of the screen (cam_x + 208 to + 559: msx/
+        ld hl,(bx_b)            ; magnet.asm mg_near's rule): his shots (alive from the camera + 8 to + 263, boxes 24
+        ld de,(cam_x)           ; px at most) and his fist reach no box farther
+        or a
+        sbc hl,de
+        ld de,-(256-48)
+        add hl,de
+        ld de,352
+        or a
+        sbc hl,de
+        ret
 ff_shots:                       ; bx_b set: the first of his shots on it spent (msx/enemies.asm shot_hit, through slot
-        ld a,(cur_slot)         ; 7 for weapon 2's once-a-slot bits, as msx/boss4.asm sh_box): NZ and A its damage
-        push af                 ; (1 weapons 0 and 1, 4 weapon 2, 12 weapon 3), Z none
+        call ff_near            ; 7 for weapon 2's once-a-slot bits, as msx/boss4.asm sh_box): NZ and A its damage
+        jr c,ffh1               ; (1 weapons 0 and 1, 4 weapon 2, 12 weapon 3), Z none (F10b2: none off the screen)
+        xor a
+        ret
+ffh1:
+        ld a,(cur_slot)
+        push af
         ld a,7
         ld (cur_slot),a
         push ix
@@ -615,6 +731,19 @@ fpu1:
         ld a,(r_aim)
         or a
         jr z,fpu_no
+        call ff_near            ; (F10b2) off the screen, or its box 64 px or more from him across: his fist (19 px
+        jr nc,fpu_no            ; ahead, half width 11) cannot meet it (half width 8): the boxes not built
+        ld hl,(bx_b)
+        ld de,(rx)
+        or a
+        sbc hl,de
+        call abs_hl
+        ld a,h
+        or a
+        jr nz,fpu_no
+        ld a,l
+        cp 64
+        jr nc,fpu_no
         call fist_box
         call box_hit
         jr z,fpu_no
