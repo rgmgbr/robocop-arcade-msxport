@@ -225,6 +225,36 @@ mkx1:
         call mkx_row
         ld b,4*MK_SLOT+4
 mkx_row:                        ; DE -> a top y (word), L = x, C = EC, B = the pattern: the row at IX
+        ld a,(st_flags)         ; (F8b3) the vertical maps: a sprite with no line on the play field hidden (hide_y);
+        rrca                    ; its page line's low byte alone put it on the view's other side (the ring's wrap: map
+        jr nc,mkx_y             ; 3's walk, ticks 416-434, $166 64 lines under the view shown at its top)
+        push hl
+        push de
+        ex de,hl
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ld hl,(cam_y)           ; the play field's first line: y cam_y + st_viewy (msx/vscroll_far.asm v_lims)
+        ld a,(st_viewy)
+        add a,l
+        ld l,a
+        ld a,h
+        adc a,0
+        ld h,a
+        ex de,hl
+        or a
+        sbc hl,de               ; HL = its top's line on the play field
+        ld de,15
+        add hl,de
+        ld de,PLAY_H+15
+        or a
+        sbc hl,de               ; C: one of its 16 lines on it (-15 .. PLAY_H - 1)
+        pop de
+        pop hl
+        jr c,mkx_y
+        ld a,(hide_y)
+        jr mkx2
+mkx_y:
         ld a,(de)
         dec a
         cp 216

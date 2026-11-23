@@ -60,7 +60,11 @@ SBJ_X0:    equ SBJ+9            ;   the copy's map x (word, even),
 SBJ_W:     equ SBJ+11           ;   its width (even),
 SBJ_PH:    equ SBJ+12           ;   a copy's first call done (1)
 SBU:       equ SBJ+13           ; 8: a union being made: x0, x1, y0, y1 (words; x1, y1 past the last)
-SB_SAV:    equ SBR+56           ; SL_LEN: the working block while the slabs run (to LF_RAM + 96)
+SB_E:      equ SBR+54           ; 3 (F8b3): each slab's cells drawn: bit i its picture's column x / 16 + i (0-3), bit 4 + j
+                                ;   its row y / 16 + j (0-1), those the page held when its job began (sb_eset), less
+                                ;   those the page has given up since (sb_shrink): a cell the scroll then draws from the
+                                ;   tiles is not in it, and the slab is drawn again (sb_stale)
+SB_SAV:    equ SBR+57           ; SL_LEN: the working block while the slabs run (to LF_RAM + 97)
         if SB_SAV+SL_LEN-LVD > 0
         error "msx/far17.asm: the slabs' RAM meets LVD"
         endif
@@ -321,6 +325,7 @@ sbw2:
         inc a
         cp SB_N
         jr c,sbw1
+        call sb_shrink
         ld a,(ed_job)
         or a
         call z,sb_job
@@ -345,6 +350,7 @@ sbj1:
         ld a,c
         call sb_ents            ; IX -> drawn, IY -> wanted
         call sb_same
+        call z,sb_stale         ; (F8b3) the same place, but cells the page holds now that were not drawn
         jr z,sbj_nx
         ld hl,SBU
         ld de,SBV
@@ -416,7 +422,7 @@ sbj_nx:
         ld a,h
         and l
         inc a
-        jp z,sb_done            ; (nothing drawn nor wanted: their state only)
+        jp z,sb_dn0             ; (nothing drawn nor wanted: their state only)
         ld a,(st_flags)         ; the rows the ring holds (the maps of one page: all)
         rrca
         jr nc,sbj5
@@ -438,8 +444,8 @@ sbj5:
         ld de,(SBU+4)
         or a
         sbc hl,de
-        jp c,sb_done            ; (none of it in those rows: their state only)
-        jp z,sb_done
+        jp c,sb_dn0             ; (none of it in those rows: their state only)
+        jp z,sb_dn0
         ld a,l
         ld (SBJ_NL),a
         ld (SBJ_Y0),de
@@ -468,8 +474,8 @@ sbj5:
         ld de,(SBJ_X0)
         or a
         sbc hl,de
-        jp c,sb_done            ; (none of it in the page: their state only)
-        jp z,sb_done
+        jp c,sb_dn0             ; (none of it in the page: their state only)
+        jp z,sb_dn0
         ld a,l
         ld (SBJ_W),a
         ld hl,(SBJ_X0)          ; the job's box against the other VDP pictures (msx/liftvdp.asm lv_obst)
@@ -490,6 +496,7 @@ sbj5:
         ld hl,bksc5
         call fx_far
         ret nz                  ; (the scroll's work first)
+        call sb_eset            ; (F8b3) the cells its slabs get: the page's at its start
         xor a
         ld (SBJ_ST),a
         ld (SBJ_I),a
@@ -503,6 +510,8 @@ sbj5:
         ld (ed_job),a
         ret
 
+sb_dn0:                         ; (F8b3) no job: the slabs' cells the page holds now (none in the cases above), then
+        call sb_eset            ; their state
 sb_done:                        ; the job's slabs: drawn at their wanted places (bit k), or not drawn (bit 4 + k)
         ld c,0
 sbe1:
@@ -734,41 +743,259 @@ sb_fits:                        ; C when the union fits the scratch: (x1 - 1) / 
         or a
         sbc hl,de
         ret
-sb_held:                        ; DE = the first map x the page holds, HL = past its last: the V9938's page shown;
-        ld a,(is9958)           ; the V9958's columns drawn within [cx - 1, cx + 17] (msx/liftvdp.asm lv_page)
-        or a
-        jr nz,sbh58
-        ld de,(d_base)
-        ld hl,256
-        add hl,de
-        ret
-sbh58:
-        ld hl,(cam_x)
-        call sb_d16
-        ld c,a
-        or a
-        jr z,sbh1
-        dec a
-sbh1:
-        ld b,a
-        ld a,(col_lo)
-        cp b
-        jr nc,sbh2
+sb_held:                        ; DE = the first map x the page holds, HL = past its last (sb_hc's columns)
+        call sb_hc
         ld a,b
-sbh2:
         call sb_x16
         push hl
         ld a,c
-        add a,17
-        ld b,a
-        ld a,(col_hi)
-        cp b
-        jr c,sbh3
-        ld a,b
-sbh3:
         inc a
         call sb_x16
         pop de
+        ret
+sb_hc:                          ; B = the first map column the page holds, C = its last (B > C: none; A, HL spent): the
+        ld a,(is9958)           ; V9938's page shown (d_base, a multiple of 16 on map 3); the V9958's columns drawn
+        or a                    ; within [cx - 1, cx + 17] (msx/liftvdp.asm lv_page), (F8b3) less the one the column
+        jr nz,shc58             ; job is drawing: col_hi or col_lo take it at its start (v58_columns) and its tiles go
+        ld hl,(d_base)          ; on over a job's copy (the cells a slab's job drew there lost)
+        call sb_d16
+        ld b,a
+        add a,15
+        ld c,a
+        ret
+shc58:
+        ld hl,(cam_x)
+        call sb_d16
+        ld c,a                  ; C = cx
+        or a
+        jr z,shc1
+        dec a
+shc1:
+        ld b,a                  ; B = max(cx - 1, col_lo)
+        ld a,(col_lo)
+        cp b
+        jr c,shc2
+        ld b,a
+shc2:
+        ld a,c
+        add a,17
+        ld c,a                  ; C = min(cx + 17, col_hi)
+        ld a,(col_hi)
+        cp c
+        jr nc,shc3
+        ld c,a
+shc3:
+        ld a,(cj_row)
+        cp CJ_END
+        ret nc                  ; (no column under way)
+        ld a,(cj_col)
+        cp c
+        jr nz,shc4
+        dec c
+        ret
+shc4:
+        cp b
+        ret nz
+        inc b
+        ret
+
+; --- (F8b3) what each slab's record of a drawn picture covers. F8b2's FS-A1GT opening: a slab spawned 256 lines above
+; the ring's rows was recorded as drawn though its job had nothing to copy (sb_job's cut), and a scroll that later draws
+; those rows or columns from the tiles would have left it out until it moved (one at rest: until he came within 96 px)
+sb_hm:                          ; HL -> an entry (x, y words: not none): A = its cells the page holds now (SB_E's bits;
+        push hl                 ; B, C, D, E, HL spent, IX, IY kept)
+        call sb_hc              ; B-C: the columns held
+        pop hl
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        inc hl
+        push hl                 ; (SP) -> its y
+        push de
+        ex de,hl
+        call sb_d16
+        ld d,a                  ; D = its first column
+        pop hl
+        push de
+        ld de,SBP_W-1
+        add hl,de
+        call sb_d16
+        pop de
+        ld e,a                  ; E = its last
+        ld hl,1                 ; H: the bits, L: the cell's
+        call shm_run
+        ld a,h
+        pop hl
+        push af                 ; (SP): the columns' bits
+        ld e,(hl)
+        inc hl
+        ld d,(hl)               ; DE = its top's map line
+        ld bc,000FFh            ; (the maps of one page: every row)
+        ld a,(st_flags)
+        rrca
+        jr nc,shm1
+        ld a,(dr0)              ; (the vertical maps: the ring's rows)
+        ld b,a
+        ld a,(dr1)
+        ld c,a
+shm1:
+        ex de,hl
+        push hl
+        call sb_d16
+        ld d,a                  ; D = its first row
+        pop hl
+        push de
+        ld de,SBP_H-1
+        add hl,de
+        call sb_d16
+        pop de
+        ld e,a                  ; E = its last
+        ld hl,010h
+        call shm_run
+        pop af
+        or h
+        ret
+shm_run:                        ; D-E: the cells, B-C: those held, L: the first one's bit: H |= the held ones' bits
+        ld a,d
+        cp b
+        jr c,shr1
+        ld a,c
+        cp d
+        jr c,shr1
+        ld a,h
+        or l
+        ld h,a
+shr1:
+        sla l
+        ld a,d
+        inc d
+        cp e
+        jr nz,shm_run
+        ret
+sb_eset:                        ; the job's slabs (SBJ_M): SB_E their cells the page holds at their wanted places (bit
+        xor a                   ; k), none for those taken off (bit 4 + k); the others' kept
+sbes1:
+        push af                 ; (SP) = k
+        call sb_bit
+        ld b,a
+        ld a,(SBJ_M)
+        and b
+        jr nz,sbes2
+        ld a,(SBJ_M)
+        rrca
+        rrca
+        rrca
+        rrca
+        and b
+        jr z,sbes4              ; (not in the job)
+        xor a
+        jr sbes3
+sbes2:
+        pop af
+        push af
+        call sb_ents            ; IY -> its wanted entry
+        ld a,(iy+0)
+        and (iy+1)
+        inc a
+        jr z,sbes3              ; (none wanted: A 0)
+        push iy
+        pop hl
+        call sb_hm
+sbes3:
+        ld e,a
+        pop af
+        push af
+        ld c,a
+        ld b,0
+        ld hl,SB_E
+        add hl,bc
+        ld (hl),e
+sbes4:
+        pop af
+        inc a
+        cp SB_N
+        jr c,sbes1
+        ret
+sb_shrink:                      ; each tick: SB_E less the cells the page no longer holds (a column or row it gives up
+        xor a                   ; may come back from the tiles), at the place drawn, or at the wanted one for the slabs
+sbk1:                           ; the job under way moves; none for those it takes off
+        push af                 ; (SP) = k
+        call sb_ents
+        pop af
+        push af
+        call sb_bit
+        ld b,a
+        ld a,(ed_job)
+        cp SB_JOB
+        jr nz,sbk2
+        ld a,(SBJ_M)
+        ld c,a
+        and b
+        jr nz,sbk_w
+        ld a,c
+        rrca
+        rrca
+        rrca
+        rrca
+        and b
+        jr nz,sbk_nx
+sbk2:
+        push ix
+        pop hl
+        jr sbk3
+sbk_w:
+        push iy
+        pop hl
+sbk3:
+        ld a,(hl)
+        inc hl
+        and (hl)
+        dec hl
+        inc a
+        jr z,sbk_nx             ; (none)
+        call sb_hm
+        ld e,a
+        pop af
+        push af
+        ld c,a
+        ld b,0
+        ld hl,SB_E
+        add hl,bc
+        ld a,(hl)
+        and e
+        ld (hl),a
+sbk_nx:
+        pop af
+        inc a
+        cp SB_N
+        jr c,sbk1
+        ret
+sb_stale:                       ; (sb_same's Z) IX -> a drawn entry, C = its slab: NZ when the page now holds cells of
+        ld a,(ix+0)             ; it that SB_E lacks (C, IX, IY kept)
+        and (ix+1)
+        inc a
+        ret z                   ; (none drawn)
+        push bc
+        push ix
+        pop hl
+        call sb_hm
+        pop bc
+        ld e,a
+        and 0Fh
+        ret z                   ; (no column of it held)
+        ld a,e
+        and 030h
+        ret z                   ; (no row)
+        ld hl,SB_E
+        ld a,c
+        add a,l
+        ld l,a
+        ld a,h
+        adc a,0
+        ld h,a
+        ld a,(hl)
+        cpl
+        and e
         ret
 sb_bit:                         ; A = a slab: A = 1 << it (B spent)
         ld b,a
