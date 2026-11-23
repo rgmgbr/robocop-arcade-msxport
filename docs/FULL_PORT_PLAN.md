@@ -6750,3 +6750,23 @@ tool uses. The branch is f10c, at 872cf97 (in its clone; bundle build/archive/m2
   (b)'s cost is to be kept as low as possible.
 - **Map 5 is too slow:** a second read-only pace design was launched for shared-code speedups that help every map (the
   hot fixed routines, the fighters' cell ranges, the shells, the troopers). No fidelity cut.
+
+**INT9 ENDED in part (2026-11-23, the main thread).** The report is build/archive/m2/int/int9.md; about 165 tool uses.
+The branch is int9, at 9722577.
+- **R6c is merged,** and make test passes 152 tests, test_stage1_frozen included.
+- **The fixed code's room:** fld_tab (224 B) moved into FAR18, beside its only reader. The cheat build fits again:
+  16,161 B (the product 16,138).
+- **The census:** 28 banks free, 15 strip slots.
+- **The gate against ref_int8:** 22 PASS, 3 FAIL, 5 PARTED, all explained. The FAILs are the crane's pace (−8.3 %), map
+  5's fighters (−10.1 %), and maps 1-2's courses parting. ref_int9 is saved.
+- **Map 2's bikes:** the bs scene loads no bike, so this is not checked.
+- **A CRASH on map 3:** the cheat build's steered course crashes at tick 1118, at the clamps (x 533, y 624).
+  - vbl_count is corrupt at 119 s, then RAM reads FF and the PC is in the BIOS.
+  - main plus the room change crashes the same way.
+- **test125** (734bc05e…) is built but HELD.
+- **CR1 launched** (top priority, the lane's priority):
+  - which ROMs crash, test124's included;
+  - the cause, with watchpoints;
+  - the fix;
+  - a rebuilt test125.
+  A read-only hunt for suspects runs beside it.
