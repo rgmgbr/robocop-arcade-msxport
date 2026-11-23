@@ -88,7 +88,7 @@ for one meter reading a day to recalibrate.
   which lane you hold. Call `msx_local_shutdown`, then `release LABEL --lane <a|b>`.
 
 ## 4. Where things stand
-- **main:** 82d2754 or later (PACE2 merged). The last test build sent is test125 (8626537b…; notes in
+- **main:** 830fb8a or later (PACE2 and map 5's boss merged). The last test build sent is test125 (8626537b…; notes in
   build/msx/ROBOCOP_ARCADE_test125.txt).
 - **Merged:**
   - maps 1-4, with map 4's presses, crate and rollers;
@@ -97,11 +97,12 @@ for one meter reading a day to recalibrate.
   - round 6's bonus, the ending, BEST PLAYERS;
   - the packed pictures (28 banks free), the bank lint;
   - the shared code's speed (PACE1 and PACE2, 82d2754): map 5 from 73.6 to 67.3 ms a tick on the Expert, map 4 about
-    10 % faster, maps 1-3 1-4 % faster.
+    10 % faster, maps 1-3 1-4 % faster;
+  - map 5's boss $2D, drawn on two pages and live (F10d3-F10d6, 830fb8a): the 428 lab pictures are exact on 4 machines.
+    A fight tick takes 1.92 times a walk tick on the Expert (161.6 against 84.1 ms).
 - **In progress,** each on a branch. Clones live in the session's scratchpad; when a branch is not in the repo, its
   bundle is under build/archive/m2/**/*.bundle (`git fetch <bundle> <branch>:<branch>`).
-  - **Map 5's boss $2D,** branch f10d3: drawn on two pages and live. Its last lab run matched 14 of 262 pictures,
-    unexplained.  - **Map 5's flamethrower, $0F and troopers:** bundles f10c and f10c2. The user chose two troopers at a time, which
+  - **Map 5's flamethrower, $0F and troopers:** bundles f10c and f10c2. The user chose two troopers at a time, which
     needs a third sprite slot.
   - **Map 6:** bundle m6a4. The robots' logic is exact but dormant; the cages' lag is 3.96 lines against a target of 3.
     Next (M6a5): the robots' own colour sets, an M6_ON flag, the cages' band job.
@@ -119,7 +120,7 @@ for one meter reading a day to recalibrate.
   - the ITEM sign's bottom row giving way.
 
 ## 5. The next steps, in order
-1. **F10d3:** map 5's boss pictures exact, then merge.
+1. **INT10:** the integration gate and test126 (map 5's boss, PACE2's speed).
 2. **F10c3:** the troopers two at a time (a third sprite slot), map 5's $1C robot and the flamethrower's flame
    picture. Map 5 is finished before map 6.
 3. **M6a5,** then map 6's other types (M6b), behind M6_ON until map 6 is whole.
