@@ -145,13 +145,13 @@ bkt_ld:
         push hl
         ld a,(vm_one)           ; (one facing stored, the taker: a few slabs a tick, the picture shown kept
         and 1                   ; and no job until the set is whole: tk_load)
-        jr nz,bkt_tl
+        jp nz,bkt_tl
         ld a,b
         call bk_load
         pop hl
 bkt1:
         call bk_box             ; the new box (NZ: not shown)
-        jr nz,bkt_none
+        jp nz,bkt_none
         ld a,(bk_dx+1)          ; drawn as it is now: nothing to do
         inc a
         jr z,bkt_job
@@ -165,7 +165,12 @@ bkt2:
         inc hl
         inc de
         djnz bkt2
-        ret
+        ld a,(st_one)           ; (F5x) maps 2-7: a solid's cell put into its cache asks the picture again (msx/
+        or a                    ; mcell_far.asm; sd_mrq is the overlay's: map 1's words lie there)
+        ret nz
+        ld a,(sd_mrq)
+        or a
+        ret z
 bkt_job:
         ld a,(ed_job)
         or a
@@ -206,6 +211,11 @@ bkj1:
 bkj2:
         xor a
         ld (vm_rq),a
+        ld a,(st_one)           ; (F5x: the cache's news shown by this job, maps 2-7)
+        or a
+        jr nz,bkj3
+        ld (sd_mrq),a
+bkj3:
         ld a,48
         ld (ed_job),a
         ret
@@ -214,7 +224,7 @@ bkt_tl:
         call tk_load
         pop hl
         ret c                   ; (still loading)
-        jr bkt1
+        jp bkt1
 bkt_none:                       ; no bike to show: its picture off, then the blocks free
         ld a,(bk_dx+1)
         inc a
