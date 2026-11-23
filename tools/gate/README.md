@@ -419,6 +419,7 @@ them in the shell.
    |---|---|
    | `[gt_jobs extra a1]` | map 2 to its end without a shot, a dump a second (5 runs, 225 frames) |
    | `[gt_jobs probes a1]` | the Expert's map 2 with the VDP probe (`e_m2v_vp.txt`) and the starving probe (`e_m2w_st.txt`) |
+| `[gt_jobs course a1c]` | (F8c6) map 3 from its start to the crane's death on the Expert, steered by rules (steer.tcl's `SR_M3`), the cheat build, a dump every 6 ticks (`e_c3_steer.txt`: the rules met; `e_c3_keys.txt`: a record to replay) |
    | `[gt_jobs rec base]` | the same-logic records on the build the step started from (8 runs) |
    | `[gt_jobs play a1 n]` | their replays on the new build, tags `<l>_n<map>`; `rec` must be in OUT first |
 

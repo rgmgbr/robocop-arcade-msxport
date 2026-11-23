@@ -149,6 +149,16 @@ mk_col:                     ; E = the set: the ITEM marker's colour rows at its 
         ld a,(mk_n)
         or a
         ret z
+        ld a,(ED_PH)            ; (F8c5) map 3's crane from T + 63: the chain's (msx/crane.asm x_ch, A 1)
+        cp 2
+        jr c,mkc_m
+        ld a,(st_bbank)
+        cp FAR25_BANK
+        ld a,0F1h
+        ld hl,van_wo
+        jp z,bb_call
+mkc_m:
+        ld a,(mk_n)
         cp 3                    ; (F7d: mk_n 3, the sniper's dropped rifle, maps 2-7: msx/far10.asm; rf_ld set,
         ld a,rfcol10&255        ; the rifle's pattern 57 where the marker's $165 lies in a set: put back)
         jp z,f10c
@@ -197,6 +207,9 @@ mk_xy:                          ; the ITEM marker's rows (mk_one: mk_n, mk_wx, m
         ld a,(mk_n)             ; the sprite plane: y its top's page line less 1 (216 a line up: the
         or a                    ; table's end), x its x less the plane's left (-32..-1: EC and x + 32);
         ret z                   ; off the plane across: none this tick
+        inc a                   ; (F8c5: mk_n 0FFh, map 3's crane from T + 63: the chain's rows, msx/crane.asm x_ch)
+        jr z,mk_ch
+        dec a
         cp 3                    ; (F7d: the sniper's dropped rifle, msx/far10.asm x_rfxy10)
         jr z,mk_rf
         ld hl,(mk_wx)
@@ -250,6 +263,11 @@ mkx_off:
         xor a
         ld (mk_n),a
         ret
+
+mk_ch:                          ; (F8c5) A 0F0h: x_ch's flip and rows (mk_n)
+        ld a,0F0h
+        ld hl,van_wo
+        jp bb_call
 
 mk_rf:                          ; (F8b4) the sniper's dropped rifle: its three rows (FAR10's x_rfxy10), then on the
         ld a,rfxy10&255         ; vertical maps all three hidden (hide_y) when none of its 16 lines lies on the play

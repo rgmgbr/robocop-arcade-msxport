@@ -80,14 +80,20 @@ def check(pre: str, lab) -> dict:
             on[(y + 1 + k - r[23]) & 255].append(i)
     pg = (r[6] & 0x3F) << 11
     col = sat - 512
-    lost = []
+    lost, ch_lost = [], []
+    chain = set()                               # (F8c5) map 3's crane chain (msx/crane.asm x_ch): the table's last
+    try:                                        # rows, pattern MK_SLOT + 1, the lowest tier: it gives way on a
+        if rb(lab("st_map")) == 3 and rb(lab("ED_PH")) >= 2:   # line past 8, link by link (counted apart)
+            chain = {i for i in range(len(ents)) if own[i] == "back" and ents[i][2] & 0xFC == 4 * (lab("MK_SLOT") + 1)}
+    except (GateError, IndexError):
+        pass
     for j in range(256):
         for i in on[j][8:]:
             k = ((j - 1 + r[23] - ents[i][0]) & 255) >> mag
             p = ents[i][2] & (0xFC if big else 0xFF)
             bits = v[pg + p * 8 + k] | (v[pg + p * 8 + 16 + k] if big else 0)
             if bits and v[col + 16 * i + k] & 15:
-                lost.append((j, i))
+                (ch_lost if i in chain else lost).append((j, i))
     line = max(range(256), key=lambda j: len(on[j]))
     eb = []
     for b in range(lab("EB_N")):
@@ -97,7 +103,7 @@ def check(pre: str, lab) -> dict:
     return {
         "table": max(len(c) for c in on),
         "chars": max(len([i for i in c if own[i] != "back"]) for c in on),
-        "lost": lost, "line": line, "r23": r[23], "n": len(ents), "at": at, "robo": nr, "en": ne, "slot1": s1,
+        "lost": lost, "ch_lost": len(ch_lost), "line": line, "r23": r[23], "n": len(ents), "at": at, "robo": nr, "en": ne, "slot1": s1,
         "eb": eb,
         "who": " ".join("%d:%s(y%d,x%d)" % (i, own[i], ents[i][0], ents[i][1]) for i in on[line]),
     }
@@ -118,6 +124,7 @@ def main() -> int:
                     continue                        # (iCloud's conflict copies)
                 pres.append(g[:-5] if g.endswith(".vram") else g)
         tot = [0, 0, 0]
+        tot_ch = [0, 0]
         worst = (0, "")
         for pre in pres:
             c = check(pre, lab)
@@ -127,6 +134,8 @@ def main() -> int:
             tot[0] += c["table"] > 8
             tot[1] += c["chars"] > 8
             tot[2] += bool(c["lost"])
+            tot_ch[0] += c["ch_lost"]
+            tot_ch[1] += bool(c["ch_lost"])
             if c["table"] > 8 or c["chars"] > 8 or c["lost"] or a.all:
                 print("%s: table %d, chars %d, visible losses %d %s; display line %d (R#23 %d): %s (%d entries, "
                       "characters' rows at %s: robo %d, enemies %d, slot 1 %d; %s)" % (
@@ -136,7 +145,8 @@ def main() -> int:
         print("sprlines.py: %s" % e, file=sys.stderr)
         return 2
     print("%s sprites: %d dumps; chars over 8 in %d, visible losses in %d; table over 8 in %d, at most %d a line (%s)"
-          % ("PASS" if tot[1] == 0 and tot[2] == 0 else "FAIL", len(pres), tot[1], tot[2], tot[0], worst[0], worst[1]))
+          % ("PASS" if tot[1] == 0 and tot[2] == 0 else "FAIL", len(pres), tot[1], tot[2], tot[0], worst[0], worst[1])
+          + ("; the chain gave way on %d link lines in %d dumps" % (tot_ch[0], tot_ch[1]) if tot_ch[1] else ""))
     return 0 if tot[1] == 0 and tot[2] == 0 else 1
 
 
