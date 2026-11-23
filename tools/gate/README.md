@@ -518,6 +518,7 @@ tools/checkframe.py reads).
 
     python3 tools/gate/frames.py --labels "$ROMS/game_a1" --map 1 --index "$OUT/e_m1_dumps.txt" "$OUT/dumps/e_m1_0*.vram"
     python3 tools/gate/front.py --ref tools/gate/ref_test92.tsv --still 35.1,73 --run e_fr "$OUT"/dumps/e_fr_*.vram
+    python3 tools/gate/sprlines.py --labels "$ROMS/game_a1" "$OUT/dumps/e_m3_*.vram"
     python3 tools/gate/split.py --frames 2300 --map 2 "$OUT"/[excp]_m2_tl.txt
     python3 tools/gate/immscan.py "$OUT"/[excp]_m[235]_tl.txt
     python3 tools/gate/gap3.py --labels "$ROMS/game_a1" "$OUT"/[excp]_m[235]_tl.txt
