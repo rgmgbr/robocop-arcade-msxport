@@ -6096,3 +6096,14 @@ uses. The presses stay behind lab 85.
   rule.
   - "PRESS NOT DRAWN" stays a fault.
 - **F7t3k launched:** the 18 px rule, the rollers, the presses into the game.
+
+**F8b4 MERGED (8460464, 2026-11-22, the main thread).** The report is build/archive/m2/f8/f8b4.md; about 190 tool
+uses. Map 3's street types are in main.
+- **Map 3's walks are exact:** Expert 281 of 281, HB-F1XDJ 292 of 292.
+  - The tick-962 fault was the explosion's capture, fixed by F7t3h's x_bmq16.
+  - A slab rolling off the map's left edge got band column FFh; fixed in FAR17.
+- **The rifle drop and the ITEM marker** are hidden when none of their lines is on the vertical maps' play field
+  (mk_vis, FAR18).
+- **Same logic:** maps 2 and 5 pass, map 1 parts at bm_on, map 4 passes on the Expert. The drum job's bytes are masked
+  (mask_logic.txt).
+- **Not built:** the clamps $13. **F8b5 launched** for them.
