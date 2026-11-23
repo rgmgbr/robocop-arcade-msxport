@@ -6267,3 +6267,96 @@ a skeptic. The result is build/archive/m2/f5/f5x_review.json.
   - the same race in the press's and the magnet's bands;
   - lv_trim on the slabs' region.
 - All the findings went to F5x2.
+
+**F8c ENDED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f8/f8c.md; about 170 tool
+uses. The branch is f8c, at 2cc4e73.
+- **Map 3's crane is coded in FAR25** (4,724 bytes; 1,420 free):
+  - obj_16 (the cab), crane_pump and obj_14 (the ball), ported from REA. A Python model matches longboss's capture on
+    all 702 ticks up to the cab's death.
+  - Also coded: the hits, the touches, energy 15, 2,500 points, the 32 explosions, the ENEMY bar, the end.
+  - It is drawn by the job with the van's page flipping.
+  - The pictures are in blob CRN3 (5,264 bytes); the operator is spawn record 117.
+- **Not run in openMSX:** the lab start leaves the camera at 0.
+- **Not built:** the chain.
+- **The preview's colours:** the operator lost his red shirt, and the ball's centre turns light grey. The preview was
+  sent to the user, with a note that the colours are being improved.
+- **The ROM:** 244 of 256 banks with the crane. A read-only census of the room, with a plan for maps 5-7 within 256
+  banks, was launched as a workflow.
+- **F8c2 launched:** the lab start, the fight in openMSX against the model, the colours (a new preview), the chain.
+
+**F8b7 MERGED (7e510d8, 2026-11-23, the main thread).** The report is build/archive/m2/f8/f8b7.md; about 115 tool
+uses. Map 3's clamp pair $13 is in main, with F8b5's build and F8b6's checks and fixes, including x_sb_new's block
+fault.
+- **The cause of the lag (V):**
+  - sb_job always scanned from entry 0, so the left clamp took every job, and the right one stayed parked at its
+    spawn place from tick 41 to 194.
+  - F8b6's four failing pictures were checkframe's: a job box above the view was wrapped 256 lines down.
+- **The fix:**
+  - the clamps are served in turn;
+  - in the grip, at frame changes and when a picture goes, the pair is drawn back to back, in one picture;
+  - checkframe was fixed for the wrapped boxes.
+- **The cost:** the Expert's clamp stretch runs at 17.7 ticks a second instead of 19.8, now drawing both clamps.
+- **The checks:**
+  - every escape, death, lost-won-death and walk picture exact on both machines;
+  - at most 5 sprites a line in the clamp runs;
+  - maps 1, 2, 4 and 5: same logic;
+  - make test: 138 OK.
+- **A documented difference:** the arcade's re-grip during the continue's gun draw (0ed9312).
+- **The room:** FAR17 has 64 bytes left.
+- **The merge:** the branch was fetched from F8b7's clone. Pushes from the clones to MAIN's repository are now refused
+  by the permission check.
+- **Open:** HB-F1XDJ's map 3 walk (x_w3, 73.8 s) showed 9 sprites on one line. **F8d launched.**
+
+**F5x2 ENDED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f5/f5x2.md; about 148 tool
+uses. The branch is f5x2, at 42eaaba, in its clone; its bundle is build/archive/m2/f5/f5x2.bundle.
+- **Map 3's Expert box was older than F5x (V):**
+  - main's 92d8931 fails 12 of 31 pictures on the a1 course's recorded inputs, and the fix passes 31 of 31;
+  - the command log shows the slab band job copying row 29's tiles over row 45 while rj_on was 1;
+  - fixed in sb_job, which waits for a row job on the vertical maps.
+- **The review's findings:**
+  - sd_mst, sd_jt (xan_ask), and checkframe's cell under way and shake: fixed;
+  - the bars' burst: no visible pixel in 51 dense dumps.
+- **The checks:**
+  - maps 3 and 5 exact;
+  - map 2 exact but for 2 px at e_m2 54.2 s;
+  - same logic but for e3 at tick 236 (PRS+11/12).
+- **Open:** after main 4e1c860's merge, FAR6 is 49 bytes over.
+- **F5x3 launched:**
+  - FAR6's room, with 300 bytes free as the target;
+  - the merged build's checks;
+  - the two leftovers.
+  It has the lane's priority, through the next-file (AGENT_RULES.md).
+
+**F8d MERGED (2026-11-23, the main thread).** The report is build/archive/m2/f8/f8d.md; about 70 tool uses.
+- **The verdict:** map 3's "nine sprites on a line" (x_w3 at 73.8 s) is cf2's tier 2 working as designed (V).
+  - The ninth entry is a second bullet, and its pixels lie on rows where it is the eighth.
+  - On the line in question its rows are empty, so the VDP drops it there and no pixel is lost.
+- **The checker:** tools/gate/sprlines.py counts sprites the way the VDP shows them, and two negative controls fail as
+  they should.
+- **The checks:** map 3's walks (x_w3 297/297, e_w3 306/306) and map 2's e_m2/x_m2 are exact, and sprlines passes.
+- **The game's code:** unchanged.
+
+**F8c2 ENDED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f8/f8c2.md; about 150 tool
+uses. The branch is f8c2, at 17da333.
+- **A lab start at the boss** (tools/gate/crane_lab.tcl): it moves the camera, the ring and the pages, and adds no ROM
+  code.
+- **Checked against longboss** over 819 ticks: the cab's x and energy on every tick, the ball while it exists, the
+  death, the clear, and map 5's start (V).
+- **Fixed:** the cab's knock-back is 32, not 48.
+- **The pictures:** the Expert is 205 of 205 exact, but the HB-F1XDJ is 0 of 185. Lower rows and a block are missing
+  there; the cause is not found.
+- **The pace:** the fight runs at 19 ticks a second, against 10.5 for the van's.
+- **The operator stands whole, in front of the cab, in the arcade.** F8c cut him, and whole poses need 7.8 kpx more of
+  page 2.
+- **The "red shirt"** is the cab's driver.
+- **The colours:** the ball is in greys. For map 3's entry 10 during the fight, the main thread decided 420, the lower
+  CIELAB error.
+- **The chain:** designed as sprites, at most 2 a line; not built.
+- **Sprites:** 18 of 205 dumps have a line wanting 9.
+- **F8c3 launched:**
+  - the HB-F1XDJ's pictures;
+  - the operator whole;
+  - entry 10 and the ball's light;
+  - the chain;
+  - the sprites a line;
+  - a final preview for the user.

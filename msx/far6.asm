@@ -1802,10 +1802,10 @@ ty_m2:
         db 003h, 1, 004h, 2, 009h, 3, 0
 ty_m4:                          ; (F7c) map 4: map 2's types and the rifle sniper; (F7g) the jet-pack troopers, the
         db 003h, 1, 004h, 2, 009h, 3, 00Fh, 4, 008h, 5, 012h, 6, 0      ; junk slab
-ty_m3:                          ; (F8b) map 3: the hostage pair, $09, the rifle sniper, the slabs three at once (tr_12s)
-        db 003h, 1, 004h, 2, 009h, 3, 00Fh, 4, 012h, 7, 0
+ty_m3:                          ; (F8b) map 3: the hostage pair, $09, the rifle sniper, the slabs three at once (tr_12s),
+        db 003h, 1, 004h, 2, 009h, 3, 00Fh, 4, 012h, 7, 013h, 8, 0       ; (F8b5) the clamp pair (tr_13)
 ty_rp:                          ; the records by index (TR_*)
-        dw tr_03, tr_04, tr_09, tr_0f, tr_08, tr_12, tr_12s
+        dw tr_03, tr_04, tr_09, tr_0f, tr_08, tr_12, tr_12s, tr_13
         endif
 
 ; --- (F7c) type $0F, the rifle sniper (obj_0f $11B60, REA; maps 3-6, one each: map 4's record 29 at (1159, 623) on
@@ -1895,6 +1895,35 @@ tr_12s:                         ; (F8b) map 3's slabs: tr_12's numbers, queue 3 
         if $-tr_12s-TR_LEN
         error "msx/far6.asm: tr_12s is not TR_LEN bytes"
         endif
+; --- (F8b5) type $13, the clamp pair (obj_13 $48C0, obj_13_act $1D8CC, REA; map 3's two pairs, v1 left, v2 right): queue
+; 3 (msx/far17.asm's blocks 3-4, drawn by the VDP with the slabs), armoured (weapon 3 alone of the shots; his punch 4),
+; energy 28 (its records), its touch: his loss 8, knocked back 32 (touch_bounce $585A: I, not rechecked); killed: one
+; explosion and gone, 600 points; its boxes by frame ($D334 and $CCD0 for $13, the same: frame 1 four along the arm,
+; frame 2 (0, -40, 4, 40)). Its tick in FAR17 (msx/far17.asm x_o13: the grip, his state 3, the push).
+tr_13:
+        db 3, TF_ARMOUR
+        dw o13_tick, 0
+        dw tb_13, 0
+        db 2                    ; frames
+        db 8*DAMAGE_X, 0, 32    ; his loss 8, none of its own, knocked back 32
+        dw 0
+        dw td_08
+        dw 0, 0                 ; no hop
+        dw 00600h               ; 600 points
+        dw 128, 128             ; the margins
+        if $-tr_13-TR_LEN
+        error "msx/far6.asm: tr_13 is not TR_LEN bytes"
+        endif
+tb_13:
+        dw tbx13a, tbx13b
+tbx13a:
+        db 4, 12,-8,8,8, -28,-16,8,16, -44,-32,8,16, -52,-48,8,16
+tbx13b:
+        db 1, 0,-40,4,40
+o13_tick:                       ; its tick in FAR17 (msx/far17.asm x_o13, through the far-to-far call)
+        ld a,FAR17_BANK
+        ld hl,o13_17
+        jp fx_far
 tb_12:
         dw tbx12
 tbx12:

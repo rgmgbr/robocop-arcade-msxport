@@ -646,12 +646,16 @@ VN_ME:     equ VN_MK+4          ;   sprite plane (word: the van's x + 65 - the p
 VN_MKL:    equ VN_MK+6          ;   right), the mask on (1) or off (0); VN+160-199 free before VN_PS (msx/van.asm's check)
 VN_MKR:    equ VN_MK+7
 VN_MON:    equ VN_MK+8
-ST3:       equ tc_slot+64+184   ; (F7f) RoboCop's state 3 (msx/st3.asm; map 4's boss fight, msx/boss4.asm B4's RAM): windows
+ST3:       equ MAPRAM+0E0h      ; (F7f; F8b5 out of the tile cache's RAM, for map 3's open play: MAPRAM's row table
+                                ;   ends at MAPRAM + 2 x st_rows, 96 bytes on map 3, 64 on map 4) RoboCop's state 3
+                                ;   (msx/st3.asm; map 4's claws, map 3's clamps): windows
 ST3_W:     equ ST3              ;   won ($FFB254), the window's ticks ($FFB255), its presses ($FFB256), the presses it needs
 ST3_T:     equ ST3+1            ;   ($FFB259), his escape ($FFB3C6 bit 5)
 ST3_P:     equ ST3+2
 ST3_N:     equ ST3+3
 ST3_E:     equ ST3+4
+CL_G:      equ ST3+5            ; (F8b5) map 3: the clamps grip him ($FFB3C6 bit 1; msx/far17.asm x_o13)
+CL_P:      equ ST3+6            ; (F8b6) map 3: the clamps' push for his next tick ($FFB3C8's byte; msx/far17.asm x_sb_tick)
 tc_ref:    equ tc_tile+2*TC_SLOTS ; TC_SLOTS: the clock's reference bits
 tc_hand:   equ tc_ref+TC_SLOTS ; the clock's hand
 fo_cur:    equ tc_hand+1       ; field.asm: the object whose job runs,
