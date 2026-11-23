@@ -500,9 +500,9 @@ def main(argv: list[str]) -> int:
         lf = lab["LF_RAM"] - 0xC100
         stage = stage.copy()
         for k in range(3):
-            sx, sy = struct.unpack_from("<HH", rc, lf + 3 + 5 * k)
-            if sx == 0xFFFF:
-                continue
+            sx, sy = struct.unpack_from("<hH", rc, lf + 3 + 5 * k)
+            if sx == -1:                # (FFFFh: none; F8b4: x signed, a slab rolling off the map's left edge
+                continue                # shows its columns right of it, as the engine draws them)
             spic = sz["pic1" if rc[lf + 7 + 5 * k] & 1 else "pic0"]
             for r in range(spic.shape[0]):
                 yy = sy + r if vert else ring_line((sy + r) & 255)
