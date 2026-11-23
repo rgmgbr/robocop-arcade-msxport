@@ -20,6 +20,27 @@
 ; keeps it), and page 2's lines 656-767 are free for the robots (docs: build/archive/m2/f11/m6a2.md).
 CG_OFF:    equ CG2+13
 CG_Y:      equ CG2+5           ; (word) the y cg_want draws at (CG2+5-+8: step 75's while a job runs)
+; (M6a3) The drawer's statistics and per-tick moves, 20 bytes in the tile cache's slot table's tail (tc_slot + 492-511:
+; maps 6-7 draw from far fewer tiles; in the dumps' RAM). The lead (cg_pred): a moving cage is drawn where its lift
+; will be in the middle of the time its picture shows: from the job's end (S ticks after its start) to the next job's
+; end (I ticks later), so lead = v (S + I/2), v the lift's move this tick, S and I running means (x 4) of the moving
+; cages' jobs; at most 32 px, within its stops. M6a2's lead (1.5 x the move since the block's last try, stored at every
+; try, refused or not) fell to 3 px after a refused tick: the Expert's cage lagged 6.2 lines on average (-27..+8)
+CG_ST:     equ tc_slot+492
+CG_T:      equ CG_ST           ; the ticks (x_cg_tick's count, every tick)
+CG_JT:     equ CG_ST+1         ; the tick the job started
+CG_JL:     equ CG_ST+2         ; the tick the last moving cage's job started
+CG_MS:     equ CG_ST+3         ; 4 x the moving cages' jobs' mean span (start to drawn, ticks)
+CG_MI:     equ CG_ST+4         ; 4 x the mean time between their starts
+CG_WHY:    equ CG_ST+5         ; the last refusal: 1 the camera's rows (vr_need2), 2 the scroll's work (bksc_h)
+CG_NV:     equ CG_ST+6         ; counts for the lab's log: refusals by the camera's rows, by the scroll's work, ticks
+CG_NB:     equ CG_ST+7         ;   a VDP job ran (none tried), cage jobs started
+CG_NE:     equ CG_ST+8
+CG_NJ:     equ CG_ST+9
+CG_K:      equ CG_ST+10        ; the block's lift (cg_try)
+CG_VJ:     equ CG_ST+11        ; its move this tick (the job's: moving or static)
+CG_RING:   equ CG_ST+12        ; 1: cg_want cuts to the rows the ring holds (cg_try), 0: to the view (cg_view)
+CG_V:      equ CG_ST+13        ; 7 bytes: each lift's move this tick (signed px; 0 past 8: a teleport)
 
 x_cg_load:                      ; (lv_load: the map's start, the screen off, the VDP idle) the picture at x 0-31 of
         ld hl,cg_pic            ; page 2's lines CG_PY on, the slots held, the blocks free
@@ -63,24 +84,107 @@ cgl4:
         ld (LVD+12),a
         or 80h
         ld (CG2+12),a
+        ld hl,CG_ST             ; (M6a3) the statistics: S 2 ticks, I 4 to begin with
+        ld b,20
+cgl5:
+        ld (hl),0
+        inc hl
+        djnz cgl5
+        ld a,8
+        ld (CG_MS),a
+        ld a,16
+        ld (CG_MI),a
         ret
 
 x_cg_tick:
-        ld a,(ed_job)
-        or a
-        ret nz
         ld a,(CG_OFF)
         or a
         ret nz
         push iy
+        call cg_vel             ; (M6a3) every tick: the lifts' moves
+        ld a,(ed_job)
+        or a
+        jr z,cgt1
+        ld hl,CG_NE
+        inc (hl)
+        jr cgt9
+cgt1:
         call cg_assign
-        call cg_swap            ; the other block first
+        call cg_ride            ; (M6a3) the ridden lift's block first (NZ: it is CG2's), else the blocks take turns
+        call nz,cg_swap
         call cg_try
         jr nz,cgt9
         call cg_swap
         call cg_try
 cgt9:
         pop iy
+        ret
+
+cg_ride:                        ; NZ when RoboCop rides the lift of the block in CG2
+        ld a,(r_f236)
+        and 10h
+        ret z
+        ld a,(lf_slot)
+        ld c,a
+        ld a,(CG2+12)
+        and 0Fh
+        cp c
+        jr z,cgrd1
+        xor a
+        ret
+cgrd1:
+        or 1
+        ret
+
+cg_vel:                         ; CG_T + 1; each lift's move since the last tick into CG_V + k (its y into +12)
+        ld hl,CG_T
+        inc (hl)
+        ld a,(lf_n)
+        or a
+        ret z
+        ld b,a
+        ld iy,LF_RAM
+        ld hl,CG_V
+cgv1:
+        push hl
+        ld l,(iy+4)
+        ld h,(iy+5)
+        ld e,(iy+12)
+        ld d,(iy+13)
+        ld (iy+12),l
+        ld (iy+13),h
+        or a
+        sbc hl,de
+        ld de,8
+        add hl,de
+        ld a,h
+        or a
+        jr nz,cgv0
+        ld a,l
+        cp 17
+        jr nc,cgv0
+        sub 8
+        jr cgv2
+cgv0:
+        xor a
+cgv2:
+        pop hl
+        ld (hl),a
+        inc hl
+        ld de,14                ; (LF_LEN, msx/lift_far.asm)
+        add iy,de
+        djnz cgv1
+        ret
+
+cg_ema:                         ; HL -> a mean x 4, A = a sample: M - M/4 + A
+        ld c,a
+        ld a,(hl)
+        srl a
+        srl a
+        neg
+        add a,(hl)
+        add a,c
+        ld (hl),a
         ret
 
 cg_swap:                        ; LVD's +0-+4, +10-+12 and CG2's exchanged
@@ -117,6 +221,8 @@ cg_lift:                        ; A = a lift's slot (0-8): IY -> it
 
 cg_view:                        ; A = a lift's slot: NZ when its cage lies in view (cg_want's box not none; LVD+13
         call cg_lift            ; on spent: no job runs)
+        xor a
+        ld (CG_RING),a
         ld l,(iy+4)
         ld h,(iy+5)
         ld (CG_Y),hl
@@ -199,7 +305,10 @@ cg_try:                         ; the block in LVD: NZ when its job started (or 
         and 0Fh
         cp 0Fh
         jr z,cgr_none
+        ld (CG_K),a
         call cg_lift
+        ld a,1                  ; (M6a3: a box to the ring's rows)
+        ld (CG_RING),a
         call cg_pred
         call cg_want
         ld a,(LVD+16)
@@ -239,7 +348,9 @@ cg_job:
         ld a,FAR2_BANK          ; (the camera's rows first: msx/vscroll_far.asm x_vr_need)
         ld hl,vr_need2
         call fx_far
-        ret nz
+        ld b,1
+        ld hl,CG_NV
+        jr nz,cg_refuse
         call cv_union           ; NZ: over the scratch: the picture drawn off first
         jr z,cgj1
         xor a
@@ -249,10 +360,35 @@ cgj1:
         ld a,FAR5_BANK          ; (the scroll's work first, as the platform's: msx/liftvdp.asm lv_job)
         ld hl,bksc_h5
         call fx_far
+        ld b,2
+        ld hl,CG_NB
         jr z,cgj2
+cg_refuse:                      ; (M6a3) B = why, HL -> its count: NZ
+        ld a,b
+        ld (CG_WHY),a
+        inc (hl)
         or 1
         ret
 cgj2:
+        ld hl,CG_NJ             ; (M6a3) the job's start: a moving cage's period's sample
+        inc (hl)
+        ld a,(CG_T)
+        ld (CG_JT),a
+        ld a,(CG_VJ)
+        or a
+        jr z,cgj3
+        ld hl,CG_JL
+        ld a,(CG_T)
+        ld c,(hl)
+        ld (hl),a
+        sub c
+        cp 13
+        jr c,cgj4
+        ld a,12
+cgj4:
+        ld hl,CG_MI
+        call cg_ema
+cgj3:
         xor a
         ld (gn_part),a
         ld (vm_vp),a
@@ -263,41 +399,59 @@ cgj2:
         or a
         ret
 
-cg_pred:                        ; IY -> the block's lift: CG_Y = its y and the move since its last try (+12, the slot's
-        ld l,(iy+4)             ; spare word: x_lift_init sets it to its y), at most 12 px, within its stops. A job takes
-        ld h,(iy+5)             ; 3-7 VBLs on the Expert (2-3 ticks) and the next starts at a tick: drawn where it was, a
-        ld e,(iy+12)            ; ridden cage trailed RoboCop by 11 px on average (2-32); drawn where it will be when
-        ld d,(iy+13)            ; the job's picture shows, 1.5 times the last period's move, it stays about him
-        ld (iy+12),l
-        ld (iy+13),h
-        push hl
-        or a
-        sbc hl,de
-        ld a,h
-        inc a
-        jr z,cgp_m              ; (up)
-        dec a
-        jr nz,cgp_0             ; (far: a teleport)
-        ld a,l
-        cp 13
-        jr c,cgp_ok
-        ld l,12
-        jr cgp_ok
-cgp_m:
-        ld a,l
-        cp 0F4h
-        jr nc,cgp_ok
-        ld l,0F4h
-        jr cgp_ok
-cgp_0:
-        ld hl,0
-cgp_ok:
-        ld d,h                  ; (x 1.5: drawn at the job's end, it shows till the next one's, about a period on)
-        ld e,l
-        sra d
-        rr e
+cg_pred:                        ; (M6a3) IY -> the block's lift (CG_K): CG_Y = its y + v (S + I/2) (the lead: CG_ST's
+        ld a,(CG_K)             ; comment), within its stops
+        ld e,a
+        ld d,0
+        ld hl,CG_V
         add hl,de
-        pop de
+        ld a,(hl)
+        ld (CG_VJ),a
+        ld hl,0
+        or a
+        jr z,cgp_0
+        ld b,a                  ; B = v
+        jp p,cgp_p
+        neg
+cgp_p:
+        ld c,a                  ; C = |v|
+        ld a,(CG_MS)
+        add a,a
+        ld hl,CG_MI
+        add a,(hl)
+        ld e,a
+        ld d,0                  ; DE = 4 (2S + I)
+        ld hl,0
+cgp_m:
+        add hl,de
+        dec c
+        jr nz,cgp_m
+        srl h                   ; / 8: |v| (S + I/2)
+        rr l
+        srl h
+        rr l
+        srl h
+        rr l
+        ld a,h
+        or a
+        jr nz,cgp_cap
+        ld a,l
+        cp 33
+        jr c,cgp_c
+cgp_cap:
+        ld l,32
+cgp_c:
+        ld h,0
+        bit 7,b
+        jr z,cgp_0
+        xor a
+        sub l
+        ld l,a
+        sbc a,a
+        ld h,a
+cgp_0:
+        ld e,(iy+4)
+        ld d,(iy+5)
         add hl,de               ; HL = the y it will have
         ld e,(iy+8)             ; not above its top
         ld d,(iy+9)
@@ -327,11 +481,9 @@ cg_want:                        ; IY -> the block's lift, CG_Y its y: the job's 
         add hl,de
         ld a,l
         ld (LVD+18),a
-        ld de,(v_eby)           ; its rows cut to the view's lines, v_eby + 7 to + PLAY_H - 1
-        ld bc,7
-        ex de,hl
-        add hl,bc
-        ex de,hl                ; DE = the view's first line, HL = its first row (row 0 has pixels)
+        push hl
+        call cg_bounds          ; (M6a3) DE = the first line a box may take, BC = past its last
+        pop hl                  ; HL = its first row (row 0 has pixels)
         or a
         sbc hl,de
         add hl,de
@@ -340,9 +492,8 @@ cg_want:                        ; IY -> the block's lift, CG_Y its y: the job's 
         ld l,e
 cgw1:
         push hl                 ; (SP) = its first line
-        ld hl,PLAY_H
-        add hl,de
-        ex de,hl                ; DE = past the view's last line
+        ld d,b
+        ld e,c                  ; DE = past the last line it may take
         ld hl,(CG_Y)
         inc hl                  ; HL = past its last row (y + 1)
         or a
@@ -403,6 +554,39 @@ cgw4:
         ld a,l
         ld (LVD+16),a
         ret
+cg_bounds:                      ; (M6a3) DE = the first world line a box may take, BC = past its last: the view's lines,
+        ld a,(CG_RING)          ; v_eby + 7 to + PLAY_H - 1 (cg_view: is it in view), else the rows the ring holds,
+        or a                    ; dr0-dr1 (the map's line 16 r is the world's 256 + 16 r): a cage is not cut again at
+        jr nz,cgb_r             ; every 2 px the camera moves (17 of M6a2's 66 jobs in rides were the other cage's)
+        ld hl,(v_eby)
+        ld de,7
+        add hl,de
+        ex de,hl
+        ld hl,PLAY_H
+        add hl,de
+        ld b,h
+        ld c,l
+        ret
+cgb_r:
+        ld a,(dr1)
+        inc a
+        call cg_r16
+        ld b,h
+        ld c,l
+        ld a,(dr0)
+        call cg_r16
+        ex de,hl
+        ret
+cg_r16:                         ; HL = 256 + 16 A
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        inc h
+        ret
+
 cv_page:                        ; DE = the page's first map x for the lift, BC = past its last: the V9938's page
         ld a,(is9958)           ; shown; the V9958's columns drawn within [cx - 1, cx + 17], v58_columns' range
         or a
@@ -1019,6 +1203,20 @@ cj6:                            ; 78: drawn: the job's box (width 0: none), the 
         xor a
         ld (LVD+11),a
         ld (ed_job),a
+        ld a,(CG_VJ)            ; (M6a3) a moving cage's job's span
+        or a
+        jr z,cj6a
+        ld a,(CG_JT)
+        ld c,a
+        ld a,(CG_T)
+        sub c
+        cp 13
+        jr c,cj6b
+        ld a,12
+cj6b:
+        ld hl,CG_MS
+        call cg_ema
+cj6a:
         call cg_any
         ld a,FAR5_BANK
         ld hl,bp_out5
