@@ -6192,3 +6192,15 @@ there since test120 (ref_f7s3's e_m2 shows it too).
 - **Disk:** the main thread deleted 78 finished clones and their trees (80 GB down to 8 GB; the disk is at 71 %). A
   "## Disk" rule is in AGENT_RULES.md.
 - **test124 waits** for F5x and an integration gate run on local files.
+
+**F7t2d MERGED, item 1 (2026-11-23, the main thread).** The report is build/archive/m2/f7/f7t2d.md; about 155 tool
+uses.
+- **Crate $A's ground box** comes from $1D08. RoboCop lands at y 592 and walks on it as in MAME, tick for tick; 72 of
+  72 frames exact. Main used to fall through it.
+- **The fireball is not built.** Map 4 holds weapon 3's frame 0 only. Frames 1-5 grow to 46 x 48: about 5.7 KB of VRAM
+  pictures and a VDP mover, a design step.
+- **The booms are not built.** Both enemy slots are full at every press kill. More booms at once need boom.asm to draw
+  several.
+- **Same logic:** 8 of 8 on maps 1, 2, 3 and 5.
+- **Map 4 still lacks** the magnets (the user's decision), the growing fireball, several booms at once, and the
+  audit.
