@@ -6595,3 +6595,25 @@ uses. The branch is f10b4, at d9d386c.
 - **Found:** test_stage1_frozen fails on main since R12. bike.bin's layout changed with the same bytes per set-facing,
   and the digest was not updated.
 - **F10b5 launched:** the open checks, cuts 4 and 5, the HB-F1XDJ's gap, the digest.
+
+**R6b ENDED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/room/r6b.md; about 125 tool
+uses. The branch is r6b, at 18ccc5d (in its clone; bundle build/archive/m2/room/r6b.bundle).
+- **The depacker unpacks in slices** up to a VBL deadline (far15.asm zj_*), in each screen's own black.
+- **The black, in VBLs on the Expert** (plain → R6 → R6b):
+
+  | Screen | Plain | R6 | R6b |
+  |---|---|---|---|
+  | Story | 20 | 91 | 20 (V; four streams) |
+  | Ending | 49 | | 45, with the constant now 49 (I) |
+  | BEST PLAYERS | 15 | | 35 |
+  | Bonus set-up | 28 | | 74 |
+
+- **14 banks saved.** VRAM is byte for byte the plain build's, and the story's timing is equal.
+- **R6c launched:** the merged build, BEST PLAYERS, the bonus set-up (BN_SETUP back to 50), and the checks.
+
+**The second lane (2026-11-23, the main thread).** The user restarted the msx-ai MCP server; there is no claude CLI
+here.
+- **The setup:** msxports/.mcp.json adds the project-scoped server msx-ai-b (the same launcher, MSX_AI_STATE_DIR
+  ~/.msx-ai-b). It loads at the next session start.
+- **emulock.py** knows two lanes (7ff46e1), and AGENT_RULES.md has "## Two lanes".
+- **The user reloads the VS Code window** once the running agents are done. The main thread says when.
