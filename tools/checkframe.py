@@ -493,7 +493,8 @@ def main(argv: list[str]) -> int:
         # (F8b) map 3's slabs (msx/far17.asm): each one drawn (LF_RAM + 3 + 5 k in the dump's .ramc: the picture's map x,
         # its top's map line, its facing; FFFFh none) shows tools/msxslab.py's picture there, behind the sprites, over
         # the tiles; while their job runs (ed_job 96) their region (LVD + 0-4: the pictures drawn and the job's box) is
-        # unchecked
+        # unchecked. (F8b3) On the vertical maps each row at its own map line: its page line's low byte put a slab 256
+        # lines above the ring's rows (the FS-A1GT's opening, cam_y 752) on the view, where the engine rightly drew none
         rc = rcq.read_bytes()
         sz = np.load(sbz)
         lf = lab["LF_RAM"] - 0xC100
@@ -504,7 +505,7 @@ def main(argv: list[str]) -> int:
                 continue
             spic = sz["pic1" if rc[lf + 7 + 5 * k] & 1 else "pic0"]
             for r in range(spic.shape[0]):
-                yy = ring_line((sy + r) & 255)
+                yy = sy + r if vert else ring_line((sy + r) & 255)
                 if not 0 <= yy < stage.shape[0]:
                     continue
                 for c in range(spic.shape[1]):
