@@ -269,11 +269,12 @@ proc gt_keys {scene} {
         m5j  { set k [concat $k [gt_cyc 24.0 200 {0.3 R 0.1 RA 0.2 RJ 0.1 R 0.15 DA 0.1 RA}]] }
         m4t  { set k [concat $k [gt_alt 26.0 200 0.5 RUA R]] }
         m3f  { }
+        m4f  { }
         default { error "gate: no scene $scene" }
     }
     # every key after the start press moves with the holds before it (gt_late)
     set out {}
-    set r [expr {$scene in {m2kr m3t m3w m5t m5j m4t m3f}}]
+    set r [expr {$scene in {m2kr m3t m3w m5t m5j m4t m3f m4f}}]
     foreach {t keys} $k {
         if {$t > 6.3} {
             set n 0
@@ -294,6 +295,7 @@ proc gt_keys {scene} {
 # player did (walk1 ticks 238-258) and on to the boss arena. (F8a3, lab scenes) m4t: map 4 from round 4, walking right and
 # shooting (map 4's same-logic record); m3f: map 3 from round 5 with no keys after the start: its course is steered
 # tick by tick by a lab controller (tools/gate/steer.tcl), real inputs from the joystick port.
+# (F8b4) m4f: map 4 from round 4 the same way (the rifle sniper's drop).
 proc gt_clears {scene} {
     set out {}
     set n 0
@@ -303,7 +305,7 @@ proc gt_clears {scene} {
 # gt_clears0 SCENE: the forced clears' seconds as written (test92's, before the holds)
 proc gt_clears0 {scene} {
     switch -- $scene {
-        m1 - m2kr - m3t - m3w - m5t - m5j - m4t - m3f { return {} }
+        m1 - m2kr - m3t - m3w - m5t - m5j - m4t - m3f - m4f { return {} }
         m2 - m2s - m2b - m2k - m2g { return {24} }
         m3 - m3b - m3s { return {24 36} }
         m5 - m5b - m5c { return {24 36 48} }
