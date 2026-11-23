@@ -153,6 +153,15 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   from tick 1 at its set (ms_set, the overlay). The time-scripted walks drift 2-3 px from 25-40 s into maps 1-3 and map 5
   starts on another course, so the speed, holds and stops rows drift; on the replays' identical courses the pace is
   -1.6 % to +0.3 % on maps 1-3 and -4.3 % (Expert) / -7.7 % (HB-F1XDJ) over map 5's first 300 ticks.
+  `ref_int6_omsx22.tsv`: INT6's build (F7t3h: xet_end marks a grenade's slot before its explosion's capture, bm_tick's
+  request through FAR16's x_bmq16, the presses still behind lab 85; game_a1.rom 17981317d3327a99..., its cheat build
+  f619790d4ef59457..., openMSX 22.0; build/archive/m2/int/int6.md, run build/int6/gate), from a tree regenerated with make.
+  Against ref_int5: every picture exact, the front byte for byte (its 35 rows unchanged), the palette by map clean. Same
+  logic against INT5's build: maps 2 and 3 the same over every tick on the HB-F1XDJ and map 3 on the Expert; e_n1, e_n2,
+  e_n5 and x_n5 part at bm_on (bm_tick's far call), x_n1 at fo_free; on those identical courses the pace is -0.84 % to
+  +1.64 %. The time-scripted walks take other courses, so the speed, holds and stops rows drift. The cheat chain's one
+  fault (the Expert) is a state line caught between st_round 7 and st_map 5 after round 6 (map 255, round 7): the
+  sampler's race, not a third bonus round.
   `ref_f8s_omsx22.tsv`: the build of F8s on main's 7d5d6c3 (the sprite table's fix: RoboCop's rows off the plane take
   no entry; game_a1.rom e7534acdb749a282..., openMSX 22.0; build/archive/m2/f8/f8s.md, run build/f8s), from a tree
   regenerated with make. Against ref_int1: every picture exact; e_n1, x_n1 and e_n2 parted at bm_on only; speed, holds
@@ -410,7 +419,7 @@ them in the shell.
    and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
    glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_int5_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_int6_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference

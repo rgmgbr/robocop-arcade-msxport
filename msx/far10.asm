@@ -1353,10 +1353,10 @@ qp_push:
         call sq_push
         or a
         ret
-qp_def:                         ; beyond the queue: its bit (records 0-63: q_def's 8 bytes; map 4 has 62)
+qp_def:                         ; beyond the queue: its bit (records 0-127: q_def's 16 bytes; map 4 has 62, map 3 117)
         ld a,(sp_idx)
         dec a
-        cp 64
+        cp 128
         jr nc,qp_push
         call qd_bit
         or (hl)
@@ -1428,8 +1428,11 @@ qp_sn:                          ; the sniper's record: once
         ld hl,sl_blk
         ld de,q_park
         call sl_copyb           ; (F7s1: SL_LEN LDIs, 16 T a byte against LDIR's 21)
-        ld hl,(cam_x)
-        ld (q_pcam),hl
+        ld hl,(q_park+en_x-en_on)       ; (F8b2) its x relative to the camera (q_def took q_pcam's bytes)
+        ld de,(cam_x)
+        or a
+        sbc hl,de
+        ld (q_park+en_x-en_on),hl
         xor a
         ld (sl_blk),a
         ret
@@ -1460,11 +1463,8 @@ qt1:
         ld de,en_on
         call sl_copyb           ; (F7s1: SL_LEN LDIs, 16 T a byte against LDIR's 21)
         ld hl,(cam_x)           ; at the place in the view it had (its x moved by the camera's move since, as a
-        ld de,(q_pcam)          ; queued street enemy's: msx/enemies.asm sp_turn)
-        or a
-        sbc hl,de
-        ld de,(en_x)
-        add hl,de
+        ld de,(en_x)            ; queued street enemy's: msx/enemies.asm sp_turn; F8b2: its en_x kept relative to
+        add hl,de               ; the camera at the park)
         ld (en_x),hl
         xor a
         ld (q_park),a
@@ -1507,8 +1507,8 @@ qt_boss:                        ; (F7h5) from the boss point on (msx/boss4.asm x
         ld (q_pri),a            ; spawn (b4_init, ED_PH 2) empties the queues: none comes into the fight. One did on
         ld (q_park),a           ; main's d7a5b59 (the FS-A1GT, seed 52, tick 2082), a motorcycle: its bk_hold (msx/
         ld hl,q_ndef            ; bikevdp.asm) read the boss set's RAM, the tile cache's, as its slots' tiles and
-        ld b,9                  ; wrote FFh through them into ISR8_AT's routine, whose RRCA became an RST 38h: every
-qtb1:                           ; interrupt then nested in it down to the stack's end (q_ndef and q_def's 8 bytes)
+        ld b,17                 ; wrote FFh through them into ISR8_AT's routine, whose RRCA became an RST 38h: every
+qtb1:                           ; interrupt then nested in it down to the stack's end (q_ndef and q_def's 16 bytes)
         ld (hl),a
         inc hl
         djnz qtb1
@@ -1546,7 +1546,7 @@ qdf1:
         ld a,c
         add a,8
         ld c,a
-        cp 64
+        cp 128
         jr c,qdf1
         xor a
         ret

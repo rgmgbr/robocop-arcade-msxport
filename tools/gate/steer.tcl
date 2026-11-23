@@ -19,7 +19,7 @@ proc st_on {plan} {
     debug set_bp [L tk_go] $::gt_code st_tick
 }
 proc st_tick {} {
-    if {$::gt_done || [B st_map] != 3} { return }
+    if {$::gt_done || [B st_map] ni {3 4}} { return }      ;# (F8b4: map 4 as well, scene m4f)
     set x [W rx]
     set y [W ry]
     set n $::tr_n

@@ -198,8 +198,7 @@ mk_xy:                          ; the ITEM marker's rows (mk_one: mk_n, mk_wx, m
         or a                    ; table's end), x its x less the plane's left (-32..-1: EC and x + 32);
         ret z                   ; off the plane across: none this tick
         cp 3                    ; (F7d: the sniper's dropped rifle, msx/far10.asm x_rfxy10)
-        ld a,rfxy10&255
-        jp z,f10c
+        jr z,mk_rf
         ld hl,(mk_wx)
         ld de,-WORLD_X0
         add hl,de
@@ -225,6 +224,11 @@ mkx1:
         call mkx_row
         ld b,4*MK_SLOT+4
 mkx_row:                        ; DE -> a top y (word), L = x, C = EC, B = the pattern: the row at IX
+        call mk_vis             ; (F8b3) the vertical maps: a sprite with no line on the play field hidden (hide_y)
+        jr c,mkx_y
+        ld a,(hide_y)
+        jr mkx2
+mkx_y:
         ld a,(de)
         dec a
         cp 216
@@ -245,6 +249,48 @@ mkx2:
 mkx_off:
         xor a
         ld (mk_n),a
+        ret
+
+mk_rf:                          ; (F8b4) the sniper's dropped rifle: its three rows (FAR10's x_rfxy10), then on the
+        ld a,rfxy10&255         ; vertical maps all three hidden (hide_y) when none of its 16 lines lies on the play
+        call f10c               ; field: as the marker's (mkx_row), its page line's low byte alone put it on the
+        ld de,mk_wy             ; view's other side 64 lines under the view (the ring's wrap)
+        call mk_vis
+        ret c
+        ld a,(hide_y)
+        ld (mk_rows),a
+        ld (mk_rows+4),a
+        ld (mk_rows+8),a
+        ret
+
+mk_vis:                         ; (F8b3, shared since F8b4) DE -> a sprite's top y (word, map line): C when the map is
+        ld a,(st_flags)         ; not a vertical one, or when one of its 16 lines lies on the play field; NC: none
+        rrca                    ; does (the ring's wrap would show it on the view's other side). BC, DE, HL kept
+        ccf
+        ret c
+        push hl
+        push de
+        ex de,hl
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ld hl,(cam_y)           ; the play field's first line: y cam_y + st_viewy (msx/vscroll_far.asm v_lims)
+        ld a,(st_viewy)
+        add a,l
+        ld l,a
+        ld a,h
+        adc a,0
+        ld h,a
+        ex de,hl
+        or a
+        sbc hl,de               ; HL = its top's line on the play field
+        ld de,15
+        add hl,de
+        ld de,PLAY_H+15
+        or a
+        sbc hl,de               ; C: one of its 16 lines on it (-15 .. PLAY_H - 1)
+        pop de
+        pop hl
         ret
 
 gr_hit:                         ; (msx/thrower.asm x_gr_tick) IX -> a grenade's bullet, in flight or
