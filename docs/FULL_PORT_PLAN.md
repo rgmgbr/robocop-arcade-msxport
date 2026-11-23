@@ -6617,3 +6617,19 @@ here.
   ~/.msx-ai-b). It loads at the next session start.
 - **emulock.py** knows two lanes (7ff46e1), and AGENT_RULES.md has "## Two lanes".
 - **The user reloads the VS Code window** once the running agents are done. The main thread says when.
+
+**F8c5/F8c6 MERGED (b4a66e8, 2026-11-23, the main thread).** The report is build/archive/m2/f8/f8c6.md; about 118 tool
+uses.
+- **The crane's chain:** in sprites (F8c5).
+- **The green block (V):** vf3 re-cached a bullet's box from the hidden page, and item D's job then restored it before
+  the deferred flip. Now vf3 waits for the logic tick (ch_pic, pv_due bit 0).
+  - The Expert's fight is 367/367 exact.
+  - The Expert idle, the HB-F1XDJ and the FS-A1GT are 184/184.
+- **The course** (steer.tcl's rules, the gate's `course` list): unfinished.
+  - The cheat build went from the map's start to the crane's death.
+  - The product build reached the crane with its clock at 0:00.
+  - 6 map 3 pictures fail in open play (one has sprites over 8 on the 752 floor), not studied.
+- **Main's build was broken from 622068e to b4a66e8.** F12b0 had been merged with its FAR22 assembled only, and its
+  j_e25_init had no `e25_init` line in msx/equ.inc. F8c6's line fixes it.
+  - **The main thread's rule from now on:** merge only a branch whose head built the full product ROM, with make test,
+    after its last merge of main.
