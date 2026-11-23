@@ -318,7 +318,7 @@ a step here needs one of them, it says so.
   at a turn, mirrored by the line loader, ED_CHUNK a tick).
 - **Stage 1's VDP data** (FLD fba19b34..., BIKE c6b7a716..., ED f9fd92e7..., their SHA-256 in
   test89) stay as they are: map 1 loads them with today's loaders. Maps 2-7's bike is a conversion of
-  its own since map 2's look (the blob BK27, 6 banks: the rider in olive, the option closest to the
+  its own since map 2's look (the blob BK27, 6 banks, 2 since R12's three set-facings a bank: the rider in olive, the option closest to the
   arcade's map 2; mean dE 7.82 against the remap's 9.73), loaded as stage 1's with OUTI (no ldtab).
 
 ## 3. 16-bit picture ids and DR_MIR (item 2)
