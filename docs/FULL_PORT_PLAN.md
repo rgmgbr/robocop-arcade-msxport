@@ -6123,3 +6123,30 @@ uses. The branch is f10b, at c987101.
   - the fixed code would pass 16,384 bytes with main's;
   - the RAM uses the lift slots, which maps 6 and 7 need.
 - **F10b2 launched:** the fixed code, the pace (5 % target), the pictures, a RAM home for maps 5-7.
+
+**F7t3k MERGED (e182934, 2026-11-23, the main thread).** The report is build/archive/m2/f7/f7t3k.md; about 91 tool
+uses.
+- **checkframe's press tolerance** is the lift's 18 px; "PRESS NOT DRAWN" stays a fault.
+- **With the presses on** (V):
+  - every frame of their stretch is exact on four machines;
+  - the rollers are at 0 mixed;
+  - the ride's heights equal MAME's; the kill gives +2,000; the crush costs the life;
+  - the pace is 581 ticks against main's 586;
+  - same logic on maps 1, 2, 3 and 5.
+- **One failure:** the crush run's ticks 434-440, a grenade's explosion beside press 0 drawn one frame late (19-56 px).
+- **INT7 launched:**
+  - the presses' gate lifted (build/f7t3k/k1_gate_lift.patch);
+  - the crush frames judged;
+  - the integration gate;
+  - test124's candidate with the presses.
+
+**F7t1i STOPPED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f7/f7t1i.md; about 142 tool
+uses. The branch is f7t1i, at 685eb94. The sprite head is no clear gain.
+- **The pattern slots:** all 64 have an owner on map 4. The head could borrow 55-58 only in pictures without the
+  weapon shot, the rifle or the marker. Its picture would fall back in 30-41 % of the pictures with a head in view.
+- **The cost on the Expert:** main 542 ticks, the bitmap magnet 441 (−18.6 %), the sprite head 475 (−12.4 %, a best
+  case with no fallback). With the fallback, between −12 % and −19 %.
+- **A RAM note:** its MGH_SET used C177h, which is PM_CP (F7t3j) on main.
+- **The magnets stay behind lab 85.** The choice is the user's: about −19 % on their stretch on the MSX2 with the
+  arcade's magnets, or none until a better idea comes.
+- **F7t2d launched:** crate $A's ground box, the sniper's fireball, the booms.
