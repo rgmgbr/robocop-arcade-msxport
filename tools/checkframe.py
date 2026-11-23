@@ -1592,6 +1592,12 @@ def main(argv: list[str]) -> int:
     want = bytearray(grade_pal(plain, g)) if g < len(GRADES) else None
     if want is not None and talk_w is not None:     # (F7h6) the dialogue's letters: entry TK_W white
         want[2 * talk_w:2 * talk_w + 2] = b"\x77\x07"
+    crz = Path(F["bike"]).parent / "crane.npz"     # (F8c3) map 3's crane: entry 10 the fight's (msx/crane.asm cr_pal:
+    rd_d = rdq3.read_bytes() if rdq3.exists() else None   # (both in D000h-DFFFh: the dump's .ramd)
+    if want is not None and crz.exists() and rd_d and "vf_on" in lab and ram_b("st_map") == 3 \
+            and rd_d[lab["vf_on"] - 0xD000] and rd_d[lab["ED_PH"] - 0xD000] < 3:   # the pages on to the clear, ED_PH 3)
+        e = [int(v) for v in np.load(crz)["e10"]]
+        want[20:22] = grade_pal(bytes((e[0] << 4 | e[2], e[1])), g)
     pal_bad = want is None or bytes(pal) != bytes(want)
     pal_note = f", palette {'NOT ' if pal_bad else ''}grade {g + 1}"
     reg_bad = list(dict.fromkeys(pic_bad))  # (registers whose effect no pixel of the dump may show: the

@@ -5,20 +5,25 @@ The arcade (V, REA; docs/dossiers/F8_map3.md 5): the cab has one frame (obj_16 $
 palettes 1 and 11, never turned), the ball one (obj_14 $A048, 32 x 32, its pieces' own palette 2), the chain's link is
 cell $424 in palette 2 (draw_14 $A13E: a link every 8 px from the pivot), and the operator is $01 v5 with a submachine
 gun (+$1E 2; frames 6, 7 and 8 in longboss, mostly 7 and 8) at the cab's (x - 8, y - 24), in the object palette 10 (I).
-The operator stands in the cab's window, behind it (I: the arcade's pictures show no leg over the cab's body): each
-pose is cut to the pixels the cab leaves visible, so the job may draw it after the cab.
+The operator is drawn after the cab (list 2, spawned after it: REA $A568; MAME shows him whole in front, F8c2): his
+poses are whole and the job draws them after the cab (F8c3; F8c had cut them to what the cab leaves visible).
 
 On the MSX (the dossier's proposal, the brief's F8c): the cab, the ball and the operator are VDP pictures drawn by the
 boss's job on the page not shown (msx/crane.asm, the van's page flipping), their pieces in page 2; the chain is in
 sprites (the link's 8 x 9 mask and one colour). The colours: each pen to map 3's nearest entry 1-14 in CIELAB with the
 hue weighed double (tools/msxfront.py's dist), as tools/msxslab.py; no entry 0 (TIMP leaves it out) nor 15 (the hits'
-green: the cab's flash is TNOT then TOR, every pixel 15, no VRAM of its own).
+green: the cab's flash is TNOT then TOR, every pixel 15, no VRAM of its own). (F8c3) Entry 10 (210, no pixel of the boss
+view) is 420 during the fight (msx/crane.asm cr_pal: the main thread's choice, the cab's lower CIELAB error), so the
+cab and the link take it; the operator keeps the thugs' entries (m27.ALLOWED). The ball keeps the arcade's light: its
+lightness (CIELAB L, scaled by BALL_L so the arcade's brightest pen meets entry 3's) over map 3's greys BALL_E with a
+4 x 4 ordered dither between the two nearest, its highlight at the top left as the arcade's.
 
 The VRAM home (page 2, from the boss's set-up: the tile cache is no longer used once the band is built):
   lines 576-717: the band's background, page lines BAND_Y0-BAND_Y1 (world y 322-463: the cab's lines and the ball's,
   its anchors y 396-448 in longboss) at the page line + 510, for the job's restore (the cab's box and the ball's,
   each its own copy): lines 66-125 from x 56 (the cab's only), 126-207 whole;
-  lines 718-767, x 0-55 of 576-635 and x 224-255 of 512-575: the pieces (the field caches keep x 0-223 of 512-575).
+  lines 718-767, x 0-55 of 576-635 and x 0-255 of 512-575: the pieces (F8c3: map 3 has no field caches in page 2, they
+  are there only with map 2's second atlas, msx/far4.asm x_map_set; its tile slots are free once the band is built).
 
 Outputs in <out dir>:
 - crane.bin (the blob CRN3): the pieces' rows, 4 bpp, no row across an 8 KB bank's end;
@@ -49,13 +54,16 @@ CAB, BALL, OP = 0x16, 0x14, 0x01
 LINK_CELL, LINK_PAL = 0x424, 2
 OP_PAL, OP_GUN = 10, 2
 BALL_E = (1, 3, 5, 6, 7, 8)        # (F8c2) the ball's entries: its greens to map 3's greys and pale teal, never a brown
+BALL_L = 0.86                       # (F8c3) the ball's lightness scale: the arcade's pen 13 (L 86.8) to entry 3's (555, L 74)
+E10_FIGHT = (4, 2, 0)               # (F8c3) entry 10 during the fight (the main thread's choice: 420)
+BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16 + 1 / 32
 OP_AT = (-8, -24)                   # the operator from the cab (boss3_spawn; longboss f728: 1844,407 against 1852,431)
 CAB_Y = 431                         # the cab's y (boss3_spawn $A518), the ball's pivot (x - 36, y - 102)
 BAND_Y0, BAND_Y1 = 66, 207          # page lines (world y - 256): the cab's top (431 - 109) to the ball's bottom (448 + 15)
 BAND_HY = 576                       # its home's first line in page 2
 SLICE = 10                          # the cab's pieces: 10 lines each, trimmed to their pixels
 BAND_X0, BAND_YA = 56, 126         # lines BAND_Y0 to BAND_YA - 1 only from x BAND_X0 (the cab's least left: 1630 - 38 - 1536)
-FREE = ((0, 718, 256, 50), (224, 512, 32, 64), (0, BAND_HY, BAND_X0, BAND_YA - BAND_Y0))
+FREE = ((0, 718, 256, 50), (0, 512, 256, 64), (0, BAND_HY, BAND_X0, BAND_YA - BAND_Y0))
 
 
 def sky_pack(pieces, regions):
@@ -87,7 +95,9 @@ def main(argv):
     raw = Path(argv[5]).read_bytes()
     msx = np.array([[(raw[2 * i] >> 4) & 7, raw[2 * i + 1] & 7, raw[2 * i] & 7] for i in range(16)]) * 255 // 7
     out = Path(argv[6])
-    mlab = lab(msx[1:15].astype(float))
+    msx_f = msx.copy()
+    msx_f[10] = np.array(E10_FIGHT) * 255 // 7
+    mlab = lab(msx_f[1:15].astype(float))     # the fight's colours (entry 10 420)
     used = {}
 
     def conv(pens, pals, ents=tuple(range(1, 15))):
@@ -110,6 +120,16 @@ def main(argv):
     cab, cab_rgb = conv(cab_p, cab_g)
     ball_p, ball_g, bl, bt = frame(BALL, 10)
     ball, ball_rgb = conv(ball_p, ball_g, BALL_E)
+    grey = sorted(BALL_E, key=lambda e: mlab[e - 1][0])     # (F8c3) the lightness kept, dithered between two greys
+    gl = np.array([mlab[e - 1][0] for e in grey])
+    for y, x in zip(*np.nonzero(ball_p)):
+        v = lab(ball_rgb[y, x][None].astype(float))[0][0] * BALL_L
+        i = int(np.searchsorted(gl, v)) - 1
+        if i < 0 or i >= len(grey) - 1:
+            ball[y, x] = grey[0] if i < 0 else grey[-1]
+        else:
+            f = (v - gl[i]) / (gl[i + 1] - gl[i])
+            ball[y, x] = grey[i + 1] if f > BAYER[(bt + y) % 4, (bl + x) % 4] else grey[i]
     link = cells[LINK_CELL]
     lk_pic, lk_rgb = conv(link, np.full(link.shape, LINK_PAL))
     vals, cnt = np.unique(lk_pic[lk_pic > 0], return_counts=True)
@@ -125,12 +145,7 @@ def main(argv):
         pens, pals, left, top = ef.render(ef.entries(pcs, face, OP_PAL), cells)
         pic, rgb = conv(pens, pals, m27.ALLOWED)
         ox, oy = left + OP_AT[0], top + OP_AT[1]          # its place from the cab's (x, y)
-        vis = pic.copy()        # (F8c2: the arcade draws him in front, list 2 after the cab: open, the VRAM, f8c2.md)
-        for y, x in zip(*np.nonzero(pic)):
-            cy, cx = oy + y - ct, ox + x - cl
-            if 0 <= cy < cab.shape[0] and 0 <= cx < cab.shape[1] and cab[cy, cx]:
-                vis[y, x] = 0
-        ops[p] = (vis, left, top, pic, rgb)
+        ops[p] = (pic, left, top, pic, rgb)     # (F8c3) whole, in front of the cab (the arcade's list 2 after it)
     # the pieces: (key, picture, dx, dy from its object's (x, y)), widths even and lefts even
     def trim(pic, left, top):
         ys, xs = np.nonzero(pic)
@@ -158,7 +173,6 @@ def main(argv):
     for p in range(1, 7):
         vis, left, top = ops[p][:3]
         t = trim(vis, left, top)
-        assert t is not None, f"the operator's pose {p} wholly behind the cab"
         parts.append((("op", p), *t))
     at = sky_pack([(q[0], q[1].shape[1], q[1].shape[0]) for q in parts], FREE)
     blob, rows = bytearray(), []
@@ -186,6 +200,10 @@ def main(argv):
     assert 431 - 256 + cab_box[2] >= BAND_Y0 and 431 - 256 + cab_box[3] <= BAND_Y1
     assert 1630 - 1536 + cab_box[0] >= BAND_X0, "the cab's box left of the band's narrow part"
     assert 396 - 256 + ball_box[2] >= BAND_YA and 448 - 256 + ball_box[3] <= BAND_Y1, "the ball's lines (longboss)"
+    from msxgrade import GRADES, grade_pal
+    pairs = lambda c: bytes((c[0] << 4 | c[2], c[1]))
+    e10m = bytes(raw[20:22])
+    e10 = [grade_pal(pairs(E10_FIGHT), g) for g in range(len(GRADES))], [grade_pal(e10m, g) for g in range(len(GRADES))]
     sin = [int.from_bytes(prog[0xA496 + 2 * i:0xA498 + 2 * i], "big") for i in range(65)]
     assert sin[0] == 0 and sin[64] == 256
     first = {}
@@ -223,6 +241,10 @@ def main(argv):
     lmask = (link[ys.min():ys.max() + 1, xs.min():xs.max() + 1] > 0).astype(np.uint8)
     inc.append(f"LINK_L:     equ {int(xs.min()) - 15}        ; the link's mask's left and top from its draw place (cell $424)")
     inc.append(f"LINK_T:     equ {int(ys.min()) - 15}")
+    tab.append("cr_e10:                         ; (F8c3) entry 10 under each grade: the fight's (420), then the map's own")
+    for k in (0, 1):
+        tab.append("        db " + ", ".join(str(b) for q in e10[k] for b in q))
+    inc.append(f"CR_NG:      equ {len(GRADES)}         ; the grades (PAL_RAM's 32 bytes each)")
     tab.append("cr_sin:                         ; sin_cos $A456's table ($A496: 65 words, 256 x sin(i x pi / 128))")
     for k in range(0, 65, 13):
         tab.append("        dw " + ", ".join(str(v) for v in sin[k:k + 13]))
@@ -230,7 +252,7 @@ def main(argv):
     (out / "crane.inc").write_text("\n".join(inc) + "\n")
     (out / "crane_tab.inc").write_text("\n".join(tab) + "\n")
     np.savez(out / "crane.npz", cab=cab, cab_at=np.array([cl, ct]), ball=ball, ball_at=np.array([bl, bt]),
-             link=lmask, link_col=link_col, op_at=np.array(OP_AT),
+             link=lmask, link_col=link_col, op_at=np.array(OP_AT), e10=np.array(E10_FIGHT),
              **{f"op{p}": v[0] for p, v in ops.items()}, **{f"op{p}_at": np.array(v[1:3]) for p, v in ops.items()})
     total = sum(used.values())
     print(f"msxcrane: {len(rows)} pieces ({n_cab} the cab's), {len(blob)} bytes; the link's colour {link_col}; colours:")
@@ -246,7 +268,7 @@ def main(argv):
             for y, x in zip(*np.nonzero(pic)):
                 yy, xx = Y0 + top + y, X0 + left + x
                 if 0 <= yy < H and 0 <= xx < W:
-                    img[yy, xx] = rgb[y, x] if rgbmode else msx[pic[y, x]]
+                    img[yy, xx] = rgb[y, x] if rgbmode else msx_f[pic[y, x]]
         vis, ol, ot, opic, orgb = ops[pose]
         put(opic, orgb, ol + OP_AT[0], ot + OP_AT[1])
         put(cab, cab_rgb, cl, ct)
