@@ -138,6 +138,12 @@ V = measured on the lab runs (build/m2/cf/cf2/lab3: b4d's same-logic records rep
   room for their pixels' lines only (tier 2: behind the characters; the VDP leaves out only their empty
   lines), the ITEM marker. A shot or bullet with no room for its pixels is not a sprite that tick (tier 3:
   until item D draws it, it is left out as before).
+- **Tier 2 in the table's count** (F8d, 2026-11-23, V): a tier-2 row is by design a 9th entry on its empty
+  lines; the VDP leaves it out there and the picture loses no pixel. A plain count of the table calls that a
+  9-sprite line (F8b7's x_w3_t568: a tier-1 bullet, 4 of RoboCop's rows and 3 of an enemy's on display line
+  144, the second bullet's empty rows 9-15 there, its pixels in rows 6-8 on lines 141-143 as the 8th). Count
+  dumps with tools/gate/sprlines.py: never past 8 with the explosions, tier 1 and the characters, and no
+  entry left out where it has pixels.
 - **msx/budget.asm cut to what it needs** (its line work now msx/bud_far.asm in FAR4): the lines are counted
   from the characters' rows as the table holds them, in the window of the projectiles' lines; no enemy pair
   is cut for a shot, a bullet or the marker; a pair goes only where the characters alone pass 8 (both enemy

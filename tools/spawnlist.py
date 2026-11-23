@@ -124,11 +124,16 @@ VAN_CHILDREN = (    # van_spawn $9FDA (its two riders, list 3) and van_unload_on
     (0x01, 4, 40, -24, 12, 1, 2, 2), (0x01, 2, 40, -24, 8, 1, 2, 2))
 
 
-def children() -> list[dict]:
+CRANE_CHILDREN = (  # (F8c) boss3_spawn $A518's operator, $01 v5 at the cab's (x - 8, y - 24), +$13 10 (D2 $0A01), a
+    # submachine gun (+$1E 2: longboss's bursts), list 3 as the van's riders; msx/crane.asm places it (record 117)
+    (0x01, 5, -8, -24, 10, 1, 2, 3),)
+
+
+def children(table=VAN_CHILDREN) -> list[dict]:
     """Map 2's van's children as records after the list's own (the walk never takes them: trigger x FFFFh;
     msx/van.asm queues them by index, 68 on, and the fixed code's vb_spawn places them from the van)."""
     out = []
-    for t, v, dx, dy, pal, hp, gun, lst in VAN_CHILDREN:
+    for t, v, dx, dy, pal, hp, gun, lst in table:
         rest = bytes((gun, 0, pal, hp, 0, 0, 0, lst)) + bytes(6)
         out.append({"at": 0, "type": t, "variant": v, "trigger": (-1, 0), "spawn": (dx, dy), "rest": rest})
     return out
@@ -196,6 +201,9 @@ def main(argv: list[str]) -> int:
     recs = records(prog, at)
     if stage == 2:                              # (F5's b6) the van's children (docs/F5_DESIGN.md 5.4): trigger x
         recs += children()                      # FFFFh, their x, y offsets from the van's
+    if stage == 3:                              # (F8c) the crane's operator, record 117
+        assert len(recs) == 117, "msx/crane.asm CR_REC"
+        recs += children(CRANE_CHILDREN)
     recs = with_difficulty(recs, prog, diff)
     if inc:
         eq = difficulty(prog, diff)

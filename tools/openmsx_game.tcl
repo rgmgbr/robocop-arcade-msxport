@@ -10,6 +10,8 @@
 #   rg_dump PREFIX            writes PREFIX.vram (128 KiB), PREFIX.regs and PREFIX.pal (numbers, as
 #                             robocop2's tools/msxscreen.py takes them), PREFIX.ram (E000h-E9FFh) and
 #                             PREFIX.ramd (D000h-D6FFh: ED-209's state, msx/ed209.asm)
+#                             (and .ramf F200h-F37Fh, .ramc C100h-C1FFh, F5x: .ramx C500h-C6FFh, maps 2-7's
+#                             overlay: msx/equ.inc sd_jt, the solids' redraw job's first tick)
 #   rg_dump_at T PREFIX       rg_dump at emulated second T from now
 #   rg_labels FILE            reads the ROM's labels (tools/mkrom.py's .labels)
 #   rg_sample T N DT FILE     a sampling profile of the PC and banks (tools/msxprof.py)
@@ -105,6 +107,7 @@ proc rg_dump {prefix} {
     rg_write $prefix.ramf [debug read_block memory 0xF200 0x180]
     rg_write $prefix.ramc [debug read_block memory 0xC100 0x100]
     rg_write $prefix.ram8 [debug read_block memory 0xC000 0x100]
+    rg_write $prefix.ramx [debug read_block memory 0xC500 0x200]
     return $prefix
 }
 proc rg_dump_at {t prefix} {
