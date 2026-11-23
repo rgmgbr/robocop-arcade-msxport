@@ -52,6 +52,23 @@ For an AI assistant or a developer who picks this port up in another tool. Read 
 - **Merges:** merge into main only a branch whose head built the full product ROM (make rom, make test with banklint
   at 0 hits) after its last merge of main.
 
+## 2b. The efficiency mode (measured 2026-11-23)
+Measured as W = input + 1.25 x cache writes + 0.1 x cache reads + 5 x output, in millions of tokens (API price
+ratios), from the session's transcripts (build/archive/meta/spend.py):
+- **A step** (one agent): about 4 W, 150 calls, about an hour.
+- **The two-day workflows:** 91 W, as much as about 20 steps.
+- **The main thread at 690k of context:** 0.06-0.09 W a call, against about 0.03 for an agent's call.
+- **The full parallel pace of 2026-11-22/23:** 20-40 W an hour.
+
+The mode:
+- one agent at a time;
+- steps of at most about 100 calls, Opus only where the work is hard (engine, VDP, crashes), Sonnet for mechanical or
+  offline work (previews, notes, merges, conversions);
+- no workflows unless the user asks;
+- a fresh conversation when the main thread's context passes about 300k;
+- each step's spend reported to the user.
+Target: at most about 6 W an hour, about 30 W per 5-hour window.
+
 ## 3. Building and checking
 - **`make rom`** builds the product. The fixed code is 16,138 of 16,384 bytes, so new code goes into far banks
   (FAR*.asm), reached through fx_far or fx_keep.
