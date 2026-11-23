@@ -507,13 +507,27 @@ sbw2:
 ; page holds; none where another VDP picture lies (lv_obst) or while the scroll's work comes first (bksc_h)
 SBV:       equ SB_SAV           ; (8: the union before a slab's, SB_SAV free outside the slabs' ticks)
 sb_job:
+        ld a,(SBJ_M)            ; (F8b7) the scan starts after the last job's first entry (round robin): from entry 0
+        ld hl,SBJ_O             ; each time, the left clamp (3), moving a pixel every tick or two, took every job and the
+        or (hl)                 ; right one (4) waited the whole approach, drawn at its spawn place (the Expert's lab
+        ld c,0                  ; start: ticks 41-194)
+        jr z,sbj0b
+sbj0a:
+        inc c
+        rrca
+        jr nc,sbj0a
+        ld a,c
+        cp SB_N
+        jr c,sbj0b
+        ld c,0
+sbj0b:
         ld hl,0FFFFh
         ld (SBU),hl
         xor a
         ld (SBJ_M),a
         ld (SBJ_O),a
         ld (SBJ_HF),a
-        ld c,a
+        ld b,SB_N
 sbj1:
         push bc
         ld a,c
@@ -580,7 +594,10 @@ sbj_nx:
         inc c
         ld a,c
         cp SB_N
-        jr c,sbj1
+        jr c,sbj_n1
+        ld c,0
+sbj_n1:
+        djnz sbj1
         ld a,(SBJ_M)
         ld hl,SBJ_O
         or (hl)
@@ -1279,9 +1296,58 @@ sb_min:                         ; HL = min(HL, DE), signed (DE kept)
 x_sb_step:
         push ix
         push iy
+sbs_lp:
         call sbs_one
+        ld a,(ed_job)           ; (F8b7) a job with a clamp (entries 3-4): its commands one after another, and the next
+        cp SB_JOB               ; job (sbs_one's end: the other clamp's) started and run at once, so that the pair's
+        jr nz,sbs_x             ; pictures change within one call, not a job (4-6 ticks) apart
+        ld a,(SBJ_M)
+        ld hl,SBJ_O
+        or (hl)
+        and 018h
+        jr z,sbs_x
+        call sb_b2b
+        jr z,sbs_x
+sbs_w:
+        call vdp_busy
+        rrca
+        jr c,sbs_w
+        jr sbs_lp
+sbs_x:
         pop iy
         pop ix
+        ret
+sb_b2b:                         ; (F8b7) NZ: the pair's changes in one picture: in the grip (CL_G: its jumps, the death's
+        ld a,(CL_G)             ; -+ 54, the frames at its end), or a clamp whose frame changes (the trigger, both at once)
+        or a                    ; or whose picture goes (both hidden at once). Z: one command a call, as the slabs', while
+        ret nz                  ; they close in a pixel a tick (each drawn within a few pixels of its place, the lift's
+        ld hl,SB_W+15           ; rule): back to back there, the pace fell from 19.8 to 9.7 ticks a second (Expert)
+        ld de,SB_D+19
+        call sbq1
+        ret nz
+        ld hl,SB_W+20
+        ld de,SB_D+24
+sbq1:                           ; HL -> a clamp's wanted entry, DE -> its drawn kind: NZ when the wanted is none and the
+        ld a,(hl)               ; drawn is not, or the kinds differ
+        inc hl
+        and (hl)
+        inc a
+        jr z,sbq2
+        inc hl
+        inc hl
+        inc hl
+        ld a,(de)
+        cp (hl)
+        ret
+sbq2:
+        ex de,hl
+        dec hl
+        dec hl
+        dec hl
+        ld a,(hl)
+        dec hl
+        and (hl)
+        inc a
         ret
 sbs_one:
         ld a,(SBJ_ST)
@@ -1297,6 +1363,7 @@ sbs_one:
         ld a,FAR5_BANK
         ld hl,bp_out5
         call fx_far
+        call sb_job             ; (F8b7) the next job at once (the entries still to draw: the other clamp's picture)
         jp sb_region
 sbs_next:
         ld hl,SBJ_ST
