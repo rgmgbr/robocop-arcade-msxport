@@ -92,7 +92,9 @@ bn_rate:   equ BV+51            ; the accumulator's step a VBL
 bn_hide:   equ BV+53            ; the objects off (the states 0 and 2)
 BN_R5:     equ BV+54            ; the ISR's R#5
 bn_v0:     equ BV+55            ; the VBL count at the routine's start
-BN_SETUP:  equ 50               ; VBLs for the pictures' load (the Z80 needs about 32)
+BN_SETUP:  equ 50               ; VBLs for the pictures' load (the Z80: 28 plain; 72 since R6 unpacks them, the
+                                ; Expert at 60 Hz, tools/zxpics.py's streams: 50 till R6, 80 in R6 and R6b; R6c: the
+                                ; atlas a zero-run stream, the clear run beside the unpacking: 50 again)
 PG:        equ 24               ; what a page holds
 D_TXT:     equ 0
 D_HIT:     equ 1                ; 2
@@ -138,7 +140,8 @@ TX_TGT:    equ 16               ; TARGET nn% HIT, with its digits
 TX_PTS:    equ 32               ; BONUS POINTS =, with the points
 TX_PERF:   equ 64
 TX_TGTH:   equ 128              ; the HUD's TARGET
-TABB:      equ BN_TAB/8192      ; the tables' bank in the blob (the boxes, the pictures), read at 8000h
+TABB:      equ BN_TAB/8192      ; the tables' bank in the blob (the boxes, the pictures), read at 8000h (R6: 0, the
+                                ; tables plain at the packed blob's start)
 BOX_AT:    equ 08000h+BN_BOX-TABB*8192
 PT_AT:     equ 08000h+BN_PT-TABB*8192     ; the targets' pictures (tools/msxbonus.py)
 PAL_AT:    equ 08000h+BN_PAL-TABB*8192
@@ -198,25 +201,22 @@ xb2:
         call bisr_on
         ld a,(vbl_count)
         ld (bn_v0),a
-        ld de,0                 ; pages 0-1 black
-        ld b,0
-        xor a
-        call vc_clr
-        ld de,256
-        ld b,0
-        xor a
-        call vc_clr
-        call bn_idle
-        ld hl,BN_BG             ; page 2: the screen; page 3: the atlas
-        ld de,212*128
-        ld a,4
-        ld bc,0
-        call bn_up
-        ld hl,BN_ATL
-        ld de,ATL_H*128
-        ld a,6
-        ld bc,0
-        call bn_up
+        xor a                   ; pages 0-1 black (R6c: one clear of 512 lines, which the VDP runs while the
+        ld (bn_clr),a           ; pictures unpack into pages 2 and 3 through port 98h; nothing meanwhile changes R#18
+        ld (bn_nx),a            ; or R#23)
+        ld c,a
+        ld hl,512
+        ld (bn_ny),hl
+        ld de,0
+        ld a,0C0h
+        call vc_fill
+        ld c,3                  ; page 2: the screen; page 3: the atlas (R6: blob BON's two ZX0 streams after its
+        ld hl,zj_new            ; tables, tools/zxpics.py; R6b: msx/far15.asm's job 3, unpacked at once; R6c: the
+        call bn_zj              ; atlas a zero-run stream, by OTIR)
+        ld c,0
+        ld hl,zj_need
+        call bn_zj
+        call bn_idle            ; (R6c: the clear done before the attribute tables, in page 0, are written)
         ld a,7                  ; both attribute tables empty
         ld hl,02E00h
         call vram_ati
@@ -3332,72 +3332,9 @@ pal_txb:
         db RT_RRB, RT_RG, RT_WRB, RT_WG
         ds 30-2*RT_W, 0
 
-bn_up:                          ; HL = an offset in the blob BON, DE = bytes, A = R#14 (A16-A14), BC = A13-A0:
-        push hl                 ; copied by OTIR, a block at most 256 and never past a bank's end (the display
-        push de                 ; off meanwhile)
-        ld h,b
-        ld l,c
-        call vram_ati
-        pop de
-        pop hl
-        ld a,h
-        rlca
-        rlca
-        rlca
-        and 7
-        add a,BON_BANK
-        call map8
-        ld a,h
-        and 1Fh
-        or 80h
-        ld h,a
-bu1:
-        ld a,d
-        or e
-        ret z
-        ld b,0                  ; (B: the block, 0 = 256)
-        ld a,d
-        or a
-        jr nz,bu2
-        ld b,e
-bu2:
-        ld a,h                  ; (the bank's last 256 bytes: no more than to its end)
-        cp 09Fh
-        jr nz,bu4
-        ld a,l
-        neg
-        jr z,bu4
-        ld c,a
-        ld a,b
-        or a
-        jr z,bu3
-        cp c
-        jr c,bu4
-bu3:
-        ld b,c
-bu4:
-        ld a,b                  ; DE less the block
-        or a
-        jr nz,bu5
-        dec d
-        jr bu6
-bu5:
-        ld a,e
-        sub b
-        ld e,a
-        jr nc,bu6
-        dec d
-bu6:
-        ld c,VDP_DATA
-        otir
-        ld a,h
-        cp 0A0h
-        jr nz,bu1
-        ld h,80h
-        ld a,(sh_8)
-        inc a
-        call map8
-        jr bu1
+bn_zj:                          ; (R6b) HL = msx/far15.asm zj_new or zj_need, C its argument
+        ld a,FAR15_BANK
+        jp fx_far
 
 bisr_on:                        ; IM 2 with this bank's routine at ISR_RAM (msx/far3.asm fr_isr's)
         di
