@@ -920,6 +920,8 @@ sdf_g3:
         ld (sd_rb),a
 sdf_g0:
         ld a,(cr_jc)
+        or a                    ; (PACE2, B3) the walk's start (the job's first call, or its burst's real pass): its
+        call z,sdf_rng          ; own cells' range
         ld b,a                  ; B = the cell, HL -> it
         ld l,a
         ld h,0
@@ -957,6 +959,21 @@ sdf_next:
         ld a,1
         ld (cr_js),a
         jr sdf1
+sdf_rng:                        ; (PACE2, B3) A = 0, C = the object, the blob at 8000h: A = cr_jc = its first cell,
+        ld hl,(sd_cell)         ; sd_nc its cells' end (sdf1's only bound), from the pair at sd_cell - 2 SD_CAP + 2C
+        ld de,-2*SD_CAP         ; (tools/mkrom.py solids_blob checks that the walk's test meets no cell of C
+        add hl,de               ; outside it: cr_jc keeps its meaning, the same cells are copied in the same order;
+        ld e,c                  ; only other objects' cells before and after go unwalked. 0, 0: none)
+        ld d,a
+        add hl,de
+        add hl,de
+        ld a,(hl)
+        inc hl
+        ld e,(hl)
+        ld hl,sd_nc
+        ld (hl),e
+        ld (cr_jc),a
+        ret
 sdf_m2:                         ; (HL -> k1; F10b4: the fighters' cells never come here, msx/far23.asm x_ff_job)
         dec hl
         dec hl
