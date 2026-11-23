@@ -6469,3 +6469,34 @@ uses.
 - **The new reference:** tools/gate/ref_int8_omsx22.tsv.
 - **test124's candidate:** build/int8/candidate: b6148ea6… and its cheat twin 3840fe18…, hashes checked. Its notes
   are drafted and checked by a workflow before sending.
+
+**F8c4 MERGED (642175c, 2026-11-23, the main thread).** The reports are build/archive/m2/f8/f8c4.md and the earlier
+F8c, F8c2 and F8c3; about 140 tool uses. Map 3's crane boss is in main, all but its chain.
+- **vdp.asm's byte** (`or b` → `nop` for R#26) runs only while vf_on is set. Pictures stay exact on the HB-F1XDJ and
+  the FS-A1GT, and same logic on maps 1, 2, 4 and 5 passes (V).
+- **The V9958's 16.4 kpx were the lab's:** its ring left two columns black. The fight is 184 of 184 exact on the
+  Expert, the HB-F1XDJ and the FS-A1GT.
+- **The operator** takes map 3's thugs' entries, with their graded, lightness-guarded costs. Preview 3 went to the
+  user.
+- **Checks:** sprlines passes, the V9938's VDP is 47 % busy, and the pace is 19.6 ticks a second.
+- **The chain:** F8c5 launched, with a steered course to the boss for the gate.
+
+**R6 ENDED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/room/r6.md; about 120 tool uses.
+The branch is r6, at 9ab38eb (in its clone; bundle build/archive/m2/room/r6.bundle).
+- **ZX0** packs STORY, BPP, END and BON's pictures, with the depacker in FAR15: −14 banks (228 hold data, 22 free).
+- **Checked:** VRAM and palette are byte for byte the plain build's on four machines, with random power-on RAM.
+- **The cost:** longer black screens on the Z80. On the Expert:
+
+  | Screen | Added black |
+  |---|---|
+  | Story | +71 VBLs |
+  | Ending | +56 VBLs |
+  | BEST PLAYERS | +19 VBLs |
+  | Bonus round | +30 VBLs, on every machine (BN_SETUP 50 → 80) |
+
+- **R6b launched** to remove the added black time: unpack in idle time, a faster depack.
+
+**F12b0 launched (2026-11-23):** map 7's ED-209 with the missile pod ($25) and the homing missile ($26), offline:
+- the pictures at 80 %, with previews;
+- the REA port into FAR22;
+- a Python model against MAME's run4 and run6.
