@@ -227,6 +227,16 @@ ffw_rok:
         ld a,mt10&255           ; the dry pass: under a box drawn by the VDP, or a job of theirs half done (msx/far10.asm
         call f10c               ; sd_meet): the job waits
         jr nz,ffw_met
+        ld hl,(cr_strip)        ; (F10c4b) a play-field object's job under way over the cell (msx/field.asm fo_jmeet):
+        ld a,(cr_row)           ; its scratch holds the cell's old tile already, and its copies would put that back
+        add a,a                 ; over the new one (m5j on the HB-F1XDJ at 55.46 s: 2 px of the old tile beside the
+        add a,a                 ; new). The job waits, as the grenades' and the explosion's do (msx/field.asm's rule)
+        add a,a
+        add a,a
+        ld b,16
+        ld e,b
+        call fo_jmeet
+        jr nz,ffw_met
         ld a,(sd_mo)            ; (F5x: the mover's box drawn alone over it: FAR6's mover's cache is not taken here, the
         or a                    ; job waits as before F5x)
         jp z,ffw_nj
