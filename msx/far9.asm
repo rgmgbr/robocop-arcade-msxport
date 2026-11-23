@@ -209,16 +209,12 @@ xb2:
         xor a
         call vc_clr
         call bn_idle
-        ld a,4                  ; page 2: the screen; page 3: the atlas (R6: blob BON's two ZX0 streams after its
-        ld hl,0                 ; tables, tools/zxpics.py; msx/far15.asm x_zx_unz)
-        call vram_ati
-        ld de,BN_BG
-        call bn_unz
-        ld a,6
-        ld hl,0
-        call vram_ati
-        ld de,BN_ATL
-        call bn_unz
+        ld c,3                  ; page 2: the screen; page 3: the atlas (R6: blob BON's two ZX0 streams after its
+        ld hl,zj_new            ; tables, tools/zxpics.py; R6b: msx/far15.asm's job 3, unpacked at once)
+        call bn_zj
+        ld c,0
+        ld hl,zj_need
+        call bn_zj
         ld a,7                  ; both attribute tables empty
         ld hl,02E00h
         call vram_ati
@@ -3334,10 +3330,8 @@ pal_txb:
         db RT_RRB, RT_RG, RT_WRB, RT_WG
         ds 30-2*RT_W, 0
 
-bn_unz:                         ; (R6) DE = a stream's offset in blob BON: unpacked to VRAM (FAR9 mapped back)
-        ld c,BON_BANK
+bn_zj:                          ; (R6b) HL = msx/far15.asm zj_new or zj_need, C its argument
         ld a,FAR15_BANK
-        ld hl,zx_unz
         jp fx_far
 
 bisr_on:                        ; IM 2 with this bank's routine at ISR_RAM (msx/far3.asm fr_isr's)

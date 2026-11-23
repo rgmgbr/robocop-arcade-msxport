@@ -6,7 +6,8 @@ unpacks a stream into VRAM through port 98h (C = the blob's first bank, DE = the
 may cross its banks, read at 8000h).
 
   story IN OUT   blob STORY (tools/msxfront.py story.bin: two halves of 24,576 bytes, VRAM lines 512-703 and
-                 768-959): two streams, STZ_0 and STZ_1 (msx/far3.asm fr_spic)
+                 768-959): four streams, STZ_0 to STZ_3, one a picture of 96 lines (msx/far3.asm fr_spic, R6b: the
+                 story's scene k waits only for its picture's stream, msx/far15.asm zj_need)
   bpp IN OUT     blob BPP (tools/msxfront.py bp_pic.bin: BP_LINES lines of 128 bytes, page 1 from BP_TOP):
                  one stream, BPZ_0 (msx/far3.asm bp_screen)
   ending IN OUT  blob END (tools/msxending.py ending.bin: the skyline strip, 32,768 bytes for VRAM 10000h,
@@ -42,6 +43,7 @@ BANKS = {"story": 2, "bpp": 1, "ending": 2, "bonus": 2}
 KEEP = 2048                         # each blob's last bank keeps a 2 KiB strip slot free (tools/mkrom.py tail_slots):
                                     # the ROM's free slots no fewer than the plain blobs left
 STORY_HALF = 24576
+STORY_PIC = 12288                   # (R6b) a stream a picture: 96 lines, the scene k waits only for its own
 BPP_LINE = 128
 END_STRIP = 32768
 END_CARB = 32768                    # tools/msxending.py EN_CARB
@@ -83,8 +85,9 @@ def do_story(src: Path, out: Path) -> None:
     d = src.read_bytes()
     if len(d) != 2 * STORY_HALF:
         raise SystemExit(f"zxpics.py: {src} is {len(d)} bytes, not {2 * STORY_HALF}")
-    z0, z1 = fit([("story 0", d[:STORY_HALF]), ("story 1", d[STORY_HALF:])], BANKS["story"] * 8192 - KEEP)
-    write(out, [("STZ_0", z0), ("STZ_1", z1)], "blob STORY packed (msx/far3.asm fr_spic)")
+    pics = [(f"story {k}", d[k * STORY_PIC:(k + 1) * STORY_PIC]) for k in range(4)]
+    zs = fit(pics, BANKS["story"] * 8192 - KEEP)
+    write(out, [(f"STZ_{k}", z) for k, z in enumerate(zs)], "blob STORY packed (msx/far3.asm fr_spic)")
 
 
 def do_bpp(src: Path, out: Path) -> None:

@@ -28,7 +28,9 @@ j_bt_end:    jp x_bt_end
 j_bt_start:  jp x_bt_start
 j_bt_rows:   jp x_bt_rows
 j_bt_entry:  jp x_bt_entry
-j_zx_unz:    jp x_zx_unz
+j_zj_new:    jp x_zj_new
+j_zj_run:    jp x_zj_run
+j_zj_need:   jp x_zj_need
 
 BT_SIG:    equ 0B7A5h          ; hs_sig when the table is valid
 BT_TUNE:   equ 10              ; the entry's tune $3D (msx/sound.asm's number: tools/msxmusic.py MUSIC_MAPS)
@@ -907,48 +909,243 @@ q15_bcx2:
 bt_chars:                       ; the entry's 39 characters ($1E010): A-Z, 0-9, a space, $8C rub out, $8D end
         db "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ", 08Ch, 08Dh
 
-; --- (R6) the pictures loaded once, packed (docs/ROM_ROOM_PLAN.md C1; tools/zxpics.py, tools/zx0.py): ZX0 (version 2,
-; dzx0_standard's forward streams) with offsets of at most 256, unpacked to port 98h. robocop2's msx/photo.asm pho_unz,
-; read at 8000h here (a far bank's code runs at A000h) and with its byte loops on DJNZ. Its RAM: a 256-byte ring of the
-; last bytes written (a copy reads its bytes there, never from VRAM) and the last offset, in the maps 2-7 code
-; overlay's room (MAPRAM + 300h): free on every screen that loads a packed picture (the front's story and BEST
-; PLAYERS, the bonus round, the ending: each after restart's clear, which the next map's x_game_init follows with its
-; overlay; the front's own RAM is MAPRAM + 0-167h, the name entry's, the bonus round's and the ending's from
-; MAPRAM + 400h). The interrupt routines (msx/far3.asm fisr_rom, msx/far9.asm bisr_rom, msx/far13.asm nisr_rom, the
-; music and the effects) keep AF' and never touch the VRAM's address: the bit buffer lives in A'.
+; --- (R6, R6b) the pictures loaded once, packed (docs/ROM_ROOM_PLAN.md C1; tools/zxpics.py, tools/zx0.py): ZX0 (version
+; 2, dzx0_standard's forward streams) with offsets of at most 256, unpacked to port 98h. robocop2's msx/photo.asm
+; pho_unz, read at 8000h here (a far bank's code runs at A000h) and with its byte loops on DJNZ.
+; (R6b) A job: a picture's streams in turn (zj_jobs), unpacked in slices, so that the unpacking runs in the time the
+; plain build's OTIR took and in the screen's own black and waits after it, never in a black of its own:
+;   zj_new   C = a job (0 the story, 1 BEST PLAYERS, 2 the ending, 3 the bonus round): queued, nothing unpacked yet;
+;   zj_run   C = a VBL count: unpacked till vbl_count reaches it (checked between two runs and after each 256 bytes
+;            of a run: at most about 16,000 T-states late, a quarter of a frame) or to the job's end;
+;   zj_need  C = streams: unpacked, with no deadline, till no more than C streams are unfinished.
+; Each returns A = the streams unfinished (Z: the job done). Through fx_far; AF', BC, DE, HL spent, IY kept.
+; Between the slices the state lives in RAM under the ring; the VRAM's write address is made again at each slice
+; from the stream's base and the bytes written (IY while it runs: no interrupt routine changes IY, and the
+; caller's code between two slices may set the VRAM's address for its own writes).
+; Its RAM: a 256-byte ring of the last bytes written (a copy reads its bytes there, never from VRAM) and the state,
+; in the maps 2-7 code overlay's room (MAPRAM + 2EEh-3FFh): free on every screen that loads a packed picture (the
+; front's story and BEST PLAYERS, the bonus round, the ending: each after restart's clear, which the next map's
+; x_game_init follows with its overlay; the front's own RAM is MAPRAM + 0-167h, the name entry's, the bonus round's
+; and the ending's from MAPRAM + 400h). The interrupt routines (msx/far3.asm fisr_rom, msx/far9.asm bisr_rom,
+; msx/far13.asm nisr_rom, the music and the effects) keep AF' and IY and never touch the VRAM's address: the bit
+; buffer lives in A'.
 ZX_RING:   equ RAMX_AT         ; 256 bytes, page-aligned: the ring (E its next place)
 ZX_OFF:    equ RAMX_AT-1       ; the last offset's low byte (256: 0)
+ZJ_ST:     equ RAMX_AT-2       ; the state: 1 after literals, 2 after a copy, 3 in literals, 4 in a copy, 5 a stream's
+                               ;   start; ZJ_N (msx/equ.inc): the streams unfinished (0: no job)
+ZJ_BK:     equ RAMX_AT-4       ; the stream's bank at 8000h
+ZJ_E:      equ RAMX_AT-5       ; the ring's next place
+ZJ_BIT:    equ RAMX_AT-6       ; the bit buffer (A')
+ZJ_DL:     equ RAMX_AT-7       ; the VBL count zj_run stops at
+ZJ_STOP:   equ RAMX_AT-8       ; zj_need's: a stream's start waits once ZJ_N is this or less (zj_run: 0)
+ZJ_HL:     equ RAMX_AT-10      ; word: the stream's next byte
+ZJ_C:      equ RAMX_AT-11      ; in a run: its 256s left (B 0)
+ZJ_IY:     equ RAMX_AT-13      ; word: the bytes written in the stream
+ZJ_VA:     equ RAMX_AT-16      ; the stream's VRAM base: A15-A0 (word), then A16
+ZJ_LST:    equ RAMX_AT-18      ; word: the next stream's entry (zj_jobs)
         if ZX_RING & 0FFh
         error "msx/far15.asm: ZX_RING not on a page"
         endif
 
-x_zx_unz:                       ; (through fx_far) C = a packed blob's first bank, DE = a stream's offset in it, the
-        ld a,(sh_8)             ; VRAM's write address set (vram_at): the stream unpacked to port 98h, the bank at
-        push af                 ; 8000h then mapped back. AF, BC, DE, HL, AF' spent
+zj_jobs:                        ; each job: its stream count, then each stream's blob bank, offset, VRAM base (A15-A0,
+        dw zjs_story            ; A16)
+        dw zjs_bpp
+        dw zjs_end
+        dw zjs_bon
+zjs_story:                      ; msx/far3.asm fr_spic: a stream a picture of 96 lines, pictures 0 and 1 in page 2 (lines
+        db 4                    ; 512, 608), 2 and 3 in page 3 (768, 864)
+        db STORY_BANK
+        dw STZ_0, 0
+        db 1
+        db STORY_BANK
+        dw STZ_1, 03000h
+        db 1
+        db STORY_BANK
+        dw STZ_2, 08000h
+        db 1
+        db STORY_BANK
+        dw STZ_3, 0B000h
+        db 1
+zjs_bpp:                        ; msx/far3.asm bp_screen: page 1 from line BP_TOP
+        db 1
+        db BPP_BANK
+        dw BPZ_0, 08000h+128*BP_TOP
+        db 0
+zjs_end:                        ; msx/far13.asm x_ending: VRAM 10000h-1CFFFh
+        db 1
+        db END_BANK
+        dw ENZ_0, 0
+        db 1
+zjs_bon:                        ; msx/far9.asm x_bonus: page 2 the screen, page 3 the atlas
+        db 2
+        db BON_BANK
+        dw BN_BG, 0
+        db 1
+        db BON_BANK
+        dw BN_ATL, 08000h
+        db 1
+
+x_zj_new:
+        ld a,c
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,zj_jobs
+        add hl,de
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        ld a,c
+        ld (zj_id),a
+        ld a,(hl)
+        ld (ZJ_N),a
+        inc hl
+        ld (ZJ_LST),hl
+        ld a,5
+        ld (ZJ_ST),a
+        ret
+
+x_zj_need:
+        ld a,c
+        ld (ZJ_STOP),a
+zq1:
+        ld a,(ZJ_STOP)
+        ld c,a
+        ld a,(ZJ_N)
+        cp c
+        jr z,zq2
+        jr c,zq2
+        ld a,(vbl_count)        ; (no deadline: 120 VBLs a slice)
+        add a,120
+        ld c,a
+        call zr0
+        jr zq1
+zq2:
+        xor a
+        ld (ZJ_STOP),a
+        ld a,(ZJ_N)
+        or a
+        ret
+
+x_zj_run:
+        xor a
+        ld (ZJ_STOP),a
+zr0:
+        ld a,c
+        ld (ZJ_DL),a
+        ld a,(ZJ_N)
+        or a
+        ret z
+        push iy
+        ld a,(sh_8)
+        push af
+        call zj_body
+        pop af
+        call map8
+        pop iy
+        ld a,(ZJ_N)
+        or a
+        ret
+
+zj_body:                        ; a slice: the state taken back, the stream unpacked on till the deadline or its end
+        ld a,(ZJ_ST)
+        cp 5
+        jp z,zj_next
+        ld a,(ZJ_BK)
+        call map8
+        call zj_vram
+        ld iy,(ZJ_IY)
+        ld hl,(ZJ_HL)
+        ld d,ZX_RING/256
+        ld a,(ZJ_E)
+        ld e,a
+        ld a,(ZJ_BIT)
+        ex af,af'
+        ld a,(ZJ_ST)
+        dec a
+        jp z,zu_alit            ; 1: after literals
+        dec a
+        jp z,zu_acp             ; 2: after a copy
+        ld a,(ZJ_C)             ; 3, 4: in a run, its 256s left (IY counts the whole run from its start)
+        ld b,a
+        ld c,0
+        add iy,bc
+        ld c,b
+        ld b,0
+        ld a,(ZJ_ST)
+        cp 3
+        jp z,zl1
+        push hl                 ; (4: the copy's source in the ring again)
+        jp zc0
+
+zj_vram:                        ; the VRAM's write address: the stream's base + ZJ_IY (A, B, DE, HL spent)
+        ld hl,(ZJ_VA)
+        ld de,(ZJ_IY)
+        add hl,de
+        ld a,(ZJ_VA+2)
+        adc a,0
+        add a,a
+        add a,a
+        ld b,a
+        ld a,h
+        rlca
+        rlca
+        and 3
+        or b                    ; A = A16-A14
+        jp vram_ati
+
+zj_eos:                         ; a stream's end
+        ld hl,ZJ_N
+        dec (hl)
+zj_next:                        ; a stream's start (ZJ_LST's entry), unless zj_need's count is reached
+        ld a,(ZJ_STOP)
+        ld c,a
+        ld a,(ZJ_N)
+        cp c
+        jp z,zj_wait
+        jp c,zj_wait
+        ld hl,(ZJ_LST)
+        ld b,(hl)               ; the blob's first bank
+        inc hl
+        ld e,(hl)
+        inc hl
+        ld d,(hl)               ; DE = the stream's offset in it
+        inc hl
+        push de
+        push bc                 ; (LDI counts BC down)
+        ld de,ZJ_VA
+        ldi
+        ldi
+        ldi
+        pop bc
+        ld (ZJ_LST),hl
+        pop de
         ld a,d
         rlca
         rlca
         rlca
         and 7
-        add a,c
+        add a,b
         call map8               ; the stream's bank at 8000h
         ld a,d
         and 1Fh
         or 80h
         ld h,a
         ld l,e                  ; HL -> the stream
+        ld iy,0
+        ld (ZJ_IY),iy
+        push hl
+        call zj_vram
+        pop hl
         ld de,ZX_RING
-        call zx_run
-        pop af
-        jp map8
-
-zx_run:
         ld a,080h
         ex af,af'               ; (the bit buffer: empty)
         ld a,1
         ld (ZX_OFF),a           ; (the last offset: 1)
 zu_lit:
         call zx_elias           ; BC = the literals
+        add iy,bc
         call zx_cnt
 zl1:
         ld a,(hl)
@@ -960,23 +1157,67 @@ zl1:
 zl2:
         djnz zl1
         dec c
-        jr nz,zl1
+        jr nz,zl4               ; (256 more: the deadline first)
+zu_alit:                        ; after literals: the deadline, then 0 a copy from the last offset, 1 a new offset
+        ld a,(ZJ_DL)
+        ld b,a
+        ld a,(vbl_count)
+        sub b
+        jp p,zs_lit
         ex af,af'
         add a,a
         call z,zx_rl
         jr c,zu_new             ; 1: a copy from a new offset
         ex af,af'
         call zx_elias           ; 0: a copy from the last offset, BC = its length
-        call zx_cp
-        ex af,af'
-        add a,a
-        call z,zx_rl
-        jr c,zu_new
-        ex af,af'
-        jr zu_lit
+        jp zc_go
 zl3:
         call zx_page
         jr zl2
+zl4:
+        ld a,(ZJ_DL)
+        ld b,a
+        ld a,(vbl_count)
+        sub b
+        ld b,0
+        jp m,zl1
+        ld a,3
+        jr zs_run
+zj_wait:                        ; (a stream's start kept for the next slice)
+        ld a,5
+        ld (ZJ_ST),a
+        ret
+zs_lit:
+        ld a,1
+        jr zs_tok
+zs_cp:
+        ld a,2
+zs_tok:                         ; A = the state at a run's boundary
+        ld (ZJ_ST),a
+        ld (ZJ_HL),hl
+        ld (ZJ_IY),iy
+        jr zs_com
+zs_run:                         ; A = the state in a run, C = its 256s left
+        ld (ZJ_ST),a
+        ld (ZJ_HL),hl
+        ld a,c
+        ld (ZJ_C),a
+        ld b,c
+        ld c,0
+        push iy
+        pop hl
+        or a
+        sbc hl,bc
+        ld (ZJ_IY),hl           ; (the bytes written)
+zs_com:
+        ld a,e
+        ld (ZJ_E),a
+        ex af,af'
+        ld (ZJ_BIT),a
+        ld a,(sh_8)
+        ld (ZJ_BK),a
+        ret
+
 zu_new:                         ; (AF' in use) the offset's high part + 1, its data bits inverted
         ld bc,1
 zm1:
@@ -992,7 +1233,7 @@ zm1:
 zm2:
         ex af,af'
         dec b
-        ret z                   ; (256: the end)
+        jp z,zj_eos             ; (256: the stream's end)
         ld a,c
         and 1
         rrca
@@ -1017,13 +1258,49 @@ zm2:
         call ze1                ; (the rest of the Elias code)
 zn2:
         inc bc                  ; BC = the length
-        call zx_cp
+zc_go:                          ; a copy of BC bytes (1 or more) from the last offset back (1-256): from the ring to
+        add iy,bc               ; port 98h and the ring
+        call zx_cnt
+        push hl
+zc0:
+        ld a,(ZX_OFF)
+        ld l,a
+        ld a,e
+        sub l
+        ld l,a
+        ld h,d
+zc1:
+        ld a,(hl)
+        out (VDP_DATA),a
+        ld (de),a
+        inc l
+        inc e
+        djnz zc1
+        dec c
+        jr nz,zc4
+        pop hl
+zu_acp:                         ; after a copy: the deadline, then 0 literals, 1 a new offset
+        ld a,(ZJ_DL)
+        ld b,a
+        ld a,(vbl_count)
+        sub b
+        jp p,zs_cp
         ex af,af'
         add a,a
         call z,zx_rl
         jr c,zu_new
         ex af,af'
-        jr zu_lit
+        jp zu_lit
+zc4:
+        ld a,(ZJ_DL)
+        ld b,a
+        ld a,(vbl_count)
+        sub b
+        ld b,0
+        jp m,zc1
+        pop hl
+        ld a,4
+        jp zs_run
 
 zx_elias:                       ; BC = an interlaced Elias gamma value (ze1: AF' in use, BC the value so far)
         ld bc,1
@@ -1064,25 +1341,4 @@ zx_cnt:                         ; BC (1-65535) -> B its low byte (0: 256), C the
         inc b
         ld c,b
         ld b,a
-        ret
-
-zx_cp:                          ; a copy of BC bytes (1 or more) from the last offset back (1-256): from the ring to
-        push hl                 ; port 98h and the ring
-        call zx_cnt
-        ld a,(ZX_OFF)
-        ld l,a
-        ld a,e
-        sub l
-        ld l,a
-        ld h,d
-zc1:
-        ld a,(hl)
-        out (VDP_DATA),a
-        ld (de),a
-        inc l
-        inc e
-        djnz zc1
-        dec c
-        jr nz,zc1
-        pop hl
         ret
