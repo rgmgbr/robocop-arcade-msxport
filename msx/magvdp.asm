@@ -34,14 +34,42 @@ VM_DUE:    equ 6               ; (msx/bikevdp.asm's, FAR5: VBLs a picture stands
         endif
 
 ; --- the tick's want
-mv_early:                       ; (x_mg_tick's end) the magnets' job now when one lags MG_LAG px or more
-        call mv_scan
-        ret z
-        ld a,c
-        cp MG_LAG
-        ret c
-        jp mv_go
-x_mv_tick:                      ; (msx/drumvdp.asm bk_tick_d through FAR5's mg_late5) after the presses' (IX, IY kept)
+mv_want1:                       ; (F7t1h: x_mg_tick's end, no far call) MG_WANT 1 when a magnet has a picture drawn or
+        ld ix,MGS               ; lives within 64 px of the screen: mv_scan's whole test then runs once a tick, from
+        ld b,3                  ; mg_late5 (msx/far5.asm: map 4, MG_WANT and ed_job 0 tested first)
+mwn1:
+        ld a,(ix+MG_DY)
+        or a
+        jr nz,mwn_yes
+        ld a,(ix+MG_ST)
+        dec a
+        cp 2
+        jr nc,mwn2
+        ld l,(ix+MG_X)
+        ld h,(ix+MG_X+1)
+        ld de,(cam_x)
+        or a
+        sbc hl,de
+        ld de,-(256-64)
+        add hl,de               ; (x - cam_x - 192: 0 to 383 within 64 px of the screen)
+        ld de,384
+        or a
+        sbc hl,de
+        jr c,mwn_yes
+mwn2:
+        ld de,MG_LEN
+        add ix,de
+        djnz mwn1
+        xor a
+        ld (MG_WANT),a
+        ret
+mwn_yes:
+        ld a,1
+        ld (MG_WANT),a
+        ret
+x_mv_tick:                      ; (msx/drumvdp.asm bk_tick_d through FAR5's mg_late5, after the presses': MG_WANT set,
+        xor a                   ; ed_job 0) the tick's one scan and its job (IX, IY kept)
+        ld (MG_WANT),a
         push ix
         push iy
         call mv_scan
@@ -57,10 +85,8 @@ mv_scan:                        ; NZ when a magnet wants a job: B = the one lagg
         ld a,(ed_job)
         or a
         jr nz,mvs_no
-        ld a,FAR5_BANK          ; the page's map x (msx/liftvdp.asm lv_page): DE its first, BC past its last
-        ld hl,lv_page5
-        call fx_far             ; (FAR5's mg_lvp5: past its last in HL)
-        ld (MGJ),de
+        call mv_page            ; the page's map x (F7t1h: msx/liftvdp.asm lv_page's, here): DE its first, HL past
+        ld (MGJ),de             ; its last
         ld (MGJ+2),hl
         ld hl,(v_eby)           ; the view's rows (msx/press16.asm pm_rows' lines less 256: the map's)
         ld de,7-256
@@ -109,6 +135,53 @@ mvs2:
         ret
 mvs_no:
         xor a
+        ret
+
+mv_page:                        ; (F7t1h: msx/liftvdp.asm lv_page without FAR5's far call) DE = the page's first map x,
+        ld a,(is9958)           ; HL = past its last: the V9938's page shown; the V9958's columns drawn within
+        or a                    ; [cx - 1, cx + 17], v58_columns' range
+        jr nz,mpg58
+        ld de,(d_base)
+        ld hl,256
+        add hl,de
+        ret
+mpg58:
+        call cx_of
+        ld c,a
+        add a,17
+        ld b,a
+        ld a,c
+        or a
+        jr z,mpg1
+        dec a
+mpg1:
+        ld c,a                  ; C = cx - 1, B = cx + 17
+        ld a,(col_lo)
+        cp c
+        jr c,mpg2
+        ld c,a
+mpg2:
+        ld a,(col_hi)
+        cp b
+        jr nc,mpg3
+        ld b,a
+mpg3:
+        ld a,b
+        inc a
+        call mpg_x16
+        push hl
+        ld a,c
+        call mpg_x16
+        ex de,hl
+        pop hl
+        ret
+mpg_x16:                        ; HL = A x 16
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
         ret
 
 mv_want:                        ; IX -> a slot, IY -> its MGR: its state cut; D = the page's columns of its three, E =
@@ -911,20 +984,9 @@ mvp1:
         ld a,(ed_job)
         or a
         jr z,mvp2p
-        call vdp_busy
-        rrca
+        call vdp_busy           ; (F7t1h) one look: idle, its next step now; busy, the next one at the next pump or
+        rrca                    ; feed_step (no polls)
         jr nc,mvp4              ; (none issued, or done)
-        ld a,(cmd_p+8)          ; (F7t1g) a long one (wider than 16 px: the magnet, a band's copy) runs while the game
-        cp 17                   ; goes on: its next at the next pump
-        jr nc,mvp2p
-        ld b,24                 ; (its commands are short: a few polls of the VDP, then the next one now rather than at
-mvp3:                           ; the next pump; a longer one at the next)
-        push bc
-        call vdp_busy
-        pop bc
-        rrca
-        jr nc,mvp4
-        djnz mvp3
 mvp2p:
         pop bc
         jr mvp2

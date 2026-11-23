@@ -47,7 +47,7 @@ mgt1:
         add ix,de
         pop bc
         djnz mgt1
-        jp mv_early             ; (F7t1f) their picture's job first when it lags (msx/magvdp.asm)
+        jp mv_want1             ; (F7t1h) the tick's want for mg_late5 (msx/magvdp.asm)
 
 mg_tab:                         ; record index, x, y (spawnlist.py, map 4)
         db 2
@@ -118,6 +118,8 @@ mo_move:
         add hl,de
         ld (ix+MG_Y),l
         ld (ix+MG_Y+1),h
+        call mg_near            ; (F7t1h) off the screen no shot, punch or touch reaches it
+        ret nc
         call mg_shots
         ret c
         call mg_punch
@@ -148,6 +150,19 @@ mg_sound:                       ; $930A: $12 when x is within (camera - 32, came
         ret nc
         ld a,012h
         jp sfx
+
+mg_near:                        ; (F7t1h) C when its x is within 48 px of the screen (cam_x + 256 to + 511)
+        ld l,(ix+MG_X)
+        ld h,(ix+MG_X+1)
+        ld de,(cam_x)
+        or a
+        sbc hl,de
+        ld de,-(256-48)
+        add hl,de               ; (x - cam_x - 208: 0 to 351 near)
+        ld de,352
+        or a
+        sbc hl,de
+        ret
 
 mg_box:                         ; bx_b = its box ($D120): centre (x, y - 4), half 8 x 4
         ld l,(ix+MG_X)
@@ -212,6 +227,19 @@ ms0:
         ld a,(iy+0)
         cp 0FFh
         jr z,ms9
+        ld l,(iy+2)             ; (F7t1h) a shot 40 px or more off its x: no box of it reaches the magnet's (weapon
+        ld h,(iy+3)             ; 3's half width 24 + its 8 the widest)
+        ld e,(ix+MG_X)
+        ld d,(ix+MG_X+1)
+        or a
+        sbc hl,de
+        ld de,40
+        add hl,de
+        ld de,80
+        or a
+        sbc hl,de
+        jr nc,ms9
+        ld a,(iy+0)
         call mg_wpn
         cp 2
         jr z,ms9
