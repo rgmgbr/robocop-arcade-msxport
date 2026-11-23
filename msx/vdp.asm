@@ -28,13 +28,13 @@ ss0:
         jr z,ss38
         call v58_regs
         ld a,(vf_on)            ; (b6v) the van's two pages: R#26 32 x the page shown (the camera at 1024: the
-        or a                    ; ring's page 0 at R#26 0, page 1 at 32)
-        jr z,ss_go
-        ld a,(d_page)
+        or a                    ; ring's page 0 at R#26 0, page 1 at 32; F8c3: the ring's own coarse dropped, the
+        jr z,ss_go              ; crane's camera at 1280 has it 32, and OR-ed it showed page 1 always; the three
+        ld a,(d_page)           ; bosses' cameras are multiples of 256: R#27 0)
         rrca
         rrca
         rrca
-        or b
+        nop
         ld b,a
         jr ss_go
 ss38:

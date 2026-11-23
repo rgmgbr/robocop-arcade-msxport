@@ -1001,6 +1001,8 @@ cr_end:                         ; the clear (stage_clear_go $99E6; msx/van.asm v
         ld a,(ED_PH)            ; the jingle's sequence (msx/far2.asm x_ed_clr)
         cp 3
         ret z
+        ld hl,cr_e10+2*CR_NG    ; (F8c3) entry 10 the map's own again
+        call cr_pal
         ld hl,eb_tab
         ld de,EB_LEN
         ld b,EB_N
@@ -2105,11 +2107,27 @@ vn_go:                          ; (b6v) cmd_p issued as the van's own (msx/vdp.a
         ret
 
 
+cr_pal:                         ; (F8c3) HL -> entry 10 under each grade (crane_tab.inc cr_e10): into PAL_RAM's grades
+        ld de,PAL_RAM+20        ; (the VBL writes entries 8-15 from pal_base each frame; entry 10 has no pixel in the
+        ld a,CR_NG              ; boss view: 420 during the fight, the main thread's choice for the cab)
+cpa1:
+        ldi
+        ldi
+        ex de,hl
+        ld bc,30
+        add hl,bc
+        ex de,hl
+        dec a
+        jr nz,cpa1
+        ret
 vn_fp:                          ; A = the set-up's free page (its lines' high byte) before the two pages: the
-        ld a,(is9958)           ; V9958's 1 (the ring's half not shown), the V9938's not shown
-        or a
-        ld a,1
-        ret nz
+        ld a,(is9958)           ; V9958's ring half not shown (F8c3: the camera stops at 1280, so the ring shows
+        or a                    ; page 1 from x 0, R#26 32: the half free is page 0; map 2's van at 1024 had 1),
+        jr z,vf_hp              ; the V9938's page not shown
+        ld a,(cam_x+1)
+        cpl
+        and 1
+        ret
 vf_hp:                          ; (b6v) A = the hidden page (on either VDP once vf_on)
         ld a,(d_page)
         xor 1
@@ -2403,13 +2421,14 @@ vq_job:                         ; A = ex_job, 20 on: the set-up's steps (20 the 
         jp c,vq_tile
         jp z,vq_home
 vq_pages:                       ; (22) the page shown onto the other one (the play field's lines), then the two pages
-        ld a,(is9958)           ; on: the V9958's page 0 shown (R#26 0) at d_base the camera's x (msx/van.asm's)
-        or a
+        ld a,(is9958)           ; on: the V9958's ring half shown (F8c3: page 1 at the camera's 1280, R#26 32;
+        or a                    ; msx/van.asm's took page 0, its camera at 1024) at d_base the camera's x
         jr z,vqp1
-        xor a
-        ld (d_page),a
         ld hl,(cam_x)
         ld (d_base),hl
+        ld a,h
+        and 1
+        ld (d_page),a
 vqp1:
         xor a
         ld (b_state),a
@@ -2448,6 +2467,8 @@ vqp2:
         ld (ex_job),a
         inc a
         ld (vf_on),a            ; (from this command on, every copy onto both pages)
+        ld hl,cr_e10            ; (F8c3) entry 10 the fight's (420) from the cab's first picture
+        call cr_pal
         ld a,4
         ld (VQ_SET),a
         jp vn_go
