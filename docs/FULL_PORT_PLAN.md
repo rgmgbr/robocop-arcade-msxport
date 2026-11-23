@@ -6177,3 +6177,18 @@ there since test120 (ref_f7s3's e_m2 shows it too).
   - the cell goes into the mover's background cache instead of waiting;
   - bars are redrawn in one burst;
   - checkframe flags a drawn state that lags its logic.
+
+**INT7 MERGED, partly (2026-11-23, the main thread).** The report is build/archive/m2/int/int7.md; about 149 tool uses.
+- **Map 4's presses are in the game** (F7t3k's gate lift).
+- **The crush frames 434-440 were the checker's:** the game draws the explosion over a still grenade. checkframe now
+  does too, and the crush run is 175 of 175.
+- **Main's sd_meet fix** is in: map 3's solids job no longer sticks, and the cheat chain reaches map 3.
+- **Map 2's solids job still sticks** from about 55 s. The Expert shows 21 px wrong under the spiral column at 61 and
+  67 s. This is the bar held behind the hostage taker; F5x fixes it.
+- **Not done:**
+  - the gate is not judged: iCloud evicted the ROMs and the dumps, with the disk at 92 %;
+  - no reference was saved;
+  - the HB-F1XDJ's ride.
+- **Disk:** the main thread deleted 78 finished clones and their trees (80 GB down to 8 GB; the disk is at 71 %). A
+  "## Disk" rule is in AGENT_RULES.md.
+- **test124 waits** for F5x and an integration gate run on local files.
