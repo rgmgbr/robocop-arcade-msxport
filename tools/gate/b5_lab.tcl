@@ -44,7 +44,7 @@ proc b5_tick {} {
         }
     }
     set p [expr {[L PAL_RAM] + 32 + 20}]
-    puts $::b5_f "$n [format %.3f [machine_info time]] m$m ph $ph T [W [expr {[L ED_PH] + 3}]] b5 [rd16 $o] f[rd [expr {$o + 4}]]\
+    puts $::b5_f "$n [format %.3f [machine_info time]] m$m ph $ph T [rd16 [expr {[L ED_PH] + 3}]] b5 [rd16 $o] f[rd [expr {$o + 4}]]\
  face[rd [expr {$o + 5}]] act[rd [expr {$o + 6}]] hp [rd [expr {$o + 15}]] die [rd [expr {$o + 59}]] gt [rd [expr {$o + 20}]]\
  bar [B b_on],[B b_hp] clock [B t_run] cam [W cam_x] blk [B cam_blk] e10 [format %02X%02X [rd $p] [rd [expr {$p + 1}]]]\
  r [W rx],[W ry] e [B r_energy]"
