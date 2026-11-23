@@ -281,7 +281,10 @@ sb_on:                          ; A = a slab: HL -> its SB_ON byte
         ret
 
 ; --- a slab's record (the spawner, sp_idx its index + 1, the working block free): spawned into a free block (none
-; free: passed over, as the arcade's object list never is short of slots: I)
+; free: passed over, as the arcade's object list never is short of slots: I). (LINT1) A clamp pair's records share
+; their trigger and come in one spawner pass, variant 1 first (sp_slot's carry loops), so variant 1 takes the lower
+; free block and variant 2 never sits in block 3 below it: x_sb_tick runs block 3 first, and x_o13's escape (v2
+; clears ST3_E) finds both. A spawner taking one record a tick would break that.
 x_sb_new:
         push ix
         push iy
