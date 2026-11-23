@@ -304,15 +304,15 @@ en_land:   equ en_svf+1        ; in the air at the last tick's end (+$47)
 SL_LEN:     equ en_land+1-en_on
 ; (F7j) map 4's queues' state, in RAMX's padding before f10c (msx/ramx.asm, zeroed at each map's start; msx/far10.asm
 ; x_q_push10): the rifle sniper's record + 1 to come at once into the street slot (q_pri) and once taken (q_taken); the
-; street's records waiting beyond its queue's SP_WAIT (q_ndef, the bitmap q_def by index, records 0-63); the street
-; slot's actor the sniper displaced (q_park, its block whole; its en_on 0: none) and the camera then (q_pcam)
-q_dat:     equ qx_push-13-SL_LEN
+; street's records waiting beyond its queue's SP_WAIT (q_ndef, the bitmap q_def by index, records 0-127: F8b2, map 3
+; has 117); the street slot's actor the sniper displaced (q_park, its block whole, its en_x then relative to the camera,
+; F8b2: q_pcam's 2 bytes went to q_def; its en_on 0: none)
+q_dat:     equ qx_push-19-SL_LEN
 q_pri:     equ q_dat
 q_taken:   equ q_dat+1
 q_ndef:    equ q_dat+2
 q_def:     equ q_dat+3
-q_pcam:    equ q_dat+11
-q_park:    equ q_dat+13
+q_park:    equ q_dat+19
 SL_X:       equ en_x-en_on
 SL_Y:       equ en_y-en_on
 sl_blk:    equ en_land+1       ; 2 x SL_LEN: the slots' logic
