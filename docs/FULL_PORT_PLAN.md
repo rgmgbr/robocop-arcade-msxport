@@ -6662,3 +6662,18 @@ uses. Map 5's wall turrets ($1F) and floor spikes ($17) are in main.
 - **F10d, map 5's boss $2D:** at 80 %, in FAR26 and blob BS5, on boss4's page-flip job, with a Python model matched
   against walk1's fight.
 - **Both briefs require** make rom and make test on the head after the last merge of main.
+
+**The maps 6 and 7 prep (2026-11-23, the main thread).** A read-only workflow ran, with a skeptic on the palette. The
+outputs are build/archive/m2/f11/map6_status_m6a3_draft.md and build/archive/m2/f12/map7_palette_proposal.md.
+- **Map 6:**
+  - 14 of its 82 records spawn;
+  - the robots have no code yet;
+  - the cage lags because cg_pred resets its lead at every refused try, and the jobs come only every 6 ticks.
+  The fixes are F1 (the lead), F2 (the rate) and F3 (a band job, if needed). **M6a3 launched** on that draft.
+- **Map 7's palette: kept as (a)** (the main thread's decision).
+  - The arcade's flame has no yellow: its "yellow" is orange 630 and cream.
+  - Giving entry 10 to 630 during the fight would cost the top floor's architecture: every pillar, beam and frame
+    would flatten into the wall. The skeptic rejected it.
+  - The missile improves only from dE 11.3 to 11.0. So the missile stays red with a grey core.
+- **For F12a:** a palette entry changed for a time must be patched in PAL_RAM's grades, as map 3's crane does
+  (cr_pal). The VBL rewrites entries 8-15 every frame.
