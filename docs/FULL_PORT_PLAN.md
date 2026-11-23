@@ -6723,3 +6723,24 @@ tool uses. The branch is m6a3, at eaffd3d.
 - fresh boots;
 - ref_int9;
 - test125's candidate.
+
+**F10c ENDED in part, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f10/f10c.md; about 150
+tool uses. The branch is f10c, at 872cf97 (in its clone; bundle build/archive/m2/f10/f10c.bundle).
+- **The flamethrower's logic** (type 6, from $6EAE) is done and checked. Its 48 x 48 flame needs a VDP picture, like
+  map 4's fireball, and still shows as the bullet's sprite.
+- **Map 5's 26 troopers ($08) never came,** because its type list was empty: a fidelity gap in main. M5_CAP 1 (option a,
+  one at a time) brings them in.
+
+  | Option | Pace against main | Lost / late of 25 (walk1 model) |
+  |---|---|---|
+  | (a) one at a time | −11 to −19 % | 20 / 3 |
+  | (b) two | not built | 17 / 5 |
+  | (c) six | not built | 4 / 12 |
+
+  The arcade itself runs at 14-15 ticks a second in the crowd. The user chooses; the default stays 0.
+- **$1C:** preview only. Its dark red dome turns near black.
+- **$0F** is missing on map 5 too.
+- **sprlines fails** on the HB-F1XDJ: 1 character over 8.
+- **The room:** fixed code −70 B, FAR23 +264.
+- **F10c2 launched:** the sprite lines, options (b) and (c) built and measured, and $0F.
+- **The previews:** build/msx/ROBOCOP_ARCADE_map5_1c_preview.png and _flame_preview.png.
