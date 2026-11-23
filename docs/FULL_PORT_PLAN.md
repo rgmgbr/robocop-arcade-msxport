@@ -6267,3 +6267,19 @@ a skeptic. The result is build/archive/m2/f5/f5x_review.json.
   - the same race in the press's and the magnet's bands;
   - lv_trim on the slabs' region.
 - All the findings went to F5x2.
+
+**F8c ENDED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f8/f8c.md; about 170 tool
+uses. The branch is f8c, at 2cc4e73.
+- **Map 3's crane is coded in FAR25** (4,724 bytes; 1,420 free):
+  - obj_16 (the cab), crane_pump and obj_14 (the ball), ported from REA. A Python model matches longboss's capture on
+    all 702 ticks up to the cab's death.
+  - Also coded: the hits, the touches, energy 15, 2,500 points, the 32 explosions, the ENEMY bar, the end.
+  - It is drawn by the job with the van's page flipping.
+  - The pictures are in blob CRN3 (5,264 bytes); the operator is spawn record 117.
+- **Not run in openMSX:** the lab start leaves the camera at 0.
+- **Not built:** the chain.
+- **The preview's colours:** the operator lost his red shirt, and the ball's centre turns light grey. The preview was
+  sent to the user, with a note that the colours are being improved.
+- **The ROM:** 244 of 256 banks with the crane. A read-only census of the room, with a plan for maps 5-7 within 256
+  banks, was launched as a workflow.
+- **F8c2 launched:** the lab start, the fight in openMSX against the model, the colours (a new preview), the chain.
