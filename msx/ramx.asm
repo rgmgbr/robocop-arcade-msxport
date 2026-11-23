@@ -648,6 +648,6 @@ sdi_rix: ld ix,0
         ret
 sdi_k:  ld a,0                  ; (the object's index, its operand)
 
-        ds RAMX2_END-18-$, 0    ; (F7t1: 5 bytes; F7t1c: 4) (msx/equ.inc: sd_rb, sd_wv, sd_tix, sd_thl, sd_tbc, sd_k1s, sd_s8,
-        ds 18, 0                ; mw_row, sd_bank, sd_cell, sd_nc, gp_y)
+        ds RAMX2_END-22-$, 0    ; (F7t1: 5 bytes; F7t1c: 4; F5x: 0) (msx/equ.inc: sd_mrq, sd_jt, sd_mst, sd_mo, sd_rb, sd_wv, sd_tix,
+        ds 22, 0                ; sd_thl, sd_tbc, sd_k1s, sd_s8, mw_row, sd_bank, sd_cell, sd_nc, gp_y)
 x2_end:
