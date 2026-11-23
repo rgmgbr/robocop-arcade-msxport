@@ -7,6 +7,9 @@ x_w2pv19:                       ; the lifts' pictures (map 4's platform: msx/lif
         ld a,FAR16_BANK         ; (F7t3b: map 4's presses' pictures, msx/far16.asm, through the far-to-far call)
         ld hl,pm_load16
         call fx_far
+        ld a,FAR17_BANK         ; (F8b: map 3's slabs' pictures, msx/far17.asm)
+        ld hl,sb_load17
+        call fx_far
         ld a,FAR14_BANK         ; (F7t1f: map 4's magnets' pictures, msx/magvdp.asm)
         ld hl,mv_load14
         call fx_far

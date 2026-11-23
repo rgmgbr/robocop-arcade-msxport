@@ -6050,3 +6050,76 @@ about 147 tool uses.
   - Map 4's fidelity needs the magnets.
   - The user decides: accept that cost on the MSX2, or wait for another design round (a sprite head with a bitmap
     fallback).
+
+**F7t3i MERGED (3c37441, 2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t3i.md; about 137 tool
+uses. The presses stay behind lab 85.
+- **Fixed:**
+  - checkframe now treats a parked grenade job as under way (the Expert's 310-312 were the checker's);
+  - pm_end writes the state before ed_job = 0;
+  - pm_obst keeps bm_on;
+  - on the V9958 a missing ring column goes before the press job's next step.
+- **With the presses on:** the Expert, the HB-F1XDJ and the C-BIOS MSX2+ are exact. The FS-A1GT is 789 of 790 and 165
+  of 167: press 1 is undrawn at its spawn.
+- **The pace:** 597 ticks against main's 610 over 72 s (−2.1 %).
+- **F7t3j launched:** the FS-A1GT's two frames, the rollers, and the presses into the game.
+
+**INT6 MERGED; test123 SENT (6f1fa45, 2026-11-22, the main thread).** The report is build/archive/m2/int/int6.md;
+about 93 tool uses.
+- **The gate:** 21 PASS, 4 FAIL, 5 parted; every picture exact and the front byte for byte.
+  - The grenade scene is exact on four machines, and map 1's thrower run is 227 of 227.
+  - Map 5 runs about 2.4 % slower.
+  - The cheat chain's one fault is a sampler race in cheat.py (I).
+- **The gate's reference:** ref_int6_omsx22.
+- **test123:** build/msx/ROBOCOP_ARCADE_test123.ROM (64974953…) and its _cheat.ROM (adb1ece3…), with notes.
+  - It is test122 plus round 6, the explosions' turn, and the grenade remnant's fix.
+  - The presses and the magnets are still off.
+
+**F8b3 ENDED, unfinished (2026-11-22, the main thread).** The report is build/archive/m2/f8/f8b3.md; about 178 tool
+uses, 55 minutes of them waiting for the lane. The branch is f8b3, at b6d244d.
+- **The FS-A1GT's missing slab was checkframe's fault:** it placed slab rows by their low byte on the vertical maps.
+  - checkframe is fixed; the openings are 233 of 233 and 114 of 114.
+  - Fixed under it in the engine: a slab cut to the page's held cells is redrawn when the scroll adds more.
+- **The ITEM marker** 64 lines below the view wrapped to its top on the vertical maps. mkx_row hides it now. The rifle
+  drop has the same wrap, not fixed yet: FAR10 is full.
+- **The no-drop bitmap:** the walks fill the queue with no drops; records 64-127 are checked in the code only.
+- **The clamps:** not built. Their logic is decompiled (build/f8b3/clamps_logic.txt).
+- **The walks** are exact until tick 962/986; after that, 34-81 px differ beside a broken crate's pickup.
+- **F8b4 launched:** the walks to the end, the rifle drop's wrap, the clamps.
+
+**F7t3j MERGED (630e120, 2026-11-22, the main thread).** The report is build/archive/m2/f7/f7t3j.md; about 85 tool
+uses. The presses stay behind lab 85.
+- **pm_pree:** a standing press 1 with nothing drawn takes the job from press 0's unstarted one. The FS-A1GT's RT
+  382-383 are exact.
+- **The trade:** press 0 now ends 17 px behind for a few frames (RT 388-389, KT 316). The checker's tolerance is 16.
+- **The main thread's decision:** the presses are moving platforms drawn by VDP jobs, as map 4's lift is. The lift's
+  platform may lag the ride by up to 18 px (liftvdp.asm 72-75, accepted since F7b), and the presses take the same
+  rule.
+  - "PRESS NOT DRAWN" stays a fault.
+- **F7t3k launched:** the 18 px rule, the rollers, the presses into the game.
+
+**F8b4 MERGED (8460464, 2026-11-22, the main thread).** The report is build/archive/m2/f8/f8b4.md; about 190 tool
+uses. Map 3's street types are in main.
+- **Map 3's walks are exact:** Expert 281 of 281, HB-F1XDJ 292 of 292.
+  - The tick-962 fault was the explosion's capture, fixed by F7t3h's x_bmq16.
+  - A slab rolling off the map's left edge got band column FFh; fixed in FAR17.
+- **The rifle drop and the ITEM marker** are hidden when none of their lines is on the vertical maps' play field
+  (mk_vis, FAR18).
+- **Same logic:** maps 2 and 5 pass, map 1 parts at bm_on, map 4 passes on the Expert. The drum job's bytes are masked
+  (mask_logic.txt).
+- **Not built:** the clamps $13. **F8b5 launched** for them.
+
+**F10b ENDED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f10/f10b.md; about 171 tool
+uses. The branch is f10b, at c987101.
+- **The turrets $1F and the spikes $17:**
+  - drawn as one kind-5 solid, each cell picking its tile by the fighter's state;
+  - the scroll's tile through sdh_ff, 36 bytes of fixed code;
+  - their logic in FAR23 (obj_1f $12A36; the spike's timer as walk1);
+  - a speed per projectile type.
+- **Verified:** the turrets' bursts (3 shells 4 ticks apart, every 132 ticks), the spikes' cycles (118/88/58), at most
+  3 shells, same logic on maps 1-3.
+- **It fails:**
+  - map 5 runs 16-22 % fewer ticks a second;
+  - checkframe was never run right;
+  - the fixed code would pass 16,384 bytes with main's;
+  - the RAM uses the lift slots, which maps 6 and 7 need.
+- **F10b2 launched:** the fixed code, the pace (5 % target), the pictures, a RAM home for maps 5-7.
