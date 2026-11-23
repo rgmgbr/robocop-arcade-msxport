@@ -6839,3 +6839,16 @@ tool uses.
   - tools/banklint.py, run in make test, with CR1's old line as its negative control;
   - fixes for any other hits;
   - the clamps' block order.
+
+**F10d2 ENDED in part, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f10/f10d2.md; about
+135 tool uses. The branch is f10d2, at 9e5c19a (fetched into MAIN).
+- **The boss's logic in the game, dormant behind lab 83:**
+  - the boss point, the locks, the tune at T + 63;
+  - the spawn, the bar, the hits;
+  - the kill (4,000 points), the 32 explosions, the clear 123 ticks after it, as in walk1.
+- **Entry 10 = 021** covers 0.05 % of the arena.
+- **The second green (13 = 132) is rejected** by the main thread: it would turn every trooper's dark shading green (dE
+  54).
+- **Not done:** the picture, $2D's own boxes, and the explosions' sounds (2 of 32 sounded).
+- **Not merged:** it predates main's CR1/INT9 merge.
+- **F10d3 launched:** the picture, the boxes, the sounds, live in the product, and the checks.
