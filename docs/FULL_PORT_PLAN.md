@@ -6123,3 +6123,128 @@ uses. The branch is f10b, at c987101.
   - the fixed code would pass 16,384 bytes with main's;
   - the RAM uses the lift slots, which maps 6 and 7 need.
 - **F10b2 launched:** the fixed code, the pace (5 % target), the pictures, a RAM home for maps 5-7.
+
+**F7t3k MERGED (e182934, 2026-11-23, the main thread).** The report is build/archive/m2/f7/f7t3k.md; about 91 tool
+uses.
+- **checkframe's press tolerance** is the lift's 18 px; "PRESS NOT DRAWN" stays a fault.
+- **With the presses on** (V):
+  - every frame of their stretch is exact on four machines;
+  - the rollers are at 0 mixed;
+  - the ride's heights equal MAME's; the kill gives +2,000; the crush costs the life;
+  - the pace is 581 ticks against main's 586;
+  - same logic on maps 1, 2, 3 and 5.
+- **One failure:** the crush run's ticks 434-440, a grenade's explosion beside press 0 drawn one frame late (19-56 px).
+- **INT7 launched:**
+  - the presses' gate lifted (build/f7t3k/k1_gate_lift.patch);
+  - the crush frames judged;
+  - the integration gate;
+  - test124's candidate with the presses.
+
+**F7t1i STOPPED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f7/f7t1i.md; about 142 tool
+uses. The branch is f7t1i, at 685eb94. The sprite head is no clear gain.
+- **The pattern slots:** all 64 have an owner on map 4. The head could borrow 55-58 only in pictures without the
+  weapon shot, the rifle or the marker. Its picture would fall back in 30-41 % of the pictures with a head in view.
+- **The cost on the Expert:** main 542 ticks, the bitmap magnet 441 (−18.6 %), the sprite head 475 (−12.4 %, a best
+  case with no fallback). With the fallback, between −12 % and −19 %.
+- **A RAM note:** its MGH_SET used C177h, which is PM_CP (F7t3j) on main.
+- **The magnets stay behind lab 85.** The choice is the user's: about −19 % on their stretch on the MSX2 with the
+  arcade's magnets, or none until a better idea comes.
+- **F7t2d launched:** crate $A's ground box, the sniper's fireball, the booms.
+
+**F10b2 ENDED, not merged; a fault of main fixed (7b5b688, 2026-11-23, the main thread).** The report is
+build/archive/m2/f10/f10b2.md; about 202 tool uses. The branch is f10b2.
+- **A fault in main** since F7t1h's merge: msx/magvdp.asm x_mv_meet answered "wait" on every map but 4, so every solids
+  job on maps 2, 3 and 5 never ended.
+  - checkframe passed those frames: it models the pages' states, which never changed. That is another gap of the
+    verifier.
+  - The fix is cherry-picked to main, and INT7 was told to take it before test124.
+  - test121-123 predate magvdp.asm. F10b2 also cites INT6's e_m2 holding the job: a read-only check of test123's tree
+    is under way.
+- **Map 5:**
+  - sdh_ff is now a 10-byte stub, and the fixed code is 16,362 bytes;
+  - the fighters' RAM is C080h-C0E0h (the row table's end), so it fits maps 5-7.
+  - The pace stays 9-21 % under main; the cell copies and the turrets' shells cost most of it.
+  - Pictures after the fix: 151 of 182 and 132 of 172, not yet analysed.
+
+**An old fault of map 2, found (2026-11-23, the main thread).** A read-only check of INT6's dumps found it; it has been
+there since test120 (ref_f7s3's e_m2 shows it too).
+- **What happens:** map 2's first dropping bar waits for ever on its cell at column 33, row 10, while the hostage
+  taker's VDP picture box covers it (sd_meet's mover clause).
+- **The player sees** the bar without its foot. Every other solid's job waits behind it, so a crate broken then would
+  stay whole (I).
+- **checkframe** leaves the redrawn object's cells unchecked (lines 966-970), so it passed.
+- **F5x launched** (build/archive/m2/f5/BRIEF_f5x.md):
+  - the cell goes into the mover's background cache instead of waiting;
+  - bars are redrawn in one burst;
+  - checkframe flags a drawn state that lags its logic.
+
+**INT7 MERGED, partly (2026-11-23, the main thread).** The report is build/archive/m2/int/int7.md; about 149 tool uses.
+- **Map 4's presses are in the game** (F7t3k's gate lift).
+- **The crush frames 434-440 were the checker's:** the game draws the explosion over a still grenade. checkframe now
+  does too, and the crush run is 175 of 175.
+- **Main's sd_meet fix** is in: map 3's solids job no longer sticks, and the cheat chain reaches map 3.
+- **Map 2's solids job still sticks** from about 55 s. The Expert shows 21 px wrong under the spiral column at 61 and
+  67 s. This is the bar held behind the hostage taker; F5x fixes it.
+- **Not done:**
+  - the gate is not judged: iCloud evicted the ROMs and the dumps, with the disk at 92 %;
+  - no reference was saved;
+  - the HB-F1XDJ's ride.
+- **Disk:** the main thread deleted 78 finished clones and their trees (80 GB down to 8 GB; the disk is at 71 %). A
+  "## Disk" rule is in AGENT_RULES.md.
+- **test124 waits** for F5x and an integration gate run on local files.
+
+**F7t2d MERGED, item 1 (2026-11-23, the main thread).** The report is build/archive/m2/f7/f7t2d.md; about 155 tool
+uses.
+- **Crate $A's ground box** comes from $1D08. RoboCop lands at y 592 and walks on it as in MAME, tick for tick; 72 of
+  72 frames exact. Main used to fall through it.
+- **The fireball is not built.** Map 4 holds weapon 3's frame 0 only. Frames 1-5 grow to 46 x 48: about 5.7 KB of VRAM
+  pictures and a VDP mover, a design step.
+- **The booms are not built.** Both enemy slots are full at every press kill. More booms at once need boom.asm to draw
+  several.
+- **Same logic:** 8 of 8 on maps 1, 2, 3 and 5.
+- **Map 4 still lacks** the magnets (the user's decision), the growing fireball, several booms at once, and the
+  audit.
+
+**F8b5 ENDED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f8/f8b5.md; about 158 tool
+uses. The branch is f8b5, at 548d5bd.
+- **The clamps $13 are built:**
+  - x_o13 in FAR17 ports obj_13 $48C0 and obj_13_act $1D8CC: the trigger, the closing, the push, the grip, the escape;
+  - tr_13 in FAR6;
+  - the pictures (tools/msxclamp.py, 15 cells in the tile cache's row 7), drawn behind RoboCop;
+  - ST3 moved to MAPRAM+0E0h.
+- **Same logic** against main's base: maps 1, 2, 4 and 5 pass on the Expert and the HB-F1XDJ.
+- **Not checked:** the grip in play. No run reached the clamps.
+- **F8b6 launched** for that: a course to the clamps, the grip, the escape and a death in play against MAME, then the
+  pictures.
+
+**F5x ENDED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f5/f5x.md; about 112 tool
+uses. The branch is f5x, at 3f03307.
+- **Map 2's bar behind the hostage taker** (fb7d18e): a solid's cell covered only by the mover's box no longer waits.
+  - Its part under the box goes into the mover's cache (msx/mcell_far.asm, FAR19), and the rest onto the pages.
+  - sd_mrq makes bk_tick redraw the mover over it.
+  - The bars take the rollers' dry-pass burst.
+  - Verified: map 2's bar reaches frame 6 and the solids' job ends by 55 s, every picture exact on both machines.
+- **checkframe checks the redrawn object's cells** (3f03307): a cell still old after 12 ticks fails as SOLID LAG. As a
+  control, the old wait fails map 2 from 55 s.
+- **Open:** map 3 on the Expert fails 7 of 10 pictures from 135 s, a box beside the barrels, and the old wait's build
+  fails the same way.
+- **F5x2 launched** to find it: old or new, its cause, the checks. A read-only review of F5x's diff and dumps runs
+  beside it.
+
+**F8b6 ENDED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f8/f8b6.md; about 120 tool
+uses. The branch is f8b6, at c2f7e40.
+- **Where the branch lives:** only in F8b6's clone, because the push to MAIN's repository was refused by the
+  permission check. Its bundle is build/archive/m2/f8/f8b6.bundle.
+- **The clamps were checked in play against MAME and REA,** on the Expert and the HB-F1XDJ: the trigger, the closing
+  (118 ticks), the grip at his x -+16/21/28, the windows (-4 energy, or one won taken back), the escape after 96 ticks,
+  the death, the next life.
+- **Fixed:**
+  - main's x_sb_new (since 47c5abc) turned block 0 on for every new slab, because the LDIR left C at 0. A clamp pair
+    jumped to 0000h, and a second or third slab at once was never shown.
+  - the push now applies at his next tick (MAME);
+  - at his death the pair stands at his x -+54, with sound $0E.
+- **Same logic:** maps 1, 2, 4 and 5 pass on both machines.
+- **Open:** the left clamp's redraw lags one picture after the pair's jumps. Three pictures fail.
+- **A documented difference:** MAME's continue re-grips him for 35 ticks during its gun draw. The port has no gun draw
+  (the user's decision), so the clamps die at once.
+- **F8b7 launched** for the lag. F5x2 was told of the slab fault, a likely cause of its map 3 box.
