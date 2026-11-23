@@ -1,4 +1,4 @@
-# tools/gate/b5_lab.tcl (F10d2, lab only): map 5's boss fight without its picture, in lab 83's cheat build (map 5's
+# tools/gate/b5_lab.tcl (F10d2, lab only; F10d3: the picture's state, b5_pic): map 5's boss fight, in lab 83's cheat build (map 5's
 # st_bbank FAR26: tools/mkrom.py; his energy kept full on map 5, as tools/gate/crane_lab.tcl's idle mode: the cheat
 # build is a byte over the fixed code on main). Sourced after gate.tcl; given as a tr job's extra on the scene m5j (round 7,
 # walk1's keys to the arena and on). b5_on KILL FORCE: from the boss's spawn (ED_PH 2), at its KILL-th tick its energy
@@ -47,5 +47,15 @@ proc b5_tick {} {
     puts $::b5_f "$n [format %.3f [machine_info time]] m$m ph $ph T [rd16 [expr {[L ED_PH] + 3}]] b5 [rd16 $o] f[rd [expr {$o + 4}]]\
  face[rd [expr {$o + 5}]] act[rd [expr {$o + 6}]] hp [rd [expr {$o + 15}]] die [rd [expr {$o + 59}]] gt [rd [expr {$o + 20}]]\
  bar [B b_on],[B b_hp] clock [B t_run] cam [W cam_x] blk [B cam_blk] e10 [format %02X%02X [rd $p] [rd [expr {$p + 1}]]]\
- r [W rx],[W ry] e [B r_energy]"
+ r [W rx],[W ry] e [B r_energy][b5_pic]"
+}
+# (F10d3) the picture's state: the set-up's step, ex_job, vf_on, the page shown, the records of pages 0 and 1
+# (x, body, facing, flash), the facings held by bodies 1-8, the body loading
+proc b5_pic {} {
+    set j [expr {[L tc_slot] + 384}]
+    set r {}
+    foreach k {0 5} { lappend r "[rd16 [expr {$j + $k}]]/[rd [expr {$j + $k + 2}]]/[rd [expr {$j + $k + 3}]]/[rd [expr {$j + $k + 4}]]" }
+    set lf {}
+    for {set k 0} {$k < 8} {incr k} { append lf [format %X [expr {[rd [expr {$j + 25 + $k}]] & 15}]] }
+    return " | set [rd [expr {$j + 20}]] job [B ex_job] vf [B vf_on] pg [B d_page] rec [join $r { }] lf $lf lb [rd [expr {$j + 33}]]"
 }
