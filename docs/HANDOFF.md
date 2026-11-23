@@ -40,6 +40,8 @@ For an AI assistant or a developer who picks this port up in another tool. Read 
   - the MSX: headless openMSX only through the MSX-AI MCP (msx_local_*), at most two instances (servers msx-ai and
     msx-ai-b, the lanes a and b of tools/emulock.py), never the user's own openMSX window, only the installed machines
     (Gradiente Expert = V9938, Sony HB-F1XDJ = V9958, Panasonic FS-A1GT = turbo R, C-BIOS MSX2/MSX2+).
+- **One step at a time** (the user, 2026-11-23): one working agent at a time; no parallel fan-outs unless the user
+  asks.
 - **Every wait has a deadline:** gate lists only through tools/gate/gqwait.py; capped runs.
 - **Test builds:**
   - `make rom TAG=1NN CAD=3,8,4,2,2`, and the same with `CHEAT=1 INVULN=1`;
