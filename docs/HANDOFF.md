@@ -127,7 +127,9 @@ for one meter reading a day to recalibrate.
 4. **LOOK1:** previews for the side shot and the chainsaw thug, then the user's choice, then the fix.
 5. **Map 7:** F12a (into the ROM), F12b, F12c, F12d.
 6. **Map 4:** the fireball, and several explosions at once.
-7. **An integration gate,** then the next test build with notes, then the release, on the user's order.
+7. **The MSX2/MSX2+ speed,** after the whole port (the user's order, 2026-11-23): see FULL_PORT_PLAN's entry of that
+   day for the diagnosis and the proposals.
+8. **An integration gate,** then the next test build with notes, then the release, on the user's order.
 
 Each step has a brief (build/archive/m2/<area>/BRIEF_<step>.md) with its order, checks and budget, a report beside
 it, and an entry in docs/FULL_PORT_PLAN.md.

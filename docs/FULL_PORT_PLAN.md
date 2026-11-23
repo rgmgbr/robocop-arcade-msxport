@@ -7025,3 +7025,27 @@ Branch f10d3 is merged into main as 830fb8a. The reports are build/archive/m2/f1
     bosses' ex_job.
 - **The spend:** F10d3 2.6 W, F10d4 3.3, F10d5 4.7, F10d6 1.7 (12.3 W in all).
 - **Next:** INT10 and test126, because the user asked when the next test build comes. Then F10c3.
+
+### The user's decision: the whole port first, the MSX2/MSX2+ speed after (2026-11-23)
+The user finds maps 3 and 4 far too slow on the MSX2 and the MSX2+; the turbo R is right.
+- **The measured pace** (PACE2, the Expert). The arcade runs 28.7 ticks a second, and the logic moves one step a tick,
+  so a slow tick is slow motion:
+
+  | Map | ms a tick | Ticks a second | Share of the arcade's pace |
+  |---|---|---|---|
+  | 1 | 69.6 | 14.4 | 50 % |
+  | 2 | 49.4 | 20.2 | 70 % |
+  | 3 | 80.9 | 12.4 | 43 % |
+  | 4 | 46.8 | 21.4 | 74 % on average; much less in its heavy stretches |
+  | 5 | 67.3 | 14.9 | 52 % |
+
+- **The limit is the Z80:**
+  - the MSX2+ and the turbo R share the V9958;
+  - the Z80 has no slack (wait_tick 0.25-0.62 ms a tick);
+  - the PCM interrupt takes about 16 % of it.
+- **The decision (the user):** finish the whole port first, then think about the MSX2 and the MSX2+.
+- **Proposed for then,** on the Z80 machines only:
+  - when the Z80 falls behind, skip a picture so that the logic keeps the arcade's pace;
+  - replace the PCM;
+  - caps the user chooses in play, each one measured: map 4's magnets (−19 % on their stretch), scenery animations at
+    half rate, fewer explosions at once, and fewer enemies at once in the heaviest stretches.
