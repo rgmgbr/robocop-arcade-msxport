@@ -6306,3 +6306,23 @@ fault.
 - **The merge:** the branch was fetched from F8b7's clone. Pushes from the clones to MAIN's repository are now refused
   by the permission check.
 - **Open:** HB-F1XDJ's map 3 walk (x_w3, 73.8 s) showed 9 sprites on one line. **F8d launched.**
+
+**F5x2 ENDED, not merged (2026-11-23, the main thread).** The report is build/archive/m2/f5/f5x2.md; about 148 tool
+uses. The branch is f5x2, at 42eaaba, in its clone; its bundle is build/archive/m2/f5/f5x2.bundle.
+- **Map 3's Expert box was older than F5x (V):**
+  - main's 92d8931 fails 12 of 31 pictures on the a1 course's recorded inputs, and the fix passes 31 of 31;
+  - the command log shows the slab band job copying row 29's tiles over row 45 while rj_on was 1;
+  - fixed in sb_job, which waits for a row job on the vertical maps.
+- **The review's findings:**
+  - sd_mst, sd_jt (xan_ask), and checkframe's cell under way and shake: fixed;
+  - the bars' burst: no visible pixel in 51 dense dumps.
+- **The checks:**
+  - maps 3 and 5 exact;
+  - map 2 exact but for 2 px at e_m2 54.2 s;
+  - same logic but for e3 at tick 236 (PRS+11/12).
+- **Open:** after main 4e1c860's merge, FAR6 is 49 bytes over.
+- **F5x3 launched:**
+  - FAR6's room, with 300 bytes free as the target;
+  - the merged build's checks;
+  - the two leftovers.
+  It has the lane's priority, through the next-file (AGENT_RULES.md).
