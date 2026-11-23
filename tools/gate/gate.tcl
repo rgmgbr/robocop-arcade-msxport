@@ -67,7 +67,7 @@ set ::GT_NEED {
         r_energy lives t_min t_sec t_run ck_arm r_hurt demo mus_q front_mode
         H_BLK SDO_ST VN_WO
         pv_due pv_sh pv_eb pv_slot last_cmd vdp_issue
-        col_lo col_hi is9958 tc_slot b_base ENERGY
+        col_lo col_hi is9958 tc_slot b_base ENERGY ex_job vf_on
     }
     far2 { x_game_init x_st_open fg_next v_init v58_start v38_start hud_init }
     far4 { x_tx_off }
