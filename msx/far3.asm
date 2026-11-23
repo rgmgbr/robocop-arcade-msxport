@@ -541,6 +541,9 @@ ST_LOAD50: equ 17
 BP_LOAD:   equ 13               ; (R6b) BEST PLAYERS' load: the plain build's VBLs from bp_screen to its palette (R6's
 BP_LOAD8:  equ 16               ; logs after the attract's wait: the Expert and the C-BIOS MSX2+ 13, the FS-A1GT 16)
 BP_LOAD50: equ 11
+BP_LOADC:  equ 15               ; (R6c) the same with page 1's clear in it: at power-on and after the ending (R6b's and
+BP_LOADC8: equ 16               ; R6c's logs, plain: the Expert 15, the FS-A1GT 16; 50 Hz 5/6 of 15.2)
+BP_LOADC50: equ 13
 
 ; --- the intro story (after the start; msx/front.inc's st_*, tools/msxfront.py: MAME frame by frame):
 ; four scenes, each its palette, its picture sliding in (a step every 2 VBLs at least: its commands
@@ -864,6 +867,8 @@ bp_screen:
         dec a
         ld hl,ZJ_N
         or (hl)
+        ld hl,BP_LOAD8*256+BP_LOAD50
+        ld a,BP_LOAD
         jr z,bps0
         ld de,256               ; (page 1 black, then the picture from line BP_TOP; an NY of 0 would be
         ld bc,212*256+000h      ; 1,024 lines: test54 lost the title and the story's pictures so)
@@ -872,12 +877,16 @@ bp_screen:
         ld c,1                  ; (R6: blob BPP packed, BP_LINES lines: tools/zxpics.py; R6b: msx/far15.asm's job 1)
         ld hl,zj_new
         call zj_far
+        ld hl,BP_LOADC8*256+BP_LOADC50
+        ld a,BP_LOADC           ; (R6c: the clear done here too, as the plain build's at power-on and after the ending)
 bps0:
+        ld b,h
+        ld c,l
+        ld e,a
         ld a,0FFh
         ld (zj_id),a
+        ld a,e
         pop de                  ; (D: the screen's first VBL)
-        ld a,BP_LOAD
-        ld bc,BP_LOAD8*256+BP_LOAD50
         call zj_slot
         add a,d
         ld c,a

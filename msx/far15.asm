@@ -1369,6 +1369,7 @@ zr_zero:
         pop hl
         jp zr_tok
 zr_skip:
+        ld (ZJ_IY),iy           ; (zj_vram reads the bytes written from RAM)
         push hl
         call zj_vram
         pop hl
