@@ -58,6 +58,7 @@ b5i1:
         ld (b5_vx),a
         ld (b5_die),a
         ld (b5_dw),a
+        inc a                   ; (the spawn's tick counted: walk1's voices at 707, 755, 851 from 692's spawn)
         ld (b5_vc),a
         ret
 
