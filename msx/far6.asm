@@ -1794,10 +1794,21 @@ td_2b:
         db 6,1, 7,5, 8,16, 0FFh,0FFh
         else
 ty_maps:                        ; by map 1-7: its (type, record index + 1) pairs, 0 the end (map 2: the
-        dw ty_m0, ty_m2, ty_m3, ty_m4, ty_m0, ty_m0, ty_m0      ; hostage pairs, F5's b2; map 4 the same
+        dw ty_m0, ty_m2, ty_m3, ty_m4, ty_m5, ty_m0, ty_m0      ; hostage pairs, F5's b2; map 4 the same
                                                                 ; types, F7a, and the sniper, F7c)
 ty_m0:
         db 0
+; (F10c2) map 5: the rifle sniper $0F (its record at (303, 479), trigger 575: from behind), as on maps 3 and 4 (with it
+; map 4's queue rules: msx/far10.asm x_q_push10); the jet-pack troopers $08 (26 records; docs/dossiers/F10_map5.md
+; 7.1) by M5_CAP (rom.inc, tools/mkrom.py): 2 the product's, the user's choice (2026-11-23), the cap's option (b): two
+; at once in sprites (the up-high slot, and the street slot while the street has none waiting: msx/far23.asm x_m5q);
+; lab builds: 0 none, 1 option (a), one at a time in the up-high slot. build/archive/m2/f10/f10c2.md: the pace.
+ty_m5:
+        if M5_CAP
+        db 00Fh, 4, 008h, 5, 0
+        else
+        db 00Fh, 4, 0
+        endif
 ty_m2:
         db 003h, 1, 004h, 2, 009h, 3, 0
 ty_m4:                          ; (F7c) map 4: map 2's types and the rifle sniper; (F7g) the jet-pack troopers, the

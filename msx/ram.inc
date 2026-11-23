@@ -479,7 +479,9 @@ FF_DIRTY:  equ FF_S+FF_MAX*FF_LEN ; (PACE2) not 0: an FS_FR written since ff_pic
 FF_LON:    equ FF_DIRTY+1      ;   (PACE2) x_ff_tick's leading dead fighters, skipped (msx/far23.asm),
 FF_LOR:    equ FF_LON+1        ;   word: the next one's record,
 FF_LOX:    equ FF_LOR+2        ;   word: its logic (FF_S + its index x FF_LEN)
-        if (FF_LOX+2 > MAPRAM+256) | ((FF_MP+2*FF_MAX-1)/256-FF_MP/256)
+FF_AGE:    equ FF_LOX+2        ; (F10c) EB_N bytes: each bullet's age while it is a flame (type 6: task_17's +$20,
+                               ;   msx/far23.asm fa_tick; set 0 by x_pj_fire)
+        if (FF_AGE+EB_N > MAPRAM+256) | ((FF_MP+2*FF_MAX-1)/256-FF_MP/256)
         error "msx/ram.inc: the fixed fighters past the row table's tail, or FF_MP across a page"
         endif
 MG_WANT:   equ LVD+12          ; (F7t1h, map 4) the magnets' want this tick (msx/magvdp.asm mv_want1 sets it, x_mv_tick
