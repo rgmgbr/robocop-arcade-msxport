@@ -66,6 +66,8 @@ pf0:
         xor a
         ret
 pm_pre:                        ; (F7t3e, the spawn lag) a job of the crates' explosion (ed_job 16-26) or of a grenade (32-43)
+        cp PM_JOB               ; (F7t3j: a press's job, pm_pree)
+        jr nc,pm_pree
         cp 32                   ; gives ed_job, between two of its steps, to a standing press none of it drawn: press 1
         jr nc,ppg               ; spawns mid-screen, as the arcade's does, while the explosion's job runs (it was missing
         sub 16                  ; 4-12 frames), press 0 while a grenade's waits for the V9938's page build. A grenade's
@@ -109,6 +111,36 @@ ppr2:
         ld (hl),0
         ld (ed_job),a
 ppr1:
+        pop iy
+        pop ix
+        ret
+pm_pree:                        ; (F7t3j) press 1 standing with none of it drawn while press 0's job runs with none of its
+        cp PM_JOB+8             ; bands on the pages yet (PM_CP bit 0) and no explosion's step held: press 0's job dropped,
+        ret nc                  ; press 1's first, as on the other machines (the FS-A1GT's 382-383: press 0's chained job,
+        ld a,(PMJ)              ; started just before press 1's spawn, kept it undrawn 2 frames). Dropped jobs leave press
+        or a                    ; 0's pages and state as they were. If press 1 takes no job, press 0's starts again and
+        ret nz                  ; is not dropped again before a job's end (PM_CP bit 1)
+        ld a,(PM_CP)
+        or a
+        ret nz
+        ld a,(PM_BMS)
+        or a
+        ret nz
+        call pm_first
+        or a
+        ret z
+        push ix
+        push iy
+        xor a
+        ld (ed_job),a
+        inc a
+        call pm_need
+        jr nz,ppe1
+        ld a,2
+        ld (PM_CP),a
+        xor a
+        call pm_need
+ppe1:
         pop iy
         pop ix
         ret
@@ -225,6 +257,8 @@ pob2:
 pms1:
         call pm_band            ; its first band (none: the state set at once)
         jp nc,pm_end0
+        ld hl,PM_CP             ; (F7t3j) none of its bands on the pages yet
+        res 0,(hl)
         ld a,PM_JOB
         ld (ed_job),a
         or a
@@ -438,6 +472,7 @@ pm_end0:
         ld (iy+3),l
         ld (iy+4),h
         xor a
+        ld (PM_CP),a            ; (F7t3j) a job's end: a press-0 job may be dropped again
         ret
 
 pm_next:                        ; the next phase
@@ -865,7 +900,10 @@ pov_nx:
         ret
 
 pm_cp1:                         ; 6: the scratch onto the V9938's page being built (none when its build is parked
-        ld a,(PMB+6)            ; before the band's lines: its bands to come copy them from the page shown)
+        ld a,(PM_CP)            ; before the band's lines: its bands to come copy them from the page shown; F7t3j: PM_CP
+        or 1                    ; bit 0, a band of the job on the pages, the job no longer dropped)
+        ld (PM_CP),a
+        ld a,(PMB+6)
         or a
         jr nz,pcp1x
         inc a
@@ -885,6 +923,9 @@ pm_nx2:
         call pm_next
         jp pm_one
 pm_cp0:                         ; 7: onto the page shown
+        ld a,(PM_CP)            ; (F7t3j)
+        or 1
+        ld (PM_CP),a
         ld a,(PMB+6)
         or a
         jr nz,pcp0x

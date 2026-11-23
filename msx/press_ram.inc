@@ -10,3 +10,5 @@ PMJ:       equ LF_RAM+14       ; C10Eh (lift slot 1; map 4 has one lift): the jo
 PM_BMS:    equ LF_RAM+51       ; C133h (F7t3e): the crates' explosion's job step a press's first job took ed_job from (0:
                                ;   none), bit 7 set once a band went into its cache (msx/pressvdp.asm pm_tick, pm_bmc,
                                ;   pm_bmr); between r_gh and the magnets' slots, cleared by x_lift_init
+PM_CP:     equ LF_RAM+119      ; C177h (F7t3j): bit 0 a band of the job on the pages, bit 1 a press-0 job not to drop
+                               ;   (msx/pressvdp.asm pm_pree); after LVD+20, before H_BLK; x_lift_init clears it
