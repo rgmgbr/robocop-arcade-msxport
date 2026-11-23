@@ -367,6 +367,11 @@ def main(argv: list[str]) -> int:
                     return 2
                 ffb, ffo = r8.read_bytes(), 0xC000
             FF_SH[:] = [ffb[ffa - ffo + ffs * k] for k in range(len(FF_ROWS))]
+            if "FF_JOB" in lab and ffb[lab["FF_JOB"] - ffo] and ram_b("cr_jk") != ffb[lab["FF_K"] - ffo] + 1:
+                # (F10b3) the fighters' job asked (FF_JOB) and no longer under way (cr_jk not theirs: no other
+                # job starts while it runs): it has ended, the pages show FF_MP; msx/far23.asm ff_pic copies
+                # FF_MP into FF_SH only at a later tick with no job under way (a4's failing pictures: F10b3)
+                FF_SH[:] = [ffb[lab["FF_MP"] - ffo + ffs * k] for k in range(len(FF_ROWS))]
         sol_cells = [(c[0], c[1], solid_tile(sol[0], c, sol_sh)) for c in sol[1]]
     stage = stage_indices(F["stage"], v9958, cr_drawn, sol_cells)
     cam = ram_w("cam_x")
