@@ -6807,3 +6807,25 @@ tool uses. The branch is f10d, at bd1b5da (in its clone; bundle build/archive/m2
   - the colours, and maybe a second green;
   - the boss in the game: the page-flip picture, the hits, the bar, the end;
   - the checks.
+
+**CR1 and INT9 MERGED (19499cd, 2026-11-23, the main thread).** The report is build/archive/m2/int/cr1.md; about 100
+tool uses.
+- **The cause of the crash (V):** o13_free (FAR17) called en_damage directly. en_damage's score and hop hooks map FAR6 at
+  A000h and leave it there.
+  - Its return ran FAR6's bytes at $B734, in the weapon 3 shot loop, which wrote RAM at random (st_map 8 from add_88 at
+    PC 5496h), and the machine fell into the BIOS.
+  - INT9's "vbl_count corrupt" was a misread: a byte read as a word.
+- **The fix (a1587ef):** `ld hl,en_damage / call fx_keep`, as FAR17's own header says. +3 B.
+- **Which ROMs crashed:**
+  - test125 (INT9's pair) crashed at every clamp escape or death;
+  - **test124 did not.** Its wrong return landed on a RET P that is always taken. The only trace is ST3_E left set,
+    with no effect found (I).
+- **The checks:**
+  - the course passes the clamps and kills the crane, on the cheat builds;
+  - the product passes the clamps;
+  - the clamp runs are exact on two machines;
+  - same logic on maps 1, 2, 4 and 5;
+  - the boots match ref_int9;
+  - make test: 152 OK.
+- **test125's candidate:** build/cr1/candidate, 8626537b… with its cheat twin 714faec3…. Its notes are being drafted
+  and checked by a workflow.
