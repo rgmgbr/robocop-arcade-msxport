@@ -1208,6 +1208,55 @@ ff_dir16:
         or c
         ld a,4
         jr z,fdr_k
+        ld a,b                  ; (F10b5) |dx| under 256: the quotient with an 8-bit remainder (exhaustively the old
+        or a                    ; division's k: SP/f10b5/k16)
+        jr nz,fdr_w
+        ld a,e
+        cp c
+        jr nc,fdr_h             ; (|dy| >= |dx|: Q >= 256, k 2 or more)
+        ld b,8                  ; Q < 256: its 8 bits from the remainder |dy|, inverted into L
+fdq1:
+        add a,a
+        jr c,fdq2
+        cp c
+        jr c,fdq3
+fdq2:
+        sub c
+        or a
+fdq3:
+        rl l
+        djnz fdq1
+        ld a,l
+        cpl                     ; A = Q
+        ld b,0
+        cp 50
+        jr c,fdq4
+        inc b
+        cp 171
+        jr c,fdq4
+        inc b
+fdq4:
+        ld a,b
+        jr fdr_k
+fdr_h:                          ; HL = Q (256 or more), the remainder in A
+        ld h,e
+        ld l,0
+        xor a
+        ld b,16
+fdh1:
+        add hl,hl
+        rla
+        jr c,fdh2
+        cp c
+        jr c,fdh3
+fdh2:
+        sub c
+        inc l
+fdh3:
+        djnz fdh1
+        ld a,2
+        jr fdr_383
+fdr_w:                          ; |dx| 256 or more: the long division
         ld h,e                  ; HL = |dy| x 256; Q = HL / BC
         ld l,0
         ld de,0
@@ -1234,6 +1283,7 @@ fdr3:
         call fdr_lt
         ld de,171
         call fdr_lt
+fdr_383:
         ld de,383
         call fdr_lt
         ld de,1287
