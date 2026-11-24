@@ -29,6 +29,7 @@ j_rb_step23: jp x_rb_step     ; (F10f4: msx/liftvdp.asm lv_step, ed_job RB_JOB) 
 j_rb_load23: jp x_rb_load     ; (F10f4: msx/pvload_far.asm x_w2pv19, every map's start) map 5: their pictures
 j_rf_hand23: jp x_rf_hand     ; (F10f4c: msx/b5rob.inc rf_hand, the fight's set-up's last step) the slab job stopped
 j_rf_load23: jp x_rf_load     ; (F10f4c: msx/b5rob.inc rf_load, a job's start) the robots' pictures into their homes
+j_rf_dfix23: jp x_rf_dfix     ; (RD5c: msx/boss5.asm b5_dfix, the job's step 3) item D's boxes in every union repaired
         endif
 
         include "ff_tab.inc"    ; (tools/mkrom.py ff_table: by map 2-7, the fighters' records)

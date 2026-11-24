@@ -1,6 +1,6 @@
 ; msx/rbf23.inc (F10f4c; included by msx/rbjob.inc in FAR23 under RBV): the parts of msx/b5rob.inc that FAR26 has no
 ; room for, called through fx_far (msx/equ.inc rf_hand23, rf_load23): the slab job's hand-over at the fight's set-up's last step,
-; and the robots' pictures uploaded into their homes at a job's start
+; and the robots' pictures uploaded into their homes at a job's start; (RD5c) item D's boxes repaired in every union
 ; --- (22, the set-up's last step; the slab job idle: ed_job 0) the slab job stopped, its pictures both pages' records
 x_rf_hand:
         ld a,1
@@ -183,3 +183,78 @@ rf_e23:                         ; HL -> records, A = a robot: IX -> its record (
         push hl
         pop ix
         ret
+
+; --- (RD5c; msx/boss5.asm b5_dfix, the job's step 3 after vf_sync) item D's boxes repaired in each union of the job,
+; rf_x ($2D's, then each robot's; x0 FFh none; x0, x1, y0, y1 inclusive, view lines): x_pv_fix with last_cmd an HMMM
+; of that union, the hidden page onto itself, never issued (the box's cache takes the new picture under the projectile,
+; and the projectile is drawn over it). b5_dfix repaired $2D's union only: a projectile's copy left out of the hidden
+; page (x_vf_hcopy) or restored over (step 4) in a robot's union stayed missing after the flip (the turbo R's three
+; glitches in m5j at 58.2, 59.9 and 60.2 s: build/archive/m2/f10/rd5c.md)
+x_rf_dfix:
+        ld hl,rf_x
+        ld b,RF_XN
+rdx1:
+        ld a,(hl)
+        cp 0FFh
+        jr z,rdx2
+        push bc
+        push hl
+        ld (last_cmd),a
+        ld (last_cmd+4),a
+        ld c,a
+        inc hl
+        ld a,(hl)
+        sub c
+        inc a
+        ld (last_cmd+8),a       ; its width (0: 256)
+        inc hl
+        ld c,(hl)
+        inc hl
+        ld a,(hl)
+        sub c
+        inc a
+        ld (last_cmd+10),a      ; its lines
+        ld a,c
+        add a,VIEW_Y            ; its first page line (B5_R23)
+        ld (last_cmd+2),a
+        ld (last_cmd+6),a
+        call rdx_go
+        pop hl
+        pop bc
+rdx2:
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        djnz rdx1
+        ret
+rdx_go:
+        ld a,(pv_due)           ; (none of D's boxes on the pages)
+        rla
+        ret nc
+        ld a,(d_page)           ; the hidden page (vf_hp)
+        xor 1
+        ld (last_cmd+3),a
+        ld (last_cmd+7),a
+        xor a
+        ld (last_cmd+1),a
+        ld (last_cmd+5),a
+        ld (last_cmd+9),a
+        ld (last_cmd+11),a
+        ld (last_cmd+12),a
+        ld (last_cmd+13),a
+        ld a,0D0h
+        ld (last_cmd+14),a
+        ld hl,(last_cmd+6)
+        ld (pv_dy0),hl
+        ld hl,pv_due
+        set 5,(hl)
+        ld a,(sh_8)
+        push af
+        ld hl,pv_fix4
+        call f4_keep
+        pop af
+        call map8
+        ld hl,pv_due
+        res 5,(hl)
+        jp vdp_wait

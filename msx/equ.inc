@@ -366,6 +366,7 @@ rb_step23: equ FAR_AT+33       ;   (F10f4, RBV 1) their drawing job's next comma
 rb_load23: equ FAR_AT+36       ;   their pictures into VRAM (msx/pvload_far.asm x_w2pv19, every map's start)
 rf_hand23: equ FAR_AT+39       ;   (F10f4c, RBV 1) map 5's fight: the slab job stopped at the set-up's last step
 rf_load23: equ FAR_AT+42       ;   (F10f4c, RBV 1) the dome robots' pictures into their homes (msx/rbf23.inc)
+rf_dfix23: equ FAR_AT+45       ;   (RD5c, RBV 1) item D's boxes repaired in every union of $2D's job (msx/rbf23.inc)
 RB_JOB:    equ 104             ; (F10f4) map 5's dome robots' job (ed_job 104: msx/rbjob.inc)
 RJ_WT:     equ MAPRAM+252      ; (F10f4c3, RBV) 1: the robots' job's last step declined in the pump (msx/rbjob.inc sbs_tile),
                                ;   so msx/bikevdp.asm x_bk_feed does not call it again at once (map 5 only: ed_job RB_JOB)
