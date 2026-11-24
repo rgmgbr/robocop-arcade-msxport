@@ -16,7 +16,7 @@ MAXSECONDS ?= 120
 IMG := $(BUILD)/arcade
 
 .PHONY: ending look67 look67robots look67props look67ending look67scenery set verify info snap map load scene profile frame stagepal bonus msxbonus mapinfo proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike mark rom lab lab6 dasm images seeds test clean film mame walk walk2
-.PHONY: ed25 boss5 missile26 m27magnet m27 m27pal m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27w3 m27drum m27van m27level m27rifle m27bpj
+.PHONY: ed25 boss5 missile26 m27magnet m27 m27pal m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27robot m27w2 m27w3 m27drum m27van m27level m27rifle m27bpj
 
 # A stage's joined play field for the MSX (tools/msxlevel.py; build/conv/stage<N>.til/.map/.pal/.png):
 # SCREEN 5 tiles, map and the joint palette (RoboCop at 1-7), in robocop2's formats.
@@ -80,6 +80,11 @@ m27bike: bike m27pal
 # taker.png (the arcade's and the MSX's pictures)
 m27taker: m27pal
 	$(VPYTHON) -I tools/msxtaker.py $(M27_IN)
+# (F10f3) The dome robots' VDP pictures (tools/msxrobot.py): robot<N>.bin (the blob RB<N>), .inc, .npz, .png under map N's
+# colours. Maps 5-7 give the same bytes (the arcade's object palettes and the shared entries are the same); the ROM
+# takes RB5 with RBV=1 only (a lab build: no drawing job yet, F10f4)
+m27robot: m27pal
+	$(VPYTHON) -I tools/msxrobot.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/stagepal5/frame_pal.bin $(BUILD)/mame/stagepal5/frame_palx.bin $(M27)/stage5.pal $(M27) 5
 # Weapon 2's shot as two sprites a direction (tools/msxw2.py, F5's b4c): w2_tab.inc (msx/solids.asm includes it),
 # w2_pv.inc (b4g: its ten pictures for item D as 4-bpp rows), w2.npz for the checks, w2.png (the arcade's pictures
 # beside the MSX's)
@@ -120,7 +125,7 @@ m27slab:
 # clamp.png; from map 3's palette dump and its scenery's palette
 m27clamp:
 	$(VPYTHON) -I tools/msxclamp.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/stagepal3/frame_pal.bin $(BUILD)/mame/stagepal3/frame_palx.bin $(M27)/stage3.pal $(M27)
-m27: m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27w2 m27w3 m27drum m27van m27lift m27rifle m27boss4 m27press m27magnet m27slab m27clamp m27crane
+m27: m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27robot m27w2 m27w3 m27drum m27van m27lift m27rifle m27boss4 m27press m27magnet m27slab m27clamp m27crane
 # LK67's look previews of maps 5-7 and the ending: pictures and reports in LOOK67, nothing the ROM reads. The robots of
 # maps 5-7 at their scales and with other maps' sets reused (tools/msxrobots.py), maps 6-7's cage, laser $18, missile
 # $26, kidnapper $27 and president $28 (tools/msxprops67.py), the ending's picture, skyline strip and credits
@@ -243,7 +248,7 @@ M27BLOBS = --m27 $(M27MAPS) --blobhi SPD=$(M27)/robocop_delta.bin --blobhi FL27=
 		--blobhi FL28=$(M27)/field8.bin --blobhi BM27=$(M27)/boom.bin --blobhi GN27=$(M27)/gren.bin \
 		--blobhi TK27=$(M27)/taker.bin --blobhi VAN27=$(M27)/van.bin \
 		--blobhi DF27=$(M27)/drum.bin --blobhi BK27=$(M27)/bike.bin --blobhi BS4=$(M27)/boss4.bin \
-		--blobhi CRN3=$(M27)/crane.bin
+		--blobhi CRN3=$(M27)/crane.bin $(if $(filter 1,$(RBV)),--blobhi RB5=$(M27)/robot5.bin)
 # each map's spawn list (tools/spawnlist.py: map 1's the blob SPN, the others' build/rom/spawn<N>.bin), one
 # recipe line a map (tools/labrom.sh reads them one by one); mkrom refuses a list in an older format
 define SPAWN_MAP

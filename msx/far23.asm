@@ -2124,6 +2124,11 @@ o1c_walk:
         ld de,-16
 o1cw1:
         add hl,de
+        ld a,h                  ; (F10f3: the arcade's ground block map has a 7th block past the picture, x 1792-2047,
+        cp 7                    ; block 01 as at x 256-511: the street, which the picture's 96 columns (to x 1791) lack;
+        jr nz,o1cw1a            ; the same cells, x - 1536 = H 1: the robots walked on to x 1909 in walk1. Past 2047: none)
+        ld h,1
+o1cw1a:
         ld de,(en_y)
         inc de
         call gnd_probe
