@@ -1061,6 +1061,11 @@ DBM_S0:    equ eb_tab+EB_N*EB_LEN
 DBM_S1:    equ DBM_S0+16
 DBM_S2:    equ tc_slot+368
 DBM_S3:    equ VF_DL+4*VF_DN+1
+; (BM3) each bomb's ball as sprites (msx/bud_far.asm bb_place, RBV 1, map 5): DBM_SP + k its flags (eb_tab +13's bits: 0
+; on the sprite plane, 1 left out, 2 tier 2; 3 the flight's pose, 7 EC), DBM_SY + k its sprite's y: the +12-+15 of
+; DBM_S0 and DBM_S1, which their DBM_LEN bytes leave free
+DBM_SP:    equ DBM_S0+12
+DBM_SY:    equ DBM_S1+12
         if (DBM_S1+DBM_LEN > bcnt) | (DBM_S2+DBM_LEN > tc_slot+384) | (DBM_S3+DBM_LEN > BITREV)
         error "msx/ram.inc: the bombs' slots meet bcnt, B5J or BITREV"
         endif

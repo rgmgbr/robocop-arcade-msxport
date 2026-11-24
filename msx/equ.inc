@@ -369,6 +369,8 @@ rf_load23: equ FAR_AT+42       ;   (F10f4c, RBV 1) the dome robots' pictures int
 rf_dfix23: equ FAR_AT+45       ;   (RD5c, RBV 1) item D's boxes repaired in every union of $2D's job (msx/rbf23.inc)
 dbm_new27: equ FAR_AT          ; msx/far27.asm's (FAR27_BANK, BM1, RBV 1 only: the Makefile adds the bank then), all
 dbm_upd27: equ FAR_AT+3        ;   through fx_far: robot_bomb (msx/far23.asm o1c_open), the bombs' ticks (msx/bullets.asm
+dbm_pat27: equ FAR_AT+9        ; (BM3) the bombs' ball's patterns into VRAM (the set-up: msx/sprinit_far.asm)
+BB_PAT:    equ 41              ; (BM3) the ball's sprite patterns 41-44 (pose 0 A, B, pose 1 A, B), free on map 5 (bm2.md 3)
 dbm_clr27: equ FAR_AT+6        ;   eb_update) and every bomb gone (proj_clear: msx/boss5.asm; the set-up: sprinit_far)
 DBM_T:     equ 20              ; (BM1, RBV 1) a bomb slot's +0 while it lives (the arcade's projectile type 4; BM1b: the
                                ; bombs' own slots, msx/ram.inc DBM_S0-DBM_S3; any other value is a free slot)

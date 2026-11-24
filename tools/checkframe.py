@@ -1486,7 +1486,7 @@ def main(argv: list[str]) -> int:
     # RoboCop, the other enemies (the slot up high in front of the street's); before it the enemies
     # first, then RoboCop, the bullets and the shots.
     # Drawn here back to front.
-    snotes = {'eb': '', 'en': '', 'mk': ''}
+    snotes = {'eb': '', 'en': '', 'mk': '', 'bb': ''}
     base = ram_w("cam_x") if v9958 else ram_w("d_base")
     adj = 0 if v9958 else ((regs[18] & 15) ^ 7) - 7
 
@@ -1703,6 +1703,49 @@ def main(argv: list[str]) -> int:
 
         snotes['eb'] = eb_note
 
+    def draw_balls(tier=None):
+        # (BM3, RBV 1) the dome robots' bombs' balls on map 5 (msx/bud_far.asm bb_place): each one the engine keeps
+        # (DBM_SP + k: bit 0 on the sprite plane, bit 1 left out, bit 2 tier 2, bit 3 the pose, bit 7 EC) as two
+        # sprites, A then B with CC (bomb5.npz's b<pose>: the look the VDP shows), after the bullets' rows of its tier,
+        # in dbm_sl's order (DBM_S0-DBM_S3: the first in front); its box at (x + BB_DX0, y + BB_DY0), the slots' x and y
+        # from the dump's .ramc (C000h-DFFFh: DBM_S2 and DBM_S3 lie there)
+        if "DBM_SP" not in lab or "BB_DX0" not in lab or ram_b("st_map") != 5:
+            return
+        rc = Path(prefix + ".ramc")
+        if not rc.exists():
+            snotes['bb'] = ", balls: NOT graded (.ramc missing)"
+            return
+        rcb = rc.read_bytes()
+        mem = lambda a: ram[a - 0xE000] if a >= 0xE000 else rcb[a - 0xC000]
+        memw = lambda a: mem(a) | mem(a + 1) << 8
+        bz = np.load(Path(F["gren"]).parent / "bomb5.npz")
+        sx16 = lambda v: v - 65536 if v >= 32768 else v
+        sxl = lambda v: v - (1 << 32) if v >= 1 << 31 else sx16(v)     # (the labels hold 32-bit negatives)
+        dx0, dy0 = sxl(lab["BB_DX0"]), sxl(lab["BB_DY0"])
+        drawn = 0
+        slots = [lab[f"DBM_S{k}"] for k in range(4)]
+        for k in reversed(range(4)):
+            fl = mem(lab["DBM_SP"] + k)
+            if fl & 3 != 1:
+                continue
+            if tier is not None and bool(fl & 4) != (tier == 2):
+                continue
+            look = bz[f"b{(fl >> 3) & 1}"]
+            bx = sx16((memw(slots[k] + 3) + dx0 - lab["WORLD_X0"] - ram_w("spr_base")) & 0xFFFF)
+            by = memw(slots[k] + 6) - 256 + dy0 - 1
+            if by & 255 == 216:
+                by -= 1
+            for v in range(16):
+                for u in range(16):
+                    c = look[v, u]
+                    sx, sy = bx + adj + u, by + 1 - VIEW_Y + v
+                    if c and x_lo <= sx < x_hi and 0 <= sy < h:
+                        exp_idx[sy, sx] = c
+                        valid[sy, sx] = True
+            drawn += 1
+        if drawn:
+            snotes['bb'] = snotes.get('bb', '') + f", {drawn} ball{'s' if drawn > 1 else ''}"
+
     front = np.zeros((h, 256), bool)        # (F5's b5) the pieces' opaque pixels on the screen
     fpath = F["stage"].with_suffix(".pieces")
     if "SDR_PC" in lab and fpath.exists() and not os.environ.get("CHECKFRAME_NOPIECES"):
@@ -1836,21 +1879,21 @@ def main(argv: list[str]) -> int:
     if force in ("old", "arcade", "flat", "notier", "behind"):  # dumps must fail; flat: the arcade's without list
         arcade_order = force != "old"               # 4 on top; notier: the arcade's, every projectile in front;
         tiers = tiers and force not in ("old", "flat", "notier")    # behind: the tiers', tier 1 behind as tier 2)
-    order = ((draw_marker,), (draw_enemies, False), (draw_robo,), (draw_bullets,), (draw_shots,), (draw_enemies, True)) \
-        if arcade_order else ((draw_shots,), (draw_bullets,), (draw_robo,), (draw_enemies,))
+    order = ((draw_marker,), (draw_enemies, False), (draw_robo,), (draw_balls,), (draw_bullets,), (draw_shots,), (draw_enemies, True)) \
+        if arcade_order else ((draw_shots,), (draw_balls,), (draw_bullets,), (draw_robo,), (draw_enemies,))
     if tiers:                                       # back to front: the marker, tier 2 (behind the characters),
-        order = ((draw_marker,), (draw_bullets, 2), (draw_shots, 2), (draw_robo, 'tip'), (draw_enemies, False),
-                 (draw_robo, 'rest'), (draw_bullets, 1), (draw_shots, 1), (draw_enemies, True))  # the enemies, him, tier 1, list 4
+        order = ((draw_marker,), (draw_balls, 2), (draw_bullets, 2), (draw_shots, 2), (draw_robo, 'tip'), (draw_enemies, False),
+                 (draw_robo, 'rest'), (draw_balls, 1), (draw_bullets, 1), (draw_shots, 1), (draw_enemies, True))  # the enemies, him, tier 1, list 4
     if tiers and force == "behind":
-        order = ((draw_marker,), (draw_bullets, 2), (draw_shots, 2), (draw_bullets, 1), (draw_shots, 1),
+        order = ((draw_marker,), (draw_balls, 2), (draw_bullets, 2), (draw_shots, 2), (draw_balls, 1), (draw_bullets, 1), (draw_shots, 1),
                  (draw_enemies, False), (draw_robo,), (draw_enemies, True))
     if force == "flat":
-        order = ((draw_marker,), (draw_enemies,), (draw_robo,), (draw_bullets,), (draw_shots,))
+        order = ((draw_marker,), (draw_enemies,), (draw_robo,), (draw_balls,), (draw_bullets,), (draw_shots,))
     if os.environ.get("CHECKFRAME_NOMARK"):         # (a negative control: the marker left out of the model)
         order = tuple(o for o in order if o[0] is not draw_marker)
     for draw, *arg in order:
         draw(*arg)
-    eb_note, enemy_note = snotes['eb'], snotes['en'] + snotes['mk'] + tip_note
+    eb_note, enemy_note = snotes['eb'] + snotes['bb'], snotes['en'] + snotes['mk'] + tip_note
     if lab["TAGSPR"]:                    # (a test build's tag drawn with sprites: its box left out)
         x0, y0, x1, y1 = TAG_BOX
         valid[y0:y1, x0:x1] = False

@@ -9,6 +9,7 @@
 j_dbm_new27:  jp dbm_new       ; (msx/far23.asm o1c_open, the working block's robot) robot_bomb and sound $14
 j_dbm_upd27:  jp dbm_upd       ; (msx/bullets.asm eb_update) every live bomb's tick (map 5)
 j_dbm_clr27:  jp dbm_clr       ; (proj_clear: msx/boss5.asm; the set-up: msx/sprinit_far.asm) every bomb gone (map 5)
+j_dbm_pat27:  jp dbm_pat       ; (BM3; msx/sprinit_far.asm, the set-up) the ball's patterns into VRAM (map 5)
 
 ; --- (BM1) the dome robots' bomb, the arcade's projectile type 4 (REA: robot_bomb $12598, bomb_tick $12886,
 ; bomb_fly $1293A, bomb_explode $129EA, proj_hit_robo $5B78; its model is tools/bomb1c.py, exact on walk1). It lives
@@ -117,6 +118,33 @@ dbm_c1:
         xor a
         ld (de),a
         djnz dbm_c1
+        ret
+
+dbm_pat:                        ; (BM3; the set-up, msx/sprinit_far.asm) map 5: the ball's four patterns (the blob BMB,
+        ld a,(st_map)           ; tools/msxbomb.py: pose 0's A and B, pose 1's) into sprite patterns BB_PAT-BB_PAT+3 of
+        cp 5                    ; both sets (1F000h set 0, 1E000h set 1, as msx/sprinit_far.asm puts the bullets')
+        ret nz
+        ld a,(sh_8)
+        push af
+        ld a,BMB_BANK
+        call map8
+        ld hl,03000h+BB_PAT*32
+        call dbp1
+        ld hl,02000h+BB_PAT*32
+        call dbp1
+        pop af
+        jp map8
+dbp1:
+        ld a,7
+        call vram_ati
+        ld hl,08000h             ; (the blob's start: its patterns)
+        ld b,8
+dbp2:
+        push bc
+        ld c,VDP_DATA
+        call outi16
+        pop bc
+        djnz dbp2
         ret
 
 dbm_sl:                         ; the bombs' own slots (msx/ram.inc)
