@@ -21,6 +21,11 @@ j_ff_job23: jp x_ff_job         ; (F10b4: msx/solids.asm sdf_go, through fx_far)
 j_sh01_23: jp x_sh01           ; (F10c: msx/obj01.asm o1_shoot) type $01's shot
 j_sh02_23: jp x_sh02           ; (F10c: msx/enemies.asm gm_shoot) the gunman's shot
 j_m5q23:   jp x_m5q            ; (F10c2: msx/far10.asm x_q_turn10, M5_CAP 2) a trooper into the street slot
+        if RBV
+j_rb_new23: jp x_rb_new        ; (F10f2: msx/far6.asm x_ty_queue, queue 4) a dome robot's record into a free block
+j_rb_tick23: jp x_rb_tick      ; (msx/drumvdp.asm bk_tick_d, map 5) the robots' ticks in their blocks
+j_o1c23:   jp x_o1c            ; (msx/far6.asm tr_1c's o1c_tick) a robot's tick, in the working block
+        endif
 
         include "ff_tab.inc"    ; (tools/mkrom.py ff_table: by map 2-7, the fighters' records)
 
@@ -368,6 +373,9 @@ ffm_no:
         ret
 
 x_ff_init:                      ; (x_sd_init's end, the solids set up) each fighter not spawned, its picture state
+        if RBV
+        call rb_init            ; (F10f2) map 5: the dome robots' blocks free
+        endif
         call ff_map             ; the arcade's first frame (the turret's 1: drawn from its spawn, off the view's right
         ret z                   ; edge; the spike's 0: hidden), on the pages and in the map's words; the solid of
         ld b,(hl)               ; kind 5 found
@@ -1872,3 +1880,463 @@ x_m5q:                          ; carry: A = the record taken out of the up-high
         ld a,b
         scf
         ret
+
+        if RBV
+; --- (F10f2) map 5's dome robots ($1C, obj_1c $12400; build/archive/m2/f10/f10f.md 1 and 4.1; tools/robot1c.py is
+; the model): map 3's slabs' pattern (msx/far17.asm x_sb_new, x_sb_tick). The spawner's record (msx/far6.asm
+; x_ty_queue, queue 4) goes into a free block of RB_BLK (en_type to en_land; its en_on in RB_ON, so that the field
+; slots' loop never sees one). Each tick (msx/drumvdp.asm bk_tick_d, map 5, after en_update) each live block runs
+; through the fixed code's en_step in the working block (saved in RB_SAV and put back), with cur_slot 7: the fixed
+; fighters' bit in sh_hit (build/archive/m2/f10/f10f2.md: the ninth bit). Its tick, x_o1c (through msx/far6.asm
+; tr_1c's o1c_tick), plays obj_1c's states on the block's fields:
+;   en_act the state (+$38: 0 init, 2 open, 3 walk, 4 dead, 5 flame, 6 close), en_ph +$1C, en_anim +$1D, en_f1e the
+;   flame's pose (+$1F), en_fire +$21, en_svx the random's seed (+$3C), en_ticks the walk's count (+$3E, 16-127),
+;   en_burst the bombs left (+$40), en_frame the pose + 1 (+$12), en_face bit 0 the facing (+$19 bit 0, 1 left),
+;   en_nshot the wall (+$2D: msx/far6.asm tm_wall, TF_WALL), en_vx the speed (+$A, +-2.0).
+; RoboCop's x (rx) and the camera (cam_x + 256, the arcade's) are read as the arcade reads them; the even logic frame
+; ($FF800A bit 0) is RB_TK's bit 0, a count of map 5's ticks (its phase is the port's own). No bombs yet (F10f5), no
+; pictures (F10f3): the robots are not drawn.
+; RAM (map 5 has no lifts: the lifts' slots LF_RAM + 0-97 are free, as map 3's slabs use them; maps 6-7 keep up to 8
+; robots alive: their RAM is still to be found): RB_N blocks; the save in map 5's row table's unused tail.
+RB_N:      equ 2                ; the blocks (walk1: two alive at once on map 5)
+RB_BLK:    equ LF_RAM           ; RB_N x (SL_LEN - 1): en_type to en_land
+RB_ON:     equ RB_BLK+RB_N*(SL_LEN-1)  ; RB_N: each block's en_on (0: free)
+RB_TK:     equ RB_ON+RB_N       ; the ticks on map 5 (bit 0: the arcade's $FF800A's)
+RB_SAV:    equ MAPRAM+32        ; SL_LEN: the working block while the blocks run
+RB_M:      equ 0774Bh           ; robot_random's modulus
+        if RB_TK+1 > LVD
+        error "msx/far23.asm: the robots' RAM reaches LVD"
+        endif
+
+rb_init:                        ; (x_ff_init, a map's start) map 5: every block free, the count 0
+        ld a,(st_map)
+        cp 5
+        ret nz
+        ld hl,RB_ON
+        ld b,RB_N+1
+        xor a
+rbi1:
+        ld (hl),a
+        inc hl
+        djnz rbi1
+        ret
+
+rb_on:                          ; A = a block: HL -> its en_on (DE spent)
+        ld e,a
+        ld d,0
+        ld hl,RB_ON
+        add hl,de
+        ret
+
+rb_blk:                         ; A = a block: HL -> its en_type (A, DE spent)
+        ld hl,RB_BLK
+        ld de,SL_LEN-1
+        or a
+        ret z
+rbb1:
+        add hl,de
+        dec a
+        jr nz,rbb1
+        ret
+
+; --- a robot's record (the spawner: sp_idx its index + 1, IX -> its record, the working block free): spawned into a
+; free block (none free: passed over), in state 0 (robot_init at its first tick)
+x_rb_new:
+        push ix
+        push iy
+        ld b,0
+rbn1:
+        ld a,b
+        call rb_on
+        ld a,(hl)
+        or a
+        jr z,rbn2
+        inc b
+        ld a,b
+        cp RB_N
+        jr c,rbn1
+        jr rbn_out
+rbn2:
+        push bc
+        ld a,(sp_idx)
+        dec a
+        ld hl,en_spawn
+        call fx_keep
+        xor a
+        ld (en_act),a
+        pop bc
+        push bc
+        ld a,b
+        call rb_blk
+        ex de,hl
+        ld hl,en_type
+        ld bc,SL_LEN-1
+        ldir
+        pop bc
+        ld a,b
+        call rb_on
+        ld a,(en_on)
+        ld (hl),a
+        xor a                   ; (the working block free again)
+        ld (en_on),a
+rbn_out:
+        pop iy
+        pop ix
+        ret
+
+; --- each tick (bk_tick_d, map 5): each live block's step in the working block (x_sb_tick's way)
+x_rb_tick:
+        ld hl,RB_TK
+        inc (hl)
+        ld hl,RB_ON
+        ld b,RB_N
+        xor a
+rbt0:
+        or (hl)
+        inc hl
+        djnz rbt0
+        or a
+        ret z
+        push ix
+        push iy
+        ld hl,en_on
+        ld de,RB_SAV
+        ld bc,SL_LEN
+        ldir
+        ld a,(cur_slot)
+        push af
+        xor a
+rbt1:
+        push af
+        call rb_on
+        ld a,(hl)
+        or a
+        jr z,rbt3
+        ld (en_on),a
+        pop af
+        push af
+        call rb_blk
+        ld de,en_type
+        ld bc,SL_LEN-1
+        ldir
+        ld a,7                  ; (sh_hit's bit 7, the fixed fighters': f10f2.md)
+        ld (cur_slot),a
+        ld a,(en_flash)         ; a hit's flash ticks
+        or a
+        jr z,rbt2
+        dec a
+        ld (en_flash),a
+rbt2:
+        xor a
+        ld (en_close),a
+        call en_wait            ; (while he draws his gun: none runs, as task_19)
+        jr nz,rbt2a
+        xor a
+        ld (en_hid),a
+        ld hl,en_step
+        call fx_keep
+rbt2a:
+        ld a,(en_close)         ; (his punch's reach: the next tick's close_any)
+        ld hl,gr_close
+        or (hl)
+        ld (hl),a
+        pop af
+        push af
+        call rb_blk
+        ex de,hl
+        ld hl,en_type
+        ld bc,SL_LEN-1
+        ldir
+        pop af
+        push af
+        call rb_on
+        ld a,(en_on)
+        ld (hl),a
+rbt3:
+        pop af
+        inc a
+        cp RB_N
+        jr c,rbt1
+        pop af
+        ld (cur_slot),a
+        ld hl,RB_SAV
+        ld de,en_on
+        ld bc,SL_LEN
+        ldir
+        pop iy
+        pop ix
+        ret
+
+; --- obj_1c $12400, a tick (o1c_tick: en_step's type tick; the robot in the working block): dying (+$16) state 4,
+; nothing (hidden while td_08's explosion shows); else robot_states $12446 by +$38, then robot_random
+x_o1c:
+        ld a,(en_dead)
+        or a
+        jr z,o1c0
+        ld a,4
+        ld (en_act),a
+        ld a,1
+        ld (en_hid),a
+        ret
+o1c0:
+        ld a,(en_act)
+        cp 3
+        jr z,o1c_walk
+        cp 2
+        jp z,o1c_open
+        cp 5
+        jp z,o1c_flame
+        cp 6
+        jp z,o1c_close
+        or a
+        ret nz
+; 0 robot_init $12462: facing RoboCop's side (left when his x is below its x), +$3E 96, +$3C $205, state 3
+        ld hl,(rx)
+        ld de,(en_x)
+        or a
+        sbc hl,de
+        ld a,0
+        rla
+        ld (en_face),a
+        ld a,96
+        ld (en_ticks),a
+        ld hl,00205h
+        ld (en_svx),hl
+        ld a,3
+        ld (en_act),a
+        ld a,1                  ; (the pose 0)
+        ld (en_frame),a
+        ld hl,0
+        ld (en_vx),hl
+        jp o1c_fin
+; 3 robot_walk $12708: turned at a wall (+$2D) or where no ground lies 16 px ahead (y + 1); +-2.0; +$3E - 2: at 0
+; (or below 2 before) it opens; else on an even logic frame the pose toggles 0/1 ($127CE) and robot_face_in ($124A4)
+; faces it into the view
+o1c_walk:
+        ld a,(en_nshot)
+        or a
+        jr nz,o1cw_t
+        ld hl,(en_x)
+        ld de,16
+        ld a,(en_face)
+        rra
+        jr nc,o1cw1
+        ld de,-16
+o1cw1:
+        add hl,de
+        ld de,(en_y)
+        inc de
+        call gnd_probe
+        or a
+        jr nz,o1cw2
+o1cw_t:
+        xor a
+        ld (en_nshot),a
+        ld a,(en_face)
+        xor 1
+        ld (en_face),a
+o1cw2:
+        ld hl,00200h
+        ld a,(en_face)
+        rra
+        jr nc,o1cw3
+        ld hl,-00200h
+o1cw3:
+        ld (en_vx),hl
+        ld a,(en_ticks)
+        ld b,a
+        sub 2
+        ld (en_ticks),a
+        jr z,o1cw_o
+        ld a,b
+        cp 2
+        jr c,o1cw_o
+        ld a,(RB_TK)
+        rra
+        jr c,o1c_fin            ; (an odd logic frame)
+        ld a,(en_frame)         ; the pose 0/1
+        xor 3
+        ld (en_frame),a
+        ld hl,(cam_x)           ; left past the camera + 240, right before the camera + 16 (the camera: cam_x + 256)
+        ld de,256+240
+        add hl,de
+        ld de,(en_x)
+        or a
+        sbc hl,de
+        jr nc,o1cw4
+        ld a,1
+        ld (en_face),a
+        jr o1c_fin
+o1cw4:
+        ld hl,(cam_x)
+        ld de,256+16
+        add hl,de
+        ex de,hl
+        ld hl,(en_x)
+        or a
+        sbc hl,de
+        jr nc,o1c_fin
+        xor a
+        ld (en_face),a
+        jr o1c_fin
+o1cw_o:
+        ld a,2                  ; state 2: +$40 1, +$1C 0, +$1D 3, vx 0
+        ld (en_act),a
+        ld a,1
+        ld (en_burst),a
+        ld a,3
+        ld (en_anim),a
+        xor a
+        ld (en_ph),a
+        ld h,a
+        ld l,a
+        ld (en_vx),hl
+; robot_random $124D6, every tick but in state 4: +$3C = $774B mod ((+$3C x $403) mod $774B)
+o1c_fin:
+        ld hl,(en_svx)
+        ld b,h
+        ld c,l
+        ld a,10
+o1cr1:
+        add hl,hl
+        call o1c_red
+        dec a
+        jr nz,o1cr1
+        ld a,3
+o1cr2:
+        add hl,bc
+        call o1c_red
+        dec a
+        jr nz,o1cr2
+        ld a,h
+        or l
+        ret z                   ; (0: the seed kept; the 68000 would take its divide-by-zero trap: not modelled)
+        ex de,hl
+        ld hl,0
+        ld bc,RB_M
+        ld a,16
+o1cr3:
+        sla c
+        rl b
+        adc hl,hl
+        or a
+        sbc hl,de
+        jr nc,o1cr4
+        add hl,de
+o1cr4:
+        dec a
+        jr nz,o1cr3
+        ld (en_svx),hl
+        ret
+o1c_red:                        ; HL below 2 x RB_M: HL mod RB_M (DE spent)
+        ld de,RB_M
+        or a
+        sbc hl,de
+        ret nc
+        add hl,de
+        ret
+; 2 robot_open $1251E: a step every 3 ticks through robot_open_poses; past the eighth, state 5 (robot_bomb and sound
+; $14: F10f5), the pose kept
+o1c_open:
+        ld hl,en_anim
+        dec (hl)
+        jr nz,o1co1
+        ld (hl),3
+        ld hl,en_ph
+        inc (hl)
+        ld a,(hl)
+        cp 8
+        jr c,o1co1
+        ld (hl),7
+        ld a,5                  ; +$1D 2, +$1C 7, +$1F 0, +$21 0
+        ld (en_act),a
+        ld a,2
+        ld (en_anim),a
+        xor a
+        ld (en_f1e),a
+        ld (en_fire),a
+        jp o1c_fin
+o1co1:
+        ld a,(en_ph)
+        call o1c_pose
+        jp o1c_fin
+; 5 robot_flame $12618: +$21 up every 2 ticks; the flame's pose 9 + +$21 while below 4, then state 6
+o1c_flame:
+        ld hl,en_anim
+        dec (hl)
+        jr nz,o1cf1
+        ld (hl),2
+        ld hl,en_fire
+        inc (hl)
+o1cf1:
+        ld a,(en_fire)
+        cp 4
+        jr nc,o1cf2
+        add a,9
+        ld (en_f1e),a
+        jp o1c_fin
+o1cf2:
+        ld a,6
+        ld (en_act),a
+        ld a,3
+        ld (en_anim),a
+        xor a
+        ld (en_f1e),a
+        ld (en_fire),a
+        jp o1c_fin
+; 6 robot_close $12666: the opening backwards; at its end the second bomb's opening (+$40 was 1), else the walk:
+; +$3E the random's low 7 bits (16 at least), the facing its bit 2
+o1c_close:
+        ld hl,en_anim
+        dec (hl)
+        jr nz,o1cc2
+        ld (hl),3
+        ld hl,en_ph
+        ld a,(hl)
+        dec (hl)
+        or a
+        jr nz,o1cc2
+        ld (hl),a               ; (+$1C 0)
+        inc a                   ; (the pose 0)
+        ld (en_frame),a
+        ld hl,en_burst
+        ld a,(hl)
+        dec (hl)
+        or a
+        jr z,o1cc1
+        ld a,2                  ; open again, +$1D 3
+        ld (en_act),a
+        jp o1c_fin
+o1cc1:
+        ld a,(en_svx)
+        and 07Fh
+        cp 16
+        jr nc,o1cc1a
+        ld a,16
+o1cc1a:
+        ld (en_ticks),a
+        and 4
+        rrca
+        rrca
+        ld (en_face),a
+        ld a,3
+        ld (en_act),a
+        xor a
+        ld (en_anim),a
+        jp o1c_fin
+o1cc2:
+        ld a,(en_ph)
+        call o1c_pose
+        jp o1c_fin
+o1c_pose:                       ; A = +$1C: the pose robot_open_poses[A] ($12588) as en_frame
+        ld e,a
+        ld d,0
+        ld hl,o1c_op
+        add hl,de
+        ld a,(hl)
+        inc a
+        ld (en_frame),a
+        ret
+o1c_op:
+        db 2, 3, 4, 5, 6, 7, 7, 8
+        endif

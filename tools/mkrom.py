@@ -124,7 +124,7 @@ def crates_inc(prefix: Path, out: Path, ground=None) -> None:
 ZERO_OK = {"CP_CAB", "CAB_B",                         # (F8c: msx/crane.asm, tools/msxcrane.py: its first piece, its box's bottom)
            "VP_BODY", "VP_BODY1", "TAGSPR", "B4P_BODY_0",          # the labels whose value 0 is meant (the check after the assembly)
     "AN_B0_38", "AN_COL", "AN_R0", "DR_ON", "FV_LO", "HC_BLANK", "HUD_P5", "HUD_POW_X", "RSPR0", "SPR0", "TAG",
-    "CHEAT", "INVULN", "LAB", "M5_CAP", "SO_TYPE", "DFL_ON", "DF_R0", "DF_C0F", "PCK_R",
+    "CHEAT", "INVULN", "LAB", "M5_CAP", "RBV", "SO_TYPE", "DFL_ON", "DF_R0", "DF_C0F", "PCK_R",
     "VS_H1Y",                                          # (b6h: the riders' strip's first home, line 0: tools/msxvan.py)
     "BN_BG", "GUN0_X",                                 # (F6: the bonus's screen first in its blob, the gun's atlas x)
     "STZ_0", "BPZ_0", "ENZ_0", "BN_TAB", "BN_BOX",     # (R6, tools/zxpics.py: a packed blob's first stream; BON's tables
@@ -556,6 +556,12 @@ def main(argv: list[str]) -> int:
         return 2                                # at a time (the up-high slot)
     if m5cap != 2:
         print(f"M5_CAP {m5cap}: map 5's troopers {'none' if m5cap == 0 else 'one at a time'} (a lab build)", file=sys.stderr)
+    rbv = int(os.environ.get("RBV", "0"))       # (F10f2) map 5's dome robots $1C (msx/far23.asm x_o1c): 0 the
+    if rbv not in (0, 1):                       # product's; 1 their logic in lab builds (no pictures yet, F10f3)
+        print("RBV must be 0 or 1", file=sys.stderr)
+        return 2
+    if rbv:
+        print("RBV 1: map 5's dome robots' logic, not drawn (a lab build)", file=sys.stderr)
     tuning = {"DAMAGE_X": 1, "ENERGY": 40}      # RoboCop's losses x DAMAGE_X; his energy a life (the
     for opt, name in (("--damage", "DAMAGE_X"), ("--energy", "ENERGY")):    # arcade's own: 1, 40)
         if opt in argv:
@@ -1032,6 +1038,7 @@ def main(argv: list[str]) -> int:
         f"INVULN:     equ {cheat['INVULN']}",
         f"LAB:        equ {lab}",
         f"M5_CAP:     equ {m5cap}",
+        f"RBV:        equ {rbv}",
         f"CAD_MAX:    equ {cad[0]}",
         f"CAD_ADAPT:  equ {cad[1]}",
         f"CAD_DOWN:   equ {cad[2]}",
