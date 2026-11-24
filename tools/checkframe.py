@@ -324,6 +324,8 @@ def main(argv: list[str]) -> int:
     pal = [int(v) for v in Path(prefix + ".pal").read_text().split()]
     ram = Path(prefix + ".ram").read_bytes()
     lab = labels(Path(argv[2]))
+    far23 = Path(argv[2]).with_name(Path(argv[2]).stem + ".far23.labels")    # (F10f3) FAR23's labels: map 5's robots' blocks
+    labf = labels(far23) if far23.exists() else {}
     miss = [n for n in REQUIRED + (("st_map",) if auto else ()) if n not in lab]
     if miss:                                    # (a part of the check would be switched off: none is)
         print(f"{prefix}: the check cannot judge: the labels have no {', '.join(miss)}")
@@ -690,6 +692,15 @@ def main(argv: list[str]) -> int:
         if rdq3.read_bytes()[lab["ED_PH"] - 0xD000 + 6] == 96:
             lv = lab["LVD"] - 0xC100
             df_busy.append((rc[lv] | rc[lv + 1] << 8, ring_line(rc[lv + 2]), rc[lv + 3], rc[lv + 4]))
+    rbz = Path(F["gren"]).parent / "robot5.npz"
+    if rbz.exists() and rcq.exists() and "st_map" in lab and ram_b("st_map") == 5 and {"RB_BLK", "RB_ON", "RB_TK"} <= set(labf) \
+            and ("RB_DRAW" in labf or os.environ.get("CHECKFRAME_ROBOTS")):
+        # (F10f3) map 5's dome robots (msx/far23.asm, RBV=1): each live block (RB_BLK + 40 k in the dump's .ramc) shows
+        # tools/msxrobot.py's picture of its pose (en_frame - 1) at its x and y, then its flame (en_f1e 9-12) over it,
+        # over the tiles and behind the sprites, as draw_1c draws them (a dying robot not drawn: I). The model is idle
+        # until the build draws them (F10f4 defines RB_DRAW in its labels), CHECKFRAME_ROBOTS=1 forces it
+        import msxrobot  # noqa: E402
+        stage = msxrobot.compose(stage, np.load(rbz), msxrobot.blocks(rcq.read_bytes(), {**lab, **labf}), WORLD_X0, 256)
     lfz = Path(F["gren"]).parent / "lift.npz"
     if lfz.exists() and rcq.exists() and rdq3.exists() and "LVD" in lab and "LF_RAM" in lab and "lf_n" in lab \
             and ram_b("lf_n"):
