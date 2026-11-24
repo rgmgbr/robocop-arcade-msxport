@@ -133,11 +133,13 @@ for one meter reading a day to recalibrate.
    - **Done since:**
      - the clean-window drawer for the walk (RD1-RD3b);
      - the fight's fixes (RD5a-RD5c);
-     - with RBV 1, every picture exact on the Expert, the HB-F1XDJ and the turbo R.
-   - **Open:**
-     - the bombs: the user chooses the look first (BOMB1's preview);
-     - the MSX2's pace with robots (Expert 169 against 77 ms a tick) waits for the speed stage;
-     - in the fight, the robots follow $2D's flip cadence.
+     - the bombs' logic (BM1-BM2), the ball (BM3), and the burst in the walk and the fight (BM3b-BM3e);
+     - tools/ramlint.py in make test.
+     - With RBV 1, every picture is exact on the HB-F1XDJ and the turbo R, and on the Expert but for 4 dumps.
+   - **Open (BM3f found the causes; BM3g fixes them):**
+     - the sprite table's 32-row cut in msx/swfar.asm's split fallback, which is shared code;
+     - a VDP bullet under a robot's box;
+     - a solid's 13-tick lag.
    - **Then:** RBV 1, and a test build.
    - See FULL_PORT_PLAN's F10f entries.
 3. **M6a5,** then map 6's other types (M6b), behind M6_ON until map 6 is whole.

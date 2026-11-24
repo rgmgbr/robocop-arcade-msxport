@@ -8094,3 +8094,18 @@ main is b6804b7. The report is build/archive/m2/f10/bm3e.md.
 - **At RBV 0** the ROM is main's byte for byte (V).
 - **The spend:** BM3d 3.5 W, BM3e 3.4 W. The robots with the bombs so far: about 75 W.
 - **Next, BM3f:** the Expert's 4 dumps, then RBV 1.
+
+### BM3f: the Expert's last four dumps traced, not yet fixed (2026-11-24)
+The report is build/archive/m2/f10/bm3f.md. No code changed. RBV stays 0.
+- **Three faults, all in the game's code (V for the first; I for the others):**
+  1. **96.2 and 96.5 s, the sprite table overflows:** 40 rows (the robots' bombs among the shots) go into one table of
+     32.
+     - The split's fallback in msx/swfar.asm 646-653 ("a table over 32: never") drops the split without cutting to 32.
+     - The colour rows of indices 38-41 then overwrite attribute entries 24-31 (a port-99h trace shows it).
+     - **The fix:** make the 32-row cut on that path. It is shared code, so the RBV 0 ROM changes and needs the gate.
+  2. **93.8 s:** a VDP-drawn bullet loses the two lines that fall inside a dome robot's box. Most likely the robot's copy
+     onto the page shown draws over it.
+  3. **79.5 s:** a solid's redraw lags 13 ticks while the robots' job is idle. Not traced.
+- **The pace on the Expert with RBV 1:** 7.5 ticks a second over 60-95 s, and 8.5 over 96-100 s.
+- **The spend:** about 2.5 W.
+- **Next, BM3g:** these three fixes, then RBV 1.
