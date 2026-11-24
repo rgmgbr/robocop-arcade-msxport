@@ -97,17 +97,17 @@ PAIRS = [(p, q) for p in range(1, 8) for q in range(p + 1, 8)]
 WIDE_PAIRS = [(p, q) for p in range(1, 16) for q in range(p + 1, 16)]
 GUN_TORSOS = (0x00, 0x01, 0x02, 0x03, 0x04)     # their flash: frame + 5
 SHOTS = [(0x15E, False), (0x15E, True), (0x15F, False), (0x160, False), (0x160, True)]
-# His shot across ($15E and its mirror), drawn by hand: the user's choice B (2026-11-17, from
-# build/msx/ROBOCOP_ARCADE_shot_preview.png; "os sprites dos tiros do robocop na horizontal parecem salsichas
-# voando"). The arcade's shot is 3 rows of 15 px whose colour runs along it: a near-black red tail (pens 2, 3),
-# red, orange, a white head. A sprite has one colour a line, so the line-by-line match made it a flat bar (map 1:
-# brown, brown, red). Instead: rows 7 and 9 red, with two sparks behind; row 8 a light core from the body's
-# middle out to the tip, two pixels ahead of the red; the near-black tail left out. The same sprite, rows and
-# size: no time and no layer (D draws it from these same bytes). Each row: (its part, its pixels, x 0-15).
-SHOT_ACROSS = {7: ("red", ".X.X.XXXXXXXX..."), 8: ("light", ".....XXXXXXXXXX."), 9: ("red", ".X.X.XXXXXXXX...")}
-# the parts' entries and their colours (R, G, B 0-7), stage 1's palette and maps 2-7's (m27.ALLOWED's 11 and 9)
-SHOT_ACROSS_ENTRIES = {False: {"red": (9, (5, 0, 0)), "light": (3, (5, 5, 5))},
-                       True: {"red": (11, (5, 0, 0)), "light": (9, (6, 5, 4))}}
+# His shot across ($15E and its mirror), drawn by hand: the user's choice A of SHOT2 (2026-11-24, variant "a1" of
+# build/msx/ROBOCOP_ARCADE_side_shot_preview_v3.png; before it choice B of 2026-11-17, "os sprites dos tiros do
+# robocop na horizontal parecem salsichas voando"). The arcade's shot is 3 rows of 15 px whose colour runs along it:
+# a near-black red tail (pens 2, 3), red, orange, a white head. A sprite has one colour a line, so: rows 7 and 9 red
+# (cols 1-12), row 8 white (cols 1-15), which runs 3 px past the red lines as a white tip (head on col 15, going
+# right; the mirror going left). ONE sprite: the same sprite, rows and size as before, so no time and no layer (D
+# draws it from these same bytes). Each row: (its part, its pixels, x 0-15).
+SHOT_ACROSS = {7: ("red", ".XXXXXXXXXXXX..."), 8: ("white", ".XXXXXXXXXXXXXXX"), 9: ("red", ".XXXXXXXXXXXX...")}
+# the parts' entries and their colours (R, G, B 0-7), stage 1's palette and maps 2-7's (m27.ALLOWED's 11 and 3)
+SHOT_ACROSS_ENTRIES = {False: {"red": (9, (5, 0, 0)), "white": (3, (5, 5, 5))},
+                       True: {"red": (11, (5, 0, 0)), "white": (3, (5, 5, 5))}}
 # the enemies' bullets after his shots, kinds 5-13 (task_14: $3893E's cells, palette 4, centred): across
 # right, left; diagonal down-right, down-left, up-left, up-right; down, up; then the hit's spark $167
 EBULLETS = [(0x169, False, False), (0x169, True, False), (0x168, False, False), (0x168, True, False),
