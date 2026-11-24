@@ -7132,3 +7132,25 @@ The reports are build/archive/m2/f10/f10e.md and f10e2.md.
     - the fixed code is unchanged at 15,888 B.
 - **The spend:** F10e 2.2 W, F10e2 5.2 W.
 - **Next, F10e3:** find and fix the starvation. Then run the checks with FLV=1, set FLV to 1, and merge.
+
+### F10e3: the flame drawer's job by turns; the drawer parked until the speed stage (2026-11-23)
+The report is build/archive/m2/f10/f10e3.md. The branch is f10e at bfc320c (bundle build/archive/m2/f10/f10e3.bundle).
+- **The cause (V: RAM counters on both machines):** the flames' job was refused by a busy ed_job, nearly always a
+  grenade's job (32-47).
+  - gn_tick starts a grenade's job before the flames' tick runs.
+- **The fix tried, by turns:**
+  - a refused flame start makes the next grenade start wait a tick;
+  - after the flames' job, the crates' explosion and the drum go first.
+  - Starts rose from 2 to 6 on the Expert and from 18 to 24 on the HB-F1XDJ.
+- **Not good enough (V):**
+  - a flame's first picture comes 3-15 ticks after its spawn, and a dead flame's picture stays up to 18 ticks;
+  - jobs last several ticks and cannot be pre-empted;
+  - with flames forced, 35 of 61 pictures are exact on the Expert and 48 of 61 on the HB-F1XDJ;
+  - m5j dense: 92 and 64 of 168, against main's 167;
+  - a fighter's cell under a drawn flame comes back old;
+  - map 5 runs 8 % slower on the Expert (82.6 against 76.3 ms a tick in m5t), even with no flame in view.
+- **The main thread's decision:** the drawer is parked on its branch, and the product keeps the flame as the bullet's
+  sprite. It comes back in the speed stage, together with a redesign of how the VDP jobs take turns: a second job
+  channel, or pre-emption at step boundaries. Map 4's fireball waits for the same work.
+- **The spend:** 2.2 W.
+- **Next:** F10f, map 5's dome robots ($1C) on a VDP mover.

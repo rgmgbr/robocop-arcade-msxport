@@ -122,14 +122,15 @@ for one meter reading a day to recalibrate.
 ## 5. The next steps, in order
 1. **F10e:** map 5's flamethrower's flame as a VDP picture, built so that map 4's fireball can reuse it.
    - The converter is merged.
-   - The drawer is on branch f10e (bundle build/archive/m2/f10/f10e2.bundle), behind FLV, which defaults to 0.
-   - F10e3 fixes its job's late start, then turns FLV on.
+   - The drawer is on branch f10e (bundle build/archive/m2/f10/f10e3.bundle), behind FLV, which defaults to 0.
+   - F10e3 found its job starved by the grenades' jobs. The fix by turns was not enough, so the drawer is parked until
+     the speed stage (item 7), with a redesign of how the VDP jobs take turns.
 2. **F10f:** map 5's dome robots ($1C), which maps 6 and 7 reuse. Map 5 is finished before map 6.
 3. **M6a5,** then map 6's other types (M6b), behind M6_ON until map 6 is whole.
 4. **LOOK1:** previews for the side shot and the chainsaw thug, then the user's choice, then the fix.
 5. **Map 7:** F12a (into the ROM), F12b, F12c, F12d.
 6. **Map 4:** the fireball, and several explosions at once.
-7. **The MSX2/MSX2+ speed,** after the whole port (the user's order, 2026-11-23): see FULL_PORT_PLAN's entry of that
+7. **The MSX2/MSX2+ speed,** with the VDP jobs' turns and map 5's flame drawer (FULL_PORT_PLAN, F10e3), after the whole port (the user's order, 2026-11-23): see FULL_PORT_PLAN's entry of that
    day for the diagnosis and the proposals. Also two troopers at once on map 5, with a dynamic pattern scheme.
 8. **An integration gate,** then the next test build with notes, then the release, on the user's order.
 
