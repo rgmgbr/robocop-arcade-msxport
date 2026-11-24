@@ -243,6 +243,10 @@ ci2:
         ld c,CR_REC
         ld a,VR_SLOT
         call vr_make
+        xor a                   ; (GUN3) en_spawn's vb_spawn takes his record (y -24) for map 2's van passenger and
+        ld (VN_WO),a            ; sets VN_WO 25, which nothing counts down here: en_step then gave the street slot's
+                                ; actor a ret for its tick all fight long (test128's $2B frozen in the arena, never
+                                ; hit). His own tick never took that path (cur_slot 2 on: vr_slot)
         ld ix,VR_BLK            ; (placed from the cab: x - 8, its y 407; vb_spawn moved it from map 2's van)
         ld hl,CN_X0-8
         ld (ix+en_x-en_on),l
@@ -2683,8 +2687,8 @@ ch_room:   equ VN+182           ; the rows that fit in the table
         error "msx/crane.asm: the chain's work past VN+169-199"
         endif
 
-x_ch:                           ; (A 0F0h mk_xy's, 0F1h mk_col's; else msx/enemies.asm en_step's van_wo for the
-        cp 0F1h                 ; operator's slot, VN_WO 25: a ret in place of his type's tick, as before)
+x_ch:                           ; (A 0F0h mk_xy's, 0F1h mk_col's; else a ret: msx/enemies.asm en_step's van_wo,
+        cp 0F1h                 ; never taken since GUN3 keeps VN_WO 0 on map 3)
         jp z,ch_col
         cp 0F0h
         ret nz
