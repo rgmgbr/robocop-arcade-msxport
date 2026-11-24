@@ -8015,3 +8015,26 @@ main is cb69fdc. The report is build/archive/m2/f8/ux1a.md.
   - **Next for the magnets (UX1a2):** the sliding chain from precomposed strips (F7t1h's design, step 4).
 - **Not yet run:** the fresh boot on the final MAG=0 product. INT13 runs it.
 - **The spend:** 2.3 W.
+
+### UX1b: the energy carry and the ending with the author's credit; on its branch (2026-11-24)
+The report is build/archive/m2/f9/ux1b.md. The branch is ux1b, 113a4a8 (bundle build/archive/m2/f9/ux1b.bundle). It is
+not merged yet: a look question is open, and two HUD dumps are unexplained.
+- **The carry (V):**
+  - at a round's end the energy and its maximum (the new r_emax, HUD + 87) are kept for the next round, as the arcade's
+    $3BF8 does;
+  - a new game starts both at 40, and the bonus rounds pass them on;
+  - pickup 4 adds 8 to the maximum, as in the arcade;
+  - 50/80 carried from map 1 to 2, the bonus and map 4, on the Expert and the C-BIOS MSX2+.
+- **The POWER bar:** one cell per 8 points of the maximum, up to 10 cells (80 px).
+  - **A look question for the user:** from 7 cells (maximum 56), the word "TIME" is dropped to make room, and the digits
+    stay.
+  - The pictures went to the user: build/msx/ROBOCOP_ARCADE_hud_power60_preview.png and _power80_.
+- **The ending:** after Orion's © lines come "UNOFFICIAL / FAN PORT", a blank row, and "MSX PORT BY / RODRIGO / G. M.
+  GARCIA". Data East's and Orion's credits are kept. The picture went to the user:
+  build/msx/ROBOCOP_ARCADE_ending_credit_preview.png.
+- **The README** has the credit at the top and on the MIT line.
+- **Open:**
+  - two HUD dumps are not exact (x_e80 397 px on the V9958, e_r2 23 px), suspected to be caught mid-draw (I);
+  - the gate's row 19 (round 4 with map 255 just after F5, I: a sampling glitch);
+  - row 14, which was not run.
+- **The spend:** 2.1 W.
