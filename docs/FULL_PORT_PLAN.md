@@ -7612,3 +7612,30 @@ the user as build/msx/ROBOCOP_ARCADE_robot_bomb_preview_v1.png.
   - everything by the VDP;
   - or everything as sprites at 2/3, giving way to RoboCop.
 - **The spend:** 0.9 W, run on Sonnet.
+
+### RDF1: map 5's flame on the robots' drawer, measured; ring windows chosen (2026-11-24)
+The report is build/archive/m2/f10/rdf1.md. The lab tools are merged (14d7928, tools/rdf1/).
+- **The choice is (a) with ring windows, "S":**
+  - each flame is an actor on the robots' list channel (RJ_CH), fed and drained the same way;
+  - its window is a ring, refilled by 16-px strips as it moves;
+  - a union that no ring holds takes tile cells, reusing the robots' refill code;
+  - a frame is uploaded into the flame's slot when it changes;
+  - a limit on the VDP's work a tick makes the 3-flame case work.
+- **The measured cost (V: the Expert, 364 command shapes):**
+  - **1 flame, per update:**
+    - S: 23-27 ms of VDP with 5-6 commands (a model built from measured shapes);
+    - (a) as built: 24.8-27.8 ms, up to 57 ms on a whole refill;
+    - (b): 22.2-25.6 ms, but 13-15 commands;
+    - (c): 28.9-33.2 ms.
+  - **3 flames:** 65-93 ms of VDP a tick in every candidate, so every machine is VDP-bound, the turbo R included.
+    Updating each flame every second tick brings that to 33-43 ms (S: 36).
+  - **Z80, modelled (I):** S costs 6-10 ms a tick for one flame.
+- **The pace on the Expert:**
+  - main: 77.2 ms a tick in m5t's flame stretch (V);
+  - 1 flame: about 90 ms by the model, likely 110-125 ms, since the robots' drawer cost 3-4 times its model (I);
+  - 3 flames, with the limit: 110-150 ms (I).
+- **VRAM:** RB5's room cannot be shared, because the flame's pictures take 30,228 px, up to 48 lines tall. When flames
+  and robots are both on screen, the flames use cells, not rings.
+- **Map 4's fireball** can use the same design.
+- **The spend:** 1.8 W.
+- **Gap:** the forced-flame runs on the cheat build did not happen: openMSX quit, a harness failure.
