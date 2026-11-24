@@ -1903,7 +1903,7 @@ x_m5q:                          ; carry: A = the record taken out of the up-high
 ;   en_burst the bombs left (+$40), en_frame the pose + 1 (+$12), en_face bit 0 the facing (+$19 bit 0, 1 left),
 ;   en_nshot the wall (+$2D: msx/far6.asm tm_wall, TF_WALL), en_vx the speed (+$A, +-2.0).
 ; RoboCop's x (rx) and the camera (cam_x + 256, the arcade's) are read as the arcade reads them; the even logic frame
-; ($FF800A bit 0) is RB_TK's bit 0, a count of map 5's ticks (its phase is the port's own). No bombs yet (F10f5), no
+; ($FF800A bit 0) is RB_TK's bit 0, a count of map 5's ticks (its phase is the port's own). The bombs: BM1 (msx/far27.asm); no
 ; pictures (F10f3): the robots are not drawn.
 ; RAM (map 5 has no lifts: the lifts' slots LF_RAM + 0-97 are free, as map 3's slabs use them; maps 6-7 keep up to 8
 ; robots alive: their RAM is still to be found): RB_N blocks; the save in map 5's row table's unused tail.
@@ -2254,7 +2254,7 @@ o1c_red:                        ; HL below 2 x RB_M: HL mod RB_M (DE spent)
         add hl,de
         ret
 ; 2 robot_open $1251E: a step every 3 ticks through robot_open_poses; past the eighth, state 5 (robot_bomb and sound
-; $14: F10f5), the pose kept
+; $14: msx/far27.asm dbm_new, BM1), the pose kept
 o1c_open:
         ld hl,en_anim
         dec (hl)
@@ -2273,6 +2273,9 @@ o1c_open:
         xor a
         ld (en_f1e),a
         ld (en_fire),a
+        ld a,FAR27_BANK         ; (BM1) robot_bomb and sound $14 (msx/far27.asm dbm_new)
+        ld hl,dbm_new27
+        call fx_far
         jp o1c_fin
 o1co1:
         ld a,(en_ph)
