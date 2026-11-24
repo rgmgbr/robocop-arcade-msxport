@@ -7756,6 +7756,7 @@ rate. The turbo R keeps everything. Each feature's measured cost, as a menu for 
 |---|---|---|---|---|---|
 | The stair flights in front | map 3 | about -11 % | | | INT3 (going behind: the user's choice) |
 | The magnets (switched on) | map 4 | about -19 % on their stretch | less | less | test126's notes |
+| The presses drawn as they scroll in (LIFT1's fix) | map 4 | 9.96 to 7.73 ticks/s, ticks of up to 34 VBLs | 14.08 to 12.85 | | INT12 |
 | The dome robots (2) in the walk | map 5 | 169 against 77 ms a tick | 142.8 against 94.9 | 60.9 against 39.7 | RD3 |
 | The dome robots, whole cost (BM3b) | map 5 | walk 8.1 against 10.5 ticks/s, fight 9.3 against 14.4 | walk 9.6 against 13.7, fight 10.6 against 14.3 | walk 27.4 against 29.7, fight 28.2 against 30.0 | BM3b |
 | The robots in the fight | map 5 | 90.3 against 77.5 ms a tick | 89.8 | | F10f4c3 |
@@ -7903,3 +7904,24 @@ main has 4e3a7f6. The report is build/archive/m2/f10/spawn5b.md.
 - **The pace** was not measured; INT12 measures it.
 - **The spend:** about 2.5 W.
 - **Next:** INT12 and test128.
+
+### INT12 merged; test128 SENT (2026-11-24)
+main is 462b60c. The report is build/archive/m2/int/int12.md.
+- **test128** brings the fixes of the user's two reports on test127 (build/msx/ROBOCOP_ARCADE_test128*.ROM and .txt):
+  - ROBOCOP_ARCADE_test128.ROM: 23dc904489f43f33a5c36169902d75b4fc69c176c52b19f1fd37d7ea68964342;
+  - ROBOCOP_ARCADE_test128_cheat.ROM: 28ff8fb91e4ecb0b0d4f0fd03284e74736f2f9d684ff75144c5b656958fb16e6.
+- **The gate against ref_int11 (V):** 20 PASS, 8 FAIL, 2 PARTED, every row explained.
+  - Every picture is exact, and the front matches byte for byte.
+  - The new code costs at most 0.74 % under the same logic.
+- **The new reference** is tools/gate/ref_int12_omsx22.tsv.
+- **Fresh boots (V):** the title is test127's byte for byte, and map 1's 52 of 52 pictures are exact.
+- **Found, not yet explained:** in our map 3's crane fight, a $2B gunman standing in view vanishes or loses his feet:
+  - in all 60 pictures with RoboCop in pose 180 or 181, and in 24 others;
+  - the longest walk now has 668 of 761 pictures exact, against test127's 746;
+  - test127's walk never had an enemy in view there, so SPAWN5's spawns put one in.
+- **Map 4's pace (V, like for like against 62d3685):** with the presses coming in earlier,
+  - the Expert falls from 9.96 to 7.73 ticks a second, with single ticks of up to 34 VBLs (16 before);
+  - the HB-F1XDJ falls from 14.08 to 12.85.
+  - This goes into the speed stage's table.
+- **The spend:** 2.6 W.
+- **Next:** the crane fight's gunman, then the test129 items.
