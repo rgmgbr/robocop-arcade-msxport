@@ -88,7 +88,7 @@ for one meter reading a day to recalibrate.
   which lane you hold. Call `msx_local_shutdown`, then `release LABEL --lane <a|b>`.
 
 ## 4. Where things stand
-- **main:** b938478 or later (map 5's boss, troopers, rifle sniper and the flame's converter merged). The last test build sent is test126 (badcb24b…; notes in
+- **main:** 52d7159 or later (map 5's boss, troopers, rifle sniper and the flame's converter merged; the dome robots' work behind RBV 0). The last test build sent is test126 (badcb24b…; notes in
   build/msx/ROBOCOP_ARCADE_test126.txt).
 - **Merged:**
   - maps 1-4, with map 4's presses, crate and rollers;
@@ -126,6 +126,17 @@ for one meter reading a day to recalibrate.
    - F10e3 found its job starved by the grenades' jobs. The fix by turns was not enough, so the drawer is parked until
      the speed stage (item 7), with a redesign of how the VDP jobs take turns.
 2. **F10f:** map 5's dome robots ($1C), which maps 6 and 7 reuse. Map 5 is finished before map 6.
+   - **Merged behind RBV, which defaults to 0** (F10f2-F10f4c2):
+     - the logic, exact against tools/robot1c.py;
+     - the pictures (RB5, RBF);
+     - the slab job for the walk;
+     - in the fight, the robots drawn by $2D's page-flip job.
+   - **Open:**
+     - the fight: a tile-load fix inside the pump is unproven (an HB-F1XDJ run stopped), the set-up freezes the robots
+       for about 1.75 s, and 5 HB-F1XDJ pictures are wrong;
+     - the walk: the slab job is late by up to 9 ticks. F10f4d gives the robots a job channel of their own;
+     - the bombs (F10f5), then RBV 1.
+   - See FULL_PORT_PLAN's F10f entries.
 3. **M6a5,** then map 6's other types (M6b), behind M6_ON until map 6 is whole.
 4. **LOOK1:** previews for the side shot and the chainsaw thug, then the user's choice, then the fix.
 5. **Map 7:** F12a (into the ROM), F12b, F12c, F12d.
