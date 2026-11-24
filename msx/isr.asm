@@ -603,3 +603,49 @@ pal_of:                         ; HL -> the shown grade's 32 palette bytes (the 
         add hl,de
         ret
 
+        if RBV
+; --- (RD2) map 5's dome robots' list to its end, the Z80 waiting (msx/rbjob.inc): at their tick's start (msx/far23.asm
+; x_rb_tick, RB_SAV then free again) and before a picture is shown (msx/frame.asm picture). Its commands as the pump issues
+; them (x_ed_feed's job RB_JOB first), whenever the VDP is idle; every register and the caller's banks kept
+rb_drain:
+        push af
+        push bc
+        push de
+        push hl
+        push ix
+        push iy
+        ld hl,(sh_8)            ; (sh_8, sh_a)
+        push hl
+        ld bc,0                 ; (a guard: 65536 polls)
+rbd1:
+        ld a,(ED_PH+6)
+        cp RB_JOB
+        jr nz,rbd_x
+        dec bc
+        ld a,b
+        or c
+        jr z,rbd_x
+        push bc
+        call vdp_busy
+        rrca
+        jr c,rbd2
+        ld a,FAR_BANK
+        call mapa
+        call ed_feed
+rbd2:
+        pop bc
+        jr rbd1
+rbd_x:
+        pop hl
+        ld a,l
+        call map8
+        ld a,h
+        call mapa
+        pop iy
+        pop ix
+        pop hl
+        pop de
+        pop bc
+        pop af
+        ret
+        endif

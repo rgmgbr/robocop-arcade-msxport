@@ -78,6 +78,9 @@ picture:                        ; the last tick's picture: RoboCop's composition
         call pc_mask
         call hud_update
         call feed_step
+        if RBV
+        call rb_drain           ; (RD2) map 5's dome robots' list ended before the picture is shown (msx/isr.asm)
+        endif
         jp show_set
 
 tk_more:                        ; Z when one more tick may run before the picture, its step shown: V9938

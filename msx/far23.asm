@@ -1995,6 +1995,9 @@ rbn_out:
 
 ; --- each tick (bk_tick_d, map 5): each live block's step in the working block (x_sb_tick's way)
 x_rb_tick:
+        if RBV
+        call rb_drain           ; (RD2) the last tick's list drained (msx/isr.asm): RB_SAV, its home, is the blocks' now
+        endif
         ld hl,RB_TK
         inc (hl)
         ld hl,RB_ON

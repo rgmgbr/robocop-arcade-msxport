@@ -1,19 +1,23 @@
-; A lab build under RBV (F10f4-F10f4c): this job draws the robots until the fight's set-up's last step; from then on
-; $2D's page-flip job draws them (RJ_OFF; msx/b5rob.inc, f10f4c.md).
-; msx/rbjob.inc (F10f4; included by msx/far23.asm under RBV): map 5's dome robots drawn into the play field by the VDP,
-; with map 3's slabs' job (msx/far17.asm: its header says how). The code from sb_dnone to sb_go is far17.asm's, its names
-; and comments kept so that the two compare line by line (a "slab" there is a robot here); what differs is marked F10f4:
+; A lab build under RBV (F10f4-F10f4c, RD2): this drawer draws map 5's dome robots in the walk until the fight's set-up's
+; step 21; from the hand-over on $2D's page-flip job draws them (RJ_OFF; msx/b5rob.inc, f10f4c.md).
+; msx/rbjob.inc (F10f4, RD2; included by msx/far23.asm under RBV): the clean-window drawer (build/archive/m2/f10/rd1.md):
 ; - the entries are the robots' blocks (RB_BLK, RB_ON: msx/far23.asm), their pictures the blob RB5 (tools/msxrobot.py:
 ;   poses 0-8 32 x 32 from (x - 16, y - 32), the flames 9-12 32 x 48 from (x - 16, y - 48), over pose 8), loaded at the
 ;   map's start into pages 0-1's lines 0-31 (x_rb_load); an entry's kind: bits 0-3 the pose, 4-6 the flame (1-4: 9-12),
 ;   bit 7 the hit flash (each piece twice: LMMM TNOT, then TOR: every opaque pixel 15);
-; - the pieces come from robot5_pcs.inc (the body's, then the flame's 16 lines lower in the box);
-; - the scratch: page 2's x 160-239 of 704-767 (the tile cache's columns 10-14 of rows 12-15: 20 slots held, tc_ref 2,
-;   from the first robot on: rj_hold), 5 cells by 64 lines, or folded 2 by 128 (x + 32);
-; - the job is ed_job RB_JOB (msx/liftvdp.asm lv_step); its region for the other VDP objects is LVD + 0-4 with LV_ANY,
-;   as the slabs' (map 5 has no lift); a fighter's cell (x_ff_job's dry pass) waits under it (rj_cmeet: f10e3.md 3);
+; - each robot keeps a window of clean background, 64 x 48 at page 2's x 64k of lines 720-767, filled from the map's tile
+;   cells only (never a robot's pixels), refilled whole when an update's rectangle leaves it;
+; - an update (the union of its old and new boxes; over 48 x 48, each box apart) is composed in the scratch (48 x 48 at
+;   x 128 of lines 720-767): the window's part (HMMM), then the pieces of every robot that meets it, in the robots' order
+;   (LMMM TIMP), then copied onto the V9938's page being built (while its build has passed the lines) and onto the page
+;   shown (vm_copy);
+; - the list is built once a tick at the robots' tick's end (rj_want; the window cells' tiles are loaded there, outside the
+;   tick's VRAM streams), its commands made one a call (ed_job RB_JOB, msx/liftvdp.asm lv_step: the pump and feed_step
+;   serve it first; no VRAM address changed), and drained at the next robots' tick's start and before each picture is
+;   shown (msx/isr.asm rb_drain): every picture is drawn within its tick;
+; - its region for the other VDP objects is LVD + 0-4 with LV_ANY (lv_obst, rj_cmeet), as the slabs' (map 5 has no lift);
 ; - from the boss point on (the camera at its last x) none is drawn: $2D's bodies take pages 0-1's lines 0-31 and page 2's
-;   rows 4-15 (msx/boss5.asm, tools/msxboss5.py HOMES5), RB5's bands and the scratch (f10f4.md);
+;   rows 4-15 (msx/boss5.asm, tools/msxboss5.py HOMES5; f10f4.md); none is started from the set-up's step 21 (f10f4c4.md);
 ; - the latency counters: RJ_AGE (each entry's ticks with its picture not drawn), RJ_AH (the pictures drawn by that age,
 ;   1-7 and over: words), RJ_AMX (the largest).
 RB_DRAW:   equ 1                ; (checkframe: the robots are drawn)
@@ -21,44 +25,51 @@ RB_JOBX:   equ RB_JOB           ; (msx/equ.inc)
 SB_N:      equ RB_N
 SB_ON:     equ RB_ON
 SB_SAV:    equ RB_SAV           ; (free outside the blocks' ticks)
-; (F10f4b) the job's RAM in map 5's three free places (f10f4b.md 1: a write watch on main's map 5 found no writer):
+; (F10f4b) the RAM in map 5's free places (f10f4b.md 1: a write watch on main's map 5 found no writer):
 ; - RJR, MAPRAM + 73-127 (C049h-C07Fh): the row table's tail between RB_SAV (MAPRAM + 32-72) and FF_RAM (MAPRAM + 128);
 ; - RJB, LF_RAM + 83-97 (C153h-C161h): the lifts' slots' tail between RB_TK and LVD (map 5 has no lift);
-; - RJ_AH, MAPRAM + 236-251 (C0ECh-C0FBh): after FF_AGE's EB_N bytes (MAPRAM + 230-235), before LF_RAM.
+; - RJ_AH, MAPRAM + 236-251 (C0ECh-C0FBh): after FF_AGE's EB_N bytes (MAPRAM + 230-235), before LF_RAM;
+; - (RD2) the list DL in RB_SAV, free from the robots' tick's end (rj_want builds it) to the next tick's start (drained).
 RJR:       equ MAPRAM+73
 SB_D:      equ RJR              ; RB_N x 5, drawn: the box's map x (word, FFFFh none), its top's map line (word), its kind
 SB_W:      equ SB_D+5*SB_N      ; RB_N x 5, wanted this tick (the same)
-SBJ:       equ SB_W+5*SB_N      ; the job (far17.asm's fields)
-SBJ_C0:    equ SBJ
-SBJ_NC:    equ SBJ+1
-SBJ_Y0:    equ SBJ+2
-SBJ_NL:    equ SBJ+4
-SBJ_ST:    equ SBJ+5
-SBJ_I:     equ SBJ+6
-SBJ_J:     equ SBJ+7
-SBJ_M:     equ SBJ+8
-SBJ_X0:    equ SBJ+9
-SBJ_W:     equ SBJ+11
-SBJ_PH:    equ SBJ+12
-SBU:       equ SBJ+13
-SBJ_O:     equ SBJ+23
-SBJ_HF:    equ SBJ+24
-SBJ_FD:    equ SBJ+25
-SBT:       equ SBJ+26           ; 7
-RJ_AGE:    equ SBT+7            ; RB_N: each entry's ticks with its picture not drawn
+SBU:       equ SB_W+5*SB_N      ; 8: a union being made (x0, x1, y0, y1 words; x1, y1 past the last); the steps' temporaries
+SBT:       equ SBU+8            ; 7: the unions' and the items' temporaries
+DW_X:      equ SBT+7            ; RB_N words: each robot's window's map x (a multiple of 16; FFFFh: none)
+DW_Y:      equ DW_X+2*SB_N      ; RB_N words: its top's map line
+RJ_AGE:    equ DW_Y+2*SB_N      ; RB_N: each entry's ticks with its picture not drawn
 RJR_END:   equ RJ_AGE+SB_N
 RJB:       equ LF_RAM+83
-SB_E:      equ RJB              ; RB_N x 2
+SB_E:      equ RJB              ; RB_N x 2: each entry's cells drawn (its columns' bits, its rows': msx/far17.asm's)
 RJ_FP:     equ SB_E+2*SB_N      ; the flash's pass (1: the TNOT done)
 RJP:       equ RJ_FP+1          ; 6: the piece being drawn (dx, dy, w, h, VRAM x, line)
-RJ_HLD:    equ RJP+6            ; 1: the scratch's slots held
+RJ_HLD:    equ RJP+6            ; 1: the windows' slots held
 RJ_OFF:    equ RJ_HLD+1         ; 1: the boss point reached, none drawn
-RJ_T0:     equ RJ_OFF+1         ; the job's first tick (RB_TK)
+RJ_T0:     equ RJ_OFF+1         ; (unused since RD2)
 RJ_AMX:    equ RJ_T0+1          ; the largest age
 RJB_END:   equ RJ_AMX+1
 RJ_AH:     equ MAPRAM+236       ; 8 words: pictures drawn at ages 0-7 (7: 7 or more)
-        if (RJR < RB_SAV+SL_LEN) | (RJR_END > FF_RAM)
-        error "msx/rbjob.inc: the robots' job's RAM meets RB_SAV or FF_RAM"
+DL:        equ RB_SAV           ; (RD2) the list
+DL_N:      equ DL               ;   its items
+DL_I:      equ DL+1             ;   the item being drawn
+DL_PH:     equ DL+2             ;   its phase: 0 the window's refill, 1 the window into the scratch, 2 the pieces, 3 the
+                                ;   page being built, 4 the page shown
+DL_A:      equ DL+3             ;   the refill's line in the window, the pieces' robot, or a copy's first call done
+DL_B:      equ DL+4             ;   the refill's column, or the robot's piece
+DL_M:      equ DL+5             ;   the robots it draws or takes off (bit k): recorded drawn at its end
+DL_K:      equ DL+6             ;   the robot whose items are being built
+DL_IT:     equ DL+7             ;   DL_MAX x 8: x0 (word, even), width (even), lines, y0 (the map line, word), flags (bits
+                                ;   0-1 the robot and its window, bit 2 the window refilled first, bits 4-5 the robots at
+                                ;   their wanted places in it), a spare byte
+DL_MAX:    equ 2*SB_N
+DL_END:    equ DL_IT+8*DL_MAX
+DW_VY:     equ 720              ; the windows: robot k's at page 2's x 64k, lines 720-767 (the tile cache's rows 13-15)
+DS_X:      equ 128              ; the scratch: 48 x 48 at x 128 of the same lines
+DS_Y:      equ DW_VY
+RJ_S0:     equ 13*16            ; the slots held: rows 13-15, columns 0-10 (from the first robot on: rj_hold)
+RJ_SC:     equ 11
+        if (RJR < RB_SAV+SL_LEN) | (RJR_END > FF_RAM) | (DL_END > RJR)
+        error "msx/rbjob.inc: the robots' RAM meets RB_SAV, its list or FF_RAM"
         endif
         if (RJB < RB_TK+1) | (RJB_END > LVD)
         error "msx/rbjob.inc: the robots' job's RAM meets RB_TK or LVD"
@@ -73,12 +84,6 @@ RJ_AH:     equ MAPRAM+236       ; 8 words: pictures drawn at ages 0-7 (7: 7 or m
         if (RF_N != RB_N) | (RF_BLK != RB_BLK) | (RF_ON != RB_ON) | (RF_TK != RB_TK) | (RF_SBD != SB_D) | (RF_OFF != RJ_OFF) | (RF_AMX != RJ_AMX) | (RF_AH != RJ_AH)
         error "msx/rbjob.inc: msx/rbfight.inc differs from the robots' RAM"
         endif
-SB_SX:     equ 160              ; the scratch (page 2, the tile cache's columns 10-14, rows 12-15)
-SB_SY:     equ 704
-SB_SC:     equ 5
-SB_SL:     equ 64
-SB_FX:     equ 32
-RJ_S0:     equ 12*16+10         ; its first slot
 OFS_FR:    equ en_frame-en_type ; a block's fields (en_type first)
 OFS_X:     equ en_x-en_type
 OFS_Y:     equ en_y-en_type
@@ -153,6 +158,7 @@ rbl2:
         jp map8
 
 ; --- (rb_init, map 5's start) none drawn, no job's state, the counters 0
+; --- (rb_init, map 5's start) none drawn, no list, no window, the counters 0
 rj_init:
         ld hl,RJR
         ld b,RJR_END-RJR
@@ -163,25 +169,39 @@ rj_init:
         ld hl,RJ_AH
         ld b,16
         call rji1
+        ld hl,DL
+        ld b,DL_IT-DL
+        call rji1
+        call dw_none
         jp sb_dnone
 rji1:
         ld (hl),0
         inc hl
         djnz rji1
         ret
+dw_none:                        ; (RD2) no window holds a background
+        ld hl,DW_X
+        ld b,2*SB_N
+dwn1:
+        ld (hl),0FFh
+        inc hl
+        djnz dwn1
+        ret
 
-; --- (x_rb_new) the scratch's slots held from the first robot on (msx/bikevdp.asm bk_slot's way: their tiles forgotten)
+; --- (x_rb_new) the windows' and the scratch's slots held from the first robot on (msx/bikevdp.asm bk_slot's way: their
+; tiles forgotten)
 rj_hold:
         ld a,(RJ_HLD)
         or a
         ret nz
         inc a
         ld (RJ_HLD),a
+        call dw_none
         ld c,RJ_S0
-        ld b,4
+        ld b,3
 rjh1:
         push bc
-        ld b,5
+        ld b,RJ_SC
 rjh2:
         push bc
         ld a,c
@@ -218,40 +238,37 @@ rjh3:
         djnz rjh1
         ret
 
-; --- (x_rb_tick's end, every tick of map 5) each robot's wanted picture, the cells given up, the job's choice, the region
+; --- (x_rb_tick's end, every tick of map 5; the last list drained at its start) each robot's wanted picture, the cells
+; given up, the list, the region
 rj_want:
         push ix
         push iy
         ld a,(RJ_OFF)           ; (F10f4c) from the fight's set-up's last step (msx/b5rob.inc rf_hand) $2D's job draws
         or a                    ; them: none here, no region
-        jr z,sbt_w
+        jr z,rjw1
         call sb_dnone
+        jr rjw_n
+rjw1:
+        call sbt_w
+        call rj_ages            ; (F10f4) the latency counters
+        call sb_shrink
+        ld a,(ex_job)           ; (F10f4c4) none from the set-up's step 21 (its band's copy overwrites the tile cache's
+        cp 21                   ; rows 4-9 until b5_hold empties them) nor while b5_set is 2-3 (the home, the slots and
+        jr nc,rjw_n             ; the pages; step 22's hand-over needs none under way)
+        ld a,(RF_B5S)
+        sub 2
+        cp 2
+        call nc,dl_build
+rjw_n:
         call sb_region
         pop iy
         pop ix
         ret
-sbt_w:                          ; each slab's wanted picture: live, not dying, not hidden
+sbt_w:                          ; each robot's wanted picture: live, not dying, not hidden
         xor a
 sbw1:
         push af
-        ld e,a
-        add a,a
-        add a,a
-        add a,e
-        ld e,a
-        ld d,0
-        ld iy,SB_W
-        add iy,de               ; IY -> its wanted entry
-        ld a,(ed_job)           ; (F8b2) a slab the job under way moves keeps the job's wanted picture until the job's
-        cp RB_JOBX               ; end (sb_done makes it the one drawn): taken anew each tick, it recorded as drawn a
-        jr nz,sbw1a             ; place the job never drew, and the next job left the picture drawn behind (the walks'
-        pop af                  ; trails)
-        push af
-        call sb_bit
-        ld hl,SBJ_M
-        and (hl)
-        jr nz,sbw2
-sbw1a:
+        call sb_ents            ; IY -> its wanted entry
         ld (iy+0),0FFh
         ld (iy+1),0FFh
         pop af
@@ -273,9 +290,9 @@ sbw1a:
         ld l,(ix+OFS_X)
         ld h,(ix+OFS_X+1)
         add hl,de
-        ld a,h                  ; (F8b4) x -1 is FFFFh, "none": a slab rolling off the map's left edge would vanish
-        and l                   ; for that tick; it is drawn at -2 then (one pixel left, one tick; checkframe reads
-        inc a                   ; the place drawn)
+        ld a,h                  ; (F8b4) x -1 is FFFFh, "none": drawn at -2 then
+        and l
+        inc a
         jr nz,sbw1b
         dec hl
 sbw1b:
@@ -293,28 +310,8 @@ sbw2:
         inc a
         cp SB_N
         jr c,sbw1
-        call rj_ages            ; (F10f4) the latency counters
-        call sb_shrink
-        ld a,(ex_job)           ; (F10f4c4) the fight's set-up: jobs through its band's cells (ex_job 20: msx/bikevdp.asm
-        cp 21                   ; x_bk_feed gives them the pump's calls, the band feed_step's) and its wait (b5_set 1),
-        jr nc,rjw_n             ; cut to the page shown (sb_hc: the band is built in the free page); none while its
-        ld a,(RF_B5S)           ; home, slots or pages wait (ex_job 21-22, b5_set 2-3: the home's copy overwrites the
-        sub 2                   ; tile cache's rows 4-9 until b5_hold empties them; x_ed_feed serves a job first, and
-        cp 2                    ; step 22's hand-over needs none under way). F10f4c's first lab run, a job free through
-        jr c,rjw_n              ; the set-up, held it 10-17 s and dirtied the HB-F1XDJ's band
-        ld a,(ed_job)
-        or a
-        call z,sb_job
-rjw_n:
-        call sb_region
-        pop iy
-        pop ix
         ret
 
-; --- the job's choice: the slabs whose wanted picture differs from the one drawn, the first one's old and new
-; rectangles, then the others' while the union fits the scratch (8 cells, 48 lines; the first alone too big: its
-; picture taken off this time, then drawn by the next job); cut to the map rows the ring holds and to the columns the
-; page holds; none where another VDP picture lies (lv_obst) or while the scroll's work comes first (bksc_h)
 sb_dnone:                       ; none drawn, none wanted
         ld hl,SB_D
         ld b,2*SB_N
@@ -394,7 +391,7 @@ rja2:
         jr c,rja1
         ret
 
-rj_rec:                         ; (F10f4; sb_done) C = an entry its job drew or took off: its age counted, then the ticks
+rj_rec:                         ; (F10f4; sb_done) C = an entry its job drew or took off: its age counted, then 0 (RD2)
         ld hl,RJ_AGE            ; since the job's start (its newer picture's wait)
         ld e,c
         ld d,0
@@ -419,12 +416,8 @@ rjr2:
         inc hl
         inc (hl)
 rjr3:
-        ld a,(RJ_T0)
-        ld b,a
-        ld a,(RB_TK)
-        sub b
-        pop hl
-        ld (hl),a
+        pop hl                  ; (RD2) its age 0 again: each list ends within its tick
+        ld (hl),0
         ret
 
 rj_cmeet:                       ; (F10f4; x_ff_job's dry pass) NZ when the cell (cr_strip's map x, cr_row's page line, 16 x
@@ -465,266 +458,8 @@ rjc_no:
         xor a
         ret
 
-SBV:       equ SB_SAV           ; (8: the union before a slab's, SB_SAV free outside the slabs' ticks)
-sb_job:
-        ld a,(SBJ_M)            ; (F8b7) the scan starts after the last job's first entry (round robin): from entry 0
-        ld hl,SBJ_O             ; each time, the left clamp (3), moving a pixel every tick or two, took every job and the
-        or (hl)                 ; right one (4) waited the whole approach, drawn at its spawn place (the Expert's lab
-        ld c,0                  ; start: ticks 41-194)
-        jr z,sbj0b
-sbj0a:
-        inc c
-        rrca
-        jr nc,sbj0a
-        ld a,c
-        cp SB_N
-        jr c,sbj0b
-        ld c,0
-sbj0b:
-        ld hl,0FFFFh
-        ld (SBU),hl
-        xor a
-        ld (SBJ_M),a
-        ld (SBJ_O),a
-        ld (SBJ_HF),a
-        ld b,SB_N
-sbj1:
-        push bc
-        ld a,c
-        call sb_ents            ; IX -> drawn, IY -> wanted
-        call sb_same
-        call z,sb_stale         ; (F8b3) the same place, but cells the page holds now that were not drawn
-        jr z,sbj_nx
-        ld hl,SBU
-        ld de,SBV
-        ld bc,8
-        ldir
-        push ix
-        pop hl
-        call sb_uadd
-        push iy
-        pop hl
-        call sb_uadd
-        call sb_fits
-        pop bc
-        push bc
-        jr nc,sbj3
-        ld a,c
-        call sb_bit
-        ld hl,SBJ_M
-        or (hl)
-        ld (hl),a
-        jr sbj_nx
-sbj3:
-        ld hl,SBV
-        ld de,SBU
-        ld bc,8
-        ldir
-        ld a,(SBJ_M)
-        ld hl,SBJ_O
-        or (hl)
-        jr nz,sbj_nx            ; (others taken: this one waits)
-        pop bc
-        push bc
-        ld a,c
-        call sb_bit
-        ld b,a
-        ld a,(ix+0)
-        and (ix+1)
-        inc a
-        jr z,sbj3w
-        push bc
-        push ix
-        pop hl
-        call sb_uadd
-        pop bc
-        ld a,b
-        ld (SBJ_O),a
-        jr sbj_nx
-sbj3w:
-        push bc
-        push iy
-        pop hl
-        call sb_uadd
-        pop bc
-        ld a,b
-        ld (SBJ_M),a
-sbj_nx:
-        pop bc
-        inc c
-        ld a,c
-        cp SB_N
-        jr c,sbj_n1
-        ld c,0
-sbj_n1:
-        djnz sbj1
-        ld a,(SBJ_M)
-        ld hl,SBJ_O
-        or (hl)
-        ret z
-        ld hl,(SBU)
-        ld a,h
-        and l
-        inc a
-        jp z,sb_dn0             ; (nothing drawn nor wanted: their state only)
-        ld a,(st_flags)         ; the rows the ring holds (the maps of one page: all)
-        rrca
-        jr nc,sbj5
-        ld a,(dr0)
-        call sb_x16
-        ex de,hl
-        ld hl,(SBU+4)
-        call sb_max
-        ld (SBU+4),hl
-        ld a,(dr1)
-        inc a
-        call sb_x16
-        ex de,hl
-        ld hl,(SBU+6)
-        call sb_min
-        ld (SBU+6),hl
-sbj5:
-        ld hl,(SBU+6)
-        ld de,(SBU+4)
-        or a
-        sbc hl,de
-        jp c,sb_dn0             ; (none of it in those rows: their state only)
-        jp z,sb_dn0
-        ld a,l
-        ld (SBJ_NL),a
-        ld (SBJ_Y0),de
-        cp SB_SL+1              ; (F8b5) over 64 lines: folded
-        ld a,0
-        adc a,a
-        xor 1
-        ld (SBJ_FD),a
-        ld hl,(SBU)             ; (F8b4) the map's left edge: a slab rolling off it (x < 0) cut to column 0. Its column
-        bit 7,h                 ; -1 (FFh) gave a copy at map x 4080, none of it in the page, so the job's slabs were
-        jr z,sbj6               ; recorded drawn while their old picture stayed (the Expert's walk from tick 488)
-        ld hl,(SBU+2)
-        dec hl
-        bit 7,h
-        jp nz,sb_dn0            ; (all of it left of the map: their state only)
-        ld hl,0
-        ld (SBU),hl
-sbj6:
-        ld hl,(SBU)             ; the cells: x0 / 16 to (x1 - 1) / 16
-        call sb_d16
-        ld (SBJ_C0),a
-        ld c,a
-        ld hl,(SBU+2)
-        dec hl
-        call sb_d16
-        sub c
-        inc a
-        ld (SBJ_NC),a
-        call sb_held            ; the copy: the cells cut to the columns the page holds
-        push hl
-        ld a,(SBJ_C0)
-        call sb_x16
-        call sb_max
-        ld (SBJ_X0),hl
-        ld a,(SBJ_C0)
-        ld hl,SBJ_NC
-        add a,(hl)
-        call sb_x16
-        pop de
-        call sb_min
-        ld de,(SBJ_X0)
-        or a
-        sbc hl,de
-        jp c,sb_dn0             ; (none of it in the page: their state only)
-        jp z,sb_dn0
-        ld a,l
-        ld (SBJ_W),a
-        ld hl,(SBJ_X0)          ; the job's box against the other VDP pictures (msx/liftvdp.asm lv_obst)
-        ld (LVD+13),hl
-        ld a,(SBJ_Y0)
-        ld (LVD+15),a
-        ld a,(SBJ_W)
-        ld (LVD+16),a
-        ld a,(SBJ_NL)
-        ld (LVD+17),a
-        ld a,FAR5_BANK
-        ld hl,lv_obst5
-        call fx_far
-        ld a,(LVD+16)
-        or a
-        ret z                   ; (one lies there: the next tick)
-        ld a,(st_flags)         ; (F5x2) the vertical maps: none while a row job is under way, as a mover's (bk_scroll):
-        rrca                    ; dr0-dr1 change only at its end, so a band cut to them took the departing row's tiles
-        jr nc,sbj7              ; and put them over the new row's columns drawn so far, which stayed so (the Expert's
-        ld a,(rj_on)            ; map 3, 135 s: map x 288-383 of lines 723-742 showed lines 467-486)
-        or a
-        ret nz
-sbj7:
-        ld a,FAR5_BANK
-        ld hl,bksc_h5
-        call fx_far
-        ret nz                  ; (the scroll's work first)
-        call sb_eset            ; (F8b3) the cells its slabs get: the page's at its start
-        xor a
-        ld (SBJ_ST),a
-        ld (SBJ_I),a
-        ld (SBJ_J),a
-        ld (SBJ_PH),a
-        ld (gn_part),a
-        ld (vm_vp),a
-        inc a
-        ld (LV_ANY),a
-        ld a,RB_JOBX
-        ld (ed_job),a
-        ld a,(RB_TK)            ; (F10f4) its first tick
-        ld (RJ_T0),a
-        call rj_sut             ; (F10f4c4) RJ_SU: started in the set-up (msx/bikevdp.asm x_bk_feed)
-        sbc a,a
-        and 1
-        ld (RJ_SU),a
-        ret
-
-sb_dn0:                         ; (F8b3) no job: the slabs' cells the page holds now (none in the cases above), then
-        call sb_eset            ; their state
-sb_done:                        ; the job's slabs: drawn at their wanted places (bit k), or not drawn (bit 4 + k)
-        ld c,0
-sbe1:
-        ld a,c
-        call sb_ents
-        ld a,c
-        call sb_bit
-        ld b,a
-        push bc                 ; (F10f4) the entries it drew or took off: their age
-        ld a,(SBJ_M)
-        ld hl,SBJ_O
-        or (hl)
-        and b
-        call nz,rj_rec
-        pop bc
-        ld a,(SBJ_M)
-        and b
-        jr z,sbe2
-        push bc
-        push iy
-        pop hl
-        push ix
-        pop de
-        ld bc,5
-        ldir
-        pop bc
-sbe2:
-        ld a,(SBJ_O)
-        and b
-        jr z,sbe3
-        ld (ix+0),0FFh
-        ld (ix+1),0FFh
-sbe3:
-        inc c
-        ld a,c
-        cp SB_N
-        jr c,sbe1
-        ret
-
-; --- the slabs' region for the other VDP objects (the fixed code's df_meet, LV_ANY 1): the union of the pictures
-; drawn and, while the job runs, its box (width and lines at most 255: the groups lie far apart, I)
+; --- the robots' region for the other VDP objects (the fixed code's df_meet, LV_ANY 1): the union of the pictures drawn
+; and, while the list runs, the wanted ones (width and lines at most 255)
 sb_region:
         ld hl,0FFFFh
         ld (SBU),hl
@@ -732,56 +467,22 @@ sb_region:
 sbr1:
         ld a,c
         call sb_ents
+        push bc
         push ix
         pop hl
-        push bc
         call sb_uadd
+        ld a,(ed_job)
+        cp RB_JOBX
+        jr nz,sbr1b
+        push iy
+        pop hl
+        call sb_uadd
+sbr1b:
         pop bc
         inc c
         ld a,c
         cp SB_N
         jr c,sbr1
-        ld a,(ed_job)
-        cp RB_JOBX
-        jr nz,sbr2
-        ld hl,(SBU)             ; (the job's box: x0, x0 + width, y0, y0 + lines)
-        ld de,(SBJ_X0)
-        ld a,h
-        and l
-        inc a
-        jr nz,sbr1a
-        ld h,d                  ; (nothing drawn: the box alone)
-        ld l,e
-        ld (SBU),hl
-        ld (SBU+2),hl
-        ld hl,(SBJ_Y0)
-        ld (SBU+4),hl
-        ld (SBU+6),hl
-sbr1a:
-        ld hl,(SBU)
-        call sb_min
-        ld (SBU),hl
-        ld a,(SBJ_W)
-        ld l,a
-        ld h,0
-        add hl,de
-        ex de,hl
-        ld hl,(SBU+2)
-        call sb_max
-        ld (SBU+2),hl
-        ld de,(SBJ_Y0)
-        ld hl,(SBU+4)
-        call sb_min
-        ld (SBU+4),hl
-        ld a,(SBJ_NL)
-        ld l,a
-        ld h,0
-        add hl,de
-        ex de,hl
-        ld hl,(SBU+6)
-        call sb_max
-        ld (SBU+6),hl
-sbr2:
         ld hl,(SBU)
         ld a,h
         and l
@@ -806,6 +507,7 @@ sbr3:
         ld a,1
         ld (LV_ANY),a
         ret
+
 sb_cap:                         ; A = HL - DE, 255 at most
         or a
         sbc hl,de
@@ -918,34 +620,6 @@ sb_wh:                          ; (F10f4) A = a kind: B = its box's width, C = i
         ld c,32
         ret z
         ld c,48
-        ret
-sb_fits:                        ; C when the union fits the scratch: 10 cells across ((x1 - 1) / 16 - x0 / 16 < SB_SC) and
-        ld hl,(SBU)             ; 64 lines at most, or (F8b5) folded, 5 cells and 128 lines
-        call sb_d16
-        ld c,a
-        ld hl,(SBU+2)
-        dec hl
-        call sb_d16
-        sub c
-        ld b,a
-        ld hl,(SBU+6)
-        ld de,(SBU+4)
-        or a
-        sbc hl,de
-        ld a,h
-        or a
-        ret nz                  ; (NC: 256 lines or more)
-        ld a,l
-        cp SB_SL+1
-        jr nc,sbf_f
-        ld a,b
-        cp SB_SC
-        ret
-sbf_f:
-        cp 2*SB_SL+1
-        ret nc
-        ld a,b
-        cp SB_SC/2
         ret
 rj_sut:                         ; (F10f4c4) CY: the fight's set-up runs (b5_set 0-3; FFh before it, 4 after: msx/boss5.asm)
         ld a,(RF_B5S)
@@ -1114,77 +788,17 @@ sb_eptr:                        ; (F8b5) A = an entry: HL -> its SB_E bytes (DE 
         add hl,de
         pop de
         ret
-sb_eset:                        ; the job's entries (SBJ_M): SB_E their cells the page holds at their wanted places, none
-        xor a                   ; for those it takes off (SBJ_O); the others' kept
-sbes1:
-        push af                 ; (SP) = k
-        call sb_bit
-        ld b,a
-        ld de,0
-        ld a,(SBJ_M)
-        and b
-        jr nz,sbes2
-        ld a,(SBJ_O)
-        and b
-        jr z,sbes4              ; (not in the job)
-        jr sbes3
-sbes2:
-        pop af
-        push af
-        call sb_ents            ; IY -> its wanted entry
-        ld de,0
-        ld a,(iy+0)
-        and (iy+1)
-        inc a
-        jr z,sbes3              ; (none wanted: none)
-        push iy
-        pop hl
-        call sb_hm
-sbes3:
-        pop af
-        push af
-        call sb_eptr
-        ld (hl),d
-        inc hl
-        ld (hl),e
-sbes4:
-        pop af
-        inc a
-        cp SB_N
-        jr c,sbes1
-        ret
 sb_shrink:                      ; each tick: SB_E less the cells the page no longer holds (a column or row it gives up
-        xor a                   ; may come back from the tiles), at the place drawn, or at the wanted one for the entries
-sbk1:                           ; the job under way moves; none for those it takes off
+        xor a                   ; may come back from the tiles), at the place drawn
+sbk1:
         push af                 ; (SP) = k
         call sb_ents
-        pop af
-        push af
-        call sb_bit
-        ld b,a
-        ld a,(ed_job)
-        cp RB_JOBX
-        jr nz,sbk2
-        ld a,(SBJ_M)
-        and b
-        jr nz,sbk_w
-        ld a,(SBJ_O)
-        and b
-        jr nz,sbk_nx
-sbk2:
-        push ix
-        pop hl
-        jr sbk3
-sbk_w:
-        push iy
-        pop hl
-sbk3:
-        ld a,(hl)
-        inc hl
-        and (hl)
-        dec hl
+        ld a,(ix+0)
+        and (ix+1)
         inc a
         jr z,sbk_nx             ; (none)
+        push ix
+        pop hl
         call sb_hm
         pop af
         push af
@@ -1202,6 +816,7 @@ sbk_nx:
         cp SB_N
         jr c,sbk1
         ret
+
 sb_stale:                       ; (sb_same's Z) IX -> a drawn entry, C = its entry: NZ when the page now holds cells of
         ld a,(ix+0)             ; it that SB_E lacks (C, IX, IY kept)
         and (ix+1)
@@ -1276,247 +891,827 @@ sb_min:                         ; HL = min(HL, DE), signed (DE kept)
         ld l,e
         ret
 
-; --- the job (lv_step, ed_job RB_JOBX; the VDP idle): a command a call; a step that issues none goes on at once
-x_rb_step:                      ; (F10f4: msx/liftvdp.asm lv_step, ed_job RB_JOB) the job's next command
+; --- (RD2) the list (rd1.md 8 step 1): built at the robots' tick's end, a command a call at the pump and feed_step
+dl_build:                       ; each robot whose picture wanted differs from the one drawn, or whose drawn picture lacks
+        ld a,(ed_job)           ; cells the page now holds (sb_stale); none while another job holds the channel (a
+        or a                    ; grenade's: the robots wait a tick, their ages counted)
+        ret nz
+        ld hl,DL
+        ld b,DL_IT-DL
+dlb0:
+        ld (hl),0
+        inc hl
+        djnz dlb0
+        xor a
+dlb1:
+        ld (DL_K),a
+        call sb_ents            ; IX -> drawn, IY -> wanted
+        call sb_same
+        jr nz,dlb2
+        ld a,(DL_K)
+        ld c,a
+        call sb_stale
+        jr z,dlb_nx
+dlb2:
+        ld hl,0FFFFh            ; the union of its boxes, old and new
+        ld (SBU),hl
+        push ix
+        pop hl
+        call sb_uadd
+        push iy
+        pop hl
+        call sb_uadd
+        call dl_obst            ; (another VDP picture there, msx/liftvdp.asm lv_obst: it waits a tick)
+        jr nz,dlb_nx
+        call dl_item
+        jr c,dlb_m
+        ld hl,0FFFFh            ; (over 48 x 48: each box apart, the old one first)
+        ld (SBU),hl
+        push ix
+        pop hl
+        call sb_uadd
+        call dl_item
+        ld hl,0FFFFh
+        ld (SBU),hl
+        push iy
+        pop hl
+        call sb_uadd
+        call dl_item
+dlb_m:
+        ld a,(DL_K)
+        call sb_bit
+        ld hl,DL_M
+        or (hl)
+        ld (hl),a
+dlb_nx:
+        ld a,(DL_K)
+        inc a
+        cp SB_N
+        jr c,dlb1
+        ld a,(DL_N)
+        or a
+        jp z,dl_rec             ; (nothing to draw: the records only)
+        xor a
+        ld (gn_part),a
+        ld (vm_vp),a
+        ld (RJ_SU),a
+        inc a
+        ld (LV_ANY),a
+        ld a,RB_JOBX
+        ld (ed_job),a
+        ret
+dl_obst:                        ; NZ when another VDP picture lies in the union SBU (IX, IY kept)
         push ix
         push iy
-        xor a                   ; (F10f4c3) RJ_WT: this step's decline only (msx/bikevdp.asm x_bk_feed)
-        ld (RJ_WT),a
-        call sbs_one
+        ld hl,(SBU)
+        bit 7,h
+        jr z,dlo1
+        ld hl,0
+dlo1:
+        ld (LVD+13),hl
+        ex de,hl
+        ld hl,(SBU+2)
+        call sb_cap
+        ld (LVD+16),a
+        ld a,(SBU+4)
+        ld (LVD+15),a
+        ld de,(SBU+4)
+        ld hl,(SBU+6)
+        call sb_cap
+        ld (LVD+17),a
+        ld a,FAR5_BANK
+        ld hl,lv_obst5
+        call fx_far
+        pop iy
+        pop ix
+        ld a,(LVD+16)
+        cp 1
+        sbc a,a
+        or a
+        ret
+dl_item:                        ; the union SBU into an item of robot DL_K (IX, IY kept): C (the flag) when done (added,
+        push ix                 ; or nothing to draw), NC when over 48 x 48 (the caller adds its boxes apart)
+        push iy
+        call dli0
         pop iy
         pop ix
         ret
-rj_inpmp:                       ; (F10f4c2) NZ when the pump called: its return (pmp_fed) among the stack's top
-        ld hl,2                 ; 48 words above its return (a false find only waits for feed_step's call)
-        add hl,sp
-        ld b,48
-rjip1:
-        ld a,(hl)
+dli0:
+        ld hl,(SBU)
+        ld a,h
+        and l
+        inc a
+        scf
+        ret z                   ; (none)
+        bit 7,h                 ; (the map's left edge: cut to x 0)
+        jr z,dli1
+        ld hl,(SBU+2)
+        dec hl
+        bit 7,h
+        scf
+        ret nz                  ; (all of it left of the map)
+        ld hl,0
+dli1:
+        res 0,l                 ; (x0 and x1 even: HMMM's bytes)
+        ld (SBU),hl
+        ex de,hl
+        ld hl,(SBU+2)
         inc hl
-        cp pmp_fed & 255
-        jr nz,rjip2
-        ld a,(hl)
-        cp pmp_fed / 256
-        jr nz,rjip2
-        or a                    ; (pmp_fed / 256 is not 0: NZ)
-        ret
-rjip2:
-        inc hl
-        djnz rjip1
-        xor a
-        ret
-sbs_one:
-        ld a,(SBJ_ST)
+        res 0,l
         or a
-        jr z,sbs_tile
-        dec a
-        jp z,sbs_pic
-        cp 5
-        jp c,sbs_cp             ; (2-5: the copies)
-        call sb_done            ; 6: the end (its last copy done): (F8b2) the pictures' state first, then the job's end, so
-        xor a                   ; that no VBL between them sees the new pictures with no job and the old state (the
-        ld (ed_job),a           ; HB-F1XDJ's walk, tick 224: the slab 3 px off its drawn place in RAM)
-        ld a,FAR5_BANK
-        ld hl,bp_out5
-        call fx_far
-        call sb_job             ; (F8b7) the next job at once (the entries still to draw: the other clamp's picture)
-        jp sb_region
-sbs_next:
-        ld hl,SBJ_ST
-        inc (hl)
-        xor a
-        ld (SBJ_I),a
-        ld (SBJ_J),a
-        ld (SBJ_PH),a
-        ld (SBJ_HF),a
-        jr sbs_one
-
-sbs_tile:                       ; 0: the band's cells from the tile cache, a cell's lines in the band a command
-        ld a,(SBJ_I)
-        ld hl,SBJ_NL
-        cp (hl)
-        jr nc,sbs_next
+        sbc hl,de
+        ld a,h
+        or a
+        ret nz
+        ld a,l
+        cp 49
+        ret nc
+        ld (SBT),a              ; (its width)
+        ld hl,(SBU+6)
+        ld de,(SBU+4)
+        or a
+        sbc hl,de
+        ld a,h
+        or a
+        ret nz
+        ld a,l
+        cp 49
+        ret nc
+        ld (SBT+1),a            ; (its lines)
+        ld a,(DL_K)             ; inside its window?
+        call dl_win             ; DE = its x, BC = its top
+        ld a,d
+        and e
+        inc a
+        jr z,dli_rf
+        ld hl,(SBU)
+        or a
+        sbc hl,de
+        jr c,dli_rf
+        ld a,h
+        or a
+        jr nz,dli_rf
+        ld a,(SBT)
+        add a,l
+        jr c,dli_rf
+        cp 65
+        jr nc,dli_rf
+        ld hl,(SBU+4)
+        or a
+        sbc hl,bc
+        jr c,dli_rf
+        ld a,h
+        or a
+        jr nz,dli_rf
+        ld a,(SBT+1)
+        add a,l
+        jr c,dli_rf
+        cp 49
+        ld b,0
+        jr c,dli_w
+dli_rf:                         ; (refilled: its top 48 lines above the item's last, at least 0; its x the item's centre
+        ld hl,(SBU+6)           ; less 24, down to a multiple of 16, at least 0: the item lies inside, 7-22 px each side
+        ld de,-48               ; of a walk's)
+        add hl,de
+        bit 7,h
+        jr z,dlr1
+        ld hl,0
+dlr1:
+        ld (SBT+2),hl
+        ld a,(SBT)
+        srl a
         ld e,a
         ld d,0
-        ld hl,(SBJ_Y0)
-        add hl,de               ; HL = the line's map line
+        ld hl,(SBU)
+        add hl,de
+        ld de,-24
+        add hl,de
+        bit 7,h
+        jr z,dlr2
+        ld hl,0
+dlr2:
         ld a,l
-        and 15
-        ld (SBJ+21),a           ; (its first line in the tile)
+        and 0F0h
+        ld l,a
+        ld (SBT+4),hl
+        ld a,(DL_K)
+        call dl_win             ; HL -> its DW_X word
+        ld de,(SBT+4)
+        ld (hl),e
+        inc hl
+        ld (hl),d
+        ld de,DW_Y-DW_X-1
+        add hl,de
+        ld de,(SBT+2)
+        ld (hl),e
+        inc hl
+        ld (hl),d
+        call dl_load
+        ld b,4
+dli_w:
+        ld a,(DL_K)
+        or b
         ld b,a
-        ld a,16
-        sub b
+        ld a,(DL_K)
+        push bc
+        call sb_bit
+        pop bc
+        ld hl,DL_M              ; (the robots drawn at their wanted places in it: those built so far and this one)
+        or (hl)
+        rlca
+        rlca
+        rlca
+        rlca
+        or b
         ld b,a
-        ld a,(SBJ_NL)
-        sub e
-        cp b
-        jr c,sbt_n
-        ld a,b
-sbt_n:
-        ld b,a                  ; (F8b5) nor past the fold: 64 - (its line mod 64)
-        ld a,(SBJ_I)
-        and SB_SL-1
-        neg
-        add a,SB_SL
-        cp b
-        jr c,sbt_n2
-        ld a,b
-sbt_n2:
-        ld (SBJ+22),a           ; (its lines)
-        call sb_d16             ; A = the map row
-        push af
-        ld a,(SBJ_J)
-        ld hl,SBJ_C0
-        add a,(hl)
+        ld a,(DL_N)
+        call dl_pa
+        ld hl,(SBU)
+        ld (iy+0),l
+        ld (iy+1),h
+        ld a,(SBT)
+        ld (iy+2),a
+        ld a,(SBT+1)
+        ld (iy+3),a
+        ld hl,(SBU+4)
+        ld (iy+4),l
+        ld (iy+5),h
+        ld (iy+6),b
+        ld hl,DL_N
+        inc (hl)
+        scf
+        ret
+dl_load:                        ; the new window (SBT+4 its x, SBT+2 its top): its cells' tiles into the tile cache now
+        ld hl,(SBT+2)           ; (tc_get, loaded if none holds them: outside the tick's VRAM streams, so that its
+        call sb_d16             ; commands only look them up)
+        ld (SBT+6),a
+        ld hl,(SBT+2)
+        ld de,47
+        add hl,de
+        call sb_d16
+        ld hl,SBT+6
+        sub (hl)
+        inc a
+        ld b,a                  ; (its rows)
+dlo2:
+        push bc
+        ld hl,(SBT+4)
+        call sb_d16
+        ld c,a
+        ld b,4
+dlo3:
+        push bc
+        ld a,c
         add a,a
         ld c,a
-        ld b,0
-        pop af
+        ld a,0
+        adc a,a
+        ld b,a                  ; BC = the column x 2
+        ld a,(SBT+6)
         call map_word           ; DE = the cell's word
         ld a,d
         and 1
         ld d,a
-        ld hl,tc_slot           ; (F10f4c2) a tile no slot holds is loaded (tc_load: R#14 and the VRAM address
-        add hl,de               ; changed) by feed_step's call only, never by the pump's: the pump runs inside the
-        ld a,(hl)               ; tick's streams of VRAM writes (msx/isr.asm pump), and such a load sent the rest of
-        inc a                   ; a stream into the next slots' last line (the band's line 223: f10f4c2.md 1)
-        jr nz,sbt_tc
-        call rj_inpmp
-        jr z,sbt_tc
-        ld a,1                  ; (the cell again at the next call: SBJ_I and SBJ_J unchanged; F10f4c3: RJ_WT ends
-        ld (RJ_WT),a            ; x_bk_feed's loop, which called a step that issued nothing again at once, here for
-        ret                     ; ever: the HB-F1XDJ's m5j stopped at 72.6 s, f10f4c3.md 1)
-sbt_tc:
-        call tc_get             ; A = its slot
+        call tc_get
+        pop bc
+        inc c
+        djnz dlo3
+        ld hl,SBT+6
+        inc (hl)
+        pop bc
+        djnz dlo2
+        ret
+dl_win:                         ; A = a robot: DE = its window's map x, BC = its top line, HL -> its DW_X word
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,DW_Y
+        add hl,de
+        ld c,(hl)
+        inc hl
+        ld b,(hl)
+        ld hl,DW_X
+        add hl,de
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        dec hl
+        ret
+dl_ptr:                         ; IY -> the item DL_I (A, DE spent)
+        ld a,(DL_I)
+dl_pa:                          ; IY -> the item A
+        add a,a
+        add a,a
+        add a,a
+        ld e,a
+        ld d,0
+        ld iy,DL_IT
+        add iy,de
+        ret
+dl_rec:                         ; the robots of DL_M: recorded drawn at their wanted places, their ages counted
+        ld c,0
+dlr_1:
+        ld a,c
+        call sb_bit
+        ld hl,DL_M
+        and (hl)
+        jr z,dlr_2
+        push bc
+        ld a,c
+        call sb_ents
+        call rj_rec
+        push iy
+        pop hl
+        push ix
+        pop de
+        ld bc,5
+        ldir
+        pop bc
+dlr_2:
+        inc c
+        ld a,c
+        cp SB_N
+        jr c,dlr_1
+        ret
+dl_end:                         ; the list's end (its last copy done): the records first, then the job's end, so that no
+        call dl_rec             ; VBL between them sees the new pictures with no job and the old records (F8b2)
+        xor a
+        ld (DL_N),a
+        ld (ed_job),a
+        ld a,FAR5_BANK
+        ld hl,bp_out5
+        call fx_far
+        jp sb_region
+
+x_rb_step:                      ; (F10f4: msx/liftvdp.asm lv_step, ed_job RB_JOB; the VDP idle) the list's next command
+        push ix
+        push iy
+        xor a                   ; (F10f4c3) RJ_WT: never set since RD2 (the tiles are loaded when the list is built)
+        ld (RJ_WT),a
+        call dl_step
+        pop iy
+        pop ix
+        ret
+dl_step:                        ; a command issued (or a copy's part), or the list's end
+        ld a,(DL_I)
+        ld hl,DL_N
+        cp (hl)
+        jp nc,dl_end
+        call dl_ptr             ; IY -> the item
+        ld a,(DL_PH)
+        or a
+        jr z,dls_rf
+        dec a
+        jp z,dls_bg
+        dec a
+        jp z,dls_pc
+        dec a
+        jp z,dls_cb
+        jp dls_cs
+dls_nx:                         ; (none issued: the next phase at once)
+        call dls_adv
+        jr dl_step
+dls_adv:                        ; the next phase, or the next item
+        xor a
+        ld (DL_A),a
+        ld (DL_B),a
+        ld (RJ_FP),a
+        ld hl,DL_PH
+        inc (hl)
+        ld a,(hl)
+        cp 5
+        ret c
+        ld (hl),0
+        ld hl,DL_I
+        inc (hl)
+        ret
+dls_rf:                         ; 0: the window from the tile cells (its flag), a cell's lines in the window a command
+        bit 2,(iy+6)
+        jr z,dls_nx
+        ld a,(DL_A)
+        cp 48
+        jr nc,dls_nx
+        ld a,(iy+6)
+        and 3
+        call dl_win             ; DE = its x, BC = its top
+        ld a,(DL_A)
+        ld l,a
+        ld h,0
+        add hl,bc               ; HL = the line's map line
+        ld a,l
+        and 15
+        ld (SBT),a              ; (its first line in the tile)
+        neg
+        add a,16
+        ld b,a
+        ld a,(DL_A)
+        neg
+        add a,48
+        cp b
+        jr c,dlf1
+        ld a,b
+dlf1:
+        ld (SBT+1),a            ; (its lines)
+        call sb_d16
+        ld (SBT+2),a            ; (the map row)
+        ex de,hl
+        call sb_d16
+        ld hl,DL_B
+        add a,(hl)              ; (the map column)
+        add a,a
         ld c,a
-        and 15                  ; SX = 16 (slot mod 16)
+        ld a,0
+        adc a,a
+        ld b,a
+        ld a,(SBT+2)
+        call map_word           ; DE = the cell's word
+        ld a,d
+        and 1
+        ld d,a
+        ld hl,tc_slot
+        add hl,de
+        ld a,(hl)               ; its slot (loaded when the list was built: dl_load)
+        ld c,a
+        inc a
+        jr z,dlf_sk             ; (none: skipped; I, not seen)
+        ld a,c
+        and 15
         rlca
         rlca
         rlca
         rlca
-        ld (cmd_p),a
-        ld a,c                  ; SY = 512 + 16 (slot / 16) + the first line
+        ld (cmd_p),a            ; SX = 16 (the slot mod 16)
+        ld a,c
         and 0F0h
-        ld hl,SBJ+21
+        ld hl,SBT
         add a,(hl)
-        ld (cmd_p+2),a
+        ld (cmd_p+2),a          ; SY = 512 + 16 (the slot / 16) + its first line
         ld a,2
         ld (cmd_p+3),a
-        ld a,(SBJ_I)            ; DX = the scratch's x for the column (folded: lines 64 on at x + 80), DY its line
-        cp SB_SL
-        ld a,0
-        jr c,sbt_dx
-        ld a,SB_FX
-sbt_dx:
+        ld a,(iy+6)
+        and 3
+        rrca
+        rrca
         ld b,a
-        ld a,(SBJ_J)
+        ld a,(DL_B)
         rlca
         rlca
         rlca
         rlca
-        add a,SB_SX
         add a,b
-        ld (cmd_p+4),a
-        ld a,(SBJ_I)
-        and SB_SL-1
-        add a,SB_SY&255
-        ld (cmd_p+6),a
-        ld a,SB_SY/256
+        ld (cmd_p+4),a          ; DX = 64k + 16 x the column
+        ld a,(DL_A)
+        add a,DW_VY&255
+        ld (cmd_p+6),a          ; DY = 720 + its line in the window
+        ld a,DW_VY/256
         ld (cmd_p+7),a
         ld a,16
         ld (cmd_p+8),a
-        ld a,(SBJ+22)
+        ld a,(SBT+1)
         ld (cmd_p+10),a
-        ld a,(SBJ_J)            ; (the next column; past the last, the next lines)
-        inc a
-        ld hl,SBJ_NC
-        cp (hl)
-        jr c,sbt_j
-        ld a,(SBJ_I)
-        ld hl,SBJ+22
-        add a,(hl)
-        ld (SBJ_I),a
-        xor a
-sbt_j:
-        ld (SBJ_J),a
+        call dlf_adv
         ld a,0D0h               ; (HMMM)
         jp sb_go
-
-sbs_pic:                        ; 1: each entry's pieces meeting the band over the tiles (LMMM TIMP): those the job moves at
-        ld a,(SBJ_I)            ; their wanted places, the others where they are drawn; (F8b5) folded, a second pass for
-        cp SB_N                 ; the band's lines 64 on
-        jr c,sbp1
-        ld a,(SBJ_FD)
+dlf_sk:
+        call dlf_adv
+        jp dl_step
+dlf_adv:                        ; the next cell: the next column; past the last, the next lines
+        ld hl,DL_B
+        inc (hl)
+        ld a,(hl)
+        cp 4
+        ret c
+        ld (hl),0
+        ld a,(SBT+1)
+        ld hl,DL_A
+        add a,(hl)
+        ld (hl),a
+        ret
+dls_bg:                         ; 1: the window's part under the item into the scratch
+        call dls_adv
+        ld a,(iy+6)
+        and 3
+        push af
+        call dl_win             ; DE = its x, BC = its top
+        ld l,(iy+0)
+        ld h,(iy+1)
         or a
-        jp z,sbs_next
-        ld a,(SBJ_HF)
+        sbc hl,de
+        pop af
+        rrca
+        rrca
+        add a,l
+        ld (cmd_p),a            ; SX = 64k + x0 - its x
+        ld l,(iy+4)
+        ld h,(iy+5)
         or a
-        jp nz,sbs_next
-        inc a
-        ld (SBJ_HF),a
-        xor a
-        ld (SBJ_I),a
-        ld (SBJ_J),a
-sbp1:
-        ld c,a
-        call sb_ents
-        ld a,c
+        sbc hl,bc
+        ld a,l
+        add a,DW_VY&255
+        ld (cmd_p+2),a          ; SY = 720 + y0 - its top
+        ld a,DW_VY/256
+        ld (cmd_p+3),a
+        ld a,DS_X
+        ld (cmd_p+4),a
+        ld a,DS_Y&255
+        ld (cmd_p+6),a
+        ld a,DS_Y/256
+        ld (cmd_p+7),a
+        ld a,(iy+2)
+        ld (cmd_p+8),a
+        ld a,(iy+3)
+        ld (cmd_p+10),a
+        ld a,0D0h               ; (HMMM)
+        jp sb_go
+dls_pc:                         ; 2: each robot's pieces meeting the item, in order (LMMM TIMP; the flash TNOT, then TOR):
+        ld a,(DL_A)             ; at its wanted place when the list draws it there by now (the flags' bits 4-5), else
+        cp SB_N                 ; where it is drawn
+        jp nc,dls_nx
         call sb_bit
         ld b,a
-        ld hl,SBJ_O
-        and (hl)
-        jr nz,sbp_nx            ; (its picture taken off: not drawn)
-        ld a,(SBJ_M)
+        ld a,(iy+6)
+        rrca
+        rrca
+        rrca
+        rrca
         and b
-        jr z,sbp2
+        push af
+        ld a,(DL_A)
+        call sb_ents            ; IX -> drawn, IY -> wanted
+        pop af
+        jr z,dlp1
         push iy
         pop ix
-sbp2:
+dlp1:
         ld a,(ix+0)
         and (ix+1)
         inc a
-        jr z,sbp_nx
-        ld a,(SBJ_J)            ; (F10f4) the robots: the body's pieces, then the flame's (rj_pc: RJP the piece)
-        call rj_pc
-        jr nc,sbp_nx
-        ld a,(ix+4)             ; the hit flash: each piece twice, LMMM TNOT then TOR (every opaque pixel 15)
+        jr z,dlp_nr             ; (none)
+        ld a,(DL_B)
+        call rj_pc              ; RJP = the piece (NC: no more)
+        jr nc,dlp_nr
+        call dl_ptr
+        call dl_clip
+        jr nc,dlp_np
+        ld a,(ix+4)
         rlca
-        jr nc,sbp_t
+        jr nc,dlp_i
         ld hl,RJ_FP
         ld a,(hl)
         xor 1
         ld (hl),a
-        jr z,sbp_t              ; (its second pass: then the next piece)
-        call sbp_pc
-        jr nc,sbp_sk
-        ld a,09Ch               ; (LMMM, TNOT)
+        ld a,09Ch               ; (LMMM TNOT; the same piece's TOR at the next call)
+        jp nz,sb_go
+        ld hl,DL_B
+        inc (hl)
+        ld a,09Ah               ; (LMMM TOR)
         jp sb_go
-sbp_sk:                         ; (not in the band: neither pass)
+dlp_i:
+        ld hl,DL_B
+        inc (hl)
+        ld a,098h               ; (LMMM TIMP)
+        jp sb_go
+dlp_np:
         xor a
         ld (RJ_FP),a
-        ld hl,SBJ_J
+        ld hl,DL_B
         inc (hl)
-        jp sbs_pic
-sbp_t:
-        ld hl,SBJ_J
-        inc (hl)
-        call sbp_pc
-        jp nc,sbs_pic
-        ld a,(ix+4)
-        rlca
-        ld a,098h               ; (LMMM, TIMP)
-        jp nc,sb_go
-        ld a,09Ah               ; (LMMM, TOR: the flash's second pass)
-        jp sb_go
-sbp_pc:
-        ld hl,RJP
-        jp sb_piece
-sbp_nx:
-        ld hl,SBJ_I
-        inc (hl)
+        jp dl_step
+dlp_nr:
         xor a
-        ld (SBJ_J),a
-        jp sbs_pic
+        ld (DL_B),a
+        ld (RJ_FP),a
+        ld hl,DL_A
+        inc (hl)
+        jp dl_step
+dl_clip:                        ; cmd_p's LMMM for the piece RJP of the entry IX cut to the item IY (SBU: px, py, cx0, cy0);
+        ld a,(RJP)              ; NC: none of it there
+        ld e,a
+        ld d,0
+        ld l,(ix+0)
+        ld h,(ix+1)
+        add hl,de
+        ld (SBU),hl             ; (px)
+        ld e,(iy+0)
+        ld d,(iy+1)
+        call sb_max
+        ld (SBU+4),hl           ; (cx0)
+        ld a,(RJP+2)
+        ld e,a
+        ld d,0
+        ld hl,(SBU)
+        add hl,de
+        push hl
+        ld l,(iy+0)
+        ld h,(iy+1)
+        ld e,(iy+2)
+        ld d,0
+        add hl,de
+        ex de,hl
+        pop hl
+        call sb_min             ; (cx1)
+        ld de,(SBU+4)
+        or a
+        sbc hl,de
+        jp c,dcl_no
+        jp z,dcl_no
+        ld a,l
+        ld (cmd_p+8),a          ; NX
+        ld hl,(SBU+4)
+        ld de,(SBU)
+        or a
+        sbc hl,de
+        ld a,(RJP+4)
+        add a,l
+        ld (cmd_p),a            ; SX = its VRAM x + cx0 - px
+        ld hl,(SBU+4)
+        ld e,(iy+0)
+        ld d,(iy+1)
+        or a
+        sbc hl,de
+        ld a,l
+        add a,DS_X
+        ld (cmd_p+4),a          ; DX = the scratch's x + cx0 - x0
+        ld a,(RJP+1)
+        ld e,a
+        ld d,0
+        ld l,(ix+2)
+        ld h,(ix+3)
+        add hl,de
+        ld (SBU+2),hl           ; (py)
+        ld e,(iy+4)
+        ld d,(iy+5)
+        call sb_max
+        ld (SBU+6),hl           ; (cy0)
+        ld a,(RJP+3)
+        ld e,a
+        ld d,0
+        ld hl,(SBU+2)
+        add hl,de
+        push hl
+        ld l,(iy+4)
+        ld h,(iy+5)
+        ld e,(iy+3)
+        ld d,0
+        add hl,de
+        ex de,hl
+        pop hl
+        call sb_min             ; (cy1)
+        ld de,(SBU+6)
+        or a
+        sbc hl,de
+        jr c,dcl_no
+        jr z,dcl_no
+        ld a,l
+        ld (cmd_p+10),a         ; NY
+        ld hl,(SBU+6)
+        ld de,(SBU+2)
+        or a
+        sbc hl,de               ; (cy0 - py)
+        ld a,(RJP+5)            ; (F10f4) its line: 0-31 page 0's, 128 + l page 1's 256 + l
+        ld e,a
+        ld d,0
+        bit 7,a
+        jr z,dcl1
+        res 7,e
+        inc d
+dcl1:
+        add hl,de
+        ld (cmd_p+2),hl         ; SY
+        ld hl,(SBU+6)
+        ld e,(iy+4)
+        ld d,(iy+5)
+        or a
+        sbc hl,de
+        ld a,l
+        add a,DS_Y&255
+        ld (cmd_p+6),a          ; DY = the scratch's line + cy0 - y0
+        ld a,DS_Y/256
+        ld (cmd_p+7),a
+        scf
+        ret
+dcl_no:
+        or a
+        ret
+dls_cb:                         ; 3: the V9938's page being built (none while its build is parked before the item's lines:
+        ld a,(DL_A)             ; its bands to come copy them from the page shown; msx/far17.asm's rule)
+        or a
+        jr nz,dcb_x
+        inc a
+        ld (DL_A),a
+        call dl_cut
+        jp nc,dls_nx
+        ld a,(bp_pk)
+        or a
+        jr z,dcb_g
+        ld a,(iy+4)
+        ld e,a
+        add a,(iy+3)
+        jr nc,dcb_k
+        jr nz,dcb_g
+dcb_k:
+        ld a,(bp_sv+6)
+        ld hl,bp_sv+10
+        add a,(hl)
+        ld b,a
+        ld a,e
+        cp b
+        jp nc,dls_nx
+dcb_g:
+        ld c,1
+        call dl_gc
+dcb_x:
+        call sb_vmcp            ; (NC: a part issued, more to come; C: its last part issued)
+        ret nc
+        jp dls_adv
+dls_cs:                         ; 4: the page shown (its first call: SB_E, the item's robot's cells the page holds now)
+        ld a,(DL_A)
+        or a
+        jr nz,dcs_x
+        inc a
+        ld (DL_A),a
+        ld a,(iy+6)
+        and 3
+        push af
+        call sb_ents
+        ld de,0
+        ld a,(iy+0)
+        and (iy+1)
+        inc a
+        jr z,dcs1
+        push iy
+        pop hl
+        call sb_hm
+dcs1:
+        pop af
+        call sb_eptr
+        ld (hl),d
+        inc hl
+        ld (hl),e
+        call dl_ptr
+        call dl_cut
+        jp nc,dls_nx
+        ld c,0
+        call dl_gc
+dcs_x:
+        call sb_vmcp
+        ret nc
+        jp dls_adv
+dl_cut:                         ; the item IY's copy cut to the columns the page holds (sb_held): SBU its map x (word),
+        call sb_held            ; SBU+2 its width, SBU+3 its x in the scratch; NC when none of it is held
+        push hl
+        ld l,(iy+0)
+        ld h,(iy+1)
+        call sb_max
+        ld (SBU),hl
+        ld e,(iy+2)
+        ld d,0
+        ld l,(iy+0)
+        ld h,(iy+1)
+        add hl,de
+        pop de
+        call sb_min
+        ld de,(SBU)
+        or a
+        sbc hl,de
+        jr c,dcu_no
+        jr z,dcu_no
+        ld a,l
+        ld (SBU+2),a
+        ld hl,(SBU)
+        ld e,(iy+0)
+        ld d,(iy+1)
+        or a
+        sbc hl,de
+        ld a,l
+        add a,DS_X
+        ld (SBU+3),a
+        scf
+        ret
+dcu_no:
+        or a
+        ret
+dl_gc:                          ; C = the page (0 shown, 1 being built): gc_* for the item IY's copy (dl_cut's SBU)
+        xor a
+        ld (gc_dir),a
+        ld (gn_part),a
+        ld (vm_vp),a
+        ld a,c
+        ld (gc_pg),a
+        ld hl,(SBU)
+        ld (gc_x),hl
+        ld a,(iy+4)
+        ld (gc_y),a
+        ld a,(iy+3)
+        ld (gc_h),a
+        ld a,(SBU+2)
+        ld (gc_w),a
+        ld a,(SBU+3)
+        ld (gc_ox),a
+        ld hl,DS_Y
+        ld (gc_oy),hl
+        ret
+
 rj_pc:                          ; (F10f4) IX -> an entry, A = a piece's index: RJP = that piece (the body's first, then the
         ld c,a                  ; flame's; the body 16 lines lower under a flame), C (the flag); NC when none
         ld a,(ix+4)
@@ -1581,260 +1776,10 @@ rj_pl:                          ; A = a picture 0-12: HL -> its pieces (their co
         ld h,(hl)
         ld l,a
         ret
-sb_piece:                       ; IX -> an entry, HL -> one of its pieces (dx, dy, width, height, VRAM x, line - 512): C
-        ld e,(hl)               ; and cmd_p's LMMM for its part in the band's pass (x: [max(px, bx0), min(px + w, bx1)),
-        inc hl                  ; y: [max(py, wy0), min(py + h, wy1))), NC when none
-        ld d,0
-        push hl
-        ld l,(ix+0)
-        ld h,(ix+1)
-        add hl,de
-        ld (SBT),hl             ; (px)
-        pop hl
-        ld e,(hl)
-        inc hl
-        push hl
-        ld l,(ix+2)
-        ld h,(ix+3)
-        add hl,de
-        ld (SBT+2),hl           ; (py)
-        pop hl
-        ld a,(hl)
-        ld (SBT+4),a            ; (w)
-        inc hl
-        ld a,(hl)
-        ld (SBT+5),a            ; (h)
-        inc hl
-        ld a,(hl)
-        ld (SBT+6),a            ; (its VRAM x)
-        inc hl
-        ld a,(hl)
-        push af                 ; (its line - 512)
-        ld a,(SBJ_C0)
-        call sb_x16
-        ld (SBU),hl             ; (bx0)
-        ld de,(SBT)
-        call sb_max
-        ld (SBU+2),hl           ; (cx0)
-        ld a,(SBT+4)
-        ld l,a
-        ld h,0
-        add hl,de
-        ex de,hl
-        ld a,(SBJ_C0)
-        ld hl,SBJ_NC
-        add a,(hl)
-        call sb_x16
-        call sb_min
-        ld de,(SBU+2)
-        or a
-        sbc hl,de
-        jp c,sbp_none
-        jp z,sbp_none
-        ld a,l
-        ld (cmd_p+8),a          ; NX
-        ld hl,(SBU+2)
-        ld de,(SBT)
-        or a
-        sbc hl,de
-        ld a,(SBT+6)
-        add a,l
-        ld (cmd_p),a            ; SX = its VRAM x + cx0 - px
-        ld hl,(SBU+2)
-        ld de,(SBU)
-        or a
-        sbc hl,de
-        ld a,(SBJ_HF)
-        or a
-        ld a,l
-        jr z,sbpx
-        add a,SB_FX
-sbpx:
-        add a,SB_SX
-        ld (cmd_p+4),a          ; DX = the scratch's x + cx0 - bx0 (+ 80 in the fold's pass)
-        ld hl,(SBJ_Y0)
-        ld a,(SBJ_HF)
-        or a
-        jr z,sbpy
-        ld de,SB_SL
-        add hl,de
-sbpy:
-        ld (SBU+6),hl           ; (wy0)
-        ld de,(SBT+2)
-        call sb_max
-        ld (SBU+4),hl           ; (cy0)
-        ld a,(SBT+5)
-        ld l,a
-        ld h,0
-        add hl,de
-        push hl                 ; (py + h)
-        ld a,(SBJ_NL)
-        ld l,a
-        ld h,0
-        ld de,(SBJ_Y0)
-        add hl,de
-        push hl                 ; (y0 + the band's lines)
-        ld hl,(SBU+6)
-        ld de,SB_SL
-        add hl,de
-        pop de
-        call sb_min             ; (wy1)
-        pop de
-        call sb_min
-        ld de,(SBU+4)
-        or a
-        sbc hl,de
-        jr c,sbp_none
-        jr z,sbp_none
-        ld a,l
-        ld (cmd_p+10),a         ; NY
-        ld hl,(SBU+4)
-        ld de,(SBT+2)
-        or a
-        sbc hl,de               ; (cy0 - py)
-        pop af                  ; (F10f4) its line: 0-31 page 0's, 128 + l page 1's 256 + l
-        ld e,a
-        ld d,0
-        bit 7,a
-        jr z,sbpsy
-        res 7,e
-        inc d
-sbpsy:
-        add hl,de
-        ld (cmd_p+2),hl         ; SY
-        ld hl,(SBU+4)
-        ld de,(SBU+6)
-        or a
-        sbc hl,de
-        ld a,l
-        add a,SB_SY&255
-        ld (cmd_p+6),a          ; DY = the scratch's line
-        ld a,SB_SY/256
-        ld (cmd_p+7),a
-        scf
-        ret
-sbp_none:
-        pop af
-        or a
-        ret
-
-sbs_cp:                         ; 2-5 (A = 1-4): the band's halves onto the V9938's page being built (2, 3), then onto
-        dec a                   ; the page shown (4, 5); a second half only when folded
-        ld c,a
-        and 1
-        ld (SBJ_HF),a
-        jr z,sbcp1
-        ld a,(SBJ_FD)
-        or a
-        jp z,sbs_next
-sbcp1:
-        ld a,c
-        cp 2
-        jr nc,sbs_cp0
-sbs_cp1:                        ; the page being built (none while its build is parked before the half's lines: bp_skip's
-        ld a,(SBJ_PH)           ; test; its bands to come copy them from the page shown)
-        or a
-        jr nz,sbc1x
-        inc a
-        ld (SBJ_PH),a
-        ld a,(bp_pk)
-        or a
-        jr z,sbc1g
-        call sb_half
-        ld a,e
-        add a,d
-        jr nc,sbc1k
-        jr nz,sbc1g
-sbc1k:
-        ld a,(bp_sv+6)
-        ld hl,bp_sv+10
-        add a,(hl)
-        ld b,a
-        ld a,e
-        cp b
-        jp nc,sbs_next
-sbc1g:
-        ld c,1
-        call sb_gc
-sbc1x:
-        call sb_vmcp            ; (NC: a part issued, more to come; C: its last part issued: the next step at the
-        ret nc                  ; next call, the VDP idle again)
-        jr sbs_adv
-sbs_cp0:                        ; the page shown
-        ld a,(SBJ_PH)
-        or a
-        jr nz,sbc0x
-        inc a
-        ld (SBJ_PH),a
-        ld c,0
-        call sb_gc
-sbc0x:
-        call sb_vmcp
-        ret nc
-sbs_adv:
-        ld hl,SBJ_ST
-        inc (hl)
-        xor a
-        ld (SBJ_PH),a
-        ret
-sb_half:                        ; (F8b5) E = the half SBJ_HF's first page line (low byte), D = its lines
-        ld a,(SBJ_NL)
-        ld d,a
-        ld a,(SBJ_Y0)
-        ld e,a
-        ld a,(SBJ_HF)
-        or a
-        jr nz,sbh1
-        ld a,d
-        cp SB_SL+1
-        ret c
-        ld d,SB_SL
-        ret
-sbh1:
-        ld a,e
-        add a,SB_SL
-        ld e,a
-        ld a,d
-        sub SB_SL
-        ld d,a
-        ret
 sb_vmcp:
         ld a,FAR5_BANK
         ld hl,vm_copy5
         jp fx_far
-sb_gc:                          ; C = the page (0 shown, 1 being built): gc_* for the band's copy
-        xor a
-        ld (gc_dir),a
-        ld (gn_part),a
-        ld (vm_vp),a
-        ld a,c
-        ld (gc_pg),a
-        ld hl,(SBJ_X0)
-        ld (gc_x),hl
-        call sb_half
-        ld a,e
-        ld (gc_y),a
-        ld a,d
-        ld (gc_h),a
-        ld a,(SBJ_W)
-        ld (gc_w),a
-        ld a,(SBJ_C0)
-        call sb_x16
-        ex de,hl
-        ld hl,(SBJ_X0)
-        or a
-        sbc hl,de
-        ld a,(SBJ_HF)
-        or a
-        ld a,l
-        jr z,sbgc1
-        add a,SB_FX
-sbgc1:
-        add a,SB_SX
-        ld (gc_ox),a
-        ld hl,SB_SY
-        ld (gc_oy),hl
-        ret
 sb_go:                          ; A = the command: cmd_p's other bytes, then issued
         ld (cmd_p+14),a
         xor a

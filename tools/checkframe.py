@@ -701,6 +701,37 @@ def main(argv: list[str]) -> int:
         # until the build draws them (F10f4 defines RB_DRAW in its labels), CHECKFRAME_ROBOTS=1 forces it
         import msxrobot  # noqa: E402
         rbl = msxrobot.blocks(rcq.read_bytes(), {**lab, **labf})
+        r8q, rlab = Path(prefix + ".ram8"), {**lab, **labf}
+        if not ("RJ_OFF" in labf and rcq.read_bytes()[labf["RJ_OFF"] - 0xC100]) and {"SB_D", "RB_N", "DL_PH", "LVD"} <= set(rlab) \
+                and r8q.exists():
+            # (F10f4d, RD2) the walk and the set-up: the robots as the drawer drew them, its records SB_D (the dump's .ram8,
+            # C000h-C0FFh; each robot's box's map x (word, FFFFh none), its top's map line (word), its kind as below; the
+            # world is the map plus 256, 256), so that the model judges what is shown; how late a picture is, is judged apart
+            # by the RAM counters (RJ_AGE, RJ_AH, RJ_AMX: the ages printed here). While the list's copies may be under way
+            # (ed_job RB_JOB, DL_PH 3 on: the page being built, then the page shown) its region (LVD + 0-4) is unchecked
+            r8b, sbd = r8q.read_bytes(), rlab["SB_D"] - 0xC000
+            rbl = []
+            for k in range(rlab["RB_N"]):
+                e = r8b[sbd + 5 * k:sbd + 5 * k + 5]
+                if e[0] == 0xFF and e[1] == 0xFF:
+                    continue
+                bx, by = int.from_bytes(e[0:2], "little", signed=True), int.from_bytes(e[2:4], "little", signed=True)
+                fl = (e[4] >> 4) & 7
+                rbl.append(dict(k=k, x=bx + 256 + 16, y=by + 256 + (48 if fl else 32), pose=8 if fl else e[4] & 15,
+                                flame=8 + fl if fl else 0, dead=0, flash=bool(e[4] & 0x80)))
+            ejob = 0
+            for sfx, base, size in ((".ram", 0xE000, 0xA00), (".ramd", 0xD000, 0x700), (".ramc", 0xC100, 0x100)):
+                ea = rlab.get("ED_PH", -100) + 6
+                if base <= ea < base + size and Path(prefix + sfx).exists():
+                    ejob = Path(prefix + sfx).read_bytes()[ea - base]
+            dph = r8b[rlab["DL_PH"] - 0xC000]
+            live = ejob == rlab.get("RB_JOB", 104)
+            ages = ",".join(str(r8b[rlab["RJ_AGE"] - 0xC000 + k]) for k in range(rlab["RB_N"])) if "RJ_AGE" in rlab else "?"
+            print(f"robots drawn (SB_D): {len(rbl)}; list {'on' if live else 'off'} phase {dph}; ages {ages}")
+            if live and dph >= 3:
+                rc = rcq.read_bytes()
+                lv = rlab["LVD"] - 0xC100
+                df_busy.append((rc[lv] | rc[lv + 1] << 8, ring_line(rc[lv + 2]), rc[lv + 3], rc[lv + 4]))
         if "RJ_OFF" in labf and rcq.read_bytes()[labf["RJ_OFF"] - 0xC100] and rdq3.exists() and "tc_slot" in lab:
             # (F10f4c) from the fight's set-up's last step $2D's page-flip job draws them (msx/b5rob.inc): the records
             # of the page the play field's register shows (tc_slot + 336, page 1's at + 346; each robot's box's page x
