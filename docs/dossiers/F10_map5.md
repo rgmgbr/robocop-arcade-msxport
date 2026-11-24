@@ -95,8 +95,8 @@ Hard; class 2 + half on Hardest"; the numbers below were already right). Given a
 - Frames: poses 0-8 32 x 32 (palette 13, 7-10 colours a 16-px column a line), 9-12 the flame 32 x 48 (palette 4).
 - MSX: sprites would need 6-8 a line on his lines: a VDP mover (F5_DESIGN 6.2); the bomb as gren.asm's grenade, its
   burst the boom. Cost: 1.0 bank, 1.4 KB, a mover home (6.3: map 5 shares map 1's one-page layout).
-- (F10f, V: REA and tools/robot1c.py on walk1's objects, 2148 of 2164 robot ticks exact, the rest wall stops and the
-  death) One bomb an opening: robot_walk's stop sets +$40 1, so a stop opens twice (open, bomb, flame, close), the first
+- (F10f, V: REA and tools/robot1c.py on walk1's objects, 2148 of 2164 robot ticks exact; 14 others are wall
+  stops, one the first walking tick, one the death) One bomb an opening: robot_walk's stop sets +$40 1, so a stop opens twice (open, bomb, flame, close), the first
   bomb right ($12614[1] 0), the second left ($12614[0] 4). robot_random: +$3C = $774B mod ((+$3C x $403) mod $774B),
   every tick but dying; after a stop the walk's budget +$3E is its low 7 bits (at least 16) and the facing its bit 2.
   **Frames 9-12** are the flame of the bomb's launch: robot_flame shows +$1F 9, 10, 11, 12 for 1, 2, 2 and 2 ticks over
