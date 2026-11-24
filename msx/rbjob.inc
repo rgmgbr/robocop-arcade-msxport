@@ -295,8 +295,8 @@ sbw2:
         jr c,sbw1
         call rj_ages            ; (F10f4) the latency counters
         call sb_shrink
-        ld a,(ex_job)           ; (F10f4c4) the fight's set-up: jobs through its band's cells (ex_job 20: msx/ed209.asm
-        cp 21                   ; x_ed_feed gives them the pump's calls, the band feed_step's) and its wait (b5_set 1),
+        ld a,(ex_job)           ; (F10f4c4) the fight's set-up: jobs through its band's cells (ex_job 20: msx/bikevdp.asm
+        cp 21                   ; x_bk_feed gives them the pump's calls, the band feed_step's) and its wait (b5_set 1),
         jr nc,rjw_n             ; cut to the page shown (sb_hc: the band is built in the free page); none while its
         ld a,(RF_B5S)           ; home, slots or pages wait (ex_job 21-22, b5_set 2-3: the home's copy overwrites the
         sub 2                   ; tile cache's rows 4-9 until b5_hold empties them; x_ed_feed serves a job first, and
@@ -676,7 +676,7 @@ sbj7:
         ld (ed_job),a
         ld a,(RB_TK)            ; (F10f4) its first tick
         ld (RJ_T0),a
-        call rj_sut             ; (F10f4c4) RJ_SU: started in the set-up (msx/ed209.asm x_ed_feed)
+        call rj_sut             ; (F10f4c4) RJ_SU: started in the set-up (msx/bikevdp.asm x_bk_feed)
         sbc a,a
         and 1
         ld (RJ_SU),a
