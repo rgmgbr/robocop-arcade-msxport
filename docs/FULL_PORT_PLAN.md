@@ -7566,3 +7566,34 @@ main is b5c7c0b. The report is build/archive/m2/f10/rd5b.md.
 
 - **The spend:** 1.8 W. The robots so far: 40 W.
 - **Next, RD5c:** the turbo R's glitches and the fight's lag. Then the bombs.
+
+### RD5c merged: the turbo R's glitches fixed; the robots exact on three machines (2026-11-24)
+main is ac084ce. The report is build/archive/m2/f10/rd5c.md.
+- **The glitches (V: a two-page VRAM watch on the turbo R):**
+  - inside a robot's union, item D's projectiles on the hidden page were never repaired;
+  - b5_dfix repaired $2D's union only;
+  - it now calls FAR23's x_rf_dfix, which repairs $2D's union and each robot's (RBV 1);
+  - the MSX2 machines can meet the same race at other timings.
+- **Scores with RBV=1 (V):**
+
+  | Machine | m5j | b5x |
+  |---|---|---|
+  | Expert | 204 of 208 | 54 of 54 |
+  | HB-F1XDJ | 208 of 208 | 54 of 54 |
+  | FS-A1GT | 142 of 142, and 328 of 328 with the cheat build | 61 of 61 |
+
+  - On the Expert, the 4 misses are object 6's open walk item.
+  - sprlines PASS.
+  - The walk's ages are 1 tick everywhere.
+- **The fight's lag (V):**
+  - the robots are up to 7, 5 and 8 ticks behind; a flip takes 4.3-5.3 ticks;
+  - steps 4 and 5 of $2D's job draw one cell or strip a feeder call, so the job's own length is the lag, and $2D's own
+    pictures share it;
+  - taking the records again at step 4's start gained nothing, and cost 2 b5x pictures, so it was dropped.
+- **The main thread's decision:** the robots in the fight follow $2D's own flip cadence. Shortening the job, which
+  changes $2D's cadence, goes to the speed stage.
+- **The spend:** 2.8 W. The robots so far: 43 W.
+- **Next:**
+  - the bombs need a look decision first: a sprite costs no VDP job, which matters in the fight, where 19 of walk1's 22
+    bombs fly. A preview goes to the user;
+  - meanwhile, the parked flame as an actor of the robots' drawer.
