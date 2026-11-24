@@ -1334,7 +1334,7 @@ spt_upl:                        ; (F8b) mirrored: left of the view (its sprite o
         jr nc,spt_gone
         jr spt_in
 sp_came:                        ; (an enemy has come: the checks' label)
-        call en_ywin            ; (out of the camera's y window it goes at once, as obj_after removes it,
+        call sp_win             ; (out of the camera's y window it goes at once, as obj_after removes it,
         jr nc,spt_gone          ; and the next waiting one comes: the vertical maps, F4b-2)
         ld a,(cur_slot)         ; a field slot's: its rectangle
         cp 2
@@ -1369,6 +1369,28 @@ spt_gone:
         xor a
         ld (en_on),a
         jp sp_turn
+sp_win:                         ; (SPAWN5, sp_came) en_ywin's window; on map 3 a street walker (not a doorway's thug: msx/
+        call en_ywin            ; far6.asm x_ty_o1s) also wants its feet within the view's 256 lines, else it goes: the
+        ret nc                  ; camera has climbed or come down the zigzag since its record came into view, its street
+        ld a,(st_map)           ; is gone and its moment has passed (test127: queued walkers came 30-147 s late, 367 px
+        cp 3                    ; below the view, holding the street slot unseen). NC: gone
+        jr nz,spw_ok
+        ld a,(cur_slot)
+        or a
+        jr nz,spw_ok
+        ld a,(en_act)
+        inc a
+        jr z,spw_ok
+        ld hl,(en_y)
+        ld de,(cam_y)
+        or a
+        sbc hl,de
+        ld a,h
+        or a
+        ret nz
+spw_ok:
+        scf
+        ret
 
 vb_spawn:                       ; (F5's b6, en_spawn, IX -> the record) in map 2's van's fight (ED_PH 2-3): a child
         ld a,(ED_PH)            ; (trigger x FFFFh: msx/van.asm queues them) at its x, y from the van's (x,

@@ -186,7 +186,31 @@ o1_maps:
 x_ty_o1s:                       ; (en_spawn, IX -> its record at 8000h) a first action FFh (a doorway, +$18)
         ld a,(o1_new)           ; with its wait (+$1A's low byte, +$1B) as its action and ticks
         or a
-        ret z
+        jr nz,tos1
+        ld a,(st_map)           ; (SPAWN5) map 3, on stage 1's ways, takes the arcade's doorways too (its 24 records):
+        cp 3                    ; hidden at its door for its wait, then out of it (x_ty_o1's FFh, FEh), kept at the
+        ret nz                  ; door by sp_turn. test127 had none: a queued doorway thug came walking where its door
+        ld a,(ix+13)            ; had been in the view, mid-screen, with no door there (build/archive/m2/f10/spawn5.md)
+        inc a
+        ret nz
+        ld hl,(en_x)            ; its door out of the view when its turn comes (the cap's wait): its moment has passed
+        ld de,(cam_x)           ; (the arcade's thug came out as its record came into view): gone at sp_came, by
+        or a                    ; en_ywin (y FFFFh)
+        sbc hl,de
+        dec h                   ; (x - cam_x 256-511: in the view's columns)
+        jr nz,tos_gone
+        ld hl,(en_y)
+        ld de,(cam_y)
+        or a
+        sbc hl,de
+        ld a,h                  ; (y - cam_y 0-255: in its lines)
+        or a
+        jr z,tos1
+tos_gone:
+        ld hl,-1
+        ld (en_y),hl
+        ret
+tos1:
         ld a,(ix+13)
         cp 0FEh
         ret c
