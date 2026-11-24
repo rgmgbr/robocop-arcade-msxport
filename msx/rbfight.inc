@@ -34,5 +34,3 @@ RF_H0X:    equ 32               ; the homes: robot 0's x and page 1 line, robot 
 RF_H0L:    equ 24
 RF_H1X:    equ 0
 RF_H1L:    equ 246
-RF_PS:     equ 63               ; (RD5a) the private tile slot (page 2's row 3, x 240-255, lines 560-575), held from the
-                                ; hand-over on (msx/rbf23.inc rf_flu): msx/b5rob.inc rf_rest's tiles of the sync's list

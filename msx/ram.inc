@@ -655,9 +655,6 @@ clr_vt:    equ tc_slot+49      ;   EDO): its next event, the VBLs since the sile
 clr_vl:    equ tc_slot+51      ;   the last tick
 VN_XW:     equ tc_slot+64+2     ; (F5's b6, map 2's van: msx/van.asm VN, in the tile cache's RAM from its
 VN_PS:     equ tc_slot+64+200   ;   set-up on) its x (word); 2 bytes: sprite slot 0's, 1's crew (FFh a passenger, 1 a rider, 0 none)
-VF_DL:     equ tc_slot+64+210   ;   (b6v) VF_DN rectangles of the hidden page (page x, width, first line, lines) to copy
-VF_DN:     equ 8                ;   from the page shown before the van's flip (vf_hcopy, msx/van.asm vf3)
-vf_dn:     equ tc_slot+64+209   ;   the rectangles in VF_DL (VF_DN at most: the last one grows to hold more)
 VN_WO:     equ VN_PS+3          ;   (b6b) the street slot's passenger: the ticks left of its way out (msx/van.asm x_vb_run)
 AR_ST:     equ VN_PS+2          ; (F7h4) map 4's end, the arrest (msx/far12.asm), in the boss set's RAM (B4+202, 0 from
                                 ;   msx/boss4.asm b4_init): its state, 0 not begun (msx/boss4.asm hs_on: the clear's tick)
@@ -940,7 +937,14 @@ PC_T1:     equ PC_RP+2
 PC_T2:     equ PC_RP+4
 PC_T3:     equ PC_RP+6
 PC_T4:     equ PC_RP+8
-        if (H_BLK+SDO_DF+10 > MAPRAM+512) | (PAL_RAM+SDR_PC+PC_LEN > BITREV) | (H_BLK < LVD+22) | (SDO_ST < SL_LEN) | (PAL_RAM+SDR_RIX+96 > PAL_RAM)
+; (b6v) the page-flip sync's list (msx/pvdp.asm x_vf_hcopy; each scene's vf_sync: msx/van.asm, crane.asm, boss4.asm,
+; boss5.asm). RD5b: moved here from the tile cache's RAM (tc_slot + 273-305), where map 5's tile table (331 tiles) reached
+; it (RD5a: the fight's strip). Now in maps 2-7's overlay after the pieces' block, CBD0h-CBF0h before BITREV: no tile
+; table reaches it (tc_slot is D100h-D2FFh). Map 1 never writes it: only those scenes set vf_job and vf_on.
+vf_dn:     equ PAL_RAM+SDR_PC+PC_LEN ; the rectangles in VF_DL (VF_DN at most: the last one grows to hold more)
+VF_DL:     equ vf_dn+1          ; VF_DN rectangles of the hidden page (page x, width, first line, lines) to copy
+VF_DN:     equ 8                ;   from the page shown before the van's flip (vf_hcopy, msx/van.asm vf3)
+        if (H_BLK+SDO_DF+10 > MAPRAM+512) | (VF_DL+4*VF_DN > BITREV) | (H_BLK < LVD+22) | (SDO_ST < SL_LEN) | (PAL_RAM+SDR_RIX+96 > PAL_RAM)
         error "msx/ram.inc: the solids' state past C1FFh, or their tables past BITREV"
         endif
 ; (F13b) BEST PLAYERS, kept from power-on (msx/far15.asm): in the BIOS's KBUF (F41Fh-F55Ch, BASIC's crunch buffer; no
@@ -963,7 +967,7 @@ BT_END:    equ BT_RAM+172
 ; (HF1) the pieces' frame (msx/pieces.asm x_pc_mask, PF_LEN 115 bytes: PC_BUFP), KBUF's last 115 bytes: F8a2's frame of
 ; 115 bytes on the stack broke the 32 bytes' rule under STK_DEEP (b5c's 303 + 58 = 361). x_pc_mask runs once a picture
 ; from main's, never from an interrupt, and writes the frame before it reads it; maps 2-7's overlay (CBD0h-CBFFh before
-; BITREV) holds 48 bytes only. KBUF (BASIC's crunch buffer) is used by no BIOS routine the game calls (F13b above)
+; BITREV) holds 48 bytes only (since RD5b the sync's list's 33). KBUF (BASIC's crunch buffer) is used by no BIOS routine the game calls (F13b above)
 PC_FRM:    equ 0F55Dh-115
         if BT_END > PC_FRM
         error "msx/ram.inc: BEST PLAYERS past KBUF (PC_FRM)"

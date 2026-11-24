@@ -3,7 +3,6 @@
 ; and the robots' pictures uploaded into their homes at a job's start
 ; --- (22, the set-up's last step; the slab job idle: ed_job 0) the slab job stopped, its pictures both pages' records
 x_rf_hand:
-        call rf_flu             ; (RD5a) the tiles of the sync's list out of the cache, RF_PS held
         ld a,1
         ld (RF_OFF),a
         ld de,rf_r0
@@ -183,53 +182,4 @@ rf_e23:                         ; HL -> records, A = a robot: IX -> its record (
         add hl,de
         push hl
         pop ix
-        ret
-rf_flu:                         ; (RD5a) slots 0 to RF_PS holding a tile whose tc_slot entry is the sync's list (vf_dn,
-        ld c,0                  ; VF_DL: msx/b5rob.inc rf_rest): emptied, tc_tile only (the entry is the list's); RF_PS
-rfu9a:                           ; held empty (its tile's entry cleared when not the list's)
-        ld b,0
-        ld hl,tc_tile
-        add hl,bc
-        add hl,bc
-        ld e,(hl)
-        inc hl
-        ld d,(hl)
-        push hl
-        ld hl,tc_slot-vf_dn
-        add hl,de
-        ld a,h
-        or a
-        jr nz,rfu9b
-        ld a,l
-        cp 4*VF_DN+1
-        jr nc,rfu9b
-        pop hl
-        ld (hl),0FFh
-        dec hl
-        ld (hl),0FFh
-        jr rfu9c
-rfu9b:
-        pop hl
-        ld a,c
-        cp RF_PS
-        jr nz,rfu9c
-        ld a,d
-        and e
-        inc a
-        jr z,rfu9d
-        ld hl,tc_slot
-        add hl,de
-        ld (hl),0FFh
-rfu9d:
-        ld hl,tc_tile+2*RF_PS
-        ld (hl),0FFh
-        inc hl
-        ld (hl),0FFh
-rfu9c:
-        inc c
-        ld a,c
-        cp RF_PS+1
-        jr c,rfu9a
-        ld a,2
-        ld (tc_ref+RF_PS),a
         ret
