@@ -7842,3 +7842,21 @@ The report is build/archive/m2/f10/bm3b.md.
 - **The spend:** about 3 W. The bombs so far: about 13 W; the robots with the bombs, about 56 W.
 - **Next:** LIFT1 first, the user's report on test127. Then BM3c: a write watch on C076h-C07Dh and a breakpoint on dl_bu
   over 89-92 s, then the burst in the fight.
+
+### LIFT1 merged: map 4's car-lift presses spawned 256 px late (the user's report on test127) (2026-11-24)
+main is 93d876c. The report is build/archive/m2/f7/lift1.md.
+- **The user's report:** on the junk yard, the piston platforms appear only after RoboCop passes them, on all the user's
+  machines.
+- **The objects** are map 4's two car-lift presses ($1A, at x 807 and 919). Map 4's ridden lift (liftvdp.asm) has no
+  fault (V).
+- **The cause (V):** msx/press.asm's spr_spawn compared the arcade's x with cam_x + 256, but cam_x counts in map x, which is
+  the arcade's x - 256. Each press spawned 256 px late, when its trigger reached the view's left edge. On test127 they
+  came at cam_x 496 and 608, with RoboCop already past them. Only their frames, which are map tiles, showed before.
+- **test126 had it too:** the code is unchanged since efa82e6 (I: from the history, not run).
+- **The fix:** the test is cam_x + 512, the general spawner's rule. On the Expert the presses now spawn just past the
+  right edge and scroll in drawn (V).
+- **Not yet run:** the HB-F1XDJ, the turbo R, sprlines, the gate's map 4 rows, the pace. SPAWN5 runs them first.
+- **Note:** a detour cost part of the step. The user counts maps by round, with the bonus counted, so their "mapa 4" is
+  our map 4 and their "mapa 5" is our map 3 (memory: user-map-numbering).
+- **The spend:** 1.5 W.
+- **Next, SPAWN5:** the narcotics factory's (round 5, OUR MAP 3) spawns inside the view. Lead: the same unit error.
