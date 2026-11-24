@@ -7471,3 +7471,28 @@ The report is build/archive/m2/f10/rd3.md. No commit: the one change tried, g1, 
   $2D's job after the hand-over (I).
 - **The spend:** 1.95 W. The robots so far: 31.5 W.
 - **Next, RD3b:** the shared channel and the strip. Then RD4, the bombs and the flame as the drawer's actors.
+
+### RD3b: the robots' list on a channel of its own (2026-11-24)
+The report is build/archive/m2/f10/rd3b.md. The branch is rd3b, 3b98024 (bundle build/archive/m2/f10/rd3b.bundle).
+It is not merged yet: its make rom ran in an incomplete tree, so RD4 builds it first.
+- **The fix (V):**
+  - the robots' list now has its own channel, RJ_CH (E2FDh);
+  - a list built while a grenade's or the crates' explosion's job holds ed_job waits only for that job's end;
+  - it is drained before each picture;
+  - RD3's "ED-209's job 16-19" was the crates' explosion.
+- **Scores with RBV=1 (V):**
+
+  | Machine | m5j | b5x |
+  |---|---|---|
+  | Expert | 190 of 194 | 54 of 54 |
+  | HB-F1XDJ | 157 of 157 | 54 of 54 |
+  | turbo R | 211 of 230 | 60 of 60 |
+
+  - On the Expert, the 4 failures are SOLID LAG cells before any robot appears, a kind main has.
+  - On the turbo R, 18 fight dumps fail like the strip, and one fails at 73.76 s.
+  - The longest frozen robot picture in the walk is 1 tick on all three machines.
+  - No grenade or explosion job ran while robots lived, so the fix was not exercised (I).
+- **The strip:**
+  - a VRAM watch on both pages saw no write in its area;
+  - so it is not a bitmap write, and likely the sprites (I).
+- **The spend:** 2.4 W. The robots so far: 34 W.
