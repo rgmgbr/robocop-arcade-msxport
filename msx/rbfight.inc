@@ -9,6 +9,7 @@ RF_SBD:    equ MAPRAM+73        ; SB_D: RF_N x 5 (the box's map x, FFFFh none; i
 RF_OFF:    equ LF_RAM+83+12     ; RJ_OFF: 1 from the fight's set-up's last step on (msx/b5rob.inc rf_hand)
 RF_AMX:    equ LF_RAM+83+14     ; RJ_AMX
 RF_AH:     equ MAPRAM+236       ; RJ_AH: 8 words
+RF_B5S:    equ tc_slot+404      ; b5_set: the fight's set-up's step (msx/boss5.asm)
 RF_CAMX:   equ 1536             ; B5_CAMX: the view's first world x at the boss point
 ; the fight's RAM (msx/b5rob.inc checks it against B5J and B5O)
 RF_A:      equ tc_slot+336      ; (tiles 336-383: none of map 5's 331, as B5J's)
