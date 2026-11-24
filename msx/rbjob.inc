@@ -471,9 +471,9 @@ sbr1:
         push ix
         pop hl
         call sb_uadd
-        ld a,(ed_job)
-        cp RB_JOBX
-        jr nz,sbr1b
+        ld a,(RJ_CH)            ; (RD3b: a list waiting or under way)
+        or a
+        jr z,sbr1b
         push iy
         pop hl
         call sb_uadd
@@ -893,9 +893,9 @@ sb_min:                         ; HL = min(HL, DE), signed (DE kept)
 
 ; --- (RD2) the list (rd1.md 8 step 1): built at the robots' tick's end, a command a call at the pump and feed_step
 dl_build:                       ; each robot whose picture wanted differs from the one drawn, or whose drawn picture lacks
-        ld a,(ed_job)           ; cells the page now holds (sb_stale); none while another job holds the channel (a
-        or a                    ; grenade's: the robots wait a tick, their ages counted)
-        ret nz
+        ld a,(RJ_CH)            ; cells the page now holds (sb_stale); none while a list is under way. (RD3b) Another job
+        or a                    ; holding the channel no longer stops it: the list waits for that job's end (msx/ed209.asm
+        ret nz                  ; x_ed_feed), its items kept off that job's union (dl_obst, dl_gnu)
         ld hl,DL
         ld b,DL_IT-DL
 dlb0:
@@ -952,13 +952,18 @@ dlb_nx:
         or a
         jp z,dl_rec             ; (nothing to draw: the records only)
         xor a
-        ld (gn_part),a
-        ld (vm_vp),a
         ld (RJ_SU),a
         inc a
         ld (LV_ANY),a
         ld a,RB_JOBX
-        ld (ed_job),a
+        ld (RJ_CH),a
+        ld hl,ed_job
+        ld a,(hl)
+        or a
+        ret nz                  ; (RD3b: another job under way, its copies' state its own: the list starts at its end)
+        ld (gn_part),a
+        ld (vm_vp),a
+        ld (hl),RB_JOBX
         ret
 dl_obst:                        ; NZ when another VDP picture lies in the union SBU (IX, IY kept)
         push ix
@@ -982,12 +987,54 @@ dlo1:
         ld a,FAR5_BANK
         ld hl,lv_obst5
         call fx_far
+        call dl_gnu
         pop iy
         pop ix
         ld a,(LVD+16)
         cp 1
         sbc a,a
         or a
+        ret
+dl_gnu:                         ; (RD3b) the item's box (LVD + 13-17) none (LVD+16 0) when a grenade's job is under way
+        ld a,(ed_job)           ; (ed_job 32-47) and its union (gn_ux, gn_uy, gn_uw, gn_uh) meets the box: the list may
+        sub 32                  ; start before that job's end, whose union lies on the pages only then
+        cp 16
+        ret nc
+        ld hl,(gn_ux)           ; x (map x): the box's left before the union's right, the union's left before the box's
+        ld a,(gn_uw)
+        ld e,a
+        ld d,0
+        add hl,de
+        ld de,(LVD+13)
+        or a
+        sbc hl,de
+        ret c
+        ret z
+        ld hl,(LVD+13)
+        ld a,(LVD+16)
+        ld e,a
+        ld d,0
+        add hl,de
+        ld de,(gn_ux)
+        or a
+        sbc hl,de
+        ret c
+        ret z
+        ld a,(gn_uy)            ; the lines, modulo 256: either top within the other's lines
+        ld hl,LVD+15
+        sub (hl)
+        ld hl,LVD+17
+        cp (hl)
+        jr c,dgn_m
+        ld a,(LVD+15)
+        ld hl,gn_uy
+        sub (hl)
+        ld hl,gn_uh
+        cp (hl)
+        ret nc
+dgn_m:
+        xor a
+        ld (LVD+16),a
         ret
 dl_item:                        ; the union SBU into an item of robot DL_K (IX, IY kept): C (the flag) when done (added,
         push ix                 ; or nothing to draw), NC when over 48 x 48 (the caller adds its boxes apart)
@@ -1238,6 +1285,7 @@ dl_end:                         ; the list's end (its last copy done): the recor
         xor a
         ld (DL_N),a
         ld (ed_job),a
+        ld (RJ_CH),a
         ld a,FAR5_BANK
         ld hl,bp_out5
         call fx_far

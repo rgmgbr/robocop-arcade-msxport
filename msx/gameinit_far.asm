@@ -32,6 +32,9 @@ gi_r:
         xor a                   ; the lifts (maps 2-7: msx/lift_far.asm)
         ld (lf_n),a
         ld (LV_ANY),a           ; (F7b) the lift's picture: none (outside MAPRAM: map 1 too)
+        if RBV
+        ld (RJ_CH),a            ; (RD3b) no robots' list waiting (msx/equ.inc: a fixed byte)
+        endif
         ld a,(st_one)
         or a
         call z,x_lift_init

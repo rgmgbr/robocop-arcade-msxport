@@ -606,7 +606,8 @@ pal_of:                         ; HL -> the shown grade's 32 palette bytes (the 
         if RBV
 ; --- (RD2) map 5's dome robots' list to its end, the Z80 waiting (msx/rbjob.inc): at their tick's start (msx/far23.asm
 ; x_rb_tick, RB_SAV then free again) and before a picture is shown (msx/frame.asm picture). Its commands as the pump issues
-; them (x_ed_feed's job RB_JOB first), whenever the VDP is idle; every register and the caller's banks kept
+; them (x_ed_feed's job RB_JOB first), whenever the VDP is idle; every register and the caller's banks kept. (RD3b) A list
+; built while another job held the channel (RJ_CH, ed_job that job's) is drained with that job's last commands first
 rb_drain:
         push af
         push bc
@@ -618,9 +619,9 @@ rb_drain:
         push hl
         ld bc,0                 ; (a guard: 65536 polls)
 rbd1:
-        ld a,(ED_PH+6)
-        cp RB_JOB
-        jr nz,rbd_x
+        ld a,(RJ_CH)            ; (RD3b) a list waiting (the job holding the channel served first, to its end), or
+        or a                    ; under way
+        jr z,rbd_x
         dec bc
         ld a,b
         or c
