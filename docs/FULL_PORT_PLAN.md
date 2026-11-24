@@ -7887,3 +7887,19 @@ main is 8d925d7. The report is build/archive/m2/f10/spawn5.md, with the spawn ta
   - map 4's 28 unjudged dumps and the sprlines failure;
   - map 4's pace.
 - **The spend:** about 3 W. Today: 72.4 W in all (main thread 11.9).
+
+### SPAWN5b merged: SPAWN5's and LIFT1's open points (2026-11-24)
+main has 4e3a7f6. The report is build/archive/m2/f10/spawn5b.md.
+- **Record 102:** sp_turn's van rule for map 2 (records 68 on keep their places) tested st_bbank. Map 3 has had a boss
+  bank since the crane, so its records 68-117 never moved with the camera. The rule now applies on map 2 only (+1 B,
+  fixed code). Records 93 and 99-101 now enter from the edges (V).
+- **The parked actor** (the port's own rule; the arcade keeps that enemy on screen) now comes back just off the nearer
+  edge (FAR10) (V).
+- **Map 4:**
+  - 27 of SPAWN5's 28 failures were the game's, new with LIFT1: a moving press never drew its incoming columns. FAR16
+    now draws them at the new height. 71 of 74 dumps are exact (V).
+  - **Known:** press 1's drawn height lags while its columns come in (2 dumps), and 26 px in one dump, cause not found.
+  - sprlines PASS on all 74 dumps.
+- **The pace** was not measured; INT12 measures it.
+- **The spend:** about 2.5 W.
+- **Next:** INT12 and test128.
