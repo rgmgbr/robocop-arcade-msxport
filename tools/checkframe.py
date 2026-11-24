@@ -693,6 +693,7 @@ def main(argv: list[str]) -> int:
             lv = lab["LVD"] - 0xC100
             df_busy.append((rc[lv] | rc[lv + 1] << 8, ring_line(rc[lv + 2]), rc[lv + 3], rc[lv + 4]))
     rbz = Path(F["gren"]).parent / "robot5.npz"
+    bul = []
     if rbz.exists() and rcq.exists() and "st_map" in lab and ram_b("st_map") == 5 and {"RB_BLK", "RB_ON", "RB_TK"} <= set(labf) \
             and ("RB_DRAW" in labf or os.environ.get("CHECKFRAME_ROBOTS")):
         # (F10f3) map 5's dome robots (msx/far23.asm, RBV=1): each live block (RB_BLK + 40 k in the dump's .ramc) shows
@@ -728,6 +729,18 @@ def main(argv: list[str]) -> int:
             live = ejob == rlab.get("RB_JOB", 104)
             ages = ",".join(str(r8b[rlab["RJ_AGE"] - 0xC000 + k]) for k in range(rlab["RB_N"])) if "RJ_AGE" in rlab else "?"
             print(f"robots drawn (SB_D): {len(rbl)}; list {'on' if live else 'off'} phase {dph}; ages {ages}")
+            if "BU_P" in rlab and Path(prefix + ".ramcd").exists():
+                # (BM3b) the bombs' bursts as the drawer drew them: burst k's pose drawn (BU_P's low nibble, 2-7) at its
+                # slot's x and y (DBM_S0-DBM_S3, the dump's .ramcd and .ram), tools/msxbomb.py's p<pose> with its anchor
+                # pa<pose> there, over the robots
+                rcd = Path(prefix + ".ramcd").read_bytes()
+                memb = lambda a: ram[a - 0xE000] if a >= 0xE000 else rcd[a - 0xC000]
+                for k in range(4):
+                    bp = r8b[rlab["BU_P"] - 0xC000 + k] & 15
+                    if 2 <= bp <= 7:
+                        sa = rlab[f"DBM_S{k}"]
+                        bul.append((memb(sa + 3) | memb(sa + 4) << 8, memb(sa + 6) | memb(sa + 7) << 8, bp))
+                print(f"bursts drawn (BU_P): {len(bul)}" + "".join(f" ({bx},{by}) pose {bp}" for bx, by, bp in bul))
             if live and dph >= 3:
                 rc = rcq.read_bytes()
                 lv = rlab["LVD"] - 0xC100
@@ -749,6 +762,15 @@ def main(argv: list[str]) -> int:
                 rbl.append(dict(k=k, x=px + 1536 + 16, y=py + 256 + (48 if fl else 32), pose=8 if fl else e[4] & 15,
                                 flame=8 + fl if fl else 0, dead=0, flash=bool(e[4] & 0x80)))
         stage = msxrobot.compose(stage, np.load(rbz), rbl, WORLD_X0, 256)
+        if bul:
+            bz5 = np.load(Path(F["gren"]).parent / "bomb5.npz")
+            for bx, by, bp in bul:
+                ent, (bax, bay) = bz5[f"p{bp}"], bz5[f"pa{bp}"]
+                top, left = by - int(bay) - 256, bx - int(bax) - WORLD_X0
+                for yy in range(max(0, top), min(stage.shape[0], top + ent.shape[0])):
+                    for xx in range(max(0, left), min(stage.shape[1], left + ent.shape[1])):
+                        if ent[yy - top, xx - left]:
+                            stage[yy, xx] = ent[yy - top, xx - left]
     lfz = Path(F["gren"]).parent / "lift.npz"
     if lfz.exists() and rcq.exists() and rdq3.exists() and "LVD" in lab and "LF_RAM" in lab and "lf_n" in lab \
             and ram_b("lf_n"):

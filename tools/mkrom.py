@@ -121,7 +121,8 @@ def crates_inc(prefix: Path, out: Path, ground=None) -> None:
     out.write_text("\n".join(lines) + "\n")
 
 
-ZERO_OK = {"CP_CAB", "CAB_B",                         # (F8c: msx/crane.asm, tools/msxcrane.py: its first piece, its box's bottom)
+ZERO_OK = {"BB_X2",                                    # (BM3b: tools/msxbomb.py, the burst's first picture in its strip)
+           "CP_CAB", "CAB_B",                         # (F8c: msx/crane.asm, tools/msxcrane.py: its first piece, its box's bottom)
            "VP_BODY", "VP_BODY1", "TAGSPR", "B4P_BODY_0",          # the labels whose value 0 is meant (the check after the assembly)
     "AN_B0_38", "AN_COL", "AN_R0", "DR_ON", "FV_LO", "HC_BLANK", "HUD_P5", "HUD_POW_X", "RSPR0", "SPR0", "TAG",
     "CHEAT", "INVULN", "LAB", "M5_CAP", "RBV", "SO_TYPE", "DFL_ON", "DF_R0", "DF_C0F", "PCK_R",

@@ -370,6 +370,25 @@ rf_dfix23: equ FAR_AT+45       ;   (RD5c, RBV 1) item D's boxes repaired in ever
 dbm_new27: equ FAR_AT          ; msx/far27.asm's (FAR27_BANK, BM1, RBV 1 only: the Makefile adds the bank then), all
 dbm_upd27: equ FAR_AT+3        ;   through fx_far: robot_bomb (msx/far23.asm o1c_open), the bombs' ticks (msx/bullets.asm
 dbm_pat27: equ FAR_AT+9        ; (BM3) the bombs' ball's patterns into VRAM (the set-up: msx/sprinit_far.asm)
+bu_want27: equ FAR_AT+12       ; (BM3b, RBV 1) map 5's bombs' bursts drawn by the robots' drawer in the walk (msx/far27.asm,
+bu_item27: equ FAR_AT+15       ;   from msx/rbjob.inc): an item wanted, an item added, a tile cell into the scratch, a
+bu_fill27: equ FAR_AT+18       ;   burst's picture cut to an item, the records at the list's end, the strip's slots held
+bu_pc27:   equ FAR_AT+21
+bu_rec27:  equ FAR_AT+24
+bu_hold27: equ FAR_AT+27
+BU_P:      equ MAPRAM+118      ; (BM3b, RBV 1, map 5's walk) 4: burst k's poses: the low nibble drawn (0 none, 2-7), the
+                               ; high one wanted by the list (after msx/rbjob.inc's RJR, before FF_RAM: its guard)
+BU_H:      equ BU_P+4          ; 4: the page's first map column held when burst k was put in the list
+BU_U:      equ MAPRAM+93       ; (msx/rbjob.inc SBU) the union; the steps' temporaries
+BU_T:      equ MAPRAM+101      ; (msx/rbjob.inc SBT) more temporaries; +2 and +4 dl_load's window (its top, its x)
+BU_DL:     equ MAPRAM+32       ; (msx/rbjob.inc DL) the list: +0 its items, +3 DL_A, +4 DL_B, +5 DL_M, +7 its items
+BU_LD:     equ MAPRAM+0100h+96 ; (msx/rbjob.inc RJ_T0) 1: the strip in VRAM
+BU_OFF:    equ MAPRAM+0100h+95 ; (msx/rbjob.inc RJ_OFF)
+BU_RN:     equ 2               ; (msx/far23.asm RB_N)
+BU_VY:     equ 688             ; the bursts' strip: the tile cache's rows 11-12, x 0-127 (held from the first robot)
+BU_S0:     equ 11*16           ; its first slot
+BU_DSX:    equ 128             ; (msx/rbjob.inc DS_X, DS_Y) the drawer's scratch
+BU_DSY:    equ 720
 BB_PAT:    equ 41              ; (BM3) the ball's sprite patterns 41-44 (pose 0 A, B, pose 1 A, B), free on map 5 (bm2.md 3)
 dbm_clr27: equ FAR_AT+6        ;   eb_update) and every bomb gone (proj_clear: msx/boss5.asm; the set-up: sprinit_far)
 DBM_T:     equ 20              ; (BM1, RBV 1) a bomb slot's +0 while it lives (the arcade's projectile type 4; BM1b: the
