@@ -109,6 +109,7 @@ import msxhud  # noqa: E402
 
 VIEW_Y = 34
 PLAY_H = 200
+_SHOWN: dict = {}     # (UX1b2) the strip as shown, for CHECKFRAME_SHOWN
 PRESS_LAG = 18                  # (F7t3k) map 4's presses: the y drawn may lag the press's by this, the lift's rule
 WORLD_X0 = 256
 TAG_BOX = (0, 0, 96, 20)        # x0, y0, x1, y1 of a test build's tag (its text and his energy; up to 8 px
@@ -1936,6 +1937,12 @@ def main(argv: list[str]) -> int:
     if os.environ.get("CHECKFRAME_DUMP"):      # (debugging: the expected indices and the picture shown)
         np.savez(prefix + "_cmp.npz", exp_idx=exp_idx, shown=shown, valid=valid, bad=bad)
     hb, note = check_hud(vram, regs, pal, ram, lab, v9958, F["hud"], ed_clear)
+    if os.environ.get("CHECKFRAME_SHOWN"):     # (UX1b2) the picture as the MSX shows it, for previews: the play
+        from PIL import Image as PImage
+        pic = shown.copy()                     # field under the dumped registers and palette, the strip under the
+        pic[PLAY_H:PLAY_H + _SHOWN["hud"].shape[0]] = _SHOWN["hud"]    # split's (colours 8-15 from split_list): a
+        PImage.fromarray(pic.astype(np.uint8)).save(os.environ["CHECKFRAME_SHOWN"])  # plain render of the dump
+                                               # gives the strip the play field's 8-15 (UX1b's preview, red digits)
     bad[PLAY_H:PLAY_H + hb.shape[0]] |= hb
     hud_note = ", " + note + jk_note
     n = int(bad.sum())
@@ -2008,6 +2015,7 @@ def check_hud(vram: bytes, regs: list[int], pal: list[int], ram: bytes, lab: dic
     ph = list(pal[:16]) + list(split[8:24])
     w, h, rows = render(vram, rh, ph)
     shown = np.frombuffer(b"".join(rows), np.uint8).reshape(h, w, 3)[PLAY_H:PLAY_H + msxhud.STRIP]
+    _SHOWN["hud"] = shown
     raw = cells_path.read_bytes()
     cells = []
     for c in range(len(raw) // 32):
