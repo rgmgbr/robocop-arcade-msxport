@@ -7241,3 +7241,32 @@ main is 602ef83. The report is build/archive/m2/f10/f10f4.md.
     time in the fight and keeps $2D exact.
 - **The spend:** 3.0 W.
 - **Next:** F10f4b.
+
+### F10f4b merged, unfinished: the robots' job RAM moved; the fight's VRAM decided (2026-11-24)
+main is b8343dd. The report is build/archive/m2/f10/f10f4b.md.
+- **The job's RAM** now sits at C049h-C07Fh, C153h-C161h and C0ECh-C0FBh. A write watch through map 5 and its fight
+  found no harmful writer (V).
+- **The fight's VRAM (V: counted from boss5_tab.inc and HOMES5):**
+  - repacking $2D's homes cannot work: they would be 9,232 px short;
+  - streaming each robot's pose fits its homes, in two free 8-line shelves, but the slab job's 80 x 64 scratch and its
+    tiles do not fit.
+- **The design for the fight:** draw the robots inside $2D's page-flip job (b5_feed).
+  - On the hidden page, their old and new boxes are restored from the band, with $2D's union.
+  - Everything is drawn in the arcade's order, then the page flips.
+  - Each pose is uploaded into an 8-line-strip home when it changes: at most 768 B, about 4 ms on the MSX2.
+  - No scratch and no tiles are needed.
+  - **Gap:** the band covers x 44-255 of lines 130-223 only.
+- **With RBV=1, the slab job misses on the walk (V):**
+  - 6 of 36 pictures drawn within 1 tick on the Expert, 13 of 41 on the HB-F1XDJ, the worst 9 ticks late;
+  - before the boss point, 0 and 1 of 19 pictures exact;
+  - RJ_OFF still stops drawing the robots at the boss point.
+- **Other results:**
+  - b5x: $2D exact (55/55, 54/54);
+  - sprlines PASS;
+  - trram PASS or PARTED at known gates;
+  - the fight's pace on the Expert: main 77.5 ms a tick, RBV 1 81.3 ms.
+- **The spend:** 2.55 W. The robots so far: F10f-F10f4b, 11.8 W.
+- **Next:**
+  1. F10f4c: the robots in the page-flip job for the fight;
+  2. F10f4d: the robots' own job channel for the walk. Maps 6-7 need it too, and so does the parked flame drawer;
+  3. F10f5: the bombs, then RBV 1.
