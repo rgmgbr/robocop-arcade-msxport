@@ -8038,3 +8038,18 @@ not merged yet: a look question is open, and two HUD dumps are unexplained.
   - the gate's row 19 (round 4 with map 255 just after F5, I: a sampling glitch);
   - row 14, which was not run.
 - **The spend:** 2.1 W.
+
+### UX1b2, and ux1b merged: the energy carry, the ending's credit; the HUD's colours unchanged (2026-11-24)
+main is 8c0f826. The report is build/archive/m2/f9/ux1b2.md.
+- **The user's report:** "as cores do hud foram trocadas nesse seu preview".
+  - **The game did not change them (V).** The preview was drawn with the play field's palette entries 8-15.
+  - On dumps taken at the VBL's end, this build and test128 have the same HUD palette on the V9938 and the V9958. At
+    maximum 40 their strips differ by 0 pixels.
+  - checkframe can now write previews as the MSX shows them (CHECKFRAME_SHOWN).
+  - The picture as the MSX shows it went to the user: build/msx/ROBOCOP_ARCADE_hud_power_compare.png.
+- **UX1b's two HUD dumps** were caught at random points in a tick. The same states dumped at the VBL's end are exact (V).
+- **The gate's rows:** row 14 passes. cheat.py now counts samples in play only, which explains row 19 (V).
+- **A fault, fixed (V):** with test128's options, FAR2 was 14 bytes over its bank, so no test ROM could be built. FAR2 is
+  now 8,189 B.
+- **Still a look question for the user:** from maximum 56, the word TIME gives way to the longer bar.
+- **The spend:** UX1b 2.1 W, UX1b2 1.9 W.
