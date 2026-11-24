@@ -1269,9 +1269,9 @@ spt_rec:
         call en_spawn
         pop bc
         pop de
-        ld a,(st_bbank)         ; (F5's b6: map 2's van's children, its records 68 on: placed from it, as
-        or a                    ; made; tools/spawnlist.py VAN_CHILDREN)
-        jr z,spt_n
+        ld a,(st_map)           ; (F5's b6: map 2's van's children, its records 68 on: placed from it, as
+        cp 2                    ; made; tools/spawnlist.py VAN_CHILDREN. SPAWN5b: on map 2 alone; the test was
+        jr nz,spt_n             ; st_bbank, and map 3's boss bank (FAR25) kept its records 68-117 at their places)
         ld a,b
         cp 68
         jr nc,sp_came
