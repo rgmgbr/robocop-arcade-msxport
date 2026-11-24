@@ -47,7 +47,7 @@ SIZE = {
     "tc_slot": "TC_TILES", "tc_tile": "2*TC_SLOTS", "tc_ref": "TC_SLOTS",
     "eb_tab": "EB_N*EB_LEN", "LF_RAM": "9*LF_LEN", "VF_DL": "4*VF_DN",
     "DBM_S0": "DBM_LEN", "DBM_S1": "DBM_LEN", "DBM_S2": "DBM_LEN", "DBM_S3": "DBM_LEN",
-    "DBM_SP": "DBM_N", "DBM_SY": "DBM_N", "PMJ": "PRS-PMJ", "H_BLK": "SDO_DF+10",
+    "DBM_SP": "DBM_N", "DBM_SY": "DBM_N", "PMJ": "PRS-PMJ", "H_BLK": "SDO_DF+10", "LVD": "5",
 }
 
 # Where a name lives: (maps, phase). Phases: "play" (the map's walk and its fights: the default), "van" (map 2's van
@@ -58,7 +58,8 @@ OWN_NAME = [
     (r"AR_.*", (4,), "boss"),
     (r"ST3.*|CL_.*", (3, 4), "play"),
     (r"DBM_.*|BU_.*|BF_.*", (5,), "play"),
-    (r"LF_RAM|LVD|lf_.*", (4, 6, 7), "play"),      # the lifts: map 4's one, map 6's 6, map 7's 7 (msx/ram.inc LVD)
+    (r"LVD", (2, 3, 4, 5, 6, 7), "play"),          # LVD + 0-4: the VDP objects' shared box (msx/drum6.asm reads it)
+    (r"LF_RAM|lf_.*", (4, 6, 7), "play"),          # the lifts: map 4's one, map 6's 6, map 7's 7 (msx/ram.inc LVD)
     (r"FF_.*", (5,), "play"),                      # the fighters (map 5's turrets and spikes: msx/far23.asm)
     (r"r_gh", (4,), "play"),                       # "map 4 only" (msx/equ.inc)
     (r"clr_.*", MAPS, "clear"),
@@ -81,6 +82,7 @@ OWN_FILE = {
 EXTRA = [
     ("isr8_code", "ISR8_AT", "ERAM", MAPS),                    # the R800's interrupt routine (msx/equ.inc ISR8_AT)
     ("ram2_code", "RAM2_AT", "RAM2_END", MAPS),                # msx/ram2.asm
+    ("lvd_lift", "LVD+5", "LVD+12", (4, 6, 7)),      # LVD's lift part (msx/liftvdp.asm, msx/far10.asm LVD+5)
     ("ldtab", "LDT_HI*256", "LDT_HI*256+256", (2, 3, 4, 5, 6, 7)),  # the line loader's mirror (gameinit_far.asm)
     ("pcm_isr_code", "PCM_ISR", "PCM_ISR+PCM_ISR_MAX", MAPS),  # the effects' line interrupt routine
     ("stack", "STK_TOP-STK_DEEP-32", "STK_TOP", MAPS),         # its deepest use and ram.inc's 32 bytes' margin
