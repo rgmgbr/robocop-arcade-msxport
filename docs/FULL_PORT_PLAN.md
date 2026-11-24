@@ -7970,3 +7970,25 @@ main is 7a52d30. The report is build/archive/m2/f8/gun3b.md.
   - Map 3's gate rows are 40 of 40 exact, with sprlines PASS.
 - **The spend:** GUN3 2.2 W and GUN3b about 2.5 W.
 - **Next:** test129's items, beginning with THUG1.
+
+### THUG1 merged behind THUG100 (off): the three thugs at 100 %, never losing a colour; previews sent (2026-11-24)
+main is 7f8c1ab. The report is build/archive/m2/look/thug1.md. The previews went to the user as
+build/msx/ROBOCOP_ARCADE_thug_{09,0f,29}_100_preview.png.
+- **The rule holds for every frame of all three types (V):** at most 3 sprites a line, so with RoboCop's 5 no line passes 8.
+- **$09, the chainsaw thug:**
+  - frames 11-12 (the saw's thrust) leave 51 px each out, and frame 18 (lying dead) 60 px: their lines need 4 sprites;
+  - the walk's grey torso is fixed, with a new colour rule for $09 at 100 % (coloured pens kept off the greys);
+  - **the main thread's look (I):** the suit in dark rust comes out darker and flatter than the arcade's orange-brown,
+    without the overalls' stripes. The user judges.
+- **$0F (the rifle thug) and $29 (the arrested man)** keep every pixel and look close to the arcade's.
+- **Colour changes between frames shown in a row:** $09 15.1 → 3.5 %, $0F 21.5 → 12.3 %, $29 23.9 → 11.8 %.
+- **The cost:**
+  - EN2 stays at 11 banks;
+  - up to 12 sprites a picture (NMAX 12);
+  - about 1 kT of Z80 a sprite whenever a picture changes (I).
+- **The switch THUG100** is off by default; with it off, make rom gives main's bytes (V).
+- **The spend:** 2.3 W.
+- **Next:**
+  - THUG2, with the user's verdict;
+  - UX1a, UX1b, BM3c;
+  - then INT13 and test129.
