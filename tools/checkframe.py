@@ -2016,12 +2016,14 @@ def check_hud(vram: bytes, regs: list[int], pal: list[int], ram: bytes, lab: dic
         px[:, 0::2], px[:, 1::2] = b >> 4, b & 15
         cells.append(px.tolist())
     row = list(ram_at("h_row", 32))
-    exp = np.array(msxhud.strip(cells, row, lab["HUD_GAP_X"] if v9958 else None), np.uint8)
+    lay = {k: lab["HUD_" + k] for k in ("POW_X", "BAR_X", "BAR_N", "EN_X", "EBAR_X", "UP_X", "SC_X", "TIME_X",
+                                       "TDIG_X", "GAP_X", "WP_X", "WP_N", "TAG_X") if "HUD_" + k in lab}
+    if "r_emax" in lab:                                 # (UX1b) the bar's length and the time's place follow
+        lay = msxhud.runtime_layout(lay, ram_at("r_emax")[0])  # the energy's maximum
+    exp = np.array(msxhud.strip(cells, row, lay["GAP_X"] if v9958 else None), np.uint8)
     rgb = np.array([((ph[2 * i] >> 4) * 255 // 7, (ph[2 * i + 1] & 7) * 255 // 7, (ph[2 * i] & 7) * 255 // 7)
                     for i in range(16)], np.uint8)
     bad = (rgb[exp] != shown).any(-1)
-    lay = {k: lab["HUD_" + k] for k in ("POW_X", "BAR_X", "BAR_N", "EN_X", "EBAR_X", "UP_X", "SC_X", "TIME_X",
-                                       "TDIG_X", "WP_X", "WP_N", "TAG_X") if "HUD_" + k in lab}
     v = {k: ram_at(k)[0] for k in ("h_e", "h_tmin", "h_tsec", "h_bon", "h_bhp", "h_bstep")}
     wp = (ram_at("h_wp")[0], ram_at("h_wa")[0]) if "h_wp" in lab else (0, 0)
     tag = lab.get("TAG", 0) if lab.get("TAGSPR", 1) == 0 else 0     # (test28 on: the tag in the HUD)

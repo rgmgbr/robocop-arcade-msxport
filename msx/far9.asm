@@ -320,6 +320,10 @@ bov1:
         ex de,hl
         call bn_type
 bn_next:                        ; the next round: msx/far2.asm fg_next (round 4 or 7; a map not in the build: the next one)
+        ld a,(bn_en)            ; (UX1b) the round's energy and maximum carried on (round_carry $3BF8: the gain
+        ld (r_energy),a         ; of +20 at 100 % grows the POWER bar, msx/hud.asm hud_lay)
+        ld a,(bn_max)
+        ld (r_emax),a
         ld a,FAR2_BANK
         ld hl,bn_fgnext         ; (msx/far2.asm's j_bn_fgnext)
         jp far_go
@@ -366,12 +370,19 @@ bn_init:                        ; the round's start (bonus_run's set-up: msx/far
         ld (lives),a
         ld a,(st_carry+5)
         ld (st_round),a
-        ld a,ENERGY             ; (the port's energy at each round's start. Not yet, the user's answer awaited: the
-                                ; arcade carries energy and maximum, $3BF8, reloaded here by $9DDC/$9DE6 from
-                                ; $FFB219/A: st_carry's two more bytes, msx/far2.asm fgn_go; the gain of +20 at 100 %
-                                ; then grows the POWER bar, msx/hud.asm HUD_BAR_N, 40 -> 60 -> 80)
-        ld (bn_en),a
+        ld a,(r_emax)           ; (UX1b) the energy and maximum carried ($3BF8, reloaded here by $9DDC/$9DE6
+        or a                    ; from $FFB219/A; msx/far2.asm x_rs_clr keeps r_energy and r_emax); 0: a new
+        jr nz,bni_e             ; game (a lab build starting here), both ENERGY
+        ld a,ENERGY
+        ld (r_emax),a
+        ld (r_energy),a
+bni_e:
         ld (bn_max),a
+        ld a,(r_energy)
+        ld (bn_en),a
+        if (BV+104 > r_energy) & (r_emax+1 > BN)
+        error "msx/far9.asm: bn_init's clear reaches r_energy or r_emax"
+        endif
         ld a,(vbl_count)        ; (the random byte's seed)
         or 1
         ld l,a

@@ -508,7 +508,14 @@ h_score:   equ HUD+80          ;   4: the score,
 h_bon:     equ HUD+84          ;   the boss
 h_bhp:     equ HUD+85
 h_bstep:   equ HUD+86
+r_emax:    equ HUD+87          ; (UX1b) $FFB243: his energy's maximum, the POWER bar's length (hud_power $1FF2:
+                               ;   max / 8 cells; ENERGY, +20 a perfect bonus round, +8 pickup 4); kept with r_energy
+                               ;   into the next round by restart's clear (msx/far2.asm x_rs_clr, round_carry $3BF8);
+                               ;   0 (a new game): msx/gameinit_far.asm robo_init and msx/far9.asm bn_init fill both
 split_list: equ HUD+88         ; 24: the split's writes (8 register bytes, then the colours 8-15)
+        if (r_emax-h_bstep-1) | (split_list-r_emax-1)
+        error "msx/ram.inc: r_emax is not the free byte between h_bstep and split_list"
+        endif
 hc_hi:     equ HUD+112         ; hud_cell's A16-A14
 hn_blk:    equ HUD+113         ; 10: the values read this tick, in h_e's order (unchanged: no new row)
 wp_cur:    equ HUD+123         ; his weapon ($FFB247: 0, or 1 the crates' three-way shot)

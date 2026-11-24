@@ -196,6 +196,18 @@ def hud_palette() -> bytes:
     return grade_pal(bytes(plain), GRADE_DEFAULT)[16:]
 
 
+def runtime_layout(lay: dict, emax: int) -> dict:
+    """(UX1b) The strip's layout for RoboCop's energy maximum, as msx/hud.asm hud_lay and hud_gapx make it at
+    run time: the POWER bar emax / 8 cells (1-10, the arcade's hud_power $1FF2), TIME's label a cell after it
+    while the bar has 6 cells at most, then the gap (the V9958's blank) and the digits; from 7 cells the label
+    gives way and the gap follows the bar. The right part (ENEMY, the weapon's count, 1UP, the score) stays."""
+    n = min(max(emax >> 3, 1), 10)
+    lay = dict(lay, BAR_N=n, TIME_X=5 + n if n <= 6 else None, GAP_X=8 + n if n <= 6 else 4 + n)
+    lay["TDIG_X"] = lay["GAP_X"] + 1
+    assert lay["TDIG_X"] + 4 <= lay["EN_X"], f"maximum {emax}: no room"
+    return lay
+
+
 def hud_row(lay: dict[str, int], points: int, tmin: int, tsec: int, score: bytes, boss: bool,
             bhp: int, bstep: int, weapon: int = 0, ammo: int = 0, tag: int = 0, clear: bool = False,
             lives: int = 3) -> list[str]:
@@ -214,7 +226,7 @@ def hud_row(lay: dict[str, int], points: int, tmin: int, tsec: int, score: bytes
         else:
             row[lay["BAR_X"] + k] = b + "8"
     red = tmin == 0 and tsec < 0x30
-    for k in range(3):
+    for k in range(3 if lay.get("TIME_X") is not None else 0):
         row[lay["TIME_X"] + k] = ("TRL_" if red else "TYL_") + str(k)
     t, x = ("TR_" if red else "TY_"), lay["TDIG_X"]
     row[x:x + 4] = [t + str(tmin & 15), t + "COL", t + str(tsec >> 4), t + str(tsec & 15)]

@@ -1371,9 +1371,13 @@ ho_free:                        ; (obj_04's release) her voice $4F, his energy +
         call sfx
         ld a,(r_energy)
         add a,6
-        cp ENERGY+1
-        jr c,hfr1
-        ld a,ENERGY
+        push hl                 ; (UX1b: up to the maximum, r_emax)
+        ld hl,r_emax
+        cp (hl)
+        jr c,hfr0
+        ld a,(hl)
+hfr0:
+        pop hl
 hfr1:
         ld (r_energy),a
         ld de,01000h

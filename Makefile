@@ -279,8 +279,9 @@ mapinfo: images
 # The ending (tools/msxending.py, F13a; msx/far13.asm): the picture, the skyline strip, the palette, the credits' rows
 # and glyphs: build/conv/ending/ending.bin (blob END: ending_z.bin, packed by tools/zxpics.py) and ending_tab.inc, from the dossier's MAME capture (its palette
 # dump at frame 1200 and its snapshots, the checks'); ENDING_PORTLINE, rows of the port's own after the credits
-# ("A|B", 12 characters a row): off by default, the user's call
-ENDING_PORTLINE ?=
+# ("A|B", 12 characters a row, "" a blank one): the unofficial fan-port line and the port's author (the user's
+# choice, 2026-11-24: "colocar meu nome no port")
+ENDING_PORTLINE ?= UNOFFICIAL|FAN PORT||MSX PORT BY|RODRIGO|G. M. GARCIA
 ending: images
 	$(VPYTHON) -I tools/msxending.py "$(SET)" $(IMG)/maincpu.bin "$(ENDING_CAP)/pal_1200.bin" "$(ENDING_CAP)/palx_1200.bin" \
 		"$(ENDING_CAP)/snap/robocop" $(BUILD)/conv/ending --rom $(BUILD)/conv/ending $(if $(ENDING_PORTLINE),--portline "$(ENDING_PORTLINE)")
