@@ -1443,7 +1443,7 @@ qps1:
 x_q_turn10:                     ; (sp_turn, the street slot free: its block in at en_on, C = 0) carry: record B now, DE
         ld a,(ED_PH)            ; = cam_x (its own place); Z, NC: the slot holds its parked actor again; NZ, NC: the
         or a                    ; queue as before (C = 0). From the boss point on (ED_PH 1): qt_boss
-        jr nz,qt_boss
+        jp nz,qt_boss
         ld a,(q_pri)
         or a
         jr z,qt1
@@ -1462,6 +1462,23 @@ qt1:
         ld hl,q_park
         ld de,en_on
         call sl_copyb           ; (F7s1: SL_LEN LDIs, 16 T a byte against LDIR's 21)
+        ld hl,(en_x)            ; (SPAWN5b) its x against the camera (view x + 256): one inside the view (view x -15
+        ld de,241               ; to 255) comes back just off the nearer edge (view x -48 or 288, a street walker's
+        or a                    ; places), never mid-view, where the arcade shows no enemy appear (its actor stayed:
+        sbc hl,de               ; the one street slot and its park are the port's)
+        jr c,qt1k
+        ld de,512-241
+        sbc hl,de
+        jr nc,qt1k
+        ld de,128
+        add hl,de               ; (bit 15: left of the view's middle)
+        ld de,256-48
+        bit 7,h
+        jr nz,qt1s
+        ld de,256+288
+qt1s:
+        ld (en_x),de
+qt1k:
         ld hl,(cam_x)           ; at the place in the view it had (its x moved by the camera's move since, as a
         ld de,(en_x)            ; queued street enemy's: msx/enemies.asm sp_turn; F8b2: its en_x kept relative to
         add hl,de               ; the camera at the park)
