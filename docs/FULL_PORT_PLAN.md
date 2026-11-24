@@ -7925,3 +7925,23 @@ main is 462b60c. The report is build/archive/m2/int/int12.md.
   - This goes into the speed stage's table.
 - **The spend:** 2.6 W.
 - **Next:** the crane fight's gunman, then the test129 items.
+
+### GUN3: the crane fight's gunman, two of three causes fixed; on its branch (2026-11-24)
+The report is build/archive/m2/f8/gun3.md. The branch is gun3, cf9f69e (bundle build/archive/m2/f8/gun3.bundle). It is
+not merged: the turbo R's crane fight is unexplained.
+- **The causes (V):**
+  1. **The spawn:** the gunman is record 101. He came 323 px late, and SPAWN5b's edge rule put him at x 1362 with his
+     recorded y 495: past his street's end, 16 px in the ground. In MAME no thug stands there. **Fixed:** map 3 skips a
+     late street walker standing in the ground at its edge (fixed code +19 B).
+  2. **The freeze:** the crane operator's spawn takes map 2's van-passenger rule and sets VN_WO to 25, which nothing on
+     map 3 counts down. So en_step skipped the street slot's tick all fight. **Fixed:** FAR25 clears VN_WO after the
+     spawn (+4 B).
+  3. **The lost feet:** at t3366 all 32 sprite planes are full. The chain's 10 links are reserved before the enemies'
+     rows, so the enemy's last cell gets none. **Not fixed.**
+- **The course (V):**
+  - Expert: 751 of 769 exact, against test128's 668 and test127's 746;
+  - HB-F1XDJ: 760 of 790;
+  - turbo R: 541 of 800. All 221 of its crane pictures differ, by 276 px each; the cause is not found;
+  - sprlines fails on the course on all three, while map 3's gate rows PASS.
+- **The spend:** 2.2 W.
+- **Next, GUN3b:** the turbo R, the planes, sprlines. Then merge.
