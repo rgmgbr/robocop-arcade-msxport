@@ -7104,3 +7104,31 @@ main is bdf2087. The reports are f10c3.md, f10c4.md and f10c4b.md (build/archive
 - **The spend:** F10c3 1.6 W, F10c4 2.0, F10c4b 2.0.
 - **Next:** F10e, the flame as a VDP picture; then F10f, the dome robots ($1C).
 
+
+### F10e-F10e2: map 5's flame as a VDP picture, a lab build so far (2026-11-23)
+The reports are build/archive/m2/f10/f10e.md and f10e2.md.
+- **F10e (merged, 453c7fc): the converter.**
+  - tools/msxbigproj.py turns the big projectiles into VDP pictures: `make m27bpj BPJ_TYPE=6|3 BPJ_STAGE=5|4`.
+  - Map 5's flame is 12 pictures, 7,663 B, the largest 42 x 48. Map 4's fireball is 6,776 B.
+  - Up to 3 flames fly at once.
+- **F10e2 (branch f10e, df0612b; bundle build/archive/m2/f10/f10e2.bundle, on main 453c7fc): the drawer.**
+  - **The age link (V, REA):** proj_spawn $6FB2 sets +$22 = 0 and +$23 = 4; task_17 $72A8 then steps the frame. So the
+    frame is 0 at FF_AGE 0-4, then (age - 3) / 2, up to 5.
+  - **The drawer:** msx/flamevdp.asm in FAR23, ed_job 104.
+    - It composes up to 3 flames, keeping their background in held tile-cache slots on page 2.
+    - Other objects see it as the lift's region (LVD).
+    - BPJ6 holds both facings: 24 pictures in 2 banks.
+    - checkframe models the flames; fq_on (build/f10e2/runs/f10e2.tcl) forces them.
+  - **Everything sits behind FLV,** which defaults to 0. The product keeps the flame as the bullet's sprite.
+  - **Forced flames:**
+    - on the HB-F1XDJ, 60 of 61 pictures exact. The one bad picture lies outside the flames' boxes; its cause is not
+      found;
+    - on the Expert, 61 of 61 exact, but no flame was drawn.
+  - **The fault:** the job's start is starved. The flames waited 3.3 s for their first job on the HB-F1XDJ.
+  - **The room:**
+    - FAR23 grows from 3,424 to 5,788 B, leaving 356 B;
+    - FAR5 grows by 22 B;
+    - the ROM grows from 229 to 231 banks;
+    - the fixed code is unchanged at 15,888 B.
+- **The spend:** F10e 2.2 W, F10e2 5.2 W.
+- **Next, F10e3:** find and fix the starvation. Then run the checks with FLV=1, set FLV to 1, and merge.
