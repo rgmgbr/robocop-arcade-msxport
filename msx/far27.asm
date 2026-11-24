@@ -10,6 +10,12 @@ j_dbm_new27:  jp dbm_new       ; (msx/far23.asm o1c_open, the working block's ro
 j_dbm_upd27:  jp dbm_upd       ; (msx/bullets.asm eb_update) every live bomb's tick (map 5)
 j_dbm_clr27:  jp dbm_clr       ; (proj_clear: msx/boss5.asm; the set-up: msx/sprinit_far.asm) every bomb gone (map 5)
 j_dbm_pat27:  jp dbm_pat       ; (BM3; msx/sprinit_far.asm, the set-up) the ball's patterns into VRAM (map 5)
+j_bu_want27:  jp bu_want       ; (BM3b; msx/rbjob.inc dl_bu) a burst: NZ when it wants an item
+j_bu_item27:  jp bu_item       ; (BM3b; dl_bu) its item added
+j_bu_fill27:  jp bu_fill       ; (BM3b; dls_rf) a burst's item: a tile cell under it into the scratch
+j_bu_pc27:    jp bu_pc         ; (BM3b; dls_pc) the bursts meeting an item, after the robots
+j_bu_rec27:   jp bu_rec        ; (BM3b; dl_end) the list's bursts recorded drawn
+j_bu_hold27:  jp bu_hold       ; (BM3b; rj_hold) the strip's slots held, none drawn
 
 ; --- (BM1) the dome robots' bomb, the arcade's projectile type 4 (REA: robot_bomb $12598, bomb_tick $12886,
 ; bomb_fly $1293A, bomb_explode $129EA, proj_hit_robo $5B78; its model is tools/bomb1c.py, exact on walk1). It lives
@@ -88,6 +94,20 @@ dbm_u1:
         jr z,dbm_u3
         cp DBM_Z                ; (BM2) freed in the last tick: free from now, before this tick's robots (robot_bomb
         jr nz,dbm_u2            ; then takes it, as the arcade's takes a slot task_17 freed in the tick before)
+        ld a,(BU_OFF)           ; (BM3b) in the walk, not while its burst is still on the pages: its place is the slot's
+        or a                    ; x and y until the drawer takes it off (an item that waited a tick: dl_obst, no room)
+        jr nz,dbm_u4
+        push hl
+        ld a,DBM_N
+        sub b
+        add a,BU_P&255
+        ld l,a
+        ld h,BU_P/256
+        ld a,(hl)
+        pop hl
+        and 15
+        jr nz,dbm_u2
+dbm_u4:
         xor a
         ld (de),a
         jr dbm_u2
@@ -341,6 +361,674 @@ dbm_b:
         set 7,(ix+11)
         ld (ix+10),0
         ret
+; --- (BM3b) the bombs' bursts drawn by the VDP at 2/3 in map 5's walk, as actors of the robots' drawer (msx/rbjob.inc;
+; build/archive/m2/f10/bm3b.md). tools/msxbomb.py's strip (the blob BMB's BB_STRIP, BB_SW x BB_SH) lies in the tile
+; cache's rows 11-12 (x 0-127 of lines BU_VY-BU_VY+31), held with the windows' slots from the first robot (rj_hold) and
+; loaded by the first list that looks at a burst (bu_want: outside the tick's VRAM streams, as dl_load's tiles). Burst k
+; is the slot dbm_sl k in its burst (+11 bit 7): the arcade's pose 2 + calls / 4 (pose 2 for 3 ticks, 3-7 for 4 each,
+; then freed), its picture's anchor (bu_tab) at the slot's x and y (the world: the map plus 256, 256). The list
+; (dl_build, after the robots' items) takes an item for each burst whose pose wanted differs from the one drawn (BU_P),
+; or whose page's columns moved since (BU_H): the union of its old box and its new. Its phases: the tile cells under it
+; into the scratch (bu_fill, HMMM); the robots that meet it, then the bursts (bu_pc, LMMM TIMP: +7 names the bursts the
+; list draws at their wanted poses by then); the copies, as the robots' items. A robot's item draws the bursts that meet
+; it at their poses drawn. The list's end records the bursts (bu_rec); a freed slot waits while its burst is on the
+; pages (dbm_upd). Not in the fight: $2D's job (msx/b5rob.inc) does not draw them yet.
+bu_slot:                        ; A = a burst: IX -> its slot (HL spent)
+        add a,a
+        add a,dbm_sl&255
+        ld l,a
+        ld a,0
+        adc a,dbm_sl>>8
+        ld h,a
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        push hl
+        pop ix
+        ret
+bu_want:                        ; (dl_bu) C = a burst, E = the page's first map column held: NZ when it wants an item, BU_U
+        ld a,(BU_LD)            ; its union (x0, x1, y0, y1 words; x1, y1 past the last); BU_P's high nibble its pose
+        or a                    ; wanted (C, E kept)
+        call z,bu_load
+        ld a,c
+        call bu_slot
+        ld d,0
+        ld a,(ix+0)
+        cp DBM_T
+        jr nz,buw1
+        bit 7,(ix+11)
+        jr z,buw1
+        ld a,(ix+10)            ; (the pose: 2 + calls / 4, calls 1-23)
+        srl a
+        srl a
+        add a,2
+        cp 8
+        jr nc,buw1
+        ld d,a
+buw1:                           ; D = the pose wanted (0 none)
+        ld b,0
+        ld hl,BU_P
+        add hl,bc
+        ld a,(hl)
+        and 15
+        ld b,a                  ; B = the pose drawn
+        ld a,d
+        rlca
+        rlca
+        rlca
+        rlca
+        or b
+        ld (hl),a
+        ld a,d
+        cp b
+        jr nz,buw2
+        or a
+        ret z                   ; (none drawn, none wanted)
+        inc hl                  ; (the same pose: again when the page's columns moved)
+        inc hl
+        inc hl
+        inc hl
+        ld a,(hl)
+        cp e
+        ret z
+buw2:
+        ld hl,0FFFFh
+        ld (BU_U),hl
+        ld a,b
+        call bu_uadd
+        ld a,d
+        call bu_uadd
+        or 1
+        ret
+bu_uadd:                        ; A = a pose (0: none), IX -> its slot: its box into the union BU_U (DE, IX kept)
+        or a
+        ret z
+        push de
+        call bu_box             ; HL = its map x, DE = its top, B = its width, C = its lines
+        push de
+        push bc
+        ex de,hl
+        ld hl,(BU_U)
+        ld a,h
+        and l
+        inc a
+        jr z,buu_n
+        or a
+        sbc hl,de
+        jr c,buu1
+        ld (BU_U),de
+buu1:
+        pop bc
+        push bc
+        ld l,b
+        ld h,0
+        add hl,de
+        ex de,hl
+        ld hl,(BU_U+2)
+        or a
+        sbc hl,de
+        jr nc,buu2
+        ld (BU_U+2),de
+buu2:
+        pop bc
+        pop de
+        ld hl,(BU_U+4)
+        or a
+        sbc hl,de
+        jr c,buu3
+        ld (BU_U+4),de
+buu3:
+        ld l,c
+        ld h,0
+        add hl,de
+        ex de,hl
+        ld hl,(BU_U+6)
+        or a
+        sbc hl,de
+        jr nc,buu4
+        ld (BU_U+6),de
+buu4:
+        pop de
+        ret
+buu_n:
+        ld (BU_U),de
+        pop bc
+        push bc
+        ld l,b
+        ld h,0
+        add hl,de
+        ld (BU_U+2),hl
+        pop bc
+        pop de
+        ld (BU_U+4),de
+        ld l,c
+        ld h,0
+        add hl,de
+        ld (BU_U+6),hl
+        pop de
+        ret
+bu_box:                         ; A = a pose 2-7, IX -> its slot: HL = its box's map x, DE = its top's map line, B = its
+        sub 2                   ; width, C = its lines, BU_T+6 its x in the strip (IX kept)
+        ld c,a
+        add a,a
+        add a,a
+        add a,c
+        add a,bu_tab&255
+        ld l,a
+        ld a,0
+        adc a,bu_tab>>8
+        ld h,a
+        ld a,(hl)
+        ld (BU_T+6),a
+        inc hl
+        ld b,(hl)
+        inc hl
+        ld c,(hl)
+        inc hl
+        ld e,(hl)
+        inc hl
+        ld a,(hl)
+        push bc
+        ld c,a
+        ld b,0
+        ld l,(ix+6)
+        ld h,(ix+7)
+        or a
+        sbc hl,bc
+        dec h                   ; (less 256: the map's)
+        push hl
+        ld d,0
+        ld l,(ix+3)
+        ld h,(ix+4)
+        or a
+        sbc hl,de
+        dec h
+        pop de
+        pop bc
+        ret
+bu_item:                        ; (dl_bu: room in the list, nothing else in the union) C = a burst, E = the page's first map
+        ld hl,(BU_U)            ; column held: its union BU_U into the list's next item (x0 and x1 even): C (the flag)
+        bit 7,h                 ; when added; BU_T+2 its top, BU_T+4 its x down to 16 (dl_load's window, the tiles)
+        jr z,bui1
+        ld hl,0
+bui1:
+        res 0,l
+        ld (BU_U),hl
+        push de
+        ex de,hl
+        ld hl,(BU_U+2)
+        inc hl
+        res 0,l
+        or a
+        sbc hl,de
+        ld a,h
+        or a
+        jr nz,bui_no
+        ld a,l
+        cp 49
+        jr nc,bui_no
+        ld b,a                  ; B = its width
+        ld hl,(BU_U+6)
+        ld de,(BU_U+4)
+        or a
+        sbc hl,de
+        ld a,h
+        or a
+        jr nz,bui_no
+        ld a,l
+        cp 49
+        jr nc,bui_no
+        pop de
+        ld d,a                  ; D = its lines
+        ld a,(BU_DL)
+        add a,a
+        add a,a
+        add a,a
+        push de
+        ld e,a
+        ld d,0
+        ld iy,BU_DL+7
+        add iy,de
+        pop de
+        ld hl,(BU_U)
+        ld (iy+0),l
+        ld (iy+1),h
+        ld (iy+2),b
+        ld (iy+3),d
+        ld a,l
+        and 0F0h
+        ld l,a
+        ld (BU_T+4),hl
+        ld hl,(BU_U+4)
+        ld (iy+4),l
+        ld (iy+5),h
+        ld (BU_T+2),hl
+        ld a,(BU_DL+5)          ; the flags: a burst's item (bit 3), the list's robots at their wanted places (bits 4-5)
+        and 3
+        rlca
+        rlca
+        rlca
+        rlca
+        or 8
+        ld (iy+6),a
+        ld a,c                  ; DL_M: the burst's bit (4 + k); +7: the bursts at their wanted poses in it (those built
+        call bu_bit             ; so far and this one), and k
+        ld hl,BU_DL+5
+        or (hl)
+        ld (hl),a
+        and 0F0h
+        or c
+        ld (iy+7),a
+        ld hl,BU_DL
+        inc (hl)
+        ld b,0
+        ld hl,BU_H
+        add hl,bc
+        ld (hl),e
+        scf
+        ret
+bui_no:
+        pop de
+        or a
+        ret
+bu_bit:                         ; A = a burst: A = 16 << it (B spent)
+        ld b,a
+        inc b
+        ld a,8
+bub1:
+        add a,a
+        djnz bub1
+        ret
+bu_fill:                        ; (dls_rf, a burst's item IY) the next tile cell under it into the scratch (HMMM), its part in
+        ld a,(iy+0)             ; the item (DL_A the cell's row in it, DL_B its column): NC issued; C none left
+        and 15
+        ld (BU_T),a             ; (ox: the item's x in its first cell)
+        ld a,(iy+4)
+        and 15
+        ld (BU_T+1),a           ; (oy)
+buf0:
+        ld a,(BU_DL+3)          ; the row's lines in the item: max(0, 16 a - oy) to min(lines, 16 a + 16 - oy)
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld hl,BU_T+1
+        sub (hl)
+        jr nc,buf1
+        xor a
+buf1:
+        cp (iy+3)
+        ccf
+        ret c                   ; (past its lines: none left)
+        ld (BU_T+2),a
+        ld a,(BU_DL+3)
+        inc a
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        sub (hl)
+        cp (iy+3)
+        jr c,buf2
+        ld a,(iy+3)
+buf2:
+        ld hl,BU_T+2
+        sub (hl)
+        ld (BU_T+3),a
+        ld a,(BU_DL+4)          ; the column's pixels: max(0, 16 b - ox) to min(width, 16 b + 16 - ox)
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld hl,BU_T
+        sub (hl)
+        jr nc,buf3
+        xor a
+buf3:
+        cp (iy+2)
+        jr c,buf4
+        xor a                   ; (past its width: the next row)
+        ld (BU_DL+4),a
+        ld hl,BU_DL+3
+        inc (hl)
+        jr buf0
+buf4:
+        ld (BU_T+4),a
+        ld a,(BU_DL+4)
+        inc a
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        sub (hl)
+        cp (iy+2)
+        jr c,buf5
+        ld a,(iy+2)
+buf5:
+        ld hl,BU_T+4
+        sub (hl)
+        ld (BU_T+5),a
+        ld l,(iy+4)             ; the cell: the map's row y0 / 16 + a, its column x0 / 16 + b
+        ld h,(iy+5)
+        call bu_d16
+        ld hl,BU_DL+3
+        add a,(hl)
+        push af
+        ld l,(iy+0)
+        ld h,(iy+1)
+        call bu_d16
+        ld hl,BU_DL+4
+        add a,(hl)
+        inc (hl)                ; (the next column at the next call)
+        add a,a
+        ld c,a
+        ld a,0
+        adc a,a
+        ld b,a                  ; BC = the column x 2
+        pop af
+        call map_word           ; DE = the cell's word
+        ld a,d
+        and 1
+        ld d,a
+        ld hl,tc_slot
+        add hl,de
+        ld a,(hl)               ; its slot (loaded when the list was built: dl_load)
+        ld c,a
+        inc a
+        jp z,buf0               ; (none: skipped, as dls_rf's)
+        ld a,c                  ; SX = 16 (the slot mod 16) + its first pixel in the cell
+        and 15
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld b,a
+        ld a,(BU_T+4)
+        ld hl,BU_T
+        add a,(hl)
+        and 15
+        add a,b
+        ld (cmd_p),a
+        ld a,c                  ; SY = 512 + 16 (the slot / 16) + its first line in the cell
+        and 0F0h
+        ld b,a
+        ld a,(BU_T+2)
+        ld hl,BU_T+1
+        add a,(hl)
+        and 15
+        add a,b
+        ld (cmd_p+2),a
+        ld a,2
+        ld (cmd_p+3),a
+        ld a,(BU_T+4)
+        add a,BU_DSX
+        ld (cmd_p+4),a
+        ld a,(BU_T+2)
+        add a,BU_DSY&255
+        ld (cmd_p+6),a
+        ld a,BU_DSY>>8
+        ld (cmd_p+7),a
+        ld a,(BU_T+5)
+        ld (cmd_p+8),a
+        ld a,(BU_T+3)
+        ld (cmd_p+10),a
+        ld a,0D0h               ; (HMMM)
+        call bu_go
+        or a
+        ret
+bu_d16:                         ; A = HL / 16 (HL < 4096)
+        ld a,l
+        srl h
+        rra
+        srl h
+        rra
+        srl h
+        rra
+        srl h
+        rra
+        ret
+bu_pc:                          ; (dls_pc, the item IY, after the robots: DL_A - RB_N the burst) the next burst meeting the
+        ld a,(BU_DL+3)          ; item, its picture cut to it (LMMM TIMP): NC issued; C none left
+        sub BU_RN
+        cp DBM_N
+        ccf
+        ret c
+        ld hl,BU_DL+3
+        inc (hl)
+        ld c,a
+        ld b,0
+        ld hl,BU_P
+        add hl,bc
+        ld e,(hl)               ; its poses
+        call bu_bit
+        and (iy+7)
+        ld a,e
+        jr z,bup1
+        rrca                    ; (the item draws it at its wanted pose)
+        rrca
+        rrca
+        rrca
+bup1:
+        and 15
+        jp z,bu_pc
+        push af
+        ld a,c
+        call bu_slot
+        pop af
+        call bu_box             ; HL = its map x, DE = its top, B = its width, C = its lines
+        push de
+        push bc
+        ld e,(iy+0)
+        ld d,(iy+1)
+        or a
+        sbc hl,de
+        ld c,b
+        ld b,(iy+2)
+        call bu_cut             ; C: A = its start in the item, D = in the picture, E = the size
+        pop bc
+        pop hl
+        jp nc,bu_pc
+        ld (BU_T),a
+        ld a,d
+        ld (BU_T+1),a
+        ld a,e
+        ld (BU_T+2),a
+        ld e,(iy+4)
+        ld d,(iy+5)
+        or a
+        sbc hl,de
+        ld b,(iy+3)
+        call bu_cut
+        jp nc,bu_pc
+        add a,BU_DSY&255
+        ld (cmd_p+6),a
+        ld a,BU_DSY>>8
+        ld (cmd_p+7),a
+        ld a,d
+        add a,BU_VY&255
+        ld (cmd_p+2),a
+        ld a,BU_VY>>8
+        ld (cmd_p+3),a
+        ld a,e
+        ld (cmd_p+10),a
+        ld a,(BU_T+6)
+        ld hl,BU_T+1
+        add a,(hl)
+        ld (cmd_p),a
+        ld a,(BU_T)
+        add a,BU_DSX
+        ld (cmd_p+4),a
+        ld a,(BU_T+2)
+        ld (cmd_p+8),a
+        ld a,098h               ; (LMMM TIMP)
+        call bu_go
+        or a
+        ret
+bu_cut:                         ; HL = a box's start less the item's (signed), C = its size, B = the item's: NC when they do
+        bit 7,h                 ; not meet; else C (the flag), A = its start in the item, D = its first pixel's in the
+        jr nz,buc_l             ; picture, E = the size met
+        ld a,h
+        or a
+        ret nz
+        ld a,l
+        cp b
+        ret nc
+        ld e,a
+        add a,c
+        cp b
+        jr c,buc1
+        ld a,b
+buc1:
+        sub e
+        ld d,a
+        ld a,e
+        ld e,d
+        ld d,0
+        scf
+        ret
+buc_l:
+        ld a,h
+        inc a
+        jr nz,buc_no
+        ld a,l
+        neg
+        jr z,buc_no
+        cp c
+        jr nc,buc_no
+        ld d,a
+        ld a,c
+        sub d
+        cp b
+        jr c,buc2
+        ld a,b
+buc2:
+        ld e,a
+        xor a
+        scf
+        ret
+buc_no:
+        or a
+        ret
+bu_go:                          ; A = the command: cmd_p's other bytes, then issued (msx/rbjob.inc sb_go's)
+        ld (cmd_p+14),a
+        xor a
+        ld (cmd_p+1),a
+        ld (cmd_p+5),a
+        ld (cmd_p+9),a
+        ld (cmd_p+11),a
+        ld (cmd_p+12),a
+        ld (cmd_p+13),a
+        ld hl,cmd_p
+        jp vdp_cmd_go
+bu_rec:                         ; (dl_end) the list's bursts (DL_M bits 4-7) drawn at their wanted poses
+        ld a,(BU_DL+5)
+        rrca
+        rrca
+        rrca
+        rrca
+        ld c,a
+        ld hl,BU_P
+        ld b,DBM_N
+bur1:
+        rr c
+        jr nc,bur2
+        ld a,(hl)
+        rrca
+        rrca
+        rrca
+        rrca
+        and 15
+        ld (hl),a
+bur2:
+        inc hl
+        djnz bur1
+        ret
+bu_hold:                        ; (rj_hold, the first robot) none drawn, the strip not loaded; its slots held (tc_ref 2), their
+        xor a                   ; tiles forgotten (rj_hold's way)
+        ld (BU_LD),a
+        ld hl,BU_P
+        ld b,8
+buh0:
+        ld (hl),a
+        inc hl
+        djnz buh0
+        ld c,BU_S0
+        ld b,16
+buh1:
+        ld l,c
+        ld h,0
+        ld de,tc_ref
+        add hl,de
+        ld (hl),2
+        ld l,c
+        ld h,0
+        add hl,hl
+        ld de,tc_tile
+        add hl,de
+        ld e,(hl)
+        ld (hl),0FFh
+        inc hl
+        ld d,(hl)
+        ld (hl),0FFh
+        ld a,e
+        and d
+        inc a
+        jr z,buh2
+        ld hl,tc_slot
+        add hl,de
+        ld (hl),0FFh
+buh2:
+        inc c
+        ld a,c
+        and 15
+        cp 8
+        jr c,buh3
+        ld a,c
+        add a,8
+        ld c,a
+buh3:
+        djnz buh1
+        ret
+bu_load:                        ; (bu_want, the first) the strip into its slots: the blob BMB at 8000h, its lines by vram_ati
+        push bc                 ; (the interrupts on) and OTIR
+        push de
+        ld a,1
+        ld (BU_LD),a
+        ld a,(sh_8)
+        push af
+        ld a,BMB_BANK
+        call map8
+        ld de,08000h+BB_STRIP
+        ld hl,(BU_VY*128)&03FFFh
+        ld b,BB_SH
+bul1:
+        push bc
+        push hl
+        ld a,(BU_VY*128)>>14
+        call vram_ati
+        ex de,hl
+        ld bc,(BB_SW/2)*256+VDP_DATA
+        otir
+        ex de,hl
+        pop hl
+        ld bc,128
+        add hl,bc
+        pop bc
+        djnz bul1
+        pop af
+        call map8
+        pop de
+        pop bc
+        ret
+bu_tab:                         ; tools/msxbomb.py's burst table (poses 2-7: x in the strip, width, lines, anchor x, y)
+        db BB_X2,BB_W2,BB_H2,BB_AX2,BB_AY2
+        db BB_X3,BB_W3,BB_H3,BB_AX3,BB_AY3
+        db BB_X4,BB_W4,BB_H4,BB_AX4,BB_AY4
+        db BB_X5,BB_W5,BB_H5,BB_AX5,BB_AY5
+        db BB_X6,BB_W6,BB_H6,BB_AX6,BB_AY6
+        db BB_X7,BB_W7,BB_H7,BB_AX7,BB_AY7
+
         if $ > 0B800h
         error "msx/far27.asm: code at B800h on (the MSX Pico+ rule)"
         endif

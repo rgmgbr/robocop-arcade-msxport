@@ -80,6 +80,9 @@ RJ_SC:     equ 11
         if (RJ_WT < RJ_AH+16) | (RJ_SU != RJ_WT+1) | (RJ_SU >= LF_RAM)
         error "msx/rbjob.inc: RJ_WT or RJ_SU (msx/equ.inc) meets RJ_AH or LF_RAM"
         endif
+        if (BU_U != SBU) | (BU_T != SBT) | (BU_DL != DL) | (BU_DL+3 != DL_A) | (BU_DL+5 != DL_M) | (BU_DL+7 != DL_IT) | (BU_LD != RJ_T0) | (BU_OFF != RJ_OFF) | (BU_RN != SB_N) | (BU_DSX != DS_X) | (BU_DSY != DS_Y) | (BU_P < RJR_END) | (BU_H+4 > FF_RAM)
+        error "msx/rbjob.inc: msx/equ.inc's BU_ names (BM3b, msx/far27.asm's bursts) differ from the drawer's RAM"
+        endif
         include "rbfight.inc"   ; (F10f4c) FAR26's copies of this RAM
         if (RF_N != RB_N) | (RF_BLK != RB_BLK) | (RF_ON != RB_ON) | (RF_TK != RB_TK) | (RF_SBD != SB_D) | (RF_OFF != RJ_OFF) | (RF_AMX != RJ_AMX) | (RF_AH != RJ_AH)
         error "msx/rbjob.inc: msx/rbfight.inc differs from the robots' RAM"
@@ -197,6 +200,9 @@ rj_hold:
         inc a
         ld (RJ_HLD),a
         call dw_none
+        ld a,FAR27_BANK         ; (BM3b) the bursts' strip's slots too, none drawn
+        ld hl,bu_hold27
+        call fx_far
         ld c,RJ_S0
         ld b,3
 rjh1:
@@ -897,7 +903,7 @@ dl_build:                       ; each robot whose picture wanted differs from t
         or a                    ; holding the channel no longer stops it: the list waits for that job's end (msx/ed209.asm
         ret nz                  ; x_ed_feed), its items kept off that job's union (dl_obst, dl_gnu)
         ld hl,DL
-        ld b,DL_IT-DL
+        ld b,DL_END-DL          ; (BM3b: the items too, so that a robot's +7 names no burst)
 dlb0:
         ld (hl),0
         inc hl
@@ -948,6 +954,7 @@ dlb_nx:
         inc a
         cp SB_N
         jr c,dlb1
+        call dl_bu              ; (BM3b) then the bombs' bursts
         ld a,(DL_N)
         or a
         jp z,dl_rec             ; (nothing to draw: the records only)
@@ -964,6 +971,38 @@ dlb_nx:
         ld (gn_part),a
         ld (vm_vp),a
         ld (hl),RB_JOBX
+        ret
+dl_bu:                          ; (BM3b) each bomb's burst whose pose wanted differs from the one drawn, or whose page's
+        call sb_hc              ; columns moved: an item when the list has room and nothing else lies in its union (else
+        ld e,b                  ; it waits a tick), its cells' tiles loaded (msx/far27.asm bu_want, bu_item)
+        ld c,0
+dbu1:
+        push bc
+        push de
+        ld a,FAR27_BANK
+        ld hl,bu_want27
+        call fx_far
+        jr z,dbu2
+        ld a,(DL_N)
+        cp DL_MAX
+        jr nc,dbu2
+        call dl_obst
+        jr nz,dbu2
+        pop de
+        pop bc
+        push bc
+        push de
+        ld a,FAR27_BANK
+        ld hl,bu_item27
+        call fx_far
+        call c,dl_load
+dbu2:
+        pop de
+        pop bc
+        inc c
+        ld a,c
+        cp DBM_N
+        jr c,dbu1
         ret
 dl_obst:                        ; NZ when another VDP picture lies in the union SBU (IX, IY kept)
         push ix
@@ -1282,6 +1321,9 @@ dlr_2:
         ret
 dl_end:                         ; the list's end (its last copy done): the records first, then the job's end, so that no
         call dl_rec             ; VBL between them sees the new pictures with no job and the old records (F8b2)
+        ld a,FAR27_BANK         ; (BM3b) the bursts' records
+        ld hl,bu_rec27
+        call fx_far
         xor a
         ld (DL_N),a
         ld (ed_job),a
@@ -1334,6 +1376,8 @@ dls_adv:                        ; the next phase, or the next item
         inc (hl)
         ret
 dls_rf:                         ; 0: the window from the tile cells (its flag), a cell's lines in the window a command
+        bit 3,(iy+6)            ; (BM3b) a burst's item: the tile cells under it into the scratch (msx/far27.asm bu_fill)
+        jp nz,dls_bf
         bit 2,(iy+6)
         jr z,dls_nx
         ld a,(DL_A)
@@ -1435,8 +1479,22 @@ dlf_adv:                        ; the next cell: the next column; past the last,
         add a,(hl)
         ld (hl),a
         ret
+dls_bf:
+        ld a,FAR27_BANK
+        ld hl,bu_fill27
+        call fx_far
+        ret nc
+        jp dls_nx
+dls_bp:                         ; (BM3b) after the robots, the bursts that meet the item (msx/far27.asm bu_pc)
+        ld a,FAR27_BANK
+        ld hl,bu_pc27
+        call fx_far
+        ret nc
+        jp dls_nx
 dls_bg:                         ; 1: the window's part under the item into the scratch
         call dls_adv
+        bit 3,(iy+6)            ; (BM3b) a burst's item: no window (bu_fill filled the scratch)
+        jp nz,dl_step
         ld a,(iy+6)
         and 3
         push af
@@ -1474,7 +1532,7 @@ dls_bg:                         ; 1: the window's part under the item into the s
 dls_pc:                         ; 2: each robot's pieces meeting the item, in order (LMMM TIMP; the flash TNOT, then TOR):
         ld a,(DL_A)             ; at its wanted place when the list draws it there by now (the flags' bits 4-5), else
         cp SB_N                 ; where it is drawn
-        jp nc,dls_nx
+        jp nc,dls_bp
         call sb_bit
         ld b,a
         ld a,(iy+6)
@@ -1678,6 +1736,8 @@ dls_cs:                         ; 4: the page shown (its first call: SB_E, the i
         jr nz,dcs_x
         inc a
         ld (DL_A),a
+        bit 3,(iy+6)            ; (BM3b) a burst's item: no robot's cells
+        jr nz,dcs_bu
         ld a,(iy+6)
         and 3
         push af
@@ -1696,6 +1756,7 @@ dcs1:
         ld (hl),d
         inc hl
         ld (hl),e
+dcs_bu:
         call dl_ptr
         call dl_cut
         jp nc,dls_nx
