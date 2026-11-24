@@ -66,8 +66,8 @@ RJ_AH:     equ MAPRAM+236       ; 8 words: pictures drawn at ages 0-7 (7: 7 or m
         if (RJ_AH < FF_AGE+EB_N) | (RJ_AH+16 > LF_RAM)
         error "msx/rbjob.inc: the robots' counters meet FF_AGE or LF_RAM"
         endif
-        if (RJ_WT < RJ_AH+16) | (RJ_WT >= LF_RAM)
-        error "msx/rbjob.inc: RJ_WT (msx/equ.inc) meets RJ_AH or LF_RAM"
+        if (RJ_WT < RJ_AH+16) | (RJ_SU != RJ_WT+1) | (RJ_SU >= LF_RAM)
+        error "msx/rbjob.inc: RJ_WT or RJ_SU (msx/equ.inc) meets RJ_AH or LF_RAM"
         endif
         include "rbfight.inc"   ; (F10f4c) FAR26's copies of this RAM
         if (RF_N != RB_N) | (RF_BLK != RB_BLK) | (RF_ON != RB_ON) | (RF_TK != RB_TK) | (RF_SBD != SB_D) | (RF_OFF != RJ_OFF) | (RF_AMX != RJ_AMX) | (RF_AH != RJ_AH)
@@ -295,13 +295,13 @@ sbw2:
         jr c,sbw1
         call rj_ages            ; (F10f4) the latency counters
         call sb_shrink
-        ld a,(ex_job)           ; (F10f4c) no new job while the fight's set-up runs (ex_job 20-22, b5_set 1-3: the
-        cp 20                   ; band, its home, the slots, the pages; its pictures stay until the last step's hand-
-        jr nc,rjw_n             ; over): F10f4c's first lab run let it hold the set-up 10-17 s, and the HB-F1XDJ's band
-        ld a,(RF_B5S)           ; came out dirty
-        dec a
-        cp 3
-        jr c,rjw_n
+        ld a,(ex_job)           ; (F10f4c4) the fight's set-up: jobs through its band's cells (ex_job 20: msx/ed209.asm
+        cp 21                   ; x_ed_feed gives them the pump's calls, the band feed_step's) and its wait (b5_set 1),
+        jr nc,rjw_n             ; cut to the page shown (sb_hc: the band is built in the free page); none while its
+        ld a,(RF_B5S)           ; home, slots or pages wait (ex_job 21-22, b5_set 2-3: the home's copy overwrites the
+        sub 2                   ; tile cache's rows 4-9 until b5_hold empties them; x_ed_feed serves a job first, and
+        cp 2                    ; step 22's hand-over needs none under way). F10f4c's first lab run, a job free through
+        jr c,rjw_n              ; the set-up, held it 10-17 s and dirtied the HB-F1XDJ's band
         ld a,(ed_job)
         or a
         call z,sb_job
@@ -676,6 +676,10 @@ sbj7:
         ld (ed_job),a
         ld a,(RB_TK)            ; (F10f4) its first tick
         ld (RJ_T0),a
+        call rj_sut             ; (F10f4c4) RJ_SU: started in the set-up (msx/ed209.asm x_ed_feed)
+        sbc a,a
+        and 1
+        ld (RJ_SU),a
         ret
 
 sb_dn0:                         ; (F8b3) no job: the slabs' cells the page holds now (none in the cases above), then
@@ -943,6 +947,11 @@ sbf_f:
         ld a,b
         cp SB_SC/2
         ret
+rj_sut:                         ; (F10f4c4) CY: the fight's set-up runs (b5_set 0-3; FFh before it, 4 after: msx/boss5.asm)
+        ld a,(RF_B5S)
+        cp 4
+        ret
+
 sb_held:                        ; DE = the first map x the page holds, HL = past its last (sb_hc's columns)
         call sb_hc
         ld a,b
@@ -967,6 +976,15 @@ shc58:
         ld hl,(cam_x)
         call sb_d16
         ld c,a                  ; C = cx
+        call rj_sut             ; (F10f4c4) in the fight's set-up the page shown only, [cx, cx + 15]: its band is built in
+        jr nc,shc5a             ; the free page, whose x 240-255 held cx - 1 (the HB-F1XDJ's dirty band, F10f4c)
+        ld a,c
+        ld b,a
+        add a,15
+        ld c,a
+        jr shc5b
+shc5a:
+        ld a,c
         or a
         jr z,shc1
         dec a
@@ -980,6 +998,7 @@ shc2:
         ld a,c
         add a,17
         ld c,a                  ; C = min(cx + 17, col_hi)
+shc5b:
         ld a,(col_hi)
         cp c
         jr nc,shc3

@@ -1372,6 +1372,28 @@ x_ed_feed:                      ; the next command: the one job's (ed_job: in it
         ld a,(ex_job)           ; Its picture's VRAM is page 2's and the free page's, a grenade's page 3's
         jr zxf0                 ; lines 928 on
 xfd_o:
+        if RBV
+        cp RB_JOB               ; (F10f4c4) the robots' job (map 5) started in the fight's set-up (RJ_SU: cut to the page
+        jr nz,xfd_o0            ; shown) while the band's cells go (ex_job 20): feed_step's calls to the band's next
+        ld a,(RJ_SU)            ; cell, unless the job waits for a tile load (RJ_WT, feed_step's); the pump's calls,
+        or a                    ; which the band's step declines, to the robots. The set-up keeps its pace (the band
+        jr z,xfd_o0             ; and the robots' job never meet: msx/rbjob.inc sb_hc, rjw_n)
+        ld a,(RJ_WT)
+        or a
+        jr nz,xfd_o0
+        ld a,(ex_job)
+        cp 20
+        jr nz,xfd_o0
+        pop hl                  ; (the caller's return: the pump's is pmp_fed)
+        push hl
+        ld de,pmp_fed
+        or a
+        sbc hl,de
+        ld a,20
+        jr nz,zxf0
+xfd_o0:
+        ld a,(ed_job)
+        endif
         cp 32
         jr c,zxf1
         cp 48
