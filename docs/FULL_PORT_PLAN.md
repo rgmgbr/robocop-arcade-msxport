@@ -7395,3 +7395,33 @@ The report is build/archive/m2/f10/f10f4d.md. The branch is f10f4d, fb46d29, in 
   - **next, a design step (RD1):** measure a cheaper drawer, for example one background cache a robot as the bike's
     mover keeps, before building more.
 - **The spend:** 2.85 W. The robots so far: 25 W.
+
+### RD1: a drawer for the robots in the walk, measured; the clean-window drawer chosen (2026-11-24)
+The report is build/archive/m2/f10/rd1.md. The lab tools are merged (e352b0e, tools/rd1/), and the game is unchanged.
+- **The walk on the Expert is Z80-bound (V):** main runs 76.8 ms a tick with the VDP busy only 16 %. F10f4c4's slab
+  job costs about 18 ms of Z80 an update (I).
+- **One robot's update on the Expert (V, openMSX 22):**
+
+  | Candidate | Commands | VDP time |
+  |---|---|---|
+  | (c), the clean-window drawer | 5 | 17.9 ms |
+  | (a), the bike's mover | 7 | 24.9 ms |
+  | (b), the slab job in a burst | 10 | 19.7 ms |
+
+  Issuing a command costs 109 µs.
+- **The choice is (c):**
+  - each robot keeps a clean background window of 64 x 48, filled from tile cells;
+  - an update copies the window to the scratch, then lays every robot's pieces in the union in order, then copies the
+    result;
+  - the commands are prebuilt as register blocks, fed when the VDP is idle and drained at the tick's end, so every
+    picture is drawn within its tick;
+  - overlaps come out exact by composition.
+- **The expected pace (I):** about 83 ms a tick with one robot and 94-99 ms with two, against main's 77.
+  - The robots' logic costs 3.4 ms a robot a tick (V).
+  - That is a real risk on maps 6-7, which have 16 and 11 robots.
+- **The steps:**
+  1. RD2: the drawer on map 5;
+  2. RD3: the checks and the pace;
+  3. RD4: the bombs and the parked flame as the drawer's actors;
+  4. RD5: maps 6-7.
+- **The spend:** 1.9 W. The robots so far: 27 W.
