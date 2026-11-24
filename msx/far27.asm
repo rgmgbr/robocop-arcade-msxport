@@ -1,40 +1,46 @@
 ; msx/far27.asm: the twenty-seventh far bank (FAR27_BANK: tools/mkrom.py's twenty-seventh --far; BM1, 2026-11-24),
 ; mapped at A000h while its code runs: the dome robots' bomb ($1C's, maps 5-7). Lab builds only for now: the Makefile
 ; adds this bank when RBV is 1 (FAR23 had no room left for it), so RBV 0 builds are unchanged. Reached through
-; msx/isr.asm fx_far from msx/far23.asm o1c_open (robot_bomb) and msx/bullets.asm eb_update (its tick). Nothing here
+; msx/isr.asm fx_far from msx/far23.asm o1c_open (robot_bomb) msx/bullets.asm eb_update (the ticks),
+; msx/boss5.asm and msx/sprinit_far.asm (the clears). Nothing here
 ; maps A000h nor reads B800h-BFFFh (the MSX Pico+ rule).
         include "main_labels.inc"
         org FAR_AT
 j_dbm_new27:  jp dbm_new       ; (msx/far23.asm o1c_open, the working block's robot) robot_bomb and sound $14
-j_dbm_tick27: jp x_dbm_tick    ; (msx/bullets.asm eb_update) its tick, IX -> its eb_tab slot
+j_dbm_upd27:  jp dbm_upd       ; (msx/bullets.asm eb_update) every live bomb's tick (map 5)
+j_dbm_clr27:  jp dbm_clr       ; (proj_clear: msx/boss5.asm; the set-up: msx/sprinit_far.asm) every bomb gone (map 5)
 
 ; --- (BM1) the dome robots' bomb, the arcade's projectile type 4 (REA: robot_bomb $12598, bomb_tick $12886,
 ; bomb_fly $1293A, bomb_explode $129EA, proj_hit_robo $5B78; its model is tools/bomb1c.py, exact on walk1). It lives
-; in a bullet slot of eb_tab, type DBM_T, as the arcade's lives in its projectile table: msx/bullets.asm eb_update
-; runs its tick here (through fx_far) and eb_place draws it in flight as a bullet (the placeholder: direction 0's
-; sprite; the burst is not drawn; BM2 draws both). The slot (EB_LEN bytes):
-;   +0 DBM_T; +1 0 (the sprite's direction); +2 x's fraction (its 16.16's high byte: the step 1.375 needs no more);
+; in one of the bombs' own DBM_N slots (BM1b: msx/ram.inc DBM_S0-DBM_S3, listed in dbm_sl), as the arcade's lives in its
+; projectile table, whose 30 slots never ran out: BM1's eb_tab slots, shared with the troopers' shots, dropped 8 of 26
+; openings' bombs. msx/bullets.asm eb_update runs dbm_upd after its bullets (through fx_far). Not drawn (the
+; placeholder: eb_tab's sprites are the bullets'; BM2 draws the look the user picks). The slot (DBM_LEN bytes, eb_tab's
+; layout +0-+11): +0 DBM_T while it lives (any other value: free); +1 0; +2 x's fraction (its 16.16's high byte: the step 1.375 needs no more);
 ;   +3 x; +5 y's fraction (high byte); +6 y; +8 +$22 the speed (8.8); +10 in flight y's fraction's low byte, in the
 ;   burst bomb_explode's calls (1-24: the pose 2 + calls / 4); +11 bit 0 the flight set up (+$1D bit 0), bit 1 the
 ;   flight's pose (+$12), bit 2 left (+$1D bit 2), bit 3 falling (+$1D bit 3), bit 4 the pose timer +$1E at 1 (else
-;   2), bit 5 +$1C bit 0 (on the ground or hit), bit 6 +$1C bit 1 (it hit him), bit 7 the state (+1: 1 the burst);
-;   +12 0 (msx/ebkind.asm: no spark).
-dbm_new:                        ; (o1c_open's state 5, the working block's robot) robot_bomb: the first free slot
-        push ix                 ; (none free: no bomb) at (x, y - 24), left when +$40 is 0 ($12614); then its first
-        ld ix,eb_tab            ; tick, as task_17 runs after the objects in the arcade's tick (eb_update ran before
-        ld de,EB_LEN            ; the robots here; it waits while he draws his gun: so does this first tick)
-        ld b,EB_N
-dbm_n1:
-        ld a,(ix+0)
-        or a
-        jr z,dbm_n2
-        add ix,de
+;   2), bit 5 +$1C bit 0 (on the ground or hit), bit 6 +$1C bit 1 (it hit him), bit 7 the state (+1: 1 the burst).
+dbm_new:                        ; (o1c_open's state 5, the working block's robot) robot_bomb: the first free one of
+        push ix                 ; the bombs' own slots (none free: no bomb; DBM_N rules that out on map 5) at (x, y -
+        ld hl,dbm_sl            ; 24), left when +$40 is 0 ($12614); then its first tick, as task_17 runs after the
+        ld b,DBM_N              ; objects in the arcade's tick (eb_update ran before the robots here; it waits while he
+dbm_n1:                         ; draws his gun: so does this first tick)
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        inc hl
+        ld a,(de)
+        cp DBM_T
+        jr nz,dbm_n2
         djnz dbm_n1
         jr dbm_n5
 dbm_n2:
-        push ix
-        pop hl
-        ld b,e
+        push de
+        pop ix
+        ex de,hl
+        xor a
+        ld b,DBM_LEN
 dbm_n3:
         ld (hl),a
         inc hl
@@ -62,7 +68,55 @@ dbm_n5:
         pop ix
         ret
 
-x_dbm_tick:                     ; bomb_tick $12886, IX -> its slot (msx/bullets.asm eb_update through fx_far; IX kept)
+dbm_upd:                        ; (msx/bullets.asm eb_update, after its bullets) every live bomb's tick, in dbm_sl's
+        ld a,(st_map)           ; order; map 5 only: elsewhere the slots' bytes are another map's
+        cp 5
+        ret nz
+        ld hl,dbm_sl
+        ld b,DBM_N
+dbm_u1:
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        inc hl
+        ld a,(de)
+        cp DBM_T
+        jr nz,dbm_u2
+        push hl
+        push bc
+        push de
+        pop ix
+        call x_dbm_tick
+        call pump               ; (as eb_update does after each slot)
+        pop bc
+        pop hl
+dbm_u2:
+        djnz dbm_u1
+        ret
+
+dbm_clr:                        ; (proj_clear $2940: msx/boss5.asm; the set-up's "no bullets": msx/sprinit_far.asm)
+        ld a,(st_map)           ; every bomb gone; map 5 only (elsewhere the slots' bytes are another map's)
+        cp 5
+        ret nz
+        ld hl,dbm_sl
+        ld b,DBM_N
+dbm_c1:
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        inc hl
+        xor a
+        ld (de),a
+        djnz dbm_c1
+        ret
+
+dbm_sl:                         ; the bombs' own slots (msx/ram.inc)
+        dw DBM_S0,DBM_S1,DBM_S2,DBM_S3
+        if DBM_N != 4
+        error "msx/far27.asm: dbm_sl lists 4 slots"
+        endif
+
+x_dbm_tick:                     ; bomb_tick $12886, IX -> its slot (dbm_upd, dbm_new; IX kept)
         bit 7,(ix+11)
         jp nz,dbm_x
         bit 0,(ix+11)           ; bomb_fly $1293A: its first call +$22 6.0 (the pose timer 2: bit 4 clear)

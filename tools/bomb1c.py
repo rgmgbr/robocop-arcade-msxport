@@ -28,7 +28,7 @@ usage: bomb1c.py --walk <trace.txt> <raw.txt> [-v]
   at the burst's first call) and his energy at the hits. The ground is y >= 480 (map 5's street, where walk1's robots
   walk): any other ground shows as a mismatch.
 usage: bomb1c.py --msx <OUT/TAG_ram.txt> <TRACE/TAG.ram> <ROM base> [-v]
-  The port's bombs (eb_tab slots of type DBM_T: msx/far23.asm's layout) in a tools/gate/tr.tcl trace, read by the
+  The port's bombs (BM1b: their own slots, msx/ram.inc DBM_S0-DBM_S3; BM1: eb_tab's; +0 DBM_T, msx/far27.asm's layout) in a tools/gate/tr.tcl trace, read by the
   build's labels: each live slot's next tick against the model seeded from the slot, fed with the MSX's camera (cam_x
   + 256, cam_y), his body (rx, ry, r_state, r_dir) and the street (y >= 480); each new bomb against robot_bomb from the
   robot block that stepped 2 -> 5; the sfx ring's $14 and $25; his energy at the hits.
@@ -335,7 +335,15 @@ def msx_main(argv: list[str]) -> int:
                 o += ln
             raise KeyError(hex(a))
         return rd
-    T, NB, LB, EB = lab["DBM_T"], lab["EB_N"], lab["EB_LEN"], lab["eb_tab"]
+    T = lab["DBM_T"]
+    if "DBM_S0" in lab:                             # (BM1b) the bombs' own slots: free unless +0 is DBM_T
+        SL, LB, own = [lab[f"DBM_S{k}"] for k in range(lab["DBM_N"])], lab["DBM_LEN"], True
+    else:                                           # (BM1) eb_tab's, shared with the bullets: free when +0 is 0
+        SL, LB, own = [lab["eb_tab"] + k * lab["EB_LEN"] for k in range(lab["EB_N"])], lab["EB_LEN"], False
+    NB = len(SL)
+
+    def free(s: bytes) -> bool:
+        return s[0] != T if own else s[0] == 0
     off = {k: lab[k] - lab["en_on"] for k in lab if k.startswith("en_") and 0 <= lab[k] - lab["en_on"] < 41}
     nrb = lab["RB_TK"] - lab["RB_ON"]
     ticks = []
@@ -346,7 +354,7 @@ def msx_main(argv: list[str]) -> int:
         g = dict(i=i, cam=(rd(lab["cam_x"], 2) + 256, rd(lab["cam_y"], 2)),
                  his=body(s16(rd(lab["rx"], 2)), s16(rd(lab["ry"], 2)), rd(lab["r_state"]) == 1, rd(lab["r_dir"]) == 4),
                  en=rd(lab["r_energy"]), hold=rd(lab["r_seq"]) & 3,
-                 slots={k: bytes(rd(EB + k * LB + j) for j in range(LB)) for k in range(NB)}, rb={})
+                 slots={k: bytes(rd(SL[k] + j) for j in range(LB)) for k in range(NB)}, rb={})
         try:
             g["sq"] = (rd(lab["sfx_qt"]), bytes(rd(lab["sfx_qb"] + j) for j in range(8)))
         except KeyError:
@@ -396,7 +404,7 @@ def msx_main(argv: list[str]) -> int:
                     if best is None or len(bad) < len(best[0]):
                         best = (bad, m, ev, ci, hi)
                 bad, m, ev, ci, hi = best
-                if bad and all(g1["slots"][q][0] == 0 for q in range(NB)):
+                if bad and all(free(g1["slots"][q]) for q in range(NB)):
                     tot["cleared"] += 1
                     notes.append(f"frame {g1['i']} slot {k}: the bullets' table cleared (every slot free at once)")
                     continue
@@ -429,7 +437,7 @@ def msx_main(argv: list[str]) -> int:
                     b2 = [n for n, a, w in zip(KEYN, key(from_msx(r1)), key(m)) if a != w]
                     if bad is None or len(b2) < len(bad):
                         bad = b2
-                lower = [q for q in range(k) if g0["slots"][q][0] == 0 and g1["slots"][q][0] == 0]
+                lower = [q for q in range(k) if free(g0["slots"][q]) and free(g1["slots"][q])]
                 if bad or lower:
                     faults.append(f"frame {g1['i']} slot {k}: the spawn {', '.join(bad) or 'exact'}"
                                   f"{'; free lower slots ' + str(lower) if lower else ''}")
