@@ -78,9 +78,18 @@ def check(pre: str, lab) -> dict:
     shown, split, sats = tables(v, r, lab, rb)
     ene0, eb0, mk = lab("ENE_SLOT0"), lab("EB_SLOT"), lab("MK_SLOT")
 
+    balls = None                                # (BM3, RBV 1) map 5's bombs' balls: patterns BB_PAT-BB_PAT+3 in
+    try:                                        # the enemies' range, rows of the projectiles' tiers (msx/bud_far.asm)
+        if rb(lab("st_map")) == 5 and lab("BMB_BANK"):     # (the blob BMB: an RBV 1 build)
+            balls = range(lab("BB_PAT"), lab("BB_PAT") + 4)
+    except (GateError, IndexError, KeyError):
+        pass
+
     def owner(p):                               # (F10d5) by the pattern's slot (msx/ram.inc): his 0-19, the
         sl = p >> 2                             # enemies' (and an explosion's: x_ex_spawn) 20-45, the
-        if sl < ene0:                           # bullets', the ITEM marker's two (MK_SLOT), the shots'
+        if balls is not None and sl in balls:   # bullets', the ITEM marker's two (MK_SLOT), the shots'
+            return "pj"
+        if sl < ene0:
             return "robo"
         if sl < eb0:
             return "en"

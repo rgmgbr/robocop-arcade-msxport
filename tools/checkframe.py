@@ -1708,12 +1708,12 @@ def main(argv: list[str]) -> int:
         # (DBM_SP + k: bit 0 on the sprite plane, bit 1 left out, bit 2 tier 2, bit 3 the pose, bit 7 EC) as two
         # sprites, A then B with CC (bomb5.npz's b<pose>: the look the VDP shows), after the bullets' rows of its tier,
         # in dbm_sl's order (DBM_S0-DBM_S3: the first in front); its box at (x + BB_DX0, y + BB_DY0), the slots' x and y
-        # from the dump's .ramc (C000h-DFFFh: DBM_S2 and DBM_S3 lie there)
+        # from the dump's .ramcd (C000h-DFFFh: DBM_S2 and DBM_S3 lie there)
         if "DBM_SP" not in lab or "BB_DX0" not in lab or ram_b("st_map") != 5:
             return
-        rc = Path(prefix + ".ramc")
+        rc = Path(prefix + ".ramcd")
         if not rc.exists():
-            snotes['bb'] = ", balls: NOT graded (.ramc missing)"
+            snotes['bb'] = ", balls: NOT graded (.ramcd missing)"
             return
         rcb = rc.read_bytes()
         mem = lambda a: ram[a - 0xE000] if a >= 0xE000 else rcb[a - 0xC000]
