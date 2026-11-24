@@ -700,7 +700,24 @@ def main(argv: list[str]) -> int:
         # over the tiles and behind the sprites, as draw_1c draws them (a dying robot not drawn: I). The model is idle
         # until the build draws them (F10f4 defines RB_DRAW in its labels), CHECKFRAME_ROBOTS=1 forces it
         import msxrobot  # noqa: E402
-        stage = msxrobot.compose(stage, np.load(rbz), msxrobot.blocks(rcq.read_bytes(), {**lab, **labf}), WORLD_X0, 256)
+        rbl = msxrobot.blocks(rcq.read_bytes(), {**lab, **labf})
+        if "RJ_OFF" in labf and rcq.read_bytes()[labf["RJ_OFF"] - 0xC100] and rdq3.exists() and "tc_slot" in lab:
+            # (F10f4c) from the fight's set-up's last step $2D's page-flip job draws them (msx/b5rob.inc): the records
+            # of the page the play field's register shows (tc_slot + 336, page 1's at + 346; each robot's box's page x
+            # (word, 8000h none), its top's page line (word), its kind: bits 0-3 the pose, 4-6 the flame 1-4, 7 the
+            # flash), drawn as draw_1c draws that state
+            rd3r = rdq3.read_bytes()
+            rec = lab["tc_slot"] + 336 + (10 if ((regs[26] if v9958 else regs[2]) >> 5) & 1 else 0) - 0xD000
+            rbl = []
+            for k in range(2):
+                e = rd3r[rec + 5 * k:rec + 5 * k + 5]
+                if e[1] == 0x80:
+                    continue
+                px, py = int.from_bytes(e[0:2], "little", signed=True), int.from_bytes(e[2:4], "little", signed=True)
+                fl = (e[4] >> 4) & 7
+                rbl.append(dict(k=k, x=px + 1536 + 16, y=py + 256 + (48 if fl else 32), pose=8 if fl else e[4] & 15,
+                                flame=8 + fl if fl else 0, dead=0, flash=bool(e[4] & 0x80)))
+        stage = msxrobot.compose(stage, np.load(rbz), rbl, WORLD_X0, 256)
     lfz = Path(F["gren"]).parent / "lift.npz"
     if lfz.exists() and rcq.exists() and rdq3.exists() and "LVD" in lab and "LF_RAM" in lab and "lf_n" in lab \
             and ram_b("lf_n"):

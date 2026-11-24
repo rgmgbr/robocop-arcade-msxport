@@ -1,5 +1,5 @@
-; NOT READY (F10f4, a lab build under RBV): from the boss point no robot is drawn (RJ_OFF): $2D's bodies take RB5's
-; bands and the scratch, and the fight leaves no room for them (f10f4b.md 2).
+; A lab build under RBV (F10f4-F10f4c): this job draws the robots until the fight's set-up's last step; from then on
+; $2D's page-flip job draws them (RJ_OFF; msx/b5rob.inc, f10f4c.md).
 ; msx/rbjob.inc (F10f4; included by msx/far23.asm under RBV): map 5's dome robots drawn into the play field by the VDP,
 ; with map 3's slabs' job (msx/far17.asm: its header says how). The code from sb_dnone to sb_go is far17.asm's, its names
 ; and comments kept so that the two compare line by line (a "slab" there is a robot here); what differs is marked F10f4:
@@ -65,6 +65,10 @@ RJ_AH:     equ MAPRAM+236       ; 8 words: pictures drawn at ages 0-7 (7: 7 or m
         endif
         if (RJ_AH < FF_AGE+EB_N) | (RJ_AH+16 > LF_RAM)
         error "msx/rbjob.inc: the robots' counters meet FF_AGE or LF_RAM"
+        endif
+        include "rbfight.inc"   ; (F10f4c) FAR26's copies of this RAM
+        if (RF_N != RB_N) | (RF_BLK != RB_BLK) | (RF_ON != RB_ON) | (RF_TK != RB_TK) | (RF_SBD != SB_D) | (RF_OFF != RJ_OFF) | (RF_AMX != RJ_AMX) | (RF_AH != RJ_AH)
+        error "msx/rbjob.inc: msx/rbfight.inc differs from the robots' RAM"
         endif
 SB_SX:     equ 160              ; the scratch (page 2, the tile cache's columns 10-14, rows 12-15)
 SB_SY:     equ 704
@@ -215,13 +219,14 @@ rjh3:
 rj_want:
         push ix
         push iy
-        ld hl,(cam_x)           ; the boss point (the camera at its last x): none drawn from then
-        ld de,(st_cam_max)
-        or a
-        sbc hl,de
-        jr c,sbt_w
-        ld a,1
-        ld (RJ_OFF),a
+        ld a,(RJ_OFF)           ; (F10f4c) from the fight's set-up's last step (msx/b5rob.inc rf_hand) $2D's job draws
+        or a                    ; them: none here, no region
+        jr z,sbt_w
+        call sb_dnone
+        call sb_region
+        pop iy
+        pop ix
+        ret
 sbt_w:                          ; each slab's wanted picture: live, not dying, not hidden
         xor a
 sbw1:
@@ -1779,3 +1784,4 @@ sb_go:                          ; A = the command: cmd_p's other bytes, then iss
         ld (cmd_p+13),a
         ld hl,cmd_p
         jp vdp_cmd_go
+        include "rbf23.inc"     ; (F10f4c) the fight's hand-over and uploads

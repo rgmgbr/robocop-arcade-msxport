@@ -1062,6 +1062,15 @@ bw2:
         cp (hl)
         ret nz
 bw3:
+        if RBV
+        push ix
+        push iy
+        call rf_wk              ; (F10f4c) the robots' job records: a job when one differs from the page shown's
+        pop iy
+        pop ix
+        call rf_cmp
+        jr nz,bw_go
+        endif
         ld a,(d_page)           ; against the page shown's
         call b5_rec
         ld de,b5_rj
@@ -1085,6 +1094,9 @@ bw_go:
         call b5_ub
         ld hl,b5_rj
         call b5_ub
+        if RBV
+        jp rf_go                ; (F10f4c) the robots' unions too (msx/b5rob.inc)
+        endif
         ld a,(b5_ux)
         inc a
         jr nz,bw5
@@ -1497,6 +1509,32 @@ bh2:
 ; --- its job's steps (bb_call from msx/ed209.asm x_ed_feed, A = ex_job; the VDP idle): 1 the union from the band,
 ; 2 a strip a call, 3 the sync, item D's, the flip (from feed_step only); 20-22 the set-up's
 x_b5_feed:
+        if RBV
+        ld c,a                  ; (F10f4c) rf_pmp: 1 when the pump calls; steps 4-5 from the pump too (a tile no
+        ld hl,2                 ; slot holds waits for feed_step: msx/b5rob.inc rf_rest)
+        add hl,sp
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ld hl,pmp_fed
+        or a
+        sbc hl,de
+        ld a,0
+        jr nz,xbfp
+        inc a
+xbfp:
+        ld (rf_pmp),a
+        ld b,a
+        ld a,c
+        cp 4
+        jr z,xbf1
+        cp 5
+        jr z,xbf1
+        cp 3
+        jr c,xbf1
+        dec b
+        ret z
+        else
         cp 3
         jr c,xbf1
         ld hl,2                 ; (bb_call's caller's return: the pump's, pmp_fed, or feed_step's)
@@ -1508,6 +1546,7 @@ x_b5_feed:
         or a
         sbc hl,de
         ret z
+        endif
 xbf1:
         push ix
         push iy
@@ -1524,13 +1563,31 @@ xbf0:
         jr z,bf2
         dec a
         jp z,bf3
+        if RBV
+        dec a
+        jp z,rf_rest            ; (F10f4c) 4 the robots' unions, 5 their strips
+        dec a
+        jp z,rf_draw
+        endif
         ret
 bf1:                            ; HMMM the band -> the hidden page, once the last flip is shown
         ld a,(vf_win)
         or a
         ret nz
+        if RBV
+        xor a                   ; (F10f4c) then the robots' unions (4); $2D left out: no band copy
+        ld (rf_jr),a
+        dec a
+        ld (rf_cr),a
+        ld a,4
+        ld (ex_job),a
+        ld a,(b5_ux)
+        inc a
+        ret z
+        else
         ld a,2
         ld (ex_job),a
+        endif
         ld a,(b5_ux)
         ld (cmd_p),a
         ld (cmd_p+4),a
@@ -1654,6 +1711,11 @@ bf3:                            ; the sync, item D's boxes, the flip
         call vf_hp
         push af
         call b5_set1
+        if RBV
+        pop af
+        push af
+        call rf_flip            ; (F10f4c) the robots' records of that page, the counters
+        endif
         pop bc
         ld a,b
         rrca
@@ -1680,6 +1742,11 @@ bf3:                            ; the sync, item D's boxes, the flip
         ld (vf_job),a
         ret
 b5_dfix:                        ; item D's boxes in the union repaired (x_pv_fix: last_cmd an HMMM of the union, the
+        if RBV
+        ld a,(b5_ux)            ; (F10f4c: $2D left out of the job, no union)
+        inc a
+        ret z
+        endif
         ld a,(pv_due)           ; hidden page onto itself, never issued)
         rla
         ret nc
@@ -1775,6 +1842,9 @@ vs2:
         djnz vs1
         ret
 vs_rect:                        ; B, C, D, E (view lines): its parts above, below, left and right of the union
+        if RBV
+        jp rf_vsr               ; (F10f4c) outside every union (msx/b5rob.inc)
+        else
         ld h,B5_TOP-B5_R23
         ld a,d
         cp h
@@ -1842,6 +1912,7 @@ vsr5:
         cp h
         jr nc,vs_part
         ld b,h
+        endif
 vs_part:                        ; B, C, D, E (view lines): HMMM the page shown -> the hidden page; BC, DE, HL kept
         ld a,c
         cp b
@@ -1918,6 +1989,9 @@ bp2:
         ld (hl),a
         inc hl
         djnz bp2
+        if RBV
+        call rf_hand            ; (F10f4c) the slab job stopped, its pictures both pages' robots' records
+        endif
         ld a,B5_R23
         ld (cmd_p+2),a
         ld (cmd_p+6),a
@@ -2018,3 +2092,7 @@ bt1:
 bt2:
         ld a,0D0h
         jp b5_go
+
+        if RBV
+        include "b5rob.inc"     ; (F10f4c) the dome robots in the fight
+        endif

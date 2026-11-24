@@ -85,6 +85,7 @@ m27taker: m27pal
 # takes RB5 with RBV=1 only (a lab build: no drawing job yet, F10f4)
 m27robot: m27pal
 	$(VPYTHON) -I tools/msxrobot.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/stagepal5/frame_pal.bin $(BUILD)/mame/stagepal5/frame_palx.bin $(M27)/stage5.pal $(M27) 5
+	$(VPYTHON) -I tools/msxrobotf.py $(M27)/robot5.npz $(M27)/robot5f.bin
 # Weapon 2's shot as two sprites a direction (tools/msxw2.py, F5's b4c): w2_tab.inc (msx/solids.asm includes it),
 # w2_pv.inc (b4g: its ten pictures for item D as 4-bpp rows), w2.npz for the checks, w2.png (the arcade's pictures
 # beside the MSX's)
@@ -248,7 +249,7 @@ M27BLOBS = --m27 $(M27MAPS) --blobhi SPD=$(M27)/robocop_delta.bin --blobhi FL27=
 		--blobhi FL28=$(M27)/field8.bin --blobhi BM27=$(M27)/boom.bin --blobhi GN27=$(M27)/gren.bin \
 		--blobhi TK27=$(M27)/taker.bin --blobhi VAN27=$(M27)/van.bin \
 		--blobhi DF27=$(M27)/drum.bin --blobhi BK27=$(M27)/bike.bin --blobhi BS4=$(M27)/boss4.bin \
-		--blobhi CRN3=$(M27)/crane.bin $(if $(filter 1,$(RBV)),--blobhi RB5=$(M27)/robot5.bin)
+		--blobhi CRN3=$(M27)/crane.bin $(if $(filter 1,$(RBV)),--blobhi RB5=$(M27)/robot5.bin --blobhi RBF=$(M27)/robot5f.bin)
 # each map's spawn list (tools/spawnlist.py: map 1's the blob SPN, the others' build/rom/spawn<N>.bin), one
 # recipe line a map (tools/labrom.sh reads them one by one); mkrom refuses a list in an older format
 define SPAWN_MAP
