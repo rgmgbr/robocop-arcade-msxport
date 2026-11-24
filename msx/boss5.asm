@@ -1743,10 +1743,10 @@ bf3:                            ; the sync, item D's boxes, the flip
         ret
 b5_dfix:                        ; item D's boxes in the union repaired (x_pv_fix: last_cmd an HMMM of the union, the
         if RBV
-        ld a,(b5_ux)            ; (F10f4c: $2D left out of the job, no union)
-        inc a
-        ret z
-        endif
+        ld a,FAR23_BANK         ; (RD5c) in every union of the job, $2D's and each robot's: msx/rbf23.inc x_rf_dfix
+        ld hl,rf_dfix23         ; (F10f4c's repaired $2D's only: the turbo R's glitches in m5j, rd5c.md)
+        jp fx_far
+        else
         ld a,(pv_due)           ; hidden page onto itself, never issued)
         rla
         ret nc
@@ -1785,6 +1785,7 @@ b5_dfix:                        ; item D's boxes in the union repaired (x_pv_fix
         ld hl,pv_due
         res 5,(hl)
         jp vdp_wait
+        endif
 vf_sync:                        ; each rectangle of VF_DL, less the union: HMMM the page shown -> the hidden page
         ld a,(vf_dn)            ; (msx/boss4.asm's, view lines: the page line - 34)
         or a
