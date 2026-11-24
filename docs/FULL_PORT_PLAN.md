@@ -7295,3 +7295,23 @@ main is c7f52aa. The report is build/archive/m2/f10/f10f4c.md.
 - **The spend:** 3.9 W. The robots so far: 15.7 W.
 - **Next:** F10f4c2, for the band's line 223, the HB-F1XDJ's 5 pictures, the set-up's still pictures and cheap pace
   gains. Then F10f4d, the walk.
+
+### F10f4c2 merged, unfinished: a tile-load fault inside the pump found (2026-11-24)
+main is 52d7159. The report is build/archive/m2/f10/f10f4c2.md.
+- **The band's line 223 (V: a VRAM watch):** the fault came from the walk's scroll, not from the band.
+  - The scroll drew a column from a tile slot whose last line was wrong.
+  - Cause (I): the pump runs ed_job's steps inside the tick's VRAM write streams, on the rule that those steps change no
+    VRAM address. The slab job broke that rule: it loaded a tile there, and the cut stream's remaining bytes landed in
+    the next slots' last line.
+  - **The fix:** the slab job loads tiles only outside the pump (RBV 1 only).
+- **With the fix (RBV=1):**
+  - b5x on the Expert: 54 of 54, sprlines PASS;
+  - m5j on the Expert: 71 of 109 (F10f4c: 16 of 128);
+  - m5j on the HB-F1XDJ: the run stopped at about 72.5 s. A hang from the fix is possible and must be checked first.
+- **Not done:**
+  - the HB-F1XDJ's 5 pictures: robot 1 shown one line higher while it stands turning;
+  - the set-up still freezes the robots, now for about 1.75 s;
+  - the pace gains. The fight now runs 93.7 ms a tick on the Expert.
+- **Lesson:** any change to the Tcl instrumentation moves the game's timing. A watch that reproduces a fault must not be
+  changed between runs.
+- **The spend:** 2.4 W. The robots so far: 18.1 W.
