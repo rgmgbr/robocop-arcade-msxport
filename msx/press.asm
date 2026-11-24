@@ -8,7 +8,8 @@
 ; the walkers, the bullets, his shots and the pickups through sd_in (x - 40 to x + 39, y - 7 to y: sd_in's half-open
 ; box, a pixel short at two ends: I).
 ; - Spawned when its record's trigger point (x - 56, its y) comes into view, as task_07's (msx/enemies.asm spawner):
-;   x - 56 <= the camera + 256, its y within [cam_y, cam_y + 256]; the set-up's tick does not move it.
+;   x - 56 <= the camera + 256 in the arcade's x (cam_x + 512: the map's x is the arcade's - 256), its y within
+;   [cam_y, cam_y + 256]; the set-up's tick does not move it.
 ; - Each tick, the state's test, then the move ($903C's handlers, then the move by +$20's speed): 1, down 2.5 px
 ;   until y >= its spawn y + 80 (then up; that tick's move still down); 2, up 1 px until y + 80 < its spawn y + 80
 ;   (then still: the index + 1 mod 4, the wait from $9146 (v1: 15, 30, 30, 75) or $914E (v2: 15, 30, 15, 75)); 3,
@@ -249,8 +250,9 @@ spr_spawn:                      ; not yet: its trigger point (x - 56, its y) in 
         ld de,(cam_x)
         or a
         sbc hl,de
-        ld de,256+56+1
-        sbc hl,de               ; x - 56 - the camera - 256 - 1 < 0
+        ld de,512+56+1          ; (LIFT1: cam_x is the map's x, the arcade's - 256: the view's right edge is the arcade's
+        sbc hl,de               ;   cam_x + 512, as the spawner's; 256 + 56 + 1 spawned it 256 px late, at the view's left
+                                ;   edge, after RoboCop had passed it) x - 56 - cam_x - 512 - 1 < 0
         ret nc
         ld l,(ix+PR_Y)
         ld h,(ix+PR_Y+1)
