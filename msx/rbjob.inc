@@ -292,9 +292,17 @@ sbw2:
         jr c,sbw1
         call rj_ages            ; (F10f4) the latency counters
         call sb_shrink
+        ld a,(ex_job)           ; (F10f4c) no new job while the fight's set-up runs (ex_job 20-22, b5_set 1-3: the
+        cp 20                   ; band, its home, the slots, the pages; its pictures stay until the last step's hand-
+        jr nc,rjw_n             ; over): F10f4c's first lab run let it hold the set-up 10-17 s, and the HB-F1XDJ's band
+        ld a,(RF_B5S)           ; came out dirty
+        dec a
+        cp 3
+        jr c,rjw_n
         ld a,(ed_job)
         or a
         call z,sb_job
+rjw_n:
         call sb_region
         pop iy
         pop ix

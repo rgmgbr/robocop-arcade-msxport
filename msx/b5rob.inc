@@ -16,7 +16,7 @@
 ; - the counters: RJ_AH (the flips that showed a robot, by the ticks from the job's start to the flip: 0-7 and over),
 ;   RJ_AMX the largest, rf_nf the flips.
         include "rbfight.inc"
-        if (RF_A_END > B5J) | (RF_B != B5J_END) | (RF_B_END > B5O) | (RF_CAMX != B5_CAMX)
+        if (RF_A_END > B5J) | (RF_B != B5J_END) | (RF_B_END > B5O) | (RF_CAMX != B5_CAMX) | (RF_B5S != b5_set)
         error "msx/b5rob.inc: the robots' fight RAM meets B5J or B5O"
         endif
 RF_OX:     equ en_x-en_type     ; a block's fields
