@@ -88,7 +88,7 @@ for one meter reading a day to recalibrate.
   which lane you hold. Call `msx_local_shutdown`, then `release LABEL --lane <a|b>`.
 
 ## 4. Where things stand
-- **main:** bdf2087 or later (map 5's boss, troopers and rifle sniper merged). The last test build sent is test126 (badcb24b…; notes in
+- **main:** b938478 or later (map 5's boss, troopers, rifle sniper and the flame's converter merged). The last test build sent is test126 (badcb24b…; notes in
   build/msx/ROBOCOP_ARCADE_test126.txt).
 - **Merged:**
   - maps 1-4, with map 4's presses, crate and rollers;
@@ -121,6 +121,9 @@ for one meter reading a day to recalibrate.
 
 ## 5. The next steps, in order
 1. **F10e:** map 5's flamethrower's flame as a VDP picture, built so that map 4's fireball can reuse it.
+   - The converter is merged.
+   - The drawer is on branch f10e (bundle build/archive/m2/f10/f10e2.bundle), behind FLV, which defaults to 0.
+   - F10e3 fixes its job's late start, then turns FLV on.
 2. **F10f:** map 5's dome robots ($1C), which maps 6 and 7 reuse. Map 5 is finished before map 6.
 3. **M6a5,** then map 6's other types (M6b), behind M6_ON until map 6 is whole.
 4. **LOOK1:** previews for the side shot and the chainsaw thug, then the user's choice, then the fix.
