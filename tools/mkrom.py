@@ -125,7 +125,7 @@ ZERO_OK = {"BB_X2",                                    # (BM3b: tools/msxbomb.py
            "CP_CAB", "CAB_B",                         # (F8c: msx/crane.asm, tools/msxcrane.py: its first piece, its box's bottom)
            "VP_BODY", "VP_BODY1", "TAGSPR", "B4P_BODY_0",          # the labels whose value 0 is meant (the check after the assembly)
     "AN_B0_38", "AN_COL", "AN_R0", "DR_ON", "FV_LO", "HC_BLANK", "HUD_P5", "HUD_POW_X", "RSPR0", "SPR0", "TAG",
-    "CHEAT", "INVULN", "LAB", "M5_CAP", "RBV", "SO_TYPE", "DFL_ON", "DF_R0", "DF_C0F", "PCK_R",
+    "CHEAT", "INVULN", "LAB", "MAGNETS", "MG_SLIDE", "PC_MAPS", "M5_CAP", "RBV", "SO_TYPE", "DFL_ON", "DF_R0", "DF_C0F", "PCK_R",
     "VS_H1Y",                                          # (b6h: the riders' strip's first home, line 0: tools/msxvan.py)
     "BN_BG", "GUN0_X",                                 # (F6: the bonus's screen first in its blob, the gun's atlas x)
     "STZ_0", "BPZ_0", "ENZ_0", "BN_TAB", "BN_BOX",     # (R6, tools/zxpics.py: a packed blob's first stream; BON's tables
@@ -546,6 +546,16 @@ def main(argv: list[str]) -> int:
         i = argv.index("--m27")                 # delta, the atlases, the explosion, the grenade, the bike's
         m27_maps = {int(m) for m in argv[i + 1].split(",")}     # colours (blobs SPD, FL27, FL28, BM27,
         argv = argv[:i] + argv[i + 2:]          # GN27 must be given), their police car's light
+    mag = 0                                     # (UX1a) map 4's magnets: 0 off, 1 the chain standing still, 2 the
+    if "--mag" in argv:                         # chain sliding as the arcade's (MAGNETS, MG_SLIDE in rom.inc)
+        i = argv.index("--mag")
+        mag = int(argv[i + 1])
+        argv = argv[:i] + argv[i + 2:]
+    pcmaps = None                               # (UX1a) the maps whose scenery pieces mask the sprites (msx/pieces.asm),
+    if "--pcmaps" in argv:                      # a comma list; None: every map with a .pieces
+        i = argv.index("--pcmaps")
+        pcmaps = {int(v) for v in argv[i + 1].split(",") if v}
+        argv = argv[:i] + argv[i + 2:]
     lab = 0                                     # a lab build's switch (LAB in rom.inc: 0 in the product; a
     if "--lab" in argv:                         # lab's number, docs/F5_DESIGN.md section 9, e.g. 91)
         i = argv.index("--lab")
@@ -711,7 +721,7 @@ def main(argv: list[str]) -> int:
             sd_at[num] = at
             words += sdb
         pcp = mprefix.with_suffix(".pieces")    # its scenery pieces' opaque pixels (F5's b5, msx/pieces.asm):
-        if pcp.exists():                        # after its solids, within one bank
+        if pcp.exists() and (pcmaps is None or num in pcmaps):  # after its solids, within one bank (UX1a: --pcmaps)
             try:
                 pcb = pieces_blob(pcp)
             except ValueError as e:
@@ -1038,6 +1048,9 @@ def main(argv: list[str]) -> int:
         f"CHEAT:      equ {cheat['CHEAT']}",
         f"INVULN:     equ {cheat['INVULN']}",
         f"LAB:        equ {lab}",
+        f"MAGNETS:    equ {int(mag > 0)}",
+        f"MG_SLIDE:   equ {int(mag == 2)}",
+        f"PC_MAPS:    equ {sum(1 << n for n in pc_at)}",
         f"M5_CAP:     equ {m5cap}",
         f"RBV:        equ {rbv}",
         f"CAD_MAX:    equ {cad[0]}",

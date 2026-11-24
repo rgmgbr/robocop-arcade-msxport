@@ -236,6 +236,13 @@ INVULN ?=
 # msx/far2.asm x_cad_set): robocop2's plain rule by default; CAD=3,8,5,2 keeps the light scenes at a tick
 # a picture; CAD=1,8,5,1 a tick a picture (the control build)
 CAD ?= 3,8,4,2
+# (UX1a, the user's choices of 2026-11-24) MAG: map 4's magnets, 0 off, 1 on with the chain's links standing still, 2 on
+# with the chain sliding as the arcade's (UX1a's draft: its whole picture each moving tick lags 2-3 ticks, so the
+# product keeps them off until a cheaper design: build/archive/m2/f8/ux1a.md); PCMAPS: the maps whose scenery pieces are drawn in front of the
+# sprites through their masks (msx/pieces.asm): map 3's stair flights go behind RoboCop, the cheapest way (its 9 banks
+# of strips out of the ROM, no masks, no scan)
+MAG ?= 0
+PCMAPS ?= 2,5
 # A lab build's switch (tools/mkrom.py --lab N: LAB in rom.inc, 0 in the product): the lab numbers of
 # docs/F5_DESIGN.md section 9 (91: stage 1's left-facing thugs drawn mirrored in maps 2-7). Never shipped.
 LAB ?=
@@ -290,7 +297,7 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx fron
 	$(foreach m,$(MAPS),$(call SPAWN_MAP,$(m)))
 	$(PYTHON) -I tools/mkrom.py $(BUILD)/conv/stage1 96 msx/game.asm \
 		$(BUILD)/rom/game$(if $(TAG),_test$(TAG))$(if $(filter 1,$(CHEAT)),_cheat).rom $(if $(TAG),--tag $(TAG)) \
-		$(if $(filter 1,$(CHEAT)),--cheat) $(if $(filter 1,$(INVULN)),--invuln) --damage $(DAMAGE) --energy $(ENERGY) --diff $(DIFF) --cad $(CAD) $(if $(LAB),--lab $(LAB)) \
+		$(if $(filter 1,$(CHEAT)),--cheat) $(if $(filter 1,$(INVULN)),--invuln) --damage $(DAMAGE) --energy $(ENERGY) --diff $(DIFF) --cad $(CAD) $(if $(LAB),--lab $(LAB)) --mag $(MAG) --pcmaps $(PCMAPS) \
 		--blob SPR=$(BUILD)/conv/robocop_spr.bin \
 		--blob ENE=$(BUILD)/conv/enemies_spr.bin \
 		--blob HUD=$(BUILD)/conv/hud.bin \

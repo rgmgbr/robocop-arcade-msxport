@@ -7754,8 +7754,9 @@ rate. The turbo R keeps everything. Each feature's measured cost, as a menu for 
 
 | Feature | Where | Expert | HB-F1XDJ | turbo R | Source |
 |---|---|---|---|---|---|
-| The stair flights in front | map 3 | about -11 % | | | INT3 (going behind: the user's choice) |
-| The magnets (switched on) | map 4 | about -19 % on their stretch | less | less | test126's notes |
+| The stair flights in front (PCMAPS=2,3,5; behind since UX1a, PCMAPS=2,5) | map 3 | about -11 % (INT3) | | | INT3; UX1a behind, same-logic replays m3t: Expert ticks 1-653: 48.37 s on main, 45.41 s behind: +6.5 % ticks a second; HB-F1XDJ ticks 1-654: 48.48 s on main, 45.13 s behind: +7.4 % ticks a second |
+| The magnets on, the chain standing still (MAG=1) | map 4 | 75 s course 464 against 584 ticks (-20.5 %); standing by magnet 0 57.8 against 39.7 ms a tick | 576 against 715 (-19.4 %) | | UX1a (cheat builds, seed 1) |
+| The magnets on, the chain sliding (MAG=2, UX1a's draft: its picture lags 2-3 ticks) | map 4 | 434 against 584 (-25.7 %); standing 58.8 ms | 562 against 715 (-21.4 %); standing 60.6 against 40.2 ms | 1404 against 1457 (-3.6 %) | UX1a |
 | The presses drawn as they scroll in (LIFT1's fix) | map 4 | 9.96 to 7.73 ticks/s, ticks of up to 34 VBLs | 14.08 to 12.85 | | INT12 |
 | The dome robots (2) in the walk | map 5 | 169 against 77 ms a tick | 142.8 against 94.9 | 60.9 against 39.7 | RD3 |
 | The dome robots, whole cost (BM3b) | map 5 | walk 8.1 against 10.5 ticks/s, fight 9.3 against 14.4 | walk 9.6 against 13.7, fight 10.6 against 14.3 | walk 27.4 against 29.7, fight 28.2 against 30.0 | BM3b |

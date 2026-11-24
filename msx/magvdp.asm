@@ -8,7 +8,9 @@
 ; The arcade's frame (tools/msxmagnet.py, magnetpic.inc): the magnet 32 x 16 at (x - 15, y - 15), the chain's 14 cells
 ; of 16 x 16 above it at x - 7, tile-aligned (the map's column C = (x - 263) / 16), its pixels within x 4-11 of the
 ; column. The map's x and lines are the arcade's less 256.
-; (F7t1g) The chain is drawn as the map's cells: a map line L shows the cell's row L mod 16 (the arcade's (L - y - 1)
+; (UX1a, MG_SLIDE 1: tools/mkrom.py --mag 2, a draft: its picture lags 2-3 ticks) The chain slides with the magnet, as the arcade's: a line
+; L shows the cell's row (L - y - 1) mod 16 (one or two parts, F7t1f's), and a new y redraws the whole picture (mv_dok).
+; (F7t1g, MG_SLIDE 0) The chain is drawn as the map's cells: a map line L shows the cell's row L mod 16 (the arcade's (L - y - 1)
 ; mod 16 at y = the start y, 511 or 495: y = 15 mod 16), so the links above the magnet stay as they are while it moves
 ; and its joint shows the cell's row (y + 1) mod 16 (y moves by 12 and 8: 4 phases); the arcade's chain slides with it.
 ; Each tick only the change is drawn (mv_dok, mv_rowset): the rows of the chain's top that it left or reached, and the
@@ -440,6 +442,9 @@ mv_dok:                         ; (F7t1g) IX, IY, D, E as mv_want leaves them: A
         jr z,mvk_f              ; (gone, or out of view)
         cp b
         jr z,mvk_f              ; (the same y: columns or rows to add)
+        if MG_SLIDE
+        jr mvk_f                ; (UX1a) the chain slides with the magnet: a new y redraws its whole picture
+        endif
         ld a,(ix+MG_DC)
         rlca
         rlca
@@ -1008,7 +1013,11 @@ mv_one:
         dec a
         jp z,mv_ch1
         dec a
+        if MG_SLIDE
+        jp z,mv_ch2             ; (UX1a: the chain's second part)
+        else
         jp z,mv_next2           ; (F7t1g: the chain is one part)
+        endif
         dec a
         jp z,mv_mag
         dec a
@@ -1249,17 +1258,54 @@ mvd2:
         ld d,a
         call mv_cut
         ret nc
+        if MG_SLIDE
+        ld a,e                  ; (UX1a) the arcade's cell row at the band's line E: (L - y - 1) mod 16 (C = d, kept
+        sub c                   ; by mv_cut), the chain sliding with the magnet
+        dec a
+        and 15
+        ld d,a
+        scf
+        else
         ld d,e
+        endif
         ret
 mvd_no:
         or a
         ret
-mv_ch1:                         ; 1: the chain (F7t1g: one part, the cell's rows the band's lines)
-        call mv_dch
+mv_ch1:                         ; 1: the chain (F7t1g: one part, the cell's rows the band's lines; UX1a, MG_SLIDE: its
+        call mv_dch             ; first part, the cell from its row D on, as F7t1f's)
         jp nc,mv_next2
+        if MG_SLIDE
+        ld a,16
+        sub d
+        cp b
+        jr c,mvc1
+        ld a,b
+mvc1:
+        ld c,a
+        ld a,d
+        ld h,e
+        jr mv_chc
+mv_ch2:                         ; 2: (MG_SLIDE) its second part (the cell's row 0 on), when the first reached the cell's end
+        call mv_dch
+        jp nc,mv_next
+        ld a,16
+        sub d
+        cp b
+        jp nc,mv_next
+        ld c,a
+        ld a,e
+        add a,c
+        ld h,a
+        ld a,b
+        sub c
+        ld c,a
+        xor a
+        else
         ld c,b
         ld a,d
         ld h,e
+        endif
 mv_chc:                         ; A = the cell's row, H = the band's line, C = lines: the chain's 8 px LMMM TIMP
         add a,MV_PY&255
         ld (cmd_p+2),a
@@ -1277,7 +1323,11 @@ mv_chc:                         ; A = the cell's row, H = the band's line, C = l
         ld (cmd_p+8),a
         ld a,c
         ld (cmd_p+10),a
+        if MG_SLIDE
+        call mv_next            ; (to the second part)
+        else
         call mv_next2
+        endif
         ld a,98h                ; (LMMM TIMP)
         jp mv_iss
 mv_mag:                         ; 3: the magnet (its lines d - 15 to d)
