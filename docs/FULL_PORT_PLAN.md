@@ -7762,3 +7762,17 @@ rate. The turbo R keeps everything. Each feature's measured cost, as a menu for 
 | The flame drawn by the VDP (1 flame) | map 5 | 77 to about 110-125 ms a tick (I) | | VDP-bound at 3 flames | RDF1 |
 | The bombs' bursts at 2/3 by the VDP | map 5 | about 1.0-1.4 ms a tick at walk1's load (I) | | | BM2 |
 | Map 5's troopers (one at a time) | map 5 | -11 to -19 % | | | F10c |
+
+### SHOT2 merged: RoboCop's side shot as variant A, the user's choice (2026-11-24)
+main is a658649. The report is build/archive/m2/look/shot2.md.
+- **The shot:** one sprite: two red lines, and a white middle line that runs 3 px past them as a white tip. It is
+  made in tools/msxsprites.py for stage 1 and maps 2-7. The frozen digests are updated.
+- **Checks (V):**
+  - the ROM's shot records equal the preview's, right and mirrored;
+  - 59 shots in dumps on maps 1-2 matched pixel for pixel;
+  - checkframe and sprlines are exact and PASS on maps 1-2 on all five machines;
+  - the fresh boots are exact;
+  - the pace on the Expert is unchanged: 0.00 % on map 1, +1.16 % and -0.24 % on map 2.
+- The in-game picture went to the user as build/msx/ROBOCOP_ARCADE_side_shot_ingame_A.png.
+- **The spend:** 1.1 W, run on Sonnet.
+- **Next:** BM3, the bombs drawn as (C), then RBV 1.
