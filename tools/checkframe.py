@@ -767,9 +767,9 @@ def main(argv: list[str]) -> int:
                 # (BU_P's low nibble page 0's, the high page 1's) at its anchor (BF_X: page x, words at BU_P - 10; BF_Y:
                 # page line, tc_slot + 331), drawn as the walk's bursts are, after the robots
                 r8f = r8q.read_bytes()
-                shown = ((regs[26] if v9958 else regs[2]) >> 5) & 1
+                shp = ((regs[26] if v9958 else regs[2]) >> 5) & 1
                 for k in range(4):
-                    bp = (r8f[rlab["BU_P"] - 0xC000 + k] >> (4 * shown)) & 15
+                    bp = (r8f[rlab["BU_P"] - 0xC000 + k] >> (4 * shp)) & 15
                     if 2 <= bp <= 7:
                         xa = rlab["BU_P"] - 10 - 0xC000 + 2 * k
                         ax = int.from_bytes(r8f[xa:xa + 2], "little", signed=True)
