@@ -362,6 +362,11 @@ rs_room:
         neg
         add a,32
         ld (b_room),a
+        ld a,(st_bbank)         ; (GUN3b) map 3's crane: the chain's links give way to the enemies' rows when the
+        cp FAR25_BANK           ; table's 32 cannot hold both (msx/crane.asm ch_give; characters first)
+        ld a,0F2h
+        ld hl,van_wo
+        call z,bb_call
         ld a,(SW_SV)            ; (cf4b: a split to plan: the rows sat_buf holds)
         or a
         jr z,rs_rm
