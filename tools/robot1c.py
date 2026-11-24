@@ -33,6 +33,15 @@ The arcade (REA, maincpu.bin; analysis/main_68k.sym):
 usage: robot1c.py <raw.txt> [--from T] [--to T] [-v]
 Prints, for each robot seen, the ticks its next record matched the model in every checked field, and the
 mismatches (with -v each); the turns at walls and edges are inputs (the model has no map), counted apart.
+
+usage: robot1c.py --msx <OUT/TAG_ram.txt> <TRACE/TAG.ram> <ROM base> [-v]
+(F10f2) The port's robots (msx/far23.asm, RBV=1): a same-logic trace (tools/gate/tr.tcl: the RAM at each logic
+tick's start) read by the build's labels (BASE.labels, BASE.far23.labels). Each live block's next tick is checked
+against the model in every field above, the facing included, fed with the MSX's own inputs: RB_TK's bit 0 (the even
+logic frame), the camera (cam_x + 256: its value at the next tick's start, else at this one's), his hits (en_dead).
+The turns are inputs again (the map is not modelled), each listed with its x; a tick the model misses is a wall stop
+(tm_wall kept x), the death, or a fault. Also lists the spawns, the hits on robots (energy, his weapon, the points)
+and each robot's x range and openings.
 """
 from __future__ import annotations
 
@@ -193,5 +202,129 @@ def main(argv: list[str]) -> int:
     return 0
 
 
+def labels(base: str) -> dict:
+    out = {}
+    for suf in (".labels", ".far23.labels"):
+        for line in open(base + suf):
+            name, _, val = line.partition(":")
+            val = val.strip()
+            if val.startswith("equ $"):
+                out.setdefault(name.strip(), int(val[5:], 16))
+    return out
+
+
+def msx_main(argv: list[str]) -> int:
+    hdr, tpath, base = argv[argv.index("--msx") + 1:argv.index("--msx") + 4]
+    verbose = "-v" in argv
+    lab = labels(base)
+    blks = [(int(p[1]), int(p[2])) for p in (ln.split() for ln in open(hdr)) if len(p) == 3 and not p[0].startswith("#")]
+    size = sum(n for _, n in blks)
+    data = open(tpath, "rb").read()
+    frames = [data[i:i + size] for i in range(0, len(data) - size + 1, size)]
+
+    def reader(fr: bytes):
+        def rd(a: int, n: int = 1) -> int:
+            o = 0
+            for s, ln in blks:
+                if s <= a and a + n <= s + ln:
+                    return int.from_bytes(fr[o + a - s:o + a - s + n], "little")
+                o += ln
+            raise KeyError(hex(a))
+        return rd
+    off = {k: lab[k] - lab["en_on"] for k in lab if k.startswith("en_") and 0 <= lab[k] - lab["en_on"] < 41}
+    nb = (lab["RB_TK"] - lab["RB_ON"])
+    ticks = []
+    for i, fr in enumerate(frames):
+        rd = reader(fr)
+        if rd(lab["st_map"]) != 5:
+            continue
+        sc = int(bytes(rd(lab["score"] + k) for k in range(4)).hex() or "0")
+        g = dict(i=i, cam=rd(lab["cam_x"], 2), rx=rd(lab["rx"], 2), tk=rd(lab["RB_TK"]), score=sc,
+                 hold=rd(lab["r_seq"]) & 3 and rd(lab["st_step"]) != 3,
+                 wp=rd(lab["wp_cur"]), en=rd(lab["r_energy"]), rb={})
+        for k in range(nb):
+            if not rd(lab["RB_ON"] + k):
+                continue
+            b0 = lab["RB_BLK"] + k * 40 - 1          # (the block holds en_type to en_land)
+            f = lambda n, w=1: rd(b0 + off[n], w)
+            vx = f("en_vx", 2)
+            g["rb"][k] = dict(x=f("en_x", 2), y=f("en_y", 2), vx=(vx - 65536 if vx & 0x8000 else vx) >> 8,
+                              pose=f("en_frame") - 1, dying=f("en_dead"), face=f("en_face") & 1, c1c=f("en_ph"),
+                              c1d=f("en_anim"), flame=f("en_f1e"), c21=f("en_fire"), st=f("en_act"),
+                              seed=f("en_svx", 2), walk=f("en_ticks"), bombs=f("en_burst"), wall=f("en_nshot"),
+                              hp=f("en_hp"), turn=0, bomb=None)
+        ticks.append(g)
+    st: dict = {}
+    for g0, g1 in zip(ticks, ticks[1:]):
+        if g1["i"] != g0["i"] + 1:
+            continue
+        for k, f1 in g1["rb"].items():
+            if k not in g0["rb"]:
+                left = 1 if g1["rx"] < f1["x"] else 0
+                print(f"block {k} spawned by frame {g1['i']}: ({f1['x']}, {f1['y']}), energy {f1['hp']}, state {f1['st']}, "
+                      f"walk {f1['walk']}, seed {f1['seed']} ({'=' if f1['seed'] == random_next(0x205) else '!='} "
+                      f"robot_random($205)), facing {f1['face']} ({'as' if f1['face'] == left else 'NOT as'} robot_init "
+                      f"by his x {g1['rx']})")
+        for k, f0 in g0["rb"].items():
+            f1 = g1["rb"].get(k)
+            s = st.setdefault(k, dict(n=0, ok=0, cam0=0, turns=[], wall=0, death=0, init=0, fault=[], xs=[], opens=0,
+                                      hits=[], held=0))
+            if f1 is None:
+                if f0["dying"]:
+                    s["hits"].append(f"frame {g1['i']}: gone after its death")
+                continue
+            s["xs"].append(f1["x"])
+            if f1["hp"] != f0["hp"] or f1["dying"] != f0["dying"]:
+                s["hits"].append(f"frame {g1['i']}: energy {f0['hp']} -> {f1['hp']}, dying {f1['dying']}, his weapon "
+                                 f"{g0['wp']}, score {g0['score']} -> {g1['score']}, his energy {g0['en']} -> {g1['en']}")
+            if f0["st"] == 3 and f1["st"] == 2:
+                s["opens"] += 1
+            s["n"] += 1
+            if f0["st"] == 0:
+                left = 1 if g0["rx"] < f0["x"] else 0
+                s["init"] += 1
+                s["hits"].append(f"frame {g1['i']}: spawned at ({f0['x']}, {f0['y']}), energy {f0['hp']}, facing "
+                                 f"{f1['face']} (his x {g0['rx']}: {'as' if f1['face'] == left else 'NOT as'} the arcade)")
+                continue
+            if f0["dying"] or f1["dying"]:
+                s["death"] += 1
+                continue
+            if g1["hold"] and all(f1[c] == f0[c] for c in CHECK):
+                s["held"] += 1                      # (en_wait: no object runs while he draws or holsters his gun)
+                continue
+            best = None
+            for turn in (0, 1):
+                for cam, cn in ((g1["cam"], 1), (g0["cam"], 0)):
+                    p = step(dict(f0, turn=turn, camx=cam + 256), not (g1["tk"] & 1))
+                    bad = [c for c in CHECK if (p[c] & 0xFF if c in ("walk", "bombs") else p[c]) != f1[c]]
+                    if best is None or len(bad) < len(best[0]):
+                        best = (bad, turn, cn, p)
+            bad, turn, cn, p = best
+            if not bad:
+                s["ok"] += 1
+                s["cam0"] += cn == 0
+                if turn:
+                    s["turns"].append((g1["i"], f0["x"], "wall" if f0["wall"] else "edge"))
+            elif bad == ["x"] and f1["wall"] and f1["x"] == f0["x"]:
+                s["wall"] += 1
+            else:
+                s["fault"].append(f"frame {g1['i']} st {f0['st']}->{f1['st']}: " +
+                                  ", ".join(f"{c} {p[c]} (msx {f1[c]})" for c in bad))
+    for k, s in sorted(st.items()):
+        print(f"block {k}: {s['ok']} of {s['n'] - s['init'] - s['death'] - s['held']} ticks exact (the camera of the tick's start "
+              f"{s['cam0']} times), {s['wall']} wall stops, {s['death']} dying, {s['init']} spawns; "
+              f"{s['held']} held by en_wait; {len(s['fault'])} faults; turns {len(s['turns'])}; openings {s['opens']}; "
+              f"x {min(s['xs'], default=0)}-{max(s['xs'], default=0)}")
+        for line in s["hits"]:
+            print("   ", line)
+        if verbose:
+            for t_ in s["turns"]:
+                print(f"    turn frame {t_[0]} at x {t_[1]} ({t_[2]})")
+        for line in s["fault"][:30 if verbose else 5]:
+            print("    FAULT", line)
+    print(f"map 5 frames: {len(ticks)}")
+    return 0
+
+
 if __name__ == "__main__":
-    sys.exit(main(sys.argv))
+    sys.exit(msx_main(sys.argv) if "--msx" in sys.argv else main(sys.argv))
