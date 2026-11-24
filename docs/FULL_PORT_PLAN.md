@@ -7315,3 +7315,24 @@ main is 52d7159. The report is build/archive/m2/f10/f10f4c2.md.
 - **Lesson:** any change to the Tcl instrumentation moves the game's timing. A watch that reproduces a fault must not be
   changed between runs.
 - **The spend:** 2.4 W. The robots so far: 18.1 W.
+
+### LOOK1: previews of RoboCop's side shot and the chainsaw thug, sent to the user (2026-11-24)
+The report is build/archive/m2/look/look1.md. The tools are merged (7c7154d), and the ROM is unchanged. The previews
+went to the user as build/msx/ROBOCOP_ARCADE_side_shot_preview_v2.png and ..._chainsaw_thug_preview_v2.png.
+- **The shot:**
+  - the user's idea taken literally, the up shot turned as one sprite, is a flat red bar, because a sprite shows one
+    colour a line;
+  - red with a white head takes 2 sprites a shot and three RAM moves;
+  - 3 sprites need a pattern slot and a kind code, and none is free.
+- **The thug:**
+  - 100 % and 87.5 % are valid with one named rule change: a per-line cap, 3 at dy <= -32 and 4 otherwise, plus NMAX 12
+    at 100 %;
+  - the attack's colour flicker falls from 15.9 % to 1.4-2.0 %; the walk's barely moves, from 6.6 % to about 5 %;
+  - both show a grey torso in walk frames 1-2.
+- **The agent's advice:** the shot red with a white head; the thug at 87.5 %, in dark rust 211.
+- **The questions put to the user:**
+  - the shot as a flat red bar or red with a white head, and on weapon 1 too?
+  - the thug at 100 % or 87.5 %?
+  - the suit's highlight: orange, dark rust or golden?
+  - is a lost colour now and then acceptable when RoboCop has 5 sprites on the line?
+- **The spend:** 1.8 W, run on Sonnet.
