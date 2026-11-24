@@ -7496,3 +7496,21 @@ It is not merged yet: its make rom ran in an incomplete tree, so RD4 builds it f
   - a VRAM watch on both pages saw no write in its area;
   - so it is not a bitmap write, and likely the sprites (I).
 - **The spend:** 2.4 W. The robots so far: 34 W.
+
+### RD4 merged (with RD3b): the strip's cause found; the bombs designed, not built (2026-11-24)
+main is 867f346. The report is build/archive/m2/f10/rd4.md.
+- **The build (V):** make rom at RBV 0 in the complete tree passed, 229 of 256 banks; make test passed, banklint 0. The
+  TAG 93 RBV 0 lab ROM is main's byte for byte (446199d0).
+- **The strip's cause:** it is in the bitmap, not the sprites. The cause is on the build's side; checkframe models the
+  tiles correctly.
+  - On the page $2D's job built for 106.2 s, the page holds 0s and leftover robot pixels where the tiles should be.
+    They sit left of robot 1's dome, on its box's top 16 rows (page lines 192-207).
+  - Likely culprit: b5rob.inc's restore of that area from the tile cells (I).
+  - RD3b's VRAM watch saw nothing because it was 34 lines too high (R#23 = 34).
+- **The bombs:** the arcade's logic is read in REA and added to the dossier. On the MSX they are designed, not built.
+  Three blockers:
+  - FAR23 has 436 B free at RBV 1, so the bombs need a bank of their own;
+  - the boom draws one burst at a time;
+  - in the fight, $2D's job draws the robots 7-10 ticks late.
+- **The spend:** 1.5 W. The robots so far: 35.5 W.
+- **Next, RD5a:** the strip's fix, and the fight's lag. Then the bombs, in two steps.
