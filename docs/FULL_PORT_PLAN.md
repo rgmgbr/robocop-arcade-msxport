@@ -7216,3 +7216,28 @@ main is 682ad20. The report is build/archive/m2/f10/f10f3.md.
 - **checkframe's model** of the robots is in, with tests/test_robot.py. It stays idle until F10f4 sets RB_DRAW.
 - **The spend:** 1.65 W, run on Sonnet.
 - **Next:** F10f4, the drawing job.
+
+### F10f4 merged, unfinished: the dome robots' drawing job behind RBV (2026-11-23)
+main is 602ef83. The report is build/archive/m2/f10/f10f4.md.
+- **What was built (RBV=1 only):**
+  - msx/rbjob.inc, in FAR23: map 3's slabs' job for N robots, run as ed_job 104;
+  - it composes whole cells, lays the slabs over them (the hit flash as TNOT then TOR), and copies the band to both
+    pages;
+  - the scratch is 20 held tile-cache slots;
+  - the other drawers and the fighters' cells wait under the robots' region;
+  - RB5 is loaded at map 5's start;
+  - FAR23 grows to 7,326 B, leaving 866 B.
+- **At RBV 0** the ROM is byte for byte main's, and make test passes (V).
+- **Open:**
+  - **The latency was not measured:** the dumps ended at 64 s, before the robots spawn.
+  - **The job's RAM** (C050h-C0A5h) is not free on map 5, so it must move.
+  - **The boss fight's VRAM:**
+    - $2D's bodies take RB5's bands, and boss5 holds the scratch's page-2 rows;
+    - walk1's robots spawn at ticks 584 and 603 and the boss point is at 629, so they live mostly in the fight;
+    - a lab stopgap (RJ_OFF) stops drawing them at the boss point.
+- **The main thread's decision on that VRAM:**
+  - no look cut;
+  - either repack $2D's homes or stream each robot's current pose into a small home, whichever costs the least Z80
+    time in the fight and keeps $2D exact.
+- **The spend:** 3.0 W.
+- **Next:** F10f4b.
