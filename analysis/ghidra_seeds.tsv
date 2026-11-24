@@ -108,6 +108,7 @@
 0x5090	label	death_05
 0x5098	label	death_1e
 0x50a6	label	death_script_0c
+0x510c	label	death_1c
 0x5110	label	death_1d
 0x5136	label	death_boom_offsets
 0x53d2	function	explosion_spawn
@@ -424,9 +425,13 @@
 0x1251e	function	robot_open
 0x12588	label	robot_open_poses
 0x12598	function	robot_bomb
+0x12608	label	robot_bomb_rec
+0x12614	label	robot_bomb_dirs
 0x12618	function	robot_flame
+0x1265e	label	robot_flame_poses
 0x12666	function	robot_close
 0x12708	function	robot_walk
+0x127ce	label	robot_walk_poses
 0x127d4	function	draw_1c
 0x1282c	function	pose_emit
 0x12886	function	bomb_tick

@@ -423,6 +423,7 @@ a5ce grenade_spawn a type $1E object: D0 x, D1 y, D2 x speed, D3 y speed (16.16,
 5d60 death_hop_vy longs by type (16.16): $01, $03, $09, $0F, $1D, $2B -10.0
 6306 obj_1d_ground the thrower's walk probe: no ground ahead turns it back; with +$2D (a wall) action 10, ticks 0
 5098 death_1e the death script F2,1 (an explosion), FF: the grenade's, and $08's, $12's and $17's ($4FB8 by type)
+510c death_1c the dome robot's death script: F2,1 (one explosion), FF FF
 5110 death_1d the thrower's death script: 9,5 10,5 11,5 12,16 FF
 d0ce boxes_1e the grenade's boxes by frame: all $D0DE (0, 0, half 4 x 4)
 +entry 5c64
@@ -578,9 +579,13 @@ db0c spawn_lists longs by map - 1: the spawn lists $DB28, $DFD8, $E650, $F160, $
 1251e robot_open poses robot_open_poses, a step every 3 ticks; at the end robot_bomb, sound $14, the flame
 12588 robot_open_poses words: 2 3 4 5 6 7 7 8
 12598 robot_bomb a type-4 projectile at (x, y - 24); +$1D bit 2 (left) from $12614 by +$40 (the first bomb right, the second left)
+12608 robot_bomb_rec the bomb's record: $0400, x 0, y -24, 0
+12614 robot_bomb_dirs words by +$40: 4 (left), 0 (right)
 12618 robot_flame +$1F 9 10 11 12, 2 ticks each, then the close
+1265e robot_flame_poses 9 10 11 12: the bomb launch's flame over the open dome (1, 2, 2, 2 ticks)
 12666 robot_close the opening backwards; +$40 - 1: open again, or walk with +$3E 16-127 and the facing from the random's bit 2
 12708 robot_walk 2 px a tick, turned at a wall (+$2D) or where (x +- 16, y + 1) is not solid; poses 0/1 every other logic frame; +$3E - 2 a tick, at 0 open with +$40 1
+127ce robot_walk_poses 0 1
 12886 bomb_tick projectile type 4 (task_17 $71D4): its states by +1 (0 fly, 1 explode); its pose from bomb_poses into $FFAB52; the ground probe (solid: y - 24, explode) and proj_hit_robo (explode)
 1293a bomb_fly x +- 1.375 px a tick; y by +$22 ($600 first) x 240/256 a tick rising, x 288/256 falling; poses 0/1 every 2 ticks; gone out of camera + [0, 272)
 129ea bomb_explode sound $25, poses 2-7 (the $0E explosion's cells) 4 ticks each, then gone

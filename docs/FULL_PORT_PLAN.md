@@ -7154,3 +7154,27 @@ The report is build/archive/m2/f10/f10e3.md. The branch is f10e at bfc320c (bund
   channel, or pre-emption at step boundaries. Map 4's fireball waits for the same work.
 - **The spend:** 2.2 W.
 - **Next:** F10f, map 5's dome robots ($1C) on a VDP mover.
+
+### F10f: the dome robot's ($1C) logic modelled; its engine work planned in four steps (2026-11-23)
+The report is build/archive/m2/f10/f10f.md. Merged, fe818da: the tools and docs only, so the ROM is unchanged.
+- **The model:** tools/robot1c.py, built from REA and checked against walk1's MAME objects.
+  - 2,148 of 2,164 robot ticks are exact. The other 16 are wall stops, the right robot's first walking tick, and its
+    death.
+  - robot_random matches 2,164 of 2,164 ticks.
+- **What the arcade does (V, REA):**
+  - each opening fires one bomb, and each stop opens twice, right then left, over 112 ticks;
+  - frames 9-12 are the bomb launch's flame over the open dome, for 1, 2, 2 and 2 ticks;
+  - its hit boxes are the thugs', and its death is one explosion;
+  - walk1's two robots stay 88-310 px apart.
+  - The names are in analysis/main_68k.sym.
+- **Why not the bike's mover:** it caches the background under one actor. Map 5 needs two robots at once, and maps 6-7
+  need up to six.
+- **The plan, in map 3's slabs' pattern** (f10f.md §4):
+  1. **F10f2, the logic:** in blocks, behind RBV (default 0), checked against robot1c.py's trace. About 70 calls.
+  2. **F10f3, the pictures:** tools/msxrobot.py and checkframe's model. About 60 calls.
+  3. **F10f4, the drawing job:** whole cells composed for N robots, measured for latency against F10e3's lesson.
+     About 100 calls.
+  4. **F10f5, the bombs:** as a new kind of grenade. Then RBV 1 and the full checks. About 80 calls.
+- **An open look question for the user:** gren.asm draws 2 bombs. Map 5 can have 4 in flight, and maps 6-7 5-6. Either
+  more slots, or the others as sprites.
+- **The spend:** 2.1 W.
