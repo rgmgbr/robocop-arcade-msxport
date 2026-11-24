@@ -7702,3 +7702,22 @@ main is 676f32b. The report is build/archive/m2/f10/bm1b.md.
   5. UX1b: the energy carried, the POWER bar, the ending's line and colours, the name;
   6. the integration gate and test127;
   7. then map 5's flame (RDF1's design), maps 6-7, and the speed stage.
+
+### SHOT1: the side shot as option 5, built but not merged: slower on the MSX2 machines (2026-11-24)
+The report is build/archive/m2/look/shot1.md. The branch is shot1, 3784b92, in bundle build/archive/m2/look/shot1.bundle.
+- **Built:**
+  - the default gun's and weapon 1's side shots are a red body plus a white head, as in the preview;
+  - the head is judged after every body and bullet, so it gives way first and never goes to the VDP;
+  - the code is all in FAR18, with no RAM, so LOOK1's RAM moves were not needed.
+- **The pace against main, in ticks a second (V):**
+  - Expert: -2.59 %, -0.85 % and -4.56 %, and +9.59 % where the course parted;
+  - HB-F1XDJ: -0.62 %, -0.94 %, -2.15 % and -2.11 %;
+  - the gate's timing-only noise is -0.84 to +0.64 %, so most rows are outside it;
+  - each head costs about 1-1.5k T-states a picture in the Z80-bound loop (I).
+- **The head gives way in about half the pictures,** 23-56 % by machine and weapon; about half of those are map 1's
+  split pictures, where no head is drawn (V).
+- **checkframe** fails on map 1 on the Z80 machines (10 of 13 exact), on the cheat chain and on the fresh boots. The
+  cause is not found.
+- **The user's condition** was no slowdown off the turbo R. It is not met, so the branch is not merged, and the choice
+  goes back to the user.
+- **The spend:** 2.7 W.
