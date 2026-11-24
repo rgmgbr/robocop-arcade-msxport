@@ -1262,6 +1262,25 @@ x_rb_step:                      ; (F10f4: msx/liftvdp.asm lv_step, ed_job RB_JOB
         pop iy
         pop ix
         ret
+rj_inpmp:                       ; (F10f4c2) NZ when the pump called: its return (pmp_fed) among the stack's top
+        ld hl,2                 ; 48 words above its return (a false find only waits for feed_step's call)
+        add hl,sp
+        ld b,48
+rjip1:
+        ld a,(hl)
+        inc hl
+        cp pmp_fed & 255
+        jr nz,rjip2
+        ld a,(hl)
+        cp pmp_fed / 256
+        jr nz,rjip2
+        or a                    ; (pmp_fed / 256 is not 0: NZ)
+        ret
+rjip2:
+        inc hl
+        djnz rjip1
+        xor a
+        ret
 sbs_one:
         ld a,(SBJ_ST)
         or a
@@ -1333,6 +1352,14 @@ sbt_n2:
         ld a,d
         and 1
         ld d,a
+        ld hl,tc_slot           ; (F10f4c2) a tile no slot holds is loaded (tc_load: R#14 and the VRAM address
+        add hl,de               ; changed) by feed_step's call only, never by the pump's: the pump runs inside the
+        ld a,(hl)               ; tick's streams of VRAM writes (msx/isr.asm pump), and such a load sent the rest of
+        inc a                   ; a stream into the next slots' last line (the band's line 223: f10f4c2.md 1)
+        jr nz,sbt_tc
+        call rj_inpmp
+        ret nz                  ; (the cell again at the next call: SBJ_I and SBJ_J unchanged)
+sbt_tc:
         call tc_get             ; A = its slot
         ld c,a
         and 15                  ; SX = 16 (slot mod 16)
