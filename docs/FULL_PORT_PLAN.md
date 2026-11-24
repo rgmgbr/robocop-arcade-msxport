@@ -7721,3 +7721,29 @@ The report is build/archive/m2/look/shot1.md. The branch is shot1, 3784b92, in b
 - **The user's condition** was no slowdown off the turbo R. It is not met, so the branch is not merged, and the choice
   goes back to the user.
 - **The spend:** 2.7 W.
+
+### BM2 merged: the bombs follow the arcade's slot order; their look measured and chosen (2026-11-24)
+main is e0945ed. The report is build/archive/m2/f10/bm2.md.
+- **BM1b's open items, closed (V):**
+  - the slots stay where they are: their only other writer is the restart's clear of all game RAM;
+  - new bombs no longer reuse a slot freed in the same tick, as in the arcade;
+  - the e_j5 miss was that same reuse.
+- **The look, measured with 4 bursts a tick on the Expert (I: a model fed with measured inputs):**
+
+  | Candidate | Z80 | VDP, walk | VDP, fight |
+  |---|---|---|---|
+  | (A) all sprites, the burst at 2/3 | 6.4 ms | none | none |
+  | (B) the burst by the VDP at full size | 1.5-1.7 ms | 17.8 ms | 26.7 ms |
+  | (C) the burst by the VDP at 2/3, as boom.asm draws the crates' explosion | 1.5-1.7 ms | 8.2 ms | 12.3 ms |
+
+  - **(A) is out (V):** a 2/3 sprite burst pushes a line over 8 sprites in 32-67 % of its ticks, so it would blink or go
+    flat. It also needs about 16 pattern slots, and only about 8 are spare.
+  - On walk1's own load, at most 2 bombs at once, (C) costs about 1.0-1.4 ms a tick.
+- **The main thread's decision:** (C), with the ball as 2 sprites with OR. It is the fastest look that is not ugly, as the
+  user asked, and it matches the crates' explosions.
+- **Scores (RBV 1, the logic only, V):** spawns 11/11 and 12/12 on the Expert, 13/13 and 13/13 on the HB-F1XDJ. Bomb ticks
+  652/652, 623/625, 722/723 and 633/634; the misses are bomb1c's known ground cell above the street.
+- **The spend:** 2.4 W.
+- **Next:**
+  1. SHOT2: the side shot as variant A, the user's choice;
+  2. BM3: the bombs drawn as (C).
