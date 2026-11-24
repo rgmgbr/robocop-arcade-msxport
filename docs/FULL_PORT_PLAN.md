@@ -7945,3 +7945,28 @@ not merged: the turbo R's crane fight is unexplained.
   - sprlines fails on the course on all three, while map 3's gate rows PASS.
 - **The spend:** 2.2 W.
 - **Next, GUN3b:** the turbo R, the planes, sprlines. Then merge.
+
+### GUN3b, and gun3 merged: the crane fight exact on three machines (2026-11-24)
+main is 7a52d30. The report is build/archive/m2/f8/gun3b.md.
+- **The turbo R's 276 px (V)** was a game fault in main too, not GUN3's and not the model's.
+  - A grenade's bitmap explosion (boom.asm) was still on when the camera reached the boss point.
+  - The crane's set-up wrote its variables over the explosion's bytes, and the explosion only advances before the fight
+    starts, so its last frame stayed on the page all fight.
+  - **The fix:** the crane waits for the explosion to end before it starts, as ED-209 does.
+- **The planes (V):** on map 3, once the chain is up, its last links give their sprite planes to the enemies when the 32
+  do not fit both (crane.asm ch_give, called from rs_room). The chain stays whole when there is room. Fixed code +13 B,
+  FAR25 +50 B.
+- **The course (V):**
+
+  | Machine | Exact | Crane fight misses |
+  |---|---|---|
+  | Expert | 759 of 770 | 0 |
+  | HB-F1XDJ | 761 of 777 | 1 (t3750, 17 px) |
+  | turbo R | 787 of 800 | 0 |
+
+  - 9 misses are not explained: Expert t894 and t3222; HB-F1XDJ t1746, t1830, t3252, t3258 and t3750; turbo R t2520
+    and t2526. The rest are kinds main has.
+  - sprlines fails in map 3's scenes before the crane, as main does: test126's known "more than 8 sprites a line".
+  - Map 3's gate rows are 40 of 40 exact, with sprlines PASS.
+- **The spend:** GUN3 2.2 W and GUN3b about 2.5 W.
+- **Next:** test129's items, beginning with THUG1.
