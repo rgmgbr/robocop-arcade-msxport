@@ -7375,3 +7375,23 @@ main is 9821058. The report is build/archive/m2/f10/f10f4c4.md.
 - **A trap:** tools/labrom.sh needs RBV=1 in the environment as well, or the code builds at RBV 0.
 - **The spend:** 2.0 W. The robots so far: 22.1 W.
 - **Next:** F10f4d, the walk.
+
+### F10f4d: the robots' own job channel did not help; parked, not merged (2026-11-24)
+The report is build/archive/m2/f10/f10f4d.md. The branch is f10f4d, fb46d29, in bundle build/archive/m2/f10/f10f4d.bundle.
+- **checkframe's robot model** now draws the robots from what the job drew (SB_D). With it, the HB-F1XDJ's walk is
+  28 of 28 exact and its set-up 9 of 9 (V).
+- **The own channel, fed by turns, missed the target (V):**
+  - Expert: 12 of 46 pictures within 1 tick, the worst 13 ticks late;
+  - HB-F1XDJ: 5 of 41, the worst 8 ticks late.
+  - No other job ran at any sample of the walk, so waiting on other jobs was not the cause. The cause is the job's own
+    length: about 20-30 commands an update, one command a feed call.
+- **Regressions under RBV=1 (V):**
+  - b5x on the Expert fell to 0 of 55, against 54 before;
+  - a wrong 16 x 14 cell sits in the play field's top row from 81.5 s on, on the Expert;
+  - **the walk runs at half speed:** 151 ms a tick on the Expert, against main's 77.
+- **The main thread's decision:**
+  - not merged. Main keeps F10f4c4's state: the fight exact, RBV 0;
+  - the whole-cell slab job is too heavy for the walk on the MSX2;
+  - **next, a design step (RD1):** measure a cheaper drawer, for example one background cache a robot as the bike's
+    mover keeps, before building more.
+- **The spend:** 2.85 W. The robots so far: 25 W.
