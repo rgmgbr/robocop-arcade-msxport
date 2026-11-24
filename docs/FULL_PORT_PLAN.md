@@ -7425,3 +7425,24 @@ The report is build/archive/m2/f10/rd1.md. The lab tools are merged (e352b0e, to
   3. RD4: the bombs and the parked flame as the drawer's actors;
   4. RD5: maps 6-7.
 - **The spend:** 1.9 W. The robots so far: 27 W.
+
+### RD2 merged: the clean-window drawer draws the robots exactly in the walk; the MSX2's pace falls short (2026-11-24)
+main is eabd015. The report is build/archive/m2/f10/rd2.md.
+- **What was built (RBV 1 only):**
+  - the drawer replaces the slab job in the walk, and the slab job's code is gone;
+  - each robot has a 64 x 48 clean window filled from tile cells, and updates are composed in a 48 x 48 scratch;
+  - a list is built at the robots' tick and fed through ed_job, so the pump and feed_step serve it first;
+  - it is drained at the next robots' tick and before each picture is shown;
+  - checkframe reads SB_D;
+  - the list holds short items, not register blocks: there was no RAM for the blocks.
+- **The Expert's walk (V, m5j from 60 s):**
+  - **pictures:** the walk and the set-up are 142 of 142 exact, and no list was ever running when a picture was shown;
+  - **ages:** 110 pictures at 1 tick, 1 at 4 ticks;
+  - **the fight:** 13 pictures fail at 106-109 s, in a 16-line strip, after the drawer has stopped. It looks like
+    F10f4c3's open fault (I).
+  - **The pace:** 169 ms a tick, against main's 76.8. The profile puts 15.7 % of the walk in the drain's polling of
+    the VDP and about 7 % in the drawer's code.
+- **The main thread's reading:**
+  - the user's order puts the MSX2/MSX2+ speed after the whole port, with the turbo R as the reference;
+  - RD3 measures the turbo R, takes the cheap MSX2 gains (the drain first), and runs the full checks.
+- **The spend:** 2.5 W. The robots so far: 29.5 W.
