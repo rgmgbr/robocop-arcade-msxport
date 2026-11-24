@@ -734,7 +734,12 @@ snap:
 banklint:
 	$(PYTHON) -I tools/banklint.py
 
-test: banklint
+# (BM3e) The RAM map's overlaps (tools/ramlint.py): no two names share a byte while both can be live on a map (map 5's
+# work met four: RD5b, BM1b, F10f4b, BM3d); tests/test_ramlint.py runs it too, with BM3d's rf_xb as its negative control
+ramlint:
+	$(PYTHON) -I tools/ramlint.py
+
+test: banklint ramlint
 	$(PYTHON) -I -m unittest discover -s tests -v
 
 # VRAM LAB 5 for real machines (msx/lab.asm, tools/mklab.py; docs/PORT_PLAN.md "Real machines")
