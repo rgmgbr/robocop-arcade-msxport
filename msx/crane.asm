@@ -131,7 +131,11 @@ vt_mk:                          ; the open play broke a 16 x 16 tile on the stre
         or a
         sbc hl,de
         ret c
-        ld a,1
+        ld a,(ED_PH+2)          ; (GUN3b) the crates' or a grenade's explosion ends first, its job too (msx/boom.asm
+        ld hl,ED_PH+6           ; bm_on, ed_job): its state is ED_PH + 1-17, which the set-up's CQ_* and VQ_* take,
+        or (hl)                 ; and bm_tick steps it only while ED_PH is 0. The turbo R's course came here 11 ticks
+        ret nz                  ; after a grenade's end: its last picture stood on the pages all fight (ED-209's arrival
+        ld a,1                  ; waits likewise, msx/ed209.asm et_w0)
         ld (ED_PH),a
         ld a,MQ_FADE
         ld (mus_q),a
@@ -2687,9 +2691,11 @@ ch_room:   equ VN+182           ; the rows that fit in the table
         error "msx/crane.asm: the chain's work past VN+169-199"
         endif
 
-x_ch:                           ; (A 0F0h mk_xy's, 0F1h mk_col's; else a ret: msx/enemies.asm en_step's van_wo,
-        cp 0F1h                 ; never taken since GUN3 keeps VN_WO 0 on map 3)
+x_ch:                           ; (A 0F0h mk_xy's, 0F1h mk_col's, 0F2h robo_sprites rs_room's; else a ret:
+        cp 0F1h                 ; msx/enemies.asm en_step's van_wo, never taken since GUN3 keeps VN_WO 0 on map 3)
         jp z,ch_col
+        cp 0F2h
+        jr z,ch_give
         cp 0F0h
         ret nz
         ld a,1                  ; (F8c6) from here to the next logic tick, item D's job of this picture to come:
@@ -2733,6 +2739,33 @@ ch_flip:                        ; the job's picture ready (ex_job 4): the flip, 
 xcf_re:
         ld a,3
         ld (ex_job),a
+        ret
+
+ch_give:                        ; (GUN3b; msx/robosprites.asm rs_room, b_room just set from mk_n) characters first:
+        ld a,(ED_PH)            ; when the enemies' rows pass b_room, the chain's last links give their planes to
+        cp 2                    ; them (from T + 63, where mk_n is the links' count). GUN3's t3366: composition 180's
+        ret c                   ; 16 rows, a gunman's 7, 10 links: his boots' cell had no plane. Not with a split
+        ld a,(SW_SV)            ; planned (its room is SB_ROWS', not the 32's)
+        or a
+        ret nz
+        ld a,(n_en)
+        ld hl,b_room
+        sub (hl)                ; A = the rows that do not fit
+        ret c
+        ret z
+        ld hl,mk_n
+        cp (hl)
+        jr c,chg1
+        ld a,(hl)               ; (the links' count at most)
+chg1:
+        ld c,a
+        ld a,(hl)
+        sub c
+        ld (hl),a               ; mk_n less them (the model takes the first mk_n: tools/checkframe.py)
+        ld hl,b_room
+        ld a,(hl)
+        add a,c
+        ld (hl),a
         ret
 
 ch_rows:                        ; mk_n = the links' sprites, their rows at CH_ROWS (the page shown's chain)
