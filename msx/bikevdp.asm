@@ -975,6 +975,14 @@ bkf2:
         ld a,(ed_job)
         sub 48
         ret c
+        if RBV
+        cp RB_JOB-48            ; (F10f4c3) the robots' job (map 5): a step that declined in the pump (a tile to load,
+        jr c,bkf5               ; msx/rbjob.inc sbs_tile) is not called again at once: it issued nothing and would
+        ld hl,RJ_WT             ; decline again for ever (f10f4c3.md 1: the HB-F1XDJ's m5j stopped at 72.6 s in this
+        bit 0,(hl)              ; loop); feed_step's call loads the tile
+        ret nz
+bkf5:
+        endif
         call bk_step
         jr bkf1
 bks_df:
