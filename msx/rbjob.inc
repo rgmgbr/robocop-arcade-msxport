@@ -1,5 +1,5 @@
-; NOT READY (F10f4, a lab build under RBV): RJR at MAPRAM + 80 meets live data on map 5 (C090h-C091h written by other
-; code): move it before any run; and from the boss point no robot is drawn ($2D's bodies take RB5's bands). f10f4.md.
+; NOT READY (F10f4, a lab build under RBV): from the boss point no robot is drawn (RJ_OFF): $2D's bodies take RB5's
+; bands and the scratch, and the fight leaves no room for them (f10f4b.md 2).
 ; msx/rbjob.inc (F10f4; included by msx/far23.asm under RBV): map 5's dome robots drawn into the play field by the VDP,
 ; with map 3's slabs' job (msx/far17.asm: its header says how). The code from sb_dnone to sb_go is far17.asm's, its names
 ; and comments kept so that the two compare line by line (a "slab" there is a robot here); what differs is marked F10f4:
@@ -21,7 +21,11 @@ RB_JOBX:   equ RB_JOB           ; (msx/equ.inc)
 SB_N:      equ RB_N
 SB_ON:     equ RB_ON
 SB_SAV:    equ RB_SAV           ; (free outside the blocks' ticks)
-RJR:       equ MAPRAM+80        ; map 5's row table's unused tail, after RB_SAV (MAPRAM + 32-72)
+; (F10f4b) the job's RAM in map 5's three free places (f10f4b.md 1: a write watch on main's map 5 found no writer):
+; - RJR, MAPRAM + 73-127 (C049h-C07Fh): the row table's tail between RB_SAV (MAPRAM + 32-72) and FF_RAM (MAPRAM + 128);
+; - RJB, LF_RAM + 83-97 (C153h-C161h): the lifts' slots' tail between RB_TK and LVD (map 5 has no lift);
+; - RJ_AH, MAPRAM + 236-251 (C0ECh-C0FBh): after FF_AGE's EB_N bytes (MAPRAM + 230-235), before LF_RAM.
+RJR:       equ MAPRAM+73
 SB_D:      equ RJR              ; RB_N x 5, drawn: the box's map x (word, FFFFh none), its top's map line (word), its kind
 SB_W:      equ SB_D+5*SB_N      ; RB_N x 5, wanted this tick (the same)
 SBJ:       equ SB_W+5*SB_N      ; the job (far17.asm's fields)
@@ -41,21 +45,26 @@ SBJ_O:     equ SBJ+23
 SBJ_HF:    equ SBJ+24
 SBJ_FD:    equ SBJ+25
 SBT:       equ SBJ+26           ; 7
-SB_E:      equ SBT+7            ; RB_N x 2
+RJ_AGE:    equ SBT+7            ; RB_N: each entry's ticks with its picture not drawn
+RJR_END:   equ RJ_AGE+SB_N
+RJB:       equ LF_RAM+83
+SB_E:      equ RJB              ; RB_N x 2
 RJ_FP:     equ SB_E+2*SB_N      ; the flash's pass (1: the TNOT done)
 RJP:       equ RJ_FP+1          ; 6: the piece being drawn (dx, dy, w, h, VRAM x, line)
 RJ_HLD:    equ RJP+6            ; 1: the scratch's slots held
 RJ_OFF:    equ RJ_HLD+1         ; 1: the boss point reached, none drawn
-RJ_AGE:    equ RJ_OFF+1         ; RB_N
-RJ_T0:     equ RJ_AGE+SB_N      ; the job's first tick (RB_TK)
-RJ_AH:     equ RJ_T0+1          ; 8 words: pictures drawn at ages 0-7 (7: 7 or more)
-RJ_AMX:    equ RJ_AH+16
-RJ_END:    equ RJ_AMX+1
-        if RJ_END > MAPRAM+0E0h
-        error "msx/rbjob.inc: the robots' job's RAM meets ST3 (MAPRAM + 0E0h)"
+RJ_T0:     equ RJ_OFF+1         ; the job's first tick (RB_TK)
+RJ_AMX:    equ RJ_T0+1          ; the largest age
+RJB_END:   equ RJ_AMX+1
+RJ_AH:     equ MAPRAM+236       ; 8 words: pictures drawn at ages 0-7 (7: 7 or more)
+        if (RJR < RB_SAV+SL_LEN) | (RJR_END > FF_RAM)
+        error "msx/rbjob.inc: the robots' job's RAM meets RB_SAV or FF_RAM"
         endif
-        if RJR < RB_SAV+SL_LEN
-        error "msx/rbjob.inc: the robots' job's RAM meets RB_SAV"
+        if (RJB < RB_TK+1) | (RJB_END > LVD)
+        error "msx/rbjob.inc: the robots' job's RAM meets RB_TK or LVD"
+        endif
+        if (RJ_AH < FF_AGE+EB_N) | (RJ_AH+16 > LF_RAM)
+        error "msx/rbjob.inc: the robots' counters meet FF_AGE or LF_RAM"
         endif
 SB_SX:     equ 160              ; the scratch (page 2, the tile cache's columns 10-14, rows 12-15)
 SB_SY:     equ 704
@@ -139,12 +148,20 @@ rbl2:
 ; --- (rb_init, map 5's start) none drawn, no job's state, the counters 0
 rj_init:
         ld hl,RJR
-        ld b,RJ_END-RJR
+        ld b,RJR_END-RJR
+        call rji1
+        ld hl,RJB
+        ld b,RJB_END-RJB
+        call rji1
+        ld hl,RJ_AH
+        ld b,16
+        call rji1
+        jp sb_dnone
 rji1:
         ld (hl),0
         inc hl
         djnz rji1
-        jp sb_dnone
+        ret
 
 ; --- (x_rb_new) the scratch's slots held from the first robot on (msx/bikevdp.asm bk_slot's way: their tiles forgotten)
 rj_hold:
