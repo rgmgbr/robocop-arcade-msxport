@@ -7178,3 +7178,23 @@ The report is build/archive/m2/f10/f10f.md. Merged, fe818da: the tools and docs 
 - **An open look question for the user:** gren.asm draws 2 bombs. Map 5 can have 4 in flight, and maps 6-7 5-6. Either
   more slots, or the others as sprites.
 - **The spend:** 2.1 W.
+
+### F10f2 merged: the dome robots' logic behind RBV (2026-11-23)
+main is c5a5e66. The report is build/archive/m2/f10/f10f2.md.
+- **What it does:** map 5's dome robots' logic runs in FAR23's blocks, in map 3's slabs' pattern.
+  - It covers the spawn record and queue 4, the states and random, the edge probe, the boxes, the losses, the death
+    and the points.
+  - The block count is one setting, so maps 6-7 are not held to 2.
+- **RBV defaults to 0:** the product ROM is byte for byte main's (V).
+- **Checked against tools/robot1c.py,** tick by tick (V):
+  - the runs were m5j with weapons 1 and 2, and b5x's course, all on the Expert;
+  - there were 0 faults;
+  - every tick the model misses is explained: wall stops as in walk1, deaths, and his gun draw holding every object.
+- **trram on maps 1-4:** PASS on maps 3 and 4, PARTED at known gates on maps 1 and 2.
+- **Open:**
+  - the right robot turns at an edge at x 1777, where walk1's walked on to 1909 (the port's ground at (1793, 480));
+  - the robots spawn with energy 12, against the dossier's 8;
+  - they share the shot-hit bit 7 with the turrets.
+- **The room:** FAR5 +17 B (280 free), FAR6 +54 B (195 free), FAR23 +775 B.
+- **The spend:** 2.4 W.
+- **Next:** F10f3 (Sonnet): the pictures, checkframe's model, the edge and the energy.
