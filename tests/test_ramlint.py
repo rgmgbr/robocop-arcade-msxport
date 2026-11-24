@@ -36,7 +36,7 @@ class RamLint(unittest.TestCase):
             return pairs(lint(msx, rbv))
 
     def test_finds_bm3d_rf_xb_on_bomb_slot_2(self):
-        got = self.planted("rbfight.inc", "rf_xb:     equ LF_RAM+98 ", "rf_xb:     equ tc_slot+368 ")
+        got = self.planted("rbfight.inc", "rf_xb:     equ LVD+5 ", "rf_xb:     equ tc_slot+368 ")
         self.assertIn(frozenset(("rf_xb", "DBM_S2")), got)
 
     def test_finds_a_name_on_map_5s_tiles(self):
