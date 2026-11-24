@@ -7860,3 +7860,30 @@ main is 93d876c. The report is build/archive/m2/f7/lift1.md.
   our map 4 and their "mapa 5" is our map 3 (memory: user-map-numbering).
 - **The spend:** 1.5 W.
 - **Next, SPAWN5:** the narcotics factory's (round 5, OUR MAP 3) spawns inside the view. Lead: the same unit error.
+
+### SPAWN5 merged: the narcotics factory's (round 5, our map 3) enemies no longer pop up mid-screen (the user's report) (2026-11-24)
+main is 8d925d7. The report is build/archive/m2/f10/spawn5.md, with the spawn tables before and after.
+- **The cause (V, test127, m3t on the Expert):** 5 of 9 births appeared mid-screen.
+  - They were doorway thugs ($01 with action FFh). Map 3 kept stage 1's $01 rules, so FFh was never set.
+  - The queue moved each thug's door position along with the camera. The thug came in walking 13-38 s late, where no
+    door was.
+  - Queued walkers also came up to 147 s late, below the view, holding the street slot unseen.
+- **The fix:**
+  - doorway thugs wait hidden at their door and come out of it, or are skipped if the door has left the view (FAR6,
+    +46 B);
+  - street walkers ($2B, $01, $1D, $09) are skipped if their street has left the view (fixed code, +38 B);
+  - the one-at-a-time cap is kept.
+- **Checks (V):**
+  - on m3t and m3w, on the Expert and the HB-F1XDJ, every birth inside the view is a doorway thug at its own door;
+  - pictures 36 of 36, the gate's map 3 rows 40 of 40, sprlines PASS;
+  - make rom and make test pass; the fresh boot reaches the front.
+- **LIFT1's checks on map 4 (V):**
+  - the presses spawn past the right edge on the HB-F1XDJ and the turbo R too;
+  - 46 of 74 dumps were judged exact; the other 28 exited non-zero, with the cause not read;
+  - sprlines failed in one turbo R dump: 9 sprites on a line, RoboCop and two enemies, 16 px lost.
+- **Open:**
+  - record 102 ($1D) still appears unmoved, mid-view;
+  - the parked actor still comes back mid-view (F7j's rule);
+  - map 4's 28 unjudged dumps and the sprlines failure;
+  - map 4's pace.
+- **The spend:** about 3 W. Today: 72.4 W in all (main thread 11.9).
