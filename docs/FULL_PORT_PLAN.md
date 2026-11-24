@@ -8071,3 +8071,26 @@ not merged.
 - **The spend:** 3.5 W.
 - **Next, BM3e:** tools/ramlint.py, a static RAM-overlap lint in make test, because map 5's work hit RAM overlaps four
   times. Then rf_xb moved, the checks, and RBV 1.
+
+### BM3e, and bm3d merged: ramlint; the robots and bombs exact but for 4 Expert dumps; RBV still 0 (2026-11-24)
+main is b6804b7. The report is build/archive/m2/f10/bm3e.md.
+- **tools/ramlint.py is in make test** (tests/test_ramlint.py).
+  - On main it finds 157 overlap pairs (150 with RBV 0), none plainly a fault on reading. They are listed in
+    tools/ramlint_known.txt, and only a NEW overlap fails make test.
+  - It found BM3d's fault and nothing else new.
+  - **To look at:** the ldtab page holds zj_id and ZJ_N; map 4's FC_HD covers bcnt's page; map 7's ed25 fields sit on
+    ED-209's.
+- **rf_xb** now sits at LVD + 5 (C167h-C176h): LVD + 0-4 is the box every VDP object reads.
+- **Scores with RBV=1 (V):**
+
+  | Machine | m5j | b5x | sprlines | bomb1c |
+  |---|---|---|---|---|
+  | Expert | 220 of 224 | 161 of 161 | PASS | 0 faults |
+  | HB-F1XDJ | 224 of 224 | 161 of 161 | PASS | 0 faults |
+  | FS-A1GT, cheat build | 237 of 237 | 161 of 161 | PASS | 0 faults |
+
+  The Expert's 4 dumps (79.5, 93.8, 96.2 and 96.5 s) fail on main's own RBV 1 too.
+- **The pace in ticks a second** (60-95 s / 96-112 s): Expert 7.5/9.1, HB-F1XDJ 9.5/10.2, turbo R 28.5/28.9.
+- **At RBV 0** the ROM is main's byte for byte (V).
+- **The spend:** BM3d 3.5 W, BM3e 3.4 W. The robots with the bombs so far: about 75 W.
+- **Next, BM3f:** the Expert's 4 dumps, then RBV 1.
