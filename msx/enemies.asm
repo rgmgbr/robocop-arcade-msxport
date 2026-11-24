@@ -1274,7 +1274,7 @@ spt_rec:
         jr nz,spt_n             ; st_bbank, and map 3's boss bank (FAR25) kept its records 68-117 at their places)
         ld a,b
         cp 68
-        jr nc,sp_came
+        jp nc,sp_came
 spt_n:
         ld a,c
         or a
@@ -1294,6 +1294,13 @@ spt_n:
 spt_s1:
         add hl,de
         ld (en_x),hl
+        ld a,(st_map)           ; (GUN3) map 3: gone when its feet are in the ground at its new place: its street
+        cp 3                    ; ended before the edge (test128: record 101's $2B, y 495, came at x 1362, where the
+        jr nz,sp_came           ; ground is the deck's street at 479, and stood 16 px in it under the platform; the
+        ld de,(en_y)            ; arcade's thugs jump up to it at x 1283, MAME). Its moment has passed, as sp_win's
+        call gnd_probe          ; street gone up or down; the next one comes
+        or a
+        jp nz,spt_gone
         jr sp_came
 spt_up:
         ld hl,32                ; (F8b) the camera gone left 33 px or more since its record came into view (map 3's
