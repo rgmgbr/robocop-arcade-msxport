@@ -7355,3 +7355,23 @@ main is aefea6a. The report is build/archive/m2/f10/f10f4c3.md.
   - on the HB-F1XDJ, two bullets the model draws and the screen lacks, at 90 s.
 - **The pace (b5x):** 90.3 ms a tick on the Expert and 89.8 on the HB-F1XDJ, against main's 77.5.
 - **The spend:** 2.0 W. The robots so far: 20.1 W.
+
+### F10f4c4 merged: the robots keep moving through the fight's set-up (2026-11-24)
+main is 9821058. The report is build/archive/m2/f10/f10f4c4.md.
+- **The set-up no longer freezes the robots (V):**
+  - their job runs during the band's cells: the pump's calls go to the robots and feed_step's go to the band;
+  - on the V9958 the job is cut to the page shown;
+  - $2D's set-up and pictures are unchanged.
+- **The cost:** the set-up takes 0.25-0.75 s longer (Expert 2.75 s instead of 2.0), so $2D appears up to 0.75 s later.
+  The main thread accepts it: the robots moving is the arcade's and the more visible part. The set-up itself is the
+  MSX's own pause, a candidate for the speed stage. The next test build's notes will mention it.
+- **Scores from the boss point on, with RBV=1 (V):**
+  - b5x: 54 of 54 on the Expert, 55 of 55 on the HB-F1XDJ;
+  - m5j: no failure after the hand-over on either machine;
+  - the set-up's 10 and 7 failures come from the model's lag gap: before the hand-over, checkframe's robot model reads
+    the logic, not what was drawn (I);
+  - F10f4c3's 104 s strip, 105 s pictures and 90 s bullets did not reproduce;
+  - sprlines PASS.
+- **A trap:** tools/labrom.sh needs RBV=1 in the environment as well, or the code builds at RBV 0.
+- **The spend:** 2.0 W. The robots so far: 22.1 W.
+- **Next:** F10f4d, the walk.
