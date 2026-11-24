@@ -372,6 +372,8 @@ dbm_upd27: equ FAR_AT+3        ;   through fx_far: robot_bomb (msx/far23.asm o1c
 dbm_clr27: equ FAR_AT+6        ;   eb_update) and every bomb gone (proj_clear: msx/boss5.asm; the set-up: sprinit_far)
 DBM_T:     equ 20              ; (BM1, RBV 1) a bomb slot's +0 while it lives (the arcade's projectile type 4; BM1b: the
                                ; bombs' own slots, msx/ram.inc DBM_S0-DBM_S3; any other value is a free slot)
+DBM_Z:     equ 21              ; (BM2, RBV 1) a bomb slot's +0 in the tick it was freed (msx/far27.asm dbm_free): taken
+                               ; by no new bomb until the next tick's dbm_upd makes it 0, as in the arcade's order
 RB_JOB:    equ 104             ; (F10f4) map 5's dome robots' job (ed_job 104: msx/rbjob.inc)
 RJ_WT:     equ MAPRAM+252      ; (F10f4c3, RBV) 1: the robots' job's last step declined in the pump (msx/rbjob.inc sbs_tile),
                                ;   so msx/bikevdp.asm x_bk_feed does not call it again at once (map 5 only: ed_job RB_JOB)

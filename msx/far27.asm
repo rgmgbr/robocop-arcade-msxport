@@ -32,7 +32,10 @@ dbm_n1:                         ; draws his gun: so does this first tick)
         inc hl
         ld a,(de)
         cp DBM_T
-        jr nz,dbm_n2
+        jr z,dbm_n1b
+        cp DBM_Z                ; (BM2) a slot freed in this tick's dbm_upd is not free yet: the arcade's robot_bomb
+        jr nz,dbm_n2            ; runs before task_17 frees it (the objects first), so it takes another slot
+dbm_n1b:
         djnz dbm_n1
         jr dbm_n5
 dbm_n2:
@@ -81,7 +84,13 @@ dbm_u1:
         inc hl
         ld a,(de)
         cp DBM_T
-        jr nz,dbm_u2
+        jr z,dbm_u3
+        cp DBM_Z                ; (BM2) freed in the last tick: free from now, before this tick's robots (robot_bomb
+        jr nz,dbm_u2            ; then takes it, as the arcade's takes a slot task_17 freed in the tick before)
+        xor a
+        ld (de),a
+        jr dbm_u2
+dbm_u3:
         push hl
         push bc
         push de
@@ -226,8 +235,8 @@ dbm_f8:
         call dbm_out
         jr c,dbm_ph
 dbm_free:
-        ld (ix+0),0
-        ret
+        ld (ix+0),DBM_Z         ; (BM2) freed, reusable from the next tick (dbm_upd): the arcade frees it in task_17,
+        ret                     ; after the objects, so robot_bomb never reuses it in the same tick
 dbm_out:                        ; HL: NC when 272 or more (unsigned)
         ld de,272
         or a
