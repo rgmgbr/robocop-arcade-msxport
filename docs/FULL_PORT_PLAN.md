@@ -7747,3 +7747,18 @@ main is e0945ed. The report is build/archive/m2/f10/bm2.md.
 - **Next:**
   1. SHOT2: the side shot as variant A, the user's choice;
   2. BM3: the bombs drawn as (C).
+
+### Speed-stage cost table (started 2026-11-24, kept up to date)
+The user, 2026-11-24: after the whole port, several features will be capped on the MSX2 and MSX2+ for an acceptable frame
+rate. The turbo R keeps everything. Each feature's measured cost, as a menu for that stage:
+
+| Feature | Where | Expert | HB-F1XDJ | turbo R | Source |
+|---|---|---|---|---|---|
+| The stair flights in front | map 3 | about -11 % | | | INT3 (going behind: the user's choice) |
+| The magnets (switched on) | map 4 | about -19 % on their stretch | less | less | test126's notes |
+| The dome robots (2) in the walk | map 5 | 169 against 77 ms a tick | 142.8 against 94.9 | 60.9 against 39.7 | RD3 |
+| The robots in the fight | map 5 | 90.3 against 77.5 ms a tick | 89.8 | | F10f4c3 |
+| The fight's longer set-up with robots | map 5 | +0.75 s once | +0.25 s | | F10f4c4 |
+| The flame drawn by the VDP (1 flame) | map 5 | 77 to about 110-125 ms a tick (I) | | VDP-bound at 3 flames | RDF1 |
+| The bombs' bursts at 2/3 by the VDP | map 5 | about 1.0-1.4 ms a tick at walk1's load (I) | | | BM2 |
+| Map 5's troopers (one at a time) | map 5 | -11 to -19 % | | | F10c |
