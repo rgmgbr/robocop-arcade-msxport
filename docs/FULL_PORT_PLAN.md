@@ -7993,3 +7993,25 @@ build/msx/ROBOCOP_ARCADE_thug_{09,0f,29}_100_preview.png.
   - THUG2, with the user's verdict;
   - UX1a, UX1b, BM3c;
   - then INT13 and test129.
+
+### UX1a merged: map 3's stair flights behind RoboCop; map 4's magnets still off (2026-11-24)
+main is cb69fdc. The report is build/archive/m2/f8/ux1a.md.
+- **Map 3's flights are behind RoboCop,** the user's cheapest choice (V).
+  - A new switch, PCMAPS (default 2,5), leaves map 3's masks out of the ROM: no masks, no scan, and 9 banks freed.
+  - checkframe models only the maps the ROM masks.
+  - The pace, in same-logic replays against main: +6.5 % on the Expert and +7.4 % on the HB-F1XDJ.
+  - Maps 2, 3 and 5's pictures: 92 of 92 exact.
+- **Map 4's magnets:** a new switch, MAG (0 off, 1 the chain standing still, 2 the chain sliding as the arcade's).
+  - The course's ticks in 75 s against main (V):
+
+    | Machine | main | chain still | chain sliding |
+    |---|---|---|---|
+    | Expert | 584 | 464 (-20.5 %) | 434 (-25.7 %) |
+    | HB-F1XDJ | 715 | 576 (-19.4 %) | 562 (-21.4 %) |
+    | turbo R | 1,457 | | 1,404 (-3.6 %) |
+
+  - **The sliding chain fails:** the magnet is drawn 2-3 ticks late. Exact pictures: Expert 135 of 198, HB-F1XDJ 129 of
+    218, turbo R 158 of 306. sprlines fails on the Expert and the HB-F1XDJ. So MAG stays 0.
+  - **Next for the magnets (UX1a2):** the sliding chain from precomposed strips (F7t1h's design, step 4).
+- **Not yet run:** the fresh boot on the final MAG=0 product. INT13 runs it.
+- **The spend:** 2.3 W.
