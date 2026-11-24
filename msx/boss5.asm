@@ -1076,8 +1076,12 @@ bw3:
         push ix
         push iy
         call rf_wk              ; (F10f4c) the robots' job records: a job when one differs from the page shown's
+        ld a,FAR27_BANK         ; (BM3d) the bursts' poses for the job: NZ when one differs (msx/far27.asm bf_want)
+        ld hl,bf_want27
+        call fx_far
         pop iy
         pop ix
+        jr nz,bw_go
         call rf_cmp
         jr nz,bw_go
         endif
@@ -1578,6 +1582,8 @@ xbf0:
         jp z,rf_rest            ; (F10f4c) 4 the robots' unions, 5 their strips
         dec a
         jp z,rf_draw
+        dec a
+        jp z,rf_bdr             ; (BM3d) 6 the bursts' poses
         endif
         ret
 bf1:                            ; HMMM the band -> the hidden page, once the last flip is shown

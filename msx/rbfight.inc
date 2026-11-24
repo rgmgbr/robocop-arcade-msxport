@@ -34,3 +34,12 @@ RF_H0X:    equ 32               ; the homes: robot 0's x and page 1 line, robot 
 RF_H0L:    equ 24
 RF_H1X:    equ 0
 RF_H1L:    equ 246
+; (BM3d) the bombs' bursts in the fight (msx/far27.asm bf_*): their poses in BU_P (both pages': page 0's in the low
+; nibble, page 1's in the high) and BU_H (the job's), free in the fight; their anchors and unions here
+BF_PG:     equ MAPRAM+118       ; BU_P
+BF_PJ:     equ MAPRAM+122       ; BU_H
+BF_X:      equ MAPRAM+108       ; DBM_N words: each burst's anchor's page x (msx/rbjob.inc's DW_X, DW_Y: the walk's)
+BF_Y:      equ tc_slot+331      ; DBM_N: its anchor's page line (tiles 331-334: none of map 5's 331)
+rf_xb:     equ tc_slot+368      ; DBM_N x 4: its union, as rf_x's (tiles 368-383: RF_A's tail, none of map 5's)
+BF_VY:     equ 544              ; the strip in the fight: the tile cache's rows 2-3, x 0-127 ($2D's homes take rows 10-15)
+BF_S0:     equ 2*16             ; its first slot (16 held: columns 0-7 of rows 2-3)

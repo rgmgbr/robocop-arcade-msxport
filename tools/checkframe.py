@@ -762,6 +762,20 @@ def main(argv: list[str]) -> int:
                 fl = (e[4] >> 4) & 7
                 rbl.append(dict(k=k, x=px + 1536 + 16, y=py + 256 + (48 if fl else 32), pose=8 if fl else e[4] & 15,
                                 flame=8 + fl if fl else 0, dead=0, flash=bool(e[4] & 0x80)))
+            if "BU_P" in rlab and r8q.exists():
+                # (BM3d) the bombs' bursts as $2D's job drew them (msx/far27.asm bf_*): burst k's pose on the page shown
+                # (BU_P's low nibble page 0's, the high page 1's) at its anchor (BF_X: page x, words at BU_P - 10; BF_Y:
+                # page line, tc_slot + 331), drawn as the walk's bursts are, after the robots
+                r8f = r8q.read_bytes()
+                shown = ((regs[26] if v9958 else regs[2]) >> 5) & 1
+                for k in range(4):
+                    bp = (r8f[rlab["BU_P"] - 0xC000 + k] >> (4 * shown)) & 15
+                    if 2 <= bp <= 7:
+                        xa = rlab["BU_P"] - 10 - 0xC000 + 2 * k
+                        ax = int.from_bytes(r8f[xa:xa + 2], "little", signed=True)
+                        ay = rd3r[lab["tc_slot"] + 331 + k - 0xD000]
+                        bul.append((ax + 1536, ay + 256, bp))
+                print(f"bursts drawn (fight): {len(bul)}" + "".join(f" ({bx},{by}) pose {bp}" for bx, by, bp in bul))
         stage = msxrobot.compose(stage, np.load(rbz), rbl, WORLD_X0, 256)
         if bul:
             bz5 = np.load(Path(F["gren"]).parent / "bomb5.npz")

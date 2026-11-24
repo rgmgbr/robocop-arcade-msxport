@@ -191,6 +191,9 @@ rf_e23:                         ; HL -> records, A = a robot: IX -> its record (
 ; page (x_vf_hcopy) or restored over (step 4) in a robot's union stayed missing after the flip (the turbo R's three
 ; glitches in m5j at 58.2, 59.9 and 60.2 s: build/archive/m2/f10/rd5c.md)
 x_rf_dfix:
+        ld hl,rf_xb             ; (BM3d) the bursts' unions, then rf_x's
+        ld b,DBM_N
+        call rdx1
         ld hl,rf_x
         ld b,RF_XN
 rdx1:

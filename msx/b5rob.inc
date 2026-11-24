@@ -32,7 +32,23 @@ RF_VY1:    equ B5_R23+PLAY_H-1  ; the view's last page line
 rf_hand:
         ld a,FAR23_BANK
         ld hl,rf_hand23
+        call fx_far
+        ld a,FAR27_BANK         ; (BM3d) the walk's bursts drawn: both pages' records (msx/far27.asm bf_hand)
+        ld hl,bf_hand27
         jp fx_far
+rf_bfl:                         ; (BM3d) C = a page: its bursts' poses the job's (msx/far27.asm bf_flip)
+        ld a,FAR27_BANK
+        ld hl,bf_flip27
+        jp fx_far
+rf_bdr:                         ; (6, BM3d) the bursts' poses after the robots' strips, one a call (msx/far27.asm bf_draw)
+        ld a,FAR27_BANK
+        ld hl,bf_draw27
+        call fx_far
+        ld a,098h               ; LMMM TIMP
+        jp nz,b5_go
+        ld a,2
+        ld (ex_job),a
+        jp bf2
 rf_load:
         ld a,FAR23_BANK
         ld hl,rf_load23
@@ -172,6 +188,10 @@ rg1:
         call rf_d2q
         call rf_x0
         jr nz,rg2
+        ld c,0                  ; (BM3d) the bursts' records too
+        call rf_bfl
+        ld c,1
+        call rf_bfl
         xor a                   ; (none in view on either page: both pages' records the job's)
         call b5_set1
         xor a
@@ -336,7 +356,9 @@ rfu2:
         inc a
         cp RF_N
         jr c,rfu1
-        ret
+        ld a,FAR27_BANK         ; (BM3d) the bursts' unions (rf_xb)
+        ld hl,bf_uni27
+        jp fx_far
 rf_ubx:                         ; HL -> records, A = a robot, IY -> its union (page lines): its box into it
         call rf_ent
         call rf_box
@@ -376,6 +398,15 @@ rf_d2q:                         ; $2D left out (b5_ux FFh) when its picture is t
         ret nz
         ld iy,rf_x+4
         ld b,RF_N
+        call rfdq1
+        ret nc
+        ld iy,rf_xb             ; (BM3d) the bursts' unions too
+        ld b,DBM_N
+        call rfdq1
+        ret nc
+        ld a,0FFh
+        ld (b5_ux),a
+        ret
 rfdq1:
         ld a,(iy+0)
         cp 0FFh
@@ -401,8 +432,7 @@ rfdq2:
         ld de,4
         add iy,de
         djnz rfdq1
-        ld a,0FFh
-        ld (b5_ux),a
+        scf
         ret
 rf_c5:                          ; Z when the 5 bytes at HL and DE are alike
         ld b,5
@@ -432,10 +462,34 @@ rf_x0:                          ; rf_x's first ($2D's union), then the bounding 
         inc hl
         ld (hl),B5_TOP-B5_R23+B5_LINES-1
 rx1:
-        ld hl,rf_x
         ld bc,0FF00h
         ld de,0FF00h
+        ld hl,rf_xb             ; (BM3d) the bursts' unions, then rf_x's
+        ld a,DBM_N
+        call rx2
+        ld hl,rf_x
         ld a,RF_XN
+        call rx2
+        ld a,b
+        cp 0FFh
+        ret z
+        ld (vf_ux),a
+        ld a,c
+        sub b
+        inc a
+        jr nz,rx9
+        dec a
+rx9:
+        ld (vf_uw),a
+        ld a,d
+        add a,B5_R23
+        ld (vf_uy),a
+        ld a,e
+        sub d
+        inc a
+        ld (vf_uh),a
+        or 1
+        ret
 rx2:
         push af
         ld a,(hl)
@@ -474,37 +528,25 @@ rx8:
         pop af
         dec a
         jr nz,rx2
-        ld a,b
-        cp 0FFh
-        ret z
-        ld (vf_ux),a
-        ld a,c
-        sub b
-        inc a
-        jr nz,rx9
-        dec a
-rx9:
-        ld (vf_uw),a
-        ld a,d
-        add a,B5_R23
-        ld (vf_uy),a
-        ld a,e
-        sub d
-        inc a
-        ld (vf_uh),a
-        or 1
         ret
 
 ; --- (4) each robot's union on the hidden page from the tiles, a cell a call (a tile no slot holds: from feed_step only)
 rf_rest:
         ld a,(rf_jr)
-        cp RF_N
+        cp RF_N+DBM_N
         jp nc,rfq_end
+        ld iy,rf_x+4
+        sub RF_N                ; (BM3d) then the bursts' unions (rf_xb)
+        jr c,rfq0
+        ld iy,rf_xb
+        jr rfq0b
+rfq0:
+        add a,RF_N
+rfq0b:
         add a,a
         add a,a
         ld e,a
         ld d,0
-        ld iy,rf_x+4
         add iy,de
         ld a,(iy+0)
         cp 0FFh
@@ -817,12 +859,18 @@ rfd_nx:
         ld (rf_jf),a
         jp rf_draw
 rfd_end:
-        ld a,2
+        xor a                   ; (BM3d) then the bursts' poses (6)
+        ld (rf_jr),a
+        ld a,6
         ld (ex_job),a
-        jp bf2
+        jp rf_bdr
 
 ; --- (bf3) A = the page just drawn: its robots' records the job's; the counters
 rf_flip:
+        push af
+        ld c,a                  ; (BM3d) the bursts' poses of that page the job's
+        call rf_bfl
+        pop af
         call rf_set1
         ld hl,rf_rj
         ld b,RF_N
@@ -866,11 +914,19 @@ rff4:
 
 ; --- (vf_sync's vs_rect) B, C, D, E (view lines): its parts outside every exclusion (rf_x), each copied (vs_part)
 rf_vsr:
-        ld iy,rf_x
+        ld iy,rf_xb             ; (BM3d) the bursts' unions, then rf_x's
 vsx0:
         push iy
         pop hl
         push de
+        ld de,rf_xb+4*DBM_N
+        or a
+        sbc hl,de
+        jr nz,vsx0a
+        ld iy,rf_x
+vsx0a:
+        push iy
+        pop hl
         ld de,rf_x+4*RF_XN
         or a
         sbc hl,de
@@ -947,7 +1003,7 @@ vsx_n:
         inc iy
         inc iy
         inc iy
-        jr vsx0
+        jp vsx0
 vsx_c:                          ; the part B-E, cut by the next exclusions (IY, BC, DE kept)
         push iy
         push bc

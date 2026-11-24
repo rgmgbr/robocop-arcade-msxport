@@ -376,6 +376,11 @@ bu_fill27: equ FAR_AT+18       ;   burst's picture cut to an item, the records a
 bu_pc27:   equ FAR_AT+21
 bu_rec27:  equ FAR_AT+24
 bu_hold27: equ FAR_AT+27
+bf_want27: equ FAR_AT+30       ; (BM3d, RBV 1) map 5's bombs' bursts in the fight's job (msx/far27.asm, from msx/boss5.asm
+bf_uni27:  equ FAR_AT+33       ;   and msx/b5rob.inc): the job's poses, the unions, a pose drawn, a page's records the
+bf_draw27: equ FAR_AT+36       ;   job's, the hand-over
+bf_flip27: equ FAR_AT+39
+bf_hand27: equ FAR_AT+42
 BU_P:      equ MAPRAM+118      ; (BM3b, RBV 1, map 5's walk) 4: burst k's poses: the low nibble drawn (0 none, 2-7), the
                                ; high one wanted by the list (after msx/rbjob.inc's RJR, before FF_RAM: its guard)
 BU_H:      equ BU_P+4          ; 4: the page's first map column held when burst k was put in the list
