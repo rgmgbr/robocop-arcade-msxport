@@ -7538,3 +7538,31 @@ main is 23d919b. The report is build/archive/m2/f10/rd5a.md.
 - **The fight's lag is not done:** the robots are up to 7-8 ticks behind. The records are taken at a job's start, and
   the job spans several feed_step calls (I).
 - **The spend:** 2.3 W. The robots so far: 38 W.
+
+### RD5b merged: the page-flip sync's list moved off the tile cache's RAM, a product fix (2026-11-24)
+main is b5c7c0b. The report is build/archive/m2/f10/rd5b.md.
+- **The fix (V):**
+  - the list (vf_dn, VF_DL) moved from tc_slot + 273-305 to CBD0h-CBF0h, between the pieces' block and BITREV;
+  - no place inside tc_slot is safe: the maps have 411, 373, 303, 380 and 331 tiles, and map 5's other data fills the
+    rest;
+  - the only writers are pvdp's x_vf_hcopy and the van's, the crane's, boss4's and boss5's code;
+  - RD5a's private-slot workaround is removed, being needless now.
+- **The product (RBV 0) against main (V):**
+  - m5j's and b5x's screen memory equals main's in every dump, on the Expert and the HB-F1XDJ;
+  - the logic matches on maps 1, 2, 3 and 5. Map 4 has no gate record;
+  - make rom gives SHA-256 cb7db166..., make test passes, banklint 0;
+  - fresh boots on the Expert and the C-BIOS MSX2+ reach map 1, with every play picture exact.
+- **The turbo R:**
+  - RD5a's "47 of 208" was mostly map 1 after a game over, because m5j's inputs are timed for the MSX2;
+  - three real glitches remain, repeatable, each 0.1-0.4 s long: at 58.2, 60 and 60.2 s, when RoboCop is hit and
+    dies near the bullets while the robots' job runs. The cause is not found.
+- **Scores with RBV=1 (V):**
+
+  | Machine | m5j | b5x | Robots' worst lag in the fight |
+  |---|---|---|---|
+  | Expert | 190 of 194 (the 4 SOLID LAG) | 54 of 54 | 7 ticks |
+  | HB-F1XDJ | 180 of 180 | 54 of 54 | 7 ticks |
+  | turbo R | 172 of 177 | 60 of 60 | 10 ticks |
+
+- **The spend:** 1.8 W. The robots so far: 40 W.
+- **Next, RD5c:** the turbo R's glitches and the fight's lag. Then the bombs.
