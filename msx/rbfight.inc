@@ -40,6 +40,11 @@ BF_PG:     equ MAPRAM+118       ; BU_P
 BF_PJ:     equ MAPRAM+122       ; BU_H
 BF_X:      equ MAPRAM+108       ; DBM_N words: each burst's anchor's page x (msx/rbjob.inc's DW_X, DW_Y: the walk's)
 BF_Y:      equ tc_slot+331      ; DBM_N: its anchor's page line (tiles 331-334: none of map 5's 331)
-rf_xb:     equ tc_slot+368      ; DBM_N x 4: its union, as rf_x's (tiles 368-383: RF_A's tail, none of map 5's)
+rf_xb:     equ LF_RAM+98        ; DBM_N x 4: its union, as rf_x's (BM3e: C162h-C171h, LF_RAM's slots 7-8, the lifts'
+                                ;   LVD's place: maps 4, 6 and 7 only; after RJB_END, under H_BLK. BM3d had it at
+                                ;   tc_slot + 368, bomb slot 2's DBM_S2: tools/ramlint.py finds that now)
+        if (rf_xb < LVD) | (rf_xb+4*DBM_N > H_BLK)
+        error "msx/rbfight.inc: rf_xb leaves LVD's place (C162h-C177h, free on map 5: tools/ramlint.py --free 5:16)"
+        endif
 BF_VY:     equ 544              ; the strip in the fight: the tile cache's rows 2-3, x 0-127 ($2D's homes take rows 10-15)
 BF_S0:     equ 2*16             ; its first slot (16 held: columns 0-7 of rows 2-3)
