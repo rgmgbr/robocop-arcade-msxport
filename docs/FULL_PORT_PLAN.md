@@ -8053,3 +8053,21 @@ main is 8c0f826. The report is build/archive/m2/f9/ux1b2.md.
   now 8,189 B.
 - **Still a look question for the user:** from maximum 56, the word TIME gives way to the longer bar.
 - **The spend:** UX1b 2.1 W, UX1b2 1.9 W.
+
+### BM3d: the bursts in the fight built, a RAM overlap found; on its branch (2026-11-24)
+The report is build/archive/m2/f10/bm3d.md. The branch is bm3d, 46fd0de (bundle build/archive/m2/f10/bm3d.bundle). It is
+not merged.
+- **Built:**
+  - the bursts drawn by $2D's job: per-page and job records, their unions in rf_rest, rf_vsr, rf_x0, rf_d2q and
+    x_rf_dfix, and a step 6 that draws each pose after the robots;
+  - the hand-over (bf_hand);
+  - checkframe's fight model for the bursts.
+  - $2D's bodies fill page 2 lines 670-765, so the fight loads the burst strip into tile rows 2-3 (held).
+- **The fault (V):** the bursts' unions (rf_xb, tc_slot + 368) sit on bomb slot 2 (DBM_S2, D270h).
+  - Expert: m5j 176 of 224, b5x 20 of 161;
+  - HB-F1XDJ: 223 of 223 and 161 of 161;
+  - the turbo R's cheat build fails.
+- **Main's own Expert m5j** fails after 96 s (15 of 32), an older fault not traced.
+- **The spend:** 3.5 W.
+- **Next, BM3e:** tools/ramlint.py, a static RAM-overlap lint in make test, because map 5's work hit RAM overlaps four
+  times. Then rf_xb moved, the checks, and RBV 1.
