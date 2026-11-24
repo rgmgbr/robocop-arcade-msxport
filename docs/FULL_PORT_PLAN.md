@@ -7336,3 +7336,22 @@ went to the user as build/msx/ROBOCOP_ARCADE_side_shot_preview_v2.png and ..._ch
   - the suit's highlight: orange, dark rust or golden?
   - is a lost colour now and then acceptable when RoboCop has 5 sprites on the line?
 - **The spend:** 1.8 W, run on Sonnet.
+
+### F10f4c3 merged, unfinished: the robots' hang found and fixed (2026-11-24)
+main is aefea6a. The report is build/archive/m2/f10/f10f4c3.md.
+- **The hang (V: a probe):**
+  - with F10f4c2's fix, the robots' job declined a step inside the pump when its tile was not cached;
+  - x_bk_feed called any step that issued no command again at once, so it looped forever;
+  - **the fix:** sbs_tile sets RJ_WT (C0FCh), and x_bk_feed's loop returns while it is set. FAR5 +10 B, FAR23 +11 B.
+- **Scores with RBV=1 (V):**
+  - b5x: 55 of 55 on the Expert, 54 of 54 on the HB-F1XDJ;
+  - m5j: 73 of 110 on the Expert, 102 of 152 on the HB-F1XDJ;
+  - sprlines PASS.
+- **What fails in m5j:**
+  - before the boss point, the robots' band: the job draws 2-4 ticks behind (I);
+  - the set-up still freezes the robots for about 1.75 s;
+  - on the Expert, 2 pictures at 105 s;
+  - on the HB-F1XDJ, a stale 4-px strip from 104.2 s on;
+  - on the HB-F1XDJ, two bullets the model draws and the screen lacks, at 90 s.
+- **The pace (b5x):** 90.3 ms a tick on the Expert and 89.8 on the HB-F1XDJ, against main's 77.5.
+- **The spend:** 2.0 W. The robots so far: 20.1 W.
