@@ -43,6 +43,8 @@ usage: freelay.py <set .zip> <maincpu.bin> <pal.bin> <palx.bin> <stage .pal> TYP
                   [--entries W] [--ceiling F] [--gun LO,HI] [--stage1]
        prints the type's FREE_LAYOUT entry for tools/m27.py (a frame's best of the phases and N seeds), or with
        --stage1 its FREE_LAYOUT1 entry for tools/msxenemies.py
+       freelay.py --full <set .zip> <maincpu.bin> <pal.bin> <palx.bin> <maps 2-7 .pal> TYPE OUT.json [--iters N] [--seeds N]
+                  [--rounds N] [--coh C]: THUG1, a tools/m27.py FREE_FULL type's layouts at 100 % (full_main)
 """
 from __future__ import annotations
 
@@ -65,13 +67,23 @@ class Free:
     """A picture of pens (H x W, 0 transparent) and a Converter: layouts as lists of (x, y, pair) boxes in
     the picture's own coordinates."""
 
-    def __init__(self, conv, img: np.ndarray, cap: int = CAP, nmax: int = NMAX, ay: int = 0, not_dy=(), gun=None):
+    def __init__(self, conv, img: np.ndarray, cap: int = CAP, nmax: int = NMAX, ay: int = 0, not_dy=(), gun=None,
+                 low=None):
         self.c, self.img, self.cap, self.nmax = conv, img, cap, nmax
+        self.ay0, self.low = ay, low                # (THUG1: each line's cap, capv)
         self.not_y = {ay + d for d in not_dy}       # (boxes' tops on these lines: tools/m27.py FREE_NOT_DY)
         self.gun = (ay + gun[0], ay + gun[1]) if gun else None  # (the picture's lines with at most GUN_CAP)
         self.H, self.W = img.shape
         self.m = img > 0
         self.cache: dict = {}
+
+    @property
+    def capv(self) -> np.ndarray:
+        """Each line's cap (cap_lines: cap, or low's on the lowest lines), indexed by the picture's line + 32."""
+        return cap_lines(self.H, self.ay0, self.cap, self.low)
+    @capv.setter
+    def capv(self, v) -> None:          # (LOOK1's prototypes set a profile array)
+        self.cap = v
 
     def owners(self, boxes) -> np.ndarray:
         """Each pixel's box: the first in the layout's order that covers it (-1: none)."""
@@ -106,7 +118,8 @@ class Free:
             for k in range(16):
                 lines[y + k] = lines.get(y + k, 0) + 1 + p
             ys[y] = ys.get(y, 0) + 1
-        if lines and max(lines.values()) > self.cap:
+        capv = self.capv
+        if lines and any(n > capv[min(max(k + 32, 0), len(capv) - 1)] for k, n in lines.items()):
             out.append(f"{max(lines.values())} sprites on a line")
         if self.gun and any(n > GUN_CAP for k, n in lines.items() if self.gun[0] <= k <= self.gun[1]):
             out.append(f"over {GUN_CAP} sprites on the gun lines")
@@ -159,7 +172,7 @@ class Free:
             for x, y, p in boxes:
                 lines[max(0, y + 32):y + 48] += 1 + p
                 ys[y] = ys.get(y, 0) + 1
-            over = int(np.maximum(0, lines - self.cap).sum())
+            over = int(np.maximum(0, lines - self.capv).sum())
             if gun:
                 over += int(np.maximum(0, lines[gun[0] + 32:gun[1] + 33] - GUN_CAP).sum())
             hard = (sum(1 + p for _x, _y, p in boxes) > self.nmax or sum(p for _x, _y, p in boxes) > PAIRS
@@ -254,10 +267,11 @@ def band_boxes(lay) -> list[tuple[int, int, int]]:
     return [(b["x"], y, 1 if b["has_b"] else 0) for y, bs in lay for b in bs]
 
 
-def apply_layout(conv, img: np.ndarray, boxes, what: str = "a picture", ay: int = 0, not_dy=()):
+def apply_layout(conv, img: np.ndarray, boxes, what: str = "a picture", ay: int = 0, not_dy=(), cap=CAP, nmax: int = NMAX,
+                 low=None):
     """A stored free layout made into Converter.layout's form, [(y, [box dicts])] by dy, each box over the
     pixels it owns (a box without a pair keeps its one-layer lines); SystemExit when it breaks a rule."""
-    F = Free(conv, img, ay=ay, not_dy=not_dy)
+    F = Free(conv, img, cap=cap, nmax=nmax, ay=ay, not_dy=not_dy, low=low)
     boxes = [tuple(b) for b in boxes]
     own = F.owners(boxes)
     bad = F.faults(boxes, own)
@@ -271,6 +285,501 @@ def apply_layout(conv, img: np.ndarray, boxes, what: str = "a picture", ay: int 
                        "look": bb["look1"], "has_b": False, "gain": 0.0})
         by_y.setdefault(b[1], []).append(bb)
     return [(y, by_y[y]) for y in sorted(by_y)]
+
+
+# ---- THUG1 (2026-11-24): pictures at 100 % that never lose a colour beside RoboCop (tools/m27.py FREE_FULL) ----
+# RoboCop takes up to 5 sprites a line and 8 fit a line, so such a type takes at most 3 on every line (a pair counts 2).
+# LOOK1's prototypes (tools/look1/) built in: the per-line cap (cap_lines), the frames the arcade draws alike searched as
+# one layout (Group), the poses shown in a row searched together (search_full: a pixel the arcade keeps from one pose to
+# the next costs w_coh when its colour changes), and the line colours chosen across poses at build time (coherent_lines).
+
+
+UNC_COST = 20000.0   # (a crop frame's pixel left out, in the searches' error units)
+
+
+def cap_lines(H: int, ay: int, cap, low=None) -> np.ndarray:
+    """Each line's cap, indexed by the picture's line + 32 (the searches' line counts): cap on every line, or with
+    low = (dy0, n), n on the lines from dy0 (from the object's line ay) down. An array cap is taken as it is."""
+    if isinstance(cap, np.ndarray):
+        return cap
+    v = np.full(H + 64, cap, np.int32)
+    if low:
+        v[max(0, ay + low[0] + 32):] = low[1]
+    return v
+
+
+def crop_lines(img: np.ndarray, k: int = 3, union: np.ndarray | None = None) -> np.ndarray:
+    """The picture with the pixels that no k boxes of 16 abreast can hold on their line left out: each line keeps its
+    best k intervals of 16 px (most pixels held), found on union's mask when given (so that twins keep the same ones)."""
+    m = (union if union is not None else img) > 0
+    out = img.copy()
+    for y in range(img.shape[0]):
+        pos = [int(x) for x in np.nonzero(m[y])[0]]
+        n = len(pos)
+        if not n:
+            continue
+        nxt = []
+        for i in range(n):
+            j = i
+            while j < n and pos[j] < pos[i] + 16:
+                j += 1
+            nxt.append(j)
+        best = [[(0, ())] * (k + 1) for _ in range(n + 1)]
+        for i in range(n - 1, -1, -1):
+            for j in range(1, k + 1):
+                take = best[nxt[i]][j - 1]
+                best[i][j] = max(best[i + 1][j], (take[0] + nxt[i] - i, (pos[i],) + take[1]))
+        held, starts = best[0][k]
+        if held < n:
+            keep = np.zeros(img.shape[1], bool)
+            for x0 in starts:
+                keep[x0:x0 + 16] = True
+            out[y][~keep] = 0
+    return out
+
+
+def look_of(F: Free, boxes, own: np.ndarray | None = None) -> np.ndarray:
+    """A layout's look (MSX entries; 0 where nothing is drawn), each pixel its owner's."""
+    own = F.owners(boxes) if own is None else own
+    look = np.zeros((F.H, F.W), np.int32)
+    for i, b in enumerate(boxes):
+        bb = F.box(b, own, i)
+        if bb is None:
+            continue
+        lk = bb["look"] if b[2] and bb["has_b"] else bb["look1"]
+        x, y = b[0], b[1]
+        y0, x0, y1, x1 = max(0, y), max(0, x), min(F.H, y + 16), min(F.W, x + 16)
+        if y0 < y1 and x0 < x1:
+            sub, src = look[y0:y1, x0:x1], lk[y0 - y:y1 - y, x0 - x:x1 - x]
+            put = (sub == 0) & (src > 0)
+            sub[put] = src[put]
+    return look
+
+
+def kept_ref(img_f, ax_f, ay_f, img_n, look_n, ax_n, ay_n):
+    """The pixels of a pose that the arcade keeps in another shown next to it (aligned on the object's position: the
+    same pen, drawn there on the MSX), and the other's look aligned on the pose's picture."""
+    H, W = img_f.shape
+    ref, pen = np.zeros((H, W), np.int32), np.zeros((H, W), img_f.dtype)
+    dy, dx = ay_n - ay_f, ax_n - ax_f
+    y0, y1, x0, x1 = max(0, -dy), min(H, img_n.shape[0] - dy), max(0, -dx), min(W, img_n.shape[1] - dx)
+    if y0 < y1 and x0 < x1:
+        ref[y0:y1, x0:x1] = look_n[y0 + dy:y1 + dy, x0 + dx:x1 + dx]
+        pen[y0:y1, x0:x1] = img_n[y0 + dy:y1 + dy, x0 + dx:x1 + dx]
+    return (img_f > 0) & (pen == img_f) & (ref > 0), ref
+
+
+class Group:
+    """Pictures of one shape and anchor searched as one layout (the arcade's twins: a chain's pixels differ), valid when
+    valid on each, its error the sum of theirs. coh: [(member, kept mask, a neighbour pose's look aligned)] and pairs:
+    [(member, member, kept mask)]: each kept pixel whose look differs costs w_coh."""
+
+    def __init__(self, Fs, coh=(), w_coh: float = 0.0):
+        self.Fs, self.coh, self.w_coh = Fs, list(coh), w_coh
+        self.allow_unc = False      # (a crop frame's: its pixels in no box are left out, 6000 each)
+        self.pairs = []
+        if w_coh:
+            for i in range(len(Fs)):
+                for j in range(i + 1, len(Fs)):
+                    a, b = Fs[i].img, Fs[j].img
+                    self.pairs.append((i, j, (a > 0) & (a == b)))
+
+    def faults(self, boxes) -> list[str]:
+        out = []
+        for F in self.Fs:
+            out += [x for x in F.faults(boxes) if x not in out and not (self.allow_unc and x.endswith("pixels in no box"))]
+        return out
+
+    def parts(self, boxes):
+        """(error, kept pixels whose colour changes, pixels in no box), summed over the members."""
+        err, ch, unc, looks = 0.0, 0, 0, {}
+        for k, F in enumerate(self.Fs):
+            own = F.owners(boxes)
+            unc += int((F.m & (own < 0)).sum())
+            err += F.error(boxes, own)
+            if self.w_coh:
+                looks[k] = look_of(F, boxes, own)
+        if self.w_coh:
+            for k, kept, ref in self.coh:
+                ch += int((kept & (looks[k] != ref) & (looks[k] > 0)).sum())
+            for i, j, kept in self.pairs:
+                ch += int((kept & (looks[i] != looks[j]) & (looks[i] > 0) & (looks[j] > 0)).sum())
+        return err, ch, unc
+
+
+    def value(self, boxes) -> float:
+        """The searches' measure: error + w_coh x changes (+ 6000 a pixel left out, a crop frame's)."""
+        err, ch, unc = self.parts(boxes)
+        return err + self.w_coh * ch + (UNC_COST * unc if self.allow_unc else 0.0)
+
+
+def anneal_group(G: Group, start, iters: int, seed: int):
+    """Free.anneal for a Group, with the hard rules as graded penalties (a start over them can walk back within them):
+    (the best valid layout found or None, its error + w_coh x its changes)."""
+    rnd = random.Random(seed)
+    F0 = G.Fs[0]
+    for F in G.Fs:
+        F.cache.clear()
+
+    def score(boxes):
+        lines = np.zeros(F0.H + 64, np.int32)
+        ys: dict[int, int] = {}
+        for x, y, p in boxes:
+            lines[max(0, y + 32):max(0, y + 48)] += 1 + p
+            ys[y] = ys.get(y, 0) + 1
+        over = int(np.maximum(0, lines - F0.capv).sum())
+        n = sum(1 + p for _x, _y, p in boxes)
+        hard = (max(0, n - F0.nmax) + max(0, sum(p for _x, _y, p in boxes) - PAIRS) + max(0, len(ys) - TMAX)
+                + max(0, max(ys.values(), default=0) - BAND_BOXES) + len(F0.not_y & set(ys)))
+        err, ch, unc = G.parts(boxes)
+        obj = err + G.w_coh * ch + (UNC_COST * unc if G.allow_unc else 0.0)
+        return (obj + (0.0 if G.allow_unc else 6000.0 * unc) + 150000.0 * over + 1e6 * hard,
+                (unc == 0 or G.allow_unc) and over == 0 and hard == 0, obj)
+
+    cur = [tuple(b) for b in start]
+    cs, cv, ce = score(cur)
+    best, beste = (list(cur), ce) if cv and not G.faults(cur) else (None, math.inf)
+    t0 = max(1.0, ce * 0.03)
+    for it in range(iters):
+        T = t0 * (1 - it / iters) ** 2 + 1e-6
+        nb = list(cur)
+        mv = rnd.random() if nb else 1.0
+        i = rnd.randrange(len(nb)) if nb else 0
+        if mv < 0.50:
+            d = rnd.choice((1, 1, 1, 2, 2, 3, 4, 5, 6, 8, 12))
+            x, y, p = nb[i]
+            r = rnd.random()
+            if r < 0.4:
+                x += rnd.choice((-d, d))
+            elif r < 0.8:
+                y += rnd.choice((-d, d))
+            else:
+                x += rnd.choice((-d, d))
+                y += rnd.choice((-d, d))
+            nb[i] = (x, y, p)
+        elif mv < 0.68:
+            x, y, p = nb[i]
+            nb[i] = (x, y, 1 - p)
+        elif mv < 0.80 and len(nb) > 1:
+            j = rnd.randrange(len(nb))
+            nb[i], nb[j] = nb[j], nb[i]
+        elif mv < 0.90 and len(nb) > 1:
+            del nb[i]
+        else:
+            x, y, p = nb[i] if nb else (0, 0, 0)
+            nb.insert(rnd.randrange(len(nb) + 1), (x + rnd.choice((-16, -12, -8, 0, 8, 12, 16)),
+                                                    y + rnd.choice((-16, -12, -8, 0, 8, 12, 16)), 0))
+        s, v, e = score(nb)
+        if s <= cs or rnd.random() < math.exp(-(s - cs) / T):
+            cur, cs = nb, s
+            if v and e < beste and not G.faults(nb):
+                best, beste = list(nb), e
+    return best, beste
+
+
+def greedy(F: Free):
+    """A cover of every pixel by single boxes, top-down: the topmost uncovered line, its leftmost uncovered pixel
+    in the 16 lines from it (a start for the graded search when no band phase is valid)."""
+    cov, boxes = np.zeros_like(F.m), []
+    while (F.m & ~cov).any():
+        ys, _xs = np.nonzero(F.m & ~cov)
+        y = int(ys.min())
+        x = int(np.nonzero((F.m & ~cov)[y:y + 16].any(0))[0].min())
+        boxes.append((x, y, 0))
+        cov[y:y + 16, x:x + 16] = True
+    return boxes
+
+
+def row_order(rows, roots):
+    """coherent_lines' (frame, reference) order: a breadth-first walk of the rows (the poses shown in a row) from the
+    roots, each frame's reference the pose it was reached from."""
+    adj: dict[int, list] = {}
+    for a, b in rows:
+        adj.setdefault(a, []).append(b)
+        adj.setdefault(b, []).append(a)
+    seen, out, q = set(roots), [], list(roots)
+    while q:
+        r = q.pop(0)
+        for f in sorted(adj.get(r, ())):
+            if f not in seen:
+                seen.add(f)
+                out.append((f, r))
+                q.append(f)
+    return out
+
+
+def identical(pics) -> dict:
+    """{frame: the first frame with the very same picture (shape, anchor, pens)} for the repeats."""
+    out, ks = {}, sorted(pics)
+    for i, f in enumerate(ks):
+        for g in ks[:i]:
+            if g not in out and pics[g][1:] == pics[f][1:] and pics[g][0].shape == pics[f][0].shape \
+                    and (pics[g][0] == pics[f][0]).all():
+                out[f] = g
+                break
+    return out
+
+
+def full_pictures(pics, spec, layouts=None) -> dict:
+    """{frame: (pens, ax, ay, pixels left out)}: with layouts ({frame: rel boxes}), a frame of spec's crop (its lines
+    need more boxes of 16 than the cap) keeps only the pixels its layout's boxes cover."""
+    out = {}
+    for f, (img, ax, ay) in pics.items():
+        c = img
+        if layouts is not None and f in spec.get("crop", {}):
+            cov = np.zeros(img.shape, bool)
+            for dx, dy, _p in layouts[f]:
+                x, y = ax + dx, ay + dy
+                cov[max(0, y):max(0, y + 16), max(0, x):max(0, x + 16)] = True
+            c = np.where(cov, img, 0).astype(img.dtype)
+        out[f] = (c, ax, ay, int(((img > 0) & (c == 0)).sum()))
+    return out
+
+
+def search_full(conv, pics, spec, not_dy=(), iters: int = 30000, seeds: int = 3, rounds: int = 2, c_coh: float = 3.0,
+                log=print):
+    """THUG1's search of a type's layouts at 100 % (spec: its tools/m27.py FREE_FULL entry; pics {frame: (pens, ax,
+    ay)}). 1. Each group (spec's twins; a repeated picture takes its first's layout) searched as one under the per-line
+    cap, from the best valid band phase (or a greedy cover), seeds x iters. 2. Rounds over the poses shown in a row
+    (spec's rows): each group searched again with its neighbours' looks fixed, a kept pixel whose colour changes costing
+    c_coh x the type's mean error a pixel, from its layout and its neighbours' (when valid here); its layout changes
+    only when its part of the rows' sum (errors + changes) falls. Returns ({frame: rel boxes}, {frame: stats})."""
+    import time
+    cap, nmax, low = spec["cap"], spec["nmax"], spec.get("low", {})
+    fp = full_pictures(pics, spec)
+    same = identical(pics)
+    rep = lambda f: same.get(f, f)
+    twin = {}
+    for a, b in spec.get("twins", ()):
+        twin[a], twin[b] = b, a
+    groups, done = [], set(same)
+    for f in sorted(pics):
+        if f not in done:
+            g = (f,) + ((twin[f],) if f in twin and twin[f] not in done else ())
+            done.update(g)
+            groups.append(g)
+    Fs = {f: Free(conv, fp[f][0], cap=cap, nmax=nmax, ay=fp[f][2], not_dy=not_dy, low=low.get(f)) for f in pics if f not in same}
+    gi = {f: g for g in groups for f in g}
+    lay: dict = {}
+    crop = spec.get("crop", {})
+
+    def mkG(g, coh=(), w=0.0):
+        G = Group([Fs[f] for f in g], coh, w)
+        G.allow_unc = any(f in crop for f in g)
+        return G
+
+    def starts(g):
+        img, _ax, ay, _l = fp[g[0]]
+        u = img
+        for h in g[1:]:
+            u = np.where(u > 0, u, fp[h][0])
+        G, cands = mkG(g), []
+        for o in range(16):
+            bx = band_boxes(conv.layout(u, ay + 1 - o))
+            for b in (bx, [(x, y, 0) for x, y, _p in bx]):
+                if not G.faults(b):
+                    cands.append((G.value(b), b))
+        return min(cands)[1] if cands else greedy(Free(conv, crop_lines(u, cap) if G.allow_unc else u, cap=cap, nmax=nmax, ay=ay))
+
+    t0 = time.time()
+    for g in groups:
+        G = mkG(g)
+        st = starts(g)
+        best, be = (st, G.value(st)) if not G.faults(st) else (None, math.inf)
+        for sd in range(1, seeds + 1):
+            b, e = anneal_group(G, best or st, iters, sd)
+            if b is not None and e < be:
+                best, be = b, e
+        if best is None:
+            raise SystemExit(f"frames {g}: no layout within the rules")
+        lay[g] = best
+        log(f"frames {g}: {nspr(best)} sprites, error/px {be / sum(int(Fs[f].m.sum()) for f in g):.0f}, {time.time() - t0:.0f} s")
+    px = sum(int(Fs[f].m.sum()) for g in groups for f in g)
+    w = c_coh * sum(Group([Fs[f] for f in g]).parts(lay[g])[0] for g in groups) / px
+    rows = spec.get("rows", ())
+
+    def look_f(f):
+        f = rep(f)
+        return look_of(Fs[f], lay[gi[f]])
+
+    def coh_for(g):
+        out = []
+        for k, f in enumerate(g):
+            for a, b in rows:
+                n = b if a == f else a if b == f else None
+                if n is None or gi[rep(n)] == g:
+                    continue
+                nf = rep(n)
+                kept, ref = kept_ref(fp[f][0], fp[f][1], fp[f][2], fp[nf][0], look_f(nf), fp[nf][1], fp[nf][2])
+                out.append((k, kept, ref))
+        return out
+
+    def total():
+        err = sum(Group([Fs[f] for f in g]).parts(lay[g])[0] for g in groups)
+        ch = 0
+        for a, b in rows:
+            a, b = rep(a), rep(b)
+            if a != b:
+                kept, ref = kept_ref(fp[a][0], fp[a][1], fp[a][2], fp[b][0], look_f(b), fp[b][1], fp[b][2])
+                la = look_f(a)
+                ch += int((kept & (la != ref) & (la > 0)).sum())
+        return err, ch
+
+    e, c = total()
+    log(f"w_coh {w:.0f} (x{c_coh}); before the rows: error {e:.0f}, changes {c}")
+    for rd in range(rounds):
+        for g in groups:
+            coh = coh_for(g)
+            if not coh:
+                continue
+            G = mkG(g, coh, w)
+            cur = G.value(lay[g])
+            cands = [lay[g]]
+            for _k, f in enumerate(g):
+                for a, b in rows:
+                    n = b if a == f else a if b == f else None
+                    if n is not None and gi[rep(n)] != g:
+                        nf = rep(n)
+                        dx, dy = fp[f][1] - fp[nf][1], fp[f][2] - fp[nf][2]
+                        cand = [(x + dx, y + dy, p) for x, y, p in lay[gi[nf]]]
+                        if not G.faults(cand):
+                            cands.append(cand)
+            best, be = None, cur
+            for j, st in enumerate(cands[:3]):
+                b, e2 = anneal_group(G, st, iters, 100 * (rd + 1) + j)
+                if b is not None and e2 < be - 1e-6:
+                    best, be = b, e2
+            if best is not None:
+                lay[g] = best
+            log(f"round {rd + 1} frames {g}: {cur:.0f} -> {be:.0f}{'' if best is not None else ' (kept)'}, {time.time() - t0:.0f} s")
+        e, c = total()
+        log(f"round {rd + 1}: error {e:.0f}, changes {c}")
+    rel, stats = {}, {}
+    for f in sorted(pics):
+        r = rep(f)
+        img, ax, ay, lost = fp[r]
+        boxes = lay[gi[r]]
+        rel[f] = tuple((x - ax, y - ay, p) for x, y, p in boxes)
+        lines: dict[int, int] = {}
+        for x, y, p in boxes:
+            for k in range(16):
+                lines[y + k] = lines.get(y + k, 0) + 1 + p
+        stats[f] = dict(error=round(Fs[r].error(boxes)), px=int(Fs[r].m.sum()), lost=int((Fs[r].m & (Fs[r].owners(boxes) < 0)).sum()),
+                        sprites=nspr(boxes),
+                        line=max(lines.values()))
+    return rel, stats
+
+
+def coherent_lines(conv, out: dict, order, tol: float) -> int:
+    """LOOK1's line colours chosen across poses (tools/look1/saw_coh.py) at build time: for each (frame, reference) of
+    order, in order, a box line of one colour whose pixels the arcade keeps from the reference pose (aligned on the
+    object's position: the same pen, drawn there) takes the colour the reference shows on most of them, when that costs
+    at most tol more of the line's own error (the converter's distances); entry 15 is never taken so. out: {frame:
+    dict(lay, img, ax, ay)}; the layouts' box dicts get their line colours and looks changed (patterns unchanged).
+    Returns the lines recoloured."""
+    from collections import Counter
+
+    def looks(o):
+        look = np.zeros(o["img"].shape, np.int32)
+        for y, bs in o["lay"]:
+            for b in bs:
+                x, lk = b["x"], b["look"]
+                y0, x0, y1, x1 = max(0, y), max(0, x), min(look.shape[0], y + 16), min(look.shape[1], x + 16)
+                if y0 < y1 and x0 < x1:
+                    sub, src = look[y0:y1, x0:x1], lk[y0 - y:y1 - y, x0 - x:x1 - x]
+                    put = (sub == 0) & (src > 0)
+                    sub[put] = src[put]
+        return look
+
+    n = 0
+    for f, r in order:
+        o, ref = out[f], out[r]
+        rl, ra, img = looks(ref), ref["img"], o["img"]
+        dy, dx = ref["ay"] - o["ay"], ref["ax"] - o["ax"]
+        for y, bs in o["lay"]:
+            for b in bs:
+                for k in range(16):
+                    yy = y + k
+                    if (b["has_b"] and b["cB"][k]) or not 0 <= yy < img.shape[0]:
+                        continue                    # (a line of two colours: kept)
+                    xs = [b["x"] + c for c in range(16) if b["look"][k, c] and 0 <= b["x"] + c < img.shape[1]]
+                    if not xs:
+                        continue
+                    c0 = int(b["look"][k, xs[0] - b["x"]])
+                    kept = [int(rl[yy + dy, x + dx]) for x in xs if 0 <= yy + dy < ra.shape[0] and 0 <= x + dx < ra.shape[1]
+                            and ra[yy + dy, x + dx] and ra[yy + dy, x + dx] == img[yy, x] and rl[yy + dy, x + dx]]
+                    if not kept:
+                        continue
+                    cr = Counter(kept).most_common(1)[0][0]
+                    if cr in (c0, 15):
+                        continue
+                    pens = np.array([int(img[yy, x]) for x in xs])
+                    if conv.dpen[pens, cr].sum() <= conv.dpen[pens, c0].sum() * (1 + tol):
+                        for key in ("cA", "cA1", "look", "look1"):
+                            if key in b:
+                                b[key] = np.array(b[key])
+                        b["cA"][k] = cr
+                        if int(b["cA1"][k]) == c0:
+                            b["cA1"][k] = cr
+                            b["look1"][k][b["look1"][k] == c0] = cr
+                        b["look"][k][b["look"][k] > 0] = cr
+                        n += 1
+    return n
+
+
+def full_layouts(conv, pics: dict, spec: dict, not_dy=(), what: str = "a type") -> dict:
+    """A type's pictures at 100 % from its tools/m27.py FREE_FULL entry (THUG1), for tools/msxenemies.py: pics {frame:
+    (pens, ax, ay)}; each frame cut where spec's crop says, its stored layout applied under spec's cap a line and nmax
+    a picture (apply_layout's checks), the line colours chosen across poses (coherent_lines along spec's rows from its
+    roots); a repeated picture shares its first's. Returns {frame: dict(lay, img (the pens drawn), ax, ay, lost)}."""
+    fp, same, out = full_pictures(pics, spec, spec["layouts"]), identical(pics), {}
+    for f in sorted(pics):
+        if f in same:
+            continue
+        img, ax, ay, lost = fp[f]
+        rel = spec["layouts"].get(f)
+        if rel is None:
+            raise SystemExit(f"{what} frame {f}: no FREE_FULL layout (tools/freelay.py --full)")
+        lay = apply_layout(conv, img, [(ax + dx, ay + dy, p) for dx, dy, p in rel], f"{what} frame {f}", ay, not_dy,
+                           cap=spec["cap"], nmax=spec["nmax"], low=spec.get("low", {}).get(f))
+        out[f] = dict(lay=lay, img=img, ax=ax, ay=ay, lost=lost)
+    coherent_lines(conv, out, [(f, r) for f, r in row_order(spec.get("rows", ()), spec.get("roots", ())) if f not in same],
+                   spec.get("tol", 0.15))
+    for f, g in same.items():
+        out[f] = out[g]
+    return out
+
+
+def full_main(argv: list[str]) -> int:
+    """freelay.py --full <set .zip> <maincpu.bin> <pal.bin> <palx.bin> <maps 2-7 .pal> TYPE OUT.json [--iters N]
+    [--seeds N] [--rounds N] [--coh C]: search_full for a tools/m27.py FREE_FULL type; writes OUT.json and prints the
+    entry's layouts for tools/m27.py."""
+    import json
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import m27
+    import msxenemies as me
+    a = [x for x in argv[1:] if x != "--full"]
+    opts = dict(iters=30000, seeds=3, rounds=2, coh=3.0)
+    for k in list(opts):
+        if f"--{k}" in a:
+            i = a.index(f"--{k}")
+            opts[k] = type(opts[k])(a[i + 1])
+            del a[i:i + 2]
+    set_zip, maincpu, pal, palx, pal2, typ, out = a[:7]
+    typ = int(typ, 16)
+    conv, ctx = me.m27_converter(Path(set_zip), Path(maincpu), Path(pal), Path(palx), Path(pal2), typ, "")
+    _t, opal, _p, face, _s, _own = me.en2_spec(ctx["prog"], f"{typ:02x}")
+    pics = {k + 1: me.picture(ctx["prog"], at, bool(face), ctx["cells"], opal, None)
+            for k, at in enumerate(me.frame_set(ctx["prog"], typ))}
+    rel, stats = search_full(conv, pics, m27.FREE_FULL[typ], m27.FREE_NOT_DY.get(typ, ()), opts["iters"], opts["seeds"],
+                             opts["rounds"], opts["coh"], log=lambda s: print(s, flush=True))
+    Path(out).write_text(json.dumps(dict(layouts={str(f): r for f, r in rel.items()}, stats={str(f): s for f, s in stats.items()},
+                                         opts=opts)))
+    for f in sorted(rel):
+        s = stats[f]
+        print(f"            {f}: {rel[f]},    # {s['sprites']} sprites, {s['line']} a line, error {s['error']}"
+              + (f", {s['lost']} px left out" if s["lost"] else ""))
+    return 0
 
 
 def main(argv: list[str]) -> int:
@@ -384,4 +893,4 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv))
+    sys.exit(full_main(sys.argv) if "--full" in sys.argv else main(sys.argv))

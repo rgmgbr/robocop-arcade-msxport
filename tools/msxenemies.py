@@ -302,7 +302,7 @@ def base_converter(arc: np.ndarray, raw: bytes, maps27: bool, pal_name: str = "t
     return conv, dict(dpen=dpen, la=la, lt=lt, shown=shown, msx=msx, pen_lab0=conv.pen_lab)
 
 
-def type_distances(conv, base: dict, typ: int, opal: int, own: bool, maps27: bool, spec) -> None:
+def type_distances(conv, base: dict, typ: int, opal: int, own: bool, maps27: bool, spec, full: bool = False) -> None:
     """conv's distances for one type: its own hand maps (tools/m27.py TYPE_MATCH_AS in its object palette
     when its pieces take it; TYPE_PEN_AS in its pieces' own palette), the entries its lines never take
     (TYPE_NEVER), a COMPOSITES type's median."""
@@ -315,6 +315,8 @@ def type_distances(conv, base: dict, typ: int, opal: int, own: bool, maps27: boo
     own_maps = {opal: m27.TYPE_MATCH_AS.get(typ, {}).get(opal, {})} if maps27 and own else {}
     if maps27:
         own_maps.update(m27.TYPE_PEN_AS.get(typ, {}))
+        if full:                    # (THUG1: the type at 100 %, tools/m27.py TYPE_PEN_AS_FULL)
+            own_maps.update(m27.TYPE_PEN_AS_FULL.get(typ, {}))
     if any(own_maps.values()):      # (the type's own hand maps: tools/m27.py)
         tdpen, conv.pen_lab = dpen.copy(), pen_lab0.copy()
         for pal, maps in own_maps.items():
@@ -326,6 +328,13 @@ def type_distances(conv, base: dict, typ: int, opal: int, own: bool, maps27: boo
     if never:                       # (entries the type's lines never take: tools/m27.py TYPE_NEVER)
         tdpen = tdpen.copy()
         tdpen[:, list(never)] = 1e9
+    guard = m27.HUE_GUARD_FULL.get(typ) if full else None
+    if guard:                       # (THUG1: a coloured pen's distances to the greys raised, tools/m27.py HUE_GUARD_FULL)
+        cp, ce, k = guard
+        la, lt = base["la"], base["lt"]
+        assert la.shape[0] == tdpen.shape[0], (la.shape, tdpen.shape)
+        tdpen = tdpen.copy()
+        tdpen[np.ix_(np.hypot(la[:, 1], la[:, 2]) >= cp, np.hypot(lt[:, 1], lt[:, 2]) < ce)] *= k
     conv.dpen = np.sqrt(tdpen) if spec and spec.get("median") else tdpen
 
 
@@ -339,7 +348,7 @@ def m27_converter(set_zip: Path, maincpu: Path, pal: Path, palx: Path, pal2: Pat
     spec = COMPOSITES.get(typ)
     conv.cap = spec["cap"] if spec else BOB_CAP
     conv.box_cap = spec.get("boxes", 0) if spec else 0
-    type_distances(conv, base, t, _opal, own, True, spec)
+    type_distances(conv, base, t, _opal, own, True, spec, not spec and _scale == 1 and t in m27.FREE_FULL)
     return conv, dict(prog=prog, cells=sprite_cells(set_zip), arc=arc)
 
 
@@ -410,7 +419,10 @@ def main(argv: list[str]) -> int:
         # abreast the motorcycle has no room for pairs, and the mean of its black frame and tyres and
         # its chrome made it a light grey block: its lines take the colour most of their pixels are
         # near instead (distances, not squared: a median), dark as the arcade's bike
-        type_distances(conv, base, typ, opal, own, maps27, spec)
+        full_t = en2 and maps27 and not spec and scale == 1 and typ in m27.FREE_FULL     # (THUG1: the Makefile's THUG100=1)
+        type_distances(conv, base, typ, opal, own, maps27, spec, full_t)
+        full = freelay.full_layouts(conv, {k + 1: picture(prog, at, facings[0], cells, opal, None) for k, at in enumerate(fs)},
+                                    m27.FREE_FULL[typ], m27.FREE_NOT_DY.get(typ, ()), f"type {typ:02x}") if full_t else None
         # an armed type's pictures (ARMED: $66F8 draws a gun's record over the frame, by +$1E): every
         # frame with the single shots' pistol (+$1E 1; stage 1's armed records have 1 or 2), then, as
         # the type with bit 6 set, its first frames that hold a gun with the bursts' (+$1E 2)
@@ -455,7 +467,9 @@ def main(argv: list[str]) -> int:
                     not_dy = FREE_NOT_DY1.get(typ, ())
                     if free is not None and facing:
                         free = freelay.mirrored(free)
-                if free is not None:        # (its stored free layout: tools/freelay.py, tools/m27.py)
+                if full is not None:        # (THUG1: its FREE_FULL layout, cut where the entry says, colours across poses)
+                    lay, img = full[fr]["lay"], full[fr]["img"]
+                elif free is not None:      # (its stored free layout: tools/freelay.py, tools/m27.py)
                     lay = freelay.apply_layout(conv, img, [(ax + dx, ay + dy, p) for dx, dy, p in free],
                                                f"type {typ:02x} frame {fr}", ay, not_dy)
                 else:
