@@ -367,6 +367,11 @@ rb_load23: equ FAR_AT+36       ;   their pictures into VRAM (msx/pvload_far.asm 
 rf_hand23: equ FAR_AT+39       ;   (F10f4c, RBV 1) map 5's fight: the slab job stopped at the set-up's last step
 rf_load23: equ FAR_AT+42       ;   (F10f4c, RBV 1) the dome robots' pictures into their homes (msx/rbf23.inc)
 rf_dfix23: equ FAR_AT+45       ;   (RD5c, RBV 1) item D's boxes repaired in every union of $2D's job (msx/rbf23.inc)
+dbm_new27: equ FAR_AT          ; msx/far27.asm's (FAR27_BANK, BM1, RBV 1 only: the Makefile adds the bank then):
+dbm_tick27: equ FAR_AT+3       ;   the dome robots' bomb: robot_bomb (msx/far23.asm o1c_open) and its tick, IX -> its
+                               ;   eb_tab slot (msx/bullets.asm eb_update), both through fx_far
+DBM_T:     equ 20              ; (BM1, RBV 1) the dome robots' bomb's eb_tab type (the arcade's projectile type 4:
+                               ; msx/far27.asm x_dbm_tick)
 RB_JOB:    equ 104             ; (F10f4) map 5's dome robots' job (ed_job 104: msx/rbjob.inc)
 RJ_WT:     equ MAPRAM+252      ; (F10f4c3, RBV) 1: the robots' job's last step declined in the pump (msx/rbjob.inc sbs_tile),
                                ;   so msx/bikevdp.asm x_bk_feed does not call it again at once (map 5 only: ed_job RB_JOB)
