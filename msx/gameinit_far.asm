@@ -441,13 +441,9 @@ robo_init:                      ; (init, once) his starting values: init has zer
         ld (rx),hl
         ld hl,(st_ry0)
         ld (ry),hl
-        ld a,(r_emax)           ; (UX1b) the energy and maximum carried from the last round (msx/far2.asm
-        or a                    ; x_rs_clr); 0: a new game, both ENERGY (the arcade's refill to the
-        jr nz,ri_carry          ; maximum at a new game's start, $3872 in $3834)
-        ld a,ENERGY
-        ld (r_emax),a
-        ld (r_energy),a
-ri_carry:
+                               ; (UX1b2) the energy and its maximum: set by restart's clear (msx/far2.asm
+                               ; x_rs_clr: a new game's ENERGY, else carried from the last round; msx/far15.asm
+                               ; for F13b's mode 4)
         ld a,0FFh
         if TAGSPR
         ld (tag_e),a            ; (a test build's tag shows it at the first tick)
