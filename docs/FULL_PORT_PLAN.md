@@ -7757,6 +7757,7 @@ rate. The turbo R keeps everything. Each feature's measured cost, as a menu for 
 | The stair flights in front | map 3 | about -11 % | | | INT3 (going behind: the user's choice) |
 | The magnets (switched on) | map 4 | about -19 % on their stretch | less | less | test126's notes |
 | The dome robots (2) in the walk | map 5 | 169 against 77 ms a tick | 142.8 against 94.9 | 60.9 against 39.7 | RD3 |
+| The dome robots, whole cost (BM3b) | map 5 | walk 8.1 against 10.5 ticks/s, fight 9.3 against 14.4 | walk 9.6 against 13.7, fight 10.6 against 14.3 | walk 27.4 against 29.7, fight 28.2 against 30.0 | BM3b |
 | The robots in the fight | map 5 | 90.3 against 77.5 ms a tick | 89.8 | | F10f4c3 |
 | The fight's longer set-up with robots | map 5 | +0.75 s once | +0.25 s | | F10f4c4 |
 | The flame drawn by the VDP (1 flame) | map 5 | 77 to about 110-125 ms a tick (I) | | VDP-bound at 3 flames | RDF1 |
@@ -7821,3 +7822,23 @@ main is 4d830ea. The report is build/archive/m2/int/int11.md.
   3. UX1a;
   4. UX1b;
   5. INT12.
+
+### BM3b merged behind RBV: the burst built as an actor, but it never draws (2026-11-24)
+The report is build/archive/m2/f10/bm3b.md.
+- **Built:** the burst as an actor of the walk's robots' drawer, with its strip in tile-cache rows 11-12 and its RAM at
+  MAPRAM + 118-125.
+- **The fault:** its drawn-pose record stays 0 in all 369 HB-F1XDJ dumps, so no burst is ever drawn. The cause is not
+  found.
+- **Not built:** the burst in the fight ($2D's job), and the hand-over of drawn bursts.
+- **At RBV 0** the ROM is main's (V).
+- **The robots' whole cost, RBV 1 against RBV 0 in ticks a second (V, two identical runs each):**
+
+  | Machine | walk 60-95 s | fight 96-112 s |
+  |---|---|---|
+  | Expert | 8.1 against 10.5 | 9.3 against 14.4 |
+  | HB-F1XDJ | 9.6 against 13.7 | 10.6 against 14.3 |
+  | turbo R | 27.4 against 29.7 | 28.2 against 30.0 |
+
+- **The spend:** about 3 W. The bombs so far: about 13 W; the robots with the bombs, about 56 W.
+- **Next:** LIFT1 first, the user's report on test127. Then BM3c: a write watch on C076h-C07Dh and a breakpoint on dl_bu
+  over 89-92 s, then the burst in the fight.
