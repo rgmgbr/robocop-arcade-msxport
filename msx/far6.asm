@@ -146,8 +146,20 @@ tyq1:
         ld c,a
         cp 3
         jr z,tyq_sb
+        if RBV
+        cp 4                    ; (F10f2) queue 4: map 5's dome robots (msx/far23.asm's blocks), none in a queue
+        jr z,tyq_rb
+        endif
         ccf
         ret
+        if RBV
+tyq_rb:
+        ld a,FAR23_BANK
+        ld hl,rb_new23
+        call fx_far
+        scf
+        ret
+        endif
 tyq_sb:                         ; (F8b) queue 3: map 3's slabs, three at once (msx/far17.asm), none in a queue
         ld a,FAR17_BANK
         ld hl,sb_new17
@@ -1804,11 +1816,14 @@ ty_m0:
 ; at once in sprites (the up-high slot, and the street slot while the street has none waiting: msx/far23.asm x_m5q);
 ; lab builds: 0 none, 1 option (a), one at a time in the up-high slot. build/archive/m2/f10/f10c2.md: the pace.
 ty_m5:
+        db 00Fh, 4
         if M5_CAP
-        db 00Fh, 4, 008h, 5, 0
-        else
-        db 00Fh, 4, 0
+        db 008h, 5
         endif
+        if RBV                  ; (F10f2) the dome robots $1C (tr_1c: msx/far23.asm's blocks)
+        db 01Ch, 9
+        endif
+        db 0
 ty_m2:
         db 003h, 1, 004h, 2, 009h, 3, 0
 ty_m4:                          ; (F7c) map 4: map 2's types and the rifle sniper; (F7g) the jet-pack troopers, the
@@ -1817,6 +1832,9 @@ ty_m3:                          ; (F8b) map 3: the hostage pair, $09, the rifle 
         db 003h, 1, 004h, 2, 009h, 3, 00Fh, 4, 012h, 7, 013h, 8, 0       ; (F8b5) the clamp pair (tr_13)
 ty_rp:                          ; the records by index (TR_*)
         dw tr_03, tr_04, tr_09, tr_0f, tr_08, tr_12, tr_12s, tr_13
+        if RBV
+        dw tr_1c
+        endif
         endif
 
 ; --- (F7c) type $0F, the rifle sniper (obj_0f $11B60, REA; maps 3-6, one each: map 4's record 29 at (1159, 623) on
@@ -1935,6 +1953,31 @@ o13_tick:                       ; its tick in FAR17 (msx/far17.asm x_o13, throug
         ld a,FAR17_BANK
         ld hl,o13_17
         jp fx_far
+        if RBV
+; --- (F10f2) type $1C, the dome robot (obj_1c $12400, REA; maps 5-7; build/archive/m2/f10/f10f.md 1): queue 4
+; (msx/far23.asm's blocks), turned at walls (+$2D: TF_WALL) and at edges (its tick's probe), always a target (+$27 7);
+; its boxes the thugs' by frame ($D334 = $CCD0 = $D3E8: tb_0f, the frame its pose + 1); its touch: his loss 1, its
+; own 1, his knock-back 16 ($596E), no bounce; energy 8 (its records); killed: one explosion and gone ($510C: F2,1),
+; 500 points. Its tick in FAR23 (msx/far23.asm x_o1c). No pictures yet (F10f3), no bombs (F10f5).
+tr_1c:
+        db 4, TF_WALL
+        dw o1c_tick, 0
+        dw tb_0f, 0
+        db 12                   ; frames
+        db 1*DAMAGE_X, 1, 16    ; his loss 1, its own 1, knocked back 16
+        dw 0                    ; no bounce
+        dw td_08                ; one explosion
+        dw 0, 0                 ; no hop
+        dw 00500h               ; 500 points
+        dw 128, 128             ; the margins
+        if $-tr_1c-TR_LEN
+        error "msx/far6.asm: tr_1c is not TR_LEN bytes"
+        endif
+o1c_tick:                       ; its tick in FAR23 (msx/far23.asm x_o1c, through the far-to-far call)
+        ld a,FAR23_BANK
+        ld hl,o1c23
+        jp fx_far
+        endif
 tb_12:
         dw tbx12
 tbx12:
