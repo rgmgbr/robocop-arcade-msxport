@@ -7446,3 +7446,28 @@ main is eabd015. The report is build/archive/m2/f10/rd2.md.
   - the user's order puts the MSX2/MSX2+ speed after the whole port, with the turbo R as the reference;
   - RD3 measures the turbo R, takes the cheap MSX2 gains (the drain first), and runs the full checks.
 - **The spend:** 2.5 W. The robots so far: 29.5 W.
+
+### RD3: the robots' drawer on three machines; the turbo R holds (2026-11-24)
+The report is build/archive/m2/f10/rd3.md. No commit: the one change tried, g1, was reverted (build/m2/rd3/g1_pdrain.patch).
+- **The pace over the robots' stretch, in ms a tick (V):**
+
+  | Machine | RBV 0 | RBV 1 |
+  |---|---|---|
+  | Expert | 76.8 | 169 |
+  | HB-F1XDJ | 94.9 | 142.8 |
+  | turbo R | 39.7 | 60.9 |
+
+  - The turbo R's 16.4 ticks a second is still above the arcade's own 14-15 in crowds.
+  - The MSX2's pace waits for the speed stage (the user's order).
+  - **g1** let a picture wait for the robots' list only once the list had started copying. It was faster, but m5j on
+    the Expert fell from 168 to 97 exact, so it was dropped.
+- **Scores with RBV=1 (V):**
+  - m5j: Expert 168 of 180, HB-F1XDJ 144 of 148, turbo R 229 of 230. The turbo R's walk is exact;
+  - ages at most 1 tick on the HB-F1XDJ and the turbo R; the Expert has one picture at 4;
+  - sprlines PASS.
+- **Found (V):** ED-209's job (ed_job 16-19) and the robots' list share the one ed_job channel. Whichever holds it
+  freezes the other's pictures: 14 ticks once on the Expert.
+- **The fight's strip:** it reproduces each run on RBV 1, on the Expert at 106.2-108.8 s, lines 158-173. Likely in
+  $2D's job after the hand-over (I).
+- **The spend:** 1.95 W. The robots so far: 31.5 W.
+- **Next, RD3b:** the shared channel and the strip. Then RD4, the bombs and the flame as the drawer's actors.
