@@ -96,7 +96,7 @@ VR_BLK:    equ VN+260           ; the operator's block (the working slot's layou
 VR_SLOT:   equ 5                ; (his cur_slot at the spawn; each tick a free field slot's: vr_slot)
 vj_l:      equ VR_BLK+SL_LEN    ; the job's pieces: (crane_tab's row, page x word, page line, op) a piece
 VJ_MAX:    equ 2*CN_CAB+2
-        if (vj_l+5*VJ_MAX > tc_slot+512) | (CH_END > VN_MK) | (VN_PS+4 > VR_BLK) | (VF_DL+4*VF_DN > VR_BLK)
+        if (vj_l+5*VJ_MAX > tc_slot+512) | (CH_END > VN_MK) | (VN_PS+4 > VR_BLK)
         error "msx/crane.asm: the crane's state does not fit the tile cache's RAM"
         endif
 CR_REC:    equ 117              ; the operator's record (tools/spawnlist.py CRANE_CHILDREN: after map 3's 117)

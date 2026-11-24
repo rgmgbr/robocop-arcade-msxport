@@ -38,11 +38,6 @@ rf_load:
         ld hl,rf_load23
         jp fx_far
 
-; --- (RD5a) the sync's list (msx/ram.inc vf_dn, VF_DL: tc_slot + 273-305) is the tc_slot entries of map 5's tiles
-; 273-305 (331 tiles). Through the fight msx/pvdp.asm writes the list there, so those entries name any slot: a cell of
-; such a tile (a crate's) came from another tile's slot, or an empty one (the strip of 0s left of robot 1's dome), and
-; tc_get's loads and evictions wrote the list. From the hand-over on (msx/rbf23.inc rf_flu) such a tile never goes
-; through the cache: rf_rest loads it into the private slot RF_PS (msx/rbfight.inc) at each use.
 rf_ent:                         ; HL -> records, A = a robot: IX -> its record (DE spent)
         ld e,a
         add a,a
@@ -541,22 +536,6 @@ rfq1:
         ld a,d
         and 1
         ld d,a
-        ld hl,tc_slot-vf_dn     ; (RD5a) a tile whose tc_slot entry is the sync's list (vf_dn, VF_DL): never the
-        add hl,de               ; cache's, loaded into the private slot RF_PS at each use (by feed_step's call only)
-        ld a,h
-        or a
-        jr nz,rfq0c
-        ld a,l
-        cp 4*VF_DN+1
-        jr nc,rfq0c
-        ld a,(rf_pmp)
-        or a
-        ret nz
-        ld c,RF_PS
-        call tc_load
-        ld a,RF_PS
-        jr rfq1b
-rfq0c:
         ld hl,tc_slot
         add hl,de
         ld a,(hl)
@@ -567,7 +546,6 @@ rfq0c:
         ret nz
 rfq1a:
         call tc_get
-rfq1b:
         ld e,a                  ; E = its slot
         ld a,(rf_cc)            ; the part: x max(x0, 16 C) to min(x1, 16 C + 15)
         ld b,a
