@@ -7639,3 +7639,23 @@ The report is build/archive/m2/f10/rdf1.md. The lab tools are merged (14d7928, t
 - **Map 4's fireball** can use the same design.
 - **The spend:** 1.8 W.
 - **Gap:** the forced-flame runs on the cheat build did not happen: openMSX quit, a harness failure.
+
+### BM1 merged: the robots' bombs, their logic exact behind RBV (placeholder look) (2026-11-24)
+main is 1ec3cce. The report is build/archive/m2/f10/bm1.md.
+- **The model, tools/bomb1c.py (V):** on walk1, all 22 bombs and 1,249 of 1,249 bomb ticks match: x, y, state and when
+  each is freed.
+  - The sounds match: $14 at 22 of 22 launches, $25 at 16 of 16 bursts.
+  - **Each hit costs RoboCop 3 energy,** not the dossier's 1: walk1 went 40 → 37 in three hits. The port uses
+    3 × DAMAGE_X.
+- **The MSX (V: RBV 1 on the Expert):**
+  - m5j: 467 of 467 bomb ticks and 9 of 9 spawns match the model;
+  - b5x: 497 of 498; the other tick is a wipe of the whole bullet table;
+  - sprlines PASS with the placeholder sprite.
+- **The code** is in a new bank, FAR27, assembled with RBV 1 only. The main thread keeps that name.
+- **Open:**
+  - no bomb hit RoboCop on the MSX, so the damage path has not run;
+  - the bullet table (EB_N 6, shared with the troopers' shots) is too small: 8 of 26 openings fired no bomb, while the
+    arcade's 30 slots never ran out. **The main thread's decision:** the bombs get slots of their own, sized from the
+    arcade's maximum per map;
+  - banklint must cover FAR27.
+- **The spend:** 3.3 W.
