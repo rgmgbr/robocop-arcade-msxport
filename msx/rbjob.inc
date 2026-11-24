@@ -66,6 +66,9 @@ RJ_AH:     equ MAPRAM+236       ; 8 words: pictures drawn at ages 0-7 (7: 7 or m
         if (RJ_AH < FF_AGE+EB_N) | (RJ_AH+16 > LF_RAM)
         error "msx/rbjob.inc: the robots' counters meet FF_AGE or LF_RAM"
         endif
+        if (RJ_WT < RJ_AH+16) | (RJ_WT >= LF_RAM)
+        error "msx/rbjob.inc: RJ_WT (msx/equ.inc) meets RJ_AH or LF_RAM"
+        endif
         include "rbfight.inc"   ; (F10f4c) FAR26's copies of this RAM
         if (RF_N != RB_N) | (RF_BLK != RB_BLK) | (RF_ON != RB_ON) | (RF_TK != RB_TK) | (RF_SBD != SB_D) | (RF_OFF != RJ_OFF) | (RF_AMX != RJ_AMX) | (RF_AH != RJ_AH)
         error "msx/rbjob.inc: msx/rbfight.inc differs from the robots' RAM"
@@ -1258,6 +1261,8 @@ sb_min:                         ; HL = min(HL, DE), signed (DE kept)
 x_rb_step:                      ; (F10f4: msx/liftvdp.asm lv_step, ed_job RB_JOB) the job's next command
         push ix
         push iy
+        xor a                   ; (F10f4c3) RJ_WT: this step's decline only (msx/bikevdp.asm x_bk_feed)
+        ld (RJ_WT),a
         call sbs_one
         pop iy
         pop ix
@@ -1358,7 +1363,10 @@ sbt_n2:
         inc a                   ; a stream into the next slots' last line (the band's line 223: f10f4c2.md 1)
         jr nz,sbt_tc
         call rj_inpmp
-        ret nz                  ; (the cell again at the next call: SBJ_I and SBJ_J unchanged)
+        jr z,sbt_tc
+        ld a,1                  ; (the cell again at the next call: SBJ_I and SBJ_J unchanged; F10f4c3: RJ_WT ends
+        ld (RJ_WT),a            ; x_bk_feed's loop, which called a step that issued nothing again at once, here for
+        ret                     ; ever: the HB-F1XDJ's m5j stopped at 72.6 s, f10f4c3.md 1)
 sbt_tc:
         call tc_get             ; A = its slot
         ld c,a
