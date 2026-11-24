@@ -110,6 +110,7 @@ for typ in (0x09, 0x0F, 0x29):
         secs.append((si, sec, cells, vers))
     LW, GAP, TH = 230, 4 * S, 40
     width = LW + max(sum((c[1] + c[2]) * S + GAP for c in cells) for _si, _sec, cells, _v in secs) + 20
+    width = max(width, 1500)        # (the text's room: narrow types)
     height = 220
     for _si, sec, cells, vers in secs:
         height += TH + len(vers) * (max(c[3] + c[4] for c in cells) * S + 10) + 2 * TH + 70
@@ -149,6 +150,7 @@ for typ in (0x09, 0x0F, 0x29):
         dr.text((12, y), f"shown in a row here: today {oc} of {ok_} kept pixels change ({100 * oc / max(1, ok_):.1f} %), "
                          f"new {cc} of {kk} ({100 * cc / max(1, kk):.1f} %)" if secpairs else "no frames shown in a row measured here (order: I)",
                 fill=FG, font=FONT2)
+        print(f"  {typ:02x} section {sec}: today {oc}/{ok_}, new {cc}/{kk}")
         y += 70
     im = im.crop((0, 0, width, y + 10))
     outdir.mkdir(parents=True, exist_ok=True)
