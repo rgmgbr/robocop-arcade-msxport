@@ -183,6 +183,20 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   jet-pack trooper ($08) is on. Map 5's ticks a second fall 10-19 % in its window (the troopers' cost, F10c2); the
   time-scripted walks of maps 1-3 take other courses after their partings. The cheat chain's fault (the Expert) is the
   sampler's race (round 4 caught on map 255).
+  `ref_int12_omsx22.tsv`: INT12's build on main f2f8991 (LIFT1's map 4 presses spawning as their trigger comes into
+  view; SPAWN5's and SPAWN5b's spawns: map 3's doorway thugs at their doors, its late street walkers skipped, records 68
+  on moving with the camera off map 2, the parked actor back off the nearer edge; map 4's presses drawing their incoming
+  columns; game_a1.rom 1aac8cb7843d20c4..., its cheat build 8ae8cae1a3fc102b..., openMSX 22.0;
+  build/archive/m2/int/int12.md, run build/int12/gate), from a tree regenerated with make. Against ref_int11: every
+  picture exact (61, 92, 20, 10, 8), the front byte for byte. Same logic against test127's code (INT11's a1, which is
+  main 62d3685's byte for byte): map 2 over every tick; e_n1 and x_n1 part at known VDP gates (en_room, ED-209's wait);
+  map 3 differs at its first $01 thug (SPAWN5's doorway rules); map 5 at tick 168-170, where the parked $1D comes back
+  off the view's right edge (SPAWN5b's rule) instead of mid-view. Over the ticks of the same logic the new code costs the
+  same (map 1 +0.01 % and +0.03 %, map 2 +0.74 % and 0.00 %), but the fixed code is 39 B longer and single ticks move at
+  VDP gates: map 1's longest tick is 19 VBLs on the Expert and the C-BIOS MSX2 (14 before), and the timed walks take other
+  courses (p_m1 ends 1.0 s earlier). The turbo R's map 3 shows 22-29 % fewer pictures a second from 123 s: its street
+  slot holds visible thugs where test127's held a walker unseen below the view. The cheat chain's faults are the
+  sampler's race (rounds 4 and 7 caught on map 255).
   `ref_int9_omsx22.tsv`: INT9's build on main 66b9adf with R6c merged and fld_tab in FAR18 (map 3's crane, map 5's
   turrets and spikes, R12's blob order and bike sets, F12b0's FAR22; game_a1.rom 66a4d14b827ab08e..., its cheat build
   47ae68b639139482..., openMSX 22.0; build/archive/m2/int/int9.md, run build/int9/gate), from a tree regenerated with
@@ -457,7 +471,7 @@ them in the shell.
    and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
    glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_int11_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_int12_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference
