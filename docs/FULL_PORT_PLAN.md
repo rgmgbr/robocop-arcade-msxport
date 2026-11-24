@@ -7514,3 +7514,27 @@ main is 867f346. The report is build/archive/m2/f10/rd4.md.
   - in the fight, $2D's job draws the robots 7-10 ticks late.
 - **The spend:** 1.5 W. The robots so far: 35.5 W.
 - **Next, RD5a:** the strip's fix, and the fight's lag. Then the bombs, in two steps.
+
+### RD5a merged: the fight's strip was RAM overlap, a latent fault of the product too (2026-11-24)
+main is 23d919b. The report is build/archive/m2/f10/rd5a.md.
+- **The cause (V: a VRAM watch at the right lines):**
+  - msx/ram.inc keeps the page-flip sync's list (vf_dn, VF_DL) at tc_slot + 273-305;
+  - those bytes are also the slot entries of map 5's tiles 273-305, because map 5 has 331 tiles;
+  - pvdp writes that list during the fight, so 33 entries of the tile table go wrong;
+  - rf_rest then copied a held slot instead of a tile.
+- **The RBV 1 fix:** rf_rest loads those tiles through a private slot.
+- **Still open, in the product as well (RBV 0):** the band's build and the crates broken in the fight still read those
+  entries. The real fix moves the list off map 5's table (RD5b).
+- **Scores with RBV=1 (V, provisional):**
+
+  | Machine | Fight | Walk | b5x |
+  |---|---|---|---|
+  | Expert | 69 of 69 | 135 of 139 | 161 of 161 |
+  | HB-F1XDJ | 118 of 118 | 90 of 90 | 161 of 161 |
+  | turbo R | 47 of 208 | — | 161 of 161 |
+
+  - On the Expert, the 4 walk failures are SOLID LAG.
+  - On the turbo R the fight fails with "4 pixels differ"; the cause is not read.
+- **The fight's lag is not done:** the robots are up to 7-8 ticks behind. The records are taken at a job's start, and
+  the job spans several feed_step calls (I).
+- **The spend:** 2.3 W. The robots so far: 38 W.
