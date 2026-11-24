@@ -7677,3 +7677,28 @@ main is 676f32b. The report is build/archive/m2/f10/bm1b.md.
   - the same-tick slot reuse against the arcade's order;
   - the one unexplained miss.
 - **The spend:** BM1b about 2.5 W.
+
+### The user's answers to test126's and LOOK1's questions (2026-11-24)
+- **The chainsaw thug:** 100 %, the suit's highlight in dark rust 211, and he must never lose a colour. So LOOK1's 2.5 %
+  pair cut is not allowed: his layout must fit beside RoboCop's 5-sprite lines on every line they can share.
+- **The side shot:** option 5, a red body and a white head, as long as the MSX2 and MSX2+ get no slower (SHOT1, under
+  way).
+- **The bombs:** the fastest way that does not look ugly (BM2 measures and chooses).
+- **Approved:** map 5's flame preview, the dome robot's preview, map 5's boss look, map 3's crane look, and the ITEM
+  sign's bottom row giving way on full lines.
+- **Map 3's stair flights:** whichever costs the least, because maps 3-4 are too slow on the MSX2 and MSX2+. They go
+  behind RoboCop, about 11 % back on map 3; the product has them in front today.
+- **Map 4's magnets:** switched on, their chain sliding as the arcade's.
+- **The ending:** the proposed colours, the skyline's slide and the unofficial fan-port line are approved. Add the
+  user's name, "Rodrigo G. M. Garcia", to the port: in the ending and the README. The title stays frozen.
+- **The bonus round:** "perfect", so nothing is moved.
+- **Energy** is carried between rounds, and the POWER bar grows as the arcade's. The user allowed this change to the
+  HUD.
+- **The order, one step at a time:**
+  1. SHOT1;
+  2. BM2, then the robots switched on (RBV 1);
+  3. THUG1;
+  4. UX1a: map 3's flights behind, map 4's magnets and chain on, with the pace measured;
+  5. UX1b: the energy carried, the POWER bar, the ending's line and colours, the name;
+  6. the integration gate and test127;
+  7. then map 5's flame (RDF1's design), maps 6-7, and the speed stage.
