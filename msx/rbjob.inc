@@ -84,6 +84,9 @@ RJ_SC:     equ 11
         error "msx/rbjob.inc: msx/equ.inc's BU_ names (BM3b, msx/far27.asm's bursts) differ from the drawer's RAM"
         endif
         include "rbfight.inc"   ; (F10f4c) FAR26's copies of this RAM
+        if (BF_X != DW_X) | (BF_X+2*DBM_N > RJ_AGE+SB_N) | (BF_PG != BU_P) | (BF_PJ != BU_H) | (BF_Y+DBM_N > RF_A) | (rf_xb < RF_A_END) | (rf_xb+4*DBM_N > tc_slot+384)
+        error "msx/rbjob.inc: the bursts' fight RAM (BM3d, msx/rbfight.inc) meets the robots'"
+        endif
         if (RF_N != RB_N) | (RF_BLK != RB_BLK) | (RF_ON != RB_ON) | (RF_TK != RB_TK) | (RF_SBD != SB_D) | (RF_OFF != RJ_OFF) | (RF_AMX != RJ_AMX) | (RF_AH != RJ_AH)
         error "msx/rbjob.inc: msx/rbfight.inc differs from the robots' RAM"
         endif

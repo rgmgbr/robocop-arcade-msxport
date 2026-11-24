@@ -5,6 +5,7 @@
 ; msx/boss5.asm and msx/sprinit_far.asm (the clears). Nothing here
 ; maps A000h nor reads B800h-BFFFh (the MSX Pico+ rule).
         include "main_labels.inc"
+        include "rbfight.inc"   ; (BM3d) the fight's RAM
         org FAR_AT
 j_dbm_new27:  jp dbm_new       ; (msx/far23.asm o1c_open, the working block's robot) robot_bomb and sound $14
 j_dbm_upd27:  jp dbm_upd       ; (msx/bullets.asm eb_update) every live bomb's tick (map 5)
@@ -16,6 +17,11 @@ j_bu_fill27:  jp bu_fill       ; (BM3b; dls_rf) a burst's item: a tile cell unde
 j_bu_pc27:    jp bu_pc         ; (BM3b; dls_pc) the bursts meeting an item, after the robots
 j_bu_rec27:   jp bu_rec        ; (BM3b; dl_end) the list's bursts recorded drawn
 j_bu_hold27:  jp bu_hold       ; (BM3b; rj_hold) the strip's slots held, none drawn
+j_bf_want27:  jp bf_want       ; (BM3d; msx/boss5.asm b5_want) the bursts' poses for the fight's job
+j_bf_uni27:   jp bf_uni        ; (BM3d; msx/b5rob.inc rf_uni) their unions
+j_bf_draw27:  jp bf_draw       ; (BM3d; 6) a pose onto the hidden page
+j_bf_flip27:  jp bf_flip       ; (BM3d; bf3, rf_go) a page's poses the job's
+j_bf_hand27:  jp bf_hand       ; (BM3d; rf_hand) the hand-over
 
 ; --- (BM1) the dome robots' bomb, the arcade's projectile type 4 (REA: robot_bomb $12598, bomb_tick $12886,
 ; bomb_fly $1293A, bomb_explode $129EA, proj_hit_robo $5B78; its model is tools/bomb1c.py, exact on walk1). It lives
@@ -1020,6 +1026,464 @@ bul1:
         call map8
         pop de
         pop bc
+        ret
+; --- (BM3d) the bursts in the fight: from the set-up's last step on, $2D's page-flip job (msx/b5rob.inc) draws them as
+; it draws the dome robots (build/archive/m2/f10/bm3d.md). Burst k's records: its anchor (BF_X: page x, word; BF_Y: page
+; line), its pose on each page (BF_PG = BU_P: page 0's in the low nibble, page 1's in the high; 0 none) and the job's
+; (BF_PJ = BU_H). Its union (rf_xb: its boxes on both pages and the job's, sides even, view lines) joins the robots':
+; restored from the tiles (rf_rest), outside vf_sync (rf_vsr), item D's repair (x_rf_dfix), $2D's leave-out rule (rf_d2q).
+; The job draws each pose after the robots' strips (6: LMMM TIMP from the strip, bu_tab's x, width, lines). $2D's
+; homes take the strip's walk place (page 2's lines 670-765 hold its bodies), so the first bf_want after the hand-over
+; loads it into the tile cache's rows 2-3 (BF_VY, slots BF_S0: held). A new burst in a slot whose last one is still on a
+; page waits until the job has taken that one off both pages (the pages' records keep one anchor a burst).
+bf_hlc:                         ; HL += C (A spent)
+        ld a,l
+        add a,c
+        ld l,a
+        ret nc
+        inc h
+        ret
+bf_xp:                          ; C = a burst: HL -> its anchor's page x (A spent)
+        ld a,c
+        add a,a
+        add a,BF_X&255
+        ld l,a
+        ld a,0
+        adc a,BF_X>>8
+        ld h,a
+        ret
+bf_want:                        ; (b5_want) each burst's pose for the job (BF_PJ): NZ when one differs from the page
+        ld a,(BU_LD)            ; shown's (the first call after the hand-over loads the strip first)
+        or a
+        call z,bf_load
+        ld bc,0                 ; B: the poses that differ, C: the burst
+bfw1:
+        push bc
+        call bfw_k
+        pop bc
+        ld e,a
+        ld hl,BF_PJ
+        call bf_hlc
+        ld (hl),e
+        ld hl,BF_PG
+        call bf_hlc
+        ld a,(d_page)
+        or a
+        ld a,(hl)
+        jr z,bfw2
+        rrca
+        rrca
+        rrca
+        rrca
+bfw2:
+        and 15
+        cp e
+        jr z,bfw3
+        inc b
+bfw3:
+        inc c
+        ld a,c
+        cp DBM_N
+        jr c,bfw1
+        ld a,b
+        or a
+        ret
+bfw_k:                          ; A = burst C's pose for the job, 0 none: live in its burst (bu_want's pose), its line on
+        ld a,c                  ; the page, its anchor the pages' (else it waits for them to have the old one off; C kept)
+        call bu_slot
+        ld a,(ix+0)
+        cp DBM_T
+        jr nz,bfk_n
+        bit 7,(ix+11)
+        jr z,bfk_n
+        ld a,(ix+7)
+        dec a
+        jr nz,bfk_n
+        ld a,(ix+10)
+        srl a
+        srl a
+        add a,2
+        cp 8
+        jr nc,bfk_n
+        ld b,a                  ; B = its pose
+        ld l,(ix+3)
+        ld h,(ix+4)
+        ld de,-RF_CAMX
+        add hl,de
+        push hl
+        pop iy                  ; IY = its anchor's page x, E its page line
+        ld e,(ix+6)
+        ld hl,BF_PG
+        call bf_hlc
+        ld d,(hl)               ; D = its poses on the pages
+        ld hl,BF_Y
+        call bf_hlc
+        ld a,d
+        or a
+        jr z,bfk_t              ; (on neither page: this anchor taken)
+        ld a,(hl)
+        cp e
+        jr nz,bfk_n
+        call bf_xp
+        push iy
+        pop de
+        ld a,(hl)
+        cp e
+        jr nz,bfk_n
+        inc hl
+        ld a,(hl)
+        cp d
+        jr nz,bfk_n
+        ld a,b
+        ret
+bfk_t:
+        ld (hl),e
+        call bf_xp
+        push iy
+        pop de
+        ld (hl),e
+        inc hl
+        ld (hl),d
+        ld a,b
+        ret
+bfk_n:
+        xor a
+        ret
+bf_load:                        ; the strip into the fight's place: its slots held, their tiles forgotten (bu_hold's), the
+        ld a,1                  ; VDP idle, then bu_load's lines at BF_VY
+        ld (BU_LD),a
+        ld c,BF_S0
+        ld b,16
+        call buh1
+        call vdp_wait
+        ld a,(sh_8)
+        push af
+        ld a,BMB_BANK
+        call map8
+        ld de,08000h+BB_STRIP
+        ld hl,(BF_VY*128)&03FFFh
+        ld b,BB_SH
+bfl1:
+        push bc
+        push hl
+        ld a,(BF_VY*128)>>14
+        call vram_ati
+        ex de,hl
+        ld bc,(BB_SW/2)*256+VDP_DATA
+        otir
+        ex de,hl
+        pop hl
+        ld bc,128
+        add hl,bc
+        pop bc
+        djnz bfl1
+        pop af
+        jp map8
+bf_box:                         ; A = a pose 2-7, C = a burst: its box at its anchor, cut to the page and the view: B, C
+        push ix                 ; its first and last page x, D, E its first and last page line, H, L the cuts (left,
+        sub 2                   ; top), A its x in the strip; C (the flag): none of it there (IX, IY kept)
+        ld b,a
+        add a,a
+        add a,a
+        add a,b
+        add a,bu_tab&255
+        ld l,a
+        ld a,0
+        adc a,bu_tab>>8
+        ld h,a
+        push hl
+        pop ix                  ; IX -> its row: x in the strip, width, lines, anchor x, y
+        ld hl,BF_Y              ; its lines: top t = the anchor's line - anchor y (-15 on), last b = t + lines - 1
+        call bf_hlc
+        ld l,(hl)
+        ld h,0
+        ld e,(ix+4)
+        ld d,h
+        or a
+        sbc hl,de
+        push hl
+        ld e,(ix+2)
+        dec e
+        add hl,de
+        ld de,VIEW_Y
+        or a
+        sbc hl,de
+        jp m,bfb_n1             ; (b above the view: none)
+        ld de,PLAY_H
+        or a
+        sbc hl,de
+        ld e,VIEW_Y+PLAY_H-1    ; E = its last line: min(b, the view's last)
+        jr nc,bfb1
+        ld a,l
+        add a,VIEW_Y+PLAY_H
+        ld e,a
+bfb1:
+        pop hl                  ; t: its first line max(t, VIEW_Y), the top cut; none when t is past the view
+        ld a,h
+        or a
+        jr nz,bfb2
+        ld a,l
+        cp VIEW_Y+PLAY_H
+        jr nc,bfb_n
+        cp VIEW_Y
+        jr c,bfb2
+        ld d,a
+        ld l,0
+        jr bfb3
+bfb2:
+        ld a,VIEW_Y
+        sub l
+        ld l,a
+        ld d,VIEW_Y
+bfb3:
+        push de
+        push hl
+        call bf_xp              ; its x: left = the anchor's x - anchor x, right = left + width - 1
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        ld e,(ix+3)
+        ld d,0
+        or a
+        sbc hl,de
+        push hl
+        ld e,(ix+1)
+        dec e
+        add hl,de
+        bit 7,h
+        jr nz,bfb_n3            ; (right left of the page: none)
+        ld c,255
+        ld a,h
+        or a
+        jr nz,bfb4
+        ld c,l                  ; C = its last x: min(right, 255)
+bfb4:
+        pop hl                  ; left: its first x max(left, 0), the left cut; none when past the page
+        ld b,0
+        ld a,h
+        or a
+        jr z,bfb5
+        bit 7,h
+        jr z,bfb_n2
+        ld a,l
+        neg
+        jr bfb6
+bfb5:
+        ld b,l
+        xor a
+bfb6:
+        pop hl
+        ld h,a                  ; H = the left cut, L = the top cut
+        pop de
+        ld a,(ix+0)
+        pop ix
+        or a
+        ret
+bfb_n3:
+        pop hl
+bfb_n2:
+        pop hl
+        pop de
+        jr bfb_n
+bfb_n1:
+        pop hl
+bfb_n:
+        pop ix
+        scf
+        ret
+bf_uni:                         ; (rf_uni) each burst's union into rf_xb: its boxes on both pages and the job's, sides even,
+        ld c,0                  ; view lines (x0 FFh: none)
+bfu1:
+        ld a,c
+        add a,a
+        add a,a
+        add a,rf_xb&255
+        ld l,a
+        ld a,0
+        adc a,rf_xb>>8
+        ld h,a
+        push hl
+        pop iy
+        ld (iy+0),0FFh
+        ld (iy+1),0
+        ld (iy+2),0FFh
+        ld (iy+3),0
+        ld hl,BF_PG
+        call bf_hlc
+        ld a,(hl)
+        push af
+        and 15
+        call nz,bfu_add
+        pop af
+        rrca
+        rrca
+        rrca
+        rrca
+        and 15
+        call nz,bfu_add
+        ld hl,BF_PJ
+        call bf_hlc
+        ld a,(hl)
+        or a
+        call nz,bfu_add
+        ld a,(iy+0)
+        cp 0FFh
+        jr z,bfu2
+        and 0FEh
+        ld (iy+0),a
+        ld a,(iy+1)
+        or 1
+        ld (iy+1),a
+        ld a,(iy+2)
+        sub VIEW_Y
+        ld (iy+2),a
+        ld a,(iy+3)
+        sub VIEW_Y
+        ld (iy+3),a
+bfu2:
+        inc c
+        ld a,c
+        cp DBM_N
+        jr c,bfu1
+        ret
+bfu_add:                        ; A = a pose, C = the burst: its box into IY's union (page lines; C kept)
+        push bc
+        call bf_box
+        jr c,bfa9
+        ld a,b
+        and 0FEh                ; (even: a box at x 255 alone is not 'none')
+        cp (iy+0)
+        jr nc,bfa1
+        ld (iy+0),a
+bfa1:
+        ld a,c
+        cp (iy+1)
+        jr c,bfa2
+        ld (iy+1),a
+bfa2:
+        ld a,d
+        cp (iy+2)
+        jr nc,bfa3
+        ld (iy+2),a
+bfa3:
+        ld a,e
+        cp (iy+3)
+        jr c,bfa9
+        ld (iy+3),a
+bfa9:
+        pop bc
+        ret
+bf_draw:                        ; (6) the job's next burst (rf_jr) onto the hidden page: NZ with cmd_p set (LMMM TIMP from
+        ld a,(rf_jr)            ; the strip; the caller issues it), Z when none is left
+        cp DBM_N
+        jr nc,bfd_z
+        ld c,a
+        inc a
+        ld (rf_jr),a
+        ld hl,BF_PJ
+        call bf_hlc
+        ld a,(hl)
+        or a
+        jr z,bf_draw
+        call bf_box
+        jr c,bf_draw
+        add a,h
+        ld (cmd_p),a            ; SX: its x in the strip + the left cut
+        ld a,l
+        add a,BF_VY&255
+        ld (cmd_p+2),a          ; SY: the strip's line + the top cut (page 2)
+        ld a,BF_VY>>8
+        ld (cmd_p+3),a
+        ld a,b
+        ld (cmd_p+4),a
+        ld a,c
+        sub b
+        inc a
+        ld (cmd_p+8),a
+        ld a,d
+        ld (cmd_p+6),a
+        ld a,e
+        sub d
+        inc a
+        ld (cmd_p+10),a
+        ld a,(d_page)
+        xor 1
+        ld (cmd_p+7),a          ; the hidden page
+        or 1
+        ret
+bfd_z:
+        xor a
+        ret
+bf_flip:                        ; (bf3's rf_flip; rf_go, none in view) C = a page: its bursts' poses the job's
+        ld hl,BF_PG
+        ld de,BF_PJ
+        ld b,DBM_N
+bff1:
+        ld a,(de)
+        dec c
+        inc c
+        jr z,bff2
+        rlca
+        rlca
+        rlca
+        rlca
+        xor (hl)
+        and 0F0h
+        xor (hl)
+        jr bff3
+bff2:
+        xor (hl)
+        and 0Fh
+        xor (hl)
+bff3:
+        ld (hl),a
+        inc hl
+        inc de
+        djnz bff1
+        ret
+bf_hand:                        ; (22, the set-up's last step: msx/b5rob.inc rf_hand) the walk's bursts drawn (BU_P's low
+        push ix                 ; nibble, at their slots' x and y) both pages' poses, none the job's; the strip to be
+        xor a                   ; loaded again (bf_want)
+        ld (BU_LD),a
+        ld c,a
+bfh1:
+        ld hl,BF_PJ
+        call bf_hlc
+        ld (hl),0
+        ld hl,BF_PG
+        call bf_hlc
+        ld a,(hl)
+        and 15
+        ld b,a
+        rlca
+        rlca
+        rlca
+        rlca
+        or b
+        ld (hl),a
+        jr z,bfh2
+        ld a,c
+        call bu_slot
+        ld l,(ix+3)
+        ld h,(ix+4)
+        ld de,-RF_CAMX
+        add hl,de
+        ex de,hl
+        call bf_xp
+        ld (hl),e
+        inc hl
+        ld (hl),d
+        ld hl,BF_Y
+        call bf_hlc
+        ld a,(ix+6)
+        ld (hl),a
+bfh2:
+        inc c
+        ld a,c
+        cp DBM_N
+        jr c,bfh1
+        pop ix
         ret
 bu_tab:                         ; tools/msxbomb.py's burst table (poses 2-7: x in the strip, width, lines, anchor x, y)
         db BB_X2,BB_W2,BB_H2,BB_AX2,BB_AY2
