@@ -7797,3 +7797,27 @@ main is 722a599. The report is build/archive/m2/f10/bm3.md.
   2. BM3b, the burst, then RBV 1;
   3. THUG1, UX1a, UX1b;
   4. INT12 and test128.
+
+### INT11 merged; test127 SENT (2026-11-24)
+main is 4d830ea. The report is build/archive/m2/int/int11.md.
+- **test127, sent to the user** (build/msx/ROBOCOP_ARCADE_test127*.ROM and .txt):
+  - ROBOCOP_ARCADE_test127.ROM: 6523d69b9fc70c5fdf66adf59a4c00fa0f1632e2754ef2ebdc5477dbf9a91211;
+  - ROBOCOP_ARCADE_test127_cheat.ROM: fea25b3af257a44cc7171764c91f26bb37833edd972389301807e2c95dd68580.
+  - It brings the side shot A, map 5's troopers one at a time, the rifle sniper, the flamethrowers' logic, and RD5b's
+    and F10c4b's fixes. The robots stay off.
+- **The gate against ref_int10:** 21 PASS, 6 FAIL and 3 PARTED, every FAIL explained (V).
+  - Every picture is exact, and the front matches byte for byte.
+  - Map 5 differs from tick 2, where the trooper appears, and runs 10-19 % slower: the troopers' cost.
+  - The rows of maps 1-3 move because the timed walks take other courses. BM3's ROM from before SHOT2 fails the same
+    way.
+- **The new reference** is tools/gate/ref_int11_omsx22.tsv.
+- **Fresh boots (V):** the title and the attract are test126's byte for byte, and map 1's 52 of 52 pictures are exact.
+  The cheat build runs.
+- **The room:** the fixed code is 16,068 B, and 27 banks are free.
+- **The spend:** 3.1 W.
+- **Next, for test128:**
+  1. BM3b, the burst, then RBV 1;
+  2. THUG1;
+  3. UX1a;
+  4. UX1b;
+  5. INT12.
