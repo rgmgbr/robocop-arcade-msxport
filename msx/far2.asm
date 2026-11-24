@@ -237,9 +237,9 @@ fgn1:
         or a
         jr z,fg_next
         ld a,2                  ; (the front's mode 2: the next round)
-fgn_go:                         ; (not yet, the user's answer awaited: the arcade also carries the energy and
-        push af                 ; the maximum here, $3BF8 $FFB242/3 -> $FFB219/A, and the POWER bar grows with
-        ld hl,score             ; the maximum: two more st_carry bytes, docs/dossiers/F9F13_bonus2_ending.md)
+fgn_go:                         ; (the arcade also carries the energy and
+        push af                 ; the maximum here, $3BF8 $FFB242/3 -> $FFB219/A: UX1b, x_rs_clr keeps
+        ld hl,score             ; r_energy and r_emax in the front's modes 2-3)
         ld de,st_carry
         ld bc,4
         ldir
@@ -914,11 +914,20 @@ cs_px:  ld a,c
 ; own bytes are zeroed too, so the return address is taken off it first and jumped to at the end.
 x_rs_clr:
         pop ix
+        exx                     ; (UX1b) C' the energy, B' its maximum: 0 (a new game: msx/gameinit_far.asm
+        ld bc,0                 ; robo_init fills both, the arcade's $3872 in $3834), kept below in the
+        exx                     ; front's modes 2-4
         ld hl,0C000h            ; (the Hotbit's HUD showed STAGE CLEAR from a stray ED_PH, hud_init
         ld de,0C001h            ; running before its clear; on C-BIOS test43's pump ran a stray
         ld bc,0F37Fh-0C000h     ; motorcycle job): no state is ever read unset
         cp 4                    ; (the front's mode 2, A 4-5: the next round; all but st_carry, the
         jr c,xr_clr             ; score, lives and round it carries: msx/far2.asm x_flow_go)
+        exx                     ; (UX1b) and the energy and maximum: the arcade's round_carry $3BF8 saves
+        ld hl,r_energy          ; $FFB242/3 at a round's end, $3A84-$3A96 and $9DDC/$9DE6 reload them (mode 4,
+        ld c,(hl)               ; F13b's entry: msx/far15.asm clears r_emax with st_carry)
+        ld hl,r_emax
+        ld b,(hl)
+        exx
         ld bc,st_carry-0C000h-1
         ld (hl),0
         ldir
@@ -928,6 +937,12 @@ x_rs_clr:
 xr_clr:
         ld (hl),0
         ldir
+        exx                     ; (UX1b) the energy and maximum back
+        ld hl,r_energy
+        ld (hl),c
+        ld hl,r_emax
+        ld (hl),b
+        exx
         ld b,a
         and 1
         ld (cpu_r8),a

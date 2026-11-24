@@ -142,6 +142,29 @@ boss_key:                       ; a test build: key 4 shows ENEMY (a boss of 64 
         ret
         endif
 
+hud_lay:                        ; (UX1b) A = the POWER bar's cells: r_emax / 8 (hud_power $1FF2), 1-10 (the
+        ld a,(r_emax)           ; strip has room for 10: tools/msxhud.py runtime_layout); only A and F change
+        rrca
+        rrca
+        rrca
+        and 1Fh
+        jr nz,hly1
+        inc a
+hly1:
+        cp 11
+        ret c
+        ld a,10
+        ret
+
+hud_gapx:                       ; (UX1b) A = the blank cell before the time's digits (the V9958's shift,
+        call hud_lay            ; hud_cell): 8 + the bar's cells while TIME's label shows (6 cells at most),
+        cp 7                    ; 4 + them after; only A and F change
+        jr nc,hgx1
+        add a,4
+hgx1:
+        add a,4
+        ret
+
 hud_row:                        ; h_row from the latched values, as the arcade prints them
         ld hl,h_row
         ld b,32
@@ -165,8 +188,9 @@ hr1:
         jr nc,hr2
         ld c,HC_BR_0
 hr2:
-        ld b,HUD_BAR_N          ; (not yet, the user's answer awaited: the arcade's bar is the maximum's length,
-hr3:                            ; 40 -> 60 -> 80 after perfect bonus rounds, msx/far9.asm bn_init)
+        call hud_lay            ; (UX1b) the maximum's length, as the arcade's (hud_power $1FF2: max / 8 cells,
+        ld b,a                  ; 40 -> 60 -> 80 after perfect bonus rounds)
+hr3:
         ld a,d
         cp 8
         jr c,hr4
@@ -200,7 +224,12 @@ hr7:
         ld bc,HC_TRL_0*256+HC_TR_0
         ld e,HC_TR_COL
 hr8:
-        ld hl,h_row+HUD_TIME_X
+        call hud_lay            ; (UX1b) TIME a cell after the bar while the bar has 6 cells at most; from 7 its
+        cp 7                    ; label gives way and the digits follow the gap (hud_gapx)
+        jr nc,hr8b
+        add a,5
+        ld hl,h_row             ; (h_row at a page's start: L the column)
+        ld l,a
         ld a,b
         ld (hl),a
         inc hl
@@ -209,7 +238,11 @@ hr8:
         inc hl
         inc a
         ld (hl),a
-        ld hl,h_row+HUD_TDIG_X  ; M:SS
+hr8b:
+        call hud_gapx           ; M:SS after the gap
+        inc a
+        ld hl,h_row
+        ld l,a
         ld a,(h_tmin)
         and 0Fh
         add a,c
@@ -350,10 +383,10 @@ hud_cell:                       ; A = a cell, E = its column: its 8 lines of 4 b
         ld a,(is9958)           ; the play field's (R#25 MSK): the cells left of HUD_GAP_X (the blank
         or a                    ; before the time's digits) a column right, the gap's own not drawn
         jr z,hcg1               ; (test67's strip stood 8 px left of the picture)
-        ld a,e
-        cp HUD_GAP_X
+        call hud_gapx           ; (UX1b: the gap moves with the bar)
+        cp e
         ret z
-        jr nc,hcg1
+        jr c,hcg1
         inc e
 hcg1:
         ld h,0

@@ -610,6 +610,7 @@ q15_bcl3:
         inc hl
         djnz q15_bcl3
         xor a
+        ld (r_emax),a           ; (UX1b) and the energy's maximum carried (msx/far2.asm x_rs_clr)
         ld (front_mode),a
         ld a,FAR3_BANK
         jp mapa

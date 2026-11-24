@@ -32,7 +32,8 @@ and 3290; the skyline strip), ending.txt (the palette, the colour shifts, the cr
 kept out of git with build/, credits.txt (the decoded rows). With --rom DIR, the ROM's data (msx/far13.asm):
 DIR/ending.bin (blob END: the strip's two 256 x 128 halves, then the car and the glyph atlas, 144 x 160, 72 bytes
 a line) and DIR/ending_tab.inc (the palette, the copies' slabs, the credits' rows). --portline "A|B" types up to
-three rows of 12 characters of the port's own after the arcade's credits (off by default: the user's call).
+eight rows of 12 characters of the port's own after the arcade's credits, every other row ("" a blank one;
+the Makefile's ENDING_PORTLINE: the fan-port line and the port's author, the user's choice of 2026-11-24).
 
 usage: msxending.py <set.zip> <maincpu.bin> <pal.bin> <palx.bin> <ending snap dir> <out dir> [--rom DIR]
        [--portline TEXT]
@@ -322,13 +323,16 @@ def main(argv):
     rep.append(f"credits ({len(rows)} rows, {sum(1 for t, _ in rows if t)} with text) against MAME's snapshots of "
                f"states 4-5: {exact} of {tried} exact (s = (f - 1119) / 2 - 192){'; differing: ' + str(bad) if bad else ''}")
     # the port's line: up to three rows after the arcade's last name, before THE END (off by default)
-    port_rows = [r for r in portline.split("|") if r][:3] if portline else []
+    port_rows = portline.split("|")[:8] if portline else []     # (UX1b: "" a blank row between two groups)
     enc = lambda ch: (0x90 + ord(ch) - 97) if "a" <= ch <= "z" else ord(ch)
     if port_rows:
         end_row = next(i for i, (t, _) in enumerate(text) if t.strip() == "THE")
         last = max(i for i, (t, _) in enumerate(rows) if t and i < end_row)
         at = last + 1 + max(1, (end_row - last - 1 - 2 * len(port_rows) + 1) // 2)
+        assert at + 2 * len(port_rows) - 2 < end_row, "the port's line reaches THE END"
         for k, r in enumerate(port_rows):
+            if not r.strip():
+                continue
             r = r[:CW].center(CW)
             assert not rows[at + 2 * k][0], "the port's line over a credit"
             rows[at + 2 * k] = ("".join(chr(enc(ch)) for ch in r), 0)

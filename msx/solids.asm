@@ -462,8 +462,8 @@ sd_pick:                        ; IX -> a pickup (C its index): his body on it, 
         jr z,spk_time
         ld (hl),0               ; taken (solid_pickup $1A450): its points, sound $0D, then by its type: 0 and
         ld a,00Dh               ; 1 weapons 1 and 2 with 30 rounds, 5 weapon 3 with 15 (F7a); 2 energy + 10
-        call sfx                ; and 3 full, to the maximum (the port's: ENERGY); 4 the maximum + 8 (the
-        ld a,(ix+SO_TYPE)       ; port's maximum is fixed: its points only)
+        call sfx                ; and 3 full, to the maximum (r_emax, UX1b); 4 the maximum + 8 (no clamp),
+        ld a,(ix+SO_TYPE)       ; the POWER bar longer
         cp 2
         jr c,spk_w
         cp 5
@@ -471,15 +471,36 @@ sd_pick:                        ; IX -> a pickup (C its index): his body on it, 
         ld hl,r_energy
         sub 3
         jr c,spk_e10
-        jr nz,spk_p             ; (4)
-        ld (hl),ENERGY          ; (3)
+        jr nz,spk_max           ; (4)
+        ld a,(r_emax)           ; (3)
+        ld (hl),a
+        jr spk_p
+spk_max:
+        ld hl,r_emax            ; (4) the maximum + 8 ($1A450: no clamp); the strip made again and drawn whole
+        ld a,(hl)               ; (the bar's length and the time's place change: msx/hud.asm hud_lay)
+        add a,8
+        ld (hl),a
+        push bc
+        ld hl,h_shown
+        ld b,32
+spk_m1:
+        ld (hl),0FFh
+        inc hl
+        djnz spk_m1
+        pop bc
+        ld a,0FFh
+        ld (h_e),a
         jr spk_p
 spk_e10:
         ld a,(hl)
         add a,10
-        cp ENERGY+1
-        jr c,spk_e1
-        ld a,ENERGY
+        push hl
+        ld hl,r_emax
+        cp (hl)
+        jr c,spk_e0
+        ld a,(hl)
+spk_e0:
+        pop hl
 spk_e1:
         ld (hl),a
         jr spk_p
