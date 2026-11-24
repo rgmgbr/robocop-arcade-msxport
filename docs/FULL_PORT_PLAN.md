@@ -7198,3 +7198,21 @@ main is c5a5e66. The report is build/archive/m2/f10/f10f2.md.
 - **The room:** FAR5 +17 B (280 free), FAR6 +54 B (195 free), FAR23 +775 B.
 - **The spend:** 2.4 W.
 - **Next:** F10f3 (Sonnet): the pictures, checkframe's model, the edge and the energy.
+
+### F10f3 merged: the dome robots' pictures, the edge, the energy (2026-11-23)
+main is 682ad20. The report is build/archive/m2/f10/f10f3.md.
+- **The edge at x 1777 is fixed (V):**
+  - the arcade's ground map has a 7th block of street at x 1792-2047, past the picture's end;
+  - the robots' probe now folds that x to block 01's cells (FAR23, +7 B, RBV only);
+  - m5j's trace has 0 faults, and the two early turns are gone.
+- **The energy:** 12 is Hard, the Makefile's DIFF default. The other types take the same rule, so there is no
+  difference (V).
+- **The pictures (V):**
+  - tools/msxrobot.py (`make m27robot`) makes 13 pictures in 28 slabs of 16 lines;
+  - they form the blob RB5, one bank, which goes into the ROM only with RBV=1;
+  - on map 5 they fill page 0 lines 0-31 and page 1 lines 0-31;
+  - their colours are pixel for pixel the preview's, so there is no new preview;
+  - maps 6 and 7 give byte-identical blobs.
+- **checkframe's model** of the robots is in, with tests/test_robot.py. It stays idle until F10f4 sets RB_DRAW.
+- **The spend:** 1.65 W, run on Sonnet.
+- **Next:** F10f4, the drawing job.
