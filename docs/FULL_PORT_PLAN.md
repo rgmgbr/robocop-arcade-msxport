@@ -7270,3 +7270,28 @@ main is b8343dd. The report is build/archive/m2/f10/f10f4b.md.
   1. F10f4c: the robots in the page-flip job for the fight;
   2. F10f4d: the robots' own job channel for the walk. Maps 6-7 need it too, and so does the parked flame drawer;
   3. F10f5: the bombs, then RBV 1.
+
+### F10f4c merged, unfinished: the dome robots drawn by $2D's page-flip job in the fight (2026-11-24)
+main is c7f52aa. The report is build/archive/m2/f10/f10f4c.md.
+- **How it works (RBV=1 only):**
+  - the slab job hands the robots over at the set-up's last step (22);
+  - from then on, $2D's page-flip job draws them;
+  - their boxes are restored from the tiles, which closes the band's gap;
+  - their strips come from two homes in the free shelves, uploaded by the CPU from a new blob, RBF (7,680 B, one bank);
+  - checkframe's robot model reads the page records.
+- **Scores (V):**
+  - b5x: 55 of 55 on both machines, $2D included;
+  - m5j after the hand-over: 120 of 125 on the HB-F1XDJ, 0 of 66 on the Expert;
+  - every Expert failure is page line 223, the band's last line, at x 128-255. It depends on timing: the first run
+    showed it on the HB-F1XDJ instead. The cause is not found;
+  - sprlines PASS.
+- **The latency:** a move shows at the next flip, and flips come 2-5 ticks after their job starts, as $2D's own pictures
+  do (V).
+- **Open:**
+  - the robots' pictures stand still through the fight's set-up, about 2.4 s;
+  - RBV 1 reaches the boss 5-6 s later than main;
+  - the fight's pace on the Expert is 90.3 ms a tick, against main's 77.5;
+  - FAR26 has 58 B left, FAR23 about 550 B.
+- **The spend:** 3.9 W. The robots so far: 15.7 W.
+- **Next:** F10f4c2, for the band's line 223, the HB-F1XDJ's 5 pictures, the set-up's still pictures and cheap pace
+  gains. Then F10f4d, the walk.
