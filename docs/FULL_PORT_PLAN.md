@@ -7597,3 +7597,18 @@ main is ac084ce. The report is build/archive/m2/f10/rd5c.md.
   - the bombs need a look decision first: a sprite costs no VDP job, which matters in the fight, where 19 of walk1's 22
     bombs fly. A preview goes to the user;
   - meanwhile, the parked flame as an actor of the robots' drawer.
+
+### BOMB1: the robots' bomb previewed as sprites and as VDP pictures; the user's choice pending (2026-11-24)
+The report is build/archive/m2/look/bomb1.md. The tool is merged (908606b, tools/bomb1_preview.py). The preview went to
+the user as build/msx/ROBOCOP_ARCADE_robot_bomb_preview_v1.png.
+- **The flight's ball:** as 2 sprites with OR it looks as good as the VDP's picture (dE 20/16 against 18/16).
+- **The burst does not work as sprites:**
+  - at full size with OR it needs 6 sprites a line, so none fits beside RoboCop;
+  - with 1 layer it turns into flat bands;
+  - at 2/3, 1 burst fits beside his 4 sprites with OR, or 2 with one layer.
+- **The VDP burst** takes 3.3 KB for all 8 pictures.
+- **The question put to the user:**
+  - the ball as sprites and the burst by the VDP (the agent's pick);
+  - everything by the VDP;
+  - or everything as sprites at 2/3, giving way to RoboCop.
+- **The spend:** 0.9 W, run on Sonnet.
