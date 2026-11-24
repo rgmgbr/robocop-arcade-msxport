@@ -88,7 +88,7 @@ for one meter reading a day to recalibrate.
   which lane you hold. Call `msx_local_shutdown`, then `release LABEL --lane <a|b>`.
 
 ## 4. Where things stand
-- **main:** 52d7159 or later (map 5's boss, troopers, rifle sniper and the flame's converter merged; the dome robots' work behind RBV 0). The last test build sent is test126 (badcb24b…; notes in
+- **main:** 908606b or later (map 5's boss, troopers, rifle sniper and the flame's converter merged; the dome robots behind RBV 0, exact with RBV 1 on three machines; the page-flip sync list moved off the tile cache, RD5b). The last test build sent is test126 (badcb24b…; notes in
   build/msx/ROBOCOP_ARCADE_test126.txt).
 - **Merged:**
   - maps 1-4, with map 4's presses, crate and rollers;
@@ -131,11 +131,15 @@ for one meter reading a day to recalibrate.
      - the pictures (RB5, RBF);
      - the slab job for the walk;
      - in the fight, the robots drawn by $2D's page-flip job.
+   - **Done since:**
+     - the clean-window drawer for the walk (RD1-RD3b);
+     - the fight's fixes (RD5a-RD5c);
+     - with RBV 1, every picture exact on the Expert, the HB-F1XDJ and the turbo R.
    - **Open:**
-     - the fight: a tile-load fix inside the pump is unproven (an HB-F1XDJ run stopped), the set-up freezes the robots
-       for about 1.75 s, and 5 HB-F1XDJ pictures are wrong;
-     - the walk: the slab job is late by up to 9 ticks. F10f4d gives the robots a job channel of their own;
-     - the bombs (F10f5), then RBV 1.
+     - the bombs: the user chooses the look first (BOMB1's preview);
+     - the MSX2's pace with robots (Expert 169 against 77 ms a tick) waits for the speed stage;
+     - in the fight, the robots follow $2D's flip cadence.
+   - **Then:** RBV 1, and a test build.
    - See FULL_PORT_PLAN's F10f entries.
 3. **M6a5,** then map 6's other types (M6b), behind M6_ON until map 6 is whole.
 4. **LOOK1:** previews for the side shot and the chainsaw thug, then the user's choice, then the fix.
