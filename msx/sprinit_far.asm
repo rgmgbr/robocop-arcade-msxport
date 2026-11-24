@@ -93,6 +93,15 @@ si_eb:
         ld (hl),a
         inc hl
         djnz si_eb
+        if RBV
+        push bc                 ; (BM1b) nor bombs (msx/far27.asm dbm_clr: map 5's own slots)
+        push de
+        ld a,FAR27_BANK
+        ld hl,dbm_clr27
+        call fx_far
+        pop de
+        pop bc
+        endif
         ld hl,0
         ld (cut_mask),hl
         xor a

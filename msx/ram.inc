@@ -1045,4 +1045,22 @@ cr_jk:     equ cr_sh+4         ; the stack whose cells are being redrawn + 1 (0:
         endif
 HIDE_Y:    equ VIEW_Y+216      ; (maps 1 and 5's hide_y) a sprite wholly off the screen: display line y + 1 - R#23 = 217, under
                                ; the 212 lines (and 216 after the y 216 rule's move, still under them)
-
+; (BM1b) the dome robots' bombs' own slots (msx/far27.asm; RBV 1, map 5 only), DBM_N of DBM_LEN bytes (eb_tab's layout
+; +0-+11: msx/far27.asm's header), listed in FAR27's dbm_sl. BM1 had them in eb_tab, whose 6 slots the troopers' shots
+; share: 8 of 26 openings fired no bomb. The arcade's map 5 has up to 4 bombs at once (its 30 projectile slots never ran
+; out in walk1), so 4 slots never drop one there. Map 5's free places (no label in them; the clears and dbm_upd act on
+; map 5 only, and a slot lives only while its +0 is DBM_T, so another map's bytes there are never taken for a bomb):
+; - DBM_S0, DBM_S1: E4E0h-E4FFh, after eb_tab's EB_N slots, before bcnt;
+; - DBM_S2: D270h-D27Bh, the tile cache's slots of tiles 368-379 (map 5 has 331), from RF_A_END (msx/rbfight.inc:
+;   tc_slot + 368) to B5J (msx/boss5.asm: tc_slot + 384);
+; - DBM_S3: CBF2h-CBFDh, after the flip list (VF_DL, CBD1h-CBF0h), before BITREV.
+; Maps 6-7 (up to 8 robots) take their slots with their robots' RAM (still to be found): DBM_N is per map.
+DBM_N:     equ 4
+DBM_LEN:   equ 12
+DBM_S0:    equ eb_tab+EB_N*EB_LEN
+DBM_S1:    equ DBM_S0+16
+DBM_S2:    equ tc_slot+368
+DBM_S3:    equ VF_DL+4*VF_DN+1
+        if (DBM_S1+DBM_LEN > bcnt) | (DBM_S2+DBM_LEN > tc_slot+384) | (DBM_S3+DBM_LEN > BITREV)
+        error "msx/ram.inc: the bombs' slots meet bcnt, B5J or BITREV"
+        endif

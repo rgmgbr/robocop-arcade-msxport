@@ -673,6 +673,11 @@ b5f1:
         ld (hl),0
         add hl,de
         djnz b5f1
+        if RBV
+        ld a,FAR27_BANK         ; (BM1b) the bombs' own slots too (msx/far27.asm dbm_clr)
+        ld hl,dbm_clr27
+        call fx_far
+        endif
         ld de,04000h
         call score_de
         jp x_b5_tick
@@ -697,6 +702,11 @@ b5e1:
         ld (hl),0
         add hl,de
         djnz b5e1
+        if RBV
+        ld a,FAR27_BANK         ; (BM1b) the bombs' own slots too (msx/far27.asm dbm_clr)
+        ld hl,dbm_clr27
+        call fx_far
+        endif
         ld a,3
         ld (ED_PH),a
         ld a,MQ_STOP

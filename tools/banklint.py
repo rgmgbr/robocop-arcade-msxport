@@ -30,7 +30,8 @@ Its limits (each errs towards silence; the hits it prints are real paths in the 
   dispatch through a table is not followed); registers B and H are taken as kept across calls, A and HL
   across mapa and map8 only;
 - macro bodies (msx/budget.asm, msx/enemies.asm ldi8) are skipped; their invocations are no-ops;
-- conditional assembly is read for the product build (LAB 0, CHEAT 0, INVULN 0; --def NAME=V changes it);
+- conditional assembly is read for the product build (LAB 0, CHEAT 0, INVULN 0; --def NAME=V changes it), and
+  twice for RBV, 0 and 1 (BM1b: FAR27, added by the lab builds only, and its callers under `if RBV`);
   a condition it cannot evaluate takes its first branch (`error` lines are no-ops);
 - the interrupt routine and the sound (bank 3Fh at 8000h) are not followed: they restore their banks.
 
@@ -426,8 +427,11 @@ def main(argv: list) -> int:
         else:
             print(__doc__.split("usage:")[1].strip(), file=sys.stderr)
             return 2
-    lint = Lint(src, defs)
-    hits = lint.run()
+    runs = [defs] if "RBV" in defs else [dict(defs, RBV=0), dict(defs, RBV=1)]   # (BM1b) the product and the lab
+    hits = []                                       # builds: FAR27 (RBV 1 only) and every caller under `if RBV`
+    for d in runs:
+        lint = Lint(src, d)
+        hits += [h for h in lint.run() if h not in hits]
     if verbose:
         for f, lab, s in lint.leaky():
             print(f"leaky {f} {lab}: {' '.join(s)}")

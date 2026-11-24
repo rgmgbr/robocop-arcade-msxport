@@ -89,7 +89,7 @@ Hard; class 2 + half on Hardest"; the numbers below were already right). Given a
 
 **$1C, the dome robot** (obj_1c $12400, robot_states $12446, bomb_tick $12886; V)
 - Walks 2 px a tick, stops, opens (poses 2-8 every 3 ticks), fires two type-4 bombs (right, then left; $14); a bomb
-  bursts on the ground or on him (loss 1; $25, walk1's explosion sound by explosion_spawn; the $0E cells I: not re-checked by verification). Touch: him -1, it -1, knock-back 16. Never mirrored.
+  bursts on the ground or on him (loss 3: walk1's three hits took him from 40 to 37 each, on the hit tick, V, BM1; 1 until BM1b; $25, walk1's explosion sound by explosion_spawn; the $0E cells I: not re-checked by verification). Touch: him -1, it -1, knock-back 16. Never mirrored.
 - Energy 8, class 1 (4/8/12/16); 500 points. walk1: both alive into the boss fight, one killed; 22 bombs, 19 of
   them after the boss came.
 - Frames: poses 0-8 32 x 32 (palette 13, 7-10 colours a 16-px column a line), 9-12 the flame 32 x 48 (palette 4).

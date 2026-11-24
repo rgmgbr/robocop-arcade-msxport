@@ -86,13 +86,6 @@ ebf2:
         add a,050h
         jp sfx
 
-        if RBV
-ebu_bm:                         ; (BM1, eb_update) the dome robots' bomb's tick in FAR27, then the next slot
-        ld a,FAR27_BANK
-        ld hl,dbm_tick27
-        call fx_far
-        jp ebu9
-        endif
 eb_update:                      ; task_17, each bullet: its spark's ticks (+$1F), else its move; gone 8 px
         ld a,(r_seq)            ; out of the camera's view; on the street's ground the spark (3 ticks);
         and 3                   ; against his body (the HuC6280's test) the spark (4 ticks) and his loss
@@ -104,10 +97,6 @@ ebu1:
         ld a,(ix+0)
         or a
         jp z,ebu9
-        if RBV
-        cp DBM_T                ; (BM1) the dome robots' bomb: its own tick (msx/far27.asm x_dbm_tick)
-        jp z,ebu_bm
-        endif
         ld a,(ix+12)
         or a
         jr z,ebu2
@@ -259,6 +248,11 @@ ebu9:
         pop bc
         dec b
         jp nz,ebu1
+        if RBV
+        ld a,FAR27_BANK         ; (BM1b) then the dome robots' bombs, in their own slots (msx/far27.asm dbm_upd: no
+        ld hl,dbm_upd27         ; bomb meets a bullet, so their order is free)
+        call fx_far
+        endif
         ret
 
 eb_place:                       ; each bullet's sprite: y = its page line - 9 (centred; 216 moves up a
@@ -271,13 +265,6 @@ epl1:
         ld a,(ix+0)
         or a
         jr z,epl9
-        if RBV
-        cp DBM_T                ; (BM1) the bomb's burst: not drawn (BM2 draws it)
-        jr nz,epl0
-        bit 7,(ix+11)
-        jr nz,epl9
-epl0:
-        endif
         cp GR_FLY               ; (a grenade: drawn into the play field, msx/gren.asm; the spark it
         jr c,epl1a              ; becomes without an explosion stays a sprite)
         ld a,(ix+12)

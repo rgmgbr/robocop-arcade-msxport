@@ -62,5 +62,29 @@ class BankLint(unittest.TestCase):
         self.assertEqual(hits, [])
 
 
+class Far27Test(unittest.TestCase):
+    """(BM1b) FAR27, the dome robots' bombs (RBV 1 builds only), is linted: its plain call of a routine that leaves
+    another bank (CR1's en_damage, which leaves FAR6) is a hit, so banklint reads the RBV 1 code too."""
+
+    def test_far27_bad_call_is_found(self):
+        import shutil
+        import subprocess
+        import sys as _sys
+        import tempfile
+        from pathlib import Path as _P
+        root = _P(__file__).resolve().parent.parent
+        with tempfile.TemporaryDirectory() as tmp:
+            src = _P(tmp) / "msx"
+            shutil.copytree(root / "msx", src)
+            f27 = src / "far27.asm"
+            t = f27.read_text()
+            self.assertIn("dbm_clr:", t)
+            f27.write_text(t.replace("dbm_clr:", "dbm_clr:\n        call en_damage", 1))
+            r = subprocess.run([_sys.executable, "-I", str(root / "tools" / "banklint.py"), "--src", str(src)],
+                               capture_output=True, text=True, timeout=600)
+            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+            self.assertIn("far27.asm:", r.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
