@@ -364,6 +364,8 @@ rb_tick23: equ FAR_AT+27       ;   x_ty_queue, queue 4), their ticks (msx/drumvd
 o1c23:     equ FAR_AT+30       ;   the working block (msx/far6.asm tr_1c's o1c_tick)
 rb_step23: equ FAR_AT+33       ;   (F10f4, RBV 1) their drawing job's next command (msx/liftvdp.asm lv_step, RB_JOB),
 rb_load23: equ FAR_AT+36       ;   their pictures into VRAM (msx/pvload_far.asm x_w2pv19, every map's start)
+rf_hand23: equ FAR_AT+39       ;   (F10f4c, RBV 1) map 5's fight: the slab job stopped at the set-up's last step
+rf_load23: equ FAR_AT+42       ;   (F10f4c, RBV 1) the dome robots' pictures into their homes (msx/rbf23.inc)
 RB_JOB:    equ 104             ; (F10f4) map 5's dome robots' job (ed_job 104: msx/rbjob.inc)
 fc_ys24:   equ FAR_AT          ; msx/far24.asm's (FAR24_BANK, F7t2c): the clear's shutter over the sprites shown
 fc_hide24: equ FAR_AT+3        ;   (msx/far2.asm fx_close's stubs through msx/isr.asm fx_far)
