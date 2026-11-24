@@ -50,7 +50,7 @@ tk_go:                          ; a logic tick, Z (P7: one a picture, or 2-3 whe
         call eb_update          ; the play-field objects' jobs, a command at a time)
         call feed_step
         call en_update          ; the spawn list and the enemy's tick (task_07, task_19)
-        if (LAB == 85) | (LAB == 84)    ; (F7t1h: lab 84 the magnets without the presses)
+        if MAGNETS | (LAB == 85) | (LAB == 84)  ; (UX1a: MAGNETS, tools/mkrom.py --mag; F7t1h: lab 84 the magnets without the presses)
         call mg_w               ; (F7t1e, lab 85) map 4's magnets, after the spawner (msx/magnet.asm)
         endif
         call vpoll              ; (b6i: the van's VDP work between the long stages)

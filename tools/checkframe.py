@@ -940,8 +940,8 @@ def main(argv: list[str]) -> int:
                         ln = 16 * r + v
                         for u in range(16):
                             px = 0
-                            if c == 1 and ym - 239 <= ln <= ym - 16:
-                                px = mchn[ln % 16, u]
+                            if c == 1 and ym - 239 <= ln <= ym - 16:     # (UX1a: MG_SLIDE, the arcade's sliding links)
+                                px = mchn[(ln - ym - 1) % 16 if lab.get("MG_SLIDE") else ln % 16, u]
                             mu = 16 * c + u - 8
                             if ym - 15 <= ln <= ym and 0 <= mu < 32 and mmag[ln - ym + 15, mu]:
                                 px = mmag[ln - ym + 15, mu]
@@ -1770,7 +1770,10 @@ def main(argv: list[str]) -> int:
 
     front = np.zeros((h, 256), bool)        # (F5's b5) the pieces' opaque pixels on the screen
     fpath = F["stage"].with_suffix(".pieces")
-    if "SDR_PC" in lab and fpath.exists() and not os.environ.get("CHECKFRAME_NOPIECES"):
+    pcm = lab.get("PC_MAPS")                # (UX1a) the maps whose pieces the ROM masks (tools/mkrom.py --pcmaps)
+    pcn = int("".join(ch for ch in F["stage"].stem if ch.isdigit()) or 0)
+    if "SDR_PC" in lab and fpath.exists() and not os.environ.get("CHECKFRAME_NOPIECES") and \
+            (pcm is None or pcm >> pcn & 1):
         for line in fpath.read_text().splitlines():
             _, fx0, fy0, fwb, fh, fhx = line.split()
             fx0, fy0, fwb, fh = int(fx0), int(fy0), int(fwb), int(fh)
