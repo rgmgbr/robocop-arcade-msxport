@@ -7659,3 +7659,21 @@ main is 1ec3cce. The report is build/archive/m2/f10/bm1.md.
     arcade's maximum per map;
   - banklint must cover FAR27.
 - **The spend:** 3.3 W.
+
+### BM1b merged: the bombs' own slots, FAR27 linted (2026-11-24)
+main is 676f32b. The report is build/archive/m2/f10/bm1b.md.
+- **The slots:** the bombs have 4 slots of their own on map 5. m5j and b5x on the Expert and the HB-F1XDJ fired 47
+  bombs for 50 openings (BM1: 18 of 26).
+  - In 3 misses, a new bomb took a burst bomb's slot in the same tick, which bomb1c does not count (I).
+  - One miss is not explained.
+- **banklint** now checks RBV 0 and RBV 1, with a test that proves FAR27 is checked (V).
+- **The hits (V):** two real hits took 3 energy each, and one took nothing because he was protected, as the model has
+  it. REA: the arcade gives no knock-back and no sound on a hit.
+- **The user's choices (2026-11-24):**
+  - the side shot is option 5, red body and white head, with no slowdown on the MSX2 machines (SHOT1);
+  - the bombs are drawn the fastest way that is not ugly (BM2 measures and chooses).
+- **Open, for BM2:**
+  - during the boss course, other code zeroes two of the four slots (DBM_S2, DBM_S3), so their RAM must move;
+  - the same-tick slot reuse against the arcade's order;
+  - the one unexplained miss.
+- **The spend:** BM1b about 2.5 W.
