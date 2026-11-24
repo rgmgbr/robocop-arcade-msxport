@@ -7776,3 +7776,24 @@ main is a658649. The report is build/archive/m2/look/shot2.md.
 - The in-game picture went to the user as build/msx/ROBOCOP_ARCADE_side_shot_ingame_A.png.
 - **The spend:** 1.1 W, run on Sonnet.
 - **Next:** BM3, the bombs drawn as (C), then RBV 1.
+
+### BM3 merged: the bombs' ball drawn behind RBV; the burst not yet (2026-11-24)
+main is 722a599. The report is build/archive/m2/f10/bm3.md.
+- **Done:**
+  - tools/msxbomb.py makes the pictures;
+  - the ball is two OR sprites (patterns 41-44) in the sprite budget's projectile tiers, giving way to the characters;
+  - checkframe and sprlines model the ball.
+  - The ball matches the preview's 2-layer row (dE 20.0/16.1).
+- **Not done:** the burst. Its 2/3 pictures are converted but not drawn, so RBV stays 0.
+- **Scores with RBV=1 (V):**
+  - Expert: m5j 208 of 208, b5x 161 of 161;
+  - HB-F1XDJ: m5j 206 of 208 (2 dumps at the boss point, not traced), b5x 161 of 161;
+  - turbo R: every map 5 dump exact, b5x 158 of 161 (a 25-px strip in the fight, not traced);
+  - sprlines PASS.
+- **The pace:** not conclusive, because the runs drift apart. The ball's own cost is estimated at under 1 ms a tick (I).
+- **The spend:** 3.0 W.
+- **The order now:**
+  1. INT11 and test127, with the side shot A and RD5b's fix, the robots off;
+  2. BM3b, the burst, then RBV 1;
+  3. THUG1, UX1a, UX1b;
+  4. INT12 and test128.
