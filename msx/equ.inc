@@ -362,6 +362,9 @@ m5q23:     equ FAR_AT+21       ;   (F10c2, M5_CAP 2) map 5's street slot free an
 rb_new23:  equ FAR_AT+24       ;   (F10f2, RBV 1) map 5's dome robots $1C: a record into a free block (msx/far6.asm
 rb_tick23: equ FAR_AT+27       ;   x_ty_queue, queue 4), their ticks (msx/drumvdp.asm bk_tick_d), a robot's tick in
 o1c23:     equ FAR_AT+30       ;   the working block (msx/far6.asm tr_1c's o1c_tick)
+rb_step23: equ FAR_AT+33       ;   (F10f4, RBV 1) their drawing job's next command (msx/liftvdp.asm lv_step, RB_JOB),
+rb_load23: equ FAR_AT+36       ;   their pictures into VRAM (msx/pvload_far.asm x_w2pv19, every map's start)
+RB_JOB:    equ 104             ; (F10f4) map 5's dome robots' job (ed_job 104: msx/rbjob.inc)
 fc_ys24:   equ FAR_AT          ; msx/far24.asm's (FAR24_BANK, F7t2c): the clear's shutter over the sprites shown
 fc_hide24: equ FAR_AT+3        ;   (msx/far2.asm fx_close's stubs through msx/isr.asm fx_far)
 fc_nospr24: equ FAR_AT+6       ;   (HF1) msx/far2.asm fx_nospr's: both sets' and table B's sprites hidden

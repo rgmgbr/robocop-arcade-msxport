@@ -25,6 +25,8 @@ j_m5q23:   jp x_m5q            ; (F10c2: msx/far10.asm x_q_turn10, M5_CAP 2) a t
 j_rb_new23: jp x_rb_new        ; (F10f2: msx/far6.asm x_ty_queue, queue 4) a dome robot's record into a free block
 j_rb_tick23: jp x_rb_tick      ; (msx/drumvdp.asm bk_tick_d, map 5) the robots' ticks in their blocks
 j_o1c23:   jp x_o1c            ; (msx/far6.asm tr_1c's o1c_tick) a robot's tick, in the working block
+j_rb_step23: jp x_rb_step     ; (F10f4: msx/liftvdp.asm lv_step, ed_job RB_JOB) the robots' job's next command
+j_rb_load23: jp x_rb_load     ; (F10f4: msx/pvload_far.asm x_w2pv19, every map's start) map 5: their pictures
         endif
 
         include "ff_tab.inc"    ; (tools/mkrom.py ff_table: by map 2-7, the fighters' records)
@@ -232,6 +234,10 @@ ffw_rok:
         ld a,mt10&255           ; the dry pass: under a box drawn by the VDP, or a job of theirs half done (msx/far10.asm
         call f10c               ; sd_meet): the job waits
         jr nz,ffw_met
+        if RBV
+        call rj_cmeet           ; (F10f4) under the dome robots' pictures (msx/rbjob.inc; f10e3.md 3: the cell gap)
+        jr nz,ffw_met
+        endif
         ld hl,(cr_strip)        ; (F10c4b) a play-field object's job under way over the cell (msx/field.asm fo_jmeet):
         ld a,(cr_row)           ; its scratch holds the cell's old tile already, and its copies would put that back
         add a,a                 ; over the new one (m5j on the HB-F1XDJ at 55.46 s: 2 px of the old tile beside the
@@ -1919,7 +1925,7 @@ rbi1:
         ld (hl),a
         inc hl
         djnz rbi1
-        ret
+        jp rj_init              ; (F10f4) none drawn
 
 rb_on:                          ; A = a block: HL -> its en_on (DE spent)
         ld e,a
@@ -1979,6 +1985,7 @@ rbn2:
         ld (hl),a
         xor a                   ; (the working block free again)
         ld (en_on),a
+        call rj_hold            ; (F10f4) the drawing job's scratch held
 rbn_out:
         pop iy
         pop ix
@@ -1996,7 +2003,7 @@ rbt0:
         inc hl
         djnz rbt0
         or a
-        ret z
+        jp z,rj_want            ; (F10f4: none live: their pictures still taken off)
         push ix
         push iy
         ld hl,en_on
@@ -2065,7 +2072,7 @@ rbt3:
         ldir
         pop iy
         pop ix
-        ret
+        jp rj_want              ; (F10f4) their pictures (msx/rbjob.inc)
 
 ; --- obj_1c $12400, a tick (o1c_tick: en_step's type tick; the robot in the working block): dying (+$16) state 4,
 ; nothing (hidden while td_08's explosion shows); else robot_states $12446 by +$38, then robot_random
@@ -2344,4 +2351,5 @@ o1c_pose:                       ; A = +$1C: the pose robot_open_poses[A] ($12588
         ret
 o1c_op:
         db 2, 3, 4, 5, 6, 7, 7, 8
+        include "rbjob.inc"     ; (F10f4) their drawing job
         endif
