@@ -17,6 +17,8 @@
 ; bullet on the plane, and of both enemy slots' rows when they share lines (wl_g).
 
 x_bud:                          ; (bud_core) the characters' rows in sat_buf: n_robo his, n_en the enemies'
+        call fl_give            ; (THUG3) his muzzle flash gives way first (NZ: his composition without it)
+        jp nz,xb_fl
         if RBV
         call bb_place           ; (BM3) the bombs' balls on the sprite plane
         endif
@@ -201,6 +203,124 @@ mw1:
         scf
         adc hl,hl
         djnz mw1
+        ret
+
+xb_fl:                          ; (THUG3) the flash gives way: his composition without it, then his rows, the
+        pop hl                  ; enemies' and the budget made again from robo_sprites' rsm0, as msx/far10.asm
+        pop hl                  ; x_flg10's xfg_re does (budget's and robo_sprites' returns dropped: x_bud is
+        xor a                   ; reached only from robo_sprites' call budget, through bud_core's jp; r_flh 0:
+        ld (r_flh),a            ; fl_give passes at once the second time)
+        call robo_frames_comp
+        jp rsm0
+
+; (THUG3, 2026-11-24) The thugs $09, $0F and $29 at 100 % take up to 4 sprites a line (tools/m27.py FREE_FULL), and
+; RoboCop's compositions take 4 a line but where his muzzle flash adds a 5th (tools/msxsprites.py: the flash's own
+; boxes). Where such a line meets 4 of the enemies' rows, the flash gives way, never a character's layer: NZ when
+; he shows the flash (r_flh) and a band of his with 5 rows or more (his rows of one band share one y and follow one
+; another in sat_buf: robo_rows) has a line that the enemies' rows (sat_buf after his; a parked row on no line)
+; bring to 9 or more. Z otherwise. bcnt's first 16 bytes are its scratch (x_bud clears its window's lines first).
+fl_give:
+        ld a,(r_flh)
+        or a
+        ret z
+        ld a,(n_en)
+        or a
+        ret z
+        ld a,(n_robo)
+        or a
+        ret z
+        ld b,a
+        ld ix,sat_buf
+flg1:                           ; a run of his rows on one y: C rows
+        ld a,(ix+0)
+        ld c,0
+flg2:
+        inc c
+        inc ix
+        inc ix
+        inc ix
+        inc ix
+        dec b
+        jr z,flg3
+        cp (ix+0)
+        jr z,flg2
+flg3:
+        call cp_hide            ; (hidden: on no line)
+        jr z,flg4
+        ld e,a
+        ld a,c
+        cp 5
+        ld a,e
+        jr c,flg4
+        call fl_line
+        ret nz
+flg4:
+        ld a,b
+        or a
+        jr nz,flg1
+        ret
+fl_line:                        ; A = a run's y, C = its rows: NZ when the enemies' rows bring one of its 16 lines
+        push bc                 ; to 9 or more with his (B kept)
+        ld c,a
+        ld de,bcnt              ; D[0-15]: each of the band's lines, the enemies' rows starting (+1) or
+        xor a                   ; ending (-1) there
+        ld b,16
+fll0:
+        ld (de),a
+        inc e
+        djnz fll0
+        ld a,(n_robo)
+        add a,a
+        add a,a
+        ld l,a
+        ld h,sat_buf/256        ; (a page) the enemies' rows
+        ld a,(n_en)
+        ld b,a
+fll1:
+        ld a,(hl)
+        call cp_hide
+        jr z,fll3
+        sub c                   ; its y less the band's: lines d to d + 15 of the band's 0-15
+        cp 16
+        jr c,fll2
+        add a,15                ; d -15 to -1 (carry): lines 0 to d + 15
+        jr nc,fll3
+        inc a
+        ld e,a
+        ld a,(de)
+        dec a
+        ld (de),a
+        xor a
+fll2:
+        ld e,a
+        ld a,(de)
+        inc a
+        ld (de),a
+fll3:
+        inc l
+        inc l
+        inc l
+        inc l
+        djnz fll1
+        ld e,0
+        ld b,16
+        ld hl,0                 ; L the running count, H the most
+fll4:
+        ld a,(de)
+        add a,l
+        ld l,a
+        cp h
+        jr c,fll5
+        ld h,a
+fll5:
+        inc e
+        djnz fll4
+        pop bc
+        ld a,h
+        add a,c
+        sub 9                   ; NZ (A 1) from 9 on, Z (A 0) under it
+        sbc a,a
+        inc a
         ret
 
 bw_find:                        ; b_w0, b_wn: the lines of every shot and bullet on the plane, and of both
