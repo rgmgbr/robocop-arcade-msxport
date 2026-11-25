@@ -8670,3 +8670,19 @@ THUG5 (build/archive/m2/look/BRIEF_thug5.md) runs after M6b2. It takes the three
 - **Pace (V, Expert):** 9.64 ticks/s, against 12.49 without the robots. That is the speed stage's.
 - **Spend:** about 3.7 W (114 calls).
 - **Next, M6b2c:** the vertical redraw, PV's repair, bomb1c, the turbo R ride, m6check, then the merge.
+
+### M6b2c: the cages' misses gone, new ones in their place (2026-11-25, branch m6b2c at 4f8c89d, bundled)
+- **The cause (V):** most of M6b2b's misses were the lift cages, not the robots. A walking robot's back-to-back lists
+  starved the cage jobs (Expert) and the row job (HB-F1XDJ).
+- **The rules added:**
+  - a robot's copy is cut to the ring's rows;
+  - the lists lend the channel to the cage jobs;
+  - no list starts while the view's rows are due.
+- **Result (V):** the cage misses are 0, but checkframe fell to 521/650 (Expert) and 596/650 (HB-F1XDJ), with new misses
+  not analysed. A robot's picture runs up to 71 ticks late. Pace 9.62 / 10.63 ticks/s.
+- **Spend:** about 3.1 W (123 calls).
+- **The main thread's call:** stop patching one job against another.
+  - **M6S1** models map 6's whole VDP schedule from the logs (the demand per tick, the deadlines, a simulator over
+    policies) and recommends one, before any more code.
+  - If only a cap on live robots makes it exact, the user is asked.
+- **The week's budget:** 166 W since Tue 07:00 (about 18 % of the user's meter) at Wed 14:36.
