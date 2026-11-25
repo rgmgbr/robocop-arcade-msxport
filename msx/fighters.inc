@@ -32,10 +32,11 @@ x_ff_hook:                      ; (F10b2: msx/ramx.asm sd_hook, through msx/scro
         ld e,a
         ld d,FF_MP/256
         if M6_ON
-        ld a,(st_map)           ; (M6S2c B0) map 6: the state on the pages (FF_SH). The row job drew the state wanted
-        cp 6                    ; (FF_MP) while the cells' job waited on a meet (dc's course: fighter 19 at ring row 41,
-        jr nz,fhk_mp            ; FF_MP 3 and FF_SH 4 for 45+ ticks), so that cell disagreed with the fighter's others and
-        inc e                   ; with the checks; x_ff_job's copies now end with FF_SH = FF_MP at once (ffj_sh)
+        ld a,(st_map)           ; (M6S2c B0) the vertical maps (st_map >= 6; M6S2d): the state on the pages (FF_SH). The
+        cp 6                    ; row job drew the state wanted (FF_MP) while the cells' job waited on a meet (dc's course:
+        jr c,fhk_mp             ; fighter 19 at ring row 41, FF_MP 3 and FF_SH 4 for 45+ ticks), so that cell disagreed
+        inc e                   ; with the fighter's others and with the checks; x_ff_job's copies now end with FF_SH =
+                                ; FF_MP at once (ffj_sh). Maps 1-5 keep main's logic (FIX26's m6check: map 5's st_edh)
 fhk_mp:
         endif
         ld a,(de)
@@ -86,15 +87,15 @@ x_ff_job:                       ; (F10b4: msx/solids.asm sdf_go, through fx_far,
         ld a,(cr_jst)           ; (the solid's state on the pages, as sdd1)
         ld (hl),a
         if M6_ON
-        ld a,(st_map)
+        ld a,(st_map)           ; (M6S2d) the vertical maps only (st_map >= 6)
         cp 6
-        call z,ffj_sh
+        call nc,ffj_sh
         endif
         xor a
         ld (cr_jk),a
         ret
         if M6_ON
-ffj_sh:                         ; (M6S2c B0, map 6) the copies done: each FF_MP into its FF_SH at once (ff_pic did it at
+ffj_sh:                         ; (M6S2c B0, maps >= 6) the copies done: each FF_MP into its FF_SH at once (ff_pic did it at
         call ff_map             ; the next tick: a row drawn between took the old state through x_ff_hook's FF_SH)
         ret z
         ld b,(hl)
