@@ -8726,3 +8726,25 @@ THUG5 (build/archive/m2/look/BRIEF_thug5.md) runs after M6b2. It takes the three
   - FIX23's redraws.
   Round 8 and round 9 are not in yet.
 - **Spend:** about 1.0 W.
+
+### M6b2d: the robot's real cost and caps 1-2 measured; still inexact (2026-11-25, m6b2c at 248994f)
+- **A live robot (V, profiled on the Expert):** 13.3 ms a tick. Its own work is 5.0 ms; the other 8.3 ms is the Z80
+  waiting for its list's VDP work. A further 5.0 ms runs with no robot live.
+- **The caps (V for 1 and 2, I for 4):**
+
+  | Cap | Robots that appear | Live at once | Expert | HB-F1XDJ | turbo R |
+  |---|---|---|---|---|---|
+  | 1 | 5 of 16 | 1 | 9.32 | 10.21 | 23.09 |
+  | 2 | 11 of 16 | 2 | 7.89 | 8.82 | 19.26 |
+  | 4 | 16 of 16 | 4 | about 6.2 | 7.1 | 14.9 |
+
+- **Still inexact (V):**
+  - cap 2: checkframe 423/650 (Expert), 388/650 (HB-F1XDJ), 353/430 (turbo R);
+  - cap 1: 530/650 (Expert).
+  The main class is a robot's box drawn wrong. The robots run 11-17 ticks late, because a list still waits for a cage's
+  job.
+- **Spend:** about 2.6 W (105 calls). The robots on map 6 have taken about 13 W over five steps.
+- **The main thread's calls:**
+  - the user is asked the cap now, with these numbers;
+  - **M6b2e** debugs first, one dump per class per machine, then E's rules 2 and 3, at caps 1 and 2;
+  - cap 4 is built only if the user picks it.
