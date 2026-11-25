@@ -341,6 +341,25 @@ def solid_boxes(rom: bytes, inc: str, mapn: int) -> list:
     return out
 
 
+def solid_bars(rom: bytes, inc: str, mapn: int) -> list:
+    """(M6S2g) Map MAPN's dropping bars (type $11, solids of kind 2 in tools/mkrom.py's blob): (index, x, y) each.
+    ground_probe ($1C32) takes, for a 0 cell of a block that is not 0, the moving solids' boxes and then ground_objects
+    ($2070: REA): each live object whose type has a box in ground_obj_boxes, by its frame +$12, both ends in. The bar's
+    ($20FC) in frame k: (0, -56 + 8k, 8, 8k), so x - 8 <= x' <= x + 8 and y - 56 <= y' <= y - 56 + 16k. The port's
+    gnd_probe (msx/ramx.asm sdi_f) takes it by the bar's state (H_BLK + SDO_ST + its index)."""
+    vals = [int(ln.split()[1]) for ln in open(inc) if ln.split()[:1] in (["db"], ["dw"])]
+    bank, addr = list(zip(vals[0::2], vals[1::2]))[mapn - 2]
+    if not bank:
+        return []
+    off = bank * 8192 + (addr & 0x1FFF)
+    out = []
+    for i in range(rom[off]):
+        t, kind, nxt, gw, gh, x, y, pts = struct.unpack_from("<BBBBBHHH", rom, off + 2 + 11 * i)
+        if kind == 2:
+            out.append((i, x, y))
+    return out
+
+
 def msx_main(argv: list[str]) -> int:
     hdr, tpath, base = argv[argv.index("--msx") + 1:argv.index("--msx") + 4]
     verbose = "-v" in argv
@@ -353,6 +372,11 @@ def msx_main(argv: list[str]) -> int:
         prog = open(argv[argv.index("--map") + 2], "rb").read()
         stage = {6: 6}[mapn]
         gnd0 = lambda x, y: bool(ground.probe(prog, stage, x & 0xFFFF, y & 0xFFFF) & 0x80)
+
+        def cell0(x: int, y: int) -> bool:         # (M6S2g) ground_probe's 0 cell of a block that is not 0
+            x, y = x & 0xFFFF, y & 0xFFFF
+            bmap = struct.unpack_from(">I", prog, 0x2008C + 4 * (stage - 1))[0]
+            return prog[bmap + ((y >> 4) & 0xFFF0) + (x >> 8)] != 0 and ground.probe(prog, stage, x, y) == 0
     blks = [(int(p[1]), int(p[2])) for p in (ln.split() for ln in open(hdr)) if len(p) == 3 and not p[0].startswith("#")]
     size = sum(n for _, n in blks)
     data = open(tpath, "rb").read()
@@ -378,6 +402,8 @@ def msx_main(argv: list[str]) -> int:
         return s[0] != T if own else s[0] == 0
     off = {k: lab[k] - lab["en_on"] for k in lab if k.startswith("en_") and 0 <= lab[k] - lab["en_on"] < 41}
     nrb = lab["RB_TK"] - lab["RB_ON"]
+    bars = (solid_bars(open(base + ".rom", "rb").read(), argv[argv.index("--solids") + 1], mapn)
+            if gnd0 is not None and "--solids" in argv else [])
     ticks = []
     for i, fr in enumerate(frames):
         rd = reader(fr)
@@ -396,6 +422,8 @@ def msx_main(argv: list[str]) -> int:
                 b0 = lab["RB_BLK"] + k * 40 - 1
                 g["rb"][k] = dict(x=rd(b0 + off["en_x"], 2), y=rd(b0 + off["en_y"], 2), st=rd(b0 + off["en_act"]),
                                   bombs=rd(b0 + off["en_burst"]))
+        if bars:                                    # (M6S2g) the bars' frames (their states)
+            g["bar"] = {i: rd(lab["H_BLK"] + lab["SDO_ST"] + i) for i, _, _ in bars}
         ticks.append(g)
     tot = dict(ticks=0, exact=0, held=0, spawns=0, spawn_ok=0, gone=0, ground=0, hit=0, n25=0, s25=0, s14=0, cam0=0,
                his0=0, full=0, drop=0, cleared=0)
@@ -423,6 +451,15 @@ def msx_main(argv: list[str]) -> int:
                     if "ground" in ev2 and any(abs(px - x) <= w and abs(py - y) <= h for x, y, w, h in boxes):
                         m2["_solid"] = (px, py)
                         yield m2, ev2, ci, hi
+                if bars and "ground" not in ev:     # (M6S2g) ground_objects: a bar's box by its frame (either tick's)
+                    m3 = dict(b)
+                    ev3 = tick(m3, cg["cam"][0], cg["cam"][1], hg["his"], True)
+                    px, py = s16(m3["x"] >> 16), s16(m3["y"] >> 16) + 24
+                    if "ground" in ev3 and cell0(px, py) and any(
+                            gg["bar"][i] and x - 8 <= px <= x + 8 and y - 56 <= py <= y - 56 + 16 * gg["bar"][i]
+                            for i, x, y in bars for gg in (g0, g1)):
+                        m3["_solid"] = (px, py)
+                        yield m3, ev3, ci, hi
 
     for g0, g1 in zip(ticks, ticks[1:]):
         if g1["i"] != g0["i"] + 1:
