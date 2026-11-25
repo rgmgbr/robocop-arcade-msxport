@@ -8780,3 +8780,15 @@ THUG5 (build/archive/m2/look/BRIEF_thug5.md) runs after M6b2. It takes the three
 - **The build plan:** B0-B6 (m6s2a.md §3).
 - **Spend:** about 1.5 W (40 calls).
 - **Next:** M6S2b (B0-B2, about 70 calls), then M6S2c (B3-B6).
+
+### M6S2b: the ride patch's writer named; B1 done (2026-11-25, m6s2 at 3b50e2b)
+- **B0 (V):** the writer is the row job. It draws a solid's or fighter's cell through sd_hook at the state wanted
+  (FF_MP), while the cells' job and checkframe count the state drawn (FF_SH). When FF_MP comes back to FF_SH, nobody
+  redraws, and the cell stays wrong (40+ dumps).
+  - Map 5's column build (product, FAR23) may have the same hole; M6S2c reads it.
+- **B1 (V):** map 6's list DL moved to CB56h. At cap 1 on the Expert: 541/650, RJ_AMX 12, 9.36 ticks/s, make test OK,
+  the product identical. Deleting the tick-start drain made it worse (362/650), so the drain stays.
+- B2 was not started.
+- **Spend:** about 1.7 W (77 calls).
+- **Next, M6S2c:** B0's fix on map 6, the product's answer for a later FIX26, and B2 (arb6's core with the cages and
+  the lists).
