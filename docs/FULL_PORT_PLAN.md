@@ -8708,3 +8708,21 @@ THUG5 (build/archive/m2/look/BRIEF_thug5.md) runs after M6b2. It takes the three
   - **M6b2d:** measure it, build E with RB_CAP (default 4: fidelity by default), and measure the pace at caps 1, 2
     and 4 on three machines.
   - Then ask the user which cap.
+
+### TB129: test129 sent (2026-11-25, main cac1871)
+- **The ROMs (V):**
+  - ROBOCOP_ARCADE_test129.ROM, c2c11402...;
+  - ROBOCOP_ARCADE_test129_cheat.ROM, f1e37336...;
+  - the notes in build/msx/ROBOCOP_ARCADE_test129.txt.
+  All were sent to the user.
+- **Checks (V):** fresh boots with power-on RAM exact on the Expert and the C-BIOS MSX2+ (13/13 and 4/4, "TEST29" shown).
+  The cheat chain on the Expert ran maps 1, 2, 4, 3, 5, the ending and a new game, with 0 faults.
+- **Contents since test128:**
+  - map 5's dome robots (round 7);
+  - the thugs at 100 % with the user's punch rule;
+  - energy carried from round to round, and the POWER bar's cells;
+  - the ending's credit;
+  - map 3's stairs behind RoboCop and its crane fight's fixes;
+  - FIX23's redraws.
+  Round 8 and round 9 are not in yet.
+- **Spend:** about 1.0 W.
