@@ -10,9 +10,9 @@
 ; Not here yet (M6c): the boss point (t02_map6 $980E), their pictures (their own sets, M6a5: the blobs B6C and B6A
 ; with boss6_cells.inc's tables, tools/msxboss6.py), hits, touch, voices and the clear. Map 6's st_bbank stays 0.
 ;
-; The records: tile numbers 400-463 of the tile cache's slot table (map 6 has 126 tiles; the cage's statistics take
+; The records: tile numbers 424-459 of the tile cache's slot table (map 6 has 126 tiles; the cage's statistics take
 ; 492-511, msx/cagevdp.asm CG_ST)
-B6O:       equ tc_slot+400
+B6O:       equ tc_slot+424      ; (M6b4b: 424, past map 6's 421 tiles with the lasers' cells)
 a6_x:      equ B6O             ; $2A: word world x (its feet)
 a6_y:      equ B6O+2           ; word world y
 a6_f:      equ B6O+4           ; its body's frame 1-8 (+$12)

@@ -288,10 +288,11 @@ def solids_blob(path: Path, mrows: int) -> bytes:
             rix[r] = i
         if k2 >= 64:                            # (F10b) a fixed fighter's cell: 40h + the fighter; its words the
             i = k2 - 64                         # map's own tile, its run's first, its place in the column (from
-            j = (ffs[i][4] - 15 - 256) // 16 - r     # the lowest, at y - 15), 0 (msx/ramx.asm sd_hook)
-            if i > 63 or not 0 <= j < 5 or len(ts) != 2:
-                raise SystemExit(f"{path}: fighter cell {c},{r}: fighter {i}, place {j}, {len(ts)} tiles")
-            ffc.setdefault(i, {})[j] = (ts[0], ts[1])
+            p = (ffs[i][4] - 15 - 256) // 16 - r     # the lowest, at y - 15), 0 (msx/ramx.asm sd_hook); (M6b4b) the
+            j = FF_PLACE(ffs[i][1], p)              # place by type (tools/levelprops.py fighter_place), ff_ctab by p
+            if i > 63 or not 0 <= p < FF_NCELLS.get(ffs[i][1], 0) or len(ts) != 2:
+                raise SystemExit(f"{path}: fighter cell {c},{r}: fighter {i}, cell {p}, {len(ts)} tiles")
+            ffc.setdefault(i, {})[p] = (ts[0], ts[1])
             k2, ts = 0x40 | i, ts + [j]
         if objs[k1][5] == 2:                     # a bar's cell: its index from the bar's top (its frame 1's
             k2 = 0x80 | (r - (objs[k1][2] - 55 - 256) // 16)    # cell, y - 55)
@@ -318,7 +319,14 @@ def solids_blob(path: Path, mrows: int) -> bytes:
 FF_MAPS: dict = {}                              # (F10b) solids_blob's fixed fighters by .solids file
 FF_CELLS: dict = {}                             # (F10b4) and their cells' tiles (msx/far23.asm x_ff_job)
 FF_CSTEP = 20                                   # a fighter's cells in ff_ct<m>: five places x (own tile, run's first)
-FF_CLASS = {0x1F: 1, 0x17: 0}                   # their difficulty_class ($5ED0, REA): the turret 1, the spike 0
+FF_CLASS = {0x1F: 1, 0x17: 0, 0x18: 0}          # their difficulty_class ($5ED0, REA): the turret 1, the spike 0, the laser 0
+FF_NCELLS = {0x1F: 1, 0x17: 5, 0x18: 7}         # (M6b4b) their cells (tools/levelprops.py FIGHTER_CELLS); with map 6
+                                                # in (M6_ON 1) ff_ct<m> holds each fighter's own cells only
+
+
+def FF_PLACE(t: int, p: int) -> int:
+    """(M6b4b) tools/levelprops.py fighter_place: the laser's top cell (p 6) place 0, its six below 1; else p."""
+    return (0 if p == 6 else 1) if t == 0x18 else p
 FF_ROM = 13                                     # a fighter's bytes in ff_tab.inc (msx/far23.asm FR_*)
 
 
@@ -342,8 +350,9 @@ def ff_table(by_map: dict, diff: str | None, cells_by_map: dict | None = None, f
         for i, t, v, x, y, tx, ty, e in by_map[m]:
             en = energy_by_difficulty(FF_CLASS[t], e, diff or "normal")
             lines.append(f"        db {t}, {v}\n        dw {x}, {y}, {tx}, {ty}\n        db {en}, "
-                         f"{(x - 7 - 256) // 16}, {(y - 15 - 256) // 16 - (4 if t == 0x17 else 0)}")
-    lines += [f"FF_CSTEP:  equ {FF_CSTEP}", "ff_ctab:"]
+                         f"{(x - 7 - 256) // 16}, {(y - 15 - 256) // 16 - FF_NCELLS[t] + 1}")
+    packed = ff_max > 13                        # (M6b4b) M6_ON 1 (map 6 in): each fighter's cells packed, FF_NCELLS[t]
+    lines += [f"FF_CSTEP:  equ {FF_CSTEP}", "ff_ctab:"]      # places (msx/fighters.inc fwn2 steps by type)
     lines += [f"        dw {'ff_ct%d' % m if by_map.get(m) else 0}" for m in range(2, 8)]
     for m in range(2, 8):
         if not by_map.get(m):
@@ -351,11 +360,11 @@ def ff_table(by_map: dict, diff: str | None, cells_by_map: dict | None = None, f
         cm = (cells_by_map or {}).get(m, {})
         lines.append(f"ff_ct{m}:")
         for i, (_, t, *_r) in enumerate(by_map[m]):
-            n = 1 if t == 0x1F else 5
+            n = FF_NCELLS[t]
             got = cm.get(i, {})
             if sorted(got) != list(range(n)):
                 raise SystemExit(f"map {m}: fighter {i} (${t:02X}) has cells at places {sorted(got)}, not 0-{n - 1}")
-            words = [w for j in range(5) for w in (got.get(j, (0, 0)))]
+            words = [w for j in range(n if packed else 5) for w in (got.get(j, (0, 0)))]
             lines.append("        dw " + ", ".join(str(w) for w in words))
     return "\n".join(lines) + "\n"
 
@@ -573,7 +582,7 @@ def main(argv: list[str]) -> int:
         return 2
     if rbv:
         print("RBV 1: map 5's dome robots' logic, not drawn (a lab build)", file=sys.stderr)
-    ffslots = int(os.environ.get("FF_SLOTS", "18"))  # (M6b3, M6_ON 1) the fixed fighters' stream's slots (msx/ram.inc
+    ffslots = int(os.environ.get("FF_SLOTS", "24"))  # (M6b3, M6_ON 1) the fixed fighters' stream's slots (msx/ram.inc
     if not 13 <= ffslots <= 50:                 # FF_S): 18, map 6's peak of 17 on the climb (m6b1.md) and one more
         print("FF_SLOTS must be 13-50", file=sys.stderr)
         return 2
@@ -957,7 +966,7 @@ def main(argv: list[str]) -> int:
             raise SystemExit(f"map {num}: {st_rows[num][3]} rows with fixed fighters (msx/ram.inc FF_RAM: 64 at most)")
     (out.parent / "ff_tab.inc").write_text(ff_table({n: FF_MAPS.get(p, []) for n, p in ff_src.items()}, diff,
                                                     {n: FF_CELLS.get(p, {}) for n, p in ff_src.items()},
-                                                    40 if any(n == 6 for n, _ in maps) else 13))
+                                                    46 if any(n == 6 for n, _ in maps) else 13))
     # pc_tab (msx/pieces.asm x_pc_mask): maps 2-7's scenery pieces, their bank and address at 8000h (0: none)
     lines = ["; generated by tools/mkrom.py: pc_tab, maps 2-7's scenery pieces (msx/pieces.asm): bank, address; 0 none",
              "pc_tab:"]
