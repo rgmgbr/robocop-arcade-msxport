@@ -1933,6 +1933,20 @@ def main(argv: list[str]) -> int:
                 do = lab["db_blk"] - 0xE000 + s * lab["DB_LEN"]
                 if not ram[do + lab["DR_ON"]]:
                     continue                # (free, blinking this tick, or no picture)
+                if s == 1 and "en_flash" in lab and "fo_blk" in lab:
+                    # (FIX27) a killed gunman handed over by a field slot (msx/field.asm fo_handover) drawn in
+                    # sprites while that slot's picture of him still shows: two bodies where the arcade has one.
+                    # Accepted only in fo_h5's state 3 (the erase's shown copy made right after this VBL).
+                    def eo(f): return lab[f] - lab["en_on"]
+                    if ram[lo + eo("en_dead")] and ram[lo + eo("en_type")] == 2:
+                        x1 = struct.unpack_from("<H", ram, lo + eo("en_x"))[0]
+                        for k in range(lab["FO_N"]):
+                            fb = lab["fo_blk"] - 0xE000 + k * lab["SL_LEN"]
+                            if (not ram[fb] and ram[fb + eo("en_dead")] and ram[fb + eo("en_type")] == 2
+                                    and struct.unpack_from("<H", ram, fb + eo("en_x"))[0] == x1
+                                    and ram[lab["fo_pic"] - 0xE000 + k]
+                                    and not ("en_prep_h" in lab and ram[fb + eo("en_flash")] == 3)):
+                                pic_bad.append(f"A KILLED GUNMAN SHOWN TWICE (sprite slot 1 and field slot {k}, FIX27)")
                 if s == 0 and "db_own0" in lab and ram_w("db_own0") == lab.get("H_BLK"):
                     # (the hostage, the slot H, drew through the street slot's block: her logic block from
                     # the dump's MAPRAM part, .ramc: C100h-C1FFh, F5's b2)

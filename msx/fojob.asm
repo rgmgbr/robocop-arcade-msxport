@@ -207,7 +207,18 @@ ff_fr:                          ; 3: the frames over it (LMMM, TIMP), one a call
         xor a
         ld (fo_si),a
 ff_cp:                          ; 4: the captured strips onto the page being built, 5: onto the shown
-        ld a,(fo_st)            ; page or the ring
+        ld a,(fo_st)            ; page or the ring; (FIX27) step 5's first strip may be held (fo_h5: Z, nothing
+        cp 5                    ; issued, fo_busy kept: feed_step stops there)
+        jr nz,ffc0
+        ld a,(fo_si)
+        or a
+        jr nz,ffc0
+        call fo_h5
+        jr nc,ffc0
+        xor a
+        ret
+ffc0:
+        ld a,(fo_st)
         sub 4
         xor 1
         ld (fo_side),a
@@ -274,6 +285,113 @@ ff_done:                        ; (the VDP idle: the job's last command done) it
         ld (fo_st),a
         ret                     ; Z (the scroll's turn before the next job: jobs on every tick, a
                                 ; killed gunman's hop, kept the V9958's ring from its next column)
+
+fo_h5:                          ; (FIX27, msx/field.asm en_prep_h) carry: hold. A job of no picture (fo_jpic 0) over a
+        ld a,(fo_jpic)          ; killed gunman's field slot (en_on 0, en_dead) whose fall sprite slot 1 holds (his x)
+        or a                    ; makes its shown copy only once the picture that first draws his sprites is shown
+        ret nz                  ; (state 3 and show_pending 0), or 8 VBLs after it began to wait (state 1)
+        ld a,(fo_cur)
+        add a,2
+        call sl_ptr_a           ; HL -> its block
+        push hl
+        pop ix
+        ld a,(ix+0)
+        or a
+        ret nz
+        ld a,(ix+en_dead-en_on)
+        or a
+        ret z
+        ld a,(sl_blk+SL_LEN)    ; (slot 1 free: he went at once, nothing to wait for)
+        or a
+        ret z
+        ld hl,(sl_blk+SL_LEN+en_x-en_on)
+        ld e,(ix+en_x-en_on)
+        ld d,(ix+en_x+1-en_on)
+        sbc hl,de
+        jr nz,fh5n
+        ld a,(ix+en_flash-en_on)
+        cp 4
+        jr nc,fh5n
+        or a
+        jr nz,fh51
+        inc (ix+en_flash-en_on) ; (0 -> 1: held from this VBL)
+        ld a,(vbl_count)
+        ld (ix+en_close-en_on),a
+fh5h:
+        scf
+        ret
+fh51:
+        ld b,a
+        ld a,(vbl_count)
+        sub (ix+en_close-en_on)
+        cp 8
+        jr nc,fh5d
+        ld a,(show_pending)     ; 2 and the picture that draws him waiting for its VBL: 3; 3 and it shown: on
+        or a
+        ld a,b
+        jr z,fh52
+        cp 2
+        jr nz,fh5h
+        ld (ix+en_flash-en_on),3
+        scf
+        ret
+fh52:
+        cp 3
+        jr nz,fh5h
+fh5d:
+        ld (ix+en_flash-en_on),4
+fh5n:
+        or a
+        ret
+
+x_hprep:                        ; (FIX27, msx/field.asm en_prep_h) the working block in slot 1: a killed gunman ($02)
+        ld a,(en_on)            ; whose old field block (en_on 0, his x) still shows his picture (fo_pic) is not
+        or a                    ; drawn (en_hid) in state 0 (fo_h5); in state 1 he is (2), unless a column is being
+        ret z                   ; drawn, which would go before the held copy
+        ld a,(en_dead)
+        or a
+        ret z
+        ld a,(en_type)
+        cp 002h
+        ret nz
+        ld ix,fo_blk
+        ld hl,fo_pic
+        ld b,FO_N
+xhp1:
+        ld a,(ix+0)
+        or a
+        jr nz,xhp2
+        ld a,(hl)
+        or a
+        jr z,xhp2
+        ld de,(en_x)
+        ld a,(ix+en_x-en_on)
+        cp e
+        jr nz,xhp2
+        ld a,(ix+en_x+1-en_on)
+        cp d
+        jr z,xhp3
+xhp2:
+        ld de,SL_LEN
+        add ix,de
+        inc hl
+        djnz xhp1
+        ret
+xhp3:
+        ld a,(ix+en_flash-en_on)
+        cp 2
+        ret nc                  ; (2-4: drawn)
+        or a
+        jr z,xhp4               ; (0: not yet)
+        ld a,(cj_row)
+        cp CJ_END
+        jr c,xhp4
+        ld (ix+en_flash-en_on),2
+        ret
+xhp4:
+        ld a,1
+        ld (en_hid),a
+        ret
 
 fo_strips:                      ; fo_cur's strips: fo_sn (3-4), each its map x (fo_s0, word), width
         ld a,(fo_cur)           ; (fo_sw), column (fo_sc)
