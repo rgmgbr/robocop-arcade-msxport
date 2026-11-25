@@ -56,6 +56,7 @@ LV_JOB:    equ 72              ;   its job's first step (ed_job 72-78; the flyin
 ;   x 100-139 of 656-767; free x 0-99 of 736-767. Its job is the lift's (ed_job 72-78)
 CG_PY:     equ 656             ; the picture's first line (its row r at CG_PY + r, its column c at x c)
 CG_CY:     equ 656             ; the caches' first line
+CG_RN:     equ 96              ; (M6b5: from msx/cagevdp.asm, for msx/fighters.inc too) the caches' ring lines (656-751)
 CG_CX0:    equ 32              ; block 0's cache x (LVD+12 / CG2+12 bit 7 clear), block 1's
 CG_CX1:    equ 66
 CG_SX:     equ 100             ; the scratch

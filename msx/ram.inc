@@ -512,7 +512,16 @@ FF_ST:     equ 0C760h          ; PAL_RAM + SDR_RIX + 96: FF_MAX bytes, each reco
 FF_S:      equ FF_ST+FF_MAX    ; C788h: FF_SLOTS x FF_LEN: the live fighters' logic (msx/far23.asm FS_*)
 FF_OWN:    equ FF_S+FF_SLOTS*FF_LEN ; FF_SLOTS bytes: each slot's record (FFh: free)
 FF_SEND:   equ FF_OWN+FF_SLOTS
-        if (FF_END > MAPRAM+236) | (FF_SEND > 0C8C0h) | (FF_SLOTS < 13) | (FF_SLOTS > 50)
+FG_M:      equ FF_SEND         ; (M6b5) msx/fighters.inc ff_cgm, a cell's copies under a cage's box drawn: 1 split,
+FG_C0:     equ FG_M+1          ;   the cell's first row under the box and past its last (0-16),
+FG_C1:     equ FG_C0+1
+FG_U:      equ FG_C1+1         ;   the box's row over the cell's row FG_C0,
+FG_CX:     equ FG_U+1          ;   the cell's first byte's x and ring line in the block's cache,
+FG_CL:     equ FG_CX+1
+FG_SY:     equ FG_CL+1         ;   the tile's SY and the page's DY (low bytes) for the copies' parts
+FG_DY:     equ FG_SY+1
+FG_END:    equ FG_DY+1
+        if (FF_END > MAPRAM+236) | (FG_END > 0C8C0h) | (FF_SLOTS < 13) | (FF_SLOTS > 50)
         error "msx/ram.inc: the fighters' stream meets RJ_AH or RB_SAV (C8C0h), or FF_SLOTS is not 13-50"
         endif
         endif

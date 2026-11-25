@@ -51,7 +51,7 @@ CG_V:      equ CG_ST+13        ; 7 bytes: each lift's move this tick (signed px;
 ; exact by construction; every other job is the whole one (72-78 as before, its cache read through the ring).
 CG_BD:     equ CG2+9           ; the job's move (signed lines; 0: the whole job), set at its start (cgb_mode)
 CG_BK:     equ CG2+8           ; the band (bits 0-1) of 73, 76, 77; bit 7: a ring copy's second part (75 has +5-+8)
-CG_RN:     equ 96              ; the caches' ring lines (656-751; 736-751 were free)
+; CG_RN (msx/equ.inc, M6b5): the caches' ring lines, 96 (656-751; 736-751 were free)
 
 x_cg_load:                      ; (lv_load: the map's start, the screen off, the VDP idle) the picture at x 0-31 of
         ld hl,cg_pic            ; page 2's lines CG_PY on, the slots held, the blocks free
