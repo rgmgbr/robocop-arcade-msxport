@@ -143,7 +143,13 @@ for one meter reading a day to recalibrate.
    - **Then:** RBV 1, and a test build.
    - See FULL_PORT_PLAN's F10f entries.
 3. **M6a5,** then map 6's other types (M6b), behind M6_ON until map 6 is whole.
-4. **LOOK1:** previews for the side shot and the chainsaw thug, then the user's choice, then the fix.
+4. **LOOK1:** the side shot is done (variant A, SHOT2). The thugs: THUG1 made the converter and previews at 100 % (branch
+   thug1, not merged). The user's answer (2026-11-24): the colours as near the arcade's as possible (no forced 211),
+   never losing a colour. **THUG2** (brief build/archive/m2/look/BRIEF_thug2.md) runs right after BM3g: the colours, the
+   engine at 100 %, the lab, THUG100 1.
+   - The TIME word: the user asked what the matter was. It was explained: in the arcade TIME is at the top and the bar
+     at the bottom; our strip has both, so from max 56 the word gives way and the digits stay. Kept as UX1b built it.
+   - The user cannot test now and ordered "nao pare o port nunca": never pause the port; one step after another.
 5. **Map 7:** F12a (into the ROM), F12b, F12c, F12d.
 6. **Map 4:** the fireball, and several explosions at once.
 7. **The MSX2/MSX2+ speed,** with the VDP jobs' turns and map 5's flame drawer (FULL_PORT_PLAN, F10e3), after the whole port (the user's order, 2026-11-23): see FULL_PORT_PLAN's entry of that
