@@ -647,7 +647,8 @@ x_sw_prep:                      ; (robo_sprites' sw_prep, before the uploads) a 
         ld (hl),216
         call x_sw_map
         jr z,swp1
-        xor a                   ; (a table over 32: never, its rows the plan's or fewer; one table then)
+        xor a                   ; (a table over 32: the projectiles' rows came after the plan, BM3f's bombs;
+                                ; SW_SV 0: robo_sprites' sw_prep takes the 32's cuts and builds the rows again)
         ld (SW_SV),a
         ld (SW_MODE),a
         ret
