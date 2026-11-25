@@ -8366,3 +8366,22 @@ The report is build/archive/m2/f10/bm3f.md. No code changed. RBV stays 0.
   - map 6's lab was not run.
 - **Spend:** about 2.7 W (101 calls). m6b3 is saved as build/archive/m2/f11/m6b3.bundle.
 - **Next, M6b3c:** the masks by address, the 2 frames, map 6's lab over the whole climb; then merge m6b3.
+
+### M6b3c: m6b3 passes m6check; map 6's lab with its 40 fighters (2026-11-25, m6b3 merged ef5e5e3)
+- **C760h-C8FFh (V, write watchpoints on 10 courses):** main writes there on map 1 only (map 1's own map), never on
+  maps 2-5. The M6_ON 1 build writes there exactly as main on maps 1-4. The stream and RB_SAV stay, since no RAM is
+  free on every map.
+- **m6check on the head: PASS** (28 checks, plus 3 partings at known gates, which are accepted). Map 5's fighters
+  match main's record by record. The 2 chain frames were checkframe crashing on DL_PH's new home; fixed, and proven on
+  a faulted copy.
+- **Map 6's lab** reached 7F on both machines, with all six lifts and every floor (the crates broken by shots):
+  - checkframe 402/430 (Expert) and 401/430 (HB-F1XDJ);
+  - sprlines PASS; the fighters' peak 17 of 18 slots.
+  - **A new glitch:** lift 3's job redraws its box from the map's tiles. Its last byte (x 240-241) covers a wall
+    turret's cell, so the turret loses its left column while the lift passes.
+  - **Pace:** start to lift 5's top, 13.20 ticks/s (Expert) and 14.19 (HB-F1XDJ), 29-32 % below M6b1's map 6, which
+    had no fighters.
+- **Spend:** about 2.9 W (99 calls).
+- **Next, M6b5:** the turret's column, and a profile of map 6's tick on the Expert. Cut what the new fighters' code
+  wastes; the rest of the MSX2 pace waits for the speed stage (user, 2026-11-23). Then M6b4 ($18 and the palette),
+  M6b2 ($1C), the cages' redesign, M6c and M6d.
