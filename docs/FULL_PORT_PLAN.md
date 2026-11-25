@@ -8635,3 +8635,9 @@ THUG5 (build/archive/m2/look/BRIEF_thug5.md) runs after M6b2. It takes the three
 - **The week's budget (the user's meter, Wed 12:35):** 17 % = 154 W since Tue 07:00, so 1 % ≈ 9 W. One agent fills the
   week, and two would run out by Saturday, so one agent stays.
 - **Next, FIX25c:** m6check's lanes, then merge fix25. Then THUG5e's steps 2-5 (the thugs on).
+- **FIX25c (V):** m6check PASS on fix25 (29 checks, 3 partings at known gates). The records were remade on a1 cf6946b5
+  and kept in build/m6ref. fix25 merged (7686313). Spend about 0.3 W.
+- **Next, THUG5f:** THUG5e's steps 2-5:
+  - the arrest's sprites, 0 against 1, in the real flow;
+  - the gate against main's own run;
+  - THUG100 on, with m6check's new references.
