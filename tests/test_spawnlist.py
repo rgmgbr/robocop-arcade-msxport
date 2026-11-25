@@ -104,10 +104,10 @@ class SpawnRecordTests(unittest.TestCase):
         self.assertIn("DB28 --inc /nonexistent/build/rom/spawn1.inc", lines[0])
         for line, n in zip(lines[1:], (5, 2, 3)):
             self.assertIn(f"--stage {n} --inc /nonexistent/build/rom/spawn{n}.inc", line)
-        for line in lines:                              # (the Difficulty: Hard by default)
-            self.assertIn("--diff hard", line)
+        for line in lines:                              # (the Difficulty: Normal by default)
+            self.assertIn("--diff normal", line)
         mk = [l for l in r.stdout.replace("\\\n", " ").splitlines() if "tools/mkrom.py" in l]
-        self.assertTrue(mk and "--diff hard" in mk[0])
+        self.assertTrue(mk and "--diff normal" in mk[0])
 
     def test_the_arcades_lists(self):
         prog = Path(os.environ.get("BUILD") or ROOT / "build") / "arcade" / "maincpu.bin"

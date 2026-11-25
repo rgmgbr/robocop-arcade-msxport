@@ -28,8 +28,8 @@ docs/F5_DESIGN.md 5.1):
      kept so that the record holds every field the arcade's does).
 The ROM blob SPN (map 1) and maps 2-7's spawn<N>.bin with --stage N (make rom makes them all).
 
---diff NAME (easy, normal, hard, hardest; normal by default, the arcade's factory setting; the Makefile's
-DIFF, hard since 2026-11-14, the user's choice) plays the DIP "Difficulty" ($30C004 bits 2-3) as the
+--diff NAME (easy, normal, hard, hardest; normal by default, the arcade's factory setting, as the Makefile's
+DIFF: the user's choice of 2026-11-25, after test129; it was hard from 2026-11-14) plays the DIP "Difficulty" ($30C004 bits 2-3) as the
 arcade does at every spawn: each record's energy through energy_by_difficulty ($5E18, called by obj_spawn
 $2822 and obj_new $5C00) by its type's class (the table at $5ED0), and the .inc gets, beside SPAWN_N:
   DIFF   0-3 (Easy, Normal, Hard, Hardest), the setting the list was made with (tools/mkrom.py --diff
