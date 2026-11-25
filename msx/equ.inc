@@ -325,6 +325,7 @@ pv_run4:   equ FAR_AT+12       ;   and their job after its VBL (feed_step: msx/s
 pv_fix4:   equ FAR_AT+15       ;   cf2e: another object's command over their boxes repaired (msx/vdp.asm)
 pv_pics4:  equ FAR_AT+18       ;   cf2g: their pictures after the field's atlas (msx/gameinit_far.asm)
 vfh4:      equ FAR_AT+21       ;   b6v: gn_copy's hidden page while map 2's van has two pages (vf_on)
+pv_col4:   equ FAR_AT+24       ;   FIX23: the V9938's new column built, the pictures that meet it (scroll.asm fs38)
 bud18:     equ FAR_AT          ; msx/far18.asm's (FAR18_BANK, ROOM1): cf2's sprite budget's lines and the projectiles'
 pjr18:     equ FAR_AT+3        ;   tiers (budget), their rows and colour rows (robo_sprites: msx/bud_far.asm, FAR4's
 pjc18:     equ FAR_AT+6        ;   until ROOM1), cf4b's cuts after all

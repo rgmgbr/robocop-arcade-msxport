@@ -349,9 +349,10 @@ st_round:  equ st_map+1        ;   $FFB21D, round_table's index); msx/gameinit_f
 st_cols:   equ st_round+1      ;   to st_one a copy of the map's st_tab entry: its columns, a row's bytes
 st_cols2:  equ st_cols+1       ;   in MAPRAM (a word), the camera's last x (a word: columns x 16 - 256),
 st_cam_max: equ st_cols2+2     ;   the spawner's end (a word: 256 + 16 x columns), its tiles' first bank,
-st_xend:   equ st_cam_max+2    ;   a spare byte (0; the tiles' bank before E1: st_strips), its map's
-st_spare:  equ st_xend+2       ;   bank, its spawn list's bank and records, its tune (the MSX's number),
-st_mbank:  equ st_spare+1      ;   its time (minutes), nonzero for map 1 (its crates, its police car's
+st_xend:   equ st_cam_max+2    ;   st_edh (0 from the table; FIX23: 1 when a solid's cell waited on a VDP job's
+st_edh:    equ st_xend+2       ;   union, msx/far10.asm sd_meet, until msx/bikevdp.asm bkt_job's next job), its map's
+                               ;   bank, its spawn list's bank and records, its tune (the MSX's number),
+st_mbank:  equ st_edh+1      ;   its time (minutes), nonzero for map 1 (its crates, its police car's
                                ;   light, ED-209); since F5a's a5 (ST_LEN 17) its type bank (F5a's FAR6,
                                ;   0: none), its boss bank (0: none) and EN2's first bank (0: the
                                ;   enemies' pictures from ENE, stage 1's blob; docs/F5_DESIGN.md 1.3)

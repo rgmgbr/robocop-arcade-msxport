@@ -2093,7 +2093,9 @@ smt0u:
         inc hl
         ld a,(hl)
         call smt_box
-        ret nz
+        jr z,smt0
+        ld (st_edh),a           ; (FIX23) held by the job's union: its owner's next job waits a tick for the cell
+        ret                     ; (msx/bikevdp.asm bkt_job; NZ kept)
 smt0:                           ; (F5x: the mover's box drawn is the last test, msx/mcell_far.asm x_mb19)
         ld de,(H_BLK+SDO_DF)    ; (b4h) the flying drum's box drawn (FFFFh: none)
         ld a,d

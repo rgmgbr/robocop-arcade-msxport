@@ -2671,6 +2671,68 @@ pxf_x:
         ld sp,hl
         ret
 
+; --- (FIX23; build/archive/m2/f10/bm3g.md 2) the V9938's new column built (msx/scroll.asm fs38, b_state 3 now): while
+; it was built, x_pv_fix (cf2f case 1) and gn_copy kept item D's pictures out of it on the page being built, so a
+; projectile standing there lost its lines in it at the flip (map 5, 93.6 s: the column's cells over a bullet). Its
+; rectangle of the page being built is repaired as a write onto itself, as msx/crane.asm vf3_d's (pv_due bit 5): each
+; box's part taken into its cache from there (the cells), then its picture drawn over it. A repair due first (last_cmd
+; is its record). Only with D on and a box drawn; never on the van's two pages. Z, NC; sh_8's bank kept
+x_pv_col:
+        ld a,(pv_due)
+        rla
+        jr nc,pcl_n
+        ld a,(pv_ly1)
+        or a
+        jr z,pcl_n
+        ld a,(vf_on)
+        or a
+        jr nz,pcl_n
+        ld a,(sh_8)
+        push af
+        call vdp_wait
+        ld a,(pv_due)
+        and 010h
+        call nz,x_pv_fix
+        ld a,(b_dir)            ; HMMM the column onto itself (never issued): x 240 (a right build) or 0 (a left
+        inc a                   ; one), the play field's lines of the page being built
+        jr z,pcl1
+        ld a,240
+pcl1:
+        ld (last_cmd),a
+        ld (last_cmd+4),a
+        ld a,16
+        ld (last_cmd+8),a
+        ld a,PLAY_H
+        ld (last_cmd+10),a
+        ld a,VIEW_Y
+        ld (last_cmd+2),a
+        ld (last_cmd+6),a
+        ld a,(d_page)
+        xor 1
+        ld (last_cmd+3),a
+        ld (last_cmd+7),a
+        xor a
+        ld (last_cmd+1),a
+        ld (last_cmd+5),a
+        ld (last_cmd+9),a
+        ld (last_cmd+11),a
+        ld (last_cmd+12),a
+        ld (last_cmd+13),a
+        ld a,0D0h
+        ld (last_cmd+14),a
+        ld hl,(last_cmd+6)
+        ld (pv_dy0),hl
+        ld hl,pv_due
+        set 5,(hl)
+        call x_pv_fix
+        ld hl,pv_due
+        res 5,(hl)
+        pop af
+        call map8
+pcl_n:
+        xor a
+        ret
+
 pxf_box:                        ; slot PXF_S: when drawn on the page side's page and meeting the rectangle,
         ld a,(ix+PXF_S)         ; its part repaired
         add a,a
