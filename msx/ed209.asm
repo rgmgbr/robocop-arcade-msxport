@@ -1371,12 +1371,15 @@ x_ed_feed:                      ; the next command: the one job's (ed_job: in it
         jr nz,xfd_o             ; command each, its long ones held the grenade's still for 5 ticks).
         if RBV
         ld a,(RJ_CH)            ; (RD3b) the robots' list waiting for the channel takes it once free (msx/rbjob.inc
-        ld (ed_job),a           ; dl_build; RJ_CH is 0 on every other map)
-        or a
-        jr nz,xfd_o
-        endif
+        cp RB_JOB               ; dl_build; RJ_CH is 0 on every other map). (FIX25) Only RB_JOB: a stray byte there
+        jr z,xfd_t              ; never becomes a job (E2FDh's 80h, map 4's ar_joy, was taken for one: the job's
+        endif                   ; command never ended, and the talk box's vdp_wait hung). FAR's last free byte
         ld a,(ex_job)           ; Its picture's VRAM is page 2's and the free page's, a grenade's page 3's
         jr zxf0                 ; lines 928 on
+        if RBV
+xfd_t:
+        ld (ed_job),a
+        endif
 xfd_o:
         cp 32
         jr c,zxf1

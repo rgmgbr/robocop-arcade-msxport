@@ -19,6 +19,14 @@ What it reads:
   live while the map scrolls; MAPRAM holds map 1's map (MAP_COLS x 16 words) and maps 2-7's row tables (a word
   a row), live all along the map.
 
+- (FIX25) the code run on every map: the fixed code (game.asm and its includes), msx/ram2.asm and the far spans in
+  EVERY_SPANS. A RAM name it reads or writes is live on every map and in every phase, whatever map it was made for
+  (RD3b's RJ_CH, read by msx/isr.asm rb_drain before every picture, sat on map 4's ar_joy: FIX25), unless GUARDED
+  holds it (each reference read and found behind a test of its map, with the reason).
+- (FIX25) a fixed address: an equate of a literal address (RJ_CH: equ 0E2FDh) is a base, of no length, only when
+  another RAM name or a span of EXTRA/OVERLAYS is derived from it (VARS, MAPRAM, ...); else it is a name like the
+  others, with its length from the rules above.
+
 What it reports, per RBV (exit 1 when any is not in ALLOW):
 - two names whose bytes meet, both live on a common map in the same phase, unless one is a field of the other
   (derived from it and inside it);
@@ -51,7 +59,8 @@ SIZE = {
     "DBM_S0": "DBM_LEN", "DBM_S1": "DBM_LEN", "DBM_S2": "DBM_LEN", "DBM_S3": "DBM_LEN",
     "DBM_SP": "DBM_N", "DBM_SY": "DBM_N", "PMJ": "PRS-PMJ", "H_BLK": "SDO_DF+10", "LVD": "5",
     "PAL_RAM": "96",                                # (M6b3) maps 2-7's palette under the grades (C900h-C95Fh)
-}
+    "ch_pic": "1", "VQ_SET": "1",                   # (FIX25) a flag and a state (msx/crane.asm, msx/van.asm), not up to
+}                                                   #   the next name
 
 # Where a name lives: (maps, phase). Phases: "play" (the map's walk and its fights: the default), "van" (map 2's van
 # scene, from its set-up on), "boss" (a boss set: map 3's crane, map 4's boss and its arrest), "clear" (the stage's
@@ -106,11 +115,51 @@ OVERLAYS = [
     ("PAL_RAM+SDR_OBJ", "PAL_RAM+SDR_DF+DFL_LEN", (2, 3, 4, 5, 6, 7)),
 ]
 
+# (FIX25) Far code run on every map, as (file, its first label, the label after it): the names it reads or writes are
+# live on every map (the fixed code's and msx/ram2.asm's are taken whole)
+EVERY_SPANS = [
+    ("ed209.asm", "x_ed_feed", "xfd_o"),      # the job's dispatch: feed_step, the pump and rb_drain call it on every map
+]
+# (FIX25) Names the every-map code touches only behind a test of their own map (each reference read): they keep their
+# maps. {name: reason}
+_MAPS27 = "maps 2-7's overlay or tables (MAPRAM): "
+GUARDED = {
+    "front_mode": "read by game.asm restart (the next round: no attract), before the map's set-up fills MAPRAM",
+    "outm32": _MAPS27 + "msx/budget.asm enu_pat calls it on DR_MIR, which only maps 2-7 set",
+    "en2_rec": _MAPS27 + "msx/budget.asm en_rec jumps to it on st_ebank, a map with EN2 (maps 2-7)",
+    "h_step": _MAPS27 + "msx/enemies.asm eu2 calls it behind its type's maps 2-7 hook (call nz)",
+    "qx_push": _MAPS27 + "msx/enemies.asm sp_l88 calls it behind the spawner's maps 2-7 test (call nz)",
+    "qx_turn": _MAPS27 + "msx/enemies.asm sp_turn calls it on map 4's turn only (cp 5 / call nz)",
+    "sd_hook": _MAPS27 + "msx/scroll.asm map_word runs on maps 2-7 only (map 1's words are read in place)",
+    "mw_row": _MAPS27 + "msx/scroll.asm map_word runs on maps 2-7 only",
+    "sd_in": _MAPS27 + "msx/obj01.asm ow2 and gpb_air call it behind the solids' object tests (82h: maps 2-7)",
+    "sdc_w2": _MAPS27 + "msx/shots.asm shot_new jumps to it for weapon 2 only (maps 2-7)",
+    "sdc_w2d": _MAPS27 + "msx/robosprites.asm rs_s9 calls it behind w2_on (maps 2-7, F5's b4c)",
+    "sd_wv": _MAPS27 + "msx/scroll.asm fs0a reads it behind st_map >= 2",
+    "LVD": _MAPS27 + "msx/field.asm df_meet reads it behind LV_ANY (0 on map 1)",
+    "H_BLK": _MAPS27 + "msx/field.asm df_meet reads it behind DF_ANY (0 on map 1)",
+    "PAL_RAM": _MAPS27 + "msx/isr.asm pc_fuse (map 2-7's pieces, FAR7) and msx/obj01.asm ow2 (the solids) only",
+}
+
 # The overlaps read and found to be by design: {frozenset of the two names (or name and table)}: reason
 ALLOW = {
     frozenset(("BF_X", "DW_X")): "map 5: the fight's anchors over the walk's windows, free from the hand-over on (BM3d)",
     frozenset(("BF_X", "DW_Y")): "map 5: the fight's anchors over the walk's windows, free from the hand-over on (BM3d)",
 }
+# (FIX25) The every-map rule's pairs, read and found by design
+ALLOW.update({
+    frozenset(("isr8_code", "SW_RAM")): "CPU alternatives: msx/isrfar.asm x_isr_copy puts the Z80's switch at SW_RAM, or on"
+        " the R800 (xic_r8) only the R800's routine at ISR8_AT (9Ch bytes; the vertical maps' CAh); the Z80 alone arms"
+        " the switch",
+    frozenset(("G0", "VN_XW")): "map 4: B4 is the van's block (msx/boss4.asm: the van's names the shared code reads stay 0"
+        " or serve map 4); msx/enemies.asm vb_spawn reads VN_XW only for a child queued with trigger x FFFFh (msx/van.asm)",
+    frozenset(("M26", "VN_XW")): "map 7: st_bbank 0 (no boss bank yet), so neither en_step nor vb_spawn reads the van's names",
+    frozenset(("VN_XW", "cn_x")): "map 3: the crane's block is the van's (msx/crane.asm cn_on: equ VN): cn_x at VN_XW's place",
+    frozenset(("VG", "VN_WO")): "map 4: msx/boss4.asm keeps B4+200-203 (VN_PS..VN_WO) 0 for the shared code, and the arrest"
+        " sets VN_WO for $29's tick (msx/far11.asm j_van_wo, F7h6); VG's grenades end before B4+200",
+    frozenset(("VN_XW", "tc_slot")): "map 1 has no boss bank (st_bbank 0): msx/enemies.asm en_step and vb_spawn read no van name",
+    frozenset(("VN_WO", "tc_slot")): "map 1 has no boss bank (st_bbank 0): msx/enemies.asm en_step and vb_spawn read no van name",
+})
 # (M6a5) maps 6-7's cage statistics (msx/cagevdp.asm CG_ST: tc_slot's slots 492-511, M6a2's design): map 6 has 126
 # tiles; map 7 is not converted yet, so the lint takes the whole cache there. Its conversion (M7) must keep it under
 # 492 tiles, or move them.
@@ -178,13 +227,14 @@ class Unit:
     """One assembly: its equates in order, each with the conditions it sits under."""
 
     def __init__(self, msx: Path, top: str):
-        self.msx, self.top, self.equs = msx, top, []
+        self.msx, self.top, self.equs, self.files = msx, top, [], []
         self.read(top, ())
 
     def read(self, name: str, conds: tuple):
         path = self.msx / name
         if not path.exists():           # rom.inc, main_labels.inc: the build's, read elsewhere
             return
+        self.files.append(name)
         stack = list(conds)
         lines = path.read_text(encoding="latin-1").splitlines()
         for i, line in enumerate(lines):
@@ -347,12 +397,15 @@ class Lint:
             key = n if n not in names else f"{n}@{top}"
             names[key] = dict(name=n, addr=v, top=top, file=e["file"], line=e["line"], expr=e["expr"],
                               comment=e["comment"], next=e["next"], deps=self.deps(top, e))
+        self.every = self.every_names()
         self.refs, self.alias = {}, set()
         for d in names.values():
             for n in set(names_of(d["expr"])):
                 self.refs[n] = self.refs.get(n, 0) + 1
                 if self.value(d["top"], n) == d["addr"]:
                     self.alias.add(n)
+        spans = " ".join(f"{a} {b}" for _, a, b, _ in EXTRA) + " " + " ".join(f"{a} {b}" for a, b, _ in OVERLAYS)
+        self.bases = {n for n in roots if self.refs.get(n, 0) or n in self.alias or n in names_of(spans)}
         self.mapram = self.need(self.units[0].top, "MAPRAM", 0)
         for name, lo, hi, maps in EXTRA:
             try:
@@ -384,6 +437,29 @@ class Lint:
             d["maps"], d["phase"] = self.owner(d)
         self.names = names
 
+    def every_names(self) -> set:
+        """(FIX25) The names the code run on every map reads or writes: the fixed code's and msx/ram2.asm's files
+        (their equates and comments aside), and EVERY_SPANS's lines."""
+        out, word = set(), re.compile(r"[A-Za-z_][A-Za-z_0-9]*")
+
+        def take(lines):
+            for line in lines:
+                code = line.split(";")[0]
+                if not EQU.match(line) and code.strip():
+                    out.update(word.findall(code))
+        for u in self.units:
+            if u.top in ("game.asm", "ram2.asm"):
+                for f in u.files:
+                    if f not in ("equ.inc", "ram.inc"):
+                        take((self.msx / f).read_text(encoding="latin-1").splitlines())
+        for f, first, after in EVERY_SPANS:
+            lines = (self.msx / f).read_text(encoding="latin-1").splitlines()
+            at = {ln.split(":")[0]: i for i, ln in enumerate(lines) if re.match(r"[A-Za-z_][A-Za-z_0-9]*:", ln)}
+            if first not in at or after not in at or at[after] <= at[first]:
+                raise SystemExit(f"ramlint: EVERY_SPANS {f} {first}..{after}: labels not found in order")
+            take(lines[at[first]:at[after]])
+        return out
+
     def deps(self, top: str, e) -> set:
         """Every name e's value comes from, transitively."""
         out, todo = set(), list(names_of(e["expr"]))
@@ -408,7 +484,7 @@ class Lint:
                 return evaluate(SIZE[n], val)
             except Unresolved:
                 pass
-        if n in self.roots or n.endswith("_END"):  # a base (MAPRAM, VARS, ERAM, ...) or an end: a place
+        if n in self.bases or n.endswith("_END"):  # a base (MAPRAM, VARS, ERAM, ...) or an end: a place
             return 0
         c = re.sub(r"^[0-9A-F]{4}h(-[0-9A-F]{4}h)?:?\s*", "", d["comment"])   # its address: "E6EFh: word"
         c = re.sub(r"^(\([^)]*\)\s*)+", "", c)   # leading tags: "(BM3d) ", "(F7f; ...) "
@@ -440,6 +516,12 @@ class Lint:
         return min(gaps) if gaps else 1
 
     def owner(self, d):
+        maps, phase = self.owner_own(d)
+        if d["name"] in self.every and d["name"] not in GUARDED and all(isinstance(m, int) for m in maps):
+            return set(MAPS), "play"            # (FIX25) touched by code run on every map
+        return maps, phase
+
+    def owner_own(self, d):
         for pat, maps, phase in OWN_NAME:
             if re.fullmatch(pat, d["name"]):
                 return set(maps), phase
