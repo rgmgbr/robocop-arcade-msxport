@@ -22,6 +22,9 @@ j_bf_uni27:   jp bf_uni        ; (BM3d; msx/b5rob.inc rf_uni) their unions
 j_bf_draw27:  jp bf_draw       ; (BM3d; 6) a pose onto the hidden page
 j_bf_flip27:  jp bf_flip       ; (BM3d; bf3, rf_go) a page's poses the job's
 j_bf_hand27:  jp bf_hand       ; (BM3d; rf_hand) the hand-over
+        if M6_ON
+j_bu_reg27:   jp bu_reg        ; (M6S2h; msx/rbjob.inc sbr6) the bursts into map 6's region
+        endif
 
 ; --- (BM1) the dome robots' bomb, the arcade's projectile type 4 (REA: robot_bomb $12598, bomb_tick $12886,
 ; bomb_fly $1293A, bomb_explode $129EA, proj_hit_robo $5B78; its model is tools/bomb1c.py, exact on walk1). It lives
@@ -986,6 +989,52 @@ bur2:
         inc hl
         djnz bur1
         ret
+        if M6_ON
+bu_reg:                         ; (M6S2h; msx/rbjob.inc sbr6, map 6) the bursts into the union SBU (BU_U) before it
+        ld a,(BU_T+6)           ; (bu_box writes BU_T+6, a list's burst's x in the strip, which bu_pc reads in a later
+        push af                 ; phase: kept)
+        call bug0
+        pop af
+        ld (BU_T+6),a
+        ret
+bug0:
+        ld c,0                  ; becomes the robots' region RG6: each one's box at its pose drawn (BU_P's low nibble)
+bug1:                           ; and, while a list runs (RJ_CH), at its pose wanted (the high nibble), as sb_region
+        ld b,0                  ; takes the robots'. The fighters' cells (rj_cmeet), the cages' job (cv_obst) and the
+        ld hl,BU_P              ; crates' explosion (msx/far16.asm x_bmq16) wait for it: before, a laser's frames
+        add hl,bc               ; went over a burst drawn (the HB-F1XDJ's x 32-38 at tick 732)
+        ld a,(hl)
+        or a
+        jr z,bug3
+        push bc
+        push af
+        ld a,c
+        call bu_slot            ; (IX -> its slot)
+        pop af
+        push af
+        and 15
+        call bu_uadd
+        pop af
+        ld e,a
+        ld a,(RJ_CH)
+        or a
+        jr z,bug2
+        ld a,e
+        rrca
+        rrca
+        rrca
+        rrca
+        and 15
+        call bu_uadd
+bug2:
+        pop bc
+bug3:
+        inc c
+        ld a,c
+        cp DBM_N
+        jr c,bug1
+        ret
+        endif
         if M6_ON
 ; --- (M6b2b) map 6's homes: the scratch at RJ_VY6, the strip at BU_VY6 (st_map's bit 1: maps 5-6 here)
 bu_m6:
