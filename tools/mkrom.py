@@ -570,7 +570,7 @@ def main(argv: list[str]) -> int:
         i = argv.index("--lab")
         lab = int(argv[i + 1])
         argv = argv[:i] + argv[i + 2:]
-    thug100 = int(os.environ.get("THUG100", "1"))   # (THUG2; THUG5d: 1 by default) EN2's $09, $0F, $29 at 100 % (the Makefile's THUG100, exported:
+    thug100 = int(os.environ.get("THUG100", "0"))   # (THUG2) EN2's $09, $0F, $29 at 100 % (the Makefile's THUG100, exported:
     if thug100 not in (0, 1):                   # the converter's choice, tools/msxenemies.py), so that msx/far10.asm's
         print("THUG100 must be 0 or 1", file=sys.stderr)    # muzzle offsets follow the pictures' scale
         return 2
