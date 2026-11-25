@@ -600,6 +600,33 @@ Each one's docstring is its manual (`head -40 tools/gate/<name>.py`). Exit 0 is 
 (same logic), 2 "the gate cannot judge" (a missing label, log or file, a line it cannot read: also
 printed as FAIL). By hand, give each analyser the map and the end its scene has (report.py does).
 
+### m6check: the map 6 steps' checks (M6b3b, 2026-11-25)
+
+`tools/gate/m6check.py` runs the checks every map 6 step owes (each step had rebuilt them by hand, 20-30 tool calls)
+and prints one verdict table. openMSX is driven only through the MCP, so it has three phases around the lanes:
+
+    python3 tools/gate/m6check.py prep TREE BT WORK      # TREE the branch's checkout, BT its build tree, WORK scratch
+    (msx_local_cmd "source {WORK/lane_a.tcl}" on one lane, "source {WORK/lane_b.tcl}" on the other: both return at once)
+    python3 tools/gate/m6check.py wait WORK              # in the background: gqwait.py on both lanes; it always exits
+    python3 tools/gate/m6check.py verdict WORK           # the table, then "PASS m6check: ..." or "FAIL m6check: ..."
+
+- **prep** (each step capped): make rom and make test with M6_ON 0 and 1 (banklint, ramlint); tools/labrom.sh's prod, a1
+  (TAG=93), a1c (TAG=93 CHEAT=1 INVULN=1), m6 (TAG=93 M6_ON=1) and m6c (TAG=93 M6_ON=1 CHEAT=1 INVULN=1: cheat.tcl's
+  chain sets map 1's clock to 0:03 and wants 3 lives on every map; without INVULN the time out kills, and the chain
+  stops at step 2: M6b3's "fault"); cmp of prod, a1 and a1c against main's references; the gate's ROMs (game_base,
+  main's a1; game_m6; game_m6c), the records and the two lanes' drivers.
+- **Lane a:** same logic, maps 1, 2, 3, 5 (`gt_jobs play m6 n`) and 4 (play4), e and x, replayed on m6 against the
+  records on main's a1. **Lane b:** the cheat list on m6c: the chain 1, 2, 4, 3, 5, 6, 1, its frames and READY? texts,
+  map 2's boss point.
+- **verdict:** report.py's rows for the runs and the cheat list; trram.py for the 10 same-logic pairs, with
+  mask_logic.txt plus mask_m6.txt (the fighters' FF block: M6_ON 1's stream keeps their logic in slots). report.py's
+  "Too fast, VDP audit, MSX Pico+ watch" is INFO: its positive control (wt) belongs to the gate list.
+- **Main's references** live in MAIN/build/m6ref (git-ignored): roms/ (prod, a1, a1c, and base: a1 with its labels and
+  banks, SHA256SUMS.txt), rec/ (the records' result files, SHA.txt: the ROM they were made on) and trace/ (their RAM
+  traces, gzipped). The records are made once and reused while main's a1 is unchanged. After a merge that changes
+  main's M6_ON 0 product: build main's prod, a1 and a1c with labrom.sh, then `m6check.py ref ROMDIR`; the next prep
+  finds no records of the new a1 and lane a records them first (lists rec and rec4); the verdict keeps them in REF.
+
 ## 2. What each verdict means
 
 Every gate is told which map and which moment it judges (report.py, from each job: the scene's map,
