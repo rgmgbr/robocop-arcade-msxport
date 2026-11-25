@@ -41,6 +41,17 @@ CG_K:      equ CG_ST+10        ; the block's lift (cg_try)
 CG_VJ:     equ CG_ST+11        ; its move this tick (the job's: moving or static)
 CG_RING:   equ CG_ST+12        ; 1: cg_want cuts to the rows the ring holds (cg_try), 0: to the view (cg_view)
 CG_V:      equ CG_ST+13        ; 7 bytes: each lift's move this tick (signed px; 0 past 8: a teleport)
+; (M6a6) F3, the band job. A pure vertical move of a whole cage (the box drawn and the job's box CG_ROWS lines, the
+; same map x and width, the pictures at their tops) by d = 1-16 lines changes only the union's rows of the bands
+; (cg_bnd: the roof with the shading under it, rows 0-12; the bars, 23-24 and 55-56; the floor, 72-79) and the d rows
+; after each, 25 + 4d of its 80 + d: every other row of the picture is the same (the 2-px sides; checked against
+; tools/msxcage.py's cagepic.inc), so the rows between the bands keep their pixels. The caches are rings of CG_RN
+; lines (the union's row u at CG_CY + (base + u) mod CG_RN, base the box drawn's origin (+11) less its row in the
+; union): a band job puts in only the d rows its box takes new. Pixels that do not change are never written, so it is
+; exact by construction; every other job is the whole one (72-78 as before, its cache read through the ring).
+CG_BD:     equ CG2+9           ; the job's move (signed lines; 0: the whole job), set at its start (cgb_mode)
+CG_BK:     equ CG2+8           ; the band (bits 0-1) of 73, 76, 77; bit 7: a ring copy's second part (75 has +5-+8)
+CG_RN:     equ 96              ; the caches' ring lines (656-751; 736-751 were free)
 
 x_cg_load:                      ; (lv_load: the map's start, the screen off, the VDP idle) the picture at x 0-31 of
         ld hl,cg_pic            ; page 2's lines CG_PY on, the slots held, the blocks free
@@ -389,6 +400,7 @@ cgj4:
         ld hl,CG_MI
         call cg_ema
 cgj3:
+        call cgb_mode            ; (M6a6) a band job or the whole one
         xor a
         ld (gn_part),a
         ld (vm_vp),a
@@ -935,31 +947,75 @@ cjc_top:
 cjc_all:
         or 1
         ret
-cj1:                            ; 73: the box drawn's background from its cache over it (HMMM: even sides)
-        ld a,LV_JOB+2
-        ld (ed_job),a
+cj1:                            ; 73: the box drawn's background from its cache's ring over it (HMMM: even sides; the
+        ld a,(CG_BD)            ; ring's line of its first: its origin's, the lines trimmed off its top skipped);
+        or a                    ; (M6a6) a band job's: each band's rows it held (the job's box's new rows came at 72)
+        jr nz,cgb73
         ld a,(LVD+3)
         or a
-        ret z
-        ld hl,(LVD)
-        ld a,(LVD+2)
-        call cj_sxy
-        ld a,(LVD+11)           ; (the cache's line: its origin's, lines trimmed off the top skipped)
-        add a,CG_CY-512
-        ld h,a
-        call cg_cx
-        ld l,a
-        ld a,(LVD+3)
+        jr z,cj1n
+        ld a,(LVD+2)            ; C = its row in the union, B = its lines
+        ld hl,LVD+7
+        sub (hl)
         ld c,a
         ld a,(LVD+4)
         ld b,a
-        ld a,0D0h               ; (HMMM)
-        jp cv_cmd
-cj2:                            ; 74: the job's box's background into the cache
+        xor a
+        call cgb_ring
+        ret nc                  ; (its second part next)
+cj1n:
+        ld a,LV_JOB+2
+        ld (ed_job),a
+        ret
+cgb73:
+        call cgb_rows            ; C = the band's first union row, B = its rows
+        ld a,(CG_BD)
+        or a
+        jp p,cgb73d
+        ld a,(CG_BK)            ; (up: the roof's band from row d)
+        and 3
+        jr nz,cgb73r
+        call cgb_d
+        ld c,a
+        ld a,(cg_bnd+1)
+        ld b,a
+        jr cgb73r
+cgb73d:
+        ld a,(CG_BK)            ; (down: the floor's band to row CG_ROWS)
+        and 3
+        cp 3
+        jr nz,cgb73r
+        ld a,CG_ROWS
+        sub c
+        ld b,a
+cgb73r:
+        xor a
+        call cgb_ring
+        ret nc
+        call cgb_next            ; (Z: the four done)
+        ret nz
+        jr cj1n
+cj2:                            ; 74: the job's box's background into the cache (its ring's lines 0 on); (M6a6) a band
+        ld a,(CG_BD)            ; job's: only the rows its box takes new (up: the union's 0 to d; down: 80 to 80 + d)
+        or a
+        jr z,cj2f
+        ld c,0
+        jp m,cgb74
+        ld c,CG_ROWS
+cgb74:
+        call cgb_d
+        ld b,a
+        ld a,1
+        call cgb_ring
+        ret nc
+cj2f:
         xor a                   ; (75's first piece next)
         ld (gn_part),a
         ld a,LV_JOB+3
         ld (ed_job),a
+        ld a,(CG_BD)
+        or a
+        ret nz                  ; (a band job's: done)
         ld a,(LVD+16)
         or a
         jr nz,cj2a
@@ -1030,12 +1086,17 @@ cj3b:
         add a,(hl)
         ld (CG2+6),a
 cj3n:
-        ld a,(gn_part)          ; the next rectangle with pixels in the box
-        cp CGP_N
-        jr nc,cj3e
+        call cj3_c              ; the next rectangle with pixels in the box ((M6a6) a band job's: its bands)
+        jp nc,cj3e
+        ld a,(gn_part)
         inc a
         ld (gn_part),a
         dec a
+        ld c,a                  ; (M6a6) a band job's: band A / CGP_N, its rectangle A mod CGP_N, the rows cut to
+        ld a,(CG_BD)            ; the band's rows of the union (cj3_band)
+        or a
+        ld a,c
+        call nz,cj3_band
         add a,a
         add a,a
         ld e,a
@@ -1105,17 +1166,22 @@ cj3c2:
         ld l,c
         pop af
         ld c,a
-        ld a,(gn_part)          ; (rectangles left: 75 again, the empty ones passed then)
-        cp CGP_N
-        jr nc,cj3x
+        call cj3_c              ; (rectangles left: 75 again, the empty ones passed then)
+        jr nc,cj3z
         ld a,LV_JOB+3
         ld (ed_job),a
+        jr cj3x
+cj3z:
+        xor a                   ; (M6a6: the last: 76's copy from gn_part 0 and its first band)
+        ld (gn_part),a
+        ld (CG_BK),a
 cj3x:
         ld a,098h               ; (LMMM TIMP)
         jr cv_cmd
 cj3e:
-        xor a                   ; (done: 76 next, gn_part 0 for its copy)
+        xor a                   ; (done: 76 next, gn_part 0 for its copy, (M6a6) its first band)
         ld (gn_part),a
+        ld (CG_BK),a
         ret
 cv_cmd:                         ; page 2 to page 2: L = SX, H = SY - 512, E = DX, D = DY - 512, C = NX, B = NY, A = the
         ld (cmd_p+14),a         ; command
@@ -1167,7 +1233,10 @@ cj_sxy:                         ; HL = a box's map x, A = its page line: E = its
         pop bc
         ret
 cj4:                            ; 76: the scratch onto the page being built (none when the build is parked before
-        ld a,(LVD+9)            ; the union's lines: its bands to come copy them from the page shown)
+        ld a,(CG_BK)            ; the union's lines: its bands to come copy them from the page shown); (M6a6) a band
+        or a                    ; job's bands one after another, the test at its first
+        jr nz,cj4c
+        ld a,(LVD+9)
         ld c,a
         ld a,(LVD+7)
         ld e,a
@@ -1175,33 +1244,70 @@ cj4:                            ; 76: the scratch onto the page being built (non
         ld hl,x5_bpskip
         call fx_far
         jr c,cj4s
+cj4c:
         xor a
         ld c,1
-        call cj_ucopy
+        call cgb_ucopy
         call cg_copy
         ret nc
+        call cgb_nextb           ; (Z: all done)
+        ret nz
 cj4s:
         ld a,LV_JOB+5
         ld (ed_job),a
         ret
-cj5:                            ; 77: then onto the page shown
+cj5:                            ; 77: then onto the page shown. (M6a6) Only in the vertical blank (S#2's VR), all its
+        call cgb_vr              ; copies one after another, the VDP waited for between them: they start below the
+        ret z                   ; play field's last line and keep ahead of the beam, so that no frame shows the
+        ld a,(LVD+7)            ; union part done (the lab's marks: cj5_go, cj5_end). A union from the display's top
+        ld hl,v_eby             ; (its line less v_eby's and 15: 0, or 200-255 above it) waits for the blank's end:
+        sub (hl)                ; its copies then run behind the beam (a copy is slower than the beam, 17 bytes a
+        sub 15                  ; line at about 6 us a byte), so that frame shows it all old, the next all new
+        jr z,cj5t
+        cp 200
+        jr c,cj5_go
+cj5t:
+        call cgb_vr
+        jr nz,cj5t
+cj5_go:
         xor a
         ld c,0
-        call cj_ucopy
+        call cgb_ucopy
         call cg_copy
-        ret nc
+        push af
+        call vdp_wait
+        pop af
+        jr nc,cj5_go
+        call cgb_nextb
+        jr nz,cj5_go
+cj5_end:
         ld a,LV_JOB+6
         ld (ed_job),a
         ret
-cj6:                            ; 78: drawn: the job's box (width 0: none), the picture's line, the cache's origin 0
+cj6:                            ; 78: drawn: the job's box (width 0: none), the picture's line, the cache's origin (0;
+        ld a,(CG_BD)            ; (M6a6) a band job's: the ring's line of the job's box's top, base + its row)
+        or a
+        jr z,cj6o
+        call cgb_base
+        ld c,a
+        ld a,(LVD+15)
+        ld hl,LVD+7
+        sub (hl)
+        add a,c
+        cp CG_RN
+        jr c,cj6o
+        sub CG_RN
+cj6o:
+        push af
         ld hl,LVD+13
         ld de,LVD
         ld bc,5
         ldir
         ld a,(LVD+18)
         ld (LVD+10),a
-        xor a
+        pop af
         ld (LVD+11),a
+        xor a
         ld (ed_job),a
         ld a,(CG_VJ)            ; (M6a3) a moving cage's job's span
         or a
@@ -1249,6 +1355,273 @@ cj_ucopy:                       ; gc_* for the union and the scratch: A = the di
         ld (gc_oy),hl
         ret
 
+; --- (M6a6) the band job's helpers
+cgb_mode:                        ; CG_BD = the job's move when it can be a band job (CG_BD's note), else 0; CG_BK 0
+        xor a
+        ld (CG_BD),a
+        ld (CG_BK),a
+        ld a,(LVD+3)            ; the box drawn and the job's box: the same map x and width, CG_ROWS lines each,
+        or a                    ; the pictures at their tops
+        ret z
+        ld hl,LVD+16
+        cp (hl)
+        ret nz
+        ld a,(LVD+4)
+        cp CG_ROWS
+        ret nz
+        ld a,(LVD+17)
+        cp CG_ROWS
+        ret nz
+        ld hl,(LVD)
+        ld de,(LVD+13)
+        or a
+        sbc hl,de
+        ret nz
+        ld a,(LVD+10)
+        ld hl,LVD+2
+        cp (hl)
+        ret nz
+        ld a,(LVD+18)
+        ld hl,LVD+15
+        cp (hl)
+        ret nz
+        ld hl,LVD+2
+        sub (hl)                ; A = the move (the job's line - the drawn's, modulo 256)
+        ret z
+        ld c,a
+        jp p,cgbm1
+        neg
+cgbm1:
+        cp 17                   ; (1-16 lines: the ring holds both boxes)
+        ret nc
+        ld a,c
+        ld (CG_BD),a
+        ret
+cgb_d:                           ; A = d, the band job's move's size
+        ld a,(CG_BD)
+        or a
+        ret p
+        neg
+        ret
+cgb_rows:                        ; C = the band CG_BK's first union row (past the band before it and its d rows: bands
+        ld a,(CG_BK)            ; that meet merge), B = its rows (to its last + d); cgb_rowsa: the band in A
+        and 3
+cgb_rowsa:
+        ld d,a
+        call cgb_d
+        ld e,a
+        ld a,d
+        add a,a
+        ld c,a
+        ld b,0
+        ld hl,cg_bnd
+        add hl,bc
+        ld c,(hl)
+        inc hl
+        ld a,(hl)
+        add a,e
+        ld b,a
+        ld a,d
+        or a
+        jr z,cgbrw1
+        dec hl
+        dec hl
+        ld a,(hl)
+        add a,e
+        cp c
+        jr c,cgbrw1
+        ld c,a
+cgbrw1:
+        ld a,b
+        sub c
+        ld b,a
+        ret
+cgb_next:                        ; the next band (CG_BK + 1): Z when the four are done (0 again)
+        ld a,(CG_BK)
+        inc a
+        and 3
+        ld (CG_BK),a
+        ret
+cgb_nextb:                       ; Z when the copies are done: the whole job's (one), a band job's (its fourth band)
+        ld a,(CG_BD)
+        or a
+        ret z
+        jr cgb_next
+cgb_base:                        ; A = the ring's base: the box drawn's origin (+11) less its row in the union, modulo
+        push bc                 ; CG_RN (BC kept)
+        ld a,(LVD+2)
+        ld hl,LVD+7
+        sub (hl)
+        ld b,a
+        ld a,(LVD+11)
+        sub b
+cgbb1:
+        bit 7,a
+        jr z,cgbb2
+        add a,CG_RN
+        jr cgbb1
+cgbb2:
+        pop bc
+        ret
+cgb_ring:                        ; A = 0: the ring's lines into the scratch, 1: the scratch's into the ring; C = the
+        or a                    ; union's first row (its ring line: base + C, modulo CG_RN), B = the rows; at the box
+        push af                 ; drawn's x in the scratch, its width. One HMMM a call, cut at the ring's end (CG_BK
+        ld a,b                  ; bit 7: the second part next): NC when a part is left, C when done
+        or a
+        jr z,cgbr_0
+        call cgb_base
+        add a,c
+        cp CG_RN
+        jr c,cgbr1
+        sub CG_RN
+cgbr1:
+        ld e,a                  ; E = the ring's line
+        ld a,(CG_BK)
+        rlca
+        jr c,cgbr2
+        ld a,e
+        add a,b
+        cp CG_RN+1
+        jr c,cgbr_1              ; (within the ring: one copy)
+        ld a,CG_RN              ; (the first part: to the ring's end)
+        sub e
+        ld b,a
+        ld a,(CG_BK)
+        or 80h
+        ld (CG_BK),a
+        pop af
+        call cgbr_cmd
+        or a
+        ret
+cgbr2:
+        ld a,(CG_BK)            ; (the second part: from the ring's line 0, the rows after the first part's)
+        and 7Fh
+        ld (CG_BK),a
+        ld a,CG_RN
+        sub e
+        ld d,a
+        add a,c
+        ld c,a
+        ld a,b
+        sub d
+        ld b,a
+        ld e,0
+cgbr_1:
+        pop af
+        call cgbr_cmd
+        scf
+        ret
+cgbr_0:
+        pop af
+        scf
+        ret
+cgbr_cmd:                        ; F: Z the ring into the scratch, NZ the other way; B rows between the ring's line E
+        push af                 ; and the union's row C
+        push de
+        ld hl,(LVD)             ; (the box drawn's x in the scratch: a band job's box has the same)
+        ld a,(LVD+7)
+        call cj_sxy
+        ld a,c
+        add a,CG_SY-512
+        ld d,a
+        pop hl
+        ld a,l
+        add a,CG_CY-512
+        ld h,a
+        call cg_cx
+        ld l,a
+        pop af
+        jr z,cgbrc1
+        ex de,hl
+cgbrc1:
+        ld a,(LVD+3)
+        ld c,a
+        ld a,0D0h               ; (HMMM)
+        jp cv_cmd
+cgb_ucopy:                       ; cj_ucopy; a band job's: the band CG_BK's rows only
+        call cj_ucopy
+        ld a,(CG_BD)
+        or a
+        ret z
+        call cgb_rows
+        ld a,b
+        ld (gc_h),a
+        ld a,(LVD+7)
+        add a,c
+        ld (gc_y),a
+        ld b,0
+        ld hl,CG_SY
+        add hl,bc
+        ld (gc_oy),hl
+        ret
+cj3_c:                          ; C when gn_part is below the rectangles' count (a band job's: its four bands)
+        ld a,(CG_BD)
+        or a
+        ld a,(gn_part)
+        jr nz,cj3cb
+        cp CGP_N
+        ret
+cj3cb:
+        cp 4*CGP_N
+        ret
+cj3_band:                       ; A = a band job's piece: A = its rectangle (A mod CGP_N); CG2+5, +6: the job's box's
+        ld b,0                  ; picture rows cut to the band's (A / CGP_N) rows of the union, less the box's row there
+cjb0:                           ; (the rows between the bands within them get their sides)
+        cp CGP_N
+        jr c,cjb1
+        sub CGP_N
+        inc b
+        jr cjb0
+cjb1:
+        push af
+        ld a,(LVD+18)           ; (the box's rows, as cj3 sets them)
+        neg
+        ld hl,LVD+15
+        add a,(hl)
+        ld (CG2+5),a
+        ld hl,LVD+17
+        add a,(hl)
+        ld (CG2+6),a
+        ld a,b
+        call cgb_rowsa          ; C = the band's first union row, B = its rows
+        ld a,(LVD+15)
+        ld hl,LVD+7
+        sub (hl)
+        ld e,a                  ; E = the box's row in the union
+        ld a,c
+        sub e
+        jr nc,cjb2
+        xor a
+cjb2:
+        ld hl,CG2+5
+        cp (hl)
+        jr c,cjb3
+        ld (hl),a
+cjb3:
+        ld a,c
+        add a,b
+        sub e
+        jr nc,cjb4
+        xor a
+cjb4:
+        ld hl,CG2+6
+        cp (hl)
+        jr nc,cjb5
+        ld (hl),a
+cjb5:
+        pop af
+        ret
+cgb_vr:                          ; NZ in the vertical blank (S#2 bit 6; R#15 left at 2, as vdp_busy leaves it)
+        ld a,2
+        di
+        out (VDP_CTRL),a
+        ld a,08Fh
+        out (VDP_CTRL),a
+        in a,(VDP_CTRL)
+        ei
+        and 40h
+        ret
+cg_bnd:  db 0,13,23,25,55,57,72,80      ; the bands: first row, past the last (rows 9-12: the roof's shading)
 ; --- x_cg_trim (msx/vscroll_far.asm lv_trim, every map; C = the row a row job is about to draw): each lift's box drawn
 ; (LVD; map 6's CG2 too) leaves that ring row's lines, its cache's origin (+11) moving with its top; none left: none
 ; drawn. No job runs then (feed_step feeds edf before the rows)
@@ -1306,6 +1679,10 @@ ctr_one:                        ; IX -> a block's box drawn, C = the row's first
         ld (ix+2),a
         ld a,(ix+11)
         add a,b
+        cp CG_RN                ; (M6a6: the caches' ring)
+        jr c,ctr_o
+        sub CG_RN
+ctr_o:
         ld (ix+11),a
         ret
 ctr_b:
