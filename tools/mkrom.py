@@ -125,7 +125,7 @@ ZERO_OK = {"BB_X2",                                    # (BM3b: tools/msxbomb.py
            "CP_CAB", "CAB_B",                         # (F8c: msx/crane.asm, tools/msxcrane.py: its first piece, its box's bottom)
            "VP_BODY", "VP_BODY1", "TAGSPR", "B4P_BODY_0",          # the labels whose value 0 is meant (the check after the assembly)
     "AN_B0_38", "AN_COL", "AN_R0", "DR_ON", "FV_LO", "HC_BLANK", "HUD_P5", "HUD_POW_X", "RSPR0", "SPR0", "TAG",
-    "CHEAT", "INVULN", "LAB", "MAGNETS", "MG_SLIDE", "PC_MAPS", "M5_CAP", "RBV", "SO_TYPE", "DFL_ON", "DF_R0", "DF_C0F", "PCK_R",
+    "CHEAT", "INVULN", "M6_ON", "LAB", "MAGNETS", "MG_SLIDE", "PC_MAPS", "M5_CAP", "RBV", "SO_TYPE", "DFL_ON", "DF_R0", "DF_C0F", "PCK_R",
     "VS_H1Y",                                          # (b6h: the riders' strip's first home, line 0: tools/msxvan.py)
     "BN_BG", "GUN0_X",                                 # (F6: the bonus's screen first in its blob, the gun's atlas x)
     "STZ_0", "BPZ_0", "ENZ_0", "BN_TAB", "BN_BOX",     # (R6, tools/zxpics.py: a packed blob's first stream; BON's tables
@@ -1074,6 +1074,7 @@ def main(argv: list[str]) -> int:
         f"DAMAGE_X:   equ {tuning['DAMAGE_X']}",
         f"ENERGY:     equ {tuning['ENERGY']}",
         f"CHEAT:      equ {cheat['CHEAT']}",
+        f"M6_ON:      equ {int(any(n == 6 for n, _ in maps))}",   # (M6a5) map 6 in the ROM (Makefile M6_ON)
         f"INVULN:     equ {cheat['INVULN']}",
         f"LAB:        equ {lab}",
         f"MAGNETS:    equ {int(mag > 0)}",
