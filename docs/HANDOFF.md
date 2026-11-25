@@ -176,7 +176,10 @@ for one meter reading a day to recalibrate.
        flash. $0F and $29: (c).
      - No raw 210: only the size goes to 100 %.
      - The laser's colour on map 6: A (the palette as it is).
-   - **THUG5** (brief build/archive/m2/look/BRIEF_thug5.md) is running. It brings the rules into the engine, the
+   - **FIX25 first (running):** main's map 4 arrest hangs since RBV 1. E2FDh is both RJ_CH and ar_joy, and ramlint
+     missed it. test128 (RBV 0) is clean.
+   - THUG5-THUG5e (branch thug2) brought the user's rules into the engine and made the labs exact. THUG100's
+     switch-on waits for FIX25. It brings the rules into the engine, the
      type lab, THUG100 1 in the product, the full gate and m6check's new references.
    - The TIME word: the user asked what the matter was. It was explained: in the arcade TIME is at the top and the bar
      at the bottom; our strip has both, so from max 56 the word gives way and the digits stay. Kept as UX1b built it.
