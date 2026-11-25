@@ -8449,3 +8449,16 @@ The report is build/archive/m2/f10/bm3f.md. No code changed. RBV stays 0.
   - Pace about 10 % below M6b5's: 12.31 (Expert) and 13.13 (HB-F1XDJ) ticks/s.
 - **Spend:** about 3.1 W (89 calls).
 - **Next, M6b4c:** the Expert's 3 misses, then the merge.
+
+### M6b4c: the Expert's 3 misses traced; m6b4 merged (2026-11-25, merge 2932b94)
+- **The cause (V):** one moment, dumped three times. The dump at vh_applied came halfway through item D's picture job
+  (msx/pvdp.asm, pv_due 89h): his shot 0's old box was restored and the new one not yet drawn, while checkframe drew
+  the old picture.
+  - Main has the same mechanism: 1 of 445 dumps had D's job under way, none at 89h. M6b4b touches no pv_* code; its
+    slower ticks moved a VBL into D's job.
+  - Whether the half-done state is ever shown is open. The logger lost its lines.
+- **The main thread's call:** m6b4 merged, since the misses are a shared mechanism and not the branch's code.
+  - The question goes to FIX24, a shared step with the full gate: shown means a fix in pvdp.asm, not shown means a
+    checkframe rule.
+  - ramlint's three old items (ldtab, map 4's FC_HD, map 7's ed25) go to the same step and the same gate.
+- **Spend:** about 1.4 W (57 calls).
