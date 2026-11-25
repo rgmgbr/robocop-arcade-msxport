@@ -70,9 +70,22 @@ xb0:
         call br_rows            ; the characters' rows on their lines
         pop af
         jr z,xb_c
+        cp 2                    ; (THUG5) A 2: his punch's lines alone (pu_win), no enemy gives way at the edge
+        jr z,xb_pu
         call bud_edge           ; (F7t2c, both enemies on his lines) over 8: an enemy at the view's edge gives way,
         call bud_chars          ; before any pair is cut; then the characters' own 8 (F7t2c: after bud_chars' cut
-xb_c:                           ; the count said 8 where the table still had 9: HB-F1XDJ k1S, tick 356)
+        jr xb_c                 ; the count said 8 where the table still had 9: HB-F1XDJ k1S, tick 356)
+xb_pu:                          ; (THUG5, the user's (a)) beside his punch's 5, a band of the enemy's at 9 shows its
+        call bud_chars          ; pair that gains least as its one-layer version, and only while the punch shows:
+        ld hl,(en_cut)          ; cut_hold (msx/budget.asm) does not hold that cut (cut_hn FFh, cut_ht 0: its ch_less
+        ld a,h                  ; drops to this tick's count, so the tick after the punch shows both layers again)
+        or l
+        jr z,xb_c
+        xor a
+        ld (cut_ht),a
+        dec a
+        ld (cut_hn),a
+xb_c:
         call bud_tiers          ; each shot's and bullet's place
         jr bud32
 xb_t:
@@ -382,7 +395,7 @@ bwf2:
 bwf_no:
         ld hl,0FFh
         ld (wl_lo),hl
-        xor a
+        call pu_win             ; (THUG5) A 2: his 5 a line (the punch) beside an enemy's rows (their lines in the window)
 bwf3:
         ld (wl_g),a
         ld hl,sh_tab            ; his shots' rows
@@ -422,6 +435,63 @@ bwf5:
 bwf6:
         xor a
         ld (b_wn),a
+        ret
+
+; (THUG5, 2026-11-25, the user's (a)) RoboCop's punch torsos $15 and $17 (msx/robosprites.asm fr_torso: phases 0 and 2)
+; take 5 sprites on one band with no flash; the thugs at 100 % take up to 4 a line. Where the two meet on a line, the
+; enemy's band there shows its pair that gains least as its one-layer version (bud_chars, which otherwise runs only when
+; both enemy slots share lines). pu_win: with no flash shown (r_flh 0: fl_give has made its choice) and a run of 5 rows
+; or more of his on one y (his compositions with 5 a line and no flash: the punch torsos, and whole-body frames $24 and
+; $26 of SPR_BODY, thug5.md section 1; the picture's own rows, so a held composition is judged as shown), the enemies'
+; rows' lines go into the window and A = 2 (x_bud then skips bud_edge: no enemy gives way). Else A = 0. HL, DE, BC, IX
+; not kept.
+pu_win:
+        ld a,(n_en)
+        or a
+        ret z
+        ld a,(r_flh)
+        or a
+        jr nz,puw0
+        ld a,(n_robo)
+        or a
+        ret z
+        ld b,a
+        ld ix,sat_buf
+puw1:                           ; a run of his rows on one y: C rows
+        ld a,(ix+0)
+        ld c,0
+puw2:
+        inc c
+        inc ix
+        inc ix
+        inc ix
+        inc ix
+        dec b
+        jr z,puw3
+        cp (ix+0)
+        jr z,puw2
+puw3:
+        call cp_hide            ; (hidden: on no line)
+        jr z,puw4
+        ld a,c
+        cp 5
+        jr nc,puw5
+puw4:
+        ld a,b
+        or a
+        jr nz,puw1
+puw0:
+        xor a
+        ret
+puw5:
+        ld a,(n_robo)
+        add a,a
+        add a,a
+        ld l,a
+        ld h,sat_buf/256        ; (a page) the enemies' rows, after his
+        ld a,(n_en)
+        call wr_rows
+        ld a,2
         ret
 
 wr_rows:                        ; HL -> rows (4 bytes, y first), A = their count: their lines into the window
