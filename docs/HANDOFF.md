@@ -158,9 +158,10 @@ for one meter reading a day to recalibrate.
      - M6b4 merged (2932b94): the lasers as fixed-fighter cells. Map 6's palette has no free entry. The laser's
        colour is the user's call: A (today's) or B (a scenery entry gives way). The preview was sent, with A
        recommended.
-     - FIX24: his shot's VDP box can show empty for a frame, when another command writes over it (engine-wide).
-       ramlint's three old items are closed. FIX24b built the exact clip-and-composite repair, but its Z80 cost
-       fails map 1's pace (-10.4 %). **FIX24c** (running): the same fix made cheap, or a fallback measured.
+     - FIX24-FIX24c: his shot's VDP box can show empty for a frame when another command writes over it
+       (engine-wide, rare). The exact fix costs 12-13 % of map 1's pace on the Expert, so it is **deferred to the
+       speed stage** (bundle build/archive/m2/f11/fix24b.bundle). ramlint's three old items are closed.
+     - **M6b2** (running): map 6's dome robots ($1C), with the VDP measured first.
      - M6b2: the dome robots ($1C) on map 6, with the VDP measured first.
      - Then the cages' redesign, with a measured design step first. Then M6c (the robots' fight) and M6d (the
        audit, a test build).

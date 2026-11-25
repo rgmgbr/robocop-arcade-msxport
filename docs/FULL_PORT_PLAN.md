@@ -8488,3 +8488,24 @@ The report is build/archive/m2/f10/bm3f.md. No code changed. RBV stays 0.
   - targets on the Expert: at most 0.3 ms a write and 3 ms an event, and the gate's speed within 1 % of main's;
   - fallback if missed: the immediate repair with the bands parked, its residual counted by the beam probe, for the
     main thread to choose.
+
+### FIX24c: the exact repair cannot be made cheap; deferred to the speed stage (2026-11-25, branch fix24b, bundled)
+- **The profile (V, Expert):** FIX24b's composed event spends its time in the geometry (about 10,000 T) and the command
+  path (9,070 T). After FIX24c's rewrite, the clip's IX-frame code takes 32,700 T, the commands 7,670 and the waits
+  4,180.
+- **The cost (V):**
+  - a write with no part met went from 1.77 to 0.50 ms (target 0.3);
+  - a composed event went from 16.2 to 14.5 ms (target 3). Its 6-8 commands and their waits alone take 3.3 ms, so 3 ms
+    cannot be reached this way.
+  - The gate fails: e_m1 is 13.4 % slower and x_m3 12.4 %.
+- **The fallback** (PV_IMM 1, the immediate repair): 6.3 ms an event and 0.46 ms a write, but one frame still lacked a
+  bullet (V, probe). Its gate was not run.
+- **The main thread's call: defer.** Main keeps its late repair; the rare frame without his shot's box is a known MSX2
+  fault.
+  - Both exact versions cost 12-13 % of map 1's pace on the Expert, and the fallback is not exact.
+  - The speed stage redoes the VDP job scheduling anyway: the cages' lag, the fighters' cost and this repair belong
+    together there.
+  - fix24b (2a59e45 + 21b58ea + 8263164) is saved as build/archive/m2/f11/fix24b.bundle, with the probe and injection
+    scripts in build/fix24, build/fix24b and build/fix24c.
+- **Spend:** about 2.8 W (76 calls). The FIX24 thread took 8.8 W in all.
+- **Next, M6b2:** map 6's dome robots, with the VDP measured first.
