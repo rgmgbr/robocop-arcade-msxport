@@ -50,6 +50,20 @@ LV_SH:     equ 64
 LV_R0:     equ 1               ;   the picture's first row with pixels and its rows (tools/msxlift.py's LVP_R0, LVP_ROWS:
 LV_ROWS:   equ 15              ;   msx/far10.asm checks them)
 LV_JOB:    equ 72              ;   its job's first step (ed_job 72-78; the flying drum's 64-70)
+; (M6a2) Maps 6-7's cage (msx/cagevdp.asm, FAR21): page 2's rows 9-15 x 0-143 (lines 656-767), 63 tile slots held
+;   from the tile cache from the map's start (tc_ref 2; map 6 draws from 126 tiles, the cache keeps 192 slots): the
+;   picture x 0-31 of 656-735 (tools/msxcage.py), the two blocks' caches x 32-65 and x 66-99 of 656-735, the scratch
+;   x 100-139 of 656-767; free x 0-99 of 736-767. Its job is the lift's (ed_job 72-78)
+CG_PY:     equ 656             ; the picture's first line (its row r at CG_PY + r, its column c at x c)
+CG_CY:     equ 656             ; the caches' first line
+CG_CX0:    equ 32              ; block 0's cache x (LVD+12 / CG2+12 bit 7 clear), block 1's
+CG_CX1:    equ 66
+CG_SX:     equ 100             ; the scratch
+CG_SY:     equ 656
+CG_SW:     equ 40
+CG_SH:     equ 112
+CG_ROWS:   equ 80              ; the picture's rows (row 0 at the lift's y - CG_DY) and columns (column 0 at x - 15)
+CG_DY:     equ 79
 PM_JOB:    equ 80              ; (F7t3b) map 4's presses' moving parts (msx/pressvdp.asm), their job (ed_job 80 on), in
 PM_SX:     equ 80              ;   page 3 before the boss point: the scratch x 80-159 of 896-927 (80 x 32), the
 PM_SY:     equ 896             ;   platform's halves x 160-199 of 896-911 and 912-927, a rod's column x 200-215 of
@@ -200,6 +214,7 @@ cad_far:   equ FAR_AT+33       ;   (main, P7) a picture's ticks (msx/frame.asm c
 st_after:  equ FAR_AT+36       ;   (maps 2-7, the tick after the round's gun draw) the tune, control next
 bn_fgnext: equ FAR_AT+39       ;   (F6, msx/far9.asm's end) fg_next: the round after the bonus round
 rs_clr:    equ FAR_AT+42       ;   (restart, msx/game.asm) its clear of the game's RAM (F7s3: room)
+vr_need2:  equ FAR_AT+45       ;   (M6a2, msx/vscroll_far.asm x_vr_need) NZ while a row job runs or the view wants a row
 bn_entry:  equ FAR_AT          ; msx/far9.asm's (FAR9_BANK, F6): the shooting bonus round (restart's mode 3)
 bt_over:   equ FAR_AT          ; msx/far15.asm's (FAR15_BANK, F13b): BEST PLAYERS live, each through kb_map: GAME
 bt_end:    equ FAR_AT+3        ;   OVER's end (msx/far2.asm fg_over) and the ending's (msx/far13.asm nd_after): the
@@ -250,6 +265,9 @@ bmf12:     equ FAR_AT+15       ; (F7t3g) msx/press.asm bm_first, from msx/far16.
 ar_29:     equ FAR_AT+3        ;   $29's own tick (F7h6: msx/enemies.asm en_step through msx/far11.asm j_van_wo)
 e25_init:  equ FAR_AT+9        ; msx/far22.asm's (FAR22_BANK, F12b0): $25 spawned (F12b: from $27's action 2); tools/mkrom.py
                                ;   checks every j_ entry of a far bank against this file (F8c6: main's build stopped there)
+b6_init:   equ FAR_AT+9        ; msx/far20.asm's (FAR20_BANK, M6a4: map 6's boss bank, dormant till M6c): boss6_spawn,
+b6_tick:   equ FAR_AT+12       ;   the robots' tick (A = those still there), the ENEMY bar's energy (boss_pair_bar)
+b6_bar:    equ FAR_AT+15
 b5_init:   equ FAR_AT+9        ; msx/far26.asm's (FAR26_BANK, F10d): $2D spawned (A its energy, C its variant) and its
 b5_tick:   equ FAR_AT+12       ;   tick (logic, voice, death script), from map 5's boss bank's own tick (F10d2)
 bk_tick5:  equ FAR_AT          ; msx/far5.asm's (FAR5_BANK, the engine bank, room r1): the motorcycle's
@@ -261,6 +279,8 @@ lv_obst5:  equ FAR_AT+15       ;   x (msx/liftvdp.asm lv_page), what stands over
 bksc_h5:   equ FAR_AT+18       ;   work first (msx/bikevdp.asm bksc_h), a job's end (bp_out); (F8b) map 3's slabs'
 bp_out5:   equ FAR_AT+21       ;   job (msx/far17.asm) takes lv_obst5, bksc_h5, bp_out5 and vm_copy5
 vm_copy5:  equ FAR_AT+24
+x5_bpskip: equ FAR_AT+27       ;   (M6a2) bp_skip with the rectangle's first line in E, for maps 6-7's cage (msx/cagevdp.asm,
+                               ;   FAR21, which also takes bksc_h5, bp_out5 and vm_copy5)
                                ;   (ROOM1: the play-field objects' job and the ITEM marker went to FAR18)
 ty_init:   equ FAR_AT          ; msx/far6.asm's (FAR6_BANK, the type bank, F5a's a7; a map's st_xbank names
 ty_queue:  equ FAR_AT+3        ;   its type bank, and a later one keeps these offsets): ty_init, the map's
@@ -348,6 +368,10 @@ st_two19:  equ FAR_AT+12       ;   the sprites' rows against the scenery's shake
 shk_sat19: equ FAR_AT+15
 w2pv19:    equ FAR_AT+18       ;   the map's start's pictures (msx/pvload_far.asm, FAR10's until ROOM1: its x_w2pv10's
                                ;   stub through msx/isr.asm fx_far)
+cg_load:   equ FAR_AT          ; msx/far21.asm's (FAR21_BANK, M6a2: map 6's), through msx/isr.asm fx_far: the cage's
+cg_tick:   equ FAR_AT+3        ;   picture and blocks at the map's start (msx/pvload_far.asm lv_load), its tick and its
+cg_step:   equ FAR_AT+6        ;   job's steps (msx/liftvdp.asm lv_tick, lv_step: the first lift's look 1), the lifts'
+cg_trim:   equ FAR_AT+9        ;   boxes drawn against a row job (msx/vscroll_far.asm lv_trim: every map, C = the row)
 mb19:      equ FAR_AT+21       ;   (F5x, msx/mcell_far.asm) a solid's cell under the mover's box drawn: sd_meet's last test
 mc19:      equ FAR_AT+24       ;   (msx/far10.asm) and its commands (msx/solids.asm sdf_free)
 sd_init19: equ FAR_AT+27       ;   (F5x3, msx/sdinit_far.asm) maps 2-7's solids at the map's start (FAR6's until F5x3)
