@@ -39,6 +39,7 @@ lv_load:
         ret z
         ld a,(LF_RAM+1)         ; (the first lift's look: 0 map 4's platform; 1 the cage of maps 6-7: its picture and
         or a                    ; blocks set up in FAR21, M6a2's msx/cagevdp.asm)
+        if M6_ON                ; (M6a5b: only with map 6 in the ROM; without it main's code byte for byte)
         jr z,lvl0
         dec a
         ret nz
@@ -46,6 +47,9 @@ lv_load:
         ld hl,cg_load
         jp fx_far
 lvl0:
+        else
+        ret nz
+        endif
         ld hl,lv_pic
         ld de,(LV_PY+LV_R0)*128-(LV_PY+LV_R0)/128*16384
         ld b,LV_ROWS
