@@ -8256,3 +8256,22 @@ The report is build/archive/m2/f10/bm3f.md. No code changed. RBV stays 0.
     against the head's commit time.
 - **Spend:** about 1.4 W (62 calls).
 - **Next, M6a6:** the cages to target, then M6b (map 6's other types), behind M6_ON until map 6 is whole.
+
+### M6a6: the cages' band job (2026-11-25, branch m6a6 at 301ff23, not merged)
+- **The band job:** on a pure vertical move, only the rows that change are copied, from 96-line rings. It is exact:
+  checkframe 170/170 on the Expert and the HB-F1XDJ, all six lifts ridden. Step 77 starts in the blank, and df_meet
+  sees both cages. Everything is under M6_ON; the product is main's byte for byte.
+- **The lag missed its targets:**
+  - Expert: mean 3.66 → 3.40, max 17 → 19;
+  - HB-F1XDJ: 2.99 → 3.35, max 9 → 13;
+  - step 77's wait cost 3.6 % ticks/s on map 6;
+  - the camera's rows still refuse the cage 145 / 157 times a ride.
+- Map 7's 512 tiles in ramlint are a placeholder: map 7 is not converted yet. If it needs 492 tiles or more, CG_ST's 20
+  bytes move to a maps 6-7 overlay.
+- **Spend:** about 3.1 W (86 calls).
+- **Next, M6a6b, a new approach:**
+  - RoboCop's sprites follow the cage's drawn y while he rides (display only, logic untouched), so his feet never leave
+    the drawn floor;
+  - the cage's job runs after the camera's rows in the same tick;
+  - step 77's blank wait is kept only where tears need it;
+  - M6a6's same-logic, chain and map 3 runs are judged.
