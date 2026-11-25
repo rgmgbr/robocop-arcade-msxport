@@ -8297,3 +8297,30 @@ The report is build/archive/m2/f10/bm3f.md. No code changed. RBV stays 0.
 - **Spend:** about 2.7 W (80 calls).
 - **Next, M6b1:** map 6's turrets and spikes ($1F/$17: 40 against FF_MAX 13), and $11 and $18. Then M6b2, the dome
   robots ($1C) on map 6.
+
+### M6b1: map 6's bars, crates and pickups (2026-11-25, merged 93452cb)
+- **In (V):** map 6's six bars ($11) and its five crates and pickups, through main's solids code (139 tiles). Map 6's
+  checks with M6_ON 1:
+  - checkframe 170/170 on the Expert and the HB-F1XDJ;
+  - sprlines PASS;
+  - same logic on maps 1-5 10/10;
+  - the cheat chain passes.
+  With M6_ON 0 the ROMs are main's byte for byte. Map 3's 9 misses are main's own (control e_c3 on main's a1c).
+- **$1F/$17 (40 fighters):** the arcade streams them by the camera. Each spawns when its trigger enters the view (the
+  task_07 walk holds every later record behind the first one out of view), and is removed for good past obj_margins.
+  Up to 17 are live on the climb (I), so FF_MAX 13 fails.
+- **$18 (the laser):** main has no code for it. The preview shows the beam's orange turning red and its dark red turning
+  brown under map 6's palette, which has 3 free entries. The wall lamp's blue turns grey.
+- The lab's controller only punches, so the runs stopped at 6F's crate. Pace on the stretch to lift 5: 19.17 / 21.80
+  ticks/s (bar stops in it, not like for like).
+- **Spend:** about 2.8 W (99 calls).
+- **The main thread's calls:**
+  - $1F/$17 are a stream that follows the arcade's walk (fidelity; map 7's 36 fighters need the same). Map 6's RAM
+    homes are settled in one step: the stream, CG_*, DBM_* for M6b2 and RB_SAV out of the row table.
+  - The palette's 3 free entries go to the arcade's colours that lose most (the beam's orange and dark red, the
+    lamp's blue, the dome robots' red), by area-weighted dE76, with a preview. Existing entries are kept.
+- **Next:**
+  - M6b3: the fighters' stream and map 6's RAM map;
+  - M6b4: $18 in FAR20, with the palette's free entries;
+  - M6b2: $1C on map 6, VDP measured first;
+  - then the cages' redesign, M6c and M6d.
