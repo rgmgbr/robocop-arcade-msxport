@@ -55,6 +55,7 @@ M27_IN = "$(SET)" $(IMG)/maincpu.bin $(M27_DUMP)/frame_pal.bin $(M27_DUMP)/frame
 # THUG1: THUG100=1 draws $$09, $$0F and $$29 at 100 % (tools/m27.py FREE_FULL, "never a lost colour"); 75 % stays the
 # default until THUG2
 THUG100 ?= 0
+export THUG100
 THUG_S := $(if $(filter 1,$(THUG100)),,*0.75)
 M27_TYPES := 01:8 01:12 01:any 02:8 02:12 02:any 2b:any 1d@1 05 0e 06 04:9 04:10 09$(THUG_S) 0f$(THUG_S) 08 12 29$(THUG_S)
 m27pal:
