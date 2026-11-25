@@ -528,6 +528,7 @@ pb_one:                         ; Z: no pair of his cut; NZ: one cut
         ret z                   ; no pair of his
         inc hl
         ld (b_at),hl            ; -> his main entries
+        call pb_rtail           ; (THUG5c) rec_tail: his tail, after them
         ld c,0FFh               ; the least rank so far
         ld hl,0
         push hl                 ; the best A row (0: none)
@@ -672,6 +673,23 @@ pb_tail:                        ; A = a pair's A's info (80h + t): HL -> the tai
         ld de,(rec_tail)
         add hl,de
         pop af
+        ret
+pb_rtail:                       ; (THUG5c) HL -> his main entries, B = n: rec_tail = HL + 6n, his record's tail
+        push bc                 ; (tools/msxsprites.py FORMAT: db n, m; the n main entries, 6 bytes each; then the
+        push hl                 ; m tail entries, 5 bytes each). Nothing else writes rec_tail: left at 0, pb_tail
+        ld l,b                  ; read "the tail" from 000Fh on, in the BIOS, and the A's slot showed stray bytes
+        ld h,0                  ; and colours (THUG5b's failing pictures). HL, BC kept; DE spent
+        ld e,l
+        ld d,h
+        add hl,hl
+        add hl,de
+        add hl,hl
+        pop de
+        push de
+        add hl,de
+        ld (rec_tail),hl
+        pop hl
+        pop bc
         ret
 
 wr_rows:                        ; HL -> rows (4 bytes, y first), A = their count: their lines into the window
@@ -1729,6 +1747,7 @@ ppa0:
         ld a,(r_comp)
         call rec_of             ; HL -> m, B = n
         inc hl
+        call pb_rtail           ; (THUG5c) rec_tail: his tail
         ld c,0                  ; the entry's slot x 4
 ppa1:
         push bc
@@ -1759,16 +1778,17 @@ ppa2:
         ld a,7
         call vram_ati
         pop hl
-        ld a,(hl)               ; its pool entry at 8000h: the first 32 bytes, the pattern
+        ld a,(hl)               ; its pool entry (bank, offset: the first 32 bytes, the pattern), all three bytes
+        inc hl                  ; read before the pool's bank is mapped at 8000h over the record (THUG5c: the
+        ld e,(hl)               ; offset was read from the pool's bank, so 32 stray bytes went into the A's slot)
+        inc hl
+        ld d,(hl)
         add a,SPR_BANK
         call map8
-        inc hl
-        ld e,(hl)
-        inc hl
-        ld a,(hl)
+        ld a,d
         add a,080h
-        ld d,a
-        ex de,hl
+        ld h,a
+        ld l,e
         ld c,VDP_DATA
         call outi32
         ld a,(r_comp)           ; his record at 8000h again
