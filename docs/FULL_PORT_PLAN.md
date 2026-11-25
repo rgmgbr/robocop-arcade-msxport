@@ -8275,3 +8275,25 @@ The report is build/archive/m2/f10/bm3f.md. No code changed. RBV stays 0.
   - the cage's job runs after the camera's rows in the same tick;
   - step 77's blank wait is kept only where tears need it;
   - M6a6's same-logic, chain and map 3 runs are judged.
+
+### M6a6b: M6a6's runs judged; the riders at the drawn cage (lab, not merged) (2026-11-25)
+- **M6a6's runs (V):**
+  - same logic on maps 1-5 passes 10/10 on both machines;
+  - the cheat chain 1,2,4,3,5,6,1, its frames 12/12 and map 2's boss pass;
+  - map 3's slab course with M6_ON 1: 761/771 pictures exact. One miss is gun3b's known t894. The other 9 have no
+    M6_ON 0 control yet: an open point for M6_ON 1 only.
+- **The riders at the drawn cage** (lab branch m6a6b, 8b2ab6c, not to be merged): RoboCop's rows were moved at step 77.
+  - The gap between his feet and the drawn floor was 0 in only 95 % (Expert) and 97 % (HB-F1XDJ) of ridden frames.
+  - checkframe fell to 3/170 and 6/170.
+  - Tears rose to 69 and 42 of 138-144 copies.
+  - ticks/s fell another 1.5 %.
+- **The main thread's call:**
+  - m6a6 (301ff23) merged (7e17235); the product is main's byte for byte.
+  - The cage's sync is a design problem, not a tuning one. Two VDP-drawn objects meet the camera's rows on this map:
+    the cages, and later the dome robots ($1C x16).
+  - So the cages' redesign waits until map 6's load is known: after M6b, with a measured design step first (the VDP's
+    time per tick, the sprite sets' pipeline against the copies), then the build. It stays a must before map 6 is
+    called done.
+- **Spend:** about 2.7 W (80 calls).
+- **Next, M6b1:** map 6's turrets and spikes ($1F/$17: 40 against FF_MAX 13), and $11 and $18. Then M6b2, the dome
+  robots ($1C) on map 6.
