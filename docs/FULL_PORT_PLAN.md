@@ -8792,3 +8792,19 @@ THUG5 (build/archive/m2/look/BRIEF_thug5.md) runs after M6b2. It takes the three
 - **Spend:** about 1.7 W (77 calls).
 - **Next, M6S2c:** B0's fix on map 6, the product's answer for a later FIX26, and B2 (arb6's core with the cages and
   the lists).
+
+### M6S2c: the fighters' cell hole fixed on map 6; most robot misses gone (2026-11-25, m6s2 at b2ea12b, bundled)
+- **The cause (V):** a fighters' job waiting on a meet. Meanwhile the row job drew those cells through sd_hook at the
+  state wanted (FF_MP), while the cells' job and checkframe count the state drawn (FF_SH).
+- **The fix, under M6_ON:** x_ff_hook reads FF_SH, and x_ff_job ends with FF_SH = FF_MP. The ride patch is gone.
+- **At cap 1 (V):**
+  - Expert: **647/650** (was 541), RJ_AMX 11, 9.24 ticks/s;
+  - HB-F1XDJ: 516/650 (was 478), RJ_AMX 11, 10.25; most misses are at x 184-235, the "top class";
+  - sprlines PASS, make test OK.
+  Most of M6S2a's "box class" was this hole: a robot's window and a ride take their background through map_word too.
+- **The product's map 5 has the same hole** (I, by the code). FIX26 runs now: the fix on both paths, the full gate, and
+  m6check's new references.
+- A new 10 x 32 difference at x 246-255 shows at cap 2. It must be named before the merge.
+- **Spend:** about 2.0 W (80 calls).
+- **Next, after FIX26, M6S2d:** the HB-F1XDJ's 134 misses (debugging first); B2, so that lists run beside the cages'
+  jobs (RJ_AMX 11 down to at most 2); the cap 2 difference; then the merge.
