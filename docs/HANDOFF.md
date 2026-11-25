@@ -161,7 +161,9 @@ for one meter reading a day to recalibrate.
      - FIX24-FIX24c: his shot's VDP box can show empty for a frame when another command writes over it
        (engine-wide, rare). The exact fix costs 12-13 % of map 1's pace on the Expert, so it is **deferred to the
        speed stage** (bundle build/archive/m2/f11/fix24b.bundle). ramlint's three old items are closed.
-     - M6b2: the VDP budget measured (one robot at a time), the sets are map 5's. **M6b2b** (running) builds them.
+     - Map 6's dome robots are merged (938cec7), at the user's cap 1. The VDP arbiter's first parts are in (M6S1-M6S2e).
+       At cap 1, checkframe is 647/620/649 of 650. **M6S2f** (running): the lost VRAM writes in OUTI runs while a command
+       runs (a real-hardware fault), the last two classes, bomb1c.
      - M6b2: the dome robots ($1C) on map 6, with the VDP measured first.
      - Then the cages' redesign, with a measured design step first. Then M6c (the robots' fight) and M6d (the
        audit, a test build).

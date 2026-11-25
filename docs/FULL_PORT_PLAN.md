@@ -8840,3 +8840,25 @@ THUG5 (build/archive/m2/look/BRIEF_thug5.md) runs after M6b2. It takes the three
 - **Spend:** about 3.1 W (128 calls). Map 6's robots have now taken about 30 W.
 - The week stands at 190 W, about 21 % of the user's meter, at Wed 18:00.
 - **Next, M6S2e:** the patch's writer with port 98h logged; B2; the checks at cap 1; then the merge.
+
+### M6S2e: the patch's writer found; B2 built; m6s2 merged (2026-11-25, merge 938cec7)
+- **The patch's writer (V): the robots' list.** A late robot's union came out over 48 wide, so it was drawn as two
+  items. The second item's refill had already moved DW_X/DW_Y while the list was being built, so the first copied the
+  old window at the new offset. The fix (2c8335f): on map 6 the window's place is written when its refill runs. Port
+  98h never wrote the patch.
+- **B2 (85503de):** a list waits only where a cage's job's union meets it. RJ_AMX is 1 on all three machines.
+- **At cap 1 (V):**
+
+  | Machine | checkframe | Pace (ticks/s) |
+  |---|---|---|
+  | Expert | 647/650 | 8.87 |
+  | HB-F1XDJ | 620/650 | 9.80 |
+  | turbo R | 649/650 | 21.34 |
+
+  sprlines PASS on all three, m6check PASS (27 checks), and M6_ON 0 is main's byte for byte.
+- **Found on the way (V, the counts):** with too_fast_vram_access "real", map 6 loses port 98h bytes in OUTI runs while
+  a VDP command runs (42 of 2,175 and 77 of 4,838): tc_load's tcl1, and outi16/outi32 for the sprite tables. On a real
+  MSX2 that corrupts tiles and sprites. Maps 1-5's gate runs show 0.
+- **Spend:** about 3.1 W (112 calls). Merged because the product is unchanged and the open points are map 6's own.
+- **Next, M6S2f:** the lost writes at 0 (the fix at the least cost, maps 1-5 kept), the last two classes (x 8-31 y
+  176-199 on the HB-F1XDJ, and a column at x 240), bomb1c on map 6.
