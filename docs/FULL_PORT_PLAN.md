@@ -8429,3 +8429,23 @@ The report is build/archive/m2/f10/bm3f.md. No code changed. RBV stays 0.
   - the palette trade goes to the user with a preview, since scenery colours give way only after a preview;
   - the laser is built with today's palette.
 - **Next, M6b4b:** the trade preview, then the laser as cells.
+
+### M6b4b: the colour trade previewed; map 6's ceiling lasers built (2026-11-25, branch m6b4 at 46f1beb, not merged)
+- **The trade (V, preview build/msx/ROBOCOP_ARCADE_round8_laser_colour_choice.png, sent to the user).** Only entries
+  0 (232) and 8 (010) serve the scenery alone.
+  - **B (8 → 630):** the scenery's mean dE76 goes from 9.94 to 10.25, and 9.6 % of its pixels change. The beam's frames
+    2-5 give 9.8 / 11.3 / 18.2 / 11.4. The dark greens (pillars, desk, glass wall) turn dark grey or black.
+  - **C (0 → 630, 8 → 300):** the scenery goes to 10.95, and 55.5 % of its pixels change: the main wall turns olive.
+    Rejected.
+  - **The main thread recommends A**, today's palette. Asked the user (A or B).
+- **The lasers (V):**
+  - fixed-fighter cells with M6_ON 1 only;
+  - FF_MAX 46 and FF_SLOTS 24, because 18 slots refused 26 spawns;
+  - ff_ctab packed, and boss 6's RAM moved past the 421 tiles;
+  - the cycles are 85 / 115 / 55 ticks, as the arcade's;
+  - 500 points.
+  - checkframe: HB-F1XDJ 610/610, Expert 606/609 (three V9938 dumps on 1F before any beam, not explained). sprlines
+    PASS, m6check PASS.
+  - Pace about 10 % below M6b5's: 12.31 (Expert) and 13.13 (HB-F1XDJ) ticks/s.
+- **Spend:** about 3.1 W (89 calls).
+- **Next, M6b4c:** the Expert's 3 misses, then the merge.
