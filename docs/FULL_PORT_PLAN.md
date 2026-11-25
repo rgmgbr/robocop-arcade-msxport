@@ -8209,3 +8209,18 @@ The report is build/archive/m2/f10/bm3f.md. No code changed. RBV stays 0.
 - **Next, INT13:** a new gate reference for main as it is now (robots on, FIX23, BM3g), map 4's trram, map 1's 317 ms
   gap and map 5's 467 ms set-up gap looked at; then M6a5 (map 6).
 
+### INT13: the gate with the robots on; a new reference (2026-11-25, merged ed83f1a)
+- Against ref_int12: 17 PASS, 15 FAIL, every FAIL traced (int13.md):
+  - rows 2 and 13: x_m1's dump at 99.1 s was never made, because that scripted game ended at 96.7 s at ED-209;
+  - rows 15-17 (speed, holds, stops): the scripted walks take other courses after their partings;
+  - rows 23-32 (same logic): FIX23 renamed st_spare to st_edh (the same byte); aliased, e_n4 passes all 1,381 ticks,
+    maps 1-3 and x_n4 part at bm_on or en_room, map 5 differs from tick 2 (the robots are on);
+  - course 756/770, the 14 misses already listed in gun3.md.
+- **The two gaps (V):** map 1's 317 ms gap no longer shows (the longest is 267 ms, a V9938 page-build hold). Map 5's
+  237 ms tick is bf_load loading the bursts' strip at the hand-over (119 ms, 107 of them emptying the VDP queue), then
+  boss5's set-up (184 ms). Neither is a fault; their costs go to the speed stage.
+- **The new reference:** tools/gate/ref_int13_omsx22.tsv (README, HANDOFF §4).
+- **Spend:** about 2 W (94 calls).
+- **Next, M6a5** (resumed alone, brief's "Resume 2"): map 6's robots in their own colours, the M6_ON flag, the checks;
+  then M6a6 (the cages).
+
