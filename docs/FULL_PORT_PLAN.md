@@ -8862,3 +8862,16 @@ THUG5 (build/archive/m2/look/BRIEF_thug5.md) runs after M6b2. It takes the three
 - **Spend:** about 3.1 W (112 calls). Merged because the product is unchanged and the open points are map 6's own.
 - **Next, M6S2f:** the lost writes at 0 (the fix at the least cost, maps 1-5 kept), the last two classes (x 8-31 y
   176-199 on the HB-F1XDJ, and a column at x 240), bomb1c on map 6.
+
+### M6S2f: no VRAM write is lost; bomb1c knows map 6 (2026-11-25, tools merged 14d8898)
+- **The lost writes were the probe's own (V).** openMSX's too-fast count is 0 over map 6's whole climb on three machines,
+  with positive controls of 80 (Expert) and 13 (HB-F1XDJ). M6S2e's 42 and 77 came from its probe reading VRAM before
+  openMSX ran the pending write; every such byte was there one access later. Maps 1-5 also give 0. No fix, no cost.
+- **The two classes, pinned (V), not fixed:**
+  - x 8-31: fighter 8's column at (16,352)/(16,368), whose lower cell has not been redrawn since tick 0;
+  - x 240: the camera at (256,768), writer not named.
+- **bomb1c on map 6 (V):** 270/271, 283/284, 277/278. Each machine has one fault: a bomb bursts at (496,927), where
+  stage 6's cell is empty.
+- checkframe 647/620/649 of 650, sprlines PASS, pace 8.87 / 9.80 / 21.34, m6check PASS.
+- **Spend:** about 3.5 W (100 calls).
+- **Next, M6S2g:** the three pinned faults, then map 6 at cap 1 exact on three machines.
