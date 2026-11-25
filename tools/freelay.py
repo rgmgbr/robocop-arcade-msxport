@@ -299,11 +299,14 @@ UNC_COST = 20000.0   # (a crop frame's pixel left out, in the searches' error un
 
 def cap_lines(H: int, ay: int, cap, low=None) -> np.ndarray:
     """Each line's cap, indexed by the picture's line + 32 (the searches' line counts): cap on every line, or with
-    low = (dy0, n), n on the lines from dy0 (from the object's line ay) down. An array cap is taken as it is."""
+    low = (dy0, n), n on the lines from dy0 (from the object's line ay) down; (THUG3) low = (dy0, dy1, n), n on the lines
+    dy0 to dy1 (a FREE_FULL entry's band: every frame without a low of its own). An array cap is taken as it is."""
     if isinstance(cap, np.ndarray):
         return cap
     v = np.full(H + 64, cap, np.int32)
-    if low:
+    if low and len(low) == 3:
+        v[max(0, ay + low[0] + 32):max(0, ay + low[1] + 33)] = low[2]
+    elif low:
         v[max(0, ay + low[0] + 32):] = low[1]
     return v
 
@@ -558,7 +561,7 @@ def search_full(conv, pics, spec, not_dy=(), iters: int = 30000, seeds: int = 3,
             g = (f,) + ((twin[f],) if f in twin and twin[f] not in done else ())
             done.update(g)
             groups.append(g)
-    Fs = {f: Free(conv, fp[f][0], cap=cap, nmax=nmax, ay=fp[f][2], not_dy=not_dy, low=low.get(f)) for f in pics if f not in same}
+    Fs = {f: Free(conv, fp[f][0], cap=cap, nmax=nmax, ay=fp[f][2], not_dy=not_dy, low=low.get(f, spec.get("band"))) for f in pics if f not in same}
     gi = {f: g for g in groups for f in g}
     lay: dict = {}
     crop = spec.get("crop", {})
@@ -741,7 +744,7 @@ def full_layouts(conv, pics: dict, spec: dict, not_dy=(), what: str = "a type") 
         if rel is None:
             raise SystemExit(f"{what} frame {f}: no FREE_FULL layout (tools/freelay.py --full)")
         lay = apply_layout(conv, img, [(ax + dx, ay + dy, p) for dx, dy, p in rel], f"{what} frame {f}", ay, not_dy,
-                           cap=spec["cap"], nmax=spec["nmax"], low=spec.get("low", {}).get(f))
+                           cap=spec["cap"], nmax=spec["nmax"], low=spec.get("low", {}).get(f, spec.get("band")))
         out[f] = dict(lay=lay, img=img, ax=ax, ay=ay, lost=lost)
     coherent_lines(conv, out, [(f, r) for f, r in row_order(spec.get("rows", ()), spec.get("roots", ())) if f not in same],
                    spec.get("tol", 0.15))
