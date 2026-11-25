@@ -8686,3 +8686,25 @@ THUG5 (build/archive/m2/look/BRIEF_thug5.md) runs after M6b2. It takes the three
     policies) and recommends one, before any more code.
   - If only a cap on live robots makes it exact, the user is asked.
 - **The week's budget:** 166 W since Tue 07:00 (about 18 % of the user's meter) at Wed 14:36.
+
+### M6S1: map 6's VDP schedule modelled; one arbiter recommended (2026-11-25, tools on branch m6s1 at 3c327d1)
+- **The demand on the Expert (V, measured):**
+  - the VDP is busy 14.9 ms a tick: page build 10.4, cells 1.3, rows 0.9, cages with step 77 0.8, PV 0.1;
+  - one robot's update takes 14-18 ms of VDP, with 16 ms of Z80 on the Expert and 2.5 ms on the HB-F1XDJ;
+  - a live robot costs about 14 ms of Z80 a tick. That is inferred, and map 5 measured 3.4 ms.
+- **The policy, E (I, simulator tools/m6sched.py):** one arbiter for every VDP job.
+  - No holds; the rows are never held back by lists.
+  - A list waits for a cage's job only where their unions meet.
+  - r2's rows-first rule goes.
+  - Modelled checkframe is 650/650, if r2's unexplained e_d095 and h_d154 go away.
+- **The cap is a pace question, not an exactness one (I):**
+  - cap 1: 5 of the 16 robots ever appear, at 9.6 / 10.8 / 22.5 ticks/s;
+  - cap 2: 11 appear, at 8.5 / 9.6 / 20.1;
+  - cap 4: all 16, at 7.0 / 8.0 / 16.7;
+  - no cap: 5.7 / 6.7 / 14.1.
+  - The arcade shows up to 6 at once.
+- **Spend:** about 1.8 W (41 calls).
+- **The main thread's call:** measure the robot's real Z80 cost before the user is asked about a cap.
+  - **M6b2d:** measure it, build E with RB_CAP (default 4: fidelity by default), and measure the pace at caps 1, 2
+    and 4 on three machines.
+  - Then ask the user which cap.
