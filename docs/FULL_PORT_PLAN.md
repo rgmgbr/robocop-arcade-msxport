@@ -8890,3 +8890,9 @@ THUG5 (build/archive/m2/look/BRIEF_thug5.md) runs after M6b2. It takes the three
   turbo R.
 - **Spend:** about 2.6 W (101 calls).
 - **Next, M6S2h:** those two, debugging first, aiming at 650/650 on three machines. Then M6c, the robots' boss fight.
+
+**The user (2026-11-25, after playing test129): "o jogo esta impossivel no modo hard. vamos deixar todos os proximos no
+modo normal".** From now on every build uses Difficulty Normal, the arcade's factory setting. This replaces the user's
+Hard of 2026-11-14.
+- **TB130 (running, beside M6S2h):** DIFF ?= normal, then test130 with fresh boots and the cheat chain.
+- The gate's reference (ref_int13, recorded on Hard) and build/m6ref are remade once M6S2h is merged.
