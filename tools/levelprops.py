@@ -84,7 +84,8 @@ PROPS = {   # stage: (type, x, y as the spawn list places it; its animated piece
 CAR = 0x19                  # the police car: its light the piece 7, frames 1-4, 4 ticks each, 8 px on
 CAR_STAGES = (2, 3, 4, 5)   # the other maps that open with it, at their spawn list's first $19 record
 CRATE_STAGES = (1,)         # the stages whose crates are drawn into the layers
-SOLID_STAGES = (2, 3, 4, 5)  # maps 2-7: their solids by object and cell (F5's b4b; map 4: F7a; map 5: F10a; map 3: F8b)
+SOLID_STAGES = (2, 3, 4, 5, 6)  # maps 2-7: their solids by object and cell (F5's b4b; map 4: F7a; map 5: F10a;
+#                                map 3: F8b; map 6: M6b1, its bars $11 and its fixed fighters)
 SCENERY = (0x0A, 0x0B)      # the railings and the rubble (obj_scenery $8C88: the frame is the variant)
 SCENERY_STAGES = (2, 3, 5)  # the maps whose scenery pieces are drawn into the layers (F5's b5; map 3: F8a; map 5: F10a)
 BACKS = (0x15,)             # the still scenery behind the sprites, drawn into the tiles (obj_scenery, draw_big)
@@ -101,7 +102,7 @@ ANIM_STAGES = (4, 5)        # the maps whose $1B records are solids of kind 3 (m
 TURRET = 0x1F               # (F10b) the fixed fighters, one solid of kind 5 for all of a map's (msx/far23.asm): the
 SPIKE = 0x17                # wall turret (obj_1f $12A36: frames 1-7, one 16 x 16 cell at (x - 7, y - 15)) and the
 FIGHTERS = (TURRET, SPIKE)  # floor spike (obj_17 $8DCE: frame f its column's top 16f lines with its lowest row on y,
-FIGHTER_STAGES = (5, 6, 7)  # five cells, the lowest at (x - 7, y - 15)); each cell's pictures: the map's own, then
+FIGHTER_STAGES = (5, 7)     # (M6b1: map 6's 40 wait for a RAM home: build/archive/m2/f11/m6b1.md) five cells, the lowest at (x - 7, y - 15)); each cell's pictures: the map's own, then
 FIGHTER_FRAMES = {TURRET: 7, SPIKE: 5}  # a run, one a state above the cell's place in the column (msx/ramx.asm
 FIGHTER_CELLS = {TURRET: 1, SPIKE: 5}   # sd_hook: state s, place j: s <= j the map's tile, else run[s - j - 1])
 
@@ -286,6 +287,8 @@ def solid_objects(prog: bytes, stage: int) -> list:
     the start), then the bars (the spawn list's $11 records)."""
     objs = []
     for x, y, t, b in (solids(prog, stage) if stage in SOLID_STAGES else []):
+        if x < WORLD_X0:                            # (M6b1) left of the world: never in view (the camera's x is 256
+            continue                                # at least; map 6's energy at (240, 896), its cells at columns -2, -1)
         if t < 6:                                   # (F7a) a pickup of its own (map 4's energy at x 928): shown
             objs.append([t, x, y, points(prog, t), -2, 1])     # from the map's start (next -2: FEh)
             continue
