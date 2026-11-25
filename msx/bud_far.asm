@@ -77,6 +77,7 @@ xb0:
         jr xb_c                 ; the count said 8 where the table still had 9: HB-F1XDJ k1S, tick 356)
 xb_pu:                          ; (THUG5, the user's (a)) beside his punch's 5, a band of the enemy's at 9 shows its
         call bud_chars          ; pair that gains least as its one-layer version, and only while the punch shows:
+        call pb_give            ; (THUG5b: a line still at 9, his pair there shows one layer, the narrow (b))
         ld hl,(en_cut)          ; cut_hold (msx/budget.asm) does not hold that cut (cut_hn FFh, cut_ht 0: its ch_less
         ld a,h                  ; drops to this tick's count, so the tick after the punch shows both layers again)
         or l
@@ -492,6 +493,185 @@ puw5:
         ld a,(n_en)
         call wr_rows
         ld a,2
+        ret
+
+; (THUG5b, 2026-11-25, the main thread's call on thug5.md's residual: the narrow (b)) Where (a) leaves a line at 9 (the
+; enemy's band has no pair left on it: $09's thrust frames 11/12 beside legs $13's punch), the VDP would leave out the
+; thug's last row there, a hole ("no sprite piece ever cut"). There, and only while it lasts, his pair whose 16 lines
+; hold that 9 and that gains least (his record's tail, tools/msxsprites.py: rank 0 first) shows its one-layer version:
+; the A's row takes the tail entry's pool (row_src: rs_upload's colour rows), the B's row is parked (off its lines'
+; counts, as bde_park), cut_mask's bit t says so (tools/checkframe.py draws the tail's a1 there) and x_pjc's pb_pat
+; writes the tail's pattern into the A's slot after rs_upload. A colour changes; no piece is cut. Up to 3 pairs, while
+; a row of his with a pair holds a line at 9. HL, DE, BC, IX not kept; b_at is its scratch (bud_chars' is done);
+; the 8000h bank as it was.
+pb_give:
+        ld a,(sh_8)             ; (the 8000h bank given back: bud32's cuts and en_upload read the enemies' records
+        push af                 ; there after it)
+        ld b,3
+pbg1:
+        push bc
+        call pb_one
+        pop bc
+        jr z,pbg2
+        djnz pbg1
+pbg2:
+        pop af
+        jp map8
+pb_one:                         ; Z: no pair of his cut; NZ: one cut
+        ld a,(n_robo)
+        or a
+        ret z
+        ld a,(r_comp)
+        call rec_of             ; his record at 8000h (rec_tail's window): HL -> m, B = n
+        ld a,(hl)
+        or a
+        ret z                   ; no pair of his
+        inc hl
+        ld (b_at),hl            ; -> his main entries
+        ld c,0FFh               ; the least rank so far
+        ld hl,0
+        push hl                 ; the best A row (0: none)
+        ld ix,sat_buf
+        ld a,(n_robo)
+        ld b,a
+pbo1:
+        ld a,(ix+0)
+        call cp_hide
+        jr z,pbo2
+        inc a                   ; its first line (br_rows')
+        push bc
+        call band_max           ; A: the most on its 16 lines (0: under 9 on each)
+        pop bc
+        cp 9
+        jr c,pbo2
+        call pb_ent             ; A = its entry's info
+        bit 7,a
+        jr z,pbo2               ; not a pair's A
+        call pb_tail            ; HL -> its tail entry, A = t
+        push hl
+        call pb_isc
+        pop hl
+        jr nz,pbo2              ; its pair already cut
+        ld de,4
+        add hl,de
+        ld a,(hl)               ; its rank
+        cp c
+        jr nc,pbo2
+        ld c,a
+        pop hl
+        push ix
+pbo2:
+        ld de,4
+        add ix,de
+        djnz pbo1
+        pop hl
+        ld a,h
+        or l
+        ret z                   ; none
+        push hl
+        pop ix                  ; IX -> the A's row
+        call pb_ent
+        call pb_tail            ; HL -> the tail entry t, A = t
+        push hl
+        ld hl,1                 ; cut_mask's bit t
+        or a
+        jr z,pbc2
+pbc1:
+        add hl,hl
+        dec a
+        jr nz,pbc1
+pbc2:
+        ld de,(cut_mask)
+        ld a,h
+        or d
+        ld h,a
+        ld a,l
+        or e
+        ld l,a
+        ld (cut_mask),hl
+        pop hl                  ; the tail entry's pool (bank, offset) into the A's row_src row
+        push ix
+        pop de                  ; (sat_buf a page: E the row's offset, row_src's row the same)
+        ld a,e
+        ld de,row_src
+        add a,e
+        ld e,a
+        jr nc,pbc3
+        inc d
+pbc3:
+        ldi
+        ldi
+        ldi
+        ld a,(ix+2)             ; the B: the row of the slot after the A's
+        add a,4
+        ld c,a
+        ld ix,sat_buf
+        ld a,(n_robo)
+        ld b,a
+pbc4:
+        ld a,(ix+2)
+        cp c
+        jr z,pbc5
+        ld de,4
+        add ix,de
+        djnz pbc4
+        jr pbc6
+pbc5:
+        ld a,(ix+0)
+        call cp_hide
+        jr z,pbc6
+        inc a                   ; parked: off its 16 lines' counts
+        ld c,0FFh
+        call add_iv
+        ld a,(hide_y)
+        ld (ix+0),a
+pbc6:
+        or 1                    ; NZ: one cut
+        ret
+pb_ent:                         ; IX -> a row of his (the record at 8000h, b_at -> its main entries): A = the info of
+        ld a,(ix+2)             ; its slot's entry (6 bytes: dy, dx, pool bank and offset, info)
+        rrca
+        rrca
+        and 3Fh
+        ld l,a
+        ld h,0
+        ld e,l
+        ld d,h
+        add hl,hl
+        add hl,de
+        add hl,hl
+        ld de,(b_at)
+        add hl,de
+        ld de,5
+        add hl,de
+        ld a,(hl)
+        ret
+pb_isc:                         ; A = t: NZ when cut_mask's bit t is set (BC kept)
+        push bc
+        ld b,a
+        inc b
+        ld hl,(cut_mask)
+pbi1:
+        srl h
+        rr l
+        djnz pbi1
+        sbc a,a
+        pop bc
+        or a
+        ret
+pb_tail:                        ; A = a pair's A's info (80h + t): HL -> the tail entry t (5 bytes: pool bank and
+        and 3Fh                 ; offset, band, rank), A = t
+        push af
+        ld l,a
+        ld h,0
+        ld e,l
+        ld d,h
+        add hl,hl
+        add hl,hl
+        add hl,de
+        ld de,(rec_tail)
+        add hl,de
+        pop af
         ret
 
 wr_rows:                        ; HL -> rows (4 bytes, y first), A = their count: their lines into the window
@@ -1020,6 +1200,10 @@ pst1:
         ret
 
 x_pjc:                          ; E = the set: the projectiles' colour rows at their places, tier 1's from
+        ld hl,(cut_mask)        ; (THUG5b: first his cut pairs' patterns, pb_pat)
+        ld a,h
+        or l
+        call nz,pb_pat
         ld a,(n_s1)             ; sh_place, tier 2's from p2_place (each its shots', then its bullets'; the
         ld hl,n_b1              ; bullets' EC bit on every line); a tier with no row passed by
         add a,(hl)
@@ -1526,3 +1710,79 @@ bb_sl:                          ; the bombs' slots, in msx/far27.asm dbm_sl's or
 bb_col:                         ; the ball's colour rows (pose 0 A, B, pose 1 A, B)
         include "bomb5_col.inc"
         endif
+
+pb_pat:                         ; (THUG5b) E = the set: each pair of his that cut_mask names (pb_give), its tail entry's
+        push de                 ; pattern into its A's slot of that set, after rs_upload wrote the A's. The set's
+        ld d,0                  ; patterns are then keyed to no composition (set_comp FFh): rs_upload writes them all
+        ld hl,set_comp          ; again the next time it fills that set (the tick after the conflict shows the A's)
+        add hl,de
+        ld (hl),0FFh
+        ld hl,03000h            ; the set's pattern table, 1F000h or 1E000h (rs_upload's): its low 14 bits in b_at
+        ld a,e
+        or a
+        jr z,ppa0
+        ld hl,02000h
+ppa0:
+        ld (b_at),hl
+        ld a,(sh_8)             ; (the 8000h bank, given back at the end)
+        push af
+        ld a,(r_comp)
+        call rec_of             ; HL -> m, B = n
+        inc hl
+        ld c,0                  ; the entry's slot x 4
+ppa1:
+        push bc
+        push hl
+        ld de,5
+        add hl,de
+        ld a,(hl)               ; its info
+        bit 7,a
+        jr z,ppa3
+        and 3Fh
+        ld b,a
+        inc b
+        ld hl,(cut_mask)
+ppa2:
+        srl h
+        rr l
+        djnz ppa2               ; carry: bit t
+        jr nc,ppa3
+        call pb_tail            ; HL -> the tail entry (the record at 8000h)
+        push hl
+        ld l,c                  ; the slot's address: the table + 8 x (slot x 4)
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld de,(b_at)
+        add hl,de
+        ld a,7
+        call vram_ati
+        pop hl
+        ld a,(hl)               ; its pool entry at 8000h: the first 32 bytes, the pattern
+        add a,SPR_BANK
+        call map8
+        inc hl
+        ld e,(hl)
+        inc hl
+        ld a,(hl)
+        add a,080h
+        ld d,a
+        ex de,hl
+        ld c,VDP_DATA
+        call outi32
+        ld a,(r_comp)           ; his record at 8000h again
+        call rec_of
+ppa3:
+        pop hl
+        pop bc
+        ld de,6
+        add hl,de
+        ld a,c
+        add a,4
+        ld c,a
+        djnz ppa1
+        pop af
+        call map8
+        pop de
+        ret
