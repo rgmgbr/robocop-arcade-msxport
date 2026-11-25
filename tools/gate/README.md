@@ -197,6 +197,17 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   courses (p_m1 ends 1.0 s earlier). The turbo R's map 3 shows 22-29 % fewer pictures a second from 123 s: its street
   slot holds visible thugs where test127's held a walker unseen below the view. The cheat chain's faults are the
   sampler's race (rounds 4 and 7 caught on map 255).
+  `ref_int13_omsx22.tsv`: INT13's build on main fcb9d95 (BM3g's 32-row cut; FIX23's solids' hold and x_pv_col; BM3h's
+  dome robots on, RBV 1; UX1a, UX1b, GUN3/3b and BM3d/3e since ref_int12; game_a1.rom da5dfa220ad4c2f1..., its cheat build
+  bc5b737955801d1e..., openMSX 22.0; build/archive/m2/int/int13.md, run build/int13/gate), from a tree regenerated with
+  make. Against ref_int12: every picture made exact (map 1 60 of 61: x_m1's game ended at 96.7 s, before its 99.1 s dump),
+  the front byte for byte, the cheat chain without a fault. Same logic against test128's code (INT12's a1), with FIX23's
+  st_edh (test128's st_spare, the same byte) aliased and masked by hand: e_n4 over every tick; maps 1-3 and x_n4 part at
+  known VDP gates (bm_on, en_room); map 5 differs from tick 2 (the robots: BU_LD). Over the ticks before the partings the
+  new code costs map 1 +0.6 %, map 2 -0.6/+0.5 %, map 4 +0.7/-0.3 % (the Expert/the HB-F1XDJ), and saves map 3 5.0/7.0 %
+  (UX1a's flights behind). The time-scripted walks take other courses: map 1's games end earlier at ED-209's arena (the
+  last tick: Expert 110.2 s, HB-F1XDJ 96.7 s), and the Expert's map 3 window scrolls back left from 130 s (19 held
+  passes more, 11.7 % fewer ticks a second).
   `ref_int9_omsx22.tsv`: INT9's build on main 66b9adf with R6c merged and fld_tab in FAR18 (map 3's crane, map 5's
   turrets and spikes, R12's blob order and bike sets, F12b0's FAR22; game_a1.rom 66a4d14b827ab08e..., its cheat build
   47ae68b639139482..., openMSX 22.0; build/archive/m2/int/int9.md, run build/int9/gate), from a tree regenerated with
@@ -471,7 +482,7 @@ them in the shell.
    and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
    glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_int12_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_int13_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference

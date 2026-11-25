@@ -88,7 +88,7 @@ for one meter reading a day to recalibrate.
   which lane you hold. Call `msx_local_shutdown`, then `release LABEL --lane <a|b>`.
 
 ## 4. Where things stand
-- **main:** 908606b or later (map 5's boss, troopers, rifle sniper and the flame's converter merged; the dome robots behind RBV 0, exact with RBV 1 on three machines; the page-flip sync list moved off the tile cache, RD5b). The last test build sent is test128 (23dc9048…; notes in build/msx/ROBOCOP_ARCADE_test128.txt). The gate's reference is tools/gate/ref_int12_omsx22.tsv. The user counts maps by round, with the bonus counted (memory: user-map-numbering).
+- **main:** 908606b or later (map 5's boss, troopers, rifle sniper and the flame's converter merged; the dome robots behind RBV 0, exact with RBV 1 on three machines; the page-flip sync list moved off the tile cache, RD5b). The last test build sent is test128 (23dc9048…; notes in build/msx/ROBOCOP_ARCADE_test128.txt). The gate's reference is tools/gate/ref_int13_omsx22.tsv (INT13: main fcb9d95, the dome robots on; build/archive/m2/int/int13.md). The user counts maps by round, with the bonus counted (memory: user-map-numbering).
 - **Merged:**
   - maps 1-4, with map 4's presses, crate and rollers;
   - map 3: its street types, slabs, clamps, and the crane boss with its chain;
