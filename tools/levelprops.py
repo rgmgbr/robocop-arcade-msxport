@@ -102,7 +102,7 @@ ANIM_STAGES = (4, 5)        # the maps whose $1B records are solids of kind 3 (m
 TURRET = 0x1F               # (F10b) the fixed fighters, one solid of kind 5 for all of a map's (msx/far23.asm): the
 SPIKE = 0x17                # wall turret (obj_1f $12A36: frames 1-7, one 16 x 16 cell at (x - 7, y - 15)) and the
 FIGHTERS = (TURRET, SPIKE)  # floor spike (obj_17 $8DCE: frame f its column's top 16f lines with its lowest row on y,
-FIGHTER_STAGES = (5, 7)     # (M6b1: map 6's 40 wait for a RAM home: build/archive/m2/f11/m6b1.md) five cells, the lowest at (x - 7, y - 15)); each cell's pictures: the map's own, then
+FIGHTER_STAGES = (5, 7)     # (M6b3: map 6's 40 wait for FAR23's room, 1,321 B of tables: build/archive/m2/f11/m6b3.md) five cells, the lowest at (x - 7, y - 15)); each cell's pictures: the map's own, then
 FIGHTER_FRAMES = {TURRET: 7, SPIKE: 5}  # a run, one a state above the cell's place in the column (msx/ramx.asm
 FIGHTER_CELLS = {TURRET: 1, SPIKE: 5}   # sd_hook: state s, place j: s <= j the map's tile, else run[s - j - 1])
 

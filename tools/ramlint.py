@@ -38,7 +38,7 @@ MAPS = (1, 2, 3, 4, 5, 6, 7)
 DEFS = {"LAB": 0, "CHEAT": 0, "M6_ON": 0, "INVULN": 0, "TAGSPR": 0, "MAGNETS": 0, "MG_SLIDE": 0, "M5_CAP": 0, "SO_TYPE": 0}
 # Each map's tile count when build/conv is not there (measured 2026-11-24; map 6 2026-11-25, M6b1 (its solids); map 7: the cache's
 # whole TC_TILES)
-TILES = {1: 411, 2: 373, 3: 303, 4: 380, 5: 331, 6: 139, 7: 512}
+TILES = {1: 411, 2: 373, 3: 303, 4: 380, 5: 331, 6: 338, 7: 512}   # (M6b3: map 6 with its fighters' cells)
 # Each map's rows (maps 2-7: MAPRAM's row table, a word a row) when build/conv is not there (None: unknown, the
 # lint then takes 64 rows)
 ROWS = {2: 32, 3: 48, 4: 32, 5: 16, 6: 64, 7: None}       # (2, 5 and 6 measured 2026-11-25, M6a5)
@@ -49,6 +49,7 @@ SIZE = {
     "eb_tab": "EB_N*EB_LEN", "LF_RAM": "9*LF_LEN", "VF_DL": "4*VF_DN",
     "DBM_S0": "DBM_LEN", "DBM_S1": "DBM_LEN", "DBM_S2": "DBM_LEN", "DBM_S3": "DBM_LEN",
     "DBM_SP": "DBM_N", "DBM_SY": "DBM_N", "PMJ": "PRS-PMJ", "H_BLK": "SDO_DF+10", "LVD": "5",
+    "PAL_RAM": "96",                                # (M6b3) maps 2-7's palette under the grades (C900h-C95Fh)
 }
 
 # Where a name lives: (maps, phase). Phases: "play" (the map's walk and its fights: the default), "van" (map 2's van
@@ -58,10 +59,13 @@ OWN_NAME = [
     (r"VN_.*|vf_.*|VF_.*", (2,), "van"),
     (r"AR_.*", (4,), "boss"),
     (r"ST3.*|CL_.*", (3, 4), "play"),
-    (r"DBM_.*|BU_.*|BF_.*", (5,), "play"),
+    (r"DBM_.*", (5, 6), "play"),                   # (M6b3) the bombs' slots: map 5's, kept free on map 6 for M6b2
+    (r"BU_.*|BF_.*", (5,), "play"),
     (r"LVD", (2, 3, 4, 5, 6, 7), "play"),          # LVD + 0-4: the VDP objects' shared box (msx/drum6.asm reads it)
     (r"LF_RAM|lf_.*", (4, 6, 7), "play"),          # the lifts: map 4's one, map 6's 6, map 7's 7 (msx/ram.inc LVD)
-    (r"FF_.*", (5,), "play"),                      # the fighters (map 5's turrets and spikes: msx/far23.asm)
+    (r"FF_.*", (5, 6, 7), "play"),                 # the fighters (maps 5-7's turrets and spikes: msx/far23.asm;
+                                                   #   M6b3: maps 6-7 by the stream, msx/ram.inc FF_ST)
+    (r"PAL_RAM", (2, 3, 4, 5, 6, 7), "play"),      # (M6b3) map 1's words lie there                # (M6b3) the robots' working block: map 5's, maps 6-7's (M6b2)
     (r"r_gh", (4,), "play"),                       # "map 4 only" (msx/equ.inc)
     (r"clr_.*", MAPS, "clear"),
     (r"BP_.*", ("best",), "play"),                 # BEST PLAYERS (msx/far15.asm), in the map's RAM
@@ -87,6 +91,15 @@ EXTRA = [
     ("ldtab", "LDT_HI*256", "LDT_HI*256+256", (2, 3, 4, 5, 6, 7)),  # the line loader's mirror (gameinit_far.asm)
     ("pcm_isr_code", "PCM_ISR", "PCM_ISR+PCM_ISR_MAX", MAPS),  # the effects' line interrupt routine
     ("stack", "STK_TOP-STK_DEEP-32", "STK_TOP", MAPS),         # its deepest use and ram.inc's 32 bytes' margin
+]
+# (M6b3) RAM that --free must not offer, holding named entries and variables of its own (no overlap is checked
+# against these spans): maps 2-7's code overlays in MAPRAM (msx/equ.inc RAMX_AT to RAMX2_END: msx/ramx.asm from
+# x_game_init on, then sd_hook's jump table, the solids' code and their variables) and the solids' tables under
+# PAL_RAM (msx/ram.inc SDR_RIX: 96 rows' first cells; SDR_OBJ to the drum's logic's end)
+OVERLAYS = [
+    ("RAMX_AT", "RAMX2_END", (2, 3, 4, 5, 6, 7)),
+    ("PAL_RAM+SDR_RIX", "PAL_RAM+SDR_RIX+96", (2, 3, 4, 5, 6, 7)),
+    ("PAL_RAM+SDR_OBJ", "PAL_RAM+SDR_DF+DFL_LEN", (2, 3, 4, 5, 6, 7)),
 ]
 
 # The overlaps read and found to be by design: {frozenset of the two names (or name and table)}: reason
@@ -502,6 +515,10 @@ class Lint:
         used = bytearray(hi - lo)
         spans = [(d["addr"], d["size"]) for d in self.names.values() if mp in d["maps"]]
         spans += [(self.need(self.main_top, t, 0), live.get(mp, 0)) for t, live, _ in self.tables()]
+        for a_, b_, maps in OVERLAYS:               # (M6b3) the code overlays and the solids' tables
+            if mp in maps:
+                lo_, hi_ = (evaluate(e, lambda x: self.need(self.main_top, x, 0)) for e in (a_, b_))
+                spans.append((lo_, hi_ - lo_))
         for a, n in spans:
             for x in range(max(a, lo), min(a + n, hi)):
                 used[x - lo] = 1

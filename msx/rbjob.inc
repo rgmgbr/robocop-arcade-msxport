@@ -68,8 +68,14 @@ DS_X:      equ 128              ; the scratch: 48 x 48 at x 128 of the same line
 DS_Y:      equ DW_VY
 RJ_S0:     equ 13*16            ; the slots held: rows 13-15, columns 0-10 (from the first robot on: rj_hold)
 RJ_SC:     equ 11
+        if M6_ON                ; (M6b3) RB_SAV and its list DL in maps 2-7's free C760h-C8FFh, after the fighters' stream
+        if (RJR_END > FF_RAM) | (RB_SAV < FF_SEND) | (DL_END > PAL_RAM) | (RB_SAV+SL_LEN > PAL_RAM)
+        error "msx/rbjob.inc: the robots' RAM meets FF_RAM, or RB_SAV and its list meet the stream or PAL_RAM"
+        endif
+        else
         if (RJR < RB_SAV+SL_LEN) | (RJR_END > FF_RAM) | (DL_END > RJR)
         error "msx/rbjob.inc: the robots' RAM meets RB_SAV, its list or FF_RAM"
+        endif
         endif
         if (RJB < RB_TK+1) | (RJB_END > LVD)
         error "msx/rbjob.inc: the robots' job's RAM meets RB_TK or LVD"
