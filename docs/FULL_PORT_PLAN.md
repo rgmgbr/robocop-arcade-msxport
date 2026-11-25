@@ -8908,3 +8908,19 @@ Hard of 2026-11-14.
   picture stays in the window, so he looks doubled. **FIX27 runs now**, before round 8's last misses (a product
   fault). TB130 runs beside it.
 - **The user is away (asleep) until they say they are back:** no questions; test ROMs are sent as they land.
+
+### TB130: Difficulty Normal by default; test130 sent (2026-11-25, merged bc57add)
+- **The default (V):** 655d823 sets DIFF ?= normal (Makefile, spawnlist, boss5lab, tests).
+- **On Normal:**
+  - the enemies that took two hits on Hard now take one, and the tougher ones lose a third of their energy;
+  - the shots are about a fifth slower;
+  - map 4's riders take 2 hits instead of 3;
+  - the claws and clamps let go after 6 presses instead of 8;
+  - ED-209 is unchanged at 22.
+- **test130 (V):** product 0bd0f4e5..., cheat 74031e74.... Fresh boots exact on the Expert and the C-BIOS MSX2+
+  ("TEST30"), the cheat chain clean on the Expert. Sent to the user.
+- **Spend:** about 1.0 W (39 calls).
+- **Next:**
+  - FIX27 (running) merges after a rebuild on this main;
+  - then INT14: a new gate reference on Normal, and `m6check.py ref` with new records;
+  - then test131 with FIX27.
