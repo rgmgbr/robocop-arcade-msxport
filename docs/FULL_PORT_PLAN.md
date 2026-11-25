@@ -7762,6 +7762,7 @@ rate. The turbo R keeps everything. Each feature's measured cost, as a menu for 
 | The dome robots, whole cost (BM3b) | map 5 | walk 8.1 against 10.5 ticks/s, fight 9.3 against 14.4 | walk 9.6 against 13.7, fight 10.6 against 14.3 | walk 27.4 against 29.7, fight 28.2 against 30.0 | BM3b |
 | The robots in the fight | map 5 | 90.3 against 77.5 ms a tick | 89.8 | | F10f4c3 |
 | The fight's longer set-up with robots | map 5 | +0.75 s once | +0.25 s | | F10f4c4 |
+| The dome robots on in the product (RBV 1 by default; m5j seed 11, RBV 1 only) | map 5 | walk (60-95 s) 8.3, fight (96-112 s) 9.8 ticks/s; ticks of 304 ms (92.25 s), 293 (95.79), 237 (96.80: no new picture 96.75-97.22 s) | walk 9.5, fight 11.5; longest 211 ms | walk 28.5, fight 28.8 (cheat build); longest 76 ms | BM3h |
 | The flame drawn by the VDP (1 flame) | map 5 | 77 to about 110-125 ms a tick (I) | | VDP-bound at 3 flames | RDF1 |
 | The bombs' bursts at 2/3 by the VDP | map 5 | about 1.0-1.4 ms a tick at walk1's load (I) | | | BM2 |
 | Map 5's troopers (one at a time) | map 5 | -11 to -19 % | | | F10c |
