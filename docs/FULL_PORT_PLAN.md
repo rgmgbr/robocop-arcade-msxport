@@ -8515,3 +8515,15 @@ The report is build/archive/m2/f10/bm3f.md. No code changed. RBV stays 0.
 - RoboCop's punch beside $09: (a), and (c) for $0F and $29;
 - no raw 210: "ajustar so o tamanho dos capangas para 100%".
 THUG5 (build/archive/m2/look/BRIEF_thug5.md) runs after M6b2. It takes the three thugs at 100 % to the product.
+
+### M6b2: map 6's VDP budget measured; the dome robots' sets checked (2026-11-25, tools merged 5b786dd)
+- **The VDP per tick (V, Expert, the climb):** busy 14.9 ms (page build 10.4, cells 1.3, rows 1.0, other 1.1, cages
+  0.5, step 77 0.4), idle 64.8 ms (p10 25.7). One robot's drawer (RD1, 17.9 ms) fits 98.2 % of ticks, two fit 79.3 %.
+  **The queue takes one robot.**
+- **The sets (V):** under map 6's palette they are map 5's RB5, RBF and BMB byte for byte, so no new bank (238 of 256
+  used, 18 empty). The dark red dome stays near black, as on map 5. The user's laser answer (A, no scenery entry gives
+  way) settles it.
+- **Not built:** the spawns (ty_m6), about 143 B of RAM out of LF_RAM and the row table, new VRAM homes, and the
+  hand-over of ed_job's channel at the cage job's end. That is M6b2b.
+- **Spend:** about 1.9 W (77 calls).
+- **Next:** THUG5 (the thugs at 100 % in the product), then M6b2b.
