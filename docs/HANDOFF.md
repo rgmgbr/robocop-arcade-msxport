@@ -88,7 +88,7 @@ for one meter reading a day to recalibrate.
   which lane you hold. Call `msx_local_shutdown`, then `release LABEL --lane <a|b>`.
 
 ## 4. Where things stand
-- **main:** 908606b or later (map 5's boss, troopers, rifle sniper and the flame's converter merged; the dome robots behind RBV 0, exact with RBV 1 on three machines; the page-flip sync list moved off the tile cache, RD5b). The last test build sent is test128 (23dc9048…; notes in build/msx/ROBOCOP_ARCADE_test128.txt). The gate's reference is tools/gate/ref_int12_omsx22.tsv. The user counts maps by round, with the bonus counted (memory: user-map-numbering).
+- **main:** 908606b or later (map 5's boss, troopers, rifle sniper and the flame's converter merged; the dome robots behind RBV 0, exact with RBV 1 on three machines; the page-flip sync list moved off the tile cache, RD5b). The last test build sent is test128 (23dc9048…; notes in build/msx/ROBOCOP_ARCADE_test128.txt). The gate's reference is tools/gate/ref_int13_omsx22.tsv (INT13: main fcb9d95, the dome robots on; build/archive/m2/int/int13.md). The user counts maps by round, with the bonus counted (memory: user-map-numbering).
 - **Merged:**
   - maps 1-4, with map 4's presses, crate and rollers;
   - map 3: its street types, slabs, clamps, and the crane boss with its chain;
@@ -139,14 +139,45 @@ for one meter reading a day to recalibrate.
    - **BM3g fixed** the sprite table's 32-row cut (shared code, merged). Faults 2 (a PV bullet under the V9938's new
      column) and 3 (a solid's lag in x_ff_job's dry pass) are shared faults that RBV 0 has too: fix them in FIX2/FIX3
      with the full gate. They no longer block the robots.
-   - **Then:** BM3h (RBV 1 with BM3g brief's step 4 checks), INT13 (a new gate reference; map 1's 317 ms gap), and a
-     test build.
+   - **FIX23** fixed both (merged). **BM3h switched the robots ON (RBV 1 by default, 2026-11-25)**: exact on three
+     machines in m5j and b5x.
+   - **Then:** INT13 (a new gate reference; map 1's 317 ms gap; map 5's 467 ms set-up gap; map 4's trram), and a test
+     build.
    - See FULL_PORT_PLAN's F10f entries.
-3. **M6a5,** then map 6's other types (M6b), behind M6_ON until map 6 is whole.
+3. **Map 6 is on main behind M6_ON** (0 in the product; merge 56de8c4). It brings the robots' own sets (M6a5) and the
+   lifts table fix (M6a5b). With M6_ON 0 the product is the previous main's ROM byte for byte.
+   - **M6a6** merged (7e17235): the cages' band job, exact; the lag targets are still open. M6a6b's rider lab is not
+     to be merged.
+   - **Next:**
+     - M6b1 merged (93452cb): the bars ($11), crates and pickups.
+     - M6b3/M6b3b/M6b3c merged (ef5e5e3): the RAM map, the fighters' stream in FAR28 (map 6's 40 in), and
+       tools/gate/m6check.py, one command for every map 6 step's checks.
+     - M6b5 merged (bf87693): the turret under lift 3's cage fixed (checkframe 430/430 on three machines). Map 6's
+       pace with the fighters is about 13-14 ticks/s on the Expert and 27.6 on the turbo R; that is the speed
+       stage's (profile in FULL_PORT_PLAN's M6b5).
+     - M6b4 merged (2932b94): the lasers as fixed-fighter cells. Map 6's palette has no free entry. The laser's
+       colour is the user's call: A (today's) or B (a scenery entry gives way). The preview was sent, with A
+       recommended.
+     - FIX24-FIX24c: his shot's VDP box can show empty for a frame when another command writes over it
+       (engine-wide, rare). The exact fix costs 12-13 % of map 1's pace on the Expert, so it is **deferred to the
+       speed stage** (bundle build/archive/m2/f11/fix24b.bundle). ramlint's three old items are closed.
+     - M6b2: the VDP budget measured (one robot at a time), the sets are map 5's. **M6b2b** builds them, after
+       THUG5.
+     - M6b2: the dome robots ($1C) on map 6, with the VDP measured first.
+     - Then the cages' redesign, with a measured design step first. Then M6c (the robots' fight) and M6d (the
+       audit, a test build).
+   - Map 7 must stay under 492 tiles while the cage's CG_* sits in tc_slot 492-511 (ramlint's ALLOW), or the
+     cage's RAM must move.
 4. **LOOK1:** the side shot is done (variant A, SHOT2). The thugs: THUG1 made the converter and previews at 100 % (branch
    thug1, not merged). The user's answer (2026-11-24): the colours as near the arcade's as possible (no forced 211),
-   never losing a colour. **THUG2** (brief build/archive/m2/look/BRIEF_thug2.md) runs right after BM3g: the colours, the
-   engine at 100 %, the lab, THUG100 1.
+   never losing a colour. THUG2-THUG4p: the colours, the flash giving way, the previews (branch thug2, cebc9d5).
+   - **The user's answers (2026-11-25):**
+     - RoboCop's punch beside $09: (a), one layer only on the meeting lines during the punch, hidden by the hit's
+       flash. $0F and $29: (c).
+     - No raw 210: only the size goes to 100 %.
+     - The laser's colour on map 6: A (the palette as it is).
+   - **THUG5** (brief build/archive/m2/look/BRIEF_thug5.md) is running. It brings the rules into the engine, the
+     type lab, THUG100 1 in the product, the full gate and m6check's new references.
    - The TIME word: the user asked what the matter was. It was explained: in the arcade TIME is at the top and the bar
      at the bottom; our strip has both, so from max 56 the word gives way and the digits stay. Kept as UX1b built it.
    - The user cannot test now and ordered "nao pare o port nunca": never pause the port; one step after another.

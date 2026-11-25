@@ -50,6 +50,21 @@ LV_SH:     equ 64
 LV_R0:     equ 1               ;   the picture's first row with pixels and its rows (tools/msxlift.py's LVP_R0, LVP_ROWS:
 LV_ROWS:   equ 15              ;   msx/far10.asm checks them)
 LV_JOB:    equ 72              ;   its job's first step (ed_job 72-78; the flying drum's 64-70)
+; (M6a2) Maps 6-7's cage (msx/cagevdp.asm, FAR21): page 2's rows 9-15 x 0-143 (lines 656-767), 63 tile slots held
+;   from the tile cache from the map's start (tc_ref 2; map 6 draws from 126 tiles, the cache keeps 192 slots): the
+;   picture x 0-31 of 656-735 (tools/msxcage.py), the two blocks' caches x 32-65 and x 66-99 of 656-735, the scratch
+;   x 100-139 of 656-767; free x 0-99 of 736-767. Its job is the lift's (ed_job 72-78)
+CG_PY:     equ 656             ; the picture's first line (its row r at CG_PY + r, its column c at x c)
+CG_CY:     equ 656             ; the caches' first line
+CG_RN:     equ 96              ; (M6b5: from msx/cagevdp.asm, for msx/fighters.inc too) the caches' ring lines (656-751)
+CG_CX0:    equ 32              ; block 0's cache x (LVD+12 / CG2+12 bit 7 clear), block 1's
+CG_CX1:    equ 66
+CG_SX:     equ 100             ; the scratch
+CG_SY:     equ 656
+CG_SW:     equ 40
+CG_SH:     equ 112
+CG_ROWS:   equ 80              ; the picture's rows (row 0 at the lift's y - CG_DY) and columns (column 0 at x - 15)
+CG_DY:     equ 79
 PM_JOB:    equ 80              ; (F7t3b) map 4's presses' moving parts (msx/pressvdp.asm), their job (ed_job 80 on), in
 PM_SX:     equ 80              ;   page 3 before the boss point: the scratch x 80-159 of 896-927 (80 x 32), the
 PM_SY:     equ 896             ;   platform's halves x 160-199 of 896-911 and 912-927, a rod's column x 200-215 of
@@ -250,6 +265,9 @@ bmf12:     equ FAR_AT+15       ; (F7t3g) msx/press.asm bm_first, from msx/far16.
 ar_29:     equ FAR_AT+3        ;   $29's own tick (F7h6: msx/enemies.asm en_step through msx/far11.asm j_van_wo)
 e25_init:  equ FAR_AT+9        ; msx/far22.asm's (FAR22_BANK, F12b0): $25 spawned (F12b: from $27's action 2); tools/mkrom.py
                                ;   checks every j_ entry of a far bank against this file (F8c6: main's build stopped there)
+b6_init:   equ FAR_AT+9        ; msx/far20.asm's (FAR20_BANK, M6a4: map 6's boss bank, dormant till M6c): boss6_spawn,
+b6_tick:   equ FAR_AT+12       ;   the robots' tick (A = those still there), the ENEMY bar's energy (boss_pair_bar)
+b6_bar:    equ FAR_AT+15
 b5_init:   equ FAR_AT+9        ; msx/far26.asm's (FAR26_BANK, F10d): $2D spawned (A its energy, C its variant) and its
 b5_tick:   equ FAR_AT+12       ;   tick (logic, voice, death script), from map 5's boss bank's own tick (F10d2)
 bk_tick5:  equ FAR_AT          ; msx/far5.asm's (FAR5_BANK, the engine bank, room r1): the motorcycle's
@@ -261,6 +279,8 @@ lv_obst5:  equ FAR_AT+15       ;   x (msx/liftvdp.asm lv_page), what stands over
 bksc_h5:   equ FAR_AT+18       ;   work first (msx/bikevdp.asm bksc_h), a job's end (bp_out); (F8b) map 3's slabs'
 bp_out5:   equ FAR_AT+21       ;   job (msx/far17.asm) takes lv_obst5, bksc_h5, bp_out5 and vm_copy5
 vm_copy5:  equ FAR_AT+24
+x5_bpskip: equ FAR_AT+27       ;   (M6a2) bp_skip with the rectangle's first line in E, for maps 6-7's cage (msx/cagevdp.asm,
+                               ;   FAR21, which also takes bksc_h5, bp_out5 and vm_copy5)
                                ;   (ROOM1: the play-field objects' job and the ITEM marker went to FAR18)
 ty_init:   equ FAR_AT          ; msx/far6.asm's (FAR6_BANK, the type bank, F5a's a7; a map's st_xbank names
 ty_queue:  equ FAR_AT+3        ;   its type bank, and a later one keeps these offsets): ty_init, the map's
@@ -325,6 +345,7 @@ pv_run4:   equ FAR_AT+12       ;   and their job after its VBL (feed_step: msx/s
 pv_fix4:   equ FAR_AT+15       ;   cf2e: another object's command over their boxes repaired (msx/vdp.asm)
 pv_pics4:  equ FAR_AT+18       ;   cf2g: their pictures after the field's atlas (msx/gameinit_far.asm)
 vfh4:      equ FAR_AT+21       ;   b6v: gn_copy's hidden page while map 2's van has two pages (vf_on)
+pv_col4:   equ FAR_AT+24       ;   FIX23: the V9938's new column built, the pictures that meet it (scroll.asm fs38)
 bud18:     equ FAR_AT          ; msx/far18.asm's (FAR18_BANK, ROOM1): cf2's sprite budget's lines and the projectiles'
 pjr18:     equ FAR_AT+3        ;   tiers (budget), their rows and colour rows (robo_sprites: msx/bud_far.asm, FAR4's
 pjc18:     equ FAR_AT+6        ;   until ROOM1), cf4b's cuts after all
@@ -347,6 +368,10 @@ st_two19:  equ FAR_AT+12       ;   the sprites' rows against the scenery's shake
 shk_sat19: equ FAR_AT+15
 w2pv19:    equ FAR_AT+18       ;   the map's start's pictures (msx/pvload_far.asm, FAR10's until ROOM1: its x_w2pv10's
                                ;   stub through msx/isr.asm fx_far)
+cg_load:   equ FAR_AT          ; msx/far21.asm's (FAR21_BANK, M6a2: map 6's), through msx/isr.asm fx_far: the cage's
+cg_tick:   equ FAR_AT+3        ;   picture and blocks at the map's start (msx/pvload_far.asm lv_load), its tick and its
+cg_step:   equ FAR_AT+6        ;   job's steps (msx/liftvdp.asm lv_tick, lv_step: the first lift's look 1), the lifts'
+cg_trim:   equ FAR_AT+9        ;   boxes drawn against a row job (msx/vscroll_far.asm lv_trim: every map, C = the row)
 mb19:      equ FAR_AT+21       ;   (F5x, msx/mcell_far.asm) a solid's cell under the mover's box drawn: sd_meet's last test
 mc19:      equ FAR_AT+24       ;   (msx/far10.asm) and its commands (msx/solids.asm sdf_free)
 sd_init19: equ FAR_AT+27       ;   (F5x3, msx/sdinit_far.asm) maps 2-7's solids at the map's start (FAR6's until F5x3)
@@ -367,6 +392,12 @@ rb_load23: equ FAR_AT+36       ;   their pictures into VRAM (msx/pvload_far.asm 
 rf_hand23: equ FAR_AT+39       ;   (F10f4c, RBV 1) map 5's fight: the slab job stopped at the set-up's last step
 rf_load23: equ FAR_AT+42       ;   (F10f4c, RBV 1) the dome robots' pictures into their homes (msx/rbf23.inc)
 rf_dfix23: equ FAR_AT+45       ;   (RD5c, RBV 1) item D's boxes repaired in every union of $2D's job (msx/rbf23.inc)
+rb_init23: equ FAR_AT+48       ;   (M6b3b, RBV 1 and M6_ON 1) map 5's dome robots' blocks free (msx/far28.asm x_ff_init)
+ff_init28: equ FAR_AT          ; msx/far28.asm's (FAR28_BANK, M6b3b, M6_ON 1 only: the Makefile adds the bank then): the fixed
+ff_tick28: equ FAR_AT+3        ;   fighters and every map's tables, FAR23's entries at the same offsets (msx/fighters.inc)
+pj_fire28: equ FAR_AT+6
+ff_hook28: equ FAR_AT+9
+ff_job28:  equ FAR_AT+12
 dbm_new27: equ FAR_AT          ; msx/far27.asm's (FAR27_BANK, BM1, RBV 1 only: the Makefile adds the bank then), all
 dbm_upd27: equ FAR_AT+3        ;   through fx_far: robot_bomb (msx/far23.asm o1c_open), the bombs' ticks (msx/bullets.asm
 dbm_pat27: equ FAR_AT+9        ; (BM3) the bombs' ball's patterns into VRAM (the set-up: msx/sprinit_far.asm)
@@ -386,7 +417,11 @@ BU_P:      equ MAPRAM+118      ; (BM3b, RBV 1, map 5's walk) 4: burst k's poses:
 BU_H:      equ BU_P+4          ; 4: the page's first map column held when burst k was put in the list
 BU_U:      equ MAPRAM+93       ; (msx/rbjob.inc SBU) the union; the steps' temporaries
 BU_T:      equ MAPRAM+101      ; (msx/rbjob.inc SBT) more temporaries; +2 and +4 dl_load's window (its top, its x)
+        if M6_ON
+BU_DL:     equ 0C8C0h          ; (msx/rbjob.inc DL: msx/far23.asm RB_SAV, M6b3's place) the list: +0 its items, +3 DL_A, +4 DL_B, +5 DL_M, +7 its items
+        else
 BU_DL:     equ MAPRAM+32       ; (msx/rbjob.inc DL) the list: +0 its items, +3 DL_A, +4 DL_B, +5 DL_M, +7 its items
+        endif
 BU_LD:     equ MAPRAM+0100h+96 ; (msx/rbjob.inc RJ_T0) 1: the strip in VRAM
 BU_OFF:    equ MAPRAM+0100h+95 ; (msx/rbjob.inc RJ_OFF)
 BU_RN:     equ 2               ; (msx/far23.asm RB_N)

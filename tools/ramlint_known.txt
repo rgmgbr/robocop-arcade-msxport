@@ -155,3 +155,4 @@ pc_x tc_tile  # tc_tile D300h-D4FDh (ram.inc:659) [play] meets pc_x D4C9h-D4CAh 
 pc_y tc_tile  # tc_tile D300h-D4FDh (ram.inc:659) [play] meets pc_y D4CBh-D4CCh (boss4.asm:3372) on map 4
 q_exp ram2_code  # ram2_code D680h-DFFFh ((no equate):0) [play] meets q_exp DFF5h-DFF5h (equ.inc:306) on map 4
 ram2_code sw_hgrp  # ram2_code D680h-DFFFh ((no equate):0) [play] meets sw_hgrp D69Eh-D69Fh (equ.inc:452) on map 1,2,3,4,5,6,7
+DBM_S2 tc_slot  # (M6b4b) ramlint lints M6_ON 0, which has no map 6: there DBM_S2 lies at tc_slot+368; with M6_ON 1 (map 6's 421 tiles) msx/ram.inc puts it after FF_Q, in C760h's block

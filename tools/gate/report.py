@@ -88,7 +88,7 @@ WINDOWS_TAG = {"g_m1": moved(0, (20, 40), (40, 60))}
 P1_AT = ["%.1f" % (t + 184 * VBL) for t in (20.5, 21.5, 22.5, 24)]     # the light's dumps (probes.tcl p1_run)
 RUN_FROM = 8.0                      # s: the ticks and pictures are logged from here (gate.tcl gt_ticks_on)
 STANDARD = ("gate", "cheat", "front")   # the lists every gate is made of (README section 1)
-CHEAT_MAP = {"_m1": 1, "_m2": 2, "_m4": 4, "_m5": 5, "_m1b": 1}   # the cheat chain's dumps (cheat.tcl; _m4: F7a)
+CHEAT_MAP = {"_m1": 1, "_m2": 2, "_m4": 4, "_m5": 5, "_m6": 6, "_m1b": 1}   # the cheat chain's dumps (cheat.tcl; _m4: F7a; _m6: M6a2)
 NOT_RUN = "NOT RUN"
 END_LINE = re.compile(r"^END (\S+): (\d+) jobs, the queue finished")
 RES_TAIL = re.compile(r" rom=([0-9a-f]{64}) machine=(\S+) list=(\S+)$")

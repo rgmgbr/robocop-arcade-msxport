@@ -182,7 +182,11 @@ x_ty_spawn:                     ; (en_spawn's end, IX -> its record at 8000h, B 
 ; --- type $01 on map 2's rules (F5's b1; docs/F5_DESIGN.md 7.5; MAP2_TRUTH.md 4.3, 7.6): o1_maps by map
 ; 1-7 (1: o1_new; maps 3 and 5 keep stage 1's ways until their own steps)
 o1_maps:
-        db 0, 1, 0, 1, 1, 0, 0          ; (F7a: map 4 on map 2's rules; F10a: map 5)
+        if M6_ON                ; (M6a5b: only with map 6 in the ROM; without it main's code byte for byte)
+        db 0, 1, 0, 1, 1, 1, 0          ; (F7a: map 4 on map 2's rules; F10a: map 5; M6a: map 6, its doorways' thugs)
+        else
+        db 0, 1, 0, 1, 1, 0, 0
+        endif
 x_ty_o1s:                       ; (en_spawn, IX -> its record at 8000h) a first action FFh (a doorway, +$18)
         ld a,(o1_new)           ; with its wait (+$1A's low byte, +$1B) as its action and ticks
         or a
@@ -1834,7 +1838,11 @@ td_2b:
         db 6,1, 7,5, 8,16, 0FFh,0FFh
         else
 ty_maps:                        ; by map 1-7: its (type, record index + 1) pairs, 0 the end (map 2: the
-        dw ty_m0, ty_m2, ty_m3, ty_m4, ty_m5, ty_m0, ty_m0      ; hostage pairs, F5's b2; map 4 the same
+        if M6_ON                ; (M6a5b: only with map 6 in the ROM; without it main's code byte for byte)
+        dw ty_m0, ty_m2, ty_m3, ty_m4, ty_m5, ty_m6, ty_m0      ; hostage pairs, F5's b2; map 4 the same
+        else
+        dw ty_m0, ty_m2, ty_m3, ty_m4, ty_m5, ty_m0, ty_m0
+        endif
                                                                 ; types, F7a, and the sniper, F7c)
 ty_m0:
         db 0
@@ -1856,6 +1864,10 @@ ty_m2:
         db 003h, 1, 004h, 2, 009h, 3, 0
 ty_m4:                          ; (F7c) map 4: map 2's types and the rifle sniper; (F7g) the jet-pack troopers, the
         db 003h, 1, 004h, 2, 009h, 3, 00Fh, 4, 008h, 5, 012h, 6, 0      ; junk slab
+        if M6_ON                ; (M6a5b: only with map 6 in the ROM; without it main's code byte for byte)
+ty_m6:                          ; (M6a) map 6: the rifle sniper (its record 17 at (607, 1247), F7c's type); its own types
+        db 00Fh, 4, 0           ; come with M6b ($1F, $1C, $17, $18, $11: not queued until then, sp_slot)
+        endif
 ty_m3:                          ; (F8b) map 3: the hostage pair, $09, the rifle sniper, the slabs three at once (tr_12s),
         db 003h, 1, 004h, 2, 009h, 3, 00Fh, 4, 012h, 7, 013h, 8, 0       ; (F8b5) the clamp pair (tr_13)
 ty_rp:                          ; the records by index (TR_*)

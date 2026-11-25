@@ -83,8 +83,13 @@ x_sd_tick:                      ; (frame.asm's cr_tick, maps 2-7) each tick, aft
 sdt_np:
         ld a,dmk10&255          ; (F7c: a dropped pickup's marker, msx/far10.asm x_dmk10)
         call f10c
+        if M6_ON                ; (M6b3b) the fighters' stream and tables: msx/far28.asm
+        ld a,FAR28_BANK
+        ld hl,ff_tick28
+        else
         ld a,FAR23_BANK         ; (F10b) map 5's fixed fighters (msx/far23.asm)
         ld hl,ff_tick23
+        endif
         call fx_far
         jp df_want
 sdt_go:
@@ -930,8 +935,13 @@ sdf_go:                         ; C = the object, the blob at 8000h
         jr c,sdf_g3
         cp 3                    ; (F10b4: the fixed fighters, kind 5: their own job, msx/far23.asm x_ff_job, which
         jr nz,sdf_g0            ; draws only the changed fighters' cells, each tested once; F10b's walk here took two
+        if M6_ON                ; (M6b3b) the fighters' stream and tables: msx/far28.asm
+        ld a,FAR28_BANK
+        ld hl,ff_job28
+        else
         ld a,FAR23_BANK         ; sdf_tile and four sd_meet a cell)
         ld hl,ff_job23
+        endif
         jp fx_far
 sdf_g3:
         ld a,(show_pending)

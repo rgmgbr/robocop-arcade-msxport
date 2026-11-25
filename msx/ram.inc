@@ -349,9 +349,10 @@ st_round:  equ st_map+1        ;   $FFB21D, round_table's index); msx/gameinit_f
 st_cols:   equ st_round+1      ;   to st_one a copy of the map's st_tab entry: its columns, a row's bytes
 st_cols2:  equ st_cols+1       ;   in MAPRAM (a word), the camera's last x (a word: columns x 16 - 256),
 st_cam_max: equ st_cols2+2     ;   the spawner's end (a word: 256 + 16 x columns), its tiles' first bank,
-st_xend:   equ st_cam_max+2    ;   a spare byte (0; the tiles' bank before E1: st_strips), its map's
-st_spare:  equ st_xend+2       ;   bank, its spawn list's bank and records, its tune (the MSX's number),
-st_mbank:  equ st_spare+1      ;   its time (minutes), nonzero for map 1 (its crates, its police car's
+st_xend:   equ st_cam_max+2    ;   st_edh (0 from the table; FIX23: 1 when a solid's cell waited on a VDP job's
+st_edh:    equ st_xend+2       ;   union, msx/far10.asm sd_meet, until msx/bikevdp.asm bkt_job's next job), its map's
+                               ;   bank, its spawn list's bank and records, its tune (the MSX's number),
+st_mbank:  equ st_edh+1      ;   its time (minutes), nonzero for map 1 (its crates, its police car's
                                ;   light, ED-209); since F5a's a5 (ST_LEN 17) its type bank (F5a's FAR6,
                                ;   0: none), its boss bank (0: none) and EN2's first bank (0: the
                                ;   enemies' pictures from ENE, stage 1's blob; docs/F5_DESIGN.md 1.3)
@@ -456,15 +457,27 @@ LVD:       equ LF_RAM+98       ; C162h (F7b, msx/liftvdp.asm): the lift's pictur
                                ;   (word, even), +2 its first page line, +3 its width (0: none drawn), +4 its lines; +5 the
                                ;   job's union: map x (word), first line, width, lines; +10 the picture's row 0's page line
                                ;   when drawn, +11 the lines trimmed off the box drawn's top (its cache's origin: msx/
-                               ;   vscroll_far.asm lv_trim), +12 unused (LV_ANY's place until F7b's fix: map 1);
+                               ;   vscroll_far.asm lv_trim), +12 unused (LV_ANY's place until F7b's fix: map 1; M6a2,
+                               ;   maps 6-7: the block's lift, bits 0-3 (0Fh none), and its cache, bit 7: msx/cagevdp.asm);
                                ;   +13 the job's box: map x (word), line, width (0: none), lines, +18 the picture's row 0's
                                ;   line; +19 the picture's map x (word)
+CG2:       equ LF_RAM+84       ; C154h (M6a2, msx/cagevdp.asm): map 6's second cage block in lift slot 6 (map 6 has 6
+                               ;   lifts; map 7's seventh needs another place): LVD's +0-+4, +10-+12 at the same offsets
+                               ;   (the block not in LVD: msx/cagevdp.asm swaps them), +13 cg_off (M6c: the drawer stops)
 ; (F10b) the fixed fighters of maps 5-7 (msx/far23.asm: the turrets $1F, the spikes $17). (F10b2) In the row table's
 ; tail, MAPRAM + 128 on: map_load's table takes a word a row, and a map with fighters has 64 rows at most
 ; (tools/mkrom.py checks; map 5 16, map 6 64), so maps 6 and 7 keep their lifts' slots (F10b had them in map 5's
 ; unused lift slots). Written only on a map with fighters (msx/solids.asm sd_init's ff_init); in the dumps' .ram8
 ; (tools/openmsx_game.tcl rg_dump; tools/checkframe.py reads FF_SH there).
+        if M6_ON
+; (M6b3) the stream (the arcade's rules, build/archive/m2/f11/m6b3.md): a fighter's logic (FS_*) lives in one of
+; FF_SLOTS slots from its spawn (its trigger in the view) to its death or removal (obj_margins) and its picture's
+; settling; its picture (FF_MP, FF_SH) and its status (FF_ST) stay per record for the whole map. Map 6 has 40
+; records, up to 17 live on the climb (m6b1.md section 1); FF_SLOTS is the build's (tools/mkrom.py, env FF_SLOTS).
+FF_MAX:    equ 46              ; records a map at most (map 6: 34 turrets, 6 spikes, M6b4b's 6 lasers; tools/mkrom.py checks)
+        else
 FF_MAX:    equ 13              ; fighters a map at most here (map 5: 10 turrets, 3 spikes; tools/mkrom.py checks)
+        endif
 FF_RAM:    equ MAPRAM+128
 FF_MP:     equ FF_RAM          ; FF_MAX x 2 bytes, interleaved: each fighter's state in the map's words (msx/scroll.asm
 FF_SH:     equ FF_MP+1         ;   sdh_ff, msx/far23.asm x_ff_hook: its frame, 0 none), then the state its cells show
@@ -473,15 +486,51 @@ FF_JOB:    equ FF_MP+2*FF_MAX  ; 1: the solids' job draws FF_MP's states (msx/so
 FF_K:      equ FF_JOB+1        ;   the fighters' solid (kind 5: its index),
 FF_COOL:   equ FF_K+1          ;   ticks to the spikes' next touch,
 FF_REC:    equ FF_COOL+1       ;   word: the fighter's record in ff_tab (msx/far23.asm, while its tick runs),
-FF_S:      equ FF_REC+2        ;   FF_MAX x FF_LEN: each fighter's logic (msx/far23.asm FS_*)
 FF_LEN:    equ 5
+        if M6_ON
+FF_DIRTY:  equ FF_REC+2        ; (PACE2) not 0: an FS_FR written since ff_pic's last compare, or one waiting
+        else
+FF_S:      equ FF_REC+2        ;   FF_MAX x FF_LEN: each fighter's logic (msx/far23.asm FS_*)
 FF_DIRTY:  equ FF_S+FF_MAX*FF_LEN ; (PACE2) not 0: an FS_FR written since ff_pic's last compare, or one waiting
+        endif
 FF_LON:    equ FF_DIRTY+1      ;   (PACE2) x_ff_tick's leading dead fighters, skipped (msx/far23.asm),
 FF_LOR:    equ FF_LON+1        ;   word: the next one's record,
-FF_LOX:    equ FF_LOR+2        ;   word: its logic (FF_S + its index x FF_LEN)
+FF_LOX:    equ FF_LOR+2        ;   word: its logic (FF_S + its index x FF_LEN; M6b3: unused, the walk takes every record)
+        if 1-M6_ON             ; (M6b4b: with M6_ON 1, FF_MAX 46 leaves the row tail no room for FF_AGE and the stream's
 FF_AGE:    equ FF_LOX+2        ; (F10c) EB_N bytes: each bullet's age while it is a flame (type 6: task_17's +$20,
                                ;   msx/far23.asm fa_tick; set 0 by x_pj_fire)
-        if (FF_AGE+EB_N > MAPRAM+256) | ((FF_MP+2*FF_MAX-1)/256-FF_MP/256)
+        endif
+        if M6_ON
+; Maps 2-7 keep C760h-C8FFh free (msx/ram.inc SDR_RIX's note: no label, no reference): the stream's statuses and
+; slots there, and (M6b3) msx/far23.asm's RB_SAV from C8C0h (out of map 6's row table, C000h-C07Fh)
+FF_ST:     equ 0C760h          ; PAL_RAM + SDR_RIX + 96: FF_MAX bytes, each record's status: 0 waiting, FFh gone (dead or removed, its
+                               ;   picture settled, its slot freed), else 1 + its slot
+FF_S:      equ FF_ST+FF_MAX    ; C788h: FF_SLOTS x FF_LEN: the live fighters' logic (msx/far23.asm FS_*)
+FF_OWN:    equ FF_S+FF_SLOTS*FF_LEN ; FF_SLOTS bytes: each slot's record (FFh: free)
+FF_SEND:   equ FF_OWN+FF_SLOTS
+FG_M:      equ FF_SEND         ; (M6b5) msx/fighters.inc ff_cgm, a cell's copies under a cage's box drawn: 1 split,
+FG_C0:     equ FG_M+1          ;   the cell's first row under the box and past its last (0-16),
+FG_C1:     equ FG_C0+1
+FG_U:      equ FG_C1+1         ;   the box's row over the cell's row FG_C0,
+FG_CX:     equ FG_U+1          ;   the cell's first byte's x and ring line in the block's cache,
+FG_CL:     equ FG_CX+1
+FG_SY:     equ FG_CL+1         ;   the tile's SY and the page's DY (low bytes) for the copies' parts
+FG_DY:     equ FG_SY+1
+FG_END:    equ FG_DY+1
+FF_AGE:    equ FG_END          ; (M6b4b) EB_N bytes (the flames' ages), out of the row tail
+FF_LIVE:   equ FF_AGE+EB_N     ; (M6b3) the slots taken (live fighters, and dead ones whose pictures have not settled),
+FF_PEAK:   equ FF_LIVE+1       ;   their most since the map's start (the lab logs both),
+FF_OVF:    equ FF_PEAK+1       ;   the spawns refused for want of a slot (never, while FF_PEAK < FF_SLOTS),
+FF_NS:     equ FF_OVF+1        ;   a slot's FS_F for the spawn test when none is free (ff_spawn sets its bit 2),
+FF_SP:     equ FF_NS+1         ;   word: ff_pic's next status (its compare's walk)
+FF_END:    equ FF_SP+2
+FF_Q:      equ FF_END          ; (M6b4b) msx/fighters.inc ff_q: the walk's cell's place j for ffj_tile
+FF_QEND:   equ FF_Q+1          ;   then (M6_ON 1) DBM_S2's 12 bytes
+        if (FF_LOX+2 > MAPRAM+236) | (FF_QEND+12 > 0C8C0h) | (FF_SLOTS < 13) | (FF_SLOTS > 50) | ((FF_AGE+EB_N-1)/256-FF_AGE/256)
+        error "msx/ram.inc: the fighters' stream meets RJ_AH or RB_SAV (C8C0h), or FF_SLOTS is not 13-50"
+        endif
+        endif
+        if (FF_LOX+2+EB_N*(1-M6_ON) > MAPRAM+256) | ((FF_MP+2*FF_MAX-1)/256-FF_MP/256)
         error "msx/ram.inc: the fixed fighters past the row table's tail, or FF_MP across a page"
         endif
 MG_WANT:   equ LVD+12          ; (F7t1h, map 4) the magnets' want this tick (msx/magvdp.asm mv_want1 sets it, x_mv_tick
@@ -1066,7 +1115,11 @@ DBM_N:     equ 4
 DBM_LEN:   equ 12
 DBM_S0:    equ eb_tab+EB_N*EB_LEN
 DBM_S1:    equ DBM_S0+16
+        if M6_ON
+DBM_S2:    equ FF_QEND         ; (M6b4b) out of the tile cache's slots: map 6's 421 tiles take tc_slot + 368-379
+        else
 DBM_S2:    equ tc_slot+368
+        endif
 DBM_S3:    equ VF_DL+4*VF_DN+1
 ; (BM3) each bomb's ball as sprites (msx/bud_far.asm bb_place, RBV 1, map 5): DBM_SP + k its flags (eb_tab +13's bits: 0
 ; on the sprite plane, 1 left out, 2 tier 2; 3 the flight's pose, 7 EC), DBM_SY + k its sprite's y: the +12-+15 of

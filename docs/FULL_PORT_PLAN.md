@@ -7762,6 +7762,7 @@ rate. The turbo R keeps everything. Each feature's measured cost, as a menu for 
 | The dome robots, whole cost (BM3b) | map 5 | walk 8.1 against 10.5 ticks/s, fight 9.3 against 14.4 | walk 9.6 against 13.7, fight 10.6 against 14.3 | walk 27.4 against 29.7, fight 28.2 against 30.0 | BM3b |
 | The robots in the fight | map 5 | 90.3 against 77.5 ms a tick | 89.8 | | F10f4c3 |
 | The fight's longer set-up with robots | map 5 | +0.75 s once | +0.25 s | | F10f4c4 |
+| The dome robots on in the product (RBV 1 by default; m5j seed 11, RBV 1 only) | map 5 | walk (60-95 s) 8.3, fight (96-112 s) 9.8 ticks/s; ticks of 304 ms (92.25 s), 293 (95.79), 237 (96.80: no new picture 96.75-97.22 s) | walk 9.5, fight 11.5; longest 211 ms | walk 28.5, fight 28.8 (cheat build); longest 76 ms | BM3h |
 | The flame drawn by the VDP (1 flame) | map 5 | 77 to about 110-125 ms a tick (I) | | VDP-bound at 3 flames | RDF1 |
 | The bombs' bursts at 2/3 by the VDP | map 5 | about 1.0-1.4 ms a tick at walk1's load (I) | | | BM2 |
 | Map 5's troopers (one at a time) | map 5 | -11 to -19 % | | | F10c |
@@ -8145,3 +8146,384 @@ The report is build/archive/m2/f10/bm3f.md. No code changed. RBV stays 0.
 - **Next, THUG3:** 4 sprites a line again, with the muzzle flash (RoboCop's 5th sprite, only while firing) giving way
   instead of a character's layer; the previews; the lab; THUG100 1.
 
+### THUG3: 4 sprites a line again, the muzzle flash giving way; RoboCop's punch is the obstacle (2026-11-24; thug2 branch cebc9d5, not merged)
+- $09 at 4 a line with the nearest pens: dE76 18.4 (THUG2 22.0, LOOK1 20.8), |dL| > 20 on 8.2 %, no pixel left out;
+  the arcade's orange shown orange on 29 % (LOOK1 55 %). The back and chest still show 211: the pen, not the lines
+  (raw 210 would fix it).
+- The flash gives way (fl_give in x_bud): a tick where RoboCop's 5-sprite band meets the enemies' rows to 9 uses his
+  composition without the flash. 0 layers lost; it gives way in 38 % ($09), 24 % ($0F), 43 % ($29) of firing pairs on
+  the same ground.
+- **The obstacle (V):** the punch torsos $15/$17 also take 5 a line (dy -48..-17), without a flash: 44 of his 202
+  compositions. At 4 a line the punch beside a thug makes 9 on a line in 76 % ($09), 52 % ($0F), 100 % ($29) of pairs.
+  Options for the user: (a) the thug's least-gain pair one-layer during the punch (8 ticks, often under the hit flash);
+  (b) RoboCop's punch torsos at 4 a line (his approved art changes on the fist's band); (c) 3 a line on the punch band
+  (the saw's tip cut again in $09's frames 11/12, the torso darker).
+- Gate a1: every picture exact; speed, holds and stops fail as main's own ROM does; p_m2_053.2 is SOLID LAG (fault 3),
+  main's too. The pace against main: ticks -0.6 %, pictures +0.7 %. THUG100 stays 0.
+- **Next, THUG4p:** the previews for the user's two choices (the punch: a, b or c; the suit's raw 210 against a
+  scenery entry). Then FIX23 while the user looks.
+
+### THUG4p: the previews for the user's two thug choices (2026-11-25), sent
+- build/msx/ROBOCOP_ARCADE_thug_punch_options_preview.png: RoboCop's punch beside the three types at 100 %. $0F and
+  $29 take (c) (3 a line on the punch's band: 30-42 px of colour, never a lost layer). For $09 the user chooses:
+  (a) a thug box one-layer during the punch (hidden when the hit's green flash shows), (b) a flat grey patch on
+  RoboCop's back in every punch, (c) THUG2's dark band with the saw's tip cut, or (d) 75 % as today. Recommended: (a).
+- build/msx/ROBOCOP_ARCADE_thug_suit_colour_preview.png: raw 210 on entry 10 brings $09's suit from dE76 25.3 to 13.5,
+  but costs map 2's olive wall (15 % of the map), map 4's red cars, map 5's bright blue water and map 6's khaki.
+  Recommended: not taken.
+
+### FIX23: two shared picture faults fixed (2026-11-25, merged)
+- **A solid's redraw held (BM3g's fault 3), two causes (V):**
+  - map 2: the taker started a new job every tick, and its union covered the turret's cell at 107 of 115 tries
+    (59 ticks). sd_meet now marks a held cell (st_edh, the stage record's spare byte), and the taker's next job waits
+    one tick;
+  - map 5: feed_step's fs0 skipped every cell while an explosion was on, even 40 px away. On maps 2-7 only the cells
+    under its box wait now; map 1 is unchanged.
+- **The bullet under the V9938's new column (fault 2):** at the column's end, x_pv_col (FAR4) redraws the item D
+  pictures that meet the new column, before the flip. It runs only when a box meets the column. No checked run had
+  that case (I: untested path; BM3h forces it).
+- **Checks (V):** make rom and make test pass on the merged head (also rerun by the main thread); map 5 with RBV 1 on
+  the Expert 79/79 exact (no new picture from 96.75 s to the run's end at 97.1: BM3h checks the run past it); map 2's
+  p_m2 at 53.2 s exact; fresh boots pass. Gate: frames 92/92; rows 15-17 (speed, holds, stops) fail as main's do
+  (holds 77 → 67, stops 942 → 972).
+- **Cost:** fixed code +1 B, FAR10 +5, FAR4 +208, FAR5 +7, no RAM. No VDP time added in the runs.
+- **Spend:** THUG4p and FIX23 together about 4 W (132 calls).
+- **Next, BM3h:** force fault 2's case; the map 5 run past 97 s; RBV 1 with every check; ramlint's three items.
+
+### BM3h: the dome robots ON in the product (RBV 1), 2026-11-25 (merged)
+- **x_pv_col forced (V):** lab build h1s holds a bullet half inside the V9938's new column: 77 repairs at 78 column
+  ends; on the Expert 52 of 52 dumps exact, sprlines PASS. Without x_pv_col, 48 of 52 (6 px of the bullet missing).
+- **97 s (V):** not a hang. Map 5's pictures go on to 112 s. FIX23's run stopped inside a 467 ms gap between pictures
+  (96.75-97.22 s, with a 237 ms tick) at the fight's set-up; cause not traced (the profiling hook recorded nothing).
+  For INT13 or the speed stage.
+- **Scores with RBV 1 (V):** m5j 208/208 and b5x 161/161 on the Expert, the HB-F1XDJ and the turbo R (cheat build);
+  sprlines PASS; bomb1c 0 faults with its new --solids (a bomb bursts on map 5's crate at x 1712: the arcade's
+  ground_probe answers inside a solid, tools/ground.py's REA notes); make test (banklint 0, ramlint 0 new); fresh boots
+  on the Expert and the C-BIOS MSX2+ exact; trram maps 1-3 PASS or PARTED at known gates, map 5 differs as expected,
+  map 4 not in the record set (INT13). make rom and make test rerun by the main thread on the head: pass, fixed code
+  16091.
+- **Pace with the robots (ticks a second, walk/fight):** Expert 8.3/9.8, HB-F1XDJ 9.5/11.5, turbo R 28.5/28.8 (the cost
+  table above).
+- **Spend:** about 2 W (89 calls).
+- **Not done:** ramlint's three items.
+- **Next, INT13:** a new gate reference for main as it is now (robots on, FIX23, BM3g), map 4's trram, map 1's 317 ms
+  gap and map 5's 467 ms set-up gap looked at; then M6a5 (map 6).
+
+### INT13: the gate with the robots on; a new reference (2026-11-25, merged ed83f1a)
+- Against ref_int12: 17 PASS, 15 FAIL, every FAIL traced (int13.md):
+  - rows 2 and 13: x_m1's dump at 99.1 s was never made, because that scripted game ended at 96.7 s at ED-209;
+  - rows 15-17 (speed, holds, stops): the scripted walks take other courses after their partings;
+  - rows 23-32 (same logic): FIX23 renamed st_spare to st_edh (the same byte); aliased, e_n4 passes all 1,381 ticks,
+    maps 1-3 and x_n4 part at bm_on or en_room, map 5 differs from tick 2 (the robots are on);
+  - course 756/770, the 14 misses already listed in gun3.md.
+- **The two gaps (V):** map 1's 317 ms gap no longer shows (the longest is 267 ms, a V9938 page-build hold). Map 5's
+  237 ms tick is bf_load loading the bursts' strip at the hand-over (119 ms, 107 of them emptying the VDP queue), then
+  boss5's set-up (184 ms). Neither is a fault; their costs go to the speed stage.
+- **The new reference:** tools/gate/ref_int13_omsx22.tsv (README, HANDOFF §4).
+- **Spend:** about 2 W (94 calls).
+- **Next, M6a5** (resumed alone, brief's "Resume 2"): map 6's robots in their own colours, the M6_ON flag, the checks;
+  then M6a6 (the cages).
+
+
+### M6a5: map 6's robots in their own sets; M6_ON (2026-11-25, branch m6a5, not merged)
+- **The sets (V):** both robots converted at 80 % straight to map 6's palette, one facing stored, the other mirrored at
+  load. $2C: blob B6C, 4 banks, mean dE76 7.7 (M6a4's table 8.2). $2A: blob B6A, 3 banks, mean dE76 8.4 (M6a4's 13.2,
+  8.7 % flat grey). No grotesque swap. Preview sent to the user (build/msx/ROBOCOP_ARCADE_round8_robots_preview.png).
+- **M6_ON (V):** 0 leaves map 6 out of the ROM (the product: 32 empty banks, as main; M6_ON 1: 21). The cheat chain
+  passes both ways on the Expert and the HB-F1XDJ. The product's empty FAR21 call on every map was removed.
+- **Checks:** make rom and make test pass (170 tests; banklint 0, ramlint 0 new). The gate against ref_int13 gives
+  23 PASS and 7 FAIL. Two FAILs are INT13's known x_m1 row. The others: map 5 differs from main from tick 1 (six RAM
+  bytes, P8, READY?'s entry 11, cheat frames 10/12), cause open. Map 4's trram was not run.
+- **Spend:** about 3 W (107 calls, budget 100).
+- **Next, M6a5b:** map 5's difference found and fixed for both flag values (M6_ON 0: main's ROM byte for byte), map 4's
+  trram; then merge, then M6a6 (the cages).
+
+### M6a5b: map 5 as main's; m6a5 merged (2026-11-25, merge 56de8c4)
+- **The cause (V):** M6a's mkrom cut the lifts table after the last map *with lifts* (map 4). lf_init reads an entry
+  for every map, so the product's map 5 took lf_m4's bytes as its table's address (C801h, in RAM) and loaded garbage
+  lifts from tick 1. The six RAM bytes, P8, READY? and the cheat frames all followed from that.
+- **The fix:**
+  - lf_tab now stops after the last map the ROM has.
+  - With M6_ON 0, mkrom writes main's tables, and the m6a series' shared-code changes sit under `if M6_ON`.
+  - x_cg_trim clears LV_ANY as main's lv_trim does. Its effect on map 3's slabs with M6_ON 1 has not been run yet; it
+    is in M6a6.
+- **Checks (V):**
+  - M6_ON 0: the product, a1 and a1c are main's ROMs byte for byte (cmp).
+  - M6_ON 1, on the Expert and the HB-F1XDJ: same logic passes on maps 1-5, map 5 from tick 1. This includes map 4's
+    trram, which M6a5 had not run.
+  - M6_ON 1: map 5's palette and frames, the texts and the chain 1,2,4,3,5,6,1 pass.
+  - make rom and make test for both values: 170 tests OK, banklint 0, ramlint 0 new. The main thread checked the logs
+    against the head's commit time.
+- **Spend:** about 1.4 W (62 calls).
+- **Next, M6a6:** the cages to target, then M6b (map 6's other types), behind M6_ON until map 6 is whole.
+
+### M6a6: the cages' band job (2026-11-25, branch m6a6 at 301ff23, not merged)
+- **The band job:** on a pure vertical move, only the rows that change are copied, from 96-line rings. It is exact:
+  checkframe 170/170 on the Expert and the HB-F1XDJ, all six lifts ridden. Step 77 starts in the blank, and df_meet
+  sees both cages. Everything is under M6_ON; the product is main's byte for byte.
+- **The lag missed its targets:**
+  - Expert: mean 3.66 → 3.40, max 17 → 19;
+  - HB-F1XDJ: 2.99 → 3.35, max 9 → 13;
+  - step 77's wait cost 3.6 % ticks/s on map 6;
+  - the camera's rows still refuse the cage 145 / 157 times a ride.
+- Map 7's 512 tiles in ramlint are a placeholder: map 7 is not converted yet. If it needs 492 tiles or more, CG_ST's 20
+  bytes move to a maps 6-7 overlay.
+- **Spend:** about 3.1 W (86 calls).
+- **Next, M6a6b, a new approach:**
+  - RoboCop's sprites follow the cage's drawn y while he rides (display only, logic untouched), so his feet never leave
+    the drawn floor;
+  - the cage's job runs after the camera's rows in the same tick;
+  - step 77's blank wait is kept only where tears need it;
+  - M6a6's same-logic, chain and map 3 runs are judged.
+
+### M6a6b: M6a6's runs judged; the riders at the drawn cage (lab, not merged) (2026-11-25)
+- **M6a6's runs (V):**
+  - same logic on maps 1-5 passes 10/10 on both machines;
+  - the cheat chain 1,2,4,3,5,6,1, its frames 12/12 and map 2's boss pass;
+  - map 3's slab course with M6_ON 1: 761/771 pictures exact. One miss is gun3b's known t894. The other 9 have no
+    M6_ON 0 control yet: an open point for M6_ON 1 only.
+- **The riders at the drawn cage** (lab branch m6a6b, 8b2ab6c, not to be merged): RoboCop's rows were moved at step 77.
+  - The gap between his feet and the drawn floor was 0 in only 95 % (Expert) and 97 % (HB-F1XDJ) of ridden frames.
+  - checkframe fell to 3/170 and 6/170.
+  - Tears rose to 69 and 42 of 138-144 copies.
+  - ticks/s fell another 1.5 %.
+- **The main thread's call:**
+  - m6a6 (301ff23) merged (7e17235); the product is main's byte for byte.
+  - The cage's sync is a design problem, not a tuning one. Two VDP-drawn objects meet the camera's rows on this map:
+    the cages, and later the dome robots ($1C x16).
+  - So the cages' redesign waits until map 6's load is known: after M6b, with a measured design step first (the VDP's
+    time per tick, the sprite sets' pipeline against the copies), then the build. It stays a must before map 6 is
+    called done.
+- **Spend:** about 2.7 W (80 calls).
+- **Next, M6b1:** map 6's turrets and spikes ($1F/$17: 40 against FF_MAX 13), and $11 and $18. Then M6b2, the dome
+  robots ($1C) on map 6.
+
+### M6b1: map 6's bars, crates and pickups (2026-11-25, merged 93452cb)
+- **In (V):** map 6's six bars ($11) and its five crates and pickups, through main's solids code (139 tiles). Map 6's
+  checks with M6_ON 1:
+  - checkframe 170/170 on the Expert and the HB-F1XDJ;
+  - sprlines PASS;
+  - same logic on maps 1-5 10/10;
+  - the cheat chain passes.
+  With M6_ON 0 the ROMs are main's byte for byte. Map 3's 9 misses are main's own (control e_c3 on main's a1c).
+- **$1F/$17 (40 fighters):** the arcade streams them by the camera. Each spawns when its trigger enters the view (the
+  task_07 walk holds every later record behind the first one out of view), and is removed for good past obj_margins.
+  Up to 17 are live on the climb (I), so FF_MAX 13 fails.
+- **$18 (the laser):** main has no code for it. The preview shows the beam's orange turning red and its dark red turning
+  brown under map 6's palette, which has 3 free entries. The wall lamp's blue turns grey.
+- The lab's controller only punches, so the runs stopped at 6F's crate. Pace on the stretch to lift 5: 19.17 / 21.80
+  ticks/s (bar stops in it, not like for like).
+- **Spend:** about 2.8 W (99 calls).
+- **The main thread's calls:**
+  - $1F/$17 are a stream that follows the arcade's walk (fidelity; map 7's 36 fighters need the same). Map 6's RAM
+    homes are settled in one step: the stream, CG_*, DBM_* for M6b2 and RB_SAV out of the row table.
+  - The palette's 3 free entries go to the arcade's colours that lose most (the beam's orange and dark red, the
+    lamp's blue, the dome robots' red), by area-weighted dE76, with a preview. Existing entries are kept.
+- **Next:**
+  - M6b3: the fighters' stream and map 6's RAM map;
+  - M6b4: $18 in FAR20, with the palette's free entries;
+  - M6b2: $1C on map 6, VDP measured first;
+  - then the cages' redesign, M6c and M6d.
+
+### M6b3: map 6's RAM map and the fighters' stream (2026-11-25, branch m6b3 at e6e0951, not merged)
+- **Map 6's RAM map (V, assembled):**
+  - the stream at C080h and C760h-C7F3h, with 18 slots;
+  - RB_SAV and its list moved to C8C0h, out of the row table;
+  - 204 B free at C7F4h-C8BFh, and 154 B in tc_slot with the fighters' 338 tiles. Both are left for M6b2 (DBM_S2
+    stays free).
+  - ramlint now models the code overlays.
+  - x_vr_need left FAR2 for FAR21; FAR2 has 55 B free.
+- **The stream** is written in FAR23 (the arcade's walk, FF_SLOTS a parameter). Map 6's tables (1,321 B) do not fit
+  there (20 B left), so map 6 still has no fighters.
+- **Faults:**
+  - m6c's cheat chain stays on map 2 on both machines (M6b1's passed);
+  - same logic was not judged (no record traces);
+  - map 6's lab was not run.
+- **Spend:** about 3.0 W (93 calls).
+- **The main thread's calls:**
+  - the fighters get a far bank of their own, for the code and every map's tables, map 7's included;
+  - the map 6 checks become one committed command (tools/gate/m6check), with main's records kept in build/m6ref.
+    Each map 6 step had spent 20-30 calls rebuilding them.
+- **Next, M6b3b:** m6check, the chain's stop (bisected), the fighters' bank with map 6's 40 in.
+
+### M6b3b: m6check; the chain's stop explained; the fighters in FAR28 (2026-11-25, m6check merged 9672bec; m6b3 not)
+- **tools/gate/m6check.py (V):** the map 6 steps' checks as one command, about 6 minutes on a built tree:
+  - make rom and make test for both flag values;
+  - cmp of the M6_ON 0 ROMs;
+  - same logic on maps 1-5, both lanes, against main's records kept in build/m6ref (15 MB, re-recorded only when
+    main's a1 changes);
+  - the cheat chain with its frames, texts and map 2's boss.
+  It gives PASS on M6b1's main (28 checks). Cherry-picked into main alone.
+- **The chain's stop (V):** M6b3 built m6c without INVULN=1, so map 1's time-out killed RoboCop. No code fault. m6check
+  builds m6c with INVULN=1.
+- **The fighters (V):** they moved to FAR28 with M6_ON 1. FAR23 is main's byte for byte with M6_ON 0. Map 6's 40
+  fighters are in. With M6_ON 1, 20 banks are empty.
+- **Open on m6b3's head:**
+  - same logic on maps 1 and 5 differs at tick 1, because trram compares by name and M6b3 moved BU_DL and RB_SAV and
+    put the stream at C760h-C8FFh (a mask question, I);
+  - x_n2 parts at bm_on, a known gate;
+  - 2 of the chain's 12 frames are not exact (likely map 6's, with the fighters' cells);
+  - map 6's lab was not run.
+- **Spend:** about 2.7 W (101 calls). m6b3 is saved as build/archive/m2/f11/m6b3.bundle.
+- **Next, M6b3c:** the masks by address, the 2 frames, map 6's lab over the whole climb; then merge m6b3.
+
+### M6b3c: m6b3 passes m6check; map 6's lab with its 40 fighters (2026-11-25, m6b3 merged ef5e5e3)
+- **C760h-C8FFh (V, write watchpoints on 10 courses):** main writes there on map 1 only (map 1's own map), never on
+  maps 2-5. The M6_ON 1 build writes there exactly as main on maps 1-4. The stream and RB_SAV stay, since no RAM is
+  free on every map.
+- **m6check on the head: PASS** (28 checks, plus 3 partings at known gates, which are accepted). Map 5's fighters
+  match main's record by record. The 2 chain frames were checkframe crashing on DL_PH's new home; fixed, and proven on
+  a faulted copy.
+- **Map 6's lab** reached 7F on both machines, with all six lifts and every floor (the crates broken by shots):
+  - checkframe 402/430 (Expert) and 401/430 (HB-F1XDJ);
+  - sprlines PASS; the fighters' peak 17 of 18 slots.
+  - **A new glitch:** lift 3's job redraws its box from the map's tiles. Its last byte (x 240-241) covers a wall
+    turret's cell, so the turret loses its left column while the lift passes.
+  - **Pace:** start to lift 5's top, 13.20 ticks/s (Expert) and 14.19 (HB-F1XDJ), 29-32 % below M6b1's map 6, which
+    had no fighters.
+- **Spend:** about 2.9 W (99 calls).
+- **Next, M6b5:** the turret's column, and a profile of map 6's tick on the Expert. Cut what the new fighters' code
+  wastes; the rest of the MSX2 pace waits for the speed stage (user, 2026-11-23). Then M6b4 ($18 and the palette),
+  M6b2 ($1C), the cages' redesign, M6c and M6d.
+
+### M6b5: the wall turret under lift 3's cage; the fighters' cost profiled (2026-11-25, branch m6b5 at 567936e)
+- **The glitch, fixed (V):** the cages' drawn boxes were not in the fighters' dry pass. ff_cgm now writes the cell
+  under a cage's box into the cage's cache, and splits the cell's copy so the cage's column 31 stays. Any other meeting
+  holds the job. checkframe gives 430/430 on the Expert, the HB-F1XDJ and the turbo R.
+  - The other restorers can meet a cell but were already safe: PV, grenades, the mover, the drum, explosions, field
+    objects, the dome robots, the page build and the ring rows.
+- **The profile (V, Expert, map 6's start to lift 5's top):** the tick grew from 54.0 to 75.8 ms (+21.8):
+  - the fighters' logic 5.1 ms;
+  - the stream's walk 2.8;
+  - the per-VBL work stretched over the longer tick ~3.4;
+  - helpers ~2.0;
+  - the cells' job 1.7;
+  - their shells 1.6;
+  - ff_pic 1.2.
+  Three exact cuts gained nothing (13.15 / 14.31 ticks/s; turbo R 27.6). Without a change of behaviour the floor is
+  about 14 ticks/s on the Expert. The rest is the speed stage's (user, 2026-11-23).
+- **Spend:** about 2.7 W (86 calls). m6check was not run (budget); M6b5c runs it.
+- **M6b5c (V):** m6check on 567936e gives PASS, 28 checks and 3 partings at known gates. m6b5 merged (bf87693).
+  Spend about 0.3 W.
+- **Next, M6b4:** map 6's ceiling lasers ($18) in FAR20, after the dossier, with the VDP drawers measured first. Also
+  the palette's 3 free entries, filled with the arcade's colours that lose most (area-weighted dE76) and previewed.
+
+### M6b4: map 6's palette has no free entry; the laser's drawers measured (2026-11-25, no commit)
+- **The palette (V):** the scenery uses 13 entries. The other three are taken: 2 by RoboCop's own colour, 11 by the
+  texts' edge, his shots, the explosions and the dome robots' red, 15 by the hit flash. m6b1's "3 free" counted only
+  the scenery.
+  - Today the laser loses most: frame 3's orange shows as 421 (dE76 41 on 37 % of its pixels), and its dark red as
+    421 or 211. The frames' mean dE76 is 16.8-24.0.
+  - If three entries were free, the choice would be 630, 300 and 666. The scenery would go from 9.94 to 9.92, and the
+    laser to 5.9-8.6.
+  - If a scenery entry gave way to 630: +0.31 (entry 8) or +0.71 (entry 0) on the scenery's mean. Entry 10 is out,
+    because the robots' sets use it.
+- **The laser's drawers on the Expert (V):**
+  - one beam frame by LMMM 15.07 ms, its erase 5.72;
+  - three beams 62.5 ms a page (the dossier's risk is real);
+  - as fixed-fighter cells, 4.85 ms a beam frame a page.
+  - The design chosen: fixed-fighter cells, 7 a laser, 20 distinct runs, 83 new tiles. It joins the restorers' rules
+    by construction.
+- **Spend:** about 1.3 W (56 calls).
+- **The main thread's calls:**
+  - the palette trade goes to the user with a preview, since scenery colours give way only after a preview;
+  - the laser is built with today's palette.
+- **Next, M6b4b:** the trade preview, then the laser as cells.
+
+### M6b4b: the colour trade previewed; map 6's ceiling lasers built (2026-11-25, branch m6b4 at 46f1beb, not merged)
+- **The trade (V, preview build/msx/ROBOCOP_ARCADE_round8_laser_colour_choice.png, sent to the user).** Only entries
+  0 (232) and 8 (010) serve the scenery alone.
+  - **B (8 → 630):** the scenery's mean dE76 goes from 9.94 to 10.25, and 9.6 % of its pixels change. The beam's frames
+    2-5 give 9.8 / 11.3 / 18.2 / 11.4. The dark greens (pillars, desk, glass wall) turn dark grey or black.
+  - **C (0 → 630, 8 → 300):** the scenery goes to 10.95, and 55.5 % of its pixels change: the main wall turns olive.
+    Rejected.
+  - **The main thread recommends A**, today's palette. Asked the user (A or B).
+- **The lasers (V):**
+  - fixed-fighter cells with M6_ON 1 only;
+  - FF_MAX 46 and FF_SLOTS 24, because 18 slots refused 26 spawns;
+  - ff_ctab packed, and boss 6's RAM moved past the 421 tiles;
+  - the cycles are 85 / 115 / 55 ticks, as the arcade's;
+  - 500 points.
+  - checkframe: HB-F1XDJ 610/610, Expert 606/609 (three V9938 dumps on 1F before any beam, not explained). sprlines
+    PASS, m6check PASS.
+  - Pace about 10 % below M6b5's: 12.31 (Expert) and 13.13 (HB-F1XDJ) ticks/s.
+- **Spend:** about 3.1 W (89 calls).
+- **Next, M6b4c:** the Expert's 3 misses, then the merge.
+
+### M6b4c: the Expert's 3 misses traced; m6b4 merged (2026-11-25, merge 2932b94)
+- **The cause (V):** one moment, dumped three times. The dump at vh_applied came halfway through item D's picture job
+  (msx/pvdp.asm, pv_due 89h): his shot 0's old box was restored and the new one not yet drawn, while checkframe drew
+  the old picture.
+  - Main has the same mechanism: 1 of 445 dumps had D's job under way, none at 89h. M6b4b touches no pv_* code; its
+    slower ticks moved a VBL into D's job.
+  - Whether the half-done state is ever shown is open. The logger lost its lines.
+- **The main thread's call:** m6b4 merged, since the misses are a shared mechanism and not the branch's code.
+  - The question goes to FIX24, a shared step with the full gate: shown means a fix in pvdp.asm, not shown means a
+    checkframe rule.
+  - ramlint's three old items (ldtab, map 4's FC_HD, map 7's ed25) go to the same step and the same gate.
+- **Spend:** about 1.4 W (57 calls).
+
+### FIX24: his shot's box shown empty for a frame (2026-11-25, no commit)
+- **Shown (V, beam probe):** M6b4c's pv_due 89h was x_pv_fix's repair, not D's picture job. The repair follows another
+  object's command written over his shot's box, and waits for the page build's bands (4-15 ms). At cr_tk 59 a shown
+  frame lacked his shot.
+  - This is an engine fault on every map with item D, so no checkframe rule.
+- **The fix (designed):** vdp_cmd_go clips a recorded write around each D box, and x_pv_fix composes the box in the
+  scratch and copies it in one HMMM. The page then goes from one composite to the next in one copy.
+- **ramlint's three old items (V):** none is live together, or the pair is one object by design (ed25 on ED-209). No
+  change.
+- **Spend:** about 2.0 W (72 calls).
+- **Next, FIX24b:** build it, prove it with the beam probe, run the full gate, then `m6check ref` on the new main ROMs.
+
+### FIX24b: the clip-and-composite repair built; exact but too slow (2026-11-25, branch fix24b at 2a59e45)
+- **Exact in the lab (V):** 13 of 14 injected writes over a box matched the old repair's picture. The 14th was checked
+  mid-draw. No frame lacked a met box's rows.
+- **Too slow (V):**
+  - a composed event costs 12.9-25.9 ms of Z80 (median 15.7), of which the VDP is 1.5-2.5 ms;
+  - a write with no part met costs 1.4-2.2 ms of scan;
+  - the gate fails map 1's speed, holds and stops (e_m1 -10.4 %).
+- **Spend:** about 4.0 W (78 calls).
+- **Next, FIX24c:**
+  - profile, then rewrite the bookkeeping (geometry once per event, one pass, a fast reject, direct commands);
+  - targets on the Expert: at most 0.3 ms a write and 3 ms an event, and the gate's speed within 1 % of main's;
+  - fallback if missed: the immediate repair with the bands parked, its residual counted by the beam probe, for the
+    main thread to choose.
+
+### FIX24c: the exact repair cannot be made cheap; deferred to the speed stage (2026-11-25, branch fix24b, bundled)
+- **The profile (V, Expert):** FIX24b's composed event spends its time in the geometry (about 10,000 T) and the command
+  path (9,070 T). After FIX24c's rewrite, the clip's IX-frame code takes 32,700 T, the commands 7,670 and the waits
+  4,180.
+- **The cost (V):**
+  - a write with no part met went from 1.77 to 0.50 ms (target 0.3);
+  - a composed event went from 16.2 to 14.5 ms (target 3). Its 6-8 commands and their waits alone take 3.3 ms, so 3 ms
+    cannot be reached this way.
+  - The gate fails: e_m1 is 13.4 % slower and x_m3 12.4 %.
+- **The fallback** (PV_IMM 1, the immediate repair): 6.3 ms an event and 0.46 ms a write, but one frame still lacked a
+  bullet (V, probe). Its gate was not run.
+- **The main thread's call: defer.** Main keeps its late repair; the rare frame without his shot's box is a known MSX2
+  fault.
+  - Both exact versions cost 12-13 % of map 1's pace on the Expert, and the fallback is not exact.
+  - The speed stage redoes the VDP job scheduling anyway: the cages' lag, the fighters' cost and this repair belong
+    together there.
+  - fix24b (2a59e45 + 21b58ea + 8263164) is saved as build/archive/m2/f11/fix24b.bundle, with the probe and injection
+    scripts in build/fix24, build/fix24b and build/fix24c.
+- **Spend:** about 2.8 W (76 calls). The FIX24 thread took 8.8 W in all.
+- **Next, M6b2:** map 6's dome robots, with the VDP measured first.
+
+**The user's answers, 2026-11-25:**
+- the laser's colour on map 6: A (the palette as it is);
+- RoboCop's punch beside $09: (a), and (c) for $0F and $29;
+- no raw 210: "ajustar so o tamanho dos capangas para 100%".
+THUG5 (build/archive/m2/look/BRIEF_thug5.md) runs after M6b2. It takes the three thugs at 100 % to the product.
+
+### M6b2: map 6's VDP budget measured; the dome robots' sets checked (2026-11-25, tools merged 5b786dd)
+- **The VDP per tick (V, Expert, the climb):** busy 14.9 ms (page build 10.4, cells 1.3, rows 1.0, other 1.1, cages
+  0.5, step 77 0.4), idle 64.8 ms (p10 25.7). One robot's drawer (RD1, 17.9 ms) fits 98.2 % of ticks, two fit 79.3 %.
+  **The queue takes one robot.**
+- **The sets (V):** under map 6's palette they are map 5's RB5, RBF and BMB byte for byte, so no new bank (238 of 256
+  used, 18 empty). The dark red dome stays near black, as on map 5. The user's laser answer (A, no scenery entry gives
+  way) settles it.
+- **Not built:** the spawns (ty_m6), about 143 B of RAM out of LF_RAM and the row table, new VRAM homes, and the
+  hand-over of ed_job's channel at the cage job's end. That is M6b2b.
+- **Spend:** about 1.9 W (77 calls).
+- **Next:** THUG5 (the thugs at 100 % in the product), then M6b2b.

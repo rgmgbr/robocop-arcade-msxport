@@ -197,6 +197,17 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   courses (p_m1 ends 1.0 s earlier). The turbo R's map 3 shows 22-29 % fewer pictures a second from 123 s: its street
   slot holds visible thugs where test127's held a walker unseen below the view. The cheat chain's faults are the
   sampler's race (rounds 4 and 7 caught on map 255).
+  `ref_int13_omsx22.tsv`: INT13's build on main fcb9d95 (BM3g's 32-row cut; FIX23's solids' hold and x_pv_col; BM3h's
+  dome robots on, RBV 1; UX1a, UX1b, GUN3/3b and BM3d/3e since ref_int12; game_a1.rom da5dfa220ad4c2f1..., its cheat build
+  bc5b737955801d1e..., openMSX 22.0; build/archive/m2/int/int13.md, run build/int13/gate), from a tree regenerated with
+  make. Against ref_int12: every picture made exact (map 1 60 of 61: x_m1's game ended at 96.7 s, before its 99.1 s dump),
+  the front byte for byte, the cheat chain without a fault. Same logic against test128's code (INT12's a1), with FIX23's
+  st_edh (test128's st_spare, the same byte) aliased and masked by hand: e_n4 over every tick; maps 1-3 and x_n4 part at
+  known VDP gates (bm_on, en_room); map 5 differs from tick 2 (the robots: BU_LD). Over the ticks before the partings the
+  new code costs map 1 +0.6 %, map 2 -0.6/+0.5 %, map 4 +0.7/-0.3 % (the Expert/the HB-F1XDJ), and saves map 3 5.0/7.0 %
+  (UX1a's flights behind). The time-scripted walks take other courses: map 1's games end earlier at ED-209's arena (the
+  last tick: Expert 110.2 s, HB-F1XDJ 96.7 s), and the Expert's map 3 window scrolls back left from 130 s (19 held
+  passes more, 11.7 % fewer ticks a second).
   `ref_int9_omsx22.tsv`: INT9's build on main 66b9adf with R6c merged and fld_tab in FAR18 (map 3's crane, map 5's
   turrets and spikes, R12's blob order and bike sets, F12b0's FAR22; game_a1.rom 66a4d14b827ab08e..., its cheat build
   47ae68b639139482..., openMSX 22.0; build/archive/m2/int/int9.md, run build/int9/gate), from a tree regenerated with
@@ -471,7 +482,7 @@ them in the shell.
    and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
    glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_int12_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_int13_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference
@@ -518,7 +529,7 @@ scenes with two forced clears or more (m3, m5 and their kin) and the boss scene 
 did: when fg_next leaves the bonus round (st_round 3), gate.tcl's gt_skip4 (a breakpoint, no emulated time) sets the
 round to 4 first, so fg_next takes round 5 and map 3 restarts on the reference's VBL; their windows and the boss
 scene's end stay as they were. The cheat chain plays map 4: after the bonus round, map 4 in play, a dump at +1.5 s
-(`_m4`), F5 at +2.2 s, then map 3 as before (cheat.py: maps 1, 2, 4, 3, 5, 1); its READY? dumps are one more.
+(`_m4`), F5 at +2.2 s, then map 3 as before (cheat.py: maps 1, 2, 4, 3, 5, 1; since M6a2 map 6 after map 5 in a build with it, M6_ON=1 since M6a5: 1, 2, 4, 3, 5, 6, 1); its READY? dumps are one more.
 
 **Round 6 (F9, 2026-11-22).** Round 6, the second bonus round (round 3's code and data), now comes between map 3
 (round 5) and map 5 (round 7). The time-scripted scenes and the boss scene pass over it as over round 4: gt_skip4 also
@@ -588,6 +599,43 @@ tools/checkframe.py reads).
 Each one's docstring is its manual (`head -40 tools/gate/<name>.py`). Exit 0 is PASS, 1 FAIL, 3 PARTED
 (same logic), 2 "the gate cannot judge" (a missing label, log or file, a line it cannot read: also
 printed as FAIL). By hand, give each analyser the map and the end its scene has (report.py does).
+
+### m6check: the map 6 steps' checks (M6b3b, 2026-11-25)
+
+`tools/gate/m6check.py` runs the checks every map 6 step owes (each step had rebuilt them by hand, 20-30 tool calls)
+and prints one verdict table. openMSX is driven only through the MCP, so it has three phases around the lanes:
+
+    python3 tools/gate/m6check.py prep TREE BT WORK      # TREE the branch's checkout, BT its build tree, WORK scratch
+    (msx_local_cmd "source {WORK/lane_a.tcl}" on one lane, "source {WORK/lane_b.tcl}" on the other: both return at once)
+    python3 tools/gate/m6check.py wait WORK              # in the background: gqwait.py on both lanes; it always exits
+    python3 tools/gate/m6check.py verdict WORK           # the table, then "PASS m6check: ..." or "FAIL m6check: ..."
+
+- **prep** (each step capped): make rom and make test with M6_ON 0 and 1 (banklint, ramlint); tools/labrom.sh's prod, a1
+  (TAG=93), a1c (TAG=93 CHEAT=1 INVULN=1), m6 (TAG=93 M6_ON=1) and m6c (TAG=93 M6_ON=1 CHEAT=1 INVULN=1: cheat.tcl's
+  chain sets map 1's clock to 0:03 and wants 3 lives on every map; without INVULN the time out kills, and the chain
+  stops at step 2: M6b3's "fault"); cmp of prod, a1 and a1c against main's references; the gate's ROMs (game_base,
+  main's a1; game_m6; game_m6c), the records and the two lanes' drivers.
+- **Lane a:** same logic, maps 1, 2, 3, 5 (`gt_jobs play m6 n`) and 4 (play4), e and x, replayed on m6 against the
+  records on main's a1. **Lane b:** the cheat list on m6c: the chain 1, 2, 4, 3, 5, 6, 1, its frames and READY? texts,
+  map 2's boss point.
+- **verdict:** report.py's rows for the runs and the cheat list; trram.py for the 10 same-logic pairs, with
+  mask_logic.txt plus mask_m6.txt (the fighters' FF block: M6_ON 1's stream keeps their logic in slots). report.py's
+  "Too fast, VDP audit, MSX Pico+ watch" is INFO: its positive control (wt) belongs to the gate list.
+- **Main's references** live in MAIN/build/m6ref (git-ignored): roms/ (prod, a1, a1c, and base: a1 with its labels and
+  banks, SHA256SUMS.txt), rec/ (the records' result files, SHA.txt: the ROM they were made on) and trace/ (their RAM
+  traces, gzipped). The records are made once and reused while main's a1 is unchanged. After a merge that changes
+  main's M6_ON 0 product: build main's prod, a1 and a1c with labrom.sh, then `m6check.py ref ROMDIR`; the next prep
+  finds no records of the new a1 and lane a records them first (lists rec and rec4); the verdict keeps them in REF.
+- **By map (M6b3c).** mask_m6.txt's words carry the map they hold on: on map 1 the whole MAPRAM block is compared by
+  address (trram.py's pairing words, `=@A..B?NAME=V`: map 1's words lie where maps 2-7 keep overlays whose labels
+  M6_ON 1 moved, BU_DL and RB_SAV to C8C0h, FF_JOB onwards by FF_MAX 40); the FF block is masked on maps 2-7 only;
+  C760h-C8FFh (the stream, RB_SAV, BU_DL) on maps 2-5 only, where main never writes it (M6b3c's write watchpoint over
+  the 10 courses). The row "C760h-C8FFh unused by main" checks main's records for that on every run.
+- **Partings.** A same-logic course PARTED at a known VDP gate (gates_logic.txt) is accepted, as the gate list accepts
+  it; the table says so, and the last line counts them.
+- **Map 5's fighters by record.** Their FF block is masked, so m6check compares main's FS_* of each record with the
+  slot the m6 build holds it in (FF_ST, FF_OWN), at every tick it is live, up to trram's parting; FF_MP/FF_SH (the
+  picture's pace: the stream's ff_pic walks the records) are counted apart.
 
 ## 2. What each verdict means
 
