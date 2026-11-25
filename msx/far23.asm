@@ -390,6 +390,42 @@ x_ff_init:                      ; (x_sd_init's end, the solids set up) each figh
         ld b,(hl)               ; kind 5 found
         inc hl
         ld (FF_LOR),hl          ; (PACE2) x_ff_tick's first fighter: the map's first
+        if M6_ON
+        ld de,FF_MP             ; (M6b3) the stream: each record waiting (FF_ST 0), its picture its first frame (the
+        push hl                 ; turret's 1, the spike's 0) in FF_MP and FF_SH; its logic (FS_*) set at its spawn
+        ld hl,FF_ST             ; (fsw_s0) as main's here; every slot free
+ffi1:
+        ld (hl),0
+        inc hl
+        ex (sp),hl
+        ld a,(hl)               ; FR_TYPE
+        cp 01Fh
+        ld a,1
+        jr z,ffi2
+        xor a
+ffi2:
+        ld (de),a
+        inc de
+        ld (de),a
+        inc de
+        push de
+        ld de,FR_LEN
+        add hl,de
+        pop de
+        ex (sp),hl
+        djnz ffi1
+        pop hl
+        ld hl,FF_OWN
+        ld b,FF_SLOTS
+ffi6:
+        ld (hl),0FFh
+        inc hl
+        djnz ffi6
+        xor a
+        ld (FF_LIVE),a
+        ld (FF_PEAK),a
+        ld (FF_OVF),a
+        else
         ld ix,FF_S
         ld de,FF_MP
 ffi1:
@@ -421,6 +457,7 @@ ffi2:
         pop de
         pop bc
         djnz ffi1
+        endif
         xor a
         ld (FF_JOB),a
         ld (FF_COOL),a
@@ -456,10 +493,125 @@ x_ff_tick:                      ; (x_sd_tick) each fighter's tick while task_19 
         ld (FF_COOL),a
 fft0:
         call en_wait
+        if M6_ON
+        jp nz,ff_pic            ; (M6b3: the stream's walk lies between)
+        else
         jr nz,ff_pic
+        endif
         push hl
         call fa_tick            ; (F10c) the flames' ages (maps 5 and 7: their flamethrowers)
         pop hl
+        if M6_ON
+        ld b,(hl)               ; (M6b3) the stream: every record in its order, the first waiting one past the view's
+        inc hl                  ; edge holding the rest (ff_right); a live one's logic in its slot
+        ld de,FF_ST
+fsw_1:                          ; HL -> a record, DE -> its status, B the records left
+        push bc
+        push de
+        ld (FF_REC),hl
+        ld a,(de)
+        inc a
+        jp z,fsw_n              ; (gone: nothing)
+        dec a
+        jr z,fsw_w
+        call ff_slot            ; IX -> its slot
+        bit 3,(ix+FS_F)
+        jr z,fsw_go
+        ld a,e                  ; dead: its slot freed once its picture settled, its FS_FR in FF_MP and FF_SH (a job
+        sub FF_ST&255           ; of ours cannot change it then; FF_ST's and FF_MP's bytes lie in one page each)
+        add a,a
+        add a,FF_MP&255
+        ld l,a
+        ld h,FF_MP/256
+        ld a,(ix+FS_FR)
+        cp (hl)
+        jp nz,fsw_n
+        inc l
+        cp (hl)
+        jp nz,fsw_n
+        ld a,(de)
+        ld c,a
+        ld a,0FFh
+        ld (de),a               ; (its record gone)
+        ld b,0
+        ld hl,FF_OWN-1
+        add hl,bc
+        ld (hl),a               ; (its slot free)
+        ld hl,FF_LIVE
+        dec (hl)
+        jr fsw_n
+fsw_w:                          ; waiting: task_07's spawn (ff_spawn) in a free slot (C its number; FFh none, IX ->
+        call ff_fslot           ; FF_NS: the test alone)
+        ld (ix+FS_F),0
+        call ff_spawn
+        bit 2,(ix+FS_F)
+        jr nz,fsw_sp
+        call ff_right           ; its trigger past the view's edge (right; M6b3: above on the vertical maps): the
+        jr nc,fsw_n             ; rest wait too (the map's records come in their triggers' order), their tests not made
+        pop de
+        pop bc
+        jr ff_pic
+fsw_sp:
+        ld a,c
+        inc a
+        jr nz,fsw_s0
+        ld hl,FF_OVF            ; (no slot free: it waits, counted)
+        inc (hl)
+        jr fsw_n
+fsw_s0:
+        pop de                  ; its status: 1 + its slot
+        push de
+        ld (de),a
+        ld a,e
+        sub FF_ST&255
+        ld hl,FF_OWN
+        ld b,0
+        add hl,bc
+        ld (hl),a               ; the slot's record
+        ld hl,(FF_REC)          ; its logic as main's x_ff_init sets it: FS_F spawned (ff_spawn), FS_T and FS_C 0,
+        ld (ix+FS_T),b          ; FS_FR its first frame (the turret's 1, the spike's 0: its FF_MP's), FS_E its energy
+        ld (ix+FS_C),b
+        ld a,(hl)
+        cp 01Fh
+        ld a,1
+        jr z,fsw_s1
+        xor a
+fsw_s1:
+        ld (ix+FS_FR),a
+        ld de,FR_E
+        add hl,de
+        ld a,(hl)
+        ld (ix+FS_E),a
+        ld hl,FF_LIVE           ; the slots taken, their most
+        inc (hl)
+        ld a,(hl)
+        inc hl
+        cp (hl)
+        jr c,fsw_go
+        ld (hl),a
+fsw_go:
+        ld hl,(FF_REC)
+        ld a,(hl)
+        cp 01Fh
+        jr nz,fsw_s
+        call ff_turret
+        jr fsw_x
+fsw_s:
+        call ff_spike
+fsw_x:
+        bit 3,(ix+FS_F)         ; (killed this tick)
+        call z,ff_gone
+fsw_n:
+        ld hl,(FF_REC)
+        ld de,FR_LEN
+        add hl,de
+        pop de
+        inc de
+        pop bc
+        dec b                   ; (the walk is longer than djnz reaches)
+        jp nz,fsw_1
+        jr ff_pic
+        else
         ld a,(FF_LON)           ; (PACE2) the leading dead fighters are skipped: dead stays dead till x_ff_init, and
         ld c,a                  ; a dead fighter's tick does nothing. FF_LON of them, FF_LOR and FF_LOX the next one's
         ld a,(hl)               ; record and logic
@@ -516,6 +668,7 @@ fft_n:
         add ix,de
         pop bc
         djnz fft1
+        endif
                                 ; (falls into ff_pic)
 ff_pic:                         ; the pictures: a job of ours ended (no job under way): the pages show FF_MP; then
         ld a,(cr_jk)            ; each picture wanted that differs from the pages' into FF_MP, and the solids' job
@@ -550,6 +703,37 @@ ffp1:                           ; (F10b3) the fast path, a fighter whose picture
         ld c,a
         push hl                 ; (the map's first record)
         ld de,FF_MP+1           ; DE -> its FF_SH (FF_MP's pairs lie in one page: msx/ram.inc)
+        if M6_ON
+        ld hl,FF_ST             ; (M6b3) FF_SP -> its status: a live one's picture wanted is its slot's FS_FR (HL ->
+        ld (FF_SP),hl           ; it for ffp_ch); a waiting or gone one's is its FF_SH (its first frame; its last,
+ffp2:                           ; settled)
+        ld hl,(FF_SP)
+        ld a,(hl)
+        inc hl
+        ld (FF_SP),hl
+        dec a
+        cp FF_SLOTS
+        jr nc,ffp_nx
+        inc a
+        call ff_slot
+        push ix
+        pop hl
+        inc hl
+        inc hl
+        inc hl                  ; (FS_FR)
+        ld a,(de)
+        cp (hl)
+        jr nz,ffp_ch
+ffp_nx:
+        inc e
+        inc e
+        djnz ffp2
+        pop hl
+        jr ffp_rq
+        if FS_FR-3
+        error "msx/far23.asm: ff_pic's stream takes FS_FR 3"
+        endif
+        else
         ld hl,FF_S+FS_FR        ; HL -> its picture wanted
 ffp2:
         ld a,(de)
@@ -567,6 +751,7 @@ ffp_nx:
         djnz ffp2
         pop hl
         jr ffp_rq
+        endif
 ffp_ch:                         ; a picture wanted that differs from the pages': its record (by its index), then
         push bc                 ; off every page FF_MP and FF_SH take it at once, else FF_MP when none of its cells
         push de                 ; that change meets a box the VDP drew (ff_meet), and the job is asked
@@ -976,8 +1161,12 @@ ffs4:
 ff_right:                       ; (F10b2) C: the fighter's trigger lies right of the view, past the arcade's camera x
         ld a,(st_flags)         ; + 256 (cam_x + 512); NC otherwise and on the vertical maps (BC, DE, HL spent)
         rrca
+        if M6_ON
+        jr c,ff_above           ; (M6b3) the vertical maps: its trigger above the view
+        else
         ccf
         ret nc
+        endif
         ld hl,(FF_REC)
         ld de,FR_TX
         add hl,de
@@ -990,6 +1179,58 @@ ff_right:                       ; (F10b2) C: the fighter's trigger lies right of
         or a
         sbc hl,de
         ret
+
+        if M6_ON
+ff_above:                       ; (M6b3) task_07's walk on a vertical map (map 6): C when the fighter's trigger lies
+        ld hl,(FF_REC)          ; above the view (y < cam_y, ff_spawn's top). Map 6's records 14-39 come in falling
+        ld de,FR_TY             ; trigger y, and 0-13 (y 1055 on) never lie above it (cam_y 1024 at most): one above
+        add hl,de               ; the view holds the rest, as on main's horizontal maps (BC, DE, HL spent)
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ld hl,(cam_y)
+        ex de,hl
+        or a
+        sbc hl,de
+        ret
+
+ff_slot:                        ; (M6b3) A = 1 + a slot: IX -> its logic (A spent; BC, DE, HL kept)
+        push de
+        dec a
+        ld e,a
+        add a,a
+        add a,a
+        add a,e
+        ld e,a
+        ld d,0
+        ld ix,FF_S
+        add ix,de
+        pop de
+        ret
+        if FF_LEN-5
+        error "msx/far23.asm: ff_slot takes FF_LEN 5"
+        endif
+
+ff_fslot:                       ; (M6b3) a free slot: C its number, IX -> it; none: C FFh, IX -> FF_NS (A, HL spent;
+        ld hl,FF_OWN            ; DE kept)
+        ld c,0
+ffs_1:
+        ld a,(hl)
+        inc a
+        jr z,ffs_2
+        inc hl
+        inc c
+        ld a,c
+        cp FF_SLOTS
+        jr c,ffs_1
+        ld c,0FFh
+        ld ix,FF_NS
+        ret
+ffs_2:
+        ld a,c
+        inc a
+        jr ff_slot
+        endif
 
 ff_gone:                        ; (F10b2) obj_after's removal ($76AE; obj_margins $78EA, read in REA: $1F x 128, y 256,
         call ff_xy              ; $17 x 128, y 128): gone at x <= camera - 128 or x > camera + 384 (the arcade's camera
@@ -1911,7 +2152,14 @@ RB_N:      equ 2                ; the blocks (walk1: two alive at once on map 5)
 RB_BLK:    equ LF_RAM           ; RB_N x (SL_LEN - 1): en_type to en_land
 RB_ON:     equ RB_BLK+RB_N*(SL_LEN-1)  ; RB_N: each block's en_on (0: free)
 RB_TK:     equ RB_ON+RB_N       ; the ticks on map 5 (bit 0: the arcade's $FF800A's)
+        if M6_ON
+RB_SAV:    equ 0C8C0h           ; SL_LEN: the working block while the blocks run (M6b3: out of map 6's row table, in
+        if SL_LEN > 64          ;   maps 2-7's free C760h-C8FFh after the fighters' stream: msx/ram.inc FF_ST)
+        error "msx/far23.asm: RB_SAV past C8FFh"
+        endif
+        else
 RB_SAV:    equ MAPRAM+32        ; SL_LEN: the working block while the blocks run
+        endif
 RB_M:      equ 0774Bh           ; robot_random's modulus
         if RB_TK+1 > LVD
         error "msx/far23.asm: the robots' RAM reaches LVD"

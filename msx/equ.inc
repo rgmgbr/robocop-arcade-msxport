@@ -214,7 +214,6 @@ cad_far:   equ FAR_AT+33       ;   (main, P7) a picture's ticks (msx/frame.asm c
 st_after:  equ FAR_AT+36       ;   (maps 2-7, the tick after the round's gun draw) the tune, control next
 bn_fgnext: equ FAR_AT+39       ;   (F6, msx/far9.asm's end) fg_next: the round after the bonus round
 rs_clr:    equ FAR_AT+42       ;   (restart, msx/game.asm) its clear of the game's RAM (F7s3: room)
-vr_need2:  equ FAR_AT+45       ;   (M6a2, msx/vscroll_far.asm x_vr_need) NZ while a row job runs or the view wants a row
 bn_entry:  equ FAR_AT          ; msx/far9.asm's (FAR9_BANK, F6): the shooting bonus round (restart's mode 3)
 bt_over:   equ FAR_AT          ; msx/far15.asm's (FAR15_BANK, F13b): BEST PLAYERS live, each through kb_map: GAME
 bt_end:    equ FAR_AT+3        ;   OVER's end (msx/far2.asm fg_over) and the ending's (msx/far13.asm nd_after): the
@@ -411,7 +410,11 @@ BU_P:      equ MAPRAM+118      ; (BM3b, RBV 1, map 5's walk) 4: burst k's poses:
 BU_H:      equ BU_P+4          ; 4: the page's first map column held when burst k was put in the list
 BU_U:      equ MAPRAM+93       ; (msx/rbjob.inc SBU) the union; the steps' temporaries
 BU_T:      equ MAPRAM+101      ; (msx/rbjob.inc SBT) more temporaries; +2 and +4 dl_load's window (its top, its x)
+        if M6_ON
+BU_DL:     equ 0C8C0h          ; (msx/rbjob.inc DL: msx/far23.asm RB_SAV, M6b3's place) the list: +0 its items, +3 DL_A, +4 DL_B, +5 DL_M, +7 its items
+        else
 BU_DL:     equ MAPRAM+32       ; (msx/rbjob.inc DL) the list: +0 its items, +3 DL_A, +4 DL_B, +5 DL_M, +7 its items
+        endif
 BU_LD:     equ MAPRAM+0100h+96 ; (msx/rbjob.inc RJ_T0) 1: the strip in VRAM
 BU_OFF:    equ MAPRAM+0100h+95 ; (msx/rbjob.inc RJ_OFF)
 BU_RN:     equ 2               ; (msx/far23.asm RB_N)
