@@ -54,8 +54,8 @@ sd_life:
         ld a,030h
         call sfx
         call time_init          ; a new life: the stage's time again (player_restart $3D78), full energy,
-        ld a,ENERGY             ; INVUL ticks without losses; his place, his gun and the stage as they
-        ld (r_energy),a         ; were (player_vars $3A74: state 0, aim right)
+        ld a,(r_emax)           ; INVUL ticks without losses; his place, his gun and the stage as they
+        ld (r_energy),a         ; were (player_vars $3A74: state 0, aim right; the energy: its maximum, UX1b)
         ld a,INVUL
         ld (r_invul),a
         xor a

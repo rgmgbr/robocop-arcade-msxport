@@ -1,0 +1,157 @@
+# tools/ramlint.py's overlaps found on main when it came (BM3e, 2026-11-24): listed, not failed.
+# A pair here was not each read: a new overlap fails make test; review these as their maps are worked on.
+AR_AN VG  # VG D1EAh-D210h (boss4.asm:99) [boss] meets AR_AN D20Ch-D20Ch (ram.inc:668) on map 4
+AR_BL VG  # VG D1EAh-D210h (boss4.asm:99) [boss] meets AR_BL D210h-D210h (ram.inc:671) on map 4
+AR_ST VG  # VG D1EAh-D210h (boss4.asm:99) [boss] meets AR_ST D20Ah-D20Ah (ram.inc:666) on map 4
+AR_T0 VG  # VG D1EAh-D210h (boss4.asm:99) [boss] meets AR_T0 D20Eh-D20Fh (ram.inc:670) on map 4
+AR_TD VG  # VG D1EAh-D210h (boss4.asm:99) [boss] meets AR_TD D20Dh-D20Dh (ram.inc:669) on map 4
+B4Q_C bm_t  # bm_t D66Bh-D66Bh (boom.asm:23) [play] meets B4Q_C D66Bh-D66Bh (boss4.asm:25) on map 4
+B4Q_C ed_ll  # ed_ll D66Bh-D66Bh (ed209.asm:23) [boss] meets B4Q_C D66Bh-D66Bh (boss4.asm:25) on map 4
+B4Q_PC bm_df  # bm_df D66Ch-D66Ch (boom.asm:24) [play] meets B4Q_PC D66Ch-D66Ch (b4load10.asm:4) on map 4
+B4Q_PC ed_src  # ed_src D66Ch-D66Dh (ed209.asm:24) [boss] meets B4Q_PC D66Ch-D66Ch (b4load10.asm:4) on map 4
+B4Q_PH ex_job  # ex_job D676h-D677h (ram.inc:728) [play] meets B4Q_PH D677h-D677h (boss4.asm:30) on map 4
+B4Q_PL bm_jf  # bm_jf D66Dh-D66Dh (boom.asm:25) [play] meets B4Q_PL D66Dh-D66Dh (b4load10.asm:5) on map 4
+B4Q_PL ed_src  # ed_src D66Ch-D66Dh (ed209.asm:24) [boss] meets B4Q_PL D66Dh-D66Dh (b4load10.asm:5) on map 4
+B4Q_R bm_f  # bm_f D66Ah-D66Ah (boom.asm:22) [play] meets B4Q_R D66Ah-D66Ah (boss4.asm:24) on map 4
+B4Q_R ed_lk  # ed_lk D66Ah-D66Ah (ed209.asm:22) [boss] meets B4Q_R D66Ah-D66Ah (boss4.asm:24) on map 4
+B4Q_SET bm_y  # bm_y D668h-D668h (boom.asm:21) [play] meets B4Q_SET D668h-D669h (b4load10.asm:3) on map 4
+B4Q_SET ed_job  # B4Q_SET D668h-D669h (b4load10.asm:3) [play] meets ed_job D669h-D669h (ed209.asm:20) on map 4
+B4Q_SET ed_ldf  # ed_ldf D668h-D668h (ed209.asm:19) [boss] meets B4Q_SET D668h-D669h (b4load10.asm:3) on map 4
+B4Q_ST ed_bud  # ed_bud D674h-D675h (ed209.asm:30) [boss] meets B4Q_ST D674h-D674h (boss4.asm:28) on map 4
+B4Q_T bm_x  # bm_x D666h-D667h (boom.asm:20) [play] meets B4Q_T D666h-D667h (boss4.asm:21) on map 4
+B4Q_T ed_mask  # ed_mask D666h-D667h (ed209.asm:18) [boss] meets B4Q_T D666h-D667h (boss4.asm:21) on map 4
+B4Q_TURN ed_bud  # ed_bud D674h-D675h (ed209.asm:30) [boss] meets B4Q_TURN D675h-D676h (boss4.asm:29) on map 4
+B4Q_TURN ex_job  # B4Q_TURN D675h-D676h (boss4.asm:29) [boss] meets ex_job D676h-D677h (ram.inc:728) on map 4
+B5Q_T bm_x  # bm_x D666h-D667h (boom.asm:20) [play] meets B5Q_T D666h-D667h (boss5.asm:40) on map 5
+B5Q_T ed_mask  # ed_mask D666h-D667h (ed209.asm:18) [boss] meets B5Q_T D666h-D667h (boss5.asm:40) on map 5
+BM_Q0 ed_sbk  # BM_Q0 D66Eh-D670h (ram.inc:1028) [play] meets ed_sbk D66Eh-D66Eh (ed209.asm:25) on map 1,2,3,4,5,6,7
+BM_Q0 ed_vl  # BM_Q0 D66Eh-D670h (ram.inc:1028) [play] meets ed_vl D66Fh-D670h (ed209.asm:26) on map 1,2,3,4,5,6,7
+BM_Q1 ed_vh  # BM_Q1 D671h-D673h (ram.inc:1029) [play] meets ed_vh D673h-D673h (ed209.asm:29) on map 1,2,3,4,5,6,7
+BM_Q1 ed_vw  # BM_Q1 D671h-D673h (ram.inc:1029) [play] meets ed_vw D672h-D672h (ed209.asm:28) on map 1,2,3,4,5,6,7
+BM_Q1 ed_vx  # BM_Q1 D671h-D673h (ram.inc:1029) [play] meets ed_vx D671h-D671h (ed209.asm:27) on map 1,2,3,4,5,6,7
+CQ_SET bm_y  # bm_y D668h-D668h (boom.asm:21) [play] meets CQ_SET D668h-D669h (crane.asm:22) on map 3
+CQ_SET ed_job  # CQ_SET D668h-D669h (crane.asm:22) [boss] meets ed_job D669h-D669h (ed209.asm:20) on map 3
+CQ_SET ed_ldf  # ed_ldf D668h-D668h (ed209.asm:19) [boss] meets CQ_SET D668h-D669h (crane.asm:22) on map 3
+CQ_T bm_x  # bm_x D666h-D667h (boom.asm:20) [play] meets CQ_T D666h-D667h (crane.asm:21) on map 3
+CQ_T ed_mask  # ed_mask D666h-D667h (ed209.asm:18) [boss] meets CQ_T D666h-D667h (crane.asm:21) on map 3
+FC_HD PAD4  # FC_HD E500h-E5F7h (far24.asm:24) [play] meets PAD4 E5EDh-E5F0h (ram.inc:210) on map 4
+FC_HD PL  # FC_HD E500h-E5F7h (far24.asm:24) [play] meets PL E580h-E580h (swfar.asm:36) on map 4
+FC_HD PL_BM  # FC_HD E500h-E5F7h (far24.asm:24) [play] meets PL_BM E5C9h-E5CAh (swfar.asm:29) on map 4
+FC_HD PL_BS  # FC_HD E500h-E5F7h (far24.asm:24) [play] meets PL_BS E5C8h-E5C8h (swfar.asm:27) on map 4
+FC_HD PL_CAND  # FC_HD E500h-E5F7h (far24.asm:24) [play] meets PL_CAND E5C0h-E5C7h (swfar.asm:26) on map 4
+FC_HD PL_GRP  # FC_HD E500h-E5F7h (far24.asm:24) [play] meets PL_GRP E5CCh-E5D7h (swfar.asm:37) on map 4
+FC_HD PL_LS  # FC_HD E500h-E5F7h (far24.asm:24) [play] meets PL_LS E5DAh-E5E8h (swfar.asm:30) on map 4
+FC_HD PL_MX  # FC_HD E500h-E5F7h (far24.asm:24) [play] meets PL_MX E5CBh-E5CBh (swfar.asm:28) on map 4
+FC_HD PL_NG  # FC_HD E500h-E5F7h (far24.asm:24) [play] meets PL_NG E5D8h-E5D9h (swfar.asm:38) on map 4
+FC_HD PL_T1  # FC_HD E500h-E5F7h (far24.asm:24) [play] meets PL_T1 E5F1h-E5F1h (swfar.asm:31) on map 4
+FC_HD PL_T1E  # FC_HD E500h-E5F7h (far24.asm:24) [play] meets PL_T1E E5F2h-E5F2h (swfar.asm:32) on map 4
+FC_HD PL_T2  # FC_HD E500h-E5F7h (far24.asm:24) [play] meets PL_T2 E5F3h-E5F3h (swfar.asm:33) on map 4
+FC_HD PL_T2E  # FC_HD E500h-E5F7h (far24.asm:24) [play] meets PL_T2E E5F4h-E5F4h (swfar.asm:34) on map 4
+FC_HD SW_CUR  # FC_HD E500h-E5F7h (far24.asm:24) [play] meets SW_CUR E5EAh-E5ECh (ram.inc:209) on map 4
+FC_HD SW_IA  # SW_IA E500h-E53Fh (ram.inc:205) [play] meets FC_HD E500h-E5F7h (far24.asm:24) on map 4
+FC_HD SW_IB  # FC_HD E500h-E5F7h (far24.asm:24) [play] meets SW_IB E540h-E57Fh (ram.inc:206) on map 4
+FC_HD SW_V  # FC_HD E500h-E5F7h (far24.asm:24) [play] meets SW_V E5E9h-E5E9h (ram.inc:208) on map 4
+FILM_B MGS  # MGS C138h-C14Fh (magnet.asm:18) [play] meets FILM_B C13Dh-C13Dh (ram.inc:149) on map 4
+FILM_B RB_BLK  # RB_BLK C100h-C14Fh (far23.asm:1911) [play] meets FILM_B C13Dh-C13Dh (ram.inc:149) on map 5
+FILM_B SBJ_I  # FILM_B C13Dh-C13Dh (ram.inc:149) [play] meets SBJ_I C13Dh-C13Dh (far17.asm:61) on map 3
+FILM_T MGS  # MGS C138h-C14Fh (magnet.asm:18) [play] meets FILM_T C13Eh-C13Fh (ram.inc:150) on map 4
+FILM_T RB_BLK  # RB_BLK C100h-C14Fh (far23.asm:1911) [play] meets FILM_T C13Eh-C13Fh (ram.inc:150) on map 5
+FILM_T SBJ_J  # FILM_T C13Eh-C13Fh (ram.inc:150) [play] meets SBJ_J C13Eh-C13Eh (far17.asm:62) on map 3
+FILM_T SBJ_M  # FILM_T C13Eh-C13Fh (ram.inc:150) [play] meets SBJ_M C13Fh-C13Fh (far17.asm:63) on map 3
+JL tc_tile  # tc_tile D300h-D4FDh (ram.inc:659) [play] meets JL D3A4h-D3A4h (boss4.asm:105) on map 4
+LV_ANY ar_joy  # ar_joy E2FDh-E2FFh (ram.inc:592) [play] meets LV_ANY E2FFh-E2FFh (ram.inc:374) on map 4
+MGS NZ_ADR  # MGS C138h-C14Fh (magnet.asm:18) [play] meets NZ_ADR C140h-C141h (ram.inc:151) on map 4
+MGS NZ_RND  # MGS C138h-C14Fh (magnet.asm:18) [play] meets NZ_RND C142h-C143h (ram.inc:152) on map 4
+MGS front_mode  # MGS C138h-C14Fh (magnet.asm:18) [play] meets front_mode C13Ch-C13Ch (ram.inc:148) on map 4
+NZ_ADR RB_BLK  # RB_BLK C100h-C14Fh (far23.asm:1911) [play] meets NZ_ADR C140h-C141h (ram.inc:151) on map 5
+NZ_ADR SBJ_X0  # NZ_ADR C140h-C141h (ram.inc:151) [play] meets SBJ_X0 C140h-C141h (far17.asm:64) on map 3
+NZ_RND RB_BLK  # RB_BLK C100h-C14Fh (far23.asm:1911) [play] meets NZ_RND C142h-C143h (ram.inc:152) on map 5
+NZ_RND SBJ_PH  # NZ_RND C142h-C143h (ram.inc:152) [play] meets SBJ_PH C143h-C143h (far17.asm:66) on map 3
+NZ_RND SBJ_W  # NZ_RND C142h-C143h (ram.inc:152) [play] meets SBJ_W C142h-C142h (far17.asm:65) on map 3
+RB_BLK front_mode  # RB_BLK C100h-C14Fh (far23.asm:1911) [play] meets front_mode C13Ch-C13Ch (ram.inc:148) on map 5
+R_BLK tc_tile  # tc_tile D300h-D4FDh (ram.inc:659) [play] meets R_BLK D300h-D300h (boss4.asm:104) on map 4
+SBJ_ST front_mode  # front_mode C13Ch-C13Ch (ram.inc:148) [play] meets SBJ_ST C13Ch-C13Ch (far17.asm:59) on map 3
+SW_HGA ram2_code  # ram2_code D680h-DFFFh ((no equate):0) [play] meets SW_HGA D6A0h-D6A5h (equ.inc:453) on map 1,2,3,4,5,6,7
+VN_XW vn_x  # VN_XW D142h-D142h (ram.inc:663) [van] meets vn_x D142h-D143h (van.asm:38) on map 2
+VQ_C bm_t  # bm_t D66Bh-D66Bh (boom.asm:23) [play] meets VQ_C D66Bh-D66Bh (van.asm:28) on map 2
+VQ_PC bm_df  # bm_df D66Ch-D66Ch (boom.asm:24) [play] meets VQ_PC D66Ch-D66Ch (van.asm:29) on map 2
+VQ_PH ex_job  # ex_job D676h-D677h (ram.inc:728) [play] meets VQ_PH D677h-D677h (van.asm:32) on map 2
+VQ_PL bm_jf  # bm_jf D66Dh-D66Dh (boom.asm:25) [play] meets VQ_PL D66Dh-D66Dh (van.asm:30) on map 2
+VQ_R bm_f  # bm_f D66Ah-D66Ah (boom.asm:22) [play] meets VQ_R D66Ah-D66Ah (van.asm:27) on map 2
+VQ_SET bm_y  # bm_y D668h-D668h (boom.asm:21) [play] meets VQ_SET D668h-D669h (van.asm:25) on map 2
+VQ_T bm_x  # bm_x D666h-D667h (boom.asm:20) [play] meets VQ_T D666h-D667h (van.asm:24) on map 2
+ZJ_N ldtab  # ldtab C200h-C2FFh ((no equate):0) [play] meets ZJ_N C2FDh-C2FDh (equ.inc:213) on map 2,3,4,5,6,7
+ar_joy st_ecut  # ar_joy E2FDh-E2FFh (ram.inc:592) [play] meets st_ecut E2FEh-E2FEh (ram.inc:373) on map 4
+bm_df ed_src  # ed_src D66Ch-D66Dh (ed209.asm:24) [boss] meets bm_df D66Ch-D66Ch (boom.asm:24) on map 1,2,3,4,5,6,7
+bm_f ed_lk  # ed_lk D66Ah-D66Ah (ed209.asm:22) [boss] meets bm_f D66Ah-D66Ah (boom.asm:22) on map 1,2,3,4,5,6,7
+bm_jf ed_src  # ed_src D66Ch-D66Dh (ed209.asm:24) [boss] meets bm_jf D66Dh-D66Dh (boom.asm:25) on map 1,2,3,4,5,6,7
+bm_ld ed_cnt  # ed_cnt D664h-D665h (ed209.asm:17) [boss] meets bm_ld D664h-D664h (boom.asm:18) on map 1,2,3,4,5,6,7
+bm_on ed_cnt  # ed_cnt D664h-D665h (ed209.asm:17) [boss] meets bm_on D665h-D665h (boom.asm:19) on map 1,2,3,4,5,6,7
+bm_t ed_ll  # ed_ll D66Bh-D66Bh (ed209.asm:23) [boss] meets bm_t D66Bh-D66Bh (boom.asm:23) on map 1,2,3,4,5,6,7
+bm_x ed_mask  # ed_mask D666h-D667h (ed209.asm:18) [boss] meets bm_x D666h-D667h (boom.asm:20) on map 1,2,3,4,5,6,7
+bm_y ed_ldf  # ed_ldf D668h-D668h (ed209.asm:19) [boss] meets bm_y D668h-D668h (boom.asm:21) on map 1,2,3,4,5,6,7
+cr_airx ram2_code  # ram2_code D680h-DFFFh ((no equate):0) [play] meets cr_airx D68Ch-D68Eh (equ.inc:446) on map 1,2,3,4,5,6,7
+cr_feed ram2_code  # ram2_code D680h-DFFFh ((no equate):0) [play] meets cr_feed D686h-D688h (equ.inc:444) on map 1,2,3,4,5,6,7
+cr_init ram2_code  # cr_init D680h-D682h (equ.inc:442) [play] meets ram2_code D680h-DFFFh ((no equate):0) on map 1,2,3,4,5,6,7
+cr_land ram2_code  # ram2_code D680h-DFFFh ((no equate):0) [play] meets cr_land D68Fh-D691h (equ.inc:447) on map 1,2,3,4,5,6,7
+cr_move ram2_code  # ram2_code D680h-DFFFh ((no equate):0) [play] meets cr_move D689h-D68Bh (equ.inc:445) on map 1,2,3,4,5,6,7
+cr_tick ram2_code  # ram2_code D680h-DFFFh ((no equate):0) [play] meets cr_tick D683h-D685h (equ.inc:443) on map 1,2,3,4,5,6,7
+cr_wallj ram2_code  # ram2_code D680h-DFFFh ((no equate):0) [play] meets cr_wallj D69Bh-D69Dh (equ.inc:451) on map 1,2,3,4,5,6,7
+e5_act ex_act  # ex_act D106h-D106h (ed209.asm:40) [boss] meets e5_act D106h-D106h (ed25.asm:18) on map 7
+e5_dir ex_dir  # ex_dir D10Eh-D10Eh (ed209.asm:46) [boss] meets e5_dir D10Eh-D10Eh (ed25.asm:24) on map 7
+e5_f ex_f  # ex_f D104h-D104h (ed209.asm:38) [boss] meets e5_f D104h-D104h (ed25.asm:16) on map 7
+e5_face ex_face  # ex_face D105h-D105h (ed209.asm:39) [boss] meets e5_face D105h-D105h (ed25.asm:17) on map 7
+e5_gc ex_gc  # ex_gc D10Ch-D10Ch (ed209.asm:44) [boss] meets e5_gc D10Ch-D10Ch (ed25.asm:22) on map 7
+e5_gf ex_gf  # ex_gf D10Dh-D10Dh (ed209.asm:45) [boss] meets e5_gf D10Dh-D10Dh (ed25.asm:23) on map 7
+e5_hp ex_cool  # e5_hp D10Fh-D111h (ed25.asm:25) [boss] meets ex_cool D111h-D111h (ed209.asm:49) on map 7
+e5_hp ex_hp  # ex_hp D10Fh-D10Fh (ed209.asm:47) [boss] meets e5_hp D10Fh-D111h (ed25.asm:25) on map 7
+e5_hp ex_ret  # e5_hp D10Fh-D111h (ed25.asm:25) [boss] meets ex_ret D110h-D110h (ed209.asm:48) on map 7
+e5_str ex_str  # ex_str D109h-D109h (ed209.asm:42) [boss] meets e5_str D109h-D109h (ed25.asm:20) on map 7
+e5_tk ex_tk  # ex_tk D107h-D108h (ed209.asm:41) [boss] meets e5_tk D107h-D108h (ed25.asm:19) on map 7
+e5_vx ed_anc  # e5_vx D112h-D139h (ed25.asm:26) [boss] meets ed_anc D12Ch-D12Dh (ed209.asm:71) on map 7
+e5_vx eg_dx  # e5_vx D112h-D139h (ed25.asm:26) [boss] meets eg_dx D136h-D136h (ed209.asm:79) on map 7
+e5_vx eg_dy  # e5_vx D112h-D139h (ed25.asm:26) [boss] meets eg_dy D137h-D137h (ed209.asm:80) on map 7
+e5_vx eg_h  # e5_vx D112h-D139h (ed25.asm:26) [boss] meets eg_h D135h-D135h (ed209.asm:78) on map 7
+e5_vx eg_sx  # e5_vx D112h-D139h (ed25.asm:26) [boss] meets eg_sx D138h-D138h (ed209.asm:81) on map 7
+e5_vx eg_sy  # e5_vx D112h-D139h (ed25.asm:26) [boss] meets eg_sy D139h-D139h (ed209.asm:82) on map 7
+e5_vx eg_w  # e5_vx D112h-D139h (ed25.asm:26) [boss] meets eg_w D134h-D134h (ed209.asm:77) on map 7
+e5_vx ex_cl  # e5_vx D112h-D139h (ed25.asm:26) [boss] meets ex_cl D12Bh-D12Bh (ed209.asm:70) on map 7
+e5_vx ex_cw  # e5_vx D112h-D139h (ed25.asm:26) [boss] meets ex_cw D11Dh-D11Dh (ed209.asm:59) on map 7
+e5_vx ex_cx  # e5_vx D112h-D139h (ed25.asm:26) [boss] meets ex_cx D11Bh-D11Ch (ed209.asm:58) on map 7
+e5_vx ex_df  # e5_vx D112h-D139h (ed25.asm:26) [boss] meets ex_df D116h-D116h (ed209.asm:53) on map 7
+e5_vx ex_dface  # e5_vx D112h-D139h (ed25.asm:26) [boss] meets ex_dface D117h-D117h (ed209.asm:54) on map 7
+e5_vx ex_dfl  # e5_vx D112h-D139h (ed25.asm:26) [boss] meets ex_dfl D119h-D119h (ed209.asm:56) on map 7
+e5_vx ex_dgf  # e5_vx D112h-D139h (ed25.asm:26) [boss] meets ex_dgf D118h-D118h (ed209.asm:55) on map 7
+e5_vx ex_dsm  # e5_vx D112h-D139h (ed25.asm:26) [boss] meets ex_dsm D11Ah-D11Ah (ed209.asm:57) on map 7
+e5_vx ex_dx  # e5_vx D112h-D139h (ed25.asm:26) [boss] meets ex_dx D114h-D115h (ed209.asm:52) on map 7
+e5_vx ex_fl  # e5_vx D112h-D139h (ed25.asm:26) [boss] meets ex_fl D113h-D113h (ed209.asm:51) on map 7
+e5_vx ex_nbw  # e5_vx D112h-D139h (ed25.asm:26) [boss] meets ex_nbw D12Ah-D12Ah (ed209.asm:69) on map 7
+e5_vx ex_nbx  # e5_vx D112h-D139h (ed25.asm:26) [boss] meets ex_nbx D128h-D129h (ed209.asm:68) on map 7
+e5_vx ex_nf  # e5_vx D112h-D139h (ed25.asm:26) [boss] meets ex_nf D123h-D123h (ed209.asm:63) on map 7
+e5_vx ex_nface  # e5_vx D112h-D139h (ed25.asm:26) [boss] meets ex_nface D124h-D124h (ed209.asm:64) on map 7
+e5_vx ex_nfl  # e5_vx D112h-D139h (ed25.asm:26) [boss] meets ex_nfl D126h-D126h (ed209.asm:66) on map 7
+e5_vx ex_ngf  # e5_vx D112h-D139h (ed25.asm:26) [boss] meets ex_ngf D125h-D125h (ed209.asm:65) on map 7
+e5_vx ex_nsm  # e5_vx D112h-D139h (ed25.asm:26) [boss] meets ex_nsm D127h-D127h (ed209.asm:67) on map 7
+e5_vx ex_nx  # e5_vx D112h-D139h (ed25.asm:26) [boss] meets ex_nx D121h-D122h (ed209.asm:62) on map 7
+e5_vx ex_op  # e5_vx D112h-D139h (ed25.asm:26) [boss] meets ex_op D130h-D133h (ed209.asm:74) on map 7
+e5_vx ex_sm  # e5_vx D112h-D139h (ed25.asm:26) [boss] meets ex_sm D12Eh-D12Eh (ed209.asm:72) on map 7
+e5_vx ex_smt  # e5_vx D112h-D139h (ed25.asm:26) [boss] meets ex_smt D12Fh-D12Fh (ed209.asm:73) on map 7
+e5_vx ex_uw  # e5_vx D112h-D139h (ed25.asm:26) [boss] meets ex_uw D120h-D120h (ed209.asm:61) on map 7
+e5_vx ex_ux  # e5_vx D112h-D139h (ed25.asm:26) [boss] meets ex_ux D11Eh-D11Fh (ed209.asm:60) on map 7
+e5_vx ex_vx  # ex_vx D112h-D112h (ed209.asm:50) [boss] meets e5_vx D112h-D139h (ed25.asm:26) on map 7
+e5_x ex_x  # ex_x D100h-D101h (ed209.asm:36) [boss] meets e5_x D100h-D101h (ed25.asm:14) on map 7
+e5_x0 ex_x0  # ex_x0 D10Ah-D10Bh (ed209.asm:43) [boss] meets e5_x0 D10Ah-D10Bh (ed25.asm:21) on map 7
+e5_y ex_y  # ex_y D102h-D103h (ed209.asm:37) [boss] meets e5_y D102h-D103h (ed25.asm:15) on map 7
+en_room ram2_code  # ram2_code D680h-DFFFh ((no equate):0) [play] meets en_room D692h-D694h (equ.inc:448) on map 1,2,3,4,5,6,7
+ex_spawn ram2_code  # ram2_code D680h-DFFFh ((no equate):0) [play] meets ex_spawn D6A6h-D6A6h (equ.inc:454) on map 1,2,3,4,5,6,7
+fo_nbr ram2_code  # ram2_code D680h-DFFFh ((no equate):0) [play] meets fo_nbr D698h-D69Ah (equ.inc:450) on map 1,2,3,4,5,6,7
+fo_patch ram2_code  # ram2_code D680h-DFFFh ((no equate):0) [play] meets fo_patch D695h-D697h (equ.inc:449) on map 1,2,3,4,5,6,7
+ldtab zj_id  # ldtab C200h-C2FFh ((no equate):0) [play] meets zj_id C2EDh-C2EDh (equ.inc:212) on map 2,3,4,5,6,7
+pc_h tc_tile  # tc_tile D300h-D4FDh (ram.inc:659) [play] meets pc_h D4C8h-D4C8h (boss4.asm:3370) on map 4
+pc_n tc_tile  # tc_tile D300h-D4FDh (ram.inc:659) [play] meets pc_n D4CDh-D4CDh (boss4.asm:3373) on map 4
+pc_sy tc_tile  # tc_tile D300h-D4FDh (ram.inc:659) [play] meets pc_sy D4C5h-D4C6h (boss4.asm:3368) on map 4
+pc_w tc_tile  # tc_tile D300h-D4FDh (ram.inc:659) [play] meets pc_w D4C7h-D4C7h (boss4.asm:3369) on map 4
+pc_x tc_tile  # tc_tile D300h-D4FDh (ram.inc:659) [play] meets pc_x D4C9h-D4CAh (boss4.asm:3371) on map 4
+pc_y tc_tile  # tc_tile D300h-D4FDh (ram.inc:659) [play] meets pc_y D4CBh-D4CCh (boss4.asm:3372) on map 4
+q_exp ram2_code  # ram2_code D680h-DFFFh ((no equate):0) [play] meets q_exp DFF5h-DFF5h (equ.inc:306) on map 4
+ram2_code sw_hgrp  # ram2_code D680h-DFFFh ((no equate):0) [play] meets sw_hgrp D69Eh-D69Fh (equ.inc:452) on map 1,2,3,4,5,6,7

@@ -60,13 +60,14 @@ set ::GT_NEED {
         cad_set mn_pic tk_left tk_x d_base cam_step
         FL_CLEAR ST_CARRY SL_LEN SL_TABN FO_N EB_LEN EB_N AN_NB CJ_END
         tick tk_go vh_applied anu5 iv_shpal
+        b_on b_hp sfx ex_spawn cam_blk
         vbl_count st_map st_round st_carry front_mode flow cam_x cam_y rx ry cur_r23 d_page cur_b ED_PH sh_8 sh_a
         b_state fo_busy cj_row cmd_left cmd_redo an_phase an_hi joy r_state sp_idx
         en_on en_type en_x en_y en_var en_dead en_air sl_blk fo_blk eb_tab
         r_energy lives t_min t_sec t_run ck_arm r_hurt demo mus_q front_mode
         H_BLK SDO_ST VN_WO
         pv_due pv_sh pv_eb pv_slot last_cmd vdp_issue
-        col_lo col_hi is9958 tc_slot b_base ENERGY
+        col_lo col_hi is9958 tc_slot b_base ENERGY ex_job vf_on
     }
     far2 { x_game_init x_st_open fg_next v_init v58_start v38_start hud_init }
     far4 { x_tx_off }

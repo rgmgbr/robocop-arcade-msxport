@@ -362,6 +362,11 @@ rs_room:
         neg
         add a,32
         ld (b_room),a
+        ld a,(st_bbank)         ; (GUN3b) map 3's crane: the chain's links give way to the enemies' rows when the
+        cp FAR25_BANK           ; table's 32 cannot hold both (msx/crane.asm ch_give; characters first)
+        ld a,0F2h
+        ld hl,van_wo
+        call z,bb_call
         ld a,(SW_SV)            ; (cf4b: a split to plan: the rows sat_buf holds)
         or a
         jr z,rs_rm
@@ -446,7 +451,8 @@ rs_pj:
         or (hl)                 ; x_shk_sat, F5's b2)
         ld hl,shk_sat19
         call nz,cold_jp
-        call sw_prep            ; (cf4b) a split: each row's index in its tables; table A's pass first
+        call sw_prep            ; (cf4b) a split: each row's index in its tables; table A's pass first. BM3g:
+        jp nz,rs_room           ; NZ, a table over 32 (the bombs' rows): the 32's cuts made, the room again
         call rs_upload          ; his patterns and colour rows into the set being written: E = the set
         push de
         call feed_step
@@ -522,13 +528,18 @@ c4s1:
         or 1
         ret
 
-sw_prep:                        ; (before the uploads) a split planned: FAR's x_sw_prep
+sw_prep:                        ; (before the uploads) a split planned: FAR's x_sw_prep. BM3g: when it finds a
+        ld a,(SW_SV)            ; table over 32 (x_sw_map NZ: the projectiles' rows came after the plan, as the
+        or a                    ; robots' bombs do), SW_SV 0: the 32's cuts after all (FAR18 x_cut32) and NZ,
+        ret z                   ; the rows again from rs_room, as sw_plan_go does when no line is found. The
+        ld a,FAR_BANK           ; shake is not applied twice: a split runs only where st_flags bit 0 is clear,
+        call mapa               ; and x_shk_sat moves no row there (msx/cold_far.asm)
+        call sw_prepf
         ld a,(SW_SV)
         or a
-        ret z
-        ld a,FAR_BANK
-        call mapa
-        jp sw_prepf
+        jr z,c4s1
+        xor a
+        ret
 
 sw_next:                        ; (after a pass) Z: table B's pass next; NZ: the picture done, NX_SW its
         ld a,FAR_BANK           ; switch's R#19 (0: one table): FAR's x_sw_next

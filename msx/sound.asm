@@ -351,20 +351,22 @@ mus_adv:
         ld c,a                  ; C = the ticks since the last walk
         ld ix,mus_v
         ld b,8
+        ld de,MV_SIZE           ; (PACE1: HL -> mus_cd from the head; mv_rec keeps DE)
 ma1:
         ld a,(ix+MV_LEFT)
         or a
         jr z,ma2                ; (no record: left alone, as before)
         sub c
         ld (ix+MV_LEFT),a
-        call z,mv_rec           ; (B, C kept)
-        ld a,(ix+MV_LEFT)
+        jr nz,ma1b
+        call mv_rec             ; (B, C kept)
         ld hl,mus_cd
+        ld a,(ix+MV_LEFT)
+ma1b:
         cp (hl)
         jr nc,ma2
         ld (hl),a
 ma2:
-        ld de,MV_SIZE
         add ix,de
         djnz ma1
         ld a,(mus_cd)
@@ -697,12 +699,19 @@ ph1:
         ld ix,pcm_s             ; (a sound it took the slot from stops now: its refills have ended)
         jp ps_quiet
 
-x_pcm_line:                     ; (a line interrupt of the effects', interrupts off: PCM_ISR has kept
-        push ix                 ; AF, BC, DE, HL) its refill; the switch's line before the next (cf4b)
+x_pcm_line:                     ; (the front's line interrupt, msx/isr.asm pcm_fline) its refill; the
+        push ix                 ; switch's line before the next (cf4b)
         ld a,(pcm_ev)
         call pcm_sync
         pop ix
         jp sw_arm
+x_pcm_lf:                       ; (PACE1) PCM_ISR's own call (interrupts off, AF, BC, DE, HL kept there):
+        ld a,(pcm_ev)           ; the refill, the switch's line (sw_arm's own first test inline), then the
+        call pcm_sync           ; main program's banks back; pcm_sync keeps IX itself
+        ld a,(SW_DUE)
+        or a
+        call nz,sw_arm
+        jp pcm_back
 
 x_pcm_front:                    ; (the front, after snd_init) the effects there: its own interrupt
         xor a                   ; routine takes their line interrupts (msx/far3.asm fisr_rom) and R#23
@@ -721,7 +730,6 @@ xpf1:
 
 x_pcm_split:                    ; (after the split's writes) their refill; without effects the R800's
         push de                 ; R#19 back on its split's first line (the Z80's stays the split's)
-        push ix
         ld a,(pcm_on)
         or a
         jr z,xpp1
@@ -745,7 +753,6 @@ xpp2:
         ld a,080h+19
         out (VDP_CTRL),a
 xpp3:
-        pop ix
         pop de
         ret
 
@@ -803,7 +810,21 @@ ps0:
         ld b,(hl)               ; B = the lines to the next event
         inc hl
         ld c,(hl)               ; C = the next line interrupt's R#19 (0: the split's)
+        ld a,(pcm_new)          ; (PACE1) the fast path: nothing to start and the slot playing (state 1:
+        or a                    ; ps_slot's ps_refill), IX untouched; any other state the general one,
+        jr nz,psg               ; which keeps IX itself
+        ld a,(pcm_s+PS_ON)
+        dec a
+        jr nz,psg
         push de                 ; (E: the event)
+        push bc
+        call ps_refill
+        pop bc
+        pop de
+        jr ps1
+psg:
+        push ix
+        push de
         push bc
         ld a,(pcm_new)
         or a
@@ -816,6 +837,8 @@ ps0:
         call nz,ps_slot
         pop bc
         pop de
+        pop ix
+ps1:
         ld a,(pcm_s+PS_ON)
         ld (pcm_on),a
         or a                    ; (test38-39 tested ps_slot's flags here: an effect ending at the split's
@@ -824,15 +847,20 @@ ps0:
         ld a,c
         or a
         jr z,arm_split          ; (the split's next)
-        call arm_r19
+        ld hl,r19_adj           ; (arm_r19 inline: HL is free here)
+        add a,(hl)
+        ld (LAST_R19),a
+        out (VDP_CTRL),a
+        ld a,080h+19
+        out (VDP_CTRL),a
         ld a,e
         cp 5
         ret z                   ; (after the split: the VBL first, through the split's routine)
 head_pcm:                       ; ISR_RAM: jp PCM_ISR (not in the front: msx/far3.asm's routine takes
-        ld a,(pcm_fr)           ; the line interrupts there)
+        ld a,(pcm_head)         ; the line interrupts there; PACE1: pcm_head first, set while they play)
         or a
         ret nz
-        ld a,(pcm_head)
+        ld a,(pcm_fr)
         or a
         ret nz
         inc a
@@ -1032,14 +1060,12 @@ scp4:   ld a,c
 ; B = the lines to the next event: the samples due by then (PS_M ahead of the read point) from the
 ; blob into the waveform, at most those left (the blob's zeros after each sound play on until the
 ; next refill silences it)
-ps_refill:
+ps_refill:                      ; (PACE1: the one slot, pcm_s, by its addresses at 60 Hz; IX not needed)
         ld a,(pcm_pal)
         or a
-        jp nz,pr_pal
-        push ix
-        pop hl
-        inc hl                  ; (PS_REM)
-        ld a,b                  ; 60 Hz: a sample every two lines (the lines even), and the write-ahead
+        jr nz,pr_palw
+        ld hl,pcm_s+PS_REM
+        ld a,b                 ; 60 Hz: a sample every two lines (the lines even), and the write-ahead
         rrca                    ; at a start
         add a,(hl)
         ld (hl),0
@@ -1070,17 +1096,15 @@ pr_n:
         ld (hl),b
         or b
         jr nz,pr_go
-        ld (ix+PS_ON),2         ; (all written: silent at the next refill)
+        ld a,2
+        ld (pcm_s+PS_ON),a      ; (all written: silent at the next refill)
         ld a,c
         or a
         ret z
 pr_go:
-        inc hl
-        inc hl                  ; (PS_K)
-        push hl
-        ld a,(hl)
-        inc hl
-        ld b,(hl)               ; B = the waveform's base
+        ld a,(pcm_s+PS_BASE)
+        ld b,a                  ; B = the waveform's base
+        ld a,(pcm_s+PS_K)
         ex de,hl                ; HL = the samples
         ld e,a
         ld d,098h               ; DE = the waveform's place
@@ -1108,9 +1132,9 @@ pr_1:
         sub 32
         ld e,a
 pr_2:
-        ex (sp),hl              ; HL -> PS_K, the samples' address on the stack
-        ld (hl),e
-        pop de
+        ld a,e
+        ld (pcm_s+PS_K),a
+        ex de,hl                ; DE = the samples' address
 pr_bank:                        ; DE = the samples' address: past the bank's new bytes (B7C0h on), the
         ld a,d                  ; next bank
         cp 0B7h
@@ -1123,10 +1147,16 @@ pr_nx:
         ld hl,-BANK_NEW
         add hl,de
         ex de,hl
-        inc (ix+PS_BANK)
+        ld hl,pcm_s+PS_BANK
+        inc (hl)
 pr_st:
-        ld (ix+PS_PTR),e
-        ld (ix+PS_PTR+1),d
+        ld (pcm_s+PS_PTR),de
+        ret
+pr_palw:                        ; (50 Hz) pr_pal on the slot by IX
+        push ix
+        ld ix,pcm_s
+        call pr_pal
+        pop ix
         ret
 
 pr_pal:                         ; 50 Hz: a sample every 3 lines, two of every three from the blob
@@ -1411,8 +1441,7 @@ pcm_isr_rom:
         call sw_pcm             ; (cf4b: the switch due on this line first, msx/isr.asm)
         ld a,SND_BANK
         ld (BANK_8000),a
-        call pcm_line
-        call pcm_back           ; (the main program's banks back: msx/isr.asm)
+        call x_pcm_lf           ; (PACE1: the refill, then the main program's banks back: msx/isr.asm pcm_back)
         xor a
         out (VDP_CTRL),a
         ld a,08Fh

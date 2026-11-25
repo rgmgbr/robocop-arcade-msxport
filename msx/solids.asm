@@ -75,8 +75,12 @@ x_sd_tick:                      ; (frame.asm's cr_tick, maps 2-7) each tick, aft
         call sdt_go             ; its punch's; its box to draw from where the tick leaves it)
         ld a,an10&255           ; (F7t1: the animated scenery, msx/far10.asm x_an10)
         call f10c
+        ld a,(st_map)           ; (PACE1: x_prs10 returns at once off map 4)
+        cp 4
+        jr nz,sdt_np
         ld a,prs10&255          ; (F7t2a: map 4's presses, msx/press.asm in FAR12 through FAR10's x_prs10; in the game
         call f10c               ; since F7t3k, drawn within the lift's 18 px lag on the five machines' frames)
+sdt_np:
         ld a,dmk10&255          ; (F7c: a dropped pickup's marker, msx/far10.asm x_dmk10)
         call f10c
         ld a,FAR23_BANK         ; (F10b) map 5's fixed fighters (msx/far23.asm)
@@ -458,8 +462,8 @@ sd_pick:                        ; IX -> a pickup (C its index): his body on it, 
         jr z,spk_time
         ld (hl),0               ; taken (solid_pickup $1A450): its points, sound $0D, then by its type: 0 and
         ld a,00Dh               ; 1 weapons 1 and 2 with 30 rounds, 5 weapon 3 with 15 (F7a); 2 energy + 10
-        call sfx                ; and 3 full, to the maximum (the port's: ENERGY); 4 the maximum + 8 (the
-        ld a,(ix+SO_TYPE)       ; port's maximum is fixed: its points only)
+        call sfx                ; and 3 full, to the maximum (r_emax, UX1b); 4 the maximum + 8 (no clamp),
+        ld a,(ix+SO_TYPE)       ; the POWER bar longer
         cp 2
         jr c,spk_w
         cp 5
@@ -467,15 +471,36 @@ sd_pick:                        ; IX -> a pickup (C its index): his body on it, 
         ld hl,r_energy
         sub 3
         jr c,spk_e10
-        jr nz,spk_p             ; (4)
-        ld (hl),ENERGY          ; (3)
+        jr nz,spk_max           ; (4)
+        ld a,(r_emax)           ; (3)
+        ld (hl),a
+        jr spk_p
+spk_max:
+        ld hl,r_emax            ; (4) the maximum + 8 ($1A450: no clamp); the strip made again and drawn whole
+        ld a,(hl)               ; (the bar's length and the time's place change: msx/hud.asm hud_lay)
+        add a,8
+        ld (hl),a
+        push bc
+        ld hl,h_shown
+        ld b,32
+spk_m1:
+        ld (hl),0FFh
+        inc hl
+        djnz spk_m1
+        pop bc
+        ld a,0FFh
+        ld (h_e),a
         jr spk_p
 spk_e10:
         ld a,(hl)
         add a,10
-        cp ENERGY+1
-        jr c,spk_e1
-        ld a,ENERGY
+        push hl
+        ld hl,r_emax
+        cp (hl)
+        jr c,spk_e0
+        ld a,(hl)
+spk_e0:
+        pop hl
 spk_e1:
         ld (hl),a
         jr spk_p
@@ -916,6 +941,8 @@ sdf_g3:
         ld (sd_rb),a
 sdf_g0:
         ld a,(cr_jc)
+        or a                    ; (PACE2, B3) the walk's start (the job's first call, or its burst's real pass): its
+        call z,sdf_rng          ; own cells' range
         ld b,a                  ; B = the cell, HL -> it
         ld l,a
         ld h,0
@@ -953,6 +980,21 @@ sdf_next:
         ld a,1
         ld (cr_js),a
         jr sdf1
+sdf_rng:                        ; (PACE2, B3) A = 0, C = the object, the blob at 8000h: A = cr_jc = its first cell,
+        ld hl,(sd_cell)         ; sd_nc its cells' end (sdf1's only bound), from the pair at sd_cell - 2 SD_CAP + 2C
+        ld de,-2*SD_CAP         ; (tools/mkrom.py solids_blob checks that the walk's test meets no cell of C
+        add hl,de               ; outside it: cr_jc keeps its meaning, the same cells are copied in the same order;
+        ld e,c                  ; only other objects' cells before and after go unwalked. 0, 0: none)
+        ld d,a
+        add hl,de
+        add hl,de
+        ld a,(hl)
+        inc hl
+        ld e,(hl)
+        ld hl,sd_nc
+        ld (hl),e
+        ld (cr_jc),a
+        ret
 sdf_m2:                         ; (HL -> k1; F10b4: the fighters' cells never come here, msx/far23.asm x_ff_job)
         dec hl
         dec hl

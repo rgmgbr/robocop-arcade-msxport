@@ -187,7 +187,11 @@ ebu3:
         ld a,(r_state)          ; (not while he dies)
         cp 6
         jr z,ebu9
-        call robo_body          ; his body against the bullet's box by direction ($24DA)
+        call robo_body          ; his body against the bullet's box by direction ($24DA; F10c: type 6, the flame,
+        ld a,(ix+0)             ; (0, 0, 16, 16) in every direction)
+        cp 6
+        ld hl,eb_box6
+        jr z,ebu4
         ld a,(ix+1)
         add a,a
         add a,a
@@ -195,6 +199,7 @@ ebu3:
         ld d,0
         ld hl,eb_box
         add hl,de
+ebu4:
         ld a,(hl)               ; dx
         ld e,a
         rla
@@ -243,6 +248,11 @@ ebu9:
         pop bc
         dec b
         jp nz,ebu1
+        if RBV
+        ld a,FAR27_BANK         ; (BM1b) then the dome robots' bombs, in their own slots (msx/far27.asm dbm_upd: no
+        ld hl,dbm_upd27         ; bomb meets a bullet, so their order is free)
+        call fx_far
+        endif
         ret
 
 eb_place:                       ; each bullet's sprite: y = its page line - 9 (centred; 216 moves up a
@@ -320,6 +330,8 @@ eb_vel:                         ; by direction: vx, vy in 8.8: EB_SPD x $70D2's 
 eb_box:                         ; by direction: dx, dy, half w, half h ($24DA's boxes for types 1, 2)
         db 0,0,8,2, 4,4,4,4, 4,4,4,4, 4,4,4,4, 0,0,2,8, -4,4,4,4, -4,4,4,4, -4,4,4,4
         db 0,0,8,2, -4,-4,4,4, -4,-4,4,4, -4,-4,4,4, 0,0,2,8, 4,-4,4,4, 4,-4,4,4, 4,-4,4,4
+eb_box6:                        ; (F10c) type 6's ($24DA's (0, 0, 16, 16))
+        db 0,0,16,16
 eb_kinds:                       ; by direction: the sprite kind ($3893E's cells, $70DA's flips)
         db 5, 7, 7, 7, 11, 8, 8, 8, 6, 9, 9, 9, 12, 10, 10, 10
         db 14, 15, 16, 17       ; (16-19: the grenade's frames 1-4)

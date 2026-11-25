@@ -175,6 +175,10 @@ bkt_job:
         ld a,(ed_job)
         or a
         ret nz
+        ld hl,st_edh            ; (FIX23) a solid's cell held by the last job's union (msx/far10.asm sd_meet): this
+        or (hl)                 ; tick's job waits, the cell drawn first under the picture drawn (sd_mo); a tick at
+        ld (hl),0               ; most each time (map 2's p_m2: a turret's cell waited 59 ticks, a job of the
+        ret nz                  ; taker's under way at each of its 115 tries)
         call bk_union           ; NZ: too far from the old one: that one off first
         jr nz,bkt_off
         ld hl,(bk_ux)           ; (b4h: the flying drum's picture or job where its union is: it waits, the
@@ -948,6 +952,32 @@ lmr1:
 ; drawn. A call goes on with the next steps at once while they issue no command (another picture's
 ; slab, an empty strip, the V9958's page being built): the VDP waits for the feeder less.
 x_bk_feed:
+        if RBV
+        ld a,(ed_job)           ; (F10f4c4) the robots' job (map 5) started in the fight's set-up (RJ_SU: cut to the page
+        cp RB_JOB               ; shown, msx/rbjob.inc sb_hc) while the band's cells go (ex_job 20): feed_step's calls to
+        jr nz,xbk0              ; the band's next cell (msx/boss5.asm b5_tile, through bb_call as msx/ed209.asm x_ed_feed
+        ld a,(RJ_SU)            ; calls it; bb_call maps FAR back and returns to x_ed_feed's caller), unless the job waits
+        or a                    ; for a tile load (RJ_WT, feed_step's); the pump's calls, which the band's step declines,
+        jr z,xbk0               ; to the robots. The set-up keeps its pace; the band and the job never meet. (In FAR5:
+        ld a,(RJ_WT)            ; FAR, x_ed_feed's bank, has 10 bytes free)
+        or a
+        jr nz,xbk0
+        ld a,(ex_job)
+        cp 20
+        jr nz,xbk0
+        pop hl                  ; (x_ed_feed's caller's return: the pump's is pmp_fed)
+        push hl
+        ld de,pmp_fed
+        or a
+        sbc hl,de
+        jr z,xbk0
+        ld a,20
+        ld hl,vb_feed
+        jp bb_call
+xbk0:
+        ld a,(ed_job)           ; (A: the job's step, as x_ed_feed left it)
+        sub 48
+        endif
         ld hl,bp_req            ; (its first command: the build parked by now, or not to be: F5's b3b)
         ld (hl),0
         call bk_step
@@ -975,6 +1005,14 @@ bkf2:
         ld a,(ed_job)
         sub 48
         ret c
+        if RBV
+        cp RB_JOB-48            ; (F10f4c3) the robots' job (map 5): a step that declined in the pump (a tile to load,
+        jr c,bkf5               ; msx/rbjob.inc sbs_tile) is not called again at once: it issued nothing and would
+        ld hl,RJ_WT             ; decline again for ever (f10f4c3.md 1: the HB-F1XDJ's m5j stopped at 72.6 s in this
+        bit 0,(hl)              ; loop); feed_step's call loads the tile
+        ret nz
+bkf5:
+        endif
         call bk_step
         jr bkf1
 bks_df:

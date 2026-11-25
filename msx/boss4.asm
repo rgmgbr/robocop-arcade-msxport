@@ -99,7 +99,7 @@ JM:        equ JG+12            ; the groups still to draw in this cycle (bit 0 
 VG:        equ B4+170           ; each grenade's part of the job's rectangle (msx/van.asm's VG layout)
 VG_LEN:    equ 7
 ; (B4+184-188: free since F8b5 moved ST3, RoboCop's state 3, to MAPRAM + 0E0h: msx/ram.inc)
-; (B4+200-203: VN_PS..VN_WO, the van's, stay 0; vf_dn at B4+209, VF_DL from B4+210)
+; (B4+200-203: VN_PS..VN_WO, the van's, stay 0; the sync's list vf_dn, VF_DL: msx/ram.inc, off this RAM since RD5b)
 B4_END:    equ B4+209           ; (b4_init clears B4 to here: the van's bytes the shared code reads stay 0)
 R_BLK:     equ tc_slot+512      ; the riders' blocks (4 x SL_LEN: group 0's two, then group 1's)
 JL:        equ R_BLK+4*SL_LEN   ; the job's pieces: (row, x word, y word, op) a piece
@@ -3347,7 +3347,7 @@ bt2:
         ld hl,cmd_p
         jp vdp_cmd_go
 
-; the job's scratch (the tile cache's RAM past VF_DL: B4+242 on, tc_slot+306)
+; the job's scratch (the tile cache's RAM: B4+242 on, tc_slot+306)
 b4_g:      equ B4+242           ; the group being run (0 v1, 1 v2)
 b4_rh:     equ B4+243           ; a rider's vehicle's hold
 b4_dd:     equ B4+244           ; its en_dead before the tick
@@ -3371,6 +3371,6 @@ pc_h:      equ pc_sx+4
 pc_x:      equ pc_sx+5
 pc_y:      equ pc_sx+7
 pc_n:      equ pc_sx+9
-        if (b4_ay+2 > tc_slot+512) | (VF_DL+4*VF_DN > b4_g)
-        error "msx/boss4.asm: the job's scratch over VF_DL or past tc_slot's 512 bytes"
+        if b4_ay+2 > tc_slot+512
+        error "msx/boss4.asm: the job's scratch past tc_slot's 512 bytes"
         endif

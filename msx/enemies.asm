@@ -176,23 +176,25 @@ rpa2:
 
 sl_ptr:                         ; HL -> the current slot's block (sl_tab; DE kept)
         ld a,(cur_slot)
-sl_ptr_a:                       ; (A = a slot)
-        push de
+sl_ptr_a:                       ; (A = a slot; PACE1: DE untouched, the flags not kept)
         add a,a
-        ld e,a
-        ld d,0
-        ld hl,sl_tab
-        add hl,de
+        add a,sl_tab&255
+        ld l,a
+        adc a,sl_tab/256
+        sub l
+        ld h,a
         ld a,(hl)
         inc hl
         ld h,(hl)
         ld l,a
-        pop de
         ret
 sl_tab:                         ; the slots' blocks: the sprites' two, the field slots' FO_N
         dw sl_blk,sl_blk+SL_LEN
         dw fo_blk,fo_blk+SL_LEN,fo_blk+2*SL_LEN,fo_blk+3*SL_LEN,fo_blk+4*SL_LEN
 SL_TABN:   equ ($-sl_tab)/2    ; (2 + FO_N: tools/mkrom.py checks it)
+        if (sh_hit&255)+NSHOTS > 256
+        error "msx/enemies.asm: sh_hit crosses a page (w2_bit)"
+        endif
 ldi8:   macro                   ; (eight LDIs)
         ldi
         ldi
@@ -655,7 +657,23 @@ sth1:                           ; working slot (sh_hit): NZ, A 4; weapon 3's (co
         push bc                 ; for every direction, (0, 0, 24, 24)) the same way: NZ, A 12; none: Z
         ld a,(ix+0)
         cp 0FFh
-        jr z,sth5
+        jp z,sth5               ; (PACE1: the loop's body past a relative jump's reach)
+        ld b,a                  ; (PACE1) out of reach: |box x - shot x| >= its half width + 33 (every shot
+        ld e,(ix+2)             ; box has |dx| + w <= 24), the shot passed over; a miss leaves nothing
+        ld d,(ix+3)             ; behind (no caller reads bx_a after a Z return)
+        ld hl,(bx_b)
+        or a
+        sbc hl,de
+        call abs_hl
+        ld a,(bx_b+4)
+        add a,33
+        ld e,a
+        ld a,0
+        adc a,a                 ; (any half width: DE = w + 33 whole, CF 0)
+        ld d,a
+        sbc hl,de
+        jr nc,sth5
+        ld a,b
         cp 48
         jr nc,sth_w3
         ld e,a
@@ -685,8 +703,9 @@ sth_b:
         inc hl
 sth2:
         push bc
-        push hl
         ld a,(hl)               ; dx
+        inc hl
+        push hl
         ld e,a
         rla
         sbc a,a
@@ -696,9 +715,9 @@ sth2:
         add hl,de
         ld (bx_a),hl
         pop hl
-        push hl
-        inc hl
         ld a,(hl)               ; dy
+        inc hl
+        push hl
         ld e,a
         rla
         sbc a,a
@@ -708,28 +727,23 @@ sth2:
         add hl,de
         ld (bx_a+2),hl
         pop hl
+        ld e,(hl)               ; half w, h
+        inc hl
+        ld d,(hl)
+        inc hl                  ; (HL -> the next box)
+        ld (bx_a+4),de
         push hl
-        inc hl
-        inc hl
-        ld a,(hl)
-        ld (bx_a+4),a
-        inc hl
-        ld a,(hl)
-        ld (bx_a+5),a
         call box_hit
         pop hl
         pop bc
         jr nz,sth3
-        inc hl
-        inc hl
-        inc hl
-        inc hl
         djnz sth2
 sth5:
         ld de,SHOT_LEN
         add ix,de
         pop bc
-        djnz sth1
+        dec b
+        jp nz,sth1
         xor a
         ret
 sth_w3:                         ; (F7c) weapon 3: once through this slot, its one box
@@ -770,16 +784,14 @@ w2_bit:                         ; IX -> shot k: HL -> sh_hit + k, A = the workin
         push de
         push ix
         pop hl
-        ld de,-shots
-        add hl,de
         ld a,l
+        sub shots&255
         rrca
         rrca
         rrca
-        ld e,a
-        ld d,0
-        ld hl,sh_hit
-        add hl,de
+        add a,sh_hit&255        ; (sh_hit in one page: asserted below)
+        ld l,a
+        ld h,sh_hit/256
         ld a,(cur_slot)
         inc a
         ld e,a
@@ -1257,12 +1269,12 @@ spt_rec:
         call en_spawn
         pop bc
         pop de
-        ld a,(st_bbank)         ; (F5's b6: map 2's van's children, its records 68 on: placed from it, as
-        or a                    ; made; tools/spawnlist.py VAN_CHILDREN)
-        jr z,spt_n
+        ld a,(st_map)           ; (F5's b6: map 2's van's children, its records 68 on: placed from it, as
+        cp 2                    ; made; tools/spawnlist.py VAN_CHILDREN. SPAWN5b: on map 2 alone; the test was
+        jr nz,spt_n             ; st_bbank, and map 3's boss bank (FAR25) kept its records 68-117 at their places)
         ld a,b
         cp 68
-        jr nc,sp_came
+        jp nc,sp_came
 spt_n:
         ld a,c
         or a
@@ -1282,6 +1294,13 @@ spt_n:
 spt_s1:
         add hl,de
         ld (en_x),hl
+        ld a,(st_map)           ; (GUN3) map 3: gone when its feet are in the ground at its new place: its street
+        cp 3                    ; ended before the edge (test128: record 101's $2B, y 495, came at x 1362, where the
+        jr nz,sp_came           ; ground is the deck's street at 479, and stood 16 px in it under the platform; the
+        ld de,(en_y)            ; arcade's thugs jump up to it at x 1283, MAME). Its moment has passed, as sp_win's
+        call gnd_probe          ; street gone up or down; the next one comes
+        or a
+        jp nz,spt_gone
         jr sp_came
 spt_up:
         ld hl,32                ; (F8b) the camera gone left 33 px or more since its record came into view (map 3's
@@ -1322,7 +1341,7 @@ spt_upl:                        ; (F8b) mirrored: left of the view (its sprite o
         jr nc,spt_gone
         jr spt_in
 sp_came:                        ; (an enemy has come: the checks' label)
-        call en_ywin            ; (out of the camera's y window it goes at once, as obj_after removes it,
+        call sp_win             ; (out of the camera's y window it goes at once, as obj_after removes it,
         jr nc,spt_gone          ; and the next waiting one comes: the vertical maps, F4b-2)
         ld a,(cur_slot)         ; a field slot's: its rectangle
         cp 2
@@ -1357,6 +1376,28 @@ spt_gone:
         xor a
         ld (en_on),a
         jp sp_turn
+sp_win:                         ; (SPAWN5, sp_came) en_ywin's window; on map 3 a street walker (not a doorway's thug: msx/
+        call en_ywin            ; far6.asm x_ty_o1s) also wants its feet within the view's 256 lines, else it goes: the
+        ret nc                  ; camera has climbed or come down the zigzag since its record came into view, its street
+        ld a,(st_map)           ; is gone and its moment has passed (test127: queued walkers came 30-147 s late, 367 px
+        cp 3                    ; below the view, holding the street slot unseen). NC: gone
+        jr nz,spw_ok
+        ld a,(cur_slot)
+        or a
+        jr nz,spw_ok
+        ld a,(en_act)
+        inc a
+        jr z,spw_ok
+        ld hl,(en_y)
+        ld de,(cam_y)
+        or a
+        sbc hl,de
+        ld a,h
+        or a
+        ret nz
+spw_ok:
+        scf
+        ret
 
 vb_spawn:                       ; (F5's b6, en_spawn, IX -> the record) in map 2's van's fight (ED_PH 2-3): a child
         ld a,(ED_PH)            ; (trigger x FFFFh: msx/van.asm queues them) at its x, y from the van's (x,
@@ -1649,24 +1690,11 @@ gma2:
         ld (en_frame),a
         ret
 
-gm_shoot:                       ; FUN_6B4A + FUN_6FB2: a bullet from his muzzle ($6BB6 by +$1E and
-        ld a,(en_f1e)           ; frame: dx and the direction mirrored when he faces left), of type
-        dec a                   ; +$1E, speed 22
-        and 1
-        add a,a
-        add a,a
-        add a,a                 ; 8 bytes a +$1E: frames 1 and 2 (dx, dy, direction, -)
-        ld e,a
-        ld a,(en_frame)
-        dec a
-        and 1
-        add a,a
-        add a,a
-        add a,e
-        ld e,a
-        ld d,0
-        ld hl,gm_muzzle
-        add hl,de
+gm_shoot:                       ; (F10c) FUN_6B4A + FUN_6FB2: his frame's muzzle ($6BB6 by +$1E and frame) and his shot,
+        ld hl,sh02_23           ; msx/far23.asm x_sh02 (+$1E 6, the flame, $6ED6); o1_shoot's too
+sh_far:
+        ld a,FAR23_BANK
+        jp fx_far
 en_muzzle:                      ; HL -> a muzzle's dx, dy, direction: a bullet of type +$1E from there
         ld c,(hl)               ; dx
         inc hl
@@ -1708,8 +1736,6 @@ gs1:
         pop af
         jp eb_fire
 
-gm_muzzle:                      ; $6BB6 for type 2: +$1E 1 frame 1, frame 2; +$1E 2 frame 1, frame 2
-        db 15,7,2,0, 1,22,4,0, 18,10,2,0, 0,19,4,0
 
 en_dir16:                       ; A = his direction from it in 16 steps (FUN_7E2A: 0 right, 4 down, 8 left,
         ld hl,(rx)              ; 12 up): k = the thresholds at $7EC2 that |dy| x 256 / |dx| passes, then

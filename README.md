@@ -1,5 +1,7 @@
 # ROBOCOP (Data East, 1988 arcade) — MSX2/MSX2+/turbo R port
 
+MSX2/MSX2+/turbo R port by Rodrigo G. M. Garcia.
+
 **Status: the port has started (2026-11-06).** The feasibility study found it feasible as a
 capped port ([docs/MSX_FEASIBILITY.md](docs/MSX_FEASIBILITY.md)); the milestones are in
 [docs/PORT_PLAN.md](docs/PORT_PLAN.md). Stage 1 scrolls and RoboCop walks, jumps, crouches,
@@ -85,7 +87,7 @@ must anything generated in `build/`.
 ## License and legal
 
 - The port's own source code, tools and documentation in this repository are released under the
-  MIT License ([LICENSE](LICENSE)).
+  MIT License ([LICENSE](LICENSE)), copyright 2026 Rodrigo G. M. Garcia.
 - ROBOCOP is a 1988 arcade game, © Data East Corporation, licensed from Ocean Software Ltd.;
   RoboCop is TM & © 1987 Orion Pictures Corporation (as the game's title screen states). The
   original game's code, graphics, music, sounds and texts belong to their respective rights holders,

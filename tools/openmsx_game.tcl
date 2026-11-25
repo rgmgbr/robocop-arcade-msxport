@@ -107,6 +107,7 @@ proc rg_dump {prefix} {
     rg_write $prefix.ramf [debug read_block memory 0xF200 0x180]
     rg_write $prefix.ramc [debug read_block memory 0xC100 0x100]
     rg_write $prefix.ram8 [debug read_block memory 0xC000 0x100]
+    rg_write $prefix.ramcd [debug read_block memory 0xC000 0x2000]
     rg_write $prefix.ramx [debug read_block memory 0xC500 0x200]
     return $prefix
 }

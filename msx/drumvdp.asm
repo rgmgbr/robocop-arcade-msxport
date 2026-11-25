@@ -44,7 +44,19 @@ bk_tick_d:                      ; (j_bk_tick5: et_w0's bk_tick_w) the mover's ti
         call pm_tick            ; (F7t3b: map 4's presses, msx/pressvdp.asm)
         call mg_late5           ; (F7t1f: map 4's magnets, msx/magvdp.asm in FAR14)
         call sb_tickf           ; (F8b: map 3's slabs, msx/far17.asm)
+        if RBV
+        call rb_tickf           ; (F10f2: map 5's dome robots, msx/far23.asm)
+        endif
         jr df_tick
+        if RBV
+rb_tickf:                       ; (F10f2) map 5: the dome robots' ticks in their blocks (msx/far23.asm x_rb_tick)
+        ld a,(st_map)
+        cp 5
+        ret nz
+        ld a,FAR23_BANK
+        ld hl,rb_tick23
+        jp fx_far
+        endif
 sb_tickf:                       ; (F8b) map 3: the slabs' ticks and their job (msx/far17.asm)
         ld a,(st_map)
         cp 3

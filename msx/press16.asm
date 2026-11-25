@@ -76,6 +76,21 @@ pnl1:
         or a
         sbc hl,de
         jr z,pnl3
+        ld a,(iy+2)             ; (SPAWN5b) columns wanted, not drawn, while the y changed: one sweep over every
+        cpl                     ; column wanted at the new y. Kind 1 covers the columns drawn only, so a press that
+        and b                   ; moved as its columns scrolled in (LIFT1: spawned off the right edge) kept them
+        jr z,pnl2               ; undrawn until it stopped (SPAWN5's map 4 runs: press 1 at 00001 for 13 s)
+        pop hl                  ; (the rows wanted)
+        ld a,b
+        push hl
+        call pm_hull
+        pop hl
+        ld (PMJ+7),hl
+        ld (PMJ+10),hl
+        call pm_hmask
+        ld (PMJ+9),a
+        jr pm_k0
+pnl2:
         ld de,16                ; (by 16 px at most: the platform's band and the caps'; more: a sweep)
         add hl,de
         ld de,33

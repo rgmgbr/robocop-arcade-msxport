@@ -1645,7 +1645,7 @@ x_cheat_keys:
         bit 0,a
         jr nz,xck1
         ld c,a
-        ld a,ENERGY
+        ld a,(r_emax)           ; (UX1b: the maximum)
         ld (r_energy),a
         ld a,c
 xck1:
