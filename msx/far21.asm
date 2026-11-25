@@ -10,6 +10,7 @@ j_cg_load:   jp x_cg_load       ; (lv_load, the map's start) the cage's picture 
 j_cg_tick:   jp x_cg_tick       ; (lv_tick, look 1) the blocks' lifts, a job started when a box changes
 j_cg_step:   jp x_cg_step       ; (lv_step, look 1: C = ed_job - 72) its job's step
 j_cg_trim:   jp x_cg_trim       ; (lv_trim, every map: C = the row) the boxes drawn leave the row's lines
+j_cg_vneed21: jp cg_vneed       ; (M6b2c: msx/rbjob.inc dl_build, map 6) NZ while the view's rows are not all drawn
 ed_job:    equ ED_PH+6         ; (the one VDP job: msx/far5.asm's)
         include "gren_ram.inc"  ; (gn_s, GS_LEN, GN_BW: the grenades' boxes, msx/gren.asm's)
         include "bike_ram.inc"  ; (bk_dx ... : the mover's box drawn, msx/bikevdp.asm's)

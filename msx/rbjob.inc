@@ -926,6 +926,15 @@ dl_build:                       ; each robot whose picture wanted differs from t
         ld a,(RJ_CH)            ; cells the page now holds (sb_stale); none while a list is under way. (RD3b) Another job
         or a                    ; holding the channel no longer stops it: the list waits for that job's end (msx/ed209.asm
         ret nz                  ; x_ed_feed), its items kept off that job's union (dl_obst, dl_gnu)
+        if M6_ON
+        call rj_m6              ; (M6b2c) map 6: none while a row job runs or the view's rows are not all drawn (the cage's
+        jr z,dlb0a              ;   rule, msx/cagevdp.asm cg_vneed): the camera's rows, then the cages, then the robots.
+        ld a,FAR21_BANK         ;   M6b2b's walking robot listed every tick held the rows' work back, so the cages refused
+        ld hl,cg_vneed21        ;   (cg_vneed) and fell behind their lifts
+        call fx_far
+        ret nz
+dlb0a:
+        endif
         ld hl,DL
         ld b,DL_END-DL          ; (BM3b: the items too, so that a robot's +7 names no burst)
 dlb0:
@@ -1868,11 +1877,64 @@ dl_cut:                         ; the item IY's copy cut to the columns the page
         ld a,l
         add a,DS_X
         ld (SBU+3),a
+        if M6_ON
+        jp dl_rcut
+        else
         scf
         ret
+        endif
 dcu_no:
         or a
         ret
+        if M6_ON
+dl_rcut:                        ; (M6b2c) the item IY's lines: SBU+4 its first page line, SBU+5 its lines, SBU+6 that line's
+        ld a,(iy+4)             ; in the scratch. Map 6 (the ring): cut to the rows the ring holds now (dr0-dr1): a ring row
+        ld (SBU+4),a            ; the vertical scroll gave to another map row since the list was built must not take the
+        ld a,(iy+3)             ; robot's lines (M6b2b's misses: a robot's legs over the view's new top rows); rows it
+        ld (SBU+5),a            ; brought in are drawn by the list sb_stale starts. NC when none of the item is held
+        xor a
+        ld (SBU+6),a
+        call rj_m6
+        scf
+        ret z                   ; (map 5: uncut)
+        ld a,(dr0)
+        call sb_x16
+        ld e,(iy+4)
+        ld d,(iy+5)
+        call sb_max             ; HL = the cut's top (map line)
+        push hl
+        ld a,(dr1)
+        inc a
+        call sb_x16
+        ex de,hl                ; DE = the ring's end
+        ld l,(iy+4)
+        ld h,(iy+5)
+        ld c,(iy+3)
+        ld b,0
+        add hl,bc
+        call sb_min             ; HL = the cut's end
+        pop de
+        or a
+        sbc hl,de
+        jr c,drc_no
+        jr z,drc_no
+        ld a,l
+        ld (SBU+5),a
+        ld a,e
+        ld (SBU+4),a
+        ld l,(iy+4)
+        ld h,(iy+5)
+        ex de,hl
+        or a
+        sbc hl,de
+        ld a,l
+        ld (SBU+6),a
+        scf
+        ret
+drc_no:
+        or a
+        ret
+        endif
 dl_gc:                          ; C = the page (0 shown, 1 being built): gc_* for the item IY's copy (dl_cut's SBU)
         xor a
         ld (gc_dir),a
@@ -1891,7 +1953,15 @@ dl_gc:                          ; C = the page (0 shown, 1 being built): gc_* fo
         ld a,(SBU+3)
         ld (gc_ox),a
         if M6_ON
+        ld a,(SBU+4)            ; (M6b2c) the lines dl_cut kept (dl_rcut)
+        ld (gc_y),a
+        ld a,(SBU+5)
+        ld (gc_h),a
         call rj_hl
+        ld a,(SBU+6)
+        ld e,a
+        ld d,0
+        add hl,de
         else
         ld hl,DS_Y
         endif
@@ -1991,6 +2061,20 @@ rjln5:
         ret z
         res 7,e
         inc d
+        ret
+rb_lend:                        ; (M6b2c: msx/cagevdp.asm x_cg_tick, ed_job RB_JOB) map 6: Z when the list lends the channel
+        ld a,(st_map)           ; to a cage's job: ed_job 0, RJ_CH kept RB_JOB (the list waits; cj6a or x_cg_tick's cgt_rb
+        cp 6                    ; gives it back). Only between its commands where no copy is part done: phases 0-2 (the
+        ret nz                  ; window and the scratch, page 3's, which no cage job touches: M6b2b's proof; each
+        ld a,(DL_PH)            ; command sets cmd_p whole), a page's copy (3-4) before its first call, or the list's end
+        cp 3                    ; (the VDP may still run the list's last command: the cage's first waits for it, the
+        jr c,rblnd              ; feed's rule)
+        ld a,(DL_A)
+        or a
+        ret nz
+rblnd:
+        xor a
+        ld (ed_job),a
         ret
 rj_any:                         ; A: the region's flag (LV_ANY; map 6's RG6+5)
         call rj_m6
