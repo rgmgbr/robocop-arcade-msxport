@@ -8407,3 +8407,25 @@ The report is build/archive/m2/f10/bm3f.md. No code changed. RBV stays 0.
   Spend about 0.3 W.
 - **Next, M6b4:** map 6's ceiling lasers ($18) in FAR20, after the dossier, with the VDP drawers measured first. Also
   the palette's 3 free entries, filled with the arcade's colours that lose most (area-weighted dE76) and previewed.
+
+### M6b4: map 6's palette has no free entry; the laser's drawers measured (2026-11-25, no commit)
+- **The palette (V):** the scenery uses 13 entries. The other three are taken: 2 by RoboCop's own colour, 11 by the
+  texts' edge, his shots, the explosions and the dome robots' red, 15 by the hit flash. m6b1's "3 free" counted only
+  the scenery.
+  - Today the laser loses most: frame 3's orange shows as 421 (dE76 41 on 37 % of its pixels), and its dark red as
+    421 or 211. The frames' mean dE76 is 16.8-24.0.
+  - If three entries were free, the choice would be 630, 300 and 666. The scenery would go from 9.94 to 9.92, and the
+    laser to 5.9-8.6.
+  - If a scenery entry gave way to 630: +0.31 (entry 8) or +0.71 (entry 0) on the scenery's mean. Entry 10 is out,
+    because the robots' sets use it.
+- **The laser's drawers on the Expert (V):**
+  - one beam frame by LMMM 15.07 ms, its erase 5.72;
+  - three beams 62.5 ms a page (the dossier's risk is real);
+  - as fixed-fighter cells, 4.85 ms a beam frame a page.
+  - The design chosen: fixed-fighter cells, 7 a laser, 20 distinct runs, 83 new tiles. It joins the restorers' rules
+    by construction.
+- **Spend:** about 1.3 W (56 calls).
+- **The main thread's calls:**
+  - the palette trade goes to the user with a preview, since scenery colours give way only after a preview;
+  - the laser is built with today's palette.
+- **Next, M6b4b:** the trade preview, then the laser as cells.
