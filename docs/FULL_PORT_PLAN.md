@@ -8145,3 +8145,20 @@ The report is build/archive/m2/f10/bm3f.md. No code changed. RBV stays 0.
 - **Next, THUG3:** 4 sprites a line again, with the muzzle flash (RoboCop's 5th sprite, only while firing) giving way
   instead of a character's layer; the previews; the lab; THUG100 1.
 
+### THUG3: 4 sprites a line again, the muzzle flash giving way; RoboCop's punch is the obstacle (2026-11-24; thug2 branch cebc9d5, not merged)
+- $09 at 4 a line with the nearest pens: dE76 18.4 (THUG2 22.0, LOOK1 20.8), |dL| > 20 on 8.2 %, no pixel left out;
+  the arcade's orange shown orange on 29 % (LOOK1 55 %). The back and chest still show 211: the pen, not the lines
+  (raw 210 would fix it).
+- The flash gives way (fl_give in x_bud): a tick where RoboCop's 5-sprite band meets the enemies' rows to 9 uses his
+  composition without the flash. 0 layers lost; it gives way in 38 % ($09), 24 % ($0F), 43 % ($29) of firing pairs on
+  the same ground.
+- **The obstacle (V):** the punch torsos $15/$17 also take 5 a line (dy -48..-17), without a flash: 44 of his 202
+  compositions. At 4 a line the punch beside a thug makes 9 on a line in 76 % ($09), 52 % ($0F), 100 % ($29) of pairs.
+  Options for the user: (a) the thug's least-gain pair one-layer during the punch (8 ticks, often under the hit flash);
+  (b) RoboCop's punch torsos at 4 a line (his approved art changes on the fist's band); (c) 3 a line on the punch band
+  (the saw's tip cut again in $09's frames 11/12, the torso darker).
+- Gate a1: every picture exact; speed, holds and stops fail as main's own ROM does; p_m2_053.2 is SOLID LAG (fault 3),
+  main's too. The pace against main: ticks -0.6 %, pictures +0.7 %. THUG100 stays 0.
+- **Next, THUG4p:** the previews for the user's two choices (the punch: a, b or c; the suit's raw 210 against a
+  scenery entry). Then FIX23 while the user looks.
+
