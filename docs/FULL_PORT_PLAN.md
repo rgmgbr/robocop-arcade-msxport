@@ -8558,3 +8558,13 @@ THUG5 (build/archive/m2/look/BRIEF_thug5.md) runs after M6b2. It takes the three
 - **Spend:** about 2.1 W (80 calls).
 - **Next, THUG5c:** one failing dump traced (the code, the model, or the forced scene's pairing), the fix, then the type
   lab for $0F and $29. THUG5d switches THUG100 on.
+
+### THUG5c: the narrow (b) exact (2026-11-25, thug2 at 79d96f8, THUG100 still 0)
+- **The cause (V): the code.** rec_tail was never set, so the tail entry was read from 000Fh, in the BIOS. Also,
+  pb_pat read the pool offset after mapping the pool's bank. The model and the dumps' pairing were right.
+- **After the fix (V), where (b) acts:** checkframe exact on the Expert 61/61, the HB-F1XDJ 60/60 and the turbo R 90/90
+  (before: 53, 53 and 80). sprlines PASS.
+- **$29** beside RoboCop (a type-swap lab on map 4): 84 of 84 graded dumps exact per machine. Not done: $0F (map 3's
+  locks need a real course) and $29's arrest.
+- **Spend:** about 1.8 W (75 calls).
+- **Next, THUG5d:** $0F's lab, $29's arrest, THUG100 on with the full gate and m6check's new references.
