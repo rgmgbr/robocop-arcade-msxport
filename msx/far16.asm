@@ -65,6 +65,53 @@ x_bmq16:                        ; (F7t3h, from msx/boom.asm bm_tick) NZ when no 
         ld a,(GNR+6)
         cp 0FEh
         jr z,bq_no
+        if M6_ON
+        ld a,(st_map)           ; (M6S2h) map 6: the dome robots' region (RG6: their pictures and the bombs' bursts,
+        cp 6                    ; msx/rbjob.inc sbr6) over the request's box (bm_tick's): it waits, as df_meet's
+        jr nz,bq_ok             ; LVD on map 5; and the robots' items wait for the explosion (dl_ob6)
+        ld a,(RG6+5)
+        or a
+        jr z,bq_ok
+        ld hl,(BM_Q0)
+        ld a,h
+        or l
+        jr z,bq_ok
+        ld de,BM_DX-WORLD_X0
+        add hl,de
+        res 0,l
+        ex de,hl                ; DE = its map x
+        ld hl,(RG6)
+        ld a,(RG6+3)
+        ld c,a
+        ld b,0
+        add hl,bc
+        or a
+        sbc hl,de               ; the region's right (past) - its left
+        jr z,bq_ok
+        bit 7,h
+        jr nz,bq_ok
+        ld hl,BM_W
+        add hl,de
+        ld bc,(RG6)
+        or a
+        sbc hl,bc               ; its right (past) - the region's left
+        jr z,bq_ok
+        bit 7,h
+        jr nz,bq_ok
+        ld a,(BM_Q0+2)          ; its line, the region's (modulo 256)
+        add a,BM_DY
+        ld c,a
+        ld hl,RG6+2
+        sub (hl)
+        ld hl,RG6+4
+        cp (hl)
+        jr c,bq_no
+        ld a,(RG6+2)
+        sub c
+        cp BM_H
+        jr c,bq_no
+bq_ok:
+        endif
         xor a
         ret
 bq_no:
