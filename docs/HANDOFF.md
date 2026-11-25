@@ -161,7 +161,8 @@ for one meter reading a day to recalibrate.
      - FIX24-FIX24c: his shot's VDP box can show empty for a frame when another command writes over it
        (engine-wide, rare). The exact fix costs 12-13 % of map 1's pace on the Expert, so it is **deferred to the
        speed stage** (bundle build/archive/m2/f11/fix24b.bundle). ramlint's three old items are closed.
-     - **M6b2** (running): map 6's dome robots ($1C), with the VDP measured first.
+     - M6b2: the VDP budget measured (one robot at a time), the sets are map 5's. **M6b2b** builds them, after
+       THUG5.
      - M6b2: the dome robots ($1C) on map 6, with the VDP measured first.
      - Then the cages' redesign, with a measured design step first. Then M6c (the robots' fight) and M6d (the
        audit, a test build).
@@ -175,7 +176,7 @@ for one meter reading a day to recalibrate.
        flash. $0F and $29: (c).
      - No raw 210: only the size goes to 100 %.
      - The laser's colour on map 6: A (the palette as it is).
-   - **THUG5** (brief build/archive/m2/look/BRIEF_thug5.md) runs after M6b2. It brings the rules into the engine, the
+   - **THUG5** (brief build/archive/m2/look/BRIEF_thug5.md) is running. It brings the rules into the engine, the
      type lab, THUG100 1 in the product, the full gate and m6check's new references.
    - The TIME word: the user asked what the matter was. It was explained: in the arcade TIME is at the top and the bar
      at the bottom; our strip has both, so from max 56 the word gives way and the digits stay. Kept as UX1b built it.
