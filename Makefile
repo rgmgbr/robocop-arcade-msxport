@@ -272,6 +272,11 @@ LAB ?=
 # Exported: tools/mkrom.py reads it from the environment.
 RBV ?= 1
 export RBV
+# (M6b2d) Map 6's dome robots live at once (msx/far23.asm rb_room; the others wait in RB_PQ): 1 or 2 (RB_N's blocks);
+# all 16 of the climb's records appear from 4 on (m6s1.md), which needs RB_N 4 on map 6 (m6b2d.md). Exported: tools/mkrom.py
+# reads it from the environment (tools/labrom.sh: set it in labrom's environment, RB_CAP=1 tools/labrom.sh ...).
+RB_CAP ?= 2
+export RB_CAP
 # The maps that show maps 2-7's set (tools/convsets.py BUILT; docs/FULL_PORT_PLAN.md 3.1: map by map), a
 # comma list: their scenery from build/conv/m27 under their own palette (`make m27level STAGE=N`), RoboCop's
 # delta, the gunman's atlases, the explosion, the grenade and the bike's colours (`make m27`: tools/mkrom.py

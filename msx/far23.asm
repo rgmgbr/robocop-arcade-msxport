@@ -280,14 +280,11 @@ rbb1:
 ; free block (none free: passed over), in state 0 (robot_init at its first tick)
         if M6_ON
 x_rb_new:
-        ld a,(st_map)           ; (M6b2b) map 6: one robot live at a time (m6b2.md 1); the others wait their turn
+        ld a,(st_map)           ; (M6b2b) map 6: RB_CAP live at a time (M6b2d; m6b2.md 1); the others wait their turn
         cp 6
         jr nz,rbn0
-        ld hl,RB_ON
-        ld a,(hl)
-        inc hl
-        or (hl)
-        jr z,rbn0
+        call rb_room            ; (M6b2d) RB_CAP live at once (rom.inc, tools/mkrom.py RB_CAP)
+        jr c,rbn0
         ld hl,RB_PQ             ; (full: the oldest dropped, sq_push's way)
         ld a,(hl)
         cp RB_PQN
@@ -358,15 +355,30 @@ rbn_out:
         pop ix
         ret
 
+        if RB_CAP > RB_N
+        error "msx/far23.asm: RB_CAP over RB_N (map 6's cap needs its blocks)"
+        endif
+rb_room:                        ; (M6b2d) C when fewer than RB_CAP blocks are live (A, BC, HL spent)
+        ld hl,RB_ON
+        ld bc,RB_N*256
+rbr1:
+        ld a,(hl)
+        or a
+        jr z,rbr2
+        inc c
+rbr2:
+        inc hl
+        djnz rbr1
+        ld a,c
+        cp RB_CAP
+        ret
+
 rb_pend:                        ; (M6b2b, x_rb_tick) map 6, none live: the oldest record waiting spawned (the working block
         ld a,(st_map)           ; kept in RB_SAV, 8000h's bank put back)
         cp 6
         ret nz
-        ld hl,RB_ON
-        ld a,(hl)
-        inc hl
-        or (hl)
-        ret nz
+        call rb_room            ; (M6b2d) fewer than RB_CAP live
+        ret nc
         ld a,(RB_PQ)
         or a
         ret z
