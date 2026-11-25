@@ -8237,3 +8237,22 @@ The report is build/archive/m2/f10/bm3f.md. No code changed. RBV stays 0.
 - **Spend:** about 3 W (107 calls, budget 100).
 - **Next, M6a5b:** map 5's difference found and fixed for both flag values (M6_ON 0: main's ROM byte for byte), map 4's
   trram; then merge, then M6a6 (the cages).
+
+### M6a5b: map 5 as main's; m6a5 merged (2026-11-25, merge 56de8c4)
+- **The cause (V):** M6a's mkrom cut the lifts table after the last map *with lifts* (map 4). lf_init reads an entry
+  for every map, so the product's map 5 took lf_m4's bytes as its table's address (C801h, in RAM) and loaded garbage
+  lifts from tick 1. The six RAM bytes, P8, READY? and the cheat frames all followed from that.
+- **The fix:**
+  - lf_tab now stops after the last map the ROM has.
+  - With M6_ON 0, mkrom writes main's tables, and the m6a series' shared-code changes sit under `if M6_ON`.
+  - x_cg_trim clears LV_ANY as main's lv_trim does. Its effect on map 3's slabs with M6_ON 1 has not been run yet; it
+    is in M6a6.
+- **Checks (V):**
+  - M6_ON 0: the product, a1 and a1c are main's ROMs byte for byte (cmp).
+  - M6_ON 1, on the Expert and the HB-F1XDJ: same logic passes on maps 1-5, map 5 from tick 1. This includes map 4's
+    trram, which M6a5 had not run.
+  - M6_ON 1: map 5's palette and frames, the texts and the chain 1,2,4,3,5,6,1 pass.
+  - make rom and make test for both values: 170 tests OK, banklint 0, ramlint 0 new. The main thread checked the logs
+    against the head's commit time.
+- **Spend:** about 1.4 W (62 calls).
+- **Next, M6a6:** the cages to target, then M6b (map 6's other types), behind M6_ON until map 6 is whole.
