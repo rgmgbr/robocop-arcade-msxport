@@ -1,0 +1,5 @@
+# (M6b3b) tools/gate/m6check.py's same logic, M6_ON 1 builds against main's records: added to mask_logic.txt.
+# The fighters' stream (M6b3, M6b3b: msx/far28.asm) keeps a live fighter's logic in one of FF_SLOTS slots (FF_S at
+# C788h, FF_ST, FF_OWN), where main keeps it per record (FF_S at FF_REC + 2): the FF block is masked, every other byte
+# of map 5's fighters (their shots, his hits, the score) compared (the brief: "only the FF block masked").
+FF_*
