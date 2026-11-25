@@ -700,6 +700,10 @@ b_place:   equ sh_place+1      ;   list 4, on top)
 st_step:   equ b_place+1       ; the round's start (stage_tune's steps, $FF9D08), maps 2-7: 3 its first tick
                                ;   (the objects run once), 2 his gun's draw (they wait), 0 done (the tune
                                ;   and control: msx/far2.asm x_st_after); map 1: 0
+; VARS+254: msx/equ.inc RJ_CH (FIX25, read on every map); VARS+255 free
+        if (RJ_CH-st_step-1) | (RJ_CH+1 > row_src)
+        error "msx/ram.inc: RJ_CH (msx/equ.inc) is not the byte after st_step, under row_src"
+        endif
 ; engine 2's work tables (docs/ENGINE2_PLAN.md), D100h-DFFFh: above ISR8_AT's routine, under VARS
 ERAM:      equ 0D100h
 TC_TILES:  equ 512             ; a stage's tiles at most (tools/mkrom.py checks)
