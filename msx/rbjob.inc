@@ -1170,7 +1170,11 @@ dli1:
         ret nc
         ld (SBT+1),a            ; (its lines)
         ld a,(DL_K)             ; inside its window?
+        if M6_ON
+        call dl_wplan           ; (M6S2e) DE = its x, BC = its top, as the items built so far leave it
+        else
         call dl_win             ; DE = its x, BC = its top
+        endif
         ld a,d
         and e
         inc a
@@ -1225,6 +1229,10 @@ dlr2:
         and 0F0h
         ld l,a
         ld (SBT+4),hl
+        if M6_ON
+        call rj_m6              ; (M6S2e) map 6 (NZ): DW_X/DW_Y are the window's content, written when its refill runs
+        jr nz,dlr3              ;   (dl_wset): an item built before this one, drawn first, finds the window it was cut to
+        endif
         ld a,(DL_K)
         call dl_win             ; HL -> its DW_X word
         ld de,(SBT+4)
@@ -1237,6 +1245,7 @@ dlr2:
         ld (hl),e
         inc hl
         ld (hl),d
+dlr3:
         call dl_load
         ld b,4
 dli_w:
@@ -1328,6 +1337,88 @@ dl_win:                         ; A = a robot: DE = its window's map x, BC = its
         ld d,(hl)
         dec hl
         ret
+        if M6_ON
+dl_wplan:                       ; (M6S2e) A = a robot: DE = its window's map x, BC = its top, as the list's items built so
+        push af                 ;   far leave it. Map 6: the last of them refilled for that robot (dl_worg), else
+        call dl_win             ;   DW_X/DW_Y. HL6's top class (tick 579 on the HB-F1XDJ): a late robot's two boxes over
+        pop af                  ;   48 x 48 became two items, the new box's refilled; dli_rf wrote the new window into
+        call rj_m6              ;   DW_X/DW_Y as it was built, so the old box, drawn first, took the new window's x from
+        ret z                   ;   the old window's content: a 28 x 32 patch of colour 0 left beside the robot
+        push hl
+        push iy
+        ld h,a
+        ld a,(DL_N)
+        or a
+        jr z,dwp3
+        ld l,a
+        ld iy,DL_IT
+dwp1:
+        ld a,(iy+6)
+        and 0Fh
+        xor 4
+        cp h                    ; (refilled, not a burst's, the robot's: bits 0-3 = 4 + k)
+        call z,dl_worg
+        push de
+        ld de,8
+        add iy,de
+        pop de
+        dec l
+        jr nz,dwp1
+dwp3:
+        pop iy
+        pop hl
+        ret
+dl_wset:                        ; (M6S2e, dls_rf) A = the item IY's robot: DE = its window's x, BC = its top; map 6: the
+        call dl_win             ;   item's own window (dl_worg), written to DW_X/DW_Y as its refill runs
+        call rj_m6
+        ret z                   ; (NZ: map 6)
+        call dl_worg
+        ld (hl),e
+        inc hl
+        ld (hl),d
+        push de
+        ld de,DW_Y-DW_X-1
+        add hl,de
+        ld (hl),c
+        inc hl
+        ld (hl),b
+        pop de
+        ret
+dl_worg:                        ; (M6S2e) IY -> a refilled item: DE = its window's map x, BC = its top (dli_rf's rule:
+        push hl                 ;   its top 48 lines above the line past its last, at least 0; its x its centre less 24,
+        ld l,(iy+4)             ;   at least 0, down to a multiple of 16); HL kept, A spent
+        ld h,(iy+5)
+        ld e,(iy+3)
+        ld d,0
+        add hl,de
+        ld de,-48
+        add hl,de
+        bit 7,h
+        jr z,dwo1
+        ld hl,0
+dwo1:
+        ld b,h
+        ld c,l
+        ld a,(iy+2)
+        srl a
+        ld e,a
+        ld d,0
+        ld l,(iy+0)
+        ld h,(iy+1)
+        add hl,de
+        ld de,-24
+        add hl,de
+        bit 7,h
+        jr z,dwo2
+        ld hl,0
+dwo2:
+        ld a,l
+        and 0F0h
+        ld e,a
+        ld d,h
+        pop hl
+        ret
+        endif
 dl_ptr:                         ; IY -> the item DL_I (A, DE spent)
         ld a,(DL_I)
 dl_pa:                          ; IY -> the item A
@@ -1435,7 +1526,11 @@ dls_rf:                         ; 0: the window from the tile cells (its flag), 
         jr nc,dls_nx
         ld a,(iy+6)
         and 3
+        if M6_ON
+        call dl_wset            ; (M6S2e) DE = its x, BC = its top (map 6: the item's own, written to DW_X/DW_Y now)
+        else
         call dl_win             ; DE = its x, BC = its top
+        endif
         ld a,(DL_A)
         ld l,a
         ld h,0
@@ -2029,7 +2124,7 @@ rjp_c:
         ret
         if M6_ON
 ; --- (M6b2b) map 6: the windows and the scratch at page 3's line RJ_VY6, the pictures at rb_sl6's places, the region at RG6
-rj_m6:                          ; Z on map 6 (maps 5-6 here: st_map's bit 1); every register kept
+rj_m6:                          ; NZ on map 6, Z on map 5 (maps 5-6 here: st_map's bit 1); every register kept
         push hl
         ld hl,st_map
         bit 1,(hl)
