@@ -139,8 +139,10 @@ for one meter reading a day to recalibrate.
    - **BM3g fixed** the sprite table's 32-row cut (shared code, merged). Faults 2 (a PV bullet under the V9938's new
      column) and 3 (a solid's lag in x_ff_job's dry pass) are shared faults that RBV 0 has too: fix them in FIX2/FIX3
      with the full gate. They no longer block the robots.
-   - **Then:** BM3h (RBV 1 with BM3g brief's step 4 checks), INT13 (a new gate reference; map 1's 317 ms gap), and a
-     test build.
+   - **FIX23** fixed both (merged). **BM3h switched the robots ON (RBV 1 by default, 2026-11-25)**: exact on three
+     machines in m5j and b5x.
+   - **Then:** INT13 (a new gate reference; map 1's 317 ms gap; map 5's 467 ms set-up gap; map 4's trram), and a test
+     build.
    - See FULL_PORT_PLAN's F10f entries.
 3. **M6a5,** then map 6's other types (M6b), behind M6_ON until map 6 is whole.
 4. **LOOK1:** the side shot is done (variant A, SHOT2). The thugs: THUG1 made the converter and previews at 100 % (branch
