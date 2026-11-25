@@ -189,7 +189,7 @@ look67: look67robots look67props look67ending look67scenery
 # colour of its own in the light's cell.
 # Map 2's scenery pieces (the rubble and the railings, $0A and $0B: F5's b5) are drawn into its tiles, their opaque
 # pixels written to .pieces (tools/levelprops.py), where msx/pieces.asm masks the sprites.
-M27_CAR = $(filter 2 3 4 5,$(STAGE))
+M27_CAR = $(filter 2 3 4 5 6,$(STAGE))
 m27level: level
 	@mkdir -p $(M27)
 	$(if $(M27_CAR),$(VPYTHON) -I tools/levelprops.py "$(SET)" $(IMG)/maincpu.bin $(LEVEL_DUMP)/frame_pal.bin \
