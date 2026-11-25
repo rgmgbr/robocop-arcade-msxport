@@ -169,8 +169,14 @@ for one meter reading a day to recalibrate.
      cage's RAM must move.
 4. **LOOK1:** the side shot is done (variant A, SHOT2). The thugs: THUG1 made the converter and previews at 100 % (branch
    thug1, not merged). The user's answer (2026-11-24): the colours as near the arcade's as possible (no forced 211),
-   never losing a colour. **THUG2** (brief build/archive/m2/look/BRIEF_thug2.md) runs right after BM3g: the colours, the
-   engine at 100 %, the lab, THUG100 1.
+   never losing a colour. THUG2-THUG4p: the colours, the flash giving way, the previews (branch thug2, cebc9d5).
+   - **The user's answers (2026-11-25):**
+     - RoboCop's punch beside $09: (a), one layer only on the meeting lines during the punch, hidden by the hit's
+       flash. $0F and $29: (c).
+     - No raw 210: only the size goes to 100 %.
+     - The laser's colour on map 6: A (the palette as it is).
+   - **THUG5** (brief build/archive/m2/look/BRIEF_thug5.md) runs after M6b2. It brings the rules into the engine, the
+     type lab, THUG100 1 in the product, the full gate and m6check's new references.
    - The TIME word: the user asked what the matter was. It was explained: in the arcade TIME is at the top and the bar
      at the bottom; our strip has both, so from max 56 the word gives way and the digits stay. Kept as UX1b built it.
    - The user cannot test now and ordered "nao pare o port nunca": never pause the port; one step after another.

@@ -8509,3 +8509,9 @@ The report is build/archive/m2/f10/bm3f.md. No code changed. RBV stays 0.
     scripts in build/fix24, build/fix24b and build/fix24c.
 - **Spend:** about 2.8 W (76 calls). The FIX24 thread took 8.8 W in all.
 - **Next, M6b2:** map 6's dome robots, with the VDP measured first.
+
+**The user's answers, 2026-11-25:**
+- the laser's colour on map 6: A (the palette as it is);
+- RoboCop's punch beside $09: (a), and (c) for $0F and $29;
+- no raw 210: "ajustar so o tamanho dos capangas para 100%".
+THUG5 (build/archive/m2/look/BRIEF_thug5.md) runs after M6b2. It takes the three thugs at 100 % to the product.
