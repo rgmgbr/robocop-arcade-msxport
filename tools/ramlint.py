@@ -95,6 +95,9 @@ OWN_FILE = {
     "crane.asm": ((3,), "boss"), "far25.asm": ((3,), "boss"), "far17.asm": ((3,), "play"),
     "lift_far.asm": ((4, 6, 7), "play"), "liftvdp.asm": ((4, 6, 7), "play"),
 }
+# (M6b2b) With M6_ON 1 the dome robots walk map 6 too (msx/far6.asm ty_m6): their walk's names (these files' and BU_*,
+# the bursts') are maps 5 and 6's, in their M6_ON 1 homes (msx/equ.inc RBM_AT, RBM_B). --m6 lints that build.
+M6_ROBOTS = ("far23.asm", "rbjob.inc", "far27.asm")
 
 # RAM with no equate of its own: code run from RAM, the stack, page tables (start, end: expressions; maps)
 EXTRA = [
@@ -522,6 +525,13 @@ class Lint:
         return maps, phase
 
     def owner_own(self, d):
+        maps, phase = self.owner_own0(d)
+        if self.consts.get("M6_ON") and maps == {5} and phase == "play" and \
+                (d["file"] in M6_ROBOTS or re.fullmatch(r"BU_.*", d["name"])):
+            return {5, 6}, phase
+        return maps, phase
+
+    def owner_own0(self, d):
         for pat, maps, phase in OWN_NAME:
             if re.fullmatch(pat, d["name"]):
                 return set(maps), phase
@@ -658,9 +668,12 @@ def main(argv=None) -> int:
     ap.add_argument("-v", "--verbose", action="store_true")
     ap.add_argument("--dump", action="store_true", help="list every RAM name with its range, maps and phase")
     ap.add_argument("--known", default=str(ROOT / "tools" / "ramlint_known.txt"))
+    ap.add_argument("--m6", action="store_true", help="(M6b2b) lint the M6_ON 1 build (map 6 in the ROM)")
     ap.add_argument("--free", metavar="MAP:LEN", help="list the gaps of LEN bytes or more no name live on MAP takes")
     ap.add_argument("--write-known", action="store_true", help="write every overlap found to --known (a baseline)")
     a = ap.parse_args(argv)
+    if a.m6:
+        DEFS["M6_ON"] = 1
     bad, found, notes = 0, set(), {}
     for rbv in a.rbv or (0, 1):
         lt = Lint(Path(a.msx), rbv, Path(a.build), known=Path(a.known))

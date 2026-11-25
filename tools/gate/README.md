@@ -636,6 +636,11 @@ and prints one verdict table. openMSX is driven only through the MCP, so it has 
 - **Map 5's fighters by record.** Their FF block is masked, so m6check compares main's FS_* of each record with the
   slot the m6 build holds it in (FF_ST, FF_OWN), at every tick it is live, up to trram's parting; FF_MP/FF_SH (the
   picture's pace: the stream's ff_pic walks the records) are counted apart.
+- **Map 5's dome robots by block (M6S2d).** M6_ON 1 keeps their RAM at RBM_AT/RBM_B (M6b2b), inside C760h-C8FFh, where
+  main keeps it at LF_RAM to LF_RAM + 97 and MAPRAM + 73-127; the gate reads no far23 labels, so trram named main's RB_TK
+  "PMS+2" and failed map 5 at tick 2. mask_m6.txt masks main's copy on map 5, and m6check compares RB_BLK to RB_TK
+  (far23's labels of each build) by offset at every tick up to trram's parting. Its negative control (m6's block read one
+  byte off) fails all 234 ticks of e_n5.
 
 ## 2. What each verdict means
 

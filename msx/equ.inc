@@ -372,6 +372,7 @@ cg_load:   equ FAR_AT          ; msx/far21.asm's (FAR21_BANK, M6a2: map 6's), th
 cg_tick:   equ FAR_AT+3        ;   picture and blocks at the map's start (msx/pvload_far.asm lv_load), its tick and its
 cg_step:   equ FAR_AT+6        ;   job's steps (msx/liftvdp.asm lv_tick, lv_step: the first lift's look 1), the lifts'
 cg_trim:   equ FAR_AT+9        ;   boxes drawn against a row job (msx/vscroll_far.asm lv_trim: every map, C = the row)
+cg_vneed21: equ FAR_AT+12      ;   (M6b2c) NZ while a row job runs or the view's rows are not all drawn (msx/rbjob.inc dl_build)
 mb19:      equ FAR_AT+21       ;   (F5x, msx/mcell_far.asm) a solid's cell under the mover's box drawn: sd_meet's last test
 mc19:      equ FAR_AT+24       ;   (msx/far10.asm) and its commands (msx/solids.asm sdf_free)
 sd_init19: equ FAR_AT+27       ;   (F5x3, msx/sdinit_far.asm) maps 2-7's solids at the map's start (FAR6's until F5x3)
@@ -393,6 +394,7 @@ rf_hand23: equ FAR_AT+39       ;   (F10f4c, RBV 1) map 5's fight: the slab job s
 rf_load23: equ FAR_AT+42       ;   (F10f4c, RBV 1) the dome robots' pictures into their homes (msx/rbf23.inc)
 rf_dfix23: equ FAR_AT+45       ;   (RD5c, RBV 1) item D's boxes repaired in every union of $2D's job (msx/rbf23.inc)
 rb_init23: equ FAR_AT+48       ;   (M6b3b, RBV 1 and M6_ON 1) map 5's dome robots' blocks free (msx/far28.asm x_ff_init)
+rb_lend23: equ FAR_AT+51       ;   (M6b2c, RBV 1 and M6_ON 1) map 6: Z when the robots' list lent the channel to a cage's job
 ff_init28: equ FAR_AT          ; msx/far28.asm's (FAR28_BANK, M6b3b, M6_ON 1 only: the Makefile adds the bank then): the fixed
 ff_tick28: equ FAR_AT+3        ;   fighters and every map's tables, FAR23's entries at the same offsets (msx/fighters.inc)
 pj_fire28: equ FAR_AT+6
@@ -412,18 +414,43 @@ bf_uni27:  equ FAR_AT+33       ;   and msx/b5rob.inc): the job's poses, the unio
 bf_draw27: equ FAR_AT+36       ;   job's, the hand-over
 bf_flip27: equ FAR_AT+39
 bf_hand27: equ FAR_AT+42
+RBM_AT:    equ 0C83Fh          ; (M6b2b, M6_ON 1) the dome robots' RAM on maps 5-6, out of map 6's lifts (LF_RAM) and row
+                               ;   table: msx/far23.asm RB_BLK, RB_ON, RB_TK, then msx/rbjob.inc RJR (C83Fh-C8BEh), before
+                               ;   RB_SAV (C8C0h-C8E8h); C760h-C8FFh, maps 2-7's free bytes after the fighters' stream
+RJ_VY6:    equ 864             ; (M6b2b) map 6: the robots' windows and scratch, page 3's lines 864-911 (DW_VY's 720 on map 5)
+BU_VY6:    equ 768             ; (M6b2b) map 6: the bursts' strip, page 3's lines 768-799, x 0-127 (BU_VY's 688 on map 5)
+RG6:       equ 0CB44h          ; (M6b2b, map 6) the dome robots' region (x word, page line, width, lines, then 1: any), LVD + 0-4
+                               ;   and LV_ANY's on map 5 (LVD is map 6's first cage block); +6: an item's box (x word, line,
+                               ;   width, lines)
+RB_PQ:     equ RG6+11          ; (M6b2b, map 6) the dome robots' records waiting for the live cap (one): the count, then
+RB_PQN:    equ 6               ;   RB_PQN records, the oldest first
+RBM_B:     equ 0C8E9h          ; (M6b2b, M6_ON 1) msx/rbjob.inc RJB, then BU_P and BU_H (C8E9h-C8FFh), after RB_SAV
+        if M6_ON
+BU_P:      equ RBM_B+15        ; (M6b2b) after RJB
+        else
 BU_P:      equ MAPRAM+118      ; (BM3b, RBV 1, map 5's walk) 4: burst k's poses: the low nibble drawn (0 none, 2-7), the
                                ; high one wanted by the list (after msx/rbjob.inc's RJR, before FF_RAM: its guard)
+        endif
 BU_H:      equ BU_P+4          ; 4: the page's first map column held when burst k was put in the list
+        if M6_ON
+BU_U:      equ RBM_AT+103      ; (msx/rbjob.inc SBU) the union; the steps' temporaries (M6b2b: RJR + 20)
+BU_T:      equ RBM_AT+111      ; (msx/rbjob.inc SBT) more temporaries (M6b2b: RJR + 28)
+        else
 BU_U:      equ MAPRAM+93       ; (msx/rbjob.inc SBU) the union; the steps' temporaries
 BU_T:      equ MAPRAM+101      ; (msx/rbjob.inc SBT) more temporaries; +2 and +4 dl_load's window (its top, its x)
+        endif
         if M6_ON
-BU_DL:     equ 0C8C0h          ; (msx/rbjob.inc DL: msx/far23.asm RB_SAV, M6b3's place) the list: +0 its items, +3 DL_A, +4 DL_B, +5 DL_M, +7 its items
+BU_DL:     equ RB_PQ+1+RB_PQN  ; (msx/rbjob.inc DL: M6S2b's place after RB_PQ, CB56h) the list: +0 its items, +3 DL_A, +4 DL_B, +5 DL_M, +7 its items
         else
 BU_DL:     equ MAPRAM+32       ; (msx/rbjob.inc DL) the list: +0 its items, +3 DL_A, +4 DL_B, +5 DL_M, +7 its items
         endif
+        if M6_ON
+BU_LD:     equ RBM_B+13        ; (msx/rbjob.inc RJ_T0) 1: the strip in VRAM (M6b2b: RJB + 13)
+BU_OFF:    equ RBM_B+12        ; (msx/rbjob.inc RJ_OFF) (M6b2b: RJB + 12)
+        else
 BU_LD:     equ MAPRAM+0100h+96 ; (msx/rbjob.inc RJ_T0) 1: the strip in VRAM
 BU_OFF:    equ MAPRAM+0100h+95 ; (msx/rbjob.inc RJ_OFF)
+        endif
 BU_RN:     equ 2               ; (msx/far23.asm RB_N)
 BU_VY:     equ 688             ; the bursts' strip: the tile cache's rows 11-12, x 0-127 (held from the first robot)
 BU_S0:     equ 11*16           ; its first slot

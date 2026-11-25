@@ -91,6 +91,7 @@ m27taker: m27pal
 m27robot: m27pal
 	$(VPYTHON) -I tools/msxrobot.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/stagepal5/frame_pal.bin $(BUILD)/mame/stagepal5/frame_palx.bin $(M27)/stage5.pal $(M27) 5
 	$(VPYTHON) -I tools/msxrobotf.py $(M27)/robot5.npz $(M27)/robot5f.bin
+	$(PYTHON) -I tools/robot6homes.py $(M27)/robot5.bin $(M27)/robot5_pcs.inc $(M27)/robot5_homes6.inc
 # (BM3) The dome robots' bomb as the look (C) (tools/msxbomb.py): bomb5.bin (the blob BMB: the ball's two OR sprites, the
 # burst's six pictures at 2/3 for the VDP), .inc, .npz, .png under map 5's colours; the ROM takes BMB with RBV=1 only
 m27bomb: m27pal
@@ -271,6 +272,12 @@ LAB ?=
 # Exported: tools/mkrom.py reads it from the environment.
 RBV ?= 1
 export RBV
+# (M6b2d) Map 6's dome robots live at once (msx/far23.asm rb_room; the others wait in RB_PQ): 1 or 2 (RB_N's blocks);
+# all 16 of the climb's records appear from 4 on (m6s1.md), which needs RB_N 4 on map 6 (m6b2d.md). Exported: tools/mkrom.py
+# reads it from the environment (tools/labrom.sh: set it in labrom's environment, RB_CAP=1 tools/labrom.sh ...).
+# The user chose 1 (2026-11-25, M6b2e): one live robot at a time on map 6.
+RB_CAP ?= 1
+export RB_CAP
 # The maps that show maps 2-7's set (tools/convsets.py BUILT; docs/FULL_PORT_PLAN.md 3.1: map by map), a
 # comma list: their scenery from build/conv/m27 under their own palette (`make m27level STAGE=N`), RoboCop's
 # delta, the gunman's atlases, the explosion, the grenade and the bike's colours (`make m27`: tools/mkrom.py
@@ -763,7 +770,7 @@ banklint:
 # (BM3e) The RAM map's overlaps (tools/ramlint.py): no two names share a byte while both can be live on a map (map 5's
 # work met four: RD5b, BM1b, F10f4b, BM3d); tests/test_ramlint.py runs it too, with BM3d's rf_xb as its negative control
 ramlint:
-	$(PYTHON) -I tools/ramlint.py
+	$(PYTHON) -I tools/ramlint.py $(if $(filter 1,$(M6_ON)),--m6)
 
 test: banklint ramlint
 	$(PYTHON) -I -m unittest discover -s tests -v
