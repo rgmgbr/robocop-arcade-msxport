@@ -175,6 +175,10 @@ bkt_job:
         ld a,(ed_job)
         or a
         ret nz
+        ld hl,st_edh            ; (FIX23) a solid's cell held by the last job's union (msx/far10.asm sd_meet): this
+        or (hl)                 ; tick's job waits, the cell drawn first under the picture drawn (sd_mo); a tick at
+        ld (hl),0               ; most each time (map 2's p_m2: a turret's cell waited 59 ticks, a job of the
+        ret nz                  ; taker's under way at each of its 115 tries)
         call bk_union           ; NZ: too far from the old one: that one off first
         jr nz,bkt_off
         ld hl,(bk_ux)           ; (b4h: the flying drum's picture or job where its union is: it waits, the
