@@ -8593,3 +8593,25 @@ THUG5 (build/archive/m2/look/BRIEF_thug5.md) runs after M6b2. It takes the three
   - the gate against main's own run;
   - m6check from a clean worktree;
   - THUG100 on.
+
+### THUG5e: main's map 4 arrest hangs in the real flow (2026-11-25, stopped at step 1 by its rule)
+- **The hang (V, main's a1 da5dfa22, the real way):** maps 1-2 and the bonus cleared, the boss beaten, b4_life not
+  forced.
+  - Expert: 6.7 s a tick, then a hang for good in AR 5 or AR 6, in the talk box's vdp_wait.
+  - Turbo R: RoboCop never walks to $29.
+- **The cause (V):** E2FDh has two owners: RJ_CH (equ.inc:443, RD3b's robots' list channel) and ar_joy (ram.inc:641,
+  F7h4).
+  - rb_drain runs before every picture on every map, takes the arrest's 84h/88h as a list, and hands ed_job a bogus
+    job.
+  - It came with RBV 1 (BM3h). test128 was built with RBV 0 (f2f8991: its call is under `if RBV`), so the user's ROM is
+    clean.
+  - ramlint missed it: a verifier fault.
+- With THUG100 0, the arrest's sprlines on the hanging build: Expert FAIL (31 of 39 dumps, up to 14 a line), turbo R
+  PASS.
+- **Spend:** about 1.3 W (58 calls).
+- **Next, FIX25,** before the thugs:
+  - ramlint learns fixed-address names and every-map paths;
+  - the overlap is fixed;
+  - the arrest is checked on three machines, with its sprites;
+  - the full gate and m6check's new references.
+  Then THUG5e's steps 2-5.
