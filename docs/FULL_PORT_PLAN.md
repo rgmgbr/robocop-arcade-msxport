@@ -8190,3 +8190,22 @@ The report is build/archive/m2/f10/bm3f.md. No code changed. RBV stays 0.
 - **Spend:** THUG4p and FIX23 together about 4 W (132 calls).
 - **Next, BM3h:** force fault 2's case; the map 5 run past 97 s; RBV 1 with every check; ramlint's three items.
 
+### BM3h: the dome robots ON in the product (RBV 1), 2026-11-25 (merged)
+- **x_pv_col forced (V):** lab build h1s holds a bullet half inside the V9938's new column: 77 repairs at 78 column
+  ends; on the Expert 52 of 52 dumps exact, sprlines PASS. Without x_pv_col, 48 of 52 (6 px of the bullet missing).
+- **97 s (V):** not a hang. Map 5's pictures go on to 112 s. FIX23's run stopped inside a 467 ms gap between pictures
+  (96.75-97.22 s, with a 237 ms tick) at the fight's set-up; cause not traced (the profiling hook recorded nothing).
+  For INT13 or the speed stage.
+- **Scores with RBV 1 (V):** m5j 208/208 and b5x 161/161 on the Expert, the HB-F1XDJ and the turbo R (cheat build);
+  sprlines PASS; bomb1c 0 faults with its new --solids (a bomb bursts on map 5's crate at x 1712: the arcade's
+  ground_probe answers inside a solid, tools/ground.py's REA notes); make test (banklint 0, ramlint 0 new); fresh boots
+  on the Expert and the C-BIOS MSX2+ exact; trram maps 1-3 PASS or PARTED at known gates, map 5 differs as expected,
+  map 4 not in the record set (INT13). make rom and make test rerun by the main thread on the head: pass, fixed code
+  16091.
+- **Pace with the robots (ticks a second, walk/fight):** Expert 8.3/9.8, HB-F1XDJ 9.5/11.5, turbo R 28.5/28.8 (the cost
+  table above).
+- **Spend:** about 3 W (92 calls).
+- **Not done:** ramlint's three items.
+- **Next, INT13:** a new gate reference for main as it is now (robots on, FIX23, BM3g), map 4's trram, map 1's 317 ms
+  gap and map 5's 467 ms set-up gap looked at; then M6a5 (map 6).
+
