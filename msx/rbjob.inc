@@ -80,7 +80,7 @@ RJ_SC:     equ 11
         if (RJB < RB_TK+1) | (RJB_END > LVD)
         error "msx/rbjob.inc: the robots' job's RAM meets RB_TK or LVD"
         endif
-        if (RJ_AH < FF_AGE+EB_N) | (RJ_AH+16 > LF_RAM)
+        if (RJ_AH < FF_LOX+2+EB_N*(1-M6_ON)) | (RJ_AH+16 > LF_RAM)
         error "msx/rbjob.inc: the robots' counters meet FF_AGE or LF_RAM"
         endif
         if (RJ_WT < RJ_AH+16) | (RJ_SU != RJ_WT+1) | (RJ_SU >= LF_RAM)
