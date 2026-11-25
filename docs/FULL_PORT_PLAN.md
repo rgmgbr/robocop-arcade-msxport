@@ -8204,7 +8204,7 @@ The report is build/archive/m2/f10/bm3f.md. No code changed. RBV stays 0.
   16091.
 - **Pace with the robots (ticks a second, walk/fight):** Expert 8.3/9.8, HB-F1XDJ 9.5/11.5, turbo R 28.5/28.8 (the cost
   table above).
-- **Spend:** about 3 W (92 calls).
+- **Spend:** about 2 W (89 calls).
 - **Not done:** ramlint's three items.
 - **Next, INT13:** a new gate reference for main as it is now (robots on, FIX23, BM3g), map 4's trram, map 1's 317 ms
   gap and map 5's 467 ms set-up gap looked at; then M6a5 (map 6).
