@@ -146,7 +146,13 @@ for one meter reading a day to recalibrate.
    - See FULL_PORT_PLAN's F10f entries.
 3. **Map 6 is on main behind M6_ON** (0 in the product; merge 56de8c4). It brings the robots' own sets (M6a5) and the
    lifts table fix (M6a5b). With M6_ON 0 the product is the previous main's ROM byte for byte.
-   - **M6a6** (running): the cages to target. Then map 6's other types (M6b), behind M6_ON until map 6 is whole.
+   - **M6a6** merged (7e17235): the cages' band job, exact; the lag targets are still open. M6a6b's rider lab is not
+     to be merged.
+   - **Next:**
+     - M6b1 (running): $1F/$17 (40 against FF_MAX 13), $11 and $18.
+     - M6b2: the dome robots ($1C) on map 6.
+     - Then the cages' redesign, with a measured design step first. Then M6c (the robots' fight) and M6d (the
+       audit, a test build).
    - Map 7 must stay under 492 tiles while the cage's CG_* sits in tc_slot 492-511 (ramlint's ALLOW), or the
      cage's RAM must move.
 4. **LOOK1:** the side shot is done (variant A, SHOT2). The thugs: THUG1 made the converter and previews at 100 % (branch
