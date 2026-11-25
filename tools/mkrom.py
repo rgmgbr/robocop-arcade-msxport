@@ -580,11 +580,11 @@ def main(argv: list[str]) -> int:
         return 2                                # at a time (the up-high slot)
     if m5cap != 2:
         print(f"M5_CAP {m5cap}: map 5's troopers {'none' if m5cap == 0 else 'one at a time'} (a lab build)", file=sys.stderr)
-    rbcap = int(os.environ.get("RB_CAP", "2"))  # (M6b2d) map 6's dome robots live at once (msx/far23.asm rb_room); the
+    rbcap = int(os.environ.get("RB_CAP", "1"))  # (M6b2d) map 6's dome robots live at once (msx/far23.asm rb_room); the
     if rbcap not in (1, 2):                     # others wait in RB_PQ. Up to RB_N's 2 blocks: a cap of 4 (all 16 of the
         print("RB_CAP must be 1 or 2 (4 needs RB_N 4 on map 6: m6b2d.md)", file=sys.stderr)  # climb's appear) needs
         return 2                                # RB_N 4 and room for it (m6b2d.md); the user chooses the cap
-    if rbcap != 2:
+    if rbcap != 1:
         print(f"RB_CAP {rbcap}: map 6's dome robots {rbcap} at a time (a lab build)", file=sys.stderr)
     rbv = int(os.environ.get("RBV", "1"))       # (F10f2) map 5's dome robots $1C (msx/far23.asm x_o1c): 1 the
     if rbv not in (0, 1):                       # product's since BM3h (the Makefile's RBV ?= 1); 0 a lab build without them
