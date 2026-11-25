@@ -8765,3 +8765,18 @@ THUG5 (build/archive/m2/look/BRIEF_thug5.md) runs after M6b2. It takes the three
   - **M6S2a** designs the VDP arbiter as one module against the code as it is: every map 6 job, its entry points,
     holds, waits, deadlines and what it may write over; E's rules as code; no Z80 busy-wait for lists.
   - **M6S2b** builds it.
+
+### M6S2a: map 6's VDP arbiter designed as one module (2026-11-25, no commit)
+- **The inventory's surprises (V):**
+  - three busy-waits remain: two rb_drains a tick (the list's RAM is RB_SAV), pv_job, and step 77's spins;
+  - the V9938's bands take the VDP at any poll;
+  - ed_job is every job's step variable.
+  The ride patch's writer is not named: every ring writer is guarded in the code. B0's probe will name it.
+- **arb6 (FAR21, under M6_ON):** 8 records ranked by kind. Today's step functions become generators, with ed_job
+  swapped per record. Split copies stay whole, and damaged boxes are redrawn before the flip. About 1.2 KB of code and
+  140 B of RAM.
+- **Expected at cap 1 (I, the model):** 619/619 on three machines, the robots 0 ticks late. The lab's 650/650 holds only
+  if B0/B4 show the box classes come from the module's own jobs. Pace about 9.5-9.8 / 10.1 / 23.0.
+- **The build plan:** B0-B6 (m6s2a.md §3).
+- **Spend:** about 1.5 W (40 calls).
+- **Next:** M6S2b (B0-B2, about 70 calls), then M6S2c (B3-B6).
