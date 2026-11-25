@@ -8324,3 +8324,24 @@ The report is build/archive/m2/f10/bm3f.md. No code changed. RBV stays 0.
   - M6b4: $18 in FAR20, with the palette's free entries;
   - M6b2: $1C on map 6, VDP measured first;
   - then the cages' redesign, M6c and M6d.
+
+### M6b3: map 6's RAM map and the fighters' stream (2026-11-25, branch m6b3 at e6e0951, not merged)
+- **Map 6's RAM map (V, assembled):**
+  - the stream at C080h and C760h-C7F3h, with 18 slots;
+  - RB_SAV and its list moved to C8C0h, out of the row table;
+  - 204 B free at C7F4h-C8BFh, and 154 B in tc_slot with the fighters' 338 tiles. Both are left for M6b2 (DBM_S2
+    stays free).
+  - ramlint now models the code overlays.
+  - x_vr_need left FAR2 for FAR21; FAR2 has 55 B free.
+- **The stream** is written in FAR23 (the arcade's walk, FF_SLOTS a parameter). Map 6's tables (1,321 B) do not fit
+  there (20 B left), so map 6 still has no fighters.
+- **Faults:**
+  - m6c's cheat chain stays on map 2 on both machines (M6b1's passed);
+  - same logic was not judged (no record traces);
+  - map 6's lab was not run.
+- **Spend:** about 3.0 W (93 calls).
+- **The main thread's calls:**
+  - the fighters get a far bank of their own, for the code and every map's tables, map 7's included;
+  - the map 6 checks become one committed command (tools/gate/m6check), with main's records kept in build/m6ref.
+    Each map 6 step had spent 20-30 calls rebuilding them.
+- **Next, M6b3b:** m6check, the chain's stop (bisected), the fighters' bank with map 6's 40 in.
