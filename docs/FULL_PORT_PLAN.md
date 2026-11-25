@@ -8896,3 +8896,15 @@ modo normal".** From now on every build uses Difficulty Normal, the arcade's fac
 Hard of 2026-11-14.
 - **TB130 (running, beside M6S2h):** DIFF ?= normal, then test130 with fresh boots and the cheat chain.
 - The gate's reference (ref_int13, recorded on Hard) and build/m6ref are remade once M6S2h is merged.
+
+### M6S2h: two more races closed; the HB-F1XDJ regressed (2026-11-25, branch m6s2h at 9375652, bundled, not merged)
+- **The causes (V):**
+  - Expert: the robots' copies erased the crates' explosion. dl_ob6 now waits for the explosion, and x_bmq16 for RG6.
+  - HB-F1XDJ: the laser's cells overwrote a burst. The bursts now join RG6 (bu_reg).
+- **checkframe at cap 1 (V):** Expert **650/650**, HB-F1XDJ 628/650 (down from 646, a new strip in dr188-209), turbo R
+  647/650. bomb1c shows 1 fault on each machine. m6check's lanes did not finish.
+- **Spend:** about 2.6 W (93 calls). Not merged, because the HB-F1XDJ went back.
+- **The user's report on test129 (2026-11-25):** on the MSX2 and the MSX2+, the window thug's fall is drawn while his
+  picture stays in the window, so he looks doubled. **FIX27 runs now**, before round 8's last misses (a product
+  fault). TB130 runs beside it.
+- **The user is away (asleep) until they say they are back:** no questions; test ROMs are sent as they land.
