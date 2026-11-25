@@ -32,6 +32,9 @@ gi_r:
         xor a                   ; the lifts (maps 2-7: msx/lift_far.asm)
         ld (lf_n),a
         ld (LV_ANY),a           ; (F7b) the lift's picture: none (outside MAPRAM: map 1 too)
+        if RBV
+        ld (RJ_CH),a            ; (RD3b) no robots' list waiting (msx/equ.inc: a fixed byte)
+        endif
         ld a,(st_one)
         or a
         call z,x_lift_init
@@ -438,8 +441,9 @@ robo_init:                      ; (init, once) his starting values: init has zer
         ld (rx),hl
         ld hl,(st_ry0)
         ld (ry),hl
-        ld a,ENERGY
-        ld (r_energy),a
+                               ; (UX1b2) the energy and its maximum: set by restart's clear (msx/far2.asm
+                               ; x_rs_clr: a new game's ENERGY, else carried from the last round; msx/far15.asm
+                               ; for F13b's mode 4)
         ld a,0FFh
         if TAGSPR
         ld (tag_e),a            ; (a test build's tag shows it at the first tick)

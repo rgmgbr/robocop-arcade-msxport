@@ -1369,6 +1369,12 @@ x_ed_feed:                      ; the next command: the one job's (ed_job: in it
         ld a,(ed_job)           ; few short commands) first, else its picture's (ex_job; test70: one job
         or a                    ; for both, a grenade's every tick kept its picture waiting; by turns a
         jr nz,xfd_o             ; command each, its long ones held the grenade's still for 5 ticks).
+        if RBV
+        ld a,(RJ_CH)            ; (RD3b) the robots' list waiting for the channel takes it once free (msx/rbjob.inc
+        ld (ed_job),a           ; dl_build; RJ_CH is 0 on every other map)
+        or a
+        jr nz,xfd_o
+        endif
         ld a,(ex_job)           ; Its picture's VRAM is page 2's and the free page's, a grenade's page 3's
         jr zxf0                 ; lines 928 on
 xfd_o:

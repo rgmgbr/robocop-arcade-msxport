@@ -89,12 +89,32 @@ Hard; class 2 + half on Hardest"; the numbers below were already right). Given a
 
 **$1C, the dome robot** (obj_1c $12400, robot_states $12446, bomb_tick $12886; V)
 - Walks 2 px a tick, stops, opens (poses 2-8 every 3 ticks), fires two type-4 bombs (right, then left; $14); a bomb
-  bursts on the ground or on him (loss 1; $25, walk1's explosion sound by explosion_spawn; the $0E cells I: not re-checked by verification). Touch: him -1, it -1, knock-back 16. Never mirrored.
+  bursts on the ground or on him (loss 3: walk1's three hits took him from 40 to 37 each, on the hit tick, V, BM1; 1 until BM1b; $25, walk1's explosion sound by explosion_spawn; the $0E cells I: not re-checked by verification). Touch: him -1, it -1, knock-back 16. Never mirrored.
 - Energy 8, class 1 (4/8/12/16); 500 points. walk1: both alive into the boss fight, one killed; 22 bombs, 19 of
   them after the boss came.
 - Frames: poses 0-8 32 x 32 (palette 13, 7-10 colours a 16-px column a line), 9-12 the flame 32 x 48 (palette 4).
 - MSX: sprites would need 6-8 a line on his lines: a VDP mover (F5_DESIGN 6.2); the bomb as gren.asm's grenade, its
   burst the boom. Cost: 1.0 bank, 1.4 KB, a mover home (6.3: map 5 shares map 1's one-page layout).
+- (F10f, V: REA and tools/robot1c.py on walk1's objects, 2148 of 2164 robot ticks exact; 14 others are wall
+  stops, one the first walking tick, one the death) One bomb an opening: robot_walk's stop sets +$40 1, so a stop opens twice (open, bomb, flame, close), the first
+  bomb right ($12614[1] 0), the second left ($12614[0] 4). robot_random: +$3C = $774B mod ((+$3C x $403) mod $774B),
+  every tick but dying; after a stop the walk's budget +$3E is its low 7 bits (at least 16) and the facing its bit 2.
+  **Frames 9-12** are the flame of the bomb's launch: robot_flame shows +$1F 9, 10, 11, 12 for 1, 2, 2 and 2 ticks over
+  the open dome (pose 8), drawn after the body by draw_1c (32 x 48, anchors -16, -48: 16 px above the body's top).
+  Its boxes are the thugs' ($D334[$1C] = $D3E8, $CCD0[$1C] = $CD84), its death script one explosion ($4FB8[$1C] =
+  $510C: F2,1 FF). walk1: the left robot lives ticks 556-1875 at x 1547-1685 (16 openings), the right one 576-1421 at
+  x 1727-1909 (10; killed at 1420); both alive for 846 ticks, 88-310 px apart (never overlapping).
+- (RD4, V: REA bomb_tick $12886, bomb_fly $1293A, bomb_explode $129EA, robot_bomb $12598) **The bomb, tick by tick.**
+  robot_bomb takes the first free one of the 30 projectile slots ($FF983C, $28 bytes; the count $FF983A; none free:
+  no bomb) and writes $12608's record: type 4, state 0, at (x, y - 24), +$1D bit 2 by +$40 ($12614). bomb_tick runs
+  the state (0 bomb_fly, 1 bomb_explode), then, while the slot lives, pose_emit, then: while +$1C bit 0 is clear, the
+  ground probe: ground -> +$1C bit 0, y - 24, state 1 (no test of him that tick); otherwise, unless +$1C bit 1,
+  proj_hit_robo: a hit -> +$1C bit 1, state 1 (a burst in the air keeps its y). A ground burst so tests him every tick
+  until one hit. bomb_fly: the first tick +$22 = 6.0 (8.8), the pose timer +$1E 2; each tick the move = +$22 x 240/256
+  rising (y - move), x 288/256 falling (y + move), +$22 = the move; falling from the tick whose move is under 1 px;
+  x +- 1.375; the pose 0/1 every 2 ticks; freed when x or y leaves camera + [0, 272) (both axes: $FF8F7C, $FF8F7E).
+  bomb_explode: its first call sound $25, pose 2, timer 4, counted down in the same call: pose 2 shows 3 ticks, poses
+  3-7 4 ticks each (23 ticks), freed at the 24th call (not drawn). The launch's sound is the robot's $14 (state 5).
 
 **The flamethrower** (+$1E 6; ARCADE_ANALYSIS 1559; V)
 - obj_01_fire fires one type-6 projectile: loss 10, $11, frames by age ($3893E[6]-$389AA). walk1: 13 type-6 shots, ticks

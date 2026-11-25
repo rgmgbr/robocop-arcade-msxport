@@ -451,9 +451,19 @@ lvu_r:                          ; HL = a map x, A = a width: DE = past its right
 
 ; --- its job (A = ed_job - 72, from df_step)
 lv_sb:
+        if RBV
+        cp RB_JOB-72            ; (F10f4: 104 on, map 5's dome robots: msx/rbjob.inc in FAR23)
+        jr nc,lv_rb
+        endif
         ld a,FAR17_BANK
         ld hl,sb_step17
         jp fx_far
+        if RBV
+lv_rb:
+        ld a,FAR23_BANK
+        ld hl,rb_step23
+        jp fx_far
+        endif
 lv_step:
         cp SB_JOB-72            ; (F8b: 96 on, map 3's slabs: msx/far17.asm)
         jr nc,lv_sb

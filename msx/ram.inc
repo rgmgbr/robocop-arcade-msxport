@@ -349,9 +349,10 @@ st_round:  equ st_map+1        ;   $FFB21D, round_table's index); msx/gameinit_f
 st_cols:   equ st_round+1      ;   to st_one a copy of the map's st_tab entry: its columns, a row's bytes
 st_cols2:  equ st_cols+1       ;   in MAPRAM (a word), the camera's last x (a word: columns x 16 - 256),
 st_cam_max: equ st_cols2+2     ;   the spawner's end (a word: 256 + 16 x columns), its tiles' first bank,
-st_xend:   equ st_cam_max+2    ;   a spare byte (0; the tiles' bank before E1: st_strips), its map's
-st_spare:  equ st_xend+2       ;   bank, its spawn list's bank and records, its tune (the MSX's number),
-st_mbank:  equ st_spare+1      ;   its time (minutes), nonzero for map 1 (its crates, its police car's
+st_xend:   equ st_cam_max+2    ;   st_edh (0 from the table; FIX23: 1 when a solid's cell waited on a VDP job's
+st_edh:    equ st_xend+2       ;   union, msx/far10.asm sd_meet, until msx/bikevdp.asm bkt_job's next job), its map's
+                               ;   bank, its spawn list's bank and records, its tune (the MSX's number),
+st_mbank:  equ st_edh+1      ;   its time (minutes), nonzero for map 1 (its crates, its police car's
                                ;   light, ED-209); since F5a's a5 (ST_LEN 17) its type bank (F5a's FAR6,
                                ;   0: none), its boss bank (0: none) and EN2's first bank (0: the
                                ;   enemies' pictures from ENE, stage 1's blob; docs/F5_DESIGN.md 1.3)
@@ -479,7 +480,13 @@ FF_COOL:   equ FF_K+1          ;   ticks to the spikes' next touch,
 FF_REC:    equ FF_COOL+1       ;   word: the fighter's record in ff_tab (msx/far23.asm, while its tick runs),
 FF_S:      equ FF_REC+2        ;   FF_MAX x FF_LEN: each fighter's logic (msx/far23.asm FS_*)
 FF_LEN:    equ 5
-        if (FF_S+FF_MAX*FF_LEN > MAPRAM+256) | ((FF_MP+2*FF_MAX-1)/256-FF_MP/256)
+FF_DIRTY:  equ FF_S+FF_MAX*FF_LEN ; (PACE2) not 0: an FS_FR written since ff_pic's last compare, or one waiting
+FF_LON:    equ FF_DIRTY+1      ;   (PACE2) x_ff_tick's leading dead fighters, skipped (msx/far23.asm),
+FF_LOR:    equ FF_LON+1        ;   word: the next one's record,
+FF_LOX:    equ FF_LOR+2        ;   word: its logic (FF_S + its index x FF_LEN)
+FF_AGE:    equ FF_LOX+2        ; (F10c) EB_N bytes: each bullet's age while it is a flame (type 6: task_17's +$20,
+                               ;   msx/far23.asm fa_tick; set 0 by x_pj_fire)
+        if (FF_AGE+EB_N > MAPRAM+256) | ((FF_MP+2*FF_MAX-1)/256-FF_MP/256)
         error "msx/ram.inc: the fixed fighters past the row table's tail, or FF_MP across a page"
         endif
 MG_WANT:   equ LVD+12          ; (F7t1h, map 4) the magnets' want this tick (msx/magvdp.asm mv_want1 sets it, x_mv_tick
@@ -506,7 +513,14 @@ h_score:   equ HUD+80          ;   4: the score,
 h_bon:     equ HUD+84          ;   the boss
 h_bhp:     equ HUD+85
 h_bstep:   equ HUD+86
+r_emax:    equ HUD+87          ; (UX1b) $FFB243: his energy's maximum, the POWER bar's length (hud_power $1FF2:
+                               ;   max / 8 cells; ENERGY, +20 a perfect bonus round, +8 pickup 4); kept with r_energy
+                               ;   into the next round by restart's clear (msx/far2.asm x_rs_clr, round_carry $3BF8);
+                               ;   0 (a new game): msx/gameinit_far.asm robo_init and msx/far9.asm bn_init fill both
 split_list: equ HUD+88         ; 24: the split's writes (8 register bytes, then the colours 8-15)
+        if (r_emax-h_bstep-1) | (split_list-r_emax-1)
+        error "msx/ram.inc: r_emax is not the free byte between h_bstep and split_list"
+        endif
 hc_hi:     equ HUD+112         ; hud_cell's A16-A14
 hn_blk:    equ HUD+113         ; 10: the values read this tick, in h_e's order (unchanged: no new row)
 wp_cur:    equ HUD+123         ; his weapon ($FFB247: 0, or 1 the crates' three-way shot)
@@ -653,9 +667,6 @@ clr_vt:    equ tc_slot+49      ;   EDO): its next event, the VBLs since the sile
 clr_vl:    equ tc_slot+51      ;   the last tick
 VN_XW:     equ tc_slot+64+2     ; (F5's b6, map 2's van: msx/van.asm VN, in the tile cache's RAM from its
 VN_PS:     equ tc_slot+64+200   ;   set-up on) its x (word); 2 bytes: sprite slot 0's, 1's crew (FFh a passenger, 1 a rider, 0 none)
-VF_DL:     equ tc_slot+64+210   ;   (b6v) VF_DN rectangles of the hidden page (page x, width, first line, lines) to copy
-VF_DN:     equ 8                ;   from the page shown before the van's flip (vf_hcopy, msx/van.asm vf3)
-vf_dn:     equ tc_slot+64+209   ;   the rectangles in VF_DL (VF_DN at most: the last one grows to hold more)
 VN_WO:     equ VN_PS+3          ;   (b6b) the street slot's passenger: the ticks left of its way out (msx/van.asm x_vb_run)
 AR_ST:     equ VN_PS+2          ; (F7h4) map 4's end, the arrest (msx/far12.asm), in the boss set's RAM (B4+202, 0 from
                                 ;   msx/boss4.asm b4_init): its state, 0 not begun (msx/boss4.asm hs_on: the clear's tick)
@@ -938,7 +949,14 @@ PC_T1:     equ PC_RP+2
 PC_T2:     equ PC_RP+4
 PC_T3:     equ PC_RP+6
 PC_T4:     equ PC_RP+8
-        if (H_BLK+SDO_DF+10 > MAPRAM+512) | (PAL_RAM+SDR_PC+PC_LEN > BITREV) | (H_BLK < LVD+22) | (SDO_ST < SL_LEN) | (PAL_RAM+SDR_RIX+96 > PAL_RAM)
+; (b6v) the page-flip sync's list (msx/pvdp.asm x_vf_hcopy; each scene's vf_sync: msx/van.asm, crane.asm, boss4.asm,
+; boss5.asm). RD5b: moved here from the tile cache's RAM (tc_slot + 273-305), where map 5's tile table (331 tiles) reached
+; it (RD5a: the fight's strip). Now in maps 2-7's overlay after the pieces' block, CBD0h-CBF0h before BITREV: no tile
+; table reaches it (tc_slot is D100h-D2FFh). Map 1 never writes it: only those scenes set vf_job and vf_on.
+vf_dn:     equ PAL_RAM+SDR_PC+PC_LEN ; the rectangles in VF_DL (VF_DN at most: the last one grows to hold more)
+VF_DL:     equ vf_dn+1          ; VF_DN rectangles of the hidden page (page x, width, first line, lines) to copy
+VF_DN:     equ 8                ;   from the page shown before the van's flip (vf_hcopy, msx/van.asm vf3)
+        if (H_BLK+SDO_DF+10 > MAPRAM+512) | (VF_DL+4*VF_DN > BITREV) | (H_BLK < LVD+22) | (SDO_ST < SL_LEN) | (PAL_RAM+SDR_RIX+96 > PAL_RAM)
         error "msx/ram.inc: the solids' state past C1FFh, or their tables past BITREV"
         endif
 ; (F13b) BEST PLAYERS, kept from power-on (msx/far15.asm): in the BIOS's KBUF (F41Fh-F55Ch, BASIC's crunch buffer; no
@@ -961,7 +979,7 @@ BT_END:    equ BT_RAM+172
 ; (HF1) the pieces' frame (msx/pieces.asm x_pc_mask, PF_LEN 115 bytes: PC_BUFP), KBUF's last 115 bytes: F8a2's frame of
 ; 115 bytes on the stack broke the 32 bytes' rule under STK_DEEP (b5c's 303 + 58 = 361). x_pc_mask runs once a picture
 ; from main's, never from an interrupt, and writes the frame before it reads it; maps 2-7's overlay (CBD0h-CBFFh before
-; BITREV) holds 48 bytes only. KBUF (BASIC's crunch buffer) is used by no BIOS routine the game calls (F13b above)
+; BITREV) holds 48 bytes only (since RD5b the sync's list's 33). KBUF (BASIC's crunch buffer) is used by no BIOS routine the game calls (F13b above)
 PC_FRM:    equ 0F55Dh-115
         if BT_END > PC_FRM
         error "msx/ram.inc: BEST PLAYERS past KBUF (PC_FRM)"
@@ -1039,4 +1057,27 @@ cr_jk:     equ cr_sh+4         ; the stack whose cells are being redrawn + 1 (0:
         endif
 HIDE_Y:    equ VIEW_Y+216      ; (maps 1 and 5's hide_y) a sprite wholly off the screen: display line y + 1 - R#23 = 217, under
                                ; the 212 lines (and 216 after the y 216 rule's move, still under them)
-
+; (BM1b) the dome robots' bombs' own slots (msx/far27.asm; RBV 1, map 5 only), DBM_N of DBM_LEN bytes (eb_tab's layout
+; +0-+11: msx/far27.asm's header), listed in FAR27's dbm_sl. BM1 had them in eb_tab, whose 6 slots the troopers' shots
+; share: 8 of 26 openings fired no bomb. The arcade's map 5 has up to 4 bombs at once (its 30 projectile slots never ran
+; out in walk1), so 4 slots never drop one there. Map 5's free places (no label in them; the clears and dbm_upd act on
+; map 5 only, and a slot lives only while its +0 is DBM_T, so another map's bytes there are never taken for a bomb):
+; - DBM_S0, DBM_S1: E4E0h-E4FFh, after eb_tab's EB_N slots, before bcnt;
+; - DBM_S2: D270h-D27Bh, the tile cache's slots of tiles 368-379 (map 5 has 331), from RF_A_END (msx/rbfight.inc:
+;   tc_slot + 368) to B5J (msx/boss5.asm: tc_slot + 384);
+; - DBM_S3: CBF2h-CBFDh, after the flip list (VF_DL, CBD1h-CBF0h), before BITREV.
+; Maps 6-7 (up to 8 robots) take their slots with their robots' RAM (still to be found): DBM_N is per map.
+DBM_N:     equ 4
+DBM_LEN:   equ 12
+DBM_S0:    equ eb_tab+EB_N*EB_LEN
+DBM_S1:    equ DBM_S0+16
+DBM_S2:    equ tc_slot+368
+DBM_S3:    equ VF_DL+4*VF_DN+1
+; (BM3) each bomb's ball as sprites (msx/bud_far.asm bb_place, RBV 1, map 5): DBM_SP + k its flags (eb_tab +13's bits: 0
+; on the sprite plane, 1 left out, 2 tier 2; 3 the flight's pose, 7 EC), DBM_SY + k its sprite's y: the +12-+15 of
+; DBM_S0 and DBM_S1, which their DBM_LEN bytes leave free
+DBM_SP:    equ DBM_S0+12
+DBM_SY:    equ DBM_S1+12
+        if (DBM_S1+DBM_LEN > bcnt) | (DBM_S2+DBM_LEN > tc_slot+384) | (DBM_S3+DBM_LEN > BITREV)
+        error "msx/ram.inc: the bombs' slots meet bcnt, B5J or BITREV"
+        endif

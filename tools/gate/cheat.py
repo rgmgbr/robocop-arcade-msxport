@@ -78,7 +78,9 @@ def check(path: str, energy: int, maps: list, bonus: list = BONUS) -> tuple:
         if r["tf"]:
             faults.append("%.2f: %d VRAM accesses too fast" % (r["t"], r["tf"]))
     played = [int(x.split()[1]) for _, x in notes if x.startswith("map ") and "in play" in x]
-    seen = sorted({rd for _, rd, m in seq if m == 255 and 1 <= rd <= 9})   # (map 255 also: round 0 at a restart, 10 the ending)
+    # (UX1b2) samples in play only (flow 0): a round's end sets the next round (msx/far2.asm fg_next) some ticks
+    # before the next map is loaded (msx/gameinit_far.asm), so a sample between them read round 4 with map 255
+    seen = sorted({r["round"] for r in rows if r["map"] == 255 and r["flow"] == 0 and 1 <= r["round"] <= 9})   # (map 255 also: round 0 at a restart, 10 the ending)
     if seen != bonus:
         faults.append("the bonus rounds seen were %s, not %s" % (seen, bonus))
     f5 = [t for t, x in notes if x.startswith("F5 down")]

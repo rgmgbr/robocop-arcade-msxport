@@ -151,6 +151,82 @@ FREE_LAYOUT: dict[int, dict[int, tuple]] = {
     },
 }
 
+# THUG1 (2026-11-24, the user's decisions on LOOK1): the chainsaw thug $09, the rifle sniper $0F (maps 3-6) and the man
+# arrested at map 4's end $29 at 100 % with the Makefile's THUG100=1 (75 % stays the default until THUG2: FREE_LAYOUT,
+# TYPE_PEN_AS and the band layouts), never losing a colour ("nao perder cor nunca"): RoboCop takes up to 5 sprites a line
+# (4 when his gun does not flash) and 8 fit a line; their lines can meet his 5-sprite lines on the same ground, in his
+# jumps and from ledges, so they take at most 3 sprites on every line (cap; a pair counts 2) and 12 a picture (nmax: the
+# street slot's pattern slots, msx/game.asm). tools/freelay.py search_full finds the layouts (--full), full_layouts
+# applies them. crop: the frames whose lines need 4 boxes of 16: their pixels in no box of the layout are left out (the
+# search keeps them few, freelay.UNC_COST a pixel; the value: the twin searched with it, or None), shown in the previews; twins: the frames the arcade draws alike, one layout a
+# pair; rows: the poses shown in a row (the search's coherence, and coherent_lines' walk from roots, within tol of a
+# line's own error); play: the frames in the order the game plays them (the previews); layouts: as FREE_LAYOUT's.
+TYPE_PEN_AS_FULL = {0x09: {11: {8: 13}}}    # $09 at 100 %: the suit's highlight 683800 as the dark rust 211 (the user)
+# $09 at 100 %: a coloured pen's (chroma >= 20: his rust suit, orange skin and gloves) distances to the greys (entries of
+# chroma < 10) times 4: at 3 sprites a line a box line mixing his suit with his grey arm took a grey (the walk's grey
+# torso: LOOK1, and THUG1's first search in every walk frame); such lines keep his suit's colour
+HUE_GUARD_FULL = {0x09: (20.0, 10.0, 4.0)}
+FREE_FULL: dict[int, dict] = {
+    0x09: dict(cap=3, nmax=12, crop={11: 12, 12: 11, 18: None},
+               twins=((1, 2), (3, 4), (5, 6), (7, 8), (9, 10), (11, 12), (13, 14)),
+               rows=((1, 2), (1, 3), (3, 4), (3, 5), (5, 6), (5, 7), (7, 8), (1, 7),        # the walk (LOOK1)
+                     (11, 12), (9, 12), (9, 10), (10, 11), (12, 14), (13, 14), (11, 13)),  # the attack
+               roots=(1, 11), tol=0.15, play=((1, 2, 3, 4, 5, 6, 7, 8), (11, 12, 9, 10, 14, 13), (15, 16, 17, 18, 19)),
+               layouts={     # tools/freelay.py --full (search_full: 2 seeds of 6000 steps, 2 rounds of the rows, coherence x3.0)
+                   1: ((3, -9, 0), (-7, -20, 0), (-13, -16, 0), (15, -37, 0), (-16, -36, 0), (-20, -4, 0), (-1, -36, 0), (23, -53, 0), (-4, -52, 1)),    # 10 sprites, 3 a line
+                   2: ((3, -9, 0), (-7, -20, 0), (-13, -16, 0), (15, -37, 0), (-16, -36, 0), (-20, -4, 0), (-1, -36, 0), (23, -53, 0), (-4, -52, 1)),    # 10 sprites, 3 a line
+                   3: ((23, -52, 0), (-22, -4, 0), (-6, -51, 1), (15, -36, 0), (-11, -19, 1), (-16, -35, 0), (-1, -35, 0), (-11, -3, 1)),    # 11 sprites, 3 a line
+                   4: ((23, -52, 0), (-22, -4, 0), (-6, -51, 1), (15, -36, 0), (-11, -19, 1), (-16, -35, 0), (-1, -35, 0), (-11, -3, 1)),    # 11 sprites, 3 a line
+                   5: ((-4, -53, 0), (23, -53, 1), (-17, -37, 0), (-1, -37, 0), (15, -37, 0), (-23, -21, 0), (-7, -21, 1), (-14, -5, 1), (4, -5, 0)),    # 12 sprites, 3 a line
+                   6: ((-4, -53, 0), (23, -53, 1), (-17, -37, 0), (-1, -37, 0), (15, -37, 0), (-23, -21, 0), (-7, -21, 1), (-14, -5, 1), (4, -5, 0)),    # 12 sprites, 3 a line
+                   7: ((-24, -20, 0), (-4, -52, 1), (23, -52, 0), (-16, -36, 0), (0, -36, 0), (16, -36, 0), (-9, -20, 1), (-8, -4, 1)),    # 11 sprites, 3 a line
+                   8: ((-24, -20, 0), (-4, -52, 1), (23, -52, 0), (-16, -36, 0), (0, -36, 0), (16, -36, 0), (-9, -20, 1), (-8, -4, 1)),    # 11 sprites, 3 a line
+                   9: ((-1, -58, 1), (-9, -31, 0), (2, -82, 1), (-12, -75, 0), (-13, -42, 1), (-4, -66, 0), (-16, -15, 0), (-7, -47, 0), (-4, -15, 0)),    # 12 sprites, 3 a line
+                   10: ((-1, -58, 1), (-9, -31, 0), (2, -82, 1), (-12, -75, 0), (-13, -42, 1), (-4, -66, 0), (-16, -15, 0), (-7, -47, 0), (-4, -15, 0)),    # 12 sprites, 3 a line
+                   11: ((11, -35, 0), (-12, -16, 0), (-6, -46, 1), (27, -30, 0), (-7, -30, 0), (-13, -12, 0), (2, -14, 0)),    # 8 sprites, 3 a line, 51 px left out
+                   12: ((11, -35, 0), (-12, -16, 0), (-6, -46, 1), (27, -30, 0), (-7, -30, 0), (-13, -12, 0), (2, -14, 0)),    # 8 sprites, 3 a line, 51 px left out
+                   13: ((-2, -47, 1), (-5, -31, 1), (11, -31, 0), (-11, -15, 0), (5, -15, 0), (21, -15, 0), (29, 1, 1)),    # 10 sprites, 3 a line
+                   14: ((-2, -47, 1), (-5, -31, 1), (11, -31, 0), (-11, -15, 0), (5, -15, 0), (21, -15, 0), (29, 1, 1)),    # 10 sprites, 3 a line
+                   15: ((3, -3, 1), (-12, -4, 0), (-1, -35, 1), (-17, -35, 0), (-5, -19, 1), (-15, -51, 1), (-2, -51, 0)),    # 11 sprites, 3 a line
+                   16: ((-27, -53, 1), (-11, -53, 0), (-30, -37, 0), (-14, -37, 1), (-21, -21, 0), (-5, -21, 1), (-6, -5, 1)),    # 11 sprites, 3 a line
+                   17: ((-42, -15, 0), (-31, -31, 1), (-46, -31, 0), (-10, -15, 0), (-26, -15, 0)),    # 6 sprites, 3 a line
+                   18: ((-56, -24, 0), (-19, -8, 0), (-51, -9, 0), (-35, -14, 0)),    # 4 sprites, 3 a line, 60 px left out
+                   19: ((-9, -42, 0), (-6, -74, 0), (-10, -26, 0), (-13, -58, 0), (3, -58, 1), (17, -90, 1), (-26, -26, 0), (10, -74, 1), (-13, -10, 0)),    # 12 sprites, 3 a line
+               }),
+    0x0F: dict(cap=3, nmax=12, crop={}, twins=(),      # the walk 1-4, the set-up 5, the aims 5-7 (msx/far10.asm)
+               rows=((1, 2), (2, 3), (3, 4), (1, 4), (1, 5), (5, 6), (6, 7)),
+               roots=(1,), tol=0.15, play=((5, 1, 2, 3, 4), (6, 7), (8, 9, 10, 11, 12)), layouts={     # tools/freelay.py --full (search_full: 2 seeds of 5000 steps, 2 rounds of the rows, coherence x3.0)
+                   1: ((-14, -11, 1), (23, -59, 0), (7, -59, 0), (-3, -27, 1), (3, -11, 0), (-16, -27, 0), (3, -43, 1), (-7, -59, 0), (-13, -43, 0)),    # 12 sprites, 3 a line
+                   2: ((-9, -60, 0), (7, -60, 0), (23, -60, 0), (-13, -44, 0), (3, -44, 1), (-19, -28, 0), (-3, -28, 1), (-24, -12, 0), (-8, -12, 1)),    # 12 sprites, 3 a line
+                   3: ((-11, -61, 1), (5, -61, 0), (-9, -45, 0), (7, -45, 0), (23, -45, 0), (-19, -29, 0), (-3, -29, 1), (-14, -13, 1), (4, -13, 0)),    # 12 sprites, 3 a line
+                   4: ((-13, -44, 0), (23, -60, 0), (7, -60, 0), (3, -44, 1), (-8, -60, 0), (-21, -12, 0), (-18, -28, 0), (-10, -12, 1), (-4, -28, 1)),    # 12 sprites, 3 a line
+                   5: ((-15, -11, 1), (23, -59, 0), (7, -59, 0), (-12, -27, 0), (3, -11, 0), (2, -27, 1), (3, -43, 1), (-7, -59, 0), (-13, -43, 0)),    # 12 sprites, 3 a line
+                   6: ((-13, -47, 0), (-1, -32, 0), (13, -32, 0), (-17, -31, 0), (-3, -16, 1), (-1, -64, 1), (0, -48, 1), (-12, -63, 0), (-12, -15, 0)),    # 12 sprites, 3 a line
+                   7: ((-16, -43, 0), (-7, -27, 1), (-7, -11, 1), (-21, -7, 0), (-8, -59, 1), (-5, -43, 1), (-13, -23, 0), (-6, -59, 0)),    # 12 sprites, 3 a line
+                   8: ((-1, -61, 1), (-3, -13, 1), (1, -45, 1), (-4, -29, 1), (-16, -13, 0), (-20, -29, 0), (-14, -45, 0)),    # 11 sprites, 3 a line
+                   9: ((-7, -18, 1), (-12, -50, 1), (-12, -34, 1), (2, -34, 0), (-23, -18, 0), (-7, -66, 1), (-5, -2, 1)),    # 12 sprites, 3 a line
+                   10: ((-25, -30, 0), (-21, -46, 1), (-5, -14, 1), (-23, -62, 1), (-9, -30, 1), (-16, -14, 0), (-8, -46, 0)),    # 11 sprites, 3 a line
+                   11: ((-3, -15, 0), (-25, -20, 0), (-15, -36, 0), (1, -36, 0), (-31, -31, 0), (-10, -20, 0)),    # 6 sprites, 3 a line
+                   12: ((-30, -26, 1), (-14, -26, 0), (-31, -10, 0), (-15, -10, 0), (1, -10, 0)),    # 6 sprites, 3 a line
+               }),
+    0x29: dict(cap=3, nmax=12, crop={}, twins=(),      # the walk 1-4, then 9 and the lift 10 (msx/far12.asm)
+               rows=((1, 2), (2, 3), (3, 4), (1, 4), (4, 9), (9, 10)),
+               roots=(1,), tol=0.15, play=((1, 2, 3, 4), (9, 10)), layouts={     # tools/freelay.py --full (search_full: 2 seeds of 5000 steps, 2 rounds of the rows, coherence x3.0)
+                   1: ((5, -7, 0), (1, -55, 1), (-16, -39, 0), (0, -39, 1), (-21, -23, 0), (-5, -23, 1), (-13, -7, 1), (-15, -55, 0)),    # 12 sprites, 3 a line
+                   2: ((-13, -62, 1), (-6, -14, 1), (2, -46, 1), (1, -62, 0), (-12, -46, 0), (-3, -30, 1), (-15, -14, 0), (-11, -30, 0)),    # 12 sprites, 3 a line
+                   3: ((-1, -40, 1), (0, -8, 0), (-5, -24, 1), (9, -56, 0), (-11, -40, 0), (-21, -24, 0), (-7, -56, 1), (-14, -8, 1)),    # 12 sprites, 3 a line
+                   4: ((-20, -28, 0), (-14, -44, 0), (1, -44, 1), (-7, -12, 1), (3, -60, 0), (-8, -28, 1), (-10, -60, 1), (-21, -12, 0)),    # 12 sprites, 3 a line
+                   5: ((-20, -28, 0), (-14, -44, 0), (1, -44, 1), (-7, -12, 1), (3, -60, 0), (-8, -28, 1), (-10, -60, 1), (-21, -12, 0)),    # 12 sprites, 3 a line
+                   6: ((-20, -28, 0), (-14, -44, 0), (1, -44, 1), (-7, -12, 1), (3, -60, 0), (-8, -28, 1), (-10, -60, 1), (-21, -12, 0)),    # 12 sprites, 3 a line
+                   7: ((-20, -28, 0), (-14, -44, 0), (1, -44, 1), (-7, -12, 1), (3, -60, 0), (-8, -28, 1), (-10, -60, 1), (-21, -12, 0)),    # 12 sprites, 3 a line
+                   8: ((-20, -28, 0), (-14, -44, 0), (1, -44, 1), (-7, -12, 1), (3, -60, 0), (-8, -28, 1), (-10, -60, 1), (-21, -12, 0)),    # 12 sprites, 3 a line
+                   9: ((-7, -18, 1), (-12, -50, 1), (-12, -34, 1), (2, -34, 0), (-23, -18, 0), (-7, -66, 1), (-5, -2, 1)),    # 12 sprites, 3 a line
+                   10: ((-25, -30, 0), (-21, -46, 1), (-5, -14, 1), (-23, -62, 1), (-9, -30, 1), (-16, -14, 0), (-8, -46, 0)),    # 11 sprites, 3 a line
+                   11: ((-20, -28, 0), (-14, -44, 0), (1, -44, 1), (-7, -12, 1), (3, -60, 0), (-8, -28, 1), (-10, -60, 1), (-21, -12, 0)),    # 12 sprites, 3 a line
+                   12: ((-20, -28, 0), (-14, -44, 0), (1, -44, 1), (-7, -12, 1), (3, -60, 0), (-8, -28, 1), (-10, -60, 1), (-21, -12, 0)),    # 12 sprites, 3 a line
+               }),
+}
+
 # RoboCop's shots and the enemies' bullets (tools/msxsprites.py SPR_SHOTS: one sprite each, one colour
 # a line chosen over the line's pixels), on top of palette 4's table, for these sprites only: the rim
 # 220000 counted as 211, the orange and the pale e6b07b and e6d0b0 as red, so that a line mixing the

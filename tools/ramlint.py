@@ -1,0 +1,589 @@
+#!/usr/bin/env python3
+"""The RAM overlap lint (BM3e, 2026-11-24): no two names of the RAM map share a byte while both can be live.
+
+Map 5's work met RAM overlaps four times, each found only by a failed run: the page-flip sync list on map 5's
+tile table (RD5b); the bomb slots zeroed by other code (BM1b); the job's RAM taken by other code (F10f4b); the
+bursts' unions rf_xb on bomb slot 2 (BM3d: both at tc_slot + 368, D270h). This lint finds that class in the source.
+
+What it reads:
+- every `name: equ expr` of the assembly units (msx/game.asm, ram2.asm, ramx.asm and the Makefile's far banks,
+  following their includes through their `if`/`else`/`endif`), evaluated as z80asm would, once with RBV 0 and
+  once with RBV 1 (FAR27 only then). The far banks see game.asm's names (main_labels.inc) under their own.
+  A name is RAM when its value lies in C000h-FFFFh and it is derived from a RAM base: an equate of a literal
+  address C000h-FFFFh in msx/equ.inc or msx/ram.inc (MAPRAM, VARS, ERAM, BITREV, ...).
+- each name's length: SIZE below; else its comment's leading length ("word", "2 bytes", "DBM_N x 4:",
+  "TC_TILES:"), or a range "XXXXh-YYYYh" in its first comment line that starts at its address; else the next
+  equate of its file when that one lies 1-64 bytes after it and comes from it or from the same base; else 1.
+- each name's maps and phase: OWN below (by name, by pattern, by file), else every map, phase "play".
+- the per-map tables (TABLES): tc_slot holds a byte a tile of the map (its tile count: build/conv, else TILES),
+  live while the map scrolls; MAPRAM holds map 1's map (MAP_COLS x 16 words) and maps 2-7's row tables (a word
+  a row), live all along the map.
+
+What it reports, per RBV (exit 1 when any is not in ALLOW):
+- two names whose bytes meet, both live on a common map in the same phase, unless one is a field of the other
+  (derived from it and inside it);
+- a name inside a per-map table's live part on a map where the name lives while the table does.
+ALLOW holds the overlaps read and found to be by design, each with its reason; -v lists them too.
+"""
+import argparse
+import re
+import sys
+import warnings
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+RAM_LO, RAM_HI = 0xC000, 0x10000
+MAPS = (1, 2, 3, 4, 5, 6, 7)
+# The defaults of the product build's rom.inc switches (tools/mkrom.py writes them); RBV is the lint's own.
+DEFS = {"LAB": 0, "CHEAT": 0, "INVULN": 0, "TAGSPR": 0, "MAGNETS": 0, "MG_SLIDE": 0, "M5_CAP": 0, "SO_TYPE": 0}
+# Each map's tile count when build/conv is not there (measured 2026-11-24; maps 6-7: the cache's whole TC_TILES)
+TILES = {1: 411, 2: 373, 3: 303, 4: 380, 5: 331, 6: 512, 7: 512}
+# Each map's rows (maps 2-7: MAPRAM's row table, a word a row) when build/conv is not there (None: unknown, the
+# lint then takes 64 rows)
+ROWS = {2: None, 3: 48, 4: 32, 5: None, 6: None, 7: None}
+
+# Lengths the comments do not give (expressions in the source's names)
+SIZE = {
+    "tc_slot": "TC_TILES", "tc_tile": "2*TC_SLOTS", "tc_ref": "TC_SLOTS",
+    "eb_tab": "EB_N*EB_LEN", "LF_RAM": "9*LF_LEN", "VF_DL": "4*VF_DN",
+    "DBM_S0": "DBM_LEN", "DBM_S1": "DBM_LEN", "DBM_S2": "DBM_LEN", "DBM_S3": "DBM_LEN",
+    "DBM_SP": "DBM_N", "DBM_SY": "DBM_N", "PMJ": "PRS-PMJ", "H_BLK": "SDO_DF+10", "LVD": "5",
+}
+
+# Where a name lives: (maps, phase). Phases: "play" (the map's walk and its fights: the default), "van" (map 2's van
+# scene, from its set-up on), "boss" (a boss set: map 3's crane, map 4's boss and its arrest), "clear" (the stage's
+# clear, after the play). Patterns match whole names; files give their equates' default.
+OWN_NAME = [
+    (r"VN_.*|vf_.*|VF_.*", (2,), "van"),
+    (r"AR_.*", (4,), "boss"),
+    (r"ST3.*|CL_.*", (3, 4), "play"),
+    (r"DBM_.*|BU_.*|BF_.*", (5,), "play"),
+    (r"LVD", (2, 3, 4, 5, 6, 7), "play"),          # LVD + 0-4: the VDP objects' shared box (msx/drum6.asm reads it)
+    (r"LF_RAM|lf_.*", (4, 6, 7), "play"),          # the lifts: map 4's one, map 6's 6, map 7's 7 (msx/ram.inc LVD)
+    (r"FF_.*", (5,), "play"),                      # the fighters (map 5's turrets and spikes: msx/far23.asm)
+    (r"r_gh", (4,), "play"),                       # "map 4 only" (msx/equ.inc)
+    (r"clr_.*", MAPS, "clear"),
+    (r"BP_.*", ("best",), "play"),                 # BEST PLAYERS (msx/far15.asm), in the map's RAM
+    (r"FR_.*|STY_.*|TXT_BUF", ("front",), "play"),  # the front and the story (msx/far2.asm), in the map's RAM
+]
+# A file's equates take the first owner its header (first three lines) names: a scene ("bonus round", "the ending",
+# "BEST PLAYERS": live only there), else "map N's" / "maps N-M" / "stage N's"; OWN_FILE overrides it.
+SCENES = (("the ending", "ending"), ("BEST PLAYERS", "best"), ("bonus round", "bonus"))
+OWN_FILE = {
+    "ed209.asm": (MAPS, "boss"), "ed25.asm": ((7,), "boss"), "far.asm": (MAPS, "play"),
+    "boss4.asm": ((4,), "boss"), "boss5.asm": ((5,), "play"), "b5rob.inc": ((5,), "play"),
+    "rbfight.inc": ((5,), "play"), "rbjob.inc": ((5,), "play"), "rbf23.inc": ((5,), "play"),
+    "far23.asm": ((5,), "play"), "far27.asm": ((5,), "play"), "van.asm": ((2,), "van"),
+    "crane.asm": ((3,), "boss"), "far25.asm": ((3,), "boss"), "far17.asm": ((3,), "play"),
+    "lift_far.asm": ((4, 6, 7), "play"), "liftvdp.asm": ((4, 6, 7), "play"),
+}
+
+# RAM with no equate of its own: code run from RAM, the stack, page tables (start, end: expressions; maps)
+EXTRA = [
+    ("isr8_code", "ISR8_AT", "ERAM", MAPS),                    # the R800's interrupt routine (msx/equ.inc ISR8_AT)
+    ("ram2_code", "RAM2_AT", "RAM2_END", MAPS),                # msx/ram2.asm
+    ("lvd_lift", "LVD+5", "LVD+12", (4, 6, 7)),      # LVD's lift part (msx/liftvdp.asm, msx/far10.asm LVD+5)
+    ("ldtab", "LDT_HI*256", "LDT_HI*256+256", (2, 3, 4, 5, 6, 7)),  # the line loader's mirror (gameinit_far.asm)
+    ("pcm_isr_code", "PCM_ISR", "PCM_ISR+PCM_ISR_MAX", MAPS),  # the effects' line interrupt routine
+    ("stack", "STK_TOP-STK_DEEP-32", "STK_TOP", MAPS),         # its deepest use and ram.inc's 32 bytes' margin
+]
+
+# The overlaps read and found to be by design: {frozenset of the two names (or name and table)}: reason
+ALLOW = {
+    frozenset(("BF_X", "DW_X")): "map 5: the fight's anchors over the walk's windows, free from the hand-over on (BM3d)",
+    frozenset(("BF_X", "DW_Y")): "map 5: the fight's anchors over the walk's windows, free from the hand-over on (BM3d)",
+}
+
+EQU = re.compile(r"^([A-Za-z_][A-Za-z_0-9]*):?\s+equ\s+([^;]*?)\s*(?:;(.*))?$", re.I)
+INC = re.compile(r'^\s+include\s+"([^"]+)"', re.I)
+IFX = re.compile(r"^\s+(if|ifdef|ifndef)\s+([^;]*?)\s*(?:;.*)?$", re.I)
+ELSE = re.compile(r"^\s+else\b", re.I)
+ENDIF = re.compile(r"^\s+endif\b", re.I)
+TOKEN = re.compile(r"\s*(?:(\d[0-9A-Fa-f]*[hH])\b|\$([0-9A-Fa-f]+)\b|(0[xX][0-9A-Fa-f]+)|(\d+)|"
+                   r"([A-Za-z_][A-Za-z_0-9]*)|('.')|(<<|>>|<=|>=|==|!=|&&|\|\||[-+*/%&|^~()<>!]))")
+RANGE = re.compile(r"\b([0-9A-F]{4})h-([0-9A-F]{4})h\b")
+
+
+class Unresolved(Exception):
+    pass
+
+
+def tokens(expr: str):
+    pos, s = 0, expr.strip()
+    while pos < len(s):
+        m = TOKEN.match(s, pos)
+        if not m or m.end() == pos:
+            raise Unresolved(f"bad token in {expr!r}")
+        pos = m.end()
+        yield m.groups()
+
+
+def names_of(expr: str) -> list:
+    try:
+        return [g[4] for g in tokens(expr) if g[4]]
+    except Unresolved:
+        return []
+
+
+def evaluate(expr: str, value) -> int:
+    warnings.filterwarnings("ignore", category=SyntaxWarning)    # a comment's words taken for a length: refused
+    out = []
+    for h, d, x, dec, name, ch, op in tokens(expr):
+        if h:
+            out.append(str(int(h[:-1], 16)))
+        elif d:
+            out.append(str(int(d, 16)))
+        elif x:
+            out.append(str(int(x, 16)))
+        elif dec:
+            out.append(str(int(dec)))
+        elif name:
+            out.append(f"({value(name)})")
+        elif ch:
+            out.append(str(ord(ch[1])))
+        else:
+            out.append({"/": "//", "&&": " and ", "||": " or ", "!": " not "}.get(op, op))
+    try:
+        return int(eval("".join(out), {"__builtins__": {}}, {}))  # noqa: S307 (numbers and operators only)
+    except Exception as e:
+        raise Unresolved(f"{expr!r}: {e}") from None
+
+
+class Unit:
+    """One assembly: its equates in order, each with the conditions it sits under."""
+
+    def __init__(self, msx: Path, top: str):
+        self.msx, self.top, self.equs = msx, top, []
+        self.read(top, ())
+
+    def read(self, name: str, conds: tuple):
+        path = self.msx / name
+        if not path.exists():           # rom.inc, main_labels.inc: the build's, read elsewhere
+            return
+        stack = list(conds)
+        lines = path.read_text(encoding="latin-1").splitlines()
+        for i, line in enumerate(lines):
+            m = IFX.match(line)
+            if m:
+                kind, ex = m.group(1).lower(), m.group(2)
+                stack.append((ex if kind == "if" else f"defined {ex}", kind != "ifndef"))
+                continue
+            if ELSE.match(line):
+                ex, pol = stack[-1]
+                stack[-1] = (ex, not pol)
+                continue
+            if ENDIF.match(line):
+                stack.pop()
+                continue
+            m = INC.match(line)
+            if m:
+                self.read(m.group(1), tuple(stack))
+                continue
+            m = EQU.match(line)
+            if m:
+                nxt = next((EQU.match(t) for t in lines[i + 1:] if EQU.match(t)), None)
+                self.equs.append(dict(name=m.group(1), expr=m.group(2), comment=(m.group(3) or "").strip(),
+                                      file=name, line=i + 1, conds=tuple(stack),
+                                      next=(nxt.group(1), nxt.group(2)) if nxt else None))
+
+
+class Lint:
+    def __init__(self, msx: Path, rbv: int, build: Path = None, makefile: Path = None, known: Path = None):
+        self.msx, self.rbv = msx, rbv
+        build = build if build is not None else ROOT / "build"
+        makefile = makefile if makefile is not None else msx.parent / "Makefile"
+        self.consts = dict(DEFS, RBV=rbv)
+        rominc = build / "rom" / "rom.inc"
+        if rominc.exists():             # the build's constants (MAP_COLS, NTILES, ...), its switches kept as DEFS
+            for line in rominc.read_text(encoding="latin-1").splitlines():
+                m = EQU.match(line)
+                if m and m.group(1) not in self.consts:
+                    try:
+                        self.consts[m.group(1)] = evaluate(m.group(2), lambda n: 0)
+                    except Unresolved:
+                        pass
+        self.tiles, self.rows = self.map_sizes(build)
+        units = ["game.asm"]
+        mk = makefile.read_text(encoding="latin-1") if makefile.exists() else ""
+        for m in re.finditer(r"(\$\(if \$\(filter 1,\$\(RBV\)\)[ ,])?--(?:far|ram2|ramx) msx/(\S+?\.asm)", mk):
+            if m.group(2) not in units and (not m.group(1) or rbv):
+                units.append(m.group(2))
+        self.units = [Unit(msx, u) for u in units]
+        self.findings, self.allowed, self.unresolved, self.hdr = [], [], [], {}
+        self.known = read_known(known if known is not None else ROOT / "tools" / "ramlint_known.txt")
+
+    @staticmethod
+    def map_sizes(build: Path):
+        tiles, rows = dict(TILES), dict(ROWS)
+        for m in range(2, 8):
+            pre = build / "conv" / "m27" / f"stage{m}"
+            til, mp, png = (pre.with_suffix(s) for s in (".til", ".map", ".png"))
+            if til.exists():
+                tiles[m] = len(til.read_bytes()) // 128
+            if mp.exists() and png.exists():
+                cols = int.from_bytes(png.read_bytes()[16:20], "big") // 16
+                rows[m] = len(mp.read_bytes()) // 2 // cols
+        return tiles, rows
+
+    # --- the names' values, per unit (a far bank's own names over game.asm's)
+    def resolve(self):
+        main = self.units[0]
+        self.defs = {}
+        for u in self.units:
+            table = {}
+            for e in u.equs:
+                table.setdefault(e["name"], []).append(e)
+            self.defs[u.top] = table
+        self.vals = {}
+        rows = []
+        for u in self.units:
+            for e in u.equs:
+                v = self.value(u.top, e["name"])
+                if v is None or self.active(u.top, e["name"]) is not e:
+                    continue
+                rows.append((u.top, e, v))
+        self.main_top = main.top
+        return rows
+
+    def lookup(self, top: str, name: str):
+        for t in (top, self.units[0].top):
+            if name in self.defs.get(t, {}):
+                return t
+        return None
+
+    def active(self, top: str, name: str):
+        t = self.lookup(top, name)
+        if t is None:
+            return None
+        for e in self.defs[t][name]:
+            if all(self.cond(t, ex, pol) for ex, pol in e["conds"]):
+                return e
+        return None
+
+    def cond(self, top: str, ex: str, pol: bool) -> bool:
+        if ex.startswith("defined "):
+            n = ex[8:].strip()
+            v = n in self.consts or self.lookup(top, n) is not None
+        else:
+            try:
+                v = bool(evaluate(ex, lambda n: self.cvalue(top, n)))
+            except Unresolved:
+                v = True                # an error check's expression ($, ...): its block holds no equates
+        return v == pol
+
+    def cvalue(self, top: str, name: str) -> int:
+        v = self.value(top, name)
+        return 0 if v is None else v    # z80asm: a name not (yet) known is 0
+
+    def value(self, top: str, name: str, depth: int = 0):
+        if name in self.consts:
+            return self.consts[name]
+        t = self.lookup(top, name)
+        if t is None or depth > 60:
+            return None
+        key = (t, name)
+        if key in self.vals:
+            return self.vals[key]
+        self.vals[key] = None           # a loop: unresolved
+        e = self.active(t, name)
+        if e is None:
+            return None
+        try:
+            v = evaluate(e["expr"], lambda n: self.need(t, n, depth))
+        except Unresolved:
+            v = None
+        self.vals[key] = v
+        return v
+
+    def need(self, top: str, name: str, depth: int) -> int:
+        v = self.value(top, name, depth + 1)
+        if v is None:
+            raise Unresolved(name)
+        return v
+
+    # --- the RAM names
+    def build_names(self):
+        rows = self.resolve()
+        roots = set()
+        for top, e, v in rows:
+            if e["file"] in ("equ.inc", "ram.inc") and RAM_LO <= v < RAM_HI and not names_of(e["expr"]):
+                roots.add(e["name"])
+        self.roots = roots
+        names = {}
+        for top, e, v in rows:
+            if not RAM_LO <= v < RAM_HI:
+                continue
+            base = self.base_chain(top, e)
+            if not (base & roots or e["name"] in roots):
+                continue
+            n = e["name"]
+            if n in names and names[n]["addr"] == v:
+                continue
+            key = n if n not in names else f"{n}@{top}"
+            names[key] = dict(name=n, addr=v, top=top, file=e["file"], line=e["line"], expr=e["expr"],
+                              comment=e["comment"], next=e["next"], deps=self.deps(top, e))
+        self.refs, self.alias = {}, set()
+        for d in names.values():
+            for n in set(names_of(d["expr"])):
+                self.refs[n] = self.refs.get(n, 0) + 1
+                if self.value(d["top"], n) == d["addr"]:
+                    self.alias.add(n)
+        self.mapram = self.need(self.units[0].top, "MAPRAM", 0)
+        for name, lo, hi, maps in EXTRA:
+            try:
+                a = evaluate(lo, lambda x: self.need(self.units[0].top, x, 0))
+                b = evaluate(hi, lambda x: self.need(self.units[0].top, x, 0))
+            except Unresolved:
+                continue
+            names[name] = dict(name=name, addr=a, top=self.units[0].top, file="(no equate)", line=0, expr=lo,
+                               comment=f"{b - a}:", next=None, deps=set(), extra=(set(maps), b - a))
+        # A copy: a name whose comment starts with another RAM name at its address (msx/rbfight.inc's for FAR26 and
+        # FAR27, msx/equ.inc's BU_* for the fixed code) is that name's bytes under a second name: left out
+        byname = {}
+        for d in names.values():
+            byname.setdefault(d["name"], []).append(d)
+        for k in list(names):
+            d = names[k]
+            m = re.match(r"\(?(?:msx/\S+\s+)?([A-Za-z_][A-Za-z_0-9]*)\b", d["comment"])
+            if m and m.group(1) != d["name"] and any(o["addr"] == d["addr"] for o in byname.get(m.group(1), ())):
+                d["copy_of"] = m.group(1)
+                del names[k]
+        self.names_list = list(names.values())
+        for d in self.names_list:
+            d["bases"] = set(names_of(d["expr"]))
+        for k, d in names.items():
+            if "extra" in d:
+                d["maps"], d["size"], d["phase"], d["bases"] = d["extra"][0], d["extra"][1], "play", set()
+                continue
+            d["size"] = self.size_of(d)
+            d["maps"], d["phase"] = self.owner(d)
+        self.names = names
+
+    def deps(self, top: str, e) -> set:
+        """Every name e's value comes from, transitively."""
+        out, todo = set(), list(names_of(e["expr"]))
+        while todo:
+            n = todo.pop()
+            if n in out or n in self.consts:
+                continue
+            out.add(n)
+            a = self.active(top, n)
+            if a is not None:
+                todo.extend(names_of(a["expr"]))
+        return out
+
+    def base_chain(self, top: str, e) -> set:
+        return self.deps(top, e)
+
+    def size_of(self, d) -> int:
+        n = d["name"]
+        val = (lambda x: self.need(d["top"], x, 0))
+        if n in SIZE:
+            try:
+                return evaluate(SIZE[n], val)
+            except Unresolved:
+                pass
+        if n in self.roots or n.endswith("_END"):  # a base (MAPRAM, VARS, ERAM, ...) or an end: a place
+            return 0
+        c = re.sub(r"^[0-9A-F]{4}h(-[0-9A-F]{4}h)?:?\s*", "", d["comment"])   # its address: "E6EFh: word"
+        c = re.sub(r"^(\([^)]*\)\s*)+", "", c)   # leading tags: "(BM3d) ", "(F7f; ...) "
+        c = re.sub(r"^:\s*", "", c)
+        m = re.match(r"([A-Za-z0-9_ x*+()-]+?)\s*(?:[:,]|$)", c)
+        lead = m.group(1).strip() if m else ""
+        if not lead:
+            m = re.match(r"(word|\d+ bytes?|a byte)\b", c)
+            lead = m.group(1) if m else ""
+        if lead:
+            ex = re.sub(r"\bwords?\b", "*2", lead)
+            ex = re.sub(r"\bbytes?\b|\ba byte\b", "*1", ex)
+            ex = re.sub(r"\bx\b", "*", ex).strip()
+            ex = re.sub(r"^\*", "1*", ex)
+            try:
+                s = evaluate(ex, val)
+                if 1 <= s <= 4096:
+                    return s
+            except Unresolved:
+                pass
+        for a, b in RANGE.findall(d["comment"]):
+            if int(a, 16) == d["addr"] and int(b, 16) >= int(a, 16):
+                return int(b, 16) - int(a, 16) + 1
+        if n in self.alias or self.refs.get(n, 0) >= 2:    # a struct's base (EDO, B4, LF_RAM, ...): its fields
+            return 0                                       # carry the bytes
+        ours = set(names_of(d["expr"]))     # else up to the next name above it from the same base (or from it)
+        gaps = [e["addr"] - d["addr"] for e in self.names_list
+                if 0 < e["addr"] - d["addr"] <= 64 and (n in e["bases"] or ours & e["bases"])]
+        return min(gaps) if gaps else 1
+
+    def owner(self, d):
+        for pat, maps, phase in OWN_NAME:
+            if re.fullmatch(pat, d["name"]):
+                return set(maps), phase
+        if d["file"] in OWN_FILE:
+            maps, phase = OWN_FILE[d["file"]]
+            return set(maps), phase
+        own = self.header_owner(d["file"])
+        cols = self.consts.get("MAP_COLS", 96)
+        m = re.search(r"\bmaps? (\d)(?:-(\d)| and (\d))?\b", d["comment"][:90])
+        if d["file"] in ("ram.inc", "equ.inc") and m:  # its comment's owner: "(F7t1h, map 4)", "maps 2-7: ..."
+            lo = int(m.group(1))
+            return set(range(lo, int(m.group(2) or lo) + 1)) | ({int(m.group(3))} if m.group(3) else set()), "play"
+        if d["file"] in ("ram.inc", "equ.inc") and own == set(MAPS) and \
+                self.mapram <= d["addr"] < self.mapram + 32 * cols:
+            own = set(MAPS) - {1}       # in map 1's map (MAPRAM): maps 2-7's (map 1's frames are exact: I)
+        return own, "play"
+
+    def header_owner(self, name: str) -> set:
+        if name in self.hdr:
+            return self.hdr[name]
+        path, own = self.msx / name, set(MAPS)
+        head = " ".join(path.read_text(encoding="latin-1").splitlines()[:3]) if path.exists() else ""
+        if name not in ("ram.inc", "equ.inc", "game.asm"):
+            sc = [v for k, v in SCENES if k in head]
+            m = re.search(r"\b(?:map|stage)s? (\d)(?:-(\d)| and (\d))?\b", head)
+            if sc:
+                own = {sc[0]}
+            elif m:
+                lo = int(m.group(1))
+                hi = int(m.group(2) or lo)
+                own = set(range(lo, hi + 1)) | ({int(m.group(3))} if m.group(3) else set())
+        self.hdr[name] = own
+        return own
+
+    # --- the per-map tables: (name, {map: live length}, phase in which it lives)
+    def tables(self):
+        cols = self.consts.get("MAP_COLS", 96)
+        mapram = {1: cols * 32}
+        for m in range(2, 8):
+            mapram[m] = 2 * (self.rows.get(m) or 64)
+        return [("tc_slot", dict(self.tiles), ("play",)), ("MAPRAM", mapram, ("play", "van", "boss", "clear"))]
+
+    # --- the check
+    def run(self) -> list:
+        self.build_names()
+        hits = []
+        items = sorted(self.names.values(), key=lambda d: d["addr"])
+        for i, a in enumerate(items):
+            for b in items[i + 1:]:
+                if b["addr"] >= a["addr"] + a["size"]:
+                    break
+                if a["name"] == b["name"]:
+                    continue
+                common = a["maps"] & b["maps"]
+                if not b["size"] or not common or not ("play" in (a["phase"], b["phase"]) or a["phase"] == b["phase"]):
+                    continue
+                if self.field(a, b) or self.field(b, a):
+                    continue
+                hits.append(("names", a, b, sorted(common)))
+        for tname, live, phases in self.tables():
+            base = self.need(self.main_top, tname, 0)
+            for d in items:
+                if d["name"] == tname or not d["size"]:
+                    continue
+                for m in sorted(d["maps"]):
+                    end = base + live.get(m, 0)
+                    if d["phase"] in phases and d["addr"] < end and d["addr"] + d["size"] > base:
+                        hits.append(("table", d, dict(name=tname, addr=base, size=live[m]), [m]))
+                        break
+        for h in hits:
+            key = frozenset((h[1]["name"], h[2]["name"]))
+            (self.allowed if key in ALLOW or key in self.known else self.findings).append(h)
+        return self.findings
+
+    def free(self, mp, length: int, lo: int = RAM_LO, hi: int = 0xE000) -> list:
+        """The gaps in lo-hi no name live on map mp takes, nor that map's tables (any phase)."""
+        used = bytearray(hi - lo)
+        spans = [(d["addr"], d["size"]) for d in self.names.values() if mp in d["maps"]]
+        spans += [(self.need(self.main_top, t, 0), live.get(mp, 0)) for t, live, _ in self.tables()]
+        for a, n in spans:
+            for x in range(max(a, lo), min(a + n, hi)):
+                used[x - lo] = 1
+        out, start = [], None
+        for x in range(lo, hi + 1):
+            if x < hi and not used[x - lo]:
+                start = x if start is None else start
+            elif start is not None:
+                if x - start >= length:
+                    out.append((start, x))
+                start = None
+        return out
+
+    @staticmethod
+    def field(a, b) -> bool:
+        """a is a field of b: defined from it, and inside it."""
+        return b["name"] in a["deps"] and b["addr"] <= a["addr"] and a["addr"] + a["size"] <= b["addr"] + b["size"]
+
+
+def read_known(path: Path) -> dict:
+    """tools/ramlint_known.txt: the overlaps found on main when the lint came (BM3e), one pair a line, "A B  # note".
+    They are listed, not failed: only an overlap new since then fails."""
+    out = {}
+    if path.exists():
+        for line in path.read_text().splitlines():
+            body, _, note = line.partition("#")
+            f = body.split()
+            if len(f) == 2:
+                out[frozenset(f)] = note.strip()
+    return out
+
+
+def show(d) -> str:
+    return (f"{d['name']} {d['addr']:04X}h-{d['addr'] + d['size'] - 1:04X}h"
+            + (f" ({d['file']}:{d['line']})" if "file" in d else ""))
+
+
+def describe(h) -> str:
+    kind, a, b, maps = h
+    where = "map " + ",".join(map(str, maps))
+    if kind == "table":
+        return f"{show(a)} [{a['phase']}] inside {b['name']}'s live {b['size']} bytes on {where}"
+    return f"{show(a)} [{a['phase']}] meets {show(b)} on {where}"
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--msx", default=str(ROOT / "msx"))
+    ap.add_argument("--build", default=str(ROOT / "build"))
+    ap.add_argument("--rbv", type=int, choices=(0, 1), action="append")
+    ap.add_argument("-v", "--verbose", action="store_true")
+    ap.add_argument("--dump", action="store_true", help="list every RAM name with its range, maps and phase")
+    ap.add_argument("--known", default=str(ROOT / "tools" / "ramlint_known.txt"))
+    ap.add_argument("--free", metavar="MAP:LEN", help="list the gaps of LEN bytes or more no name live on MAP takes")
+    ap.add_argument("--write-known", action="store_true", help="write every overlap found to --known (a baseline)")
+    a = ap.parse_args(argv)
+    bad, found, notes = 0, set(), {}
+    for rbv in a.rbv or (0, 1):
+        lt = Lint(Path(a.msx), rbv, Path(a.build), known=Path(a.known))
+        lt.run()
+        if a.free:
+            mp, ln = a.free.split(":")
+            mp = int(mp) if mp.isdigit() else mp
+            print(f"RBV {rbv}: free on map {mp}, {ln} bytes or more: " + ", ".join(
+                f"{lo:04X}h-{hi - 1:04X}h ({hi - lo})" for lo, hi in lt.free(mp, int(ln))))
+            continue
+        if a.dump:
+            for d in sorted(lt.names.values(), key=lambda d: d["addr"]):
+                print(f"  {show(d)} maps {''.join(map(str, sorted(d['maps'])))} {d['phase']}")
+        print(f"ramlint RBV {rbv}: {len(lt.names)} RAM names, tiles {lt.tiles}, rows {lt.rows}; "
+              f"{len(lt.findings)} new overlaps; {len(lt.allowed)} known (tools/ramlint_known.txt) or by design (ALLOW)")
+        for h in lt.findings:
+            print("  OVERLAP " + describe(h))
+        if a.verbose:
+            for h in lt.allowed:
+                k = frozenset((h[1]["name"], h[2]["name"]))
+                print("  " + ("by design: " + ALLOW[k] if k in ALLOW else "known") + ": " + describe(h))
+        bad += len(lt.findings)
+        found.update(frozenset((h[1]["name"], h[2]["name"])) for h in lt.findings + lt.allowed)
+        notes.update({frozenset((h[1]["name"], h[2]["name"])): describe(h) for h in lt.findings})
+    if a.write_known:
+        old = read_known(Path(a.known))
+        with open(a.known, "w") as f:
+            f.write("# tools/ramlint.py's overlaps found on main when it came (BM3e, 2026-11-24): listed, not failed.\n"
+                    "# A pair here was not each read: a new overlap fails make test; review these as their maps are worked on.\n")
+            for k in sorted(found, key=lambda k: sorted(k)):
+                f.write(" ".join(sorted(k)) + "  # " + (old.get(k) or notes.get(k, "")) + "\n")
+        return 0
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

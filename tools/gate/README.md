@@ -162,6 +162,52 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   +1.64 %. The time-scripted walks take other courses, so the speed, holds and stops rows drift. The cheat chain's one
   fault (the Expert) is a state line caught between st_round 7 and st_map 5 after round 6 (map 255, round 7): the
   sampler's race, not a third bonus round.
+  `ref_int10_omsx22.tsv`: INT10's build on main 390314a (PACE1 and PACE2's cuts in the shared code; map 5's boss $2D live
+  in FAR26 with F10d3-F10d6's fixes; game_a1.rom 3c449cfcae4c8c59..., its cheat build 21cd8cbc2dba9bd1..., openMSX 22.0;
+  build/archive/m2/int/int10.md, run build/int10/gate), from a tree regenerated with make. Against ref_int9: every
+  picture exact (61, 92, 20, 10, 9), the front byte for byte. The base build f1 (test125's code, CR1) run again on this
+  harness passes ref_int9's failing rows (e/x/c/p m1, e/x m3). Same logic against f1: maps 2 and 3 on both machines and
+  map 5 on the HB-F1XDJ over every tick; e_n1, x_n1 and e_n5 part at bm_on; on those identical inputs the new build is
+  1.0-3.3 % faster a tick on the Expert and 2.7-7.2 % on the HB-F1XDJ, its longest ticks no longer. The time-scripted
+  walks meet the faster game at other ticks: map 1's courses part at 27.3 s, so its games end earlier (Expert 116.4 s
+  against 120.2 s) and the V9938's map 1 window holds 10 passes more (the pace there unchanged, 18.9 ticks/s). Map 5's
+  window: Expert 13.4 -> 14.5 ticks/s, HB-F1XDJ 14.9 -> 16.3. The cheat chain's one fault (the Expert) is the sampler's
+  race again, a state line between st_round 4 and st_map 4 after round 3.
+  `ref_int11_omsx22.tsv`: INT11's build on main c3ed336 (SHOT2's side shot A; RD5b's sync list off the tile cache;
+  F10c2-F10c4b's map 5 troopers one at a time, rifle sniper and flamethrower logic; the dome robots behind RBV 0;
+  game_a1.rom 5a5e0697af8c1b9b..., its cheat build d6f5a42388b2a59e..., openMSX 22.0; build/archive/m2/int/int11.md, run
+  build/int11/gate), from a tree regenerated with make. Against ref_int10: every picture exact (61, 92, 20, 10, 8), the
+  front byte for byte. a1 is BM3's z0 (bb8abf1a, main before SHOT2) but for SHOT2's 58 sprite bytes; z0 run on this
+  harness fails the same kinds of speed, holds and stops rows. Same logic against test126's code (INT10's a1): maps 2 and
+  3 over every tick, but x_n3 parts at en_room; e_n1 and x_n1 part at bm_on; map 5 differs from tick 2, where F10c3's
+  jet-pack trooper ($08) is on. Map 5's ticks a second fall 10-19 % in its window (the troopers' cost, F10c2); the
+  time-scripted walks of maps 1-3 take other courses after their partings. The cheat chain's fault (the Expert) is the
+  sampler's race (round 4 caught on map 255).
+  `ref_int12_omsx22.tsv`: INT12's build on main f2f8991 (LIFT1's map 4 presses spawning as their trigger comes into
+  view; SPAWN5's and SPAWN5b's spawns: map 3's doorway thugs at their doors, its late street walkers skipped, records 68
+  on moving with the camera off map 2, the parked actor back off the nearer edge; map 4's presses drawing their incoming
+  columns; game_a1.rom 1aac8cb7843d20c4..., its cheat build 8ae8cae1a3fc102b..., openMSX 22.0;
+  build/archive/m2/int/int12.md, run build/int12/gate), from a tree regenerated with make. Against ref_int11: every
+  picture exact (61, 92, 20, 10, 8), the front byte for byte. Same logic against test127's code (INT11's a1, which is
+  main 62d3685's byte for byte): map 2 over every tick; e_n1 and x_n1 part at known VDP gates (en_room, ED-209's wait);
+  map 3 differs at its first $01 thug (SPAWN5's doorway rules); map 5 at tick 168-170, where the parked $1D comes back
+  off the view's right edge (SPAWN5b's rule) instead of mid-view. Over the ticks of the same logic the new code costs the
+  same (map 1 +0.01 % and +0.03 %, map 2 +0.74 % and 0.00 %), but the fixed code is 39 B longer and single ticks move at
+  VDP gates: map 1's longest tick is 19 VBLs on the Expert and the C-BIOS MSX2 (14 before), and the timed walks take other
+  courses (p_m1 ends 1.0 s earlier). The turbo R's map 3 shows 22-29 % fewer pictures a second from 123 s: its street
+  slot holds visible thugs where test127's held a walker unseen below the view. The cheat chain's faults are the
+  sampler's race (rounds 4 and 7 caught on map 255).
+  `ref_int13_omsx22.tsv`: INT13's build on main fcb9d95 (BM3g's 32-row cut; FIX23's solids' hold and x_pv_col; BM3h's
+  dome robots on, RBV 1; UX1a, UX1b, GUN3/3b and BM3d/3e since ref_int12; game_a1.rom da5dfa220ad4c2f1..., its cheat build
+  bc5b737955801d1e..., openMSX 22.0; build/archive/m2/int/int13.md, run build/int13/gate), from a tree regenerated with
+  make. Against ref_int12: every picture made exact (map 1 60 of 61: x_m1's game ended at 96.7 s, before its 99.1 s dump),
+  the front byte for byte, the cheat chain without a fault. Same logic against test128's code (INT12's a1), with FIX23's
+  st_edh (test128's st_spare, the same byte) aliased and masked by hand: e_n4 over every tick; maps 1-3 and x_n4 part at
+  known VDP gates (bm_on, en_room); map 5 differs from tick 2 (the robots: BU_LD). Over the ticks before the partings the
+  new code costs map 1 +0.6 %, map 2 -0.6/+0.5 %, map 4 +0.7/-0.3 % (the Expert/the HB-F1XDJ), and saves map 3 5.0/7.0 %
+  (UX1a's flights behind). The time-scripted walks take other courses: map 1's games end earlier at ED-209's arena (the
+  last tick: Expert 110.2 s, HB-F1XDJ 96.7 s), and the Expert's map 3 window scrolls back left from 130 s (19 held
+  passes more, 11.7 % fewer ticks a second).
   `ref_int9_omsx22.tsv`: INT9's build on main 66b9adf with R6c merged and fld_tab in FAR18 (map 3's crane, map 5's
   turrets and spikes, R12's blob order and bike sets, F12b0's FAR22; game_a1.rom 66a4d14b827ab08e..., its cheat build
   47ae68b639139482..., openMSX 22.0; build/archive/m2/int/int9.md, run build/int9/gate), from a tree regenerated with
@@ -436,7 +482,7 @@ them in the shell.
    and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
    glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_int9_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_int13_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference

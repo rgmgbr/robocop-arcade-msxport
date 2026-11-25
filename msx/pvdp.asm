@@ -371,6 +371,8 @@ x_pv_run:
         jr z,pvr9               ; (none the VDP's: no job)
         call pv_free
         ret nz
+        call pv_gnhalf          ; (F10d6) nor while a grenade's union is half copied
+        ret nz
         call pv_fixd
 pv_go:                          ; (the lab's count of jobs: a breakpoint here)
         ld b,0FFh
@@ -397,6 +399,22 @@ pv_fixd:                        ; (cf2e) a repair due (pv_due bit 4): the comman
 pv_free:                        ; Z: the job may run (cf2e: always; cf2d's waited while another VDP object's
         xor a                   ; job was half done. Now the job runs between that job's commands, gn_copy's
         ret                     ; state kept in its frame, and x_pv_fix repairs what their commands meet)
+
+pv_gnhalf:                      ; (F10d6) NZ while a grenade's job has copied its union onto the page being built
+        ld a,(ed_job)           ; and not yet onto the page shown (ed_job 38: gj37 made, gj38 due; msx/gren.asm).
+        cp 38                   ; A group's union is read from the page shown, which still holds the grenade's
+        jr nz,pgh0              ; old picture there; its copy put that onto the page being built, over the
+        ld a,(vf_on)            ; grenade's new union (the Expert's stray in map 5's fight, t764-t804, 3 x 6 px
+        or a                    ; at x 177-179). The picture's job waits for gj38, the next ED feed (pv_due bit 0
+        ret nz                  ; kept). The V9958 makes no copy onto a page being built, save while map 2's van
+        ld a,(is9958)           ; has its two pages (gn_copy). A switch-in (psv_go) does not wait: pv_gap would
+        or a                    ; leave its projectile out of a picture
+        jr nz,pgh0
+        inc a
+        ret
+pgh0:
+        xor a
+        ret
 
 pv_vdp:                         ; the VDP for the job: a page build's bands under way parked at the end of
         ld (ix+PVF_VDP),1       ; this one (vdp_busy, F5_DESIGN 6.5), the Z80 waiting for it; and idle (cf2e:
@@ -520,9 +538,9 @@ pv_cache:                       ; A = a slot: E = its cache's x, D = its line - 
         cp 8
         jr c,pvc1
         ld de,128*256+146       ; (slot 8 in map 2: x 146, line 896; its second atlas holds x 216-235 to 887)
-        ld a,(fld8_b)
-        or a
-        ret nz
+        ld a,(ms_set)           ; (F10d4) map 2's layout only (msx/far4.asm x_map_set: its field caches in page 2, ms_set
+        and 2                   ; bit 1). fld8_b is FL28_BANK on every map 2-7; on maps 3-7 x 146-163 of 896-911 is field
+        ret nz                  ; cache 4's (FC_Y): map 5's slot-8 boxes wrote their backgrounds into its gunman's cache
         ld a,8
 pvc1:
         push hl
@@ -2651,6 +2669,111 @@ pxf_x:
         ld hl,PXF
         add hl,sp
         ld sp,hl
+        ret
+
+; --- (FIX23; build/archive/m2/f10/bm3g.md 2) the V9938's new column built (msx/scroll.asm fs38, b_state 3 now): while
+; it was built, x_pv_fix (cf2f case 1) and gn_copy kept item D's pictures out of it on the page being built, so a
+; projectile standing there lost its lines in it at the flip (map 5, 93.6 s: the column's cells over a bullet). Its
+; rectangle of the page being built is repaired as a write onto itself, as msx/crane.asm vf3_d's (pv_due bit 5): each
+; box's part taken into its cache from there (the cells), then its picture drawn over it. A repair due first (last_cmd
+; is its record). Only with D on and a box drawn that meets the column; never on the van's two pages. Z, NC; sh_8's
+; bank, IX and IY kept
+x_pv_col:
+        ld a,(pv_due)
+        rla
+        jp nc,pcl_n
+        ld a,(pv_ly1)
+        or a
+        jp z,pcl_n
+        ld a,(vf_on)
+        or a
+        jp nz,pcl_n
+        ld a,(b_dir)            ; only when a box drawn meets the column (each repair took 3.0 ms on the average,
+        inc a                   ; 5.3 at most, on the Expert: 27 of map 5's 80 columns in 77-97 s had a box drawn)
+        ld hl,17
+        jr z,pcl_d
+        ld hl,17-240
+pcl_d:
+        ld de,(b_base)          ; DE = 17 - the column's x - b_base: a box's map x + DE = its x on the page being
+        or a                    ; built - the column's x + 17, 0-32 when its 18 columns meet the column's 16
+        sbc hl,de
+        ex de,hl
+        push ix
+        push iy
+        ld ix,pv_slot
+        ld b,PV_N
+pcl_s:
+        ld a,(ix+3)
+        inc a
+        jr z,pcl_sn
+        bit 7,(ix+1)
+        jr z,pcl_sn
+        ld l,(ix+0)
+        ld a,(ix+1)
+        and 07Fh
+        ld h,a
+        add hl,de
+        ld a,h
+        or a
+        jr nz,pcl_sn
+        ld a,l
+        cp 33
+        jr c,pcl_go
+pcl_sn:
+        inc ix
+        inc ix
+        inc ix
+        inc ix
+        djnz pcl_s
+        jr pcl_x
+pcl_go:
+        ld a,(sh_8)
+        push af
+        call vdp_wait
+        ld a,(pv_due)
+        and 010h
+        call nz,x_pv_fix
+        ld a,(b_dir)            ; HMMM the column onto itself (never issued): x 240 (a right build) or 0 (a left
+        inc a                   ; one), the play field's lines of the page being built
+        jr z,pcl1
+        ld a,240
+pcl1:
+        ld (last_cmd),a
+        ld (last_cmd+4),a
+        ld a,16
+        ld (last_cmd+8),a
+        ld a,PLAY_H
+        ld (last_cmd+10),a
+        ld a,VIEW_Y
+        ld (last_cmd+2),a
+        ld (last_cmd+6),a
+        ld a,(d_page)
+        xor 1
+        ld (last_cmd+3),a
+        ld (last_cmd+7),a
+        xor a
+        ld (last_cmd+1),a
+        ld (last_cmd+5),a
+        ld (last_cmd+9),a
+        ld (last_cmd+11),a
+        ld (last_cmd+12),a
+        ld (last_cmd+13),a
+        ld a,0D0h
+        ld (last_cmd+14),a
+        ld hl,(last_cmd+6)
+        ld (pv_dy0),hl
+        ld hl,pv_due
+        set 5,(hl)
+        call x_pv_fix
+        ld hl,pv_due
+        res 5,(hl)
+        pop af
+        call map8
+pcl_x:
+        pop iy
+        pop ix
+pcl_n:
+        xor a
         ret
 
 pxf_box:                        ; slot PXF_S: when drawn on the page side's page and meeting the rectangle,

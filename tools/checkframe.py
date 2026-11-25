@@ -109,6 +109,7 @@ import msxhud  # noqa: E402
 
 VIEW_Y = 34
 PLAY_H = 200
+_SHOWN: dict = {}     # (UX1b2) the strip as shown, for CHECKFRAME_SHOWN
 PRESS_LAG = 18                  # (F7t3k) map 4's presses: the y drawn may lag the press's by this, the lift's rule
 WORLD_X0 = 256
 TAG_BOX = (0, 0, 96, 20)        # x0, y0, x1, y1 of a test build's tag (its text and his energy; up to 8 px
@@ -324,6 +325,8 @@ def main(argv: list[str]) -> int:
     pal = [int(v) for v in Path(prefix + ".pal").read_text().split()]
     ram = Path(prefix + ".ram").read_bytes()
     lab = labels(Path(argv[2]))
+    far23 = Path(argv[2]).with_name(Path(argv[2]).stem + ".far23.labels")    # (F10f3) FAR23's labels: map 5's robots' blocks
+    labf = labels(far23) if far23.exists() else {}
     miss = [n for n in REQUIRED + (("st_map",) if auto else ()) if n not in lab]
     if miss:                                    # (a part of the check would be switched off: none is)
         print(f"{prefix}: the check cannot judge: the labels have no {', '.join(miss)}")
@@ -690,6 +693,99 @@ def main(argv: list[str]) -> int:
         if rdq3.read_bytes()[lab["ED_PH"] - 0xD000 + 6] == 96:
             lv = lab["LVD"] - 0xC100
             df_busy.append((rc[lv] | rc[lv + 1] << 8, ring_line(rc[lv + 2]), rc[lv + 3], rc[lv + 4]))
+    rbz = Path(F["gren"]).parent / "robot5.npz"
+    bul = []
+    if rbz.exists() and rcq.exists() and "st_map" in lab and ram_b("st_map") == 5 and {"RB_BLK", "RB_ON", "RB_TK"} <= set(labf) \
+            and ("RB_DRAW" in labf or os.environ.get("CHECKFRAME_ROBOTS")):
+        # (F10f3) map 5's dome robots (msx/far23.asm, RBV=1): each live block (RB_BLK + 40 k in the dump's .ramc) shows
+        # tools/msxrobot.py's picture of its pose (en_frame - 1) at its x and y, then its flame (en_f1e 9-12) over it,
+        # over the tiles and behind the sprites, as draw_1c draws them (a dying robot not drawn: I). The model is idle
+        # until the build draws them (F10f4 defines RB_DRAW in its labels), CHECKFRAME_ROBOTS=1 forces it
+        import msxrobot  # noqa: E402
+        rbl = msxrobot.blocks(rcq.read_bytes(), {**lab, **labf})
+        r8q, rlab = Path(prefix + ".ram8"), {**lab, **labf}
+        if not ("RJ_OFF" in labf and rcq.read_bytes()[labf["RJ_OFF"] - 0xC100]) and {"SB_D", "RB_N", "DL_PH", "LVD"} <= set(rlab) \
+                and r8q.exists():
+            # (F10f4d, RD2) the walk and the set-up: the robots as the drawer drew them, its records SB_D (the dump's .ram8,
+            # C000h-C0FFh; each robot's box's map x (word, FFFFh none), its top's map line (word), its kind as below; the
+            # world is the map plus 256, 256), so that the model judges what is shown; how late a picture is, is judged apart
+            # by the RAM counters (RJ_AGE, RJ_AH, RJ_AMX: the ages printed here). While the list's copies may be under way
+            # (ed_job RB_JOB, DL_PH 3 on: the page being built, then the page shown) its region (LVD + 0-4) is unchecked
+            r8b, sbd = r8q.read_bytes(), rlab["SB_D"] - 0xC000
+            rbl = []
+            for k in range(rlab["RB_N"]):
+                e = r8b[sbd + 5 * k:sbd + 5 * k + 5]
+                if e[0] == 0xFF and e[1] == 0xFF:
+                    continue
+                bx, by = int.from_bytes(e[0:2], "little", signed=True), int.from_bytes(e[2:4], "little", signed=True)
+                fl = (e[4] >> 4) & 7
+                rbl.append(dict(k=k, x=bx + 256 + 16, y=by + 256 + (48 if fl else 32), pose=8 if fl else e[4] & 15,
+                                flame=8 + fl if fl else 0, dead=0, flash=bool(e[4] & 0x80)))
+            ejob = 0
+            for sfx, base, size in ((".ram", 0xE000, 0xA00), (".ramd", 0xD000, 0x700), (".ramc", 0xC100, 0x100)):
+                ea = rlab.get("ED_PH", -100) + 6
+                if base <= ea < base + size and Path(prefix + sfx).exists():
+                    ejob = Path(prefix + sfx).read_bytes()[ea - base]
+            dph = r8b[rlab["DL_PH"] - 0xC000]
+            live = ejob == rlab.get("RB_JOB", 104)
+            ages = ",".join(str(r8b[rlab["RJ_AGE"] - 0xC000 + k]) for k in range(rlab["RB_N"])) if "RJ_AGE" in rlab else "?"
+            print(f"robots drawn (SB_D): {len(rbl)}; list {'on' if live else 'off'} phase {dph}; ages {ages}")
+            if "BU_P" in rlab and Path(prefix + ".ramcd").exists():
+                # (BM3b) the bombs' bursts as the drawer drew them: burst k's pose drawn (BU_P's low nibble, 2-7) at its
+                # slot's x and y (DBM_S0-DBM_S3, the dump's .ramcd and .ram), tools/msxbomb.py's p<pose> with its anchor
+                # pa<pose> there, over the robots
+                rcd = Path(prefix + ".ramcd").read_bytes()
+                memb = lambda a: ram[a - 0xE000] if a >= 0xE000 else rcd[a - 0xC000]
+                for k in range(4):
+                    bp = r8b[rlab["BU_P"] - 0xC000 + k] & 15
+                    if 2 <= bp <= 7:
+                        sa = rlab[f"DBM_S{k}"]
+                        bul.append((memb(sa + 3) | memb(sa + 4) << 8, memb(sa + 6) | memb(sa + 7) << 8, bp))
+                print(f"bursts drawn (BU_P): {len(bul)}" + "".join(f" ({bx},{by}) pose {bp}" for bx, by, bp in bul))
+            if live and dph >= 3:
+                rc = rcq.read_bytes()
+                lv = rlab["LVD"] - 0xC100
+                df_busy.append((rc[lv] | rc[lv + 1] << 8, ring_line(rc[lv + 2]), rc[lv + 3], rc[lv + 4]))
+        if "RJ_OFF" in labf and rcq.read_bytes()[labf["RJ_OFF"] - 0xC100] and rdq3.exists() and "tc_slot" in lab:
+            # (F10f4c) from the fight's set-up's last step $2D's page-flip job draws them (msx/b5rob.inc): the records
+            # of the page the play field's register shows (tc_slot + 336, page 1's at + 346; each robot's box's page x
+            # (word, 8000h none), its top's page line (word), its kind: bits 0-3 the pose, 4-6 the flame 1-4, 7 the
+            # flash), drawn as draw_1c draws that state
+            rd3r = rdq3.read_bytes()
+            rec = lab["tc_slot"] + 336 + (10 if ((regs[26] if v9958 else regs[2]) >> 5) & 1 else 0) - 0xD000
+            rbl = []
+            for k in range(2):
+                e = rd3r[rec + 5 * k:rec + 5 * k + 5]
+                if e[1] == 0x80:
+                    continue
+                px, py = int.from_bytes(e[0:2], "little", signed=True), int.from_bytes(e[2:4], "little", signed=True)
+                fl = (e[4] >> 4) & 7
+                rbl.append(dict(k=k, x=px + 1536 + 16, y=py + 256 + (48 if fl else 32), pose=8 if fl else e[4] & 15,
+                                flame=8 + fl if fl else 0, dead=0, flash=bool(e[4] & 0x80)))
+            if "BU_P" in rlab and r8q.exists():
+                # (BM3d) the bombs' bursts as $2D's job drew them (msx/far27.asm bf_*): burst k's pose on the page shown
+                # (BU_P's low nibble page 0's, the high page 1's) at its anchor (BF_X: page x, words at BU_P - 10; BF_Y:
+                # page line, tc_slot + 331), drawn as the walk's bursts are, after the robots
+                r8f = r8q.read_bytes()
+                shp = ((regs[26] if v9958 else regs[2]) >> 5) & 1
+                for k in range(4):
+                    bp = (r8f[rlab["BU_P"] - 0xC000 + k] >> (4 * shp)) & 15
+                    if 2 <= bp <= 7:
+                        xa = rlab["BU_P"] - 10 - 0xC000 + 2 * k
+                        ax = int.from_bytes(r8f[xa:xa + 2], "little", signed=True)
+                        ay = rd3r[lab["tc_slot"] + 331 + k - 0xD000]
+                        bul.append((ax + 1536, ay + 256, bp))
+                print(f"bursts drawn (fight): {len(bul)}" + "".join(f" ({bx},{by}) pose {bp}" for bx, by, bp in bul))
+        stage = msxrobot.compose(stage, np.load(rbz), rbl, WORLD_X0, 256)
+        if bul:
+            bz5 = np.load(Path(F["gren"]).parent / "bomb5.npz")
+            for bx, by, bp in bul:
+                ent, (bax, bay) = bz5[f"p{bp}"], bz5[f"pa{bp}"]
+                top, left = by - int(bay) - 256, bx - int(bax) - WORLD_X0
+                for yy in range(max(0, top), min(stage.shape[0], top + ent.shape[0])):
+                    for xx in range(max(0, left), min(stage.shape[1], left + ent.shape[1])):
+                        if ent[yy - top, xx - left]:
+                            stage[yy, xx] = ent[yy - top, xx - left]
     lfz = Path(F["gren"]).parent / "lift.npz"
     if lfz.exists() and rcq.exists() and rdq3.exists() and "LVD" in lab and "LF_RAM" in lab and "lf_n" in lab \
             and ram_b("lf_n"):
@@ -924,8 +1020,8 @@ def main(argv: list[str]) -> int:
                         ln = 16 * r + v
                         for u in range(16):
                             px = 0
-                            if c == 1 and ym - 239 <= ln <= ym - 16:
-                                px = mchn[ln % 16, u]
+                            if c == 1 and ym - 239 <= ln <= ym - 16:     # (UX1a: MG_SLIDE, the arcade's sliding links)
+                                px = mchn[(ln - ym - 1) % 16 if lab.get("MG_SLIDE") else ln % 16, u]
                             mu = 16 * c + u - 8
                             if ym - 15 <= ln <= ym and 0 <= mu < 32 and mmag[ln - ym + 15, mu]:
                                 px = mmag[ln - ym + 15, mu]
@@ -1072,6 +1168,26 @@ def main(argv: list[str]) -> int:
                 for (rdx, rdy), pose in zip(((0, -40), (-40 if g else 40, -48)), (r0, r1)):
                     if pose:
                         b4_put(f"r{3 + (pose - 1) % 5 + 1}", (pose - 1) // 5, gx + rdx, 607 + rdy, 0)
+    # (F10d3) map 5's boss $2D (msx/boss5.asm): its body drawn by its job on two alternating pages as map 4's set: the
+    # record of the page the play field's register shows (tc_slot + 384, page 1's at + 389: its x (word, 0 none), body
+    # 1-8, facing (1 left), flash (every opaque pixel 15)); tools/msxboss5.py's boss5.npz: c<facing>_<body - 1> and its
+    # anchors (the feet at y 479)
+    b5z = Path(F["bike"]).parent / "boss5.npz"
+    if b5z.exists() and rdq3.exists() and "ED_PH" in lab and "tc_slot" in lab and ram_b("st_map") == 5:
+        rd3 = rdq3.read_bytes()
+        rb3 = lambda a: rd3[a - 0xD000]
+        if rb3(lab["ED_PH"]) >= 1 and rb3(lab["ED_PH"] + 21):
+            rec = lab["tc_slot"] + 384 + (5 if ((regs[26] if v9958 else regs[2]) >> 5) & 1 else 0)
+            b5x = rb3(rec) | rb3(rec + 1) << 8
+            if b5x:
+                bz = np.load(b5z)
+                k, fc, fl = rb3(rec + 2), rb3(rec + 3), rb3(rec + 4)
+                pic = bz[f"c{fc}_{k - 1}"]
+                ax, ay = (int(v) for v in bz["anchors"][fc][k - 1])
+                pp = np.where(pic > 0, 15, 0) if fl else pic
+                stage = stage.copy()
+                for r in range(pic.shape[0]):
+                    paste(ring_line((479 - ay + r) & 255), b5x - 256 - ax, pp[r:r + 1], (pic > 0)[r:r + 1])
     bk_busy = []
     bkz, rfq, rdq2 = F["bike"], Path(prefix + ".ramf"), Path(prefix + ".ramd")
     if bkz.exists() and rfq.exists() and rdq2.exists() and "GNR" in lab and "ED_PH" in lab:
@@ -1472,7 +1588,7 @@ def main(argv: list[str]) -> int:
     # RoboCop, the other enemies (the slot up high in front of the street's); before it the enemies
     # first, then RoboCop, the bullets and the shots.
     # Drawn here back to front.
-    snotes = {'eb': '', 'en': '', 'mk': ''}
+    snotes = {'eb': '', 'en': '', 'mk': '', 'bb': ''}
     base = ram_w("cam_x") if v9958 else ram_w("d_base")
     adj = 0 if v9958 else ((regs[18] & 15) ^ 7) - 7
 
@@ -1689,9 +1805,55 @@ def main(argv: list[str]) -> int:
 
         snotes['eb'] = eb_note
 
+    def draw_balls(tier=None):
+        # (BM3, RBV 1) the dome robots' bombs' balls on map 5 (msx/bud_far.asm bb_place): each one the engine keeps
+        # (DBM_SP + k: bit 0 on the sprite plane, bit 1 left out, bit 2 tier 2, bit 3 the pose, bit 7 EC) as two
+        # sprites, A then B with CC (bomb5.npz's b<pose>: the look the VDP shows), after the bullets' rows of its tier,
+        # in dbm_sl's order (DBM_S0-DBM_S3: the first in front); its box at (x + BB_DX0, y + BB_DY0), the slots' x and y
+        # from the dump's .ramcd (C000h-DFFFh: DBM_S2 and DBM_S3 lie there)
+        if "DBM_SP" not in lab or "BB_DX0" not in lab or ram_b("st_map") != 5:
+            return
+        rc = Path(prefix + ".ramcd")
+        if not rc.exists():
+            snotes['bb'] = ", balls: NOT graded (.ramcd missing)"
+            return
+        rcb = rc.read_bytes()
+        mem = lambda a: ram[a - 0xE000] if a >= 0xE000 else rcb[a - 0xC000]
+        memw = lambda a: mem(a) | mem(a + 1) << 8
+        bz = np.load(Path(F["gren"]).parent / "bomb5.npz")
+        sx16 = lambda v: v - 65536 if v >= 32768 else v
+        sxl = lambda v: v - (1 << 32) if v >= 1 << 31 else sx16(v)     # (the labels hold 32-bit negatives)
+        dx0, dy0 = sxl(lab["BB_DX0"]), sxl(lab["BB_DY0"])
+        drawn = 0
+        slots = [lab[f"DBM_S{k}"] for k in range(4)]
+        for k in reversed(range(4)):
+            fl = mem(lab["DBM_SP"] + k)
+            if fl & 3 != 1:
+                continue
+            if tier is not None and bool(fl & 4) != (tier == 2):
+                continue
+            look = bz[f"b{(fl >> 3) & 1}"]
+            bx = sx16((memw(slots[k] + 3) + dx0 - lab["WORLD_X0"] - ram_w("spr_base")) & 0xFFFF)
+            by = memw(slots[k] + 6) - 256 + dy0 - 1
+            if by & 255 == 216:
+                by -= 1
+            for v in range(16):
+                for u in range(16):
+                    c = look[v, u]
+                    sx, sy = bx + adj + u, by + 1 - VIEW_Y + v
+                    if c and x_lo <= sx < x_hi and 0 <= sy < h:
+                        exp_idx[sy, sx] = c
+                        valid[sy, sx] = True
+            drawn += 1
+        if drawn:
+            snotes['bb'] = snotes.get('bb', '') + f", {drawn} ball{'s' if drawn > 1 else ''}"
+
     front = np.zeros((h, 256), bool)        # (F5's b5) the pieces' opaque pixels on the screen
     fpath = F["stage"].with_suffix(".pieces")
-    if "SDR_PC" in lab and fpath.exists() and not os.environ.get("CHECKFRAME_NOPIECES"):
+    pcm = lab.get("PC_MAPS")                # (UX1a) the maps whose pieces the ROM masks (tools/mkrom.py --pcmaps)
+    pcn = int("".join(ch for ch in F["stage"].stem if ch.isdigit()) or 0)
+    if "SDR_PC" in lab and fpath.exists() and not os.environ.get("CHECKFRAME_NOPIECES") and \
+            (pcm is None or pcm >> pcn & 1):
         for line in fpath.read_text().splitlines():
             _, fx0, fy0, fwb, fh, fhx = line.split()
             fx0, fy0, fwb, fh = int(fx0), int(fy0), int(fwb), int(fh)
@@ -1822,21 +1984,21 @@ def main(argv: list[str]) -> int:
     if force in ("old", "arcade", "flat", "notier", "behind"):  # dumps must fail; flat: the arcade's without list
         arcade_order = force != "old"               # 4 on top; notier: the arcade's, every projectile in front;
         tiers = tiers and force not in ("old", "flat", "notier")    # behind: the tiers', tier 1 behind as tier 2)
-    order = ((draw_marker,), (draw_enemies, False), (draw_robo,), (draw_bullets,), (draw_shots,), (draw_enemies, True)) \
-        if arcade_order else ((draw_shots,), (draw_bullets,), (draw_robo,), (draw_enemies,))
+    order = ((draw_marker,), (draw_enemies, False), (draw_robo,), (draw_balls,), (draw_bullets,), (draw_shots,), (draw_enemies, True)) \
+        if arcade_order else ((draw_shots,), (draw_balls,), (draw_bullets,), (draw_robo,), (draw_enemies,))
     if tiers:                                       # back to front: the marker, tier 2 (behind the characters),
-        order = ((draw_marker,), (draw_bullets, 2), (draw_shots, 2), (draw_robo, 'tip'), (draw_enemies, False),
-                 (draw_robo, 'rest'), (draw_bullets, 1), (draw_shots, 1), (draw_enemies, True))  # the enemies, him, tier 1, list 4
+        order = ((draw_marker,), (draw_balls, 2), (draw_bullets, 2), (draw_shots, 2), (draw_robo, 'tip'), (draw_enemies, False),
+                 (draw_robo, 'rest'), (draw_balls, 1), (draw_bullets, 1), (draw_shots, 1), (draw_enemies, True))  # the enemies, him, tier 1, list 4
     if tiers and force == "behind":
-        order = ((draw_marker,), (draw_bullets, 2), (draw_shots, 2), (draw_bullets, 1), (draw_shots, 1),
+        order = ((draw_marker,), (draw_balls, 2), (draw_bullets, 2), (draw_shots, 2), (draw_balls, 1), (draw_bullets, 1), (draw_shots, 1),
                  (draw_enemies, False), (draw_robo,), (draw_enemies, True))
     if force == "flat":
-        order = ((draw_marker,), (draw_enemies,), (draw_robo,), (draw_bullets,), (draw_shots,))
+        order = ((draw_marker,), (draw_enemies,), (draw_robo,), (draw_balls,), (draw_bullets,), (draw_shots,))
     if os.environ.get("CHECKFRAME_NOMARK"):         # (a negative control: the marker left out of the model)
         order = tuple(o for o in order if o[0] is not draw_marker)
     for draw, *arg in order:
         draw(*arg)
-    eb_note, enemy_note = snotes['eb'], snotes['en'] + snotes['mk'] + tip_note
+    eb_note, enemy_note = snotes['eb'] + snotes['bb'], snotes['en'] + snotes['mk'] + tip_note
     if lab["TAGSPR"]:                    # (a test build's tag drawn with sprites: its box left out)
         x0, y0, x1, y1 = TAG_BOX
         valid[y0:y1, x0:x1] = False
@@ -1854,6 +2016,12 @@ def main(argv: list[str]) -> int:
     if os.environ.get("CHECKFRAME_DUMP"):      # (debugging: the expected indices and the picture shown)
         np.savez(prefix + "_cmp.npz", exp_idx=exp_idx, shown=shown, valid=valid, bad=bad)
     hb, note = check_hud(vram, regs, pal, ram, lab, v9958, F["hud"], ed_clear)
+    if os.environ.get("CHECKFRAME_SHOWN"):     # (UX1b2) the picture as the MSX shows it, for previews: the play
+        from PIL import Image as PImage
+        pic = shown.copy()                     # field under the dumped registers and palette, the strip under the
+        pic[PLAY_H:PLAY_H + _SHOWN["hud"].shape[0]] = _SHOWN["hud"]    # split's (colours 8-15 from split_list): a
+        PImage.fromarray(pic.astype(np.uint8)).save(os.environ["CHECKFRAME_SHOWN"])  # plain render of the dump
+                                               # gives the strip the play field's 8-15 (UX1b's preview, red digits)
     bad[PLAY_H:PLAY_H + hb.shape[0]] |= hb
     hud_note = ", " + note + jk_note
     n = int(bad.sum())
@@ -1870,6 +2038,10 @@ def main(argv: list[str]) -> int:
             and rd_d[lab["vf_on"] - 0xD000] and rd_d[lab["ED_PH"] - 0xD000] < 3:   # the pages on to the clear, ED_PH 3)
         e = [int(v) for v in np.load(crz)["e10"]]
         want[20:22] = grade_pal(bytes((e[0] << 4 | e[2], e[1])), g)
+    if want is not None and rd_d and ram_b("st_map") == 5 and rd_d[lab["ED_PH"] - 0xD000] == 2:
+        # (F10d3) map 5's boss: entry 10 the fight's dark green 021 from T + 63 (ED_PH 2) to the clear (ED_PH 3,
+        # the map's own again): msx/boss5.asm b5_e10 through b5_pal, PAL_RAM's grades
+        want[20:22] = grade_pal(b"\x01\x02", g)
     pal_bad = want is None or bytes(pal) != bytes(want)
     pal_note = f", palette {'NOT ' if pal_bad else ''}grade {g + 1}"
     reg_bad = list(dict.fromkeys(pic_bad))  # (registers whose effect no pixel of the dump may show: the
@@ -1922,6 +2094,7 @@ def check_hud(vram: bytes, regs: list[int], pal: list[int], ram: bytes, lab: dic
     ph = list(pal[:16]) + list(split[8:24])
     w, h, rows = render(vram, rh, ph)
     shown = np.frombuffer(b"".join(rows), np.uint8).reshape(h, w, 3)[PLAY_H:PLAY_H + msxhud.STRIP]
+    _SHOWN["hud"] = shown
     raw = cells_path.read_bytes()
     cells = []
     for c in range(len(raw) // 32):
@@ -1930,12 +2103,14 @@ def check_hud(vram: bytes, regs: list[int], pal: list[int], ram: bytes, lab: dic
         px[:, 0::2], px[:, 1::2] = b >> 4, b & 15
         cells.append(px.tolist())
     row = list(ram_at("h_row", 32))
-    exp = np.array(msxhud.strip(cells, row, lab["HUD_GAP_X"] if v9958 else None), np.uint8)
+    lay = {k: lab["HUD_" + k] for k in ("POW_X", "BAR_X", "BAR_N", "EN_X", "EBAR_X", "UP_X", "SC_X", "TIME_X",
+                                       "TDIG_X", "GAP_X", "WP_X", "WP_N", "TAG_X") if "HUD_" + k in lab}
+    if "r_emax" in lab:                                 # (UX1b) the bar's length and the time's place follow
+        lay = msxhud.runtime_layout(lay, ram_at("r_emax")[0])  # the energy's maximum
+    exp = np.array(msxhud.strip(cells, row, lay["GAP_X"] if v9958 else None), np.uint8)
     rgb = np.array([((ph[2 * i] >> 4) * 255 // 7, (ph[2 * i + 1] & 7) * 255 // 7, (ph[2 * i] & 7) * 255 // 7)
                     for i in range(16)], np.uint8)
     bad = (rgb[exp] != shown).any(-1)
-    lay = {k: lab["HUD_" + k] for k in ("POW_X", "BAR_X", "BAR_N", "EN_X", "EBAR_X", "UP_X", "SC_X", "TIME_X",
-                                       "TDIG_X", "WP_X", "WP_N", "TAG_X") if "HUD_" + k in lab}
     v = {k: ram_at(k)[0] for k in ("h_e", "h_tmin", "h_tsec", "h_bon", "h_bhp", "h_bstep")}
     wp = (ram_at("h_wp")[0], ram_at("h_wa")[0]) if "h_wp" in lab else (0, 0)
     tag = lab.get("TAG", 0) if lab.get("TAGSPR", 1) == 0 else 0     # (test28 on: the tag in the HUD)

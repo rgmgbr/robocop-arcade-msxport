@@ -121,16 +121,18 @@ def crates_inc(prefix: Path, out: Path, ground=None) -> None:
     out.write_text("\n".join(lines) + "\n")
 
 
-ZERO_OK = {"CP_CAB", "CAB_B",                         # (F8c: msx/crane.asm, tools/msxcrane.py: its first piece, its box's bottom)
+ZERO_OK = {"BB_X2",                                    # (BM3b: tools/msxbomb.py, the burst's first picture in its strip)
+           "CP_CAB", "CAB_B",                         # (F8c: msx/crane.asm, tools/msxcrane.py: its first piece, its box's bottom)
            "VP_BODY", "VP_BODY1", "TAGSPR", "B4P_BODY_0",          # the labels whose value 0 is meant (the check after the assembly)
     "AN_B0_38", "AN_COL", "AN_R0", "DR_ON", "FV_LO", "HC_BLANK", "HUD_P5", "HUD_POW_X", "RSPR0", "SPR0", "TAG",
-    "CHEAT", "INVULN", "LAB", "SO_TYPE", "DFL_ON", "DF_R0", "DF_C0F", "PCK_R",
+    "CHEAT", "INVULN", "LAB", "MAGNETS", "MG_SLIDE", "PC_MAPS", "M5_CAP", "RBV", "SO_TYPE", "DFL_ON", "DF_R0", "DF_C0F", "PCK_R",
     "VS_H1Y",                                          # (b6h: the riders' strip's first home, line 0: tools/msxvan.py)
     "BN_BG", "GUN0_X",                                 # (F6: the bonus's screen first in its blob, the gun's atlas x)
     "STZ_0", "BPZ_0", "ENZ_0", "BN_TAB", "BN_BOX",     # (R6, tools/zxpics.py: a packed blob's first stream; BON's tables
 }                                                      #  plain at its packed blob's start)
 
 SD_MAX = 16                     # maps 2-7's solids: objects a map at most (msx/solids.asm, SD_MAX)
+SD_CAP = SD_MAX + 1             # (PACE2) their slots, the rifle sniper's drop's kept one too (msx/ram.inc SD_CAP)
 SO_ROM = 11                     # an object's bytes in the blob (msx/solids.asm SO_*)
 SC_LEN = 12                     # a cell's
 SD_GROUND = {6: (16, 16), 7: (16, 16), 8: (16, 16), 9: (16, 16), 0x0A: (16, 16), 0x0B: (16, 16), 0x0C: (12, 24),
@@ -280,6 +282,7 @@ def solids_blob(path: Path, mrows: int) -> bytes:
                                                 # to y + 84, half 47: map rows 25-31 for both of map 4's)
         out += struct.pack("<BBBBBHHH", t, kind, nxt & 255, gw, gh, x, y, pts)
     rix = [255] * mrows
+    cb = bytearray()                            # (PACE2) the cells' bytes (12 each: msx/solids.asm SC_LEN)
     for i, (c, r, k1, k2, *ts) in enumerate(cells):
         if rix[r] == 255:
             rix[r] = i
@@ -292,12 +295,24 @@ def solids_blob(path: Path, mrows: int) -> bytes:
             k2, ts = 0x40 | i, ts + [j]
         if objs[k1][5] == 2:                     # a bar's cell: its index from the bar's top (its frame 1's
             k2 = 0x80 | (r - (objs[k1][2] - 55 - 256) // 16)    # cell, y - 55)
-        out += struct.pack("<BBBB", c, r, k1, k2 & 255) + b"".join(struct.pack("<H", t) for t in (ts + [0] * 4)[:4])
+        cb += struct.pack("<BBBB", c, r, k1, k2 & 255) + b"".join(struct.pack("<H", t) for t in (ts + [0] * 4)[:4])
     if [(c[1], c[0]) for c in cells] != sorted((c[1], c[0]) for c in cells):
         raise SystemExit(f"{path}: the cells not sorted by row and column")
+    # (PACE2, B3) before the cells, SD_CAP pairs: each slot's cells' range for the redraw walk, its first cell and
+    # its end (msx/solids.asm sdf_rng; 0, 0: none, the slots past the map's objects too). The check: no cell outside
+    # a range passes sdf1's test for that slot (k1 or k2 equal to it), so the walk copies the same cells
+    keys = [(cb[12 * k + 2], cb[12 * k + 3]) for k in range(len(cells))]     # (k1, k2 as the ROM holds them)
+    rng = bytearray()
+    for o in range(SD_CAP):
+        mine = [k for k, kk in enumerate(keys) if o in kk]
+        first, end = (mine[0], mine[-1] + 1) if mine else (0, 0)
+        bad = [k for k, kk in enumerate(keys) if o in kk and not first <= k < end]
+        if bad or end > 255:
+            raise SystemExit(f"{path}: object {o}'s cells {bad} outside its range {first}-{end}")
+        rng += bytes([first, end])
     FF_MAPS[path] = ffs
     FF_CELLS[path] = ffc
-    return bytes(out + bytes(rix))
+    return bytes(out + rng + cb + bytes(rix))
 
 
 FF_MAPS: dict = {}                              # (F10b) solids_blob's fixed fighters by .solids file
@@ -531,11 +546,33 @@ def main(argv: list[str]) -> int:
         i = argv.index("--m27")                 # delta, the atlases, the explosion, the grenade, the bike's
         m27_maps = {int(m) for m in argv[i + 1].split(",")}     # colours (blobs SPD, FL27, FL28, BM27,
         argv = argv[:i] + argv[i + 2:]          # GN27 must be given), their police car's light
+    mag = 0                                     # (UX1a) map 4's magnets: 0 off, 1 the chain standing still, 2 the
+    if "--mag" in argv:                         # chain sliding as the arcade's (MAGNETS, MG_SLIDE in rom.inc)
+        i = argv.index("--mag")
+        mag = int(argv[i + 1])
+        argv = argv[:i] + argv[i + 2:]
+    pcmaps = None                               # (UX1a) the maps whose scenery pieces mask the sprites (msx/pieces.asm),
+    if "--pcmaps" in argv:                      # a comma list; None: every map with a .pieces
+        i = argv.index("--pcmaps")
+        pcmaps = {int(v) for v in argv[i + 1].split(",") if v}
+        argv = argv[:i] + argv[i + 2:]
     lab = 0                                     # a lab build's switch (LAB in rom.inc: 0 in the product; a
     if "--lab" in argv:                         # lab's number, docs/F5_DESIGN.md section 9, e.g. 91)
         i = argv.index("--lab")
         lab = int(argv[i + 1])
         argv = argv[:i] + argv[i + 2:]
+    m5cap = int(os.environ.get("M5_CAP", "2"))    # (F10c2) map 5's jet-pack troopers $08 (msx/far6.asm ty_m5): 2 the
+    if m5cap not in (0, 1, 2):                  # product's (the user's choice, 2026-11-23: option (b), two at once,
+        print("M5_CAP must be 0, 1 or 2", file=sys.stderr)  # msx/far23.asm x_m5q); lab builds only: 0 none, 1 one
+        return 2                                # at a time (the up-high slot)
+    if m5cap != 2:
+        print(f"M5_CAP {m5cap}: map 5's troopers {'none' if m5cap == 0 else 'one at a time'} (a lab build)", file=sys.stderr)
+    rbv = int(os.environ.get("RBV", "1"))       # (F10f2) map 5's dome robots $1C (msx/far23.asm x_o1c): 1 the
+    if rbv not in (0, 1):                       # product's since BM3h (the Makefile's RBV ?= 1); 0 a lab build without them
+        print("RBV must be 0 or 1", file=sys.stderr)
+        return 2
+    if rbv:
+        print("RBV 1: map 5's dome robots' logic, not drawn (a lab build)", file=sys.stderr)
     tuning = {"DAMAGE_X": 1, "ENERGY": 40}      # RoboCop's losses x DAMAGE_X; his energy a life (the
     for opt, name in (("--damage", "DAMAGE_X"), ("--energy", "ENERGY")):    # arcade's own: 1, 40)
         if opt in argv:
@@ -684,7 +721,7 @@ def main(argv: list[str]) -> int:
             sd_at[num] = at
             words += sdb
         pcp = mprefix.with_suffix(".pieces")    # its scenery pieces' opaque pixels (F5's b5, msx/pieces.asm):
-        if pcp.exists():                        # after its solids, within one bank
+        if pcp.exists() and (pcmaps is None or num in pcmaps):  # after its solids, within one bank (UX1a: --pcmaps)
             try:
                 pcb = pieces_blob(pcp)
             except ValueError as e:
@@ -888,7 +925,7 @@ def main(argv: list[str]) -> int:
              "; --far: msx/far6.asm), the boss bank, EN2's first bank (0: ENE)); 0s: a map not converted yet"]
     xbank = "FAR6_BANK" if len(fars) >= 6 else "0"
     far_names = {far_name(f, n) for n, f in enumerate(fars)}
-    boss_bank = {2: "FAR8", 4: "FAR11", 3: "FAR25"}     # each map's boss bank (F8c: map 3's crane, FAR25; M6c: map 6's robots, FAR20)
+    boss_bank = {2: "FAR8", 4: "FAR11", 3: "FAR25", 5: "FAR26"}  # each map's boss bank (F8c: map 3's crane, FAR25; F10d2: map 5's, FAR26; M6c: map 6's robots, FAR20)
     boss_real = {far_name(f, n) for n, f in enumerate(fars) if f}    # (a reserved bank, "-", holds no boss)
     for num in range(2, 8):
         if num in st_rows:
@@ -898,7 +935,7 @@ def main(argv: list[str]) -> int:
                       f"        dw {mcols * 2}, {mcols * 16 - 256}, {256 + 16 * mcols}",
                       f"        db 0, {bank_of[f'M{num}']}, {sb}, {nrec}, {st_tune[num]}, {st_min[num]}, 0",
                       f"        db {xbank}, {boss_bank.get(num, 'X') + '_BANK' if boss_bank.get(num) in boss_real else 0}, "
-                      f"{bank_of['EN2'] if num in en2_maps else 0}"]       # (F5's b6: map 2's boss, msx/van.asm in FAR8, b6b; F7f: map 4's, msx/boss4.asm in FAR11)
+                      f"{bank_of['EN2'] if num in en2_maps else 0}"]       # (F5's b6: map 2's boss, msx/van.asm in FAR8, b6b; F7f: map 4's, msx/boss4.asm in FAR11; F8c: map 3's, msx/crane.asm in FAR25; F10d2: map 5's, msx/boss5.asm in FAR26)
         else:
             lines.append(f"        ds 17, 0           ; map {num}: not converted yet")
     (out.parent / "stages.inc").write_text("\n".join(lines) + "\n")
@@ -1039,6 +1076,11 @@ def main(argv: list[str]) -> int:
         f"CHEAT:      equ {cheat['CHEAT']}",
         f"INVULN:     equ {cheat['INVULN']}",
         f"LAB:        equ {lab}",
+        f"MAGNETS:    equ {int(mag > 0)}",
+        f"MG_SLIDE:   equ {int(mag == 2)}",
+        f"PC_MAPS:    equ {sum(1 << n for n in pc_at)}",
+        f"M5_CAP:     equ {m5cap}",
+        f"RBV:        equ {rbv}",
         f"CAD_MAX:    equ {cad[0]}",
         f"CAD_ADAPT:  equ {cad[1]}",
         f"CAD_DOWN:   equ {cad[2]}",

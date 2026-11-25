@@ -52,10 +52,8 @@ map_word:                       ; (maps 2-7) A = a row, BC = a column x 2: DE = 
         ld (mw_row),a           ; the ROM (map_load's row table at MAPRAM: a row's bank in the map's
         push hl                 ; blob in bits 13-15, its offset in 0-12), or a solid's tile (F5's b4b,
         ld l,a                  ; msx/ramx.asm sd_hook); BC, HL and sh_8 kept
-        ld h,0
+        ld h,MAPRAM/512         ; (PACE1: MAPRAM + 2A, MAPRAM a multiple of 512: asserted at it0)
         add hl,hl
-        ld de,MAPRAM
-        add hl,de
         ld e,(hl)
         inc hl
         ld d,(hl)
@@ -104,12 +102,13 @@ issue_tile_m:                   ; (the row jobs: cj_mrow set, msx/vscroll_far.as
         call map_word
         jr it_w
 it0:
+        if MAPRAM&511
+        error "msx/scroll.asm: MAPRAM not a multiple of 512 (map_word, it0)"
+        endif
         ld a,(cj_col)
         ld l,a
-        ld h,0
+        ld h,MAPRAM/512
         add hl,hl
-        ld de,MAPRAM
-        add hl,de
         ld a,(cj_mrow)
         or a
         jr z,it2
@@ -196,13 +195,11 @@ fs0:
         ld hl,GN_ANY
         or (hl)
         jr z,fs0a
-        ld a,(BM_ON)            ; (b4g) maps 2-7: under a grenade's or the mover's picture only the cells it
-        or a                    ; covers wait (msx/solids.asm sd_meet), one try a VBL (sd_wv: the VBL of the
-        jr nz,fs1               ; last cell held); every map waits for the explosion's end as before
-        ld a,(st_map)
-        cp 2
-        jr c,fs1
-fs0a:
+        ld a,(st_map)           ; (b4g) maps 2-7: under a grenade's or the mover's picture only the cells it
+        cp 2                    ; covers wait (msx/solids.asm sd_meet), one try a VBL (sd_wv: the VBL of the
+        jr c,fs1                ; last cell held); (FIX23) under the explosion's too, sd_meet's test of its box from
+fs0a:                           ; its request to its end (map 5's turret waited 13 ticks for a boom 40 px off it);
+                                ; map 1 waits for the explosion's end as before
         ld a,(st_map)
         cp 2
         jr c,fs0b
@@ -271,9 +268,11 @@ fs38a:
         ld a,(cj_row)
         cp CJ_END
         jp c,feed_one
-        ld a,3
-        ld (b_state),a
-        ret
+        ld a,3                  ; (FIX23) the column done, then item D's pictures that meet it drawn there (msx/pvdp.asm
+        ld (b_state),a          ; x_pv_col: they were kept out of it while it was built), before the flip may show it
+        ld a,FAR4_BANK
+        ld hl,pv_col4
+        jp fx_far
 fs38_copy:                      ; the flip that freed the other page must be on screen first
         ld a,(flip_wait)
         or a
@@ -344,17 +343,13 @@ camv_rdy_w:
         call mapa
         jp camv_rdy
 
-cx_of:                          ; A = cam_x / 16
+cx_of:                          ; A = cam_x / 16 (bits 4-11; PACE1: HL and the flags not kept)
         ld hl,(cam_x)
-        ld a,l
-        srl h
-        rra
-        srl h
-        rra
-        srl h
-        rra
-        srl h
-        rra
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld a,h
         ret
 
 ; --- V9958: the ring

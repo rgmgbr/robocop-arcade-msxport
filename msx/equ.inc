@@ -268,6 +268,8 @@ e25_init:  equ FAR_AT+9        ; msx/far22.asm's (FAR22_BANK, F12b0): $25 spawne
 b6_init:   equ FAR_AT+9        ; msx/far20.asm's (FAR20_BANK, M6a4: map 6's boss bank, dormant till M6c): boss6_spawn,
 b6_tick:   equ FAR_AT+12       ;   the robots' tick (A = those still there), the ENEMY bar's energy (boss_pair_bar)
 b6_bar:    equ FAR_AT+15
+b5_init:   equ FAR_AT+9        ; msx/far26.asm's (FAR26_BANK, F10d): $2D spawned (A its energy, C its variant) and its
+b5_tick:   equ FAR_AT+12       ;   tick (logic, voice, death script), from map 5's boss bank's own tick (F10d2)
 bk_tick5:  equ FAR_AT          ; msx/far5.asm's (FAR5_BANK, the engine bank, room r1): the motorcycle's
 bk_clear5: equ FAR_AT+3        ;   VDP picture (msx/bikevdp.asm): its tick, its clear, its job's step
 bk_feed5:  equ FAR_AT+6        ;   (through msx/isr.asm bk_tick_w, bk_clear_w, bk_feed_w);
@@ -343,6 +345,7 @@ pv_run4:   equ FAR_AT+12       ;   and their job after its VBL (feed_step: msx/s
 pv_fix4:   equ FAR_AT+15       ;   cf2e: another object's command over their boxes repaired (msx/vdp.asm)
 pv_pics4:  equ FAR_AT+18       ;   cf2g: their pictures after the field's atlas (msx/gameinit_far.asm)
 vfh4:      equ FAR_AT+21       ;   b6v: gn_copy's hidden page while map 2's van has two pages (vf_on)
+pv_col4:   equ FAR_AT+24       ;   FIX23: the V9938's new column built, the pictures that meet it (scroll.asm fs38)
 bud18:     equ FAR_AT          ; msx/far18.asm's (FAR18_BANK, ROOM1): cf2's sprite budget's lines and the projectiles'
 pjr18:     equ FAR_AT+3        ;   tiers (budget), their rows and colour rows (robo_sprites: msx/bud_far.asm, FAR4's
 pjc18:     equ FAR_AT+6        ;   until ROOM1), cf4b's cuts after all
@@ -377,6 +380,60 @@ ff_tick23: equ FAR_AT+3        ;   $17) set up, their tick, and a projectile at 
 pj_fire23: equ FAR_AT+6        ;   direction, C the type, HL x, DE y, B the speed before the Difficulty's)
 ff_hook23: equ FAR_AT+9        ;   (F10b2) msx/ramx.asm sd_hook's fighter cell: its tile (msx/scroll.asm sdh_ff's stub)
 ff_job23:  equ FAR_AT+12       ;   (F10b4) the fighters' solid's job (msx/solids.asm sdf_go, through fx_far)
+sh01_23:   equ FAR_AT+15       ;   (F10c) type $01's and the gunman's shots (msx/obj01.asm o1_shoot, msx/enemies.asm
+sh02_23:   equ FAR_AT+18       ;   gm_shoot): their muzzles by +$1E and frame, +$1E 6 the flame at its speed
+m5q23:     equ FAR_AT+21       ;   (F10c2, M5_CAP 2) map 5's street slot free and its queue empty: the up-high queue's next
+                               ;   trooper there (msx/far10.asm x_q_turn10), two at once
+rb_new23:  equ FAR_AT+24       ;   (F10f2, RBV 1) map 5's dome robots $1C: a record into a free block (msx/far6.asm
+rb_tick23: equ FAR_AT+27       ;   x_ty_queue, queue 4), their ticks (msx/drumvdp.asm bk_tick_d), a robot's tick in
+o1c23:     equ FAR_AT+30       ;   the working block (msx/far6.asm tr_1c's o1c_tick)
+rb_step23: equ FAR_AT+33       ;   (F10f4, RBV 1) their drawing job's next command (msx/liftvdp.asm lv_step, RB_JOB),
+rb_load23: equ FAR_AT+36       ;   their pictures into VRAM (msx/pvload_far.asm x_w2pv19, every map's start)
+rf_hand23: equ FAR_AT+39       ;   (F10f4c, RBV 1) map 5's fight: the slab job stopped at the set-up's last step
+rf_load23: equ FAR_AT+42       ;   (F10f4c, RBV 1) the dome robots' pictures into their homes (msx/rbf23.inc)
+rf_dfix23: equ FAR_AT+45       ;   (RD5c, RBV 1) item D's boxes repaired in every union of $2D's job (msx/rbf23.inc)
+dbm_new27: equ FAR_AT          ; msx/far27.asm's (FAR27_BANK, BM1, RBV 1 only: the Makefile adds the bank then), all
+dbm_upd27: equ FAR_AT+3        ;   through fx_far: robot_bomb (msx/far23.asm o1c_open), the bombs' ticks (msx/bullets.asm
+dbm_pat27: equ FAR_AT+9        ; (BM3) the bombs' ball's patterns into VRAM (the set-up: msx/sprinit_far.asm)
+bu_want27: equ FAR_AT+12       ; (BM3b, RBV 1) map 5's bombs' bursts drawn by the robots' drawer in the walk (msx/far27.asm,
+bu_item27: equ FAR_AT+15       ;   from msx/rbjob.inc): an item wanted, an item added, a tile cell into the scratch, a
+bu_fill27: equ FAR_AT+18       ;   burst's picture cut to an item, the records at the list's end, the strip's slots held
+bu_pc27:   equ FAR_AT+21
+bu_rec27:  equ FAR_AT+24
+bu_hold27: equ FAR_AT+27
+bf_want27: equ FAR_AT+30       ; (BM3d, RBV 1) map 5's bombs' bursts in the fight's job (msx/far27.asm, from msx/boss5.asm
+bf_uni27:  equ FAR_AT+33       ;   and msx/b5rob.inc): the job's poses, the unions, a pose drawn, a page's records the
+bf_draw27: equ FAR_AT+36       ;   job's, the hand-over
+bf_flip27: equ FAR_AT+39
+bf_hand27: equ FAR_AT+42
+BU_P:      equ MAPRAM+118      ; (BM3b, RBV 1, map 5's walk) 4: burst k's poses: the low nibble drawn (0 none, 2-7), the
+                               ; high one wanted by the list (after msx/rbjob.inc's RJR, before FF_RAM: its guard)
+BU_H:      equ BU_P+4          ; 4: the page's first map column held when burst k was put in the list
+BU_U:      equ MAPRAM+93       ; (msx/rbjob.inc SBU) the union; the steps' temporaries
+BU_T:      equ MAPRAM+101      ; (msx/rbjob.inc SBT) more temporaries; +2 and +4 dl_load's window (its top, its x)
+BU_DL:     equ MAPRAM+32       ; (msx/rbjob.inc DL) the list: +0 its items, +3 DL_A, +4 DL_B, +5 DL_M, +7 its items
+BU_LD:     equ MAPRAM+0100h+96 ; (msx/rbjob.inc RJ_T0) 1: the strip in VRAM
+BU_OFF:    equ MAPRAM+0100h+95 ; (msx/rbjob.inc RJ_OFF)
+BU_RN:     equ 2               ; (msx/far23.asm RB_N)
+BU_VY:     equ 688             ; the bursts' strip: the tile cache's rows 11-12, x 0-127 (held from the first robot)
+BU_S0:     equ 11*16           ; its first slot
+BU_DSX:    equ 128             ; (msx/rbjob.inc DS_X, DS_Y) the drawer's scratch
+BU_DSY:    equ 720
+BB_PAT:    equ 41              ; (BM3) the ball's sprite patterns 41-44 (pose 0 A, B, pose 1 A, B), free on map 5 (bm2.md 3)
+dbm_clr27: equ FAR_AT+6        ;   eb_update) and every bomb gone (proj_clear: msx/boss5.asm; the set-up: sprinit_far)
+DBM_T:     equ 20              ; (BM1, RBV 1) a bomb slot's +0 while it lives (the arcade's projectile type 4; BM1b: the
+                               ; bombs' own slots, msx/ram.inc DBM_S0-DBM_S3; any other value is a free slot)
+DBM_Z:     equ 21              ; (BM2, RBV 1) a bomb slot's +0 in the tick it was freed (msx/far27.asm dbm_free): taken
+                               ; by no new bomb until the next tick's dbm_upd makes it 0, as in the arcade's order
+RB_JOB:    equ 104             ; (F10f4) map 5's dome robots' job (ed_job 104: msx/rbjob.inc)
+RJ_WT:     equ MAPRAM+252      ; (F10f4c3, RBV) 1: the robots' job's last step declined in the pump (msx/rbjob.inc sbs_tile),
+                               ;   so msx/bikevdp.asm x_bk_feed does not call it again at once (map 5 only: ed_job RB_JOB)
+RJ_SU:     equ MAPRAM+253      ; (F10f4c4, RBV) 1: the robots' job started in the fight's set-up (cut to the page shown:
+                               ;   msx/rbjob.inc sb_hc), so msx/bikevdp.asm x_bk_feed gives feed_step's calls to its band's cells
+RJ_CH:     equ 0E2FDh          ; (RD3b, RBV) the robots' list's channel: RB_JOB from its build (msx/rbjob.inc dl_build) to its
+                               ;   end, else 0 (a fixed byte, free but in lab 94: 0 on every other map). Built while another
+                               ;   job holds ed_job, the list waits for that job's end: msx/ed209.asm x_ed_feed then gives it
+                               ;   the channel, before ex_job; msx/isr.asm rb_drain ends both
 fc_ys24:   equ FAR_AT          ; msx/far24.asm's (FAR24_BANK, F7t2c): the clear's shutter over the sprites shown
 fc_hide24: equ FAR_AT+3        ;   (msx/far2.asm fx_close's stubs through msx/isr.asm fx_far)
 fc_nospr24: equ FAR_AT+6       ;   (HF1) msx/far2.asm fx_nospr's: both sets' and table B's sprites hidden

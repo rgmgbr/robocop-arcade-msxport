@@ -146,8 +146,20 @@ tyq1:
         ld c,a
         cp 3
         jr z,tyq_sb
+        if RBV
+        cp 4                    ; (F10f2) queue 4: map 5's dome robots (msx/far23.asm's blocks), none in a queue
+        jr z,tyq_rb
+        endif
         ccf
         ret
+        if RBV
+tyq_rb:
+        ld a,FAR23_BANK
+        ld hl,rb_new23
+        call fx_far
+        scf
+        ret
+        endif
 tyq_sb:                         ; (F8b) queue 3: map 3's slabs, three at once (msx/far17.asm), none in a queue
         ld a,FAR17_BANK
         ld hl,sb_new17
@@ -174,7 +186,31 @@ o1_maps:
 x_ty_o1s:                       ; (en_spawn, IX -> its record at 8000h) a first action FFh (a doorway, +$18)
         ld a,(o1_new)           ; with its wait (+$1A's low byte, +$1B) as its action and ticks
         or a
-        ret z
+        jr nz,tos1
+        ld a,(st_map)           ; (SPAWN5) map 3, on stage 1's ways, takes the arcade's doorways too (its 24 records):
+        cp 3                    ; hidden at its door for its wait, then out of it (x_ty_o1's FFh, FEh), kept at the
+        ret nz                  ; door by sp_turn. test127 had none: a queued doorway thug came walking where its door
+        ld a,(ix+13)            ; had been in the view, mid-screen, with no door there (build/archive/m2/f10/spawn5.md)
+        inc a
+        ret nz
+        ld hl,(en_x)            ; its door out of the view when its turn comes (the cap's wait): its moment has passed
+        ld de,(cam_x)           ; (the arcade's thug came out as its record came into view): gone at sp_came, by
+        or a                    ; en_ywin (y FFFFh)
+        sbc hl,de
+        dec h                   ; (x - cam_x 256-511: in the view's columns)
+        jr nz,tos_gone
+        ld hl,(en_y)
+        ld de,(cam_y)
+        or a
+        sbc hl,de
+        ld a,h                  ; (y - cam_y 0-255: in its lines)
+        or a
+        jr z,tos1
+tos_gone:
+        ld hl,-1
+        ld (en_y),hl
+        ret
+tos1:
         ld a,(ix+13)
         cp 0FEh
         ret c
@@ -1335,9 +1371,13 @@ ho_free:                        ; (obj_04's release) her voice $4F, his energy +
         call sfx
         ld a,(r_energy)
         add a,6
-        cp ENERGY+1
-        jr c,hfr1
-        ld a,ENERGY
+        push hl                 ; (UX1b: up to the maximum, r_emax)
+        ld hl,r_emax
+        cp (hl)
+        jr c,hfr0
+        ld a,(hl)
+hfr0:
+        pop hl
 hfr1:
         ld (r_energy),a
         ld de,01000h
@@ -1794,9 +1834,23 @@ td_2b:
         db 6,1, 7,5, 8,16, 0FFh,0FFh
         else
 ty_maps:                        ; by map 1-7: its (type, record index + 1) pairs, 0 the end (map 2: the
-        dw ty_m0, ty_m2, ty_m3, ty_m4, ty_m0, ty_m6, ty_m0      ; hostage pairs, F5's b2; map 4 the same
+        dw ty_m0, ty_m2, ty_m3, ty_m4, ty_m5, ty_m6, ty_m0      ; hostage pairs, F5's b2; map 4 the same
                                                                 ; types, F7a, and the sniper, F7c)
 ty_m0:
+        db 0
+; (F10c2) map 5: the rifle sniper $0F (its record at (303, 479), trigger 575: from behind), as on maps 3 and 4 (with it
+; map 4's queue rules: msx/far10.asm x_q_push10); the jet-pack troopers $08 (26 records; docs/dossiers/F10_map5.md
+; 7.1) by M5_CAP (rom.inc, tools/mkrom.py): 2 the product's, the user's choice (2026-11-23), the cap's option (b): two
+; at once in sprites (the up-high slot, and the street slot while the street has none waiting: msx/far23.asm x_m5q);
+; lab builds: 0 none, 1 option (a), one at a time in the up-high slot. build/archive/m2/f10/f10c2.md: the pace.
+ty_m5:
+        db 00Fh, 4
+        if M5_CAP
+        db 008h, 5
+        endif
+        if RBV                  ; (F10f2) the dome robots $1C (tr_1c: msx/far23.asm's blocks)
+        db 01Ch, 9
+        endif
         db 0
 ty_m2:
         db 003h, 1, 004h, 2, 009h, 3, 0
@@ -1808,6 +1862,9 @@ ty_m3:                          ; (F8b) map 3: the hostage pair, $09, the rifle 
         db 003h, 1, 004h, 2, 009h, 3, 00Fh, 4, 012h, 7, 013h, 8, 0       ; (F8b5) the clamp pair (tr_13)
 ty_rp:                          ; the records by index (TR_*)
         dw tr_03, tr_04, tr_09, tr_0f, tr_08, tr_12, tr_12s, tr_13
+        if RBV
+        dw tr_1c
+        endif
         endif
 
 ; --- (F7c) type $0F, the rifle sniper (obj_0f $11B60, REA; maps 3-6, one each: map 4's record 29 at (1159, 623) on
@@ -1926,6 +1983,31 @@ o13_tick:                       ; its tick in FAR17 (msx/far17.asm x_o13, throug
         ld a,FAR17_BANK
         ld hl,o13_17
         jp fx_far
+        if RBV
+; --- (F10f2) type $1C, the dome robot (obj_1c $12400, REA; maps 5-7; build/archive/m2/f10/f10f.md 1): queue 4
+; (msx/far23.asm's blocks), turned at walls (+$2D: TF_WALL) and at edges (its tick's probe), always a target (+$27 7);
+; its boxes the thugs' by frame ($D334 = $CCD0 = $D3E8: tb_0f, the frame its pose + 1); its touch: his loss 1, its
+; own 1, his knock-back 16 ($596E), no bounce; energy 8 (its records); killed: one explosion and gone ($510C: F2,1),
+; 500 points. Its tick in FAR23 (msx/far23.asm x_o1c). No pictures yet (F10f3), no bombs (F10f5).
+tr_1c:
+        db 4, TF_WALL
+        dw o1c_tick, 0
+        dw tb_0f, 0
+        db 12                   ; frames
+        db 1*DAMAGE_X, 1, 16    ; his loss 1, its own 1, knocked back 16
+        dw 0                    ; no bounce
+        dw td_08                ; one explosion
+        dw 0, 0                 ; no hop
+        dw 00500h               ; 500 points
+        dw 128, 128             ; the margins
+        if $-tr_1c-TR_LEN
+        error "msx/far6.asm: tr_1c is not TR_LEN bytes"
+        endif
+o1c_tick:                       ; its tick in FAR23 (msx/far23.asm x_o1c, through the far-to-far call)
+        ld a,FAR23_BANK
+        ld hl,o1c23
+        jp fx_far
+        endif
 tb_12:
         dw tbx12
 tbx12:

@@ -6957,3 +6957,1270 @@ session ended: F10d3, PACE2, M6a5 and LOOK1.
 - **docs/HANDOFF.md** was written: a handover with the rules, the state, the next steps and a starting prompt, so that
   another assistant or a developer can continue the port.
 - **The four steps were relaunched** on the same clones, each with a "Resume" section in its brief.
+
+**The user's decision (2026-11-23): one step at a time.** The main thread had relaunched four agents in parallel
+without asking, after the session broke on an interruption. The user chose "3": one at a time.
+- **PACE2 keeps running.**
+- **Paused, each in its own clone:**
+  - F10d3 at 540328b (main merged; the boss drawn, live; its pictures unchecked);
+  - M6a5 at 093cd21 (main merged; nothing else yet);
+  - LOOK1 (nothing done).
+- **The order after PACE2:** F10d3, then M6a5, then LOOK1, then F10c3 and map 7. Each starts only when the step
+  before it ends.
+- **docs/HANDOFF.md** states the rule.
+
+### PACE2 merged: the shared code's speed (2026-11-23)
+Branch pace2 (pace1's cuts 1, 2, 4 and 3(a,c), then cuts 5 and 6) is merged into main as 82d2754. The report is
+build/archive/m2/pace/pace2.md.
+- **Cut 3(b) stays out:** it caused map 2's stale strip on the Expert.
+  - c4's own map 2 course, recorded tick by tick, was replayed on c4: 7 of 9 tick dumps were stale.
+  - The same course on h2: 9 of 9 exact, and the same logic over all 258 ticks.
+- **Cut 5 (ad0b9b3), FAR23's loops:** dead fighters are skipped, ff_pic compares by a flag, and a near test is shared.
+- **Cut 6 (9f5f067), B3's redraw walk:** it keeps each solid's range of cells.
+- **The checks:**
+  - every dense picture is exact on both machines: maps 2-4 25 of 25, map 5 189 of 189;
+  - forced deaths and restarts on maps 4 and 5 are exact (60, 60 and 50 pictures);
+  - the same logic: maps 2-3 on both machines and map 4 on the Expert PASS. The rest PART at bm_on, a known VDP gate
+    (map 5 early, at ticks 91 and 320). None FAIL;
+  - make rom: 225 of 256 banks. make test: 156 OK, 7 skipped, banklint 0. The fixed code is unchanged; RAM +6 bytes.
+- **The pace against main** (the same inputs, ms a tick):
+
+  | | main | PACE2 |
+  |---|---|---|
+  | map 5, the Expert | 73.60 | 67.28 |
+  | map 5, the HB-F1XDJ | 68.97 | 62.41 |
+
+  Map 4 is about 10 % faster, maps 1-3 1-4 % faster.
+- **The spend:** the resumed agent cost 3.1 W (127 calls, 27 minutes). The first, interrupted agent's share is in the
+  stopped agents' 1.3 W.
+- **The order from here, one step at a time:** F10d3, then F10c3, so that map 5 is finished before map 6. Then M6a5,
+  LOOK1 and map 7.
+
+### F10d3-F10d6 merged: map 5's boss $2D, live and exact (2026-11-23)
+Branch f10d3 is merged into main as 830fb8a. The reports are build/archive/m2/f10/f10d3.md to f10d6.md.
+- **F10d3:** the "NOT grade" lines were checkframe's own error. During the fight, boss5's b5_pal sets entry 10 to 021,
+  and the checker now expects it (f099f15).
+- **F10d4 (bd6218f), two causes of stray pixels:**
+  - **Projectile slot 8's background:** it was kept at page 3 (146,896), a spot that is free only on map 2. On maps 3-7
+    that spot lies inside the arena gunman's cache. pv_cache now takes it only with map 2's layout.
+  - **The gunmen's caches:** a fixed fighter's cell under a gunman's rectangle went stale in his cache. ff_fop now
+    copies each cell it draws into any gunman cache over it.
+- **F10d5 (6894fbf):**
+  - **sprlines:** it read only the split's first sprite table, and it counted lines that are never shown. It now reads
+    table B and counts the 212 shown lines.
+  - **No character layer is lost.** The lost layers were the ITEM marker's: an effect, which gives way by design.
+  - **The boss's strip 85:** the arena gunmen up high copied their cached background over page 1's lines 16-33, where
+    that strip lives. fo_vclip now leaves out the lines above the view.
+- **F10d6 (830fb8a):** the projectiles' picture job ran between a grenade's two copies, and built its box from the old
+  picture on the shown page. pv_gnhalf makes the job wait while ed_job is 38.
+- **The checks on 830fb8a:**
+  - the lab's 428 dumps on the Expert, the HB-F1XDJ, the FS-A1GT and the C-BIOS MSX2+ are exact, and sprlines passes;
+  - trram on maps 1-4 against main b685db7: maps 3 and 4 PASS on both machines and map 2 on the HB-F1XDJ. The rest
+    PART at known gates;
+  - make rom, make test and banklint are clean.
+- **The fight's pace on the Expert:** a tick takes 161.6 ms, against 84.1 ms on map 5's walk (1.92 times).
+- **Open (I):**
+  - psv_go's switch-ins do not wait;
+  - the other jobs that copy twice were not checked for the same gap: the crates' explosion, the motorcycle and the
+    bosses' ex_job.
+- **The spend:** F10d3 2.6 W, F10d4 3.3, F10d5 4.7, F10d6 1.7 (12.3 W in all).
+- **Next:** INT10 and test126, because the user asked when the next test build comes. Then F10c3.
+
+### The user's decision: the whole port first, the MSX2/MSX2+ speed after (2026-11-23)
+The user finds maps 3 and 4 far too slow on the MSX2 and the MSX2+; the turbo R is right.
+- **The measured pace** (PACE2, the Expert). The arcade runs 28.7 ticks a second, and the logic moves one step a tick,
+  so a slow tick is slow motion:
+
+  | Map | ms a tick | Ticks a second | Share of the arcade's pace |
+  |---|---|---|---|
+  | 1 | 69.6 | 14.4 | 50 % |
+  | 2 | 49.4 | 20.2 | 70 % |
+  | 3 | 80.9 | 12.4 | 43 % |
+  | 4 | 46.8 | 21.4 | 74 % on average; much less in its heavy stretches |
+  | 5 | 67.3 | 14.9 | 52 % |
+
+- **The limit is the Z80:**
+  - the MSX2+ and the turbo R share the V9958;
+  - the Z80 has no slack (wait_tick 0.25-0.62 ms a tick);
+  - the PCM interrupt takes about 16 % of it.
+- **The decision (the user):** finish the whole port first, then think about the MSX2 and the MSX2+.
+- **Proposed for then,** on the Z80 machines only:
+  - when the Z80 falls behind, skip a picture so that the logic keeps the arcade's pace;
+  - replace the PCM;
+  - caps the user chooses in play, each one measured: map 4's magnets (−19 % on their stretch), scenery animations at
+    half rate, fewer explosions at once, and fewer enemies at once in the heaviest stretches.
+
+### INT10 merged and test126 sent (2026-11-23)
+- **The gate against ref_int9:** 23 PASS, 4 FAIL, 3 PARTED, all explained (build/archive/m2/int/int10.md).
+  - Every picture is exact, and the front is the same byte for byte.
+  - test125's code, run on the same harness, passes every row that fails here.
+  - The FAILs are timed walks that take other courses at the new pace, and the cheat chain's sampler race.
+  - ref_int10 is the new reference (b1662c1).
+- **The boss fight:** 478 of 478 pictures exact, sprlines PASS, no hang. After the clear come the ending, then the
+  title. A fight tick takes 70.6 ms, against 79.5 ms on the walk. F10d6's "1.92 times" was a measurement artifact.
+- **test126:** badcb24b… (the cheat twin b9270265…), sent with its notes (build/msx/ROBOCOP_ARCADE_test126.txt).
+- **The spend:** INT10 cost 3.0 W.
+- **A correction to the speed entry above:**
+  - Its shares assume the arcade's 28.7 ticks a second everywhere, but the arcade itself slows down in heavy scenes. On
+    map 5's m5t and m5j stretches it runs 14-15 a second (F10c2).
+  - The true share of each stretch needs the arcade's own rate there, from its records. That is the speed step's first
+    measurement.
+- **Next:** F10c3, map 5's troopers two at a time.
+
+### The user's decision: map 5's troopers one at a time (2026-11-23)
+F10c3 merged f10c2 into main (cce76f0), but it did not build a third sprite slot.
+- **Why no third slot:**
+  - the sprite pattern table is fully allotted (64 of 64, only 55-56 spare);
+  - the two slots are hard-wired at about 50 places in 14 files;
+  - each trooper picture has 3 two-layer pairs.
+- **The troopers come one at a time,** in the up-high slot. On m5j, 14-15 of 26 came, 11 of them late; the arcade
+  brings all 26 on time.
+- **f10c2's troopers cost 10-16 % of map 5's pace** against main.
+- **The options put to the user:**
+  1. one at a time, as built;
+  2. two at once with a dynamic pattern scheme, keeping every layer (1-2 steps);
+  3. two at once with one layer each while both are up, which breaks "characters first".
+- **The user chose 1.** Option 2 comes back in the speed stage, above all for the turbo R.
+- **The boss arena:** F10c3 also found that the merge breaks the boss arena's pictures (b5x 1 of 161). F10c4 fixes
+  that before the merge.
+
+### F10c3-F10c4b merged: map 5's troopers one at a time, its rifle sniper, the flamethrower's logic (2026-11-23)
+main is bdf2087. The reports are f10c3.md, f10c4.md and f10c4b.md (build/archive/m2/f10/).
+- **F10c3:** f10c2 merged into main. There is no third slot (see the user's decision above).
+- **F10c4, the boss arena:** pq_van (map 2's van mask) also ran on map 5, because st_bbank is 231 there. It left a
+  $2B's boots unmasked over map 5's piece. pq_van now runs on map 2 alone (msx/pieces.asm, FAR7 +6 bytes).
+- **F10c4b (2026-11-23).** The HB-F1XDJ's last m5j glitch: a race between map 5's fighters' cells and a play-field
+  object's job.
+  - The fighters' job (FAR23 x_ff_job) drew a fighter's new cell under a field object whose job was under way.
+    - That job's scratch, composed before, then put 2 px of the old tile back (VRAM watch, tools/gate/vw_lab.tcl).
+  - **The fix:** the fighters' dry pass waits while a field job runs over the cell (fo_jmeet), as the grenades' and the
+    explosion's jobs do. bdf2087, FAR23 +18 bytes.
+  - **Results:**
+    - m5j 167/168 on both machines (main 166 and 167);
+    - m5t 189/189 on both machines;
+    - b5x 161/161;
+    - the failures left are object 6's SOLID LAG, a kind main has;
+    - trram on maps 1-4 against main: PASS or PARTED at known gates.
+- **The spend:** F10c3 1.6 W, F10c4 2.0, F10c4b 2.0.
+- **Next:** F10e, the flame as a VDP picture; then F10f, the dome robots ($1C).
+
+
+### F10e-F10e2: map 5's flame as a VDP picture, a lab build so far (2026-11-23)
+The reports are build/archive/m2/f10/f10e.md and f10e2.md.
+- **F10e (merged, 453c7fc): the converter.**
+  - tools/msxbigproj.py turns the big projectiles into VDP pictures: `make m27bpj BPJ_TYPE=6|3 BPJ_STAGE=5|4`.
+  - Map 5's flame is 12 pictures, 7,663 B, the largest 42 x 48. Map 4's fireball is 6,776 B.
+  - Up to 3 flames fly at once.
+- **F10e2 (branch f10e, df0612b; bundle build/archive/m2/f10/f10e2.bundle, on main 453c7fc): the drawer.**
+  - **The age link (V, REA):** proj_spawn $6FB2 sets +$22 = 0 and +$23 = 4; task_17 $72A8 then steps the frame. So the
+    frame is 0 at FF_AGE 0-4, then (age - 3) / 2, up to 5.
+  - **The drawer:** msx/flamevdp.asm in FAR23, ed_job 104.
+    - It composes up to 3 flames, keeping their background in held tile-cache slots on page 2.
+    - Other objects see it as the lift's region (LVD).
+    - BPJ6 holds both facings: 24 pictures in 2 banks.
+    - checkframe models the flames; fq_on (build/f10e2/runs/f10e2.tcl) forces them.
+  - **Everything sits behind FLV,** which defaults to 0. The product keeps the flame as the bullet's sprite.
+  - **Forced flames:**
+    - on the HB-F1XDJ, 60 of 61 pictures exact. The one bad picture lies outside the flames' boxes; its cause is not
+      found;
+    - on the Expert, 61 of 61 exact, but no flame was drawn.
+  - **The fault:** the job's start is starved. The flames waited 3.3 s for their first job on the HB-F1XDJ.
+  - **The room:**
+    - FAR23 grows from 3,424 to 5,788 B, leaving 356 B;
+    - FAR5 grows by 22 B;
+    - the ROM grows from 229 to 231 banks;
+    - the fixed code is unchanged at 15,888 B.
+- **The spend:** F10e 2.2 W, F10e2 5.2 W.
+- **Next, F10e3:** find and fix the starvation. Then run the checks with FLV=1, set FLV to 1, and merge.
+
+### F10e3: the flame drawer's job by turns; the drawer parked until the speed stage (2026-11-23)
+The report is build/archive/m2/f10/f10e3.md. The branch is f10e at bfc320c (bundle build/archive/m2/f10/f10e3.bundle).
+- **The cause (V: RAM counters on both machines):** the flames' job was refused by a busy ed_job, nearly always a
+  grenade's job (32-47).
+  - gn_tick starts a grenade's job before the flames' tick runs.
+- **The fix tried, by turns:**
+  - a refused flame start makes the next grenade start wait a tick;
+  - after the flames' job, the crates' explosion and the drum go first.
+  - Starts rose from 2 to 6 on the Expert and from 18 to 24 on the HB-F1XDJ.
+- **Not good enough (V):**
+  - a flame's first picture comes 3-15 ticks after its spawn, and a dead flame's picture stays up to 18 ticks;
+  - jobs last several ticks and cannot be pre-empted;
+  - with flames forced, 35 of 61 pictures are exact on the Expert and 48 of 61 on the HB-F1XDJ;
+  - m5j dense: 92 and 64 of 168, against main's 167;
+  - a fighter's cell under a drawn flame comes back old;
+  - map 5 runs 8 % slower on the Expert (82.6 against 76.3 ms a tick in m5t), even with no flame in view.
+- **The main thread's decision:** the drawer is parked on its branch, and the product keeps the flame as the bullet's
+  sprite. It comes back in the speed stage, together with a redesign of how the VDP jobs take turns: a second job
+  channel, or pre-emption at step boundaries. Map 4's fireball waits for the same work.
+- **The spend:** 2.2 W.
+- **Next:** F10f, map 5's dome robots ($1C) on a VDP mover.
+
+### F10f: the dome robot's ($1C) logic modelled; its engine work planned in four steps (2026-11-23)
+The report is build/archive/m2/f10/f10f.md. Merged, fe818da: the tools and docs only, so the ROM is unchanged.
+- **The model:** tools/robot1c.py, built from REA and checked against walk1's MAME objects.
+  - 2,148 of 2,164 robot ticks are exact. The other 16 are wall stops, the right robot's first walking tick, and its
+    death.
+  - robot_random matches 2,164 of 2,164 ticks.
+- **What the arcade does (V, REA):**
+  - each opening fires one bomb, and each stop opens twice, right then left, over 112 ticks;
+  - frames 9-12 are the bomb launch's flame over the open dome, for 1, 2, 2 and 2 ticks;
+  - its hit boxes are the thugs', and its death is one explosion;
+  - walk1's two robots stay 88-310 px apart.
+  - The names are in analysis/main_68k.sym.
+- **Why not the bike's mover:** it caches the background under one actor. Map 5 needs two robots at once, and maps 6-7
+  need up to six.
+- **The plan, in map 3's slabs' pattern** (f10f.md §4):
+  1. **F10f2, the logic:** in blocks, behind RBV (default 0), checked against robot1c.py's trace. About 70 calls.
+  2. **F10f3, the pictures:** tools/msxrobot.py and checkframe's model. About 60 calls.
+  3. **F10f4, the drawing job:** whole cells composed for N robots, measured for latency against F10e3's lesson.
+     About 100 calls.
+  4. **F10f5, the bombs:** as a new kind of grenade. Then RBV 1 and the full checks. About 80 calls.
+- **An open look question for the user:** gren.asm draws 2 bombs. Map 5 can have 4 in flight, and maps 6-7 5-6. Either
+  more slots, or the others as sprites.
+- **The spend:** 2.1 W.
+
+### F10f2 merged: the dome robots' logic behind RBV (2026-11-23)
+main is c5a5e66. The report is build/archive/m2/f10/f10f2.md.
+- **What it does:** map 5's dome robots' logic runs in FAR23's blocks, in map 3's slabs' pattern.
+  - It covers the spawn record and queue 4, the states and random, the edge probe, the boxes, the losses, the death
+    and the points.
+  - The block count is one setting, so maps 6-7 are not held to 2.
+- **RBV defaults to 0:** the product ROM is byte for byte main's (V).
+- **Checked against tools/robot1c.py,** tick by tick (V):
+  - the runs were m5j with weapons 1 and 2, and b5x's course, all on the Expert;
+  - there were 0 faults;
+  - every tick the model misses is explained: wall stops as in walk1, deaths, and his gun draw holding every object.
+- **trram on maps 1-4:** PASS on maps 3 and 4, PARTED at known gates on maps 1 and 2.
+- **Open:**
+  - the right robot turns at an edge at x 1777, where walk1's walked on to 1909 (the port's ground at (1793, 480));
+  - the robots spawn with energy 12, against the dossier's 8;
+  - they share the shot-hit bit 7 with the turrets.
+- **The room:** FAR5 +17 B (280 free), FAR6 +54 B (195 free), FAR23 +775 B.
+- **The spend:** 2.4 W.
+- **Next:** F10f3 (Sonnet): the pictures, checkframe's model, the edge and the energy.
+
+### F10f3 merged: the dome robots' pictures, the edge, the energy (2026-11-23)
+main is 682ad20. The report is build/archive/m2/f10/f10f3.md.
+- **The edge at x 1777 is fixed (V):**
+  - the arcade's ground map has a 7th block of street at x 1792-2047, past the picture's end;
+  - the robots' probe now folds that x to block 01's cells (FAR23, +7 B, RBV only);
+  - m5j's trace has 0 faults, and the two early turns are gone.
+- **The energy:** 12 is Hard, the Makefile's DIFF default. The other types take the same rule, so there is no
+  difference (V).
+- **The pictures (V):**
+  - tools/msxrobot.py (`make m27robot`) makes 13 pictures in 28 slabs of 16 lines;
+  - they form the blob RB5, one bank, which goes into the ROM only with RBV=1;
+  - on map 5 they fill page 0 lines 0-31 and page 1 lines 0-31;
+  - their colours are pixel for pixel the preview's, so there is no new preview;
+  - maps 6 and 7 give byte-identical blobs.
+- **checkframe's model** of the robots is in, with tests/test_robot.py. It stays idle until F10f4 sets RB_DRAW.
+- **The spend:** 1.65 W, run on Sonnet.
+- **Next:** F10f4, the drawing job.
+
+### F10f4 merged, unfinished: the dome robots' drawing job behind RBV (2026-11-23)
+main is 602ef83. The report is build/archive/m2/f10/f10f4.md.
+- **What was built (RBV=1 only):**
+  - msx/rbjob.inc, in FAR23: map 3's slabs' job for N robots, run as ed_job 104;
+  - it composes whole cells, lays the slabs over them (the hit flash as TNOT then TOR), and copies the band to both
+    pages;
+  - the scratch is 20 held tile-cache slots;
+  - the other drawers and the fighters' cells wait under the robots' region;
+  - RB5 is loaded at map 5's start;
+  - FAR23 grows to 7,326 B, leaving 866 B.
+- **At RBV 0** the ROM is byte for byte main's, and make test passes (V).
+- **Open:**
+  - **The latency was not measured:** the dumps ended at 64 s, before the robots spawn.
+  - **The job's RAM** (C050h-C0A5h) is not free on map 5, so it must move.
+  - **The boss fight's VRAM:**
+    - $2D's bodies take RB5's bands, and boss5 holds the scratch's page-2 rows;
+    - walk1's robots spawn at ticks 584 and 603 and the boss point is at 629, so they live mostly in the fight;
+    - a lab stopgap (RJ_OFF) stops drawing them at the boss point.
+- **The main thread's decision on that VRAM:**
+  - no look cut;
+  - either repack $2D's homes or stream each robot's current pose into a small home, whichever costs the least Z80
+    time in the fight and keeps $2D exact.
+- **The spend:** 3.0 W.
+- **Next:** F10f4b.
+
+### F10f4b merged, unfinished: the robots' job RAM moved; the fight's VRAM decided (2026-11-24)
+main is b8343dd. The report is build/archive/m2/f10/f10f4b.md.
+- **The job's RAM** now sits at C049h-C07Fh, C153h-C161h and C0ECh-C0FBh. A write watch through map 5 and its fight
+  found no harmful writer (V).
+- **The fight's VRAM (V: counted from boss5_tab.inc and HOMES5):**
+  - repacking $2D's homes cannot work: they would be 9,232 px short;
+  - streaming each robot's pose fits its homes, in two free 8-line shelves, but the slab job's 80 x 64 scratch and its
+    tiles do not fit.
+- **The design for the fight:** draw the robots inside $2D's page-flip job (b5_feed).
+  - On the hidden page, their old and new boxes are restored from the band, with $2D's union.
+  - Everything is drawn in the arcade's order, then the page flips.
+  - Each pose is uploaded into an 8-line-strip home when it changes: at most 768 B, about 4 ms on the MSX2.
+  - No scratch and no tiles are needed.
+  - **Gap:** the band covers x 44-255 of lines 130-223 only.
+- **With RBV=1, the slab job misses on the walk (V):**
+  - 6 of 36 pictures drawn within 1 tick on the Expert, 13 of 41 on the HB-F1XDJ, the worst 9 ticks late;
+  - before the boss point, 0 and 1 of 19 pictures exact;
+  - RJ_OFF still stops drawing the robots at the boss point.
+- **Other results:**
+  - b5x: $2D exact (55/55, 54/54);
+  - sprlines PASS;
+  - trram PASS or PARTED at known gates;
+  - the fight's pace on the Expert: main 77.5 ms a tick, RBV 1 81.3 ms.
+- **The spend:** 2.55 W. The robots so far: F10f-F10f4b, 11.8 W.
+- **Next:**
+  1. F10f4c: the robots in the page-flip job for the fight;
+  2. F10f4d: the robots' own job channel for the walk. Maps 6-7 need it too, and so does the parked flame drawer;
+  3. F10f5: the bombs, then RBV 1.
+
+### F10f4c merged, unfinished: the dome robots drawn by $2D's page-flip job in the fight (2026-11-24)
+main is c7f52aa. The report is build/archive/m2/f10/f10f4c.md.
+- **How it works (RBV=1 only):**
+  - the slab job hands the robots over at the set-up's last step (22);
+  - from then on, $2D's page-flip job draws them;
+  - their boxes are restored from the tiles, which closes the band's gap;
+  - their strips come from two homes in the free shelves, uploaded by the CPU from a new blob, RBF (7,680 B, one bank);
+  - checkframe's robot model reads the page records.
+- **Scores (V):**
+  - b5x: 55 of 55 on both machines, $2D included;
+  - m5j after the hand-over: 120 of 125 on the HB-F1XDJ, 0 of 66 on the Expert;
+  - every Expert failure is page line 223, the band's last line, at x 128-255. It depends on timing: the first run
+    showed it on the HB-F1XDJ instead. The cause is not found;
+  - sprlines PASS.
+- **The latency:** a move shows at the next flip, and flips come 2-5 ticks after their job starts, as $2D's own pictures
+  do (V).
+- **Open:**
+  - the robots' pictures stand still through the fight's set-up, about 2.4 s;
+  - RBV 1 reaches the boss 5-6 s later than main;
+  - the fight's pace on the Expert is 90.3 ms a tick, against main's 77.5;
+  - FAR26 has 58 B left, FAR23 about 550 B.
+- **The spend:** 3.9 W. The robots so far: 15.7 W.
+- **Next:** F10f4c2, for the band's line 223, the HB-F1XDJ's 5 pictures, the set-up's still pictures and cheap pace
+  gains. Then F10f4d, the walk.
+
+### F10f4c2 merged, unfinished: a tile-load fault inside the pump found (2026-11-24)
+main is 52d7159. The report is build/archive/m2/f10/f10f4c2.md.
+- **The band's line 223 (V: a VRAM watch):** the fault came from the walk's scroll, not from the band.
+  - The scroll drew a column from a tile slot whose last line was wrong.
+  - Cause (I): the pump runs ed_job's steps inside the tick's VRAM write streams, on the rule that those steps change no
+    VRAM address. The slab job broke that rule: it loaded a tile there, and the cut stream's remaining bytes landed in
+    the next slots' last line.
+  - **The fix:** the slab job loads tiles only outside the pump (RBV 1 only).
+- **With the fix (RBV=1):**
+  - b5x on the Expert: 54 of 54, sprlines PASS;
+  - m5j on the Expert: 71 of 109 (F10f4c: 16 of 128);
+  - m5j on the HB-F1XDJ: the run stopped at about 72.5 s. A hang from the fix is possible and must be checked first.
+- **Not done:**
+  - the HB-F1XDJ's 5 pictures: robot 1 shown one line higher while it stands turning;
+  - the set-up still freezes the robots, now for about 1.75 s;
+  - the pace gains. The fight now runs 93.7 ms a tick on the Expert.
+- **Lesson:** any change to the Tcl instrumentation moves the game's timing. A watch that reproduces a fault must not be
+  changed between runs.
+- **The spend:** 2.4 W. The robots so far: 18.1 W.
+
+### LOOK1: previews of RoboCop's side shot and the chainsaw thug, sent to the user (2026-11-24)
+The report is build/archive/m2/look/look1.md. The tools are merged (7c7154d), and the ROM is unchanged. The previews
+went to the user as build/msx/ROBOCOP_ARCADE_side_shot_preview_v2.png and ..._chainsaw_thug_preview_v2.png.
+- **The shot:**
+  - the user's idea taken literally, the up shot turned as one sprite, is a flat red bar, because a sprite shows one
+    colour a line;
+  - red with a white head takes 2 sprites a shot and three RAM moves;
+  - 3 sprites need a pattern slot and a kind code, and none is free.
+- **The thug:**
+  - 100 % and 87.5 % are valid with one named rule change: a per-line cap, 3 at dy <= -32 and 4 otherwise, plus NMAX 12
+    at 100 %;
+  - the attack's colour flicker falls from 15.9 % to 1.4-2.0 %; the walk's barely moves, from 6.6 % to about 5 %;
+  - both show a grey torso in walk frames 1-2.
+- **The agent's advice:** the shot red with a white head; the thug at 87.5 %, in dark rust 211.
+- **The questions put to the user:**
+  - the shot as a flat red bar or red with a white head, and on weapon 1 too?
+  - the thug at 100 % or 87.5 %?
+  - the suit's highlight: orange, dark rust or golden?
+  - is a lost colour now and then acceptable when RoboCop has 5 sprites on the line?
+- **The spend:** 1.8 W, run on Sonnet.
+
+### F10f4c3 merged, unfinished: the robots' hang found and fixed (2026-11-24)
+main is aefea6a. The report is build/archive/m2/f10/f10f4c3.md.
+- **The hang (V: a probe):**
+  - with F10f4c2's fix, the robots' job declined a step inside the pump when its tile was not cached;
+  - x_bk_feed called any step that issued no command again at once, so it looped forever;
+  - **the fix:** sbs_tile sets RJ_WT (C0FCh), and x_bk_feed's loop returns while it is set. FAR5 +10 B, FAR23 +11 B.
+- **Scores with RBV=1 (V):**
+  - b5x: 55 of 55 on the Expert, 54 of 54 on the HB-F1XDJ;
+  - m5j: 73 of 110 on the Expert, 102 of 152 on the HB-F1XDJ;
+  - sprlines PASS.
+- **What fails in m5j:**
+  - before the boss point, the robots' band: the job draws 2-4 ticks behind (I);
+  - the set-up still freezes the robots for about 1.75 s;
+  - on the Expert, 2 pictures at 105 s;
+  - on the HB-F1XDJ, a stale 4-px strip from 104.2 s on;
+  - on the HB-F1XDJ, two bullets the model draws and the screen lacks, at 90 s.
+- **The pace (b5x):** 90.3 ms a tick on the Expert and 89.8 on the HB-F1XDJ, against main's 77.5.
+- **The spend:** 2.0 W. The robots so far: 20.1 W.
+
+### F10f4c4 merged: the robots keep moving through the fight's set-up (2026-11-24)
+main is 9821058. The report is build/archive/m2/f10/f10f4c4.md.
+- **The set-up no longer freezes the robots (V):**
+  - their job runs during the band's cells: the pump's calls go to the robots and feed_step's go to the band;
+  - on the V9958 the job is cut to the page shown;
+  - $2D's set-up and pictures are unchanged.
+- **The cost:** the set-up takes 0.25-0.75 s longer (Expert 2.75 s instead of 2.0), so $2D appears up to 0.75 s later.
+  The main thread accepts it: the robots moving is the arcade's and the more visible part. The set-up itself is the
+  MSX's own pause, a candidate for the speed stage. The next test build's notes will mention it.
+- **Scores from the boss point on, with RBV=1 (V):**
+  - b5x: 54 of 54 on the Expert, 55 of 55 on the HB-F1XDJ;
+  - m5j: no failure after the hand-over on either machine;
+  - the set-up's 10 and 7 failures come from the model's lag gap: before the hand-over, checkframe's robot model reads
+    the logic, not what was drawn (I);
+  - F10f4c3's 104 s strip, 105 s pictures and 90 s bullets did not reproduce;
+  - sprlines PASS.
+- **A trap:** tools/labrom.sh needs RBV=1 in the environment as well, or the code builds at RBV 0.
+- **The spend:** 2.0 W. The robots so far: 22.1 W.
+- **Next:** F10f4d, the walk.
+
+### F10f4d: the robots' own job channel did not help; parked, not merged (2026-11-24)
+The report is build/archive/m2/f10/f10f4d.md. The branch is f10f4d, fb46d29, in bundle build/archive/m2/f10/f10f4d.bundle.
+- **checkframe's robot model** now draws the robots from what the job drew (SB_D). With it, the HB-F1XDJ's walk is
+  28 of 28 exact and its set-up 9 of 9 (V).
+- **The own channel, fed by turns, missed the target (V):**
+  - Expert: 12 of 46 pictures within 1 tick, the worst 13 ticks late;
+  - HB-F1XDJ: 5 of 41, the worst 8 ticks late.
+  - No other job ran at any sample of the walk, so waiting on other jobs was not the cause. The cause is the job's own
+    length: about 20-30 commands an update, one command a feed call.
+- **Regressions under RBV=1 (V):**
+  - b5x on the Expert fell to 0 of 55, against 54 before;
+  - a wrong 16 x 14 cell sits in the play field's top row from 81.5 s on, on the Expert;
+  - **the walk runs at half speed:** 151 ms a tick on the Expert, against main's 77.
+- **The main thread's decision:**
+  - not merged. Main keeps F10f4c4's state: the fight exact, RBV 0;
+  - the whole-cell slab job is too heavy for the walk on the MSX2;
+  - **next, a design step (RD1):** measure a cheaper drawer, for example one background cache a robot as the bike's
+    mover keeps, before building more.
+- **The spend:** 2.85 W. The robots so far: 25 W.
+
+### RD1: a drawer for the robots in the walk, measured; the clean-window drawer chosen (2026-11-24)
+The report is build/archive/m2/f10/rd1.md. The lab tools are merged (e352b0e, tools/rd1/), and the game is unchanged.
+- **The walk on the Expert is Z80-bound (V):** main runs 76.8 ms a tick with the VDP busy only 16 %. F10f4c4's slab
+  job costs about 18 ms of Z80 an update (I).
+- **One robot's update on the Expert (V, openMSX 22):**
+
+  | Candidate | Commands | VDP time |
+  |---|---|---|
+  | (c), the clean-window drawer | 5 | 17.9 ms |
+  | (a), the bike's mover | 7 | 24.9 ms |
+  | (b), the slab job in a burst | 10 | 19.7 ms |
+
+  Issuing a command costs 109 µs.
+- **The choice is (c):**
+  - each robot keeps a clean background window of 64 x 48, filled from tile cells;
+  - an update copies the window to the scratch, then lays every robot's pieces in the union in order, then copies the
+    result;
+  - the commands are prebuilt as register blocks, fed when the VDP is idle and drained at the tick's end, so every
+    picture is drawn within its tick;
+  - overlaps come out exact by composition.
+- **The expected pace (I):** about 83 ms a tick with one robot and 94-99 ms with two, against main's 77.
+  - The robots' logic costs 3.4 ms a robot a tick (V).
+  - That is a real risk on maps 6-7, which have 16 and 11 robots.
+- **The steps:**
+  1. RD2: the drawer on map 5;
+  2. RD3: the checks and the pace;
+  3. RD4: the bombs and the parked flame as the drawer's actors;
+  4. RD5: maps 6-7.
+- **The spend:** 1.9 W. The robots so far: 27 W.
+
+### RD2 merged: the clean-window drawer draws the robots exactly in the walk; the MSX2's pace falls short (2026-11-24)
+main is eabd015. The report is build/archive/m2/f10/rd2.md.
+- **What was built (RBV 1 only):**
+  - the drawer replaces the slab job in the walk, and the slab job's code is gone;
+  - each robot has a 64 x 48 clean window filled from tile cells, and updates are composed in a 48 x 48 scratch;
+  - a list is built at the robots' tick and fed through ed_job, so the pump and feed_step serve it first;
+  - it is drained at the next robots' tick and before each picture is shown;
+  - checkframe reads SB_D;
+  - the list holds short items, not register blocks: there was no RAM for the blocks.
+- **The Expert's walk (V, m5j from 60 s):**
+  - **pictures:** the walk and the set-up are 142 of 142 exact, and no list was ever running when a picture was shown;
+  - **ages:** 110 pictures at 1 tick, 1 at 4 ticks;
+  - **the fight:** 13 pictures fail at 106-109 s, in a 16-line strip, after the drawer has stopped. It looks like
+    F10f4c3's open fault (I).
+  - **The pace:** 169 ms a tick, against main's 76.8. The profile puts 15.7 % of the walk in the drain's polling of
+    the VDP and about 7 % in the drawer's code.
+- **The main thread's reading:**
+  - the user's order puts the MSX2/MSX2+ speed after the whole port, with the turbo R as the reference;
+  - RD3 measures the turbo R, takes the cheap MSX2 gains (the drain first), and runs the full checks.
+- **The spend:** 2.5 W. The robots so far: 29.5 W.
+
+### RD3: the robots' drawer on three machines; the turbo R holds (2026-11-24)
+The report is build/archive/m2/f10/rd3.md. No commit: the one change tried, g1, was reverted (build/m2/rd3/g1_pdrain.patch).
+- **The pace over the robots' stretch, in ms a tick (V):**
+
+  | Machine | RBV 0 | RBV 1 |
+  |---|---|---|
+  | Expert | 76.8 | 169 |
+  | HB-F1XDJ | 94.9 | 142.8 |
+  | turbo R | 39.7 | 60.9 |
+
+  - The turbo R's 16.4 ticks a second is still above the arcade's own 14-15 in crowds.
+  - The MSX2's pace waits for the speed stage (the user's order).
+  - **g1** let a picture wait for the robots' list only once the list had started copying. It was faster, but m5j on
+    the Expert fell from 168 to 97 exact, so it was dropped.
+- **Scores with RBV=1 (V):**
+  - m5j: Expert 168 of 180, HB-F1XDJ 144 of 148, turbo R 229 of 230. The turbo R's walk is exact;
+  - ages at most 1 tick on the HB-F1XDJ and the turbo R; the Expert has one picture at 4;
+  - sprlines PASS.
+- **Found (V):** ED-209's job (ed_job 16-19) and the robots' list share the one ed_job channel. Whichever holds it
+  freezes the other's pictures: 14 ticks once on the Expert.
+- **The fight's strip:** it reproduces each run on RBV 1, on the Expert at 106.2-108.8 s, lines 158-173. Likely in
+  $2D's job after the hand-over (I).
+- **The spend:** 1.95 W. The robots so far: 31.5 W.
+- **Next, RD3b:** the shared channel and the strip. Then RD4, the bombs and the flame as the drawer's actors.
+
+### RD3b: the robots' list on a channel of its own (2026-11-24)
+The report is build/archive/m2/f10/rd3b.md. The branch is rd3b, 3b98024 (bundle build/archive/m2/f10/rd3b.bundle).
+It is not merged yet: its make rom ran in an incomplete tree, so RD4 builds it first.
+- **The fix (V):**
+  - the robots' list now has its own channel, RJ_CH (E2FDh);
+  - a list built while a grenade's or the crates' explosion's job holds ed_job waits only for that job's end;
+  - it is drained before each picture;
+  - RD3's "ED-209's job 16-19" was the crates' explosion.
+- **Scores with RBV=1 (V):**
+
+  | Machine | m5j | b5x |
+  |---|---|---|
+  | Expert | 190 of 194 | 54 of 54 |
+  | HB-F1XDJ | 157 of 157 | 54 of 54 |
+  | turbo R | 211 of 230 | 60 of 60 |
+
+  - On the Expert, the 4 failures are SOLID LAG cells before any robot appears, a kind main has.
+  - On the turbo R, 18 fight dumps fail like the strip, and one fails at 73.76 s.
+  - The longest frozen robot picture in the walk is 1 tick on all three machines.
+  - No grenade or explosion job ran while robots lived, so the fix was not exercised (I).
+- **The strip:**
+  - a VRAM watch on both pages saw no write in its area;
+  - so it is not a bitmap write, and likely the sprites (I).
+- **The spend:** 2.4 W. The robots so far: 34 W.
+
+### RD4 merged (with RD3b): the strip's cause found; the bombs designed, not built (2026-11-24)
+main is 867f346. The report is build/archive/m2/f10/rd4.md.
+- **The build (V):** make rom at RBV 0 in the complete tree passed, 229 of 256 banks; make test passed, banklint 0. The
+  TAG 93 RBV 0 lab ROM is main's byte for byte (446199d0).
+- **The strip's cause:** it is in the bitmap, not the sprites. The cause is on the build's side; checkframe models the
+  tiles correctly.
+  - On the page $2D's job built for 106.2 s, the page holds 0s and leftover robot pixels where the tiles should be.
+    They sit left of robot 1's dome, on its box's top 16 rows (page lines 192-207).
+  - Likely culprit: b5rob.inc's restore of that area from the tile cells (I).
+  - RD3b's VRAM watch saw nothing because it was 34 lines too high (R#23 = 34).
+- **The bombs:** the arcade's logic is read in REA and added to the dossier. On the MSX they are designed, not built.
+  Three blockers:
+  - FAR23 has 436 B free at RBV 1, so the bombs need a bank of their own;
+  - the boom draws one burst at a time;
+  - in the fight, $2D's job draws the robots 7-10 ticks late.
+- **The spend:** 1.5 W. The robots so far: 35.5 W.
+- **Next, RD5a:** the strip's fix, and the fight's lag. Then the bombs, in two steps.
+
+### RD5a merged: the fight's strip was RAM overlap, a latent fault of the product too (2026-11-24)
+main is 23d919b. The report is build/archive/m2/f10/rd5a.md.
+- **The cause (V: a VRAM watch at the right lines):**
+  - msx/ram.inc keeps the page-flip sync's list (vf_dn, VF_DL) at tc_slot + 273-305;
+  - those bytes are also the slot entries of map 5's tiles 273-305, because map 5 has 331 tiles;
+  - pvdp writes that list during the fight, so 33 entries of the tile table go wrong;
+  - rf_rest then copied a held slot instead of a tile.
+- **The RBV 1 fix:** rf_rest loads those tiles through a private slot.
+- **Still open, in the product as well (RBV 0):** the band's build and the crates broken in the fight still read those
+  entries. The real fix moves the list off map 5's table (RD5b).
+- **Scores with RBV=1 (V, provisional):**
+
+  | Machine | Fight | Walk | b5x |
+  |---|---|---|---|
+  | Expert | 69 of 69 | 135 of 139 | 161 of 161 |
+  | HB-F1XDJ | 118 of 118 | 90 of 90 | 161 of 161 |
+  | turbo R | 47 of 208 | — | 161 of 161 |
+
+  - On the Expert, the 4 walk failures are SOLID LAG.
+  - On the turbo R the fight fails with "4 pixels differ"; the cause is not read.
+- **The fight's lag is not done:** the robots are up to 7-8 ticks behind. The records are taken at a job's start, and
+  the job spans several feed_step calls (I).
+- **The spend:** 2.3 W. The robots so far: 38 W.
+
+### RD5b merged: the page-flip sync's list moved off the tile cache's RAM, a product fix (2026-11-24)
+main is b5c7c0b. The report is build/archive/m2/f10/rd5b.md.
+- **The fix (V):**
+  - the list (vf_dn, VF_DL) moved from tc_slot + 273-305 to CBD0h-CBF0h, between the pieces' block and BITREV;
+  - no place inside tc_slot is safe: the maps have 411, 373, 303, 380 and 331 tiles, and map 5's other data fills the
+    rest;
+  - the only writers are pvdp's x_vf_hcopy and the van's, the crane's, boss4's and boss5's code;
+  - RD5a's private-slot workaround is removed, being needless now.
+- **The product (RBV 0) against main (V):**
+  - m5j's and b5x's screen memory equals main's in every dump, on the Expert and the HB-F1XDJ;
+  - the logic matches on maps 1, 2, 3 and 5. Map 4 has no gate record;
+  - make rom gives SHA-256 cb7db166..., make test passes, banklint 0;
+  - fresh boots on the Expert and the C-BIOS MSX2+ reach map 1, with every play picture exact.
+- **The turbo R:**
+  - RD5a's "47 of 208" was mostly map 1 after a game over, because m5j's inputs are timed for the MSX2;
+  - three real glitches remain, repeatable, each 0.1-0.4 s long: at 58.2, 60 and 60.2 s, when RoboCop is hit and
+    dies near the bullets while the robots' job runs. The cause is not found.
+- **Scores with RBV=1 (V):**
+
+  | Machine | m5j | b5x | Robots' worst lag in the fight |
+  |---|---|---|---|
+  | Expert | 190 of 194 (the 4 SOLID LAG) | 54 of 54 | 7 ticks |
+  | HB-F1XDJ | 180 of 180 | 54 of 54 | 7 ticks |
+  | turbo R | 172 of 177 | 60 of 60 | 10 ticks |
+
+- **The spend:** 1.8 W. The robots so far: 40 W.
+- **Next, RD5c:** the turbo R's glitches and the fight's lag. Then the bombs.
+
+### RD5c merged: the turbo R's glitches fixed; the robots exact on three machines (2026-11-24)
+main is ac084ce. The report is build/archive/m2/f10/rd5c.md.
+- **The glitches (V: a two-page VRAM watch on the turbo R):**
+  - inside a robot's union, item D's projectiles on the hidden page were never repaired;
+  - b5_dfix repaired $2D's union only;
+  - it now calls FAR23's x_rf_dfix, which repairs $2D's union and each robot's (RBV 1);
+  - the MSX2 machines can meet the same race at other timings.
+- **Scores with RBV=1 (V):**
+
+  | Machine | m5j | b5x |
+  |---|---|---|
+  | Expert | 204 of 208 | 54 of 54 |
+  | HB-F1XDJ | 208 of 208 | 54 of 54 |
+  | FS-A1GT | 142 of 142, and 328 of 328 with the cheat build | 61 of 61 |
+
+  - On the Expert, the 4 misses are object 6's open walk item.
+  - sprlines PASS.
+  - The walk's ages are 1 tick everywhere.
+- **The fight's lag (V):**
+  - the robots are up to 7, 5 and 8 ticks behind; a flip takes 4.3-5.3 ticks;
+  - steps 4 and 5 of $2D's job draw one cell or strip a feeder call, so the job's own length is the lag, and $2D's own
+    pictures share it;
+  - taking the records again at step 4's start gained nothing, and cost 2 b5x pictures, so it was dropped.
+- **The main thread's decision:** the robots in the fight follow $2D's own flip cadence. Shortening the job, which
+  changes $2D's cadence, goes to the speed stage.
+- **The spend:** 2.8 W. The robots so far: 43 W.
+- **Next:**
+  - the bombs need a look decision first: a sprite costs no VDP job, which matters in the fight, where 19 of walk1's 22
+    bombs fly. A preview goes to the user;
+  - meanwhile, the parked flame as an actor of the robots' drawer.
+
+### BOMB1: the robots' bomb previewed as sprites and as VDP pictures; the user's choice pending (2026-11-24)
+The report is build/archive/m2/look/bomb1.md. The tool is merged (908606b, tools/bomb1_preview.py). The preview went to
+the user as build/msx/ROBOCOP_ARCADE_robot_bomb_preview_v1.png.
+- **The flight's ball:** as 2 sprites with OR it looks as good as the VDP's picture (dE 20/16 against 18/16).
+- **The burst does not work as sprites:**
+  - at full size with OR it needs 6 sprites a line, so none fits beside RoboCop;
+  - with 1 layer it turns into flat bands;
+  - at 2/3, 1 burst fits beside his 4 sprites with OR, or 2 with one layer.
+- **The VDP burst** takes 3.3 KB for all 8 pictures.
+- **The question put to the user:**
+  - the ball as sprites and the burst by the VDP (the agent's pick);
+  - everything by the VDP;
+  - or everything as sprites at 2/3, giving way to RoboCop.
+- **The spend:** 0.9 W, run on Sonnet.
+
+### RDF1: map 5's flame on the robots' drawer, measured; ring windows chosen (2026-11-24)
+The report is build/archive/m2/f10/rdf1.md. The lab tools are merged (14d7928, tools/rdf1/).
+- **The choice is (a) with ring windows, "S":**
+  - each flame is an actor on the robots' list channel (RJ_CH), fed and drained the same way;
+  - its window is a ring, refilled by 16-px strips as it moves;
+  - a union that no ring holds takes tile cells, reusing the robots' refill code;
+  - a frame is uploaded into the flame's slot when it changes;
+  - a limit on the VDP's work a tick makes the 3-flame case work.
+- **The measured cost (V: the Expert, 364 command shapes):**
+  - **1 flame, per update:**
+    - S: 23-27 ms of VDP with 5-6 commands (a model built from measured shapes);
+    - (a) as built: 24.8-27.8 ms, up to 57 ms on a whole refill;
+    - (b): 22.2-25.6 ms, but 13-15 commands;
+    - (c): 28.9-33.2 ms.
+  - **3 flames:** 65-93 ms of VDP a tick in every candidate, so every machine is VDP-bound, the turbo R included.
+    Updating each flame every second tick brings that to 33-43 ms (S: 36).
+  - **Z80, modelled (I):** S costs 6-10 ms a tick for one flame.
+- **The pace on the Expert:**
+  - main: 77.2 ms a tick in m5t's flame stretch (V);
+  - 1 flame: about 90 ms by the model, likely 110-125 ms, since the robots' drawer cost 3-4 times its model (I);
+  - 3 flames, with the limit: 110-150 ms (I).
+- **VRAM:** RB5's room cannot be shared, because the flame's pictures take 30,228 px, up to 48 lines tall. When flames
+  and robots are both on screen, the flames use cells, not rings.
+- **Map 4's fireball** can use the same design.
+- **The spend:** 1.8 W.
+- **Gap:** the forced-flame runs on the cheat build did not happen: openMSX quit, a harness failure.
+
+### BM1 merged: the robots' bombs, their logic exact behind RBV (placeholder look) (2026-11-24)
+main is 1ec3cce. The report is build/archive/m2/f10/bm1.md.
+- **The model, tools/bomb1c.py (V):** on walk1, all 22 bombs and 1,249 of 1,249 bomb ticks match: x, y, state and when
+  each is freed.
+  - The sounds match: $14 at 22 of 22 launches, $25 at 16 of 16 bursts.
+  - **Each hit costs RoboCop 3 energy,** not the dossier's 1: walk1 went 40 → 37 in three hits. The port uses
+    3 × DAMAGE_X.
+- **The MSX (V: RBV 1 on the Expert):**
+  - m5j: 467 of 467 bomb ticks and 9 of 9 spawns match the model;
+  - b5x: 497 of 498; the other tick is a wipe of the whole bullet table;
+  - sprlines PASS with the placeholder sprite.
+- **The code** is in a new bank, FAR27, assembled with RBV 1 only. The main thread keeps that name.
+- **Open:**
+  - no bomb hit RoboCop on the MSX, so the damage path has not run;
+  - the bullet table (EB_N 6, shared with the troopers' shots) is too small: 8 of 26 openings fired no bomb, while the
+    arcade's 30 slots never ran out. **The main thread's decision:** the bombs get slots of their own, sized from the
+    arcade's maximum per map;
+  - banklint must cover FAR27.
+- **The spend:** 3.3 W.
+
+### BM1b merged: the bombs' own slots, FAR27 linted (2026-11-24)
+main is 676f32b. The report is build/archive/m2/f10/bm1b.md.
+- **The slots:** the bombs have 4 slots of their own on map 5. m5j and b5x on the Expert and the HB-F1XDJ fired 47
+  bombs for 50 openings (BM1: 18 of 26).
+  - In 3 misses, a new bomb took a burst bomb's slot in the same tick, which bomb1c does not count (I).
+  - One miss is not explained.
+- **banklint** now checks RBV 0 and RBV 1, with a test that proves FAR27 is checked (V).
+- **The hits (V):** two real hits took 3 energy each, and one took nothing because he was protected, as the model has
+  it. REA: the arcade gives no knock-back and no sound on a hit.
+- **The user's choices (2026-11-24):**
+  - the side shot is option 5, red body and white head, with no slowdown on the MSX2 machines (SHOT1);
+  - the bombs are drawn the fastest way that is not ugly (BM2 measures and chooses).
+- **Open, for BM2:**
+  - during the boss course, other code zeroes two of the four slots (DBM_S2, DBM_S3), so their RAM must move;
+  - the same-tick slot reuse against the arcade's order;
+  - the one unexplained miss.
+- **The spend:** BM1b about 2.5 W.
+
+### The user's answers to test126's and LOOK1's questions (2026-11-24)
+- **The chainsaw thug:** 100 %, the suit's highlight in dark rust 211, and he must never lose a colour. So LOOK1's 2.5 %
+  pair cut is not allowed: his layout must fit beside RoboCop's 5-sprite lines on every line they can share.
+- **The side shot:** option 5, a red body and a white head, as long as the MSX2 and MSX2+ get no slower (SHOT1, under
+  way).
+- **The bombs:** the fastest way that does not look ugly (BM2 measures and chooses).
+- **Approved:** map 5's flame preview, the dome robot's preview, map 5's boss look, map 3's crane look, and the ITEM
+  sign's bottom row giving way on full lines.
+- **Map 3's stair flights:** whichever costs the least, because maps 3-4 are too slow on the MSX2 and MSX2+. They go
+  behind RoboCop, about 11 % back on map 3; the product has them in front today.
+- **Map 4's magnets:** switched on, their chain sliding as the arcade's.
+- **The ending:** the proposed colours, the skyline's slide and the unofficial fan-port line are approved. Add the
+  user's name, "Rodrigo G. M. Garcia", to the port: in the ending and the README. The title stays frozen.
+- **The bonus round:** "perfect", so nothing is moved.
+- **Energy** is carried between rounds, and the POWER bar grows as the arcade's. The user allowed this change to the
+  HUD.
+- **The order, one step at a time:**
+  1. SHOT1;
+  2. BM2, then the robots switched on (RBV 1);
+  3. THUG1;
+  4. UX1a: map 3's flights behind, map 4's magnets and chain on, with the pace measured;
+  5. UX1b: the energy carried, the POWER bar, the ending's line and colours, the name;
+  6. the integration gate and test127;
+  7. then map 5's flame (RDF1's design), maps 6-7, and the speed stage.
+
+### SHOT1: the side shot as option 5, built but not merged: slower on the MSX2 machines (2026-11-24)
+The report is build/archive/m2/look/shot1.md. The branch is shot1, 3784b92, in bundle build/archive/m2/look/shot1.bundle.
+- **Built:**
+  - the default gun's and weapon 1's side shots are a red body plus a white head, as in the preview;
+  - the head is judged after every body and bullet, so it gives way first and never goes to the VDP;
+  - the code is all in FAR18, with no RAM, so LOOK1's RAM moves were not needed.
+- **The pace against main, in ticks a second (V):**
+  - Expert: -2.59 %, -0.85 % and -4.56 %, and +9.59 % where the course parted;
+  - HB-F1XDJ: -0.62 %, -0.94 %, -2.15 % and -2.11 %;
+  - the gate's timing-only noise is -0.84 to +0.64 %, so most rows are outside it;
+  - each head costs about 1-1.5k T-states a picture in the Z80-bound loop (I).
+- **The head gives way in about half the pictures,** 23-56 % by machine and weapon; about half of those are map 1's
+  split pictures, where no head is drawn (V).
+- **checkframe** fails on map 1 on the Z80 machines (10 of 13 exact), on the cheat chain and on the fresh boots. The
+  cause is not found.
+- **The user's condition** was no slowdown off the turbo R. It is not met, so the branch is not merged, and the choice
+  goes back to the user.
+- **The spend:** 2.7 W.
+
+### BM2 merged: the bombs follow the arcade's slot order; their look measured and chosen (2026-11-24)
+main is e0945ed. The report is build/archive/m2/f10/bm2.md.
+- **BM1b's open items, closed (V):**
+  - the slots stay where they are: their only other writer is the restart's clear of all game RAM;
+  - new bombs no longer reuse a slot freed in the same tick, as in the arcade;
+  - the e_j5 miss was that same reuse.
+- **The look, measured with 4 bursts a tick on the Expert (I: a model fed with measured inputs):**
+
+  | Candidate | Z80 | VDP, walk | VDP, fight |
+  |---|---|---|---|
+  | (A) all sprites, the burst at 2/3 | 6.4 ms | none | none |
+  | (B) the burst by the VDP at full size | 1.5-1.7 ms | 17.8 ms | 26.7 ms |
+  | (C) the burst by the VDP at 2/3, as boom.asm draws the crates' explosion | 1.5-1.7 ms | 8.2 ms | 12.3 ms |
+
+  - **(A) is out (V):** a 2/3 sprite burst pushes a line over 8 sprites in 32-67 % of its ticks, so it would blink or go
+    flat. It also needs about 16 pattern slots, and only about 8 are spare.
+  - On walk1's own load, at most 2 bombs at once, (C) costs about 1.0-1.4 ms a tick.
+- **The main thread's decision:** (C), with the ball as 2 sprites with OR. It is the fastest look that is not ugly, as the
+  user asked, and it matches the crates' explosions.
+- **Scores (RBV 1, the logic only, V):** spawns 11/11 and 12/12 on the Expert, 13/13 and 13/13 on the HB-F1XDJ. Bomb ticks
+  652/652, 623/625, 722/723 and 633/634; the misses are bomb1c's known ground cell above the street.
+- **The spend:** 2.4 W.
+- **Next:**
+  1. SHOT2: the side shot as variant A, the user's choice;
+  2. BM3: the bombs drawn as (C).
+
+### Speed-stage cost table (started 2026-11-24, kept up to date)
+The user, 2026-11-24: after the whole port, several features will be capped on the MSX2 and MSX2+ for an acceptable frame
+rate. The turbo R keeps everything. Each feature's measured cost, as a menu for that stage:
+
+| Feature | Where | Expert | HB-F1XDJ | turbo R | Source |
+|---|---|---|---|---|---|
+| The stair flights in front (PCMAPS=2,3,5; behind since UX1a, PCMAPS=2,5) | map 3 | about -11 % (INT3) | | | INT3; UX1a behind, same-logic replays m3t: Expert ticks 1-653: 48.37 s on main, 45.41 s behind: +6.5 % ticks a second; HB-F1XDJ ticks 1-654: 48.48 s on main, 45.13 s behind: +7.4 % ticks a second |
+| The magnets on, the chain standing still (MAG=1) | map 4 | 75 s course 464 against 584 ticks (-20.5 %); standing by magnet 0 57.8 against 39.7 ms a tick | 576 against 715 (-19.4 %) | | UX1a (cheat builds, seed 1) |
+| The magnets on, the chain sliding (MAG=2, UX1a's draft: its picture lags 2-3 ticks) | map 4 | 434 against 584 (-25.7 %); standing 58.8 ms | 562 against 715 (-21.4 %); standing 60.6 against 40.2 ms | 1404 against 1457 (-3.6 %) | UX1a |
+| The presses drawn as they scroll in (LIFT1's fix) | map 4 | 9.96 to 7.73 ticks/s, ticks of up to 34 VBLs | 14.08 to 12.85 | | INT12 |
+| The dome robots (2) in the walk | map 5 | 169 against 77 ms a tick | 142.8 against 94.9 | 60.9 against 39.7 | RD3 |
+| The dome robots, whole cost (BM3b) | map 5 | walk 8.1 against 10.5 ticks/s, fight 9.3 against 14.4 | walk 9.6 against 13.7, fight 10.6 against 14.3 | walk 27.4 against 29.7, fight 28.2 against 30.0 | BM3b |
+| The robots in the fight | map 5 | 90.3 against 77.5 ms a tick | 89.8 | | F10f4c3 |
+| The fight's longer set-up with robots | map 5 | +0.75 s once | +0.25 s | | F10f4c4 |
+| The dome robots on in the product (RBV 1 by default; m5j seed 11, RBV 1 only) | map 5 | walk (60-95 s) 8.3, fight (96-112 s) 9.8 ticks/s; ticks of 304 ms (92.25 s), 293 (95.79), 237 (96.80: no new picture 96.75-97.22 s) | walk 9.5, fight 11.5; longest 211 ms | walk 28.5, fight 28.8 (cheat build); longest 76 ms | BM3h |
+| The flame drawn by the VDP (1 flame) | map 5 | 77 to about 110-125 ms a tick (I) | | VDP-bound at 3 flames | RDF1 |
+| The bombs' bursts at 2/3 by the VDP | map 5 | about 1.0-1.4 ms a tick at walk1's load (I) | | | BM2 |
+| Map 5's troopers (one at a time) | map 5 | -11 to -19 % | | | F10c |
+
+### SHOT2 merged: RoboCop's side shot as variant A, the user's choice (2026-11-24)
+main is a658649. The report is build/archive/m2/look/shot2.md.
+- **The shot:** one sprite: two red lines, and a white middle line that runs 3 px past them as a white tip. It is
+  made in tools/msxsprites.py for stage 1 and maps 2-7. The frozen digests are updated.
+- **Checks (V):**
+  - the ROM's shot records equal the preview's, right and mirrored;
+  - 59 shots in dumps on maps 1-2 matched pixel for pixel;
+  - checkframe and sprlines are exact and PASS on maps 1-2 on all five machines;
+  - the fresh boots are exact;
+  - the pace on the Expert is unchanged: 0.00 % on map 1, +1.16 % and -0.24 % on map 2.
+- The in-game picture went to the user as build/msx/ROBOCOP_ARCADE_side_shot_ingame_A.png.
+- **The spend:** 1.1 W, run on Sonnet.
+- **Next:** BM3, the bombs drawn as (C), then RBV 1.
+
+### BM3 merged: the bombs' ball drawn behind RBV; the burst not yet (2026-11-24)
+main is 722a599. The report is build/archive/m2/f10/bm3.md.
+- **Done:**
+  - tools/msxbomb.py makes the pictures;
+  - the ball is two OR sprites (patterns 41-44) in the sprite budget's projectile tiers, giving way to the characters;
+  - checkframe and sprlines model the ball.
+  - The ball matches the preview's 2-layer row (dE 20.0/16.1).
+- **Not done:** the burst. Its 2/3 pictures are converted but not drawn, so RBV stays 0.
+- **Scores with RBV=1 (V):**
+  - Expert: m5j 208 of 208, b5x 161 of 161;
+  - HB-F1XDJ: m5j 206 of 208 (2 dumps at the boss point, not traced), b5x 161 of 161;
+  - turbo R: every map 5 dump exact, b5x 158 of 161 (a 25-px strip in the fight, not traced);
+  - sprlines PASS.
+- **The pace:** not conclusive, because the runs drift apart. The ball's own cost is estimated at under 1 ms a tick (I).
+- **The spend:** 3.0 W.
+- **The order now:**
+  1. INT11 and test127, with the side shot A and RD5b's fix, the robots off;
+  2. BM3b, the burst, then RBV 1;
+  3. THUG1, UX1a, UX1b;
+  4. INT12 and test128.
+
+### INT11 merged; test127 SENT (2026-11-24)
+main is 4d830ea. The report is build/archive/m2/int/int11.md.
+- **test127, sent to the user** (build/msx/ROBOCOP_ARCADE_test127*.ROM and .txt):
+  - ROBOCOP_ARCADE_test127.ROM: 6523d69b9fc70c5fdf66adf59a4c00fa0f1632e2754ef2ebdc5477dbf9a91211;
+  - ROBOCOP_ARCADE_test127_cheat.ROM: fea25b3af257a44cc7171764c91f26bb37833edd972389301807e2c95dd68580.
+  - It brings the side shot A, map 5's troopers one at a time, the rifle sniper, the flamethrowers' logic, and RD5b's
+    and F10c4b's fixes. The robots stay off.
+- **The gate against ref_int10:** 21 PASS, 6 FAIL and 3 PARTED, every FAIL explained (V).
+  - Every picture is exact, and the front matches byte for byte.
+  - Map 5 differs from tick 2, where the trooper appears, and runs 10-19 % slower: the troopers' cost.
+  - The rows of maps 1-3 move because the timed walks take other courses. BM3's ROM from before SHOT2 fails the same
+    way.
+- **The new reference** is tools/gate/ref_int11_omsx22.tsv.
+- **Fresh boots (V):** the title and the attract are test126's byte for byte, and map 1's 52 of 52 pictures are exact.
+  The cheat build runs.
+- **The room:** the fixed code is 16,068 B, and 27 banks are free.
+- **The spend:** 3.1 W.
+- **Next, for test128:**
+  1. BM3b, the burst, then RBV 1;
+  2. THUG1;
+  3. UX1a;
+  4. UX1b;
+  5. INT12.
+
+### BM3b merged behind RBV: the burst built as an actor, but it never draws (2026-11-24)
+The report is build/archive/m2/f10/bm3b.md.
+- **Built:** the burst as an actor of the walk's robots' drawer, with its strip in tile-cache rows 11-12 and its RAM at
+  MAPRAM + 118-125.
+- **The fault:** its drawn-pose record stays 0 in all 369 HB-F1XDJ dumps, so no burst is ever drawn. The cause is not
+  found.
+- **Not built:** the burst in the fight ($2D's job), and the hand-over of drawn bursts.
+- **At RBV 0** the ROM is main's (V).
+- **The robots' whole cost, RBV 1 against RBV 0 in ticks a second (V, two identical runs each):**
+
+  | Machine | walk 60-95 s | fight 96-112 s |
+  |---|---|---|
+  | Expert | 8.1 against 10.5 | 9.3 against 14.4 |
+  | HB-F1XDJ | 9.6 against 13.7 | 10.6 against 14.3 |
+  | turbo R | 27.4 against 29.7 | 28.2 against 30.0 |
+
+- **The spend:** about 3 W. The bombs so far: about 13 W; the robots with the bombs, about 56 W.
+- **Next:** LIFT1 first, the user's report on test127. Then BM3c: a write watch on C076h-C07Dh and a breakpoint on dl_bu
+  over 89-92 s, then the burst in the fight.
+
+### LIFT1 merged: map 4's car-lift presses spawned 256 px late (the user's report on test127) (2026-11-24)
+main is 93d876c. The report is build/archive/m2/f7/lift1.md.
+- **The user's report:** on the junk yard, the piston platforms appear only after RoboCop passes them, on all the user's
+  machines.
+- **The objects** are map 4's two car-lift presses ($1A, at x 807 and 919). Map 4's ridden lift (liftvdp.asm) has no
+  fault (V).
+- **The cause (V):** msx/press.asm's spr_spawn compared the arcade's x with cam_x + 256, but cam_x counts in map x, which is
+  the arcade's x - 256. Each press spawned 256 px late, when its trigger reached the view's left edge. On test127 they
+  came at cam_x 496 and 608, with RoboCop already past them. Only their frames, which are map tiles, showed before.
+- **test126 had it too:** the code is unchanged since efa82e6 (I: from the history, not run).
+- **The fix:** the test is cam_x + 512, the general spawner's rule. On the Expert the presses now spawn just past the
+  right edge and scroll in drawn (V).
+- **Not yet run:** the HB-F1XDJ, the turbo R, sprlines, the gate's map 4 rows, the pace. SPAWN5 runs them first.
+- **Note:** a detour cost part of the step. The user counts maps by round, with the bonus counted, so their "mapa 4" is
+  our map 4 and their "mapa 5" is our map 3 (memory: user-map-numbering).
+- **The spend:** 1.5 W.
+- **Next, SPAWN5:** the narcotics factory's (round 5, OUR MAP 3) spawns inside the view. Lead: the same unit error.
+
+### SPAWN5 merged: the narcotics factory's (round 5, our map 3) enemies no longer pop up mid-screen (the user's report) (2026-11-24)
+main is 8d925d7. The report is build/archive/m2/f10/spawn5.md, with the spawn tables before and after.
+- **The cause (V, test127, m3t on the Expert):** 5 of 9 births appeared mid-screen.
+  - They were doorway thugs ($01 with action FFh). Map 3 kept stage 1's $01 rules, so FFh was never set.
+  - The queue moved each thug's door position along with the camera. The thug came in walking 13-38 s late, where no
+    door was.
+  - Queued walkers also came up to 147 s late, below the view, holding the street slot unseen.
+- **The fix:**
+  - doorway thugs wait hidden at their door and come out of it, or are skipped if the door has left the view (FAR6,
+    +46 B);
+  - street walkers ($2B, $01, $1D, $09) are skipped if their street has left the view (fixed code, +38 B);
+  - the one-at-a-time cap is kept.
+- **Checks (V):**
+  - on m3t and m3w, on the Expert and the HB-F1XDJ, every birth inside the view is a doorway thug at its own door;
+  - pictures 36 of 36, the gate's map 3 rows 40 of 40, sprlines PASS;
+  - make rom and make test pass; the fresh boot reaches the front.
+- **LIFT1's checks on map 4 (V):**
+  - the presses spawn past the right edge on the HB-F1XDJ and the turbo R too;
+  - 46 of 74 dumps were judged exact; the other 28 exited non-zero, with the cause not read;
+  - sprlines failed in one turbo R dump: 9 sprites on a line, RoboCop and two enemies, 16 px lost.
+- **Open:**
+  - record 102 ($1D) still appears unmoved, mid-view;
+  - the parked actor still comes back mid-view (F7j's rule);
+  - map 4's 28 unjudged dumps and the sprlines failure;
+  - map 4's pace.
+- **The spend:** about 3 W. Today: 72.4 W in all (main thread 11.9).
+
+### SPAWN5b merged: SPAWN5's and LIFT1's open points (2026-11-24)
+main has 4e3a7f6. The report is build/archive/m2/f10/spawn5b.md.
+- **Record 102:** sp_turn's van rule for map 2 (records 68 on keep their places) tested st_bbank. Map 3 has had a boss
+  bank since the crane, so its records 68-117 never moved with the camera. The rule now applies on map 2 only (+1 B,
+  fixed code). Records 93 and 99-101 now enter from the edges (V).
+- **The parked actor** (the port's own rule; the arcade keeps that enemy on screen) now comes back just off the nearer
+  edge (FAR10) (V).
+- **Map 4:**
+  - 27 of SPAWN5's 28 failures were the game's, new with LIFT1: a moving press never drew its incoming columns. FAR16
+    now draws them at the new height. 71 of 74 dumps are exact (V).
+  - **Known:** press 1's drawn height lags while its columns come in (2 dumps), and 26 px in one dump, cause not found.
+  - sprlines PASS on all 74 dumps.
+- **The pace** was not measured; INT12 measures it.
+- **The spend:** about 2.5 W.
+- **Next:** INT12 and test128.
+
+### INT12 merged; test128 SENT (2026-11-24)
+main is 462b60c. The report is build/archive/m2/int/int12.md.
+- **test128** brings the fixes of the user's two reports on test127 (build/msx/ROBOCOP_ARCADE_test128*.ROM and .txt):
+  - ROBOCOP_ARCADE_test128.ROM: 23dc904489f43f33a5c36169902d75b4fc69c176c52b19f1fd37d7ea68964342;
+  - ROBOCOP_ARCADE_test128_cheat.ROM: 28ff8fb91e4ecb0b0d4f0fd03284e74736f2f9d684ff75144c5b656958fb16e6.
+- **The gate against ref_int11 (V):** 20 PASS, 8 FAIL, 2 PARTED, every row explained.
+  - Every picture is exact, and the front matches byte for byte.
+  - The new code costs at most 0.74 % under the same logic.
+- **The new reference** is tools/gate/ref_int12_omsx22.tsv.
+- **Fresh boots (V):** the title is test127's byte for byte, and map 1's 52 of 52 pictures are exact.
+- **Found, not yet explained:** in our map 3's crane fight, a $2B gunman standing in view vanishes or loses his feet:
+  - in all 60 pictures with RoboCop in pose 180 or 181, and in 24 others;
+  - the longest walk now has 668 of 761 pictures exact, against test127's 746;
+  - test127's walk never had an enemy in view there, so SPAWN5's spawns put one in.
+- **Map 4's pace (V, like for like against 62d3685):** with the presses coming in earlier,
+  - the Expert falls from 9.96 to 7.73 ticks a second, with single ticks of up to 34 VBLs (16 before);
+  - the HB-F1XDJ falls from 14.08 to 12.85.
+  - This goes into the speed stage's table.
+- **The spend:** 2.6 W.
+- **Next:** the crane fight's gunman, then the test129 items.
+
+### GUN3: the crane fight's gunman, two of three causes fixed; on its branch (2026-11-24)
+The report is build/archive/m2/f8/gun3.md. The branch is gun3, cf9f69e (bundle build/archive/m2/f8/gun3.bundle). It is
+not merged: the turbo R's crane fight is unexplained.
+- **The causes (V):**
+  1. **The spawn:** the gunman is record 101. He came 323 px late, and SPAWN5b's edge rule put him at x 1362 with his
+     recorded y 495: past his street's end, 16 px in the ground. In MAME no thug stands there. **Fixed:** map 3 skips a
+     late street walker standing in the ground at its edge (fixed code +19 B).
+  2. **The freeze:** the crane operator's spawn takes map 2's van-passenger rule and sets VN_WO to 25, which nothing on
+     map 3 counts down. So en_step skipped the street slot's tick all fight. **Fixed:** FAR25 clears VN_WO after the
+     spawn (+4 B).
+  3. **The lost feet:** at t3366 all 32 sprite planes are full. The chain's 10 links are reserved before the enemies'
+     rows, so the enemy's last cell gets none. **Not fixed.**
+- **The course (V):**
+  - Expert: 751 of 769 exact, against test128's 668 and test127's 746;
+  - HB-F1XDJ: 760 of 790;
+  - turbo R: 541 of 800. All 221 of its crane pictures differ, by 276 px each; the cause is not found;
+  - sprlines fails on the course on all three, while map 3's gate rows PASS.
+- **The spend:** 2.2 W.
+- **Next, GUN3b:** the turbo R, the planes, sprlines. Then merge.
+
+### GUN3b, and gun3 merged: the crane fight exact on three machines (2026-11-24)
+main is 7a52d30. The report is build/archive/m2/f8/gun3b.md.
+- **The turbo R's 276 px (V)** was a game fault in main too, not GUN3's and not the model's.
+  - A grenade's bitmap explosion (boom.asm) was still on when the camera reached the boss point.
+  - The crane's set-up wrote its variables over the explosion's bytes, and the explosion only advances before the fight
+    starts, so its last frame stayed on the page all fight.
+  - **The fix:** the crane waits for the explosion to end before it starts, as ED-209 does.
+- **The planes (V):** on map 3, once the chain is up, its last links give their sprite planes to the enemies when the 32
+  do not fit both (crane.asm ch_give, called from rs_room). The chain stays whole when there is room. Fixed code +13 B,
+  FAR25 +50 B.
+- **The course (V):**
+
+  | Machine | Exact | Crane fight misses |
+  |---|---|---|
+  | Expert | 759 of 770 | 0 |
+  | HB-F1XDJ | 761 of 777 | 1 (t3750, 17 px) |
+  | turbo R | 787 of 800 | 0 |
+
+  - 9 misses are not explained: Expert t894 and t3222; HB-F1XDJ t1746, t1830, t3252, t3258 and t3750; turbo R t2520
+    and t2526. The rest are kinds main has.
+  - sprlines fails in map 3's scenes before the crane, as main does: test126's known "more than 8 sprites a line".
+  - Map 3's gate rows are 40 of 40 exact, with sprlines PASS.
+- **The spend:** GUN3 2.2 W and GUN3b about 2.5 W.
+- **Next:** test129's items, beginning with THUG1.
+
+### THUG1 merged behind THUG100 (off): the three thugs at 100 %, never losing a colour; previews sent (2026-11-24)
+main is 7f8c1ab. The report is build/archive/m2/look/thug1.md. The previews went to the user as
+build/msx/ROBOCOP_ARCADE_thug_{09,0f,29}_100_preview.png.
+- **The rule holds for every frame of all three types (V):** at most 3 sprites a line, so with RoboCop's 5 no line passes 8.
+- **$09, the chainsaw thug:**
+  - frames 11-12 (the saw's thrust) leave 51 px each out, and frame 18 (lying dead) 60 px: their lines need 4 sprites;
+  - the walk's grey torso is fixed, with a new colour rule for $09 at 100 % (coloured pens kept off the greys);
+  - **the main thread's look (I):** the suit in dark rust comes out darker and flatter than the arcade's orange-brown,
+    without the overalls' stripes. The user judges.
+- **$0F (the rifle thug) and $29 (the arrested man)** keep every pixel and look close to the arcade's.
+- **Colour changes between frames shown in a row:** $09 15.1 → 3.5 %, $0F 21.5 → 12.3 %, $29 23.9 → 11.8 %.
+- **The cost:**
+  - EN2 stays at 11 banks;
+  - up to 12 sprites a picture (NMAX 12);
+  - about 1 kT of Z80 a sprite whenever a picture changes (I).
+- **The switch THUG100** is off by default; with it off, make rom gives main's bytes (V).
+- **The spend:** 2.3 W.
+- **Next:**
+  - THUG2, with the user's verdict;
+  - UX1a, UX1b, BM3c;
+  - then INT13 and test129.
+
+### UX1a merged: map 3's stair flights behind RoboCop; map 4's magnets still off (2026-11-24)
+main is cb69fdc. The report is build/archive/m2/f8/ux1a.md.
+- **Map 3's flights are behind RoboCop,** the user's cheapest choice (V).
+  - A new switch, PCMAPS (default 2,5), leaves map 3's masks out of the ROM: no masks, no scan, and 9 banks freed.
+  - checkframe models only the maps the ROM masks.
+  - The pace, in same-logic replays against main: +6.5 % on the Expert and +7.4 % on the HB-F1XDJ.
+  - Maps 2, 3 and 5's pictures: 92 of 92 exact.
+- **Map 4's magnets:** a new switch, MAG (0 off, 1 the chain standing still, 2 the chain sliding as the arcade's).
+  - The course's ticks in 75 s against main (V):
+
+    | Machine | main | chain still | chain sliding |
+    |---|---|---|---|
+    | Expert | 584 | 464 (-20.5 %) | 434 (-25.7 %) |
+    | HB-F1XDJ | 715 | 576 (-19.4 %) | 562 (-21.4 %) |
+    | turbo R | 1,457 | | 1,404 (-3.6 %) |
+
+  - **The sliding chain fails:** the magnet is drawn 2-3 ticks late. Exact pictures: Expert 135 of 198, HB-F1XDJ 129 of
+    218, turbo R 158 of 306. sprlines fails on the Expert and the HB-F1XDJ. So MAG stays 0.
+  - **Next for the magnets (UX1a2):** the sliding chain from precomposed strips (F7t1h's design, step 4).
+- **Not yet run:** the fresh boot on the final MAG=0 product. INT13 runs it.
+- **The spend:** 2.3 W.
+
+### UX1b: the energy carry and the ending with the author's credit; on its branch (2026-11-24)
+The report is build/archive/m2/f9/ux1b.md. The branch is ux1b, 113a4a8 (bundle build/archive/m2/f9/ux1b.bundle). It is
+not merged yet: a look question is open, and two HUD dumps are unexplained.
+- **The carry (V):**
+  - at a round's end the energy and its maximum (the new r_emax, HUD + 87) are kept for the next round, as the arcade's
+    $3BF8 does;
+  - a new game starts both at 40, and the bonus rounds pass them on;
+  - pickup 4 adds 8 to the maximum, as in the arcade;
+  - 50/80 carried from map 1 to 2, the bonus and map 4, on the Expert and the C-BIOS MSX2+.
+- **The POWER bar:** one cell per 8 points of the maximum, up to 10 cells (80 px).
+  - **A look question for the user:** from 7 cells (maximum 56), the word "TIME" is dropped to make room, and the digits
+    stay.
+  - The pictures went to the user: build/msx/ROBOCOP_ARCADE_hud_power60_preview.png and _power80_.
+- **The ending:** after Orion's © lines come "UNOFFICIAL / FAN PORT", a blank row, and "MSX PORT BY / RODRIGO / G. M.
+  GARCIA". Data East's and Orion's credits are kept. The picture went to the user:
+  build/msx/ROBOCOP_ARCADE_ending_credit_preview.png.
+- **The README** has the credit at the top and on the MIT line.
+- **Open:**
+  - two HUD dumps are not exact (x_e80 397 px on the V9958, e_r2 23 px), suspected to be caught mid-draw (I);
+  - the gate's row 19 (round 4 with map 255 just after F5, I: a sampling glitch);
+  - row 14, which was not run.
+- **The spend:** 2.1 W.
+
+### UX1b2, and ux1b merged: the energy carry, the ending's credit; the HUD's colours unchanged (2026-11-24)
+main is 8c0f826. The report is build/archive/m2/f9/ux1b2.md.
+- **The user's report:** "as cores do hud foram trocadas nesse seu preview".
+  - **The game did not change them (V).** The preview was drawn with the play field's palette entries 8-15.
+  - On dumps taken at the VBL's end, this build and test128 have the same HUD palette on the V9938 and the V9958. At
+    maximum 40 their strips differ by 0 pixels.
+  - checkframe can now write previews as the MSX shows them (CHECKFRAME_SHOWN).
+  - The picture as the MSX shows it went to the user: build/msx/ROBOCOP_ARCADE_hud_power_compare.png.
+- **UX1b's two HUD dumps** were caught at random points in a tick. The same states dumped at the VBL's end are exact (V).
+- **The gate's rows:** row 14 passes. cheat.py now counts samples in play only, which explains row 19 (V).
+- **A fault, fixed (V):** with test128's options, FAR2 was 14 bytes over its bank, so no test ROM could be built. FAR2 is
+  now 8,189 B.
+- **Still a look question for the user:** from maximum 56, the word TIME gives way to the longer bar.
+- **The spend:** UX1b 2.1 W, UX1b2 1.9 W.
+
+### BM3d: the bursts in the fight built, a RAM overlap found; on its branch (2026-11-24)
+The report is build/archive/m2/f10/bm3d.md. The branch is bm3d, 46fd0de (bundle build/archive/m2/f10/bm3d.bundle). It is
+not merged.
+- **Built:**
+  - the bursts drawn by $2D's job: per-page and job records, their unions in rf_rest, rf_vsr, rf_x0, rf_d2q and
+    x_rf_dfix, and a step 6 that draws each pose after the robots;
+  - the hand-over (bf_hand);
+  - checkframe's fight model for the bursts.
+  - $2D's bodies fill page 2 lines 670-765, so the fight loads the burst strip into tile rows 2-3 (held).
+- **The fault (V):** the bursts' unions (rf_xb, tc_slot + 368) sit on bomb slot 2 (DBM_S2, D270h).
+  - Expert: m5j 176 of 224, b5x 20 of 161;
+  - HB-F1XDJ: 223 of 223 and 161 of 161;
+  - the turbo R's cheat build fails.
+- **Main's own Expert m5j** fails after 96 s (15 of 32), an older fault not traced.
+- **The spend:** 3.5 W.
+- **Next, BM3e:** tools/ramlint.py, a static RAM-overlap lint in make test, because map 5's work hit RAM overlaps four
+  times. Then rf_xb moved, the checks, and RBV 1.
+
+### BM3e, and bm3d merged: ramlint; the robots and bombs exact but for 4 Expert dumps; RBV still 0 (2026-11-24)
+main is b6804b7. The report is build/archive/m2/f10/bm3e.md.
+- **tools/ramlint.py is in make test** (tests/test_ramlint.py).
+  - On main it finds 157 overlap pairs (150 with RBV 0), none plainly a fault on reading. They are listed in
+    tools/ramlint_known.txt, and only a NEW overlap fails make test.
+  - It found BM3d's fault and nothing else new.
+  - **To look at:** the ldtab page holds zj_id and ZJ_N; map 4's FC_HD covers bcnt's page; map 7's ed25 fields sit on
+    ED-209's.
+- **rf_xb** now sits at LVD + 5 (C167h-C176h): LVD + 0-4 is the box every VDP object reads.
+- **Scores with RBV=1 (V):**
+
+  | Machine | m5j | b5x | sprlines | bomb1c |
+  |---|---|---|---|---|
+  | Expert | 220 of 224 | 161 of 161 | PASS | 0 faults |
+  | HB-F1XDJ | 224 of 224 | 161 of 161 | PASS | 0 faults |
+  | FS-A1GT, cheat build | 237 of 237 | 161 of 161 | PASS | 0 faults |
+
+  The Expert's 4 dumps (79.5, 93.8, 96.2 and 96.5 s) fail on main's own RBV 1 too.
+- **The pace in ticks a second** (60-95 s / 96-112 s): Expert 7.5/9.1, HB-F1XDJ 9.5/10.2, turbo R 28.5/28.9.
+- **At RBV 0** the ROM is main's byte for byte (V).
+- **The spend:** BM3d 3.5 W, BM3e 3.4 W. The robots with the bombs so far: about 75 W.
+- **Next, BM3f:** the Expert's 4 dumps, then RBV 1.
+
+### BM3f: the Expert's last four dumps traced, not yet fixed (2026-11-24)
+The report is build/archive/m2/f10/bm3f.md. No code changed. RBV stays 0.
+- **Three faults, all in the game's code (V for the first; I for the others):**
+  1. **96.2 and 96.5 s, the sprite table overflows:** 40 rows (the robots' bombs among the shots) go into one table of
+     32.
+     - The split's fallback in msx/swfar.asm 646-653 ("a table over 32: never") drops the split without cutting to 32.
+     - The colour rows of indices 38-41 then overwrite attribute entries 24-31 (a port-99h trace shows it).
+     - **The fix:** make the 32-row cut on that path. It is shared code, so the RBV 0 ROM changes and needs the gate.
+  2. **93.8 s:** a VDP-drawn bullet loses the two lines that fall inside a dome robot's box. Most likely the robot's copy
+     onto the page shown draws over it.
+  3. **79.5 s:** a solid's redraw lags 13 ticks while the robots' job is idle. Not traced.
+- **The pace on the Expert with RBV 1:** 7.5 ticks a second over 60-95 s, and 8.5 over 96-100 s.
+- **The spend:** about 2.5 W.
+- **Next, BM3g:** these three fixes, then RBV 1.
+
+### BM3g: the sprite table's 32-row cut fixed; faults 2 and 3 are shared code (2026-11-24)
+- **Fault 1 fixed (fed78c4, merged):** when x_sw_prep finds a table over 32 rows, sw_prep takes the 32-row cuts and
+  builds the rows again from rs_room (11 bytes of fixed code). The shake cannot apply twice: a split only runs where
+  x_shk_sat moves no row. A stress build takes the path 35 times: 119 of 119 dumps exact, sprlines PASS. make rom and
+  make test pass on the merged head (the main thread, 2026-11-24).
+- **The RBV 0 gate** fails only the 4 rows that main's own RBV 0 fails against ref_int12 (frames, speed, holds,
+  stops): the reference is older than main, and the scripted walks part from its courses early. A new reference is due
+  at the next integration (INT13), with map 1's 317 ms gap looked at.
+- **Fault 2 (the PV bullet) is the V9938's column build, not the robots:** the page build's new column covers a standing
+  PV bullet, and x_pv_fix keeps the picture out of the column. Fix in shared code: the column's end (b_state 3) draws the
+  PV pictures that meet the new column, or the flip marks those boxes changed.
+- **Fault 3 (SOLID LAG) is not the robots' job:** the turret's cell job waits in x_ff_job's dry pass (one of sd_meet's
+  tests, a boom live). Map 2 shows the same lag with RBV 0 (p_m2_053.2, 59 ticks).
+- **RBV stays 0** for now. Faults 2 and 3 are shared faults that RBV 0 has too; they no longer block the robots.
+- **Spend:** about 2 W (82 calls).
+- **Next:** THUG2 (the thugs at 100 %, the user's colour answer), then BM3h (RBV 1 with step 4's checks, ramlint's three
+  items), then FIX2/FIX3 in shared code with the full gate, then INT13 and test129.
+
+### THUG2: the thugs' colours nearest the arcade, the engine at 100 % (2026-11-24; branch thug2, not merged)
+- The user's answer to THUG1's previews: "a cor deve ser o mais proximo do arcade possivel". The forced 211 is gone:
+  every arcade colour takes its nearest entry (thug2.md §1). $09: dE76 22.0 (THUG1 22.3).
+- Engine at 100 % behind THUG100: the sniper's muzzle offsets, $0F's FREE_NOT_DY (-6, -22), frame 18 shown only on the
+  ground (4 sprites on its lowest lines, no pixel left out). make rom and make test pass; EN2 stays 11 banks.
+- Checks: map 2 to its end on five machines 225/225, map 1 69/69, cheat chain 10/10, map 2's boss 12/12, fresh boots
+  8/8. p_m2_053.2 (C-BIOS MSX2+) not exact (I: BM3g's fault 3). The type lab was not run. THUG100 stays 0.
+- **The main thread's review of the previews (V, build/m2/thug2/thug_09.png):** at 3 sprites a line the 100 % $09 shows
+  one colour per 16-pixel column on most lines, so the orange suit turns into dark maroon blocks. That fails the user's
+  answer, so the previews were not sent. The cause is THUG1's cap of 3 a line, not the pens. LOOK1's 100 % at 4 a line
+  was close to the arcade.
+- A nearer suit entry exists (raw 210, dE76 24.6 → 9.6), but it would displace a scenery entry on map 2. It is kept for
+  a later preview.
+- **Spend:** about 2 W (88 calls).
+- **Next, THUG3:** 4 sprites a line again, with the muzzle flash (RoboCop's 5th sprite, only while firing) giving way
+  instead of a character's layer; the previews; the lab; THUG100 1.
+
+### THUG3: 4 sprites a line again, the muzzle flash giving way; RoboCop's punch is the obstacle (2026-11-24; thug2 branch cebc9d5, not merged)
+- $09 at 4 a line with the nearest pens: dE76 18.4 (THUG2 22.0, LOOK1 20.8), |dL| > 20 on 8.2 %, no pixel left out;
+  the arcade's orange shown orange on 29 % (LOOK1 55 %). The back and chest still show 211: the pen, not the lines
+  (raw 210 would fix it).
+- The flash gives way (fl_give in x_bud): a tick where RoboCop's 5-sprite band meets the enemies' rows to 9 uses his
+  composition without the flash. 0 layers lost; it gives way in 38 % ($09), 24 % ($0F), 43 % ($29) of firing pairs on
+  the same ground.
+- **The obstacle (V):** the punch torsos $15/$17 also take 5 a line (dy -48..-17), without a flash: 44 of his 202
+  compositions. At 4 a line the punch beside a thug makes 9 on a line in 76 % ($09), 52 % ($0F), 100 % ($29) of pairs.
+  Options for the user: (a) the thug's least-gain pair one-layer during the punch (8 ticks, often under the hit flash);
+  (b) RoboCop's punch torsos at 4 a line (his approved art changes on the fist's band); (c) 3 a line on the punch band
+  (the saw's tip cut again in $09's frames 11/12, the torso darker).
+- Gate a1: every picture exact; speed, holds and stops fail as main's own ROM does; p_m2_053.2 is SOLID LAG (fault 3),
+  main's too. The pace against main: ticks -0.6 %, pictures +0.7 %. THUG100 stays 0.
+- **Next, THUG4p:** the previews for the user's two choices (the punch: a, b or c; the suit's raw 210 against a
+  scenery entry). Then FIX23 while the user looks.
+
+### THUG4p: the previews for the user's two thug choices (2026-11-25), sent
+- build/msx/ROBOCOP_ARCADE_thug_punch_options_preview.png: RoboCop's punch beside the three types at 100 %. $0F and
+  $29 take (c) (3 a line on the punch's band: 30-42 px of colour, never a lost layer). For $09 the user chooses:
+  (a) a thug box one-layer during the punch (hidden when the hit's green flash shows), (b) a flat grey patch on
+  RoboCop's back in every punch, (c) THUG2's dark band with the saw's tip cut, or (d) 75 % as today. Recommended: (a).
+- build/msx/ROBOCOP_ARCADE_thug_suit_colour_preview.png: raw 210 on entry 10 brings $09's suit from dE76 25.3 to 13.5,
+  but costs map 2's olive wall (15 % of the map), map 4's red cars, map 5's bright blue water and map 6's khaki.
+  Recommended: not taken.
+
+### FIX23: two shared picture faults fixed (2026-11-25, merged)
+- **A solid's redraw held (BM3g's fault 3), two causes (V):**
+  - map 2: the taker started a new job every tick, and its union covered the turret's cell at 107 of 115 tries
+    (59 ticks). sd_meet now marks a held cell (st_edh, the stage record's spare byte), and the taker's next job waits
+    one tick;
+  - map 5: feed_step's fs0 skipped every cell while an explosion was on, even 40 px away. On maps 2-7 only the cells
+    under its box wait now; map 1 is unchanged.
+- **The bullet under the V9938's new column (fault 2):** at the column's end, x_pv_col (FAR4) redraws the item D
+  pictures that meet the new column, before the flip. It runs only when a box meets the column. No checked run had
+  that case (I: untested path; BM3h forces it).
+- **Checks (V):** make rom and make test pass on the merged head (also rerun by the main thread); map 5 with RBV 1 on
+  the Expert 79/79 exact (no new picture from 96.75 s to the run's end at 97.1: BM3h checks the run past it); map 2's
+  p_m2 at 53.2 s exact; fresh boots pass. Gate: frames 92/92; rows 15-17 (speed, holds, stops) fail as main's do
+  (holds 77 → 67, stops 942 → 972).
+- **Cost:** fixed code +1 B, FAR10 +5, FAR4 +208, FAR5 +7, no RAM. No VDP time added in the runs.
+- **Spend:** THUG4p and FIX23 together about 4 W (132 calls).
+- **Next, BM3h:** force fault 2's case; the map 5 run past 97 s; RBV 1 with every check; ramlint's three items.
+
+### BM3h: the dome robots ON in the product (RBV 1), 2026-11-25 (merged)
+- **x_pv_col forced (V):** lab build h1s holds a bullet half inside the V9938's new column: 77 repairs at 78 column
+  ends; on the Expert 52 of 52 dumps exact, sprlines PASS. Without x_pv_col, 48 of 52 (6 px of the bullet missing).
+- **97 s (V):** not a hang. Map 5's pictures go on to 112 s. FIX23's run stopped inside a 467 ms gap between pictures
+  (96.75-97.22 s, with a 237 ms tick) at the fight's set-up; cause not traced (the profiling hook recorded nothing).
+  For INT13 or the speed stage.
+- **Scores with RBV 1 (V):** m5j 208/208 and b5x 161/161 on the Expert, the HB-F1XDJ and the turbo R (cheat build);
+  sprlines PASS; bomb1c 0 faults with its new --solids (a bomb bursts on map 5's crate at x 1712: the arcade's
+  ground_probe answers inside a solid, tools/ground.py's REA notes); make test (banklint 0, ramlint 0 new); fresh boots
+  on the Expert and the C-BIOS MSX2+ exact; trram maps 1-3 PASS or PARTED at known gates, map 5 differs as expected,
+  map 4 not in the record set (INT13). make rom and make test rerun by the main thread on the head: pass, fixed code
+  16091.
+- **Pace with the robots (ticks a second, walk/fight):** Expert 8.3/9.8, HB-F1XDJ 9.5/11.5, turbo R 28.5/28.8 (the cost
+  table above).
+- **Spend:** about 2 W (89 calls).
+- **Not done:** ramlint's three items.
+- **Next, INT13:** a new gate reference for main as it is now (robots on, FIX23, BM3g), map 4's trram, map 1's 317 ms
+  gap and map 5's 467 ms set-up gap looked at; then M6a5 (map 6).
+
+### INT13: the gate with the robots on; a new reference (2026-11-25, merged ed83f1a)
+- Against ref_int12: 17 PASS, 15 FAIL, every FAIL traced (int13.md):
+  - rows 2 and 13: x_m1's dump at 99.1 s was never made, because that scripted game ended at 96.7 s at ED-209;
+  - rows 15-17 (speed, holds, stops): the scripted walks take other courses after their partings;
+  - rows 23-32 (same logic): FIX23 renamed st_spare to st_edh (the same byte); aliased, e_n4 passes all 1,381 ticks,
+    maps 1-3 and x_n4 part at bm_on or en_room, map 5 differs from tick 2 (the robots are on);
+  - course 756/770, the 14 misses already listed in gun3.md.
+- **The two gaps (V):** map 1's 317 ms gap no longer shows (the longest is 267 ms, a V9938 page-build hold). Map 5's
+  237 ms tick is bf_load loading the bursts' strip at the hand-over (119 ms, 107 of them emptying the VDP queue), then
+  boss5's set-up (184 ms). Neither is a fault; their costs go to the speed stage.
+- **The new reference:** tools/gate/ref_int13_omsx22.tsv (README, HANDOFF §4).
+- **Spend:** about 2 W (94 calls).
+- **Next, M6a5** (resumed alone, brief's "Resume 2"): map 6's robots in their own colours, the M6_ON flag, the checks;
+  then M6a6 (the cages).
+

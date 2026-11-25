@@ -609,6 +609,9 @@ q15_bcl3:
         ld (hl),0
         inc hl
         djnz q15_bcl3
+        ld a,ENERGY             ; (UX1b2) the energy and its maximum a new game's: mode 4 keeps them
+        ld (r_emax),a           ; (msx/far2.asm x_rs_clr)
+        ld (r_energy),a
         xor a
         ld (front_mode),a
         ld a,FAR3_BANK

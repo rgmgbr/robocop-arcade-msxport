@@ -17,6 +17,9 @@
 ; bullet on the plane, and of both enemy slots' rows when they share lines (wl_g).
 
 x_bud:                          ; (bud_core) the characters' rows in sat_buf: n_robo his, n_en the enemies'
+        if RBV
+        call bb_place           ; (BM3) the bombs' balls on the sprite plane
+        endif
         xor a
         ld (shot_hid),a
         ld (sh_t2),a
@@ -276,6 +279,9 @@ bwf5:
         ld de,EB_LEN
         add ix,de
         djnz bwf4
+        if RBV
+        call bb_win             ; (BM3) the balls' lines
+        endif
         if TAGSPR
         ld a,3+VIEW_Y
         call wr_add
@@ -540,7 +546,11 @@ bt19:
         pop bc
         sla c
         djnz bt11
+        if RBV
+        jp bb_tiers             ; (BM3) then the balls
+        else
         ret
+        endif
 
 bt_one:                         ; A = a projectile's sprite y, E = its kind: Z (A 0) tier 1, its 16 lines
         inc a                   ; counted; NZ: A 1 tier 2, its lines under 8 counted; A 2 tier 3
@@ -801,7 +811,11 @@ pjr6:
         add ix,de
         pop de
         djnz pjr5
+        if RBV
+        jp bb_rows              ; (BM3) then the balls' rows
+        else
         ret
+        endif
 
 pj_shtier:                      ; B = a shot's bit, C = a tier (0, 1): Z when the shot is a sprite of that tier
         ld a,(shot_hid)
@@ -937,6 +951,9 @@ pjc7:
         add ix,de
         pop bc
         djnz pjc5
+        if RBV
+        call bb_cols            ; (BM3) then the balls' colour rows
+        endif
         pop de
         ret
 pjc_w2:
@@ -977,3 +994,345 @@ cut_pair_c:                     ; C = an enemy band's first line: its uncut pair
         ret
 
         include "ebkind.asm"    ; (ROOM1: its own file, FAR4 holds a copy for msx/pvdp.asm)
+
+        if RBV
+; --- (BM3) the dome robots' bombs' balls on map 5 (the look C, build/archive/m2/f10/bm2.md): each flying bomb's ball
+; as two sprites, A then B with CC (tools/msxbomb.py: patterns BB_PAT + 2 x pose (A) and + 1 (B), the colour rows
+; bb_col; its 16 x 16 box at (x + BB_DX0, y + BB_DY0)), in the projectiles' tiers after the bullets: tier 1 when its 16
+; lines have room for both sprites, tier 2 when its pixels' lines have, else tier 3 (none this tick: the characters'
+; layers first). Its flags (DBM_SP + k, eb_tab +13's bits) and its sprite's y (DBM_SY + k) are made at x_bud's start;
+; its x is made again where its rows are written (bb_xy). Map 5 only: elsewhere these bytes are another map's.
+bb_place:                       ; (x_bud's start) each ball's flags and its sprite's y
+        ld a,(st_map)
+        cp 5
+        ret nz
+        ld c,0
+bbp1:
+        push bc
+        call bb_xy              ; CY: A = its y, H = its flags
+        pop bc
+        ld b,0
+        ld e,a
+        ld a,0
+        jr nc,bbp2
+        ld a,h
+bbp2:
+        ld hl,DBM_SP
+        add hl,bc
+        ld (hl),a
+        ld hl,DBM_SY
+        add hl,bc
+        ld (hl),e
+        inc c
+        ld a,c
+        cp 4
+        jr c,bbp1
+        ret
+
+bb_xy:                          ; C = a ball (0-3), IX kept: CY when it flies on the sprite plane: A = its sprite's y,
+        push ix                 ; L = its x, H = its flags (bit 0, bit 3 the pose, bit 7 EC)
+        call bbx
+        pop ix
+        ret
+bbx:
+        ld a,c
+        add a,a
+        add a,bb_sl&255
+        ld l,a
+        ld a,0
+        adc a,bb_sl>>8
+        ld h,a
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        push hl
+        pop ix                  ; IX -> its slot
+        ld a,(ix+0)
+        cp DBM_T
+        jr nz,bbx_no
+        bit 7,(ix+11)           ; (the burst: the VDP's)
+        jr nz,bbx_no
+        ld l,(ix+6)             ; its box's lines (y + BB_DY0, 16) on the plane: y + BB_DY0 + 8 - v_eby in 0 to
+        ld h,(ix+7)             ; PLAY_H + 14, as msx/bullets.asm eb_place's y - v_eby for a sprite centred on y
+        ld de,BB_DY0+8
+        add hl,de
+        ld de,(v_eby)
+        or a
+        sbc hl,de
+        jr c,bbx_no
+        ld a,h
+        or a
+        jr nz,bbx_no
+        ld a,l
+        cp PLAY_H+15
+        jr nc,bbx_no
+        ld l,(ix+3)             ; x + BB_DX0 - WORLD_X0 - the plane's left (-32 to -1: EC and x + 32)
+        ld h,(ix+4)
+        ld de,BB_DX0-WORLD_X0
+        add hl,de
+        ld de,(spr_base)
+        or a
+        sbc hl,de
+        ld c,1
+        ld a,h
+        or a
+        jr z,bbx3
+        inc a
+        jr nz,bbx_no
+        ld a,l
+        cp 0E0h
+        jr c,bbx_no
+        add a,32
+        ld l,a
+        ld c,081h
+bbx3:
+        ld a,(ix+11)            ; (the flight's pose: bit 1 -> bit 3)
+        and 2
+        add a,a
+        add a,a
+        or c
+        ld h,a
+        ld a,(ix+6)             ; its sprite's y: its box's top - 1, never 216
+        add a,BB_DY0-1
+        cp 216
+        jr nz,bbx4
+        dec a
+bbx4:
+        scf
+        ret
+bbx_no:
+        or a
+        ret
+
+bb_win:                         ; (bw_find) each ball on the plane: its 16 lines into the window
+        ld a,(st_map)
+        cp 5
+        ret nz
+        ld hl,DBM_SP
+        ld b,4
+bbw1:
+        bit 0,(hl)
+        jr z,bbw2
+        push hl
+        push bc
+        ld de,DBM_SY-DBM_SP
+        add hl,de
+        ld a,(hl)
+        call wr_add
+        pop bc
+        pop hl
+bbw2:
+        inc hl
+        djnz bbw1
+        ret
+
+bb_tiers:                       ; (bud_tiers' end) each ball on the plane: tier 1 when its 16 lines have room for both its
+        ld a,(st_map)           ; sprites (both counted on them), else tier 2 when the lines of its pixels have (add_sat
+        cp 5                    ; twice), else tier 3 (bit 1: no sprite this tick)
+        ret nz
+        ld b,0
+bbt1:
+        ld hl,DBM_SP
+        ld a,l
+        add a,b
+        ld l,a
+        bit 0,(hl)
+        jr z,bbt9
+        push bc
+        push hl
+        ld de,DBM_SY-DBM_SP
+        add hl,de
+        ld a,(hl)
+        inc a
+        ld (wl_lo),a            ; its first line
+        ld b,16
+        call lines_ok7
+        jr nz,bbt3
+        ld a,(wl_lo)
+        ld c,2
+        call add_iv
+        pop hl
+        jr bbt8
+bbt3:
+        ld a,(wl_lo)
+        add a,BB_PY0
+        ld b,BB_PYN
+        call lines_ok7
+        pop hl
+        jr nz,bbt4
+        set 2,(hl)
+        push hl
+        ld a,(wl_lo)
+        call add_sat
+        ld a,(wl_lo)
+        call add_sat
+        pop hl
+        ld a,(n_t2)
+        inc a
+        ld (n_t2),a
+        jr bbt8
+bbt4:
+        set 1,(hl)
+bbt8:
+        pop bc
+bbt9:
+        inc b
+        ld a,b
+        cp 4
+        jr c,bbt1
+        ret
+
+lines_ok7:                      ; lines_ok for two sprites: Z when each of the lines holds under 7
+        ld hl,b_w0
+        sub (hl)
+        ld l,a
+        ld h,bcnt>>8
+        ld a,(b_wn)
+        ld c,a
+lo71:
+        ld a,l
+        cp c
+        jr nc,lo72
+        ld a,(hl)
+        cp 7
+        jp nc,lok_no
+lo72:
+        inc l
+        djnz lo71
+        xor a
+        ret
+
+bb_rows:                        ; (x_pjr, C = 1 tier 1, 5 tier 2; DE -> the next row) each ball of the tier: its two
+        ld a,(st_map)           ; rows (A, then B), with room for both (wl_hi), else tier 3
+        cp 5
+        ret nz
+        ld ix,DBM_SP
+        ld b,0
+bbr1:
+        ld a,(ix+0)
+        and 7
+        cp c
+        jr nz,bbr6
+        push bc
+        push de
+        ld c,b
+        call bb_xy              ; CY: A = its y, L = its x, H = its flags (IX kept)
+        pop de
+        pop bc
+        jr nc,bbr4
+        push af
+        ld a,(wl_hi)
+        sub 2
+        jr c,bbr3
+        ld (wl_hi),a
+        pop af
+        push bc
+        ld c,a
+        ld a,h
+        and 8
+        add a,BB_PAT*4
+        ld b,a
+        call bb_row
+        ld a,b
+        add a,4
+        ld b,a
+        call bb_row
+        pop bc
+        ld hl,n_eb
+        inc (hl)
+        inc (hl)
+        jr bbr6
+bbr3:
+        pop af
+bbr4:
+        set 1,(ix+0)            ; (no room, or gone: tier 3)
+        res 2,(ix+0)
+bbr6:
+        inc ix
+        inc b
+        ld a,b
+        cp 4
+        jr c,bbr1
+        ret
+bb_row:                         ; DE -> a row: C its y, L its x, B its pattern
+        ld a,c
+        ld (de),a
+        inc de
+        ld a,l
+        ld (de),a
+        inc de
+        ld a,b
+        ld (de),a
+        inc de
+        xor a
+        ld (de),a
+        inc de
+        ret
+
+bb_cols:                        ; (x_pjc, C = 1 tier 1, 5 tier 2) each ball of the tier: its two colour rows (B's with CC;
+        ld a,(st_map)           ; EC on every line with its flags' bit 7), each placed by the split's row hook
+        cp 5
+        ret nz
+        ld b,0
+bbc1:
+        ld hl,DBM_SP
+        ld a,l
+        add a,b
+        ld l,a
+        ld a,(hl)
+        and 7
+        cp c
+        jr nz,bbc6
+        push bc
+        ld a,(hl)
+        and 080h
+        ld e,a
+        ld a,(hl)
+        and 8
+        add a,a
+        add a,a
+        ld hl,bb_col
+        add a,l
+        ld l,a
+        jr nc,bbc1a
+        inc h
+bbc1a:
+        ld d,2
+bbc2:
+        push de
+        push hl
+        call sw_hrow            ; (C: not in this pass's table, cf4c)
+        pop hl
+        pop de
+        jr c,bbc4
+        ld b,16
+bbc3:
+        ld a,(hl)
+        or e
+        out (VDP_DATA),a
+        inc hl
+        djnz bbc3
+        jr bbc5
+bbc4:
+        ld a,l
+        add a,16
+        ld l,a
+        jr nc,bbc5
+        inc h
+bbc5:
+        dec d
+        jr nz,bbc2
+        pop bc
+bbc6:
+        inc b
+        ld a,b
+        cp 4
+        jr c,bbc1
+        ret
+
+bb_sl:                          ; the bombs' slots, in msx/far27.asm dbm_sl's order
+        dw DBM_S0,DBM_S1,DBM_S2,DBM_S3
+bb_col:                         ; the ball's colour rows (pose 0 A, B, pose 1 A, B)
+        include "bomb5_col.inc"
+        endif

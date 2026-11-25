@@ -321,13 +321,10 @@ sfx_x:
 pump:                           ; (in the tick's long loops) the motorcycle's job (msx/bikevdp.asm): its
         push af                 ; next command when the VDP is idle and no column is being drawn, every
         push bc                 ; register but IX and the caller's banks kept. The feeder runs between the
-        ld a,(cmd_redo)         ; tick's stages only: the VDP waited for it up to 17 ms at a time (test42).
-        ld b,a                  ; First a stopped command or a cut one's next band (msx/vdp.asm vdp_busy
-        ld a,(cmd_left)         ; issues them), from here too since test46
-        or b
-        ld b,a
-        ld a,(cmd_left+1)
-        or b
+        ld bc,(cmd_left)        ; tick's stages only: the VDP waited for it up to 17 ms at a time (test42).
+        ld a,(cmd_redo)         ; First a stopped command or a cut one's next band (msx/vdp.asm vdp_busy
+        or b                    ; issues them), from here too since test46
+        or c
         jr z,pmp_0
         call vdp_busy           ; (b6i: a band still running, or the next one just issued, ends the pump:
         rrca                    ; its second poll below could only find the VDP busy too)
@@ -550,7 +547,7 @@ far_go:                         ; (the same, A = the bank: the map's type bank's
         ld a,FAR2_BANK
         jp mapa
 
-        if (LAB == 85) | (LAB == 84)    ; (F7t1h: lab 84 the magnets without the presses)
+        if MAGNETS | (LAB == 85) | (LAB == 84)  ; (UX1a: MAGNETS, tools/mkrom.py --mag; F7t1h: lab 84 the magnets without the presses)
 mg_w:                           ; (F7t1e, lab 85: their picture not drawn yet; msx/frame.asm after en_update) map 4's
         ld a,(sh_a)             ; magnets (msx/far14.asm x_mg_tick), the bank at A000h kept (f4_keep's way)
         push af
@@ -606,3 +603,50 @@ pal_of:                         ; HL -> the shown grade's 32 palette bytes (the 
         add hl,de
         ret
 
+        if RBV
+; --- (RD2) map 5's dome robots' list to its end, the Z80 waiting (msx/rbjob.inc): at their tick's start (msx/far23.asm
+; x_rb_tick, RB_SAV then free again) and before a picture is shown (msx/frame.asm picture). Its commands as the pump issues
+; them (x_ed_feed's job RB_JOB first), whenever the VDP is idle; every register and the caller's banks kept. (RD3b) A list
+; built while another job held the channel (RJ_CH, ed_job that job's) is drained with that job's last commands first
+rb_drain:
+        push af
+        push bc
+        push de
+        push hl
+        push ix
+        push iy
+        ld hl,(sh_8)            ; (sh_8, sh_a)
+        push hl
+        ld bc,0                 ; (a guard: 65536 polls)
+rbd1:
+        ld a,(RJ_CH)            ; (RD3b) a list waiting (the job holding the channel served first, to its end), or
+        or a                    ; under way
+        jr z,rbd_x
+        dec bc
+        ld a,b
+        or c
+        jr z,rbd_x
+        push bc
+        call vdp_busy
+        rrca
+        jr c,rbd2
+        ld a,FAR_BANK
+        call mapa
+        call ed_feed
+rbd2:
+        pop bc
+        jr rbd1
+rbd_x:
+        pop hl
+        ld a,l
+        call map8
+        ld a,h
+        call mapa
+        pop iy
+        pop ix
+        pop hl
+        pop de
+        pop bc
+        pop af
+        ret
+        endif
