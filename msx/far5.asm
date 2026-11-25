@@ -16,7 +16,9 @@ j_lv_obst5:  jp lv_obst          ;   (F8b: lv_obst, bksc_h, bp_out and vm_copy f
 j_bksc_h5:   jp bksc_h
 j_bp_out5:   jp bp_out
 j_vm_copy5:  jp vm_copy
+        if M6_ON                ; (M6a5b: only with map 6 in the ROM; without it main's code byte for byte)
 j_x5_bpskip: jp x5_bpsk          ; (M6a2) maps 6-7's cage (msx/cagevdp.asm in FAR21, through fx_far)
+        endif
                                 ; (ROOM1: the play-field objects' job, msx/fojob.asm, and the ITEM marker and the
                                 ; grenade as a target, msx/m1far.asm, went to FAR18 with their entries)
 ed_job:    equ ED_PH+6         ; (msx/ed209.asm's EDR+6: the one VDP job, shared with ED-209's, the crates'
@@ -30,9 +32,11 @@ GC_ISSUE:  equ vdp_cmd_go
 GC_VF:     equ 0               ; (b6v: the motorcycle never runs with the van's two pages)
         include "gncopy.asm"    ; (its own copy of msx/gren.asm's gn_copy: F5_DESIGN's vm_copy)
         include "drumvdp.asm"   ; (b4h: the flying drum, SO-05)
+        if M6_ON                ; (M6a5b: only with map 6 in the ROM; without it main's code byte for byte)
 x5_bpsk:                        ; (M6a2) bp_skip with the rectangle's first line in E (fx_far brings the bank in A)
         ld a,e
         jp bp_skip
+        endif
         include "liftvdp.asm"   ; (F7b: the lifts' pictures, option A; RoboCop on the ground went to FAR10 for the room)
         include "pressvdp.asm"  ; (F7t3b: map 4's presses' moving parts, ed_job 80 on)
 mg_lvp5:                        ; (F7t1f) lv_page for FAR14: past its last in HL (fx_far spends BC)

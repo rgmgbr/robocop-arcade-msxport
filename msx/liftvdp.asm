@@ -28,6 +28,7 @@ lv_tick:                        ; (bk_tick_d, before the drum's) maps whose firs
         ret z
         ld a,(LVL+1)
         or a
+        if M6_ON                ; (M6a5b: only with map 6 in the ROM; without it main's code byte for byte)
         jr z,lvt0
         dec a                   ; (M6a2: look 1, maps 6-7's cage: msx/cagevdp.asm in FAR21)
         ret nz
@@ -35,6 +36,9 @@ lv_tick:                        ; (bk_tick_d, before the drum's) maps whose firs
         ld hl,cg_tick
         jp fx_far
 lvt0:
+        else
+        ret nz
+        endif
         ld a,(ed_job)
         or a
         ret nz
@@ -471,6 +475,7 @@ lv_step:
         jp nc,mg_step5
         cp PM_JOB-72            ; (F7t3b: 80 on, map 4's presses: msx/pressvdp.asm)
         jp nc,pm_step
+        if M6_ON                ; (M6a5b: only with map 6 in the ROM; without it main's code byte for byte)
         ld c,a
         ld a,(LVL+1)            ; (M6a2: maps 6-7's cage, C = the step)
         or a
@@ -480,6 +485,7 @@ lv_step:
         ld hl,cg_step
         jp fx_far
 lvs0:
+        endif
         or a
         jr z,lj0
         dec a

@@ -1262,23 +1262,28 @@ x_cg_trim:
         ld c,a                  ; C = the ring row's first page line
         push ix
         ld ix,LVD
-        call ctr_one
-        ld a,(lf_n)             ; (maps 6-7's cages: the other block; lf_n 0: LF_RAM+1 means nothing)
+        ld a,(lf_n)             ; (maps 6-7's cages: both blocks; lf_n 0: LF_RAM+1 means nothing)
         or a
         jr z,ctr9
         ld a,(LF_RAM+1)
         dec a
         jr nz,ctr9
+        call ctr_one
         ld ix,CG2
         call ctr_one
         pop ix
         jp cg_any
-ctr9:
-        pop ix
+ctr9:                           ; (M6a5b) no cage: F7b's lv_trim, main's: LV_ANY cleared only when the box drawn
+        ld a,(ix+3)             ; goes, never when none was drawn (map 3's slabs hold it at 1 with no lift drawn:
+        or a                    ; msx/far17.asm; M6a2's clear on every row job dropped it there)
+        jr z,ctr10
+        call ctr_one
         ld a,(LVD+3)
         or a
-        ret nz
-        ld (LV_ANY),a           ; (none drawn: none, as before M6a2)
+        jr nz,ctr10
+        ld (LV_ANY),a           ; (the box drawn gone: none)
+ctr10:
+        pop ix
         ret
 ctr_one:                        ; IX -> a block's box drawn, C = the row's first line (kept)
         ld a,(ix+3)
