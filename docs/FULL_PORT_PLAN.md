@@ -8924,3 +8924,17 @@ Hard of 2026-11-14.
   - FIX27 (running) merges after a rebuild on this main;
   - then INT14: a new gate reference on Normal, and `m6check.py ref` with new records;
   - then test131 with FIX27.
+
+### FIX27: the window gunman shown once (the user's report on test129) (2026-11-25, branch fix27 at efca999)
+- **The cause (V):** fo_handover moves the killed gunman into sprite slot 1 in the kill's tick, but his window picture's
+  erase waits behind the V9938's page build or the V9958's ring column: 4 ticks on the Expert, 3 on the HB-F1XDJ, 1 on
+  the turbo R. So two bodies show for those ticks: a timing fault.
+- **The fix (V):** his sprites wait while the window picture shows, and the erase follows the first picture with his
+  sprites (field.asm, fojob.asm, FAR18; +31 B of fixed code). checkframe now fails a gunman shown twice.
+  - Fresh boots exact on the Expert, the HB-F1XDJ and the C-BIOS MSX2+.
+  - The gate fails rows 15, 16, 17 and 19, the same as main's own run.
+- **The price:** his old pose stays 2-9 ticks, so the fall's first frames are lost.
+- **Spend:** about 2.5 W (89 calls).
+- **The main thread's call** (the user is away; fidelity by default): FIX27b gives the erase priority over the page
+  build and the ring column. The fall then shows from its first frame. It also checks the other handovers (van, crane,
+  riders) and runs the gate against main's own run on Normal.
