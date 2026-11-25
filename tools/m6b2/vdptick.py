@@ -3,7 +3,11 @@
 import bisect, collections, sys
 src = open(__file__.replace('vdptick.py', 'vdpan.py')).read()
 exec(src.split("tot = collections.defaultdict(float)")[0])
-def cat(own, edph):
+def cat(own, edph, c=None):
+    # the V9938's page build: HMMM 240 wide between pages 0 and 1 (its bands resume after a mover's job parked them,
+    # so a band's issuer is not its owner: vb_park, msx/vdp.asm)
+    if c is not None and (c[8] | c[9] << 8) == 240 and c[14] >> 4 == 0xD and (c[2] | (c[3] & 3) << 8) < 512 and (c[6] | (c[7] & 3) << 8) < 512:
+        return 'cam_page'
     if own == 'vw_go': return 'cam_page'
     if own in ('far2:vr_iss', 'fo_t'): return 'cam_rows'
     if own.startswith('far21:') or own.startswith('far5:'): return 'step77' if edph == 77 else 'cages'
@@ -18,7 +22,7 @@ g5 = collections.Counter()
 for t0, t1, own, edph, c, n0, kind in cmds:
     i = bisect.bisect_right(tt, t0) - 1
     if i < 0 or i >= len(ticks) - 1: continue
-    k = cat(own, edph); per[i][k] += (t1 - t0) * 1000
+    k = cat(own, edph, c); per[i][k] += (t1 - t0) * 1000
     if own.startswith('far5:') and edph != 77: g5[edph] += 1
 def q(v, p): v = sorted(v); return v[min(len(v) - 1, int(p * len(v)))]
 n = len(ticks) - 1
