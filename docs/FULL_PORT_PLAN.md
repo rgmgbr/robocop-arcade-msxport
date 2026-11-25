@@ -8403,3 +8403,7 @@ The report is build/archive/m2/f10/bm3f.md. No code changed. RBV stays 0.
   Three exact cuts gained nothing (13.15 / 14.31 ticks/s; turbo R 27.6). Without a change of behaviour the floor is
   about 14 ticks/s on the Expert. The rest is the speed stage's (user, 2026-11-23).
 - **Spend:** about 2.7 W (86 calls). m6check was not run (budget); M6b5c runs it.
+- **M6b5c (V):** m6check on 567936e gives PASS, 28 checks and 3 partings at known gates. m6b5 merged (bf87693).
+  Spend about 0.3 W.
+- **Next, M6b4:** map 6's ceiling lasers ($18) in FAR20, after the dossier, with the VDP drawers measured first. Also
+  the palette's 3 free entries, filled with the arcade's colours that lose most (area-weighted dE76) and previewed.

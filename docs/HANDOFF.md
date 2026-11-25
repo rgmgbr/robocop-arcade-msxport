@@ -152,9 +152,10 @@ for one meter reading a day to recalibrate.
      - M6b1 merged (93452cb): the bars ($11), crates and pickups.
      - M6b3/M6b3b/M6b3c merged (ef5e5e3): the RAM map, the fighters' stream in FAR28 (map 6's 40 in), and
        tools/gate/m6check.py, one command for every map 6 step's checks.
-     - **M6b5** (running): lift 3's redraw over a wall turret's column; map 6's tick profiled (pace -29 % with
-       the fighters).
-     - M6b4: $18 (the laser) in FAR20, with the palette's 3 free entries.
+     - M6b5 merged (bf87693): the turret under lift 3's cage fixed (checkframe 430/430 on three machines). Map 6's
+       pace with the fighters is about 13-14 ticks/s on the Expert and 27.6 on the turbo R; that is the speed
+       stage's (profile in FULL_PORT_PLAN's M6b5).
+     - **M6b4** (running): $18 (the laser) in FAR20, and the palette's 3 free entries.
      - M6b2: the dome robots ($1C) on map 6, with the VDP measured first.
      - Then the cages' redesign, with a measured design step first. Then M6c (the robots' fight) and M6d (the
        audit, a test build).
