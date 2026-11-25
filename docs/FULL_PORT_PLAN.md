@@ -8224,3 +8224,16 @@ The report is build/archive/m2/f10/bm3f.md. No code changed. RBV stays 0.
 - **Next, M6a5** (resumed alone, brief's "Resume 2"): map 6's robots in their own colours, the M6_ON flag, the checks;
   then M6a6 (the cages).
 
+
+### M6a5: map 6's robots in their own sets; M6_ON (2026-11-25, branch m6a5, not merged)
+- **The sets (V):** both robots converted at 80 % straight to map 6's palette, one facing stored, the other mirrored at
+  load. $2C: blob B6C, 4 banks, mean dE76 7.7 (M6a4's table 8.2). $2A: blob B6A, 3 banks, mean dE76 8.4 (M6a4's 13.2,
+  8.7 % flat grey). No grotesque swap. Preview sent to the user (build/msx/ROBOCOP_ARCADE_round8_robots_preview.png).
+- **M6_ON (V):** 0 leaves map 6 out of the ROM (the product: 32 empty banks, as main; M6_ON 1: 21). The cheat chain
+  passes both ways on the Expert and the HB-F1XDJ. The product's empty FAR21 call on every map was removed.
+- **Checks:** make rom and make test pass (170 tests; banklint 0, ramlint 0 new). The gate against ref_int13 gives
+  23 PASS and 7 FAIL. Two FAILs are INT13's known x_m1 row. The others: map 5 differs from main from tick 1 (six RAM
+  bytes, P8, READY?'s entry 11, cheat frames 10/12), cause open. Map 4's trram was not run.
+- **Spend:** about 3 W (107 calls, budget 100).
+- **Next, M6a5b:** map 5's difference found and fixed for both flag values (M6_ON 0: main's ROM byte for byte), map 4's
+  trram; then merge, then M6a6 (the cages).
