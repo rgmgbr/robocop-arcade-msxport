@@ -1,5 +1,6 @@
 """tools/ramlint.py (BM3e): no two names of the RAM map share a byte while both can be live on a map; the lint finds
-BM3d's fault (the bursts' unions rf_xb at tc_slot + 368, on bomb slot 2's DBM_S2) and two planted overlaps."""
+BM3d's fault (the bursts' unions rf_xb at tc_slot + 368, on bomb slot 2's DBM_S2) and two planted overlaps; (FIX25) RD3b's
+RJ_CH at E2FDh on map 4's ar_joy, both as a fixed address and as a map 5 name read on every map."""
 import shutil
 import sys
 import tempfile
@@ -48,6 +49,22 @@ class RamLint(unittest.TestCase):
         got = self.planted("ram.inc", "bcnt:      equ VARS+1280", "ZZ_G:      equ VARS+1152+20 ; 2: planted\n"
                                                                    "bcnt:      equ VARS+1280", rbv=0)
         self.assertIn(frozenset(("ZZ_G", "eb_tab")), got)
+
+    def test_finds_fix25_rj_ch_on_ar_joy(self):
+        # (FIX25) RD3b's RJ_CH, fixed by its equate to E2FDh, read by msx/isr.asm rb_drain before every picture: map 4's
+        # ar_joy (VARS+02FDh) shared it. A fixed address used by no other name is a name of its own, not a base
+        got = self.planted("equ.inc", "RJ_CH:     equ VARS+254 ", "RJ_CH:     equ 0E2FDh ")
+        self.assertIn(frozenset(("RJ_CH", "ar_joy")), got)
+
+    def test_finds_a_map_name_read_on_every_map(self):
+        # (FIX25) a name made for map 5 (its comment) but read by the fixed code (rb_drain) is live on every map
+        got = self.planted("equ.inc", "RJ_CH:     equ VARS+254        ; (RD3b, RBV) the",
+                           "RJ_CH:     equ VARS+02FDh      ; (RD3b, RBV, map 5) the")
+        self.assertIn(frozenset(("RJ_CH", "ar_joy")), got)
+
+    def test_every_map_rule_misses_a_guarded_read_only_when_listed(self):
+        self.assertIn("sd_wv", ramlint.GUARDED)
+        self.assertEqual(("ed209.asm", "x_ed_feed", "xfd_o"), ramlint.EVERY_SPANS[0])
 
 
 if __name__ == "__main__":
