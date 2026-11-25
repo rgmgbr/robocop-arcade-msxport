@@ -2299,13 +2299,11 @@ sbr7:
         ld a,1
         ld (RG6+5),a
         ret
-dl_ob6:                         ; (dl_obst) map 6: NZ when a cage's job is under way (ed_job 72-78: its union is on the pages
-        push ix                 ; only at its end) or the union SBU meets a cage's box drawn (LVD, CG2: x word, line, width,
-        push iy                 ; lines): the item waits a tick (both ways: the cages' job waits for the region, cv_obst)
-        ld a,(ed_job)
-        sub 72
-        cp 7
-        jr c,dob6y
+dl_ob6:                         ; (dl_obst) map 6: NZ when the union SBU meets a cage's job's union while that job is under
+        push ix                 ; way (ed_job 72-78, LVD+5: its union is on the pages only at its end) or a cage's box drawn
+        push iy                 ; (LVD, CG2: x word, line, width, lines): the item waits a tick (both ways: the cages' job
+                                ; waits for the region, cv_obst). (M6S2d B2, E's rule 2) Before, any cage job under way held
+                                ; every item back: a ride's back-to-back jobs kept the robots 11 ticks late (RJ_AMX)
         ld hl,(SBU)
         bit 7,h
         jr z,dob6a
@@ -2323,6 +2321,14 @@ dob6a:
         call sb_cap
         ld (RG6+10),a
         ld ix,RG6+6
+        ld a,(ed_job)
+        sub 72
+        cp 7
+        jr nc,dob6c
+        ld iy,LVD+5             ; (the job's union: map x, line, width, lines: rg_meet's layout)
+        call rg_meet
+        jr nz,dob6y
+dob6c:
         ld iy,LVD
         call rg_meet
         jr nz,dob6y
