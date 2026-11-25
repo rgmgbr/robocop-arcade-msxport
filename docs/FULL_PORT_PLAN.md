@@ -8474,3 +8474,17 @@ The report is build/archive/m2/f10/bm3f.md. No code changed. RBV stays 0.
   change.
 - **Spend:** about 2.0 W (72 calls).
 - **Next, FIX24b:** build it, prove it with the beam probe, run the full gate, then `m6check ref` on the new main ROMs.
+
+### FIX24b: the clip-and-composite repair built; exact but too slow (2026-11-25, branch fix24b at 2a59e45)
+- **Exact in the lab (V):** 13 of 14 injected writes over a box matched the old repair's picture. The 14th was checked
+  mid-draw. No frame lacked a met box's rows.
+- **Too slow (V):**
+  - a composed event costs 12.9-25.9 ms of Z80 (median 15.7), of which the VDP is 1.5-2.5 ms;
+  - a write with no part met costs 1.4-2.2 ms of scan;
+  - the gate fails map 1's speed, holds and stops (e_m1 -10.4 %).
+- **Spend:** about 4.0 W (78 calls).
+- **Next, FIX24c:**
+  - profile, then rewrite the bookkeeping (geometry once per event, one pass, a fast reject, direct commands);
+  - targets on the Expert: at most 0.3 ms a write and 3 ms an event, and the gate's speed within 1 % of main's;
+  - fallback if missed: the immediate repair with the bands parked, its residual counted by the beam probe, for the
+    main thread to choose.
