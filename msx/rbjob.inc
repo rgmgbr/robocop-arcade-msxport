@@ -30,7 +30,11 @@ SB_SAV:    equ RB_SAV           ; (free outside the blocks' ticks)
 ; - RJB, LF_RAM + 83-97 (C153h-C161h): the lifts' slots' tail between RB_TK and LVD (map 5 has no lift);
 ; - RJ_AH, MAPRAM + 236-251 (C0ECh-C0FBh): after FF_AGE's EB_N bytes (MAPRAM + 230-235), before LF_RAM;
 ; - (RD2) the list DL in RB_SAV, free from the robots' tick's end (rj_want builds it) to the next tick's start (drained).
+        if M6_ON
+RJR:       equ RB_TK+1          ; (M6b2b) after the blocks (msx/equ.inc RBM_AT)
+        else
 RJR:       equ MAPRAM+73
+        endif
 SB_D:      equ RJR              ; RB_N x 5, drawn: the box's map x (word, FFFFh none), its top's map line (word), its kind
 SB_W:      equ SB_D+5*SB_N      ; RB_N x 5, wanted this tick (the same)
 SBU:       equ SB_W+5*SB_N      ; 8: a union being made (x0, x1, y0, y1 words; x1, y1 past the last); the steps' temporaries
@@ -39,7 +43,11 @@ DW_X:      equ SBT+7            ; RB_N words: each robot's window's map x (a mul
 DW_Y:      equ DW_X+2*SB_N      ; RB_N words: its top's map line
 RJ_AGE:    equ DW_Y+2*SB_N      ; RB_N: each entry's ticks with its picture not drawn
 RJR_END:   equ RJ_AGE+SB_N
+        if M6_ON
+RJB:       equ RBM_B            ; (M6b2b) after RB_SAV
+        else
 RJB:       equ LF_RAM+83
+        endif
 SB_E:      equ RJB              ; RB_N x 2: each entry's cells drawn (its columns' bits, its rows': msx/far17.asm's)
 RJ_FP:     equ SB_E+2*SB_N      ; the flash's pass (1: the TNOT done)
 RJP:       equ RJ_FP+1          ; 6: the piece being drawn (dx, dy, w, h, VRAM x, line)
@@ -69,7 +77,7 @@ DS_Y:      equ DW_VY
 RJ_S0:     equ 13*16            ; the slots held: rows 13-15, columns 0-10 (from the first robot on: rj_hold)
 RJ_SC:     equ 11
         if M6_ON                ; (M6b3) RB_SAV and its list DL in maps 2-7's free C760h-C8FFh, after the fighters' stream
-        if (RJR_END > FF_RAM) | (RB_SAV < FF_SEND) | (DL_END > PAL_RAM) | (RB_SAV+SL_LEN > PAL_RAM)
+        if (RJR_END > RB_SAV) | (RB_SAV < FF_SEND) | (DL_END > PAL_RAM) | (RB_SAV+SL_LEN > RJB) | (RJB_END > BU_P) | (BU_H+4 > PAL_RAM) | (RB_BLK < FF_SEND)
         error "msx/rbjob.inc: the robots' RAM meets FF_RAM, or RB_SAV and its list meet the stream or PAL_RAM"
         endif
         else
@@ -77,7 +85,7 @@ RJ_SC:     equ 11
         error "msx/rbjob.inc: the robots' RAM meets RB_SAV, its list or FF_RAM"
         endif
         endif
-        if (RJB < RB_TK+1) | (RJB_END > LVD)
+        if ((RJB < RB_TK+1) | (RJB_END > LVD)) & (1-M6_ON)
         error "msx/rbjob.inc: the robots' job's RAM meets RB_TK or LVD"
         endif
         if (RJ_AH < FF_LOX+2+EB_N*(1-M6_ON)) | (RJ_AH+16 > LF_RAM)
@@ -86,7 +94,7 @@ RJ_SC:     equ 11
         if (RJ_WT < RJ_AH+16) | (RJ_SU != RJ_WT+1) | (RJ_SU >= LF_RAM)
         error "msx/rbjob.inc: RJ_WT or RJ_SU (msx/equ.inc) meets RJ_AH or LF_RAM"
         endif
-        if (BU_U != SBU) | (BU_T != SBT) | (BU_DL != DL) | (BU_DL+3 != DL_A) | (BU_DL+5 != DL_M) | (BU_DL+7 != DL_IT) | (BU_LD != RJ_T0) | (BU_OFF != RJ_OFF) | (BU_RN != SB_N) | (BU_DSX != DS_X) | (BU_DSY != DS_Y) | (BU_P < RJR_END) | (BU_H+4 > FF_RAM)
+        if (BU_U != SBU) | (BU_T != SBT) | (BU_DL != DL) | (BU_DL+3 != DL_A) | (BU_DL+5 != DL_M) | (BU_DL+7 != DL_IT) | (BU_LD != RJ_T0) | (BU_OFF != RJ_OFF) | (BU_RN != SB_N) | (BU_DSX != DS_X) | (BU_DSY != DS_Y) | (BU_P < RJR_END) | ((BU_H+4 > FF_RAM) & (1-M6_ON))
         error "msx/rbjob.inc: msx/equ.inc's BU_ names (BM3b, msx/far27.asm's bursts) differ from the drawer's RAM"
         endif
         include "rbfight.inc"   ; (F10f4c) FAR26's copies of this RAM

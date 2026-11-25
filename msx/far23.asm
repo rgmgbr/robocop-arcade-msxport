@@ -207,7 +207,11 @@ x_m5q:                          ; carry: A = the record taken out of the up-high
 ; RAM (map 5 has no lifts: the lifts' slots LF_RAM + 0-97 are free, as map 3's slabs use them; maps 6-7 keep up to 8
 ; robots alive: their RAM is still to be found): RB_N blocks; the save in map 5's row table's unused tail.
 RB_N:      equ 2                ; the blocks (walk1: two alive at once on map 5)
+        if M6_ON
+RB_BLK:    equ RBM_AT           ; (M6b2b) RB_N x (SL_LEN - 1): out of map 6's lifts (msx/equ.inc RBM_AT)
+        else
 RB_BLK:    equ LF_RAM           ; RB_N x (SL_LEN - 1): en_type to en_land
+        endif
 RB_ON:     equ RB_BLK+RB_N*(SL_LEN-1)  ; RB_N: each block's en_on (0: free)
 RB_TK:     equ RB_ON+RB_N       ; the ticks on map 5 (bit 0: the arcade's $FF800A's)
         if M6_ON
@@ -219,7 +223,7 @@ RB_SAV:    equ 0C8C0h           ; SL_LEN: the working block while the blocks run
 RB_SAV:    equ MAPRAM+32        ; SL_LEN: the working block while the blocks run
         endif
 RB_M:      equ 0774Bh           ; robot_random's modulus
-        if RB_TK+1 > LVD
+        if (RB_TK+1 > LVD) & (1-M6_ON)
         error "msx/far23.asm: the robots' RAM reaches LVD"
         endif
 

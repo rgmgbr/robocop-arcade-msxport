@@ -412,18 +412,36 @@ bf_uni27:  equ FAR_AT+33       ;   and msx/b5rob.inc): the job's poses, the unio
 bf_draw27: equ FAR_AT+36       ;   job's, the hand-over
 bf_flip27: equ FAR_AT+39
 bf_hand27: equ FAR_AT+42
+RBM_AT:    equ 0C83Fh          ; (M6b2b, M6_ON 1) the dome robots' RAM on maps 5-6, out of map 6's lifts (LF_RAM) and row
+                               ;   table: msx/far23.asm RB_BLK, RB_ON, RB_TK, then msx/rbjob.inc RJR (C83Fh-C8BEh), before
+                               ;   RB_SAV (C8C0h-C8E8h); C760h-C8FFh, maps 2-7's free bytes after the fighters' stream
+RBM_B:     equ 0C8E9h          ; (M6b2b, M6_ON 1) msx/rbjob.inc RJB, then BU_P and BU_H (C8E9h-C8FFh), after RB_SAV
+        if M6_ON
+BU_P:      equ RBM_B+15        ; (M6b2b) after RJB
+        else
 BU_P:      equ MAPRAM+118      ; (BM3b, RBV 1, map 5's walk) 4: burst k's poses: the low nibble drawn (0 none, 2-7), the
                                ; high one wanted by the list (after msx/rbjob.inc's RJR, before FF_RAM: its guard)
+        endif
 BU_H:      equ BU_P+4          ; 4: the page's first map column held when burst k was put in the list
+        if M6_ON
+BU_U:      equ RBM_AT+103      ; (msx/rbjob.inc SBU) the union; the steps' temporaries (M6b2b: RJR + 20)
+BU_T:      equ RBM_AT+111      ; (msx/rbjob.inc SBT) more temporaries (M6b2b: RJR + 28)
+        else
 BU_U:      equ MAPRAM+93       ; (msx/rbjob.inc SBU) the union; the steps' temporaries
 BU_T:      equ MAPRAM+101      ; (msx/rbjob.inc SBT) more temporaries; +2 and +4 dl_load's window (its top, its x)
+        endif
         if M6_ON
 BU_DL:     equ 0C8C0h          ; (msx/rbjob.inc DL: msx/far23.asm RB_SAV, M6b3's place) the list: +0 its items, +3 DL_A, +4 DL_B, +5 DL_M, +7 its items
         else
 BU_DL:     equ MAPRAM+32       ; (msx/rbjob.inc DL) the list: +0 its items, +3 DL_A, +4 DL_B, +5 DL_M, +7 its items
         endif
+        if M6_ON
+BU_LD:     equ RBM_B+13        ; (msx/rbjob.inc RJ_T0) 1: the strip in VRAM (M6b2b: RJB + 13)
+BU_OFF:    equ RBM_B+12        ; (msx/rbjob.inc RJ_OFF) (M6b2b: RJB + 12)
+        else
 BU_LD:     equ MAPRAM+0100h+96 ; (msx/rbjob.inc RJ_T0) 1: the strip in VRAM
 BU_OFF:    equ MAPRAM+0100h+95 ; (msx/rbjob.inc RJ_OFF)
+        endif
 BU_RN:     equ 2               ; (msx/far23.asm RB_N)
 BU_VY:     equ 688             ; the bursts' strip: the tile cache's rows 11-12, x 0-127 (held from the first robot)
 BU_S0:     equ 11*16           ; its first slot
