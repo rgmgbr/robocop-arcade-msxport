@@ -643,6 +643,21 @@ cvp2:
         jr nc,cvp3
         ld b,a
 cvp3:
+        if M6_ON
+        ld a,(cj_row)           ; (M6S2g) less the column the column job is drawing (far17.asm sb_hc's F8b3 rule):
+        cp CJ_END               ; col_lo or col_hi take it at its start (v58_columns) and its tiles go on over the
+        jr nc,cvp4              ; cage's copy, which its box drawn then keeps (the HB-F1XDJ's map 6: column 1's rows
+        ld a,(cj_col)           ; 54-55 at tick 489 and column 31's at 809, 1 to 15 px of the cage lost until it
+        cp c                    ; moved). Its job draws that column once the column is done
+        jr nz,cvp5
+        inc c
+        jr cvp4
+cvp5:
+        cp b
+        jr nz,cvp4
+        dec b
+cvp4:
+        endif
         ld a,c
         call cv_x16
         ex de,hl
