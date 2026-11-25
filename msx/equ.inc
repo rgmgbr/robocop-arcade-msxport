@@ -391,6 +391,12 @@ rb_load23: equ FAR_AT+36       ;   their pictures into VRAM (msx/pvload_far.asm 
 rf_hand23: equ FAR_AT+39       ;   (F10f4c, RBV 1) map 5's fight: the slab job stopped at the set-up's last step
 rf_load23: equ FAR_AT+42       ;   (F10f4c, RBV 1) the dome robots' pictures into their homes (msx/rbf23.inc)
 rf_dfix23: equ FAR_AT+45       ;   (RD5c, RBV 1) item D's boxes repaired in every union of $2D's job (msx/rbf23.inc)
+rb_init23: equ FAR_AT+48       ;   (M6b3b, RBV 1 and M6_ON 1) map 5's dome robots' blocks free (msx/far28.asm x_ff_init)
+ff_init28: equ FAR_AT          ; msx/far28.asm's (FAR28_BANK, M6b3b, M6_ON 1 only: the Makefile adds the bank then): the fixed
+ff_tick28: equ FAR_AT+3        ;   fighters and every map's tables, FAR23's entries at the same offsets (msx/fighters.inc)
+pj_fire28: equ FAR_AT+6
+ff_hook28: equ FAR_AT+9
+ff_job28:  equ FAR_AT+12
 dbm_new27: equ FAR_AT          ; msx/far27.asm's (FAR27_BANK, BM1, RBV 1 only: the Makefile adds the bank then), all
 dbm_upd27: equ FAR_AT+3        ;   through fx_far: robot_bomb (msx/far23.asm o1c_open), the bombs' ticks (msx/bullets.asm
 dbm_pat27: equ FAR_AT+9        ; (BM3) the bombs' ball's patterns into VRAM (the set-up: msx/sprinit_far.asm)
