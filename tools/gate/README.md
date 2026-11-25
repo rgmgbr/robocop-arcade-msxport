@@ -529,7 +529,7 @@ scenes with two forced clears or more (m3, m5 and their kin) and the boss scene 
 did: when fg_next leaves the bonus round (st_round 3), gate.tcl's gt_skip4 (a breakpoint, no emulated time) sets the
 round to 4 first, so fg_next takes round 5 and map 3 restarts on the reference's VBL; their windows and the boss
 scene's end stay as they were. The cheat chain plays map 4: after the bonus round, map 4 in play, a dump at +1.5 s
-(`_m4`), F5 at +2.2 s, then map 3 as before (cheat.py: maps 1, 2, 4, 3, 5, 1); its READY? dumps are one more.
+(`_m4`), F5 at +2.2 s, then map 3 as before (cheat.py: maps 1, 2, 4, 3, 5, 1; since M6a2 map 6 after map 5 in a build with it, M6_ON=1 since M6a5: 1, 2, 4, 3, 5, 6, 1); its READY? dumps are one more.
 
 **Round 6 (F9, 2026-11-22).** Round 6, the second bonus round (round 3's code and data), now comes between map 3
 (round 5) and map 5 (round 7). The time-scripted scenes and the boss scene pass over it as over round 4: gt_skip4 also

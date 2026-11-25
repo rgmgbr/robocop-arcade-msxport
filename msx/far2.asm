@@ -23,6 +23,9 @@ j_cad_far:   jp x_cad_set        ; (P7: main's picture ticks, at the bank's end)
 j_st_after:  jp x_st_after       ; (maps 2-7: the tick after the round's gun draw)
 j_bn_fgnext: jp fg_next          ; (F6: the bonus round's end, msx/far9.asm: the next round)
 j_rs_clr:    jp x_rs_clr         ; (F7s3: restart's clear, msx/game.asm)
+        if M6_ON                ; (M6a5b: only with map 6 in the ROM; without it main's code byte for byte)
+j_vr_need2:  jp x_vr_need        ; (M6a2: msx/cagevdp.asm's cage waits while the camera wants a row)
+        endif
         include "camlocks.inc"  ; (the camera's locks by map: tools/mkrom.py)
 
         include "gameinit_far.asm"

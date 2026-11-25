@@ -35,12 +35,13 @@ ROOT = Path(__file__).resolve().parent.parent
 RAM_LO, RAM_HI = 0xC000, 0x10000
 MAPS = (1, 2, 3, 4, 5, 6, 7)
 # The defaults of the product build's rom.inc switches (tools/mkrom.py writes them); RBV is the lint's own.
-DEFS = {"LAB": 0, "CHEAT": 0, "INVULN": 0, "TAGSPR": 0, "MAGNETS": 0, "MG_SLIDE": 0, "M5_CAP": 0, "SO_TYPE": 0}
-# Each map's tile count when build/conv is not there (measured 2026-11-24; maps 6-7: the cache's whole TC_TILES)
-TILES = {1: 411, 2: 373, 3: 303, 4: 380, 5: 331, 6: 512, 7: 512}
+DEFS = {"LAB": 0, "CHEAT": 0, "M6_ON": 0, "INVULN": 0, "TAGSPR": 0, "MAGNETS": 0, "MG_SLIDE": 0, "M5_CAP": 0, "SO_TYPE": 0}
+# Each map's tile count when build/conv is not there (measured 2026-11-24; map 6 2026-11-25, M6a5; map 7: the cache's
+# whole TC_TILES)
+TILES = {1: 411, 2: 373, 3: 303, 4: 380, 5: 331, 6: 126, 7: 512}
 # Each map's rows (maps 2-7: MAPRAM's row table, a word a row) when build/conv is not there (None: unknown, the
 # lint then takes 64 rows)
-ROWS = {2: None, 3: 48, 4: 32, 5: None, 6: None, 7: None}
+ROWS = {2: 32, 3: 48, 4: 32, 5: 16, 6: 64, 7: None}       # (2, 5 and 6 measured 2026-11-25, M6a5)
 
 # Lengths the comments do not give (expressions in the source's names)
 SIZE = {
@@ -93,6 +94,13 @@ ALLOW = {
     frozenset(("BF_X", "DW_X")): "map 5: the fight's anchors over the walk's windows, free from the hand-over on (BM3d)",
     frozenset(("BF_X", "DW_Y")): "map 5: the fight's anchors over the walk's windows, free from the hand-over on (BM3d)",
 }
+# (M6a5) maps 6-7's cage statistics (msx/cagevdp.asm CG_ST: tc_slot's slots 492-511, M6a2's design): map 6 has 126
+# tiles; map 7 is not converted yet, so the lint takes the whole cache there. Its conversion (M7) must keep it under
+# 492 tiles, or move them.
+ALLOW.update({frozenset((n, "tc_slot")): "maps 6-7's cage statistics in tc_slot's slots 492-511: map 7 (not converted"
+              " yet) must stay under 492 tiles (M6a2's design; M7 checks it)"
+              for n in ("CG_T", "CG_JT", "CG_JL", "CG_MS", "CG_MI", "CG_WHY", "CG_NV", "CG_NB", "CG_NE", "CG_NJ", "CG_K",
+                        "CG_VJ", "CG_RING", "CG_V")})
 
 EQU = re.compile(r"^([A-Za-z_][A-Za-z_0-9]*):?\s+equ\s+([^;]*?)\s*(?:;(.*))?$", re.I)
 INC = re.compile(r'^\s+include\s+"([^"]+)"', re.I)

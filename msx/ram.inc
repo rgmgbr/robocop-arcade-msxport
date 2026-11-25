@@ -457,9 +457,13 @@ LVD:       equ LF_RAM+98       ; C162h (F7b, msx/liftvdp.asm): the lift's pictur
                                ;   (word, even), +2 its first page line, +3 its width (0: none drawn), +4 its lines; +5 the
                                ;   job's union: map x (word), first line, width, lines; +10 the picture's row 0's page line
                                ;   when drawn, +11 the lines trimmed off the box drawn's top (its cache's origin: msx/
-                               ;   vscroll_far.asm lv_trim), +12 unused (LV_ANY's place until F7b's fix: map 1);
+                               ;   vscroll_far.asm lv_trim), +12 unused (LV_ANY's place until F7b's fix: map 1; M6a2,
+                               ;   maps 6-7: the block's lift, bits 0-3 (0Fh none), and its cache, bit 7: msx/cagevdp.asm);
                                ;   +13 the job's box: map x (word), line, width (0: none), lines, +18 the picture's row 0's
                                ;   line; +19 the picture's map x (word)
+CG2:       equ LF_RAM+84       ; C154h (M6a2, msx/cagevdp.asm): map 6's second cage block in lift slot 6 (map 6 has 6
+                               ;   lifts; map 7's seventh needs another place): LVD's +0-+4, +10-+12 at the same offsets
+                               ;   (the block not in LVD: msx/cagevdp.asm swaps them), +13 cg_off (M6c: the drawer stops)
 ; (F10b) the fixed fighters of maps 5-7 (msx/far23.asm: the turrets $1F, the spikes $17). (F10b2) In the row table's
 ; tail, MAPRAM + 128 on: map_load's table takes a word a row, and a map with fighters has 64 rows at most
 ; (tools/mkrom.py checks; map 5 16, map 6 64), so maps 6 and 7 keep their lifts' slots (F10b had them in map 5's
