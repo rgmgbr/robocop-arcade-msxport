@@ -39,6 +39,10 @@ the two lab builds, report.py's "The runs and the ROM", the 10 same-logic rows (
 mask_logic.txt and mask_m6.txt, the fighters' FF block: PASS, every tick of the record), the cheat chain (maps 1, 2, 4, 3, 5, 6, 1 and bonus rounds 3, 6), its frames, the READY? texts, map
 2's boss scene and its frames. report.py's "Too fast, VDP audit, MSX Pico+ watch" is printed as INFO: its positive
 control (wt) is the gate list's, not run here.
+(M6b3c) A same-logic course PARTED at a known VDP gate (trram.py names the gates_logic.txt rule) is accepted, as the
+gate list accepts it, and the table says so. mask_m6.txt works by map: on map 1 MAPRAM is compared by address (map 1's
+words, where M6_ON 1 moved maps 2-7's labels), the FF block and C760h-C8FFh are masked on the maps main leaves them
+alone; the row "C760h-C8FFh unused by main" checks main's records for that on every run.
 """
 from __future__ import annotations
 
@@ -276,18 +280,125 @@ def verdict(a):
                      "--labels-b", os.path.join(groms, "game_m6"), "--trace", trace, "--mask", mask, "--map", str(n),
                      ra, rb], log, a.cap, cwd=st["tree"])
             last = ([x for x in open(log, errors="replace") if "same logic" in x] or ["no verdict line"])[-1].strip()
-            rows.append(["Same logic, %s_n%d (m6) against %s_r%d (main's a1)" % (l, n, l, n),
-                         {0: "PASS", 3: "PARTED"}.get(e, "FAIL"), "EXIT %d; %s" % (e, last[:150])])
+            v = {0: "PASS", 3: "PARTED"}.get(e, "FAIL")
+            if v == "PARTED":                  # (M6b3c) trram says PARTED only at a gates_logic.txt rule: accepted, as
+                last = "accepted, a known VDP gate (tools/gate/gates_logic.txt): " + last   # the gate list accepts it
+            rows.append(["Same logic, %s_n%d (m6) against %s_r%d (main's a1)" % (l, n, l, n), v,
+                         "EXIT %d; %s" % (e, last[:190])])
+    rows.append(free_rows(out, trace))
+    for l in ("e", "x"):
+        rows.append(fighters_row(groms, out, trace, l, os.path.join(work, "trram_%s5.txt" % l)))
     for name in INFO:
         v, d = got.get(name, ("NOT RUN", ""))
         rows.append([name, "INFO", "%s (its positive control is the gate list's): %s" % (v, d[:120])])
     if st.get("made_rec") and st.get("a1ref"):
         rows.append(keep(st, out, trace))
     table(rows, "m6check: %s (%s), prep %s" % (st["tree"], st["head"], st["t"]))
-    bad = [r[0] for r in rows if r[1] not in ("PASS", "INFO")]
-    print(("PASS m6check: %d checks" % sum(r[1] == "PASS" for r in rows)) if not bad else
-          "FAIL m6check: %s" % "; ".join(bad))
+    bad = [r[0] for r in rows if r[1] not in ("PASS", "INFO", "PARTED")]
+    npart = sum(r[1] == "PARTED" for r in rows)
+    print(("PASS m6check: %d checks%s" % (sum(r[1] == "PASS" for r in rows), ", %d same-logic course(s) parted at a "
+           "known VDP gate (accepted)" % npart if npart else "")) if not bad else "FAIL m6check: %s" % "; ".join(bad))
     return 0 if not bad else 1
+
+
+FREE = (0xC760, 0xC8FF, (2, 3, 4, 5))  # (M6b3c) mask_m6.txt masks C760h-C8FFh on maps 2-5: main must not use it there
+
+
+def free_rows(out, trace):
+    """main's records (e and x) on maps 2-5: C760h-C8FFh the same at every tick (main never writes it there)"""
+    lo, hi, maps = FREE
+    bad, n = [], 0
+    for l in ("e", "x"):
+        for m in maps:
+            hdr = os.path.join(out, "%s_r%d_ram.txt" % (l, m))
+            path = os.path.join(trace, "%s_r%d.ram" % (l, m))
+            if not (os.path.isfile(hdr) and os.path.isfile(path)):
+                bad.append("%s_r%d: no record" % (l, m))
+                continue
+            off, idx = 0, {}
+            for line in open(hdr):
+                if line.startswith("#") or not line.split():
+                    continue
+                _, b, k = line.split()[:3]
+                for a in range(int(b), int(b) + int(k)):
+                    idx[a] = off + a - int(b)
+                off += int(k)
+            d = open(path, "rb").read()
+            ix = [idx.get(a) for a in range(lo, hi + 1)]
+            if None in ix:
+                bad.append("%s_r%d: not traced" % (l, m))
+                continue
+            first = bytes(d[i] for i in ix)
+            moved = next((t for t in range(1, len(d) // off) if bytes(d[t * off + i] for i in ix) != first), None)
+            n += 1
+            if moved is not None:
+                bad.append("%s_r%d changes it at tick %d" % (l, m, moved + 1))
+    return ["C760h-C8FFh unused by main (maps 2-5)", "FAIL" if bad else "PASS",
+            ("main's records: %s: mask_m6.txt's masks no longer hold" % "; ".join(bad)) if bad else
+            "main's %d records on maps 2-5 keep it unchanged over every tick (mask_m6.txt masks it there)" % n]
+
+
+def rammap(out, trace, tag):
+    """a record's trace: ({address: its offset in a tick}, bytes a tick, the trace)"""
+    off, idx = 0, {}
+    for line in open(os.path.join(out, tag + "_ram.txt")):
+        if line.startswith("#") or not line.split():
+            continue
+        _, b, k = line.split()[:3]
+        for a in range(int(b), int(b) + int(k)):
+            idx[a] = off + a - int(b)
+        off += int(k)
+    return idx, off, open(os.path.join(trace, tag + ".ram"), "rb").read()
+
+
+def labmain(base):
+    d = {}
+    for line in open(base + ".labels"):
+        m = re.match(r"(\w+):\s+equ \$([0-9a-f]+)", line)
+        if m:
+            d[m.group(1)] = int(m.group(2), 16)
+    return d
+
+
+def fighters_row(groms, out, trace, l, tlog):
+    """(M6b3c) map 5's fighters by record, since the same logic masks their FF block: main's FS_* of record k (FF_S +
+    5 k) against the m6 build's slot FF_ST[k] - 1 (FF_S + 5 slot) at every tick it holds k live, over the ticks trram
+    compared (to its parting); FF_MP/FF_SH (the frame in the map's words, the state the pages show: 2 bytes a record)
+    counted apart (the picture's pace: the stream's ff_pic walks the records)"""
+    name = "Map 5's fighters by record, %s_n5 against %s_r5" % (l, l)
+    try:
+        la, lb = labmain(os.path.join(groms, "game_base")), labmain(os.path.join(groms, "game_m6"))
+        (ia, ra, da), (ib, rb, db) = rammap(out, trace, l + "_r5"), rammap(out, trace, l + "_n5")
+    except (OSError, ValueError) as e:
+        return [name, "FAIL", "no trace or labels: %s" % e]
+    m = re.search(r"at tick (\d+) they part", open(tlog, errors="replace").read()) if os.path.isfile(tlog) else None
+    n = min(len(da) // ra, len(db) // rb, int(m.group(1)) - 1 if m else 1 << 30)
+    nsl = (lb["FF_OWN"] - lb["FF_S"]) // 5
+    live_t = cmp_n = bad = mp = peak = 0
+    first = ""
+    for t in range(n):
+        a0, b0 = t * ra, t * rb
+        live = 0
+        for k in range(la["FF_MAX"]):
+            if da[a0 + ia[la["FF_MP"] + 2 * k]:a0 + ia[la["FF_MP"] + 2 * k] + 2] != \
+                    db[b0 + ib[lb["FF_MP"] + 2 * k]:b0 + ib[lb["FF_MP"] + 2 * k] + 2]:
+                mp += 1
+            st = db[b0 + ib[lb["FF_ST"] + k]]
+            if 1 <= st <= nsl:
+                live += 1
+                fa = bytes(da[a0 + ia[la["FF_S"] + 5 * k + j]] for j in range(5))
+                fb = bytes(db[b0 + ib[lb["FF_S"] + 5 * (st - 1) + j]] for j in range(5))
+                cmp_n += 1
+                if fa != fb:
+                    bad += 1
+                    first = first or "; first at tick %d, record %d: main %s, m6 %s" % (t + 1, k, fa.hex(), fb.hex())
+        live_t += live > 0
+        peak = max(peak, live)
+    ok = not bad and cmp_n > 0
+    return [name, "PASS" if ok else "FAIL",
+            "ticks 1-%d%s: %d with a live fighter (peak %d of %d slots), %d record-ticks of FS_* compared, %d differ%s; "
+            "FF_MP/FF_SH (the picture's pace, masked) %d record-ticks apart" % (
+                n, " (trram's parting)" if m else "", live_t, peak, nsl, cmp_n, bad, first, mp)]
 
 
 def keep(st, out, trace):

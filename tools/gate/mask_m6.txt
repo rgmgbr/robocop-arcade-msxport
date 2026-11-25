@@ -2,4 +2,19 @@
 # The fighters' stream (M6b3, M6b3b: msx/far28.asm) keeps a live fighter's logic in one of FF_SLOTS slots (FF_S at
 # C788h, FF_ST, FF_OWN), where main keeps it per record (FF_S at FF_REC + 2): the FF block is masked, every other byte
 # of map 5's fighters (their shots, his hits, the score) compared (the brief: "only the FF block masked").
-FF_*
+#
+# (M6b3c) By map. A word's ?st_map=V holds while st_map is V; ?st_one while st_one is 0 (maps 2-7). =... is a pairing
+# (tools/gate/trram.py): those bytes of main's are compared with the m6 build's at the same ADDRESS, not by name.
+# - Map 1 keeps its map's words in all of MAPRAM (C000h-CCFFh, the traces' MAPRAM block), where maps 2-7 keep
+#   overlays whose labels M6_ON 1 moved (BU_DL and RB_SAV from MAPRAM+32 to C8C0h; FF_MAX 40 moves FF_JOB onwards):
+#   on map 1 the whole block is compared by address.
+=@MAPRAM..MAPRAM+3327?st_map=1
+# - The fighters' block (main's FF_RAM to FF_AGE + EB_N - 1, C080h-C0EBh) on maps 2-7 only (map 1's words on map 1).
+@FF_RAM..FF_AGE+EB_N-1?st_one
+# - C760h-C8FFh (M6_ON 1: the stream's FF_ST, FF_S, FF_OWN, and RB_SAV and BU_DL from C8C0h) on maps 2-5 only, where
+#   main never writes it: M6b3c's write watchpoint over the 10 courses on main's a1 (build/archive/m2/f11/m6b3c.md
+#   step 1; m6check's row "C760h-C8FFh unused by main" keeps checking main's records). On map 1 it is map 1's words.
+@PAL_RAM-416..PAL_RAM-1?st_map=2
+@PAL_RAM-416..PAL_RAM-1?st_map=3
+@PAL_RAM-416..PAL_RAM-1?st_map=4
+@PAL_RAM-416..PAL_RAM-1?st_map=5

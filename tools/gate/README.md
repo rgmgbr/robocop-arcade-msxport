@@ -626,6 +626,16 @@ and prints one verdict table. openMSX is driven only through the MCP, so it has 
   traces, gzipped). The records are made once and reused while main's a1 is unchanged. After a merge that changes
   main's M6_ON 0 product: build main's prod, a1 and a1c with labrom.sh, then `m6check.py ref ROMDIR`; the next prep
   finds no records of the new a1 and lane a records them first (lists rec and rec4); the verdict keeps them in REF.
+- **By map (M6b3c).** mask_m6.txt's words carry the map they hold on: on map 1 the whole MAPRAM block is compared by
+  address (trram.py's pairing words, `=@A..B?NAME=V`: map 1's words lie where maps 2-7 keep overlays whose labels
+  M6_ON 1 moved, BU_DL and RB_SAV to C8C0h, FF_JOB onwards by FF_MAX 40); the FF block is masked on maps 2-7 only;
+  C760h-C8FFh (the stream, RB_SAV, BU_DL) on maps 2-5 only, where main never writes it (M6b3c's write watchpoint over
+  the 10 courses). The row "C760h-C8FFh unused by main" checks main's records for that on every run.
+- **Partings.** A same-logic course PARTED at a known VDP gate (gates_logic.txt) is accepted, as the gate list accepts
+  it; the table says so, and the last line counts them.
+- **Map 5's fighters by record.** Their FF block is masked, so m6check compares main's FS_* of each record with the
+  slot the m6 build holds it in (FF_ST, FF_OWN), at every tick it is live, up to trram's parting; FF_MP/FF_SH (the
+  picture's pace: the stream's ff_pic walks the records) are counted apart.
 
 ## 2. What each verdict means
 
