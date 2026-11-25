@@ -32,7 +32,7 @@ CG_JT:     equ CG_ST+1         ; the tick the job started
 CG_JL:     equ CG_ST+2         ; the tick the last moving cage's job started
 CG_MS:     equ CG_ST+3         ; 4 x the moving cages' jobs' mean span (start to drawn, ticks)
 CG_MI:     equ CG_ST+4         ; 4 x the mean time between their starts
-CG_WHY:    equ CG_ST+5         ; the last refusal: 1 the camera's rows (vr_need2), 2 the scroll's work (bksc_h)
+CG_WHY:    equ CG_ST+5         ; the last refusal: 1 the camera's rows (cg_vneed), 2 the scroll's work (bksc_h)
 CG_NV:     equ CG_ST+6         ; counts for the lab's log: refusals by the camera's rows, by the scroll's work, ticks
 CG_NB:     equ CG_ST+7         ;   a VDP job ran (none tried), cage jobs started
 CG_NE:     equ CG_ST+8
@@ -356,9 +356,7 @@ cgr3:
         cp (hl)
         ret z
 cg_job:
-        ld a,FAR2_BANK          ; (the camera's rows first: msx/vscroll_far.asm x_vr_need)
-        ld hl,vr_need2
-        call fx_far
+        call cg_vneed           ; (the camera's rows first)
         ld b,1
         ld hl,CG_NV
         jr nz,cg_refuse
@@ -1704,4 +1702,48 @@ ctr_b:
         ret
 ctr_gone:
         ld (ix+3),0
+        ret
+
+cg_vneed:                       ; (M6b3: msx/vscroll_far.asm's x_vr_need, moved here from FAR2, which map 6's fighters'
+        ld a,(rj_on)            ; tile strips filled) NZ while a row job runs or the view's own rows are not all drawn
+        or a                    ; (vr_want's test without its row each side, which the feeder starts between two cage
+        ret nz                  ; jobs): the cage's job waits for them (A, BC, DE, HL spent)
+        ld hl,(cam_y)           ; (FAR2's cy_rows: B the view's first map row, C its last)
+        ld de,-256
+        add hl,de
+        ld a,(st_viewy)
+        ld e,a
+        ld d,0
+        add hl,de               ; (its top)
+        push hl
+        call cgv_row
+        ld b,a
+        pop hl
+        ld de,PLAY_H-1
+        add hl,de
+        call cgv_row
+        ld c,a
+        ld a,(dr1)
+        cp c
+        jr c,cgv_yes
+        ld a,b
+        ld hl,dr0
+        cp (hl)                 ; (dr0 at or above the view's first row: none)
+        jr nc,cgv_no
+cgv_yes:
+        or 1
+        ret
+cgv_no:
+        xor a
+        ret
+cgv_row:                        ; A = HL / 16 (FAR2's vin_row)
+        ld a,l
+        srl h
+        rra
+        srl h
+        rra
+        srl h
+        rra
+        srl h
+        rra
         ret

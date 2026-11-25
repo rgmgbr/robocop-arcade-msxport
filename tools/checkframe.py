@@ -711,7 +711,10 @@ def main(argv: list[str]) -> int:
             # world is the map plus 256, 256), so that the model judges what is shown; how late a picture is, is judged apart
             # by the RAM counters (RJ_AGE, RJ_AH, RJ_AMX: the ages printed here). While the list's copies may be under way
             # (ed_job RB_JOB, DL_PH 3 on: the page being built, then the page shown) its region (LVD + 0-4) is unchecked
-            r8b, sbd = r8q.read_bytes(), rlab["SB_D"] - 0xC000
+            # (M6b3c) from the dump's .ramcd (C000h-DFFFh) when it has one: M6_ON 1 keeps BU_DL (DL_PH) at C8C0h, out of
+            # .ram8's C000h-C0FFh (the chain's map 5 dumps: IndexError); both start at C000h
+            rcdq = Path(prefix + ".ramcd")
+            r8b, sbd = (rcdq if rcdq.exists() else r8q).read_bytes(), rlab["SB_D"] - 0xC000
             rbl = []
             for k in range(rlab["RB_N"]):
                 e = r8b[sbd + 5 * k:sbd + 5 * k + 5]
