@@ -238,6 +238,22 @@ dmq_lv:
 dmq2:
         ld d,(ix+4)
         call dmq_box
+        if M6_ON                ; (M6a6) maps 6-7: the other cage block's box drawn too (CG2 holds LVD's +0-+4;
+        jr nz,dmq_cg            ; the block not in LVD stays still while a job runs)
+        ld a,(st_map)
+        cp 6
+        jr c,dmq_c0
+        ld a,(CG2+3)
+        or a
+        jr z,dmq_cg
+        ld ix,CG2
+        ld d,(ix+4)
+        call dmq_box
+        jr dmq_cg
+dmq_c0:
+        xor a
+dmq_cg:
+        endif
         pop ix
         ret
 dmq_box:                        ; IX -> a box: map x (word), page line, width; D its lines: NZ when the box meets it
