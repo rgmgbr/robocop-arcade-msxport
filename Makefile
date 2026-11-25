@@ -91,6 +91,7 @@ m27taker: m27pal
 m27robot: m27pal
 	$(VPYTHON) -I tools/msxrobot.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/stagepal5/frame_pal.bin $(BUILD)/mame/stagepal5/frame_palx.bin $(M27)/stage5.pal $(M27) 5
 	$(VPYTHON) -I tools/msxrobotf.py $(M27)/robot5.npz $(M27)/robot5f.bin
+	$(PYTHON) -I tools/robot6homes.py $(M27)/robot5.bin $(M27)/robot5_pcs.inc $(M27)/robot5_homes6.inc
 # (BM3) The dome robots' bomb as the look (C) (tools/msxbomb.py): bomb5.bin (the blob BMB: the ball's two OR sprites, the
 # burst's six pictures at 2/3 for the VDP), .inc, .npz, .png under map 5's colours; the ROM takes BMB with RBV=1 only
 m27bomb: m27pal

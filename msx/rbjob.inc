@@ -116,14 +116,29 @@ sb_on:     equ rb_on
 sb_blk:    equ rb_blk
 
         include "robot5_pcs.inc"
+        if M6_ON
+        include "robot5_homes6.inc"     ; (M6b2b: tools/robot6homes.py, map 6's homes for RB5's slabs)
+        endif
         include "gren_ram.inc"  ; (gn_copy's state: the copies' gc_*)
 
 ; --- the map's start (msx/pvload_far.asm x_w2pv19; the screen off, the VDP idle): map 5's pictures, the blob RB5's
 ; slabs, into pages 0-1's lines 0-31 (msx/bikevdp.asm bk_load's way; the bank at 8000h put back)
+        if M6_ON
+x_rb_load:
+        ld a,(st_map)
+        cp 5
+        jr z,rbl0
+        cp 6
+        ret nz
+rbl0:
+        ld hl,rb_sl6            ; (M6b2b: map 6's places, rbl6)
+        ld (DL+18),hl
+        else
 x_rb_load:
         ld a,(st_map)
         cp 5
         ret nz
+        endif
         ld a,(sh_8)
         push af
         ld a,RB5_BANK
@@ -131,8 +146,14 @@ x_rb_load:
         ld iy,08000h+6          ; the slabs: x, line (word), width, lines, first row, picture, column
         ld hl,08000h+RB5_DATA
         ld b,RB5_SLABS
+        if M6_ON
 rbl1:
         push bc
+        call rbl6
+        else
+rbl1:
+        push bc
+        endif
         ld e,(iy+1)
         ld d,(iy+2)
         ld b,(iy+4)
@@ -169,9 +190,16 @@ rbl2:
         pop de
         inc de
         pop bc
+        if M6_ON
+        djnz rbl2
+        call rbl6e
+        ld bc,8
+        add iy,bc
+        else
         djnz rbl2
         ld bc,8
         add iy,bc
+        endif
         pop bc
         djnz rbl1
         pop af
@@ -220,7 +248,14 @@ rj_hold:
         ld a,FAR27_BANK         ; (BM3b) the bursts' strip's slots too, none drawn
         ld hl,bu_hold27
         call fx_far
+        if M6_ON
+        ld a,(st_map)           ; (M6b2b) map 6: the windows in page 3 (RJ_VY6), no tile slot held
+        cp 6
+        ret z
         ld c,RJ_S0
+        else
+        ld c,RJ_S0
+        endif
         ld b,3
 rjh1:
         push bc
@@ -469,8 +504,16 @@ sbr1b:
         inc c
         ld a,c
         cp SB_N
+        if M6_ON
+        jr c,sbr1
+        ld a,(st_map)           ; (M6b2b) map 6: the region at RG6 (LVD is the cages')
+        cp 6
+        jp z,sbr6
+        ld hl,(SBU)
+        else
         jr c,sbr1
         ld hl,(SBU)
+        endif
         ld a,h
         and l
         inc a
@@ -941,9 +984,15 @@ dlb_nx:
         jp z,dl_rec             ; (nothing to draw: the records only)
         xor a
         ld (RJ_SU),a
+        if M6_ON
+        inc a
+        call rj_any
+        ld a,RB_JOBX
+        else
         inc a
         ld (LV_ANY),a
         ld a,RB_JOBX
+        endif
         ld (RJ_CH),a
         ld hl,ed_job
         ld a,(hl)
@@ -986,6 +1035,11 @@ dbu2:
         jr c,dbu1
         ret
 dl_obst:                        ; NZ when another VDP picture lies in the union SBU (IX, IY kept)
+        if M6_ON
+        ld a,(st_map)           ; (M6b2b) map 6's: the cages
+        cp 6
+        jp z,dl_ob6
+        endif
         push ix
         push iy
         ld hl,(SBU)
@@ -1434,9 +1488,17 @@ dlf1:
         add a,b
         ld (cmd_p+4),a          ; DX = 64k + 16 x the column
         ld a,(DL_A)
+        if M6_ON
+        call rj_lo
+        else
         add a,DW_VY&255
+        endif
         ld (cmd_p+6),a          ; DY = 720 + its line in the window
+        if M6_ON
+        call rj_hi
+        else
         ld a,DW_VY/256
+        endif
         ld (cmd_p+7),a
         ld a,16
         ld (cmd_p+8),a
@@ -1494,15 +1556,32 @@ dls_bg:                         ; 1: the window's part under the item into the s
         or a
         sbc hl,bc
         ld a,l
+        if M6_ON
+        call rj_lo
+        else
         add a,DW_VY&255
+        endif
         ld (cmd_p+2),a          ; SY = 720 + y0 - its top
+        if M6_ON
+        call rj_hi
+        else
         ld a,DW_VY/256
+        endif
         ld (cmd_p+3),a
         ld a,DS_X
         ld (cmd_p+4),a
+        if M6_ON
+        xor a
+        call rj_lo
+        else
         ld a,DS_Y&255
+        endif
         ld (cmd_p+6),a
+        if M6_ON
+        call rj_hi
+        else
         ld a,DS_Y/256
+        endif
         ld (cmd_p+7),a
         ld a,(iy+2)
         ld (cmd_p+8),a
@@ -1656,6 +1735,10 @@ dl_clip:                        ; cmd_p's LMMM for the piece RJP of the entry IX
         or a
         sbc hl,de               ; (cy0 - py)
         ld a,(RJP+5)            ; (F10f4) its line: 0-31 page 0's, 128 + l page 1's 256 + l
+        if M6_ON
+        call rj_ln
+dcl1:
+        else
         ld e,a
         ld d,0
         bit 7,a
@@ -1663,6 +1746,7 @@ dl_clip:                        ; cmd_p's LMMM for the piece RJP of the entry IX
         res 7,e
         inc d
 dcl1:
+        endif
         add hl,de
         ld (cmd_p+2),hl         ; SY
         ld hl,(SBU+6)
@@ -1671,9 +1755,17 @@ dcl1:
         or a
         sbc hl,de
         ld a,l
+        if M6_ON
+        call rj_lo
+        else
         add a,DS_Y&255
+        endif
         ld (cmd_p+6),a          ; DY = the scratch's line + cy0 - y0
+        if M6_ON
+        call rj_hi
+        else
         ld a,DS_Y/256
+        endif
         ld (cmd_p+7),a
         scf
         ret
@@ -1798,7 +1890,11 @@ dl_gc:                          ; C = the page (0 shown, 1 being built): gc_* fo
         ld (gc_w),a
         ld a,(SBU+3)
         ld (gc_ox),a
+        if M6_ON
+        call rj_hl
+        else
         ld hl,DS_Y
+        endif
         ld (gc_oy),hl
         ret
 
@@ -1855,12 +1951,200 @@ rjp_c:
         ldir
         scf
         ret
+        if M6_ON
+; --- (M6b2b) map 6: the windows and the scratch at page 3's line RJ_VY6, the pictures at rb_sl6's places, the region at RG6
+rj_m6:                          ; Z on map 6 (maps 5-6 here: st_map's bit 1); every register kept
+        push hl
+        ld hl,st_map
+        bit 1,(hl)
+        pop hl
+        ret
+rj_lo:                          ; A += the windows' first line's low byte (DW_VY's, map 6's RJ_VY6's)
+        call rj_m6
+        jr nz,rjlo6
+        add a,DW_VY&255
+        ret
+rjlo6:
+        add a,RJ_VY6&255
+        ret
+rj_hi:                          ; A = its high byte
+        call rj_m6
+        ld a,DW_VY/256
+        ret z
+        ld a,RJ_VY6/256
+        ret
+rj_hl:                          ; HL = the line
+        ld hl,DW_VY
+        call rj_m6
+        ret z
+        ld hl,RJ_VY6
+        ret
+rj_ln:                          ; A = a piece's line byte: DE = its line (map 5: 0-31 page 0's, 128 + l page 1's 256 + l; map 6:
+        ld e,a                  ; 768 + A)
+        ld d,0
+        call rj_m6
+        jr z,rjln5
+        ld d,3
+        ret
+rjln5:
+        bit 7,a
+        ret z
+        res 7,e
+        inc d
+        ret
+rj_any:                         ; A: the region's flag (LV_ANY; map 6's RG6+5)
+        call rj_m6
+        jr nz,rjany6
+        ld (LV_ANY),a
+        ret
+rjany6:
+        ld (RG6+5),a
+        ret
+rbl6:                           ; (x_rb_load) map 6: the slab's entry copied to DL+8 with its place from rb_sl6, IY -> it
+        call rj_m6
+        ret z
+        push hl
+        ld (DL+16),iy
+        push iy
+        pop hl
+        ld de,DL+8
+        ld bc,8
+        ldir
+        ld hl,(DL+18)
+        ld de,DL+8
+        ld bc,3
+        ldir
+        ld (DL+18),hl
+        ld iy,DL+8
+        pop hl
+        ret
+rbl6e:
+        call rj_m6
+        ret z
+        ld iy,(DL+16)
+        ret
+sbr6:                           ; (sb_region) map 6: the union SBU as the region at RG6 (sbr3's way)
+        ld hl,(SBU)
+        ld a,h
+        and l
+        inc a
+        jr nz,sbr7
+        ld (RG6+3),a
+        ld (RG6+5),a
+        ret
+sbr7:
+        ld (RG6),hl
+        ld a,(SBU+4)
+        ld (RG6+2),a
+        ld de,(SBU)
+        ld hl,(SBU+2)
+        call sb_cap
+        ld (RG6+3),a
+        ld de,(SBU+4)
+        ld hl,(SBU+6)
+        call sb_cap
+        ld (RG6+4),a
+        ld a,1
+        ld (RG6+5),a
+        ret
+dl_ob6:                         ; (dl_obst) map 6: NZ when a cage's job is under way (ed_job 72-78: its union is on the pages
+        push ix                 ; only at its end) or the union SBU meets a cage's box drawn (LVD, CG2: x word, line, width,
+        push iy                 ; lines): the item waits a tick (both ways: the cages' job waits for the region, cv_obst)
+        ld a,(ed_job)
+        sub 72
+        cp 7
+        jr c,dob6y
+        ld hl,(SBU)
+        bit 7,h
+        jr z,dob6a
+        ld hl,0
+dob6a:
+        ld (RG6+6),hl
+        ex de,hl
+        ld hl,(SBU+2)
+        call sb_cap
+        ld (RG6+9),a
+        ld a,(SBU+4)
+        ld (RG6+8),a
+        ld de,(SBU+4)
+        ld hl,(SBU+6)
+        call sb_cap
+        ld (RG6+10),a
+        ld ix,RG6+6
+        ld iy,LVD
+        call rg_meet
+        jr nz,dob6y
+        ld iy,CG2
+        call rg_meet
+        jr nz,dob6y
+        pop iy
+        pop ix
+        xor a
+        ret
+dob6y:
+        pop iy
+        pop ix
+        or 1
+        ret
+rg_meet:                        ; IX, IY -> two boxes (x word, page line, width, lines; IY's width 0: none): NZ when they meet
+        ld a,(iy+3)             ; (the lines modulo 256)
+        or a
+        ret z
+        ld l,(ix+0)
+        ld h,(ix+1)
+        ld e,(ix+3)
+        ld d,0
+        add hl,de
+        ld e,(iy+0)
+        ld d,(iy+1)
+        or a
+        sbc hl,de
+        jr c,rgm_n
+        jr z,rgm_n
+        ld l,(iy+0)
+        ld h,(iy+1)
+        ld e,(iy+3)
+        ld d,0
+        add hl,de
+        ld e,(ix+0)
+        ld d,(ix+1)
+        or a
+        sbc hl,de
+        jr c,rgm_n
+        jr z,rgm_n
+        ld a,(iy+2)
+        sub (ix+2)
+        cp (ix+4)
+        jr c,rgm_y
+        ld a,(ix+2)
+        sub (iy+2)
+        cp (iy+4)
+        jr c,rgm_y
+rgm_n:
+        xor a
+        ret
+rgm_y:
+        or 1
+        ret
+        endif
 rj_pl:                          ; A = a picture 0-12: HL -> its pieces (their count first; DE spent)
         add a,a
         ld e,a
         ld d,0
+        if M6_ON
+        ld hl,rb_pcs
+        push af
+        ld a,(st_map)
+        cp 6
+        jr nz,rjpl5
+        ld hl,rb_pcs6
+rjpl5:
+        pop af
+        add hl,de
+        else
         ld hl,rb_pcs
         add hl,de
+        endif
         ld a,(hl)
         inc hl
         ld h,(hl)

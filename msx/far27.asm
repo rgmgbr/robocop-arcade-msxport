@@ -87,6 +87,10 @@ dbm_n5:
 dbm_upd:                        ; (msx/bullets.asm eb_update, after its bullets) every live bomb's tick, in dbm_sl's
         ld a,(st_map)           ; order; map 5 only: elsewhere the slots' bytes are another map's
         cp 5
+        if M6_ON
+        jr z,$+5                ; (M6b2b: map 6 too)
+        cp 6
+        endif
         ret nz
         ld hl,dbm_sl
         ld b,DBM_N
@@ -133,6 +137,10 @@ dbm_u2:
 dbm_clr:                        ; (proj_clear $2940: msx/boss5.asm; the set-up's "no bullets": msx/sprinit_far.asm)
         ld a,(st_map)           ; every bomb gone; map 5 only (elsewhere the slots' bytes are another map's)
         cp 5
+        if M6_ON
+        jr z,$+5                ; (M6b2b: map 6 too)
+        cp 6
+        endif
         ret nz
         ld hl,dbm_sl
         ld b,DBM_N
@@ -149,6 +157,10 @@ dbm_c1:
 dbm_pat:                        ; (BM3; the set-up, msx/sprinit_far.asm) map 5: the ball's four patterns (the blob BMB,
         ld a,(st_map)           ; tools/msxbomb.py: pose 0's A and B, pose 1's) into sprite patterns BB_PAT-BB_PAT+3 of
         cp 5                    ; both sets (1F000h set 0, 1E000h set 1, as msx/sprinit_far.asm puts the bullets')
+        if M6_ON
+        jr z,$+5                ; (M6b2b: map 6 too)
+        cp 6
+        endif
         ret nz
         ld a,(sh_8)
         push af
@@ -771,9 +783,17 @@ buf5:
         add a,BU_DSX
         ld (cmd_p+4),a
         ld a,(BU_T+2)
+        if M6_ON
+        call bu_lo
+        else
         add a,BU_DSY&255
+        endif
         ld (cmd_p+6),a
+        if M6_ON
+        call bu_hi
+        else
         ld a,BU_DSY>>8
+        endif
         ld (cmd_p+7),a
         ld a,(BU_T+5)
         ld (cmd_p+8),a
@@ -847,14 +867,30 @@ bup1:
         ld b,(iy+3)
         call bu_cut
         jp nc,bu_pc
+        if M6_ON
+        call bu_lo
+        else
         add a,BU_DSY&255
+        endif
         ld (cmd_p+6),a
+        if M6_ON
+        call bu_hi
+        else
         ld a,BU_DSY>>8
+        endif
         ld (cmd_p+7),a
         ld a,d
+        if M6_ON
+        call bv_lo
+        else
         add a,BU_VY&255
+        endif
         ld (cmd_p+2),a
+        if M6_ON
+        call bv_hi
+        else
         ld a,BU_VY>>8
+        endif
         ld (cmd_p+3),a
         ld a,e
         ld (cmd_p+10),a
@@ -950,6 +986,55 @@ bur2:
         inc hl
         djnz bur1
         ret
+        if M6_ON
+; --- (M6b2b) map 6's homes: the scratch at RJ_VY6, the strip at BU_VY6 (st_map's bit 1: maps 5-6 here)
+bu_m6:
+        push hl
+        ld hl,st_map
+        bit 1,(hl)
+        pop hl
+        ret
+bu_lo:
+        call bu_m6
+        jr nz,bulo6
+        add a,BU_DSY&255
+        ret
+bulo6:
+        add a,RJ_VY6&255
+        ret
+bu_hi:
+        call bu_m6
+        ld a,BU_DSY>>8
+        ret z
+        ld a,RJ_VY6>>8
+        ret
+bv_lo:
+        call bu_m6
+        jr nz,bvlo6
+        add a,BU_VY&255
+        ret
+bvlo6:
+        add a,BU_VY6&255
+        ret
+bv_hi:
+        call bu_m6
+        ld a,BU_VY>>8
+        ret z
+        ld a,BU_VY6>>8
+        ret
+bu_vh:
+        ld hl,(BU_VY*128)&03FFFh
+        call bu_m6
+        ret z
+        ld hl,(BU_VY6*128)&03FFFh
+        ret
+bu_va:
+        call bu_m6
+        ld a,(BU_VY*128)>>14
+        ret z
+        ld a,(BU_VY6*128)>>14
+        ret
+        endif
 bu_hold:                        ; (rj_hold, the first robot) none drawn, the strip not loaded; its slots held (tc_ref 2), their
         xor a                   ; tiles forgotten (rj_hold's way)
         ld (BU_LD),a
@@ -959,7 +1044,14 @@ buh0:
         ld (hl),a
         inc hl
         djnz buh0
+        if M6_ON
+        ld a,(st_map)           ; (M6b2b) map 6: the strip in page 3 (BU_VY6), no tile slot held
+        cp 6
+        ret z
         ld c,BU_S0
+        else
+        ld c,BU_S0
+        endif
         ld b,16
 buh1:
         ld l,c
@@ -1006,12 +1098,20 @@ bu_load:                        ; (bu_want, the first) the strip into its slots:
         ld a,BMB_BANK
         call map8
         ld de,08000h+BB_STRIP
+        if M6_ON
+        call bu_vh
+        else
         ld hl,(BU_VY*128)&03FFFh
+        endif
         ld b,BB_SH
 bul1:
         push bc
         push hl
+        if M6_ON
+        call bu_va
+        else
         ld a,(BU_VY*128)>>14
+        endif
         call vram_ati
         ex de,hl
         ld bc,(BB_SW/2)*256+VDP_DATA

@@ -415,6 +415,13 @@ bf_hand27: equ FAR_AT+42
 RBM_AT:    equ 0C83Fh          ; (M6b2b, M6_ON 1) the dome robots' RAM on maps 5-6, out of map 6's lifts (LF_RAM) and row
                                ;   table: msx/far23.asm RB_BLK, RB_ON, RB_TK, then msx/rbjob.inc RJR (C83Fh-C8BEh), before
                                ;   RB_SAV (C8C0h-C8E8h); C760h-C8FFh, maps 2-7's free bytes after the fighters' stream
+RJ_VY6:    equ 864             ; (M6b2b) map 6: the robots' windows and scratch, page 3's lines 864-911 (DW_VY's 720 on map 5)
+BU_VY6:    equ 768             ; (M6b2b) map 6: the bursts' strip, page 3's lines 768-799, x 0-127 (BU_VY's 688 on map 5)
+RG6:       equ 0CB44h          ; (M6b2b, map 6) the dome robots' region (x word, page line, width, lines, then 1: any), LVD + 0-4
+                               ;   and LV_ANY's on map 5 (LVD is map 6's first cage block); +6: an item's box (x word, line,
+                               ;   width, lines)
+RB_PQ:     equ RG6+11          ; (M6b2b, map 6) the dome robots' records waiting for the live cap (one): the count, then
+RB_PQN:    equ 6               ;   RB_PQN records, the oldest first
 RBM_B:     equ 0C8E9h          ; (M6b2b, M6_ON 1) msx/rbjob.inc RJB, then BU_P and BU_H (C8E9h-C8FFh), after RB_SAV
         if M6_ON
 BU_P:      equ RBM_B+15        ; (M6b2b) after RJB
