@@ -677,6 +677,21 @@ cvo1:
         call cv_rm
         jr nz,cvo_no
 cvo2:
+        ld a,(st_map)           ; (M6b2b) map 6: the dome robots' region (msx/rbjob.inc sbr6, RG6): hold both ways
+        cp 6
+        jr nz,cvo3
+        ld a,(RG6+5)
+        or a
+        jr z,cvo3
+        ld de,(RG6)
+        ld a,(RG6+3)
+        ld b,a
+        ld a,(RG6+2)
+        ld c,a
+        ld a,(RG6+4)
+        call cv_rm
+        jr nz,cvo_no
+cvo3:
         ld a,(DF_ANY)           ; (the drum's picture drawn: H_BLK + SDO_DF)
         or a
         ret z
@@ -1322,6 +1337,16 @@ cj6b:
         call cg_ema
 cj6a:
         call cg_any
+        if RBV
+        ld a,(RJ_CH)            ; (M6b2b) a robots' list waiting for the channel takes it at the cage job's end (msx/ed209.asm
+        cp RB_JOB               ;   x_ed_feed's hand-over; dl_build's start: gn_part, vm_vp)
+        jr nz,cj6r
+        ld (ed_job),a
+        xor a
+        ld (gn_part),a
+        ld (vm_vp),a
+cj6r:
+        endif
         ld a,FAR5_BANK
         ld hl,bp_out5
         jp fx_far

@@ -700,16 +700,22 @@ def main(argv: list[str]) -> int:
             df_busy.append((rc[lv] | rc[lv + 1] << 8, ring_line(rc[lv + 2]), rc[lv + 3], rc[lv + 4]))
     rbz = Path(F["gren"]).parent / "robot5.npz"
     bul = []
-    if rbz.exists() and rcq.exists() and "st_map" in lab and ram_b("st_map") == 5 and {"RB_BLK", "RB_ON", "RB_TK"} <= set(labf) \
+    if rbz.exists() and rcq.exists() and "st_map" in lab and ram_b("st_map") in (5, 6) and {"RB_BLK", "RB_ON", "RB_TK"} <= set(labf) \
             and ("RB_DRAW" in labf or os.environ.get("CHECKFRAME_ROBOTS")):
         # (F10f3) map 5's dome robots (msx/far23.asm, RBV=1): each live block (RB_BLK + 40 k in the dump's .ramc) shows
         # tools/msxrobot.py's picture of its pose (en_frame - 1) at its x and y, then its flame (en_f1e 9-12) over it,
         # over the tiles and behind the sprites, as draw_1c draws them (a dying robot not drawn: I). The model is idle
         # until the build draws them (F10f4 defines RB_DRAW in its labels), CHECKFRAME_ROBOTS=1 forces it
         import msxrobot  # noqa: E402
-        rbl = msxrobot.blocks(rcq.read_bytes(), {**lab, **labf})
+        # (M6b2b) M6_ON 1 keeps the blocks and RJB at C83Fh-C8FFh (msx/equ.inc RBM_AT, RBM_B), out of .ramc's C100h-C1FFh:
+        # read them from .ramcd (C000h-DFFFh) when the dump has one, as a view from C100h; map 6 draws them too, its region
+        # at RG6 (LVD is its cages' block)
+        rcdw = Path(prefix + ".ramcd")
+        rcw = rcdw.read_bytes()[0x100:] if rcdw.exists() else rcq.read_bytes()
+        rg6 = ram_b("st_map") == 6 and "RG6" in {**lab, **labf}
+        rbl = msxrobot.blocks(rcw, {**lab, **labf})
         r8q, rlab = Path(prefix + ".ram8"), {**lab, **labf}
-        if not ("RJ_OFF" in labf and rcq.read_bytes()[labf["RJ_OFF"] - 0xC100]) and {"SB_D", "RB_N", "DL_PH", "LVD"} <= set(rlab) \
+        if not ("RJ_OFF" in labf and rcw[labf["RJ_OFF"] - 0xC100]) and {"SB_D", "RB_N", "DL_PH", "LVD"} <= set(rlab) \
                 and r8q.exists():
             # (F10f4d, RD2) the walk and the set-up: the robots as the drawer drew them, its records SB_D (the dump's .ram8,
             # C000h-C0FFh; each robot's box's map x (word, FFFFh none), its top's map line (word), its kind as below; the
@@ -751,10 +757,10 @@ def main(argv: list[str]) -> int:
                         bul.append((memb(sa + 3) | memb(sa + 4) << 8, memb(sa + 6) | memb(sa + 7) << 8, bp))
                 print(f"bursts drawn (BU_P): {len(bul)}" + "".join(f" ({bx},{by}) pose {bp}" for bx, by, bp in bul))
             if live and dph >= 3:
-                rc = rcq.read_bytes()
-                lv = rlab["LVD"] - 0xC100
+                rc = rcw if rg6 else rcq.read_bytes()
+                lv = (rlab["RG6"] if rg6 else rlab["LVD"]) - 0xC100
                 df_busy.append((rc[lv] | rc[lv + 1] << 8, ring_line(rc[lv + 2]), rc[lv + 3], rc[lv + 4]))
-        if "RJ_OFF" in labf and rcq.read_bytes()[labf["RJ_OFF"] - 0xC100] and rdq3.exists() and "tc_slot" in lab:
+        if "RJ_OFF" in labf and rcw[labf["RJ_OFF"] - 0xC100] and rdq3.exists() and "tc_slot" in lab:
             # (F10f4c) from the fight's set-up's last step $2D's page-flip job draws them (msx/b5rob.inc): the records
             # of the page the play field's register shows (tc_slot + 336, page 1's at + 346; each robot's box's page x
             # (word, 8000h none), its top's page line (word), its kind: bits 0-3 the pose, 4-6 the flame 1-4, 7 the
@@ -1819,7 +1825,7 @@ def main(argv: list[str]) -> int:
         # sprites, A then B with CC (bomb5.npz's b<pose>: the look the VDP shows), after the bullets' rows of its tier,
         # in dbm_sl's order (DBM_S0-DBM_S3: the first in front); its box at (x + BB_DX0, y + BB_DY0), the slots' x and y
         # from the dump's .ramcd (C000h-DFFFh: DBM_S2 and DBM_S3 lie there)
-        if "DBM_SP" not in lab or "BB_DX0" not in lab or ram_b("st_map") != 5:
+        if "DBM_SP" not in lab or "BB_DX0" not in lab or ram_b("st_map") not in (5, 6):
             return
         rc = Path(prefix + ".ramcd")
         if not rc.exists():

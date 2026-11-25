@@ -227,10 +227,27 @@ RB_M:      equ 0774Bh           ; robot_random's modulus
         error "msx/far23.asm: the robots' RAM reaches LVD"
         endif
 
+        if M6_ON
+rb_init:                        ; (x_ff_init, a map's start) maps 5-6: every block free, the count 0
+        ld a,(st_map)
+        cp 5
+        jr z,rbi0
+        cp 6
+        ret nz
+        ld hl,RG6               ; (M6b2b) map 6: no region, no item's box, no record waiting
+        ld b,RB_PQ+1-RG6
+        xor a
+rbi6:
+        ld (hl),a
+        inc hl
+        djnz rbi6
+rbi0:
+        else
 rb_init:                        ; (x_ff_init, a map's start) map 5: every block free, the count 0
         ld a,(st_map)
         cp 5
         ret nz
+        endif
         ld hl,RB_ON
         ld b,RB_N+1
         xor a
@@ -260,6 +277,132 @@ rbb1:
 
 ; --- a robot's record (the spawner: sp_idx its index + 1, IX -> its record, the working block free): spawned into a
 ; free block (none free: passed over), in state 0 (robot_init at its first tick)
+        if M6_ON
+x_rb_new:
+        ld a,(st_map)           ; (M6b2b) map 6: one robot live at a time (m6b2.md 1); the others wait their turn
+        cp 6
+        jr nz,rbn0
+        ld hl,RB_ON
+        ld a,(hl)
+        inc hl
+        or (hl)
+        jr z,rbn0
+        ld hl,RB_PQ             ; (full: the oldest dropped, sq_push's way)
+        ld a,(hl)
+        cp RB_PQN
+        jr c,rbpq1
+        push hl
+        ld hl,RB_PQ+2
+        ld de,RB_PQ+1
+        ld bc,RB_PQN-1
+        ldir
+        pop hl
+        dec (hl)
+        ld a,(hl)
+rbpq1:
+        inc (hl)
+        inc hl
+        ld e,a
+        ld d,0
+        add hl,de
+        ld a,(sp_idx)
+        dec a
+        ld (hl),a
+        ret
+rbn0:
+        ld a,(sp_idx)
+        dec a
+rb_spawn:                       ; A = a record, IX -> it (8000h), the working block free: into a free block (none: passed over)
+        push ix
+        push iy
+        push af
+        ld b,0
+rbn1:
+        ld a,b
+        call rb_on
+        ld a,(hl)
+        or a
+        jr z,rbn2
+        inc b
+        ld a,b
+        cp RB_N
+        jr c,rbn1
+        pop af
+        jr rbn_out
+rbn2:
+        pop af
+        push bc
+        ld hl,en_spawn
+        call fx_keep
+        xor a
+        ld (en_act),a
+        pop bc
+        push bc
+        ld a,b
+        call rb_blk
+        ex de,hl
+        ld hl,en_type
+        ld bc,SL_LEN-1
+        ldir
+        pop bc
+        ld a,b
+        call rb_on
+        ld a,(en_on)
+        ld (hl),a
+        xor a                   ; (the working block free again)
+        ld (en_on),a
+        call rj_hold            ; (F10f4) the drawing job's scratch held
+rbn_out:
+        pop iy
+        pop ix
+        ret
+
+rb_pend:                        ; (M6b2b, x_rb_tick) map 6, none live: the oldest record waiting spawned (the working block
+        ld a,(st_map)           ; kept in RB_SAV, 8000h's bank put back)
+        cp 6
+        ret nz
+        ld hl,RB_ON
+        ld a,(hl)
+        inc hl
+        or (hl)
+        ret nz
+        ld a,(RB_PQ)
+        or a
+        ret z
+        dec a
+        ld (RB_PQ),a
+        push ix
+        push iy
+        ld a,(sh_8)
+        push af
+        ld a,(RB_PQ+1)
+        push af
+        ld hl,RB_PQ+2
+        ld de,RB_PQ+1
+        ld bc,RB_PQN-1
+        ldir
+        ld hl,en_on
+        ld de,RB_SAV
+        ld bc,SL_LEN
+        ldir
+        xor a
+        ld (en_on),a
+        pop af
+        push af
+        call sp_rec
+        pop af
+        call rb_spawn
+        ld hl,RB_SAV
+        ld de,en_on
+        ld bc,SL_LEN
+        ldir
+        pop af
+        call map8
+        pop iy
+        pop ix
+        ret
+
+        else
 x_rb_new:
         push ix
         push iy
@@ -304,15 +447,24 @@ rbn_out:
         pop ix
         ret
 
+        endif
 ; --- each tick (bk_tick_d, map 5): each live block's step in the working block (x_sb_tick's way)
 x_rb_tick:
         if RBV
         call rb_drain           ; (RD2) the last tick's list drained (msx/isr.asm): RB_SAV, its home, is the blocks' now
         endif
+        if M6_ON
+        ld hl,RB_TK
+        inc (hl)
+        call rb_pend            ; (M6b2b) map 6: the next record waiting, once none is live
+        ld hl,RB_ON
+        ld b,RB_N
+        else
         ld hl,RB_TK
         inc (hl)
         ld hl,RB_ON
         ld b,RB_N
+        endif
         xor a
 rbt0:
         or (hl)
