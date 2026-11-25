@@ -149,8 +149,10 @@ for one meter reading a day to recalibrate.
    - **M6a6** merged (7e17235): the cages' band job, exact; the lag targets are still open. M6a6b's rider lab is not
      to be merged.
    - **Next:**
-     - M6b1 (running): $1F/$17 (40 against FF_MAX 13), $11 and $18.
-     - M6b2: the dome robots ($1C) on map 6.
+     - M6b1 merged (93452cb): the bars ($11), crates and pickups.
+     - M6b3 (running): the fighters' stream ($1F/$17) and map 6's RAM map.
+     - M6b4: $18 (the laser) in FAR20, with the palette's 3 free entries.
+     - M6b2: the dome robots ($1C) on map 6, with the VDP measured first.
      - Then the cages' redesign, with a measured design step first. Then M6c (the robots' fight) and M6d (the
        audit, a test build).
    - Map 7 must stay under 492 tiles while the cage's CG_* sits in tc_slot 492-511 (ramlint's ALLOW), or the
