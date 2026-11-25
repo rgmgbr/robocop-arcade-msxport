@@ -50,11 +50,21 @@ bk_tick_d:                      ; (j_bk_tick5: et_w0's bk_tick_w) the mover's ti
         jr df_tick
         if RBV
 rb_tickf:                       ; (F10f2) map 5: the dome robots' ticks in their blocks (msx/far23.asm x_rb_tick)
+        if M6_ON
+        ld a,(st_map)
+        cp 5
+        jr z,$+5
+        cp 6
+        ret nz
+        ld a,FAR23_BANK
+        ld hl,rb_tick23
+        else
         ld a,(st_map)
         cp 5
         ret nz
         ld a,FAR23_BANK
         ld hl,rb_tick23
+        endif
         jp fx_far
         endif
 sb_tickf:                       ; (F8b) map 3: the slabs' ticks and their job (msx/far17.asm)

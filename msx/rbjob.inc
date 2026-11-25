@@ -30,7 +30,11 @@ SB_SAV:    equ RB_SAV           ; (free outside the blocks' ticks)
 ; - RJB, LF_RAM + 83-97 (C153h-C161h): the lifts' slots' tail between RB_TK and LVD (map 5 has no lift);
 ; - RJ_AH, MAPRAM + 236-251 (C0ECh-C0FBh): after FF_AGE's EB_N bytes (MAPRAM + 230-235), before LF_RAM;
 ; - (RD2) the list DL in RB_SAV, free from the robots' tick's end (rj_want builds it) to the next tick's start (drained).
+        if M6_ON
+RJR:       equ RB_TK+1          ; (M6b2b) after the blocks (msx/equ.inc RBM_AT)
+        else
 RJR:       equ MAPRAM+73
+        endif
 SB_D:      equ RJR              ; RB_N x 5, drawn: the box's map x (word, FFFFh none), its top's map line (word), its kind
 SB_W:      equ SB_D+5*SB_N      ; RB_N x 5, wanted this tick (the same)
 SBU:       equ SB_W+5*SB_N      ; 8: a union being made (x0, x1, y0, y1 words; x1, y1 past the last); the steps' temporaries
@@ -39,7 +43,11 @@ DW_X:      equ SBT+7            ; RB_N words: each robot's window's map x (a mul
 DW_Y:      equ DW_X+2*SB_N      ; RB_N words: its top's map line
 RJ_AGE:    equ DW_Y+2*SB_N      ; RB_N: each entry's ticks with its picture not drawn
 RJR_END:   equ RJ_AGE+SB_N
+        if M6_ON
+RJB:       equ RBM_B            ; (M6b2b) after RB_SAV
+        else
 RJB:       equ LF_RAM+83
+        endif
 SB_E:      equ RJB              ; RB_N x 2: each entry's cells drawn (its columns' bits, its rows': msx/far17.asm's)
 RJ_FP:     equ SB_E+2*SB_N      ; the flash's pass (1: the TNOT done)
 RJP:       equ RJ_FP+1          ; 6: the piece being drawn (dx, dy, w, h, VRAM x, line)
@@ -49,7 +57,12 @@ RJ_T0:     equ RJ_OFF+1         ; (unused since RD2)
 RJ_AMX:    equ RJ_T0+1          ; the largest age
 RJB_END:   equ RJ_AMX+1
 RJ_AH:     equ MAPRAM+236       ; 8 words: pictures drawn at ages 0-7 (7: 7 or more)
+        if M6_ON
+DL:        equ RB_PQ+1+RB_PQN   ; (M6S2b) the list in RAM of its own after map 6's RB_PQ (CB56h; maps 5-6: msx/equ.inc
+                                ;   BU_DL), so x_rb_tick no longer drains it on map 6: RB_SAV is the blocks' alone
+        else
 DL:        equ RB_SAV           ; (RD2) the list
+        endif
 DL_N:      equ DL               ;   its items
 DL_I:      equ DL+1             ;   the item being drawn
 DL_PH:     equ DL+2             ;   its phase: 0 the window's refill, 1 the window into the scratch, 2 the pieces, 3 the
@@ -69,15 +82,15 @@ DS_Y:      equ DW_VY
 RJ_S0:     equ 13*16            ; the slots held: rows 13-15, columns 0-10 (from the first robot on: rj_hold)
 RJ_SC:     equ 11
         if M6_ON                ; (M6b3) RB_SAV and its list DL in maps 2-7's free C760h-C8FFh, after the fighters' stream
-        if (RJR_END > FF_RAM) | (RB_SAV < FF_SEND) | (DL_END > PAL_RAM) | (RB_SAV+SL_LEN > PAL_RAM)
-        error "msx/rbjob.inc: the robots' RAM meets FF_RAM, or RB_SAV and its list meet the stream or PAL_RAM"
+        if (RJR_END > RB_SAV) | (RB_SAV < FF_SEND) | (DL < RB_PQ+1+RB_PQN) | (DL_END > PAL_RAM+02D0h) | (DL > BU_DL) | (DL < BU_DL) | (RB_SAV+SL_LEN > RJB) | (RJB_END > BU_P) | (BU_H+4 > PAL_RAM) | (RB_BLK < FF_SEND)
+        error "msx/rbjob.inc: the robots' RAM meets FF_RAM, RB_SAV meets the stream or PAL_RAM, or DL meets RB_PQ or vf_dn (PAL_RAM + 2D0h)"
         endif
         else
         if (RJR < RB_SAV+SL_LEN) | (RJR_END > FF_RAM) | (DL_END > RJR)
         error "msx/rbjob.inc: the robots' RAM meets RB_SAV, its list or FF_RAM"
         endif
         endif
-        if (RJB < RB_TK+1) | (RJB_END > LVD)
+        if ((RJB < RB_TK+1) | (RJB_END > LVD)) & (1-M6_ON)
         error "msx/rbjob.inc: the robots' job's RAM meets RB_TK or LVD"
         endif
         if (RJ_AH < FF_LOX+2+EB_N*(1-M6_ON)) | (RJ_AH+16 > LF_RAM)
@@ -86,7 +99,7 @@ RJ_SC:     equ 11
         if (RJ_WT < RJ_AH+16) | (RJ_SU != RJ_WT+1) | (RJ_SU >= LF_RAM)
         error "msx/rbjob.inc: RJ_WT or RJ_SU (msx/equ.inc) meets RJ_AH or LF_RAM"
         endif
-        if (BU_U != SBU) | (BU_T != SBT) | (BU_DL != DL) | (BU_DL+3 != DL_A) | (BU_DL+5 != DL_M) | (BU_DL+7 != DL_IT) | (BU_LD != RJ_T0) | (BU_OFF != RJ_OFF) | (BU_RN != SB_N) | (BU_DSX != DS_X) | (BU_DSY != DS_Y) | (BU_P < RJR_END) | (BU_H+4 > FF_RAM)
+        if (BU_U != SBU) | (BU_T != SBT) | (BU_DL != DL) | (BU_DL+3 != DL_A) | (BU_DL+5 != DL_M) | (BU_DL+7 != DL_IT) | (BU_LD != RJ_T0) | (BU_OFF != RJ_OFF) | (BU_RN != SB_N) | (BU_DSX != DS_X) | (BU_DSY != DS_Y) | (BU_P < RJR_END) | ((BU_H+4 > FF_RAM) & (1-M6_ON))
         error "msx/rbjob.inc: msx/equ.inc's BU_ names (BM3b, msx/far27.asm's bursts) differ from the drawer's RAM"
         endif
         include "rbfight.inc"   ; (F10f4c) FAR26's copies of this RAM
@@ -108,14 +121,30 @@ sb_on:     equ rb_on
 sb_blk:    equ rb_blk
 
         include "robot5_pcs.inc"
+        if M6_ON
+        include "robot5_homes6.inc"     ; (M6b2b: tools/robot6homes.py, map 6's homes for RB5's slabs)
+        endif
         include "gren_ram.inc"  ; (gn_copy's state: the copies' gc_*)
 
 ; --- the map's start (msx/pvload_far.asm x_w2pv19; the screen off, the VDP idle): map 5's pictures, the blob RB5's
 ; slabs, into pages 0-1's lines 0-31 (msx/bikevdp.asm bk_load's way; the bank at 8000h put back)
+        if M6_ON
+x_rb_load:
+        ld a,(st_map)
+        cp 5
+        jr z,rbl0
+        cp 6
+        ret nz
+        call rb_h6              ; (M6b2e) map 6: RB5's page-2 shelf's tile slots held
+rbl0:
+        ld hl,rb_sl6            ; (M6b2b: map 6's places, rbl6)
+        ld (DL+18),hl
+        else
 x_rb_load:
         ld a,(st_map)
         cp 5
         ret nz
+        endif
         ld a,(sh_8)
         push af
         ld a,RB5_BANK
@@ -123,8 +152,14 @@ x_rb_load:
         ld iy,08000h+6          ; the slabs: x, line (word), width, lines, first row, picture, column
         ld hl,08000h+RB5_DATA
         ld b,RB5_SLABS
+        if M6_ON
 rbl1:
         push bc
+        call rbl6
+        else
+rbl1:
+        push bc
+        endif
         ld e,(iy+1)
         ld d,(iy+2)
         ld b,(iy+4)
@@ -161,9 +196,16 @@ rbl2:
         pop de
         inc de
         pop bc
+        if M6_ON
+        djnz rbl2
+        call rbl6e
+        ld bc,8
+        add iy,bc
+        else
         djnz rbl2
         ld bc,8
         add iy,bc
+        endif
         pop bc
         djnz rbl1
         pop af
@@ -212,7 +254,14 @@ rj_hold:
         ld a,FAR27_BANK         ; (BM3b) the bursts' strip's slots too, none drawn
         ld hl,bu_hold27
         call fx_far
+        if M6_ON
+        ld a,(st_map)           ; (M6b2b) map 6: the windows in page 3 (RJ_VY6), no tile slot held
+        cp 6
+        ret z
         ld c,RJ_S0
+        else
+        ld c,RJ_S0
+        endif
         ld b,3
 rjh1:
         push bc
@@ -461,8 +510,16 @@ sbr1b:
         inc c
         ld a,c
         cp SB_N
+        if M6_ON
+        jr c,sbr1
+        ld a,(st_map)           ; (M6b2b) map 6: the region at RG6 (LVD is the cages')
+        cp 6
+        jp z,sbr6
+        ld hl,(SBU)
+        else
         jr c,sbr1
         ld hl,(SBU)
+        endif
         ld a,h
         and l
         inc a
@@ -875,6 +932,10 @@ dl_build:                       ; each robot whose picture wanted differs from t
         ld a,(RJ_CH)            ; cells the page now holds (sb_stale); none while a list is under way. (RD3b) Another job
         or a                    ; holding the channel no longer stops it: the list waits for that job's end (msx/ed209.asm
         ret nz                  ; x_ed_feed), its items kept off that job's union (dl_obst, dl_gnu)
+                                ; (M6b2d, policy E: m6s1.md 5) map 6: a list no longer waits for the view's rows (M6b2c's
+                                ;   rule kept the robots up to 71 ticks late): the row job is served before its commands
+                                ;   (x_rb_step's rb_rows), its copies are cut to the ring's rows (dl_rcut) and a box the
+                                ;   rows bring in is redrawn (sb_stale)
         ld hl,DL
         ld b,DL_END-DL          ; (BM3b: the items too, so that a robot's +7 names no burst)
 dlb0:
@@ -933,9 +994,15 @@ dlb_nx:
         jp z,dl_rec             ; (nothing to draw: the records only)
         xor a
         ld (RJ_SU),a
+        if M6_ON
+        inc a
+        call rj_any
+        ld a,RB_JOBX
+        else
         inc a
         ld (LV_ANY),a
         ld a,RB_JOBX
+        endif
         ld (RJ_CH),a
         ld hl,ed_job
         ld a,(hl)
@@ -978,6 +1045,11 @@ dbu2:
         jr c,dbu1
         ret
 dl_obst:                        ; NZ when another VDP picture lies in the union SBU (IX, IY kept)
+        if M6_ON
+        ld a,(st_map)           ; (M6b2b) map 6's: the cages
+        cp 6
+        jp z,dl_ob6
+        endif
         push ix
         push iy
         ld hl,(SBU)
@@ -1098,7 +1170,11 @@ dli1:
         ret nc
         ld (SBT+1),a            ; (its lines)
         ld a,(DL_K)             ; inside its window?
+        if M6_ON
+        call dl_wplan           ; (M6S2e) DE = its x, BC = its top, as the items built so far leave it
+        else
         call dl_win             ; DE = its x, BC = its top
+        endif
         ld a,d
         and e
         inc a
@@ -1153,6 +1229,10 @@ dlr2:
         and 0F0h
         ld l,a
         ld (SBT+4),hl
+        if M6_ON
+        call rj_m6              ; (M6S2e) map 6 (NZ): DW_X/DW_Y are the window's content, written when its refill runs
+        jr nz,dlr3              ;   (dl_wset): an item built before this one, drawn first, finds the window it was cut to
+        endif
         ld a,(DL_K)
         call dl_win             ; HL -> its DW_X word
         ld de,(SBT+4)
@@ -1165,6 +1245,7 @@ dlr2:
         ld (hl),e
         inc hl
         ld (hl),d
+dlr3:
         call dl_load
         ld b,4
 dli_w:
@@ -1256,6 +1337,88 @@ dl_win:                         ; A = a robot: DE = its window's map x, BC = its
         ld d,(hl)
         dec hl
         ret
+        if M6_ON
+dl_wplan:                       ; (M6S2e) A = a robot: DE = its window's map x, BC = its top, as the list's items built so
+        push af                 ;   far leave it. Map 6: the last of them refilled for that robot (dl_worg), else
+        call dl_win             ;   DW_X/DW_Y. HL6's top class (tick 579 on the HB-F1XDJ): a late robot's two boxes over
+        pop af                  ;   48 x 48 became two items, the new box's refilled; dli_rf wrote the new window into
+        call rj_m6              ;   DW_X/DW_Y as it was built, so the old box, drawn first, took the new window's x from
+        ret z                   ;   the old window's content: a 28 x 32 patch of colour 0 left beside the robot
+        push hl
+        push iy
+        ld h,a
+        ld a,(DL_N)
+        or a
+        jr z,dwp3
+        ld l,a
+        ld iy,DL_IT
+dwp1:
+        ld a,(iy+6)
+        and 0Fh
+        xor 4
+        cp h                    ; (refilled, not a burst's, the robot's: bits 0-3 = 4 + k)
+        call z,dl_worg
+        push de
+        ld de,8
+        add iy,de
+        pop de
+        dec l
+        jr nz,dwp1
+dwp3:
+        pop iy
+        pop hl
+        ret
+dl_wset:                        ; (M6S2e, dls_rf) A = the item IY's robot: DE = its window's x, BC = its top; map 6: the
+        call dl_win             ;   item's own window (dl_worg), written to DW_X/DW_Y as its refill runs
+        call rj_m6
+        ret z                   ; (NZ: map 6)
+        call dl_worg
+        ld (hl),e
+        inc hl
+        ld (hl),d
+        push de
+        ld de,DW_Y-DW_X-1
+        add hl,de
+        ld (hl),c
+        inc hl
+        ld (hl),b
+        pop de
+        ret
+dl_worg:                        ; (M6S2e) IY -> a refilled item: DE = its window's map x, BC = its top (dli_rf's rule:
+        push hl                 ;   its top 48 lines above the line past its last, at least 0; its x its centre less 24,
+        ld l,(iy+4)             ;   at least 0, down to a multiple of 16); HL kept, A spent
+        ld h,(iy+5)
+        ld e,(iy+3)
+        ld d,0
+        add hl,de
+        ld de,-48
+        add hl,de
+        bit 7,h
+        jr z,dwo1
+        ld hl,0
+dwo1:
+        ld b,h
+        ld c,l
+        ld a,(iy+2)
+        srl a
+        ld e,a
+        ld d,0
+        ld l,(iy+0)
+        ld h,(iy+1)
+        add hl,de
+        ld de,-24
+        add hl,de
+        bit 7,h
+        jr z,dwo2
+        ld hl,0
+dwo2:
+        ld a,l
+        and 0F0h
+        ld e,a
+        ld d,h
+        pop hl
+        ret
+        endif
 dl_ptr:                         ; IY -> the item DL_I (A, DE spent)
         ld a,(DL_I)
 dl_pa:                          ; IY -> the item A
@@ -1309,9 +1472,14 @@ dl_end:                         ; the list's end (its last copy done): the recor
 x_rb_step:                      ; (F10f4: msx/liftvdp.asm lv_step, ed_job RB_JOB; the VDP idle) the list's next command
         push ix
         push iy
+        if M6_ON
+        call rb_rows            ; (M6b2d) map 6: the view's row job first, at the list's safe points
+        jr nz,xrs_x
+        endif
         xor a                   ; (F10f4c3) RJ_WT: never set since RD2 (the tiles are loaded when the list is built)
         ld (RJ_WT),a
         call dl_step
+xrs_x:
         pop iy
         pop ix
         ret
@@ -1358,7 +1526,11 @@ dls_rf:                         ; 0: the window from the tile cells (its flag), 
         jr nc,dls_nx
         ld a,(iy+6)
         and 3
+        if M6_ON
+        call dl_wset            ; (M6S2e) DE = its x, BC = its top (map 6: the item's own, written to DW_X/DW_Y now)
+        else
         call dl_win             ; DE = its x, BC = its top
+        endif
         ld a,(DL_A)
         ld l,a
         ld h,0
@@ -1426,9 +1598,17 @@ dlf1:
         add a,b
         ld (cmd_p+4),a          ; DX = 64k + 16 x the column
         ld a,(DL_A)
+        if M6_ON
+        call rj_lo
+        else
         add a,DW_VY&255
+        endif
         ld (cmd_p+6),a          ; DY = 720 + its line in the window
+        if M6_ON
+        call rj_hi
+        else
         ld a,DW_VY/256
+        endif
         ld (cmd_p+7),a
         ld a,16
         ld (cmd_p+8),a
@@ -1486,15 +1666,32 @@ dls_bg:                         ; 1: the window's part under the item into the s
         or a
         sbc hl,bc
         ld a,l
+        if M6_ON
+        call rj_lo
+        else
         add a,DW_VY&255
+        endif
         ld (cmd_p+2),a          ; SY = 720 + y0 - its top
+        if M6_ON
+        call rj_hi
+        else
         ld a,DW_VY/256
+        endif
         ld (cmd_p+3),a
         ld a,DS_X
         ld (cmd_p+4),a
+        if M6_ON
+        xor a
+        call rj_lo
+        else
         ld a,DS_Y&255
+        endif
         ld (cmd_p+6),a
+        if M6_ON
+        call rj_hi
+        else
         ld a,DS_Y/256
+        endif
         ld (cmd_p+7),a
         ld a,(iy+2)
         ld (cmd_p+8),a
@@ -1648,6 +1845,10 @@ dl_clip:                        ; cmd_p's LMMM for the piece RJP of the entry IX
         or a
         sbc hl,de               ; (cy0 - py)
         ld a,(RJP+5)            ; (F10f4) its line: 0-31 page 0's, 128 + l page 1's 256 + l
+        if M6_ON
+        call rj_ln
+dcl1:
+        else
         ld e,a
         ld d,0
         bit 7,a
@@ -1655,6 +1856,7 @@ dl_clip:                        ; cmd_p's LMMM for the piece RJP of the entry IX
         res 7,e
         inc d
 dcl1:
+        endif
         add hl,de
         ld (cmd_p+2),hl         ; SY
         ld hl,(SBU+6)
@@ -1663,9 +1865,17 @@ dcl1:
         or a
         sbc hl,de
         ld a,l
+        if M6_ON
+        call rj_lo
+        else
         add a,DS_Y&255
+        endif
         ld (cmd_p+6),a          ; DY = the scratch's line + cy0 - y0
+        if M6_ON
+        call rj_hi
+        else
         ld a,DS_Y/256
+        endif
         ld (cmd_p+7),a
         scf
         ret
@@ -1768,11 +1978,64 @@ dl_cut:                         ; the item IY's copy cut to the columns the page
         ld a,l
         add a,DS_X
         ld (SBU+3),a
+        if M6_ON
+        jp dl_rcut
+        else
         scf
         ret
+        endif
 dcu_no:
         or a
         ret
+        if M6_ON
+dl_rcut:                        ; (M6b2c) the item IY's lines: SBU+4 its first page line, SBU+5 its lines, SBU+6 that line's
+        ld a,(iy+4)             ; in the scratch. Map 6 (the ring): cut to the rows the ring holds now (dr0-dr1): a ring row
+        ld (SBU+4),a            ; the vertical scroll gave to another map row since the list was built must not take the
+        ld a,(iy+3)             ; robot's lines (M6b2b's misses: a robot's legs over the view's new top rows); rows it
+        ld (SBU+5),a            ; brought in are drawn by the list sb_stale starts. NC when none of the item is held
+        xor a
+        ld (SBU+6),a
+        call rj_m6
+        scf
+        ret z                   ; (map 5: uncut)
+        ld a,(dr0)
+        call sb_x16
+        ld e,(iy+4)
+        ld d,(iy+5)
+        call sb_max             ; HL = the cut's top (map line)
+        push hl
+        ld a,(dr1)
+        inc a
+        call sb_x16
+        ex de,hl                ; DE = the ring's end
+        ld l,(iy+4)
+        ld h,(iy+5)
+        ld c,(iy+3)
+        ld b,0
+        add hl,bc
+        call sb_min             ; HL = the cut's end
+        pop de
+        or a
+        sbc hl,de
+        jr c,drc_no
+        jr z,drc_no
+        ld a,l
+        ld (SBU+5),a
+        ld a,e
+        ld (SBU+4),a
+        ld l,(iy+4)
+        ld h,(iy+5)
+        ex de,hl
+        or a
+        sbc hl,de
+        ld a,l
+        ld (SBU+6),a
+        scf
+        ret
+drc_no:
+        or a
+        ret
+        endif
 dl_gc:                          ; C = the page (0 shown, 1 being built): gc_* for the item IY's copy (dl_cut's SBU)
         xor a
         ld (gc_dir),a
@@ -1790,7 +2053,19 @@ dl_gc:                          ; C = the page (0 shown, 1 being built): gc_* fo
         ld (gc_w),a
         ld a,(SBU+3)
         ld (gc_ox),a
+        if M6_ON
+        ld a,(SBU+4)            ; (M6b2c) the lines dl_cut kept (dl_rcut)
+        ld (gc_y),a
+        ld a,(SBU+5)
+        ld (gc_h),a
+        call rj_hl
+        ld a,(SBU+6)
+        ld e,a
+        ld d,0
+        add hl,de
+        else
         ld hl,DS_Y
+        endif
         ld (gc_oy),hl
         ret
 
@@ -1847,12 +2122,287 @@ rjp_c:
         ldir
         scf
         ret
+        if M6_ON
+; --- (M6b2b) map 6: the windows and the scratch at page 3's line RJ_VY6, the pictures at rb_sl6's places, the region at RG6
+rj_m6:                          ; NZ on map 6, Z on map 5 (maps 5-6 here: st_map's bit 1); every register kept
+        push hl
+        ld hl,st_map
+        bit 1,(hl)
+        pop hl
+        ret
+rj_lo:                          ; A += the windows' first line's low byte (DW_VY's, map 6's RJ_VY6's)
+        call rj_m6
+        jr nz,rjlo6
+        add a,DW_VY&255
+        ret
+rjlo6:
+        add a,RJ_VY6&255
+        ret
+rj_hi:                          ; A = its high byte
+        call rj_m6
+        ld a,DW_VY/256
+        ret z
+        ld a,RJ_VY6/256
+        ret
+rj_hl:                          ; HL = the line
+        ld hl,DW_VY
+        call rj_m6
+        ret z
+        ld hl,RJ_VY6
+        ret
+rj_ln:                          ; A = a piece's line byte: DE = its line (map 5: 0-31 page 0's, 128 + l page 1's 256 + l; map 6:
+        ld e,a                  ; 768 + A)
+        ld d,0
+        call rj_m6
+        jr z,rjln5
+        ld d,3
+        cp 208                  ; (M6b2e) 208-255: page 2's lines 720-767 (512 + A), the tile slots rb_h6 holds
+        ret c
+        dec d
+        ret
+rjln5:
+        bit 7,a
+        ret z
+        res 7,e
+        inc d
+        ret
+rb_lend:                        ; (M6b2c: msx/cagevdp.asm x_cg_tick, ed_job RB_JOB) map 6: Z when the list lends the channel
+        ld a,(st_map)           ; to a cage's job: ed_job 0, RJ_CH kept RB_JOB (the list waits; cj6a or x_cg_tick's cgt_rb
+        cp 6                    ; gives it back). Only between its commands where no copy is part done: phases 0-2 (the
+        ret nz                  ; window and the scratch, page 3's, which no cage job touches: M6b2b's proof; each
+        ld a,(DL_PH)            ; command sets cmd_p whole), a page's copy (3-4) before its first call, or the list's end
+        cp 3                    ; (the VDP may still run the list's last command: the cage's first waits for it, the
+        jr c,rblnd              ; feed's rule)
+        ld a,(DL_A)
+        or a
+        ret nz
+rblnd:
+        xor a
+        ld (ed_job),a
+        ret
+        if M6_ON
+rb_rows:                        ; (M6b2d, x_rb_step; policy E, m6s1.md 5: the rows never held back by a list) map 6: at the
+        call rj_m6              ; list's safe points (rb_lend's: page 3's phases 0-2, a page's copy before its first call,
+        ret z                   ; the list's end) the view's row job (msx/vscroll_far.asm x_vrows) is served first, with
+        ld a,(is9958)           ; ed_job 0 as feed_step serves it, RB_JOB again after (RJ_CH kept). Not while the V9958's
+        or a                    ; column is under way (feed_step serves it first). NZ: the row job issued (the VDP busy)
+        jr z,rbr8
+        ld a,(cj_row)
+        cp CJ_END
+        jr c,rbr_no
+rbr8:
+        call rb_lend
+        jr nz,rbr_no            ; (no safe point: Z, the list's command)
+        ld a,FAR2_BANK
+        ld hl,v_rows
+        call fx_far             ; NZ while the row job has work
+        push af
+        ld a,(ed_job)           ; (the channel back to the list unless the row's end started another job: x_ed_feed
+        or a                    ;   gives it back at that job's end, RJ_CH kept)
+        jr nz,rbr9
+        ld a,RB_JOB
+        ld (ed_job),a
+rbr9:
+        pop af
+        ret
+rbr_no:
+        xor a
+        ret
+        endif
+rj_any:                         ; A: the region's flag (LV_ANY; map 6's RG6+5)
+        call rj_m6
+        jr nz,rjany6
+        ld (LV_ANY),a
+        ret
+rjany6:
+        ld (RG6+5),a
+        ret
+RJ_H6:     equ 13*16+9          ; (M6b2e) the tile cache's row 13, columns 9-12 (page 2's x 144-207 of lines 720-735)
+RJ_H6N:    equ 4
+rb_h6:                          ; (M6b2e, x_rb_load, map 6) RJ_H6N slots from RJ_H6 held (tc_ref 2, no tile: rj_hold's
+        ld c,RJ_H6              ;   way). With two robots live (RB_CAP 2) the second window takes x 64-127 of lines
+        ld b,RJ_H6N             ;   864-911, where M6b2b's homes kept five slabs: its refills drew the window's tiles
+rbh1:                           ;   into them (M6b2e's first class of misses). Page 3 has no room left for them, so
+        push bc                 ;   tools/robot6homes.py puts what page 3 cannot hold in these slots (rj_ln: lines 720-767)
+        ld a,c
+        ld l,a
+        ld h,0
+        ld de,tc_ref
+        add hl,de
+        ld (hl),2
+        ld l,a
+        ld h,0
+        add hl,hl
+        ld de,tc_tile
+        add hl,de
+        ld e,(hl)
+        ld (hl),0FFh
+        inc hl
+        ld d,(hl)
+        ld (hl),0FFh
+        ld a,e
+        and d
+        inc a
+        jr z,rbh2
+        ld hl,tc_slot
+        add hl,de
+        ld (hl),0FFh
+rbh2:
+        pop bc
+        inc c
+        djnz rbh1
+        ret
+rbl6:                           ; (x_rb_load) map 6: the slab's entry copied to DL+8 with its place from rb_sl6, IY -> it
+        call rj_m6
+        ret z
+        push hl
+        ld (DL+16),iy
+        push iy
+        pop hl
+        ld de,DL+8
+        ld bc,8
+        ldir
+        ld hl,(DL+18)
+        ld de,DL+8
+        ld bc,3
+        ldir
+        ld (DL+18),hl
+        ld iy,DL+8
+        pop hl
+        ret
+rbl6e:
+        call rj_m6
+        ret z
+        ld iy,(DL+16)
+        ret
+sbr6:                           ; (sb_region) map 6: the union SBU as the region at RG6 (sbr3's way)
+        ld hl,(SBU)
+        ld a,h
+        and l
+        inc a
+        jr nz,sbr7
+        ld (RG6+3),a
+        ld (RG6+5),a
+        ret
+sbr7:
+        ld (RG6),hl
+        ld a,(SBU+4)
+        ld (RG6+2),a
+        ld de,(SBU)
+        ld hl,(SBU+2)
+        call sb_cap
+        ld (RG6+3),a
+        ld de,(SBU+4)
+        ld hl,(SBU+6)
+        call sb_cap
+        ld (RG6+4),a
+        ld a,1
+        ld (RG6+5),a
+        ret
+dl_ob6:                         ; (dl_obst) map 6: NZ when the union SBU meets a cage's job's union while that job is under
+        push ix                 ; way (ed_job 72-78, LVD+5: its union is on the pages only at its end) or a cage's box drawn
+        push iy                 ; (LVD, CG2: x word, line, width, lines): the item waits a tick (both ways: the cages' job
+                                ; waits for the region, cv_obst). (M6S2d B2, E's rule 2) Before, any cage job under way held
+                                ; every item back: a ride's back-to-back jobs kept the robots 11 ticks late (RJ_AMX)
+        ld hl,(SBU)
+        bit 7,h
+        jr z,dob6a
+        ld hl,0
+dob6a:
+        ld (RG6+6),hl
+        ex de,hl
+        ld hl,(SBU+2)
+        call sb_cap
+        ld (RG6+9),a
+        ld a,(SBU+4)
+        ld (RG6+8),a
+        ld de,(SBU+4)
+        ld hl,(SBU+6)
+        call sb_cap
+        ld (RG6+10),a
+        ld ix,RG6+6
+        ld a,(ed_job)
+        sub 72
+        cp 7
+        jr nc,dob6c
+        ld iy,LVD+5             ; (the job's union: map x, line, width, lines: rg_meet's layout)
+        call rg_meet
+        jr nz,dob6y
+dob6c:
+        ld iy,LVD
+        call rg_meet
+        jr nz,dob6y
+        ld iy,CG2
+        call rg_meet
+        jr nz,dob6y
+        pop iy
+        pop ix
+        xor a
+        ret
+dob6y:
+        pop iy
+        pop ix
+        or 1
+        ret
+rg_meet:                        ; IX, IY -> two boxes (x word, page line, width, lines; IY's width 0: none): NZ when they meet
+        ld a,(iy+3)             ; (the lines modulo 256)
+        or a
+        ret z
+        ld l,(ix+0)
+        ld h,(ix+1)
+        ld e,(ix+3)
+        ld d,0
+        add hl,de
+        ld e,(iy+0)
+        ld d,(iy+1)
+        or a
+        sbc hl,de
+        jr c,rgm_n
+        jr z,rgm_n
+        ld l,(iy+0)
+        ld h,(iy+1)
+        ld e,(iy+3)
+        ld d,0
+        add hl,de
+        ld e,(ix+0)
+        ld d,(ix+1)
+        or a
+        sbc hl,de
+        jr c,rgm_n
+        jr z,rgm_n
+        ld a,(iy+2)
+        sub (ix+2)
+        cp (ix+4)
+        jr c,rgm_y
+        ld a,(ix+2)
+        sub (iy+2)
+        cp (iy+4)
+        jr c,rgm_y
+rgm_n:
+        xor a
+        ret
+rgm_y:
+        or 1
+        ret
+        endif
 rj_pl:                          ; A = a picture 0-12: HL -> its pieces (their count first; DE spent)
         add a,a
         ld e,a
         ld d,0
+        if M6_ON
+        ld hl,rb_pcs
+        push af
+        ld a,(st_map)
+        cp 6
+        jr nz,rjpl5
+        ld hl,rb_pcs6
+rjpl5:
+        pop af
+        add hl,de
+        else
         ld hl,rb_pcs
         add hl,de
+        endif
         ld a,(hl)
         inc hl
         ld h,(hl)

@@ -1866,7 +1866,11 @@ ty_m4:                          ; (F7c) map 4: map 2's types and the rifle snipe
         db 003h, 1, 004h, 2, 009h, 3, 00Fh, 4, 008h, 5, 012h, 6, 0      ; junk slab
         if M6_ON                ; (M6a5b: only with map 6 in the ROM; without it main's code byte for byte)
 ty_m6:                          ; (M6a) map 6: the rifle sniper (its record 17 at (607, 1247), F7c's type); its own types
-        db 00Fh, 4, 0           ; come with M6b ($1F, $1C, $17, $18, $11: not queued until then, sp_slot)
+        db 00Fh, 4              ; come with M6b ($1F, $1C, $17, $18, $11: not queued until then, sp_slot)
+        if RBV
+        db 01Ch, 9              ; (M6b2b) the dome robots: msx/far23.asm's blocks, one live at a time
+        endif
+        db 0
         endif
 ty_m3:                          ; (F8b) map 3: the hostage pair, $09, the rifle sniper, the slabs three at once (tr_12s),
         db 003h, 1, 004h, 2, 009h, 3, 00Fh, 4, 012h, 7, 013h, 8, 0       ; (F8b5) the clamp pair (tr_13)
