@@ -13,6 +13,10 @@ Bytes are compared by NAME, not by address: each byte of A is named by the label
 (within 256 bytes; every labels file of the ROM) and compared with the byte of the same name and
 offset in B, wherever B's build keeps it: a build that moves its variables still compares. Bytes with
 no counterpart in B are counted and listed, not compared.
+A mask file's pairing words (M6b3c) compare some of A's bytes by ADDRESS instead: =NAME, =PREFIX* or
+=@A..B, optionally ?NAME=V (only when A's byte at NAME is V at its first tick; it must stay V over the
+record, or the verdict is a FAIL). Map 1 keeps its map's words in MAPRAM, where maps 2-7 keep overlays
+whose labels a build may move (tools/gate/mask_m6.txt: =@MAPRAM..MAPRAM+3327?st_map=1).
 
 The masks (tools/gate/mask_logic.txt by default; its header tells the syntax) leave out what is not
 logic at a tick's start: the picture, the VDP's queue and jobs, the time, the sound, the build's own
@@ -145,12 +149,33 @@ class Mask:
         for d in lab.by.values():
             known.update(d)
         self.masked = [False] * names.rec
+        self.pair = []                          # (M6b3c) [(word, A's indices, (index, V) or None)]: compared by address
         self.cond = {}                          # index -> [(the index of the byte that makes it count, V or None)]: masked
                                                 # when any holds (F10b4: one condition a byte until then, the file's last
                                                 # winning: map 4's @PMB..PMB+7?st_map=4 unmasked those bytes of map 3's
                                                 # @LF_RAM+5..LF_RAM+97?st_map=3, its slab job's)
         hit = Counter()
         for w in words:
+            if w.startswith("="):               # (M6b3c) =@A..B, =NAME or =PREFIX*, ?NAME=V: by address, not by name
+                pat, _, cond = w[1:].partition("?")
+                if pat.startswith("@"):
+                    lo, _, hi = pat[1:].partition("..")
+                    idx = [names.index[a] for a in range(expr(lo, lab), expr(hi, lab) + 1) if a in names.index]
+                else:
+                    star, base = pat.endswith("*"), pat.rstrip("*")
+                    if not any(k.startswith(base) if star else k == base for k in known):
+                        raise GateError("the pairing %s names no label of %s" % (w, os.path.basename(lab.base)))
+                    idx = [i for i, (al, off) in enumerate(names.name)
+                           if any(a.startswith(base) if star else a == base for a in al)]
+                ci = None
+                if cond:
+                    cn, _, cv = cond.partition("=")
+                    ci = names.index.get(lab.find(cn))
+                    if ci is None or not cv:
+                        raise GateError("the pairing %s: its condition must be NAME=V, NAME in the trace" % w)
+                    ci = (ci, int(cv, 0))
+                self.pair.append((w, idx, ci))
+                continue
             if w.startswith("@"):
                 rng, _, cond = w[1:].partition("?")
                 lo, _, hi = rng.partition("..")
@@ -276,6 +301,18 @@ def run(lab_a: Labels, lab_b: Labels, hdr_a: str, hdr_b: str, trace_dir: str | N
     rules = gates(gates_file or os.path.join(HERE, "gates_logic.txt"), lab_a)
     same_layout = na.addr == nb.addr and na.name == nb.name
     map_b = list(range(na.rec)) if same_layout else [nb.find(nm) for nm in na.name]
+    paired, pfaults = [], []
+    for w, idx, ci in msk.pair:                 # (M6b3c) compared by address while A's condition holds (its first tick)
+        if ci is not None:
+            vals = da[ci[0]::na.rec][: len(da) // na.rec]
+            if not vals or vals[0] != ci[1]:
+                continue
+            moved = next((t for t, v in enumerate(vals) if v != ci[1]), None)
+            if moved is not None:
+                pfaults.append("the pairing %s holds at tick 1 but not at tick %d (compared by address throughout)" % (w, moved + 1))
+        for i in idx:
+            map_b[i] = nb.index.get(na.addr[i])
+        paired.append("%s (%d bytes)" % (w, len(idx)))
     only_a = [i for i, j in enumerate(map_b) if j is None and not msk.masked[i]]
     msk_b = Mask(mask or os.path.join(HERE, "mask_logic.txt"), nb) if not same_layout else msk
     hit_b = set(j for j in map_b if j is not None)
@@ -288,10 +325,12 @@ def run(lab_a: Labels, lab_b: Labels, hdr_a: str, hdr_b: str, trace_dir: str | N
     out = ["%s vs %s: %d ticks compared (%d / %d); %d bytes a tick, %d of them masked%s" % (
         ta, tb, n, n_a, n_b, na.rec, sum(msk.masked) + len(msk.cond),
         "" if same_layout else "; the builds' RAM differs: compared by name")]
+    if paired:
+        out.append("  compared by address: %s" % "; ".join(paired))
     if n == 0:
         return False, gate, "%s vs %s: no tick to compare" % (ta, tb), out
     head = "%s vs %s" % (ta, tb)
-    faults = []
+    faults = list(pfaults)
     if only_a:                                  # (a renamed or a missing variable: not compared, so a fault)
         faults.append("%d unmasked bytes of %s without a counterpart in %s (renamed or gone: %s)" % (
             len(only_a), ta, tb, ", ".join(sorted({na.text(i).split("+")[0] for i in only_a})[:6])))

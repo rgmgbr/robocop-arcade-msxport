@@ -214,7 +214,6 @@ cad_far:   equ FAR_AT+33       ;   (main, P7) a picture's ticks (msx/frame.asm c
 st_after:  equ FAR_AT+36       ;   (maps 2-7, the tick after the round's gun draw) the tune, control next
 bn_fgnext: equ FAR_AT+39       ;   (F6, msx/far9.asm's end) fg_next: the round after the bonus round
 rs_clr:    equ FAR_AT+42       ;   (restart, msx/game.asm) its clear of the game's RAM (F7s3: room)
-vr_need2:  equ FAR_AT+45       ;   (M6a2, msx/vscroll_far.asm x_vr_need) NZ while a row job runs or the view wants a row
 bn_entry:  equ FAR_AT          ; msx/far9.asm's (FAR9_BANK, F6): the shooting bonus round (restart's mode 3)
 bt_over:   equ FAR_AT          ; msx/far15.asm's (FAR15_BANK, F13b): BEST PLAYERS live, each through kb_map: GAME
 bt_end:    equ FAR_AT+3        ;   OVER's end (msx/far2.asm fg_over) and the ending's (msx/far13.asm nd_after): the
@@ -392,6 +391,12 @@ rb_load23: equ FAR_AT+36       ;   their pictures into VRAM (msx/pvload_far.asm 
 rf_hand23: equ FAR_AT+39       ;   (F10f4c, RBV 1) map 5's fight: the slab job stopped at the set-up's last step
 rf_load23: equ FAR_AT+42       ;   (F10f4c, RBV 1) the dome robots' pictures into their homes (msx/rbf23.inc)
 rf_dfix23: equ FAR_AT+45       ;   (RD5c, RBV 1) item D's boxes repaired in every union of $2D's job (msx/rbf23.inc)
+rb_init23: equ FAR_AT+48       ;   (M6b3b, RBV 1 and M6_ON 1) map 5's dome robots' blocks free (msx/far28.asm x_ff_init)
+ff_init28: equ FAR_AT          ; msx/far28.asm's (FAR28_BANK, M6b3b, M6_ON 1 only: the Makefile adds the bank then): the fixed
+ff_tick28: equ FAR_AT+3        ;   fighters and every map's tables, FAR23's entries at the same offsets (msx/fighters.inc)
+pj_fire28: equ FAR_AT+6
+ff_hook28: equ FAR_AT+9
+ff_job28:  equ FAR_AT+12
 dbm_new27: equ FAR_AT          ; msx/far27.asm's (FAR27_BANK, BM1, RBV 1 only: the Makefile adds the bank then), all
 dbm_upd27: equ FAR_AT+3        ;   through fx_far: robot_bomb (msx/far23.asm o1c_open), the bombs' ticks (msx/bullets.asm
 dbm_pat27: equ FAR_AT+9        ; (BM3) the bombs' ball's patterns into VRAM (the set-up: msx/sprinit_far.asm)
@@ -411,7 +416,11 @@ BU_P:      equ MAPRAM+118      ; (BM3b, RBV 1, map 5's walk) 4: burst k's poses:
 BU_H:      equ BU_P+4          ; 4: the page's first map column held when burst k was put in the list
 BU_U:      equ MAPRAM+93       ; (msx/rbjob.inc SBU) the union; the steps' temporaries
 BU_T:      equ MAPRAM+101      ; (msx/rbjob.inc SBT) more temporaries; +2 and +4 dl_load's window (its top, its x)
+        if M6_ON
+BU_DL:     equ 0C8C0h          ; (msx/rbjob.inc DL: msx/far23.asm RB_SAV, M6b3's place) the list: +0 its items, +3 DL_A, +4 DL_B, +5 DL_M, +7 its items
+        else
 BU_DL:     equ MAPRAM+32       ; (msx/rbjob.inc DL) the list: +0 its items, +3 DL_A, +4 DL_B, +5 DL_M, +7 its items
+        endif
 BU_LD:     equ MAPRAM+0100h+96 ; (msx/rbjob.inc RJ_T0) 1: the strip in VRAM
 BU_OFF:    equ MAPRAM+0100h+95 ; (msx/rbjob.inc RJ_OFF)
 BU_RN:     equ 2               ; (msx/far23.asm RB_N)

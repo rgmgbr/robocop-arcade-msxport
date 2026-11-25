@@ -469,7 +469,15 @@ CG2:       equ LF_RAM+84       ; C154h (M6a2, msx/cagevdp.asm): map 6's second c
 ; (tools/mkrom.py checks; map 5 16, map 6 64), so maps 6 and 7 keep their lifts' slots (F10b had them in map 5's
 ; unused lift slots). Written only on a map with fighters (msx/solids.asm sd_init's ff_init); in the dumps' .ram8
 ; (tools/openmsx_game.tcl rg_dump; tools/checkframe.py reads FF_SH there).
+        if M6_ON
+; (M6b3) the stream (the arcade's rules, build/archive/m2/f11/m6b3.md): a fighter's logic (FS_*) lives in one of
+; FF_SLOTS slots from its spawn (its trigger in the view) to its death or removal (obj_margins) and its picture's
+; settling; its picture (FF_MP, FF_SH) and its status (FF_ST) stay per record for the whole map. Map 6 has 40
+; records, up to 17 live on the climb (m6b1.md section 1); FF_SLOTS is the build's (tools/mkrom.py, env FF_SLOTS).
+FF_MAX:    equ 40              ; records a map at most (map 6: 34 turrets, 6 spikes; map 7: 36; tools/mkrom.py checks)
+        else
 FF_MAX:    equ 13              ; fighters a map at most here (map 5: 10 turrets, 3 spikes; tools/mkrom.py checks)
+        endif
 FF_RAM:    equ MAPRAM+128
 FF_MP:     equ FF_RAM          ; FF_MAX x 2 bytes, interleaved: each fighter's state in the map's words (msx/scroll.asm
 FF_SH:     equ FF_MP+1         ;   sdh_ff, msx/far23.asm x_ff_hook: its frame, 0 none), then the state its cells show
@@ -478,14 +486,36 @@ FF_JOB:    equ FF_MP+2*FF_MAX  ; 1: the solids' job draws FF_MP's states (msx/so
 FF_K:      equ FF_JOB+1        ;   the fighters' solid (kind 5: its index),
 FF_COOL:   equ FF_K+1          ;   ticks to the spikes' next touch,
 FF_REC:    equ FF_COOL+1       ;   word: the fighter's record in ff_tab (msx/far23.asm, while its tick runs),
-FF_S:      equ FF_REC+2        ;   FF_MAX x FF_LEN: each fighter's logic (msx/far23.asm FS_*)
 FF_LEN:    equ 5
+        if M6_ON
+FF_DIRTY:  equ FF_REC+2        ; (PACE2) not 0: an FS_FR written since ff_pic's last compare, or one waiting
+        else
+FF_S:      equ FF_REC+2        ;   FF_MAX x FF_LEN: each fighter's logic (msx/far23.asm FS_*)
 FF_DIRTY:  equ FF_S+FF_MAX*FF_LEN ; (PACE2) not 0: an FS_FR written since ff_pic's last compare, or one waiting
+        endif
 FF_LON:    equ FF_DIRTY+1      ;   (PACE2) x_ff_tick's leading dead fighters, skipped (msx/far23.asm),
 FF_LOR:    equ FF_LON+1        ;   word: the next one's record,
-FF_LOX:    equ FF_LOR+2        ;   word: its logic (FF_S + its index x FF_LEN)
+FF_LOX:    equ FF_LOR+2        ;   word: its logic (FF_S + its index x FF_LEN; M6b3: unused, the walk takes every record)
 FF_AGE:    equ FF_LOX+2        ; (F10c) EB_N bytes: each bullet's age while it is a flame (type 6: task_17's +$20,
                                ;   msx/far23.asm fa_tick; set 0 by x_pj_fire)
+        if M6_ON
+FF_LIVE:   equ FF_AGE+EB_N     ; (M6b3) the slots taken (live fighters, and dead ones whose pictures have not settled),
+FF_PEAK:   equ FF_LIVE+1       ;   their most since the map's start (the lab logs both),
+FF_OVF:    equ FF_PEAK+1       ;   the spawns refused for want of a slot (never, while FF_PEAK < FF_SLOTS),
+FF_NS:     equ FF_OVF+1        ;   a slot's FS_F for the spawn test when none is free (ff_spawn sets its bit 2),
+FF_SP:     equ FF_NS+1         ;   word: ff_pic's next status (its compare's walk)
+FF_END:    equ FF_SP+2
+; Maps 2-7 keep C760h-C8FFh free (msx/ram.inc SDR_RIX's note: no label, no reference): the stream's statuses and
+; slots there, and (M6b3) msx/far23.asm's RB_SAV from C8C0h (out of map 6's row table, C000h-C07Fh)
+FF_ST:     equ 0C760h          ; PAL_RAM + SDR_RIX + 96: FF_MAX bytes, each record's status: 0 waiting, FFh gone (dead or removed, its
+                               ;   picture settled, its slot freed), else 1 + its slot
+FF_S:      equ FF_ST+FF_MAX    ; C788h: FF_SLOTS x FF_LEN: the live fighters' logic (msx/far23.asm FS_*)
+FF_OWN:    equ FF_S+FF_SLOTS*FF_LEN ; FF_SLOTS bytes: each slot's record (FFh: free)
+FF_SEND:   equ FF_OWN+FF_SLOTS
+        if (FF_END > MAPRAM+236) | (FF_SEND > 0C8C0h) | (FF_SLOTS < 13) | (FF_SLOTS > 50)
+        error "msx/ram.inc: the fighters' stream meets RJ_AH or RB_SAV (C8C0h), or FF_SLOTS is not 13-50"
+        endif
+        endif
         if (FF_AGE+EB_N > MAPRAM+256) | ((FF_MP+2*FF_MAX-1)/256-FF_MP/256)
         error "msx/ram.inc: the fixed fighters past the row table's tail, or FF_MP across a page"
         endif

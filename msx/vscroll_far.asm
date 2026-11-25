@@ -813,27 +813,6 @@ vr_nz:
         or 1
         ret
 
-        if M6_ON                ; (M6a5b: only with map 6 in the ROM; without it main's code byte for byte)
-x_vr_need:                      ; (M6a2, FAR21's cage through fx_far) NZ while a row job runs or the view's own rows
-        ld a,(rj_on)            ; are not all drawn (vr_want's test without its row each side, which the feeder starts
-        or a                    ; between two cage jobs): the cage's job waits for them (the cage's jobs one after
-        ret nz                  ; another held the camera 64 px behind RoboCop at the rides' ends on the Expert)
-        ld hl,(cam_y)
-        call cy_rows
-        ld a,(dr1)
-        cp c
-        jr c,vn_yes
-        ld a,b
-        ld hl,dr0
-        cp (hl)                 ; (dr0 at or above the view's first row: none)
-        jr nc,vn_no
-vn_yes:
-        or 1
-        ret
-vn_no:
-        xor a
-        ret
-        endif
 
 vr_want:                        ; the next row the view wants (its rows and one each side, in the
         ld a,(vm_rq)            ; map) that dr0-dr1 lacks: NZ with the row job set up, Z with none. A mover's
