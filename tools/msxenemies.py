@@ -313,10 +313,8 @@ def type_distances(conv, base: dict, typ: int, opal: int, own: bool, maps27: boo
     # near instead (distances, not squared: a median), dark as the arcade's bike
     tdpen, conv.pen_lab = dpen, pen_lab0
     own_maps = {opal: m27.TYPE_MATCH_AS.get(typ, {}).get(opal, {})} if maps27 and own else {}
-    if maps27:
-        own_maps.update(m27.TYPE_PEN_AS.get(typ, {}))
-        if full:                    # (THUG1: the type at 100 %, tools/m27.py TYPE_PEN_AS_FULL)
-            own_maps.update(m27.TYPE_PEN_AS_FULL.get(typ, {}))
+    if maps27:                      # (THUG2: at 100 % only TYPE_PEN_AS_FULL; each other pen takes its nearest entry)
+        own_maps.update(m27.TYPE_PEN_AS_FULL.get(typ, {}) if full else m27.TYPE_PEN_AS.get(typ, {}))
     if any(own_maps.values()):      # (the type's own hand maps: tools/m27.py)
         tdpen, conv.pen_lab = dpen.copy(), pen_lab0.copy()
         for pal, maps in own_maps.items():

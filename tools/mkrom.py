@@ -125,7 +125,7 @@ ZERO_OK = {"BB_X2",                                    # (BM3b: tools/msxbomb.py
            "CP_CAB", "CAB_B",                         # (F8c: msx/crane.asm, tools/msxcrane.py: its first piece, its box's bottom)
            "VP_BODY", "VP_BODY1", "TAGSPR", "B4P_BODY_0",          # the labels whose value 0 is meant (the check after the assembly)
     "AN_B0_38", "AN_COL", "AN_R0", "DR_ON", "FV_LO", "HC_BLANK", "HUD_P5", "HUD_POW_X", "RSPR0", "SPR0", "TAG",
-    "CHEAT", "INVULN", "LAB", "MAGNETS", "MG_SLIDE", "PC_MAPS", "M5_CAP", "RBV", "SO_TYPE", "DFL_ON", "DF_R0", "DF_C0F", "PCK_R",
+    "CHEAT", "INVULN", "LAB", "THUG100", "MAGNETS", "MG_SLIDE", "PC_MAPS", "M5_CAP", "RBV", "SO_TYPE", "DFL_ON", "DF_R0", "DF_C0F", "PCK_R",
     "VS_H1Y",                                          # (b6h: the riders' strip's first home, line 0: tools/msxvan.py)
     "BN_BG", "GUN0_X",                                 # (F6: the bonus's screen first in its blob, the gun's atlas x)
     "STZ_0", "BPZ_0", "ENZ_0", "BN_TAB", "BN_BOX",     # (R6, tools/zxpics.py: a packed blob's first stream; BON's tables
@@ -561,6 +561,10 @@ def main(argv: list[str]) -> int:
         i = argv.index("--lab")
         lab = int(argv[i + 1])
         argv = argv[:i] + argv[i + 2:]
+    thug100 = int(os.environ.get("THUG100", "0"))   # (THUG2) EN2's $09, $0F, $29 at 100 % (the Makefile's THUG100, exported:
+    if thug100 not in (0, 1):                   # the converter's choice, tools/msxenemies.py), so that msx/far10.asm's
+        print("THUG100 must be 0 or 1", file=sys.stderr)    # muzzle offsets follow the pictures' scale
+        return 2
     m5cap = int(os.environ.get("M5_CAP", "2"))    # (F10c2) map 5's jet-pack troopers $08 (msx/far6.asm ty_m5): 2 the
     if m5cap not in (0, 1, 2):                  # product's (the user's choice, 2026-11-23: option (b), two at once,
         print("M5_CAP must be 0, 1 or 2", file=sys.stderr)  # msx/far23.asm x_m5q); lab builds only: 0 none, 1 one
@@ -1052,6 +1056,7 @@ def main(argv: list[str]) -> int:
         f"MG_SLIDE:   equ {int(mag == 2)}",
         f"PC_MAPS:    equ {sum(1 << n for n in pc_at)}",
         f"M5_CAP:     equ {m5cap}",
+        f"THUG100:    equ {thug100}",
         f"RBV:        equ {rbv}",
         f"CAD_MAX:    equ {cad[0]}",
         f"CAD_ADAPT:  equ {cad[1]}",

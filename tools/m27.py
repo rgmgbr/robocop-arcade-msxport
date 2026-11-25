@@ -106,7 +106,10 @@ TYPE_PEN_AS: dict[int, dict[int, dict[int, int]]] = {
 # sprite y would be 216 ends the sprite table, so the engine draws the whole enemy a line higher; the chainsaw
 # thug stands on map 2's streets (y 479 and 735: page line 223), where a row at dy -6 has y 216; a frame with
 # one would stand a line above the others. The band layout's dys (-48, -32, -16, 0) never were -6.
-FREE_NOT_DY = {0x09: (-6,)}
+# (THUG2) the rifle sniper $0F at 100 % stands on map 3's floor at y 751 (page line 239: dy -22), on maps 5 and 6's
+# streets at y 479 and 1247 (223: dy -6) and on map 4's girder at y 623 (111: none); the arrested man $29 at y 607
+# (95: none). docs/ARCADE_ANALYSIS.md's records, msx/far12.asm ar_spawn
+FREE_NOT_DY = {0x09: (-6,), 0x0F: (-6, -22)}
 FREE_LAYOUT: dict[int, dict[int, tuple]] = {
     0x09: {        # the chainsaw thug at 75 % (F5's b4d): tools/freelay.py with TYPE_PEN_AS, the best of the 16 band
                    # phases, then 3 seeds of 30,000 steps (the error, Converter.box's: the band layout -> this one)
@@ -161,37 +164,40 @@ FREE_LAYOUT: dict[int, dict[int, tuple]] = {
 # search keeps them few, freelay.UNC_COST a pixel; the value: the twin searched with it, or None), shown in the previews; twins: the frames the arcade draws alike, one layout a
 # pair; rows: the poses shown in a row (the search's coherence, and coherent_lines' walk from roots, within tol of a
 # line's own error); play: the frames in the order the game plays them (the previews); layouts: as FREE_LAYOUT's.
-TYPE_PEN_AS_FULL = {0x09: {11: {8: 13}}}    # $09 at 100 %: the suit's highlight 683800 as the dark rust 211 (the user)
+# THUG2 (the user, 2026-11-24: "a cor deve ser o mais proximo do arcade possivel"): at 100 % no hand map; every arcade
+# colour takes its nearest allowed entry (msxenemies' metric), TYPE_PEN_AS (75 %) not applied: {type: {palette: {pen: entry}}}
+TYPE_PEN_AS_FULL: dict[int, dict[int, dict[int, int]]] = {}
 # $09 at 100 %: a coloured pen's (chroma >= 20: his rust suit, orange skin and gloves) distances to the greys (entries of
 # chroma < 10) times 4: at 3 sprites a line a box line mixing his suit with his grey arm took a grey (the walk's grey
 # torso: LOOK1, and THUG1's first search in every walk frame); such lines keep his suit's colour
 HUE_GUARD_FULL = {0x09: (20.0, 10.0, 4.0)}
 FREE_FULL: dict[int, dict] = {
-    0x09: dict(cap=3, nmax=12, crop={11: 12, 12: 11, 18: None},
+    0x09: dict(cap=3, nmax=12, crop={11: 12, 12: 11}, low={18: (-4, 4)},
                twins=((1, 2), (3, 4), (5, 6), (7, 8), (9, 10), (11, 12), (13, 14)),
                rows=((1, 2), (1, 3), (3, 4), (3, 5), (5, 6), (5, 7), (7, 8), (1, 7),        # the walk (LOOK1)
                      (11, 12), (9, 12), (9, 10), (10, 11), (12, 14), (13, 14), (11, 13)),  # the attack
                roots=(1, 11), tol=0.15, play=((1, 2, 3, 4, 5, 6, 7, 8), (11, 12, 9, 10, 14, 13), (15, 16, 17, 18, 19)),
-               layouts={     # tools/freelay.py --full (search_full: 2 seeds of 6000 steps, 2 rounds of the rows, coherence x3.0)
-                   1: ((3, -9, 0), (-7, -20, 0), (-13, -16, 0), (15, -37, 0), (-16, -36, 0), (-20, -4, 0), (-1, -36, 0), (23, -53, 0), (-4, -52, 1)),    # 10 sprites, 3 a line
-                   2: ((3, -9, 0), (-7, -20, 0), (-13, -16, 0), (15, -37, 0), (-16, -36, 0), (-20, -4, 0), (-1, -36, 0), (23, -53, 0), (-4, -52, 1)),    # 10 sprites, 3 a line
-                   3: ((23, -52, 0), (-22, -4, 0), (-6, -51, 1), (15, -36, 0), (-11, -19, 1), (-16, -35, 0), (-1, -35, 0), (-11, -3, 1)),    # 11 sprites, 3 a line
-                   4: ((23, -52, 0), (-22, -4, 0), (-6, -51, 1), (15, -36, 0), (-11, -19, 1), (-16, -35, 0), (-1, -35, 0), (-11, -3, 1)),    # 11 sprites, 3 a line
+               layouts={     # (THUG2) tools/freelay.py --full (search_full: 2 seeds of 6000 steps, 2 rounds of the rows, coherence x3.0),
+                             # no hand map; 18: 4 sprites on its lowest lines (low), searched alone, nothing left out
+                   1: ((-4, -53, 0), (23, -53, 1), (-17, -37, 0), (-1, -37, 0), (15, -37, 0), (-18, -21, 0), (-2, -21, 1), (-27, -5, 0), (-11, -5, 0), (5, -5, 0)),    # 12 sprites, 3 a line
+                   2: ((-4, -53, 0), (23, -53, 1), (-17, -37, 0), (-1, -37, 0), (15, -37, 0), (-18, -21, 0), (-2, -21, 1), (-27, -5, 0), (-11, -5, 0), (5, -5, 0)),    # 12 sprites, 3 a line
+                   3: ((-23, -20, 0), (-5, -52, 1), (23, -52, 0), (-17, -36, 0), (-1, -36, 0), (15, -36, 0), (-9, -20, 1), (-7, -4, 1)),    # 11 sprites, 3 a line
+                   4: ((-23, -20, 0), (-5, -52, 1), (23, -52, 0), (-17, -36, 0), (-1, -36, 0), (15, -36, 0), (-9, -20, 1), (-7, -4, 1)),    # 11 sprites, 3 a line
                    5: ((-4, -53, 0), (23, -53, 1), (-17, -37, 0), (-1, -37, 0), (15, -37, 0), (-23, -21, 0), (-7, -21, 1), (-14, -5, 1), (4, -5, 0)),    # 12 sprites, 3 a line
                    6: ((-4, -53, 0), (23, -53, 1), (-17, -37, 0), (-1, -37, 0), (15, -37, 0), (-23, -21, 0), (-7, -21, 1), (-14, -5, 1), (4, -5, 0)),    # 12 sprites, 3 a line
-                   7: ((-24, -20, 0), (-4, -52, 1), (23, -52, 0), (-16, -36, 0), (0, -36, 0), (16, -36, 0), (-9, -20, 1), (-8, -4, 1)),    # 11 sprites, 3 a line
-                   8: ((-24, -20, 0), (-4, -52, 1), (23, -52, 0), (-16, -36, 0), (0, -36, 0), (16, -36, 0), (-9, -20, 1), (-8, -4, 1)),    # 11 sprites, 3 a line
-                   9: ((-1, -58, 1), (-9, -31, 0), (2, -82, 1), (-12, -75, 0), (-13, -42, 1), (-4, -66, 0), (-16, -15, 0), (-7, -47, 0), (-4, -15, 0)),    # 12 sprites, 3 a line
-                   10: ((-1, -58, 1), (-9, -31, 0), (2, -82, 1), (-12, -75, 0), (-13, -42, 1), (-4, -66, 0), (-16, -15, 0), (-7, -47, 0), (-4, -15, 0)),    # 12 sprites, 3 a line
-                   11: ((11, -35, 0), (-12, -16, 0), (-6, -46, 1), (27, -30, 0), (-7, -30, 0), (-13, -12, 0), (2, -14, 0)),    # 8 sprites, 3 a line, 51 px left out
-                   12: ((11, -35, 0), (-12, -16, 0), (-6, -46, 1), (27, -30, 0), (-7, -30, 0), (-13, -12, 0), (2, -14, 0)),    # 8 sprites, 3 a line, 51 px left out
+                   7: ((-8, -4, 1), (-4, -7, 0), (-11, -20, 1), (-14, -33, 0), (-1, -36, 0), (22, -52, 1), (15, -36, 0), (-7, -49, 0)),    # 11 sprites, 3 a line
+                   8: ((-8, -4, 1), (-4, -7, 0), (-11, -20, 1), (-14, -33, 0), (-1, -36, 0), (22, -52, 1), (15, -36, 0), (-7, -49, 0)),    # 11 sprites, 3 a line
+                   9: ((-6, -47, 1), (1, -14, 1), (-6, -66, 1), (-12, -29, 0), (-12, -13, 0), (-12, -41, 0), (2, -82, 1), (-4, -61, 0)),    # 12 sprites, 3 a line
+                   10: ((-6, -47, 1), (1, -14, 1), (-6, -66, 1), (-12, -29, 0), (-12, -13, 0), (-12, -41, 0), (2, -82, 1), (-4, -61, 0)),    # 12 sprites, 3 a line
+                   11: ((-6, -46, 1), (4, -14, 1), (-11, -15, 0), (-7, -30, 0), (10, -35, 0), (26, -30, 0)),    # 8 sprites, 3 a line, 49 px left out
+                   12: ((-6, -46, 1), (4, -14, 1), (-11, -15, 0), (-7, -30, 0), (10, -35, 0), (26, -30, 0)),    # 8 sprites, 3 a line, 49 px left out
                    13: ((-2, -47, 1), (-5, -31, 1), (11, -31, 0), (-11, -15, 0), (5, -15, 0), (21, -15, 0), (29, 1, 1)),    # 10 sprites, 3 a line
                    14: ((-2, -47, 1), (-5, -31, 1), (11, -31, 0), (-11, -15, 0), (5, -15, 0), (21, -15, 0), (29, 1, 1)),    # 10 sprites, 3 a line
-                   15: ((3, -3, 1), (-12, -4, 0), (-1, -35, 1), (-17, -35, 0), (-5, -19, 1), (-15, -51, 1), (-2, -51, 0)),    # 11 sprites, 3 a line
-                   16: ((-27, -53, 1), (-11, -53, 0), (-30, -37, 0), (-14, -37, 1), (-21, -21, 0), (-5, -21, 1), (-6, -5, 1)),    # 11 sprites, 3 a line
-                   17: ((-42, -15, 0), (-31, -31, 1), (-46, -31, 0), (-10, -15, 0), (-26, -15, 0)),    # 6 sprites, 3 a line
-                   18: ((-56, -24, 0), (-19, -8, 0), (-51, -9, 0), (-35, -14, 0)),    # 4 sprites, 3 a line, 60 px left out
-                   19: ((-9, -42, 0), (-6, -74, 0), (-10, -26, 0), (-13, -58, 0), (3, -58, 1), (17, -90, 1), (-26, -26, 0), (10, -74, 1), (-13, -10, 0)),    # 12 sprites, 3 a line
+                   15: ((-1, -31, 1), (-8, -15, 1), (-15, -47, 1), (-12, -31, 0), (-2, -15, 0), (-4, -47, 0)),    # 9 sprites, 3 a line
+                   16: ((-9, -19, 1), (-3, -32, 0), (-19, -35, 1), (-11, -48, 0), (-27, -51, 1), (1, -16, 0), (-14, -3, 1)),    # 11 sprites, 3 a line
+                   17: ((-47, -31, 0), (-31, -31, 1), (-42, -15, 0), (-10, -15, 0), (-26, -15, 0)),    # 6 sprites, 3 a line
+                   18: ((-52, -20, 0), (-36, -20, 0), (-20, -20, 0), (-63, -4, 0), (-47, -4, 0), (-31, -4, 0), (-15, -4, 0)),    # 7 sprites, 4 a line
+                   19: ((13, -82, 1), (-9, -58, 1), (-16, -42, 1), (-15, -23, 1), (-11, -38, 0), (16, -93, 0), (8, -74, 0), (-4, -66, 0)),    # 12 sprites, 3 a line
                }),
     0x0F: dict(cap=3, nmax=12, crop={}, twins=(),      # the walk 1-4, the set-up 5, the aims 5-7 (msx/far10.asm)
                rows=((1, 2), (2, 3), (3, 4), (1, 4), (1, 5), (5, 6), (6, 7)),

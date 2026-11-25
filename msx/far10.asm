@@ -543,9 +543,11 @@ ox1:
         jr nz,ox1
         ret
 of_muz:                         ; $6DD2 (obj_muzzle, +$1E 3, type $0F) frames 5-7: dx, dy, the direction (0 level, 2
-        db 28,-34,0, 19,-15,2, 2,-9,4       ; down at 45 degrees, 4 down; eb_vel's). (F7d) The arcade's (37, -45), (25,
-                                ; -20), (2, -12) at EN2's 75 % (tools/msxenemies.py scaled: about the object's
-                                ; place), so that the shot leaves the scaled rifle's tip
+        if THUG100              ; down at 45 degrees, 4 down; eb_vel's). (THUG2) EN2 at 100 % (rom.inc THUG100, the
+        db 37,-45,0, 25,-20,2, 2,-12,4      ; Makefile's): the arcade's own; (F7d) at 75 % the arcade's (37, -45), (25,
+        else                    ; -20), (2, -12) scaled (tools/msxenemies.py: about the object's place), so that the
+        db 28,-34,0, 19,-15,2, 2,-9,4       ; shot leaves the scaled rifle's tip
+        endif
 of_units:                       ; $70D2's units by direction (eb_vel's, msx/bullets.asm)
         db 48,0, 45,24, 34,45, 24,59, 0,64, -19,59, -34,45, -45,24
         db -48,0, -45,-24, -34,-45, -19,-59, 0,-64, 19,-59, 34,-45, 45,-24
