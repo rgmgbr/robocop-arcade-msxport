@@ -8345,3 +8345,24 @@ The report is build/archive/m2/f10/bm3f.md. No code changed. RBV stays 0.
   - the map 6 checks become one committed command (tools/gate/m6check), with main's records kept in build/m6ref.
     Each map 6 step had spent 20-30 calls rebuilding them.
 - **Next, M6b3b:** m6check, the chain's stop (bisected), the fighters' bank with map 6's 40 in.
+
+### M6b3b: m6check; the chain's stop explained; the fighters in FAR28 (2026-11-25, m6check merged 9672bec; m6b3 not)
+- **tools/gate/m6check.py (V):** the map 6 steps' checks as one command, about 6 minutes on a built tree:
+  - make rom and make test for both flag values;
+  - cmp of the M6_ON 0 ROMs;
+  - same logic on maps 1-5, both lanes, against main's records kept in build/m6ref (15 MB, re-recorded only when
+    main's a1 changes);
+  - the cheat chain with its frames, texts and map 2's boss.
+  It gives PASS on M6b1's main (28 checks). Cherry-picked into main alone.
+- **The chain's stop (V):** M6b3 built m6c without INVULN=1, so map 1's time-out killed RoboCop. No code fault. m6check
+  builds m6c with INVULN=1.
+- **The fighters (V):** they moved to FAR28 with M6_ON 1. FAR23 is main's byte for byte with M6_ON 0. Map 6's 40
+  fighters are in. With M6_ON 1, 20 banks are empty.
+- **Open on m6b3's head:**
+  - same logic on maps 1 and 5 differs at tick 1, because trram compares by name and M6b3 moved BU_DL and RB_SAV and
+    put the stream at C760h-C8FFh (a mask question, I);
+  - x_n2 parts at bm_on, a known gate;
+  - 2 of the chain's 12 frames are not exact (likely map 6's, with the fighters' cells);
+  - map 6's lab was not run.
+- **Spend:** about 2.7 W (101 calls). m6b3 is saved as build/archive/m2/f11/m6b3.bundle.
+- **Next, M6b3c:** the masks by address, the 2 frames, map 6's lab over the whole climb; then merge m6b3.
