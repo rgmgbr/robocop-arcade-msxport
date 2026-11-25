@@ -144,9 +144,11 @@ for one meter reading a day to recalibrate.
    - **Then:** INT13 (a new gate reference; map 1's 317 ms gap; map 5's 467 ms set-up gap; map 4's trram), and a test
      build.
    - See FULL_PORT_PLAN's F10f entries.
-3. **M6a5** finished the robots' own sets and the M6_ON flag (branch m6a5, not merged): the product without map 6
-   still differs from main on map 5. **M6a5b** (running) finds and fixes that; then the merge, M6a6 (the cages) and
-   map 6's other types (M6b), behind M6_ON until map 6 is whole.
+3. **Map 6 is on main behind M6_ON** (0 in the product; merge 56de8c4). It brings the robots' own sets (M6a5) and the
+   lifts table fix (M6a5b). With M6_ON 0 the product is the previous main's ROM byte for byte.
+   - **M6a6** (running): the cages to target. Then map 6's other types (M6b), behind M6_ON until map 6 is whole.
+   - Map 7 must stay under 492 tiles while the cage's CG_* sits in tc_slot 492-511 (ramlint's ALLOW), or the
+     cage's RAM must move.
 4. **LOOK1:** the side shot is done (variant A, SHOT2). The thugs: THUG1 made the converter and previews at 100 % (branch
    thug1, not merged). The user's answer (2026-11-24): the colours as near the arcade's as possible (no forced 211),
    never losing a colour. **THUG2** (brief build/archive/m2/look/BRIEF_thug2.md) runs right after BM3g: the colours, the
