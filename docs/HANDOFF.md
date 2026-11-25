@@ -136,11 +136,11 @@ for one meter reading a day to recalibrate.
      - the bombs' logic (BM1-BM2), the ball (BM3), and the burst in the walk and the fight (BM3b-BM3e);
      - tools/ramlint.py in make test.
      - With RBV 1, every picture is exact on the HB-F1XDJ and the turbo R, and on the Expert but for 4 dumps.
-   - **Open (BM3f found the causes; BM3g fixes them):**
-     - the sprite table's 32-row cut in msx/swfar.asm's split fallback, which is shared code;
-     - a VDP bullet under a robot's box;
-     - a solid's 13-tick lag.
-   - **Then:** RBV 1, and a test build.
+   - **BM3g fixed** the sprite table's 32-row cut (shared code, merged). Faults 2 (a PV bullet under the V9938's new
+     column) and 3 (a solid's lag in x_ff_job's dry pass) are shared faults that RBV 0 has too: fix them in FIX2/FIX3
+     with the full gate. They no longer block the robots.
+   - **Then:** BM3h (RBV 1 with BM3g brief's step 4 checks), INT13 (a new gate reference; map 1's 317 ms gap), and a
+     test build.
    - See FULL_PORT_PLAN's F10f entries.
 3. **M6a5,** then map 6's other types (M6b), behind M6_ON until map 6 is whole.
 4. **LOOK1:** the side shot is done (variant A, SHOT2). The thugs: THUG1 made the converter and previews at 100 % (branch

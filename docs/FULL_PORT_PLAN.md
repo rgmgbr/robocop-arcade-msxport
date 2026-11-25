@@ -8109,3 +8109,22 @@ The report is build/archive/m2/f10/bm3f.md. No code changed. RBV stays 0.
 - **The pace on the Expert with RBV 1:** 7.5 ticks a second over 60-95 s, and 8.5 over 96-100 s.
 - **The spend:** about 2.5 W.
 - **Next, BM3g:** these three fixes, then RBV 1.
+
+### BM3g: the sprite table's 32-row cut fixed; faults 2 and 3 are shared code (2026-11-24)
+- **Fault 1 fixed (fed78c4, merged):** when x_sw_prep finds a table over 32 rows, sw_prep takes the 32-row cuts and
+  builds the rows again from rs_room (11 bytes of fixed code). The shake cannot apply twice: a split only runs where
+  x_shk_sat moves no row. A stress build takes the path 35 times: 119 of 119 dumps exact, sprlines PASS. make rom and
+  make test pass on the merged head (the main thread, 2026-11-24).
+- **The RBV 0 gate** fails only the 4 rows that main's own RBV 0 fails against ref_int12 (frames, speed, holds,
+  stops): the reference is older than main, and the scripted walks part from its courses early. A new reference is due
+  at the next integration (INT13), with map 1's 317 ms gap looked at.
+- **Fault 2 (the PV bullet) is the V9938's column build, not the robots:** the page build's new column covers a standing
+  PV bullet, and x_pv_fix keeps the picture out of the column. Fix in shared code: the column's end (b_state 3) draws the
+  PV pictures that meet the new column, or the flip marks those boxes changed.
+- **Fault 3 (SOLID LAG) is not the robots' job:** the turret's cell job waits in x_ff_job's dry pass (one of sd_meet's
+  tests, a boom live). Map 2 shows the same lag with RBV 0 (p_m2_053.2, 59 ticks).
+- **RBV stays 0** for now. Faults 2 and 3 are shared faults that RBV 0 has too; they no longer block the robots.
+- **Spend:** about 2 W (82 calls).
+- **Next:** THUG2 (the thugs at 100 %, the user's colour answer), then BM3h (RBV 1 with step 4's checks, ramlint's three
+  items), then FIX2/FIX3 in shared code with the full gate, then INT13 and test129.
+
