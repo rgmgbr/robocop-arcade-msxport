@@ -1007,13 +1007,68 @@ vtr_gone:
 
 ; --- lv_trim (F7b): A = the row a row job is about to draw: the lift's picture drawn (msx/liftvdp.asm, LVD) leaves
 ; that ring row's lines as vm_trim's box does, its cache's origin (LVD+11) moving with its top; none left: none drawn.
-; No job runs then (feed_step feeds edf before the rows). (M6a2) Done in FAR21 (msx/cagevdp.asm x_cg_trim), which
-; trims map 6's second cage block (CG2) too.
+; No job runs then (feed_step feeds edf before the rows). (M6a2) With map 6 in the ROM (M6_ON, tools/mkrom.py) done in
+; FAR21 (msx/cagevdp.asm x_cg_trim, C = the row) on every map: it trims the cage's second block (CG2) too, and FAR2
+; has no room for both. (M6a5) Without map 6 (the product: FAR21 is `--far -`, an empty bank) F7b's own code, main's
+; byte for byte.
 lv_trim:
+        if M6_ON
         ld c,a
         ld a,FAR21_BANK
         ld hl,cg_trim
         jp fx_far
+        else
+        and 15
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld c,a                  ; C = the ring row's first page line
+        ld a,(LVD+3)
+        or a
+        ret z                   ; (none drawn; 0 in maps without lifts)
+        ld a,(LVD+2)
+        sub c
+        cp 16
+        jr nc,ltr_b
+        neg                     ; its top in the row: 16 - (line - C) lines out at the top
+        add a,16
+        ld b,a
+        ld a,(LVD+4)
+        sub b
+        jr c,ltr_gone
+        jr z,ltr_gone
+        ld (LVD+4),a
+        ld a,(LVD+2)
+        add a,b
+        ld (LVD+2),a
+        ld a,(LVD+11)
+        add a,b
+        ld (LVD+11),a
+        ret
+ltr_b:
+        ld a,(LVD+4)            ; its last line in the row: (last - C) + 1 lines out at the bottom
+        ld b,a
+        ld a,(LVD+2)
+        add a,b
+        dec a
+        sub c
+        cp 16
+        ret nc
+        inc a
+        ld c,a
+        ld a,b
+        sub c
+        jr c,ltr_gone
+        jr z,ltr_gone
+        ld (LVD+4),a
+        ret
+ltr_gone:
+        xor a
+        ld (LVD+3),a
+        ld (LV_ANY),a
+        ret
+        endif
 
 ; --- the field objects by rows (F5a's a9, docs/F5_DESIGN.md 6.4 items 3-4). fo_depart (vrw_go: A = the row a
 ; row job is about to draw): the map row its ring row holds now (r - 16 below dr1, r + 16 above dr0, when

@@ -35,7 +35,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RAM_LO, RAM_HI = 0xC000, 0x10000
 MAPS = (1, 2, 3, 4, 5, 6, 7)
 # The defaults of the product build's rom.inc switches (tools/mkrom.py writes them); RBV is the lint's own.
-DEFS = {"LAB": 0, "CHEAT": 0, "INVULN": 0, "TAGSPR": 0, "MAGNETS": 0, "MG_SLIDE": 0, "M5_CAP": 0, "SO_TYPE": 0}
+DEFS = {"LAB": 0, "CHEAT": 0, "M6_ON": 0, "INVULN": 0, "TAGSPR": 0, "MAGNETS": 0, "MG_SLIDE": 0, "M5_CAP": 0, "SO_TYPE": 0}
 # Each map's tile count when build/conv is not there (measured 2026-11-24; map 6 2026-11-25, M6a5; map 7: the cache's
 # whole TC_TILES)
 TILES = {1: 411, 2: 373, 3: 303, 4: 380, 5: 331, 6: 126, 7: 512}
