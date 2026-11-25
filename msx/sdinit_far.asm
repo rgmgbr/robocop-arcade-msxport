@@ -132,8 +132,13 @@ sdi_s1:
         cp b
         jr nz,sdi_s
         ld (cr_jk+1),a
+        if M6_ON                ; (M6b3b) the fighters' stream and tables: msx/far28.asm
+        ld a,FAR28_BANK
+        ld hl,ff_init28
+        else
         ld a,FAR23_BANK         ; (F10b) map 5's fixed fighters (msx/far23.asm)
         ld hl,ff_init23
+        endif
         jp fx_far
 
 sd_rows:                        ; IX -> an object (C its index): its bit in the rows its ground box meets
