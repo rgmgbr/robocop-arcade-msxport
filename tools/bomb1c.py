@@ -27,11 +27,14 @@ usage: bomb1c.py --walk <trace.txt> <raw.txt> [-v]
   the walk's camera and his body; x, y and the state compared every tick, the slot, the sounds ($14 at the spawn, $25
   at the burst's first call) and his energy at the hits. The ground is y >= 480 (map 5's street, where walk1's robots
   walk): any other ground shows as a mismatch.
-usage: bomb1c.py --msx <OUT/TAG_ram.txt> <TRACE/TAG.ram> <ROM base> [--solids <solids.inc>] [-v]
+usage: bomb1c.py --msx <OUT/TAG_ram.txt> <TRACE/TAG.ram> <ROM base> [--solids <solids.inc>] [--map 6 <maincpu.bin>] [-v]
   The port's bombs (BM1b: their own slots, msx/ram.inc DBM_S0-DBM_S3; BM1: eb_tab's; +0 DBM_T, msx/far27.asm's layout) in a tools/gate/tr.tcl trace, read by the
   build's labels: each live slot's next tick against the model seeded from the slot, fed with the MSX's camera (cam_x
   + 256, cam_y), his body (rx, ry, r_state, r_dir) and the street (y >= 480); each new bomb against robot_bomb from the
   robot block that stepped 2 -> 5; the sfx ring's $14 and $25; his energy at the hits.
+  --map 6 (M6S2f): map 6's ticks (st_map 6: the lab's climb, tools/gate/m6lab's tr6.tcl trace) instead of map 5's, with
+  stage 6's ground: ground_probe's cell at (x, y) (tools/ground.py probe on the arcade's maincpu.bin; bit 7 solid), the
+  street's y >= 480 being map 5's.
 """
 from __future__ import annotations
 
@@ -111,6 +114,8 @@ def tick(b: dict, camx: int, camy: int, his: tuple, gnd: bool | None = None) -> 
         explode(b, ev)
     if not b["live"]:
         return ev + ["gone"]
+    if callable(gnd):                           # (M6S2f) the stage's cells at the point reached
+        gnd = gnd(s16(b["x"] >> 16), s16(b["y"] >> 16))
     if not b["f1c"] & 1 and (s16(b["y"] >> 16) >= GROUND_Y if gnd is None else gnd):
         b["f1c"] |= 1
         b["y"] = (b["y"] - (24 << 16)) & M32
@@ -340,6 +345,14 @@ def msx_main(argv: list[str]) -> int:
     hdr, tpath, base = argv[argv.index("--msx") + 1:argv.index("--msx") + 4]
     verbose = "-v" in argv
     lab = labels(base)
+    mapn, gnd0 = 5, None
+    if "--map" in argv:                             # (M6S2f) map 6: stage 6's cells (ground_probe $1C32's bit 7)
+        mapn = int(argv[argv.index("--map") + 1])
+        sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
+        import ground
+        prog = open(argv[argv.index("--map") + 2], "rb").read()
+        stage = {6: 6}[mapn]
+        gnd0 = lambda x, y: bool(ground.probe(prog, stage, x & 0xFFFF, y & 0xFFFF) & 0x80)
     blks = [(int(p[1]), int(p[2])) for p in (ln.split() for ln in open(hdr)) if len(p) == 3 and not p[0].startswith("#")]
     size = sum(n for _, n in blks)
     data = open(tpath, "rb").read()
@@ -368,7 +381,7 @@ def msx_main(argv: list[str]) -> int:
     ticks = []
     for i, fr in enumerate(frames):
         rd = reader(fr)
-        if rd(lab["st_map"]) != 5:
+        if rd(lab["st_map"]) != mapn:
             continue
         g = dict(i=i, cam=(rd(lab["cam_x"], 2) + 256, rd(lab["cam_y"], 2)),
                  his=body(s16(rd(lab["rx"], 2)), s16(rd(lab["ry"], 2)), rd(lab["r_state"]) == 1, rd(lab["r_dir"]) == 4),
@@ -394,14 +407,14 @@ def msx_main(argv: list[str]) -> int:
         a, b = g0["sq"][0] & 7, g1["sq"][0] & 7
         return [g1["sq"][1][(a + j) & 7] for j in range((b - a) & 7)]
 
-    boxes = solid_boxes(open(base + ".rom", "rb").read(), argv[argv.index("--solids") + 1], 5) if "--solids" in argv else []
+    boxes = solid_boxes(open(base + ".rom", "rb").read(), argv[argv.index("--solids") + 1], mapn) if "--solids" in argv else []
 
     def step(b, g0, g1):
         best = None
         for ci, cg in ((0, g1), (1, g0)):
             for hi, hg in ((0, g1), (1, g0)):
                 m = dict(b)
-                ev = tick(m, cg["cam"][0], cg["cam"][1], hg["his"])
+                ev = tick(m, cg["cam"][0], cg["cam"][1], hg["his"], gnd0)
                 yield m, ev, ci, hi
                 if boxes and "ground" not in ev:     # (BM3h) the probe's point in a solid's ground box: a burst there
                     m2 = dict(b)
@@ -492,7 +505,7 @@ def msx_main(argv: list[str]) -> int:
         print("  ", n)
     for f in faults[:40 if verbose else 10]:
         print("  FAULT", f)
-    print(f"map 5 frames: {len(ticks)}; faults: {len(faults)}")
+    print(f"map {mapn} frames: {len(ticks)}; faults: {len(faults)}")
     return 0
 
 
