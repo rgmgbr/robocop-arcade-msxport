@@ -10,7 +10,7 @@ for t0, t1, own, edph, c, n0, kind in cmds:
     sx, sy, dx, dy = c[0] | c[1] << 8, c[2] | (c[3] & 3) << 8, c[4] | c[5] << 8, c[6] | (c[7] & 3) << 8
     nx, ny, arg, op = (c[8] | c[9] << 8) or 512, (c[10] | (c[11] & 3) << 8) or 1024, c[13], c[14] >> 4
     up = -1 if arg & 8 else 1
-    k = cat(own, edph)
+    k = cat(own, edph, c)
     rects = [('W', dx, dy)] + ([('R', sx, sy)] if op in (0xD, 0x9, 0xE, 0xF) else [])
     for rw, x, y in rects:
         for l in range(y, y + up * ny, up):
