@@ -246,6 +246,11 @@ PCMAPS ?= 2,5
 # A lab build's switch (tools/mkrom.py --lab N: LAB in rom.inc, 0 in the product): the lab numbers of
 # docs/F5_DESIGN.md section 9 (91: stage 1's left-facing thugs drawn mirrored in maps 2-7). Never shipped.
 LAB ?=
+# (BM3h) Map 5's dome robots ($1C, msx/far23.asm, their pictures and bombs in FAR27 and the blobs RB5, RBF, BMB): on in
+# the product since BM3h (m5j and b5x exact on the Expert, the HB-F1XDJ and the turbo R). RBV=0: a lab build without them.
+# Exported: tools/mkrom.py reads it from the environment.
+RBV ?= 1
+export RBV
 # The maps that show maps 2-7's set (tools/convsets.py BUILT; docs/FULL_PORT_PLAN.md 3.1: map by map), a
 # comma list: their scenery from build/conv/m27 under their own palette (`make m27level STAGE=N`), RoboCop's
 # delta, the gunman's atlases, the explosion, the grenade and the bike's colours (`make m27`: tools/mkrom.py

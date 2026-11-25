@@ -567,8 +567,8 @@ def main(argv: list[str]) -> int:
         return 2                                # at a time (the up-high slot)
     if m5cap != 2:
         print(f"M5_CAP {m5cap}: map 5's troopers {'none' if m5cap == 0 else 'one at a time'} (a lab build)", file=sys.stderr)
-    rbv = int(os.environ.get("RBV", "0"))       # (F10f2) map 5's dome robots $1C (msx/far23.asm x_o1c): 0 the
-    if rbv not in (0, 1):                       # product's; 1 their logic in lab builds (no pictures yet, F10f3)
+    rbv = int(os.environ.get("RBV", "1"))       # (F10f2) map 5's dome robots $1C (msx/far23.asm x_o1c): 1 the
+    if rbv not in (0, 1):                       # product's since BM3h (the Makefile's RBV ?= 1); 0 a lab build without them
         print("RBV must be 0 or 1", file=sys.stderr)
         return 2
     if rbv:
