@@ -8385,3 +8385,21 @@ The report is build/archive/m2/f10/bm3f.md. No code changed. RBV stays 0.
 - **Next, M6b5:** the turret's column, and a profile of map 6's tick on the Expert. Cut what the new fighters' code
   wastes; the rest of the MSX2 pace waits for the speed stage (user, 2026-11-23). Then M6b4 ($18 and the palette),
   M6b2 ($1C), the cages' redesign, M6c and M6d.
+
+### M6b5: the wall turret under lift 3's cage; the fighters' cost profiled (2026-11-25, branch m6b5 at 567936e)
+- **The glitch, fixed (V):** the cages' drawn boxes were not in the fighters' dry pass. ff_cgm now writes the cell
+  under a cage's box into the cage's cache, and splits the cell's copy so the cage's column 31 stays. Any other meeting
+  holds the job. checkframe gives 430/430 on the Expert, the HB-F1XDJ and the turbo R.
+  - The other restorers can meet a cell but were already safe: PV, grenades, the mover, the drum, explosions, field
+    objects, the dome robots, the page build and the ring rows.
+- **The profile (V, Expert, map 6's start to lift 5's top):** the tick grew from 54.0 to 75.8 ms (+21.8):
+  - the fighters' logic 5.1 ms;
+  - the stream's walk 2.8;
+  - the per-VBL work stretched over the longer tick ~3.4;
+  - helpers ~2.0;
+  - the cells' job 1.7;
+  - their shells 1.6;
+  - ff_pic 1.2.
+  Three exact cuts gained nothing (13.15 / 14.31 ticks/s; turbo R 27.6). Without a change of behaviour the floor is
+  about 14 ticks/s on the Expert. The rest is the speed stage's (user, 2026-11-23).
+- **Spend:** about 2.7 W (86 calls). m6check was not run (budget); M6b5c runs it.
