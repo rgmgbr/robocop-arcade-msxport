@@ -52,9 +52,10 @@ M27_IN = "$(SET)" $(IMG)/maincpu.bin $(M27_DUMP)/frame_pal.bin $(M27_DUMP)/frame
 # arcade shows), the motorcycle $05 (shown as sprites on the ticks its own routine does not run), its
 # explosions $0E and its wheels $06, the hostages $04 and the chainsaw thug $09 at 75 % (F5's b3b); map 4's end:
 # $29, the man RoboCop arrests (F7h4: at 75 %, EN2's eleventh bank)
-# THUG1: THUG100=1 draws $$09, $$0F and $$29 at 100 % (tools/m27.py FREE_FULL, "never a lost colour"); 75 % stays the
-# default until THUG2
-THUG100 ?= 0
+# THUG1: THUG100=1 draws $$09, $$0F and $$29 at 100 % (tools/m27.py FREE_FULL, "never a lost colour"). THUG5f made it
+# the default (the user's order: the thugs at 100 %); THUG100=0 builds the former 75 %. mkrom.py's default follows it.
+THUG100 ?= 1
+export THUG100
 THUG_S := $(if $(filter 1,$(THUG100)),,*0.75)
 M27_TYPES := 01:8 01:12 01:any 02:8 02:12 02:any 2b:any 1d@1 05 0e 06 04:9 04:10 09$(THUG_S) 0f$(THUG_S) 08 12 29$(THUG_S)
 m27pal:

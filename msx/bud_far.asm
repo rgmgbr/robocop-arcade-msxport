@@ -17,6 +17,8 @@
 ; bullet on the plane, and of both enemy slots' rows when they share lines (wl_g).
 
 x_bud:                          ; (bud_core) the characters' rows in sat_buf: n_robo his, n_en the enemies'
+        call fl_give            ; (THUG3) his muzzle flash gives way first (NZ: his composition without it)
+        jp nz,xb_fl
         if RBV
         call bb_place           ; (BM3) the bombs' balls on the sprite plane
         endif
@@ -68,9 +70,23 @@ xb0:
         call br_rows            ; the characters' rows on their lines
         pop af
         jr z,xb_c
+        cp 2                    ; (THUG5) A 2: his punch's lines alone (pu_win), no enemy gives way at the edge
+        jr z,xb_pu
         call bud_edge           ; (F7t2c, both enemies on his lines) over 8: an enemy at the view's edge gives way,
         call bud_chars          ; before any pair is cut; then the characters' own 8 (F7t2c: after bud_chars' cut
-xb_c:                           ; the count said 8 where the table still had 9: HB-F1XDJ k1S, tick 356)
+        jr xb_c                 ; the count said 8 where the table still had 9: HB-F1XDJ k1S, tick 356)
+xb_pu:                          ; (THUG5, the user's (a)) beside his punch's 5, a band of the enemy's at 9 shows its
+        call bud_chars          ; pair that gains least as its one-layer version, and only while the punch shows:
+        call pb_give            ; (THUG5b: a line still at 9, his pair there shows one layer, the narrow (b))
+        ld hl,(en_cut)          ; cut_hold (msx/budget.asm) does not hold that cut (cut_hn FFh, cut_ht 0: its ch_less
+        ld a,h                  ; drops to this tick's count, so the tick after the punch shows both layers again)
+        or l
+        jr z,xb_c
+        xor a
+        ld (cut_ht),a
+        dec a
+        ld (cut_hn),a
+xb_c:
         call bud_tiers          ; each shot's and bullet's place
         jr bud32
 xb_t:
@@ -203,6 +219,124 @@ mw1:
         djnz mw1
         ret
 
+xb_fl:                          ; (THUG3) the flash gives way: his composition without it, then his rows, the
+        pop hl                  ; enemies' and the budget made again from robo_sprites' rsm0, as msx/far10.asm
+        pop hl                  ; x_flg10's xfg_re does (budget's and robo_sprites' returns dropped: x_bud is
+        xor a                   ; reached only from robo_sprites' call budget, through bud_core's jp; r_flh 0:
+        ld (r_flh),a            ; fl_give passes at once the second time)
+        call robo_frames_comp
+        jp rsm0
+
+; (THUG3, 2026-11-24) The thugs $09, $0F and $29 at 100 % take up to 4 sprites a line (tools/m27.py FREE_FULL), and
+; RoboCop's compositions take 4 a line but where his muzzle flash adds a 5th (tools/msxsprites.py: the flash's own
+; boxes). Where such a line meets 4 of the enemies' rows, the flash gives way, never a character's layer: NZ when
+; he shows the flash (r_flh) and a band of his with 5 rows or more (his rows of one band share one y and follow one
+; another in sat_buf: robo_rows) has a line that the enemies' rows (sat_buf after his; a parked row on no line)
+; bring to 9 or more. Z otherwise. bcnt's first 16 bytes are its scratch (x_bud clears its window's lines first).
+fl_give:
+        ld a,(r_flh)
+        or a
+        ret z
+        ld a,(n_en)
+        or a
+        ret z
+        ld a,(n_robo)
+        or a
+        ret z
+        ld b,a
+        ld ix,sat_buf
+flg1:                           ; a run of his rows on one y: C rows
+        ld a,(ix+0)
+        ld c,0
+flg2:
+        inc c
+        inc ix
+        inc ix
+        inc ix
+        inc ix
+        dec b
+        jr z,flg3
+        cp (ix+0)
+        jr z,flg2
+flg3:
+        call cp_hide            ; (hidden: on no line)
+        jr z,flg4
+        ld e,a
+        ld a,c
+        cp 5
+        ld a,e
+        jr c,flg4
+        call fl_line
+        ret nz
+flg4:
+        ld a,b
+        or a
+        jr nz,flg1
+        ret
+fl_line:                        ; A = a run's y, C = its rows: NZ when the enemies' rows bring one of its 16 lines
+        push bc                 ; to 9 or more with his (B kept)
+        ld c,a
+        ld de,bcnt              ; D[0-15]: each of the band's lines, the enemies' rows starting (+1) or
+        xor a                   ; ending (-1) there
+        ld b,16
+fll0:
+        ld (de),a
+        inc e
+        djnz fll0
+        ld a,(n_robo)
+        add a,a
+        add a,a
+        ld l,a
+        ld h,sat_buf/256        ; (a page) the enemies' rows
+        ld a,(n_en)
+        ld b,a
+fll1:
+        ld a,(hl)
+        call cp_hide
+        jr z,fll3
+        sub c                   ; its y less the band's: lines d to d + 15 of the band's 0-15
+        cp 16
+        jr c,fll2
+        add a,15                ; d -15 to -1 (carry): lines 0 to d + 15
+        jr nc,fll3
+        inc a
+        ld e,a
+        ld a,(de)
+        dec a
+        ld (de),a
+        xor a
+fll2:
+        ld e,a
+        ld a,(de)
+        inc a
+        ld (de),a
+fll3:
+        inc l
+        inc l
+        inc l
+        inc l
+        djnz fll1
+        ld e,0
+        ld b,16
+        ld hl,0                 ; L the running count, H the most
+fll4:
+        ld a,(de)
+        add a,l
+        ld l,a
+        cp h
+        jr c,fll5
+        ld h,a
+fll5:
+        inc e
+        djnz fll4
+        pop bc
+        ld a,h
+        add a,c
+        sub 9                   ; NZ (A 1) from 9 on, Z (A 0) under it
+        sbc a,a
+        inc a
+        ret
+
 bw_find:                        ; b_w0, b_wn: the lines of every shot and bullet on the plane, and of both
         ld hl,0FFh              ; enemy slots' rows when they share lines (then NZ); b_wn 0: none. Lines
         ld (wl_lo),hl           ; relative to hide_y + 24 (R#23 - 16: a row on the plane has its first
@@ -262,7 +396,7 @@ bwf2:
 bwf_no:
         ld hl,0FFh
         ld (wl_lo),hl
-        xor a
+        call pu_win             ; (THUG5) A 2: his 5 a line (the punch) beside an enemy's rows (their lines in the window)
 bwf3:
         ld (wl_g),a
         ld hl,sh_tab            ; his shots' rows
@@ -302,6 +436,260 @@ bwf5:
 bwf6:
         xor a
         ld (b_wn),a
+        ret
+
+; (THUG5, 2026-11-25, the user's (a)) RoboCop's punch torsos $15 and $17 (msx/robosprites.asm fr_torso: phases 0 and 2)
+; take 5 sprites on one band with no flash; the thugs at 100 % take up to 4 a line. Where the two meet on a line, the
+; enemy's band there shows its pair that gains least as its one-layer version (bud_chars, which otherwise runs only when
+; both enemy slots share lines). pu_win: with no flash shown (r_flh 0: fl_give has made its choice) and a run of 5 rows
+; or more of his on one y (his compositions with 5 a line and no flash: the punch torsos, and whole-body frames $24 and
+; $26 of SPR_BODY, thug5.md section 1; the picture's own rows, so a held composition is judged as shown), the enemies'
+; rows' lines go into the window and A = 2 (x_bud then skips bud_edge: no enemy gives way). Else A = 0. HL, DE, BC, IX
+; not kept.
+pu_win:
+        ld a,(n_en)
+        or a
+        ret z
+        ld a,(r_flh)
+        or a
+        jr nz,puw0
+        ld a,(n_robo)
+        or a
+        ret z
+        ld b,a
+        ld ix,sat_buf
+puw1:                           ; a run of his rows on one y: C rows
+        ld a,(ix+0)
+        ld c,0
+puw2:
+        inc c
+        inc ix
+        inc ix
+        inc ix
+        inc ix
+        dec b
+        jr z,puw3
+        cp (ix+0)
+        jr z,puw2
+puw3:
+        call cp_hide            ; (hidden: on no line)
+        jr z,puw4
+        ld a,c
+        cp 5
+        jr nc,puw5
+puw4:
+        ld a,b
+        or a
+        jr nz,puw1
+puw0:
+        xor a
+        ret
+puw5:
+        ld a,(n_robo)
+        add a,a
+        add a,a
+        ld l,a
+        ld h,sat_buf/256        ; (a page) the enemies' rows, after his
+        ld a,(n_en)
+        call wr_rows
+        ld a,2
+        ret
+
+; (THUG5b, 2026-11-25, the main thread's call on thug5.md's residual: the narrow (b)) Where (a) leaves a line at 9 (the
+; enemy's band has no pair left on it: $09's thrust frames 11/12 beside legs $13's punch), the VDP would leave out the
+; thug's last row there, a hole ("no sprite piece ever cut"). There, and only while it lasts, his pair whose 16 lines
+; hold that 9 and that gains least (his record's tail, tools/msxsprites.py: rank 0 first) shows its one-layer version:
+; the A's row takes the tail entry's pool (row_src: rs_upload's colour rows), the B's row is parked (off its lines'
+; counts, as bde_park), cut_mask's bit t says so (tools/checkframe.py draws the tail's a1 there) and x_pjc's pb_pat
+; writes the tail's pattern into the A's slot after rs_upload. A colour changes; no piece is cut. Up to 3 pairs, while
+; a row of his with a pair holds a line at 9. HL, DE, BC, IX not kept; b_at is its scratch (bud_chars' is done);
+; the 8000h bank as it was.
+pb_give:
+        ld a,(sh_8)             ; (the 8000h bank given back: bud32's cuts and en_upload read the enemies' records
+        push af                 ; there after it)
+        ld b,3
+pbg1:
+        push bc
+        call pb_one
+        pop bc
+        jr z,pbg2
+        djnz pbg1
+pbg2:
+        pop af
+        jp map8
+pb_one:                         ; Z: no pair of his cut; NZ: one cut
+        ld a,(n_robo)
+        or a
+        ret z
+        ld a,(r_comp)
+        call rec_of             ; his record at 8000h (rec_tail's window): HL -> m, B = n
+        ld a,(hl)
+        or a
+        ret z                   ; no pair of his
+        inc hl
+        ld (b_at),hl            ; -> his main entries
+        call pb_rtail           ; (THUG5c) rec_tail: his tail, after them
+        ld c,0FFh               ; the least rank so far
+        ld hl,0
+        push hl                 ; the best A row (0: none)
+        ld ix,sat_buf
+        ld a,(n_robo)
+        ld b,a
+pbo1:
+        ld a,(ix+0)
+        call cp_hide
+        jr z,pbo2
+        inc a                   ; its first line (br_rows')
+        push bc
+        call band_max           ; A: the most on its 16 lines (0: under 9 on each)
+        pop bc
+        cp 9
+        jr c,pbo2
+        call pb_ent             ; A = its entry's info
+        bit 7,a
+        jr z,pbo2               ; not a pair's A
+        call pb_tail            ; HL -> its tail entry, A = t
+        push hl
+        call pb_isc
+        pop hl
+        jr nz,pbo2              ; its pair already cut
+        ld de,4
+        add hl,de
+        ld a,(hl)               ; its rank
+        cp c
+        jr nc,pbo2
+        ld c,a
+        pop hl
+        push ix
+pbo2:
+        ld de,4
+        add ix,de
+        djnz pbo1
+        pop hl
+        ld a,h
+        or l
+        ret z                   ; none
+        push hl
+        pop ix                  ; IX -> the A's row
+        call pb_ent
+        call pb_tail            ; HL -> the tail entry t, A = t
+        push hl
+        ld hl,1                 ; cut_mask's bit t
+        or a
+        jr z,pbc2
+pbc1:
+        add hl,hl
+        dec a
+        jr nz,pbc1
+pbc2:
+        ld de,(cut_mask)
+        ld a,h
+        or d
+        ld h,a
+        ld a,l
+        or e
+        ld l,a
+        ld (cut_mask),hl
+        pop hl                  ; the tail entry's pool (bank, offset) into the A's row_src row
+        push ix
+        pop de                  ; (sat_buf a page: E the row's offset, row_src's row the same)
+        ld a,e
+        ld de,row_src
+        add a,e
+        ld e,a
+        jr nc,pbc3
+        inc d
+pbc3:
+        ldi
+        ldi
+        ldi
+        ld a,(ix+2)             ; the B: the row of the slot after the A's
+        add a,4
+        ld c,a
+        ld ix,sat_buf
+        ld a,(n_robo)
+        ld b,a
+pbc4:
+        ld a,(ix+2)
+        cp c
+        jr z,pbc5
+        ld de,4
+        add ix,de
+        djnz pbc4
+        jr pbc6
+pbc5:
+        ld a,(ix+0)
+        call cp_hide
+        jr z,pbc6
+        inc a                   ; parked: off its 16 lines' counts
+        ld c,0FFh
+        call add_iv
+        ld a,(hide_y)
+        ld (ix+0),a
+pbc6:
+        or 1                    ; NZ: one cut
+        ret
+pb_ent:                         ; IX -> a row of his (the record at 8000h, b_at -> its main entries): A = the info of
+        ld a,(ix+2)             ; its slot's entry (6 bytes: dy, dx, pool bank and offset, info)
+        rrca
+        rrca
+        and 3Fh
+        ld l,a
+        ld h,0
+        ld e,l
+        ld d,h
+        add hl,hl
+        add hl,de
+        add hl,hl
+        ld de,(b_at)
+        add hl,de
+        ld de,5
+        add hl,de
+        ld a,(hl)
+        ret
+pb_isc:                         ; A = t: NZ when cut_mask's bit t is set (BC kept)
+        push bc
+        ld b,a
+        inc b
+        ld hl,(cut_mask)
+pbi1:
+        srl h
+        rr l
+        djnz pbi1
+        sbc a,a
+        pop bc
+        or a
+        ret
+pb_tail:                        ; A = a pair's A's info (80h + t): HL -> the tail entry t (5 bytes: pool bank and
+        and 3Fh                 ; offset, band, rank), A = t
+        push af
+        ld l,a
+        ld h,0
+        ld e,l
+        ld d,h
+        add hl,hl
+        add hl,hl
+        add hl,de
+        ld de,(rec_tail)
+        add hl,de
+        pop af
+        ret
+pb_rtail:                       ; (THUG5c) HL -> his main entries, B = n: rec_tail = HL + 6n, his record's tail
+        push bc                 ; (tools/msxsprites.py FORMAT: db n, m; the n main entries, 6 bytes each; then the
+        push hl                 ; m tail entries, 5 bytes each). Nothing else writes rec_tail: left at 0, pb_tail
+        ld l,b                  ; read "the tail" from 000Fh on, in the BIOS, and the A's slot showed stray bytes
+        ld h,0                  ; and colours (THUG5b's failing pictures). HL, BC kept; DE spent
+        ld e,l
+        ld d,h
+        add hl,hl
+        add hl,de
+        add hl,hl
+        pop de
+        push de
+        add hl,de
+        ld (rec_tail),hl
+        pop hl
+        pop bc
         ret
 
 wr_rows:                        ; HL -> rows (4 bytes, y first), A = their count: their lines into the window
@@ -830,6 +1218,10 @@ pst1:
         ret
 
 x_pjc:                          ; E = the set: the projectiles' colour rows at their places, tier 1's from
+        ld hl,(cut_mask)        ; (THUG5b: first his cut pairs' patterns, pb_pat)
+        ld a,h
+        or l
+        call nz,pb_pat
         ld a,(n_s1)             ; sh_place, tier 2's from p2_place (each its shots', then its bullets'; the
         ld hl,n_b1              ; bullets' EC bit on every line); a tier with no row passed by
         add a,(hl)
@@ -1336,3 +1728,81 @@ bb_sl:                          ; the bombs' slots, in msx/far27.asm dbm_sl's or
 bb_col:                         ; the ball's colour rows (pose 0 A, B, pose 1 A, B)
         include "bomb5_col.inc"
         endif
+
+pb_pat:                         ; (THUG5b) E = the set: each pair of his that cut_mask names (pb_give), its tail entry's
+        push de                 ; pattern into its A's slot of that set, after rs_upload wrote the A's. The set's
+        ld d,0                  ; patterns are then keyed to no composition (set_comp FFh): rs_upload writes them all
+        ld hl,set_comp          ; again the next time it fills that set (the tick after the conflict shows the A's)
+        add hl,de
+        ld (hl),0FFh
+        ld hl,03000h            ; the set's pattern table, 1F000h or 1E000h (rs_upload's): its low 14 bits in b_at
+        ld a,e
+        or a
+        jr z,ppa0
+        ld hl,02000h
+ppa0:
+        ld (b_at),hl
+        ld a,(sh_8)             ; (the 8000h bank, given back at the end)
+        push af
+        ld a,(r_comp)
+        call rec_of             ; HL -> m, B = n
+        inc hl
+        call pb_rtail           ; (THUG5c) rec_tail: his tail
+        ld c,0                  ; the entry's slot x 4
+ppa1:
+        push bc
+        push hl
+        ld de,5
+        add hl,de
+        ld a,(hl)               ; its info
+        bit 7,a
+        jr z,ppa3
+        and 3Fh
+        ld b,a
+        inc b
+        ld hl,(cut_mask)
+ppa2:
+        srl h
+        rr l
+        djnz ppa2               ; carry: bit t
+        jr nc,ppa3
+        call pb_tail            ; HL -> the tail entry (the record at 8000h)
+        push hl
+        ld l,c                  ; the slot's address: the table + 8 x (slot x 4)
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld de,(b_at)
+        add hl,de
+        ld a,7
+        call vram_ati
+        pop hl
+        ld a,(hl)               ; its pool entry (bank, offset: the first 32 bytes, the pattern), all three bytes
+        inc hl                  ; read before the pool's bank is mapped at 8000h over the record (THUG5c: the
+        ld e,(hl)               ; offset was read from the pool's bank, so 32 stray bytes went into the A's slot)
+        inc hl
+        ld d,(hl)
+        add a,SPR_BANK
+        call map8
+        ld a,d
+        add a,080h
+        ld h,a
+        ld l,e
+        ld c,VDP_DATA
+        call outi32
+        ld a,(r_comp)           ; his record at 8000h again
+        call rec_of
+ppa3:
+        pop hl
+        pop bc
+        ld de,6
+        add hl,de
+        ld a,c
+        add a,4
+        ld c,a
+        djnz ppa1
+        pop af
+        call map8
+        pop de
+        ret
