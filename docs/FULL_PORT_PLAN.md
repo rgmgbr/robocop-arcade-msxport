@@ -8827,3 +8827,16 @@ THUG5 (build/archive/m2/look/BRIEF_thug5.md) runs after M6b2. It takes the three
   - B2 (RJ_AMX down to at most 2);
   - the checks at cap 1 on three machines, m6check;
   - then merge m6s2.
+
+### M6S2d: B0 on vertical maps; the gate reads the robots' moved RAM (2026-11-25, m6s2 at 8781af4)
+- **B0 (V, b148170):** the fix acts only for st_map >= 6.
+- **The gate gap (V, 8781af4):** map 5's m6check failure at tick 2 (PMS+2) came from the gate itself. M6b2b moved the
+  robots' RAM, and the gate read no far23 labels. Main's copy is now masked, and the blocks are compared by offset (the
+  negative control fails as it should). Map 5 now parts only at known gates.
+- **The HB-F1XDJ's top class (V):** a 28 x 32 patch of colour 0 beside a robot in its doorway, from tick 579. Page 0's
+  lines 207-238 change with no VDP command aimed there through port 9Bh, so the writer was not named. Port 98h was not
+  logged.
+- B2 was not built, and the checks did not run. RJ_AMX is still 11.
+- **Spend:** about 3.1 W (128 calls). Map 6's robots have now taken about 30 W.
+- The week stands at 190 W, about 21 % of the user's meter, at Wed 18:00.
+- **Next, M6S2e:** the patch's writer with port 98h logged; B2; the checks at cap 1; then the merge.
