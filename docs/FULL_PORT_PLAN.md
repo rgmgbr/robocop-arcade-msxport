@@ -8527,3 +8527,22 @@ THUG5 (build/archive/m2/look/BRIEF_thug5.md) runs after M6b2. It takes the three
   hand-over of ed_job's channel at the cage job's end. That is M6b2b.
 - **Spend:** about 1.9 W (77 calls).
 - **Next:** THUG5 (the thugs at 100 % in the product), then M6b2b.
+
+### THUG5: the user's punch rule in the engine (2026-11-25, branch thug2 at ac0698f, THUG100 still 0)
+- **(a) for $09 (V):** it acts on 636 of 836 same-ground punch pairs. 8 still hold 9 on a line: the punch torsos with
+  legs $13 beside the saw's thrust frames 11/12, whose boxes there are already one layer. More losses come while $09
+  leaps (frames 11-14 and 18).
+- **(c) for $0F and $29 (V):** 0 layers lost on the same ground and at offsets -60..60.
+- **The type lab (V):** $09 is exact on the Expert (65/65), the HB-F1XDJ (64/64) and the turbo R (68/68), with sprlines
+  PASS. $0F and $29 were not reached (map locks).
+- **Pace:** -3.2 % on the Expert beside $09. ramlint shows 7 new overlaps after the merge (FF_* on map 7's live
+  MAPRAM).
+- **Previews** were sent to the user: build/msx/ROBOCOP_ARCADE_thug_{09,0f,29}_100pct_preview.png.
+  - By dE76, 100 % is nearer the arcade than 75 % (for $09, 18.4 against 19.6).
+  - But $09's back turns dark maroon, and the arcade's orange shows as orange on 29 % instead of 65 %.
+  - The user may object; until then it stands.
+- **The main thread's call on the residual:** a hole is never allowed, so on those lines alone RoboCop's 5th sprite gives
+  way (one layer: a narrow (b)). It changes a colour and never cuts a piece.
+- **Spend:** about 2.5 W (89 calls).
+- **Next, THUG5b:** ramlint's 7, the residual, the type lab for $0F and $29, THUG100 on with the full gate and m6check's
+  new references.
