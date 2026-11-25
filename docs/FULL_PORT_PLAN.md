@@ -8186,6 +8186,6 @@ The report is build/archive/m2/f10/bm3f.md. No code changed. RBV stays 0.
   p_m2 at 53.2 s exact; fresh boots pass. Gate: frames 92/92; rows 15-17 (speed, holds, stops) fail as main's do
   (holds 77 → 67, stops 942 → 972).
 - **Cost:** fixed code +1 B, FAR10 +5, FAR4 +208, FAR5 +7, no RAM. No VDP time added in the runs.
-- **Spend:** THUG4p and FIX23 together about the W printed by spend.py in the main thread's log (see the next entry).
+- **Spend:** THUG4p and FIX23 together about 4 W (132 calls).
 - **Next, BM3h:** force fault 2's case; the map 5 run past 97 s; RBV 1 with every check; ramlint's three items.
 
