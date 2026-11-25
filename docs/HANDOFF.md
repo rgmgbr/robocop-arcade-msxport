@@ -161,8 +161,7 @@ for one meter reading a day to recalibrate.
      - FIX24-FIX24c: his shot's VDP box can show empty for a frame when another command writes over it
        (engine-wide, rare). The exact fix costs 12-13 % of map 1's pace on the Expert, so it is **deferred to the
        speed stage** (bundle build/archive/m2/f11/fix24b.bundle). ramlint's three old items are closed.
-     - M6b2: the VDP budget measured (one robot at a time), the sets are map 5's. **M6b2b** builds them, after
-       THUG5.
+     - M6b2: the VDP budget measured (one robot at a time), the sets are map 5's. **M6b2b** (running) builds them.
      - M6b2: the dome robots ($1C) on map 6, with the VDP measured first.
      - Then the cages' redesign, with a measured design step first. Then M6c (the robots' fight) and M6d (the
        audit, a test build).
@@ -178,8 +177,8 @@ for one meter reading a day to recalibrate.
      - The laser's colour on map 6: A (the palette as it is).
    - FIX25 merged (7686313): map 4's arrest hung since RBV 1 (E2FDh was both RJ_CH and ar_joy). It is fixed, and
      ramlint now sees fixed addresses and every-map code. test128 (RBV 0) was clean.
-   - THUG5-THUG5e (branch thug2) brought the user's rules into the engine and made the labs exact. **THUG5f**
-     (running) switches THUG100 on. It brings the rules into the engine, the
+   - **The thugs are at 100 % in the product** (THUG5-THUG5f, merged 73faa10, THUG100 1), with the user's punch rule.
+     The pace costs on MSX2/2+ (up to -10 % on map 1, -15 % on map 3) are the speed stage's. It brings the rules into the engine, the
      type lab, THUG100 1 in the product, the full gate and m6check's new references.
    - The TIME word: the user asked what the matter was. It was explained: in the arcade TIME is at the top and the bar
      at the bottom; our strip has both, so from max 56 the word gives way and the digits stay. Kept as UX1b built it.

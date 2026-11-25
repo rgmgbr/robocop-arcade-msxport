@@ -8641,3 +8641,20 @@ THUG5 (build/archive/m2/look/BRIEF_thug5.md) runs after M6b2. It takes the three
   - the arrest's sprites, 0 against 1, in the real flow;
   - the gate against main's own run;
   - THUG100 on, with m6check's new references.
+
+### THUG5f: the thugs at 100 % in the product (2026-11-25, merged 73faa10, THUG100 1)
+- **The arrest's sprites (V, the real flow, FIX25's driver):** THUG100 0 and 1 both PASS on the Expert, the HB-F1XDJ and
+  the turbo R: 0 visible losses, at most 7 and 8 a line, gaps of 0.16 s or less.
+- **The gate against main's own run (V):**
+  - main 19 PASS / 3 FAIL, THUG100 18 / 4;
+  - speed, holds and stops come from the pace or from the scripted walks' courses (I);
+  - the cheat chain's `_m6` row fails on main too (a harness fault, FIX25).
+- **Fresh boots** exact: Expert and C-BIOS MSX2+, 13/13 each. **m6check PASS** (28 checks, 4 accepted partings).
+  build/m6ref now holds THUG100 1's ROMs.
+- **The pace costs, for the speed stage:**
+  - Expert: map 1 -10.2 %, map 2 -3.1 %;
+  - MSX2+: map 3 -15.6 % and -13.4 %;
+  - turbo R: -1.4 % at most.
+- **Spend:** about 2.0 W (82 calls). The thugs' whole run (THUG1-THUG5f) is done.
+- **Next, M6b2b:** map 6's 16 dome robots built, under M6_ON. It is one step of about 130 calls, so that it finishes
+  whole.
