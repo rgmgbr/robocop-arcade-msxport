@@ -8462,3 +8462,15 @@ The report is build/archive/m2/f10/bm3f.md. No code changed. RBV stays 0.
     checkframe rule.
   - ramlint's three old items (ldtab, map 4's FC_HD, map 7's ed25) go to the same step and the same gate.
 - **Spend:** about 1.4 W (57 calls).
+
+### FIX24: his shot's box shown empty for a frame (2026-11-25, no commit)
+- **Shown (V, beam probe):** M6b4c's pv_due 89h was x_pv_fix's repair, not D's picture job. The repair follows another
+  object's command written over his shot's box, and waits for the page build's bands (4-15 ms). At cr_tk 59 a shown
+  frame lacked his shot.
+  - This is an engine fault on every map with item D, so no checkframe rule.
+- **The fix (designed):** vdp_cmd_go clips a recorded write around each D box, and x_pv_fix composes the box in the
+  scratch and copies it in one HMMM. The page then goes from one composite to the next in one copy.
+- **ramlint's three old items (V):** none is live together, or the pair is one object by design (ed25 on ED-209). No
+  change.
+- **Spend:** about 2.0 W (72 calls).
+- **Next, FIX24b:** build it, prove it with the beam probe, run the full gate, then `m6check ref` on the new main ROMs.
