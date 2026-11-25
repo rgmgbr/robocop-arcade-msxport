@@ -18,3 +18,10 @@
 @PAL_RAM-416..PAL_RAM-1?st_map=3
 @PAL_RAM-416..PAL_RAM-1?st_map=4
 @PAL_RAM-416..PAL_RAM-1?st_map=5
+# - (M6S2d) Map 5's dome robots: M6_ON 1 (M6b2b) keeps their RAM at RBM_AT (RB_BLK, RB_ON, RB_TK, then RJR) and RBM_B
+#   (RJB), inside C760h-C8FFh, where main keeps it at LF_RAM to LF_RAM + 97 (RB_BLK to RB_TK, RJB: map 5 has no lift)
+#   and MAPRAM + 73-127 (RJR). trram names main's bytes there by the fixed code's labels (PMS+2 is RB_TK: the gate
+#   reads no far23 labels), so main's copies are masked on map 5 and m6check compares the blocks RB_BLK to RB_TK by
+#   offset ("Map 5's dome robots by block"); RJR and RJB are the drawer's records (the picture's pace).
+@LF_RAM..LF_RAM+97?st_map=5
+@MAPRAM+73..MAPRAM+127?st_map=5

@@ -288,6 +288,7 @@ def verdict(a):
     rows.append(free_rows(groms, out, trace))
     for l in ("e", "x"):
         rows.append(fighters_row(groms, out, trace, l, os.path.join(work, "trram_%s5.txt" % l)))
+        rows.append(robots_row(groms, out, trace, l, os.path.join(work, "trram_%s5.txt" % l)))
     for name in INFO:
         v, d = got.get(name, ("NOT RUN", ""))
         rows.append([name, "INFO", "%s (its positive control is the gate list's): %s" % (v, d[:120])])
@@ -360,6 +361,42 @@ def labmain(base):
         if m:
             d[m.group(1)] = int(m.group(2), 16)
     return d
+
+
+def robots_row(groms, out, trace, l, tlog):
+    """(M6S2d) map 5's dome robots by block, since mask_m6.txt masks main's copy (M6b2b moved them to RBM_AT under
+    M6_ON 1): main's RB_BLK to RB_TK (msx/far23.asm: the blocks, en_on, the ticks) against the m6 build's, byte for
+    byte by offset, at every tick trram compared (to its parting)"""
+    name = "Map 5's dome robots by block, %s_n5 against %s_r5" % (l, l)
+    try:
+        la, lb = (labmain(os.path.join(groms, g) + ".far23") for g in ("game_base", "game_m6"))
+        (ia, ra, da), (ib, rb, db) = rammap(out, trace, l + "_r5"), rammap(out, trace, l + "_n5")
+    except (OSError, ValueError) as e:
+        return [name, "FAIL", "no trace or labels: %s" % e]
+    k = la["RB_TK"] - la["RB_BLK"] + 1
+    if k != lb["RB_TK"] - lb["RB_BLK"] + 1 or k <= 0:
+        return [name, "FAIL", "the blocks differ in size: %d against %d" % (k, lb["RB_TK"] - lb["RB_BLK"] + 1)]
+    oa = [ia.get(la["RB_BLK"] + j) for j in range(k)]
+    ob = [ib.get(lb["RB_BLK"] + j) for j in range(k)]
+    if None in oa or None in ob:
+        return [name, "FAIL", "the blocks are not all traced (main %d, m6 %d of %d bytes)" % (
+            k - oa.count(None), k - ob.count(None), k)]
+    m = re.search(r"at tick (\d+) they part", open(tlog, errors="replace").read()) if os.path.isfile(tlog) else None
+    n = min(len(da) // ra, len(db) // rb, int(m.group(1)) - 1 if m else 1 << 30)
+    on = la["RB_ON"] - la["RB_BLK"]
+    live = bad = 0
+    first = ""
+    for t in range(n):
+        a = bytes(da[t * ra + o] for o in oa)
+        b = bytes(db[t * rb + o] for o in ob)
+        live += any(a[on:on + 2])
+        if a != b:
+            bad += 1
+            j = next(j for j in range(k) if a[j] != b[j])
+            first = first or "; first at tick %d, byte RB_BLK+%d: main %02x, m6 %02x" % (t + 1, j, a[j], b[j])
+    return [name, "PASS" if not bad and n > 0 else "FAIL",
+            "ticks 1-%d%s: %d bytes a tick (RB_BLK to RB_TK), %d ticks with a robot on, %d ticks differ%s" % (
+                n, " (trram's parting)" if m else "", k, live, bad, first)]
 
 
 def fighters_row(groms, out, trace, l, tlog):
