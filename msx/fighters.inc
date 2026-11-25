@@ -130,6 +130,14 @@ ffw_mx:
         ld a,(hl)
         cp 01Fh
         jr z,ffw_n1
+        if M6_ON
+        cp 018h                 ; (M6b4b) the laser: its 7 cells, every one walked (its state 1 shows the top cell
+        ld d,7                  ; alone, the walk's places below the larger state would miss it)
+        jr nz,ffw_n5
+        ld e,d
+        jr ffw_n1
+ffw_n5:
+        endif
         ld d,5
 ffw_n1:
         ld a,d
@@ -141,6 +149,11 @@ ffw_pl:
         xor a
         ld (sd_k1s),a           ; (j)
 ffw_j:
+        if M6_ON
+        push af
+        call ff_q               ; (M6b4b) FF_Q: cell A's place j for ffj_tile
+        pop af
+        endif
         add a,a
         add a,a
         ld e,a
@@ -333,21 +346,34 @@ fwn1:
         inc l
         jr z,fwn1
         ld (sd_tbc),bc
-        ld e,d
-        ld hl,(FF_REC)
-        ld bc,FR_LEN
+        ld hl,(FF_REC)          ; (M6b4b) each record's cells packed in ff_ctab, 4 bytes a cell (the turret 1, the
+        ld bc,(sd_thl)          ; spike 5, the laser 7: tools/mkrom.py ff_table): sd_thl steps by each one's type
 fwn2:
-        add hl,bc
+        ld a,(hl)
+        ld e,4
+        cp 01Fh
+        jr z,fwn3
+        ld e,20
+        cp 018h
+        jr nz,fwn3
+        ld e,28
+fwn3:
+        ld a,c
+        add a,e
+        ld c,a
+        jr nc,fwn4
+        inc b
+fwn4:
+        ld a,l
+        add a,FR_LEN
+        ld l,a
+        jr nc,fwn5
+        inc h
+fwn5:
         dec d
         jr nz,fwn2
         ld (FF_REC),hl
-        ld hl,(sd_thl)
-        ld bc,FF_CSTEP
-fwn3:
-        add hl,bc
-        dec e
-        jr nz,fwn3
-        ld (sd_thl),hl
+        ld (sd_thl),bc
         ld bc,(sd_tbc)
         jp ffw_f
 fwn_end:
@@ -658,7 +684,11 @@ fcg_w:
 ffj_tile:                       ; A = a state s, HL -> place j's words (sd_k1s j): BC = its tile, s <= j the map's own,
         push hl                 ; else the run's first + s - j - 1 (x_ff_hook's rule; A spent, DE, HL kept)
         ld b,a
+        if M6_ON
+        ld a,(FF_Q)             ; (M6b4b) the cell's place by its type (ff_q)
+        else
         ld a,(sd_k1s)
+        endif
         ld c,a
         ld a,b
         sub c
@@ -681,6 +711,30 @@ fjt_own:
         ld b,(hl)
         pop hl
         ret
+        if M6_ON
+ff_q:                           ; (M6b4b) A = a cell p of the fighter at FF_REC (0 its lowest): FF_Q its place j
+        push hl                 ; (tools/levelprops.py fighter_place): the laser's top cell (p 6) 0, its six below 1;
+        ld hl,(FF_REC)          ; the turret's and the spike's p (A spent; BC, DE, HL kept)
+        ld l,(hl)
+        cp 6
+        ld h,a
+        ld a,l
+        jr z,fq6
+        cp 018h
+        ld a,h
+        jr nz,fq_x
+        ld a,1
+        jr fq_x
+fq6:
+        cp 018h
+        ld a,h
+        jr nz,fq_x
+        xor a
+fq_x:
+        ld (FF_Q),a
+        pop hl
+        ret
+        endif
 
 ff_map:                         ; HL -> the map's table (count, records), Z: none (A, DE spent)
         ld a,(st_map)
@@ -936,6 +990,11 @@ fsw_go:
         call ff_turret
         jr fsw_x
 fsw_s:
+        cp 018h                 ; (M6b4b) the ceiling laser
+        jr nz,fsw_k
+        call ff_laser
+        jr fsw_x
+fsw_k:
         call ff_spike
 fsw_x:
         bit 3,(ix+FS_F)         ; (killed this tick)
@@ -1349,6 +1408,17 @@ fme1:                           ; on a spike's column held the job 3.2 s on the 
         ld a,(hl)
         cp 01Fh
         jr z,fme2
+        if M6_ON
+        cp 018h                 ; (M6b4b) the laser: its 7 cells, all of them once a state changes (as the walk)
+        ld c,7
+        jr nz,fme5
+        inc b
+        dec b
+        jr z,fme2
+        ld b,c
+        jr fme2
+fme5:
+        endif
         ld c,5
 fme2:
         ld a,b
@@ -1858,6 +1928,157 @@ sp_wait:                        ; spike_times ($8E86) step 0 by variant 1-3 (the
 sp_frames:                      ; spike_frames ($8ED2) by step 0-9
         db 0,1,2,3,4,5,4,3,2,1
 
+        if M6_ON
+; --- (M6b4b) the ceiling laser (obj_18 $8EDC, REA; docs/ARCADE_ANALYSIS.md, docs/dossiers/F11_map6.md 4), map 6's six
+; as fixed-fighter cells (seven a laser: its top cell place 0, the six below place 1; tools/levelprops.py
+; fighter_place). Its first tick +$29 1, +$27 1, frame 1: the emitter alone, a target that does not touch. Then frozen
+; outside obj_in_view ($935E: camera x - 16 < x <= camera x + 272, camera y - 16 < y <= camera y + 272); +$1C counts
+; down, at 0 the next of 13 steps: leaving step 0, sound $27 and the beam (laser_frames $8FF6: frames 2 3 4 5 three
+; times, 2 ticks each, +$27 3: the beam touches, his loss 10, touch_loss $599C), then step 0, the emitter alone for
+; laser_times[variant][0] + 1 ticks ($8F98: 60, 90, 30). On the first tick in view after the set-up +$1C is 0: the
+; beam at once. Cycles of 85, 115 and 55 ticks. Armoured (armour_table $4B74: weapon 3 and his punch only), energy 1
+; (class 0), 500 points; the hit box the emitter's (0, -104, 8, 8), the touch box the beam's (0, -48, 8, 48).
+; FS_F bit 0: set up; FS_C the step (0 the emitter, 1-12 the beam); FS_T the step's ticks left (+$1C).
+ff_laser:
+        bit 0,(ix+FS_F)
+        jr nz,fla_run
+        set 0,(ix+FS_F)         ; the set-up (its first tick): frame 1, +$1C 0, step 0
+        ld (ix+FS_FR),1
+        ld (ix+FS_T),0
+        ld (ix+FS_C),0
+        ld hl,FF_DIRTY          ; (PACE2: as ftu_aim)
+        ld (hl),h
+        jr fla_box
+fla_run:
+        call ff_xy              ; obj_in_view
+        push de
+        ld de,(cam_x)
+        or a
+        sbc hl,de
+        dec h                   ; x less the arcade's camera x (cam_x + 256)
+        ld de,16
+        add hl,de
+        dec hl                  ; x - cam_x + 15 in 0 .. 287
+        ld de,288
+        or a
+        sbc hl,de
+        pop hl
+        ret nc
+        ld de,(cam_y)
+        or a
+        sbc hl,de
+        ld de,15
+        add hl,de               ; y - cam_y + 15 in 0 .. 287
+        ld de,288
+        or a
+        sbc hl,de
+        ret nc
+        ld a,(ix+FS_T)
+        or a
+        jr z,fla_step
+        dec (ix+FS_T)
+        jr fla_box
+fla_step:
+        ld a,(ix+FS_C)          ; the next step (0-12)
+        inc a
+        cp 13
+        jr c,fla1
+        xor a
+fla1:
+        ld (ix+FS_C),a
+        or a
+        jr nz,fla_b
+        call ff_rec             ; step 0: frame 1 for the variant's wait
+        inc hl
+        ld e,(hl)
+        ld d,0
+        ld hl,la_wait-1
+        add hl,de
+        ld c,(hl)
+        ld b,1
+        jr fla_set
+fla_b:
+        ld c,a                  ; steps 1-12: frames 2 3 4 5, 2 ticks each
+        dec a
+        and 3
+        add a,2
+        ld b,a
+        dec c
+        ld c,1
+        jr nz,fla_set
+        push bc                 ; (step 1: sound $27)
+        ld a,027h
+        call sfx
+        pop bc
+fla_set:
+        ld (ix+FS_FR),b
+        ld (ix+FS_T),c
+        ld hl,FF_DIRTY
+        ld (hl),h
+fla_box:
+        call ff_xy              ; the hit box: the emitter's (0, -104, 8, 8)
+        ld bc,-104
+        ex de,hl
+        add hl,bc
+        ex de,hl
+        ld bc,8*256+8
+        call ff_box
+        call ff_near            ; (PACE2: as ftu_hit)
+        jr nc,flb_f
+        call ff_shots           ; armoured (the spike's rule): weapon 3's shots alone damage it; 0 and 1's spent ($1D)
+        jr z,flb1
+        cp 12
+        jr nz,flb0
+        call ff_dmg
+        bit 3,(ix+FS_F)
+        ret nz
+        jr flb1
+flb0:
+        dec a
+        ld a,01Dh
+        call z,sfx
+flb1:
+        call ff_punch
+        jr z,flb2
+        ld a,4
+        call ff_dmg
+        bit 3,(ix+FS_F)
+        ret nz
+        jr flb2
+flb_f:
+        call ff_unp
+flb2:                           ; the beam's touch (frames 2-5): the spike's rule (obj_step5; 24 ticks between touches),
+        ld a,(ix+FS_FR)         ; its box (0, -48, 8, 48)
+        cp 2
+        ret c
+        ld a,(FF_COOL)
+        or a
+        ret nz
+        ld a,(r_seq)
+        and 3
+        ret nz
+        ld a,(r_state)
+        cp 4
+        ret z
+        cp 6
+        ret z
+        call ff_xy
+        ld bc,-48
+        ex de,hl
+        add hl,bc
+        ex de,hl
+        ld bc,8*256+48
+        call ff_box
+        call robo_body
+        call box_hit
+        ret z
+        ld a,24
+        ld (FF_COOL),a
+        ld a,10*DAMAGE_X        ; ($599C: 10)
+        jp robo_loss
+la_wait:                        ; laser_times ($8F98) step 0 by variant 1-3 (the step's +$1C: its ticks less 1)
+        db 60,90,30
+        endif
 ; --- hits
 ff_box:                         ; HL = x, DE = y, B, C = half w, h: bx_b
         ld (bx_b),hl
@@ -2002,6 +2223,11 @@ fdm1:
         cp 01Fh
         jr z,fdm2
         ld de,1000h
+        if M6_ON
+        cp 018h                 ; (M6b4b) the laser: 500 (points_table $1E1A)
+        jr nz,fdm2
+        ld de,0500h
+        endif
 fdm2:
         push bc
         call score_de
@@ -2013,6 +2239,11 @@ fdm2:
         ld c,8
         cp 01Fh
         jr z,fdm3
+        if M6_ON
+        cp 018h                 ; (M6b4b) the laser: its box's centre, y - 104
+        ld c,104
+        jr z,fdm3
+        endif
         ld a,b
         add a,a
         add a,a

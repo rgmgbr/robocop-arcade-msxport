@@ -101,10 +101,19 @@ ANIM_STAGES = (4, 5)        # the maps whose $1B records are solids of kind 3 (m
                             # and lamps, F10a)
 TURRET = 0x1F               # (F10b) the fixed fighters, one solid of kind 5 for all of a map's (msx/far23.asm): the
 SPIKE = 0x17                # wall turret (obj_1f $12A36: frames 1-7, one 16 x 16 cell at (x - 7, y - 15)) and the
+LASER = 0x18                # (M6b4b) the ceiling laser (obj_18 $8EDC: frame 1 the emitter in its top cell, frames 2-5
+LASER_STAGES = (6,)         # the beam down its seven; map 6's six; map 7's when it is converted)
 FIGHTERS = (TURRET, SPIKE)  # floor spike (obj_17 $8DCE: frame f its column's top 16f lines with its lowest row on y,
 FIGHTER_STAGES = (5, 6, 7)  # (M6b3b: map 6's 40 in, their tables in FAR28 (msx/far28.asm) with M6_ON 1) five cells, the lowest at (x - 7, y - 15)); each cell's pictures: the map's own, then
-FIGHTER_FRAMES = {TURRET: 7, SPIKE: 5}  # a run, one a state above the cell's place in the column (msx/ramx.asm
-FIGHTER_CELLS = {TURRET: 1, SPIKE: 5}   # sd_hook: state s, place j: s <= j the map's tile, else run[s - j - 1])
+FIGHTER_FRAMES = {TURRET: 7, SPIKE: 5, LASER: 5}  # a run, one a state above the cell's place in the column (msx/ramx.asm
+FIGHTER_CELLS = {TURRET: 1, SPIKE: 5, LASER: 7}   # sd_hook: state s, place j: s <= j the map's tile, else run[s - j - 1])
+
+
+def fighter_place(t: int, p: int) -> int:
+    """(M6b4b) The place j (sd_hook's rule) of a fighter's cell p (0 its lowest): the turret's and the spike's their
+    position; the laser's top cell (p 6) 0 (frames 1-5: the emitter alone, then the beam), its six below 1 (frames
+    2-5). tools/mkrom.py and tools/checkframe.py keep the same rule (FF_PLACE)."""
+    return (0 if p == FIGHTER_CELLS[LASER] - 1 else 1) if t == LASER else p
 
 
 def scenery(prog: bytes, stage: int) -> list:
@@ -332,7 +341,7 @@ def fighter_records(prog: bytes, stage: int) -> list:
     if stage not in FIGHTER_STAGES:
         return []
     at = struct.unpack_from(">I", prog, SPAWN_TABLE + 4 * (stage - 1))[0]
-    return [r for r in records(prog, at) if r["type"] in FIGHTERS]
+    return [r for r in records(prog, at) if r["type"] in FIGHTERS or r["type"] == LASER and stage in LASER_STAGES]
 
 
 def fighter_cells(prog, cells, arc, stage) -> tuple:
@@ -357,13 +366,14 @@ def fighter_cells(prog, cells, arc, stage) -> tuple:
             if np.count_nonzero(probe[..., 3]) != np.count_nonzero(lay[..., 3]):
                 raise SystemExit(f"stage {stage}: fighter {i} (type {t:02x}) frame {f} outside its cells")
             frames.append(lay)
-        for j in range(nc):                         # place j: the cell nc - 1 - j rows from the column's top
-            band = slice(16 * (nc - 1 - j), 16 * (nc - j))
+        for p in range(nc):                         # cell p: nc - 1 - p rows from the column's top; its place j
+            band = slice(16 * (nc - 1 - p), 16 * (nc - p))      # (M6b4b: by type, fighter_place)
+            j = fighter_place(t, p)
             for f in range(1, j + 1):
                 if frames[f - 1][band, :, 3].any():
-                    raise SystemExit(f"stage {stage}: fighter {i} frame {f} in its cell {j} (the rule wants it empty)")
+                    raise SystemExit(f"stage {stage}: fighter {i} frame {f} in its cell {p} (place {j}: the rule wants it empty)")
             run = [frames[f - 1][band] for f in range(j + 1, nf + 1)]
-            out.append((c0, r0 - j, i, [np.zeros((16, 16, 4), np.uint8)] + run))
+            out.append((c0, r0 - p, i, [np.zeros((16, 16, 4), np.uint8)] + run))
     return ffl, out
 
 

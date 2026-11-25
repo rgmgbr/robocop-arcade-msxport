@@ -178,10 +178,12 @@ def solids_of(prefix: Path):
         return None
     objs, cells = [], []
     FF_ROWS.clear()
+    FF_TYPES.clear()
     for line in sfile.read_text().splitlines():
         f = line.split()
         if f[0] == "ff":                        # (F10b) a fixed fighter: its column's lowest row (y - 15)
             FF_ROWS.append((int(f[5]) - 15 - 256) // 16)
+            FF_TYPES.append(int(f[2]))
         elif f[0] == "obj":
             objs.append(tuple(int(v) for v in f[1:]))
         elif f[0] == "cell":
@@ -198,6 +200,7 @@ def rdb_b(prefix: str, lab: dict, name: str) -> int:
 
 
 FF_ROWS: list = []      # (F10b) solids_of's fixed fighters' lowest rows
+FF_TYPES: list = []     # (M6b4b) and their types: the laser's place by its cell (tools/levelprops.py fighter_place)
 FF_SH: list = []        # (F10b) their states on the pages (FF_SH in the dump's .ramc)
 
 
@@ -209,6 +212,8 @@ def solid_tile(objs, cell, states) -> int:
     c, r, k1, k2, ts = cell
     if k2 >= 64:                                # (F10b) a fixed fighter's cell (msx/scroll.asm sdh_ff's rule)
         st, j = FF_SH[k2 - 64], FF_ROWS[k2 - 64] - r
+        if FF_TYPES[k2 - 64] == 0x18:           # (M6b4b) the laser: its top cell place 0, the six below 1
+            j = 0 if j == 6 else 1
         return ts[0] if st <= j else ts[1] + st - j - 1
     if objs[k1][5] == 2:
         i = r - (objs[k1][2] - 55 - 256) // 16
