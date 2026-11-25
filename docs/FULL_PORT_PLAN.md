@@ -8593,3 +8593,51 @@ THUG5 (build/archive/m2/look/BRIEF_thug5.md) runs after M6b2. It takes the three
   - the gate against main's own run;
   - m6check from a clean worktree;
   - THUG100 on.
+
+### THUG5e: main's map 4 arrest hangs in the real flow (2026-11-25, stopped at step 1 by its rule)
+- **The hang (V, main's a1 da5dfa22, the real way):** maps 1-2 and the bonus cleared, the boss beaten, b4_life not
+  forced.
+  - Expert: 6.7 s a tick, then a hang for good in AR 5 or AR 6, in the talk box's vdp_wait.
+  - Turbo R: RoboCop never walks to $29.
+- **The cause (V):** E2FDh has two owners: RJ_CH (equ.inc:443, RD3b's robots' list channel) and ar_joy (ram.inc:641,
+  F7h4).
+  - rb_drain runs before every picture on every map, takes the arrest's 84h/88h as a list, and hands ed_job a bogus
+    job.
+  - It came with RBV 1 (BM3h). test128 was built with RBV 0 (f2f8991: its call is under `if RBV`), so the user's ROM is
+    clean.
+  - ramlint missed it: a verifier fault.
+- With THUG100 0, the arrest's sprlines on the hanging build: Expert FAIL (31 of 39 dumps, up to 14 a line), turbo R
+  PASS.
+- **Spend:** about 1.3 W (58 calls).
+- **Next, FIX25,** before the thugs:
+  - ramlint learns fixed-address names and every-map paths;
+  - the overlap is fixed;
+  - the arrest is checked on three machines, with its sprites;
+  - the full gate and m6check's new references.
+  Then THUG5e's steps 2-5.
+
+### FIX25: map 4's arrest hang fixed; ramlint sees fixed addresses and every-map code (2026-11-25, branch fix25 at 314fd87)
+- **ramlint, two new rules (V):**
+  - names fixed by `equ` to an absolute address are set against the VARS-relative ones;
+  - names that every-map code touches (rb_drain before every picture) are live on every map.
+  It now flags E2FDh on main (RJ_CH against ar_joy, map 4). It found 24 more pairs, none a real fault: 8 by design (the
+  van's block shared with the crane and boss 4, the CPU's two interrupt routines), 15 reached only behind a test of
+  their map, and 2 with wrong sizes.
+- **The fix (V):** RJ_CH moved to VARS+254, FAR's last free byte, and x_ed_feed takes only RB_JOB from it.
+- **The arrest, the real way (V):** AR 1-6 reach map 3 on the Expert, the HB-F1XDJ and the turbo R; the longest gap is
+  0.14 s, and RoboCop walks to $29. sprlines PASS on all three (at most 7 a line). THUG5e's FAIL came from the hang.
+- **Checks (V):**
+  - the gate gives 19 PASS and 3 FAIL: two are INT13's explained rows, the third a harness fault (report.py always
+    expects the `_m6` dumps; the 10 dumps made are exact);
+  - fresh boots fine;
+  - m6check's prep all PASS, and `ref` now holds fix25's ROMs (main's old copy in build/fix25/m6ref_main).
+- **Spend:** about 2.4 W (85 calls).
+- **The week's budget (the user's meter, Wed 12:35):** 17 % = 154 W since Tue 07:00, so 1 % ≈ 9 W. One agent fills the
+  week, and two would run out by Saturday, so one agent stays.
+- **Next, FIX25c:** m6check's lanes, then merge fix25. Then THUG5e's steps 2-5 (the thugs on).
+- **FIX25c (V):** m6check PASS on fix25 (29 checks, 3 partings at known gates). The records were remade on a1 cf6946b5
+  and kept in build/m6ref. fix25 merged (7686313). Spend about 0.3 W.
+- **Next, THUG5f:** THUG5e's steps 2-5:
+  - the arrest's sprites, 0 against 1, in the real flow;
+  - the gate against main's own run;
+  - THUG100 on, with m6check's new references.
