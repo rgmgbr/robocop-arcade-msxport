@@ -18,7 +18,6 @@ j_b6_init:   jp x_b6_init        ; boss6_spawn: both robots
 j_b6_tick:   jp x_b6_tick        ; their tick (A = those still there)
 j_b6_bar:    jp x_b6_bar         ; boss_pair_bar: A = the energy the ENEMY bar shows
         include "boss6.asm"
-        include "boss6_tab.inc" ; (tools/msxboss6.py: b6_t2c, b6_t2a, the load-time colour tables for M6c's pictures)
         if $ > 0B800h
         error "msx/far20.asm: code at B800h on (the MSX Pico+ rule)"
         endif

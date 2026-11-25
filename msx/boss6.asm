@@ -7,8 +7,8 @@
 ; then right first, 144 px each way, a stride every 9 ticks (FUN_B956), the gun every 64 ticks, no shell walking left.
 ; Places are 80 % of the arcade's about the feet, as every ED-209's (the user's rule, 2026-11-22).
 ;
-; Not here yet (M6c): the boss point (t02_map6 $980E), their pictures (map 1's blob ED and map 5's BS5 through
-; boss6_tab.inc's tables, tools/msxboss6.py), hits, touch, voices and the clear. Map 6's st_bbank stays 0.
+; Not here yet (M6c): the boss point (t02_map6 $980E), their pictures (their own sets, M6a5: the blobs B6C and B6A
+; with boss6_cells.inc's tables, tools/msxboss6.py), hits, touch, voices and the clear. Map 6's st_bbank stays 0.
 ;
 ; The records: tile numbers 400-463 of the tile cache's slot table (map 6 has 126 tiles; the cage's statistics take
 ; 492-511, msx/cagevdp.asm CG_ST)
