@@ -2676,17 +2676,57 @@ pxf_x:
 ; projectile standing there lost its lines in it at the flip (map 5, 93.6 s: the column's cells over a bullet). Its
 ; rectangle of the page being built is repaired as a write onto itself, as msx/crane.asm vf3_d's (pv_due bit 5): each
 ; box's part taken into its cache from there (the cells), then its picture drawn over it. A repair due first (last_cmd
-; is its record). Only with D on and a box drawn; never on the van's two pages. Z, NC; sh_8's bank kept
+; is its record). Only with D on and a box drawn that meets the column; never on the van's two pages. Z, NC; sh_8's
+; bank, IX and IY kept
 x_pv_col:
         ld a,(pv_due)
         rla
-        jr nc,pcl_n
+        jp nc,pcl_n
         ld a,(pv_ly1)
         or a
-        jr z,pcl_n
+        jp z,pcl_n
         ld a,(vf_on)
         or a
-        jr nz,pcl_n
+        jp nz,pcl_n
+        ld a,(b_dir)            ; only when a box drawn meets the column (each repair took 3.0 ms on the average,
+        inc a                   ; 5.3 at most, on the Expert: 27 of map 5's 80 columns in 77-97 s had a box drawn)
+        ld hl,17
+        jr z,pcl_d
+        ld hl,17-240
+pcl_d:
+        ld de,(b_base)          ; DE = 17 - the column's x - b_base: a box's map x + DE = its x on the page being
+        or a                    ; built - the column's x + 17, 0-32 when its 18 columns meet the column's 16
+        sbc hl,de
+        ex de,hl
+        push ix
+        push iy
+        ld ix,pv_slot
+        ld b,PV_N
+pcl_s:
+        ld a,(ix+3)
+        inc a
+        jr z,pcl_sn
+        bit 7,(ix+1)
+        jr z,pcl_sn
+        ld l,(ix+0)
+        ld a,(ix+1)
+        and 07Fh
+        ld h,a
+        add hl,de
+        ld a,h
+        or a
+        jr nz,pcl_sn
+        ld a,l
+        cp 33
+        jr c,pcl_go
+pcl_sn:
+        inc ix
+        inc ix
+        inc ix
+        inc ix
+        djnz pcl_s
+        jr pcl_x
+pcl_go:
         ld a,(sh_8)
         push af
         call vdp_wait
@@ -2729,6 +2769,9 @@ pcl1:
         res 5,(hl)
         pop af
         call map8
+pcl_x:
+        pop iy
+        pop ix
 pcl_n:
         xor a
         ret
