@@ -155,7 +155,9 @@ for one meter reading a day to recalibrate.
      - M6b5 merged (bf87693): the turret under lift 3's cage fixed (checkframe 430/430 on three machines). Map 6's
        pace with the fighters is about 13-14 ticks/s on the Expert and 27.6 on the turbo R; that is the speed
        stage's (profile in FULL_PORT_PLAN's M6b5).
-     - **M6b4** (running): $18 (the laser) in FAR20, and the palette's 3 free entries.
+     - M6b4/M6b4b (branch m6b4): the lasers built as fixed-fighter cells; map 6's palette has no free entry. The
+       laser's colour, A (today's) or B (an entry of the scenery gives way), is the user's call (preview sent; A
+       recommended). **M6b4c** (running): the Expert's 3 checkframe misses, then the merge.
      - M6b2: the dome robots ($1C) on map 6, with the VDP measured first.
      - Then the cages' redesign, with a measured design step first. Then M6c (the robots' fight) and M6d (the
        audit, a test build).
