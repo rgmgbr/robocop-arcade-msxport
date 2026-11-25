@@ -8162,3 +8162,30 @@ The report is build/archive/m2/f10/bm3f.md. No code changed. RBV stays 0.
 - **Next, THUG4p:** the previews for the user's two choices (the punch: a, b or c; the suit's raw 210 against a
   scenery entry). Then FIX23 while the user looks.
 
+### THUG4p: the previews for the user's two thug choices (2026-11-25), sent
+- build/msx/ROBOCOP_ARCADE_thug_punch_options_preview.png: RoboCop's punch beside the three types at 100 %. $0F and
+  $29 take (c) (3 a line on the punch's band: 30-42 px of colour, never a lost layer). For $09 the user chooses:
+  (a) a thug box one-layer during the punch (hidden when the hit's green flash shows), (b) a flat grey patch on
+  RoboCop's back in every punch, (c) THUG2's dark band with the saw's tip cut, or (d) 75 % as today. Recommended: (a).
+- build/msx/ROBOCOP_ARCADE_thug_suit_colour_preview.png: raw 210 on entry 10 brings $09's suit from dE76 25.3 to 13.5,
+  but costs map 2's olive wall (15 % of the map), map 4's red cars, map 5's bright blue water and map 6's khaki.
+  Recommended: not taken.
+
+### FIX23: two shared picture faults fixed (2026-11-25, merged)
+- **A solid's redraw held (BM3g's fault 3), two causes (V):**
+  - map 2: the taker started a new job every tick, and its union covered the turret's cell at 107 of 115 tries
+    (59 ticks). sd_meet now marks a held cell (st_edh, the stage record's spare byte), and the taker's next job waits
+    one tick;
+  - map 5: feed_step's fs0 skipped every cell while an explosion was on, even 40 px away. On maps 2-7 only the cells
+    under its box wait now; map 1 is unchanged.
+- **The bullet under the V9938's new column (fault 2):** at the column's end, x_pv_col (FAR4) redraws the item D
+  pictures that meet the new column, before the flip. It runs only when a box meets the column. No checked run had
+  that case (I: untested path; BM3h forces it).
+- **Checks (V):** make rom and make test pass on the merged head (also rerun by the main thread); map 5 with RBV 1 on
+  the Expert 79/79 exact (no new picture from 96.75 s to the run's end at 97.1: BM3h checks the run past it); map 2's
+  p_m2 at 53.2 s exact; fresh boots pass. Gate: frames 92/92; rows 15-17 (speed, holds, stops) fail as main's do
+  (holds 77 → 67, stops 942 → 972).
+- **Cost:** fixed code +1 B, FAR10 +5, FAR4 +208, FAR5 +7, no RAM. No VDP time added in the runs.
+- **Spend:** THUG4p and FIX23 together about the W printed by spend.py in the main thread's log (see the next entry).
+- **Next, BM3h:** force fault 2's case; the map 5 run past 97 s; RBV 1 with every check; ramlint's three items.
+
