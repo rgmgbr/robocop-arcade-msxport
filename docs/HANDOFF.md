@@ -159,8 +159,8 @@ for one meter reading a day to recalibrate.
        colour is the user's call: A (today's) or B (a scenery entry gives way). The preview was sent, with A
        recommended.
      - FIX24: his shot's VDP box can show empty for a frame, when another command writes over it (engine-wide).
-       ramlint's three old items are closed. **FIX24b** (running, shared code, full gate): the clip-and-composite
-       fix.
+       ramlint's three old items are closed. FIX24b built the exact clip-and-composite repair, but its Z80 cost
+       fails map 1's pace (-10.4 %). **FIX24c** (running): the same fix made cheap, or a fallback measured.
      - M6b2: the dome robots ($1C) on map 6, with the VDP measured first.
      - Then the cages' redesign, with a measured design step first. Then M6c (the robots' fight) and M6d (the
        audit, a test build).
