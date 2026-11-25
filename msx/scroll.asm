@@ -195,13 +195,11 @@ fs0:
         ld hl,GN_ANY
         or (hl)
         jr z,fs0a
-        ld a,(BM_ON)            ; (b4g) maps 2-7: under a grenade's or the mover's picture only the cells it
-        or a                    ; covers wait (msx/solids.asm sd_meet), one try a VBL (sd_wv: the VBL of the
-        jr nz,fs1               ; last cell held); every map waits for the explosion's end as before
-        ld a,(st_map)
-        cp 2
-        jr c,fs1
-fs0a:
+        ld a,(st_map)           ; (b4g) maps 2-7: under a grenade's or the mover's picture only the cells it
+        cp 2                    ; covers wait (msx/solids.asm sd_meet), one try a VBL (sd_wv: the VBL of the
+        jr c,fs1                ; last cell held); (FIX23) under the explosion's too, sd_meet's test of its box from
+fs0a:                           ; its request to its end (map 5's turret waited 13 ticks for a boom 40 px off it);
+                                ; map 1 waits for the explosion's end as before
         ld a,(st_map)
         cp 2
         jr c,fs0b
@@ -270,9 +268,11 @@ fs38a:
         ld a,(cj_row)
         cp CJ_END
         jp c,feed_one
-        ld a,3
-        ld (b_state),a
-        ret
+        ld a,3                  ; (FIX23) the column done, then item D's pictures that meet it drawn there (msx/pvdp.asm
+        ld (b_state),a          ; x_pv_col: they were kept out of it while it was built), before the flip may show it
+        ld a,FAR4_BANK
+        ld hl,pv_col4
+        jp fx_far
 fs38_copy:                      ; the flip that freed the other page must be on screen first
         ld a,(flip_wait)
         or a
@@ -682,6 +682,11 @@ ca38_wait:                      ; not built yet: the camera waits at the page's 
 sdh_ff:                         ; (F10b; msx/ramx.asm sd_hook's: the overlay has no room; F10b2: its work in FAR23, 10
         ex de,hl                ; bytes here) A = 40h + a fixed fighter, HL -> its cell's words: DE = its tile, NZ
         ld c,a                  ; (msx/far23.asm x_ff_hook through fx_far: BC spent, sd_hook's fighter path restores
+        if M6_ON                ; (M6b3b) the fighters' stream and tables: msx/far28.asm
+        ld hl,ff_hook28
+        ld a,FAR28_BANK
+        else
         ld hl,ff_hook23         ; it)
         ld a,FAR23_BANK
+        endif
         jp fx_far

@@ -135,7 +135,18 @@ m27slab:
 # clamp.png; from map 3's palette dump and its scenery's palette
 m27clamp:
 	$(VPYTHON) -I tools/msxclamp.py "$(SET)" $(IMG)/maincpu.bin $(BUILD)/mame/stagepal3/frame_pal.bin $(BUILD)/mame/stagepal3/frame_palx.bin $(M27)/stage3.pal $(M27)
-m27: m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27robot m27bomb m27w2 m27w3 m27drum m27van m27lift m27rifle m27boss4 m27press m27magnet m27slab m27clamp m27crane
+# Maps 6-7's lift cage (tools/msxcage.py, M6a2): cagepic.inc (msx/far21.asm includes it: the picture msx/cagevdp.asm
+# draws), cage.npz for the checks, cage.png (the arcade's picture beside the MSX's); from map 6's palette dump (make
+# stagepal STAGE=6) and its scenery's palette (make m27level STAGE=6)
+m27cage:
+	$(VPYTHON) -I tools/msxcage.py "$(SET)" $(BUILD)/mame/stagepal6/frame_pal.bin $(BUILD)/mame/stagepal6/frame_palx.bin $(M27)/stage6.pal $(M27)
+# Map 6's robots' own sets (tools/msxboss6.py, M6a5): $2C v2 (ED-209's 8 bodies and 3 guns) and $2A v2 ($2D's 8
+# bodies) at 80 %, straight to map 6's palette, one facing stored (the other mirrored while loading): the blobs
+# B6C (boss6c.bin) and B6A (boss6a.bin, BS5's strips), their .inc, boss6_cells.inc (the tables, for M6c), boss6.npz
+# and boss6.txt; from map 6's palette at the fight (boss6pal's dump when there, else stagepal6's: the same, V)
+m27boss6:
+	$(VPYTHON) -I tools/msxboss6.py "$(SET)" $(BUILD)/arcade/maincpu.bin $(BUILD)/mame $(M27)
+m27: m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27robot m27bomb m27w2 m27w3 m27drum m27van m27lift m27rifle m27boss4 m27press m27magnet m27slab m27clamp m27crane m27cage m27boss6
 # LK67's look previews of maps 5-7 and the ending: pictures and reports in LOOK67, nothing the ROM reads. The robots of
 # maps 5-7 at their scales and with other maps' sets reused (tools/msxrobots.py), maps 6-7's cage, laser $18, missile
 # $26, kidnapper $27 and president $28 (tools/msxprops67.py), the ending's picture, skyline strip and credits
@@ -179,7 +190,7 @@ look67: look67robots look67props look67ending look67scenery
 # colour of its own in the light's cell.
 # Map 2's scenery pieces (the rubble and the railings, $0A and $0B: F5's b5) are drawn into its tiles, their opaque
 # pixels written to .pieces (tools/levelprops.py), where msx/pieces.asm masks the sprites.
-M27_CAR = $(filter 2 3 4 5,$(STAGE))
+M27_CAR = $(filter 2 3 4 5 6,$(STAGE))
 m27level: level
 	@mkdir -p $(M27)
 	$(if $(M27_CAR),$(VPYTHON) -I tools/levelprops.py "$(SET)" $(IMG)/maincpu.bin $(LEVEL_DUMP)/frame_pal.bin \
@@ -216,7 +227,15 @@ m27magnet:
 
 # The other maps in the ROM (tools/mkrom.py --map: each one's converted play field, ground and spawn
 # list, build/rom/spawn<N>.bin; maps of one 256-line page until the vertical scroll): MAPS.
-MAPS ?= 5 2 3 4
+# (M6a5) Map 6 (round 8, OCP) until it is finished: M6_ON=0, the product's default (test builds, CHEAT=1 ones
+# included), leaves it out of the ROM: no scenery, spawn list or sets of its own, FAR20 (its robots) and FAR21 (its
+# cage) kept as `--far -`. Round 8's map then has no st_tab row and msx/far2.asm fg_next passes over it as over any
+# map not converted yet: after map 5 comes the ending, as on main before map 6. M6_ON=1 (the lab builds:
+# tools/labrom.sh OUT NAME M6_ON=1 ...) puts map 6 in and in the round order; the cheat chain's F2 held with F5
+# (msx/far3.asm) then leads to it (with M6_ON=0 to the ending, as F3 held with F5 does).
+M6_ON ?= 0
+M6MAP = $(if $(filter 1,$(M6_ON)),6)
+MAPS ?= 5 2 3 4 $(M6MAP)
 # The game (msx/game.asm) as a Konami SCC MegaROM: build/rom/game.rom, or with TAG=n a test build
 # showing "TEST n": build/rom/game_test<n>.rom. A test build sent to the user is copied by hand into
 # build/msx (iCloud), with its notes and SHA-256.
@@ -247,11 +266,16 @@ PCMAPS ?= 2,5
 # A lab build's switch (tools/mkrom.py --lab N: LAB in rom.inc, 0 in the product): the lab numbers of
 # docs/F5_DESIGN.md section 9 (91: stage 1's left-facing thugs drawn mirrored in maps 2-7). Never shipped.
 LAB ?=
+# (BM3h) Map 5's dome robots ($1C, msx/far23.asm, their pictures and bombs in FAR27 and the blobs RB5, RBF, BMB): on in
+# the product since BM3h (m5j and b5x exact on the Expert, the HB-F1XDJ and the turbo R). RBV=0: a lab build without them.
+# Exported: tools/mkrom.py reads it from the environment.
+RBV ?= 1
+export RBV
 # The maps that show maps 2-7's set (tools/convsets.py BUILT; docs/FULL_PORT_PLAN.md 3.1: map by map), a
 # comma list: their scenery from build/conv/m27 under their own palette (`make m27level STAGE=N`), RoboCop's
 # delta, the gunman's atlases, the explosion, the grenade and the bike's colours (`make m27`: tools/mkrom.py
 # --m27, msx/far4.asm x_map_set); the others show stage 1's set and palette until their own step
-M27MAPS ?= 2,4,3,5
+M27MAPS ?= 2,4,3,5$(if $(M6MAP),$(comma)6)
 # The maps whose enemies' pictures come from the blob EN2 (tools/mkrom.py --en2: st_tab's st_ebank;
 # F5a a5), and the blob (tools/msxenemies.py --en2): the maps that show maps 2-7's set
 EN2MAPS ?= $(M27MAPS)
@@ -290,7 +314,8 @@ ending: images
 
 # (ROOM1, INT2) The far banks in order: FAR15 is F13b's (BEST PLAYERS); FAR16 and FAR17 kept as `--far -` (map 4's
 # leftovers, map 3) until those steps merge; FAR18 (the sprite budget, the play-field objects' job, map 1's ITEM marker) and FAR19 (cold
-# code) go after the blobs; FAR20 and FAR21 kept as `--far -` (ROOM1's splits, map 6); FAR22 map 7's
+# code) go after the blobs; FAR20 map 6's robots (M6a4: msx/boss6.asm) and FAR21 map 6's (M6a2: the lifts' cage,
+# msx/cagevdp.asm), both with M6_ON=1 only (else `--far -`); FAR22 map 7's
 # (F12b0: msx/far22.asm, $25 and $26's logic); FAR23 (F10b: map 5's fixed fighters, msx/far23.asm); FAR24 (F7t2c: map 4's second
 # leftovers, msx/far24.asm) (tools/mkrom.py: the banks past the sound's bank 3Fh)
 rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx front film msxbonus talk mapinfo ending
@@ -309,13 +334,13 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx fron
 		--blob GN=$(BUILD)/conv/gren.bin \
 		--blob BIKE=$(BUILD)/conv/bike.bin \
 		--blob SPN=$(BUILD)/rom/spawn1.bin \
-		--ram2 msx/ram2.asm --ramx msx/ramx.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --far msx/far4.asm --far msx/far5.asm --far msx/far6.asm --far msx/far7.asm --far msx/far8.asm --far msx/far9.asm --far msx/far10.asm --far msx/far11.asm --far msx/far12.asm --far msx/far13.asm --far msx/far14.asm --far msx/far15.asm --far msx/far16.asm --far msx/far17.asm --far msx/far18.asm --far msx/far19.asm --far - --far - --far msx/far22.asm --far msx/far23.asm --far msx/far24.asm --far msx/far25.asm --far msx/far26.asm $(if $(filter 1,$(RBV)),--far msx/far27.asm) --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
+		--ram2 msx/ram2.asm --ramx msx/ramx.asm --far msx/far.asm --far msx/far2.asm --far msx/far3.asm --far msx/far4.asm --far msx/far5.asm --far msx/far6.asm --far msx/far7.asm --far msx/far8.asm --far msx/far9.asm --far msx/far10.asm --far msx/far11.asm --far msx/far12.asm --far msx/far13.asm --far msx/far14.asm --far msx/far15.asm --far msx/far16.asm --far msx/far17.asm --far msx/far18.asm --far msx/far19.asm $(if $(filter 1,$(M6_ON)),--far msx/far20.asm --far msx/far21.asm,--far - --far -) --far msx/far22.asm --far msx/far23.asm --far msx/far24.asm --far msx/far25.asm --far msx/far26.asm $(if $(filter 1,$(RBV)),--far msx/far27.asm,$(if $(filter 1,$(M6_ON)),--far -)) $(if $(filter 1,$(M6_ON)),--far msx/far28.asm) --snd msx/sound.asm --sfx $(BUILD)/conv/sfx.bin \
 		--blobhi TITLE=$(BUILD)/conv/title.bin --blobhi STORY=$(BUILD)/conv/story_z.bin \
 		--blobhi BPP=$(BUILD)/conv/bpp_z.bin --blobhi BPD=$(BUILD)/conv/bp_data.bin \
 		--blobhi FILM1=$(BUILD)/conv/film1.bin --blobhi FILM2=$(BUILD)/conv/film2.bin \
 		--blobhi MUS=$(BUILD)/conv/music.bin $(if $(EN2MAPS),--blobhi EN2=$(EN2BLOB) --en2 $(EN2MAPS)) \
 		$(if $(M27MAPS),$(M27BLOBS)) --blobhi RTX=$(BUILD)/conv/rounds.bin --blobhi BON=$(BUILD)/conv/bonus/bonus_z.bin --blobhi END=$(BUILD)/conv/ending/ending_z.bin \
-		$(if $(M27MAPS),--blobhi BS5=$(M27)/boss5.bin) \
+		$(if $(M27MAPS),--blobhi BS5=$(M27)/boss5.bin) $(if $(M6MAP),--blobhi B6A=$(M27)/boss6a.bin --blobhi B6C=$(M27)/boss6c.bin) \
 		$(foreach m,$(MAPS),--map $(m)=$(if $(filter $(m),$(subst $(comma), ,$(M27MAPS))),$(M27),$(BUILD)/conv)/stage$(m))
 
 # The whole port's ROM budget (tools/rombudget.py, docs/ROM_BUDGET.md): every stage's tiles and every

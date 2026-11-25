@@ -13,14 +13,17 @@
 #   3.7 map 3 in play: F5 tapped 2.2 s later (as before the bonus);
 #   3.9 (F9) round 6, the second bonus round, must come (a fault if map 5 comes first): F5 every 3 s from 3 s
 #      after it came;
-#   4  map 5 in play (round 7): a walk for 5 s, a dump at +3 s, F5 tapped at +7 s (the last map: the title);
+#   4  map 5 in play (round 7): a walk for 5 s, a dump at +3 s, F5 tapped at +7 s;
+#   4.7 (M6a2) map 6 in play (round 8): a walk for 5 s, a dump at +3 s, F5 tapped at +7 s (the last map: the title);
+#      (M6a5) only in a build with map 6 (M6_ON=1, known by its blob B6C's label B6C_BANK): without it the
+#      chain goes from map 5 to the title, as before M6a2;
 #   5  the title for 4 s: the attack key (a new game). (INT2) The title is st_map 0 held for 4 s with front_mode not 4:
 #      st_map passes 0 before the ending (ROOM1's x_ch race), and the ending's qualifying score brings F13b's
 #      name entry (front_mode 4, st_map 0), which the chain lets run out (its TIME) instead of pressing in it;
 #   6  map 1 in play again: a dump at +3 s, the end at +6 s.
 # OUT/TAG_cheat.txt: a state line every 0.25 s (the round, the map, flow, his energy, lives and state,
 # the clock, ck_arm, ED-209's phase, r_hurt, demo, mus_q, t_run, the accesses too fast so far) and
-# "<time> NOTE <text>" at each step and key. Dumps: OUT/dumps/TAG_m1, _m2, _m4, _m5, _m1b; and at each round's
+# "<time> NOTE <text>" at each step and key. Dumps: OUT/dumps/TAG_m1, _m2, _m4, _m5, _m6, _m1b; and at each round's
 # PLAYER 1 READY? (x_st_open's start + 0.6 s, at the next VBL's end, iv_shpal: the play field's colours
 # written, as lines 0-199 show them; map 2's look) TAG_rdy1, _rdy2, ...: tools/gate/texts.py compares
 # them with the first one, map 1's.
@@ -118,6 +121,13 @@ proc ch_poll {} {
                 ch_note "map 5 in play"; set ::ch_step 4.5
                 ch_walk 5.0
                 gt_dump_shown 3.0 ${::gt_tag}_m5
+                ch_f5 7.0 7.15
+                after time 7.1 {if {[info exists ::rg_label(B6C_BANK)]} {set ::ch_step 4.7} else {set ::ch_step 5; set ::ch_t0 -1}}
+            } }
+        4.7 { if {[ch_inplay 6]} {
+                ch_note "map 6 in play"; set ::ch_step 4.8
+                ch_walk 5.0
+                gt_dump_shown 3.0 ${::gt_tag}_m6
                 ch_f5 7.0 7.15
                 after time 7.1 {set ::ch_step 5; set ::ch_t0 -1}
             } }

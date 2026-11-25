@@ -15,6 +15,7 @@ j_pv_run4:   jp x_pv_run
 j_pv_fix4:   jp x_pv_fix         ; (cf2e: another object's command over their boxes, msx/vdp.asm vdp_cmd_go)
 j_pv_pics4:  jp x_pv_pics        ; (cf2g: their pictures after the field's atlas: x_game_init)
 j_vfh4:      jp x_vf_hcopy        ; (b6v: gn_copy's hidden page while map 2's van has two pages, msx/pvdp.asm)
+j_pv_col4:   jp x_pv_col          ; (FIX23: the V9938's new column built, msx/scroll.asm fs38)
         include "ebkind.asm"        ; (ROOM1: msx/bud_far.asm went to FAR18; its eb_kind for msx/pvdp.asm)
         include "gren_ram.inc"      ; (cf2d: gn_copy's state, msx/gren.asm's; its copy routine for msx/pvdp.asm)
 GC_CMD:    equ last_cmd            ; (cf2h: gncopy.asm's command and its issue)

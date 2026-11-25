@@ -125,7 +125,7 @@ ZERO_OK = {"BB_X2",                                    # (BM3b: tools/msxbomb.py
            "CP_CAB", "CAB_B",                         # (F8c: msx/crane.asm, tools/msxcrane.py: its first piece, its box's bottom)
            "VP_BODY", "VP_BODY1", "TAGSPR", "B4P_BODY_0",          # the labels whose value 0 is meant (the check after the assembly)
     "AN_B0_38", "AN_COL", "AN_R0", "DR_ON", "FV_LO", "HC_BLANK", "HUD_P5", "HUD_POW_X", "RSPR0", "SPR0", "TAG",
-    "CHEAT", "INVULN", "LAB", "THUG100", "MAGNETS", "MG_SLIDE", "PC_MAPS", "M5_CAP", "RBV", "SO_TYPE", "DFL_ON", "DF_R0", "DF_C0F", "PCK_R",
+    "CHEAT", "INVULN", "M6_ON", "LAB", "THUG100", "MAGNETS", "MG_SLIDE", "PC_MAPS", "M5_CAP", "RBV", "SO_TYPE", "DFL_ON", "DF_R0", "DF_C0F", "PCK_R",
     "VS_H1Y",                                          # (b6h: the riders' strip's first home, line 0: tools/msxvan.py)
     "BN_BG", "GUN0_X",                                 # (F6: the bonus's screen first in its blob, the gun's atlas x)
     "STZ_0", "BPZ_0", "ENZ_0", "BN_TAB", "BN_BOX",     # (R6, tools/zxpics.py: a packed blob's first stream; BON's tables
@@ -288,10 +288,11 @@ def solids_blob(path: Path, mrows: int) -> bytes:
             rix[r] = i
         if k2 >= 64:                            # (F10b) a fixed fighter's cell: 40h + the fighter; its words the
             i = k2 - 64                         # map's own tile, its run's first, its place in the column (from
-            j = (ffs[i][4] - 15 - 256) // 16 - r     # the lowest, at y - 15), 0 (msx/ramx.asm sd_hook)
-            if i > 63 or not 0 <= j < 5 or len(ts) != 2:
-                raise SystemExit(f"{path}: fighter cell {c},{r}: fighter {i}, place {j}, {len(ts)} tiles")
-            ffc.setdefault(i, {})[j] = (ts[0], ts[1])
+            p = (ffs[i][4] - 15 - 256) // 16 - r     # the lowest, at y - 15), 0 (msx/ramx.asm sd_hook); (M6b4b) the
+            j = FF_PLACE(ffs[i][1], p)              # place by type (tools/levelprops.py fighter_place), ff_ctab by p
+            if i > 63 or not 0 <= p < FF_NCELLS.get(ffs[i][1], 0) or len(ts) != 2:
+                raise SystemExit(f"{path}: fighter cell {c},{r}: fighter {i}, cell {p}, {len(ts)} tiles")
+            ffc.setdefault(i, {})[p] = (ts[0], ts[1])
             k2, ts = 0x40 | i, ts + [j]
         if objs[k1][5] == 2:                     # a bar's cell: its index from the bar's top (its frame 1's
             k2 = 0x80 | (r - (objs[k1][2] - 55 - 256) // 16)    # cell, y - 55)
@@ -318,11 +319,18 @@ def solids_blob(path: Path, mrows: int) -> bytes:
 FF_MAPS: dict = {}                              # (F10b) solids_blob's fixed fighters by .solids file
 FF_CELLS: dict = {}                             # (F10b4) and their cells' tiles (msx/far23.asm x_ff_job)
 FF_CSTEP = 20                                   # a fighter's cells in ff_ct<m>: five places x (own tile, run's first)
-FF_CLASS = {0x1F: 1, 0x17: 0}                   # their difficulty_class ($5ED0, REA): the turret 1, the spike 0
+FF_CLASS = {0x1F: 1, 0x17: 0, 0x18: 0}          # their difficulty_class ($5ED0, REA): the turret 1, the spike 0, the laser 0
+FF_NCELLS = {0x1F: 1, 0x17: 5, 0x18: 7}         # (M6b4b) their cells (tools/levelprops.py FIGHTER_CELLS); with map 6
+                                                # in (M6_ON 1) ff_ct<m> holds each fighter's own cells only
+
+
+def FF_PLACE(t: int, p: int) -> int:
+    """(M6b4b) tools/levelprops.py fighter_place: the laser's top cell (p 6) place 0, its six below 1; else p."""
+    return (0 if p == 6 else 1) if t == 0x18 else p
 FF_ROM = 13                                     # a fighter's bytes in ff_tab.inc (msx/far23.asm FR_*)
 
 
-def ff_table(by_map: dict, diff: str | None, cells_by_map: dict | None = None) -> str:
+def ff_table(by_map: dict, diff: str | None, cells_by_map: dict | None = None, ff_max: int = 13) -> str:
     """(F10b) ff_tab.inc (msx/far23.asm): by map 2-7 a word, its fighters' table (0: none); a table: the count, then
     each fighter's type, variant, x, y, trigger x, trigger y (words), its energy by the Difficulty (energy_by_difficulty
     $5E18 by its class), its first column (x - 7) / 16 - 16 and its column's top row (y - 15) / 16 - 16 less its cells
@@ -336,14 +344,15 @@ def ff_table(by_map: dict, diff: str | None, cells_by_map: dict | None = None) -
     for m in range(2, 8):
         if not by_map.get(m):
             continue
-        if len(by_map[m]) > 13:                 # (msx/ram.inc FF_MAX)
-            raise SystemExit(f"map {m}: {len(by_map[m])} fixed fighters (FF_MAX 13)")
+        if len(by_map[m]) > ff_max:             # (msx/ram.inc FF_MAX: 13, M6b3's stream 40 with map 6 in)
+            raise SystemExit(f"map {m}: {len(by_map[m])} fixed fighters (FF_MAX {ff_max})")
         lines.append(f"ff_m{m}:  db {len(by_map[m])}")
         for i, t, v, x, y, tx, ty, e in by_map[m]:
             en = energy_by_difficulty(FF_CLASS[t], e, diff or "normal")
             lines.append(f"        db {t}, {v}\n        dw {x}, {y}, {tx}, {ty}\n        db {en}, "
-                         f"{(x - 7 - 256) // 16}, {(y - 15 - 256) // 16 - (4 if t == 0x17 else 0)}")
-    lines += [f"FF_CSTEP:  equ {FF_CSTEP}", "ff_ctab:"]
+                         f"{(x - 7 - 256) // 16}, {(y - 15 - 256) // 16 - FF_NCELLS[t] + 1}")
+    packed = ff_max > 13                        # (M6b4b) M6_ON 1 (map 6 in): each fighter's cells packed, FF_NCELLS[t]
+    lines += [f"FF_CSTEP:  equ {FF_CSTEP}", "ff_ctab:"]      # places (msx/fighters.inc fwn2 steps by type)
     lines += [f"        dw {'ff_ct%d' % m if by_map.get(m) else 0}" for m in range(2, 8)]
     for m in range(2, 8):
         if not by_map.get(m):
@@ -351,11 +360,11 @@ def ff_table(by_map: dict, diff: str | None, cells_by_map: dict | None = None) -
         cm = (cells_by_map or {}).get(m, {})
         lines.append(f"ff_ct{m}:")
         for i, (_, t, *_r) in enumerate(by_map[m]):
-            n = 1 if t == 0x1F else 5
+            n = FF_NCELLS[t]
             got = cm.get(i, {})
             if sorted(got) != list(range(n)):
                 raise SystemExit(f"map {m}: fighter {i} (${t:02X}) has cells at places {sorted(got)}, not 0-{n - 1}")
-            words = [w for j in range(5) for w in (got.get(j, (0, 0)))]
+            words = [w for j in range(n if packed else 5) for w in (got.get(j, (0, 0)))]
             lines.append("        dw " + ", ".join(str(w) for w in words))
     return "\n".join(lines) + "\n"
 
@@ -571,12 +580,16 @@ def main(argv: list[str]) -> int:
         return 2                                # at a time (the up-high slot)
     if m5cap != 2:
         print(f"M5_CAP {m5cap}: map 5's troopers {'none' if m5cap == 0 else 'one at a time'} (a lab build)", file=sys.stderr)
-    rbv = int(os.environ.get("RBV", "0"))       # (F10f2) map 5's dome robots $1C (msx/far23.asm x_o1c): 0 the
-    if rbv not in (0, 1):                       # product's; 1 their logic in lab builds (no pictures yet, F10f3)
+    rbv = int(os.environ.get("RBV", "1"))       # (F10f2) map 5's dome robots $1C (msx/far23.asm x_o1c): 1 the
+    if rbv not in (0, 1):                       # product's since BM3h (the Makefile's RBV ?= 1); 0 a lab build without them
         print("RBV must be 0 or 1", file=sys.stderr)
         return 2
     if rbv:
         print("RBV 1: map 5's dome robots' logic, not drawn (a lab build)", file=sys.stderr)
+    ffslots = int(os.environ.get("FF_SLOTS", "24"))  # (M6b3, M6_ON 1) the fixed fighters' stream's slots (msx/ram.inc
+    if not 13 <= ffslots <= 50:                 # FF_S): 18, map 6's peak of 17 on the climb (m6b1.md) and one more
+        print("FF_SLOTS must be 13-50", file=sys.stderr)
+        return 2
     tuning = {"DAMAGE_X": 1, "ENERGY": 40}      # RoboCop's losses x DAMAGE_X; his energy a life (the
     for opt, name in (("--damage", "DAMAGE_X"), ("--energy", "ENERGY")):    # arcade's own: 1, 40)
         if opt in argv:
@@ -928,6 +941,9 @@ def main(argv: list[str]) -> int:
              "; list's banks, the records, the tune, the minutes, map 1's flag, the type bank (FAR6, the sixth",
              "; --far: msx/far6.asm), the boss bank, EN2's first bank (0: ENE)); 0s: a map not converted yet"]
     xbank = "FAR6_BANK" if len(fars) >= 6 else "0"
+    far_names = {far_name(f, n) for n, f in enumerate(fars)}
+    boss_bank = {2: "FAR8", 4: "FAR11", 3: "FAR25", 5: "FAR26"}  # each map's boss bank (F8c: map 3's crane, FAR25; F10d2: map 5's, FAR26; M6c: map 6's robots, FAR20)
+    boss_real = {far_name(f, n) for n, f in enumerate(fars) if f}    # (a reserved bank, "-", holds no boss)
     for num in range(2, 8):
         if num in st_rows:
             mcols, nrec, has_s, mrows = st_rows[num]
@@ -935,8 +951,8 @@ def main(argv: list[str]) -> int:
             lines += [f"        db {mcols}             ; map {num}",
                       f"        dw {mcols * 2}, {mcols * 16 - 256}, {256 + 16 * mcols}",
                       f"        db 0, {bank_of[f'M{num}']}, {sb}, {nrec}, {st_tune[num]}, {st_min[num]}, 0",
-                      f"        db {xbank}, {'FAR8_BANK' if num == 2 and len(fars) >= 8 else 'FAR11_BANK' if num == 4 and len(fars) >= 11 else 'FAR25_BANK' if num == 3 and len(fars) >= 25 and fars[24] != '-' else 'FAR26_BANK' if num == 5 and len(fars) >= 26 and fars[25] != '-' else 0}, "
-                      f"{bank_of['EN2'] if num in en2_maps else 0}"]       # (F5's b6: map 2's boss, msx/van.asm in FAR8, b6b; F7f: map 4's, msx/boss4.asm in FAR11; F8c: map 3's, msx/crane.asm in FAR25; F10d2: map 5's, msx/boss5.asm in FAR26; F10d3: live)
+                      f"        db {xbank}, {boss_bank.get(num, 'X') + '_BANK' if boss_bank.get(num) in boss_real else 0}, "
+                      f"{bank_of['EN2'] if num in en2_maps else 0}"]       # (F5's b6: map 2's boss, msx/van.asm in FAR8, b6b; F7f: map 4's, msx/boss4.asm in FAR11; F8c: map 3's, msx/crane.asm in FAR25; F10d2: map 5's, msx/boss5.asm in FAR26)
         else:
             lines.append(f"        ds 17, 0           ; map {num}: not converted yet")
     (out.parent / "stages.inc").write_text("\n".join(lines) + "\n")
@@ -953,7 +969,8 @@ def main(argv: list[str]) -> int:
         if FF_MAPS.get(p) and num in st_rows and st_rows[num][3] > 64:
             raise SystemExit(f"map {num}: {st_rows[num][3]} rows with fixed fighters (msx/ram.inc FF_RAM: 64 at most)")
     (out.parent / "ff_tab.inc").write_text(ff_table({n: FF_MAPS.get(p, []) for n, p in ff_src.items()}, diff,
-                                                    {n: FF_CELLS.get(p, {}) for n, p in ff_src.items()}))
+                                                    {n: FF_CELLS.get(p, {}) for n, p in ff_src.items()},
+                                                    46 if any(n == 6 for n, _ in maps) else 13))
     # pc_tab (msx/pieces.asm x_pc_mask): maps 2-7's scenery pieces, their bank and address at 8000h (0: none)
     lines = ["; generated by tools/mkrom.py: pc_tab, maps 2-7's scenery pieces (msx/pieces.asm): bank, address; 0 none",
              "pc_tab:"]
@@ -1007,19 +1024,53 @@ def main(argv: list[str]) -> int:
         return 1
     mapsj = json.loads(mj.read_text())
     cl = ["; generated by tools/mkrom.py: the camera's locks by map (msx/vscroll_far.asm); 0: none", "cl_tab:"]
-    data = []
-    for num in range(1, 8):
-        m = mapsj.get(str(num))
-        if m is None or (num != 1 and num not in st_rows):
-            cl.append("        dw 0\n        db 0\n        dw 0\n        db 0")
-            continue
-        g = m["locks_128px"]
-        b = m["blocks"]["used"]
-        cl.append(f"        dw cl_g{num}\n        db {len(g[0])}\n        dw cl_b{num}\n        db {len(b[0])}")
-        data.append(f"cl_g{num}:  ; {len(g)} rows of {len(g[0])}")
-        data += ["        db " + ",".join(str(int(c, 16)) for c in row) for row in g]
-        data.append(f"cl_b{num}:  ; {len(b)} rows of {len(b[0])}")
-        data += ["        db " + ",".join(c for c in row) for row in b]
+    m6_on = any(n == 6 for n, _ in maps)        # (M6a5b) map 6 in the ROM (rom.inc M6_ON): without it camlocks.inc
+    if not m6_on:                               # and lifts.inc are main's byte for byte (FAR2 has room then)
+        data = []
+        for num in range(1, 8):
+            m = mapsj.get(str(num))
+            if m is None or (num != 1 and num not in st_rows):
+                cl.append("        dw 0\n        db 0\n        dw 0\n        db 0")
+                continue
+            g = m["locks_128px"]
+            b = m["blocks"]["used"]
+            cl.append(f"        dw cl_g{num}\n        db {len(g[0])}\n        dw cl_b{num}\n        db {len(b[0])}")
+            data.append(f"cl_g{num}:  ; {len(g)} rows of {len(g[0])}")
+            data += ["        db " + ",".join(str(int(c, 16)) for c in row) for row in g]
+            data.append(f"cl_b{num}:  ; {len(b)} rows of {len(b[0])}")
+            data += ["        db " + ",".join(c for c in row) for row in b]
+    else:
+        tables = {}                                 # (M6a: FAR2 is full) the grids and block maps packed into one
+        ents = []                                   # stream, cl_data: a table found whole in it is shared, else
+        for num in range(1, 8):                     # appended over the stream's tail where that matches; the
+            m = mapsj.get(str(num))                 # entries after the last map the ROM has are left out (cl_ent
+            if m is None or (num != 1 and num not in st_rows):      # never reads them)
+                ents.append(None)
+                continue
+            g = m["locks_128px"]
+            b = m["blocks"]["used"]
+            tables[f"cl_g{num}"] = bytes(int(c, 16) for row in g for c in row)
+            tables[f"cl_b{num}"] = bytes(int(c) for row in b for c in row)
+            ents.append((num, len(g[0]), len(b[0]), f"{len(g)} rows of {len(g[0])}, {len(b)} of {len(b[0])}"))
+        stream, at = bytearray(), {}
+        for name, tb in sorted(tables.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+            k = stream.find(tb)
+            if k < 0:
+                ov = next((o for o in range(min(len(tb), len(stream)), 0, -1) if stream.endswith(tb[:o])), 0)
+                k = len(stream) - ov
+                stream += tb[ov:]
+            at[name] = k
+        while ents and ents[-1] is None:
+            ents.pop()
+        for e in ents:
+            if e is None:
+                cl.append("        dw 0\n        db 0\n        dw 0\n        db 0")
+            else:
+                num, gc, bc, txt = e
+                cl.append(f"        dw cl_data+{at[f'cl_g{num}']}\n        db {gc}\n        dw cl_data+{at[f'cl_b{num}']}\n"
+                          f"        db {bc}           ; map {num}: {txt}")
+        data = ["cl_data:   ; " + f"{sum(len(t) for t in tables.values())} bytes of tables in {len(stream)}"]
+        data += ["        db " + ",".join(str(v) for v in stream[i:i + 16]) for i in range(0, len(stream), 16)]
     (out.parent / "camlocks.inc").write_text("\n".join(cl + data) + "\n")
     # the lifts RoboCop rides (task_1B, msx/lift_far.asm; build/conv/maps.json from the 68000 program by
     # tools/mapinfo.py): lf_tab by map (0: none) -> a count, then per lift its x, bottom y, top y (words),
@@ -1035,9 +1086,17 @@ def main(argv: list[str]) -> int:
         lf.append(f"        dw lf_m{num}")
         lfd.append(f"lf_m{num}:\n        db {len(lifts)}")
         lfd += [f"        dw {l['x']}, {l['bottom']}, {l['top']}\n        db {l['flags'] & 1}, {l['checkpoint']}" for l in lifts]
-    m7 = mapsj.get("7", {})
-    lfd.append("lf_levels:\n        dw " + ",".join(str(v) for v in m7.get("lift_levels", [0, 0, 0, 0])))
-    lfd.append("lf_back:\n        dw " + ",".join(str(v) for v in m7.get("lift_back", [0] * 6)))
+    if m6_on:                                   # (M6a: FAR2 is full) no entry after the last map the ROM has;
+        last = max([1] + [n for n in range(2, 8) if n in st_rows])     # (M6a5b) never one of its maps: lf_init
+        del lf[2 + last:]                       # reads every map's, and M6a's cut after the last map with lifts
+    m7 = mapsj.get("7", {})                     # gave map 5 lf_m4's first bytes as its table (C801h, RAM)
+    if not m6_on or any(m and (n == 1 or n in st_rows) and any(l["checkpoint"] != 255 for l in m.get("lifts", []))
+                        for n, m in ((n, mapsj.get(str(n))) for n in range(1, 8))):    # map 7's checkpoints
+        lfd.append("lf_levels:\n        dw " + ",".join(str(v) for v in m7.get("lift_levels", [0, 0, 0, 0])))
+        lfd.append("lf_back:\n        dw " + ",".join(str(v) for v in m7.get("lift_back", [0] * 6)))
+    else:                                       # (never read: lf_check and lf_call read them for a lift's
+        lfd.append("lf_levels: equ lf_tab       ; (no map here has a checkpointed lift: never read)")
+        lfd.append("lf_back:   equ lf_tab")
     (out.parent / "lifts.inc").write_text("\n".join(lf + lfd) + "\n")
     inc = out.parent / "rom.inc"
     inc.write_text("\n".join([
@@ -1050,6 +1109,7 @@ def main(argv: list[str]) -> int:
         f"DAMAGE_X:   equ {tuning['DAMAGE_X']}",
         f"ENERGY:     equ {tuning['ENERGY']}",
         f"CHEAT:      equ {cheat['CHEAT']}",
+        f"M6_ON:      equ {int(any(n == 6 for n, _ in maps))}",   # (M6a5) map 6 in the ROM (Makefile M6_ON)
         f"INVULN:     equ {cheat['INVULN']}",
         f"LAB:        equ {lab}",
         f"MAGNETS:    equ {int(mag > 0)}",
@@ -1058,6 +1118,7 @@ def main(argv: list[str]) -> int:
         f"M5_CAP:     equ {m5cap}",
         f"THUG100:    equ {thug100}",
         f"RBV:        equ {rbv}",
+        *([f"FF_SLOTS:   equ {ffslots}"] if any(n == 6 for n, _ in maps) else []),   # (M6b3) the fighters' stream
         f"CAD_MAX:    equ {cad[0]}",
         f"CAD_ADAPT:  equ {cad[1]}",
         f"CAD_DOWN:   equ {cad[2]}",

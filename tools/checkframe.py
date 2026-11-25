@@ -178,10 +178,12 @@ def solids_of(prefix: Path):
         return None
     objs, cells = [], []
     FF_ROWS.clear()
+    FF_TYPES.clear()
     for line in sfile.read_text().splitlines():
         f = line.split()
         if f[0] == "ff":                        # (F10b) a fixed fighter: its column's lowest row (y - 15)
             FF_ROWS.append((int(f[5]) - 15 - 256) // 16)
+            FF_TYPES.append(int(f[2]))
         elif f[0] == "obj":
             objs.append(tuple(int(v) for v in f[1:]))
         elif f[0] == "cell":
@@ -198,6 +200,7 @@ def rdb_b(prefix: str, lab: dict, name: str) -> int:
 
 
 FF_ROWS: list = []      # (F10b) solids_of's fixed fighters' lowest rows
+FF_TYPES: list = []     # (M6b4b) and their types: the laser's place by its cell (tools/levelprops.py fighter_place)
 FF_SH: list = []        # (F10b) their states on the pages (FF_SH in the dump's .ramc)
 
 
@@ -209,6 +212,8 @@ def solid_tile(objs, cell, states) -> int:
     c, r, k1, k2, ts = cell
     if k2 >= 64:                                # (F10b) a fixed fighter's cell (msx/scroll.asm sdh_ff's rule)
         st, j = FF_SH[k2 - 64], FF_ROWS[k2 - 64] - r
+        if FF_TYPES[k2 - 64] == 0x18:           # (M6b4b) the laser: its top cell place 0, the six below 1
+            j = 0 if j == 6 else 1
         return ts[0] if st <= j else ts[1] + st - j - 1
     if objs[k1][5] == 2:
         i = r - (objs[k1][2] - 55 - 256) // 16
@@ -711,7 +716,10 @@ def main(argv: list[str]) -> int:
             # world is the map plus 256, 256), so that the model judges what is shown; how late a picture is, is judged apart
             # by the RAM counters (RJ_AGE, RJ_AH, RJ_AMX: the ages printed here). While the list's copies may be under way
             # (ed_job RB_JOB, DL_PH 3 on: the page being built, then the page shown) its region (LVD + 0-4) is unchecked
-            r8b, sbd = r8q.read_bytes(), rlab["SB_D"] - 0xC000
+            # (M6b3c) from the dump's .ramcd (C000h-DFFFh) when it has one: M6_ON 1 keeps BU_DL (DL_PH) at C8C0h, out of
+            # .ram8's C000h-C0FFh (the chain's map 5 dumps: IndexError); both start at C000h
+            rcdq = Path(prefix + ".ramcd")
+            r8b, sbd = (rcdq if rcdq.exists() else r8q).read_bytes(), rlab["SB_D"] - 0xC000
             rbl = []
             for k in range(rlab["RB_N"]):
                 e = r8b[sbd + 5 * k:sbd + 5 * k + 5]
@@ -840,6 +848,71 @@ def main(argv: list[str]) -> int:
                           and vtop + 16 <= ly - 14 and ly + 16 < vtop + PLAY_H)
                 if inside and not others:
                     mover_bad.append(f"LIFT NOT DRAWN (the lift at {lx},{ly}, inside the view: camera map x {cam}, "
+                                     f"the view's first line {vtop})")
+    cgz = Path(F["gren"]).parent / "cage.npz"
+    if cgz.exists() and rcq.exists() and rdq3.exists() and "LVD" in lab and "LF_RAM" in lab and "lf_n" in lab \
+            and "CG2" in lab and ram_b("lf_n") and rcq.read_bytes()[lab["LF_RAM"] - 0xC100 + 1] == 1:
+        # (M6a2) maps 6-7's cage (msx/cagevdp.asm): two blocks, LVD and CG2 (lift slot 6), each +0 the box drawn's map x
+        # (word), +2 its page line, +3 its width (0: none), +4 its lines, +10 the picture's row 0's page line, +12 the
+        # block's lift (bits 0-3); the picture (tools/msxcage.py cage.npz) at the lift's x - 271 (map x), its row 0 at
+        # y - 79, under every other VDP object. While the job runs (ed_job 72-78) LVD's union and box drawn unchecked.
+        # Its place: drawn, the picture's line within 16 of the lift's y - 79 (its job's lag); a cage wholly 16 px or
+        # more inside the view drawn by no block, no job under way, no scroll work, no other VDP object: CAGE NOT DRAWN
+        rc = rcq.read_bytes()
+        lv = lab["LVD"] - 0xC100
+        lf = lab["LF_RAM"] - 0xC100
+        cg2 = lab["CG2"] - 0xC100
+        nl = ram_b("lf_n")
+        ljob = rdq3.read_bytes()[lab["ED_PH"] - 0xD000 + 6]
+        cpic = np.load(cgz)["pic"]
+        drawn_lifts = set()
+        for bi, bo in enumerate((lv, cg2)):
+            k = rc[bo + 12] & 15
+            ldx, ldl, ldw, ldh, lpl = rc[bo] | rc[bo + 1] << 8, rc[bo + 2], rc[bo + 3], rc[bo + 4], rc[bo + 10]
+            busy = bi == 0 and 72 <= ljob <= 78
+            if busy:
+                df_busy.append((rc[lv + 5] | rc[lv + 6] << 8, ring_line(rc[lv + 7]), rc[lv + 8], rc[lv + 9]))
+                if ldw:
+                    df_busy.append((ldx, ring_line(ldl), ldw, ldh))
+            if not ldw:
+                continue
+            if k >= nl:
+                mover_bad.append(f"CAGE BLOCK {bi} DRAWN WITHOUT A LIFT (its lift byte {rc[bo + 12]:02X})")
+                continue
+            drawn_lifts.add(k)
+            cx, cy = struct.unpack_from("<HH", rc, lf + 14 * k + 2)
+            px = cx - 271
+            stage = stage.copy()
+            for kk in range(ldh):
+                r = (ldl + kk - lpl) & 255
+                y = ring_line((ldl + kk) & 255)
+                if r >= cpic.shape[0] or not 0 <= y < stage.shape[0]:
+                    continue
+                for mx in range(ldx, min(ldx + ldw, stage.shape[1])):
+                    c = mx - px
+                    if 0 <= c < cpic.shape[1] and cpic[r, c]:
+                        stage[y, mx] = cpic[r, c]
+            want = (cy - 79) & 255
+            if not busy and min((lpl - want) & 255, (want - lpl) & 255) > 16:
+                mover_bad.append(f"CAGE NOT AT ITS PLACE (block {bi}: its picture's row 0 drawn at page line {lpl}, "
+                                 f"lift {k}'s y {cy}: line {want})")
+        if ljob == 0 and not (vert and "rj_on" in lab and ram_b("rj_on")) and (v9958 or ram_b("b_state") not in (1, 2)):
+            vtop = ram_w("v_eby") + 7
+            others = (rc[lab["H_BLK"] + lab["SDO_DF"] - 0xC100: lab["H_BLK"] + lab["SDO_DF"] - 0xC100 + 2] != b"\xff\xff"
+                      if "SDO_DF" in lab and "H_BLK" in lab else False)
+            if "bk_dx" in lab:
+                others = others or ram_w("bk_dx") != 0xFFFF
+            if "gn_s" in lab and "GS_LEN" in lab:
+                others = others or any(struct.unpack_from("<H", ram, lab["gn_s"] + k * lab["GS_LEN"] + 1 - 0xE000)[0]
+                                       != 0xFFFF for k in (0, 1))
+            if "ED_PH" in lab:
+                others = others or rdq3.read_bytes()[lab["ED_PH"] - 0xD000 + 2] != 0
+            for k in range(nl):
+                cx, cy = struct.unpack_from("<HH", rc, lf + 14 * k + 2)
+                px = cx - 271
+                inside = (cam + 16 <= px and px + 32 + 16 <= cam + 256 and vtop + 16 <= cy - 79 and cy + 16 < vtop + PLAY_H)
+                if inside and not others and k not in drawn_lifts:
+                    mover_bad.append(f"CAGE NOT DRAWN (lift {k} at {cx},{cy}, inside the view: camera map x {cam}, "
                                      f"the view's first line {vtop})")
     prz = Path(F["gren"]).parent / "press.npz"
     if prz.exists() and rcq.exists() and rdq3.exists() and "PRS" in lab and "LF_RAM" in lab and "PR_LEN" in lab \

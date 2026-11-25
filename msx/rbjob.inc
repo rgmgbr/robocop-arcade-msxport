@@ -68,13 +68,19 @@ DS_X:      equ 128              ; the scratch: 48 x 48 at x 128 of the same line
 DS_Y:      equ DW_VY
 RJ_S0:     equ 13*16            ; the slots held: rows 13-15, columns 0-10 (from the first robot on: rj_hold)
 RJ_SC:     equ 11
+        if M6_ON                ; (M6b3) RB_SAV and its list DL in maps 2-7's free C760h-C8FFh, after the fighters' stream
+        if (RJR_END > FF_RAM) | (RB_SAV < FF_SEND) | (DL_END > PAL_RAM) | (RB_SAV+SL_LEN > PAL_RAM)
+        error "msx/rbjob.inc: the robots' RAM meets FF_RAM, or RB_SAV and its list meet the stream or PAL_RAM"
+        endif
+        else
         if (RJR < RB_SAV+SL_LEN) | (RJR_END > FF_RAM) | (DL_END > RJR)
         error "msx/rbjob.inc: the robots' RAM meets RB_SAV, its list or FF_RAM"
+        endif
         endif
         if (RJB < RB_TK+1) | (RJB_END > LVD)
         error "msx/rbjob.inc: the robots' job's RAM meets RB_TK or LVD"
         endif
-        if (RJ_AH < FF_AGE+EB_N) | (RJ_AH+16 > LF_RAM)
+        if (RJ_AH < FF_LOX+2+EB_N*(1-M6_ON)) | (RJ_AH+16 > LF_RAM)
         error "msx/rbjob.inc: the robots' counters meet FF_AGE or LF_RAM"
         endif
         if (RJ_WT < RJ_AH+16) | (RJ_SU != RJ_WT+1) | (RJ_SU >= LF_RAM)
@@ -429,43 +435,7 @@ rjr3:
         ld (hl),0
         ret
 
-rj_cmeet:                       ; (F10f4; x_ff_job's dry pass) NZ when the cell (cr_strip's map x, cr_row's page line, 16 x
-        ld a,(LV_ANY)           ; 16) meets the robots' region (LVD + 0-4, sb_region's: x word, page line, width, lines;
-        or a                    ; the lines modulo 256)
-        ret z
-        ld hl,(cr_strip)
-        ld de,(LVD)
-        or a
-        sbc hl,de
-        ld de,15
-        add hl,de               ; (x - its x + 15: under its width + 15)
-        push hl
-        ld a,(LVD+3)
-        ld l,a
-        ld h,0
-        ld de,15
-        add hl,de
-        ex de,hl
-        pop hl
-        or a
-        sbc hl,de
-        jr nc,rjc_no
-        ld a,(LVD+2)
-        ld b,a
-        ld a,(cr_row)
-        sub b
-        add a,15
-        ld b,a
-        ld a,(LVD+4)
-        add a,15
-        cp b
-        jr c,rjc_no
-        jr z,rjc_no
-        or 1
-        ret
-rjc_no:
-        xor a
-        ret
+        include "rjcmeet.inc"   ; (M6b3b: rj_cmeet, moved out unchanged: msx/far28.asm takes it too)
 
 ; --- the robots' region for the other VDP objects (the fixed code's df_meet, LV_ANY 1): the union of the pictures drawn
 ; and, while the list runs, the wanted ones (width and lines at most 255)

@@ -813,6 +813,7 @@ vr_nz:
         or 1
         ret
 
+
 vr_want:                        ; the next row the view wants (its rows and one each side, in the
         ld a,(vm_rq)            ; map) that dr0-dr1 lacks: NZ with the row job set up, Z with none. A mover's
         or a                    ; due job that met the last row job waits no more: none for 6 VBLs after its
@@ -987,8 +988,17 @@ vtr_gone:
 
 ; --- lv_trim (F7b): A = the row a row job is about to draw: the lift's picture drawn (msx/liftvdp.asm, LVD) leaves
 ; that ring row's lines as vm_trim's box does, its cache's origin (LVD+11) moving with its top; none left: none drawn.
-; No job runs then (feed_step feeds edf before the rows).
+; No job runs then (feed_step feeds edf before the rows). (M6a2) With map 6 in the ROM (M6_ON, tools/mkrom.py) done in
+; FAR21 (msx/cagevdp.asm x_cg_trim, C = the row) on every map: it trims the cage's second block (CG2) too, and FAR2
+; has no room for both. (M6a5) Without map 6 (the product: FAR21 is `--far -`, an empty bank) F7b's own code, main's
+; byte for byte.
 lv_trim:
+        if M6_ON
+        ld c,a
+        ld a,FAR21_BANK
+        ld hl,cg_trim
+        jp fx_far
+        else
         and 15
         add a,a
         add a,a
@@ -1039,6 +1049,7 @@ ltr_gone:
         ld (LVD+3),a
         ld (LV_ANY),a
         ret
+        endif
 
 ; --- the field objects by rows (F5a's a9, docs/F5_DESIGN.md 6.4 items 3-4). fo_depart (vrw_go: A = the row a
 ; row job is about to draw): the map row its ring row holds now (r - 16 below dr1, r + 16 above dr0, when

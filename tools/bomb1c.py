@@ -27,7 +27,7 @@ usage: bomb1c.py --walk <trace.txt> <raw.txt> [-v]
   the walk's camera and his body; x, y and the state compared every tick, the slot, the sounds ($14 at the spawn, $25
   at the burst's first call) and his energy at the hits. The ground is y >= 480 (map 5's street, where walk1's robots
   walk): any other ground shows as a mismatch.
-usage: bomb1c.py --msx <OUT/TAG_ram.txt> <TRACE/TAG.ram> <ROM base> [-v]
+usage: bomb1c.py --msx <OUT/TAG_ram.txt> <TRACE/TAG.ram> <ROM base> [--solids <solids.inc>] [-v]
   The port's bombs (BM1b: their own slots, msx/ram.inc DBM_S0-DBM_S3; BM1: eb_tab's; +0 DBM_T, msx/far27.asm's layout) in a tools/gate/tr.tcl trace, read by the
   build's labels: each live slot's next tick against the model seeded from the slot, fed with the MSX's camera (cam_x
   + 256, cam_y), his body (rx, ry, r_state, r_dir) and the street (y >= 480); each new bomb against robot_bomb from the
@@ -35,6 +35,7 @@ usage: bomb1c.py --msx <OUT/TAG_ram.txt> <TRACE/TAG.ram> <ROM base> [-v]
 """
 from __future__ import annotations
 
+import struct
 import sys
 
 M32 = 0xFFFFFFFF
@@ -317,6 +318,24 @@ def key(b: dict) -> tuple:
 KEYN = ("st", "x", "y", "spd", "f1c", "f1d", "pose", "tmr", "k")
 
 
+def solid_boxes(rom: bytes, inc: str, mapn: int) -> list:
+    """(BM3h) Map MAPN's solids' ground boxes (tools/mkrom.py solids_blob, found through the build's solids.inc: sd_tab's
+    bank and address by map, maps 2-7): (x, y, half w, half h) of each kind 0 solid with a box. ground_probe ($1C32)
+    answers $181 inside one (tools/ground.py; the port's gnd_probe gpb_air: 3 and H 82h), so a bomb bursts on a crate
+    as on the street; without them the model's street (y >= GROUND_Y) calls that burst a fault."""
+    vals = [int(ln.split()[1]) for ln in open(inc) if ln.split()[:1] in (["db"], ["dw"])]
+    bank, addr = list(zip(vals[0::2], vals[1::2]))[mapn - 2]
+    if not bank:
+        return []
+    off = bank * 8192 + (addr & 0x1FFF)
+    out = []
+    for i in range(rom[off]):
+        t, kind, nxt, gw, gh, x, y, pts = struct.unpack_from("<BBBBBHHH", rom, off + 2 + 11 * i)
+        if kind == 0 and (gw or gh):
+            out.append((x, y, gw, gh))
+    return out
+
+
 def msx_main(argv: list[str]) -> int:
     hdr, tpath, base = argv[argv.index("--msx") + 1:argv.index("--msx") + 4]
     verbose = "-v" in argv
@@ -375,6 +394,8 @@ def msx_main(argv: list[str]) -> int:
         a, b = g0["sq"][0] & 7, g1["sq"][0] & 7
         return [g1["sq"][1][(a + j) & 7] for j in range((b - a) & 7)]
 
+    boxes = solid_boxes(open(base + ".rom", "rb").read(), argv[argv.index("--solids") + 1], 5) if "--solids" in argv else []
+
     def step(b, g0, g1):
         best = None
         for ci, cg in ((0, g1), (1, g0)):
@@ -382,6 +403,13 @@ def msx_main(argv: list[str]) -> int:
                 m = dict(b)
                 ev = tick(m, cg["cam"][0], cg["cam"][1], hg["his"])
                 yield m, ev, ci, hi
+                if boxes and "ground" not in ev:     # (BM3h) the probe's point in a solid's ground box: a burst there
+                    m2 = dict(b)
+                    ev2 = tick(m2, cg["cam"][0], cg["cam"][1], hg["his"], True)
+                    px, py = s16(m2["x"] >> 16), s16(m2["y"] >> 16) + 24
+                    if "ground" in ev2 and any(abs(px - x) <= w and abs(py - y) <= h for x, y, w, h in boxes):
+                        m2["_solid"] = (px, py)
+                        yield m2, ev2, ci, hi
 
     for g0, g1 in zip(ticks, ticks[1:]):
         if g1["i"] != g0["i"] + 1:
@@ -413,6 +441,8 @@ def msx_main(argv: list[str]) -> int:
                                   f"msx {dict(zip(KEYN, key(from_msx(r1)))) if r1[0] == T else r1.hex()}")
                     continue
                 tot["exact"] += 1
+                if m.get("_solid"):
+                    notes.append(f"frame {g1['i']} slot {k}: a ground burst on a solid's ground box at {m['_solid']}")
                 tot["cam0"] += ci
                 tot["his0"] += hi
                 for e in ("ground", "hit", "gone"):
