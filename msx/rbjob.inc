@@ -926,15 +926,10 @@ dl_build:                       ; each robot whose picture wanted differs from t
         ld a,(RJ_CH)            ; cells the page now holds (sb_stale); none while a list is under way. (RD3b) Another job
         or a                    ; holding the channel no longer stops it: the list waits for that job's end (msx/ed209.asm
         ret nz                  ; x_ed_feed), its items kept off that job's union (dl_obst, dl_gnu)
-        if M6_ON
-        call rj_m6              ; (M6b2c) map 6: none while a row job runs or the view's rows are not all drawn (the cage's
-        jr z,dlb0a              ;   rule, msx/cagevdp.asm cg_vneed): the camera's rows, then the cages, then the robots.
-        ld a,FAR21_BANK         ;   M6b2b's walking robot listed every tick held the rows' work back, so the cages refused
-        ld hl,cg_vneed21        ;   (cg_vneed) and fell behind their lifts
-        call fx_far
-        ret nz
-dlb0a:
-        endif
+                                ; (M6b2d, policy E: m6s1.md 5) map 6: a list no longer waits for the view's rows (M6b2c's
+                                ;   rule kept the robots up to 71 ticks late): the row job is served before its commands
+                                ;   (x_rb_step's rb_rows), its copies are cut to the ring's rows (dl_rcut) and a box the
+                                ;   rows bring in is redrawn (sb_stale)
         ld hl,DL
         ld b,DL_END-DL          ; (BM3b: the items too, so that a robot's +7 names no burst)
 dlb0:
@@ -1380,9 +1375,14 @@ dl_end:                         ; the list's end (its last copy done): the recor
 x_rb_step:                      ; (F10f4: msx/liftvdp.asm lv_step, ed_job RB_JOB; the VDP idle) the list's next command
         push ix
         push iy
+        if M6_ON
+        call rb_rows            ; (M6b2d) map 6: the view's row job first, at the list's safe points
+        jr nz,xrs_x
+        endif
         xor a                   ; (F10f4c3) RJ_WT: never set since RD2 (the tiles are loaded when the list is built)
         ld (RJ_WT),a
         call dl_step
+xrs_x:
         pop iy
         pop ix
         ret
@@ -2076,6 +2076,35 @@ rblnd:
         xor a
         ld (ed_job),a
         ret
+        if M6_ON
+rb_rows:                        ; (M6b2d, x_rb_step; policy E, m6s1.md 5: the rows never held back by a list) map 6: at the
+        call rj_m6              ; list's safe points (rb_lend's: page 3's phases 0-2, a page's copy before its first call,
+        ret z                   ; the list's end) the view's row job (msx/vscroll_far.asm x_vrows) is served first, with
+        ld a,(is9958)           ; ed_job 0 as feed_step serves it, RB_JOB again after (RJ_CH kept). Not while the V9958's
+        or a                    ; column is under way (feed_step serves it first). NZ: the row job issued (the VDP busy)
+        jr z,rbr8
+        ld a,(cj_row)
+        cp CJ_END
+        jr c,rbr_no
+rbr8:
+        call rb_lend
+        jr nz,rbr_no            ; (no safe point: Z, the list's command)
+        ld a,FAR2_BANK
+        ld hl,v_rows
+        call fx_far             ; NZ while the row job has work
+        push af
+        ld a,(ed_job)           ; (the channel back to the list unless the row's end started another job: x_ed_feed
+        or a                    ;   gives it back at that job's end, RJ_CH kept)
+        jr nz,rbr9
+        ld a,RB_JOB
+        ld (ed_job),a
+rbr9:
+        pop af
+        ret
+rbr_no:
+        xor a
+        ret
+        endif
 rj_any:                         ; A: the region's flag (LV_ANY; map 6's RG6+5)
         call rj_m6
         jr nz,rjany6

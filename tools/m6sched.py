@@ -406,6 +406,9 @@ def main():
     ap.add_argument("--grid", action="store_true")
     ap.add_argument("--calib", action="store_true", help="A and B's cage misses over p_carry and q_rows")
     ap.add_argument("--fit", action="store_true", help="fit the per-live-robot Z80 to M6b2b's paces")
+    ap.add_argument("--z80", nargs=2, metavar=("LIVE", "BASE"), default=None,
+                    help="M6b2d: a live robot's own Z80 a tick and the robots' code's with none live, as E,H,T in ms "
+                         "(M6b2d's profile on the Expert: 5.0 and 5.0; the drains are the drawn updates' term)")
     ap.add_argument("--track", nargs=2, metavar=("LOG", "RB"), action="append", default=[],
                     help="also replay a logged run's own robot and rows (its lab log and robots' log)")
     a = ap.parse_args()
@@ -417,6 +420,9 @@ def main():
     out = open(a.out, "w") if a.out else sys.stdout
     P = lambda *s: print(*s, file=out)
     C = dict(CONST)
+    if a.z80:
+        for k, v in zip(("live_z80", "base_z80"), a.z80):
+            C[k] = dict(zip(("E", "H", "T"), (float(x) for x in v.split(","))))
     # the cage job's VDP: the cages' and step 77's ms over the jobs started (ed_job into 72 from outside 72-78)
     jobs = sum(1 for i in range(1, len(T)) if 72 <= T[i]["ej"] <= 74 and not 72 <= T[i - 1]["ej"] <= 78)
     cms = sum(p.get("cages", 0) + p.get("s77", 0) for p in per)
