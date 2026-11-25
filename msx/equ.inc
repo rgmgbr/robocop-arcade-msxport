@@ -440,7 +440,7 @@ BU_U:      equ MAPRAM+93       ; (msx/rbjob.inc SBU) the union; the steps' tempo
 BU_T:      equ MAPRAM+101      ; (msx/rbjob.inc SBT) more temporaries; +2 and +4 dl_load's window (its top, its x)
         endif
         if M6_ON
-BU_DL:     equ 0C8C0h          ; (msx/rbjob.inc DL: msx/far23.asm RB_SAV, M6b3's place) the list: +0 its items, +3 DL_A, +4 DL_B, +5 DL_M, +7 its items
+BU_DL:     equ RB_PQ+1+RB_PQN  ; (msx/rbjob.inc DL: M6S2b's place after RB_PQ, CB56h) the list: +0 its items, +3 DL_A, +4 DL_B, +5 DL_M, +7 its items
         else
 BU_DL:     equ MAPRAM+32       ; (msx/rbjob.inc DL) the list: +0 its items, +3 DL_A, +4 DL_B, +5 DL_M, +7 its items
         endif
