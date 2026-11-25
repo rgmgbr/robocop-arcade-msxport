@@ -8546,3 +8546,15 @@ THUG5 (build/archive/m2/look/BRIEF_thug5.md) runs after M6b2. It takes the three
 - **Spend:** about 2.5 W (89 calls).
 - **Next, THUG5b:** ramlint's 7, the residual, the type lab for $0F and $29, THUG100 on with the full gate and m6check's
   new references.
+
+### THUG5b: ramlint fixed; the narrow (b) written, not yet exact (2026-11-25, THUG100 still 0)
+- **ramlint's 7 (V):** the lint's map 7 model was stale (main showed the same 7). Measured, map 7 has 96 rows over
+  FF_RAM, and the fighters live on maps 5-6 only. The fix is on main (c44751e): 0 new on every tree.
+- **The narrow (b) (V, offline):** 0 lines over 8 and 0 thug boxes lost for all three types.
+  - $09 on the same ground: 8 of 836 pairs, 292 px of his.
+  - At the other offsets: 6,084 pairs, 4,072 px.
+  - FAR18's code (branch thug5b-wip, 0aac61b) acts with sprlines PASS. But checkframe fails where it acts, in a scene
+    that forces his composition every tick: Expert 53/61, turbo R 80/90. The cause is not yet found.
+- **Spend:** about 2.1 W (80 calls).
+- **Next, THUG5c:** one failing dump traced (the code, the model, or the forced scene's pairing), the fix, then the type
+  lab for $0F and $29. THUG5d switches THUG100 on.
