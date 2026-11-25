@@ -8748,3 +8748,5 @@ THUG5 (build/archive/m2/look/BRIEF_thug5.md) runs after M6b2. It takes the three
   - the user is asked the cap now, with these numbers;
   - **M6b2e** debugs first, one dump per class per machine, then E's rules 2 and 3, at caps 1 and 2;
   - cap 4 is built only if the user picks it.
+- **The user's answer (2026-11-25): cap 1** for map 6's dome robots, one live at a time. 5 of the 16 appear, at
+  9.3 / 10.2 / 23.1 ticks/s. M6b2e was told: RB_CAP's default is 1 on map 6, and the checks run at cap 1 only.
