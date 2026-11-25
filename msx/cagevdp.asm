@@ -116,6 +116,15 @@ x_cg_tick:
         ld a,(ed_job)
         or a
         jr z,cgt1
+        if RBV
+        cp RB_JOB               ; (M6b2c) map 6: the dome robots' list lends the channel between its commands (msx/rbjob.inc
+        jr nz,cgt_ne            ;   rb_lend), so that a lift's picture follows its lift every tick (M6b2b: a walking robot's
+        ld a,FAR23_BANK         ;   lists, one after another, kept the cages' jobs out for whole rides: 56 dumps' cage
+        ld hl,rb_lend23         ;   behind its lift); its RJ_CH stays RB_JOB: cj6a gives the channel back at the cage
+        call fx_far             ;   job's end, cgt_rb below when no cage job starts
+        jr z,cgt1
+cgt_ne:
+        endif
         ld hl,CG_NE
         inc (hl)
         jr cgt9
@@ -127,6 +136,19 @@ cgt1:
         jr nz,cgt9
         call cg_swap
         call cg_try
+        if RBV
+        jr nz,cgt9
+        ld a,(ed_job)           ; (M6b2c) no cage job started: a robots' list waiting (lent, or built while the channel
+        or a                    ;   was held) takes the channel, as at a cage job's end (cj6a)
+        jr nz,cgt9
+        ld a,(RJ_CH)
+        cp RB_JOB
+        jr nz,cgt9
+        ld (ed_job),a
+        xor a
+        ld (gn_part),a
+        ld (vm_vp),a
+        endif
 cgt9:
         pop iy
         ret
