@@ -27,6 +27,7 @@ j_mk_one18:  jp mk_one          ; (msx/crates.asm x_cr_tick, run from RAM) the I
 j_mk_xy18:   jp mk_xy           ; (robo_sprites) its rows, its colour rows
 j_mk_col18:  jp mk_col
 j_gr_hit18:  jp gr_hit          ; (msx/thrower.asm x_gr_tick, run from RAM) the grenade as a target
+j_hprep18:   jp x_hprep         ; (FIX27, msx/field.asm en_prep_h) slot 1's killed gunman and his field picture
 ed_job:    equ ED_PH+6         ; (msx/ed209.asm's EDR+6: the one VDP job, msx/far5.asm's)
         include "gren_ram.inc"  ; (gn_copy's state, msx/gren.asm's: m1far.asm's fo_gmeet)
         include "bud_far.asm"   ; (cf2; FAR4's until ROOM1)

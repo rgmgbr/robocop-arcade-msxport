@@ -57,7 +57,7 @@ eu_w:
         ld hl,close_any
         or (hl)
         ld (hl),a
-        call en_prep
+        call en_prep_h          ; (FIX27: slot 1's killed gunman waits for his field picture's erase)
         ld a,(cur_slot)         ; (the street slot's pairs come first in e_tl: cut_hold's)
         or a
         jr nz,eu2

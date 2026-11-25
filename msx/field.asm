@@ -473,13 +473,38 @@ fo_handover:
         ld de,sl_blk+SL_LEN
         ld bc,SL_LEN
         ldir
+        call fo_k               ; (FIX27) his sprites wait while his field picture shows (en_prep_h): en_hid
+        ld hl,fo_pic            ; nonzero, not drawn this tick
+        add hl,bc
+        ld a,(hl)
+        ld (en_hid),a
         call en_prep
 foh1:
         xor a
         ld (en_on),a
+        ld (en_flash),a         ; (FIX27) the block left: his erase's state (fo_h5) at its start
         ret
 foh0:
         ld a,(en_frame)
         cp 4
         ret c
         jr foh1
+
+; (FIX27) One body on the screen at every picture, as the arcade's one object. A killed gunman handed over to
+; sprite slot 1 (fo_handover) was drawn in sprites at once while his field picture waited for its erase's job
+; (1-4 ticks: the V9938's page build or the V9958's ring column goes first), so his old pose stayed in the
+; window while his body fell: the user's report on test129. Now his sprites wait while that picture shows,
+; until the job's copy onto the shown page or the ring is due (msx/fojob.asm fo_h5 holds it for the picture
+; that first draws him, then makes it right after that picture's VBL). The state, in the block he left
+; (en_on 0; its en_flash): 0 the job not there yet, 1 held (fo_h5), 2 drawn this tick (x_hprep, no
+; column being drawn: none can start while the job holds), 3 that picture waiting for its VBL (fo_h5), 4 shown:
+; the copy goes (or 8 VBLs after 1). checkframe fails a picture with both unless the state is 3.
+en_prep_h:                      ; (enemies.asm's slot loop, eu_w) en_prep; slot 1 by the state above (msx/fojob.asm
+        ld a,(cur_slot)         ; x_hprep, in FAR18: the fixed code had no room)
+        dec a
+        jr nz,eph9
+        ld a,FAR18_BANK
+        call mapa
+        call hprep18
+eph9:
+        jp en_prep
