@@ -8658,3 +8658,15 @@ THUG5 (build/archive/m2/look/BRIEF_thug5.md) runs after M6b2. It takes the three
 - **Spend:** about 2.0 W (82 calls). The thugs' whole run (THUG1-THUG5f) is done.
 - **Next, M6b2b:** map 6's 16 dome robots built, under M6_ON. It is one step of about 130 calls, so that it finishes
   whole.
+
+### M6b2b: map 6's dome robots built; inexact while the view scrolls vertically (2026-11-25, branch m6b2b at 2e72d79)
+- **The homes (V):**
+  - RAM, with M6_ON 1: C83Fh-C8FFh around RB_SAV, plus RG6 and RB_PQ at CB44h. ramlint now lints M6_ON 1 (--m6), with 0
+    new overlaps.
+  - VRAM: page 3, lines 768-927. Over the whole climb no byte changed there before the robots.
+  - map 6's LVD is a cage's block, so the robots' region is RG6.
+- **checkframe (V):** Expert 587/650, HB-F1XDJ 624/650, 0 NOT grade. The misses come while the view scrolls vertically
+  past a standing robot, because the drawer's staleness is horizontal only. sprlines PASS.
+- **Pace (V, Expert):** 9.64 ticks/s, against 12.49 without the robots. That is the speed stage's.
+- **Spend:** about 3.7 W (114 calls).
+- **Next, M6b2c:** the vertical redraw, PV's repair, bomb1c, the turbo R ride, m6check, then the merge.
