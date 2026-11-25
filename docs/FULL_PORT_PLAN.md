@@ -8875,3 +8875,18 @@ THUG5 (build/archive/m2/look/BRIEF_thug5.md) runs after M6b2. It takes the three
 - checkframe 647/620/649 of 650, sprlines PASS, pace 8.87 / 9.80 / 21.34, m6check PASS.
 - **Spend:** about 3.5 W (100 calls).
 - **Next, M6S2g:** the three pinned faults, then map 6 at cap 1 exact on three machines.
+
+### M6S2g: the cage and the column job's race; bomb1c counts the bar (2026-11-25, merged 074f43c)
+- **Both pinned classes were one race (V).** The cage's job drew into the ring column that the V9958's column job had
+  just taken, and that job's later tiles covered the cage (ticks 489 and 809). Fix: cv_page leaves that column out
+  (M6_ON only).
+- **The bomb (V):** the game was right. The arcade's ground_objects counts the dropping bar's box, and bomb1c now does
+  too.
+- **At cap 1 (V):**
+  - checkframe: Expert 647, HB-F1XDJ 646 (was 620), turbo R 647 of 650;
+  - sprlines PASS, bomb1c 0 faults, too-fast 0, m6check PASS;
+  - pace 8.87 / 9.83 / 21.34.
+- **Left:** the Expert's dr189-191 (x 126-133), and a new class beside a bomb's burst at (358,989) on the HB-F1XDJ and the
+  turbo R.
+- **Spend:** about 2.6 W (101 calls).
+- **Next, M6S2h:** those two, debugging first, aiming at 650/650 on three machines. Then M6c, the robots' boss fight.
