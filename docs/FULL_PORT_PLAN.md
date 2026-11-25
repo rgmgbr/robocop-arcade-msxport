@@ -8128,3 +8128,20 @@ The report is build/archive/m2/f10/bm3f.md. No code changed. RBV stays 0.
 - **Next:** THUG2 (the thugs at 100 %, the user's colour answer), then BM3h (RBV 1 with step 4's checks, ramlint's three
   items), then FIX2/FIX3 in shared code with the full gate, then INT13 and test129.
 
+### THUG2: the thugs' colours nearest the arcade, the engine at 100 % (2026-11-24; branch thug2, not merged)
+- The user's answer to THUG1's previews: "a cor deve ser o mais proximo do arcade possivel". The forced 211 is gone:
+  every arcade colour takes its nearest entry (thug2.md §1). $09: dE76 22.0 (THUG1 22.3).
+- Engine at 100 % behind THUG100: the sniper's muzzle offsets, $0F's FREE_NOT_DY (-6, -22), frame 18 shown only on the
+  ground (4 sprites on its lowest lines, no pixel left out). make rom and make test pass; EN2 stays 11 banks.
+- Checks: map 2 to its end on five machines 225/225, map 1 69/69, cheat chain 10/10, map 2's boss 12/12, fresh boots
+  8/8. p_m2_053.2 (C-BIOS MSX2+) not exact (I: BM3g's fault 3). The type lab was not run. THUG100 stays 0.
+- **The main thread's review of the previews (V, build/m2/thug2/thug_09.png):** at 3 sprites a line the 100 % $09 shows
+  one colour per 16-pixel column on most lines, so the orange suit turns into dark maroon blocks. That fails the user's
+  answer, so the previews were not sent. The cause is THUG1's cap of 3 a line, not the pens. LOOK1's 100 % at 4 a line
+  was close to the arcade.
+- A nearer suit entry exists (raw 210, dE76 24.6 → 9.6), but it would displace a scenery entry on map 2. It is kept for
+  a later preview.
+- **Spend:** about 2 W (88 calls).
+- **Next, THUG3:** 4 sprites a line again, with the muzzle flash (RoboCop's 5th sprite, only while firing) giving way
+  instead of a character's layer; the previews; the lab; THUG100 1.
+
