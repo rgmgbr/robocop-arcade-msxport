@@ -8748,3 +8748,35 @@ THUG5 (build/archive/m2/look/BRIEF_thug5.md) runs after M6b2. It takes the three
   - the user is asked the cap now, with these numbers;
   - **M6b2e** debugs first, one dump per class per machine, then E's rules 2 and 3, at caps 1 and 2;
   - cap 4 is built only if the user picks it.
+- **The user's answer (2026-11-25): cap 1** for map 6's dome robots, one live at a time. 5 of the 16 appear, at
+  9.3 / 10.2 / 23.1 ticks/s. M6b2e was told: RB_CAP's default is 1 on map 6, and the checks run at cap 1 only.
+
+### M6b2e: the second window's refills fixed; cap 1 still inexact (2026-11-25, m6b2c at 825d238, bundle refreshed)
+- **The damaged box (V):** the second window's refills wrote over five RB5 slabs. Two slabs now sit in held page-2 tile
+  slots. At cap 2, checkframe rose from 423 to 490 (Expert) and from 388 to 463 (HB-F1XDJ).
+- **Cap 1 (the user's) is the default (V):** checkframe 541 (Expert), 478 (HB-F1XDJ) and 552 (turbo R) of 650, with
+  sprlines PASS. RJ_AMX is 12-14 ticks late. Pace 9.36 / 10.12 / 23.00 ticks/s.
+- **Open:**
+  - a stale 12 x 15 ring patch that no VDP command writes (121 dumps at cap 1 on the HB-F1XDJ);
+  - E's rule 3;
+  - bomb1c and m6check.
+- **Spend:** about 3.8 W (129 calls). Map 6's robots have taken about 20 W over six steps.
+- **The main thread's call:** stop patching.
+  - **M6S2a** designs the VDP arbiter as one module against the code as it is: every map 6 job, its entry points,
+    holds, waits, deadlines and what it may write over; E's rules as code; no Z80 busy-wait for lists.
+  - **M6S2b** builds it.
+
+### M6S2a: map 6's VDP arbiter designed as one module (2026-11-25, no commit)
+- **The inventory's surprises (V):**
+  - three busy-waits remain: two rb_drains a tick (the list's RAM is RB_SAV), pv_job, and step 77's spins;
+  - the V9938's bands take the VDP at any poll;
+  - ed_job is every job's step variable.
+  The ride patch's writer is not named: every ring writer is guarded in the code. B0's probe will name it.
+- **arb6 (FAR21, under M6_ON):** 8 records ranked by kind. Today's step functions become generators, with ed_job
+  swapped per record. Split copies stay whole, and damaged boxes are redrawn before the flip. About 1.2 KB of code and
+  140 B of RAM.
+- **Expected at cap 1 (I, the model):** 619/619 on three machines, the robots 0 ticks late. The lab's 650/650 holds only
+  if B0/B4 show the box classes come from the module's own jobs. Pace about 9.5-9.8 / 10.1 / 23.0.
+- **The build plan:** B0-B6 (m6s2a.md §3).
+- **Spend:** about 1.5 W (40 calls).
+- **Next:** M6S2b (B0-B2, about 70 calls), then M6S2c (B3-B6).
