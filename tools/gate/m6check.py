@@ -285,7 +285,7 @@ def verdict(a):
                 last = "accepted, a known VDP gate (tools/gate/gates_logic.txt): " + last   # the gate list accepts it
             rows.append(["Same logic, %s_n%d (m6) against %s_r%d (main's a1)" % (l, n, l, n), v,
                          "EXIT %d; %s" % (e, last[:190])])
-    rows.append(free_rows(out, trace))
+    rows.append(free_rows(groms, out, trace))
     for l in ("e", "x"):
         rows.append(fighters_row(groms, out, trace, l, os.path.join(work, "trram_%s5.txt" % l)))
     for name in INFO:
@@ -301,12 +301,14 @@ def verdict(a):
     return 0 if not bad else 1
 
 
-FREE = (0xC760, 0xC8FF, (2, 3, 4, 5))  # (M6b3c) mask_m6.txt masks C760h-C8FFh on maps 2-5: main must not use it there
+FREE = (416, (2, 3, 4, 5))  # (M6b3c) mask_m6.txt masks PAL_RAM - 416 to PAL_RAM - 1 (C760h-C8FFh) on maps 2-5
 
 
-def free_rows(out, trace):
+def free_rows(groms, out, trace):
     """main's records (e and x) on maps 2-5: C760h-C8FFh the same at every tick (main never writes it there)"""
-    lo, hi, maps = FREE
+    n, maps = FREE
+    pal = labmain(os.path.join(groms, "game_base"))["PAL_RAM"]
+    lo, hi = pal - n, pal - 1
     bad, n = [], 0
     for l in ("e", "x"):
         for m in maps:
