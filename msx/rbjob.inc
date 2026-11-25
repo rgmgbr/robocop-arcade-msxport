@@ -130,6 +130,7 @@ x_rb_load:
         jr z,rbl0
         cp 6
         ret nz
+        call rb_h6              ; (M6b2e) map 6: RB5's page-2 shelf's tile slots held
 rbl0:
         ld hl,rb_sl6            ; (M6b2b: map 6's places, rbl6)
         ld (DL+18),hl
@@ -2055,6 +2056,9 @@ rj_ln:                          ; A = a piece's line byte: DE = its line (map 5:
         call rj_m6
         jr z,rjln5
         ld d,3
+        cp 208                  ; (M6b2e) 208-255: page 2's lines 720-767 (512 + A), the tile slots rb_h6 holds
+        ret c
+        dec d
         ret
 rjln5:
         bit 7,a
@@ -2112,6 +2116,41 @@ rj_any:                         ; A: the region's flag (LV_ANY; map 6's RG6+5)
         ret
 rjany6:
         ld (RG6+5),a
+        ret
+RJ_H6:     equ 13*16+9          ; (M6b2e) the tile cache's row 13, columns 9-12 (page 2's x 144-207 of lines 720-735)
+RJ_H6N:    equ 4
+rb_h6:                          ; (M6b2e, x_rb_load, map 6) RJ_H6N slots from RJ_H6 held (tc_ref 2, no tile: rj_hold's
+        ld c,RJ_H6              ;   way). With two robots live (RB_CAP 2) the second window takes x 64-127 of lines
+        ld b,RJ_H6N             ;   864-911, where M6b2b's homes kept five slabs: its refills drew the window's tiles
+rbh1:                           ;   into them (M6b2e's first class of misses). Page 3 has no room left for them, so
+        push bc                 ;   tools/robot6homes.py puts what page 3 cannot hold in these slots (rj_ln: lines 720-767)
+        ld a,c
+        ld l,a
+        ld h,0
+        ld de,tc_ref
+        add hl,de
+        ld (hl),2
+        ld l,a
+        ld h,0
+        add hl,hl
+        ld de,tc_tile
+        add hl,de
+        ld e,(hl)
+        ld (hl),0FFh
+        inc hl
+        ld d,(hl)
+        ld (hl),0FFh
+        ld a,e
+        and d
+        inc a
+        jr z,rbh2
+        ld hl,tc_slot
+        add hl,de
+        ld (hl),0FFh
+rbh2:
+        pop bc
+        inc c
+        djnz rbh1
         ret
 rbl6:                           ; (x_rb_load) map 6: the slab's entry copied to DL+8 with its place from rb_sl6, IY -> it
         call rj_m6

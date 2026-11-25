@@ -6,6 +6,10 @@ are map 6's shown pages. Each 16-line slab of RB5's table gets a place in page 3
 touches over the climb (build/archive/m2/f11/m6b2.md 3, m6b2b.md): shelves of 16 lines, first fit, widest first. The
 window (64 x 48, x 0) and the scratch (48 x 48, x 128) take lines 864-911; the second window (x 64-127) is free on map 6
 (one robot at a time: block 0 only) and holds pictures; the bursts' strip takes x 0-127 of lines 768-799.
+M6b2e: two robots live (RB_CAP 2) take the second window, whose refills drew its tiles into the five slabs kept there.
+Page 3's free lines cannot hold all 28 slabs beside two windows (816 px of shelves wanted, 784 free), so the last
+shelf is page 2's x 144-207 of lines 720-735, the tile cache's row 13 columns 9-12, held on map 6 (msx/rbjob.inc
+rb_h6); its pieces' line bytes are 208-255 (rj_ln: 512 + the byte).
 Writes rb_sl6 (per slab of RB5's table, in its order: VRAM x, line word) and rb_pcs6 (rb_pcs's pieces with map 6's
 VRAM x and line - 768).
 """
@@ -13,7 +17,7 @@ import re
 import sys
 
 SHELVES = [(128, 768, 96), (128, 784, 96), (0, 800, 144), (0, 816, 144), (0, 912, 208),
-           (64, 864, 64), (64, 880, 64), (64, 896, 64), (176, 864, 32), (176, 880, 32), (176, 896, 32)]
+           (176, 864, 32), (176, 880, 32), (176, 896, 32), (144, 720, 64)]
 H = 16
 
 
@@ -49,7 +53,9 @@ def main(bin_path, pcs_path, out_path):
             c0, r0, w, h, x, l = map(int, m.groups())
             y = l if l < 128 else 256 + l - 128
             x6, y6 = old[(x, y)]
-            out.append(f"        db {c0}, {r0}, {w}, {h}, {x6}, {y6 - 768}")
+            ln = y6 - 768 if y6 >= 768 else y6 - 512           # (M6b2e) page 2's shelf: 208-255
+            assert (y6 >= 768 and ln < 208) or 720 <= y6 < 768, f"robot6homes: line {y6} has no line byte"
+            out.append(f"        db {c0}, {r0}, {w}, {h}, {x6}, {ln}")
     open(out_path, "w").write("\n".join(out) + "\n")
     print(f"robot6homes: {n} slabs placed in {len(SHELVES)} shelves; left per shelf: "
           + " ".join(f"{y}+{x}:{w}" for x, y, w in free))
