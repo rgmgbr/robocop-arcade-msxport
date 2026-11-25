@@ -440,10 +440,12 @@ RJ_WT:     equ MAPRAM+252      ; (F10f4c3, RBV) 1: the robots' job's last step d
                                ;   so msx/bikevdp.asm x_bk_feed does not call it again at once (map 5 only: ed_job RB_JOB)
 RJ_SU:     equ MAPRAM+253      ; (F10f4c4, RBV) 1: the robots' job started in the fight's set-up (cut to the page shown:
                                ;   msx/rbjob.inc sb_hc), so msx/bikevdp.asm x_bk_feed gives feed_step's calls to its band's cells
-RJ_CH:     equ 0E2FDh          ; (RD3b, RBV) the robots' list's channel: RB_JOB from its build (msx/rbjob.inc dl_build) to its
-                               ;   end, else 0 (a fixed byte, free but in lab 94: 0 on every other map). Built while another
-                               ;   job holds ed_job, the list waits for that job's end: msx/ed209.asm x_ed_feed then gives it
-                               ;   the channel, before ex_job; msx/isr.asm rb_drain ends both
+RJ_CH:     equ VARS+254        ; (RD3b, RBV) the robots' list's channel: RB_JOB from its build (msx/rbjob.inc dl_build) to its
+                               ;   end, else 0. Built while another job holds ed_job, the list waits for that job's end:
+                               ;   msx/ed209.asm x_ed_feed then gives it the channel, before ex_job; msx/isr.asm rb_drain ends
+                               ;   both. Read on every map (rb_drain before every picture): a byte of its own, VARS+254 after
+                               ;   msx/ram.inc st_step (FIX25: at E2FDh, RD3b's "free" byte, it was map 4's ar_joy, whose 84h
+                               ;   and 88h rb_drain took for a list and x_ed_feed for the job 80h: the arrest hung)
 fc_ys24:   equ FAR_AT          ; msx/far24.asm's (FAR24_BANK, F7t2c): the clear's shutter over the sprites shown
 fc_hide24: equ FAR_AT+3        ;   (msx/far2.asm fx_close's stubs through msx/isr.asm fx_far)
 fc_nospr24: equ FAR_AT+6       ;   (HF1) msx/far2.asm fx_nospr's: both sets' and table B's sprites hidden
