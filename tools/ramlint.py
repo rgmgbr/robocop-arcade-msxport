@@ -41,7 +41,8 @@ DEFS = {"LAB": 0, "CHEAT": 0, "M6_ON": 0, "INVULN": 0, "TAGSPR": 0, "MAGNETS": 0
 TILES = {1: 411, 2: 373, 3: 303, 4: 380, 5: 331, 6: 421, 7: 512}   # (M6b3: map 6 with its fighters' cells; M6b4b: its lasers')
 # Each map's rows (maps 2-7: MAPRAM's row table, a word a row) when build/conv is not there (None: unknown, the
 # lint then takes 64 rows)
-ROWS = {2: 32, 3: 48, 4: 32, 5: 16, 6: 64, 7: None}       # (2, 5 and 6 measured 2026-11-25, M6a5)
+ROWS = {2: 32, 3: 48, 4: 32, 5: 16, 6: 64, 7: 96}         # (2, 5 and 6 measured 2026-11-25, M6a5; 7 THUG5b, from a
+                                                          #   regenerated tree's conv/m27/stage7.map: 192 bytes)
 
 # Lengths the comments do not give (expressions in the source's names)
 SIZE = {
@@ -63,8 +64,11 @@ OWN_NAME = [
     (r"BU_.*|BF_.*", (5,), "play"),
     (r"LVD", (2, 3, 4, 5, 6, 7), "play"),          # LVD + 0-4: the VDP objects' shared box (msx/drum6.asm reads it)
     (r"LF_RAM|lf_.*", (4, 6, 7), "play"),          # the lifts: map 4's one, map 6's 6, map 7's 7 (msx/ram.inc LVD)
-    (r"FF_.*", (5, 6, 7), "play"),                 # the fighters (maps 5-7's turrets and spikes: msx/far23.asm;
-                                                   #   M6b3: maps 6-7 by the stream, msx/ram.inc FF_ST)
+    (r"FF_.*", (5, 6), "play"),                    # the fighters (maps 5-6's turrets, spikes and lasers: msx/far23.asm;
+                                                   #   M6b3: map 6 by the stream, msx/ram.inc FF_ST). (THUG5b) Map 7 has no
+                                                   #   fixed fighters yet (no stage7.solids), and its row table takes 96
+                                                   #   rows (192 bytes), over FF_RAM (MAPRAM+128): its fighters need FF_RAM
+                                                   #   moved first; add 7 back here with them
     (r"PAL_RAM", (2, 3, 4, 5, 6, 7), "play"),      # (M6b3) map 1's words lie there                # (M6b3) the robots' working block: map 5's, maps 6-7's (M6b2)
     (r"r_gh", (4,), "play"),                       # "map 4 only" (msx/equ.inc)
     (r"clr_.*", MAPS, "clear"),
