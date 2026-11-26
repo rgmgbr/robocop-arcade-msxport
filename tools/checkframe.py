@@ -1210,7 +1210,10 @@ def main(argv: list[str]) -> int:
     # left facing each line reversed, as b6_ldr loads it); while the job runs (ex_job 1-4) its union (tc_tile + 38: x
     # word, y word, width, lines) is not graded
     b6i = Path(F["bike"]).parent / "boss6_cells.inc"
-    if b6i.exists() and rdq3.exists() and v9958 and "tc_tile" in lab and ram_b("st_map") == 6:
+    # (M6c3b) the V9938 too: the job draws them onto the page shown (d_page) at x - 256 - d_base, cut to its columns
+    # [d_base, d_base + 256), and onto the page being built; CHECKFRAME_B6_WRONG=1 draws each robot's next pose instead
+    # (the model's proof: a wrong pose must fail)
+    if b6i.exists() and rdq3.exists() and "tc_tile" in lab and ram_b("st_map") == 6:
         rd3 = rdq3.read_bytes()
         rb3 = lambda a: rd3[a - 0xD000]
         rw3 = lambda a: rb3(a) | rb3(a + 1) << 8
@@ -1263,11 +1266,15 @@ def main(argv: list[str]) -> int:
                 if x == 0xFFFF:
                     b6n.append("none")
                     continue
+                if os.environ.get("CHECKFRAME_B6_WRONG"):
+                    pic = (pic & 0xF0) | ((pic & 15) % 8 + 1)
                 b6n.append(f"{x},{y} pic {pic} gun {gun}")
                 for px, py, img in b6_pieces(r, x, y, pic, gun):
                     mx = px - 256                   # (a piece's part left of the map is never drawn: cut)
-                    if mx < 0:
-                        img, mx = img[:, -mx:], 0
+                    lo, hi = (0, 1 << 16) if v9958 else (ram_w("d_base"), ram_w("d_base") + 256)
+                    if mx < lo:
+                        img, mx = img[:, lo - mx:], lo
+                    img = img[:, :max(0, hi - mx)]
                     for rr in range(img.shape[0] if img.shape[1] else 0):
                         paste(ring_line((py + rr) & 255), mx, img[rr:rr + 1], (img[rr:rr + 1] > 0))
             # (M6c2e) the cage in front of both robots (REA: sprites_build $1816 copies the lifts' list $FFB61E after
