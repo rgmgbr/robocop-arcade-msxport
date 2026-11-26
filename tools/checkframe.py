@@ -1270,6 +1270,8 @@ def main(argv: list[str]) -> int:
                     pic = (pic & 0xF0) | ((pic & 15) % 8 + 1)
                 b6n.append(f"{x},{y} pic {pic} gun {gun}")
                 for px, py, img in b6_pieces(r, x, y, pic, gun):
+                    if pic & 32:                    # (M6c4) a hit's flash: every opaque pixel 15 (TNOT, then TOR)
+                        img = np.where(img > 0, 15, 0).astype(img.dtype)
                     mx = px - 256                   # (a piece's part left of the map is never drawn: cut)
                     lo, hi = (0, 1 << 16) if v9958 else (ram_w("d_base"), ram_w("d_base") + 256)
                     if mx < lo:

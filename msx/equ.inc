@@ -399,6 +399,7 @@ rf_load23: equ FAR_AT+42       ;   (F10f4c, RBV 1) the dome robots' pictures int
 rf_dfix23: equ FAR_AT+45       ;   (RD5c, RBV 1) item D's boxes repaired in every union of $2D's job (msx/rbf23.inc)
 rb_init23: equ FAR_AT+48       ;   (M6b3b, RBV 1 and M6_ON 1) map 5's dome robots' blocks free (msx/far28.asm x_ff_init)
 rb_lend23: equ FAR_AT+51       ;   (M6b2c, RBV 1 and M6_ON 1) map 6: Z when the robots' list lent the channel to a cage's job
+rb_rl23:   equ FAR_AT+54       ; (M6c4: msx/boss6.asm b6_susp) map 6: RB5's slabs at page 3's line 864 on loaded again
 ff_init28: equ FAR_AT          ; msx/far28.asm's (FAR28_BANK, M6b3b, M6_ON 1 only: the Makefile adds the bank then): the fixed
 ff_tick28: equ FAR_AT+3        ;   fighters and every map's tables, FAR23's entries at the same offsets (msx/fighters.inc)
 pj_fire28: equ FAR_AT+6
