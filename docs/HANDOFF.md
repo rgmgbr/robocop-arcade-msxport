@@ -88,7 +88,7 @@ for one meter reading a day to recalibrate.
   which lane you hold. Call `msx_local_shutdown`, then `release LABEL --lane <a|b>`.
 
 ## 4. Where things stand
-- **main:** 908606b or later (map 5's boss, troopers, rifle sniper and the flame's converter merged; the dome robots behind RBV 0, exact with RBV 1 on three machines; the page-flip sync list moved off the tile cache, RD5b). The last test build sent is test134 (c8e103c9…, main 913d3c4, code b024065: mapa 8 in, the elevator building and its fight against two big robots, then the ending; notes in build/msx/ROBOCOP_ARCADE_test134.txt; sent 2026-11-26 evening). Difficulty is Normal by default since 2026-11-25 (the user: Hard was impossible); the gate's reference is tools/gate/ref_int16_omsx22.tsv (made in M6d on the head that switched mapa 8 on; build/archive/m2/f11/m6d.md); main's gate passes it whole, 22 of 22 (TB134b, after FAR2's room). build/m6ref holds M6d's ROMs (prod 1e7cf9f1, a1 a853d3e4, a1c 5b7b8155); m6check was built for a main without map 6 and must be adapted before it is used again. The user counts maps by round, with the bonus counted (memory: user-map-numbering).
+- **main:** 908606b or later (map 5's boss, troopers, rifle sniper and the flame's converter merged; the dome robots behind RBV 0, exact with RBV 1 on three machines; the page-flip sync list moved off the tile cache, RD5b). The last test build sent is test135 (229eeab7…, code 8d881c5 = main b28e670's FIX31: test134 plus the elevator building no longer ending at its first lift; notes in build/msx/ROBOCOP_ARCADE_test135.txt; sent 2026-11-26 night). Difficulty is Normal by default since 2026-11-25 (the user: Hard was impossible); the gate's reference is tools/gate/ref_int16_omsx22.tsv (made in M6d on the head that switched mapa 8 on; build/archive/m2/f11/m6d.md); main's gate passes it whole, 22 of 22 (TB134b, after FAR2's room). build/m6ref holds M6d's ROMs (prod 1e7cf9f1, a1 a853d3e4, a1c 5b7b8155); m6check was built for a main without map 6 and must be adapted before it is used again. The user counts maps by round, with the bonus counted (memory: user-map-numbering).
 - **Mapa 8 (round 8, our map 6) is in the product since M6d** (2026-11-26, build/archive/m2/f11/m6d.md): M6_ON 1 by
   default, so round 8 follows round 7 and the ending follows round 8. The gate's reference is
   tools/gate/ref_int16_omsx22.tsv (M6d's head, 22 PASS against itself); m6check's references (build/m6ref) are
@@ -206,8 +206,9 @@ for one meter reading a day to recalibrate.
        round 8. The audit matched the arcade; the gate's reference is ref_int16. m6check must be adapted to a main with
        map 6 before it is used again.
      - TB134-TB134c: test134 sent with mapa 8 (2026-11-26 evening).
-     - **FIX31 (the user's report on test134):** round 8 ended at its first lift (x_map_end ran on map 6). Fixed on
-       branch fix31; **TB135** checks it in normal play through the fight before test135 goes out. F12a2 is paused.
+     - **FIX31 (the user's report on test134):** round 8 ended at its first lift (x_map_end ran on map 6). Fixed
+       (b28e670) and sent as test135. TB135 found one inexact picture in the gate: e_m3_135.4, a 10 x 14 block at the
+       left edge on map 3 after a 250 ms hold (I: latent, not FIX31's). **Next, FIX32** on it; then F12a2 resumes.
      - **Round 9 (mapa 9, our map 7):** F12a merged dormant (1591109): map 7 into the ROM behind M7_ON, and m7check
        (m6check adapted). Map 7 needs FIX31's x_map_end rule too before it is switched on. **Next, F12a2:** the cage's column, the lifts' stub cost off maps 1-5, FF_RAM's new home and
        map 7's fixed fighters. Then F12a3 (the climb's checks, the dome robots' cap numbers for the user), F12b ($25,

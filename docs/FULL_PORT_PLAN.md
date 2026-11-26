@@ -9505,3 +9505,19 @@ Hard of 2026-11-14.
 - **Paused:** F12a2. Its uncommitted work is on branch f12a2 in SP/rca-m6a5; continue it later or redo it.
 - **Spend:** about 3 W (74 calls, I).
 - **Next, TB135:** the gate's rows, normal play from 6F through the fight to the ending, then test135 to the user.
+
+### TB135: test135 sent (2026-11-26 night, main b28e670)
+- **The user's orders that evening:** "quando precisar testar, use o cheat", and "nao desperdice tokens jogando caso voce
+  ja tenha confirmado que o bug tenha sido arrumado". FIX31's runs past the wall on three machines confirm the fix; the
+  climb and the fight were exact on test134 with that code unchanged. AGENT_RULES' test-build section now asks for the
+  cheat ROM with full coverage (each floor to its walls, every lift, the boss point, the fight to the end), not
+  normal-play runs.
+- **The gate's frames row (V):** e_m3_135.4, Expert, map 3, at 135.486 s: a 10 x 14 block at the left edge (x 0-9,
+  y 24-37) on the upper floor, after a 250 ms hold. The dump was on time. Cause not found; I: latent, since FIX31 only
+  shifts FAR3 and adds a few T a tick. ref_int14 met the same kind at e_m3_133.4 before FIX28.
+- **Speed, holds, stops (I):** the tick logs part from the twin's by timing alone: the courses.
+- **Sent:** test135 (229eeab7..., cheat 9eaa16f4...), with a "Known" line on map 5's possible left-edge block.
+- **FIX31's code went into main as b28e670** without the report the agent had force-added under build/. AGENT_RULES
+  forbids `git add -f` under build/.
+- **Spend:** about 2.5 W (59 calls, I).
+- **Next, FIX32:** e_m3_135.4, debugging first. Then F12a2.
