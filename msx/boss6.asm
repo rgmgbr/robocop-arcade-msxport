@@ -1341,6 +1341,7 @@ B6K:       equ tc_tile+6
 b6_d0:     equ B6K              ; $2A's picture drawn on the ring: x (word, FFFFh none), y (word), body + 16 facing left,
 b6_d1:     equ B6K+6            ;   gun (0 none; none: FFFFh, 0, 0, 0); $2C's (tools/checkframe.py reads them)
 b6_w:      equ B6K+12           ; the job's picture (the same 6 bytes)
+B6W_END:   equ B6K+18           ; (b6_w's end: B6_SUS follows, msx/ram.inc)
 b6_jr:     equ B6K+19           ; the job's robot (0 $2A, 1 $2C)
 b6_alt:    equ B6K+20           ; the robot tried first at the next pick
 b6_dmg:    equ B6K+21           ; bit 0 $2A's, bit 1 $2C's picture drawn met by a column drawn since: redrawn
