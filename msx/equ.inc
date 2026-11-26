@@ -265,6 +265,7 @@ bmf12:     equ FAR_AT+15       ; (F7t3g) msx/press.asm bm_first, from msx/far16.
 ar_29:     equ FAR_AT+3        ;   $29's own tick (F7h6: msx/enemies.asm en_step through msx/far11.asm j_van_wo)
 e25_init:  equ FAR_AT+9        ; msx/far22.asm's (FAR22_BANK, F12b0): $25 spawned (F12b: from $27's action 2); tools/mkrom.py
                                ;   checks every j_ entry of a far bank against this file (F8c6: main's build stopped there)
+b6_rv:     equ FAR_AT+18       ; (M6c3) msx/far20.asm x_b6_rv: the V9938's flip held for a reveal of round 8's robots
 b6_init:   equ FAR_AT+9        ; msx/far20.asm's (FAR20_BANK, M6a4: map 6's boss bank, dormant till M6c): boss6_spawn,
 b6_tick:   equ FAR_AT+12       ;   the robots' tick (A = those still there), the ENEMY bar's energy (boss_pair_bar)
 b6_bar:    equ FAR_AT+15

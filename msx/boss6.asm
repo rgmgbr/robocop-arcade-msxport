@@ -767,8 +767,8 @@ b6_boom:                        ; $5206 by pair at 80 %: dx (facing right), dy (
 ; t02_map6 $980E: the camera at y 256 and x >= 128 (the arcade's $100 and $180) is T, once no crates' explosion is
 ; under way (its bytes, ED_PH + 2 on, become the boss's): every lock (cam_blk |= 0Fh, the arcade's $FFB540 |= $0F)
 ; and the tune's fade (task_01 $2B88). T + 63: the boss tune ($38: the MSX's 2), boss6_spawn and the ENEMY bar; from
-; then on (state 4) the locks 0 every tick, both robots' logic and boss_pair_bar's choice. The V9938 keeps the robots
-; dormant until M6c3: the point, the fade, the tune and the locks only.
+; then on (state 4) the locks 0 every tick, both robots' logic and boss_pair_bar's choice. (M6c3) The V9938 draws
+; them too: page builds parked for the job (b6_park), the flip held for a reveal (x_b6_rv).
 B6Q_T:     equ ED_PH+3          ; word: the ticks since T (no bm_tick once ED_PH is set: msx/ed209.asm zxt1)
 B6_SBD:    equ 0C892h           ; the dome robots' boxes drawn (msx/rbjob.inc SB_D = RB_TK + 1 with M6_ON, FAR23's
 B6_SBN:    equ 2                ;   labels; RB_N 2): 5 bytes each, an x of FFFFh none
@@ -861,9 +861,6 @@ b6v_on:
         ld a,2                  ; T + 63: the boss tune and boss6_spawn (their first tick T + 64)
         ld (ED_PH),a
         ld (mus_q),a
-        ld a,(is9958)
-        or a
-        ret z                   ; (the V9938: the robots dormant until M6c3)
         call b6_hold
         call b6_init6
         call x_b6_init
@@ -884,9 +881,6 @@ b6_fight:
         ret nc                  ; (the clear: M6c4)
         xor a                   ; (state 4) the locks 0 every tick
         ld (cam_blk),a
-        ld a,(is9958)
-        or a
-        ret z
         call x_b6_tick
         call x_b6_bar
         ld (b_hp),a
@@ -897,6 +891,7 @@ b6_fight:
         call b6_fill
         call b6_dinv
         call b6_pic
+        call b6_park            ; (M6c3) the V9938: a page build parked for the job
         call b6_reg
         pop ix
         ret
@@ -1409,6 +1404,18 @@ b6_np:     equ B6N+20           ; (M6c2e, the lab's counts, words) the job's pol
 b6_nl:     equ B6N+22           ;   in them, the feed calls (tools/m6c2e/c2e.tcl logs them)
 b6_nt:     equ B6N+24
 B6_RJCH:   equ 0E0FEh           ; FAR23's RJ_CH (msx/rbjob.inc: a list waiting or under way; game.far23.labels)
+B6P:       equ tc_tile+134      ; (M6c3) the held slots 67-79's words: the copy's band and target, the V9938's park and hold
+b6_by:     equ B6P              ; the copy's next band: its first line in the union, its lines
+b6_bh:     equ B6P+1
+b6_bpi:    equ B6P+2            ; 1: a page build's park asked for the job, 2: served (bp_req cleared); 0: none
+b6_rvc:     equ B6P+3            ; 1: the page built's new column checked against the pictures drawn (b_state 3)
+b6_rvp:    equ B6P+4            ; the robots holding the flip (bit 0 $2A, 1 $2C): redrawn onto the page built first
+b6_jrv:    equ B6P+5            ; 1: the job's copy onto the page built took its new column (b_state 3-4)
+b6_ggt:    equ B6P+6            ; the copy's target: 1 a page shown (bands in the blank), its page, its origin's world x,
+b6_gpg:    equ B6P+7            ;   the world x it holds [b6_glo, b6_ghi)
+b6_gor:    equ B6P+8
+b6_glo:    equ B6P+10
+b6_ghi:    equ B6P+12
 
 b6_init6:                       ; (the spawn, after b6_hold) nothing drawn, no suspension yet, no region
         ld hl,b6_d0
@@ -1421,6 +1428,10 @@ b6_init6:                       ; (the spawn, after b6_hold) nothing drawn, no s
         ld (b6_dmg),a
         ld (B6_RG+5),a
         ld (B6_RG+11),a
+        ld (b6_bpi),a           ; (M6c3) no park, no reveal checked or holding, no copy onto a page built
+        ld (b6_rvc),a
+        ld (b6_rvp),a
+        ld (b6_jrv),a
         ret
 k6_none:                        ; HL -> a picture's record: none
         ld (hl),0FFh
@@ -1946,11 +1957,15 @@ b6_pic:                         ; a job when a robot's picture wanted differs fr
         ld a,(b6_aw)
         or a
         ret nz
+        ld a,(is9958)           ; (M6c3) the V9958: once the ring holds the band, no column being drawn; the V9938: a
+        or a                    ;   page build under way parks for the job (b6_park)
+        jr z,m6pv
         call b6_full
         ret nz
         ld a,(cj_row)
         cp CJ_END
         ret c
+m6pv:
         ld hl,b6_alt
         ld a,(hl)
         xor 1
@@ -2034,6 +2049,8 @@ k6t4:
         ld hl,b6_dmg
         and (hl)
         ld (hl),a
+        xor a                   ; (M6c3) no copy onto a page built yet
+        ld (b6_jrv),a
         ld a,1
         ld (ex_job),a
         scf
@@ -2196,6 +2213,14 @@ x_b6_feed:                      ; (M6c2d) a cell (step 1) or a piece (step 2) is
         ld hl,(b6_nt)
         inc hl
         ld (b6_nt),hl
+        ld a,(b6_bpi)           ; (M6c3) the park asked for: served now (the VDP idle), the request cleared
+        dec a
+        jr nz,m6xf1
+        ld (bp_req),a
+        ld a,2
+        ld (b6_bpi),a
+m6xf1:
+        ld a,c
 k6xf0:
         ld b,B6_CHAIN           ; step taken, up to B6_CHAIN commands a call (the 16 x 16 cells about 0.7 ms each, a
 k6xa:                           ; strip about 0.5-1 ms: feed_one's way on the V9938); the copy (3) and the end (4)
@@ -2240,7 +2265,7 @@ k6x_step:                       ; A = ex_job: its step
         ld hl,b6_w
         ld bc,6
         ldir
-        ret
+        jp b6_jend
 b6f_cell:                       ; 1: the rebuild: the cell (b6_cc, b6_cr)'s part in the union, its tile's slot into the
         ld a,(b6_cc)            ; scratch (HMMM); a cell outside the map's columns skipped (that part is never copied)
         ld hl,st_cols
@@ -2395,84 +2420,45 @@ k6j9:
         ld (ex_job),a
         xor a
         ld (b6_cp),a
-b6f_cp:                         ; 3: the scratch onto the ring at the union's part on the map (world x 256-767; HMMM,
-        ld hl,(b6_ux)           ; two copies across a page's edge)
-        ld de,256
-        call b6_umax
-        push hl
-        ld hl,(b6_ux)
-        ld a,(b6_uw)
-        call k6_add
-        ld de,768
-        call b6_umin
-        pop de
+        ld (b6_by),a
+b6f_cp:                         ; 3: (M6c3) the scratch onto the pages: each target's part of the union (k6_tgt, k6_cut) in
+        ld a,(b6_cp)            ;   bands (k6_band), a command a call; none left: the end next
+        cp 2
+        jr nc,m6c_end
+        call k6_tgt
+        jr nc,m6c_nx
+        call k6_cut
+        jr nc,m6c_nx
+        call k6_band
+        ret nc                  ; (a band onto a page shown waits for the vertical blank: nothing issued)
+        ld hl,b6_by
+        ld a,(B6M+10)
+        add a,(hl)
+        ld (hl),a
+        ld hl,b6_uh
+        cp (hl)
+        jr c,m6c_go
+        ld hl,b6_cp
+        inc (hl)
+        xor a
+        ld (b6_by),a
+m6c_go:
+        ld a,(b6_ggt)
         or a
-        sbc hl,de
-        ld a,l
-        ld (B6N+14),a           ; (its width)
-        ld hl,(b6_ux)
-        ex de,hl
-        push hl
-        or a
-        sbc hl,de
-        ld a,l
-        add a,B6S_X
-        ld (B6N+15),a           ; (its first x in the scratch)
-        pop hl
-        ld de,-256
-        add hl,de               ; its map x: the ring's page and x
-        ld a,h
-        and 1
-        ld b,a
-        ld c,l
-        ld a,(b6_uy)            ; (its ring line: the world line mod 256)
-        ld (B6M+6),a
-        ld a,(B6N+15)
-        ld (B6M),a
-        ld hl,B6S_Y
-        ld (B6M+2),hl
-        ld a,(b6_uh)
-        ld (B6M+10),a
-        ld a,(B6N+14)
-        ld e,a
-        ld a,(b6_cp)
-        or a
-        jr nz,k6p_2
-        ld a,c
-        add a,e
-        jr nc,k6p_1
-        jr z,k6p_1
-        ld a,c                  ; part 0: to the page's edge
-        neg
-        ld e,a
-        ld a,1
-        ld (b6_cp),a
-        jr k6p_go
-k6p_2:
-        ld a,c                  ; part 1: the rest at x 0 of the other page
-        neg
-        ld d,a
-        ld a,(B6N+15)
-        add a,d
-        ld (B6M),a
-        ld a,e
-        sub d
-        ld e,a
-        ld c,0
-        ld a,b
-        xor 1
-        ld b,a
-k6p_1:
+        ld a,0D0h               ; HMMM
+        jr z,b6_go
+b6_bnd:                         ; (the beam probe's breakpoint: a band onto a page shown, issued in the blank)
+        jr b6_go
+m6c_nx:
+        ld hl,b6_cp
+        inc (hl)
+        xor a
+        ld (b6_by),a
+        jr b6f_cp
+m6c_end:
         ld a,4                  ; (the end next, the VDP idle again)
         ld (ex_job),a
-k6p_go:
-        ld a,c
-        ld (B6M+4),a            ; DX
-        ld a,b
-        ld (B6M+7),a            ; DY's page
-        ld a,e
-        ld (B6M+8),a            ; NX
-        ld a,0D0h               ; HMMM
+        ret
 b6_go:                          ; A = the command: B6M's SX, DX, NX, NY (bytes) and SY, DY (words) set: issued
         ld (B6M+14),a
         xor a
@@ -2484,6 +2470,379 @@ b6_go:                          ; A = the command: B6M's SX, DX, NX, NY (bytes) 
         ld (B6M+13),a
         ld hl,B6M
         jp vdp_cmd_go
+
+; --- (M6c3) the copy's targets and bands; the V9938's park, reveal and flip hold
+; The targets (b6_cp): the V9958's ring, pages 0 and 1 (both shown); the V9938's page shown, then the page being built
+; (b_state 2-4: the build's copy made), last, so that a build begun during the job's bands takes the whole picture. A
+; band onto a page shown is issued only in the vertical blank (S#2's VR), the beam below every band, with so few lines
+; that it ends before the beam comes back to its first line (its display line L: L x 64 us - 450 us at 48 us a line and
+; 8.5 us a byte, over the probe's 7.0 us a byte on the Expert, 8.3 at its 90th percentile) and, on the V9938, no more than band_cut's band (msx/vdp.asm: one command, never
+; stopped at the split). A page built is not shown: its copy in one command (band_cut's bands). In b_state 2 its new
+; column is left out (the build's cells draw it later); a parked build's bands to come carry the union's lines.
+k6_tgt:                         ; A = the target: CY with its world x range [b6_glo, b6_ghi), its origin's world x
+        ld b,a                  ;   (b6_gor), page (b6_gpg) and band rule (b6_ggt); NC: none
+        ld a,(is9958)
+        or a
+        jr z,m6g38
+        ld a,b
+        ld (b6_gpg),a
+        inc a
+        ld h,a
+        ld l,0
+        ld a,1
+m6g_set:                        ; HL = the origin's world x and the range's first, A = the band rule
+        ld (b6_ggt),a
+        ld (b6_gor),hl
+        ld (b6_glo),hl
+        inc h
+        ld (b6_ghi),hl
+        scf
+        ret
+m6g38:
+        ld a,b
+        or a
+        ld hl,(d_base)
+        ld a,(d_page)
+        jr nz,m6g_bt
+        ld (b6_gpg),a
+        inc h
+        ld a,1
+        jr m6g_set
+m6g_bt:
+        xor 1
+        ld (b6_gpg),a
+        ld a,(b_state)
+        cp 2
+        ccf
+        ret nc                  ; (none being built)
+        jr nz,m6g_all           ; (3-4: its new column drawn)
+        ld a,(bp_pk)
+        or a
+        jr z,m6g_cut
+        ld a,(bp_sv+6)          ; (parked: the next band's first line; the union's lines all at it or below: none)
+        ld hl,bp_sv+10
+        add a,(hl)
+        ld b,a
+        ld a,(b6_uy)
+        cp b
+        ret nc
+m6g_cut:
+        ld hl,(b_base)
+        inc h
+        ld (b6_gor),hl
+        ld a,(b_dir)
+        dec a
+        jr z,m6g_r
+        ld de,16                ; (leftwards: the new column at the page's x 0)
+        add hl,de
+        ld (b6_glo),hl
+        ld hl,(b6_gor)
+        inc h
+        jr m6g_hi
+m6g_r:
+        ld (b6_glo),hl
+        ld de,240
+        add hl,de
+m6g_hi:
+        ld (b6_ghi),hl
+        xor a
+        ld (b6_ggt),a
+        scf
+        ret
+m6g_all:
+        ld a,1
+        ld (b6_jrv),a
+        ld hl,(b_base)
+        inc h
+        xor a
+        jr m6g_set
+k6_cut:                         ; the union's world x [b6_ux, + b6_uw) within [b6_glo, b6_ghi): CY with B6M's SX, DX, NX
+        ld hl,(b6_ux)
+        ld de,(b6_glo)
+        call b6_umax
+        push hl
+        ld hl,(b6_ux)
+        ld a,(b6_uw)
+        call k6_add
+        ld de,(b6_ghi)
+        call b6_umin
+        pop de
+        or a
+        sbc hl,de
+        jr c,m6u_no
+        jr z,m6u_no
+        ld a,l
+        ld (B6M+8),a            ; NX
+        ld hl,(b6_gor)
+        ex de,hl
+        push hl
+        or a
+        sbc hl,de
+        ld a,l
+        ld (B6M+4),a            ; DX
+        pop hl
+        ld de,(b6_ux)
+        or a
+        sbc hl,de
+        ld a,l
+        add a,B6S_X
+        ld (B6M),a              ; SX
+        scf
+        ret
+m6u_no:
+        or a
+        ret
+k6_band:                        ; the band from b6_by: CY with B6M's SY, DY, NY; NC: a band onto a page shown waits
+        ld hl,b6_by
+        ld a,(b6_uh)
+        sub (hl)
+        ld c,a                  ; (the lines left)
+        ld a,(b6_uy)
+        add a,(hl)
+        neg                     ; (none past the ring's line 255)
+        jr z,m6b1
+        cp c
+        jr nc,m6b1
+        ld c,a
+m6b1:
+        ld a,32
+        cp c
+        jr nc,m6b2
+        ld c,a
+m6b2:
+        ld a,(b6_ggt)
+        or a
+        jr z,m6b_set
+        ld a,(cur_r23)
+        ld b,a
+        ld a,(b6_uy)
+        add a,(hl)
+        sub b                   ; (its display line)
+        cp PLAY_H
+        jr c,m6b_sh
+        neg                     ; (not shown: the lines before the display's line 0)
+        cp c
+        jr nc,m6b_set
+        ld c,a
+        jr m6b_set
+m6b_sh:
+        ld d,a
+        ld a,c
+        ld (b6_bh),a
+        ld a,(B6M+8)            ; (a line's cost: 4 NX + NX / 4 + 48 us, M6c3's probe on the Expert: 7.0 us a byte, 8.3
+        ld c,a                  ;   at the 90th percentile, and about 40 us a line)
+        ld b,0
+        ld h,b
+        ld l,c
+        add hl,hl
+        add hl,hl
+        srl c
+        srl c
+        add hl,bc
+        ld c,48
+        add hl,bc
+        push hl
+        ld l,d
+        ld h,b
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld bc,-450
+        add hl,bc               ; (the time before the beam reaches L; NC: under 450 us)
+        pop de
+        ld b,0
+        jr nc,m6b_h1
+m6b_hl:
+        or a
+        sbc hl,de
+        jr c,m6b_h1
+        inc b
+        ld a,(b6_bh)
+        cp b
+        jr nz,m6b_hl
+m6b_h1:
+        ld a,b
+        or a
+        jr nz,m6b_h2
+        inc a
+m6b_h2:
+        ld c,a
+        ld a,(is9958)
+        or a
+        jr nz,m6b_vr
+        ld a,(B6M+8)            ; (the V9938: band_cut's band for this width at most)
+        rrca
+        rrca
+        rrca
+        rrca
+        and 0Fh
+        ld e,a
+        ld d,0
+        ld hl,band_fast
+        add hl,de
+        ld a,(hl)
+        cp c
+        jr nc,m6b_vr
+        ld c,a
+m6b_vr:
+        call b6_vr              ; (last, so that the band follows the blank's test at once)
+        ret z                   ; (NC: not in the blank)
+m6b_set:                        ; C = its lines
+        ld a,c
+        ld (B6M+10),a           ; NY
+        ld (b6_bh),a
+        ld hl,b6_by
+        ld a,(b6_uy)
+        add a,(hl)
+        ld (B6M+6),a            ; DY: its ring line, on page b6_gpg
+        ld a,(b6_gpg)
+        ld (B6M+7),a
+        ld l,(hl)
+        ld h,0
+        ld de,B6S_Y
+        add hl,de
+        ld (B6M+2),hl           ; SY
+        scf
+        ret
+b6_vr:                          ; NZ in the vertical blank (S#2's VR; R#15 left at 2: msx/cagevdp.asm cgb_vr)
+        ld a,2
+        di
+        out (VDP_CTRL),a
+        ld a,08Fh
+        out (VDP_CTRL),a
+        in a,(VDP_CTRL)
+        ei
+        and 40h
+        ret
+b6_park:                        ; (V9938) a job under way while a page is being built: the build parked at its next band's
+        ld a,(is9958)           ;   end (msx/vdp.asm vb_park), the job fed before the build's column (msx/scroll.asm
+        or a                    ;   feed_step: bp_in), the build going on at the job's end (b6_jend); its bands to come
+        ret nz                  ;   carry the new picture, those made get it from the copy onto the page built
+        ld a,(ex_job)
+        or a
+        ret z
+        ld a,(b_state)
+        cp 2
+        ret nz
+        ld a,(b6_bpi)
+        or a
+        ret nz
+        inc a
+        ld (b6_bpi),a
+        ld (bp_req),a
+        ld (bp_in),a
+        ret
+b6_jend:                        ; (the job's end) a build parked for it goes on (msx/bikevdp.asm bp_out); its copy onto the
+        ld a,(b6_bpi)           ;   page built took the new column: that robot's damage and flip hold end
+        or a
+        jr z,m6e1
+        xor a
+        ld (b6_bpi),a
+        ld a,FAR5_BANK
+        ld hl,bp_out5
+        call fx_far
+m6e1:
+        ld a,(b6_jrv)
+        or a
+        ret z
+        ld a,(b6_jr)
+        inc a
+        cpl
+        ld b,a
+        ld hl,b6_dmg
+        and (hl)
+        ld (hl),a
+        ld hl,b6_rvp
+        ld a,b
+        and (hl)
+        ld (hl),a
+        ret nz
+        ld hl,b_state
+        ld a,(hl)
+        cp 4
+        ret nz
+        dec (hl)
+        ret
+x_b6_rv:                        ; (V9938, ED_PH 2: msx/scroll.asm camv_rdy_w, before each tick's camera step) a page built
+        ld a,(b6_aw)            ;   (b_state 3) is held from the flip (b_state 4: msx/vscroll_far.asm cxa_fl waits and cvr_go
+        or a                    ;   holds the tick) while a robot's picture drawn meets its new column (the build drew tiles
+        jr z,m6r0               ;   there) or a job runs whose copy onto it is to come; held, the pictures' work goes on
+        ld hl,b_state           ;   here. Away: no job, no hold
+        ld a,(hl)
+        cp 4
+        ret nz
+        dec (hl)
+        ret
+m6r0:
+        ld a,(b_state)
+        cp 3
+        jr nc,m6r3
+        xor a
+        ld (b6_rvc),a
+        ld (b6_rvp),a
+        ret
+m6r3:
+        jr nz,m6r_go
+        ld a,(b6_rvc)
+        or a
+        jr nz,m6r_j
+        inc a
+        ld (b6_rvc),a
+        ld hl,(b_base)          ; (the new column: b_base / 16, + 15 built rightwards)
+        call k6_d16
+        ld b,a
+        ld a,(b_dir)
+        dec a
+        ld a,b
+        jr nz,m6r5
+        add a,15
+m6r5:
+        ld hl,b6_dmg
+        ld c,(hl)
+        ld (hl),0
+        push bc
+        call b6_fdmg
+        pop bc
+        ld hl,b6_dmg
+        ld a,(hl)
+        ld (b6_rvp),a
+        or c
+        ld (hl),a
+m6r_j:
+        ld a,(ex_job)
+        or a
+        jr z,m6r6
+        ld a,(b6_jrv)
+        or a
+        jr nz,m6r6
+        ld a,(b6_jr)
+        inc a
+        ld b,a
+        ld hl,b6_rvp
+        or (hl)
+        ld (hl),a
+        ld a,b
+        ld hl,b6_dmg
+        or (hl)
+        ld (hl),a
+m6r6:
+        ld a,(b6_rvp)
+        or a
+        ret z
+        ld a,4
+        ld (b_state),a
+m6r_go:
+        push ix
+        push iy
+        call b6_ldr
+        call b6_pic
+        call b6_reg
+        pop iy
+        pop ix
+        ret
 
 ; --- (M6c2e) the loads in the job's polls, and the cage in front of the robots
 b6_lpl:                         ; (x_b6_feed's poll, the VDP busy) a line of the load under way, the next load taken

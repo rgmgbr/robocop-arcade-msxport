@@ -528,7 +528,11 @@ fwh_bv:
         ld (fo_pgv),a
         ld a,(b_state)
         cp 3
+        if M6_ON
+        jr nc,fwh_in            ; (M6c3: 4, a page built held from the flip for round 8's robots, has its column too)
+        else
         jr z,fwh_in
+        endif
         push hl                 ; (the new column: b_base / 16 + 15 forwards, b_base / 16 backwards)
         ld a,l
         srl h
