@@ -360,6 +360,7 @@ mk_one18:  equ FAR_AT+30       ;   the ITEM marker (msx/m1far.asm, FAR5's until 
 mk_xy18:   equ FAR_AT+33       ;   call them, FAR18 mapped first) and the grenade as a target (msx/thrower.asm)
 mk_col18:  equ FAR_AT+36
 gr_hit18:  equ FAR_AT+39
+hprep18:   equ FAR_AT+42       ;   (FIX27, msx/field.asm en_prep_h) slot 1's killed gunman: msx/fojob.asm x_hprep
 st_dying19: equ FAR_AT         ; msx/far19.asm's (FAR19_BANK, ROOM1): the fixed code's cold parts (msx/cold_far.asm,
 en_spawn19: equ FAR_AT+3       ;   FAR4's from room r2 until ROOM1, through msx/isr.asm cold_jp): RoboCop's death (his
 ed_first19: equ FAR_AT+6       ;   state 6), an enemy's spawn fields, a death's first step (the cry, o1_dies), the
