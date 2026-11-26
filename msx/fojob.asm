@@ -289,7 +289,7 @@ ff_done:                        ; (the VDP idle: the job's last command done) it
 fo_h5:                          ; (FIX27, msx/field.asm en_prep_h) carry: hold. A job of no picture (fo_jpic 0) over a
         ld a,(fo_jpic)          ; killed gunman's field slot (en_on 0, en_dead) whose fall sprite slot 1 holds (his x)
         or a                    ; makes its shown copy only once the picture that first draws his sprites is shown
-        ret nz                  ; (state 3 and show_pending 0), or 8 VBLs after it began to wait (state 1)
+        ret nz                  ; (state 3 and a later burst begun), or 8 VBLs after it began to wait (state 1: then 5)
         ld a,(fo_cur)
         add a,2
         call sl_ptr_a           ; HL -> its block
@@ -321,24 +321,20 @@ fh5h:
         scf
         ret
 fh51:
-        ld b,a
+        ld b,a                  ; (FIX27e) the 8 VBLs' way out only in state 1, before any picture has drawn him; it
+        dec a                   ; goes as state 5, his sprites waiting for this erase (x_hprep)
+        jr nz,fh5p
         ld a,(vbl_count)
         sub (ix+en_close-en_on)
         cp 8
-        jr nc,fh5d
-        ld a,(show_pending)     ; 2 and the picture that draws him waiting for its VBL: 3; 3 and it shown: on
+        jr c,fh5h
+        ld (ix+en_flash-en_on),5
         or a
-        ld a,b
-        jr z,fh52
-        cp 2
-        jr nz,fh5h
-        ld (ix+en_flash-en_on),3
-        scf
         ret
-fh52:
-        cp 3
-        jr nz,fh5h
-fh5d:
+fh5p:                           ; (FIX27e) 3 (2 as 3): drawn from the burst whose start en_close keeps (last_tick); the
+        ld a,(last_tick)        ; copy goes once a later burst has begun (wait_tick moved last_tick: that burst's picture
+        cp (ix+en_close-en_on)  ; is shown). Never by the count, never by show_pending: on the HB-F1XDJ the count ran out
+        jr z,fh5h               ; before that picture's VBL (lab3), or no call saw its show_pending (x_k5_t407)
         ld (ix+en_flash-en_on),4
 fh5n:
         or a
@@ -379,14 +375,18 @@ xhp2:
         ret
 xhp3:
         ld a,(ix+en_flash-en_on)
-        cp 2
-        ret nc                  ; (2-4: drawn)
+        cp 5
+        jr nc,xhp4              ; (FIX27e) 5: his copy went before a picture drew him: not drawn until it is done
+        cp 2                    ; (fo_pic 0: this block no longer matches)
+        ret nc                  ; (2-4: drawn; FIX27e sets 3, 2 is kept as 3)
         or a
         jr z,xhp4               ; (0: not yet)
         ld a,(cj_row)
         cp CJ_END
         jr c,xhp4
-        ld (ix+en_flash-en_on),2
+        ld (ix+en_flash-en_on),3 ; (FIX27e) drawn from this tick: this burst's picture draws him, and its copy waits
+        ld a,(last_tick)        ; until a later burst begins (fo_h5), so that picture's VBL finds state 3
+        ld (ix+en_close-en_on),a
         ret
 xhp4:
         ld a,1
