@@ -30,8 +30,23 @@ j_rs_clr:    jp x_rs_clr         ; (F7s3: restart's clear, msx/game.asm)
         include "gameinit_far.asm"
         include "bike_ram.inc"  ; (the mover's box drawn: vscroll_far.asm's vm_trim, F5a's a8)
         include "vscroll_far.asm"
+        if M7_ON                ; (F12a) the lifts in FAR29 (msx/far29.asm j29_lfi, j29_lft, j29_lfg): FAR2 has no room for
+x_lift_init:                    ; map 7's lifts and camera locks (8,288 B with them). Stubs through msx/isr.asm fx_far
+        ld a,FAR29_BANK         ; (about 250 T a call: the lifts' tick, every map, in M7_ON 1 builds only)
+        ld hl,FAR_AT+12         ; (msx/far29.asm j29_lfi)
+        jp fx_far
+x_lift_tick:
+        ld a,FAR29_BANK
+        ld hl,FAR_AT+15         ; (j29_lft)
+        jp fx_far
+x_lift_go:
+        ld a,FAR29_BANK
+        ld hl,FAR_AT+18         ; (j29_lfg)
+        jp fx_far
+        else
         include "lift_far.asm"
         include "lifts.inc"     ; (the lifts by map: tools/mkrom.py)
+        endif
 
 ; --- the stage's clear (msx/ed209.asm's phase 3, through msx/robocop.asm clear_far2), from the silence
 ; after ED-209 has gone: RoboCop's state 5 (he holsters his gun), the sounds, the shutter

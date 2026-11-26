@@ -134,7 +134,11 @@ x_rb_load:
         cp 5
         jr z,rbl0
         cp 6
+        if M7_ON                ; (F12a) maps 6 and 7, the vertical maps (st_map >= 6)
+        ret c
+        else
         ret nz
+        endif
         call rb_h6              ; (M6b2e) map 6: RB5's page-2 shelf's tile slots held
 rbl0:
         ld hl,rb_sl6            ; (M6b2b: map 6's places, rbl6)
@@ -257,7 +261,11 @@ rj_hold:
         if M6_ON
         ld a,(st_map)           ; (M6b2b) map 6: the windows in page 3 (RJ_VY6), no tile slot held
         cp 6
+        if M7_ON                ; (F12a) maps 6 and 7, the vertical maps (st_map >= 6)
+        ret nc
+        else
         ret z
+        endif
         ld c,RJ_S0
         else
         ld c,RJ_S0
@@ -593,7 +601,11 @@ sbr1b:
         jr c,sbr1
         ld a,(st_map)           ; (M6b2b) map 6: the region at RG6 (LVD is the cages')
         cp 6
+        if M7_ON                ; (F12a) maps 6 and 7, the vertical maps (st_map >= 6)
+        jp nc,sbr6
+        else
         jp z,sbr6
+        endif
         ld hl,(SBU)
         else
         jr c,sbr1
@@ -1127,7 +1139,11 @@ dl_obst:                        ; NZ when another VDP picture lies in the union 
         if M6_ON
         ld a,(st_map)           ; (M6b2b) map 6's: the cages
         cp 6
+        if M7_ON                ; (F12a) maps 6 and 7, the vertical maps (st_map >= 6)
+        jp nc,dl_ob6
+        else
         jp z,dl_ob6
+        endif
         endif
         push ix
         push iy
@@ -2248,7 +2264,11 @@ rjln5:
 rb_lend:                        ; (M6b2c: msx/cagevdp.asm x_cg_tick, ed_job RB_JOB) map 6: Z when the list lends the channel
         ld a,(st_map)           ; to a cage's job: ed_job 0, RJ_CH kept RB_JOB (the list waits; cj6a or x_cg_tick's cgt_rb
         cp 6                    ; gives it back). Only between its commands where no copy is part done: phases 0-2 (the
+        if M7_ON                ; (F12a) maps 6 and 7, the vertical maps (st_map >= 6)
+        ret c
+        else
         ret nz                  ; window and the scratch, page 3's, which no cage job touches: M6b2b's proof; each
+        endif
         ld a,(DL_PH)            ; command sets cmd_p whole), a page's copy (3-4) before its first call, or the list's end
         cp 3                    ; (the VDP may still run the list's last command: the cage's first waits for it, the
         jr c,rblnd              ; feed's rule)
@@ -2577,7 +2597,11 @@ rj_pl:                          ; A = a picture 0-12: HL -> its pieces (their co
         push af
         ld a,(st_map)
         cp 6
+        if M7_ON                ; (F12a) maps 6 and 7, the vertical maps (st_map >= 6)
+        jr c,rjpl5
+        else
         jr nz,rjpl5
+        endif
         ld hl,rb_pcs6
 rjpl5:
         pop af

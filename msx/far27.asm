@@ -1096,7 +1096,11 @@ buh0:
         if M6_ON
         ld a,(st_map)           ; (M6b2b) map 6: the strip in page 3 (BU_VY6), no tile slot held
         cp 6
+        if M7_ON                ; (F12a) maps 6 and 7, the vertical maps (st_map >= 6)
+        ret nc
+        else
         ret z
+        endif
         ld c,BU_S0
         else
         ld c,BU_S0
