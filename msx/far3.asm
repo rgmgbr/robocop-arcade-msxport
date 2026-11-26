@@ -1588,7 +1588,7 @@ fpq1:
         include "front.inc"
         include "film.inc"
 
-; --- a map without its boss yet (st_one 0, msx/frame.asm map_end): its end, the camera at its last x and
+; --- a map without its boss yet (st_one 0, msx/frame.asm map_end; never map 6: FIX31): its end, the camera at its last x and
 ; RoboCop within 40 px of the view's right edge, starts the stage's clear as ED-209's retreat does in map
 ; 1 (its phase 3: msx/far2.asm x_ed_clr, the arcade's sequence: his holster, $4A, $4C, the jingle $3B, the
 ; shutter). In FAR3 since test92 (the fixed code's room)
@@ -1596,6 +1596,11 @@ x_map_end:
         ld a,(ED_PH)
         or a
         ret nz
+        if M6_ON                ; (FIX31) map 6 (round 8) has its boss: it ends only at its robots' defeat (msx/boss6.asm).
+        ld a,(st_map)           ; Its right end (x 768) is reached on its lower floors, at the shafts of x 736, with the
+        cp 6                    ; camera at its last x: test134 ended the map there, at the first lift (rx 728 on 1F),
+        ret z                   ; and the ending followed
+        endif
         ld hl,(cam_x)
         ld de,(st_cam_max)
         or a

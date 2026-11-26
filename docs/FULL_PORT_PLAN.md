@@ -9482,3 +9482,57 @@ Hard of 2026-11-14.
   - F12a2: the cage's column (verify the verifier), the stubs' cost off maps 1-5, FF_RAM's new home and map 7's
     fighters;
   - then F12a3: the climb's checks and the cap's numbers for the user.
+
+### FIX31: the user's report on test134, the elevator building ending at its first lift (2026-11-26, branch fix31 8d881c5)
+- **The user (2026-11-26 evening):** "o jogo termina no primeiro elevador". They called it "mapa 9", meaning the last map
+  test134 lets them play. They added: "pare de querer concordar em tudo comigo, precisamos ser prudentes".
+- **What happened (V):** in round 8 (our map 6), when RoboCop walks past the first lift to the wall (rx 728, cam_x 256),
+  x_map_end, the end of a map with no boss, ran. The stage clear started, round 9 was skipped, and the ending followed.
+  It happened on the product ROM and on the cheat ROM alike. No course of ours had walked to that wall: the climbs took
+  the lift.
+- **The fix (V):** x_map_end skips map 6 (FAR3 +6 B). Map 7 is vertical too and will need the same before M7_ON 1 (I).
+- **Checks (V):**
+  - no early end past the wall on the Expert, the HB-F1XDJ and the turbo R;
+  - normal play on the product ROM to 6F on two machines, with the lives put back after a game over on 5F;
+  - make test.
+- **Not done:** 6F to 7F and the fight in normal play. The gate: 18 PASS, 4 FAIL, among them frames 91/92 with one
+  non-zero exit not looked at.
+- **The main thread:**
+  - took the agent's test135 files back out of build/msx until they are checked (they are in build/fix31/send);
+  - copied the report out of the clone, where the agent had written it;
+  - added AGENT_RULES' "Test builds: normal play on the product ROM": a savestate of the product ROM at the changed
+    map's entry, played by a scripted course, never only the cheat ROM or lab starts.
+- **Paused:** F12a2. Its uncommitted work is on branch f12a2 in SP/rca-m6a5; continue it later or redo it.
+- **Spend:** about 3 W (74 calls, I).
+- **Next, TB135:** the gate's rows, normal play from 6F through the fight to the ending, then test135 to the user.
+
+### TB135: test135 sent (2026-11-26 night, main b28e670)
+- **The user's orders that evening:** "quando precisar testar, use o cheat", and "nao desperdice tokens jogando caso voce
+  ja tenha confirmado que o bug tenha sido arrumado". FIX31's runs past the wall on three machines confirm the fix; the
+  climb and the fight were exact on test134 with that code unchanged. AGENT_RULES' test-build section now asks for the
+  cheat ROM with full coverage (each floor to its walls, every lift, the boss point, the fight to the end), not
+  normal-play runs.
+- **The gate's frames row (V):** e_m3_135.4, Expert, map 3, at 135.486 s: a 10 x 14 block at the left edge (x 0-9,
+  y 24-37) on the upper floor, after a 250 ms hold. The dump was on time. Cause not found; I: latent, since FIX31 only
+  shifts FAR3 and adds a few T a tick. ref_int14 met the same kind at e_m3_133.4 before FIX28.
+- **Speed, holds, stops (I):** the tick logs part from the twin's by timing alone: the courses.
+- **Sent:** test135 (229eeab7..., cheat 9eaa16f4...), with a "Known" line on map 5's possible left-edge block.
+- **FIX31's code went into main as b28e670** without the report the agent had force-added under build/. AGENT_RULES
+  forbids `git add -f` under build/.
+- **Spend:** about 2.5 W (59 calls, I).
+- **Next, FIX32:** e_m3_135.4, debugging first. Then F12a2.
+
+### FIX32: map 3's slab missing from the V9938's new left column at the flip (2026-11-26, merge on main after f596454)
+- **The cause (V):** on the V9938, the slab job's copy skipped the new left column while that column was being built,
+  and the column's tiles came after. So a map 3 slab was missing there at the flip: e_m3_135.4's 10 x 14 block after a
+  hold. It is the product, and it was latent in test134 and test135.
+- **The fix (V):** sb_hc counts the built column, and FAR4 x_pv_col's pcl_sb runs the slabs' job before the flip
+  (msx/pvdp.asm, msx/far17.asm). Every flip picture on both V9938 courses is exact.
+- **Checks (V):**
+  - make rom and make test clean;
+  - the gate: every frames row PASS. Speed, holds and stops fail against ref_int16 as since FIX31 (the courses, I).
+  - m7check fails on F12a's known rows (map 7's cage, x_n5) and, by design, on the product's cmp. A new gate
+    reference and m7check's `ref` are due.
+- **Spend:** about 3 W (76 calls, I).
+- **Next:** F12a2 (map 9), with m7check's `ref` first. The gate's new reference before the next product step or test
+  build.
