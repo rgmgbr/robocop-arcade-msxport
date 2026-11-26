@@ -331,9 +331,9 @@ pump:                           ; (in the tick's long loops) the motorcycle's jo
         jr c,pmp_x
 pmp_0:
         ld a,(ED_PH+6)          ; (since test70 a grenade's job, 32 on, and ED-209's picture's, ex_job, too:
-        cp 32                   ; theirs took a command a feed_step, 4-5 ticks a job.) Their steps issue
-        jr nc,pmp_j             ; VDP commands only (no VRAM address changed): safe within a stream of
-        ld a,(ex_job)           ; VRAM writes
+        cp 32                   ; theirs took a command a feed_step, 4-5 ticks a job.) FIX28: a step may
+        jr nc,pmp_j             ; move the VRAM address (map 3's slabs load a tile, tc_get): pmp_fd tells
+        ld a,(ex_job)           ; the streams of VRAM writes that call the pump to set theirs again
         or a
         jr z,pmp_x
 pmp_j:
@@ -361,6 +361,8 @@ pmp_fed:                        ; (b6d: msx/van.asm x_vb_feed knows the pump's c
         call map8
         ld a,h
         call mapa
+        ld a,1                  ; (FIX28) a job's step ran: the caller's VRAM address may have moved
+        ld (pmp_fd),a
         pop iy
         pop hl
         pop de

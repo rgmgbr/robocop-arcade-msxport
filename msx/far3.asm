@@ -1629,7 +1629,7 @@ x_map_end:
 
         if CHEAT
 ; --- a cheat build (tools/mkrom.py --cheat, robocop2's CHEAT for play tests): once a tick (msx/input.asm
-; read_input through cheat_far), keyboard row 7: F5 the map's end at once (the music stopped, FL_CLEAR:
+; read_input through lab_keys), keyboard row 7: F5 the map's end at once (the music stopped, FL_CLEAR:
 ; msx/far2.asm x_flow_go's shutter, the clear's points and the next round, as at a stage's clear; the
 ; title after the last map), F4 the energy full. F5 acts once a press: armed (ck_arm) once seen up,
 ; from the round's start on (restart zeroes the RAM), so a key still held through the shutter skips

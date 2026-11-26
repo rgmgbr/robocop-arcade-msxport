@@ -8890,3 +8890,201 @@ THUG5 (build/archive/m2/look/BRIEF_thug5.md) runs after M6b2. It takes the three
   turbo R.
 - **Spend:** about 2.6 W (101 calls).
 - **Next, M6S2h:** those two, debugging first, aiming at 650/650 on three machines. Then M6c, the robots' boss fight.
+
+**The user (2026-11-25, after playing test129): "o jogo esta impossivel no modo hard. vamos deixar todos os proximos no
+modo normal".** From now on every build uses Difficulty Normal, the arcade's factory setting. This replaces the user's
+Hard of 2026-11-14.
+- **TB130 (running, beside M6S2h):** DIFF ?= normal, then test130 with fresh boots and the cheat chain.
+- The gate's reference (ref_int13, recorded on Hard) and build/m6ref are remade once M6S2h is merged.
+
+### M6S2h: two more races closed; the HB-F1XDJ regressed (2026-11-25, branch m6s2h at 9375652, bundled, not merged)
+- **The causes (V):**
+  - Expert: the robots' copies erased the crates' explosion. dl_ob6 now waits for the explosion, and x_bmq16 for RG6.
+  - HB-F1XDJ: the laser's cells overwrote a burst. The bursts now join RG6 (bu_reg).
+- **checkframe at cap 1 (V):** Expert **650/650**, HB-F1XDJ 628/650 (down from 646, a new strip in dr188-209), turbo R
+  647/650. bomb1c shows 1 fault on each machine. m6check's lanes did not finish.
+- **Spend:** about 2.6 W (93 calls). Not merged, because the HB-F1XDJ went back.
+- **The user's report on test129 (2026-11-25):** on the MSX2 and the MSX2+, the window thug's fall is drawn while his
+  picture stays in the window, so he looks doubled. **FIX27 runs now**, before round 8's last misses (a product
+  fault). TB130 runs beside it.
+- **The user is away (asleep) until they say they are back:** no questions; test ROMs are sent as they land.
+
+### TB130: Difficulty Normal by default; test130 sent (2026-11-25, merged bc57add)
+- **The default (V):** 655d823 sets DIFF ?= normal (Makefile, spawnlist, boss5lab, tests).
+- **On Normal:**
+  - the enemies that took two hits on Hard now take one, and the tougher ones lose a third of their energy;
+  - the shots are about a fifth slower;
+  - map 4's riders take 2 hits instead of 3;
+  - the claws and clamps let go after 6 presses instead of 8;
+  - ED-209 is unchanged at 22.
+- **test130 (V):** product 0bd0f4e5..., cheat 74031e74.... Fresh boots exact on the Expert and the C-BIOS MSX2+
+  ("TEST30"), the cheat chain clean on the Expert. Sent to the user.
+- **Spend:** about 1.0 W (39 calls).
+- **Next:**
+  - FIX27 (running) merges after a rebuild on this main;
+  - then INT14: a new gate reference on Normal, and `m6check.py ref` with new records;
+  - then test131 with FIX27.
+
+### FIX27: the window gunman shown once (the user's report on test129) (2026-11-25, branch fix27 at efca999)
+- **The cause (V):** fo_handover moves the killed gunman into sprite slot 1 in the kill's tick, but his window picture's
+  erase waits behind the V9938's page build or the V9958's ring column: 4 ticks on the Expert, 3 on the HB-F1XDJ, 1 on
+  the turbo R. So two bodies show for those ticks: a timing fault.
+- **The fix (V):** his sprites wait while the window picture shows, and the erase follows the first picture with his
+  sprites (field.asm, fojob.asm, FAR18; +31 B of fixed code). checkframe now fails a gunman shown twice.
+  - Fresh boots exact on the Expert, the HB-F1XDJ and the C-BIOS MSX2+.
+  - The gate fails rows 15, 16, 17 and 19, the same as main's own run.
+- **The price:** his old pose stays 2-9 ticks, so the fall's first frames are lost.
+- **Spend:** about 2.5 W (89 calls).
+- **The main thread's call** (the user is away; fidelity by default): FIX27b gives the erase priority over the page
+  build and the ring column. The fall then shows from its first frame. It also checks the other handovers (van, crane,
+  riders) and runs the gate against main's own run on Normal.
+
+### FIX27b: the erase first, the fall on time, but a regression (2026-11-25, branch fix27 at 361815a, not merged)
+- **The erase's priority (V):** it now goes ahead of the column, the page build and the ring (fo_pri, FAR18's x_fpri),
+  with the build's bands parked. The Z80 waits about 50-60 ms per kill on the Expert, and 10-11 ms per burst on the
+  turbo R.
+- **The fall:** 0 ticks late against MAME on the Expert, the HB-F1XDJ, the turbo R and the C-BIOS MSX2+, with one body at
+  every tick.
+- **The regression (V):** against main's own run, the gate gives main 18 PASS / 4 FAIL and the branch 17 / 5. The new
+  failure is row 3, the Expert's map 3 picture (257 px). The Expert's map 3 also runs at 12.1 ticks/s against 18.6. The
+  suspect is fo_pri left set (I).
+- The van and map 4's riders were not reproduced; a crane kill was caught but not judged.
+- **Spend:** about 3.6 W (81 calls).
+- **The main thread's calls:**
+  - main takes FIX27's first version (efca999, merge c2aa13d): one body, the old pose kept 2-9 ticks;
+  - test131 is built from it (TB131, running), for the user's morning;
+  - FIX27c will fix FIX27b's regression and the Z80's wait, then merge the on-time fall.
+
+### TB131: test131 sent (2026-11-25, main 35d0651)
+- **What it is:** test130 (Difficulty Normal) plus FIX27, so a window gunman is shown once when he falls.
+  - product 77849303..., cheat f8c4ded8....
+- **Checks (V):**
+  - fresh boots exact on the Expert and the C-BIOS MSX2+ ("TEST31");
+  - FIX27's lab: Expert 56/56 and HB-F1XDJ 40/40 exact, 0 shown twice;
+  - the cheat chain clean on the Expert.
+- **Seen:**
+  - the fall shows 0.02-0.30 s after the kill, once about 0.5 s;
+  - a falling body vanishes when a second window kill takes slot 1;
+  - map 1's walk has 3.8 % fewer ticks than test130's on the Expert.
+- **Spend:** about 1.0 W (37 calls).
+- **Next, FIX27c:** FIX27b's map 3 regression (fo_pri) and its 50 ms Z80 wait; the second kill as the arcade; the fall on
+  time; the gate against main's own run.
+
+### FIX27c: the fall on time; main's map 3 regression found (2026-11-25, branch fix27 at abab4ac, not merged)
+- **The fall (V):** at most 1 tick late against MAME on four machines, with every picture exact. fo_pri now goes off
+  once his erase is done. The Z80 waits 42-73 ms a kill on the Expert, no better than FIX27b.
+- **The second kill (V, MAME and code):** the arcade shows both bodies, and slot 1 is never taken by a second kill.
+  Bodies vanish by the sprite budget's rule (x_en_room). That is a look question for the user.
+- **Main's regression (V, both gates in one session):** main c7d07fa runs the Expert's map 3 window at 12.1 ticks/s and
+  7.3 pictures/s; a5a5196, before FIX27, ran 18.6. Row 3 fails on e_m3_133.4 (slot 1's picture 35, 257 px). It came
+  with FIX27 (c2aa13d), and FIX27's own gate on Hard missed it. **test131 has it.**
+- **Spend:** about 2.6 W (77 calls).
+- **Next, FIX27d (running, top priority):** the regression's cause and fix, measured against a5a5196. FIX27c's on-time
+  fall is kept only if cheap. Then test132 at once.
+
+### FIX27d: map 3's "regression" was the course; the HB-F1XDJ still doubles (2026-11-25, no merge)
+- **No slowdown (V, identical inputs):** FIX27's extra steps each tick shifted the timing, so the gate's e_m3 course
+  parts at x_en_room (tick 78), climbs the stairs and scrolls back left. Replayed on the same inputs, main is 0.6 %
+  slower than a5a5196 on map 3, and map 1 is 1.6 % faster. **test131 is not slow.** FIX27 costs every tick
+  (en_prep_h: about 40 T and 180 T); x_hprep loops over the 5 field blocks while slot 1 holds a dying $02.
+- **Still open (V):**
+  - under FIX27's rule (main, test131), the HB-F1XDJ shows a killed gunman twice in lab3: field slot 0 keeps picture 9
+    to tick 372, while slot 1's sprites fall from 368;
+  - row 3's e_m3_133.4: slot 1's rows are one tick behind.
+- **FIX27c's on-time fall costs too much,** so FIX27's rule stays.
+- **Spend:** about 2.5 W (87 calls).
+- **Next, FIX27e (running):** the HB-F1XDJ's double under FIX27's rule, and row 3. Pace measured on identical inputs.
+  Then test132.
+- **The lesson** (memory, verify-the-verifier): the gate's pace rows compare scripted courses that can take another path
+  when the timing moves. Judge pace on identical inputs before calling it a regression.
+
+### FIX27e: the window gunman shown once on the HB-F1XDJ too (2026-11-25, merged a7c9582)
+- **The cause (V):** FIX27's 8-VBL count let the erase start before the first picture with his sprites was shown, or
+  fo_h5 missed that picture's show_pending.
+- **The fix:** x_hprep sets state 3, and the copy goes when the next burst starts. The count acts only before any picture
+  draws him (state 5: the sprites wait for the erase). FAR18 grows 6 bytes; the fixed code is unchanged.
+- **Checks (V):**
+  - the labs are exact with 0 doubles, 2 seeds each: Expert 52/52, HB-F1XDJ 39/39, turbo R 55/55, C-BIOS MSX2+ 39/39;
+  - fresh boots fine;
+  - the pace on identical inputs is unchanged on maps 1-3;
+  - the gate's rows 1-22 are as main's;
+  - make rom and make test OK.
+- **Open, on main too (V):** row 3, stale slot 1 rows left on screen after a 3-tick burst; the cause is open (FIX28).
+- **Spend:** about 2.4 W (68 calls).
+- **Next:** TB132 (test132, with the pace on identical inputs against test131), then FIX28 (row 3), then INT14 (the
+  gate's reference on Normal), then round 8.
+
+### TB132: test132 sent (2026-11-25, main b5f8372)
+- **The ROMs (V):** product a8acefde..., cheat 27b35624....
+- **Checks (V):**
+  - Expert: m1 13/13 and p1 4/4 exact, "TEST32"; FIX27e's lab 53/53 on both seeds with 0 doubles; the cheat chain clean;
+  - C-BIOS MSX2+: 13/13 and 4/4;
+  - HB-F1XDJ: lab 42/42 on both seeds, 0 doubles;
+  - the pace against test131 on identical inputs: +0.000 % on maps 1 and 3 (Expert).
+- **Seen:** two Expert kills never show a fall, because slot 1 held a walking enemy. That is the "Known" case: a
+  falling body vanishes when the sprites run out.
+- **Spend:** about 1.0 W (43 calls).
+- **Next:** INT14 (running: a new gate reference on Normal, m6check's new records); then FIX28 (row 3: stale slot 1
+  rows after a 3-tick burst); then round 8.
+
+### INT14: the gate's reference on Normal (2026-11-25, merged 4784f33)
+- **Against ref_int13 (V):** a DIFF=hard twin of the same code split every failing row's cause:
+  - row 15: e_m1 the thugs' size; x_m1 and p_m1 Normal; c_m1 both;
+  - row 16: p_m1 Normal; c_m1 and x_m5 both;
+  - row 17: e_m1 Normal; x_m1 and c_m1 both;
+  - row 2: Normal's course makes g_m1_102.1's dump late;
+  - row 3: e_m3_133.4, FIX28's known fault;
+  - row 19: FIX25's `_m6` harness row.
+- **The new reference:** tools/gate/ref_int14_omsx22.tsv. Main against it gives 19 PASS; rows 2, 3 and 19 stay.
+- **m6check PASS** (26 checks, 8 accepted partings), with build/m6ref remade on Normal. SP/thug1/bt needed
+  robot5_homes6.inc. banklint 0, ramlint 0 new.
+- **Spend:** about 1.7 W (70 calls).
+- **Next, FIX28 (running):** row 3's stale slot 1 rows after a 3-tick burst, and the harness rows 2 and 19, so main's
+  gate PASSes cleanly.
+
+### FIX28: sprite patterns written to a moved VRAM address (a product fault behind row 3) (2026-11-26, branch fix28 at 80cdedb)
+- **The cause (V):** en_upload calls the pump between pattern writes, and the pump ran map 3's slab job. The job loaded
+  a tile (tc_get) and moved the VRAM address (R#14 7 → 5). Six patterns kept the previous frame's, and 192 bytes went
+  into the tile cache. RoboCop's pattern upload has the same fault.
+- **The fix (V):** after a job's step the pump sets pmp_fd, and both uploads set their address again (+49 B of fixed
+  code, 16,122 → 16,171; 1 B of RAM). e_m3_133.4 is exact, and no pattern was written to a moved address over whole
+  runs.
+- **The harness rows (V):**
+  - row 2: the turbo R's last map 1 dump moves to 106.1 s;
+  - row 19: `_m6` is wanted only with M6_ON. The negative control (M6_ON forced to 1) fails 10 of 12, as it should.
+- **The gate:** main gives 21 PASS and fails only row 3. fix28 fails rows 15-17, because its map 1 courses part at bm_on
+  and en_room. Same logic on identical inputs parts only at known VDP gates. Fresh boots exact.
+- **Not done:**
+  - the m6c cheat build (M6_ON 1) no longer builds: out of fixed-code room (I);
+  - m6check;
+  - the pace on identical inputs.
+- FIX28's first `m6check.py ref` emptied build/m6ref/roms. The main thread restored main's references; fix28's are
+  in build/fix28/m6ref_fix28.
+- **Spend:** about 6.5 W (118 calls, two hours of waits).
+- **Next, FIX28b (running):** room for m6c, the pace on identical inputs, m6check whole, then the merge and a test
+  build.
+
+### FIX28b: room for the M6_ON 1 cheat build; fix28 merged (2026-11-26, merge 983f5e2)
+- **Room (V):** m6c was 18 B over. grade_keys (test builds only) moved into FAR19. The fixed code is now: prod 16,171
+  (unchanged), a1 16,276, a1c 16,288, m6 16,304, m6c 16,316 (68 B free).
+- **Pace on identical inputs (V):** within 1 % on maps 1 and 3 on the Expert and the HB-F1XDJ (+0.39 to +0.88 % before
+  the partings). The courses part only at bm_on and en_room. Row 15's 3-VBL longer tick comes with identical logic, so
+  it is FIX28's cost; accepted for the correctness.
+- **m6check PASS** (its own references). build/m6ref now holds this main's references; the old ones are in
+  build/fix28b/m6ref_main_before_fix28.
+- Fresh boots exact on the Expert and the C-BIOS MSX2+.
+- **Spend:** about 1.7 W (74 calls).
+- **Next:** test133 (fix28: no stale sprite patterns), then round 8 (the HB-F1XDJ's regression in M6S2h, then M6c, the
+  robots' fight).
+
+### TB133: test133 sent (2026-11-26, main 26648db)
+- **The ROMs (V):** product 951ad3be..., cheat 59a8f0fd....
+- **Checks (V):**
+  - Expert: map 1 13/13 and boot 4/4 exact ("TEST33"); e_m3 8/8 with 133.4 s exact; the gunman lab 62/62 on both seeds,
+    one body; the cheat chain to the ending, 0 faults;
+  - C-BIOS MSX2+: 13/13 and 4/4;
+  - the moved-address probe: 0 patterns to a moved address. On the HB-F1XDJ's x_m3, 59 job steps moved the address, and
+    every stream set it again;
+  - the pace against test132 on identical inputs: map 1 -0.26 %, map 3 +0.14 %.
+- **Spend:** about 1.3 W (40 calls).
+- **Next:** round 8, M6S2i: the HB-F1XDJ's regression of M6S2h, and the bombs' fault; then M6c.
