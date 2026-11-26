@@ -9482,3 +9482,26 @@ Hard of 2026-11-14.
   - F12a2: the cage's column (verify the verifier), the stubs' cost off maps 1-5, FF_RAM's new home and map 7's
     fighters;
   - then F12a3: the climb's checks and the cap's numbers for the user.
+
+### FIX31: the user's report on test134, the elevator building ending at its first lift (2026-11-26, branch fix31 8d881c5)
+- **The user (2026-11-26 evening):** "o jogo termina no primeiro elevador". They called it "mapa 9", meaning the last map
+  test134 lets them play. They added: "pare de querer concordar em tudo comigo, precisamos ser prudentes".
+- **What happened (V):** in round 8 (our map 6), when RoboCop walks past the first lift to the wall (rx 728, cam_x 256),
+  x_map_end, the end of a map with no boss, ran. The stage clear started, round 9 was skipped, and the ending followed.
+  It happened on the product ROM and on the cheat ROM alike. No course of ours had walked to that wall: the climbs took
+  the lift.
+- **The fix (V):** x_map_end skips map 6 (FAR3 +6 B). Map 7 is vertical too and will need the same before M7_ON 1 (I).
+- **Checks (V):**
+  - no early end past the wall on the Expert, the HB-F1XDJ and the turbo R;
+  - normal play on the product ROM to 6F on two machines, with the lives put back after a game over on 5F;
+  - make test.
+- **Not done:** 6F to 7F and the fight in normal play. The gate: 18 PASS, 4 FAIL, among them frames 91/92 with one
+  non-zero exit not looked at.
+- **The main thread:**
+  - took the agent's test135 files back out of build/msx until they are checked (they are in build/fix31/send);
+  - copied the report out of the clone, where the agent had written it;
+  - added AGENT_RULES' "Test builds: normal play on the product ROM": a savestate of the product ROM at the changed
+    map's entry, played by a scripted course, never only the cheat ROM or lab starts.
+- **Paused:** F12a2. Its uncommitted work is on branch f12a2 in SP/rca-m6a5; continue it later or redo it.
+- **Spend:** about 3 W (74 calls, I).
+- **Next, TB135:** the gate's rows, normal play from 6F through the fight to the ending, then test135 to the user.
