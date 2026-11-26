@@ -1704,10 +1704,16 @@ k6j9:
         ld de,256-B6_OVM        ;   are out of view, copied at once (k6_tgt's targets 0-1); B6_OVM covers the camera's
         add hl,de               ;   moves during those copies. Even: HMMM moves bytes (an odd split left 1-px parts,
         res 0,l                 ;   whose NX 0 bytes copied 512 dots: the first lab build)
-        ld (B6_W0),hl
+        push hl
         ld de,256+2*B6_OVM
         add hl,de
-        ld (B6_W1),hl
+        ld de,768               ; (M6c3d) both kept within the ring, world x [256, 768): at cam_x 22-23 B6_W0 was 254,
+        call b6_umin            ;   so a union reaching left of 256 gave target 2 the part [254, ...): DX -2 kept as
+        ld (B6_W1),hl           ;   the byte 254, page 0's last byte (world x 510-511) written with the scratch's
+        pop hl                  ;   off-map columns, the VDP stopping at the page's edge, and the part on the map
+        ld de,256               ;   never copied (the turbo R's dump 377). B6_W1 past 768 would likewise run target
+        call b6_umax            ;   3's part past page 1's edge
+        ld (B6_W0),hl
 b6f_cp:                         ; 3: (M6c3) the scratch onto the pages: each target's part of the union (k6_tgt, k6_cut) in
         xor a                   ;   bands (k6_band), a command a call; none left: the end next. (M6c3b) Called with the
         ld (B6_KQ),a            ;   VDP idle: an armed band was issued and is done
