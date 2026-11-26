@@ -2,6 +2,7 @@
 # the clear: RoboCop fires at $2C, then at $2A (the INVULN cheat build), a dump at every shown picture until the clear
 # (ED_PH 3), a line a poll in TAG_k.txt (energies, deaths, the fight's bytes, the score); then the clear's sequence
 # logged for 3,000 polls (60 s), and TAG_DONE.
+catch {close $::k_f}; foreach v {k_go k_clr k_n k_f} { catch {unset ::$v} }
 proc k_log {s} { puts $::k_f $s; flush $::k_f }
 catch {rename k_poll0 {}}; rename f_poll k_poll0
 proc f_poll {} {
