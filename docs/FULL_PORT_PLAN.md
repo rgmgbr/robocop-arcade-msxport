@@ -9026,3 +9026,18 @@ Hard of 2026-11-14.
 - **Spend:** about 1.0 W (43 calls).
 - **Next:** INT14 (running: a new gate reference on Normal, m6check's new records); then FIX28 (row 3: stale slot 1
   rows after a 3-tick burst); then round 8.
+
+### INT14: the gate's reference on Normal (2026-11-25, merged 4784f33)
+- **Against ref_int13 (V):** a DIFF=hard twin of the same code split every failing row's cause:
+  - row 15: e_m1 the thugs' size; x_m1 and p_m1 Normal; c_m1 both;
+  - row 16: p_m1 Normal; c_m1 and x_m5 both;
+  - row 17: e_m1 Normal; x_m1 and c_m1 both;
+  - row 2: Normal's course makes g_m1_102.1's dump late;
+  - row 3: e_m3_133.4, FIX28's known fault;
+  - row 19: FIX25's `_m6` harness row.
+- **The new reference:** tools/gate/ref_int14_omsx22.tsv. Main against it gives 19 PASS; rows 2, 3 and 19 stay.
+- **m6check PASS** (26 checks, 8 accepted partings), with build/m6ref remade on Normal. SP/thug1/bt needed
+  robot5_homes6.inc. banklint 0, ramlint 0 new.
+- **Spend:** about 1.7 W (70 calls).
+- **Next, FIX28 (running):** row 3's stale slot 1 rows after a 3-tick burst, and the harness rows 2 and 19, so main's
+  gate PASSes cleanly.
