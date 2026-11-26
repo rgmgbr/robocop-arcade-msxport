@@ -43,7 +43,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RAM_LO, RAM_HI = 0xC000, 0x10000
 MAPS = (1, 2, 3, 4, 5, 6, 7)
 # The defaults of the product build's rom.inc switches (tools/mkrom.py writes them); RBV is the lint's own.
-DEFS = {"LAB": 0, "CHEAT": 0, "M6_ON": 0, "INVULN": 0, "TAGSPR": 0, "MAGNETS": 0, "MG_SLIDE": 0, "M5_CAP": 0, "SO_TYPE": 0}
+DEFS = {"LAB": 0, "CHEAT": 0, "M6_ON": 0, "M7_ON": 0, "INVULN": 0, "TAGSPR": 0, "MAGNETS": 0, "MG_SLIDE": 0, "M5_CAP": 0, "SO_TYPE": 0}
 # Each map's tile count when build/conv is not there (measured 2026-11-24; map 6 2026-11-25, M6b1 (its solids); map 7: the cache's
 # whole TC_TILES)
 TILES = {1: 411, 2: 373, 3: 303, 4: 380, 5: 331, 6: 421, 7: 512}   # (M6b3: map 6 with its fighters' cells; M6b4b: its lasers')
@@ -528,7 +528,10 @@ class Lint:
         maps, phase = self.owner_own0(d)
         if self.consts.get("M6_ON") and maps == {5} and phase == "play" and \
                 (d["file"] in M6_ROBOTS or re.fullmatch(r"BU_.*", d["name"])):
-            return {5, 6}, phase
+            maps = {5, 6}
+        if self.consts.get("M7_ON") and maps == {5, 6} and phase == "play" and \
+                (d["file"] in M6_ROBOTS or re.fullmatch(r"BU_.*|FF_.*|DBM_.*", d["name"])):
+            return {5, 6, 7}, phase             # (F12a2) map 7's dome robots, bombs and fixed fighters (M7_ON 1)
         return maps, phase
 
     def owner_own0(self, d):
@@ -669,11 +672,14 @@ def main(argv=None) -> int:
     ap.add_argument("--dump", action="store_true", help="list every RAM name with its range, maps and phase")
     ap.add_argument("--known", default=str(ROOT / "tools" / "ramlint_known.txt"))
     ap.add_argument("--m6", action="store_true", help="(M6b2b) lint the M6_ON 1 build (map 6 in the ROM)")
+    ap.add_argument("--m7", action="store_true", help="(F12a2) lint the M7_ON 1 build (maps 6 and 7 in the ROM)")
     ap.add_argument("--free", metavar="MAP:LEN", help="list the gaps of LEN bytes or more no name live on MAP takes")
     ap.add_argument("--write-known", action="store_true", help="write every overlap found to --known (a baseline)")
     a = ap.parse_args(argv)
-    if a.m6:
+    if a.m6 or a.m7:
         DEFS["M6_ON"] = 1
+    if a.m7:
+        DEFS["M7_ON"] = 1
     bad, found, notes = 0, set(), {}
     for rbv in a.rbv or (0, 1):
         lt = Lint(Path(a.msx), rbv, Path(a.build), known=Path(a.known))
