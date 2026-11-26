@@ -9237,3 +9237,23 @@ Hard of 2026-11-14.
 - **Spend:** about 4 W (82 calls, I).
 - **Next, M6c2d** (on the same branch): ramlint; prove checkframe's new model on a still first; the misses box by box;
   several commands a feed, aiming at the design's lateness; the loader's order and the cage's damage rule.
+
+### M6c2d: round 8's robots' pictures mostly right and on time; merged dormant with M6c2c (2026-11-26, merge 326af0f)
+- **checkframe's new model is right (V):** on stills it matched 7,593 pixels box by box, and it failed wrong poses. So
+  every miss was a real picture error.
+- **Fixed (V):**
+  - the loader wrote into the homes a job was still reading: M6c2c's 89 misses with no job under way;
+  - lift 2's ride dropped the robots' top row from the ring;
+  - the job's commands are chained, so a job takes 1.6-2.7 ticks instead of 7-12;
+  - b6_w's true end, so ramlint is clean.
+- **checkframe (V):** HB-F1XDJ 199/353, every miss at lift 2's cage; turbo R 191/200. The ride: the robots freeze and come
+  back, with 17-18 px a picture wrong at the cage.
+- **Left:**
+  - lift 2's cage against $2C's union;
+  - $2C trails: its mean is 6.1 ticks on the HB-F1XDJ, and on the turbo R most of its poses are skipped (the loads,
+    6.5 KB a stride);
+  - the pace fell to 8.32 and 19.49 ticks/s (10.28 and 25.09 before; the design expected 10-11 and 19-21).
+- m6check PASS; the product is unchanged. Merged dormant (326af0f) so the next steps start from main.
+- **Spend:** about 3.5 W (88 calls, I).
+- **Next, M6c2e:** the cage's order by REA and the cage in $2C's pictures; $2C's loads; the pace profiled, with no
+  busy waits.
