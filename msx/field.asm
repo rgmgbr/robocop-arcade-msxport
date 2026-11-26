@@ -496,9 +496,12 @@ foh0:
 ; window while his body fell: the user's report on test129. Now his sprites wait while that picture shows,
 ; until the job's copy onto the shown page or the ring is due (msx/fojob.asm fo_h5 holds it for the picture
 ; that first draws him, then makes it right after that picture's VBL). The state, in the block he left
-; (en_on 0; its en_flash): 0 the job not there yet, 1 held (fo_h5), 2 drawn this tick (x_hprep, no
-; column being drawn: none can start while the job holds), 3 that picture waiting for its VBL (fo_h5), 4 shown:
-; the copy goes (or 8 VBLs after 1). checkframe fails a picture with both unless the state is 3.
+; (en_on 0; its en_flash): 0 the job not there yet, 1 held (fo_h5), 3 drawn (x_hprep, from a tick with no column
+; being drawn: none can start while the job holds; FIX27e: en_close keeps that burst's last_tick), 4 that burst's picture
+; shown (a later burst begun): the copy goes; 5 (FIX27e) the copy went 8 VBLs after 1, before any picture drew him: his
+; sprites wait until it is done (fo_pic 0). FIX27's 2 (drawn, show_pending not seen yet) is gone: the HB-F1XDJ's slow
+; bursts let the count run out in it, or no call saw that picture's show_pending, and the picture showed both.
+; checkframe fails a picture with both unless the state is 3.
 en_prep_h:                      ; (enemies.asm's slot loop, eu_w) en_prep; slot 1 by the state above (msx/fojob.asm
         ld a,(cur_slot)         ; x_hprep, in FAR18: the fixed code had no room)
         dec a
