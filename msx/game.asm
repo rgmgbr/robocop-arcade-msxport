@@ -73,7 +73,7 @@ restart:                        ; (A = cpu_r8 + 2 x the front's mode: 0 the attr
         di                      ; once; interrupts off, IM 1, no line interrupt: the game's end,
         ld sp,STK_TOP           ; msx/far2.asm, comes back here for the title) the game's RAM zeroed,
         ld b,a                  ; cpu_r8 and front_mode set: msx/far2.asm x_rs_clr (F7s3: in FAR2 for
-        ld a,FAR2_BANK          ; the fixed code's room)
+        ld a,RS_BANK            ; the fixed code's room; FAR29 in M6_ON 1 builds since TB134b: msx/equ.inc)
         call mapa
         ld a,b
         call rs_clr
