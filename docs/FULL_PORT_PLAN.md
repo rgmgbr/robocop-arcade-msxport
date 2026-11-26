@@ -9435,3 +9435,25 @@ Hard of 2026-11-14.
   a853d3e4, a1c 5b7b8155); the old ones are in build/m6d/m6ref_main_before.
 - **Spend:** about 4 W (97 calls, I).
 - **Next, TB134:** test134, the first test ROM with mapa 8 (the user waited for it whole).
+
+### TB134-TB134c: test134 sent, the first test ROM with mapa 8 (2026-11-26, merge 913d3c4)
+- **TB134 (V):** CAD=3,8,4,2,2 overflowed FAR2 by 15 bytes with mapa 8 on, because CAD's fifth value (BOSS4, map 4's
+  boss-fight cap from F7s1) assembles a 15-byte block there. The agent built CAD=3,8,4,2 instead and did not send it. The
+  main thread kept the cap the user's ROMs have had since F7s1.
+- **TB134b (V, merged 913d3c4):**
+  - x_rs_clr moved from FAR2 into FAR29, so CAD=3,8,4,2,2 leaves 60 B free; make test clean;
+  - the gate against ref_int16 passes 22 of 22;
+  - map 1's "logic differs from tick 1" (BU_DL) was a check's error, trram run without mask_m6.txt, not game logic.
+- **TB134c (V), on the final ROMs:**
+  - SHA-256 product c8e103c9..., cheat 22a63159...;
+  - fresh boots on the Expert and the C-BIOS MSX2+ exact (map 1 13/13, boot 4/4, TEST34);
+  - the cheat chain to the ending, 0 faults;
+  - map 4's boss fight at most 2 ticks a picture;
+  - mapa 8's climb 170/170 and fight 1,470/1,470 exact on the Expert.
+  - Pace against test133: map 3 +0.04 %, map 1 -0.39 % over the run. One span is +1.54 %: 368 pictures against 369.
+- **Sent to the user** (build/msx and SendUserFile): ROBOCOP_ARCADE_test134.ROM, _cheat.ROM and .txt.
+- **Spend:** about 6 W for the three steps (155 calls, I).
+- **Next:**
+  - round 9 (the user's mapa 9, our map 7: F12a-d);
+  - m6check's adaptation to a main with map 6 (before it is used again);
+  - map 4's magnets.
