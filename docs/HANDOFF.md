@@ -89,6 +89,10 @@ for one meter reading a day to recalibrate.
 
 ## 4. Where things stand
 - **main:** 908606b or later (map 5's boss, troopers, rifle sniper and the flame's converter merged; the dome robots behind RBV 0, exact with RBV 1 on three machines; the page-flip sync list moved off the tile cache, RD5b). The last test build sent is test133 (951ad3be…, main 26648db: Difficulty Normal, the window gunman shown once, no stale sprite patterns; notes in build/msx/ROBOCOP_ARCADE_test133.txt). Difficulty is Normal by default since 2026-11-25 (the user: Hard was impossible); the gate's reference is tools/gate/ref_int15_omsx22.tsv (INT15, made in FIX30 on main e02ab3d: a1 6d906989, a1c 2f482ed3; build/archive/m2/f10/fix30.md); main's gate passes it whole, 22 of 22. ref_int14 (INT14, main 998ed38) no longer describes main: since FIX28 main fails its rows 15-17, main's own cost (FIX28b, FIX29). build/m6ref holds main's ROMs and records (FIX29: prod c98e325f, a1 6d906989, a1c 2f482ed3). The user counts maps by round, with the bonus counted (memory: user-map-numbering).
+- **Mapa 8 (round 8, our map 6) is in the product since M6d** (2026-11-26, build/archive/m2/f11/m6d.md): M6_ON 1 by
+  default, so round 8 follows round 7 and the ending follows round 8. The gate's reference is
+  tools/gate/ref_int16_omsx22.tsv (M6d's head, 22 PASS against itself); m6check's references (build/m6ref) are
+  M6d's prod, a1 and a1c, and main's before them are in build/m6d/m6ref_main_before.
 - **Merged:**
   - maps 1-4, with map 4's presses, crate and rollers;
   - map 3: its street types, slabs, clamps, and the crane boss with its chain;
