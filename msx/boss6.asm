@@ -162,6 +162,12 @@ b6_fight:
         call b6_reg
         pop ix
         ret
+x_b6_wo:                        ; (M6c5) msx/enemies.asm en_step sends the street slot's tick here (bb_call, j_van_wo) when
+        ld hl,et0               ;   st_bbank is set, ED_PH is 2 or more and VN_WO is not 0. On map 6 VN_WO (tc_slot + 267)
+        push hl                 ;   is a tile's slot in the tile cache, not the van's count: the slot's tick was skipped, so
+        ld a,FAR_BANK           ;   x_ex_spawn's death explosions in slot 0 never ended and the clear never came. The tick
+        jp mapa                 ;   goes on from et0 as with VN_WO 0, FAR at A000h as en_update had it (mapa's ret goes to
+                                ;   et0; et0's ret goes back to bb_call, which maps FAR again)
 b6_clr:                         ; (M6c4) state 3, the clear (msx/boss5.asm's): the locks, then ED-209's clear (msx/far2.asm
         ld a,0Fh                ;   x_ed_clr: RoboCop holsters his gun, the sounds, the shutter, the award, fg_next)
         ld hl,cam_blk
@@ -202,6 +208,8 @@ m6g1:
         and e
         inc a
         ret nz
+        ld (B6_SUS),a           ; (M6c5, A = 0) the homes given back: both pictures are erased, and the dome robots' list
+                                ;   runs again from the clear on (sb_sus6 reads B6_SUS only at ED_PH 2; b6_susp keeps it 0)
         ld a,3                  ; stage_clear_go ($99E6; msx/boss5.asm b5_end's): the clock stopped, the music, the
         ld (ED_PH),a            ; jingle's sequence (msx/far2.asm x_ed_clr), ENEMY off
         ld a,MQ_STOP
@@ -562,6 +570,10 @@ b6wt4:
         ld a,(B6_SUS)           ; (page 3's homes: only while the dome robots out of view are not drawn, M6c2c)
         or a
         ret z
+        ld a,(b6_aw)            ; (M6d1) nor while away: B6_SUS stays 1 there until the job under way ends (b6_susp),
+        or a                    ;   and a home loaded meanwhile was then overwritten by x_rb_rl6's restore while b6_lf
+        ret nz                  ;   still named it (M6c5's Expert: lf 17 1 3 at the restore), so $2C's gun was drawn from
+                                ;   RB5's slabs after the return (M6c5's misses)
 b6wt5:
         ld hl,b6_lf
         ld e,c
@@ -790,8 +802,11 @@ k6o1:
         ret
 
 b6_susp:                        ; B6_SUS: 1 while not away, no dome robot drawn in the rows held and no list waiting or
-        ld a,(b6_aw)            ; under way; 0 once away and the job ended (the dome robots drawn as on the climb, their
-        or a                    ; windows loaded first)
+        ld a,(ED_PH)            ; under way; 0 once away and the job ended (the dome robots drawn as on the climb, their
+        cp 2                    ; windows loaded first); (M6c5) 0 from the clear on (b6_gone's ED_PH 3, the same tick)
+        jr nz,k6u0
+        ld a,(b6_aw)
+        or a
         jr nz,k6u1
         ld a,(B6_SUS)
         or a
@@ -818,11 +833,16 @@ k6u1:
         or a
         ret nz
         ld (E6_SD),a
+        ld (B6_SUS),a           ; (M6c5) the homes given back before the restore writes RB5's slabs over them (M6c4's page-3
+        dec a                   ;   FOREIGN writes: x_rb_rl6's own, with B6_SUS still 1); (M6d1) and marked empty, since
+        ld (b6_lf),a            ;   the restore writes over them (A = FFh)
+        ld (b6_lf+2),a
         push iy
         ld a,FAR23_BANK
         ld hl,rb_rl23           ; (msx/far23.asm j_rb_rl23: x_rb_rl6)
         call fx_far
         pop iy
+k6u0:
         xor a
 k6u2:
         ld (B6_SUS),a
