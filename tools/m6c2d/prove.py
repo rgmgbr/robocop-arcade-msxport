@@ -2,6 +2,8 @@
 """prove.py DIR TAG LABELS CONV [cf|still]: M6c2d's tools for round 8's robots' pictures (msx/boss6.asm's job on the
 V9958's ring), independent of tools/checkframe.py's code.
 
+- (M6c3b) the V9938 too: the page shown (d_page) at x - 256 - d_base, its columns [d_base, d_base + 256) only. With
+  PROVE_WRONG=1 each robot's next pose is rendered instead (the negative set: it must fail).
 - `still` (the default): at every dump with no job under way (ex_job 0), each robot's picture drawn (tc_tile + 6 $2A's,
   + 12 $2C's) rendered piece by piece from B6A and B6C (conv/m27/boss6_cells.inc's tables, msx/boss6.asm's c6_gun_at)
   and compared with the ring in VRAM (map x -> page (x >> 8) & 1, x & 255; map line -> line & 255), box by box, on the
@@ -9,6 +11,7 @@ V9958's ring), independent of tools/checkframe.py's code.
 - `cf`: checkframe's misses (TAG_dNNNN.cf, with CHECKFRAME_DUMP's TAG_dNNNN_cmp.npz) classed by where they lie in map
   coordinates: in $2A's or $2C's box drawn, in a dome robot's box (SB_D), elsewhere; and whether the model expects a
   robot's pixel there."""
+import os
 import sys
 from pathlib import Path
 import numpy as np
@@ -79,6 +82,24 @@ def ring_px(vram, mx, ml):
     return (v >> 4) if mx % 2 == 0 else (v & 15)
 
 
+def ramv(p, a, n=1):
+    """n bytes at a from the dump p's RAM files (.ram E000h-FFFFh, .ramd D000h-DFFFh), little-endian"""
+    f, b = (".ram", 0xE000) if a >= 0xE000 else (".ramd", 0xD000)
+    d = p.with_suffix(f).read_bytes()
+    return int.from_bytes(d[a - b:a - b + n], "little")
+
+
+def shown_px(vram, mx, ml, g):
+    """the pixel shown at map x mx, map line ml: the V9958's ring, or the V9938's page shown (None off its columns)"""
+    if g[0]:
+        return ring_px(vram, mx, ml)
+    x = mx - g[1]
+    if not 0 <= x < 256:
+        return None
+    v = vram[g[2] * 0x8000 + (ml & 255) * 128 + x // 2]
+    return (v >> 4) if x % 2 == 0 else (v & 15)
+
+
 def recs(rd, L):
     rb = lambda a: rd[a - 0xD000]
     rw = lambda a: rb(a) | rb(a + 1) << 8
@@ -103,11 +124,14 @@ def main(argv):
             if ph != 2 or ex or all(r[0] == 0xFFFF for r in rr):
                 continue
             vram = p.with_suffix(".vram").read_bytes()
+            g = (ramv(p, L["is9958"]), ramv(p, L["d_base"], 2), ramv(p, L["d_page"]))
             layer = {}
             for r in (0, 1):
                 x, y, pic, gun = rr[r]
                 if x == 0xFFFF:
                     continue
+                if os.environ.get("PROVE_WRONG"):
+                    pic = (pic & 0xF0) | ((pic & 15) % 8 + 1)
                 for nm, px, py, im in pieces(T, blobs, r, x, y, pic, gun):
                     ys, xs = np.nonzero(im)
                     for v, u in zip(ys, xs):
@@ -115,9 +139,12 @@ def main(argv):
                             layer[(px + u - 256, py + v)] = (r, nm, im[v, u])
             per = {}
             for (mx, ml), (r, nm, c) in layer.items():
+                v = shown_px(vram, mx, ml, g)
+                if v is None:
+                    continue
                 k = (r, nm)
                 n, m = per.get(k, (0, 0))
-                per[k] = (n + 1, m + (ring_px(vram, mx, ml) == c))
+                per[k] = (n + 1, m + (v == c))
             nst += 1
             bad = {k: v for k, v in per.items() if v[0] != v[1]}
             nbad += bool(bad)

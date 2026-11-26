@@ -17,7 +17,7 @@ def main(argv):
     vs, hs, bands = [], [], []
     for ln in (d / f"{tag}_beam.txt").read_text().splitlines():
         p = ln.split()
-        if not p:
+        if len(p) < 2:
             continue
         if p[0] == "V":
             vs.append(float(p[1]))

@@ -1416,6 +1416,13 @@ b6_gpg:    equ B6P+7            ;   the world x it holds [b6_glo, b6_ghi)
 b6_gor:    equ B6P+8
 b6_glo:    equ B6P+10
 b6_ghi:    equ B6P+12
+B6P_END:   equ B6P+14           ; (b6_ghi's end: B6_KQ follows, msx/ram.inc)
+b6_kw:     equ B6P+15           ; (M6c3b) 1: k6_band's band is onto lines shown, armed for the VBL (m6c_arm)
+B6_KT:     equ 1100             ; (M6c3b) us from the VBL's issue (cmd_kick) to the beam at display line 0: the probe saw the issue
+                                ;   23-28 lines after the VBL's interrupt (the routine's work before it), 50 before line 0
+        if B6_KQ != B6P+14
+        error "msx/boss6.asm: B6_KQ (msx/ram.inc) is not B6P + 14"
+        endif
 
 b6_init6:                       ; (the spawn, after b6_hold) nothing drawn, no suspension yet, no region
         ld hl,b6_d0
@@ -1432,6 +1439,8 @@ b6_init6:                       ; (the spawn, after b6_hold) nothing drawn, no s
         ld (b6_rvc),a
         ld (b6_rvp),a
         ld (b6_jrv),a
+        ld (b6_kw),a            ; (M6c3b) no band armed
+        ld (B6_KQ),a
         ret
 k6_none:                        ; HL -> a picture's record: none
         ld (hl),0FFh
@@ -2422,7 +2431,9 @@ k6j9:
         ld (b6_cp),a
         ld (b6_by),a
 b6f_cp:                         ; 3: (M6c3) the scratch onto the pages: each target's part of the union (k6_tgt, k6_cut) in
-        ld a,(b6_cp)            ;   bands (k6_band), a command a call; none left: the end next
+        xor a                   ;   bands (k6_band), a command a call; none left: the end next. (M6c3b) Called with the
+        ld (B6_KQ),a            ;   VDP idle: an armed band was issued and is done
+        ld a,(b6_cp)
         cp 2
         jr nc,m6c_end
         call k6_tgt
@@ -2430,7 +2441,7 @@ b6f_cp:                         ; 3: (M6c3) the scratch onto the pages: each tar
         call k6_cut
         jr nc,m6c_nx
         call k6_band
-        ret nc                  ; (a band onto a page shown waits for the vertical blank: nothing issued)
+        ret nc
         ld hl,b6_by
         ld a,(B6M+10)
         add a,(hl)
@@ -2447,8 +2458,27 @@ m6c_go:
         or a
         ld a,0D0h               ; HMMM
         jr z,b6_go
-b6_bnd:                         ; (the beam probe's breakpoint: a band onto a page shown, issued in the blank)
-        jr b6_go
+        ld a,(b6_kw)            ; (M6c3b) a band onto a page shown with lines shown: armed for the VBL's cmd_kick; its
+        or a                    ;   lines not shown: at once
+        ld a,0D0h
+        jr z,b6_go
+m6c_arm:                        ; (M6c3b) the band kept as the command to issue again (last_cmd, cmd_redo) with the queue
+        call b6_pre             ;   shut (cmd_gate: vdp_busy busy for every caller, so none issues meanwhile); the VBL
+        ld a,(pv_due)           ;   opens it and its cmd_kick issues the band, the beam below every line of the play
+        and 010h                ;   field (msx/vdp.asm). cmd_bh = NY: band_grow keeps it whole. The projectiles' repair
+        call nz,pv_fix_w        ;   first, as vdp_cmd_go does. (M6c3b's first build issued it from the VBL's routine:
+        ld de,last_cmd          ;   a caller between vdp_busy's idle and its issue then met it, and a band was lost)
+        ld bc,15
+        ldir
+        ld a,(B6M+10)
+        ld (cmd_bh),a
+        ld a,1
+        di
+        ld (cmd_redo),a
+        ld (cmd_gate),a
+        ld (B6_KQ),a
+        ei
+        ret
 m6c_nx:
         ld hl,b6_cp
         inc (hl)
@@ -2460,6 +2490,9 @@ m6c_end:
         ld (ex_job),a
         ret
 b6_go:                          ; A = the command: B6M's SX, DX, NX, NY (bytes) and SY, DY (words) set: issued
+        call b6_pre
+        jp vdp_cmd_go
+b6_pre:                         ; (M6c3b) A = the command into B6M, the high bytes 0; HL = B6M
         ld (B6M+14),a
         xor a
         ld (B6M+1),a
@@ -2469,7 +2502,7 @@ b6_go:                          ; A = the command: B6M's SX, DX, NX, NY (bytes) 
         ld (B6M+12),a
         ld (B6M+13),a
         ld hl,B6M
-        jp vdp_cmd_go
+        ret
 
 ; --- (M6c3) the copy's targets and bands; the V9938's park, reveal and flip hold
 ; The targets (b6_cp): the V9958's ring, pages 0 and 1 (both shown); the V9938's page shown, then the page being built
@@ -2592,7 +2625,9 @@ k6_cut:                         ; the union's world x [b6_ux, + b6_uw) within [b
 m6u_no:
         or a
         ret
-k6_band:                        ; the band from b6_by: CY with B6M's SY, DY, NY; NC: a band onto a page shown waits
+k6_band:                        ; the band from b6_by: CY with B6M's SY, DY, NY. (M6c3b) b6_kw 1: onto lines shown, sized
+        xor a                   ;   for the VBL's issue (m6c_arm); before, a poll of VR issued it, one band
+        ld (b6_kw),a            ;   every 60-80 ms
         ld hl,b6_by
         ld a,(b6_uh)
         sub (hl)
@@ -2626,20 +2661,24 @@ m6b2:
         ld c,a
         jr m6b_set
 m6b_sh:
+        cp 190                  ; (M6c3b: the V9938's split, at display line 197, stops a command: no band timed past
+        jr c,m6b_s0             ;   line 190)
+        ld a,190
+m6b_s0:
         ld d,a
         ld a,c
         ld (b6_bh),a
-        ld a,(B6M+8)            ; (a line's cost: 4 NX + NX / 4 + 48 us, M6c3's probe on the Expert: 7.0 us a byte, 8.3
-        ld c,a                  ;   at the 90th percentile, and about 40 us a line)
+        ld a,(B6M+8)            ; (a line's cost: 3 NX + NX / 4 + 40 us; M6c3b's probe, the bands issued at the VBL:
+        ld c,a                  ;   5.7 us a byte, 5.9 at the 90th percentile, on the Expert and the HB-F1XDJ)
         ld b,0
         ld h,b
         ld l,c
         add hl,hl
-        add hl,hl
+        add hl,bc
         srl c
         srl c
         add hl,bc
-        ld c,48
+        ld c,40
         add hl,bc
         push hl
         ld l,d
@@ -2650,11 +2689,10 @@ m6b_sh:
         add hl,hl
         add hl,hl
         add hl,hl
-        ld bc,-450
-        add hl,bc               ; (the time before the beam reaches L; NC: under 450 us)
+        ld bc,B6_KT             ; (the time from the VBL's issue to the beam at L)
+        add hl,bc
         pop de
         ld b,0
-        jr nc,m6b_h1
 m6b_hl:
         or a
         sbc hl,de
@@ -2670,26 +2708,8 @@ m6b_h1:
         inc a
 m6b_h2:
         ld c,a
-        ld a,(is9958)
-        or a
-        jr nz,m6b_vr
-        ld a,(B6M+8)            ; (the V9938: band_cut's band for this width at most)
-        rrca
-        rrca
-        rrca
-        rrca
-        and 0Fh
-        ld e,a
-        ld d,0
-        ld hl,band_fast
-        add hl,de
-        ld a,(hl)
-        cp c
-        jr nc,m6b_vr
-        ld c,a
-m6b_vr:
-        call b6_vr              ; (last, so that the band follows the blank's test at once)
-        ret z                   ; (NC: not in the blank)
+        ld a,1
+        ld (b6_kw),a
 m6b_set:                        ; C = its lines
         ld a,c
         ld (B6M+10),a           ; NY
