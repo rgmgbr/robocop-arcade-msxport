@@ -229,6 +229,16 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   own: FIX29's build and main's p0 gave identical tick logs on those courses, and FIX28b measured FIX28's cost on identical
   logic and accepted it (the courses part at bm_on and en_room). Every picture exact (rows 2, 3 and 19 pass since FIX28),
   the front byte for byte. Against itself: 22 PASS, 0 FAIL.
+  `ref_int16_omsx22.tsv`: M6d's build on branch m6d 2f7228c (mapa 8 on: M6_ON 1 by default, so round 8 follows round 7
+  and the ending follows round 8; a test build's key 4 moved into FAR19 for the fixed code's room; game_a1.rom
+  a853d3e484cd3545..., its cheat build 5b7b81552973f387..., openMSX 22.0; build/archive/m2/f11/m6d.md, run
+  build/m6d/gate), from M6d1's build tree. Against ref_int15 rows 15-17 fail (speed, holds, stops): the time-scripted
+  walks part from their first second (e_m1 16 ticks by 24.0 s against 17, c_m1 17 against 18; the same start VBL), and
+  the C-BIOS MSX2's map 3 walk climbs the stairs at 124 s (y 992 to 880) and scrolls back left with page builds where
+  ref_int15's stood at x 528 from 138 s (c_m3 34.6 % fewer ticks a second over 108.4-149.4 s). The twin without the
+  key-4 move (M6d1's m6, b97faa35...) fails the same three rows with the same c_m3 course. Every picture exact (map 1
+  61, maps 2, 3 and 5 92, the light 20, the cheat chain 12 with map 6's), the front byte for byte, the cheat chain
+  1, 2, 4, 3, 5, 6, 1 on the Expert and the HB-F1XDJ. Against itself: 22 PASS, 0 FAIL.
   `ref_int9_omsx22.tsv`: INT9's build on main 66b9adf with R6c merged and fld_tab in FAR18 (map 3's crane, map 5's
   turrets and spikes, R12's blob order and bike sets, F12b0's FAR22; game_a1.rom 66a4d14b827ab08e..., its cheat build
   47ae68b639139482..., openMSX 22.0; build/archive/m2/int/int9.md, run build/int9/gate), from a tree regenerated with
@@ -503,7 +513,7 @@ them in the shell.
    and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
    glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_int15_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_int16_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference

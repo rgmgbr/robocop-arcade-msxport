@@ -23,6 +23,7 @@ j_mc19:       jp x_mc19         ; (msx/solids.asm sdf_free through fx_far) its c
 j_sd_init19:  jp x_sd_init      ; (F5x3: x_game_init's far_go, maps 2-7) the map's solids' set-up (msx/sdinit_far.asm)
         if TAG
 j_gk_far19:   jp x_grade_keys   ; (FIX28b: msx/input.asm lab_keys, the bank at A000h kept) a test build's keys
+j_bk_far19:   jp x_boss_key     ; (M6d: msx/hud.asm hud_update through fx_far) a test build's key 4, the ENEMY bar
         endif
         include "cold_far.asm"  ; (room r2; FAR4's until ROOM1)
         include "pvload_far.asm" ; (F7b, b4f, F7d; FAR10's until ROOM1)
@@ -87,5 +88,29 @@ gk_set:
         ld (grade),a
         ld a,1
         ld (pal_pending),a
+        ret
+; (M6d) a test build's key 4, msx/hud.asm's boss_key until M6d, moved unchanged for the fixed code's room: reached
+; from hud_update through fx_far every tick (bk_far19)
+x_boss_key:                       ; a test build: key 4 shows ENEMY (a boss of 64 points, 8 a cell, losing
+        xor a                   ; one a second) or takes it away
+        call kb_row
+        and 010h                ; (0: pressed)
+        ld hl,k4_old
+        ld c,(hl)
+        ld (hl),a
+        ret nz
+        ld a,c
+        or a
+        ret z                   ; (held)
+        di
+        ld a,(b_demo)
+        xor 1
+        ld (b_demo),a
+        ld (b_on),a
+        ld a,64
+        ld (b_hp),a
+        ld a,8
+        ld (b_step),a
+        ei
         ret
         endif
