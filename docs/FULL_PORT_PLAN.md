@@ -9186,3 +9186,28 @@ Hard of 2026-11-14.
     the grab of lift 2. It is a difference for the notes.
 - **Spend:** about 1.6 W (41 calls).
 - **Next, M6c2b:** the homes measured, then the build on the V9958, with dense dumps and a ride down lift 2.
+
+### M6c2b: round 8's fight built behind M6_ON, unseen; merged dormant (2026-11-26, merge a23c9ed)
+- **Measured (V):** 94 spare tile slots at 7F and along lift 2's ride (M6c1 inferred 66). Only tiles lie under the walks,
+  so there are no caches. A dome robot stays drawn (SB_D) in the fight and writes page 3's windows about once a second,
+  so page 3's homes were not free, and the away mode's return never came.
+- **Built (V):**
+  - st_bbank FAR20;
+  - x_b6_vt: the boss point, the spawn 63 ticks later, the bar, the fight's locks 0;
+  - b6_hold (78 tile slots);
+  - b6_ldr (one slot a robot, mirrored loads);
+  - b6_away.
+  - The write watch through a ride down lift 2 and back: 0 foreign writes.
+  - The Expert climbs with the robots dormant. m6check PASS. The pace on 7F is about 10.5 ticks a second on the
+    HB-F1XDJ (I).
+- **The main thread's call on the homes:** (a'). On 7F and not away, a dome robot out of view is not drawn: its logic
+  goes on, but its windows are not loaded. Page 3 then holds $2A's body and $2C's gun. For the away mode, "drawn" means
+  in view.
+  - Not (b): the tile cache would be short of 7F's tiles.
+  - Not (c): the Z80 would pay about 50 ms a stride.
+- **The user came back (2026-11-26, about 10:50) and asked what was open:**
+  - the freeze in the away mode;
+  - the MSX2's flash wait;
+  - the window gunman's body giving way mid-fall.
+- **Spend:** about 3 W (90 calls, I).
+- **Next, M6c2c:** the dome robots' suspension, the pictures' job, checkframe's model, dense dumps and the ride.

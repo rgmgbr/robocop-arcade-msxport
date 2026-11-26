@@ -108,15 +108,13 @@ for one meter reading a day to recalibrate.
   - **Map 7:** $25/$26's logic is merged, dormant. Map 7 is not in the ROM yet (F12a).
   - **The user's complaints:** RoboCop's side shot, and the chainsaw thug (too small, flickering colours). The study
     is build/archive/m2/shot_chainsaw_study.json; valid previews come next (LOOK1).
-- **Open questions for the user** (test125's notes):
-  - the magnets on or off (−19 % on the MSX2);
-  - map 3's stair flights in front or behind;
-  - the ending's colours, its skyline's slide, and a fan-port line;
-  - the bonus objects 8 lines up;
-  - the energy carried between rounds;
-  - the crane's look;
-  - map 5's boss colours;
-  - the ITEM sign's bottom row giving way.
+- **Open questions for the user** (asked 2026-11-26; test125's and test126's were answered on 2026-11-24, in
+  FULL_PORT_PLAN):
+  - round 8's fight: the two robots' pictures freeze while RoboCop rides lift 2 away from 7F (the default, built), or
+    they hide, or lift 2 is held during the fight;
+  - the MSX2's hit flash on a robot waiting up to 4 ticks for a body's load (the default), or skipped;
+  - the window gunman's body giving way mid-fall when RoboCop and a street thug fill its lines (the default), or kept
+    to the street while another sprite gives way.
 
 ## 5. The next steps, in order
 1. **F10e:** map 5's flamethrower's flame as a VDP picture, built so that map 4's fireball can reuse it.
@@ -179,8 +177,11 @@ for one meter reading a day to recalibrate.
      - **The main thread's decision (BRIEF_m6c2b):** the tile cache and the cage's area are never lent; one body slot
        a robot on both VDPs, in held spare tile slots, RB5's shelf and the dome homes; no cache that can go stale; the
        robots' pictures freeze (logic going on) while a dome robot may need its homes, from the grab of lift 2.
-     - **Next, M6c2b:** that build on the V9958. Then M6c3 (the V9938) and M6c4 (hits, bar, voices, the end), the
-       cages' lag, and M6d (the audit, a test build).
+     - M6c2b merged (a23c9ed), dormant: the boss point, the spawn, the bar, the loader and the away mode, behind
+       M6_ON. A dome robot stays drawn in the fight, so page 3 was not free; the main thread's choice: dome robots out
+       of view are not drawn on 7F, and page 3 holds $2A's body and $2C's gun.
+     - **Next, M6c2c:** the pictures on the V9958, with dense dumps and a ride. Then M6c3 (the V9938) and M6c4 (hits,
+       bar, voices, the end), the cages' lag, and M6d (the audit, a test build).
    - Map 7 must stay under 492 tiles while the cage's CG_* sits in tc_slot 492-511 (ramlint's ALLOW), or the
      cage's RAM must move.
 4. **LOOK1:** the side shot is done (variant A, SHOT2). The thugs: THUG1 made the converter and previews at 100 % (branch
