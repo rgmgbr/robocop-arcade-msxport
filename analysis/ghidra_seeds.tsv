@@ -322,6 +322,7 @@
 0xb606	function	obj_2c
 0xb688	function	ed209_act0
 0xb6fc	function	ed209_act1
+0xb772	label	ed209_gun
 0xb888	function	ed209_act2
 0xb8f6	function	ed209_act3
 0xb946	label	ed209_actions
@@ -331,6 +332,7 @@
 0xbaba	function	v25_act0
 0xbb22	function	v25_act1
 0xbb84	function	v25_attack
+0xbe06	label	ed209_gun_at
 0xbe38	function	v25_act2
 0xbea0	function	draw_2c
 0xbf40	label	ed209_smoke_dy
@@ -533,6 +535,10 @@
 0x19260	label	player_spark
 0x19324	label	lift_records
 0x19344	function	task_1b
+0x19388	label	lift_call
+0x193fa	label	lift_check
+0x19446	label	lift_down
+0x19472	label	lift_grab
 0x1955a	label	lift_draw
 0x196be	label	lift_frames
 0x196c6	label	lift_platform

@@ -7,8 +7,9 @@
 ; then right first, 144 px each way, a stride every 9 ticks (FUN_B956), the gun every 64 ticks, no shell walking left.
 ; Places are 80 % of the arcade's about the feet, as every ED-209's (the user's rule, 2026-11-22).
 ;
-; Not here yet (M6c): the boss point (t02_map6 $980E), their pictures (their own sets, M6a5: the blobs B6C and B6A
-; with boss6_cells.inc's tables, tools/msxboss6.py), hits, touch, voices and the clear. Map 6's st_bbank stays 0.
+; M6c2b (at the file's end): the boss point (t02_map6 $980E), the spawn, the fight's frame, the homes, the loader and
+; the away mode. Not here yet: the pictures' job (M6c2b's rest), the V9938 (M6c3), hits, touch, voices and the clear
+; (M6c4).
 ;
 ; The records: tile numbers 424-459 of the tile cache's slot table (map 6 has 126 tiles; the cage's statistics take
 ; 492-511, msx/cagevdp.asm CG_ST)
@@ -761,3 +762,526 @@ b6_boom:                        ; $5206 by pair at 80 %: dx (facing right), dy (
         db 0,13, 19,6, -19,6, 35,10, -35,10, 6,-3, -6,-3, 13,-19, -13,-19, 0,13, 19,6, -19,6, 35,10, -35,10
         db 0,-26, 13,-32, -13,-32, 6,-3, -6,-3, 0,-38, 16,-45, -16,-45, 13,-19, -13,-19, 0,-51, 10,-54
         db -10,-54, 22,-58, -22,-58, 0,-26, 13,-32, -13,-32
+
+; ===== (M6c2b) the boss point, the fight's frame, the homes, the loader and the away mode (docs/M6C_DESIGN.md 7)
+; t02_map6 $980E: the camera at y 256 and x >= 128 (the arcade's $100 and $180) is T, once no crates' explosion is
+; under way (its bytes, ED_PH + 2 on, become the boss's): every lock (cam_blk |= 0Fh, the arcade's $FFB540 |= $0F)
+; and the tune's fade (task_01 $2B88). T + 63: the boss tune ($38: the MSX's 2), boss6_spawn and the ENEMY bar; from
+; then on (state 4) the locks 0 every tick, both robots' logic and boss_pair_bar's choice. The V9938 keeps the robots
+; dormant until M6c3: the point, the fade, the tune and the locks only.
+B6Q_T:     equ ED_PH+3          ; word: the ticks since T (no bm_tick once ED_PH is set: msx/ed209.asm zxt1)
+B6_SBD:    equ 0C892h           ; the dome robots' boxes drawn (msx/rbjob.inc SB_D = RB_TK + 1 with M6_ON, FAR23's
+B6_SBN:    equ 2                ;   labels; RB_N 2): 5 bytes each, an x of FFFFh none
+B6_LIFT2:  equ LF_RAM+2*14      ; lift 2's slot (+4 its y; lift_records: x 288, top 488, bottom 632)
+B6_L2TOP:  equ 488
+; the pictures' state, past the records (the tile cache's table at tiles 459-477: none of map 6's)
+B6J:       equ B6_END
+b6_aw:     equ B6J              ; 1: away (RoboCop rides or rode lift 2): page 3's homes given back
+b6_lf:     equ B6J+1            ; 3: what each home holds: picture (1-8 a body, 1-3 a gun) + 16 if facing left; FFh none
+b6_lk:     equ B6J+4            ; the load under way: its home (FFh none), what it loads, its piece, past its last
+b6_lw:     equ B6J+5            ;   piece, its line
+b6_lp:     equ B6J+6
+b6_le:     equ B6J+7
+b6_ll:     equ B6J+8
+b6_bud:    equ B6J+9            ; word: the bytes left this tick
+b6_pw:     equ B6J+11           ; the piece: its bytes a line, its lines, its home's x, its home's line (word), its
+b6_ph:     equ B6J+12           ;   bytes' offset in its blob (word), its blob's first bank
+b6_px:     equ B6J+13
+b6_pl:     equ B6J+14
+b6_po:     equ B6J+16
+b6_pb:     equ B6J+18
+B6J_END:   equ B6J+19
+        if B6J_END > tc_slot+492
+        error "msx/boss6.asm: the pictures' state reaches the cage's statistics (tc_slot + 492)"
+        endif
+B6_CHUNK:  equ 1024             ; the bytes loaded a tick, whole lines (msx/ed209.asm ED_CHUNK)
+; The homes (V9958; decision 2, one body slot a robot):
+; - the tile cache's slots of rows 0-5, columns 3-15 (page 2's x 48-255, lines 512-607), held from the spawn as rb_h6
+;   holds RB5's shelf (78 of the 94 spare at 7F and on lift 2's ride, M6c2b's count): $2C's body at x 48 (columns
+;   3-8), the scratch at x 144 (columns 9-15: 112 x 96, for the pictures' job);
+; - page 3's dome robots' windows and scratch (lines 864-911, written only while a dome robot is drawn: M6c2b's watch),
+;   while no dome robot is drawn: $2A's 12 strips in two columns of 84 px (x 0-167, 8 lines each), $2C's gun at x 168.
+B6H_CX:    equ 48
+B6H_CL:    equ 512
+B6H_AL:    equ 864
+B6H_GX:    equ 168
+
+x_b6_vt:
+        ld a,(ED_PH)
+        or a
+        jr nz,b6v_on
+        ld hl,(cam_y)           ; (phase 0) the boss point
+        ld de,256
+        or a
+        sbc hl,de
+        ret nz
+        ld hl,(cam_x)
+        ld de,128
+        or a
+        sbc hl,de
+        ret c
+        ld a,(ED_PH+2)          ; (bm_on: a crates' explosion under way keeps its bytes)
+        or a
+        ret nz
+        ld a,1
+        ld (ED_PH),a
+        ld a,MQ_FADE
+        ld (mus_q),a
+        ld hl,0
+        ld (B6Q_T),hl
+        ld hl,B6J               ; home, no home loaded, no load
+        ld (hl),0
+        inc hl
+        ld b,B6J_END-B6J-1
+k6z0:
+        ld (hl),0FFh
+        inc hl
+        djnz k6z0
+b6v_lk:
+        ld a,0Fh                ; every lock
+        ld hl,cam_blk
+        or (hl)
+        ld (hl),a
+        ret
+b6v_on:
+        cp 2
+        jr nc,b6_fight
+        call b6v_lk
+        ld hl,(B6Q_T)
+        inc hl
+        ld (B6Q_T),hl
+        ld de,63
+        or a
+        sbc hl,de
+        ret c
+        ld a,2                  ; T + 63: the boss tune and boss6_spawn (their first tick T + 64)
+        ld (ED_PH),a
+        ld (mus_q),a
+        ld a,(is9958)
+        or a
+        ret z                   ; (the V9938: the robots dormant until M6c3)
+        call b6_hold
+        call x_b6_init
+        call x_b6_bar           ; (hud_enemy_init: the bar, its cell the energy >> 3)
+        ld (b_hp),a
+        srl a
+        srl a
+        srl a
+        jr nz,k6v1
+        inc a
+k6v1:
+        ld (b_step),a
+        ld a,1
+        ld (b_on),a
+        ret
+b6_fight:
+        cp 3
+        ret nc                  ; (the clear: M6c4)
+        xor a                   ; (state 4) the locks 0 every tick
+        ld (cam_blk),a
+        ld a,(is9958)
+        or a
+        ret z
+        call x_b6_tick
+        call x_b6_bar
+        ld (b_hp),a
+        call b6_away
+        jp b6_ldr
+
+b6_hold:                        ; the tile cache's rows 0-5, columns 3-15 held (tc_ref 2, no tile: msx/rbjob.inc rb_h6)
+        ld c,3
+k6h0:
+        ld a,c
+        and 15
+        cp 3
+        jr c,k6h2
+        ld l,c
+        ld h,0
+        ld de,tc_ref
+        add hl,de
+        ld (hl),2
+        ld l,c
+        ld h,0
+        add hl,hl
+        ld de,tc_tile
+        add hl,de
+        ld e,(hl)
+        ld (hl),0FFh
+        inc hl
+        ld d,(hl)
+        ld (hl),0FFh
+        ld a,e
+        and d
+        inc a
+        jr z,k6h2
+        ld hl,tc_slot
+        add hl,de
+        ld (hl),0FFh
+k6h2:
+        inc c
+        ld a,c
+        cp 6*16
+        jr c,k6h0
+        ret
+
+b6_away:                        ; (decision 6) away once RoboCop rides lift 2 or a dome robot is drawn (M6c2b's run: the
+        ld a,(b6_aw)            ; 6F one stays drawn at 7F, its job writing page 3's windows about once a second); home
+        or a                    ; again once he is off it on 7F's floor, lift 2 at its top and no dome robot drawn
+        jr nz,b6w_back
+        call b6_dome
+        jr nz,b6w_go
+        ld a,(r_f236)
+        bit 4,a
+        ret z
+        ld a,(lf_slot)
+        cp 2
+        ret nz
+b6w_go:
+        ld a,1
+        ld (b6_aw),a
+        ld a,0FFh               ; page 3's homes given back: what they held is lost
+        ld (b6_lf),a
+        ld (b6_lf+2),a
+        ld a,(b6_lk)
+        cp 1
+        ret z                   ; ($2C's body's load goes on: its home is the tile cache's)
+        ld a,0FFh
+        ld (b6_lk),a
+        ret
+b6w_back:
+        ld a,(r_f236)
+        bit 4,a
+        ret nz
+        ld hl,(ry)
+        ld de,B6_Y
+        or a
+        sbc hl,de
+        ret nz
+        ld hl,(B6_LIFT2+4)
+        ld de,B6_L2TOP
+        or a
+        sbc hl,de
+        ret nz
+        call b6_dome
+        ret nz
+        xor a
+        ld (b6_aw),a
+        ret
+b6_dome:                        ; NZ when a dome robot is drawn (SB_D: an x not FFFFh)
+        ld hl,B6_SBD
+        ld b,B6_SBN
+k6w1:
+        ld a,(hl)
+        inc hl
+        and (hl)
+        inc a
+        ret nz
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        djnz k6w1
+        ret
+
+; the loader: B6_CHUNK bytes a tick, whole lines; each home loaded with what its robot shows now ($2C's body first,
+; then $2A's, then $2C's gun), the left facing a line read backwards with its nibbles swapped (msx/boss5.asm b5_ldr)
+b6_ldr:
+        ld hl,B6_CHUNK
+        ld (b6_bud),hl
+k6l0:
+        ld a,(b6_lk)
+        inc a
+        jr nz,b6l_line
+        ld c,1
+        call b6_want
+        jr c,b6l_new
+        ld c,0
+        call b6_want
+        jr c,b6l_new
+        ld c,2
+        call b6_want
+        ret nc
+b6l_new:                        ; C = the home, B = what it gets
+        ld hl,b6_lf
+        ld e,c
+        ld d,0
+        add hl,de
+        ld (hl),0FFh
+        ld a,c
+        ld (b6_lk),a
+        ld a,b
+        ld (b6_lw),a
+        xor a
+        ld (b6_ll),a
+        ld a,c
+        or a
+        jr nz,k6n1
+        ld a,b                  ; $2A: its body's 12 strips (b6a_sb)
+        and 15
+        dec a
+        add a,a
+        ld e,a
+        ld hl,b6a_sb
+        add hl,de
+        ld a,(hl)
+        ld (b6_lp),a
+        inc hl
+        add a,(hl)
+        ld (b6_le),a
+        jr b6l_line
+k6n1:
+        ld a,b                  ; $2C: one cell (bodies 0-7, guns 8-10)
+        and 15
+        dec a
+        bit 1,c
+        jr z,k6n2
+        add a,8
+k6n2:
+        ld (b6_lp),a
+        inc a
+        ld (b6_le),a
+b6l_line:
+        ld a,(b6_lp)
+        ld hl,b6_le
+        cp (hl)
+        jr c,k6l2
+        ld a,(b6_lk)            ; (done: the home holds it)
+        ld e,a
+        ld d,0
+        ld hl,b6_lf
+        add hl,de
+        ld a,(b6_lw)
+        ld (hl),a
+        ld a,0FFh
+        ld (b6_lk),a
+        jp k6l0
+k6l2:
+        call b6_piece
+        ld hl,(b6_pl)           ; its line's VRAM line
+        ld a,(b6_ll)
+        ld e,a
+        ld d,0
+        add hl,de
+        ld a,l                  ; A16-A14: the line >> 7
+        rla
+        ld a,h
+        rla
+        push af
+        ld a,l                  ; A13-A0: (line mod 128) x 128 + x / 2
+        and 127
+        srl a
+        ld h,a
+        ld a,(b6_px)
+        rra
+        ld l,a
+        pop af
+        call vram_ati
+        ld a,(b6_pw)            ; its bytes a line
+        ld e,a
+        ld d,0
+        ld hl,(b6_bud)
+        or a
+        sbc hl,de
+        ld (b6_bud),hl
+        ld hl,(b6_po)           ; its line's bytes
+        ld a,(b6_ll)
+        or a
+        jr z,k6s1
+k6s0:
+        add hl,de
+        dec a
+        jr nz,k6s0
+k6s1:
+        ld a,h                  ; the bank: the blob's first + offset / 8192; at 8000h + offset mod 8192
+        rlca
+        rlca
+        rlca
+        and 7
+        ld c,a
+        ld a,(b6_pb)
+        add a,c
+        ld c,a
+        ld a,h
+        and 01Fh
+        or 080h
+        ld h,a
+        ld a,(b6_lw)            ; (the left facing: from its last byte back)
+        cp 16
+        jr c,k6s2
+        add hl,de
+        dec hl
+k6s2:
+        ld b,e
+        ld a,(sh_8)
+        push af
+        ld a,c
+        call map8
+        ld c,VDP_DATA
+        ld a,(b6_lw)
+        cp 16
+        jr nc,k6s3
+        otir
+        jr k6s4
+k6s3:
+        ld a,(hl)
+        dec hl
+        rrca
+        rrca
+        rrca
+        rrca
+        out (c),a
+        djnz k6s3
+k6s4:
+        pop af
+        call map8
+        ld hl,b6_ll             ; its next line
+        inc (hl)
+        ld a,(hl)
+        ld hl,b6_ph
+        cp (hl)
+        jr c,k6s5
+        xor a
+        ld (b6_ll),a
+        ld hl,b6_lp
+        inc (hl)
+k6s5:
+        ld hl,(b6_bud)
+        bit 7,h
+        ret nz
+        ld a,h
+        or l
+        ret z
+        jp b6l_line
+
+b6_want:                        ; C = a home: B = what it wants; C (carry) when it holds something else and may load
+        ld a,c
+        or a
+        jr nz,b6wt1
+        ld a,(a6_f)             ; home 0: $2A's body
+        ld hl,a6_face
+        jr b6wt2
+b6wt1:
+        cp 1
+        ld a,(c6_f)             ; home 1: $2C's body
+        jr z,b6wt1a
+        ld a,(c6_gf)            ; home 2: $2C's gun
+b6wt1a:
+        ld hl,c6_face
+b6wt2:
+        or a
+        jr nz,b6wt3
+        inc a                   ; (frame 0: 1)
+b6wt3:
+        bit 0,(hl)
+        jr z,b6wt4
+        add a,16
+b6wt4:
+        ld b,a
+        ld a,c
+        cp 1
+        jr z,b6wt5
+        ld a,(b6_aw)            ; (page 3's homes: not while away)
+        or a
+        ret nz
+b6wt5:
+        ld hl,b6_lf
+        ld e,c
+        ld d,0
+        add hl,de
+        ld a,(hl)
+        cp b
+        ret z
+        scf
+        ret
+
+b6_piece:                       ; the piece b6_lp of home b6_lk: b6_pw, b6_ph, b6_px, b6_pl, b6_po, b6_pb
+        ld a,(b6_lk)
+        or a
+        jr nz,b6p_c
+        ld a,(b6_lp)            ; $2A's strip: b6a_st's 7 bytes (w, h, dx right, dx left, dy, its offset)
+        ld l,a
+        ld h,0
+        ld e,l
+        ld d,h
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        or a
+        sbc hl,de
+        ld de,b6a_st
+        add hl,de
+        ld a,(hl)
+        srl a
+        ld (b6_pw),a
+        inc hl
+        ld a,(hl)
+        ld (b6_ph),a
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ld (b6_po),de
+        ld a,B6A_BANK
+        ld (b6_pb),a
+        ld a,(b6_lp)            ; its place: strip i of its body's 12 at x 84 (i / 6), line 864 + 8 (i mod 6)
+k6p1:
+        cp 12
+        jr c,k6p2
+        sub 12
+        jr k6p1
+k6p2:
+        ld c,0
+        cp 6
+        jr c,k6p3
+        sub 6
+        ld c,84
+k6p3:
+        add a,a
+        add a,a
+        add a,a
+        ld l,a
+        ld h,0
+        ld de,B6H_AL
+        add hl,de
+        ld (b6_pl),hl
+        ld a,c
+        ld (b6_px),a
+        ret
+b6p_c:                          ; $2C's cell: b6c_tab's 4 bytes (the right facing's), b6c_off
+        ld a,(b6_lp)
+        ld l,a
+        ld h,0
+        add hl,hl
+        push hl
+        add hl,hl
+        ld de,b6c_tab
+        add hl,de
+        ld a,(hl)
+        srl a
+        ld (b6_pw),a
+        inc hl
+        ld a,(hl)
+        ld (b6_ph),a
+        pop hl
+        ld de,b6c_off
+        add hl,de
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ld (b6_po),de
+        ld a,B6C_BANK
+        ld (b6_pb),a
+        ld a,(b6_lk)
+        cp 1
+        ld hl,B6H_CL
+        ld a,B6H_CX
+        jr z,b6pc1
+        ld hl,B6H_AL
+        ld a,B6H_GX
+b6pc1:
+        ld (b6_pl),hl
+        ld (b6_px),a
+        ret

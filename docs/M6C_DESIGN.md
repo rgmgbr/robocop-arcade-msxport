@@ -306,3 +306,69 @@ hold for the whole fight, so nothing was built: the main thread decides the home
    - the two modes add about 20-30 calls to the build;
    - checkframe has no model of map 6's two robots yet, and the dense-dump check needs one (about 10 calls).
    - The V9938 (M6c3) meets the same lift 2 question.
+
+## 7. M6c2b: the homes measured; the boss point, the homes, the loader and the away mode built (2026-11-26)
+
+V = measured or read in the code; I = inferred. Runs: the HB-F1XDJ and the Expert, openMSX 22, M6S2i's climb (seed 7,
+cap 1), M6c1's walk (x 399, then 601), then tools/m6c2b's scripts (meas.tcl, s3.tcl, an1.py).
+
+### The homes, measured
+- **The tile cache at 7F:** 255 slots, 67 held (the cage's 63, RB5's shelf 4), 188 with a tile, none empty (V: RAM).
+- **The tiles the fight may need:** 76 distinct in 7F's band (map rows 0-15); 94 with lift 2's ride to 6F (rows 0-31);
+  the lasers' 3 cells besides (V: stage6.map; I the lasers'). **So 94 slots are spare (12,032 B)**; M6c1 inferred 66.
+- **Page 3 over the climb** (2,140 ticks, lines 768-959 compared every tick; V):
+  - the dome robots' windows and scratch, lines 864-911 (x 0-253), changed in 555-922 ticks;
+  - the bursts' strip (768-798) in 1-8 ticks (loads); 840-855 (x 0-145) in 17;
+  - PV's boxes (808-837 x 164-235, 856-916 x 216-251) and the explosions' scratch (928-958);
+  - 799-807, 838-839 and 917-927 never changed, but may hold data loaded before the first tick (I).
+- **A dome robot stays drawn in the fight.** SB_D held a box (kind 3) through the whole fight on 7F. With no load of
+  ours under way, page 3's windows (864-911, x 0-205) were written 51 times in 722 polls, about once a second (V: run 2).
+  - So page 3's dome homes are not free in this fight (V).
+  - Decision 6's return (no dome robot drawn) never came in runs 2 and 3: SB_D kept the box after the ride too (V).
+- **Under the walks** (the ring at 7F against a tile-only picture of the band, cam_x 209; V):
+  - under $2C's box (x 256-487, y 380-480), nothing but tiles: the cage is drawn only while cam_x <= 55 (§6), so what
+    lies under $2C changes with the camera (I);
+  - under $2A's right end, 2 cells (x 752-767, y 384-415) hold a non-tile picture, a fighter's or laser's (I).
+
+### The choices
+- **Decision 3: no cache.** Both robots' boxes are rebuilt from tiles through map_word, the fighters' cells with them:
+  the cage under $2C comes and goes with the camera, and $2A's right end has a non-tile cell (V above). M6c1 measured
+  the rebuild at 33.0 ms + 4.6 of issue a union, against 46 ms for a cache's two copies.
+- **The homes in the tile cache:** rows 0-5, columns 3-15, 78 slots (9,984 B: page 2's x 48-255, lines 512-607), held
+  from the spawn as rb_h6 holds RB5's shelf.
+  - $2C's body at x 48 (84 x 96); the scratch at x 144 (112 x 96).
+  - The cache keeps 110 slots for the ride's 94 tiles and the lasers' 3: 13 spare (1,664 B) (V: counts).
+- **$2A's body and $2C's gun** were to live in page 3's windows ($2A's 12 strips at x 0-167, the gun at x 168-205) while
+  no dome robot is drawn. The fight's dome robot keeps them out (above).
+  - In the tile cache they need 36 + 9 more slots, leaving 65 for 97 tiles (I: counts). **This is the main thread's
+    call** (the report's last section).
+
+### Built (V: the code)
+- **st_bbank = FAR20 on map 6** with M6_ON (tools/mkrom.py boss_bank).
+- **x_b6_vt** (msx/boss6.asm, from j_vb_tick):
+  - the boss point: camera y 256, x >= 128, no crates' explosion under way;
+  - every lock and the fade for 63 ticks, then the boss tune, boss6_spawn and the ENEMY bar (energy >> 3);
+  - state 4: the locks 0 every tick, both robots' logic, boss_pair_bar's choice.
+  - The V9938 keeps the robots dormant: the point, the fade, the tune and the locks only.
+- **b6_hold:** the 78 slots held at the spawn.
+- **b6_ldr:** 1,024 B a tick, whole lines, one slot a robot; each home loaded with what its robot shows now, the left
+  facing a line read backwards with its nibbles swapped.
+- **b6_away:** away when RoboCop grabs lift 2 or a dome robot is drawn (page 3's homes given back); home again on 7F's
+  floor, lift 2 at its top, no dome robot drawn.
+- **Room:** FAR20 2,931 of 6,144 B (+1,563); RAM tc_slot + 459-477 (map 6's table past its tiles) and ED_PH + 3-4
+  (B6Q_T, map 5's B5Q_T's place); no new bank; the fixed code unchanged.
+- **Not built:** the pictures' job (two kind-8 records, ED's steps, B6A's strips), the ring's fill, and checkframe's
+  model of the two robots. On the V9958 the robots fight unseen: their logic and shots run, nothing is drawn.
+
+### Checked
+- make rom and make test, M6_ON 0 and 1: EXIT 0, banklint 0, ramlint 0 new (B6Q_T meets bm_x and ed_mask as B5Q_T
+  does: tools/ramlint_known.txt). prod, a1 and a1c identical to main's (V: m6check prep).
+- **HB-F1XDJ** (the cheat lab ROM; V):
+  - the boss point at cam_x 128, the spawn 63 ticks later;
+  - the loader: home 1's body 4 equals B6C's cell 4, 89 lines of 89; a mirrored load ran (body 2 facing left);
+  - the write watch over the homes from the spawn through a ride down lift 2 to 632 and back (2,607 polls, 52 s;
+    camera y 256 to 384 and back): 0 foreign writes; the scratch untouched; no fault.
+- **Expert:** the climb, the boss point (the locks, then 0; the tune), the robots dormant, no fault (V).
+- **The pace on 7F in the fight** (HB-F1XDJ): about 10.5 ticks a second (I: 7 strides each in 5.98 s).
+- **Not run:** the dense dumps and checkframe (nothing is drawn yet); boss6lab (the logic code is unchanged, I); the
+  turbo R.
