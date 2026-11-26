@@ -108,13 +108,13 @@ for one meter reading a day to recalibrate.
   - **Map 7:** $25/$26's logic is merged, dormant. Map 7 is not in the ROM yet (F12a).
   - **The user's complaints:** RoboCop's side shot, and the chainsaw thug (too small, flickering colours). The study
     is build/archive/m2/shot_chainsaw_study.json; valid previews come next (LOOK1).
-- **Open questions for the user** (asked 2026-11-26; test125's and test126's were answered on 2026-11-24, in
-  FULL_PORT_PLAN):
-  - round 8's fight: the two robots' pictures freeze while RoboCop rides lift 2 away from 7F (the default, built), or
-    they hide, or lift 2 is held during the fight;
-  - the MSX2's hit flash on a robot waiting up to 4 ticks for a body's load (the default), or skipped;
-  - the window gunman's body giving way mid-fall when RoboCop and a street thug fill its lines (the default), or kept
-    to the street while another sprite gives way.
+- **Open questions for the user:** none. The user's answers of 2026-11-26 ("1 A, 2 A, 3 A"):
+  - round 8's fight: while RoboCop rides lift 2 away from 7F, the two robots' pictures freeze; their logic, shots and
+    hits go on;
+  - the MSX2's hit flash on a robot waits for a body's load (up to about 4 ticks), never skipped;
+  - the window gunman's body gives way mid-fall when RoboCop and a street thug fill its lines.
+  All three go into the test builds' notes as differences from the arcade. test125's and test126's questions were
+  answered on 2026-11-24 (FULL_PORT_PLAN).
 
 ## 5. The next steps, in order
 1. **F10e:** map 5's flamethrower's flame as a VDP picture, built so that map 4's fireball can reuse it.
@@ -180,8 +180,10 @@ for one meter reading a day to recalibrate.
      - M6c2b merged (a23c9ed), dormant: the boss point, the spawn, the bar, the loader and the away mode, behind
        M6_ON. A dome robot stays drawn in the fight, so page 3 was not free; the main thread's choice: dome robots out
        of view are not drawn on 7F, and page 3 holds $2A's body and $2C's gun.
-     - **Next, M6c2c:** the pictures on the V9958, with dense dumps and a ride. Then M6c3 (the V9938) and M6c4 (hits,
-       bar, voices, the end), the cages' lag, and M6d (the audit, a test build).
+     - M6c2c (branch m6c2c, not merged): the pictures drawn on the V9958 behind M6_ON, but late (one command a feed
+       call: $2C 54-56 ticks behind) and not exact (HB-F1XDJ 163/193, the ride 1/49).
+     - **Next, M6c2d:** checkframe's new model proved first, the misses box by box, several commands a feed. Then
+       M6c3 (the V9938) and M6c4 (hits, bar, voices, the end), the cages' lag, and M6d (the audit, a test build).
    - Map 7 must stay under 492 tiles while the cage's CG_* sits in tc_slot 492-511 (ramlint's ALLOW), or the
      cage's RAM must move.
 4. **LOOK1:** the side shot is done (variant A, SHOT2). The thugs: THUG1 made the converter and previews at 100 % (branch

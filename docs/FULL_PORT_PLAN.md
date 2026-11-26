@@ -9211,3 +9211,29 @@ Hard of 2026-11-14.
   - the window gunman's body giving way mid-fall.
 - **Spend:** about 3 W (90 calls, I).
 - **Next, M6c2c:** the dome robots' suspension, the pictures' job, checkframe's model, dense dumps and the ride.
+
+### The user's answers of 2026-11-26 ("1 A, 2 A, 3 A")
+- **Round 8's fight, lift 2:** while RoboCop is away from 7F, the two robots' pictures freeze, and their logic, shots
+  and hits go on (b6_away, as built). They are not hidden, and the lift is not held.
+- **The MSX2's hit flash on a robot** waits for that robot's next pose to load (up to about 4 ticks). It is never
+  skipped.
+- **The window gunman's body (map 1)** gives way mid-fall when RoboCop and a street thug fill its lines, as today.
+- All three go into the test builds' notes as differences from the arcade.
+
+### M6c2c: round 8's robots drawn on the V9958, but late and not exact; not merged (2026-11-26, branch m6c2c 82bf60a)
+- **Built behind M6_ON (V):**
+  - the dome robots' suspension on 7F (B6_SUS, sb_sus6): off-view ones are not drawn until lift 2's grab;
+  - the ring's fill;
+  - the pictures' job: the union rebuilt from tiles, LMMM TIMP pieces, the copy cut to the map;
+  - checkframe's model of the two robots.
+  - The write watch: 0 foreign writes. The pace is 10.28 ticks/s on the HB-F1XDJ and 25.09 on the turbo R. Prod, a1
+    and a1c are main's.
+- **Not right (V):**
+  - checkframe: HB-F1XDJ 163/193, on the ride 1/49, after it 3/106; turbo R 140/191. 89 misses came with no job under
+    way, cause not found.
+  - The pictures trail the logic: $2C by 54-56 ticks on average. One command is issued a feed call, so a job takes
+    7-12 ticks against its 100-135 ms of VDP.
+  - make test fails on a ramlint overlap that looks false (b6_w's size).
+- **Spend:** about 4 W (82 calls, I).
+- **Next, M6c2d** (on the same branch): ramlint; prove checkframe's new model on a still first; the misses box by box;
+  several commands a feed, aiming at the design's lateness; the loader's order and the cage's damage rule.
