@@ -14,10 +14,13 @@ j29_rs:      jp x_rs_clr         ; (TB134b: msx/game.asm restart, msx/equ.inc rs
 j29_lfi:     jp x_lift_init      ;   x_lift_init, x_lift_tick and x_lift_go are stubs to these (msx/far2.asm)
 j29_lft:     jp x_lift_tick
 j29_lfg:     jp x_lift_go
+j29_cgm:     jp fcg_in           ; (F12a2) the cages' meeting with the fighters' cells (msx/cgmeet.inc), out of FAR28
+j29_cgc:     jp fcg_cache        ;   for map 7's fighters' tables: msx/fighters.inc ff_cgm's stubs
+j29_cgs:     jp fcg_side
         endif
         if M7_ON
-        if (j29_lfi-FAR_AT-12) | (j29_lft-FAR_AT-15) | (j29_lfg-FAR_AT-18)
-        error "msx/far29.asm: the lifts' entries are not FAR_AT+12, 15, 18 (msx/far2.asm's stubs)"
+        if (j29_lfi-FAR_AT-12) | (j29_lft-FAR_AT-15) | (j29_lfg-FAR_AT-18) | (j29_cgm-FAR_AT-21) | (j29_cgc-FAR_AT-24) | (j29_cgs-FAR_AT-27)
+        error "msx/far29.asm: the lifts' and cages' entries are not FAR_AT+12-27 (msx/far2.asm's, msx/fighters.inc's stubs)"
         endif
         endif
         include "boss6_eq.inc"
@@ -26,6 +29,8 @@ j29_lfg:     jp x_lift_go
         if M7_ON
         include "lift_far.asm"  ; (F12a) from FAR2
         include "lifts.inc"
+CGM_FAR:   equ 1
+        include "cgmeet.inc"    ; (F12a2) from FAR28
 mul_ac:                         ; HL = A x C (msx/vscroll_far.asm's, for lf_dx)
         ld hl,0
         ld b,8
