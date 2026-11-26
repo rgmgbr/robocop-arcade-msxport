@@ -9144,3 +9144,24 @@ Hard of 2026-11-14.
   was applied from 74.028 to 74.429 s: a 400 ms still, for the speed stage (map 5's known gaps).
 - **Spend:** about 2.2 W (92 calls).
 - **Next, M6c1:** round 8's two robots, measured and designed before any build.
+
+### M6c1: round 8's two robots measured and designed; m6c1 merged (2026-11-26, merge f2f17a6)
+- **Measured at 7F (V; Expert / HB-F1XDJ, ms of VDP):** $2C's stride 107/106, $2A's 95/96, both 202/202. With ED's cache
+  refresh and strip, about 259 ms for both (I). Flashes 143-168. The V9938's page build for a 16-px move is 156 ms;
+  issuing a command 0.11 ms; the V9958's camera 0.
+- **The design (docs/M6C_DESIGN.md):**
+  - map 1's ED-209 job per robot, as arb6 kind-8 records; $2A drawn by its strips;
+  - shown-page copies in bands of at most 32 lines under the beam;
+  - projectiles as sprites;
+  - the V9958 an arena plane with two slots a robot (32.5 of 45.3 KB);
+  - the V9938 page builds with one slot (23.4 KB, about 18 held tile slots).
+  - Expected 8-9, 10-11 and 19-21 ticks a second.
+- **The main thread's calls:**
+  - the preview (build/m6c1/previews) shows the sets the user already saw in map6_robots_preview.png, so it was not
+    sent;
+  - both robots may stride on the same tick (M6c1's arithmetic). If boss6sim confirms it, M6c2 shows both new poses in
+    one picture on the V9958 (two scratches), as the arcade does;
+  - the MSX2's flash may wait up to 4 ticks for a body's load: M6c3 measures it.
+- **Spend:** about 1.8 W (54 calls).
+- **Next, M6c2:** REA first (unknown 2, the stand-down rule, the gun's place, the strides), then the boss point and the
+  robots on the V9958's plane, with dense dumps on the HB-F1XDJ and the turbo R.
