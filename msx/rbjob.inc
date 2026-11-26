@@ -314,6 +314,9 @@ rj_want:
         jr rjw_n
 rjw1:
         call sbt_w
+        if M6_ON
+        call sb_sus6            ; (M6c2c) map 6's fight: the dome robots out of the rows held neither drawn nor wanted
+        endif
         call rj_ages            ; (F10f4) the latency counters
         call sb_shrink
         ld a,(ex_job)           ; (F10f4c4) none from the set-up's step 21 (its band's copy overwrites the tile cache's
@@ -389,6 +392,85 @@ sbd1:
         inc hl
         djnz sbd1
         ret
+        if M6_ON
+sb_sus6:                        ; (M6c2c, msx/boss6.asm b6_susp) map 6's fight on the V9958 with B6_SUS: a dome robot whose
+        ld a,(st_map)           ; box lies wholly outside the rows the ring holds (dr0-dr1) is wanted as none, and drawn
+        cp 6                    ; as none while no list waits or runs: no job, so no window is loaded (page 3 holds the
+        ret nz                  ; two robots' pictures). It is drawn again once B6_SUS is 0 (from lift 2's grab)
+        ld a,(ED_PH)
+        cp 2
+        ret nz
+        ld a,(is9958)
+        or a
+        ret z
+        ld a,(B6_SUS)
+        or a
+        ret z
+        xor a
+ss6a:
+        push af
+        call sb_ents
+        push iy
+        pop hl
+        call ss6_out
+        jr nz,ss6b
+        ld (iy+0),0FFh
+        ld (iy+1),0FFh
+ss6b:
+        ld a,(RJ_CH)
+        or a
+        jr nz,ss6c
+        push ix
+        pop hl
+        call ss6_out
+        jr nz,ss6c
+        ld (ix+0),0FFh
+        ld (ix+1),0FFh
+ss6c:
+        pop af
+        inc a
+        cp SB_N
+        jr c,ss6a
+        ret
+ss6_out:                        ; HL -> an entry: Z when none or its box lies wholly outside the rows held, else NZ
+        ld a,(hl)
+        inc hl
+        and (hl)
+        inc a
+        ret z
+        inc hl
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        inc hl
+        ld a,(hl)
+        push de
+        call sb_wh
+        pop hl
+        push hl
+        ld b,0
+        add hl,bc
+        ld a,(dr0)
+        push hl
+        call sb_x16
+        ex de,hl
+        pop hl
+        or a
+        sbc hl,de
+        pop de
+        jr c,ss6z
+        jr z,ss6z
+        ld a,(dr1)
+        inc a
+        call sb_x16
+        or a
+        sbc hl,de
+        jr c,ss6z
+        ret nz
+ss6z:
+        xor a
+        ret
+        endif
 
 sb_kind:                        ; (F10f4) IX -> a block: C = its picture's kind (bits 0-3 the pose, 4-6 the flame 1-4, bit 7
         ld a,(RJ_OFF)           ; the hit flash), DE = its box's left from its x, (SB_SAV) its top from its y (the map's: the

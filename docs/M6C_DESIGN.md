@@ -372,3 +372,58 @@ cap 1), M6c1's walk (x 399, then 601), then tools/m6c2b's scripts (meas.tcl, s3.
 - **The pace on 7F in the fight** (HB-F1XDJ): about 10.5 ticks a second (I: 7 strides each in 5.98 s).
 - **Not run:** the dense dumps and checkframe (nothing is drawn yet); boss6lab (the logic code is unchanged, I); the
   turbo R.
+
+## 8. M6c2c: the suspension, the fill and the pictures' job built; the pictures not exact yet (2026-11-26)
+
+V = measured or read in the code; I = inferred. Runs: the cheat lab ROM (M6_ON 1), openMSX 22, M6S2i's climb (seed 7,
+cap 1), M6c1's walk, then tools/m6c2c/c2.tcl (a dump at every shown picture from the boss point; on the HB-F1XDJ a ride
+down lift 2 and back up) and tools/m6c2c/an2.py.
+
+### Built (V: the code, msx/boss6.asm's last section)
+- **The state** lives in the tc_tile words of the slots b6_hold holds (tc_ref 2: the clock never takes them): the
+  pictures drawn (tc_tile + 6, + 12: x, y, body + 16 facing left, gun), the job's picture, B6_SUS, the damage bits, the
+  union and the rebuild's place, the job's command, a box's temporaries, B6_RG.
+- **The suspension (decision a'):** B6_SUS is 1 while not away, no dome robot is drawn within the rows the ring holds
+  and no list waits or runs. msx/rbjob.inc sb_sus6 then wants and draws as none a dome robot whose box lies wholly
+  outside the rows held (no job, so no window load). B6_SUS goes to 0 once away and the job has ended. b6_dome now means
+  "drawn within the rows held" (a 96-line margin), so the return from the away mode can come.
+- **Page 3's homes** load only while B6_SUS is 1 (b6_want).
+- **The fill:** from the boss point the ring's missing columns, one column job at a time, never while away or a job
+  runs. A column job under way (the fill's or the camera's) marks each picture drawn that it meets as damaged; the
+  picture is redrawn after it.
+- **The job** (ex_job 1-4 through j_vb_feed, a command a feed): the union of the box drawn and the box wanted (even x,
+  at most 112 x 96, else the drawn one is taken off first), rebuilt cell by cell from the tile cache (map_word, tc_get)
+  into the scratch, the pieces by LMMM TIMP ($2A's strips, $2C's body and gun at c6_gun_at), then the union's part on
+  the map (world x 256-767) onto the ring, in two copies across a page's edge. The robots are tried by turns; a job
+  waits for the ring full, no column job and the homes holding the picture.
+- **B6_RG:** each robot's box (its job's union while it runs) for the fighters' cells: msx/rjcmeet.inc rjc_b6 holds a
+  cell that meets it.
+- **A picture whose box leaves the rows held** is set to none (b6_dinv).
+- **checkframe** composes the two pictures drawn from B6A and B6C with boss6_cells.inc's tables, cut at the map's left
+  edge; the job's union is not graded while it runs.
+- **Room:** FAR20 4,803 of 6,144 B (+1,872); FAR23 and FAR28 grow by sb_sus6 and rjc_b6; no new RAM outside the held
+  slots' tc_tile words; the fixed code unchanged; no new bank.
+
+### Measured (V)
+- **Write watch** over the homes: 0 foreign writes (HB-F1XDJ 3,721 changes through the fight and the ride; turbo R 893).
+- **The pace on 7F in the fight:** HB-F1XDJ 10.28 ticks/s, turbo R 25.09 (cr_tk over the dumps).
+- **The dumps:** a picture was shown every 3 ticks on the HB-F1XDJ (272 of 297 pairs) and every 2-3 on the turbo R, so
+  "a dump every tick" is a dump at every shown picture.
+- **checkframe:** HB-F1XDJ 163 of 193 exact from the spawn to the ride, 1 of 49 on the ride, 3 of 106 after it; turbo
+  R 140 of 191. No "NOT grade". 89 of the HB-F1XDJ's misses have no job under way, so they are real picture errors.
+  Their cause is not found.
+- **Lateness:** the pictures trail the logic. HB-F1XDJ: $2A 37 ticks on average (at most 108), $2C 56 (142). Turbo R:
+  18 (56) and 54 (138). A job takes 7.2 ticks (HB-F1XDJ) and 11.9 (turbo R): one command a feed call.
+- **The ride:** away from the grab, the 6F dome robot drawn on the ride, B6_SUS 1 and no dome robot drawn after the
+  return. The robots' pictures were none by the top of the ride, and the fill restored columns 0-31 after it.
+- **Expert:** the climb, the boss point and the spawn's phase, the robots dormant, no fault in the lab's log.
+
+### Open (for the next step)
+- The misses with no job under way, and the ride's: compare the dumps with the model box by box (an2.py lists them).
+  The suspects (I) are the drawn record set to none while its pixels stay (b6_dinv, the oversize fallback), the
+  ride's rows over frozen pictures, and the left facing's gun place.
+- The lateness: several commands a feed (the 16 x 16 cells waited for, as feed_one on the V9938), and the loader's
+  order (each stride's body, then the gun).
+- The cage at the left shaft under $2C's union is rebuilt from tiles, so it is lost there (no damage rule for it yet).
+- The non-tile cells at x 752-767 (M6c2b): the ring held columns 0-31 at the boss point in these runs, so they did not
+  recur. The owner is not named (I: column 31 outside [cx - 1, cx + 17] at M6c2b's cam_x 209).
