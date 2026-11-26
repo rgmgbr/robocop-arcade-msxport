@@ -8981,3 +8981,19 @@ Hard of 2026-11-14.
 - **Spend:** about 2.6 W (77 calls).
 - **Next, FIX27d (running, top priority):** the regression's cause and fix, measured against a5a5196. FIX27c's on-time
   fall is kept only if cheap. Then test132 at once.
+
+### FIX27d: map 3's "regression" was the course; the HB-F1XDJ still doubles (2026-11-25, no merge)
+- **No slowdown (V, identical inputs):** FIX27's extra steps each tick shifted the timing, so the gate's e_m3 course
+  parts at x_en_room (tick 78), climbs the stairs and scrolls back left. Replayed on the same inputs, main is 0.6 %
+  slower than a5a5196 on map 3, and map 1 is 1.6 % faster. **test131 is not slow.** FIX27 costs every tick
+  (en_prep_h: about 40 T and 180 T); x_hprep loops over the 5 field blocks while slot 1 holds a dying $02.
+- **Still open (V):**
+  - under FIX27's rule (main, test131), the HB-F1XDJ shows a killed gunman twice in lab3: field slot 0 keeps picture 9
+    to tick 372, while slot 1's sprites fall from 368;
+  - row 3's e_m3_133.4: slot 1's rows are one tick behind.
+- **FIX27c's on-time fall costs too much,** so FIX27's rule stays.
+- **Spend:** about 2.5 W (87 calls).
+- **Next, FIX27e (running):** the HB-F1XDJ's double under FIX27's rule, and row 3. Pace measured on identical inputs.
+  Then test132.
+- **The lesson** (memory, verify-the-verifier): the gate's pace rows compare scripted courses that can take another path
+  when the timing moves. Judge pace on identical inputs before calling it a regression.
