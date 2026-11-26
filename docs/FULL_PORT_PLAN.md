@@ -9063,3 +9063,16 @@ Hard of 2026-11-14.
 - **Spend:** about 6.5 W (118 calls, two hours of waits).
 - **Next, FIX28b (running):** room for m6c, the pace on identical inputs, m6check whole, then the merge and a test
   build.
+
+### FIX28b: room for the M6_ON 1 cheat build; fix28 merged (2026-11-26, merge 983f5e2)
+- **Room (V):** m6c was 18 B over. grade_keys (test builds only) moved into FAR19. The fixed code is now: prod 16,171
+  (unchanged), a1 16,276, a1c 16,288, m6 16,304, m6c 16,316 (68 B free).
+- **Pace on identical inputs (V):** within 1 % on maps 1 and 3 on the Expert and the HB-F1XDJ (+0.39 to +0.88 % before
+  the partings). The courses part only at bm_on and en_room. Row 15's 3-VBL longer tick comes with identical logic, so
+  it is FIX28's cost; accepted for the correctness.
+- **m6check PASS** (its own references). build/m6ref now holds this main's references; the old ones are in
+  build/fix28b/m6ref_main_before_fix28.
+- Fresh boots exact on the Expert and the C-BIOS MSX2+.
+- **Spend:** about 1.7 W (74 calls).
+- **Next:** test133 (fix28: no stale sprite patterns), then round 8 (the HB-F1XDJ's regression in M6S2h, then M6c, the
+  robots' fight).
