@@ -676,6 +676,32 @@ and prints one verdict table. openMSX is driven only through the MCP, so it has 
   (far23's labels of each build) by offset at every tick up to trram's parting. Its negative control (m6's block read one
   byte off) fails all 234 ticks of e_n5.
 
+### m7check: the map 7 steps' checks (F12a, 2026-11-26)
+
+`tools/gate/m7check.py` is m6check adapted to a main that has map 6 (M6d, M6_ON 1), with map 7's flag M7_ON. The same
+three phases (prep, the two lanes' `source`, wait, verdict) and the same rows, with these differences:
+
+    python3 tools/gate/m7check.py prep TREE BT WORK      # make rom/test with M7_ON 0 and 1; labrom prod, a1, a1c, m7, m7c
+    python3 tools/gate/m7check.py wait WORK              # in the background, as m6check's
+    python3 tools/gate/m7check.py verdict WORK
+
+- **The builds:** m7 (TAG=93 M7_ON=1) and m7c (TAG=93 M7_ON=1 CHEAT=1 INVULN=1) in place of m6 and m6c; prod, a1 and a1c
+  (M7_ON 0, the product's) must equal main's byte for byte.
+- **REF** is MAIN/build/m7ref (`--ref`, `$M7CHECK_REF`): main's prod, a1, a1c and the records on main's a1, set by
+  `m7check.py ref ROMDIR` as m6check's (F12a set it from main facbad5: prod 8596e9628d8d, a1 4680a4342813, a1c
+  2fa0f2b8853f; the records were made by the first run's lane a and kept).
+- **The masks:** when REF's a1 has map 6 (its labels' M6_ON 1), mask_logic.txt plus mask_m7.txt (empty: m7 and main
+  share map 6's RAM layout, so the FF block and C760h-C8FFh are compared). The rows "C760h-C8FFh unused by main" and
+  "Map 5's fighters by record" are dropped (INFO): their premise, an M6_ON 0 main, is gone. With an M6_ON 0 REF, m6check's
+  masks and rows come back.
+- **One tick short:** a replay exactly one tick shorter than its record, the same over every tick it has, is accepted
+  and the row says so: the harness's edge at the record's end (e_n3: 768 of 769, on M6d's records and again on F12a's).
+  Two ticks short still fail.
+- **The cheat chain:** 1, 2, 4, 3, 5, 6, 7, 1 when m7c has map 7 (its map blob's label M7_BANK: cheat.tcl's step 4.9,
+  the dump `_m7`), else 1, 2, 4, 3, 5, 6, 1.
+- **Proof (F12a):** on main (facbad5) PASS, 31 checks; the negative control (a copy of that run, 16 bytes of e_n2's replay
+  flipped at tick 747 and x_n1's replay cut by two ticks) FAIL on exactly those two rows.
+
 ## 2. What each verdict means
 
 Every gate is told which map and which moment it judges (report.py, from each job: the scene's map,

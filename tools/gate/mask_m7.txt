@@ -1,0 +1,4 @@
+# (F12a) tools/gate/m7check.py's same logic when main's a1 has map 6 (M6_ON 1): added to mask_logic.txt.
+# m7 (M7_ON 1) and main's a1 share map 6's RAM layout (the fighters' stream, RB_SAV, BU_DL at C760h-C8FFh), so
+# nothing more is masked: every byte mask_logic.txt leaves is compared on maps 1-5. A map 7 step that moves a
+# label maps 1-5 trace adds its rule here, with its reason.
