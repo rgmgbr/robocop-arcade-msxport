@@ -14,6 +14,7 @@ j_van_wo:    ret                 ; (map 2's van's passengers: none here)
 j_b6_init:   jp x_b6_init        ; boss6_spawn: both robots
 j_b6_tick:   jp x_b6_tick        ; their tick (A = those still there)
 j_b6_bar:    jp x_b6_bar         ; boss_pair_bar: A = the energy the ENEMY bar shows
+j_b6_rv:     jp x_b6_rv          ; (M6c3) the V9938's flip held for a reveal (msx/scroll.asm camv_rdy_w)
         include "boss6_cells.inc" ; (tools/msxboss6.py: the cells' and strips' tables)
         include "boss6.asm"
         if $ > 0B800h

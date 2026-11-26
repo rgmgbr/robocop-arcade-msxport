@@ -57,7 +57,7 @@ proc f_poll {} {
     set ::f_prev $h; set ::f_st $st
     puts $::f_lg "$::f_k [format %.4f [machine_info time]] tick $::m6_tick ph $::f_ph cam [m6_w cam_x] [m6_w cam_y] r [m6_w rx] [m6_w ry] [m6_b r_f236] lf [m6_b lf_slot] l2 [m6_lfy 2] $st"
     incr ::f_k; incr ::f_n
-    if {$::f_k > 9000 && $::f_ph ne "done"} { set ::f_ph end }
+    if {$::f_k > 20000 && $::f_ph ne "done"} { set ::f_ph end }
     switch $::f_ph {
         fight { if {$::f_n >= $::c2_fight && !$::c2_dense} { set ::f_n 0; set ::f_ph [expr {$::c2_ride ? "toL" : "end"}] } }
         toL { if {[m6_b r_f236] & 0x10} { m6_keys -; set ::f_ph down; set ::f_n 0; set ::c2_dense 1; set ::c2_cap [expr {$::c2_nd + 3000}]; c1_log "grab: [c1_state] [c2_state]" } elseif {[m6_w rx] < 262 || $::f_n > 3000} { m6_keys -; c1_log "no grab: [c1_state]"; set ::f_ph end } else { m6_keys L } }
