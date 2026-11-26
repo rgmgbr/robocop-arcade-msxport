@@ -1839,7 +1839,11 @@ td_2b:
         else
 ty_maps:                        ; by map 1-7: its (type, record index + 1) pairs, 0 the end (map 2: the
         if M6_ON                ; (M6a5b: only with map 6 in the ROM; without it main's code byte for byte)
+        if M7_ON                ; (F12a) map 7 in the ROM: its own list
+        dw ty_m0, ty_m2, ty_m3, ty_m4, ty_m5, ty_m6, ty_m7
+        else
         dw ty_m0, ty_m2, ty_m3, ty_m4, ty_m5, ty_m6, ty_m0      ; hostage pairs, F5's b2; map 4 the same
+        endif
         else
         dw ty_m0, ty_m2, ty_m3, ty_m4, ty_m5, ty_m0, ty_m0
         endif
@@ -1871,6 +1875,13 @@ ty_m6:                          ; (M6a) map 6: the rifle sniper (its record 17 a
         db 01Ch, 9              ; (M6b2b) the dome robots: msx/far23.asm's blocks, one live at a time
         endif
         db 0
+        if M7_ON
+ty_m7:                          ; (F12a) map 7: the dome robots $1C (11 records, map 6's RB_CAP and paths: st_map >= 6); the
+        if RBV                  ; thugs $01 and the thrower $1D are the base engine's, the bar $11 a solid; the fixed
+        db 01Ch, 9              ; fighters ($1F, $17, $18) wait for their RAM (tools/levelprops.py FIGHTER_STAGES), and
+        endif                   ; $27, $28 and $25 for F12b and F12c (no record: never queued)
+        db 0
+        endif
         endif
 ty_m3:                          ; (F8b) map 3: the hostage pair, $09, the rifle sniper, the slabs three at once (tr_12s),
         db 003h, 1, 004h, 2, 009h, 3, 00Fh, 4, 012h, 7, 013h, 8, 0       ; (F8b5) the clamp pair (tr_13)

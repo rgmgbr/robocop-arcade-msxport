@@ -68,7 +68,11 @@ x_bmq16:                        ; (F7t3h, from msx/boom.asm bm_tick) NZ when no 
         if M6_ON
         ld a,(st_map)           ; (M6S2h) map 6: the dome robots' region (RG6: their pictures and the bombs' bursts,
         cp 6                    ; msx/rbjob.inc sbr6) over the request's box (bm_tick's): it waits, as df_meet's
+        if M7_ON                ; (F12a) maps 6 and 7, the vertical maps (st_map >= 6)
+        jr c,bq_ok
+        else
         jr nz,bq_ok             ; LVD on map 5; and the robots' items wait for the explosion (dl_ob6)
+        endif
         ld a,(RG6+5)
         or a
         jr z,bq_ok

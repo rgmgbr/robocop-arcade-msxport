@@ -191,7 +191,7 @@ look67: look67robots look67props look67ending look67scenery
 # colour of its own in the light's cell.
 # Map 2's scenery pieces (the rubble and the railings, $0A and $0B: F5's b5) are drawn into its tiles, their opaque
 # pixels written to .pieces (tools/levelprops.py), where msx/pieces.asm masks the sprites.
-M27_CAR = $(filter 2 3 4 5 6,$(STAGE))
+M27_CAR = $(filter 2 3 4 5 6 7,$(STAGE))
 m27level: level
 	@mkdir -p $(M27)
 	$(if $(M27_CAR),$(VPYTHON) -I tools/levelprops.py "$(SET)" $(IMG)/maincpu.bin $(LEVEL_DUMP)/frame_pal.bin \
@@ -235,7 +235,14 @@ m27magnet:
 # converted yet, so the ending follows map 5, as on main before M6d (M6a5-M6d1's product).
 M6_ON ?= 1
 M6MAP = $(if $(filter 1,$(M6_ON)),6)
-MAPS ?= 5 2 3 4 $(M6MAP)
+# (F12a) Map 7 (round 9, the OMNI tower) behind M7_ON until it is finished: M7_ON=1 puts in its scenery (palette (a),
+# its solids: make m27level STAGE=7), spawn list, st_tab row (tune 7, 5 minutes), its 7 lifts (the long one
+# checkpointed) with map 6's cage, and its types (msx/far6.asm ty_m7); F1 held with F5 in a cheat build leads to it
+# (msx/far3.asm). Its fixed fighters wait for their RAM (tools/levelprops.py FIGHTER_STAGES), $25 for F12b.
+# M7_ON=0, the product, builds main's ROM byte for byte.
+M7_ON ?= 0
+M7MAP = $(if $(filter 1,$(M6_ON)),$(if $(filter 1,$(M7_ON)),7))
+MAPS ?= 5 2 3 4 $(M6MAP) $(M7MAP)
 # The game (msx/game.asm) as a Konami SCC MegaROM: build/rom/game.rom, or with TAG=n a test build
 # showing "TEST n": build/rom/game_test<n>.rom. A test build sent to the user is copied by hand into
 # build/msx (iCloud), with its notes and SHA-256.
@@ -283,7 +290,7 @@ export RB_CAP
 # comma list: their scenery from build/conv/m27 under their own palette (`make m27level STAGE=N`), RoboCop's
 # delta, the gunman's atlases, the explosion, the grenade and the bike's colours (`make m27`: tools/mkrom.py
 # --m27, msx/far4.asm x_map_set); the others show stage 1's set and palette until their own step
-M27MAPS ?= 2,4,3,5$(if $(M6MAP),$(comma)6)
+M27MAPS ?= 2,4,3,5$(if $(M6MAP),$(comma)6)$(if $(M7MAP),$(comma)7)
 # The maps whose enemies' pictures come from the blob EN2 (tools/mkrom.py --en2: st_tab's st_ebank;
 # F5a a5), and the blob (tools/msxenemies.py --en2): the maps that show maps 2-7's set
 EN2MAPS ?= $(M27MAPS)

@@ -10,9 +10,36 @@ j29_init:    jp x_b6_init        ; boss6_spawn: both robots
 j29_tick:    jp x_b6_tick        ; their tick (A = those still there)
 j29_bar:     jp x_b6_bar         ; boss_pair_bar: A = the energy the ENEMY bar shows
 j29_rs:      jp x_rs_clr         ; (TB134b: msx/game.asm restart, msx/equ.inc rs_clr) restart's clear
+        if M7_ON                ; (F12a) the lifts (msx/lift_far.asm, lifts.inc), out of FAR2 for its room: FAR2's
+j29_lfi:     jp x_lift_init      ;   x_lift_init, x_lift_tick and x_lift_go are stubs to these (msx/far2.asm)
+j29_lft:     jp x_lift_tick
+j29_lfg:     jp x_lift_go
+        endif
+        if M7_ON
+        if (j29_lfi-FAR_AT-12) | (j29_lft-FAR_AT-15) | (j29_lfg-FAR_AT-18)
+        error "msx/far29.asm: the lifts' entries are not FAR_AT+12, 15, 18 (msx/far2.asm's stubs)"
+        endif
+        endif
         include "boss6_eq.inc"
         include "boss6l.asm"
         include "rsclr_far.asm" ; (TB134b) from FAR2
+        if M7_ON
+        include "lift_far.asm"  ; (F12a) from FAR2
+        include "lifts.inc"
+mul_ac:                         ; HL = A x C (msx/vscroll_far.asm's, for lf_dx)
+        ld hl,0
+        ld b,8
+        ld e,c
+        ld d,0
+mac1:
+        add hl,hl
+        rla
+        jr nc,mac2
+        add hl,de
+mac2:
+        djnz mac1
+        ret
+        endif
         if $ > 0B800h
         error "msx/far29.asm: code at B800h on (the MSX Pico+ rule)"
         endif
