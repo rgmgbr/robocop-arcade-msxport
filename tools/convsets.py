@@ -40,7 +40,7 @@ def tx_edge_pair() -> bytes:
     r, g, b = TX_EDGE
     return bytes(((r << 4) | b, g))
 MAPS = (1, 2, 3, 4, 5, 6, 7)
-BUILT = (2, 4, 3, 5, 6)       # the maps the build shows under their own palette with maps 2-7's set: each
+BUILT = (2, 4, 3, 5, 6, 7)       # the maps the build shows under their own palette with maps 2-7's set: each
                         # map's step adds its number here, with the ROM's wiring
 SETS = {
     ST1: {"dir": "", "robocop": "robocop_spr.npz", "enemies": "enemies_spr.npz", "enemies_format": "ENE",

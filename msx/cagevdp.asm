@@ -726,7 +726,11 @@ cvo1:
 cvo2:
         ld a,(st_map)           ; (M6b2b) map 6: the dome robots' region (msx/rbjob.inc sbr6, RG6): hold both ways
         cp 6
+        if M7_ON                ; (F12a) maps 6 and 7, the vertical maps (st_map >= 6)
+        jr c,cvo3
+        else
         jr nz,cvo3
+        endif
         ld a,(RG6+5)
         or a
         jr z,cvo3

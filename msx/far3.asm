@@ -1670,6 +1670,11 @@ xck2:
         jr nc,xck4
         ld c,7                  ; (M6a) F2 held with F5 (row 6 bit 6): to map 6, round 8 next, the checks' route
         rlca
+        if M7_ON                ; (F12a) F1 held with F5 (row 6 bit 5): to map 7, round 9 next
+        jr nc,xck4
+        ld c,8
+        rlca
+        endif
         jr c,xck3
 xck4:
         ld a,c

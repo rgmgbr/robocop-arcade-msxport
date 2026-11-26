@@ -55,7 +55,11 @@ rb_tickf:                       ; (F10f2) map 5: the dome robots' ticks in their
         cp 5
         jr z,$+5
         cp 6
+        if M7_ON                ; (F12a) maps 6 and 7, the vertical maps (st_map >= 6)
+        ret c
+        else
         ret nz
+        endif
         ld a,FAR23_BANK
         ld hl,rb_tick23
         else
