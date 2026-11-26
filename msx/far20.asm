@@ -7,9 +7,7 @@
         include "main_labels.inc"
         org FAR_AT
 j_vb_tick:   jp x_b6_vt          ; (msx/ed209.asm through bb_call) the boss point, the fight (the clear: M6c4)
-j_vb_feed:   ret                 ; (M6c) the pictures' job step (A = ex_job)
-             nop
-             nop
+j_vb_feed:   jp x_b6_feed        ; (M6c2c) the pictures' job step (A = ex_job)
 j_van_wo:    ret                 ; (map 2's van's passengers: none here)
              nop
              nop

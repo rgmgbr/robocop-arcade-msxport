@@ -1202,6 +1202,76 @@ def main(argv: list[str]) -> int:
                 stage = stage.copy()
                 for r in range(pic.shape[0]):
                     paste(ring_line((479 - ay + r) & 255), b5x - 256 - ax, pp[r:r + 1], (pic > 0)[r:r + 1])
+    # (M6c2c) map 6's two robots ($2A v2, $2C v2: msx/boss6.asm's pictures' job on the V9958's ring): each picture
+    # drawn (tc_tile + 6 $2A's, + 12 $2C's: x word (FFFFh none), y word, body + 16 facing left, gun 0-3) composed from
+    # the blobs B6A (strips) and B6C (cells) at their places (boss6_cells.inc's tables, msx/boss6.asm's c6_gun_at; the
+    # left facing each line reversed, as b6_ldr loads it); while the job runs (ex_job 1-4) its union (tc_tile + 38: x
+    # word, y word, width, lines) is not graded
+    b6i = Path(F["bike"]).parent / "boss6_cells.inc"
+    if b6i.exists() and rdq3.exists() and v9958 and "tc_tile" in lab and ram_b("st_map") == 6:
+        rd3 = rdq3.read_bytes()
+        rb3 = lambda a: rd3[a - 0xD000]
+        rw3 = lambda a: rb3(a) | rb3(a + 1) << 8
+        if rb3(lab["ED_PH"]) == 2:
+            tabs, cur = {}, None
+            for ln in b6i.read_text().splitlines():
+                s = ln.split(";")[0].strip()
+                if s.endswith(":") or (":" in s and not s.startswith(("db", "dw"))):
+                    cur = s.split(":")[0].strip()
+                    tabs[cur] = []
+                elif s.startswith(("db", "dw")) and cur:
+                    tabs[cur] += [int(v, 0) for v in s[2:].split(",")]
+            ctab = [tabs["b6c_tab"][i:i + 4] for i in range(0, len(tabs["b6c_tab"]), 4)]
+            st = [tabs["b6a_st"][i:i + 6] for i in range(0, len(tabs["b6a_st"]), 6)]
+            src = (Path(__file__).resolve().parent.parent / "msx" / "boss6.asm").read_text().splitlines()
+            ga = [int(v, 0) for v in src[[i for i, s in enumerate(src) if s.startswith("c6_gun_at:")][0] + 1]
+                  .split(";")[0].strip()[2:].split(",")]
+            blob = {0: (b6i.parent / "boss6a.bin").read_bytes(), 1: (b6i.parent / "boss6c.bin").read_bytes()}
+
+            def b6_img(r, off, w, h, left):
+                b = blob[r][off:off + w * h // 2]
+                a = np.zeros((h, w), dtype=np.uint8)
+                for yy in range(h):
+                    for xx in range(w):
+                        v = b[yy * (w // 2) + xx // 2]
+                        a[yy, xx] = (v >> 4) if xx % 2 == 0 else (v & 15)
+                return a[:, ::-1] if left else a
+
+            def b6_pieces(r, x, y, pic, gun):
+                k, f = (pic & 15) - 1, (pic >> 4) & 1
+                if r == 0:
+                    first, n = tabs["b6a_sb"][2 * k], tabs["b6a_sb"][2 * k + 1]
+                    for s in range(first, first + n):
+                        w, h, dxr, dxl, dy, off = st[s]
+                        yield x + (dxl if f else dxr), y + dy, b6_img(0, off, w, h, f)
+                    return
+                w, h, dx, dy = ctab[k + 11 * f]
+                yield x + dx, y + dy, b6_img(1, tabs["b6c_off"][k], w, h, f)
+                if gun:
+                    ax, ay = x + (-ga[2 * k] if f else ga[2 * k]), y + ga[2 * k + 1]
+                    w, h, dx, dy = ctab[7 + gun + 11 * f]
+                    yield ax + dx, ay + dy, b6_img(1, tabs["b6c_off"][7 + gun], w, h, f)
+
+            stage = stage.copy()
+            b6n = []
+            for r in (0, 1):
+                a0 = lab["tc_tile"] + 6 + 6 * r
+                x, y, pic, gun = rw3(a0), rw3(a0 + 2), rb3(a0 + 4), rb3(a0 + 5)
+                if x == 0xFFFF:
+                    b6n.append("none")
+                    continue
+                b6n.append(f"{x},{y} pic {pic} gun {gun}")
+                for px, py, img in b6_pieces(r, x, y, pic, gun):
+                    mx = px - 256                   # (a piece's part left of the map is never drawn: cut)
+                    if mx < 0:
+                        img, mx = img[:, -mx:], 0
+                    for rr in range(img.shape[0] if img.shape[1] else 0):
+                        paste(ring_line((py + rr) & 255), mx, img[rr:rr + 1], (img[rr:rr + 1] > 0))
+            jb = rb3(lab["ex_job"])
+            if 1 <= jb <= 4:
+                u0 = lab["tc_tile"] + 38
+                df_busy.append((max(rw3(u0) - 256, 0), ring_line(rb3(u0 + 2)), rb3(u0 + 4), rb3(u0 + 5)))
+            print(f"map 6's robots drawn: $2A {b6n[0]}, $2C {b6n[1]}; job {jb}")
     bk_busy = []
     bkz, rfq, rdq2 = F["bike"], Path(prefix + ".ramf"), Path(prefix + ".ramd")
     if bkz.exists() and rfq.exists() and rdq2.exists() and "GNR" in lab and "ED_PH" in lab:
