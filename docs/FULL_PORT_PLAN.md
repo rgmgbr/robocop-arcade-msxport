@@ -9393,3 +9393,22 @@ Hard of 2026-11-14.
   - $2C's lateness on the Expert (16.6 ticks);
   - the cages' lag.
   Then M6d: mapa 8 on in the product, the audit, the test ROM.
+
+### M6d1: round 8's fight whole and exact on three machines; merged dormant with M6c5 (2026-11-26, merge b57e799)
+- **$2C's gun after the away mode (V):** page 3's homes were loaded while away, then x_rb_rl6 wrote over them while
+  b6_lf still named them. Now nothing is loaded into page 3 while away, and both homes are marked empty at the restore.
+- **The whole fight, lift 2's ride included, through both deaths and the clear into the ending (V):** checkframe exact
+  on every shown picture. Expert 1,458, HB-F1XDJ 1,004, turbo R 1,307; no "NOT grade". sprlines PASS on the three.
+  Write watch 0. m6check PASS.
+- **boss6sim with the port's hits (V):** every alive tick and both deaths exact on the three machines, when fed
+  RoboCop's place after his move. Whether the arcade's robots read it before or after is for M6d's audit.
+- **$2C's 16.6 ticks on the Expert** was a count over the away mode's dumps; late.py gives 4.82. No fault.
+- **The cages' lag on the climb (V):** mean 2.59 / 2.69 / 2.59 lines, range -11..10, 3-6 samples over 8 of 384. A fix is a
+  redesign of about two steps (5-6 W). The main thread's call: it stays parked for the speed stage, as decided in
+  M6a6b. It goes into the notes as known.
+- The pace in the fight is 7.18 / 8.21 / 18.41 ticks/s.
+- **Spend:** about 3 W (68 calls, I).
+- **Next, M6d:**
+  - the audit against the arcade: the robots' reading order, the energies on Normal, the dossier's tables;
+  - mapa 8 switched on in the product, with the gate's new reference and m6check's;
+  - then TB134, the test ROM with mapa 8.
