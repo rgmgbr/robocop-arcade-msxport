@@ -2679,6 +2679,9 @@ pxf_x:
 ; is its record). Only with D on and a box drawn that meets the column; never on the van's two pages. Z, NC; sh_8's
 ; bank, IX and IY kept
 x_pv_col:
+        ld a,(st_map)           ; (FIX32) map 3: the slabs the column meets drawn there first (pcl_sb)
+        cp 3
+        call z,pcl_sb
         ld a,(pv_due)
         rla
         jp nc,pcl_n
@@ -2774,6 +2777,41 @@ pcl_x:
         pop ix
 pcl_n:
         xor a
+        ret
+
+; (FIX32) map 3's slabs on the V9938's new column (e_m3_135.4, the Expert, 135.49 s): their job's copy onto the page
+; being built leaves the column out while it is drawn (gn_copy, b_state 2), and its tiles came after the job's copy, so
+; a slab's cells there were the tiles' when the flip showed the page (117 px at x 0-9). Now, the column drawn (b_state 3,
+; msx/far17.asm sb_hc counts it), a job under way ends and the slabs the column meets are drawn (sb_stale: their record
+; lacks its cells) onto the page being built, all at once, before the flip may show it. At most 256 job steps.
+pcl_sb:
+        push ix
+        push iy
+        ld a,(ed_job)
+        or a
+        jr nz,psb1              ; (a job under way: it ends first, then chooses the next itself)
+        ld a,FAR17_BANK
+        ld hl,sb_job17
+        call fx_far
+psb1:
+        ld b,0
+psb2:
+        ld a,(ed_job)
+        cp SB_JOB
+        jr nz,psb_x             ; (none, or another object's job: the slabs after the flip, as before)
+        push bc
+psb3:
+        call vdp_busy
+        rrca
+        jr c,psb3
+        ld a,FAR17_BANK
+        ld hl,sb_step17
+        call fx_far
+        pop bc
+        djnz psb2
+psb_x:
+        pop iy
+        pop ix
         ret
 
 pxf_box:                        ; slot PXF_S: when drawn on the page side's page and meeting the rectangle,
