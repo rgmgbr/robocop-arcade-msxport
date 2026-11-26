@@ -12,7 +12,11 @@ rjc6:
         ld de,LVD
         ld a,(st_map)
         cp 6
+        if M7_ON                ; (F12a) maps 6 and 7, the vertical maps (st_map >= 6)
+        jr c,rjc60
+        else
         jr nz,rjc60
+        endif
         ld hl,RG6+5
         ld de,RG6
 rjc60:

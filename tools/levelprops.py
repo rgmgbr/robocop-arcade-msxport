@@ -84,8 +84,8 @@ PROPS = {   # stage: (type, x, y as the spawn list places it; its animated piece
 CAR = 0x19                  # the police car: its light the piece 7, frames 1-4, 4 ticks each, 8 px on
 CAR_STAGES = (2, 3, 4, 5)   # the other maps that open with it, at their spawn list's first $19 record
 CRATE_STAGES = (1,)         # the stages whose crates are drawn into the layers
-SOLID_STAGES = (2, 3, 4, 5, 6)  # maps 2-7: their solids by object and cell (F5's b4b; map 4: F7a; map 5: F10a;
-#                                map 3: F8b; map 6: M6b1, its bars $11 and its fixed fighters)
+SOLID_STAGES = (2, 3, 4, 5, 6, 7)  # maps 2-7: their solids by object and cell (F5's b4b; map 4: F7a; map 5: F10a;
+#                                map 3: F8b; map 6: M6b1, its bars $11 and its fixed fighters; map 7: F12a, the same)
 SCENERY = (0x0A, 0x0B)      # the railings and the rubble (obj_scenery $8C88: the frame is the variant)
 SCENERY_STAGES = (2, 3, 5)  # the maps whose scenery pieces are drawn into the layers (F5's b5; map 3: F8a; map 5: F10a)
 BACKS = (0x15,)             # the still scenery behind the sprites, drawn into the tiles (obj_scenery, draw_big)
@@ -104,7 +104,8 @@ SPIKE = 0x17                # wall turret (obj_1f $12A36: frames 1-7, one 16 x 1
 LASER = 0x18                # (M6b4b) the ceiling laser (obj_18 $8EDC: frame 1 the emitter in its top cell, frames 2-5
 LASER_STAGES = (6,)         # the beam down its seven; map 6's six; map 7's when it is converted)
 FIGHTERS = (TURRET, SPIKE)  # floor spike (obj_17 $8DCE: frame f its column's top 16f lines with its lowest row on y,
-FIGHTER_STAGES = (5, 6, 7)  # (M6b3b: map 6's 40 in, their tables in FAR28 (msx/far28.asm) with M6_ON 1) five cells, the lowest at (x - 7, y - 15)); each cell's pictures: the map's own, then
+FIGHTER_STAGES = (5, 6)     # (F12a) map 7's 36 ($1F 35, $17 1) wait for their RAM: its 96 rows fill map_load's row
+#                            table to MAPRAM+191, over FF_RAM (MAPRAM+128, the 64-row tail: msx/ram.inc); M6b3b: map 6's 40 in, their tables in FAR28 (msx/far28.asm) with M6_ON 1) five cells, the lowest at (x - 7, y - 15)); each cell's pictures: the map's own, then
 FIGHTER_FRAMES = {TURRET: 7, SPIKE: 5, LASER: 5}  # a run, one a state above the cell's place in the column (msx/ramx.asm
 FIGHTER_CELLS = {TURRET: 1, SPIKE: 5, LASER: 7}   # sd_hook: state s, place j: s <= j the map's tile, else run[s - j - 1])
 

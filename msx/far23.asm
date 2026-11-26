@@ -235,7 +235,11 @@ rb_init:                        ; (x_ff_init, a map's start) maps 5-6: every blo
         cp 5
         jr z,rbi0
         cp 6
+        if M7_ON                ; (F12a) maps 6 and 7, the vertical maps (st_map >= 6)
+        ret c
+        else
         ret nz
+        endif
         ld hl,RG6               ; (M6b2b) map 6: no region, no item's box, no record waiting
         ld b,RB_PQ+1-RG6
         xor a
@@ -283,7 +287,11 @@ rbb1:
 x_rb_new:
         ld a,(st_map)           ; (M6b2b) map 6: RB_CAP live at a time (M6b2d; m6b2.md 1); the others wait their turn
         cp 6
+        if M7_ON                ; (F12a) maps 6 and 7, the vertical maps (st_map >= 6)
+        jr c,rbn0
+        else
         jr nz,rbn0
+        endif
         call rb_room            ; (M6b2d) RB_CAP live at once (rom.inc, tools/mkrom.py RB_CAP)
         jr c,rbn0
         ld hl,RB_PQ             ; (full: the oldest dropped, sq_push's way)
@@ -377,7 +385,11 @@ rbr2:
 rb_pend:                        ; (M6b2b, x_rb_tick) map 6, none live: the oldest record waiting spawned (the working block
         ld a,(st_map)           ; kept in RB_SAV, 8000h's bank put back)
         cp 6
+        if M7_ON                ; (F12a) maps 6 and 7, the vertical maps (st_map >= 6)
+        ret c
+        else
         ret nz
+        endif
         call rb_room            ; (M6b2d) fewer than RB_CAP live
         ret nc
         ld a,(RB_PQ)
