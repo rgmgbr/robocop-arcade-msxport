@@ -450,3 +450,22 @@ V = measured or read in the code; I = inferred. Report: build/archive/m2/f11/m6c
 - **checkframe (V):** HB-F1XDJ 199 of 353 exact, every miss at the cage; turbo R 191 of 200.
 - **Pace (V):** 8.32 and 19.49 ticks/s.
 - **Next:** the cage as a piece of $2C's job; $2C's loads on the R800; the Z80's chain cap against the pace.
+
+## 10. M6c2e: the cage in front of the robots, by REA; the loads in the job's polls; the pace open (2026-11-26)
+
+V = measured or read in the code; I = inferred. Report: build/archive/m2/f11/m6c2e.md.
+- **The order (V, REA):** sprites_build ($1816) copies its lists back to front from $187A (list 1, 2, 3, 5, the lifts'
+  $FFB61E, RoboCop's, ...; the last on top). boss6_spawn ($C1E8) gives $2A and $2C +$28 1 (list 1), and lift_draw ($1955A)
+  fills $FFB61E. So the cage stands in front of both robots and behind RoboCop.
+- **Built (V):**
+  - msx/boss6.asm b6_cage ends step 2: for each cage block whose box drawn meets the union, the union's part under it
+    into the block's cache (HMMM), then the cage's picture over it (LMMM TIMP).
+  - b6_pic and cagevdp.asm's x_cg_tick wait for each other's job (map 6's fight).
+  - checkframe puts the cage over the robots.
+  - The loads run in x_b6_feed's polls; on the R800 new ones too, and its chunk is doubled.
+- **Measured (V):**
+  - checkframe exact on every dump: HB-F1XDJ 354/354, lift 2's ride included; turbo R 200/200.
+  - $2C's lateness: HB-F1XDJ 4.95 ticks (6.11 before). On the turbo R 38 drawn and 19 superseded (9 and 48).
+  - Pace 8.52 / 19.25 ticks/s. The polls with no load are 2 % of the time; the HB-F1XDJ's target (10-11) is not met.
+  - m6check PASS.
+- **Next:** fewer commands a job (the HB-F1XDJ's pace, $2C's skips on the turbo R).

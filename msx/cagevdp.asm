@@ -129,6 +129,16 @@ cgt_ne:
         inc (hl)
         jr cgt9
 cgt1:
+        ld a,(st_map)           ; (M6c2e) map 6's fight (ED_PH 2): no cage job while the robots' picture job runs (its
+        cp 6                    ;   step 2 writes the cage's cache and draws the cage: msx/boss6.asm b6_cage; b6_pic
+        jr nz,cgt1m             ;   waits for ours in turn)
+        ld a,(ED_PH)
+        cp 2
+        jr nz,cgt1m
+        ld a,(ex_job)
+        or a
+        jr nz,cgt9
+cgt1m:
         call cg_assign
         call cg_ride            ; (M6a3) the ridden lift's block first (NZ: it is CG2's), else the blocks take turns
         call nz,cg_swap

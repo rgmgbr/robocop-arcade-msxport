@@ -797,6 +797,7 @@ B6J_END:   equ B6J+19
 B6_CHAIN:  equ 12               ; (M6c2d) the job's cells and pieces chained a feed call, each waited for (x_b6_feed)
 B6_POLL:   equ 64               ;   up to this many polls of the VDP each
 B6_CHUNK:  equ 1024             ; the bytes loaded a tick, whole lines (msx/ed209.asm ED_CHUNK)
+B6_R8X:    equ 2                ; (M6c2e) the R800's chunk: B6_R8X times B6_CHUNK
 ; The homes (V9958; decision 2, one body slot a robot):
 ; - the tile cache's slots of rows 0-5, columns 3-15 (page 2's x 48-255, lines 512-607), held from the spawn as rb_h6
 ;   holds RB5's shelf (78 of the 94 spare at 7F and on lift 2's ride, M6c2b's count): $2C's body at x 48 (columns
@@ -1027,6 +1028,11 @@ k6w2:
 ; then $2A's, then $2C's gun), the left facing a line read backwards with its nibbles swapped (msx/boss5.asm b5_ldr)
 b6_ldr:
         ld hl,B6_CHUNK
+        ld a,(cpu_r8)           ; (M6c2e) the R800: B6_R8X times the bytes
+        or a
+        jr z,k6l_z
+        ld hl,B6_CHUNK*B6_R8X
+k6l_z:
         ld (b6_bud),hl
 k6l0:
         ld a,(b6_lk)
@@ -1390,6 +1396,18 @@ B6S_X:     equ 144              ; the scratch: page 2's x 144-255, lines 512-607
 B6S_Y:     equ 512
 B6S_W:     equ 112
 B6S_H:     equ 96
+b6_lt:     equ B6K+22           ; (M6c2e) 1: on the R800 the job's polls may start a load (once a feed call: b6_lpl)
+b6_cs:     equ B6M+19           ; (M6c2e) the cage's part (b6_cage): bit 2 its block (CG2), bits 0-1 0 the cache, 1 its
+b6_gx0:    equ B6M+20           ;   second part, 2 the picture; the overlap of the block's box drawn and the union: its
+b6_gw:     equ B6M+22           ;   first world x (word), width, first row in the union, rows, first row in the box
+b6_gu0:    equ B6M+23
+b6_gn:     equ B6M+24
+b6_gk:     equ B6M+25
+b6_t0:     equ B6N+16           ; (M6c2e) two words for b6_cage
+b6_t1:     equ B6N+18
+b6_np:     equ B6N+20           ; (M6c2e, the lab's counts, words) the job's polls with the VDP busy, the loader's calls
+b6_nl:     equ B6N+22           ;   in them, the feed calls (tools/m6c2e/c2e.tcl logs them)
+b6_nt:     equ B6N+24
 B6_RJCH:   equ 0E0FEh           ; FAR23's RJ_CH (msx/rbjob.inc: a list waiting or under way; game.far23.labels)
 
 b6_init6:                       ; (the spawn, after b6_hold) nothing drawn, no suspension yet, no region
@@ -1920,6 +1938,11 @@ b6_pic:                         ; a job when a robot's picture wanted differs fr
         ld a,(ex_job)           ; (the robots tried by turns), once the ring holds the band, never while away
         or a
         ret nz
+        ld a,(ED_PH+6)          ; (M6c2e) never while a cage's job runs (ed_job 72-78): its steps read the ring and its
+        sub LV_JOB              ;   cache, which b6_cage writes (msx/cagevdp.asm x_cg_tick waits for ours in turn)
+        cp 7
+        ccf
+        ret nc
         ld a,(b6_aw)
         or a
         ret nz
@@ -1988,9 +2011,10 @@ k6t3:
         ld (b6_ry),a
         call k6_d16
         ld (b6_cr),a
-        xor a                   ; its pieces (none: none)
+        xor a                   ; its pieces (none: none); (M6c2e) the cage's part from its first block
         ld (b6_si),a
         ld (b6_se),a
+        ld (b6_cs),a
         ld a,(b6_w)
         ld hl,b6_w+1
         and (hl)
@@ -2162,6 +2186,17 @@ k6_add:                         ; HL + A
 
 ; --- the job's steps (msx/ed209.asm x_ed_feed through j_vb_feed, the VDP idle; A = ex_job)
 x_b6_feed:                      ; (M6c2d) a cell (step 1) or a piece (step 2) issued, its end waited for and the next
+        ld c,a                  ; (M6c2e) on the R800 the polls may start one load; the lab's count of the feed calls.
+        ld a,(ED_PH)            ;   Only from the spawn on (ED_PH 2): before it these words are the tile cache's, and
+        cp 2                    ;   x_ed_feed calls here at every feed, ex_job 0 too (m6check's chain: map 6's F5
+        ld a,c                  ;   did not end the map on the HB-F1XDJ while they were written from the climb on)
+        jr nz,k6xf0
+        ld hl,b6_lt
+        ld (hl),1
+        ld hl,(b6_nt)
+        inc hl
+        ld (b6_nt),hl
+k6xf0:
         ld b,B6_CHAIN           ; step taken, up to B6_CHAIN commands a call (the 16 x 16 cells about 0.7 ms each, a
 k6xa:                           ; strip about 0.5-1 ms: feed_one's way on the V9938); the copy (3) and the end (4)
         push bc                 ; one a call, as before (M6c2c: one command a call, a job 7-12 ticks)
@@ -2180,6 +2215,9 @@ k6xb:                           ; the next call goes on, so the CPU never waits 
         pop bc
         rrca
         jr nc,k6xc
+        push bc                 ; (M6c2e) the VDP busy with the job's command: a line of the loads meanwhile, so the
+        call b6_lpl             ;   CPU's wait does the loader's work (the loads' bytes are the same; the tick's
+        pop bc                  ;   loader b6_ldr finds less left)
         dec c
         jr nz,k6xb
         ret
@@ -2351,6 +2389,8 @@ b6f_pc:                         ; 2: the body's pieces from their homes into the
         jp b6_go
 k6j9:
         pop ix
+        call b6_cage            ; (M6c2e) then the cage in front of the robot (NC: a command issued)
+        ret nc
         ld a,3                  ; (the copy now)
         ld (ex_job),a
         xor a
@@ -2444,3 +2484,321 @@ b6_go:                          ; A = the command: B6M's SX, DX, NX, NY (bytes) 
         ld (B6M+13),a
         ld hl,B6M
         jp vdp_cmd_go
+
+; --- (M6c2e) the loads in the job's polls, and the cage in front of the robots
+b6_lpl:                         ; (x_b6_feed's poll, the VDP busy) a line of the load under way, the next load taken
+        ld hl,(b6_np)           ; at its end (b6l_line's k6l0). None under way: on the R800, once a feed call, a new
+        inc hl                  ; one if a home wants it (b6_want's three tries; turbo R: $2C 29 poses drawn, 28
+        ld (b6_np),hl           ; superseded, against 19 and 38 without); on the Z80 it waits for the tick's loader
+        ld a,(b6_lk)            ; (HB-F1XDJ: the pace and the lateness the same either way). Every register but BC
+        inc a                   ; may change
+        jr nz,k6lp1
+        ld hl,b6_lt
+        ld a,(cpu_r8)
+        and (hl)
+        ret z
+        ld (hl),0
+k6lp1:
+        ld hl,(b6_nl)
+        inc hl
+        ld (b6_nl),hl
+        ld hl,(b6_bud)          ; (one line: the budget 1; the tick's budget kept)
+        push hl
+        ld hl,1
+        ld (b6_bud),hl
+        call k6l0
+        pop hl
+        ld (b6_bud),hl
+        ret
+
+; The arcade draws the lifts' cage in front of both robots (REA, V): sprites_build ($1816) copies its lists into the
+; sprite RAM back to front from the table $187A (the solids, list 1, 2, 3, 5, the lifts' $FFB61E, RoboCop's, ...; the
+; last entry on top); boss6_spawn ($C1E8) gives $2A and $2C +$28 1, list 1 ($FF9D0C); lift_draw ($1955A) puts the cage's
+; pieces into $FFB61E. So step 2 ends, for each cage block (LVD, then CG2) whose box drawn meets the union, with:
+; - the union's part under the box (the tiles and the robot) into the block's cache (its ring of CG_RN lines from the
+;   box's origin +11: one HMMM, two across the ring's end), so the cage's job puts back what lies under it when it moves
+;   (msx/cagevdp.asm 73);
+; - the cage's picture over it (LMMM TIMP from page 2's x 0-31, lines CG_PY on: its column 0 at the lift's x - 15, its
+;   row r at the page line +10 + r), as the cage's job draws it (75).
+b6_cage:                        ; NC: a command issued (b6_cs its next part); C: done
+        ld a,(b6_cs)
+        cp 8
+        ccf
+        ret c
+        push iy
+        call k6q_go
+        pop iy
+        ret
+k6q_go:                         ; A = b6_cs (below 8)
+        ld iy,LVD
+        bit 2,a
+        jr z,k6q1
+        ld iy,CG2
+k6q1:
+        call k6q_box
+        jr nc,k6q_nb
+        ld a,(b6_cs)
+        and 3
+        jr z,k6q_c0
+        dec a
+        jr z,k6q_c1
+        dec a
+        jp z,k6q_p
+k6q_nb:
+        ld a,(b6_cs)            ; (the next block)
+        and 4
+        add a,4
+        ld (b6_cs),a
+        cp 8
+        ccf
+        ret c
+        jr k6q_go
+k6q_c0:                         ; the cache: the overlap's rows from its ring line (one copy, or to the ring's end)
+        call k6q_line
+        ld e,a
+        ld a,(b6_gn)
+        ld d,a
+        add a,e
+        cp CG_RN+1
+        ld c,0
+        ld b,2
+        jr c,k6q_cc             ; (within the ring: one copy, the picture next)
+        ld a,CG_RN
+        sub e
+        ld d,a
+        ld b,1                  ; (to the ring's end, the rest next)
+        jr k6q_cc
+k6q_c1:                         ; the rest from the ring's line 0
+        call k6q_line
+        ld e,a
+        ld a,CG_RN
+        sub e
+        ld c,a
+        ld a,(b6_gn)
+        sub c
+        ld d,a
+        ld e,0
+        ld b,2
+k6q_cc:                         ; E = the cache's ring line, D = the rows, C = the overlap's rows before them, B = the next part
+        ld a,(b6_cs)
+        and 4
+        or b
+        ld (b6_cs),a
+        ld a,d
+        ld (B6M+10),a           ; NY
+        ld l,e
+        ld h,0
+        ld de,CG_CY
+        add hl,de
+        ld (B6M+6),hl           ; DY
+        ld a,(b6_gu0)
+        add a,c
+        ld l,a
+        ld h,0
+        ld de,B6S_Y
+        add hl,de
+        ld (B6M+2),hl           ; SY
+        call k6q_sx
+        ld (B6M),a              ; SX
+        ld hl,(b6_gx0)          ; DX: the block's cache x + the overlap's column in the box drawn
+        ld e,(iy+0)
+        ld d,(iy+1)
+        or a
+        sbc hl,de               ; (world x less map x: 256 + that column)
+        ld c,l
+        ld a,(iy+12)
+        rlca
+        ld a,CG_CX0
+        jr nc,k6q_cx
+        ld a,CG_CX1
+k6q_cx:
+        add a,c
+        ld (B6M+4),a
+        ld a,(b6_gw)
+        ld (B6M+8),a            ; NX
+        ld a,0D0h               ; HMMM
+        call b6_go
+        or a
+        ret
+k6q_p:                          ; the picture over the overlap (LMMM TIMP), its columns cut to the picture's 32
+        ld a,(b6_cs)
+        and 4
+        add a,4
+        ld (b6_cs),a            ; (the next block after it)
+        ld a,(iy+12)            ; its column 0: the lift's x - 15 (lift slot k's x at LF_RAM + 14 k + 2)
+        and 15
+        ld l,a
+        ld h,0
+        ld e,l
+        ld d,h
+        add hl,hl
+        add hl,de
+        add hl,hl
+        add hl,de
+        add hl,hl
+        ld de,LF_RAM+2
+        add hl,de
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ld hl,-15
+        add hl,de
+        ld (b6_t0),hl
+        ld de,(b6_gx0)
+        call b6_umax
+        ld (b6_t1),hl           ; its first world x
+        ld hl,(b6_t0)
+        ld de,32
+        add hl,de
+        push hl
+        ld hl,(b6_gx0)
+        ld a,(b6_gw)
+        call k6_add
+        pop de
+        call b6_umin            ; its past last
+        ld de,(b6_t1)
+        or a
+        sbc hl,de
+        jr c,k6q_no
+        jr z,k6q_no
+        ld a,l
+        ld (B6M+8),a            ; NX
+        ld hl,(b6_t1)
+        ld de,(b6_t0)
+        or a
+        sbc hl,de
+        ld a,l
+        ld (B6M),a              ; SX: the picture's column
+        ld hl,(b6_t1)
+        ld de,(b6_ux)
+        or a
+        sbc hl,de
+        ld a,l
+        add a,B6S_X
+        ld (B6M+4),a            ; DX
+        ld a,(b6_gu0)
+        ld c,a
+        ld l,a
+        ld h,0
+        ld de,B6S_Y
+        add hl,de
+        ld (B6M+6),hl           ; DY
+        ld a,(b6_gn)
+        ld (B6M+10),a           ; NY
+        ld a,(b6_uy)            ; SY: CG_PY + its row: the union's page line + its first row less the row 0's line
+        add a,c
+        sub (iy+10)
+        ld l,a
+        ld h,0
+        ld de,CG_PY
+        add hl,de
+        ld (B6M+2),hl
+        ld a,098h               ; LMMM, TIMP
+        call b6_go
+        or a
+        ret
+k6q_no:
+        ld a,(b6_cs)
+        cp 8
+        ccf
+        ret c
+        jp k6q_go
+k6q_line:                       ; A = the cache's ring line of the overlap's first row: (+11 + b6_gk) mod CG_RN
+        ld a,(iy+11)
+        ld hl,b6_gk
+        add a,(hl)
+k6ql1:
+        cp CG_RN
+        ret c
+        sub CG_RN
+        jr k6ql1
+k6q_sx:                         ; A = the overlap's first x in the scratch
+        ld hl,(b6_gx0)
+        ld de,(b6_ux)
+        or a
+        sbc hl,de
+        ld a,l
+        add a,B6S_X
+        ret
+k6q_box:                        ; IY -> a cage block: C when its box drawn meets the union (the overlap set), else NC
+        ld a,(iy+3)
+        or a
+        ret z
+        ld l,(iy+0)             ; its world x (map x + 256)
+        ld h,(iy+1)
+        inc h
+        ld (b6_t0),hl
+        ld de,(b6_ux)
+        call b6_umax
+        ld (b6_gx0),hl
+        ld hl,(b6_t0)
+        ld a,(iy+3)
+        call k6_add
+        push hl
+        ld hl,(b6_ux)
+        ld a,(b6_uw)
+        call k6_add
+        pop de
+        call b6_umin
+        ld de,(b6_gx0)
+        or a
+        sbc hl,de
+        jr c,k6q_nn
+        jr z,k6q_nn
+        ld a,l
+        ld (b6_gw),a
+        ld a,(dr0)              ; its first line, world: the one in the rows held with its page line
+        call k6_x16
+        ld a,(iy+2)
+        sub l
+        ld e,a
+        ld d,0
+        add hl,de
+        ld de,(b6_uy)
+        or a
+        sbc hl,de               ; (its first line less the union's, signed)
+        ld c,(iy+4)
+        bit 7,h
+        jr z,k6q_dp
+        ld a,l                  ; (above: from the union's row 0, the box's row -d)
+        neg
+        cp c
+        jr nc,k6q_nn
+        ld (b6_gk),a
+        ld b,a
+        ld a,c
+        sub b
+        ld hl,b6_uh
+        cp (hl)
+        jr c,k6q_d1
+        ld a,(hl)
+k6q_d1:
+        ld (b6_gn),a
+        xor a
+        ld (b6_gu0),a
+        scf
+        ret
+k6q_dp:
+        ld a,h
+        or a
+        jr nz,k6q_nn
+        ld a,l
+        ld hl,b6_uh
+        cp (hl)
+        jr nc,k6q_nn
+        ld (b6_gu0),a
+        ld b,a
+        ld a,(hl)
+        sub b
+        cp c
+        jr c,k6q_d2
+        ld a,c
+k6q_d2:
+        ld (b6_gn),a
+        xor a
+        ld (b6_gk),a
+        scf
+        ret
+k6q_nn:
+        or a
+        ret
