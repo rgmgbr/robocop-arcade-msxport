@@ -46,7 +46,15 @@ rjc60:
         or a
         sbc hl,de
         jr nc,rjc6n
-        ld a,(cr_row)
+        ld a,(st_map)           ; (M6S2i) map 6: the cell's page line is its row * 16 (modulo 256), as the copies' DY
+        cp 6                    ; (msx/fighters.inc ffw_cp); RG6's line is a page line. The row itself was compared, so
+        ld a,(cr_row)           ; a cell never met RG6 by its lines: the laser's cells went over a burst (the turbo R's
+        jr nz,rjc6r             ; x 21-27 at tick 779, dr185-190). Map 5's LVD keeps its test (main's)
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+rjc6r:
         sub b
         add a,15
         ld b,a
