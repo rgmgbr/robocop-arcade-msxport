@@ -234,4 +234,6 @@ st_sn
 # bands, msx/magvdp.asm): the HB-F1XDJ's map 4 replay of main 4e1c860 on F5x's build parted on PMB+2 alone at tick
 # 123, the drum's job (DFD, DFR) and the command log differing the tick before. Masked on map 4 only (the lifts' slots).
 @PMB..PMB+7?st_map=4
-
+# (FIX28) pmp_fd, VARS+255: the pump's flag for the VRAM streams (msx/isr.asm pmp_fed), set when a job's step ran:
+# VDP timing, not logic (by address: main names that byte RJ_CH+1)
+@RJ_CH+1..RJ_CH+1

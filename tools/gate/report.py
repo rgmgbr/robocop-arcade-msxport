@@ -89,6 +89,16 @@ P1_AT = ["%.1f" % (t + 184 * VBL) for t in (20.5, 21.5, 22.5, 24)]     # the lig
 RUN_FROM = 8.0                      # s: the ticks and pictures are logged from here (gate.tcl gt_ticks_on)
 STANDARD = ("gate", "cheat", "front")   # the lists every gate is made of (README section 1)
 CHEAT_MAP = {"_m1": 1, "_m2": 2, "_m4": 4, "_m5": 5, "_m6": 6, "_m1b": 1}   # the cheat chain's dumps (cheat.tcl; _m4: F7a; _m6: M6a2)
+
+
+def cheat_map(lab) -> dict:
+    """CHEAT_MAP for a cheat build (FIX28): `_m6` only when map 6 is in it, its labels' M6_ON not 0. A build whose
+    labels lack M6_ON (before M6a5b) keeps it; an M6_ON 0 build's chain never reaches map 6 (INT14's row 19)."""
+    try:
+        on = lab("M6_ON")
+    except GateError:
+        return dict(CHEAT_MAP)
+    return {k: v for k, v in CHEAT_MAP.items() if k != "_m6" or on}
 NOT_RUN = "NOT RUN"
 END_LINE = re.compile(r"^END (\S+): (\d+) jobs, the queue finished")
 RES_TAIL = re.compile(r" rom=([0-9a-f]{64}) machine=(\S+) list=(\S+)$")
@@ -349,12 +359,13 @@ class Report:
         ch = [j for j in jobs if j["kind"] == "ch"]
         if ch:
             cl = self.lab(ch[0]["rom"])
-            names = lambda j: [j["tag"] + s for s in CHEAT_MAP]     # noqa: E731
+            cmap = cheat_map(cl)
+            names = lambda j: [j["tag"] + s for s in cmap]     # noqa: E731
             self.add("The cheat build's chain", cheat.run, cl, [self.p(j["tag"] + "_cheat.txt") for j in ch])
             d = dumps(ch, names)
             self.add("Frames, the cheat chain", frames.run, cl, d, self.a.conv,
                      self.p("an/%s_full.txt" % slug("Frames, the cheat chain")), len(d), 4, "frames cheat", lists(ch),
-                     wants(ch, names, lambda j, n: CHEAT_MAP[n[len(j["tag"]):]]))
+                     wants(ch, names, lambda j, n: cmap[n[len(j["tag"]):]]))
             rdy = sorted(glob.glob(self.p("dumps/*_rdy[0-9]*.vram")))
             if rdy:                         # (READY? on each map as on map 1: map 2's look on)
                 self.add("The texts on every map", texts.run, cl, rdy)

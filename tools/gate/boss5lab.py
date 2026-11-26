@@ -8,7 +8,8 @@ gen: writes a Tcl file (sourced after tools/openmsx_game.tcl, the game booted to
      after it $2D's bytes, the bullets made, and each sfx (A) and ex_spawn (HL, DE) call, into the log.
 cmp: compares the log with the model (no projectile cap: eb_tab is emptied each tick) at 80 %: the state each tick
      alive; each shot's and lob's type, place (x +- 80 % of its dx, y + 80 % of its dy), direction and speed (the
-     Difficulty's: Hard 64 + 16); the sounds $20, $0A, $14 and the voices; the death's explosions.
+     Difficulty's, --diff N 0-3, 1 by default as the Makefile's DIFF: Easy and Normal 64, Hard 64 + 16, Hardest
+     64 + 32); the sounds $20, $0A, $14 and the voices; the death's explosions.
 
 usage: boss5lab.py gen <walk1 dir> <main_labels.inc> <out.tcl> <log path>
        boss5lab.py cmp <walk1 dir> <log> [--diff N]
@@ -167,7 +168,7 @@ def main(argv: list[str]) -> int:
     if len(argv) >= 5 and argv[1] == "gen":
         return gen(Path(argv[2]), Path(argv[3]), Path(argv[4]), argv[5])
     if len(argv) >= 4 and argv[1] == "cmp":
-        d = int(argv[argv.index("--diff") + 1]) if "--diff" in argv else 2
+        d = int(argv[argv.index("--diff") + 1]) if "--diff" in argv else 1
         return cmp(Path(argv[2]), Path(argv[3]), d)
     print(__doc__.strip().splitlines()[-2].strip(), file=sys.stderr)
     return 2

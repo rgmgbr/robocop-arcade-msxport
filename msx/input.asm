@@ -2,81 +2,27 @@
 
 ; --- inputs: joystick 1 or the keyboard (cursor keys, SPACE attacks, M jumps); joystick button A
 ; attacks, B jumps. As read_inputs ($18A2): joy_new = newly pressed, attack held 48 ticks repeats.
-        if TAG
-grade_keys:                     ; a test build: keys 9 and 0, the HUD's diagnosis on the MSX2 on and off
-        ld a,1                  ; (hud_diag: msx/isr.asm); keys 1-3 (keyboard row 0 bits 1-3, 0 =
-        call kb_row             ; pressed) choose the colour grade, to compare them on a real display;
-        bit 1,a                 ; keys 6, 7 and 8
-        jr nz,gk_d1
-        ld a,1
-        ld (hud_diag),a
-gk_d1:
-        xor a
-        call kb_row
-        bit 0,a
-        jr nz,gk_d2
-        xor a
-        ld (hud_diag),a
-gk_d2:
-        xor a
-        call kb_row             ; the gunmen up high at once (fo_lim: 1, 3, FO_N), to weigh the
-        ld c,1                  ; arcade's number against the Z80's speed on a real machine
-        bit 6,a
-        jr z,gk_fo
-        ld c,3
-        bit 7,a
-        jr z,gk_fo
-        push af
-        ld a,1
-        call kb_row
-        rrca
-        pop bc
-        ld a,b
-        ld c,FO_N
-        jr c,gk_g
-gk_fo:
-        push af
-        ld a,c
-        ld (fo_lim),a
-        pop af
-gk_g:
-        ld c,0
-        bit 1,a
-        jr z,gk_set
-        inc c
-        bit 2,a
-        jr z,gk_set
-        inc c
-        bit 3,a
-        ret nz
-gk_set:
-        ld a,(grade)
-        cp c
-        ret z
-        ld a,c
-        ld (grade),a
-        ld a,1
-        ld (pal_pending),a
-        ret
+        if TAG + CHEAT
+lab_keys:                       ; (FIX28b, the fixed code's room) a test build's keys 9, 0, 1-3 and 6-8 (TAG:
+        ld a,(sh_a)             ; msx/far19.asm x_grade_keys, input.asm's grade_keys until FIX28b, moved
+        push af                 ; whole and unchanged), then a cheat build's F5 and F4 (CHEAT, tools/mkrom.py
+        if TAG                  ; --cheat: msx/far3.asm x_cheat_keys); the bank at A000h kept
+        ld a,FAR19_BANK
+        call mapa
+        call gk_far19
         endif
-
         if CHEAT
-cheat_far:                      ; (a cheat build, tools/mkrom.py --cheat) F5 and F4: msx/far3.asm
-        ld a,(sh_a)             ; x_cheat_keys, the bank at A000h kept
-        push af
         ld a,FAR3_BANK
         call mapa
         call cheat_keys
+        endif
         pop af
         jp mapa
         endif
 
 read_input:
-        if TAG
-        call grade_keys
-        endif
-        if CHEAT
-        call cheat_far
+        if TAG + CHEAT
+        call lab_keys
         endif
         ld a,15                 ; joystick 1 straight from the PSG (the VBL's music writes the PSG: the
         di                      ; BIOS's GTSTCK and GTTRIG select a register with interrupts on); the

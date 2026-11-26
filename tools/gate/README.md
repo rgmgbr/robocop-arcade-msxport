@@ -208,6 +208,18 @@ folders are passed in, and each analyser ends with one line, `PASS <gate>: <numb
   (UX1a's flights behind). The time-scripted walks take other courses: map 1's games end earlier at ED-209's arena (the
   last tick: Expert 110.2 s, HB-F1XDJ 96.7 s), and the Expert's map 3 window scrolls back left from 130 s (19 held
   passes more, 11.7 % fewer ticks a second).
+  `ref_int14_omsx22.tsv`: INT14's build on main 998ed38 (the code of b5f8372: Difficulty Normal by default, TB130's
+  DIFF ?= normal; the thugs at 100 %, THUG100 1; FIX25's arrest; FIX27 and FIX27e's window gunman; game_a1.rom
+  22c0c3c75de6dc7f..., its cheat build c844ebd61bfc8336..., openMSX 22.0; build/archive/m2/int/int14.md, run
+  build/int14/gate), from test132's build tree. Against ref_int13 rows 15-17 fail; a Hard twin of the same code
+  (DIFF=hard, game_a1h 9e2ed5088e9e521b...) splits each item: Normal alone moves x_m1 and p_m1 (10.7 and 10.4 % fewer
+  ticks a second than the twin, p_m1's 299 ms pass) and e_m1's stops (19 more); the code since ref_int13 alone moves
+  e_m1's pace (9.4 % under on the twin: the thugs' size, THUG5f's -10.2 %); c_m1 (pace, 317 ms pass, stops), x_m1's
+  stops and x_m5's 469 ms pass are both. Three frames rows stay failed for named reasons, each exact on the twin:
+  g_m1_102.1 (on Normal its first game ends 5.5 s later, so the dump falls in the new game's story and is made 2.2 s
+  late), e_m3_133.4 (FIX28's stale slot 1 rows, open, met on Normal's course) and the cheat chain's `_m6` (FIX25's
+  harness row: report.py's CHEAT_MAP wants `_m6` in an M6_ON 0 build). Against itself: 19 PASS, those 3 FAIL; FIX27e's
+  earlier run of the same two ROMs passes speed, holds, stops and the R800 against it.
   `ref_int9_omsx22.tsv`: INT9's build on main 66b9adf with R6c merged and fld_tab in FAR18 (map 3's crane, map 5's
   turrets and spikes, R12's blob order and bike sets, F12b0's FAR22; game_a1.rom 66a4d14b827ab08e..., its cheat build
   47ae68b639139482..., openMSX 22.0; build/archive/m2/int/int9.md, run build/int9/gate), from a tree regenerated with
@@ -482,7 +494,7 @@ them in the shell.
    and stops on any other copy (tools/gate/icloud_dups.py: the repository lives in iCloud, and a
    glob had picked one up):
 
-       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_int13_omsx22.tsv --trace "$TRACE"
+       python3 tools/gate/report.py "$OUT" --roms "$ROMS" --ref tools/gate/ref_int14_omsx22.tsv --trace "$TRACE"
 
    It removes `OUT/gate.md` and `OUT/an/` first, writes them again, and ends with `PASS gate: ...`,
    `FAIL gate: FAIL ...` or `FAIL gate: INCOMPLETE ...` (a gate not run: a list, a run or a reference
@@ -546,7 +558,7 @@ VBLs (2.136 s) later again (the clear's text and the next intro, 64 more each). 
 the start press, the forced clears, the cheat chain's second F5) move by these exact VBLs (gate.tcl
 `gt_late`), so the game meets them where it met them before; the dumps, windows, logs and ends by the same
 shifts rounded to 0.1 s (queue.tcl `gt_mv`, report.py `WINDOWS`): map 1's dumps at 27.1-99.1 s and its windows
-23.1-43.1 and 43.1-103.1 s, to 133.1 s (the turbo R's last dump 102.1 s: its new game's story too); map 2's
+23.1-43.1 and 43.1-103.1 s, to 133.1 s (the turbo R's last dump 106.1 s since FIX28: its new game's story too, which on Normal still showed at 102.1 s); map 2's
 dumps at 53.2-67.2 s, its window 35.2-68.2 s, its log from 27.6 s for 2,428 frames; map 3's 69.3-83.3 s,
 48.3-89.3 s, from 45.2 s for 2,528; map 5's 69.5-99.5 s, 63.5-101.5 s, from 59.3 s for 2,428 (a log begun
 inside a round change starts as early as before its second text and ends where it ended); the light's dumps
