@@ -9211,3 +9211,11 @@ Hard of 2026-11-14.
   - the window gunman's body giving way mid-fall.
 - **Spend:** about 3 W (90 calls, I).
 - **Next, M6c2c:** the dome robots' suspension, the pictures' job, checkframe's model, dense dumps and the ride.
+
+### The user's answers of 2026-11-26 ("1 A, 2 A, 3 A")
+- **Round 8's fight, lift 2:** while RoboCop is away from 7F, the two robots' pictures freeze, and their logic, shots
+  and hits go on (b6_away, as built). They are not hidden, and the lift is not held.
+- **The MSX2's hit flash on a robot** waits for that robot's next pose to load (up to about 4 ticks). It is never
+  skipped.
+- **The window gunman's body (map 1)** gives way mid-fall when RoboCop and a street thug fill its lines, as today.
+- All three go into the test builds' notes as differences from the arcade.
