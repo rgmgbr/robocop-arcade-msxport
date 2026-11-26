@@ -794,6 +794,8 @@ B6J_END:   equ B6J+19
         if B6J_END > tc_slot+492
         error "msx/boss6.asm: the pictures' state reaches the cage's statistics (tc_slot + 492)"
         endif
+B6_CHAIN:  equ 12               ; (M6c2d) the job's cells and pieces chained a feed call, each waited for (x_b6_feed)
+B6_POLL:   equ 64               ;   up to this many polls of the VDP each
 B6_CHUNK:  equ 1024             ; the bytes loaded a tick, whole lines (msx/ed209.asm ED_CHUNK)
 ; The homes (V9958; decision 2, one body slot a robot):
 ; - the tile cache's slots of rows 0-5, columns 3-15 (page 2's x 48-255, lines 512-607), held from the spawn as rb_h6
@@ -1030,10 +1032,10 @@ k6l0:
         ld a,(b6_lk)
         inc a
         jr nz,b6l_line
-        ld c,1
-        call b6_want
+        ld c,0                  ; (M6c2d: $2A's strips, then $2C's body, then its gun: the smaller body's pose shows
+        call b6_want            ; first, its job running while the bigger one loads)
         jr c,b6l_new
-        ld c,0
+        ld c,1
         call b6_want
         jr c,b6l_new
         ld c,2
@@ -1192,6 +1194,19 @@ k6s5:
         jp b6l_line
 
 b6_want:                        ; C = a home: B = what it wants; C (carry) when it holds something else and may load
+        ld a,(ex_job)           ; (M6c2d) not a home the job under way still reads: steps 1-2 draw its robot's pieces
+        dec a                   ; from them (M6c2c's misses with no job under way: $2A's strips loaded with the next
+        cp 2                    ; pose while its job drew the last, the record saying the last)
+        jr nc,k6wg1
+        ld a,c                  ; (home 0 $2A's, homes 1-2 $2C's)
+        or a
+        jr z,k6wg0
+        ld a,1
+k6wg0:
+        ld hl,b6_jr
+        cp (hl)
+        ret z                   ; (Z, NC: no load)
+k6wg1:
         ld a,c
         or a
         jr nz,b6wt1
@@ -2146,7 +2161,32 @@ k6_add:                         ; HL + A
         ret
 
 ; --- the job's steps (msx/ed209.asm x_ed_feed through j_vb_feed, the VDP idle; A = ex_job)
-x_b6_feed:
+x_b6_feed:                      ; (M6c2d) a cell (step 1) or a piece (step 2) issued, its end waited for and the next
+        ld b,B6_CHAIN           ; step taken, up to B6_CHAIN commands a call (the 16 x 16 cells about 0.7 ms each, a
+k6xa:                           ; strip about 0.5-1 ms: feed_one's way on the V9938); the copy (3) and the end (4)
+        push bc                 ; one a call, as before (M6c2c: one command a call, a job 7-12 ticks)
+        call k6x_step
+        pop bc
+        ld a,(ex_job)
+        dec a
+        cp 2
+        ret nc
+        dec b
+        ret z
+        ld c,B6_POLL            ; (a command still running after B6_POLL polls, about 1.5 ms on the Z80, a big piece:
+k6xb:                           ; the next call goes on, so the CPU never waits long)
+        push bc
+        call vdp_busy
+        pop bc
+        rrca
+        jr nc,k6xc
+        dec c
+        jr nz,k6xb
+        ret
+k6xc:
+        ld a,(ex_job)
+        jr k6xa
+k6x_step:                       ; A = ex_job: its step
         dec a
         jr z,b6f_cell
         dec a
