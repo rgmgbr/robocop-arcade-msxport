@@ -33,6 +33,7 @@ j_rf_dfix23: jp x_rf_dfix     ; (RD5c: msx/boss5.asm b5_dfix, the job's step 3) 
         if M6_ON
 j_rb_init23: jp rb_init       ; (M6b3b: msx/far28.asm x_ff_init, through fx_far) map 5's dome robots' blocks free
 j_rb_lend23: jp rb_lend       ; (M6b2c: msx/cagevdp.asm x_cg_tick) map 6: the list lends the channel to a cage's job
+j_rb_rl23:  jp x_rb_rl6        ; (M6c4: msx/boss6.asm b6_susp, through fx_far) map 6: RB5's slabs at page 3's line 864 on
         endif
         endif
 

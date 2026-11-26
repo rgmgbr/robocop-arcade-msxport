@@ -62,3 +62,16 @@ B6_SBD:    equ 0C892h           ; the dome robots' boxes drawn (msx/rbjob.inc SB
 B6_SBN:    equ 2                ;   labels; RB_N 2): 5 bytes each, an x of FFFFh none
 B6_LIFT2:  equ LF_RAM+2*14      ; lift 2's slot (+4 its y; lift_records: x 288, top 488, bottom 632)
 B6_L2TOP:  equ 488
+
+; (M6c4) the fight's own bytes, past the pictures' state (msx/boss6.asm B6J_END, 19 bytes past B6_END)
+E6O:       equ B6_END+19
+e6_fq:     equ E6O             ; by robot, 3 bytes each at E6O + 3 r: its flash asked for (msx/boss6.asm b6_wrec draws
+e6_ph:     equ E6O+1           ;   it, never skipped), its punch's hit (once a punch), the ticks before its touch costs
+e6_cool:   equ E6O+2           ;   him again
+E6_VC:     equ E6O+6           ; the voices' count (boss_voices' $FFB554, from the spawn's tick: msx/boss5.asm b5_vc)
+E6_SD:     equ E6O+7           ; not 0: $2C's gun was loaded at page 3's x 168 (RB5's slabs at x 176 overwritten)
+E6_R:      equ E6O+8           ; the robot being hit-tested (0 $2A, 1 $2C)
+E6_END:    equ E6O+9
+        if E6_END > tc_slot+492
+        error "msx/boss6_eq.inc: the fight's bytes reach the cage's statistics (tc_slot + 492)"
+        endif

@@ -23,12 +23,36 @@ b6i0:
         ld (c6_hp),a
         ld a,1
         ld (c6_gf),a
+        ld hl,E6O               ; (M6c4) the fight's bytes 0; the voices' count 1 (the spawn's tick counted, as
+        ld b,E6_END-E6O         ;   msx/boss5.asm b5_vc)
+b6i1:
+        ld (hl),0
+        inc hl
+        djnz b6i1
+        ld a,1
+        ld (E6_VC),a
         ret
 
 ; --- a tick: $2A, then $2C (the arcade's slots 0 and 1). A = the robots still there (0: both gone)
 x_b6_tick:
+        push ix
+        push iy
         call a6_tick
         call c6_tick
+        xor a                   ; (M6c4) their hits and the touch (obj_step3-5), then boss_voices while either is there
+        call b6_hits            ;   (t02_map6 $980E's state 4)
+        ld a,1
+        call b6_hits
+        call x_b6_left
+        or a
+        jr z,h6t1
+        push af
+        call b6_voice
+        pop af
+h6t1:
+        pop iy
+        pop ix
+        ret
 x_b6_left:
         ld c,0
         ld a,(a6_die)
@@ -699,3 +723,330 @@ b6_boom:                        ; $5206 by pair at 80 %: dx (facing right), dy (
         db 0,-26, 13,-32, -13,-32, 6,-3, -6,-3, 0,-38, 16,-45, -16,-45, 13,-19, -13,-19, 0,-51, 10,-54
         db -10,-54, 22,-58, -22,-58, 0,-26, 13,-32, -13,-32
 
+
+; ===== (M6c4) their hits, the touch, the flashes asked for, the points and the voices: msx/boss5.asm b5_hits' rules for
+; each robot alive (REA: hit_boxes $D334's entries for $2A and $2C are ED-209's $D71A, as $2D's; the touch table $CCD0's
+; are ED-209's $D176, as $2D's). His shots on its head and body (1 a shot, weapon 2's 4, weapon 3's 12; sound $1D), his
+; punch on its body (4, sound $0B, once a punch), its touch (his loss 10 x DAMAGE_X, knocked back 32 px, its loss 1,
+; 24 ticks apart, not while he is knocked back). A hit asks for its flash (e6_fq: msx/boss6.asm's job draws it once its
+; body is in its home, never skipped; none while away, the pictures frozen). At 0: its points (6,000 for $2A, 1,000 for
+; $2C: points_table $1DBA, codes $5A and $5C) and its death script's first pair this tick (obj_damage_d7: b5_fight's)
+b6_hits:                        ; A = the robot
+        ld (E6_R),a
+        call b6_rix
+        ld a,(ix+14)            ; (its death script, or gone: none)
+        or a
+        ret nz
+        ld a,(ix+12)
+        or a
+        ret z
+        call b6_hbx
+        ld b,2
+h6h1:
+        push bc
+        push hl
+        call b6_boxb
+        call b6_hshot
+        jr z,h6h3
+        cp 4
+        jr z,h6h2
+        cp 12
+        jr z,h6h2
+        ld a,01Dh
+        call sfx
+        ld a,1
+h6h2:
+        call b6_damage
+        call b6_rix
+        ld a,(ix+12)
+        or a
+        jr nz,h6h3
+        pop hl
+        pop bc
+        ret
+h6h3:
+        pop hl
+        pop bc
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        djnz h6h1
+        ld a,(r_f236)           ; his punch (obj_step4)
+        bit 1,a
+        jr z,h6p_no
+        ld a,(r_state)
+        cp 2
+        jr nc,h6p_no
+        ld a,(r_aim)
+        or a
+        jr z,h6p_no
+        call fist_box
+        call b6_rix
+        call b6_hbx
+        ld de,4
+        add hl,de
+        call b6_boxb
+        call box_hit
+        jr z,b6_touch
+        call b6_rix
+        ld a,(iy+1)
+        or a
+        jr nz,b6_touch
+        ld (iy+1),1
+        ld a,00Bh
+        call sfx
+        ld a,4
+        call b6_damage
+        call b6_rix
+        ld a,(ix+12)
+        or a
+        ret z
+        jr b6_touch
+h6p_no:
+        call b6_rix
+        ld (iy+1),0
+b6_touch:
+        ld a,(r_seq)
+        and 3
+        ret nz
+        ld a,(r_state)
+        cp 4
+        ret z
+        cp 6
+        ret z
+        call b6_rix
+        ld a,(iy+2)
+        or a
+        jr z,h6u1
+        dec (iy+2)
+        ret
+h6u1:
+        call robo_body
+        call b6_rix
+        call b6_fg
+        ld e,a
+        ld d,0
+        ld hl,b6_tchi
+        add hl,de
+        ld e,(hl)
+        ld hl,b6_tch
+        add hl,de
+        ld b,(hl)
+        inc hl
+h6u2:
+        push bc
+        push hl
+        ld c,0
+        call b6_boxc
+        call box_hit
+        pop hl
+        pop bc
+        jr nz,h6u3
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        djnz h6u2
+        ret
+h6u3:
+        call b6_rix
+        ld (iy+2),24
+        ld a,10*DAMAGE_X
+        call robo_loss
+        call b6_rix
+        ld l,(ix+0)
+        ld h,(ix+1)
+        ld (r_kfrom),hl
+        ld a,32
+        ld (r_knock),a
+        ld a,1
+b6_damage:                      ; A = the loss: its energy less it, its flash asked for; at 0 its points and its death
+        ld c,a                  ; script's first pair
+        call b6_rix
+        ld a,(ix+12)
+        or a
+        ret z
+        sub c
+        jr nc,h6d1
+        xor a
+h6d1:
+        ld (ix+12),a
+        ld c,a
+        ld a,(B6_END)           ; (msx/boss6.asm b6_aw: away, the pictures frozen)
+        or a
+        jr nz,h6d2
+        ld (iy+0),1
+h6d2:
+        ld a,c
+        or a
+        ret nz
+        ld a,(E6_R)
+        or a
+        ld de,06000h
+        jr z,h6d3
+        ld de,01000h
+h6d3:
+        call score_de
+        ld a,(E6_R)
+        or a
+        jp z,a6_tick
+        jp c6_tick
+b6_rix:                         ; IX -> the robot E6_R's record, IY -> its bytes (E6O + 3 r); A spent
+        ld a,(E6_R)
+        or a
+        ld ix,B6O
+        ld iy,E6O
+        ret z
+        ld ix,C6O
+        ld iy,E6O+3
+        ret
+b6_hshot:                       ; bx_b: his shots on it (msx/boss5.asm b5_hshot's: weapon 2's once-through mark, slot
+        ld a,(cur_slot)         ; "7"); A, flags as shot_hit
+        push af
+        ld a,7
+        ld (cur_slot),a
+        call shot_hit
+        pop bc
+        push af
+        ld a,b
+        ld (cur_slot),a
+        pop af
+        ret
+b6_boxb:                        ; HL -> a box (dx facing right, dy, half w, h): bx_b at its robot's x, y
+        ld c,0
+b6_boxc:                        ; (C added to its dy)
+        push hl
+        call b6_rix
+        pop hl
+        ld e,(hl)
+        ld a,(ix+5)
+        or a
+        ld a,e
+        jr z,h6b1
+        neg
+h6b1:
+        ld e,a
+        rla
+        sbc a,a
+        ld d,a
+        push hl
+        ld l,(ix+0)
+        ld h,(ix+1)
+        add hl,de
+        ld (bx_b),hl
+        pop hl
+        inc hl
+        ld a,(hl)
+        add a,c
+        ld e,a
+        rla
+        sbc a,a
+        ld d,a
+        push hl
+        ld l,(ix+2)
+        ld h,(ix+3)
+        add hl,de
+        ld (bx_b+2),hl
+        pop hl
+        inc hl
+        ld a,(hl)
+        ld (bx_b+4),a
+        inc hl
+        ld a,(hl)
+        ld (bx_b+5),a
+        ret
+b6_fg:                          ; IX's robot: A = its frame's group 0-3 (frames 1/5, 2/6, 3/7, 4/8; frame 0 as 1)
+        ld a,(ix+4)
+        dec a
+        jp p,h6g1
+        xor a
+h6g1:
+        and 3
+        ret
+b6_hbx:                         ; HL -> its frame's head and body boxes (b6_bhd's group: 3 and 4 share $D75E)
+        call b6_fg
+        cp 3
+        jr c,h6x1
+        dec a
+h6x1:
+        rlca
+        rlca
+        rlca
+        ld e,a
+        ld d,0
+        ld hl,b6_bhd
+        add hl,de
+        ret
+b6_voice:                       ; boss_voices ($B9DE, msx/boss5.asm b5_voice's) while either is there: every 16 ticks
+        ld hl,E6_VC             ; the sound at the step (its count / 16) of the table chosen by the ENEMY bar's full
+        inc (hl)                ; cells (boss_pair_bar's energy; b_step, a cell's worth, set at the spawn)
+        ld a,(hl)
+        and 15
+        ret nz
+        ld a,(hl)
+        rrca
+        rrca
+        rrca
+        rrca
+        and 15
+        push af
+        call x_b6_bar
+        ld e,a
+        pop af
+        ld l,a
+        ld a,(b_step)
+        ld c,a
+        ld b,0
+        ld a,e
+        or a
+        jr z,h6v3
+        inc b
+        sub c
+        jr nc,h6v1
+        xor a
+h6v1:
+        ld d,7
+h6v2:
+        cp c
+        jr c,h6v3
+        sub c
+        inc b
+        dec d
+        jr nz,h6v2
+h6v3:
+        ld a,b
+        cp 4
+        jr c,h6v4
+        ld a,4
+h6v4:
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        add a,l
+        ld e,a
+        ld d,0
+        ld hl,b6_vtab
+        add hl,de
+        ld a,(hl)
+        or a
+        ret z
+        jp sfx
+b6_vtab:                        ; ($BA28's tables: 0, 1, 2, 3 full cells, then 4-8; msx/boss5.asm b5_vtab's)
+        db 043h,043h,043h,043h,043h,043h,043h,043h,043h,043h,043h,043h,043h,043h,043h,043h
+        db 043h,0,0,043h,0,0,043h,0,0,043h,0,0,043h,0,0,0
+        db 0,043h,0,0,0,0,043h,0,0,0,0,043h,0,0,0,0
+        db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+        db 0,044h,0,0,042h,0,0,0,0,0,04Eh,0,0,0,0,0
+b6_bhd:                         ; head and body by frame group ($D73A, $D74C, $D75E at 80 %: msx/boss5.asm b5_bhd's)
+        db 2,-69,13,10, 6,-59,16,13
+        db 2,-71,13,10, 6,-62,16,13
+        db 2,-74,13,10, 6,-64,16,13
+b6_tchi:                        ; the touch list's offset by frame group
+        db 0,13,26,43
+b6_tch:                         ; the touch by frame group ($D196, $D1B0, $D1CA, $D1EC at 80 %: msx/boss5.asm b5_tch's)
+        db 3, 6,-10,29,10, -13,-38,10,38, 0,-67,19,10              ; half w, h each
+        db 3, 0,10,29,10, -26,-38,13,38, -6,-67,26,10
+        db 4, 6,-6,6,6, -6,-19,6,13, -16,-51,10,13, 3,-70,16,10
+        db 4, -3,-19,10,19, 0,-22,19,10, -10,-38,10,26, 3,-70,16,10
