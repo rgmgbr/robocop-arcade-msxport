@@ -102,9 +102,9 @@ ANIM_STAGES = (4, 5)        # the maps whose $1B records are solids of kind 3 (m
 TURRET = 0x1F               # (F10b) the fixed fighters, one solid of kind 5 for all of a map's (msx/far23.asm): the
 SPIKE = 0x17                # wall turret (obj_1f $12A36: frames 1-7, one 16 x 16 cell at (x - 7, y - 15)) and the
 LASER = 0x18                # (M6b4b) the ceiling laser (obj_18 $8EDC: frame 1 the emitter in its top cell, frames 2-5
-LASER_STAGES = (6,)         # the beam down its seven; map 6's six; map 7's when it is converted)
+LASER_STAGES = (6, 7)       # the beam down its seven; map 6's six; map 7's nine, F12a2)
 FIGHTERS = (TURRET, SPIKE)  # floor spike (obj_17 $8DCE: frame f its column's top 16f lines with its lowest row on y,
-FIGHTER_STAGES = (5, 6)     # (F12a) map 7's 36 ($1F 35, $17 1) wait for their RAM: its 96 rows fill map_load's row
+FIGHTER_STAGES = (5, 6, 7)  # (F12a2) map 7's 36 ($1F 35, $17 1) in, FF_RAM out of MAPRAM (M7_ON 1); F12a: its 96 rows fill map_load's row
 #                            table to MAPRAM+191, over FF_RAM (MAPRAM+128, the 64-row tail: msx/ram.inc); M6b3b: map 6's 40 in, their tables in FAR28 (msx/far28.asm) with M6_ON 1) five cells, the lowest at (x - 7, y - 15)); each cell's pictures: the map's own, then
 FIGHTER_FRAMES = {TURRET: 7, SPIKE: 5, LASER: 5}  # a run, one a state above the cell's place in the column (msx/ramx.asm
 FIGHTER_CELLS = {TURRET: 1, SPIKE: 5, LASER: 7}   # sd_hook: state s, place j: s <= j the map's tile, else run[s - j - 1])
