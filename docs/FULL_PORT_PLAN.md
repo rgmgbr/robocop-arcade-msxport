@@ -9257,3 +9257,25 @@ Hard of 2026-11-14.
 - **Spend:** about 3.5 W (88 calls, I).
 - **Next, M6c2e:** the cage's order by REA and the cage in $2C's pictures; $2C's loads; the pace profiled, with no
   busy waits.
+
+### M6c2e: lift 2's cage in front of round 8's robots; the V9958's pictures exact; merged dormant (2026-11-26, merge 8fde05c)
+- **REA (V):** sprites_build ($1816) copies the lists back to front: the solids, lists 1, 2, 3, 5, then the lifts, then
+  RoboCop. $2A and $2C are in list 1, so lift 2's cage stands in front of both robots and behind RoboCop.
+  - The main thread corrected lift_draw's note in analysis/main_68k.sym, which had the cage in front of RoboCop.
+- **The fix (V):**
+  - $2C's job ends with b6_cage: the union under the cage goes into the cage's cache, then the cage is drawn over the
+    robot;
+  - the cage's job and ours wait for each other.
+- **checkframe exact on every dump (V):** HB-F1XDJ 354/354, lift 2's ride included; turbo R 200/200. Write watch 0
+  foreign; m6check PASS (after a fix: the feed wrote held-slot words before the spawn, which broke the cheat chain's F5
+  on map 6).
+- **$2C (V):**
+  - on the HB-F1XDJ, 4.95 ticks late on average (it was 6.11), 9 poses superseded (18);
+  - on the turbo R, 38 drawn and 19 superseded (9 and 48). The loads now run in the job's polls.
+- **Open, for round 8's switch-on (not blocking the next steps):**
+  - the HB-F1XDJ's pace: 8.5 ticks/s against the design's 10-11. The polls cost 2 %; the jobs' own work sets it,
+    about 60 commands a job. The proposal: fewer commands a job, a box copy in place of the cell rebuild;
+  - $2C's skips on the turbo R, set by the VDP's throughput.
+- **Spend:** about 3.5 W (87 calls, I).
+- **Next, M6c3:** the V9938 (MSX2): page builds with the robots parked, one slot a robot, and the band rule against
+  tearing.
