@@ -1599,9 +1599,9 @@ x_map_end:
         if M6_ON                ; (FIX31) map 6 (round 8) has its boss: it ends only at its robots' defeat (msx/boss6.asm).
         ld a,(st_map)           ; Its right end (x 768) is reached on its lower floors, at the shafts of x 736, with the
         cp 6                    ; camera at its last x: test134 ended the map there, at the first lift (rx 728 on 1F),
-        ret z                   ; and the ending followed
-        if M7_ON                ; (F12a2) map 7 (round 9) too: vertical, its boss ($25, F12b) at the top's right end;
-        cp 7                    ; it ends only at his defeat, never at a wall its floors reach
+        if M7_ON                ; and the ending followed. (F12a2) Map 7 (round 9) too: vertical, its boss ($25, F12b)
+        ret nc                  ; at the top's right end; it ends only at his defeat. ret nc: maps 6-7, the same bytes
+        else                    ; and T-states as ret z on maps 1-5
         ret z
         endif
         endif
