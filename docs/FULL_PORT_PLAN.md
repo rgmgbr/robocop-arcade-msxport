@@ -9351,3 +9351,24 @@ Hard of 2026-11-14.
 - **Next, M6c4:** the dome robot's window first, then the fight made playable (hits, flashes, the touch, the bar,
   voices, points, deaths, the clear and the end) with REA's rules. Then the cages' lag and M6d (the audit, the test
   ROM).
+
+### M6c4: round 8's fight takes hits, but the clear never comes; merged dormant (2026-11-26, merge 377d789)
+- **The Expert's ride misses (V):** not a ROM bank. $2C's gun home (page 3, x 168, line 864 on) overwrote the dome
+  robots' slabs for poses 5-7. The slabs are now reloaded when the homes are given back, and the ride's dumps are exact
+  on the Expert and the HB-F1XDJ.
+- **REA's rules:**
+  - V: both robots use ED-209's hit boxes ($D71A) and its touch table ($D176), as map 5's $2D does; the death is
+    $50BC's script; points 6,000 and 1,000; boss_pair_bar shows $2A's energy unless $2C's is higher; the clear waits
+    for no robot and no explosion; after it comes the ending, since round 9 is not in the ROM;
+  - I: $2C takes no punch, as map 1's ED-209.
+- **Built (V):** hits, latched flashes (never skipped), the touch, voices, points, the deaths and the clear's code.
+  sprlines PASS; m6check PASS.
+- **Not right (V):**
+  - the death explosion is never ticked in the fight, so the clear never comes;
+  - 9 misses on the Expert and 32 on the HB-F1XDJ in the kill phase, where that explosion stands;
+  - 3 and 5 foreign writes on page 3;
+  - the turbo R not run.
+  The pace in the fight is 7.8 / 8.5 ticks/s.
+- **Spend:** about 4 W (102 calls, I).
+- **Next, M6c5:** the explosions, the clear and the end on three machines, the misses, the foreign writes, a scripted
+  fight against boss6sim.

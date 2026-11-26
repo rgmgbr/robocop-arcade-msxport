@@ -192,9 +192,11 @@ for one meter reading a day to recalibrate.
      - M6c3c-M6c3d merged dormant (f045f5a): the logic in FAR29 (FAR20 1,039 B free), the V9958's bands at the split.
        Exact on the HB-F1XDJ (557/557) and the turbo R (409/409); the Expert 842/847, its misses the 6F dome robot's
        window in the away mode. The V9958's lateness and skipped poses are parked for the speed stage.
-     - **Next, M6c4:** the dome robot's window, then the fight made playable (hits, flashes, the touch, the bar, voices,
-       points, deaths, the clear and the end). Then the cages' lag and M6d (the audit, the test ROM with mapa 8; the
-       user waits for it whole, 2026-11-26).
+     - M6c4 merged dormant (377d789): the robots take hits (REA's rules: ED-209's boxes and touch for both), with
+       flashes, the touch, voices, points and deaths; the away mode's dome slabs reloaded. But the death explosion is
+       never ticked, so the clear never comes.
+     - **Next, M6c5:** the explosions, the clear and the end on three machines. Then the cages' lag and M6d (the audit,
+       the test ROM with mapa 8; the user waits for it whole, 2026-11-26).
    - Map 7 must stay under 492 tiles while the cage's CG_* sits in tc_slot 492-511 (ramlint's ALLOW), or the
      cage's RAM must move.
 4. **LOOK1:** the side shot is done (variant A, SHOT2). The thugs: THUG1 made the converter and previews at 100 % (branch
