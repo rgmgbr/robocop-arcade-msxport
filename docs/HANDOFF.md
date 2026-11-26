@@ -183,8 +183,11 @@ for one meter reading a day to recalibrate.
      - M6c2c-M6c2d merged dormant (326af0f): the robots drawn on the V9958 behind M6_ON, the job chained (1.6-2.7
        ticks), checkframe's model proved. Exact but for lift 2's cage against $2C (HB-F1XDJ 199/353, turbo R 191/200);
        $2C trails; the pace fell to 8.3 / 19.5 ticks/s.
-     - **Next, M6c2e:** the cage (its order by REA), $2C's loads, the pace. Then M6c3 (the V9938) and M6c4 (hits,
-       bar, voices, the end), the cages' lag, and M6d (the audit, a test build).
+     - M6c2e merged dormant (8fde05c): lift 2's cage in front of the robots (REA), and the V9958's pictures exact on
+       every dump (HB-F1XDJ 354/354 with the ride, turbo R 200/200). Open for the switch-on: the HB-F1XDJ's pace in
+       the fight (8.5 ticks/s against 10-11) and $2C's skips on the turbo R.
+     - **Next, M6c3:** the V9938. Then M6c4 (hits, bar, voices, the end), the cages' lag, and M6d (the audit, a test
+       build).
    - Map 7 must stay under 492 tiles while the cage's CG_* sits in tc_slot 492-511 (ramlint's ALLOW), or the
      cage's RAM must move.
 4. **LOOK1:** the side shot is done (variant A, SHOT2). The thugs: THUG1 made the converter and previews at 100 % (branch

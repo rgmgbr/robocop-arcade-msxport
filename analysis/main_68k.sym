@@ -561,7 +561,7 @@ db0c spawn_lists longs by map - 1: the spawn lists $DB28, $DFD8, $E650, $F160, $
 930a obj_21_sound sound $12 when x is within camera - 32 .. camera + 288
 9332 draw_20_21 types $20, $21: their frame through obj_draw_clip
 196be lift_frames longs: the lifts' sprite records (0: map 4's 32 x 16 platform, palette 1; 1: maps 6-7's 32 x 80 cage, palette 14)
-1955a lift_draw a lift's sprites into the list $FFB61E (copied before RoboCop's: in front of him) within 152 x 200 px of the view's centre
+1955a lift_draw a lift's sprites into the list $FFB61E (copied after lists 1, 2, 3 and 5 and before RoboCop's: in front of those lists, so of round 8's robots, and behind him; M6c2e) within 152 x 200 px of the view's centre
 196c6 lift_platform map 4's platform's sprite record (lift_frames[0]): D6 0 (no tall cell), palette 1 (1000h), $4CC at dx 0 and $4CD at dx -16, both dy 0: on screen the cells from x - 15 and x + 1, from y - 15 (REA, F7b)
 3a0fc press_gantry the $1A press's gantry record: two posts and the top beam, 15 pieces, 80 x 112, palette 14
 # Maps 5-7's types
