@@ -416,6 +416,7 @@ bf_uni27:  equ FAR_AT+33       ;   and msx/b5rob.inc): the job's poses, the unio
 bf_draw27: equ FAR_AT+36       ;   job's, the hand-over
 bf_flip27: equ FAR_AT+39
 bf_hand27: equ FAR_AT+42
+bu_reg27:  equ FAR_AT+45       ; (M6S2h, M6_ON 1) the bursts into map 6's region (msx/rbjob.inc sbr6)
 RBM_AT:    equ 0C83Fh          ; (M6b2b, M6_ON 1) the dome robots' RAM on maps 5-6, out of map 6's lifts (LF_RAM) and row
                                ;   table: msx/far23.asm RB_BLK, RB_ON, RB_TK, then msx/rbjob.inc RJR (C83Fh-C8BEh), before
                                ;   RB_SAV (C8C0h-C8E8h); C760h-C8FFh, maps 2-7's free bytes after the fighters' stream

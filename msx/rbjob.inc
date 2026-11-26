@@ -2276,6 +2276,9 @@ rbl6e:
         ld iy,(DL+16)
         ret
 sbr6:                           ; (sb_region) map 6: the union SBU as the region at RG6 (sbr3's way)
+        ld a,FAR27_BANK         ; (M6S2h) the bombs' bursts drawn too (and wanted while the list runs): the other VDP
+        ld hl,bu_reg27          ; objects wait for them as for the robots (msx/far27.asm bu_reg)
+        call fx_far
         ld hl,(SBU)
         ld a,h
         and l
@@ -2335,6 +2338,28 @@ dob6c:
         ld iy,CG2
         call rg_meet
         jr nz,dob6y
+        ld a,(ED_PH)            ; (M6S2h) the crates' explosion (msx/boom.asm: bm_on 2-3, its box at ED_PH+3 and +5,
+        or a                    ; BM_W x BM_H; while ED-209 has not come), as lv_obst's rule on the other maps: the
+        jr nz,dob6x             ; item waits. Before, a robot's copies went over its pictures (the Expert's x 126-133)
+        ld a,(BM_ON)
+        or a
+        jr z,dob6x
+        ld e,BM_H               ; (the box on the stack, rg_meet's layout: x word, line, width, lines)
+        push de
+        ld a,(ED_PH+5)
+        ld c,a
+        ld b,BM_W
+        push bc
+        ld hl,(ED_PH+3)
+        push hl
+        ld iy,0
+        add iy,sp
+        call rg_meet
+        pop hl
+        pop bc
+        pop de
+        jr nz,dob6y
+dob6x:
         pop iy
         pop ix
         xor a
