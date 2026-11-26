@@ -93,7 +93,7 @@ def main(a):
         print(f"${k:02X}: alive robot-ticks {ok} of {n} exact; deaths (line index) {deaths[k]}")
         for t, x in d[:6 if not verbose else 40]:
             print("   tick", t, x)
-    print("losses (robot, loss): count:", dict(losses), "; all in REA's 1, 4, 12:", all(l in (1, 4, 12) for _, l in losses))
+    print("losses (robot, loss): count:", dict(losses), "; each one or two of REA's 1, 4, 12:", all(l in (1, 2, 4, 5, 8, 12, 13, 16, 24) for _, l in losses))
     ok = bad == 0 and all(deaths[k].get("model_die") == deaths[k].get("port_die") and
                           deaths[k].get("model_gone") == deaths[k].get("port_gone") for k in deaths)
     print("PASS" if ok else "FAIL", "boss6sim with the port's hits")
