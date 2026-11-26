@@ -8938,3 +8938,19 @@ Hard of 2026-11-14.
 - **The main thread's call** (the user is away; fidelity by default): FIX27b gives the erase priority over the page
   build and the ring column. The fall then shows from its first frame. It also checks the other handovers (van, crane,
   riders) and runs the gate against main's own run on Normal.
+
+### FIX27b: the erase first, the fall on time, but a regression (2026-11-25, branch fix27 at 361815a, not merged)
+- **The erase's priority (V):** it now goes ahead of the column, the page build and the ring (fo_pri, FAR18's x_fpri),
+  with the build's bands parked. The Z80 waits about 50-60 ms per kill on the Expert, and 10-11 ms per burst on the
+  turbo R.
+- **The fall:** 0 ticks late against MAME on the Expert, the HB-F1XDJ, the turbo R and the C-BIOS MSX2+, with one body at
+  every tick.
+- **The regression (V):** against main's own run, the gate gives main 18 PASS / 4 FAIL and the branch 17 / 5. The new
+  failure is row 3, the Expert's map 3 picture (257 px). The Expert's map 3 also runs at 12.1 ticks/s against 18.6. The
+  suspect is fo_pri left set (I).
+- The van and map 4's riders were not reproduced; a crane kill was caught but not judged.
+- **Spend:** about 3.6 W (81 calls).
+- **The main thread's calls:**
+  - main takes FIX27's first version (efca999, merge c2aa13d): one body, the old pose kept 2-9 ticks;
+  - test131 is built from it (TB131, running), for the user's morning;
+  - FIX27c will fix FIX27b's regression and the Z80's wait, then merge the on-time fall.
