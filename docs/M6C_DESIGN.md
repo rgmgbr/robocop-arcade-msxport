@@ -214,3 +214,95 @@ V = measured or read in the code; I = inferred.
   - **Default:** it waits; a flash is never skipped.
 - **On the turbo R, both robots stride on the same tick,** so the second one's picture can come about 5 ticks late.
   - **Default:** the order alternates, so the lag is shared.
+
+## 6. M6c2: REA's answers and what they change (2026-11-26)
+
+M6c2 settled the four questions with REA (Ghidra on maincpu.bin) before building. Two of the design's premises do not
+hold for the whole fight, so nothing was built: the main thread decides the homes first (below).
+
+### Unknown 2: the lifts and the camera in the fight
+- **t02_map6 ($980E), V:**
+  - state 0 waits for camera y $100 and x >= $180, then sets $FFB540 |= $0F and $FFB3D1 = 1;
+  - task_01 ($2B88) fades the tune ($FFB3CE + 2 every 2 ticks while under $E0, then sound 3), waits 30 ticks (sound
+    $C0 at 8 left), plays $38 and moves to state 3;
+  - at state 3, t02_map6 moves to state 4 and calls boss6_spawn ($C1E8: two obj_new, nothing else);
+  - **in state 4 it writes $FFB540 = 0 every tick,** then boss_pair_bar; the clear once neither robot lives, else
+    boss_voices.
+- **The lifts run in the fight (V):**
+  - task_1b ($19344) runs the nine lift slots every tick, with no state test;
+  - the grab (FUN_19472) takes RoboCop within 16 px of a lift's x and 3 px of its y - 6, with no state test either;
+  - lift 2 is x 288, top 488 (the arena's floor), bottom 632 (lift_records: build/rom/lifts.inc).
+- **The camera:**
+  - with $FFB540 at 0, only task_03's grid and task_06's block locks hold it (V);
+  - map 6's grid (camlocks.inc) has no lock in rows 0-1 (y 256-511); row 2 (y 512-639) has only "right", in columns
+    0-2 (V);
+  - so when RoboCop rides lift 2 down to 6F, the camera follows him (I: the block locks were not re-read, and the
+    climb scrolls through the same shaft).
+- **So the camera can leave y 256 during the fight.** §3's "the camera is R#26/R#27 only" holds only while RoboCop is
+  on 7F.
+
+### Decision 2: the stand-down
+- **Nothing stands down at the boss point (V):** t02_map6, task_01 and boss6_spawn remove no object.
+- **The dome robot:**
+  - obj_after ($76AE) removes an object whose new x <= camera x - mx or > camera x + 256 + mx, or whose y <= camera
+    y - my or > camera y + 256 + my;
+  - the margins come from obj_margins ($78EA) by type: $1C's are (128, 128); $2A's and $2C's are 3,840 (V: the bytes);
+  - at the boss point's camera (x >= 384, y 256), the 6F robot at (435, 623) stays, since 623 <= 640 (V: arithmetic).
+- **The cage:**
+  - the lifts are not objects;
+  - lift_draw ($1955A) draws a lift while |camera x + 128 - x| < 152 and |camera y + 128 - y| < 200 (V);
+  - at camera y 256, lift 2 is drawn while camera x <= 311 (V: arithmetic). In the port that is cam_x <= 55.
+- **What follows for the V9958's homes (I unless marked).** The cage's area, the tile cache and page 3's dome homes
+  are free only while RoboCop stays on 7F, because only then:
+  - no row is needed: the camera stays at y 256 and the ring holds the band once filled (V, M6c1);
+  - no lift moves: lift 2 waits at its top, and FUN_19388 calls a lift only towards a RoboCop at or below its y (V);
+  - no dome robot is in view: the 6F robot's top is about 563, below the view.
+  Once RoboCop grabs lift 2, the cage job needs its area back, the rows need the tile cache, and the 6F robot may come
+  into view.
+
+### Decision 3: $2C's gun
+- **The gun's place (V):**
+  - FUN_B772's tail puts it at +$3C = x + vx + dx (-dx facing left) and +$3E = y + dy;
+  - (dx, dy) is $BE06[frame - 1]: (35, -74), (35, -77), (35, -80), (35, -80), twice over;
+  - draw_2c ($BEA0) draws the gun's record +$38 there after the body (obj_draw_at, mirrored by +$14), while +$42 is
+    0 and +$38 is not.
+- **boss6lab's C6_GUN** is (28, -59), (28, -62), (28, -64), (28, -64): that table at 80 %, rounded (V: arithmetic).
+  With b6c_tab's gun anchors, the port's place is the arcade's within the rounding (I).
+- **Against w2's snapshots: not settled.** A matcher (MAIN/build/m6c2/gunsnap_unsettled.py) found no alignment of
+  $2C's body within 24 px in 18 snapshots. The snapshots' camera mapping is the unknown.
+
+### Decision 1: the strides
+- **The run:** boss6sim, re-run on w2 today, is exact: 2,516 of 2,516 ticks each and 148 of 148 stomps (V).
+- **The strides:** $2A strides 263 times and $2C 271 (V: tools/m6c2/strides.py).
+  - **30 strides fall on the same tick.**
+  - **At the other 233, $2C strides one tick after $2A.**
+- **Why:** the first strides are in phase (ticks 48 + 8 x 9 = 120). Each turn spends its tick without a stride: $2C
+  turns at 129, and $2A strides at 129 while $2C strides at 130 (V). The turns then keep them one tick apart, except
+  30 times (V: the counts; I: the pattern).
+- **So:** both new poses share a picture 30 times in the fight. Otherwise $2C's comes one arcade frame after $2A's.
+
+### Proposed (the main thread's to decide)
+1. **Arena mode (V9958):**
+   - the homes are §3's (two slots a robot, 32.5 KB), plus a second scratch (4.75 KB) for the 30 shared ticks: 37.2
+     of 45.3 KB (I: §1's equates);
+   - they are borrowed from the tile cache, the cage's area and page 3's dome homes;
+   - only while RoboCop is on 7F, lift 2 is not ridden and no dome robot is in view.
+2. **Leave mode:** when RoboCop grabs lift 2, or a dome robot comes into view:
+   - the borrowed homes go back. The tile cache is reloaded from ROM: 126 tiles, 16 KB, about 16 ticks at ED_CHUNK.
+     The camera's y waits for its rows, as now;
+   - the cage job and the dome robots run as on the climb;
+   - the robots' logic goes on, but their pictures stay as they were.
+   Arena mode returns at camera y 256 with lift 2 at its top and let go:
+   - the boxes under the robots are redrawn from tiles;
+   - the caches are taken again and the bodies reloaded.
+   - **A look question (default: they freeze).** While RoboCop is off 7F the robots do not animate, but the arcade
+     animates them. The alternatives:
+     - hide them;
+     - keep RoboCop on 7F while they live (not the arcade's).
+3. **The strides:**
+   - each robot's job runs on its own tick;
+   - on the 30 shared ticks, two scratches are used and both copies run back to back (decision 1).
+4. **The cost (I):**
+   - the two modes add about 20-30 calls to the build;
+   - checkframe has no model of map 6's two robots yet, and the dense-dump check needs one (about 10 calls).
+   - The V9938 (M6c3) meets the same lift 2 question.
