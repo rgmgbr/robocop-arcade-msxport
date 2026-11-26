@@ -427,3 +427,26 @@ down lift 2 and back up) and tools/m6c2c/an2.py.
 - The cage at the left shaft under $2C's union is rebuilt from tiles, so it is lost there (no damage rule for it yet).
 - The non-tile cells at x 752-767 (M6c2b): the ring held columns 0-31 at the boss point in these runs, so they did not
   recur. The owner is not named (I: column 31 outside [cx - 1, cx + 17] at M6c2b's cam_x 209).
+
+## 9. M6c2d: the misses found, the jobs chained, the ride's rows kept; the cage open (2026-11-26)
+
+V = measured or read in the code; I = inferred. Report: build/archive/m2/f11/m6c2d.md.
+- **checkframe's model holds (V):** tools/m6c2d/prove.py, on its own code, renders the pictures drawn and compares them
+  with the ring at stills.
+  - Where the job drew the record, every box was exact: 14 boxes, 7,593 pixels.
+  - Where the ring held another pose, both tools failed it.
+- **The causes and the fixes (V):**
+  1. The loader wrote a home while its robot's job read it (b6_want now refuses).
+  2. Lift 2's bottom dropped map row 8, and the pictures went stale: msx/vscroll_far.asm vr_want takes no margin row
+     when the view's last row is 23 in this fight, so the records stay frozen and whole.
+  3. Open: lift 2's cage at the left shaft against $2C's union. The rebuild from tiles erases it, and on the ride it is
+     drawn over $2C's edge.
+- **The feed (V):** up to 12 cells and pieces a call, each waited for (64 polls at most); the loader takes $2A's strips,
+  then $2C's body, then its gun. A job takes 1.55 ticks on the HB-F1XDJ (7.19 before) and 2.73 on the turbo R (11.92).
+- **Lateness (V):**
+  - $2A: 3.7 ticks on the HB-F1XDJ, 5.7 on the turbo R.
+  - $2C: 6.1 on the HB-F1XDJ. On the turbo R most of its pictures are skipped: its loads, 6.5 KB a stride at 1 KB a
+    tick (I).
+- **checkframe (V):** HB-F1XDJ 199 of 353 exact, every miss at the cage; turbo R 191 of 200.
+- **Pace (V):** 8.32 and 19.49 ticks/s.
+- **Next:** the cage as a piece of $2C's job; $2C's loads on the R800; the Z80's chain cap against the pace.
