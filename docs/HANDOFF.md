@@ -165,8 +165,10 @@ for one meter reading a day to recalibrate.
        M6S2i (merge ae41fc2), map 6 at cap 1 is exact on the Expert, the HB-F1XDJ and the turbo R:** checkframe
        650/650 each, sprlines PASS, bomb1c 0 faults, m6check PASS. The pace, 8.8/9.7/21.3 ticks/s, is the speed
        stage's. (M6S2e's "lost VRAM writes" were a probe's artifact: M6S2f.)
-     - **Next, FIX29:** map 5's rj_cmeet (the product) compares a cell's map row with the robots' page line, the fault
-       M6S2i fixed on map 6 only. Debugging first, then the fix for every map, the gate and m6check's new references.
+     - FIX29 merged (2d0a806): rj_cmeet tests a cell's page line on every map. Map 5's case was latent: no course met
+       it. m6check's references are main's again.
+     - **Next, FIX30:** main's two map 5 faults (the HB-F1XDJ's 2 px on m5j at 74.1-74.4 s; bomb1c's frame 783 on the
+       Expert's b5x). Then INT15, the gate's new reference: ref_int14 fails rows 15-17 on main since FIX28.
      - Then M6c (the robots' fight, $2A/$2C), the cages' lag, and M6d (the audit, a test build).
    - Map 7 must stay under 492 tiles while the cage's CG_* sits in tc_slot 492-511 (ramlint's ALLOW), or the
      cage's RAM must move.
