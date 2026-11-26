@@ -28,6 +28,7 @@ usage: bomb1c.py --walk <trace.txt> <raw.txt> [-v]
   at the burst's first call) and his energy at the hits. The ground is y >= 480 (map 5's street, where walk1's robots
   walk): any other ground shows as a mismatch.
 usage: bomb1c.py --msx <OUT/TAG_ram.txt> <TRACE/TAG.ram> <ROM base> [--solids <solids.inc>] [--map 6 <maincpu.bin>] [-v]
+  --solids: the ROM's own build's solids.inc (labrom.sh's OUTDIR copy), checked against the ROM's sd_tab (FIX30).
   The port's bombs (BM1b: their own slots, msx/ram.inc DBM_S0-DBM_S3; BM1: eb_tab's; +0 DBM_T, msx/far27.asm's layout) in a tools/gate/tr.tcl trace, read by the
   build's labels: each live slot's next tick against the model seeded from the slot, fed with the MSX's camera (cam_x
   + 256, cam_y), his body (rx, ry, r_state, r_dir) and the street (y >= 480); each new bomb against robot_bomb from the
@@ -323,13 +324,38 @@ def key(b: dict) -> tuple:
 KEYN = ("st", "x", "y", "spd", "f1c", "f1d", "pose", "tmr", "k")
 
 
-def solid_boxes(rom: bytes, inc: str, mapn: int) -> list:
+def sd_entry(rom: bytes, inc: str, mapn: int, base: str | None = None) -> tuple:
+    """(FIX30) Map MAPN's sd_tab entry (bank, address) from the --solids file, checked against the ROM's own sd_tab
+    (FAR19's, through BASE's labels) when the labels hold it. FIX29 gave an M6_ON 1 build's solids.inc (map 5's
+    solids in bank 212) with the M6_ON 0 ROM (bank 205): the crate's box at x 1712 was read from another bank, and
+    the port's burst on it (b5x, frame 783) was called a fault. Another build's file stops the check: exit 2."""
+    vals = [int(ln.split()[1]) for ln in open(inc) if ln.split()[:1] in (["db"], ["dw"])]
+    pairs = list(zip(vals[0::2], vals[1::2]))
+    if base:
+        try:
+            lab, l19 = labels(base), {}
+            for line in open(base + ".far19.labels"):
+                name, _, val = line.partition(":")
+                if val.strip().startswith("equ $"):
+                    l19[name.strip()] = int(val.strip()[5:], 16)
+        except OSError:
+            lab, l19 = {}, {}
+        if "sd_tab" in l19 and "FAR19_BANK" in lab:
+            o = lab["FAR19_BANK"] * 8192 + l19["sd_tab"] - 0xA000
+            own = [(rom[o + 3 * i], rom[o + 3 * i + 1] | rom[o + 3 * i + 2] << 8) for i in range(len(pairs))]
+            if own != pairs:
+                print(f"FAIL bomb1c: {inc} is another build's solids file: map {mapn}'s solids at {pairs[mapn - 2]}, "
+                      f"the ROM's sd_tab says {own[mapn - 2]} (bank, address)")
+                sys.exit(2)
+    return pairs[mapn - 2]
+
+
+def solid_boxes(rom: bytes, inc: str, mapn: int, base: str | None = None) -> list:
     """(BM3h) Map MAPN's solids' ground boxes (tools/mkrom.py solids_blob, found through the build's solids.inc: sd_tab's
     bank and address by map, maps 2-7): (x, y, half w, half h) of each kind 0 solid with a box. ground_probe ($1C32)
     answers $181 inside one (tools/ground.py; the port's gnd_probe gpb_air: 3 and H 82h), so a bomb bursts on a crate
     as on the street; without them the model's street (y >= GROUND_Y) calls that burst a fault."""
-    vals = [int(ln.split()[1]) for ln in open(inc) if ln.split()[:1] in (["db"], ["dw"])]
-    bank, addr = list(zip(vals[0::2], vals[1::2]))[mapn - 2]
+    bank, addr = sd_entry(rom, inc, mapn, base)
     if not bank:
         return []
     off = bank * 8192 + (addr & 0x1FFF)
@@ -337,18 +363,17 @@ def solid_boxes(rom: bytes, inc: str, mapn: int) -> list:
     for i in range(rom[off]):
         t, kind, nxt, gw, gh, x, y, pts = struct.unpack_from("<BBBBBHHH", rom, off + 2 + 11 * i)
         if kind == 0 and (gw or gh):
-            out.append((x, y, gw, gh))
+            out.append((x, y, gw, gh, i))
     return out
 
 
-def solid_bars(rom: bytes, inc: str, mapn: int) -> list:
+def solid_bars(rom: bytes, inc: str, mapn: int, base: str | None = None) -> list:
     """(M6S2g) Map MAPN's dropping bars (type $11, solids of kind 2 in tools/mkrom.py's blob): (index, x, y) each.
     ground_probe ($1C32) takes, for a 0 cell of a block that is not 0, the moving solids' boxes and then ground_objects
     ($2070: REA): each live object whose type has a box in ground_obj_boxes, by its frame +$12, both ends in. The bar's
     ($20FC) in frame k: (0, -56 + 8k, 8, 8k), so x - 8 <= x' <= x + 8 and y - 56 <= y' <= y - 56 + 16k. The port's
     gnd_probe (msx/ramx.asm sdi_f) takes it by the bar's state (H_BLK + SDO_ST + its index)."""
-    vals = [int(ln.split()[1]) for ln in open(inc) if ln.split()[:1] in (["db"], ["dw"])]
-    bank, addr = list(zip(vals[0::2], vals[1::2]))[mapn - 2]
+    bank, addr = sd_entry(rom, inc, mapn, base)
     if not bank:
         return []
     off = bank * 8192 + (addr & 0x1FFF)
@@ -402,7 +427,7 @@ def msx_main(argv: list[str]) -> int:
         return s[0] != T if own else s[0] == 0
     off = {k: lab[k] - lab["en_on"] for k in lab if k.startswith("en_") and 0 <= lab[k] - lab["en_on"] < 41}
     nrb = lab["RB_TK"] - lab["RB_ON"]
-    bars = (solid_bars(open(base + ".rom", "rb").read(), argv[argv.index("--solids") + 1], mapn)
+    bars = (solid_bars(open(base + ".rom", "rb").read(), argv[argv.index("--solids") + 1], mapn, base)
             if gnd0 is not None and "--solids" in argv else [])
     ticks = []
     for i, fr in enumerate(frames):
@@ -424,6 +449,10 @@ def msx_main(argv: list[str]) -> int:
                                   bombs=rd(b0 + off["en_burst"]))
         if bars:                                    # (M6S2g) the bars' frames (their states)
             g["bar"] = {i: rd(lab["H_BLK"] + lab["SDO_ST"] + i) for i, _, _ in bars}
+        try:                                        # (FIX30) the solids' states, for live() (None: not traced)
+            g["sd"] = bytes(rd(lab["H_BLK"] + lab["SDO_ST"] + i) for i in range(16))
+        except KeyError:
+            g["sd"] = None
         ticks.append(g)
     tot = dict(ticks=0, exact=0, held=0, spawns=0, spawn_ok=0, gone=0, ground=0, hit=0, n25=0, s25=0, s14=0, cam0=0,
                his0=0, full=0, drop=0, cleared=0)
@@ -435,7 +464,12 @@ def msx_main(argv: list[str]) -> int:
         a, b = g0["sq"][0] & 7, g1["sq"][0] & 7
         return [g1["sq"][1][(a + j) & 7] for j in range((b - a) & 7)]
 
-    boxes = solid_boxes(open(base + ".rom", "rb").read(), argv[argv.index("--solids") + 1], mapn) if "--solids" in argv else []
+    def live(i: int, g0: dict, g1: dict) -> bool:
+        """(FIX30) ground_probe ($1C32, REA) takes a solid's box only while its entry's +0 has bit 7 (live); the port's
+        sd_in while its state (H_BLK + SDO_ST + its index) is not 0: a crate gone is no ground (either tick's state)."""
+        return any(gg["sd"] is None or gg["sd"][i] for gg in (g0, g1))
+
+    boxes = solid_boxes(open(base + ".rom", "rb").read(), argv[argv.index("--solids") + 1], mapn, base) if "--solids" in argv else []
 
     def step(b, g0, g1):
         best = None
@@ -448,7 +482,8 @@ def msx_main(argv: list[str]) -> int:
                     m2 = dict(b)
                     ev2 = tick(m2, cg["cam"][0], cg["cam"][1], hg["his"], True)
                     px, py = s16(m2["x"] >> 16), s16(m2["y"] >> 16) + 24
-                    if "ground" in ev2 and any(abs(px - x) <= w and abs(py - y) <= h for x, y, w, h in boxes):
+                    if "ground" in ev2 and any(abs(px - x) <= w and abs(py - y) <= h and live(i, g0, g1)
+                                               for x, y, w, h, i in boxes):
                         m2["_solid"] = (px, py)
                         yield m2, ev2, ci, hi
                 if bars and "ground" not in ev:     # (M6S2g) ground_objects: a bar's box by its frame (either tick's)
