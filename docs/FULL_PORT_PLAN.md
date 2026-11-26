@@ -9457,3 +9457,28 @@ Hard of 2026-11-14.
   - round 9 (the user's mapa 9, our map 7: F12a-d);
   - m6check's adaptation to a main with map 6 (before it is used again);
   - map 4's magnets.
+
+### F12a: mapa 9 (round 9, our map 7) into the ROM behind M7_ON; m7check; merged dormant (2026-11-26, merge 1591109)
+- **m7check (V):** m6check adapted to a main with map 6 and to map 7's flag M7_ON, with references in build/m7ref. On
+  main it passes 31 of 31, and a negative control fails exactly its 2 doctored rows.
+- **Map 7 in the ROM behind M7_ON (V):**
+  - stage 7 in palette (a) with its solids: 212 tiles, under the cage's 492;
+  - spawn7;
+  - st_tab: tune 7, 5:00;
+  - the 7 lifts, with the checkpointed long lift;
+  - map 6's cage;
+  - $1C on map 6's paths;
+  - the lift code moved into FAR29, since FAR2 was 96 B over;
+  - banks: 244 of 256 with M7_ON 1.
+- **The product is unchanged (V):** M7_ON 0 is main's ROM byte for byte. make rom and make test pass.
+- **Not right (V):**
+  - m7check fails 2 rows: map 7's two cheat-chain pictures at lift 2's column, and x_n5's same logic (the fighters'
+    scratch words; I: the lifts' stubs add about 250 T a tick on every map);
+  - map 7's fixed fighters ($1F 35, $17 1, $18 9) are left out, because its 96 rows overlap FF_RAM.
+- **Not run:** the climb beside MAME, the dense dumps on three machines, sprlines, the dome robots' pace at cap 1 and
+  cap 2.
+- **Spend:** about 4 W (98 calls, I).
+- **Next:**
+  - F12a2: the cage's column (verify the verifier), the stubs' cost off maps 1-5, FF_RAM's new home and map 7's
+    fighters;
+  - then F12a3: the climb's checks and the cap's numbers for the user.
