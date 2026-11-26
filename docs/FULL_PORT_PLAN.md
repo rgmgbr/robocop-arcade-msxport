@@ -9412,3 +9412,26 @@ Hard of 2026-11-14.
   - the audit against the arcade: the robots' reading order, the energies on Normal, the dossier's tables;
   - mapa 8 switched on in the product, with the gate's new reference and m6check's;
   - then TB134, the test ROM with mapa 8.
+
+### M6d: mapa 8 audited against the arcade and switched on in the product (2026-11-26, merge de2b7cc)
+- **The audit (V unless marked):**
+  - the arcade's robots run after RoboCop in a tick (REA), as the port's do; boss6sim is exact on the three machines;
+  - the energies 50 and 30 are Normal's;
+  - the dossier's tables match the port: the spawn list (82 records), the lifts' stops and calls, the boss point, the
+    points and the award. The dome robots at cap 1 are the user's difference. The lifts' 2 px a tick when ridden is I
+    (M6a's reading).
+- **The switch-on (V):**
+  - M6_ON 1 by default, so round 8 follows round 7 and the ending follows round 8;
+  - the fourth key's test code moved into FAR19: the fullest build has 62 B free;
+  - the ROM uses 239 banks of 256.
+- **The checks (V):**
+  - make rom and make test;
+  - the gate: every picture exact; rows 15-17 against ref_int15 move with the courses. ref_int16 is made on this head
+    and passes 22 of 22;
+  - the cheat chain into the ending on the Expert, the HB-F1XDJ and the turbo R: 0 faults;
+  - fresh boots on the gate's a1 (map 1 61/61).
+- **Left (V):** m6check was built for a main without map 6. After `ref`, 4 of its rows FAIL by design. It must be adapted
+  before the next map 6 or map 7 step uses it. build/m6ref now holds the switched-on main's ROMs (prod 1e7cf9f1, a1
+  a853d3e4, a1c 5b7b8155); the old ones are in build/m6d/m6ref_main_before.
+- **Spend:** about 4 W (97 calls, I).
+- **Next, TB134:** test134, the first test ROM with mapa 8 (the user waited for it whole).

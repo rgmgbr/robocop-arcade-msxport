@@ -202,8 +202,10 @@ for one meter reading a day to recalibrate.
      - M6c5-M6d1 merged dormant (b57e799): round 8's fight whole to the ending, exact on the Expert, the HB-F1XDJ and
        the turbo R with lift 2's ride; boss6sim exact with the port's hits; sprlines PASS. The cages' lag on the climb
        (mean about 2.6 lines, at most 11) is parked for the speed stage.
-     - **Next, M6d:** the audit against the arcade, mapa 8 switched on in the product, the gate's new reference. Then
-       TB134, the test ROM with mapa 8 (the user waits for it whole, 2026-11-26).
+     - **M6d merged (de2b7cc): mapa 8 is ON in the product** (M6_ON 1): round 8 follows round 7, and the ending follows
+       round 8. The audit matched the arcade; the gate's reference is ref_int16. m6check must be adapted to a main with
+       map 6 before it is used again.
+     - **Next, TB134:** test134, the first test ROM with mapa 8. Then round 9 (map 7: F12a-d).
    - Map 7 must stay under 492 tiles while the cage's CG_* sits in tc_slot 492-511 (ramlint's ALLOW), or the
      cage's RAM must move.
 4. **LOOK1:** the side shot is done (variant A, SHOT2). The thugs: THUG1 made the converter and previews at 100 % (branch
