@@ -393,16 +393,13 @@ sbd1:
         djnz sbd1
         ret
         if M6_ON
-sb_sus6:                        ; (M6c2c, msx/boss6.asm b6_susp) map 6's fight on the V9958 with B6_SUS: a dome robot whose
+sb_sus6:                        ; (M6c2c, msx/boss6.asm b6_susp; M6c3: both VDPs) map 6's fight with B6_SUS: a dome robot whose
         ld a,(st_map)           ; box lies wholly outside the rows the ring holds (dr0-dr1) is wanted as none, and drawn
         cp 6                    ; as none while no list waits or runs: no job, so no window is loaded (page 3 holds the
         ret nz                  ; two robots' pictures). It is drawn again once B6_SUS is 0 (from lift 2's grab)
         ld a,(ED_PH)
         cp 2
         ret nz
-        ld a,(is9958)
-        or a
-        ret z
         ld a,(B6_SUS)
         or a
         ret z

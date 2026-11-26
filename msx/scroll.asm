@@ -339,6 +339,18 @@ camv_dec_w:
         call mapa
         jp camv_dec
 camv_rdy_w:
+        if M6_ON                ; (M6c3) round 8's fight on the V9938: a page built held from the flip while a robot's
+        ld a,(st_bbank)         ;   picture meets its new column (msx/boss6.asm x_b6_rv)
+        cp FAR20_BANK
+        jr nz,cvw0
+        ld a,(ED_PH)
+        cp 2
+        jr nz,cvw0
+        ld a,FAR20_BANK
+        ld hl,b6_rv
+        call fx_far
+cvw0:
+        endif
         ld a,FAR2_BANK
         call mapa
         jp camv_rdy
