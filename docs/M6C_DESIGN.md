@@ -480,3 +480,26 @@ Report: build/archive/m2/f11/m6c3.md. V = measured or read in the code; I = infe
   Its cost: the feeds meet the blank every 60-80 ms, so most V9958 poses are superseded (a regression).
 - **Open:** checkframe has no V9938 model of the two robots; the bands should be issued from the VBL (cmd_kick); the
   HB-F1XDJ's ride has 11 inexact dumps.
+
+## 12. M6c3b: the V9938's model, the bands issued at the VBL (2026-11-26)
+
+V = measured or read in the code; I = inferred. Report: build/archive/m2/f11/m6c3b.md.
+- **checkframe's V9938 model (V):** each piece goes onto the page shown at x - 256 - d_base, cut to [d_base, d_base + 256).
+  Proved on Expert stills: prove.py, which now reads the V9938's page, found 480 of 545 stills exact. The other 64 are the
+  cage in front of $2C, which prove.py does not model, and 1 is a checkframe miss. With the next pose, prove.py fails 506
+  and checkframe fails all 33 stills that show a robot with no job under way.
+- **The bands (V):** m6c_arm keeps a band onto lines shown as cmd_kick's redo (last_cmd, cmd_redo, cmd_bh = NY) with the
+  queue shut (cmd_gate). Nothing is issued over it, and the VBL issues it with the beam below the play field. A band ends
+  before the beam reaches its first line L (1,100 us + 64 L; 3.25 us a pixel + 40 us a line).
+  - An issue from the VBL's routine (the first build) raced callers between vdp_busy's idle test and their issue. Bands were
+    lost: the Expert's stale bands and the HB-F1XDJ's ride misses.
+- **Measured (V):**
+  - torn 0 of 8,576 / 13,867 / 17,457 bands;
+  - checkframe: Expert 847 of 852, HB-F1XDJ 554 of 554 with the ride, turbo R 410 of 410;
+  - write watch: 0 foreign;
+  - pace 8.62 / 8.70 / 20.65 ticks a second;
+  - m6check's lanes PASS, and the product is unchanged.
+- **Open:**
+  - the V9958's lateness, at one band a frame: HB-F1XDJ $2C 92 skipped, turbo R 80 and 115. A second issue point (the
+    split's interrupt) or banding only the columns shown are next (I);
+  - the Expert's dump 668 and the ride's 736-739 at the cage.

@@ -30,7 +30,7 @@ proc f_start {} {
         set ::c3_bf [open [file join $::c1_out ${::m6_tag}_beam.txt] w]
         set ::c3_ids [list [debug probe set_bp VDP.IRQvertical {[debug probe read VDP.IRQvertical] == 1} {puts $::c3_bf "V [format %.7f [machine_info time]]"}] \
                            [debug probe set_bp VDP.IRQhorizontal {[debug probe read VDP.IRQhorizontal] == 1} {puts $::c3_bf "H [format %.7f [machine_info time]]"}]]
-        set ::c3_bb [debug set_bp $::c3_bnd "\[debug read memory $::rg_label(sh_a)\] == $::c3_far20" c3_band]
+        if {[info exists ::c3_cond]} { set ::c3_bb [debug set_bp $::c3_bnd $::c3_cond c3_band] } elseif {$::c3_far20 >= 0} { set ::c3_bb [debug set_bp $::c3_bnd "\[debug read memory $::rg_label(sh_a)\] == $::c3_far20" c3_band] } else { set ::c3_bb [debug set_bp $::c3_bnd {} c3_band] }
     }
     f_start0
 }
