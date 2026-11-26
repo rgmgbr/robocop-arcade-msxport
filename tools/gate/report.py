@@ -88,17 +88,22 @@ WINDOWS_TAG = {"g_m1": moved(0, (20, 40), (40, 60))}
 P1_AT = ["%.1f" % (t + 184 * VBL) for t in (20.5, 21.5, 22.5, 24)]     # the light's dumps (probes.tcl p1_run)
 RUN_FROM = 8.0                      # s: the ticks and pictures are logged from here (gate.tcl gt_ticks_on)
 STANDARD = ("gate", "cheat", "front")   # the lists every gate is made of (README section 1)
-CHEAT_MAP = {"_m1": 1, "_m2": 2, "_m4": 4, "_m5": 5, "_m6": 6, "_m1b": 1}   # the cheat chain's dumps (cheat.tcl; _m4: F7a; _m6: M6a2)
+CHEAT_MAP = {"_m1": 1, "_m2": 2, "_m4": 4, "_m5": 5, "_m6": 6, "_m7": 7, "_m1b": 1}   # the cheat chain's dumps (cheat.tcl; _m4: F7a; _m6: M6a2)
 
 
 def cheat_map(lab) -> dict:
     """CHEAT_MAP for a cheat build (FIX28): `_m6` only when map 6 is in it, its labels' M6_ON not 0. A build whose
     labels lack M6_ON (before M6a5b) keeps it; an M6_ON 0 build's chain never reaches map 6 (INT14's row 19)."""
+    try:                                        # (F12a) `_m7` only when map 7 is in it: its map blob's M7_BANK
+        lab("M7_BANK")
+        on7 = True
+    except GateError:
+        on7 = False
     try:
         on = lab("M6_ON")
     except GateError:
-        return dict(CHEAT_MAP)
-    return {k: v for k, v in CHEAT_MAP.items() if k != "_m6" or on}
+        return {k: v for k, v in CHEAT_MAP.items() if k != "_m7" or on7}
+    return {k: v for k, v in CHEAT_MAP.items() if (k != "_m6" or on) and (k != "_m7" or on7)}
 NOT_RUN = "NOT RUN"
 END_LINE = re.compile(r"^END (\S+): (\d+) jobs, the queue finished")
 RES_TAIL = re.compile(r" rom=([0-9a-f]{64}) machine=(\S+) list=(\S+)$")

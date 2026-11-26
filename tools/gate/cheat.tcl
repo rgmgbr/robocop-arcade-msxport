@@ -15,6 +15,7 @@
 #      after it came;
 #   4  map 5 in play (round 7): a walk for 5 s, a dump at +3 s, F5 tapped at +7 s;
 #   4.7 (M6a2) map 6 in play (round 8): a walk for 5 s, a dump at +3 s, F5 tapped at +7 s (the last map: the title);
+#   4.9 (F12a) map 7 in play (round 9), in a build with map 7 (M7_ON=1: its map blob's label M7_BANK): the same
 #      (M6a5) only in a build with map 6 (M6_ON=1, known by its blob B6C's label B6C_BANK): without it the
 #      chain goes from map 5 to the title, as before M6a2;
 #   5  the title for 4 s: the attack key (a new game). (INT2) The title is st_map 0 held for 4 s with front_mode not 4:
@@ -128,6 +129,13 @@ proc ch_poll {} {
                 ch_note "map 6 in play"; set ::ch_step 4.8
                 ch_walk 5.0
                 gt_dump_shown 3.0 ${::gt_tag}_m6
+                ch_f5 7.0 7.15
+                after time 7.1 {if {[info exists ::rg_label(M7_BANK)]} {set ::ch_step 4.9} else {set ::ch_step 5; set ::ch_t0 -1}}
+            } }
+        4.9 { if {[ch_inplay 7]} {
+                ch_note "map 7 in play"; set ::ch_step 4.95
+                ch_walk 5.0
+                gt_dump_shown 3.0 ${::gt_tag}_m7
                 ch_f5 7.0 7.15
                 after time 7.1 {set ::ch_step 5; set ::ch_t0 -1}
             } }
