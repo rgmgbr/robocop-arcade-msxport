@@ -2354,6 +2354,85 @@ rbl6e:
         ret z
         ld iy,(DL+16)
         ret
+        if M6_ON
+; --- (M6c4: msx/boss6.asm b6_susp, through fx_far; no list waiting or under way) map 6: RB5's slabs whose homes lie at
+; page 3's line 864 or below loaded again, x_rb_load's way (the others' bytes passed over). In the fight $2C's gun's
+; home (page 3's x 168 of line 864 on: msx/boss6.asm B6H_GX) overwrites the slabs at x 176 (the dome robots' poses
+; 5-7) while no dome robot is drawn: the Expert's ride misses (M6c3d 2). DL + 8 to DL + 19: rbl6's scratch
+x_rb_rl6:
+        ld hl,rb_sl6
+        ld (DL+18),hl
+        ld a,(sh_8)
+        push af
+        ld a,RB5_BANK
+        call map8
+        ld iy,08000h+6
+        ld hl,08000h+RB5_DATA
+        ld b,RB5_SLABS
+rrl1:
+        push bc
+        call rbl6
+        ld e,(iy+1)
+        ld d,(iy+2)
+        push hl
+        ld hl,-864
+        add hl,de
+        pop hl
+        jr c,rrl3
+        ld a,(iy+3)             ; (passed over: its bytes, its width / 2 a line)
+        srl a
+        ld e,a
+        ld d,0
+        ld b,(iy+4)
+rrl2:
+        add hl,de
+        djnz rrl2
+        jr rrl5
+rrl3:
+        ld b,(iy+4)
+rrl4:
+        push bc
+        push de
+        push hl
+        ld a,e                  ; A = A16-A14, HL = A13-A0 (x_rb_load's)
+        rla
+        ld a,d
+        rla
+        and 7
+        push af
+        ld a,e
+        and 127
+        srl a
+        ld h,a
+        ld a,e
+        rrca
+        and 128
+        ld l,a
+        ld a,(iy+0)
+        srl a
+        or l
+        ld l,a
+        pop af
+        call vram_ati
+        pop hl
+        ld a,(iy+3)
+        srl a
+        ld b,a
+        ld c,VDP_DATA
+        call outi_b
+        pop de
+        inc de
+        pop bc
+        djnz rrl4
+rrl5:
+        call rbl6e
+        ld bc,8
+        add iy,bc
+        pop bc
+        djnz rrl1
+        pop af
+        jp map8
+        endif
 sbr6:                           ; (sb_region) map 6: the union SBU as the region at RG6 (sbr3's way)
         ld a,FAR27_BANK         ; (M6S2h) the bombs' bursts drawn too (and wanted while the list runs): the other VDP
         ld hl,bu_reg27          ; objects wait for them as for the robots (msx/far27.asm bu_reg)
