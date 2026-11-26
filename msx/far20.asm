@@ -15,6 +15,7 @@ j_b6_init:   jp x_b6_init        ; boss6_spawn: both robots
 j_b6_tick:   jp x_b6_tick        ; their tick (A = those still there)
 j_b6_bar:    jp x_b6_bar         ; boss_pair_bar: A = the energy the ENEMY bar shows
 j_b6_rv:     jp x_b6_rv          ; (M6c3) the V9938's flip held for a reveal (msx/scroll.asm camv_rdy_w)
+j_b6_sk:     jp x_b6_sk          ; (M6c3c) the split's hook on the V9958 (msx/isr.asm b6_spg, interrupts off)
         include "boss6_cells.inc" ; (tools/msxboss6.py: the cells' and strips' tables)
         include "boss6.asm"
         if $ > 0B800h
