@@ -161,12 +161,13 @@ for one meter reading a day to recalibrate.
      - FIX24-FIX24c: his shot's VDP box can show empty for a frame when another command writes over it
        (engine-wide, rare). The exact fix costs 12-13 % of map 1's pace on the Expert, so it is **deferred to the
        speed stage** (bundle build/archive/m2/f11/fix24b.bundle). ramlint's three old items are closed.
-     - Map 6's dome robots are merged (938cec7), at the user's cap 1. The VDP arbiter's first parts are in (M6S1-M6S2e).
-       At cap 1, checkframe is 647/620/649 of 650. **M6S2f** (running): the lost VRAM writes in OUTI runs while a command
-       runs (a real-hardware fault), the last two classes, bomb1c.
-     - M6b2: the dome robots ($1C) on map 6, with the VDP measured first.
-     - Then the cages' redesign, with a measured design step first. Then M6c (the robots' fight) and M6d (the
-       audit, a test build).
+     - Map 6's dome robots are merged (938cec7), at the user's cap 1, with the VDP arbiter (M6S1-M6S2i). **Since
+       M6S2i (merge ae41fc2), map 6 at cap 1 is exact on the Expert, the HB-F1XDJ and the turbo R:** checkframe
+       650/650 each, sprlines PASS, bomb1c 0 faults, m6check PASS. The pace, 8.8/9.7/21.3 ticks/s, is the speed
+       stage's. (M6S2e's "lost VRAM writes" were a probe's artifact: M6S2f.)
+     - **Next, FIX29:** map 5's rj_cmeet (the product) compares a cell's map row with the robots' page line, the fault
+       M6S2i fixed on map 6 only. Debugging first, then the fix for every map, the gate and m6check's new references.
+     - Then M6c (the robots' fight, $2A/$2C), the cages' lag, and M6d (the audit, a test build).
    - Map 7 must stay under 492 tiles while the cage's CG_* sits in tc_slot 492-511 (ramlint's ALLOW), or the
      cage's RAM must move.
 4. **LOOK1:** the side shot is done (variant A, SHOT2). The thugs: THUG1 made the converter and previews at 100 % (branch
