@@ -124,6 +124,7 @@ b6v_on:
         ld (mus_q),a
         call b6_hold
         call b6_init6
+        call b6_isrp            ; (M6c3c) the split's hook on the V9958
         call x_b6_init
         call x_b6_bar           ; (hud_enemy_init: the bar, its cell the energy >> 3)
         ld (b_hp),a
@@ -679,6 +680,14 @@ b6_glo:    equ B6P+10
 b6_ghi:    equ B6P+12
 B6P_END:   equ B6P+14           ; (b6_ghi's end: B6_KQ follows, msx/ram.inc)
 b6_kw:     equ B6P+15           ; (M6c3b) 1: k6_band's band is onto lines shown, armed for the VBL (m6c_arm)
+B6_W0:     equ B6P+16           ; (M6c3c) words: the world x where the view starts less B6_OVM, and where it ends plus it
+B6_W1:     equ B6P+18
+B6_OVM:    equ 24               ; (M6c3c) px: the camera's move allowed during an out-of-view copy
+B6_KS:     equ 2000             ; (M6c3c) us from the split's issue (msx/isr.asm b6_spg) to the beam at display line 0: the probe saw the issue at lines 206-228 (2,100 us at 228)
+B6_PX:     equ 3                ; (M6c3c) 3: 3.125 us a pixel in a band's cost (2: 3.25, M6c3b's)
+        if B6_SVC != B6P+20
+        error "msx/boss6.asm: B6_SVC (msx/ram.inc) is not B6P + 20"
+        endif
 B6_KT:     equ 1100             ; (M6c3b) us from the VBL's issue (cmd_kick) to the beam at display line 0: the probe saw the issue
                                 ;   23-28 lines after the VBL's interrupt (the routine's work before it), 50 before line 0
         if B6_KQ != B6P+14
@@ -1691,38 +1700,46 @@ k6j9:
         xor a
         ld (b6_cp),a
         ld (b6_by),a
+        ld hl,(cam_x)           ; (M6c3c) the view's world x less B6_OVM: the V9958's columns before it (and from B6_W1 on)
+        ld de,256-B6_OVM        ;   are out of view, copied at once (k6_tgt's targets 0-1); B6_OVM covers the camera's
+        add hl,de               ;   moves during those copies. Even: HMMM moves bytes (an odd split left 1-px parts,
+        res 0,l                 ;   whose NX 0 bytes copied 512 dots: the first lab build)
+        ld (B6_W0),hl
+        ld de,256+2*B6_OVM
+        add hl,de
+        ld (B6_W1),hl
 b6f_cp:                         ; 3: (M6c3) the scratch onto the pages: each target's part of the union (k6_tgt, k6_cut) in
         xor a                   ;   bands (k6_band), a command a call; none left: the end next. (M6c3b) Called with the
         ld (B6_KQ),a            ;   VDP idle: an armed band was issued and is done
+        ld a,(is9958)           ; (M6c3c: the V9958 four targets, the V9938 two)
+        or a
         ld a,(b6_cp)
+        jr z,m6c_t2
+        cp 4
+        jp nc,m6c_end
+        jr m6c_t4
+m6c_t2:
         cp 2
         jr nc,m6c_end
+m6c_t4:
         call k6_tgt
         jr nc,m6c_nx
         call k6_cut
         jr nc,m6c_nx
         call k6_band
         ret nc
-        ld hl,b6_by
-        ld a,(B6M+10)
-        add a,(hl)
-        ld (hl),a
-        ld hl,b6_uh
-        cp (hl)
-        jr c,m6c_go
-        ld hl,b6_cp
-        inc (hl)
-        xor a
-        ld (b6_by),a
-m6c_go:
         ld a,(b6_ggt)
         or a
+        jr z,m6c_now
+        ld a,(b6_kw)            ; (M6c3b) a band onto a page shown with lines shown: armed (m6c_arm); its lines not shown,
+        or a                    ;   or a target out of view (M6c3c): at once
+        jr nz,m6c_go
+m6c_now:
+        call m6c_adv
         ld a,0D0h               ; HMMM
-        jr z,b6_go
-        ld a,(b6_kw)            ; (M6c3b) a band onto a page shown with lines shown: armed for the VBL's cmd_kick; its
-        or a                    ;   lines not shown: at once
+        jr b6_go
+m6c_go:
         ld a,0D0h
-        jr z,b6_go
 m6c_arm:                        ; (M6c3b) the band kept as the command to issue again (last_cmd, cmd_redo) with the queue
         call b6_pre             ;   shut (cmd_gate: vdp_busy busy for every caller, so none issues meanwhile); the VBL
         ld a,(pv_due)           ;   opens it and its cmd_kick issues the band, the beam below every line of the play
@@ -1733,11 +1750,36 @@ m6c_arm:                        ; (M6c3b) the band kept as the command to issue 
         ldir
         ld a,(B6M+10)
         ld (cmd_bh),a
-        ld a,1
+        ld a,(b6_kw)            ; (M6c3c) b6_kw 2: sized for the split's issue (msx/isr.asm b6_sk), which must still be to
+        dec a                   ;   come this frame (B6_SVC, the split's vbl_count, not this frame's); else it came
+        ld hl,B6_SVC            ;   meanwhile, and the band is sized again at the next call (nothing issued: last_cmd is
+        ld b,1                  ;   the queue's only when cmd_redo is set)
         di
+        jr z,m6c_ok
+        ld a,(vbl_count)
+        dec a
+        cp (hl)
+        jr nz,m6c_late
+m6c_ok:
+        ld a,b
         ld (cmd_redo),a
         ld (cmd_gate),a
         ld (B6_KQ),a
+        ei
+m6c_adv:                        ; (M6c3c) the next band's place: past this one; the union done, the next target
+        ld hl,b6_by
+        ld a,(B6M+10)
+        add a,(hl)
+        ld (hl),a
+        ld hl,b6_uh
+        cp (hl)
+        ret c
+        ld hl,b6_cp
+        inc (hl)
+        xor a
+        ld (b6_by),a
+        ret
+m6c_late:
         ei
         ret
 m6c_nx:
@@ -1745,7 +1787,7 @@ m6c_nx:
         inc (hl)
         xor a
         ld (b6_by),a
-        jr b6f_cp
+        jp b6f_cp
 m6c_end:
         ld a,4                  ; (the end next, the VDP idle again)
         ld (ex_job),a
@@ -1753,6 +1795,77 @@ m6c_end:
 b6_go:                          ; A = the command: B6M's SX, DX, NX, NY (bytes) and SY, DY (words) set: issued
         call b6_pre
         jp vdp_cmd_go
+x_b6_sk:                        ; (M6c3c; the split's routine after its writes and refill, interrupts off: msx/isr.asm
+        ld a,(st_bbank)         ;   b6_spg) map 6's fight on the V9958: the split's vbl_count kept (B6_SVC: k6_band sizes a
+        cp FAR20_BANK           ;   band armed before the split for this issue, m6c_arm), then a band armed (B6_KQ 1, the
+        jr nz,b6k_0             ;   queue shut, the VDP idle) issued now, the beam past the play field's last line. The
+        ld a,(ED_PH)            ;   VBL's cmd_kick issues one armed after the split, as before. A 1: issued (A, F, BC, HL
+        cp 2                    ;   lost)
+        jr nz,b6k_0
+        ld a,(is9958)
+        or a
+        ret z
+        ld a,(vbl_count)
+        ld (B6_SVC),a
+        ld a,(B6_KQ)
+        dec a
+        jr nz,b6k_0
+        ld a,(cmd_redo)
+        or a
+        ret z
+        xor a
+        ld (cmd_redo),a
+        ld (cmd_gate),a
+        ld a,2
+        ld (B6_KQ),a            ; (2: issued here)
+        ld a,32
+        out (VDP_CTRL),a
+        ld a,080h+17
+        out (VDP_CTRL),a
+        ld hl,last_cmd
+        ld bc,0F00h+VDP_IND
+        otir
+        ld a,1
+        ret
+b6k_0:
+        xor a
+        ret
+b6_isrp:                        ; (M6c3c) the V9958: the split's refill call in the RAM routine (the Z80's at ISR_RAM, the
+        ld a,(is9958)           ;   R800's at ISR8_AT: its first call of pcm_split_go) pointed at msx/isr.asm b6_spg,
+        or a                    ;   which then runs b6_sk. Never undone: b6_sk does nothing off map 6's fight. Its
+        ret z                   ;   liveness is B6_SVC (k6_band): a routine copied again loses only the split's issue
+        ld hl,ISR_RAM
+        ld a,(cpu_r8)
+        or a
+        jr z,b6ip0
+        ld hl,ISR8_AT
+b6ip0:
+        ld b,0
+b6ip1:
+        ld a,(hl)
+        inc hl
+        cp 0CDh
+        jr nz,b6ip2
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        dec hl
+        push hl
+        ld hl,pcm_split_go
+        or a
+        sbc hl,de
+        pop hl
+        jr nz,b6ip2
+        ld de,b6_spg
+        di
+        ld (hl),e
+        inc hl
+        ld (hl),d
+        ei
+        ret
+b6ip2:
+        djnz b6ip1
+        ret
 b6_pre:                         ; (M6c3b) A = the command into B6M, the high bytes 0; HL = B6M
         ld (B6M+14),a
         xor a
@@ -1778,12 +1891,45 @@ k6_tgt:                         ; A = the target: CY with its world x range [b6_
         ld a,(is9958)
         or a
         jr z,m6g38
-        ld a,b
+        ld a,b                  ; (M6c3c) 0: page 0's columns before the view, 1: page 1's past it (B6_W0, B6_W1), at
+        and 1                   ;   once; 2-3: the pages' columns in view, in bands
         ld (b6_gpg),a
         inc a
         ld h,a
         ld l,0
+        ld (b6_gor),hl
+        ld a,b
+        cp 2
+        jr nc,m6g_in
+        or a
+        jr nz,m6g_o1
+        ld (b6_glo),hl
+        ld hl,(B6_W0)
+        jr m6g_o2
+m6g_o1:
+        ld hl,(B6_W1)
+        ld (b6_glo),hl
+        ld hl,768
+m6g_o2:
+        xor a
+m6g_lh:
+        ld (b6_ghi),hl
+        ld (b6_ggt),a
+        scf
+        ret
+m6g_in:
+        jr nz,m6g_i3
+        ld hl,(B6_W0)
+        ld (b6_glo),hl
+        ld hl,512
         ld a,1
+        jr m6g_lh
+m6g_i3:
+        ld (b6_glo),hl
+        ld hl,(B6_W1)
+        ld a,1
+        jr m6g_lh
+m6g_one:                        ; (the V9938's whole page: A = the band rule, HL = the origin)
 m6g_set:                        ; HL = the origin's world x and the range's first, A = the band rule
         ld (b6_ggt),a
         ld (b6_gor),hl
@@ -1901,7 +2047,12 @@ k6_band:                        ; the band from b6_by: CY with B6M's SY, DY, NY.
         jr nc,m6b1
         ld c,a
 m6b1:
+        ld a,(is9958)           ; (M6c3c) at most 48 lines on the V9958 (its split stops no command), 32 on the V9938
+        or a
         ld a,32
+        jr z,m6b1a
+        ld a,48
+m6b1a:
         cp c
         jr nc,m6b2
         ld c,a
@@ -1929,8 +2080,8 @@ m6b_s0:
         ld d,a
         ld a,c
         ld (b6_bh),a
-        ld a,(B6M+8)            ; (a line's cost: 3 NX + NX / 4 + 40 us; M6c3b's probe, the bands issued at the VBL:
-        ld c,a                  ;   5.7 us a byte, 5.9 at the 90th percentile, on the Expert and the HB-F1XDJ)
+        ld a,(B6M+8)            ; (a line's cost: 3 NX + NX / 8 + 40 us; M6c3c's probe: B6_PX below)
+        ld c,a
         ld b,0
         ld h,b
         ld l,c
@@ -1938,6 +2089,9 @@ m6b_s0:
         add hl,bc
         srl c
         srl c
+        if B6_PX == 3
+        srl c
+        endif
         add hl,bc
         ld c,40
         add hl,bc
@@ -1950,8 +2104,24 @@ m6b_s0:
         add hl,hl
         add hl,hl
         add hl,hl
-        ld bc,B6_KT             ; (the time from the VBL's issue to the beam at L)
+        ld e,1                  ; (b6_kw 1: the VBL's issue, B6_KT before the beam at L)
+        ld bc,B6_KT
+        ld a,(is9958)
+        or a
+        jr z,m6b_kt
+        ld a,(vbl_count)        ; (M6c3c, the V9958: the split seen last frame, not yet this frame (B6_SVC = vbl_count - 1,
+        dec a                   ;   so a lost hook never counts): b6_kw 2, its issue (msx/isr.asm b6_sk) B6_KS before
+        push hl                 ;   the beam at L)
+        ld hl,B6_SVC
+        cp (hl)
+        pop hl
+        jr nz,m6b_kt
+        inc e
+        ld bc,B6_KS
+m6b_kt:
         add hl,bc
+        ld a,e
+        ld (b6_kw),a
         pop de
         ld b,0
 m6b_hl:
@@ -1969,8 +2139,6 @@ m6b_h1:
         inc a
 m6b_h2:
         ld c,a
-        ld a,1
-        ld (b6_kw),a
 m6b_set:                        ; C = its lines
         ld a,c
         ld (B6M+10),a           ; NY
