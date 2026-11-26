@@ -38,6 +38,7 @@ j_sb_new17:  jp x_sb_new        ; (msx/far6.asm x_ty_queue: queue 3) a slab's re
 j_sb_tick17: jp x_sb_tick       ; (bk_tick_d, map 3) the slabs' ticks, then their job, if any
 j_sb_step17: jp x_sb_step       ; (lv_step, ed_job SB_JOB) the job's next command
 j_o13_17:   jp x_o13           ; (F8b5; msx/far6.asm o13_tick) a clamp's tick, in its block
+j_sb_job17:  jp sb_job          ; (FIX32: msx/pvdp.asm pcl_sb, the V9938's new column built) a job's choice
 
         include "slabpic.inc"
         include "clamppic.inc"  ; (F8b5) the clamps' pictures as pieces (tools/msxclamp.py)
@@ -1007,6 +1008,16 @@ sb_hc:                          ; B = the first map column the page holds, C = i
         ld b,a
         add a,15
         ld c,a
+        ld a,(b_state)          ; (FIX32) and the page being built's new column once drawn (3: the next flip shows it,
+        cp 3                    ; e_m3_135.4): msx/pvdp.asm pcl_sb has the slabs drawn there first
+        ret nz
+        ld a,(b_dir)
+        inc a
+        jr nz,shc_r
+        dec b                   ; (a left build's: d_base / 16 - 1)
+        ret
+shc_r:
+        inc c                   ; (a right one's: d_base / 16 + 16)
         ret
 shc58:
         ld hl,(cam_x)
