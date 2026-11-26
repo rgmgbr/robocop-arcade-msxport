@@ -469,3 +469,14 @@ V = measured or read in the code; I = inferred. Report: build/archive/m2/f11/m6c
   - Pace 8.52 / 19.25 ticks/s. The polls with no load are 2 % of the time; the HB-F1XDJ's target (10-11) is not met.
   - m6check PASS.
 - **Next:** fewer commands a job (the HB-F1XDJ's pace, $2C's skips on the turbo R).
+
+## 11. M6c3: the V9938 built, the band rule on both VDPs; not merged (2026-11-26)
+
+Report: build/archive/m2/f11/m6c3.md. V = measured or read in the code; I = inferred.
+- **Built (V):** the V9938's builds park for the job (b6_park, bp_out), the copy's last target is the page being built,
+  a page built is held from the flip (b_state 4) for reveals (x_b6_rv from camv_rdy_w); the dome robots are suspended on
+  both VDPs (on the V9938 their list wrote page 3's homes: 1,074 foreign writes, then 0).
+- **The band rule (V):** bands onto a page shown issued in the blank only, sized by their display line: 0 torn of 29,152.
+  Its cost: the feeds meet the blank every 60-80 ms, so most V9958 poses are superseded (a regression).
+- **Open:** checkframe has no V9938 model of the two robots; the bands should be issued from the VBL (cmd_kick); the
+  HB-F1XDJ's ride has 11 inexact dumps.
