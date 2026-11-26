@@ -570,6 +570,10 @@ b6wt4:
         ld a,(B6_SUS)           ; (page 3's homes: only while the dome robots out of view are not drawn, M6c2c)
         or a
         ret z
+        ld a,(b6_aw)            ; (M6d1) nor while away: B6_SUS stays 1 there until the job under way ends (b6_susp),
+        or a                    ;   and a home loaded meanwhile was then overwritten by x_rb_rl6's restore while b6_lf
+        ret nz                  ;   still named it (M6c5's Expert: lf 17 1 3 at the restore), so $2C's gun was drawn from
+                                ;   RB5's slabs after the return (M6c5's misses)
 b6wt5:
         ld hl,b6_lf
         ld e,c
@@ -830,7 +834,10 @@ k6u1:
         ret nz
         ld (E6_SD),a
         ld (B6_SUS),a           ; (M6c5) the homes given back before the restore writes RB5's slabs over them (M6c4's page-3
-        push iy                 ;   FOREIGN writes: x_rb_rl6's own, with B6_SUS still 1)
+        dec a                   ;   FOREIGN writes: x_rb_rl6's own, with B6_SUS still 1); (M6d1) and marked empty, since
+        ld (b6_lf),a            ;   the restore writes over them (A = FFh)
+        ld (b6_lf+2),a
+        push iy
         ld a,FAR23_BANK
         ld hl,rb_rl23           ; (msx/far23.asm j_rb_rl23: x_rb_rl6)
         call fx_far
