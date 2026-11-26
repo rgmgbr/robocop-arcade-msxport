@@ -9372,3 +9372,24 @@ Hard of 2026-11-14.
 - **Spend:** about 4 W (102 calls, I).
 - **Next, M6c5:** the explosions, the clear and the end on three machines, the misses, the foreign writes, a scripted
   fight against boss6sim.
+
+### M6c5: round 8's fight ends on the MSX2 and the MSX2+; not merged yet (2026-11-26, branch m6c5 bb61d79)
+- **The death explosions (V):** on map 6, en_step sent slot 0's tick to FAR20's j_van_wo, which was a `ret` there
+  (VN_WO is a tile slot on map 6). It now resumes at et0. The fixed code is unchanged.
+- **The end (V):** both deaths, the points, the clear, the award, then the ending (front_mode 3), on the Expert and the
+  HB-F1XDJ. The turbo R's run stopped before the fight.
+- **The page-3 foreign writes (V):** x_rb_rl6's restore ran with B6_SUS still 1. It is cleared first now, and the rerun
+  shows 0.
+- **checkframe (V):** Expert 1,498/1,507, HB-F1XDJ 1,016/1,016 on the rerun, turbo R 423/423 before the fight. The
+  misses are $2C's gun just after the away mode's return (cause not found).
+- **Not run:** sprlines, boss6sim with hits, a run on the last commit bb61d79.
+- The pace in the fight is 7.79 / 8.20 / 18.94 ticks/s. m6check PASS.
+- **The main thread's call:** not merged. The next step continues on the branch and merges it with its checks.
+- **Spend:** about 3.5 W (89 calls, I).
+- **Next, M6d1:**
+  - the gun after the away mode;
+  - the whole fight to the ending on three machines, with sprlines;
+  - boss6sim with hits;
+  - $2C's lateness on the Expert (16.6 ticks);
+  - the cages' lag.
+  Then M6d: mapa 8 on in the product, the audit, the test ROM.
