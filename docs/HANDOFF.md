@@ -170,8 +170,11 @@ for one meter reading a day to recalibrate.
      - FIX30 merged (c53bb26): neither map 5 fault shows on screen. A dump caught x_pv_fix's repair about 9 ms before
        the beam came, and bomb1c had been given another build's solids file (it now checks it). INT15: ref_int15,
        22 of 22 on main.
-     - **Next, M6c1:** the robots' fight ($2A/$2C), measured and designed first (docs/M6C_DESIGN.md), then its build
-       steps. Then the cages' lag and M6d (the audit, a test build).
+     - M6c1 merged (f2f17a6): the robots' fight ($2A/$2C) measured and designed, docs/M6C_DESIGN.md. ED-209's job per
+       robot as arb6 records; the V9958 an arena plane (two slots a robot), the V9938 page builds (one slot, held tile
+       slots); projectiles as sprites.
+     - **Next, M6c2:** the robots on the V9958's plane, both strides shown together when they coincide. Then M6c3 (the
+       V9938) and M6c4 (hits, bar, voices, the end), the cages' lag, and M6d (the audit, a test build).
    - Map 7 must stay under 492 tiles while the cage's CG_* sits in tc_slot 492-511 (ramlint's ALLOW), or the
      cage's RAM must move.
 4. **LOOK1:** the side shot is done (variant A, SHOT2). The thugs: THUG1 made the converter and previews at 100 % (branch
