@@ -8969,3 +8969,15 @@ Hard of 2026-11-14.
 - **Spend:** about 1.0 W (37 calls).
 - **Next, FIX27c:** FIX27b's map 3 regression (fo_pri) and its 50 ms Z80 wait; the second kill as the arcade; the fall on
   time; the gate against main's own run.
+
+### FIX27c: the fall on time; main's map 3 regression found (2026-11-25, branch fix27 at abab4ac, not merged)
+- **The fall (V):** at most 1 tick late against MAME on four machines, with every picture exact. fo_pri now goes off
+  once his erase is done. The Z80 waits 42-73 ms a kill on the Expert, no better than FIX27b.
+- **The second kill (V, MAME and code):** the arcade shows both bodies, and slot 1 is never taken by a second kill.
+  Bodies vanish by the sprite budget's rule (x_en_room). That is a look question for the user.
+- **Main's regression (V, both gates in one session):** main c7d07fa runs the Expert's map 3 window at 12.1 ticks/s and
+  7.3 pictures/s; a5a5196, before FIX27, ran 18.6. Row 3 fails on e_m3_133.4 (slot 1's picture 35, 257 px). It came
+  with FIX27 (c2aa13d), and FIX27's own gate on Hard missed it. **test131 has it.**
+- **Spend:** about 2.6 W (77 calls).
+- **Next, FIX27d (running, top priority):** the regression's cause and fix, measured against a5a5196. FIX27c's on-time
+  fall is kept only if cheap. Then test132 at once.
