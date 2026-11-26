@@ -772,7 +772,10 @@ h6h3:
         inc hl
         inc hl
         djnz h6h1
-        ld a,(r_f236)           ; his punch (obj_step4)
+        ld a,(E6_R)             ; ($2C: no punch, as map 1's ED-209's, msx/ed209.asm ed_hits: in the arcade his fist's box
+        or a                    ;   ends a pixel under its body's)
+        jr nz,b6_touch
+        ld a,(r_f236)           ; his punch (obj_step4: $2A's, as map 5's $2D's)
         bit 1,a
         jr z,h6p_no
         ld a,(r_state)
