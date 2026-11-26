@@ -9013,3 +9013,16 @@ Hard of 2026-11-14.
 - **Spend:** about 2.4 W (68 calls).
 - **Next:** TB132 (test132, with the pace on identical inputs against test131), then FIX28 (row 3), then INT14 (the
   gate's reference on Normal), then round 8.
+
+### TB132: test132 sent (2026-11-25, main b5f8372)
+- **The ROMs (V):** product a8acefde..., cheat 27b35624....
+- **Checks (V):**
+  - Expert: m1 13/13 and p1 4/4 exact, "TEST32"; FIX27e's lab 53/53 on both seeds with 0 doubles; the cheat chain clean;
+  - C-BIOS MSX2+: 13/13 and 4/4;
+  - HB-F1XDJ: lab 42/42 on both seeds, 0 doubles;
+  - the pace against test131 on identical inputs: +0.000 % on maps 1 and 3 (Expert).
+- **Seen:** two Expert kills never show a fall, because slot 1 held a walking enemy. That is the "Known" case: a
+  falling body vanishes when the sprites run out.
+- **Spend:** about 1.0 W (43 calls).
+- **Next:** INT14 (running: a new gate reference on Normal, m6check's new records); then FIX28 (row 3: stale slot 1
+  rows after a 3-tick burst); then round 8.
