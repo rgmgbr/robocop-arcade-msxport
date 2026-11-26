@@ -9076,3 +9076,15 @@ Hard of 2026-11-14.
 - **Spend:** about 1.7 W (74 calls).
 - **Next:** test133 (fix28: no stale sprite patterns), then round 8 (the HB-F1XDJ's regression in M6S2h, then M6c, the
   robots' fight).
+
+### TB133: test133 sent (2026-11-26, main 26648db)
+- **The ROMs (V):** product 951ad3be..., cheat 59a8f0fd....
+- **Checks (V):**
+  - Expert: map 1 13/13 and boot 4/4 exact ("TEST33"); e_m3 8/8 with 133.4 s exact; the gunman lab 62/62 on both seeds,
+    one body; the cheat chain to the ending, 0 faults;
+  - C-BIOS MSX2+: 13/13 and 4/4;
+  - the moved-address probe: 0 patterns to a moved address. On the HB-F1XDJ's x_m3, 59 job steps moved the address, and
+    every stream set it again;
+  - the pace against test132 on identical inputs: map 1 -0.26 %, map 3 +0.14 %.
+- **Spend:** about 1.3 W (40 calls).
+- **Next:** round 8, M6S2i: the HB-F1XDJ's regression of M6S2h, and the bombs' fault; then M6c.
