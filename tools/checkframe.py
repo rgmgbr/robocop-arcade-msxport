@@ -855,6 +855,7 @@ def main(argv: list[str]) -> int:
                 if inside and not others:
                     mover_bad.append(f"LIFT NOT DRAWN (the lift at {lx},{ly}, inside the view: camera map x {cam}, "
                                      f"the view's first line {vtop})")
+    cage_px = []    # (M6c2e) the cage's pixels drawn: put back over map 6's robots, which the arcade draws behind it
     cgz = Path(F["gren"]).parent / "cage.npz"
     if cgz.exists() and rcq.exists() and rdq3.exists() and "LVD" in lab and "LF_RAM" in lab and "lf_n" in lab \
             and "CG2" in lab and ram_b("lf_n") and rcq.read_bytes()[lab["LF_RAM"] - 0xC100 + 1] == 1:
@@ -898,6 +899,7 @@ def main(argv: list[str]) -> int:
                     c = mx - px
                     if 0 <= c < cpic.shape[1] and cpic[r, c]:
                         stage[y, mx] = cpic[r, c]
+                        cage_px.append((y, mx, cpic[r, c]))
             want = (cy - 79) & 255
             if not busy and min((lpl - want) & 255, (want - lpl) & 255) > 16:
                 mover_bad.append(f"CAGE NOT AT ITS PLACE (block {bi}: its picture's row 0 drawn at page line {lpl}, "
@@ -1253,6 +1255,7 @@ def main(argv: list[str]) -> int:
                     yield ax + dx, ay + dy, b6_img(1, tabs["b6c_off"][7 + gun], w, h, f)
 
             stage = stage.copy()
+            pre = stage.copy()
             b6n = []
             for r in (0, 1):
                 a0 = lab["tc_tile"] + 6 + 6 * r
@@ -1267,6 +1270,12 @@ def main(argv: list[str]) -> int:
                         img, mx = img[:, -mx:], 0
                     for rr in range(img.shape[0] if img.shape[1] else 0):
                         paste(ring_line((py + rr) & 255), mx, img[rr:rr + 1], (img[rr:rr + 1] > 0))
+            # (M6c2e) the cage in front of both robots (REA: sprites_build $1816 copies the lifts' list $FFB61E after
+            # list 1, theirs; boss6_spawn $C1E8 +$28 1): its pixels put back where a robot's piece changed the stage
+            chg = stage != pre
+            for yy, xx, v in cage_px:
+                if chg[yy, xx]:
+                    stage[yy, xx] = v
             jb = rb3(lab["ex_job"])
             if 1 <= jb <= 4:
                 u0 = lab["tc_tile"] + 38
