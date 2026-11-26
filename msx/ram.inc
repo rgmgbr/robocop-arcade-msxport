@@ -717,6 +717,7 @@ B6_SUS:    equ tc_tile+24      ; (M6c2c, map 6's fight on the V9958: the held sl
                                ; the dome robots out of the rows held are not drawn (msx/rbjob.inc sb_sus6)
 B6_RG:     equ tc_tile+49      ; (M6c2c) the two robots' boxes for the fighters' cells (msx/rjcmeet.inc rjc_b6): RG6's
                                ; layout each (x word, page line, width, lines, any)
+B6_SVC:    equ tc_tile+154     ; (M6c3c) map 6's fight on the V9958: vbl_count at the split (msx/isr.asm b6_sk)
 B6_KQ:     equ tc_tile+148     ; (M6c3b) 1: a band of round 8's robots' copy onto a page shown armed for the VBL's cmd_kick
                                ; (msx/boss6.asm m6c_arm; B6P + 14; tools/m6c3/c3.tcl's probe); a tile word's byte else
 clr_ev:    equ tc_slot+43      ; the stage's clear (msx/far2.asm x_ed_clr; in ED-209's object, msx/ed209.asm

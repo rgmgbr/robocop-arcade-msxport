@@ -558,6 +558,17 @@ mg_w:                           ; (F7t1e, lab 85: their picture not drawn yet; m
         ld hl,mg_tick
         jr fk_go
         endif
+        if M6_ON
+b6_spg:                         ; (M6c3c) the split's refill call (msx/isrfar.asm isr_rom, isr8v_rom), pointed here in their
+        call pcm_split_go       ; RAM copy at map 6's spawn on the V9958 (msx/boss6.asm b6_isrp; FAR2 has no room): then
+        ld a,FAR20_BANK         ; FAR20's hook (msx/boss6.asm x_b6_sk), its bank put back from sh_a
+        ld (BANK_A000),a
+        call b6_sk
+b6_skd:                         ; (A 1: a band issued; the lab's beam probe)
+        ld a,(sh_a)
+        ld (BANK_A000),a
+        ret
+        endif
 fx_far:                         ; (ROOM1) the far-to-far call: A = a far bank, HL = an entry there, called from code
         ld b,a                  ; in another far bank (or anywhere): run with that bank at A000h, then the caller's
         ld a,(sh_a)             ; bank back. C, DE, HL, IX, IY go in as given, A = the bank (B spent); A, F, DE, HL,
