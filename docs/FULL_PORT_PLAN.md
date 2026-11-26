@@ -9521,3 +9521,18 @@ Hard of 2026-11-14.
   forbids `git add -f` under build/.
 - **Spend:** about 2.5 W (59 calls, I).
 - **Next, FIX32:** e_m3_135.4, debugging first. Then F12a2.
+
+### FIX32: map 3's slab missing from the V9938's new left column at the flip (2026-11-26, merge on main after f596454)
+- **The cause (V):** on the V9938, the slab job's copy skipped the new left column while that column was being built,
+  and the column's tiles came after. So a map 3 slab was missing there at the flip: e_m3_135.4's 10 x 14 block after a
+  hold. It is the product, and it was latent in test134 and test135.
+- **The fix (V):** sb_hc counts the built column, and FAR4 x_pv_col's pcl_sb runs the slabs' job before the flip
+  (msx/pvdp.asm, msx/far17.asm). Every flip picture on both V9938 courses is exact.
+- **Checks (V):**
+  - make rom and make test clean;
+  - the gate: every frames row PASS. Speed, holds and stops fail against ref_int16 as since FIX31 (the courses, I).
+  - m7check fails on F12a's known rows (map 7's cage, x_n5) and, by design, on the product's cmp. A new gate
+    reference and m7check's `ref` are due.
+- **Spend:** about 3 W (76 calls, I).
+- **Next:** F12a2 (map 9), with m7check's `ref` first. The gate's new reference before the next product step or test
+  build.

@@ -208,7 +208,10 @@ for one meter reading a day to recalibrate.
      - TB134-TB134c: test134 sent with mapa 8 (2026-11-26 evening).
      - **FIX31 (the user's report on test134):** round 8 ended at its first lift (x_map_end ran on map 6). Fixed
        (b28e670) and sent as test135. TB135 found one inexact picture in the gate: e_m3_135.4, a 10 x 14 block at the
-       left edge on map 3 after a 250 ms hold (I: latent, not FIX31's). **Next, FIX32** on it; then F12a2 resumes.
+       left edge on map 3 after a 250 ms hold. **FIX32 merged:** a map 3 slab missed the V9938's new left column at
+       the flip (latent since before test134); the slabs' job now runs before the flip. The gate's speed, holds and
+       stops rows fail against ref_int16 since FIX31 (the courses): a new reference is due before the next product
+       step or test build. **Next, F12a2.**
      - **Round 9 (mapa 9, our map 7):** F12a merged dormant (1591109): map 7 into the ROM behind M7_ON, and m7check
        (m6check adapted). Map 7 needs FIX31's x_map_end rule too before it is switched on. **Next, F12a2:** the cage's column, the lifts' stub cost off maps 1-5, FF_RAM's new home and
        map 7's fixed fighters. Then F12a3 (the climb's checks, the dome robots' cap numbers for the user), F12b ($25,
