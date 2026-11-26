@@ -52,6 +52,9 @@ b6_pl:     equ B6J+14
 b6_po:     equ B6J+16
 b6_pb:     equ B6J+18
 B6J_END:   equ B6J+19
+        if B6J_END - E6O
+        error "msx/boss6.asm: the pictures' state must end at E6O (msx/boss6_eq.inc)"
+        endif
         if B6J_END > tc_slot+492
         error "msx/boss6.asm: the pictures' state reaches the cage's statistics (tc_slot + 492)"
         endif
@@ -140,10 +143,12 @@ k6v1:
         ret
 b6_fight:
         cp 3
-        ret nc                  ; (the clear: M6c4)
+        jr nc,b6_clr            ; (M6c4) the clear
         xor a                   ; (state 4) the locks 0 every tick
         ld (cam_blk),a
-        call x_b6_tick
+        call x_b6_tick          ; (M6c4: their hits, the touch, the points and the voices too, in FAR29)
+        or a
+        call z,b6_gone          ; (M6c4) neither there
         call x_b6_bar
         ld (b_hp),a
         push ix
@@ -156,6 +161,64 @@ b6_fight:
         call b6_park            ; (M6c3) the V9938: a page build parked for the job
         call b6_reg
         pop ix
+        ret
+b6_clr:                         ; (M6c4) state 3, the clear (msx/boss5.asm's): the locks, then ED-209's clear (msx/far2.asm
+        ld a,0Fh                ;   x_ed_clr: RoboCop holsters his gun, the sounds, the shutter, the award, fg_next)
+        ld hl,cam_blk
+        or (hl)
+        ld (hl),a
+        jp clear_far2
+b6_gone:                        ; (M6c4, t02_map6's state 4 once boss_pair_bar finds neither robot) the clock stopped
+        ld a,(t_run)            ; once, every enemy projectile gone (proj_clear; objs_end_clear: the port's are the
+        or a                    ; shots and the bombs, msx/van.asm's); stage_clear_go once no explosion is left
+        jr z,m6g1               ; (obj_find_type) and the pictures' last job has erased both (the port's wait; while
+        xor a                   ; away the pictures stay frozen, so the clear waits for his return to 7F)
+        ld (t_run),a
+        ld hl,eb_tab
+        ld de,EB_LEN
+        ld b,EB_N
+m6g0:
+        ld (hl),0
+        add hl,de
+        djnz m6g0
+        if RBV
+        ld a,FAR27_BANK         ; (the bombs' own slots too: msx/far27.asm dbm_clr)
+        ld hl,dbm_clr27
+        call fx_far
+        endif
+m6g1:
+        ld a,(sl_blk)           ; an explosion left (msx/weapons.asm x_ex_spawn's two slots)
+        ld hl,sl_blk+SL_LEN
+        or (hl)
+        ret nz
+        ld a,(ex_job)
+        or a
+        ret nz
+        ld hl,(b6_d0)
+        ld de,(b6_d1)
+        ld a,h
+        and l
+        and d
+        and e
+        inc a
+        ret nz
+        ld a,3                  ; stage_clear_go ($99E6; msx/boss5.asm b5_end's): the clock stopped, the music, the
+        ld (ED_PH),a            ; jingle's sequence (msx/far2.asm x_ed_clr), ENEMY off
+        ld a,MQ_STOP
+        ld (mus_q),a
+        ld a,1
+        call sfx
+        xor a
+        ld (b_on),a
+        ld (t_run),a
+        ld (clr_ev),a
+        ld h,a
+        ld l,a
+        ld (clr_vt),hl
+        ld a,(vbl_count)
+        ld (clr_vl),a
+        ld a,0FFh
+        ld (h_e),a
         ret
 
 b6_hold:                        ; the tile cache's rows 0-5, columns 3-15 held (tc_ref 2, no tile: msx/rbjob.inc rb_h6)
@@ -597,6 +660,7 @@ b6p_c:                          ; $2C's cell: b6c_tab's 4 bytes (the right facin
         jr z,b6pc1
         ld hl,B6H_AL
         ld a,B6H_GX
+        ld (E6_SD),a            ; (M6c4) RB5's slabs at x 176 overwritten: loaded again when the homes are given back
 b6pc1:
         ld (b6_pl),hl
         ld (b6_px),a
@@ -747,6 +811,20 @@ k6u1:
         ld a,(ex_job)
         or a
         ret nz
+        ld a,(E6_SD)            ; (M6c4) the gun's home overwrote RB5's slabs at page 3's x 176 (the dome robots' poses
+        or a                    ;   5-7: the Expert's ride misses, M6c3d 2): loaded again before the dome robots are
+        jr z,k6u2               ;   drawn, with no list waiting or under way (its RAM is the loader's scratch)
+        ld a,(B6_RJCH)
+        or a
+        ret nz
+        ld (E6_SD),a
+        push iy
+        ld a,FAR23_BANK
+        ld hl,rb_rl23           ; (msx/far23.asm j_rb_rl23: x_rb_rl6)
+        call fx_far
+        pop iy
+        xor a
+k6u2:
         ld (B6_SUS),a
         ret
 
@@ -1184,6 +1262,19 @@ k6q2:
         jr z,k6q3
         add a,16
 k6q3:
+        ld c,a                  ; (M6c4) + 32: its flash asked for (e6_fq), drawn TNOT then TOR
+        ld a,(b6_jr)
+        ld hl,e6_fq
+        or a
+        jr z,k6q4
+        ld hl,e6_fq+3
+k6q4:
+        ld a,(hl)
+        or a
+        ld a,c
+        jr z,k6q5
+        or 32
+k6q5:
         ld (b6_w+4),a
         ld a,(b6_jr)
         or a
@@ -1199,6 +1290,7 @@ b6_ready:                       ; CY when the homes hold b6_w's pictures (none: 
         scf
         ret z
         ld a,(b6_w+4)
+        and 31                  ; (M6c4: the flash's bit 5 is not the home's)
         ld b,a
         ld a,(b6_jr)
         or a
@@ -1317,6 +1409,20 @@ k6t3:
         ld ix,b6_w
         ld a,(b6_jr)
         call b6_npc
+        bit 5,(ix+4)            ; (M6c4) a flash: each piece twice (TNOT, then TOR); its request served
+        jr z,k6t6
+        sla b
+        sla c
+        push bc
+        ld a,(b6_jr)
+        ld hl,e6_fq
+        or a
+        jr z,k6t5
+        ld hl,e6_fq+3
+k6t5:
+        ld (hl),0
+        pop bc
+k6t6:
         ld a,b
         ld (b6_si),a
         ld a,c
@@ -1667,7 +1773,16 @@ b6f_pc:                         ; 2: the body's pieces from their homes into the
         inc a
         ld (b6_si),a
         dec a
+        ld c,098h               ; LMMM, TIMP; (M6c4) a flash: each piece TNOT, then TOR (every opaque pixel 15)
+        bit 5,(ix+4)
+        jr z,k6pf
+        ld c,09Ch
+        srl a
+        jr nc,k6pf
+        ld c,09Ah
+k6pf:
         ld e,a
+        push bc
         ld a,(b6_jr)
         call b6_pc
         push de
@@ -1688,8 +1803,9 @@ b6f_pc:                         ; 2: the body's pieces from their homes into the
         ld (B6M+8),a            ; NX
         ld a,c
         ld (B6M+10),a           ; NY
+        pop de                  ; (E: the logical operation)
         pop ix
-        ld a,098h               ; LMMM, TIMP
+        ld a,e
         jp b6_go
 k6j9:
         pop ix
