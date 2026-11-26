@@ -9317,3 +9317,22 @@ Hard of 2026-11-14.
     lateness;
   - the Expert's 5 misses.
   Then M6c4.
+
+### M6c3c: FAR20's room, the V9958's bands at the split; the turbo R not exact; not merged (2026-11-26, branch m6c3c 6a38272)
+- **Room (V):** round 8's logic moved into a new bank, FAR29 (1,320 B), so FAR20 has 1,039 B free for M6c4.
+- **The bands (V):**
+  - on the V9958 a band is issued at the split;
+  - the union's columns out of view are copied at once;
+  - bands are up to 48 lines.
+  Beam probe: 0 torn on three machines. $2C's skips: HB-F1XDJ 45 (M6c3b 92), turbo R 95 (115). The Expert: $2A 3.47
+  ticks, 2 skipped; $2C 4.85 ticks, 34 skipped.
+- **Not right (V):**
+  - the turbo R 376/409: a 2-px column at world x 510-511 stays stale from sweep 3;
+  - the Expert 854/860: ride misses at the 6F dome robot's place (I);
+  - 148 HB-F1XDJ dumps not judged;
+  - m6check's lanes not run (the agent went over its budget: 110 calls of 90).
+- **The main thread's call:** the V9958's lateness and skips are a rate problem, not a picture error. They are parked
+  for the speed stage, with the candidates: a band queue run by the interrupts, line interrupts that follow the beam,
+  fewer commands a job. The user's order puts speed after the port (2026-11-23).
+- **Spend:** about 4.5 W (110 calls, I).
+- **Next, M6c3d:** the stale column, the ride's misses, every dump judged, m6check whole; then the merge and M6c4.
