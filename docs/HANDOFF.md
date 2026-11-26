@@ -195,8 +195,11 @@ for one meter reading a day to recalibrate.
      - M6c4 merged dormant (377d789): the robots take hits (REA's rules: ED-209's boxes and touch for both), with
        flashes, the touch, voices, points and deaths; the away mode's dome slabs reloaded. But the death explosion is
        never ticked, so the clear never comes.
-     - **Next, M6c5:** the explosions, the clear and the end on three machines. Then the cages' lag and M6d (the audit,
-       the test ROM with mapa 8; the user waits for it whole, 2026-11-26).
+     - M6c5 (branch m6c5, not merged): the death explosions animate, and the fight ends (the clear, the award, the
+       ending) on the Expert and the HB-F1XDJ. Left: $2C's gun after the away mode, the turbo R's run, sprlines,
+       boss6sim with hits.
+     - **Next, M6d1:** those, $2C's lateness on the Expert, the cages' lag; then the merge. Then M6d: mapa 8 on in the
+       product, the audit, the test ROM (the user waits for it whole, 2026-11-26).
    - Map 7 must stay under 492 tiles while the cage's CG_* sits in tc_slot 492-511 (ramlint's ALLOW), or the
      cage's RAM must move.
 4. **LOOK1:** the side shot is done (variant A, SHOT2). The thugs: THUG1 made the converter and previews at 100 % (branch
