@@ -205,7 +205,11 @@ for one meter reading a day to recalibrate.
      - **M6d merged (de2b7cc): mapa 8 is ON in the product** (M6_ON 1): round 8 follows round 7, and the ending follows
        round 8. The audit matched the arcade; the gate's reference is ref_int16. m6check must be adapted to a main with
        map 6 before it is used again.
-     - **Next, TB134:** test134, the first test ROM with mapa 8. Then round 9 (map 7: F12a-d).
+     - TB134-TB134c: test134 sent with mapa 8 (2026-11-26 evening).
+     - **Round 9 (mapa 9, our map 7):** F12a merged dormant (1591109): map 7 into the ROM behind M7_ON, and m7check
+       (m6check adapted). **Next, F12a2:** the cage's column, the lifts' stub cost off maps 1-5, FF_RAM's new home and
+       map 7's fixed fighters. Then F12a3 (the climb's checks, the dome robots' cap numbers for the user), F12b ($25,
+       $26), F12c ($27, $28, the rescue), F12d (the audit, the test ROM).
    - Map 7 must stay under 492 tiles while the cage's CG_* sits in tc_slot 492-511 (ramlint's ALLOW), or the
      cage's RAM must move.
 4. **LOOK1:** the side shot is done (variant A, SHOT2). The thugs: THUG1 made the converter and previews at 100 % (branch
