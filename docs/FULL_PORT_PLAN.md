@@ -9336,3 +9336,18 @@ Hard of 2026-11-14.
   fewer commands a job. The user's order puts speed after the port (2026-11-23).
 - **Spend:** about 4.5 W (110 calls, I).
 - **Next, M6c3d:** the stale column, the ride's misses, every dump judged, m6check whole; then the merge and M6c4.
+
+### M6c3d: round 8's pictures exact on the V9958 machines; m6c3c merged dormant (2026-11-26, merge f045f5a)
+- **The turbo R's stale column (V):** at cam_x 22-23 the out-of-view copy's first column was 254, below the ring. Its DX
+  wrapped to page 0's last byte and wrote off-map pixels there. Fixed: the out-of-view copies stay within the ring
+  (W0 >= 256, W1 <= 768).
+- **The unjudged dumps (V):** cfrun judges only the dumps present when it starts. All are judged now.
+- **checkframe (V):** turbo R 409/409, HB-F1XDJ 557/557, Expert 842/847. Beam probe 0 torn; m6check PASS; the product
+  is unchanged.
+- **Open:** the Expert's 5 misses in the away mode. The 6F dome robot's window at its rising poses 5-7 holds bytes
+  found nowhere in VRAM before (I: a wrong source or bank in the fight).
+- **The user's wish (2026-11-26):** the next test ROM comes with mapa 8 complete, not a partial one.
+- **Spend:** about 3 W (70 calls, I).
+- **Next, M6c4:** the dome robot's window first, then the fight made playable (hits, flashes, the touch, the bar,
+  voices, points, deaths, the clear and the end) with REA's rules. Then the cages' lag and M6d (the audit, the test
+  ROM).
