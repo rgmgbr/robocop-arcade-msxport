@@ -173,8 +173,14 @@ for one meter reading a day to recalibrate.
      - M6c1 merged (f2f17a6): the robots' fight ($2A/$2C) measured and designed, docs/M6C_DESIGN.md. ED-209's job per
        robot as arb6 records; the V9958 an arena plane (two slots a robot), the V9938 page builds (one slot, held tile
        slots); projectiles as sprites.
-     - **Next, M6c2:** the robots on the V9958's plane, both strides shown together when they coincide. Then M6c3 (the
-       V9938) and M6c4 (hits, bar, voices, the end), the cages' lag, and M6d (the audit, a test build).
+     - M6c2 merged as docs (ac22e2a): REA showed that lift 2 can be ridden down in the fight, so the camera can leave
+       y 256; nothing stands down (the 6F dome robot, the cage); the strides share a tick 30 times of 263. Nothing was
+       built: the V9958's homes had rested on the tile cache, the cage and the dome homes.
+     - **The main thread's decision (BRIEF_m6c2b):** the tile cache and the cage's area are never lent; one body slot
+       a robot on both VDPs, in held spare tile slots, RB5's shelf and the dome homes; no cache that can go stale; the
+       robots' pictures freeze (logic going on) while a dome robot may need its homes, from the grab of lift 2.
+     - **Next, M6c2b:** that build on the V9958. Then M6c3 (the V9938) and M6c4 (hits, bar, voices, the end), the
+       cages' lag, and M6d (the audit, a test build).
    - Map 7 must stay under 492 tiles while the cage's CG_* sits in tc_slot 492-511 (ramlint's ALLOW), or the
      cage's RAM must move.
 4. **LOOK1:** the side shot is done (variant A, SHOT2). The thugs: THUG1 made the converter and previews at 100 % (branch

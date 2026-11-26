@@ -9165,3 +9165,24 @@ Hard of 2026-11-14.
 - **Spend:** about 1.8 W (54 calls).
 - **Next, M6c2:** REA first (unknown 2, the stand-down rule, the gun's place, the strides), then the boss point and the
   robots on the V9958's plane, with dense dumps on the HB-F1XDJ and the turbo R.
+
+### M6c2: REA's answers on round 8's fight; built nothing; merged as docs (2026-11-26, merge ac22e2a)
+- **REA (V):**
+  - in the fight t02_map6 writes $FFB540 = 0 every tick, and the lifts run with no state test. So RoboCop can ride
+    lift 2 (488-632) down to 6F, and the camera follows;
+  - nothing stands down: the 6F dome robot lives on (obj_after's margins 128), and lift 2's cage is drawn while
+    cam_x <= 55;
+  - $2C's gun is at $BE06 at 80 %, so boss6lab's C6_GUN is right;
+  - the strides share a tick 30 times of 263; otherwise $2C strides one tick after $2A (boss6sim exact on w2).
+- **Not built:** the design's V9958 homes rested on the tile cache, the cage's area and the dome homes, which a ride
+  down lift 2 needs back. The agent proposed arena and leave modes, with the tile cache reloaded on leaving (16 KB,
+  about 16 ticks).
+- **The main thread's decision:**
+  - the tile cache and the cage's area are never lent, so the lift and the camera work at any tick;
+  - one body slot a robot on both VDPs, in held spare tile slots, RB5's shelf and the dome homes;
+  - no cache that can go stale: boxes rebuilt from tiles where the cage can move under them;
+  - no second scratch: the strides rarely coincide;
+  - the robots' pictures freeze, their logic going on, while a dome robot may need its homes. In M6c2b that is from
+    the grab of lift 2. It is a difference for the notes.
+- **Spend:** about 1.6 W (41 calls).
+- **Next, M6c2b:** the homes measured, then the build on the V9958, with dense dumps and a ride down lift 2.
