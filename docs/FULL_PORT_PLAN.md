@@ -9088,3 +9088,20 @@ Hard of 2026-11-14.
   - the pace against test132 on identical inputs: map 1 -0.26 %, map 3 +0.14 %.
 - **Spend:** about 1.3 W (40 calls).
 - **Next:** round 8, M6S2i: the HB-F1XDJ's regression of M6S2h, and the bombs' fault; then M6c.
+
+### M6S2i: map 6 at cap 1 exact on three machines; m6s2h merged (2026-11-26, merge ae41fc2)
+- **On the merged head (V):** with Normal and FIX28 in, the HB-F1XDJ's strip was gone (650/650, on Hard too). Its
+  cause is not proven (I: FIX28's stray tile-cache bytes fit a 4 px column that moved with the map).
+- **The turbo R's x 21-27 (V):** the laser's cells over a burst. rj_cmeet compared a cell's row with RG6's page line,
+  so on map 6 no cell ever met the region. 76cf434 tests row * 16 on map 6.
+- **Cap 1, seed 7 (V):** Expert, HB-F1XDJ and turbo R 650/650; sprlines PASS; bomb1c 0 faults (M6S2h's fault was
+  bomb1c run without --solids); too fast 0. The pace is 8.80/9.70/21.27 ticks/s. m6check PASS; prod, a1 and a1c are
+  main's, so build/m6ref stays.
+- **The main thread's check (V: code):** main's own rj_cmeet (M6_ON 0: map 5, the product) has the same fault. It
+  compares cr_row, a map row (msx/ram.inc), with LVD+2, the robots' union's page line (msx/rbjob.inc sbr3). Every other
+  cell test multiplies the row by 16: msx/fighters.inc ff_cgm and its fo_jmeet call, msx/far10.asm smt_box,
+  msx/mcell_far.asm mc_line. So on map 5 the fighters' dry pass hardly ever waits for the robots' pictures (f10e3.md
+  §3, the cell gap). Whether a picture shows it is FIX29's to find.
+- **Spend:** about 4.0 W (78 calls, two hours of waits).
+- **Next, FIX29:** map 5's rj_cmeet, debugging first, then the fix for every map, the gate and m6check's new
+  references. Then M6c.
