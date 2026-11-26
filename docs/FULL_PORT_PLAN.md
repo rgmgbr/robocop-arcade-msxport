@@ -9041,3 +9041,25 @@ Hard of 2026-11-14.
 - **Spend:** about 1.7 W (70 calls).
 - **Next, FIX28 (running):** row 3's stale slot 1 rows after a 3-tick burst, and the harness rows 2 and 19, so main's
   gate PASSes cleanly.
+
+### FIX28: sprite patterns written to a moved VRAM address (a product fault behind row 3) (2026-11-26, branch fix28 at 80cdedb)
+- **The cause (V):** en_upload calls the pump between pattern writes, and the pump ran map 3's slab job. The job loaded
+  a tile (tc_get) and moved the VRAM address (R#14 7 → 5). Six patterns kept the previous frame's, and 192 bytes went
+  into the tile cache. RoboCop's pattern upload has the same fault.
+- **The fix (V):** after a job's step the pump sets pmp_fd, and both uploads set their address again (+49 B of fixed
+  code, 16,122 → 16,171; 1 B of RAM). e_m3_133.4 is exact, and no pattern was written to a moved address over whole
+  runs.
+- **The harness rows (V):**
+  - row 2: the turbo R's last map 1 dump moves to 106.1 s;
+  - row 19: `_m6` is wanted only with M6_ON. The negative control (M6_ON forced to 1) fails 10 of 12, as it should.
+- **The gate:** main gives 21 PASS and fails only row 3. fix28 fails rows 15-17, because its map 1 courses part at bm_on
+  and en_room. Same logic on identical inputs parts only at known VDP gates. Fresh boots exact.
+- **Not done:**
+  - the m6c cheat build (M6_ON 1) no longer builds: out of fixed-code room (I);
+  - m6check;
+  - the pace on identical inputs.
+- FIX28's first `m6check.py ref` emptied build/m6ref/roms. The main thread restored main's references; fix28's are
+  in build/fix28/m6ref_fix28.
+- **Spend:** about 6.5 W (118 calls, two hours of waits).
+- **Next, FIX28b (running):** room for m6c, the pace on identical inputs, m6check whole, then the merge and a test
+  build.
