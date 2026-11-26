@@ -8,9 +8,7 @@
         org FAR_AT
 j_vb_tick:   jp x_b6_vt          ; (msx/ed209.asm through bb_call) the boss point, the fight (the clear: M6c4)
 j_vb_feed:   jp x_b6_feed        ; (M6c2c) the pictures' job step (A = ex_job)
-j_van_wo:    ret                 ; (map 2's van's passengers: none here)
-             nop
-             nop
+j_van_wo:    jp x_b6_wo          ; (M6c5) msx/enemies.asm en_step's van path: the street slot's tick goes on (msx/boss6.asm)
 j_b6_init:   jp x_b6_init        ; boss6_spawn: both robots
 j_b6_tick:   jp x_b6_tick        ; their tick (A = those still there)
 j_b6_bar:    jp x_b6_bar         ; boss_pair_bar: A = the energy the ENEMY bar shows
