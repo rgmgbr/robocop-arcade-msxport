@@ -638,6 +638,9 @@ and prints one verdict table. openMSX is driven only through the MCP, so it has 
   traces, gzipped). The records are made once and reused while main's a1 is unchanged. After a merge that changes
   main's M6_ON 0 product: build main's prod, a1 and a1c with labrom.sh, then `m6check.py ref ROMDIR`; the next prep
   finds no records of the new a1 and lane a records them first (lists rec and rec4); the verdict keeps them in REF.
+  ROMDIR holds prod/game_prod.rom, a1/game_a1.rom (with a1's labels and banks) and a1c/game_a1c.rom, not labrom's flat
+  folder. Since FIX29's follow-up, `ref` checks that layout (and `--rec`'s a1) before it touches REF: FIX28's and
+  FIX29's first calls, given a flat folder, had emptied build/m6ref/roms.
 - **By map (M6b3c).** mask_m6.txt's words carry the map they hold on: on map 1 the whole MAPRAM block is compared by
   address (trram.py's pairing words, `=@A..B?NAME=V`: map 1's words lie where maps 2-7 keep overlays whose labels
   M6_ON 1 moved, BU_DL and RB_SAV to C8C0h, FF_JOB onwards by FF_MAX 40); the FF block is masked on maps 2-7 only;

@@ -9105,3 +9105,27 @@ Hard of 2026-11-14.
 - **Spend:** about 4.0 W (78 calls, two hours of waits).
 - **Next, FIX29:** map 5's rj_cmeet, debugging first, then the fix for every map, the gate and m6check's new
   references. Then M6c.
+
+### FIX29: rj_cmeet by page line on every map; fix29 merged (2026-11-26, merge 2d0a806)
+- **The fault was latent (V):** 2,777 rj_cmeet calls on ten map 5 courses on three machines, 0 disagreements either
+  way. While the robots' region was live, the cells redrawn were the wall turrets', far from it. A lab with a robot
+  parked over a turret met the case twice, and the fixed ROM waited. No picture could show the gap: the lab's robot,
+  moved by a RAM write, broke both builds' frames alike.
+- **The fix (6ccf86f):** row * 16 in both paths, M6S2i's map 6 rule made general. The fixed code is unchanged; FAR23
+  +4 B (174 free). The course and the pace are identical to main's (0 %).
+- **Checks (V):**
+  - map 5's labs exact on the Expert, HB-F1XDJ and turbo R, except two faults main's own ROM shows on the same courses
+    (below);
+  - make rom and make test clean;
+  - m6check PASS, with new references (prod c98e325f, a1 6d906989, a1c 2f482ed3);
+  - fresh boots 13/13 on the Expert and the C-BIOS MSX2+.
+- **The gate against ref_int14:** rows 15-17 (speed, holds, stops on e_m1, x_m1, e_m3, c_m3) fail, with tick logs
+  identical to main's ROM. The main thread's reading: FIX28's cost and partings, which FIX28b accepted; not m6s2h,
+  whose prod, a1 and a1c were main's. ref_int14 no longer describes main, so a new reference is due.
+- **Main's two map 5 faults (V: main's ROM alike):**
+  - the HB-F1XDJ's m5j: 2 px at 74.1-74.4 s;
+  - bomb1c on the Expert's b5x, frame 783: the model bursts a bomb at y 451.47 while the port's bomb still falls.
+- **m6check's `ref`** emptied build/m6ref/roms when given labrom's flat folder (FIX28's and FIX29's first calls). The
+  main thread made it check the layout and `--rec`'s a1 before touching REF (V: a negative and a positive control).
+- **Spend:** about 2.5 W (69 calls).
+- **Next, FIX30:** main's two map 5 faults, debugging first; then INT15, the gate's new reference. Then M6c.

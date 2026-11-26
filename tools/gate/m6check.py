@@ -473,22 +473,27 @@ def store(ref, out, trace, a1sha):
 def setref(a):
     ref = refdir(a)
     d = os.path.join(ref, "roms")
+    src = [os.path.join(a.romdir, n, "game_%s.rom" % n) for n in ("prod", "a1", "a1c")]
+    miss = [p for p in src if not os.path.isfile(p)]
+    if miss:                               # checked before anything is deleted: FIX28's and FIX29's first calls gave
+        sys.exit("m6check ref: ROMDIR must hold prod/game_prod.rom, a1/game_a1.rom and a1c/game_a1c.rom; missing: "
+                 + ", ".join(miss))        # a flat folder, and REF's roms were emptied
+    a1 = sha(src[1])
+    if a.rec:                              # (the records' check too, before the ROMs are replaced)
+        out, trace = a.rec
+        hdr = open(os.path.join(out, "rec_jobs.txt")).readline()
+        if a1 not in hdr:
+            sys.exit("m6check ref: the records are not on this a1 (%s): %s" % (a1[:12], hdr.strip()))
     shutil.rmtree(d, ignore_errors=True)
     os.makedirs(os.path.join(d, "base"))
     sums = []
-    for n in ("prod", "a1", "a1c"):
-        p = os.path.join(a.romdir, n, "game_%s.rom" % n)
+    for n, p in zip(("prod", "a1", "a1c"), src):
         shutil.copy2(p, d)
         sums.append("%s  game_%s.rom" % (sha(p), n))
     nb = copy_rom(os.path.join(a.romdir, "a1"), "a1", os.path.join(d, "base"), "base")
     open(os.path.join(d, "SHA256SUMS.txt"), "w").write("\n".join(sums) + "\n")
     print("REF %s: %s; base: %d files" % (ref, "; ".join(s[:12] + s[64:] for s in sums), nb))
     if a.rec:
-        out, trace = a.rec
-        hdr = open(os.path.join(out, "rec_jobs.txt")).readline()
-        a1 = sums[1].split()[0]
-        if a1 not in hdr:
-            sys.exit("m6check ref: the records are not on this a1 (%s): %s" % (a1[:12], hdr.strip()))
         print("records: " + store(ref, out, trace, a1))
     return 0
 
