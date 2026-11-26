@@ -9129,3 +9129,18 @@ Hard of 2026-11-14.
   main thread made it check the layout and `--rec`'s a1 before touching REF (V: a negative and a positive control).
 - **Spend:** about 2.5 W (69 calls).
 - **Next, FIX30:** main's two map 5 faults, debugging first; then INT15, the gate's new reference. Then M6c.
+
+### FIX30: map 5's two faults were a dump's moment and a tool's input; INT15; fix30 merged (2026-11-26, merge c53bb26)
+- **A, the HB-F1XDJ's 2 px at m5j 74.4 s (V):** the V9958's new column (FAR5 gc58b) covered 2 px of a bullet's box
+  8 ms before the flip, and x_pv_fix put them back 3 ms after it. The beam reaches those lines about 9 ms after the
+  repair (I), so no frame shows them. It is FIX24's class, seen only by a dump. Left.
+- **B, bomb1c's frame 783 (V):** FIX29 gave bomb1c an M6_ON 1 build's solids.inc, which read map 5's crate from another
+  bank. The game is right: the arcade's ground_probe ($1C32, REA) takes a solid's box while it lives, as the port's
+  sd_in does. bomb1c now checks its solids file against the ROM's sd_tab and takes a crate only while it lives: 0
+  faults.
+- **INT15 (V):** tools/gate/ref_int15_omsx22.tsv, made on main e02ab3d; main's gate passes it, 22 of 22. The product did
+  not change.
+- **The main thread's note:** FIX29's four dumps at 74.1-74.4 s all waited for one picture. On the HB-F1XDJ no picture
+  was applied from 74.028 to 74.429 s: a 400 ms still, for the speed stage (map 5's known gaps).
+- **Spend:** about 2.2 W (92 calls).
+- **Next, M6c1:** round 8's two robots, measured and designed before any build.

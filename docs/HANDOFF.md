@@ -167,9 +167,11 @@ for one meter reading a day to recalibrate.
        stage's. (M6S2e's "lost VRAM writes" were a probe's artifact: M6S2f.)
      - FIX29 merged (2d0a806): rj_cmeet tests a cell's page line on every map. Map 5's case was latent: no course met
        it. m6check's references are main's again.
-     - **Next, FIX30:** main's two map 5 faults (the HB-F1XDJ's 2 px on m5j at 74.1-74.4 s; bomb1c's frame 783 on the
-       Expert's b5x). Then INT15, the gate's new reference: ref_int14 fails rows 15-17 on main since FIX28.
-     - Then M6c (the robots' fight, $2A/$2C), the cages' lag, and M6d (the audit, a test build).
+     - FIX30 merged (c53bb26): neither map 5 fault shows on screen. A dump caught x_pv_fix's repair about 9 ms before
+       the beam came, and bomb1c had been given another build's solids file (it now checks it). INT15: ref_int15,
+       22 of 22 on main.
+     - **Next, M6c1:** the robots' fight ($2A/$2C), measured and designed first (docs/M6C_DESIGN.md), then its build
+       steps. Then the cages' lag and M6d (the audit, a test build).
    - Map 7 must stay under 492 tiles while the cage's CG_* sits in tc_slot 492-511 (ramlint's ALLOW), or the
      cage's RAM must move.
 4. **LOOK1:** the side shot is done (variant A, SHOT2). The thugs: THUG1 made the converter and previews at 100 % (branch
