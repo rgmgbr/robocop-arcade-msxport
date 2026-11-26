@@ -912,6 +912,9 @@ enu1:
         ld b,a
 enu2:
         call pump
+        ld a,(pmp_fd)           ; (FIX28) a job's step in the pump (a tile load moved the address: e_m3_133.4,
+        or a                    ; slot 1's last six patterns written into the tile cache) set it again
+        call nz,enu_va
         push bc
         push hl
         inc hl
@@ -1136,6 +1139,12 @@ enu_pat:                        ; DE -> a pattern's 32 bytes at A000h (pool_src_
         ld c,VDP_DATA
         jp outi32
 
+enu_va:                         ; (FIX28) B = the main entries left: VRAM at this entry's slot again, pmp_fd cleared
+        xor a
+        ld (pmp_fd),a
+        ld a,(iy+DR_N)
+        sub b
+        add a,(iy+DR_SLOT)
 enu_vram:                       ; A = a pattern slot: VRAM at it in up_set's pattern table
         push hl
         push bc
