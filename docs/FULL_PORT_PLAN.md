@@ -8954,3 +8954,18 @@ Hard of 2026-11-14.
   - main takes FIX27's first version (efca999, merge c2aa13d): one body, the old pose kept 2-9 ticks;
   - test131 is built from it (TB131, running), for the user's morning;
   - FIX27c will fix FIX27b's regression and the Z80's wait, then merge the on-time fall.
+
+### TB131: test131 sent (2026-11-25, main 35d0651)
+- **What it is:** test130 (Difficulty Normal) plus FIX27, so a window gunman is shown once when he falls.
+  - product 77849303..., cheat f8c4ded8....
+- **Checks (V):**
+  - fresh boots exact on the Expert and the C-BIOS MSX2+ ("TEST31");
+  - FIX27's lab: Expert 56/56 and HB-F1XDJ 40/40 exact, 0 shown twice;
+  - the cheat chain clean on the Expert.
+- **Seen:**
+  - the fall shows 0.02-0.30 s after the kill, once about 0.5 s;
+  - a falling body vanishes when a second window kill takes slot 1;
+  - map 1's walk has 3.8 % fewer ticks than test130's on the Expert.
+- **Spend:** about 1.0 W (37 calls).
+- **Next, FIX27c:** FIX27b's map 3 regression (fo_pri) and its 50 ms Z80 wait; the second kill as the arcade; the fall on
+  time; the gate against main's own run.
