@@ -8997,3 +8997,19 @@ Hard of 2026-11-14.
   Then test132.
 - **The lesson** (memory, verify-the-verifier): the gate's pace rows compare scripted courses that can take another path
   when the timing moves. Judge pace on identical inputs before calling it a regression.
+
+### FIX27e: the window gunman shown once on the HB-F1XDJ too (2026-11-25, merged a7c9582)
+- **The cause (V):** FIX27's 8-VBL count let the erase start before the first picture with his sprites was shown, or
+  fo_h5 missed that picture's show_pending.
+- **The fix:** x_hprep sets state 3, and the copy goes when the next burst starts. The count acts only before any picture
+  draws him (state 5: the sprites wait for the erase). FAR18 grows 6 bytes; the fixed code is unchanged.
+- **Checks (V):**
+  - the labs are exact with 0 doubles, 2 seeds each: Expert 52/52, HB-F1XDJ 39/39, turbo R 55/55, C-BIOS MSX2+ 39/39;
+  - fresh boots fine;
+  - the pace on identical inputs is unchanged on maps 1-3;
+  - the gate's rows 1-22 are as main's;
+  - make rom and make test OK.
+- **Open, on main too (V):** row 3, stale slot 1 rows left on screen after a 3-tick burst; the cause is open (FIX28).
+- **Spend:** about 2.4 W (68 calls).
+- **Next:** TB132 (test132, with the pace on identical inputs against test131), then FIX28 (row 3), then INT14 (the
+  gate's reference on Normal), then round 8.
