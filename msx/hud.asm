@@ -66,7 +66,9 @@ hcl2:
 
 hud_update:                     ; this tick's strip: the values read; when one changed, latched (h_*),
         if TAG                  ; the row made and the cells that changed drawn
-        call boss_key
+        ld a,FAR19_BANK         ; (M6d) a test build's key 4 (msx/far19.asm x_boss_key through fx_far: the fixed
+        ld hl,bk_far19          ;   code's room, 32 bytes or more free in the fullest build with map 6 in)
+        call fx_far
         endif
         ld a,(r_energy)
         ld (hn_blk),a
@@ -117,30 +119,6 @@ hu2:
         call w_hud              ; (his weapon's count: msx/weapons.asm)
         jp hud_draw
 
-        if TAG
-boss_key:                       ; a test build: key 4 shows ENEMY (a boss of 64 points, 8 a cell, losing
-        xor a                   ; one a second) or takes it away
-        call kb_row
-        and 010h                ; (0: pressed)
-        ld hl,k4_old
-        ld c,(hl)
-        ld (hl),a
-        ret nz
-        ld a,c
-        or a
-        ret z                   ; (held)
-        di
-        ld a,(b_demo)
-        xor 1
-        ld (b_demo),a
-        ld (b_on),a
-        ld a,64
-        ld (b_hp),a
-        ld a,8
-        ld (b_step),a
-        ei
-        ret
-        endif
 
 hud_lay:                        ; (UX1b) A = the POWER bar's cells: r_emax / 8 (hud_power $1FF2), 1-10 (the
         ld a,(r_emax)           ; strip has room for 10: tools/msxhud.py runtime_layout); only A and F change

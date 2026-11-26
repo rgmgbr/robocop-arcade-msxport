@@ -228,13 +228,12 @@ m27magnet:
 
 # The other maps in the ROM (tools/mkrom.py --map: each one's converted play field, ground and spawn
 # list, build/rom/spawn<N>.bin; maps of one 256-line page until the vertical scroll): MAPS.
-# (M6a5) Map 6 (round 8, OCP) until it is finished: M6_ON=0, the product's default (test builds, CHEAT=1 ones
-# included), leaves it out of the ROM: no scenery, spawn list or sets of its own, FAR20 (its robots) and FAR21 (its
-# cage) kept as `--far -`. Round 8's map then has no st_tab row and msx/far2.asm fg_next passes over it as over any
-# map not converted yet: after map 5 comes the ending, as on main before map 6. M6_ON=1 (the lab builds:
-# tools/labrom.sh OUT NAME M6_ON=1 ...) puts map 6 in and in the round order; the cheat chain's F2 held with F5
-# (msx/far3.asm) then leads to it (with M6_ON=0 to the ending, as F3 held with F5 does).
-M6_ON ?= 0
+# (M6d, 2026-11-26) Map 6 (round 8, OCP) is in the product: M6_ON=1 by default, so round 8 follows round 7 and the
+# ending follows round 8; the cheat chain's F2 held with F5 (msx/far3.asm) leads to it. M6_ON=0 leaves it out of the
+# ROM (no scenery, spawn list or sets of its own; FAR20 (its robots) and FAR21 (its cage) kept as `--far -`, FAR28 and
+# FAR29 left out): round 8's map then has no st_tab row and msx/far2.asm fg_next passes over it as over any map not
+# converted yet, so the ending follows map 5, as on main before M6d (M6a5-M6d1's product).
+M6_ON ?= 1
 M6MAP = $(if $(filter 1,$(M6_ON)),6)
 MAPS ?= 5 2 3 4 $(M6MAP)
 # The game (msx/game.asm) as a Konami SCC MegaROM: build/rom/game.rom, or with TAG=n a test build
