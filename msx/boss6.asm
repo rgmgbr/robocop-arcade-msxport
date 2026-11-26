@@ -162,6 +162,12 @@ b6_fight:
         call b6_reg
         pop ix
         ret
+x_b6_wo:                        ; (M6c5) msx/enemies.asm en_step sends the street slot's tick here (bb_call, j_van_wo) when
+        ld hl,et0               ;   st_bbank is set, ED_PH is 2 or more and VN_WO is not 0. On map 6 VN_WO (tc_slot + 267)
+        push hl                 ;   is a tile's slot in the tile cache, not the van's count: the slot's tick was skipped, so
+        ld a,FAR_BANK           ;   x_ex_spawn's death explosions in slot 0 never ended and the clear never came. The tick
+        jp mapa                 ;   goes on from et0 as with VN_WO 0, FAR at A000h as en_update had it (mapa's ret goes to
+                                ;   et0; et0's ret goes back to bb_call, which maps FAR again)
 b6_clr:                         ; (M6c4) state 3, the clear (msx/boss5.asm's): the locks, then ED-209's clear (msx/far2.asm
         ld a,0Fh                ;   x_ed_clr: RoboCop holsters his gun, the sounds, the shutter, the award, fg_next)
         ld hl,cam_blk
@@ -202,6 +208,8 @@ m6g1:
         and e
         inc a
         ret nz
+        ld (B6_SUS),a           ; (M6c5, A = 0) the homes given back: both pictures are erased, and the dome robots' list
+                                ;   runs again from the clear on (msx/rbjob.inc sb_sus6 reads B6_SUS only at ED_PH 2)
         ld a,3                  ; stage_clear_go ($99E6; msx/boss5.asm b5_end's): the clock stopped, the music, the
         ld (ED_PH),a            ; jingle's sequence (msx/far2.asm x_ed_clr), ENEMY off
         ld a,MQ_STOP
@@ -818,7 +826,8 @@ k6u1:
         or a
         ret nz
         ld (E6_SD),a
-        push iy
+        ld (B6_SUS),a           ; (M6c5) the homes given back before the restore writes RB5's slabs over them (M6c4's page-3
+        push iy                 ;   FOREIGN writes: x_rb_rl6's own, with B6_SUS still 1)
         ld a,FAR23_BANK
         ld hl,rb_rl23           ; (msx/far23.asm j_rb_rl23: x_rb_rl6)
         call fx_far
