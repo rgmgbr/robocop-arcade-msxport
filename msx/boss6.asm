@@ -209,7 +209,7 @@ m6g1:
         inc a
         ret nz
         ld (B6_SUS),a           ; (M6c5, A = 0) the homes given back: both pictures are erased, and the dome robots' list
-                                ;   runs again from the clear on (msx/rbjob.inc sb_sus6 reads B6_SUS only at ED_PH 2)
+                                ;   runs again from the clear on (sb_sus6 reads B6_SUS only at ED_PH 2; b6_susp keeps it 0)
         ld a,3                  ; stage_clear_go ($99E6; msx/boss5.asm b5_end's): the clock stopped, the music, the
         ld (ED_PH),a            ; jingle's sequence (msx/far2.asm x_ed_clr), ENEMY off
         ld a,MQ_STOP
@@ -798,8 +798,11 @@ k6o1:
         ret
 
 b6_susp:                        ; B6_SUS: 1 while not away, no dome robot drawn in the rows held and no list waiting or
-        ld a,(b6_aw)            ; under way; 0 once away and the job ended (the dome robots drawn as on the climb, their
-        or a                    ; windows loaded first)
+        ld a,(ED_PH)            ; under way; 0 once away and the job ended (the dome robots drawn as on the climb, their
+        cp 2                    ; windows loaded first); (M6c5) 0 from the clear on (b6_gone's ED_PH 3, the same tick)
+        jr nz,k6u0
+        ld a,(b6_aw)
+        or a
         jr nz,k6u1
         ld a,(B6_SUS)
         or a
@@ -832,6 +835,7 @@ k6u1:
         ld hl,rb_rl23           ; (msx/far23.asm j_rb_rl23: x_rb_rl6)
         call fx_far
         pop iy
+k6u0:
         xor a
 k6u2:
         ld (B6_SUS),a
