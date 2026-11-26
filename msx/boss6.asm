@@ -794,6 +794,8 @@ B6J_END:   equ B6J+19
         if B6J_END > tc_slot+492
         error "msx/boss6.asm: the pictures' state reaches the cage's statistics (tc_slot + 492)"
         endif
+B6_CHAIN:  equ 12               ; (M6c2d) the job's cells and pieces chained a feed call, each waited for (x_b6_feed)
+B6_POLL:   equ 64               ;   up to this many polls of the VDP each
 B6_CHUNK:  equ 1024             ; the bytes loaded a tick, whole lines (msx/ed209.asm ED_CHUNK)
 ; The homes (V9958; decision 2, one body slot a robot):
 ; - the tile cache's slots of rows 0-5, columns 3-15 (page 2's x 48-255, lines 512-607), held from the spawn as rb_h6
@@ -847,6 +849,7 @@ b6v_on:
         cp 2
         jr nc,b6_fight
         call b6v_lk
+        call b6_fill            ; (M6c2c) the ring's missing columns before the spawn
         ld hl,(B6Q_T)
         inc hl
         ld (B6Q_T),hl
@@ -861,6 +864,7 @@ b6v_on:
         or a
         ret z                   ; (the V9938: the robots dormant until M6c3)
         call b6_hold
+        call b6_init6
         call x_b6_init
         call x_b6_bar           ; (hud_enemy_init: the bar, its cell the energy >> 3)
         ld (b_hp),a
@@ -885,8 +889,16 @@ b6_fight:
         call x_b6_tick
         call x_b6_bar
         ld (b_hp),a
+        push ix
         call b6_away
-        jp b6_ldr
+        call b6_susp            ; (M6c2c) the dome robots' suspension, the fill, the pictures
+        call b6_ldr
+        call b6_fill
+        call b6_dinv
+        call b6_pic
+        call b6_reg
+        pop ix
+        ret
 
 b6_hold:                        ; the tile cache's rows 0-5, columns 3-15 held (tc_ref 2, no tile: msx/rbjob.inc rb_h6)
         ld c,3
@@ -967,20 +979,48 @@ b6w_back:
         xor a
         ld (b6_aw),a
         ret
-b6_dome:                        ; NZ when a dome robot is drawn (SB_D: an x not FFFFh)
-        ld hl,B6_SBD
+b6_dome:                        ; NZ when a dome robot is drawn (SB_D: an x not FFFFh) within the rows the ring holds
+        push ix                 ; (M6c2c: its top's map line in (16 dr0 - 96, 16 dr1 + 16), a box of 48 lines at most:
+        ld ix,B6_SBD            ; msx/rbjob.inc sb_wh). "Drawn", for the away mode, means in view or in the rows next
         ld b,B6_SBN
 k6w1:
-        ld a,(hl)
-        inc hl
-        and (hl)
+        ld a,(ix+0)
+        and (ix+1)
         inc a
-        ret nz
-        inc hl
-        inc hl
-        inc hl
-        inc hl
+        jr z,k6w2
+        ld l,(ix+2)
+        ld h,(ix+3)
+        ld de,96
+        add hl,de
+        push hl
+        ld a,(dr0)
+        call k6_x16
+        dec h
+        ex de,hl
+        pop hl
+        or a
+        sbc hl,de
+        jr c,k6w2
+        jr z,k6w2
+        ld a,(dr1)
+        inc a
+        call k6_x16
+        dec h
+        ld e,(ix+2)
+        ld d,(ix+3)
+        or a
+        sbc hl,de
+        jr c,k6w2
+        jr z,k6w2
+        pop ix
+        or 1
+        ret
+k6w2:
+        ld de,5
+        add ix,de
         djnz k6w1
+        pop ix
+        xor a
         ret
 
 ; the loader: B6_CHUNK bytes a tick, whole lines; each home loaded with what its robot shows now ($2C's body first,
@@ -992,10 +1032,10 @@ k6l0:
         ld a,(b6_lk)
         inc a
         jr nz,b6l_line
-        ld c,1
-        call b6_want
+        ld c,0                  ; (M6c2d: $2A's strips, then $2C's body, then its gun: the smaller body's pose shows
+        call b6_want            ; first, its job running while the bigger one loads)
         jr c,b6l_new
-        ld c,0
+        ld c,1
         call b6_want
         jr c,b6l_new
         ld c,2
@@ -1154,6 +1194,19 @@ k6s5:
         jp b6l_line
 
 b6_want:                        ; C = a home: B = what it wants; C (carry) when it holds something else and may load
+        ld a,(ex_job)           ; (M6c2d) not a home the job under way still reads: steps 1-2 draw its robot's pieces
+        dec a                   ; from them (M6c2c's misses with no job under way: $2A's strips loaded with the next
+        cp 2                    ; pose while its job drew the last, the record saying the last)
+        jr nc,k6wg1
+        ld a,c                  ; (home 0 $2A's, homes 1-2 $2C's)
+        or a
+        jr z,k6wg0
+        ld a,1
+k6wg0:
+        ld hl,b6_jr
+        cp (hl)
+        ret z                   ; (Z, NC: no load)
+k6wg1:
         ld a,c
         or a
         jr nz,b6wt1
@@ -1180,9 +1233,9 @@ b6wt4:
         ld a,c
         cp 1
         jr z,b6wt5
-        ld a,(b6_aw)            ; (page 3's homes: not while away)
+        ld a,(B6_SUS)           ; (page 3's homes: only while the dome robots out of view are not drawn, M6c2c)
         or a
-        ret nz
+        ret z
 b6wt5:
         ld hl,b6_lf
         ld e,c
@@ -1285,3 +1338,1109 @@ b6pc1:
         ld (b6_pl),hl
         ld (b6_px),a
         ret
+
+; ===== (M6c2c) the dome robots' suspension, the ring's fill and the pictures' job on the V9958 (docs/M6C_DESIGN.md 8)
+; The state lives in the tile cache's table at the slots b6_hold holds (tc_ref 2: the clock never takes them, so no
+; one reads their tc_tile words): slots 3-15's (B6K), 19-31's (B6L), 35-47's (B6M) and 51-63's (B6N), written from the
+; spawn on. msx/ram.inc's B6_SUS and B6_RG are FAR23's and FAR28's view of it.
+; - the suspension (b6_susp, msx/rbjob.inc sb_sus6): while RoboCop is on 7F and not away, a dome robot out of the rows
+;   the ring holds is neither drawn nor wanted (no job: its windows are not loaded, page 3 holds $2A's body and $2C's
+;   gun); from lift 2's grab (away) it is drawn as on the climb, its windows loaded before it shows;
+; - the fill (b6_fill): from the boss point every column of the band into the ring, so no column job runs in the fight;
+; - the job (b6_pic, then x_b6_feed's steps through ex_job): the union of a robot's box drawn and its box wanted,
+;   rebuilt from tiles (map_word: the fighters' cells as drawn) into the scratch, the body's pieces from the homes
+;   (LMMM TIMP: $2A's strips, $2C's body and gun), the scratch onto the ring (two copies across a page's edge);
+; - the region (b6_reg, B6_RG): each robot's box for the fighters' cells (msx/rjcmeet.inc: a cell meeting it waits);
+; - a picture whose box leaves the rows the ring holds is lost (b6_dinv: drawn again once back).
+B6K:       equ tc_tile+6
+b6_d0:     equ B6K              ; $2A's picture drawn on the ring: x (word, FFFFh none), y (word), body + 16 facing left,
+b6_d1:     equ B6K+6            ;   gun (0 none; none: FFFFh, 0, 0, 0); $2C's (tools/checkframe.py reads them)
+b6_w:      equ B6K+12           ; the job's picture (the same 6 bytes)
+B6W_END:   equ B6K+18           ; (b6_w's end: B6_SUS follows, msx/ram.inc)
+b6_jr:     equ B6K+19           ; the job's robot (0 $2A, 1 $2C)
+b6_alt:    equ B6K+20           ; the robot tried first at the next pick
+b6_dmg:    equ B6K+21           ; bit 0 $2A's, bit 1 $2C's picture drawn met by a column drawn since: redrawn
+        if B6_SUS != B6K+18
+        error "msx/boss6.asm: B6_SUS (msx/ram.inc) is not B6K + 18"
+        endif
+B6L:       equ tc_tile+38
+b6_ux:     equ B6L              ; the job's union: world x (word, even), world y (word), width (even), lines
+b6_uy:     equ B6L+2            ;   (tools/checkframe.py: not graded while the job runs)
+b6_uw:     equ B6L+4
+b6_uh:     equ B6L+5
+b6_cc:     equ B6L+6            ; the rebuild's next cell: map column, map row
+b6_cr:     equ B6L+7
+b6_si:     equ B6L+8            ; the body's next piece, past its last
+b6_se:     equ B6L+9
+b6_cp:     equ B6L+10           ; the copy's part (0, 1)
+        if B6_RG != B6L+11
+        error "msx/boss6.asm: B6_RG (msx/ram.inc) is not B6L + 11"
+        endif
+B6M:       equ tc_tile+70       ; the job's command (R#32-R#46), then the rebuild's x and y in the union (signed), the
+b6_rx:     equ B6M+15           ;   first x and its column
+b6_ry:     equ B6M+16
+b6_rx0:    equ B6M+17
+b6_cc0:    equ B6M+18
+B6N:       equ tc_tile+102      ; a box (world words: x0, y0, past x1, past y1); its robot, past its last piece; the
+b6_x0:     equ B6N              ;   region's robot and place
+b6_y0:     equ B6N+2
+b6_x1:     equ B6N+4
+b6_y1:     equ B6N+6
+B6S_X:     equ 144              ; the scratch: page 2's x 144-255, lines 512-607 (the held slots' columns 9-15)
+B6S_Y:     equ 512
+B6S_W:     equ 112
+B6S_H:     equ 96
+B6_RJCH:   equ 0E0FEh           ; FAR23's RJ_CH (msx/rbjob.inc: a list waiting or under way; game.far23.labels)
+
+b6_init6:                       ; (the spawn, after b6_hold) nothing drawn, no suspension yet, no region
+        ld hl,b6_d0
+        call k6_none
+        ld hl,b6_d1
+        call k6_none
+        xor a
+        ld (B6_SUS),a
+        ld (b6_alt),a
+        ld (b6_dmg),a
+        ld (B6_RG+5),a
+        ld (B6_RG+11),a
+        ret
+k6_none:                        ; HL -> a picture's record: none
+        ld (hl),0FFh
+        inc hl
+        ld (hl),0FFh
+        inc hl
+        xor a
+        ld b,4
+k6o1:
+        ld (hl),a
+        inc hl
+        djnz k6o1
+        ret
+
+b6_susp:                        ; B6_SUS: 1 while not away, no dome robot drawn in the rows held and no list waiting or
+        ld a,(b6_aw)            ; under way; 0 once away and the job ended (the dome robots drawn as on the climb, their
+        or a                    ; windows loaded first)
+        jr nz,k6u1
+        ld a,(B6_SUS)
+        or a
+        ret nz
+        call b6_dome
+        ret nz
+        ld a,(B6_RJCH)
+        or a
+        ret nz
+        ld a,(ED_PH+6)          ; (ed_job)
+        cp RB_JOB
+        ret z
+        ld a,1
+        ld (B6_SUS),a
+        ret
+k6u1:
+        ld a,(ex_job)
+        or a
+        ret nz
+        ld (B6_SUS),a
+        ret
+
+b6_fill:                        ; (V9958, from the boss point until done) the ring's missing columns, one at a time
+        ld a,(is9958)
+        or a
+        ret z
+        ld a,(cj_row)
+        cp CJ_END
+        jr nc,k6i0
+        ld a,(ED_PH)            ; (a column being drawn, the fill's or the camera's: from the spawn on, each picture
+        cp 2                    ; drawn that it meets is redrawn after it)
+        ret nz
+        ld a,(cj_col)
+        jp b6_fdmg
+k6i0:
+        ld a,(b6_aw)            ; (not while away: the rows' jobs have the ring; not while a job runs)
+        or a
+        ret nz
+        ld a,(ex_job)
+        or a
+        ret nz
+        ld a,(st_cols)
+        dec a
+        ld hl,col_hi
+        cp (hl)
+        jr z,k6i1
+        ld a,(hl)
+        inc a
+        ld (hl),a
+        jr k6i2
+k6i1:
+        ld hl,col_lo
+        ld a,(hl)
+        or a
+        ret z
+        dec a
+        ld (hl),a
+k6i2:
+        push af
+        call v58_target
+        pop af
+        jp col_start
+b6_fdmg:                        ; A = a column being drawn: each robot whose picture drawn meets it damaged (b6_dmg)
+        push ix
+        ld (B6N+13),a
+        xor a
+        call k6m1
+        ld a,1
+        call k6m1
+        pop ix
+        ret
+k6m1:
+        ld (B6N+10),a
+        call b6_drec
+        push hl
+        pop ix
+        call b6_bnew
+        ld a,(B6N+10)
+        call b6_badd
+        ld hl,(b6_x1)
+        ld a,h
+        or l
+        ret z
+        ld a,(B6N+13)
+        call k6_x16             ; the column's first world x
+        ex de,hl
+        ld hl,(b6_x1)
+        or a
+        sbc hl,de
+        ret c
+        ret z
+        ld hl,16
+        add hl,de
+        ld de,(b6_x0)
+        or a
+        sbc hl,de
+        ret c
+        ret z
+        ld a,(B6N+10)
+        inc a
+        ld hl,b6_dmg
+        or (hl)
+        ld (hl),a
+        ret
+b6_full:                        ; Z when the ring holds every column of the band
+        ld a,(col_lo)
+        or a
+        ret nz
+        ld a,(st_cols)
+        dec a
+        ld hl,col_hi
+        cp (hl)
+        ret
+
+; --- the pieces of a picture (IX -> its record: x, y, body + 16 facing left, gun)
+b6_npc:                         ; A = its robot: B = its first piece, C = past its last
+        or a
+        jr nz,k6n5
+        ld a,(ix+4)             ; $2A: its body's strips (b6a_sb)
+        and 15
+        dec a
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,b6a_sb
+        add hl,de
+        ld b,(hl)
+        inc hl
+        ld a,(hl)
+        add a,b
+        ld c,a
+        ret
+k6n5:
+        ld bc,1                 ; $2C: its body, then its gun if any
+        ld a,(ix+5)
+        or a
+        ret z
+        inc c
+        ret
+b6_pc:                          ; A = its robot, E = a piece: HL = its top left's world x, DE = its world y, B = its width,
+        or a                    ; C = its lines; its home's place as B6M's SX and SY
+        jr nz,k6c0
+        ld a,e                  ; $2A's strip E: its home x 84 (i / 6), line 864 + 8 (i mod 6), i = E mod 12
+k6c1:
+        cp 12
+        jr c,k6c2
+        sub 12
+        jr k6c1
+k6c2:
+        ld c,0
+        cp 6
+        jr c,k6c3
+        sub 6
+        ld c,84
+k6c3:
+        add a,a
+        add a,a
+        add a,a
+        ld l,a
+        ld h,0
+        push de
+        ld de,B6H_AL
+        add hl,de
+        pop de
+        ld (B6M+2),hl
+        ld a,c
+        ld (B6M),a
+        xor a
+        ld (B6M+1),a
+        ld l,e                  ; b6a_st + 7 E: w, h, dx right, dx left, dy
+        ld h,0
+        ld d,h
+        push hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        pop de
+        or a
+        sbc hl,de
+        ld de,b6a_st
+        add hl,de
+        ld b,(hl)
+        inc hl
+        ld c,(hl)
+        inc hl
+        ld e,(hl)
+        inc hl
+        bit 4,(ix+4)
+        jr z,k6c4
+        ld e,(hl)
+k6c4:
+        inc hl
+        ld d,(hl)
+        jr b6_at
+k6c0:
+        ld a,e
+        or a
+        jr nz,k6c5
+        ld a,(ix+4)             ; $2C's body: cell (body - 1) + 11 facing, home 1
+        ld c,a
+        and 15
+        dec a
+        bit 4,c
+        jr z,k6c6
+        add a,11
+k6c6:
+        ld hl,B6H_CL
+        ld (B6M+2),hl
+        ld e,B6H_CX
+        call k6c_tab
+        jr b6_at
+k6c5:
+        ld a,(ix+4)             ; $2C's gun: at its anchor (c6_gun_at by the body, dx mirrored facing left), cell
+        and 15                  ; 8 + gun + 11 facing, home 2
+        dec a
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,c6_gun_at
+        add hl,de
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        bit 4,(ix+4)
+        jr z,k6c7
+        ld a,e
+        neg
+        ld e,a
+k6c7:
+        call b6_at              ; HL, DE = the anchor
+        push de
+        push hl
+        ld a,(ix+5)
+        add a,7
+        bit 4,(ix+4)
+        jr z,k6c8
+        add a,11
+k6c8:
+        ld hl,B6H_AL
+        ld (B6M+2),hl
+        ld e,B6H_GX
+        call k6c_tab            ; B = w, C = h, E = dx, D = dy
+        pop hl
+        ld a,e
+        push de
+        call b6_sx              ; HL = the anchor's x + dx
+        pop af                  ; (A = dy)
+        ex (sp),hl
+        call b6_sx              ; HL = the anchor's y + dy
+        ex de,hl
+        pop hl
+        ret
+k6c_tab:                        ; A = a cell of b6c_tab (11 a facing), E = its home's x (SX): B = w, C = h, E = dx, D = dy
+        push af
+        ld a,e
+        ld (B6M),a
+        xor a
+        ld (B6M+1),a
+        pop af
+        add a,a
+        add a,a
+        ld l,a
+        ld h,0
+        ld de,b6c_tab
+        add hl,de
+        ld b,(hl)
+        inc hl
+        ld c,(hl)
+        inc hl
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ret
+b6_at:                          ; IX -> a record, E = dx, D = dy (signed): HL = its x + dx, DE = its y + dy (BC kept)
+        push de
+        ld l,(ix+2)
+        ld h,(ix+3)
+        ld a,d
+        call b6_sx
+        ex (sp),hl
+        ld a,l
+        ld l,(ix+0)
+        ld h,(ix+1)
+        call b6_sx
+        pop de
+        ret
+b6_sx:                          ; HL + A (signed; DE spent)
+        ld e,a
+        add a,a
+        sbc a,a
+        ld d,a
+        add hl,de
+        ret
+
+; --- boxes (world words, unsigned: the band's x 256-767)
+b6_bnew:                        ; the box empty (past x1 0)
+        ld hl,0FFFFh
+        ld (b6_x0),hl
+        ld (b6_y0),hl
+        inc hl
+        ld (b6_x1),hl
+        ld (b6_y1),hl
+        ret
+b6_badd:                        ; IX -> a picture's record (none: nothing), A = its robot: its pieces' boxes into the box
+        ld c,a
+        ld a,(ix+0)
+        and (ix+1)
+        inc a
+        ret z
+        ld a,c
+        ld (B6N+8),a
+        call b6_npc
+        ld a,c
+        ld (B6N+9),a
+k6b1:
+        ld a,b
+        ld hl,B6N+9
+        cp (hl)
+        ret nc
+        push bc
+        ld e,b
+        ld a,(B6N+8)
+        call b6_pc
+        call b6_bmm
+        pop bc
+        inc b
+        jr k6b1
+b6_bmm:                         ; HL, DE = a piece's top left, B, C = its size: into the box
+        push de
+        push hl
+        ld de,(b6_x0)
+        call b6_umin
+        ld (b6_x0),hl
+        pop hl
+        ld e,b
+        ld d,0
+        add hl,de
+        ld de,(b6_x1)
+        call b6_umax
+        ld (b6_x1),hl
+        pop hl
+        push hl
+        ld de,(b6_y0)
+        call b6_umin
+        ld (b6_y0),hl
+        pop hl
+        ld e,c
+        ld d,0
+        add hl,de
+        ld de,(b6_y1)
+        call b6_umax
+        ld (b6_y1),hl
+        ret
+b6_umin:                        ; HL = min(HL, DE), unsigned
+        or a
+        sbc hl,de
+        add hl,de
+        ret c
+        ex de,hl
+        ret
+b6_umax:                        ; HL = max(HL, DE), unsigned
+        or a
+        sbc hl,de
+        add hl,de
+        ret nc
+        ex de,hl
+        ret
+b6_usz:                         ; the box as the union (x0 and past x1 even); CY when it does not fit the scratch
+        ld hl,(b6_x0)
+        res 0,l
+        ld (b6_ux),hl
+        ex de,hl
+        ld hl,(b6_x1)
+        inc hl
+        res 0,l
+        or a
+        sbc hl,de
+        ld a,h
+        or a
+        scf
+        ret nz
+        ld a,l
+        ld (b6_uw),a
+        cp B6S_W+1
+        ccf
+        ret c
+        ld hl,(b6_y0)
+        ld (b6_uy),hl
+        ex de,hl
+        ld hl,(b6_y1)
+        or a
+        sbc hl,de
+        ld a,h
+        or a
+        scf
+        ret nz
+        ld a,l
+        ld (b6_uh),a
+        cp B6S_H+1
+        ccf
+        ret
+b6_drec:                        ; A = a robot: HL -> its picture drawn
+        ld hl,b6_d0
+        or a
+        ret z
+        ld hl,b6_d1
+        ret
+k6_x16:                         ; HL = 16 A + 256 (a map row's world line)
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        inc h
+        ret
+k6_d16:                         ; A = HL / 16 (HL < 4096)
+        ld a,l
+        srl h
+        rra
+        srl h
+        rra
+        srl h
+        rra
+        srl h
+        rra
+        ret
+
+; --- the pictures wanted, the job's start
+b6_wrec:                        ; b6_jr's picture wanted into b6_w (none once gone)
+        ld hl,b6_w
+        call k6_none
+        ld ix,B6O
+        ld a,(b6_jr)
+        or a
+        jr z,k6q0
+        ld ix,C6O
+k6q0:
+        ld a,(ix+14)            ; (its death script's FFh: gone)
+        inc a
+        ret z
+        ld l,(ix+0)
+        ld h,(ix+1)
+        ld (b6_w),hl
+        ld l,(ix+2)
+        ld h,(ix+3)
+        ld (b6_w+2),hl
+        ld a,(ix+4)
+        or a
+        jr nz,k6q2
+        inc a
+k6q2:
+        bit 0,(ix+5)
+        jr z,k6q3
+        add a,16
+k6q3:
+        ld (b6_w+4),a
+        ld a,(b6_jr)
+        or a
+        ret z
+        ld a,(c6_gf)
+        ld (b6_w+5),a
+        ret
+b6_ready:                       ; CY when the homes hold b6_w's pictures (none: CY)
+        ld a,(b6_w)
+        ld hl,b6_w+1
+        and (hl)
+        inc a
+        scf
+        ret z
+        ld a,(b6_w+4)
+        ld b,a
+        ld a,(b6_jr)
+        or a
+        ld a,(b6_lf)            ; ($2A: home 0)
+        jr z,k6r1
+        ld a,(b6_w+5)           ; ($2C: its gun in home 2, + 16 facing left; its body in home 1)
+        or a
+        jr z,k6r2
+        bit 4,b
+        jr z,k6r3
+        add a,16
+k6r3:
+        ld hl,b6_lf+2
+        cp (hl)
+        jr nz,k6r_no
+k6r2:
+        ld a,(b6_lf+1)
+k6r1:
+        cp b
+        jr nz,k6r_no
+        scf
+        ret
+k6r_no:
+        or a
+        ret
+b6_pic:                         ; a job when a robot's picture wanted differs from the one drawn and its homes hold it
+        ld a,(ex_job)           ; (the robots tried by turns), once the ring holds the band, never while away
+        or a
+        ret nz
+        ld a,(b6_aw)
+        or a
+        ret nz
+        call b6_full
+        ret nz
+        ld a,(cj_row)
+        cp CJ_END
+        ret c
+        ld hl,b6_alt
+        ld a,(hl)
+        xor 1
+        ld (hl),a
+        call b6_try
+        ret c
+        ld a,(b6_alt)
+        xor 1
+b6_try:                         ; A = a robot: CY when its job starts
+        ld (b6_jr),a
+        call b6_wrec
+        ld a,(b6_jr)
+        call b6_drec
+        ld de,b6_w
+        ld b,6
+k6t1:
+        ld a,(de)
+        cp (hl)
+        jr nz,k6t2
+        inc hl
+        inc de
+        djnz k6t1
+        ld a,(b6_jr)            ; (the same picture: redrawn only if a column met it)
+        inc a
+        ld hl,b6_dmg
+        and (hl)
+        ret z
+k6t2:
+        call b6_ready
+        ret nc
+        call k6t_box            ; the union of the drawn and the wanted boxes
+        call b6_usz
+        jr nc,k6t3
+        ld hl,b6_w              ; (over the scratch: the drawn picture taken off first, the wanted one at the next pick)
+        call k6_none
+        call k6t_box
+        call b6_usz
+        ccf
+        ret nc
+k6t3:
+        ld hl,(b6_ux)           ; the rebuild's first cell
+        ld de,-256
+        add hl,de
+        ld a,l
+        and 15
+        neg
+        ld (b6_rx0),a
+        ld (b6_rx),a
+        call k6_d16
+        ld (b6_cc0),a
+        ld (b6_cc),a
+        ld hl,(b6_uy)
+        ld de,-256
+        add hl,de
+        ld a,l
+        and 15
+        neg
+        ld (b6_ry),a
+        call k6_d16
+        ld (b6_cr),a
+        xor a                   ; its pieces (none: none)
+        ld (b6_si),a
+        ld (b6_se),a
+        ld a,(b6_w)
+        ld hl,b6_w+1
+        and (hl)
+        inc a
+        jr z,k6t4
+        ld ix,b6_w
+        ld a,(b6_jr)
+        call b6_npc
+        ld a,b
+        ld (b6_si),a
+        ld a,c
+        ld (b6_se),a
+k6t4:
+        ld a,(b6_jr)
+        inc a
+        cpl
+        ld hl,b6_dmg
+        and (hl)
+        ld (hl),a
+        ld a,1
+        ld (ex_job),a
+        scf
+        ret
+k6t_box:                        ; the box of b6_jr's picture drawn and b6_w's
+        call b6_bnew
+        ld a,(b6_jr)
+        call b6_drec
+        push hl
+        pop ix
+        ld a,(b6_jr)
+        call b6_badd
+        ld ix,b6_w
+        ld a,(b6_jr)
+        jp b6_badd
+
+b6_dinv:                        ; a picture drawn whose box is not wholly in the rows the ring holds is lost (none)
+        ld a,(ex_job)
+        or a
+        ret nz
+        xor a
+        call k6d1
+        ld a,1
+k6d1:
+        push af
+        call b6_drec
+        push hl
+        pop ix
+        call b6_bnew
+        pop af
+        call b6_badd
+        ld hl,(b6_x1)
+        ld a,h
+        or l
+        ret z
+        ld a,(dr0)
+        call k6_x16
+        ex de,hl
+        ld hl,(b6_y0)
+        or a
+        sbc hl,de
+        jr c,k6d_lost
+        ld a,(dr1)
+        inc a
+        call k6_x16
+        ld de,(b6_y1)
+        or a
+        sbc hl,de
+        ret nc
+k6d_lost:
+        push ix
+        pop hl
+        jp k6_none
+
+b6_reg:                         ; B6_RG: each robot's box for the fighters' cells (msx/rjcmeet.inc rjc_b6): its job's
+        xor a                   ; union while it runs, else its picture drawn's box
+        call k6g1
+        ld a,1
+k6g1:
+        ld (B6N+10),a
+        ld hl,B6_RG
+        or a
+        jr z,k6g2
+        ld hl,B6_RG+6
+k6g2:
+        ld (B6N+11),hl
+        ld b,a
+        ld a,(ex_job)
+        or a
+        jr z,k6g3
+        ld a,(b6_jr)
+        cp b
+        jr nz,k6g3
+        ld hl,(b6_ux)
+        ld (b6_x0),hl
+        ld a,(b6_uw)
+        call k6_add
+        ld (b6_x1),hl
+        ld hl,(b6_uy)
+        ld (b6_y0),hl
+        ld a,(b6_uh)
+        call k6_add
+        ld (b6_y1),hl
+        jr k6g4
+k6g3:
+        ld a,b
+        call b6_drec
+        push hl
+        pop ix
+        call b6_bnew
+        ld a,(B6N+10)
+        call b6_badd
+k6g4:
+        ld hl,(B6N+11)
+        ld de,(b6_x1)
+        ld a,d
+        or e
+        jr nz,k6g5
+        ld de,5
+        add hl,de
+        ld (hl),a
+        ret
+k6g5:
+        ld de,(b6_x0)
+        push hl
+        ld hl,-256
+        add hl,de
+        ex de,hl
+        pop hl
+        ld (hl),e
+        inc hl
+        ld (hl),d
+        inc hl
+        ld a,(b6_y0)            ; (its page line: the world line mod 256)
+        ld (hl),a
+        inc hl
+        push hl
+        ld hl,(b6_x1)
+        ld de,(b6_x0)
+        or a
+        sbc hl,de
+        call k6_cap
+        pop hl
+        ld (hl),a
+        inc hl
+        push hl
+        ld hl,(b6_y1)
+        ld de,(b6_y0)
+        or a
+        sbc hl,de
+        call k6_cap
+        pop hl
+        ld (hl),a
+        inc hl
+        ld (hl),1
+        ret
+k6_cap:                         ; A = min(HL, 255)
+        ld a,h
+        or a
+        ld a,l
+        ret z
+        ld a,255
+        ret
+k6_add:                         ; HL + A
+        add a,l
+        ld l,a
+        ret nc
+        inc h
+        ret
+
+; --- the job's steps (msx/ed209.asm x_ed_feed through j_vb_feed, the VDP idle; A = ex_job)
+x_b6_feed:                      ; (M6c2d) a cell (step 1) or a piece (step 2) issued, its end waited for and the next
+        ld b,B6_CHAIN           ; step taken, up to B6_CHAIN commands a call (the 16 x 16 cells about 0.7 ms each, a
+k6xa:                           ; strip about 0.5-1 ms: feed_one's way on the V9938); the copy (3) and the end (4)
+        push bc                 ; one a call, as before (M6c2c: one command a call, a job 7-12 ticks)
+        call k6x_step
+        pop bc
+        ld a,(ex_job)
+        dec a
+        cp 2
+        ret nc
+        dec b
+        ret z
+        ld c,B6_POLL            ; (a command still running after B6_POLL polls, about 1.5 ms on the Z80, a big piece:
+k6xb:                           ; the next call goes on, so the CPU never waits long)
+        push bc
+        call vdp_busy
+        pop bc
+        rrca
+        jr nc,k6xc
+        dec c
+        jr nz,k6xb
+        ret
+k6xc:
+        ld a,(ex_job)
+        jr k6xa
+k6x_step:                       ; A = ex_job: its step
+        dec a
+        jr z,b6f_cell
+        dec a
+        jp z,b6f_pc
+        dec a
+        jp z,b6f_cp
+        dec a
+        ret nz
+        ld (ex_job),a           ; 4: the copy ended, the VDP idle: the picture drawn
+        ld a,(b6_jr)
+        call b6_drec
+        ex de,hl
+        ld hl,b6_w
+        ld bc,6
+        ldir
+        ret
+b6f_cell:                       ; 1: the rebuild: the cell (b6_cc, b6_cr)'s part in the union, its tile's slot into the
+        ld a,(b6_cc)            ; scratch (HMMM); a cell outside the map's columns skipped (that part is never copied)
+        ld hl,st_cols
+        cp (hl)
+        jr c,k6f_in
+        call k6f_adv
+        jr c,b6f_cell
+        jp b6f_pc
+k6f_in:
+        add a,a
+        ld c,a
+        ld b,0
+        jr nc,k6f0
+        inc b
+k6f0:
+        ld a,(b6_cr)
+        call map_word
+        ld a,d
+        and 1
+        ld d,a
+        call tc_get             ; A = its slot
+        ld c,a
+        ld a,(b6_rx)            ; x: its part [max(rx, 0), min(rx + 16, uw)) of the union
+        ld b,a
+        bit 7,a
+        jr z,k6f1
+        xor a
+k6f1:
+        ld e,a
+        add a,B6S_X
+        ld (B6M+4),a            ; DX
+        ld a,e
+        sub b
+        ld d,a
+        ld a,c
+        and 15
+        rlca
+        rlca
+        rlca
+        rlca
+        add a,d
+        ld (B6M),a              ; SX
+        ld a,b
+        add a,16
+        ld hl,b6_uw
+        cp (hl)
+        jr c,k6f2
+        ld a,(hl)
+k6f2:
+        sub e
+        ld (B6M+8),a            ; NX
+        ld a,(b6_ry)            ; y: [max(ry, 0), min(ry + 16, uh))
+        ld b,a
+        bit 7,a
+        jr z,k6f3
+        xor a
+k6f3:
+        push af
+        ld l,a
+        ld h,0
+        ld de,B6S_Y
+        add hl,de
+        ld (B6M+6),hl           ; DY
+        pop af
+        push af
+        sub b
+        ld e,a
+        ld a,c
+        and 0F0h
+        add a,e
+        ld l,a
+        ld h,2
+        ld (B6M+2),hl           ; SY: 512 + 16 (slot / 16) + its part's first line
+        ld a,b
+        add a,16
+        ld hl,b6_uh
+        cp (hl)
+        jr c,k6f4
+        ld a,(hl)
+k6f4:
+        pop de
+        sub d
+        ld (B6M+10),a           ; NY
+        ld a,0D0h               ; HMMM
+        call b6_go
+k6f_adv:                        ; the next cell: CY while the rebuild goes on
+        ld hl,b6_rx
+        ld a,(hl)
+        add a,16
+        ld (hl),a
+        ld hl,b6_cc
+        inc (hl)
+        ld hl,b6_uw
+        cp (hl)
+        ret c
+        ld a,(b6_rx0)
+        ld (b6_rx),a
+        ld a,(b6_cc0)
+        ld (b6_cc),a
+        ld hl,b6_ry
+        ld a,(hl)
+        add a,16
+        ld (hl),a
+        ld hl,b6_cr
+        inc (hl)
+        ld hl,b6_uh
+        cp (hl)
+        ret c
+        ld a,2                  ; (the rebuild done: the body's pieces next)
+        ld (ex_job),a
+        or a
+        ret
+b6f_pc:                         ; 2: the body's pieces from their homes into the scratch (LMMM, TIMP)
+        push ix
+        ld ix,b6_w
+        ld a,(b6_si)
+        ld hl,b6_se
+        cp (hl)
+        jr nc,k6j9
+        inc a
+        ld (b6_si),a
+        dec a
+        ld e,a
+        ld a,(b6_jr)
+        call b6_pc
+        push de
+        ld de,(b6_ux)
+        or a
+        sbc hl,de
+        ld a,l
+        add a,B6S_X
+        ld (B6M+4),a            ; DX
+        pop hl
+        ld de,(b6_uy)
+        or a
+        sbc hl,de
+        ld de,B6S_Y
+        add hl,de
+        ld (B6M+6),hl           ; DY
+        ld a,b
+        ld (B6M+8),a            ; NX
+        ld a,c
+        ld (B6M+10),a           ; NY
+        pop ix
+        ld a,098h               ; LMMM, TIMP
+        jp b6_go
+k6j9:
+        pop ix
+        ld a,3                  ; (the copy now)
+        ld (ex_job),a
+        xor a
+        ld (b6_cp),a
+b6f_cp:                         ; 3: the scratch onto the ring at the union's part on the map (world x 256-767; HMMM,
+        ld hl,(b6_ux)           ; two copies across a page's edge)
+        ld de,256
+        call b6_umax
+        push hl
+        ld hl,(b6_ux)
+        ld a,(b6_uw)
+        call k6_add
+        ld de,768
+        call b6_umin
+        pop de
+        or a
+        sbc hl,de
+        ld a,l
+        ld (B6N+14),a           ; (its width)
+        ld hl,(b6_ux)
+        ex de,hl
+        push hl
+        or a
+        sbc hl,de
+        ld a,l
+        add a,B6S_X
+        ld (B6N+15),a           ; (its first x in the scratch)
+        pop hl
+        ld de,-256
+        add hl,de               ; its map x: the ring's page and x
+        ld a,h
+        and 1
+        ld b,a
+        ld c,l
+        ld a,(b6_uy)            ; (its ring line: the world line mod 256)
+        ld (B6M+6),a
+        ld a,(B6N+15)
+        ld (B6M),a
+        ld hl,B6S_Y
+        ld (B6M+2),hl
+        ld a,(b6_uh)
+        ld (B6M+10),a
+        ld a,(B6N+14)
+        ld e,a
+        ld a,(b6_cp)
+        or a
+        jr nz,k6p_2
+        ld a,c
+        add a,e
+        jr nc,k6p_1
+        jr z,k6p_1
+        ld a,c                  ; part 0: to the page's edge
+        neg
+        ld e,a
+        ld a,1
+        ld (b6_cp),a
+        jr k6p_go
+k6p_2:
+        ld a,c                  ; part 1: the rest at x 0 of the other page
+        neg
+        ld d,a
+        ld a,(B6N+15)
+        add a,d
+        ld (B6M),a
+        ld a,e
+        sub d
+        ld e,a
+        ld c,0
+        ld a,b
+        xor 1
+        ld b,a
+k6p_1:
+        ld a,4                  ; (the end next, the VDP idle again)
+        ld (ex_job),a
+k6p_go:
+        ld a,c
+        ld (B6M+4),a            ; DX
+        ld a,b
+        ld (B6M+7),a            ; DY's page
+        ld a,e
+        ld (B6M+8),a            ; NX
+        ld a,0D0h               ; HMMM
+b6_go:                          ; A = the command: B6M's SX, DX, NX, NY (bytes) and SY, DY (words) set: issued
+        ld (B6M+14),a
+        xor a
+        ld (B6M+1),a
+        ld (B6M+5),a
+        ld (B6M+9),a
+        ld (B6M+11),a
+        ld (B6M+12),a
+        ld (B6M+13),a
+        ld hl,B6M
+        jp vdp_cmd_go

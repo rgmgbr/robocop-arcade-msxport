@@ -4,6 +4,7 @@
 rj_cmeet:                       ; (M6b2b) NZ when the cell meets the robots' region: LVD + 0-4 (LV_ANY), map 6's RG6 (+5); BC kept
         push bc
         call rjc6
+        call z,rjc_b6           ; (M6c2c) map 6's fight: the two robots' boxes too
         pop bc
         ret
 rjc6:
@@ -64,6 +65,23 @@ rjc60:
 rjc6n:
         xor a
         ret
+rjc_b6:                         ; (M6c2c) NZ when map 6's fight on the V9958 has a robot's box (B6_RG, msx/boss6.asm
+        ld a,(st_map)           ; b6_reg) met by the cell
+        cp 6
+        jr nz,rjc6n
+        ld a,(ED_PH)
+        cp 2
+        jr nz,rjc6n
+        ld a,(is9958)
+        or a
+        ret z
+        ld hl,B6_RG+5
+        ld de,B6_RG
+        call rjc60
+        ret nz
+        ld hl,B6_RG+11
+        ld de,B6_RG+6
+        jp rjc60
         else
 rj_cmeet:                       ; (F10f4; x_ff_job's dry pass) NZ when the cell (cr_strip's map x; its page line, cr_row *
         ld a,(LV_ANY)           ; 16 modulo 256; 16 x 16) meets the robots' region (LVD + 0-4, sb_region's: x word, page

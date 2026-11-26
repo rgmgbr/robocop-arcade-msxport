@@ -838,6 +838,18 @@ vrw1:
         dec a
         cp c
         jr z,vrw2
+        if M6_ON
+        ld a,c                  ; (M6c2d) round 8's fight: at lift 2's bottom (the view's last row 23) no margin row
+        cp 23                   ; below, so the robots' rows (map rows 8-14) stay in the ring and their frozen
+        jr nz,vrw1m             ; pictures whole on the ride (M6c2c: row 8 left at the bottom and came back as tiles,
+        ld a,(st_map)           ; the rest of the pictures stale)
+        cp 6
+        jr nz,vrw1m
+        ld a,(ED_PH)
+        cp 2
+        jr z,vrw2
+vrw1m:
+        endif
         inc c                   ; (one more below)
 vrw2:
         ld a,(dr1)
