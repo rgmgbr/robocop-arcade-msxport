@@ -46,15 +46,11 @@ rjc60:
         or a
         sbc hl,de
         jr nc,rjc6n
-        ld a,(st_map)           ; (M6S2i) map 6: the cell's page line is its row * 16 (modulo 256), as the copies' DY
-        cp 6                    ; (msx/fighters.inc ffw_cp); RG6's line is a page line. The row itself was compared, so
-        ld a,(cr_row)           ; a cell never met RG6 by its lines: the laser's cells went over a burst (the turbo R's
-        jr nz,rjc6r             ; x 21-27 at tick 779, dr185-190). Map 5's LVD keeps its test (main's)
+        ld a,(cr_row)           ; (M6S2i; FIX29 on every map) the cell's page line is its row * 16 (modulo 256), as the
+        add a,a                 ; copies' DY (msx/fighters.inc ffw_cp); RG6's and LVD's lines are page lines. The row
+        add a,a                 ; itself was compared, so a cell hardly ever met the region by its lines: on map 6 the
+        add a,a                 ; laser's cells went over a burst (the turbo R's x 21-27 at tick 779, dr185-190)
         add a,a
-        add a,a
-        add a,a
-        add a,a
-rjc6r:
         sub b
         add a,15
         ld b,a
@@ -69,9 +65,9 @@ rjc6n:
         xor a
         ret
         else
-rj_cmeet:                       ; (F10f4; x_ff_job's dry pass) NZ when the cell (cr_strip's map x, cr_row's page line, 16 x
-        ld a,(LV_ANY)           ; 16) meets the robots' region (LVD + 0-4, sb_region's: x word, page line, width, lines;
-        or a                    ; the lines modulo 256)
+rj_cmeet:                       ; (F10f4; x_ff_job's dry pass) NZ when the cell (cr_strip's map x; its page line, cr_row *
+        ld a,(LV_ANY)           ; 16 modulo 256; 16 x 16) meets the robots' region (LVD + 0-4, sb_region's: x word, page
+        or a                    ; line, width, lines; the lines modulo 256)
         ret z
         ld hl,(cr_strip)
         ld de,(LVD)
@@ -92,7 +88,11 @@ rj_cmeet:                       ; (F10f4; x_ff_job's dry pass) NZ when the cell 
         jr nc,rjc_no
         ld a,(LVD+2)
         ld b,a
-        ld a,(cr_row)
+        ld a,(cr_row)           ; (FIX29) the cell's page line: row * 16, as the copies' DY (msx/fighters.inc ffw_cp). The
+        add a,a                 ; row itself was compared with LVD's page line, so on maps 5 and 7 a cell hardly ever
+        add a,a                 ; met the robots' pictures by its lines (M6S2i found it on map 6's RG6)
+        add a,a
+        add a,a
         sub b
         add a,15
         ld b,a
