@@ -22,7 +22,9 @@ j_lift_go:   jp x_lift_go
 j_cad_far:   jp x_cad_set        ; (P7: main's picture ticks, at the bank's end)
 j_st_after:  jp x_st_after       ; (maps 2-7: the tick after the round's gun draw)
 j_bn_fgnext: jp fg_next          ; (F6: the bonus round's end, msx/far9.asm: the next round)
+        if 1-M6_ON              ; (M6_ON 1: msx/far29.asm j29_rs, TB134b)
 j_rs_clr:    jp x_rs_clr         ; (F7s3: restart's clear, msx/game.asm)
+        endif
         include "camlocks.inc"  ; (the camera's locks by map: tools/mkrom.py)
 
         include "gameinit_far.asm"
@@ -906,49 +908,7 @@ cs_px:  ld a,c
         ld (tk_x),a
         ret
 
-; --- restart's clear (msx/game.asm restart; moved here by F7s3 for the fixed code's room): A = cpu_r8 + 2 x
-; the front's mode, the stack empty at STK_TOP. The game's RAM (C000h-F37Fh) zeroed: a real machine powers on
-; with anything there (the Hotbit's HUD showed STAGE CLEAR from a stray ED_PH, hud_init running before its
-; clear; on C-BIOS test43's pump ran a stray motorcycle job): no state is ever read unset. The front's mode 2
-; (A 4-5, the next round) keeps st_carry (the score, lives and round: msx/far2.asm x_flow_go). The stack's
-; own bytes are zeroed too, so the return address is taken off it first and jumped to at the end.
-x_rs_clr:
-        pop ix
-        exx                     ; (UX1b) C' the energy, B' its maximum: a new game's, ENERGY both (the arcade's
-        ld hl,r_energy          ; $3872 in $3834), kept below in the front's modes 2-4 (UX1b2: here, not in
-        ld de,r_emax            ; msx/gameinit_far.asm robo_init, and through HL' and DE': FAR2 had 14 bytes
-        ld bc,ENERGY*257        ; too many with the product's CAD=3,8,4,2,2)
-        exx
-        ld hl,0C000h            ; (the Hotbit's HUD showed STAGE CLEAR from a stray ED_PH, hud_init
-        ld de,0C001h            ; running before its clear; on C-BIOS test43's pump ran a stray
-        ld bc,0F37Fh-0C000h     ; motorcycle job): no state is ever read unset
-        cp 4                    ; (the front's mode 2, A 4-5: the next round; all but st_carry, the
-        jr c,xr_clr             ; score, lives and round it carries: msx/far2.asm x_flow_go)
-        exx                     ; (UX1b) and the energy and maximum: the arcade's round_carry $3BF8 saves
-        ld c,(hl)               ; $FFB242/3 at a round's end, $3A84-$3A96 and $9DDC/$9DE6 reload them (mode 4,
-        ex de,hl                ; F13b's entry: msx/far15.asm sets both to ENERGY with st_carry's clear)
-        ld b,(hl)
-        ex de,hl
-        exx
-        ld bc,st_carry-0C000h-1
-        ld (hl),0
-        ldir
-        ld hl,st_carry+ST_CARRY
-        ld de,st_carry+ST_CARRY+1
-        ld bc,0F37Fh-st_carry-ST_CARRY
-xr_clr:
-        ld (hl),0
-        ldir
-        exx                     ; (UX1b) the energy and maximum back (HL' r_energy, DE' r_emax)
-        ld (hl),c
-        ex de,hl
-        ld (hl),b
-        exx
-        ld b,a
-        and 1
-        ld (cpu_r8),a
-        ld a,b
-        rrca
-        and 07Fh
-        ld (front_mode),a
-        jp (ix)
+; --- restart's clear: msx/rsclr_far.asm (TB134b: FAR29's in M6_ON 1 builds, msx/far29.asm j29_rs, for FAR2's room)
+        if 1-M6_ON
+        include "rsclr_far.asm"
+        endif
