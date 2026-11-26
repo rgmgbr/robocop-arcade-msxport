@@ -9279,3 +9279,20 @@ Hard of 2026-11-14.
 - **Spend:** about 3.5 W (87 calls, I).
 - **Next, M6c3:** the V9938 (MSX2): page builds with the robots parked, one slot a robot, and the band rule against
   tearing.
+
+### M6c3: round 8's robots drawn on the V9938; not checked, and a regression on the V9958; not merged (2026-11-26, branch m6c3 85e5c4f)
+- **Built behind M6_ON (V):**
+  - the V9938's path: builds parked for the robots' job, copies also onto the page being built, the flip held while a
+    robot is redrawn into a build's new column;
+  - the dome robots suspended on both VDPs. On the V9938 they had written 1,074 times into the robots' page-3 homes;
+    now 0;
+  - copies onto a shown page in bands issued in the vertical blank: 0 torn of 29,152 on three machines.
+- **Not right (V):**
+  - checkframe has no V9938 model of map 6's robots, so the Expert was not judged;
+  - one band a blank, found by polling S#2, leaves the V9958's poses mostly skipped (a regression);
+  - the HB-F1XDJ's ride has 11 new misses;
+  - the turbo R's checkframe, the pace and m6check were not run.
+- The agent's budget ran out with m6check's prep still building; the main thread stopped the agent.
+- **Spend:** about 4 W (84 calls, I).
+- **Next, M6c3b:** checkframe's V9938 model, proved on stills; bands issued by interrupt while the beam is below them;
+  the ride's misses; the whole set of checks.
