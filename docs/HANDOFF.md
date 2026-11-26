@@ -189,8 +189,11 @@ for one meter reading a day to recalibrate.
      - M6c3-M6c3b merged dormant (98e23cc): the V9938's path, checkframe's V9938 model, tear-free bands issued at the
        VBL. Exact: HB-F1XDJ 554/554, turbo R 410/410, Expert 847/852. But one band a frame makes the V9958 skip most of
        $2C's poses, and FAR20 has 37 bytes free.
-     - **Next, M6c3c:** FAR20's room, the bands issued as the beam passes, the Expert's 5 misses. Then M6c4 (hits, bar,
-       voices, the end), the cages' lag, and M6d (the audit, a test build).
+     - M6c3c (branch m6c3c, not merged): the logic moved into FAR29 (FAR20 1,039 B free), the V9958's bands at the
+       split. The turbo R has a stale 2-px column, the Expert's ride misses at the 6F dome robot. The V9958's lateness
+       and skipped poses are parked for the speed stage (a rate problem, not a picture error).
+     - **Next, M6c3d:** those pictures exact, m6check whole, the merge. Then M6c4 (hits, bar, voices, the end), the
+       cages' lag, and M6d (the audit, a test build).
    - Map 7 must stay under 492 tiles while the cage's CG_* sits in tc_slot 492-511 (ramlint's ALLOW), or the
      cage's RAM must move.
 4. **LOOK1:** the side shot is done (variant A, SHOT2). The thugs: THUG1 made the converter and previews at 100 % (branch
