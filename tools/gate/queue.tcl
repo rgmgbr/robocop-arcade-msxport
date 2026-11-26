@@ -207,9 +207,10 @@ proc gt_jobs {list rom args} {
         gate {
             # (test92's seconds in the comments above, moved by the holds: gt_mv. A log that begins inside a
             # round change starts as early as before the holds' second text and runs 128 frames longer:
-            # it ends at its old moment. The turbo R's new game after its game over shows a second story.)
+            # it ends at its old moment. The turbo R's new game after its game over shows a second story. FIX28: its
+            # last dump 4 s later, 106.1 s: on Normal its first game ends 5.5 s later, and 102.1 s fell in that story)
             foreach {l m s1 s2} $::GT_MACH {
-                set d [expr {$l eq "g" ? [concat [gt_mv 0 {*}[gt_seq 24 60 6] 66] [gt_mv 0 [expr {96 + $::GT_H1}]]] : [gt_mv 0 {*}[gt_seq 24 96 6]]}]
+                set d [expr {$l eq "g" ? [concat [gt_mv 0 {*}[gt_seq 24 60 6] 66] [gt_mv 0 [expr {100 + $::GT_H1}]]] : [gt_mv 0 {*}[gt_seq 24 96 6]]}]
                 lappend jobs [list g $rom $m ${l}_m1 m1 $s1 [gt_mv 0 130] $d 0 0 0 [concat hp_on [gt_mv 0 20 130]]]
             }
             foreach {l m s1 s2} $::GT_MACH { lappend jobs [list g $rom $m ${l}_m2 m2 $s2 [gt_mv 1 63] [gt_mv 1 {*}[gt_seq 48 62 2]] [gt_mv 0 24.5] 2428 0 [concat hp_on [gt_mv 1 30 63]]] }

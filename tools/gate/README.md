@@ -558,7 +558,7 @@ VBLs (2.136 s) later again (the clear's text and the next intro, 64 more each). 
 the start press, the forced clears, the cheat chain's second F5) move by these exact VBLs (gate.tcl
 `gt_late`), so the game meets them where it met them before; the dumps, windows, logs and ends by the same
 shifts rounded to 0.1 s (queue.tcl `gt_mv`, report.py `WINDOWS`): map 1's dumps at 27.1-99.1 s and its windows
-23.1-43.1 and 43.1-103.1 s, to 133.1 s (the turbo R's last dump 102.1 s: its new game's story too); map 2's
+23.1-43.1 and 43.1-103.1 s, to 133.1 s (the turbo R's last dump 106.1 s since FIX28: its new game's story too, which on Normal still showed at 102.1 s); map 2's
 dumps at 53.2-67.2 s, its window 35.2-68.2 s, its log from 27.6 s for 2,428 frames; map 3's 69.3-83.3 s,
 48.3-89.3 s, from 45.2 s for 2,528; map 5's 69.5-99.5 s, 63.5-101.5 s, from 59.3 s for 2,428 (a log begun
 inside a round change starts as early as before its second text and ends where it ended); the light's dumps

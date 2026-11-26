@@ -358,6 +358,16 @@ ct1:
         pop hl
         ret
 
+ru_va:                          ; (FIX28) B = his entries left: VRAM at this entry's slot (slot 0 on) in the set being
+        xor a                   ; written again, pmp_fd cleared (bud_scan's rec_n: his main entries)
+        ld (pmp_fd),a
+        ld a,(spr_set)
+        xor 1
+        ld (up_set),a
+        ld a,(rec_n)
+        sub b
+        jp enu_vram
+
 rs_upload:                      ; his patterns and colours into the set not shown; E = that set
         ld a,(spr_set)
         xor 1
@@ -383,6 +393,9 @@ ru1:
         inc hl                  ; -> the first main entry
 ru_pat:
         call pump
+        ld a,(pmp_fd)           ; (FIX28) a job's step in the pump: the address set again (budget.asm enu2)
+        or a
+        call nz,ru_va
         push bc
         push hl
         inc hl
