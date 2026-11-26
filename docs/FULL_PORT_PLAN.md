@@ -9296,3 +9296,24 @@ Hard of 2026-11-14.
 - **Spend:** about 4 W (84 calls, I).
 - **Next, M6c3b:** checkframe's V9938 model, proved on stills; bands issued by interrupt while the beam is below them;
   the ride's misses; the whole set of checks.
+
+### M6c3b: round 8's robots checked on the V9938; tear-free bands at the VBL; merged dormant with M6c3 (2026-11-26, merge 98e23cc)
+- **checkframe's V9938 model, proved (V):** Expert stills 480/545 exact box by box (the rest at the cage or one miss),
+  and a wrong pose fails all 33 shown stills.
+- **The bands (V):** a band onto a shown page is kept as the command to issue again, with the queue shut (m6c_arm), and
+  the VBL's cmd_kick issues it. An earlier build issued from the VBL's routine and lost other callers' commands: that
+  was the ride's misses.
+  - Beam probe: 0 torn of 8,576 (Expert), 13,867 (HB-F1XDJ) and 17,457 (turbo R) bands.
+- **checkframe (V):** Expert 847/852; HB-F1XDJ 554/554 and turbo R 410/410, with the spawn, the strides, three sweeps
+  and the ride.
+- **Late and skipped on the V9958 (V):** one band a frame. $2C skips 92 poses on the HB-F1XDJ and 115 on the turbo R
+  (M6c2e: 9 and 19, with no band rule). The Expert is better than before: $2A 3.30 ticks, $2C 4.76.
+- **The pace in the fight (V):** 8.62 / 8.70 / 20.65 ticks/s. make test and m6check's lanes PASS; prod, a1 and a1c are
+  main's. FAR20 has 37 bytes free.
+- **Spend:** about 4 W (96 calls, I).
+- **Next, M6c3c:**
+  - room in FAR20;
+  - the bands issued as the beam passes them, by interrupt, without tearing, to bring the V9958 back to M6c2e's
+    lateness;
+  - the Expert's 5 misses.
+  Then M6c4.
