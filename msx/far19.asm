@@ -21,8 +21,71 @@ j_w2pv19:     jp x_w2pv19       ; (msx/far10.asm x_w2pv10 through fx_far) the li
 j_mb19:       jp x_mb19         ; (F5x: msx/far10.asm sd_meet's end through fx_far) a solid's cell under the mover's box
 j_mc19:       jp x_mc19         ; (msx/solids.asm sdf_free through fx_far) its commands: the cache, the strips around
 j_sd_init19:  jp x_sd_init      ; (F5x3: x_game_init's far_go, maps 2-7) the map's solids' set-up (msx/sdinit_far.asm)
+        if TAG
+j_gk_far19:   jp x_grade_keys   ; (FIX28b: msx/input.asm lab_keys, the bank at A000h kept) a test build's keys
+        endif
         include "cold_far.asm"  ; (room r2; FAR4's until ROOM1)
         include "pvload_far.asm" ; (F7b, b4f, F7d; FAR10's until ROOM1)
         include "bike_ram.inc"  ; (F5x: the mover's box drawn, bk_dx .. bk_df)
         include "mcell_far.asm" ; (F5x)
         include "sdinit_far.asm" ; (F5x3: msx/solids.asm's set-up, FAR6's until F5x3)
+
+        if TAG
+; (FIX28b) a test build's keys, msx/input.asm's grade_keys until FIX28b, moved whole and unchanged for the fixed
+; code's room: reached from msx/input.asm read_input's lab_keys every tick, this bank mapped, A000h's bank kept
+x_grade_keys:                   ; a test build: keys 9 and 0, the HUD's diagnosis on the MSX2 on and off
+        ld a,1                  ; (hud_diag: msx/isr.asm); keys 1-3 (keyboard row 0 bits 1-3, 0 =
+        call kb_row             ; pressed) choose the colour grade, to compare them on a real display;
+        bit 1,a                 ; keys 6, 7 and 8
+        jr nz,gk_d1
+        ld a,1
+        ld (hud_diag),a
+gk_d1:
+        xor a
+        call kb_row
+        bit 0,a
+        jr nz,gk_d2
+        xor a
+        ld (hud_diag),a
+gk_d2:
+        xor a
+        call kb_row             ; the gunmen up high at once (fo_lim: 1, 3, FO_N), to weigh the
+        ld c,1                  ; arcade's number against the Z80's speed on a real machine
+        bit 6,a
+        jr z,gk_fo
+        ld c,3
+        bit 7,a
+        jr z,gk_fo
+        push af
+        ld a,1
+        call kb_row
+        rrca
+        pop bc
+        ld a,b
+        ld c,FO_N
+        jr c,gk_g
+gk_fo:
+        push af
+        ld a,c
+        ld (fo_lim),a
+        pop af
+gk_g:
+        ld c,0
+        bit 1,a
+        jr z,gk_set
+        inc c
+        bit 2,a
+        jr z,gk_set
+        inc c
+        bit 3,a
+        ret nz
+gk_set:
+        ld a,(grade)
+        cp c
+        ret z
+        ld a,c
+        ld (grade),a
+        ld a,1
+        ld (pal_pending),a
+        ret
+        endif

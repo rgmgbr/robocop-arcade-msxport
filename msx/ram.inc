@@ -700,7 +700,10 @@ b_place:   equ sh_place+1      ;   list 4, on top)
 st_step:   equ b_place+1       ; the round's start (stage_tune's steps, $FF9D08), maps 2-7: 3 its first tick
                                ;   (the objects run once), 2 his gun's draw (they wait), 0 done (the tune
                                ;   and control: msx/far2.asm x_st_after); map 1: 0
-; VARS+254: msx/equ.inc RJ_CH (FIX25, read on every map); VARS+255 free
+; VARS+254: msx/equ.inc RJ_CH (FIX25, read on every map); VARS+255 pmp_fd (FIX28)
+pmp_fd:    equ VARS+255        ; (FIX28) 1: the pump ran a job's step (msx/isr.asm pmp_fed), which may have moved the
+                               ;   VRAM address (map 3's slabs load a tile through tc_get); the pattern streams that
+                               ;   call the pump set theirs again and clear it (msx/budget.asm enu_va, bullets.asm ru_va)
         if (RJ_CH-st_step-1) | (RJ_CH+1 > row_src)
         error "msx/ram.inc: RJ_CH (msx/equ.inc) is not the byte after st_step, under row_src"
         endif
