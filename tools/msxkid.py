@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""(F12c1) Map 7's kidnapper $27 and the OMNI president $28 (docs/dossiers/F12_map7.md 4): their arcade frames as
+obj_draw draws them ($27 in object palette 2, $28 in palette 5: tools/msxenemies.py picture), converted to maps
+2-7's colours by the converters' rules, their ROM cost, and a preview beside MAME's frames.
+
+- $27, a VDP actor as the $03 taker (tools/msxtaker.py): each arcade pen to its nearest entry of maps 2-7's allowed
+  ones (msxtaker.colours: CIELAB, hue weighted, a lightness guard; palette 2 has no own map of its own), 4 bits a
+  pixel, one facing stored (the other loaded mirrored): its cost is each frame's box, w/2 x h bytes, a set a bank.
+- $28, hardware sprites as the enemies' (tools/msxenemies.py m27_converter, Converter.layout: 16 x 16 boxes, one
+  colour a line or an OR pair, BOB_CAP a line): its cost is 48 bytes a box and 48 more for its pair (pattern 32,
+  colours 16), one facing stored.
+A frame that repeats another's pixels is counted once.
+
+usage: msxkid.py <set .zip> <maincpu.bin> <map 7's pal.bin> <its palx.bin> <maps 2-7 .pal> <out dir> [<MAME snap .png>...]
+Writes <out>/kid27.png (each frame: the arcade's above the MSX's, x3; then MAME's frames, x2) and prints the costs."""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import msxenemies as me  # noqa: E402
+import msxtaker as mt  # noqa: E402
+from enemy_frames import frame_set  # noqa: E402
+from levelmap import palette  # noqa: E402
+from msxbike import shown_rgb  # noqa: E402
+from robocop_frames import sprite_cells  # noqa: E402
+
+DEATH27 = (5, 6, 7)              # $27's death set (I: his set has 7 records; 5-7 fall, 44, 28, 15 lines tall)
+BANK_DATA = 8192 - 0x400         # a set's bank less its tables (msxtaker's layout)
+BG = (24, 24, 40)
+SKIN27 = (((4, 5), (9,)),           # his skin's light tan c38e5a and highlight ddb07b: the peach (the $03 taker's rule,
+          ((1, 2, 3), (2, 13)))     # tools/msxtaker.py OWN: the plain nearest took the golden 916d24 for the tan, a
+                                    # face darker than the arcade's); its shadows: the golden 916d24 or the dark 482424
+
+
+def frames(prog, cells, typ, opal):
+    """[(frame, virtual pens, anchor x, anchor y)], facing left (+$14 1), each picture once."""
+    out, seen = [], set()
+    for k, at in enumerate(frame_set(prog, typ)):
+        img, ax, ay = me.picture(prog, at, True, cells, opal)
+        key = (img.shape, img.tobytes(), ax, ay)
+        if key not in seen:
+            seen.add(key)
+            out.append((k + 1, img, ax, ay))
+    return out
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) < 7:
+        print(__doc__.strip().splitlines()[-2], file=sys.stderr)
+        return 2
+    cells = sprite_cells(Path(argv[1]))
+    prog = Path(argv[2]).read_bytes()
+    arc = palette(Path(argv[3]).read_bytes(), Path(argv[4]).read_bytes()).astype(np.int32)
+    raw = Path(argv[5]).read_bytes()
+    out = Path(argv[6])
+    msx_rgb = np.clip(np.asarray(shown_rgb(raw)), 0, 255).astype(np.uint8)
+    arc_rgb = np.clip(arc[256:512], 0, 255).astype(np.uint8)
+    rows = []
+    best = mt.colours(arc, raw)
+    shown = np.asarray(shown_rgb(raw)).astype(np.float64)
+    la, lt = mt.lab(arc[256:512].astype(np.float64)), mt.lab(shown)
+    for pens, ents in SKIN27:
+        for pen in pens:
+            v = 16 * 2 + pen
+            d = (((la[v][None, :] - lt[list(ents)]) ** 2) * mt.LAB_W).sum(-1)
+            best[v] = ents[int(d.argmin())]
+    f27 = frames(prog, cells, 0x27, 2)
+    live = death = 0
+    pics = []
+    for fr, img, ax, ay in f27:
+        m = img > 0
+        ys, xs = np.nonzero(m)
+        w, h = int(xs.max() - xs.min() + 1), int(ys.max() - ys.min() + 1)
+        n = (w + 1) // 2 * h
+        if fr in DEATH27:
+            death += n
+        else:
+            live += n
+        msx = np.where(m, best[img], 0)
+        pics.append((f"f{fr}", img, msx, None))
+        print(f"$27 frame {fr}: {w} x {h}, {int(m.sum())} px, {n} bytes; entries {sorted(set(msx[m].tolist()))}")
+    print(f"$27: {len(f27)} pictures; live set {live} bytes, death set {death} bytes: "
+          f"{-(-live // BANK_DATA) + -(-death // BANK_DATA)} banks (a set a bank, {BANK_DATA} bytes of slabs each)")
+    rows.append(("$27, the kidnapper: VDP-drawn, every pen to its nearest allowed entry (map 7's arcade palette)", pics))
+    try:
+        conv, _ = me.m27_converter(Path(argv[1]), Path(argv[2]), Path(argv[3]), Path(argv[4]), Path(argv[5]), 0x28, ":5")
+    except SystemExit:
+        conv, _ = me.m27_converter(Path(argv[1]), Path(argv[2]), Path(argv[3]), Path(argv[4]), Path(argv[5]), 0x28)
+    pics, nb, npair, seen28 = [], 0, 0, {}
+    for fr, img, ax, ay in frames(prog, cells, 0x28, 5):
+        lay = conv.layout(img, ay + 1)
+        can = np.zeros((img.shape[0] + 32, img.shape[1] + 32), np.int32)
+        b_n = p_n = 0
+        for y, boxes in lay:
+            for b in boxes:
+                lk = b["look"] if b["has_b"] else b["look1"]
+                for k in range(16):
+                    for i in range(16):
+                        if lk[k, i]:
+                            can[y + 16 + k, b["x"] + 16 + i] = lk[k, i]
+                b_n += 1
+                p_n += bool(b["has_b"])
+        nb, npair = nb + b_n, npair + p_n
+        for y, boxes in lay:                # (the president's pens and the entries his sprites show them in)
+            for b in boxes:
+                lk = b["look"] if b["has_b"] else b["look1"]
+                for k in range(16):
+                    for i in range(16):
+                        yy, xx = y + k, b["x"] + i
+                        if 0 <= yy < img.shape[0] and 0 <= xx < img.shape[1] and img[yy, xx]:
+                            seen28[(int(img[yy, xx]), int(lk[k, i]))] = seen28.get((int(img[yy, xx]), int(lk[k, i])), 0) + 1
+        img2 = np.pad(img, 16)
+        pics.append((f"f{fr}", img2, can, None))
+        print(f"$28 frame {fr}: {img.shape[1]} x {img.shape[0]}, {int((img > 0).sum())} px, {b_n} boxes, {p_n} pairs, "
+              f"bands {[(y - ay - 1, len(bs)) for y, bs in lay]}")
+    sh = np.asarray(shown_rgb(raw)).astype(int)
+    print("$28's pens -> entries: " + ", ".join("%02x%02x%02x>%02x%02x%02x %d" % (*arc[256 + v], *sh[e], n)
+                                                 for (v, e), n in sorted(seen28.items()) if n >= 8))
+    cost = 48 * (nb + npair)
+    print(f"$28: {len(pics)} pictures, {nb} boxes, {npair} pairs: {cost} bytes, {cost / 8192:.2f} banks")
+    rows.append(("$28, the president: hardware sprites (16 x 16 boxes, one colour a line or an OR pair)", pics))
+    S = 3
+    blocks = []
+    for title, ps in rows:
+        hh = max(p[1].shape[0] for p in ps) * S
+        ww = sum(p[1].shape[1] * S + 8 for p in ps)
+        im = Image.new("RGB", (max(ww, 600), 2 * hh + 40), BG)
+        d = ImageDraw.Draw(im)
+        d.text((4, 2), title + " (top: the arcade, below: the MSX)", fill=(255, 255, 255))
+        x = 0
+        for name, a, b, _ in ps:
+            ra = np.where((a > 0)[..., None], arc_rgb[a.astype(np.int64) % 256], np.array(BG, np.uint8))
+            rb = np.where((b > 0)[..., None], msx_rgb[b.astype(np.int64) % 16], np.array(BG, np.uint8))
+            for k, rr in enumerate((ra, rb)):
+                pi = Image.fromarray(rr.astype(np.uint8)).resize((rr.shape[1] * S, rr.shape[0] * S), Image.NEAREST)
+                im.paste(pi, (x, 16 + k * (hh + 12)))
+            d.text((x + 2, 16 + hh), name, fill=(255, 255, 0))
+            x += a.shape[1] * S + 8
+        blocks.append(im)
+    for p in argv[7:]:
+        sn = Image.open(p).convert("RGB")
+        sn = sn.resize((sn.width * 2, sn.height * 2), Image.NEAREST)
+        im = Image.new("RGB", (sn.width, sn.height + 16), BG)
+        ImageDraw.Draw(im).text((4, 2), "MAME: " + Path(p).name, fill=(255, 255, 255))
+        im.paste(sn, (0, 16))
+        blocks.append(im)
+    W = max(b.width for b in blocks)
+    sheet = Image.new("RGB", (W, sum(b.height + 8 for b in blocks)), BG)
+    y = 0
+    for b in blocks:
+        sheet.paste(b, (0, y))
+        y += b.height + 8
+    out.mkdir(parents=True, exist_ok=True)
+    sheet.save(out / "kid27.png")
+    print(f"{out / 'kid27.png'}: {sheet.width} x {sheet.height}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
