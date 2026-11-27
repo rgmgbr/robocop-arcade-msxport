@@ -9899,3 +9899,13 @@ Hard of 2026-11-14.
   - checkframe crashes on the FS-A1GT's dumps: IndexError in stage_indices.
 - **Next, F12c13** (BRIEF_f12c13.md): the box's writer, checkframe on the turbo R, and all three machines exact after
   $25's death.
+
+### F12c13 (2026-11-27): exact after $25's death on all three machines (merged dormant as b616b0c)
+- **The box (V):** no command drew it. $25's last picture stayed on page 1, and the V9958's ring showed it once the
+  two pages ended: e7_want compared only the page shown. On the V9958 it now cleans picture 1 first. The V9938 is
+  unchanged.
+- **The checks (V):** the HB-F1XDJ 796/796, the Expert 223/223 and the FS-A1GT 526/526 exact; sprlines PASS.
+- **checkframe's turbo R crash (V):** map 7's fighter pairs FF_MP7 (CB80h-CBD9h) lie under the page-flip list
+  (vf_dn CBD0h, VF_DL CBD1h-CBF0h), and so does the cage block CG2 (CBE4h). On the FS-A1GT, x_vf_hcopy appended
+  rectangles there, and fighters 41-44 took them as states. They are off view. The model now names such tiles.
+- **Next, F12c14** (BRIEF_f12c14.md): new homes for the blocks, the list's appends bounded, and ramlint taught.
