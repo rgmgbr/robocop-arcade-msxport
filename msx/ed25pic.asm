@@ -739,7 +739,21 @@ q7_ew2:
         call e7_gbit
         ret z
 q7_ew3:
+        ld hl,(e7_rj)           ; (F12c13) gone, on the V9958: against page 1's record while it is not none. Picture 1
+        ld a,h                  ; (page 1's x 3-255, page 0's x 0-2) is the ring's view at the camera's 259 once the
+        or l                    ; two pages end (vf_on 0: R#26 the ring's, msx/vdp.asm). Checked against the page
+        jr nz,q7_ew5            ; shown only, k5 on the HB-F1XDJ ended them with page 0 shown none and page 1 still
+        ld a,(is9958)           ; his last picture (body 5): the ring showed it at world x 462-514 till the camera
+        or a                    ; passed. A job now draws picture 1 none and flips to it (d_page 1, the ring's page;
+        jr z,q7_ew5             ; from page 1 shown with him, two jobs); the V9938's path is unchanged
+        ld hl,(e7_r1)
+        ld a,h
+        or l
+        ld a,1
+        jr nz,q7_ew6
+q7_ew5:
         ld a,(d_page)           ; against the page shown's
+q7_ew6:
         call e7_rec
         ld de,e7_rj
         ld b,6
