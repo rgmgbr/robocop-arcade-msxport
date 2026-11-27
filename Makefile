@@ -378,7 +378,7 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx fron
 		--blobhi TITLE=$(BUILD)/conv/title.bin --blobhi STORY=$(BUILD)/conv/story_z.bin \
 		--blobhi BPP=$(BUILD)/conv/bpp_z.bin --blobhi BPD=$(BUILD)/conv/bp_data.bin \
 		--blobhi FILM1=$(BUILD)/conv/film1.bin --blobhi FILM2=$(BUILD)/conv/film2.bin \
-		--blobhi MUS=$(BUILD)/conv/music.bin $(if $(EN2MAPS),--blobhi EN2=$(EN2BLOB) --en2 $(EN2MAPS)) $(if $(M7MAP),--en2last) \
+		--blobhi MUS=$(BUILD)/conv/music.bin $(if $(EN2MAPS),--blobhi EN2=$(EN2BLOB) --en2 $(EN2MAPS)) $(if $(M7MAP),--en2last --blobhi SM7=$(BUILD)/conv/sfx_m7.bin) \
 		$(if $(M27MAPS),$(M27BLOBS)) --blobhi RTX=$(BUILD)/conv/rounds.bin --blobhi BON=$(BUILD)/conv/bonus/bonus_z.bin --blobhi END=$(BUILD)/conv/ending/ending_z.bin \
 		$(if $(M27MAPS),--blobhi BS5=$(M27)/boss5.bin) $(if $(M6MAP),--blobhi B6A=$(M27)/boss6a.bin --blobhi B6C=$(M27)/boss6c.bin) \
 		$(if $(M7MAP),--blobhi ED7=$(BUILD)/conv/ed25.bin --blobhi M26=$(BUILD)/conv/miss26.bin --blobhi KD27=$(M27)/kid.bin) \
