@@ -300,7 +300,7 @@ x_ty_o1k:                       ; (action 7, variant 2) the kneel: on its first 
         jp o_face
 
 x_ty_ai:                        ; (x_ai3's end) its tick
-        if M7_ON                ; (F12a4) only a type the bank plays: $01-$3F with a record (ty_idx nonzero); type 0
+                                ; (F12a4; FIX33: every build) only a type the bank plays: $01-$3F with a record (ty_idx nonzero); type 0
                                 ;   (ty_idx's byte is ty_any, a type), a type past $3F or one without a record has
                                 ;   no tick, so no jump lands outside ty_rp (F12a3: a stray block of type 0 jumped
                                 ;   into the BIOS); tr_word's lookup inline: 172 T, not 222
@@ -332,11 +332,6 @@ x_ty_ai:                        ; (x_ai3's end) its tick
         jp (hl)                 ; (DE = TR_TICK, as tr_word left it)
         if ((ty_idx&255)+40h > 100h) | (TR_TICK != 2)
         error "msx/far6.asm x_ty_ai: ty_idx's 64 bytes cross a page, or TR_TICK moved"
-        endif
-        else
-        ld de,TR_TICK
-        call tr_word
-        jp (hl)
         endif
 
 x_ty_death:                     ; (en_death, DE = its step x 2) HL -> its death script (here: en_death reads it
