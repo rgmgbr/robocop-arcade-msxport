@@ -355,3 +355,12 @@ The user (2026-11-14), after the previews: "não gostei dos novos sprites dele s
 arma. mantenha como estava". The holster's layout is reverted (the commit after 3a3e026): RoboCop's
 blob is stage 1's approved conversion again, SPR 12 banks, **173 -> 171 of 256**. The draw's frames
 were never changed.
+
+## Measured: R7, room for map 7's president (2026-11-27)
+- **Before** (f12c9, 97bbc7f): the M7_ON 1 ROM with $28 did not build: the far banks reached bank 256 (254 is the last
+  usable); tile strips 167, 2 slots left. M7_ON 0: 239 of 256 banks hold data, the last far bank 239.
+- **After** (r7): M7_ON 1 with $28 builds, the last far bank 250: **4 banks spare**; 250 of 256 hold data; strips 167,
+  0 slots left. M7_ON 0: 236 of 256 hold data, the last far bank 236.
+- **How:** the play-field atlases FLD, FL27 and FL28 (loaded once at a map's start, the display off) as zero-run streams,
+  2 banks to 1 each (tools/zxpics.py field, msx/far15.asm zr_vram); KD27's zero tail cut (its 2 slots to the strips: a
+  strip bank less). None of C3's boss pictures loads behind black. Report: build/archive/m2/room/r7.md.

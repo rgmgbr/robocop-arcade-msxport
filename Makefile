@@ -320,8 +320,8 @@ comma := ,
 # low 6 bits are 3Fh, so one that would straddle bank 191 or 255 starts past it and leaves a hole): blobs of 5
 # banks or fewer go before any blob that would straddle 191 or 255. TK27 (2) and VAN27 (3) fill 186-190, which BK27
 # left empty when it came first; the far banks go last
-M27BLOBS = --m27 $(M27MAPS) --blobhi SPD=$(M27)/robocop_delta.bin --blobhi FL27=$(M27)/field.bin \
-		--blobhi FL28=$(M27)/field8.bin --blobhi BM27=$(M27)/boom.bin --blobhi GN27=$(M27)/gren.bin \
+M27BLOBS = --m27 $(M27MAPS) --blobhi SPD=$(M27)/robocop_delta.bin --blobhi FL27=$(M27)/field_z.bin \
+		--blobhi FL28=$(M27)/field8_z.bin --blobhi BM27=$(M27)/boom.bin --blobhi GN27=$(M27)/gren.bin \
 		--blobhi TK27=$(M27)/taker.bin --blobhi VAN27=$(M27)/van.bin \
 		--blobhi DF27=$(M27)/drum.bin --blobhi BK27=$(M27)/bike.bin --blobhi BS4=$(M27)/boss4.bin \
 		--blobhi CRN3=$(M27)/crane.bin $(if $(filter 1,$(RBV)),--blobhi RB5=$(M27)/robot5.bin --blobhi RBF=$(M27)/robot5f.bin --blobhi BMB=$(M27)/bomb5.bin)
@@ -357,6 +357,9 @@ ending: images
 # and their conversions run before the ROM step; map 7's boss bank is FAR22 (tools/mkrom.py boss_bank).
 rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx front film msxbonus talk mapinfo ending $(if $(M7MAP),ed25 missile26)
 	@mkdir -p $(BUILD)/rom
+	$(PYTHON) -I tools/zxpics.py field $(BUILD)/conv/field.bin 96 $(BUILD)/conv/field_z.bin
+	$(if $(M27MAPS),$(PYTHON) -I tools/zxpics.py field $(M27)/field.bin 96 $(M27)/field_z.bin)
+	$(if $(M27MAPS),$(PYTHON) -I tools/zxpics.py field $(M27)/field8.bin 71 $(M27)/field8_z.bin)
 	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin DB28 --inc $(BUILD)/rom/spawn1.inc --diff $(DIFF)
 	$(foreach m,$(MAPS),$(call SPAWN_MAP,$(m)))
 	$(PYTHON) -I tools/mkrom.py $(BUILD)/conv/stage1 96 msx/game.asm \
@@ -365,7 +368,7 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx fron
 		--blob SPR=$(BUILD)/conv/robocop_spr.bin \
 		--blob ENE=$(BUILD)/conv/enemies_spr.bin \
 		--blob HUD=$(BUILD)/conv/hud.bin \
-		--blob FLD=$(BUILD)/conv/field.bin \
+		--blob FLD=$(BUILD)/conv/field_z.bin \
 		--blob ED=$(BUILD)/conv/ed209.bin \
 		--blob BM=$(BUILD)/conv/boom.bin \
 		--blob GN=$(BUILD)/conv/gren.bin \
