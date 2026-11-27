@@ -9954,3 +9954,18 @@ Hard of 2026-11-14.
   - **Next:** LOOK3 builds B for test137, after F12c15.
 - **F12c15 is running** (BRIEF_f12c15.md): $27's death, the end states, $28's walk, RoboCop driven to him, and the
   hand-off to the ending.
+
+### F12c15 (2026-11-27): map 7's end, built but unverified (merged dormant as 78e0e27)
+- **Built (V):**
+  - $27's hit test, his death, end states 1-4 and the rescue;
+  - the end code in FAR29 (msx/kid27e.asm), because FAR22 had reached B800h;
+  - the arcade's end mapped by REA: t02_map7, end states 1-7, end7_rescue, v28_walk.
+- **Not run (V):**
+  - no shot hit $27 in the lab on any machine, so nothing past the hit ran;
+  - the hit box is inferred, not the arcade's.
+- **Room (V):** the product is byte for byte F12c14's. With M7_ON 1, 251 of 256 banks hold data: $28's nine frames
+  are in map 7's EN2. The main thread keeps all nine, as the arcade has them.
+- **Next:**
+  - LOOK3: the trooper's option B, running;
+  - then F12c16 (BRIEF_f12c16.md): the arcade's box for $27, a course that hits him in the lean-out, states 1-4
+    against run6, the dialogue, state 7, and the hand-off to x_ending.
