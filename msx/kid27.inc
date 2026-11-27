@@ -26,7 +26,16 @@ k8_fc:     equ KID+22          ; (F12c15) $28's facing (+$14): 1 left (t02_map7'
 k8_st:     equ KID+23          ; (F12c15) 1: he stopped (+$47, end7_rescue)
 k7_v6:     equ KID+24          ; (F12c16) word: clr_vt at end state 6's first tick (the dialogue's time from it)
 k7_s4b:    equ KID+26          ; (F12c16) 1: state 6's sound $4B sent
-KID_END:   equ KID+27
+t7_td:     equ KID+27          ; (F12c17) talk7's steps done (talk_type's calls: msx/kid27e.asm t7_step)
+t7_p:      equ KID+28          ;   word: its script's next byte (tools/msxtalk.py talk7.inc t7_script)
+t7_x:      equ KID+30          ;   the cursor's cell: its display x
+t7_y:      equ KID+31          ;   and display line
+t7_h:      equ KID+32          ;   the hold's calls left (FFFE, FFFD), 0 none
+t7_k:      equ KID+33          ;   nonzero: FFFD's hold (the end after it)
+t7_s:      equ KID+34          ;   the line's sound, sent with its first character (talk_type's $FFBD9E)
+t7_r23:    equ KID+35          ;   at the first call: the page line of display line 0 (nx_r23)
+t7_ox:     equ KID+36          ;   and the page x of display x 0
+KID_END:   equ KID+37
         if KID_END > tc_slot+492
         error "msx/kid27.asm: its state over the cages' statistics (msx/cagevdp.asm CG_ST, tc_slot+492)"
         endif

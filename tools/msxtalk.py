@@ -16,10 +16,17 @@ pens 1 and 3 in white and the rest black as the texts between the rounds (tools/
 in map 4's palette entries: TK_W, white (7, 7, 7) from the lift on (msx/far12.asm writes it into entry 15,
 which no other pixel of the play field shows while the dialogue is up: F7h6), on TK_K (0, 0, 0).
 
-  python tools/msxtalk.py <set.zip> <maincpu.bin> <out dir>       talk.inc
+(F12c17) Map 7's dialogue, talk7 ($1BCDA), into talk7.inc for msx/kid27e.asm (FAR29): the same talk_type, a word a
+logic tick (2 VBLs on map 7), with seven lines, two FFFE holds, FFFD's hold before the end and line 3's sound $4B.
+Its lines and their end words go into t7_script (a line: x, display line, sound, its glyphs, then 0FFh, 0FEh or
+0FDh); its glyphs 1 bit a pixel (pens 1 and 3 set), drawn in T7_W on T7_K. sim7() replays talk_type's calls on it
+for tools/checkframe.py.
+
+  python tools/msxtalk.py <set.zip> <maincpu.bin> <out dir>       talk.inc, talk7.inc
 """
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -32,6 +39,132 @@ TK_W, TK_K = 15, 1           # map 4's entries: 15 white while the dialogue show
                              # else on the play field shows it then, F7h6) and 1 (0, 0, 0)
 VIEW_Y = 34                  # msx/equ.inc VIEW_Y
 HOLD = 0x20                  # FFFE's hold (talk_type: 0x4020)
+TALK7 = 0x1BCDA              # (F12c17) map 7's script (talk_type's talk7)
+T7_W, T7_K = 15, 1           # map 7's entries (conv/m27/stage7.pal): 1 is (0, 0, 0); 15 white while the dialogue shows
+ENDS = {0xFFFF: 0xFF, 0xFFFE: 0xFE, 0xFFFD: 0xFD}
+
+
+def script7(prog: bytes) -> list[tuple[int, int, int, list[int], int]]:
+    """talk7's lines: (row, column, sound, character codes, the end word); mode 2 (a cell a character) only."""
+    def w(a: int) -> int:
+        return (prog[a] << 8) | prog[a + 1]
+    at = TALK7
+    if w(at) != 0xFFFF:
+        raise SystemExit(f"msxtalk: talk7 at {TALK7:#x} does not open with FFFF")
+    at += 2
+    lines = []
+    while True:
+        off, mode, sound = w(at), w(at + 2), w(at + 4)
+        if off == 0xFFFF:
+            break
+        if mode != 2:
+            raise SystemExit(f"msxtalk: a talk7 line in mode {mode}")
+        at += 6
+        codes = []
+        while w(at) not in ENDS:
+            codes.append(w(at) >> 8)
+            at += 2
+        end = w(at)
+        at += 2
+        lines.append((off // 64, (off % 64) // 2, sound, codes, end))
+        if end == 0xFFFD:
+            break
+    return lines
+
+
+def sim7(script: list[int], steps: int) -> tuple[dict[tuple[int, int], int], bool]:
+    """talk_type's calls 1..steps on t7_script's bytes (msx/kid27e.asm t7_step): the cells shown {(x, y): glyph}
+    (0 blank, 1 the cursor) and whether it has ended (FFFD's hold over: end_talk's -1)."""
+    cells: dict[tuple[int, int], int] = {}
+    p, x, y, hold, kind = 0, 0, 0, 0, 0
+    for n in range(1, steps + 1):
+        if n == 1:                              # the box; the first line's header
+            x, y, p = script[0], script[1], 3
+            continue
+        if hold:                                # the cursor blinks (the step's bit 0), then the text cleared
+            cells[(x, y)] = n & 1
+            hold -= 1
+            if hold == 0:
+                cells = {}
+                if kind:
+                    return cells, True
+                x, y, p = script[p], script[p + 1], p + 3
+            continue
+        t = script[p]
+        p += 1
+        if t < 0xFD:
+            cells[(x, y)] = t
+            x += 8
+            cells[(x, y)] = 1
+        elif t == 0xFF:                         # the cursor's cell cleared, the next line's header
+            cells[(x, y)] = 0
+            x, y, p = script[p], script[p + 1], p + 3
+        else:
+            hold, kind = HOLD, int(t == 0xFD)
+    return cells, False
+
+
+def inc7(path: Path) -> tuple[dict[str, int], list[int], list[int]]:
+    """talk7.inc's equs, t7_glyph's and t7_script's bytes (for tools/checkframe.py)."""
+    eq: dict[str, int] = {}
+    dbs: dict[str, list[int]] = {}
+    cur = None
+    for t in Path(path).read_text().splitlines():
+        t = t.split(";")[0].strip()
+        m = re.match(r"^(\w+):\s*(?:equ\s+(\S+))?$", t)
+        if m:
+            cur = m.group(1)
+            if m.group(2):
+                eq[cur] = int(m.group(2))
+            else:
+                dbs[cur] = []
+        elif t.startswith("db") and cur in dbs:
+            dbs[cur] += [int(v[:-1], 16) if v.endswith("h") else int(v) for v in t[2:].replace(" ", "").split(",")]
+    return eq, dbs["t7_glyph"], dbs["t7_script"]
+
+
+def talk7(rom, prog: bytes, out: Path) -> None:
+    lines = script7(prog)
+    rows = [[[1 if q in (1, 3) else 0 for q in r] for r in char_pens(rom, CURSOR)]]
+    glyphs = [[[0] * 8 for _ in range(8)], rows[0]]
+    index: dict[int, int] = {0x20: 0}
+    sc: list[int] = []
+    texts, ys = [], []
+    for row, col, sound, codes, end in lines:
+        y = row * 8 - VIEW_Y
+        if not 0 <= y <= 110 - 8 or col < 2 or col + len(codes) + 1 > 30 or sound > 0xFF:
+            raise SystemExit(f"msxtalk: a talk7 line out of the box ({row}, {col}) or sound {sound:#x}")
+        sc += [col * 8, y, sound]
+        for c in codes:
+            if c not in index:
+                index[c] = len(glyphs)
+                glyphs.append([[1 if q in (1, 3) else 0 for q in r] for r in char_pens(rom, c)])
+            sc.append(index[c])
+        sc.append(ENDS[end])
+        ys.append(y)
+        texts.append("".join(chr(c) if c < 0x80 else chr(c - 0x90 + ord("a")) for c in codes))
+    if len(glyphs) >= 0xFD:
+        raise SystemExit("msxtalk: talk7 has too many glyphs")
+    steps = 1
+    while not sim7(sc, steps)[1]:
+        steps += 1
+        if steps > 1000:
+            raise SystemExit("msxtalk: talk7 never ends")
+    eq = ["; generated by tools/msxtalk.py: map 7's dialogue (talk7 $1BCDA; msx/kid27e.asm t7_step types it)"]
+    for (row, col, sound, codes, end), t in zip(lines, texts):
+        eq.append(f"; row {row}, column {col}{f', sound ${sound:02X}' if sound else ''}: {t!r}, {end:04X}")
+    eq += [f"T7_STEPS: equ {steps}            ; talk_type's calls to FFFD's hold's end (end_talk's -1)",
+           f"T7_CY0:   equ {min(ys)}             ; talk_clear: the text's display lines (the lines' rows)",
+           f"T7_CH:    equ {max(ys) + 8 - min(ys)}",
+           f"T7_CELLS: equ {len(glyphs)}             ; glyphs of 8 bytes (bit 7 the left pixel): 0 blank, 1 the cursor",
+           f"T7_W:     equ {T7_W}", f"T7_K:     equ {T7_K}", "t7_glyph:"]
+    for g in glyphs:
+        eq.append("        db " + ",".join(f"0{sum(b << (7 - i) for i, b in enumerate(r)):02X}h" for r in g))
+    eq.append("t7_script:")
+    for k in range(0, len(sc), 16):
+        eq.append("        db " + ",".join(f"0{v:02X}h" for v in sc[k:k + 16]))
+    (out / "talk7.inc").write_text("\n".join(eq) + "\n")
+    print(f"{out / 'talk7.inc'}: {len(glyphs)} glyphs, {len(lines)} lines, {len(sc)} script bytes, {steps} steps")
 
 
 def script(prog: bytes) -> list[tuple[int, int, list[int]]]:
@@ -109,6 +242,7 @@ def main(argv: list[str]) -> int:
     for k, (_, _, gl) in enumerate(recs):
         eq.append(f"tk_line{k + 1}:  db " + ",".join(str(g) for g in gl))
     (out / "talk.inc").write_text("\n".join(eq) + "\n")
+    talk7(rom, prog, out)
     print(f"{out / 'talk.inc'}: {len(cells)} glyphs, lines {len(recs[0][2])} and {len(recs[1][2])} characters, "
           f"display line {recs[0][0]}: {text} / {text2}")
     return 0

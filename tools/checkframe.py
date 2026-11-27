@@ -1714,6 +1714,40 @@ def main(argv: list[str]) -> int:
                         c = (b >> 4) if px % 2 == 0 else (b & 15)
                     exp_idx[y, x] = c
             talk_w = eq["TK_W"]
+    # (F12c17) map 7's end: the president's dialogue (msx/kid27e.asm t7_step, end state 6 on): the box and talk7's
+    # lines (tools/msxtalk.py talk7.inc, sim7 on the dump's t7_td), where t7_r23 and t7_ox put them in pages 0 and 1
+    tk7 = Path(F["hud"]).parent / "talk7.inc"
+    # (msx/kid27.inc's names are FAR22's and FAR29's: KID is tc_slot + 448; k7_end +20, t7_td +27, t7_r23 +35, t7_ox +36)
+    if "tc_slot" in lab and tk7.exists() and rdq4.exists() and ram_b("st_map") == 7:
+        rq7 = rdq4.read_bytes()
+        kid7 = lab["tc_slot"] + 448 - 0xD000
+        def d7(n: str) -> int:
+            return rq7[kid7 + {"k7_end": 20, "t7_td": 27, "t7_r23": 35, "t7_ox": 36}[n]]
+        td7 = d7("t7_td")
+        if d7("k7_end") >= 6 and td7 >= 1:
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            import msxtalk
+            eq7, gl7, sc7 = msxtalk.inc7(tk7)
+            cells7, _ = msxtalk.sim7(sc7, td7)
+            white7 = set()
+            for (cx, cy), g in cells7.items():
+                for r in range(8):
+                    for i in range(8):
+                        if gl7[8 * g + r] & (0x80 >> i):
+                            white7.add((cx + i, cy + r))
+            r23_7, ox7 = d7("t7_r23"), d7("t7_ox")
+            hs, adjt = 8 * (regs[26] & 0x1F), ((regs[18] & 15) ^ 7) - 7
+            for y in range(PLAY_H):
+                dy = (regs[23] + y - r23_7) & 255
+                if dy >= 110:
+                    continue
+                for x in range(x_lo, x_hi):
+                    if not valid[y, x]:
+                        continue
+                    dx = (hs + x - adjt - (regs[27] & 7) - ox7) & 255
+                    if 16 <= dx < 240:
+                        exp_idx[y, x] = eq7["T7_W"] if (dx, dy) in white7 else eq7["T7_K"]
+            talk_w = eq7["T7_W"]
     comp = ram_b("r_comp")
     if comp >= 252 and lab.get("SPD_S3B"):      # (F7h1) state 3: ids 252-254 in the head spr_hb maps, its variant
         comp += 3 * (ram_b("spr_hb") - lab["SPD_S3B"])     # (tools/msxsprites.py ST3_VARIANTS: npz ids 252-260)
