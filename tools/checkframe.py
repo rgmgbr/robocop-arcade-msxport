@@ -2141,8 +2141,9 @@ def main(argv: list[str]) -> int:
                     pic_bad.append(f"SET NOT AS ITS MAP'S (st_ebank {ram_b('st_ebank')}, the set {F['set']}'s {F['enemies_format']})")
             else:                       # (its npz in m27/ beside the npz given)
                 epath = Path(argv[5]).parent / "m27" / "enemies2.npz" if en2 else Path(argv[5])
-            if en2 and "KID" in lab and (epath.parent / "m7" / epath.name).exists():
-                epath = epath.parent / "m7" / epath.name    # (F12c9) M7_ON 1: EN2 with map 7's president $28 (m27enemies7)
+            if en2 and lab.get("M7_ON") and (epath.parent / "m7" / epath.name).exists():
+                epath = epath.parent / "m7" / epath.name    # (F12c9) M7_ON 1: EN2 with map 7's president $28 (m27enemies7);
+                #   (F12c10) told by the main labels' M7_ON: KID is msx/kid27.asm's, in the .far22.labels only
             ene = np.load(epath)
             eblob = epath.with_suffix(".bin").read_bytes()
             fmt = "EN2" if epath.name.startswith("enemies2") else "ENE"
