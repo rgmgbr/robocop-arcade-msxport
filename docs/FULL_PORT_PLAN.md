@@ -9999,3 +9999,13 @@ Hard of 2026-11-14.
 - **Next:**
   - LOOK3s, running: option B's speed on the Expert, which the user asked about;
   - then F12c17 (BRIEF_f12c17.md): the dialogue.
+
+### LOOK3s (2026-11-27): option B's speed, measured (build/archive/m2/look/look3s.md)
+- **The ROMs (V):** before and after LOOK3 differ only in EN2 (11 banks to 12) and the bank shift after it.
+- **Map 5's trooper, logic ticks a second, before to after (V; two courses each; openMSX deterministic):**
+  - the Expert: 15.81 to 16.13, and 10.52 to 10.35. Pooled -1.1 %, inside the VBL phase's drift of about -10 to +6
+    VBLs per 155 ticks. No measurable cost on the MSX2.
+  - the HB-F1XDJ: 19.53 to 18.65, and 18.94 to 17.51. Pooled -6.2 % over 143 ticks, both samples the same way: about
+    5-8 % slower while a trooper is up on the MSX2+, which stays faster than the MSX2.
+- **Map 4 (three troopers): not measured.** No course reached them. It goes into F12d's audit or the speed stage.
+- **The main thread's call:** keep B. The user said "se nao perdemos performance achei excelente", and has the numbers.
