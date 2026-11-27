@@ -97,6 +97,12 @@ TYPE_PEN_AS: dict[int, dict[int, dict[int, int]]] = {
             8: 12,   # own; matched freely it took the golden 321 (hue 81): with the free layouts' OR pairs
         },           # his suit read khaki, not the arcade's rust-orange with dark folds (12, 1, their 13)
     },
+    0x28: {          # map 7's OMNI president (F12c2): his skin's light tan c38e5a and highlight ddb07b (palette 5, pens 4,
+        5: {         # 5) as the peach ffdab6, the $03 taker's and $27's rule (tools/msxtaker.py OWN, tools/msxkid.py
+            4: 9,    # SKIN27). Matched freely, every face line took the golden 916d24: a face darker and browner than
+            5: 9,    # the arcade's (the no-grotesque-swaps rule: the lightness guard over the hue). His shadows (pens
+        },           # 1-3) and his suit keep their distances; maps 2-7 allow one blue, the navy 002448 (entry 4)
+    },
 }
 
 # Free sprite layouts (tools/freelay.py; tools/msxenemies.py applies and checks them): {type: {frame: ((dx, dy,
