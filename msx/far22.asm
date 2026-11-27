@@ -5,7 +5,12 @@
 ; code ends below B800h (the MSX Pico+ rule: sfx may map the SCC's bank 3Fh at 9000h).
         include "main_labels.inc"
         org FAR_AT
+        if M7_ON                ; (F12b1) map 7's boss bank (tools/mkrom.py boss_bank): its boss point first
+j_vb_tick:   jp x_e25_vt         ; (msx/ed209.asm through bb_call) the boss point, then $25's and the missiles' tick
+        endif
+        if 1-M7_ON              ; (the product: no map 7, F12b0's bytes)
 j_vb_tick:   jp x_e25_tick       ; (msx/ed209.asm through bb_call) $25's and the missiles' tick
+        endif
 j_vb_feed:   ret                 ; (F12b: its picture's job step, ED-209's cells)
              nop
              nop
