@@ -9814,3 +9814,27 @@ Hard of 2026-11-14.
   - $28 drawn in front of $27 (sprites, option A);
   - checkframe on the Expert and the HB-F1XDJ;
   - a proof picture of the lean-out with $28 in front.
+
+### F12c9 (2026-11-27): the president $28, unfinished: the ROM is full
+- **$28 is converted (V).** Map 7's object palette 5 differs from stage 2's in all 15 pens, so the shared EN2 would give
+  him the wrong colours. With M7_ON 1, EN2 is converted again with $28 under stagepal7 (option A, the lighter face).
+  Only his held frames 5 and 6 have pictures of their own.
+- **His drawing is written but not run (I).** msx/kid27.asm k8_draw goes through sprite slot 1's draw block, and
+  checkframe reads map 7's EN2.
+- **The M7_ON 1 ROM does not build (V).** The new EN2 takes 12 banks, not 11, and the far banks then reach bank 256.
+  254 is the last usable bank. The product (M7_ON 0), a1 and a1c are byte for byte main's.
+- Not merged: the clone's branch f12c9, 97bbc7f. Report: build/archive/m2/f12/f12c9.md.
+- **Spend:** about 3 W (63 calls, I).
+
+### R7 (2026-11-27): room for map 7, lossless (docs/ROM_ROOM_PLAN.md C3)
+- **The main thread's measure (V: tools/zx0.py pack; the round trip not checked):**
+  - map 7's own: ED7 32,034 to 11,559 B (4 banks to 2), KD27 16,384 to 1,753 B (2 to 1);
+  - the product's pictures: BS4 3 to 1, VAN27 3 to 1, BS5 3 to 1, B6A 3 to 2, B6C 4 to 2, TK27 2 to 1.
+- **The rules:**
+  - pack only the pictures loaded behind black;
+  - map 7's own first;
+  - VRAM after each load byte for byte the plain build's, with the VBLs given;
+  - nothing packed that loads during play.
+- **The target:** the M7_ON 1 ROM with $28, and at least 4 banks spare for the rescue's end, the hand-off to the
+  ending and the cages' redesign.
+- Brief: build/archive/m2/room/BRIEF_r7.md. The branch r7 is made from f12c9.
