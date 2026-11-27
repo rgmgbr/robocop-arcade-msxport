@@ -10009,3 +10009,30 @@ Hard of 2026-11-14.
     5-8 % slower while a trooper is up on the MSX2+, which stays faster than the MSX2.
 - **Map 4 (three troopers): not measured.** No course reached them. It goes into F12d's audit or the speed stage.
 - **The main thread's call:** keep B. The user said "se nao perdemos performance achei excelente", and has the numbers.
+
+### F12c17 (2026-11-27): the president's dialogue drawn (merged dormant as 63c027a)
+- **talk7 (V, REA):** seven lines:
+  - "[Nice shooting son !";
+  - "What's your name?]";
+  - "[Murphy, Alex Murphy!!]", with $4B;
+  - "STAGE BONUS";
+  - "RESCUE PRESIDENT - 100000";
+  - "STAGE CLEAR - 70000";
+  - "ALL CLEAR - 100000".
+  - FFFE holds after lines 2 and 3; FFFD ends.
+- **The bonus (V):** the dialogue adds no points. The three sums, 270,000, are the ending's score code $37, which the
+  port already has (FAR13 nd_over).
+- **The checks (V):** checkframe exact: the Expert 124, the HB-F1XDJ 120, the FS-A1GT 410. $4B at +147-150 VBLs
+  (run6 +146); the end at +474-475 (+474).
+- **Open:**
+  - the box was compared only with run6, whose layers are 72 px off. talk_box writes into the 16-px layer, so run6's
+    box is wrong;
+  - $4B has no PCM;
+  - $27's hit and death sounds;
+  - $C0 (music_full) against the port's MQ_STOP.
+- **Next, F12c18** (BRIEF_f12c18.md): a clean m7sync capture through the dialogue, $4B's PCM, $27's sounds, the tune.
+- **Before F12d:**
+  - the climb's 73 inexact dumps on the Expert;
+  - map 6 under M7_ON 1;
+  - the cages' redesign;
+  - map 4's troopers' speed (B).
