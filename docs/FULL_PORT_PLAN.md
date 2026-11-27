@@ -9643,3 +9643,15 @@ Hard of 2026-11-14.
 - **Spend:** about 3 W (66 calls, I).
 - **Next, F12b1:** the boss $25 and its homing missiles $26, on the screen and moving. Then F12b2 (hits, bar, voices,
   the death), F12c ($27, $28, the rescue), the cages' redesign, and F12d (the audit, the test ROM).
+
+### F12b1: map 7's boss point and $25's logic; not drawn yet; merged dormant (2026-11-27, merge 96fdfe9)
+- **The boss point (V):** the fade at T, the locks from T+1, the camera held at 259 (MAME's 515), tune 2 at T+63.
+- **$25 (V):** it spawns at $27's tick, a stand-in until F12c. Its logic is exact against ed25sim on both machines:
+  704 of 704 ticks, missiles 432 of 432, shots 52 of 52.
+- **Not done:** $25 is not drawn, and $26 is not in sprites. ED7's planned homes meet VRAM in use in the fight (page
+  2's lines 613-639, the free page's 170-182).
+- checkframe: HB-F1XDJ 235/235, Expert 232/234. sprlines PASS. The pace is 12.9 ticks/s.
+- **ROM (V):** 252 of 256 banks used with M7_ON 1 (ED7 4 banks, M26 1). F12c's $27 and $28 must fit in the 4 left.
+- **Spend:** about 3.5 W (78 calls, I).
+- **The week (W-based):** 37.9 % at Fri 02:31, 0.56 %/h against 0.62 %/h allowed to the reset.
+- **Next, F12b2:** $25 drawn with new homes, and $26 in sprites.
