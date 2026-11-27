@@ -1724,7 +1724,9 @@ def main(argv: list[str]) -> int:
         def d7(n: str) -> int:
             return rq7[kid7 + {"k7_end": 20, "t7_td": 27, "t7_r23": 35, "t7_ox": 36}[n]]
         td7 = d7("t7_td")
-        if d7("k7_end") >= 6 and td7 >= 1:
+        # (F12c19) only in map 7's end (ED_PH on, k7_end 6-7), as kid27e runs it: before it, on the climb, the KID block
+        # lies in the tile cache's tail and holds FFh, which drew a box the game never draws (all 221 climb dumps)
+        if rq7[lab["ED_PH"] - 0xD000] and 6 <= d7("k7_end") <= 7 and td7 >= 1:
             sys.path.insert(0, str(Path(__file__).resolve().parent))
             import msxtalk
             eq7, gl7, sc7 = msxtalk.inc7(tk7)

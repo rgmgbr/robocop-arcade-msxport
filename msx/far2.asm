@@ -184,6 +184,16 @@ fx_restart:
 fx_restart_m:                   ; (A = the front's mode)
         ld (fx_tmode),a
         di
+        if M7_ON                ; (F12c19) map 7's end: the tune's state (SNDR but the banks) kept in SND_KEEP before
+        ld a,(st_map)           ; snd_init clears it; msx/far13.asm x_ending takes it back, so $39 plays on through the
+        cp 7                    ; ending's black until its $33, as in the arcade (f12c18.md section 5)
+        jr nz,fxr_k
+        ld hl,SNDR+2
+        ld de,SND_KEEP
+        ld bc,SNDR_END-SNDR-2
+        ldir
+fxr_k:
+        endif
         ld a,SND_BANK
         call map8
         call snd_init
