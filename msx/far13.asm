@@ -85,6 +85,25 @@ x_ending:                       ; (restart's mode 3 via msx/far9.asm: interrupts
         call map8
         call snd_init
         call pcm_front
+        if M7_ON                ; (F12c19) the tune map 7's end left playing ($39: msx/far2.asm fx_restart_m kept it in
+        ld hl,SND_KEEP          ; SND_KEEP) goes on from where it was; ns1 sends $33 after the black, as the arcade does
+        ld de,SNDR+2
+        ld bc,SNDR_END-SNDR-2
+        ldir
+        ld hl,mus_v+11          ; each voice's MV_CHG (msx/sound.asm): its volume, period and waveform written again,
+        ld de,16                ; snd_init having silenced the chips (MV_SIZE 16)
+        ld b,8
+xe0:
+        ld (hl),7
+        add hl,de
+        djnz xe0
+        ld a,1
+        ld (mus_chg),a
+        ld a,7                  ; the PSG's mixer as the tune set it (port A0h the address, A1h the data)
+        out (0A0h),a
+        ld a,(psg_mix)
+        out (0A1h),a
+        endif
         ld a,SPR_BANK
         call map8
         ld hl,nd_regs

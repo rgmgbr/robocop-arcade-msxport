@@ -853,6 +853,12 @@ mus_min:   equ SNDR+13         ;   are walked only then, each mus_min shorter), 
 mus_chg:   equ SNDR+14         ; nonzero: a voice's changes to write (mus_out runs)
 mus_v:     equ SNDR+16         ; 8 voices x 16 bytes (msx/sound.asm MV_...)
 SNDR_END:  equ mus_v+8*16
+SND_KEEP:  equ 0F5D2h          ; (F12c19, M7_ON) SNDR+2 to SNDR_END kept from map 7's end to the ending (msx/far2.asm
+                               ; fx_restart_m, msx/far13.asm x_ending): the BIOS's BUF's last 142 bytes (F5D2h-F65Fh),
+                               ; above restart's clear; FF_MP7's last 10 bytes there are dead once map 7 is over
+        if (SND_KEEP < 0F55Eh) | (SND_KEEP+SNDR_END-SNDR-2 > 0F660h)
+        error "msx/ram.inc: SND_KEEP out of the BIOS's BUF (F55Eh-F65Fh)"
+        endif
 ; the effects (msx/sound.asm's PCM: F2D0h-F30Fh)
 SFXR:      equ 0F2D0h
 sfx_qh:    equ SFXR            ; the requests' ring (sfx): its head, read by the VBL,
