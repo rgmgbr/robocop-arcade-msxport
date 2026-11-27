@@ -9982,3 +9982,20 @@ Hard of 2026-11-14.
   equal the preview for all frames.
 - **The user:** has the picture in the game, build/msx/ROBOCOP_ARCADE_jetpack_trooper_B_in_game.png.
 - **Next, F12c16 is running** (BRIEF_f12c16.md).
+
+### F12c16 (2026-11-27): map 7's end runs to the ending (merged dormant as 3092618)
+- **Why no shot hit (I):** F12c15's course stood RoboCop at rx 894 facing left. The fix uses the arcade's boxes
+  (REA: hit_boxes $D334, $D2F4 for the lean-out) and a course that faces right. The hit lands in the first lean-out.
+- **Against run6 by tick (V):** $27's death, end states 1-4, the president's walk (it was reversed) and the 47 px
+  stop.
+- **State 6 is timed only (V):** +476 VBLs, measured at 7.92-7.98 s on the three machines. Then the ending, in the
+  arcade's order.
+- **The checks (V):**
+  - checkframe exact: the Expert 134, the HB-F1XDJ 133, the FS-A1GT 414;
+  - sprlines PASS;
+  - the ending to the title and a second game (FS-A1GT).
+- **Left:** the president's dialogue, talk7: "Nice shooting son! What's your name?", "Murphy, Alex Murphy!!", then
+  STAGE BONUS and RESCUE PRESIDENT - 100000. Also the sounds $C0 and $4B.
+- **Next:**
+  - LOOK3s, running: option B's speed on the Expert, which the user asked about;
+  - then F12c17 (BRIEF_f12c17.md): the dialogue.
