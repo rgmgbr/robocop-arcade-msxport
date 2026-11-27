@@ -12,7 +12,8 @@ obj_draw draws them ($27 in object palette 2, $28 in palette 5: tools/msxenemies
 A frame that repeats another's pixels is counted once.
 
 usage: msxkid.py <set .zip> <maincpu.bin> <map 7's pal.bin> <its palx.bin> <maps 2-7 .pal> <out dir> [<MAME snap .png>...]
-Writes <out>/kid27.png (each frame: the arcade's above the MSX's, x3; then MAME's frames, x2) and prints the costs."""
+Writes <out>/kid27.png (each frame: the arcade's above the MSX's, x3; $28's with F12c1's face, then F12c2's; then
+MAME's frames, x2) and prints the costs. (F12c2) $28's face: his light skin as the peach (tools/m27.py TYPE_PEN_AS)."""
 from __future__ import annotations
 
 import sys
@@ -23,6 +24,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import msxenemies as me  # noqa: E402
+import m27  # noqa: E402
 import msxtaker as mt  # noqa: E402
 from enemy_frames import frame_set  # noqa: E402
 from levelmap import palette  # noqa: E402
@@ -87,12 +89,20 @@ def main(argv: list[str]) -> int:
     print(f"$27: {len(f27)} pictures; live set {live} bytes, death set {death} bytes: "
           f"{-(-live // BANK_DATA) + -(-death // BANK_DATA)} banks (a set a bank, {BANK_DATA} bytes of slabs each)")
     rows.append(("$27, the kidnapper: VDP-drawn, every pen to its nearest allowed entry (map 7's arcade palette)", pics))
-    try:
-        conv, _ = me.m27_converter(Path(argv[1]), Path(argv[2]), Path(argv[3]), Path(argv[4]), Path(argv[5]), 0x28, ":5")
-    except SystemExit:
-        conv, _ = me.m27_converter(Path(argv[1]), Path(argv[2]), Path(argv[3]), Path(argv[4]), Path(argv[5]), 0x28)
-    pics, nb, npair, seen28 = [], 0, 0, {}
-    for fr, img, ax, ay in frames(prog, cells, 0x28, 5):
+    def conv28(face: bool):
+        """$28's Converter: with his face's hand map (tools/m27.py TYPE_PEN_AS, F12c2) or without it (F12c1's)."""
+        saved = None if face else m27.TYPE_PEN_AS.pop(0x28, None)
+        try:
+            try:
+                return me.m27_converter(Path(argv[1]), Path(argv[2]), Path(argv[3]), Path(argv[4]), Path(argv[5]), 0x28,
+                                        ":5")[0]
+            except SystemExit:
+                return me.m27_converter(Path(argv[1]), Path(argv[2]), Path(argv[3]), Path(argv[4]), Path(argv[5]), 0x28)[0]
+        finally:
+            if saved is not None:
+                m27.TYPE_PEN_AS[0x28] = saved
+
+    def canvas(conv, img, ay, seen):
         lay = conv.layout(img, ay + 1)
         can = np.zeros((img.shape[0] + 32, img.shape[1] + 32), np.int32)
         b_n = p_n = 0
@@ -103,40 +113,48 @@ def main(argv: list[str]) -> int:
                     for i in range(16):
                         if lk[k, i]:
                             can[y + 16 + k, b["x"] + 16 + i] = lk[k, i]
+                        yy, xx = y + k, b["x"] + i
+                        if seen is not None and 0 <= yy < img.shape[0] and 0 <= xx < img.shape[1] and img[yy, xx]:
+                            seen[(int(img[yy, xx]), int(lk[k, i]))] = seen.get((int(img[yy, xx]), int(lk[k, i])), 0) + 1
                 b_n += 1
                 p_n += bool(b["has_b"])
+        return can, lay, b_n, p_n
+
+    conv0, conv = conv28(False), conv28(True)
+    pics, nb, npair, seen28, seen0 = [], 0, 0, {}, {}
+    for fr, img, ax, ay in frames(prog, cells, 0x28, 5):
+        can0 = canvas(conv0, img, ay, seen0)[0]
+        can, lay, b_n, p_n = canvas(conv, img, ay, seen28)
         nb, npair = nb + b_n, npair + p_n
-        for y, boxes in lay:                # (the president's pens and the entries his sprites show them in)
-            for b in boxes:
-                lk = b["look"] if b["has_b"] else b["look1"]
-                for k in range(16):
-                    for i in range(16):
-                        yy, xx = y + k, b["x"] + i
-                        if 0 <= yy < img.shape[0] and 0 <= xx < img.shape[1] and img[yy, xx]:
-                            seen28[(int(img[yy, xx]), int(lk[k, i]))] = seen28.get((int(img[yy, xx]), int(lk[k, i])), 0) + 1
         img2 = np.pad(img, 16)
-        pics.append((f"f{fr}", img2, can, None))
+        pics.append((f"f{fr}", img2, can0, can))
         print(f"$28 frame {fr}: {img.shape[1]} x {img.shape[0]}, {int((img > 0).sum())} px, {b_n} boxes, {p_n} pairs, "
               f"bands {[(y - ay - 1, len(bs)) for y, bs in lay]}")
     sh = np.asarray(shown_rgb(raw)).astype(int)
-    print("$28's pens -> entries: " + ", ".join("%02x%02x%02x>%02x%02x%02x %d" % (*arc[256 + v], *sh[e], n)
-                                                 for (v, e), n in sorted(seen28.items()) if n >= 8))
+    for what, sn in (("F12c1's, before", seen0), ("F12c2's, after", seen28)):
+        print(f"$28's pens -> entries ({what}): " + ", ".join("%02x%02x%02x>%02x%02x%02x %d" % (*arc[256 + v], *sh[e], n)
+                                                              for (v, e), n in sorted(sn.items()) if n >= 8))
     cost = 48 * (nb + npair)
     print(f"$28: {len(pics)} pictures, {nb} boxes, {npair} pairs: {cost} bytes, {cost / 8192:.2f} banks")
-    rows.append(("$28, the president: hardware sprites (16 x 16 boxes, one colour a line or an OR pair)", pics))
+    rows.append(("$28, the president: hardware sprites (16 x 16 boxes, one colour a line or an OR pair); "
+                 "middle: F12c1's face, bottom: F12c2's (the peach by the lightness guard)", pics))
     S = 3
     blocks = []
     for title, ps in rows:
         hh = max(p[1].shape[0] for p in ps) * S
         ww = sum(p[1].shape[1] * S + 8 for p in ps)
-        im = Image.new("RGB", (max(ww, 600), 2 * hh + 40), BG)
+        nr = 3 if any(p[3] is not None for p in ps) else 2
+        im = Image.new("RGB", (max(ww, 900), nr * (hh + 12) + 16), BG)
         d = ImageDraw.Draw(im)
         d.text((4, 2), title + " (top: the arcade, below: the MSX)", fill=(255, 255, 255))
         x = 0
-        for name, a, b, _ in ps:
+        for name, a, b, c in ps:
             ra = np.where((a > 0)[..., None], arc_rgb[a.astype(np.int64) % 256], np.array(BG, np.uint8))
             rb = np.where((b > 0)[..., None], msx_rgb[b.astype(np.int64) % 16], np.array(BG, np.uint8))
-            for k, rr in enumerate((ra, rb)):
+            rrs = [ra, rb]
+            if c is not None:
+                rrs.append(np.where((c > 0)[..., None], msx_rgb[c.astype(np.int64) % 16], np.array(BG, np.uint8)))
+            for k, rr in enumerate(rrs):
                 pi = Image.fromarray(rr.astype(np.uint8)).resize((rr.shape[1] * S, rr.shape[0] * S), Image.NEAREST)
                 im.paste(pi, (x, 16 + k * (hh + 12)))
             d.text((x + 2, 16 + hh), name, fill=(255, 255, 0))

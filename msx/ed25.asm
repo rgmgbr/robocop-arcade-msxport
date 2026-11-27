@@ -32,7 +32,8 @@ e5_var:    equ E5O+61          ; its variant (+$01; 2: missiles near too, aimed 
 e5_die:    equ E5O+62          ; 0 alive; else its death script's next pair + 1 (FFh: gone)
 e5_dw:     equ E5O+63          ; the pair's ticks left
 M26:       equ E5O+64          ; the missiles: M26_N slots of M26_LEN
-M26_N:     equ 3               ; (MAME: 2 at most at once in run4 and run6)
+M26_N:     equ 3               ; (MAME: 2 at most at once in run4 and run6; F12c3: 3 again, the product's bytes, once
+                               ; $27's state left the third slot's room, msx/kid27.asm KID)
 M26_LEN:   equ 20
                                ; +0: 0 free, 1 its first tick to come, 2 flying
 M26_XF:    equ 1               ; x: fraction, then the word (16.8: proj_dirs' units x 24 have no low byte)
@@ -84,6 +85,7 @@ x_e25_vt:
         ret nz
         inc a
         ld (ED_PH),a
+        call k7_init            ; (F12c2) $27 and $28 (msx/kid27.asm)
         ld a,MQ_FADE
         ld (mus_q),a
         ld hl,0
@@ -92,7 +94,8 @@ x_e25_vt:
         ld (e5_on),a
         jr e5v_27               ; ($27's wait is tested in T's tick too: MAME 1474, the locks and its action 2 at once)
 e5v_on:                         ; (the locks from T + 1: MAME's camera made one more move after T's, 513 to 515; the port's
-        call e5v_lk             ; camera moves before this tick's lock, so T + 1's move is the arcade's last: cam_x 259)
+        call k7_lk              ; camera moves before this tick's lock, so T + 1's move is the arcade's last: cam_x 259;
+                                ; F12c2: the locks given back once $25 and its missiles are gone, msx/kid27.asm)
         ld a,(ED_PH)
         cp 2
         jr nc,e5v_27
@@ -107,19 +110,15 @@ e5v_on:                         ; (the locks from T + 1: MAME's camera made one 
         ld (ED_PH),a
         ld (mus_q),a
 e5v_27:
-        ld a,(e5_on)
+        ld a,(e5_on)            ; (F12c2) $27's and $28's tick (msx/kid27.asm k7_tick): his action 1's wait arms e5_on 1
+        push af                 ; there (the camera past 256, the arcade's 512), and $25 comes at the next tick, his
+        call k7_tick            ; action 2's first, as F12b1's stand-in had it
+        pop af
         cp 2
         jp nc,e5_fight          ; (F12b4) spawned: its tick and the missiles', its hits, then its picture's (e5_fight)
 e5v_n2:
         or a
         jr nz,e5v_sp
-        ld hl,(cam_x)           ; $27's action 1: the camera past 256 (the arcade's 512)
-        ld de,257
-        or a
-        sbc hl,de
-        ret c
-        ld a,1
-        ld (e5_on),a
         ret
 e5v_sp:                         ; $27's action 2's first tick: spawn_25, energy 60 (class 2, Normal), its first tick
         ld a,2
