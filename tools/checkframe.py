@@ -167,6 +167,12 @@ def stage_indices(prefix: Path, v58: bool = False, crates=None, solid_cells=None
                     cells[r0 + i // nc, c0 + i % nc] = t
     for c, r, t in solid_cells or []:
         cells[r, c] = t
+    bad = [(c, r, int(cells[r, c])) for r, c in zip(*np.nonzero(cells >= n))]
+    if bad:     # (F12c13) a cell's tile past the stage's: the game's states out of range (the FS-A1GT's map 7: its fighters'
+        # pairs 41-44 at FF_MP7 + 82 under the page-flip sync's list VF_DL, rectangles for states, tile 435 of 412, an
+        # IndexError on every dump); the cells named and drawn as tile 0, so that the view is still judged
+        print(f"{prefix.name}: WARNING cells with tiles past the stage's {n} (the game's states out of range): {bad}")
+        cells = np.where(cells >= n, 0, cells)
     return pix[cells].transpose(0, 2, 1, 3).reshape(16 * rows, cols * 16)
 
 
