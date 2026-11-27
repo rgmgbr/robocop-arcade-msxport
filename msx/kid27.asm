@@ -12,34 +12,7 @@
 ;   his only window); then 5 again.
 ; - obj_28 (V run6): frames 5 and 6 by turns every 9 ticks; from $27's action 4 on, +$27 1 (he stops RoboCop's shots),
 ;   0 while $27 shows frame 4.
-K7SL:      equ tc_slot+K7SL_OFF ; (F12c4) $27's slot (msx/ram.inc; a name of map 7's only: tools/ramlint.py --m7)
-KID:       equ K7SL+K7SL_LEN   ; (F12c4) after $27's slot K7SL (msx/ram.inc), tc_slot+448; (F12c3) past map 7's 412 tiles' entries (tools/ramlint.py, the regenerated conversion)
-                               ; and below the cages' statistics (msx/cagevdp.asm CG_ST, +492): no tile's entry, so the
-                               ; cache never writes it. F12c2's home, E5_END (+104 to +123), was the entries of tiles
-                               ; 104-123 from the boss point (k7_init) to $25's spawn (e7_hold): ramlint's 20 bytes
-k7_xf:     equ KID             ; $27's x: its fraction, then the word (+$02: world x, his feet)
-k7_x:      equ KID+1
-k7_act:    equ KID+3           ; his action 0-8 (+$18)
-k7_f:      equ KID+4           ; his frame 1-4 (+$12)
-k7_an:     equ KID+5           ; ticks to his walk's next frame
-k7_tk:     equ KID+6           ; word: the action's ticks (+$1A)
-k7_tg:     equ KID+8           ; his +$27: 0 (actions 1-3), 4 (gravity, no target), 5 (a target: action 8)
-k7_face:   equ KID+9           ; 1: he faces left (+$14)
-k7_new:    equ KID+10          ; 1: the action's first tick to come
-k7_n:      equ KID+11          ; action 5's ticks left
-k8_xf:     equ KID+12          ; $28's x: its fraction, then the word
-k8_x:      equ KID+13
-k8_f:      equ KID+15          ; his frame 5-6 (held)
-k8_an:     equ KID+16          ; ticks to his next held frame
-k8_sh:     equ KID+17          ; his +$27: 1 the shield (stops RoboCop's shots), 0 open
-k7_dx:     equ KID+18          ; word: this tick's x speed (8.8, signed), $28's too from action 2 on
-KID_END:   equ KID+20
-        if KID_END > tc_slot+492
-        error "msx/kid27.asm: its state over the cages' statistics (msx/cagevdp.asm CG_ST, tc_slot+492)"
-        endif
-K7_X0:     equ 736             ; their records' x (spawn list records 73-75)
-K7_Y:      equ 479             ; and y
-K8_PH:     equ 4               ; (V run6) $28's next frame 3 ticks after the boss point's tick (frame 1472: 1478's)
+        include "kid27.inc"     ; (F12c15) the state's equates, shared with msx/kid27e.asm (FAR29)
 
 k7_init:                        ; the boss point (msx/ed25.asm x_e25_vt's phase 0 to 1): $27 in action 1, $28 held
         ld hl,K7SL              ; (F12c4) his slot K7SL too: off (msx/bikevdp.asm bk_tick reads it from now on)
@@ -104,6 +77,9 @@ k7t1:
         inc a
 k7t2:
         ld (k7_face),a
+        ld a,(k7_act)           ; (F12c15) $27 gone ($FFB758 0): obj_28 runs v28_walk, not his held frames (k7_a10)
+        cp 10
+        ret nc
         ld hl,k8_an             ; $28's frames 5 and 6 every 9 ticks
         dec (hl)
         jr nz,k7t3
@@ -126,7 +102,7 @@ k7t4:
 k7_jp:
         jp (hl)
 k7_tab:
-        dw k7_ret, k7_a1, k7_a2, k7_a3, k7_a4, k7_a5, k7_a6, k7_a7, k7_a8
+        dw k7_ret, k7_a1, k7_a2, k7_a3, k7_a4, k7_a5, k7_a6, k7_a7, k7_a8, k7_a9, k7_a10
 
 k7_mv:                          ; HL -> a fraction, then its word: += DE (8.8, signed)
         ld a,d
@@ -286,6 +262,10 @@ k7_a8:                          ; (8, $C692) frame 4 for 16 ticks, one shot at t
         ld (k7_tg),a
         call k7_fire
 k7a8t:
+        call k7_hit             ; (F12c15) his only window (+$27 5): RoboCop's shots on him; a hit: action 9 from now
+        ld a,(k7_act)
+        cp 9
+        ret nc
         call k7_count
         cp 16
         ret c
@@ -293,6 +273,18 @@ k7a8t:
         ld (k7_tg),a
         ld a,5
         jp k7_go
+
+k7_hit:                         ; (F12c15) out of FAR22 for its room (msx/far22.asm's B800h): msx/kid27e.asm in FAR29
+        ld hl,FAR_AT+30         ; (msx/far29.asm j29_k7h) his hit test
+        jr k7_f29
+k7_a9:
+        ld hl,FAR_AT+33         ; (j29_k7d) dying, then gone
+        jr k7_f29
+k7_a10:
+        ld hl,FAR_AT+36         ; (j29_k7e) the end states
+k7_f29:
+        ld a,FAR29_BANK
+        jp fx_far
 
 k7_fire:                        ; obj_muzzle + proj_spawn: type 1 (msx/bullets.asm eb_fire: speed 22, its sound) from his
         ld a,(k7_f)             ; gun: (I) its tip in his pictures (tools/msxkid.py frames, facing left): frames 1-3
@@ -343,6 +335,9 @@ k7_slot:
         ld a,(e5_on)            ; ((F12c8) e5_on 4: msx/ed25pic.asm e7_free; M26's bytes are the tile cache's from then)
         cp 4
         jr c,k7s_off
+        ld a,(k7_act)           ; (F12c15) dying or gone: nothing drawn (his frames 8 and 9 show nothing: V run6 snaps)
+        cp 9
+        jr nc,k7s_off
         ld a,VM_TY2
         ld (K7SL+en_type-en_on),a
         ld hl,(k7_x)
@@ -385,6 +380,8 @@ k8d0:
         ld (en_y),hl
         ld a,(k8_f)
         ld (en_frame),a
+        ld a,(k8_fc)            ; (F12c15) his facing (+$14): 0 held, 1 from $27's end (sub-state 6), v28_walk's after
+        ld (en_face),a
         ld a,(cur_slot)
         push af
         ld a,1                  ; (slot 1's draw block: msx/enemies.asm db_ptr)

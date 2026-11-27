@@ -77,7 +77,7 @@ m27enemies: enemies m27pal
 m27enemies7: enemies m27pal
 	$(VPYTHON) -I tools/msxenemies.py "$(SET)" $(IMG)/maincpu.bin $(M27_DUMP)/frame_pal.bin $(M27_DUMP)/frame_palx.bin \
 		$(M27)/pal2.pal $(M27)/m7 --m27 --en2 --base $(BUILD)/conv \
-		--arc 28=$(BUILD)/mame/stagepal7/frame_pal.bin,$(BUILD)/mame/stagepal7/frame_palx.bin --frames 28=5,6 $(M27_TYPES) 28
+		--arc 28=$(BUILD)/mame/stagepal7/frame_pal.bin,$(BUILD)/mame/stagepal7/frame_palx.bin --frames 28=1,2,3,4,5,6 $(M27_TYPES) 28
 	$(PYTHON) -I -c "import sys; p = sys.argv[1]; b = open(p, 'rb').read(); open(p, 'wb').write(b[:-(-len(b.rstrip(bytes(1))) // 2048) * 2048])" \
 		$(M27)/m7/enemies2.bin
 # The gunman up high's atlas in the object palettes 10 (field.bin, .npz, .png) and 8 (field8.bin, .npz, .png)
