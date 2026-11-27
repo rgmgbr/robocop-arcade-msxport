@@ -9752,3 +9752,12 @@ Hard of 2026-11-14.
   drawing and only its own checks, with no m7check lanes.
 - **Spend:** about 3 W (67 calls, I).
 - **Next, F12c4:** $27 and $28 on the screen.
+
+### F12c4: $27's blob in the ROM and drawn by the VDP, not yet seen; merged dormant (2026-11-27, merge 15bb68e)
+- **Done (V):** KD27 is in the ROM: 2 banks, 254 of 256 used with M7_ON 1. $27 is drawn by VDP code from $25's end, as
+  the $03 taker is. The product is unchanged; make rom and make test pass.
+- **Not done:** the agent's course stayed on map 1, so $27 was never seen on screen. $28 is not drawn. checkframe and
+  sprlines did not run.
+- **Spend:** about 2.5 W (51 calls, I).
+- **Next, F12c5:** reach the scene with F12c3's proven course k5 (MAIN/build/f12c3/lab/run_k5.tcl), see $27, draw $28,
+  checkframe and sprlines.
