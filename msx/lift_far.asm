@@ -381,6 +381,13 @@ lfg_ride:
         jr z,lfg2
         ld (r_aim),a
 lfg2:
+        if M7_ON                ; (F12c21) map 7: no move while its cage lags (msx/cagevdp.asm cg_hold), the aim kept
+        ld a,(CG_HLD)           ; (bit 0: an up move waits, bit 1 a down move: the stick's bits)
+        and c
+        jr z,lfg2h
+        ld c,0
+lfg2h:
+        endif
         ld a,c
         and 3
         ld e,0

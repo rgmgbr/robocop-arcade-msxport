@@ -59,6 +59,7 @@ CG_CY:     equ 656             ; the caches' first line
 CG_RN:     equ 96              ; (M6b5: from msx/cagevdp.asm, for msx/fighters.inc too) the caches' ring lines (656-751)
 CG_CX0:    equ 32              ; block 0's cache x (LVD+12 / CG2+12 bit 7 clear), block 1's
 CG_CX1:    equ 66
+CG_CX2:    equ 140             ; (F12c21) map 7's third block's (x 140-173 of 656-751: tile columns 8-10 of rows 9-14)
 CG_SX:     equ 100             ; the scratch
 CG_SY:     equ 656
 CG_SW:     equ 40
