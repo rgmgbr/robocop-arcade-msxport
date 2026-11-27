@@ -9854,3 +9854,20 @@ Hard of 2026-11-14.
     speed stage.
 - **Next, F12c10** (build/archive/m2/f12/BRIEF_f12c10.md): $28 on screen, k5 on the Expert and the HB-F1XDJ, and the
   frame 4 proof picture for the user.
+
+### F12c10 (2026-11-27): the president on screen; the far leg settled (merged as d8b2450)
+- **$28 on screen (V):** in all 124 k5 dumps. checkframe is 124/124 exact on the Expert; sprlines PASS on both
+  machines. His facing is the arcade's. The fix was in the tool: checkframe now finds map 7's EN2 by M7_ON.
+- **The far leg (V):** it shows at the same 86 px in MAME's frame and in ours, and 52 more of its pixels are under the
+  president in both. So the "loose leg" is the arcade's own look. The pictures went to the user:
+  build/msx/ROBOCOP_ARCADE_map9_far_leg_in_game.png and _far_leg_marked.png.
+- **Open (V):** on the HB-F1XDJ, an 8x16 grey block at the field's top-left fails all 124 dumps. It is in VRAM page 0,
+  lines 48-63, which the V9958 shows there. It is newer than F12b1.
+- **Found by the main thread (V):** the top floor's composition is not the arcade's.
+  - In the arcade, the characters walk in the black strip under the olive floor band.
+  - Ours stand on the band, about 73 px higher against the scenery.
+  - Picture: build/msx/ROBOCOP_ARCADE_map9_rescue_scene_vs_arcade.png, sent to the user.
+- **Next:**
+  - F12c11 (BRIEF_f12c11.md): the cause, the fix, and a control map;
+  - then the V9958 block;
+  - then the rescue's end and the hand-off to the ending, the cages, and F12d.
