@@ -149,6 +149,20 @@ mk_col:                     ; E = the set: the ITEM marker's colour rows at its 
         ld a,(mk_n)
         or a
         ret z
+        if M7_ON                ; (F12b4) map 7 from $25's spawn (past the boss point, e5_on 2-3; before it ED_PH + 5 is
+        ld a,(st_bbank)         ; not $25's): the missiles' (msx/ed25.asm x_e7_wo)
+        cp FAR22_BANK
+        jr nz,mkc_7
+        ld a,(ED_PH)
+        or a
+        jr z,mkc_7
+        ld a,(ED_PH+5)
+        cp 2
+        ld a,0F1h
+        ld hl,van_wo
+        jp nc,bb_call
+mkc_7:
+        endif
         ld a,(ED_PH)            ; (F8c5) map 3's crane from T + 63: the chain's (msx/crane.asm x_ch, A 1)
         cp 2
         jr c,mkc_m

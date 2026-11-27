@@ -109,9 +109,7 @@ e5v_on:                         ; (the locks from T + 1: MAME's camera made one 
 e5v_27:
         ld a,(e5_on)
         cp 2
-        jr nz,e5v_n2
-        call x_e25_tick         ; spawned: its tick and the missiles', then its picture's (F12b2: msx/ed25pic.asm)
-        jp e7_tick
+        jp nc,e5_fight          ; (F12b4) spawned: its tick and the missiles', its hits, then its picture's (e5_fight)
 e5v_n2:
         or a
         jr nz,e5v_sp
@@ -129,8 +127,7 @@ e5v_sp:                         ; $27's action 2's first tick: spawn_25, energy 
         call e7_hold            ; (F12b2) its homes in page 2 held before its bytes are set (tc_slot's entries)
         ld a,60
         call x_e25_init
-        call x_e25_tick
-        jp e7_tick
+        jp e5_go                ; (F12b4) the ENEMY bar, then its first tick (e5_fight)
 e5v_lk:
         ld a,0Fh                ; every lock
         ld hl,cam_blk
@@ -185,6 +182,7 @@ e5_alive:
 ; ($5206, at 80 %) from its feet, then t + 1 ticks; after the 32nd it is gone
 e5_death:
         call m26_tick
+e5_dth1:
         ld a,(e5_die)
         inc a
         ret z                   ; (gone)
@@ -703,3 +701,750 @@ m26_end:                        ; (F12b: its explosion, sound $25, as obj_damage
 m26_vtab:                       ; by direction 0-15: vx, vy (8.8) = $70D2's units x 24 / 65536 x 256
         dw 1152,0, 1080,576, 816,1080, 576,1416, 0,1536, -456,1416, -816,1080, -1080,576
         dw -1152,0, -1080,-576, -816,-1080, -456,-1416, 0,-1536, 456,-1416, 816,-1080, 1080,-576
+
+; --- (F12b4) the fight (from the spawn, e5_on 2; 3 once it is gone): its hits, its touch, its flash, the ENEMY bar and its
+; voices as map 5's boss (msx/boss5.asm b5_fight, b5_hits: ED-209's boxes, V by REA: hit_boxes $D334[$25] = $D71A and
+; the touch table $CCD0[$25] = $D176, $2D's), the kill (the clock stopped, every enemy projectile gone, 8,000 points: V
+; $1F0E), the death script from that tick, then tune $39 once it is gone (MAME run6: 2912; the MSX's tune 9). What follows,
+; $27's actions 3 on, is F12c's: the step stops there.
+        if M7_ON
+E5_PH:     equ E5O+16          ; 1: his punch has hit it (once a punch)
+e5_cool:   equ E5O+17          ; ticks before its touch costs him again
+e5_fl:     equ E5O+19          ; its hit's flash: ticks left (msx/ed25pic.asm draws it: ED-209's ex_fl)
+e5_vc:     equ E5O+56          ; its voice's count ($FFB554, from its first tick; past E7R_END, kept by the set-up)
+E5_BST:    equ 60/8            ; the ENEMY bar's cell (hud_enemy_init's $FFB578: its energy >> 3)
+e5_go:
+        ld a,1                  ; (the spawn's tick counted, as boss5's)
+        ld (e5_vc),a
+        xor a
+        ld (E5_PH),a
+        ld (e5_cool),a
+        ld (e5_fl),a
+        inc a
+        ld (b_on),a             ; (hud_enemy_init $3418: ENEMY and its bar)
+        ld a,E5_BST
+        ld (b_step),a
+        ld a,(e5_hp)
+        ld (b_hp),a
+e5_fight:
+        ld a,0FFh               ; the missiles' sprites in the ITEM marker's rows (msx/m1far.asm mk_xy, mk_col: x_e7_wo)
+        ld (mk_n),a
+        ld hl,e5_fl
+        ld a,(hl)
+        or a
+        jr z,e5f0
+        dec (hl)
+e5f0:
+        ld a,(e5_die)
+        or a
+        jr nz,e5f_die
+        call x_e25_tick         ; its logic and the missiles'
+        call e5_voice
+        call e5_hits
+        ld a,(e5_hp)
+        or a
+        jp nz,e7_tick
+        ld (t_run),a            ; the kill: the clock stopped, proj_clear, its points, the script's first pair
+        ld hl,eb_tab
+        ld de,EB_LEN
+        ld b,EB_N
+e5f1:
+        ld (hl),a
+        add hl,de
+        djnz e5f1
+        if RBV
+        ld a,FAR27_BANK         ; (the bombs' own slots too: msx/far27.asm dbm_clr)
+        ld hl,dbm_clr27
+        call fx_far
+        endif
+        ld de,08000h
+        call score_de
+        ld a,1
+        ld (e5_die),a
+        xor a
+        ld (e5_dw),a
+        call e5_dth1            ; (the missiles moved already this tick)
+        jp e7_tick
+e5f_die:
+        inc a
+        jr nz,e5f_dy
+        ld a,(e5_on)            ; gone: tune $39, once
+        cp 3
+        jr z,e5f_dy
+        ld a,3
+        ld (e5_on),a
+        ld a,9                  ; (tools/msxmusic.py MUSIC_MAPS: $39 the MSX's tune 9)
+        ld (mus_q),a
+e5f_dy:
+        call x_e25_tick         ; (its script, then the missiles still flying)
+        jp e7_tick
+
+e5_voice:                       ; boss_voices $B9DE (msx/boss5.asm b5_voice's): every 16 ticks the step (count / 16) of the
+        ld hl,e5_vc             ; table the bar's full cells choose: 4-8 $44, $42, $4E; 3 none; 2-0 the growl $43
+        inc (hl)
+        ld a,(hl)
+        and 15
+        ret nz
+        ld a,(hl)
+        rrca
+        rrca
+        rrca
+        rrca
+        and 15
+        ld l,a
+        ld c,E5_BST
+        ld b,0
+        ld a,(e5_hp)
+        or a
+        jr z,e5y3
+        inc b
+        sub c
+        jr nc,e5y1
+        xor a
+e5y1:
+        ld d,7
+e5y2:
+        cp c
+        jr c,e5y3
+        sub c
+        inc b
+        dec d
+        jr nz,e5y2
+e5y3:
+        ld a,b
+        cp 4
+        jr c,e5y4
+        ld a,4
+e5y4:
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        add a,l
+        ld e,a
+        ld d,0
+        ld hl,e5_vtab
+        add hl,de
+        ld a,(hl)
+        or a
+        ret z
+        jp sfx
+e5_vtab:
+        db 043h,043h,043h,043h,043h,043h,043h,043h,043h,043h,043h,043h,043h,043h,043h,043h
+        db 043h,0,0,043h,0,0,043h,0,0,043h,0,0,043h,0,0,0
+        db 0,043h,0,0,0,0,043h,0,0,0,0,043h,0,0,0,0
+        db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+        db 0,044h,0,0,042h,0,0,0,0,0,04Eh,0,0,0,0,0
+
+e5_hits:                        ; his shots on its head and body (1, weapon 2's 4, weapon 3's 12; sound $1D), his punch on
+        call e5_hbx             ; its body (4, sound $0B, once a punch), its touch (his loss 10, knock-back 32 px, its loss
+        ld b,2                  ; 1, 24 ticks apart); a hit flashes it 2 ticks (msx/boss5.asm b5_hits')
+e5h1:
+        push bc
+        push hl
+        call e5_boxb
+        call e5_hshot
+        jr z,e5h3
+        cp 4
+        jr z,e5h2
+        cp 12
+        jr z,e5h2
+        ld a,01Dh
+        call sfx
+        ld a,1
+e5h2:
+        call e5_damage
+        ld a,(e5_hp)
+        or a
+        jr nz,e5h3
+        pop hl
+        pop bc
+        ret
+e5h3:
+        pop hl
+        pop bc
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        djnz e5h1
+        ld a,(r_f236)           ; his punch (obj_step4)
+        bit 1,a
+        jr z,e5p_no
+        ld a,(r_state)
+        cp 2
+        jr nc,e5p_no
+        ld a,(r_aim)
+        or a
+        jr z,e5p_no
+        call fist_box
+        call e5_hbx
+        ld de,4
+        add hl,de
+        call e5_boxb
+        call box_hit
+        jr z,e5_touch
+        ld a,(E5_PH)
+        or a
+        jr nz,e5_touch
+        inc a
+        ld (E5_PH),a
+        ld a,00Bh
+        call sfx
+        ld a,4
+        call e5_damage
+        ld a,(e5_hp)
+        or a
+        ret z
+        jr e5_touch
+e5p_no:
+        xor a
+        ld (E5_PH),a
+e5_touch:
+        ld a,(r_seq)
+        and 3
+        ret nz
+        ld a,(r_state)
+        cp 4
+        ret z
+        cp 6
+        ret z
+        ld a,(e5_cool)
+        or a
+        jr z,e5k1
+        dec a
+        ld (e5_cool),a
+        ret
+e5k1:
+        call robo_body
+        call e5_fg
+        ld e,a
+        ld d,0
+        ld hl,e5_tchi
+        add hl,de
+        ld e,(hl)
+        ld hl,e5_tch
+        add hl,de
+        ld b,(hl)
+        inc hl
+e5k2:
+        push bc
+        push hl
+        ld c,0
+        call e5_boxc
+        call box_hit
+        pop hl
+        pop bc
+        jr nz,e5k3
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        djnz e5k2
+        ret
+e5k3:
+        ld a,24
+        ld (e5_cool),a
+        ld a,10*DAMAGE_X
+        call robo_loss
+        ld hl,(e5_x)
+        ld (r_kfrom),hl
+        ld a,32
+        ld (r_knock),a
+        ld a,1
+e5_damage:                      ; A = the loss: its energy less it (the bar reads b_hp), its flash 2 ticks
+        ld c,a
+        ld a,(e5_hp)
+        or a
+        ret z
+        sub c
+        jr nc,e5dm1
+        xor a
+e5dm1:
+        ld (e5_hp),a
+        ld (b_hp),a
+        ld a,2
+        ld (e5_fl),a
+        ret
+e5_hshot:                       ; bx_b: his shots on it (weapon 2's once-through mark: slot "7"); A, flags as shot_hit
+        ld a,(cur_slot)
+        push af
+        ld a,7
+        ld (cur_slot),a
+        call shot_hit
+        pop bc
+        push af
+        ld a,b
+        ld (cur_slot),a
+        pop af
+        ret
+e5_boxb:                        ; HL -> a box (dx facing right, dy, half w, h): bx_b at its x, y
+        ld c,0
+e5_boxc:                        ; (C added to its dy)
+        ld a,(hl)
+        ld e,a
+        ld a,(e5_face)
+        or a
+        ld a,e
+        jr z,e5bb1
+        neg
+e5bb1:
+        ld e,a
+        rla
+        sbc a,a
+        ld d,a
+        push hl
+        ld hl,(e5_x)
+        add hl,de
+        ld (bx_b),hl
+        pop hl
+        inc hl
+        ld a,(hl)
+        add a,c
+        ld e,a
+        rla
+        sbc a,a
+        ld d,a
+        push hl
+        ld hl,(e5_y)
+        add hl,de
+        ld (bx_b+2),hl
+        pop hl
+        inc hl
+        ld a,(hl)
+        ld (bx_b+4),a
+        inc hl
+        ld a,(hl)
+        ld (bx_b+5),a
+        ret
+e5_fg:                          ; A = its frame's group 0-3 (frames 1/5, 2/6, 3/7, 4/8; frame 0 as 1)
+        ld a,(e5_f)
+        dec a
+        jp p,e5fg1
+        xor a
+e5fg1:
+        and 3
+        ret
+e5_hbx:                         ; HL -> its frame's head and body boxes (3 and 4 share $D75E)
+        call e5_fg
+        cp 3
+        jr c,e5hx1
+        dec a
+e5hx1:
+        rlca
+        rlca
+        rlca
+        ld e,a
+        ld d,0
+        ld hl,e5_bhd
+        add hl,de
+        ret
+e5_bhd:                         ; head and body by frame group ($D73A, $D74C, $D75E at 80 %): dx, dy, half w, h
+        db 2,-69,13,10, 6,-59,16,13
+        db 2,-71,13,10, 6,-62,16,13
+        db 2,-74,13,10, 6,-64,16,13
+e5_tchi:
+        db 0,13,26,43
+e5_tch:                         ; its touch by frame group ($D196, $D1B0, $D1CA, $D1EC at 80 %)
+        db 3, 6,-10,29,10, -13,-38,10,38, 0,-67,19,10
+        db 3, 0,10,29,10, -26,-38,13,38, -6,-67,26,10
+        db 4, 6,-6,6,6, -6,-19,6,13, -16,-51,10,13, 3,-70,16,10
+        db 4, -3,-19,10,19, 0,-22,19,10, -10,-38,10,26, 3,-70,16,10
+
+; --- (F12b4) the missiles' sprites (tools/msxmiss26.py's blob M26: OR pairs, A then B with CC), as map 3's chain in the
+; ITEM marker's rows: the table's last, behind every sprite, so the VDP leaves them out first past 8 on a line and his
+; layers are kept. A 0F0h (mk_xy): mk_n = their rows; A 0F1h (mk_col, E = the set being written): their patterns, their
+; rows at mk_place and their colour rows. A missile: one cell from (x - 7, y - 7) (every frame's anchor 7, 7), picture
+; m26_dirs[direction] (+ 9 the other flame, by its age's bit 0: I, the arcade's is the tick counter's), mirrored at load
+; (bit 7), pattern slots 55-58 (the grenade's kinds 14-17, never shown: two missiles at most, MAME's most). The launch
+; flash: frame (its ticks) / 2, its cells at the launch spot, in ENE_SLOT1's 32-39 while neither enemy slot is drawn.
+; None with a split planned (the crane's rule). Their page line is y - 256 (the fight's camera, E7_FEET's).
+M26_S0:    equ EB_SLOT+9
+M26_SF:    equ ENE_SLOT1
+m26_es:    equ ED_PH+18            ; bit 0: the set being written (0F1h); bit 1: the flash drawn (0F0h's choice)
+m26_rw:    equ ED_PH+20            ; the next pair's first row from mk_place (0F1h)
+x_e7_wo:
+        push ix
+        push iy
+        call m26_wo
+        pop iy
+        pop ix
+        ret
+m26_wo:
+        cp 0F1h
+        jr z,m26_col
+        cp 0F0h
+        ret nz
+        xor a
+        ld (mk_n),a
+        ld a,(SW_SV)
+        or a
+        ret nz
+        ld a,(db_blk+DR_ON)
+        ld hl,db_blk+DB_LEN+DR_ON
+        or (hl)
+        ld a,2
+        jr z,m26w1
+        xor a
+m26w1:
+        ld (m26_es),a
+        ld iy,m26_k
+        jr m26_each
+m26_k:
+        ld hl,mk_n
+        inc (hl)
+        inc (hl)
+        ret
+m26_col:
+        ld a,e
+        or a
+        jr z,m26c0
+        ld a,1
+m26c0:
+        ld e,a
+        ld a,(m26_es)
+        and 2
+        or e
+        ld (m26_es),a
+        xor a
+        ld (m26_rw),a
+        ld iy,m26_out
+m26_each:                       ; each cell drawn: the action at IY with HL its plane x, D its row's y, B its picture
+        ld ix,M26               ; (bit 7 mirrored), C its A's slot
+        ld c,M26_S0
+        ld b,M26_N
+m26e1:
+        push bc
+        ld a,(ix+0)
+        cp 2
+        jr nz,m26e3
+        ld a,c
+        cp M26_S0+4
+        jr nc,m26e3
+        ld a,(ix+M26_DIR)
+        and 15
+        ld e,a
+        ld d,0
+        ld hl,m26_dirs
+        add hl,de
+        ld a,(ix+M26_AGE)
+        rrca
+        ld a,(hl)
+        jr c,m26e2
+        add a,9
+m26e2:
+        ld b,a
+        ld l,(ix+M26_X)
+        ld h,(ix+M26_X+1)
+        ld de,-7
+        add hl,de
+        ld a,(ix+M26_Y)
+        sub 7
+        ld e,a
+        call m26_cell
+        pop bc
+        inc c
+        inc c
+        push bc
+m26e3:
+        pop bc
+        ld de,M26_LEN
+        add ix,de
+        djnz m26e1
+        ld a,(m26_es)
+        and 2
+        ret z
+        ld ix,M26
+        ld b,M26_N
+m26e4:
+        ld a,(ix+0)
+        or a
+        jr z,m26e5
+        ld a,(ix+M26_FL)
+        cp 8
+        jr c,m26e6
+m26e5:
+        ld de,M26_LEN
+        add ix,de
+        djnz m26e4
+        ret
+m26e6:                          ; the flash's frame: its first cell and count (m26_flash), each at the launch spot + m26_fcell
+        and 6
+        ld e,a
+        ld d,0
+        ld hl,m26_flash
+        add hl,de
+        ld a,(hl)
+        inc hl
+        ld b,(hl)
+        ld c,M26_SF
+m26e7:
+        push bc
+        push af
+        ld e,a
+        ld d,0
+        ld hl,m26_fcell
+        add hl,de
+        add hl,de
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        add a,18                ; (M26_FLASH: the flash's first picture)
+        ld b,a
+        ld a,e
+        ld l,(ix+M26_LX)
+        ld h,(ix+M26_LX+1)
+        ld e,a
+        rla
+        sbc a,a
+        push de
+        ld d,a
+        add hl,de
+        pop de
+        ld a,(ix+M26_LY)
+        add a,d
+        ld e,a
+        call m26_cell
+        pop af
+        pop bc
+        inc a
+        inc c
+        inc c
+        djnz m26e7
+        ret
+m26_cell:                       ; HL = its left (world), E = its top's low byte: on the plane (x -16..255), the action
+        push bc
+        ld bc,-WORLD_X0
+        add hl,bc
+        ld bc,(spr_base)
+        or a
+        sbc hl,bc
+        pop bc
+        ld a,h
+        or a
+        jr z,m26c1
+        inc a
+        ret nz
+        ld a,l
+        cp -16
+        ret c
+m26c1:
+        ld a,e                  ; the row's y: its page line less 1, 216 one up (the table's end)
+        dec a
+        cp 216
+        jr nz,m26c2
+        dec a
+m26c2:
+        ld d,a
+        jp (iy)
+m26_out:                        ; a pair's rows, patterns and colour rows into the set m26_es, within mk_n
+        ld a,(mk_n)
+        ld e,a
+        ld a,(m26_rw)
+        add a,2
+        cp e
+        jr z,m26q0
+        ret nc
+m26q0:
+        ld (m26_rw),a
+        sub 2
+        ld e,a
+        ld a,h                  ; x -16..-1: EC, x + 32
+        or a
+        ld a,l
+        ld h,0
+        jr z,m26q1
+        add a,32
+        ld h,080h
+m26q1:
+        ld l,a
+        push hl                 ; (L the x, H the EC bit)
+        push de
+        push bc
+        ld a,c                  ; its patterns: slots C, C + 1 (32 bytes each) from the picture B
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld a,(m26_es)
+        rrca
+        ld de,03000h            ; (1F000h, 1E000h)
+        jr nc,m26q2
+        ld de,02000h
+m26q2:
+        add hl,de
+        ld a,7
+        call vram_ati
+        pop bc
+        push bc
+        ld a,b
+        and 07Fh
+        ld l,a                  ; HL = 8000h + picture x 96
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld e,l
+        ld d,h
+        add hl,hl
+        add hl,de
+        set 7,h
+        push hl
+        ld a,M26_BANK
+        call map8
+        pop hl
+        pop bc
+        push bc
+        bit 7,b
+        jr nz,m26q3
+        ld b,64
+m26q2b:
+        ld a,(hl)
+        out (VDP_DATA),a
+        inc hl
+        djnz m26q2b
+        jr m26q5
+m26q3:                          ; mirrored: each half's lines from the other half, each byte's bits reversed
+        push hl
+        ld de,16
+        add hl,de
+        call m26_rv16
+        pop hl
+        push hl
+        call m26_rv16
+        pop hl
+        ld de,32
+        add hl,de
+        push hl
+        ld de,16
+        add hl,de
+        call m26_rv16
+        pop hl
+        call m26_rv16
+m26q5:
+        pop bc
+        pop de
+        pop hl
+        push hl
+        push de
+        push bc
+        ld a,(mk_place)         ; the colour rows: (mk_place + E) x 16 (1EC00h, 1E800h)
+        add a,e
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld a,(m26_es)
+        rrca
+        ld de,02C00h
+        jr nc,m26q6
+        ld de,02800h
+m26q6:
+        add hl,de
+        ld a,7
+        call vram_ati
+        pop bc
+        push bc
+        ld a,b
+        and 07Fh
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld e,l
+        ld d,h
+        add hl,hl
+        add hl,de
+        ld de,08000h+64
+        add hl,de
+        pop bc                  ; B the picture, C the slot
+        pop de                  ; D the y, E the row
+        ex (sp),hl              ; (HL the x and EC; the colours' address on the stack)
+        ld a,h
+        ex (sp),hl
+        push bc
+        ld c,a
+        ld b,32
+m26q7:
+        ld a,(hl)
+        or c
+        out (VDP_DATA),a
+        inc hl
+        djnz m26q7
+        pop bc
+        push bc
+        push de
+        ld a,(mk_place)         ; the rows: (mk_place + E) x 4 (1EE00h, 1EA00h)
+        add a,e
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        ld a,(m26_es)
+        rrca
+        ld de,02E00h
+        jr nc,m26q8
+        ld de,02A00h
+m26q8:
+        add hl,de
+        ld a,7
+        call vram_ati
+        pop de                  ; D the y
+        pop bc                  ; C the slot
+        pop hl                  ; L the x
+        ld e,l                  ; y, x, C x 4, 0, then y, x, (C + 1) x 4, 0
+        ld a,c
+        add a,a
+        add a,a
+        ld c,a
+        ld b,2
+m26q9:
+        ld a,d
+        out (VDP_DATA),a
+        ex (sp),hl
+        ex (sp),hl
+        ld a,e
+        out (VDP_DATA),a
+        ex (sp),hl
+        ex (sp),hl
+        ld a,c
+        out (VDP_DATA),a
+        add a,4
+        ld c,a
+        xor a
+        ex (sp),hl
+        ex (sp),hl
+        out (VDP_DATA),a
+        djnz m26q9
+        ret
+m26_rv16:                       ; 16 bytes from HL, each one's bits reversed, to the VDP
+        ld b,16
+m26r1:
+        ld c,(hl)
+        ld e,8
+m26r2:
+        rr c
+        rla
+        dec e
+        jr nz,m26r2
+        out (VDP_DATA),a
+        inc hl
+        djnz m26r1
+        ret
+m26_dirs:                       ; (tools/msxmiss26.py miss26.inc's tables) by direction: picture, bit 7 mirrored
+        db 0,1,2,3,4,131,130,129,128,136,135,134,5,6,7,8
+m26_flash:                      ; by flash frame 0-3: its first cell, its count
+        db 0,4, 4,4, 8,4, 12,2
+m26_fcell:                      ; by flash cell: its top left from the launch spot (dx, dy)
+        db -12,-24, 4,-24, -12,-8, 4,-8, -12,-24, 4,-24, -12,-8, 4,-8, -12,-24, 4,-24, -12,-8, 4,-8, -12,-8, 4,-8
+        endif
