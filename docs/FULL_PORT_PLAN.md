@@ -10069,3 +10069,20 @@ Hard of 2026-11-14.
   - map 7's lift 0 cage, 20 lines low after the camera's rows refuse its job (F12a6);
   - map 6's lag (mean 2.6 lines), if the same fix costs no speed.
 - **Then F12d:** M7_ON on, the audit, the gate and test137.
+
+### F12c20 merged (2026-11-27, 3ba25ac; checkframe only)
+- **The climb's 72 (V):** checkframe skipped map 7's dome robots. With them modelled, the climb is 186/221 exact on the
+  Expert. The 35 left are the game's own faults, plus one:
+  - 30 dumps: a third cage in view. Map 7's lifts stand 96 px apart in three columns, and the drawer has two blocks.
+    A lift shows without its cage for 4-5 s at a time;
+  - 4 dumps: the cage 22 lines behind at the climb's start;
+  - 1: a red enemy shot, not traced.
+- **Map 6 under M7_ON 1 on the FS-A1GT (V):** 7/320 not exact, an 18 x 8 background box moving over $2C. Not traced.
+- **The 46-px dialogue dump (V):** exact against our model. The 46 px come from which arcade frame was taken (I).
+- **Option B's speed on map 4:** still not measured.
+- **F12c21 is running** (BRIEF_f12c21.md, updated with the third cage first).
+- **Then F12c22:**
+  - map 6's box on the FS-A1GT;
+  - the climb's shot;
+  - option B's speed on map 4.
+- **Then F12d.**
