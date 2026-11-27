@@ -310,7 +310,7 @@ cgh_blk:                        ; IX -> a block, C = a lift: Z when its box is d
 cghb_n:
         or 1
         ret
-CG_HLL:    equ 10              ; (F12c21) the lag that holds the ridden lift (a tick late and 2 px a tick: 13 at most)
+CG_HLL:    equ 8               ; (F12c22: 10 -> 8) the lag that holds the ridden lift (a tick late and 2 px a tick: 13 at most)
 CG_HMX:    equ 24              ; the most ticks in a row it is held
 cg_three:                       ; (F12c21) map 7 only: CG3 into LVD (LVD's block into CG3) and its try: NZ when its
         ld a,(st_map)           ; job started
