@@ -903,7 +903,8 @@ def main(argv: list[str]) -> int:
         ljob = rdq3.read_bytes()[lab["ED_PH"] - 0xD000 + 6]
         cpic = np.load(cgz)["pic"]
         drawn_lifts = set()
-        for bi, bo in enumerate((lv, cg2)):
+        blocks = (lv, cg2) + ((lab["CG3"] - 0xC100,) if "CG3" in lab else ())   # (F12c21) map 7's third block
+        for bi, bo in enumerate(blocks):
             k = rc[bo + 12] & 15
             ldx, ldl, ldw, ldh, lpl = rc[bo] | rc[bo + 1] << 8, rc[bo + 2], rc[bo + 3], rc[bo + 4], rc[bo + 10]
             busy = bi == 0 and 72 <= ljob <= 78
