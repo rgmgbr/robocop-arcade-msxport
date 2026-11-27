@@ -9969,3 +9969,16 @@ Hard of 2026-11-14.
   - LOOK3: the trooper's option B, running;
   - then F12c16 (BRIEF_f12c16.md): the arcade's box for $27, a course that hits him in the lean-out, states 1-4
     against run6, the dialogue, state 7, and the hand-off to x_ending.
+
+### LOOK3 (2026-11-27): the jet-pack trooper as option B, in the product (merged as 987c8b2)
+- **B is in (V):** $08 equals LOOK2's B preview in both EN2s.
+- **checkframe (V):** exact, with no "NOT grade":
+  - map 4: the Expert 1186, the HB-F1XDJ 1125, the FS-A1GT 1560;
+  - map 5: 90, 86 and 180.
+- **sprlines (V):** PASS, and RoboCop never gave way. The extra layer gave way only at the sprite table's 32, in 4
+  dumps on map 5 on the FS-A1GT.
+- **Room (V):** the product holds data in 237 of 256 banks (+1); with M7_ON 1, 251.
+- **Not covered:** the trooper's frame 3, the side view, was not seen on screen in the runs. The converter's pictures
+  equal the preview for all frames.
+- **The user:** has the picture in the game, build/msx/ROBOCOP_ARCADE_jetpack_trooper_B_in_game.png.
+- **Next, F12c16 is running** (BRIEF_f12c16.md).
