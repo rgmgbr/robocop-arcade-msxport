@@ -27,7 +27,7 @@ e7_r1:     equ E7R+6            ; page 1's
 e7_rj:     equ E7R+12           ; the job's
 e7_ux:     equ E7R+18           ; the union: its first view x, then its width
 e7_uw:     equ E7R+19
-e7_set:    equ E7R+20           ; 0: the set-up to come; 1: done (the two pages on)
+e7_set:    equ E7R+20           ; 0: the set-up to come; 1: done (the two pages on); 2: ended, he gone (F12c6)
 e7_jf:     equ E7R+21           ; the job's part: bit 0 a command's second part (past the page's edge), bit 1 the TOR
 e7_sl:     equ E7R+22           ; 3: each body slot's body 1-8 (0: none), in the facing e7_sf
 e7_sf:     equ E7R+25           ; the facing of the cells in VRAM (FFh: none)
@@ -183,9 +183,45 @@ q7_et2:
         ld a,20
         ld (ex_job),a
         ret
-q7_et3:
+q7_et3:                         ; (F12c6) e7_set 2: the two pages ended, he gone: nothing more
+        dec a
+        ret nz
         call e7_ldr
-        jp e7_want
+        call e7_want
+        ld a,(e5_die)           ; (F12c6) gone, no job, the last flip shown and the page shown's record none: the
+        inc a                   ; two pages off, the play field's own pages and builds back. Left on, every build's
+        ret nz                  ; flip past the lock met a job's flip back (d_page 0 at each col_start: page 0 never
+        ld hl,ex_job            ; built again, page 1 its copy shifted, columns 32-47 never shown: F12c5's windows
+        or (hl)                 ; at the camera's 512, F12c6 k8)
+        ld hl,vf_job
+        or (hl)
+        ld hl,vf_win
+        or (hl)
+        ret nz
+        ld hl,e7_r0
+        ld a,(d_page)
+        or a
+        jr z,q7_eo1
+        ld hl,e7_r1
+q7_eo1:
+        ld a,(hl)
+        inc hl
+        or (hl)
+        ret nz
+        ld (vf_on),a            ; (A 0)
+        ld (b_state),a          ; (a build begun under the two pages dropped: the camera's next step begins one
+        ld a,(is9958)           ; from the page shown, x_camv_ready)
+        or a
+        jr z,q7_eo2
+        ld a,(col_hi)           ; V9958: the ring's half 0 held the two pages' copies: its columns (32 on) drawn
+        cp 32                   ; again as the camera comes (v58_columns)
+        jr c,q7_eo2
+        ld a,31
+        ld (col_hi),a
+q7_eo2:
+        ld a,2
+        ld (e7_set),a
+        ret
 
 ; --- the loader: E7_CHUNK bytes a tick, the cells of the facing it shows
 e7_ldr:
