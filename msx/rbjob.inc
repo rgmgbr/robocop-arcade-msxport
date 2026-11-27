@@ -100,6 +100,9 @@ RJ_SC:     equ 11
         if FF_MP7 < DL_END
         error "msx/rbjob.inc: map 7's fighters' pairs (msx/ram.inc FF_MP7) on the robots' draw list"
         endif
+        if CG2 < DL_END         ; (F12c14) CG2 at CB80h, after the draw list (maps 6-7's robots)
+        error "msx/rbjob.inc: maps 6-7's cage block CG2 (msx/ram.inc) on the robots' draw list"
+        endif
         endif
         if (RJ_WT < RJ_AH+16) | (RJ_SU != RJ_WT+1) | (RJ_SU >= LF_RAM)
         error "msx/rbjob.inc: RJ_WT or RJ_SU (msx/equ.inc) meets RJ_AH or LF_RAM"

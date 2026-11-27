@@ -409,8 +409,15 @@ def main(argv: list[str]) -> int:
                 r8v = r8f.read_bytes()
                 ffm = r8v[lab["FF_BASE"] - 0xC000] | r8v[lab["FF_BASE"] - 0xC000 + 1] << 8
                 ffa = ffm + 1
-            rcd0 = Path(prefix + ".ramcd")
-            if ffa >= 0xC200 and rcd0.exists():     # (F12a2, F12a5) map 7's pairs at CB80h, in the dump's .ramcd (C000h-DFFFh)
+            rcd0, rff = Path(prefix + ".ramcd"), Path(prefix + ".ramf")
+            fjb = None                          # (F12c14) FF_JOB and FF_K's dump when the pairs lie out of MAPRAM's
+            if ffa >= 0xF200:                   # (F12c14) map 7's pairs at FF_MP7, F580h (the BIOS's BUF): the dump's
+                ffb, ffo = (rff.read_bytes() if rff.exists() else b""), 0xF200  # .ramf, F200h-F5FFh since F12c14
+                if len(ffb) < ffa - ffo + ffs * len(FF_ROWS) or not r8f.exists():
+                    print(f"{prefix}: the check cannot judge: the fixed fighters' states (.ramf to F5FFh, or .ram8, missing)")
+                    return 2
+                fjb, fjo = r8f.read_bytes(), 0xC000
+            elif ffa >= 0xC200 and rcd0.exists():     # (F12a2, F12a5) map 7's pairs at CB80h, in the dump's .ramcd (C000h-DFFFh)
                 ffb, ffo = rcd0.read_bytes(), 0xC000
             elif ffa >= 0xC100:
                 ffb, ffo = rcb, 0xC100
@@ -420,8 +427,10 @@ def main(argv: list[str]) -> int:
                     print(f"{prefix}: the check cannot judge: the fixed fighters' states (.ram8 missing)")
                     return 2
                 ffb, ffo = r8.read_bytes(), 0xC000
+            if fjb is None:
+                fjb, fjo = ffb, ffo
             FF_SH[:] = [ffb[ffa - ffo + ffs * k] for k in range(len(FF_ROWS))]
-            if "FF_JOB" in lab and ffb[lab["FF_JOB"] - ffo] and ram_b("cr_jk") != ffb[lab["FF_K"] - ffo] + 1:
+            if "FF_JOB" in lab and fjb[lab["FF_JOB"] - fjo] and ram_b("cr_jk") != fjb[lab["FF_K"] - fjo] + 1:
                 # (F10b3) the fighters' job asked (FF_JOB) and no longer under way (cr_jk not theirs: no other
                 # job starts while it runs): it has ended, the pages show FF_MP; msx/far23.asm ff_pic copies
                 # FF_MP into FF_SH only at a later tick with no job under way (a4's failing pictures: F10b3)
