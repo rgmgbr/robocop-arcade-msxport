@@ -220,9 +220,10 @@ for one meter reading a day to recalibrate.
          - R7 found the room: the field atlases are packed and loaded at a map's start, and KD27's tail is cut. The
            M7_ON 1 ROM builds, with 4 banks spare.
          - Every map's start is +1.7 to +3.3 VBLs longer on the Expert. The gate's references are renewed at F12d.
+       - **F12c10 merged (d8b2450):** $28 on screen; the far leg is the arcade's own look (the user has the proof).
        - **Then:**
-         - F12c10: $28 on screen, checkframe on the Expert and the HB-F1XDJ, and the frame 4 proof picture for the
-           user, the far leg behind the president;
+         - F12c11: the top floor's characters stand about 73 px higher against the scenery than the arcade's;
+         - the HB-F1XDJ's 8x16 grey block at the field's top-left (VRAM page 0);
          - the rescue's end and the hand-off to the ending;
          - the cages' redesign;
          - F12d: the audit, M7_ON on, the test ROM.
