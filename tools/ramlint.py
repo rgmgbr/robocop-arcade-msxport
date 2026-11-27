@@ -692,6 +692,8 @@ def main(argv=None) -> int:
         DEFS["M7_ON"] = 1
         # (F12c14) maps 6-7's cage block CG2 (msx/cagevdp.asm): its box, +0-+4, has no name (CG_Y.. CG_OFF name +5-+13)
         EXTRA.append(("cg2_box", "CG2", "CG2+5", (6, 7)))
+        EXTRA.append(("cg3_blk", "CG3", "CG3+5", (6, 7)))    # (F12c21) map 7's third cage block (cleared on map 6):
+        EXTRA.append(("cg3_tail", "CG3+7", "CG3+14", (6, 7)))  # +5-+6 are CG_HLD, CG_HCN
     bad, found, notes = 0, set(), {}
     for rbv in a.rbv or (0, 1):
         lt = Lint(Path(a.msx), rbv, Path(a.build), known=Path(a.known))
