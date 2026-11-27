@@ -62,7 +62,7 @@ its pictures' sprites where that table puts them (tools/freelay.py --stage1 --en
 colour error never over the band layout's), the facing to the left the stored layout mirrored (dx -> -14 - dx);
 the others are cut in bands as before.
 
-usage: msxenemies.py <set .zip> <maincpu.bin> <pal.bin> <palx.bin> <stage .pal> <out dir> [--m27 [--dupkeys]] [--en2 [--base DIR]] <type hex[:object palette]>...
+usage: msxenemies.py <set .zip> <maincpu.bin> <pal.bin> <palx.bin> <stage .pal> <out dir> [--m27 [--dupkeys]] [--en2 [--base DIR] [--arc TYPE=PAL,PALX] [--frames TYPE=A,B]] <type hex[:object palette]>...
 """
 from __future__ import annotations
 
@@ -372,6 +372,18 @@ def main(argv: list[str]) -> int:
         i = argv.index("--base")
         base_dir = Path(argv[i + 1])
         argv = argv[:i] + argv[i + 2:]
+    arc_spec = {}                       # (F12c9) --arc TYPE=PAL,PALX: that type converted under another map's arcade
+    keep_frames = {}                    # (F12c9) --frames TYPE=A,B,...: only those frames get pictures of their own; the
+    while "--frames" in argv[:-1]:      # others alias the first one kept (records only: the pool shares its sprites)
+        i = argv.index("--frames")
+        t_s, _, fl_s = argv[i + 1].partition("=")
+        keep_frames[int(t_s, 16)] = [int(v) for v in fl_s.split(",")]
+        argv = argv[:i] + argv[i + 2:]
+    while "--arc" in argv[:-1]:         # palette capture (map 7's president $28: its object palette 5 is not stage 2's)
+        i = argv.index("--arc")
+        t_s, _, pp = argv[i + 1].partition("=")
+        arc_spec[int(t_s, 16)] = pp.split(",")
+        argv = argv[:i] + argv[i + 2:]
     if len(argv) < 8 or (dupkeys and not maps27) or (base_dir is not None and not (maps27 or en2)):
         print(__doc__.strip().splitlines()[-1], file=sys.stderr)
         return 2
@@ -384,6 +396,9 @@ def main(argv: list[str]) -> int:
     out = Path(argv[6])
     out.mkdir(parents=True, exist_ok=True)
     conv, base = base_converter(arc, raw, maps27, argv[5])
+    conv0, base0 = conv, base
+    arc_over = {t: base_converter(palette(Path(p).read_bytes(), Path(px).read_bytes()), raw, maps27, argv[5])
+                for t, (p, px) in arc_spec.items()}
     shown = base["shown"]
     sheet_items = []
     pool: dict[bytes, int] = {}
@@ -408,9 +423,13 @@ def main(argv: list[str]) -> int:
             facings, scale = (False, True), 1.0
             own = False                         # (stage 1: type_distances reads it only with maps27)
         assert typ < 0x40
+        conv, base = arc_over.get(typ, (conv0, base0))  # (F12c9: --arc)
         key = typ | (0x80 if opal != OBJ_PALETTE else 0)
         spec = COMPOSITES.get(typ)
         fs = list(spec["pictures"]) if spec else frame_set(prog, typ)
+        if typ in keep_frames:              # (F12c9: --frames)
+            ks = keep_frames[typ]
+            fs = [at if k + 1 in ks else fs[ks[0] - 1] for k, at in enumerate(fs)]
         conv.cap = spec["cap"] if spec else BOB_CAP
         conv.box_cap = spec.get("boxes", 0) if spec else 0
         # a box line of one colour takes its pixels' mean colour under squared distances; with 4 boxes

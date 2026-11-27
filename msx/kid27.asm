@@ -360,6 +360,47 @@ k7s_off:
         xor a
         ld (K7SL),a
         ret
+
+k8_draw:                        ; (F12c9) $28 (option A, F12c2's face) in hardware sprites, shown with $27 (k7_slot: e5_on
+        ld a,(e5_on)            ; 4): his EN2 picture (tools/msxenemies.py --arc, map 7's palette; the Makefile's
+        cp 4                    ; m27enemies7) through sprite slot 1's draw block, as msx/crane.asm's riders: the
+        ret c                   ; budget keeps RoboCop's layers and 8 a line (msx/budget.asm). Sprites are in front
+        ld a,(sl_blk+SL_LEN)    ; of the play field, so in front of $27 (drawn there by the VDP), as in the arcade.
+        or a                    ; Slot 1 taken by an enemy (none spawns past the boss point): not drawn this tick
+        ret nz
+        ld hl,en_on             ; the working block: $28's type, held frame (5-6, k7_tick), the drag's x, his y,
+        ld b,SL_LEN             ; facing 0 (I: MAME run6 snap 0076 draws his sprites flipped where $27's facing
+        xor a                   ; left are not: obj_draw's facing 0), palette and gun 0 (EN2's any-palette entry)
+k8d0:
+        ld (hl),a
+        inc hl
+        djnz k8d0
+        inc a
+        ld (en_on),a
+        ld a,028h
+        ld (en_type),a
+        ld hl,(k8_x)
+        ld (en_x),hl
+        ld hl,K7_Y
+        ld (en_y),hl
+        ld a,(k8_f)
+        ld (en_frame),a
+        ld a,(cur_slot)
+        push af
+        ld a,1                  ; (slot 1's draw block: msx/enemies.asm db_ptr)
+        ld (cur_slot),a
+        ld hl,en_prep
+        call fx_keep
+        pop af
+        ld (cur_slot),a
+        ld hl,en_on             ; his block into slot 1's with en_on 0: free for the spawner, while the budget's
+        ld de,sl_blk+SL_LEN     ; anchor (msx/budget.asm bsc_ax) and tools/checkframe.py read its x, y, type and
+        ld bc,SL_LEN            ; frame
+        ldir
+        xor a
+        ld (sl_blk+SL_LEN),a
+        ld (en_on),a
+        ret
         if KID-K7SL-K7SL_LEN
         error "msx/kid27.asm: KID is not right after K7SL"
         endif

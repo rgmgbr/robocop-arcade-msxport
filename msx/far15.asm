@@ -31,6 +31,7 @@ j_bt_entry:  jp x_bt_entry
 j_zj_new:    jp x_zj_new
 j_zj_run:    jp x_zj_run
 j_zj_need:   jp x_zj_need
+j_zr_vram:   jp x_zr_vram
 
 BT_SIG:    equ 0B7A5h          ; hs_sig when the table is valid
 BT_TUNE:   equ 10              ; the entry's tune $3D (msx/sound.asm's number: tools/msxmusic.py MUSIC_MAPS)
@@ -1433,3 +1434,41 @@ zx_cnt:                         ; BC (1-65535) -> B its low byte (0: 256), C the
         ld c,b
         ld b,a
         ret
+
+; --- (R7) the play-field objects' atlases (blobs FLD, FL27, FL28; docs/ROM_ROOM_PLAN.md C, step R7) loaded at a map's
+; start (msx/gameinit_far.asm fo_atlas, from x_game_init's fo_init: the display off, the shutter not yet open): each blob
+; is one zero-run stream (tools/zxpics.py field) from its bank's start and within that bank, read at 8000h: a byte
+; 1-127 is that many literal bytes, 80h-FFh 1-128 zeros (zr_zb), 0 the end; every byte sent by OTIR (23 T-states
+; against the plain loop's OUTI 18, a token about 60-110 T). IX = the blob's bank, C = the VRAM address's A16-A14,
+; DE its A13-A0; AF, BC, DE, HL spent.
+x_zr_vram:
+        ex de,hl                ; (map8 keeps C and HL: fo_atlas's plain loop relied on it)
+        push ix
+        pop de
+        ld a,e
+        call map8
+        di
+        ld a,c
+        call vram_at
+        ei
+        ld hl,08000h
+        ld c,VDP_DATA
+zrv1:
+        ld a,(hl)
+        inc hl
+        or a
+        ret z
+        jp m,zrv2
+        ld b,a                  ; literal bytes
+        otir
+        jr zrv1
+zrv2:
+        ex de,hl                ; zeros: A - 7Fh of them
+        sub 7Fh
+        ld b,a
+        ld hl,zr_zb
+        otir
+        ex de,hl
+        jr zrv1
+zr_zb:
+        ds 128,0

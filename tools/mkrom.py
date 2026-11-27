@@ -654,6 +654,8 @@ def main(argv: list[str]) -> int:
         num, mprefix = argv[i + 1].split("=", 1)
         maps.append((int(num), Path(mprefix)))
         argv = argv[:i] + argv[i + 2:]
+    en2_last = "--en2last" in argv              # (F12c9) M7_ON 1: EN2 placed after every other high blob, so that its
+    argv = [a for a in argv if a != "--en2last"]  # 12th bank (map 7's president $28) shifts nothing past it
     while "--blobhi" in argv:
         i = argv.index("--blobhi")
         name, path = argv[i + 1].split("=", 1)
@@ -815,6 +817,8 @@ def main(argv: list[str]) -> int:
     ram2_bank = bank                            # (its bank, after the blobs)
     far_bank = ram2_bank + (1 if ram2 else 0)   # (the far code's, after it)
     hi_end = SFX_BANK + ((sfx.stat().st_size + BANK - 1) // BANK if sfx else 0)
+    if en2_last:
+        blobs_hi.sort(key=lambda nb: nb[0] == "EN2")
     if blobs_hi:                                # (after the effects; read at 8000h, so never in a bank
         bank = hi_end                           # whose low 6 bits
         for name, path in blobs_hi:             # are 3Fh: the Konami SCC mapper then shows the SCC's
