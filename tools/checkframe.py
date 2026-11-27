@@ -397,8 +397,14 @@ def main(argv: list[str]) -> int:
                 print(f"{prefix}: the check cannot judge: the fixed fighters' states (label FF_SH)")
                 return 2
             ffa, ffs = lab["FF_SH"], lab.get("FF_STEP", 1)
+            ffm = ffa - 1                       # FF_MP: the pairs (FF_MP, FF_SH) a record
+            r8f = Path(prefix + ".ram8")
+            if "FF_BASE" in lab and r8f.exists():   # (F12a5) M7_ON 1: the map's pairs from FF_BASE (map 7's FF_MP7)
+                r8v = r8f.read_bytes()
+                ffm = r8v[lab["FF_BASE"] - 0xC000] | r8v[lab["FF_BASE"] - 0xC000 + 1] << 8
+                ffa = ffm + 1
             rcd0 = Path(prefix + ".ramcd")
-            if ffa >= 0xC200 and rcd0.exists():     # (F12a2) M7_ON 1: FF_RAM at CB7Dh, in the dump's .ramcd (C000h-DFFFh)
+            if ffa >= 0xC200 and rcd0.exists():     # (F12a2, F12a5) map 7's pairs at CB80h, in the dump's .ramcd (C000h-DFFFh)
                 ffb, ffo = rcd0.read_bytes(), 0xC000
             elif ffa >= 0xC100:
                 ffb, ffo = rcb, 0xC100
@@ -413,7 +419,7 @@ def main(argv: list[str]) -> int:
                 # (F10b3) the fighters' job asked (FF_JOB) and no longer under way (cr_jk not theirs: no other
                 # job starts while it runs): it has ended, the pages show FF_MP; msx/far23.asm ff_pic copies
                 # FF_MP into FF_SH only at a later tick with no job under way (a4's failing pictures: F10b3)
-                FF_SH[:] = [ffb[lab["FF_MP"] - ffo + ffs * k] for k in range(len(FF_ROWS))]
+                FF_SH[:] = [ffb[ffm - ffo + ffs * k] for k in range(len(FF_ROWS))]
         sol_cells = [(c[0], c[1], solid_tile(sol[0], c, sol_sh)) for c in sol[1]]
     # (F5x) the redrawn object's cells (cr_jk - 1, until F5x unchecked): each must show its tile in the state on the
     # pages (SDO_SH) or in the state the job draws (cr_jst), whichever the picture's pixels match more; the one under
