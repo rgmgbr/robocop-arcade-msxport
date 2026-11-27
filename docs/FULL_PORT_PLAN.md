@@ -10036,3 +10036,20 @@ Hard of 2026-11-14.
   - map 6 under M7_ON 1;
   - the cages' redesign;
   - map 4's troopers' speed (B).
+
+### F12c18 merged (2026-11-27, e99b68f), and F12c19 running
+- **F12c18 (V):**
+  - the dialogue's box and text sat 14 lines low; they now stand on the arcade's rows, as in a clean m7sync capture;
+  - $4B is OKI phrase $0D, 0.55 s, likely a voice, in its own bank SM7: 252 of 256 hold data with M7_ON 1;
+  - $27's death cry is $48;
+  - tune $39 plays to the ending.
+  - The user has the picture: build/msx/ROBOCOP_ARCADE_map9_dialogue_vs_arcade.png.
+- **F12c19** (BRIEF_f12c19.md) covers:
+  - the climb's 73 inexact dumps on the Expert;
+  - map 6 under M7_ON 1;
+  - the tune through the hand-off on the MSX;
+  - the 46-px dialogue dump;
+  - option B's speed on map 4.
+- **Then:**
+  - the cages' redesign;
+  - F12d: M7_ON on, the audit, the gate and test137.
