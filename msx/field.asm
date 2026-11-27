@@ -249,6 +249,15 @@ dmq2:
         ld ix,CG2
         ld d,(ix+4)
         call dmq_box
+        if M7_ON                ; (F12c21) map 7's third block, CG3 (map 6: none drawn)
+        jr nz,dmq_cg
+        ld a,(CG3+3)
+        or a
+        jr z,dmq_cg
+        ld ix,CG3
+        ld d,(ix+4)
+        call dmq_box
+        endif
         jr dmq_cg
 dmq_c0:
         xor a

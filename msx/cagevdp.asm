@@ -16,6 +16,10 @@
 ; page being built (bp_skip); 77 onto the page shown; 78 drawn. Unlike the platform a box may cross the ring's line
 ; 255 (vm_copy splits the page's copies at the vertical maps' seam; the scratch and caches never wrap). The other
 ; VDP objects meet only the block in LVD (the fixed code's df_meet; far10's smt0u): the other block is static then.
+; (F12c21) Map 7 (M7_ON): its lifts stand in three columns 96 px apart, so three cages can be in view: a third block,
+; CG3 (CG2's layout, its cache CG_CX2: +12 bit 6), takes the third cage; it is tried after the other two (cg_three) and
+; swapped into LVD as they are; the fixed code's df_meet sees its box drawn too. Map 6 never gives it a lift. And the
+; ridden lift waits while its cage is drawn 10 lines or more from its place (cg_hold, msx/lift_far.asm lfg).
 ; The boss point (M6c): CG2+13 set stops the drawer; a cage drawn stays in the page (on the V9958 the arena plane
 ; keeps it), and page 2's lines 656-767 are free for the robots (docs: build/archive/m2/f11/m6a2.md).
 CG_OFF:    equ CG2+13
@@ -91,6 +95,30 @@ cgl4:
         ld (hl),a
         inc hl
         djnz cgl4
+        if M7_ON                ; (F12c21) CG3, map 7's third block: cleared, no lift, its cache CG_CX2 (+12 bit 6); on
+        ld hl,CG3               ;   map 7 the tile cache's rows 9-14, columns 9-10 held too (its ring: x 140-173 of
+        ld b,14                 ;   lines 656-751; column 8's x 140-143 is held above)
+        xor a
+cgl6:
+        ld (hl),a
+        inc hl
+        djnz cgl6
+        ld a,4Fh
+        ld (CG3+12),a
+        ld a,(st_map)
+        cp 7
+        jr nz,cgl8
+        ld hl,tc_ref+144+9
+        ld de,15
+        ld b,6
+cgl7:
+        ld (hl),2
+        inc hl
+        ld (hl),2
+        add hl,de
+        djnz cgl7
+cgl8:
+        endif
         ld a,0Fh                ; (no lift; LVD's cache CG_CX0, CG2's CG_CX1)
         ld (LVD+12),a
         or 80h
@@ -108,11 +136,18 @@ cgl5:
         ret
 
 x_cg_tick:
+        if M7_ON                ; (F12c21) no hold unless cg_hold sets it (the drawer off: none)
+        xor a
+        ld (CG_HLD),a
+        endif
         ld a,(CG_OFF)
         or a
         ret nz
         push iy
         call cg_vel             ; (M6a3) every tick: the lifts' moves
+        if M7_ON
+        call cg_hold
+        endif
         ld a,(ed_job)
         or a
         jr z,cgt1
@@ -142,10 +177,18 @@ cgt1m:
         call cg_assign
         call cg_ride            ; (M6a3) the ridden lift's block first (NZ: it is CG2's), else the blocks take turns
         call nz,cg_swap
+        if M7_ON                ; (F12c21) map 7: or CG3's; then the third block's try
+        call cg_ride3
+        call nz,cg_swap3
+        endif
         call cg_try
         jr nz,cgt9
         call cg_swap
         call cg_try
+        if M7_ON
+        jr nz,cgt9
+        call cg_three
+        endif
         if RBV
         jr nz,cgt9
         ld a,(ed_job)           ; (M6b2c) no cage job started: a robots' list waiting (lent, or built while the channel
@@ -178,6 +221,116 @@ cg_ride:                        ; NZ when RoboCop rides the lift of the block in
 cgrd1:
         or 1
         ret
+
+        if M7_ON
+cg_ride3:                       ; (F12c21) NZ when RoboCop rides the lift of the block in CG3
+        ld a,(r_f236)
+        and 10h
+        ret z
+        ld a,(lf_slot)
+        ld c,a
+        ld a,(CG3+12)
+        and 0Fh
+        cp c
+        jr z,cgrd1
+        xor a
+        ret
+cg_hold:                        ; (F12c21) map 7: CG_HLD 1 (up) or 2 (down) while RoboCop rides a lift whose cage is drawn CG_HLL lines or
+        ld a,(st_map)           ; more from its place (the picture's row 0's page line against y - 79; LVD's job's line
+        cp 7                    ; while a cage job runs), at most CG_HMX ticks in a row: msx/lift_far.asm lfg skips the
+        ret nz                  ; ride's move then, so the lift waits for its picture on a slow machine (F12a6's second
+        ld a,(r_f236)           ; proposal, cam_ready38's way: the climb's start on the Expert, the camera's rows
+        and 10h                 ; refusing the job for 18 ticks, drew lift 0's cage 46 lines behind)
+        jr z,cgh_no
+        push ix
+        ld a,(lf_slot)
+        ld c,a
+        ld ix,LVD
+        call cgh_blk
+        jr nz,cgh2
+        ld a,(ed_job)
+        sub LV_JOB
+        cp 7
+        ld a,(LVD+18)
+        jr c,cgh_got
+        jr cgh_pl
+cgh2:
+        ld ix,CG2
+        call cgh_blk
+        jr z,cgh_pl
+        ld ix,CG3
+        call cgh_blk
+        jr nz,cgh_nox
+cgh_pl:
+        ld a,(ix+10)
+cgh_got:
+        pop ix
+        ld b,a
+        ld a,c
+        push bc
+        call cg_lift
+        pop bc
+        ld a,(iy+4)
+        sub CG_DY
+        ld c,a
+        ld a,b
+        sub c
+        ld e,1                  ; (the cage drawn below its place: an up move waits; above: a down move, 2. A cage ahead
+        jp p,cgh_p              ;   of its lift, the lead's overshoot, holds nothing)
+        neg
+        ld e,2
+cgh_p:
+        cp CG_HLL
+        jr c,cgh_no
+        ld hl,CG_HCN
+        ld a,(hl)
+        inc (hl)
+        cp CG_HMX
+        jr nc,cgh_rel
+        ld a,e
+        ld (CG_HLD),a
+        ret
+cgh_nox:
+        pop ix
+cgh_no:
+        xor a
+        ld (CG_HCN),a
+        ret
+cgh_rel:
+        ld (hl),0
+        ret
+cgh_blk:                        ; IX -> a block, C = a lift: Z when its box is drawn and it holds the lift
+        ld a,(ix+3)
+        or a
+        jr z,cghb_n
+        ld a,(ix+12)
+        and 0Fh
+        cp c
+        ret
+cghb_n:
+        or 1
+        ret
+CG_HLL:    equ 8               ; (F12c22: 10 -> 8) the lag that holds the ridden lift (a tick late and 2 px a tick: 13 at most)
+CG_HMX:    equ 24              ; the most ticks in a row it is held
+cg_three:                       ; (F12c21) map 7 only: CG3 into LVD (LVD's block into CG3) and its try: NZ when its
+        ld a,(st_map)           ; job started
+        cp 7
+        jr nz,cg3_z
+        call cg_swap3
+        jp cg_try
+cg3_z:
+        xor a
+        ret
+cg_swap3:                       ; LVD's +0-+4, +10-+12 and CG3's exchanged
+        ld hl,LVD
+        ld de,CG3
+        ld b,5
+        call cgs1
+        ld hl,LVD+10
+        ld de,CG3+10
+        ld b,3
+        jp cgs1
+        endif
 
 cg_vel:                         ; CG_T + 1; each lift's move since the last tick into CG_V + k (its y into +12)
         ld hl,CG_T
@@ -281,6 +434,11 @@ cg_assign:                      ; a block whose lift's cage is out of view and n
         ld hl,CG2+12
         ld de,CG2+3
         call cga_free
+        if M7_ON                ; (F12c21) CG3 (map 6: always free, its lift byte 4Fh)
+        ld hl,CG3+12
+        ld de,CG3+3
+        call cga_free
+        endif
         ld a,(lf_n)
         ld b,a
         xor a
@@ -296,6 +454,12 @@ cga1:
         and 0Fh
         cp c
         jr z,cga3
+        if M7_ON
+        ld a,(CG3+12)
+        and 0Fh
+        cp c
+        jr z,cga3
+        endif
         ld a,c
         call cg_view
         jr z,cga3
@@ -308,6 +472,16 @@ cga1:
         push af
         ld hl,CG2+12
         call cga_take
+        if M7_ON
+        jr z,cga3
+        ld a,(st_map)           ; (F12c21) map 7: CG3 third
+        cp 7
+        jr nz,cga3
+        pop af
+        push af
+        ld hl,CG3+12
+        call cga_take
+        endif
 cga3:
         pop af
         pop bc
@@ -321,7 +495,11 @@ cga_take:                       ; HL -> a block's lift byte, A = a lift: Z when 
         cp 0Fh
         ret nz
         ld a,(hl)
+        if M7_ON
+        and 0C0h                ; (F12c21) its cache: bit 7 CG_CX1, bit 6 CG_CX2
+        else
         and 80h
+        endif
         or c
         ld (hl),a
         xor a
@@ -1273,11 +1451,21 @@ cv_cmd:                         ; page 2 to page 2: L = SX, H = SY - 512, E = DX
         ld (cmd_p+13),a
         ld hl,cmd_p
         jp vdp_cmd_go
-cg_cx:                          ; A = the block's cache x (LVD+12 bit 7)
+cg_cx:                          ; A = the block's cache x (LVD+12 bit 7; F12c21, M7_ON: bit 6 CG_CX2)
         ld a,(LVD+12)
+        rlca
+        if M7_ON
+        jr c,cgcx1
         rlca
         ld a,CG_CX0
         ret nc
+        ld a,CG_CX2
+        ret
+cgcx1:
+        else
+        ld a,CG_CX0
+        ret nc
+        endif
         ld a,CG_CX1
         ret
 cj_sxy:                         ; HL = a box's map x, A = its page line: E = its x in the scratch, D = its line - 512
@@ -1405,6 +1593,10 @@ cg_any:                         ; LV_ANY: a block's picture drawn (no job runs)
         ld a,(CG2+3)
         ld hl,LVD+3
         or (hl)
+        if M7_ON                ; (F12c22) CG3's too: the fixed code's df_meet reads LV_ANY before any block's box
+        ld hl,CG3+3
+        or (hl)
+        endif
         ld (LV_ANY),a
         ret
 cg_copy:                        ; FAR5's vm_copy (gc_*): NC called again for its next part
@@ -1718,6 +1910,10 @@ x_cg_trim:
         call ctr_one
         ld ix,CG2
         call ctr_one
+        if M7_ON                ; (F12c22) map 7's third block, CG3, too (map 6: none drawn, +3 0); untrimmed, its rows
+        ld ix,CG3               ;   were drawn over by the row jobs while it counted them drawn, its cache origin stale
+        call ctr_one
+        endif
         pop ix
         jp cg_any
 ctr9:                           ; (M6a5b) no cage: F7b's lv_trim, main's: LV_ANY cleared only when the box drawn
