@@ -621,8 +621,11 @@ def main(argv: list[str]) -> int:
         # a slot whose object is gone or another's (its picture's end), its job under way, or its job held
         # by the scroll's work (the vertical maps' row job, the V9938's page build): the lag that waits for
         # them is the scroll's, F5_DESIGN 6.5 (tools/checkframe.py reports none of it)
-        lo = lab["sl_blk"] - 0xE000
-        if not ram[lo] or ("vm_cls" in lab and not ram_b("vm_cls")):
+        sm, lo = ram, lab["sl_blk"] - 0xE000
+        if "vm_cls" in lab and ram_b("vm_cls") == 3 and "tc_slot" in lab:
+            # (F12c5) map 7's kidnapper $27: his own slot K7SL (msx/kid27.asm, tc_slot + 412: the .ramd dump)
+            sm, lo = Path(prefix + ".ramd").read_bytes(), lab.get("K7SL", lab["tc_slot"] + 412) - 0xD000
+        if not sm[lo] or ("vm_cls" in lab and not ram_b("vm_cls")):
             return
         if 48 <= bjob <= 62:            # (its job under way: its boxes unchecked, as the pixels)
             return
@@ -632,11 +635,11 @@ def main(argv: list[str]) -> int:
         if (bdp, bdf) not in an:
             return
         ax, ay = an[(bdp, bdf)]
-        lb = lambda n: ram[lo + lab[n] - lab["en_on"]]
-        ex = struct.unpack_from("<H", ram, lo + lab["SL_X"])[0]
-        ey = struct.unpack_from("<H", ram, lo + lab["SL_Y"])[0]
-        vx = struct.unpack_from("<h", ram, lo + lab["en_vx"] - lab["en_on"])[0]
-        vy = struct.unpack_from("<h", ram, lo + lab["en_vy"] - lab["en_on"])[0]
+        lb = lambda n: sm[lo + lab[n] - lab["en_on"]]
+        ex = struct.unpack_from("<H", sm, lo + lab["SL_X"])[0]
+        ey = struct.unpack_from("<H", sm, lo + lab["SL_Y"])[0]
+        vx = struct.unpack_from("<h", sm, lo + lab["en_vx"] - lab["en_on"])[0]
+        vy = struct.unpack_from("<h", sm, lo + lab["en_vy"] - lab["en_on"])[0]
         want_x = ex - WORLD_X0 - ax
         vt = ram_b("vm_dvt") if "vm_dvt" in lab else 0
         want_line = (ey - 256 - ay + vt) & 255
@@ -1355,6 +1358,8 @@ def main(argv: list[str]) -> int:
         bcls = ram_b("vm_cls") if "vm_cls" in lab else 1
         if bcls == 2:                   # (the hostage taker's class, F5's b2: tools/msxtaker.py's pictures)
             bkz = F.get("taker") or Path(argv[3]).parent / "m27" / "taker.npz"
+        elif bcls == 3:                 # (F12c5) map 7's kidnapper $27 (msx/bikevdp.asm VM_TY2, msx/kid27.asm's slot
+            bkz = Path(F["bike"]).parent / "kid.npz"    # K7SL): tools/msxkid.py --rom's pictures, msxtaker's layout
         if bdx != 0xFFFF:
             bdy, bdw, bdh, bdp, bdf = box_line(bq[4]), bq[5], bq[6], bq[7], bq[8]
             bfl, bdf = bdf & 2, bdf & 1     # (bit 1: the taker's hit flash, F5's b3)
