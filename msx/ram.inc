@@ -805,6 +805,9 @@ xf_a2:     equ xf_f0+2         ;   word: the frame's part's map x,
 xf_r0:     equ xf_a2+2         ;   its frame's top in its rectangle (signed),
 xf_v0:     equ xf_r0+1         ;   the frame's first line drawn
 ERAM_END:  equ xf_v0+1
+K7SL_OFF:  equ 412             ; (F12c4) map 7: $27's slot for msx/bikevdp.asm's mover at tc_slot + 412, past map 7's
+K7SL_LEN:  equ en_air+1-en_on  ; 412 tiles' entries (its fields to en_air: the mover's reads; msx/kid27.asm K7SL, KID)
+VM_TY2:    equ 027h            ; (F12c4) the third mover's type (msx/bikevdp.asm vm_ctab with M7_ON 1): $27
 ED_PH:     equ ERAM_END        ; ED-209's phase (msx/ed209.asm: its state from here to RAM2_AT)
 ex_job:    equ ERAM_END+19     ; ED-209's picture's job (its steps 1-11), apart from the one job
                                ; (ED_PH+6, ed_job) since test70: the feeder takes their commands by turns
