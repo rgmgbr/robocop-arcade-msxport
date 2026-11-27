@@ -30,7 +30,12 @@ x_ff_hook:                      ; (F10b2: msx/ramx.asm sd_hook, through msx/scro
         add a,a                 ; + s - j - 1; NZ
         add a,FF_MP&255
         ld e,a
+        if M7_ON                ; (F12a5) the map's page (map 7's FF_MP7)
+        ld a,(FF_BASE+1)
+        ld d,a
+        else
         ld d,FF_MP/256
+        endif
         if M6_ON
         ld a,(st_map)           ; (M6S2c B0) the vertical maps (st_map >= 6; M6S2d): the state on the pages (FF_SH). The
         cp 6                    ; row job drew the state wanted (FF_MP) while the cells' job waited on a meet (dc's course:
@@ -99,7 +104,11 @@ ffj_sh:                         ; (M6S2c B0, maps >= 6) the copies done: each FF
         call ff_map             ; the next tick: a row drawn between took the old state through x_ff_hook's FF_SH)
         ret z
         ld b,(hl)
+        if M7_ON
+        ld hl,(FF_BASE)
+        else
         ld hl,FF_MP
+        endif
 ffjs1:
         ld a,(hl)
         inc l
@@ -143,7 +152,12 @@ ffw_f:
         add a,a
         add a,FF_MP&255
         ld l,a
+        if M7_ON                ; (F12a5) the map's page (map 7's FF_MP7)
+        ld a,(FF_BASE+1)
+        ld h,a
+        else
         ld h,FF_MP/256
+        endif
         ld a,(hl)
         inc l
         cp (hl)
@@ -191,7 +205,12 @@ ffw_j:
         add a,a
         add a,FF_MP&255
         ld e,a
+        if M7_ON                ; (F12a5) the map's page (map 7's FF_MP7)
+        ld a,(FF_BASE+1)
+        ld d,a
+        else
         ld d,FF_MP/256
+        endif
         ld a,(de)
         call ffj_tile
         push bc
@@ -360,7 +379,12 @@ ffw_nf:
         add a,a                 ; then FF_REC and sd_thl moved D records at once
         add a,(FF_MP+2)&255
         ld l,a
+        if M7_ON                ; (F12a5) the map's page (map 7's FF_MP7)
+        ld a,(FF_BASE+1)
+        ld h,a
+        else
         ld h,FF_MP/256
+        endif
         ld d,0
 fwn1:
         inc c
@@ -551,11 +575,26 @@ x_ff_init:                      ; (x_sd_init's end, the solids set up) each figh
         endif
         call ff_map             ; the arcade's first frame (the turret's 1: drawn from its spawn, off the view's right
         ret z                   ; edge; the spike's 0: hidden), on the pages and in the map's words; the solid of
+        if M7_ON                ; (F12a5) the pairs' home: map 7's 96 rows fill FF_MP's (msx/ram.inc FF_MP7)
+        push hl
+        ld hl,FF_MP
+        ld a,(st_map)
+        cp 7
+        jr c,ffb_7
+        ld hl,FF_MP7
+ffb_7:
+        ld (FF_BASE),hl
+        pop hl
+        endif
         ld b,(hl)               ; kind 5 found
         inc hl
         ld (FF_LOR),hl          ; (PACE2) x_ff_tick's first fighter: the map's first
         if M6_ON
+        if M7_ON
+        ld de,(FF_BASE)
+        else
         ld de,FF_MP             ; (M6b3) the stream: each record waiting (FF_ST 0), its picture its first frame (the
+        endif
         push hl                 ; turret's 1, the spike's 0) in FF_MP and FF_SH; its logic (FS_*) set at its spawn
         ld hl,FF_ST             ; (fsw_s0) as main's here; every slot free
 ffi1:
@@ -591,7 +630,11 @@ ffi6:
         ld (FF_OVF),a
         else
         ld ix,FF_S
+        if M7_ON
+        ld de,(FF_BASE)
+        else
         ld de,FF_MP
+        endif
 ffi1:
         push bc
         xor a
@@ -699,7 +742,12 @@ fsw_1:                          ; HL -> a record, DE -> its status, B the record
         add a,a
         add a,FF_MP&255
         ld l,a
+        if M7_ON                ; (F12a5) the map's page (map 7's FF_MP7)
+        ld a,(FF_BASE+1)
+        ld h,a
+        else
         ld h,FF_MP/256
+        endif
         ld a,(ix+FS_FR)
         cp (hl)
         jp nz,fsw_n
@@ -867,7 +915,11 @@ ff_pic:                         ; the pictures: a job of ours ended (no job unde
         ld (FF_JOB),a
         push hl
         push bc
+        if M7_ON
+        ld hl,(FF_BASE)
+        else
         ld hl,FF_MP             ; (each FF_MP into its FF_SH)
+        endif
 ffp0:
         ld a,(hl)
         inc l
@@ -884,7 +936,12 @@ ffp1:                           ; (F10b3) the fast path, a fighter whose picture
         ld (FF_DIRTY),a
         ld c,a
         push hl                 ; (the map's first record)
+        if M7_ON
+        ld de,(FF_BASE)
+        inc de
+        else
         ld de,FF_MP+1           ; DE -> its FF_SH (FF_MP's pairs lie in one page: msx/ram.inc)
+        endif
         if M6_ON
         ld hl,FF_ST             ; (M6b3) FF_SP -> its status: a live one's picture wanted is its slot's FS_FR (HL ->
         ld (FF_SP),hl           ; it for ffp_ch); a waiting or gone one's is its FF_SH (its first frame; its last,

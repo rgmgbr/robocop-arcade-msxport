@@ -972,7 +972,7 @@ def main(argv: list[str]) -> int:
             lines.append("        db 0\n        dw 0")
     (out.parent / "solids.inc").write_text("\n".join(lines) + "\n")
     for num, p in ff_src.items():               # (F10b2) the fighters' RAM (msx/ram.inc FF_RAM) is the row table's tail
-        lim = 118 if 7 in st_rows else 64       # (F12a2) map 7 in (M7_ON 1): FF_RAM out of MAPRAM, the rows up to RJ_AH (+236)
+        lim = 110 if num == 7 else 64           # (F12a5) maps 5-6's pairs at FF_RAM (+128); map 7's at FF_MP7: its rows up to FF_JOB (+220)
         if FF_MAPS.get(p) and num in st_rows and st_rows[num][3] > lim:
             raise SystemExit(f"map {num}: {st_rows[num][3]} rows with fixed fighters (msx/ram.inc FF_RAM: {lim} at most)")
     (out.parent / "ff_tab.inc").write_text(ff_table({n: FF_MAPS.get(p, []) for n, p in ff_src.items()}, diff,
