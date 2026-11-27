@@ -2,3 +2,20 @@
 # m7 (M7_ON 1) and main's a1 share map 6's RAM layout (the fighters' stream, RB_SAV, BU_DL at C760h-C8FFh), so
 # nothing more is masked: every byte mask_logic.txt leaves is compared on maps 1-5. A map 7 step that moves a
 # label maps 1-5 trace adds its rule here, with its reason.
+#
+# (F12a3) M7_ON 1 moves the fixed fighters' block FF_RAM from MAPRAM+128 (C080h-C0E6h, main's) to CB7Dh-CBE3h, where
+# main keeps map 2's van list (vf_dn, VF_DL) and the tail of the pieces' table; trram pairs main's FF_* with m7's FF_*
+# by name, right on maps 5-7, wrong where the block is not the fighters' (F12a2's e_n1, x_n1, e_n2, x_n2: FF_SH at tick
+# 1-2) and where main's other names lie in m7's new block (e_n5, x_n5: CL_P, VF_DL+9...).
+# - Map 1 keeps its words in all of MAPRAM: compared by address (main's C080h with m7's C080h), as mask_m6.txt does.
+=@MAPRAM..MAPRAM+3327?st_map=1
+# - Maps 2-4 have no fixed fighters: main's C080h-C0E6h by address (in m7 they are MAPRAM+128 on, unused there as in
+#   main), not with m7's CB7Dh block (map 2's van list there).
+=@FF_RAM..FF_LOX+1?st_map=2
+=@FF_RAM..FF_LOX+1?st_map=3
+=@FF_RAM..FF_LOX+1?st_map=4
+# - Map 5: main's FF_* stay paired by name with m7's (the fighters' logic compared); main's own bytes at m7's new block,
+#   CB7Dh-CBE3h (VF_DL-84 to VF_DL+18: unused by main on maps 5-7, F12a2's ramlint --free), are masked, and so is
+#   C0E6h, named CL_P (map 3's) though main's FF_LOX+1 on map 5: its only byte not paired by name.
+@VF_DL-84..VF_DL+18?st_map=5
+@CL_P..CL_P?st_map=5

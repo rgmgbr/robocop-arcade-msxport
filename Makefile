@@ -778,7 +778,7 @@ banklint:
 # (BM3e) The RAM map's overlaps (tools/ramlint.py): no two names share a byte while both can be live on a map (map 5's
 # work met four: RD5b, BM1b, F10f4b, BM3d); tests/test_ramlint.py runs it too, with BM3d's rf_xb as its negative control
 ramlint:
-	$(PYTHON) -I tools/ramlint.py $(if $(filter 1,$(M6_ON)),--m6)
+	$(PYTHON) -I tools/ramlint.py $(if $(filter 1,$(M6_ON)),--m6) $(if $(filter 1,$(M7_ON)),--m7 --build $(BUILD))
 
 test: banklint ramlint
 	$(PYTHON) -I -m unittest discover -s tests -v

@@ -35,14 +35,34 @@ x_lift_init:                    ; map 7's lifts and camera locks (8,288 B with t
         ld a,FAR29_BANK         ; (about 250 T a call: the lifts' tick, every map, in M7_ON 1 builds only)
         ld hl,FAR_AT+12         ; (msx/far29.asm j29_lfi)
         jp fx_far
-x_lift_tick:
+x_lift_tick:                    ; (F12a2) the far call only with map 4's arrest (ar_joy) or lifts (lf_n): elsewhere
+        ld a,(ar_joy)           ;   main's own path (msx/lift_far.asm x_lift_tick to lt_go's ret z), the same six
+        or a                    ;   instructions and T-states, so the maps without lifts keep main's pace (F12a's x_n5)
+        jr z,xlt_go
+        jr xlt_far
+xlt_go:
+        ld a,(lf_n)
+        or a
+        ret z
+xlt_far:
         ld a,FAR29_BANK
         ld hl,FAR_AT+15         ; (j29_lft)
         jp fx_far
-x_lift_go:
+x_lift_go:                      ; (F12a2) not riding (r_f236 bit 4 clear): main's lfg_walk here (NZ, A = r_f236 | 1),
+        push ix                 ;   the same instructions and T-states; riding: the far call
+        call xlg_lfg
+        pop ix
+        ret
+xlg_lfg:
+        ld a,(r_f236)
+        bit 4,a
+        jr z,xlg_walk
         ld a,FAR29_BANK
         ld hl,FAR_AT+18         ; (j29_lfg)
         jp fx_far
+xlg_walk:
+        or 1
+        ret
         else
         include "lift_far.asm"
         include "lifts.inc"     ; (the lifts by map: tools/mkrom.py)
