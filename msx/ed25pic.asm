@@ -210,16 +210,7 @@ q7_eo1:
         ret nz
         ld (vf_on),a            ; (A 0)
         ld (b_state),a          ; (a build begun under the two pages dropped: the camera's next step begins one
-        ld a,(is9958)           ; from the page shown, x_camv_ready)
-        or a
-        jr z,q7_eo2
-        ld a,(col_hi)           ; V9958: the ring's half 0 held the two pages' copies: its columns (32 on) drawn
-        cp 32                   ; again as the camera comes (v58_columns)
-        jr c,q7_eo2
-        ld a,31
-        ld (col_hi),a
-q7_eo2:
-        ld a,2
+        ld a,2                  ; from the page shown, x_camv_ready; the V9958's ring: e7_free)
         ld (e7_set),a
         ret
 
@@ -252,6 +243,14 @@ q7_ef1:
         ld bc,95
         ld (hl),0
         ldir
+        ld a,(is9958)           ; V9958: the ring's half 0 held the two pages' copies: its columns (32 on) drawn
+        or a                    ; again as the camera comes (v58_columns), (F12c12) once the entries are none.
+        ret z                   ; Cut at e7_set 2 (F12c6), columns 32-33 were drawn at once from the slots his bytes
+        ld a,(col_hi)           ; named: on the HB-F1XDJ (k5) column 32's row 3 came from slot 0, page 2's row 0 (his
+        cp 32                   ; band's home), an 8 x 16 grey block at the view's left from the camera's 512. The
+        ret c                   ; view meanwhile shows only the ring's x 0-2 of them, the two pages' last copy (the
+        ld a,31                 ; camera still till e5_on 4)
+        ld (col_hi),a
         ret
 
 ; --- the loader: E7_CHUNK bytes a tick, the cells of the facing it shows
