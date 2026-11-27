@@ -9609,3 +9609,17 @@ Hard of 2026-11-14.
   - map 7's FF block out of PCR (CC01h-CCFFh was measured free on maps 5-7);
   - RoboCop's sprite misses on map 7 (verify the verifier) and the 4 "NOT grade";
   - the cap numbers on map 7.
+
+### F12a5: map 7's fighters' RAM by FF_BASE; the verifier's misses named; merged dormant (2026-11-27, merge 28f79bc)
+- **FF_RAM (V):** no block is free on maps 5-7. F12a2's candidate CC01h-CCFFh is BITREV. Maps 5-6 use main's C080h
+  again; map 7's fighters' pairs sit at CB80h through FF_BASE.
+- **The misses (V):** RoboCop's were the verifier's: dumps taken between pictures. At picture ticks 144 of 147 are
+  exact. The 8 "NOT grade" lines were the verifier's too: the HUD's colours 8-15 at dump time.
+- **Open:**
+  - the climb's few misses at picture ticks, the cage at d0361 among them;
+  - m7check's map 5 rows in the M7_ON 1 build (FF_REC and FF_Q part at ticks 184 and 150; I: VDP timing);
+  - the cap numbers, dropped three steps in a row.
+- The agent kept within its 80-call hard stop (78).
+- **Spend:** about 3.5 W (78 calls, I).
+- **Next, F12a6:** the cap numbers first, for the user; then the climb judged at picture ticks only, and m7check's map
+  5 rows.
