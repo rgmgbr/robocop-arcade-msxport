@@ -9655,3 +9655,17 @@ Hard of 2026-11-14.
 - **Spend:** about 3.5 W (78 calls, I).
 - **The week (W-based):** 37.9 % at Fri 02:31, 0.56 %/h against 0.62 %/h allowed to the reset.
 - **Next, F12b2:** $25 drawn with new homes, and $26 in sprites.
+
+### F12b2: map 7's $25 on the bosses' page-flip job, not exact yet; not merged (2026-11-27, branch f12b2 8cc06ad)
+- **The design (V):** $25 uses the bosses' page-flip job, as map 5's boss does (msx/ed25pic.asm in FAR22).
+  - Single-page copies tear past about 23 ms, and the band rule fits about 16 lines a frame.
+  - The homes are in page 2, with tile slots held. The V9958's split at the camera's 259 is handled.
+- **Not right (V):**
+  - checkframe exact in only 31 and 44 of 234 dumps: $25 is often missing from the page shown. I: vdp_cmd_go cuts its
+    LMMMs into 20-line bands, where map 5 draws uncut 8-line strips;
+  - one foreign write of $25's block from the fixed code on the HB-F1XDJ (PC 4B29h);
+  - $26 is not in sprites;
+  - the pace fell to 11.3-11.4 ticks/s.
+- ROM unchanged: 252 of 256 banks with M7_ON 1.
+- **Spend:** about 5 W (76 calls, 478k tokens, I).
+- **Next, F12b3:** the missing $25 (strips as map 5's, and the wait), the foreign write, $26 in sprites, the checks.
