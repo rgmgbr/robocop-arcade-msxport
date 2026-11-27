@@ -117,7 +117,7 @@ e5v_27:
         call k8_draw            ; (F12c9) $28's sprites, in front of him (msx/kid27.asm)
         pop af
         cp 4                    ; (F12c8) 4: retired (msx/ed25pic.asm e7_free): his object's bytes are the tile cache's again
-        ret nc
+        jr nc,e5v_end
         cp 2
         jp nc,e5_fight          ; (F12b4) spawned: its tick and the missiles', its hits, then its picture's (e5_fight)
 e5v_n2:
@@ -131,6 +131,14 @@ e5v_sp:                         ; $27's action 2's first tick: spawn_25, energy 
         ld a,60
         call x_e25_init
         jp e5_go                ; (F12b4) the ENEMY bar, then its first tick (e5_fight)
+e5v_end:                        ; (F12c15) $27 gone (msx/kid27.asm k7_a9): map 7's end states 1 and 2 by msx/far2.asm x_ed_clr's
+        ld a,(k7_end)           ; events 0-2 (his holster at 4, $4A at 84, $4C at 132 VBLs), as maps 1-6's clear; FAR2's
+        or a                    ; return maps FAR at A000h, so the call is this tick's last (as msx/boss5.asm's)
+        ret z
+        ld a,(clr_ev)
+        cp 3
+        ret nc
+        jp clear_far2
 e5v_lk:
         ld a,0Fh                ; every lock
         ld hl,cam_blk
