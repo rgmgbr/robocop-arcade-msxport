@@ -10109,3 +10109,17 @@ Hard of 2026-11-14.
   - the Expert's 16;
   - the holds logged.
   Then map 6's box on the FS-A1GT, the climb's shot, option B's speed on map 4, and F12d.
+
+### F12c22 (2026-11-27): the third cage trimmed and the hold at 8 lines (merged with F12c21, dormant, as 3436fb8)
+- **The holds (V, logged every tick):** at CG_HLL 8, no cage is drawn 16 lines or more off its lift on the three
+  machines (worst 11).
+  - The Expert holds about 9 ticks a ride (the longest 10), the HB-F1XDJ 5 (9), the FS-A1GT 7 (12).
+  - The climb reaches the top floor at tick 1254 on the Expert, against main's 1216: about 5 s more.
+- **Map 7's climb (V):** 158/182 (Expert), 179/211 (HB-F1XDJ) and 178/193 (FS-A1GT) exact.
+  - The trim fixed most of the HB's and the turbo R's faults.
+  - Boxes remain, plus cage lines on lift 4's ride. The cages-not-drawn count failed.
+- **Map 6 under M7_ON 1 (V):** the Expert is 372/413, with 41 dumps at the robots' fight (x 17-33, y 159-190).
+  F12c21's ROM was exact on the same run.
+  - The main thread suspects CG2 and CG3's homes (CB80h-CB9Bh): ramlint's --free gives a base no length.
+- **Next, F12c23** (BRIEF_f12c23.md): map 6's box first (write watches on the cage blocks and the box), then map 7's
+  last boxes and the shot.
