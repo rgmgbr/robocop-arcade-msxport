@@ -9935,3 +9935,22 @@ Hard of 2026-11-14.
 - **The rule:** the previews use the in-game palettes of map 4 and map 5, and one is proven equal to a lab dump. The
   user chooses, and the choice goes into test137.
 - Brief: build/archive/m2/look/BRIEF_look2.md.
+- **LOOK2's result (V, build/archive/m2/look/look2.md; tools merged as e4b2295):**
+  - **What is lost:**
+    - the pack and the mask turn brown and olive, and the blue lights grey;
+    - why: each 16-px line of a sprite has one colour, three sprites abreast, so the pack, the arm and the lights mix;
+    - EN2 has one blue;
+    - the arcade's face is a dark grey mask with red goggles, with no skin.
+  - **The options' costs:**
+    - A: 0 banks;
+    - B: about 1 bank, 4 sprites a line;
+    - C: about 2 banks and 17-24 ms of VDP time per trooper and tick (estimated, not measured).
+  - **The proof:** option A's lab ROM on map 5 (Expert): 69 of 70 sightings equal the preview pixel for pixel. The 70th
+    fell during a palette flash.
+  - **The user's choice (2026-11-27): B.**
+    - It is A's colours plus a layer more for the head and the pack.
+    - On map 4, with three abreast, that layer gives way on full lines. RoboCop never does.
+    - C is measured at the speed stage, and swapped in only if it fits.
+  - **Next:** LOOK3 builds B for test137, after F12c15.
+- **F12c15 is running** (BRIEF_f12c15.md): $27's death, the end states, $28's walk, RoboCop driven to him, and the
+  hand-off to the ending.
