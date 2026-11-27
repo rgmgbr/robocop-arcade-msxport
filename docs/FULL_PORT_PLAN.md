@@ -9791,3 +9791,8 @@ Hard of 2026-11-14.
 - **The user came back (2026-11-27 morning) and asked for a test ROM:** test136 is in build/msx since the night. The
   next one is map 9 whole: tomorrow (Saturday), perhaps tonight.
 - **Next, F12c7:** the scenery fix proven; $27's (C) previewed and made the default; $28 in sprites.
+
+### The user's answers of 2026-11-27 (map 9, our map 7)
+- **The dome robots: cap 1** (9 of 11 appear), as on map 8.
+- **The president: option A**, sprites with the lighter face.
+- **The kidnapper's colours:** they wait for option (C), now in F12c7.
