@@ -1218,7 +1218,11 @@ def main(argv: list[str]) -> int:
     # the page the play field's register shows (tc_slot + 20, page 1's at + 26: x (word, 0 none), body 1-8, facing (1
     # left), gun 1-3, flash); the cells from the blob ED7 itself (conv/ed25.bin, ed25_tab.inc's e25_tab, e25_off,
     # e25_gun_at), the left facing each line mirrored as msx/ed25pic.asm e7_line loads it
-    e7b, e7t = Path(F["bike"]).parent / "ed25.bin", Path(F["bike"]).parent / "ed25_tab.inc"
+    # (F12b3) the Makefile writes ed25.bin and ed25_tab.inc into conv/, not conv/m27/ where the set's files are: F12b2's
+    # model looked only there, found nothing and drew no $25 (every dump with $25 in view "differed")
+    e7d = next((p for p in (Path(F["bike"]).parent, Path(F["bike"]).parent.parent) if (p / "ed25.bin").exists()),
+               Path(F["bike"]).parent)
+    e7b, e7t = e7d / "ed25.bin", e7d / "ed25_tab.inc"
     if e7b.exists() and e7t.exists() and rdq3.exists() and "ED_PH" in lab and "tc_slot" in lab and ram_b("st_map") == 7:
         rd3 = rdq3.read_bytes()
         rb3 = lambda a: rd3[a - 0xD000]

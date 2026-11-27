@@ -64,7 +64,7 @@ E7_BW:     equ 92
 E7_CHUNK:  equ 768              ; the bytes loaded a tick (three times as many while the body or gun wanted is missing)
 
 ; --- (the spawn, before x_e25_init: tc_slot's entries of the tiles held are $25's bytes) page 2's rows 0-5 and 8-13
-; held (tc_ref 2) and empty, the picture's state cleared
+; held (tc_ref 2) and empty, every tile under 124 unlinked from its slot, the picture's state cleared
 e7_hold:
         ld c,0
 q7_eh1:
@@ -72,9 +72,27 @@ q7_eh1:
         cp 96
         jr c,q7_eh2
         cp 128
-        jr c,q7_eh3
+        jr c,q7_eh6
         cp 224
+        jr c,q7_eh2
+        cp TC_SLOTS
         jr nc,q7_eh4
+q7_eh6:                         ; (F12b3) rows 6-7 and 14-15 stay the cache's, but a tile under 124 in them is unlinked
+        ld b,0                  ; from its slot (tc_tile FFFFh): the clock taking the slot would write FFh into its
+        ld hl,tc_tile+1         ; tc_slot entry, $25's byte (F12b2's foreign write: tcg4, PC 4B29h, on the HB)
+        add hl,bc
+        add hl,bc
+        ld a,(hl)
+        or a
+        jr nz,q7_eh3
+        dec hl
+        ld a,(hl)
+        cp 124
+        jr nc,q7_eh3
+        ld (hl),0FFh
+        inc hl
+        ld (hl),0FFh
+        jr q7_eh3
 q7_eh2:
         ld b,0
         ld hl,tc_ref
