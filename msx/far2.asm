@@ -223,6 +223,11 @@ x_flow_go:
         ld a,(flow)
         cp FL_OVER
         jp z,fg_over
+        if M7_ON                ; (F12c16) map 7's end (msx/kid27e.asm, end state 7): the ending (round 10) at once, without
+        ld a,(st_map)           ; the jingle, the shutter, the clear's text and points (stage_award_codes: 00 for map 7;
+        cp 7                    ; V MAME run6: $C0 at 5195, then only the ending's tune $33 at 5273)
+        jr z,fg_next
+        endif
         ld b,30                 ; the stage cleared (ED-209 gone): the jingle's end first, 30 VBLs at
 fgd3:                           ; most (its PCM has the effects' one slot: at 60 Hz it still has 10
         ld a,(pcm_on)           ; VBLs to play at the arcade's shutter, where the arcade's own, the

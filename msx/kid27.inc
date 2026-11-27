@@ -24,7 +24,9 @@ k7_end:    equ KID+20          ; (F12c15) the end's state once $27 is gone: t02_
 k8_c:      equ KID+21          ; (F12c15) $28's walk count (+$1C: v28_walk's, his held count's when $27 went)
 k8_fc:     equ KID+22          ; (F12c15) $28's facing (+$14): 1 left (t02_map7's sub-state 6, v28_walk)
 k8_st:     equ KID+23          ; (F12c15) 1: he stopped (+$47, end7_rescue)
-KID_END:   equ KID+24
+k7_v6:     equ KID+24          ; (F12c16) word: clr_vt at end state 6's first tick (the dialogue's time from it)
+k7_s4b:    equ KID+26          ; (F12c16) 1: state 6's sound $4B sent
+KID_END:   equ KID+27
         if KID_END > tc_slot+492
         error "msx/kid27.asm: its state over the cages' statistics (msx/cagevdp.asm CG_ST, tc_slot+492)"
         endif
