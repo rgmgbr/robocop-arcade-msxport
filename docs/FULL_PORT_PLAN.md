@@ -9775,3 +9775,19 @@ Hard of 2026-11-14.
 - **Not done:** $28. sprlines PASS. The product is unchanged.
 - **Spend:** about 2.5 W (60 calls, I).
 - **Next, F12c6:** the scenery's cause; $27's colour previews with the real palette; $28 if the budget remains.
+
+### F12c6: the top floor's scenery cause found and fixed (not yet proven); $27's colour previews (2026-11-27, merge 762f126)
+- **The cause (V):** $25's two-page mode (ed25pic.asm, vf_on) never ended after his death. Past the lock, each page
+  build's flip was undone by an e7 flip, so page 0 was never rebuilt. The map data and the column fetch were fine.
+- **The fix (V):** the two pages end once $25 is gone. The flips back fell from 9 to 0 on the Expert. The picture is not
+  proven: VRAM matched 44 of 256 cells, and no dumps were judged.
+- **$27's colours (V), with the real palette:**
+  - (B), as now: a grey suit and a dark olive face, breaking the skin rule;
+  - (A): entries 0 and 10 given to an olive and a tan. Entry 10 is the sky's light colour, so the sky turns orange and
+    25 % of the scenery changes.
+  - Sent to the user with the main thread's view: neither. Option (C) comes next: the face in the lamps' cream, the suit
+    in the dark olive with greys, and no scenery change.
+- **Spend:** about 3 W (70 calls, I).
+- **The user came back (2026-11-27 morning) and asked for a test ROM:** test136 is in build/msx since the night. The
+  next one is map 9 whole: tomorrow (Saturday), perhaps tonight.
+- **Next, F12c7:** the scenery fix proven; $27's (C) previewed and made the default; $28 in sprites.
