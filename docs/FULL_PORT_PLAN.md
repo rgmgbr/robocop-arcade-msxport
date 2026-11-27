@@ -9623,3 +9623,23 @@ Hard of 2026-11-14.
 - **Spend:** about 3.5 W (78 calls, I).
 - **Next, F12a6:** the cap numbers first, for the user; then the climb judged at picture ticks only, and m7check's map
   5 rows.
+
+### F12a6: map 7's cap numbers; the climb judged at picture ticks; merged dormant (2026-11-27, merge 3430e59)
+- **The cap numbers (V), the user's map 9:**
+
+  | Cap | Robots seen | Ticks/s Expert / HB-F1XDJ / turbo R | Longest still picture |
+  |---|---|---|---|
+  | 1 | 9 of 11 | 8.62 / 9.01 / 20.44 | 935 / 734 / 351 ms |
+  | 2 | 11 of 11 | 7.75 / 8.10 / 17.77 | 968 / 901 / 434 ms |
+
+  Cap 1 stays the default, as on map 8, until the user answers. They are asked in the morning.
+- **The climb (V):** with dumps at vh_applied only, 138 of 139 are exact, with no "NOT grade". The thrower's flash
+  misses were the verifier's.
+- **The cage at d0361 (V):** the game's. The camera's rows refused its job for 14 ticks, so it is 20 lines behind lift
+  0. It is the cages' sync, which on map 6 was parked for the speed stage. The main thread schedules the cages' redesign
+  before map 7's audit.
+- **m7check PASS (V):** a new gates_logic rule for the fighters' solids job (FF_REC, FF_Q, FF_JOB). x_n5's
+  fo_blk+151 at tick 303 comes after the parting and is unexplained.
+- **Spend:** about 3 W (66 calls, I).
+- **Next, F12b1:** the boss $25 and its homing missiles $26, on the screen and moving. Then F12b2 (hits, bar, voices,
+  the death), F12c ($27, $28, the rescue), the cages' redesign, and F12d (the audit, the test ROM).
