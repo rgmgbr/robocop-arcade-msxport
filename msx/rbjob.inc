@@ -93,8 +93,13 @@ RJ_SC:     equ 11
         if ((RJB < RB_TK+1) | (RJB_END > LVD)) & (1-M6_ON)
         error "msx/rbjob.inc: the robots' job's RAM meets RB_TK or LVD"
         endif
-        if ((RJ_AH < FF_LOX+2+EB_N*(1-M6_ON)) & (1-M7_ON)) | (RJ_AH+16 > LF_RAM)
-        error "msx/rbjob.inc: the robots' counters meet FF_AGE or LF_RAM"     ; (F12a2: M7_ON 1's FF_RAM lies at CB7Dh)
+        if (RJ_AH < FF_LOX+2+EB_N*(1-M6_ON)+2*M7_ON) | (RJ_AH+16 > LF_RAM)
+        error "msx/rbjob.inc: the robots' counters meet FF_AGE, FF_BASE or LF_RAM"     ; (F12a5: FF_RAM back at MAPRAM+128)
+        endif
+        if M7_ON
+        if FF_MP7 < DL_END
+        error "msx/rbjob.inc: map 7's fighters' pairs (msx/ram.inc FF_MP7) on the robots' draw list"
+        endif
         endif
         if (RJ_WT < RJ_AH+16) | (RJ_SU != RJ_WT+1) | (RJ_SU >= LF_RAM)
         error "msx/rbjob.inc: RJ_WT or RJ_SU (msx/equ.inc) meets RJ_AH or LF_RAM"

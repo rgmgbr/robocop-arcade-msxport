@@ -10,12 +10,10 @@
 # - Map 1 keeps its words in all of MAPRAM: compared by address (main's C080h with m7's C080h), as mask_m6.txt does.
 =@MAPRAM..MAPRAM+3327?st_map=1
 # - Maps 2-4 have no fixed fighters: main's C080h-C0E6h by address (in m7 they are MAPRAM+128 on, unused there as in
-#   main), not with m7's CB7Dh block (map 2's van list there).
+#   main; F12a5: m7's FF_RAM is main's again, so these only restate the pairing).
 =@FF_RAM..FF_LOX+1?st_map=2
 =@FF_RAM..FF_LOX+1?st_map=3
 =@FF_RAM..FF_LOX+1?st_map=4
-# - Map 5: main's FF_* stay paired by name with m7's (the fighters' logic compared); main's own bytes at m7's new block,
-#   CB7Dh-CBE3h (VF_DL-84 to VF_DL+18: unused by main on maps 5-7, F12a2's ramlint --free), are masked, and so is
-#   C0E6h, named CL_P (map 3's) though main's FF_LOX+1 on map 5: its only byte not paired by name.
-@VF_DL-84..VF_DL+18?st_map=5
-@CL_P..CL_P?st_map=5
+# (F12a5) FF_RAM is main's again on maps 5-6 (MAPRAM+128; map 7's pairs at FF_MP7, CB80h): F12a3's map 5 rules
+# (VF_DL-84..VF_DL+18, CL_P) are gone. m7's FF_BASE (the map's pairs, a word) lies after FF_LOX, where main keeps nothing
+@CL_P+1..CL_P+2
