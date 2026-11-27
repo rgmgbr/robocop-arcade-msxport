@@ -65,17 +65,8 @@ k7i0:
 
 k7_lk:                          ; t02_map7's locks: every lock while $25 or one of its missiles is about (cam_blk |= 0Fh,
         ld a,(e5_on)            ; $FFB540's), then the arcade's 4 alone (its state 5: $FFB540 = 4; V REA t02_map7), and
-        cp 3                    ; the camera follows him to the map's end, 768 (the port's 512), where $27's action 3
-        jp c,e5v_lk             ; waits
-        ld hl,M26
-        ld de,M26_LEN
-        ld b,M26_N
-k7l0:
-        ld a,(hl)
-        or a
-        jp nz,e5v_lk
-        add hl,de
-        djnz k7l0
+        cp 4                    ; the camera follows him to the map's end, 768 (the port's 512), where $27's action 3
+        jp c,e5v_lk             ; waits ((F12c8) e5_on 4: he, his missiles and his two pages gone, msx/ed25pic.asm e7_free)
         ld a,4
         ld (cam_blk),a
         ret
@@ -349,18 +340,9 @@ k7f2:
 ; are gone (k7_lk's test, e5_on 3): until then page 2's rows 0-5 and 8-13 are $25's homes (msx/ed25pic.asm), which the
 ; taker's home (rows 7-15) meets. Its fields: the mover's reads only (x, y, frame, facing; dead, speeds and air 0).
 k7_slot:
-        ld a,(e5_on)
-        cp 3
+        ld a,(e5_on)            ; ((F12c8) e5_on 4: msx/ed25pic.asm e7_free; M26's bytes are the tile cache's from then)
+        cp 4
         jr c,k7s_off
-        ld hl,M26
-        ld de,M26_LEN
-        ld b,M26_N
-k7s0:
-        ld a,(hl)
-        or a
-        jr nz,k7s_off
-        add hl,de
-        djnz k7s0
         ld a,VM_TY2
         ld (K7SL+en_type-en_on),a
         ld hl,(k7_x)

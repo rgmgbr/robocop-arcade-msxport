@@ -115,6 +115,8 @@ e5v_27:
         call k7_tick            ; action 2's first, as F12b1's stand-in had it
         call k7_slot            ; (F12c4) his slot for the VDP mover (msx/kid27.asm)
         pop af
+        cp 4                    ; (F12c8) 4: retired (msx/ed25pic.asm e7_free): his object's bytes are the tile cache's again
+        ret nc
         cp 2
         jp nc,e5_fight          ; (F12b4) spawned: its tick and the missiles', its hits, then its picture's (e5_fight)
 e5v_n2:
