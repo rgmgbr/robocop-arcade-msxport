@@ -9536,3 +9536,22 @@ Hard of 2026-11-14.
 - **Spend:** about 3 W (76 calls, I).
 - **Next:** F12a2 (map 9), with m7check's `ref` first. The gate's new reference before the next product step or test
   build.
+
+### F12a2: map 7's fighters in, the cage's column fixed; checks open; not merged (2026-11-27, branch f12a2 a9b0650)
+- **Behind M7_ON (V):**
+  - m7check's references set on main 08f3ccc;
+  - x_map_end skips maps 6 and 7. Floor 0 was walked to both walls with no early end;
+  - the cage's column: the game was wrong, since map 7's seventh lift wrote over CG2. CG2 now sits at CBE4h, and the
+    start dumps are exact and match MAME;
+  - FF_RAM moved to CB7Dh-CBE3h on maps 5-7, measured free. Map 7's 45 fixed fighters are in ($1F 35, $17 1, $18 9);
+    its tiles are 412, under 492;
+  - the cages' meeting code moved into FAR29, since FAR28 overflowed;
+  - make rom and make test pass; the product is unchanged.
+- **Open (V):**
+  - m7check fails 7 rows: six same-logic rows on the moved RAM names, and the cheat chain's frames 10 of 14;
+  - the Expert's short climb is exact on 7 of 100 dumps (game or verifier: not settled);
+  - RoboCop never walked off lift 0's top.
+- **The lasers' preview** (rule A, the palette as it is) went to the user for the morning.
+- **Spend:** about 4 W (100 calls, I).
+- **Next, F12a3:** verify the verifier on map 7 first; m7check's mask and exits; lift 0's top; the walk on every floor
+  and lift; the cap numbers if the budget allows.
