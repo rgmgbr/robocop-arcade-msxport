@@ -9798,3 +9798,19 @@ Hard of 2026-11-14.
 - **The kidnapper's colours:** they wait for option (C), now in F12c7.
 - **2026-11-27, later:** the user approved option C for $27 ("a cor ficou perfeita. iremos nessa paleta"). They asked
   whether the bandit has three legs: the jacket's flap in frame 4, flat like the legs. F12c8 shades it darker.
+
+### F12c8: the top floor's scenery past the lock fixed; $27's "loose leg" is his far leg; merged dormant (2026-11-27, merge c433207)
+- **The scenery (V):** past the lock, the scroll read $25's object bytes, which sit in tc_slot 0-123, as tile slots (211
+  of 256 copies). e7_free retires him and restores the entries. checkframe on the Expert is 116 of 116 exact, with no
+  "NOT grade". The HB-F1XDJ run did not finish.
+- **$27's leg (V):** the user called the "third leg" a loose piece of leg, and an error on the arcade side too. The
+  extraction equals MAME's sprite RAM, 1359 of 1359 px: it is his far leg, which in the arcade always stands behind
+  the president. The proof picture went to the user
+  (build/msx/ROBOCOP_ARCADE_map9_kidnapper_frame4_preview.png): MAME, the extraction alone, with the president in
+  front, and the MSX conversion.
+- The main thread released lane a, which the agent had left held.
+- **Spend:** about 3 W (67 calls, I).
+- **Next, F12c9:**
+  - $28 drawn in front of $27 (sprites, option A);
+  - checkframe on the Expert and the HB-F1XDJ;
+  - a proof picture of the lean-out with $28 in front.
