@@ -114,6 +114,7 @@ e5v_27:
         push af                 ; there (the camera past 256, the arcade's 512), and $25 comes at the next tick, his
         call k7_tick            ; action 2's first, as F12b1's stand-in had it
         call k7_slot            ; (F12c4) his slot for the VDP mover (msx/kid27.asm)
+        call k8_draw            ; (F12c9) $28's sprites, in front of him (msx/kid27.asm)
         pop af
         cp 4                    ; (F12c8) 4: retired (msx/ed25pic.asm e7_free): his object's bytes are the tile cache's again
         ret nc

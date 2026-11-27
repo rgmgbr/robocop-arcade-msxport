@@ -21,6 +21,11 @@ may cross its banks, read at 8000h).
                  streams; OUT's .inc is bonus.inc with every offset moved to the packed blob (BN_BG and
                  BN_ATL the streams', BN_TAB to BN_LEN less BN_TAB), so msx/far9.asm keeps its names
 
+  field IN LINES OUT  (R7) blob FLD, FL27 or FL28 (tools/msxfield.py's atlas, 128 bytes a line): the LINES lines
+                 msx/gameinit_far.asm fo_init loads at a map's start (FIELD_LINES 96, FLD8_LINES 71) as one zero-run
+                 stream from the blob's start, within one bank less KEEP (msx/far15.asm zr_vram); IN's .inc goes
+                 along as OUT's (FLD's FIELD_LINES)
+
 (R6c) BPZ_0 and BN_ATL are zero-run streams instead (zr_pack): a byte 1-127 is that many literal bytes, sent by
 OTIR (never across a bank's end: a run is cut there); 80h-FFh is 1-128 zero bytes, sent by OTIR from a ring of zeros
 or, where the page is black already (BEST PLAYERS' page 1, cleared before), skipped; 0 ends the stream. ZX0 costs the
@@ -222,7 +227,22 @@ def do_bonus(src: Path, inc: Path, out: Path) -> None:
     print(f"{out}: {len(blob)} bytes, {(len(blob) + 8191) // 8192} banks (the tables {len(lead)} plain)")
 
 
+def do_field(src: Path, lines: int, out: Path) -> None:
+    plain = src.read_bytes()
+    if len(plain) < lines * BPP_LINE:
+        raise SystemExit(f"zxpics.py: {src} has {len(plain)} bytes, under {lines} lines")
+    z = zr_stream(plain[:lines * BPP_LINE], f"field {src.name} ({lines} lines)", 0)
+    if len(z) > BANK - KEEP:
+        raise SystemExit(f"zxpics.py: {src.name}'s stream ({len(z)} bytes) is over a bank less KEEP")
+    out.write_bytes(z)
+    if src.with_suffix(".inc").exists():
+        out.with_suffix(".inc").write_text(src.with_suffix(".inc").read_text())
+
+
 def main(argv: list[str]) -> int:
+    if len(argv) == 5 and argv[1] == "field":
+        do_field(Path(argv[2]), int(argv[3]), Path(argv[4]))
+        return 0
     if len(argv) == 4 and argv[1] in ("story", "bpp", "ending"):
         {"story": do_story, "bpp": do_bpp, "ending": do_ending}[argv[1]](Path(argv[2]), Path(argv[3]))
         return 0
