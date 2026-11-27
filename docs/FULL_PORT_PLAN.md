@@ -10086,3 +10086,26 @@ Hard of 2026-11-14.
   - the climb's shot;
   - option B's speed on map 4.
 - **Then F12d.**
+
+### F12c21 (2026-11-27): map 7's third cage and the ridden lift's hold (branch f12c21, 48a91d4, not merged)
+- **Built, under M7_ON only (V):**
+  - a third cage block, CG3, at CB8Eh, with a 96-line ring at page 2 x 140-173, lines 656-751;
+  - cg_hold: on map 7, RoboCop's lift is held while its cage is drawn 10 lines or more behind, at most 24 ticks in a
+    row.
+  - The product is main's.
+- **The worst lag, before to after (V):**
+  - map 7: 46 to 16 on the Expert, 22 to 10 on the HB-F1XDJ, 10 on the turbo R;
+  - map 6 stays at 10, 9 and 11, and stays exact on all three machines.
+  - Ticks a second are unchanged.
+- **Not mergeable (V):** map 7 is 168/208, 123/187 and 92/196, worse than main's 186/221.
+  - x_cg_trim does not trim CG3, so the row jobs overwrite its cage.
+  - The climb took 1330 ticks on the Expert against main's 1216. The holds were not logged.
+- **The main thread's call:** the hold follows the user's rule that the MSX2 waits rather than shows a wrong picture
+  (the hit flash, "2 A"). Its pauses must be measured and short.
+- **Next, F12c22** (BRIEF_f12c22.md):
+  - CG3 trimmed;
+  - map 7 exact on three machines;
+  - the cages not drawn;
+  - the Expert's 16;
+  - the holds logged.
+  Then map 6's box on the FS-A1GT, the climb's shot, option B's speed on map 4, and F12d.
