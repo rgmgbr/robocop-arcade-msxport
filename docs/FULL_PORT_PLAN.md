@@ -9591,3 +9591,21 @@ Hard of 2026-11-14.
 - **The main thread's call:** switch both fixes on for the product's map 6 (FIX33), with a new gate reference and
   test136.
 - **Spend:** about 3 W (74 calls, I; within its hard stop).
+
+### FIX33: the phantom dome robot gone from the product; ref_int17; test136 sent (2026-11-27, merge 0cba56d)
+- **What it did in test135 (V):** x_pc_init's FFh fill made rb_pend spawn record FFh (type 0Eh) at map 6's first tick,
+  then one per tick to tick 290. It held the single dome-robot slot all that time. Its type never ticked, so there was
+  no jump on map 6.
+- **The fix in every build (V):** x_pc_init skips maps 6-7, and x_ty_ai ticks only known types.
+- **Map 6 at cap 1 now (V):** 5 (Expert) and 7 (HB-F1XDJ) of the 16 dome robots appear, so the phantom was not the
+  reason for test134's "5 of 16". The climb runs at 8.95 / 9.79 ticks/s (test134: 9.3 / 10.2). The dumps are exact.
+- **The gate (V):** only rows 15-17 failed against ref_int16 (since FIX31). ref_int17, made on FIX33's head, passes
+  22 of 22.
+- m7check's product rows PASS. Map 5 in the M7_ON 1 build still fails: F12a2's FF_RAM home lies on PCR.
+- Fresh boots are exact on the Expert and the C-BIOS MSX2+.
+- **Sent:** test136, product e5d62ddd and cheat 387e9bc3, with notes.
+- **Spend:** about 3 W (70 calls, I).
+- **Next, F12a5:**
+  - map 7's FF block out of PCR (CC01h-CCFFh was measured free on maps 5-7);
+  - RoboCop's sprite misses on map 7 (verify the verifier) and the 4 "NOT grade";
+  - the cap numbers on map 7.
