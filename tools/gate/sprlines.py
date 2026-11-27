@@ -35,6 +35,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gatelib import GateError, Labels  # noqa: E402
 from frames import RAM_AT  # noqa: E402
 
+EN2 = None                              # (LOOK3) --en2's npz
+
 
 def tables(v: bytes, r: list, lab, rb) -> tuple:
     """(F10d5) The shown lines (212 or 192: R#9's LN) and, for each, the table the VDP reads there: table A
@@ -120,6 +122,7 @@ def check(pre: str, lab) -> dict:
             e.append((y, x, p))
         ents_of[sat] = e
     lost, ch_lost, mk_lost, m26_lost = [], [], [], []
+    robo_lost = 0
     table = chars = 0
     line, who = 0, ""
     for j in range(shown):
@@ -145,6 +148,21 @@ def check(pre: str, lab) -> dict:
                     mk_lost.append((j, i))      # last rows: it gives way on a line past 8 (docs/CHARACTERS_
                 else:                           # FIRST.md; checkframe's marker_cut, b4g, expects it)
                     lost.append((j, i))
+                    robo_lost += o == "robo"
+    xn = xg = xo = 0
+    if EN2 is not None:                 # (LOOK3, --en2) the extra layer: each drawn slot's pairs the budget cut (en_cut
+        cut = rb(lab("en_cut")) | rb(lab("en_cut") + 1) << 8     # from its DR_PB), its extra ones and those beyond them
+        for s in (0, 1):
+            do = lab("db_blk") + s * lab("DB_LEN")
+            if not rb(do + lab("DR_ON")):
+                continue
+            pid = (rb(do + lab("DR_PIC")) | rb(do + lab("DR_PIC") + 1) << 8) & 32767    # (bit 15: DR_MIR)
+            xs = [int(k) for k in EN2[f"extra{pid}"]] if f"extra{pid}" in EN2.files else []
+            if xs:
+                ecut = cut >> rb(do + lab("DR_PB")) & 0xFF
+                xn += len(xs)
+                xg += sum(1 for k in xs if ecut >> k & 1)
+                xo += sum(1 for k in range(len(EN2[f"a1pos{pid}"])) if ecut >> k & 1 and k not in xs)
     eb = []
     for b in range(lab("EB_N")):
         a = lab("eb_tab") + b * lab("EB_LEN")
@@ -153,7 +171,7 @@ def check(pre: str, lab) -> dict:
     return {
         "table": table, "chars": chars, "lost": lost, "ch_lost": len(ch_lost), "mk_lost": len(mk_lost), "m26_lost": len(m26_lost),
         "line": line, "r23": r[23], "n": len(ents_of[sats[0]]), "split": split, "robo": nr, "en": ne,
-        "slot1": s1, "eb": eb, "who": who,
+        "slot1": s1, "eb": eb, "who": who, "robo_lost": robo_lost, "xn": xn, "xg": xg, "xo": xo,
     }
 
 
@@ -161,10 +179,16 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--labels", required=True)
     ap.add_argument("--all", action="store_true")
+    ap.add_argument("--en2", help="(LOOK3) the build's EN2 enemies2.npz: count the extra layer's give-ways")
     ap.add_argument("dumps", nargs="+")
     a = ap.parse_args()
     try:
         lab = Labels(a.labels)
+        global EN2
+        if a.en2:
+            import numpy as np
+            EN2 = np.load(a.en2)
+        tot_x = [0, 0, 0, 0, 0]         # (LOOK3) dumps with an extra layer drawn, with one given way, bands given way,
         pres = []
         for d in a.dumps:
             for g in sorted(glob.glob(d)) or [d]:
@@ -190,6 +214,11 @@ def main() -> int:
             tot_mk[1] += bool(c["mk_lost"])
             tot_m26[0] += c["m26_lost"]
             tot_m26[1] += bool(c["m26_lost"])
+            tot_x[0] += bool(c["xn"])   # dumps with a pair beyond it cut, RoboCop's rows lost
+            tot_x[1] += bool(c["xg"])
+            tot_x[2] += c["xg"]
+            tot_x[3] += bool(c["xo"])
+            tot_x[4] += bool(c["robo_lost"])
             if c["table"] > 8 or c["chars"] > 8 or c["lost"] or a.all:
                 print("%s: table %d, chars %d, visible losses %d %s; display line %d (R#23 %d): %s (%d entries in "
                       "table A, split at %s, the marker's lines left out %d: robo %d, enemies %d, slot 1 %d; %s)" % (
@@ -203,7 +232,10 @@ def main() -> int:
           % ("PASS" if tot[1] == 0 and tot[2] == 0 else "FAIL", len(pres), tot[1], tot[2], tot[0], worst[0], worst[1])
           + ("; the chain gave way on %d link lines in %d dumps" % (tot_ch[0], tot_ch[1]) if tot_ch[1] else "")
           + ("; the ITEM marker gave way on %d lines in %d dumps" % (tot_mk[0], tot_mk[1]) if tot_mk[1] else "")
-          + ("; map 7's missiles gave way on %d lines in %d dumps" % (tot_m26[0], tot_m26[1]) if tot_m26[1] else ""))
+          + ("; map 7's missiles gave way on %d lines in %d dumps" % (tot_m26[0], tot_m26[1]) if tot_m26[1] else "")
+          + "; RoboCop's rows lost in %d dumps" % tot_x[4]
+          + ("; the extra layer drawn in %d dumps, given way in %d (%d bands), pairs beyond it cut in %d"
+             % tuple(tot_x[:4]) if a.en2 else ""))
     return 0 if tot[1] == 0 and tot[2] == 0 else 1
 
 
