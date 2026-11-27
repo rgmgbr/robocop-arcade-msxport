@@ -10053,3 +10053,19 @@ Hard of 2026-11-14.
 - **Then:**
   - the cages' redesign;
   - F12d: M7_ON on, the audit, the gate and test137.
+
+### F12c19 merged (2026-11-27, d65aec3); F12c20 running; F12c21 next
+- **F12c19 (V):**
+  - $39 plays on through the ending's black until $33. The hand-off's snd_init had left 2.3 s of silence; the sound's
+    RAM is now kept in SND_KEEP (BUF), dead with FF_MP7 once map 7 is over.
+  - checkframe's dialogue box is drawn only in map 7's end states, so the climb went from 0/221 back to 149/221.
+  - Map 6 under M7_ON 1: the Expert 415/415, the HB-F1XDJ 297/297, the FS-A1GT 356/363.
+- **F12c20, running** (BRIEF_f12c20.md):
+  - the climb's 72;
+  - the FS-A1GT's 7 on map 6;
+  - the 46-px dialogue dump;
+  - option B's speed on map 4.
+- **Next, F12c21** (BRIEF_f12c21.md): the lifts' cages keep their place while the lift moves.
+  - map 7's lift 0 cage, 20 lines low after the camera's rows refuse its job (F12a6);
+  - map 6's lag (mean 2.6 lines), if the same fix costs no speed.
+- **Then F12d:** M7_ON on, the audit, the gate and test137.
