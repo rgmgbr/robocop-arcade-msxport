@@ -29,3 +29,8 @@ ex_* EDO ED_PH ed_cnt | ex_job ed_job ex_dx ex_df ex_nx ex_nf ed_lk ed_ll ed_mas
 @sl_blk @sl_blk+SL_LEN | b_room b_rrows e_nb e_bands bcnt | a dying enemy gives way at a picture's budget (en_room: its slot's en_on cleared)
 # his frames in the stage's end follow the VBLs (state 5): the stage clear's own VBL timers
 r_walk r_walk2 | clr_vt clr_vl | his frames at the stage's end follow the VBLs (x_ed_clr)
+# (F12a6) the fighters' solids job (msx/fighters.inc ffw_*, fed by msx/solids.asm x_sd_feed between the tick's stages
+# as the VDP frees): at a tick's start its cursor (FF_REC, FF_Q) and its busy flag (FF_JOB) stand where the VDP let the
+# walk stop. Map 5, m7 (M7_ON 1) against main's a1 on the same inputs: with the job's bytes masked, e_n5 runs on to the
+# known gate bm_on (tick 250 of 810) and x_n5 agrees for 302 of 900 ticks (build/archive/m2/f12/f12a6.md)
+FF_REC FF_Q FF_JOB | GC_CMD last_cmd | the fighters' solids job walks as far as the VDP lets it (x_sd_feed)
