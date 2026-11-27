@@ -19,9 +19,14 @@ j_vb_feed:   ret                 ; (F12b: its picture's job step, ED-209's cells
              nop
              nop
         endif
+        if M7_ON
+j_van_wo:    jp x_e7_wo          ; (F12b4) the missiles' sprites: mk_xy's (A 0F0h) and mk_col's (A 0F1h) hooks (msx/ed25.asm)
+        endif
+        if 1-M7_ON
 j_van_wo:    ret                 ; (map 2's van's passengers: none here)
              nop
              nop
+        endif
 j_e25_init:  jp x_e25_init       ; (F12b: from $27's action 2) $25 spawned, A = its energy
         include "ed25.asm"
         if M7_ON

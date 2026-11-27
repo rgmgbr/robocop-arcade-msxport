@@ -46,6 +46,7 @@ DIRS = [(12288, 0), (11520, 6144), (8704, 11520), (6144, 15104), (0, 16384), (-4
         (-11520, 6144), (-12288, 0), (-11520, -6144), (-8704, -11520), (-4864, -15104), (0, -16384),
         (4864, -15104), (8704, -11520), (11520, -6144)]                                              # $70D2
 DEATH = [2, 2, 2, 2, 4, 2, 4, 2, 4, 2, 2, 2, 2, 4, 2, 2, 4, 2, 4, 2, 2, 4, 2, 4, 2, 2, 2, 2, 6, 2, 2, 4]  # $50BC
+HP25 = 60       # (F12b5) spawn_25 $C75E's energy on Normal, 30 on Easy (msx/ed25.asm x_e25_init's A)
 THR = (50, 171, 383, 1287)      # $7EC2
 QUAD = (0, 12, 4, 8)            # $7ECC by (left, above)
 SPEED26 = 24
@@ -147,6 +148,7 @@ class Boss:
         self.gc, self.gf, self.sdir, self.stop, self.tube, self.lob = 0, 1, 0, 0, 0, 0
         self.vx = 0
         self.dying, self.dstep, self.dwait, self.gone = False, 0, 0, False
+        self.hp = HP25
 
     def tick(self, rx: int, ry: int, cam=None):
         """One run of obj_25 (then the mover): events [(kind, data)]: ("snd", n), ("shell", (x, y, dir)),
@@ -238,6 +240,16 @@ class Boss:
         """Its dying flag set (the kill): the death script from the action it was in (the arcade clears the action
         on a real kill, obj_damage_d7; MAME's forced kill of run6 did not)."""
         self.dying, self.dwait = True, 0
+
+    def hit(self, cost: int):
+        """(F12b5) A hit fed in (the port's: tools/ed25port.py): its cost off the energy; at 0 the kill, the action
+        cleared (obj_damage_d7), so the death script runs from its first pair in this tick."""
+        if self.dying:
+            return
+        self.hp = max(0, self.hp - cost)
+        if self.hp == 0:
+            self.act = 0
+            self.kill()
 
     def death_tick(self):
         ev = []
