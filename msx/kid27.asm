@@ -1,0 +1,350 @@
+; msx/kid27.asm (included by msx/far22.asm with M7_ON 1; F12c2, 2026-11-27): map 7's kidnapper $27 (obj_27 $C45C, his
+; actions $C4B4) and the OMNI president $28 (obj_28 $C6CA): their logic (docs/dossiers/F12_map7.md 4; MAME run6's log,
+; build/dossier/F12_map7/run6). Their pictures are not drawn yet ($27 the $03 taker's VDP actor, $28 the hostage slot's
+; sprites: tools/msxkid.py); his hits in action 8 and the end states are F12c3's.
+; - obj_27 (V REA): his action, then his facing (+$14: RoboCop's x < his), then, from action 2 on, $28's speed = his
+;   (+$0A: the drag; the engine moves both by it after the tick).
+; - Actions (V the dossier; the ticks V run6): 1 waits for the camera past 512 (the port's 256); 2 (its first tick
+;   spawns $25: msx/ed25.asm e5v_sp) walks right 2.0 a tick, 128 ticks, frames 1-3 every 3 ticks, and the next tick is
+;   action 3's; 3 waits for the camera at 768 (the port's 512: t02_map7 gives the camera back once $25 and its missiles
+;   are gone, k7_lk); 4: +$27 4, sound $41, 48 ticks; 5 walks left 1.5 for (random & 31) + 16 ticks; 6 stands 8 ticks
+;   and fires once; 7 walks right 1.5 until x > camera + 224; 8 shows frame 4 16 ticks, fires once, +$27 5 (a target:
+;   his only window); then 5 again.
+; - obj_28 (V run6): frames 5 and 6 by turns every 9 ticks; from $27's action 4 on, +$27 1 (he stops RoboCop's shots),
+;   0 while $27 shows frame 4.
+KID:       equ E5_END          ; (in the tile cache's first 124 entries, which msx/ed25pic.asm e7_hold keeps out of the
+                               ; cache on map 7 for $25's object: past them, map 7's tiles use every entry to 511, and
+                               ; F12c2's first runs found this state overwritten by slot numbers at +500 to +511; the
+                               ; missiles' slots went from 3 to 2 for its room: MAME had 2 at most at once, run4, run6)
+k7_xf:     equ KID             ; $27's x: its fraction, then the word (+$02: world x, his feet)
+k7_x:      equ KID+1
+k7_act:    equ KID+3           ; his action 0-8 (+$18)
+k7_f:      equ KID+4           ; his frame 1-4 (+$12)
+k7_an:     equ KID+5           ; ticks to his walk's next frame
+k7_tk:     equ KID+6           ; word: the action's ticks (+$1A)
+k7_tg:     equ KID+8           ; his +$27: 0 (actions 1-3), 4 (gravity, no target), 5 (a target: action 8)
+k7_face:   equ KID+9           ; 1: he faces left (+$14)
+k7_new:    equ KID+10          ; 1: the action's first tick to come
+k7_n:      equ KID+11          ; action 5's ticks left
+k8_xf:     equ KID+12          ; $28's x: its fraction, then the word
+k8_x:      equ KID+13
+k8_f:      equ KID+15          ; his frame 5-6 (held)
+k8_an:     equ KID+16          ; ticks to his next held frame
+k8_sh:     equ KID+17          ; his +$27: 1 the shield (stops RoboCop's shots), 0 open
+k7_dx:     equ KID+18          ; word: this tick's x speed (8.8, signed), $28's too from action 2 on
+KID_END:   equ KID+20
+        if KID_END > tc_slot+124
+        error "msx/kid27.asm: its state past the entries e7_hold keeps (124)"
+        endif
+K7_X0:     equ 736             ; their records' x (spawn list records 73-75)
+K7_Y:      equ 479             ; and y
+K8_PH:     equ 4               ; (V run6) $28's next frame 3 ticks after the boss point's tick (frame 1472: 1478's)
+
+k7_init:                        ; the boss point (msx/ed25.asm x_e25_vt's phase 0 to 1): $27 in action 1, $28 held
+        ld hl,KID
+        ld b,KID_END-KID
+        xor a
+k7i0:
+        ld (hl),a
+        inc hl
+        djnz k7i0
+        ld hl,K7_X0
+        ld (k7_x),hl
+        ld (k8_x),hl
+        ld a,1
+        ld (k7_act),a
+        ld (k7_f),a
+        ld (k7_an),a
+        ld (k7_face),a
+        ld a,6
+        ld (k8_f),a
+        ld a,K8_PH
+        ld (k8_an),a
+        ret
+
+k7_lk:                          ; t02_map7's locks: every lock while $25 or one of its missiles is about (cam_blk |= 0Fh,
+        ld a,(e5_on)            ; $FFB540's), then the arcade's 4 alone (its state 5: $FFB540 = 4; V REA t02_map7), and
+        cp 3                    ; the camera follows him to the map's end, 768 (the port's 512), where $27's action 3
+        jp c,e5v_lk             ; waits
+        ld hl,M26
+        ld de,M26_LEN
+        ld b,M26_N
+k7l0:
+        ld a,(hl)
+        or a
+        jp nz,e5v_lk
+        add hl,de
+        djnz k7l0
+        ld a,4
+        ld (cam_blk),a
+        ret
+
+k7_tick:                        ; every tick from the boss point (msx/ed25.asm e5v_27)
+        ld hl,0
+        ld (k7_dx),hl
+        ld a,(k7_act)
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,k7_tab
+        add hl,de
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        call k7_jp
+        ld de,(k7_dx)           ; the engine's move: his x, and $28's from action 2 on (the drag)
+        ld hl,k7_xf
+        call k7_mv
+        ld a,(k7_act)
+        cp 2
+        jr c,k7t1
+        ld de,(k7_dx)
+        ld hl,k8_xf
+        call k7_mv
+k7t1:
+        ld hl,(rx)              ; his facing: RoboCop's x < his
+        ld de,(k7_x)
+        or a
+        sbc hl,de
+        ld a,0
+        jr nc,k7t2
+        inc a
+k7t2:
+        ld (k7_face),a
+        ld hl,k8_an             ; $28's frames 5 and 6 every 9 ticks
+        dec (hl)
+        jr nz,k7t3
+        ld (hl),9
+        ld a,(k8_f)
+        xor 3
+        ld (k8_f),a
+k7t3:
+        ld a,(k7_act)           ; his shield from $27's action 4 on: open while $27 shows frame 4
+        cp 4
+        ret c
+        ld a,(k7_f)
+        cp 4
+        ld a,0
+        jr z,k7t4
+        inc a
+k7t4:
+        ld (k8_sh),a
+        ret
+k7_jp:
+        jp (hl)
+k7_tab:
+        dw k7_ret, k7_a1, k7_a2, k7_a3, k7_a4, k7_a5, k7_a6, k7_a7, k7_a8
+
+k7_mv:                          ; HL -> a fraction, then its word: += DE (8.8, signed)
+        ld a,d
+        add a,a
+        sbc a,a
+        ld c,a
+        ld a,(hl)
+        add a,e
+        ld (hl),a
+        inc hl
+        ld a,(hl)
+        adc a,d
+        ld (hl),a
+        inc hl
+        ld a,(hl)
+        adc a,c
+        ld (hl),a
+k7_ret:
+        ret
+
+k7_go:                          ; A = the next action, its first tick to come
+        ld (k7_act),a
+        ld a,1
+        ld (k7_new),a
+        ld hl,0
+        ld (k7_tk),hl
+        ret
+
+k7_first:                       ; NZ (and the flag cleared) on an action's first tick
+        ld hl,k7_new
+        ld a,(hl)
+        ld (hl),0
+        or a
+        ret
+
+k7_count:                       ; the action's ticks + 1: A = their low byte
+        ld hl,(k7_tk)
+        inc hl
+        ld (k7_tk),hl
+        ld a,l
+        ret
+
+k7_walk:                        ; frames 1-3 by turns every 3 ticks
+        ld hl,k7_an
+        dec (hl)
+        ret nz
+        ld (hl),3
+        ld hl,k7_f
+        ld a,(hl)
+        inc a
+        cp 4
+        jr c,k7w0
+        ld a,1
+k7w0:
+        ld (hl),a
+        ret
+
+k7_a1:                          ; (1, $C4F8) the camera past 512 (the port's 256): action 2, $25 armed (e5_on 1: its
+        ld hl,(cam_x)           ; spawn at action 2's first tick)
+        ld de,257
+        or a
+        sbc hl,de
+        ret c
+        ld a,1
+        ld (e5_on),a
+        ld a,2
+        jp k7_go
+
+k7_a2:                          ; (2, $C514) right 2.0 a tick, 128 ticks (256 px); the next tick is action 3's
+        ld a,(k7_tk)
+        cp 128
+        jr c,k7a2m
+        ld a,3
+        jp k7_go
+k7a2m:
+        call k7_count
+        ld hl,0200h
+        ld (k7_dx),hl
+        jp k7_walk
+
+k7_a3:                          ; (3, $C57C) the camera at 768 (the port's 512)
+        ld hl,(cam_x)
+        ld de,512
+        or a
+        sbc hl,de
+        ret nz
+        ld a,4
+        jp k7_go
+
+k7_a4:                          ; (4, $C58E) +$27 4 (gravity, no target), sound $41, 48 ticks
+        call k7_first
+        jr z,k7a4t
+        ld a,4
+        ld (k7_tg),a
+        ld a,041h
+        call sfx
+k7a4t:
+        call k7_count
+        cp 48
+        ret c
+        ld a,5
+        jp k7_go
+
+k7_a5:                          ; (5, $C5BC) left 1.5 a tick for (random & 31) + 16 ticks, frames 1-3
+        call k7_first
+        jr z,k7a5t
+        ld a,4
+        ld (k7_tg),a
+        ld a,1
+        ld (k7_f),a
+        ld a,2
+        ld (k7_an),a
+        ld a,r                  ; (I) the arcade's random word $FF8008: the refresh register here
+        and 31
+        add a,16
+        ld (k7_n),a
+k7a5t:
+        ld hl,0FE80h
+        ld (k7_dx),hl
+        call k7_walk
+        ld hl,k7_n
+        dec (hl)
+        ret nz
+        ld a,6
+        jp k7_go
+
+k7_a6:                          ; (6, $C616) still 8 ticks, one shot at the first
+        call k7_first
+        call nz,k7_fire
+        call k7_count
+        cp 8
+        ret c
+        ld a,7
+        jp k7_go
+
+k7_a7:                          ; (7, $C63C) right 1.5 until x > camera + 226 (the port's cam_x + 482: V run6, every walk
+                                ; back ended at 995 with the camera at 768; the dossier's 224 stopped the port at 993)
+        call k7_first
+        jr z,k7a7t
+        ld a,1
+        ld (k7_an),a
+k7a7t:
+        ld hl,(cam_x)
+        ld de,482
+        add hl,de
+        ld de,(k7_x)
+        or a
+        sbc hl,de
+        jr c,k7a7e
+        ld hl,0180h
+        ld (k7_dx),hl
+        jp k7_walk
+k7a7e:
+        ld a,8
+        jp k7_go
+
+k7_a8:                          ; (8, $C692) frame 4 for 16 ticks, one shot at the first, +$27 5 (a target); then 5
+        call k7_first
+        jr z,k7a8t
+        ld a,4
+        ld (k7_f),a
+        ld a,5
+        ld (k7_tg),a
+        call k7_fire
+k7a8t:
+        call k7_count
+        cp 16
+        ret c
+        ld a,4                  ; (V run6: action 5's first row shows +$27 4 already)
+        ld (k7_tg),a
+        ld a,5
+        jp k7_go
+
+k7_fire:                        ; obj_muzzle + proj_spawn: type 1 (msx/bullets.asm eb_fire: speed 22, its sound) from his
+        ld a,(k7_f)             ; gun: (I) its tip in his pictures (tools/msxkid.py frames, facing left): frames 1-3
+        cp 4                    ; (-30, -47), frame 4 (-46, -42); mirrored facing right. The direction: 8 left, 0 right
+        ld c,-30
+        ld b,-47
+        jr nz,k7f0
+        ld c,-46
+        ld b,-42
+k7f0:
+        ld a,(k7_face)
+        or a
+        jr nz,k7f1
+        ld a,c
+        neg
+        ld c,a
+k7f1:
+        ld a,b
+        ld l,a
+        add a,a
+        sbc a,a
+        ld h,a
+        ld de,K7_Y
+        add hl,de
+        push hl
+        ld a,c
+        ld l,a
+        add a,a
+        sbc a,a
+        ld h,a
+        ld de,(k7_x)
+        add hl,de
+        pop de
+        ld a,(k7_face)
+        or a
+        ld a,0
+        jr z,k7f2
+        ld a,8
+k7f2:
+        ld c,1
+        jp eb_fire
