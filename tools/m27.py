@@ -31,6 +31,7 @@ usage: m27.py pal <map 2-7> <out .pal>   the map's palette as a file (V9938 form
 """
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -177,6 +178,14 @@ TYPE_PEN_AS_FULL: dict[int, dict[int, dict[int, int]]] = {}
 # chroma < 10) times 4: at 3 sprites a line a box line mixing his suit with his grey arm took a grey (the walk's grey
 # torso: LOOK1, and THUG1's first search in every walk frame); such lines keep his suit's colour
 HUE_GUARD_FULL = {0x09: (20.0, 10.0, 4.0)}
+# (LOOK2) A grey pen's distances to the coloured entries raised, for a type whose metal is neutral: {type: (a pen's
+# chroma below, an entry's chroma from, the factor)}. The jet-pack trooper $08 (his pieces' palette 12): his pack's and
+# helmet's black and greys (pens 9-12 and 14, chroma 0) took the dark brown 211, the olive 221, the ochre 431, the orange
+# 421 and the peach 654 as the means of 16-px lines that mix them with his orange arms and blue lights, or as an OR
+# pair's overlap: a brown block with darker stripes where the arcade has black and grey metal, and a face in orange and
+# brown patches (the user, 2026-11-27: "o rosto deformado"). LOOK2's option A, off in the product until the user
+# chooses it: LOOK2A=1 in the environment turns it on (build/archive/m2/look/look2.md).
+GREY_GUARD = {0x08: (8.0, 12.0, 25.0)} if os.environ.get("LOOK2A") == "1" else {}
 # THUG3 (2026-11-24, the main thread's decision on THUG2's pictures: at 3 a line most lines kept one colour a 16-px
 # column, and the saw thug's orange suit showed as dark maroon blocks): the three types take up to 4 sprites a line again
 # (cap 4, LOOK1's layouts' count), so no frame leaves a pixel out (11 and 12 kept whole, 18 needs no low rule). RoboCop's
