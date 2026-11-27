@@ -9725,3 +9725,18 @@ Hard of 2026-11-14.
 - **Spend:** about 3.5 W (76 calls, I).
 - **Next, F12c2:** $28's face, then $27 and $28 in the game. Then F12c3 (the rescue and the hand-off to the ending),
   the cages' redesign, and F12d.
+
+### F12c2: $28's face lighter; $27's and $28's logic in, nothing drawn yet; not merged (2026-11-27, branch f12c2 f196b2a)
+- **$28's face (V):** the lightness guard turns the light tan and the highlight into peach (ffdab6), at the same cost.
+  The new preview went to the user (build/msx/ROBOCOP_ARCADE_map9_president_face_preview.png), with a question:
+  - (A) as now, in sprites, the default;
+  - (B) VDP-drawn like $27, closer to the arcade but slower.
+  The face still holds tan shading, and the suit is a flat blue.
+- **The logic (V, FAR22, M7_ON):** $27's actions 1-8, and $28's held frames, drag and shield. $25's missile slots went
+  from 3 to 2, since MAME showed 2 at most.
+- **MAME against the port (V):** action 2 exact over 140 ticks; the cycles, the shield and 23 of 23 shots match. Action
+  7 runs one tick long.
+- **Not done:** the blobs in the ROM and the drawing. make test with M7_ON 1 fails ramlint on 4 bytes. The agent was
+  stopped after its report, since it still had background work.
+- **Spend:** about 3.5 W (79 calls, I).
+- **Next, F12c3:** ramlint, action 7, then $27 and $28 drawn (option A until the user answers), with the checks.
