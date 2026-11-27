@@ -9883,3 +9883,19 @@ Hard of 2026-11-14.
   build/msx/ROBOCOP_ARCADE_map9_rescue_scene_vs_arcade_corrected.png.
 - **Next, F12c12** (BRIEF_f12c12.md): the HB-F1XDJ's 8x16 grey block. Find its writer, fix it, and check with dense
   dumps from the top floor's arrival to the rescue.
+
+### F12c12 (2026-11-27): the V9958's grey block fixed (merged dormant as 3e4489c)
+- **The writer (V):** at $25's death, the V9958 ring's column job redrew column 32. $25's object bytes still covered
+  tc_slot 0-123 then: q7_et3 had cut col_hi before e7_free ran. So tc_get gave tile slot 0, $25's band home.
+- **The fix (V):** the V9958's col_hi cut moves into e7_free, after tc_slot is freed. FAR22 only, so the product is
+  byte for byte R7's.
+- **The checks (V):**
+  - the HB-F1XDJ, from the top floor's arrival to the rescue window's end: 746/796 exact, and the rescue window all
+    exact;
+  - the Expert's rescue window: 124/124;
+  - sprlines PASS on all three machines.
+- **Open:**
+  - on the HB-F1XDJ, a 48 x 84 box from $25's death until the camera reaches 498. R7's ROM has it too;
+  - checkframe crashes on the FS-A1GT's dumps: IndexError in stage_indices.
+- **Next, F12c13** (BRIEF_f12c13.md): the box's writer, checkframe on the turbo R, and all three machines exact after
+  $25's death.
