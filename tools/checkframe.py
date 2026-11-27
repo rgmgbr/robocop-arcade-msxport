@@ -397,7 +397,10 @@ def main(argv: list[str]) -> int:
                 print(f"{prefix}: the check cannot judge: the fixed fighters' states (label FF_SH)")
                 return 2
             ffa, ffs = lab["FF_SH"], lab.get("FF_STEP", 1)
-            if ffa >= 0xC100:
+            rcd0 = Path(prefix + ".ramcd")
+            if ffa >= 0xC200 and rcd0.exists():     # (F12a2) M7_ON 1: FF_RAM at CB7Dh, in the dump's .ramcd (C000h-DFFFh)
+                ffb, ffo = rcd0.read_bytes(), 0xC000
+            elif ffa >= 0xC100:
                 ffb, ffo = rcb, 0xC100
             else:                               # (F10b2) the row table's tail: the dump's .ram8 (C000h-C0FFh)
                 r8 = Path(prefix + ".ram8")
@@ -865,7 +868,8 @@ def main(argv: list[str]) -> int:
         # y - 79, under every other VDP object. While the job runs (ed_job 72-78) LVD's union and box drawn unchecked.
         # Its place: drawn, the picture's line within 16 of the lift's y - 79 (its job's lag); a cage wholly 16 px or
         # more inside the view drawn by no block, no job under way, no scroll work, no other VDP object: CAGE NOT DRAWN
-        rc = rcq.read_bytes()
+        rcd1 = Path(prefix + ".ramcd")             # (F12a2) M7_ON 1: CG2 at CBE4h, out of .ramc: .ramcd from C100h on
+        rc = rcd1.read_bytes()[0x100:] if rcd1.exists() else rcq.read_bytes()
         lv = lab["LVD"] - 0xC100
         lf = lab["LF_RAM"] - 0xC100
         cg2 = lab["CG2"] - 0xC100

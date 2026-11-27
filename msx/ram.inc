@@ -461,8 +461,12 @@ LVD:       equ LF_RAM+98       ; C162h (F7b, msx/liftvdp.asm): the lift's pictur
                                ;   maps 6-7: the block's lift, bits 0-3 (0Fh none), and its cache, bit 7: msx/cagevdp.asm);
                                ;   +13 the job's box: map x (word), line, width (0: none), lines, +18 the picture's row 0's
                                ;   line; +19 the picture's map x (word)
+        if M7_ON                ; (F12a2) map 7's seventh lift takes slot 6 (lfi1 wrote its x and y over CG2's box and
+CG2:       equ 0CBE4h          ;   CG2's job over its flags: the cage of e_ch_m7, F12a): CG2 after the fighters' block,
+        else                    ;   CBE4h-CBF1h (msx/cagevdp.asm cgl4 zeroes its 14 bytes; the checks after FF_LOX)
 CG2:       equ LF_RAM+84       ; C154h (M6a2, msx/cagevdp.asm): map 6's second cage block in lift slot 6 (map 6 has 6
-                               ;   lifts; map 7's seventh needs another place): LVD's +0-+4, +10-+12 at the same offsets
+        endif
+                               ;   lifts; map 7's seventh needs another place: F12a2's CG2 above): LVD's +0-+4, +10-+12 at the same offsets
                                ;   (the block not in LVD: msx/cagevdp.asm swaps them), +13 cg_off (M6c: the drawer stops)
 ; (F10b) the fixed fighters of maps 5-7 (msx/far23.asm: the turrets $1F, the spikes $17). (F10b2) In the row table's
 ; tail, MAPRAM + 128 on: map_load's table takes a word a row, and a map with fighters has 64 rows at most
@@ -478,7 +482,11 @@ FF_MAX:    equ 46              ; records a map at most (map 6: 34 turrets, 6 spi
         else
 FF_MAX:    equ 13              ; fighters a map at most here (map 5: 10 turrets, 3 spikes; tools/mkrom.py checks)
         endif
-FF_RAM:    equ MAPRAM+128
+        if M7_ON                ; (F12a2) maps 5-7: out of MAPRAM, whose row table map 7's 96 rows fill to MAPRAM+191
+FF_RAM:    equ 0CB7Dh          ;   (over MAPRAM+128): CB7Dh-CBE3h, after the robots' DL_END (msx/rbjob.inc) and before
+        else                    ;   CG2 (CBE4h) and DBM_S3 (CBF2h); map 2's van (VF_DL) alone lies there (tools/ramlint.py
+FF_RAM:    equ MAPRAM+128      ;   --m7 --free 5:24, 6, 7: CB7Dh-CBF1h free on maps 5-7)
+        endif
 FF_MP:     equ FF_RAM          ; FF_MAX x 2 bytes, interleaved: each fighter's state in the map's words (msx/scroll.asm
 FF_SH:     equ FF_MP+1         ;   sdh_ff, msx/far23.asm x_ff_hook: its frame, 0 none), then the state its cells show
 FF_STEP:   equ 2               ;   on the pages (FF_SH: msx/solids.asm sdf_m2 compares the two: one page's bytes)
@@ -526,12 +534,12 @@ FF_SP:     equ FF_NS+1         ;   word: ff_pic's next status (its compare's wal
 FF_END:    equ FF_SP+2
 FF_Q:      equ FF_END          ; (M6b4b) msx/fighters.inc ff_q: the walk's cell's place j for ffj_tile
 FF_QEND:   equ FF_Q+1          ;   then (M6_ON 1) DBM_S2's 12 bytes
-        if (FF_LOX+2 > MAPRAM+236) | (FF_QEND+12 > 0C8C0h) | (FF_SLOTS < 13) | (FF_SLOTS > 50) | ((FF_AGE+EB_N-1)/256-FF_AGE/256)
+        if (FF_LOX+2 > MAPRAM+236+(CG2-MAPRAM-236)*M7_ON) | (FF_QEND+12 > 0C8C0h) | (FF_SLOTS < 13) | (FF_SLOTS > 50) | ((FF_AGE+EB_N-1)/256-FF_AGE/256)
         error "msx/ram.inc: the fighters' stream meets RJ_AH or RB_SAV (C8C0h), or FF_SLOTS is not 13-50"
         endif
         endif
-        if (FF_LOX+2+EB_N*(1-M6_ON) > MAPRAM+256) | ((FF_MP+2*FF_MAX-1)/256-FF_MP/256)
-        error "msx/ram.inc: the fixed fighters past the row table's tail, or FF_MP across a page"
+        if (FF_LOX+2+EB_N*(1-M6_ON) > MAPRAM+256+(CG2-MAPRAM-256)*M7_ON) | ((FF_MP+2*FF_MAX-1)/256-FF_MP/256) | (CG2+14 > 0CBF2h)
+        error "msx/ram.inc: the fixed fighters past the row table's tail or CG2 (M7_ON), FF_MP across a page, or CG2 on DBM_S3"
         endif
 MG_WANT:   equ LVD+12          ; (F7t1h, map 4) the magnets' want this tick (msx/magvdp.asm mv_want1 sets it, x_mv_tick
                                ;   clears it; FAR5's mg_late5 tests it): LVD's unused +12, zeroed at the map's start
