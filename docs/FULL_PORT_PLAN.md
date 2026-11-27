@@ -9573,3 +9573,21 @@ Hard of 2026-11-14.
   - the climb exact;
   - m7check clean;
   - the cap numbers.
+
+### F12a4: the stray dome-robot block found (maps 6 and 7); merged dormant with F12a2-F12a3 (2026-11-27, merge bffd847)
+- **The cause (V):** x_pc_init fills PCR (CB44h-CB7Bh) with FFh after rb_init. On maps 6-7 that is RG6 and RB_PQ. So at
+  tick 1, rb_pend spawns record FFh, which is no record.
+  - Map 7: type 0 jumps through x_ty_ai into the BIOS's CHPUT, the climb's line and band.
+  - Map 6 (the product's elevator building): type 0Eh, holding the one live slot at cap 1 (I: effects not measured).
+- **The fixes, under M7_ON for now (V):**
+  - x_pc_init skips maps 6-7, which have no pieces;
+  - x_ty_ai ticks only types $01-$3F that have a record (172 T instead of 222).
+  The climb on map 7: no BIOS write, no stray block. checkframe is exact on 104, differs on 105 (RoboCop's sprite), and
+  has 4 "NOT grade".
+- **Open on map 7:**
+  - m7check fails on map 5 in m7, where F12a2's FF_RAM home (CB7Dh) lies on the pieces' PCR;
+  - RoboCop's sprite misses;
+  - the cap numbers.
+- **The main thread's call:** switch both fixes on for the product's map 6 (FIX33), with a new gate reference and
+  test136.
+- **Spend:** about 3 W (74 calls, I; within its hard stop).
