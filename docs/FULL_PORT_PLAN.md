@@ -9669,3 +9669,14 @@ Hard of 2026-11-14.
 - ROM unchanged: 252 of 256 banks with M7_ON 1.
 - **Spend:** about 5 W (76 calls, 478k tokens, I).
 - **Next, F12b3:** the missing $25 (strips as map 5's, and the wait), the foreign write, $26 in sprites, the checks.
+
+### F12b3: map 7's $25 exact on the page-flip job; merged dormant with F12b2 (2026-11-27, merge ed3dcd1)
+- **The missing $25 was checkframe's fault (V):** its model looked for ED7 in conv/m27/ and drew no $25. With the model
+  fixed, no strips were needed: the trace showed no band lost.
+- **The foreign write (V):** tcg4 unlinked a tile under 124. e7_hold unlinks those at the spawn, so 0 writes.
+- **checkframe (V):** Expert 146 exact, HB-F1XDJ 233, 0 differ, no "NOT grade". 89 dumps got no verdict (the fighters'
+  model on map 7). sprlines PASS. The pace is 11.30 / 11.39 ticks/s. m7check PASS; the product is unchanged.
+- **Not done:** $26 in sprites.
+- **Spend:** about 3.5 W (86 calls, I).
+- **Next, F12b4:** $26 in sprites; $25's fight to its death (hits, flash, touch, bar, voices, points, death, tune
+  $39); the 89 dumps' verdicts.
