@@ -12,10 +12,10 @@
 ;   his only window); then 5 again.
 ; - obj_28 (V run6): frames 5 and 6 by turns every 9 ticks; from $27's action 4 on, +$27 1 (he stops RoboCop's shots),
 ;   0 while $27 shows frame 4.
-KID:       equ E5_END          ; (in the tile cache's first 124 entries, which msx/ed25pic.asm e7_hold keeps out of the
-                               ; cache on map 7 for $25's object: past them, map 7's tiles use every entry to 511, and
-                               ; F12c2's first runs found this state overwritten by slot numbers at +500 to +511; the
-                               ; missiles' slots went from 3 to 2 for its room: MAME had 2 at most at once, run4, run6)
+KID:       equ tc_slot+440     ; (F12c3) past map 7's 412 tiles' entries (tools/ramlint.py, the regenerated conversion)
+                               ; and below the cages' statistics (msx/cagevdp.asm CG_ST, +492): no tile's entry, so the
+                               ; cache never writes it. F12c2's home, E5_END (+104 to +123), was the entries of tiles
+                               ; 104-123 from the boss point (k7_init) to $25's spawn (e7_hold): ramlint's 20 bytes
 k7_xf:     equ KID             ; $27's x: its fraction, then the word (+$02: world x, his feet)
 k7_x:      equ KID+1
 k7_act:    equ KID+3           ; his action 0-8 (+$18)
@@ -33,8 +33,8 @@ k8_an:     equ KID+16          ; ticks to his next held frame
 k8_sh:     equ KID+17          ; his +$27: 1 the shield (stops RoboCop's shots), 0 open
 k7_dx:     equ KID+18          ; word: this tick's x speed (8.8, signed), $28's too from action 2 on
 KID_END:   equ KID+20
-        if KID_END > tc_slot+124
-        error "msx/kid27.asm: its state past the entries e7_hold keeps (124)"
+        if KID_END > tc_slot+492
+        error "msx/kid27.asm: its state over the cages' statistics (msx/cagevdp.asm CG_ST, tc_slot+492)"
         endif
 K7_X0:     equ 736             ; their records' x (spawn list records 73-75)
 K7_Y:      equ 479             ; and y
@@ -245,19 +245,16 @@ k7_a5:                          ; (5, $C5BC) left 1.5 a tick for (random & 31) +
         ld (k7_tg),a
         ld a,1
         ld (k7_f),a
-        ld a,2
-        ld (k7_an),a
         ld a,r                  ; (I) the arcade's random word $FF8008: the refresh register here
         and 31
         add a,16
         ld (k7_n),a
-k7a5t:
-        ld hl,0FE80h
-        ld (k7_dx),hl
-        call k7_walk
-        ld hl,k7_n
+k7a5t:                          ; (F12c3, V REA $C5E2-$C614: the speed -1.5 stays through the last tick, which moves
+        ld hl,0FE80h            ; him but skips the walk's frames; action 6's first tick clears it, $C622. The walk's
+        ld (k7_dx),hl           ; counter, +$1D, is written by the walk only: it runs on through the actions, so k7_an
+        ld hl,k7_n              ; is not set at an action's start)
         dec (hl)
-        ret nz
+        jp nz,k7_walk
         ld a,6
         jp k7_go
 
@@ -270,24 +267,21 @@ k7_a6:                          ; (6, $C616) still 8 ticks, one shot at the firs
         ld a,7
         jp k7_go
 
-k7_a7:                          ; (7, $C63C) right 1.5 until x > camera + 226 (the port's cam_x + 482: V run6, every walk
-                                ; back ended at 995 with the camera at 768; the dossier's 224 stopped the port at 993)
+k7_a7:                          ; (7, $C63C) right 1.5 while x <= camera + 224 (the port's cam_x + 480). F12c3, V REA:
+                                ; the speed +1.5 set at its first tick stays through the tick that finds x past it, which
+                                ; moves him once more but skips the walk's frames ($C66A), until action 8's first tick
+                                ; clears it ($C6A4): every walk back ends at 995 (V run6). F12c2 tested 226 and did not
+                                ; move in that tick: the same 995, one tick late
         call k7_first
-        jr z,k7a7t
-        ld a,1
-        ld (k7_an),a
-k7a7t:
+        ld hl,0180h
+        ld (k7_dx),hl
         ld hl,(cam_x)
-        ld de,482
+        ld de,480
         add hl,de
         ld de,(k7_x)
         or a
         sbc hl,de
-        jr c,k7a7e
-        ld hl,0180h
-        ld (k7_dx),hl
-        jp k7_walk
-k7a7e:
+        jp nc,k7_walk
         ld a,8
         jp k7_go
 

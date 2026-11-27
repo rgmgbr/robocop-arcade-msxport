@@ -32,8 +32,8 @@ e5_var:    equ E5O+61          ; its variant (+$01; 2: missiles near too, aimed 
 e5_die:    equ E5O+62          ; 0 alive; else its death script's next pair + 1 (FFh: gone)
 e5_dw:     equ E5O+63          ; the pair's ticks left
 M26:       equ E5O+64          ; the missiles: M26_N slots of M26_LEN
-M26_N:     equ 2               ; (MAME: 2 at most at once in run4 and run6; F12c2: the third slot's room is $27's and
-                               ; $28's state, msx/kid27.asm KID)
+M26_N:     equ 3               ; (MAME: 2 at most at once in run4 and run6; F12c3: 3 again, the product's bytes, once
+                               ; $27's state left the third slot's room, msx/kid27.asm KID)
 M26_LEN:   equ 20
                                ; +0: 0 free, 1 its first tick to come, 2 flying
 M26_XF:    equ 1               ; x: fraction, then the word (16.8: proj_dirs' units x 24 have no low byte)
