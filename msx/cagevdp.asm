@@ -1593,6 +1593,10 @@ cg_any:                         ; LV_ANY: a block's picture drawn (no job runs)
         ld a,(CG2+3)
         ld hl,LVD+3
         or (hl)
+        if M7_ON                ; (F12c22) CG3's too: the fixed code's df_meet reads LV_ANY before any block's box
+        ld hl,CG3+3
+        or (hl)
+        endif
         ld (LV_ANY),a
         ret
 cg_copy:                        ; FAR5's vm_copy (gc_*): NC called again for its next part
@@ -1906,6 +1910,10 @@ x_cg_trim:
         call ctr_one
         ld ix,CG2
         call ctr_one
+        if M7_ON                ; (F12c22) map 7's third block, CG3, too (map 6: none drawn, +3 0); untrimmed, its rows
+        ld ix,CG3               ;   were drawn over by the row jobs while it counted them drawn, its cache origin stale
+        call ctr_one
+        endif
         pop ix
         jp cg_any
 ctr9:                           ; (M6a5b) no cage: F7b's lv_trim, main's: LV_ANY cleared only when the box drawn
