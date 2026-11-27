@@ -9796,3 +9796,5 @@ Hard of 2026-11-14.
 - **The dome robots: cap 1** (9 of 11 appear), as on map 8.
 - **The president: option A**, sprites with the lighter face.
 - **The kidnapper's colours:** they wait for option (C), now in F12c7.
+- **2026-11-27, later:** the user approved option C for $27 ("a cor ficou perfeita. iremos nessa paleta"). They asked
+  whether the bandit has three legs: the jacket's flap in frame 4, flat like the legs. F12c8 shades it darker.
