@@ -9761,3 +9761,17 @@ Hard of 2026-11-14.
 - **Spend:** about 2.5 W (51 calls, I).
 - **Next, F12c5:** reach the scene with F12c3's proven course k5 (MAIN/build/f12c3/lab/run_k5.tcl), see $27, draw $28,
   checkframe and sprlines.
+
+### F12c5: $27 seen in place, but its colours and the top floor's scenery are wrong; merged dormant (2026-11-27, merge 6a31fcb)
+- **$27 on screen (V):** in place, in MAME's pose, over 121 dumps of course k5. checkframe now models it (class 3,
+  slot K7SL).
+- **Its colours (V):**
+  - his olive suit shows as greys (entries 6 and 7), and his tan face as dark olive (entry 14);
+  - map 7's in-game palette has one olive and no tan, which breaks the skin rule;
+  - the preview the user saw used another palette, so it misled.
+  Characters first: a preview of a scenery entry giving way comes next.
+- **The top floor past the boss lock (V):** windows and towers show where the office wall should be, on 121 of 121
+  dumps (30-34k px). F12c3's ROM does it too. The right part's columns come from the wrong place in the map (I).
+- **Not done:** $28. sprlines PASS. The product is unchanged.
+- **Spend:** about 2.5 W (60 calls, I).
+- **Next, F12c6:** the scenery's cause; $27's colour previews with the real palette; $28 if the budget remains.
