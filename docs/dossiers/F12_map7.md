@@ -189,6 +189,20 @@ spawn pointer $FF8DCC is set to $10D50 (records 68-75); a bot walks right, keeps
 $25 or $27, so run6 sets their dying flag (+$16) after 1,200 frames (`forced_kill25`,
 `forced_kill27`): the death scripts and the end then run as the game's.
 
+**The route's forced camera moves leave the layers behind (F12c11, V).** The route writes the camera's y
+($FF8F7E) by hand when it stalls; the tile layers move only with the camera's per-frame delta: FUN_4312
+($4312) adds $FF8F7A to the camera and to the front's y ($FF8F84 -> $FF84A2), FUN_44D4 to the back's
+($FF8F94 -> $FF8932), and FUN_2358 starts them equal. run4-run6 made 12 such moves of 6 px
+(snaps.txt `teleport_done_forced12`), so from the first one on their layers stand below the camera, 72 px
+at the top floor: $FF8F84 = 328 with the camera at 256 (F12c11's run A), and tools/levelmap.py --check
+puts run6's snap 0076 at world y 336 (camera + 80) instead of camera + 8. Their pictures show the
+scenery 72 px too high against the sprites: the characters seem to walk in a black strip under the olive
+band. In the game the layers never leave the camera: with the route's moves applied to $FF8F84 and
+$FF8F94 too (F12c11's m7sync.lua, M7_SYNC=1), the snaps put the front at camera + 8, as at the starts of
+maps 3, 4 and 6, and the characters stand on the band, as in the port (its view: the arcade's lines
+48-247, 40 rows under the snapshot's top). Any check of the scenery against run4-run6's pictures past
+the long lift is off by the moves made so far (sprites against sprites are not: both follow the camera).
+
 | Capture | What |
 |---|---|
 | run4/log.txt, sound.txt | the drag, $25's first 3,000 frames, the first missile's track |
