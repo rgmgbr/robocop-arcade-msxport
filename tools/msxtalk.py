@@ -85,9 +85,9 @@ def sim7(script: list[int], steps: int) -> tuple[dict[tuple[int, int], int], boo
             cells[(x, y)] = n & 1
             hold -= 1
             if hold == 0:
-                cells = {}
-                if kind:
+                if kind:                        # FFFD: the end; the MSX leaves its talk_clear to the ending's black
                     return cells, True
+                cells = {}
                 x, y, p = script[p], script[p + 1], p + 3
             continue
         t = script[p]
