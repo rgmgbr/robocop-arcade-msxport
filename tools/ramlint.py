@@ -163,6 +163,10 @@ ALLOW.update({
     frozenset(("VN_XW", "tc_slot")): "map 1 has no boss bank (st_bbank 0): msx/enemies.asm en_step and vb_spawn read no van name",
     frozenset(("VN_WO", "tc_slot")): "map 1 has no boss bank (st_bbank 0): msx/enemies.asm en_step and vb_spawn read no van name",
 })
+# (F12a5) map 7's 96 rows fill MAPRAM's row table over FF_MP's pairs (maps 5-6's, MAPRAM+128): map 7's pairs lie at
+# FF_MP7 (CB80h), the page x_ff_init puts in FF_BASE; every FF_MP site takes its page from there (msx/fighters.inc)
+ALLOW.update({frozenset((n, "MAPRAM")): "map 7 (M7_ON 1): its fighters' pairs at FF_MP7 (FF_BASE, x_ff_init); FF_MP and"
+              " FF_SH name maps 5-6's, never read on map 7" for n in ("FF_MP", "FF_SH")})
 # (M6a5) maps 6-7's cage statistics (msx/cagevdp.asm CG_ST: tc_slot's slots 492-511, M6a2's design): map 6 has 126
 # tiles; map 7 is not converted yet, so the lint takes the whole cache there. Its conversion (M7) must keep it under
 # 492 tiles, or move them.
