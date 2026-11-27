@@ -175,31 +175,41 @@ xk7e5:
         call xk7_vt
         ld (k7_v6),hl
         xor a
-        ld (k7_s4b),a
+        ld (t7_td),a
         ret
-xk7e6:                          ; (F12c16) 6 (end4_talk $9B6C: end_talk till $FFBD8E 2). talk7's box and lines ($1BCDA, a
-        cp 7                    ; word a logic tick: 2 VBLs) are not drawn yet; their time is kept from the state's first
-        ret z                   ; tick: line 3's sound $4B at +146 VBLs, $C0 and state 7 at +476 (V run6 4720, 4866, 5195,
-        call xk7_vt             ; 5196; 146 = 2 x (1 + 21 + 19 + 32): the box, lines 1-2, FFFE's 32-tick hold)
+xk7e6:                          ; (F12c17) 6 (end4_talk $9B6C: end_talk till $FFBD8E 2): talk7 ($1BCDA) typed by t7_step,
+        cp 7                    ; talk_type's call a logic tick (2 VBLs) from the state's first tick: call n at +2(n-1)
+        ret z                   ; VBLs, T7_STEPS in all (238: FFFD's hold over at +474); $C0 and state 7 at +476 (V run6
+        call xk7_vt             ; 4720, 4866 ($4B: call 74, line 3's first character), 5195, 5196)
         ld de,(k7_v6)
         or a
         sbc hl,de
         push hl
-        ld de,146
+        srl h
+        rr l
+        inc hl                  ; the calls due
+        ld a,h
         or a
-        sbc hl,de
-        pop hl
-        ret c
-        ld a,(k7_s4b)
-        or a
-        jr nz,xk7e6a
+        jr nz,xk7e6b
+        ld a,l
+        cp T7_STEPS+1
+        jr c,xk7e6c
+xk7e6b:
+        ld a,T7_STEPS
+xk7e6c:
+        ld c,a
+xk7e6d:
+        ld a,(t7_td)
+        cp c
+        jr nc,xk7e6a
         inc a
-        ld (k7_s4b),a
-        push hl
-        ld a,04Bh
-        call sfx
-        pop hl
+        ld (t7_td),a
+        push bc
+        call t7_step
+        pop bc
+        jr xk7e6d
 xk7e6a:
+        pop hl
         ld de,476
         or a
         sbc hl,de
@@ -225,3 +235,293 @@ xk7_vt:                          ; HL = clr_vt: the VBLs since its start, counte
         ld (clr_vt),hl
         ret
 
+; (F12c17) talk_type ($1AB68) on map 7, a call a step (xk7e6): its first call the box (talk_box $1AE02: 224 x 112 px
+; from the view's (16, 32), tile $256C, black: display lines 0-109, as map 4's in msx/far12.asm), then talk7's words
+; (tools/msxtalk.py talk7.inc): a character a call with the cursor (tile $8B) in the next cell; FFFF the cursor's cell
+; cleared and the next line's header; FFFE 32 calls with the cursor blinking ($FF800A bit 0: here the call's), then
+; talk_clear ($1AEAC) and the next line; FFFD the same, then the end. Drawn into the play field's pages 0 and 1 where
+; the view shows them at the first call (the camera stays: nx_r23, and the page x of display x 0), under the sprites;
+; the letters in entry T7_W, white from the first call to the map's end (as map 4's TK_W: the VBL writes 8-15).
+T7_HOLD:   equ 32               ; talk_type's FFFE $4020 and FFFD $8020: 32 calls
+t7_step:
+        ld a,(t7_td)
+        dec a
+        jr nz,t7s1
+        ld a,(nx_r23)
+        ld (t7_r23),a
+        call t7_ox0
+        ld (t7_ox),a
+        ld hl,PAL_RAM+2*T7_W
+        ld de,32
+        ld b,GRADES
+t7s0:
+        ld (hl),077h
+        inc hl
+        ld (hl),07h
+        add hl,de
+        dec hl
+        djnz t7s0
+        ld de,16                ; the box: display x 16, line 0, 224 x 110
+        ld bc,110*256+224
+        call t7_fill
+        call vdp_wait
+        ld hl,t7_script
+        jr t7_head
+t7s1:
+        ld a,(t7_h)
+        or a
+        jr nz,t7_hold
+        ld hl,(t7_p)
+        ld a,(hl)
+        inc hl
+        ld (t7_p),hl
+        cp 0FDh
+        jr c,t7_char
+        jr z,t7s2               ; FFFD (A nonzero)
+        inc a
+        jr z,t7s3               ; FFFF
+        xor a                   ; FFFE
+t7s2:
+        ld (t7_k),a
+        ld a,T7_HOLD
+        ld (t7_h),a
+        ret
+t7s3:
+        ld b,0
+        call t7_cur
+        ld hl,(t7_p)
+        jr t7_head
+t7_hold:
+        ld a,(t7_td)
+        and 1
+        ld b,a
+        call t7_cur
+        ld hl,t7_h
+        dec (hl)
+        ret nz
+        ld a,(t7_k)             ; FFFD's end (call 238, +474 VBLs): its talk_clear is left to the ending's black screen
+        or a                    ; at +476 (F12c17's first runs: the fill's wait held the V9938's hand-off back 8 VBLs)
+        ret nz
+        ld de,T7_CY0*256+16     ; talk_clear: the lines' rows in the box
+        ld bc,T7_CH*256+224
+        call t7_fill
+        call vdp_wait
+        ld hl,(t7_p)
+t7_head:                        ; HL -> a line's header: x, display line, sound
+        ld a,(hl)
+        ld (t7_x),a
+        inc hl
+        ld a,(hl)
+        ld (t7_y),a
+        inc hl
+        ld a,(hl)
+        ld (t7_s),a
+        inc hl
+        ld (t7_p),hl
+        ret
+t7_char:                        ; A = a glyph at the cursor's cell, the cursor in the next; the line's sound
+        ld b,a
+        call t7_cur
+        ld hl,t7_x
+        ld a,(hl)
+        add a,8
+        ld (hl),a
+        ld b,1
+        call t7_cur
+        ld hl,t7_s
+        ld a,(hl)
+        or a
+        ret z
+        ld (hl),0
+        jp sfx
+t7_cur:                         ; B = a glyph (0 blank, 1 the cursor) at the cursor's cell
+        ld a,(t7_x)
+        ld c,a
+        ld a,(t7_y)
+        ld l,b
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld de,t7_glyph
+        add hl,de
+        ld b,a
+        ld a,(t7_r23)
+        add a,b
+        ld d,a                  ; D = its first row's page line (the ring wraps at 256)
+        ld a,(t7_ox)
+        add a,c
+        ld e,a                  ; E = its page x
+        ld b,8
+t7c1:
+        push bc
+        ld c,(hl)
+        push hl
+        xor a
+        call t7_row
+        ld a,1
+        call t7_row
+        pop hl
+        inc hl
+        inc d
+        pop bc
+        djnz t7c1
+        ret
+t7_row:                         ; A = page, D = page line, E = page x (even), C = 8 pixels (bit 7 the left): 4 bytes
+        add a,a
+        bit 7,d
+        jr z,t7r0
+        inc a
+t7r0:
+        di
+        out (VDP_CTRL),a
+        ld a,08Eh
+        out (VDP_CTRL),a        ; R#14 = A16-A14 (each pair with the interrupts off, as msx/hud.asm hc_page)
+        ei
+        ld a,d
+        rrca
+        and 080h
+        ld l,a
+        ld a,e
+        srl a
+        or l
+        di
+        out (VDP_CTRL),a
+        ld a,d
+        and 07Eh
+        rrca
+        or 040h
+        out (VDP_CTRL),a        ; write from A13-A0
+        ei
+        ld h,c
+        ld b,4
+t7r1:
+        ld l,T7_K*011h
+        sla h
+        jr nc,t7r2
+        ld a,l
+        xor (T7_K^T7_W)*010h
+        ld l,a
+t7r2:
+        sla h
+        jr nc,t7r3
+        ld a,l
+        xor T7_K^T7_W
+        ld l,a
+t7r3:
+        ld a,l
+        out (VDP_DATA),a
+        djnz t7r1
+        ret
+t7_ox0:                         ; A = the page x of display x 0 (tools/checkframe.py: 8 x R#26 - R#27 on the V9958, the
+        ld a,(is9958)           ; V9938's R#18 adjust)
+        or a
+        jr z,t7o1
+        ld a,(nx_b)
+        and 7
+        ld b,a
+        ld a,(nx_a)
+        add a,a
+        add a,a
+        add a,a
+        sub b
+        ret
+t7o1:
+        ld a,(nx_b)
+        and 15
+        xor 7
+        ld b,a
+        ld a,7
+        sub b
+        ret
+t7_fill:                        ; E = display x, D = display line, C = width, B = lines: T7_K on pages 0 and 1, cut at
+        ld a,(t7_ox)            ; the page's right edge and the ring's last line
+        add a,e
+        ld e,a
+        ld a,(t7_r23)
+        add a,d
+        ld d,a
+        neg
+        jr z,t7f2
+        cp b
+        jr nc,t7f2
+        push bc
+        push de
+        ld b,a
+        call t7f2
+        pop de
+        pop bc
+        ld a,d
+        neg
+        ld l,a
+        ld a,b
+        sub l
+        ld b,a
+        ld d,0
+t7f2:
+        ld a,e
+        neg
+        jr z,t7f3
+        cp c
+        jr nc,t7f3
+        push bc
+        push de
+        ld c,a
+        call t7f3
+        pop de
+        pop bc
+        ld a,e
+        neg
+        ld l,a
+        ld a,c
+        sub l
+        ld c,a
+        ld e,0
+t7f3:
+        xor a
+        call t7f4
+        ld a,1
+t7f4:                           ; A = page: one HMMV, its R#32-R#46 on the stack (msx/vdp.asm vdp_cmd)
+        push bc
+        push de
+        ld hl,-16
+        add hl,sp
+        ld sp,hl
+        push hl
+        ld (hl),0
+        inc hl
+        ld (hl),0
+        inc hl
+        ld (hl),0
+        inc hl
+        ld (hl),0
+        inc hl
+        ld (hl),e
+        inc hl
+        ld (hl),0
+        inc hl
+        ld (hl),d
+        inc hl
+        ld (hl),a
+        inc hl
+        ld (hl),c
+        inc hl
+        ld (hl),0
+        inc hl
+        ld (hl),b
+        inc hl
+        ld (hl),0
+        inc hl
+        ld (hl),T7_K*011h
+        inc hl
+        ld (hl),0
+        inc hl
+        ld (hl),0C0h
+        pop hl
+        call vdp_cmd
+        ld hl,16
+        add hl,sp
+        ld sp,hl
+        pop de
+        pop bc
+        ret

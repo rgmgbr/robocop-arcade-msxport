@@ -56,6 +56,7 @@ mac2:
         if M7_ON
         include "kid27.inc"     ; (F12c15)
         include "kid27e.asm"
+        include "talk7.inc"     ; (F12c17) tools/msxtalk.py: talk7's glyphs and script
         endif
         if $ > 0B800h
         error "msx/far29.asm: code at B800h on (the MSX Pico+ rule)"
