@@ -1739,7 +1739,7 @@ def main(argv: list[str]) -> int:
             hs, adjt = 8 * (regs[26] & 0x1F), ((regs[18] & 15) ^ 7) - 7
             for y in range(PLAY_H):
                 dy = (regs[23] + y - r23_7) & 255
-                if dy >= 110:
+                if dy >= eq7.get("T7_BH", 110):     # (F12c18) the box's lines
                     continue
                 for x in range(x_lo, x_hi):
                     if not valid[y, x]:

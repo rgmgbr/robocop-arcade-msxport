@@ -32,7 +32,8 @@ xk7h1:
         ld (k7_tg),a
         ld a,23
         ld (k7_n),a
-        ret
+        ld a,048h               ; (F12c18) the death cry $48: obj_damage's for sound_class $4C90[$27] = 1 (REA read_bytes
+        jp sfx                  ; $4CB7); his shots on him send nothing else (obj_step3's $1D is class 2's)
 
 xk7_box:                       ; (F12c16) BC = dx out on his facing side, DE = dy, HL = half h x 256 + half w: shot_hit
         ld (bx_b+4),hl          ; on the box (bx_b: x, y, half w, half h; NZ a hit)
@@ -214,10 +215,11 @@ xk7e6a:
         or a
         sbc hl,de
         ret c
-        ld a,7                  ; 7 (end_last $9AC6): $C0, the music and the effects silent (the MSX's MQ_STOP, as at a
-        ld (k7_end),a           ; map's end), and the ending at once: msx/far2.asm x_flow_go sends map 7 straight to fg_next
-        ld a,MQ_STOP            ; (round 10: no jingle, shutter, text nor points; V run6: only $C0 and tune $33 from 5195
-        ld (mus_q),a            ; to 5273, the ending's 78 fading steps; stage_award_codes $3BF0: 00 for map 7)
+        ld a,7                  ; 7 (end_last $9AC6): $C0 (music_full: no fade came, so nothing changes), and the ending
+        ld (k7_end),a           ; at once: msx/far2.asm x_flow_go sends map 7 straight to fg_next (round 10: no jingle,
+                                ; shutter, text nor points; stage_award_codes $3BF0: 00 for map 7). (F12c18) The tune $39
+                                ; plays on (MAME's clean capture: the YM3812's key-ons go on through the dialogue and the
+                                ; ending's 78 black steps until its $33), so no MQ_STOP here: FAR13's ns1 sends tune 1
         ld a,FL_CLEAR
         ld (flow),a
         ret
@@ -236,9 +238,9 @@ xk7_vt:                          ; HL = clr_vt: the VBLs since its start, counte
         ret
 
 ; (F12c17) talk_type ($1AB68) on map 7, a call a step (xk7e6): its first call the box (talk_box $1AE02: 224 x 112 px
-; from the view's (16, 32), tile $256C, black: display lines 0-109, as map 4's in msx/far12.asm), then talk7's words
+; from the view's (16, 32), tile $256C, black: display lines 0-95 (T7_BH), the arcade's 32-143), then talk7's words
 ; (tools/msxtalk.py talk7.inc): a character a call with the cursor (tile $8B) in the next cell; FFFF the cursor's cell
-; cleared and the next line's header; FFFE 32 calls with the cursor blinking ($FF800A bit 0: here the call's), then
+; cleared and the next line's header; FFFE 32 calls with the cursor blinking (on after even calls: F12c18), then
 ; talk_clear ($1AEAC) and the next line; FFFD the same, then the end. Drawn into the play field's pages 0 and 1 where
 ; the view shows them at the first call (the camera stays: nx_r23, and the page x of display x 0), under the sprites;
 ; the letters in entry T7_W, white from the first call to the map's end (as map 4's TK_W: the VBL writes 8-15).
@@ -261,8 +263,8 @@ t7s0:
         add hl,de
         dec hl
         djnz t7s0
-        ld de,16                ; the box: display x 16, line 0, 224 x 110
-        ld bc,110*256+224
+        ld de,16                ; the box: display x 16, line 0, 224 x T7_BH
+        ld bc,T7_BH*256+224
         call t7_fill
         call vdp_wait
         ld hl,t7_script
@@ -294,6 +296,7 @@ t7s3:
 t7_hold:
         ld a,(t7_td)
         and 1
+        xor 1                   ; (F12c18) on after even calls (MAME's clean capture, build/f12c18: all three holds)
         ld b,a
         call t7_cur
         ld hl,t7_h

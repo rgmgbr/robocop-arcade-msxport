@@ -38,6 +38,12 @@ CURSOR = 0x8B                # the cursor's tile (palette 5)
 TK_W, TK_K = 15, 1           # map 4's entries: 15 white while the dialogue shows (msx/far12.asm ar_lift: nothing
                              # else on the play field shows it then, F7h6) and 1 (0, 0, 0)
 VIEW_Y = 34                  # msx/equ.inc VIEW_Y
+# (F12c18) Map 7 is vertical (L $10): its view shows the arcade's lines 48-247 (tools/mkrom.py st_viewy 48; F12c11),
+# so talk7's rows stand at row x 8 - 48 (F12c17 used map 4's 34: the text and the box 14 lines low against a clean
+# MAME capture, build/f12c18). The box (talk_box: 112 lines from the view's 32, the arcade's lines 32-143) shows on
+# display lines 0-95; the cursor blinks on after even calls (the clean capture's holds, calls 42-73, 97-128, 207-238).
+VIEW_Y7 = 48
+T7_BH = 143 + 1 - VIEW_Y7    # 96
 HOLD = 0x20                  # FFFE's hold (talk_type: 0x4020)
 TALK7 = 0x1BCDA              # (F12c17) map 7's script (talk_type's talk7)
 T7_W, T7_K = 15, 1           # map 7's entries (conv/m27/stage7.pal): 1 is (0, 0, 0); 15 white while the dialogue shows
@@ -82,7 +88,7 @@ def sim7(script: list[int], steps: int) -> tuple[dict[tuple[int, int], int], boo
             x, y, p = script[0], script[1], 3
             continue
         if hold:                                # the cursor blinks (the step's bit 0), then the text cleared
-            cells[(x, y)] = n & 1
+            cells[(x, y)] = (n & 1) ^ 1         # (F12c18: on after even calls, as the clean capture)
             hold -= 1
             if hold == 0:
                 if kind:                        # FFFD: the end; the MSX leaves its talk_clear to the ending's black
@@ -131,8 +137,8 @@ def talk7(rom, prog: bytes, out: Path) -> None:
     sc: list[int] = []
     texts, ys = [], []
     for row, col, sound, codes, end in lines:
-        y = row * 8 - VIEW_Y
-        if not 0 <= y <= 110 - 8 or col < 2 or col + len(codes) + 1 > 30 or sound > 0xFF:
+        y = row * 8 - VIEW_Y7
+        if not 0 <= y <= T7_BH - 8 or col < 2 or col + len(codes) + 1 > 30 or sound > 0xFF:
             raise SystemExit(f"msxtalk: a talk7 line out of the box ({row}, {col}) or sound {sound:#x}")
         sc += [col * 8, y, sound]
         for c in codes:
@@ -156,6 +162,7 @@ def talk7(rom, prog: bytes, out: Path) -> None:
     eq += [f"T7_STEPS: equ {steps}            ; talk_type's calls to FFFD's hold's end (end_talk's -1)",
            f"T7_CY0:   equ {min(ys)}             ; talk_clear: the text's display lines (the lines' rows)",
            f"T7_CH:    equ {max(ys) + 8 - min(ys)}",
+           f"T7_BH:    equ {T7_BH}             ; the box's display lines 0-{T7_BH - 1} (the arcade's 32-143 in map 7's view)",
            f"T7_CELLS: equ {len(glyphs)}             ; glyphs of 8 bytes (bit 7 the left pixel): 0 blank, 1 the cursor",
            f"T7_W:     equ {T7_W}", f"T7_K:     equ {T7_K}", "t7_glyph:"]
     for g in glyphs:
