@@ -436,7 +436,8 @@ def main(argv: list[str]) -> int:
         if typ in keep_frames:              # (F12c9: --frames)
             ks = keep_frames[typ]
             fs = [at if k + 1 in ks else fs[ks[0] - 1] for k, at in enumerate(fs)]
-        conv.cap = spec["cap"] if spec else BOB_CAP
+        xcap = m27.EXTRA_CAP if maps27 and en2 and not spec else {}     # (LOOK3: the extra layer, tools/m27.py)
+        conv.cap = spec["cap"] if spec else xcap.get(typ, BOB_CAP)
         conv.box_cap = spec.get("boxes", 0) if spec else 0
         # a box line of one colour takes its pixels' mean colour under squared distances; with 4 boxes
         # abreast the motorcycle has no room for pairs, and the mean of its black frame and tyres and
@@ -507,12 +508,26 @@ def main(argv: list[str]) -> int:
                         assert len(bs) <= (4 if y == ay + 1 - 16 else 3), \
                             f"type {typ:02x} picture {fr}: {len(bs)} boxes in its band at {y - ay - 1}"
                 n = sum(len(b) + sum(1 for x in b if x["has_b"]) for _, b in lay)
-                main, tail, a1, a1pos = [], [], [], []
-                for y, boxes in lay:
+                main, tail, a1, a1pos, extra = [], [], [], [], []
+                lay = list(lay)
+                for bi, (y, boxes) in enumerate(lay):
                     ranks = {id(b): r for r, b in enumerate(sorted((b for b in boxes if b["has_b"]), key=lambda b: b["gain"]))}
+                    xb = None
+                    if typ in xcap and len(boxes) + len(ranks) > BOB_CAP:
+                        # (LOOK3) a band past BOB_CAP: its least-gain pair (rank 0, the budget's first cut) is the extra
+                        # layer, its box put last so that its B sprite is the band's last in the table (the VDP drops
+                        # the later ones past 8 on a line). The band's boxes never overlap (asserted): the picture is
+                        # the same in any order
+                        xs = sorted(b["x"] for b in boxes)
+                        assert all(q - p >= 16 for p, q in zip(xs, xs[1:])), f"type {typ:02x} picture {fr}: boxes overlap"
+                        xb = next(b for b in boxes if ranks.get(id(b)) == 0)
+                        boxes = [b for b in boxes if b is not xb] + [xb]
+                        lay[bi] = (y, boxes)
                     for b in boxes:
                         info = 0
                         if b["has_b"]:
+                            if b is xb:
+                                extra.append(len(tail))
                             info = 0x80 | len(tail)
                             tail.append((pool_of(pattern_bytes(b["A1"]) + bytes(int(v) for v in b["cA1"])), y - ay, ranks[id(b)]))
                             a1.append(b["look1"])
@@ -543,6 +558,8 @@ def main(argv: list[str]) -> int:
                 npz[f"dys{pid}"] = np.array(sorted({e[0] for e in main}))
                 npz[f"a1{pid}"] = np.array(a1, np.uint8).reshape(-1, 16, 16)
                 npz[f"a1pos{pid}"] = np.array(a1pos, np.int32).reshape(-1, 2)
+                if extra:                   # (LOOK3) the extra layers' pairs (tail indices; only where there are, so
+                    npz[f"extra{pid}"] = np.array(extra, np.int32)  # the other blobs' npz keep their frozen digests)
                 npz[f"anchor{pid}"] = np.array((ax, ay))
                 if en2:
                     npz[f"face{pid}"] = np.array(int(facing))
