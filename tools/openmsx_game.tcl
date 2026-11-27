@@ -124,6 +124,27 @@ proc rg_labels {path} {
     }
     close $f
 }
+# rg_picdump_on / rg_picdump_want (F12a6): judge a picture, not a tick. The game builds a picture every 1-3 logic ticks
+# (msx/frame.asm tk_go, P7: "the picture shows the last"), so a dump at tk_go after a tick that made no picture shows
+# an older tick's set beside newer RAM (F12a5: 198 of 270 such dumps on map 7 differ), and even at the first tick of a
+# picture x_cad_set has already cleared the burst's ORed flash (DR_FLASH, msx/budget.asm en_prep): F12a6's d0219 and
+# d0222, a killed thrower's flash shown and not modelled. At vh_applied the set is shown and RAM is the picture's.
+# A driver calls rg_picdump_on once at its boot and rg_picdump_want PREFIX at a tick it wants judged; the dump is made
+# at the next vh_applied (the picture holding that tick, or the burst's later tick that last asked: PREFIX names the
+# tick whose state the picture shows when the driver asks at every tick).
+proc rg_picdump_on {} {
+    set ::rg_pic_pre ""
+    set ::rg_pic_n 0
+    set ::rg_pic_bp [debug set_bp $::rg_label(vh_applied) {[peek 0x4010] == 82} rg_picdump_hit]
+}
+proc rg_picdump_want {prefix} { set ::rg_pic_pre $prefix }
+proc rg_picdump_hit {} {
+    if {$::rg_pic_pre eq ""} return
+    rg_dump $::rg_pic_pre
+    set ::rg_pic_pre ""
+    incr ::rg_pic_n
+}
+
 proc rg_dump_shown {t prefix} {
     after time $t [list rg_arm $prefix]
 }
