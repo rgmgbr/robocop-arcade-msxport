@@ -4,7 +4,7 @@
 ; (msx/bullets.asm eb_fire: the shells, type 5, and the lob, type 7). tools/ed25sim.py is the same logic in Python,
 ; exact tick for tick against MAME's run4 and run6 (docs/dossiers/F12_map7.md 6); its docstring names the routines.
 ;
-; Not here yet (F12b, once F12a puts map 7 in the ROM): its picture (ED-209's cells from the blob ED7, tools/msxed25.py,
+; Not here yet (F12b1 put the boss point and the spawn in, x_e25_vt): its picture (ED-209's cells from the blob ED7, tools/msxed25.py,
 ; the left facing mirrored while loading), his shots' hits and its touch (ED-209's ed_hits, at 80 %), the ENEMY bar
 ; (hud_enemy_init) and its voices, the missiles' sprites (tools/msxmiss26.py) and their touch and hits on him, the
 ; lob's speed 24 (eb_fire's speed is the shells' 22) and the crouch's aim (y - 48 while $FFB249 = 4).
@@ -51,6 +51,87 @@ M26_FLOOR: equ 480             ; (I) the fight's floor: below it the ground (gro
 E5_END:    equ M26+M26_N*M26_LEN
         if E5_END > tc_slot+256
         error "msx/ed25.asm: its state past the tile cache's first 256 bytes"
+        endif
+
+; --- (F12b1) the boss point (t02_map7 $98B8; docs/dossiers/F12_map7.md 2, 5), map 7's boss bank's tick (st_bbank FAR22):
+; the camera at y 256 and x >= 256 (the arcade's $100 and $200) is T, once no crates' explosion is under way (msx/boss6.asm
+; x_b6_vt's rule): every lock (cam_blk |= 0Fh, the arcade's $FFB540 |= $0F, kept every tick: the camera stays still in
+; the fight, MAME's at 515) and the tune's fade (task_01, $FFB3D1); T + 63 the boss tune ($38: the MSX's 2). MAME run4:
+; camera 511 at frame 1472, 513 and the locks at 1474, 515 and $25's first tick at 1476, then 515 held.
+; $25 comes from the kidnapper $27's action 2 ($C514, its first tick), $27's action 1 ($C4F8) having waited for
+; |camera x - 736| < 224 (the arcade's camera past 512: the port's cam_x past 256). $27 and $28 are F12c's: until then
+; the same two ticks are kept here (e5_on 1 armed, 2 spawned): spawn_25 at the tick after the camera passed 256, its
+; first tick at once (MAME 1476: frame 1, action 0, energy 60).
+        if M7_ON                ; (the product, M7_ON 0, keeps F12b0's bytes)
+E5Q_T:     equ ED_PH+3         ; word: the ticks since T (as msx/boss5.asm B5Q_T, msx/boss6_eq.inc B6Q_T)
+e5_on:     equ ED_PH+5         ; 1 byte: 0 none, 1 $27's action 2 due (armed), 2 $25 spawned
+x_e25_vt:
+        ld a,(ED_PH)
+        or a
+        jr nz,e5v_on
+        ld hl,(cam_y)           ; (phase 0) the boss point
+        ld de,256
+        or a
+        sbc hl,de
+        ret nz
+        ld hl,(cam_x)
+        ld de,256
+        or a
+        sbc hl,de
+        ret c
+        ld a,(ED_PH+2)          ; (bm_on: a crates' explosion under way keeps its bytes)
+        or a
+        ret nz
+        inc a
+        ld (ED_PH),a
+        ld a,MQ_FADE
+        ld (mus_q),a
+        ld hl,0
+        ld (E5Q_T),hl
+        xor a
+        ld (e5_on),a
+        jr e5v_27               ; ($27's wait is tested in T's tick too: MAME 1474, the locks and its action 2 at once)
+e5v_on:                         ; (the locks from T + 1: MAME's camera made one more move after T's, 513 to 515; the port's
+        call e5v_lk             ; camera moves before this tick's lock, so T + 1's move is the arcade's last: cam_x 259)
+        ld a,(ED_PH)
+        cp 2
+        jr nc,e5v_27
+        ld hl,(E5Q_T)
+        inc hl
+        ld (E5Q_T),hl
+        ld de,63
+        or a
+        sbc hl,de
+        jr c,e5v_27
+        ld a,2                  ; T + 63: the boss tune
+        ld (ED_PH),a
+        ld (mus_q),a
+e5v_27:
+        ld a,(e5_on)
+        cp 2
+        jp z,x_e25_tick         ; spawned: its tick and the missiles'
+        or a
+        jr nz,e5v_sp
+        ld hl,(cam_x)           ; $27's action 1: the camera past 256 (the arcade's 512)
+        ld de,257
+        or a
+        sbc hl,de
+        ret c
+        ld a,1
+        ld (e5_on),a
+        ret
+e5v_sp:                         ; $27's action 2's first tick: spawn_25, energy 60 (class 2, Normal), its first tick
+        ld a,2
+        ld (e5_on),a
+        ld a,60
+        call x_e25_init
+        jp x_e25_tick
+e5v_lk:
+        ld a,0Fh                ; every lock
+        ld hl,cam_blk
+        or (hl)
+        ld (hl),a
+        ret
         endif
 
 ; --- its spawn (spawn_25 $C75E, from $27's action 2): v1 at (832, 479), energy A (60; 30 on Easy), facing left
