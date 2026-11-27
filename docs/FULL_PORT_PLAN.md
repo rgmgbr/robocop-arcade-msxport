@@ -9838,3 +9838,19 @@ Hard of 2026-11-14.
 - **The target:** the M7_ON 1 ROM with $28, and at least 4 banks spare for the rescue's end, the hand-off to the
   ending and the cages' redesign.
 - Brief: build/archive/m2/room/BRIEF_r7.md. The branch r7 is made from f12c9.
+- **R7's result (V, build/archive/m2/room/r7.md; merged with f12c9 as 4ad46e6):**
+  - None of C3's eight candidates loads behind black. ED7, KD27, the bosses' pictures and M26 all load during play,
+    so none was packed.
+  - Instead, the field atlases FLD, FL27 and FL28 were packed. They load at a map's start with the display off.
+    - They are zero-run streams, unpacked by FAR15 zr_vram: one bank each instead of two.
+    - VRAM is identical on the Expert: all 128 KiB on map 1, the atlases' lines on map 2.
+  - KD27's zero tail is cut, which gives the tile strips one bank.
+  - The M7_ON 1 ROM with $28 builds, with the last far bank at 250: **4 banks spare**. The product's last far bank went
+    from 239 to 236.
+  - **The main thread's call:** the extra black at a map's start is accepted. The Expert measured +1.7 VBLs on map 1
+    and +3.3 on maps 2-7, under 0.06 s.
+  - The gate's references that time a map's start will shift. They are renewed at F12d's gate.
+  - **C3 proper stays open:** packing the pictures loaded during play needs a cost cap per tick, so it waits for the
+    speed stage.
+- **Next, F12c10** (build/archive/m2/f12/BRIEF_f12c10.md): $28 on screen, k5 on the Expert and the HB-F1XDJ, and the
+  frame 4 proof picture for the user.
