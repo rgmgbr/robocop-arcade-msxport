@@ -17,6 +17,14 @@ j29_lfg:     jp x_lift_go
 j29_cgm:     jp fcg_in           ; (F12a2) the cages' meeting with the fighters' cells (msx/cgmeet.inc), out of FAR28
 j29_cgc:     jp fcg_cache        ;   for map 7's fighters' tables: msx/fighters.inc ff_cgm's stubs
 j29_cgs:     jp fcg_side
+j29_k7h:     jp x_k7h           ; (F12c15) map 7's $27 (msx/kid27e.asm, out of FAR22 for its room): his hit test,
+j29_k7d:     jp x_k7d           ;   dying, then gone (t02_map7's sub-state 6), the end states: FAR_AT+30, +33, +36
+j29_k7e:     jp x_k7e           ;   (msx/kid27.asm's stubs)
+        endif
+        if M7_ON
+        if (j29_k7h-FAR_AT-30) | (j29_k7d-FAR_AT-33) | (j29_k7e-FAR_AT-36)
+        error "msx/far29.asm: $27's entries are not FAR_AT+30-36 (msx/kid27.asm's stubs)"
+        endif
         endif
         if M7_ON
         if (j29_lfi-FAR_AT-12) | (j29_lft-FAR_AT-15) | (j29_lfg-FAR_AT-18) | (j29_cgm-FAR_AT-21) | (j29_cgc-FAR_AT-24) | (j29_cgs-FAR_AT-27)
@@ -44,6 +52,10 @@ mac1:
 mac2:
         djnz mac1
         ret
+        endif
+        if M7_ON
+        include "kid27.inc"     ; (F12c15)
+        include "kid27e.asm"
         endif
         if $ > 0B800h
         error "msx/far29.asm: code at B800h on (the MSX Pico+ rule)"
