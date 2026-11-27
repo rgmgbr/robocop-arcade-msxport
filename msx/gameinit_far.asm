@@ -626,11 +626,14 @@ an_ent:                         ; HL -> the map's an_tab row (7 bytes: row, the 
         add hl,de
         ret
 
-; --- the play-field objects' atlas (msx/field.asm): into VRAM from the blob FLD, 128 bytes a line,
-; a bank of 64 lines at 8000h at a time (this code runs at A000h)
+; --- the play-field objects' atlas (msx/field.asm): into VRAM from the blob FLD (R7: one zero-run stream of its
+; 128-byte lines, tools/zxpics.py field, unpacked by msx/far15.asm zr_vram; this code runs at A000h)
 fo_init:
         if FIELD_LINES > 128
         error "msx/gameinit_far.asm: the field's atlas over two banks"
+        endif
+        if (FIELD_LINES-96) | (FLD8_LINES-71)
+        error "msx/gameinit_far.asm: the field's lines are tools/zxpics.py field's (the Makefile's 96 and 71)"
         endif
         ld a,(fld_b)            ; (stage 1's, or maps 2-7's in object palette 10: msx/far4.asm x_map_set)
         ld c,FV_HI
@@ -666,33 +669,17 @@ foi2:
         ld a,FO_N               ; (all the arcade shows; a test build's keys 6-8 change it)
         ld (fo_lim),a
         ret
-fo_atlas:                       ; A = an atlas's first bank, C = its VRAM address's A16-A14, HL its A13-A0,
-        push af                 ; DE = its lines (128 bytes each: 64 a bank, read at 8000h)
-        call map8
-        di
-        ld a,c
-        call vram_at
-        ei
-        ld hl,08000h
-foa1:
-        ld c,VDP_DATA
-        call outi32
-        call outi32
-        call outi32
-        call outi32
-        bit 5,h                 ; (HL at A000h: the bank's 64 lines sent, the next bank at 8000h)
-        jr z,foa0
-        pop af
-        inc a
-        push af
-        call map8
-        ld hl,08000h
-foa0:
-        dec de
-        ld a,d
-        or e
-        jr nz,foa1
-        pop af
+fo_atlas:                       ; A = an atlas's first bank, C = its VRAM address's A16-A14, HL its A13-A0 (R7: DE, its
+        push ix                 ; lines, is the stream's own: tools/zxpics.py field packs fo_init's): the blob's zero-run
+        ex de,hl                ; stream into VRAM by msx/far15.asm zr_vram (DE = A13-A0, IX = the bank), through fx_far
+        ld l,a
+        ld h,0
+        push hl
+        pop ix
+        ld a,FAR15_BANK
+        ld hl,zr_vram
+        call fx_far
+        pop ix
         ret
 
 ; --- the interrupts (msx/isr.asm)
