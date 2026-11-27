@@ -333,7 +333,9 @@ ending: images
 # msx/cagevdp.asm), both with M6_ON=1 only (else `--far -`), and FAR29 their logic (M6c3c: msx/boss6l.asm, M6_ON=1 only); FAR22 map 7's
 # (F12b0: msx/far22.asm, $25 and $26's logic); FAR23 (F10b: map 5's fixed fighters, msx/far23.asm); FAR24 (F7t2c: map 4's second
 # leftovers, msx/far24.asm) (tools/mkrom.py: the banks past the sound's bank 3Fh)
-rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx front film msxbonus talk mapinfo ending
+# (F12b1) With M7_ON 1 (map 7): the blobs ED7 ($25's cells, tools/msxed25.py) and M26 ($26's sprites, tools/msxmiss26.py),
+# and their conversions run before the ROM step; map 7's boss bank is FAR22 (tools/mkrom.py boss_bank).
+rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx front film msxbonus talk mapinfo ending $(if $(M7MAP),ed25 missile26)
 	@mkdir -p $(BUILD)/rom
 	$(PYTHON) -I tools/spawnlist.py $(IMG)/maincpu.bin DB28 --inc $(BUILD)/rom/spawn1.inc --diff $(DIFF)
 	$(foreach m,$(MAPS),$(call SPAWN_MAP,$(m)))
@@ -356,6 +358,7 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx fron
 		--blobhi MUS=$(BUILD)/conv/music.bin $(if $(EN2MAPS),--blobhi EN2=$(EN2BLOB) --en2 $(EN2MAPS)) \
 		$(if $(M27MAPS),$(M27BLOBS)) --blobhi RTX=$(BUILD)/conv/rounds.bin --blobhi BON=$(BUILD)/conv/bonus/bonus_z.bin --blobhi END=$(BUILD)/conv/ending/ending_z.bin \
 		$(if $(M27MAPS),--blobhi BS5=$(M27)/boss5.bin) $(if $(M6MAP),--blobhi B6A=$(M27)/boss6a.bin --blobhi B6C=$(M27)/boss6c.bin) \
+		$(if $(M7MAP),--blobhi ED7=$(BUILD)/conv/ed25.bin --blobhi M26=$(BUILD)/conv/miss26.bin) \
 		$(foreach m,$(MAPS),--map $(m)=$(if $(filter $(m),$(subst $(comma), ,$(M27MAPS))),$(M27),$(BUILD)/conv)/stage$(m))
 
 # The whole port's ROM budget (tools/rombudget.py, docs/ROM_BUDGET.md): every stage's tiles and every

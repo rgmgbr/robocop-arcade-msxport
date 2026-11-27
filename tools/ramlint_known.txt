@@ -158,3 +158,7 @@ ram2_code sw_hgrp  # ram2_code D680h-DFFFh ((no equate):0) [play] meets sw_hgrp 
 DBM_S2 tc_slot  # (M6b4b) ramlint lints M6_ON 0, which has no map 6: there DBM_S2 lies at tc_slot+368; with M6_ON 1 (map 6's 421 tiles) msx/ram.inc puts it after FF_Q, in C760h's block
 B6Q_T bm_x  # bm_x D666h-D667h (boom.asm:20) [play] meets B6Q_T D666h-D667h (boss6.asm) on map 6: map 5's B5Q_T's way; the boss point waits for bm_on 0, and once ED_PH is set no bm_tick runs (msx/ed209.asm zxt1)
 B6Q_T ed_mask  # ed_mask D666h-D667h (ed209.asm:18) [boss] meets B6Q_T D666h-D667h (boss6.asm) on map 6: no ED-209 on map 6
+E5Q_T bm_x  # bm_x D666h-D667h (boom.asm:20) [play] meets E5Q_T D666h-D667h (ed25.asm) on map 7 (F12b1): map 5's B5Q_T's way; the boss point waits for bm_on 0, and once ED_PH is set no bm_tick runs (msx/ed209.asm zxt1)
+E5Q_T ed_mask  # ed_mask D666h-D667h (ed209.asm:18) [boss] meets E5Q_T D666h-D667h (ed25.asm) on map 7 (F12b1): no ED-209 of map 1's engine on map 7 (its boss bank draws)
+e5_on ed_ldf  # ed_ldf D668h (ed209.asm:19) [boss] meets e5_on D668h (ed25.asm) on map 7 (F12b1): no ED-209 of map 1's engine on map 7
+e5_on bm_y  # bm_y D668h (boom.asm:21) [play] meets e5_on D668h (ed25.asm) on map 7 (F12b1): set at the boss point, after the last bm_tick
