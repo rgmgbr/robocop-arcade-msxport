@@ -183,9 +183,16 @@ HUE_GUARD_FULL = {0x09: (20.0, 10.0, 4.0)}
 # helmet's black and greys (pens 9-12 and 14, chroma 0) took the dark brown 211, the olive 221, the ochre 431, the orange
 # 421 and the peach 654 as the means of 16-px lines that mix them with his orange arms and blue lights, or as an OR
 # pair's overlap: a brown block with darker stripes where the arcade has black and grey metal, and a face in orange and
-# brown patches (the user, 2026-11-27: "o rosto deformado"). LOOK2's option A, off in the product until the user
-# chooses it: LOOK2A=1 in the environment turns it on (build/archive/m2/look/look2.md).
-GREY_GUARD = {0x08: (8.0, 12.0, 25.0)} if os.environ.get("LOOK2A") == "1" else {}
+# brown patches (the user, 2026-11-27: "o rosto deformado"). LOOK2's option A's colours (build/archive/m2/look/look2.md),
+# on since LOOK3 (the user's choice B, 2026-11-27); LOOK3B=0 in the environment gives the old look back, for comparisons.
+LOOK3B = os.environ.get("LOOK3B", "1") == "1"
+GREY_GUARD = {0x08: (8.0, 12.0, 25.0)} if LOOK3B else {}
+# (LOOK3, the user's choice B) An EN2 type's sprites a line, over tools/msxenemies.py's BOB_CAP 3: {type: cap}. The
+# jet-pack trooper $08 takes a pair in every band (4 a line on 32, 48 and 32 lines of his frames 1-3), so that his blue
+# light, red goggles and orange arms come back (LOOK2's option B, build/look2/previews). In a band past BOB_CAP the
+# least-gain pair is the extra layer: last in the band's sprite order, and the first pair the line budget cuts
+# (msx/budget.asm pick_pair, the least rank first), so on a full line it gives way, never RoboCop.
+EXTRA_CAP = {0x08: 4} if LOOK3B else {}
 # THUG3 (2026-11-24, the main thread's decision on THUG2's pictures: at 3 a line most lines kept one colour a 16-px
 # column, and the saw thug's orange suit showed as dark maroon blocks): the three types take up to 4 sprites a line again
 # (cap 4, LOOK1's layouts' count), so no frame leaves a pixel out (11 and 12 kept whole, 18 needs no low rule). RoboCop's

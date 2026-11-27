@@ -2211,6 +2211,14 @@ def main(argv: list[str]) -> int:
                 elook = ene[f"look{pid}"].copy()
                 ecut = cut >> ram[do + lab["DR_PB"]] & 0xFF
                 a1, a1pos = ene[f"a1{pid}"], ene[f"a1pos{pid}"]
+                if f"extra{pid}" in ene.files and len(ene[f"extra{pid}"]):
+                    # (LOOK3) the extra layer (tools/m27.py EXTRA_CAP: a band's least-gain pair past 3 a line, the band's
+                    # last): its pairs the budget cut (drawn below in their one-layer versions, as every cut pair), and
+                    # pairs beyond it
+                    xs = [int(k) for k in ene[f"extra{pid}"]]
+                    xg = sum(1 for k in xs if ecut >> k & 1)
+                    xo = sum(1 for k in range(len(a1)) if ecut >> k & 1 and k not in xs)
+                    notes.append(f"slot {s}'s extra layer given way in {xg} of {len(xs)} bands" + (f", {xo} pairs beyond it cut" if xo else ""))
                 for k in range(len(a1)):
                     if ecut >> k & 1:
                         x0, y0 = (int(v) for v in a1pos[k])
