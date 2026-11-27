@@ -215,11 +215,11 @@ for one meter reading a day to recalibrate.
        step or test build. **Next, F12a2.**
      - **Round 9 (mapa 9, our map 7), 2026-11-27:** F12a-F12c8 are merged dormant behind M7_ON: the climb (dome
        robots cap 1), $25/$26 to his death, $27 in option C's colours, the top floor's scenery past the lock.
-       - **F12c9 is unfinished, not merged** (the clone's branch f12c9, 97bbc7f). It put $28 into EN2 under map 7's
-         palette and wrote his drawing. EN2 then takes a 12th bank, and the ROM is full: the M7_ON 1 ROM needs 2 banks
-         more.
-       - **R7 is running** (docs/ROM_ROOM_PLAN.md C3): the pictures loaded once at a cut, packed, map 7's own first.
-         The target is the M7_ON 1 ROM with $28, and 4 banks spare.
+       - **F12c9 and R7 are merged (4ad46e6).**
+         - F12c9 put $28 into EN2 under map 7's palette and wrote his drawing.
+         - R7 found the room: the field atlases are packed and loaded at a map's start, and KD27's tail is cut. The
+           M7_ON 1 ROM builds, with 4 banks spare.
+         - Every map's start is +1.7 to +3.3 VBLs longer on the Expert. The gate's references are renewed at F12d.
        - **Then:**
          - F12c10: $28 on screen, checkframe on the Expert and the HB-F1XDJ, and the frame 4 proof picture for the
            user, the far leg behind the president;
