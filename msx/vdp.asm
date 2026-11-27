@@ -34,7 +34,14 @@ ss0:
         rrca
         rrca
         rrca
+        if M7_ON                ; (F12b2) the ring's coarse within its page kept: map 7's camera at 259 (R#26 33, its
+        ld d,a                  ; other page's 1; R#27 5); 0 at the other bosses' cameras, multiples of 256
+        ld a,b
+        and 1Fh
+        or d
+        else
         nop
+        endif
         ld b,a
         jr ss_go
 ss38:
