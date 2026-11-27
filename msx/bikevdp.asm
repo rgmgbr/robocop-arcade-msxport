@@ -88,6 +88,16 @@ bk_tick:
         ret
 bkt0:
         ld ix,sl_blk            ; actor 0, the street's slot: its object's class (B)
+        if M7_ON
+        ld a,(st_map)           ; (F12c4) map 7 from the boss point (ED_PH 1 on): $27's own slot (msx/kid27.asm
+        cp 7                    ; k7_slot), the street's slot otherwise
+        jr nz,bkt0m
+        ld a,(ED_PH)
+        or a
+        jr z,bkt0m
+        ld ix,tc_slot+K7SL_OFF  ; (msx/kid27.asm K7SL)
+bkt0m:
+        endif
         call vm_class
         ld a,(vm_cls)
         or a
@@ -1806,6 +1816,22 @@ tkf3:
         ret
 tk_fmap:                        ; his frames 1-9: their pictures (tools/msxtaker.py)
         db 1, 1, 3, 1, 5, 6, 7, 8, 9
+        if M7_ON
+kd_frame:                       ; (F12c4) $27's: his frame 1-7 (tools/msxkid.py --rom: pictures 1-7) and facing
+        ld a,(ix+SL_FRAME)
+        dec a
+        cp 7
+        ret nc
+        inc a
+        ld (bk_np),a
+        ld a,(ix+SL_FACE)
+        and 1
+        ld (bk_nf),a
+        scf
+        ret
+kd_bank:   db KD27_BANK        ; (tools/mkrom.py: the first bank of the blob KD27)
+        include "kid_tab.inc"
+        endif
 vm_ybase:                       ; C = the first page line of the rows the ring holds (16 dr0's low byte) on the
         ld c,0                  ; vertical maps, 0 on the maps of one page
         ld a,(st_flags)
@@ -2289,9 +2315,14 @@ vm_ctab:
         db VM_TY1               ; the hostage taker (msx/far6.asm tk_tick, the street slot's $03; F5's b2:
         dw tk_pics, tk_bank, tk_frame, tk_homes    ; the blob TK27 of tools/msxtaker.py, its tables
         db 3                    ; and its first bank in taker_tab.inc, written by tools/mkrom.py)
+        if M7_ON
+        db VM_TY2               ; (F12c4) map 7's kidnapper $27 (msx/kid27.asm k7_slot fills his slot K7SL): the blob
+        dw kd_pics, kd_bank, kd_frame, tk_homes    ; KD27 of tools/msxkid.py --rom, the taker's homes (no taker
+        db 3                    ; on map 7)
+        endif
         db 0                    ; (the end)
 vm_ctend:
-        if vm_ctend-vm_ctab-2*VC_LEN-1
+        if vm_ctend-vm_ctab-(2+M7_ON)*VC_LEN-1
         error "msx/bikevdp.asm: msx/van.asm vq_mover knows two movers' types (VM_TY0, VM_TY1)"
         endif
 tk_homes:                       ; the taker's (docs/F5_DESIGN.md 6.3, map 2's): his cache at x 32-143, lines

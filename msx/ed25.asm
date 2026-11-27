@@ -113,6 +113,7 @@ e5v_27:
         ld a,(e5_on)            ; (F12c2) $27's and $28's tick (msx/kid27.asm k7_tick): his action 1's wait arms e5_on 1
         push af                 ; there (the camera past 256, the arcade's 512), and $25 comes at the next tick, his
         call k7_tick            ; action 2's first, as F12b1's stand-in had it
+        call k7_slot            ; (F12c4) his slot for the VDP mover (msx/kid27.asm)
         pop af
         cp 2
         jp nc,e5_fight          ; (F12b4) spawned: its tick and the missiles', its hits, then its picture's (e5_fight)
