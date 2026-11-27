@@ -36,7 +36,7 @@ def load(path):
         if p[0] == "B":
             d = dict(zip(p[2::2], p[3::2]))
             ticks[int(p[1])] = (int(d["rx"]), int(d["ry"]), int(d["cx"]), int(d["cy"]), int(d["on"]),
-                                bytes.fromhex(d["e5"]))
+                                bytes.fromhex(d["e5"]), int(d.get("trun", -1)), int(d.get("mq", -1)))
         elif p[0] == "EB":
             d = dict(zip(p[2::2], p[3::2]))
             eb.append((int(p[1]), int(d["hl"], 0), int(d["de"], 0), int(d["a"], 0), int(d["c"])))
@@ -52,13 +52,23 @@ def run(path, lag):
     k0 = next(n for n in ns if ticks[n][4] == 2)        # the first line after the spawn's tick
     boss, ms = S.Boss(), []
     boss.in_view = lambda x, y: True              # (eb_fire's own gate decides: every call is compared)
-    res = {"walk": [0, []], "gun": [0, []], "stomp": [0, []], "m26": [0, []]}
+    res = {"walk": [0, []], "gun": [0, []], "stomp": [0, []], "m26": [0, []], "energy": [0, []], "death": [0, []]}
+    sfxset, kill_m, gone_m, nh = set(sfx), None, None, []
     shells, sounds = [], []
     n = k0
     while n in ticks and n + 1 in ticks:
-        rx, ry, cx, cy, on, _ = ticks[n - lag] if lag else ticks[n]
+        rx, ry, cx, cy, on = (ticks[n - lag] if lag else ticks[n])[:5]
         t = n - 1                                     # the tick whose logic the line n shows
+        b, pb = ticks[n][5], ticks[n - 1][5] if n - 1 in ticks else ticks[n][5]
+        hit = b[19] == 2 and pb[19] != 2              # (F12b5) the port's hits fed in: its flash's start (e5_fl 2)
         ev = boss.tick(rx, ry, (cx + 256, cy))
+        alive = not boss.dying
+        if hit:                                       # after its own tick (the port's order: e5_fight, then
+            nh.append(4 if (t, 0x0B) in sfxset else 1)    # e5_hits): a punch ($0B) 4, a shot 1
+            boss.hit(nh[-1])
+            if boss.dying and kill_m is None:         # the kill: every enemy projectile gone, and the death
+                kill_m, ms, alive = t, [], False      # script's first pair in the same tick
+                ev += boss.death_tick()
         for kind, data in ev:
             if kind == "snd":
                 sounds.append((t, data))
@@ -75,16 +85,16 @@ def run(path, lag):
         b = ticks[n][5]
         got = (w(b, 0), b[4], b[5], b[6])
         want = (boss.x, boss.f, boss.face, boss.act)
-        res["walk"][0] += 1
-        if got != want:
+        res["walk"][0] += alive
+        if alive and got != want:
             res["walk"][1].append((t, want, got))
         got = (b[12], b[13], b[14]) if boss.act else None
         want = (boss.gc, boss.gf, boss.sdir) if boss.act else None
-        res["gun"][0] += 1
-        if got != want:
+        res["gun"][0] += alive
+        if alive and got != want:
             res["gun"][1].append((t, want, got))
-        res["stomp"][0] += 1
-        if (b[58], b[59]) != (boss.stop, boss.tube):
+        res["stomp"][0] += alive
+        if alive and (b[58], b[59]) != (boss.stop, boss.tube):
             res["stomp"][1].append((t, (boss.stop, boss.tube), (b[58], b[59])))
         live = [m for m in ms if m.alive]
         port = []
@@ -97,6 +107,16 @@ def run(path, lag):
             res["m26"][0] += 1
             if sorted(model) != sorted(port):
                 res["m26"][1].append((t, model, port))
+        res["energy"][0] += 1                         # (F12b5) the energy, then the death script's pair and ticks
+        if b[15] != boss.hp:
+            res["energy"][1].append((t, boss.hp, b[15]))
+        if boss.dying:
+            want, got = (255 if boss.gone else boss.act + 1, boss.dwait), (b[62], b[63])
+            res["death"][0] += 1
+            if want != got:
+                res["death"][1].append((t, want, got))
+            if boss.gone and gone_m is None:
+                gone_m = t
         n += 1
     t_end = n - 1
     fired = [(t, "shell" if c == 5 else "lob", (hl, de, a)) for t, hl, de, a, c in eb if t < t_end]
@@ -110,6 +130,16 @@ def run(path, lag):
         a = [t for t, c in sfx if c == code and t < t_end]
         m = [t for t, c in sounds if c == code]
         out.append((a == m, f"sound ${code:02X}: model {len(m)}, port {len(a)}" + ("" if a == m else f"; model {m[:5]} port {a[:5]}")))
+    pk = [n for n in ns if n > k0 and ticks[n][5][15] == 0]   # (F12b5) the port's kill, gone, e5_on 3 and tune 9
+    kp = pk[0] - 1 if pk else None
+    gp = next((n - 1 for n in ns if n > k0 and ticks[n][5][62] == 255), None)
+    o3 = next((n - 1 for n in ns if ticks[n][4] == 3), None)
+    tq = next((n - 1 for n in ns if n > k0 and ticks[n][7] == 9), None)
+    clk = kp is not None and all(ticks[n][6] == (0 if n - 1 >= kp else 1) for n in ns if n > k0)
+    out.append((kp == kill_m, f"the kill (the hits fed in: {len(nh)}, costing {sum(nh)}): model tick {kill_m}, port {kp}"))
+    out.append((gp == gone_m and o3 == tq == (gone_m or 0) + 1, f"gone: model {gone_m}, port {gp}; e5_on 3 at {o3}, "
+                f"tune 9 asked at {tq} (gone + 1)"))
+    out.append((clk, f"t_run: 1 from the spawn to the kill, 0 from the kill to the line {ns[-1]}: {'yes' if clk else 'no'}"))
     return k0, t_end, out
 
 

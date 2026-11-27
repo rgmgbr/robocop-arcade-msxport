@@ -1775,6 +1775,79 @@ def main(argv: list[str]) -> int:
             ncut = sum(len(c) for c in cuts)
             snotes['mk'] = f", the chain's {len(rows)} links" + (f" ({ncut} rows past 8, left out)" if ncut else "")
             return
+        e5on = lab["ED_PH"] + 5             # (msx/ed25.asm e5_on, m26_es: ED_PH + 5, + 18; M26: tc_slot + 64)
+        def ram_at(a: int) -> int:              # (F12b5) a byte by its address from the dump that holds it: ram_b
+            for sfx, base, size in ((".ram", 0xE000, 0xA00), (".ramcd", 0xC000, 0x2000)):  # reads .ram only (E000h
+                if base <= a < base + size:     # on), and a D000h name's negative index read .ram's end: F12b4's
+                    return Path(prefix + sfx).read_bytes()[a - base]    # gate and its missiles' bytes
+            raise ValueError(f"{a:04X}h is in none of the dumps")
+        lab["__m26"] = e5on
+        if ram_b("st_bbank") == lab.get("FAR22_BANK", -1) and ram_at(lab["ED_PH"]) and ram_at(lab["__m26"]) >= 2 \
+                and ram_at(lab["mk_n"]):
+            # (F12b4) map 7's missiles $26 and their launch flash (msx/ed25.asm x_e7_wo): OR pairs (A, then B with CC)
+            # in the ITEM marker's rows from mk_place, at most mk_n; a missile in state 2 (two at most) at (x - 7,
+            # y - 7), picture m26_dirs[direction] (+ 9 by its age's bit 0 clear; bit 7 mirrored); the flash (bit 1 of
+            # m26_es) at the launch spot's cells, frame (its ticks) / 2; the cells from the blob M26 (conv/miss26.bin)
+            def rb(a):
+                return ram_at(a)
+            mb = (Path(F["bike"]).parent / "miss26.bin")
+            mb = mb if mb.exists() else Path(F["bike"]).parent.parent / "miss26.bin"
+            blob = mb.read_bytes()
+            dirs = [0, 1, 2, 3, 4, 131, 130, 129, 128, 136, 135, 134, 5, 6, 7, 8]
+            ffr = [(0, 4), (4, 4), (8, 4), (12, 2)]
+            fce = [(-12, -24), (4, -24), (-12, -8), (4, -8)] * 3 + [(-12, -8), (4, -8)]
+            m0, cells = lab["tc_slot"] + 64, []
+            def sw(a):
+                v = rb(a) | rb(a + 1) << 8
+                return v - 65536 if v & 0x8000 else v
+            for k in range(3):
+                s = m0 + 20 * k
+                if rb(s) == 2 and len(cells) < 2:
+                    d = dirs[rb(s + 11) & 15]
+                    pic = (d & 127) + (9 if not rb(s + 13) & 1 else 0)
+                    cells.append((sw(s + 2) - 7, (rb(s + 5) - 7) & 255, pic, d >= 128))
+            if rb(lab["ED_PH"] + 18) & 2:
+                for k in range(3):
+                    s = m0 + 20 * k
+                    if rb(s) and rb(s + 15) < 8:
+                        c0, cn = ffr[rb(s + 15) >> 1]
+                        for c in range(c0, c0 + cn):
+                            cells.append((sw(s + 16) + fce[c][0], (rb(s + 18) + fce[c][1]) & 255, 18 + c, False))
+                        break
+            rows = []
+            for x, y, pic, mir in cells:
+                sx0 = x - WORLD_X0 - base
+                if -16 <= sx0 < 256:
+                    by = (y - 1) & 255
+                    rows.append((sx0, by - 1 if by == 216 else by, pic, mir))
+            nmk = ram_b("mk_n")
+            rows = rows[:(nmk if nmk != 255 else 2 * len(rows)) // 2]
+            cuts = chain_cut(vram, regs, split, h, ram_b("mk_place"), 2 * len(rows))
+
+            def bits(b):
+                m = np.unpackbits(np.frombuffer(b, np.uint8)).reshape(2, 16, 8)
+                return np.concatenate([m[0], m[1]], axis=1).astype(bool)
+            for j, (sx0, by, pic, mir) in enumerate(rows):
+                o = pic * 96
+                a, b = bits(blob[o:o + 32]), bits(blob[o + 32:o + 64])
+                if mir:
+                    a, b = a[:, ::-1], b[:, ::-1]
+                ca, cb = blob[o + 64:o + 80], blob[o + 80:o + 96]
+                for v in range(16):
+                    sy = by + 1 - VIEW_Y + v
+                    if not 0 <= sy < h:
+                        continue
+                    sa, sb = sy not in cuts[2 * j], sy not in cuts[2 * j + 1]
+                    for u in range(16):
+                        pa, pb = sa and a[v, u], sb and b[v, u]
+                        col = ((ca[v] & 15) if pa else 0) | ((cb[v] & 15) if pb else 0)
+                        sx = sx0 + adj + u
+                        if col and x_lo <= sx < x_hi:
+                            exp_idx[sy, sx] = col
+                            valid[sy, sx] = True
+            ncut = sum(len(c) for c in cuts)
+            snotes['mk'] = f", the missiles' {len(rows)} cells" + (f" ({ncut} rows past 8, left out)" if ncut else "")
+            return
         mkz, rdm = F["stage"].parent / "mark.npz", Path(prefix + ".ramd")
         mk_cut = [marker_cut(vram, regs, split, h, 4 * lab["MK_SLOT"] + 4 * j) if "MK_SLOT" in lab else set()
                   for j in (0, 1)]       # (b4g: its rows the VDP leaves out, past 8 on their line)
