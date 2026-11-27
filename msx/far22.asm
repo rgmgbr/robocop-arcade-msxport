@@ -31,6 +31,7 @@ j_e25_init:  jp x_e25_init       ; (F12b: from $27's action 2) $25 spawned, A = 
         include "ed25.asm"
         if M7_ON
         include "ed25pic.asm"   ; (F12b2) its picture: the page-flip job from ED7's cells
+        include "kid27.asm"     ; (F12c2) $27's and $28's logic
         endif
         if $ > 0B800h
         error "msx/far22.asm: code at B800h on (the MSX Pico+ rule)"
