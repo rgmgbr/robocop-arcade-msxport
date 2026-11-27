@@ -91,7 +91,8 @@ for one meter reading a day to recalibrate.
 - **main:** 908606b or later (map 5's boss, troopers, rifle sniper and the flame's converter merged; the dome robots behind RBV 0, exact with RBV 1 on three machines; the page-flip sync list moved off the tile cache, RD5b). The last test build sent is test135 (229eeab7…, code 8d881c5 = main b28e670's FIX31: test134 plus the elevator building no longer ending at its first lift; notes in build/msx/ROBOCOP_ARCADE_test135.txt; sent 2026-11-26 night). Difficulty is Normal by default since 2026-11-25 (the user: Hard was impossible); the gate's reference is tools/gate/ref_int16_omsx22.tsv (made in M6d on the head that switched mapa 8 on; build/archive/m2/f11/m6d.md); main's gate passes it whole, 22 of 22 (TB134b, after FAR2's room). build/m6ref holds M6d's ROMs (prod 1e7cf9f1, a1 a853d3e4, a1c 5b7b8155); m6check was built for a main without map 6 and must be adapted before it is used again. The user counts maps by round, with the bonus counted (memory: user-map-numbering).
 - **Mapa 8 (round 8, our map 6) is in the product since M6d** (2026-11-26, build/archive/m2/f11/m6d.md): M6_ON 1 by
   default, so round 8 follows round 7 and the ending follows round 8. The gate's reference is
-  tools/gate/ref_int16_omsx22.tsv (M6d's head, 22 PASS against itself); m6check's references (build/m6ref) are
+  tools/gate/ref_int17_omsx22.tsv (FIX33's head, 22 PASS against itself; ref_int16's speed, holds and stops
+  rows fail since FIX31's timing; m7check's REF, build/m7ref, is FIX33's prod 503fa9a0, a1 991ccbba and a1c 39e1ad4b); m6check's references (build/m6ref) are
   M6d's prod, a1 and a1c, and main's before them are in build/m6d/m6ref_main_before.
 - **Merged:**
   - maps 1-4, with map 4's presses, crate and rollers;

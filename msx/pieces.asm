@@ -56,11 +56,12 @@ PF_PI:     equ 114             ;   column and last + 1, 24 groups at most), the 
 PF_LEN:    equ 115             ;   holds (its PV_IDX; FFh none: pq_bases once a piece a picture)
 
 x_pc_init:                      ; (x_game_init, maps 2-7) no set holds masks (the keys none, PC_MS none), no view
-        if M7_ON                ; yet, the scan from the first piece. (F12a4) Not on maps 6-7: they have no pieces
-        ld a,(st_map)           ; (pc_tab 0, x_pc_mask returns at once), and their dome robots' region, queue and list
-        cp 6                    ; (RG6, RB_PQ, DL from CB44h) and map 7's fixed fighters' block (FF_RAM CB7Dh) lie on
-        ret nc                  ; PCR, set up before this by x_ff_init (F12a4: RB_PQ's count FFh spawned a stray robot
-        endif                   ; block from record FFh at the first tick of maps 6 and 7; the product's map 6 too)
+        ld a,(st_map)           ; yet, the scan from the first piece. (F12a4; FIX33: every build) Not on maps 6-7: they
+        cp 6                    ; have no pieces (pc_tab 0, x_pc_mask returns at once), and their dome robots' region,
+        ret nc                  ; queue and list (RG6, RB_PQ, DL from CB44h) and map 7's fixed fighters' block (FF_RAM
+                                ; CB7Dh) lie on PCR, set up before this by x_ff_init. Filled, RB_PQ's count FFh spawned
+                                ; a stray robot block from record FFh at the first tick of maps 6 and 7 (test133-135's
+                                ; map 6: type 0Eh, the one live slot of RB_CAP 1, its tick a jump through ty_rp-2)
         ld hl,PCR+PCK_R
         ld b,PCK_LEN
         ld a,0FFh
