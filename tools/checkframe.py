@@ -1776,16 +1776,20 @@ def main(argv: list[str]) -> int:
             snotes['mk'] = f", the chain's {len(rows)} links" + (f" ({ncut} rows past 8, left out)" if ncut else "")
             return
         e5on = lab["ED_PH"] + 5             # (msx/ed25.asm e5_on, m26_es: ED_PH + 5, + 18; M26: tc_slot + 64)
+        def ram_at(a: int) -> int:              # (F12b5) a byte by its address from the dump that holds it: ram_b
+            for sfx, base, size in ((".ram", 0xE000, 0xA00), (".ramcd", 0xC000, 0x2000)):  # reads .ram only (E000h
+                if base <= a < base + size:     # on), and a D000h name's negative index read .ram's end: F12b4's
+                    return Path(prefix + sfx).read_bytes()[a - base]    # gate and its missiles' bytes
+            raise ValueError(f"{a:04X}h is in none of the dumps")
         lab["__m26"] = e5on
-        if ram_b("st_bbank") == lab.get("FAR22_BANK", -1) and ram_b("ED_PH") and ram_b("__m26") >= 2 \
-                and ram_b("mk_n"):
+        if ram_b("st_bbank") == lab.get("FAR22_BANK", -1) and ram_at(lab["ED_PH"]) and ram_at(lab["__m26"]) >= 2 \
+                and ram_at(lab["mk_n"]):
             # (F12b4) map 7's missiles $26 and their launch flash (msx/ed25.asm x_e7_wo): OR pairs (A, then B with CC)
             # in the ITEM marker's rows from mk_place, at most mk_n; a missile in state 2 (two at most) at (x - 7,
             # y - 7), picture m26_dirs[direction] (+ 9 by its age's bit 0 clear; bit 7 mirrored); the flash (bit 1 of
             # m26_es) at the launch spot's cells, frame (its ticks) / 2; the cells from the blob M26 (conv/miss26.bin)
             def rb(a):
-                lab["__m26"] = a
-                return ram_b("__m26")
+                return ram_at(a)
             mb = (Path(F["bike"]).parent / "miss26.bin")
             mb = mb if mb.exists() else Path(F["bike"]).parent.parent / "miss26.bin"
             blob = mb.read_bytes()
