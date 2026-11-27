@@ -9694,3 +9694,19 @@ Hard of 2026-11-14.
 - The pace is 11.24 / 11.37 ticks/s, the ROM 252 banks. The product is unchanged.
 - **Spend:** about 3.5 W (80 calls, I).
 - **Next, F12b5:** ramlint first, then the fight to its end and its checks.
+
+### F12b5: map 7's boss fight to its end, ed25sim exact with hits; merged dormant with F12b4 (2026-11-27, merge 6d79fb1)
+- **ramlint (V):** the 8 overlaps were false: ED-209's engine is idle on map 7, and the names are a byte each. They
+  are listed with reasons, and make test passes with M7_ON 0 and 1.
+- **The fight's end (V):** the kill at tick 3601, all 32 death pairs exact, $25 gone at 3719, then e5_on 3 and tune $39
+  at 3720, and +8,000 points. ed25sim with the port's hits: every row passes.
+- **checkframe (V):** 842 of 845 dumps exact a machine. The 3 that differ are all at the homing missile's launch flash
+  on its first tick.
+- **sprlines FAILS (V):** visible losses in 3 dumps, 12 sprites a line. Characters first: to be fixed.
+- F12b3's 89 dumps without a verdict were deleted, so they cannot be judged. The new runs cover the scene.
+- m7check PASS; the product is unchanged.
+- **Spend:** about 3 W (76 calls, I).
+- **Next, F12c1:**
+  - the launch flash and sprlines' losses;
+  - $27's and $28's pictures, with a preview for the user, and their ROM cost (4 banks left);
+  - their logic, with $27 spawning $25.
