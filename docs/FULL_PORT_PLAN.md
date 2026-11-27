@@ -9740,3 +9740,15 @@ Hard of 2026-11-14.
   stopped after its report, since it still had background work.
 - **Spend:** about 3.5 W (79 calls, I).
 - **Next, F12c3:** ramlint, action 7, then $27 and $28 drawn (option A until the user answers), with the checks.
+
+### F12c3: ramlint and action 7 fixed; $27 and $28 still not drawn; merged dormant with F12c2 (2026-11-27, merge 697cac6)
+- **ramlint (V):** 20 overlapping bytes, not 4. KID moved to tc_slot+440, and M26_N is 3 again. make test passes with
+  M7_ON 0 and 1.
+- **Action 7 (V, REA $C63C):** the arcade moves in the tick that ends it, so action 7 lasts as long as action 5.
+- **MAME against the port (V):** action 2 exact; the cycles, the walk back to 995, the shield and 22 of 22 shots match.
+  run6's 40 "blocked" rows are open (I).
+- **Not done:** the blobs in the ROM, and the drawing. m7check PASS; the product is unchanged.
+- **The main thread's note:** two steps in a row spent their budgets before the drawing. The next brief asks for the
+  drawing and only its own checks, with no m7check lanes.
+- **Spend:** about 3 W (67 calls, I).
+- **Next, F12c4:** $27 and $28 on the screen.
