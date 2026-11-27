@@ -9680,3 +9680,17 @@ Hard of 2026-11-14.
 - **Spend:** about 3.5 W (86 calls, I).
 - **Next, F12b4:** $26 in sprites; $25's fight to its death (hits, flash, touch, bar, voices, points, death, tune
   $39); the 89 dumps' verdicts.
+
+### F12b4: map 7's homing missiles in sprites, $25 killed; unfinished, not merged (2026-11-27, branch f12b4 23aed27)
+- **Built (V):**
+  - $26 drawn as sprites through the ITEM marker's hooks, gated on the boss point; sprlines PASS over 16 dumps;
+  - $25's hits and death: it died at tick 3601, with 13 death steps exact.
+- **Not done:**
+  - make test with M7_ON 1 fails ramlint: 8 new overlaps;
+  - the death script's end and tune $39;
+  - checkframe on the missiles;
+  - ed25sim with hits;
+  - the 89 dumps with no verdict.
+- The pace is 11.24 / 11.37 ticks/s, the ROM 252 banks. The product is unchanged.
+- **Spend:** about 3.5 W (80 calls, I).
+- **Next, F12b5:** ramlint first, then the fight to its end and its checks.
