@@ -9909,3 +9909,29 @@ Hard of 2026-11-14.
   (vf_dn CBD0h, VF_DL CBD1h-CBF0h), and so does the cage block CG2 (CBE4h). On the FS-A1GT, x_vf_hcopy appended
   rectangles there, and fighters 41-44 took them as states. They are off view. The model now names such tiles.
 - **Next, F12c14** (BRIEF_f12c14.md): new homes for the blocks, the list's appends bounded, and ramlint taught.
+
+### F12c14 (2026-11-27): map 7's RAM overlap fixed (merged dormant as 20e8b60)
+- **The new homes (V):**
+  - map 7's fighter pairs FF_MP7 moved to the BIOS's BUF, F580h-F5DBh. Only CHPUT, INITXT and RSLREG are called after
+    the start.
+  - CG2 (M7_ON 1, maps 6-7) moved to CB80h. The page-flip list stays at CBD0h, so maps 2-5 keep their bytes.
+  - The list's appends were already bounded: the last entry grows.
+- **ramlint (V):** it now knows the list's maps. --m7 gave 6 overlaps on the old layout and gives 0 now.
+- **The checks (V):** the FS-A1GT 526/526 with no warning, and pairs 41-44 written by FAR28 only; the HB-F1XDJ
+  796/796; the Expert 819/819. The product is byte for byte F12c13's.
+- **Open:**
+  - 73 climb dumps on the Expert are not exact, the same on both builds: older, in the view's top rows;
+  - map 6 under M7_ON 1 is not run, and CG2 moved there too. Both go before F12d.
+
+### LOOK2 (2026-11-27): the jet-pack trooper $08's look, previews (the user's request)
+- **The user's photo, from their machine:** "é inaceitável o desenho que está hoje. o rosto deformado", "é um bandido
+  que voa".
+  - The jet pack's black and grey metal shows as a brown block.
+  - The helmet, the goggles and the face are lost in dark patches.
+- **The options:**
+  - A, sprites recoloured;
+  - B, a layer more for the head and the pack;
+  - C, drawn by the VDP in the map's 16 colours. Its cost is measured on the Expert.
+- **The rule:** the previews use the in-game palettes of map 4 and map 5, and one is proven equal to a lab dump. The
+  user chooses, and the choice goes into test137.
+- Brief: build/archive/m2/look/BRIEF_look2.md.
