@@ -299,13 +299,13 @@ t7_hold:
         ld hl,t7_h
         dec (hl)
         ret nz
+        ld a,(t7_k)             ; FFFD's end (call 238, +474 VBLs): its talk_clear is left to the ending's black screen
+        or a                    ; at +476 (F12c17's first runs: the fill's wait held the V9938's hand-off back 8 VBLs)
+        ret nz
         ld de,T7_CY0*256+16     ; talk_clear: the lines' rows in the box
         ld bc,T7_CH*256+224
         call t7_fill
         call vdp_wait
-        ld a,(t7_k)
-        or a
-        ret nz
         ld hl,(t7_p)
 t7_head:                        ; HL -> a line's header: x, display line, sound
         ld a,(hl)
