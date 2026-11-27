@@ -88,7 +88,7 @@ OWN_NAME = [
 # "BEST PLAYERS": live only there), else "map N's" / "maps N-M" / "stage N's"; OWN_FILE overrides it.
 SCENES = (("the ending", "ending"), ("BEST PLAYERS", "best"), ("bonus round", "bonus"))
 OWN_FILE = {
-    "ed209.asm": (MAPS, "boss"), "ed25.asm": ((7,), "boss"), "far.asm": (MAPS, "play"),
+    "ed209.asm": (MAPS, "boss"), "ed25.asm": ((7,), "boss"), "ed25pic.asm": ((7,), "boss"), "far.asm": (MAPS, "play"),
     "boss4.asm": ((4,), "boss"), "boss5.asm": ((5,), "play"), "b5rob.inc": ((5,), "play"),
     "rbfight.inc": ((5,), "play"), "rbjob.inc": ((5,), "play"), "rbf23.inc": ((5,), "play"),
     "far23.asm": ((5,), "play"), "far27.asm": ((5,), "play"), "van.asm": ((2,), "van"),

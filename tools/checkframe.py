@@ -1214,6 +1214,43 @@ def main(argv: list[str]) -> int:
                 stage = stage.copy()
                 for r in range(pic.shape[0]):
                     paste(ring_line((479 - ay + r) & 255), b5x - 256 - ax, pp[r:r + 1], (pic > 0)[r:r + 1])
+    # (F12b2) map 7's $25 (msx/ed25pic.asm): its body and gun drawn by its job on two alternating pages; the record of
+    # the page the play field's register shows (tc_slot + 20, page 1's at + 26: x (word, 0 none), body 1-8, facing (1
+    # left), gun 1-3, flash); the cells from the blob ED7 itself (conv/ed25.bin, ed25_tab.inc's e25_tab, e25_off,
+    # e25_gun_at), the left facing each line mirrored as msx/ed25pic.asm e7_line loads it
+    e7b, e7t = Path(F["bike"]).parent / "ed25.bin", Path(F["bike"]).parent / "ed25_tab.inc"
+    if e7b.exists() and e7t.exists() and rdq3.exists() and "ED_PH" in lab and "tc_slot" in lab and ram_b("st_map") == 7:
+        rd3 = rdq3.read_bytes()
+        rb3 = lambda a: rd3[a - 0xD000]
+        if rb3(lab["ED_PH"]) >= 1 and rb3(lab["ED_PH"] + 21):
+            rec = lab["tc_slot"] + 20 + (6 if ((regs[26] if v9958 else regs[2]) >> 5) & 1 else 0)
+            e7x = rb3(rec) | rb3(rec + 1) << 8
+            if e7x:
+                sect, nums = None, {}
+                for ln in e7t.read_text().splitlines():
+                    t = ln.split(";")[0].strip()
+                    if t.endswith(":") or (":" in t and not t.startswith(("dw", "db"))):
+                        sect = t.split(":")[0].strip()
+                        nums[sect] = []
+                    elif t.startswith(("dw", "db")) and sect:
+                        nums[sect] += [int(v) for v in t[2:].split(",")]
+                tab = [nums["e25_tab"][i:i + 6] for i in range(0, len(nums["e25_tab"]), 6)]
+                offs, gat, blob = nums["e25_off"], nums["e25_gun_at"], e7b.read_bytes()
+                k, fc, g, fl = rb3(rec + 2), rb3(rec + 3), rb3(rec + 4), rb3(rec + 5)
+                stage = stage.copy()
+                def e7_put(c, px, py):
+                    _, _, w, h, _, _ = tab[c]
+                    dx, dy = tab[c + 15 if fc else c][4:6]
+                    raw = np.frombuffer(blob[offs[c]:offs[c] + w // 2 * h], dtype=np.uint8).reshape(h, w // 2)
+                    pic = np.stack([raw >> 4, raw & 15], axis=2).reshape(h, w).astype(int)
+                    if fc:
+                        pic = pic[:, ::-1]
+                    pp = np.where(pic > 0, 15, 0) if fl else pic
+                    for r in range(h):
+                        paste(ring_line((py + dy + r) & 255), px + dx - 256, pp[r:r + 1], (pic > 0)[r:r + 1])
+                e7_put(k - 1, e7x, 479)
+                gx, gy = gat[2 * (k - 1)], gat[2 * (k - 1) + 1]
+                e7_put(7 + g, e7x - gx if fc else e7x + gx, 479 + gy)
     # (M6c2c) map 6's two robots ($2A v2, $2C v2: msx/boss6.asm's pictures' job on the V9958's ring): each picture
     # drawn (tc_tile + 6 $2A's, + 12 $2C's: x word (FFFFh none), y word, body + 16 facing left, gun 0-3) composed from
     # the blobs B6A (strips) and B6C (cells) at their places (boss6_cells.inc's tables, msx/boss6.asm's c6_gun_at; the

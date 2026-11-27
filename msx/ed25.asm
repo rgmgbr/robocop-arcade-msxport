@@ -109,7 +109,10 @@ e5v_on:                         ; (the locks from T + 1: MAME's camera made one 
 e5v_27:
         ld a,(e5_on)
         cp 2
-        jp z,x_e25_tick         ; spawned: its tick and the missiles'
+        jr nz,e5v_n2
+        call x_e25_tick         ; spawned: its tick and the missiles', then its picture's (F12b2: msx/ed25pic.asm)
+        jp e7_tick
+e5v_n2:
         or a
         jr nz,e5v_sp
         ld hl,(cam_x)           ; $27's action 1: the camera past 256 (the arcade's 512)
@@ -123,9 +126,11 @@ e5v_27:
 e5v_sp:                         ; $27's action 2's first tick: spawn_25, energy 60 (class 2, Normal), its first tick
         ld a,2
         ld (e5_on),a
+        call e7_hold            ; (F12b2) its homes in page 2 held before its bytes are set (tc_slot's entries)
         ld a,60
         call x_e25_init
-        jp x_e25_tick
+        call x_e25_tick
+        jp e7_tick
 e5v_lk:
         ld a,0Fh                ; every lock
         ld hl,cam_blk
