@@ -9871,3 +9871,15 @@ Hard of 2026-11-14.
   - F12c11 (BRIEF_f12c11.md): the cause, the fix, and a control map;
   - then the V9958 block;
   - then the rescue's end and the hand-off to the ending, the cages, and F12d.
+
+### F12c11 (2026-11-27): the top floor's height was right (merged as 6abf496, docs only)
+- **The cause (V):** the MAME route m7boss.lua wrote the camera's y ($FF8F7E) alone, 12 times by 6 px, while the climb
+  stalled. The arcade's layers move only by the camera's per-frame delta (REA: FUN_4312, FUN_44D4, FUN_42F8), so
+  run4-run6's scenery shows 72 px too high against the sprites.
+- **The proof (V):** m7sync.lua (build/f12c11/mame) applies the moves to the layers too. Its frames match the port with
+  the usual 40-line cut: the port shows the arcade's lines 48-247, as on map 6's start (the control).
+- **What changed:** no ROM change. The dossier now says what run4-run6's pictures are worth: the sprites only.
+- **The user:** the main thread had told them it was our error. It sent the corrected picture,
+  build/msx/ROBOCOP_ARCADE_map9_rescue_scene_vs_arcade_corrected.png.
+- **Next, F12c12** (BRIEF_f12c12.md): the HB-F1XDJ's 8x16 grey block. Find its writer, fix it, and check with dense
+  dumps from the top floor's arrival to the rescue.
