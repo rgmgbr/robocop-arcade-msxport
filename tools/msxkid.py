@@ -11,7 +11,7 @@ obj_draw draws them ($27 in object palette 2, $28 in palette 5: tools/msxenemies
   colours 16), one facing stored.
 A frame that repeats another's pixels is counted once.
 
-usage: msxkid.py <set .zip> <maincpu.bin> <map 7's pal.bin> <its palx.bin> <maps 2-7 .pal> <out dir> [<MAME snap .png>...]
+usage: msxkid.py <set .zip> <maincpu.bin> <map 7's pal.bin> <its palx.bin> <maps 2-7 .pal> <out dir> [<MAME snap .png>...] [--rom]
 Writes <out>/kid27.png (each frame: the arcade's above the MSX's, x3; $28's with F12c1's face, then F12c2's; then
 MAME's frames, x2) and prints the costs. (F12c2) $28's face: his light skin as the peach (tools/m27.py TYPE_PEN_AS)."""
 from __future__ import annotations
@@ -28,7 +28,7 @@ import m27  # noqa: E402
 import msxtaker as mt  # noqa: E402
 from enemy_frames import frame_set  # noqa: E402
 from levelmap import palette  # noqa: E402
-from msxbike import shown_rgb  # noqa: E402
+from msxbike import shown_rgb, slabs_of  # noqa: E402
 from robocop_frames import sprite_cells  # noqa: E402
 
 DEATH27 = (5, 6, 7)              # $27's death set (I: his set has 7 records; 5-7 fall, 44, 28, 15 lines tall)
@@ -50,8 +50,92 @@ def frames(prog, cells, typ, opal):
             out.append((k + 1, img, ax, ay))
     return out
 
+LIVE27 = (1, 2, 3, 4)            # (F12c4) $27's live set: his walk's frames 1-3 and action 8's frame 4
+NPIC27 = 7                       # his pictures 1-7: frames 1-7
+
+
+def rom27(prog, cells, best, out: Path) -> None:
+    """(F12c4, --rom) $27's pictures for msx/bikevdp.asm's class $27, in msxtaker's layout (the $03 taker's machinery):
+    the blob KD27 (kid.bin: a set a bank, the live set LIVE27 and the death set DEATH27; a table per facing at 8000h and
+    8200h, the slabs' bytes from 8400h, packed in the taker's band of 48 lines), the left facing stored and the other
+    loaded mirrored (each stored picture mirrored is the arcade's other facing pixel for pixel: checked), kid_tab.inc
+    (kd_pics: per picture 1-7 and facing 2 x set + facing, width, height, anchor x and y) and kid.npz (each picture's
+    entries and anchors, for tools/checkframe.py)."""
+    recs = frame_set(prog, 0x27)
+    pics = {}
+    for k in LIVE27 + DEATH27:
+        v, left, top = mt.arcade(prog, cells, recs[k - 1], mt.STORED, 2)
+        vo, lo, to = mt.arcade(prog, cells, recs[k - 1], 1 - mt.STORED, 2)
+        assert top == to and (vo[:, ::-1] == v).all(), f"$27 frame {k}: the other facing is not the mirror"
+        # the tables' anchors are unsigned bytes: an anchor left of a picture (frame 6's stored, frame 4's mirrored)
+        # gets transparent columns on that side, an even number (the slabs go by bytes)
+        pl = (left + 1) // 2 * 2 if left > 0 else 0
+        v = mt.even(np.pad(v, ((0, 0), (pl, 0))))
+        left -= pl
+        w = v.shape[1]
+        ax_o = w - 2 - (-left)              # (the mirror about x + 0.5: obj_draw's flip)
+        if ax_o < 0:
+            v = np.pad(v, ((0, 0), (0, -ax_o + (-ax_o) % 2)))
+            w = v.shape[1]
+            ax_o = w - 2 - (-left)
+        pr = w - vo.shape[1] - pl           # (the columns right of the stored picture: the mirror's left ones)
+        assert -lo == ax_o - pr, f"$27 frame {k}: the mirrored anchor {-lo} against {ax_o}"
+        ent = np.where(v > 0, best[np.maximum(v, 0)], 0).astype(np.uint8)
+        pics[(k, mt.STORED)] = (ent, -left, -top)
+        pics[(k, 1 - mt.STORED)] = (ent[:, ::-1].copy(), ax_o, -top)
+    blob, set_of = bytearray(), {}
+    for s, members in enumerate((LIVE27, DEATH27)):
+        uniq = []
+        for k in members:
+            uniq += [(k, *sl) for sl in slabs_of(pics[(k, mt.STORED)][0])]
+            set_of[k] = s
+        place = mt.pack([(w, h) for _k, _r, h, _c, w in uniq])
+        data = bytearray()
+        for (k, r0, h, c0, w), (px, py) in zip(uniq, place):
+            rows = pics[(k, mt.STORED)][0][r0:r0 + h, c0:c0 + w]
+            data += bytes(((rows[:, 0::2] << 4) | rows[:, 1::2]).astype(np.uint8).ravel())
+        bank = bytearray(mt.BANK)
+        for fc in (0, 1):
+            ents = []
+            for (k, r0, h, c0, w), (px, py) in zip(uniq, place):
+                if fc != mt.STORED:          # (a slab in the mirrored picture)
+                    c0 = pics[(k, fc)][0].shape[1] - c0 - w
+                ents.append((px, py, w, h, r0, k, c0))
+            table = bytearray([s, mt.DATA & 255, mt.DATA >> 8, len(uniq) if fc != mt.STORED else 0, len(uniq),
+                               len(ents)])
+            for px, py, w, h, r0, k, c0 in ents:
+                assert 0 <= c0 and c0 + w <= 255 and r0 + h <= 255
+                table += bytes([px, py & 255, py >> 8, w, h, r0, k, c0])
+            at = 0 if fc == 0 else mt.TAB1
+            assert len(table) <= (mt.TAB1 if fc == 0 else mt.DATA - mt.TAB1), f"set {s}: a table of {len(table)} bytes"
+            bank[at:at + len(table)] = table
+        assert mt.DATA + len(data) <= mt.BANK, f"set {s}: {len(data)} bytes of slabs"
+        bank[mt.DATA:mt.DATA + len(data)] = data
+        blob += bank
+        print(f"KD27 set {s}: {len(uniq)} slabs, {len(data)} bytes, band lines used "
+              f"{max(py + h for (_k, _r, h, _c, _w), (_x, py) in zip(uniq, place))} of {mt.BAND_H}")
+    lines = ["; generated by tools/msxkid.py --rom: $27's VDP pictures (msx/bikevdp.asm's class $27, F12c4)",
+             "kd_pics:                ; per picture 1-7 and facing 0-1: 2 x set + facing, width, height, anchor x and y"]
+    npz, anchors = {}, []
+    for p in range(1, NPIC27 + 1):
+        for fc in (0, 1):
+            ent, ax, ay = pics[(p, fc)]
+            assert 0 <= ax <= 255 and 0 <= ay <= 255, f"$27 picture {p} facing {fc}: its anchor {ax}, {ay}"
+            lines.append(f"        db {2 * set_of[p] + fc}, {ent.shape[1]}, {ent.shape[0]}, {ax}, {ay}"
+                         f"   ; picture {p} facing {fc}")
+            npz[f"p{p}_{fc}"] = ent
+            npz[f"fl{p}_{fc}"] = ent > 0
+            anchors.append([p, fc, ax, ay])
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "kid.bin").write_bytes(bytes(blob))
+    (out / "kid_tab.inc").write_text("\n".join(lines) + "\n")
+    np.savez_compressed(out / "kid.npz", anchors=np.array(anchors), **npz)
+    print(f"{out / 'kid.bin'}: {len(blob)} bytes, the blob KD27; kid_tab.inc, kid.npz")
+
 
 def main(argv: list[str]) -> int:
+    rom = "--rom" in argv
+    argv = [a for a in argv if a != "--rom"]
     if len(argv) < 7:
         print(__doc__.strip().splitlines()[-2], file=sys.stderr)
         return 2
@@ -72,6 +156,8 @@ def main(argv: list[str]) -> int:
             d = (((la[v][None, :] - lt[list(ents)]) ** 2) * mt.LAB_W).sum(-1)
             best[v] = ents[int(d.argmin())]
     f27 = frames(prog, cells, 0x27, 2)
+    if rom:
+        rom27(prog, cells, best, out)
     live = death = 0
     pics = []
     for fr, img, ax, ay in f27:

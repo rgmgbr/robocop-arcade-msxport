@@ -85,6 +85,10 @@ m27bike: bike m27pal
 # taker.png (the arcade's and the MSX's pictures)
 m27taker: m27pal
 	$(VPYTHON) -I tools/msxtaker.py $(M27_IN)
+# (F12c4) Map 7's kidnapper $27 drawn by the VDP as the taker is (tools/msxkid.py --rom): the blob KD27, kid.bin,
+# kid_tab.inc (msx/bikevdp.asm's class $27 with M7_ON 1), kid.npz, kid27.png
+m27kid: m27pal
+	$(VPYTHON) -I tools/msxkid.py $(M27_IN) --rom
 # (F10f3) The dome robots' VDP pictures (tools/msxrobot.py): robot<N>.bin (the blob RB<N>), .inc, .npz, .png under map N's
 # colours. Maps 5-7 give the same bytes (the arcade's object palettes and the shared entries are the same); the ROM
 # takes RB5 with RBV=1 only (a lab build: no drawing job yet, F10f4)
@@ -147,7 +151,7 @@ m27cage:
 # and boss6.txt; from map 6's palette at the fight (boss6pal's dump when there, else stagepal6's: the same, V)
 m27boss6:
 	$(VPYTHON) -I tools/msxboss6.py "$(SET)" $(BUILD)/arcade/maincpu.bin $(BUILD)/mame $(M27)
-m27: m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27robot m27bomb m27w2 m27w3 m27drum m27van m27lift m27rifle m27boss4 m27press m27magnet m27slab m27clamp m27crane m27cage m27boss6
+m27: m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27robot m27bomb m27w2 m27w3 m27drum m27van m27lift m27rifle m27boss4 m27press m27magnet m27slab m27clamp m27crane m27cage m27boss6 $(if $(M7MAP),m27kid)
 # LK67's look previews of maps 5-7 and the ending: pictures and reports in LOOK67, nothing the ROM reads. The robots of
 # maps 5-7 at their scales and with other maps' sets reused (tools/msxrobots.py), maps 6-7's cage, laser $18, missile
 # $26, kidnapper $27 and president $28 (tools/msxprops67.py), the ending's picture, skyline strip and credits
@@ -358,7 +362,7 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx fron
 		--blobhi MUS=$(BUILD)/conv/music.bin $(if $(EN2MAPS),--blobhi EN2=$(EN2BLOB) --en2 $(EN2MAPS)) \
 		$(if $(M27MAPS),$(M27BLOBS)) --blobhi RTX=$(BUILD)/conv/rounds.bin --blobhi BON=$(BUILD)/conv/bonus/bonus_z.bin --blobhi END=$(BUILD)/conv/ending/ending_z.bin \
 		$(if $(M27MAPS),--blobhi BS5=$(M27)/boss5.bin) $(if $(M6MAP),--blobhi B6A=$(M27)/boss6a.bin --blobhi B6C=$(M27)/boss6c.bin) \
-		$(if $(M7MAP),--blobhi ED7=$(BUILD)/conv/ed25.bin --blobhi M26=$(BUILD)/conv/miss26.bin) \
+		$(if $(M7MAP),--blobhi ED7=$(BUILD)/conv/ed25.bin --blobhi M26=$(BUILD)/conv/miss26.bin --blobhi KD27=$(M27)/kid.bin) \
 		$(foreach m,$(MAPS),--map $(m)=$(if $(filter $(m),$(subst $(comma), ,$(M27MAPS))),$(M27),$(BUILD)/conv)/stage$(m))
 
 # The whole port's ROM budget (tools/rombudget.py, docs/ROM_BUDGET.md): every stage's tiles and every
