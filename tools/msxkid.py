@@ -37,6 +37,13 @@ BG = (24, 24, 40)
 SKIN27 = (((4, 5), (9,)),           # his skin's light tan c38e5a and highlight ddb07b: the peach (the $03 taker's rule,
           ((1, 2, 3), (2, 13)))     # tools/msxtaker.py OWN: the plain nearest took the golden 916d24 for the tan, a
                                     # face darker than the arcade's); its shadows: the golden 916d24 or the dark 482424
+# (F12c7) Option C, no scenery entry changed. The arcade palette is map 7's own capture (the Makefile passes
+# build/mame/stagepal7: palette 2 there is his tan face 1-5, olive suit 6-10, grey gun 11/13/15, black hair 12 and red
+# tie 14; stagepal2's palette 2 is greys, so before F12c7 he came out grey with a dark olive head). His face keeps the
+# peach 9 (SKIN27: the nearest light warm entry, the lamps' cream); his suit's body takes the dark olive 14, and its
+# shading the nearest grey.
+SUIT27 = (7, 8, 9)               # the suit's body: 383811, 474722, 5a5a38 (L 23-37, about 14's 30)
+SHADE27 = ((6, 10), (1, 5, 6, 7, 3))    # its shading, 222201 and 686847: the nearest of the greys
 
 
 def frames(prog, cells, typ, opal):
@@ -155,6 +162,12 @@ def main(argv: list[str]) -> int:
             v = 16 * 2 + pen
             d = (((la[v][None, :] - lt[list(ents)]) ** 2) * mt.LAB_W).sum(-1)
             best[v] = ents[int(d.argmin())]
+    for pen in SUIT27:
+        best[16 * 2 + pen] = 14
+    for pen in SHADE27[0]:
+        v = 16 * 2 + pen
+        d = (((la[v][None, :] - lt[list(SHADE27[1])]) ** 2) * mt.LAB_W).sum(-1)
+        best[v] = SHADE27[1][int(d.argmin())]
     f27 = frames(prog, cells, 0x27, 2)
     if rom:
         rom27(prog, cells, best, out)
