@@ -183,9 +183,9 @@ q7_et2:
         ld a,20
         ld (ex_job),a
         ret
-q7_et3:                         ; (F12c6) e7_set 2: the two pages ended, he gone: nothing more
+q7_et3:                         ; (F12c6) e7_set 2: the two pages ended, he gone: (F12c8) his object given back
         dec a
-        ret nz
+        jp nz,e7_free
         call e7_ldr
         call e7_want
         ld a,(e5_die)           ; (F12c6) gone, no job, the last flip shown and the page shown's record none: the
@@ -221,6 +221,37 @@ q7_eo1:
 q7_eo2:
         ld a,2
         ld (e7_set),a
+        ret
+
+; --- (F12c8) e7_set 2 and his missiles gone: $25 retired, e5_on 4 (msx/ed25.asm's tick skips him; msx/kid27.asm k7_lk
+; gives the locks back and k7_slot shows $27 from then). His object E5O is tc_slot's entries 0-123 (E5_END), which the
+; scroll reads as tile slots: past the lock every tile under 124 was copied from the slot his byte named (F12c8's trace,
+; k5 on the Expert: 211 of 256 copies, tc_tile FFFFh, 174 from page 2's row 0, his band's home: F12c5's windows where the
+; office wall is). The entries are made "none" (FFh) again before the camera moves, and page 2's rows 0-5 go back to
+; the cache (rows 8-13, the taker's home, stay held: msx/kid27.asm k7_slot).
+e7_free:
+        ld hl,M26
+        ld de,M26_LEN
+        ld b,M26_N
+q7_ef1:
+        ld a,(hl)
+        or a
+        ret nz
+        add hl,de
+        djnz q7_ef1
+        ld (mk_n),a             ; (A 0: the ITEM marker's rows no longer the missiles', msx/ed25.asm m26_wo)
+        ld a,4
+        ld (e5_on),a
+        ld hl,tc_slot
+        ld de,tc_slot+1
+        ld bc,E5_END-tc_slot-1
+        ld (hl),0FFh
+        ldir
+        ld hl,tc_ref
+        ld de,tc_ref+1
+        ld bc,95
+        ld (hl),0
+        ldir
         ret
 
 ; --- the loader: E7_CHUNK bytes a tick, the cells of the facing it shows
