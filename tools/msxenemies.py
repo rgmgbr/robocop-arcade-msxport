@@ -333,6 +333,12 @@ def type_distances(conv, base: dict, typ: int, opal: int, own: bool, maps27: boo
         assert la.shape[0] == tdpen.shape[0], (la.shape, tdpen.shape)
         tdpen = tdpen.copy()
         tdpen[np.ix_(np.hypot(la[:, 1], la[:, 2]) >= cp, np.hypot(lt[:, 1], lt[:, 2]) < ce)] *= k
+    grey = m27.GREY_GUARD.get(typ) if maps27 else None
+    if grey:                        # (LOOK2: a grey pen's distances to the coloured entries raised, tools/m27.py GREY_GUARD)
+        cp, ce, k = grey
+        la, lt = base["la"], base["lt"]
+        tdpen = tdpen.copy()
+        tdpen[np.ix_(np.hypot(la[:, 1], la[:, 2]) < cp, np.hypot(lt[:, 1], lt[:, 2]) >= ce)] *= k
     conv.dpen = np.sqrt(tdpen) if spec and spec.get("median") else tdpen
 
 
