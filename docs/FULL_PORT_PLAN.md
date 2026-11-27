@@ -9555,3 +9555,21 @@ Hard of 2026-11-14.
 - **Spend:** about 4 W (100 calls, I).
 - **Next, F12a3:** verify the verifier on map 7 first; m7check's mask and exits; lift 0's top; the walk on every floor
   and lift; the cap numbers if the budget allows.
+
+### F12a3: map 7's misses are the game's (a stray dome-robot block jumps into the BIOS); the walk done; not merged (2026-11-27, branch f12a2 f5b76b1)
+- **The verifier was right (V).** On map 7 a dome-robot block with type 0 is live: RB_ON[0] is 1 from tick 4.
+  - Type 0 runs through x_ty_ai into the BIOS's CHPUT, which writes `EF 27` at VRAM 1802h on. That is the climb's line
+    and band.
+  - A jump into the BIOS can crash a real machine. Who sets RB_ON there is not known: rb_init clears it on maps 5-7.
+- **Lift 0's top (V):** the driver's fault; the port matches the arcade's FUN_17D14 rule.
+- **The walk, with the cheat ROM (V):** floors 0-7 to both walls, lifts 0-6, the top floor's end; no early end;
+  sprlines PASS.
+- **Not done:** mask_m7's run with a negative control, the cheat chain's 4 exits, the cap numbers.
+- **The agent went 124 calls of a firm 90.** The last three agents ran 10-35 % over. The next brief makes its budget a
+  hard stop.
+- **Spend:** about 5 W (124 calls, I).
+- **Next, F12a4:**
+  - RB_ON's writer on map 7, and a guard in x_ty_ai against unknown types;
+  - the climb exact;
+  - m7check clean;
+  - the cap numbers.
