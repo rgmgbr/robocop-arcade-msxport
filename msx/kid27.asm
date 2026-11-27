@@ -12,7 +12,8 @@
 ;   his only window); then 5 again.
 ; - obj_28 (V run6): frames 5 and 6 by turns every 9 ticks; from $27's action 4 on, +$27 1 (he stops RoboCop's shots),
 ;   0 while $27 shows frame 4.
-KID:       equ tc_slot+440     ; (F12c3) past map 7's 412 tiles' entries (tools/ramlint.py, the regenerated conversion)
+K7SL:      equ tc_slot+K7SL_OFF ; (F12c4) $27's slot (msx/ram.inc; a name of map 7's only: tools/ramlint.py --m7)
+KID:       equ K7SL+K7SL_LEN   ; (F12c4) after $27's slot K7SL (msx/ram.inc), tc_slot+448; (F12c3) past map 7's 412 tiles' entries (tools/ramlint.py, the regenerated conversion)
                                ; and below the cages' statistics (msx/cagevdp.asm CG_ST, +492): no tile's entry, so the
                                ; cache never writes it. F12c2's home, E5_END (+104 to +123), was the entries of tiles
                                ; 104-123 from the boss point (k7_init) to $25's spawn (e7_hold): ramlint's 20 bytes
@@ -41,8 +42,8 @@ K7_Y:      equ 479             ; and y
 K8_PH:     equ 4               ; (V run6) $28's next frame 3 ticks after the boss point's tick (frame 1472: 1478's)
 
 k7_init:                        ; the boss point (msx/ed25.asm x_e25_vt's phase 0 to 1): $27 in action 1, $28 held
-        ld hl,KID
-        ld b,KID_END-KID
+        ld hl,K7SL              ; (F12c4) his slot K7SL too: off (msx/bikevdp.asm bk_tick reads it from now on)
+        ld b,KID_END-K7SL
         xor a
 k7i0:
         ld (hl),a
@@ -342,3 +343,41 @@ k7f1:
 k7f2:
         ld c,1
         jp eb_fire
+
+; --- (F12c4) $27's picture: the $03 taker's machinery (msx/bikevdp.asm, class VM_TY2, the blob KD27 of tools/msxkid.py
+; --rom) draws the slot K7SL, which bk_tick takes on map 7 from the boss point. The slot is on once $25 and its missiles
+; are gone (k7_lk's test, e5_on 3): until then page 2's rows 0-5 and 8-13 are $25's homes (msx/ed25pic.asm), which the
+; taker's home (rows 7-15) meets. Its fields: the mover's reads only (x, y, frame, facing; dead, speeds and air 0).
+k7_slot:
+        ld a,(e5_on)
+        cp 3
+        jr c,k7s_off
+        ld hl,M26
+        ld de,M26_LEN
+        ld b,M26_N
+k7s0:
+        ld a,(hl)
+        or a
+        jr nz,k7s_off
+        add hl,de
+        djnz k7s0
+        ld a,VM_TY2
+        ld (K7SL+en_type-en_on),a
+        ld hl,(k7_x)
+        ld (K7SL+SL_X),hl
+        ld hl,K7_Y
+        ld (K7SL+SL_Y),hl
+        ld a,(k7_f)
+        ld (K7SL+en_frame-en_on),a
+        ld a,(k7_face)
+        ld (K7SL+en_face-en_on),a
+        ld a,1
+        ld (K7SL),a
+        ret
+k7s_off:
+        xor a
+        ld (K7SL),a
+        ret
+        if KID-K7SL-K7SL_LEN
+        error "msx/kid27.asm: KID is not right after K7SL"
+        endif
