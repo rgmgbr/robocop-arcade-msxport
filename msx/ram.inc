@@ -462,8 +462,10 @@ LVD:       equ LF_RAM+98       ; C162h (F7b, msx/liftvdp.asm): the lift's pictur
                                ;   +13 the job's box: map x (word), line, width (0: none), lines, +18 the picture's row 0's
                                ;   line; +19 the picture's map x (word)
         if M7_ON                ; (F12a2) map 7's seventh lift takes slot 6 (lfi1 wrote its x and y over CG2's box and
-CG2:       equ 0CBE4h          ;   CG2's job over its flags: the cage of e_ch_m7, F12a): CG2 after the fighters' block,
-        else                    ;   CBE4h-CBF1h (msx/cagevdp.asm cgl4 zeroes its 14 bytes; the checks after FF_LOX)
+CG2:       equ 0CB80h          ;   CG2's job over its flags: the cage of e_ch_m7, F12a): (F12c14) CB80h-CB8Dh, after the
+        else                    ;   robots' DL_END (msx/rbjob.inc checks), before the flip list's vf_dn (the check after
+                               ;   VF_DL); msx/cagevdp.asm cgl4 zeroes its 14 bytes. F12a2's CBE4h lay under VF_DL's
+                               ;   entries 5-7, live on map 7 since $25's job (F12c13)
 CG2:       equ LF_RAM+84       ; C154h (M6a2, msx/cagevdp.asm): map 6's second cage block in lift slot 6 (map 6 has 6
         endif
                                ;   lifts; map 7's seventh needs another place: F12a2's CG2 above): LVD's +0-+4, +10-+12 at the same offsets
@@ -484,10 +486,16 @@ FF_MAX:    equ 13              ; fighters a map at most here (map 5: 10 turrets,
         endif
 FF_RAM:    equ MAPRAM+128      ; maps 5-6 (and the product): the row table's tail (64 rows at most: tools/mkrom.py)
         if M7_ON                ; (F12a5) map 7's 96 rows fill the row table to MAPRAM+191, over FF_MP's pairs: its pairs
-FF_MP7:    equ 0CB80h          ;   lie at FF_MP7 (CB80h-CBDBh: after the robots' DL_END, msx/rbjob.inc, before CG2; maps 6-7
-                               ;   have no pieces), on FF_MP's low byte; FF_BASE holds the map's (x_ff_init). F12a2's CB7Dh
-                               ;   for maps 5-7 lay on map 5's pieces (PCR's tail, PC_NV on) and its boss's VF_DL; no block
-                               ;   is free on maps 5, 6 and 7 at once (build/archive/m2/f12/f12a5.md)
+FF_MP7:    equ 0F580h          ;   lie at FF_MP7, on FF_MP's low byte; FF_BASE holds the map's (x_ff_init writes every
+                               ;   pair). (F12c14) F580h-F5DBh, in the BIOS's BUF (F55Eh-F65Fh, 258 bytes, BASIC's line
+                               ;   buffer: MSX2 Technical Handbook, Appendix 4): no BASIC runs once the cartridge has
+                               ;   started, and no BIOS routine the game calls uses it (CHPUT, INITXT, RSLREG), as KBUF's
+                               ;   BT_RAM and PC_FRM below; above restart's clear (C000h-F37Fh). F12a5's CB80h-CBDBh lay
+                               ;   under the page-flip sync's list (vf_dn CBD0h, VF_DL), live on map 7 since $25's job
+                               ;   (F12b2): FAR4's x_vf_hcopy wrote rectangles as fighters 41-44's states (F12c13). Map 7's
+                               ;   CB page has no 92 bytes beside the robots' DL, the list and DBM_S3 (build/archive/m2/f12/
+                               ;   f12c14.md); maps 6-7 have no pieces, so KBUF's PC_FRM was the other room (FF_MP's low
+                               ;   byte rules it out: msx/fighters.inc adds FF_MP&255)
         endif
 FF_MP:     equ FF_RAM          ; FF_MAX x 2 bytes, interleaved: each fighter's state in the map's words (msx/scroll.asm
 FF_SH:     equ FF_MP+1         ;   sdh_ff, msx/far23.asm x_ff_hook: its frame, 0 none), then the state its cells show
@@ -547,8 +555,8 @@ FF_QEND:   equ FF_Q+1          ;   then (M6_ON 1) DBM_S2's 12 bytes
         error "msx/ram.inc: the fixed fighters past the row table's tail or CG2 (M7_ON), FF_MP across a page, or CG2 on DBM_S3"
         endif
         if M7_ON
-        if ((FF_MP7-FF_MP)&255) | (FF_MP7+2*FF_MAX > CG2) | (FF_MP7 < 0CB7Dh)
-        error "msx/ram.inc: FF_MP7 off FF_MP's low byte, on CG2, or before the robots' DL_END (CB7Dh)"
+        if ((FF_MP7-FF_MP)&255) | ((FF_MP7+2*FF_MAX-1)/256-FF_MP7/256) | (FF_MP7 < 0F55Eh) | (FF_MP7+2*FF_MAX > 0F660h)
+        error "msx/ram.inc: FF_MP7 off FF_MP's low byte, across a page, or out of the BIOS's BUF (F55Eh-F65Fh)"
         endif
         endif
 MG_WANT:   equ LVD+12          ; (F7t1h, map 4) the magnets' want this tick (msx/magvdp.asm mv_want1 sets it, x_mv_tick
@@ -1037,6 +1045,11 @@ VF_DL:     equ vf_dn+1          ; VF_DN rectangles of the hidden page (page x, w
 VF_DN:     equ 8                ;   from the page shown before the van's flip (vf_hcopy, msx/van.asm vf3)
         if (H_BLK+SDO_DF+10 > MAPRAM+512) | (VF_DL+4*VF_DN > BITREV) | (H_BLK < LVD+22) | (SDO_ST < SL_LEN) | (PAL_RAM+SDR_RIX+96 > PAL_RAM)
         error "msx/ram.inc: the solids' state past C1FFh, or their tables past BITREV"
+        endif
+        if M7_ON                ; (F12c14) the list is live on maps 2-5 and 7 (each job's vf_job: tools/ramlint.py OWN_NAME)
+        if CG2+14 > vf_dn
+        error "msx/ram.inc: maps 6-7's cage block CG2 under the page-flip sync's list (vf_dn, VF_DL)"
+        endif
         endif
 ; (F13b) BEST PLAYERS, kept from power-on (msx/far15.asm): in the BIOS's KBUF (F41Fh-F55Ch, BASIC's crunch buffer; no
 ; BASIC runs once the cartridge has started, and no BIOS routine the game calls uses it), above restart's clear
