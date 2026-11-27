@@ -3,25 +3,21 @@
 ; $9A22, end7_wait $9B84, $9B9C with task_09's end7_rescue $C894 and obj_28's v28_walk $C780, $9B5C; REA). Out of FAR22
 ; for its room (msx/far22.asm's B800h): msx/kid27.asm's stubs call it through fx_far (FAR_AT+30, +33, +36).
 
-x_k7h:                         ; (F12c15) RoboCop's shots on his box (I: frame 4's body in tools/msxkid.py's picture,
-        ld a,(k7_face)          ; crouched out on the president's side: its centre 24 px out on his facing side and 26 up,
-        or a                    ; half 14 x 22; the arcade's box not read). Energy 1: a hit kills him; points 0 ($1F16)
+x_k7h:                         ; (F12c16) RoboCop's shots on his box: obj_step3 ($4A40; REA) against hit_boxes ($D334)
+        ld a,(cur_slot)         ; [$27 - 1] = $D2C6, by frame - 1: frame 4's list $D2F4 (REA read_bytes): two boxes
+        push af                 ; (dx, dy, half w, half h) (8, -24, 8, 24), the body, and (24, -44, 24, 4), the arm and
+        ld a,7                  ; gun held out; dx mirrored when he faces left (box_hit $7DC2: the x register's bit 31; I:
+        ld (cur_slot),a         ; the arm points at RoboCop). (msx/ed25.asm e5_hshot's slot 7: weapon 2's once-through
+        ld bc,8                 ; mark, $25's slot, gone by now.) Energy 1: a hit kills him; points 0 ($1F16)
         ld de,-24
-        jr nz,xk7h0
-        ld de,24
-xk7h0:
-        ld hl,(k7_x)
-        add hl,de
-        ld (bx_b),hl
-        ld hl,K7_Y-26
-        ld (bx_b+2),hl
-        ld hl,22*256+14
-        ld (bx_b+4),hl
-        ld a,(cur_slot)         ; (msx/ed25.asm e5_hshot's: weapon 2's once-through mark, slot 7: $25's, gone by now)
-        push af
-        ld a,7
-        ld (cur_slot),a
-        call shot_hit
+        ld hl,24*256+8
+        call xk7_box
+        jr nz,xk7h1
+        ld bc,24
+        ld de,-44
+        ld hl,4*256+24
+        call xk7_box
+xk7h1:
         pop bc
         push af
         ld a,b
@@ -37,6 +33,27 @@ xk7h0:
         ld a,23
         ld (k7_n),a
         ret
+
+xk7_box:                       ; (F12c16) BC = dx out on his facing side, DE = dy, HL = half h x 256 + half w: shot_hit
+        ld (bx_b+4),hl          ; on the box (bx_b: x, y, half w, half h; NZ a hit)
+        ld hl,K7_Y
+        add hl,de
+        ld (bx_b+2),hl
+        ld a,(k7_face)
+        or a
+        jr z,xkb1
+        ld a,c
+        cpl
+        ld c,a
+        ld a,b
+        cpl
+        ld b,a
+        inc bc
+xkb1:
+        ld hl,(k7_x)
+        add hl,bc
+        ld (bx_b),hl
+        jp shot_hit
 
 x_k7d:                          ; (F12c15) dying (his death frames 8 and 9, unseen); at the 24th tick he is gone: t02_map7's
         ld hl,k7_n              ; sub-state 6 ($98FC-$991A): $28 +$27 0, frame 1, facing 1; the clock stops ($FF8FB9 bit
@@ -108,16 +125,13 @@ xk7e4:
         ld (ar_joy),a
         ret
 xk7r1:
-        pop af
-        ld a,088h
-        ld de,0180h             ; v28_walk ($C780): toward him at 1.5 a tick, facing 1 when walking left
+        pop af                  ; (F12c16) v28_walk ($C780): toward him at 1.5 a tick, +$14 = rx < x (facing 1: walking
+        ld de,-0180h            ; left); F12c15 had the signs the other way round (he walked away). RoboCop stands: the
+        ld b,1                  ; arcade's run6 keeps him at x 835 from state 1 to 6 (V log.txt 4434-4720: end7_rescue's
+        jr c,xk7r2              ; $FF8DD0 drive leaves his holster state still), so ar_joy stays 80h (no input)
+        ld de,0180h
         ld b,0
-        jr c,xk7r2
-        ld a,084h
-        ld de,-0180h
-        ld b,1
 xk7r2:
-        ld (ar_joy),a
         ld a,b
         ld (k8_fc),a
         ld hl,k8_xf             ; (msx/kid27.asm k7_mv's 8.8 move: his x += DE)
@@ -154,8 +168,48 @@ xk7r3:
         ld (hl),1
         ret
 xk7e5:
-        ld a,6                  ; 5 ($9B5C: $FFBD8E 1) at the next tick; 6 (end4_talk $9B6C: the president's dialogue till
-        ld (k7_end),a           ; $FFBD8E 2), 7 (5196: $C0) and the ending (tune $33 at 5273) are not built yet: held here
+        cp 6
+        jr nc,xk7e6
+        ld a,6                  ; 5 ($9B5C end7_talkgo: $FFBD8E 1) -> 6 at the next tick (V MAME run6: 6 at 4720)
+        ld (k7_end),a
+        call xk7_vt
+        ld (k7_v6),hl
+        xor a
+        ld (k7_s4b),a
+        ret
+xk7e6:                          ; (F12c16) 6 (end4_talk $9B6C: end_talk till $FFBD8E 2). talk7's box and lines ($1BCDA, a
+        cp 7                    ; word a logic tick: 2 VBLs) are not drawn yet; their time is kept from the state's first
+        ret z                   ; tick: line 3's sound $4B at +146 VBLs, $C0 and state 7 at +476 (V run6 4720, 4866, 5195,
+        call xk7_vt             ; 5196; 146 = 2 x (1 + 21 + 19 + 32): the box, lines 1-2, FFFE's 32-tick hold)
+        ld de,(k7_v6)
+        or a
+        sbc hl,de
+        push hl
+        ld de,146
+        or a
+        sbc hl,de
+        pop hl
+        ret c
+        ld a,(k7_s4b)
+        or a
+        jr nz,xk7e6a
+        inc a
+        ld (k7_s4b),a
+        push hl
+        ld a,04Bh
+        call sfx
+        pop hl
+xk7e6a:
+        ld de,476
+        or a
+        sbc hl,de
+        ret c
+        ld a,7                  ; 7 (end_last $9AC6): $C0, the music and the effects silent (the MSX's MQ_STOP, as at a
+        ld (k7_end),a           ; map's end), and the ending at once: msx/far2.asm x_flow_go sends map 7 straight to fg_next
+        ld a,MQ_STOP            ; (round 10: no jingle, shutter, text nor points; V run6: only $C0 and tune $33 from 5195
+        ld (mus_q),a            ; to 5273, the ending's 78 fading steps; stage_award_codes $3BF0: 00 for map 7)
+        ld a,FL_CLEAR
+        ld (flow),a
         ret
 
 xk7_vt:                          ; HL = clr_vt: the VBLs since its start, counted on (as msx/far2.asm x_ed_clr does)
