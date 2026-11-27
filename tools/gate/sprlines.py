@@ -19,7 +19,8 @@ table count over 8 alone is no fault (F8d: F8b7's x_w3_t568, a tier-2 bullet's e
 enemy's first rows). The ITEM marker (the solids' list's two rows, the table's last) is an effect: on a line past 8
 the VDP leaves it out by design (docs/CHARACTERS_FIRST.md; checkframe's marker_cut, b4g, expects it), so its lines
 are counted apart (F10d5: map 5's arena, x 169 under the boss's fight: F10d4's "RoboCop's layers lost" in 8 dumps
-were the marker's bracket). Map 3's crane chain (its links in the marker's MK_SLOT + 1) likewise.
+were the marker's bracket). Map 3's crane chain (its links in the marker's MK_SLOT + 1) likewise, and map 7's
+missiles and their launch flash (F12c1: mk_n rows from mk_place, msx/ed25.asm x_e7_wo, whatever their patterns).
 
 Prints a line for each dump over 8 in any count (every dump with --all): the counts, the worst line's entries by
 owner, the bullets on the plane (eb_tab's +13 flags: bit 1 tier 3, bit 2 tier 2). Ends with
@@ -97,6 +98,13 @@ def check(pre: str, lab) -> dict:
             return "mark"
         return "pj"
 
+    m26 = range(0)                              # (F12c1) map 7's missiles $26 and their launch flash (msx/ed25.asm
+    try:                                        # x_e7_wo): mk_n rows from mk_place, the ITEM marker's, the table's
+        if rb(lab("st_map")) == 7 and rb(lab("st_bbank")) == lab("FAR22_BANK"):    # last: as the chain, they give
+            m26 = range(rb(lab("mk_place")), rb(lab("mk_place")) + rb(lab("mk_n")))  # way on a line past 8 by design
+    except (GateError, IndexError, KeyError):   # (his and the enemies' layers kept); their patterns (the bullets'
+        pass                                    # slots, the flash's in ENE_SLOT1) do not make them characters
+
     chain = False                               # (F8c5) map 3's crane chain (msx/crane.asm x_ch): the table's last
     try:                                        # rows, pattern MK_SLOT + 1, the lowest tier: it gives way on a
         chain = rb(lab("st_map")) == 3 and rb(lab("ED_PH")) >= 2    # line past 8, link by link (counted apart)
@@ -111,14 +119,14 @@ def check(pre: str, lab) -> dict:
                 break
             e.append((y, x, p))
         ents_of[sat] = e
-    lost, ch_lost, mk_lost = [], [], []
+    lost, ch_lost, mk_lost, m26_lost = [], [], [], []
     table = chars = 0
     line, who = 0, ""
     for j in range(shown):
         sat = sats[j]
         ents = ents_of[sat]
         on = [i for i, (y, x, p) in enumerate(ents) if ((j - 1 + r[23] - y) & 255) < h]
-        own = [owner(ents[i][2]) for i in on]
+        own = ["m26" if i in m26 else owner(ents[i][2]) for i in on]
         last = max((k for k, o in enumerate(own) if o in ("robo", "en")), default=-1)
         chars = max(chars, last + 1)            # the entries up to the line's last character row: the
         if len(on) > table:                     # explosions' and tier 1's in front of them, theirs
@@ -129,7 +137,9 @@ def check(pre: str, lab) -> dict:
             p = ents[i][2] & (0xFC if big else 0xFF)
             bits = v[pg + p * 8 + k] | (v[pg + p * 8 + 16 + k] if big else 0)
             if bits and v[sat - 512 + 16 * i + k] & 15:
-                if o == "mark" and chain and ents[i][2] & 0xFC == 4 * (mk + 1):
+                if o == "m26":
+                    m26_lost.append((j, i))
+                elif o == "mark" and chain and ents[i][2] & 0xFC == 4 * (mk + 1):
                     ch_lost.append((j, i))
                 elif o == "mark":               # (F10d5) the ITEM marker: an effect, the solids' list's
                     mk_lost.append((j, i))      # last rows: it gives way on a line past 8 (docs/CHARACTERS_
@@ -141,7 +151,7 @@ def check(pre: str, lab) -> dict:
         if rb(a + 13) & 1:
             eb.append("eb%d y%d +13=%02x" % (b, rb(a + 14), rb(a + 13)))
     return {
-        "table": table, "chars": chars, "lost": lost, "ch_lost": len(ch_lost), "mk_lost": len(mk_lost),
+        "table": table, "chars": chars, "lost": lost, "ch_lost": len(ch_lost), "mk_lost": len(mk_lost), "m26_lost": len(m26_lost),
         "line": line, "r23": r[23], "n": len(ents_of[sats[0]]), "split": split, "robo": nr, "en": ne,
         "slot1": s1, "eb": eb, "who": who,
     }
@@ -164,6 +174,7 @@ def main() -> int:
         tot = [0, 0, 0]
         tot_ch = [0, 0]
         tot_mk = [0, 0]
+        tot_m26 = [0, 0]
         worst = (0, "")
         for pre in pres:
             c = check(pre, lab)
@@ -177,6 +188,8 @@ def main() -> int:
             tot_ch[1] += bool(c["ch_lost"])
             tot_mk[0] += c["mk_lost"]
             tot_mk[1] += bool(c["mk_lost"])
+            tot_m26[0] += c["m26_lost"]
+            tot_m26[1] += bool(c["m26_lost"])
             if c["table"] > 8 or c["chars"] > 8 or c["lost"] or a.all:
                 print("%s: table %d, chars %d, visible losses %d %s; display line %d (R#23 %d): %s (%d entries in "
                       "table A, split at %s, the marker's lines left out %d: robo %d, enemies %d, slot 1 %d; %s)" % (
@@ -189,7 +202,8 @@ def main() -> int:
     print("%s sprites: %d dumps; chars over 8 in %d, visible losses in %d; table over 8 in %d, at most %d a line (%s)"
           % ("PASS" if tot[1] == 0 and tot[2] == 0 else "FAIL", len(pres), tot[1], tot[2], tot[0], worst[0], worst[1])
           + ("; the chain gave way on %d link lines in %d dumps" % (tot_ch[0], tot_ch[1]) if tot_ch[1] else "")
-          + ("; the ITEM marker gave way on %d lines in %d dumps" % (tot_mk[0], tot_mk[1]) if tot_mk[1] else ""))
+          + ("; the ITEM marker gave way on %d lines in %d dumps" % (tot_mk[0], tot_mk[1]) if tot_mk[1] else "")
+          + ("; map 7's missiles gave way on %d lines in %d dumps" % (tot_m26[0], tot_m26[1]) if tot_m26[1] else ""))
     return 0 if tot[1] == 0 and tot[2] == 0 else 1
 
 

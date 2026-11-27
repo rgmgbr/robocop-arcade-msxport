@@ -1827,7 +1827,10 @@ def main(argv: list[str]) -> int:
             def bits(b):
                 m = np.unpackbits(np.frombuffer(b, np.uint8)).reshape(2, 16, 8)
                 return np.concatenate([m[0], m[1]], axis=1).astype(bool)
-            for j, (sx0, by, pic, mir) in enumerate(rows):
+            # (F12c1) the VDP shows the lower-numbered sprite in front: the pairs are painted last to first, so that
+            # where a missile overlaps its own launch flash (its first tick) its pixels win, as the VDP shows them
+            # (F12b5's 3 dumps that differed, d1521, d1566 and d1689, painted the flash over the missile)
+            for j, (sx0, by, pic, mir) in reversed(list(enumerate(rows))):
                 o = pic * 96
                 a, b = bits(blob[o:o + 32]), bits(blob[o + 32:o + 64])
                 if mir:
