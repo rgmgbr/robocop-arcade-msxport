@@ -59,6 +59,7 @@ SIZE = {
     "DBM_S0": "DBM_LEN", "DBM_S1": "DBM_LEN", "DBM_S2": "DBM_LEN", "DBM_S3": "DBM_LEN",
     "DBM_SP": "DBM_N", "DBM_SY": "DBM_N", "PMJ": "PRS-PMJ", "H_BLK": "SDO_DF+10", "LVD": "5",
     "PAL_RAM": "96",                                # (M6b3) maps 2-7's palette under the grades (C900h-C95Fh)
+    "FF_MP7": "2*FF_MAX",                           # (F12c14) map 7's pairs (msx/ram.inc)
     "ch_pic": "1", "VQ_SET": "1",                   # (FIX25) a flag and a state (msx/crane.asm, msx/van.asm), not up to
 }                                                   #   the next name
 
@@ -66,13 +67,18 @@ SIZE = {
 # scene, from its set-up on), "boss" (a boss set: map 3's crane, map 4's boss and its arrest), "clear" (the stage's
 # clear, after the play). Patterns match whole names; files give their equates' default.
 OWN_NAME = [
-    (r"VN_.*|vf_.*|VF_.*", (2,), "van"),
+    (r"VN_.*", (2,), "van"),
+    (r"vf_.*|VF_.*", (2, 3, 4, 5, 7), "play"),     # (F12c14) the page-flip sync's job and list (vf_job, vf_dn, VF_DL):
+                                                   #   every map whose job sets vf_job (map 2's van, map 3's crane, map 4's
+                                                   #   boss, map 5's boss and robots, map 7's $25), as FAR4's x_vf_hcopy
+                                                   #   appends to VF_DL while it is set (F12c13: map 7's FF_MP7 under it)
     (r"AR_.*", (4,), "boss"),
     (r"ST3.*|CL_.*", (3, 4), "play"),
     (r"DBM_.*", (5, 6), "play"),                   # (M6b3) the bombs' slots: map 5's, kept free on map 6 for M6b2
     (r"BU_.*|BF_.*", (5,), "play"),
     (r"LVD", (2, 3, 4, 5, 6, 7), "play"),          # LVD + 0-4: the VDP objects' shared box (msx/drum6.asm reads it)
     (r"LF_RAM|lf_.*", (4, 6, 7), "play"),          # the lifts: map 4's one, map 6's 6, map 7's 7 (msx/ram.inc LVD)
+    (r"FF_MP7", (7,), "play"),                     # (F12c14) map 7's pairs only (x_ff_init: FF_BASE on map 7)
     (r"FF_.*", (5, 6), "play"),                    # the fighters (maps 5-6's turrets, spikes and lasers: msx/far23.asm;
                                                    #   M6b3: map 6 by the stream, msx/ram.inc FF_ST). (THUG5b) Map 7 has no
                                                    #   fixed fighters yet (no stage7.solids), and its row table takes 96
@@ -684,6 +690,8 @@ def main(argv=None) -> int:
         DEFS["M6_ON"] = 1
     if a.m7:
         DEFS["M7_ON"] = 1
+        # (F12c14) maps 6-7's cage block CG2 (msx/cagevdp.asm): its box, +0-+4, has no name (CG_Y.. CG_OFF name +5-+13)
+        EXTRA.append(("cg2_box", "CG2", "CG2+5", (6, 7)))
     bad, found, notes = 0, set(), {}
     for rbv in a.rbv or (0, 1):
         lt = Lint(Path(a.msx), rbv, Path(a.build), known=Path(a.known))
