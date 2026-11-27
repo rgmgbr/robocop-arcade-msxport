@@ -727,7 +727,7 @@ def main(argv: list[str]) -> int:
             df_busy.append((rc[lv] | rc[lv + 1] << 8, ring_line(rc[lv + 2]), rc[lv + 3], rc[lv + 4]))
     rbz = Path(F["gren"]).parent / "robot5.npz"
     bul = []
-    if rbz.exists() and rcq.exists() and "st_map" in lab and ram_b("st_map") in (5, 6) and {"RB_BLK", "RB_ON", "RB_TK"} <= set(labf) \
+    if rbz.exists() and rcq.exists() and "st_map" in lab and ram_b("st_map") in (5, 6, 7) and {"RB_BLK", "RB_ON", "RB_TK"} <= set(labf) \
             and ("RB_DRAW" in labf or os.environ.get("CHECKFRAME_ROBOTS")):
         # (F10f3) map 5's dome robots (msx/far23.asm, RBV=1): each live block (RB_BLK + 40 k in the dump's .ramc) shows
         # tools/msxrobot.py's picture of its pose (en_frame - 1) at its x and y, then its flame (en_f1e 9-12) over it,
@@ -739,7 +739,9 @@ def main(argv: list[str]) -> int:
         # at RG6 (LVD is its cages' block)
         rcdw = Path(prefix + ".ramcd")
         rcw = rcdw.read_bytes()[0x100:] if rcdw.exists() else rcq.read_bytes()
-        rg6 = ram_b("st_map") == 6 and "RG6" in {**lab, **labf}
+        # (F12c20) map 7 too: its climb's dome robots $1C run map 6's code (msx/far6.asm ty_m7, st_map >= 6), their region
+        # at RG6 (LVD is its cages' block); left out, the model missed them (42 of the climb's 221 dumps on the Expert)
+        rg6 = ram_b("st_map") in (6, 7) and "RG6" in {**lab, **labf}
         rbl = msxrobot.blocks(rcw, {**lab, **labf})
         r8q, rlab = Path(prefix + ".ram8"), {**lab, **labf}
         if not ("RJ_OFF" in labf and rcw[labf["RJ_OFF"] - 0xC100]) and {"SB_D", "RB_N", "DL_PH", "LVD"} <= set(rlab) \
