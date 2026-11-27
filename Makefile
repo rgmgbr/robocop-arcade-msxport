@@ -16,7 +16,7 @@ MAXSECONDS ?= 120
 IMG := $(BUILD)/arcade
 
 .PHONY: ending look67 look67robots look67props look67ending look67scenery set verify info snap map load scene profile frame stagepal bonus msxbonus mapinfo proto play playerlog audio sound music sfx order stages benchrects framesim who level msxlevel sprites enemies field bike mark rom lab lab6 dasm images seeds test clean film mame walk walk2
-.PHONY: ed25 boss5 missile26 m27magnet m27 m27pal m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27robot m27bomb m27w2 m27w3 m27drum m27van m27level m27rifle m27bpj
+.PHONY: ed25 boss5 missile26 m27magnet m27 m27pal m27sprites m27enemies m27enemies7 m27field m27boom m27gren m27bike m27taker m27robot m27bomb m27w2 m27w3 m27drum m27van m27level m27rifle m27bpj
 
 # A stage's joined play field for the MSX (tools/msxlevel.py; build/conv/stage<N>.til/.map/.pal/.png):
 # SCREEN 5 tiles, map and the joint palette (RoboCop at 1-7), in robocop2's formats.
@@ -68,6 +68,18 @@ m27sprites: sprites m27pal
 # The enemies: enemies2.bin, .inc, .npz, .png
 m27enemies: enemies m27pal
 	$(VPYTHON) -I tools/msxenemies.py $(M27_IN) --m27 --en2 --base $(BUILD)/conv $(M27_TYPES)
+# (F12c9) With M7_ON 1: EN2 with map 7's president $28 after the shared types (option A, F12c2's face), converted under
+# map 7's own arcade palette (stagepal7: its object palette 5 is not stage 2's): $(M27)/m7/enemies2.*, then the ROM's EN2.
+# Only his held frames 5 and 6 (msx/kid27.asm) have pictures of their own; frames 1-4 and 7-9 alias frame 5 (--frames:
+# all nine cost a bank more, and the far banks then reached bank 258); a step that shows them drops --frames. Its last
+# bank's zero tail is cut at a 2 KiB boundary (tools/mkrom.py tail_slots gives it to the tile strips: a strip bank less),
+# and the ROM step places it after the other high blobs (mkrom.py --en2last): the 254 banks of 256 stay 254
+m27enemies7: enemies m27pal
+	$(VPYTHON) -I tools/msxenemies.py "$(SET)" $(IMG)/maincpu.bin $(M27_DUMP)/frame_pal.bin $(M27_DUMP)/frame_palx.bin \
+		$(M27)/pal2.pal $(M27)/m7 --m27 --en2 --base $(BUILD)/conv \
+		--arc 28=$(BUILD)/mame/stagepal7/frame_pal.bin,$(BUILD)/mame/stagepal7/frame_palx.bin --frames 28=5,6 $(M27_TYPES) 28
+	$(PYTHON) -I -c "import sys; p = sys.argv[1]; b = open(p, 'rb').read(); open(p, 'wb').write(b[:-(-len(b.rstrip(bytes(1))) // 2048) * 2048])" \
+		$(M27)/m7/enemies2.bin
 # The gunman up high's atlas in the object palettes 10 (field.bin, .npz, .png) and 8 (field8.bin, .npz, .png)
 m27field: field m27pal
 	$(VPYTHON) -I tools/msxfield.py $(M27_IN) --m27 --opal 10 --base $(BUILD)/conv
@@ -155,7 +167,7 @@ m27cage:
 # and boss6.txt; from map 6's palette at the fight (boss6pal's dump when there, else stagepal6's: the same, V)
 m27boss6:
 	$(VPYTHON) -I tools/msxboss6.py "$(SET)" $(BUILD)/arcade/maincpu.bin $(BUILD)/mame $(M27)
-m27: m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27robot m27bomb m27w2 m27w3 m27drum m27van m27lift m27rifle m27boss4 m27press m27magnet m27slab m27clamp m27crane m27cage m27boss6 $(if $(M7MAP),m27kid)
+m27: m27sprites m27enemies m27field m27boom m27gren m27bike m27taker m27robot m27bomb m27w2 m27w3 m27drum m27van m27lift m27rifle m27boss4 m27press m27magnet m27slab m27clamp m27crane m27cage m27boss6 $(if $(M7MAP),m27kid m27enemies7)
 # LK67's look previews of maps 5-7 and the ending: pictures and reports in LOOK67, nothing the ROM reads. The robots of
 # maps 5-7 at their scales and with other maps' sets reused (tools/msxrobots.py), maps 6-7's cage, laser $18, missile
 # $26, kidnapper $27 and president $28 (tools/msxprops67.py), the ending's picture, skyline strip and credits
@@ -302,7 +314,7 @@ M27MAPS ?= 2,4,3,5$(if $(M6MAP),$(comma)6)$(if $(M7MAP),$(comma)7)
 # The maps whose enemies' pictures come from the blob EN2 (tools/mkrom.py --en2: st_tab's st_ebank;
 # F5a a5), and the blob (tools/msxenemies.py --en2): the maps that show maps 2-7's set
 EN2MAPS ?= $(M27MAPS)
-EN2BLOB ?= $(BUILD)/conv/m27/enemies2.bin
+EN2BLOB ?= $(BUILD)/conv/m27/$(if $(M7MAP),m7/)enemies2.bin
 comma := ,
 # (R12, docs/ROM_ROOM_PLAN.md A1) the blobs' order is their banks' (tools/mkrom.py: a blob never takes a bank whose
 # low 6 bits are 3Fh, so one that would straddle bank 191 or 255 starts past it and leaves a hole): blobs of 5
@@ -363,7 +375,7 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx fron
 		--blobhi TITLE=$(BUILD)/conv/title.bin --blobhi STORY=$(BUILD)/conv/story_z.bin \
 		--blobhi BPP=$(BUILD)/conv/bpp_z.bin --blobhi BPD=$(BUILD)/conv/bp_data.bin \
 		--blobhi FILM1=$(BUILD)/conv/film1.bin --blobhi FILM2=$(BUILD)/conv/film2.bin \
-		--blobhi MUS=$(BUILD)/conv/music.bin $(if $(EN2MAPS),--blobhi EN2=$(EN2BLOB) --en2 $(EN2MAPS)) \
+		--blobhi MUS=$(BUILD)/conv/music.bin $(if $(EN2MAPS),--blobhi EN2=$(EN2BLOB) --en2 $(EN2MAPS)) $(if $(M7MAP),--en2last) \
 		$(if $(M27MAPS),$(M27BLOBS)) --blobhi RTX=$(BUILD)/conv/rounds.bin --blobhi BON=$(BUILD)/conv/bonus/bonus_z.bin --blobhi END=$(BUILD)/conv/ending/ending_z.bin \
 		$(if $(M27MAPS),--blobhi BS5=$(M27)/boss5.bin) $(if $(M6MAP),--blobhi B6A=$(M27)/boss6a.bin --blobhi B6C=$(M27)/boss6c.bin) \
 		$(if $(M7MAP),--blobhi ED7=$(BUILD)/conv/ed25.bin --blobhi M26=$(BUILD)/conv/miss26.bin --blobhi KD27=$(M27)/kid.bin) \
