@@ -948,7 +948,7 @@ def main(argv: list[str]) -> int:
              "; --far: msx/far6.asm), the boss bank, EN2's first bank (0: ENE)); 0s: a map not converted yet"]
     xbank = "FAR6_BANK" if len(fars) >= 6 else "0"
     far_names = {far_name(f, n) for n, f in enumerate(fars)}
-    boss_bank = {2: "FAR8", 4: "FAR11", 3: "FAR25", 5: "FAR26", 6: "FAR20"}  # each map's boss bank (F8c: map 3's crane, FAR25; F10d2: map 5's, FAR26; M6c: map 6's robots, FAR20)
+    boss_bank = {2: "FAR8", 4: "FAR11", 3: "FAR25", 5: "FAR26", 6: "FAR20", 7: "FAR22"}  # each map's boss bank (F8c: map 3's crane, FAR25; F10d2: map 5's, FAR26; M6c: map 6's robots, FAR20; F12b1: map 7's $25, FAR22)
     boss_real = {far_name(f, n) for n, f in enumerate(fars) if f}    # (a reserved bank, "-", holds no boss)
     for num in range(2, 8):
         if num in st_rows:
