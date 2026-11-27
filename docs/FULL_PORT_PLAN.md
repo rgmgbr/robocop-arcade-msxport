@@ -9710,3 +9710,18 @@ Hard of 2026-11-14.
   - the launch flash and sprlines' losses;
   - $27's and $28's pictures, with a preview for the user, and their ROM cost (4 banks left);
   - their logic, with $27 spawning $25.
+
+### F12c1: the launch flash and sprlines were the verifier's; $27's and $28's pictures converted (2026-11-27, merge 80e27fd)
+- **The launch flash (V):** checkframe painted the missiles' sprite pairs first to last, but the VDP shows the lower
+  sprite in front. With that fixed, 845 of 845 dumps are exact.
+- **sprlines (V):** the missiles sit in the ITEM marker's rows, which give way by design. They are now counted apart:
+  PASS.
+- **The pictures (V):** in map 7's own palettes. $27 is VDP-drawn, 7,077 B (1-2 banks). $28 is hardware sprites,
+  3,264 B (0.4 bank).
+  - The preview went to the user: build/msx/ROBOCOP_ARCADE_map9_kidnapper_president_preview.png.
+  - The main thread's look: $27 is close. $28's face reads darker and browner than the arcade's peach, and his suit
+    loses its highlights. The rule no-grotesque-colour-swaps applies, so F12c2 lightens the face.
+- Not done: $27's and $28's logic and drawing. Tools only; the product unchanged.
+- **Spend:** about 3.5 W (76 calls, I).
+- **Next, F12c2:** $28's face, then $27 and $28 in the game. Then F12c3 (the rescue and the hand-off to the ending),
+  the cages' redesign, and F12d.
