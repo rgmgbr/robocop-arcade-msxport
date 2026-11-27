@@ -213,10 +213,19 @@ for one meter reading a day to recalibrate.
        the flip (latent since before test134); the slabs' job now runs before the flip. The gate's speed, holds and
        stops rows fail against ref_int16 since FIX31 (the courses): a new reference is due before the next product
        step or test build. **Next, F12a2.**
-     - **Round 9 (mapa 9, our map 7):** F12a merged dormant (1591109): map 7 into the ROM behind M7_ON, and m7check
-       (m6check adapted). Map 7 needs FIX31's x_map_end rule too before it is switched on. **Next, F12a2:** the cage's column, the lifts' stub cost off maps 1-5, FF_RAM's new home and
-       map 7's fixed fighters. Then F12a3 (the climb's checks, the dome robots' cap numbers for the user), F12b ($25,
-       $26), F12c ($27, $28, the rescue), F12d (the audit, the test ROM).
+     - **Round 9 (mapa 9, our map 7), 2026-11-27:** F12a-F12c8 are merged dormant behind M7_ON: the climb (dome
+       robots cap 1), $25/$26 to his death, $27 in option C's colours, the top floor's scenery past the lock.
+       - **F12c9 is unfinished, not merged** (the clone's branch f12c9, 97bbc7f). It put $28 into EN2 under map 7's
+         palette and wrote his drawing. EN2 then takes a 12th bank, and the ROM is full: the M7_ON 1 ROM needs 2 banks
+         more.
+       - **R7 is running** (docs/ROM_ROOM_PLAN.md C3): the pictures loaded once at a cut, packed, map 7's own first.
+         The target is the M7_ON 1 ROM with $28, and 4 banks spare.
+       - **Then:**
+         - F12c10: $28 on screen, checkframe on the Expert and the HB-F1XDJ, and the frame 4 proof picture for the
+           user, the far leg behind the president;
+         - the rescue's end and the hand-off to the ending;
+         - the cages' redesign;
+         - F12d: the audit, M7_ON on, the test ROM.
    - Map 7 must stay under 492 tiles while the cage's CG_* sits in tc_slot 492-511 (ramlint's ALLOW), or the
      cage's RAM must move.
 4. **LOOK1:** the side shot is done (variant A, SHOT2). The thugs: THUG1 made the converter and previews at 100 % (branch
