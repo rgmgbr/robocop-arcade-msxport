@@ -87,8 +87,12 @@ m27taker: m27pal
 	$(VPYTHON) -I tools/msxtaker.py $(M27_IN)
 # (F12c4) Map 7's kidnapper $27 drawn by the VDP as the taker is (tools/msxkid.py --rom): the blob KD27, kid.bin,
 # kid_tab.inc (msx/bikevdp.asm's class $27 with M7_ON 1), kid.npz, kid27.png
+# (F12c7) with map 7's own arcade palette (build/mame/stagepal7: palette 2 there is his tan face and olive suit;
+# stagepal2's is greys) and option C's entries (tools/msxkid.py SUIT27, SHADE27)
+M27_DUMP7 := $(BUILD)/mame/stagepal7
 m27kid: m27pal
-	$(VPYTHON) -I tools/msxkid.py $(M27_IN) --rom
+	$(VPYTHON) -I tools/msxkid.py "$(SET)" $(IMG)/maincpu.bin $(M27_DUMP7)/frame_pal.bin $(M27_DUMP7)/frame_palx.bin \
+		$(M27)/pal2.pal $(M27) --rom
 # (F10f3) The dome robots' VDP pictures (tools/msxrobot.py): robot<N>.bin (the blob RB<N>), .inc, .npz, .png under map N's
 # colours. Maps 5-7 give the same bytes (the arcade's object palettes and the shared entries are the same); the ROM
 # takes RB5 with RBV=1 only (a lab build: no drawing job yet, F10f4)
