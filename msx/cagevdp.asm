@@ -180,6 +180,8 @@ cgt1m:
         if M7_ON                ; (F12c21) map 7: or CG3's; then the third block's try
         call cg_ride3
         call nz,cg_swap3
+        call cg_turn            ; (F12c26) after the ridden lift's job the other blocks go first (NZ: one's job started)
+        jr nz,cgt9
         endif
         call cg_try
         jr nz,cgt9
@@ -312,6 +314,36 @@ cghb_n:
         ret
 CG_HLL:    equ 8               ; (F12c22: 10 -> 8) the lag that holds the ridden lift (a tick late and 2 px a tick: 13 at most)
 CG_HMX:    equ 24              ; the most ticks in a row it is held
+cg_turn:                        ; (F12c26) map 7: CG_RT 1 (the last job started was the ridden lift's, cg_rtset): the
+        ld a,(CG_RT)            ; other blocks are tried first (CG2's, then CG3's), the ridden one's after them (x_cg_tick's
+        or a                    ; own tries); NZ when one's job started. Before, the ridden lift's block went first at every
+        ret z                   ; free tick and took every job of a ride: a cage come into view meanwhile was not drawn
+        xor a                   ; till the ride's end (F12c24's CAGE NOT DRAWN: the Expert's lift 4 from 107.4 s to 119.6 s,
+        ld (CG_RT),a            ; lift 6 from 162.2 s to 172.7 s); cg_hold keeps the ridden lift within CG_HLL lines of
+        call cg_swap            ; its cage while the other blocks' jobs run
+        call cg_try
+        ret nz
+        jr cg_three
+cg_rtset:                       ; (F12c26) at a job's start (cgj2): CG_RT 1 when it is the ridden lift's (CG_K) on map 7
+        push bc
+        ld b,0
+        ld a,(st_map)
+        cp 7
+        jr nz,cgrt9
+        ld a,(r_f236)
+        and 10h
+        jr z,cgrt9
+        ld a,(lf_slot)
+        ld c,a
+        ld a,(CG_K)
+        cp c
+        jr nz,cgrt9
+        inc b
+cgrt9:
+        ld a,b
+        ld (CG_RT),a
+        pop bc
+        ret
 cg_three:                       ; (F12c21) map 7 only: CG3 into LVD (LVD's block into CG3) and its try: NZ when its
         ld a,(st_map)           ; job started
         cp 7
@@ -602,6 +634,9 @@ cg_refuse:                      ; (M6a3) B = why, HL -> its count: NZ
         or 1
         ret
 cgj2:
+        if M7_ON
+        call cg_rtset           ; (F12c26) CG_RT: is it the ridden lift's job (cg_turn)
+        endif
         ld hl,CG_NJ             ; (M6a3) the job's start: a moving cage's period's sample
         inc (hl)
         ld a,(CG_T)
