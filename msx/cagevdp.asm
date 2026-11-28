@@ -347,7 +347,7 @@ cghb_n:
         ret
 CG_HLL:    equ 8               ; (F12c22: 10 -> 8) the lag that holds the ridden lift (a tick late and 2 px a tick: 13 at most)
 CG_HMX:    equ 24              ; the most ticks in a row it is held
-cg_turn:                        ; (F12c26) map 7: CG_RT 1 (the last job started was the ridden lift's, cg_rtset): the
+cg_turn:                        ; (F12c26) maps 7 and 6 (C1): CG_RT 1 (the last job started was the ridden lift's, cg_rtset): the
         ld a,(CG_RT)            ; other blocks are tried first (CG2's, then CG3's), the ridden one's after them (x_cg_tick's
         or a                    ; own tries); NZ when one's job started. Before, the ridden lift's block went first at every
         ret z                   ; free tick and took every job of a ride: a cage come into view meanwhile was not drawn
@@ -361,12 +361,12 @@ cg_turn:                        ; (F12c26) map 7: CG_RT 1 (the last job started 
         xor a
         ld (CG_RT),a
         ret
-cg_rtset:                       ; (F12c26) at a job's start (cgj2): CG_RT 1 when it is the ridden lift's (CG_K) on map 7
-        push bc
-        ld b,0
-        ld a,(st_map)
-        cp 7
-        jr nz,cgrt9
+cg_rtset:                       ; (F12c26) at a job's start (cgj2): CG_RT 1 when it is the ridden lift's (CG_K) on map 7;
+        push bc                 ; (C1) and on map 6: there the ridden lift's block took every job of a ride, so lift 4's
+        ld b,0                  ; cage, come into the view's top edge, waited 18 ticks for its first job (SPD1's course,
+        ld a,(st_map)           ; ticks 308-326: CAGE NOT DRAWN at 304-321)
+        cp 6
+        jr c,cgrt9
         ld a,(r_f236)
         and 10h
         jr z,cgrt9
@@ -504,11 +504,11 @@ cg_view:                        ; A = a lift's slot: NZ when its cage lies in vi
         xor a                   ; cg_try cuts its box), so that a cage takes its block and its job before its first
         if M7_ON                ; line comes into view. Before, lift 3 took its block on the tick its bottom line came
         ld a,(st_map)           ; into view and its job ran ticks later (F12c40's CAGE NOT DRAWN: FS-A1GT d0352, HB
-        cp 7                    ; d0344). The ring holds 16 lines above the view and 40 under it; the climb had at most
+        cp 6                    ; d0344). The ring holds 16 lines above the view and 40 under it; the climb had at most
         ld a,0                  ; 4 cages in those rows at once on the HB-F1XDJ and the FS-A1GT (F12c41's ring41.py),
-        jr nz,cgvw0             ; as many as the blocks
-        inc a
-cgvw0:
+        jr c,cgvw0              ; as many as the blocks. (C1) Map 6 too: lift 4's cage (736,1016) came into the view's
+        inc a                   ; top edge on SPD1's course and took CG2 only then (tick 307). Its two blocks suffice:
+cgvw0:                          ; one shaft's outer lifts (lf_m6: 3 and 5, 0 and 2) stay 305 lines apart, the ring holds 256
         endif
         ld (CG_RING),a
         ld l,(iy+4)
