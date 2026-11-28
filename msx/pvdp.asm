@@ -892,9 +892,15 @@ pjs3:
         djnz pjs1
 pj_end:
         ld a,(cmd_redo)         ; (cf2i) the job's last command kept by the gate (the split shut it after the
-        or a                    ; command before: msx/vdp.asm vi_later) issued and done before the job ends,
+        or (ix+PVF_VDP)         ; command before: msx/vdp.asm vi_later) issued and done before the job ends,
         call nz,vdp_wait        ; not by the next VBL's cmd_kick a picture later (a box across page line 255
-                                ; torn: its part from line 0 a frame late, lab 97's poked bullet on map 2)
+                                ; torn: its part from line 0 a frame late, lab 97's poked bullet on map 2).
+                                ; (FIX37) And whenever the job took the VDP (PVF_VDP), its last command done too:
+                                ; left running, the main program went on to the next picture's show_set and its
+                                ; VBL came with the union's copy onto the page shown half done (on the V9938 the
+                                ; VBL stopped it and cmd_kick issued it again from its first line), so the picture
+                                ; applied lacked the box's last rows: the bullet's leading rows, or all of it
+                                ; (mapa 8's fight on the Expert, r8's d2288-d4944; the HB-F1XDJ's diagonal shots)
         ld (ix+PVF_CH),0        ; (cf2f: 1 once pv_unpark put a command's bands back)
         ld a,(ix+PVF_VDP)
         or a
