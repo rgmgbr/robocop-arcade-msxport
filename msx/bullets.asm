@@ -105,37 +105,54 @@ ebu1:
         jp nz,ebu9
         ld (ix+0),0             ; the spark is over
         jp ebu9
-ebu2:
-        ld e,(ix+8)             ; x += vx
-        ld d,(ix+9)
-        ld a,d
+ebu2:                           ; (SPD6: the move through HL and DE, 282 T-states against IX's 422)
+        push ix
+        pop de
+        ld hl,9
+        add hl,de
+        ex de,hl                ; DE -> vx's high byte, HL -> the bullet
+        inc hl
+        inc hl                  ; HL -> x's fraction
+        ld a,(de)               ; x += vx (BC = vx's high byte, sign-extended, as before)
+        ld c,a
         rla
         sbc a,a
         ld b,a
-        ld c,d
-        ld a,(ix+2)
-        add a,e
-        ld (ix+2),a
-        ld l,(ix+3)
-        ld h,(ix+4)
-        adc hl,bc
-        ld (ix+3),l
-        ld (ix+4),h
-        ld e,(ix+10)            ; y += vy
-        ld d,(ix+11)
-        ld a,d
+        dec de
+        ld a,(de)
+        add a,(hl)
+        ld (hl),a
+        inc hl
+        ld a,(hl)
+        adc a,c
+        ld (hl),a
+        inc hl
+        ld a,(hl)
+        adc a,b
+        ld (hl),a
+        inc de
+        inc de
+        inc de                  ; DE -> vy's high byte
+        inc hl                  ; HL -> y's fraction
+        ld a,(de)               ; y += vy (BC as for x: so left for what follows)
+        ld c,a
         rla
         sbc a,a
         ld b,a
-        ld c,d
-        ld a,(ix+5)
-        add a,e
-        ld (ix+5),a
-        ld l,(ix+6)
-        ld h,(ix+7)
-        adc hl,bc
-        ld (ix+6),l
-        ld (ix+7),h
+        dec de
+        ld a,(de)
+        add a,(hl)
+        ld (hl),a
+        ld e,a                  ; (A at the end: y's fraction, as before)
+        inc hl
+        ld a,(hl)
+        adc a,c
+        ld (hl),a
+        inc hl
+        ld a,(hl)
+        adc a,b
+        ld (hl),a
+        ld a,e
         ld l,(ix+3)             ; gone at or left of the camera - 8, or right of it + 264
         ld h,(ix+4)
         ld de,(cam_x)
@@ -143,11 +160,9 @@ ebu2:
         sbc hl,de               ; x - the camera + 256
         jp c,ebu_gone
         ld de,249
-        or a
-        sbc hl,de
+        sbc hl,de               ; (no carry after the JP C above: no OR A)
         jp c,ebu_gone
         ld de,272
-        or a
         sbc hl,de
         jp nc,ebu_gone
         ld l,(ix+6)             ; y at or above the camera's y - 8, or under its y + 264: gone (task_17;
