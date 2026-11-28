@@ -1986,10 +1986,9 @@ dcl_no:
         or a
         ret
 dls_cb:                         ; 3: the V9938's page being built (none while its build is parked before the item's lines:
-        if M7_ON                ;   its bands to come copy them from the page shown; msx/far17.asm's rule)
-        call dl_cg7             ; (F12c27) map 7: first the cages in front of the item (NZ: a command issued)
+                                ;   its bands to come copy them from the page shown; msx/far17.asm's rule)
+        call dl_cg7             ; (F12c27) map 7, (F12c33) map 6 too: first the cages in front of the item (NZ: a command)
         ret nz
-        endif
         ld a,(DL_A)
         or a
         jr nz,dcb_x
@@ -2521,27 +2520,11 @@ dob6a:
         ld iy,LVD+5             ; (the job's union: map x, line, width, lines: rg_meet's layout)
         call rg_meet
         jr nz,dob6y
-dob6c:
-        if M7_ON                ; (F12c27) map 7: an item over a drawn cage's box goes on; dl_cg7 draws the cage over it
-        ld a,(st_map)           ;   (the job's union under way above still holds it: one job's length)
-        cp 7
-        jr z,dob6g
-        endif
-        ld iy,LVD
-        call rg_meet
-        jr nz,dob6y
-        ld iy,CG2
-        call rg_meet
-        jr nz,dob6y
-        if M7_ON                ; (F12c24) map 7: CG3's box drawn too (F12c21's third block; on map 6 CG3 holds no box)
-        ld a,(st_map)
-        cp 7
-        jr nz,dob6g
-        ld iy,CG3
-        call rg_meet
-        jr nz,dob6y
-dob6g:
-        endif
+dob6c:                          ; (F12c27) map 7, (F12c33) map 6 too: an item over a drawn cage's box goes on; dl_cg7 draws
+                                ;   the cage over it (the job's union under way above still holds it: one job's length), the
+                                ;   arcade's order (REA: the lifts after list 1). Before, map 6's items waited for LVD's and
+                                ;   CG2's boxes, and cv_obst refused a cage's job over RG6: cvo_no's want of none then made
+                                ;   cg_try erase the cage under a dome robot for 3 s (F12c32, the FS-A1GT's 12)
         ld a,(ED_PH)            ; (M6S2h) the crates' explosion (msx/boom.asm: bm_on 2-3, its box at ED_PH+3 and +5,
         or a                    ; BM_W x BM_H; while ED-209 has not come), as lv_obst's rule on the other maps: the
         jr nz,dob6x             ; item waits. Before, a robot's copies went over its pictures (the Expert's x 126-133)
@@ -2654,11 +2637,11 @@ dcgm_y:
         pop ix
         ret
         endif
-        if M7_ON
 dl_cg7:                         ; (F12c27) map 7, phase 3's start (DL_B its state: bits 2-3 the block LVD, CG2, CG3, CG4; bits 0-1
         ld a,(st_map)           ;   the part): for each cage block whose box drawn meets the item, the scratch's overlap
-        cp 7                    ;   into the block's cache (HMMM: the map cells and robots under the cage, so its next job
-        jr nz,dcg_no            ;   restores them), then the cage's picture over the scratch (LMMM TIMP): both copies show
+;   (F12c33: maps 6 and 7, every build)
+        cp 6                    ;   into the block's cache (HMMM: the map cells and robots under the cage, so its next job
+        jr c,dcg_no             ;   restores them), then the cage's picture over the scratch (LMMM TIMP): both copies show
         push ix                 ;   the cage in front of the dome robots, as the arcade's (REA: draw_1c fills list 1, which
         call dcg_go             ;   sprites_build copies before the lifts' $FFB61E). NZ: a command issued; Z: none left
         pop ix
@@ -2668,7 +2651,11 @@ dcg_no:
         ret
 dcg_go:
         ld a,(DL_B)
+        if M7_ON
         cp 16                   ; (F12c29: four blocks)
+        else
+        cp 8                    ; (F12c33, M7_ON 0: map 6's two blocks, LVD and CG2)
+        endif
         jr nc,dcg_no
         rrca
         rrca
@@ -2676,12 +2663,14 @@ dcg_go:
         ld ix,LVD
         jr z,dcg1
         ld ix,CG2
+        if M7_ON
         dec a
         jr z,dcg1
         ld ix,CG3
         dec a
         jr z,dcg1
         ld ix,CG4
+        endif
 dcg1:
         ld a,(DL_B)             ; (F12c28) the cache's parts (0, 1) take the overlap with the item's copy only (dcg_cut):
         and 3                   ;   where dl_cut cuts the copy (the page's columns, the ring's rows) the page keeps what it
@@ -3001,7 +2990,6 @@ dcb_r2:
 dcb_nn:
         or a
         ret
-        endif
 rj_pl:                          ; A = a picture 0-12: HL -> its pieces (their count first; DE spent)
         add a,a
         ld e,a
