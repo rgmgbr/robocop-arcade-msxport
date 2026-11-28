@@ -1,0 +1,136 @@
+# The MSX2/MSX2+ speed stage: the profile and the plan (SPD1, 2026-11-28)
+
+The user, after test137: the game is "insuportavelmente lento" on the MSX2 and the MSX2+, mapas 8 and 9 above all; the
+turbo R is fine. This is now the port's first priority. V = verified (measured or read in the code), I = inferred.
+
+## 1. How it was measured
+- **Tools** (this branch): `tools/gate/spd.tcl` samples the Z80's PC every 1 ms of emulated time over a gate run (the
+  banks, the VDP's CE bit, the frame's phase: logic, picture or wait, and the logic tick's number); `tools/spdprof.py`
+  splits a range of ticks by part, in ms a tick; `tools/msxprof.py` now knows FAR16-FAR29.
+- **Build:** main 075ad18, TAG=93 CHEAT=1 INVULN=1 (RoboCop stays alive), the product's options otherwise (CAD 3,8,4,2).
+- **Courses** (the gate's `tr` runs, random power-on RAM): mapa 8 = our map 6 (round 8) and mapa 9 = map 7 (round 9)
+  on m4t's keys (walk right, shooting right and up-right by turns, from 30 s to 100 s); map 4 (m4t, round 4), mapa 5 =
+  map 3 (m3t, round 5), map 1 (m1). Recorded on the Gradiente Expert (MSX2), then replayed tick by tick on the Sony
+  HB-F1XDJ (MSX2+): the same inputs at every tick, the same course (V: the same tick count and the same final place on
+  maps 6 and 7).
+- **Not covered:** maps 2 and 5, the turbo R, the maps' bosses and ends (the courses walk 60-70 s into each map).
+
+## 2. Where the time goes (V)
+
+### 2.1 The pace (whole course; the slowest 10 s in brackets)
+| Map (user's mapa) | Expert ms a tick | Expert ticks/s | Expert pictures/s | HB-F1XDJ ms a tick | HB-F1XDJ ticks/s |
+|---|---|---|---|---|---|
+| 6 (8) | 103.8 (212.9) | 9.6 (4.7) | 3.8 | 98.8 (162.3) | 10.1 (6.2) |
+| 7 (9) | 100.1 (111.8) | 10.0 (8.9) | 3.4 | 96.1 (111.1) | 10.4 (9.0) |
+| 4 (4) | 47.0 (52.1) | 21.3 (19.2) | 7.4 | 47.7 (50.9) | 21.0 (19.7) |
+| 3 (5) | 69.5 (122.1) | 14.4 (8.2) | 5.6 | 66.3 (99.0) | 15.1 (10.1) |
+| 1 (1) | 71.3 (123.5) | 14.0 (8.1) | 8.9 | 64.1 (101.8) | 15.6 (9.8) |
+
+The arcade runs 28.7 ticks a second. The MSX2+ is only 1-10 % faster than the MSX2: both are bound by the same Z80.
+
+### 2.2 The logic is the wall on mapas 8 and 9
+The frame's phases (share of the time, and ms a tick):
+
+| Map | logic ticks (tk_go, with their interrupts and VDP feeds) | picture (sprites, HUD, show) | wait_tick | ticks a picture |
+|---|---|---|---|---|
+| 6 | 77 %, 80.4 ms | 18 %, 19.1 (48 ms a picture) | 4 %, 4.3 | 2.5 |
+| 7 | 83 %, 82.6 ms | 14 %, 14.1 (42 ms a picture) | 3 %, 3.4 | 3.0 |
+| 4 | 69 %, 32.6 ms | 23 %, 10.8 (31 ms a picture) | 8 %, 3.6 | 2.9 |
+| 3 | 60 %, 41.4 ms | 35 %, 24.2 (62 ms a picture) | 6 %, 3.9 | 2.6 |
+| 1 | 42 %, 29.9 ms | 48 %, 34.1 (54 ms a picture) | 10 %, 7.3 | 1.6 (map 1 at most 2) |
+
+- On maps 6 and 7 one logic tick alone costs about 80 ms: even with no picture at all the Z80 could run only about 12
+  ticks a second. P7's cadence (up to 3 ticks a picture) already skips pictures; skipping more cannot reach the
+  arcade's pace there. **Only less work a tick can.**
+- On maps 1 and 3 the picture is a large share (48 % and 35 %): there more ticks a picture still pay.
+
+### 2.3 By part, ms a tick (Expert; the HB-F1XDJ within 10 % on every row except the VDP's)
+| Part | Map 6 | Map 7 | Map 4 | Map 3 | Map 1 |
+|---|---|---|---|---|---|
+| Interrupt: the effects' PCM (ps_refill, pcm_sync, the line events) | 11.3 | 9.8 | 5.3 | 5.5 | 8.4 |
+| Interrupt: the music (mus_adv, mus_out) | 4.8 | 4.1 | 2.2 | 2.4 | 2.3 |
+| Interrupt: the VBL and the split (isr_vbl, iv_vert, cmd_kick) | 4.1 | 3.7 | 1.9 | 2.6 | 2.7 |
+| The VDP's queue and the objects' VDP jobs (feed_step, vdp_cmd, outi_b, cages, lifts, pump) | 15.8 | 15.9 | 5.8 | 8.6 | 12.5 |
+| The Z80 polling the VDP (vdp_busy, vdp_wait) | 4.3 | 5.4 | 0.4 | 1.5 | 3.0 |
+| The scroll's builders (vscroll_far, scroll, tiles) | 4.2 | 4.2 | 4.0 | 4.1 | 2.9 |
+| The sprites (the budget, the uploads: en_rows, robo_rows, rs_upload, scan_bands) | 7.2 | 6.7 | 5.7 | 11.7 | 14.7 |
+| The HUD | 1.1 | 1.0 | 0.9 | 1.0 | 1.6 |
+| The pieces (map 2 only) | 0 | 0 | 0 | 0 | 0 |
+| Bank switches and far-call stubs (map8/mapa, far4_go) | 3.5 | 3.3 | 1.9 | 1.8 | 1.0 |
+| Idle (wait_tick's own loop) | 0.2 | 0.1 | 0.1 | 0.2 | 0.8 |
+| Logic: the fighters' stream (FAR28 fighters.inc: ffj_walk, x_ff_tick, ff_box) | 18.7 | 16.0 | - | - | - |
+| Logic: the solids (ramx x_sd_in, solids.asm, far10 sd_meet) | 12.5 | 11.2 | 8.7 | 9.1 | 2.8 |
+| Logic: the enemies, bullets, lifts, thugs and the rest | 16.1 | 18.2 | 16.1 | 18.6 | 21.9 |
+
+- **The top three costs on mapas 8 and 9:** the interrupts' sound (PCM 10-11 + music 4-5 = 14-16 ms a tick), the
+  fighters' stream (16-19 ms), and the VDP jobs' Z80 side (16 ms, plus 4-5 ms of polling).
+- **The VDP** is busy 8-11 % of the time on the Expert (13-23 % in the slowest windows), 5-6 % on the HB-F1XDJ. The
+  Z80 waits on it 4-5 % of the time (vdp_busy, vdp_wait) and is never idle (wait_tick's own loop 0.1-0.8 ms a tick).
+- **The time is spread:** the largest single routine is ffj_walk (about 7 % on maps 6 and 7); the next ones are 2-6 %.
+  Free micro-changes are worth 0.5-2 % each (PACE1's lesson again).
+
+## 3. robocop2's techniques (docs/PERF2_PLAN.md there) and this port
+| robocop2 | What it did | Here | What it would gain here |
+|---|---|---|---|
+| D2 / loop-3: several ticks a picture | up to 3 ticks a picture from 8 VBLs; level 1 at most 2 | done: P7, CAD 3,8,4,2; the ticks follow the VBLs a picture took (V) | map 1 at 3 (the user's rule, measured below): +10-13 %; a cap of 4 (engine work): about 5 % on maps 3, 6, 7 (I) |
+| In-game effects on SCC voices, PCM only for the title's speech | sound 2.4-4.3 % of the Z80 (V) | the effects are PCM streamed by line interrupts: 8-12 % (V) | 4.5-10 ms a tick (section 4, S1) |
+| field-2, TILE-LOOKUP: the command's constant bytes once a call | HMMMs cost the Z80 three times the VDP's time | vdp_cmd writes R#32-R#46 for every command (V) | part of V1 |
+| field-7: a band of pieces as one command | 3-4 fewer commands a composition | each cell its own HMMM (fighters, cages) (V) | part of V1 |
+| field-1: frames trimmed to their opaque pixels | -14 to -19 % on Cain's route | to check on the cages', robots' and ED-25's pictures | small (I) |
+| FC-UPLOAD: tight OUTI chains, R#14 once | -30 % a byte | done: outi_b's outi64 chains, tc_load's R#14 (PACE1) (V) | 0 |
+| logic-1: skip map writes of a cell's own word | +4-10 % on tour3 | done: the fighters' walk skips a cell whose tile is the same (V) | 0 |
+| logic-2: tables made at build time | +6-16 % | partly done (ff_ctab, sl_tab) (V) | small |
+| spr-1/spr-4: walks bounded by the last live slot | budget micro-changes | the fighters' scan is tight (M6b5); the sprite budget is not reworked (V) | SP1 |
+| scroll-1, V9938-SYNC: page builds by copies, in bursts | +5-15 % on the MSX2 | done: the V9938's page build is an HMMM band queue (band_cut, band_grow) (V) | 0 |
+| D3 / LAG_X: the V9938's camera may lag | +17-18 % on the MSX2 | the V9938 holds the tick until its page is built (cam_ready38) (V) | L1, at most 1-2 ms (I) |
+| Gates and measuring first | G-LOGIC, G-FIELD, G-SPEED | the gate, checkframe, tickreplay; now spd.tcl | (method) |
+
+robocop2's modules are not lifted: its BOB composition and frame cache have no counterpart here (this port draws with
+sprites and cell copies).
+
+## 4. The plan, ranked
+Gains are ms a tick on the Expert, maps 6 / 7 / 4 / 3 / 1, estimated (I) from the measured part costs of section 2.3,
+unless marked measured. FREE: the same game, tick for tick and picture for picture (gate: same logic, exact pictures).
+USER: the player sees or hears a difference; the user chooses, from previews or test builds.
+
+| # | Change | Kind | Gain (6 / 7 / 4 / 3 / 1) | Cost: fidelity, RAM, ROM, risk |
+|---|---|---|---|---|
+| 1 | **F1: the fighters' cells by a change list.** The writers of FF_MP mark the fighter; the job walks only the marked ones and does its dry pass once, not again at every VBL it waits | FREE | 5 / 5 / 0 / 0 / 0 (map 5 too) | none; RAM about 40 B, FAR28 bytes; medium: m6check, m7check, the cages' counts |
+| 2 | **S1: the effects as SCC voices (robocop2's way).** No PCM streaming in play: the effects' slots driven at the VBL | USER (sound) | **bound measured** (lab 61: no effect queued, the same courses replayed): 12.4 / 10.0 / 5.8 / 4.8 / 8.1; ticks a second 9.6 -> 10.9, 10.0 -> 11.1, 21.3 -> 24.3, 14.4 -> 15.5, 14.0 -> 15.8 (HB-F1XDJ maps 6-7: 10.1 -> 11.6, 10.4 -> 11.7); a VBL voice driver gives back about 1 | the arcade's sampled effects synthesized; ROM smaller; medium (previews per effect). S1b, a sample every third line: about a third of the bound (duller) |
+| 3 | **V1: cheaper VDP commands.** Write only the registers that change (from R#36 or R#38), a fighter's or a cage's adjacent cells in one HMMM, no busy-wait where a job can come back later | FREE | 4 / 4 / 1.5 / 2 / 3 | none; tens of bytes; medium: the V9938's rules (R#18/R#23, FH) |
+| 4 | **C1: caps in the heaviest stretches** (mapas 8 and 9: at most N cage or dome-robot jobs a tick, the scenery animations at half rate, fewer explosions at once) | USER (look) | 8-15 in the slowest windows | the arcade's crowd thinned there; small; low |
+| 5 | **G1: the ground probe and the solids' meets once a tick** (x_sd_in, sd_meet: a row cache per tick) | FREE | 2.5 / 2.5 / 1.5 / 2 / 1 | none; about 30 B of RAM; medium |
+| 6 | **SP1: the sprite budget reworked** (robocop2's spr-1/spr-4: walks to the last live slot; FULL_PORT_PLAN's ROM tables and pre-test) | FREE | 1.5 / 1.5 / 1.5 / 3 / 4 | none; fixed code bytes; medium |
+| 7 | **CAD1: map 1 at 3 ticks a picture** (CAD=3,8,4,3) | USER (robocop2's level-1 rule) | **measured** on map 1: 71.3 -> 64.9 (Expert, +10 %), 64.1 -> 56.7 (HB-F1XDJ, +13 %); pictures 8.9 -> 8.1 and 8.5 -> 7.4 a second | the walk shows 1, 2 or 3 steps a picture; none; low |
+| 8 | **B1: fewer bank switches** (the hottest far-call stubs inlined or grouped by bank) | FREE | 1.2 / 1.2 / 0.7 / 0.7 / 0.4 | none; fixed code bytes; low |
+| 9 | **M1: the music's VBL work** (mus_adv, mus_out: only what changed, never the PSG's R#13 nor the SCC's rules) | FREE | 1.5 / 1.2 / 0.7 / 0.7 / 0.7 | none if the chips' writes log the same (PACE1's method); low |
+| 10 | **CAD2: up to 4 ticks a picture** (engine: the V9958 ring's margin, P7's hazards) | USER (look) | 3 / 3 / 2.5 / 5 / 0 | fewer pictures (2.5-4 a second on mapas 8-9); medium |
+| 11 | **I1: the interrupts' fixed work** (the PCM's 6 line events a frame, isr_vbl) | FREE | 1 / 1 / 0.5 / 0.5 / 0.5 | none; low |
+| 12 | **L1: the V9938's camera may lag** (robocop2's LAG_X) | USER (look) | 1-2 on the Expert only | the camera's edge late; medium |
+
+**First five in order of work:** F1, V1, G1 (free, the heaviest maps first), S1 and C1 (previews to the user now, built
+once chosen).
+
+## 5. Targets on the MSX2 (Expert), ticks a second (I)
+| Map | Today (V) | The free set (F1, V1, G1, SP1, B1, M1, I1) | With the user's choices (S1, C1, CAD1/CAD2) |
+|---|---|---|---|
+| 6 (mapa 8) | 9.6 | 11.5 | 15.5-16 |
+| 7 (mapa 9) | 10.0 | 12 | 16 |
+| 4 | 21.3 | 24.5 | 28.7 (the arcade's) |
+| 3 (mapa 5) | 14.4 | 16.5 | 19.5 |
+| 1 | 14.0 | 16 | 21 |
+
+- The arcade's 28.7 ticks a second stays out of reach on maps 6 and 7 with this engine on a 3.58 MHz Z80: their logic
+  tick costs about 80 ms. The free set and the user's choices together take them from 35 % to about 55 % of the
+  arcade's pace; anything beyond needs deeper cuts in what those maps run at once (C1 harder).
+- The MSX2+ follows the MSX2 within 10 %; the turbo R is not touched by any item (each is Z80-only or neutral).
+
+## 6. Quick wins in SPD1
+None built. The profile shows no single free change worth more than about 2 % that could be built and proven exact in
+this step's budget; the measured CAD1 and S1 need the user's choice. The free items above are each a step of their own,
+gated as PACE1 and PACE2 were (same logic tick for tick on recorded courses, exact pictures, ticks a second before and
+after).
+- **Measuring:** SPD1's records (MAIN/build/spd1: e_rN_keys.txt, the courses of section 1) replayed with
+  `sp_jobs play ROM MACHINE L MAPS e_r SUFFIX` (tools/gate/spd.tcl), then `tools/spdprof.py OUT STEM e_rN TAG...`.
+- **Lab 61** (msx/isr.asm sfx: a bare `ret`, never shipped): no effect is queued, the bound of S1. The product ROM is
+  byte for byte the same (V: SHA-256 6822720a... with and without the hook).
