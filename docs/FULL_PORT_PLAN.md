@@ -10651,9 +10651,27 @@ Hard of 2026-11-14.
 - **MAG3 stopped** to free a lane for the fixes (no commits). Its lead (I, code read): mv_want's `jr c` marks the
   columns left of the page as held, so a magnet off the page keeps drawing into the ring 512 px on; that may be TM1's
   98 inexact pictures. A one-byte fix, not built. Report: build/archive/m2/f8/mag3.md.
+- **FIX33 and FIX33b (V; merged 28c6455, with SPD7's two cuts):**
+  - **mapa 9's soft-lock:** the grenades' job took the VDP channel every tick, so the held lift's cage never redrew,
+    and cg_hold let the lift climb 2 px every 25 ticks. Fixed (ac9c2d7): fo_jmeet yields the channel to a held cage,
+    and a hold ends after 24 ticks.
+  - **The shutter's $30:** the arcade's PCM on every machine (PCM_KEEP in tools/msxsccfx.py, checked by run).
+  - **Map 1's "mover" at t220:** checkframe's landing tolerance, fixed.
+  - **r9 to the ending:** Expert 1002/1002 exact, HB-F1XDJ 986/990, no hold over 13 ticks. A lab starving the channel
+    shows the hold ends.
+  - **Open:**
+    - fault 3, a VDP bullet missing for a picture (reproduced at r8e d4560);
+    - fault 2, map 1's 2-pixel spot at x 128 from t1460 (main's);
+    - the HB-F1XDJ's 1-10 px at a cage's edge where a robot, a VDP bullet or another copy meets it.
+  - Reports: build/archive/m2/tb/fix33.md and fix33b.md.
+- **More reports from the user on test138:**
+  - the green ED-209's fight (map 5): a killed thug stays on screen;
+  - map 7's last boss: its missiles do not hit RoboCop and cannot be destroyed, and another weapon's picture shows. The
+    user saved a replay: build/fix35/user/chefe_misseis.omr, FS-A1GT, test138's cheat ROM;
+  - map 7's small floor robot: what it releases is not seen, and its attack's sound goes on to the end of the map.
 - **Next:**
-  - FIX33, running (BRIEF_fix33.md + the soft-lock first): the soft-lock; the shutter's $30 back to PCM; map 1's mover
-    and main's 2-pixel spot; the missing VDP bullets; with SPD7's cuts under it;
-  - FIX34, running (build/archive/m2/tb/BRIEF_fix34.md): map 3's flight spoiled by the bouncing irons;
-  - then TB139 (the turbo R's g_m1 dump moment in the gate too); then the turbo R's extras (the magnets from MAG3's lead,
-    RoboCop behind the flights).
+  - FIX34, running: map 3's flight spoiled by the bouncing irons;
+  - FIX35, running (BRIEF_fix35.md): the thug left on screen, and $25's missiles;
+  - FIX36, running (BRIEF_fix36.md): mapa 9's floor robot, its attack heard and not seen;
+  - then fault 3 (the VDP bullets) and TB139, with the turbo R's g_m1 dump moment in the gate;
+  - then the turbo R's extras: the magnets from MAG3's lead, and RoboCop behind the flights.
