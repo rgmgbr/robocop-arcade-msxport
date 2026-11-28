@@ -10735,9 +10735,21 @@ Hard of 2026-11-14.
   - Ticks a second: Expert 12.54 -> 14.40 and 12.72 -> 15.79; HB-F1XDJ 13.42 -> 15.49 and 13.37 -> 15.86.
   - Every picture exact; r9 to the ending. The FS-A1GT and map 5 part at known VDP gates (two tests' timing).
   - Report: build/archive/m2/pace/lz1.md.
+- **FIX40 (V; merged 07f0268):** the user's escadas replay (test139, C-BIOS MSX2+ BR). From 327.7 s the flight's top under
+  the girder at x 0-79 stayed wrong: sb_piece tested a slab's clipped width without its sign, so a slab wholly left of
+  the band (falling off the girder's left end) was drawn 247-255 px wide, an LMMM of the scratch's top lines over the
+  band's lower ones, then copied onto the page. One byte: `jp m` for `jp c`. The replay on the fixed ROM: 69 of 71
+  exact (2 one-picture misses test139 has too). The four machines' map 3 courses go to TB140.
+- **FIX39b and FIX39c (V; merged 72ffc4f with FIX39):**
+  - the user's robosprite replay is map 5 (the green ED-209's fight): the boss's up-high pictures overwrote the ball's
+    patterns 41-44 for good, and FIX39 restored them on map 7 only. bb_v7 now runs on maps 5-7 at x_pjc's start. Lab on
+    their state: 68/68 exact, the red ball;
+  - the cheat chain's F5 fault was the harness (the ending within one sample): a round change now counts;
+  - sprlines' "chars over 8" was the checker (map 7's ball, tier 2, counted as an enemy);
+  - map 7: 7,137/7,142 exact (5 at the right edge, main's class).
 - **Next:**
-  - FIX39b and FIX40, running;
-  - then TB140;
-  - fault 2 (map 1's ED-209 over the window gunman) and the HB-F1XDJ's cage at the view's top edge;
+  - TB140, running (BRIEF_tb140.md);
+  - fault 2 (map 1's ED-209 over the window gunman); the right edge x 253-255 in map 7's fight; the cage at the view's
+    top edge;
   - the turbo R's extras: the magnets from MAG3's lead, and RoboCop behind the flights (1-bit masks by the R800);
   - more of the MSX2's speed: other animations held as the lasers (robocop2's way)?
