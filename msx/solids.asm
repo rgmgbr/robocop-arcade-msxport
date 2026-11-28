@@ -1084,7 +1084,7 @@ sdf_free:
         jp z,sdf_side
         ld a,(sd_mo)            ; (F5x) under the mover's box drawn and nothing else: its part into the mover's
         or a                    ; cache, the rest onto the pages (msx/mcell_far.asm)
-        jr nz,sdf_mc
+        jp nz,sdf_mc
         push bc
         push hl
         ld ix,cr_strip
@@ -1129,6 +1129,15 @@ sdf_free:
         ld hl,cr_cb
 sdf_cmd:
         call vdp_cmd_go
+        ld a,(st_map)           ; (F12c36) map 5 from its boss point: the cell into boss 5's band too (msx/boss5.asm
+        cp 5                    ; b5_home takes the band once; every bf1 copy put it back over a solid's newer cells
+        jr nz,sdf_ci            ; where the boss's box met them: F12c35 2; msx/mcell_far.asm x_sdb19, which issues
+        ld a,(ED_PH)            ; its own command once this one ends: NZ or the burst's wait below as before)
+        or a
+        jr z,sdf_ci
+        ld a,FAR19_BANK
+        ld hl,sdb19
+        call fx_far
 sdf_ci:
         ld a,(sd_rb)            ; (F7t1c: the burst's real pass: the next command once this one ends)
         or a
