@@ -808,8 +808,10 @@ def main(argv: list[str]) -> int:
             if "BU_P" in rlab and r8q.exists():
                 # (BM3d) the bombs' bursts as $2D's job drew them (msx/far27.asm bf_*): burst k's pose on the page shown
                 # (BU_P's low nibble page 0's, the high page 1's) at its anchor (BF_X: page x, words at BU_P - 10; BF_Y:
-                # page line, tc_slot + 331), drawn as the walk's bursts are, after the robots
-                r8f = r8q.read_bytes()
+                # page line, tc_slot + 331), drawn as the walk's bursts are, after the robots.
+                # (F12c32) From the dump's .ramcd (C000h-DFFFh) when it has one, as the walk's records above: M6_ON 1 keeps
+                # BU_P at RBM_B+15 (C8F8h), out of .ram8's C000h-C0FFh (map 5's arena dumps: IndexError); both start at C000h
+                r8f = (Path(prefix + ".ramcd") if Path(prefix + ".ramcd").exists() else r8q).read_bytes()
                 shp = ((regs[26] if v9958 else regs[2]) >> 5) & 1
                 for k in range(4):
                     bp = (r8f[rlab["BU_P"] - 0xC000 + k] >> (4 * shp)) & 15
