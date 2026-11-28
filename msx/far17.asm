@@ -700,7 +700,11 @@ sbj6:
         jr nc,sbj7              ; and put them over the new row's columns drawn so far, which stayed so (the Expert's
         ld a,(rj_on)            ; map 3, 135 s: map x 288-383 of lines 723-742 showed lines 467-486)
         or a
-        ret nz
+        jr z,sbj7
+        ld a,(vbl_count)        ; (FIX34) and the next row job waits for it, as for a mover's (vm_rq: msx/vscroll_far.asm
+        inc a                   ; vr_want, msx/bikevdp.asm bk_scroll). While he climbed under the slabs the row jobs came
+        ld (vm_rq),a            ; one after another and the job never started: the rows coming in at the view's top showed
+        ret                     ; the tiles with no slab for 12 ticks (e_c3: the Expert's ticks 290-301, the HB-F1XDJ's 2148)
 sbj7:
         ld a,FAR5_BANK
         ld hl,bksc_h5
