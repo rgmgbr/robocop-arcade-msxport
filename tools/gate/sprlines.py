@@ -97,7 +97,7 @@ def check(pre: str, lab) -> dict:
                 bbr = range(lab("BB_PAT"), lab("BB_PAT") + 4)
                 with open(pre + ".ramcd", "rb") as f:
                     rcd = f.read()
-                if rcd[bv - 0xC000 + (0 if pg == 0x1F000 else 1)] == 1:
+                if rcd[bv - lab("MAPRAM") + (0 if pg == 0x1F000 else 1)] == 1:     # (.ramcd: from MAPRAM, rg_dump)
                     balls = bbr
     except (GateError, IndexError, KeyError, OSError):
         pass
