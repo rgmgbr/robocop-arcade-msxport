@@ -10586,3 +10586,29 @@ Hard of 2026-11-14.
 - **The routine-level road is spent:** SPD5 and SPD6 together gave about 1-2 %. The rest of the speed comes from the
   user's choices: S1, C1, CAD1 and CAD2.
 - **C1 is running** (BRIEF_c1.md): the cage at the view's top edge first, then the three caps, measured.
+
+### CAD12 and SND1 merged (2026-11-28: 76d3462, bc2345f)
+- **CAD12 (V; the product changes):** map 1 up to 3 logic ticks a picture, every other map up to 4. No engine change
+  was needed: tk_more checks the ring and the page build each tick, and the flashes stay latched. BOSS4 stays 2.
+  - The Expert's ticks a second (pictures a second):
+
+    | map | ticks a second | pictures a second |
+    |---|---|---|
+    | map 1 | 14.1 → 15.3 | 8.9 → 8.1 |
+    | map 3 | 14.5 → 15.4 | |
+    | map 4 | 21.5 → 22.9 | |
+    | map 5 | 12.9 → 13.4 | |
+    | mapa 8 | 10.6 → 10.9 | 4.2 → 3.5 |
+    | mapa 9 | 11.0 → 11.5 | 3.7 → 2.9 |
+
+  - The HB-F1XDJ gains 4-15 %.
+- **SND1 (V; dormant behind SCCFX_ON 0, the product byte for byte):**
+  - 24 in-game effects synthesized: SCC voices with PSG noise, on robocop2's model (tools/msxsccfx.py's way);
+  - the OKI voices, the punch pairs, the attract-only sounds and the jingle stay PCM;
+  - measured with SCCFX_ON=1 on the Expert: maps 6/7/1 -9.8/-8.5/-4.9 ms a tick;
+  - the previews went to the user: build/msx/ROBOCOP_ARCADE_scc_effects_preview.m4a and its LISTENING.txt. The
+    farthest from the arcade: $3F, $30, $06 and $19.
+- **Next:**
+  - C1, running;
+  - then TB138: SCCFX_ON=1 on the Z80 machines if the user agrees, the integration gate with new references,
+    normal play over the changed maps, the notes, and test138.
