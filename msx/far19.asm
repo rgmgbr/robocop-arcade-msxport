@@ -21,6 +21,7 @@ j_w2pv19:     jp x_w2pv19       ; (msx/far10.asm x_w2pv10 through fx_far) the li
 j_mb19:       jp x_mb19         ; (F5x: msx/far10.asm sd_meet's end through fx_far) a solid's cell under the mover's box
 j_mc19:       jp x_mc19         ; (msx/solids.asm sdf_free through fx_far) its commands: the cache, the strips around
 j_sd_init19:  jp x_sd_init      ; (F5x3: x_game_init's far_go, maps 2-7) the map's solids' set-up (msx/sdinit_far.asm)
+j_sdb19:      jp x_sdb19        ; (F12c36: msx/solids.asm sdf_free through fx_far) map 5: a solid's cell into boss 5's band
         if TAG
 j_gk_far19:   jp x_grade_keys   ; (FIX28b: msx/input.asm lab_keys, the bank at A000h kept) a test build's keys
 j_bk_far19:   jp x_boss_key     ; (M6d: msx/hud.asm hud_update through fx_far) a test build's key 4, the ENEMY bar
