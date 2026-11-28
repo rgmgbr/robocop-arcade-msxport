@@ -18,7 +18,8 @@
 ; VDP objects meet only the block in LVD (the fixed code's df_meet; far10's smt0u): the other block is static then.
 ; (F12c21) Map 7 (M7_ON): its lifts stand in three columns 96 px apart, so three cages can be in view: a third block,
 ; CG3 (CG2's layout, its cache CG_CX2: +12 bit 6), takes the third cage; it is tried after the other two (cg_three) and
-; swapped into LVD as they are; the fixed code's df_meet sees its box drawn too. Map 6 never gives it a lift. And the
+; swapped into LVD as they are; the fixed code's df_meet sees its box drawn too. (F12c29) A fourth, CG4 (its cache CG_CX3:
+; +12 bits 6-7), for a fourth cage in view while the three hold three others (F12c28's missing cages); tried last (cg_four). Map 6 never gives it a lift. And the
 ; ridden lift waits while its cage is drawn 10 lines or more from its place (cg_hold, msx/lift_far.asm lfg).
 ; The boss point (M6c): CG2+13 set stops the drawer; a cage drawn stays in the page (on the V9958 the arena plane
 ; keeps it), and page 2's lines 656-767 are free for the robots (docs: build/archive/m2/f11/m6a2.md).
@@ -105,13 +106,26 @@ cgl6:
         djnz cgl6
         ld a,4Fh
         ld (CG3+12),a
+        ld hl,CG4               ; (F12c29) CG4, map 7's fourth block: cleared, no lift, its cache CG_CX3 (+12 bits 6-7); on
+        ld b,14                 ;   map 7 the tile cache's rows 9-14, columns 11-12 held too (x 174-207 of 656-751; column
+        xor a                   ;   10's x 174-175 is held for CG3)
+cgl9:
+        ld (hl),a
+        inc hl
+        djnz cgl9
+        ld a,0CFh
+        ld (CG4+12),a
         ld a,(st_map)
         cp 7
         jr nz,cgl8
-        ld hl,tc_ref+144+9
-        ld de,15
+        ld hl,tc_ref+144+9      ; (F12c29: columns 9-12, CG3's and CG4's)
+        ld de,13
         ld b,6
 cgl7:
+        ld (hl),2
+        inc hl
+        ld (hl),2
+        inc hl
         ld (hl),2
         inc hl
         ld (hl),2
@@ -180,6 +194,8 @@ cgt1m:
         if M7_ON                ; (F12c21) map 7: or CG3's; then the third block's try
         call cg_ride3
         call nz,cg_swap3
+        call cg_ride4           ; (F12c29) or CG4's
+        call nz,cg_swap4
         call cg_turn            ; (F12c26) after the ridden lift's job the other blocks go first (NZ: one's job started)
         jr nz,cgt9
         endif
@@ -190,6 +206,8 @@ cgt1m:
         if M7_ON
         jr nz,cgt9
         call cg_three
+        jr nz,cgt9
+        call cg_four            ; (F12c29) the fourth block's try
         endif
         if RBV
         jr nz,cgt9
@@ -237,6 +255,18 @@ cg_ride3:                       ; (F12c21) NZ when RoboCop rides the lift of the
         jr z,cgrd1
         xor a
         ret
+cg_ride4:                       ; (F12c29) NZ when RoboCop rides the lift of the block in CG4
+        ld a,(r_f236)
+        and 10h
+        ret z
+        ld a,(lf_slot)
+        ld c,a
+        ld a,(CG4+12)
+        and 0Fh
+        cp c
+        jr z,cgrd1
+        xor a
+        ret
 cg_hold:                        ; (F12c21) map 7: CG_HLD 1 (up) or 2 (down) while RoboCop rides a lift whose cage is drawn CG_HLL lines or
         ld a,(st_map)           ; more from its place (the picture's row 0's page line against y - 79; LVD's job's line
         cp 7                    ; while a cage job runs), at most CG_HMX ticks in a row: msx/lift_far.asm lfg skips the
@@ -261,6 +291,9 @@ cgh2:
         call cgh_blk
         jr z,cgh_pl
         ld ix,CG3
+        call cgh_blk
+        jr z,cgh_pl
+        ld ix,CG4               ; (F12c29)
         call cgh_blk
         jr nz,cgh_nox
 cgh_pl:
@@ -323,7 +356,9 @@ cg_turn:                        ; (F12c26) map 7: CG_RT 1 (the last job started 
         call cg_swap            ; its cage while the other blocks' jobs run
         call cg_try
         ret nz
-        jr cg_three
+        call cg_three
+        ret nz
+        jr cg_four              ; (F12c29) then CG4's
 cg_rtset:                       ; (F12c26) at a job's start (cgj2): CG_RT 1 when it is the ridden lift's (CG_K) on map 7
         push bc
         ld b,0
@@ -360,6 +395,21 @@ cg_swap3:                       ; LVD's +0-+4, +10-+12 and CG3's exchanged
         call cgs1
         ld hl,LVD+10
         ld de,CG3+10
+        ld b,3
+        jp cgs1
+cg_four:                        ; (F12c29) map 7 only: CG4 into LVD (LVD's block into CG4) and its try: NZ when its
+        ld a,(st_map)           ; job started
+        cp 7
+        jr nz,cg3_z
+        call cg_swap4
+        jp cg_try
+cg_swap4:                       ; LVD's +0-+4, +10-+12 and CG4's exchanged
+        ld hl,LVD
+        ld de,CG4
+        ld b,5
+        call cgs1
+        ld hl,LVD+10
+        ld de,CG4+10
         ld b,3
         jp cgs1
         endif
@@ -470,6 +520,9 @@ cg_assign:                      ; a block whose lift's cage is out of view and n
         ld hl,CG3+12
         ld de,CG3+3
         call cga_free
+        ld hl,CG4+12            ; (F12c29) CG4 (map 6: always free, its lift byte 0CFh)
+        ld de,CG4+3
+        call cga_free
         endif
         ld a,(lf_n)
         ld b,a
@@ -488,6 +541,10 @@ cga1:
         jr z,cga3
         if M7_ON
         ld a,(CG3+12)
+        and 0Fh
+        cp c
+        jr z,cga3
+        ld a,(CG4+12)
         and 0Fh
         cp c
         jr z,cga3
@@ -512,6 +569,11 @@ cga1:
         pop af
         push af
         ld hl,CG3+12
+        call cga_take
+        jr z,cga3
+        pop af                  ; (F12c29) CG4 fourth
+        push af
+        ld hl,CG4+12
         call cga_take
         endif
 cga3:
@@ -1512,6 +1574,9 @@ cg_cx:                          ; A = the block's cache x (LVD+12 bit 7; F12c21,
         ld a,CG_CX2
         ret
 cgcx1:
+        rlca                    ; (F12c29) bits 7 and 6: CG4's cache, CG_CX3
+        ld a,CG_CX3
+        ret c
         else
         ld a,CG_CX0
         ret nc
@@ -1645,6 +1710,8 @@ cg_any:                         ; LV_ANY: a block's picture drawn (no job runs)
         or (hl)
         if M7_ON                ; (F12c22) CG3's too: the fixed code's df_meet reads LV_ANY before any block's box
         ld hl,CG3+3
+        or (hl)
+        ld hl,CG4+3             ; (F12c29) and CG4's
         or (hl)
         endif
         ld (LV_ANY),a
@@ -1962,6 +2029,8 @@ x_cg_trim:
         call ctr_one
         if M7_ON                ; (F12c22) map 7's third block, CG3, too (map 6: none drawn, +3 0); untrimmed, its rows
         ld ix,CG3               ;   were drawn over by the row jobs while it counted them drawn, its cache origin stale
+        call ctr_one
+        ld ix,CG4               ; (F12c29) and the fourth
         call ctr_one
         endif
         pop ix
