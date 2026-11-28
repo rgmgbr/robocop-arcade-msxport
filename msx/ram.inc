@@ -1100,6 +1100,19 @@ PC_FRM:    equ 0F55Dh-115
         if BT_END > PC_FRM
         error "msx/ram.inc: BEST PLAYERS past KBUF (PC_FRM)"
         endif
+        if M6_ON
+; (SPD2 F1) the fighters' change list (msx/fighters.inc ffj_walk: the cells' job walks only the records it names). In
+; the BIOS's BUF before FF_MP7 and in KBUF between BEST PLAYERS and PC_FRM, as FF_MP7 and PC_FRM (no BASIC runs once
+; the cartridge has started; no BIOS routine the game calls uses them); above restart's clear: x_ff_init zeroes FF_CN,
+; a spawn writes its slot's FF_SCI before any mark can name its record.
+FF_CN:     equ 0F55Eh          ; the records listed: those whose FF_MP differs from FF_SH (ff_pic's marks),
+FF_CL:     equ FF_CN+1         ;   FF_SLOTS bytes: their indices, in the records' order (a live record once at most),
+FF_CP:     equ FF_CL+FF_SLOTS  ;   ffj_walk's place in the list
+FF_SCI:    equ BT_END+1        ; FF_SLOTS bytes: each slot's record's first cell in ff_ctab (msx/fighters.inc ff_sci)
+        if (FF_CP >= 0F580h) | ((FF_CP-FF_CN)/256) | ((FF_CP)/256-FF_CN/256) | (FF_SCI+FF_SLOTS > PC_FRM) | ((FF_SCI+FF_SLOTS-1)/256-FF_SCI/256) | ((FF_ST+FF_MAX-1)/256-FF_ST/256)
+        error "msx/ram.inc: the fighters' change list past BUF's FF_MP7 or KBUF's PC_FRM, or FF_CL, FF_SCI or FF_ST across a page"
+        endif
+        endif
 
 ; The stack (msx/equ.inc STK_TOP, F5's b4c): from restart on under the interrupt routine, CE52h-CFCEh. Up to
 ; b4c it began at F380h, over these variables: its deepest calls (the HB-F1XDJ's BIOS interrupt routine in

@@ -101,6 +101,8 @@ x_ff_job:                       ; (F10b4: msx/solids.asm sdf_go, through fx_far,
         ret
         if M6_ON
 ffj_sh:                         ; (M6S2c B0, maps >= 6) the copies done: each FF_MP into its FF_SH at once (ff_pic did it at
+        xor a                   ; (SPD2 F1: the change list empty)
+        ld (FF_CN),a
         call ff_map             ; the next tick: a row drawn between took the old state through x_ff_hook's FF_SH)
         ret z
         ld b,(hl)
@@ -147,6 +149,71 @@ ffj_walk:                       ; A = the pass, 1 dry (NZ: a cell meets a box dr
         ld h,(hl)
         ld l,a
         ld (sd_thl),hl          ; (its cells' tiles: tools/mkrom.py ff_ctab)
+        if M6_ON
+        xor a                   ; (SPD2 F1) the change list's records only, in their order (ff_pic's marks: each record
+        ld (FF_CP),a            ; whose FF_MP differs from its FF_SH), each found at once: FF_REC by its index, sd_thl
+ffw_l:                          ; by its slot's FF_SCI, sd_tbc as main's walk left them (the same bytes at a tick's start)
+        ld a,(FF_CP)
+        ld e,a
+        ld a,(FF_CN)
+        sub e
+        jp z,fwl_end
+        ld a,e
+        inc a
+        ld (FF_CP),a
+        add a,FF_CN&255
+        ld l,a
+        ld h,FF_CN/256          ; (the list in one page: msx/ram.inc)
+        ld c,(hl)               ; C = its index
+        call ff_map             ; HL -> the map's count (A, DE spent)
+        ld a,(hl)
+        sub c
+        ld b,a                  ; B = the records from it on
+        ld (sd_tbc),bc
+        inc hl
+        push hl
+        ld l,c
+        ld h,0
+        ld e,l
+        ld d,h
+        add hl,hl
+        add hl,de
+        add hl,hl
+        add hl,hl
+        add hl,de               ; its index x 13
+        if FR_LEN-13
+        error "msx/fighters.inc: ffw_l takes FR_LEN 13"
+        endif
+        pop de
+        add hl,de
+        ld (FF_REC),hl
+        ld a,c
+        add a,FF_ST&255
+        ld l,a
+        ld h,FF_ST/256          ; (FF_ST in one page: msx/ram.inc)
+        ld a,(hl)               ; 1 + its slot (a record listed keeps its slot: its picture has not settled)
+        add a,(FF_SCI-1)&255
+        ld l,a
+        ld h,FF_SCI/256
+        ld l,(hl)
+        ld h,0
+        add hl,hl
+        add hl,hl               ; its first cell's 4 bytes in ff_ctab
+        ex de,hl
+        ld a,(st_map)
+        add a,a
+        add a,(ff_ctab-4)&255
+        ld l,a
+        adc a,(ff_ctab-4)/256
+        sub l
+        ld h,a
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        add hl,de
+        ld (sd_thl),hl
+        endif
 ffw_f:
         ld a,c
         add a,a
@@ -374,60 +441,8 @@ ffw_nj:
         pop de
 ffw_nf:
         if M6_ON
-        ld bc,(sd_tbc)          ; (M6b5) the next record whose FF_MP differs from its FF_SH, found in a tight scan (~45 T
-        ld a,c                  ; a record; the walk's step was ~190 T, twice a job, 40 records on map 6): D records on,
-        add a,a                 ; then FF_REC and sd_thl moved D records at once
-        add a,(FF_MP+2)&255
-        ld l,a
-        if M7_ON                ; (F12a5) the map's page (map 7's FF_MP7)
-        ld a,(FF_BASE+1)
-        ld h,a
-        else
-        ld h,FF_MP/256
-        endif
-        ld d,0
-fwn1:
-        inc c
-        inc d
-        dec b
-        jr z,fwn_end
-        ld a,(hl)
-        inc l
-        cp (hl)
-        inc l
-        jr z,fwn1
-        ld (sd_tbc),bc
-        ld hl,(FF_REC)          ; (M6b4b) each record's cells packed in ff_ctab, 4 bytes a cell (the turret 1, the
-        ld bc,(sd_thl)          ; spike 5, the laser 7: tools/mkrom.py ff_table): sd_thl steps by each one's type
-fwn2:
-        ld a,(hl)
-        ld e,4
-        cp 01Fh
-        jr z,fwn3
-        ld e,20
-        cp 018h
-        jr nz,fwn3
-        ld e,28
-fwn3:
-        ld a,c
-        add a,e
-        ld c,a
-        jr nc,fwn4
-        inc b
-fwn4:
-        ld a,l
-        add a,FR_LEN
-        ld l,a
-        jr nc,fwn5
-        inc h
-fwn5:
-        dec d
-        jr nz,fwn2
-        ld (FF_REC),hl
-        ld (sd_thl),bc
-        ld bc,(sd_tbc)
-        jp ffw_f
-fwn_end:
+        jp ffw_l                ; (SPD2 F1) the list's next record (M6b5's scan of every record is gone)
+fwl_end:
         xor a
         ret
         else
@@ -541,6 +556,48 @@ fq6:
 fq_x:
         ld (FF_Q),a
         pop hl
+        ret
+ff_sci:                         ; (SPD2 F1, at a spawn) C = the slot of the record at FF_REC: FF_SCI + C its first cell
+        push bc                 ; in ff_ctab, the cells of the map's records before it (the turret 1, the spike 5, the
+        call ff_map             ; laser 7: tools/mkrom.py ff_ctab, main's walk's sd_thl); A, DE, HL spent
+        inc hl
+        ld de,(FF_REC)
+        ld b,0
+fsc1:
+        ld a,l
+        cp e
+        jr nz,fsc2
+        ld a,h
+        cp d
+        jr z,fsc_x
+fsc2:
+        ld a,(hl)
+        inc b
+        cp 01Fh
+        jr z,fsc3
+        inc b
+        inc b
+        inc b
+        inc b
+        cp 018h
+        jr nz,fsc3
+        inc b
+        inc b
+fsc3:
+        ld a,l
+        add a,FR_LEN
+        ld l,a
+        jr nc,fsc1
+        inc h
+        jr fsc1
+fsc_x:
+        ld a,b
+        pop bc
+        ld hl,FF_SCI
+        ld e,c
+        ld d,0
+        add hl,de
+        ld (hl),a
         ret
         endif
 
@@ -668,6 +725,9 @@ ffi2:
         xor a
         ld (FF_JOB),a
         ld (FF_COOL),a
+        if M6_ON
+        ld (FF_CN),a            ; (SPD2 F1) the change list empty: every FF_MP is its FF_SH
+        endif
         ld (FF_LON),a           ; (PACE2) none skipped yet (x_ff_tick's head), and
         ld hl,FF_S
         ld (FF_LOX),hl
@@ -736,7 +796,7 @@ fsw_1:                          ; HL -> a record, DE -> its status, B the record
         jr z,fsw_w
         call ff_slot            ; IX -> its slot
         bit 3,(ix+FS_F)
-        jr z,fsw_go
+        jp z,fsw_go             ; (SPD2: ff_sci's call put it out of jr's reach)
         ld a,e                  ; dead: its slot freed once its picture settled, its FS_FR in FF_MP and FF_SH (a job
         sub FF_ST&255           ; of ours cannot change it then; FF_ST's and FF_MP's bytes lie in one page each)
         add a,a
@@ -807,6 +867,7 @@ fsw_s1:
         add hl,de
         ld a,(hl)
         ld (ix+FS_E),a
+        call ff_sci             ; (SPD2 F1) its first cell in ff_ctab, by its slot C
         ld hl,FF_LIVE           ; the slots taken, their most
         inc (hl)
         ld a,(hl)
@@ -913,6 +974,9 @@ ff_pic:                         ; the pictures: a job of ours ended (no job unde
         jr z,ffp1
         xor a
         ld (FF_JOB),a
+        if M6_ON
+        ld (FF_CN),a            ; (SPD2 F1) the change list empty
+        endif
         push hl
         push bc
         if M7_ON
@@ -1042,9 +1106,20 @@ ffc2:
         ld a,b
         ld (de),a               ; FF_MP: the map's words take it at once, the job copies its cells
         inc e
+        if M6_ON
+        ld a,e                  ; (SPD2 F1) its index into the change list, after the others' (the compare walks the
+        sub (FF_MP+1)&255       ; records in their order: the list keeps it; it held none at the compare's start, the
+        rrca                    ; job's end or ffp0 having emptied it, and a live record is marked once: FF_SLOTS at
+        ld hl,FF_CN             ; most)
+        inc (hl)
+        ld c,(hl)
+        ld b,0
+        add hl,bc
+        ld (hl),a
+        endif
         pop bc
         ld c,1
-        jr ffp_nx
+        jp ffp_nx
 ffc_off:
         ld a,b
         ld (de),a               ; off every page: the pages' state and the map's words take it at once
