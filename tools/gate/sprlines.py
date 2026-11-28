@@ -82,16 +82,32 @@ def check(pre: str, lab) -> dict:
     ene0, eb0, mk = lab("ENE_SLOT0"), lab("EB_SLOT"), lab("MK_SLOT")
 
     balls = None                                # (BM3, RBV 1) map 5's bombs' balls: patterns BB_PAT-BB_PAT+3 in
-    try:                                        # the enemies' range, rows of the projectiles' tiers (msx/bud_far.asm)
-        if rb(lab("st_map")) == 5 and lab("BMB_BANK"):     # (the blob BMB: an RBV 1 build)
-            balls = range(lab("BB_PAT"), lab("BB_PAT") + 4)
-    except (GateError, IndexError, KeyError):
+    bbr = range(0)                              # the enemies' range, rows of the projectiles' tiers (msx/bud_far.asm)
+    try:                                        # (FIX39c) maps 5-7 in a build with BB_V (FIX39, FIX39b): the balls'
+        sm = rb(lab("st_map"))                  # while BB_V + the set shown is 1 (up_set 0: patterns at 1F000h, 1:
+        if sm in (5, 6, 7) and lab("BMB_BANK"):     # 1E000h); 0: the up-high slot's picture holds them (characters)
+            try:
+                bv = lab("BB_V")
+            except GateError:
+                bv = None
+            if bv is None:
+                if sm == 5:                     # (the blob BMB: an RBV 1 build)
+                    balls = range(lab("BB_PAT"), lab("BB_PAT") + 4)
+            else:
+                bbr = range(lab("BB_PAT"), lab("BB_PAT") + 4)
+                with open(pre + ".ramcd", "rb") as f:
+                    rcd = f.read()
+                if rcd[bv - 0xC000 + (0 if pg == 0x1F000 else 1)] == 1:
+                    balls = bbr
+    except (GateError, IndexError, KeyError, OSError):
         pass
 
-    def owner(p):                               # (F10d5) by the pattern's slot (msx/ram.inc): his 0-19, the
+    def owner(p, clear=False):                  # (F10d5) by the pattern's slot (msx/ram.inc): his 0-19, the
         sl = p >> 2                             # enemies' (and an explosion's: x_ex_spawn) 20-45, the
         if balls is not None and sl in balls:   # bullets', the ITEM marker's two (MK_SLOT), the shots'
             return "pj"
+        if clear and sl in bbr:                 # (FIX39c) a row of the balls' patterns with its 16 colour bytes 0
+            return "pj"                         # (a ball given way is transparent, FIX39) shows nothing: no character's
         if sl < ene0:
             return "robo"
         if sl < eb0:
@@ -129,7 +145,7 @@ def check(pre: str, lab) -> dict:
         sat = sats[j]
         ents = ents_of[sat]
         on = [i for i, (y, x, p) in enumerate(ents) if ((j - 1 + r[23] - y) & 255) < h]
-        own = ["m26" if i in m26 else owner(ents[i][2]) for i in on]
+        own = ["m26" if i in m26 else owner(ents[i][2], v[sat - 512 + 16 * i: sat - 496 + 16 * i] == bytes(16)) for i in on]
         last = max((k for k, o in enumerate(own) if o in ("robo", "en")), default=-1)
         chars = max(chars, last + 1)            # the entries up to the line's last character row: the
         if len(on) > table:                     # explosions' and tier 1's in front of them, theirs
