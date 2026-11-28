@@ -10450,3 +10450,19 @@ Hard of 2026-11-14.
 - **The user's answer of 2026-11-24 was "magnets on".** They stayed off: UX1a's sliding chain cost 21-26 % of map 4's
   pace on the MSX2 and the MSX2+, and drew the magnet late.
 - **UX1a2** measures the strips' cost first. Above about 10 % on the Expert, the user is asked.
+
+### The speed stage begins (2026-11-28): the user's order after test137
+- **The user:** "o jogo está praticamente impossivel jogar no MSX2 e MSX2+. no mapa 8 e 9 por exemplo, é impossivel
+  jogar". Make it playable "urgentemente ... ou terei que abandonar de vez o suporte ao MSX2 e MSX2+", with free budget.
+  Use robocop2's techniques: that port is playable on the MSX2 and the MSX2+.
+- **The user's decisions:**
+  - **map 4's magnets only on the turbo R** (the R800 at run time), never on the MSX2 or the MSX2+;
+  - **the TIME counts game time:** a second per 29 logic ticks, not per 58 VBLs, so a slow machine loses no time.
+- **Two agents in parallel, in separate clones and lanes:**
+  - SPD1 (BRIEF_spd1.md): the profile per map, robocop2's techniques, docs/SPEED_PLAN.md, and quick wins;
+  - TM1 (BRIEF_tm1.md): the TIME by ticks, and the magnets on the R800 only.
+- **Parked into this stage:**
+  - F12e2's grenade over a cage;
+  - the cages' lag;
+  - FIX24's repair;
+  - map 4's pace, -13 % since 2026-11-24.
