@@ -202,3 +202,21 @@ after).
   - **P1, the user's choice:** the shots on the VDP moved every other picture while more than N are there. No shot lost,
     they step twice as far. Estimate 10-15 ms a tick in that window, about 2 on the whole course.
   - **G1, free:** sd_meet's 8.2 ms there.
+## 9. SPD7: mapas 8 and 9's slowest stretches on the MSX2, free cuts (2026-11-28; report build/archive/m2/pace/spd7.md)
+- **Base (V):** main 95d6037 with SCCFX_ON=1 (test138's sound), TAG=93 CHEAT=1 INVULN=1; SPD1's courses on the Expert,
+  0.25 ms samples, calls and item D's work counted by breakpoints (the drivers in MAIN/build/spd7/runs.tar.gz).
+  Mapa 8 (map 6): 80.7 ms a tick over the course, 149.4 in its slowest 10 s (ticks 157-224); mapa 9 (map 7): 76.9 and
+  82.8 (ticks 365-486). The SCC effects alone took mapa 8 from C1's 93.9 to 80.7.
+- **Mapa 8's slowest 10 s (V):** the Z80 polling the VDP (vdp_busy) 9.6 ms a tick; sd_meet 6.4 (8.8 calls, 2,620 T);
+  item D's repairs 8.2 (2.1 a tick, 4.0 ms each, none meeting a box); item D's job once a picture (0.88 a picture, 3.1
+  VDP projectiles, 2.7 groups, 17 commands; its VBL waits 1.3 ms a tick); the fighters 8.6 (ffj_walk, x_ff_tick, ff_box).
+  Mapa 9's slowest stretch has no projectile on the VDP: the fighters, the cages and the VDP commands, spread.
+- **Built, free (V: the same commands, the same results; pictures exact but one, below):** the repair's pass 2 only on
+  the boxes pass 1 met (none when none), with x tested first (FAR4 +119 B); sd_meet's line test inline (FAR10 +36 B).
+  Mapa 8: 80.7 -> 79.6 ms a tick, slowest 10 s 149.4 -> 145.5 (same ticks); mapa 9 unchanged (76.9); map 5 -0.6, map 3
+  -0.1; HB-F1XDJ mapa 8 74.8 -> 74.6 (slowest 103.2 -> 101.1).
+- **Not merged yet:** map 1's course shows at tick 220 a mover drawn 48 px behind its object (one dump; main's run is
+  exact there but has its own 2-pixel fault at ticks 1465-1495). A VDP-timing fault exposed, to be explained first.
+- **What is left is not free (V, code and gates_logic.txt):** every per-tick VDP job in these stretches is read by the
+  logic (the page build's cam_ready38, the fighters' FF_JOB, the cages' cg_hold, ed_job's sharing, sd_meet's st_edh);
+  item D's job runs once a picture already. The rest is the user's: P1 (shots every other picture), the caps, L1.
