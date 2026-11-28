@@ -1197,7 +1197,10 @@ m26e5:
         djnz m26e4
         ret
 m26e6:                          ; the flash's frame: its first cell and count (m26_flash), each at the launch spot + m26_fcell
-        and 6
+        ld hl,0FFFFh            ; (FIX35c) its patterns go over slot 1's (ENE_SLOT1 32-39) in the set written, so slot 1
+        ld (db_blk+DB_LEN+DR_SETPIC),hl ; holds no picture in either set (FFFFh, msx/pieces.asm's rule): en_upload sends
+        ld (db_blk+DB_LEN+DR_SETPIC+2),hl ; its next one again. Without it an explosion's picture equal to the one the set
+        and 6                   ; held before the flash showed the flash's patterns in its colour rows (FIX35b's turbo R)
         ld e,a
         ld d,0
         ld hl,m26_flash
