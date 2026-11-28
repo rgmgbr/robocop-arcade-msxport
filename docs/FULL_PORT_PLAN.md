@@ -10212,3 +10212,14 @@ Hard of 2026-11-14.
   - the strips;
   - the speed;
   - map 6's old fault.
+
+### F12c29 (2026-11-28): a fourth cage block, CG4, unfinished (branch f12c29, 58bc4e9, not merged; bundle in build/archive/m2/f12)
+- **CG4 written and wired in, under M7_ON.** Its home, CB9Ch-CBA9h, is written by other code on map 7 (V: pc A82Dh
+  and A849h, bank not logged). So CG4 held zeros, and the missing cages rose to 60, 79 and 52.
+- **The pieces block** (PAL_RAM+SDR_PC, CB44h-CBCFh) covers the robots' list, CG2, CG3 and CG4. ram.inc says maps 6-7
+  have no pieces.
+- **Not worked on:** the heads, the strips, map 6's old fault. make rom and make test were not run.
+- **Next, F12c30** (BRIEF_f12c30.md):
+  - the writer named;
+  - CG4's home proven free by a whole-climb write watch on three machines, and CG2 and CG3 the same;
+  - ramlint taught.
