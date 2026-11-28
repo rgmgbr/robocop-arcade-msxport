@@ -533,9 +533,14 @@ spk_out:
         ld a,1
         ret
 spk_time:
-        ld hl,H_BLK+SDO_PT
-        call sd_hlc
-        call sd_hlc
+        ld a,c                  ; (SPD5) HL = H_BLK+SDO_PT + 2 x C, sd_hlc's two sums without their calls (C the pickup;
+                                ; A and the flags are not read after)
+        add a,a
+        add a,0+(H_BLK+SDO_PT)&255
+        ld l,a
+        adc a,0+(H_BLK+SDO_PT)/256
+        sub l
+        ld h,a
         ld e,(hl)
         inc hl
         ld d,(hl)               ; DE = its time, HL -> its high byte
@@ -859,9 +864,14 @@ smk6:
         push hl
         push bc
         ld c,e
-        ld hl,H_BLK+SDO_PT+1
-        call sd_hlc
-        call sd_hlc
+        ld a,c                  ; (SPD5) HL = H_BLK+SDO_PT+1 + 2 x C, sd_hlc's two sums without their calls (C its pickup, SO_NEXT;
+                                ; A and the flags are not read after)
+        add a,a
+        add a,0+(H_BLK+SDO_PT+1)&255
+        ld l,a
+        adc a,0+(H_BLK+SDO_PT+1)/256
+        sub l
+        ld h,a
         ld a,(hl)
         pop bc
         pop hl
