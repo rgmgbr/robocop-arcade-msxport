@@ -744,6 +744,7 @@ TC_TILES:  equ 512             ; a stage's tiles at most (tools/mkrom.py checks)
 TC_SLOTS:  equ 255             ; the tile cache's slots (tiles.asm; here: an equ's forward reference is 0)
 tc_slot:   equ ERAM            ; TC_TILES: the slot holding each tile (FFh: none)
 tc_tile:   equ tc_slot+TC_TILES ; 2 x TC_SLOTS: each slot's tile (FFFFh: none)
+B5Q_SET:   equ tc_slot+384+20  ; b5_set (msx/boss5.asm B5J + 20, checked there) for msx/mcell_far.asm x_sdb19 (F12c36, map 5)
 B6_SUS:    equ tc_tile+24      ; (M6c2c, map 6's fight on the V9958: the held slot 12's word, msx/boss6.asm b6_susp) 1:
                                ; the dome robots out of the rows held are not drawn (msx/rbjob.inc sb_sus6)
 B6_RG:     equ tc_tile+49      ; (M6c2c) the two robots' boxes for the fighters' cells (msx/rjcmeet.inc rjc_b6): RG6's
