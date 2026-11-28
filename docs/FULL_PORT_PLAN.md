@@ -10194,3 +10194,21 @@ Hard of 2026-11-14.
   - the missing cages left;
   - the heads, cheaply;
   - map 6's 13 on the HB-F1XDJ, old or new.
+
+### F12c28 (2026-11-28): map 7's cages over the dome robots, continued (branch f12c28, 65b0396, not merged; bundle in build/archive/m2/f12)
+- **The forced refill is dropped.** Ticks a second are 7.98, 8.24 and 17.71 against main's 8.18, 8.54 and 18.55: still
+  2.4-4.5 % under.
+- **x 45-49 (V):** dl_cg7 cached a robot whose copy dl_cut had cut, and the cage job then drew it. The fix is dcg_cut.
+- **The missing cages (V):** 12, 12 and 14 (main 29, 33 and 32). Each is a fourth cage in view, so it needs a fourth
+  block.
+- **The heads (V):** the fault is the 28 x 16 head piece's place, not the window. Not fixed.
+- **Map 6 with M7_ON 1 (V):** 376/395 on the Expert, 288/288 on the HB-F1XDJ, 358/358 on the FS-A1GT. The 19 at
+  x 188-221 look like an old map 6 fault: main's HB-F1XDJ has 12 of the kind.
+- **The clone under /private/tmp lost 271 tracked files** (I: macOS's periodic cleanup). AGENT_RULES now says how to
+  check and restore.
+- **Next, F12c29** (BRIEF_f12c29.md):
+  - a fourth block;
+  - the heads;
+  - the strips;
+  - the speed;
+  - map 6's old fault.
