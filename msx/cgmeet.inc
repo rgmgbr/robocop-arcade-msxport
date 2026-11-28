@@ -115,6 +115,22 @@ fcg_y:
         ld a,(ix+3)             ; the cache: its x + the width - 2; its ring line (origin + FG_U) mod CG_RN
         sub 2
         ld c,a
+        if M7_ON                ; (F12c40) the block's own cache by +12 bits 7-6, as msx/cagevdp.asm cg_cx: 00 CG_CX0,
+        ld a,(ix+12)            ;   10 CG_CX1, 01 CG_CX2, 11 CG_CX3. Bit 7 alone sent a CG_CX3 block's columns 32-33 into
+        and 0C0h                ;   CG_CX1's cache: the right cache kept stale ones, and its box's column 33 showed them
+        ld e,CG_CX0             ;   (map 7's columns 49, 145 and 241)
+        jr z,fcg_c7
+        ld e,CG_CX1
+        cp 080h
+        jr z,fcg_c7
+        ld e,CG_CX2
+        cp 040h
+        jr z,fcg_c7
+        ld e,CG_CX3
+fcg_c7:
+        ld a,e
+        add a,c
+        else
         ld a,(ix+12)
         rlca
         ld a,CG_CX0
@@ -122,6 +138,7 @@ fcg_y:
         ld a,CG_CX1
 fcg_c:
         add a,c
+        endif
         ld (FG_CX),a
         ld a,(FG_U)
         add a,(ix+11)
