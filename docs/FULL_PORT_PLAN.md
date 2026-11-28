@@ -10405,3 +10405,21 @@ Hard of 2026-11-14.
   - the turbo R;
   - map 4's speed by lab build 77;
   - the notes, and the files into build/msx.
+
+### F12d2-F12d3 (2026-11-28): test137 SENT, the whole game
+- **test137 is the whole game:** mapa 9 and the ending.
+  - ROBOCOP_ARCADE_test137.ROM 8444aa154e97bc6ab884b01b582ce184c393b399597a0ec73e92cdedff61ae38;
+  - ROBOCOP_ARCADE_test137_cheat.ROM 20adef123b3d71dfa5a24bc6c1daa0c6248768b9a6305ec28e29317bf702afda;
+  - ROBOCOP_ARCADE_test137.txt 1734eb9a...
+  - Built from main d03ea76, TAG=137, CAD=3,8,4,2,2. The files are in build/msx, and the user has them.
+- **Normal play on the product ROM (V):**
+  - round 9 to the ending and a second game: the Expert 1314/1330 exact, the HB-F1XDJ 1287/1294;
+  - the turbo R, with the cheat ROM: 1403/1405;
+  - **round 8's real end into round 9 (F12d3):** the robots killed, the clear, then floor 0, the tune and the HUD,
+    on the Expert and the HB-F1XDJ, 62/62 exact each.
+- **Known, in the notes:**
+  - lift 4's cage under grenades;
+  - small spots at some walls;
+  - **the HB-F1XDJ's d1184 (V):** 9 sprite entries on lines 144-147, and an enemy lost 4 rows. RoboCop was intact.
+  - map 4's troopers' speed, not measured.
+- **Next:** those known faults, then the speed stage. The user said the MSX2 is "Impossível jogar".
