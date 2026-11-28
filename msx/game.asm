@@ -4,11 +4,11 @@
 ;
 ; Frame: the game logic runs every second VBL (30 Hz at 60 Hz, 25 Hz at 50 Hz; the arcade's runs at
 ; 28.72 Hz). A tick (tk_go) moves the camera by the step the last tick decided, runs RoboCop and the
-; enemies and decides the next step. A picture shows the last of 1-3 ticks (P7, robocop2's D2): it
+; enemies and decides the next step. A picture shows the last of 1-4 ticks (P7, robocop2's D2): it
 ; writes the sprites into the sprite tables' back buffer, updates the HUD and leaves the display
 ; registers in nx_*: the VBL sets them all at once, scroll and sprite tables together. The ticks a
 ; picture come from the VBLs the last one took (msx/far2.asm x_cad_set: a tick per 2 VBLs, the odd one
-; carried, at most CAD_MAX (3), map 1 at most 2; tools/mkrom.py --cad): a slow
+; carried, at most CAD_MAX (4), map 1 at most 3; tools/mkrom.py --cad): a slow
 ; machine keeps the game's pace with fewer pictures; due ticks beyond them are lost, as the arcade's
 ; late frames. A burst ends early at a stage's or the game's end, or when the next tick's camera step
 ; could not be shown (tk_more). Between pictures the main loop feeds the VDP (one tile command at a

@@ -283,10 +283,10 @@ DIFF ?= normal
 # no death a life and the time out kills no more. The ROM: build/rom/game_test<n>_cheat.rom.
 CHEAT ?=
 INVULN ?=
-# P7, several logic ticks a picture when the pictures are slow (tools/mkrom.py --cad MAX,ADAPT,DOWN,ONE;
-# msx/far2.asm x_cad_set): robocop2's plain rule by default; CAD=3,8,5,2 keeps the light scenes at a tick
-# a picture; CAD=1,8,5,1 a tick a picture (the control build)
-CAD ?= 3,8,4,2
+# P7, several logic ticks a picture when the pictures are slow (tools/mkrom.py --cad MAX,ADAPT,DOWN,ONE[,BOSS4];
+# msx/far2.asm x_cad_set): by default up to 4 ticks a picture, map 1 up to 3, map 4's boss fight up to 2 (CAD12, the
+# user's CAD1 and CAD2 of 2026-11-28; test137 had 3,8,4,2,2); CAD=1,8,5,1 a tick a picture (the control build)
+CAD ?= 4,8,4,3,2
 # (UX1a, the user's choices of 2026-11-24) MAG: map 4's magnets, 0 off, 1 on with the chain's links standing still, 2 on
 # with the chain sliding as the arcade's; with 1 or 2 they run on the R800 only, the picture waiting for theirs (TM1:
 # build/archive/m2/pace/tm1.md; 139 of 237 pictures exact, -49 % ticks a second on the FS-A1GT) (UX1a's draft: its whole picture each moving tick lags 2-3 ticks, so the
