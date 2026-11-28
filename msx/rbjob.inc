@@ -1272,11 +1272,6 @@ dli1:
         cp 49
         ret nc
         ld (SBT+1),a            ; (its lines)
-        if M7_ON                ; (F12c27) map 7: every item refills its window first, so that each line it copies is
-        ld a,(st_map)           ;   this place's map cells (F12c26's kinds 2 and 4: a 33- or 48-line item that kept a
-        cp 7                    ;   window found its top 16 lines, the dome robot's head, holding other cells)
-        jp z,dli_rf
-        endif
         ld a,(DL_K)             ; inside its window?
         if M6_ON
         call dl_wplan           ; (M6S2e) DE = its x, BC = its top, as the items built so far leave it
@@ -2685,14 +2680,25 @@ dcg_go:
         jr z,dcg1
         ld ix,CG3
 dcg1:
+        ld a,(DL_B)             ; (F12c28) the cache's parts (0, 1) take the overlap with the item's copy only (dcg_cut):
+        and 3                   ;   where dl_cut cuts the copy (the page's columns, the ring's rows) the page keeps what it
+        cp 2                    ;   shows, and so must the cache, or the cage's next job shows a robot never drawn there
+        jr nc,dcg1p             ;   (lift 6's x 45-49). The picture (2) goes over the whole overlap in the scratch
+        call dcg_cut
+        jr c,dcg1c
+        ld a,(DL_B)             ; (none of the copy in the box: the picture)
+        or 3
+        dec a
+        ld (DL_B),a
+dcg1p:
         call dcg_box            ; C: the overlap (SBT: its first map x (word), width, first row in the item, first row
         jr nc,dcg_nb            ;   in the box, rows)
+        jp dcg_p
+dcg1c:
         ld a,(DL_B)
         and 3
         jr z,dcg_c0
-        dec a
-        jr z,dcg_c1
-        jp dcg_p
+        jp dcg_c1
 dcg_nb:                         ; (the next block)
         ld a,(DL_B)
         or 3
@@ -2880,6 +2886,36 @@ dcg_min:                        ; HL = the smaller
         pop hl
         ret m
         ex de,hl
+        ret
+dcg_cut:                        ; (F12c28) C when the block IX's box meets the item IY's copy (dl_cut: SBU its map x, width,
+        push ix                 ;   x in the scratch, first page line, lines, first line in the scratch): SBT as dcg_box's
+        call dl_cut             ;   for that part, its first row counted in the item's scratch (+ SBU+6); NC when none
+        pop ix
+        ret nc
+        push iy
+        ld a,(SBU+4)
+        ld e,a
+        ld a,(SBU+2)
+        ld c,a
+        ld a,(SBU+5)
+        ld b,a
+        ld hl,(SBU)
+        push de                 ; (+4: the copy's first line)
+        push bc                 ; (+2: its width, +3: its lines)
+        push hl                 ; (+0: its map x)
+        ld iy,0
+        add iy,sp
+        call dcg_box
+        pop hl
+        pop bc
+        pop de
+        pop iy
+        ret nc
+        ld a,(SBU+6)
+        ld hl,SBT+3
+        add a,(hl)
+        ld (hl),a
+        scf
         ret
 dcg_box:                        ; IX -> a cage block, IY -> the item: C when its box drawn meets the item (SBT set), else NC
         ld a,(ix+3)
