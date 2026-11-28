@@ -10315,3 +10315,22 @@ Hard of 2026-11-14.
 - **Map 7 (V):** not reached. The climb is 170/199, 178/199 and 170/183, with missing cages 1/0/2.
 - **Next, F12c37** (BRIEF_f12c37.md): map 7's climb only. Sort the faults into kinds, then fix them: the heads, the
   strips, the cages and the boxes.
+
+### F12c37 (2026-11-28): map 7's climb sorted (no code change)
+- **The 63 not-exact dumps by kind (V; Expert 29, HB-F1XDJ 21, FS-A1GT 13):**
+
+  | kind | dumps |
+  |---|---|
+  | heads | 22 |
+  | strips at page line 224 (Expert only) | 9 |
+  | columns 48-49 | 10 |
+  | flash heads | 8 |
+  | column 241 | 6 |
+  | others | 5 |
+  | cages not drawn | 3 |
+
+- **The heads (V):** the MSX draws lift 4's cage bar over the dome robot's head, the arcade's order from REA. The model
+  shows the head in front.
+  - The main thread's call: REA's order stands, so the model is fixed.
+- **Ticks a second (V):** equal to main's.
+- **Next, F12c38** (BRIEF_f12c38.md): fix the kinds by count, committing each fix as it is verified.
