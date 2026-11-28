@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """The arcade's in-game sound effects as SCC voices with PSG noise, for the MSX2 and the MSX2+
 (docs/SPEED_PLAN.md S1, robocop2's tools/msxsccfx.py's way): played at the VBL, no PCM streamed while
-they play. The OKI's voices stay PCM (tools/msxsfx.py), and so does every sound on the turbo R.
+they play. The OKI's voices stay PCM (tools/msxsfx.py), and so does every sound on the turbo R. The
+shutter ($30, the picture opening at a map's start and each life and closing at its end and the game over)
+stays the arcade's recorded sample on every machine: the user's order (2026-11-28), PCM_KEEP.
 
 Input: MAME's capture of every sound command alone (`make sfx`: tools/mamesound.lua, sound.wav and the
 chips' writes in sound.txt). Output (out dir): sccfx.bin, sccfx.inc and sccfx.txt (a line per row, the
@@ -91,6 +93,9 @@ ROW_CMD = {0x04: 0x0A}                  # row 04h plays $0A (weapon 3) at his sh
 OKI_SYNTH = {0x3F, 0x40}
 # The attract's own effects (not heard in play): the front streams their PCM at no cost to the game's pace
 FRONT = {0x24, 0x2E, 0x2F}
+# Rows kept as the arcade's recorded sample (PCM) on every machine, the user's order (2026-11-28): the
+# shutter's sound must not change. Their rows get no streams, so msx/sound.asm syn_try plays their PCM.
+PCM_KEEP = {0x30}
 YIN_LO = F_LO                           # YIN's lowest pitch
 CHECK = (0.1, 28.0, 2.0)                # the check's YIN: threshold, lowest pitch, integration (ticks)
 SNAP_CENTS = 25.0                       # a pitch this near one of the arcade's voices takes its exact value
@@ -812,6 +817,9 @@ def main() -> int:
             continue
         if cmd in FRONT:
             kinds[row] = "front (PCM)"
+            continue
+        if row in PCM_KEEP:
+            kinds[row] = "kept (PCM)"
             continue
         t0, t1, used, off = spans[cmd]
         y, start = target(x, fs, t0, t1, GUN_LEVEL.get(row))
