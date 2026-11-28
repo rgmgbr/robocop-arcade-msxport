@@ -1547,24 +1547,22 @@ ff_slot:                        ; (M6b3) A = 1 + a slot: IX -> its logic (A spen
         endif
 
 ff_fslot:                       ; (M6b3) a free slot: C its number, IX -> it; none: C FFh, IX -> FF_NS (A, HL spent;
-        ld hl,FF_OWN            ; DE kept)
-        ld c,0
-ffs_1:
-        ld a,(hl)
-        inc a
-        jr z,ffs_2
-        inc hl
-        inc c
-        ld a,c
-        cp FF_SLOTS
-        jr c,ffs_1
-        ld c,0FFh
-        ld ix,FF_NS
-        ret
-ffs_2:
-        ld a,c
+        ld hl,FF_OWN            ; DE kept; SPD5: B spent too, its one caller fsw_w sets B before any use)
+        ld bc,FF_SLOTS          ; (SPD5) the first FFh by CPIR, 21 T a slot against the loop's 51
+        ld a,0FFh
+        cpir
+        jr nz,ffs_n
+        dec hl                  ; (HL -> its byte, A = 1 + its number: as the loop left them)
+        ld a,FF_SLOTS-1
+        sub c
+        ld c,a
         inc a
         jr ff_slot
+ffs_n:
+        ld c,0FFh               ; (HL = FF_OWN + FF_SLOTS, A = FF_SLOTS: as the loop left them)
+        ld a,FF_SLOTS
+        ld ix,FF_NS
+        ret
         endif
 
 ff_gone:                        ; (F10b2) obj_after's removal ($76AE; obj_margins $78EA, read in REA: $1F x 128, y 256,
@@ -1768,7 +1766,7 @@ fsp1:
         ld c,2
         or a
         jr nz,fsp2
-        call ff_rec             ; step 0: the variant's wait
+        ld hl,(FF_REC)             ; step 0: the variant's wait
         inc hl
         ld e,(hl)
         ld d,0
@@ -1907,7 +1905,7 @@ fla1:
         ld (ix+FS_C),a
         or a
         jr nz,fla_b
-        call ff_rec             ; step 0: frame 1 for the variant's wait
+        ld hl,(FF_REC)             ; step 0: frame 1 for the variant's wait
         inc hl
         ld e,(hl)
         ld d,0
@@ -2136,7 +2134,7 @@ fdm1:
         ld (ix+FS_FR),0
         ld hl,FF_DIRTY          ; (PACE2: as ftu_aim)
         ld (hl),h
-        call ff_rec
+        ld hl,(FF_REC)
         ld a,(hl)
         ld de,0400h
         cp 01Fh
@@ -2153,7 +2151,7 @@ fdm2:
         ld a,025h
         call sfx
         pop bc
-        call ff_rec             ; the explosion 24 px under its box's centre (the crates'): the turret's y - 8, the
+        ld hl,(FF_REC)             ; the explosion 24 px under its box's centre (the crates'): the turret's y - 8, the
         ld a,(hl)               ; spike's y - 8f
         ld c,8
         cp 01Fh
