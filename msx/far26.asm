@@ -6,9 +6,7 @@
         org FAR_AT
 j_vb_tick:   jp x_b5_vt          ; (msx/ed209.asm through bb_call) the boss point, the fight, the clear
 j_vb_feed:   jp x_b5_feed        ;   its picture's job step (A = ex_job)
-j_van_wo:    ret                 ; (map 2's van's passengers: none here)
-             nop
-             nop
+j_van_wo:    jp x_b5_wo          ; (FIX35) msx/enemies.asm en_step's van path: the street slot's tick goes on (msx/boss5.asm)
 j_b5_init:   jp x_b5_init        ; $2D spawned: A = its energy, C = its variant
 j_b5_tick:   jp x_b5_tick        ; its tick (logic, voice, death script)
         include "bike_ram.inc"  ; (bk_res, the street actor's home held)

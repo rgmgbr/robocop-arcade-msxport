@@ -547,6 +547,26 @@ b5_vtab:                        ; ($BA28's tables: 0, 1, 2, 3 full cells, then 4
 ; 4,000 points, every enemy projectile gone (proj_clear) and the death script from that tick (its first explosion
 ; then); it is gone after its 32nd pair (1597); 5 ticks later (1602) stage_clear_go: the silence and map 1's clear
 ; (msx/far2.asm x_ed_clr through clear_far2), entry 10 the map's own again.
+b5_pjclr:                       ; (FIX35) every enemy projectile gone (proj_clear: the kill's and the clear's)
+        ld hl,eb_tab
+        ld de,EB_LEN
+        ld b,EB_N
+b5pj1:
+        ld (hl),0
+        add hl,de
+        djnz b5pj1
+        if RBV
+        ld a,FAR27_BANK         ; (BM1b) the bombs' own slots too (msx/far27.asm dbm_clr)
+        ld hl,dbm_clr27
+        jp fx_far
+        else
+        ret
+        endif
+x_b5_wo:                        ; (FIX35, msx/boss6.asm x_b6_wo's) msx/enemies.asm en_step sends the street slot's tick here
+        ld hl,et0               ;   (bb_call, j_van_wo) when st_bbank is set, ED_PH is 2 or more and VN_WO is not 0. On map 5
+        push hl                 ;   VN_WO (tc_slot + 267) is a tile's slot in the tile cache, not the van's count (62 in
+        ld a,FAR_BANK           ;   test138's fight): the street actor got no tick, so it stood frozen, unhit and undying,
+        jp mapa                 ;   through the fight (the user's test138 report). The tick goes on from et0, FAR at A000h
 x_b5_vt:
         ld a,(ED_PH)
         or a
@@ -639,7 +659,9 @@ b5v_t:
         ld c,1
         call x_b5_init
         xor a
-        ld (b5_ph),a
+        ld (sp_q),a             ; (FIX35, the crew's rule of maps 2-4: msx/boss4.asm, msx/crane.asm) the street's enemies
+        ld (sp_q+SPQ_LEN),a     ; still waiting for a sprite slot never come into the fight: the arcade spawned them at
+        ld (b5_ph),a            ; their triggers, long gone by now (test138's lab: a $2B of x 527-575 came at T + 69)
         ld (b5_cool),a
         ld (b5_fl),a
         ld (b5_gt),a
@@ -666,18 +688,7 @@ b5g0:
         or a
         ret nz
         ld (t_run),a            ; the kill: the clock stopped, proj_clear, its points, the script's first pair
-        ld hl,eb_tab
-        ld de,EB_LEN
-        ld b,EB_N
-b5f1:
-        ld (hl),0
-        add hl,de
-        djnz b5f1
-        if RBV
-        ld a,FAR27_BANK         ; (BM1b) the bombs' own slots too (msx/far27.asm dbm_clr)
-        ld hl,dbm_clr27
-        call fx_far
-        endif
+        call b5_pjclr           ; (FIX35: one routine for both, the room for x_b5_wo)
         ld de,04000h
         call score_de
         jp x_b5_tick
@@ -695,18 +706,7 @@ b5_end:                         ; the clear (msx/crane.asm cr_end's): the clock 
         ret z
         ld hl,b5_e10+2*B5_NG    ; entry 10 the map's own again
         call b5_pal
-        ld hl,eb_tab
-        ld de,EB_LEN
-        ld b,EB_N
-b5e1:
-        ld (hl),0
-        add hl,de
-        djnz b5e1
-        if RBV
-        ld a,FAR27_BANK         ; (BM1b) the bombs' own slots too (msx/far27.asm dbm_clr)
-        ld hl,dbm_clr27
-        call fx_far
-        endif
+        call b5_pjclr           ; (FIX35: one routine for both, the room for x_b5_wo)
         ld a,3
         ld (ED_PH),a
         ld a,MQ_STOP
