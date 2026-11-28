@@ -236,6 +236,13 @@ dmq_lv:
         jr nc,dmq2
         ld ix,LVD+5
 dmq2:
+        if M7_ON                ; (FIX38) map 7: a cage drawn is no obstacle: the other VDP objects go over it (its picture
+        jr c,dmq2j              ;   taken into their backgrounds) and its job waits while one lies over its boxes
+        ld a,(st_map)           ;   (msx/cagevdp.asm cvo_no, cv_obd); only a cage job under way keeps them out (its union).
+        cp 7                    ;   Before, they waited for a cage drawn (or went over one held by CG3 or CG4 when the block
+        jr z,dmq_c0             ;   before it was free: the chain below stopped there) and the cage erased itself under them
+dmq2j:                          ;   (cv_obst): mapa 9's CAGE NOT DRAWN, the cage edges at x 46-49, a grenade's picture held
+        endif                   ;   for its whole flight beside a cage
         ld d,(ix+4)
         call dmq_box
         if M6_ON                ; (M6a6) maps 6-7: the other cage block's box drawn too (CG2 holds LVD's +0-+4;
@@ -326,9 +333,10 @@ fo_jmeet:                       ; HL = a box's map x, A = its page line, B = its
         ld a,(st_map)           ;   msx/cagevdp.asm cg_hold): the cage's job takes the channel first, the grenades', the
         cp 7                    ;   drum's and the explosion's wait a tick. test138's mapa 9: the grenades' jobs (ed_job
         jr nz,fjm7              ;   32-39) took it every tick and held lift 3 from 99 to 109 s (a move in 25 ticks)
-        ld a,(CG_HLD)
-        or a
-        jr z,fjm7
+        ld a,(CG_HLD)           ; (FIX38: 81h-82h, the ridden lift held while its cage waits for another VDP object over its
+        dec a                   ;   boxes, holds no job: that object's goes on, msx/cagevdp.asm cgr_w)
+        cp 2
+        jr nc,fjm7
         pop af
         or 1
         ret
