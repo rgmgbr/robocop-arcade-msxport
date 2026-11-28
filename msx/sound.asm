@@ -90,6 +90,7 @@ MV_WAVE:    equ 10              ;   the waveform's number (SCC)
 MV_CHG:     equ 11              ;   to write: bit 0 the volume, 1 the period, 2 the waveform
 MV_KIND:    equ 12              ;   0 SCC, 1 PSG tone, 2 PSG noise
 MV_CH:      equ 13              ;   its channel (SCC 0-4, PSG 0-2)
+MV_BIT:     equ 14              ;   (M1) its bit in mus_chg: voice k's is 1 << k
 MV_SIZE:    equ 16
 
 x_snd_init:                       ; (init, before the interrupt routine) no tune, the chips silent
@@ -272,6 +273,10 @@ mc_s:
         ld (ix+MV_CHG),a
         dec a
         ld (ix+MV_WAVE),a       ; (none written yet: the first one is)
+        ld a,8                  ; (M1) its bit in mus_chg
+        sub b
+        call ch_bit
+        ld (ix+MV_BIT),a
         ld de,MV_SIZE
         add ix,de
         djnz mc_v
@@ -344,33 +349,45 @@ mus_adv:
         ld hl,mus_cd
         dec (hl)
         ret nz
-        ld (hl),0FFh            ; (the next walk's span: the least of the ticks left, found below)
-        ld a,1                  ; (records read: the chips' writes to make)
-        ld (mus_chg),a
-        ld a,(mus_min)
+        ld a,(mus_min)          ; (M1: a record read sets its voice's bit in mus_chg only when it changes a field)
         ld c,a                  ; C = the ticks since the last walk
-        ld ix,mus_v
+        ld e,0FFh               ; (M1, SPD3) E = the next walk's span: the least of the ticks left, found below
+        ld hl,mus_v+MV_LEFT     ; HL -> each voice's MV_LEFT in turn (83 T a voice against 112 with IX)
         ld b,8
-        ld de,MV_SIZE           ; (PACE1: HL -> mus_cd from the head; mv_rec keeps DE)
 ma1:
-        ld a,(ix+MV_LEFT)
+        ld a,(hl)
         or a
         jr z,ma2                ; (no record: left alone, as before)
         sub c
-        ld (ix+MV_LEFT),a
-        jr nz,ma1b
-        call mv_rec             ; (B, C kept)
-        ld hl,mus_cd
-        ld a,(ix+MV_LEFT)
-ma1b:
-        cp (hl)
-        jr nc,ma2
         ld (hl),a
+        call z,ma_rec           ; (its record ended: the next one read, A = its ticks)
+        cp e
+        jr nc,ma2
+        ld e,a
 ma2:
-        add ix,de
+        ld a,l
+        add a,MV_SIZE
+        ld l,a
         djnz ma1
-        ld a,(mus_cd)
+        ld a,e
+        ld (mus_cd),a
         ld (mus_min),a
+        ret
+        if (((mus_v+MV_LEFT)&255)+7*MV_SIZE)/256
+        error "msx/sound.asm: mus_v's voices cross a page (mus_adv's walk adds to L only)"
+        endif
+ma_rec:                         ; HL -> a voice's MV_LEFT: its next record (mv_rec); A = its ticks; B, C, DE, HL kept
+        push hl
+        push de
+        dec hl
+        dec hl
+        dec hl                  ; (MV_LEFT 3: the voice)
+        push hl
+        pop ix
+        call mv_rec             ; (B, C kept)
+        pop de
+        pop hl
+        ld a,(hl)
         ret
 mv_rec:                         ; (B kept)
         push bc
@@ -415,6 +432,14 @@ mr3:
 mr4:
         ld (ix+MV_PTR),l
         ld (ix+MV_PTR+1),h
+        ld a,(ix+MV_CHG)        ; (M1) a field to write: the voice's bit in mus_chg
+        or a
+        jr z,mr5
+        ld a,(ix+MV_BIT)
+        ld hl,mus_chg
+        or (hl)
+        ld (hl),a
+mr5:
         pop bc
         ret
 rd:                             ; A = (HL), HL on (past B7FFh: A000h of the next bank; tools/msxmusic.py
@@ -454,26 +479,33 @@ mf1:
         set 0,(ix+MV_CHG)
         add ix,de
         djnz mf1
-        ld a,1
+        ld a,0FFh               ; (M1) every voice's bit
         ld (mus_chg),a
         ret
 
-; --- the chips: each voice's changes (mus_chg: some to write)
+; --- the chips: each voice's changes (mus_chg: a bit a voice with some to write, voice k's 1 << k). (M1, SPD3)
+; Only the voices with changes are visited, in the voices' order, up to the last one: the chips get the same
+; writes in the same order as when all eight were walked (a voice's MV_CHG is nonzero exactly when its bit is set)
 mus_out:
-        ld a,(mus_chg)
+        ld hl,mus_chg
+        ld a,(hl)
         or a
         ret z
-        xor a
-        ld (mus_chg),a
+        ld (hl),0
+        ld b,a                  ; B = the voices left (bit 0 the next one)
         ld ix,mus_v
-        ld b,8
 mout1:
+        srl b
+        jr nc,mout2
         ld a,(ix+MV_CHG)
         or a
-        call nz,mo_voice
+        call nz,mo_voice        ; (B kept)
+mout2:
         ld de,MV_SIZE
         add ix,de
-        djnz mout1
+        inc b
+        dec b
+        jr nz,mout1
         ret
 mo_voice:                       ; A = its changes (B kept)
         push bc
@@ -979,8 +1011,10 @@ pf1:
         and c
         jr z,pf2
         ld (ix+MV_CHG),7
-        ld a,1
-        ld (mus_chg),a
+        ld a,(ix+MV_BIT)        ; (M1) the voice's bit
+        ld hl,mus_chg
+        or (hl)
+        ld (hl),a
 pf2:
         ld de,MV_SIZE
         add ix,de

@@ -97,7 +97,7 @@ xe0:
         ld (hl),7
         add hl,de
         djnz xe0
-        ld a,1
+        ld a,0FFh               ; (M1: every voice's bit)
         ld (mus_chg),a
         ld a,7                  ; the PSG's mixer as the tune set it (port A0h the address, A1h the data)
         out (0A0h),a
