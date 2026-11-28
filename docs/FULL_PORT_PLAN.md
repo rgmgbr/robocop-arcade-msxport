@@ -10627,6 +10627,21 @@ Hard of 2026-11-14.
   - Pace, Expert ticks a second: mapas 8 / 9 / 1 from 9.6 / 10.0 / 13.9 to 12.4 / 13.0 / 16.9 (HB-F1XDJ 13.4 / 13.7 /
     19.7). Mapa 8's big robots' fight about 6 (Expert), 8 (HB).
   - Report: build/archive/m2/tb/tb138.md.
+- **SPD7 (V; not merged, head 8b1a559, bundled in build/archive/m2/pace/bundles/spd7.bundle):** two free cuts (item D's
+  repair pass 2 only on boxes pass 1 met, FAR4; sd_meet's line test inline, FAR10): Expert mapa 8 80.7 -> 79.6 ms a tick,
+  slowest 10 s 149.4 -> 145.5; mapa 9 unchanged (no VDP projectile on its course). No per-tick VRAM-only work the logic
+  does not read. Held: map 1's tick 220 shows the mover 48 px behind on its builds (main exact there, but main has its own
+  2-pixel fault at ticks 1465-1495). Report: build/archive/m2/pace/spd7.md.
+- **SPD8 (V; merged 52e8b04):** the dome robots' list passes empty robots and bursts without the far call, DL cleared
+  three bytes a pass, cg_vel through HL (FAR21, FAR23): Expert mapa 8 80.7 -> 79.6, mapa 9 76.9 -> 75.8 ms a tick; exact
+  pictures on four machines. The rest of the tick is spread (no routine above 2.6 ms). Report: spd8.md.
+- **The free route on mapas 8 and 9 is nearly spent** (SPD5-SPD8: about 1 % a step). What is left changes what the
+  player sees (P1, caps on what those maps run at once): the user's choice after test138.
+- **The user (2026-11-28 ~17h):** the shutter's sound ($30, the screen opening and closing) must stay the arcade's
+  sample on every machine.
 - **Next:**
-  - SPD7, running (BRIEF_spd7.md): free cuts in mapas 8 and 9's slowest stretches, the shots drawn by the VDP first;
-  - then the missing VDP bullet (above), the turbo R's g_m1 dump moment, and the user's test138 report.
+  - FIX33, running (build/archive/m2/tb/BRIEF_fix33.md): the shutter's $30 back to PCM; map 1's mover and main's
+    2-pixel spot; the missing VDP bullets; with SPD7's cuts under it;
+  - MAG3, running (build/archive/m2/f8/BRIEF_mag3.md): map 4's magnets on the turbo R, exact and within 10 % of its
+    pace;
+  - then TB139 (the turbo R's g_m1 dump moment in the gate too), and the user's test138 report.
