@@ -10703,9 +10703,17 @@ Hard of 2026-11-14.
     maps 5-7). A difference from the arcade, for the notes.
   - The ball is not on map 7: patterns 41-44 belong to the up-high slot there.
   - Accepted: Expert map 7 t88 FF_REC, a VDP-gate field moved by map 7's new bomb work.
+- **FIX35c (V; merged ed28e7b):** the missiles' launch flash reused slot 1's patterns 32-39 without clearing slot 1's
+  record, so on the turbo R a shot-down missile's explosion showed the flash's shapes. The flash now clears it. The
+  lob's preview, options B (1 sprite) and C (2 sprites, a red ring and a light core, at most 3 sprites a line), went to
+  the user: build/msx/ROBOCOP_ARCADE_lob_ball_options.png. Not built: no sprite pattern is free on map 7, for the lob
+  or the bombs' ball (the same arcade picture).
+- **FIX38 (V; merged 22d17bb):** mapa 9's cages: df_meet skipped CG3 and CG4 after a free block; a cage erased itself
+  under grenades and explosions; fcg_in ignored CG3 and CG4. On map 7 a drawn cage is now no obstacle, and its job waits
+  instead of erasing (fixed code +11 B, FAR21 +90, FAR29 +18). r9 Expert and HB-F1XDJ 1042/1042, CAGE NOT DRAWN 0;
+  r8 587/587. Fault 2 (map 1's ED-209 over the window gunman): neither overlap option is exact (I); open.
 - **Next:**
-  - FIX35c, running (BRIEF_fix35c.md + the bombs' ball on map 7): the turbo R's explosion colours; the lob's two-layer
-    preview; free sprite patterns on map 7;
-  - FIX38, running (BRIEF_fix38.md): mapa 9's cage classes, then fault 2's overlap rule;
-  - then TB139, with the turbo R's g_m1 dump moment in the gate;
-  - then the turbo R's extras: the magnets from MAG3's lead, and RoboCop behind the flights.
+  - TB139, running (BRIEF_tb139.md): test139 with every fix since test138;
+  - then the user's choice on the lob (B, C or the streak), and the ball on map 7 (patterns shared or drawn by the VDP);
+  - fault 2;
+  - the turbo R's extras: the magnets from MAG3's lead, and RoboCop behind the flights (1-bit masks by the R800).
