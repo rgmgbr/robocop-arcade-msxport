@@ -10574,3 +10574,15 @@ Hard of 2026-11-14.
   - the integration gate with new references;
   - test138;
   - S1 (SND1) in test139, after the previews.
+
+### SPD5 merged (2026-11-28, b0489c1); C1 running
+- **SPD5 (V):**
+  - the fighters' free slot found by CPIR;
+  - the pickups' time sums inlined.
+  - About 1 %: the Expert's mapa 8 94.9 → 94.0 ms a tick, mapa 9 90.6 → 89.7. No routine is above 2.8 ms a tick; the
+    time is spread.
+- **Found by SPD5, in the product (V):** on mapa 8, lift 4's cage goes undrawn at the view's top edge, at ticks 305-320
+  of SPD1's course. The 25-tick dumps had missed it.
+- **The routine-level road is spent:** SPD5 and SPD6 together gave about 1-2 %. The rest of the speed comes from the
+  user's choices: S1, C1, CAD1 and CAD2.
+- **C1 is running** (BRIEF_c1.md): the cage at the view's top edge first, then the three caps, measured.
