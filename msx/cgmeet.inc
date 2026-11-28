@@ -164,6 +164,11 @@ fcg_z:
 
 fcg_cache:                      ; the cell's first byte (columns 0-1), its rows FG_C0 to FG_C1 - 1, into the block's
         ld de,(cr_tile)         ; cache at FG_CX, FG_CL on (page 2): one HMMM, two across the ring's end
+        ld hl,tc_slot           ; (SPD4 V1) a tile the cache lacks is loaded by the CPU with the VDP idle (msx/tiles.asm):
+        add hl,de               ; the copy before may still run, as the walk no longer waits on each one
+        ld a,(hl)
+        inc a
+        call z,vdp_wait
         call tc_get             ; A = its slot in the tile cache
         ld e,a
         and 15
@@ -220,11 +225,7 @@ fcc_go:                         ; C = the ring's line, B = the rows
         ld (cr_cb+6),a
         push bc
         ld hl,cr_cb
-        call vdp_cmd_go
-fcc_w:
-        call vdp_busy
-        rrca
-        jr c,fcc_w
+        call vdp_cmd            ; (SPD4 V1) issued once the last command ends: the walk does not wait on this one
         pop bc
         ret
 
@@ -281,9 +282,5 @@ fcg_go:                         ; B = the first row, C = the rows (0: none): cr_
         add a,b
         ld (cr_cb+6),a
         ld hl,cr_cb
-        call vdp_cmd_go
-fcg_w:
-        call vdp_busy
-        rrca
-        jr c,fcg_w
+        call vdp_cmd            ; (SPD4 V1) issued once the last command ends: the walk does not wait on this one
         ret
