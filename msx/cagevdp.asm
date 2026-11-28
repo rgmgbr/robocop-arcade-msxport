@@ -954,6 +954,8 @@ cvo2:
         cp 6
         if M7_ON                ; (F12a) maps 6 and 7, the vertical maps (st_map >= 6)
         jr c,cvo3
+        cp 7                    ; (F12c27) map 7: no hold. The cage is drawn over the robots (its cache takes the page
+        jr z,cvo3               ;   under it, robots and all), and the list draws it over their items (rbjob.inc dl_cg7)
         else
         jr nz,cvo3
         endif
