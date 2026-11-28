@@ -75,10 +75,149 @@ x_mv_tick:                      ; (msx/drumvdp.asm bk_tick_d through FAR5's mg_l
         push ix
         push iy
         call mv_scan
+        if (LAB == 90) | (LAB == 98) | (LAB == 83)
+        call nz,mv_sdum         ; (UX1a2's calibration, labs 90 and 98: every magnet wanting, no job)
+        else
         call nz,mv_go
+        endif
         pop iy
         pop ix
         ret
+        if (LAB == 90) | (LAB == 98) | (LAB == 83)
+mv_sdum:                        ; (UX1a2) B = the magnet (mv_scan's): its state as drawn, as mv_go leaves it at its
+        ld a,3                  ; job's end; lab 90 (and 83) then the strips' commands (self-copies of their size: the chain's
+msd0:                           ; 8 px over the rows in view, the magnet's 32 x 28 block, onto the page shown and, on
+        push af                 ; the V9938 while a build runs, the page being built; polled), lab 98 none; then the
+        call msd_mag            ; next magnet wanting, 3 at most
+        pop af
+        dec a
+        ret z
+        push af
+        call mv_scan
+        jr z,msd_x
+        pop af
+        jr msd0
+msd_x:
+        pop af
+        ret
+msd_mag:
+        call mv_ixb
+        call mv_want            ; (D the page's columns, E the y wanted)
+        ld hl,00FFh
+        ld a,e
+        call mv_rr
+        ld a,(ix+MG_DY)
+        call mv_rr              ; (L to H: the new picture's rows and the old one's in view)
+        ld (iy+0),h
+        ld (ix+MG_DY),e
+        ld a,e
+        or a
+        jr z,msd1
+        ld a,d
+        rrca
+        rrca
+        rrca
+msd1:
+        or l
+        ld (ix+MG_DC),a
+        if (LAB == 90) | (LAB == 83)
+        ld a,h
+        cp l
+        ret c                   ; (no row in view)
+        sub l
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        add a,12                ; (the strip: the rows' lines less the magnet's row, and the move's 12)
+        jr nc,msd2
+        ld a,252
+msd2:
+        ld b,a
+        if LAB == 83
+        ld l,(ix+MG_Y)          ; (lab 83: C FFh when the magnet is over the scenery, map rows 20 on: y 576 on)
+        ld h,(ix+MG_Y+1)
+        ld de,-576
+        add hl,de
+        sbc a,a
+        ld c,a
+        endif
+        ld hl,msd_tab
+        call msd_one            ; the chain's strip onto the page shown
+        call msd_one            ; the magnet's block
+        if LAB == 83
+        push hl
+        ld hl,msd_lmt
+        call msd_lm             ; (over the scenery: the magnet's LMMM TIMP, its tiles' copy being the block's)
+        pop hl
+        endif
+        ld a,(is9958)
+        or a
+        jr nz,msd_w
+        ld a,(b_state)
+        or a
+        jr z,msd_w
+        call msd_one            ; onto the page being built
+        call msd_one
+        if LAB == 83
+        push hl
+        ld hl,msd_lmt+15
+        call msd_lm
+        pop hl
+        endif
+msd_w:
+        call vdp_busy           ; (the last one done)
+        rrca
+        jr c,msd_w
+        endif
+        ret
+        if (LAB == 90) | (LAB == 83)
+msd_one:                        ; HL -> a command's 15 bytes (NY 0: B lines): issued once the VDP is idle (HL past
+        push bc                 ; them, B kept)
+msd_o1:
+        call vdp_busy
+        rrca
+        jr c,msd_o1
+        ld de,cmd_p
+        ld bc,15
+        ldir
+        pop bc
+        push hl
+        push bc
+        ld a,(cmd_p+10)
+        or a
+        jr nz,msd_o2
+        ld a,b
+        ld (cmd_p+10),a
+msd_o2:
+        ld hl,cmd_p
+        call vdp_cmd_go
+        pop bc
+        pop hl
+        ret
+msd_tab:                        ; SX SY DX DY NX NY, CLR ARG CMD (HMMM): pages 0 and 1, x 128
+        dw 128,40,128,40,8,0
+        db 0,0,0D0h
+        dw 128,140,128,140,32,28
+        db 0,0,0D0h
+        dw 128,296,128,296,8,0
+        db 0,0,0D0h
+        dw 128,396,128,396,32,28
+        db 0,0,0D0h
+        if LAB == 83
+msd_lm:                         ; (lab 83) C FFh: HL's command issued as msd_one's
+        ld a,c
+        or a
+        ret z
+        jp msd_one
+msd_lmt:                        ; the magnet's LMMM TIMP, 32 x 16, pages 0 and 1
+        dw 128,160,128,160,32,16
+        db 0,0,098h
+        dw 128,416,128,416,32,16
+        db 0,0,098h
+        endif
+        endif
+        endif
 
 mv_scan:                        ; NZ when a magnet wants a job: B = the one lagging most, C = its lag (255: none
         ld a,(st_map)           ; drawn, or gone); first each one's state cut to the page and the view
