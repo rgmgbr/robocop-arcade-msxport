@@ -10162,3 +10162,19 @@ Hard of 2026-11-14.
   real, and the guard is kept.
 - **Room (I):** FAR20's free bytes were not reported. F12d's audit reads them.
 - **Next, F12c26** (BRIEF_f12c26.md): map 7's climb exact, the missing cages first.
+
+### F12c26 (2026-11-27): map 7's climb, one cause of the missing cages fixed (merged dormant as ce38d44)
+- **The ride's starvation (V):** the ridden lift's block took every cage job. cg_turn now gives the other blocks the
+  next turn.
+- **The climb (V):** 213/228 (Expert), 235/257 (HB-F1XDJ), 206/225 (FS-A1GT). Ticks a second equal to main's.
+- **Left:**
+  - **a dome robot at a lift's door keeps the cage refused** (cv_obst against RG6, "both ways"): lift 4 shows
+    without its cage for about 13 s. checkframe flags a missing cage only once the lift is wholly in view, so it
+    undercounts what the user sees;
+  - the robots' 33- and 48-line items take their top 16 lines from a stale window (dli_rf), so the dome shows other
+    map cells;
+  - the cage box's odd last column.
+- **Next, F12c27** (BRIEF_f12c27.md):
+  - the checker counts any missing cage in view;
+  - the cage and the robot are drawn together, in the arcade's order, with no hold;
+  - the heads and the last column.
