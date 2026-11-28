@@ -10242,3 +10242,18 @@ Hard of 2026-11-14.
   - map 5's pieces against its robots' list first;
   - then map 6's 12 on the FS-A1GT;
   - then map 7's last cages.
+
+### F12c31 (2026-11-28): a product fault on round 7 found and fixed (branch f12c31, acfd467, not merged; bundle in build/archive/m2/f12)
+- **Map 5 (the user's "mapa 7"), in the product since the dome robots came (V):**
+  - the pieces' block (PCR, CB44h-CBCFh) and the dome robots' list (DL, CB56h-CB7Ch) were the same RAM;
+  - dl_build cleared the list every tick, and x_pc_mask wrote the pieces' keys and masks over it every picture.
+- **The fix (V):** the keys and masks moved to PCQ = MAPRAM+64 (C040h-C078h), on the pieces' maps only, 2 and 5. The
+  product changes in FAR7's bank.
+  - Map 5's walk: exact 48/48, 48/48 and 49/49, against the product's 34/48.
+- **Not judged:** map 5's boss arena (a checkframe BU_P bug) and map 2.
+- **Not traced:** map 6's 12 on the FS-A1GT (M7_ON 1).
+- **Next, F12c32** (BRIEF_f12c32.md):
+  - map 2 proven, with PCQ's writers watched;
+  - map 5's arena judged;
+  - map 6's 12.
+  Then merge, and on to F12d.
