@@ -59,8 +59,8 @@ The frame's phases (share of the time, and ms a tick):
 | Bank switches and far-call stubs (map8/mapa, far4_go) | 3.5 | 3.3 | 1.9 | 1.8 | 1.0 |
 | Idle (wait_tick's own loop) | 0.2 | 0.1 | 0.1 | 0.2 | 0.8 |
 | Logic: the fighters' stream (FAR28 fighters.inc: ffj_walk, x_ff_tick, ff_box) | 18.7 | 16.0 | - | - | - |
-| Logic: the solids (ramx x_sd_in, solids.asm, far10 sd_meet) | 12.5 | 11.2 | 8.7 | 9.1 | 2.8 |
-| Logic: the enemies, bullets, lifts, thugs and the rest | 16.1 | 18.2 | 16.1 | 18.6 | 21.9 |
+| Logic: the solids (ramx x_sd_in, solids.asm, far10 sd_meet) | 12.5 | 12.4 | 8.7 | 9.1 | 2.8 |
+| Logic: the enemies, bullets, lifts, thugs and the rest | 16.1 | 17.5 | 10.1 | 21.0 | 18.6 |
 
 - **The top three costs on mapas 8 and 9:** the interrupts' sound (PCM 10-11 + music 4-5 = 14-16 ms a tick), the
   fighters' stream (16-19 ms), and the VDP jobs' Z80 side (16 ms, plus 4-5 ms of polling).
