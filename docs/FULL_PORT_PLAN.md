@@ -10543,3 +10543,17 @@ Hard of 2026-11-14.
   - SPD5 (BRIEF_spd5.md): mapas 8 and 9's fighters, solids, lifts, cages and the VDP queue;
   - SPD6 (BRIEF_spd6.md): the sprites' uploads, the enemies, the thugs and the shots.
 - The user's choices on S1, C1, CAD1 and CAD2 are pending.
+
+### The user's approval of the speed plan's choices (2026-11-28): "Aprovado 1,2,3 e 4"
+1. **S1:** the in-game effects as SCC voices on the MSX2 and the MSX2+. The turbo R keeps the recorded effects, and
+   speech may stay PCM. Audio previews come first, for the user's approval.
+2. **C1:** caps in mapas 8 and 9's heaviest stretches: fewer cage or dome-robot jobs a tick, the scenery's animations
+   at half rate, fewer explosions at once.
+3. **CAD1:** map 1 up to 3 ticks a picture.
+4. **CAD2:** up to 4 ticks a picture on every map. The main thread had advised against it: mapas 8-9 drop to about 2.5-4
+   pictures a second. The user approved it.
+
+- **Running now:**
+  - SND1 (BRIEF_snd1.md): the arcade's effects as data, the converter and the previews;
+  - SPD5 and SPD6: the routine rewrites.
+- C1 and CAD1/CAD2 come next, as the lanes free up.
