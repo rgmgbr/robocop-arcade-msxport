@@ -10639,9 +10639,21 @@ Hard of 2026-11-14.
   player sees (P1, caps on what those maps run at once): the user's choice after test138.
 - **The user (2026-11-28 ~17h):** the shutter's sound ($30, the screen opening and closing) must stay the arcade's
   sample on every machine.
+- **The user's reports on test138 (2026-11-28 evening):**
+  - **mapa 9 soft-locks on the MSX2 and the MSX2+:** a ridden lift (the left shaft, 2F to 3F) stops and only goes down,
+    with an enemy's bullets in the shaft (their screenshot). Given to FIX33 as its first item (I: map 7's cg_hold
+    waiting on a cage that VDP-drawn bullets or a grenade's box keep from being drawn);
+  - **the narcotics factory (round 5, our map 3):** after the bouncing irons pass over a stair flight, the flight shows
+    spoiled from its top down. FIX34;
+  - **RoboCop behind the stair flights as the arcade's, on the turbo R only;** in front on the MSX2 and the MSX2+ (their
+    decision). Map 3's masks left the ROM with UX1a (PCMAPS 2,5: 9 banks) and the ROM is full (253 of 256): masks made
+    at run time by the R800, or packed. Planned with the turbo R's magnets.
+- **MAG3 stopped** to free a lane for the fixes (no commits). Its lead (I, code read): mv_want's `jr c` marks the
+  columns left of the page as held, so a magnet off the page keeps drawing into the ring 512 px on; that may be TM1's
+  98 inexact pictures. A one-byte fix, not built. Report: build/archive/m2/f8/mag3.md.
 - **Next:**
-  - FIX33, running (build/archive/m2/tb/BRIEF_fix33.md): the shutter's $30 back to PCM; map 1's mover and main's
-    2-pixel spot; the missing VDP bullets; with SPD7's cuts under it;
-  - MAG3, running (build/archive/m2/f8/BRIEF_mag3.md): map 4's magnets on the turbo R, exact and within 10 % of its
-    pace;
-  - then TB139 (the turbo R's g_m1 dump moment in the gate too), and the user's test138 report.
+  - FIX33, running (BRIEF_fix33.md + the soft-lock first): the soft-lock; the shutter's $30 back to PCM; map 1's mover
+    and main's 2-pixel spot; the missing VDP bullets; with SPD7's cuts under it;
+  - FIX34, running (build/archive/m2/tb/BRIEF_fix34.md): map 3's flight spoiled by the bouncing irons;
+  - then TB139 (the turbo R's g_m1 dump moment in the gate too); then the turbo R's extras (the magnets from MAG3's lead,
+    RoboCop behind the flights).
