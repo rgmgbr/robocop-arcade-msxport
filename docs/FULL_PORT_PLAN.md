@@ -10384,3 +10384,24 @@ Hard of 2026-11-14.
   - the whole gate against ref_int17, every difference sorted, then ref_int18;
   - map 4's troopers' speed.
   Then F12d2: normal play of mapa 9 on the product ROM, and test137.
+
+### F12d1 (2026-11-28): mapa 9 in the product; the whole game's gate (merged as b55d44c)
+- **M7_ON=1 by default (V):** round 9 follows round 8, and the ending follows round 9.
+- **Room (V):**
+  - 252 of 256 banks hold data;
+  - the fixed code has 105 bytes free in the product, 34 in a1 and 22 in a1c;
+  - FAR5 has 45 bytes free and FAR6 56.
+- **Fresh boots (V):** exact on the Expert, the HB-F1XDJ, the FS-A1GT and the C-BIOS MSX2.
+- **The gate against ref_int17 (V):** 19 PASS, 3 FAIL. The 3 are speed, holds and stops; main before the switch fails
+  them too.
+  - m7check: cmp FAIL by design, and a CG2 harness fix.
+  - No fault in the game.
+  - **ref_int18:** 22/22 PASS.
+- **Map 4's troopers:** not reached; the course stuck at x 434-498.
+- **Next, F12d2** (BRIEF_f12d2.md):
+  - test137 built;
+  - normal play of round 9 on the product ROM, the Expert and the HB-F1XDJ;
+  - round 8 into round 9;
+  - the turbo R;
+  - map 4's speed by lab build 77;
+  - the notes, and the files into build/msx.
