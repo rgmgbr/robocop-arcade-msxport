@@ -10527,3 +10527,19 @@ Hard of 2026-11-14.
 - **Next, running in parallel:**
   - SPD3 (M1, B1, SP1);
   - SPD4 (G1, V1).
+
+### SPD3 and SPD4 merged (2026-11-28: 2f5844d, 921c12b)
+- **SPD3:**
+  - M1, the music's VBL work: 0-0.4 ms a tick;
+  - B1, the bank switches inline: 0.9 ms on map 6;
+  - SP1: no gain, dropped.
+  - Pictures exact, sprlines PASS, the SCC's and PSG's writes the same frame by frame.
+- **SPD4:** V1, the fighters' copies no longer wait on each command.
+  - The Expert: mapa 8 98.2 → 95.8 ms a tick, mapa 9 94.1 → 90.6.
+  - G1 was not built: its inputs change within a tick.
+- **So far (V, the Expert):** mapa 8 104.0 → 95.8 ms a tick (9.6 → 10.4 ticks a second), mapa 9 99.8 → 90.6 (10.0 →
+  11.0).
+- **Next, in parallel:** routine-level rewrites, free.
+  - SPD5 (BRIEF_spd5.md): mapas 8 and 9's fighters, solids, lifts, cages and the VDP queue;
+  - SPD6 (BRIEF_spd6.md): the sprites' uploads, the enemies, the thugs and the shots.
+- The user's choices on S1, C1, CAD1 and CAD2 are pending.
