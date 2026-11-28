@@ -9,6 +9,14 @@ fcg_in:
         jr nz,fcg_r
         ld ix,CG2
         call fcg_b
+        if M7_ON                ; (FIX38) and map 7's CG3 and CG4 (never drawn on map 6): a fighter's cell over a cage held
+        jr nz,fcg_r             ;   by CG3 or CG4 was copied as if none were there, its cached tile over the cage's right
+        ld ix,CG3               ;   side (the HB-F1XDJ's r9: x 48 at d0352, d0354, d0700, d0704; lift 3's cage in CG3)
+        call fcg_b
+        jr nz,fcg_r
+        ld ix,CG4
+        call fcg_b
+        endif
 fcg_r:
         pop ix
         ret
