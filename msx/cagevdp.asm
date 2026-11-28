@@ -331,9 +331,9 @@ cgh_no:
         xor a
         ld (CG_HCN),a
         ret
-cgh_rel:
-        ld (hl),0
-        ret
+cgh_rel:                        ; (FIX33) the hold ends for good: CG_HCN stays at CG_HMX (no hold) until the cage is drawn
+        ld (hl),CG_HMX          ;   within CG_HLL lines of its place again or the ride ends (cgh_no). Before, the count
+        ret                     ;   began again: a starved cage held its lift 24 ticks in 25 (test138's mapa 9 soft-lock)
 cgh_blk:                        ; IX -> a block, C = a lift: Z when its box is drawn and it holds the lift
         ld a,(ix+3)
         or a
@@ -346,7 +346,7 @@ cghb_n:
         or 1
         ret
 CG_HLL:    equ 8               ; (F12c22: 10 -> 8) the lag that holds the ridden lift (a tick late and 2 px a tick: 13 at most)
-CG_HMX:    equ 24              ; the most ticks in a row it is held
+CG_HMX:    equ 24              ; the most ticks in a row it is held, then none until the cage is within CG_HLL (FIX33)
 cg_turn:                        ; (F12c26) maps 7 and 6 (C1): CG_RT 1 (the last job started was the ridden lift's, cg_rtset): the
         ld a,(CG_RT)            ; other blocks are tried first (CG2's, then CG3's), the ridden one's after them (x_cg_tick's
         or a                    ; own tries); NZ when one's job started. Before, the ridden lift's block went first at every
