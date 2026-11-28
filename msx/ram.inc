@@ -465,6 +465,7 @@ LVD:       equ LF_RAM+98       ; C162h (F7b, msx/liftvdp.asm): the lift's pictur
 CG3:       equ 0CB8Eh          ; (F12c21) map 7's third cage block, CB8Eh-CB9Bh: CG2's layout (msx/cagevdp.asm)
 CG_HLD:    equ CG3+5           ;   (+5) 1: the ridden lift's up move waits for its cage this tick, 2 its down move (lfg)
 CG_HCN:    equ CG3+6           ;   (+6) the ticks in a row it has waited
+CG_RT:     equ CG3+7           ;   (+7) (F12c26) 1: the last cage job started was the ridden lift's (cagevdp.asm cg_turn)
 CG2:       equ 0CB80h          ;   CG2's job over its flags: the cage of e_ch_m7, F12a): (F12c14) CB80h-CB8Dh, after the
         else                    ;   robots' DL_END (msx/rbjob.inc checks), before the flip list's vf_dn (the check after
                                ;   VF_DL); msx/cagevdp.asm cgl4 zeroes its 14 bytes. F12a2's CBE4h lay under VF_DL's
