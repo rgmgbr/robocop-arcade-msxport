@@ -55,7 +55,7 @@ ROWS = {2: 32, 3: 48, 4: 32, 5: 16, 6: 64, 7: 96}         # (2, 5 and 6 measured
 # Lengths the comments do not give (expressions in the source's names)
 SIZE = {
     "tc_slot": "TC_TILES", "tc_tile": "2*TC_SLOTS", "tc_ref": "TC_SLOTS",
-    "eb_tab": "EB_N*EB_LEN", "LF_RAM": "9*LF_LEN", "VF_DL": "4*VF_DN",
+    "eb_tab": "EB_N*EB_LEN", "LF_RAM": "9*LF_LEN", "PCR": "PC_LEN", "VF_DL": "4*VF_DN",
     "DBM_S0": "DBM_LEN", "DBM_S1": "DBM_LEN", "DBM_S2": "DBM_LEN", "DBM_S3": "DBM_LEN",
     "DBM_SP": "DBM_N", "DBM_SY": "DBM_N", "PMJ": "PRS-PMJ", "H_BLK": "SDO_DF+10", "LVD": "5",
     "PAL_RAM": "96",                                # (M6b3) maps 2-7's palette under the grades (C900h-C95Fh)
@@ -78,6 +78,8 @@ OWN_NAME = [
     (r"BU_.*|BF_.*", (5,), "play"),
     (r"LVD", (2, 3, 4, 5, 6, 7), "play"),          # LVD + 0-4: the VDP objects' shared box (msx/drum6.asm reads it)
     (r"LF_RAM|lf_.*", (4, 6, 7), "play"),          # the lifts: map 4's one, map 6's 6, map 7's 7 (msx/ram.inc LVD)
+    (r"PCR", (2, 5), "play"),                      # (F12c30) the pieces' block, PC_LEN bytes: maps 2 and 5 (PC_MAPS 36)
+    (r"CG_HLD|CG_HCN|CG_RT", (6, 7), "play"),       # (F12c30) CG3+5-+7 (msx/cagevdp.asm): maps 6-7 only
     (r"FF_MP7", (7,), "play"),                     # (F12c14) map 7's pairs only (x_ff_init: FF_BASE on map 7)
     (r"FF_.*", (5, 6), "play"),                    # the fighters (maps 5-6's turrets, spikes and lasers: msx/far23.asm;
                                                    #   M6b3: map 6 by the stream, msx/ram.inc FF_ST). (THUG5b) Map 7 has no
@@ -113,6 +115,10 @@ EXTRA = [
     ("ldtab", "LDT_HI*256", "LDT_HI*256+256", (2, 3, 4, 5, 6, 7)),  # the line loader's mirror (gameinit_far.asm)
     ("pcm_isr_code", "PCM_ISR", "PCM_ISR+PCM_ISR_MAX", MAPS),  # the effects' line interrupt routine
     ("stack", "STK_TOP-STK_DEEP-32", "STK_TOP", MAPS),         # its deepest use and ram.inc's 32 bytes' margin
+    # (F12c30) the pieces' block, PCR (msx/ram.inc SDR_PC, PC_LEN 140: CB44h-CBCFh, msx/pieces.asm): its size in SIZES and its
+    # maps in OWN, the maps with pieces: tools/mkrom.py PC_MAPS (36: maps 2 and 5); x_pc_init and x_pc_mask return at once on the others. Map 1's
+    # words (msx/gameinit_far.asm ml_one, MAPRAM + 32 x MAP_COLS: C000h-CBFFh) are the MAPRAM table (tables()), restart's
+    # clear (msx/rsclr_far.asm, C000h-F37Fh) runs before every map's set-up (build/archive/m2/f12/f12c30.md)
 ]
 # (M6b3) RAM that --free must not offer, holding named entries and variables of its own (no overlap is checked
 # against these spans): maps 2-7's code overlays in MAPRAM (msx/equ.inc RAMX_AT to RAMX2_END: msx/ramx.asm from
@@ -693,7 +699,8 @@ def main(argv=None) -> int:
         # (F12c14) maps 6-7's cage block CG2 (msx/cagevdp.asm): its box, +0-+4, has no name (CG_Y.. CG_OFF name +5-+13)
         EXTRA.append(("cg2_box", "CG2", "CG2+5", (6, 7)))
         EXTRA.append(("cg3_blk", "CG3", "CG3+5", (6, 7)))    # (F12c21) map 7's third cage block (cleared on map 6):
-        EXTRA.append(("cg3_tail", "CG3+8", "CG3+14", (6, 7)))  # +5-+7 are CG_HLD, CG_HCN, CG_RT (F12c26)
+        EXTRA.append(("cg3_tail", "CG3+8", "CG3+14", (6, 7)))
+        EXTRA.append(("cg4_blk", "CG4", "CG4+14", (6, 7)))    # (F12c29) map 7's fourth cage block (cleared on map 6)  # +5-+7 are CG_HLD, CG_HCN, CG_RT (F12c26)
     bad, found, notes = 0, set(), {}
     for rbv in a.rbv or (0, 1):
         lt = Lint(Path(a.msx), rbv, Path(a.build), known=Path(a.known))

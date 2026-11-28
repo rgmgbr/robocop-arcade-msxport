@@ -257,6 +257,13 @@ dmq2:
         ld ix,CG3
         ld d,(ix+4)
         call dmq_box
+        jr nz,dmq_cg            ; (F12c29) and the fourth, CG4
+        ld a,(CG4+3)
+        or a
+        jr z,dmq_cg
+        ld ix,CG4
+        ld d,(ix+4)
+        call dmq_box
         endif
         jr dmq_cg
 dmq_c0:
