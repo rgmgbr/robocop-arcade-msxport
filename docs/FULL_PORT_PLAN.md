@@ -10357,3 +10357,15 @@ Hard of 2026-11-14.
   - the cages (4);
   - the others (2).
 - **Next, F12c40** (BRIEF_f12c40.md): those, plus a second course on the Expert.
+
+### F12c40 (2026-11-28): map 7's edge columns (merged dormant as 2efd414)
+- **The cause was the game's (V):** fcg_b chose a fighter cell's cage cache from bit 7 of the block's +12 only. So the
+  blocks that own CG_CX2 or CG_CX3 had columns 32-33 written into another block's cache. It now reads bits 7-6
+  (M7_ON only).
+  - The columns went from 16 to 0.
+- **The climb (V):** the Expert 206/206 exact; the HB-F1XDJ 254/259 on a new course; the FS-A1GT 185/187. Ticks a
+  second as main's.
+- **Left, only cages:**
+  - the FS-A1GT's 2 (on main too);
+  - the HB-F1XDJ's 5, with 16 ticks of a moving lift without a block, on its new course.
+- **Next, F12c41** (BRIEF_f12c41.md): the last cages. Then F12d.
