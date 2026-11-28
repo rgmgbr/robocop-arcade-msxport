@@ -2265,6 +2265,17 @@ rj_ln:                          ; A = a piece's line byte: DE = its line (map 5:
         cp 208                  ; (M6b2e) 208-255: page 2's lines 720-767 (512 + A), the tile slots rb_h6 holds
         ret c
         dec d
+        if M7_ON
+        push af                 ; (F12c38) map 7: the shelf at row 15 (rb_h6): lines 752-767, 512 + 32 + A
+        ld a,(st_map)
+        cp 7
+        jr nz,rjln7
+        ld a,e
+        add a,32
+        ld e,a
+rjln7:
+        pop af
+        endif
         ret
 rjln5:
         bit 7,a
@@ -2329,8 +2340,16 @@ rjany6:
         ret
 RJ_H6:     equ 13*16+9          ; (M6b2e) the tile cache's row 13, columns 9-12 (page 2's x 144-207 of lines 720-735)
 RJ_H6N:    equ 4
+RJ_H7:     equ 15*16+9          ; (F12c38) map 7's: row 15, columns 9-12 (page 2's x 144-207 of lines 752-767)
 rb_h6:                          ; (M6b2e, x_rb_load, map 6) RJ_H6N slots from RJ_H6 held (tc_ref 2, no tile: rj_hold's
         ld c,RJ_H6              ;   way). With two robots live (RB_CAP 2) the second window takes x 64-127 of lines
+        if M7_ON                ; (F12c38) map 7: row 13's slots are CG3's and CG4's caches' (msx/cagevdp.asm, x 140-207 of
+        ld a,(st_map)           ;   lines 656-751), whose rings drew over slabs 16 and 27 there (the dome robots' pieces
+        cp 7                    ;   shown as the shaft's cells: F12c38's heads and flash heads); the shelf goes to row
+        jr nz,rbh0              ;   15, whose tiles the cache places elsewhere (rbl6 and rj_ln: line byte + 32)
+        ld c,RJ_H7
+rbh0:
+        endif
         ld b,RJ_H6N             ;   864-911, where M6b2b's homes kept five slabs: its refills drew the window's tiles
 rbh1:                           ;   into them (M6b2e's first class of misses). Page 3 has no room left for them, so
         push bc                 ;   tools/robot6homes.py puts what page 3 cannot hold in these slots (rj_ln: lines 720-767)
@@ -2377,6 +2396,20 @@ rbl6:                           ; (x_rb_load) map 6: the slab's entry copied to 
         ld bc,3
         ldir
         ld (DL+18),hl
+        if M7_ON
+        push af                 ; (F12c38) map 7: a slab homed on page 2 (rb_sl6's line 208) goes to row 15, 32 lines
+        ld a,(st_map)           ;   lower (rb_h6, rj_ln)
+        cp 7
+        jr nz,rbl6m
+        ld a,(DL+10)
+        cp 2
+        jr nz,rbl6m
+        ld a,(DL+9)
+        add a,32
+        ld (DL+9),a
+rbl6m:
+        pop af
+        endif
         ld iy,DL+8
         pop hl
         ret
