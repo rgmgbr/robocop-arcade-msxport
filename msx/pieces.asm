@@ -97,6 +97,15 @@ pqi2:
         ld (PCR+PC_C0+1),a
         ret
 
+        if MAGNETS
+x_pc_hold:                      ; (TM1) msx/frame.asm picture's call (here for the fixed code's room): on the R800 the
+        ld a,(cpu_r8)           ; picture waits for map 4's magnets first, each drawn on its tick (msx/magvdp.asm
+        or a                    ; x_mv_hold), then the pieces
+        jr z,x_pc_mask
+        ld a,FAR14_BANK
+        ld hl,mv_hold14
+        call fx_far
+        endif
 x_pc_mask:                      ; (msx/frame.asm picture, after robo_sprites) the set being written: its patterns
         ld a,(st_map)           ; masked where they meet a piece
         sub 2
