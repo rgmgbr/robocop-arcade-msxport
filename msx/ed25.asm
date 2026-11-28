@@ -708,6 +708,9 @@ m26m2:
 m26_end:                        ; (F12b: its explosion, sound $25, as obj_damage_d7 with 240)
         ld (ix+0),0
         ret
+        if (M26_X != 2) | (M26_Y != 5)
+        error "msx/ed25.asm: M26_X, M26_Y are not msx/far27.asm's M27_X, M27_Y"
+        endif
 
 m26_vtab:                       ; by direction 0-15: vx, vy (8.8) = $70D2's units x 24 / 65536 x 256
         dw 1152,0, 1080,576, 816,1080, 576,1416, 0,1536, -456,1416, -816,1080, -1080,576
@@ -1075,12 +1078,19 @@ M26_SF:    equ ENE_SLOT1
 m26_es:    equ ED_PH+18            ; bit 0: the set being written (0F1h); bit 1: the flash drawn (0F0h's choice)
 m26_rw:    equ ED_PH+20            ; the next pair's first row from mk_place (0F1h)
 x_e7_wo:
-        push ix
+        cp 0F0h                 ; (FIX35, msx/boss6.asm x_b6_wo's) msx/enemies.asm en_step's van path: A = VN_WO (tc_slot +
+        jr c,e7_wtk             ; 267, a tile's slot, not the van's count) under the hooks' F0h: the street slot's tick goes
+        push ix                 ; on from et0, FAR at A000h (map 5's frozen street thug, test138)
         push iy
         call m26_wo
         pop iy
         pop ix
         ret
+e7_wtk:
+        ld hl,et0
+        push hl
+        ld a,FAR_BANK
+        jp mapa
 m26_wo:
         cp 0F1h
         jr z,m26_col
