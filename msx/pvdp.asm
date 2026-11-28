@@ -2524,8 +2524,13 @@ PXF_C:     equ 24               ; a command's 15 bytes
 PXF_BB:    equ PXF_C+15         ; (cf2f) 1: the page side the V9938's page being built in its column's state
 PXF_PT:    equ PXF_C+16         ; (cf2g) the box's part: 0 from its first line (2 after: a part past the vertical
 PXF_PS:    equ PXF_C+17         ;   ring's line 255 to do), 1 that part from line 0 (pxf_y01). (b6w) A write's pass:
-PXF:       equ PXF_C+18         ;   1 every box's cache, then 2 every picture (a later box's cache took an earlier
-                                ;   box's picture where they meet: map 2's bullet over his shot, a stale strip after D)
+PXF_MK:    equ PXF_C+18         ;   1 every box's cache, then 2 every picture (a later box's cache took an earlier
+PXF:       equ PXF_C+20         ;   box's picture where they meet: map 2's bullet over his shot, a stale strip after D)
+                                ; (SPD7) PXF_MK: word, bit s set when pass 1 found slot s's box meeting the rectangle
+                                ;   (pxf_set). Pass 2 tests only those (pxf_bit), and none when it is 0: its tests are
+                                ;   pass 1's (pxf_box: the same 18-wide x, the same lines, nothing they read changed
+                                ;   between the passes), so it issues the same commands. Mapa 8's slowest 10 s spent
+                                ;   9.4 ms a tick here, most of it on pass 2's boxes that met nothing (C1's profile)
 x_pv_fix:
         ld hl,pv_due
         res 4,(hl)
@@ -2646,9 +2651,17 @@ pxf5:
         jr nc,pxf_x
 pxf6:
         ld (ix+PXF_PS),1
+        ld (ix+PXF_MK),0        ; (SPD7) no slot met yet
+        ld (ix+PXF_MK+1),0
 pxf6a:
         ld (ix+PXF_S),0
 pxf7:
+        bit 1,(ix+PXF_PS)       ; (SPD7) pass 2: only the slots pass 1 met
+        jr z,pxf7a
+        ld a,(ix+PXF_S)
+        call pxf_bit
+        jr z,pxf8
+pxf7a:
         ld (ix+PXF_PT),0
         call pxf_box
         ld a,(ix+PXF_PT)        ; (cf2g: 2, a box across the ring's line 255: its part from line 0)
@@ -2663,6 +2676,9 @@ pxf8:
         jr c,pxf7
         bit 0,(ix+PXF_RD)       ; (b6w) a write: the pictures in a pass of their own, every cache taken first
         jr nz,pxf_x
+        ld a,(ix+PXF_MK)        ; (SPD7) pass 1 met no box: pass 2 would draw none
+        or (ix+PXF_MK+1)
+        jr z,pxf_x
         inc (ix+PXF_PS)
         ld a,(ix+PXF_PS)
         cp 3
@@ -2892,6 +2908,8 @@ pxb2:
         ld b,a                  ; (its lines)
         call pxf_y01
         ret nc
+        ld a,(ix+PXF_S)         ; (SPD7) met: its bit for pass 2 (HL spent: nothing below reads pxf_y01's HL)
+        call pxf_set
         ld a,(ix+PXF_S)
         call pv_cache           ; E = the cache's x, D = its line - 768
         ld a,(ix+PXF_X0)        ; the cache's part: x + x0 - box, line + y0 - box's
@@ -3067,23 +3085,72 @@ pxf_oth:                        ; the other side's part: E-D = its x (word), HL 
         pop bc                  ; (the cache's DE dropped)
         ret
 
+pxf_set:                        ; (SPD7) A = a slot: its bit set in PXF_MK (HL spent)
+        cp 8
+        jr nc,pxs8
+        call pxf_bp
+        or (ix+PXF_MK)
+        ld (ix+PXF_MK),a
+        ret
+pxs8:
+        ld (ix+PXF_MK+1),1      ; (slot 8, the last: PV_N 9)
+        ret
+pxf_bit:                        ; (SPD7) A = a slot: NZ when its bit is set in PXF_MK (HL spent)
+        cp 8
+        jr nc,pxt8
+        call pxf_bp
+        and (ix+PXF_MK)
+        ret
+pxt8:
+        ld a,(ix+PXF_MK+1)
+        or a
+        ret
+pxf_bp:                         ; A = 0-7: A = its bit (pv_bits; HL spent)
+        ld hl,pv_bits
+        add a,l
+        ld l,a
+        jr nc,pxp1
+        inc h
+pxp1:
+        ld a,(hl)
+        ret
+
 pxf_x01:                        ; DE = a width from PXF_BX: x0, x1 against the page side's [PX, PX + W); C when
-        ld l,(ix+PXF_BX)        ; they meet (x0 < x1)
-        ld h,(ix+PXF_BX+1)
-        push hl
+        ld c,e                  ; they meet (x0 < x1). (SPD7) A box that starts at or past the side's end, or ends
+        ld l,(ix+PXF_PX)        ; at or before its x, leaves before x0 and x1 are made: neither could meet (x1 is
+        ld h,(ix+PXF_PX+1)      ; at most both ends, x0 at least both starts), and no caller reads x0 or x1 after
+        ld e,(ix+PXF_W)         ; NC. Those that pass are made as before. (C: the width, 16 or 18)
+        ld d,(ix+PXF_W+1)
+        add hl,de               ; (the side's end)
+        ld e,(ix+PXF_BX)
+        ld d,(ix+PXF_BX+1)      ; (DE: the box's x)
+        or a
+        sbc hl,de
+        jr z,pxx_no
+        jp m,pxx_no             ; (the box starts at or past the side's end)
+        add hl,de
+        push hl                 ; (the side's end)
+        ld l,c
+        ld h,0
         add hl,de               ; (the box's end)
+        push de                 ; (the box's x)
         ld e,(ix+PXF_PX)
         ld d,(ix+PXF_PX+1)
-        push de
-        ld c,(ix+PXF_W)
-        ld b,(ix+PXF_W+1)
-        ex de,hl
-        add hl,bc               ; (the side's end)
+        or a
+        sbc hl,de
+        jr z,pxx_n2
+        jp m,pxx_n2             ; (the box ends at or before the side's x)
+        add hl,de
+        pop bc                  ; (BC: the box's x)
+        ex (sp),hl              ; (HL: the side's end; the box's end on the stack)
+        pop de
         call pxf_min            ; HL = min(HL, DE) (signed)
         ld (ix+PXF_X1),l
         ld (ix+PXF_X1+1),h
-        pop de                  ; (the side's x)
-        pop hl                  ; (the box's x)
+        ld e,(ix+PXF_PX)        ; (the side's x)
+        ld d,(ix+PXF_PX+1)
+        ld l,c                  ; (the box's x)
+        ld h,b
         call pxf_max
         ld (ix+PXF_X0),l
         ld (ix+PXF_X0+1),h
@@ -3097,6 +3164,9 @@ pxf_x01:                        ; DE = a width from PXF_BX: x0, x1 against the p
         jr nz,pxx_no
         scf
         ret
+pxx_n2:
+        pop de                  ; (SPD7: the box's x and the side's end dropped)
+        pop de
 pxx_no:
         or a
         ret
