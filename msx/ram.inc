@@ -856,7 +856,7 @@ mus_wp:    equ SNDR+9          ; word: its waveforms' address
 psg_mix:   equ SNDR+11         ; the PSG's mixer (register 7) the tune set
 mus_cd:    equ SNDR+12         ; ticks to the earliest record's end (msx/sound.asm mus_adv: the voices
 mus_min:   equ SNDR+13         ;   are walked only then, each mus_min shorter), and that span
-mus_chg:   equ SNDR+14         ; nonzero: a voice's changes to write (mus_out runs)
+mus_chg:   equ SNDR+14         ; the voices with changes to write, voice k in bit k (mus_out runs; M1)
 mus_v:     equ SNDR+16         ; 8 voices x 16 bytes (msx/sound.asm MV_...)
 SNDR_END:  equ mus_v+8*16
 SND_KEEP:  equ 0F5D2h          ; (F12c19, M7_ON) SNDR+2 to SNDR_END kept from map 7's end to the ending (msx/far2.asm

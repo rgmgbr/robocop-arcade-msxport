@@ -562,15 +562,6 @@ b6_skd:                         ; (A 1: a band issued; the lab's beam probe)
         ld (BANK_A000),a
         ret
         endif
-fx_far:                         ; (ROOM1) the far-to-far call: A = a far bank, HL = an entry there, called from code
-        ld b,a                  ; in another far bank (or anywhere): run with that bank at A000h, then the caller's
-        ld a,(sh_a)             ; bank back. C, DE, HL, IX, IY go in as given, A = the bank (B spent); A, F, DE, HL,
-        push af                 ; IX, IY come back as the entry leaves them (BC spent: fk_go). The caller's bank is
-        ld a,b                  ; read from sh_a and kept on the stack, so calls nest; every switch is mapa's (sh_a
-        call mapa               ; written before the bank register: the VBL's sound saves and maps back sh_8, sh_a,
-        jr fk_go                ; pcm_back maps sh_a's bank). Its cost: 233 T from the caller's call to its return,
-                                ; besides the entry's own code (+21 M1 waits on the MSX); 250 T with the caller's
-                                ; ld a and ld hl (a call within one bank: 17 T)
 fx_keep:                        ; (b6h) HL = a routine of the fixed code that may leave another bank at A000h
         ld b,a                  ; (en_spawn's FAR4 and type bank, en_step's type bank: msx/van.asm's riders, run
         ld a,(sh_a)             ; from the boss bank): run with A as given, then the caller's bank there again, as
@@ -581,13 +572,22 @@ f4_keep:                        ; (b6v) HL = an entry of FAR4: run with FAR4 at 
         ld a,(sh_a)             ; again (gn_copy in any bank, msx/van.asm in the boss bank): the entry's A, flags
         push af                 ; and DE kept (BC spent)
         ld a,FAR4_BANK
-        call mapa
-fk_go:
+        jr fk_map
+fx_far:                         ; (ROOM1) the far-to-far call: A = a far bank, HL = an entry there, called from code
+        ld b,a                  ; in another far bank (or anywhere): run with that bank at A000h, then the caller's
+        ld a,(sh_a)             ; bank back. C, DE, HL, IX, IY go in as given, A = the bank (B spent); A, F, DE, HL,
+        push af                 ; IX, IY come back as the entry leaves them (BC spent: fk_go). The caller's bank is
+        ld a,b                  ; read from sh_a and kept on the stack, so calls nest. Each switch is mapa's two
+fk_map:                         ; stores inline (B1, SPD3: sh_a written before the bank register, as mapa does: the
+        ld (sh_a),a             ; VBL's sound saves and maps back sh_8, sh_a, pcm_back maps sh_a's bank). Its cost:
+        ld (BANK_A000),a        ; 167 T from the caller's call to its return (233 T before B1), besides the entry's
+fk_go:                          ; own code; 184 T with the caller's ld a and ld hl (a call within one bank: 17 T)
         call jp_hl
         pop bc
         push af
         ld a,b
-        call mapa
+        ld (sh_a),a
+        ld (BANK_A000),a
         pop af
         ret
 
