@@ -122,6 +122,7 @@ USER: the player sees or hears a difference; the user chooses, from previews or 
 | 11 | **I1: the interrupts' fixed work** (the PCM's 6 line events a frame, isr_vbl) | FREE | 1 / 1 / 0.5 / 0.5 / 0.5 | none; low |
 | 12 | **L1: the V9938's camera may lag** (robocop2's LAG_X) | USER (look) | 1-2 on the Expert only | the camera's edge late; medium |
 | 13 | **R6: routine-level rewrites in the sprites' and enemies' code** (SPD6: eb_update's move through HL and DE, 422 -> 290 T a bullet; scan_bands's rows from B, 86 -> 63 T an entry; section 2.4) | FREE | **measured (SPD6)**, Expert: 0.5 / 0.1 / 0.2 / -0.1 / 0.5 (ticks a second 10.54 -> 10.59, 14.02 -> 14.13); HB-F1XDJ map 1 0.4; FS-A1GT map 3 0 | none (pictures exact, the logic the same up to the VDP gates); fixed code -13 B, no RAM |
+| 14 | **R8: the rest of mapas 8 and 9's tick** (SPD8: the dome robots' list passes empty robots and the bursts' "none drawn, none wanted" without the far call, DL cleared three bytes a pass, cg_vel through HL; section 9) | FREE | **measured (SPD8)**, Expert: 1.1 / 1.1 / 0 / 0 / 0, map 5 0 (before the logic parts 0.7 / 0.3, map 5 0.9; ticks a second 12.39 -> 12.56, 13.01 -> 13.19); HB-F1XDJ map 6 0.8; FS-A1GT map 7 0.1; C-BIOS MSX2 map 5 0.3 | none (pictures exact on four machines, the logic the same up to the VDP gates); FAR21 +2 B, FAR23 +80 B, no RAM, fixed code unchanged |
 
 **First five in order of work:** F1, V1, G1 (free, the heaviest maps first), S1 and C1 (previews to the user now, built
 once chosen).
@@ -202,3 +203,25 @@ after).
   - **P1, the user's choice:** the shots on the VDP moved every other picture while more than N are there. No shot lost,
     they step twice as far. Estimate 10-15 ms a tick in that window, about 2 on the whole course.
   - **G1, free:** sd_meet's 8.2 ms there.
+## 9. SPD8: the rest of mapas 8 and 9's tick (2026-11-28; report build/archive/m2/pace/spd8.md)
+- **Profile of test138's code** (V: b0c = main a71e4e0 with TAG=93 CHEAT=1 INVULN=1, SPD1's courses on the Expert, a
+  sample every 0.25 ms, calls counted by breakpoints). With S1 the effects take 3.0 / 2.8 ms a tick (11.3 / 9.8 before);
+  the interrupts' VBL and split 4.9 / 4.5, the music 3.6 / 3.1, the VDP jobs' Z80 side 15.5 / 14.9, the sprites 6.3 /
+  5.5, the scroll 4.1 / 4.0, the banks 2.8 / 2.7. The area's top routines, maps 6 / 7, ms a tick (calls, T a call):
+  vdp_busy 2.55 / 2.48 (230, 39), vdp_cmd 2.13 / 2.45 (4-7, 1,300-1,800), mus_adv 2.0 / 1.65 (one a VBL, 1,200-1,400),
+  isr_vbl 1.84 / 1.70 (1,260), ISR8_AT 1.46 / 1.41, map8 with mapa 1.41 / 1.44 (110-114 calls, 44-47 T), the far-call
+  stubs 1.40 / 1.25 (30-32, 150-160), outi_b 1.36 / 1.29, the slots' swap 1.29 / 1.28 (4, 1,150), mus_out 1.16 / 0.94,
+  cg_want 0.93 / 1.20 (4-5.5, 780), fcg_in 1.05 / 0.94 (6.5, 530-570; called from the fighters' ff_cgm). No routine of
+  the area passes 2.6 ms a tick; the cages and lifts together 6.2 / 7.5, over 15 routines.
+- **Built (FREE)**, FAR21 and FAR23 only: dl_build passes a robot with nothing drawn and nothing wanted (156 T against
+  383), clears DL three bytes a pass; dl_bu tells a burst's "none drawn, none wanted" in FAR23 (210 T against 520 through
+  fx_far); cg_vel walks the lifts with HL (195 T against 278). Expert ms a tick over the whole courses: mapa 8 80.7 ->
+  79.6, mapa 9 76.9 -> 75.8, map 5 67.1 -> 67.1 (before the logic parts: 59.5 -> 58.8, 66.0 -> 65.7, 51.8 -> 50.9).
+- **Nothing VRAM-only moves to once a picture** (V from the code): the cages' jobs feed map 7's lift holds (CG_HLD, read
+  by lift_far.asm) and share the VDP channel with the robots' list; the robots' records feed the fighters' job
+  (rjcmeet.inc); the row builders hold the V9938's tick (cam_ready38) and already run 55-68 % in wait_tick's idle loop;
+  the sprites' uploads already run once a picture.
+- **What is left (I):** larger cuts here need room or rework: en_rows and the slots without the block swap (SPD6), the
+  music's record format (its walk runs at nearly every VBL), map8/mapa inlined at their 5 hottest sites (+15 fixed
+  bytes, about 0.3 ms a tick).
+
