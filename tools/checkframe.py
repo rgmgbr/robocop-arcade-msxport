@@ -2108,12 +2108,12 @@ def main(argv: list[str]) -> int:
         snotes['eb'] = eb_note
 
     def draw_balls(tier=None):
-        # (BM3, RBV 1) the dome robots' bombs' balls on map 5 (msx/bud_far.asm bb_place): each one the engine keeps
+        # (BM3, RBV 1) the dome robots' bombs' balls on maps 5-7 (msx/bud_far.asm bb_place): each one the engine keeps
         # (DBM_SP + k: bit 0 on the sprite plane, bit 1 left out, bit 2 tier 2, bit 3 the pose, bit 7 EC) as two
         # sprites, A then B with CC (bomb5.npz's b<pose>: the look the VDP shows), after the bullets' rows of its tier,
         # in dbm_sl's order (DBM_S0-DBM_S3: the first in front); its box at (x + BB_DX0, y + BB_DY0), the slots' x and y
         # from the dump's .ramcd (C000h-DFFFh: DBM_S2 and DBM_S3 lie there)
-        if "DBM_SP" not in lab or "BB_DX0" not in lab or ram_b("st_map") not in (5, 6):
+        if "DBM_SP" not in lab or "BB_DX0" not in lab or ram_b("st_map") not in (5, 6, 7):   # (FIX36b: 7 too)
             return
         rc = Path(prefix + ".ramcd")
         if not rc.exists():
