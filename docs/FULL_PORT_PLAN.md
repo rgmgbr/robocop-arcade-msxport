@@ -10135,3 +10135,18 @@ Hard of 2026-11-14.
   - the list and the cage jobs kept in order, on maps 6 and 7;
   - map 6 exact with M7_ON 0 and 1 on three machines;
   - map 7's climb counted again.
+
+### F12c24 (2026-11-27): the dome robots' list and the cage jobs keep their order (branch f12c24, 2c63a5c, not merged)
+- **The guard:** a cage job does not start while a dome robot's list item that meets it is not yet copied (cg_job,
+  rbjob dl_cgm). On map 7, CG3's box also holds items (dl_ob6).
+- **Map 6 with M7_ON 1 (V):** the Expert 384/384, the HB-F1XDJ 288/288, the turbo R 378/378. The Expert's box is gone.
+- **Map 6 with M7_ON 0 (V):** the Expert 401/401, the HB-F1XDJ 287/287, the turbo R 339/345.
+  - The turbo R's 6 dumps are an 11 x 5 box moving left. It is not the race, and it is not traced. Main gives 344/344
+    there.
+- **The guard never fired (V):** the shifted timing no longer meets F12c23's moment, so the fix is not proven.
+- **Map 7's climb (V):** 182/200, 175/199, 174/200, with cages not drawn in 6, 9 and 14 dumps.
+- **Speed (V):** ticks a second equal to main's.
+- **Next, F12c25** (BRIEF_f12c25.md):
+  - the turbo R box traced and fixed;
+  - the guard proven by a forced race;
+  - map 7's missing cages.
