@@ -86,7 +86,7 @@ Calls counted by breakpoints on SPD1's courses, T-states a call from the 1 ms sa
 ## 3. robocop2's techniques (docs/PERF2_PLAN.md there) and this port
 | robocop2 | What it did | Here | What it would gain here |
 |---|---|---|---|
-| D2 / loop-3: several ticks a picture | up to 3 ticks a picture from 8 VBLs; level 1 at most 2 | done: P7, CAD 3,8,4,2; the ticks follow the VBLs a picture took (V) | map 1 at 3 (the user's rule, measured below): +10-13 %; a cap of 4 (engine work): about 5 % on maps 3, 6, 7 (I) |
+| D2 / loop-3: several ticks a picture | up to 3 ticks a picture from 8 VBLs; level 1 at most 2 | done: P7; since CAD12 up to 4 ticks a picture, map 1 up to 3 (CAD 4,8,4,3,2); the ticks follow the VBLs a picture took (V) | done (CAD12, section 7) |
 | In-game effects on SCC voices, PCM only for the title's speech | sound 2.4-4.3 % of the Z80 (V) | the effects are PCM streamed by line interrupts: 8-12 % (V) | 4.5-10 ms a tick (section 4, S1) |
 | field-2, TILE-LOOKUP: the command's constant bytes once a call | HMMMs cost the Z80 three times the VDP's time | vdp_cmd writes R#32-R#46 for every command (V) | part of V1 |
 | field-7: a band of pieces as one command | 3-4 fewer commands a composition | each cell its own HMMM (fighters, cages) (V) | part of V1 |
@@ -115,10 +115,10 @@ USER: the player sees or hears a difference; the user chooses, from previews or 
 | 4 | **C1: caps in the heaviest stretches** (mapas 8 and 9: at most N cage or dome-robot jobs a tick, the scenery animations at half rate, fewer explosions at once) | USER (look) | 8-15 in the slowest windows | the arcade's crowd thinned there; small; low |
 | 5 | **G1: the ground probe and the solids' meets once a tick** (x_sd_in, sd_meet: a row cache per tick) | FREE | 2.5 / 2.5 / 1.5 / 2 / 1 | none; about 30 B of RAM; medium; SPD2, SPD4: not built (a cache per tick must follow every writer of the boxes and solid states it caches: sd_meet's boxes are written by the VDP jobs between the tick's stages, x_sd_in's solid states by the logic within the tick; SPD4 measured the ceiling: far10.asm, sd_meet and pg_cell, 2.0 / 1.4 ms a tick on maps 6 / 7) |
 | 6 | **SP1: the sprite budget reworked** (robocop2's spr-1/spr-4: walks to the last live slot; FULL_PORT_PLAN's ROM tables and pre-test) | FREE | 1.5 / 1.5 / 1.5 / 3 / 4; **SPD3 measured** two FAR18 micro-cuts (lines_ok unrolled when its lines are all in the window, pjc6's colour rows unrolled): 0 within noise (sprites 7.4 / 6.8 / 5.7 / 11.7 / 14.8 -> 7.3 / 6.7 / 5.7 / 11.7 / 14.8), dropped. The walks are already short (EB_N 6, NSHOTS 3); what is left is the bands' scan, the rows and the uploads: the ROM band tables need the converters | none; fixed code bytes; medium |
-| 7 | **CAD1: map 1 at 3 ticks a picture** (CAD=3,8,4,3) | USER (robocop2's level-1 rule) | **measured** on map 1: 71.3 -> 64.9 (Expert, +10 %), 64.1 -> 56.7 (HB-F1XDJ, +13 %); pictures 8.9 -> 8.1 and 8.5 -> 7.4 a second | the walk shows 1, 2 or 3 steps a picture; none; low |
+| 7 | **CAD1: map 1 at 3 ticks a picture** (CAD=3,8,4,3). **Done: CAD12** (section 7) | USER (robocop2's level-1 rule) | **measured** on map 1: 71.3 -> 64.9 (Expert, +10 %), 64.1 -> 56.7 (HB-F1XDJ, +13 %); pictures 8.9 -> 8.1 and 8.5 -> 7.4 a second | the walk shows 1, 2 or 3 steps a picture; none; low |
 | 8 | **B1: fewer bank switches** (the hottest far-call stubs inlined or grouped by bank) | FREE | 1.2 / 1.2 / 0.7 / 0.7 / 0.4; **SPD3 measured** (fx_far, f4_keep, fk_go: mapa inline): banks 3.5 / 3.3 / 1.9 / 1.8 / 1.0 -> 3.0 / 2.9 / 1.7 / 1.7 / 0.9, the pace 0.9 / 0.2 / 0.2 / 0.4 / -0.1 ms a tick (HB-F1XDJ map 6 with M1: 98.4 -> 98.0). The other hot sites: the solids' RAM code (SPD2's) and FAR28 -> FAR29 (zj_need, the fighters') | none; fixed code +3 bytes; low |
 | 9 | **M1: the music's VBL work** (mus_adv, mus_out: only what changed, never the PSG's R#13 nor the SCC's rules) | FREE | 1.5 / 1.2 / 0.7 / 0.7 / 0.7; **SPD3 measured** (mus_out walks the changed voices only, mus_adv with HL): music 4.8 / 4.1 / 2.2 / 2.4 / 2.4 -> 4.7 / 3.9 / 2.1 / 2.3 / 2.2, the pace 0.0 / 0.4 / 0.0 / 0.2 / 0.3 ms a tick: the tunes' records are short and reading them is the cost | none: every SCC and PSG register the same values in the same order each frame (fronts, 60 and 50 Hz); low |
-| 10 | **CAD2: up to 4 ticks a picture** (engine: the V9958 ring's margin, P7's hazards) | USER (look) | 3 / 3 / 2.5 / 5 / 0 | fewer pictures (2.5-4 a second on mapas 8-9); medium |
+| 10 | **CAD2: up to 4 ticks a picture** (engine: the V9958 ring's margin, P7's hazards). **Done: CAD12** (section 7): no engine change was needed | USER (look) | **measured (CAD12)**, Expert: 2.2 / 3.6 / 2.9 / 3.8 / 0, map 5 2.5 | fewer pictures (2.5-4 a second on mapas 8-9); medium |
 | 11 | **I1: the interrupts' fixed work** (the PCM's 6 line events a frame, isr_vbl) | FREE | 1 / 1 / 0.5 / 0.5 / 0.5 | none; low |
 | 12 | **L1: the V9938's camera may lag** (robocop2's LAG_X) | USER (look) | 1-2 on the Expert only | the camera's edge late; medium |
 | 13 | **R6: routine-level rewrites in the sprites' and enemies' code** (SPD6: eb_update's move through HL and DE, 422 -> 290 T a bullet; scan_bands's rows from B, 86 -> 63 T an entry; section 2.4) | FREE | **measured (SPD6)**, Expert: 0.5 / 0.1 / 0.2 / -0.1 / 0.5 (ticks a second 10.54 -> 10.59, 14.02 -> 14.13); HB-F1XDJ map 1 0.4; FS-A1GT map 3 0 | none (pictures exact, the logic the same up to the VDP gates); fixed code -13 B, no RAM |
@@ -149,3 +149,21 @@ after).
   `sp_jobs play ROM MACHINE L MAPS e_r SUFFIX` (tools/gate/spd.tcl), then `tools/spdprof.py OUT STEM e_rN TAG...`.
 - **Lab 61** (msx/isr.asm sfx: a bare `ret`, never shipped): no effect is queued, the bound of S1. The product ROM is
   byte for byte the same (V: SHA-256 6822720a... with and without the hook).
+
+## 7. CAD12: up to 4 ticks a picture, map 1 up to 3 (2026-11-28; report build/archive/m2/pace/cad12.md)
+- **Built:** the default cadence CAD=4,8,4,3,2 (test137: 3,8,4,2,2). Map 4's boss fight stays at 2. No engine change:
+  tk_more checks each tick after a burst's first, so the V9958 ring and the V9938's page hold a tick at a time (V).
+- **Measured** (V: tools/spdprof.py, SPD1's courses and SPD2's map 5, replayed on cheat builds of main 6acfb91 with
+  3,8,4,2,2 and with CAD12). Ms a tick, ticks a second, pictures a second, before -> after:
+
+| Map (user's mapa) | Expert | HB-F1XDJ | FS-A1GT |
+|---|---|---|---|
+| 1 (1), at most 3 | 70.9 -> 65.2; 14.1 -> 15.3; 8.9 -> 8.1 | 64.1 -> 56.0; 15.6 -> 17.9; 8.5 -> 7.5 | - |
+| 3 (5) | 68.9 -> 65.1; 14.5 -> 15.4; 5.6 -> 4.9 | 65.7 -> 59.9; 15.2 -> 16.7; 5.4 -> 4.5 | 35.0, the same (28.6; 21.7) |
+| 4 (4) | 46.5 -> 43.6; 21.5 -> 22.9; 7.4 -> 6.1 | 47.3 -> 44.0; 21.2 -> 22.7; 7.1 -> 5.8 | 33.4, the same (29.9; 28.9) |
+| 5 (7) | 77.4 -> 74.9; 12.9 -> 13.4; 6.0 -> 5.5 | 69.3 -> 63.3; 14.4 -> 15.8; 5.3 -> 4.5 | - |
+| 6 (8) | 94.3 -> 92.1; 10.6 -> 10.9; 4.2 -> 3.5 | 89.1 -> 85.9; 11.2 -> 11.6; 4.0 -> 3.1 | 39.7 -> 37.9; 25.2 -> 26.4; 13.5 -> 12.8 |
+| 7 (9) | 90.7 -> 87.1; 11.0 -> 11.5; 3.7 -> 2.9 | 87.9 -> 83.4; 11.4 -> 12.0; 3.8 -> 3.0 | 36.9 -> 35.3; 27.1 -> 28.4; 11.1 -> 10.2 |
+
+- **The gate** (V): the logic the same up to the known VDP gates (map 3 on every tick on the three machines, map 4 on
+  the FS-A1GT); 175 pictures exact, none NOT grade; sprlines PASS. Not covered: map 2, the bosses, the maps' ends.
