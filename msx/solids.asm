@@ -73,8 +73,12 @@ x_sd_tick:                      ; (frame.asm's cr_tick, maps 2-7) each tick, aft
         call w3_tick            ; (F7c: weapon 3's shot)
         call df_fly             ; (b4h: a flying drum moves first, as task_18's solid_fly in the ticks after
         call sdt_go             ; its punch's; its box to draw from where the tick leaves it)
+        ld a,(st_map)           ; (C1) maps 6-7 have no animated scenery (tools/levelprops.py ANIM_STAGES: maps 4 and
+        cp 6                    ;   5 only, no solid of kind 3): x_an10's scan of their solids is skipped there (0.3 ms
+        jr nc,sdt_na            ;   a tick on mapa 8's course, SPD1's; the same RAM, the same pictures)
         ld a,an10&255           ; (F7t1: the animated scenery, msx/far10.asm x_an10)
         call f10c
+sdt_na:
         ld a,(st_map)           ; (PACE1: x_prs10 returns at once off map 4)
         cp 4
         jr nz,sdt_np
