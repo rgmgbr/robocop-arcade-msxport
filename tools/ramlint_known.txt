@@ -219,3 +219,14 @@ ed_bud m26_es  # ed_bud D674h-D675h (ed209.asm:30) [boss] meets m26_es D675h-D67
 ex_job m26_es  # m26_es D675h-D676h (ed25.asm:1064) [boss] meets ex_job D676h-D677h (ram.inc:809) on map 7 (F12b5): no byte shared: m26_es is one byte (D675h) and ex_job one byte (D676h: only ld a,(ex_job) and ld (ex_job),a); ramlint sizes each to the next name
 ex_job m26_rw  # ex_job D676h-D677h (ram.inc:809) [play] meets m26_rw D677h-D677h (ed25.asm:1065) on map 7 (F12b5): no byte shared: ex_job is one byte (D676h: only ld a,(ex_job) and ld (ex_job),a), m26_rw D677h; ramlint sizes ex_job to the next name, vf_on at D678h
 SND_KEEP FF_MP7  # FF_MP7 F580h-F5DBh (ram.inc:489) [play] meets SND_KEEP F5D2h (F12c19): SND_KEEP is written at map 7's end (msx/far2.asm fx_restart_m) and read at the ending's start (msx/far13.asm x_ending), when the pairs are dead
+# (F12c30) map 5: the pieces' block PCR (CB44h-CBCFh, PC_LEN 140; map 5 has pieces: rom.inc PC_MAPS 36) meets map 5's
+# robots' list DL (CB56h-CB7Ch, RBV 1) and BU_DL (RBV 0); not traced (build/archive/m2/f12/f12c30.md): review on map 5
+BU_DL PCR  # PCR CB44h-CBCFh (pieces.asm:44) [play] meets BU_DL on map 5
+DL_A PCR  # PCR CB44h-CBCFh (pieces.asm:44) [play] meets DL_A on map 5
+DL_B PCR  # PCR CB44h-CBCFh (pieces.asm:44) [play] meets DL_B on map 5
+DL_I PCR  # PCR CB44h-CBCFh (pieces.asm:44) [play] meets DL_I on map 5
+DL_IT PCR  # PCR CB44h-CBCFh (pieces.asm:44) [play] meets DL_IT on map 5
+DL_K PCR  # PCR CB44h-CBCFh (pieces.asm:44) [play] meets DL_K on map 5
+DL_M PCR  # PCR CB44h-CBCFh (pieces.asm:44) [play] meets DL_M on map 5
+DL_N PCR  # PCR CB44h-CBCFh (pieces.asm:44) [play] meets DL_N on map 5
+DL_PH PCR  # PCR CB44h-CBCFh (pieces.asm:44) [play] meets DL_PH on map 5
