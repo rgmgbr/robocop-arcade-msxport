@@ -576,6 +576,19 @@ cg_job:
         ld (LVD+16),a
         call cv_union
 cgj1:
+        if RBV                  ; (F12c24) maps 6-7: no cage job whose union meets an item of the dome robots' list not
+        ld a,(RJ_CH)            ;   yet copied (msx/rbjob.inc dl_cgm): the item, composed from the window before the cage,
+        or a                    ;   would be copied over it (F12c23: the Expert's box at x 17-33). The job waits: Z, none
+        jr z,cgj1n              ;   started, so the other block is tried and x_cg_tick gives a lent channel back to the list
+        ld a,FAR23_BANK
+        ld hl,dl_cgm23
+        call fx_far
+        jr z,cgj1n
+cgj_hd:
+        xor a
+        ret
+cgj1n:
+        endif
         ld a,FAR5_BANK          ; (the scroll's work first, as the platform's: msx/liftvdp.asm lv_job)
         ld hl,bksc_h5
         call fx_far

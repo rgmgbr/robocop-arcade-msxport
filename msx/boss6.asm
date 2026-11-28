@@ -1862,7 +1862,7 @@ b6f_cp:                         ; 3: (M6c3) the scratch onto the pages: each tar
         jr m6c_t4
 m6c_t2:
         cp 2
-        jr nc,m6c_end
+        jp nc,m6c_end
 m6c_t4:
         call k6_tgt
         jr nc,m6c_nx
@@ -1890,6 +1890,10 @@ m6c_arm:                        ; (M6c3b) the band kept as the command to issue 
         ld de,last_cmd          ;   a caller between vdp_busy's idle and its issue then met it, and a band was lost)
         ld bc,15
         ldir
+        ld a,(pv_due)           ; (F12c25) the band recorded for the projectiles' repair as vdp_cmd_go records its
+        and 098h                ;   command (pv_chk: pv_due bit 4). Unrecorded, a band over a box the VDP drew left
+        cp 080h                 ;   that box's cache stale: the projectile's next move restored the background from
+        call z,pv_chk           ;   before the band over the robot (the turbo R's 11 x 5 hole in $2C's foot, a_d0631)
         ld a,(B6M+10)
         ld (cmd_bh),a
         ld a,(b6_kw)            ; (M6c3c) b6_kw 2: sized for the split's issue (msx/isr.asm b6_sk), which must still be to
