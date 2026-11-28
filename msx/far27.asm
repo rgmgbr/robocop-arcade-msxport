@@ -25,6 +25,11 @@ j_bf_hand27:  jp bf_hand       ; (BM3d; rf_hand) the hand-over
         if M6_ON
 j_bu_reg27:   jp bu_reg        ; (M6S2h; msx/rbjob.inc sbr6) the bursts into map 6's region
         endif
+        if 1-M6_ON
+        db 0C9h,0,0             ; (FIX35b: j_bu_reg27's place without map 6, so that j_m26_hit27 stays at FAR_AT+48)
+        endif
+j_m26_hit27:  jp m26_hit       ; (FIX35b, msx/ed25.asm m26_one) map 7's homing missile: his shots, punch, its touch
+j_m26_end27:  jp m26_end       ; (FIX35b, msx/ed25.asm m26_end) its end and its explosion
 
 ; --- (BM1) the dome robots' bomb, the arcade's projectile type 4 (REA: robot_bomb $12598, bomb_tick $12886,
 ; bomb_fly $1293A, bomb_explode $129EA, proj_hit_robo $5B78; its model is tools/bomb1c.py, exact on walk1). It lives
@@ -1645,6 +1650,181 @@ bu_tab:                         ; tools/msxbomb.py's burst table (poses 2-7: x i
         db BB_X5,BB_W5,BB_H5,BB_AX5,BB_AY5
         db BB_X6,BB_W6,BB_H6,BB_AX6,BB_AY6
         db BB_X7,BB_W7,BB_H7,BB_AX7,BB_AY7
+
+
+; --- (FIX35b) map 7's homing missile $26 (msx/ed25.asm's M26 slots; FAR22's m26_one through fx_far): IX -> a flying one,
+; just moved. The arcade's task_19 after obj_26's move (V REA: obj_step2 $5B2A, obj_step3 $4A40, obj_step4, obj_step5;
+; MAME: FIX35b's m7shoot.lua, tools/ed25sim.py check_ends). Its boxes by its frame - 1 (direction + 1, + 16 on the
+; other flame), from hit_boxes $D334[$25] = touch_boxes $CCD0[$25] = $D20E: by direction & 7 (m27_bt). In turn, each
+; ending it (energy 1) and paying 200 points (an obj_damage at energy 0 pays again: the three can add up):
+; 1. his shots while its y >= the camera's (any weapon; weapon 2 once through slot "7", as msx/ed25.asm e5_hshot);
+; 2. his punch, not while he aims up: punching (r_f236 bit 1, his states 0-1) sound $0B; else within his fist his
+;    attack punches (en_close: $FFB3C6 bit 2);
+; 3. its touch: not during the gun's draw, nor his states 4 and 6 (eh_touch's rule): his loss 10 (touch_loss $599C),
+;    his flash, no knock-back (MAME: his x held).
+; C: it ends (m26_end's explosion); NC: it flies on. IX kept.
+M27_X:     equ 2
+M27_Y:     equ 5
+M27_D:     equ 11
+m26_hit:
+        push ix
+        call m26h0
+        pop ix
+        ld a,(ix+0)             ; (bit 7: ended this tick)
+        rla
+        ret nc
+        res 7,(ix+0)
+        ret
+m26h0:
+        ld l,(ix+M27_Y)         ; 1. his shots (obj_step3: its y >= the camera's y)
+        ld h,(ix+M27_Y+1)
+        ld de,(cam_y)
+        or a
+        sbc hl,de
+        jr c,m26h3
+        ld b,0
+m26h1:
+        call m26_bxb
+        jr z,m26h3
+        push bc
+        ld a,(cur_slot)
+        push af
+        ld a,7
+        ld (cur_slot),a
+        push ix
+        call shot_hit
+        pop ix
+        pop bc
+        ld a,b
+        ld (cur_slot),a
+        pop bc
+        jr z,m26h2
+        call m26_pay
+        jr m26h3
+m26h2:
+        inc b
+        bit 1,b
+        jr z,m26h1
+m26h3:
+        ld a,(r_aim)            ; 2. his punch (obj_step4; aiming up: no fist)
+        or a
+        jr z,m26h5
+        call fist_box
+        call m26_any
+        jr z,m26h5
+        ld a,(r_f236)
+        bit 1,a
+        jr z,m26h4
+        ld a,(r_state)
+        cp 2
+        jr nc,m26h4
+        ld a,00Bh
+        call sfx
+        call m26_pay
+        jr m26h5
+m26h4:
+        ld a,1                  ; (not punching: within his fist, his attack punches)
+        ld (en_close),a
+m26h5:
+        ld a,(r_seq)            ; 3. its touch (obj_step5)
+        and 3
+        ret nz
+        ld a,(r_state)
+        cp 4
+        ret z
+        cp 6
+        ret z
+        call robo_body
+        call m26_any
+        ret z
+        ld a,10*DAMAGE_X
+        call robo_loss
+m26_pay:                        ; it ends (bit 7 of +0 until m26_hit returns): 200 points
+        set 7,(ix+0)
+        ld de,00200h
+        jp score_de
+m26_any:                        ; bx_a: NZ when one of its boxes overlaps it
+        ld b,0
+m26a1:
+        call m26_bxb
+        ret z
+        push bc
+        call box_hit
+        pop bc
+        ret nz
+        inc b
+        bit 1,b
+        jr z,m26a1
+        xor a
+        ret
+m26_bxb:                        ; B = 0, 1: bx_b = its box B (NZ), none: Z (BC kept)
+        ld a,(ix+M27_D)
+        and 7
+        ld e,a
+        ld d,0
+        ld hl,m27_bt
+        add hl,de
+        ld e,(hl)
+        ld hl,m27_bl
+        add hl,de
+        ld a,b
+        cp (hl)
+        jr c,m26b1
+        xor a
+        ret
+m26b1:
+        inc hl
+        add a,a
+        add a,a
+        ld e,a
+        add hl,de
+        ld a,(hl)
+        inc hl
+        push hl
+        ld l,(ix+M27_X)
+        ld h,(ix+M27_X+1)
+        call m26_add
+        ld (bx_b),hl
+        pop hl
+        ld a,(hl)
+        inc hl
+        push hl
+        ld l,(ix+M27_Y)
+        ld h,(ix+M27_Y+1)
+        call m26_add
+        ld (bx_b+2),hl
+        pop hl
+        ld a,(hl)
+        ld (bx_b+4),a
+        inc hl
+        ld a,(hl)
+        ld (bx_b+5),a
+        or a                    ; (NZ: every box has a half height)
+        ret
+m26_add:                        ; HL += A (signed)
+        ld e,a
+        rla
+        sbc a,a
+        ld d,a
+        add hl,de
+        ret
+m27_bt:                         ; by direction & 7: its list in m27_bl ($D20E's: $D28E, $D298, $D2AA, $D2B4)
+        db 0,0,5,14,14,14,19,0
+m27_bl:                         ; count, then dx, dy, half w, half h
+        db 1, 0,0,8,2
+        db 2, 2,2,2,2, -2,-2,2,2
+        db 1, 0,0,2,8
+        db 2, 2,-2,2,2, -2,2,2,2
+m26_end:                        ; IX -> a missile: its end (obj_damage_d7 with 240, or killed above): one explosion ($0E,
+        ld (ix+0),0             ; sound $25: msx/weapons.asm x_ex_spawn, none while both sprite slots are taken), the
+        ld l,(ix+M27_Y)         ; arcade's at (x, y + 24): here y + 16 (the 2/3 explosion's middle is 16 above its
+        ld h,(ix+M27_Y+1)       ; place, the arcade's 24: x_ex_spawn's crate). IX spent
+        ld de,16
+        add hl,de
+        ex de,hl
+        ld l,(ix+M27_X)
+        ld h,(ix+M27_X+1)
+        jp ex_spawn
 
         if $ > 0B800h
         error "msx/far27.asm: code at B800h on (the MSX Pico+ rule)"

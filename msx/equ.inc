@@ -483,6 +483,8 @@ BU_DSX:    equ 128             ; (msx/rbjob.inc DS_X, DS_Y) the drawer's scratch
 BU_DSY:    equ 720
 BB_PAT:    equ 41              ; (BM3) the ball's sprite patterns 41-44 (pose 0 A, B, pose 1 A, B), free on map 5 (bm2.md 3)
 dbm_clr27: equ FAR_AT+6        ;   eb_update) and every bomb gone (proj_clear: msx/boss5.asm; the set-up: sprinit_far)
+m26_hit27: equ FAR_AT+48       ;   (FIX35b) map 7's homing missile: his shots, his punch, its touch (msx/ed25.asm m26_one)
+m26_end27: equ FAR_AT+51       ;   (FIX35b) its end and its explosion (msx/ed25.asm m26_end)
 DBM_T:     equ 20              ; (BM1, RBV 1) a bomb slot's +0 while it lives (the arcade's projectile type 4; BM1b: the
                                ; bombs' own slots, msx/ram.inc DBM_S0-DBM_S3; any other value is a free slot)
 DBM_Z:     equ 21              ; (BM2, RBV 1) a bomb slot's +0 in the tick it was freed (msx/far27.asm dbm_free): taken
