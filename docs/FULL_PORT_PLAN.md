@@ -10272,3 +10272,14 @@ Hard of 2026-11-14.
   - the checker reads PCQ;
   - the arena's box;
   - map 6 in the arcade's order, the cage over the robots, as on map 7.
+
+### F12c33 (2026-11-28): round 8's cage under a dome robot fixed (branch f12c33, 3710d5d, not merged; bundle)
+- **Map 6 (V):** the arcade's order now runs on map 6 too (dl_cg7, no RG6 hold). It is exact on three machines with
+  M7_ON 0 and 1, with no missing cage. Ticks a second within 1 %, except the FS-A1GT with M7_ON 1 (-1.2 %).
+- **Map 2 on the Expert (V):** still 190/205, and checkframe reads no pieces' RAM.
+  - An enemy shows in front of a stone pillar (a piece): his sprite patterns are not masked.
+  - The keys equal main's; F12c31 moved the pieces' timing (I).
+- **Map 5's arena (V):** 64/117, 64/117, 64/119 on the branch. Main's a1c fails too (34/117). The drawer is not
+  named: the command logger must be armed at boot.
+- **The product's banks changed:** 30h, 3Eh, E7h.
+- **Next, F12c34** (BRIEF_f12c34.md): map 2's unmasked enemy, then map 5's arena box, with a logger armed at boot.
