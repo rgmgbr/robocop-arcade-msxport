@@ -883,8 +883,9 @@ line_addr:                      ; DE = a page line (0-1023), C = x / 2 -> A = A1
 ; whose pictures take N VBLs runs the game at its full pace with pictures of N/2 ticks. The odd VBL is carried
 ; (tk_n) while the bursts run their plans out: pictures of 3 VBLs alternate 1 and 2 ticks (the old rule, 1 under
 ; 4 VBLs and 2 from 4, held them at one: two thirds of the pace, F7s3). A burst cut by tk_more (the camera's
-; step or the V9938's page build), held by tick or ended by the flow drops it. The caps: CAD_MAX (3), CAD_ONE (2)
-; in map 1 (robocop2's level-1 rule), CAD_B4 in map 4's boss fight; ticks over a cap are lost, as the arcade's
+; step or the V9938's page build), held by tick or ended by the flow drops it. The caps: CAD_MAX (4), CAD_ONE (3)
+; in map 1 (CAD12, the user's CAD1 and CAD2: 3 and 2 before), CAD_B4 (2) in map 4's boss fight; tk_more checks each tick
+; after a burst's first, so the V9958 ring's margin and the V9938's page hold a tick at a time whatever the cap; ticks over a cap are lost, as the arcade's
 ; late frames. tools/mkrom.py --cad MAX,ADAPT,DOWN,ONE[,B4] (ADAPT and DOWN unused since F7u). wait_tick waits 2
 ; VBLs at least: A >= 2, a tick at least. The burst's latches cleared: the muzzle flash held for its picture
 ; (r_flh, msx/robosprites.asm), the enemies' hit flashes (DR_FLASH, ORed by msx/budget.asm en_prep). CAD 1,8,5,1
