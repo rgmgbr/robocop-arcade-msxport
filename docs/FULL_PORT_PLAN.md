@@ -10369,3 +10369,18 @@ Hard of 2026-11-14.
   - the FS-A1GT's 2 (on main too);
   - the HB-F1XDJ's 5, with 16 ticks of a moving lift without a block, on its new course.
 - **Next, F12c41** (BRIEF_f12c41.md): the last cages. Then F12d.
+
+### F12c41 (2026-11-28): map 7's last cages (merged dormant as 90e69bb)
+- **The causes (V):**
+  - a cage got its block only once it was in view;
+  - a refused try spent the other blocks' turn.
+  - Now a cage takes its block while it is in the ring's rows, and the turn is kept.
+- **The climb on new courses (V):** the Expert 186/186, the HB-F1XDJ 215/216, the FS-A1GT 180/182, with no cage
+  missing. Ticks a second 8.04, 8.26 (-2.1 %) and 18.17. Map 6 405/405. The product is unchanged.
+- **Open:** x 48 in 3 dumps, a grenade case.
+- **Next, F12d1** (BRIEF_f12d1.md):
+  - M7_ON on in the product;
+  - fresh machines;
+  - the whole gate against ref_int17, every difference sorted, then ref_int18;
+  - map 4's troopers' speed.
+  Then F12d2: normal play of mapa 9 on the product ROM, and test137.
