@@ -1,5 +1,5 @@
 ; msx/frame.asm (included by msx/game.asm): the frame: the logic's ticks, a tick every second VBL, and
-; the picture that shows the last of a burst of them (P7: 1-3 ticks a picture, msx/game.asm main).
+; the picture that shows the last of a burst of them (P7: 1-4 ticks a picture, msx/game.asm main).
 
 ; --- the frame
 wait_tick:                      ; feed the VDP until two VBLs have passed since the last picture's first
